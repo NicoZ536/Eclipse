@@ -32,6 +32,8 @@ export const UNDERCITY_READY: boolean = upTo(7);
 /** Das Land im Morgen: der letzte Ort */
 export const MORNING_READY: boolean = upTo(8);
 
+/** Irgendeine Etappe ist frei */ export const STAGES_READY: boolean = FROST_READY;
+
 /** E1 · Die Frostkrone */
 export const FROST = {
   /** Mit Kapiteln endet die Zitadelle auf Level 26, ohne liegt sie auf 21. Die Winterburg folgt danach. */ get level() { return pace().chapters ? 27 : 22; },

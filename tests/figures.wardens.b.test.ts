@@ -1,4 +1,5 @@
 /** Wärter aus Heiligtum und Aschelande: Grenzen, Waffe vorn im Bild des Treffers, sichtbare Verwandlung, Eigenheiten der Regeln. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

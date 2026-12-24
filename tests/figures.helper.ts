@@ -1,4 +1,5 @@
 /** Gemeinsame Prüfungen für Figurenmodelle: Geometrie, Gewichte, Dreiecksgrenzen, alle Clips. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import type { AnimClip, EnemyId } from '../src/contracts/ids';
 import type { Actor } from '../src/contracts/sim';

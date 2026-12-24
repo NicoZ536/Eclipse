@@ -100,7 +100,8 @@ export function kitSounds(a: Actor, mate = false): string[] {
 /** Ordnet Wünsche: erst was im Kampf zu hören ist, dann Schleifen, zuletzt Fund und Oberfläche. */
 export const urgent = (names: string[]): string[] => { const rank = (n: string) => (LATE.test(n) && !START.includes(n) ? 2 : SOUNDS[n]?.loop ? 1 : 0), by: string[][] = [[], [], []]; for (const n of names) by[rank(n)]!.push(n); return by.flat(); };
 /** Was die nächste Karte brauchen wird und schon undekodiert im Vorrat liegt: in der Heimatbasis Gegner samt Schritten, Tore und Böden aller Gebiete. */
-export const nextSounds = (id: RegionId): string[] => (id === 'hub' ? [...new Set(EXPEDITION_REGIONS.flatMap((r) => [...regionSounds(r), ...(Regions.find(r)?.enemies ?? []).flatMap((e) => treadsOf(e.id))]))] : []);
+/** `reach`: Gebiete, in die es gehen kann. Ein verschlossenes lädt nichts vor. */
+export const nextSounds = (id: RegionId, reach: readonly RegionId[] = EXPEDITION_REGIONS): string[] => (id === 'hub' ? [...new Set(reach.flatMap((r) => [...regionSounds(r), ...(Regions.find(r)?.enemies ?? []).flatMap((e) => treadsOf(e.id))]))] : []);
 
 /**
  * Was der erste Kampf eines Gebiets (oder der Boss) hören lässt: eigene Waffe und Fähigkeiten, Gefahr, Stimmen und Material der Gegner, Böden.
@@ -121,7 +122,7 @@ export function share(names: readonly string[], id: RegionId, boss: boolean): { 
 /** Ladeplan einer Lage: `names` dekodiert, `later` nur im Vorrat, `first` vor allem anderen. In der Basis zuerst ihre eigenen Klänge; sobald das Ziel (`aim`) feststeht und draußen zuerst der erste Kampf. */
 export function planFor(s: Scene, wants: string[][], aim: RegionId | null, speaker: boolean): { names: string[]; later: string[]; first: string[] } {
   const id = s.g.state.spec.regionId, boss = bossAhead(s), rest = scoreSounds(id, boss, !!s.boss?.boss, s.g.state.run.quest?.kind === 'dark'), first = id !== 'hub' ? firstFight(s.me, id, boss, speaker, s.boss ? headsOf(s) : 1) : aim ? firstFight(s.me, aim, null, speaker) : [];
-  /* Was der Auftrag selbst erklingen lässt, kommt oft mitten im Kampf */ const must = new Set(questSounds(s.g.state.run.quest)), { ready, stock: spare } = share(id === 'hub' ? [...START, ...[...wants].reverse().flat(), ...rest] : urgent([...START, ...wants.flat(), ...rest]), id, !!s.boss?.boss); const stock = spare.filter((n) => !must.has(n)); return { names: [...new Set([...ready, ...spare.filter((n) => must.has(n)), ...first])], later: [...stock, ...(boss ? ELITE : []), ...(boss && !s.boss ? packOf(boss, headsOf(s)).flatMap(voicesOf) : []), ...nextSounds(id)], first };
+  /* Was der Auftrag selbst erklingen lässt, kommt oft mitten im Kampf */ const must = new Set(questSounds(s.g.state.run.quest)), { ready, stock: spare } = share(id === 'hub' ? [...START, ...[...wants].reverse().flat(), ...rest] : urgent([...START, ...wants.flat(), ...rest]), id, !!s.boss?.boss); const stock = spare.filter((n) => !must.has(n)); return { names: [...new Set([...ready, ...spare.filter((n) => must.has(n)), ...first])], later: [...stock, ...(boss ? ELITE : []), ...(boss && !s.boss ? packOf(boss, headsOf(s)).flatMap(voicesOf) : []), ...nextSounds(id, s.g.reach)], first };
 }
 
 /** Takt des Nachladens im Kampf in s: je Takt höchstens eine Datei dekodieren */ const BEAT = 0.05; /** … was der Kampf noch nicht braucht, nur so oft */ const TRICKLE = 0.4; /** Abrufe zugleich, solange der erste Kampf noch fehlt */ const RUSH = 10; /** So oft in s wird nach Gescheitertem gesehen */ const AGAIN = 0.5;

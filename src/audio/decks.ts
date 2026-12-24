@@ -1,3 +1,4 @@
+import { addressOf } from './address';
 import type { Mark } from './accents';
 import { TRACKS } from './music';
 import { gridOf } from './raster';
@@ -62,7 +63,7 @@ export class DeckBus {
     if (file && !on && this.usable(file) && this.ctx.state === 'running') {
       on = this.decks.find((d) => !d.file) ?? this.decks.reduce((a, b) => (b.level < a.level ? b : a)); // dritter Titel während der Blende: leiseres Element
       this.free(on); const d = on, piece = TRACKS[file]; d.file = file; d.trim = trim; d.section = section;
-      if (piece) { const part = loop ? piece.loops[section] ?? piece.loops[0] ?? null : null; d.bed = this.bedOf(d); d.track = new SliceTrack(this.ctx, [d.bed.air, ...(piece.files.length > 1 ? [this.stems(d)] : [])], piece.files.map((f) => this.base + f), part, (m, forever) => this.failed(d, m, forever), section && part ? part[0] : 0); } else { d.el.src = this.base + file; d.el.loop = loop; }
+      if (piece) { const part = loop ? piece.loops[section] ?? piece.loops[0] ?? null : null; d.bed = this.bedOf(d); d.track = new SliceTrack(this.ctx, [d.bed.air, ...(piece.files.length > 1 ? [this.stems(d)] : [])], piece.files.map((f) => addressOf(this.base, f)), part, (m, forever) => this.failed(d, m, forever), section && part ? part[0] : 0); } else { d.el.src = addressOf(this.base, file); d.el.loop = loop; }
       d.held = !!piece && cue.start === Infinity; if (piece && cue.start && !d.held) this.enter(d, cue.start); else if (!d.held) this.start(d);
     } else if (on?.held && cue.start !== Infinity) { on.held = false; if (cue.start) this.enter(on, cue.start); else this.start(on);
     } else if (on && on !== this.current && (on.track ?? on.el).ended) { if (!on.track) on.el.currentTime = 0; this.start(on); }
@@ -101,7 +102,7 @@ export class DeckBus {
   /** Naht der Schleife: rechtzeitig vor dem Ende das andere Element von vorn starten. Ist es belegt oder die Datei zu kurz, übernimmt el.loop. */
   private wrap(d: Deck): Deck {
     const left = d.el.duration - d.el.currentTime, next = this.decks.find((x) => !x.file); if (d.seam || !next || !(d.el.duration > this.blend * 4) || left > this.blend || d.el.paused) return d;
-    d.seam = 'out'; d.el.loop = false; next.file = d.file; next.trim = d.trim; next.level = 0; next.seam = 'in'; next.el.src = this.base + d.file; next.el.loop = true; this.start(next); return next;
+    d.seam = 'out'; d.el.loop = false; next.file = d.file; next.trim = d.trim; next.level = 0; next.seam = 'in'; next.el.src = addressOf(this.base, d.file); next.el.loop = true; this.start(next); return next;
   }
   /** Blende gleicher Leistung nach der Laufzeit; false, sobald das Element wieder normal geführt wird. */
   private cross(d: Deck): boolean {

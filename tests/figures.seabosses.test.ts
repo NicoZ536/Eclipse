@@ -1,4 +1,5 @@
 /** Bosse und Bewohner des Nebelmeers: Grenzen, eigene Bewegung je Fähigkeit, Waffe im Bild des Treffers am Ziel, sichtbare Verwandlung je Phase, Eigenheiten. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

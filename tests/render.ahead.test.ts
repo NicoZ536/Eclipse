@@ -12,11 +12,13 @@ import { buildField } from '../src/render/environment/field';
 import type { EnvCtx, Placed } from '../src/render/environment/types';
 import { qualityFor } from '../src/render/quality';
 import { clearPropCache, findDef, propCache, propGeometry, propLod, propShadow } from '../src/render/props';
+import { theWorld } from '../src/render/world';
 import { adoptProps, PropsPacker, type PackedProp } from '../src/render/props/pack';
 import { generateLevel } from '../src/sim/world/generator';
 import { spec } from './helpers';
 
 const plain = (g: THREE.BufferGeometry) => ({ at: Object.entries(g.attributes).map(([n, a]) => [n, a.itemSize, a.normalized, (a as THREE.BufferAttribute).array]), index: g.index!.array, tables: geoTables.get(g) ?? {}, box: g.boundingBox, ball: g.boundingSphere });
+await theWorld.whole(); // im Spiel kommt die Umgebung nach dem Titel
 describe('Requisiten im Voraus', () => {
   it('kommen Byte für Byte so an, wie die Umgebung sie selbst baute, samt vereinfachter und Schattenfassung', () => {
     const map = generateLevel(spec('citadel', 3)); clearPropCache(); buildPropsOf({ ...map, props: map.props.slice(0, 60), interactables: map.interactables.slice(0, 4) }, { tier: 'medium', shadows: true, detail: 0.75 });

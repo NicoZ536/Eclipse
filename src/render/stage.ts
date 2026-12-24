@@ -3,19 +3,21 @@ import type { GameSession } from '../contracts/app';
 import type { Actor, FigureLook, SimEvent } from '../contracts/sim';
 import { SMITH_IDS, SEA_BOSS_IDS, SOLDIER_IDS, type RegionId } from '../contracts/ids';
 import { hypot, lerp, lerpAngle } from '../core/math';
-import { captainsOf } from '../data/hunts/captains';
+import { DOORS } from '../data/doors';
+import { boardOpen, captainsOf } from '../data/hunts/captains';
 import { HUNTS_READY } from '../data/stages';
 import { Companions, Regions, Summons } from '../sim/registry';
 import { wardenAhead } from '../sim/world/doors/ahead';
 import type { WorldUniforms } from './core/world';
 import { speech, spoken } from './figures/anim/stir';
-import { BARE_FAR, FAR, createFigure, draftFigures, hasModel, hasNpc, isGuest, lookKey, prewarmFigures, releaseModels, type Figure } from './figures';
+import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, hasModel, hasNpc, isGuest, lookKey, prewarmFigures, releaseModels, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { shadowGeometry } from './figures/core/shadow';
 import { dropTables, finishSteps, type Steps } from './figures/core/tables';
 import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
+import { packsFor } from './figures/packs';
 import { Guests } from './guests';
 import { Uploads } from './warm';
 import { EARLY_FOES } from '../sim/world/early';
@@ -50,8 +52,12 @@ function byDistance(l: Ranked[]) { for (let i = 1; i < l.length; i++) { const e 
 /** Woran man sieht, dass jemand anders aussehen soll: Kleidung und Farbsatz */ const dressOf = (a: Actor) => `${lookKey(a.look)}|${a.tint ?? 0}`;
 const MATES = () => Companions.all().map((c) => (c.look ? { id: c.id as string, look: c.look } : (c.id as string)));
 const HUB_FOLK = ['npc_brannoc', 'npc_ysolde', 'npc_maera', 'npc_corvin', 'npc_talla', 'npc_veyra'];
+/** Soldaten und Hauptleute gibt es erst, wenn in der Gruppe das Jagdbrett hängt. Von wem der Gast nichts weiß, der zählt mit. */
+const hunted = (s: GameSession | null): boolean => HUNTS_READY && (!s || s.state.actors.some((a) => a.kind === 'player' && (!a.setup?.story || boardOpen((f) => a.setup!.story!.includes(f)))));
+/** So lange wartet das Ladebild auf die Figuren einer Etappe, ms */ const ARRIVE_MS = 45_000; /** … und der Vorbau am Feuer, bevor er weiterzieht */ const AHEAD_MS = 60_000;
+/** Merker, mit denen jemand aus den Etappen in die Zuflucht kommt (sim/world/hub.ts, sea/harbor.ts) */ const MOVED_IN = /^(door_|boss_(light_keeper|fleet_captain|house_steward)$)/;
 /** Alles, was in einem Gebiet auftauchen kann: Gegner, Boss, Beschwörungen, dazu der Schattling, den Rufer und Ereignisse überall holen, und die Soldaten samt den Hauptleuten der Jagd. In der Zuflucht nur die Übungspuppe. */
-function castOf(region: RegionId): string[] { const r = Regions.find(region); return region === 'hub' ? ['training_dummy'] : [...(r?.enemies ?? []).map((e) => e.id as string), ...(r?.boss ? [r.boss] : []), ...(r?.mini ? [r.mini] : []), ...(region === 'skychain' ? SMITH_IDS : []), ...(region === 'mistsea' ? [...SEA_BOSS_IDS, 'boat_hull'] : []), ...(HUNTS_READY ? [...SOLDIER_IDS, ...captainsOf(region).map((c) => c.id as string)] : []), 'shadeling', ...Summons.all().map((s) => s.id as string).filter((s) => !s.startsWith('ward_'))]; }
+const castOf = (region: RegionId, s: GameSession | null): string[] => { const r = Regions.find(region); return region === 'hub' ? ['training_dummy'] : [...(r?.enemies ?? []).map((e) => e.id as string), ...(r?.boss ? [r.boss] : []), ...(r?.mini ? [r.mini] : []), ...(region === 'skychain' ? SMITH_IDS : []), ...(region === 'mistsea' ? [...SEA_BOSS_IDS, 'boat_hull'] : []), ...(hunted(s) ? [...SOLDIER_IDS, ...captainsOf(region).map((c) => c.id as string)] : []), 'shadeling', ...Summons.all().map((s) => s.id as string).filter((s) => !s.startsWith('ward_'))]; };
 /** Alle Figuren der Welt: anlegen, bewegen, entfernen, Trefferstopp der Darstellung und schrittweises Vorladen. */
 export class FigureStage {
   readonly figs = new Map<number, Figure>(); private stops = new Map<number, number>(); /** laufende Nummer des Bildes, siehe `Figure.seenAt` */ private frame = 1; private queue: Steps | null = null; private uploads: Uploads; private party = false; /** Gruppennetze, auf die schon jemand wartet */ private wanted = new Map<FigureModel, boolean>(); /** `queue` baut für später */ private spare = false; /** … und zwar für dieses Gebiet */ private ahead: RegionId | null = null; private urgent: Steps | null = null; private rank: Ranked[] = []; /** Einträge der Rangliste zum Wiederverwenden */ private ranked: Ranked[] = []; /** Aussehen, mit dem eine Heldenfigur gebaut wurde */ private looks = new Map<number, string>(); /** Mitspieler, für den Bewuchs und Nebel ebenfalls weichen */ private mateId = 0; /** Begleiter dieses Aufbaus sind bereit */ private mates = false; /** Figuren späterer Gebiete sind begonnen */ private drafted = false; /** schon vorgebaute spätere Gebiete */ private scouted = new Set<RegionId>();
@@ -80,7 +86,7 @@ export class FigureStage {
   }
   private *group(m: FigureModel, hero: boolean, show = true): Steps { if (groupMesh.has(m)) return; yield* groupSteps(m, hero); if (show) this.uploads.add(groupMesh.get(m)!); }
   /** Modelle eines späteren Gebiets, nur gerechnet: Auf die Grafikkarte kommen sie erst dort. */
-  private *forecast(region: RegionId, q: QualitySettings): Steps { for (const m of prewarmFigures(castOf(region), q)) { if (m?.ghost && q.tier !== 'high') yield* slimGhost(m); yield; } }
+  private *forecast(region: RegionId, q: QualitySettings): Steps { yield* packsFor(castOf(region, this.last), AHEAD_MS); for (const m of prewarmFigures(castOf(region, this.last), q)) { if (m?.ghost && q.tier !== 'high') yield* slimGhost(m); yield; } }
   /** Die Bewohner der Zuflucht stehen als Erste im Bild: Sie entstehen schon hinter dem Titel, sonst zusammen in einem Stück beim ersten Betreten. */
   idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) this.run(SPARE); }
   private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const _ of prewarmFigures(ids, q)) yield; }
@@ -89,7 +95,7 @@ export class FigureStage {
   private run(ms: number) {
     const t = performance.now(); do {
       if (!this.urgent && this.wanted.size) for (const [m, hero] of this.wanted) { this.wanted.delete(m); this.urgent = this.group(m, hero); break; }
-      const g = this.urgent ?? this.queue; if (!g) return; if (g.next().done) { if (g === this.urgent) { this.urgent = null; this.easy = false; } else { this.queue = null; dropTables(); } }
+      const g = this.urgent ?? this.queue; if (!g) return; const r = g.next(); if (!r.done && r.value === 'wait') return; if (r.done) { if (g === this.urgent) { this.urgent = null; this.easy = false; } else { this.queue = null; dropTables(); } }
     } while (performance.now() - t < ms);
   }
   /** Netze der Gruppe: über das gemeinsame Kontingent hinaus das grobe Netz (Rang mit Vorsprung für den, der das feine schon trägt); ganz Zerfallenes zeichnet nichts mehr */
@@ -106,9 +112,15 @@ export class FigureStage {
    * im laufenden Spiel gebaut, hielt jedes davon das Bild an. Gebaut wird je Sitzung und Stufe nur einmal. Zurück kommen Probefiguren zum Vorwärmen,
    * eine davon mit allen Zusatzhüllen (Flammen, Schild, Eis). Fern- und Schattennetze laden danach einzeln hoch, Gruppennetze entstehen in kleinen Schritten. Begleiter baut `sync` im Raum; allein wechseln sie nur in der Zuflucht, dort lädt die Welt ohnehin neu.
    */
+  /** Vor dem Aufbau einer Karte: Pakete aller Figuren holen, die dort stehen oder auftauchen können. Dauert es zu lange, geht es ohne sie weiter; dann erscheinen sie, sobald sie da sind. */
+  *arriving(region: RegionId, s?: GameSession): Steps {
+    const ids = new Set<string>(castOf(region, s ?? null)); if (s?.state.spec.early) for (const f of EARLY_FOES) ids.add(f.id); for (const a of s?.state.actors ?? []) ids.add(a.defId);
+    for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') ids.add('npc_' + i.data.npc);
+    /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); yield* packsFor(ids, ARRIVE_MS);
+  }
   preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
-  *preloading(region: RegionId, early = false): Steps<Figure[]> {
-    const r = Regions.find(region), ids = early ? [...castOf(region), ...EARLY_FOES.map((f) => f.id as string)] : castOf(region), q = this.q(); this.scouted.clear(); if (!this.filming()) releaseModels([...ids, 'lost_soul', 'training_dummy'], (m) => groupMesh.get(m));
+  *preloading(region: RegionId, early = false, s: GameSession | null = null): Steps<Figure[]> {
+    const r = Regions.find(region), ids = early ? [...castOf(region, s), ...EARLY_FOES.map((f) => f.id as string)] : castOf(region, s), q = this.q(); this.scouted.clear(); if (!this.filming()) releaseModels([...ids, 'lost_soul', 'training_dummy'], (m) => groupMesh.get(m));
     for (const _ of prewarmFigures(ids, q)) yield; this.queue = this.prepare(ids, q); const sample = (id: string, boss: boolean) => makeFigure({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, boss: boss ? { phase: 1 } : null } as unknown as Actor, q);
     const figs = [...new Set([...ids, 'lost_soul'])].map((id) => sample(id, id === r?.boss || id.startsWith('cap_') || (SEA_BOSS_IDS as readonly string[]).includes(id))); // der Geist hat eigene Programme
     figs[0]?.tick(0.05, { shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] as Actor['statuses'] }); for (const f of figs.slice(1)) f.tick(0.05); return figs;
@@ -117,7 +129,7 @@ export class FigureStage {
   *casting(s: GameSession): Steps {
     const q = this.q(); if (s.map.regionId === 'hub') yield* this.gather(HUB_FOLK, q); // mit demselben Schattennetz wie hinter dem Titel
     for (const _ of prewarmFigures(s.state.actors.map((a) => { const look = a.look ?? a.setup?.look; return look ? { id: a.defId as string, look } : (a.defId as string); }), q, 20)) yield;
-    if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) for (const id of castOf(r)) { draftFigures([id], q); yield; } }
+    if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) for (const id of castOf(r, s)) { draftFigures([id], q); yield; } }
   }
   /** Der nächste lebende Mitspieler; der bisherige bleibt es, solange kein anderer deutlich näher steht. */
   private nearestMate(s: GameSession, view: Actor): number {
@@ -140,7 +152,7 @@ export class FigureStage {
   private freed(s: GameSession, first: boolean) {
     const q = this.q(); let ids: string[] | null = null; const want = (id: unknown) => { if (typeof id === 'string' && isGuest(id) && !hasNpc(id, q)) (ids ??= []).push('npc_' + id); };
     for (const i of s.state.interactables ?? []) if (i.kind === 'npc') want(i.data.npc); if (first && s.map?.regionId === 'hub') for (const a of s.state.actors) for (const f of a.setup?.story ?? []) { if (f.startsWith('door_')) want('guest_' + f.slice(5)); if (f === 'boss_house_steward') want('guest_shepherd'); }
-    if (!ids) return; if (first) for (const _ of prewarmFigures(new Set<string>(ids), q)); else this.urgent ??= this.prepare(ids, q);
+    if (!ids) return; if (first) finishSteps(this.gather(ids, q)); else this.urgent ??= this.prepare(ids, q);
   }
   /**
    * Die Welt wechselt, das Bild bleibt: Eine Mission ging mitten im Lauf an den Server über. Der eigene Held behält seine Figur, auch wenn er dort anders zählt; alles Übrige prüft `sync` an der Kennung.
@@ -154,12 +166,12 @@ export class FigureStage {
     if (this.last !== s) { if (this.last && this.figs.size) this.moved(this.last, s); this.last = s; }
     const { figs, u } = this, frame = ++this.frame, actors = s.state.actors, al = s.alpha, view = viewActor(s), first = !this.mates; let mate = false;
     // Im Raum kann jederzeit ein Begleiter dazukommen (ein Mitspieler geht, der Begleiter wechselt). Darum entstehen alle im ersten Bild der Karte, noch zur Ladezeit.
-    if (!this.mates) { this.mates = true; if (s.role !== 'solo') for (const _ of prewarmFigures(MATES(), this.q())); }
+    if (!this.mates) { this.mates = true; if (s.role !== 'solo') finishSteps(this.gather(MATES(), this.q())); }
     this.freed(s, first); if (view && !this.warden && frame % 20 === 0) { const id = wardenAhead(s, view.x, view.z, 30); if (id && !this.urgent) { this.warden = true; this.easy = false; this.urgent = this.prepare([id], this.q()); } }
-    if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) draftFigures(castOf(r), this.q()); }
+    if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) draftFigures(castOf(r, s), this.q()); }
     this.mateId = view ? this.nearestMate(s, view) : 0;
     for (const a of actors) {
-      let f = figs.get(a.id); if (f && f.who !== a.defId) { this.scene.remove(f.root); f.dispose(); figs.delete(a.id); this.looks.delete(a.id); f = undefined; } if (!f) { if (!first && a.kind === 'player' && a.id !== s.localId && !this.arrived(a)) continue; f = this.add(a); } else if (a.kind === 'player') f = this.redress(a, f, a.id === s.localId, s.state.mood.danger); f.seenAt = frame;
+      let f = figs.get(a.id); if (f && f.who !== a.defId) { this.scene.remove(f.root); f.dispose(); figs.delete(a.id); this.looks.delete(a.id); f = undefined; } if (!f) { if (!first && a.kind === 'player' && a.id !== s.localId && !this.arrived(a)) continue; if (!canBuild(a)) continue; f = this.add(a); } else if (a.kind === 'player') f = this.redress(a, f, a.id === s.localId, s.state.mood.danger); f.seenAt = frame;
       const st = this.stops.get(a.id) ?? 0; if (st > 0) st - dt > 0 ? this.stops.set(a.id, st - dt) : this.stops.delete(a.id);
       const x = lerp(a.px, a.x, al), z = lerp(a.pz, a.z, al); f.root.position.set(x, a.y, z); f.root.rotation.y = lerpAngle(a.pf, a.facing, al); f.update(a, st > 0 ? dt * 0.06 : dt, s);
       if (a === view) u.uHero.value.set(x, 0, z); else if (a.id === this.mateId) { mate = true; u.uHero2.value.set(x, 0, z); }

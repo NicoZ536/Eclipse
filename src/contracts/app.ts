@@ -135,6 +135,7 @@ export interface StirNote { /** Name des Modells, etwa guardian, lost, npc_talla
 export interface RenderApi {
   /** Meldet jede beginnende Geste */ onStir?(fn: (note: StirNote) => void): void;
   setLevel(map: LevelMap | null): void;
+  /** Vor dem Aufbau: nachgeladene Programmteile abwarten (render/world.ts) */ prepare?(): Generator<void | 'wait', void, void>;
   /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap, /** Wer gleich zu sehen ist, dessen Figur entsteht mit */ s?: GameSession): Generator<void | 'wait', void, void>;
   /** Hintergrund für Menüs, null = Spielwelt */ setBackdrop(b: Backdrop | null): void;
   /** Baut eine Filmszene im Hintergrund vor */ prepareFilm?(id: FilmId, cast: FilmCast): void;

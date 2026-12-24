@@ -1,4 +1,5 @@
 /** Figuren im Land im Morgen: Grenzen, alle Clips, Tuch und Laden, Trefferbild, Phasen der Bosse, Wendel und sein Schaf. */
+import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';

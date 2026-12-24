@@ -1,0 +1,45 @@
+/**
+ * Was über die Leitung geht: Start bis zum Titel, Zuflucht, dann jedes Gebiet, mit gedrosselter Leitung. Ein Browser, ein Spielstand, der Zwischenspeicher bleibt an: Jeder Ort zählt nur, was neu dazukommt.
+ * npm run build && node e2e/leitung.mjs [--dist dist] [--mbit 10] [--ms 60] [--orte woods,…] [--neu: nur der Wald ist offen] [--weit: Spielstand am Ende aller Etappen, dazu Build mit VITE_ETAPPEN=alle] [--wieder: am Ende die Seite neu laden] [--ruhe 20: so viele Sekunden zählt das Nachladen an einem Ort] [--json datei] [--dateien: jede einzeln]
+ * Die Seite kommt gepackt wie vom Spielserver (Brotli), mit denselben Regeln für den Zwischenspeicher.
+ */
+import { chromium } from '@playwright/test';
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
+import { brotliCompressSync, constants } from 'node:zlib';
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dist = resolve(opt('dist', 'dist')), mbit = +opt('mbit', 10), ms = +opt('ms', 60), rest = +opt('ruhe', 20), sleep = (t) => new Promise((r) => setTimeout(r, t));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+const held = new Map(), file = (p) => { if (!held.has(p)) { const raw = readFileSync(join(dist, p)), pack = /\.(js|css|html|svg|webmanifest)$/.test(p) && raw.length > 1024; held.set(p, { body: pack ? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }) : raw, pack, etag: `"${createHash('sha256').update(raw).digest('base64url').slice(0, 22)}"` }); } return held.get(p); };
+/** Gruppe einer Datei */ const groupOf = (u) => (/worker/.test(u) ? 'Helfer' : /\/assets\/.*\.js$/.test(u) ? 'Programm' : /\.css$/.test(u) ? 'Gestaltung' : /woff2$/.test(u) ? 'Schrift' : /audio\/(\w+)\//.exec(u)?.[1].replace('music', 'Musik').replace('sfx', 'Klänge').replace('voice', 'Laute').replace('ambience', 'Umgebung').replace('film', 'Film') ?? 'Übriges');
+let log = [];
+/** Eine Leitung für alle Abrufe, auch die der Helfer: reihum ein Stück je Abruf, zusammen nie schneller als `--mbit`. Jede Antwort beginnt nach `--ms`. */
+const PIECE = 8192, line = []; let free = 0, turning = false;
+async function turn() { turning = true; while (line.length) { const j = line.shift(), part = j.body.subarray(j.sent, j.sent + PIECE); j.sent += part.length; const now = performance.now(); free = Math.max(free, now - 5) + (part.length * 8) / (mbit * 1000); if (free > now) await sleep(free - now); if (j.s.destroyed) { j.row.cut = true; continue; } j.s.write(part); if (j.sent < j.body.length) line.push(j); else { j.s.end(); j.row.end = performance.now(); } } turning = false; }
+const server = createServer(async (r, s) => {
+  const p = decodeURIComponent(r.url.split('?')[0]).slice(1) || 'index.html', from = performance.now(); await sleep(ms); if (p.startsWith('api/')) { s.writeHead(503).end(); return; }
+  let f; try { f = file(p); } catch { s.writeHead(404).end(); return; }
+  const cache = p.startsWith('assets/') || /[?&]h=/.test(r.url) ? 'public, max-age=31536000, immutable' : 'no-cache'; if (r.headers['if-none-match'] === f.etag) { log.push({ p, n: 0, at: from, end: performance.now(), again: true }); s.writeHead(304, { etag: f.etag, 'cache-control': cache }).end(); return; }
+  const row = { p, n: f.body.length, at: from }; log.push(row); s.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'application/octet-stream', 'content-length': f.body.length, 'cache-control': cache, etag: f.etag, ...(f.pack ? { 'content-encoding': 'br' } : {}) }); line.push({ body: f.body, sent: 0, s, row }); if (!turning) void turn();
+}); await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), c = await browser.newContext({ viewport: { width: 852, height: 393 } }), p = await c.newPage(), out = { mbit, ms, orte: [] }, faults = []; p.on('pageerror', (e) => faults.push(e.message.slice(0, 300)));
+await p.addInitScript(() => { /* Programm da: Das Ladebild verschwindet, gleich danach entsteht das erste Titelbild (dessen Dauer sagt mit Softwaregrafik nichts) */ const see = new MutationObserver(() => { if (window.__booted === undefined && document.readyState !== 'loading' && !document.getElementById('boot')) { window.__booted = performance.now(); see.disconnect(); } }); see.observe(document, { childList: true, subtree: true });
+  const ext = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { const e = ext.call(this, n); if (e && /multi_draw/.test(n)) for (const k in e) if (typeof e[k] === 'function') e[k] = () => {}; return e; }; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; });
+const mb = (n) => (n / 1e6).toFixed(2), sum = (l) => l.reduce((x, r) => x + r.n, 0), groups = (l) => { const g = {}; for (const r of l) g[groupOf('/' + r.p)] = (g[groupOf('/' + r.p)] ?? 0) + r.n; return g; };
+async function place(name, act, ready) {
+  log = []; const from = performance.now(); await act(); await ready(); const there = performance.now(), before = [...log]; await sleep(rest * 1000); const row = { name, s: +((there - from) / 1000).toFixed(1), bereit: name.startsWith('Titel') ? +((await p.evaluate(() => window.__booted ?? 0)) / 1000).toFixed(2) : undefined, vorher: sum(before), gruppenVorher: groups(before), gesamt: sum(log), gruppen: groups(log), anfragen: log.length, unveraendert: log.filter((r) => r.again).length, dateien: log.map((r) => [r.p, r.n, Math.round(r.at - from), Math.round((r.end ?? there) - from)]) }; out.orte.push(row);
+  console.log(`${name.padEnd(12)} da nach ${String(row.s).padStart(5)} s${row.bereit ? ` (Programm nach ${row.bereit} s)` : ''} · bis dahin ${mb(row.vorher)} MB · danach ${mb(row.gesamt - row.vorher)} MB · ${row.anfragen} Anfragen (${row.unveraendert} unverändert) · ${Object.entries(row.gruppen).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${mb(n)}`).join(', ')}`);
+  if (a.includes('--dateien')) for (const [f, n, at, end] of row.dateien) if (n > 20000) console.log(`   ${String(at).padStart(6)}–${String(end).padStart(6)} ms ${String(Math.round(n / 1000)).padStart(6)} kB  ${f}`);
+}
+const arrived = () => p.waitForFunction(() => window.__app.screen === 'game' && !window.__app.curtain?.up, null, { timeout: 240000, polling: 50 }), url = `http://127.0.0.1:${server.address().port}/?debug`; let code = 0;
+try {
+  await place('Titel', () => p.goto(url), () => p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 240000 }));
+  await p.mouse.click(5, 5); await p.evaluate(([few, far]) => { const app = window.__app; app.updateSettings((s) => { s.quality = 'medium'; }); app.createCharacter('Leitung', 'guardian'); Object.assign(app.profile.story.flags, { prolog_done: 1, film_seen: 1 }); app.profile.story.unlockedRegions = few ? ['woods'] : ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(far ? ['frostcrown', 'lightsands', 'skychain', 'mistsea', 'morningland'] : [])];
+    if (far) for (const f of ['boss_eclipse_heart', 'boss_frost_nurse', 'boss_light_keeper', 'boss_fleet_captain', 'boss_house_steward', 'talk_guest_lodge', 'links_1', 'door_mill', 'door_lodge', 'door_archive', 'door_belfry', 'door_bath', 'door_boathouse', 'door_chainforge', 'door_kiln']) app.profile.story.flags[f] = 1; }, [a.includes('--neu'), a.includes('--weit')]);
+  await place('Zuflucht', () => p.evaluate(() => window.__app.enterHub()), arrived);
+  const far = a.includes('--weit') ? ['frostcrown', 'lightsands', 'skychain', 'mistsea', 'morningland'] : [], places = opt('orte', '') ? opt('orte', '').split(',') : a.includes('--neu') ? ['woods'] : ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...far];
+  for (const r of places) { await p.evaluate(() => (window.__app.session?.state.spec.regionId === 'hub' ? 0 : window.__app.enterHub())); await arrived(); await sleep(3000); await place(r, () => p.evaluate((r) => window.__app.startExpedition(r, 'wanderer'), r), arrived); }
+  if (a.includes('--wieder')) { await place('Titel erneut', () => p.reload(), () => p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 240000 })); }
+} catch (e) { code = 1; console.log('✗', e.message.slice(0, 400)); }
+if (faults.length) { code = 1; console.log('Fehler:', [...new Set(faults)].slice(0, 4).join(' | ')); } if (opt('json', '')) writeFileSync(opt('json', ''), JSON.stringify(out)); await browser.close(); server.close(); process.exit(code);

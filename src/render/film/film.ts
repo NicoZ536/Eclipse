@@ -6,23 +6,25 @@ import { barsFor, centreOf } from '../../film/frame';
 import { camOf, cutAt, SCRIPTS, type Cut, type SetId } from '../../film/script';
 import type { BackdropScene } from '../backdrop';
 import { seeFrom } from '../figures/core/stages';
-import { finishSteps, type Steps } from '../figures/core/tables';
-import { SETS } from './sets';
+import { finishSteps, waitFor, type Steps } from '../figures/core/tables';
+import { Late } from '../../core/late';
 import type { FilmSet } from './sets/common';
 import { FilmStage, type Deps } from './stage';
 
 /** Dauer des Hebens in die Spielsicht (s) */ export const LIFT = 3.4;
 /** „noch nicht“ für die Schauplätze: endlich, damit Übergänge rechenbar bleiben */ const NEVER = 1e6;
+/** Kulissen und ihre Requisiten kommen erst, wenn ein Film ansteht */ const filmSets = new Late('Film', () => import('./sets'));
 export class FilmScene implements BackdropScene {
   readonly film = true; readonly st: FilmStage; private sets = new Map<SetId, FilmSet>(); private work: Steps; /** getane Schritte des Vorbaus */ done = 0; private cut: Cut | null = null; built = false; failed = false; used = false; gone = false; /** vom Renderer: übersetzt und lädt hoch, was gerade steht */ compile: (() => Steps) | null = null;
   constructor(readonly id: FilmId, readonly cast: FilmCast, d: Deps) { this.st = new FilmStage(d); this.work = this.build(); }
   get scene() { return this.st.scene; } get camera() { return this.st.camera; } get theme() { return this.st.theme; }
   private *build(): Steps {
+    yield* waitFor(() => !!filmSets.fetch() || filmSets.failed, 60_000); const SETS = filmSets.now?.SETS; if (!SETS) throw new Error('Kulissen nicht geladen'); if (this.gone) return;
     const order = [...new Set(SCRIPTS[this.id].cuts.map((c) => c.set))];
     for (const s of order) { const make = SETS[s]; if (!make) continue; const set = yield* make(this.st, this.cast, this.id); if (this.gone) { set.dispose(); return; } this.sets.set(s, set); yield; const c = SCRIPTS[this.id].cuts.find((x) => x.set === s)!, on = this.cut; if (this.compile && !on) { set.group.visible = true; set.enter(c.id); set.update({ cut: c.id, t: 0, dt: 0.016, live: 0, lift: NEVER }); this.st.settle(0); yield* this.compile(); if (!this.cut || this.sets.get(this.cut.set) !== set) set.group.visible = false; /* Läuft der Film inzwischen in diesem Schauplatz, bleibt er stehen */ } yield; }
   }
   /** so viel Arbeit am Vorbau, wie in `ms` passt; true = fertig */
-  step(ms: number): boolean { if (this.built || this.failed) return true; const end = performance.now() + ms; try { do { this.done++; if (this.work.next().done) { this.built = true; return true; } } while (performance.now() < end); } catch (e) { console.warn('Film: Szene ließ sich nicht bauen', e); this.failed = true; } return this.built || this.failed; }
+  step(ms: number): boolean { if (this.built || this.failed) return true; const end = performance.now() + ms; try { do { this.done++; const r = this.work.next(); if (r.done) { this.built = true; return true; } if (r.value === 'wait') return false; } while (performance.now() < end); } catch (e) { console.warn('Film: Szene ließ sich nicht bauen', e); this.failed = true; } return this.built || this.failed; }
   finish() { finishSteps(this.work); this.built = true; }
   /** die ersten Schauplätze stehen, es kann losgehen */ has(s: SetId) { return this.sets.has(s); }
   private clear() { this.st.lights.clear(); this.st.streaks.clear(); this.st.front.value.set(0, 1, -1e5, 6); this.st.lampA.intensity = this.st.lampB.intensity = 0; }

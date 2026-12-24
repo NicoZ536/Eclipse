@@ -8,11 +8,12 @@ import { thinSteps } from './core/lod';
 import { bakeSteps } from './core/sculpt';
 import { knownShadow, shadowSteps } from './core/shadow';
 import { limitsFor } from './core/stages';
-import { finishSteps, type Steps } from './core/tables';
+import { finishSteps, waitFor, type Steps } from './core/tables';
 import type { Act } from './anim/stir';
 import { RiggedFigure } from './figure';
+import { twinImage } from './twin';
 import { HERO_MODELS, MODELS } from './models';
-import { twinImage } from './models/captains_b_twins';
+import { figureReady, hasFigure, packFailed, patienceFor } from './packs';
 import type { FigureModel } from './model';
 
 export interface Figure {
@@ -43,11 +44,13 @@ function* slim(m: FigureModel, id: string, detail: number, geared: boolean): Ste
   for (const k of COARSER) { m.geometry = yield* thinSteps(full, { ...NEAR[kind], body: near * k, hull, fine, bare: BARE, ...(k > 1 ? { drop: 0.0014 * k ** 4 } : {}) }); if ((m.geometry.userData.body as number) <= cap) break; }
   m.far = yield* thinSteps(full, { ...FAR[kind], hull: hull * 1.6, fine, bare: BARE_FAR, ...(geared ? { body: FAR[kind].body * 1.15, drop: 0.009 } : {}) }); m.solid = full; full.userData.unseen = true;
 }
+
 const cache = new Map<string, FigureModel>();
 /** angefangene Modelle; wer eines davon braucht, führt es zu Ende */
 const building = new Map<string, Steps<FigureModel>>();
 function* build(k: string, id: string, look: FigureLook, detail: number): Steps<FigureModel> {
   if (id === 'twin_image') { const m = twinImage(yield* figureModelSteps('cap_twins', look, detail)); cache.set(k, m); return m; } // Hannos Spiegelbilder teilen sich Netz und Schatten mit ihm
+  /* Sein Paket ist nicht zu bekommen: Ein Stellvertreter ist besser als ein unsichtbarer Gegner. Er wird nicht behalten. */ if (!figureReady(id)) { yield* waitFor(() => figureReady(id), patienceFor(id)); if (!(id in MODELS)) return yield* figureModelSteps('lost', look, detail); }
   const b = [HERO_MODELS[id], MODELS[id], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!, m = b(look, detail);
   yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, id, detail, !!look.gear); cache.set(k, m); if (CLASS_IDS.includes(id as ClassId)) trimHeroes(); return m;
 }
@@ -56,7 +59,7 @@ export function* figureModelSteps(id: string, look: FigureLook | null, detail = 
   const l = look ?? DEFAULT_LOOK, k = `${id}|${detail}` + (id in HERO_MODELS ? `|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}` : '');
   for (;;) { // ein anderer Aufrufer darf dasselbe Modell zwischendurch fertigstellen
     const m = cache.get(k); if (m) { if (l.gear) { cache.delete(k); cache.set(k, m); } return m; } let g = building.get(k); if (!g) building.set(k, (g = build(k, id, l, detail)));
-    let done = true; try { done = !!g.next().done; } finally { if (done) building.delete(k); } if (!done) yield;
+    let r: IteratorResult<void | 'wait', FigureModel> | null = null; try { r = g.next(); } finally { if (!r || r.done) building.delete(k); } if (r.done) return r.value; yield r.value;
   }
 }
 /** Liefert das geteilte Modell einer Figur; `id` ist ClassId, CompanionId, EnemyId, SummonId oder NPC-ID. */
@@ -78,7 +81,8 @@ function trimHeroes() { let n = 0; for (const k of cache.keys()) if (CLASS_IDS.i
 const chief = (a: Actor) => a.kind === 'player' || !!a.boss || !!a.midboss || a.defId === 'twin_image';
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
 export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}|${gearKey(l)}` : '');
-/** Schützlinge tragen die Gestalt eines Bewohners */ const figureId = (a: Actor): string => { const n = a.npc && `npc_${a.npc}`; return n && n in MODELS ? n : a.defId; };
+/** Schützlinge tragen die Gestalt eines Bewohners */ const figureId = (a: Actor): string => { const n = a.npc && `npc_${a.npc}`; return n && hasFigure(n) ? n : a.defId; };
+/** Kann diese Figur jetzt entstehen? Sonst ist ihr Paket noch unterwegs. */ export const canBuild = (a: Actor): boolean => { const id = figureId(a); return figureReady(id) || packFailed(id); };
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
 export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${figureId(a)}|${detailFor(q, chief(a))}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };
 /** Gibt ein Heldenmodell wieder frei, das niemand mehr trägt. Es entsteht bei Bedarf neu. */
@@ -90,9 +94,9 @@ export function createFigure(a: Actor, q: QualitySettings): Figure {
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
 /** Figur eines NPC der Heimatbasis oder der Karte. Mit `tick(dt)` bewegen. */
 /** `detail`: gröberes Netz für Leute im Hintergrund */
-export function createNpcFigure(npcId: string, q: QualitySettings, detail = detailFor(q, true)): Figure { return isGuest(npcId) && !hasNpc(npcId, q) ? new Awaited(npcId, q) : npcNow(npcId, q, detail); }
+export function createNpcFigure(npcId: string, q: QualitySettings, detail = detailFor(q, true)): Figure { return (isGuest(npcId) && !hasNpc(npcId, q)) || !figureReady('npc_' + npcId) ? new Awaited(npcId, q) : npcNow(npcId, q, detail); }
 /** Gerettete stehen erst im Hof, wenn ihr Ort befreit ist: Ihr Kommen kann mitten ins Spiel fallen. */
-export const isGuest = (npcId: string) => npcId.startsWith('guest_') && 'npc_' + npcId in MODELS;
+export const isGuest = (npcId: string) => npcId.startsWith('guest_') && hasFigure('npc_' + npcId);
 /** Steht das Modell dieses Bewohners bereit? */
 export const hasNpc = (npcId: string, q: QualitySettings): boolean => cache.has(`npc_${npcId}|${detailFor(q, true)}`);
 /** Platzhalter ohne Bild für einen Geretteten, dessen Modell noch entsteht (Bühne, in Scheiben). Sobald es steht, erscheint die Figur; am Stück gebaut hielte sie das Bild an. Menüs (`tick`) warten nicht. */
@@ -100,16 +104,16 @@ class Awaited implements Figure {
   readonly root: THREE.Object3D = new Group(); private f: Figure | null = null;
   constructor(private id: string, private q: QualitySettings) {}
   private come(): Figure { const f = (this.f = npcNow(this.id, this.q)); this.root.add(f.root); return f; }
-  update(a: Actor, dt: number, s: GameSession | null) { const f = this.f ?? (hasNpc(this.id, this.q) ? this.come() : null); f?.update(a, dt, s); }
-  tick(dt: number, a?: Partial<Actor>) { (this.f ?? this.come()).tick(dt, a); }
+  update(a: Actor, dt: number, s: GameSession | null) { const f = this.f ?? (hasNpc(this.id, this.q) || (!isGuest(this.id) && figureReady('npc_' + this.id)) ? this.come() : null); f?.update(a, dt, s); }
+  tick(dt: number, a?: Partial<Actor>) { if (this.f || figureReady('npc_' + this.id)) (this.f ?? this.come()).tick(dt, a); }
   socket(name: Parameters<Figure['socket']>[0], out: THREE.Vector3) { return this.f ? this.f.socket(name, out) : this.root.getWorldPosition(out); }
   bone(name: string, out: THREE.Vector3) { return this.f?.bone?.(name, out) ?? null; }
   dispose() { this.f?.dispose(); }
 }
-function npcNow(npcId: string, q: QualitySettings, detail = detailFor(q, true)): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(id in MODELS ? id : npcId, null, detail), q); }
+function npcNow(npcId: string, q: QualitySettings, detail = detailFor(q, true)): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(hasFigure(id) ? id : npcId, null, detail), q); }
 const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySettings) => { const id = typeof e === 'string' ? e : e.id; return figureModelSteps(id, typeof e === 'string' ? null : e.look, detailFor(q, id.startsWith('npc_') || id in BOSS || CLASS_IDS.includes(id as ClassId))); };
 /** Nur den ersten Schritt jedes Modells gehen: Der Browser übersetzt dabei seinen Programmtext am Stück (einige ms), das gehört in die Ladezeit. */
-export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (const id of ids) stepsOf(id, q).next(); }
+export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (const id of ids) if (figureReady(id)) stepsOf(id, q).next(); }
 /** Baut Modelle samt Schattennetz vorab in kleinen Schritten; liefert jedes fertige Modell, dazwischen null. Klassen und Begleiter mit ihrem `look` angeben. */
 export function* prewarmFigures(ids: Iterable<string | { id: string; look: FigureLook }>, q: QualitySettings, /** Zeilen des Schattennetzes */ rows = 18): Generator<FigureModel | null, void, void> {
   for (const e of ids) {

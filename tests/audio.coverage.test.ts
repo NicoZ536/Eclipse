@@ -1,3 +1,4 @@
+import './packs.all';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { listener, stirsFor } from '../src/render/figures/anim/stir';
