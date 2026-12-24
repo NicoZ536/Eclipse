@@ -10,6 +10,7 @@ import type { World } from '../../sim/World';
 import { fightIn, giveXp, healOrb, startFight } from '../../sim/world/api';
 import { inRoom } from '../../sim/world/encounters';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, markThing, questOf, tell, textOf } from '../../sim/world/quests';
+import { beatAt, endBeat } from '../../sim/world/quests/beats';
 import { laneOf, leadOf, type Lane } from '../../sim/world/quests/lane';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { FAR, haltFor, lastHalt, placeWagon, rollWagon, setWagon, thingOf, type Wagon } from '../../sim/world/quests/wagon';
@@ -94,7 +95,7 @@ addQuest('salvage', {
 });
 QUEST_USE.salvage = {
   canUse: (w, i, by) => !!i.data.help || (!!i.data.lift && !carried(w, by)),
-  use(w, i, by) { const m = memo(w); if (i.data.help) { const a = helpUp(w, m, look(w), i); hold(w, a, thingOf(w, m.wagon.cart)!); return; } i.state = 1; i.prompt = ''; i.data.by = by.id; i.data.since = w.state.time; m.pack = Math.max(m.pack, 5); },
+  use(w, i, by) { const m = memo(w); if (i.data.help) { const a = helpUp(w, m, look(w), i); hold(w, a, thingOf(w, m.wagon.cart)!); return; } const b = beatAt(w, i.data.n); if (b) endBeat(w, b); /* Wer die Last in Händen hält, hat den Ablauf geschafft: Ab jetzt weist der Pfeil zum Wagen */ i.state = 1; i.prompt = ''; i.data.by = by.id; i.data.since = w.state.time; m.pack = Math.max(m.pack, 5); },
 };
 /** Überfall zwischen zwei Halten, dort wo die Helden gerade sind: beim Wagen oder ein Stück voraus */
 function raid(w: World, m: Salvage, l: Lane, cart: Interactable) {
