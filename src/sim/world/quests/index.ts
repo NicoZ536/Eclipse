@@ -33,11 +33,14 @@ export function initQuest(w: World) {
 }
 /** Ziel `n` gilt als erledigt, ohne Meldung und Lohn (auch für Teile aus früheren Versuchen). */
 function mark(w: World, n: number) { const q = questOf(w), m = q.marks[n]; if (!m || m.done) return; m.done = true; q.done++; const i = markThing(w, n); if (i) i.state = 2; }
-/** Ziel erledigt: zählen, melden, Segen. Der letzte Teil bringt keinen Segen, dafür den Abschluss. */
-export function markDone(w: World, n: number, o: { boon?: string } = {}) {
+/**
+ * Ziel erledigt: zählen, melden, Segen. Der letzte Teil bringt keinen Segen, dafür den Abschluss.
+ * Mit einem Segen steht der Satz im Fenster der Wahl: Als Meldung darüber wäre er weg, bevor man die Karten gelesen hat, und auf kleinen Geräten verdeckt er sie.
+ */
+export function markDone(w: World, n: number, o: { boon?: string; /** Der Abschluss folgt sofort und sagt dasselbe */ quiet?: boolean } = {}) {
   const q = questOf(w); if (q.marks[n]?.done) return; mark(w, n);
-  const t = textOf(w)?.found ?? []; tell(w, t[Math.min(q.done, t.length) - 1]);
-  if (o.boon) for (const p of w.players) offerBoons(w, p.id, { title: o.boon });
+  const t = textOf(w)?.found ?? [], line = t[Math.min(q.done, t.length) - 1]; if (o.quiet) return;
+  for (const p of w.players) if (!(o.boon && offerBoons(w, p.id, { title: o.boon, ...(line ? { text: `${line}\nWähle einen Segen für diesen Lauf.` } : {}) })) && line) w.toast(p.id, line, 'epic');
 }
 /** Portal nach Hause. Der Auftrag ist damit noch nicht erfüllt. */
 export function openExit(w: World, x: number, z: number, roomId: number): Interactable {

@@ -105,6 +105,7 @@ class UiShell implements Ui {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
     this.rebuilt = false; this.guard.cover();
     this.screen?.dispose?.(); this.screen = null; this.clear();
+    if (s === 'result') { this.epics.length = 0; this.toastBox.replaceChildren(); this.tally(); } // Meldungen aus dem Lauf lägen sonst auf der Überschrift
     const make = SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput(); if (this.screen) this.startFocus(this.screen);
   }
