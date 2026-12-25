@@ -12,7 +12,7 @@ import { Quest } from './solo/play.mjs';
 process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0], tale = !a.includes('--ohne-kapitel'), mouse = a.includes('--maus'), [width, height] = opt('size', '852x393').split('x').map(Number); mkdirSync(dir, { recursive: true });
 const WHERE = { mill: 'woods', lodge: 'woods', archive: 'valtheris', belfry: 'valtheris', bath: 'sanctum', boathouse: 'sanctum', chainforge: 'ashlands', kiln: 'ashlands' }, orte = opt('orte', Object.keys(WHERE).join()).split(',');
-const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/?debug${tale ? '&kapitel' : ''}`;
+const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/?debug${tale ? '&kapitel' : '&kapitel=0'}`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
 /** Am PC: mit WASD zum Wärter, Maus auf ihn, zuschlagen, ab und zu ausweichen. Nach echten Angriffen fällt sein Leben schneller. */
 async function duel(page, q) {
