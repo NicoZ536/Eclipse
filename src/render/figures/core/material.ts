@@ -14,7 +14,7 @@ export interface FigureUniforms {
   /** rgb + Stärke */ uFlash: THREE.IUniform<THREE.Vector4>; uWash: THREE.IUniform<THREE.Vector4>;
   uGlow: THREE.IUniform<number>; uTime: THREE.IUniform<number>;
   /** 0 = heil, 1 = aufgelöst */ uDissolve: THREE.IUniform<number>; uDissolveCol: THREE.IUniform<THREE.Color>;
-  /** zusätzliches Licht von vorn, für Figuren, deren Zeichnung auch im Schatten zu lesen sein muss */ uLamp: THREE.IUniform<number>; /** Deckkraft (Rasterblende); negativ: die ergänzende Hälfte des Rasters, siehe blend.ts */ uFade: THREE.IUniform<number>; uIce: THREE.IUniform<number>; uSpirit: THREE.IUniform<THREE.Color>; uCorona: THREE.IUniform<THREE.Color>; /** 0, wenn die Nachbearbeitung die Goldkante zeichnet */ uCoronaK: THREE.IUniform<number>;
+  /** zusätzliches Licht von vorn, für Figuren, deren Zeichnung auch im Schatten zu lesen sein muss */ uLamp: THREE.IUniform<number>; /** dunkle Farbe zweifarbigen Fells */ uPelt: THREE.IUniform<THREE.Color>; /** Deckkraft (Rasterblende); negativ: die ergänzende Hälfte des Rasters, siehe blend.ts */ uFade: THREE.IUniform<number>; uIce: THREE.IUniform<number>; uSpirit: THREE.IUniform<THREE.Color>; uCorona: THREE.IUniform<THREE.Color>; /** 0, wenn die Nachbearbeitung die Goldkante zeichnet */ uCoronaK: THREE.IUniform<number>;
 }
 export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: FigureUniforms;
   /**
@@ -29,13 +29,15 @@ export const STIPPLE = 10;
 export const HAIR = 20;
 /** … und als Fell mit eigener Zeichnung: punktiert, aber ohne Goldkante, die sich wie ein heller Streifen liest */
 export const COAT = 30;
+/** … und als Fell zweier Farben: Der Weißanteil steht im Metallkanal, die Kante zwischen beiden entsteht je Bildpunkt aus einzelnen Haaren */
+export const PELT = 40;
 /** Vektor hatchDir.z der Hüllvertices */
 export const HULL = -9;
 
-const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; varying float vStip; uniform float uLineW, uFigOutline, uCoronaK; uniform vec4 uLine; uniform vec2 uFigRes;\n#include <common>`;
+const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; varying float vStip; varying float vPelt; uniform float uLineW, uFigOutline, uCoronaK; uniform vec4 uLine; uniform vec2 uFigRes;\n#include <common>`;
 const FRAG_HEAD = /* glsl */ `
 varying vec4 vMatl; varying vec3 vRest; varying float vHull;
-uniform float uCoronaK; uniform vec3 uTint, uDissolveCol, uSpirit, uCorona; uniform float uGlow, uTime, uDissolve, uFade, uIce, uLamp; uniform vec4 uFlash, uWash, uLine, uDye[3], uDyeTo[3];
+varying float vPelt; uniform float uCoronaK; uniform vec3 uPelt, uTint, uDissolveCol, uSpirit, uCorona; uniform float uGlow, uTime, uDissolve, uFade, uIce, uLamp; uniform vec4 uFlash, uWash, uLine, uDye[3], uDyeTo[3];
 // Farbsatz: Nur Töne der gewählten Familie wechseln, Haut, Knochen, Stahl und Leuchtendes bleiben; der Tonwert wandert mit
 vec3 dyed(vec3 now, vec3 c, vec4 d, vec4 to, float on) { vec2 q = vec2(c.r - c.g, .5 * (c.r + c.g) - c.b); float l = dot(c, vec3(.3, .6, .1)), s = length(q); return mix(now, to.rgb * min(l * d.w, .82), on * smoothstep(to.w, to.w * 1.25 + .06, s / max(l, .01)) * smoothstep(d.z - .1, d.z, dot(q, d.xy) / max(s, 1e-4))); }
 float fh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
@@ -45,7 +47,7 @@ float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
 
 function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boolean, cut: boolean) {
   s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD)
-    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vStip = step(5., hatchDir.z) + step(15., hatchDir.z) + step(25., hatchDir.z); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
+    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vStip = step(5., hatchDir.z) + step(15., hatchDir.z) + step(25., hatchDir.z) + step(35., hatchDir.z); vPelt = aMat.x; vMatl.x *= step(vStip, 3.5); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
     .replace('vEngDir = hatchDir;', 'vEngDir = vec3(cos(hatchDir.z), sin(hatchDir.z), 0.);')
     .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
       vSmall = smoothstep(190., 45., projectionMatrix[1][1] * uFigRes.y * .5 / gl_Position.w); // Pixel je Meter: klein im Bild → weniger, breitere Linien
@@ -73,7 +75,15 @@ float figFur(vec2 p) {
   f += (fn3(vec3(p.x * 90. + 5., c * 640., 6.)) - .5) * .42 * smoothstep(1., .45, w * 640.);
   return f + (fn3(vec3(p.x * 170. + 9., c * 1500., 9.)) - .5) * .40 * smoothstep(1., .45, w * 1500.);
 }
-float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * (vStip > 2.5 ? .5 : .85) - .06) : figLines(lt); }
+// Kante zwischen dunklem und weißem Fell: Aus dem weichen Verlauf der Netzpunkte werden Haarspitzen, die im Haarstrich ineinandergreifen
+vec3 figPelt(vec3 now) {
+  const vec3 pale = vec3(.888, .871, .831); float w = vPelt; if (w < .015 || w > .985) return now; vec2 p = vEngPos.xy; float q = fwidth(p.y), c = p.y + .0012 * sin(p.x * 45. + p.y * 30.);
+  float n = (fn3(vec3(p.x * 30., c * 380., 4.)) - .5) * .8 * smoothstep(1., .4, q * 380.) + (fn3(vec3(p.x * 55. + 3., c * 1000., 7.)) - .5) * 1. * smoothstep(1., .4, q * 1000.) + (fn3(vec3(p.x * 90. + 8., c * 2300., 2.)) - .5) * .7 * smoothstep(1., .4, q * 2300.);
+  float soft = max(.14, fwidth(w)), e = smoothstep(.5 - soft, .5 + soft, w + n * smoothstep(0., .2, w) * smoothstep(1., .8, w));
+  vec3 dark = mix(max((now - pale * w) / (1. - w), uPelt * .8), uPelt, smoothstep(.25, .55, w)), light = mix(pale, clamp((now - uPelt * (1. - w)) / w, 0., 1.), smoothstep(.45, .75, w));
+  return mix(dark, light, e);
+}
+float figInk(float tone, float lt) { return vStip > 2.5 ? 0. : vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * .85 - .06) : figLines(lt); } // Fell zeichnen allein die Haare, Punkte sähen dort nach Haut aus
 `;
   s.fragmentShader = 'varying float vSmall; varying float vStip;\n' + s.fragmentShader.replace('* uLinePx)', '* uLinePx * (1. + 1.2 * vSmall))')
     .replace('float ink = engHatch(tone) * uHatch * uEngHatch;', 'float ink = mix(figInk(tone, lt), smoothstep(.45, 1., 1. - tone) * .4, vSmall * .9) * uHatch * uEngHatch;')
@@ -88,6 +98,7 @@ float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1.
         #include <colorspace_fragment>
         #include <fog_fragment>
         return; }
+      if (vStip > 3.5) diffuseColor.rgb = figPelt(diffuseColor.rgb);
       float lum = dot(diffuseColor.rgb, vec3(.3, .6, .1));
       if (uDye[0].w + uDye[1].w + uDye[2].w > 0.) { vec3 was = diffuseColor.rgb; for (int i = 0; i < 3; i++) if (uDye[i].w > 0.) diffuseColor.rgb = dyed(diffuseColor.rgb, was, uDye[i], uDyeTo[i], 1. - vMatl.z); } // immer vom Ausgangston aus, sonst gälte frisch Gefärbtes als nächste Familie
       diffuseColor.rgb = mix(diffuseColor.rgb, uTint * (lum * 1.9 + .12), vMatl.w);
@@ -100,7 +111,7 @@ float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1.
       // Tonwerte für den Stich: gebackene Verschattung wird Schraffur, Metall bekommt harte Glanzbänder aus Papierweiß
       vec3 fN = normalize(vNormal), fV = normalize(vViewPosition), upV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
       diffuseColor.rgb *= 1. - .8 * vMatl.z; // Leuchtendes trägt seine Farbe über die Emission, sonst bleicht es aus
-      if (vStip > 2.5) { float fu = figFur(vEngPos.xy); diffuseColor.rgb *= 1. + fu * mix(2., .34, smoothstep(.015, .12, dot(diffuseColor.rgb, vec3(.3, .59, .11)))); diffuseColor.rgb += vec3(.037, .037, .041) * smoothstep(.15, .9, dot(fN, upV)) * clamp(.7 + 1.6 * fu, 0., 1.6); } // dunkles Fell glänzt oben grau
+      if (vStip > 2.5) { float fu = figFur(vEngPos.xy); diffuseColor.rgb *= 1. + fu * mix(2., .55, smoothstep(.015, .12, dot(diffuseColor.rgb, vec3(.3, .59, .11)))); diffuseColor.rgb += vec3(.037, .037, .041) * smoothstep(.15, .9, dot(fN, upV)) * clamp(.7 + 1.6 * fu, 0., 1.6); } // dunkles Fell glänzt oben grau
       vec3 alb0 = diffuseColor.rgb; float ry = dot(reflect(-fV, fN), upV), band = smoothstep(.12, .5, ry) * (1. - .75 * smoothstep(.72, .92, ry)) + .8 * smoothstep(.95, .985, ry);
       float form = vMatl.y * 1.4 * mix(1., .62 + 1.0 * band, vMatl.x * (.75 - .45 * vSmall));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * (.5 - .3 * vSmall)); // klein im Bild: ruhige Fläche statt Flecken
@@ -129,7 +140,7 @@ const texts = new Map<string, { vertexShader: string; fragmentShader: string }>(
 export function createFigureMaterial(ghost = false): FigureMaterial {
   const u: FigureUniforms = {
     uTint: { value: new THREE.Color('#5a3fa0') }, uDye: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uDyeTo: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uLine: { value: new THREE.Vector4(0, 0, 0, 0) }, uLineW: { value: 1 }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uWash: { value: new THREE.Vector4(0, 0, 0, 0) },
-    uGlow: { value: 1 }, uTime: { value: 0 }, uDissolve: { value: 0 }, uDissolveCol: { value: new THREE.Color('#b06bff') }, uFade: { value: 1 }, uLamp: { value: 0 }, uIce: { value: 0 }, uSpirit: { value: new THREE.Color('#44e6cf') }, uCorona: figureCorona, uCoronaK: { value: 1 },
+    uGlow: { value: 1 }, uTime: { value: 0 }, uDissolve: { value: 0 }, uDissolveCol: { value: new THREE.Color('#b06bff') }, uFade: { value: 1 }, uLamp: { value: 0 }, uPelt: { value: new THREE.Color('#29292f') }, uIce: { value: 0 }, uSpirit: { value: new THREE.Color('#44e6cf') }, uCorona: figureCorona, uCoronaK: { value: 1 },
   };
   const material = engravedMaterial(ghost ? { transparent: true, depthWrite: true } : {}, { space: 'object', dirAttribute: true }), base = material.onBeforeCompile;
   let cut = false; const key = () => (ghost ? 'fig-ghost' : 'fig') + (cut ? '-cut' : '');
