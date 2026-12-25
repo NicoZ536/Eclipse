@@ -53,10 +53,12 @@ export const charts = new Charts();
 export const mapMaker = new Late('Kartenbau', () => import('../sim/world/generator'));
 /** Höhepunkte aller Aufträge, rund 40 kB, die erst in einem Auftrag gebraucht werden */
 export const moments = new Late('Höhepunkte', () => import('../data/quests/moments'));
+/** Was in den späteren Gebieten geschieht (data/events/late) und was es an Zielen und in Kettengliedern zu tun gibt (data/quests/late) */
+export const laterEvents = new Late('Ereignisse', () => Promise.all([import('../data/events/late'), import('../data/quests/late')]));
 /** Umrisse der Modelle: Daran erkennt ein Lauf, wo Truhe und Portal frei stehen */
 export const outlines = new Late('Umrisse', () => import('../sim/world/gen/outlineData'));
 /** Kann diese Karte jetzt ohne Warten entstehen, samt allem, was ihr Auftrag braucht? Holt sonst nach, was fehlt. */
-export const chartReady = (spec: MapSpec): boolean => { const told = !spec.quest || !!moments.fetch(), shaped = !!outlines.fetch(); return (charts.has(spec) || canMake() || !!mapMaker.fetch()) && told && shaped; };
+export const chartReady = (spec: MapSpec): boolean => { const told = !spec.quest || !!moments.fetch(), lively = spec.regionId === 'hub' || !!spec.scene || !!laterEvents.fetch(), shaped = !!outlines.fetch(); return (charts.has(spec) || canMake() || !!mapMaker.fetch()) && told && lively && shaped; };
 /** Dasselbe als Versprechen, für den Beitritt zu einer Gruppe; `null`, wenn nichts zu warten ist */
 export function chartSoon(spec: MapSpec): Promise<void> | null {
   if (chartReady(spec)) return null; charts.want(spec);

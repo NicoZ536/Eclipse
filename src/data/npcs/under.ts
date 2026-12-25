@@ -18,8 +18,8 @@ const HINT = talk('talk_veyra_underway', { needs: [B.captain, 'talk_veyra_sea_af
 const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   veyra: {
     talk: talk('talk_veyra_under', after, {
-      a: { tone: 'neutral', text: 'Letzte Nacht sind Leute an unserer Mauer vorbeigegangen, ganz viele, und alle ganz leise. Eine Frau hat nach frischem Brot gerochen. Wart ihr das?', options: [['Wir haben die Kellertür geöffnet.', 'door']] },
-      door: { tone: 'sad', text: 'Hundert Jahre hinter einer Tür, und wir haben nichts davon gewusst. Ich war damals sieben. Ich habe die Glocken gehört und gedacht, das sei der Wind.', options: [['Du konntest es nicht wissen.', 'tunnel'], ['Jetzt sind sie frei.', 'tunnel']] },
+      a: { tone: 'neutral', text: 'Letzte Nacht sind Leute an unserer Mauer vorbeigegangen, ganz viele, und alle ganz leise. Eine Frau hat nach frischem Brot gerochen. War das Greta?', options: [['Ja. Die Kellertür ist offen.', 'door']] },
+      door: { tone: 'sad', text: 'Hundert Jahre hinter einer Tür, und wir haben oben gelebt und nichts gemerkt. Ich war damals sieben. Ich habe die Glocken gehört und gedacht, das sei der Wind.', options: [['Du konntest es nicht wissen.', 'tunnel'], ['Jetzt sind sie frei.', 'tunnel']] },
       tunnel: { tone: 'happy', text: 'Sie haben Gänge gegraben, die weit unter dem Land durchführen. Ist ein Boss besiegt, könnt ihr jetzt durch einen Gang gleich ins nächste Gebiet weiterziehen!', options: [['Das probieren wir aus.'], ...(MORNING_READY ? [['Wohin führt der längste Gang?', 'east'] as [string, string]] : [])] },
       // Hinweis auf die nächste Etappe
       ...(MORNING_READY ? { east: { tone: 'think' as const, text: 'Nach Osten, dorthin, wo die Sonne zuerst aufgeht. Und deshalb habe ich jetzt eine Bitte an euch. Habt ihr noch einen Augenblick Zeit?', options: [['Für dich immer.']] as [string][] } } : {}),
@@ -38,7 +38,7 @@ const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   },
   ysolde: {
     talk: talk('talk_ysolde_under', after, {
-      a: { tone: 'surprised', text: 'Das ist Osrics Liste? Sechzig Namen, jeder in Schönschrift! Greta, die Bäckerin. Wenzel, der Ausrufer. Er hat keinen einzigen vergessen.', options: [['Er wollte, dass man sich an sie erinnert.', 'book'], ['Haben sie ihm verziehen?', 'forgive']] },
+      a: { tone: 'surprised', text: 'Das ist also Osrics Liste! Sechzig Namen, jeder in Schönschrift! Greta, die Bäckerin. Wenzel, der Ausrufer. Er hat keinen einzigen vergessen.', options: [['Er wollte, dass man sich an sie erinnert.', 'book'], ['Haben sie ihm verziehen?', 'forgive']] },
       forgive: { tone: 'think', text: 'Greta schreibt in ihrem Backbuch: „Wir sind ihm nicht böse.“ Er hat sich hundert Jahre lang vor Leuten gefürchtet, die nur nach Hause wollten.', options: [['Schreibst du das auf?', 'book']] },
       book: { tone: 'happy', text: 'Ich schreibe alle sechzig in mein Buch. Und wisst ihr was? Damit ist auch der zweite Band fertig! Auf der letzten Seite steht: „Jetzt fehlt niemand mehr.“', options: [['Herzlichen Glückwunsch, Ysolde!']] },
     }),

@@ -15,6 +15,8 @@ export const waves = (st: Stage, x: number, y: number, z: number, n: number, siz
 
 export const UNDER_FX: Record<string, Draw> = {
   chime_ring(st, e) { const k = st.k; peal(k, e.x, 1.6, e.z, e.r, 4, GOLD); k.emit({ sprite: SPR.star, n: 7, x: e.x, y: 1.5, z: e.z, r: 0.5, speed: [0.6, 1.8], up: [0.2, 1.2], drag: 1.4, life: [0.5, 0.9], size: [0.14, 0.3], color: '#ffe6a8', color2: '#c98a3a', hdr: 1.9, spin: 1 }); cloud(k, e.x, e.z, 3, 0.45, STAUB, { y: 1.9, up: 0.1 }); st.light(e.x, 1.7, e.z, GOLD, 14, 7, 0.35); },
+  /** Handglocke beim Laufen: kleiner Klang, ohne Licht und Staub, denn er kommt oft */
+  hand_bell(st, e) { peal(st.k, e.x, 0.9, e.z, e.r, 1, GOLD); st.k.emit({ sprite: SPR.star, n: 2, x: e.x, y: 0.9, z: e.z, r: 0.3, speed: [0.4, 1], up: [0.2, 0.7], drag: 1.6, life: [0.35, 0.55], size: [0.1, 0.18], color: '#ffe6a8', color2: '#c98a3a', hdr: 1.5, spin: 1 }); },
   /** Sie schreit und zeigt auf den Helden */
   shriek(st, e) { const k = st.k; waves(st, e.x, 1.7, e.z, 4, 1.5, '#f0dfb8'); for (let i = 0; i < 3; i++) k.decal({ sprite: SPR.ring, x: e.x, z: e.z, r: e.r * (0.45 + i * 0.27), color: '#f0dfb8', life: 0.4 + i * 0.12, hdr: 1.2, from: 0.2, form: 0 }); surge(st, e.x, e.z, 1.4, 7, 0.7, 5, 'dust', 0.4); },
   dirt_spray(st, e) { const k = st.k, d = e.dir ?? 0; bits(k, e.x + sin(d) * 0.8, e.z + cos(d) * 0.8, 16, 0.2, ERDE, { dir: d, spread: 0.55, speed: 9, up: 4, y: 0.6 }); cloud(k, e.x + sin(d) * 1.2, e.z + cos(d) * 1.2, 7, 0.8, ERDE, { dir: d, spread: 0.5, speed: 6 }); },

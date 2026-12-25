@@ -84,3 +84,32 @@ Werkzeug: keins. Die Gänge sind die neue Möglichkeit.
 ## Gänge (zwei Gebiete in einem Lauf)
 Ist ein Gebietsboss besiegt und kennt man die Gänge (Osric einmal besiegt), öffnet sich neben dem Portal ein Gangeingang. Man wählt dort eines der verbundenen freien Gebiete.
 Dahinter liegt das zweite Gebiet: Segen, Tränke, Leben und Funde bleiben, die Gegner sind dort ein Level stärker. Gebiete, die unter der Erde verbunden sind, stehen in `src/data/tunnels.ts`.
+
+## Kapitel
+Fünf Abschnitte und Osric, dazu acht freie Aufträge unten, zwei Rückwege nach oben und Brannocs Wunsch: 16 Aufträge, 15 Läufe bis zum Ende. Texte in `src/data/chapters/undercity.ts`, Karten in `gen/sections/undercity.ts` und `gen/regions/undercity_{story,free}.ts`, Höhepunkte in `src/data/quests/moments/undercity.ts`. Messwerte: `befunde/kapitel-unterstadt.md`.
+
+**Was hier anders ist**
+- **Überraschung** (`sim/combat/unheard.ts`): Der erste Treffer auf jemanden, der nichts gehört hat, zählt doppelt.
+- **Vorbeischleichen** (`sim/world/stealth.ts`): Wer ungehört an einer Wache vorbeikommt, bekommt Erfahrung und eine Atempause.
+- **Stillhalten** (`hush`): Knirscht die Decke, bleibt man stehen. Sie stürzt dort ein, wo es am lautesten ist.
+- **Ansturm** (`rush`): Läutet eine Glocke, rennen die Leute hinter der Tür dorthin und alles um, was im Weg steht.
+- **Der Glocke nach** (`bell`): Wer läuft, läutet, und die Leute folgen. Wer schleicht oder steht, schweigt, und sie warten. Vor jedem Treffpunkt ist etwas anderes zu tun.
+
+**Was Osric prüft, wird vorher geübt**
+
+| Osric | geübt in |
+|---|---|
+| „Ruhe im Saal!“: stehen bleiben | Dreimal kurz, Drei Türen quietschen, Fledermäuse in den Glocken (Stillhalten) |
+| Die Leute rennen ihn um, wenn die Glocke richtig hängt | Frisches Brot, Urgroßvaters Schlösser (Ansturm) |
+| Zwei Glocken zugleich | Fledermäuse in den Glocken und der Weg zu ihm |
+
+**Lager am Start:** Mit jedem Abschnitt kommt am Abstieg etwas dazu: Kerzen, Wenzels Aushang, Gretas Glocke, der gedeckte Tisch mit Greta, die Bank mit den Leuten. Nach Osric sind sie oben.
+**Schlussszene** (`sim/world/underEnd.ts`): Die Tür geht auf, zwölf Leute gehen an Osric vorbei. Zum Gespräch stehen er und Greta bei den Helden.
+
+## Film
+**Abschluss `u_close` (24 s)** kommt nach dem Ergebnis, wenn Osric für jemanden in der Gruppe zum ersten Mal gefallen ist (`run.firstWin`); alle sehen ihn. Ohne Stimme, die Untertitel erzählen.
+| Bild | Text |
+|---|---|
+| Die Leute warten im Kerzenlicht, die große Tür geht auf | „Dann gehen beide Flügel der großen Tür auf.“ „Hundert Jahre haben sie darauf gewartet. Keiner drängelt.“ |
+| Sie steigen die Treppe hinauf in den Morgen | „Oben geht gerade die Sonne auf.“ „Wer hundert Jahre im Keller war, bleibt da erst einmal stehen.“ |
+| Greta wartet in der Tür, bis Osric nachkommt | „Osric traut sich als Letzter hinaus. Greta wartet auf ihn.“ „Die Tür lassen sie offen.“ |

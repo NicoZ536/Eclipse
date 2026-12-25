@@ -17,7 +17,8 @@ import { drive, hero, type BotOpts } from './ai.bot';
 import { InteractableHandlers } from '../src/sim/registry';
 import { isleOf } from '../src/sim/world/gen/sea';
 import { questAim } from '../src/sim/world/quests';
-import { beatAim, beatCan, beatHere } from '../src/sim/world/quests/beats';
+import { beatAim, beatCan, beatHere, type Beat } from '../src/sim/world/quests/beats';
+import { holdStill } from '../src/data/quests/beats/hush';
 import { spec } from './helpers';
 import { isLeg, nextPort } from '../src/sim/world/sea/legs';
 import { sailTo, steer } from './sea.bot';
@@ -99,9 +100,14 @@ function chore(w: World, h: Actor, fighting: boolean): boolean {
 }
 /** Ein Schritt des Laufbots. An Schläfern schleicht er vorbei: halber Hebel, keine Angriffe. Greift ihn dabei jemand Waches länger als zehn Sekunden an, wehrt er sich wie ein Mensch, auch wenn das die Schläfer weckt. */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
-  huntWay(w, [h]); step(w, h, explore, full, back, skip, bot); cool(w, h); const b = beatHere(w) ?? null, s = b?.id === 'sleepers' && !b.mem.awake && dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 7 ? w.inputs.get(h.id) : undefined; if (!s) return;
+  huntWay(w, [h]); step(w, h, explore, full, back, skip, bot); cool(w, h); const b = beatHere(w) ?? null; if (b?.id === 'hush') quiet(w, h, b); const s = b?.id === 'sleepers' && !b.mem.awake && dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 7 ? w.inputs.get(h.id) : undefined; if (!s) return;
   if (w.state.actors.some((a) => a.team === 'foes' && !a.dead && a.mem.alert && a.mem.brain !== 'beat_sleep' && dist(a.x, a.z, h.x, h.z) < 14)) h.mem.botPressed = (h.mem.botPressed ?? 0) + 1; if (h.mem.botPressed > 600) return;
   s.mx *= 0.35; s.mz *= 0.35; s.buttons &= BTN.interact | BTN.potion;
+}
+/** Stillhalten: Knirscht die Decke, bleibt er nach einer halben Sekunde stehen. Jedes vierte Mal reagiert er wie ein Mensch zu spät. */
+function quiet(w: World, h: Actor, b: Beat) {
+  if (!holdStill(b)) { h.mem.botHush = undefined; return; } const since = (h.mem.botHush ??= w.state.time) as number, late = (b.mem.n + h.id) % 4 === 0 ? 2 : 0.5; if (w.state.time - since < late) return;
+  const inp = w.inputs.get(h.id)!; inp.mx = inp.mz = 0; inp.buttons &= BTN.potion;
 }
 /** Wem im stehenden Strahl zu heiß wird, der geht wie ein Mensch in den wandernden Schatten und bleibt dort, bis er abgekühlt ist. Ohne solche Schatten tut das nichts. */
 function cool(w: World, h: Actor) {
@@ -113,7 +119,7 @@ function cool(w: World, h: Actor) {
 function step(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
   const foe = w.nearest(h.x, h.z, 16, (a) => a.team === 'foes' && !!a.mem.alert && !!navOf(w).waypoint(h.x, h.z, a.x, a.z, h.radius)), partner = w.heroes.find((o) => o.kind === 'player' && o !== h && o.downed && !o.dead); drive(w, h, { ...bot, seed: h.id }); const run = w.mem.chase !== undefined && !w.state.run.quest?.complete; if (foe && !run && !partner && chore(w, h, true)) return; if ((foe && !run) || h.downed || partner) return;
   const inp = w.inputs.get(h.id)!; inp.buttons = 0; inp.mx = inp.mz = 0; if (chore(w, h, false)) return;
-  const quest = w.state.run.quest, up = w.state.run.climb, won = up ? !w.mem.botClimbs && up.rest && up.height > 0 : quest ? quest.complete && (quest.kind !== 'dark' || !!bot?.home || quest.done >= quest.need) : w.state.run.bossDown, things = explore && !run ? w.state.interactables.filter((i) => i.state === 0 && !!i.prompt && !i.data.wait && !skip.has(i.id) && ['chest', 'resource', 'shrine', 'campfire', 'exit_portal', 'quest', 'chain_bolt', 'sun_cloth', 'sun_shutter', ...(bot?.stages || quest?.kind === 'door' ? ['ice_door', 'hunt_track'] : [])].includes(i.kind) && (i.kind !== 'ice_door' || (!i.data.shut && !!InteractableHandlers.get('ice_door').canUse!(w, i, h))) && (!i.kind.startsWith('sun_') || !i.data.arena) && (i.kind !== 'quest' || calm(w, i.roomId)) && (i.id === h.mem.botThing || dist(i.x, i.z, h.x, h.z) < 22) && (i.kind !== 'exit_portal' || w.state.run.phase !== 'active')) : [];
+  const quest = w.state.run.quest, up = w.state.run.climb, won = up ? !w.mem.botClimbs && up.rest && up.height > 0 : quest ? quest.complete && (quest.kind !== 'dark' || !!bot?.home || quest.done >= quest.need) : w.state.run.bossDown, things = explore && !run ? w.state.interactables.filter((i) => i.state === 0 && !!i.prompt && i.prompt !== 'Glocke übernehmen' && !i.data.wait && !skip.has(i.id) && ['chest', 'resource', 'shrine', 'campfire', 'exit_portal', 'quest', 'chain_bolt', 'sun_cloth', 'sun_shutter', ...(bot?.stages || quest?.kind === 'door' ? ['ice_door', 'hunt_track'] : [])].includes(i.kind) && (i.kind !== 'ice_door' || (!i.data.shut && !!InteractableHandlers.get('ice_door').canUse!(w, i, h))) && (!i.kind.startsWith('sun_') || !i.data.arena) && (i.kind !== 'quest' || calm(w, i.roomId)) && (i.id === h.mem.botThing || dist(i.x, i.z, h.x, h.z) < 22) && (i.kind !== 'exit_portal' || w.state.run.phase !== 'active')) : [];
   // Ein einmal gewähltes Objekt bleibt Ziel, sonst pendelt der Bot zwischen zweien
   const near = things.find((i) => i.id === h.mem.botThing) ?? things.sort((a, b) => dist(a.x, a.z, h.x, h.z) - dist(b.x, b.z, h.x, h.z))[0]; h.mem.botThing = near?.id;
   // Rundgang: der nächste unbesuchte Raum bleibt Ziel, bis er betreten ist

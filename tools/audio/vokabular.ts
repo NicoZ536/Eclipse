@@ -227,6 +227,10 @@ const QUEST_PLAYS: Record<string, (play: Play) => void> = {
     play('Ofen brennt', 'Schlittenzug', (x) => x.emit(fx('bowl_lit', 5, 'fire'))); play('Ofen geht aus', 'Schlittenzug', (x) => x.emit(fx('bowl_out', 1.6, 'ice'))); play('Sturm zieht auf', 'Schlittenzug', (x) => x.emit(fx('blizzard', 8, 'ice'))); play('Wehe weggeschaufelt', 'Schlittenzug', (x) => x.emit(fx('snow_burst', 2.6, 'ice')));
   },
   pilot: (play) => { play('Boot angehängt', 'Lotsenfahrt', (x) => x.emit(fx('boat_push', 2))); play('Boot reißt sich los', 'Lotsenfahrt', (x) => x.emit(fx('boat_hit', 2))); play('Boote im Hafen', 'Lotsenfahrt', (x) => x.emit(fx('boat_lands', 2))); play('Mannschaft versorgt', 'Lotsenfahrt', (x) => x.emit(fx('cleanse', 3, 'spirit'))); },
+  bell: (play) => {
+    const bell = (holder = 0) => thing(4, { n: -1, look: 'handbell', bell: true, holder }); play('Handglocke nehmen', 'Der Glocke nach', (x) => { x.state.interactables = [bell()]; x.frame(); x.emit(use(4)); }); play('Handglocke klingt beim Laufen', 'Der Glocke nach', (x) => { x.state.interactables = [bell(1)]; x.frame(); x.clear(); x.emit(fx('hand_bell', 2.2, 'spirit')); });
+    play('An die Hand genommen', 'Der Glocke nach', (x) => x.emit(fx('shrine_bless', 3, 'spirit')));
+  },
   traces: (play) => { play('Spur gefunden', 'Spuren', (x) => x.emit(fx('cleanse', 4, 'spirit'))); play('Licht entzündet', 'Spuren', (x) => x.emit(fx('shrine_bless', 4, 'spirit'))); },
   door: (play) => { play('Ziel erledigt', 'Vereiste Tür', (x) => x.emit(fx('cleanse', 4, 'spirit'))); play('Ziel leuchtet', 'Vereiste Tür', (x) => x.emit(fx('shrine_bless', 4, 'spirit'))); },
   free: (play) => play('Käfig auf', 'Befreien', (x) => x.emit(fx('chain_break', 3))), seals: (play) => play('Siegel bricht', 'Siegel', (x) => x.emit(fx('seal_break', 6, 'arcane'))),

@@ -100,6 +100,9 @@ export const GLYPHS: Record<string, string> = {
   // ---- Status
   /** Hitze: Sonnenscheibe über flimmernder Luft */
   lighthouse: p('M17 18h14l4 26H13ZM16.500 28l-.900 5h16.800l-.900-5Z') + p('M15 8h18v8H15ZM19 10v4h10v-4Z') + p('M24 1l8 5.500H16Z') + s('M36 9l10-4v14l-10-4ZM12 9 2 5v14l10-4Z'),
+  /** Gretas Brotlaib mit drei Schnitten · Osrics Schlüsselbund */
+  loaf: p('M3 31c0-11 9-18 21-18s21 7 21 18v8H3ZM13 20l3-2 5 10-3 1ZM22 17.500h3.400l2 10.500h-3.400ZM32 19l3 1.500L34 29l-3-.500Z'),
+  keyring: p('M17 2a13 13 0 1 1-.1 0ZM17 7a8 8 0 1 0 .1 0Z') + p('M23 24l4-2 5 10 5-2 1.500 3.500-5 2.500 1.500 3 5-2 1.500 3.500-9 4.500ZM11 26h4.500v9h4v4h-4v3h4v4h-8.500Z'),
   heat: p(o(24, 17, 8)) + l('M24 1v5M8 6l4 4M40 6l-4 4M4 20h6M38 20h6', 3) + l('M7 33c4-4 7-4 11 0s8 4 12 0 7-4 11 0M7 42c4-4 7-4 11 0s8 4 12 0 7-4 11 0', 3.4),
   /** geblendet: Auge, von Strahlen durchkreuzt */
   dazzled: p('M3 27C10 15 38 15 45 27 38 39 10 39 3 27ZM24 19a8 8 0 1 0 .1 0Z') + p('M24 22l1.500 3.500L29 27l-3.500 1.500L24 32l-1.500-3.500L19 27l3.500-1.500Z') + l('M24 3v7M10 7l4 6M38 7l-4 6', 3),

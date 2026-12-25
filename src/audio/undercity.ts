@@ -7,7 +7,7 @@ import type { Sign } from './danger';
 
 type Fx = [name: string, db: number, every: number, rate?: number];
 export const UNDER_FX: Record<string, Fx> = {
-  chime_ring: ['fg_ring', 1, 0.3, 1.18], shriek: ['en_caster_hurt', 6, 0.5, 1.35], dirt_spray: ['harvest_stone', -2, 0.15, 1.25], dirt_burst: ['wall_crumble', -2, 0.15, 1.1],
+  chime_ring: ['fg_ring', 1, 0.3, 1.18], hand_bell: ['fg_ring', -11, 0.5, 1.9], shriek: ['en_caster_hurt', 6, 0.5, 1.35], dirt_spray: ['harvest_stone', -2, 0.15, 1.25], dirt_burst: ['wall_crumble', -2, 0.15, 1.1],
   crowd_grab: ['ambush_hit', 3, 0.5, 0.8], chains_open: ['chain_break', 4, 0.5, 0.75], door_slam: ['at_land', 2, 0.5, 0.8],
 };
 /** Beim Legen der Fläche: Name, Mindestabstand, dB, Rate */

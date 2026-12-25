@@ -8,7 +8,7 @@ export const UNDER_LINES: Record<'councilman' | 'town_crier', { first: BossMomen
       intro: [l('threat', 'Ich bin Osric vom Rat der Stadt. Diese Tür bleibt zu! Wenn die Leute herauskommen, bringen sie mich um.')],
       phase2: [l('surprised', 'Hört ihr das? Sie haben die Glocken gehört. Sie drücken gegen die Tür!')],
       phase3: [l('hurt', 'Ja, ich habe abgeschlossen! Sechzig Leute waren noch unten, und ich habe den Schlüssel umgedreht!')],
-      death: [l('sad', 'Sie gehen einfach an mir vorbei. Keiner schlägt mich. Hier sind alle Namen, ich habe sie aufgeschrieben.')],
+      death: [l('surprised', 'Nicht die Tür! Sie geht auf! Jetzt kommen sie alle heraus!')],
     },
     again: {
       intro: [l('sad', 'Die Kette der Sonne hat mich geweckt, und schon halte ich wieder die Tür zu. Läutet die Glocken, dann muss ich loslassen!'), l('threat', 'Ihr seid es. Ich will die Tür aufmachen, aber die Kette lässt mich nicht!')],

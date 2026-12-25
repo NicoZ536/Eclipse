@@ -9,7 +9,7 @@ import { TAU, dist, hypot } from '../../../core/math';
 import { playAnim } from '../../../sim/combat/actions';
 import type { World } from '../../../sim/World';
 import { giveXp } from '../../../sim/world/api';
-import { DIN, dinOf } from '../../../sim/world/noise';
+import { DIN, dinOf, isStill } from '../../../sim/world/noise';
 import { addBeat, endBeat, targetOf, type Beat } from '../../../sim/world/quests/beats';
 import { crew } from '../crew';
 import { everyone, fx } from '../../events/kit';
@@ -19,7 +19,7 @@ import { crush, running, rouse, say } from './kit';
 const sleepers = (w: World, b: Beat): Actor[] => ((b.mem.ids ?? []) as number[]).flatMap((id) => { const a = w.actor(id); return a && !a.dead ? [a] : []; });
 const lull = (a: Actor) => { a.mem.brain = 'beat_sleep'; a.mem.alert = false; a.mem.ear01 = 0; playAnim(a, 'downed'); };
 /** Wie weit ist dieser Held zu hören? */
-const noise = (w: World, a: Actor) => (a.action && a.action.id !== 'interact' ? Math.max(DIN.dodge, dinOf(w, a)) : hypot(a.vx, a.vz) < 0.4 ? 0 : a.guarding || hypot(a.vx, a.vz) < SLOW ? SNEAK : RUN);
+const noise = (w: World, a: Actor) => isStill(w) ? (((a.mem.din as number | undefined) ?? 0) <= DIN.sneak + 0.1 ? Math.min(SNEAK, (a.mem.din as number | undefined) ?? 0) : a.mem.din) /* Unterstadt: Dort zählt wie überall der Boden, und den Ring zeichnet sim/world/noise */ : (a.action && a.action.id !== 'interact' ? Math.max(DIN.dodge, dinOf(w, a)) : hypot(a.vx, a.vz) < 0.4 ? 0 : a.guarding || hypot(a.vx, a.vz) < SLOW ? SNEAK : RUN);
 function wake(w: World, b: Beat, by?: Actor) {
   const l = sleepers(w, b); b.mem.awake = true; for (const a of l) { a.mem.brain = undefined; a.mem.alert = true; playAnim(a, 'spawn', 0.7); a.mem.next = w.state.time + 0.9; if (by) a.mem.threat = { [by.id]: 5 }; }
   const first = l[0]; if (first) fx(w, first, 'howl', 'physical', 3); if (b.quarry) return; if (l.length) rouse(w, b, l.map((a) => a.id)); say(w, 'Sie sind aufgewacht!', 'bad');
@@ -37,7 +37,7 @@ addBeat('sleepers', {
     const l = sleepers(w, b); if (!l.length) { endBeat(w, b); return; } let loud = 0;
     for (const h of w.players) {
       if (!w.isAlive(h) || h.mem.absent) continue; const r = noise(w, h), stage = r > RUN ? 3 : r > SNEAK ? 2 : r > 0 ? 1 : 0, cur = h.statuses.find((s) => s.id === 'loud'), close = dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 8; loud = Math.max(loud, close ? stage : 0);
-      if (!close || !stage) { if (cur) w.clearStatus(h, 'loud'); } else if (!cur || cur.stacks !== stage) { w.clearStatus(h, 'loud'); w.status(h, 'loud', 3, { stacks: stage }); }
+      if (isStill(w)) { /* den Zustand führt das Gebiet selbst */ } else if (!close || !stage) { if (cur) w.clearStatus(h, 'loud'); } else if (!cur || cur.stacks !== stage) { w.clearStatus(h, 'loud'); w.status(h, 'loud', 3, { stacks: stage }); }
       for (const a of l) if (dist(a.x, a.z, h.x, h.z) < r + a.radius) { a.mem.ear01 += (dt / WAKE) * (r > RUN ? 4 : r > SNEAK ? 1 : 0.45); a.mem.heard = w.state.time; if (a.mem.ear01 >= 1) return hurtOr(w, b, a, h); }
     }
     for (const a of l) { if (a.hp < a.stats.maxHp - 1 && a.hp < (a.mem.sleepHp ?? a.stats.maxHp) - 1) return hurtOr(w, b, a); if (a.anim.clip !== 'downed') playAnim(a, 'downed'); if (w.state.time - (a.mem.heard ?? -9) > 0.6) a.mem.ear01 = Math.max(0, a.mem.ear01 - dt * 0.5); }
@@ -47,7 +47,7 @@ addBeat('sleepers', {
   touch: 'Leise nehmen',
   aim(w, b) { return b.mem.awake ? { text: 'Besiegt die Wächter', at: b.quarry ? w.actor(b.quarry) : b.room } : { text: b.mem.loud > 1 ? 'Zu laut! Geht langsamer' : b.opts.line ?? 'Schleicht an den Schläfern vorbei', at: b.quarry ? w.actor(b.quarry) : targetOf(w, b) ?? b.room }; },
   end(w, b, quiet) {
-    for (const h of w.players) w.clearStatus(h, 'loud'); if (b.quarry) { const a = w.actor(b.quarry); if (a?.mem.brain === 'beat_sleep') a.mem.brain = undefined; return; }
+    if (!isStill(w)) for (const h of w.players) w.clearStatus(h, 'loud'); if (b.quarry) { const a = w.actor(b.quarry); if (a?.mem.brain === 'beat_sleep') a.mem.brain = undefined; return; }
     if (!b.mem.awake && (quiet || b.mem.ids) && sleepers(w, b).length) { everyone(w, (p) => giveXp(w, p.id, 40)); say(w, 'Niemand ist aufgewacht!', 'good'); /* sie schlafen weiter, bis jemand sie stört */ }
   },
   /** Auch danach bleibt es dabei: Wer sie jetzt noch weckt, muss kämpfen. */

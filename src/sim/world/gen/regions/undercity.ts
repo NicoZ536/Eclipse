@@ -8,7 +8,10 @@ import type { RoomCtx } from '../stage';
 import { calm } from './ashlands_scenes';
 import { focus, lining, lowFront, place, scatter, type Focus } from './shared';
 import type { RegionGen, RoomModule } from './types';
+import { FREE } from './undercity_free';
+import { cellar } from './undercity_kit';
 import * as U from './undercity_scenes';
+import { STORY } from './undercity_story';
 
 const G = GROUND;
 /** Glocken zuerst, dann der leise Weg: Ein Raum mit Toren bekommt zwei Glocken. */
@@ -139,3 +142,5 @@ export const undercity: RegionGen = {
     U.clearChimes(c);
   },
 };
+// Je Auftrag ein eigenes Stück der Keller (gen/sections/undercity)
+undercity.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE }).map(([id, l]) => [`q_${id}`, cellar(l, undercity)]));

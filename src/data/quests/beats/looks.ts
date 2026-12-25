@@ -21,5 +21,6 @@ const LOOKS: Record<string, BeatLooks> = {
   frostcrown: { nest: 'ice_spire', brood: 'shadeling', sleeper: 'ice_hound', thief: 'lost', champion: 'cursed_knight', decoy: 'snow_drift', npc: 'woodcutter', friend: 'Ein Schaufler', fall: { look: 'snow_mound', element: 'ice' }, way: 'portcullis', trap: 'barrel', bang: 'fire' },
   mistsea: { nest: 'kelp', brood: 'shell_crab', frail: 0.4, sleeper: 'wreck_sailor', thief: 'wreck_sailor', champion: 'anchor_hauler', decoy: 'crate', npc: 'swantje', friend: 'Swantje', fall: { look: 'rockfall', element: 'physical' }, way: 'fire', trap: 'barrel', bang: 'fire' },
   lightsands: { nest: 'coffin', brood: 'shadeling', sleeper: 'dune_walker', thief: 'sand_jackal', champion: 'mirror_bearer', decoy: 'urn', npc: 'tarik', friend: 'Tarik', fall: { look: 'rockfall', element: 'physical' }, way: 'portcullis', trap: 'urn', bang: 'fire' },
+  undercity: { nest: 'dug_earth', brood: 'cave_bat', sleeper: 'cellar_dweller', thief: 'tunnel_digger', champion: 'bell_bearer', decoy: 'candle_wall', npc: 'greta', friend: 'Greta', fall: { look: 'rockfall', element: 'physical' }, way: 'wall', trap: 'barrel', bang: 'fire' },
 };
 export const looksOf = (region: string): BeatLooks => LOOKS[region] ?? LOOKS.woods!;

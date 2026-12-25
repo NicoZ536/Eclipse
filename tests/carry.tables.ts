@@ -26,6 +26,8 @@ export const WORLD: Record<string, string> = {
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
   ...all('Wüste: Kurbeln und Lenken beginnen drüben frei, der letzte Überfall beim Licht fangen zählt wie ein Bosskampf', 'crankPause pinned stand'),
   ...all('Wüste: Belohnungen und Lampen am Start folgen aus den Merkern der Spieler, sobald jemand ankommt', 'sandFor roadLamps'),
+  ...all('Unterstadt: Einen halb umgangenen Wachraum betritt man drüben neu, der Satz zur Überraschung kommt höchstens noch einmal', 'slipIn sneakTold'),
+  ...all('Unterstadt: Das Lager am Start folgt aus den Merkern der Spieler, sobald jemand ankommt', 'camp campFor'), ...all('erst nach dem Boss', 'underEnd'),
   ...all('laufende Nummern und offene Gespräche beginnen neu', 'serial talkSerial dialogs dialogLines lines calls'),
   ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold tugNext tugN'),
   ...all('nur in der Zuflucht oder der ersten Mission', 'hub wake gateTalk prolog homecoming'),
@@ -39,6 +41,7 @@ export const ACTOR: Record<string, string> = {
   ...all('nur Gegner und Begleiter', 'odd alert awakened resting fell brain broken den freeSlots homeX homeZ life named order partyDmg partyHp place risen steady stoke trapSide wary target ear hunch lure lastX lastZ'),
   ...all('nach dem Umzug kommt die Warnung höchstens einmal früher', 'burnTold'),
   ...all('Belohnungen der Wüste: sandPerks setzt sie aus den Merkern neu', 'perkHold glare coolRate'), ...all('trägt beamCarry: Der Trank aus dem Wasserschlauch ist schon ausgeteilt', 'sandFlask'),
+  ...all('Belohnungen der Unterstadt: folgen aus den Merkern des Helden', 'hush'), ...all('Takt von Sekunden', 'hushT'), ...all('nur Gegner: Sekunden ohne ein Geräusch, Überraschung', 'lull calmT caught'),
   ...all('nur Zonen', 'hit'), ...all('nur die erste Mission', 'prolog'),
 };
 
