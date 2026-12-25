@@ -4,6 +4,7 @@ import type { Interactable, InteractableKind, LevelMap } from '../../contracts/s
 import { isFree } from '../movement';
 import type { World } from '../World';
 import { jammed, thingSpot, type Spot } from './gen/outline';
+import { hasOutlines } from './gen/outlineTable';
 import { takenOf, type Taken } from './gen/room';
 
 /** Dinge, an deren genauem Platz keine Regel hängt. Funde der Jagd gehören nicht dazu: Sie müssen nach einem Umzug auf den Server an derselben Stelle liegen, gleich was sonst schon benutzt ist */
@@ -14,7 +15,7 @@ const propsOf = (m: LevelMap) => { let t = props.get(m); if (!t) { const of = (l
 
 /** Nächste Stelle, an der das Ding in nichts steckt, höchstens sechs Meter weiter, im selben Raum auch zwölf. Im dichten Bewuchs genügt es, dass nichts Festes im Weg steht; sonst der gewünschte Platz. */
 export function roomFor<T extends Pick<Interactable, 'kind' | 'x' | 'z' | 'rot' | 'data' | 'radius'>>(w: World, i: T): T {
-  if (!ROOMY.has(i.kind)) return i; const s = thingSpot(i); if (!s) return i;
+  if (!ROOMY.has(i.kind) || !hasOutlines() /* blieb nur aus, wenn das Netz beim Betreten lange weg war */) return i; const s = thingSpot(i); if (!s) return i;
   const { all, firm } = propsOf(w.map), reach = s.shape.reach * s.scale, near = w.state.interactables.filter((o) => Math.abs(o.x - i.x) < reach + 13 && Math.abs(o.z - i.z) < reach + 13 && !(o.kind === 'breakable' && o.state)).map(thingSpot).filter((o): o is Spot => !!o), foot = Math.min(0.9, i.radius), home = w.room(i.x, i.z);
   const free = (taken: Taken) => !taken.hit(s) && !near.some((o) => jammed(s, o)); if (free(all)) return i;
   for (const taken of [all, firm]) for (let d = 0.4; d <= 12; d += 0.4) for (let k = 0; k < 16; k++) {

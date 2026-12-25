@@ -20,6 +20,7 @@ import { RoomCtx, Stage } from './gen/stage';
 import { makeRoom } from './gen/room';
 import { finalize } from './gen/validate';
 import { withCloths } from './early';
+import './gen/outlineData';
 import { trim } from './gen/trim';
 import { setMaker } from './maker';
 import { withDoor } from './gen/annex';
