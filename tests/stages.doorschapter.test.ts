@@ -60,7 +60,7 @@ describe('Kapitel der vereisten Türen', () => {
   it('wer als Gast eine Tür öffnet, muss sie nicht noch einmal öffnen; der Stand übersteht das Laden', () => {
     const { p, c } = hero(), bath = ch.stages.find((s) => s.story.door === 'bath')!.story; book(p, c, { id: bath.id, kind: 'door', step: 'story', stage: 3, level: 28, site: 'q_doors_bath', chapter: 'doors' });
     expect(p.story.chapters!.doors).toMatchObject({ steps: ['doors_bath'], stage: 1 }); expect(doorPages(p).find((d) => d.id === 'bath')!.state).toBe('open'); book(p, c, view(p).offers[0]!.spec); expect(view(p).step).toMatchObject({ id: 'doors_mill', due: true });
-    const q = repairProfile(JSON.parse(JSON.stringify(p))).profile; expect(q.story.chapters!.doors).toEqual({ ...p.story.chapters!.doors, won: expect.anything() });
+    const q = repairProfile(JSON.parse(JSON.stringify(p))).profile; expect(q.story.chapters!.doors).toEqual(p.story.chapters!.doors);
     p.story.flags.door_kiln = 1; syncDoors(p); expect(p.story.chapters!.doors!.steps).toEqual(['doors_bath', 'doors_kiln']);
   });
   it('wer das Jägerhaus nur als Gast sieht, behält sein eigenes Kapitel samt letzter Tür', () => {

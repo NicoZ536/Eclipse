@@ -107,7 +107,7 @@ export function bookQuest(p: World, run: Pick<RunState, 'regionId' | 'quest'>, o
   s.log = [...s.log, { id: q.id, site: q.site }].slice(-LOG);
   if (complete) {
     s.n++; if (wishOf(c, s)?.id === q.id) s.wish = true;
-    if (c.order && q.step === 'free' && !s.won?.includes(q.id)) s.won = [...s.won ?? [], q.id];
+    if (c.order && q.step === 'free' && !s.won?.includes(q.id)) s.won = c.pool.map((t) => t.id).filter((id) => id === q.id || !!s.won?.includes(id));
     if (own && q.step === 'free') s.free = Math.min(needOf(c, s.stage), s.free + 1);
     else if (own && q.step === 'story') { if (mine) s.free = 0; if (c.order) { s.steps = [...s.steps ?? [], q.id]; if (s.at === q.id) delete s.at; } s.stage++; if (!c.order || s.at === undefined) s.have = s.fails = 0; stageUp = true; }
   } else if (own && q.step !== 'free') { if (c.order && s.at !== q.id) { s.at = q.id; s.have = s.fails = 0; } if (q.step === 'story' && q.kind !== 'hunt') s.have = Math.min(q.need - 1, Math.max(s.have, q.done)); if (o.lost) s.fails++; }
