@@ -20,14 +20,14 @@ import { QUEST_USE } from '../../sim/world/quests/use';
 import { everyone, fx, stalk } from '../events/kit';
 import { breather, crew } from './crew';
 
-/** Radius des Lichts, und so viel mehr mit jedem, der mitgeht */ export const GLOW = 6.5, MORE = 0.7; /** so nah am Tuch hält der Zug */ const HALT = 4.2; /** Abstand der Mitgehenden auf der Spur des Trägers */ const GAP = 4, SPEED = 5;
+/** Radius des Lichts, und so viel mehr mit jedem, der mitgeht */ export const GLOW = 6.5, MORE = 0.7; /** so nah am Tuch hält der Zug */ const HALT = 4.2; /** Abstand der Mitgehenden auf der Spur des Trägers */ const GAP = 4, SPEED = 5; /** Erst wenn der Träger so lange wartet, s, ruft der Auftrag die Helden zurück: Sonst flackert die Zeile, wenn jemand am Rand des Lichts läuft */ const LAG = 1.5;
 /** Abstand zwischen zwei Überfällen mit dem Tuch, s; bis zum ersten; auf dem letzten Stück */ const PAUSE = [24, 34] as const, FIRST = 14, HOME = [13, 18] as const;
 interface Dawn {
   /** Träger, sein Licht, das Tuch darüber */ id: number; glow: number; veil: number; /** Zeit bis zum nächsten Tuch */ wait: number; told: boolean;
   /** hält an einem Tuch; Orte ohne eigenen Ablauf, an denen der Kampf schon begonnen hat, als Bits; der letzte Kampf läuft */ docked: boolean; fought: number; last: boolean; started: boolean;
-  /** Der Höhepunkt macht das Licht noch größer, m */ extra: number; /** was ihn aufhält */ stop: '' | 'far' | 'foe'; here: number; aim?: { of: number; x: number; z: number }; /** Gehzeit ohne Fortschritt, s */ jam: number; trail: { x: number; z: number }[];
+  /** Der Höhepunkt macht das Licht noch größer, m */ extra: number; /** was ihn aufhält */ stop: '' | 'far' | 'foe'; /** so lange wartet er schon, s */ lag: number; here: number; aim?: { of: number; x: number; z: number }; /** Gehzeit ohne Fortschritt, s */ jam: number; trail: { x: number; z: number }[];
 }
-const memo = (w: World): Dawn => (w.mem.dawn ??= { id: 0, glow: 0, veil: 0, wait: FIRST, told: false, docked: false, fought: 0, last: false, started: false, extra: 0, stop: '', here: w.map.rooms.find((r) => r.type === 'start')!.id, jam: 0, trail: [] });
+const memo = (w: World): Dawn => (w.mem.dawn ??= { id: 0, glow: 0, veil: 0, wait: FIRST, told: false, docked: false, fought: 0, last: false, started: false, extra: 0, stop: '', lag: 0, here: w.map.rooms.find((r) => r.type === 'start')!.id, jam: 0, trail: [] });
 const NAME: Record<string, string> = { brannoc: 'Brannoc', maera: 'Maera' };
 const bearerId = (w: World) => textOf(w)?.mark?.npc ?? 'maera', nameOf = (w: World) => NAME[bearerId(w)] ?? 'Der Träger';
 export const bearerOf = (w: World): Actor | null => w.actor(memo(w).id) ?? null;
@@ -58,8 +58,8 @@ addQuest('dawn', {
     for (const i of w.state.interactables) if (i.kind === 'npc' && i.data.caged && i.data.band && q.marks[i.data.n]?.done) join(w, i, a);
     w.status(a, 'invulnerable', 2); shine(w, m, a); follow(w, m, a, dt);
     if (q.complete) { m.stop = ''; for (const i of band(w)) i.state = 1; return; }
-    const r = glowOf(w), near = w.players.some((p) => w.isAlive(p) && !p.mem.absent && dist(p.x, p.z, a.x, a.z) < r), foe = w.nearest(a.x, a.z, r - 0.5, (e) => e.team === 'foes' && !e.dead && !!e.mem.alert);
-    m.stop = foe ? 'foe' : near ? '' : 'far'; if (near && !m.started) { m.started = true; say(w, 'Ich gehe voran. Bleibt im Licht!', 'happy'); }
+    const r = glowOf(w), near = w.players.some((p) => w.isAlive(p) && !p.mem.absent && dist(p.x, p.z, a.x, a.z) < r - (m.stop === 'far' ? 1.2 : 0) /* am Rand soll er nicht bei jedem Schritt neu anhalten */), foe = w.nearest(a.x, a.z, r - 0.5, (e) => e.team === 'foes' && !e.dead && !!e.mem.alert);
+    m.stop = foe ? 'foe' : near ? '' : 'far'; m.lag = m.stop === 'far' ? m.lag + dt : 0; if (near && !m.started) { m.started = true; say(w, 'Ich gehe voran. Bleibt im Licht!', 'happy'); }
     if (moving(w) && !busy(w)) smother(w, m, a, dt); arrive(w, m, a);
     for (let n = 0; n < q.need; n++) { const i = markThing(w, n); if (!i || q.marks[n]!.done || i.data.touch /* Knopf des Ablaufs */) continue; const text = n === q.done && m.docked && !m.veil && !fightIn(w, markRooms(w)[n]!.id) ? 'Tuch herunterreißen' : ''; if (i.prompt !== text) i.prompt = text; }
   },
@@ -76,7 +76,7 @@ addQuest('dawn', {
     if (m.last) return { text: textOf(w)?.then ?? 'Beschützt den Zug', at: a }; if (m.veil) return { text: 'Reißt das Tuch von der Laterne', at: a };
     if (m.docked) return fightIn(w, markRooms(w)[q.done]!.id) ? { text: 'Beschützt den Zug', at: a } : { text: `Reißt das große Tuch herunter ${n}`, at: q.marks[q.done] };
     if (!home(w) && beatAt(w, q.done)?.phase === 'done') return { text: `${nameOf(w)} kommt nach. Bleibt im Licht ${n}`, at: a };
-    if (m.stop === 'far') return { text: home(w) ? `${nameOf(w)} wartet: Geht zur Laterne` : `${nameOf(w)} wartet: Geht zur Laterne ${n}`, at: a }; if (m.stop === 'foe') return { text: 'Vertreibt die Gegner aus dem Licht', at: a };
+    if (m.stop === 'far' && m.lag > LAG) return { text: home(w) ? `${nameOf(w)} wartet: Geht zur Laterne` : `${nameOf(w)} wartet: Geht zur Laterne ${n}`, at: a }; if (m.stop === 'foe') return { text: 'Vertreibt die Gegner aus dem Licht', at: a };
     if (home(w)) return { text: textOf(w)?.then ?? 'Bringt alle ans Ziel', rooms: [endRoom(w).id] };
     const room = goalRoom(w), text = `${goal} ${n}`; return room && w.mem.here === room.id ? { text, at: q.marks[q.done] } : { text, rooms: room ? [room.id] : [] };
   },
@@ -86,7 +86,7 @@ QUEST_USE.dawn = {
   use(w, i) {
     const m = memo(w), q = questOf(w), a = bearerOf(w); if (!a) return; if (i.data.veil) { bare(w, m, a); return; }
     const last = q.done + 1 >= q.need, who = w.state.interactables.find((o) => o.kind === 'npc' && o.data.band && o.data.n === i.data.n); fx(w, i, 'cloth_torn', 'fire', 4); healOrb(w, i.x, i.z, 0.25); m.docked = false; m.wait = rest(w, last); m.aim = undefined;
-    markDone(w, i.data.n, last ? {} : { boon: 'Er weiß seinen Namen wieder' }); if (who) join(w, who, i);
+    markDone(w, i.data.n, last ? {} : { boon: 'Ein Name ist wieder da' }); if (who) join(w, who, i);
   },
 };
 

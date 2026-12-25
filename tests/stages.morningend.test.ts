@@ -55,6 +55,14 @@ describe('Albrecht in der Sonne', () => {
       const solid = w.state.interactables.filter((i) => i.kind === 'chest' || i.kind === 'exit_portal'); expect(solid.length).toBeGreaterThan(1); for (const i of l) { const at = `${seed} ${i.data.npc}`; expect(dist(i.x, i.z, hs[0]!.x, hs[0]!.z), at).toBeLessThan(5); for (const h of hs) expect(dist(i.x, i.z, h.x, h.z), at).toBeLessThan(9); for (const q of solid) expect(dist(i.x, i.z, q.x, q.z), `${at} ${q.kind}`).toBeGreaterThan(1.5); for (const o of l) if (o !== i) expect(dist(i.x, i.z, o.x, o.z), at).toBeGreaterThan(1.2); }
     }
   }, 120_000);
+  it('auch wer am Rand des Saals gewinnt, hat beim Gespräch das Portal nicht vor der Nase', () => {
+    for (let k = 0; k < 8; k++) {
+      const w = new World(specOf(mission('morning_albrecht'), 11 + k)), h = w.addPlayer(setupFor('guardian')), c = w.map.arena!; h.stats.maxHp = h.hp = 1e8; put(h, w.freeSpot(c.x + 3, c.z, h.radius)); w.mem.keysLeft = 0; const step = (sec: number, until: () => boolean) => { for (let i = 0; i < sec * 60 && !until(); i++) { h.hp = h.stats.maxHp; w.step(); } };
+      step(12, () => !!w.actor(w.state.run.bossId ?? 0)?.boss); const boss = w.actor(w.state.run.bossId ?? 0)!; step(8, () => false); for (let i = 0; i < 60 && !boss.dead; i++) { boss.statuses = []; w.damage(h, boss, { amount: 1e9, flat: true, element: 'physical' }); step(1, () => boss.dead); }
+      const an = (k * Math.PI) / 4, edge = () => put(h, w.freeSpot(c.x + Math.sin(an) * (c.r - 2.2), c.z + Math.cos(an) * (c.r - 2.2), h.radius)); edge(); let there = 0; step(20, () => { if (!w.state.interactables.some((i) => i.kind === 'npc' && i.data.npc === 'albrecht')) edge(); else there++; return there > 60 && w.state.interactables.some((i) => i.kind === 'exit_portal'); });
+      const gate = w.state.interactables.find((i) => i.kind === 'exit_portal')!; expect(gate, `Richtung ${k}`).toBeTruthy(); expect(dist(gate.x, gate.z, h.x, h.z), `Richtung ${k}`).toBeGreaterThan(4);
+    }
+  }, 120_000);
   it('wer redet, hat ein eigenes Zeichen und eine eigene Gestalt', () => {
     const who = [...new Set(Object.values(MORNING_TRUTH.steps).map((s) => s.who).filter((x): x is string => !!x))]; expect(who).toHaveLength(4); const l = who.map((x) => speakerGlyph(x, 'talk')); expect(new Set(l).size).toBe(4); for (const g of l) { expect(g).not.toBe('person'); expect(GLYPHS[g], g).toBeTruthy(); }
     for (const id of ['npc_albrecht', 'npc_berta', 'npc_jost', 'npc_lore', 'npc_nameless']) expect(figureModel(id, null, 0.7).key).toBe(id);
