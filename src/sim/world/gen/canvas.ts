@@ -98,17 +98,11 @@ export class MapCanvas {
   }
 
   // ------------------------------------------------------------ Rauschen
-  /** Ecken der zuletzt gefragten Rauschzelle */
-  private corner = { x: NaN, z: NaN, salt: NaN, a: 0, b: 0, c: 0, d: 0 };
   /** Wertrauschen 0..1 mit Wellenlänge `size` Meter. */
   noise(x: number, z: number, size: number, salt = 0): number {
-    const u = x / size, v = z / size, x0 = Math.floor(u), z0 = Math.floor(v), fx = smoothstep(u - x0), fz = smoothstep(v - z0), at = this.corner;
-    // Nachbarzellen fragen meist nach denselben vier Ecken: Die letzten bleiben stehen
-    if (at.x !== x0 || at.z !== z0 || at.salt !== salt) {
-      const left = hash2(this.nseed + salt, x0), right = hash2(this.nseed + salt, x0 + 1); at.x = x0; at.z = z0; at.salt = salt;
-      at.a = hash2(left, z0) / 4294967296; at.b = hash2(right, z0) / 4294967296; at.c = hash2(left, z0 + 1) / 4294967296; at.d = hash2(right, z0 + 1) / 4294967296;
-    }
-    const { a, b, c, d } = at;
+    const u = x / size, v = z / size, x0 = Math.floor(u), z0 = Math.floor(v), fx = smoothstep(u - x0), fz = smoothstep(v - z0);
+    const left = hash2(this.nseed + salt, x0), right = hash2(this.nseed + salt, x0 + 1);
+    const a = hash2(left, z0) / 4294967296, b = hash2(right, z0) / 4294967296, c = hash2(left, z0 + 1) / 4294967296, d = hash2(right, z0 + 1) / 4294967296;
     return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz;
   }
   /** Randrauheit je Zelle (ganzzahlige Koordinaten), zwei Oktaven, -1..1 */

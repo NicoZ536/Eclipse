@@ -85,7 +85,7 @@ Nachmessen: `node e2e/kapitellauf.mjs` und `KIT=<pfad>/stand QUEST=sands_trail,�
 - **Gemeinsam** über den echten Dienst (`e2e/kapitel-gemeinsam.mjs`): Die drei großen Spiegel und Nesrin mit Dazukommen samt Neuladen, mit Weggang eines Mitspielers und zu viert mit Leitungsabriss. Das Muschelpulver mit Dazukommen und Weggang.
 - **Bilder:** jeder Raum aller 16 Aufträge und jedes Ziel im laufenden Kampf angesehen, dazu fünf Standbilder des Schlussfilms. `texte.txt` gelesen. Dabei gefunden und behoben: Die Ankunftssätze kamen nur beim ersten Auftrag.
 - **Schalter:** Mit Etappe 3 sind alle 193 übrigen Auftragskarten und zehn ganze Läufe Zeichen für Zeichen gleich wie auf der Grundlage. `e2e/etappen.mjs` findet nichts aus der Wüste. Es meldet fünf Zeilen aus den Patchnotes der schon freigegebenen Etappen, die nicht von hier stammen.
-- **Karten:** Nichts steckt ineinander, im Kartenhelfer entsteht dieselbe Karte wie auf dem Server. Der Kartenbau aller Gebiete ist etwas schneller geworden, weil der Zeittest der Wüste in der CI auf der Kippe stand.
+- **Karten:** Nichts steckt ineinander, im Kartenhelfer entsteht dieselbe Karte wie auf dem Server. Das Kapitel macht den Kartenbau nicht langsamer (gemessen gegen die Grundlage).
 
 - **Schlussgespräch:** Nesrin zerfällt nicht mehr, während sie erzählt. Sie sitzt vor den Helden, oberhalb des Dialogfelds und frei von Truhe und Portal, bis alle heimkehren (`src/sim/world/lightEnd.ts`). Im Browser hoch und quer angesehen, allein und zu dritt im Test. Ihr Dialogsymbol ist jetzt ein Leuchtturm.
 
@@ -93,6 +93,8 @@ Nachmessen: `node e2e/kapitellauf.mjs` und `KIT=<pfad>/stand QUEST=sands_trail,�
 - **Kein Mensch hat das Kapitel gespielt**, und auf einem echten iPhone lief es nicht. Alle Minuten sind umgerechnete Botzeiten.
 - **Dauer am unteren Rand:** 3,0 Stunden. Soll es länger sein, genügt `CHAPTER_QUESTS.lightsands` in `src/data/pace.ts`. Ohne Wiederholung gibt der Vorrat aber nur zehn freie Aufträge her, neun davon sind schon verlangt.
 - **Zu viert** wurden Kasimir und die übrigen Aufträge nicht im Browser gespielt, nur Spiegel und Nesrin.
+- **Einmal wich eine Karte ab.** In einem CI-Lauf entstand `mistsea 23` (Nebelmeer) im Browser mit drei Requisiten weniger als auf dem Server. Derselbe Stand bestand im zweiten Anlauf, und je 2.000 gezielt gebaute Karten auf Grundlage und Zweig wichen nie ab. Die Ursache ist nicht gefunden. Vorsorglich ist der gemeinsame Kartenbau (`canvas.ts`, `walk.ts`) wieder genau der der Grundlage. Kommt es noch einmal vor, bitte nachgehen: Gemeinsames Spiel hängt daran.
+- **Der Zeittest der Wüste schwankt** auf den CI-Rechnern um seine Grenze (`tests/world.lightsands.test.ts`). Die Leitung misst ihn auf ihrem Stand öfter.
 - **Eigene Klänge fehlen.** Wünsche stehen in `docs/INHALTE.md`, Abschnitt 6. Vorerst klingt Verwandtes.
 
 # Vorschlag für die Patchnotes

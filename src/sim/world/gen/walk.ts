@@ -34,10 +34,7 @@ export function flood(mask: Uint8Array, W: number, x: number, z: number): Uint8A
   if (mask[s]) for (let r = 1; r < 6 && mask[s]; r++) for (const o of [r, -r, r * row, -r * row]) if (!mask[s + o]) { s += o; break; }
   if (mask[s]) return seen;
   const stack = [s]; seen[s] = 1;
-  while (stack.length) { // ohne Zwischenliste je Feld: Das läuft je Karte einige Hunderttausend Mal
-    const i = stack.pop()!, up = i - row, down = i + row; if (i > 0 && !seen[i - 1] && !mask[i - 1]) { seen[i - 1] = 1; stack.push(i - 1); } if (i + 1 < mask.length && !seen[i + 1] && !mask[i + 1]) { seen[i + 1] = 1; stack.push(i + 1); }
-    if (up >= 0 && !seen[up] && !mask[up]) { seen[up] = 1; stack.push(up); } if (down < mask.length && !seen[down] && !mask[down]) { seen[down] = 1; stack.push(down); }
-  }
+  while (stack.length) { const i = stack.pop()!; for (const n of [i - 1, i + 1, i - row, i + row]) if (n >= 0 && n < mask.length && !seen[n] && !mask[n]) { seen[n] = 1; stack.push(n); } }
   return seen;
 }
 /** Liegt im Umkreis d ein erreichter Punkt? */
