@@ -52,6 +52,7 @@ import './styles/account.css';
 import './core/shell.css';
 import './social/social.css';
 import './cursor/cursor.css';
+import { installStandin } from './cursor/standin';
 
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, result: resultScreen };
 /** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', board: 'ui_open_archive', harbor: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
@@ -94,6 +95,7 @@ class UiShell implements Ui {
     input.onAction((a, down) => this.action(a, down));
     root.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = (e.target as Element).closest?.('button:not(:disabled)'); if (b && !b.contains(e.relatedTarget as Node | null)) audio.ui('hover'); }, { passive: true });
     installFocusNav(this, () => this.back());
+    installStandin();
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.app.screen !== 'game') this.back(); });
   }
 

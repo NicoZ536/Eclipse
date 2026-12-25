@@ -11,3 +11,5 @@ body.fight.caught #game{cursor:url(./erfasst.png?no-inline) 16 16,crosshair!impo
 #ui :is(input:not([type]),input:is([type=text],[type=password],[type=search]),textarea){cursor:text!important}
 /* Mit dem Gamepad stört der Zeiger; die nächste Mausbewegung holt ihn zurück. */
 body.padded,body.padded :is(#ui,#ui *,#game){cursor:none!important}
+/* Vertretung, solange das System den Zeiger nach einem Tastendruck ausblendet (standin.ts) */
+#zeiger{position:fixed;left:0;top:0;width:48px;height:48px;z-index:2147483647;pointer-events:none;background:no-repeat 0 0}#zeiger[hidden]{display:none}

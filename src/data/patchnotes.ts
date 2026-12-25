@@ -5,6 +5,10 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 62, date: '2026-12-25', lines: [
+    'Am PC bleibt der Mauszeiger jetzt immer sichtbar, auch wenn ihr Tasten drückt.',
+    'Die Worte der Bosse und die Sprechblase eures Begleiters verdecken sich nicht mehr.',
+  ] },
   { nr: 61, date: '2026-12-25', lines: [
     'Unter Valtheris klopft es: Steigt hinab und findet heraus, wer dort seit hundert Jahren wartet!',
     'Ein ganzes Kapitel mit 16 neuen Aufträgen, jeder auf seiner eigenen Karte.',

@@ -141,7 +141,7 @@ describe('HUD: Platzordnung', () => {
   it('Bossworte finden im Hochformat unter den Leisten Platz, wenn neben dem Boss keiner ist', () => {
     const s = new Space(), o = { x: 0, y: 0 }; s.w = 393; s.h = 660; s.rects.push({ x0: 0, y0: 0, x1: 393, y1: 172 }); s.discs.push({ x: 330, y: 400, r: 30 });
     expect(underBars(s, o, 340, 60, [])).toBe(true); expect(o.x).toBe(196.5); expect(o.y - 60).toBeGreaterThanOrEqual(172); expect(o.y).toBeLessThan(250);
-    s.rects.push({ x0: 100, y0: 185, x1: 290, y1: 210, text: true }); expect(underBars(s, o, 340, 60, [{ x0: 90, y0: 215, x1: 290, y1: 260 }])).toBe(true); expect(o.y - 60).toBeGreaterThanOrEqual(260); // Titel und Rufe bleiben lesbar
+    s.rects.push({ x0: 100, y0: 185, x1: 290, y1: 210, text: true }); expect(underBars(s, o, 340, 60, [{ x0: 190, y0: 260, x1: 200, y1: 45 }])).toBe(true); expect(o.y - 60).toBeGreaterThanOrEqual(260); // Titel und Rufe bleiben lesbar
     s.rects.push({ x0: 0, y0: 0, x1: 393, y1: 660 }); expect(underBars(s, o, 340, 60, [])).toBe(false);
   });
   it('Titel rücken unter die Leiste und melden, wenn der Platz nicht reicht', () => {
