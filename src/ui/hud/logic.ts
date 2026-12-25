@@ -27,6 +27,8 @@ export function finaleLines(victory: boolean, last: boolean, boss: string, hunte
   if (hunted) return { title: 'Die Jagd ist geschafft!', text: `Ihr habt das Kettenglied. ${home}` }; if (quest) return { title: 'Auftrag erfüllt!', text: home };
   return { title: last && boss ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${asSubject(boss)} ist besiegt. ` : ''}${home}` };
 }
+/** Boss, auf den eine Randmarke weist, solange er außerhalb des Bilds kämpft: Die Kamera bleibt beim eigenen Helden und zieht nicht zu ihm. */
+export const foeMark = (run: Pick<RunState, 'phase' | 'bossId'>, boss: Actor | undefined): Actor | null => (run.phase === 'active' && boss && !boss.dead && boss.id === run.bossId ? boss : null);
 /** Weist die Zielmarke gerade den Weg? In der Zuflucht steht sie auch im Bild über dem Ziel, bis man davorsteht; unterwegs nur als Pfeil am Rand. Im Kampf schweigt sie. */
 export const goalMark = (run: Pick<RunState, 'phase' | 'goal'>, eye: { x: number; z: number }, calm: boolean): 'spot' | 'edge' | null => {
   const g = run.goal, hub = run.phase === 'hub'; if (!g || !calm || (!hub && run.phase !== 'active') || Math.hypot(g.x - eye.x, g.z - eye.z) <= (hub ? 3 : 9)) return null; return hub ? 'spot' : 'edge';

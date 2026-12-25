@@ -33,11 +33,13 @@ describe('Hochformat', () => {
     let last = standOff(0.4); for (let a = 0.41; a < 1.4; a += 0.01) { const k = standOff(a); expect(k).toBeLessThanOrEqual(last); expect(last - k, `Sprung bei ${a.toFixed(2)}`).toBeLessThan(0.07); last = k; }
     const { w, p } = world({ empty: true }), r = new CameraRig(); p.px = p.x; p.pz = p.z; r.resize(852, 393); r.snap(p.x, p.z); settle(r, session(w, p.id), 2); expect(r.cam.position.distanceTo(r.focus)).toBeCloseTo(21, 6); expect(r.stand).toBe(1);
   });
-  it('geht beim Boss nicht weiter hinaus als früher und hält Held und Boss im Bild', () => {
+  it('geht beim Boss nicht weiter hinaus als früher und hält den Helden mittig und den Boss im Bild', () => {
     for (const d of [6, 9, 12]) for (let k = 0; k < 8; k++) {
       const { w, p } = world({ region: 'valtheris', empty: true }), an = (k / 8) * Math.PI * 2, b = w.spawnEnemy('fallen_guardian', p.x, p.z, { level: 5, roomId: -1 }); p.px = p.x; p.pz = p.z; b.x = b.px = p.x + Math.sin(an) * d; b.z = b.pz = p.z + Math.cos(an) * d; w.state.run.bossId = b.id;
       const r = new CameraRig(); r.resize(393, 852); r.snap(p.x, p.z); settle(r, session(w, p.id), 6); const see = (y: number, q: { x: number; z: number }) => new THREE.Vector3(q.x, y, q.z).project(r.cam), info = `${d} m, ${k * 45}°`;
-      expect(r.cam.position.distanceTo(r.focus), info).toBeLessThan(21 * 1.5 * 1.88 + 1); for (const v of [see(0, p), see(1.9, p)]) expect(Math.max(Math.abs(v.x), Math.abs(v.y)), info).toBeLessThan(0.86); const v = see(2, b); expect(Math.max(Math.abs(v.x), Math.abs(v.y)), info).toBeLessThan(1);
+      expect(r.cam.position.distanceTo(r.focus), info).toBeLessThan(21 * 1.5 * 1.88 + 1); for (const v of [see(0, p), see(1.9, p)]) expect(Math.max(Math.abs(v.x), Math.abs(v.y)), info).toBeLessThan(0.12);
+      // Der Held steht in der Mitte: Seitlich reicht das schmale Bild 8,6 m weit. Bis dahin ist der Boss im Bild (von einem in 9 m noch die zugewandte Seite), nach oben und unten immer; weiter draußen weist die Randmarke hin (ui.hud.test.ts)
+      const near = 1 - 1.2 / d, v = see(2, { x: p.x + (b.x - p.x) * near, z: p.z + (b.z - p.z) * near }); expect(Math.abs(v.y), info).toBeLessThan(0.8); if (d <= 9) expect(Math.abs(v.x), info).toBeLessThan(1);
       expect(metre(r, 393, p.x, p.z), `${info}: Held bleibt lesbar`).toBeGreaterThan(22);
     }
   }, 60_000);

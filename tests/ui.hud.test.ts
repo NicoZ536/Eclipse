@@ -4,7 +4,7 @@ import type { Actor, LevelMap, MapRoom, Zone } from '../src/contracts/sim';
 import { World } from '../src/sim/World';
 import { setupFor, spec } from './helpers';
 import type { Member } from '../src/ui/core/party';
-import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseLine, phaseNotches, projectXp, finaleLines, goalMark, newsAt, rumoured, scripted, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
+import { CooldownTrack, DamageTrail, cooldownText, feedMerges, fromView, helpLine, hitLabel, isSeal, lightLine, fightLine, ReviveTrack, linkNote, memberState, shortNames, stateNote, litRays, mapFit, mergeable, phaseLine, phaseNotches, projectXp, finaleLines, foeMark, goalMark, newsAt, rumoured, scripted, shapeOutline, toView, shownLife } from '../src/ui/hud/logic';
 import { Projector } from '../src/ui/hud/project';
 import { Space, aside, besideBody, labelAbove, titleFits, underBars, cling, newPerch, pastKey, perch } from '../src/ui/hud/space';
 import { asSubject } from '../src/ui/core/format';
@@ -38,6 +38,9 @@ describe('HUD: Wegweisung', () => {
   it('zeigt das Ziel auch in der Zuflucht, dort bis kurz davor und im Bild', () => {
     expect(goalMark(run('hub'), { x: 0, z: 0 }, true)).toBe('spot'); expect(goalMark(run('hub'), { x: 15, z: 0 }, true)).toBe('spot'); expect(goalMark(run('hub'), { x: 18, z: 0 }, true)).toBeNull();
     expect(goalMark(run('active'), { x: 0, z: 0 }, true)).toBe('edge'); expect(goalMark(run('active'), { x: 15, z: 0 }, true)).toBeNull(); expect(goalMark(run('active'), { x: 0, z: 0 }, false)).toBeNull(); expect(goalMark(run('victory'), { x: 0, z: 0 }, true)).toBeNull(); expect(goalMark({ phase: 'hub', goal: null }, { x: 0, z: 0 }, true)).toBeNull();
+  });
+  it('weist auf den Boss, solange er lebt und gekämpft wird', () => {
+    const boss = { id: 7, dead: false } as Actor; expect(foeMark({ phase: 'active', bossId: 7 }, boss)).toBe(boss); expect(foeMark({ phase: 'active', bossId: 0 }, undefined)).toBeNull(); expect(foeMark({ phase: 'active', bossId: 7 }, { ...boss, dead: true })).toBeNull(); expect(foeMark({ phase: 'victory', bossId: 7 }, boss)).toBeNull();
   });
   it('führt vom Aufwachen an wirklich zu Reesa', () => {
     const w = new World({ ...spec('hub', 7) }), p = w.addPlayer(setupFor()), v = w.state.interactables.find((i) => i.data.npc === 'veyra')!; w.step(); expect(w.state.run.goal).toEqual({ x: v.x, z: v.z }); expect(goalMark(w.state.run, p, true)).toBe('spot');
