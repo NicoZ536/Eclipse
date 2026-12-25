@@ -56,7 +56,7 @@ COURSES.sea_pilot = [
 /** Tempo des Schalls, m/s; Pause zwischen zwei Schlägen, s */ const SOUND = 13, TOLL = 6.5;
 const toll: Hazard = {
   say: 'Der Schall der Glocke schiebt euch zurück! Hinter Felsen ist es still.',
-  begin(w, l) { for (const r of waterOf(w.map).rocks) { const d = dist(r.x, r.z, l.to.x, l.to.z); if (d < 6 || d > l.l + 6) continue; const a = angleTo(l.to.x, l.to.z, r.x, r.z), p = { x: r.x + exact.sin(a) * (r.r + 2.4), z: r.z + exact.cos(a) * (r.r + 2.4) }; if (wet(w, p, 1.2)) w.spawnZone({ look: 'sound_lee', element: 'spirit', team: 'heroes', ownerId: 0, ...p, shape: { k: 'circle', r: 2.2 }, life: 1e5, tags: ['mark', 'leg'] }); } },
+  begin(w, l) { for (const r of waterOf(w.map).rocks) { const d = dist(r.x, r.z, l.to.x, l.to.z); if (d < 6 || d > l.l + 6) continue; const a = angleTo(l.to.x, l.to.z, r.x, r.z), p = { x: r.x + exact.sin(a) * (r.r + 2.4), z: r.z + exact.cos(a) * (r.r + 2.4) }; if (wet(w, p, 1.2) && !w.state.zones.some((q) => q.look === 'sound_lee' && dist(q.x, q.z, p.x, p.z) < 2.5)) w.spawnZone({ look: 'sound_lee', element: 'spirit', team: 'heroes', ownerId: 0, ...p, shape: { k: 'circle', r: 2.2 }, life: 1e5, tags: ['mark', 'leg'] }); } },
   tick(w, l, dt, m) {
     if (l.s < 0.92 && every(m, 'toll', dt, TOLL, 1.4)) { fx(w, l.to, 'bell_ring', 'spirit', 4); w.spawnZone({ look: 'sound_ring', element: 'spirit', team: 'foes', ownerId: 0, x: l.to.x, z: l.to.z, shape: { k: 'ring', r: 3, inner: 1.6 }, life: (l.l + 14) / SOUND, tags: TAGS, mem: { planks: 4, shove: 9, from: l.to } }); }
     for (const z of w.state.zones) if (z.look === 'sound_ring' && z.tags.includes('leg')) z.shape = { k: 'ring', r: 3 + z.t * SOUND, inner: 1.6 + z.t * SOUND };

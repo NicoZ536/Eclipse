@@ -17,7 +17,7 @@ export const SEA_FX: Record<string, Fx> = {
   // Sönke und Gesche
   mud_stuck: ['do_gurgle', 3, 0.6, 0.8], bell_ring: ['fg_ring', 0, 0.25, 0.9], bell_swing: ['fg_ring', -8, 0.4, 1.3], bell_toll: ['fg_ring', 4, 0.8, 0.6],
   // Harm und Runa
-  hull_wash: ['flood_burst', -3, 0.6, 0.85], hull_break: ['break_barrel', 3, 0.3, 0.7], splinter_hail: ['break_object', 3, 0.3, 0.8], broadside: ['ex_small', 4, 0.3, 0.7], deck_tilt: ['wall_crumble', 2, 1, 0.65], fog_step: ['foe_blink', -2, 0.3, 0.8],
+  hull_wash: ['flood_burst', -3, 0.6, 0.85], hull_break: ['break_barrel', 3, 0.3, 0.7], splinter_hail: ['break_object', 3, 0.3, 0.8], broadside: ['ex_small', 4, 0.3, 0.7], fog_beam: ['fg_seal_on', -4, 0.4, 0.9], deck_tilt: ['wall_crumble', 2, 1, 0.65], fog_step: ['foe_blink', -2, 0.3, 0.8],
 };
 /** Beim Legen der Fläche */ export const SEA_LAID: Record<string, Laid> = { sea_back: ['do_gurgle', 1, 2, 0.7], sound_lee: ['fg_seal_on', 0.8, -8, 1.2] };
 /** Beim Einschlag der Fläche */

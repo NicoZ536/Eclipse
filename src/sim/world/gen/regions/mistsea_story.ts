@@ -114,7 +114,7 @@ export const STORY: Record<string, SeaLook> = {
   // ------------------------------------------------------------ Kapitänin Runa: zwei Wachinseln der Flotte, dann das gestrandete Flaggschiff
   sea_runa: {
     isle: 'watch', base: SOLID.water, floor: G.dirt, way: { half: 3.4, ground: G.wood, rough: 0.2, trail: G.wood }, courses: [{ rocks: 9, loot: 2 }, { rocks: 7, loot: 1 }],
-    land(c, p) { shore(c, p, 'S', SOLID.forest, 3); shore(c, p, 'AB', SOLID.cliff, 1.4); shore(c, p, 'CX', SOLID.cliff, 3.4, 2); ridge(c, SOLID.cliff, 2, [36, 66, 10]); },
+    land(c, p) { shore(c, p, 'S', SOLID.forest, 3); shore(c, p, 'AB', SOLID.cliff, 1.4); shore(c, p, 'C', SOLID.cliff, 3.4, 2); ridge(c, SOLID.cliff, 2, [36, 66, 10]); },
     shape: { A: blob(1.8), B: square(1, 1, 0.3), X: (c, r) => c.carve((x, z) => { const u = x - r.x, v = z - r.z; return exact.hypot(u, v) - r.r; }, r, r.r + 2, G.wood, 0.3, r.id + 1) },
     rooms: {
       S: room('Der Steg der drei Feuer', (x) => { scenes(x, 2.6, farewell); rim(x, 9, ['mooring', 'lantern', null, 'reeds']); }, lay(floor(6, G.wood, 0.3))),

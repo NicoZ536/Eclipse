@@ -43,6 +43,7 @@ export function launch(m: LevelMap, p: Plan, isle: IsleId, rng: Rng, courses: Co
     const s = m.rooms.find((r) => r.id === p.start.id)!; if (legs.some((k) => k.a === p.start)) m.spawn = { x: s.x, z: s.z, facing: exact.atan2(l.x - s.x, l.z - s.z) };
     dryTrails(m, cell);
   }
+  /* Am Steg liegt nichts herum, und was im Wasser läge, entfällt */ if (legs.length) m.interactables = m.interactables.filter((i) => (i.kind !== 'breakable' && i.kind !== 'resource') || (!m.solid[cell(i.x, i.z)] && sea.landings.every((l) => dist(i.x, i.z, l.x, l.z) > 3)));
   for (let i = 0; i < n; i++) if (!m.solid[i] && m.ground[i] === GROUND.shallow) sea.bar[i] = 1;
 }
 
