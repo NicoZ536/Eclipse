@@ -49,12 +49,18 @@ const unplayed = (p: World, c: ChapterDef, s: ChapterSave): QuestText[] => { con
  * `strict` verlangt mehr Abwechslung: in fünf Läufen höchstens zweimal dieselbe Art und in keiner Etappe die ihres Schritts.
  */
 function fits(c: ChapterDef, stage: number, free: number, past: readonly string[], kinds: Map<string, number>, to = c.stages.length - 1, strict = false): boolean {
+  const key = [c.region, stage, free, to, strict, past.slice(-RECENT), [...kinds].sort().join()].join('|'), had = FITS.get(key); if (had !== undefined) return had;
+  const ok = search(c, stage, free, past, kinds, to, strict); if (FITS.size > 4000) FITS.clear(); FITS.set(key, ok); return ok;
+}
+/** Dieselbe Lage wird je Auswahl vielfach gefragt, und das Portal fragt oft */ const FITS = new Map<string, boolean>();
+/** So viele Schritte sucht er höchstens. Er beginnt mit dem Knappsten und findet einen Weg, wenn es einen gibt, fast immer auf Anhieb. */ const TRIES = 300;
+function search(c: ChapterDef, stage: number, free: number, past: readonly string[], kinds: Map<string, number>, to: number, strict: boolean): boolean {
   /** `fixed` = Schritt der Geschichte, sonst ein freier Platz vor dem Schritt `story` */ const seq: { story: string; fixed: boolean }[] = []; let left = [...kinds.values()].reduce((a, b) => a + b, 0);
   for (let i = stage; i <= to; i++) { const n = Math.min(left, i === stage ? free : planned(c, i)), story = c.stages[i]!.story.kind; left -= n; for (let k = 0; k < n; k++) seq.push({ story, fixed: false }); seq.push({ story, fixed: true }); }
   /** Anteil der Plätze ab `i`, die diese Art noch braucht: Über 1 geht es nicht mehr auf, und das Knappste kommt zuerst */ const press = (i: number, k: string, n: number) => { let room = 0; for (let j = i; j < seq.length; j++) if (!seq[j]!.fixed && !(strict && seq[j]!.story === k)) room++; return room ? n / room : n ? 9 : 0; };
-  let tries = strict ? 400 : 4000; const have = new Map(kinds), clash = (run: readonly string[], k: string) => run.at(-1) === k || (strict && run.slice(-RECENT).filter((o) => o === k).length > 1);
+  let tries = TRIES; const have = new Map(kinds), clash = (run: readonly string[], k: string) => run.at(-1) === k || (strict && run.slice(-RECENT).filter((o) => o === k).length > 1);
   const full = left === 0; /* nur dann muss alles Neue unterkommen */ const place = (i: number, run: readonly string[]): boolean => {
-    const s = seq[i]; if (!s) return true; if (--tries < 0) return !strict; if (s.fixed) return !clash(run, s.story) && place(i + 1, [...run.slice(-RECENT), s.story]);
+    const s = seq[i]; if (!s) return true; if (--tries < 0) return false; if (s.fixed) return !clash(run, s.story) && place(i + 1, [...run.slice(-RECENT), s.story]);
     const rank = [...have].map(([k, n]) => [k, n, press(i, k, n)] as const).sort((a, b) => b[2] - a[2]); if (full && rank[0]![2] > 1) return false;
     for (const [k, n] of rank) { if (!n || clash(run, k) || (k === s.story && (strict || seq[i + 1]!.fixed))) continue; have.set(k, n - 1); if (place(i + 1, [...run.slice(-RECENT), k])) return true; have.set(k, n); } return false;
   };

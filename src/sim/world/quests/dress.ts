@@ -204,7 +204,7 @@ const VIGNETTES: Record<string, Vignette> = {
   ash_bandages: set([G.wood, 3], [['bunk', -2.4, -1.4, 0.3, 0.9, 0], ['bunk', 2.4, -1.5, -0.3, 0.9, 0], ['table', 0.2, -2.4, 0, 0.8], ['urn', 1.5, 0.3], ['barrel', -2.6, 0.7, 0, 0.8]], ['lantern', -1.2, -0.6]),
   ash_jester: set([G.wood, 3], [['easel', -2.4, -1, 0.4], ['banner', 1.6, -2, -0.1], ['banner', -1, -2.4, 0.1], ['crate', 2.5, -0.6, 0.4, 0.9], ['garden_bench', 0.4, -1.2, 0, 0.9]], ['candles', 1.2, 0.2]),
   /** Liegen gelassenes Gepäck der Karawane */
-  ash_caravan: set([G.corrupted, 2.6], [['sacks', -2.4, -1, 0.3], ['crate', 2.3, -1.1, 0.4, 0.9], ['urn', 2.9, 0], ['straw_mat', -2.2, 0.8, 0.3]], ['lantern', 1.6, -2]),
+  ash_caravan: set([G.corrupted, 2.6], [['sacks', -2.4, -1, 0.3], ['crate', 2.3, -1.1, 0.4, 0.9], ['urn', 2.9, 0]], ['lantern', 1.6, -2]),
   /** Zapfplatz: Bock, Krüge, verschütteter Wein */
   ash_cellar: set([G.corrupted, 1.8], [['barrel', -2.1, -1.2], ['barrel', -2.7, -0.4, 0, 0.9], ['table', 2.3, -1, -0.3, 0.85], ['urn', 1.4, -1.7], ['urn', 1.9, -2, 1]], ['candles', 1.2, 0.3]),
   /** Eine Ecke im Park, wie für ein Kind hergerichtet */

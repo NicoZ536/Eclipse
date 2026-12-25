@@ -39,7 +39,7 @@ const BEFORE: Pace = {
 export const REGION_FROM: Partial<Record<RegionId, number>> = { valtheris: 4, sanctum: 6, ashlands: 9, citadel: 12 };
 export const DIFFICULTY_FROM: Partial<Record<DifficultyId, number>> = { nightmare: 16, eclipse: 27 };
 const CHAPTERS_PACE: Pace = {
-  chapters: true, /** sobald Etappen folgen, reichen die letzten drei Level über sie alle */ get curve() { return STAGES_READY ? 3 : 2; }, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 2.2], goods: [1, 2, 3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 }, craft: { essence: 0.6, shards: 2.5 }, commission: { smithy: 2, gold: 700, goods: 540, shards: 20, stale: 3 },
+  chapters: true, /** sobald Etappen folgen, reichen die letzten Level über sie alle */ get curve() { return STAGES_READY ? 4 : 2; }, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 2.5], goods: [1, 2, 3.3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 }, craft: { essence: 0.6, shards: 2.5 }, commission: { smithy: 2, gold: 700, goods: 540, shards: 20, stale: 3 },
   rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2, quest: { pity: { soft: 30, hard: 60 }, bossLegend: true, stretch: { sanctum: 1.6, ashlands: 2, citadel: 0.8 }, foeHp: 2.2, ease: { sanctum: 0.65 } /* Ertrunkene, Priester und Hexen halten ohnehin länger durch */, foes: 1.25, items: 0.6 } /* mehr Kampf statt Laufweg, und zwar zähere Gegner statt mehr: Mehr Hexen im Heiligtum rufen einander Verstärkung, seit jeder Auftrag seine eigene kurze Karte hat (docs/MISSIONEN.md, Regel 8) */,
   prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' }, beamLock: 0.2,
 };
@@ -60,6 +60,7 @@ export const CURVES: Record<number, { level(l: number): number; afterglow: numbe
   1: { level: (l) => ten(230 * l * (1 + (l / 19) ** 3)), afterglow: 34060 },
   2: { level: (l) => ten(480 * l ** 1.32), afterglow: 50000 },
   /* bis zum Ende der Kapitel (Level 26) wie 2 */ 3: { level: (l) => { const over = Math.max(0, l - 26); return ten(480 * (l - over) ** 1.32 + 145000 * over + 2500 * over ** 2); }, afterglow: 50000 },
+  /* Mit mehr Aufträgen enden die Kapitel auf Level 27 bis 28: bis dahin wie 2, die Etappen füllen den Rest */ 4: { level: (l) => { const over = Math.max(0, l - 27); return ten(480 * (l - over) ** 1.32 + 325000 * over + 5000 * over ** 2); }, afterglow: 50000 },
 };
 /** Zuschlag eines Auftrags auf diesem Gebietslevel; ohne Auftrag 1. In Gruppen gelten nur drei Zehntel: Zahl und Leben der Gegner steigen dort schon durch `PARTY` (sim/party), und der Begleiter, der heilt, fehlt. */
 export const questScale = (k: 'foeHp' | 'foes', quest?: { level: number }, players = 1, region?: RegionId): number => (quest ? 1 + ((current.quest[k] - 1) * (players > 1 ? 0.3 : 1)) * (k === 'foeHp' && region ? current.quest.ease?.[region] ?? 1 : 1) * Math.min(1.6, (quest.level - 1) / 10) : 1);

@@ -22,6 +22,9 @@ Der Schattenläufer ist die kürzeste Klasse, darum ist er öfter gemessen: Mit 
 - **Liegengebliebenes kommt wieder.** Was man in einem früheren Kapitel nicht gespielt hat, bitten die Bewohner später noch einmal an, auf dem Level der laufenden Etappe. Es ist also nie eine Wiederholung. Zwei Texte (`sanctum_resin`, `ash_corals`) nennen darum kein Kapitel mehr als Grund.
 - **Nichts wird doppelt verlangt.** Die Auswahl rechnet voraus, ob der Rest des Kapitels mit Neuem aufgeht, und Neues steht immer vorn. Gegen Ende eines Kapitels kann daneben ein schon gespielter Auftrag zur Wahl stehen. In fünf Läufen kommt dieselbe Art höchstens zweimal, wenn man das erste Angebot nimmt, und Rückwege stehen gleichmäßig verteilt vorn. Wer viel Freiwilliges spielt oder scheitert, muss höchstens weniger spielen. Geprüft in `tests/meta.chapters.fresh.test.ts`, auch über die ganze Geschichte.
 
+- **Angeglichen, weil der Weg länger ist** (`src/data/pace.ts`): Die dritte Ausbaustufe der Gebäude kostet mehr (Gold ×2,5 statt ×2,2, übrige Vorräte ×3,3 statt ×3). Sonst wäre die Zuflucht vor dem Finale fertig. Bereits Gebautes bleibt. Für die unveröffentlichten Etappen gibt es eine neue Erfahrungskurve 4: bis Level 27 wie bisher, danach steiler, damit Level 30 erst dort fällt. Im veröffentlichten Spiel gilt weiter Kurve 2.
+- Das Beutemodell der Tests rechnete noch mit der Erfahrung der alten, längeren Karten und kam auf Level 30. Es ist an 1.176 gewonnenen Läufen neu geeicht und endet jetzt wie die Laufbahnen auf 27 bis 28 (`tests/meta.passage.ts`).
+
 ## Laufende Spielstände
 - Eine angefangene Etappe behält die Zahl, mit der sie begonnen hat (`ChapterSave.need`, neu). Ältere Stände mit mindestens einem erledigten Auftrag behalten vier; was schon ansteht, bleibt dran.
 - Geschaffte Kapitel, offene Bosse und Zähler bleiben, wie sie sind.

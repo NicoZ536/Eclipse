@@ -17,7 +17,7 @@ const said = (w: World) => w.drain().flatMap((e) => (e.type === 'toast' ? [e.tex
 /** Held in Raum `id`, dort tut ihm nichts weh */
 const stand = (w: World, p: ReturnType<typeof hero>, roomId: number) => { const r = w.map.rooms.find((o) => o.id === roomId)!, s = w.freeSpot(r.x, r.z, 0.5); p.x = p.px = s.x; p.z = p.pz = s.z; p.stats.maxHp = p.hp = 1e7; };
 
-it('siebenundzwanzig Aufträge, ebenso viele Abschnitte und Höhepunkte', () => { expect(own).toHaveLength(27); expect(CITADEL).toHaveLength(27); expect(own.filter((m) => !Moments.find(m.id)).map((m) => m.id)).toEqual([]); });
+it('achtundzwanzig Aufträge, ebenso viele Abschnitte und Höhepunkte', () => { expect(own).toHaveLength(28); expect(CITADEL).toHaveLength(28); expect(own.filter((m) => !Moments.find(m.id)).map((m) => m.id)).toEqual([]); });
 describe('Räume', () => {
   it('jeder Raum kommt in der ganzen Zitadelle nur einmal vor', () => { const names = own.flatMap((m) => generateLevel(specOf(m, 9)).rooms.map((r) => r.name)); expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]); });
   it.each(own.map((m) => [m.id, m] as const))('%s: gleicher Startwert, gleiche Karte; anderer Startwert, gleicher Umriss', (_id, m) => {
