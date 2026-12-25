@@ -5,6 +5,11 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 49, date: '2026-12-25', lines: [
+    'Nah an der Kamera ist alles feiner gezeichnet, weit weg einfacher. Sehen sollt ihr das nicht.',
+    'Beim Zoomen verändern Figuren ihr Aussehen nicht mehr sprunghaft.',
+    'Pflanzen, Wurzeln und Pilze sind jetzt schärfer gezeichnet, gerade auf dem Handy.',
+  ] },
   { nr: 48, date: '2026-12-25', lines: [
     'Neues Kapitel: Die Frostkrone. Es öffnet sich, wenn ihr das Herz der Eclipse besiegt habt.',
     'Dort oben ist es bitterkalt: Ihr zieht von Feuer zu Feuer, sonst friert ihr.',
