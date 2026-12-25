@@ -27,6 +27,8 @@ export const figureCorona = { value: new THREE.Color('#ffd58a') };
 export const STIPPLE = 10;
 /** … und als feines Haar: im ganzen Bild nur wenige Punkte breit, eine Tuschekontur würde es zudecken */
 export const HAIR = 20;
+/** … und als Fell mit eigener Zeichnung: punktiert, aber ohne Goldkante, die sich wie ein heller Streifen liest */
+export const COAT = 30;
 /** Vektor hatchDir.z der Hüllvertices */
 export const HULL = -9;
 
@@ -43,7 +45,7 @@ float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
 
 function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boolean, cut: boolean) {
   s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD)
-    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vStip = step(5., hatchDir.z) + step(15., hatchDir.z); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
+    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vStip = step(5., hatchDir.z) + step(15., hatchDir.z) + step(25., hatchDir.z); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
     .replace('vEngDir = hatchDir;', 'vEngDir = vec3(cos(hatchDir.z), sin(hatchDir.z), 0.);')
     .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
       vSmall = smoothstep(190., 45., projectionMatrix[1][1] * uFigRes.y * .5 / gl_Position.w); // Pixel je Meter: klein im Bild → weniger, breitere Linien
@@ -106,12 +108,12 @@ float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1.
     .replace('#include <opaque_fragment>', /* glsl */ `
       ${ghost ? 'float lumG = dot(outgoingLight, vec3(.3, .6, .1)), fres = pow(1. - abs(dot(fN, fV)), 2.); float drift = fn3(vRest * vec3(5., 2.5, 5.) - vec3(0., uTime * .7, 0.)); float ink_ = 1. - smoothstep(.12, .55, lumG); float dk_ = smoothstep(.3, .42, ink_) * .55 + smoothstep(.8, .9, ink_) * .45; outgoingLight = mix(mix(uSpirit, vec3(.93, .97, .9), .3) * 1.12, uSpirit * .16 + uInk * .5, dk_) + uSpirit * fres * .5 + vColor.rgb * vMatl.z; diffuseColor.a = clamp(.66 + dk_ * .3 + fres * .3 + drift * .15 + vMatl.z, 0., 1.) * smoothstep(-.05, .7, vRest.y + drift * .25);' : ''}
       // Koronakante: Rand Richtung schwarze Sonne (links oben im Bild) in fahlem Gold
-      float rimE = 1. - abs(dot(fN, fV)), rimS = dot(normalize(fN.xy + vec2(1e-4)), vec2(-.49, .872)); float cor = smoothstep(.60 - .14 * vSmall, .66 - .1 * vSmall, rimE) * smoothstep(.34, .42, rimS) * (1. - vMatl.z);
+      float rimE = 1. - abs(dot(fN, fV)), rimS = dot(normalize(fN.xy + vec2(1e-4)), vec2(-.49, .872)); float cor = step(vStip, 1.5) * smoothstep(.60 - .14 * vSmall, .66 - .1 * vSmall, rimE) * smoothstep(.34, .42, rimS) * (1. - vMatl.z);
       cor *= smoothstep(1.5, 5., fwidth(rimE) / max(length(fwidth(vRest)), 1e-5)) * smoothstep(.22, .4, abs(vEngDir.y)); // nur an gewölbten Kanten; längs schraffiertes Tuch und Haar bekommen keine Goldbänder
       outgoingLight = mix(outgoingLight, uCorona * 1.02, cor * .85 * uCoronaK);
       outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);
       #include <opaque_fragment>
-      if (vStip > 1.5) gl_FragColor.a = 64.; // Kennung für den Kantenpass (post.ts): keine Kontur`);
+      if (vStip > 1.5 && vStip < 2.5) gl_FragColor.a = 64.; // Kennung für den Kantenpass (post.ts): keine Kontur`);
 }
 
 /** Fertige Shadertexte je Fassung: Jede Figur hat ihr eigenes Material, das Zusammensetzen lohnt nur einmal */

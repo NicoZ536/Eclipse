@@ -10,7 +10,7 @@ import { PAD_TOP, type Coat } from './cats_coat';
 import { CAT } from './cats_rows';
 
 const TAU = Math.PI * 2, lerp = (a: number, b: number, t: number) => a + (b - a) * t, clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-export interface CatHead { h: (x: number, y: number, z: number) => V3; inv: (p: V3) => V3 }
+export interface CatHead { h: (x: number, y: number, z: number) => V3; inv: (p: V3) => V3; /** Schädel und Fellzeichnung in Körperlage, damit das Halsfell bündig anschließt */ solid: Field; coat: Coat }
 
 export function catHead(rig: Rig, s: Sculpt, b: CatBuild, mix: Tone, d: (n: number, min?: number) => number, fine: boolean): CatHead {
   const E = { ...CAT.eye, ...b.eye }, R = E.r, k = b.head, O: V3 = [0, CAT.head[1] + 0.02, CAT.head[2] + 0.028], h = (x: number, y: number, z: number): V3 => [O[0] + x * k, O[1] + y * k, O[2] + z * k], inv = (p: V3): V3 => [(p[0] - O[0]) / k, (p[1] - O[1]) / k, (p[2] - O[2]) / k];
@@ -56,7 +56,7 @@ export function catHead(rig: Rig, s: Sculpt, b: CatBuild, mix: Tone, d: (n: numb
     for (const m of [1, -1]) s.ball(h(m * 0.0034, ny - 0.0013, z + 0.0007), [0.0012 * k, 0.0008 * k, 0.0008 * k], INK, { skin: 'head', seg: 6, rows: 4, noOcc: true, line: false });
     s.tube([on(0, ny - 0.0040), on(0, ny - 0.0070), on(0, lipY(0) + 0.0002)], 0.0008 * k, LIP, { skin: 'head', seg: 4, steps: 3, noOcc: true, line: false }); }
   for (const m of [1, -1] as const) {
-    s.tube([0, 0.003, 0.0068, 0.0108, 0.0142].map((x) => on(m * x, lipY(x) + 0.0002)), 0.00085 * k, LIP, { skin: 'head', seg: 4, steps: 10, noOcc: true, line: false });
+    s.tube((b.fluff ? [0, 0.003, 0.006, 0.0088, 0.0108] : [0, 0.003, 0.0068, 0.0108, 0.0142]).map((x) => on(m * x, lipY(x) + 0.0002)), 0.00085 * k, LIP, { skin: 'head', seg: 4, steps: 10, noOcc: true, line: false });
     if (b.fangs) { const z = front(m * 0.0066, ny - 0.0125); s.horn([h(m * 0.0066, ny - 0.0125, z - 0.0012), h(m * 0.0067, ny - 0.0141, z), h(m * 0.0066, ny - 0.0154, z - 0.0008)], 0.0009 * k, WHITE, { skin: 'head', seg: 5, steps: 3, noOcc: true, line: false }); }
   }
 
@@ -75,23 +75,23 @@ export function catHead(rig: Rig, s: Sculpt, b: CatBuild, mix: Tone, d: (n: numb
     // ---------------------------------------------------------------- Ohren: Tüten mit breitem Fuß und gerundeter Spitze, innen heller, davor Haarbüschel
     // Drei Ecken je Ohr: innen vorn auf dem Scheitel, außen weiter hinten an der Schläfe, Spitze; die Muschel öffnet sich schräg nach außen. Der Fuß folgt der Schädelfläche und reicht ein Stück unter das Fell, so sitzt es überall an
     const [IX, IY, OX, OY, TX, TY] = b.ear3, [IZ, OZ, TZ] = b.earZ, nl = Math.hypot(OX - IX, IZ - OZ), nx = (IZ - OZ) / nl, nz = (OX - IX) / nl, EA = 'x_ear' + S, top = (x: number, z: number) => { let a = 0.0, c = 0.08; for (let i = 0; i < 14; i++) { const q = (a + c) / 2; if (solid(x, q, z) < 0) a = q; else c = q; } return a; }, ear = (off: number, w: number): Fn => (u, v) => {
-      const e = clamp01(0.5 + (u - 0.5) * w), bulge = Math.sin(Math.PI * Math.min(1, v * 0.92)) * (1 - v * 0.35), ex = lerp(IX, OX, e), ey0 = lerp(IY, OY, e), n = 4 * e * (1 - e), x = lerp((IX + OX) / 2, TX, v) + (ex - (IX + OX) / 2) * lerp(1 - v, Math.sqrt(1 - v), b.earRound) + (e - 0.5) * bulge * 0.0085, one = 1 - v ** 2.6, zb = lerp(lerp(IZ, OZ, e), TZ, v), cup = -one * n * lerp(0.0165, 0.004, v) * (0.35 + 0.65 * Math.min(1, v * 5)) + off * (1 - v * 0.75);
+      const e = clamp01(0.5 + (u - 0.5) * w), bulge = Math.sin(Math.PI * Math.min(1, v * 0.92)) * (1 - v * 0.35), ex = lerp(IX, OX, e), ey0 = lerp(IY, OY, e), n = 4 * e * (1 - e), x = lerp((IX + OX) / 2, TX, v) + (ex - (IX + OX) / 2) * lerp(1 - v, Math.sqrt(1 - v), b.earRound * (0.15 + 0.85 * e)) + Math.max(0, e - 0.5) * bulge * 0.0085, one = 1 - v ** 2.6, zb = lerp(lerp(IZ, OZ, e), TZ, v), cup = -one * n * lerp(0.0165, 0.004, v) * (0.35 + 0.65 * Math.min(1, v * 5)) + off * (1 - v * 0.75);
       const y = lerp(ey0, TY, Math.sin(v * Math.PI / 2 * 0.86) / Math.sin(Math.PI / 2 * 0.86)) - (1 - n) * v ** 6 * 0.001, z = zb + cup * nz; if (v > 0) return h(m * (x + cup * nx), y, z);
       return h(m * (ex + cup * nx), Math.min(ey0, top(ex + cup * nx, z)) - 0.006, z); };
-    const IN = flat(b.ear, { stipple: true, noise: 0.1 }), IN2 = flat(shade(b.ear, 0.76), { stipple: true, noise: 0.1 }), IN3 = flat(shade(b.ear, 0.58), { stipple: true, noise: 0.1 });
+    const IN = flat(b.ear, { face: true, noise: 0.1 }), IN2 = flat(shade(b.ear, 0.76), { face: true, noise: 0.1 }), IN3 = flat(shade(b.ear, 0.58), { face: true, noise: 0.1 });
     surf(s, ear(-0.0038, 1), { nu: d(14), nv: d(12), paint: () => plain, skin: EA, from: h(m * 0.034, 0.05, 0.03) }); surf(s, ear(0.0008, 0.94), { nu: d(12), nv: d(12), paint: (_p, u, v) => (Math.abs(u - 0.5) > 0.43 || v > 0.94 ? plain : v < 0.22 ? IN3 : v < 0.42 && Math.abs(u - 0.5) < 0.3 ? IN2 : IN), skin: EA, from: h(m * 0.034, 0.05, -0.05), line: false });
-    const E0 = ear(0.0035, 0.9), tuft = flat(b.fluff ? '#d3c6bb' : '#8d7c7a'); for (const [u, v0, v1, w] of [[0.12, 0.06, 0.5, 0.0022], [0.2, 0.03, 0.62, 0.0024], [0.3, 0.02, 0.52, 0.0022], [0.4, 0.02, 0.36, 0.002], [0.88, 0.05, 0.34, 0.0018]] as const) { const p = E0(u, v0), q = E0(lerp(u, 0.5, 0.35), (v0 + v1) / 2), e = E0(lerp(u, 0.5, 0.55), v1); q[2] += 0.006 * k; e[2] += 0.003 * k; s.horn([p, q, e], w * k, tuft, { skin: EA, seg: 4, steps: 4, flat: 0.5, noOcc: true, line: false }); }
+    const E0 = ear(0.0035, 0.9), tuft = flat(b.fluff ? '#d3c6bb' : '#5f5153'); for (const [u, v0, v1, w] of [[0.12, 0.06, 0.5, 0.0022], [0.2, 0.03, 0.62, 0.0024], [0.3, 0.02, 0.52, 0.0022], [0.4, 0.02, 0.36, 0.002], [0.88, 0.05, 0.34, 0.0018]] as const) { const p = E0(u, v0), q = E0(lerp(u, 0.5, 0.35), (v0 + v1) / 2), e = E0(lerp(u, 0.5, 0.55), v1); q[2] += 0.006 * k; e[2] += 0.003 * k; s.horn([p, q, e], w * k, tuft, { skin: EA, seg: 4, steps: 4, flat: 0.5, noOcc: true, line: false }); }
 
     // ---------------------------------------------------------------- Schnurrhaare und Brauen: lange weiße Borsten
     const hair = (x: number, y: number, q: V3, r: V3, w: number) => s.tube([h(m * x, y, front(x, y) - 0.001), h(m * q[0], q[1], q[2]), h(m * r[0], r[1], r[2])], (t) => w * k * (1 - t * 0.78), HAIRS, { skin: 'head', seg: 3, steps: 6, noOcc: true, line: false, caps: false }), many = b.fangs && m < 0 ? 5 : 7;
-    for (let i = 0; i < many; i++) { const t = i / (many - 1), y = ny - 0.0027 - (i % 3) * 0.0034, x = 0.0145 + (i % 2) * 0.0028; hair(x, y, [0.041 + 0.006 * Math.sin(i * 2.1), y + lerp(0.009, -0.012, t), 0.045 + so - 0.006 * (i % 2)], [0.079 + 0.012 * Math.sin(i * 1.7), y + lerp(0.007, -0.044, t), 0.038 - 0.008 * (i % 3)], 0.00055); }
-    hair(0.017, ey + 0.0135, [0.021, ey + 0.032, 0.043], [0.031, ey + 0.052, 0.041], 0.00048); hair(0.0205, ey + 0.013, [0.031, ey + 0.029, 0.039], [0.049, ey + 0.042, 0.033], 0.00042);
+    for (let i = 0; i < many; i++) { const t = i / (many - 1), y = ny - 0.0027 - (i % 3) * 0.0034, x = 0.0145 + (i % 2) * 0.0028; hair(x, y, [0.041 + 0.006 * Math.sin(i * 2.1), y + lerp(0.009, -0.012, t), 0.045 + so - 0.006 * (i % 2)], [0.079 + 0.012 * Math.sin(i * 1.7), y + lerp(0.007, -0.044, t), 0.038 - 0.008 * (i % 3)], 0.00042); }
+    hair(0.017, ey + 0.0135, [0.021, ey + 0.032, 0.043], [0.031, ey + 0.052, 0.041], 0.0003); hair(0.0205, ey + 0.013, [0.031, ey + 0.029, 0.039], [0.049, ey + 0.042, 0.033], 0.00026);
   }
-  if (b.fangs && fine) for (const [x, y, q] of [[0.003, 0.006, 0.0045], [0.0045, 0.001, 0.004], [0.002, -0.0035, 0.003]] as const) s.tube([on(x, y), h(x * 1.15, y - q, front(x * 1.15, y - q) + 0.0008)], 0.0004 * k, HAIRS, { skin: 'head', seg: 3, steps: 1, noOcc: true, line: false, caps: false }); // einzelne weiße Haare auf dem Nasenrücken
+  if (b.fangs && fine) for (const [x, y, q] of [[0.0042, -0.0005, 0.0042], [0.0055, -0.0045, 0.0035]] as const) s.tube([on(x, y), h(x * 1.15, y - q, front(x * 1.15, y - q) + 0.0008)], 0.00026 * k, HAIRS, { skin: 'head', seg: 3, steps: 1, noOcc: true, line: false, caps: false }); // einzelne weiße Haare auf dem Nasenrücken
   // Vom weißen Schnurrkissen stehen am oberen Rand feine helle Haare ins Schwarze
   if (b.fangs && fine) {
     const side = (y: number, z: number) => { let a = 0, c = 0.05; for (let i = 0; i < 14; i++) { const q = (a + c) / 2; if (solid(q, y, z) < 0) a = q; else c = q; } return a; }, raw = (y: number) => ey + ((y - 0.005) * (ey - ny)) / 0.0158, at = (y: number, z: number): V3 => h(side(y, z) + 0.0002, y, z);
     for (let i = 0; i < 13; i++) { const t = i / 12, z = lerp(0.0245, 0.0435, t) + 0.0006 * Math.sin(i * 5.3), n = PAD_TOP.findIndex((q) => q[0] > z), p = PAD_TOP[n - 1]!, q = PAD_TOP[n]!, y = raw(lerp(p[1], q[1], (z - p[0]) / (q[0] - p[0]))) - 0.0016, l = 0.0034 + 0.001 * Math.sin(i * 2.3), lean = lerp(-1.25, -0.55, t) + 0.2 * Math.sin(i * 4.1), up = (e: number): V3 => at(y + l * e * Math.cos(lean), z + l * e * Math.sin(lean)); s.tube([up(0), up(0.5), up(1)], (v) => 0.00036 * k * (1 - v * 0.8), HAIRS, { skin: 'head', seg: 3, steps: 2, noOcc: true, line: false, caps: false }); }
   }
-  return { h, inv };
+  return { h, inv, solid: (x, y, z) => solid(...inv([x, y, z])) * k, coat: (x, y, z) => { const p = inv([x, y, z]); return coat.head(p[0], drawn(p[1]), Math.min(0.0185, p[2])); } };
 }

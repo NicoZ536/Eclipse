@@ -1,12 +1,12 @@
 /** Das Holzschild neben Kuschel und Gizmo: Abzüge und gemalte Schrift. Bild (tools/bilder/andenken.mjs), Modell und Vorlesetext lesen dieselben Angaben; Längen im Maß des Schilds, Mitte = 0. */
-export interface Print { id: string; x: number; y: number; w: number; h: number; /** Drehung gegen den Uhrzeigersinn, rad */ turn: number; /** so weit wölbt sich die untere Kante vor */ curl: number; /** Aufnahme: Jahr und Monat (1–12); steht handschriftlich unter dem Bild, sobald man es in der Hand hat */ taken?: readonly [year: number, month: number] }
+export interface Print { id: string; x: number; y: number; w: number; h: number; /** Drehung gegen den Uhrzeigersinn, rad */ turn: number; /** so weit wölbt sich die untere Kante vor */ curl: number; /** Aufnahme: Jahr, Monat (1–12) und Tag; steht handschriftlich unter dem Bild, sobald man es in der Hand hat */ taken: readonly [year: number, month: number, day: number] }
 /** Breite und Höhe der Tafel */ export const FACE = { w: 1.74, h: 0.9 } as const;
 export const PRINTS: readonly Print[] = [
-  { id: 'a', x: -0.6, y: 0.212, w: 0.42, h: 0.355, turn: 0.028, curl: 0.012 }, { id: 'b', x: -0.205, y: 0.218, w: 0.29, h: 0.36, turn: -0.028, curl: 0.018 }, { id: 'd', x: 0.165, y: 0.212, w: 0.36, h: 0.362, turn: 0.024, curl: 0.014 },
-  { id: 'c', x: 0.6, y: 0.214, w: 0.42, h: 0.355, turn: -0.026, curl: 0.016 }, { id: 'e', x: -0.65, y: -0.198, w: 0.295, h: 0.37, turn: 0.032, curl: 0.019 }, { id: 'f', x: 0.65, y: -0.198, w: 0.295, h: 0.37, turn: -0.03, curl: 0.013 },
+  { id: 'a', x: -0.6, y: 0.212, w: 0.42, h: 0.355, turn: 0.028, curl: 0.012, taken: [2025, 12, 19] }, { id: 'b', x: -0.205, y: 0.218, w: 0.29, h: 0.36, turn: -0.028, curl: 0.018, taken: [2025, 1, 23] }, { id: 'd', x: 0.165, y: 0.212, w: 0.36, h: 0.362, turn: 0.024, curl: 0.014, taken: [2013, 3, 8] },
+  { id: 'c', x: 0.6, y: 0.214, w: 0.42, h: 0.355, turn: -0.026, curl: 0.016, taken: [2012, 8, 17] }, { id: 'e', x: -0.65, y: -0.198, w: 0.295, h: 0.37, turn: 0.032, curl: 0.019, taken: [2024, 2, 18] }, { id: 'f', x: 0.65, y: -0.198, w: 0.295, h: 0.37, turn: -0.03, curl: 0.013, taken: [2025, 11, 5] },
 ];
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] as const;
-/** „Mai 2015“, ohne bekannte Aufnahmezeit leer */ export const takenText = (p: Pick<Print, 'taken'>) => (p.taken ? `${MONTHS[p.taken[1] - 1]} ${p.taken[0]}` : '');
+/** „8. März 2013“ */ export const takenText = ({ taken: [year, month, day] }: Pick<Print, 'taken'>) => `${day}. ${MONTHS[month - 1]} ${year}`;
 /** unterer weißer Rand eines Abzugs, m */ export const RIM = 0.05;
 /** Einzelner Abzug, größer aufgelöst für die Nahansicht */ export const printFile = (id: string) => `${import.meta.env?.BASE_URL ?? './'}andenken/bild_${id}.webp`;
 /** Mitte der Schrift: unten zwischen den beiden Abzügen */ export const MIDDLE = 0;

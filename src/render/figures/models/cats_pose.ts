@@ -155,7 +155,7 @@ class CatBody {
   private step(dt: number, go: number, rolled: number) {
     const { full, heavy } = this.build, aim = rowOf(this.pose, this.side), paws = this.paws; let flying = 0; for (const p of paws) if (p.k < 1) flying++;
     for (let i = 0; i < 4; i++) {
-      const p = paws[i]!, front = i < 2, m = i % 2 ? -1 : 1, b = (front ? O.F : O.B) + (i % 2) * (front ? 5 : 7), held = (front ? this.row[O.hold]! : this.row[O.hold + 1]!) > 0.5 && aim[O.hold + (front ? 0 : 1)]! > 0.5, tx = aim[b]! + (rolled > 0.3 ? 0 : (front ? full * 0.45 : full * 0.6) * m), ty = aim[b + 1]!, tz = aim[b + 2]!;
+      const p = paws[i]!, front = i < 2, m = i % 2 ? -1 : 1, b = (front ? O.F : O.B) + (i % 2) * (front ? 5 : 7), held = (front ? this.row[O.hold]! : this.row[O.hold + 1]!) > 0.5 && aim[O.hold + (front ? 0 : 1)]! > 0.5, tx = aim[b]! + (rolled > 0.3 ? 0 : (this.pose === 'sit' ? (front ? 0.1 : 0.35) : front ? 0.45 : 0.6) * full * m), ty = aim[b + 1]!, tz = aim[b + 2]!;
       if (this.fresh) { p.at.set(tx, ty, tz); p.to.copy(p.at); continue; }
       if (go > 0.3 && this.speed > MOVING) {
         // Schwungphase zum Landepunkt vor der Ruhelage, danach steht die Pfote fest. Katzen setzen fast auf eine Linie, Gizmo etwas breiter; hinten treten sie nahe an die Spur der Vorderpfote
