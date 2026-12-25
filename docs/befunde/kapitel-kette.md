@@ -71,6 +71,10 @@ Menschenzeit aus Botminuten nach `tests/human.ts`, mit Helden, die bis Etappe 4 
 - Freier Aufstieg zu zweit über den Dienst: Beitritt nach zwei Gliedern, gemeinsame Wahl am Rastplatz, Heimkehr mit je eigener Höhe (`e2e/kette-zuzweit.mjs`).
 - 683 Karten sind im Dienst und im Browser gleich (`e2e/karten-gleich.mjs`).
 
+- Schlussgespräch und der Moment bei 30 % Leben hoch und quer angesehen (`e2e/nagel.mjs`): Brannoc, Frauke und Arnulf stehen dabei, frei von Truhe und Portal. `tests/chain.finale.test.ts` prüft das allein, zu zweit und zu viert.
+- Dasselbe auf zwei echten Geräten über den Dienst angesehen (`e2e/kapitel-gemeinsam.mjs --nur chain_nail --fall bild`). Fund: Ein Dutzend Seelen des Seelenrufers stand auf Arnulf. Beschworene verblassen jetzt vor dem Gespräch. „spaet“, „gast“ und „vier“ laufen ohne Befund. „vier“ brach zweimal vor dem Aufbruch ab, weil das Prüfwerkzeug beim Rechnen eines Heldenstands die Verbindung zum Dienst zu lange liegen ließ; es rechnet jetzt zuerst.
+- Von allen zwölf anderen Aufträgen ein Bild des Höhepunkts angesehen (`e2e/hoehepunkte.mjs`). Danach nachgebessert: Höhepunkte im letzten Raum warten, bis ein Held in der Nähe ist. Das neue Glied wächst sichtbar aus dem Boden, Frauke steht an der Winde und am Amboss, Corvin am Karren, Falter kreisen um die Laternen, und Kette und kleine Sonne kommen dort vorbei, wo die Helden stehen.
+
 ## Offen
 - **Klänge:** Kapitel und Strecken nutzen vorhandene Klänge, die Wünsche stehen in `docs/INHALTE.md`, Abschnitt 6.
 - **Arnulf als Schattenläufer:** Diese Klasse schafft das Finale in rund 5 Minuten, also knapp unter dem Richtwert.

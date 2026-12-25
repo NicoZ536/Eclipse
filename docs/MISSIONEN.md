@@ -315,7 +315,7 @@ Auf den Gliedern zieht die Kette im Kampf an, sobald ein Raum Halteringe hat (`r
 - `chain_foreman`: Der Wind reißt dem Vorarbeiter den Zettel aus der Hand, und er rennt hinterher, statt zu kämpfen.
 - `chain_letters`: Frauke steht oben an der Winde und zieht die Kette zum ersten Mal für die Helden an.
 - `chain_home`: Brannoc klopft den Takt der Familie auf das Eisen, und von ganz oben antwortet ein zweiter Hammer.
-- `chain_nail`: Brannoc hängt das Zeichen der Familie an den Amboss, und Arnulfs Hammer bleibt in der Luft stehen.
+- `chain_nail`: Brannoc hängt das Zeichen der Familie an den Amboss, und Arnulfs Hammer bleibt in der Luft stehen. Brannoc und Frauke stehen dabei, und zum Schlussgespräch steht auch Arnulf mit abgelegtem Hammer bei den Helden.
 - `chain_break`: Die Pausenglocke läutet, und die Gesellen unter den Angreifern setzen sich ans Feuer.
 - `chain_crew`: Die drei Befreiten ziehen gemeinsam an der Winde, und eine Kette fegt im Kreis über den Platz.
 - `chain_night`: Aus jedem geschlossenen Riss steigt ein warmer Aufwind: Er trägt die Helden und weht die Schatten davon.

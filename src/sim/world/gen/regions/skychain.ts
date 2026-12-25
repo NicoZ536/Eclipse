@@ -1,5 +1,4 @@
 /** Die Kette hinauf: riesige Glieder über dem Abgrund. Jeder Platz ist ein Glied, dazwischen spannt sich ein Steg aus Kettenplatten. */
-import { exact } from '../../../../core/exact';
 import { allEvents, eventDef } from '../../events/registry';
 import { dist } from '../../../../core/math';
 import { BACK, SOLID, sdCircle } from '../canvas';

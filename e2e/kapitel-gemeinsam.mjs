@@ -7,6 +7,7 @@
  * Türen: `VITE_ETAPPEN=2 node e2e/kapitel-gemeinsam.mjs --nur doors_mill,doors_bath,doors_lodge`. Bei freier Reihenfolge zählt eine gemeinsam geöffnete Tür für alle, das Jägerhaus nur für den, der dort angekommen ist.
  * Kapitel nach dem Ende: `VITE_ETAPPEN=1 node e2e/kapitel-gemeinsam.mjs --nur frost_sled,frost_edda` (die Angabe gilt für Seite und Dienst).
  * Kette: `VITE_ETAPPEN=5 node e2e/kapitel-gemeinsam.mjs --nur chain_frauke,chain_home,chain_nail`.
+ * Finale der Kette als Bilder für Gastgeber und Gast: `VITE_ETAPPEN=5 node e2e/kapitel-gemeinsam.mjs --nur chain_nail --fall bild --shots ordner`.
  * Jagden vom Brett: `VITE_ETAPPEN=3 node e2e/kapitel-gemeinsam.mjs --nur hunt_shield,hunt_last`.
  * node e2e/kapitel-gemeinsam.mjs [--fertig: vorhandenen Bau benutzen] [--bereit: auch den Dienst nicht neu bauen, für mehrere zugleich] [--nur ash_sled,woods_stag] [--fall spaet,gast,vier] [--teil 1/2] [--shots ordner]
  */
@@ -63,7 +64,8 @@ async function person(i) {
 }
 /** Neuer Stand auf dem Server, dann ein frisches Fenster */
 async function dress(x, region, save) {
-  await x.p.goto('about:blank'); await wait(200); const url = `${g.url}api/save`, now = await fetch(url, { headers: x.head }), rev = now.ok ? now.headers.get('etag') : '"0"', body = seal(await played(region, save, x.name, x.cls), ++stamp, 'probe', Date.now()), put = await fetch(url, { method: 'PUT', headers: { ...x.head, 'content-type': 'text/plain', 'if-match': rev }, body }); assert.equal(put.status, 200, `${x.name}: ${await put.text()}`);
+  /* Zuerst rechnen: Das hält alles an, und eine Verbindung, die dabei offen liegt, schließt der Dienst nach 65 s */ const hero = await played(region, save, x.name, x.cls);
+  await x.p.goto('about:blank'); await wait(200); const url = `${g.url}api/save`, now = await fetch(url, { headers: x.head }), rev = now.ok ? now.headers.get('etag') : '"0"', body = seal(hero, ++stamp, 'probe', Date.now()), put = await fetch(url, { method: 'PUT', headers: { ...x.head, 'content-type': 'text/plain', 'if-match': rev }, body }); assert.equal(put.status, 200, `${x.name}: ${await put.text()}`);
   await d.visit(x.p, '&kapitel'); await until(x.p, () => window.__app.social.status === 'online' && !!window.__app.character); await x.p.evaluate(() => { window.__app.updateSettings((q) => { q.quality = 'low'; }); if (window.__app.social.party) window.__app.social.leaveParty(); window.__sorry = []; window.__app.social.on('sorry', (e) => window.__sorry.push(e.code)); });
   /** Die Leitung steht manchmal, bevor der Stand vom Server übernommen ist; kommt er nie, meldet es die Zeile danach */
   await until(x.p, ([r, stage, free]) => { const c = window.__app.profile.story.chapters?.[r]; return c?.stage === stage && c.free === free; }, [region, save.stage, save.free]).catch(() => {});
@@ -133,6 +135,15 @@ const CASE = {
     const mid = await pilot(boss ? 'boss:0.8' : 'part:1'); await B.p.evaluate(() => window.__app.abandonRun()); const have = story && t.kind !== 'hunt' && !mid.quest.complete ? Math.min(mid.quest.need - 1, mid.quest.done) : 0; const early = mid.quest.complete; // Dunkle Stunde: Nach dem ersten Riss ist der Sieg sicher
     await settled(B, id, early ? { won: true, ...after(id, mine) } : { won: false, chapter: { stage: mine.stage, free: mine.free, have }, up: false }); await inside(A.p, map, 1); await soon('Begleiter kommt zurück', async () => (await act({ do: 'quest' })).helper === 1); await same([A], 'ohne Gastgeber'); await pilot('over'); await settled(A, id, { won: true, ...after(id, mine) });
   },
+  /** Nur für die Augen, mit `--shots`: das Finale am Nagel auf beiden Geräten, erst das Zeichen bei 30 % Leben, dann das Schlussgespräch */
+  async bild(id) {
+    assert.equal(id, 'chain_nail', 'Bilder gibt es nur vom großen Nagel'); assert.ok(shots, '--shots fehlt'); const region = regionOf(id), mine = due(id), l = [await person(0), await person(1)], both = (n) => Promise.all(l.map((x, i) => x.p.screenshot({ path: `${shots}/${n}-${i ? 'gast' : 'gastgeber'}.png`, timeout: 120_000 })));
+    for (const x of l) await dress(x, region, mine); await join(l[0], [l[1]]); await embark(l, id); await pilot('boss:0.32'); await act({ do: 'pilot', until: 'boss:0.02', speed: 1 });
+    for (const x of l) await until(x.p, () => window.__app.session.state.interactables.some((i) => i.data.look === 'sun_link')); await both('nagel-zeichen');
+    await pilot('complete'); for (const x of l) await until(x.p, () => !!document.querySelector('.dialog-veil .talk-row')); await wait(3000); await both('nagel-gespraech');
+    for (const x of l) { const seen = await x.p.evaluate(() => window.__app.session.state.interactables.filter((i) => ['brannoc', 'frauke', 'arnulf'].includes(i.data.npc)).map((i) => i.data.npc).sort()); assert.deepEqual(seen, ['arnulf', 'brannoc', 'frauke'], `${x.name} sieht alle drei`); }
+    await pilot('over'); for (const x of l) await settled(x, id, { won: true, ...after(id, mine) });
+  },
   async vier(id) {
     const region = regionOf(id), map = mapOf(id), mine = due(id), l = []; for (let i = 0; i < 4; i++) l.push(await person(i)); const saves = [mine, elsewhere(id, 0), elsewhere(id, 1), mine]; for (const [i, x] of l.entries()) await dress(x, region, saves[i]); await join(l[0], l.slice(1)); await embark(l, id); await same(l, 'zu viert aufgebrochen');
     await pilot(questText(id).kind === 'boss' ? 'boss:0.7' : 'part:1'); await same(l, 'zu viert mittendrin'); await snap(l[2], `${id}-vier`); await l[1].p.evaluate(() => window.__app.line.t.ws.close()); await soon('Leitung steht wieder', async () => (await act({ do: 'quest' })).players.every((q) => !q.away) && (await l[1].p.evaluate(() => window.__app.social.status)) === 'online'); if ((await act({ do: 'quest' })).phase === 'active') await same(l, 'nach dem Abriss');
@@ -145,6 +156,6 @@ try {
   const jobs = only.flatMap((id) => falls.map((f) => [f, id])).filter((_, i) => i % parts === part - 1);
   for (const [f, id] of jobs) {
     const from = Date.now(); try { await CASE[f](id); assert.deepEqual(d.errors, []); for (const x of people) if (x) assert.deepEqual(await x.p.evaluate(() => window.__sorry ?? []), [], 'Absagen'); ok(`${f} ${id} (${QUEST_KIND[questText(id).kind].name}) ${Math.round((Date.now() - from) / 1000)} s`); }
-    catch (e) { code = 1; findings.push(`${f} ${id}: ${e.message}`); console.error('✗', f, id, e.message.slice(0, 1800)); if (e.stack && !/Zeitlimit|Assertion/.test(e.stack)) console.error(e.stack.split('\n').slice(1, 4).join('\n')); await d.report().catch(() => {}); if (shots) for (const x of people) await x?.p.screenshot({ path: `${shots}/fehler-${f}-${id}-${x.name}.png`, timeout: 8000 }).catch(() => {}); d.errors.length = 0; await act({ do: 'end', victory: false }).catch(() => {}); for (const x of people) await x?.p.context().close().catch(() => {}); people.length = 0; fresh += 'x'; d.errors.length = 0; } // danach neue Geräte und Konten, damit ein Fehler keine weiteren nach sich zieht
+    catch (e) { code = 1; findings.push(`${f} ${id}: ${e.message}`); console.error('✗', f, id, e.message.slice(0, 1800), e.cause ?? ''); if (e.stack && !/Zeitlimit|Assertion/.test(e.stack)) console.error(e.stack.split('\n').slice(1, 4).join('\n')); await d.report().catch(() => {}); if (shots) for (const x of people) await x?.p.screenshot({ path: `${shots}/fehler-${f}-${id}-${x.name}.png`, timeout: 8000 }).catch(() => {}); d.errors.length = 0; await act({ do: 'end', victory: false }).catch(() => {}); for (const x of people) await x?.p.context().close().catch(() => {}); people.length = 0; fresh += 'x'; d.errors.length = 0; } // danach neue Geräte und Konten, damit ein Fehler keine weiteren nach sich zieht
   }
 } catch (e) { code = 1; console.error('✗', e); } finally { console.log(findings.length ? `Befunde:\n${findings.map((x) => x.slice(0, 400)).join('\n')}` : 'Keine Befunde'); await browser.close().catch(() => {}); await g.close(); await vite.close(); process.exit(code); }
