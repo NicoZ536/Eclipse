@@ -1,6 +1,7 @@
 /** Wüste am Leuchtturm: Turm, Windsteine, Kurbeln, Raumformen und Dünen. Vorn (+z) liegt immer die Raummitte. */
 import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
+import type { PropPlacement } from '../../../../contracts/sim';
 import { TAU, dist, hypot, wrapAngle } from '../../../../core/math';
 import { bodiesOf, bodyDist } from '../../../colliders';
 import { CRANK_PROMPT, MIRROR_STEP, SHADE_LEN } from '../../beam';
@@ -36,15 +37,15 @@ export function stones(x: RoomCtx, n: number, share = 0.44) {
     if (!best || !c.prop('wind_stone', best.x, best.z, { tall: true, inSolid: slack < 0, scale: x.rng.range(0.96, 1.18) })) break; at.push(best);
   }
 }
-const inShade = (c: MapCanvas, t: Pt, p: Pt) => c.props.some((s) => { if (!isStone(s)) return false; const a = exact.atan2(s.x - t.x, s.z - t.z), dx = p.x - s.x, dz = p.z - s.z, al = dx * exact.sin(a) + dz * exact.cos(a); return al > 1.6 && al < SHADE_LEN && Math.abs(dx * exact.cos(a) - dz * exact.sin(a)) < 0.9; });
+const inShade = (rocks: readonly PropPlacement[], t: Pt, p: Pt) => rocks.some((s) => { const a = exact.atan2(s.x - t.x, s.z - t.z), dx = p.x - s.x, dz = p.z - s.z, al = dx * exact.sin(a) + dz * exact.cos(a); return al > 1.6 && al < SHADE_LEN && Math.abs(dx * exact.cos(a) - dz * exact.sin(a)) < 0.9; });
 /** verdeckt ein Windstein den Punkt vor der Kamera? */
-const masked = (c: MapCanvas, p: Pt) => c.props.some((s) => { if (!isStone(s)) return false; const dx = s.x - p.x, dz = s.z - p.z, al = (dx + dz) * 0.7071; return al > -0.5 && al < 5 && Math.abs(dx - dz) * 0.7071 < s.collide + 0.7; });
+const masked = (rocks: readonly PropPlacement[], p: Pt) => rocks.some((s) => { const dx = s.x - p.x, dz = s.z - p.z, al = (dx + dz) * 0.7071; return al > -0.5 && al < 5 && Math.abs(dx - dz) * 0.7071 < s.collide + 0.7; });
 /** Kurbel am Rand, gern im Schatten eines Steins: Wer dreht, holt das Licht in die Raummitte. */
 export function crank(x: RoomCtx) {
-  const { c, room: r, plan } = x, t = towerOf(plan), ways = mouths(x); let best: Pt & { a: number } | null = null, top = -Infinity;
+  const { c, room: r, plan } = x, t = towerOf(plan), ways = mouths(x), rocks = c.props.filter(isStone); let best: Pt & { a: number } | null = null, top = -Infinity;
   for (const pad of [2.1, 1.35]) if (!best) for (let i = 0; i < 48; i++) for (const e of [2.4, 3.3, 4.3, 5.4]) { // mit Platz zum Drehen, notfalls enger
     const a = (i / 48) * TAU, d = r.r - e, p = around(r, a, d); if (d < r.r * 0.4 + 1 || c.lane[c.idx(p.x, p.z)] === 2) continue; const way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z) - q.h)); if (way < 0.7) continue;
-    const plain = exact.cos(a - FRONT) * 0.5 + Math.min(way, 4) * 0.12 - Math.abs(e - 3.3) * 0.12; if (plain + 1.1 <= top || !c.clear(p.x, p.z, pad, { lane: true }) || masked(c, p)) continue; const s = plain + (inShade(c, t, p) ? 1.1 : 0); if (s > top) { top = s; best = { ...p, a }; }
+    const plain = exact.cos(a - FRONT) * 0.5 + Math.min(way, 4) * 0.12 - Math.abs(e - 3.3) * 0.12; if (plain + 1.1 <= top || !c.clear(p.x, p.z, pad, { lane: true }) || masked(rocks, p)) continue; const s = plain + (inShade(rocks, t, p) ? 1.1 : 0); if (s > top) { top = s; best = { ...p, a }; }
   }
   const p = best ?? { ...around(r, FRONT, r.r * 0.6), a: FRONT }; c.thing('crank', p.x, p.z, { rot: p.a + Math.PI, prompt: CRANK_PROMPT, hold: 1, radius: 0.8, roomId: r.id }); c.keep(sdCircle(p.x, p.z, 1.9), p, 3, 2);
 }
