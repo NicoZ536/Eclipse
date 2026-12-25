@@ -37,6 +37,8 @@ export const SEA_FX: Record<string, Draw> = {
   shell_clang(st, e) { const k = st.k, d = e.dir ?? 0; k.slash(e.x - sin(d) * 0.5, 0.9, e.z - cos(d) * 0.5, d, 1.1, 1.5, '#f0e2ca', 0.18, { side: 1, tilt: 0, width: 0.14, hdr: 1.4 }); flakes(k, e.x, e.z, 3, 0.1, MUSCHEL, { y: 0.9, dir: d, speed: 3 }); glint(k, e.x, 1, e.z, 0.8, '#fff6e2'); },
   gull_cry(st, e) { const y = topOf(st, e.x, e.z); ring(st.k, e.x, y, e.z, 1.2, 4, '#eef2ea'); flakes(st.k, e.x, e.z, 6, 0.16, ['#f2f2ea', '#a9b0b0'], { y, speed: 2, up: 2 }); },
   anchor_throw(st, e) { const k = st.k, d = to(e); cloud(k, e.x + sin(d), e.z + cos(d), 5, 0.6, STAUB, { y: 1.4, dir: d, speed: 3 }); line(st, e, '#9aa3a8'); },
+  /** Glühwürmchen: ein Schwarm warmer Lichter, der kurz um die Stelle tanzt */
+  fireflies(st, e) { const k = st.k; for (let i = 0; i < 3; i++) k.emit({ sprite: SPR.star, n: 9, x: e.x, y: 1.5, z: e.z, r: e.r, delay: i * 0.35, speed: [0.5, 1.6], up: [-0.3, 0.7], drag: 0.4, life: [1.4, 2.4], size: [0.22, 0.44], color: '#fff0a0', color2: '#ffb648', hdr: 2 }); },
   fog_beam(st, e) { const k = st.k; k.beam(e.x, 1.4, e.z, ex(e), 1.2, ez(e), '#cfe0da', 0.16, 0.6, 0.1); mist(k, ex(e), ez(e), 6, 0.7); st.later(0.2, () => k.emit({ sprite: SPR.shield, n: 1, x: ex(e), y: 1.2, z: ez(e), life: 0.5, size: 2, grow: 1.2, spin: 0, color: '#dfeee8', hdr: 1.2, alpha: 0.8 })); },
   lure_throw(st, e) { line(st, e, '#e8dcb8'); },
   lure_flare(st, e) { const k = st.k; glint(k, e.x, 0.6, e.z, 2, '#ffe9b0'); sparks(k, e.x, 0.5, e.z, 12, 5, {}); k.ctx.lights.flash(e.x, 0.8, e.z, '#ffc870', 16, 6, 0.2); },

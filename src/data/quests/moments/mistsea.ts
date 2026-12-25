@@ -119,7 +119,7 @@ show('sea_families', {
 show('sea_lures', {
   room: ahead, flight: true, hush: 1.6, text: 'Tausend Glühwürmchen fliegen aus den falschen Laternen frei! Sie leuchten euch den Weg und setzen sich den Verfolgern auf die Nase.',
   begin(w, r, m) { fx(w, r, 'dawn_burst', 'fire', 8); m.lamp = glow(w, r, 4.5); },
-  tick(w, r, dt, m) { const z = zone(w, m.lamp); if (z) { z.x = r.x; z.z = r.z; } if (every(m, 'swarm', dt, 2.4, 0.1)) fx(w, awake(w, r)[0] ?? r, 'moths_come', 'fire', 4); if (every(m, 'sit', dt, 0.9, 0.5)) for (const e of awake(w, r)) { fx(w, e, 'light_burn', 'fire', 1); w.status(e, 'vulnerable', 1.2); if (!big(e)) w.status(e, 'slow', 1.2); knockOver(w, e, 0.03, 'fire', undefined, 0, 0); } },
+  tick(w, r, dt, m) { const z = zone(w, m.lamp); if (z) { z.x = r.x; z.z = r.z; } if (every(m, 'swarm', dt, 1.1, 0.1)) { fx(w, r, 'fireflies', 'fire', 5); const e = awake(w, r)[0]; if (e) fx(w, e, 'fireflies', 'fire', 1.4); } if (every(m, 'sit', dt, 0.9, 0.5)) for (const e of awake(w, r)) { fx(w, e, 'light_burn', 'fire', 1); w.status(e, 'vulnerable', 1.2); if (!big(e)) w.status(e, 'slow', 1.2); knockOver(w, e, 0.03, 'fire', undefined, 0, 0); } },
   end: (w, _r, m) => drop(w, m.lamp),
 });
 
