@@ -4,7 +4,7 @@ import type { Actor, Interactable, Zone } from '../../../contracts/sim';
 import { TAU, angleTo, dist } from '../../../core/math';
 import type { World } from '../../../sim/World';
 import { fightIn } from '../../../sim/world/api';
-import { canRest, covers, layToRest, setCover } from '../../../sim/world/light';
+import { canRest, covers, layToRest, raiseSun, setCover } from '../../../sim/world/light';
 import { endRoom, markRooms, markThing, questOf } from '../../../sim/world/quests';
 import { along, laneOf, nearestOn } from '../../../sim/world/quests/lane';
 import '../../../film/morning'; // der Schlussfilm
@@ -103,7 +103,7 @@ addMoment('morning_albrecht', { always(w, dt, m) {
   }
   if (!a || a.dead || !a.boss || m.open) return; if (a.hp > a.stats.maxHp * 0.22 || a.boss.transition || a.boss.phase < 3 || w.has(a, 'invulnerable')) return; m.open = true;
   say(w, '„Albrecht, komm heraus!“ Halvar, Edda und Berta reißen von draußen die letzten Läden auf. Er steht mitten in der Sonne!'); const c = w.map.arena ?? { x: a.x, z: a.z, r: 17 }, panes = covers(w).filter((i) => i.data.arena && i.kind === 'sun_shutter');
-  for (const i of covers(w)) if (i.data.arena) setCover(w, i, true); w.mem.morningCast = (['snow_warden', 'frost_nurse', 'berta'] as const).map((id, k) => { const i = panes[k % panes.length] ?? around(c, k * 2, c.r * 0.8), p = w.freeSpot(i.x + (c.x - i.x) * 0.1, i.z + (c.z - i.z) * 0.1, 0.6); return npc(w, id, p, a).id; });
+  for (const i of covers(w)) if (i.data.arena) setCover(w, i, true); raiseSun(w, 0.7); w.mem.morningCast = (['snow_warden', 'frost_nurse', 'berta'] as const).map((id, k) => { const i = panes[k % panes.length] ?? around(c, k * 2, c.r * 0.8), p = w.freeSpot(i.x + (c.x - i.x) * 0.1, i.z + (c.z - i.z) * 0.1, 0.6); return npc(w, id, p, a).id; });
   shake(w, a, 0.8); a.action = null; w.status(a, 'stun', 2.6); w.status(a, 'vulnerable', 8);
 } });
 

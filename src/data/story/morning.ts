@@ -21,7 +21,7 @@ export const MORNING_TRUTH = talk('morning_truth', { title: 'In der offenen Sonn
   halvar: { who: 'Halvar', sound: 'snow_warden', tone: 'sad', text: 'Ich hatte die Zügel in der Hand, Albrecht. Ich hätte einfach Nein sagen können. Stattdessen habe ich hundert Jahre lang den Pass geräumt, für einen Schlitten, der nie wieder kam.', options: [['Und du, Edda?', 'edda']] },
   edda: { who: 'Edda', sound: 'frost_nurse', tone: 'sad', text: 'Ich war Holz holen, nur zehn Minuten. Danach habe ich jedes Feuer im Land zu ihr getragen. Dabei war sie längst nicht mehr dort. Hier ist sie. In diesem Garten hat sie gelacht.', options: [['Wer von euch war denn nun schuld?', 'berta']] },
   berta: { who: 'Berta', sound: 'maera', tone: 'neutral', text: 'Keiner allein. Der Fürst wollte, dass sie es warm hat, und wir drei auch. Dann kam ein Schneesturm. So, und jetzt rückt ihr zusammen. Ich habe Pfannkuchen gemacht, sieben Stück. So viele hat sie immer geschafft.', options: [['Setzt euch zu ihr.', 'light']] },
-  light: { who: '', text: 'Die vier setzen sich auf Linns Bank, und daneben steht ihre Laterne. Niemand muss sie mehr anzünden. Draußen wird der Himmel hell, und vom Hügel über dem Haus ruft Reesa: „Kommt ihr? Sie geht gleich auf!“', options: [['Wir kommen!']] },
+  light: { who: '', text: 'Die vier setzen sich auf Linns Bank, und daneben steht ihre Laterne. Niemand muss sie mehr anzünden, so hell ist es. Morgen früh wollen sie auf den Hügel über dem Haus und zusehen, wie die Sonne aufgeht. Holt alle, die ihr kennt, und Reesa zuerst!', options: [['Bis morgen früh!']] },
 });
 
 /** Der Schlusspunkt aller Etappen: Den Sonnenaufgang mit allen zeigt der Film `m_close`, das Bild am Feuer den letzten, den Linn gesehen hat. */

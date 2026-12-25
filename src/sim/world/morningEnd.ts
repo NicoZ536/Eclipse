@@ -11,10 +11,12 @@ import { BOSS_FLAG } from '../../data/story/types';
 import type { World } from '../World';
 import { storyOf } from './api';
 import { BACK } from './gen/canvas';
+import { covers, raiseSun, setCover } from './light';
 import { moveTo } from './rescue';
 
 type At = { x: number; z: number };
 /** So lange nach dem Sieg treten sie heran, s; das Gespräch beginnt nach 6 s (director) */ const GATHER = 2.8, MEET = 5.2;
+/** So lange braucht die Sonne danach höchstens bis ganz nach oben, s */ const DAWN = 5;
 interface End { t: number; met: number; ids: number[] }
 const up = (w: World): Actor[] => w.players.filter((p) => w.isAlive(p) && !p.mem.absent);
 const cast = (w: World, npc: string, at: At, to: At, n = 0): number => w.addInteractable({ kind: 'npc', x: at.x, z: at.z, rot: angleTo(at.x, at.z, to.x, to.z), radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc, n } }).id;
@@ -38,7 +40,9 @@ function gather(w: World, m: End, lead: Actor) {
 }
 /** Jeden Takt */
 export function openGarden(w: World, dt: number): void {
-  if (!w.mem.bossDown || !w.mem.firstWin || w.state.spec.regionId !== 'morningland') return; const lead = up(w)[0]; if (!lead) return; const m = (w.mem.morningEnd ??= { t: 0, met: 0, ids: [] }) as End; m.t += dt; if (m.t < GATHER || m.met > 1 || (m.met === 1 && m.t < MEET)) return;
+  if (!w.mem.bossDown || !w.mem.firstWin || w.state.spec.regionId !== 'morningland') return; const lead = up(w)[0]; if (!lead) return; const m = (w.mem.morningEnd ??= { t: 0, met: 0, ids: [] }) as End; m.t += dt;
+  /* Er hat sie hereingelassen: Jetzt geht im ganzen Saal die Sonne auf */ if (w.state.tick % 6 === 0 && (w.state.run.sun ?? 0) < 1) { for (const i of covers(w)) if (i.data.arena) setCover(w, i, true); raiseSun(w, (w.state.run.sun ?? 0) + Math.max(0.01, 0.1 / DAWN)); }
+  if (m.t < GATHER || m.met > 1 || (m.met === 1 && m.t < MEET)) return;
   const at = w.state.interactables.find((i) => i.id === m.ids[0]), again = m.met === 1; m.met = again ? 2 : 1; if (!again || !at || dist(at.x, at.z, lead.x, lead.z) > 5) gather(w, m, lead); // wer bis zum Gespräch noch weit weggelaufen ist, zu dem kommen sie nach
 }
 

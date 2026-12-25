@@ -65,6 +65,8 @@ export function layToRest(w: World, a: Actor) {
 }
 /** Helle Plätze wachsen mit dem Stand der Sonne */
 function spread(w: World) { for (const z of w.state.zones) if (isDay(z)) { const i = w.state.interactables.find((o) => o.id === z.mem.cover); if (i) z.shape = shapeOf(i, w.state.run.sun ?? 0); } }
+/** Hebt die Sonne mindestens so hoch; sie sinkt nie wieder */
+export function raiseSun(w: World, to: number) { const at = Math.round(Math.min(1, to) * 100) / 100; if (at <= (w.state.run.sun ?? 0)) return; w.state.run.sun = at; spread(w); }
 export function updateLight(w: World, dt: number) {
   const run = w.state.run; run.sun ??= 0;
   if (w.state.tick % 30 === 0) {
