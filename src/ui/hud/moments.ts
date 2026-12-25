@@ -103,6 +103,7 @@ export class LevelUp implements HudPart {
   }
 }
 
+const NONE: readonly Rect[] = [];
 /** Eigener Held: Schraffur am Bildrand bei wenig Leben, Ring mit Restzeit am Boden, Schleier am Ende des Laufs. */
 export class Fate implements HudPart {
   readonly el: HTMLElement; private edge = h('div.peril'); private hurt = h('div.peril.struck'); private down: HTMLElement; private ring = h('span.dn-ring', { html: progressRing() }); private sec = h('b.tnum'); private who = h('p'); private end = h('div.finale'); private ended = false; private pulse = 0; /** Sekunden, die der Trefferrand nach dem letzten Treffer bereitliegt: Im Kampf muss er so nicht je Treffer neu gezeichnet werden */ private sting = 0; private placed = ''; private look = 0;
@@ -119,7 +120,13 @@ export class Fate implements HudPart {
   /** Die Tafel steht über dem Helden und weicht Leisten, Gruppe, Joystick und Tasten aus. */
   private settle(f: HudFrame) {
     const { space } = f, w = this.down.offsetWidth, ht = this.down.offsetHeight, b = bodyBox(f, f.me); measureSpace(space, this.ui.root, '.downed'); this.spot.x = space.w / 2; this.spot.y = Math.max(ht + space.h * 0.12, Math.min(b.top - 8, space.h * (this.ui.portrait ? 0.4 : 0.36)));
-    space.fit(this.spot, w, ht, 1e4); setStyle(this.down, 'transform', `translate3d(${(this.spot.x - w / 2).toFixed(0)}px,${(this.spot.y - ht).toFixed(0)}px,0)`); space.stale = true;
+    if (!this.free(f, w, ht)) space.fit(this.spot, w, ht, 1e4); setStyle(this.down, 'transform', `translate3d(${(this.spot.x - w / 2).toFixed(0)}px,${(this.spot.y - ht).toFixed(0)}px,0)`); space.stale = true;
+  }
+  /** Nächster ganz freier Platz: erst auf der Höhe des Helden, dann schrittweise darunter und darüber, zuletzt seitlich */
+  private free(f: HudFrame, w: number, ht: number): boolean {
+    const { space } = f, { x, y } = this.spot, low = space.h - space.safe.b - 8;
+    for (const dx of [0, 0.08, -0.08, 0.16, -0.16]) for (let d = 0; d < space.h * 0.6; d += 8) for (const at of [y + d, y - d]) { const mx = x + dx * space.w; if (at - ht < 6 || at > low || space.clash(mx, at, w + 8, ht + 8, NONE) === 2) continue; this.spot.x = mx; this.spot.y = at; return true; }
+    return false;
   }
   private spot: Spot = { x: 0, y: 0 };
   event(e: SimEvent, f: HudFrame) {
