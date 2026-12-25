@@ -10,6 +10,7 @@ import { laneOf, nearestOn } from '../../../sim/world/quests/lane';
 import { addMoment, type MomentMem } from '../../../sim/world/quests/moments';
 import { fx } from '../../events/kit';
 import { crush } from '../beats/kit';
+import { UP, cast, stand, stroll, type Walker } from './cast';
 
 type At = { x: number; z: number }; type Room = At & { id: number; r: number };
 const say = (w: World, text: string, tone: 'info' | 'good' | 'bad' | 'epic' = 'epic') => { for (const p of w.players) w.toast(p.id, text, tone); };
@@ -30,22 +31,6 @@ const finale = (quest: string, room: (w: World) => Room, run: (w: World, r: Room
   const r = room(w), q = questOf(w); if (m.ran) { tick?.(w, r, dt, m); return; } if (q.done < q.need || !lastWave(w, r) || !seenBy(w, r, m, dt, r.r)) return; m.ran = true; run(w, r, m);
 } });
 const third = (w: World) => markRooms(w)[2]!;
-
-// ---------------------------------------------------------------- Leute aus der Zuflucht, nur Bild
-type Walker = At & { id: number };
-/** Gehtempo der Bewohner, m je s */ const PACE = 5.2;
-const cast = (w: World, npc: string, at: At, to: At): Walker => { const i = w.addInteractable({ kind: 'npc', x: at.x, z: at.z, rot: angleTo(at.x, at.z, to.x, to.z), radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc, n: 0, freed: true } }); return { id: i.id, x: at.x, z: at.z }; };
-/** Geht zu seinem Platz und wendet sich dort `face` zu */
-function stroll(w: World, a: Walker | undefined, face: At, dt: number) {
-  const i = a && w.state.interactables.find((o) => o.id === a.id); if (!i) return; const d = dist(i.x, i.z, a!.x, a!.z), to = d > 0.1 ? a! : face; i.rot = angleTo(i.x, i.z, to.x, to.z); if (d <= 0.1) return; const k = Math.min(1, (PACE * dt) / d); i.x += (a!.x - i.x) * k; i.z += (a!.z - i.z) * k;
-}
-/** Freier Platz um `c`, am liebsten in Richtung `dir`: im Bild, neben niemandem und weg von Truhe und Portal */
-function stand(w: World, c: At, dir: number, r: number, taken: readonly At[]): At {
-  const room = w.map.arena ?? c, wide = (w.map.arena?.r ?? 18) - 1.6; let best: At = w.freeSpot(c.x, c.z, 0.7), score = -1;
-  for (let k = 0; k < 20; k++) { const a = dir + Math.ceil(k / 2) * (k % 2 ? 1 : -1) * 0.3, p = w.freeSpot(c.x + exact.sin(a) * r, c.z + exact.cos(a) * r, 0.7), gap = Math.min(9, ...taken.map((q) => dist(q.x, q.z, p.x, p.z))); if (dist(p.x, p.z, room.x, room.z) > wide) continue; if (gap >= 1.9) return p; if (gap > score) { score = gap; best = p; } }
-  return best;
-}
-/** Bild oben liegt bei -x, -z; das Gespräch steht unten */ const UP = -Math.PI * 0.75;
 
 // ---------------------------------------------------------------- Geschichte
 /** Ein neues Glied schießt aus der Tiefe herauf und rastet ein: zweimal, jedes Mal quer über den Platz. */

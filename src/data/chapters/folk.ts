@@ -1,6 +1,7 @@
 /** Wer in den Käfigen sitzt: Gewerbe der Gefangenen je Auftrag. Bestimmt allein die Kleidung; ohne Eintrag sind es Waldarbeiter. */
 export type Trade = 'scout' | 'trader' | 'mason' | 'fisher' | 'pilgrim' | 'painter' | 'courier' | 'smith' | 'minstrel' | /** Leute aus der Unterstadt, die Augen verbunden */ 'cellar';
 const TRADES: Record<string, Trade> = {
+  sea_pilot: 'fisher', sea_nephews: 'fisher', sea_families: 'trader', sea_sailmakers: 'trader',
   woods_wagon: 'trader', woods_scouts: 'scout',
   valtheris_carpenters: 'mason', sanctum_mushrooms: 'pilgrim', ash_friends: 'smith', ash_colliers: 'smith', cit_divers: 'fisher', // Rückwege
   sands_lampers: 'smith', sands_traders: 'trader',

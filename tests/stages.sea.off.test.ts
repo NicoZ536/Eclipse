@@ -9,7 +9,10 @@ import { localBases } from '../src/data/items/bases';
 import type { Source } from '../src/data/items/sources';
 import { GOALS } from '../src/data/goals';
 import { boatLevel, harborOpen, mealOf } from '../src/data/harbor';
-import { HUB_NPCS } from '../src/data/npcs';
+import { CHAPTERS, questText } from '../src/data/chapters';
+import { siteOf } from '../src/sim/world/gen/sites';
+import { HUB_NPCS, NPCS } from '../src/data/npcs';
+import { chapterView, questFlags } from '../src/meta/chapters';
 import { REGION_GATE } from '../src/data/regions';
 import { newProfile } from '../src/meta/profile';
 import { updateUnlocks } from '../src/meta/run';
@@ -30,6 +33,11 @@ describe('Nebelmeer ausgeschaltet', () => {
     expect(EXPEDITION_REGIONS).not.toContain('mistsea'); expect(PLACES).not.toContain('mistsea'); expect(REGION_GATE).not.toHaveProperty('mistsea');
     const p = known(); updateUnlocks(p, 60); expect(p.story.unlockedRegions).not.toContain('mistsea');
     expect(bestiary(p, true).filter((b) => FOES.test(b.def.id)).map((b) => b.def.id)).toEqual([]); expect(loreGroups(p).some((g) => g.region === 'mistsea' || HINT.test(g.name))).toBe(false);
+  });
+  it('es gibt weder Kapitel noch Auftrag noch Schauplatz, und der Spielstand behält seinen Fortschritt', () => {
+    expect(CHAPTERS).not.toHaveProperty('mistsea'); for (const id of ['sea_pilot', 'sea_net', 'sea_runa', 'sea_nephews', 'sea_amber', 'sea_charts']) { expect(questText(id), id).toBeUndefined(); expect(siteOf(`q_${id}`), id).toBeUndefined(); }
+    const p = known(), save = { stage: 3, free: 1, have: 0, fails: 0, n: 7, log: [{ id: 'sea_net', site: 'q_sea_net' }] }; p.story.chapters = { ...p.story.chapters, mistsea: structuredClone(save) }; expect(chapterView(p, 'mistsea')).toBeNull(); expect(questFlags(p).filter((f) => /sea_/.test(f))).toEqual([]);
+    updateUnlocks(p, 60); expect(p.story.chapters?.mistsea).toEqual(save); for (const n of NPCS) for (const t of n.talks) expect(/_sea_/.test(t.id), t.id).toBe(false);
   });
   it('niemand spricht davon, kein Ziel verlangt es', () => {
     for (const n of HUB_NPCS) { expect(HINT.test(n.name), n.name).toBe(false); for (const l of n.idle) expect(HINT.test(l.text), l.text).toBe(false); for (const t of n.talks) expect(HINT.test(JSON.stringify(t)), t.id).toBe(false); }

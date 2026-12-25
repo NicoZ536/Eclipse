@@ -9,6 +9,7 @@ import { CHAIN_READY, DOORS_READY, FROST_READY, LIGHT_READY, UNDERCITY_READY } f
 import { doors, doorsIdle } from './doors';
 import { frostcrown, frostcrownIdle } from './frostcrown';
 import { lightsands, lightsandsIdle } from './lightsands';
+import { mistsea, mistseaIdle } from './mistsea';
 import { passage } from './passage';
 import { sanctum, sanctumIdle } from './sanctum';
 import { skychain, skychainIdle } from './skychain';
@@ -16,8 +17,8 @@ import { undercity, undercityIdle } from './undercity';
 import { valtheris, valtherisIdle } from './valtheris';
 
 export type ChapterTalks = Record<string, TalkDef[]>;
-const ALL: ChapterTalks[] = [passage, valtheris, sanctum, ashlands, citadel, ...(FROST_READY ? [frostcrown] : []), ...(DOORS_READY ? [doors] : []), ...(LIGHT_READY ? [lightsands] : []), ...(CHAIN_READY ? [skychain] : []), ...(UNDERCITY_READY ? [undercity] : [])];
+const ALL: ChapterTalks[] = [passage, valtheris, sanctum, ashlands, citadel, ...(FROST_READY ? [frostcrown] : []), ...(DOORS_READY ? [doors] : []), ...(LIGHT_READY ? [lightsands] : []), ...(CHAIN_READY ? [skychain] : []), mistsea, ...(UNDERCITY_READY ? [undercity] : [])];
 /** Alltagszeilen eines Kapitels, je Bewohner */
-const IDLE: Record<string, TalkLine[]>[] = [valtherisIdle, sanctumIdle, ashlandsIdle, citadelIdle, ...(FROST_READY ? [frostcrownIdle] : []), ...(DOORS_READY ? [doorsIdle] : []), ...(LIGHT_READY ? [lightsandsIdle] : []), ...(CHAIN_READY ? [skychainIdle] : []), ...(UNDERCITY_READY ? [undercityIdle] : [])];
+const IDLE: Record<string, TalkLine[]>[] = [valtherisIdle, sanctumIdle, ashlandsIdle, citadelIdle, ...(FROST_READY ? [frostcrownIdle] : []), ...(DOORS_READY ? [doorsIdle] : []), ...(LIGHT_READY ? [lightsandsIdle] : []), ...(CHAIN_READY ? [skychainIdle] : []), mistseaIdle, ...(UNDERCITY_READY ? [undercityIdle] : [])];
 /** Hängt die Kapitelgespräche an: Was der Bewohner sonst zu sagen hat, kommt zuerst. */
 export const withChapters = (n: NpcDef): NpcDef => ({ ...n, talks: [...n.talks, ...ALL.flatMap((c) => c[n.id] ?? [])], idle: [...n.idle, ...IDLE.flatMap((c) => c[n.id] ?? [])] });

@@ -1,7 +1,7 @@
 import '../src/sim/content';
 import { World } from '../src/sim/World';
 import type { LevelMap, MapRoom, PlayerSetup, PlayerInput, MapSpec } from '../src/contracts/sim';
-import { walkMask } from '../src/sim/world/gen/validate';
+import { flood, walkMask } from '../src/sim/world/gen/validate';
 import { EXPEDITION_REGIONS, type ClassId, type RegionId } from '../src/contracts/ids';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { buildSetup } from '../src/meta/setup';
@@ -36,6 +36,9 @@ export function blockedRoads(m: LevelMap, r = 0.55): string[] {
   const field = (mask: Uint8Array, o: MapRoom) => { const d = new Int32Array(mask.length).fill(-1), q: number[] = [], put = (i: number, v: number) => { if (i >= 0 && i < d.length && !mask[i] && d[i]! < 0) { d[i] = v; q.push(i); } }; for (const i of core(o)) put(i, 0); for (let k = 0; k < q.length; k++) for (const n of [1, -1, W, -W]) put(q[k]! + n, d[q[k]!]! + 1); return d; };
   const core = (o: MapRoom) => { const l: number[] = [], x = Math.floor(o.x * 2), z = Math.floor(o.z * 2); for (let j = -12; j <= 12; j++) for (let i = -12; i <= 12; i++) if (i * i + j * j <= 144) l.push((z + j) * W + x + i); return l; };
   const to = (d: Int32Array, o: MapRoom) => core(o).reduce((b, i) => (d[i]! >= 0 && (b < 0 || d[i]! < b) ? d[i]! : b), -1);
-  for (const a of m.rooms) { const next = m.rooms.filter((b) => b.id > a.id && a.links.includes(b.id) && a.type !== 'secret' && b.type !== 'secret'); if (!next.length) continue; const f = field(full, a), g = field(bare, a); for (const b of next) { const x = to(f, b), y = to(g, b); if (x < 0 || x > y * 1.7 + 40) out.push(`${a.name} – ${b.name}: ${x / 2} m statt ${y / 2} m`); } }
+  /* dazwischen fährt das Boot */ const q = m.sea?.quest, sails = new Set((q?.legs ?? []).flatMap(([a, b]) => [`${q!.rooms[a]},${q!.rooms[b]}`, `${q!.rooms[b]},${q!.rooms[a]}`]));
+  for (const a of m.rooms) { const next = m.rooms.filter((b) => b.id > a.id && !sails.has(`${a.id},${b.id}`) && a.links.includes(b.id) && a.type !== 'secret' && b.type !== 'secret'); if (!next.length) continue; const f = field(full, a), g = field(bare, a); for (const b of next) { const x = to(f, b), y = to(g, b); if (x < 0 || x > y * 1.7 + 40) out.push(`${a.name} – ${b.name}: ${x / 2} m statt ${y / 2} m`); } }
   return out;
 }
+/** Alles, was man auf dieser Karte erreicht: zu Fuß vom Start und, wo eine Bootsstrecke dazwischenliegt, ab jedem Anleger */
+export function onFoot(m: LevelMap, r: number): Uint8Array { const mask = walkMask(m, r), seen = flood(mask, m.w, m.spawn.x, m.spawn.z); for (const l of m.sea?.quest ? m.sea.landings : []) flood(mask, m.w, l.x, l.z).forEach((v, i) => { if (v) seen[i] = 1; }); return seen; }

@@ -65,7 +65,7 @@ export function beatWays(q: QuestSpec, region: string, c: MapCanvas, plan: Plan,
   const shut = c.gates.filter((g) => g.closed); let mask: Uint8Array | null = null;
   marks.forEach((r, n) => {
     const id = beatId(q, n), way = id ? QuestBeats.get(id).way : undefined; if (!way) return; const opts = optsOf(q, n), looks = looksOf(region), look = typeof way === 'function' ? way({ opts, looks }) : way; if (!look) return;
-    const link = firstLink(plan, r, marks[n + 1] ?? end), back = firstLink(plan, r, plan.start); if (!link || link === back) return; const g = gateOn(c, link, r, look, true); if (!g || g.len > 14) return;
+    const link = firstLink(plan, r, marks[n + 1] ?? end), back = firstLink(plan, r, plan.start); if (!link || link.sail || link === back) return; const g = gateOn(c, link, r, look, true); if (!g || g.len > 14) return;
     // Nichts, was vorher dran ist, darf dahinter liegen
     mask ??= walkMask(c, 0.5); const seen = flood(stampGates(mask.slice(), c, 0.5, [...shut, g]), c.w, plan.start.x, plan.start.z), needs = [...marks.slice(0, n + 1).map((m) => ({ x: m.x, z: m.z, d: m.core + 3 })), ...c.interactables.filter((i) => ((i.kind === 'beat' && i.data.look) || i.kind === 'quest') && i.roomId === r.id).map((i) => ({ x: i.x, z: i.z, d: i.radius + 1 }))];
     if (needs.some((o) => !reached(seen, c.w, o.x, o.z, o.d))) return;

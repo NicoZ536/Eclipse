@@ -28,6 +28,7 @@ export const SEAL_OF: Record<string, string> = {
   doors_links: 'des # Haufens',
   cellar_crier: 'des # Aushangs', cellar_bats: 'der # Glocke',
   sands_marshal: 'der # Fahne', sands_chains: 'des # Kettenstücks', chain_frauke: 'des # Kettenschlosses',
+  sea_bells: 'der # Glocke', sea_lures: 'der # Laterne',
 };
 const NTH = ['ersten', 'zweiten', 'dritten'];
 addQuest('seals', {

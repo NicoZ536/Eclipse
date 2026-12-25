@@ -4,6 +4,7 @@ import type { InteractableKind, Interactable, LevelMap } from '../../../contract
 import { clamp, damp, smoothstep } from '../../../core/math';
 import { WATER_Y } from '../liquids';
 import type { Heat, Rig, Spec } from './kinds';
+import { idleActor, npcFigure } from './npc';
 import './seaModels';
 
 const GOLD = '#ffd58a', level = (i: Interactable) => clamp(Math.round(Number(i.data?.level) || 0), 0, 3);
@@ -24,6 +25,20 @@ export const SEA_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interactabl
       const hp = Number(q.data?.hull ?? 100); wet = damp(wet, hp < 60 ? 1 - hp / 75 : 0, 2, dt); leak.visible = wet > 0.02; leak.position.y = 0.2 + wet * 0.3; leak.scale.setScalar(0.8 + wet * 0.35);
     } };
   },
+  /** Lotsenfahrt: Fischerboot mit Laterne am Heck. Sein Ort kommt in Schritten und wird hier geglättet; das Seil führt vom Bug zum Heck des Boots davor. */
+  convoy(r, i) {
+    const m = r.solid(), n = Number(i.data?.n) || 0, body = new THREE.Group(), line = new THREE.Group(), glow = r.fx('rays', '#fff2cc', GOLD, 2.6, 2.4, 1.2); r.root.add(body, line); r.part('s_boat', n % 2, m, body); const lamp = r.part('s_sternlight', 0, m, body); lamp.position.z = -2.35; const rope = r.part('s_towline', 0, m, line);
+    for (const [s, z] of [[1, 0.55], [-1, 0.55]] as const) { const o = r.part('s_oar', 0, m, body); o.position.set(s * 1.16, 0.98, z); o.rotation.order = 'YXZ'; o.rotation.set(0, s < 0 ? Math.PI + 1.15 : -1.15, 0.2); }
+    const folk = r.ctx.map.interactables.find((q) => q.kind === 'quest' && q.data.folk)?.data.folk, id = 'woodcutter', crew = [0, 1].flatMap((k) => { const v = (n * 2 + k) % 3, f = (folk ? npcFigure(`${id}_${folk}${v || ''}`, r.ctx.q) : null) ?? npcFigure(id, r.ctx.q); if (!f) return []; f.root.position.set(k ? 0.35 : -0.3, 0.26, k ? -1 : 0.9); f.root.rotation.y = k ? 0.5 : 0; body.add(f.root); return [{ f, act: idleActor(id) }]; });
+    const at = { x: i.x, z: i.z, a: i.rot };
+    return { tint: GOLD, ring: 0, usable: () => false, dispose: () => { for (const c of crew) c.f.dispose?.(); }, draw(q, dt, t, s) {
+      const k = Math.min(1, dt * 9); if (Math.abs(q.x - at.x) + Math.abs(q.z - at.z) > 14) { at.x = q.x; at.z = q.z; at.a = q.rot; } const vx = (q.x - at.x) * k, vz = (q.z - at.z) * k; at.x += vx; at.z += vz; at.a += wrap(q.rot - at.a) * Math.min(1, dt * 4);
+      r.root.rotation.y = 0; r.root.position.set(at.x, WATER_Y - 0.12 + Math.sin(t * 1.25 + n * 2) * 0.04, at.z); body.rotation.set(Math.sin(t * 0.9 + n) * 0.016, at.a, Math.sin(t * 1.1 + n * 1.7) * 0.03, 'YXZ');
+      for (const c of crew) { c.f.root.visible = !!q.data?.crew; c.act.anim.t += dt; if (q.data?.crew) c.f.update(c.act, dt, s); }
+      const lead = q.data?.on ? s.state.interactables.find((o) => o.id === q.data.next) : undefined; line.visible = !!lead; if (lead) { const bx = at.x + Math.sin(at.a) * 2.85, bz = at.z + Math.cos(at.a) * 2.85, ex = lead.x - Math.sin(lead.rot) * 2.7, ez = lead.z - Math.cos(lead.rot) * 2.7, len = Math.hypot(ex - bx, ez - bz); line.position.set(bx - at.x, 1.05, bz - at.z); line.rotation.y = Math.atan2(ex - bx, ez - bz); rope.scale.set(1, Math.max(0.4, 1.6 - len * 0.25), Math.max(0.2, len)); }
+      glow.f.k.x = q.state === 2 || q.data?.on ? 0 : 0.45 + 0.15 * Math.sin(t * 2.2); glow.q.visible = glow.f.k.x > 0.03;
+    } };
+  },
   landing(r, i) {
     const m = r.solid(); r.part('s_landing', 0, m); r.root.position.y = 0.02; void i;
     return { tint: GOLD, ring: 0, usable: (q) => q.prompt !== '', draw(q) { r.root.position.y = 0.02; r.root.rotation.y = q.rot; } };
@@ -40,4 +55,4 @@ export const SEA_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interactabl
 };
 
 /** Muster für die Ladezeit: Welches Boot die Gruppe besitzt, weiß die Karte noch nicht. */
-export const seaSamples = (map: LevelMap): Pick<Interactable, 'kind' | 'data'>[] => (map.sea ? [1, 2, 3].map((level) => ({ kind: 'boat' as const, data: { hull: 100, crew: 0, at: 0, level } })) : []);
+export const seaSamples = (map: LevelMap): Pick<Interactable, 'kind' | 'data'>[] => (map.sea ? [1, 2, 3].map((level) => ({ kind: 'boat' as const, data: { hull: 100, crew: 0, at: 0, level } })).concat(map.interactables.some((i) => i.kind === 'quest') ? /* Lotsenfahrt */ [0, 1, 2].map((n) => ({ kind: 'convoy' as never, data: { n, crew: true } as never })) : []) : []);

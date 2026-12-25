@@ -78,21 +78,21 @@ export function withoutTales(): Plugin {
 }
 
 /**
- * Was Aufträge und Abläufe erst im Lauf tun (`data/quests`), braucht der Kartenbau nicht: Er ruft davon nur auf, was Dinge aufstellt. Die übrigen Felder der Anmeldungen werden leer, damit fällt weg, was nur sie benutzen.
- * Neue Felder bleiben von selbst stehen. Dass die Karten gleich bleiben, prüft `tests/laden.test.ts` am gebauten Helfer.
+ * Aufträge und ihre Abläufe spielt der Helfer nicht, er baut nur ihre Karten. Von jeder Anmeldung (`addBeat`, `addQuest`) bleibt darum allein, was der Kartenbau liest; was nur dafür da war, fällt damit von selbst weg.
+ * Liest der Kartenbau einmal mehr davon, gehört es in `BUILT`. Dass die Karten gleich bleiben, prüft `tests/laden.test.ts` am gebauten Helfer.
  */
-export function withoutRuns(): Plugin {
-  const RUNS: Record<string, Set<string>> = { addBeat: new Set(['start', 'update', 'open', 'after', 'aim', 'can', 'use', 'end', 'resume', 'help']), addQuest: new Set(['update', 'note', 'resume', 'aim']) };
-  type Node = { type: string; start: number; end: number; [k: string]: unknown };
+export function withoutRules(): Plugin {
+  const BUILT: Record<string, string[]> = { addBeat: ['place', 'way'], addQuest: ['plan', 'place'] };
+  type Node = { type: string; name?: string; start: number; end: number; expression?: Node; callee?: Node; arguments?: Node[]; properties?: Node[]; key?: Node; body?: Node[] };
   return {
-    name: 'helfer-ohne-ablaeufe', apply: 'build', enforce: 'post',
+    name: 'helfer-ohne-auftragsregeln', apply: 'build', enforce: 'post',
     transform(code, id) {
-      if (!/\/src\/data\/quests\/.*\.ts$/.test(id)) return null; const cuts: [number, number, string][] = [];
-      for (const line of this.parse(code).body as unknown as Node[]) {
-        const call = line.type === 'ExpressionStatement' ? line.expression as Node : null, drop = call?.type === 'CallExpression' ? RUNS[String((call.callee as Node).name)] : undefined, def = drop && (call!.arguments as Node[])[1]; if (!drop || def?.type !== 'ObjectExpression') continue;
-        for (const p of def.properties as Node[]) { const key = p.type === 'Property' && !p.computed ? String((p.key as Node).name) : ''; if (drop.has(key)) cuts.push([p.start, p.end, `${key}: void 0`]); }
+      if (!/\/src\/data\/quests\/(?:beats\/)?\w+\.ts$/.test(id)) return null; let out = '', at = 0;
+      for (const { expression: e } of (this.parse(code) as unknown as Node).body!) {
+        const keep = e?.type === 'CallExpression' ? BUILT[e.callee?.name ?? ''] : undefined, o = keep && e!.arguments![1]; if (!o) continue; if (o.type !== 'ObjectExpression') throw new Error(`${id}: Anmeldung ohne Liste`);
+        out += `${code.slice(at, o.start)}{ ${o.properties!.filter((p) => keep.includes(p.key?.name ?? '')).map((p) => code.slice(p.start, p.end)).join(', ')} }`; at = o.end;
       }
-      if (!cuts.length) return null; let out = '', at = 0; for (const [a, b, text] of cuts) { out += code.slice(at, a) + text; at = b; } return { code: out + code.slice(at), map: null };
+      return at ? { code: out + code.slice(at), map: null } : null;
     },
   };
 }

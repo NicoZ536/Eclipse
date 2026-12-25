@@ -25,6 +25,7 @@ import { trim } from './gen/trim';
 import { setMaker } from './maker';
 import { withDoor } from './gen/annex';
 import { generateSea } from './gen/sea';
+import { MISTSEA_GEN } from './gen/regions/mistsea';
 import { DOORS_READY } from '../../data/doors';
 import { questText } from '../../data/chapters';
 import { beatWays, questTrails } from './quests/beatmap';
@@ -41,10 +42,10 @@ const doorOfQuest = (spec: MapSpec) => (spec.quest?.kind === 'door' ? questText(
 export function bareLevel(spec: MapSpec): LevelMap {
   if (spec.scene === 'prolog') return generateProlog(spec);
   if (spec.regionId === 'hub') return generateHub(spec);
-  if (spec.regionId === 'mistsea') return generateSea(spec);
+  if (spec.regionId === 'mistsea' && !spec.quest) return generateSea(spec);
   if (spec.quest && questSite(spec.quest).road) return generateRoad(spec, questSite(spec.quest));
   // Lässt sich ein Boss- oder Siegelraum nicht abschließen, wird der Entwurf verworfen und derselbe Startwert neu gezogen.
-  let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId as Exclude<RegionId, 'hub' | 'mistsea'>, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite' || r.tags.includes('key')))) break; }
+  let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId as Exclude<RegionId, 'hub'>, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite' || r.tags.includes('key')))) break; }
   return map;
 }
 /** Fester, freier Platz für das Ziel eines Auftrags; hinten im Bild zuerst */
@@ -63,9 +64,9 @@ function placeOf(x: RoomCtx): Stage {
 }
 /** Abschnitte legen ihre Wege selbst fest */
 const charted = (g: RegionGen, p: Plan): Plan => { g.chart?.(p); return p; };
-function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, attempt: number): LevelMap {
-  const site = spec.quest && questSite(spec.quest), whole = REGION_GENS[region], g = (site && (whole.sections?.[site.id] ?? huntGen(site.id, whole))) ?? whole, rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
-  const plan = charted(g, makePlan(site?.layout ?? rng.pick(LAYOUTS[region].filter((l) => !l.quest)), rng, site?.layout?.route ?? g.route)), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
+function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number): LevelMap {
+  const site = spec.quest && questSite(spec.quest), whole = region === 'mistsea' ? MISTSEA_GEN : REGION_GENS[region], g = (site && (whole.sections?.[site.id] ?? huntGen(site.id, whole))) ?? whole, rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
+  const plan = charted(g, makePlan(site?.layout ?? rng.pick(LAYOUTS[region as Exclude<RegionId, 'hub' | 'mistsea'>].filter((l) => !l.quest)), rng, site?.layout?.route ?? g.route)), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
   c.stages = plan.rooms; const sides = planSides(c, plan, region);
   const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
 
@@ -102,11 +103,12 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
   finalize(c, plan, g.gate, g.base); const shut = c.gates.length; if (site) questTrails(spec.quest!, c, plan, marks); if (site) beatWays(spec.quest!, region, c, plan, marks, plan.byKey[site.end] ?? plan.start); if (c.gates.length > shut) makeRoom(c, c, { around: c.gates.slice(shut) }); /* Tore der Abläufe kommen als Letztes: Was in ihnen steckt, weicht */ c.tone(...g.glow);
 
   const s = plan.start, b = plan.boss, first = plan.rooms[s.links[0]!]!;
-  return {
+  const map: LevelMap = {
     regionId: region, seed: spec.seed, w: plan.w, h: plan.h, solid: c.solid, fill: c.fill, ground: c.ground,
     rooms: plan.rooms.map((r) => ({ id: r.id, type: r.type, x: r.x, z: r.z, r: r.r, name: r.name, links: r.links, depth: r.depth, tags: [...r.tags, ...(r.lock ? ['lock'] : []), ...(r.slot === 'key' && r.type === 'elite' ? ['key'] : [])] })),
     props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates,
     spawn: { x: s.x, z: s.z, facing: exact.atan2(first.x - s.x, first.z - s.z) }, arena: b.slot === 'boss' ? { x: b.x, z: b.z, r: b.r } : null, ...(g.tower ? { tower: g.tower(plan) } : {}),
   };
+  g.last?.(map, plan, rng); return map;
 }
 setDress(dressMark); setMaker(generateLevel);

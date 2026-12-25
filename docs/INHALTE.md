@@ -103,6 +103,7 @@ Mit Kapiteln ist sie ein eigenes Kapitel mit 17 Läufen, dem Schlittenzug als ne
 - **Danach:** Corvin findet die Familie, von der seine Großeltern erzählt haben, und damit ein Zuhause. Zwei Inselbewohner ziehen in die Zuflucht.
 - **Regel Boot:** Die Gruppe rudert selbst und wählt Reihenfolge und Risiko. Ebbe und Flut öffnen Wege. **Öffnet:** den Hafen.
 - **Führt weiter:** Auf der letzten Insel liegt ein Schlüssel. Die Geflüchteten erzählen, dass man in Valtheris nicht alle mitgenommen hat.
+- **Als Kapitel:** fünf Schritte, neun freie Aufträge, ein Wunsch, zwei Rückwege, 15 Läufe. Sechs Aufträge fahren mit dem Boot, immer von Insel zu Insel nach vorn. Der rote Faden sind die drei Signalfeuer (`befunde/kapitel-nebelmeer.md`).
 
 ### E7 · Die Unterstadt von Valtheris (Gebiet; nach Runa)
 - **Warum:** Als die Toten aufstanden, flohen viele in die Keller der Stadt. Der Rat schloss von außen ab, damit kein Verlorener herauskommt, und
@@ -282,6 +283,7 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Signalfeuer lodert auf | Lagerfeuer |
 | Nebelglocke (Schlag, Ausholen, großer Schlag, Echo im Fels), Lied der Sängerin | Klingenring des Wächters, Sogschleife |
 | Anker werfen, stecken und reißen · Köder und Schnapphaken · Möwenschrei · Krabbenpanzer · Aal bricht aus dem Schlick | Kette, Aufprall · Falle · Raben, hoch · Block, tief · Flutstoß |
+| **Kapitel:** Schallring trifft das Boot · Sog der falschen Laternen · Hühner gackern und flattern · Onnos Bratpfanne · Gerda die Krabbe · Herzschlag der drei Elske-Herzen · Laternenstrahl der Fischer | Nebelglocke · Sogschleife · Möwe · Nebelglocke · Block, tief · Glocke im Hof · Siegel des Wächters |
 | Bootsrumpf angespült und zerschlagen, Mast fällt, Splitter, Breitseite, das Deck kippt | Flutstoß, Fass, Wandschlag, kleine Explosion, Bröckeln |
 | Laute der vier Bosse, der sieben Gegner, von Swantje und Onno je Stimmung | vorhandene Bosse, Bewohner und Ertrunkene |
 

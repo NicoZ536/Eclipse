@@ -1,5 +1,5 @@
 /** Datenform der Kapitel. Ablauf im Lauf: data/quests und sim/world/quests; Fortschritt: meta/chapters. */
-import type { DoorId, EnemyId, PropKind, RegionId, SmithId } from '../../contracts/ids';
+import type { DoorId, EnemyId, PropKind, RegionId, SeaBossId, SmithId } from '../../contracts/ids';
 import type { QuestKind } from '../../contracts/sim';
 
 /** Was an einem Zielort steht und was man dort tut. */
@@ -23,6 +23,7 @@ export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'leve
   /** Aschelande: volle Lore anstoßen, sie überrollt alles auf dem Gleis · Glühendes erst abschrecken, dann zerschlagen */ | 'ore_cart' | 'quench'
   /** Frostkrone: Das Ziel ist festgefroren. Je mehr Feuerschalen brennen, desto schneller taut es */ | 'thaw'
   /** Wüste: Turmlicht über zwei Spiegel lenken · Der Strahl steht still, sicher ist nur ein wandernder Schatten */ | 'relay' | 'shade'
+  /** Nebelmeer: Nebel zieht auf, sicher ist nur, wer an einer brennenden Laterne steht · Das Deck neigt sich, und Fässer rollen in Bahnen darüber */ | 'fog' | 'tilt'
   /** Unterstadt: Die Decke stürzt dorthin, wo es am lautesten ist · Eingesperrte Leute rennen zur Glocke, die läutet, und alles um, was dazwischensteht */ | 'hush' | 'rush';
 /** Aussehen und Worte eines Ablaufs an einem Ziel. Alles ist freiwillig: Ohne Angaben gelten die Vorgaben des Gebiets (data/quests/beats/looks.ts). */
 export interface BeatOpts {
@@ -40,8 +41,8 @@ export interface QuestText {
   /** Kartenausschnitte (sim/world/gen/sites), zwischen denen gewechselt wird */ sites: string[];
   /** Raumbausteine der Zielräume der Reihe nach (gen/regions), damit der Ort zum Auftrag passt; '' oder fehlend = gewürfelt */ rooms?: string[];
   /** Ablauf an jedem Ziel der Reihe nach, mindestens zwei verschiedene */ beats?: BeatId[]; /** Angaben zu diesen Abläufen, gleiche Reihenfolge */ acts?: (BeatOpts | null)[];
-  /** nur `door`: welche Tür am Ende des Wegs taut */ door?: DoorId; /** erst im Angebot, wenn dieser Schritt des Kapitels geschafft ist */ needs?: string;
-  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `seals`: Im tiefsten Raum wartet der Zwischenboss des Gebiets oder der hier genannte Schmied. Ohne die Angabe kommt er in Aufträgen nicht vor */ chief?: true | SmithId; /** nur `salvage` und `sled`: wohin die Lasten kommen, sonst ein Karren, und was gezogen wird */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string; /** nur `sled`: die letzte Strecke, „Zieht den Schlitten vor das Tor“ */ home?: string; /** wer zieht (Figur, siehe figures/models), sonst ein Maultier */ pull?: string }; /** nur `escort`: ein Satz je Wegstück, den der Schützling im Gehen sagt */ talk?: string[]; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
+  /** nur `door`: welche Tür am Ende des Wegs taut */ door?: DoorId; /** erst im Angebot, wenn dieser Schritt des Kapitels geschafft ist */ needs?: string; /** freier Auftrag erst ab dieser Etappe (ab 0): Vorher gäbe er keinen Sinn */ from?: number;
+  mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `seals`: Im tiefsten Raum wartet der Zwischenboss des Gebiets oder der hier genannte Schmied. Ohne die Angabe kommt er in Aufträgen nicht vor */ chief?: true | SmithId | SeaBossId; /** nur `salvage` und `sled`: wohin die Lasten kommen, sonst ein Karren, und was gezogen wird */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string; /** nur `sled`: die letzte Strecke, „Zieht den Schlitten vor das Tor“ */ home?: string; /** wer zieht (Figur, siehe figures/models), sonst ein Maultier */ pull?: string }; /** nur `escort`: ein Satz je Wegstück, den der Schützling im Gehen sagt */ talk?: string[]; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Ablauf auf der Karte, wenn er vom Üblichen seiner Art abweicht (kinds.ts) */ how?: string;
   /** Ziel im Lauf, solange Teile fehlen */ goal: string;
   /** Meldung nach jedem Teil; fehlt eine, gilt die letzte */ found: string[];

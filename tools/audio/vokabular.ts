@@ -44,6 +44,7 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['bewusst still (docs/SOUNDDESIGN.md, 2.5)', ['weaken', 'slow', 'taunt', 'invulnerable', 'regen']],
   ['der Treffer, der ihn bringt, trägt das Element; Dauerschaden am Gegner bleibt still (2.1, 2.5)', ['Zustand am Gegner:burn', 'Zustand am Gegner:chill', 'Zustand am Gegner:shock', 'Zustand am Gegner:wet', 'Zustand am Gegner:mark', 'Zustand am Gegner:poison', 'Zustand am Gegner:bleed', 'Zustand am Gegner:silence', 'Zustand am Gegner:vulnerable', 'Zustand am Gegner:soulbind', 'Zustand am Gegner:curse', 'Zustand am Gegner:invisible', 'Zustand am Gegner:fortify', 'Zustand am Gegner:weaken', 'Zustand am Gegner:slow', 'Zustand am Gegner:taunt', 'Zustand am Gegner:invulnerable', 'Zustand am Gegner:regen']],
   ['klingt über sein eigenes Ereignis: salvage; das Boot klingt beim Ablegen und Anlegen', ['Gegenstand der Welt:flotsam', 'Gegenstand der Welt:landing']],
+  ['klingt über seine eigenen Ereignisse: boat_push beim Anhängen, boat_hit beim Losreißen, boat_lands im Hafen', ['Gegenstand der Welt:convoy']],
   ['öffnet ein Fenster, das selbst klingt', ['Gegenstand der Welt:harbor']],
   ['an Bord klingen Riemen und Wellen (sea.ts, Rowing)', ['aboard']],
   ['Tor aus Wasser; vorher ruft das Horn (ebb_horn, flood_horn)', ['Fläche:tide']],
@@ -225,6 +226,7 @@ const QUEST_PLAYS: Record<string, (play: Play) => void> = {
     const sled = () => thing(4, { n: -1, look: 'sled', sled: true }); play('Seil nehmen', 'Schlittenzug', (x) => { x.state.interactables = [sled()]; x.frame(); x.emit(use(4)); }); play('Schlitten ziehen', 'Schlittenzug', (x, q) => { q.carrier = 1; x.me.vx = 3; x.frame(60); });
     play('Ofen brennt', 'Schlittenzug', (x) => x.emit(fx('bowl_lit', 5, 'fire'))); play('Ofen geht aus', 'Schlittenzug', (x) => x.emit(fx('bowl_out', 1.6, 'ice'))); play('Sturm zieht auf', 'Schlittenzug', (x) => x.emit(fx('blizzard', 8, 'ice'))); play('Wehe weggeschaufelt', 'Schlittenzug', (x) => x.emit(fx('snow_burst', 2.6, 'ice')));
   },
+  pilot: (play) => { play('Boot angehängt', 'Lotsenfahrt', (x) => x.emit(fx('boat_push', 2))); play('Boot reißt sich los', 'Lotsenfahrt', (x) => x.emit(fx('boat_hit', 2))); play('Boote im Hafen', 'Lotsenfahrt', (x) => x.emit(fx('boat_lands', 2))); play('Mannschaft versorgt', 'Lotsenfahrt', (x) => x.emit(fx('cleanse', 3, 'spirit'))); },
   bell: (play) => {
     const bell = (holder = 0) => thing(4, { n: -1, look: 'handbell', bell: true, holder }); play('Handglocke nehmen', 'Der Glocke nach', (x) => { x.state.interactables = [bell()]; x.frame(); x.emit(use(4)); }); play('Handglocke klingt beim Laufen', 'Der Glocke nach', (x) => { x.state.interactables = [bell(1)]; x.frame(); x.clear(); x.emit(fx('hand_bell', 2.2, 'spirit')); });
     play('An die Hand genommen', 'Der Glocke nach', (x) => x.emit(fx('shrine_bless', 3, 'spirit')));
