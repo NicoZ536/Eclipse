@@ -46,8 +46,8 @@ export const skychain: ChapterDef = {
       story: {
         id: 'chain_foreman', kind: 'hunt', by: 'talla', name: 'Der Mann mit dem Zettel', what: 'Kämpfe', sites: ['q_chain_foreman'], foe: 'foreman', beats: ['sleepers', 'nest', 'duel'],
         acts: [
-          { call: 'Der Vorarbeiter schläft im Stehen, mit dem Zettel vor dem Gesicht. Der erste Schlag sitzt!' },
-          { look: 'lectern' }, { mode: 'guard' },
+          { call: 'Der Vorarbeiter schläft im Stehen, mit dem Zettel vor dem Gesicht. Der erste Schlag sitzt!', line: 'Schleicht euch an den Vorarbeiter heran' },
+          { look: 'lectern', line: 'Zerschlagt die Rednerpulte' }, { mode: 'guard' },
         ],
         why: 'Jeden Abend brüllt ein toter Vorarbeiter denselben Zettel herunter: „Ohne Kette fällt die Sonne!“ Talla will den Zettel haben, und ihre Ruhe.',
         goal: 'Findet den Vorarbeiter', found: ['Er ruft: „Das ist eine unerlaubte Pause!“ und läuft davon. Folgt ihm!', 'Er flieht auf sein Podest und hält den Zettel ganz fest. Dort oben kann er nicht mehr weg!'],
@@ -84,7 +84,7 @@ export const skychain: ChapterDef = {
         mark: { look: 'chain_link', prompt: '', npc: 'brannoc' },
         goal: 'Begleitet Brannoc zu den alten Gliedern', found: ['Hier stehen alle Namen der Gesellen. Brannoc liest jeden einzelnen vor, leise.', '„Das hat mein Urgroßvater gemacht“, sagt Brannoc. „Sauber geschweißt. Ich wünschte, es wäre schlechter.“', 'Brannoc bleibt kurz stehen und sieht hinunter. „Hoch“, sagt er. Dann geht er weiter.'],
         talk: ['„Ich habe Brote dabei. Falls Arnulf Hunger hat. Tote haben keinen Hunger, ich weiß. Trotzdem.“', '„Als Kind habe ich gefragt, wer den Hammer über unsere Tür gehängt hat. Da haben alle plötzlich den Tisch abgeräumt.“', '„Was sagt man zu jemandem, der seit hundert Jahren zu spät zum Essen kommt?“', '„Hört ihr das? Das ist sein Hammer. Er schlägt wie ich, nur trauriger.“'],
-        then: 'Bringt Brannoc bis unter den Nagel', won: 'Brannoc hängt das Zeichen der Familie auf den letzten Rastplatz. Jetzt geht es nur noch um Arnulf.',
+        then: 'Bringt Brannoc bis unter den Nagel', won: 'Brannoc ist oben und hält das Zeichen der Familie ganz fest. Jetzt geht es nur noch um Arnulf.',
       },
     },
   ],

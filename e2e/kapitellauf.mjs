@@ -3,6 +3,7 @@
  * Gelaufen und gekämpft wird mit dem Laufbot über die Eingabe der App im Zeitraffer; gezeichnet wird nur für Bilder. Nach einer Niederlage hilft Unverwundbarkeit.
  * node e2e/kapitellauf.mjs <bildordner> --kapitel woods,valtheris [--klasse guardian] [--size 393x852] [--maus] [--tempo 240] [--hilfe] [--etappe 3 --level 20 (mitten im Kapitel beginnen)] [--neu (Film und erste Mission davor überspringen wie ein Spieler)]
  * Jagdbrett (Etappe 3): VITE_ETAPPEN=3 node e2e/kapitellauf.mjs <bildordner> --kapitel jagdbrett --stand <vor3.json aus e2e/jagdkurve.mjs> [--jagd cap_banner,last_camp] — Wahl am Brett, Portal, Lauf, Ergebnis, Gespräche.
+ * Kette (Etappe 5): node e2e/kapitellauf.mjs <bildordner> --kapitel skychain --stand <klasse_vor5.json aus tests/chain.play.ts mit STAND=1>
  * Kapitel davor gelten als abgeschlossen. Gemeldet werden: hängende Schritte, Wegweiser ohne Weg oder im Kreis, Buchung und Lohn, die nicht stimmen, Neuladen mitten im Kapitel, Textfehler, Überlappung,
  * Seitenfehler. `texte.txt` hält jeden Satz in seiner Reihenfolge fest: Ob er an der richtigen Stelle kommt, liest ein Mensch.
  */
@@ -13,8 +14,8 @@ import { Thumbs, wait } from './solo/kit.mjs';
 import { inspect } from '../src/ui/dev/checks.mjs';
 
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0], size = opt('size', '393x852').split('x').map(Number), mouse = a.includes('--maus'), TEMPO = +opt('tempo', 240), cls = opt('klasse', 'guardian');
-const ORDER = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'doors'], CHAPTERS = opt('kapitel', 'woods').split(','), NAMES = { guardian: 'Torvald', arcanist: 'Elowen', shade: 'Nyxa', soulcaller: 'Morwen' }; mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/texte.txt`, '');
-const BOARD = CHAPTERS.includes('jagdbrett'); if (BOARD) process.env.VITE_ETAPPEN ??= '3'; else if (CHAPTERS.includes('doors')) process.env.VITE_ETAPPEN ??= '2'; else if (CHAPTERS.includes('frostcrown')) process.env.VITE_ETAPPEN ??= '1';
+const ORDER = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'doors', 'skychain'], CHAPTERS = opt('kapitel', 'woods').split(','), NAMES = { guardian: 'Torvald', arcanist: 'Elowen', shade: 'Nyxa', soulcaller: 'Morwen' }; mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/texte.txt`, '');
+const BOARD = CHAPTERS.includes('jagdbrett'); if (BOARD) process.env.VITE_ETAPPEN ??= '3'; else if (CHAPTERS.includes('skychain')) process.env.VITE_ETAPPEN ??= '5'; else if (CHAPTERS.includes('doors')) process.env.VITE_ETAPPEN ??= '2'; else if (CHAPTERS.includes('frostcrown')) process.env.VITE_ETAPPEN ??= '1';
 /** Wo man das Kapitel am Portal aufschlägt: auf der Reisekarte, die Türen in Gunnars Buch */ const placeOf = (r) => (r === 'doors' ? '[data-fk="tab-doors"]' : `[data-fk="rg-${r}"]`);
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'silent' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/?debug&kapitel`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

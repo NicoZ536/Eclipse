@@ -341,7 +341,7 @@ const VIGNETTES: Record<string, Vignette> = {
   /** Gestapeltes Holz unter dem Dach; am dritten Ziel ein Kreis zum Sitzen */
   chain_break: (s, n) => { s.paint(2.8, G.dirt, 0.6, 0, -0.3); if (n === 2) { s.put('log', -3, 0.3, 0.5, { scale: 0.7, variant: 0 }); s.put('log', 3, 0.2, -0.5, { scale: 0.7, variant: 0 }); s.put('bell_frame', 0, -3.2, 0, { scale: 0.8 }); return; } s.put('woodpile', -2.3, -1.3, 0.2); s.put('stump', 2.2, -1, 0, { scale: 0.8 }); s.put('barrel', 1.3, -2, 0, { scale: 0.8 }); },
   /** Eine Pritsche, ein Napf und Striche an der Wand */
-  chain_crew: set([G.stone, 2.8], [['straw_mat', -2.2, -0.9, 0.3], ['bones', 1.6, 0.8], ['urn', 1.9, -0.9, 0, 0.8], ['chain_pillar', 0, -2.3, 0, 0.9]], ['torch', 2.6, -1.6]),
+  chain_crew: set([G.stone, 2.8], [['straw_mat', -3.2, -0.6, 0.3, 0.8], ['bones', 1.6, 0.8], ['urn', 1.9, -0.9, 0, 0.8], ['chain_pillar', 0, -2.3, 0, 0.9]], ['torch', 2.6, -1.6]),
   chain_night: (s) => { s.paint(3.1, G.corrupted, 1.2, 0, -0.2); arc(s, 'crystal_violet', 4, 2.5, { scale: 0.55 }); s.put('chain_link', 0, -3.1, 0.3, { scale: 0.8 }); s.put('bones', 1.3, 1.1); },
   /** Regalreihe voller Kisten, davor die Waage */
   chain_rivets: set([G.stone, 2.8], [['crate', -2.2, -1.2, 0.2], ['crate', -2.8, -0.3, 0.7, 0.8], ['barrel', 2.2, -1.2], ['barrel', 2.8, -0.4, 0, 0.8], ['archive_shelf', 0, -2.6, 0, 0.85]]),

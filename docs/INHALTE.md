@@ -93,7 +93,7 @@ Mit Kapiteln ist sie ein eigenes Kapitel mit 17 Läufen, dem Schlittenzug als ne
 - **Wer kämpft:** zwei Schmiede aus Brannocs Familie, Vater und Tochter. Karhaz hat ihnen erzählt, dass ohne Kette die Sonne auf das Land fällt.
   Deshalb flicken sie jede Nacht. Sie wollen alle beschützen.
 - **Danach:** Brannoc überzeugt seine Vorfahren mit ihrem eigenen Zeichen, dass sie aufhören dürfen. Der Rest der Kette wächst schwächer nach.
-- **Neu:** Aufstieg ohne Ende mit Rastplätzen, täglich eine feste Karte für alle, Bestenliste der Gruppe. Keine Strafe für Fehltage.
+- **Neu:** erst ein Kapitel mit zwölf Läufen bis zu Arnulf am großen Nagel, danach der Aufstieg ohne Ende: acht Strecken zur Wahl, Rastplätze, Höhenmarken, täglich eine feste Karte für alle, Bestenliste der Gruppe. Keine Strafe für Fehltage.
 - **Führt weiter:** Von oben sieht man zum ersten Mal über den Nebel: Draußen auf dem Meer brennen Lichter.
 
 ### E6 · Das Nebelmeer (Seefahrt, vier Inseln; nach Arnulf und Frauke)
@@ -256,6 +256,8 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Musik `skychain` (Ruhe, Kampf: Hammertakt über weiten Streichern), Themen der beiden Schmiede | Zitadelle, Kettenmeister |
 | Ort: Wind in großer Höhe, Ketten knarren, ferne Hämmer | Zitadelle |
 | Pausenglocke, Winde, Schleifstein an den Rastplätzen | Bolzen, Funken |
+| Kapitel: Brannoc klopft den Takt der Familie und Arnulf antwortet · Blasebalg stockt · Postsäcke · Wurm verschluckt sich am Haltering · Nachtfalter · Magnet am Karren · Modellsonne rollt | Amboss, Dampf, Sack, Kettenspannung, Seelenlicht, Glocke, Sonnenaufgang |
+| Freier Aufstieg: Strecke geschafft (warmer Mehrklang über dem Kettenbruch) · neue Höhenmarke · Karren auf Kettengliedern | Kettenbruch, Meldung, Erzlore |
 
 **E6 · Nebelmeer** (Zuordnung: `src/audio/sea.ts`, `src/audio/standIns.ts`)
 | Was | klingt vorerst wie |

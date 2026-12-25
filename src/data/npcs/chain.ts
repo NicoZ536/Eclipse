@@ -6,7 +6,7 @@ const FATHER = 'boss_chain_father', GIRL = 'boss_chain_daughter', both = [FATHER
 const CHAIN: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   veyra: {
     talks: [
-      talk('talk_veyra_chain', { needs: [B.keeper, 'talk_veyra_light'], until: both, later: 'talk_veyra_light' }, {
+      talk('talk_veyra_chain', { needs: [B.keeper, 'talk_veyra_light'], until: ['done_chain_tracks', ...both], later: 'talk_veyra_light' }, {
         a: { tone: 'think', text: 'Habt ihr heute Nacht nach oben gesehen? Die Kette der Sonne ist gerissen, aber jede Nacht wächst sie wieder ein Stück nach.', options: [['Warum wächst sie nach?', 'hook']] },
         hook: { tone: 'neutral', text: 'Nesrin hat mir geschrieben: Ihr oberes Ende hängt noch an einem großen Nagel im Himmel. Und dort oben sitzt jemand und flickt. Ich höre nachts die Hämmer.', options: [['Wer macht denn so etwas?', 'climb']] },
         climb: { tone: 'think', text: 'Das möchte ich auch wissen. Hinter der Zitadelle hängt das untere Ende der Kette, und dort liegen ganz neue Glieder. Seht sie euch an! Wählt am Portal „Die Kette hinauf“.', options: [['Wir sehen nach.']] },
