@@ -19,7 +19,8 @@ import { isleOf } from '../src/sim/world/gen/sea';
 import { questAim } from '../src/sim/world/quests';
 import { beatAim, beatCan, beatHere } from '../src/sim/world/quests/beats';
 import { spec } from './helpers';
-import { sailTo } from './sea.bot';
+import { isLeg, nextPort } from '../src/sim/world/sea/legs';
+import { sailTo, steer } from './sea.bot';
 
 export interface RunReport { region: RegionId; phase: string; minutes: number; bossAt: number; kills: number; downs: number; rooms: string; xp: number; items: number; boons: number; fights: { room: string; kind: string; sec: number }[]; stuck: string; /** Verblutete */ deaths: number; /** meiste Gegner zugleich */ most: number; /** Erfahrung je Kopf */ xps: number[]; /** Prozessorzeit je Tick in ms */ tick: number; w: World }
 export function playRun(o: { /** vereiste Tür dieser Karte, siehe MapSpec */ door?: DoorSpec; /** Auftrag statt freier Expedition */ quest?: QuestSpec; /** altes Gebiet am frühen Morgen */ early?: boolean; region: RegionId; seed: number; cls?: ClassId; cls2?: ClassId; /** ganze Gruppe, ersetzt cls und cls2 */ party?: ClassId[]; level?: number; boost?: number; /** öffnet Truhen am Weg */ explore?: boolean; /** besucht vor dem Boss jeden bekannten Raum */ full?: boolean; /** geht nach dem Boss zum Start zurück und wieder zum Portal */ back?: boolean; difficulty?: DifficultyId; maxMin?: number; /** fertige Helden aus Spielständen, ersetzen Klasse, Level und boost */ setups?: PlayerSetup[]; companion?: CompanionId; /** Reaktion und Eigenheiten des Bots */ bot?: BotOpts; /** nach jedem Tick, mit dessen Ereignissen */ watch?: (w: World, me: Actor, events: SimEvent[]) => void; /** wechselt mitten im Lauf in eine andere Welt */ move?: (w: World, me: Actor) => { w: World; heroes: Actor[] } | null }): RunReport {
@@ -45,8 +46,15 @@ function sail(w: World, heroes: Actor[]) {
   const boat = w.state.interactables.find((i) => i.kind === 'boat')!, sea = w.state.run.sea!, L = w.map.sea!.landings, use = (kind: 'boat' | 'landing' | 'signal_fire', i: { id: number }) => { const o = w.state.interactables.find((q) => q.id === i.id)!, h = InteractableHandlers.get(kind), by = heroes.find((q) => !q.dead && !q.downed) ?? heroes[0]!; if (h.canUse!(w, o, by)) h.use(w, o, by); };
   for (const f of w.state.interactables) if (f.kind === 'signal_fire' && f.state === 1 && heroes.some((h) => dist(h.x, h.z, f.x, f.z) < 3)) use('signal_fire', f);
   const g = w.state.run.goal; if (boat.state === 0 && g && dist(g.x, g.z, boat.x, boat.z) < 0.2 && heroes.every((h) => h.dead || dist(h.x, h.z, boat.x, boat.z) < 9)) use('boat', boat);
+  if (boat.state === 1 && isLeg(w)) { const n = nextPort(w); if (n !== undefined && sailTo(w, n) >= 0) { for (let i = 0; i < 12; i++) w.step(); use('landing', w.state.interactables.find((i) => i.kind === 'landing' && i.data.n === n)!); } return; }
   if (boat.state !== 1) return; const goal = w.state.run.goal, open = L.map((l, n) => ({ l, n })).filter(({ l }) => (sea.lit.length >= 2 ? l.isle === 'watch' : l.isle !== 'watch' && l.isle !== 'pier' && !sea.lit.includes(l.isle))).sort((a, b) => dist(a.l.bx, a.l.bz, goal?.x ?? boat.x, goal?.z ?? boat.z) - dist(b.l.bx, b.l.bz, goal?.x ?? boat.x, goal?.z ?? boat.z))[0]; if (!open) return;
   if (sailTo(w, open.n) >= 0) { for (let i = 0; i < 12; i++) w.step(); const l = w.state.interactables.find((i) => i.kind === 'landing' && i.data.n === open.n)!; use('landing', l); }
+}
+/** Dasselbe Tick für Tick, für Welten, die jemand anderes weiterdreht (e2e/dienst, e2e/lotse) */
+export function helm(w: World, heroes: Actor[]) {
+  const boat = w.state.interactables.find((i) => i.kind === 'boat'); if (!w.map.sea || !boat || !heroes.length) return; const by = heroes.find((h) => w.isAlive(h)) ?? heroes[0]!, L = w.map.sea.landings, g = w.state.run.goal, use = (i: Interactable) => { const h = InteractableHandlers.get(i.kind); if (h.canUse?.(w, i, by) ?? true) h.use(w, i, by); };
+  if (boat.state === 0) { if (g && dist(g.x, g.z, boat.x, boat.z) < 0.2 && heroes.every((h) => h.dead || h.mem.absent || dist(h.x, h.z, boat.x, boat.z) < 9)) use(boat); return; } if (boat.state !== 1) return;
+  const n = isLeg(w) ? nextPort(w) ?? -1 : L.findIndex((l) => l.isle === 'watch'); if (n >= 0 && steer(w, n, heroes)) use(w.state.interactables.find((i) => i.kind === 'landing' && i.data.n === n)!);
 }
 /** Frostkrone: Wie ein Mensch geht er zum Aufwärmen an die nächste Feuerschale und zündet im Bosskampf die Schalen an, die das Wiegenlied oder den Sturm brechen. */
 export function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {

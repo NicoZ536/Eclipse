@@ -47,6 +47,10 @@ Alle 117 Aufträge liefen auf Ausschnitten von drei Grundrissen je Gebiet, und j
 | `shade` | Wüste: Der Strahl bleibt stehen. Kühl ist nur ein Schatten, der über den Platz wandert |
 | `thaw` | Frostkrone: Das Ziel ist festgefroren. Feuerschalen im Raum tauen es auf, der Wind bläst sie aus |
 | `spores` | Wälder: Schlafpilze platzen, wenn jemand hineinläuft, und schläfern Gegner ein |
+| `fog` | Nebelmeer: Nebel verschluckt den Platz. Drei Laternen brennen je 17 Sekunden, nur in ihrem Licht ist man sicher und trifft gut |
+| `tilt` | Nebelmeer: Das Deck kippt, alle rutschen, und Fässer rollen in Bahnen darüber |
+
+Im Grundriss steht `A=B` für eine Strecke mit dem Boot (nur Nebelmeer).
 
 Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additiv).
 
@@ -344,6 +348,26 @@ Auf den Gliedern zieht die Kette im Kampf an, sobald ein Raum Halteringe hat (`r
 - `chain_worm`: Der Ringfresser verschluckt sich am letzten Haltering und hängt an der Kette fest.
 - `chain_lanterns`: Hunderte Nachtfalter fliegen zu Tariks Laternen und nehmen den Verlorenen die Sicht.
 - `chain_workshop`: Ysolde zieht am Hebel, und die kleine Sonne des Modells rollt mitten durch die Angreifer.
+
+### Das Nebelmeer (Etappe 6, `docs/befunde/kapitel-nebelmeer.md`)
+Eigene Abläufe: `fog` und `tilt`, dieselben Regeln wie in Runas letzten beiden Kampfphasen. `A=B` im Grundriss ist eine Strecke mit dem Boot: höchstens 40 m von Ufer zu Ufer, immer zur nächsten Insel, nie zurück (`gen/sea/launch`, `sim/world/sea/legs`). Flache Stellen sind Watt: Bei Flut watet man, und die Ertrunkenen stecken fest. Grundrisse: `gen/sections/mistsea`, Räume: `gen/regions/mistsea_{story,free}`, Höhepunkte: `quests/moments/mistsea`, Gefahren auf dem Wasser: `quests/moments/mistsea_boat`.
+- `sea_pilot`: Das ganze Dorf kommt mit Laternen auf den Steg, und mit jeder, die angeht, weicht der Nebel ein Stück weiter. Auf dem Wasser: ein Strudel, ein Riff und ein Rücken unter dem Boot, mit drei Booten am Seil.
+- `sea_net`: Zwei kleine Lichter kommen übers Wasser, und Sönke lässt sein Netz fallen: Seine Söhne holen ihn ab.
+- `sea_bells`: Die Schiffe, die hier aufgelaufen sind, kommen frei und fahren als Lichter durch die Verfolger davon. Auf dem Wasser: Schallringe schieben das Boot zurück, hinter Felsen ist es still.
+- `sea_keel`: Harm holt aus, liest am Bug den Namen „Seeschwalbe“ und kann nicht zuschlagen: Auf diesem Schiff ist er als Junge gefahren.
+- `sea_beacon`: Mit jeder zweiten Welle legt ein Boot mit Inselleuten an. Sie stellen sich mit Laternen um das Feuer, und der helle Kreis wächst.
+- `sea_runa`: Die geretteten Fischer halten auf ihren Booten Laternen hoch, sobald der Nebel aufs Deck kommt. Auf dem Wasser: Die „Morgenstern“ schießt, und zwei Wachboote suchen mit Licht.
+- `sea_nephews`: Der jüngste Neffe hat im Käfig eine Panzerkrabbe gezähmt. Sie heißt Gerda und kneift jeden, der ihm zu nahe kommt.
+- `sea_bottles`: Hundert Jahre Flaschenpost kommen mit einer einzigen Welle an und rollen die Ertrunkenen vom Strand. Auf dem Wasser: Strömungen, die quer ziehen oder anschieben.
+- `sea_dill`: Onno reicht es. Er holt die Bratpfanne heraus, und jeder Treffer klingt wie eine Glocke.
+- `sea_crab`: Zwickers Panzer bricht, und er versucht, in ein altes Ruderboot umzuziehen. Es passt nicht.
+- `sea_families`: Die Hühner brechen aus und flattern den Ertrunkenen ins Gesicht. Auf dem Wasser: Wachboote suchen mit Laternen, und wer im Licht bleibt, wird beschossen.
+- `sea_lures`: Aus den falschen Laternen fliegen tausend gefangene Glühwürmchen frei und setzen sich auf die Verfolger. Auf dem Wasser: Falsche Lichter ziehen das Boot auf die Felsen.
+- `sea_amber`: Der Bernstein lädt sich auf, und Funken springen zwischen den nassen Angreifern hin und her.
+- `sea_dark`: Wo ein Riss zugeht, beginnt das Meer zu leuchten, und eine blaue Welle läuft durch das Riff.
+- `sea_hearts`: Elskes drei Herzen beginnen zu schlagen. Jeder Schlag heilt die Helden und wirft die Ertrunkenen zurück.
+- `sea_sailmakers`: Der Wind fährt in den Blümchenstoff, und das neue Segel schiebt die Verlorenen von der Mauer.
+- `sea_charts`: Der gemalte Wal springt aus der Karte und schwimmt mitten durch die Verlorenen.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:

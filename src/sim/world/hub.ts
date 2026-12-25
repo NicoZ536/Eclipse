@@ -17,7 +17,8 @@ import { CHAPTERS, doneFlag, dueFlag } from '../../data/chapters';
 import { story, storyOf } from './api';
 import { pendingDialogs } from './dialogs';
 import { openHarbor } from './sea/harbor';
-import { hasNews, openTalk } from './talk';
+import { arriving, tendHomecoming } from './sea/homecoming';
+import { hasNews, openTalk, tellHome } from './talk';
 import { placeCats, updateCats } from './cats';
 
 /** Plätze der Puppen, Versatz zur Mitte des Sandplatzes; mit höherem Ausbau kommen weitere hinzu. */
@@ -130,8 +131,8 @@ function hangBell(w: World) {
 }
 export function updateHub(w: World, dt: number) {
   const m = w.mem.hub as HubMem;
-  tendDummies(w, m, dt); tendBell(w, m, dt); updateCats(w, dt); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
-  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w); hangBoard(w); hangBell(w); openHarbor(w);
+  tendDummies(w, m, dt); tendBell(w, m, dt); updateCats(w, dt); tendHomecoming(w, dt, (id) => tellHome(w, id)); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
+  if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w); hangBoard(w); hangBell(w); if (!arriving(w)) openHarbor(w);
   for (const i of w.state.interactables) {
     const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null, learn = i.kind === 'building' && i.data.building === 'archive'; if (!topic && !learn) continue;
     const news = w.players.filter((p) => (learn ? canLearn(w, p) : hasNews(w, p.id, topic!))).map((p) => p.id), old = i.data.news as number[] | undefined; if (!old || old.join() !== news.join()) i.data.news = news; // Kennungen derer, für die es etwas Neues gibt

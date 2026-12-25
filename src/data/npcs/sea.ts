@@ -1,4 +1,5 @@
 /** Gespräche zum Nebelmeer: Reesas Gerücht, Corvins Familie, dazu Swantje und Onno, die nach dem Sieg über Runa in die Zuflucht ziehen. */
+import { dueFlag } from '../chapters/flags';
 import { SEA_READY, UNDERCITY_READY } from '../stages';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
@@ -9,7 +10,7 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
       talk('talk_veyra_sea', { needs: [...smiths, 'talk_veyra_chain_after'], until: B.captain }, {
         a: { tone: 'think', text: 'Ich war sieben, als es dunkel wurde. Damals sind neunzehn Schiffe vor den Toten aufs Meer geflohen. Dann kam der Nebel, und wir haben nie wieder von ihnen gehört.', options: [['Und jetzt?', 'light']] },
         light: { tone: 'surprised', text: 'Seit die Sonne scheint, reißt der Nebel auf. Gestern Nacht habe ich draußen Lichter gesehen, die sich bewegen. Dort leben Menschen, und sie wissen nicht, dass es wieder Tage gibt!', options: [['Wie kommen wir zu ihnen?', 'boat']] },
-        boat: { tone: 'neutral', text: 'Am Steg liegt ein Ruderboot. Auf drei Inseln stehen alte Signalfeuer. Brennen sie, wissen alle: Die Küste ist sicher. Wählt am Portal „Das Nebelmeer“ und zündet sie an.', options: [['Wir rudern hinaus.']] },
+        boat: { tone: 'neutral', alt: [[dueFlag('sea_pilot'), 'Am Steg liegt ein Ruderboot. Drei der Lichter fahren jede Nacht im Kreis, das sind Fischer, die nicht mehr heimfinden. Wählt am Portal „Das Nebelmeer“ und lotst sie auf ihre Insel. Dann seht ihr auch gleich, wer dort wohnt.']], text: 'Am Steg liegt ein Ruderboot. Auf drei Inseln stehen alte Signalfeuer. Brennen sie, wissen alle: Die Küste ist sicher. Wählt am Portal „Das Nebelmeer“ und zündet sie an.', options: [['Wir rudern hinaus.']] },
       }),
       talk('talk_veyra_sea_after', after, {
         a: { tone: 'happy', text: 'Heute früh sind zwei Boote gekommen, mit elf Leuten! Ein alter Mann hat den Sand geküsst. Und Runa hat ihr Wort wirklich hundert Jahre lang gehalten?', options: UNDERCITY_READY ? [['Ja. Und sie hat uns diesen Schlüssel gegeben.', 'key']] : [['Bis sie die Sonne gesehen hat.']] },

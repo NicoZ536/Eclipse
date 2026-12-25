@@ -4,11 +4,11 @@
  */
 import { exact } from '../../core/exact';
 import type { Actor, Interactable } from '../../contracts/sim';
-import type { PropKind } from '../../contracts/ids';
+import type { EnemyId, PropKind } from '../../contracts/ids';
 import { clamp, dist } from '../../core/math';
-import { Regions } from '../../sim/registry';
+import { Enemies, Regions } from '../../sim/registry';
 import type { World } from '../../sim/World';
-import { fightIn, giveXp, healOrb, startFight } from '../../sim/world/api';
+import { fightIn, giveXp, healOrb, startFight, type Spawn } from '../../sim/world/api';
 import { inRoom } from '../../sim/world/encounters';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, markThing, questOf, tell, textOf } from '../../sim/world/quests';
 import { beatAt, endBeat } from '../../sim/world/quests/beats';
@@ -27,10 +27,10 @@ interface Salvage extends Ward {
   /** Zeit bis zum nächsten Rudel */ pack: number; hunters: number[]; told: boolean; last: boolean; /** mitgebrachte Strecke nach einem Umzug */ at?: number;
 }
 /** Wohin die Lasten kommen: ein Karren oder das, was der Auftragstext nennt */
-const cartOf = (w: World) => { const c = textOf(w)?.cart, look = c?.look ?? 'cart', name = look === 'sled' || look === 'sledge' ? 'Der Schlitten' : 'Der Karren'; return { look, to: c?.to ?? 'Zum Karren damit', pull: c?.pull ?? 'mule', name, den: name.replace('Der', 'den') }; };
-/** Höhe der Ladefläche */ const BED: Partial<Record<PropKind, number>> = { cart: 1.02, sled: 0.44, sledge: 0.72 };
+const cartOf = (w: World) => { const c = textOf(w)?.cart, look = c?.look ?? 'cart', boat = look === 'boat', name = boat ? 'Das Boot' : look === 'sled' || look === 'sledge' ? 'Der Schlitten' : 'Der Karren'; return { look, to: c?.to ?? 'Zum Karren damit', pull: c?.pull ?? 'mule', name, den: name.replace('Der', 'den').replace('Das', 'das'), dem: name.replace(/^D../, 'dem'), ihn: boat ? 'es' : 'ihn' }; };
+/** Höhe der Ladefläche */ const BED: Partial<Record<PropKind, number>> = { cart: 1.02, sled: 0.44, sledge: 0.72, boat: 0.5 };
 const memo = (w: World): Salvage => w.mem.salvage;
-const look = (w: World) => { const c = cartOf(w); return { def: 'ward_site' as const, name: c.name, hp: 3.4, prompt: `${c.name.slice(4)} aufrichten`, fell: `${c.name} ist umgekippt. Richtet ihn wieder auf!`, lost: `${c.name} ist zerschlagen. Der Auftrag ist gescheitert.` }; };
+const look = (w: World) => { const c = cartOf(w); return { def: 'ward_site' as const, name: c.name, hp: 3.4, prompt: `${c.name.slice(4)} aufrichten`, fell: `${c.name} ist umgekippt. Richtet ${c.ihn} wieder auf!`, lost: `${c.name} ist zerschlagen. Der Auftrag ist gescheitert.` }; };
 const loads = (w: World): Interactable[] => questOf(w).marks.flatMap((_, n) => markThing(w, n) ?? []);
 const carried = (w: World, a: Actor) => loads(w).find((i) => i.state === 1 && i.data.by === a.id);
 /** Verladenes liegt sichtbar auf und fährt mit: So sieht man, wie viele noch fehlen. */
@@ -107,8 +107,8 @@ function raid(w: World, m: Salvage, l: Lane, cart: Interactable) {
 }
 /** Der letzte Raum: Der Wagen steht, und sie kommen in drei Wellen. Jeder dritte hat es auf ihn abgesehen. */
 function begin(w: World, m: Salvage, cart: Interactable) {
-  const end = endRoom(w); m.last = true; hold(w, raiseWard(w, m, look(w), cart.x, cart.z), cart); w.emit({ type: 'shake', x: cart.x, z: cart.z, power: 0.5 }); tell(w, `Haltet sie von ${cartOf(w).name.replace('Der', 'dem')} fern!`, 'bad');
-  const waves = [crew(w, 0.6, 0.8), crew(w, 0.65, 0.8), crew(w, 0.75, 0.85, 1)];
+  const end = endRoom(w); m.last = true; hold(w, raiseWard(w, m, look(w), cart.x, cart.z), cart); w.emit({ type: 'shake', x: cart.x, z: cart.z, power: 0.5 }); tell(w, `Haltet sie von ${cartOf(w).dem} fern!`, 'bad');
+  /** Ein benannter Gegner aus dem Auftrag kommt zuletzt, mit kleinem Gefolge davor */ const foe = Enemies.find(questOf(w).foe as EnemyId)?.id, waves: Spawn[][] = foe ? [crew(w, 0.6, 0.8), [{ id: foe as EnemyId }]] : [crew(w, 0.6, 0.8), crew(w, 0.65, 0.8), crew(w, 0.75, 0.85, 1)];
   startFight(w, end.id, { kind: 'ambush', waves, onSpawn: (_w, a, k) => lure(a, m, k, 3), onWave: () => breather(w, end), onDone: () => { if (w.state.run.phase !== 'active') return; w.removeActor(m.id); w.state.interactables = w.state.interactables.filter((i) => i.id !== m.help); questOf(w).guard = undefined; everyone(w, (p) => giveXp(w, p.id, 80)); finishQuest(w, end, end.id); } });
 }
 function siege(w: World, m: Salvage, cart: Interactable) { const a = tendWard(w, m, look(w)); if (a) hold(w, a, cart); const out = !a; if (!!cart.data.tipped !== out) cart.data.tipped = out; }

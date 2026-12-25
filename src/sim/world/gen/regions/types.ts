@@ -1,5 +1,6 @@
 import type { MiniBossId } from '../../../../contracts/ids';
-import type { RoomType } from '../../../../contracts/sim';
+import type { LevelMap, RoomType } from '../../../../contracts/sim';
+import type { Rng } from '../../../../core/rng';
 import type { MapCanvas } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
@@ -21,6 +22,7 @@ export interface RegionGen {
   /** Wegbegleiter: Szenen links/rechts einer Verbindung */ wayside(s: Stage, l: GenLink, i: number, side: number, half: number): void;
   /** Auftragsabschnitte: legt Wege auf feste Punkte, bevor Ausgänge und Gelände entstehen */ chart?(p: Plan): void;
   /** Bewuchs und Übergänge zum Schluss */ finish(c: MapCanvas, p: Plan): void;
+  /** Ganz zuletzt auf der fertigen Karte, wenn alle Wege nachgewiesen sind (Nebelmeer: Bootsstrecken fluten) */ last?(m: LevelMap, p: Plan, rng: Rng): void;
   /** Leuchtfarben des Gebiets: [warm, kühl] */ glow: [string, string];
   /** Aussehen der Kampftore */ gate: 'thorns' | 'portcullis' | 'veil' | 'fire';
 }

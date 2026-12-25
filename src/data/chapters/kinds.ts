@@ -16,6 +16,7 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   salvage: { name: 'Bergung', icon: 'chestbox', how: 'Der Wagen fährt mit. Ladet unterwegs drei Lasten auf und verteidigt ihn am Ende.', gift: 'region' },
   dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren. Wer bleibt, bekommt mehr Lohn und stärkere Gegner.', gift: 'find' },
   light: { name: 'Licht fangen', icon: 'sp_mirror', how: 'Füllt drei Spiegel mit Turmlicht. Mit der Kurbel holt ihr den Strahl, und kein Gegner darf vor dem Spiegel stehen.', gift: 'region' },
+  pilot: { name: 'Lotsenfahrt', icon: 'anchor', how: 'Rudert von Insel zu Insel, holt drei Boote ans Seil und wehrt im Hafen den letzten Angriff ab. Stoßt ihr hart an, reißt das letzte Boot los und muss erst wieder aufholen.', gift: 'gold' },
   sled: { name: 'Schlittenzug', icon: 'cold', how: 'Zieht einen Schlitten mit Ofen durch den Schnee und schaufelt drei Wehen weg. Nur neben ihm ist es warm.', gift: 'gold' },
   door: { name: 'Vereiste Tür', icon: 'ice', how: 'Schafft auf dem Weg drei Ziele und taut dann mit Linns Laterne die Tür auf. Dahinter wartet ein Wärter in einem Raum mit eigener Regel.', gift: 'find' },
   captain: { name: 'Hauptmannsjagd', icon: 'markprey', how: 'Lest zwei Spuren und stürmt das Lager. Der Hauptmann flieht, und ihr stellt ihn in seinem Versteck.', gift: null },

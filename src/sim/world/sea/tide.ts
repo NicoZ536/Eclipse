@@ -3,8 +3,10 @@ import type { Actor } from '../../../contracts/sim';
 import { dist, hypot } from '../../../core/math';
 import type { World } from '../../World';
 import { fightsOf } from '../encounters';
+import { storyAll, storyOf } from '../api';
 
 /** Dauer von Ebbe und Flut, Ankündigung vor dem Wechsel */ export const EBB = 50, FLOOD = 50, WARN = 8;
+/** Abschnitte der Aufträge sind kürzer, dort wechselt das Wasser schneller */ export const SPAN = 32;
 /** Tempo, mit dem das Wasser jemanden ans Ufer trägt */ const WASH = 6;
 
 const onBar = (w: World, x: number, z: number) => { const m = w.map; return m.sea!.bar[Math.floor(z) * m.w + Math.floor(x)] === 1; };
@@ -17,9 +19,20 @@ function landing(w: World, a: Actor) {
   for (let k = 2; k < 9; k += 0.5) { const q = w.freeSpot(p.x + ux * k, p.z + uz * k, a.radius); if (!onBar(w, q.x, q.z) && dist(q.x, q.z, p.x + ux * k, p.z + uz * k) < 2) return q; } return w.freeSpot(p.x + ux * 5, p.z + uz * 5, a.radius);
 }
 
-export function startTide(w: World) { const run = w.state.run; run.sea = { flood: true, turn: FLOOD, lit: [], sunk: 0, salvage: 0 }; w.mem.tideTold = false; for (const g of w.state.gates) if (g.look === 'tide') g.closed = true; }
+export function startTide(w: World) { const run = w.state.run; run.sea = { flood: true, turn: w.map.sea?.quest ? SPAN : FLOOD, lit: [], sunk: 0, salvage: 0 }; w.mem.tideTold = false; for (const g of w.state.gates) if (g.look === 'tide') g.closed = true; }
+/** Watt ohne Tore: Bei Flut steht das Wasser hüfthoch. Helden waten langsamer; wer tot und schwer ist, steckt bis zum Bauch fest und lässt sich leichter treffen. */
+const SWIM = new Set<string>(['creek_eel', 'shell_crab', 'storm_gull', 'fog_singer', 'old_pincer']);
+function wade(w: World, dt: number) {
+  const sea = w.state.run.sea!, now = w.state.time, bars = (w.mem.watt ??= w.map.sea!.bar.includes(1)) as boolean;
+  if (!w.mem.tideTold && now > sea.turn - WARN) {
+    w.mem.tideTold = true; if (bars) { for (const p of w.players) w.emit({ type: 'fx', fx: sea.flood ? 'ebb_horn' : 'flood_horn', x: p.x, z: p.z, r: 1, element: 'physical' }); const known = sea.flood ? 'sea_ebb' : 'sea_flood', fresh = w.players.filter((p) => !storyOf(w, p.id).has(known)); for (const p of fresh) w.toast(p.id, sea.flood ? 'Gleich kommt die Ebbe. Dann ist das Watt wieder trocken.' : 'Gleich kommt die Flut! Im tiefen Wasser werdet ihr langsamer, aber die Ertrunkenen stecken dann fest. Lockt sie hinein!', 'info'); if (fresh.length) storyAll(w, known); }
+  }
+  if (now >= sea.turn) { sea.flood = !sea.flood; sea.turn += SPAN; w.mem.tideTold = false; }
+  if (!sea.flood || !bars || (w.mem.wadeT = (w.mem.wadeT ?? 0) - dt) > 0) return; w.mem.wadeT = 0.4;
+  for (const a of w.state.actors) { if (a.dead || a.y > 0.3 || a.boss || a.midboss || a.mem.named || a.kind === 'summon' || SWIM.has(a.defId) || !onBar(w, a.x, a.z) || a.statuses.some((s) => s.id === 'aboard')) continue; w.status(a, 'slow', 0.6); if (a.team === 'foes') w.status(a, 'vulnerable', 0.6); }
+}
 export function updateTide(w: World, dt: number) {
-  const sea = w.state.run.sea!, now = w.state.time;
+  if (w.map.sea?.quest) { wade(w, dt); return; } const sea = w.state.run.sea!, now = w.state.time;
   if (!w.mem.tideTold && now > sea.turn - WARN) { w.mem.tideTold = true; for (const p of w.players) w.emit({ type: 'fx', fx: sea.flood ? 'ebb_horn' : 'flood_horn', x: p.x, z: p.z, r: 1, element: 'physical' }); /* Danach sagen es Horn und Gezeitenleiste; gewarnt wird nur noch, wen die Flut erwischen würde. In einem verschlossenen Kampf steht niemand auf einer Sandbank, dann kommt die Erklärung beim nächsten Mal. */ const busy = !!w.state.run.bossId || fightsOf(w).some((f) => f.locked && f.active && !f.done), known = (w.mem.tides ??= {}) as Record<string, boolean>, kind = sea.flood ? 'ebb' : 'flood', told = known[kind]; if (!busy) known[kind] = true;
     if (!busy) for (const p of w.players) if (!told || (!sea.flood && onBar(w, p.x, p.z))) w.toast(p.id, sea.flood ? 'Gleich kommt die Ebbe. Dann liegen die Sandbänke trocken.' : 'Gleich kommt die Flut! Geht von den Sandbänken herunter.', sea.flood ? 'info' : 'bad'); }
   if (now >= sea.turn) { sea.flood = !sea.flood; sea.turn += sea.flood ? FLOOD : EBB; w.mem.tideTold = false; if (!sea.flood) gates(w, false); else w.mem.washT = 2.5; }

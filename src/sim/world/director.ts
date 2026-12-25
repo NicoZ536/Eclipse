@@ -37,6 +37,7 @@ import { climbObjective, initClimb, isClimb, updateClimb } from './climb';
 import { packForChain } from './climb/perks';
 import { onChain, updateTugs } from './climb/pull';
 import { serveMeals } from './sea/harbor';
+import { isLeg, legGoal } from './sea/legs';
 import { aboard, fireFree, initSea, isSea, seaObjective, seaOpen, updateSea } from './sea';
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
 import { beatRoom } from './quests/beats';
@@ -68,7 +69,7 @@ export function initDirector(w: World) {
   initBeam(w);
   // Kartenverweise auf Tore (Index) in echte IDs übersetzen; Geheimwände und Rätseltore öffnet kein Raumkampf.
   w.mem.keepGate = {}; for (const i of s.interactables) if (i.data.gate !== undefined) { i.data.gate = s.gates[i.data.gate]!.id; w.mem.keepGate[i.data.gate] = true; }
-  w.mem.keysLeft = w.map.rooms.filter(isKey).length; w.mem.goalT = 0; if (isClimb(w)) initClimb(w); if (s.spec.quest) initQuest(w); if (isSea(w)) initSea(w); updateObjective(w);
+  w.mem.keysLeft = w.map.rooms.filter(isKey).length; w.mem.goalT = 0; if (isClimb(w)) initClimb(w); if (isSea(w)) initSea(w); if (s.spec.quest) initQuest(w); updateObjective(w);
 }
 
 export function updateDirector(w: World, dt: number) {
@@ -97,7 +98,7 @@ function updateScenes(w: World, dt: number) {
 }
 
 // ---------------------------------------------------------------- Räume
-/** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt', 'captain', 'escort', 'hold', 'dark', 'light']);
+/** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt', 'captain', 'escort', 'hold', 'dark', 'light', 'pilot']);
 function triggerRooms(w: World) {
   const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? ''), over = questOver(w);
   for (const r of w.map.rooms) {
@@ -212,7 +213,7 @@ function byRooms(w: World) {
 }
 function updateObjective(w: World) {
   if (w.mem.climb) { if (w.state.run.phase === 'active') climbObjective(w); return; }
-  const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w)) return; if (isSea(w) && seaObjective(w)) { byRooms(w); return; } const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = seaOpen(w) ? [] : keys.filter((r) => !run.cleared.includes(r.id));
+  const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w)) return; if (isSea(w) && seaObjective(w)) { byRooms(w); return; } const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = seaOpen(w) || isLeg(w) ? [] : keys.filter((r) => !run.cleared.includes(r.id));
   const quest = run.quest && run.quest.kind !== 'boss' ? questAim(w) : null;
   const aim = quest ? w.map.rooms.filter((r) => quest.rooms?.includes(r.id)) : w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];
   const p = (isGroup(w) ? guide(w, aim) : null) ?? w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;
@@ -223,9 +224,10 @@ function updateObjective(w: World) {
   else if (w.mem.bossDown) { const portal = w.state.interactables.find((i) => i.kind === 'exit_portal'); run.objective = w.mem.firstWin === false ? t.again.leave : t.leave; run.goal = portal ? { x: portal.x, z: portal.z } : null; }
   else if (run.bossId && !quest) { const b = w.actor(run.bossId); run.objective = `Bezwingt: ${b?.name ?? 'den Boss des Gebiets'}`; run.goal = b ? { x: b.x, z: b.z } : null; }
   else if (fight) { const r = roomById(w, fight.roomId)!; /* Bei einem Auftrag bleibt stehen, wofür man hier kämpft */ const at = run.quest && QuestKinds.find(run.quest.kind)?.waves?.(w); const why = quest?.text.replace(/ \(\d+\/\d+\)$/, ''); /* Steht jemand mit Namen da, geht es um ihn; auf den Inseln geht es um das Feuer */ const lead = w.state.actors.find((q) => q.team === 'foes' && !q.dead && (q.boss || q.midboss) && q.mem.roomId === r.id);
-    run.objective = lead ? `Bezwingt: ${lead.name}` : !quest && isSea(w) ? `Macht den Weg zum Signalfeuer frei${wave ? ` · ${wave}` : ''}` : wave ? `${at ? `${at}:` : why ? `${why} ·` : 'Überlebt –'} ${wave}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
+    run.objective = lead ? `Bezwingt: ${lead.name}` : !run.quest && isSea(w) ? `Macht den Weg zum Signalfeuer frei${wave ? ` · ${wave}` : ''}` : wave ? `${at ? `${at}:` : why ? `${why} ·` : 'Überlebt –'} ${wave}` : 'Besiegt alle Gegner'; run.goal = { x: r.x, z: r.z }; }
   else if (open.length) { run.objective = `${t.seals} (${keys.length - open.length}/${keys.length})`; run.goal = point(open.map((r) => r.id)); }
   else { run.objective = t.toBoss; run.goal = boss ? point([boss.id]) : null; }
+  if (isSea(w) && isLeg(w)) legGoal(w);
 }
 
 function updateMood(w: World, dt: number) {

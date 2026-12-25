@@ -30,8 +30,8 @@ describe('Eigener Abschnitt je Auftrag', () => {
   it('kein Abschnitt ohne Auftrag', () => { expect(ORPHANS).toEqual([]); expect(new Set(SITES.map((s) => s.id)).size).toBe(SITES.length); });
   if (own.length) it.each(own.map((m) => [m.id, m] as const))('%s', (_id, m) => {
     const bad = flaws(m, highlights); if (routeOf(m.own!)) for (let seed = 1; seed <= 3; seed++) {
-      const map = generateLevel(specOf(m, seed * 7919)), annex = new Set(map.rooms.filter((r) => r.tags.includes('annex')).map((r) => r.id)) /* hinter einer vereisten Tür: hinein führt nur sie */, seen = flood(walkMask(map, 0.55), map.w, map.spawn.x, map.spawn.z);
-      for (const i of map.interactables) if (!i.data?.trail /* nur ein Bild am Boden */ && !annex.has(i.roomId) && !reached(seen, map.w, i.x, i.z, i.radius + 1.2)) bad.push(`Regel 2: ${i.kind} nicht erreichbar (Startwert ${seed})`); for (const r of map.rooms) if (!annex.has(r.id) && !reached(seen, map.w, r.x, r.z, 6)) bad.push(`Regel 2: Raum ${r.name} nicht erreichbar (Startwert ${seed})`);
+      const map = generateLevel(specOf(m, seed * 7919)), annex = new Set(map.rooms.filter((r) => r.tags.includes('annex')).map((r) => r.id)) /* hinter einer vereisten Tür: hinein führt nur sie */, mask = walkMask(map, 0.55), seen = flood(mask, map.w, map.spawn.x, map.spawn.z), ashore = (map.sea?.landings ?? []).map((l) => flood(mask, map.w, l.x, l.z)); for (const m2 of ashore) for (let k = 0; k < seen.length; k++) if (m2[k]) seen[k] = m2[k]!; // Nebelmeer: weitere Inseln erreicht man vom Anleger aus
+      for (const i of map.interactables) if (i.kind !== 'flotsam' /* treibt im Wasser */ && !i.data?.trail /* nur ein Bild am Boden */ && !annex.has(i.roomId) && !reached(seen, map.w, i.x, i.z, i.radius + 1.2)) bad.push(`Regel 2: ${i.kind} nicht erreichbar (Startwert ${seed})`); for (const r of map.rooms) if (!annex.has(r.id) && !reached(seen, map.w, r.x, r.z, 6)) bad.push(`Regel 2: Raum ${r.name} nicht erreichbar (Startwert ${seed})`);
       bad.push(...mapFlaws(m, map).map((b) => `${b} (Startwert ${seed})`));
     }
     if (bad.length) throw new Error(`${m.id}:\n${bad.join('\n')}`); // expect kürzt lange Listen

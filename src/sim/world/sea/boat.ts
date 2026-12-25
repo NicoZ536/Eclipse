@@ -21,7 +21,7 @@ export const boatOf = (w: World): Interactable | undefined => w.state.interactab
 interface Water { w: number; h: number; cell: Uint8Array; rocks: { x: number; z: number; r: number }[] }
 const waters = new WeakMap<LevelMap, Water>();
 export function waterOf(map: LevelMap): Water {
-  let v = waters.get(map); if (v) return v; const cell = new Uint8Array(map.w * map.h); for (let i = 0; i < cell.length; i++) cell[i] = map.sea?.bar[i] ? 2 : map.solid[i] && map.fill[i] === SOLID.water ? 1 : 0;
+  let v = waters.get(map); if (v) return v; const cell = new Uint8Array(map.w * map.h); for (let i = 0; i < cell.length; i++) cell[i] = map.sea?.bar[i] ? (map.sea.quest ? 0 /* Watt trägt kein Boot */ : 2) : map.solid[i] && map.fill[i] === SOLID.water ? 1 : 0;
   const rocks = map.props.filter((p) => p.collide > 0 && cell[Math.floor(p.z) * map.w + Math.floor(p.x)] === 1).flatMap((p) => bodiesOf(p).map((b) => ({ x: b.x + b.dx / 2, z: b.z + b.dz / 2, r: b.r + hypot(b.dx, b.dz) / 2 }))); waters.set(map, (v = { w: map.w, h: map.h, cell, rocks })); return v;
 }
 /** Schiebt den Rumpf von Ufer, Bänken und Felsen weg. */

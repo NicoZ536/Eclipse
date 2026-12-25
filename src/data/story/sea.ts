@@ -20,3 +20,11 @@ export const SEA_VISION = talk('vision_sea', { needs: [B.captain], title: 'Die S
   ...(UNDERCITY_READY ? { key: { text: 'Vom Rat der Stadt Valtheris. Ein Ratsherr legt ihn ihr in die Hand und sieht sie dabei nicht an. „Werft ihn ins Meer, wenn ihr weit genug weg seid“, sagt er. Sie hat ihn behalten.', options: [['Und was geschieht heute?', 'now']] } } : {}),
   now: { text: 'Heute ist der Nebel weg. Auf Heringsholm stehen die Leute am Strand und halten sich die Hände vor die Augen, weil die Sonne so hell ist. Dann schieben sie ihre Boote ins Wasser.', options: [['Aufstehen.']] },
 });
+
+/** Nach dem ersten Sieg über Runa am Ende des Kapitels: Die ersten Boote legen am Alten Steg an (sim/world/sea/homecoming). */
+export const HOMECOMING = talk('scene_sea_home', { title: 'Am Alten Steg' }, {
+  a: { text: 'Zwei Boote legen am Steg an, die ersten von den Inseln. Im vorderen steht Swantje und winkt mit ihrem Hammer. Neben ihr hält sich eine Frau die Hand vor die Augen, weil die Sonne so hell ist.', options: [['Zurückwinken.', 'sand']] },
+  sand: { text: 'Ein alter Mann steigt als Erster aus. Er sieht sich um, kniet sich langsam hin und küsst den Sand. Danach hustet er eine Weile, denn Sand schmeckt nicht besonders gut.', options: [['Ihm aufhelfen.', 'reesa']] },
+  reesa: { who: 'Reesa', sound: 'veyra', tone: 'happy', text: 'Willkommen an der Küste! Ich bin Reesa. Eure Großeltern habe ich hier abfahren sehen, da war ich sieben. Kommt mit ans Feuer, es gibt Suppe. Und nein, sie ist nicht aus Hering.', options: [['Und was wird aus Runa?', 'runa']] },
+  runa: { text: 'Weit draußen leuchtet noch eine Laterne. Sie geht dreimal aus und wieder an, so verabschieden sich Schiffe. Dann bleibt sie aus. Runa hat ihr Wort gehalten, bis zum letzten Boot.', options: [['Zu den anderen ans Feuer gehen.']] },
+});

@@ -6,6 +6,7 @@ import { CHAPTERS, questsOf, type QuestText } from '../src/data/chapters';
 import { HUNT_QUESTS } from '../src/data/hunts/quests';
 import { FROST, HUNTS_READY } from '../src/data/stages';
 import type { ChapterId } from '../src/contracts/ids';
+import { courseLength } from '../src/sim/world/sea/course';
 import type { LevelMap, MapSpec, QuestSpec } from '../src/contracts/sim';
 import type { Layout } from '../src/sim/world/gen/layouts';
 import { SECTIONS } from '../src/sim/world/gen/sections';
@@ -113,7 +114,11 @@ export function walkOf(map: LevelMap): Walk {
   const mask = walkMask(map, 0.55), W = map.w * 2, tag = (t: string) => map.rooms.find((r) => r.tags.includes(t)), marks = map.rooms.filter((r) => r.tags.some((v) => v.startsWith('mark:'))).sort((a, b) => mark(a.tags) - mark(b.tags)), boss = map.rooms.find((r) => r.type === 'boss'), end = tag('end');
   const goal = (r: { id: number; x: number; z: number }) => map.interactables.find((i) => i.kind === 'quest' && i.roomId === r.id && i.data.n >= 0) ?? r, stops: Walk['stops'] = [{ ...map.spawn, label: 'S' }, ...marks.map((r, n) => ({ x: goal(r).x, z: goal(r).z, label: String(n + 1) })), ...(boss && !marks.length ? [{ x: boss.x, z: boss.z, label: 'B' }] : []), ...(end && end.type !== 'start' ? [{ x: end.x, z: end.z, label: 'E' }] : [])];
   const out: Walk = { legs: [], total: 0, line: [], stops, lost: [] }, near = (d: Float32Array, p: { x: number; z: number }) => { let best = -1; const R = 7; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const k = (Math.floor(p.z * 2) + j) * W + Math.floor(p.x * 2) + i, v = d[k] ?? Infinity; if (v < Infinity && (best < 0 || Math.hypot(i, j) * 0.5 + v < out.legs.at(-1)!)) { best = k; out.legs[out.legs.length - 1] = Math.hypot(i, j) * 0.5 + v; } } return best; };
+  // Nebelmeer: Liegt das nächste Ziel auf einer anderen Insel, zählt der Fußweg zum Anleger, der Kurs übers Wasser und der Weg vom nächsten Anleger
+  const L = map.sea?.landings ?? [], legs = map.sea?.quest?.legs ?? [], foot = (p: { x: number; z: number }, q: { x: number; z: number }) => { const d = field(mask, W, q.x, q.z, 3); out.legs.push(Infinity); const at = near(d, p), v = out.legs.pop()!; return at < 0 ? Infinity : v; };
+  const wade = (n: number): boolean => { let at: { x: number; z: number } = stops[n - 1]!, sum = 0; const to = stops[n]!; for (let k = 0; k <= legs.length; k++) { const direct = foot(at, to); if (direct < Infinity) { out.legs.push(sum + direct); return true; } const leg = legs.find(([i]) => foot(at, L[i]!) < Infinity); if (!leg) return false; const c = courseLength(map, false, { x: L[leg[0]]!.bx, z: L[leg[0]]!.bz }, leg[1]); if (c === Infinity) return false; sum += foot(at, L[leg[0]]!) + c; at = L[leg[1]]!; } return false; };
   for (let n = 1; n < stops.length; n++) {
+    if (legs.length) { if (!wade(n)) { out.lost.push(`${stops[n - 1]!.label}→${stops[n]!.label}`); out.legs.push(0); } continue; }
     const d = field(mask, W, stops[n]!.x, stops[n]!.z, 3), a = stops[n - 1]!; out.legs.push(Infinity); let at = near(d, a); if (at < 0) { out.lost.push(`${a.label}→${stops[n]!.label}`); out.legs[n - 1] = 0; continue; }
     for (let guard = 0; guard < 4000 && d[at]! > 0; guard++) { out.line.push({ x: ((at % W) + 0.5) / 2, z: (Math.floor(at / W) + 0.5) / 2 }); let to = at; for (const o of [1, -1, W, -W, W + 1, W - 1, 1 - W, -1 - W]) if (d[at + o]! < d[to]!) to = at + o; if (to === at) break; at = to; } out.line.push(stops[n]!);
   }

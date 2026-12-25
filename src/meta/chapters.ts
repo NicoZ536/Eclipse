@@ -49,11 +49,12 @@ function leftovers(p: World, c: ChapterDef): QuestText[] {
   if (c.region === 'doors') return []; const won = wonIn(p), before = EXPEDITION_REGIONS.slice(0, EXPEDITION_REGIONS.indexOf(c.region)); return before.flatMap((r) => { const s = p.story.chapters?.[r]; return s?.log.length && beaten(p, r) && s.n <= s.log.filter((l) => !l.lost).length ? freeOf(CHAPTERS[r]!).filter((t) => !won.has(t.id) && ownSite(t)) : []; });
 }
 /** Wege in frühere Gebiete: die des Kapitels und was dort liegen blieb */
-const tripsOf = (p: World, c: ChapterDef): QuestText[] => [...(c.back ?? []), ...leftovers(p, c)];
+const tripsOf = (p: World, c: ChapterDef, s: ChapterSave): QuestText[] => [...(c.back ?? []).filter((t) => timely(t, s)), ...leftovers(p, c)];
+/** Manche Bitten ergeben erst ab einer späteren Etappe Sinn */ const timely = (t: QuestText, s: ChapterSave) => (t.from ?? 0) <= s.stage;
 /** Vorrat, der gerade offensteht: Manche Bitten kommen erst, wenn jemand befreit ist, und bei freier Reihenfolge fällt Erfülltes weg */
-const openPool = (c: ChapterDef, s: ChapterSave): QuestText[] => { const l = c.pool.filter((t) => !t.needs || !!s.steps?.includes(t.needs)), fresh = l.filter((t) => !s.won?.includes(t.id)); return c.order && fresh.length ? fresh : l; };
+const openPool = (c: ChapterDef, s: ChapterSave): QuestText[] => { const l = c.pool.filter((t) => timely(t, s) && (!t.needs || !!s.steps?.includes(t.needs))), fresh = l.filter((t) => !s.won?.includes(t.id)); return c.order && fresh.length ? fresh : l; };
 /** Alles Freie, das für dieses Kapitel zur Wahl steht und das noch niemand geschafft hat: Vorrat, Wege zurück und Wunsch */
-const unplayed = (p: World, c: ChapterDef, s: ChapterSave): QuestText[] => { const had = new Set([...s.log.filter((l) => !l.lost).map((l) => l.id), ...(s.won ?? [])]); if (s.wish && c.wish) had.add(c.wish.quest.id); return [...openPool(c, s), ...tripsOf(p, c), ...(c.wish ? [c.wish.quest] : [])].filter((t) => !had.has(t.id)); };
+const unplayed = (p: World, c: ChapterDef, s: ChapterSave): QuestText[] => { const had = new Set([...s.log.filter((l) => !l.lost).map((l) => l.id), ...(s.won ?? [])]); if (s.wish && c.wish) had.add(c.wish.quest.id); return [...openPool(c, s), ...tripsOf(p, c, s), ...(c.wish ? [c.wish.quest] : [])].filter((t) => !had.has(t.id)); };
 /**
  * Geht der Rest des Kapitels noch auf? Prüft, ob sich das Neue so auf die übrigen Plätze verteilen lässt, dass nie dieselbe Art zweimal hintereinander kommt, auch nicht um einen Schritt der Geschichte herum.
  * `free` = Plätze, die in dieser Etappe noch offen sind, `past` = Arten der letzten Läufe, `kinds` = Vorrat an Neuem je Art, `to` = letzte Etappe, die zählt.
@@ -118,7 +119,7 @@ const perkOf = (c: ChapterDef, id: string): { perk?: StagePerk } => { const perk
 /** Nach so vielen Läufen darf ein Auftrag mit eigenem Abschnitt wiederkommen: Er hat nur diesen einen Ort */ const AGAIN = 8;
 /** Freie Aufträge, der letzte davon in einem früheren Gebiet, sofern es im Kapitel weitergeht: nie die Art von eben, nie die des anstehenden Schritts, möglichst verschiedene Arten und Grundrisse nebeneinander. Vorn steht, was zuletzt selten war */
 function freeOffers(p: World, c: ChapterDef, s: ChapterSave, count: number, extra: boolean): QuestOffer[] {
-  const wish = wishOf(c, s), back = tripsOf(p, c), last = s.log.at(-1), lastKind = last && questText(last.id)?.kind, next = stepOf(c, s.stage).kind, /** Der Hauptauftrag kommt gleich danach */ soon = extra || s.free >= needOf(p, c, s) - 1;
+  const wish = wishOf(c, s), back = tripsOf(p, c, s), last = s.log.at(-1), lastKind = last && questText(last.id)?.kind, next = stepOf(c, s.stage).kind, /** Der Hauptauftrag kommt gleich danach */ soon = extra || s.free >= needOf(p, c, s) - 1;
   /** So oft kam diese Art in den letzten Läufen dran: Dreimal Käfige in fünf Läufen sind zu viel, auch wenn etwas dazwischenlag */ const recent = s.log.slice(-RECENT).map((l) => questText(l.id)?.kind), often = (t: QuestText) => recent.filter((k) => k === t.kind).length;
   const age = (t: QuestText) => s.log.map((l) => l.id).lastIndexOf(t.id) + 1, out: QuestOffer[] = [], kinds = new Set<string>(), maps = new Set<string>(), left = [...(wish ? [wish] : []), ...openPool(c, s)], fresh = new Set(unplayed(p, c, s));
   /** Nach diesem Auftrag bleibt für jeden weiteren Platz etwas Neues übrig: So wird bis zum Boss nichts zum zweiten Mal verlangt */ const open = Math.max(0, needOf(p, c, s) - s.free - (extra ? 0 : 1)), memo = new Map<string, number>(), stock = countKinds([...fresh]);

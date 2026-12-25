@@ -18,7 +18,7 @@ import { setLamp } from '../src/sim/world/doors/archive';
 import { offerBoons } from '../src/sim/world/api';
 import { inlineHelper, threadHelper } from '../server/worker/helper';
 import { usePace } from '../src/data/pace';
-import { act as act_, hearth, huntWay } from '../tests/world.bot';
+import { act as act_, hearth, helm, huntWay } from '../tests/world.bot';
 import { isCold } from '../src/sim/world/cold';
 import { covers } from '../src/sim/world/light';
 import { paths } from '../server/worker/jobs';
