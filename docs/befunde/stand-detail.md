@@ -86,6 +86,7 @@ Größter Wert über Start, bis zu vier Räume und Arena; in Klammern das Mittel
 - **Netze der Szene:** +6 bis +9 MB (Woods quer 27,9 → 36,8, Zuflucht 16,4 → 24,4), je einmal im Arbeitsspeicher und auf der Grafikkarte. Das ist der Preis dafür, dass beim Wechsel nichts nachgeladen wird.
 - **Bauzeit** der Stufen für ein Gebiet: 1,1 s statt 0,9 s (Woods, 276 Modelle), im Helfer und nicht auf dem Hauptfaden.
 - **Rechenzeit der Umgebung** im Lauf mit Zoom: Mitte 0,1 ms, 95 % unter 0,4 ms, wie vorher.
+- **Andere Stufen:** Niedrig rastert jetzt mit 8 statt 11 cm, Hoch bekommt erstmals gröbere Stufen für die Ferne. Niedrig ist nicht eigens gemessen.
 
 ## Wo es wenig bringt
 
