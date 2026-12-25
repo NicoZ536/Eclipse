@@ -72,10 +72,32 @@ Nach dem Sieg über Albrecht kann man am Portal für jedes Gebiet der Haupthandl
 Zusätzliche Tücher hängen in den Kampf- und Siegelräumen, ein Teil der Gegner sind Gegner aus dem Tal, und der Lauf hat eine Morgenaufgabe (`run.early`): ruhen lassen, Tücher
 herunterreißen oder vor dem vollen Sonnenaufgang beim Boss sein. Level wie das Gebiet, mindestens zwei unter den Helden.
 
-## Vorschlag für die Patchnotes
-Fünf Zeilen, höchstens 88 Zeichen, ohne die Geschichte zu verraten. Eintragen soll sie, wer die Etappe freigibt.
-1. Neues Gebiet: das Land im Morgen. Dort geht während eures Laufs die Sonne auf.
-2. Reißt Tücher herunter, öffnet Läden: Im Licht heilt ihr, und Verlorene werden schwach.
-3. Sechs neue Gegner, zwei Bosse, acht Ereignisse und ein neuer Bewohner für die Zuflucht.
-4. 41 neue Fundstücke, darunter drei Einzelstücke und das Set „Der Sommergarten“.
-5. Danach neu am Portal: alte Gebiete am frühen Morgen, mit stärkeren Gegnern und Aufgaben.
+## Das Kapitel
+Das Tal ist ein ganzes Kapitel: fünf Abschnitte und Albrecht, 16 Aufträge, 15 Läufe bis zum Ende. Aufbau, Messwerte und Prüfung: `docs/befunde/kapitel-morgenland.md`.
+
+| Was | Wo |
+|---|---|
+| Aufträge, Texte, Belohnungen | `src/data/chapters/morningland.ts` |
+| Grundrisse `q_morning_*` | `src/sim/world/gen/sections/morningland.ts` |
+| Räume | `src/sim/world/gen/regions/morningland_story.ts`, `morningland_free.ts`; Bausatz `morningland_kit.ts` hängt in jeden Kampf- und Zielraum Tücher oder Läden |
+| Rückwege Aschelande und Wälder | `gen/regions/ashlands_look_morning.ts`, `woods_places/morning.ts` |
+| Morgenzug | `src/data/quests/dawn.ts` |
+| Höhepunkte | `src/data/quests/moments/morningland.ts` |
+| Rastplatz am Start, Garten nach Albrecht | `src/sim/world/morningEnd.ts` |
+| Schlussfilm `m_close` | `src/film/morning.ts`, Kulisse `src/render/film/sets/garden.ts` |
+
+**Eigene Abläufe an den Zielen**
+- **Hell machen** (`beats/daybreak.ts`): Alle Tücher und Läden im Raum müssen zugleich offen sein. Ein Tuchträger hängt sie wieder zu; jeder Treffer unterbricht ihn.
+- **Zur Ruhe bringen** (`beats/lull.ts`): Wer im Schatten fällt, steht einmal wieder auf. Wer im Licht fällt, schläft ein und bleibt liegen.
+- **Morgenzug:** Der Träger mit der Laterne geht voran, solange jemand bei ihm ist. Unterwegs fliegen Tücher über das Licht, an jedem Halt wartet ein anderer Ablauf. Mit jedem, der mitgeht, wird der helle Kreis größer.
+
+**Wo Albrechts Regel geübt wird**
+| Bei Albrecht | geübt in |
+|---|---|
+| alle acht Plätze zugleich hell | Wohin gehen sie alle? · Linns Laterne geht nach Hause · Wer läutet da die ganze Nacht? |
+| er hängt Plätze wieder zu, ein Treffer unterbricht | derselbe Ablauf, dort macht es der Tuchträger |
+| im Licht kämpfen, dort ist er schwach | Zweihundertzwölf Tücher · Drei Stellen ohne Morgen · Maera schläft aus |
+
+**Der Schluss:** Nach Albrecht geht das Tor zum Garten auf. Dort reden Albrecht, Halvar, Edda und Berta miteinander, alle vier stehen sichtbar da, und Linns Laterne wird abgestellt.
+Zurück in der Zuflucht setzt man sich ans Feuer zu Reesa (`vision_sunrise`), dann läuft der Film `m_close` mit Leuten aus allen Kapiteln, dann folgt Linns Bild.
+Jede wichtige Person im Hof hat danach ein letztes Gespräch. Aufträge, Morgenrunden und alles andere bleiben offen.

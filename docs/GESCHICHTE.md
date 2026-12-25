@@ -44,6 +44,8 @@ Tal ganz im Osten mit dem Sommerhaus von Karhaz. Texte: `src/data/npcs/morning.t
 - **Schuld an Linns Tod:** Karhaz hat sie losgeschickt, Albrecht den Tag bestimmt, Halvar gelenkt, Edda ging Holz holen. Jeder glaubt, er allein sei schuld. Ysolde spricht es aus: Es war ein Schneesturm, und alle vier wollten, dass Linn es warm hat.
 - **Reesas Wunsch erfüllt sich:** Von ihrem Stuhl im Hof sieht sie die Sonne erst, wenn sie über die Mauer kommt. Auf dem Hügel über dem Sommerhaus sieht sie den Sonnenaufgang von Anfang an, wie mit sieben Jahren. „Diesmal habe ich richtig hingesehen.“ Das ist der Schlusspunkt; danach kommt keine neue Bedrohung.
 - **Linns Laterne** steht seitdem im Garten des Sommerhauses. Die Helden benutzen einen Nachbau von Brannoc mit demselben Feuer.
+- **Wie das Kapitel dorthin führt:** Reesa will wissen, wohin nachts alle gehen. Was man am Tag herunterreißt, hängt am nächsten Morgen wieder, also muss Mechthild aufhören. Drei aus Albrechts Haushalt haben sich trotzdem erinnert und sitzen eingesperrt. Die Morgenglocke weckt alle, die noch herumirren. Dann trägt Brannoc Linns Laterne voran, und Halvar und Edda gehen mit bis zum Sommerhaus. Erst weil beide vor ihm stehen, sagt Albrecht die Wahrheit.
+- **Der Schluss:** Der Film `m_close` kommt nach dem Bild am Feuer: der Garten mit Linns Laterne, der Hügel mit allen aus der Zuflucht, die Sonne. Danach hat jeder im Hof noch ein Gespräch, das seinen Faden beendet.
 - **Am frühen Morgen:** Ein Teil von Albrechts Dienern ist in die alten Gebiete geflohen und hängt dort Tücher auf. Reesa schickt die Helden vor Sonnenaufgang hin, Wendel sucht die Morgenaufgaben aus.
 
 ## Die Zwischengegner

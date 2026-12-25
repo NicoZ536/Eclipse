@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { import.meta.env.VITE_ETAPPEN = '7'; }); // Etappen 1 bis 7 an, der Rest aus
 import '../src/sim/content';
 import { BOSS_IDS, EXPEDITION_REGIONS, STORY_BOSSES } from '../src/contracts/ids';
+import { CHAPTERS, questText } from '../src/data/chapters';
 import { GOALS } from '../src/data/goals';
 import { LORE } from '../src/data/lore';
 import { HUB_NPCS, NPCS } from '../src/data/npcs';
@@ -27,6 +28,10 @@ describe('Land im Morgen ausgeschaltet', () => {
   it('niemand spricht davon, kein Ziel verlangt es, kein Bild zeigt es', () => {
     for (const n of NPCS) { expect(n.id).not.toBe('guest_shepherd'); for (const l of n.idle) expect(HINT.test(l.text), l.text).toBe(false); for (const t of n.talks) for (const s of Object.values(t.steps)) expect(HINT.test(s.text), `${t.id}: ${s.text}`).toBe(false); }
     expect(HUB_NPCS.flatMap((n) => n.talks).filter((t) => /morning|shepherd|_early/.test(t.id))).toEqual([]); expect(VISIONS.some((v) => v.id === 'vision_sunrise')).toBe(false); expect(GOALS.filter((g) => g.id.startsWith('g_morning') || HINT.test(`${g.name} ${g.desc}`)).map((g) => g.id)).toEqual([]);
+  });
+  it('sein Kapitel gibt es nicht: kein Schritt, kein Auftrag, kein Wunsch, keine Belohnung', () => {
+    expect(CHAPTERS.morningland).toBeUndefined(); const texts = JSON.stringify(CHAPTERS); expect(texts).not.toMatch(HINT); expect(texts).not.toMatch(/"dawn"|morning_|Sonnenhut|Honigbrot|Morgenlied/);
+    for (const id of ['morning_trail', 'morning_lantern', 'morning_albrecht', 'morning_nap', 'morning_glass']) expect(questText(id), id).toBeUndefined();
   });
   it('Wendel zieht nicht ein, selbst wenn ein Spielstand Albrecht schon kennt', () => { const { w } = world({ region: 'hub', setup: { story: ['boss_house_steward'] } }); run(w, 1.2); expect(w.state.interactables.some((i) => i.data.npc === 'guest_shepherd')).toBe(false); });
 });

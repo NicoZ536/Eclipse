@@ -296,3 +296,8 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Verlorener legt sich hin und schläft ein (Seufzer) | befreite Seele, leise |
 | Schritte auf Acker und Stoppeln | Erde |
 | Laute von Albrecht, Mechthild, Wendel und dem Schaf je Stimmung | vorhandene Bosse und Bewohner |
+| Morgenzug: Schritte mit klirrender Laterne, Tuch fliegt über das Licht und wird weggerissen | Umhang, Riemen |
+| Tuchträger hängt ein Tuch auf (Ankündigung, 1 bis 2 s) · alle Plätze sind hell (kurzer, heller Mehrklang) | Umhang · Sonnenaufgang |
+| Verlorener steht im Schatten wieder auf · schläft im Licht ein | Erwecken · befreite Seele |
+| Höhepunkte der 16 Aufträge: durchgehendes Pferd, Pfiff, rollende Äpfel, auffliegende Krähen, reißendes Glockenseil, klirrende Klingelschnüre, ein Haus voller Schnarcher | Wagen, Ruf, Fass, Raben, Kette, Glocke, Seelenlicht |
+| Film `m_close`: Laterne wird abgestellt, viele Schritte im Gras, die Sonne geht auf | Lichtpunkt, Schritte auf Erde, befreite Seele |

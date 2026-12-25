@@ -1,6 +1,6 @@
 /**
  * Zur Ruhe bringen (Land im Morgen): Wer hier im Schatten fällt, steht nach einem Augenblick wieder auf. Ruhe findet ein Verlorener nur im Tageslicht. Man lockt sie also auf helle Plätze und kämpft dort.
- * Ein zweites Mal steht keiner auf, damit es auch ohne Licht ein Ende hat. Dieselbe Regel gilt für Albrechts Diener (sim/ai/bosses/house_steward).
+ * Ein zweites Mal steht keiner auf, damit es auch ohne Licht ein Ende hat. Das übt, was Albrecht am Ende prüft (sim/ai/bosses/house_steward): erst hell machen, dann im Licht kämpfen.
  */
 import type { Actor } from '../../../contracts/sim';
 import { playAnim } from '../../../sim/combat/actions';
