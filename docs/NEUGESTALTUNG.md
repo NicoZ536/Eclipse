@@ -177,7 +177,7 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 | Wächter, Körper | 68.176 | 7.999 / 5.399 / 2.980 | 146,0 kB | 69 kB |
 | Wächter, gegossen | 163.356 | 7.908 / 5.356 / 2.988 | 137,4 kB | – |
 | Verfluchter Ritter | 52.316 | 4.999 / 2.590 / 1.699 | 102,7 kB | 47 kB |
-| Hund mit Skelett | 82.452 | 4.998 / 2.600 / 1.700 | 88,9 kB | – |
-| Wächter in T-Pose, mit Skelett | 176.632 | 7.882 / 5.350 / 2.988 | 142,0 kB | – |
+| Hund mit Skelett | 82.452 | 4.998 / 2.600 / 1.700 | 88,8 kB | – |
+| Wächter in T-Pose, mit Skelett | 176.632 | 7.882 / 5.350 / 2.988 | 141,8 kB | – |
 | Großschwert | 20.592 | 840 / 798 / 566 | 8,8 kB | – |
 | Brunnen | 55.696 | 3.000 / 1.500 / 697 | 43,7 kB | – |
