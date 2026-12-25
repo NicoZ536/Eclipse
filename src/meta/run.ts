@@ -90,6 +90,11 @@ export function visiting(p: ProfileSave, run: Pick<RunState, 'regionId' | 'diffi
 }
 /** Stehen im eigenen Türen-Kapitel vor der letzten Tür noch andere aus? */
 const early = (p: ProfileSave): boolean => { const v = chapterView(p, 'doors'); return !!v && v.stage < v.stages.length; };
+/** Wer auf der Kette nur mitreist, hat Frauke und Arnulf noch vor sich: Ihr Sieg zählt erst mit dem eigenen Schritt. Allein auf höherem Grad gilt er wie überall. */
+function ownSmiths(p: ProfileSave, run: RunState) {
+  const v = chapterView(p, 'skychain'), s = p.story.chapters?.skychain?.stage ?? 0; if (!v || counter(p, 'chain_first') || (!run.quest && run.difficulty !== 'wanderer' && canEnter(p, 'skychain', run.difficulty))) return;
+  if (s < v.stages.length) delete p.story.flags.boss_chain_father; if (s < 1 || (s === 1 && run.quest?.id !== 'chain_frauke')) delete p.story.flags.boss_chain_daughter;
+}
 /** Verbucht einen Bosssieg. Der erste je Schwierigkeitsgrad bringt besondere Beute im Rahmen dessen, was dort auch sonst fällt. */
 function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: Exclude<BossId, MiniBossId>, on: DifficultyId): { bonus: Cost; item: ItemInstance; /** Erfahrung für die geschaffte Etappe */ xp: number } | null {
   const before = p.story.bosses[boss], d = level(on), stage = !!GRIT[run.regionId] && before === undefined; if (before !== undefined && level(before) >= d) return null;
@@ -122,16 +127,17 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   const fell = bossFell(p, run, victory), home = chapterFor(run);
   // Wer nur mitreist, hat das Jägerhaus noch vor sich, wie bei den Bossen: Jorid wartet, bis die sieben anderen Türen offen sind
   if (home === 'doors' && run.doors?.includes('lodge') && early(p)) delete p.story.flags.door_lodge;
-  const closed = chapterView(p, home)?.done ?? true;
+  /* Die Merker der Schmiede stehen schon im Stand, bevor der Lauf abgerechnet ist: Dort sagt es der Zähler */ const closed = home === 'skychain' && pace().chapters && run.quest ? !!counter(p, 'chain_first') : chapterView(p, home)?.done ?? true;
   if (fell && visiting(p, run)) { c.stats.bosses++; delete p.story.flags[`boss_${fell.boss}`]; } // Lohn und Zähler ja, der eigene Sieg samt besonderer Beute steht noch aus
   else if (fell) {
     const first = creditBoss(p, c, run, fell.boss, fell.on); c.stats.bosses++;
     if (first) { Object.assign(kept, addCost(kept, first.bonus)); rescued.push(first.item); extra = first.xp; unlocked.push(`Erster Sieg auf ${DIFFICULTY_NAME[fell.on]}: besondere Beute`); }
     if (!pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); // im neuen Tempo erst nach der Erfahrung, sie zählt dort mit
   }
+  if (run.regionId === 'skychain') ownSmiths(p, run);
   const climb = bookClimb(p, run, victory); if (climb) { Object.assign(kept, addCost(kept, climb.gift)); if (climb.climb.record) unlocked.push(`Neue Bestmarke: ${climb.climb.height} ${climb.climb.height === 1 ? 'Glied' : 'Glieder'}`); if (climb.climb.gift) unlocked.push('Kette des Tages: Tageslohn erhalten'); }
-  // Die Kette hat keinen Boss am Ende: Als geschafft gilt sie mit dem ersten Sieg über beide Schmiede
-  if (run.climb && !counter(p, 'chain_first') && SMITH_IDS.every((s) => p.story.flags[`boss_${s}`])) {
+  // Die Kette hat keinen Gebietsboss: Als geschafft gilt sie mit dem ersten Sieg über beide Schmiede
+  if (run.regionId === 'skychain' && !counter(p, 'chain_first') && SMITH_IDS.every((s) => p.story.flags[`boss_${s}`])) {
     count(p, 'chain_first'); extra = stageXp(c); unlocked.push('Beide Schmiede besiegt: besondere Beute');
     rescued.push(generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(Regions.get(run.regionId).level, c.level)) + 1, classId: c.classId, rarity: 'legendary', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source], fit: wantsOf(c).traits, plain: wantsOf(c).plain }));
   }

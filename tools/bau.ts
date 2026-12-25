@@ -54,7 +54,8 @@ export function withoutTalks(): Plugin {
 const TEXT = "'(?:[^'\\\\\n]|\\\\.)*'", SAID = new RegExp(`\\b((?:why|won|then|call|done|line|goal|fell|retry): )${TEXT}`, 'g'), SAID_LISTS = new RegExp(`\\b((?:found|talk): )\\[(?:\\s*${TEXT},?)*\\s*\\]`, 'g');
 
 /**
- * Auch alle übrigen Sätze unter `src/data` (Ereignisse, Bosse, Rückblicke, Fundstücke) liest beim Kartenbau niemand. Ein Satz ist hier ein Text ab 30 Zeichen mit Leerzeichen: Kennungen und Knopfbeschriftungen sind kürzer.
+ * Auch alle übrigen Sätze unter `src/data` (Ereignisse, Bosse, Rückblicke, Fundstücke) und die Ansagen der Regeln unter `src/sim` liest beim Kartenbau niemand. Ein Satz ist hier ein Text ab 30 Zeichen mit Leerzeichen, auch einer mit eingesetzten Werten: Kennungen und Knopfbeschriftungen sind kürzer.
+ * `src/sim/world/gen` bleibt, wie es ist: Dort sind lange Texte Grundrisse.
  * Fehlermeldungen bleiben stehen. Dass die Karten gleich bleiben, prüft `tests/laden.test.ts` am gebauten Helfer.
  */
 export function withoutTales(): Plugin {
@@ -63,10 +64,11 @@ export function withoutTales(): Plugin {
   return {
     name: 'helfer-ohne-erzaehltexte', apply: 'build', enforce: 'post',
     transform(code, id) {
-      if (!/\/src\/data\/.*\.ts$/.test(id)) return null; const cuts: [number, number][] = [];
+      if (!/\/src\/(?:data|sim(?!\/world\/gen\/))\/.*\.ts$/.test(id)) return null; const cuts: [number, number][] = [];
       const walk = (n: unknown): void => {
-        if (Array.isArray(n)) { n.forEach(walk); return; } if (!n || typeof n !== 'object') return; const o = n as Node; if (o.type === 'NewExpression' || o.type === 'ImportDeclaration') return;
+        if (Array.isArray(n)) { n.forEach(walk); return; } if (!n || typeof n !== 'object') return; const o = n as Node; if (o.type === 'NewExpression' || o.type === 'ImportDeclaration' || o.type === 'TaggedTemplateExpression') return;
         if (o.type === 'Property' && !o.computed) { if (!SHOWN.has(String((o.key as Node).name ?? (o.key as Node).value))) walk(o.value); return; } if (o.type === 'Literal' && typeof o.value === 'string' && o.value.length >= 30 && o.value.includes(' ')) { cuts.push([o.start!, o.end!]); return; }
+        if (o.type === 'TemplateLiteral') { const said = (o.quasis as { value: { raw: string } }[]).map((q) => q.value.raw).join(''); if (said.length >= 30 && said.includes(' ')) { cuts.push([o.start!, o.end!]); return; } }
         for (const k in o) if (k !== 'type') walk(o[k]);
       };
       walk(this.parse(code)); if (!cuts.length) return null; let out = '', at = 0; for (const [a, b] of cuts.sort((x, y) => x[0] - y[0])) { out += `${code.slice(at, a)}''`; at = b; } return { code: out + code.slice(at), map: null };

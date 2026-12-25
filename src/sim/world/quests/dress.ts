@@ -345,6 +345,34 @@ const VIGNETTES: Record<string, Vignette> = {
   sands_polishing: set([G.shallow, 2.8], [['reeds', 2.4, -0.9], ['reeds', -2.6, 0.2], ['barrel', 2.6, 0.5, 0, 0.8]]),
   sands_handles: set([G.dirt, 3], [['log', -2.7, -1.4, 0.1, 0.9, 1], ['log', -2.6, -2.3, 0.05, 0.85, 1], ['stump', 2.4, -1.2, 0, 0.9], ['stump', 3, -0.2, 1, 0.7], ['fern', 1.2, -2]]),
   sands_colors: set([G.slab, 2.7], [['urn', -1.8, -0.7, 0, 0.9], ['urn', -1.2, -1.5, 1, 0.8], ['easel', 2.2, -1, -0.4], ['rubble', 1.4, -1.9, 0, 0.7]]),
+
+  // ------------------------------------------------------------ Die Kette hinauf
+  /** Hier wurde eben noch geschmiedet: Amboss, Zange und Späne neben dem neuen Glied */
+  chain_tracks: (s, n) => { s.paint(2.8, n === 2 ? G.ash : G.stone, 0.6, 0, -0.3); s.put('anvil', -2.2, -1, 0.4, { scale: 0.9 }); s.put('barrel', 2.3, -1.2, 0, { scale: 0.9 }); s.put(n === 1 ? 'weapon_rack' : 'chain_link', 0.3, -2.5, 0.2, { scale: n === 1 ? 1 : 0.7 }); },
+  /** Blasebalg und Kohlen: Das Schloss wird warm gehalten */
+  chain_frauke: set([G.stone, 2.8], [['chain_pillar', -2.5, -1.2, 0.3], ['chain_pillar', 2.5, -1.2, -0.3], ['barrel', 3.1, 0.1, 0, 0.8]], ['brazier', 0, -2.4, 0, 0.9]),
+  /** Lesepult und Bänke: Hier wird jeden Abend der Zettel vorgelesen */
+  chain_foreman: set([G.wood, 2.9], [['lectern', 0, -1.8], ['garden_bench', -2.4, -0.6, 1.1], ['garden_bench', 2.4, -0.6, -1.1], ['banner_torn', 1.5, -2.6, -0.1]]),
+  /** Sortiertisch der Poststelle, daneben Fächer, in die nie jemand etwas gelegt hat */
+  chain_letters: set([G.wood, 2.7], [['table', 2.4, -1, 0.3, 0.9], ['bookshelf', -2.4, -1.2, 0.25, 0.9], ['book_pile', 1.6, -2, 0.3, 0.8]], ['candles', -1.7, 0.4]),
+  /** Gräber der Gesellen, dann ein Glied des Urgroßvaters, zuletzt das Joch */
+  chain_home: (s, n) => {
+    s.paint(2.9, n ? G.stone : G.dirt, 0.5, 0, -0.3); for (const k of [-1, 1]) s.put(n === 0 ? 'gravestone' : 'chain_pillar', k * 2.2, -1, -k * 0.15, { scale: n ? 0.9 : 1 });
+    if (n === 0) { s.put('gravestone', -0.9, -2.2, 0.05); s.put('gravestone', 1, -2.3, -0.06); s.put('candles', 1.5, 0.5, 0, { light: false }); } else s.put(n === 1 ? 'anvil' : 'banner', 0, -2.4, 0, { scale: 0.9 });
+  },
+  /** Gestapeltes Holz unter dem Dach; am dritten Ziel ein Kreis zum Sitzen */
+  chain_break: (s, n) => { s.paint(2.8, G.dirt, 0.6, 0, -0.3); if (n === 2) { s.put('log', -3, 0.3, 0.5, { scale: 0.7, variant: 0 }); s.put('log', 3, 0.2, -0.5, { scale: 0.7, variant: 0 }); s.put('bell_frame', 0, -3.2, 0, { scale: 0.8 }); return; } s.put('woodpile', -2.3, -1.3, 0.2); s.put('stump', 2.2, -1, 0, { scale: 0.8 }); s.put('barrel', 1.3, -2, 0, { scale: 0.8 }); },
+  /** Eine Pritsche, ein Napf und Striche an der Wand */
+  chain_crew: set([G.stone, 2.8], [['straw_mat', -3.2, -0.6, 0.3, 0.8], ['bones', 1.6, 0.8], ['urn', 1.9, -0.9, 0, 0.8], ['chain_pillar', 0, -2.3, 0, 0.9]], ['torch', 2.6, -1.6]),
+  chain_night: (s) => { s.paint(3.1, G.corrupted, 1.2, 0, -0.2); arc(s, 'crystal_violet', 4, 2.5, { scale: 0.55 }); s.put('chain_link', 0, -3.1, 0.3, { scale: 0.8 }); s.put('bones', 1.3, 1.1); },
+  /** Regalreihe voller Kisten, davor die Waage */
+  chain_rivets: set([G.stone, 2.8], [['crate', -2.2, -1.2, 0.2], ['crate', -2.8, -0.3, 0.7, 0.8], ['barrel', 2.2, -1.2], ['barrel', 2.8, -0.4, 0, 0.8], ['archive_shelf', 0, -2.6, 0, 0.85]]),
+  /** Was vom letzten Haltering übrig ist */
+  chain_worm: set([G.dirt, 3], [['chain_link', -2.3, -1, 0.7, 0.6], ['rubble', 2.2, -1.2], ['rubble', -1.3, -2, 1, 0.8], ['bones', 1.4, 0.8], ['chain_link', 2.9, 0.1, 1.6, 0.45]]),
+  /** Zeichentisch, Modelle und Tinte in der alten Werkstatt */
+  chain_workshop: set([G.wood, 2.7], [['drafting_table', -2.4, -1, 0.4, 0.9], ['book_pile', 2, -0.9, 0.3], ['chain_link', 0.4, -2.4, 0.3, 0.5]], ['candles', 1.6, 0.4]),
+  /** Ein Mast im Wind und Tariks Putzeimer */
+  chain_lanterns: set([G.stone, 2.6], [['fence', -2.2, -1.2, 0.2, 0.9], ['fence', 2.2, -1.2, -0.2, 0.9], ['barrel', 1.6, 0.5, 0, 0.6], ['crate', -1.7, 0.4, 0.4, 0.6]]),
 };
 export const hasVignette = (id: string) => id in VIGNETTES;
 /** Setzt die Szene von Ziel `n` und hält den Platz davor frei. */

@@ -1,4 +1,5 @@
 /** Laufzeit der Heimatbasis: Trainingspuppen und Neuigkeiten der Bewohner. */
+import { markFlag } from '../../data/climb';
 import { CAPTAIN_IDS, DOOR_IDS, EXPEDITION_REGIONS, type BuildingId, type DoorId, type PropKind, type RegionId, SMITH_IDS } from '../../contracts/ids';
 import { CHAIN_READY, HUNTS_READY } from '../../data/stages';
 import { npcById } from '../../data/npcs/book';
@@ -84,7 +85,7 @@ function pointTheWay(w: World) {
   const to = w.state.interactables.find((i) => (fire ? i.kind === 'campfire' && !!i.data.hub : npc ? i.kind === 'npc' && i.data.npc === npc : board ? i.kind === 'hunt_board' : i.kind === 'building' && i.data.building === (build?.[0] ?? 'portal')));
   const mornings = done && w.players.some((p) => { const k = storyOf(w, p.id); return k.has('talk_veyra_early') && EARLY_REGIONS.some((id) => !k.has(earlyFlag(id))); });
   const doors = who || build || hunt || next || board?.npc ? null : doorLine(w); /* Vor dem Jagdbrett und allem, was danach kommt */
-  run.objective = doors ? doors : ask ? 'Sprecht mit Reesa am Portal' : fire ? 'Setzt euch ans Feuer' : next1 ? next1[1] : build ? build[1] : hunt ?? board?.text ?? (early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${inTo(next.id)}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${inTo(next.id)}` : climb ? (w.players.every((p) => SMITH_IDS.every((s) => !storyOf(w, p.id).has(`boss_${s}`))) ? 'Geht durch das Portal und steigt die Kette hinauf' : 'Steigt die Kette hinauf bis zu Arnulf am zweiten Amboss') : mornings ? 'Wählt am Portal ein altes Gebiet „Am frühen Morgen“' : 'Geht durch das Portal und besiegt die Bosse noch einmal');
+  run.objective = doors ? doors : ask ? 'Sprecht mit Reesa am Portal' : fire ? 'Setzt euch ans Feuer' : next1 ? next1[1] : build ? build[1] : hunt ?? board?.text ?? (early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${inTo(next.id)}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${inTo(next.id)}` : climb ? questLine(w, 'skychain') ?? (w.players.every((p) => SMITH_IDS.every((s) => !storyOf(w, p.id).has(`boss_${s}`))) ? 'Geht durch das Portal und steigt die Kette hinauf' : 'Steigt die Kette hinauf bis zu Arnulf am zweiten Amboss') : mornings ? 'Wählt am Portal ein altes Gebiet „Am frühen Morgen“' : /* bis zur ersten Höhenmarke (data/climb) */ CHAIN_READY && openWay(w, 'skychain') && w.players.some((p) => !storyOf(w, p.id).has(markFlag('rope'))) ? 'Geht durch das Portal und steigt die Kette hinauf' : 'Geht durch das Portal und besiegt die Bosse noch einmal');
   if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 

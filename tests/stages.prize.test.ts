@@ -1,6 +1,6 @@
 /** Lohn und Härte der Etappen nach Kapitel 5: erster Sieg, gezielter Fund am Ziel, Gegner. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { hero, loot, runState } from './meta.helpers';
+import { chainDone, hero, loot, runState } from './meta.helpers';
 import { spec } from './helpers';
 import { CLASS_IDS, SMITH_IDS, type RegionId } from '../src/contracts/ids';
 import type { ItemInstance } from '../src/contracts/meta';
@@ -30,7 +30,7 @@ describe('Erster Sieg', () => {
   });
   it('die Bosse der Kapitel geben auf freier Expedition dasselbe wie bisher', () => { const { p, c } = hero({ level: 21 }); p.story.bosses[Regions.get('citadel').boss!] = 'wanderer'; /* Kapitel geschafft, erster Sieg im nächsten Grad */ const a = A.applyRunResult(p, c, runState({ region: 'citadel', difficulty: 'veteran', cleared: 9, time: 900 }), loot(), true); expect(a.itemsKept.map((i) => i.rarity)).toEqual(['epic']); expect(a.xpGained).toBe(0); });
   it('die Kette zählt mit dem ersten Sieg über beide Schmiede, genau einmal und auch nach einer Niederlage', () => {
-    const { p, c } = hero({ level: 29 }), climb = { height: 7, burdens: [], rest: false, smiths: 1 } as never, go = (win: boolean) => A.applyRunResult(p, c, { ...runState({ region: 'skychain', difficulty: 'wanderer', cleared: 7, time: 400 }), climb }, loot(), win);
+    const { p, c } = hero({ level: 29 }); chainDone(p, false); const climb = { height: 7, burdens: [], rest: false, smiths: 1 } as never, go = (win: boolean) => A.applyRunResult(p, c, { ...runState({ region: 'skychain', difficulty: 'wanderer', cleared: 7, time: 400 }), climb }, loot(), win);
     p.story.flags[`boss_${SMITH_IDS[0]}`] = 1; expect(go(true).itemsKept).toEqual([]); p.story.flags[`boss_${SMITH_IDS[1]}`] = 1; const a = go(false); expect(a.itemsKept.map((i) => i.rarity)).toEqual(['legendary']); expect(a.xpGained).toBeGreaterThan(0); expect(go(true).itemsKept).toEqual([]);
   });
 });

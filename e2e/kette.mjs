@@ -1,6 +1,6 @@
 /**
  * Ein ganzer Aufstieg über die echte Touch-Oberfläche, mit laufenden Bildern: Portal, Wahl des Aufstiegs, Glieder, Bolzen, Schmiede, Rastplätze, Last, Heimkehr, Ergebnis.
- * node e2e/kette.mjs <ordner> [--size 393x852] [--dpr 2] [--cls guardian] [--quality medium] [--level 24] [--takt 6] [--ziel 10] [--tag]
+ * node e2e/kette.mjs <ordner> [--size 393x852] [--dpr 2] [--cls guardian] [--quality medium] [--level 24] [--takt 6] [--ziel 10] [--tag] [--best 22 (Bestmarke, für die Höhenmarken)]
  * `--ziel`: Höhe, ab der am Rastplatz heimgekehrt wird; `--tag`: Kette des Tages. Kämpfe werden nach echten Angriffen verkürzt (solo/play.mjs).
  */
 import { mkdirSync } from 'node:fs';
@@ -26,17 +26,18 @@ class Climber extends Quest {
   }
   async use() {
     const f = await this.t.find('.t-pill.on'), text = f?.free ? await this.page.evaluate(() => document.querySelector('.t-pill').innerText.split('\n')[0]) : ''; if (/Heimkehren/.test(text) && ((await climb())?.h ?? 0) < target) return false;
+    if (/Kurbel|Sperre|Wasser|Karren/.test(text)) { await this.t.touch('touchStart', 2, f.x, f.y); await wait(1800); await this.t.touch('touchEnd', 2); this.seen.used.push(text); return true; }
     if (/Bolzen/.test(text)) { const loose = () => this.page.evaluate(() => window.__app.session.state.interactables.filter((i) => i.kind === 'chain_bolt' && i.data.on && i.state === 2).length), was = await loose(), end = Date.now() + 15000; await this.t.touch('touchStart', 2, f.x, f.y); /* 1,6 s Spielzeit: auf langsamen Rechnern dauert das länger */ while ((await loose()) === was && Date.now() < end) await wait(150); await this.t.touch('touchEnd', 2); this.seen.used.push('Bolzen'); await wait(200); return true; } return super.use();
   }
 }
 try {
   const t = await Thumbs.on(page); await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`); await until(() => window.__app?.screen === 'title');
-  await page.evaluate(([cls, level, quality]) => {
+  await page.evaluate(([cls, level, quality, best]) => {
     const app = window.__app; app.createCharacter('Probe', cls); app.updateSettings((s) => { s.quality = quality; }); const p = app.profile, c = app.character; c.level = +level; p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'skychain'];
-    for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'light_keeper']) { p.story.flags[`boss_${b}`] = 1; p.story.bosses[b] = 'wanderer'; } for (const b in p.hub.buildings) p.hub.buildings[b] = 1; app.enterHub();
-  }, [opt('cls', 'guardian'), opt('level', '24'), opt('quality', 'medium')]);
+    for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'light_keeper']) { p.story.flags[`boss_${b}`] = 1; p.story.bosses[b] = 'wanderer'; } for (const b in p.hub.buildings) p.hub.buildings[b] = 1; /* Das Kapitel ist gespielt: Erst danach gibt es den freien Aufstieg */ (p.story.chapters ??= {}).skychain = { stage: 5, free: 0, have: 0, fails: 0, n: 12, log: [] }; for (const b of ['chain_father', 'chain_daughter']) p.story.flags[`boss_${b}`] = 1; if (+best) p.story.climb = { best: +best }; app.enterHub();
+  }, [opt('cls', 'guardian'), opt('level', '24'), opt('quality', 'medium'), opt('best', '0')]);
   await until(() => window.__app.session?.state.run.phase === 'hub'); await wait(1500); await shot('zuflucht');
-  await page.evaluate(() => window.__app.emit('panel', 'portal')); await wait(1500); await t.tap('[data-pick="skychain"]', undefined, { ms: 12000 }).catch(() => page.evaluate(() => document.querySelector('[data-pick="skychain"]').click())); await wait(900); if (day) { await t.tap('[data-fk="asc-day"]'); await wait(600); } await shot('portal'); await t.tap('[data-fk="go"]', undefined, { ms: 12000 });
+  await page.evaluate(() => window.__app.emit('panel', 'portal')); await wait(1500); /* stehen noch Türen aus, öffnet das Portal in Gunnars Buch */ await page.evaluate(() => document.querySelector('[data-fk="tab-map"]')?.click()); await wait(900); await t.tap('[data-fk="rg-skychain"]', undefined, { ms: 12000 }).catch(() => page.evaluate(() => document.querySelector('[data-fk="rg-skychain"]').click())); await wait(900); if (day) { await t.tap('[data-fk="asc-day"]'); await wait(600); } await shot('portal'); await t.tap('[data-fk="go"]', undefined, { ms: 12000 });
   await until(() => window.__app.session?.state.run.phase === 'active' && window.__app.session.state.spec.regionId === 'skychain'); await wait(3000); await shot('ankunft'); console.log('Aufstieg:', JSON.stringify(await page.evaluate(() => { const { seed, climb: c, difficulty } = window.__app.session.state.spec; return { seed, climb: c, difficulty }; })));
   const watch = setInterval(async () => { const c = await climb(); if (!c) return; for (const k of ['drawCalls', 'triangles']) peak[k] = Math.max(peak[k], c[k] ?? 0); const key = c.pull ? `zug${c.h}` : c.boss || (c.bolts ? `bolzen${c.h}` : c.rest ? `rast${c.h}_${c.burdens.replace(/,/g, '-')}` : ''); if (key && key !== last) { last = key; await shot(key); } }, 250), beat = setInterval(() => shot('lauf'), +opt('takt', '6') * 1000);
   /* Niemand fällt, aber der Zug der Kette wirkt: nur das Leben füllt sich auf */ const guard = setInterval(() => page.evaluate(() => { const w = window.__app.session?.world; if (w?.state.run.phase === 'active') for (const h of w.heroes) if (!h.dead) h.hp = h.stats.maxHp; }).catch(() => {}), 200);

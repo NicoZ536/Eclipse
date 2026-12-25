@@ -2,13 +2,14 @@
 import type { Site } from '../sites';
 import { ASHLANDS } from './ashlands';
 import { DOOR_SECTIONS } from './doors';
-import { DOORS_READY, FROST_READY, HUNTS_READY, LIGHT_READY } from '../../../../data/stages';
+import { CHAIN_READY, DOORS_READY, FROST_READY, HUNTS_READY, LIGHT_READY } from '../../../../data/stages';
 import { CITADEL } from './citadel';
 import { FROSTCROWN } from './frostcrown';
 import { HUNTS } from './hunts';
 import { SANDS } from './lightsands';
 import { SANCTUM } from './sanctum';
+import { SKYCHAIN } from './skychain';
 import { VALTHERIS } from './valtheris';
 import { WOODS } from './woods';
 
-export const SECTIONS: Site[] = [...WOODS, ...VALTHERIS, ...SANCTUM, ...ASHLANDS, ...CITADEL, ...(FROST_READY ? FROSTCROWN : []), ...(DOORS_READY ? DOOR_SECTIONS : []), ...(HUNTS_READY ? HUNTS : []), ...(LIGHT_READY ? SANDS : [])];
+export const SECTIONS: Site[] = [...WOODS, ...VALTHERIS, ...SANCTUM, ...ASHLANDS, ...CITADEL, ...(FROST_READY ? FROSTCROWN : []), ...(DOORS_READY ? DOOR_SECTIONS : []), ...(HUNTS_READY ? HUNTS : []), ...(LIGHT_READY ? SANDS : []), ...(CHAIN_READY ? SKYCHAIN : [])];

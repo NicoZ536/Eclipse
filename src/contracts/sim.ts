@@ -290,6 +290,7 @@ export interface RunState {
   /** Strahl des Leuchtturms, siehe BeamState; fehlt, wo keiner steht */ beam?: BeamState;
   /** Wüste: gedrehte Kurbeln; ist jemand ganz überhitzt (Stufe 5)? */ cranks?: number; scorched?: boolean;
   /** Die Kette hinauf, siehe ClimbState */ climb?: ClimbState;
+  /** Auftrag auf der Kette: Sie zieht an, wie ClimbState.pull */ pull?: ClimbState['pull'];
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
   /** nur bei Aufträgen */ quest?: QuestState;
@@ -304,6 +305,7 @@ export interface ClimbState {
   /** steht die Gruppe am Rastplatz? */ rest: boolean;
   /** Die Kette zieht an: Richtung des Zugs und Weltzeit des Rucks; fehlt, solange sie ruht */ pull?: { dir: number; at: number };
   /** besiegte Schmiede in diesem Aufstieg */ smiths: number;
+  /** Strecke, auf der die Gruppe gerade ist (data/climb) */ route?: string;
   /** nur in der Abrechnung: So hoch war die Gruppe schon, als dieser Spieler dazukam. `height` zählt dann ab dort */ from?: number;
 }
 /** Fahrt über das Nebelmeer. `turn` = Zeitpunkt (time) des nächsten Gezeitenwechsels */

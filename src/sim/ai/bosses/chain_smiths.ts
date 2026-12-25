@@ -1,4 +1,5 @@
 /** Frauke und Arnulf. Beide ziehen an der Kette: Haben sich alle Helden festgehalten, reißt es den Schmied um. */
+import { pullOf } from '../../world/climb/pull';
 import { defineBoss, every, expose, force, type Boss } from './core';
 
 /** So lange liegt der Schmied offen, wenn sich alle festgehalten haben */ export const DAZED = 4;
@@ -9,7 +10,7 @@ function afterTug(b: Boss, chase: string | null) {
   else if (chase && b.t !== a) force(b, chase);
 }
 /** Zwischen zwei eigenen Zügen hält der Schmied nie länger still als `sec`. */
-const due = (b: Boss, sec: number) => b.phase > 1 && !b.w.state.run.climb?.pull && every(b, 'tug', sec, 6);
+const due = (b: Boss, sec: number) => b.phase > 1 && !pullOf(b.w) && every(b, 'tug', sec, 6);
 
 defineBoss({
   id: 'chain_daughter', keep: 1.6, rest: [[0.9, 1.5], [0.7, 1.2], [0.5, 1]], speed: [1, 1.1, 1.2], arena: [0, 0, 0], eclipse: [0, 0, 0],

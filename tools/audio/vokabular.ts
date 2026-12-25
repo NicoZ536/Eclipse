@@ -133,7 +133,7 @@ const KIT_OF: Record<string, string[]> = {
 
 /** Eine Zone läuft einmal ganz durch: Vorwarnung, Einschlag, Dauer, Ende. */
 function zones(sim: Sources): Row[] {
-  const looks = collect(/* die Kapitel nennen Requisiten, keine Flächen */ Object.fromEntries(Object.entries(sim).filter(([f]) => !/chapters|quests/.test(f))), /look: ?'([a-z_]+)'/g, /look: \w+ \? '([a-z_]+)'/g, /look: \w+ \? '[a-z_]+' : '([a-z_]+)'/g), skip = new Set(['emerge', 'summon', 'portal', 'none', 'hidden', 'trunk', 'thorns', 'portcullis', 'cross', 'veil', 'fire', 'barrel', 'crate', 'urn']), shots = SHOTS(sim), out: Row[] = [];
+  const looks = collect(/* die Kapitel und die Strecken der Kette nennen Requisiten, keine Flächen */ Object.fromEntries(Object.entries(sim).filter(([f]) => !/chapters|quests|climb\/links|data\/climb/.test(f))), /look: ?'([a-z_]+)'/g, /look: \w+ \? '([a-z_]+)'/g, /look: \w+ \? '[a-z_]+' : '([a-z_]+)'/g), skip = new Set(['emerge', 'summon', 'portal', 'none', 'hidden', 'trunk', 'thorns', 'portcullis', 'cross', 'veil', 'fire', 'barrel', 'crate', 'urn']), shots = SHOTS(sim), out: Row[] = [];
   for (const [look, from] of [...looks].sort(([a], [b]) => a.localeCompare(b))) {
     if (skip.has(look) || shots.has(look)) continue; const files = [...from].join(), id = look === 'seal' ? 'fallen_guardian' : files.match(/bosses\/(\w+)/)?.[1], b = id && BOSS_IDS.includes(id as never) ? boss(id) : undefined, foes = /enemies|bosses|midbosses|elites|regional|trials/.test(files), x = new Bench(player(), [b ?? actor(9)]); if (b) x.state.run.bossId = 9;
     const z: any = { id: 7, look, x: 2.5, z: 0, rot: 0, t: 0, arm: 1, life: 2, team: foes ? 'foes' : 'heroes', ownerId: foes ? 9 : 1, shape: { k: 'circle', r: 2.5 }, element: 'physical', tags: [], mem: {} };

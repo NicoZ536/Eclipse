@@ -10,5 +10,6 @@ import './frostcrown_story';
 import './hunts';
 import './lightsands';
 import './sanctum';
+import './skychain';
 import './valtheris';
 import './woods';

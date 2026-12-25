@@ -28,6 +28,7 @@ export interface Beat {
   /** Fortschritt als Zahl von 0 bis 90. Zieht als Einziges mit um, alles in `mem` beginnt drüben neu */ step: number;
   /** Jagd: Kennung der Beute, sonst 0. Der Ablauf stellt dann keine eigenen Wellen, sondern gestaltet nur das Gelände */ quarry: number;
   mem: Record<string, any>;
+  /** nur im Aufstieg ohne Ende (climb/links): Trupps kommen aus einem eigenen Würfel mit dieser Zahl, dazu mehr Gegner und Eliten durch Lasten */ deal?: { n: number; crowd: number; chiefs: number };
 }
 export interface BeatDef {
   /** Kartenbau: Dinge aufstellen, am besten mit `beatThing` und `spots` */ place?(p: BeatPlan): void;
@@ -109,10 +110,13 @@ export function updateBeats(w: World, dt: number) {
   const q = questOf(w); for (const b of memo(w)) {
     if (!b) continue; if (b.phase === 'done') { defOf(b).after?.(w, b, dt); continue; } if (q.complete || q.marks[b.n]?.done) { endBeat(w, b, true); continue; }
     if (b.phase === 'wait') { fromBehind(w, b); if (!preyAt(q.kind, b.n) && w.players.some((p) => w.isAlive(p) && inRoom(b.room, p, defOf(b).near ?? -1))) startBeat(w, b); continue; }
-    b.t += dt; const d = defOf(b); d.update?.(w, b, dt); if ((b.phase as Beat['phase']) === 'done' || !d.help) continue;
-    // Allein: Der Begleiter packt mit an. In Gruppen teilen sich die Spieler die Aufgaben.
-    const c = w.players.length < 2 ? freeCompanion(w) : undefined, to = c && inRoom(b.room, c, 6) ? d.help(w, b, c) : null; if (c && to) order(c, to.x, to.z);
+    tickBeat(w, b, dt);
   }
+}
+/** Ein Takt eines laufenden Ablaufs. Allein packt der Begleiter mit an, in Gruppen teilen sich die Spieler die Aufgaben. */
+export function tickBeat(w: World, b: Beat, dt: number) {
+  b.t += dt; const d = defOf(b); d.update?.(w, b, dt); if (b.phase === 'done' || !d.help) return;
+  const c = w.players.length < 2 ? freeCompanion(w) : undefined, to = c && inRoom(b.room, c, 6) ? d.help(w, b, c) : null; if (c && to) order(c, to.x, to.z);
 }
 /** Auf Rundkarten kommt man auch von der anderen Seite an die Sperre: Wer schon an einem späteren Ziel war oder dahintersteht, findet sie offen. Niemand muss umkehren. */
 function fromBehind(w: World, b: Beat) { const past = memo(w).some((o) => !!o && o.n > b.n && w.state.run.discovered.includes(o.room.id)); for (const i of thingsOf(w, b, 'way')) if (past || w.players.some((p) => w.isAlive(p) && dist(p.x, p.z, i.x, i.z) < 4 && dist(p.x, p.z, b.room.x, b.room.z) > dist(i.x, i.z, b.room.x, b.room.z) + 0.3)) openWay(w, i); }

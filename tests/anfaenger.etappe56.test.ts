@@ -31,11 +31,11 @@ describe('Die Kette hinauf', () => {
   });
   it('sagt am Rastplatz, dass man heimkehren kann, wie lange eine Last bleibt und wer als Nächstes wartet', () => {
     const { w, h } = climb(); w.state.run.climb!.height = 5; w.state.run.climb!.smiths = 1; go(w, h, 6); const d = steps(w, 1).find((e) => e.type === 'dialog');
-    expect(d?.type === 'dialog' && d.dialog.text).toMatch(/Arnulf.*heimkehren.*bis zum Ende/s); w.command(h.id, { cmd: 'dialog', dialogId: d?.type === 'dialog' ? d.dialog.id : '', option: 'none' }); steps(w, 1); expect(w.state.run.objective).toBe('Steigt weiter zu Arnulf oder kehrt heim');
+    expect(d?.type === 'dialog' && [d.dialog.text, ...d.dialog.options.map((o) => o.desc)].join(' ')).toMatch(/Arnulf.*heimkehren.*bis zum Ende/s); w.command(h.id, { cmd: 'dialog', dialogId: d?.type === 'dialog' ? d.dialog.id : '', option: 'way_0' }); steps(w, 1); expect(w.state.run.objective).toBe('Steigt weiter zu Arnulf oder kehrt heim');
   });
-  it('zeigt am Rastplatz auch dem, der nicht wählt, welche Lasten zur Wahl stehen', () => {
+  it('zeigt am Rastplatz auch dem, der nicht wählt, welche Strecken zur Wahl stehen', () => {
     const { w, h } = climb(), g = w.addPlayer(setupFor('arcanist')); w.state.run.climb!.height = 5; go(w, h, 6); const ev = steps(w, 1), d = ev.find((e) => e.type === 'dialog' && e.playerId === h.id), told = ev.flatMap((e) => (e.type === 'toast' && e.playerId === g.id ? [e.text] : []));
-    const names = d?.type === 'dialog' ? d.dialog.options.slice(0, 2).map((o) => o.label) : []; expect(names).toHaveLength(2); for (const n of names) expect(told.some((t) => t.startsWith(`Zur Wahl: ${n}. `))).toBe(true); expect(ev.some((e) => e.type === 'toast' && e.playerId === h.id && /Zur Wahl/.test(e.text))).toBe(false);
+    const names = d?.type === 'dialog' ? d.dialog.options.slice(0, 2).map((o) => o.label) : []; expect(names).toHaveLength(2); for (const n of names) expect(told.some((t) => t.startsWith(`Zur Wahl: ${n}. Lohn: `))).toBe(true); expect(ev.some((e) => e.type === 'toast' && e.playerId === h.id && /Zur Wahl/.test(e.text))).toBe(false);
   });
   it('erklärt einmal, warum ein gelöster Bolzen wieder fest ist', () => {
     const { w, h } = climb(); go(w, h, 2); w.mem.climb.task = 'bolts'; const b = boltsOf(w, 2); expect(b.length).toBe(3); const all: string[] = [];

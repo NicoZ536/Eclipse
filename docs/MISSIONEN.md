@@ -329,6 +329,22 @@ Turmlicht blendet die Verlorenen und macht den Helden heiß; Steine werfen Schat
 - `sands_polishing`: Der Muschelstaub kitzelt, und die Ertrunkenen niesen sich um.
 - `sands_handles`: Das Holz ist so trocken, dass die Kiefernzapfen platzen und den Angreifern um die Ohren fliegen.
 
+### Die Kette hinauf (Etappe 5, `docs/befunde/kapitel-kette.md`)
+Auf den Gliedern zieht die Kette im Kampf an, sobald ein Raum Halteringe hat (`rings` am Raum, `sim/world/climb/pull`). Grundrisse: `gen/sections/skychain`, Räume: `gen/regions/skychain_{story,free}` und `valtheris_looks_chain`, Höhepunkte: `quests/moments/skychain`.
+- `chain_tracks`: Ein neues Glied schießt aus der Tiefe herauf, rastet ein und wirft die Verlorenen um.
+- `chain_frauke`: Hinter den Helden geht die Sonne auf und bleibt oben. Ihr Licht läuft ihnen nach und hält die Verfolger auf.
+- `chain_foreman`: Der Wind reißt dem Vorarbeiter den Zettel aus der Hand, und er rennt hinterher, statt zu kämpfen.
+- `chain_letters`: Frauke steht oben an der Winde und zieht die Kette zum ersten Mal für die Helden an.
+- `chain_home`: Brannoc klopft den Takt der Familie auf das Eisen, und von ganz oben antwortet ein zweiter Hammer.
+- `chain_nail`: Brannoc hängt das Zeichen der Familie an den Amboss, und Arnulfs Hammer bleibt in der Luft stehen. Brannoc und Frauke stehen dabei, und zum Schlussgespräch steht auch Arnulf mit abgelegtem Hammer bei den Helden.
+- `chain_break`: Die Pausenglocke läutet, und die Gesellen unter den Angreifern setzen sich ans Feuer.
+- `chain_crew`: Die drei Befreiten ziehen gemeinsam an der Winde, und eine Kette fegt im Kreis über den Platz.
+- `chain_night`: Aus jedem geschlossenen Riss steigt ein warmer Aufwind: Er trägt die Helden und weht die Schatten davon.
+- `chain_rivets`: Corvin schaltet seinen neuen Magneten ein, und die Verlorenen kleben samt Rüstung am Karren.
+- `chain_worm`: Der Ringfresser verschluckt sich am letzten Haltering und hängt an der Kette fest.
+- `chain_lanterns`: Hunderte Nachtfalter fliegen zu Tariks Laternen und nehmen den Verlorenen die Sicht.
+- `chain_workshop`: Ysolde zieht am Hebel, und die kleine Sonne des Modells rollt mitten durch die Angreifer.
+
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:
 ```ts

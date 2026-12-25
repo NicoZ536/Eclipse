@@ -3,6 +3,7 @@ import { exact } from '../../../core/exact';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, Interactable } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
+import { Rng, hash2 } from '../../../core/rng';
 import { Brains } from '../../../sim/registry';
 import type { World } from '../../../sim/World';
 import { fightIn, fightsOf, inRoom, startFight, type FightOpts, type Spawn } from '../../../sim/world/encounters';
@@ -20,7 +21,10 @@ export function battle(w: World, b: Beat, waves: Spawn[][], o: Partial<FightOpts
   if (b.quarry) return null; return startFight(w, b.room.id, { kind: 'ambush', waves, onWave: () => breather(w, b.room), ...o });
 }
 /** Trupps mit diesen Stärken; der letzte führt ab der zweiten Hälfte des Wegs eine Elite an */
-export const troops = (w: World, b: Beat, ...k: number[]): Spawn[][] => k.map((v, i) => crew(w, b.room.depth, v, i === k.length - 1 && k.length > 1 && b.room.depth > 0.5 ? 1 : 0));
+export function troops(w: World, b: Beat, ...k: number[]): Spawn[][] {
+  const deal = b.deal, roll = () => k.map((v, i) => crew(w, b.room.depth, v * (deal?.crowd ?? 1), (i === k.length - 1 && k.length > 1 && b.room.depth > 0.5 ? 1 : 0) + (i ? 0 : deal?.chiefs ?? 0)));
+  if (!deal) return roll(); const own = w.rng; w.rng = new Rng(hash2(w.state.spec.seed, deal.n + k.length)); try { return roll(); } finally { w.rng = own; }
+}
 /** Macht aus schon stehenden Gegnern einen gewöhnlichen Kampf dieses Raums */
 export function rouse(w: World, b: Beat, ids: number[]) { const f = startFight(w, b.room.id, { kind: 'ambush', waves: [[]] }); f.ids.push(...ids); return f; }
 export const running = (w: World, b: Beat) => fightsOf(w).some((f) => f.roomId === b.room.id && !f.done);

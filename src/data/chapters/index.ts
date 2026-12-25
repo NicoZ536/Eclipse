@@ -4,11 +4,12 @@ import type { ChapterDef, QuestText } from './types';
 import { ashlands } from './ashlands';
 import { citadel } from './citadel';
 import { HUNT_QUESTS } from '../hunts/quests';
-import { DOORS_READY, FROST_READY, HUNTS_READY, LIGHT_READY } from '../stages';
+import { CHAIN_READY, DOORS_READY, FROST_READY, HUNTS_READY, LIGHT_READY } from '../stages';
 import { doors } from './doors';
 import { frostcrown } from './frostcrown';
 import { lightsands } from './lightsands';
 import { sanctum } from './sanctum';
+import { skychain } from './skychain';
 import { valtheris } from './valtheris';
 import { woods } from './woods';
 
@@ -18,7 +19,7 @@ export const CHAPTERS: Partial<Record<ChapterId, ChapterDef>> = {
   // Kapitel 4 und 5
   ashlands, citadel,
   // Nach dem Ende: jedes nur mit seiner Etappe
-  ...(FROST_READY ? { frostcrown } : {}), ...(DOORS_READY ? { doors } : {}), ...(LIGHT_READY ? { lightsands } : {}),
+  ...(FROST_READY ? { frostcrown } : {}), ...(DOORS_READY ? { doors } : {}), ...(LIGHT_READY ? { lightsands } : {}), ...(CHAIN_READY ? { skychain } : {}),
 };
 /** Alle Aufträge eines Kapitels: Schritte, Boss, freie Aufträge, Rückwege in frühere Gebiete und der Wunsch */
 export const questsOf = (c: ChapterDef): QuestText[] => [...c.stages.map((s) => s.story), c.boss, ...c.pool, ...(c.back ?? []), ...(c.wish ? [c.wish.quest] : [])];

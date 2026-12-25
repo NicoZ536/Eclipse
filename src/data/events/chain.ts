@@ -4,11 +4,11 @@ import type { Interactable } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { giveXp, runEffect, storyAll } from '../../sim/world/api';
 import { addBurden, dropBurden } from '../../sim/world/climb/burdens';
-import { TASK_TEXT, taskAt } from '../../sim/world/climb/tasks';
 import { flag } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import type { Stage } from '../../sim/world/gen/stage';
 import { BURDENS, burdenOf, LEG } from '../chain';
+import { offersAt } from '../climb';
 import { SEA_READY } from '../stages';
 import { blessing, centerpiece, everyone, finish, fx, lacks, offer, payRes, price, scaled, settle, spent, type Ctx, type Deal } from './kit';
 
@@ -26,7 +26,7 @@ function simple(id: string, name: string, prompt: string, text: string, decline:
 simple('chain_book', 'Das Wetterbuch', 'Im Wetterbuch lesen', SEA_READY ? 'Arnulf schreibt hier jede Nacht auf, was er von oben sieht. Auf der letzten Seite steht: „Der Nebel über dem Meer hat Löcher bekommen. Dahinter brennen Lichter. Wer wohnt denn da draußen?“'
   : 'Arnulf schreibt hier jede Nacht auf, was er von oben sieht. Auf der letzten Seite steht: „Unten in der Zuflucht brennt wieder Licht. Erst war es eine Laterne, jetzt sind es zwanzig.“', 'Das Buch zuklappen', 'Du hast das Buch schon gelesen.', ({ w }) => [
   { id: 'sea', label: 'Alles über die Lichter lesen', tone: 'arcane', desc: `Du allein: ${scaled(w, 70)} Erfahrung.`, run: (c) => { giveXp(w, c.a.id, 70); own(c, SEA_READY ? 'Die Lichter stehen in einer Reihe, wie Häuser an einem Hafen.' : 'Arnulf hat jede Laterne einzeln gezählt.'); } },
-  { id: 'plan', label: 'Den Arbeitsplan abschreiben', tone: 'neutral', desc: 'Du allein: Du erfährst, was euch auf den nächsten vier Gliedern erwartet, und bekommst 1 Trank, der im Buch versteckt war.', run: (c) => { const h = w.state.run.climb?.height ?? 0; c.a.potions++; own(c, `Der Plan sagt: ${[0, 1, 2, 3].map((k) => TASK_TEXT[taskAt(w.state.spec.seed, h + k)]).join(', dann: ')}.`); } },
+  { id: 'plan', label: 'Den Arbeitsplan abschreiben', tone: 'neutral', desc: 'Du allein: Du erfährst, welche Strecken am nächsten Rastplatz beginnen, und bekommst 1 Trank, der im Buch versteckt war.', run: (c) => { const k = w.state.run.climb, h = k?.height ?? 0; c.a.potions++; own(c, `Der Plan sagt: Am nächsten Rastplatz geht es weiter über ${offersAt(w.state.spec.seed, Math.floor(h / LEG) + 1, h + LEG, k?.route, k?.burdens ?? []).slice(0, k?.day ? 1 : 2).map((o) => `„${o.route.name}“`).join(' oder ')}.`); } },
 ], (s) => { centerpiece(s, 'lectern'); s.put('book_pile', -1.7, -0.6); s.put('candles', 1.4, -0.4); s.put('crate', 2.2, -1.4, 0.3); });
 
 // ---------------------------------------------------------------- Der Korb am Seil

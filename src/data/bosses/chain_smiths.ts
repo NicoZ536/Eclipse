@@ -7,13 +7,13 @@ import { area, fan, ringWave } from '../../sim/ai/kit';
 import { arenaOf } from '../../sim/ai/bosses/core';
 import { visibleHeroes } from '../../sim/ai/senses';
 import { inTurn } from '../../sim/party';
-import { warn } from '../../sim/world/climb/pull';
+import { onChain, warn } from '../../sim/world/climb/pull';
 import { chargeTick, halt } from '../enemies/abilities';
 import { bossDef, heavy } from './kit';
 
 /** Zieht die Kette zu sich heran. Wer keinen Haltering hat, rutscht dem Schmied vor den Hammer. */
 export function tug(w: World, a: Actor) {
-  const r = w.map.rooms.find((o) => o.id === a.mem.roomId); if (!r || !w.state.run.climb) return; const off = dist(a.x, a.z, r.x, r.z);
+  const r = w.map.rooms.find((o) => o.id === a.mem.roomId); if (!r || !onChain(w)) return; const off = dist(a.x, a.z, r.x, r.z);
   if (warn(w, r, off > 1.5 ? angleTo(r.x, r.z, a.x, a.z) : a.facing + Math.PI, 2)) a.mem.tugAt = w.state.time;
 }
 /** Glühende Kettenbahn quer durch die Arena, durch jeden Helden höchstens eine, dazwischen bleibt Platz */

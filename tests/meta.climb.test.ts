@@ -4,11 +4,16 @@ import '../src/sim/content';
 import type { ClimbState, RunState } from '../src/contracts/sim';
 import { CHAIN } from '../src/data/chain';
 import { GOALS } from '../src/data/goals';
+import { MARKS, markFlags, nextMark } from '../src/data/climb';
+import { buildSetup } from '../src/meta/setup';
+import { World } from '../src/sim/World';
+import { spec } from './helpers';
 import { climbOf, heightOn, paidOn } from '../src/meta/climb';
 import { bookRun } from '../src/meta/booking';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { applyRunResult, keepShare, updateUnlocks } from '../src/meta/run';
 import { repairProfile } from '../src/meta/saving/repair';
+import { chainDone } from './meta.helpers';
 import { boardLines } from '../src/ui/hud/boardlogic';
 import { ascentLine, untilNext } from '../src/ui/panels/chapters/ascent';
 
@@ -29,9 +34,14 @@ describe('Kette im Spielstand', () => {
     expect(play(4, DAY).got).toBe(0); expect(play(6, DAY).got).toBe(CHAIN.daily[0]!.gift.gold); expect(play(7, DAY).got).toBe(0); expect(play(12, DAY).got).toBe(CHAIN.daily[1]!.gift.gold); expect(play(30, DAY).got).toBe(0); expect([heightOn(p, DAY), paidOn(p, DAY), heightOn(p, NEXT)]).toEqual([30, 2, 0]);
     expect(play(11, NEXT).got).toBe(CHAIN.daily[0]!.gift.gold! + CHAIN.daily[1]!.gift.gold!); expect(play(12, DAY).got).toBe(0); expect(climbOf(p)).toMatchObject({ best: 30, day: NEXT, top: 11, paid: 2 }); // ein alter Tag zahlt nicht noch einmal
   });
-  it('der Server bucht dasselbe', () => { const { p, c } = fresh(), { phase: _p, ...run } = ran(6, { day: DAY, burdens: ['taut'] }), s = bookRun(p, c, { phase: 'victory', run, loot: loot(), story: ['boss_chain_daughter'], party: undefined }); expect(s.climb).toMatchObject({ height: 6, day: DAY, top: 6, gift: CHAIN.daily[0]!.gift }); expect(p.story.flags.boss_chain_daughter).toBeTruthy(); expect(climbOf(p).load).toBe(1); });
+  it('der Server bucht dasselbe', () => { const { p, c } = fresh(); chainDone(p, false); const { phase: _p, ...run } = ran(6, { day: DAY, burdens: ['taut'] }), s = bookRun(p, c, { phase: 'victory', run, loot: loot(), story: ['boss_chain_daughter'], party: undefined }); expect(s.climb).toMatchObject({ height: 6, day: DAY, top: 6, gift: CHAIN.daily[0]!.gift }); expect(p.story.flags.boss_chain_daughter).toBeTruthy(); expect(climbOf(p).load).toBe(1); });
+  it('Höhenmarken folgen allein aus der Bestmarke und wirken beim Aufbruch', () => {
+    const { p, c } = fresh(); expect(markFlags(9)).toEqual([]); expect(MARKS.every((m, k) => !k || m.at > MARKS[k - 1]!.at)).toBe(true); expect(nextMark(0)!.at).toBe(10); expect(nextMark(99)).toBeUndefined();
+    const start = (best: number) => { p.story.climb = { best }; const w = new World(spec('skychain', 5)), h = w.addPlayer(buildSetup(p, c)); w.step(); w.step(); return h; }, low = start(9), high = start(40); expect(low.setup!.story!.some((f) => f.startsWith('high_'))).toBe(false);
+    expect(high.setup!.story!.filter((f) => f.startsWith('high_'))).toHaveLength(MARKS.length); expect(high.potions).toBe(low.potions + 1); expect(high.stats.maxHp / low.stats.maxHp).toBeCloseTo(1.06, 2); expect(high.stats.power / low.stats.power).toBeCloseTo(1.06, 2);
+  });
   it('Ziele sind erreichbar und nennen eine Belohnung', () => {
-    const { p, c } = fresh(), own = GOALS.filter((g) => /^g_(chain|smiths|burdens|links)/.test(g.id)); expect(own).toHaveLength(8); p.story.flags.boss_chain_daughter = 1; p.story.flags.boss_chain_father = 1; const done = new Set<string>();
+    const { p, c } = fresh(), own = GOALS.filter((g) => /^g_(chain|smiths|burdens|links)/.test(g.id)); expect(own).toHaveLength(8); chainDone(p, false); p.story.flags.boss_chain_daughter = 1; p.story.flags.boss_chain_father = 1; const done = new Set<string>();
     for (let d = 10; d < 17; d++) for (const id of applyRunResult(p, c, ran(31, { day: `2026-12-${d}`, burdens: ['taut', 'crowd', 'heavy'] }), loot(), true).goals ?? []) done.add(id); expect(own.filter((g) => !done.has(g.id)).map((g) => g.id)).toEqual([]);
   });
   it('alte Stände laden unverändert, Unsinn wird zurechtgerückt', () => {
