@@ -125,3 +125,5 @@
 .hb-tip h4{margin-bottom:.25rem;font-size:.98rem;color:var(--line)}.hb-tip p{line-height:1.35}.hb-tip .dim{margin-top:.4rem}
 .hb-links{display:flex;align-items:center;gap:.5rem}
 .phone .hb-wall{grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.55rem}.phone .hb-links .bl-pips{display:none}.phone .hb-face.big{width:4rem}
+.hb-list{flex:1;min-height:0;display:flex;flex-direction:column}.hb-stand{padding:0 .6rem}.hb-stand p{color:var(--mist);line-height:1.3}.hb-stand .rm-stages{margin:.2rem 0 .3rem!important}.rm-stages .boss.done{color:var(--line)}
+.hb-perk{display:grid;grid-template-columns:1.6rem 1fr;gap:.5rem;align-items:start}.hb-perk .icon{width:1.5rem;height:1.5rem;color:var(--gold)}.hb-bill .st-face,.hb-face.big .st-face{width:100%;height:100%}

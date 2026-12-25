@@ -3,7 +3,8 @@ import type { RegionId } from '../../contracts/ids';
 import type { ChapterDef, QuestText } from './types';
 import { ashlands } from './ashlands';
 import { citadel } from './citadel';
-import { FROST_READY } from '../stages';
+import { HUNT_QUESTS } from '../hunts/quests';
+import { FROST_READY, HUNTS_READY } from '../stages';
 import { frostcrown } from './frostcrown';
 import { sanctum } from './sanctum';
 import { valtheris } from './valtheris';
@@ -19,7 +20,8 @@ export const CHAPTERS: Partial<Record<RegionId, ChapterDef>> = {
 };
 /** Alle Aufträge eines Kapitels: Schritte, Boss, freie Aufträge, Rückwege in frühere Gebiete und der Wunsch */
 export const questsOf = (c: ChapterDef): QuestText[] => [...c.stages.map((s) => s.story), c.boss, ...c.pool, ...(c.back ?? []), ...(c.wish ? [c.wish.quest] : [])];
-const TEXTS = new Map(Object.values(CHAPTERS).flatMap(questsOf).map((q) => [q.id, q]));
+/** Die Jagden gehören zu keinem Gebiet, sie hängen am Jagdbrett (meta/board). */
+const TEXTS = new Map([...Object.values(CHAPTERS).flatMap(questsOf), ...(HUNTS_READY ? HUNT_QUESTS : [])].map((q) => [q.id, q]));
 export const questText = (id: string): QuestText | undefined => TEXTS.get(id);
 /** Kapitel, zu dem ein Auftrag gehört; er kann in einem früheren Gebiet spielen. */
 export const chapterOf = (id: string): RegionId | undefined => Object.values(CHAPTERS).find((c) => questsOf(c).some((q) => q.id === id))?.region;

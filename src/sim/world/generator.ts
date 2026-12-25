@@ -14,6 +14,7 @@ import { generateProlog, generateRoad } from './gen/prolog';
 import { makePlan, type GenRoom, type Plan } from './gen/plan';
 import { carveVault, planSides, populate, sprinkle } from './gen/populate';
 import { REGION_GENS } from './gen/regions';
+import { huntGen } from './gen/regions/hunts';
 import type { RegionGen, RoomModule } from './gen/regions/types';
 import { RoomCtx, Stage } from './gen/stage';
 import { makeRoom } from './gen/room';
@@ -58,7 +59,7 @@ function placeOf(x: RoomCtx): Stage {
 /** Abschnitte legen ihre Wege selbst fest */
 const charted = (g: RegionGen, p: Plan): Plan => { g.chart?.(p); return p; };
 function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, attempt: number): LevelMap {
-  const site = spec.quest && questSite(spec.quest), whole = REGION_GENS[region], g = (site && whole.sections?.[site.id]) ?? whole, rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
+  const site = spec.quest && questSite(spec.quest), whole = REGION_GENS[region], g = (site && (whole.sections?.[site.id] ?? huntGen(site.id, whole))) ?? whole, rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
   const plan = charted(g, makePlan(site?.layout ?? rng.pick(LAYOUTS[region].filter((l) => !l.quest)), rng, site?.layout?.route ?? g.route)), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
   c.stages = plan.rooms; const sides = planSides(c, plan, region);
   const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));

@@ -9,8 +9,11 @@ import type { QuestSpec, RunState } from '../contracts/sim';
 import { ADOPTED, CHAPTERS, adoptedFlag, doneFlag, dueFlag, openFlag, questsOf, type ChapterDef, type QuestText, type StagePerk } from '../data/chapters';
 import { CHAPTER_QUESTS, QUEST_MERCY, pace } from '../data/pace';
 import { QUEST_GRIT } from '../data/stages';
+import { pickOf } from '../data/hunts/quests';
 import { Regions } from '../sim/registry';
 import { isSection, siteOf } from '../sim/world/gen/sites';
+import { huntNext, huntSpec } from './board';
+import { EARLY } from './early';
 
 export interface QuestOffer { spec: QuestSpec; /** Gebiet, in dem er spielt: meist das des Kapitels, sonst ein früheres */ region: RegionId; name: string; why: string; /** Schauplatz */ place: string; /** wer darum bittet (data/npcs) */ by?: string; /** freiwillig: bringt Lohn, aber die Etappe nicht voran */ extra: boolean; /** der Wunsch eines Bewohners */ wish?: true }
 export interface ChapterView {
@@ -78,18 +81,23 @@ export function chapterView(p: World, region: RegionId): ChapterView | null {
 }
 /**
  * Der Auftrag, mit dem eine Expedition aufbricht: der gewählte oder, wenn er nicht (mehr) zur Wahl steht, der erste angebotene.
- * `null` heißt freie Expedition: höhere Schwierigkeit, Kapitel abgeschlossen oder Gebiet ohne Kapitel.
+ * `null` heißt freie Expedition: höhere Schwierigkeit, Kapitel abgeschlossen, Gebiet ohne Kapitel oder am Portal so gewählt (`FREE`).
+ * Hängt am Jagdbrett eine Jagd für dieses Gebiet, geht sie vor, und zwar auf jeder Schwierigkeit.
  */
 export function questFor(p: World, region: RegionId, difficulty: DifficultyId, id?: string): QuestSpec | null {
-  if (difficulty !== 'wanderer') return null; const l = questsIn(p, region); return l.find((q) => q.id === id) ?? l.find((q) => !q.chapter) ?? null;
+  if (id === FREE || id === EARLY) return null; const l = onGrade(questsIn(p, region), difficulty); return l.find((q) => q.id === id) ?? l.find((q) => !q.chapter) ?? null;
 }
+/** Wahl am Portal: trotz angenommener Jagd frei durch das ganze Gebiet */ export const FREE = 'free';
+/** Aufträge der Kapitel gibt es nur auf Wanderer, Jagden auf jedem Grad */
+export const onGrade = (l: readonly QuestSpec[], difficulty: DifficultyId): QuestSpec[] => (difficulty === 'wanderer' ? [...l] : l.filter((q) => !!pickOf(q.id)));
 /** Alle Aufträge, mit denen man in dieses Gebiet aufbrechen kann: die des eigenen Kapitels, dann die späterer Kapitel (`QuestSpec.chapter`) */
-export const questsIn = (p: World, region: RegionId): QuestSpec[] => [region, ...EXPEDITION_REGIONS.filter((r) => r !== region && p.story.unlockedRegions.includes(r))].flatMap((r) => chapterView(p, r)?.offers ?? []).filter((o) => o.region === region).map((o) => o.spec);
+export const questsIn = (p: World, region: RegionId): QuestSpec[] => { const hunt = huntSpec(p, region); return [...(hunt ? [hunt] : []), ...offersIn(p, region)]; };
+const offersIn = (p: World, region: RegionId): QuestSpec[] => [region, ...EXPEDITION_REGIONS.filter((r) => r !== region && p.story.unlockedRegions.includes(r))].flatMap((r) => chapterView(p, r)?.offers ?? []).filter((o) => o.region === region).map((o) => o.spec);
 /** Kapitel, für das ein Lauf zählt */
 export const chapterFor = (run: Pick<RunState, 'regionId' | 'quest'>): RegionId => run.quest?.chapter ?? run.regionId;
 /** Verbucht einen Auftrag. Es zählt nur, was auch im eigenen Kapitel ansteht; Mitreisende auf einer anderen Etappe bekommen allein den Lohn. */
 export function bookQuest(p: World, run: Pick<RunState, 'regionId' | 'quest'>, o: { /** Niederlage aus eigener Kraft: zählt für die Erleichterung */ lost: boolean; /** War das Kapitel schon vor diesem Lauf abgeschlossen? */ before: boolean }): NonNullable<RunSummary['quest']> | null {
-  const q = run.quest, home = chapterFor(run), c = CHAPTERS[home]; if (!q || !c || !pace().chapters) return null; const complete = q.complete;
+  const q = run.quest, home = chapterFor(run), c = CHAPTERS[home]; const hunt = pickOf(q?.id); if (q && hunt) return { id: q.id, complete: q.complete, next: huntNext(p) }; if (!q || !c || !pace().chapters) return null; const complete = q.complete;
   if (o.before) return { id: q.id, complete, next: '' };
   const s = structuredClone(saved(p, home)), mine = q.stage === s.stage, own = mine && (q.step === 'free' || (stepOf(c, s.stage).id === q.id && isDue(c, s))); let stageUp = false;
   s.log = [...s.log, { id: q.id, site: q.site }].slice(-LOG);

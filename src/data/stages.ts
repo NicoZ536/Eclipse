@@ -96,8 +96,10 @@ export const DOOR = {
 
 /** E3 · Das Jagdbrett */
 export const HUNT = {
-  /** Level über dem Mittel der Helden, nie unter dem Gebiet */ above: 0, /** Mehr Leben als im Kampfblatt: Sonst fällt ein Hauptmann gegen erspielte Helden, bevor man seine Gewohnheit sieht. Höheres Level statt mehr Leben überfordert Helden mit schwacher Ausrüstung */ tough: 1.6,
+  /** Level über dem Mittel der Helden, nie unter dem Gebiet */ above: 0, /** Mehr Leben als im Kampfblatt: Sonst fällt ein Hauptmann gegen erspielte Helden, bevor man seine Gewohnheit sieht. Höheres Level statt mehr Leben überfordert Helden mit schwacher Ausrüstung */ tough: 2.6, /** So viel härter schlägt er zu */ fist: 1.2,
+  /** Im Versteck gibt es kein Zurück mehr: so viel zäher kämpft er dort, bei gleichem Anteil an Leben */ last: 1.35,
   /** So viel Leben verliert ein Hauptmann vorab je gelesener Spur: Man weiß, wie er kämpft */ insight: 0.06,
+  /** Jagden im eigenen Abschnitt: Leben und Schaden der Soldaten unterwegs (ersetzt die Zuschläge der Gebiete), Anteil der üblichen Erfahrung */ grit: { hp: 3.2, power: 1.8, xp: 0.3 },
   xp: 150, /** Glieder, ab denen Jorid weitere Hauptleute zeichnet und schwerere Aufträge aushängen */ tiers: [0, 3, 6],
   /** Lohn fürs erste Mal; jede Wiederholung bringt `again` davon */ link: { gold: 600, essence: 60, shards: 6 } as Price, again: 0.5,
   jobs: [{ gold: 350, essence: 40 }, { gold: 600, essence: 70, shards: 4 }, { gold: 900, essence: 110, shards: 9 }] as Price[],

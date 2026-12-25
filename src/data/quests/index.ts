@@ -9,4 +9,5 @@ import './hold';
 import './salvage';
 import './dark';
 import './sled';
+import './captain';
 import './beats';

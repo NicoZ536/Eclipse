@@ -65,7 +65,7 @@ export function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {
 }
 /** Jagd vom Brett: Bis das Glied geholt ist, geht der Bot ihren Orten nach statt dem Gebietsziel und liest Spuren im Vorbeigehen. Jeden Tick vor `act` rufen. */
 export function huntWay(w: World, heroes: Actor[]) {
-  const s = w.state.run.hunt; if (!s || s.step === 'done' || !s.goal) return; w.state.run.goal = { ...s.goal }; const track = InteractableHandlers.get('hunt_track');
+  const s = w.state.run.hunt; if (!s || s.step === 'done') return; if (s.goal) w.state.run.goal = { ...s.goal }; const track = InteractableHandlers.get('hunt_track');
   for (const i of w.state.interactables) if (i.kind === 'hunt_track') for (const h of heroes) if (w.isAlive(h) && dist(i.x, i.z, h.x, h.z) < i.radius + 1 && track.canUse!(w, i, h)) track.use(w, i, h);
 }
 /** Abläufe: Schalter, Kurbel und Seil bedient der Bot auch mitten im Kampf, solange er nicht angeschlagen ist. true = er ist damit beschäftigt */

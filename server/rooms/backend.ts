@@ -3,6 +3,7 @@
  * Alle Aufrufe sind Aufträge mit Antwort; keiner darf den Hauptfaden länger als einen Wimpernschlag aufhalten.
  */
 import type { BuildingId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../../src/contracts/ids';
+import { FREE, onGrade } from '../../src/meta/chapters';
 import { EARLY } from '../../src/meta/early';
 import type { ItemInstance } from '../../src/contracts/meta';
 import type { RunReceipt, RunResult } from '../../src/contracts/net';
@@ -40,8 +41,8 @@ export interface RoomBackend {
   bookRun(runId: string, accountId: string, result: RunResult): Promise<RunReceipt | null>;
 }
 /** Der gewünschte Auftrag, sonst der erste des Kapitels, das hier spielt: Ein Rückweg für ein späteres Kapitel gilt nur, wenn man ihn wählt. */
-export const taskOf = (open: readonly QuestSpec[], id: string | undefined): QuestSpec | undefined => open.find((q) => q.id === id) ?? open.find((q) => !q.chapter);
+export const taskOf = (open: readonly QuestSpec[], id: string | undefined): QuestSpec | undefined => (id === FREE || id === EARLY ? undefined : open.find((q) => q.id === id) ?? open.find((q) => !q.chapter));
 /** Aufträge, die für diesen Charakter dort anstehen; höhere Grade sind freie Expeditionen */
 /** Er will dorthin am frühen Morgen und darf es auch */
 export const atDawn = (hero: Hero | null | undefined, region: RegionId, quest?: string): boolean => quest === EARLY && !!hero?.base.early?.includes(region);
-export const tasks = (hero: Hero | null | undefined, region: RegionId, difficulty: DifficultyId): QuestSpec[] => (difficulty === 'wanderer' ? hero?.base.quests?.[region] ?? [] : []);
+export const tasks = (hero: Hero | null | undefined, region: RegionId, difficulty: DifficultyId): QuestSpec[] => onGrade(hero?.base.quests?.[region] ?? [], difficulty);

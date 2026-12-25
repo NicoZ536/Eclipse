@@ -2,7 +2,8 @@
 import { CAPTAIN_IDS, DOOR_IDS, EXPEDITION_REGIONS, type BuildingId, type RegionId, SMITH_IDS } from '../../contracts/ids';
 import { CHAIN_READY, HUNTS_READY } from '../../data/stages';
 import { npcById } from '../../data/npcs/book';
-import { CAPTAINS, boardOpen, linksOf } from '../../data/hunts/captains';
+import { boardOpen, linksOf } from '../../data/hunts/captains';
+import { LAST_FLAG, pickName, pickRegion } from '../../data/hunts/quests';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { angleTo, clamp, hypot } from '../../core/math';
@@ -60,13 +61,13 @@ function questLine(w: World, region: RegionId): string | null {
 const JORID = 'guest_lodge', inTo = (r: RegionId) => Regions.get(r).name.replace(/^D/, 'd');
 /** Hängt eine Jagd aus, nennt das Ziel sie: Jeder hat seinen eigenen Zettel, der erste mit einer Wahl geht vor (wie in der Mission). */
 function huntLine(w: World): string | null {
-  if (!HUNTS_READY) return null; for (const p of w.players) { const id = p.setup?.board?.hunt, d = id && CAPTAINS[id]; if (d) return `Geht durch das Portal in ${inTo(d.region)} und jagt ${d.name.split(',')[0]}`; } return null;
+  if (!HUNTS_READY) return null; for (const p of w.players) { const id = p.setup?.board?.hunt; if (id) return `Geht durch das Portal in ${inTo(pickRegion(id))} und ${id === 'last_camp' ? 'begleitet Jorid' : `jagt ${pickName(id).split(',')[0]}`}`; } return null;
 }
 /** Was am Jagdbrett als Nächstes ansteht, wenn die Geschichte gerade kein Gebiet nennt. `first`: Bis zum ersten Kettenglied ist das Brett neu und geht allem vor. */
 function boardWay(w: World, first: boolean): { text: string; npc?: string } | null {
   const known = w.players.map((p) => ({ p, has: (f: string) => storyOf(w, p.id).has(f) })); if (!HUNTS_READY) return null;
   if (known.some(({ p, has }) => (has('door_lodge') && hasNews(w, p.id, JORID)))) return { text: 'Sprecht mit Jorid, sie weiß etwas Neues', npc: JORID };
-  const open = known.filter(({ has }) => boardOpen(has) && linksOf(has) < CAPTAIN_IDS.length && (!first || !linksOf(has))); return open.length ? { text: `Wählt am Jagdbrett ${first ? 'einen' : 'den nächsten'} Hauptmann aus` } : null;
+  const open = known.filter(({ has }) => boardOpen(has) && linksOf(has) < CAPTAIN_IDS.length && (!first || !linksOf(has))); if (!open.length && !first && known.some(({ has }) => boardOpen(has) && linksOf(has) >= CAPTAIN_IDS.length && has('talk_jorid_eleven') && !has(LAST_FLAG))) return { text: 'Nehmt am Jagdbrett den letzten Zettel ab' }; return open.length ? { text: `Wählt am Jagdbrett ${first ? 'einen' : 'den nächsten'} Hauptmann aus` } : null;
 }
 /** Erst zu Reesa, solange sie etwas Neues zu sagen hat; danach durch das Portal ins nächste Gebiet. */
 function pointTheWay(w: World) {

@@ -1,5 +1,5 @@
 /** Dauerhafte Daten: Spielstand, Gegenstände, Fortschritt, Einstellungen. */
-import type { BuildingId, CaptainId, ClassId, CompanionId, DifficultyId, Element, EquipSlot, Rarity, RegionId, ResourceId, WeaponType } from './ids';
+import type { BuildingId, ClassId, CompanionId, DifficultyId, Element, EquipSlot, HuntPick, Rarity, RegionId, ResourceId, WeaponType } from './ids';
 import type { EffectRef, RunPlayerLoot, RunState, BurdenId } from './sim';
 
 export type AttributeId = 'strength' | 'dexterity' | 'intelligence' | 'vitality';
@@ -54,7 +54,7 @@ export interface StorySave {
   /** besiegte Bosse je höchster Schwierigkeit */ bosses: Record<string, DifficultyId>;
   unlockedRegions: RegionId[]; unlockedDifficulties: DifficultyId[];
   /** gelöste Ziele/Erfolge */ goals: string[];
-  /** Wahl am Jagdbrett; fehlt = nichts angenommen */ board?: { hunt?: CaptainId; job?: string };
+  /** Wahl am Jagdbrett; fehlt = nichts angenommen */ board?: { hunt?: HuntPick; job?: string };
   /** Stand der Kapitel. Nur über src/meta/chapters.ts lesen und schreiben */   chapters?: Partial<Record<RegionId, ChapterSave>>;
   /** Die Kette hinauf; fehlt = noch nie hinaufgestiegen */ climb?: ClimbSave;
 }

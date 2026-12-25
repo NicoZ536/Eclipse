@@ -19,14 +19,14 @@ export function stagesFixed(want = process.env.VITE_ETAPPEN ?? ''): Plugin {
 }
 
 /**
- * Die Helfer für Karten und Requisiten würfeln Gegenstände nur aus, sie zeichnen keine. Das Aussehen der Ausrüstung (`data/items/looks`, rund ein Achtel des Kartenhelfers) wird dort durch leere Bausteine ersetzt:
+ * Die Helfer für Karten und Requisiten würfeln Gegenstände nur aus, sie zeichnen keine. Das Aussehen der Ausrüstung (`data/items/looks`, rund ein Achtel des Kartenhelfers) und was Bosse im Kampf sagen und was in Rückblicken erzählt wird (`data/story/*Lines`, `visions`) wird dort durch leere Bausteine ersetzt:
  * Jeder Aufruf, jedes Feld und jede Aufzählung ergibt wieder nichts. `tests/laden.test.ts` vergleicht die Karten des gebauten Helfers mit denen des vollständigen Spiels.
  */
 export function workerPlain(): Plugin {
   return {
     name: 'helfer-ohne-aussehen', apply: 'build', enforce: 'pre',
     transform(code, id) {
-      if (!/\/src\/data\/items\/looks\/\w+\.ts$/.test(id)) return null; const names = [...code.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]); if (/^export (?!const |function |interface |type )/m.test(code)) throw new Error(`${id}: unbekannte Form von export`);
+      if (!/\/src\/data\/(items\/looks\/\w+|story\/(?:\w+Lines|visions))\.ts$/.test(id)) return null; const names = [...code.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]); if (/^export (?!const |function |interface |type )/m.test(code)) throw new Error(`${id}: unbekannte Form von export`);
       return { code: `const none = new Proxy(() => {}, { apply: () => none, get: (_t, k) => (k === Symbol.iterator ? function* () {} : k === Symbol.toPrimitive ? () => 0 : none) });\nexport { ${names.map((n) => `none as ${n}`).join(', ')} };`, map: null };
     },
   };
@@ -39,13 +39,13 @@ export function makerAtHand(): Plugin {
 }
 
 /**
- * Die Helfer bauen nur Karten und Modelle (app/charts.worker, app/props.worker). An den Regeln hängen dort auch alle Gespräche der Bewohner, rund 40 kB, die niemand liest: Sie fallen weg.
+ * Die Helfer bauen nur Karten und Modelle (app/charts.worker, app/props.worker). An den Regeln hängen dort auch alle Gespräche der Bewohner, rund 40 kB, die niemand liest, und was die Hauptleute auf ihrer Flucht tun (`data/hunts/flights`): Beides fällt weg.
  * Fragt der Kartenbau doch einmal danach, wirft das: Der Helfer gilt dann als ausgefallen, und der Browser baut die Karte selbst, statt still eine andere zu liefern als der Server.
  */
 export function withoutTalks(): Plugin {
   return {
     name: 'helfer-ohne-gespraeche', apply: 'build', enforce: 'pre',
-    load(id) { return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : null; },
+    load(id) { if (/\/src\/data\/hunts\/flights\.ts$/.test(id)) return 'export const FLIGHTS = {};'; return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : null; },
   };
 }
 

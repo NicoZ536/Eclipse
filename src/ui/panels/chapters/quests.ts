@@ -3,6 +3,10 @@ import { EXPEDITION_REGIONS, type RegionId } from '../../../contracts/ids';
 import type { ProfileSave } from '../../../contracts/meta';
 import { questText } from '../../../data/chapters';
 import { giftText, howOf, signOf } from '../../../data/chapters/kinds';
+import type { QuestSpec } from '../../../contracts/sim';
+import { HUNT_PERKS } from '../../../data/hunts/perks';
+import { pickName, pickOf, pickRegion } from '../../../data/hunts/quests';
+import { siteOf } from '../../../sim/world/gen/sites';
 import { chapterView, type ChapterView, type QuestOffer } from '../../../meta/chapters';
 import { h, type Child } from '../../core/dom';
 import { icon } from '../../icons/icon';
@@ -43,6 +47,14 @@ export function questList(v: ChapterView, own: number, id: string | undefined, p
         h('span.rq-facts', h('span', h('small', 'Zusatzlohn'), ' ', h('b', giftText(o.spec.kind, o.region, o.spec.level))), o.spec.long ? h('span', h('small', 'Weg'), ' ', h('b', 'weit')) : null, h('span', h('small', `Level ${o.spec.level}`), ' ', h('b', { class: 'j-' + j.tone }, j.text)))) : null);
   };
   return h('div.rm-quests', { role: 'radiogroup', 'aria-label': 'Auftrag wählen' }, v.offers.map(row));
+}
+/** Vom Jagdbrett führt eine Jagd hierher: Sie ist vorgewählt, daneben steht die Reise durch das ganze Gebiet. */
+export function huntList(q: QuestSpec, own: number, roam: boolean, pick: (roam: boolean) => void): Child {
+  const t = questText(q.id)!, id = pickOf(q.id)!, k = signOf(q.kind, t), perk = id === 'last_camp' ? null : HUNT_PERKS[id], card = (on: boolean, fk: string, go: () => void, who: Child, head: Child, more: Child) => h('button.rm-quest', { type: 'button', role: 'radio', 'aria-checked': String(on), 'data-fk': fk, class: fk === 'q-hunt' ? 'story' : '', onclick: () => { if (!on) go(); } }, who, head, on ? more : null);
+  return h('div.rm-quests', { role: 'radiogroup', 'aria-label': 'Jagd oder freie Expedition' },
+    card(!roam, 'q-hunt', () => pick(false), h('span.rq-who', face('npc_guest_lodge'), icon(k.icon)), h('span.rq-head', h('em', 'Eure Jagd'), h('b', t.name), h('small', `${pickName(id)} · ${siteOf(q.site)?.place ?? ''}`)),
+      h('span.rq-more', h('span.rq-why', t.why), h('span.rq-how', howOf(q.kind, t)), perk ? h('span.rq-perk', icon(perk.icon), h('span', h('b', perk.name), h('span', perk.text))) : null, h('span.rq-facts', h('span', h('small', 'Lohn'), ' ', h('b', id === 'last_camp' ? 'Jorids Dank' : 'Ein Kettenglied')), h('span', h('small', 'Gegner'), ' ', h('b', { class: 'j-easy' }, `so stark wie ihr, Level ${Math.max(own, Regions.get(pickRegion(id)).level)}`))))),
+    card(roam, 'q-free', () => pick(true), h('span.rq-who.alone', icon('map')), h('span.rq-head', h('b', 'Freie Expedition'), h('small', 'Durch das ganze Gebiet bis zum Boss')), h('span.rq-more', h('span.rq-how', 'Die Jagd bleibt am Brett hängen, bis ihr sie macht.'))));
 }
 /** Etappen offener Kapitel als Wegmarken der Reisekarte */
 export const milestones = (p: ProfileSave): Miles[] => EXPEDITION_REGIONS.flatMap((region) => { const v = openChapter(p, region); return v ? [{ region, count: v.stages.length, at: v.stage }] : []; });

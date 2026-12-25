@@ -23,6 +23,8 @@ import { tintOf } from '../../data/tints';
 import { names } from '../core/party';
 import { worldNames } from '../core/room';
 import { ascentLine } from '../panels/chapters/ascent';
+import { huntStand } from '../panels/chapters/hunts';
+import { pickOf } from '../../data/hunts/quests';
 import { chapterCard, movesOn, questHeading, questTitle, questWord } from '../panels/chapters/run';
 import { eclipseEmblem } from './title';
 
@@ -81,7 +83,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const rises = r.levelsGained > 1 ? `${r.levelsGained} Aufstiege` : 'Ein Aufstieg';
   const level = c ? later(h('div.result-level', { class: r.levelsGained ? 'up' : '' }, h('b', r.levelsGained > 1 ? `Level ${c.level} erreicht, ${rises}` : r.levelsGained ? `Level ${c.level} erreicht` : `Level ${c.level}`), c.level < MAX_LEVEL ? [bar(c.xp / xpForLevel(c.level)), h('small', `noch ${num(xpForLevel(c.level) - c.xp)} Erfahrung`)] : null))
     : r.levelsGained ? later(h('div.result-level.up', h('b', rises))) : null;
-  const chapter = c && r.quest ? chapterCard(app.profile, chapterOf(r.quest.id) ?? r.regionId) : null;
+  const chapter = c && r.quest ? (pickOf(r.quest.id) ? huntStand(app.profile, 'result-chapter') : chapterCard(app.profile, chapterOf(r.quest.id) ?? r.regionId)) : null;
   /** Ohne Taten nennt die Welt wenigstens die Namen; zu zweit weiß man es. */
   const s = app.session, crew = !deeds.length && s && !app.moreReceipts ? worldNames(s, app.social.party) : [];
   const deed = (d: Deed) => { const v = counted(d.damage); return later(h('tr', { class: d.own ? 'own' : '', style: `--c:${d.color}` }, h('th', { scope: 'row' }, h('span', engraved(d.classId), h('b', d.name), h('span.sr', `, ${Classes.find(d.classId)?.name ?? ''}${d.own ? ', du' : ''}`))), h('td', v.b), h('td.tnum', num(d.revives))), v.count); };

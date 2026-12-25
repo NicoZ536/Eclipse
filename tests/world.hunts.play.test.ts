@@ -1,27 +1,21 @@
-/** Ganze Jagden mit Soldatentrupp auf echten Karten: jeder Hauptmann allein mit Begleiter, zu zweit und zu viert. */
+/** Ganze Jagden vom Start bis zum Kettenglied, vom Laufbot gespielt: jeder Zettel allein mit Begleiter, die Kämpfe auch zu zweit und zu viert. */
 import { describe, expect, it } from 'vitest';
-import '../src/sim/content';
-import { CAPTAIN_IDS, type ClassId } from '../src/contracts/ids';
-import { CAPTAINS } from '../src/data/hunts/captains';
-import { Regions } from '../src/sim/registry';
-import { World } from '../src/sim/World';
-import { generateLevel } from '../src/sim/world/generator';
-import { InteractableHandlers } from '../src/sim/registry';
+import { CAPTAIN_IDS, type ClassId, type HuntPick } from '../src/contracts/ids';
 import { GUARD_FLOOR } from '../src/data/stages';
-import { drive, hero } from './ai.bot';
+import { World } from '../src/sim/World';
+import { hero } from './ai.bot';
+import { missionOf } from './hunts.kit';
+import { spec } from './helpers';
+import { specOf } from './missions.rules';
+import { playRun } from './world.bot';
 
 /** Wer hier steht, hat die Frostkrone hinter sich: so viel stärker als ein mittelmäßig ausgerüsteter Held, wie Wärter und Hauptleute mindestens aushalten */ const EARNED = (GUARD_FLOOR.hp + GUARD_FLOOR.power) / 2;
-const PARTY: ClassId[] = ['guardian', 'arcanist', 'shade', 'soulcaller'], BUILD = { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 };
-function hunt(id: (typeof CAPTAIN_IDS)[number], n: number, seed: number) {
-  const regionId = CAPTAINS[id].region, level = Math.max(14, Regions.get(regionId).level + 1), spec = { regionId, seed, difficulty: 'wanderer' as const, buildings: BUILD }, w = new World(spec, generateLevel(spec)); w.mem.huntTest = true;
-  const ps = PARTY.slice(0, n).map((c) => { const p = hero(w, c, level, EARNED); p.setup!.board = { hunt: id }; return p; }); if (n === 1) w.addCompanion(ps[0]!.id, 'c_guardian', level); let t = 0, downs = 0; const step = () => { w.step(); for (const e of w.drain()) if (e.type === 'downed' && ps.some((p) => p.id === e.actorId)) downs++; };
-  for (let i = 0; i < 180; i++) step(); const h = w.mem.hunt; w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); for (const k of w.state.interactables.filter((q) => q.kind === 'hunt_track')) InteractableHandlers.get('hunt_track').use(w, k, ps[0]!);
-  const times: number[] = []; for (const roomId of [h.camp, h.hide]) {
-    const r = w.map.rooms.find((q) => q.id === roomId)!; w.heroes.forEach((p, k) => { const q = w.freeSpot(r.x + k - 1.5, r.z + 3, p.radius); p.x = p.px = q.x; p.z = p.pz = q.z; p.hp = p.stats.maxHp; }); const from = t, step0 = w.state.run.hunt!.step;
-    while (t < 400 && w.state.run.phase === 'active' && !(w.state.run.hunt!.step !== step0 && !w.mem.fights.some((f: { roomId: number; done: boolean }) => f.roomId === roomId && !f.done))) { for (const p of ps) drive(w, p); step(); t += 1 / 60; } times.push(Math.round(t - from));
-  }
-  return { times, downs, step: w.state.run.hunt!.step, phase: w.state.run.phase };
+const PARTY: ClassId[] = ['guardian', 'arcanist', 'shade', 'soulcaller'], PICKS: HuntPick[] = [...CAPTAIN_IDS, 'last_camp'];
+function play(id: HuntPick, n: number, k: number) {
+  const m = missionOf(id), s = specOf(m, 500 + k), probe = new World(spec(m.site.region)), l = n === 1 ? [PARTY[k % 4]!] : PARTY.slice(0, n), r = playRun({ region: m.site.region, seed: s.seed, setups: l.map((c) => hero(probe, c, 27, EARNED).setup!) as never, companion: l[0] === 'guardian' ? 'c_healer' : 'c_guardian', maxMin: 14, quest: s.quest });
+  process.stdout.write(`${id} zu ${n}: ${r.phase} ${r.minutes} min, Stürze ${r.downs}\n`); return r;
 }
-describe('Ganze Jagd mit Trupp', () => {
-  it.each(CAPTAIN_IDS)('%s: allein, zu zweit und zu viert gewonnen', (id) => { for (const n of [1, 2, 4]) { const r = hunt(id, n, 26 + n); process.stdout.write(`${id} ${n}: ${r.times.join('+')} s, Stürze ${r.downs}\n`); expect(r, `${id} zu ${n}`).toMatchObject({ step: 'done', phase: 'active' }); } }, 240_000);
+describe('Ganze Jagd', () => {
+  it.each(PICKS.map((id, k) => [id, k] as const))('%s: allein mit Begleiter gewonnen, das Glied ist geholt', (id, k) => { const r = play(id, 1, k); expect(r.phase, r.stuck).toBe('victory'); expect(r.w.state.run).toMatchObject({ hunted: true }); expect(r.w.state.run.bossDown).toBeFalsy(); }, 240_000);
+  it.each([['cap_shield', 2], ['cap_drummer', 4], ['cap_twins', 3], ['last_camp', 4]] as const)('%s zu %i', (id, n) => { expect(play(id, n, 7).phase).toBe('victory'); }, 240_000);
 });

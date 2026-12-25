@@ -224,6 +224,7 @@ const QUEST_PLAYS: Record<string, (play: Play) => void> = {
   },
   traces: (play) => { play('Spur gefunden', 'Spuren', (x) => x.emit(fx('cleanse', 4, 'spirit'))); play('Licht entzündet', 'Spuren', (x) => x.emit(fx('shrine_bless', 4, 'spirit'))); },
   free: (play) => play('Käfig auf', 'Befreien', (x) => x.emit(fx('chain_break', 3))), seals: (play) => play('Siegel bricht', 'Siegel', (x) => x.emit(fx('seal_break', 6, 'arcane'))),
+  captain: (play) => { play('Spur gelesen', 'Jagd vom Brett', (x) => x.emit(fx('track_read', 1.4, 'physical'))); play('Hauptmann flieht', 'Jagd vom Brett', (x) => x.emit(fx('captain_flee', 2.4, 'shadow'))); play('Kettenglied', 'Jagd vom Brett', (x) => x.emit(fx('chain_link', 2, 'fire'))); },
   hunt: (play) => play('Gejagter entkommt', 'Jagd', (x) => x.emit({ ...fx('mist_step', 2, 'shadow'), x2: 6, z2: 0 } as SimEvent)), boss: (play) => play('Auftrag erfüllt', 'Boss', (x) => x.emit(fx('seal_break', 6, 'spirit'))),
 };
 function quests(): Row[] {

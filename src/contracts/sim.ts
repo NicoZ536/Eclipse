@@ -1,6 +1,7 @@
 /** Laufzeit-Datenmodell der Simulation. Reine Daten (JSON-fähig), keine Three.js-/DOM-Abhängigkeit. */
 import type {
   CaptainId,
+  HuntPick,
   AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, MidbossId, PropKind, RegionId, ResourceId,
   StatusId, SummonId, WeaponType, BuildingId, DoorId, IsleId } from './ids';
 import type { ItemInstance, ItemSlotType } from './meta';
@@ -40,7 +41,7 @@ export const GEAR_SLOTS: readonly GearSlot[] = ['weapon', 'offhand', 'helm', 'ch
 
 /** Alles, was die Simulation über einen Spielercharakter wissen muss. Wird aus dem Spielstand berechnet und an den Host gesendet. */
 /** Wahl am Jagdbrett: höchstens eine Jagd und ein Auftrag (data/hunts) */
-export interface BoardPick { hunt?: CaptainId; job?: string }
+export interface BoardPick { hunt?: HuntPick; job?: string }
 export interface PlayerSetup {
   name: string; classId: ClassId; level: number; weapon: WeaponType;
   stats: StatBlock;
@@ -237,7 +238,7 @@ export interface MapSpec { regionId: RegionId; seed: number; difficulty: Difficu
 // ---------------------------------------------------------------- Aufträge
 
 /** Auftragsarten, jede mit eigenem Ziel und eigenem Ende: Spuren suchen, Gefangene befreien, Siegel brechen, Jagd, Geleit, Feuer halten, Bergen, Dunkle Stunde, Boss */
-export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled';
+export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled' | /** Jagd auf einen Hauptmann vom Jagdbrett */ 'captain';
 /** Ein Auftrag, wie er aufbricht. Klein und JSON-fähig; Texte stehen unter `id` in data/chapters. */
 export interface QuestSpec {
   /** z. B. `woods.fog` */ id: string; kind: QuestKind;

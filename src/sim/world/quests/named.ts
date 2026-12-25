@@ -16,6 +16,8 @@ export const NAMED: Record<string, Named> = {
   ferryman: { name: 'Der Fährmann', stand: 'drowned', hp: 4.2, scale: 1.2 }, liar: { name: 'Der falsche Priester', stand: 'tide_priest', hp: 4, scale: 1.15 }, shellback: { name: 'Der Muschelriese', stand: 'colossus', hp: 0.8, power: 0.9 },
   // Frostkrone
   gatekeeper: { name: 'Der Torwächter', stand: 'crown_archer', hp: 5.6, power: 0.85, scale: 1.2 }, bridge_giant: { name: 'Der Brückenriese', stand: 'glacier', hp: 1, power: 0.72, scale: 1.1 },
+  // Jagdbrett: führt das letzte Aufgebot
+  last_sergeant: { name: 'Der letzte Feldwebel', stand: 'sol_shield', hp: 2, scale: 1.3 },
   // Rückwege in frühere Gebiete (data/chapters/back)
   poacher: { name: 'Der Wilderer', stand: 'shadow_hunter', hp: 3.2, scale: 1.12 }, gravedigger: { name: 'Der Totengräber', stand: 'cursed_knight', hp: 2.1, scale: 1.15 },
   netman: { name: 'Der Netzfischer', stand: 'drowned', hp: 4.2, scale: 1.2 }, ash_beast: { name: 'Die Aschebestie', stand: 'thorn_beast', hp: 2.8, scale: 1.3 },

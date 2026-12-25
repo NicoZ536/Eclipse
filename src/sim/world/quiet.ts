@@ -17,7 +17,7 @@ export type Unrest = 'foes' | 'locked' | 'boss' | 'dialog' | 'fallen';
 const STRAYS = 3, STILL = 18, EVERY = 0.5;
 interface Calm { t: number; /** Zahl und Leben beim letzten Blick */ n: number; hp: number; next: number }
 
-/** Niemand kommt mehr dazu: Der Boss ist gefallen oder der Lauf vorbei. Nach einer beendeten Jagd geht es weiter zum Boss, da darf man noch dazukommen. */
+/** Niemand kommt mehr dazu: Der Boss ist gefallen oder der Lauf vorbei. */
 export const joinClosed = (w: World) => w.state.run.phase !== 'active' || isDone(w.state.run);
 /** Geschafft, auch wenn noch niemand durch das Portal ging: Wer jetzt geht oder die Verbindung verliert, hat gewonnen. Das Portal erscheint erst einige Sekunden nach dem Sieg. */
 export const isWin = (run: Pick<RunState, 'bossDown' | 'quest' | 'hunted'> & { phase?: string }) => isDone(run) || (run.phase !== 'failed' && huntOnly(run));
@@ -33,10 +33,10 @@ function foesInSight(w: World): Actor[] {
 }
 /** Was dem Beitritt gerade im Weg steht, null = Ruhe. */
 export function unrest(w: World): Unrest | null {
-  const boss = w.actor(w.state.run.bossId); if (boss && !boss.dead) return 'boss'; const quest = w.state.run.quest; if (quest && QuestKinds.find(quest.kind)?.finale?.(w)) return 'boss';
+  const boss = w.actor(w.state.run.bossId), waits = w.mem.hunt?.leg === 'wait'; if (boss && !boss.dead && !waits) return 'boss'; const quest = w.state.run.quest; if (quest && QuestKinds.find(quest.kind)?.finale?.(w)) return 'boss';
   if (quest && beatBusy(w)) return 'locked'; if (w.mem.door || w.mem.thaw) return 'locked'; // hinter einer vereisten Tür oder gerade dabei, hineinzugehen
   if (fightsOf(w).some((f) => !f.done && (f.locked || (!!f.lock && f.active)))) return 'locked';
-  /* mitten in einem Kettenglied, auf der Verfolgung eines Hauptmanns */ if (w.mem.climb && w.mem.climb.phase !== 'walk') return 'locked'; if (w.state.run.hunt?.step === 'chase') return 'boss';
+  /* mitten in einem Kettenglied, auf der Verfolgung eines Hauptmanns, bis er im Versteck wartet */ if (w.mem.climb && w.mem.climb.phase !== 'walk') return 'locked'; if (w.state.run.hunt?.step === 'chase' && !waits) return 'boss';
   if (w.players.some((p) => p.downed && !p.dead)) return 'fallen'; if (pendingDialogs(w)) return 'dialog';
   const foes = foesInSight(w); if (foes.length && !strayed(w, foes)) return 'foes';
   // Zwischen zwei Wellen oder solange welche auf Platz warten, ist der Kampf nicht vorbei, auch wenn gerade niemand zu sehen ist.

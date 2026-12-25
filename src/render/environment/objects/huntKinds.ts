@@ -25,7 +25,7 @@ export const HUNT_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interactab
   /** Spur: goldene Stäubchen, bis sie gelesen ist */
   hunt_track(r, i) {
     const m = r.solid(), g = r.solid(), hint = r.part('h_hint', 0, g); let v = 1 - flag(i); hint.castShadow = false; r.part('h_track', captainAt(i.data?.captain) * 2 + (i.data?.k === 1 ? 1 : 0), m).scale.setScalar(1.2);
-    return { tint: GOLD, ring: 1, usable: (q) => q.state === 0, draw(q, dt) { v = damp(v, q.state === 0 ? 1 : 0, 3, dt); hint.visible = v > 0.03; hint.scale.setScalar(Math.max(0.001, v)); g.k.x = v; } };
+    return { tint: GOLD, ring: 1, usable: (q) => q.state === 0 && !!q.prompt, draw(q, dt) { v = damp(v, q.state !== 0 ? 0 : q.prompt ? 1 : 0.35, 3, dt); hint.visible = v > 0.03; hint.scale.setScalar(Math.max(0.001, v)); g.k.x = v; } };
   },
   /** Lager: state 2 = verlassen, das Feuer sinkt zusammen und raucht noch */
   hunt_camp(r, i) {
