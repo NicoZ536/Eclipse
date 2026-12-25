@@ -62,7 +62,7 @@ export function updateSea(w: World, dt: number) {
   for (const h of w.heroes) if (!h.dead && !aboard(h)) { const taken = new Set(w.heroes.flatMap((o) => o.statuses.filter((s) => s.id === 'aboard').map((s) => s.value ?? 0))); let n = 0; while (taken.has(n)) n++; w.status(h, 'aboard', 1e5, { value: n }); b.data = { ...b.data, crew: (b.data.crew as number) + 1 }; }
   const drift = leg ? { x: 0, z: 0 } : current(w, b.x, b.z); let sunk = leg && seaForces(w, b, drift);
   for (const z of w.state.zones) {
-    if (z.look === 'whirlpool') { const dx = z.x - b.x, dz = z.z - b.z, d = hypot(dx, dz); if (d > POOL.r + 1 || d < 0.05) continue; const k = POOL.pull * (1 - d / (POOL.r + 1)) + 0.5; drift.x += (dx / d) * k - (dz / d) * k * 0.9; drift.z += (dz / d) * k + (dx / d) * k * 0.9; if (d < POOL.eye) { w.mem.eyeT = (w.mem.eyeT ?? 0) + dt; if (w.mem.eyeT > 1) { w.mem.eyeT = 0; sunk = knock(w, b, POOL.cost) || sunk; } } }
+    if (z.look === 'whirlpool') { const dx = z.x - b.x, dz = z.z - b.z, d = hypot(dx, dz), R = z.shape.k === 'circle' ? z.shape.r : POOL.r; if (d > R + 1 || d < 0.05) continue; const k = POOL.pull * (1 - d / (R + 1)) + 0.5; drift.x += (dx / d) * k - (dz / d) * k * 0.9; drift.z += (dz / d) * k + (dx / d) * k * 0.9; if (d < POOL.eye) { w.mem.eyeT = (w.mem.eyeT ?? 0) + dt; if (w.mem.eyeT > 1) { w.mem.eyeT = 0; sunk = knock(w, b, POOL.cost) || sunk; } } }
     else if (z.look === 'sea_back' && z.t >= z.arm && !z.mem.hit) { z.mem.hit = true; w.emit({ type: 'fx', fx: 'sea_back', x: z.x, z: z.z, r: BACK.r, element: 'physical' }); if (dist(z.x, z.z, b.x, b.z) < BACK.r + 1) sunk = knock(w, b, BACK.cost, z) || sunk; }
   }
   sunk = row(w, b, dt, sea.flood, drift) === 'sunk' || sunk; if (sunk) { lostAtSea(w, b); return; }

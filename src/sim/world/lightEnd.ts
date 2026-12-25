@@ -13,8 +13,8 @@ import { BACK } from './gen/canvas';
 /** Abstand zum Helden, zu anderen Figuren, zu Truhe und Portal, m */ const NEAR = 2.9, APART = 1.9, CLEAR = 2.6;
 const nesrin = (w: World): Actor | undefined => w.state.actors.find((a) => a.defId === 'light_keeper' && a.dead);
 
-/** Jeden Takt */
-export function keepSeated(w: World): void { if (!w.mem.bossDown || w.state.spec.regionId !== 'lightsands') return; const a = nesrin(w); if (a && a.deadT > REST) a.deadT = REST; }
+/** Jeden Takt. Runa kniet nach dem letzten Auftrag des Nebelmeers genauso da und erzählt (data/quests/moments/mistsea_end). */
+export function keepSeated(w: World): void { if (!w.mem.bossDown) return; const id = w.state.spec.regionId, a = id === 'lightsands' ? nesrin(w) : id === 'mistsea' && w.state.spec.quest?.kind === 'boss' ? w.state.actors.find((o) => o.defId === 'fleet_captain' && o.dead) : undefined; if (a && a.deadT > REST) a.deadT = REST; }
 
 /** Bevor sie zu erzählen beginnt */
 export function seatNesrin(w: World): void {

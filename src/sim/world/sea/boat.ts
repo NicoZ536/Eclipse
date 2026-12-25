@@ -68,9 +68,9 @@ export function rideAlong(actors: readonly Actor[], b: Interactable, me: Actor, 
 }
 
 /** Ein Stoß gegen das Boot (Fels, Strudel, auftauchender Rücken). Liefert true, wenn es kentert. */
-export function knock(w: World, b: Interactable, planks: number, from?: { x: number; z: number }): boolean {
+export function knock(w: World, b: Interactable, planks: number, from?: { x: number; z: number }, /** Tempo, mit dem es fortgestoßen wird */ k = 3.4): boolean {
   const s = sail(w); if (s.numb > 0) return false; s.numb = NUMB; b.data = { ...b.data, hull: Math.max(0, Math.round((b.data.hull as number) - planks * (w.mem.seaTough ?? 1))) };
-  if (from) { const d = Math.max(0.1, dist(b.x, b.z, from.x, from.z)), k = 3.4; s.vx += ((b.x - from.x) / d) * k; s.vz += ((b.z - from.z) / d) * k; }
+  if (from) { const d = Math.max(0.1, dist(b.x, b.z, from.x, from.z)); s.vx += ((b.x - from.x) / d) * k; s.vz += ((b.z - from.z) / d) * k; }
   w.emit({ type: 'fx', fx: 'boat_hit', x: b.x, z: b.z, r: 2, element: 'physical' }); w.emit({ type: 'shake', x: b.x, z: b.z, power: clamp(planks / 24, 0.25, 0.8) }); return b.data.hull <= 0;
 }
 

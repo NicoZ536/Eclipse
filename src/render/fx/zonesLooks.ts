@@ -16,7 +16,7 @@ export type HuntForm = 'march' | 'dressing' | 'stakes' | 'paws' | 'sun' | 'lash'
 /** Wüste am Leuchtturm, siehe zonesLight.ts */
 export type LightForm = 'prism' | 'glare' | 'wreath' | 'stream' | 'hand' | /** Turmlicht im Weltmaterial, hier nur Funken */ 'cast' | 'strand' | 'drop' | 'disc' | 'focus' | 'splat' | 'puddle' | 'fire' | 'scales' | 'wake' | 'swell' | 'block' | 'shell' | 'gauge' | 'shard' | 'crank' | 'dawn';
 /** Nebelmeer, siehe zonesSea.ts */
-export type SeaForm = 'anchor' | 'barrels' | 'crew' | 'mast' | 'ball' | 'lure' | 'lamp' | 'pool' | 'back' | 'wake' | 'song';
+export type SeaForm = 'anchor' | 'barrels' | 'crew' | 'mast' | 'ball' | 'lure' | 'lamp' | 'pool' | 'back' | 'wake' | 'song' | 'stream';
 /** Land im Morgen: Tücher, Wachs, Fäden, Teppiche, siehe zonesMorningFoes.ts */
 export type DawnForm = 'shade' | 'cloth' | 'candles' | 'dust' | 'pool' | 'bell' | 'tone' | 'straw' | 'lane' | 'thread' | 'snap' | 'fall' | 'gust' | 'run' | 'drop' | 'carpet' | 'keys' | 'pull' | 'whip' | 'blind' | 'grief';
 /** Unterstadt, siehe zonesUnder.ts */
@@ -83,7 +83,7 @@ const NAMED: Record<string, ZoneLook> = {
   net_row: { ground: 'net', pal: 'dust' }, mud_flat: { ground: 'water', pal: 'soot', calm: true, fade: 1.2 }, eel_wake: { ground: 'water', pal: 'water', sea: 'wake', calm: true, fade: 0.2 }, lure: { ...LAMP, light: 9, sea: 'lure', calm: true, fade: 0.15 }, lure_snap: { ground: 'snare', pal: 'physical', solid: 'jaw' },
   fog_song: { ground: 'soul', pal: 'smoke', sea: 'song', calm: true, light: 5, fade: 0.4 }, fog_hands: { ...SHADOW, up: undefined, solid: 'shade', solidN: 1.3 }, deck_fog: { ...SMOKE, ground: 'brume', upN: 0.05, upSize: [4.4, 2], calm: true, wide: true, still: true, fade: 1.6 }, signal_light: { ...LAMP, light: 17, sea: 'lamp', calm: true, fade: 0.5 },
   sound_ring: { ground: 'wave', pal: 'gold', door: 'peal' }, sound_burst: { ...SOUL, pal: 'gold', up: undefined, light: 9 }, sound_crack: { ground: 'quake', pal: 'gold', solid: 'rock', solidN: 0.7 }, sound_lee: { ground: 'ward', pal: 'gold', light: 6, calm: true, fade: 0.3 },
-  whirlpool: { ground: 'vortex', pal: 'water', sea: 'pool', calm: true, still: true }, sea_back: { ground: 'water', pal: 'water', sea: 'back', fade: 0.3 },
+  whirlpool: { ground: 'vortex', pal: 'water', sea: 'pool', calm: true, still: true }, sea_back: { ground: 'water', pal: 'water', sea: 'back', fade: 0.3 }, /* Bootsstrecken der Aufträge */ sea_stream: { ground: 'water', pal: 'water', sea: 'stream', calm: true, still: true, fade: 0.5 }, sea_lure: { ground: 'vortex', pal: 'gold', light: 11, sea: 'lure', calm: true, still: true, fade: 0.3 },
   // Fundstücke aus dem Land im Morgen: Sonnenfleck, Garnspule, Fallobst
   sun_patch: { ground: 'lamp', pal: 'gold', up: 'rays', upN: 0.42, upSize: [1.3, 2.3], calm: true, light: 15, fade: 0.8 }, thread_pin: { ground: 'ward', pal: 'gold', frost: 'spool', calm: true, fade: 0.15 }, windfall: { ground: 'ward', pal: 'heal', frost: 'apple', calm: true, light: 5, fade: 0.2 },
   // Zwischengegner

@@ -25,7 +25,7 @@ export const SEA_HIT: Record<string, Laid> = {
   anchor_fall: ['at_land', 0.15, 0, 0.9], anchor_drag: ['hit_metal', 0.3, 3, 0.55], boarding_rush: ['ab_hs_charge', 0.4, -3, 1.05], cannon_fall: ['ex_small', 0.08, 2, 0.8], barrel_run: ['ab_hs_charge', 0.3, -2, 0.9],
   mast_fall: ['wall_crash', 0.2, 1, 0.8], net_row: ['slam', 0.15, -5, 1.2], lure_snap: ['co_trap_snap', 0.2, 0, 0.9], sound_burst: ['fg_ring', 0.15, -4, 1.15], sound_crack: ['fg_slab', 0.18, -1], sound_ring: ['fg_ring', 0.25, -4, 0.95],
 };
-export const SEA_LOOP: Record<string, string> = { whirlpool: 'wk_pull_loop', fog_song: 'wk_pull_loop' };
+export const SEA_LOOP: Record<string, string> = { whirlpool: 'wk_pull_loop', fog_song: 'wk_pull_loop', sea_lure: 'wk_pull_loop' };
 /** Zeichen der Gefahr je Fähigkeit */
 export const SEA_SIGNS: Partial<Record<Sign, string>> = {
   dg_red: 'ah_slam fr_drop wb_split fc_fogstep ee_burst', dg_blade: 'ws_slash sc_pinch sc_slam sg_peck ah_sweep lf_whip ee_bite nm_hook nm_swing fr_swing wb_chop fc_saber fc_lunge',
