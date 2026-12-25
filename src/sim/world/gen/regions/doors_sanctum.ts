@@ -56,17 +56,18 @@ const stove: Place = {
 };
 
 // ---------------------------------------------------------------- Klingende Höhlen: rund gewaschene Hallen, hohe Zapfen, Muscheln an den Wänden
-const cave = (name: string, form: Shape, mark: Marks, list: Bit[]) => hall(name, form, G.sand, { rough: 1.4, mark, shape: (x) => { lay(x, oval(x.room.r * 0.55, x.room.r * 0.4, 0.5), G.shallow, 1.4); }, dress: (x) => { bits(x, list); hem(x, 1, 3.6, ['rock', 'shells', 'coral', null, 'rock_large', 'reeds'], { keep: 0.7, scale: 0.85 }); } });
+/** `pools`: Tümpel als [x, z, Breite, Tiefe, Drehung] im Raum; jede Halle hat ihren eigenen Wasserstand */
+const cave = (name: string, form: Shape, mark: Marks, pools: [number, number, number, number, number?][], list: Bit[]) => hall(name, form, G.sand, { rough: 1.4, mark, shape: (x) => { for (const [px, pz, w, d, turn] of pools) lay(x, oval(w, d, turn ?? 0, px, pz), G.shallow, 1.2); }, dress: (x) => { bits(x, list); hem(x, 1, 3.6, ['rock', 'shells', 'coral', null, 'rock_large', 'reeds'], { keep: 0.7, scale: 0.85 }); } });
 const couriers: Place = {
   green: 0.2, way: { main: G.sand, inner: G.stone, half: 3.2, rough: 1.2, edge: (s, _l, i, side, half) => { if ((i + side) % 3 === 0) s.put('shells', side * (half + 0.6), 0, 0, { inSolid: true }); else if (i % 4 === 2) s.put('rock', side * (half + 0.4), 0); } },
   land(c) { fillAll(c, () => F.cliff); mass(c, sdEllipse(76, 68, 24, 15, 0.3), { x: 76, z: 68 }, 30, F.void, 2); },
   rooms: {
-    S: cave('Eingang der Höhlen', oval(10, 9), undefined, [['tent', -4.6, -5, 0.3, 0.9], ['lantern', 3, -6], ['crate', 6.4, -3.6]]),
-    A: cave('Halle am Strudel', oval(14, 11.6, 0.2), [-5, -6.6], [['giant_clam', 6, -8, -0.2], ['obelisk', -10.6, -3, 0, 1.1], ['obelisk', 11, -1, 0, 0.9], ['coral', 9, 6]]),
-    B: cave('Das Echoloch', oval(9.4, 10, -0.4), undefined, [['obelisk', -5, -6, 0, 0.9], ['bones', 4, -5]]),
-    C: cave('Halle der langen Zapfen', join(oval(12, 13), round(7, 6, -5)), [3.4, -8], [['drop_hammer', -7.6, -7, 0.4, 1], ['obelisk', -10.4, 1, 0, 1.2], ['obelisk', 11, -6, 0, 1], ['kelp', 8, 7, 0, 1, FLAT]]),
-    E: cave('Die singende Grotte', round(13), [-3, -7.4], [['bell_frame', 5.6, -9.4, 0, 0.8], ['giant_clam', -9.6, -4, 0.5], ['coral', 10.6, 0, 0, 1.3], ['obelisk', -8, 8, 0, 0.7]]),
-    X: cave('Der helle Ausgang', oval(12.6, 10.6), undefined, [['arch_broken', 0, -9, 0, 1.2], ['brazier', -6, -7], ['brazier', 6, -7], ['sail_tent', 9, 2, -0.6, 0.9]]),
+    S: cave('Eingang der Höhlen', oval(10, 9), undefined, [], [['tent', -4.6, -5, 0.3, 0.9], ['lantern', 3, -6], ['crate', 6.4, -3.6]]),
+    A: cave('Halle am Strudel', oval(14, 11.6, 0.2), [-5, -6.6], [[1, 1, 7.4, 5, 0.5]], [['giant_clam', 6, -8, -0.2], ['obelisk', -10.6, -3, 0, 1.1], ['obelisk', 11, -1, 0, 0.9], ['coral', 9, 6]]),
+    B: cave('Das Echoloch', oval(9.4, 10, -0.4), undefined, [[4.4, 3.4, 3, 3.6, 0.3]], [['obelisk', -5, -6, 0, 0.9], ['bones', 4, -5]]),
+    C: cave('Halle der langen Zapfen', join(oval(12, 13), round(7, 6, -5)), [3.4, -8], [[-6, 5.6, 4, 2.6, 0.4], [6.4, 3, 2.2, 3, 0], [-1, -3, 1.8, 1.4, 0]], [['drop_hammer', -7.6, -7, 0.4, 1], ['obelisk', -10.4, 1, 0, 1.2], ['obelisk', 11, -6, 0, 1], ['kelp', 8, 7, 0, 1, FLAT]]),
+    E: cave('Die singende Grotte', round(13), [-3, -7.4], [[0, 6.4, 9.4, 3.2, 0]], [['bell_frame', 5.6, -9.4, 0, 0.8], ['giant_clam', -9.6, -4, 0.5], ['coral', 10.6, 0, 0, 1.3], ['obelisk', -8, 8, 0, 0.7]]),
+    X: cave('Der helle Ausgang', oval(12.6, 10.6), undefined, [[-6.6, 4.6, 3, 2, 0.6]], [['arch_broken', 0, -9, 0, 1.2], ['brazier', -6, -7], ['brazier', 6, -7], ['sail_tent', 9, 2, -0.6, 0.9]]),
   },
   end(c) { yonder(c, [['obelisk', 72, 66, 0, 1.8], ['obelisk', 84, 72, 0, 1.4], ['crystal_blue', 78, 62, 0, 2]]); thaw(c); },
 };
