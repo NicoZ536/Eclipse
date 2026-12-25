@@ -130,9 +130,9 @@ function finishMesh(mesh: Mesh, [near, mid, far]: [Stage, Stage, Stage], looks: 
   const midList = coarse(mid), farList = coarse(far), count = point.length; 
   const P = Float64Array.from(position), Nf = Float32Array.from(normal), PN = pointNormals(body), radius = Float64Array.from({ length: count }, (_, i) => { const v = point[i]!; return solid.radius(place(v), [PN[v * 3]!, PN[v * 3 + 1]!, PN[v * 3 + 2]!]); });
   // Verdeckung wie beim Backen der Baukasten-Modelle
-  const shade = new Float32Array(count).fill(1), on = Uint8Array.from({ length: count }, (_, i) => (styles[look[i]!]!.glow ? 0 : 1)), amount = figure ? 0.85 : s.kind === 'prop' ? 0.9 : 0;
+  const shade = new Float32Array(count).fill(1), on = Uint8Array.from({ length: count }, (_, i) => (styles[look[i]!]!.glow ? 0 : 1)), amount = figure ? 0.85 : s.kind === 'prop' ? 0.6 : 0;
   if (amount) finishSteps(occlusionSteps(P, Int32Array.from(nearList), Float32Array.from(position), Nf, on, 0.4, 1, shade));
-  const lum = (c: readonly number[]) => 0.3 * c[0]! + 0.6 * c[1]! + 0.1 * c[2]!, tone = Float64Array.from({ length: count }, (_, i) => (1 - amount * (1 - shade[i]!)) * (s.kind === 'prop' ? 0.8 + Math.min(0.3, Math.sqrt(lum(styles[look[i]!]!.c)) * 0.36) : 1));
+  const lum = (c: readonly number[]) => 0.3 * c[0]! + 0.6 * c[1]! + 0.1 * c[2]!, tone = Float64Array.from({ length: count }, (_, i) => (1 - amount * (1 - shade[i]!)) * (s.kind === 'prop' ? 0.84 + Math.min(0.3, Math.sqrt(lum(styles[look[i]!]!.c)) * 0.36) : 1));
   // Je Ort eine Helligkeit: die seiner hellsten Seite, sonst dunkelte die Unterseite einer Platte deren Oberseite ab
   const lightest = new Map<number, number>(); point.forEach((v, i) => lightest.set(v, Math.max(lightest.get(v) ?? 0, tone[i]!))); point.forEach((v, i) => { tone[i] = lightest.get(v)!; });
   const ids = w ? [...new Set(point.flatMap((v) => [0, 1, 2, 3].filter((k) => w.weight[v * 4 + k]! > 0).map((k) => w.index[v * 4 + k]!)))].sort((a, b) => a - b) : [], slot = new Map(ids.map((id, i) => [id, i]));
