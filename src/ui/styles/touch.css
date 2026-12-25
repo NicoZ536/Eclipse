@@ -34,7 +34,7 @@
 .t-sweep{position:absolute;inset:1.5px;border-radius:50%;display:none;background:conic-gradient(transparent calc(360deg - var(--p,0deg)),color-mix(in srgb,var(--void) 68%,transparent) 0)}
 .t-btn.cooling .t-sweep{display:block}.t-btn.cooling .t-icon{opacity:.3}
 .t-btn.cooling .t-plate{border-color:color-mix(in srgb,var(--line) 55%,var(--void))}
-.t-btn.dim .t-icon{opacity:.42}
+.t-btn.dim .t-icon{opacity:.42}.t-btn.calm .t-icon{opacity:.24}
 /* zu wenig Energie: gestrichelter Rand in der Farbe des Energiebalkens */
 .t-btn.dry .t-plate{border-style:dashed;border-color:var(--blue);box-shadow:none}.t-btn.dry .t-icon{opacity:.38}
 .t-btn.down{opacity:1}

@@ -28,6 +28,7 @@ export class TouchButton {
   aim(on: boolean, cancel: boolean) { setFlag(this.el, 'aiming', on); setFlag(this.el, 'cancel', on && cancel); }
   hide(v: boolean) { setFlag(this.el, 'off', v); }
   dim(v: boolean) { setFlag(this.el, 'dim', v); }
+  /** Hier ruhen Waffen und Fähigkeiten */ calm(v: boolean) { setFlag(this.el, 'calm', v); }
   /** Ring 0..1, null = kein Ring */
   progress(v: number | null, full = false) { setFlag(this.el, 'has-ring', v !== null); if (v !== null) setVar(this.ring, '--p', `${Math.round(Math.min(1, v) * STEPS * 2) * (180 / STEPS)}deg`); setFlag(this.el, 'full', full); }
   count(v: string) { setText(this.tag, v); setFlag(this.tag, 'on', v !== ''); }

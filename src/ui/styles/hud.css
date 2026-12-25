@@ -107,6 +107,7 @@
 .medal.poor .m-ic{opacity:.34}.medal.poor .m-plate{border-style:dashed;border-color:var(--energy)}
 .gem.poor .m-plate{border-color:var(--edge)}.gem.poor .m-n{background:var(--faint)}
 .medal.sealed .m-ic{opacity:.25}.medal.sealed .m-plate{border-color:var(--blood)}
+.dial-box.calm .medal:not(.potion) .m-ic,.dial-box.calm .ult-ic{opacity:.3}
 .medal.none .m-ic,.medal.none .m-n{visibility:hidden}.medal.none .m-plate{border-style:dotted;border-color:var(--edge)}.medal.none{opacity:.6}
 .medal.pressed .m-plate{border-color:var(--gold);background-color:#2a2233}
 .medal.urgent .m-plate{border-color:var(--blood);animation:urgent 1s ease-in-out infinite alternate}
