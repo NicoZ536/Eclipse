@@ -1,5 +1,5 @@
 /** Laufzeit der Heimatbasis: Trainingspuppen und Neuigkeiten der Bewohner. */
-import { CAPTAIN_IDS, DOOR_IDS, EXPEDITION_REGIONS, type BuildingId, type RegionId, SMITH_IDS } from '../../contracts/ids';
+import { CAPTAIN_IDS, DOOR_IDS, EXPEDITION_REGIONS, type BuildingId, type DoorId, type PropKind, type RegionId, SMITH_IDS } from '../../contracts/ids';
 import { CHAIN_READY, HUNTS_READY } from '../../data/stages';
 import { npcById } from '../../data/npcs/book';
 import { CAPTAINS, boardOpen, linksOf } from '../../data/hunts/captains';
@@ -58,6 +58,11 @@ function questLine(w: World, region: RegionId): string | null {
   const due = [...c.stages.map((s) => s.story), c.boss].find((q) => known.has(dueFlag(q.id))); if (due) return `Wählt am Portal „${due.name}“`;
   /** Ein neues Gebiet nach dem Ende heißt beim Namen, bis der erste Abschnitt geschafft ist: Am Portal stehen dann schon viele */ const fresh = region in QUEST_GRIT && !known.has(doneFlag(c.stages[0]!.story.id)); return fresh ? `Geht durch das Portal in ${inTo(region)}` : 'Wählt am Portal einen Auftrag aus';
 }
+/** Das Türen-Kapitel läuft: Das Ziel nennt die Tür, oder dass mehrere zur Wahl stehen. Zu mehreren wählt nur, wer eingeladen hat. */
+function doorLine(w: World): string | null {
+  const c = CHAPTERS.doors, p = w.players[0]; if (!c || !p) return null; const known = storyOf(w, p.id); if (!known.has('chapter_doors')) return null; if (w.players.length > 1) return 'Geht durch das Portal zu den vereisten Türen';
+  const due = [...c.stages.map((s) => s.story), c.boss].filter((q) => known.has(dueFlag(q.id))); return due.length === 1 ? `Wählt am Portal „${due[0]!.name}“` : due.length ? 'Wählt am Portal eine Tür aus Gunnars Buch' : 'Wählt am Portal unter „Türen“ einen Auftrag aus';
+}
 const JORID = 'guest_lodge', inTo = (r: RegionId) => Regions.get(r).name.replace(/^D/, 'd');
 /** Hängt eine Jagd aus, nennt das Ziel sie: Jeder hat seinen eigenen Zettel, der erste mit einer Wahl geht vor (wie in der Mission). */
 function huntLine(w: World): string | null {
@@ -77,7 +82,8 @@ function pointTheWay(w: World) {
   const early = next && w.players.some((p) => storyOf(w, p.id).has(waitFlag(next.id))), hunt = who || build ? null : huntLine(w), done = !who && !build && !hunt && !next && !climb && w.players.every((p) => storyOf(w, p.id).has(BOSS_FLAG.steward)), /* Alles geschafft: Der Schluss wartet am Feuer, danach die Aufgaben am frühen Morgen */ fire = done && w.players.some((p) => hasNews(w, p.id, 'fire')), board = who || build || hunt || next || fire ? null : boardWay(w, true) ?? (climb ? null : boardWay(w, false)), npc = who ?? board?.npc;
   const to = w.state.interactables.find((i) => (fire ? i.kind === 'campfire' && !!i.data.hub : npc ? i.kind === 'npc' && i.data.npc === npc : board ? i.kind === 'hunt_board' : i.kind === 'building' && i.data.building === (build?.[0] ?? 'portal')));
   const mornings = done && w.players.some((p) => { const k = storyOf(w, p.id); return k.has('talk_veyra_early') && EARLY_REGIONS.some((id) => !k.has(earlyFlag(id))); });
-  run.objective = ask ? 'Sprecht mit Reesa am Portal' : fire ? 'Setzt euch ans Feuer' : next1 ? next1[1] : build ? build[1] : hunt ?? board?.text ?? (early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${inTo(next.id)}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${inTo(next.id)}` : climb ? (w.players.every((p) => SMITH_IDS.every((s) => !storyOf(w, p.id).has(`boss_${s}`))) ? 'Geht durch das Portal und steigt die Kette hinauf' : 'Steigt die Kette hinauf bis zu Arnulf am zweiten Amboss') : mornings ? 'Wählt am Portal ein altes Gebiet „Am frühen Morgen“' : 'Geht durch das Portal und besiegt die Bosse noch einmal');
+  const doors = who || build || hunt || next || board?.npc ? null : doorLine(w); /* Vor dem Jagdbrett und allem, was danach kommt */
+  run.objective = doors ? doors : ask ? 'Sprecht mit Reesa am Portal' : fire ? 'Setzt euch ans Feuer' : next1 ? next1[1] : build ? build[1] : hunt ?? board?.text ?? (early ? `Sammelt Erfahrung: Ab Level ${REGION_FROM[next.id]} geht es in ${inTo(next.id)}` : next ? questLine(w, next.id) ?? `Geht durch das Portal in ${inTo(next.id)}` : climb ? (w.players.every((p) => SMITH_IDS.every((s) => !storyOf(w, p.id).has(`boss_${s}`))) ? 'Geht durch das Portal und steigt die Kette hinauf' : 'Steigt die Kette hinauf bis zu Arnulf am zweiten Amboss') : mornings ? 'Wählt am Portal ein altes Gebiet „Am frühen Morgen“' : 'Geht durch das Portal und besiegt die Bosse noch einmal');
   if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 
@@ -87,7 +93,17 @@ const GUEST_SPOTS = [[5.6, -4], [-8.6, 0.4], [-15, -1.8], [4, 8.4], [-3.4, 8.4],
 /** Schäferin aus dem Land im Morgen */ const SHEPHERD_SPOT = [-13.4, 13.6] as const;
 /** Wen einer der Spieler befreit hat, der wohnt jetzt hier. */
 function seatGuests(w: World) {
-  DOOR_IDS.forEach((d, k) => seat(w, `guest_${d}`, [`door_${d}`], GUEST_SPOTS[k]!)); if (LIGHT_READY) seat(w, 'tarik', [BOSS_FLAG.keeper], TARIK_SPOT); if (MORNING_READY) seat(w, 'guest_shepherd', [BOSS_FLAG.heart, BOSS_FLAG.steward], SHEPHERD_SPOT);
+  DOOR_IDS.forEach((d, k) => { seat(w, `guest_${d}`, [`door_${d}`], GUEST_SPOTS[k]!); settle(w, d, GUEST_SPOTS[k]!); }); if (LIGHT_READY) seat(w, 'tarik', [BOSS_FLAG.keeper], TARIK_SPOT); if (MORNING_READY) seat(w, 'guest_shepherd', [BOSS_FLAG.heart, BOSS_FLAG.steward], SHEPHERD_SPOT);
+}
+/** Was sich jeder Gerettete neben seinem Platz eingerichtet hat: [Requisit, Versatz zum Platz, Drehung, Größe] */
+const CORNER: Record<DoorId, readonly [PropKind, number, number, number, number]> = {
+  mill: ['flour_sacks', 2.12, -1.12, 0.4, 0.9], lodge: ['pelt_rack', -2.04, -1.27, 0.5, 0.9], archive: ['book_pile', -2.02, -1.3, 0.3, 1], belfry: ['straw_mat', 2.23, 0.89, 0.2, 0.9],
+  bath: ['bath_tub', -2.22, 0.91, 0.8, 0.9], boathouse: ['boat', 2.3, 0.69, 0.9, 0.9], chainforge: ['anvil', -2.21, 0.95, 0.6, 0.9], kiln: ['firewood', 2.25, -0.84, 0.4, 0.9],
+};
+/** Stellt die Ecke eines Geretteten auf, sobald er da ist. Nur Zierde: nichts zum Benutzen, kein Körper. */
+function settle(w: World, d: DoorId, at: readonly [number, number]) {
+  if (w.state.interactables.some((i) => i.data.corner === d) || !w.state.interactables.some((i) => i.data.npc === `guest_${d}`)) return; const c = w.map.rooms[0]!, [look, dx, dz, rot, scale] = CORNER[d], p = w.freeSpot(c.x + at[0] + dx, c.z + at[1] + dz, 0.8);
+  w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot, radius: 0.1, state: 2, prompt: '', hold: 0, roomId: w.room(p.x, p.z), data: { look, corner: d, scale } });
 }
 function seat(w: World, id: string, flags: readonly string[], at: readonly [number, number]) {
   if (w.state.interactables.some((i) => i.data.npc === id) || !w.players.some((p) => flags.every((f) => storyOf(w, p.id).has(f)))) return;

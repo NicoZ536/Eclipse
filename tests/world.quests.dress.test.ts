@@ -11,7 +11,7 @@ import { hasVignette } from '../src/sim/world/quests/dress';
 import { siteOf } from '../src/sim/world/gen/sites';
 import { spec } from './helpers';
 
-const chapters = Object.values(CHAPTERS).map((c) => [c!.region, questsOf(c!).filter((q) => q.kind !== 'boss')] as const);
+const chapters = Object.values(CHAPTERS).map((c) => [(c!.region === 'doors' ? 'woods' : c!.region) /* Türen: Der Abschnitt nennt das Gebiet */, questsOf(c!).filter((q) => q.kind !== 'boss')] as const);
 const mapOf = (region: MapSpec['regionId'], q: (typeof chapters)[number][1][number], site: string, seed = 7) => generateLevel({ ...spec(siteOf(site)?.region ?? region /* Rückwege spielen in ihrem alten Gebiet */, seed), quest: { id: q.id, kind: q.kind, step: 'free', stage: 1, level: 5, site, ...(q.foe ? { foe: q.foe } : {}) } as QuestSpec });
 
 describe.each(chapters)('Zielplätze %s', (region, quests) => {

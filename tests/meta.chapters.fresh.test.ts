@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import './helpers';
 import type { ChapterSave, CharacterSave, ProfileSave } from '../src/contracts/meta';
-import { EXPEDITION_REGIONS, type RegionId } from '../src/contracts/ids';
+import { EXPEDITION_REGIONS, type ChapterId, type RegionId } from '../src/contracts/ids';
 import { Rng } from '../src/core/rng';
 import { CHAPTERS, questsOf } from '../src/data/chapters';
 import { CHAPTER_QUESTS, QUESTS_BEFORE, usePace } from '../src/data/pace';
@@ -13,7 +13,8 @@ import { repairProfile } from '../src/meta/saving/repair';
 import { Regions } from '../src/sim/registry';
 
 usePace(true);
-const REGIONS = Object.keys(CHAPTERS) as RegionId[], LATE = REGIONS.filter((r) => r !== 'woods');
+/** Die Türen haben kein eigenes Gebiet und eine freie Reihenfolge: Für sie prüft das stages.doorschapter.test.ts */
+const REGIONS = (Object.keys(CHAPTERS) as ChapterId[]).filter((r): r is RegionId => !CHAPTERS[r]!.order), LATE = REGIONS.filter((r) => r !== 'woods');
 function hero(region: RegionId, chapter?: Partial<ChapterSave>) {
   const p = newProfile(), c = newCharacter('Test', 'arcanist'), before = EXPEDITION_REGIONS.slice(0, EXPEDITION_REGIONS.indexOf(region)); p.characters.push(c); p.activeCharacter = c.id;
   for (const r of before) p.story.bosses[Regions.get(r).boss!] = 'wanderer'; p.story.unlockedRegions = [...before, region]; p.story.chapters = chapter ? { [region]: { stage: 0, free: 0, have: 0, fails: 0, n: 0, log: [], ...chapter } } : {}; return { p, c };

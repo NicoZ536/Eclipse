@@ -16,6 +16,7 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   salvage: { name: 'Bergung', icon: 'chestbox', how: 'Der Wagen fährt mit. Ladet unterwegs drei Lasten auf und verteidigt ihn am Ende.', gift: 'region' },
   dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren. Wer bleibt, bekommt mehr Lohn und stärkere Gegner.', gift: 'find' },
   sled: { name: 'Schlittenzug', icon: 'cold', how: 'Zieht einen Schlitten mit Ofen durch den Schnee und schaufelt drei Wehen weg. Nur neben ihm ist es warm.', gift: 'gold' },
+  door: { name: 'Vereiste Tür', icon: 'ice', how: 'Schafft auf dem Weg drei Ziele und taut dann mit Linns Laterne die Tür auf. Dahinter wartet ein Wärter in einem Raum mit eigener Regel.', gift: 'find' },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
 };
 /** Name der Art auf der Karte: Nicht jeder Auftrag dieser Art hat ein Feuer. */
@@ -24,6 +25,7 @@ const COUNT: Record<number, string> = { 3: 'drei', 4: 'vier', 5: 'fünf', 6: 'se
 /** Ablauf dieses Auftrags. Spuren und Siegel nennen ihr Ziel: Sonst wüsste niemand, wonach er suchen soll, und schlüge vergeblich auf eine Wurzel ein. */
 export function howOf(kind: QuestKind, text: Partial<Pick<QuestText, 'goal' | 'then' | 'keep'>> | undefined): string {
   const goal = text?.goal;
+  if (kind === 'door' && goal) return `${goal} und taut dann mit Linns Laterne die Tür auf. Dahinter wartet ein Wärter in einem Raum mit eigener Regel.`;
   if (kind === 'escort' && goal) return `${goal}. Euer Schützling geht voraus. Beschützt ihn an drei Orten und bringt ihn dann zum Ausgang.`;
   if (kind === 'traces' && goal) return `${goal}. Folgt der Spur zu drei Stellen, an der letzten wartet ein Hinterhalt.`;
   if (kind === 'seals' && goal) return `${goal}. Jeder der drei Orte ist anders geschützt. Danach entkommt ihr nach vorn zum Portal.`;

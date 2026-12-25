@@ -1,5 +1,5 @@
 /** Datenform der Kapitel. Ablauf im Lauf: data/quests und sim/world/quests; Fortschritt: meta/chapters. */
-import type { EnemyId, PropKind, RegionId } from '../../contracts/ids';
+import type { DoorId, EnemyId, PropKind, RegionId } from '../../contracts/ids';
 import type { QuestKind } from '../../contracts/sim';
 
 /** Was an einem Zielort steht und was man dort tut. */
@@ -38,6 +38,7 @@ export interface QuestText {
   /** Kartenausschnitte (sim/world/gen/sites), zwischen denen gewechselt wird */ sites: string[];
   /** Raumbausteine der Zielräume der Reihe nach (gen/regions), damit der Ort zum Auftrag passt; '' oder fehlend = gewürfelt */ rooms?: string[];
   /** Ablauf an jedem Ziel der Reihe nach, mindestens zwei verschiedene */ beats?: BeatId[]; /** Angaben zu diesen Abläufen, gleiche Reihenfolge */ acts?: (BeatOpts | null)[];
+  /** nur `door`: welche Tür am Ende des Wegs taut */ door?: DoorId; /** erst im Angebot, wenn dieser Schritt des Kapitels geschafft ist */ needs?: string;
   mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `seals`: Im tiefsten Raum wartet der Zwischenboss des Gebiets. Ohne die Angabe kommt er in Aufträgen nicht vor */ chief?: true; /** nur `salvage` und `sled`: wohin die Lasten kommen, sonst ein Karren, und was gezogen wird */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string; /** nur `sled`: die letzte Strecke, „Zieht den Schlitten vor das Tor“ */ home?: string; /** wer zieht (Figur, siehe figures/models), sonst ein Maultier */ pull?: string }; /** nur `escort`: ein Satz je Wegstück, den der Schützling im Gehen sagt */ talk?: string[]; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Ziel im Lauf, solange Teile fehlen */ goal: string;
   /** Meldung nach jedem Teil; fehlt eine, gilt die letzte */ found: string[];
@@ -48,7 +49,8 @@ export interface QuestText {
 export interface StagePerk { icon: string; name: string; /** Wirkung in einem Satz, mit „du“ */ text: string }
 export interface StageDef { /** Gebietslevel der Etappe */ level: number; /** Name des Wegstücks auf der Reisekarte */ name: string; story: QuestText; perk?: StagePerk }
 export interface ChapterDef {
-  region: Exclude<RegionId, 'hub'>; stages: StageDef[]; boss: QuestText; bossLevel: number;
+  region: Exclude<RegionId, 'hub'> | 'doors'; stages: StageDef[];
+  /** Freie Reihenfolge: welche der offenen Schritte gerade zur Wahl stehen. Die Level gelten dann nach Zahl der geschafften Schritte, nicht je Schritt */ order?(left: readonly QuestText[]): QuestText[]; /** Was als Nächstes ansteht, solange mehrere Schritte zur Wahl stehen */ any?: string; boss: QuestText; bossLevel: number;
   /** freie Aufträge; jede Etappe bietet drei davon an */ pool: QuestText[];
   /** Aufträge in früheren Gebieten, auf dem Level der laufenden Etappe: Einer davon steht immer mit zur Wahl. */ back?: QuestText[];
   /** Wunsch eines Bewohners: ab Etappe `from` (ab 0) einmal unter den freien Aufträgen */ wish?: { from: number; quest: QuestText };

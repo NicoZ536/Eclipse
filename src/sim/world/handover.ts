@@ -34,7 +34,7 @@ interface Thing { n: number; s: number; x?: number; z?: number; d?: Record<strin
 export interface TakeDeps { repair(raw: unknown): ItemInstance | null; known: ReadonlySet<string> }
 
 /** Höchstsummen der Laufeffekte: mehr geben alle Schreine, Händler und Ereignisse eines Gebiets zusammen nicht her. */
-const FX_MAX: Record<RunEffectId, number> = { w_might: 0.8, w_swift: 0.5, w_ward: 0.8, w_soul: 0.6, w_vigor: 0.6, w_focus: 0.4, w_haste: 0.4, w_frail: 0.7, w_brittle: 1, w_weary: 0.7, w_dull: 0.6 };
+const FX_MAX: Record<RunEffectId, number> = { w_might: 0.8, w_spurs: 0.07, w_swift: 0.5, w_ward: 0.8, w_soul: 0.6, w_vigor: 0.6, w_focus: 0.4, w_haste: 0.4, w_frail: 0.7, w_brittle: 1, w_weary: 0.7, w_dull: 0.6 };
 /** Einmal je Lauf Verbrauchtes und lange Sperren (Zeitpunkte) an der Figur */
 const USED = { bEmber: flag }, LOCKS = ['g_lastStandT', 'lgWatch'];
 const KINDS = ['guard', 'ambush', 'arena'];
@@ -74,7 +74,7 @@ type Raw = Record<string, any>;
 const obj = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {}), list = (v: unknown, max: number): any[] => (Array.isArray(v) ? v.slice(0, max) : []);
 const amount = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0);
 const text = (v: unknown, max = 64): v is string => typeof v === 'string' && v.length > 0 && v.length <= max && /^[\w:.-]+$/.test(v);
-const takeDoor = (s: Raw): { door?: DoorSpec } => { const id = obj(s.door).id as DoorId; return DOORS_READY && DOOR_IDS.includes(id) && DOORS[id].region === s.regionId ? { door: { id, ...(obj(s.door).empty === true ? { empty: true } : null) } } : {}; };
+const takeDoor = (s: Raw): { door?: DoorSpec } => { const id = obj(s.door).id as DoorId; return DOORS_READY && DOOR_IDS.includes(id) && DOORS[id].region === s.regionId ? { door: { id, ...(obj(s.door).shut === true ? { shut: true as const } : {}), ...(obj(s.door).empty === true ? { empty: true } : null) } } : {}; };
 /** Kopf der Übergabe: Ohne ihn lässt sich nicht einmal eine Karte erzeugen. null = keine Übergabe. */
 export function readHandover(raw: unknown): Handover | null {
   const h = obj(raw), s = obj(h.spec), r = obj(h.run); if (h.v !== 1 || !text(h.ticket) || !text(h.characterId) || !text(h.openRun) || !Number.isSafeInteger(h.rev) || h.rev < 0) return null;

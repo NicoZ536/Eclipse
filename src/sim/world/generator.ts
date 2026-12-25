@@ -31,7 +31,9 @@ import { openView, placeMark, planQuest, questSite, setDress } from './quests/ma
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
 export const generateLevel = (spec: MapSpec): LevelMap => (spec.regionId === 'hub' ? trim(assemble(spec), { keep: (p) => p.collide > 0 && !p.soft, reach: 0.45 }) : trim(assemble(spec)));
-const assemble = (spec: MapSpec): LevelMap => { const map = spec.early ? withCloths(bareLevel(spec)) : bareLevel(spec); if (spec.early) map.early = true; return DOORS_READY && !spec.scene && spec.regionId !== 'hub' && spec.regionId !== 'mistsea' && (spec.door || !spec.quest) ? withDoor(map, spec.door?.id, { empty: spec.door?.empty, shut: !!spec.quest }) : map; };
+const assemble = (spec: MapSpec): LevelMap => { const map = spec.early ? withCloths(bareLevel(spec)) : bareLevel(spec); if (spec.early) map.early = true; return DOORS_READY && !spec.scene && spec.regionId !== 'hub' && spec.regionId !== 'mistsea' && (spec.door || !spec.quest || spec.quest.kind === 'door') ? withDoor(map, doorOfQuest(spec) ?? spec.door?.id, { empty: spec.door?.empty, shut: spec.door?.shut ?? (!!spec.quest && spec.quest.kind !== 'door'), goal: spec.quest?.kind === 'door' }) : map; };
+/** Tür am Ende eines Auftrags: Sie steht im letzten Raum, und es geht wirklich hinein */
+const doorOfQuest = (spec: MapSpec) => (spec.quest?.kind === 'door' ? questText(spec.quest.id)?.door : undefined);
 /** Dieselbe Karte ohne vereiste Tür */
 export function bareLevel(spec: MapSpec): LevelMap {
   if (spec.scene === 'prolog') return generateProlog(spec);

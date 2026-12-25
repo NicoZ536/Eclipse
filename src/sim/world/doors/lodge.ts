@@ -26,7 +26,7 @@ export function setTrap(w: World, x: number, z: number, arm = SET): boolean {
   const l = traps(w); if (l.length >= MOST || l.some((q) => dist(q.x, q.z, x, z) < APART) || !navOf(w).fits(x, z, TRAP_R)) return false;
   w.spawnZone({ look: 'trap', element: 'physical', team: 'foes', ownerId: 0, x, z, rot: w.rng.range(-Math.PI, Math.PI), shape: { k: 'circle', r: TRAP_R }, arm, life: 1e5, tags: ['danger', 'trap'] }); return true;
 }
-function snap(w: World, z: Zone) { z.look = 'trap_shut'; z.team = 'heroes'; z.tags = ['mark']; z.life = z.t - z.arm + REST; w.emit({ type: 'fx', fx: 'trap_snap', x: z.x, z: z.z, r: TRAP_R, element: 'physical' }); }
+export function snap(w: World, z: Zone) { z.look = 'trap_shut'; z.team = 'heroes'; z.tags = ['mark']; z.life = z.t - z.arm + REST; w.emit({ type: 'fx', fx: 'trap_snap', x: z.x, z: z.z, r: TRAP_R, element: 'physical' }); }
 const flying = (a: Actor) => a.y > 0.3;
 /** Schwerer Schlag, der gerade über diese Stelle geht */
 function struck(w: World, z: Zone): boolean {

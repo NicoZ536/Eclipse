@@ -4,6 +4,7 @@
  *   gast   B bricht mit A auf und verlässt die Mission nach dem ersten Teil; A bringt sie allein zu Ende. Beide stehen am selben Schritt.
  *   vier   Zu viert mit vier verschiedenen Kapitelständen vom Aufbruch bis zur Abrechnung, einem reißt unterwegs die Leitung.
  * Die Helden spielt ein Lotse im Dienst (e2e/dienst.ts) im Zeitraffer; Konten, Stände, Leitung, Anzeige und Abrechnung sind echt.
+ * Türen: `VITE_ETAPPEN=2 node e2e/kapitel-gemeinsam.mjs --nur doors_mill,doors_bath,doors_lodge`. Bei freier Reihenfolge zählt eine gemeinsam geöffnete Tür für alle, das Jägerhaus nur für den, der dort angekommen ist.
  * Kapitel nach dem Ende: `VITE_ETAPPEN=1 node e2e/kapitel-gemeinsam.mjs --nur frost_sled,frost_edda` (die Angabe gilt für Seite und Dienst).
  * node e2e/kapitel-gemeinsam.mjs [--fertig: vorhandenen Bau benutzen] [--bereit: auch den Dienst nicht neu bauen, für mehrere zugleich] [--nur ash_sled,woods_stag] [--fall spaet,gast,vier] [--teil 1/2] [--shots ordner]
  */
@@ -18,30 +19,34 @@ const ALL = ['woods_fog', 'woods_cutters', 'valtheris_seals', 'ash_smith', 'sanc
 const args = process.argv.slice(2), arg = (n, or) => (args.includes(n) ? args[args.indexOf(n) + 1] : or), shots = arg('--shots', null), only = arg('--nur', ALL.join(',')).split(','), falls = arg('--fall', 'spaet,gast,vier').split(','), [part, parts] = arg('--teil', '1/1').split('/').map(Number);
 const s = steps(5400, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])), ok = s.ok; // nur eigene Kindprozesse
 const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error', appType: 'custom' }), load = (p) => vite.ssrLoadModule(p); await load('/src/sim/content.ts'); (await load('/src/data/pace.ts')).usePace(true);
-const [{ importText }, { newProfile, newCharacter }, { gainXp, xpForLevel }, { seal }, { CHAPTERS, questText }, { chapterView }, { giftAmount, giftResource, QUEST_KIND }, { Regions }] = await Promise.all(['/src/meta/saving/envelope.ts', '/src/meta/profile.ts', '/src/meta/progress.ts', '/src/meta/saving/envelope.ts', '/src/data/chapters/index.ts', '/src/meta/chapters.ts', '/src/data/chapters/kinds.ts', '/src/sim/registry.ts'].map(load));
+const [{ importText }, { newProfile, newCharacter }, { gainXp, xpForLevel }, { seal }, { CHAPTERS, questText }, { chapterView }, { giftAmount, giftResource, QUEST_KIND }, { Regions }, { siteOf }] = await Promise.all(['/src/meta/saving/envelope.ts', '/src/meta/profile.ts', '/src/meta/progress.ts', '/src/meta/saving/envelope.ts', '/src/data/chapters/index.ts', '/src/meta/chapters.ts', '/src/data/chapters/kinds.ts', '/src/sim/registry.ts', '/src/sim/world/gen/sites.ts'].map(load));
 const PACE = (await load('/src/data/pace.ts')).pace();
 if (!args.includes('--bereit')) await buildAll(args.includes('--fertig')); await build({ configFile: false, publicDir: false, logLevel: 'error', build: { lib: { entry: 'e2e/lotse.ts', formats: ['iife'], name: 'Lotse', fileName: () => `lotse${process.pid}.js` }, outDir: `dist-e2e/lotse${process.pid}`, emptyOutDir: true } }); const pilotCode = readFileSync(`dist-e2e/lotse${process.pid}/lotse${process.pid}.js`, 'utf8');
-const base = '/', g = await game(base, { E2E_KAPITEL: '1' }); await g.start(); const { act } = g, browser = await launch(), d = devices(browser, g, base, shots), ORDER = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', /* nur mit VITE_ETAPPEN */ 'frostcrown'].filter((r) => CHAPTERS[r]), findings = [];
+const base = '/', g = await game(base, { E2E_KAPITEL: '1' }); await g.start(); const { act } = g, browser = await launch(), d = devices(browser, g, base, shots), ORDER = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', /* nur mit VITE_ETAPPEN */ 'frostcrown', 'doors'].filter((r) => CHAPTERS[r]), findings = [];
 
 // ------------------------------------------------------------ Stände
 const regionOf = (id) => ORDER.find((r) => { const c = CHAPTERS[r]; return c.stages.some((t) => t.story.id === id) || c.boss.id === id || c.pool.some((t) => t.id === id) || c.wish?.quest.id === id; });
+/** Gebiet, in dem der Auftrag spielt: Die Türen liegen in den alten Gebieten */
+const mapOf = (id) => { const r = regionOf(id), t = questText(id); return r === 'doors' ? siteOf(`q_${t.id}`).region : r; };
+/** Bei freier Reihenfolge gehören die geschafften Schritte selbst zum Stand: so viele, wie `stage` sagt, ohne `but`, wenn es anders geht */
+const withSteps = (region, save, but = '') => { const c = CHAPTERS[region]; if (!c.order) return save; const l = c.stages.map((t) => t.story.id); return { ...save, steps: [...l.filter((q) => q !== but), ...l.filter((q) => q === but)].slice(0, save.stage) }; };
 /** Kapitelstand, bei dem dieser Auftrag wirklich am Portal zur Wahl steht */
 function due(id) {
-  const region = regionOf(id), c = CHAPTERS[region], at = c.boss.id === id ? c.stages.length : c.stages.findIndex((t) => t.story.id === id), stages = at >= 0 ? [at] : c.stages.map((_, i) => i);
-  for (const stage of stages) for (let free = 0; free < 5; free++) for (let n = 0; n < 30; n++) { const save = { stage, free, have: 0, fails: 0, n, log: [] }; if (chapterView(profile(region, save), region).offers.some((o) => o.spec.id === id)) return save; } throw new Error(`${id} steht nie zur Wahl`);
+  const region = regionOf(id), c = CHAPTERS[region], open = c.order && c.stages.some((t) => t.story.id === id), at = open ? -1 : c.boss.id === id ? c.stages.length : c.stages.findIndex((t) => t.story.id === id), stages = at >= 0 ? [at] : c.stages.map((_, i) => i);
+  for (const stage of stages) for (let free = 0; free < 5; free++) for (let n = 0; n < 30; n++) { const save = withSteps(region, { stage, free, have: 0, fails: 0, n, log: [] }, id); if (save.steps?.includes(id)) continue; if (chapterView(profile(region, save), region).offers.some((o) => o.spec.id === id)) return save; } throw new Error(`${id} steht nie zur Wahl`);
 }
 function profile(region, save, name = 'Probe', cls = 'guardian') {
   const p = newProfile(), c = newCharacter(name, cls), k = ORDER.indexOf(region); p.characters.push(c); p.activeCharacter = c.id; const t = CHAPTERS[region], level = save.stage < t.stages.length ? t.stages[save.stage].level : t.bossLevel; while (c.level < level) gainXp(p, c, xpForLevel(c.level) - c.xp);
-  p.story.unlockedRegions = ORDER.slice(0, k + 1); for (const r of ORDER.slice(0, k)) p.story.bosses[Regions.get(r).boss] = 'wanderer'; p.story.chapters = { ...Object.fromEntries(ORDER.slice(0, k).map((r) => [r, { stage: CHAPTERS[r].stages.length, free: 0, have: 0, fails: 0, n: 9, log: [] }])), [region]: structuredClone(save) }; p.settings.quality = 'low'; p.settings.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; return p;
+  p.story.unlockedRegions = ORDER.slice(0, k + 1).filter((r) => r !== 'doors'); for (const q of save.steps ?? []) p.story.flags[`door_${questText(q).door}`] = 1; for (const r of ORDER.slice(0, k)) p.story.bosses[Regions.get(r).boss] = 'wanderer'; p.story.chapters = { ...Object.fromEntries(ORDER.slice(0, k).map((r) => [r, { stage: CHAPTERS[r].stages.length, free: 0, have: 0, fails: 0, n: 9, log: [] }])), [region]: structuredClone(save) }; p.settings.quality = 'low'; p.settings.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; return p;
 }
 /** Nach dem Ende braucht es Ausrüstung: Diese Helden haben die fünf Kapitel wirklich gespielt (tests/meta.passage.ts), je Klasse einmal gerechnet */
 const veterans = new Map();
 async function played(region, save, name, cls) {
-  const p = profile(region, save, name, cls); if (region !== 'frostcrown') return p;
-  if (!veterans.has(cls)) { await load('/tests/helpers.ts'); veterans.set(cls, JSON.stringify((await load('/tests/meta.passage.ts')).passage({ cls, seed: 1 }).p)); }
+  const p = profile(region, save, name, cls); if (region !== 'frostcrown' && region !== 'doors') return p;
+  if (!veterans.has(cls)) { await load('/tests/helpers.ts'); const v = (await load('/tests/meta.passage.ts')).passage({ cls, seed: 1 }).p; veterans.set(cls, JSON.stringify(region === 'doors' ? (await load('/tests/meta.after.ts')).sketch({ p: v, seed: 3, upTo: 1 }).p : v)); }
   const v = JSON.parse(veterans.get(cls)), c = v.characters[0]; c.name = name; c.stats.runs = 0; p.characters = [c]; p.activeCharacter = c.id; p.hub = v.hub; return p;
 }
-const elsewhere = (id, k = 0) => { const c = CHAPTERS[regionOf(id)], mine = due(id).stage, list = c.stages.map((_, i) => i).filter((i) => i !== mine); return { stage: list[k % list.length], free: 0, have: 0, fails: 0, n: 3 + k, log: [] }; };
+const elsewhere = (id, k = 0) => { const c = CHAPTERS[regionOf(id)], mine = due(id).stage, list = c.stages.map((_, i) => i).filter((i) => i !== mine); return withSteps(regionOf(id), { stage: list[k % list.length], free: 0, have: 0, fails: 0, n: 3 + k, log: [] }, id); };
 
 // ------------------------------------------------------------ Geräte
 const CLS = ['guardian', 'soulcaller', 'arcanist', 'shade'], NAMES = ['Astra', 'Boreas', 'Cyra', 'Doran'], people = []; let stamp = 1, fresh = '';
@@ -59,7 +64,8 @@ async function dress(x, region, save) {
 }
 /** Einladung über den Link, wie über einen Messenger */
 async function join(from, l) { const code = new URL(await from.p.evaluate(() => window.__app.social.inviteLink())).searchParams.get('mit'); for (const x of l) { await x.p.evaluate((c) => window.__app.social.useLink(c), code); await until(x.p, () => !!window.__app.social.party); } }
-const embark = async ([lead, ...rest], region, id) => {
+const embark = async ([lead, ...rest], id) => {
+  const region = mapOf(id);
   const n = rest.length + 1; for (const x of [lead, ...rest]) await until(x.p, (k) => window.__app.social.party?.members.filter((m) => m.online && m.where === 'hub').length === k, n); const r = await lead.p.evaluate(([a, b]) => window.__app.startExpedition(a, 'wanderer', b), [region, id]); assert.ok(r.ok, r.message);
   for (const x of rest) { await until(x.p, () => !!window.__app.social.embark); assert.equal(await x.p.evaluate(() => window.__app.social.embark.quest), id, 'die Frage nennt den Auftrag'); await x.p.evaluate(() => window.__app.social.answerEmbark(true)); } for (const x of [lead, ...rest]) await inside(x.p, region, n);
 };
@@ -86,11 +92,13 @@ async function settled(x, id, want) {
   await until(x.p, () => window.__app.screen === 'result' && !!window.__app.summary, null, 90_000); await until(x.p, () => window.__app.account.state.sync === 'saved', null, 60_000).catch(async (e) => { throw new Error(`${e.message}\n${await clash(x)}`); }); const region = regionOf(id), t = questText(id), k = QUEST_KIND[t.kind].gift;
   const r = await x.p.evaluate((q) => { const a = window.__app, m = a.summary, c = a.profile.story.chapters[q]; return { victory: m.victory, quest: m.quest, xp: m.xpGained, kept: m.kept, items: m.itemsKept.length + (m.itemsWorn?.length ?? 0) + (m.autoSalvaged ?? 0) + (m.salvagedItems?.length ?? 0), party: m.party?.length ?? 0, own: m.party?.filter((o) => o.own).length ?? 0, runs: a.character.stats.runs, level: a.character.level, open: !!a.profile.openRun, chapter: { stage: c.stage, free: c.free, have: c.have }, log: c.log.length, bosses: a.profile.story.bosses, regions: a.profile.story.unlockedRegions, text: document.querySelector('#ui').textContent }; }, region), at = `${x.name} ${JSON.stringify({ ...r, text: undefined })}`;
   assert.equal(r.victory, want.won, `Sieg: ${at}`); assert.equal(r.quest?.id, id, at); assert.equal(r.quest.complete, want.won, at); assert.equal(!!r.quest.stageUp, !!want.up, `Etappe: ${at}`); assert.equal(r.runs, 1, `einmal verbucht: ${at}`); assert.equal(r.open, false, at); assert.deepEqual({ stage: r.chapter.stage, free: r.chapter.free, have: r.chapter.have }, want.chapter, `Kapitel: ${at}`); assert.ok(r.party >= 2 && r.own === 1, `Taten: ${at}`);
-  if (want.won) { assert.ok(r.xp > 0, at); if (k === 'find') assert.ok(r.items > 0, `Fund: ${at}`); else if (k) assert.ok((r.kept[giftResource(k, region)] ?? 0) >= giftAmount(k, 1), `Lohn: ${at}`); }
+  if (want.won) { assert.ok(r.xp > 0, at); if (k === 'find') assert.ok(r.items > 0, `Fund: ${at}`); else if (k) assert.ok((r.kept[giftResource(k, mapOf(id))] ?? 0) >= giftAmount(k, 1), `Lohn: ${at}`); }
   if (t.kind === 'boss') { const b = Regions.get(region).boss, next = ORDER[ORDER.indexOf(region) + 1]; const own = want.won && want.chapter.stage === CHAPTERS[region].stages.length; assert.equal(!!r.bosses[b], own, `Boss: ${at}`); if (next) assert.equal(r.regions.includes(next), own && r.level >= (PACE.regionFrom[next] ?? 1), `nächstes Gebiet: ${at}`); } // wer nur mitreist, hat seinen Bosskampf noch vor sich return r;
 }
 /** Kapitel nach einem geschafften Auftrag, für jemanden an diesem Schritt */
 const after = (id, save) => { const c = CHAPTERS[regionOf(id)]; if (c.boss.id === id) return { chapter: { stage: save.stage, free: save.free, have: 0 }, up: false }; if (c.stages.some((t) => t.story.id === id)) return { chapter: { stage: save.stage + 1, free: 0, have: 0 }, up: true }; return { chapter: { stage: save.stage, free: save.free + 1, have: 0 }, up: false }; };
+/** Wer woanders steht: Eine gemeinsam geöffnete Tür ist trotzdem auch seine */
+const along = (id, save) => { const c = CHAPTERS[regionOf(id)]; return c.order && c.stages.some((t) => t.story.id === id) && !save.steps.includes(id) ? { chapter: { stage: save.stage + 1, free: save.free, have: 0 }, up: true } : still(save); };
 const still = (save) => ({ chapter: { stage: save.stage, free: save.free, have: 0 }, up: false }), snap = async (x, n) => { if (!shots) return; await x.p.evaluate(() => { window.__alle = true; }); await wait(2500); await x.p.screenshot({ path: `${shots}/${n}.png`, timeout: 120_000 }); await x.p.evaluate(() => { window.__alle = false; }); };
 /** Reißt die Leitung und lädt neu; die Welt läuft derweil weiter. Endet die Mission, bevor er zurück ist, sieht er stattdessen ihr Ergebnis; `settled` prüft es. */
 async function rejoin(x, region, n) { const own = (await view(x)).me; await x.p.goto('about:blank'); await soon(`${x.name} fehlt`, async () => (await act({ do: 'quest' })).players.some((q) => q.name === x.name && q.away)); await d.visit(x.p, '&kapitel'); await Promise.race([inside(x.p, region, n), until(x.p, () => window.__app.screen === 'result' && !!window.__app.summary)]); if (await x.p.evaluate(() => window.__app.screen !== 'result')) assert.equal((await view(x)).me, own, 'dieselbe Figur'); }
@@ -101,26 +109,26 @@ const clear = async (x) => { await x.p.evaluate(() => { const a = window.__app; 
 // ------------------------------------------------------------ Fälle
 const CASE = {
   async spaet(id) {
-    const region = regionOf(id), mine = due(id), other = elsewhere(id), kind = questText(id).kind, boss = kind === 'boss', [A, B] = [await person(0), await person(1)]; await dress(A, region, mine); await dress(B, region, other); // Dunkle Stunde: Nach dem ersten Riss ist der Sieg sicher und die Tür zu, also vorher dazu
-    const go = await A.p.evaluate(([r, q]) => window.__app.startExpedition(r, 'wanderer', q), [region, id]); assert.ok(go.ok, go.message); await inside(A.p, region); assert.equal(await A.p.evaluate(() => window.__app.session.state.run.quest?.id), id);
+    const region = regionOf(id), map = mapOf(id), mine = due(id), other = elsewhere(id), kind = questText(id).kind, boss = kind === 'boss', [A, B] = [await person(0), await person(1)]; await dress(A, region, mine); await dress(B, region, other); // Dunkle Stunde: Nach dem ersten Riss ist der Sieg sicher und die Tür zu, also vorher dazu
+    const go = await A.p.evaluate(([r, q]) => window.__app.startExpedition(r, 'wanderer', q), [map, id]); assert.ok(go.ok, go.message); await inside(A.p, map); assert.equal(await A.p.evaluate(() => window.__app.session.state.run.quest?.id), id);
     await A.p.evaluate(pilotCode); const alone = async () => { assert.ok(await A.p.evaluate((n) => window.__solo(window.__app.session.world, window.__app.session.localId, n), kind === 'boss' ? 2 : kind === 'dark' ? 0 : 1), 'erster Teil allein'); return A.p.evaluate(() => { const r = window.__app.session.state.run; return { done: r.quest.done, cleared: r.cleared.length, xp: r.loot[window.__app.session.localId].xp }; }); }; let before = await alone();
     await join(A, [B]); await B.p.evaluate(() => { const m = window.__app.social.party.members.find((q) => q.id === window.__app.social.party.you); if (!m.inRun && !m.joining) window.__app.social.joinRun(true); });
     // Auf langsamen Rechnern dauert das: Kommen inzwischen Gegner, kämpft A weiter, bis wieder Ruhe ist, wie ein Mensch auch
     for (let i = 0; i < 20 && !(await A.p.waitForFunction(() => window.__app.session?.role === 'client', null, { timeout: 5000 }).then(() => true, () => false)); i++) { const calm = await A.p.evaluate(() => { const a = window.__app; return a.session?.role !== 'solo' || a.social.party?.run?.door !== 'quiet'; }); if (!calm) before = await alone().catch((e) => { if (/allein/.test(e.message)) throw e; return before; }); }
-    for (const x of [A, B]) await inside(x.p, region, 2); const q0 = await act({ do: 'quest' }); assert.equal(q0.quest.done, before.done, 'Umzug behält die Teile'); await same([A, B], 'nach dem Dazukommen'); await snap(B, `${id}-spaet-1`);
+    for (const x of [A, B]) await inside(x.p, map, 2); const q0 = await act({ do: 'quest' }); assert.equal(q0.quest.done, before.done, 'Umzug behält die Teile'); await same([A, B], 'nach dem Dazukommen'); await snap(B, `${id}-spaet-1`);
     await pilot(boss ? 'boss:0.6' : 'part:2'); await same([A, B], 'mittendrin'); await snap(A, `${id}-spaet-2`);
-    await act({ do: 'pilot', until: 'complete', speed: 1 }); /* nicht bis ans Portal, sonst ist auf langsamen Rechnern vor der Rückkehr alles vorbei */ await rejoin(B, region, 2).catch((e) => { throw new Error(`Rückkehr: ${e.message}`); }); const now = await act({ do: 'quest' }); if (now.phase === 'active') await same([A, B], 'nach der Rückkehr'); await pilot('over');
-    await settled(A, id, { won: true, ...after(id, mine) }); await settled(B, id, { won: true, ...still(other) }); await snap(A, `${id}-spaet-3`);
+    await act({ do: 'pilot', until: 'complete', speed: 1 }); /* nicht bis ans Portal, sonst ist auf langsamen Rechnern vor der Rückkehr alles vorbei */ await rejoin(B, map, 2).catch((e) => { throw new Error(`Rückkehr: ${e.message}`); }); const now = await act({ do: 'quest' }); if (now.phase === 'active') await same([A, B], 'nach der Rückkehr'); await pilot('over');
+    await settled(A, id, { won: true, ...after(id, mine) }); await settled(B, id, { won: true, ...along(id, other) }); await snap(A, `${id}-spaet-3`);
   },
   async gast(id) {
-    const region = regionOf(id), mine = due(id), t = questText(id), boss = t.kind === 'boss', story = CHAPTERS[region].stages.some((q) => q.story.id === id), [A, B] = [await person(0), await person(1)]; await dress(A, region, mine); await dress(B, region, mine); await join(B, [A]); await embark([B, A], region, id); await same([A, B], 'Aufbruch');
+    const region = regionOf(id), map = mapOf(id), mine = due(id), t = questText(id), boss = t.kind === 'boss', story = CHAPTERS[region].stages.some((q) => q.story.id === id), [A, B] = [await person(0), await person(1)]; await dress(A, region, mine); await dress(B, region, mine); await join(B, [A]); await embark([B, A], id); await same([A, B], 'Aufbruch');
     const mid = await pilot(boss ? 'boss:0.8' : 'part:1'); await B.p.evaluate(() => window.__app.abandonRun()); const have = story && t.kind !== 'hunt' && !mid.quest.complete ? Math.min(mid.quest.need - 1, mid.quest.done) : 0; const early = mid.quest.complete; // Dunkle Stunde: Nach dem ersten Riss ist der Sieg sicher
-    await settled(B, id, early ? { won: true, ...after(id, mine) } : { won: false, chapter: { stage: mine.stage, free: mine.free, have }, up: false }); await inside(A.p, region, 1); await soon('Begleiter kommt zurück', async () => (await act({ do: 'quest' })).helper === 1); await same([A], 'ohne Gastgeber'); await pilot('over'); await settled(A, id, { won: true, ...after(id, mine) });
+    await settled(B, id, early ? { won: true, ...after(id, mine) } : { won: false, chapter: { stage: mine.stage, free: mine.free, have }, up: false }); await inside(A.p, map, 1); await soon('Begleiter kommt zurück', async () => (await act({ do: 'quest' })).helper === 1); await same([A], 'ohne Gastgeber'); await pilot('over'); await settled(A, id, { won: true, ...after(id, mine) });
   },
   async vier(id) {
-    const region = regionOf(id), mine = due(id), l = []; for (let i = 0; i < 4; i++) l.push(await person(i)); const saves = [mine, elsewhere(id, 0), elsewhere(id, 1), mine]; for (const [i, x] of l.entries()) await dress(x, region, saves[i]); await join(l[0], l.slice(1)); await embark(l, region, id); await same(l, 'zu viert aufgebrochen');
+    const region = regionOf(id), map = mapOf(id), mine = due(id), l = []; for (let i = 0; i < 4; i++) l.push(await person(i)); const saves = [mine, elsewhere(id, 0), elsewhere(id, 1), mine]; for (const [i, x] of l.entries()) await dress(x, region, saves[i]); await join(l[0], l.slice(1)); await embark(l, id); await same(l, 'zu viert aufgebrochen');
     await pilot(questText(id).kind === 'boss' ? 'boss:0.7' : 'part:1'); await same(l, 'zu viert mittendrin'); await snap(l[2], `${id}-vier`); await l[1].p.evaluate(() => window.__app.line.t.ws.close()); await soon('Leitung steht wieder', async () => (await act({ do: 'quest' })).players.every((q) => !q.away) && (await l[1].p.evaluate(() => window.__app.social.status)) === 'online'); if ((await act({ do: 'quest' })).phase === 'active') await same(l, 'nach dem Abriss');
-    await pilot('over'); for (const [i, x] of l.entries()) await settled(x, id, { won: true, ...(i === 0 || i === 3 ? after(id, mine) : still(saves[i])) });
+    await pilot('over'); for (const [i, x] of l.entries()) await settled(x, id, { won: true, ...(i === 0 || i === 3 ? after(id, mine) : along(id, saves[i])) });
   },
 };
 

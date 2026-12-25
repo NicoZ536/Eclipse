@@ -20,7 +20,7 @@ import { defaultSettings, newProfile } from '../profile';
 import { curveMark, pace } from '../../data/pace';
 import { MAX_LEVEL, attributePointsAt, carryXp, learnables, talentPointsAt } from '../progress';
 import { questText } from '../../data/chapters';
-import { adoptChapters, repairChapters } from '../chapters';
+import { adoptChapters, repairChapters, syncDoors } from '../chapters';
 import { topLevel, updateUnlocks } from '../run';
 import { activate, allWorlds } from '../worlds';
 import { boardPick } from '../../data/hunts/jobs';
@@ -165,5 +165,5 @@ export function repairProfile(raw: unknown): Repaired {
   activate(profile, profile.activeCharacter);
   if (raw.openRun !== undefined) { const r = repairOpenRun(raw.openRun); if (r) profile.openRun = r; else { delete profile.openRun; issues.push('Eine unterbrochene Expedition war nicht lesbar.'); } }
   if (typeof profile.lastRun !== 'string') delete profile.lastRun;
-  const homes = [worldOf(profile), ...Object.keys(profile.worlds ?? {})]; allWorlds(profile).forEach((w, i) => { const crew = characters.filter((c) => worldOf(c) === homes[i]); updateUnlocks(w, topLevel(crew)); adoptChapters(w, crew); }); return { profile, issues };
+  const homes = [worldOf(profile), ...Object.keys(profile.worlds ?? {})]; allWorlds(profile).forEach((w, i) => { const crew = characters.filter((c) => worldOf(c) === homes[i]); updateUnlocks(w, topLevel(crew)); adoptChapters(w, crew); /* Ein offener Lauf wird erst noch abgerechnet, danach zählen seine Türen */ if (!profile.openRun) syncDoors(w); }); return { profile, issues };
 }

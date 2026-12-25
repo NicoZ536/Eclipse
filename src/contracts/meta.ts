@@ -1,5 +1,5 @@
 /** Dauerhafte Daten: Spielstand, Gegenstände, Fortschritt, Einstellungen. */
-import type { BuildingId, CaptainId, ClassId, CompanionId, DifficultyId, Element, EquipSlot, Rarity, RegionId, ResourceId, WeaponType } from './ids';
+import type { BuildingId, CaptainId, ChapterId, ClassId, CompanionId, DifficultyId, Element, EquipSlot, Rarity, RegionId, ResourceId, WeaponType } from './ids';
 import type { EffectRef, RunPlayerLoot, RunState, BurdenId } from './sim';
 
 export type AttributeId = 'strength' | 'dexterity' | 'intelligence' | 'vitality';
@@ -55,7 +55,7 @@ export interface StorySave {
   unlockedRegions: RegionId[]; unlockedDifficulties: DifficultyId[];
   /** gelöste Ziele/Erfolge */ goals: string[];
   /** Wahl am Jagdbrett; fehlt = nichts angenommen */ board?: { hunt?: CaptainId; job?: string };
-  /** Stand der Kapitel. Nur über src/meta/chapters.ts lesen und schreiben */   chapters?: Partial<Record<RegionId, ChapterSave>>;
+  /** Stand der Kapitel. Nur über src/meta/chapters.ts lesen und schreiben */   chapters?: Partial<Record<ChapterId, ChapterSave>>;
   /** Die Kette hinauf; fehlt = noch nie hinaufgestiegen */ climb?: ClimbSave;
 }
 /** Stand der Kette. Nur über src/meta/climb.ts ändern */
@@ -72,6 +72,7 @@ export interface ChapterSave {
   /** Der Wunsch des Bewohners ist erfüllt */ wish?: true;
   /** Nur bei Ständen aus der Zeit vor den Kapiteln: Level des stärksten Helden dieser Welt. Aufträge liegen höchstens eins darüber. */ near?: number;
   /** So viele Etappen hat ein Stand aus der Zeit vor den Kapiteln übersprungen: Niemand im Hof redet davon, als wären sie gespielt. */ skip?: number;
+  /** Kapitel mit freier Reihenfolge: Kennungen der geschafften Schritte */ steps?: string[]; /** … und die erfüllten freien Aufträge: Dort kommt keiner zweimal, solange es neue gibt */ won?: string[]; /** Schritt, zu dem `have` und `fails` gehören */ at?: string;
 }
 
 export type QualityChoice = 'auto' | 'low' | 'medium' | 'high';
@@ -138,7 +139,7 @@ export interface RunSummary {
   /** schon in der Reise angelegte Funde; immer behalten, nicht in itemsKept */ itemsWorn?: ItemInstance[]; /** zurückgebliebene Funde; nur in Abrechnungen aus älteren Fassungen */ itemsGone?: ItemInstance[];
   /** zerlegte Funde und ihr Ertrag */ salvagedItems?: ItemInstance[]; salvageGain?: Partial<Record<ResourceId, number>>;
   /** erreichte Ziele (GoalDef-IDs) */ goals?: string[];
-  /** Ergebnis des Auftrags; `next` nennt, was jetzt im Kapitel ansteht */ quest?: { id: string; /** Kapitel, für das er zählt: nicht immer das, aus dem er stammt */ chapter?: RegionId; complete: boolean; /** Etappe geschafft */ stageUp?: boolean; next: string };
+  /** Ergebnis des Auftrags; `next` nennt, was jetzt im Kapitel ansteht */ quest?: { id: string; /** Kapitel, für das er zählt: nicht immer das, aus dem er stammt */ chapter?: ChapterId; complete: boolean; /** Etappe geschafft */ stageUp?: boolean; next: string };
   /** Aufstieg auf der Kette: diese Höhe, die beste bisher (nach diesem Lauf), beim Tag auch dessen Höhe und Lohn */ climb?: { height: number; /** so hoch waren die anderen, als er dazukam */ from?: number; best: number; record: boolean; burdens: BurdenId[]; day?: string; top?: number; gift?: Partial<Record<ResourceId, number>> };
   /** Mehrspielerlauf: alle Beteiligten nach Platz, auch man selbst */ party?: { slot: number; name: string; classId: ClassId; damage: number; revives: number; own: boolean; /** Farbsatz seiner Figur (data/tints.ts); fehlt = 0 */ tint?: number }[];
 }

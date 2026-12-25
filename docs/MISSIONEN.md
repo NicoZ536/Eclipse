@@ -93,6 +93,10 @@ Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additi
 - Der Pass steigt nach hinten an, die Burg steht oben. Jeder Raum bekommt von selbst eine Feuerschale (`fires` ändert die Zahl): Zwischen zwei Schalen höchstens 45 m, sonst friert man unterwegs ein.
 - Alles davor mit `VITE_ETAPPEN=1`. Prüfen: `npx vitest run tests/missions.shape.test.ts tests/world.overlap`, Bogen `node e2e/missionen.mjs bogen.png --region frostcrown`, Bilder jedes Raums `node e2e/auftrag.mjs <ordner> <auftrag> --mark keins --raeume`.
 
+### Vereiste Türen (Etappe 2)
+Alles in einer Hand: `data/chapters/doors.ts`, Grundrisse `gen/sections/doors.ts`, Räume `gen/regions/doors_<gebiet>.ts` und `woods_places/doors.ts`, Höhepunkte `quests/moments/doors.ts`, Auftragsart `data/quests/door.ts`.
+- Auftragsart `door`: drei Ziele wie überall, dann taut Linns Laterne die Tür im Raum `end`. Dort bleibt die hintere Wand frei. Der Auftrag endet hinter der Tür, wenn der Wärter besiegt ist, und dort steht auch das Portal.
+
 Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die eigenen Einträge ändern. Die Liste unten ergänzt jedes Gebiet nur in seinem Abschnitt.
 
 ## Aufträge und ihr eigener Höhepunkt
@@ -269,6 +273,25 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `frost_guestbook`: Ysolde liest die Gästeliste vor, und bei jedem Namen leuchtet am Weg ein erfrorener Gast auf.
 - `frost_soup`: Wer Suppe bekommen hat, kommt mit nach oben. In der letzten Schlacht werfen alle Schaufler Schneebälle, bis die Gegner festfrieren.
 - `frost_edda`: Kleine, frische Fußspuren laufen vor den Helden durch den Schnee und enden im Hof neben dem leeren Schlitten.
+
+### Vereiste Türen (Etappe 2)
+Hinter jeder Tür gilt eine eigene Regel. Der Höhepunkt auf dem Weg dorthin zeigt sie schon einmal im Kleinen, und zwar an den Verlorenen.
+- `doors_mill`: Das Mühlrad läuft wieder an, und der ganze Dreschplatz dreht sich: Er trägt alle im Kreis, bis den Verlorenen schwindlig wird.
+- `doors_archive`: Drei Laternen brennen wieder. Außerhalb des Lichts halten die Verlorenen doppelt so viel aus, im Licht sind sie verwundbar.
+- `doors_belfry`: Die große Glocke läutet: Wer nicht auf Stroh steht, erstarrt, und die Verlorenen wissen nichts vom Stroh.
+- `doors_bath`: Eine alte Leitung platzt. Das warme Wasser heilt die Helden und reißt den Verlorenen die Beine weg.
+- `doors_boathouse`: Unter den Verlorenen bricht das Eis, immer dort, wo zu viele beieinanderstehen.
+- `doors_chainforge`: Die Fallhämmer im Hof laufen von selbst an und schlagen im Takt auf alles, was darunter steht.
+- `doors_kiln`: Der Rauch des letzten Meilers wandert über den Platz, und die Verlorenen husten so sehr, dass sie nicht zuschlagen können.
+- `doors_lodge`: Ulfs Bärenfallen schnappen zu, an den Beinen seiner eigenen Leute.
+- `doors_dough`: Der Sauerteig quillt aus dem Schuppen und klebt alle Angreifer am Boden fest.
+- `doors_collector`: Der große Holzhaufen kommt ins Rutschen und begräbt den Eintreiber unter seinen eigenen Möbeln.
+- `doors_books`: Ein Windstoß blättert Hunderte Seiten auf, und die Verlorenen bleiben stehen und lesen.
+- `doors_night`: Aus jedem geschlossenen Riss spritzt Farbe, und bunte Gegner können sich nicht mehr verstecken.
+- `doors_stove`: Bei jeder zweiten Welle pfeift der Ofen und bläst eine heiße Dampfwolke durch die Kammer.
+- `doors_couriers`: Die Glöckchen der drei Boten bringen die Zapfen zum Klingen, bis sie auf die Verfolger fallen.
+- `doors_links`: Ragnas Glieder rollen den Kai hinunter und nehmen die Verfolger mit.
+- `doors_toys`: Finns Holzbär, Dachs und Ente ziehen als kleine Lichter um die Helden und stupsen die Gegner weg.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:

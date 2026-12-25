@@ -45,6 +45,6 @@ describe('Was ein Auftrag erzählt', () => {
   it('kommt ohne Segen als Meldung', () => { const { w, q } = run('ash_wells', 'ashlands'); markDone(w, 0); const e = w.drain(); expect(e.some((x) => x.type === 'toast' && x.text === q.found[0])).toBe(true); });
   it('steht auch in der Abrechnung, aber nur nach einem Erfolg', () => {
     for (const c of Object.values(CHAPTERS)) for (const s of c!.stages) expect(questWord({ id: s.story.id, complete: true, next: '' })).toBe(s.story.won);
-    expect(questWord({ id: 'ash_sled', complete: false, next: '' })).toBeNull(); /* beim Boss trägt schon die Überschrift den Satz, die Abrechnung zeigt ihn nicht doppelt */ for (const c of Object.values(CHAPTERS)) { const q = { id: c!.boss.id, complete: true, next: '' }; expect(questWord(q) ?? 'Geschafft!', q.id).toBe(questHeading(q, 'won')); } expect(questWord(undefined)).toBeNull();
+    expect(questWord({ id: 'ash_sled', complete: false, next: '' })).toBeNull(); /* beim Boss trägt schon die Überschrift den Satz, die Abrechnung zeigt ihn nicht doppelt */ for (const c of Object.values(CHAPTERS).filter((x) => x!.boss.kind === 'boss')) { const q = { id: c!.boss.id, complete: true, next: '' }; expect(questWord(q) ?? 'Geschafft!', q.id).toBe(questHeading(q, 'won')); } expect(questWord(undefined)).toBeNull();
   });
 });

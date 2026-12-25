@@ -29,7 +29,7 @@ export const siteOf = (q: Pick<QuestState, 'id' | 'kind'>): Site | null => { if 
 /** Klänge eines Auftrags, damit sie beim ersten Mal bereitliegen */
 export function questSounds(q: Pick<QuestState, 'id' | 'kind'> | undefined): string[] {
   if (!q) return []; const site = siteOf(q), v = site && SITES[site], l = v ? [...v.rise, ...v.feed, ...v.fall, v.warn, ...(v.wave ?? []), ...WOOD, ...Object.values(TAKE).flat()].map((s) => s[0]).concat(v.loop[0]) : [];
-  if (q.kind === 'salvage') l.push('qu_lift', 'qu_drop', 'qu_load', 'ge_strap'); if (q.kind === 'sled') l.push('qu_lift', 'ge_strap', 'fr_storm', 'fr_bowl_on', 'fr_bowl_off', 'fr_snowfall', 'zl_fire'); if (q.kind === 'dark') l.push('qu_rift_tear', 'rift_close', 'em_rift', 'eclipse_shift', 'portal_build'); if (q.kind === 'traces') l.push('qu_trace'); if (q.kind === 'hunt') l.push('foe_blink'); if (q.kind !== 'boss') l.push('qu_step'); if (q.kind === 'escort') l.push('qu_fall'); return [...new Set(l)];
+  if (q.kind === 'salvage') l.push('qu_lift', 'qu_drop', 'qu_load', 'ge_strap'); if (q.kind === 'sled') l.push('qu_lift', 'ge_strap', 'fr_storm', 'fr_bowl_on', 'fr_bowl_off', 'fr_snowfall', 'zl_fire'); if (q.kind === 'dark') l.push('qu_rift_tear', 'rift_close', 'em_rift', 'eclipse_shift', 'portal_build'); if (q.kind === 'traces') l.push('qu_trace'); if (q.kind === 'door') l.push('qu_lift'); if (q.kind === 'hunt') l.push('foe_blink'); if (q.kind !== 'boss') l.push('qu_step'); if (q.kind === 'escort') l.push('qu_fall'); return [...new Set(l)];
 }
 interface Thing extends Point { use: 'feed' | 'help' | 'rise' | 'take' | 'lift' | 'cart' | 'rift' | ''; look: string }
 
@@ -51,7 +51,7 @@ export class Quests {
     if (e.type !== 'fx') return false;
     switch (e.fx) {
       /* abgesetzt, nicht zerbrochen */ case 'break_crate': if (q.kind !== 'salvage' || e.r !== 1) return false; this.say([['qu_drop']], e, desk); return true;
-      case 'cleanse': /* hingekniet und gelesen, kein Lagerfeuer */ if (q.kind === 'traces') { this.say([['qu_trace']], e, desk); return true; } if (!this.near(e, 'cart')) return false; this.say([['qu_load']], e, desk); return true;
+      case 'cleanse': /* hingekniet und gelesen, kein Lagerfeuer */ if (q.kind === 'traces') { this.say([['qu_trace']], e, desk); return true; } /* das Ziel vor der Tür: mitgenommen, geöffnet, gelöst */ if (q.kind === 'door') { this.say([['qu_lift']], e, desk); return true; } if (!this.near(e, 'cart')) return false; this.say([['qu_load']], e, desk); return true;
       case 'eclipse_burst': if (!this.near(e, 'rift')) return false; this.say([['qu_rift_tear']], e, desk, { prio: PRIO.key, far: true }); return true;
       case 'seal_break': { if (q.kind === 'dark' && this.near(e, 'rift') && e.element === 'arcane') { this.say([['rift_close', 3]], e, desk, { far: true }); return true; } /* Entzünden und Nachlegen klingen schon als solche */ return q.kind === 'hold' && e.element === 'arcane'; }
       /* aufgeholfen */ case 'shrine_bless': if ((q.kind !== 'escort' && q.kind !== 'hold') || e.r !== 2) return false; if (q.kind === 'escort') this.say([['revive', -2]], e, desk); return true;

@@ -7,7 +7,7 @@ import { act, hearth } from '../tests/world.bot';
 /** Beantwortet das offene Fenster. Aus dem Zustand gelesen, nicht aus den Ereignissen: Geht es in einem Tick auf, den die laufende Sitzung zwischendurch rechnet, holt sie das Ereignis ab. Dann bliebe es offen, nie kehrte Ruhe ein, und der Bot liefe bis zum Sieg durch. */
 function answer(w: World, id: number) {
   const open = w.mem.dialogLines?.[id]?.open?.spec as DialogSpec | undefined; if (!open || !w.mem.dialogs?.[`${id}:${open.id}`]) return;
-  w.command(id, { cmd: 'dialog', dialogId: open.id, option: open.kind === 'boon' ? open.options[0]!.id : 'close' });
+  w.command(id, { cmd: 'dialog', dialogId: open.id, option: open.kind === 'boon' ? open.options[0]!.id : w.state.run.quest?.kind === 'door' && open.id.startsWith('door_') && !open.options[0]!.disabled ? 'enter' : 'close' });
 }
 
 /** Spielt bis `parts` Ziele erledigt sind (Boss: bis so viele Räume geräumt sind) und ringsum Ruhe herrscht. */

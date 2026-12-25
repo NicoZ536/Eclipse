@@ -56,7 +56,7 @@ const scatter = (w: World, x: number, z: number, r: number) => { const a = w.rng
 const put = (w: World, p: Actor, x: number, z: number, r: number, o: Partial<Pickup> & Pick<Pickup, 'kind' | 'amount'>) => { const at = scatter(w, x, z, r); w.spawnPickup({ ...o, ownerId: p.id, x: at.x, z: at.z }); };
 
 /** Pechschutz: in Aufträgen kürzer als auf freier Expedition */
-function pityOf(w: World): { soft: number; hard: number } { if (!w.state.spec.quest) return pace().pity; const { pity, stretch } = pace().quest, { regionId, quest } = w.state.spec, k = stretch[quest.chapter ?? regionId] ?? 1; return { soft: pity.soft * k, hard: pity.hard * k }; }
+function pityOf(w: World): { soft: number; hard: number } { if (!w.state.spec.quest) return pace().pity; const { pity, stretch } = pace().quest, { regionId, quest } = w.state.spec, k = stretch[(quest.chapter === 'doors' ? undefined : quest.chapter) ?? regionId] ?? 1; return { soft: pity.soft * k, hard: pity.hard * k }; }
 /** Würfelt einen Gegenstand für einen Spieler (Klasse, Glück, Pechschutz) – ohne ihn abzulegen. */
 export function rollItem(w: World, p: Actor, o: { luck?: number; min?: Rarity; level?: number; at?: Source[]; slot?: ItemSlotType; /** gezielt für diesen Helden */ fit?: boolean } = {}) {
   const setup = p.setup!, pity = (w.mem.pity ??= {}) as Record<number, number>, n = (pity[p.id] ??= setup.pity ?? 0), itemLevel = dropLevel(o.level ?? areaLevel(w), p.level);

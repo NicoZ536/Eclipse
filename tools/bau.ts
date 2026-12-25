@@ -43,6 +43,7 @@ export function makerAtHand(): Plugin {
  * Fragt der Kartenbau doch einmal danach, wirft das: Der Helfer gilt dann als ausgefallen, und der Browser baut die Karte selbst, statt still eine andere zu liefern als der Server.
  */
 export function withoutTalks(): Plugin {
+  /** Was ein Auftrag nur erzählt (data/chapters): Karten kennen davon weder Anlass noch Ansagen. Der Test vergleicht jede Karte mit der des Servers. */
   return {
     name: 'helfer-ohne-gespraeche', apply: 'build', enforce: 'pre',
     load(id) { return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : null; },
@@ -50,7 +51,7 @@ export function withoutTalks(): Plugin {
     transform(code, id) { return /\/src\/data\/chapters\/\w+\.ts$/.test(id) ? { code: code.replace(SAID, "$1''").replace(SAID_LISTS, '$1[]'), map: null } : null; },
   };
 }
-const TEXT = "'(?:[^'\\\\\n]|\\\\.)*'", SAID = new RegExp(`\\b((?:why|won|call|done|line|goal): )${TEXT}`, 'g'), SAID_LISTS = new RegExp(`\\b((?:found|talk): )\\[(?:\\s*${TEXT},?)*\\s*\\]`, 'g');
+const TEXT = "'(?:[^'\\\\\n]|\\\\.)*'", SAID = new RegExp(`\\b((?:why|won|then|call|done|line|goal|fell|retry): )${TEXT}`, 'g'), SAID_LISTS = new RegExp(`\\b((?:found|talk): )\\[(?:\\s*${TEXT},?)*\\s*\\]`, 'g');
 
 /**
  * Schichten des Programms. Der Name jeder Datei hängt an ihrem Inhalt, auch an den Namen der Dateien darunter: Was sich oft ändert, darf darum nie unter dem liegen, was selten wechselt.

@@ -11,8 +11,11 @@ dessen Farbwelt, dazu überall Eis jenes Winters. Keine Umfärbungen, keine Plat
   (`data/bosses/snow_warden.ts`, `sim/ai/bosses/snow_warden.ts`). Zeilen stehen in `data/story/doorLines.ts`.
 - Alles, was die Darstellung sehen muss, läuft über Zonen, Objekte, Zustände oder Ereignisse; `mem` wird nicht übertragen. Bodenbewegung meldet die Regel als Zone.
 - Schalter der Etappe: `ON.doors` in `data/stages.ts`, zum Entwickeln `VITE_ETAPPEN=alle`.
-- **Welche Tür kommt,** steht in `MapSpec.door` (`meta/doors.ts`): zuerst eine, hinter der noch jemand schläft, im Raum nach den Merkern aller Mitreisenden. Sind alle gerettet, bleibt der Ort leer (`empty`).
-- **Vor der Frostkrone** steht auf jeder zweiten Auftragskarte eine Tür zum Ansehen (`data.shut`), ohne Ort dahinter. Beim ersten Mal macht der Begleiter darauf aufmerksam (`DOOR_SIGHT`), mit Linns Laterne noch einmal. Karte und Portal zeigen sie an.
+- **Mit Kapiteln** (so spielt es jeder) führen Aufträge zu den Türen: `data/chapters/doors.ts`, Auftragsart `data/quests/door.ts`, Bericht `befunde/kapitel-tueren.md`. Der Auftrag endet hinter der Tür, das Portal steht im Raum.
+- **Freie Expeditionen** zeigen über `MapSpec.door` (`meta/doors.ts`) eine Tür des Gebiets. Solange dort noch jemand schläft, ist sie nur zum Ansehen (`shut`) und verweist auf Gunnars Buch. Sind alle Türen des Gebiets offen, steht nachts der Wärter wieder da, der Ort ist sonst leer (`empty`).
+- **Vor der Frostkrone** steht auf jeder zweiten Auftragskarte eine Tür zum Ansehen (`data.shut`), ohne Ort dahinter. Beim ersten Mal macht der Begleiter darauf aufmerksam (`DOOR_SIGHT`). Karte und Portal zeigen sie an.
+- **Belohnungen** der Geretteten stehen in `sim/world/doors/perks.ts`; sie gelten nur auf Türen-Aufträgen und nur für den, der sie hat.
+- Ulf im Jägerhaus ist der Schluss des Kapitels und hält dort 45 % mehr aus (`DOOR.last`).
 - Nach „Mit Linns Laterne auftauen“ sieht man 1,8 s lang das Eis schmelzen (`THAW`), dann geht es hinein. Figur und Klänge des Wärters laden schon beim Näherkommen (`doors/ahead.ts`).
 - Wärter sind zwei Level über dem Mittel der Helden (`DOOR.above`), nie unter dem Gebiet.
 

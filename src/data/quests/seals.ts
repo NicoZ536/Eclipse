@@ -12,7 +12,7 @@ import { aid, partyOf } from '../../sim/party';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, markThing, openExit, questOf, seekAim, textOf } from '../../sim/world/quests';
 import { breather, crew } from './crew';
 import { beatAt } from '../../sim/world/quests/beats';
-import { putMark } from '../../sim/world/quests/map';
+import { putMark } from '../../sim/world/quests/mark';
 import { banish, everyone, fx, stalk } from '../events/kit';
 
 /** Abstand zwischen zwei Rudeln der Verfolger in Sekunden und wie viele höchstens zugleich jagen */
@@ -25,6 +25,7 @@ export const SEAL_OF: Record<string, string> = {
   ash_links: 'des # Kettenglieds', ash_arsenal: 'des # Waffenständers', ash_vents: 'des # Schlots', ash_urns: 'der # Urne', ash_bricks: 'des # Ziegelofens',
   frost_pass: 'des # Schneewalls',
   cit_anchors: 'des # Bolzens', cit_crystals: 'des # Kristalls', cit_poison: 'des # Giftkrugs', cit_altars: 'des # Altars',
+  doors_links: 'des # Haufens',
 };
 const NTH = ['ersten', 'zweiten', 'dritten'];
 addQuest('seals', {

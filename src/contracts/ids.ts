@@ -23,6 +23,7 @@ export const CLASS_WEAPONS: Record<ClassId, WeaponType[]> = {
   soulcaller: ['soulstaff', 'totem', 'cursedbook'],
 };
 
+/** Kapitel: eines je Gebiet, dazu die vereisten Türen, die in mehreren alten Gebieten spielen */ export type ChapterId = RegionId | 'doors';
 export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 'citadel'
   /** Nebengebiet: hängt über REGION_GATE an einem Boss, nicht an der Reihenfolge der Haupthandlung */ | 'frostcrown' /** Wüste am Leuchtturm, öffnet sich nach der letzten Jagd */ | 'lightsands'
   /** Die Kette hinauf: Aufstieg ohne Ende (sim/world/climb) */ | 'skychain' /** Nebelmeer: Inseln, dazwischen das Boot */ | 'mistsea' /** Land im Morgen, ganz am Ende */ | 'morningland' | 'undercity';

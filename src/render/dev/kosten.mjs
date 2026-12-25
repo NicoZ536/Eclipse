@@ -1,6 +1,6 @@
 /**
  * Kosten je Gebiet, wie sie ein iPhone 15 Pro trägt: Zeichenaufrufe, Dreiecke, Schatten, Texturen, Speicher auf der Grafikkarte, Lichter, Aufbau- und Rechenzeit. Zählt Arbeit, keine Bildraten.
- * node src/render/dev/kosten.mjs [--regions woods,frostcrown] [--orte hub,tuer:mill,jagd:cap_banner] [--teil ruhe,kampf,boss] [--sek 5] [--seed 7] [--baum pfad] [--json datei] [--wechsel: nur zehn Gebietswechsel]
+ * node src/render/dev/kosten.mjs [--regions woods,frostcrown] [--orte hub,tuer:mill,jagd:cap_banner,auftrag:doors_mill@woods] [--teil ruhe,kampf,boss] [--sek 5] [--seed 7] [--baum pfad] [--json datei] [--wechsel: nur zehn Gebietswechsel]
  * Neue Etappen: VITE_ETAPPEN=alle davor setzen. ruhe = jeder Raum einmal angesehen; kampf und boss = echte Simulation, allein und zu viert.
  */
 import { chromium } from '@playwright/test';
@@ -54,8 +54,9 @@ if (flag('wechsel')) {
   for (const spot of extra) {
     const [what, id] = spot.split(':'), row = (store[`${spot}#${seed}`] ??= {}), many = parts.length > 1 || parts[0] !== 'ruhe';
     for (const crew of [1, 4]) {
-      const party = crew > 1 ? '&party' : '', page = await open(what === 'tuer' ? `region=woods&door=${id}${party}` : what === 'jagd' ? `region=woods${party}` : `region=${what}&alles${party}`);
+      const party = crew > 1 ? '&party' : '', page = await open(what === 'tuer' ? `region=woods&door=${id}${party}` : what === 'jagd' ? `region=woods${party}` : what === 'auftrag' ? `region=${id.split('@')[1]}&quest=${id.split('@')[0]}${party}` : `region=${what}&alles${party}`);
       if (crew === 1 && what === 'tuer') line(`${spot} ruhig`, (row.ruhe = await calm(page, await page.evaluate(() => ['annex', 'door', 'exit'].filter((n) => __dev.index[n]).map((n) => [__dev.index[n].x, __dev.index[n].z]))))); if (crew === 1 && what === 'hub') line(`${spot} ruhig`, (row.ruhe = await calm(page)));
+      if (what === 'auftrag') { if (crew === 1) line(`${spot} ruhig`, (row.ruhe = await calm(page))); if (many) line(`${spot} kampf ×${crew}`, (row[`kampf${crew}`] = await fight(page, 'crowd'))); }
       if (many && what === 'tuer') line(`${spot} boss ×${crew}`, (row[`boss${crew}`] = await fight(page, 'boss', { boss: `${{ boathouse: 'boat', chainforge: 'forge' }[id] ?? id}_warden`, at: await page.evaluate(() => __dev.index.annex) })));
       if (many && what === 'jagd') line(`${spot} boss ×${crew}`, (row[`boss${crew}`] = await fight(page, 'boss', { boss: id, foes: ['sol_pike', 'sol_shield', 'sol_crossbow', 'sol_drum', 'sol_medic', 'sol_hook', 'sol_sapper', 'war_hound'] }))); keep(); await page.close();
     }

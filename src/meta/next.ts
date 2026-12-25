@@ -30,7 +30,8 @@ const place = (c: CharacterSave, r: RegionId, todo: string): NextStep => ({ kind
 export function onward(p: ProfileSave, c: CharacterSave): NextStep | null {
   const { bosses, flags, unlockedRegions } = p.story, has = (f: string) => !!flags[f]; if (!bosses.eclipse_heart) return null;
   const shut = DOORS_READY && bosses.frost_nurse ? Object.values(DOORS).filter((d) => !has(`door_${d.id}`)) : [], links = linksOf(has);
-  const doors: NextStep | null = shut.length ? { kind: 'region', icon: 'map', title: 'Vereiste Türen', text: `Linns Laterne taut sie auf. ${shut.length === 1 ? 'Eine ist noch zu' : `Noch ${shut.length} sind zu`}, die nächste findest du hier: ${Regions.get(shut[0]!.region).name}.` } : null;
+  const book = shut.length ? chapterView(p, 'doors') : null; /** Mit Kapiteln führt Gunnars Buch der Reihe nach zu den Türen */
+  const doors: NextStep | null = book?.step ? { kind: 'region', icon: book.step.due ? 'flag' : 'map', title: 'Vereiste Türen', text: book.step.due ? `${book.choice ? 'Mehrere Türen stehen' : `„${book.step.name}“ steht`} am Portal zur Wahl. Empfohlen: Level ${book.offers[0]!.spec.level}.` : `Noch ${book.need - book.free === 1 ? 'ein Auftrag' : `${book.need - book.free} Aufträge`}, dann geht die nächste Tür auf.` } : shut.length ? { kind: 'region', icon: 'map', title: 'Vereiste Türen', text: `Linns Laterne taut sie auf. ${shut.length === 1 ? 'Eine ist noch zu' : `Noch ${shut.length} sind zu`}, die nächste findest du hier: ${Regions.get(shut[0]!.region).name}.` } : null;
   if (doors && !(HUNTS_READY && has('door_lodge'))) return doors;
   if (HUNTS_READY && has('door_lodge')) {
     if (!boardOpen(has)) return { kind: 'region', icon: 'flag', title: 'Jorid, die Jägerin', text: 'Sie wohnt jetzt in der Zuflucht und hat gesehen, wer damals die Befehle gab. Sprich mit ihr.' };

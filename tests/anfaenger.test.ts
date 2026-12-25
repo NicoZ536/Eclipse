@@ -67,18 +67,18 @@ describe('Zeichen über dem Archiv', () => {
 describe('Auswahl der Aufträge', () => {
   const regions = Object.keys(CHAPTERS) as RegionId[];
   function play(r: RegionId) {
-    const { p, c } = hero(), kinds: string[] = []; p.story.unlockedRegions = [...new Set([...p.story.unlockedRegions, r])];
+    const { p, c } = hero(), kinds: string[] = []; p.story.unlockedRegions = [...new Set([...p.story.unlockedRegions, r])].filter((x) => (x as string) !== 'doors'); if ((r as string) === 'doors') { p.story.bosses.frost_nurse = 'wanderer'; p.story.chapters ??= {}; }
     for (let i = 0; i < 40; i++) {
       const v = chapterView(p, r)!; if (v.done) break; const again = chapterView(structuredClone(p), r)!; expect(JSON.stringify(again.offers)).toBe(JSON.stringify(v.offers));
       const q: QuestSpec = v.offers[0]!.spec, next = questText(v.step!.id)!.kind; if (!v.step!.due) expect(q.kind, `${r} ${i}: Art des Hauptauftrags steht vorn`).not.toBe(next); kinds.push(q.kind);
       applyRunResult(p, c, { regionId: r, difficulty: 'wanderer', seed: 1, time: 700, cleared: [1], secrets: 0, bossDown: q.kind === 'boss', quest: { ...q, need: 3, done: 3, complete: true, marks: [], what: '' } } as never, { xp: 0, resources: {}, items: [], kills: 0, damage: 0, healing: 0, downs: 0 } as never, true);
-      if (q.kind === 'boss') break;
+      if (q.step === 'boss') break;
     }
     return kinds;
   }
   it.each(regions)('%s: wer immer das Erste nimmt, spielt abwechslungsreich', (r) => {
-    const k = play(r); expect(k.at(-1)).toBe('boss'); for (let i = 1; i < k.length; i++) expect(k[i], k.join(' ')).not.toBe(k[i - 1]);
-    for (let i = 0; i + 5 <= k.length; i++) for (const x of new Set(k)) expect(k.slice(i, i + 5).filter((y) => y === x).length, `${x} zu oft: ${k.join(' ')}`).toBeLessThanOrEqual(2);
+    const k = play(r); expect(k.at(-1)).toBe(CHAPTERS[r]!.boss.kind); for (let i = 1; i < k.length; i++) expect(k[i], k.join(' ')).not.toBe(k[i - 1]);
+    for (let i = 0; i + 5 <= k.length; i++) for (const x of new Set(k)) if (x !== 'door' /* jede Tür hat eigene Regel, eigenen Wärter und eigene Abläufe; dazwischen liegt immer etwas anderes */) expect(k.slice(i, i + 5).filter((y) => y === x).length, `${x} zu oft: ${k.join(' ')}`).toBeLessThanOrEqual(2);
   });
 });
 

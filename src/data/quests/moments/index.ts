@@ -2,6 +2,7 @@
 import './ashlands';
 import './citadel';
 import './citadel2';
+import './doors';
 import './frostcrown';
 import './frostcrown_free';
 import './frostcrown_story';

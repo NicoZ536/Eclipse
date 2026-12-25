@@ -21,9 +21,9 @@ import { PLACES } from './places';
 export const annexOf = (map: LevelMap): MapRoom | undefined => map.rooms.find((r) => r.tags.includes('annex'));
 
 /** Hängt an eine fertige Karte eine Tür und den Ort dahinter. Findet sich kein guter Platz für die Tür, bleibt die Karte, wie sie ist. */
-export function withDoor(map: LevelMap, want?: DoorId, o: { /** Alle dort sind schon gerettet */ empty?: boolean; /** nur die Tür: Auf Auftragskarten sieht man sie, aber es geht nicht hinein */ shut?: boolean } = {}): LevelMap {
+export function withDoor(map: LevelMap, want?: DoorId, o: { /** Alle dort sind schon gerettet */ empty?: boolean; /** nur die Tür: Auf Auftragskarten sieht man sie, aber es geht nicht hinein */ shut?: boolean; /** Ziel eines Auftrags: Die Tür steht im letzten Raum */ goal?: boolean } = {}): LevelMap {
   const list = doorsOf(map.regionId), rng = new Rng(hash2(map.seed, 0x7d00)); if (!want && !list.length) return map;
-  const id = want ?? rng.pick(list).id, at = doorSpot(map, rng); if (!at) return map;
+  const id = want ?? rng.pick(list).id, at = doorSpot(map, rng, o.goal); if (!at) return map;
   const door: Omit<Interactable, 'id' | 'progress'> = { kind: 'ice_door', x: at.x, z: at.z, rot: at.rot, radius: 1.3, state: 0, prompt: 'Vereiste Tür ansehen', hold: 0.8, roomId: at.room.id, data: { door: id } };
   map = { ...map, interactables: [...map.interactables, door] }; makeWay(map, [door]); map.interactables = map.interactables.filter((i) => i !== door);
   if (o.shut) return { ...map, interactables: [...map.interactables, { ...door, data: { door: id, shut: true } }] };
@@ -48,9 +48,9 @@ export function withDoor(map: LevelMap, want?: DoorId, o: { /** Alle dort sind s
 }
 
 /** Eine Stelle am Raumrand, hinter der gewachsener Boden steht: weg von Wegen, Toren und Dingen, am liebsten hinten im Bild. */
-function doorSpot(map: LevelMap, rng: Rng): { x: number; z: number; rot: number; room: MapRoom } | null {
-  const closed = map.gates.filter((g) => g.closed), mask = walkMask(map, 0.6, closed), seen = flood(mask, map.w, map.spawn.x, map.spawn.z), solid = (x: number, z: number) => x < 3 || z < 3 || x >= map.w - 3 || z >= map.h - 3 || map.solid[Math.floor(z) * map.w + Math.floor(x)] === 1;
-  const rooms = rng.shuffle(map.rooms.filter((r) => ['combat', 'shrine', 'path', 'camp'].includes(r.type) && !r.tags.includes('lock') && r.depth > 0.15 && r.depth < 0.9)); let best: { x: number; z: number; rot: number; room: MapRoom } | null = null, top = -Infinity; const taken = takenOf(map);
+function doorSpot(map: LevelMap, rng: Rng, goal = false): { x: number; z: number; rot: number; room: MapRoom } | null {
+  const closed = goal ? [] /* Sperren der Abläufe öffnen sich unterwegs */ : map.gates.filter((g) => g.closed), mask = walkMask(map, 0.6, closed), seen = flood(mask, map.w, map.spawn.x, map.spawn.z), solid = (x: number, z: number) => x < 3 || z < 3 || x >= map.w - 3 || z >= map.h - 3 || map.solid[Math.floor(z) * map.w + Math.floor(x)] === 1;
+  const rooms = goal ? map.rooms.filter((r) => r.tags.includes('end')) : rng.shuffle(map.rooms.filter((r) => ['combat', 'shrine', 'path', 'camp'].includes(r.type) && !r.tags.includes('lock') && r.depth > 0.15 && r.depth < 0.9)); let best: { x: number; z: number; rot: number; room: MapRoom } | null = null, top = -Infinity; const taken = takenOf(map);
   for (const [n, room] of rooms.entries()) for (let k = 0; k < 32; k++) {
     const a = (k / 32) * TAU, dx = exact.sin(a), dz = exact.cos(a); let d = room.r * 0.6; while (d < room.r + 4 && !solid(room.x + dx * d, room.z + dz * d)) d += 0.25; if (d >= room.r + 4) continue;
     // Drei Meter Tiefe und drei Meter Breite geschlossenes Gelände, sonst stünde die Tür frei im Raum

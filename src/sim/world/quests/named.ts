@@ -18,6 +18,8 @@ export const NAMED: Record<string, Named> = {
   temple_cook: { name: 'Der Tempelkoch', stand: 'drowned', hp: 3.7, scale: 1.28 },
   // Frostkrone
   gatekeeper: { name: 'Der Torwächter', stand: 'crown_archer', hp: 5.6, power: 0.85, scale: 1.2 }, bridge_giant: { name: 'Der Brückenriese', stand: 'glacier', hp: 1, power: 0.72, scale: 1.1 },
+  // Vereiste Türen
+  wood_taker: { name: 'Der Brennholzeintreiber', stand: 'cursed_knight', hp: 3.6, power: 0.9, scale: 1.2 },
   // Rückwege in frühere Gebiete (data/chapters/back)
   poacher: { name: 'Der Wilderer', stand: 'shadow_hunter', hp: 3.2, scale: 1.12 }, gravedigger: { name: 'Der Totengräber', stand: 'cursed_knight', hp: 2.1, scale: 1.15 },
   netman: { name: 'Der Netzfischer', stand: 'drowned', hp: 4.2, scale: 1.2 }, ash_beast: { name: 'Die Aschebestie', stand: 'thorn_beast', hp: 2.8, scale: 1.3 },

@@ -224,6 +224,7 @@ const QUEST_PLAYS: Record<string, (play: Play) => void> = {
     play('Ofen brennt', 'Schlittenzug', (x) => x.emit(fx('bowl_lit', 5, 'fire'))); play('Ofen geht aus', 'Schlittenzug', (x) => x.emit(fx('bowl_out', 1.6, 'ice'))); play('Sturm zieht auf', 'Schlittenzug', (x) => x.emit(fx('blizzard', 8, 'ice'))); play('Wehe weggeschaufelt', 'Schlittenzug', (x) => x.emit(fx('snow_burst', 2.6, 'ice')));
   },
   traces: (play) => { play('Spur gefunden', 'Spuren', (x) => x.emit(fx('cleanse', 4, 'spirit'))); play('Licht entzündet', 'Spuren', (x) => x.emit(fx('shrine_bless', 4, 'spirit'))); },
+  door: (play) => { play('Ziel erledigt', 'Vereiste Tür', (x) => x.emit(fx('cleanse', 4, 'spirit'))); play('Ziel leuchtet', 'Vereiste Tür', (x) => x.emit(fx('shrine_bless', 4, 'spirit'))); },
   free: (play) => play('Käfig auf', 'Befreien', (x) => x.emit(fx('chain_break', 3))), seals: (play) => play('Siegel bricht', 'Siegel', (x) => x.emit(fx('seal_break', 6, 'arcane'))),
   hunt: (play) => play('Gejagter entkommt', 'Jagd', (x) => x.emit({ ...fx('mist_step', 2, 'shadow'), x2: 6, z2: 0 } as SimEvent)), boss: (play) => play('Auftrag erfüllt', 'Boss', (x) => x.emit(fx('seal_break', 6, 'spirit'))),
 };

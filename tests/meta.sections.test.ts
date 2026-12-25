@@ -2,7 +2,7 @@
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import './helpers';
 import type { ChapterSave } from '../src/contracts/meta';
-import type { RegionId } from '../src/contracts/ids';
+import type { ChapterId } from '../src/contracts/ids';
 import type { RunState } from '../src/contracts/sim';
 import { CHAPTERS, questText, questsOf } from '../src/data/chapters';
 import { usePace } from '../src/data/pace';
@@ -16,11 +16,11 @@ const shape = { w: 150, h: 130, start: 'S', marks: 'B D F', end: 'G', nodes: { S
 beforeAll(() => { usePace(true); for (const c of Object.values(CHAPTERS)) for (const q of questsOf(c)) if (!siteOf(`q_${q.id}`)) addSite(section(siteOf(q.sites[0]!)!.region, `q_${q.id}`, { ...shape, nodes: { ...shape.nodes } as never, place: `Ort von ${q.id}` })); }); afterAll(() => usePace());
 
 describe('Eigene Abschnitte', () => {
-  it.each(Object.keys(CHAPTERS) as RegionId[])('%s: Jeder Auftrag spielt an seinem eigenen Ort, nichts wiederholt sich bald', (home) => {
+  it.each(Object.keys(CHAPTERS) as ChapterId[])('%s: Jeder Auftrag spielt an seinem eigenen Ort, nichts wiederholt sich bald', (home) => {
     for (let seed = 0; seed < 12; seed++) {
-      const p = newProfile(), rng = new Rng(seed + 1); p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; const played: string[] = [];
+      const p = newProfile(), rng = new Rng(seed + 1); p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; if (home === 'doors') p.story.bosses.frost_nurse = 'wanderer'; /* Linns Laterne öffnet das Kapitel der Türen */ const played: string[] = [];
       for (let i = 0; i < chapterRuns(home) - 1; i++) {
-        const v = chapterView(p, home)!; expect(v.offers.length).toBeGreaterThanOrEqual(v.step!.due || home === 'woods' || home === 'frostcrown' ? 2 : 3) /* das erste Kapitel hat nur neun freie Aufträge, die Frostkrone sieben */; for (const o of v.offers) { expect(o.spec.site).toBe(`q_${o.spec.id}`); expect(o.spec.long).toBeUndefined(); expect(o.place).toBe(siteOf(o.spec.site)!.place); expect(o.region).toBe(siteOf(o.spec.site)!.region); }
+        const v = chapterView(p, home)!; expect(v.offers.length).toBeGreaterThanOrEqual(home === 'doors' ? 1 /* acht freie Aufträge für acht Läufe: zuletzt bleibt einer */ : v.step!.due || home === 'woods' || home === 'frostcrown' ? 2 : 3) /* das erste Kapitel hat nur neun freie Aufträge, die Frostkrone sieben */; for (const o of v.offers) { expect(o.spec.site).toBe(`q_${o.spec.id}`); expect(o.spec.long).toBeUndefined(); expect(o.place).toBe(siteOf(o.spec.site)!.place); expect(o.region).toBe(siteOf(o.spec.site)!.region); }
         const main = v.offers.filter((o) => !o.extra), q = rng.pick(main).spec; if (q.step === 'free') expect(played.slice(-6), `${home} ${seed}`).not.toContain(q.id); if (played.length) expect(questText(played.at(-1)!)!.kind).not.toBe(q.kind);
         played.push(q.id); bookQuest(p, { regionId: q.chapter ? siteOf(q.site)!.region : home, quest: { ...q, need: 3, done: 3, complete: true, marks: [], what: '' } } as unknown as RunState, { lost: false, before: false });
       }

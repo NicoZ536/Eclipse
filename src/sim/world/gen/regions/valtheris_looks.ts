@@ -2,8 +2,9 @@
 import type { Look } from './valtheris_draw';
 import { LOOKS_A } from './valtheris_looks_a';
 import { LOOKS_B } from './valtheris_looks_b';
+import { LOOKS_DOORS } from './doors_valtheris';
 import { LOOKS_C } from './valtheris_looks_c';
 import { LOOKS_D } from './valtheris_looks_d';
 
-export const LOOKS: Record<string, Look> = { ...LOOKS_A, ...LOOKS_B, ...LOOKS_C, ...LOOKS_D };
+export const LOOKS: Record<string, Look> = { ...LOOKS_A, ...LOOKS_B, ...LOOKS_C, ...LOOKS_D, ...LOOKS_DOORS };
 export const lookOf = (layout: string): Look | undefined => LOOKS[layout];

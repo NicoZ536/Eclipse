@@ -11,7 +11,7 @@ import { giveXp, healOrb, offerBoons, startFight } from '../../sim/world/api';
 import { inRoom, roomById } from '../../sim/world/encounters';
 import { addQuest, finishQuest, markDone, markRooms, markThing, openExit, questOf, tell, textOf } from '../../sim/world/quests';
 import { beatAt } from '../../sim/world/quests/beats';
-import { putMark } from '../../sim/world/quests/map';
+import { putMark } from '../../sim/world/quests/mark';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { crew } from './crew';
 import { banish, everyone, fx } from '../events/kit';

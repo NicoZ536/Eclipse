@@ -12,7 +12,7 @@ import { fightIn, giveXp, startFight } from '../../sim/world/api';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, questOf, seekAim, tell, textOf } from '../../sim/world/quests';
 import { laneOf, leadOf, type Lane } from '../../sim/world/quests/lane';
 import { beatAt } from '../../sim/world/quests/beats';
-import { putMark } from '../../sim/world/quests/map';
+import { putMark } from '../../sim/world/quests/mark';
 import { breather, crew } from './crew';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { inRoom } from '../../sim/world/encounters';

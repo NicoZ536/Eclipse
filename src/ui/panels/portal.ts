@@ -20,6 +20,7 @@ import { placeText } from '../social/words';
 import { fellowRow, fellows, travelText } from './buildings/partner';
 import { BRANCH, PLACES, realmSvg, SHARDS, TALL, trailSvg, WIDE, type RealmLayout } from './buildings/realm';
 import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
+import { doorChapter, doorList, doorPages, doorText, type DoorPage } from './chapters/doors';
 import { chosen, leadCard, milestones, openChapter, perkCard, questList, stageDots, stageLine } from './chapters/quests';
 import { ascentCards, ladderBox, smithCards, type Ascent } from './chapters/ascent';
 import { plateImg } from './stations/art/etch';
@@ -34,14 +35,15 @@ export function portalPanel(ui: Ui, arg?: string): View {
   /** Ziele auf der Karte. Nebengebiete kommen erst nach der Haupthandlung dazu */ const places = PLACES.filter((r) => regionKnown(app.profile, r)), GOALS = places.slice(1) as Goal[];
   /** wohin die Wahl am Jagdbrett führt */ const picked = boardRegion(app.profile) as Goal | null, called = picked && GOALS.includes(picked) ? picked : null;
   let region: Goal = called ?? ahead, diff: DifficultyId = 'wanderer', sheet: RealmLayout = WIDE;
+  /** Gunnars Buch: der gewählte Auftrag des Türen-Kapitels, solange dessen Reiter offen ist */ let doorQuest: string | undefined; const book = () => (view.tab === 'doors' ? doorChapter(app.profile) : null), doorOffer = () => { const v = book(); return v?.offers.length ? chosen(v, doorQuest) : null; };
   /** Kapitel, dessen Aufträge gerade zur Wahl stehen: nur auf Wanderer */
-  const chapter = () => (diff === 'wanderer' ? openChapter(app.profile, region) : null), offer = () => { const v = chapter(); return v ? chosen(v, wanted[region]) : null; }, quest = (): string | undefined => (region === 'skychain' ? ascent() : offer()?.spec.id ?? (early(region) ? EARLY : undefined));
+  const chapter = () => (diff === 'wanderer' ? openChapter(app.profile, region) : null), offer = () => { const v = chapter(); return v ? chosen(v, wanted[region]) : null; }, quest = (): string | undefined => doorOffer()?.spec.id ?? (region === 'skychain' ? ascent() : offer()?.spec.id ?? (early(region) ? EARLY : undefined));
   /** Die Kette hinauf: freier Aufstieg oder Kette des Tages, diese immer auf Wanderer */ const ascent = (): Ascent => (wanted.skychain as Ascent | undefined) ?? 'free';
   /** Morgen statt Nacht: erst nach Albrecht, in Gebieten der Haupthandlung */ const mornings = new Set<RegionId>(), early = (r: RegionId) => mornings.has(r) && earlyOpen(app.profile, r);
   /** Ein Auftrag kann in ein früheres Gebiet führen */
-  const where = () => (region === 'skychain' ? region : offer()?.region ?? region);
+  const where = () => doorOffer()?.region ?? (region === 'skychain' ? region : offer()?.region ?? region);
   /** Schon beim Wählen lädt der erste Kampf dieses Gebiets */
-  const aim = () => { if (canEnter(app.profile, region, diff)) app.aim?.(where(), quest()); };
+  const aim = () => { if (doorOffer() || canEnter(app.profile, region, diff)) app.aim?.(where(), quest()); };
   const isOpen = (r: RegionId) => app.profile.story.unlockedRegions.includes(r), bossOf = (r: RegionId) => Regions.find(r)?.boss ?? null, beatenOn = (r: RegionId) => { const b = bossOf(r); return b ? app.profile.story.bosses[b] : undefined; };
   const beaten = () => GOALS.filter((r) => beatenOn(r));
   const march = () => setHtml(trail, trailSvg(sheet, { open: GOALS.filter(isOpen), beaten: beaten(), target: region, miles: milestones(app.profile) }));
@@ -77,19 +79,30 @@ export function portalPanel(ui: Ui, arg?: string): View {
     const id = bossOf(r), won = beatenOn(r), src = id ? portraitUrl(id) : undefined; if (!id) return null;
     return h('div.rm-boss', { class: won ? 'won' : '' }, h('span.rm-lord', won ? portrait(id, '', true) : src ? h('i', { style: `--shape:url("${new URL(src, document.baseURI).href}")` }) : icon('skull')), h('div', h('small', won ? 'Besiegt' : 'Boss des Gebiets'), h('b', won ? Enemies.find(id)?.name ?? '' : 'Noch unbekannt'), won ? h('span', icon('crown'), DIFFICULTY_NAME[won]) : !SHARDS.includes(r) ? null : h('span', 'Hat einen Splitter der Sonne')));
   };
+  /** Aufträge zu den Türen gibt es nur auf Wanderer */ const grade = (): DifficultyId => (doorOffer() ? 'wanderer' : diff);
+  /** Blatt neben Gunnars Buch: die Aufträge des Kapitels oder, was zu einer Tür zu sagen ist */
+  const doorSheet = (id: string | null): Sheet | null => {
+    const v = doorChapter(app.profile), l = doorPages(app.profile), at = l.findIndex((d) => d.id === id), d = l[at]; if (!v || !d) return null;
+    const turn = (by: 1 | -1) => openDoor(l[(at + by + l.length) % l.length]!), own = app.character!.level, wait = !v.step?.due && d.state !== 'open' && d.state !== 'hidden' && !v.done;
+    if (d.state === 'open' || d.state === 'hidden' || (v.step?.due && d.state === 'later') || v.done) return { key: 'door-' + d.id, step: turn, head: sheetHead(null, d.name, d.where), brief: [doorText(d)], foot: v.offers.length ? h('footer.rm-foot', btn(ui, 'Zu den Aufträgen', () => openDoor(l.find((x) => x.state === 'choice') ?? l.find((x) => x.state === 'later') ?? d), { icon: 'map', fk: 'to-quests', sound: false })) : null };
+    return { key: 'doors-' + v.stage, step: turn, head: sheetHead(null, 'Vereiste Türen', stageLine(v), stageDots(v)), brief: [wait ? leadCard(v) : null, questList(v, own, doorQuest, (q) => { ui.audio.ui('ui_map_slip'); doorQuest = q; aim(); const t = l.find((x) => x.quest === q); view.pick(t?.id ?? d.id); })], more: [doorText(d)], foot: foot() };
+  };
+  const openDoor = (d: DoorPage) => { ui.audio.ui('ui_map_slip'); if (d.state === 'choice') doorQuest = d.quest; view.pick(d.id); aim(); };
+  /** Die Tür, die zum gewählten Auftrag gehört, sonst die erste wählbare oder noch vereiste */
+  const firstDoor = (): string | null => { const l = doorPages(app.profile); return (l.find((d) => d.quest === doorQuest) ?? l.find((d) => d.state === 'choice') ?? l.find((d) => d.state === 'later') ?? l[0])?.id ?? null; };
   const step = (r: Goal) => (by: 1 | -1) => choose(GOALS[(GOALS.indexOf(r) + by + GOALS.length) % GOALS.length]!);
   const shut = (r: Goal): Sheet => {
     const d = Regions.get(r), wait = waitingHere(app.profile)?.id === r;
     return { key: 'shut-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('p.rm-lock', icon('lock'), entryHint(app.profile, r, 'wanderer')), h('p', wait ? 'Der Boss davor ist besiegt. Reesa öffnet dir das Portal, sobald du stark genug bist.' : BRANCH[r] ? d.rumor ?? d.desc : r === 'citadel' ? 'Mit vier Splittern der Sonne öffnet sich das Tor.' : 'Sein Splitter öffnet dir den Weg hierher.')], more: [h('ul.rm-facts', fact('empower', 'Empfohlen', h('b', `Level ${d.level}`)), fact(REGION_RESOURCE[r], 'Rohstoff', h('b', RESOURCE_NAME[REGION_RESOURCE[r]]), 'res-' + REGION_RESOURCE[r])), bossCard(r)], foot: h('footer.rm-foot', btn(ui, 'Zum offenen Gebiet', () => choose(ahead), { icon: 'map', fk: 'ahead', sound: false })) };
   };
   const foot = (): Child => {
-    const c = app.character!, group = fellows(app), why = canEnter(app.profile, region, diff) ? null : entryHint(app.profile, region, diff), offer = runOffer(app.social.party), gone = offer.kind === 'join' || offer.kind === 'waits' ? app.social.party?.run : null, n = c.inventory.length;
+    const c = app.character!, group = fellows(app), why = canEnter(app.profile, where(), grade()) ? null : entryHint(app.profile, where(), grade()), offer = runOffer(app.social.party), gone = offer.kind === 'join' || offer.kind === 'waits' ? app.social.party?.run : null, n = c.inventory.length;
     return h('footer.rm-foot', fellowRow(group),
       n >= INVENTORY_CAP - 10 ? h('p.rm-why', { class: n >= INVENTORY_CAP ? '' : 'calm' }, icon('bag'), n >= BAG_FULL ? `Dein Gepäck ist randvoll: ${n} Gegenstände. Zerlege oder verkaufe zuerst etwas.` : n >= INVENTORY_CAP ? `Dein Gepäck ist übervoll: ${n} von ${INVENTORY_CAP}. Ab ${BAG_LIMIT} werden gewöhnliche und ungewöhnliche Funde zerlegt.` : `Dein Gepäck ist fast voll: ${n} von ${INVENTORY_CAP}.`) : null,
       // Ist die Gruppe schon unterwegs, führt der kürzere Weg zu ihr
       gone ? h('div.rm-band', { role: 'status' }, icon('duo'), h('span', `Schon unterwegs: ${gone.quest ? placeText(gone.region, gone.difficulty, gone.quest) : Regions.find(gone.region)?.name ?? 'Mission'}.`), runButton(ui)) : null,
       why ? h('p.rm-why', icon('lock'), why) : group.length && !gone && !(ui.phone && group.length > 1) ? h('p.rm-why.calm', icon('duo'), travelText(group)) : null,
-      btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(where(), diff, quest()); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); }, { tone: gone ? undefined : 'primary', icon: 'portal', disabled: !!why, fk: 'go', sound: false }));
+      btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(where(), grade(), quest()); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); }, { tone: gone ? undefined : 'primary', icon: 'portal', disabled: !!why, fk: 'go', sound: false }));
   };
   /** Welche vereisten Türen des Gebiets noch zu sind, sobald Linns Laterne sie auftaut */
   const iceDoors = (r: Goal): Child => { const l = (doorsAt(app.profile.story.flags, r) ?? []).filter((d) => !d.open); return l.length ? h('p.rm-why.calm', icon('ice'), `${l.length > 1 ? 'Noch vereiste Türen' : 'Noch eine vereiste Tür'}: ${l.map((d) => d.name).join(', ')}`) : null; };
@@ -104,6 +117,6 @@ export function portalPanel(ui: Ui, arg?: string): View {
     return { key: 'land-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, j.text)), fact(res, 'Rohstoff', h('b', RESOURCE_NAME[res]), 'res-' + res)), fromBoard(r), iceDoors(r), daytime(r), choice], more: about, foot: foot() };
   };
 
-  const view: StageView = stationView(ui, 'portal', [{ id: 'map', label: 'Reisekarte', icon: 'map', eager: true, first: () => region, draw: () => ({ list: map() }), sheet: (id) => (!id ? null : isOpen(region) ? land(region) : shut(region)) }], { start: arg, back: () => plateImg('gate', gateBack, 'gate') });
+  const doors = doorChapter(app.profile), view: StageView = stationView(ui, 'portal', [{ id: 'map', label: 'Reisekarte', icon: 'map', eager: true, first: () => region, draw: () => ({ list: map() }), sheet: (id) => (!id ? null : isOpen(region) ? land(region) : shut(region)) }, ...(doors ? [{ id: 'doors', label: 'Vereiste Türen', short: 'Türen', icon: 'ice', eager: true, first: firstDoor, draw: () => ({ list: doorList(doorPages(app.profile), openDoor) }), sheet: doorSheet }] : [])], { start: arg ?? (doors && !doors.done && !called ? 'doors' : undefined), back: () => plateImg('gate', gateBack, 'gate') });
   aim(); return view;
 }
