@@ -14,7 +14,7 @@ const far = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const leg = (root: V3, mid: V3, ankle: V3, ball: V3) => ({ root, mid, ankle, ball, u: far(root, mid), m: far(mid, ankle), f: far(ankle, ball) });
 /** Gerüst in Ruhelage (stehend), Meter eines wirklichen Katers. Beine je linke Seite. */
 export const CAT = {
-  hips: [0, 0.212, -0.1] as V3, loin: [0, 0.215, -0.045] as V3, spine: [0, 0.212, 0.005] as V3, chest: [0, 0.205, 0.06] as V3, neck: [0, 0.219, 0.105] as V3, neck2: [0, 0.239, 0.126] as V3, head: [0, 0.257, 0.145] as V3, jaw: [0, 0.257, 0.187] as V3, blade: [0.029, 0.23, 0.083] as V3,
+  hips: [0, 0.212, -0.1] as V3, loin: [0, 0.215, -0.045] as V3, spine: [0, 0.212, 0.005] as V3, chest: [0, 0.205, 0.06] as V3, neck: [0, 0.219, 0.105] as V3, neck2: [0, 0.239, 0.126] as V3, head: [0, 0.257, 0.145] as V3, jaw: [0, 0.257, 0.174] as V3, blade: [0.029, 0.23, 0.083] as V3,
   front: leg([0.034, 0.195, 0.128], [0.036, 0.13, 0.1], [0.032, 0.042, 0.113], [0.032, 0.006, 0.122]), back: leg([0.036, 0.213, -0.113], [0.041, 0.145, -0.074], [0.036, 0.07, -0.152], [0.036, 0.0095, -0.125]),
   tail: { n: 8, len: 0.037, y: 0.224, z: -0.148 }, /** in Kopfmaß um die Schädelmitte: Mitte, Radius, Drehung nach außen, Schrägstellung, halbe Breite und Höhe der Lidspalte */ eye: { x: 0.0212, y: 0.0035, z: 0.029, r: 0.0114, out: 0.25, slant: 0.16, a: 0.0106, b: 0.009 },
 };
@@ -119,8 +119,8 @@ export const catFrame = ({ full, heavy, tail }: { full: number; heavy: number; t
   const heaveF = busy ? Math.sin(kF * Math.PI) : 0, heaveH = busy ? Math.sin(kH * Math.PI) : 0;
   o.pet = damp(o.pet, M.pet, 4, dt); o.drowsy = damp(o.drowsy, M.drowsy, 0.9, dt); o.glad = damp(o.glad, M.glad, 2.2, dt);
   // Erst klingt aus, was er tat, dann beginnt das Nächste: Sonst spränge die alte Bewegung an ihren Anfang
-  if (M.act !== o.act && (w[o.act] ?? 0) < 0.03) { o.act = M.act; o.at = 0; } else o.at += dt; for (const a of ACTS) w[a] = damp(w[a]!, a === o.act && a === M.act && !busy ? 1 : 0, a === 'shake' ? 14 : 4.2, dt);
-  const at = o.at, pet = o.pet, wash = w.wash!, mate = w.mate!, bib = w.bib!, scratch = w.scratch!, rub = w.rub!, sniff = w.sniff!, knead = w.knead! * R[O.hold]!, shake = w.shake! * (at < 1.1 ? 1 : 0), yawn = w.yawn! * span(at, 0.15, 2.5, 0.7), meow = w.meow! * span(at, 0, 0.75, 0.22), md = M.mate, low = clamp01((0.13 - R[O.H + 1]!) / 0.05), lying = clamp01((0.1 - R[O.C + 1]!) / 0.03), rolled = clamp01(Math.abs(R[O.C + 5]!) / 1.2), sleep = clamp01((o.drowsy - 0.75) * 4), asleep = sleep * clamp01(lying * 1.2);
+  /* Ein Ruf wartet nicht: Maul und Laut gehören zusammen */ if (M.act !== o.act && ((w[o.act] ?? 0) < 0.03 || (M.act === 'meow' && o.act === 'blink'))) { o.act = M.act; o.at = 0; } else o.at += dt; for (const a of ACTS) w[a] = damp(w[a]!, a === o.act && a === M.act && (!busy || a === 'meow') ? 1 : 0, a === 'shake' ? 14 : a === 'meow' ? 24 : 4.2, dt);
+  const at = o.at, pet = o.pet, wash = w.wash!, mate = w.mate!, bib = w.bib!, scratch = w.scratch!, rub = w.rub!, sniff = w.sniff!, knead = w.knead! * R[O.hold]!, shake = w.shake! * (at < 1.1 ? 1 : 0), yawn = w.yawn! * span(at, 0.15, 2.5, 0.7), meow = w.meow! * span(at, 0, M.cry, 0.16), md = M.mate, low = clamp01((0.13 - R[O.H + 1]!) / 0.05), lying = clamp01((0.1 - R[O.C + 1]!) / 0.03), rolled = clamp01(Math.abs(R[O.C + 5]!) / 1.2), sleep = clamp01((o.drowsy - 0.75) * 4), asleep = sleep * clamp01(lying * 1.2);
 
   // Atem: ruhig und tief im Liegen, beim Schnurren zittert die Flanke
   const breath = wave(t, lerp(2.1, 1.35, lying)), purr = pet * wave(t, 78) * 0.0005, air = lerp(0.0014, 0.0028, lying);

@@ -5,7 +5,7 @@ export type CatPose = 'sit' | 'loaf' | 'sphinx' | 'stand' | 'side' | 'curl' | 'b
 export type CatAct = '' | 'wash' | 'mate' | 'bib' | 'scratch' | 'yawn' | 'knead' | 'rub' | 'sniff' | 'shake' | 'blink' | 'meow';
 /** Zustand eines Katers, von außen gesetzt; alle Übergänge glättet `catFrame` selbst */
 export interface CatMood {
-  pose: CatPose; act: CatAct; /** gestreichelt, 0..1 */ pet: number; /** Blickziel: Drehung nach links (+) und Neigung nach oben (+), im Raum des Tiers */ yaw: number; pitch: number; /** 1: schaut fest dorthin, 0: lässt den Blick schweifen */ gaze: number; /** schläfrig 0..1, 1 = schläft */ drowsy: number; /** Freund sitzt links (+1) oder rechts (−1); Schwanz und Rücken liegen auf der anderen Seite */ mate: 1 | -1; /** Schwanz hoch zur Begrüßung 0..1 */ glad: number; /** Zufallsgrund, damit beide nie im Gleichtakt sind */ seed: number;
+  pose: CatPose; act: CatAct; /** gestreichelt, 0..1 */ pet: number; /** Blickziel: Drehung nach links (+) und Neigung nach oben (+), im Raum des Tiers */ yaw: number; pitch: number; /** 1: schaut fest dorthin, 0: lässt den Blick schweifen */ gaze: number; /** schläfrig 0..1, 1 = schläft */ drowsy: number; /** Freund sitzt links (+1) oder rechts (−1); Schwanz und Rücken liegen auf der anderen Seite */ mate: 1 | -1; /** Schwanz hoch zur Begrüßung 0..1 */ glad: number; /** Dauer des Rufs in s: So lange ist das Maul offen */ cry: number; /** Zufallsgrund, damit beide nie im Gleichtakt sind */ seed: number;
 }
 const moods = new WeakMap<Actor, CatMood>();
-export const moodOf = (a: Actor): CatMood => { let m = moods.get(a); if (!m) moods.set(a, (m = { pose: 'sit', act: '', pet: 0, yaw: 0, pitch: 0, gaze: 0, drowsy: 0, mate: 1, glad: 0, seed: 0 })); return m; };
+export const moodOf = (a: Actor): CatMood => { let m = moods.get(a); if (!m) moods.set(a, (m = { pose: 'sit', act: '', pet: 0, yaw: 0, pitch: 0, gaze: 0, drowsy: 0, mate: 1, glad: 0, cry: 0.8, seed: 0 })); return m; };

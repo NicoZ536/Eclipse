@@ -16,14 +16,17 @@ function along(k: readonly (readonly [number, number])[], y: number): number { i
 // ---------------------------------------------------------------- Kuschel
 /** Halbe Breite des Latzes: oben bis an beide Kieferwinkel, unten spitz */
 const BIB = [[0.173, 0], [0.186, 0.011], [0.202, 0.023], [0.222, 0.034], [0.24, 0.042], [0.265, 0.048], [0.29, 0.054]] as const;
+/** Weißes Schnurrkissen: Oberkante und Unterkante [z, y], Rand zur Nase [y, x] */
+export const PAD_TOP = [[0.0215, -0.0275], [0.024, -0.0215], [0.027, -0.0165], [0.0305, -0.0118], [0.0345, -0.0086], [0.0385, -0.0076], [0.0425, -0.0082], [0.0465, -0.0104], [0.0505, -0.0145]] as const; const PAD_LIP = [[0.0215, -0.0235], [0.0255, -0.0256], [0.03, -0.0285], [0.04, -0.03]] as const, PAD_NOSE = [[-0.024, 0.0022], [-0.0175, 0.0044], [-0.0125, 0.0063], [-0.0076, 0.0086]] as const;
 export const KUSCHEL: CatCoat = {
   // Schwarzes Gesicht; weiß ist nur vorn die linke Seite der Schnauze, das Kissen neben der Nase
   head(x, y, z) {
-    if (z > 0.026) { const e = ((x - 0.0122) / 0.0118) ** 2 + ((y + 0.0138 - (x - 0.012) * 0.25) / 0.0112) ** 2 + (Math.max(0, 0.05 - z) / 0.0165) ** 2 + jag(x, y, z, 0.45); return step(0.25, 1 - e) * step(0.003, x - 0.0024); }
+    // Das ganze linke Schnurrkissen: Es setzt unter der Nase an, wölbt sich daneben bis auf Nasenhöhe und endet schon vor dem Auge
+    if (z > 0.0185) { const j = (noise3(x * 330 + 3, y * 330, z * 210) - 0.5) * 0.0038 + jag(x, y, z, 0.002); return step(0.0022, along(PAD_TOP, z) - y + j) * step(0.0022, x - along(PAD_NOSE, y) + j * 0.12) * step(0.0022, y - along(PAD_LIP, z) + j * 0.6); }
     return step(0.004, -0.031 - y + jag(x, y, z, 0.008)) * step(0.008, 0.036 - Math.abs(x)); // Kehle
   },
   body(x, y, z) {
-    const mid = y < 0.222 ? 0.118 : 0.107 + (y - 0.222) * 0.86, up = Math.max(0, y - 0.25), front = step(0.012, z - mid - 0.012 + (x < 0 ? up * 1.1 : up * 0.3) + jag(x, y, z, 0.012)), bib = step(0.005, along(BIB, y) + (x < 0 ? up * 0.5 : 0) - Math.abs(x + 0.002) + jag(x, y, z, 0.013)) * step(0.004, y - 0.172);
+    const mid = y < 0.222 ? 0.118 : 0.107 + (y - 0.222) * 0.86, up = Math.max(0, y - 0.25), front = step(0.012, z - mid - 0.012 + up * (x < 0 ? 1.1 : 0.85) + jag(x, y, z, 0.012)), bib = step(0.005, along(BIB, y) + up * (x < 0 ? 0.5 : 0.4) - Math.abs(x + 0.002) + jag(x, y, z, 0.013)) * step(0.004, y - 0.172);
     const spot = step(0.35, 1 - ((x - 0.001) / 0.013) ** 2 - ((y - 0.146) / 0.0125) ** 2 + jag(x, y, z, 0.7)) * step(0.012, z - 0.108); // kleiner Fleck tiefer auf der Brust
     const groin = step(0.4, 1 - ((Math.abs(x) - 0.022) / 0.016) ** 2 - ((z + 0.085) / 0.028) ** 2 + jag(x, y, z, 1)) * step(0.01, 0.182 - y); return Math.max(bib * front, spot, groin * 0.9);
   },

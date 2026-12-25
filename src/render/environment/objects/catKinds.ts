@@ -23,7 +23,7 @@ export const CAT_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interactabl
       // Die Figur misst ihren Gang am eigenen Weg: Sie steht darum in Weltkoordinaten und läuft den Schritten der Simulation weich nach
       const k = 1 - Math.exp(-dt * 14); if (Math.abs(q.x - at.x) + Math.abs(q.z - at.z) > 4) { at.x = q.x; at.z = q.z; turn = q.rot; } at.x += (q.x - at.x) * k; at.z += (q.z - at.z) * k; turn += angleDiff(turn, q.rot) * k; r.root.rotation.y = 0; r.root.position.set(0, r.ctx.field.heightAt(at.x, at.z) + lift(s?.state?.interactables ?? [], at.x, at.z), 0); r.root.visible = true;
       fig.root.position.set(at.x, 0, at.z); fig.root.rotation.y = turn; act.anim.t += dt; act.x = act.px = at.x; act.z = act.pz = at.z; act.facing = act.pf = turn;
-      mood.pose = (d.pose ?? 'sit') as CatPose; mood.act = (d.act ?? '') as CatAct; mood.glad = Number(d.glad) || 0; mood.drowsy = Number(d.doze) || 0;
+      mood.pose = (d.pose ?? 'sit') as CatPose; mood.act = (d.act ?? '') as CatAct; mood.glad = Number(d.glad) || 0; mood.cry = Number(d.cry) || 0.8; mood.drowsy = Number(d.doze) || 0;
       // Die Hand braucht einen Augenblick, bis sie da ist; danach klingt das Behagen langsam aus
       pet = patted ? Math.min(1, pet + dt / 0.75) : 0; mood.pet = pet >= 1 || (!patted && pet > 0) ? 1 : 0;
       const who = mood.drowsy > 0.7 ? null : seen(s?.state?.actors ?? [], q), off = who ? angleDiff(turn, Math.atan2(who.x - at.x, who.z - at.z)) : 9;
