@@ -106,7 +106,7 @@ function cat(b: CatBuild, detail: number): FigureModel {
   const net = (f: Field, lo: V3, hi: V3, h: number, skin: Skin, hue: (x: number, y: number, z: number) => number, calm = f, line = true, split = fine ? 2 : 1) => s.later(function* () {
     const m = yield* skinOf(f, lo, hi, h), part = s.begin({ skin, crease: 120, line }); yield* drawSkin(m, (p) => s.vert(p, mix(hue(p[0], p[1], p[2]), lit(calm, p[0], p[1], p[2], 0.004) * 0.7), skin, 0, 0, 1, strand(p)), (p) => hue(p[0], p[1], p[2]), (a, c, e, f2) => s.quad(a, c, e, f2), split); s.end(part);
   } as () => Generator<void, void, void>);
-  net(coated, [-0.118, 0.004, T.z - STUMP - 0.03], [0.118, 0.33, 0.215], fine ? 0.0072 : 0.0112, hide, dye, whole); // Licht und Schatten ohne die Zotteln, sonst wirkt das Fell marmoriert
+  net(coated, [-0.118, 0.004, T.z - STUMP - 0.03], [0.118, 0.33, 0.215], fine ? 0.0075 : 0.0112, hide, dye, whole); // Licht und Schatten ohne die Zotteln, sonst wirkt das Fell marmoriert
 
   // ---------------------------------------------------------------- Pfoten: Ballen, vier Zehen und die Fessel, die im Bein verschwindet
   for (const m of [1, -1] as const) for (const [nm, L, hue] of [['front', F, coat.front], ['back', B, coat.back]] as const) {
@@ -135,12 +135,12 @@ function fringe(s: Sculpt, mix: Tone, b: CatBuild, f: Field, skin: (x: number, y
   const lock = (o: V3, d: V3, flow: V3, l: number, w: number) => {
     /** Punkt der Strähne: der Haut entlang, zur Spitze hin leicht abgehoben */
     const p = out(o, d), along = (t: number, up: number): V3 => { const q = p.map((v, k) => v + flow[k]! * l * t - o[k]!), n = Math.hypot(...q), e = q.map((v) => v / n) as V3, r = out(o, e); return r.map((v, k) => v + e[k]! * l * up) as V3; }, bones = skin(...p, 0, 0);
-    s.horn([along(-0.15, -0.12), along(0.5, 0.05), along(1, 0.085)], w, { ...mix(hue(...p), -0.1), hair: true }, { skin: () => bones, seg: 4, steps: 3, flat: 0.4, crease: 90, line: false });
+    s.horn([along(-0.15, -0.12), along(0.5, 0.05), along(1, 0.085)], w, { ...mix(hue(...p), -0.1), hair: true }, { skin: () => bones, seg: 3, steps: 3, flat: 0.4, crease: 90, line: false });
   };
   // Hals: rundum, vom Kiefer hinab zur Brust und zu den Schultern
   for (let i = 0; i < 110; i++) { const t = rnd(i + 1), a = (rnd(i + 50) * 2 - 1) * 2.7, c = Math.cos(a) * Math.SQRT1_2, y = lerp(0.2, 0.262, t), z = lerp(0.098, 0.146, t); lock([0, y, z], [Math.sin(a), -c, c], [Math.sin(a) * 0.15, -0.86, -0.42 * (1 - Math.max(0, c))], (0.011 + 0.009 * rnd(i + 90)) * long, 0.0026 * long); }
   // Rücken, Flanken und Keulen: Das Fell liegt nach hinten
-  for (let i = 0; i < 96; i++) { const z = lerp(-0.14, 0.07, rnd(i + 200)), a = (rnd(i + 250) * 2 - 1) * 2.4; lock([0, 0.2, z], [Math.sin(a), Math.cos(a), 0], [0, -0.32, -0.94], (0.008 + 0.005 * rnd(i + 290)) * long, 0.0019 * long); }
+  for (let i = 0; i < 84; i++) { const z = lerp(-0.14, 0.07, rnd(i + 200)), a = (rnd(i + 250) * 2 - 1) * 2.4; lock([0, 0.2, z], [Math.sin(a), Math.cos(a), 0], [0, -0.32, -0.94], (0.008 + 0.005 * rnd(i + 290)) * long, 0.0019 * long); }
 }
 /** Bauplan nach Kennung; `detail` 1 = Nahansicht */
 export const kuschel = (detail: number) => cat(BUILD.kuschel, detail);

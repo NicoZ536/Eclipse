@@ -6,7 +6,6 @@ import { KEEPSAKE_TEXT, PRINTS, RIM, SIGN, printFile, takenText, type Print } fr
 import { closeUp } from '../../render/closeup';
 import type { Ui } from '../core/ctx';
 import { h, setFlag, setStyle, setText } from '../core/dom';
-import { keyFor } from './frame';
 import type { Point, Projector } from './project';
 
 /** Dauer des Abnehmens und Zurückhängens, s */ const TAKE = 0.62, HANG = 0.52;
@@ -21,7 +20,7 @@ export class Reading {
   private back = h('button.rd-all', { type: 'button', onclick: () => this.leave() }); private picks = PRINTS.map((_, i) => h('button.rd-pick', { type: 'button', 'aria-label': `Bild ${i + 1} von ${PRINTS.length} abnehmen`, onclick: () => void this.take(i) }));
   private el = h('div.reading', this.back, ...this.picks, this.hint, this.shade, this.photo, this.word);
   private on = false; /** abgenommenes Bild oder -1 */ private held = -1; private wish = -1; private k = 0; private hanging = false; private alpha = 1; private readonly home: Place = { x: 0, y: 0, w: 1, turn: 0 }; private readonly corner: Point[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, visible: false }));
-  constructor(private ui: Ui) { ui.root.append(this.el); this.reset(); addEventListener('keydown', this.key, true); }
+  constructor(private ui: Ui, /** Beschriftung der Taste zum Benutzen; kommt herein, damit dieser Nachzügler nicht die halbe Anzeige mitzieht */ private keyName: () => string) { ui.root.append(this.el); this.reset(); addEventListener('keydown', this.key, true); }
 
   show(on: boolean) {
     if (on === this.on) return; this.on = on; setFlag(this.el, 'on', on); if (!on) return;
@@ -54,6 +53,6 @@ export class Reading {
   private leave() { if (this.held >= 0) this.hang(); else this.ui.input.useOnce?.(); }
   /** Mit einem Bild in der Hand hängt dieselbe Taste erst das Bild zurück */
   private key = (e: KeyboardEvent) => { if (!this.on || this.held < 0 || (e.code !== this.ui.app.settings.keys.interact && e.code !== 'Escape')) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.hang(); };
-  private label() { const t = this.held >= 0 ? 'Zurückhängen' : 'Zurück'; setText(this.word, this.ui.root.classList.contains('touch') ? t : `${t} (${keyFor(this.ui, 'interact')})`); this.back.setAttribute('aria-label', this.held >= 0 ? 'Bild zurückhängen' : `${KEEPSAKE_TEXT}. Zurück`); }
+  private label() { const t = this.held >= 0 ? 'Zurückhängen' : 'Zurück'; setText(this.word, this.ui.root.classList.contains('touch') ? t : `${t} (${this.keyName()})`); this.back.setAttribute('aria-label', this.held >= 0 ? 'Bild zurückhängen' : `${KEEPSAKE_TEXT}. Zurück`); }
   private reset() { this.held = this.wish = -1; closeUp.print = -1; this.k = 0; this.hanging = false; setFlag(this.el, 'held', false); setStyle(this.photo, 'opacity', '0'); setStyle(this.shade, 'opacity', '0'); this.label(); }
 }

@@ -103,7 +103,7 @@ export function withoutRules(): Plugin {
  */
 export const layers = [
   { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 2 },
-  { name: 'grund', test: /[\\/]src[\\/](core[\\/]|render[\\/](geo|core|style)[\\/]|render[\\/]figures[\\/](core[\\/]|parts[\\/]|anim[\\/]|twin\.ts|models[\\/](enemies_a_util|enemies_b_bits|npcs_parts|npcs_robe)\.ts)|contracts[\\/]ids\.ts|data[\\/](stages|pace|tints)\.ts)/, priority: 1 },
+  { name: 'grund', test: /[\\/]src[\\/](core[\\/]|render[\\/](geo|core|style)[\\/]|render[\\/]figures[\\/](core[\\/]|parts[\\/]|anim[\\/]|twin\.ts|models[\\/](enemies_a_util|enemies_b_bits|npcs_parts|npcs_robe)\.ts)|contracts[\\/]ids\.ts|data[\\/](stages|pace|tints|keepsake)\.ts)/, priority: 1 },
 ];
 
 /** Prüfsumme einer Klangdatei: der Anfang der Kennung, die auch der Spielserver bildet (server/static.ts) */
