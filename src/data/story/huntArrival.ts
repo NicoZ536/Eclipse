@@ -11,7 +11,7 @@ export const HUNT_ARRIVAL: Record<HuntPick, TalkLine> = {
   cap_ferryman: { tone: 'neutral', text: 'Dort drüben liegen ihre Flöße. Weit kann sie nicht sein.' },
   cap_chainer: { tone: 'sad', text: 'Seht euch die Gleise an. Hier haben sie die Kette entlanggezogen, Meter für Meter.' },
   cap_watcher: { tone: 'think', text: 'Hohe Türme und freie Sicht. Sie hat uns bestimmt schon gesehen.' },
-  cap_surgeon: { tone: 'sad', text: 'So viele Betten, und kein einziges wurde je benutzt.' },
+  cap_surgeon: { tone: 'sad', text: 'Ein Lazarett, in dem niemand schlafen durfte. So etwas denkt sich nur ein schlechter Arzt aus.' },
   cap_twins: { tone: 'think', text: 'Links sieht es aus wie rechts. Merkt euch gut, wer von uns der Echte ist!' },
   cap_quarter: { tone: 'happy', text: 'Riecht ihr das auch? Hier unten brät jemand Würste!' },
   last_camp: { tone: 'neutral', text: 'Jorid kennt den Weg. Bleiben wir bei ihr, egal was kommt.' },

@@ -12,7 +12,7 @@ import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
 import { InteractableHandlers } from '../src/sim/registry';
 import { generateLevel } from '../src/sim/world/generator';
-import { LAST_FLAG } from '../src/data/hunts/quests';
+import { LAST_FLAG, pickRegion } from '../src/data/hunts/quests';
 import { setupFor } from './helpers';
 import { captain, finish, firstTrack, follow, hunt, nextTrack, put, quick, readOne, roomsOf, rout, slay } from './hunts.kit';
 
@@ -82,6 +82,7 @@ describe('Aufträge', () => {
   it('auf einer Jagd zählt der Auftrag mit dem Kettenglied; Kampfaufträge verlangen weniger, eilige bekommen mehr Zeit', () => {
     const on = (rule: string) => { const d = JOBS.find((j) => j.rule === rule && (!j.region || j.region === 'valtheris'))!, r = hunt('cap_shield', [{ job: d.id }]); return { ...r, d, s: r.w.state.run.jobs![0]! }; };
     const e = on('elites'); expect(e.s.need).toBe(huntNeed('elites', e.d.n)); expect(e.s.need).toBeLessThan(e.d.n); const p = on('patrol'); expect(p.s.need).toBe(huntNeed('patrol', p.d.n)); const s = on('swift'); expect(s.s.left!).toBeGreaterThan(s.d.n + HUNT_TIME - 5);
+    for (const id of [...CAPTAIN_IDS, 'last_camp'] as const) for (const rule of ['gather', 'pages']) { const d = JOBS.find((j) => j.rule === rule && j.region === pickRegion(id)); if (!d) continue; const { w } = hunt(id, [{ job: d.id }]), late = roomsOf(w).slice(1).map((r) => r.id), at = w.state.interactables.filter((i) => i.kind === 'hunt_find').map((i) => i.roomId); expect(at.length, `${id} ${rule}`).toBe(rule === 'gather' ? 6 : 3); expect(at.filter((r) => late.includes(r)), `${id} ${rule}: Fund im Lager oder Versteck`).toEqual([]); }
     const g = on('dry'); rout(g.w, g.ps); expect(g.s.state).toBe('open'); follow(g.w, g.ps, captain(g.w)!); finish(g.w, g.ps); expect(g.w.state.run.hunted).toBe(true); expect(g.s.state).toBe('done');
   });
   it('ohne Tränke: Der Griff geht ins Leere, geräumte Räume heilen', () => { const { w, ps, s } = open('dry'); expect(w.mem.noPotions).toBe(true); const p = ps[0]!; p.hp = p.stats.maxHp * 0.5; w.emit({ type: 'room', roomId: 0, what: 'cleared' }); run(w, 0.05); expect(p.hp / p.stats.maxHp).toBeGreaterThan(0.69); down(w); expect(s.state).toBe('done'); expect(w.mem.noPotions).toBe(false); });

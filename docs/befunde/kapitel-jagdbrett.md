@@ -88,6 +88,6 @@ Nachmessen: `VITE_ETAPPEN=3 node e2e/jagdkurve.mjs <ordner>` erzeugt die Helden,
 ## Geprüft
 - **Allein:** jede Jagd vom Bot zu Ende gespielt, dazu Gruppen zu zweit, dritt und viert (`tests/world.hunts.play.test.ts`).
 - **Im Browser:** das ganze Kapitel vom Brett bis zu Jorids letztem Gespräch, hoch (393x852) und quer (852x393), mit Neuladen (`e2e/kapitellauf.mjs --kapitel jagdbrett`). Quer in zwei Teilen, weil der erste Durchgang einen alten Fehler fand: Setzte man den Finger auf eine Zeichnung, ließ sich die Zettelwand nicht rollen. Behoben in `src/input/pageguard.ts`.
-- **Bilder:** alle 78 Räume und die Fenster angesehen.
+- **Bilder:** alle 77 Räume und die Fenster angesehen.
 - **Umzug:** Spuren, Versteck und Wunden bleiben erhalten (`tests/hunts.move.test.ts`).
 
