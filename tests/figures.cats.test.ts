@@ -6,7 +6,7 @@ import type { Actor } from '../src/contracts/sim';
 import { createFigure, figureModel } from '../src/render/figures';
 import { IDLE_ACTOR } from '../src/render/figures/figure';
 import { moodOf, type CatAct, type CatPose } from '../src/render/figures/models/cats_mood';
-import { CAT } from '../src/render/figures/models/cats_pose';
+import { CAT } from '../src/render/figures/models/cats_rows';
 import { qualityFor } from '../src/render/quality';
 
 const CATS = ['npc_cat_kuschel', 'npc_cat_gizmo'] as const, POSES: CatPose[] = ['sit', 'loaf', 'sphinx', 'stand', 'side', 'curl', 'belly', 'stretch', 'arch', 'crouch'], ACTS: CatAct[] = ['', 'wash', 'mate', 'bib', 'scratch', 'yawn', 'knead', 'rub', 'sniff', 'shake', 'blink', 'meow'];
@@ -35,5 +35,17 @@ describe('Kuschel und Gizmo', () => {
     // Die Wurzel gehört zur Haut des Leibs: Es gibt Punkte, die Becken und erstes Glied gemeinsam führen, rundherum
     const seam = []; for (let i = 0; i < at.count; i++) if (share(i, first, first) > 0.2 && share(i, rig.id('hips'), rig.id('hips')) > 0.2) seam.push(i); expect(seam.length).toBeGreaterThan(8);
     root.updateMatrixWorld(true); for (const p of POSES) { m.pose = p; for (let i = 0; i < 260; i++) f.update(a, 1 / 60, null as never); let low = 9; for (const i of tail) low = Math.min(low, posed(i).y); expect(low, `${p}: tiefster Punkt des Schwanzes`).toBeGreaterThan(-0.004); }
+  }, 60_000);
+  it('Schwanz beim Laufen: Sieht er jemanden, steht er hoch, bei Gizmo kippt nur die Spitze von ihm aus nach rechts unten; sonst hängt er entspannt', () => {
+    const look = (id: (typeof CATS)[number], glad: number, pace: number) => { const { a, m, f } = cat(id), { S } = f as unknown as Posed, first = figureModel(id, null, 0.8).rig.id('x_tail0'), n = CAT.tail.n, end = new THREE.Vector3(); m.pose = 'stand'; m.glad = glad; for (let i = 0; i < 240; i++) { a.z += pace / 60; a.pz = a.z; f.root.position.set(a.x, 0, a.z); f.update(a, 1 / 60, null as never); } const root = S.p[first]!, last = S.p[first + n - 1]!, high = Math.max(...Array.from({ length: n }, (_, i) => S.p[first + i]!.y)); end.set(0, 0, -1).applyQuaternion(S.q[first + n - 1]!); return { up: high - root.y, right: root.x - last.x, tip: end.y }; };
+    const g = look('npc_cat_gizmo', 1, 0.8), k = look('npc_cat_kuschel', 1, 0.8); expect(g.up).toBeGreaterThan(0.15); expect(g.right, 'nach rechts').toBeGreaterThan(0.03); expect(g.tip, 'Spitze zeigt nach unten').toBeLessThan(-0.7); expect(k.up).toBeGreaterThan(0.17); expect(k.tip, 'Kuschel ohne Knick').toBeGreaterThan(-0.2); expect(Math.abs(k.right)).toBeLessThan(0.09);
+    for (const id of CATS) { expect(look(id, 0, 0.8).up, `${id} sieht niemanden`).toBeLessThan(0.03); expect(look(id, 1, 0).up, `${id} steht nur da`).toBeLessThan(0.03); }
+  }, 60_000);
+  it('die Schwänze haben Gewicht: Nach dem Anhalten schwingen sie nach und kommen zur Ruhe, auch bei 20 Bildern je Sekunde', () => {
+    const film = (id: string, fps: number, spin: number) => { const { a, m, f } = cat(id), { S } = f as unknown as Posed, tip = figureModel(id, null, 0.8).rig.id('x_tail0') + CAT.tail.n - 1, dt = 1 / fps; m.pose = 'stand'; let turn = 0;
+      const go = (s: number, w: number, v: number) => { let sum = 0, most = 0; for (let i = 0; i < s * fps; i++) { turn += w * dt; a.x += Math.sin(turn) * v * dt; a.z += Math.cos(turn) * v * dt; f.root.position.set(a.x, 0, a.z); f.root.rotation.y = turn; f.update(a, dt, null as never); const p = S.p[tip]!; if (!Number.isFinite(p.x + p.y + p.z) || p.length() > 0.8) throw new Error(`${id} ${fps}: Schwanz fliegt davon`); sum += p.x; most = Math.max(most, Math.abs(p.x)); } return { mean: sum / (s * fps), most }; };
+      go(2, 0, 0.8); const turned = go(0.8, spin, 0.4).mean; go(3, 0, 0); return { turned, still: go(1, 0, 0).most }; };
+    // Links- und Rechtsdrehung im Vergleich: So hebt sich das Wiegen im Gang heraus
+    for (const id of CATS) for (const fps of [120, 60, 20]) { const l = film(id, fps, 3), r = film(id, fps, -3); expect(Math.abs(l.turned - r.turned), `${id} ${fps}: zieht beim Drehen hinterher`).toBeGreaterThan(0.015); for (const x of [l, r]) expect(x.still, `${id} ${fps}: kommt zur Ruhe`).toBeLessThan(0.08); }
   }, 60_000);
 });

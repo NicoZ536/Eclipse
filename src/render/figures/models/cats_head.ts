@@ -7,7 +7,7 @@ import type { Paint, Sculpt } from '../core/sculpt';
 import { bone, carve, drawSkin, egg, join, skinOf, type Field } from './cats_form';
 import { lit, shade, surf, type CatBuild, type Fn, type Tone } from './cats';
 import { PAD_TOP, type Coat } from './cats_coat';
-import { CAT } from './cats_pose';
+import { CAT } from './cats_rows';
 
 const TAU = Math.PI * 2, lerp = (a: number, b: number, t: number) => a + (b - a) * t, clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export interface CatHead { h: (x: number, y: number, z: number) => V3; inv: (p: V3) => V3 }
@@ -15,6 +15,7 @@ export interface CatHead { h: (x: number, y: number, z: number) => V3; inv: (p: 
 export function catHead(rig: Rig, s: Sculpt, b: CatBuild, mix: Tone, d: (n: number, min?: number) => number, fine: boolean): CatHead {
   const E = { ...CAT.eye, ...b.eye }, R = E.r, k = b.head, O: V3 = [0, CAT.head[1] + 0.02, CAT.head[2] + 0.028], h = (x: number, y: number, z: number): V3 => [O[0] + x * k, O[1] + y * k, O[2] + z * k], inv = (p: V3): V3 => [(p[0] - O[0]) / k, (p[1] - O[1]) / k, (p[2] - O[2]) / k];
   for (const [nm, m] of [['L', 1], ['R', -1]] as const) { rig.bone('x_ear' + nm, 'head', h(m * 0.031, 0.031, -0.008)); for (const e of ['x_eye', 'x_lid', 'x_low']) rig.bone(e + nm, 'head', h(m * E.x, E.y, E.z)); }
+  rig.bone('x_tongue', 'jaw', h(0, b.skull.nose - 0.0133, 0.012));
   const flat = (c: string, o: Partial<Paint> = {}): Paint => ({ c, raw: true, noise: 0.04, ...o }), DARK = flat(b.rim), INK = flat('#1b1420', { ao: false }), LIP = flat(b.lip, { ao: false }), WHITE = flat('#fffaf0', { ao: false, noise: 0 }), plain = mix(0), coat = b.coat;
 
   // ---------------------------------------------------------------- Schädel
@@ -48,7 +49,7 @@ export function catHead(rig: Rig, s: Sculpt, b: CatBuild, mix: Tone, d: (n: numb
     const m = yield* skinOf(jaw, [-0.036, ny - 0.034, back - 0.014], [0.036, ny - 0.006, 0.066], fine ? 0.0026 : 0.004), part = s.begin({ skin: 'jaw', crease: 100 }), onChin = (p: V3): Paint => { const [x, y, z] = inv(p); return chin(x, y, z) < 0.0012 ? mix(coat.chin(x, y - D, z), (y - ny + 0.017) * 90 - 0.1) : fur(p); };
     yield* drawSkin(m, (q) => { const p = h(...q); return s.vert(p, inside(p, whole) ?? onChin(p), 'jaw', 0, 0, 1, [p[2] - p[1] * 0.35, p[1] * 0.9 + p[0] * 0.8, 0.1]); }, () => 0, (a, c, e, f) => s.quad(a, c, e, f), 1); s.end(part);
   } as () => Generator<void, void, void>);
-  lump([0, ny - 0.0133, 0.0222 + Math.max(so, 0.0051)], [0.0078, 0.0036, 0.0112], () => flat('#cc8386'), 'jaw', 14); // Zunge
+  lump([0, ny - 0.0133, 0.0222 + Math.max(so, 0.0051)], [0.0078, 0.0036, 0.0112], () => flat('#cc8386'), 'x_tongue', 14); // Zunge
 
   // ---------------------------------------------------------------- Nase und Maul
   { const N = flat(b.nose, { noise: 0.05 }), N2 = flat(shade(b.nose, 0.8), { noise: 0.05 }), z = front(0, ny); surf(s, (u, v) => { const a = u * TAU, p = (v - 0.5) * Math.PI, c = Math.cos(p), y = Math.sin(p), w = 0.0072 * (0.55 + 0.5 * y); return h(Math.sin(a) * c * w, ny + y * 0.0046 + 0.0008 * Math.abs(Math.sin(a) * c) * Math.max(0, y), z - 0.0021 + Math.cos(a) * c * 0.0036); }, { nu: d(16), nv: d(10), paint: (_p, _u, v) => (v < 0.3 ? N2 : N), skin: 'head', from: h(0, ny, z - 0.0021), line: false });

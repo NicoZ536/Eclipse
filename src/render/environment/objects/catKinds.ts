@@ -9,9 +9,9 @@ import { closeUp } from '../../closeup';
 import { BED_Y, bedTop } from './catModels';
 import { CatAngel, type Perch } from './catAngel';
 
-/** Wen sie ansehen, wenn er so nah ist (m) */ const NOTICE = 5.5, /** Augenhöhe der Kater und eines hockenden Helden */ EYE = 0.5, KNEEL = 0.95, STANDING = 1.6, /** unter dem Holzschild sehen sie in die Kamera, die so weit davor steht */ LENS = 2.2, /** von den Gelenken der Schulterblätter bis aufs Fell: Kuschel, Gizmo */ SKIN = [0.055, 0.07];
+/** Wen sie ansehen, wenn er so nah ist (m) */ const NOTICE = 5.5, /** so weit erkennen sie im Laufen jemanden, m */ SIGHT = 8, /** Augenhöhe der Kater und eines hockenden Helden */ EYE = 0.5, KNEEL = 0.95, STANDING = 1.6, /** unter dem Holzschild sehen sie in die Kamera, die so weit davor steht */ LENS = 2.2, /** von den Gelenken der Schulterblätter bis aufs Fell: Kuschel, Gizmo */ SKIN = [0.055, 0.07];
 /** Der nächste Held, den der Kater ohne Verrenkung ansehen kann */
-function seen(l: readonly Actor[], i: Interactable): Actor | null { let best: Actor | null = null, bd = NOTICE; for (const a of l) if (a.kind === 'player' && !a.dead) { const d = Math.hypot(a.x - i.x, a.z - i.z); if (d < bd) { bd = d; best = a; } } return best; }
+function seen(l: readonly Actor[], i: Interactable, within = NOTICE): Actor | null { let best: Actor | null = null, bd = within; for (const a of l) if (a.kind === 'player' && !a.dead) { const d = Math.hypot(a.x - i.x, a.z - i.z); if (d < bd) { bd = d; best = a; } } return best; }
 
 /** Auf der Decke stehen sie auf ihr, nicht in ihr */
 function lift(l: readonly Interactable[], x: number, z: number): number { const b = l.find((i) => i.kind === 'cat' && i.data?.bed); if (!b) return 0; const dx = x - b.x, dz = z - b.z, c = Math.cos(b.rot), s = Math.sin(b.rot); return bedTop(dx * c - dz * s, dx * s + dz * c); }
@@ -26,11 +26,12 @@ export const CAT_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interactabl
       // Die Figur misst ihren Gang am eigenen Weg: Sie steht darum in Weltkoordinaten und läuft den Schritten der Simulation weich nach
       const k = 1 - Math.exp(-dt * 14); if (Math.abs(q.x - at.x) + Math.abs(q.z - at.z) > 4) { at.x = q.x; at.z = q.z; turn = q.rot; } at.x += (q.x - at.x) * k; at.z += (q.z - at.z) * k; turn += angleDiff(turn, q.rot) * k; r.root.rotation.y = 0; r.root.position.set(0, r.ctx.field.heightAt(at.x, at.z) + lift(s?.state?.interactables ?? [], at.x, at.z), 0); r.root.visible = true;
       fig.root.position.set(at.x, 0, at.z); fig.root.rotation.y = turn; act.anim.t += dt; act.x = act.px = at.x; act.z = act.pz = at.z; act.facing = act.pf = turn;
-      mood.pose = (d.pose ?? 'sit') as CatPose; mood.act = (d.act ?? '') as CatAct; mood.glad = Number(d.glad) || 0; mood.cry = Number(d.cry) || 0.8; mood.drowsy = Number(d.doze) || 0;
+      mood.pose = (d.pose ?? 'sit') as CatPose; mood.act = (d.act ?? '') as CatAct; mood.cry = Number(d.cry) || 0.8; mood.drowsy = Number(d.doze) || 0;
       // Die Hand braucht einen Augenblick, bis sie da ist; danach klingt das Behagen langsam aus
       pet = patted ? Math.min(1, pet + dt / 0.75) : 0; mood.pet = pet >= 1 || (!patted && pet > 0) ? 1 : 0;
-      const lens = !!(d.wings || d.rest) && closeUp.read > 0.4, who = lens ? { x: closeUp.x + closeUp.dx * LENS, z: closeUp.z + closeUp.dz * LENS } : mood.drowsy > 0.7 ? null : seen(s?.state?.actors ?? [], q), off = who ? angleDiff(turn, Math.atan2(who.x - at.x, who.z - at.z)) : 9;
-      if (who && Math.abs(off) < 2) { const far = Math.max(0.5, Math.hypot(who.x - at.x, who.z - at.z)); mood.gaze = 1; mood.yaw = clamp(off, -1.15, 1.15); mood.pitch = clamp(Math.atan2((patted ? KNEEL : lens ? KNEEL - 0.1 : STANDING) - EYE, far), -0.2, 0.55); } else { mood.gaze = 0; mood.yaw = damp(mood.yaw, 0, 2, dt); mood.pitch = damp(mood.pitch, 0, 2, dt); }
+      const lens = !!(d.wings || d.rest) && closeUp.read > 0.4, pal = d.nose ? s?.state?.interactables.find((o) => o.kind === 'cat' && o.data?.cat && o.id !== q.id) : undefined, who = pal ?? (lens ? { x: closeUp.x + closeUp.dx * LENS, z: closeUp.z + closeUp.dz * LENS } : mood.drowsy > 0.7 ? null : seen(s?.state?.actors ?? [], q)), off = who ? angleDiff(turn, Math.atan2(who.x - at.x, who.z - at.z)) : 9;
+      const known = seen(s?.state?.actors ?? [], q, SIGHT); mood.glad = known && Math.abs(angleDiff(turn, Math.atan2(known.x - at.x, known.z - at.z))) < 2 ? 1 : 0;
+      if (who && Math.abs(off) < 2) { const far = Math.max(0.5, Math.hypot(who.x - at.x, who.z - at.z)); mood.gaze = 1; mood.yaw = clamp(off, -1.15, 1.15); mood.pitch = pal ? 0 : clamp(Math.atan2((patted ? KNEEL : lens ? KNEEL - 0.1 : STANDING) - EYE, far), -0.2, 0.55); } else { mood.gaze = 0; mood.yaw = damp(mood.yaw, 0, 2, dt); mood.pitch = damp(mood.pitch, 0, 2, dt); }
       fig.update(act, dt, s); fig.soften?.(0.16 + 0.1 * closeUp.k, 0.5 - 0.2 * closeUp.k);
       if (angel.wants(!!d.wings) && fig.bone?.('x_bladeL', perch.back) && fig.bone('x_bladeR', right) && fig.bone('hips', rump) && fig.bone('head', perch.head)) {
         // Die Flügel sitzen außen auf den Schulterblättern: von deren Mitte aus senkrecht zum Rücken bis aufs Fell
