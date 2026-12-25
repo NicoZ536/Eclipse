@@ -49,7 +49,7 @@ attribute vec4 aMid,aFar; uniform vec4 uStage; /* Bildpunkte je Meter in 1 m Abs
 vec3 stagePos(vec3 p,mat4 M){ if(aFar.w>.5||uStage.x<=0.) return p; float d=max(1.,-(viewMatrix*(M*vec4(0.,aMid.w*${LATTICE},0.,1.))).z); vec2 k=clamp((uStage.x*length(M[0].xyz)/(d*uStage.yz*(1.-aFar.w*.02))-1.)*uStage.w,0.,1.);
  vec3 q=k.x<=0.?aMid.xyz*${LATTICE}:mix(aMid.xyz*${LATTICE},p,k.x); return k.y>=1.?q:k.y<=0.?(aMid.xyz+aFar.xyz)*${LATTICE}:mix((aMid.xyz+aFar.xyz)*${LATTICE},q,k.y); }`;
 /** Im Kampf darf die Umgebung etwas früher gröber werden: Dort zählen die Figuren, und dort ist das Bild am schwersten. Der Übergang gleitet wie der mit dem Abstand. */
-const FIGHT = 0.22, STEPS = 32;
+const FIGHT = 0.31 /* eine ferne Zelle erscheint dann so groß wie bei Figuren: 3,4 statt 2,6 Bildpunkte */, STEPS = 32;
 /** Vor jedem Bild der Spielwelt: Blick und Grenzen merken, `out` ist uStage; `danger` 0..1. In kleinen Stufen, damit die Auswahl zur Ruhe kommt */
 export function aimStages(out: THREE.Vector4, cam: THREE.Camera, p: StagePlan, danger = 0) { worldView.strain = 1 + (FIGHT * Math.round(Math.min(1, danger) * STEPS)) / STEPS; worldView.see(cam); active = p; out.set(worldView.full ? 0 : worldView.zoom, p.near, p.away, 1 / (BAND - 1)); }
 
@@ -59,6 +59,8 @@ export function gradeOf(i: StageInfo, m: THREE.Matrix4, v: ViewSize, p: StagePla
   return pickStage(cur, v.at(e[4]! * y + e[12]!, e[5]! * y + e[13]!, e[6]! * y + e[14]!) * s, p, i.ease) * 2 + (i.lid > -1e3 && seesUnder(v, e[12]!, Math.max(e[13]!, e[5]! * i.lid + e[13]!), e[14]!, i.wide * s, i.tilt) ? 1 : 0);
 }
 /** Grenzen der Stufe, in der die Spielwelt gerade gezeichnet wird */ let active = PLANS.medium;
+/** Stufe, in der ein Ding an der Lage `m` gerade gezeichnet wird; 0 ohne Stufen */ export const stageNow = (g: THREE.BufferGeometry, m: THREE.Matrix4): Stage => { const i = stageInfo(g); return i ? ((gradeOf(i, m, worldView, active) >> 1) as Stage) : 0; };
+/** Beginn und Länge ihrer Dreiecksliste samt Unterseiten */ export const stageList = (g: THREE.BufferGeometry, s: Stage): [number, number] => { const i = stageInfo(g); return i ? [i.from[s]!, i.count[s]! + i.under[s]!] : [0, g.index!.count]; };
 export function stageRange(mesh: THREE.Mesh, still: boolean) { const g = mesh.geometry, i = stageInfo(g); if (!i) return; const q = gradeOf(i, mesh.matrixWorld, worldView, active), s = q >> 1; g.setDrawRange(i.from[s]!, i.count[s]! + (still && !(q & 1) ? 0 : i.under[s]!)); }
 /** Einzelnes Netz (benutzbares Ding, Tor, Ding mit offenem Sichtfenster): Unmittelbar vor dem Zeichnen gilt die Liste, die zum Abstand passt; Schatten nehmen immer die feinste. Netze ohne Stufen bleiben unberührt. */
 export function stageOnDraw<T extends THREE.Mesh>(mesh: T, /** steht das Ding starr? Gedrehte Teile zeigen ihre Unterseite */ still = false): T {

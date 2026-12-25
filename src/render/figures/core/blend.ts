@@ -22,7 +22,7 @@ export function takeTwin(by: object, g: THREE.BufferGeometry, like: THREE.Skinne
 }
 /** Ein Bild weiter; false, wenn das neue Netz allein steht. Zustand und Farben kommen von der Figur */
 export function mixTwin(w: Twin, own: FigureMaterial, dt: number): boolean {
-  w.t += dt / BLEND.time; w.at = performance.now(); if (w.t >= 1) return false; const k = w.t * w.t * (3 - 2 * w.t); for (const n in own.u) if (n !== 'uFade') w.mat.u[n]!.value = own.u[n]!.value;
+  w.t += dt / BLEND.time; w.at = performance.now(); if (w.t >= 1) return false; const k = Math.max(0.02, w.t * w.t * (3 - 2 * w.t)); /* nie genau 0: Steht die Zeit (Pause, Trefferstopp), bliebe sonst keines der beiden Netze übrig */ for (const n in own.u) if (n !== 'uFade') w.mat.u[n]!.value = own.u[n]!.value;
   const a = engraved(own.material), b = engraved(w.mat.material); for (const n in b) if (a[n]) b[n]!.value = a[n]!.value; own.u.uFade.value = k; w.mat.u.uFade.value = -k; /* negativ: die andere Hälfte des Rasters */ w.mesh.visible = true; return true;
 }
 export function freeTwin(w: Twin, by: object) { if (w.by !== by) return; w.by = null; w.mesh.visible = false; w.mesh.geometry = NONE; w.mesh.removeFromParent(); }
