@@ -56,6 +56,7 @@ Quellen: [1] support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios · 
 - Im vollen Chromium 159 mit festem Profil: echtes `beforeinstallprompt`, der Knopf erscheint.
 - Ladegrenze: Titel 1477 kB wie vorher (Grenze 1500), Anleitung 5 kB, erst bei Bedarf.
 - Die übrigen Browserläufe nehmen `chromium` aus `e2e/browser.mjs`, dort gilt das Fenster als abgewählt.
+- `e2e/coop.mjs`, `e2e/konto.mjs` (samt Selbstaktualisierung am echten Dienst) grün. `e2e/update.mjs`: alles grün bis auf „Basis: Hinweis erscheint wieder“; dieser Schritt scheitert hier genauso am Stand vor diesen Änderungen.
 
 ## Nicht geprüft
 - **Kein echtes Gerät**, kein echtes Safari, Firefox, Edge, Samsung Internet, Opera oder Brave. Menünamen mit B, C und D sollten einmal am Gerät nachgesehen werden, zuerst iPhone mit iOS 26 und Edge auf Android.
