@@ -43,3 +43,22 @@ Die acht Räume, ihre Regeln und ihre Wärter waren schon gut. Sie sind gebliebe
 - **Halb Geschafftes** und Niederlagen gehören zur Tür, an der man war, auch wenn man danach eine andere wählt.
 - **Ulf** hält im Kapitel 45 % mehr aus, damit die letzte Tür nicht die kürzeste ist.
 - **Ladegrößen:** Die Grenzen sind gleich geblieben. Die Helfer für Karten und Modelle laden die Texte der Aufträge nicht mehr mit, und der Start lädt die Kulissen der Aufträge nicht mehr.
+
+## Gemessen
+Vier Helden (je Klasse einer), die alle fünf Kapitel gespielt haben und mit der Ausrüstung nach der Frostkrone antreten. Gespielt vom Laufbot mit Begleiter, umgerechnet in Minuten eines Menschen (`tests/human.ts`), ein Startwert je Klasse:
+
+| Auftrag | Mittel | von bis | | Auftrag | Mittel | von bis |
+|---|---:|---|---|---|---:|---|
+| Mühle | 10,1 | 8,6 bis 12,7 | | Der alte Sauerteig | 6,8 | 5,7 bis 8,2 |
+| Archiv | 11,2 | 9,4 bis 14,9 | | Der Brennholzeintreiber | 6,8 | 6,2 bis 7,8 |
+| Glockenturm | 10,7 | 9,1 bis 14,1 | | Umzug mit Büchern | 9,5 | 8,1 bis 11,8 |
+| Badehaus | 9,6 | 8,3 bis 12,1 | | Die Nacht im Färberviertel | 9,0 | 7,4 bis 12,8 |
+| Bootshaus | 9,5 | 8,5 bis 10,7 | | Heißes Wasser für alle | 9,3 | 7,0 bis 14,6 |
+| Kettenschmiede | 10,4 | 8,2 bis 12,9 | | Zum vierten Mal dieselben drei | 8,2 | 6,9 bis 10,6 |
+| Köhlerhütte | 10,5 | 8,8 bis 12,4 | | Ragnas elf Glieder | 7,1 | 6,1 bis 8,7 |
+| Jägerhaus | 8,5 | 7,5 bis 10,5 | | Finns Holztiere | 7,5 | 6,2 bis 10,5 |
+
+- **Gesamt:** 145 Minuten im Lauf und 4 Minuten Zuflucht je Lauf, zusammen **3,5 Stunden**. Der Schattenläufer braucht 3,1, der Wächter 4,2.
+- **Gewonnen:** 64 von 64 Läufen, ein Sturz.
+- **Im Mittel** liegt jeder Auftrag zwischen 6 und 12 Minuten. Der Wächter kommt bei fünf Aufträgen darüber, der Schattenläufer beim Sauerteig knapp darunter.
+- **In Gruppen** (Bot, gleiche Helden, ohne Begleiter): alle 16 Aufträge zu zweit und zu viert gewonnen, Archiv und Köhlerhütte auch zu dritt, 2 bis 4 Botminuten. Dafür musste der Bot lernen, Lampen und Blasebälge selbst zu bedienen; vorher tat das nur der Begleiter.
