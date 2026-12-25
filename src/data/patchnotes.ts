@@ -5,6 +5,13 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 59, date: '2026-12-25', lines: [
+    'Neues Kapitel: Das Nebelmeer. Im Nebel leuchten Lichter, und dort leben noch Menschen!',
+    'Rudert von Insel zu Insel, nutzt Ebbe und Flut und zündet drei Signalfeuer an.',
+    'Kapitänin Runa lässt seit hundert Jahren niemanden heim. Zeigt ihr, dass die Sonne scheint.',
+    'Danach öffnet der Hafen: Swantje verbessert euer Boot, und Onno kocht für euch.',
+    'Hochkant ist das Bild jetzt so fein gezeichnet wie quer, und ihr seht mehr von der Umgebung.',
+  ] },
   { nr: 58, date: '2026-12-25', lines: [
     'Beim Öffnen zeigt dir das Spiel jetzt, wie du es als App auf dein Gerät bekommst.',
     'Die Anleitung passt zu deinem Browser und steht auch in den Einstellungen unter „Als App“.',

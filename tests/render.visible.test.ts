@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import '../src/render/environment/borders';
 import { HeldView } from '../src/render/core/heldView';
+import { standOff } from '../src/render/core/size';
 import { warmDraw } from '../src/render/core/warm';
 import { createWorldUniforms } from '../src/render/core/world';
 import { buildField } from '../src/render/environment/field';
@@ -55,6 +56,21 @@ describe('Bewuchs', () => {
     grass.update!(0.016, f, null, wide); const known = all(); let filled = 0, version = -1; expect(known.length).toBeGreaterThan(300);
     for (let i = 0; i < 80; i++) { f.x += 0.05; f.z -= 0.03; const c = look(f.x, f.z), fr = frustum(c); grass.update!(0.016, f, null, c); const v = meshes[0]!.instanceMatrix.version; if (v !== version) { version = v; filled++; } if (i % 8) continue; const now = all(), has = new Set(now.map(key)); expect(now.length).toBeLessThan(known.length * 0.6); for (const p of known) if (fr.containsPoint(p) && Math.hypot(p.x - f.x, p.z - f.z) < 16.9) expect(has.has(key(p))).toBe(true); }
     expect(filled).toBeLessThan(8); grass.dispose();
+  });
+});
+
+describe('Hochkant auf dem Telefon', () => {
+  /** Spielkamera, wie sie dort wirklich steht */ const tall = 393 / 852, eye = (x: number, z: number) => look(x, z, 21 * standOff(tall), tall);
+  it('lässt der Bildausschnitt aus der weiteren Entfernung nichts aus', () => {
+    const v = new HeldView(1), f = new THREE.Vector3(), ball = new THREE.Sphere(); for (let i = 0; i < 200; i++) { f.set(i * 0.09, 0, Math.sin(i * 0.05) * 6); const c = eye(f.x, f.z), fr = frustum(c); v.turn(c, f); for (let k = 0; k < 60; k++) { ball.center.set(f.x + (rnd() - 0.5) * 80, rnd() * 4, f.z + (rnd() - 0.5) * 80); ball.radius = rnd() * 2; if (fr.intersectsSphere(ball)) expect(v.sees(ball.center.x, ball.center.y, ball.center.z, ball.radius)).toBe(true); } }
+  });
+  it('wächst der Boden bis zum oberen Bildrand zu, ohne dass der Vorrat an Halmen ausgeht', () => {
+    const map = generateLevel({ regionId: 'woods', seed: 7, difficulty: 'wanderer', buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 } }), M = new THREE.Matrix4();
+    for (const tier of ['low', 'medium', 'high'] as const) {
+      const root = new THREE.Group(), u = createWorldUniforms(), grass = createGrass({ root, map, field: buildField(map), theme: THEMES.woods, q: { tier, detail: tier === 'low' ? 0.35 : tier === 'medium' ? 0.75 : 1 }, u, material: () => new THREE.MeshLambertMaterial() } as unknown as EnvCtx), meshes = root.children as THREE.InstancedMesh[]; let top = 0;
+      for (const room of map.rooms) { const f = new THREE.Vector3(room.x, 0, room.z); grass.update!(0.016, f, null, eye(f.x, f.z)); for (const m of meshes) { expect(m.count, 'Vorrat').toBeLessThan(m.instanceMatrix.count); for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); const e = M.elements; top = Math.max(top, -(e[12]! - f.x + e[14]! - f.z) * Math.SQRT1_2); } } }
+      expect(top, tier).toBeGreaterThan(21); grass.update!(0.016, new THREE.Vector3(map.spawn.x, 0, map.spawn.z), null, look(map.spawn.x, map.spawn.z, 21, 852 / 393)); expect(u.uPull.value, 'quer wie bisher').toBe(0); grass.dispose();
+    }
   });
 });
 

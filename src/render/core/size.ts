@@ -3,7 +3,17 @@
  * seine Feinheit wählt: Figuren (figures/core/stages.ts), Requisiten und benutzbare Dinge (geo/stages.ts), Bewuchs (environment/grass.ts).
  */
 import type * as THREE from 'three';
+import { closeUp } from '../closeup';
 import { engraveUniforms } from '../style/engraving';
+
+/**
+ * Hochkant steht die Kamera so viel weiter weg als quer (1 = wie quer). Auf schmalen Bildern zeigt die kurze Seite gleich viele Meter wie quer: Ein Meter ist in beiden Lagen gleich viele
+ * Bildpunkte groß, und Strich, Schraffur und Detail stehen im selben Verhältnis zur Figur. Breitere Bilder (Tablet) weichen nur so weit zurück, dass seitlich genug zu sehen ist.
+ */
+export const standOff = (aspect: number): number => (aspect < 1.25 ? Math.max((1.25 / aspect) ** 0.55, 1 / aspect) : 1);
+/** Dasselbe im Augenblick: In der Nahaufnahme gilt es nicht */ export const standNow = (aspect: number): number => { const k = standOff(aspect); return k + (1 - k) * closeUp.k; };
+/** Um so viele Meter liegt alles weiter von der Kamera weg als quer: Tiefen, ab denen Nebel und Ferne beginnen, wandern mit */
+export const depthShift = (aspect: number): number => 21 * (standOff(aspect) - 1);
 
 export class ViewSize {
   /** Bildpunkte je Meter in 1 m Abstand; 0, solange noch nichts gezeichnet wurde */ zoom = 0; /** Ort der Kamera */ x = 0; y = 0; z = 0;

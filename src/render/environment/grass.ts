@@ -5,8 +5,8 @@ import { noise2, rand2 } from '../core/noise';
 import { Geo, SURF, type Paint } from '../geo/Geo';
 import { ico, Part } from '../geo/Part';
 import { frond, mixHex, shadeFrom } from '../props/foliage';
-import { HeldView } from '../core/heldView';
-import { worldView } from '../core/size';
+import { HeldView, squeezed } from '../core/heldView';
+import { standOff, worldView } from '../core/size';
 import { bladeStages, SLACK, stagePlan, type Blade } from '../geo/stages';
 import { ORDER, type EnvCtx, type EnvModule } from './types';
 import type { Theme } from './theme';
@@ -63,12 +63,14 @@ function models(t: Theme): THREE.BufferGeometry[] {
   return G.map((g, i) => { const b = g.build(false), n = b.attributes.normal as THREE.BufferAttribute; if (i !== K.cushion && i !== K.litter && !(i === K.sprig && (ash || cit)) && !(frost && i === K.bloom)) for (let j = 0; j < n.count; j++) { const x = n.getX(j) * 0.3, y = Math.abs(n.getY(j)) * 0.3 + 0.8, z = n.getZ(j) * 0.3, l = Math.hypot(x, y, z); n.setXYZ(j, x / l, y / l, z / l); } const blades = BLADES.get(g); if (blades) bladeStages(b, blades, EASE); return b; });
 }
 
+/** Hochkant sieht man nach oben 22 statt 10 m weit: Der Kreis des Bewuchses streckt sich dorthin, sonst bliebe das obere Bildviertel kahl. Quer 0. */
+export const grassPull = (aspect: number, r: number): number => { const k = standOff(aspect); return k > 1 ? Math.max(0, 1 - (r - 3) / (10.4 * k)) : 0; };
 export function createGrass(ctx: EnvCtx): EnvModule {
   const { map, field, theme: t, q } = ctx, R = q.tier === 'high' ? 19 : q.tier === 'medium' ? 17 : 14, seed = map.seed % 997, geos = models(t), dens = t.grass, stone = new Set<number>([GROUND.path, GROUND.stone, GROUND.tile, GROUND.dirt, GROUND.ash, GROUND.slab]);
-  const mat = ctx.material({ side: THREE.DoubleSide, hatch: 0.5, key: 'grass', vhead: 'attribute vec2 aTint; varying float vPale; uniform sampler2D uDetail;',
+  const mat = ctx.material({ side: THREE.DoubleSide, hatch: 0.5, key: 'grass', vhead: 'attribute vec2 aTint; varying float vPale; uniform sampler2D uDetail; uniform float uPull;',
     vertex: /* glsl */`
  { float hy=max(0.,wP.y-wA.y); vec2 d=wA.xz-uHero.xz; float e=length(d), k=smoothstep(1.05,.15,e); vec2 d2=wA.xz-uHero2.xz; float e2=length(d2), k2=smoothstep(1.05,.15,e2);
-  wP.xz+=(d/max(e,.05)*k+d2/max(e2,.05)*k2)*hy*1.15; wP.y-=hy*(k+k2)*.62; float g=smoothstep(${R.toFixed(1)},${(R - 4).toFixed(1)},distance(wA.xz,uFocus.xz)); wP.xyz=wA+(wP.xyz-wA)*g; }
+  wP.xz+=(d/max(e,.05)*k+d2/max(e2,.05)*k2)*hy*1.15; wP.y-=hy*(k+k2)*.62; vec2 gd=wA.xz-uFocus.xz; float g=smoothstep(${R.toFixed(1)},${(R - 4).toFixed(1)},length(gd-(gd.x+gd.y)*.5*uPull)); wP.xyz=wA+(wP.xyz-wA)*g; }
  vTone*=aTint.x; vCol=mix(vCol,vCol*vec3(1.1,1.02,.84),aTint.y); vPale=textureLod(uDetail,wA.xz*.021,0.).a; /* je Büschel ein Wert: einmal je Ecke statt je Bildpunkt */`,
     head: 'varying float vPale;', fragColor: 'wNor=wGeo; toneK*=.66+.66*vPale; alb*=.86+.28*vPale;' });
   const cap = CAP.map((c) => Math.ceil(c * (0.35 + 0.65 * q.detail))), tint = cap.map((c) => new THREE.InstancedBufferAttribute(new Float32Array(c * 2), 2).setUsage(THREE.DynamicDrawUsage));
@@ -125,16 +127,18 @@ export function createGrass(ctx: EnvCtx): EnvModule {
   const pick = (b: Bed, k: number, c: number): number => {
     const { m, tint: t } = b, to = mesh[k]!.instanceMatrix.array, tone = tint[k]!.array, r = size[k]!;
     for (let i = 0; i < b.n && c < cap[k]!; i++) {
-      const o = i * 16, x = m[o + 12]!, z = m[o + 14]!; if (view.nearest(x, z) > R || !view.sees(x, m[o + 13]!, z, r * Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!) + WIND)) continue;
+      const o = i * 16, x = m[o + 12]!, z = m[o + 14]!; if (view.nearest(x, z, pull) > R || !view.sees(x, m[o + 13]!, z, r * Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!) + WIND)) continue;
       big = Math.max(big, Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!) / worldView.depth(x, m[o + 13]! + 0.3, z)); for (let e = 0, q = c * 16; e < 16; e++) to[q + e] = m[o + e]!; tone[c * 2] = t[i * 2]!; tone[c * 2 + 1] = t[i * 2 + 1]!; c++;
     } return c;
   };
+  let pull = 0;
   return {
     update(_dt, f, _s, cam) {
+      pull = ctx.u.uPull.value = grassPull((cam as THREE.PerspectiveCamera).aspect ?? 2, R);
       if (!view.turn(cam, f)) { bend(); for (let q; (q = next.pop()); ) if (!tiles.has(key(q[0], q[1]))) { bed(q[0], q[1]); break; } return; } cnt.fill(0); big = 0;
-      const n = Math.ceil(R / TILE), cx = Math.floor(f.x / TILE), cz = Math.floor(f.z / TILE); next.length = 0; for (let z = cz - n - 1; z <= cz + n + 1; z++) for (let x = cx - n - 1; x <= cx + n + 1; x++) if (!tiles.has(key(x, z)) && Math.hypot((x + 0.5) * TILE - f.x, (z + 0.5) * TILE - f.z) < R + TILE) next.push([x, z]);
+      const far = R / (1 - pull), n = Math.ceil(far / TILE), cx = Math.floor(f.x / TILE), cz = Math.floor(f.z / TILE); next.length = 0; for (let z = cz - n - 1; z <= cz + n + 1; z++) for (let x = cx - n - 1; x <= cx + n + 1; x++) if (!tiles.has(key(x, z)) && squeezed((x + 0.5) * TILE - f.x, (z + 0.5) * TILE - f.z, pull) < R + TILE) next.push([x, z]);
       for (let z = cz - n; z <= cz + n; z++) for (let x = cx - n; x <= cx + n; x++) {
-        const wx = (x + 0.5) * TILE, wz = (z + 0.5) * TILE; if (Math.hypot(Math.max(0, Math.abs(wx - f.x) - TILE / 2), Math.max(0, Math.abs(wz - f.z) - TILE / 2)) > R + view.spare || !view.sees(wx, 0, wz, TILE * 0.71 + 3)) continue;
+        const wx = (x + 0.5) * TILE, wz = (z + 0.5) * TILE; if (Math.hypot(Math.max(0, Math.abs(wx - f.x) - TILE / 2), Math.max(0, Math.abs(wz - f.z) - TILE / 2)) > far + view.spare || !view.sees(wx, 0, wz, TILE * 0.71 + 3)) continue;
         const d = bed(x, z); for (let k = 0; k < KINDS; k++) cnt[k] = pick(d[k]!, k, cnt[k]!);
       }
       for (let k = 0; k < KINDS; k++) { const m = mesh[k]!, c = cnt[k]!; m.count = c; m.visible = c > 0; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, c * 16); m.instanceMatrix.needsUpdate = true; tint[k]!.clearUpdateRanges(); tint[k]!.addUpdateRange(0, c * 2); tint[k]!.needsUpdate = true; } bend();
