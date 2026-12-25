@@ -42,7 +42,7 @@ export interface QuestText {
   /** Raumbausteine der Zielräume der Reihe nach (gen/regions), damit der Ort zum Auftrag passt; '' oder fehlend = gewürfelt */ rooms?: string[];
   /** Ablauf an jedem Ziel der Reihe nach, mindestens zwei verschiedene */ beats?: BeatId[]; /** Angaben zu diesen Abläufen, gleiche Reihenfolge */ acts?: (BeatOpts | null)[];
   /** nur `door`: welche Tür am Ende des Wegs taut */ door?: DoorId; /** erst im Angebot, wenn dieser Schritt des Kapitels geschafft ist */ needs?: string;
-  /** nur `dawn`: wer an den drei Orten wartet und dann mitgeht (Gestalten); wer die Laterne trägt, steht in `mark.npc` */ band?: [string, string, string];
+  /** `dawn` und `free`: wer an den drei Orten wartet und dann mitgeht (Gestalten); wer die Laterne trägt, steht in `mark.npc` */ band?: [string, string, string];
   mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `seals`: Im tiefsten Raum wartet der Zwischenboss des Gebiets oder der hier genannte Schmied. Ohne die Angabe kommt er in Aufträgen nicht vor */ chief?: true | SmithId; /** nur `salvage` und `sled`: wohin die Lasten kommen, sonst ein Karren, und was gezogen wird */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string; /** nur `sled`: die letzte Strecke, „Zieht den Schlitten vor das Tor“ */ home?: string; /** wer zieht (Figur, siehe figures/models), sonst ein Maultier */ pull?: string }; /** nur `escort`: ein Satz je Wegstück, den der Schützling im Gehen sagt */ talk?: string[]; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Ablauf auf der Karte, wenn er vom Üblichen seiner Art abweicht (kinds.ts) */ how?: string;
   /** Ziel im Lauf, solange Teile fehlen */ goal: string;

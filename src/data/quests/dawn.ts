@@ -25,15 +25,16 @@ import { breather, crew } from './crew';
 interface Dawn {
   /** Träger, sein Licht, das Tuch darüber */ id: number; glow: number; veil: number; /** Zeit bis zum nächsten Tuch */ wait: number; told: boolean;
   /** hält an einem Tuch; Orte ohne eigenen Ablauf, an denen der Kampf schon begonnen hat, als Bits; der letzte Kampf läuft */ docked: boolean; fought: number; last: boolean; started: boolean;
-  /** was ihn aufhält */ stop: '' | 'far' | 'foe'; here: number; aim?: { of: number; x: number; z: number }; /** Gehzeit ohne Fortschritt, s */ jam: number; trail: { x: number; z: number }[];
+  /** Der Höhepunkt macht das Licht noch größer, m */ extra: number; /** was ihn aufhält */ stop: '' | 'far' | 'foe'; here: number; aim?: { of: number; x: number; z: number }; /** Gehzeit ohne Fortschritt, s */ jam: number; trail: { x: number; z: number }[];
 }
-const memo = (w: World): Dawn => (w.mem.dawn ??= { id: 0, glow: 0, veil: 0, wait: FIRST, told: false, docked: false, fought: 0, last: false, started: false, stop: '', here: w.map.rooms.find((r) => r.type === 'start')!.id, jam: 0, trail: [] });
+const memo = (w: World): Dawn => (w.mem.dawn ??= { id: 0, glow: 0, veil: 0, wait: FIRST, told: false, docked: false, fought: 0, last: false, started: false, extra: 0, stop: '', here: w.map.rooms.find((r) => r.type === 'start')!.id, jam: 0, trail: [] });
 const NAME: Record<string, string> = { brannoc: 'Brannoc', maera: 'Maera' };
 const bearerId = (w: World) => textOf(w)?.mark?.npc ?? 'maera', nameOf = (w: World) => NAME[bearerId(w)] ?? 'Der Träger';
 export const bearerOf = (w: World): Actor | null => w.actor(memo(w).id) ?? null;
 const thing = (w: World, id: number) => (id ? w.state.interactables.find((i) => i.id === id) : undefined);
 /** Wer schon mitgeht */ export const band = (w: World): Interactable[] => w.state.interactables.filter((i) => i.kind === 'npc' && i.data.band && i.data.freed);
-export const glowOf = (w: World): number => GLOW + MORE * band(w).length;
+export const glowOf = (w: World): number => GLOW + MORE * band(w).length + memo(w).extra;
+/** Letzter Weg oder letzter Kampf? Und so viel größer wird das Licht dabei */ export const lastLeg = (w: World): boolean => home(w) && !questOf(w).complete; export const brighten = (w: World, by: number, most: number) => { const m = memo(w); m.extra = Math.min(most, m.extra + by); };
 const say = (w: World, text: string, tone: 'happy' | 'surprised' | 'hurt' | 'neutral') => { const a = bearerOf(w); if (a) w.emit({ type: 'bark', actorId: a.id, text, voice: bearerId(w), tone }); };
 const home = (w: World): boolean => { const q = questOf(w); return q.done >= q.need; };
 /** Ruhe bis zum nächsten Tuch */ const rest = (w: World, late: boolean) => { const [a, b] = late ? HOME : PAUSE; return w.rng.range(a, b); };
@@ -62,7 +63,7 @@ addQuest('dawn', {
     if (moving(w) && !busy(w)) smother(w, m, a, dt); arrive(w, m, a);
     for (let n = 0; n < q.need; n++) { const i = markThing(w, n); if (!i || q.marks[n]!.done || i.data.touch /* Knopf des Ablaufs */) continue; const text = n === q.done && m.docked && !m.veil && !fightIn(w, markRooms(w)[n]!.id) ? 'Tuch herunterreißen' : ''; if (i.prompt !== text) i.prompt = text; }
   },
-  finale: (w) => memo(w).last,
+  finale: (w) => memo(w).last, tail: true,
   // Umzug: schon aufgebrochen · Tuch über der Laterne · Hinweis gegeben · begonnene Kämpfe an Orten ohne Ablauf
   note(w) { const m = memo(w); return Number(m.started) + 2 * Number(!!m.veil) + 4 * Number(m.told) + 8 * m.fought; },
   moved(w) { const q = questOf(w), a = bearerOf(w); return a && memo(w).started && q.done < q.need ? [{ n: q.done, x: Math.round(a.x * 100) / 100, z: Math.round(a.z * 100) / 100 }] : []; },

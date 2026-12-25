@@ -69,3 +69,22 @@ add('r_dawnamber', 1, (k) => {
 add('r_dawnamber_x', 1, (k) => {
   for (const [h, r, x, z, t, d] of [[1.3, 0.24, 0, -0.03, 0.05, 0.6], [0.92, 0.19, 0.2, 0.05, 0.36, 1.4], [0.8, 0.17, -0.18, 0.08, 0.38, -1.1], [0.56, 0.14, 0.04, 0.22, 0.52, 0.2]] as const) shard(k, h, r, AMBER, { x, y: 0.36, z, tilt: t, dir: d, sides: 7, sh: 0.72, foot: 0.9 }); k.add(ico(0.045, 0).scale(1.6, 0.6, 1).move(0.02, 0.92, 0.17), { c: '#6a4626', lo: '#3a2618', vivid: true, noAo: true }); k.sparks(3, 0, 1.0, 0, { r: 0.45, h: 0.9, c: '#ffe2a0', slow: true });
 });
+/** Kutschpferd aus Licht (Höhepunkt „Drei, die sich erinnern“): kräftig, im Sprung, Mähne und Schweif wehen nach hinten. Blick nach +z */
+add('i_horse', 1, (k) => {
+  const coat: Paint = { c: '#f3e6c6', lo: '#b59a86', glow: 0.3, vary: 0.1 }, mane: Paint = { c: '#ffd58a', lo: '#c98f4a', glow: 0.55 }, dark: Paint = { c: '#6a5160', lo: '#3c2f40' };
+  k.add(rock(0.36, 0.38, 0.78, 3, 1).move(0, 1.22, -0.05), coat); k.add(rock(0.33, 0.4, 0.4, 5, 1).move(0, 1.28, 0.42), coat); k.add(rock(0.35, 0.4, 0.42, 7, 1).move(0, 1.26, -0.55), coat);
+  k.add(tube([[0, 1.42, 0.62], [0, 1.78, 0.92], [0, 2.06, 1.1]], [0.27, 0.2, 0.15], 8), coat); k.add(rock(0.13, 0.16, 0.32, 4, 1).move(0, 2.06, 1.32), coat); k.add(rock(0.1, 0.1, 0.13, 6, 1).move(0, 1.96, 1.58), dark);
+  for (const g of [-1, 1]) {
+    k.add(tube([[g * 0.07, 2.18, 1.14], [g * 0.1, 2.36, 1.12]], [0.05, 0.012], 5), coat); k.add(ico(0.03, 0).move(g * 0.125, 2.1, 1.34), dark);
+    // Vorn greift ein Bein weit aus, hinten stößt es ab
+    const f = g > 0 ? 1 : 0.55, b = g > 0 ? 0.6 : 1; k.add(tube([[g * 0.2, 1.12, 0.52], [g * 0.21, 0.78, 0.62 + 0.4 * f], [g * 0.2, 0.42, 0.72 + 0.5 * f]], [0.14, 0.085, 0.06], 6), coat); k.add(rock(0.08, 0.07, 0.1, 3, 1).move(g * 0.2, 0.36, 0.76 + 0.52 * f), dark);
+    k.add(tube([[g * 0.2, 1.14, -0.62], [g * 0.22, 0.8, -0.62 - 0.36 * b], [g * 0.2, 0.44, -0.9 - 0.5 * b]], [0.17, 0.09, 0.06], 6), coat); k.add(rock(0.08, 0.07, 0.1, 5, 1).move(g * 0.2, 0.38, -0.95 - 0.52 * b), dark);
+  }
+  for (let i = 0; i < 6; i++) { const t = i / 5, y = 1.6 + t * 0.66, z = 0.58 + t * 0.52; k.add(tube([[0, y, z], [i % 2 ? 0.1 : -0.1, y + 0.1, z - 0.28], [i % 2 ? 0.14 : -0.14, y - 0.02, z - 0.56]], [0.07, 0.055, 0.012], 5), mane); }
+  for (const g of [-0.09, 0, 0.09]) k.add(tube([[g, 1.42, -0.9], [g * 2, 1.5, -1.3], [g * 3, 1.22, -1.74]], [0.08, 0.09, 0.015], 5), mane);
+});
+/** Ein Schwung heruntergefallener Äpfel */
+add('i_apples', 1, (k) => {
+  const red: Paint = { c: '#c8453a', lo: '#7c2a30' }, gold: Paint = { c: '#e0b04a', lo: '#94702c' }, stalk: Paint = { c: '#5a4630', lo: '#3a2c20' };
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? 0.16 + 0.055 * i : 0, y = i < 4 ? 0.3 - 0.03 * i : 0.13, [x, , z] = pol(a, r, 0); k.add(rock(0.15, 0.14, 0.15, i + 2, 1).move(x, y, z), i % 3 === 1 ? gold : red); k.add(tube([[x, y + 0.12, z], [x + 0.03, y + 0.2, z + 0.02]], [0.014, 0.01], 4), stalk); }
+});

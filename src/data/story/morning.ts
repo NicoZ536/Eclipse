@@ -15,10 +15,19 @@ const PAGES: [when: string, text: string][] = [
 ];
 export const MORNING_LORE: LoreDef[] = MORNING_READY ? PAGES.map(([when, text], i) => ({ id: `morning_${i + 1}`, region: 'morningland', title: `Albrechts Haushaltsbuch, ${when}`, text })) : [];
 
-/** Reesas Wunsch erfüllt sich: der Schlusspunkt aller Etappen */
-export const MORNING_VISIONS: TalkDef[] = MORNING_READY ? [talk('vision_sunrise', { needs: [B.heart, B.steward], title: 'Reesas Sonnenaufgang' }, {
-  a: { text: 'Am nächsten Morgen weckt euch Reesa, da ist es noch dunkel. Ihr geht mit ihr durch das Portal ins Land im Morgen und steigt auf den Hügel über dem Sommerhaus. Das letzte Stück rennt sie voraus, wie ein Kind.', options: [['Warum rennt sie?', 'child']] },
-  child: { text: 'Weil sie das schon einmal getan hat. Mit sieben ist sie zu Hause auf einen Hügel gerannt, um die Sonne aufgehen zu sehen. Am selben Tag wurde die Sonne angekettet, und danach war es hundert Jahre dunkel.', options: [['Und was sieht sie heute?', 'sun']] },
-  sun: { text: 'Heute kommt die Sonne ganz langsam über die Hügel. Im Tal schlafen die Verlorenen in den Wiesen ein, und Albrecht hält auf seiner Bank das Gesicht ins Licht. „Gestern war es schön“, sagt Reesa. „Aber mit euch ist es noch viel schöner.“', options: [['Euch neben sie ins Gras setzen.', 'all']] },
-  all: { text: 'Hinter euch raschelt es. Brannoc, Ysolde, Maera, Corvin und Talla kommen den Hügel herauf, und Corvin trägt Frühstück für alle. „Als ich sieben war, saß ich allein auf meinem Hügel“, sagt Reesa. „Heute ist der ganze Hof da.“', options: [['Sitzen bleiben.']] },
+/** Gleich nach dem ersten Sieg über Albrecht: Die vier, die Linn auf den Weg geschickt haben, stehen zum ersten Mal zusammen. Wer hier redet, steht auch da (sim/world/morningEnd). */
+export const MORNING_TRUTH = talk('morning_truth', { title: 'In der offenen Sonne' }, {
+  past: { who: 'Albrecht', sound: 'house_steward', tone: 'sad', text: 'Jetzt ist es heraus. Ich habe gesagt: Fahrt los, das Wetter hält. Und dann kam der Schlitten leer zurück. Hundert Jahre lang habe ich jeden Laden zugemacht, damit ich das nicht sehen muss.', options: [['Halvar, was sagst du dazu?', 'halvar']] },
+  halvar: { who: 'Halvar', sound: 'snow_warden', tone: 'sad', text: 'Ich hatte die Zügel in der Hand, Albrecht. Ich hätte einfach Nein sagen können. Stattdessen habe ich hundert Jahre lang den Pass geräumt, für einen Schlitten, der nie wieder kam.', options: [['Und du, Edda?', 'edda']] },
+  edda: { who: 'Edda', sound: 'frost_nurse', tone: 'sad', text: 'Ich war Holz holen, nur zehn Minuten. Danach habe ich jedes Feuer im Land zu ihr getragen. Dabei war sie längst nicht mehr dort. Hier ist sie. In diesem Garten hat sie gelacht.', options: [['Wer von euch war denn nun schuld?', 'berta']] },
+  berta: { who: 'Berta', sound: 'maera', tone: 'neutral', text: 'Keiner allein. Der Fürst wollte, dass sie es warm hat, und wir drei auch. Dann kam ein Schneesturm. So, und jetzt rückt ihr zusammen. Ich habe Pfannkuchen gemacht, sieben Stück. So viele hat sie immer geschafft.', options: [['Setzt euch zu ihr.', 'light']] },
+  light: { who: '', text: 'Die vier setzen sich auf Linns Bank, und daneben steht ihre Laterne. Niemand muss sie mehr anzünden. Draußen wird der Himmel hell, und vom Hügel über dem Haus ruft Reesa: „Kommt ihr? Sie geht gleich auf!“', options: [['Wir kommen!']] },
+});
+
+/** Der Schlusspunkt aller Etappen: Den Sonnenaufgang mit allen zeigt der Film `m_close`, das Bild am Feuer den letzten, den Linn gesehen hat. */
+export const MORNING_VISIONS: TalkDef[] = MORNING_READY ? [talk('vision_sunrise', { needs: [B.heart, B.steward], title: 'Linns Sonnenaufgang' }, {
+  a: { text: 'Der Splitter im Feuer zeigt euch das Sommerhaus vor hundert Jahren. Es ist noch dunkel. Ein kleines Mädchen zieht einen sehr großen, sehr verschlafenen Mann an der Hand in den Garten.', options: [['Sind das Linn und Albrecht?', 'child']] },
+  child: { text: 'Ja. Linn ist sechs und trägt ihre Laterne. Sie stellt sie neben ein Blumenbeet und sagt: „Die brauchen wir gleich nicht mehr.“', options: [['Und dann?', 'sun']] },
+  sun: { text: 'Dann geht die Sonne auf. Linn zählt laut mit, wie lange es dauert, und verzählt sich zweimal. Albrecht lacht. Das hat im ganzen Haus noch nie jemand gehört.', options: [['Und heute?', 'word']] },
+  word: { text: 'Heute steht die Laterne wieder neben dem Blumenbeet. Albrecht sitzt davor und sieht jeden Morgen zu, wie es hell wird. Manchmal zählt er dabei leise mit.', options: [['Sitzen bleiben.']] },
 })] : [];

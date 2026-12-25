@@ -19,7 +19,7 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
         a: { tone: 'happy', text: 'Ich denke noch immer an den Hügel über dem Sommerhaus. Ich habe den ganzen Sonnenaufgang gesehen, von Anfang an!', options: [['Wie war es für dich?', 'how'], ['Hast du Albrecht getroffen?', 'steward']] },
         steward: { tone: 'sad', text: 'Ja, er saß im Garten auf einer Bank. Er hat mir von der kleinen Linn erzählt und von dem Schneesturm, in den er ihren Schlitten geschickt hat. Danach haben wir zusammen zugesehen, wie es hell wird.', options: [['Und wie war der Sonnenaufgang?', 'how']] },
         how: { tone: 'think', text: 'Ganz still. Erst war da ein grauer Streifen, der wurde rosa und dann golden. Und dann kam sie über die Hügel, so langsam, dass ich vergessen habe zu atmen.', options: [['So wie früher?', 'wish']] },
-        wish: { tone: 'happy', text: 'Ja, genau so. Hundert Jahre lang habe ich mir das gewünscht, und ihr habt es mir geschenkt. Morgen früh gehe ich wieder hin, und diesmal kommt ihr mit! Setzt euch bis dahin ans Feuer.', options: [['Wir kommen gern mit.']] },
+        wish: { tone: 'happy', text: 'Ja, genau so. Hundert Jahre lang habe ich mir das gewünscht, und ihr habt es mir geschenkt. Setzt euch zu mir ans Feuer. Heute müssen wir nirgendwohin.', options: [['Wir bleiben gern sitzen.']] },
       }),
       talk('talk_veyra_early', { ...after, later: 'talk_veyra_morning' }, {
         a: { tone: 'neutral', text: 'Seit ich im Osten war, stehe ich noch früher auf. Und ich habe etwas entdeckt: Ich kann euch jetzt auch in die alten Gebiete schicken, bevor dort die Sonne aufgeht.', options: [['Was ist dort dann anders?', 'rule']] },

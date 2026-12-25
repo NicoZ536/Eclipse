@@ -32,9 +32,9 @@ const book = (p: ProfileSave, c: CharacterSave, q: QuestSpec, complete = true) =
 const map = (q: QuestSpec) => siteOf(q.site)!.map;
 
 describe('Kapitel Land im Morgen', () => {
-  it('hat fünf Abschnitte, 17 Läufe, 16 Aufträge und folgt auf die Unterstadt', () => {
-    expect(ch.stages).toHaveLength(5); expect(chapterRuns('morningland')).toBe(17); expect(all).toHaveLength(16); const l = [...ch.stages.map((s) => s.level), ch.bossLevel]; l.slice(1).forEach((x, i) => expect(x).toBeGreaterThanOrEqual(l[i]!)); expect(l[0]).toBe(UNDER.level); expect(l).toContain(MORNING.level); expect(l.at(-1)! - l[0]!).toBeLessThanOrEqual(2);
-    for (const q of all) { expect(new Set(q.sites.map((s) => siteOf(s)!.map)).size, q.id).toBeGreaterThanOrEqual(2); for (const s of q.sites) expect(siteOf(s)!.region === 'morningland', `${q.id} ${s}`).toBe(!ch.back!.includes(q)); expect(q.why.length, q.id).toBeLessThanOrEqual(150); if (q.foe) expect(NAMED[q.foe]?.name, q.id).toBeTruthy(); }
+  it('hat fünf Abschnitte, 15 Läufe, 16 Aufträge und folgt auf die Unterstadt', () => {
+    expect(ch.stages).toHaveLength(5); expect(chapterRuns('morningland')).toBe(15); expect(all).toHaveLength(16); const l = [...ch.stages.map((s) => s.level), ch.bossLevel]; l.slice(1).forEach((x, i) => expect(x).toBeGreaterThanOrEqual(l[i]!)); expect(l[0]).toBe(UNDER.level); expect(l).toContain(MORNING.level); expect(l.at(-1)! - l[0]!).toBeLessThanOrEqual(2);
+    for (const q of all) { expect(q.sites, q.id).toEqual([`q_${q.id}`]); for (const s of q.sites) expect(siteOf(s)!.region === 'morningland', `${q.id} ${s}`).toBe(!ch.back!.includes(q)); expect(q.why.length, q.id).toBeLessThanOrEqual(150); if (q.foe) expect(NAMED[q.foe]?.name, q.id).toBeTruthy(); }
     for (const k of ['id', 'name', 'why', 'won'] as const) expect(new Set(all.map((q) => q[k])).size, k).toBe(16); expect(new Set(all.map((q) => q.kind)).size, 'alle Arten kommen vor').toBe(10); for (const s of ch.stages) expect(s.perk!.text).toMatch(/Land im Morgen/);
     const used = new Set(Object.entries(CHAPTERS).flatMap(([r, c]) => (r === 'morningland' ? [] : questsOf(c!).map((q) => q.kind)))); expect(used.has('dawn'), 'den Morgenzug gibt es nur hier').toBe(false);
   });
@@ -45,7 +45,7 @@ describe('Kapitel Land im Morgen', () => {
         if (last && !p.story.chapters!.morningland!.fails) { expect(map(o.spec), at).not.toBe(map(last)); if (o.spec.step !== 'boss') expect(o.spec.kind, at).not.toBe(last.kind); }
         if (seed % 3 === 2 && o.spec.step !== 'free' && rng.chance(0.4)) { book(p, c, o.spec, false); continue; } book(p, c, o.spec); won.push(o.spec);
       }
-      expect(won, `${seed}`).toHaveLength(17); expect(won.filter((q) => q.step !== 'free').map((q) => q.id)).toEqual(STEPS.map((s) => s.t.id)); if (!seed) expect(new Set(won.map((q) => q.id)).size, 'höchstens einer kommt wieder').toBeGreaterThanOrEqual(15);
+      expect(won, `${seed}`).toHaveLength(15); expect(won.filter((q) => q.step !== 'free').map((q) => q.id)).toEqual(STEPS.map((s) => s.t.id)); if (!seed) expect(new Set(won.map((q) => q.id)).size, 'keiner kommt zweimal').toBe(15);
     }
   });
   it('vor jedem Schritt sagt jemand, warum, und Reesa, wohin; nichts bleibt ungesagt', () => {
@@ -97,7 +97,7 @@ describe('Karten und Läufe', () => {
     }
   }, 240_000);
   it.each(STEPS.map((s, i) => [s.t.id, s, i] as const))('%s lässt sich zu Ende spielen', (_id, { t, level }, i) => {
-    let r!: ReturnType<typeof playRun>; const goals: string[] = []; for (const seed of [11, 12, 13]) { goals.length = 0; r = playRun({ region: 'morningland', seed, cls: (['shade', 'guardian', 'soulcaller', 'arcanist'] as const)[i % 4]!, level: level + 1, boost: 1.6, maxMin: 25, quest: { id: t.id, kind: t.kind, step: t.kind === 'boss' ? 'boss' : 'story', stage: i, level, site: t.sites[seed % t.sites.length]!, long: true, ...(t.foe ? { foe: t.foe } : {}) }, watch: (w) => { const o = w.state.run.objective; if (goals.at(-1) !== o) goals.push(o); } }); expect(r.stuck, t.id).toBe(''); if (r.phase === 'victory') break; }
+    let r!: ReturnType<typeof playRun>; const goals: string[] = []; for (const seed of [11, 12, 13]) { goals.length = 0; r = playRun({ region: 'morningland', seed, cls: (['shade', 'guardian', 'soulcaller', 'arcanist'] as const)[i % 4]!, level: level + 1, boost: 1.6, maxMin: 25, quest: { id: t.id, kind: t.kind, step: t.kind === 'boss' ? 'boss' : 'story', stage: i, level, site: t.sites[0]!, long: true, ...(t.foe ? { foe: t.foe } : {}) }, watch: (w) => { const o = w.state.run.objective; if (goals.at(-1) !== o) goals.push(o); } }); expect(r.stuck, t.id).toBe(''); if (r.phase === 'victory') break; }
     expect(r.phase, JSON.stringify(goals.slice(-8))).toBe('victory'); expect(r.w.state.run.quest!.complete).toBe(true); if (t.then) expect(goals.some((g) => g.startsWith(t.then!)), t.then).toBe(true); if (t.chief) expect(r.w.mem.story ? [...Object.values(r.w.mem.story as Record<string, Set<string>>)].some((s) => s.has('boss_cloth_weaver')) : true).toBe(true);
   }, 240_000);
 });

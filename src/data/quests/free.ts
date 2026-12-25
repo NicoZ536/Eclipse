@@ -30,7 +30,7 @@ addQuest('free', {
     s.put('torch', 1.9, -0.4); s.put('weapon_rack', -2.4, -1.1, 0.4); s.put('bones', 1.4, 1);
   },
   setup(w) { // Wer im Käfig sitzt, ist von Anfang an zu sehen
-    const npc = textOf(w)?.mark?.npc ?? 'woodcutter', end = endRoom(w), rooms = markRooms(w); for (const i of [...w.state.interactables]) if (i.kind === 'quest') w.addInteractable({ kind: 'npc', x: i.x, z: i.z, rot: i.rot, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: i.roomId, data: { npc, n: i.data.n, caged: true } });
+    const t = textOf(w), npc = t?.mark?.npc ?? 'woodcutter', end = endRoom(w), rooms = markRooms(w); for (const i of [...w.state.interactables]) if (i.kind === 'quest') w.addInteractable({ kind: 'npc', x: i.x, z: i.z, rot: i.rot, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: i.roomId, data: { npc: t?.band?.[i.data.n as number] ?? npc, n: i.data.n, caged: true } });
     for (const r of rooms) w.mem.spawned[r.id] = false; if (!rooms.includes(end)) w.mem.spawned[end.id] = true; // dort warten die Kerkerwachen
   },
   update(w, dt) {

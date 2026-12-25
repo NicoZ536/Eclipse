@@ -50,7 +50,7 @@ export const morningland: ChapterDef = {
           { call: 'Lore steckt im Speiseaufzug fest, genau zwischen Keller und Küche. Dreht die Kurbel, dann kommt sie hoch!', line: 'Beschützt die Kurbel am Speiseaufzug' },
         ],
         why: 'Warum hat Albrecht solche Angst vor dem Licht? Drei Leute aus dem Haushalt haben sich an früher erinnert, und er hat sie sofort eingesperrt.',
-        mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true },
+        mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true }, band: ['berta', 'jost', 'lore'],
         goal: 'Befreit Albrechts Leute', found: ['Berta, die Köchin von Karhaz, ist frei. Sie sagt: „Er deckt jeden Morgen den Tisch für ein Kind, das nicht mehr kommt.“', 'Jost, der Stallknecht, ist frei. Er sagt: „Nachts ruft Albrecht im Schlaf, der Schlitten soll umkehren.“', 'Lore, das Zimmermädchen, ist frei. Sie sagt: „Er hat Angst, dass ihm etwas einfällt.“ Bringt alle drei in den Garten!'],
         then: 'Geht mit ihnen in den Kräutergarten', won: 'Alle drei sind in Sicherheit. Albrecht quält etwas von früher, aber was es ist, hat er keinem gesagt.',
       },

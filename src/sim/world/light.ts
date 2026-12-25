@@ -55,11 +55,11 @@ function hold(w: World, a: Actor, id: 'daylit' | 'sunstruck' | 'shaded' | null) 
 /** Räume, in denen es etwas zu öffnen gibt oder gab */
 const dimRooms = (w: World): Set<number> => (w.mem.dimRooms ??= new Set(covers(w).map((i) => i.roomId).filter((id) => id >= 0) /* Wege sind neutral */)) as Set<number>;
 /** Nur einfache Verlorene finden im Licht Ruhe */
-const canRest = (a: Actor) => !a.boss && !a.midboss && !a.elite.length && !a.ownerId;
+export const canRest = (a: Actor) => !a.boss && !a.midboss && !a.elite.length && !a.ownerId;
 /** Im Licht gefallen oder eingeschlafen: beides zählt als zur Ruhe gelegt, einmal je Gegner */
 function rests(w: World, a: Actor) { if (a.mem.resting) return; a.mem.resting = true; w.state.run.rested = (w.state.run.rested ?? 0) + 1; w.emit({ type: 'fx', fx: 'laid_to_rest', x: a.x, z: a.z, r: 1.6, element: 'spirit' }); }
 /** Er erinnert sich, legt sich hin und schläft. Zählt wie ein Sieg. */
-function layToRest(w: World, a: Actor) {
+export function layToRest(w: World, a: Actor) {
   let by: Actor | null = null, bd = Infinity; for (const p of w.players) { const d = dist2(p.x, p.z, a.x, a.z); if (w.isAlive(p) && d < bd) { bd = d; by = p; } }
   rests(w, a); kill(w, a, by);
 }

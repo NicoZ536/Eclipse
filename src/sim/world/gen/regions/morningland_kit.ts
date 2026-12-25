@@ -5,6 +5,7 @@
 import type { PropKind } from '../../../../contracts/ids';
 import { dist } from '../../../../core/math';
 import { GROUND, SOLID, sdCircle, type MapCanvas } from '../canvas';
+import { jammed, propSpot, thingSpot } from '../outline';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
 import type { RoomCtx } from '../stage';
 import { calm } from './ashlands_scenes';
@@ -46,6 +47,8 @@ function open(m: ValeRoom, x: RoomCtx) {
   if (m.homes) { homes(x, m.homes, S.doorstep); n = m.cloths ?? Math.max(1, n - m.homes.reduce((a, b) => a + b, 0)); }
   if (n) cloths(x, n);
 }
+/** Zuletzt: Was flach unter einem Tuch, an einem Ziel oder neben einem Laden liegt und hineinragt, entfällt */
+function untangle(c: MapCanvas) { const things = c.interactables.flatMap((i) => (i.kind === 'breakable' ? [] : thingSpot(i) ?? [])); c.removeProps((p) => { if (p.hidden || p.collide > 0) return false; const s = propSpot(p); return !!s && things.some((o) => jammed(o, s)); }); }
 export function vale(l: ValeLook, whole: RegionGen, prepare: Prepare): RegionGen {
   const floor = l.floor ?? whole.ground, fitted = new Map<string, RoomModule>();
   for (const [k, m] of Object.entries(l.rooms)) fitted.set(k, { ...m, shape: (x) => { open(m, x); } });
@@ -56,7 +59,7 @@ export function vale(l: ValeLook, whole: RegionGen, prepare: Prepare): RegionGen
       prepare(c, p, stream(c, l.brooks ?? [], l.wide ?? 2), ways); calm(c);
     },
     room(c, r, x) { const s = r.slot === 'boss' ? undefined : l.shape?.[signOf(x.plan, r)] ?? l.shape?._; if (s) s(c, r, x, floor); else whole.room(c, r, x); },
-    finish(c, p) { l.finish?.(c, p); whole.finish(c, p); },
+    finish(c, p) { l.finish?.(c, p); whole.finish(c, p); untangle(c); },
   };
 }
 export { BACK, SOLID, sdBox, sdCircle, sdEllipse } from '../canvas';

@@ -21,7 +21,7 @@ export const PACKS = {
   chain: { ids: 'link_crawler link_mender chain_daughter chain_father npc_frauke npc_arnulf', load: () => import('./models/pack_chain') },
   sea: { ids: 'wreck_sailor shell_crab storm_gull anchor_hauler fog_singer lure_fisher creek_eel boat_hull net_master fog_ringer wreck_bosun fleet_captain', load: () => import('./models/pack_sea') },
   under: { ids: 'cellar_dweller wall_listener tunnel_digger bell_bearer beam_carrier cave_bat councilman town_crier npc_osric', load: () => import('./models/pack_under') },
-  morning: { ids: 'veil_walker shutter_guard night_moth candle_snuffer bell_footman scarecrow cloth_weaver house_steward', load: () => import('./models/pack_morning') },
+  morning: { ids: 'veil_walker shutter_guard night_moth candle_snuffer bell_footman scarecrow cloth_weaver house_steward npc_albrecht', load: () => import('./models/pack_morning') },
 } satisfies Record<string, { ids: string; load: () => Promise<{ FIGURES: Record<string, Builder> }> }>;
 export type FigurePack = keyof typeof PACKS;
 const HOME = new Map<string, FigurePack>((Object.keys(PACKS) as FigurePack[]).flatMap((p) => PACKS[p].ids.split(' ').map((id) => [id, p] as const)));

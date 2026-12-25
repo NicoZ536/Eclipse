@@ -41,9 +41,9 @@ export const MORNINGLAND: Site[] = [
   // Von Wiese zu Wiese, bis das Gras weich genug ist
   draw('morning_sleepless', { place: 'Auf dem Weg zur Schlafwiese', w: 160, h: 150, start: 'S', marks: 'A C E', end: 'X', links: 'S-A A-B B-C C-E E-X',
     nodes: { S: ['start', 22, 20, 10], A: ['key', 30, 62, 13], B: ['fight', 66, 84, 10], C: ['key', 104, 66, 13], E: ['key', 138, 92, 13], X: ['fight', 106, 126, 14] } }),
-  // In Kehren den Hügel hinauf
-  draw('morning_beacon', { place: 'Am Aufstieg zu Reesas Hügel', w: 128, h: 174, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E',
-    nodes: { S: ['start', 108, 154, 10], A: ['key', 66, 146, 13], B: ['fight', 26, 128, 10], C: ['key', 42, 86, 13], D: ['fight', 84, 72, 10], E: ['key', 82, 28, 16] } }),
+  // Wie eine Schnecke um den Hügel herum, in der Mitte der Gipfel
+  draw('morning_beacon', { place: 'Am Aufstieg zu Reesas Hügel', w: 156, h: 130, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E',
+    nodes: { S: ['start', 20, 80, 10], A: ['key', 56, 104, 13], B: ['fight', 98, 110, 10], C: ['key', 134, 82, 13], D: ['fight', 122, 38, 10], E: ['key', 78, 44, 16] } }),
   // Drei Speisesäle, in denen nur noch geläutet wird
   draw('morning_bells', { place: 'In den Sälen der Diener', w: 128, h: 140, start: 'S', marks: 'A C E', end: 'X', links: 'S-A A-B B-C C-E E-X',
     nodes: { S: ['start', 20, 24, 10], A: ['key', 62, 26, 12], B: ['fight', 100, 22, 10], C: ['key', 106, 64, 13], E: ['key', 64, 78, 13], X: ['fight', 40, 118, 13] } }, true),

@@ -88,3 +88,22 @@ export const morninglandIdle: Record<string, TalkLine[]> = {
   talla: [{ needs: [done('lantern')], until: end, tone: 'surprised', text: 'Brannoc hat gepfiffen! Unser Brannoc! Ich habe vor Schreck das Übungsschwert fallen lassen.' }],
   ysolde: [{ needs: [done('witness')], until: end, tone: 'think', text: 'Jeden Morgen ein Teller zu viel auf dem Tisch. Das hat mir Berta erzählt, und ich muss die ganze Zeit daran denken.' }],
 };
+/** Ein Satz beim Betreten, je Auftrag einer: Er sagt, was einen erwartet, und keiner kommt zweimal. */
+export const morningArrival: Record<string, TalkLine> = {
+  morning_trail: { tone: 'think', text: 'Lauter Fußspuren, und alle gehen nach Osten. Hier hat heute Nacht jemand geschlafen.' },
+  morning_looms: { tone: 'surprised', text: 'Hört ihr das Klappern? Drei Webstühle, und keiner macht Pause.' },
+  morning_witness: { tone: 'neutral', text: 'Der Hof für das Personal. Hier hat früher ein ganzer Haushalt gefrühstückt.' },
+  morning_bell: { tone: 'happy', text: 'Da unten am Bach entlang geht es zur Kapelle. Man sieht schon den leeren Glockenstuhl.' },
+  morning_lantern: { tone: 'happy', text: 'Brannoc hat die Laterne schon angezündet. Bleiben wir nah bei ihm, dann bleibt es hell.' },
+  morning_albrecht: { tone: 'sad', text: 'Alle Läden sind zu. Er hat uns kommen sehen und trotzdem nicht das Gartentor abgeschlossen.' },
+  morning_scarecrow: { tone: 'laugh', text: 'Ein Pfahl, ein Hut und sehr große Fußabdrücke. Die suchen wir wohl.' },
+  morning_apples: { tone: 'happy', text: 'Riecht mal! So viele Äpfel. Einen davon darf man bestimmt probieren.' },
+  morning_dark: { tone: 'think', text: 'Merkwürdig, hier hängt kein einziges Tuch, und trotzdem ist es stockdunkel.' },
+  morning_sleepless: { tone: 'neutral', text: 'Maera geht mit dem Licht voran. Sie gähnt schon, also sollten wir uns beeilen.' },
+  morning_beacon: { tone: 'think', text: 'Da hinauf? Mit dem ganzen Holz? Na gut, oben steht wenigstens eine Bank.' },
+  morning_bells: { tone: 'hurt', text: 'Klingelingeling! Kein Wunder, dass hier niemand schlafen kann.' },
+  morning_names: { tone: 'happy', text: 'So viele Steine, und jeder hat eine andere Handschrift. Ysolde wird begeistert sein.' },
+  morning_nap: { tone: 'laugh', text: 'Maera hat ihr eigenes Kissen mitgebracht. Sie meint das wirklich ernst.' },
+  morning_glass: { tone: 'think', text: 'Hundert Jahre stehen die Wagen schon hier. „Vorsicht, Glas“ kann man noch lesen.' },
+  morning_roses: { tone: 'happy', text: 'Da drüben blüht etwas, mitten im Wald! Passt auf die Dornen auf. Und auf die Bestien.' },
+};

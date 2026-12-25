@@ -146,9 +146,10 @@ addEvent({
 
 // ---------------------------------------------------------------- Linns Laterne: steht im Wintergarten und erwacht erst nach dem Sieg über Albrecht. Gewicht 0, denn nur der Bossraum stellt sie auf.
 /** Linns eigene Laterne haben nur Gruppen, in denen jemand Edda besiegt hat. Allen anderen liegt eine neben der Bank bereit. */
+/** Hat Brannoc ihre Laterne schon hierhergetragen (Kapitel, fünfter Schritt)? */ const brought = (w: World) => !!w.state.spec.quest && w.players.some((p) => storyOf(w, p.id).has('done_morning_lantern'));
 const carried = (w: World) => w.players.some((p) => storyOf(w, p.id).has('boss_frost_nurse'));
 const lampDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'place', label: 'Die Laterne hier abstellen', tone: 'fire', desc: `Dafür: ${scaled(w, 90)} Erfahrung und ${scaled(w, 8)} Morgenbernstein für jeden.${carried(w) ? ' Ihr behaltet die zweite Laterne, die Brannoc nachgebaut hat, und könnt sie weiter benutzen.' : ''}`, run: () => { done(w, i, 'lantern'); fx(w, i, 'bowl_lit', 'fire', 3); dropForAll(w, 'dawnamber', 8, i.x, i.z); everyone(w, (p) => giveXp(w, p.id, 90)); tell(w, 'Linns Laterne steht jetzt in der Sonne, an ihrem liebsten Platz.', 'epic'); } },
+  { id: 'place', label: brought(w) ? 'Kurz dazusetzen' : 'Die Laterne hier abstellen', tone: 'fire', desc: `Dafür: ${scaled(w, 90)} Erfahrung und ${scaled(w, 8)} Morgenbernstein für jeden.${carried(w) && !brought(w) ? ' Ihr behaltet die zweite Laterne, die Brannoc nachgebaut hat, und könnt sie weiter benutzen.' : ''}`, run: () => { done(w, i, 'lantern'); fx(w, i, 'bowl_lit', 'fire', 3); dropForAll(w, 'dawnamber', 8, i.x, i.z); everyone(w, (p) => giveXp(w, p.id, 90)); tell(w, brought(w) ? 'Ihr sitzt auf Linns Bank in der Sonne. Ihre Laterne muss hier niemand mehr anzünden.' : 'Linns Laterne steht jetzt in der Sonne, an ihrem liebsten Platz.', 'epic'); } },
   { id: 'sit', label: 'Dich kurz auf die Bank setzen', tone: 'good', desc: 'Du allein: Du wirst voll geheilt und siehst zu, wie die Sonne über dem Tal aufgeht.', run: ({ a }) => { memo(w, i, a.id).sat = true; lived(w, 'lantern'); w.heal(null, a, a.stats.maxHp); w.toast(a.id, 'Die Sonne steht über den Feldern. Unten im Dorf kräht ein Hahn.', 'good'); } },
 ];
 addEvent({
@@ -156,7 +157,7 @@ addEvent({
   keep: { own: { sat: flag } },
   place(s) { centerpiece(s, 'garden_bench', 0, { scale: 0.9 }); s.thing('event', 0, 0, { prompt: '', hold: 0.6, radius: 1, data: { event: 'morning_lantern' } }); for (const k of [-1, 1]) s.put('flower_bed', k * 1.9, -0.2, Math.PI / 2, { scale: 0.6 }); },
   canUse: (w) => !!w.mem.bossDown,
-  use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: carried(w) ? 'Auf dieser Bank hat Linn, die Tochter von Karhaz, jeden Sommermorgen gesessen. Jetzt ist es hier so hell, dass niemand mehr ihre Laterne braucht. Wenn ihr wollt, könnt ihr sie auf die Bank stellen.' : 'Auf dieser Bank hat Linn, die Tochter von Karhaz, jeden Sommermorgen gesessen. Unter der Bank liegt eine alte Laterne mit ihrem Namen. Wenn ihr wollt, könnt ihr sie für Linn auf die Bank stellen.', deals: lampDeals(c), decline: 'Später' }); },
+  use(w, i, a) { const c = { w, a, i }; if (i.state !== 2) offer(c, { text: brought(w) ? 'Auf dieser Bank hat Linn, die Tochter von Karhaz, jeden Sommermorgen gesessen. Daneben steht ihre Laterne, genau so, wie Brannoc sie hingestellt hat. Wenn ihr wollt, setzt ihr euch einen Moment dazu.' : carried(w) ? 'Auf dieser Bank hat Linn, die Tochter von Karhaz, jeden Sommermorgen gesessen. Jetzt ist es hier so hell, dass niemand mehr ihre Laterne braucht. Wenn ihr wollt, könnt ihr sie auf die Bank stellen.' : 'Auf dieser Bank hat Linn, die Tochter von Karhaz, jeden Sommermorgen gesessen. Unter der Bank liegt eine alte Laterne mit ihrem Namen. Wenn ihr wollt, könnt ihr sie für Linn auf die Bank stellen.', deals: lampDeals(c), decline: 'Später' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, lampDeals); },
   tick(w, i) { if (i.state === 0 && !i.prompt && w.mem.bossDown) i.prompt = 'Linns Bank ansehen'; },
 });

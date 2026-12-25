@@ -87,10 +87,10 @@ export const FREE: Record<string, ValeLook> = {
       X: room('Die große Schlafwiese', (x) => { hero(x, 'sun_gate', 1.2, { scale: 1.4 }); scenes(x, 3.2, S.sleepers, S.sleepers, S.beds); rim(x, 14, ['flower_bed', 'apple_tree', null, 'bush'], 0.9); }, { cloths: 4, shape: (x) => { x.mid().paint(8, G.moss, 2); } }),
     },
   },
-  // ------------------------------------------------------------ Ein Feuer auf dem Hügel: in Kehren hinauf, oben steht eine Bank mit Blick nach Osten
+  // ------------------------------------------------------------ Ein Feuer auf dem Hügel: in einer Schnecke hinauf, oben steht eine Bank mit Blick nach Osten
   morning_beacon: {
     base: SOLID.cliff, ways: ['Zaun mit Milchkannen', 'Hohlweg mit Feldsteinen', 'Allee der Apfelbäume', 'Hohlweg mit Feldsteinen', 'Pfad der Wegsteine'],
-    land(c) { lake(c, { x: 82, z: 110 }, 18, SOLID.forest, 2.2); lake(c, { x: 24, z: 44 }, 18, SOLID.forest, 2); lake(c, { x: 112, z: 116 }, 10, SOLID.forest, 1.6); },
+    land(c) { lake(c, { x: 28, z: 28 }, 18, SOLID.forest, 2.2); lake(c, { x: 144, z: 118 }, 14, SOLID.forest, 2); lake(c, { x: 94, z: 78 }, 9, SOLID.forest, 1.6); },
     shape: { _: blob(1.5), E: bowl(SOLID.cliff, 2) },
     rooms: {
       S: room('Der Fuß des Hügels', (x) => { hero(x, 'rune_stone', 0.8, { scale: 1.4 }); scenes(x, 2.4, S.shepherd); rim(x, 9, ['fence', 'bush', null, 'rock']); }),

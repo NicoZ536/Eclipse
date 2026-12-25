@@ -30,7 +30,8 @@ function drapeArm(S: ExtraCtx['S'], i: number) {
   FA.copy(S.p[B.foreL]!).sub(S.p[B.handL]!).normalize(); FD.set(0, 1, 0).addScaledVector(FA, -FA.y); const l = FD.length(); if (l < 0.05) return; FD.divideScalar(l); FX.crossVectors(FA, FD); FQ.setFromRotationMatrix(FM.makeBasis(FX, FA, FD)).multiply(FL); S.q[i]!.slerp(FQ, clamp01((l - 0.05) * 3));
 }
 
-export function houseSteward(detail: number): FigureModel {
+/** `free`: nach dem Kampf, ohne Leuchter und Vorhangstange in der Hand, die Schultern endlich unten */
+export function houseSteward(detail: number, free = false): FigureModel {
   const rig = bipedRig(body({ legU: 0.58, legL: 0.57, ankle: 0.09, foot: 0.2, hipW: 0.095, spine: 0.16, chest: 0.22, neckH: 0.255, neck: 0.1, shH: 0.21, shW: 0.215, armU: 0.41, armL: 0.39, head: 0.3 })); rig.pos[4 * 3 + 2] = 0.04;
   const H = rig.body.hipH, sh = rig.at('armL')[1], c = rig.at('head'), h = rig.body.head, w = rig.at('wpnR');
   const tail = { name: 'frack', y0: H + 0.12, y1: 0.42, r0: [0.165, 0.145] as [number, number], r1: [0.25, 0.3] as [number, number], n: 4, segs: 3, az: [1.55, 2 * PI - 1.55] as [number, number] }, tn = skirtChains(rig, { ...tail, stiff: 0.08 });
@@ -82,10 +83,10 @@ export function houseSteward(detail: number): FigureModel {
   s.at(HK, [0, 0.5, 0], 1, () => { const o = { skin: 'x_bund', noOcc: true } as const; hoop(s, [0, -0.13, 0], 0.125, 0.014, M.iron, 'x_bund', { n: 14, seg: 5 }); for (let i = 0; i < 7; i++) { const a = PI + (i - 3) * 0.34, x = Math.sin(a) * 0.125, y = -0.13 + Math.cos(a) * 0.125, l = [0.2, 0.29, 0.24, 0.34, 0.22, 0.3, 0.18][i]!, p = i % 3 === 1 ? GOLDM : M.ironL, z = i % 2 ? 0.02 : -0.02; s.at([x, y, z], [z * 3, 0, (i - 3) * 0.13], 1, () => { hoop(s, [0, -0.035, 0], [0.034, 0.038], 0.011, p, 'x_bund', { n: 8, seg: 4 }); s.tube([[0, -0.07, 0], [0, -l, 0]], 0.012, p, { ...o, seg: 5, steps: 1 }); box(s, [0.028, -l + 0.02, 0], [0.028, 0.026, 0.009], p, 'x_bund'); }); } });
 
   // ---- Leuchter: gedrehter Schaft, fünf geschwungene Arme um eine Mittelkerze, alle Kerzen schwarz
-  s.weapon('R', (k) => {
+  if (!free) s.weapon('R', (k) => {
     const o = { skin: k, noOcc: true } as const; lathe(s, [0, 0, 0], [[0.02, -0.72], [0.07, -0.7], [0.075, -0.66], [0.034, -0.62], [0.028, -0.4], [0.042, -0.36], [0.028, -0.32], [0.026, -0.1], [0.026, 0.12], [0.03, 0.3], [0.05, 0.34], [0.03, 0.38], [0.028, 0.62], [0.058, 0.68], [0.074, 0.74], [0.05, 0.8], [0.03, 0.84], [0.032, 1.14]], GOLDM, k, { seg: 9, crease: 32 }); s.tube([[0, -0.12, 0], [0, 0.12, 0]], 0.034, M.hide, { ...o, seg: 7, steps: 1 });
     for (let i = 0; i < N; i++) { const [x, z, y] = seat(i), l = i ? [0.2, 0.15, 0.22, 0.17, 0.13][i - 1]! : 0.24, d = Math.hypot(x, z) || 1; if (i) s.tube([[x * 0.1, 0.74, z * 0.1], [x * 0.55, 0.7, z * 0.55], [x * 1.05, 0.8, z * 1.05], [x, y - 0.03, z]], (t) => 0.024 - 0.006 * t, GOLDM, { ...o, seg: 6, steps: 7 }); lathe(s, [x, y, z], [[0.02, -0.05], [0.07, -0.015], [0.082, 0.005], [0.05, 0.012]], GOLDM, k, { seg: 9, crease: 30 }); s.loft([[0, 0.044], [l * 0.6, 0.04], [l, 0.042], [l + 0.012, 0.03]].map(([q, r]) => ({ p: [x, y + q!, z] as V3, r: r! })), BLACKW, { ...o, seg: 8, caps: 'end', crease: 40 }); for (const a of [0.6, 2.8]) s.tube([[x + Math.cos(a) * 0.042, y + l, z + Math.sin(a) * 0.042], [x + Math.cos(a) * 0.05, y + l * 0.55, z + Math.sin(a) * 0.05]], (t) => 0.013 + 0.007 * t, BLACKW, { ...o, seg: 4, steps: 2 }); s.tube([[x, y + l, z], [x, y + l + 0.035, z]], 0.007, M.wick, { ...o, seg: 4, steps: 1 }); void d; } });
-  flames.forEach((_, i) => { const l = i ? [0.2, 0.15, 0.22, 0.17, 0.13][i - 1]! : 0.24, o = rig.at('x_flamme' + i); void l; flame(s, [o[0], o[1] - 0.02, o[2]], i ? 0.2 : 0.27, i ? 0.052 : 0.064, COLD, CORE, 'x_flamme' + i); }); smoke.forEach((_, i) => { const o = rig.at('x_qualm' + i); flame(s, o, 0.36, 0.045, M.smoke, M.smoke, 'x_qualm' + i); }); void VOID;
+  if (!free) flames.forEach((_, i) => { const l = i ? [0.2, 0.15, 0.22, 0.17, 0.13][i - 1]! : 0.24, o = rig.at('x_flamme' + i); void l; flame(s, [o[0], o[1] - 0.02, o[2]], i ? 0.2 : 0.27, i ? 0.052 : 0.064, COLD, CORE, 'x_flamme' + i); }); if (!free) smoke.forEach((_, i) => { const o = rig.at('x_qualm' + i); flame(s, o, 0.36, 0.045, M.smoke, M.smoke, 'x_qualm' + i); }); void VOID;
 
   const LEN = [0.24, 0.2, 0.15, 0.22, 0.17, 0.13], OUT: ReadonlySet<number> = new Set([1, 3, 4]), bend = sway(34, 4, 0.18), burn = slow(9, 1), tear = slow(6), low = slow(5), Q = new THREE.Quaternion(), V = new THREE.Vector3(), UPQ = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), wp = B.wpnR, hips = 0;
   const extra = (x: ExtraCtx) => {
@@ -106,6 +107,7 @@ export function houseSteward(detail: number): FigureModel {
     // Goldenes Licht: bricht in Phase 3 durch und bleibt, wenn er in der Sonne sitzt
     const gl = tear(x, Math.max(three, ease(dead, 0.25, 0.5))); if (gl < 0.05) { tuck(S, heart, B.chest); tuck(S, tears, B.head); } else { S.s[heart] = gl; S.s[tears] = gl * (0.97 + 0.03 * Math.sin(t * 5)); }
   };
+  if (free) return { key: 'npc_albrecht', geometry: s.finish(), rig, style: 'focus', height: 2.3, size: 1.06, bound: 3.4, extra, stance: { ...STANCE, spine: [0.1, 0, 0], chest: [0.08, 0, 0], head: [-0.06, 0.05, 0], R: [-0.24, -0.78, 0.12], dR: [-0.05, -0.8, 0.4], L: [0.24, -0.78, 0.14], dL: [0.05, -0.8, 0.4] }, gait: { sway: 0.5, bob: 0.4, lift: 0.5, swing: 0.3, swingR: 0.3 } };
   return {
     key: 'house_steward', geometry: s.finish(), rig, style: 'staff', height: 2.3, size: 1.06, bound: 3.4, tip: [0, 0, TOP + 0.2], extra, life: stewardLife, clips: STEWARD_CLIPS, moves: STEWARD_MOVES, dissolve: '#ffe0a0', wind: 0.8, opts: { grip2: -0.42, reach: TOP + 0.2, toeOut: 0.2, handL: 'grip' }, stance: STANCE,
     gait: { swing: 0.1, swingR: 0.05, sway: 0.5, bob: 0.5, lean: 0.3, stride: 0.95, lift: 0.8 },
