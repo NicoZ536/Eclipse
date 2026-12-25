@@ -11,6 +11,6 @@ export function portrait(id: string, cls = '', lazy = false, src = portraitUrl(i
 }
 
 /** Mitte des Gesichts im Bild, in Hundertsteln */
-const FACE: Record<string, [number, number]> = { npc_brannoc: [60, 31], npc_corvin: [59, 27], npc_maera: [43, 26], npc_talla: [48, 19], npc_veyra: [54, 16], npc_ysolde: [44, 35] };
+const FACE: Record<string, [number, number]> = { npc_brannoc: [60, 31], npc_corvin: [59, 27], npc_maera: [43, 26], npc_talla: [48, 19], npc_veyra: [54, 16], npc_ysolde: [44, 35], npc_guest_lodge: [47, 28] };
 /** Nur das Gesicht, für kleine Felder */
 export function face(id: string): HTMLElement | null { const at = FACE[id], img = at && portrait(id); return img ? h('span.st-face', { style: `--x:${-at![0]}%;--y:${-at![1]}%` }, img) : null; }

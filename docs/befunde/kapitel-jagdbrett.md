@@ -1,0 +1,63 @@
+# Kapitel Das Jagdbrett (Etappe 3)
+
+Stand: gebaut auf `claude/eclipse-y3-jagdbrett`, sichtbar nur mit eingeschalteter Etappe 3 (`RELEASED` unverändert).
+
+# Teil 1: Befund vor dem Umbau
+- **Ort:** Jede Jagd lief in einer freien Expedition mit, auf der gewürfelten Karte des ganzen Gebiets. Die Hauptleute eines Gebiets nutzten beim selben Startwert dieselben Räume. Ein eigener Schauplatz fehlte.
+- **Ablauf:** zwei Spuren, Lager, Flucht, Versteck. Bei der Flucht verschwand der Hauptmann und stand später im Versteck wieder da. Man lief ihm nicht nach, sondern einem Zeichen auf der Karte.
+- **Wege:** Start, beide Spuren, Lager und Versteck lagen zusammen 211 bis 579 m auseinander, davon 68 bis 250 m leerer Weg zwischen Lager und Versteck. Erlaubt sind 120 bis 240 m, höchstens 40 m davon leer.
+- **Kampf:** 6 bis 28 Sekunden je Hauptmann (`etappe3.md`). Seine Gewohnheit sah man oft gar nicht.
+- **Dauer:** zwölf Läufe, rund 4 Stunden (`fortschritt-etappen.md`). Der größte Teil war der übliche Weg durchs Gebiet und der Gebietsboss, den man schon kannte.
+- **Kapitel:** Fortschritt gab es nur als Zahl. Kein Glied änderte etwas am Helden, und nach dem elften kam nur noch ein Gespräch.
+
+# Teil 2: Das Kapitel
+
+## Die Geschichte in fünf Sätzen
+1. Zwölf Hauptleute haben für Karhaz die Kette zur Sonne hinaufgezogen, und jeder behielt ein Glied, das ihn bis heute am Leben hält.
+2. Jorid hat sie damals vom Waldrand aus gesehen und zeichnet ihre Gesichter.
+3. Ihr sucht euch am Brett aus, wen ihr jagt, folgt seinen Spuren und bringt Brannoc das Glied.
+4. Brannoc schmilzt es ein, hängt einen Barren ans Brett und macht euch aus den Resten ein kleines Stück für die nächsten Jagden.
+5. Nach dem elften Glied geht Jorid selbst noch einmal an den Waldrand, und dieses Mal bleibt sie nicht im Gebüsch sitzen.
+
+## Aufbau
+| Reihe | Ab | Hauptleute |
+|---|---|---|
+| 1 | sofort | Rurik, Gerlind, Baldur, Alma |
+| 2 | 3 Gliedern | Tjark, Imke, Bodo, Selma |
+| 3 | 6 Gliedern | Veit, Hanno, Ottmar |
+| Letzter Zettel | 11 Gliedern | Jorids eigener Weg |
+
+Innerhalb einer Reihe ist die Wahl frei. Der zwölfte Zettel hängt von Anfang an umgedreht am Brett. Brett und Ergebnisbild zeigen denselben Stand: drei Reihen, dann der letzte Zettel.
+
+## Jede Jagd ist ein eigener Auftrag (`captain`)
+1. **Erste Spur** hinter einem Ablauf, der zum Hauptmann passt.
+2. **Wachen und zweite Spur.** Danach kommt Jorids Rat, wie er kämpft. Jede gelesene Spur nimmt ihm vorab 6 % seines Lebens.
+3. **Lager:** der Hauptmann mit seinen Leuten.
+4. **Flucht zu Fuß** bei halbem Leben. Er läuft sichtbar voraus, wartet, wenn ihr zu weit weg seid, und wirft hinter sich, was ihn auch im Kampf ausmacht. Auf halbem Weg deckt ihn sein Trupp.
+5. **Versteck:** letzter Kampf mit denselben Wunden und einem eigenen Höhepunkt.
+
+| Jagd | Ort | Spur, Flucht, Versteck | Auf der Flucht | Stück von Brannoc |
+|---|---|---|---|---|
+| Rurik | Im Zwingerwald | Schläfer, Zwinger, Fässer | pfeift Hunde zurück | **Hundemarke:** Spuren schwächen doppelt |
+| Gerlind | Auf dem Jubelhügel | Fahnen, Baumbrücke, fallende Wimpel | wirft Wimpel | **Banner ohne Sonne:** ein Segen zu Beginn |
+| Baldur | In der alten Torwache | Fallgitter, Fässer, Torketten | reißt das Pflaster auf | **Türangel:** Schild in jedem neuen Raum |
+| Alma | Am gesprengten Berg | Steinschlag, Mauer, Fässer | legt Ladungen | **Zündring:** 6 % mehr Schaden |
+| Tjark | Im Theater von Valtheris | Särge, Urnen, Kulissen | trommelt, jeder vierte Schlag ist eine Welle | **Taktschläger:** schnellere Angriffe |
+| Imke | An den Kettenflößen | Flut, Strudel, Kristalle | zieht rutschige Bahnen | **Ankerknoten:** Heilung je geräumtem Raum |
+| Bodo | An der alten Zugstrecke | Loren, Zugkette, Steinschlag | peitscht mit beiden Ketten | **Offene Schelle:** mehr Rüstung |
+| Selma | Auf den Wachtürmen | Späher, Fallgitter, Steinschlag | schießt im Laufen, streut Krähenfüße | **Fernrohrlinse:** mehr kritische Treffer |
+| Veit | Im alten Lazarett | Krüge, Nester, Sporen | verbindet sich, bis man ihn trifft | **Leere Flasche:** ein Trank mehr |
+| Hanno | Im Spiegelflügel | echter Bote, Schleier, Spiegel | wirft Scherben und Trugbilder | **Halbe Maske:** kürzere Abklingzeiten |
+| Ottmar | In den vollen Vorratskellern | Feuerschalen, Aufzug, Fässer | verliert Würste (heilen) und Kisten | **Vierter Pelz:** mehr Leben |
+| Jorid | Am Waldrand, wo die Kette lag | Stein, Winde, Feldwebel | – | – |
+
+Die Stücke gelten nur auf Jagden und nur für den, der das Glied hat. Gespeichert wird nichts Neues: Es zählt der Merker des Glieds. Höhepunkte: `docs/MISSIONEN.md`.
+
+## Entscheidungen
+- **Keine Jagd mehr in freien Expeditionen.** Am Portal ist die Jagd vorgewählt, daneben steht die freie Expedition. Damit entfällt auch das alte Portal „Weiter zum Boss“.
+- **Aufträge vom Brett** zählen auf einer Jagd mit dem Kettenglied. Kampfaufträge verlangen dort weniger Gegner, eilige bekommen drei Minuten mehr.
+- **Härte:** Hauptleute und Soldaten wachsen mit dem Level der Gruppe und sind in jedem Gebiet gleich stark (`HUNT.tough`, `HUNT.grit`).
+- **Kasimir** und die Wüste nennt Jorid nur, wenn Etappe 4 eingeschaltet ist. Sonst endet das Kapitel mit dem geräumten letzten Lager.
+- **Alte Stände:** Glieder, Merker und Wahl am Brett bleiben gültig. Wer Jorids letztes Gespräch schon hatte, behält den Weg in die Wüste und kann den letzten Zettel trotzdem noch gehen.
+- **Dazukommen** geht bis zum Lager und wieder, sobald der Hauptmann im Versteck wartet. Während Kampf und Flucht nicht.
+

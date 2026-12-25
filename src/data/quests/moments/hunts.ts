@@ -72,7 +72,7 @@ act('cap_ferryman', { share: 0.28, span: 4.2, run(w) { say(w, 'Die drei Fischerb
 
 /** Die Zugkette spannt sich von selbst noch einmal und zieht diesmal Bodo. */
 act('cap_chainer', { share: 0.26, span: 2.6, run(w, a, r) { say(w, 'Die alte Zugkette spannt sich noch einmal! Diesmal zieht sie an Bodo.'); w.emit({ type: 'fx', fx: 'chain_strain', x: r.x, z: r.z, r: 9, element: 'physical', dir: exact.atan2(a.x - r.x, a.z - r.z) }); shake(w, r, 0.6); }, then(w, a, r, t, m) {
-  const k = beat(m, t, 0.8, 3); if (k === null) return; w.emit({ type: 'fx', fx: 'chain_haul', x: r.x, z: r.z, r: 1, element: 'physical', x2: a.x, z2: a.z }); a.action = null; w.push(a, exact.atan2(r.x - a.x, r.z - a.z), 7); shake(w, a, 0.5); daze(w, near(w, a, 4).filter((e) => e !== a), 1.5, 0.25); if (k === 2) { w.emit({ type: 'fx', fx: 'chain_trip', x: a.x, z: a.z, r: 2.4, element: 'physical', dir: a.facing }); falter(w, a, 6, 0.04); }
+  const k = beat(m, t, 0.8, 3); if (k === null) return; w.emit({ type: 'fx', fx: 'chain_haul', x: r.x, z: r.z, r: 1, element: 'physical', x2: a.x, z2: a.z }); w.emit({ type: 'fx', fx: 'chain_strain', x: (r.x + a.x) / 2, z: (r.z + a.z) / 2, r: dist(r.x, r.z, a.x, a.z) / 2, element: 'physical', dir: exact.atan2(a.x - r.x, a.z - r.z) }); a.action = null; w.push(a, exact.atan2(r.x - a.x, r.z - a.z), 7); shake(w, a, 0.5); daze(w, near(w, a, 4).filter((e) => e !== a), 1.5, 0.25); if (k === 2) { w.emit({ type: 'fx', fx: 'chain_trip', x: a.x, z: a.z, r: 2.4, element: 'physical', dir: a.facing }); falter(w, a, 6, 0.04); }
 } });
 
 /** Der letzte Turm gibt nach. Selma verliert Dreibein und Deckung und steht zum ersten Mal unten. */
