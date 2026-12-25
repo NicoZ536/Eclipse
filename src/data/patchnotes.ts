@@ -5,6 +5,13 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 54, date: '2026-12-25', lines: [
+    'Neues Kapitel: Die Kette hinauf. Jede Nacht flickt jemand die Kette der Sonne.',
+    'Findet heraus, wer oben hämmert, und bringt Brannocs Familie wieder zusammen.',
+    'Danach steigt ihr, so hoch ihr wollt, und wählt an jedem Rastplatz eure Strecke.',
+    'Höhenmarken belohnen euch dauerhaft, die erste gibt es nach zehn Gliedern.',
+    'Die Kette des Tages ist für alle gleich, und wer einen Tag auslässt, verliert nichts.',
+  ] },
   { nr: 53, date: '2026-12-25', lines: [
     'Neues Kapitel: die Wüste am Leuchtturm mit 15 Aufträgen, jeder an einem eigenen Ort!',
     'Kasimir, der letzte Hauptmann, will das letzte Sonnenlicht stehlen. Haltet ihn auf!',
