@@ -5,6 +5,11 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 47, date: '2026-12-24', lines: [
+    'Zwei Kater sind in die Zuflucht eingezogen: Kuschel und Gizmo.',
+    'Sie wohnen am Feuer, laufen euch entgegen und lassen sich streicheln.',
+    'Beim Streicheln geht die Kamera zu ihnen hinunter.',
+  ] },
   { nr: 46, date: '2026-12-24', lines: [
     'Zu zweit bis viert: Alle Geräte zeigen jetzt genau dieselbe Karte.',
     'Unsichtbare Hindernisse in gemeinsamen Missionen sind damit weg.',

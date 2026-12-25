@@ -60,7 +60,7 @@ export function createHud(ui: Ui): View {
     if (!f.boss) for (const a of st.actors) if (a.midboss && a.team === 'foes' && (!f.boss || f.boss.dead)) f.boss = a; // Zwischengegner nur, solange kein Boss da ist
     f.veiled = !!f.boss && unseen(f.boss); f.posed = posing(st.actors); return true;
   };
-  const look = (x: number, y: number, z: number) => ui.render.worldToScreen(x, y, z);
+  const catAt = { x: 0, y: 0, visible: false }, look = (x: number, y: number, z: number) => ui.render.worldToScreen(x, y, z);
   /** Landkarte nebenbei vorzeichnen, damit ihr Fenster sofort aufgeht. Fehlt noch etwas, zeichnet das Fenster den Rest selbst nach. */
   const sketch = new Sketch(() => sheetFor(session.map, ui.render.yaw, fogOf(session.map)));
   const active = (): HudPart => (f.touch ? vitals : dial);
@@ -96,9 +96,10 @@ export function createHud(ui: Ui): View {
       if ((slowT += dt) >= SLOW) { slowT = 0; slow(); }
       titles.quiet = intro.playing; f.stage = titles.big || intro.playing;
       f.cam.read(look, f.eye.x, f.eye.z, space.w, space.h); space.begin(); const hero = bodyBox(f, f.eye); space.claim(hero.x, hero.y, hero.w, hero.h); space.own = hero.visible && !f.me.dead ? hero : null; // der Held in der Bildmitte bleibt frei
+      if (session.state.run.phase === 'hub') for (const i of session.state.interactables) if (i.kind === 'cat' && i.data.cat) { const p = f.cam.at(i.x, 0, i.z, catAt); if (p.visible) space.claim(p.x, p.y, hero.h * 0.7, hero.h * 0.7); } // Kuschel und Gizmo auch
       for (const p of world) p.frame?.(f); const step = f.dt; if ((owed += step) >= STEADY) { f.dt = owed; owed = 0; active().frame?.(f); for (const p of still) p.frame?.(f); f.dt = step; } sketch.step(step, f.calm); setFlag(document.body, 'caught', !f.touch && !!ui.input.targetId); // Zeiger zeigt, dass der nächste Hieb ein Ziel hat
       const { phase } = session.state.run, over = phase === 'victory' || phase === 'failed', dead = f.me.dead && f.eye !== f.me; if (dead !== el.classList.contains('dead')) space.stale = true;
-      setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(ui.root, 'aboard', f.me.statuses.some((q) => q.id === 'aboard')); setFlag(el, 'turning', watch.turning);
+      setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(ui.root, 'petting', phase === 'hub' && session.state.interactables.some((i) => i.kind === 'cat' && !!i.data.pat?.includes(f.me.id))); setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(ui.root, 'aboard', f.me.statuses.some((q) => q.id === 'aboard')); setFlag(el, 'turning', watch.turning);
       // Was sonst `:has()` im Stylesheet herausfinden müsste, bei jeder Änderung irgendwo darunter
       setFlag(el, 'naming', titles.naming); setFlag(el, 'titled', f.stage); setFlag(el, 'saying', titles.showing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root)); setFlag(el, 'meeting', near.el.classList.contains('on'));
     },

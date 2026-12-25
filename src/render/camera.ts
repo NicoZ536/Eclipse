@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { GameSession } from '../contracts/app';
 import type { Actor } from '../contracts/sim';
 import { viewActor } from './stage';
+import { closeUp } from './closeup';
 import { clamp, damp, lerp, smoothstep } from '../core/math';
 
 /** Freier Bildteil für den eigenen Helden (Bildkoordinaten -1..1): Füße nach unten, Kopf nach oben, seitlich; DIAL und STICK = Breite von Tastenfeld und Stick samt Leiste in Bildpunkten */
@@ -11,7 +12,7 @@ export class CameraRig {
   readonly cam = new THREE.PerspectiveCamera(35, 1, 1, 160); readonly focus = new THREE.Vector3(); readonly yaw = Math.PI * 1.25; zoom = 1; shakeScale = 1; reduced = false; /** Fingerbedienung: seitlich bleibt der Held zwischen Stick und Tasten */ touch = false; /** Tasten links, Stick rechts */ mirrored = false;
   /** Zug von Gefährten und Boss im letzten Bild, was davon nach einem Ereignis noch ausklingt, und wer gerade zieht */ private pull = new THREE.Vector2(); private rest = new THREE.Vector2(); private who = 0; /** Ort des Bosses im letzten Bild */ private foe = new THREE.Vector2(); private fresh = true; private viewId = 0; private own = new THREE.Vector2(); private width = 1280; /** Gefährten relativ zum Helden (x, z, Gewicht) */ private mates = [0, 1, 2, 3].map(() => new THREE.Vector3()); private near = 0; /** seitlich gekappter Zug (Bildanteil): So viel weiter außen darf der Boss stehen, bevor es weiter hinausgeht */ private cut = 0;
   private vzoom = 1; private wide = 0; private look = new THREE.Vector2(); private v = new THREE.Vector3(); private lift = 0; private a = new THREE.Vector2(); private b = new THREE.Vector2(); private trauma = 0; private strain = 0; private kx = 0; private kz = 0; private t = 0;
-  snap(x: number, z: number) { this.focus.set(x, 0, z); this.look.set(0, 0); this.vzoom = this.zoom; this.wide = 0; this.lift = 0; this.trauma = this.strain = 0; this.kx = this.kz = 0; this.fresh = true; }
+  snap(x: number, z: number) { this.kneel = 0; this.focus.set(x, 0, z); this.look.set(0, 0); this.vzoom = this.zoom; this.wide = 0; this.lift = 0; this.trauma = this.strain = 0; this.kx = this.kz = 0; this.fresh = true; }
   zoomBy(d: number) { this.zoom = clamp(this.zoom + d, 0.7, 1.4); }
   /** Dauerfeuer ermüdet: Der einzelne Schlag sitzt voll, zu viert mit einem Zauber nach dem anderen bliebe das Bild sonst nie ruhig */
   shake(x: number, z: number, p: number) { const d = Math.hypot(x - this.focus.x, z - this.focus.z), k = p * clamp(1.15 - d / 24, 0, 1); this.trauma = Math.min(1, this.trauma + k / (1 + this.strain * 0.9)); this.strain = Math.min(2, this.strain + k); }
@@ -43,7 +44,10 @@ export class CameraRig {
   }
   /** Freier Bildanteil neben px Bildpunkten Bedienfeld */ private edge(px: number) { return this.touch && this.cam.aspect > 1.25 ? clamp(1 - 2 * px / this.width, 0.08, SIDE) : SIDE; }
   /** Unruhe der Erschütterung */ private wobble(f: number, o: number) { return Math.sin(this.t * f + o) * 0.6 + Math.sin(this.t * f * 1.73 + o * 2.1) * 0.4; }
-  private away(wide: number) { const asp = this.cam.aspect; return 21 * this.vzoom * (1 + wide) * (asp < 1.25 ? Math.min(1.5, (1.25 / asp) ** 0.55) : 1); }
+  /** Nähe zu den Katern am Feuer, 0..1: Das Bild rückt etwas heran */ private cosy = 0;
+  /** Beim Streicheln fährt die Kamera hinab, zwischen die Augenhöhe des Helden und die der Kater: Weg 0..1, ob es gerade gilt, und wohin sie sieht */ private kneel = 0; private kneels = false; private pets = new THREE.Vector2();
+  /** Wie weit die Kamera unten ist, 0..1 */ get down() { const k = this.kneel; return k * k * k * (k * (k * 6 - 15) + 10); }
+  private away(wide: number) { const asp = this.cam.aspect; return 21 * this.vzoom * (1 + wide) * (1 - 0.25 * this.cosy) * (asp < 1.25 ? Math.min(1.5, (1.25 / asp) ** 0.55) : 1); }
   update(s: GameSession | null, dt: number) {
     this.t += dt; const { a, b, pull, rest, own } = this, me = s ? viewActor(s) : undefined; let wide = 0;
     if (s && me) {
@@ -56,6 +60,7 @@ export class CameraRig {
       if (boss) { this.frameBoss(boss, a, s.alpha, dt); const d = this.pos(boss, s.alpha, b).distanceTo(a); leap = b.distanceTo(this.foe) > 2.5; this.foe.copy(b); const w = 1 - smoothstep((d - 17) / 9), k = (Math.min(4, d * 0.32) * w + this.lift * 3.4 * Math.min(1, d / 5)) / Math.max(d, 0.01); tx += (b.x - a.x) * k; tz += (b.y - a.y) * k; wide = Math.max(wide, (0.2 + clamp((d - 8) / 16, 0, 1) * 0.14) * w) + this.lift * 0.54; } else this.lift = damp(this.lift, 0, 1.5, dt);
       // Leuchtturm: Wer sich seinem Fuß nähert, sieht ihn aufragen; im Kampf gibt der Boss den Ausschnitt vor
       const t = s.map?.tower; if (t) { const x = t.x - a.x, z = t.z - a.y, d = Math.hypot(x, z), k = (1 - smoothstep((d - 13) / 13)) * (boss ? 0.45 : 1); if (k > 0) { tx += (x / Math.max(d, 1)) * 5.5 * k; tz += (z / Math.max(d, 1)) * 5.5 * k; wide = Math.max(wide, 0.46 * k); } }
+      let pet = 0; this.kneels = false; if (s.state.run?.phase === 'hub' && !me.dead) for (const i of s.state.interactables) if (i.kind === 'cat' && i.data.cat) { pet = Math.max(pet, 1 - smoothstep((Math.hypot(i.x - a.x, i.z - a.y) - 1.8) / 1.8)); if (i.data.pat?.includes(me.id)) { this.kneels = true; if (this.kneel < 0.02) this.pets.set(i.x, i.z); else this.pets.set(damp(this.pets.x, i.x, 3, dt), damp(this.pets.y, i.z, 3, dt)); } } this.cosy = damp(this.cosy, pet, 1.9, dt);
       this.look.x = damp(this.look.x, clamp(me.vx * sp, -1.6, 1.6), 2.4, dt); this.look.y = damp(this.look.y, clamp(me.vz * sp, -1.6, 1.6), 2.4, dt); this.hold(b.set(tx - a.x, tz - a.y), this.away(wide));
       // Der Zug gilt sofort, sonst schwänge das Bild nach jeder eigenen Rolle zurück. Nur was bei einem Ereignis springt (einer fällt oder stößt dazu, der Boss
       // erscheint, versetzt sich oder stirbt, die Sicht wechselt nach dem eigenen Tod), bleibt als Rest stehen und klingt aus
@@ -65,7 +70,9 @@ export class CameraRig {
       if (!(Math.hypot(tx - this.focus.x, tz - this.focus.z) <= 25)) { this.snap(tx, tz); } this.focus.x = damp(this.focus.x, tx, 7, dt); this.focus.z = damp(this.focus.z, tz, 7, dt);
     }
     this.wide = damp(this.wide, wide, 1.6, dt); this.vzoom = damp(this.vzoom, this.zoom, 8, dt); this.trauma = Math.max(0, this.trauma - dt * 1.7); this.strain = Math.max(0, this.strain - dt * 0.5); this.kx = damp(this.kx, 0, 11, dt); this.kz = damp(this.kz, 0, 11, dt);
-    const d = this.away(this.wide), p = (55 / 180) * Math.PI, q = this.trauma ** 2 * this.shakeScale * (this.reduced ? 0.25 : 1);
-    const fx = this.focus.x + this.kx + this.wobble(47, 1) * q * 0.4, fz = this.focus.z + this.kz + this.wobble(43, 4) * q * 0.4; this.cam.position.set(fx - Math.sin(this.yaw) * Math.cos(p) * d, Math.sin(p) * d + this.wobble(51, 2) * q * 0.35, fz - Math.cos(this.yaw) * Math.cos(p) * d); this.cam.up.set(0, 1, 0); this.cam.lookAt(fx, 0.7, fz); this.cam.rotateZ(this.wobble(37, 6) * q * 0.012); this.cam.updateMatrixWorld();
+    this.kneel = clamp(this.kneel + (this.kneels ? dt / 1.5 : -dt / 1.15), 0, 1); const e = this.down; closeUp.k = e; closeUp.x = this.pets.x; closeUp.z = this.pets.y; closeUp.dx = -Math.sin(this.yaw); closeUp.dz = -Math.cos(this.yaw); closeUp.me = me?.id ?? 0; const T = Math.tan((35 / 360) * Math.PI);
+    // Unten passen beide Kater und der hockende Held gerade ins Bild, hochkant wie quer
+    const low = clamp(1.16 / (T * this.cam.aspect), 3.4, 8.4), eye = lerp(0.7, 0.72, e), d = lerp(this.away(this.wide), low, e), p = lerp((55 / 180) * Math.PI, Math.asin(0.52 / low), e), q = this.trauma ** 2 * this.shakeScale * (this.reduced ? 0.25 : 1);
+    const fx = lerp(this.focus.x, this.pets.x, e) + this.kx + this.wobble(47, 1) * q * 0.4, fz = lerp(this.focus.z, this.pets.y, e) + this.kz + this.wobble(43, 4) * q * 0.4; this.cam.position.set(fx - Math.sin(this.yaw) * Math.cos(p) * d, Math.sin(p) * d + (eye - 0.7 * (1 - e)) * e + this.wobble(51, 2) * q * 0.35, fz - Math.cos(this.yaw) * Math.cos(p) * d); this.cam.up.set(0, 1, 0); this.cam.lookAt(fx, eye, fz); this.cam.rotateZ(this.wobble(37, 6) * q * 0.012); this.cam.updateMatrixWorld();
   }
 }

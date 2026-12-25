@@ -24,6 +24,7 @@ export interface Figure {
   /** Weltposition von Waffe/Hand für Effekte */ socket(name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head', out: THREE.Vector3): THREE.Vector3;
   /** Weltposition eines benannten Knochens; null, wenn das Modell ihn nicht hat */ bone?(name: string, out: THREE.Vector3): THREE.Vector3 | null;
   /** Ruck eines schweren Treffers in Richtung dir (Welt) */ jolt?(dir: number, power?: number): void;
+  /** Mehr Licht von vorn und feinere Schraffur (0..1), damit eine Fellzeichnung lesbar bleibt */ soften?(lamp: number, hatch: number): void;
   /** Handlung außerhalb des Kampfs: trinken, anlegen, jubeln, aufhelfen */ emote?(act: Act, delay?: number): void;
   /** Merker der Bühne: Nummer des Bildes, in dem die Figur zuletzt gebraucht wurde bzw. das Netz der Gruppe trug */ seenAt?: number; coarseAt?: number; /** … und wen sie darstellt */ who?: string;
   dispose(): void;
@@ -76,6 +77,7 @@ export function releaseModels(keep: Iterable<string>, more: (m: FigureModel) => 
 /** So viele Figuren anderer Karten bleiben gerechnet, im Mittel 1,7 MB je Stück: reicht für alle fünf Gebiete. Ohne Grenze wüchse der Vorrat mit jeder neuen Etappe, zuletzt auf fast 300 MB. Wer fehlt, entsteht neu, wie beim ersten Mal. */ const IDLE_MODELS = 72;
 /** Aufwand je Stufe; genau 1 heißt Menüvorschau: volles Netz ohne Vereinfachung. Über 0,85 zeichnet Sculpt auch die Nahstufe (Nieten, Nähte, Lider). */
 const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 0.95) : q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.65 : 0.9);
+/** Bewohner; die Kater bestehen aus Fell statt aus Kleidern und tragen darum auch im gröberen Netz alle Zeichnungen */ const folkDetail = (id: string, q: QualitySettings) => (/^(npc_)?cat_/.test(id) ? (q.tier === 'high' ? 0.8 : 0.7) : detailFor(q, true));
 const gearKey = (l: FigureLook): string => (l.gear ? GEAR_SLOTS.map((s) => l.gear![s] ?? '').join() : '');
 /** Heldenmodelle im Zwischenspeicher: Bei jeder Kombination getragener Teile entsteht ein eigenes. Die ältesten weichen, auch von der Grafikkarte; wer eines davon noch trägt, behält es bis zuletzt. */
 const HERO_CACHE = 16;
@@ -98,11 +100,11 @@ export function createFigure(a: Actor, q: QualitySettings): Figure {
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
 /** Figur eines NPC der Heimatbasis oder der Karte. Mit `tick(dt)` bewegen. */
 /** `detail`: gröberes Netz für Leute im Hintergrund */
-export function createNpcFigure(npcId: string, q: QualitySettings, detail = detailFor(q, true)): Figure { return (isGuest(npcId) && !hasNpc(npcId, q)) || !figureReady('npc_' + npcId) ? new Awaited(npcId, q) : npcNow(npcId, q, detail); }
+export function createNpcFigure(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { return (isGuest(npcId) && !hasNpc(npcId, q)) || !figureReady('npc_' + npcId) ? new Awaited(npcId, q) : npcNow(npcId, q, detail); }
 /** Gerettete stehen erst im Hof, wenn ihr Ort befreit ist: Ihr Kommen kann mitten ins Spiel fallen. */
 export const isGuest = (npcId: string) => npcId.startsWith('guest_') && hasFigure('npc_' + npcId);
 /** Steht das Modell dieses Bewohners bereit? */
-export const hasNpc = (npcId: string, q: QualitySettings): boolean => cache.has(`npc_${npcId}|${detailFor(q, true)}`);
+export const hasNpc = (npcId: string, q: QualitySettings): boolean => cache.has(`npc_${npcId}|${folkDetail(npcId, q)}`);
 /** Platzhalter ohne Bild für einen Geretteten, dessen Modell noch entsteht (Bühne, in Scheiben). Sobald es steht, erscheint die Figur; am Stück gebaut hielte sie das Bild an. Menüs (`tick`) warten nicht. */
 class Awaited implements Figure {
   readonly root: THREE.Object3D = new Group(); private f: Figure | null = null;
@@ -114,8 +116,8 @@ class Awaited implements Figure {
   bone(name: string, out: THREE.Vector3) { return this.f?.bone?.(name, out) ?? null; }
   dispose() { this.f?.dispose(); }
 }
-function npcNow(npcId: string, q: QualitySettings, detail = detailFor(q, true)): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(hasFigure(id) ? id : npcId, null, detail), q); }
-const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySettings) => { const id = typeof e === 'string' ? e : e.id; return figureModelSteps(id, typeof e === 'string' ? null : e.look, detailFor(q, id.startsWith('npc_') || id in BOSS || CLASS_IDS.includes(id as ClassId))); };
+function npcNow(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(hasFigure(id) ? id : npcId, null, detail), q); }
+const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySettings) => { const id = typeof e === 'string' ? e : e.id; return figureModelSteps(id, typeof e === 'string' ? null : e.look, id.startsWith('npc_') ? folkDetail(id, q) : detailFor(q, id in BOSS || CLASS_IDS.includes(id as ClassId))); };
 /** Nur den ersten Schritt jedes Modells gehen: Der Browser übersetzt dabei seinen Programmtext am Stück (einige ms), das gehört in die Ladezeit. */
 export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (const id of ids) if (figureReady(id)) stepsOf(id, q).next(); }
 /** Baut Modelle samt Schattennetz vorab in kleinen Schritten; liefert jedes fertige Modell, dazwischen null. Klassen und Begleiter mit ihrem `look` angeben. */

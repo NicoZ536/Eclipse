@@ -55,7 +55,7 @@ function byDistance(l: Ranked[]) { for (let i = 1; i < l.length; i++) { const e 
 const MATES = () => Companions.all().map((c) => (c.look ? { id: c.id as string, look: c.look } : (c.id as string)));
 /** Bewohner, die auf dieser Karte schon stehen */
 function peopleOf(s: GameSession | null): string[] { const l: string[] = []; for (const a of s?.state.actors ?? []) l.push(figureId(a)); for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') l.push('npc_' + i.data.npc); return l; }
-const HUB_FOLK = ['npc_brannoc', 'npc_ysolde', 'npc_maera', 'npc_corvin', 'npc_talla', 'npc_veyra'];
+const HUB_FOLK = ['npc_brannoc', 'npc_ysolde', 'npc_maera', 'npc_corvin', 'npc_talla', 'npc_veyra', 'npc_cat_kuschel', 'npc_cat_gizmo'];
 /** Soldaten und Hauptleute gibt es erst, wenn in der Gruppe das Jagdbrett hängt. Von wem der Gast nichts weiß, der zählt mit. */
 const hunted = (s: GameSession | null): boolean => HUNTS_READY && (!s || s.state.actors.some((a) => a.kind === 'player' && (!a.setup?.story || boardOpen((f) => a.setup!.story!.includes(f)))));
 /** So lange wartet das Ladebild auf die Figuren einer Etappe, ms */ const ARRIVE_MS = 45_000; /** … und der Vorbau am Feuer, bevor er weiterzieht */ const AHEAD_MS = 60_000;
@@ -77,6 +77,7 @@ export class FigureStage {
     else if (e.type === 'dialogClose') { if (e.playerId === s.localId) speech.until = 0; }
     else if (e.type === 'fx') { if (e.fx !== 'potion') return; for (const a of s.state.actors) if (a.kind === 'player' && hypot(a.x - e.x, a.z - e.z) < 0.6) this.figs.get(a.id)?.emote?.('drink'); }
     else if (e.type === 'revived') this.figs.get(e.byId)?.emote?.('help');
+    else if (e.type === 'interact') { if (e.kind === 'cat') this.figs.get(e.actorId)?.emote?.('pet'); }
     else if (e.type === 'bossDown' || (e.type === 'runEnd' && e.victory)) for (const a of s.state.actors) if (a.team === 'heroes' && !a.dead && !a.downed && a.kind !== 'summon') this.figs.get(a.id)?.emote?.('cheer', 1.3 + (a.id % 4) * 0.35);
   }
   hitstop(ids: number[], sec: number) { for (const i of ids) this.stops.set(i, Math.max(sec, this.stops.get(i) ?? 0)); }

@@ -173,7 +173,7 @@ export function stirsFor(m: FigureModel): Stirs {
 export const HURT: Partial<Record<StyleId, StanceOverride>> = { sword: { L: [-0.1, -0.52, 0.34], dL: [-0.7, 0.1, 0.4] }, dual: { L: [-0.02, -0.54, 0.4], dL: [-0.8, 0.2, 0.3] }, staff: { L: [-0.1, -0.5, 0.34], dL: [-0.7, 0.1, 0.4] }, focus: { L: [-0.08, -0.52, 0.36], dL: [-0.7, 0.1, 0.4] }, totem: { L: [-0.1, -0.52, 0.34], dL: [-0.7, 0.1, 0.4] }, claw: { L: [-0.06, -0.6, 0.36] } };
 
 // ---------------------------------------------------------------- Handlungen außerhalb des Kampfs
-export type Act = 'drink' | 'wear' | 'cheer' | 'help' | FolkAct;
+export type Act = 'drink' | 'wear' | 'cheer' | 'help' | 'pet' | FolkAct;
 /** Trinken: greift an den Gürtel, setzt an, wirft den Kopf zurück, atmet aus. Der freie Arm führt, die Beine laufen weiter */
 const drink: Move = g(1.15, { u: 0.14, L: [0.2, -0.88, 0.02], dL: [0.2, -0.5, 0.5], two: 0, chest: [0.05, 0.08, 0] }, { u: 0.34, L: [0.02, 0.06, 0.44], dL: [-0.2, 0.9, 0.3], two: 0, head: [-0.1, 0, 0] }, { u: 0.48, L: [0.0, 0.16, 0.4], dL: [-0.2, 0.5, -0.7], two: 0, head: [-0.42, 0, 0], chest: [-0.12, 0, 0] }, { u: 0.74, L: [0.0, 0.2, 0.38], dL: [-0.2, 0.4, -0.8], two: 0, head: [-0.48, 0, 0], chest: [-0.14, 0, 0] }, { u: 0.9, L: [0.34, -0.3, 0.4], dL: [0.4, 0.4, 0.6], two: 0, head: [0.1, 0, 0], chest: [0.06, 0, 0] }, { u: 1.04, L: [0.3, -0.7, 0.24], two: 0 });
 /** Mit dem Schild am Arm: Er bleibt vor dem Leib, getrunken wird dahinter */
@@ -185,8 +185,11 @@ const wear: readonly Move[] = [
 ];
 /** Aufhelfen: beugt sich hinab und zieht den anderen am Arm hoch */
 const help: Move = g(1.3, { u: 0.2, L: [0.16, -0.62, 0.74], dL: [0, -0.3, 0.95], two: 0, hip: [0, -0.22, 0.05], hipR: [0.3, 0, 0], spine: [0.3, 0, 0], head: [-0.1, 0, 0] }, { u: 0.45, L: [0.14, -0.66, 0.74], two: 0, hip: [0, -0.26, 0.02], hipR: [0.32, 0, 0], spine: [0.32, 0, 0] }, { u: 0.75, L: [0.16, -0.24, 0.6], dL: [0, 0.5, 0.8], two: 0, hip: [0, -0.06, -0.08], hipR: [-0.04, 0, 0], spine: [-0.04, 0, 0], chest: [-0.05, 0.1, 0] }, { u: 1, L: [0.3, -0.3, 0.56], two: 0 });
+/** Streicheln: lässt sich auf ein Knie nieder, streicht langsam vom Kopf über den Rücken, krault zwischendurch und steht wieder auf (u in s) */
+type V3 = [number, number, number]; const PET: { two: number; hip: V3; hipR: V3; spine: V3; chest: V3; head: V3; R: V3 } = { two: 0, hip: [0, -0.52, 0.02], hipR: [0.16, 0, 0], spine: [0.24, 0, 0], chest: [0.1, -0.16, 0], head: [0.16, 0.05, 0], R: [-0.2, -0.62, 0.36] };
+const pet: Move = g(7.1, ...([{ u: 0.6, L: [0.02, -0.34, 0.78], dL: [0, -0.3, 0.95], ...PET }, ...[0.9, 1.9, 2.9, 4.6].flatMap((u) => [{ u, L: [0, -0.32, 0.86] as V3, dL: [0, -0.3, 0.95] as V3, ...PET }, { u: u + 0.6, L: [0.16, -0.46, 0.96] as V3, dL: [0.1, -0.45, 0.89] as V3, ...PET, hip: [0, -0.53, 0.06] as V3 }]), ...[3.85, 4, 4.15, 4.3, 5.5, 5.65, 5.8, 5.95].map((u, i) => ({ u, L: [i % 2 ? 0.05 : -0.03, -0.35, 0.86] as V3, dL: [0, -0.3, 0.95] as V3, ...PET })), { u: 6.65, L: [0.2, -0.5, 0.5], two: 0, hip: [0, -0.16, 0] }] as Parameters<typeof g>[1][]).sort((a, b) => a.u - b.u));
 const cheer: readonly Move[] = [g(2.4, { u: 0.3, L: [0.24, -0.3, 0.5], two: 0, hip: [0, -0.1, 0] }, { u: 0.55, L: [0.36, 0.86, 0.2], dL: [0, 1, 0.1], two: 0, chest: [-0.12, 0.05, 0], head: [-0.24, 0, 0], jaw: 0.5, hip: [0, 0, 0] }, { u: 0.9, L: [0.34, 0.7, 0.26], two: 0 }, { u: 1.2, L: [0.36, 0.88, 0.18], two: 0, head: [-0.28, 0.1, 0] }, { u: 1.7, L: [0.3, 0.1, 0.44], two: 0 })];
-export function actsOf(name: string, style: StyleId, act: Act): readonly Move[] { return act in FOLK_ACTS ? FOLK_ACTS[act as FolkAct] : act === 'drink' ? [style === 'shield' ? drinkCovered : drink] : act === 'wear' ? wear : act === 'help' ? [help] : (OWN[name]?.cheer ?? cheer); }
+export function actsOf(name: string, style: StyleId, act: Act): readonly Move[] { return act in FOLK_ACTS ? FOLK_ACTS[act as FolkAct] : act === 'drink' ? [style === 'shield' ? drinkCovered : drink] : act === 'wear' ? wear : act === 'help' ? [help] : act === 'pet' ? [pet] : (OWN[name]?.cheer ?? cheer); }
 
 /** Gespräch: Wo gerade gesprochen wird und bis wann die Zeile dauert (Uhr des Browsers in ms). Eine Zeile gilt dem Bewohner, vor dem der eigene Held steht. */
 export const speech = { until: 0 };

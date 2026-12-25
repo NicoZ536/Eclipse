@@ -16,6 +16,7 @@ import { story, storyOf } from './api';
 import { pendingDialogs } from './dialogs';
 import { openHarbor } from './sea/harbor';
 import { hasNews, openTalk } from './talk';
+import { placeCats, updateCats } from './cats';
 
 /** Plätze der Puppen, Versatz zur Mitte des Sandplatzes; mit höherem Ausbau kommen weitere hinzu. */
 const DUMMY_SPOTS = [[0, 4.2], [-4, 3.2], [4, 3.2], [-6.4, 0.6], [6.4, 0.6]] as const;
@@ -26,7 +27,7 @@ interface HubMem { t: number; /** Ausbau, auf den dieser Besuch hinweist; höchs
 
 export function initHub(w: World) {
   w.state.run.discovered = w.map.rooms.map((r) => r.id); // die eigene Heimat ist bekannt
-  w.mem.hub = { t: 0, dummies: [] } satisfies HubMem; pointTheWay(w);
+  w.mem.hub = { t: 0, dummies: [] } satisfies HubMem; placeCats(w); pointTheWay(w);
 }
 /** Die ersten Wege nach dem Aufwachen: Jeder zeigt nebenbei, wofür der Ort da ist. */
 const FIRST = [['talla', 'Geht zu Talla, ihr seid stärker geworden'], ['brannoc', 'Bringt eure Funde zu Brannoc in die Schmiede']] as const;
@@ -109,7 +110,7 @@ function hangBell(w: World) {
 }
 export function updateHub(w: World, dt: number) {
   const m = w.mem.hub as HubMem;
-  tendDummies(w, m, dt); tendBell(w, m, dt); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
+  tendDummies(w, m, dt); tendBell(w, m, dt); updateCats(w, dt); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
   if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w); hangBoard(w); hangBell(w); openHarbor(w);
   for (const i of w.state.interactables) {
     const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null, learn = i.kind === 'building' && i.data.building === 'archive'; if (!topic && !learn) continue;

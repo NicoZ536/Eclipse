@@ -68,6 +68,15 @@ Bosse sind verfremdet (`fx` in `tools/audio/laute.json`): tiefe Zweitlage, dazu 
 
 **Pegel:** Alle Dateien liegen auf −18 LUFS, gemessen in den lautesten 250 ms (so lange sammelt das Ohr, darum klingen kurze und lange gleich laut), Spitze unter −1,5 dBTP. Im Spiel −19 LUFS wie zuvor die Sprache; dazu die Stimmung (`WEIGHT`: Trauer −2 dB bis Zorn und Triumph +1 dB), Bosse +2,5 dB, im Kampf alle +2,5 dB. Währenddessen sinken Welt um 4, Musik um 2 dB (`utter` in `ducking.ts`). Der Regler „Stimmen“ gilt für alle Laute.
 
+## Kuschel und Gizmo (noch stumm)
+
+Die beiden Kater in der Zuflucht bekommen später eigene Aufnahmen; bis dahin wird für sie nichts erzeugt und nichts Fremdes eingesetzt. Vorgesehen ist: Kuschel macht ein raues „rauuu“ mit gerolltem R und schnurrt normal. Gizmo miaut und schnurrt normal, aber mit sehr hoher Stimme.
+
+Anschlussstellen, alles am Objekt mit `kind: 'cat'` (`src/sim/world/cats.ts`), Ort = Ort des Katers:
+- Miauen: `data.act` wechselt auf `'meow'` (Kuschel beim Entgegenkommen, Gizmo beim Hinsetzen).
+- Schnurren: läuft, solange `data.pat` nicht leer ist, und klingt danach aus.
+- Beginn des Streichelns: Ereignis `interact` mit `kind: 'cat'`; heute `USE_SOUND.cat = null` in `src/audio/worldCues.ts`.
+
 ## Neu erzeugen
 **Laute:** `tools/audio/laute.json` nennt je Person Stimme mit ID, Regietext (`script`), Verfremdung und Schnittmarken.
 1. Den ganzen Regietext in **einem** Auftrag sprechen lassen (`eleven_v4`, Vorgabewerte): `[Regie] Laut. [pause] …`. Das kostet je Person 210 bis 740 Guthaben und hält den Ton gleich. Aus der Regie und aus dem Laut entsteht oft je ein eigener Laut, das sind geschenkte Fassungen. Nur lautmalen, nie Wörter; „Yeah“ und „Yay“ meiden.
