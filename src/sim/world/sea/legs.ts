@@ -23,9 +23,11 @@ export function ashoreOf(w: World, port: number): MapRoom[] {
   return w.map.rooms.filter((r) => out.includes(r.id));
 }
 /** Steht hier noch ein Ziel aus? Dann wird nicht abgelegt. */
-export function unfinished(w: World): boolean {
-  const q = w.state.run.quest, tag = (r: MapRoom) => r.tags.find((t) => t.startsWith('mark:')); if (!q || nextPort(w) === undefined) return false;
-  return ashoreOf(w, (w.mem.lastPort as number) ?? 0).some((r) => { const t = tag(r); return t ? !q.marks[Number(t.slice(5))]?.done : q.kind === 'boss' && r.type === 'combat' && !w.state.run.cleared.includes(r.id); });
+export const unfinished = (w: World): boolean => !!openRoom(w);
+/** Der Raum auf dieser Insel, in dem noch etwas zu tun ist */
+function openRoom(w: World): MapRoom | undefined {
+  const q = w.state.run.quest, tag = (r: MapRoom) => r.tags.find((t) => t.startsWith('mark:')); if (!q || nextPort(w) === undefined) return undefined;
+  return ashoreOf(w, (w.mem.lastPort as number) ?? 0).find((r) => { const t = tag(r); return t ? !q.marks[Number(t.slice(5))]?.done : q.kind === 'boss' && r.type === 'combat' && !w.state.run.cleared.includes(r.id); });
 }
 /** Welche Signalfeuer schon brennen, weiß man aus den geschafften Schritten; bei Runa brennen alle. */
 const FIRES: [IsleId, string][] = [['holm', 'sea_net'], ['reef', 'sea_bells'], ['wrecks', 'sea_beacon']];
@@ -35,7 +37,8 @@ export const firesOf = (w: World): IsleId[] => (w.state.spec.quest?.kind === 'bo
 export function legGoal(w: World) {
   const run = w.state.run, b = boatOf(w), g = run.goal; if (!b) return; const n = nextPort(w);
   if (b.state === 1) { if (n !== undefined) run.goal = courseTo(w.map, false, b, n); return; }
-  if (!g || n === undefined || unfinished(w)) return; const near = w.map.rooms.reduce((m, r) => (dist(r.x, r.z, g.x, g.z) - r.r < dist(m.x, m.z, g.x, g.z) - m.r ? r : m)); if (ashoreOf(w, (w.mem.lastPort as number) ?? 0).some((r) => r.id === near.id)) return;
+  if (!g || n === undefined) return; const near = w.map.rooms.reduce((m, r) => (dist(r.x, r.z, g.x, g.z) - r.r < dist(m.x, m.z, g.x, g.z) - m.r ? r : m)); if (ashoreOf(w, (w.mem.lastPort as number) ?? 0).some((r) => r.id === near.id)) return;
+  /* Der Weg nach vorn führt übers Wasser, aber hier wartet noch jemand: erst dorthin */ const open = openRoom(w); if (open) { run.goal = { x: open.x, z: open.z }; return; }
   run.goal = { x: b.x, z: b.z }; if (!run.objective.startsWith('Zum Boot')) run.objective = `Zum Boot · ${run.objective}`;
 }
 

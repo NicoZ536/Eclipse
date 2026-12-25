@@ -22,7 +22,7 @@ const TALKS: ChapterTalks = {
     }),
     talk('talk_veyra_sea_beacon', { needs: [doneFlag('sea_keel')], until }, {
       a: { tone: 'happy', text: 'Swantje baut schon! Man hört das Hämmern bis zu mir, und ausnahmsweise ist das ein gutes Hämmern.', options: [['Fehlt nur noch das dritte Feuer.', 'last']] },
-      last: { tone: 'neutral', text: 'Es steht am Wrackstrand und muss lange brennen, damit es auch die Langschläfer sehen. Nehmt trockenes Holz mit. Und rechnet mit Besuch, so ein Feuer lockt Ertrunkene an.', options: [['Wir halten es am Brennen.']] },
+      last: { tone: 'neutral', text: 'Es steht ganz oben auf dem Feuerberg und muss lange brennen, damit es auch die Langschläfer sehen. Nehmt trockenes Holz mit. Und rechnet mit Besuch, so ein Feuer lockt Ertrunkene an.', options: [['Wir halten es am Brennen.']] },
     }),
     talk('talk_veyra_sea_runa', { needs: [doneFlag('sea_beacon')], until }, {
       a: { tone: 'happy', text: 'Drei Feuer! Ich habe sie von der Mauer aus gezählt, und dann noch einmal, weil es so schön war. Kommen die Boote jetzt?', options: [['Kapitänin Runa hält sie auf.', 'runa']] },
@@ -90,7 +90,7 @@ const IDLE: Record<string, TalkLine[]> = {
     { tone: 'neutral', text: 'Swantje hat Sönke am Netzhof gesehen. Solange er dort steht, kommt auf Heringsholm keiner ans Signalfeuer. Am Portal wartet der Hauptauftrag auf euch.', needs: [dueFlag('sea_net')], until },
     { tone: 'neutral', text: 'Heute Nacht hat es vom Riff wieder geläutet. Bringt die drei Glocken zum Schweigen, bevor das nächste Boot dem Klang folgt.', needs: [dueFlag('sea_bells')], until },
     { tone: 'neutral', text: 'Swantje wartet auf ihre drei Balken vom Wrackstrand. Ohne Holz gibt es keine Boote, und ohne Boote kommt keiner heim.', needs: [dueFlag('sea_keel')], until },
-    { tone: 'neutral', text: 'Zwei Feuer brennen, das dritte steht am Wrackstrand. Zündet es an und lasst es nicht ausgehen, bis es alle gesehen haben.', needs: [dueFlag('sea_beacon')], until },
+    { tone: 'neutral', text: 'Zwei Feuer brennen, das dritte steht oben auf dem Feuerberg. Zündet es an und lasst es nicht ausgehen, bis es alle gesehen haben.', needs: [dueFlag('sea_beacon')], until },
     { tone: 'neutral', text: 'Der Nebel vor Runas Wacht ist weg. Rudert hinaus und zeigt ihr, dass die Küste wieder sicher ist.', needs: [dueFlag('sea_runa')], until },
   ],
   corvin: [
@@ -98,7 +98,7 @@ const IDLE: Record<string, TalkLine[]> = {
     { tone: 'happy', text: 'Der Bernstein verkauft sich großartig! Gut, bisher hat nur einer gefragt. Aber der hat sehr interessiert geschaut.', needs: [doneFlag('sea_amber')] },
   ],
   swantje: [
-    { tone: 'neutral', text: 'Elskes Herzen sitzen unter dem Kinn der Galionsfiguren. Sucht am Wrackstrand und auf unserer Nordseite. Es eilt nicht, sie warten ja schon länger.', needs: [openFlag('sea_hearts')], until },
+    { tone: 'neutral', text: 'Elskes Herzen sitzen unter dem Kinn der Galionsfiguren. Am Strand der Holzfrauen liegen noch drei Boote von ihr. Es eilt nicht, sie warten ja schon länger.', needs: [openFlag('sea_hearts')], until },
     { tone: 'happy', text: 'Alle drei Feuer brennen, und jede Familie packt schon. Tante Mette nimmt drei Kisten mit. In zweien ist Hering.', needs: [doneFlag('sea_beacon')], until },
   ],
   onno: [
@@ -107,3 +107,24 @@ const IDLE: Record<string, TalkLine[]> = {
 };
 /** Ohne die Etappe gibt es weder die Merker noch die Bewohner; dann bleibt auch hier alles leer. */
 export const mistsea: ChapterTalks = SEA_READY ? TALKS : {}, mistseaIdle: Record<string, TalkLine[]> = SEA_READY ? IDLE : {};
+/** Ein Satz beim Betreten, je Auftrag einer: Er sagt, was einen erwartet, und keiner kommt zweimal. */
+const ARRIVE: Record<string, TalkLine> = {
+  sea_pilot: { tone: 'surprised', text: 'Da draußen, seht ihr sie? Drei Lichter! Rudern wir hin, bevor der Nebel sie wieder verschluckt.' },
+  sea_net: { tone: 'think', text: 'Ein Dorf auf Pfählen, und alle Türen sind zu. Vor diesem Sönke haben hier wohl alle Angst.' },
+  sea_bells: { tone: 'neutral', text: 'Hört ihr das? Bei jedem Schlag zittert das Wasser. Wenn es laut wird, hinter den nächsten Felsen!' },
+  sea_keel: { tone: 'sad', text: 'Lauter zerlegte Boote. Swantje sagt kein Wort, sie zieht nur ihr Seil fester. Holen wir ihr das Holz!' },
+  sea_beacon: { tone: 'neutral', text: 'Ganz oben steht die letzte Feuerschale. Ich trage Holz, solange mich keiner dabei angreift.' },
+  sea_runa: { tone: 'threat', text: 'Da liegt die „Morgenstern“, und ihre Kanonen zeigen auf uns. Rudert im Zickzack!' },
+  sea_nephews: { tone: 'laugh', text: 'Aus dieser Höhle schimpft jemand über das Essen. Das sind eindeutig Onnos Neffen!' },
+  sea_bottles: { tone: 'happy', text: 'Seht ihr die hellen Streifen im Wasser? Das ist die Strömung. Dort treiben bestimmt noch mehr Flaschen.' },
+  sea_dill: { tone: 'happy', text: 'Onno schnuppert schon. Ich rieche nur Schlamm. Folgen wir lieber seiner Nase!' },
+  sea_crab: { tone: 'surprised', text: 'Habt ihr diese Spuren gesehen? Jede Kralle ist so lang wie mein Arm. Und die Krabbe läuft seitwärts!' },
+  sea_families: { tone: 'think', text: 'Ein Schrank, eine Großmutter und eine Kiste voller Hühner. Und das alles leise an den Wachen vorbei!' },
+  sea_lures: { tone: 'think', text: 'So viele Lichter, und hinter fast keinem wohnt jemand. Traut dem Nebel nicht, und den Laternen auch nicht.' },
+  sea_amber: { tone: 'laugh', text: 'Corvin zieht das Boot selbst! Er sagt, Arbeit schadet ihm nicht. Er macht aber ein Gesicht dabei.' },
+  sea_dark: { tone: 'threat', text: 'Mitten im Riff ist das Wasser ganz schwarz. Schließen wir die Risse, bevor noch mehr herauskommt!' },
+  sea_hearts: { tone: 'surprised', text: 'Lauter Holzfrauen, und alle schauen aufs Meer hinaus. Elskes Herz sitzt unter dem Kinn, hat Swantje gesagt.' },
+  sea_sailmakers: { tone: 'neutral', text: 'Überall hängen Tücher zum Trocknen. Wo Stoff ist, können die Segelmacher nicht weit sein.' },
+  sea_charts: { tone: 'think', text: 'Hier hängen Seekarten bis unter die Decke, und die Hälfte tropft. Suchen wir die drei, die noch etwas taugen.' },
+};
+export const seaArrival: Record<string, TalkLine> = SEA_READY ? ARRIVE : {};

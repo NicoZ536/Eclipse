@@ -10,11 +10,12 @@ import type { World } from '../World';
 import { BACK } from './gen/canvas';
 
 /** So lange liegt ihr Sturz zurück, dann steht die Zeit für sie still, s: Der letzte Augenblick ihrer Bewegung bleibt stehen, und niemand räumt sie weg */ const REST = 5;
+/** Runa löst sich wie andere Bosse nach drei Sekunden auf, davor bleibt für sie die Zeit stehen, s */ const KNEEL = 2.9;
 /** Abstand zum Helden, zu anderen Figuren, zu Truhe und Portal, m */ const NEAR = 2.9, APART = 1.9, CLEAR = 2.6;
 const nesrin = (w: World): Actor | undefined => w.state.actors.find((a) => a.defId === 'light_keeper' && a.dead);
 
 /** Jeden Takt. Runa kniet nach dem letzten Auftrag des Nebelmeers genauso da und erzählt (data/quests/moments/mistsea_end). */
-export function keepSeated(w: World): void { if (!w.mem.bossDown) return; const id = w.state.spec.regionId, a = id === 'lightsands' ? nesrin(w) : id === 'mistsea' && w.state.spec.quest?.kind === 'boss' ? w.state.actors.find((o) => o.defId === 'fleet_captain' && o.dead) : undefined; if (a && a.deadT > REST) a.deadT = REST; }
+export function keepSeated(w: World): void { if (!w.mem.bossDown) return; const id = w.state.spec.regionId, a = id === 'lightsands' ? nesrin(w) : id === 'mistsea' && w.state.spec.quest?.kind === 'boss' ? w.state.actors.find((o) => o.defId === 'fleet_captain' && o.dead) : undefined; const rest = id === 'mistsea' ? KNEEL : REST; if (a && a.deadT > rest) a.deadT = rest; }
 
 /** Bevor sie zu erzählen beginnt */
 export function seatNesrin(w: World): void {
