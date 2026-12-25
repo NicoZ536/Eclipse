@@ -55,12 +55,12 @@ Menschenzeit aus Botminuten nach `tests/human.ts`, mit Helden, die bis Etappe 5 
 | Wohin das Wasser fließt | 5,5 bis 6,7 | 6 | 8,5 |
 
 - **Kapitel gesamt:** 15 Läufe dauern je nach Klasse 1 Stunde 45 bis 2 Stunden 20. Mit 4 Minuten Zuflucht je Lauf sind es rund 2 Stunden 45 bis 3 Stunden 20.
-- **Niederlagen:** In 68 Läufen allein ging einer verloren, beim dritten Feuer mit dem Seelenrufer. Darum heilt der Laternenkreis dort jetzt langsam. In vier Läufen mit dieser Fassung verlor der Seelenrufer noch einen, allein gegen einen starken letzten Gegner. Zu zweit und zu viert gab es keine Niederlage.
-- **Darstellung:** höchstens 72 Zeichenaufrufe und 156.000 Dreiecke im ganzen Kapitel, bei niedriger Qualität im Handyformat. Die Grenzen sind 150 und 250.000.
+- **Niederlagen:** In 68 Läufen allein ging einer verloren, beim dritten Feuer mit dem Seelenrufer. Schuld war ein doppelt gestärkter Ankerträger in der letzten Welle. Seitdem schützt und heilt der Laternenkreis der Inselleute. Danach verlor der Seelenrufer dort noch einen von acht Läufen, und zwar außerhalb des Kreises, denn der Bot nutzt ihn nicht. Zu zweit und zu viert gab es keine Niederlage.
+- **Darstellung:** höchstens 80 Zeichenaufrufe und 156.000 Dreiecke im ganzen Kapitel, bei niedriger Qualität im Handyformat. Die Grenzen sind 150 und 250.000.
 - **Kartenhelfer:** 413,8 kB statt 441,7 kB (erlaubt: 430). Er enthält jetzt auch die Regeln der Aufträge nicht mehr, die er nie braucht (`tools/bau.ts`, `withoutRules`).
 
 ## Geprüft
-- Kapitel im Browser ganz durchgespielt: hochkant mit Wächter und Schattenläufer, quer mit Arkanist. Je 15 Läufe, keine Niederlage, Neuladen mitten im Kapitel und mitten im Lauf (`e2e/kapitellauf.mjs --kapitel mistsea`).
+- Kapitel im Browser ganz durchgespielt: hochkant mit Wächter und Schattenläufer, quer mit Arkanist und Seelenrufer. Je 15 Läufe, insgesamt eine Niederlage (Seelenrufer, drittes Feuer), Neuladen mitten im Kapitel und mitten im Lauf (`e2e/kapitellauf.mjs --kapitel mistsea`).
 - Von allen 17 Aufträgen den Höhepunkt als Bild angesehen, hoch und quer (`e2e/hoehepunkte.mjs`), dazu jede Gefahr auf dem Wasser (`--fahrt`), Runas Deck und die Heimkehr am Steg (`e2e/runa.mjs`).
 - Eine Mitschrift ganz gelesen, dabei die Widersprüche unten gefunden.
 - Über den echten Dienst: `sea_pilot`, `sea_bells` und `sea_runa`, jeweils mit Beitritt mitten im Lauf und Neuladen, mit einem Gastgeber, der geht, und zu viert mit abgerissener Leitung. Keine Befunde (`e2e/kapitel-gemeinsam.mjs`).
