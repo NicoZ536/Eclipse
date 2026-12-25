@@ -28,7 +28,7 @@ export const mistsea: ChapterDef = {
       level: 30, name: 'Heringsholm', perk: { name: 'Sönkes Messer', text: 'Netze und andere Fesseln halten dich im Nebelmeer nur halb so lange fest.', icon: 'unlock' },
       story: {
         id: 'sea_net', kind: 'hunt', by: 'swantje', name: 'Der Netzmeister', what: 'Kämpfe', sites: ['q_sea_net'], foe: 'net_master', beats: ['lure', 'bridge', 'nest'],
-        acts: [{ look: 'barrel' }, { mode: 'bridge' }, { look: 'net_rack' }],
+        acts: [{ look: 'barrel' }, { mode: 'bridge' }, { look: 'net_rack', line: 'Zerschlagt die Netzgestelle' }],
         why: 'Sönke ist lange tot und fängt trotzdem jeden mit dem Netz, der hinausfahren will. Solange er das tut, kommt keiner ans Signalfeuer.',
         how: 'Sönke flieht zweimal durchs Dorf. Bei Ebbe liegt Schlick frei: Rennt er mit dem Schleppnetz hinein, steckt er fest. Im Netzhof schützen ihn zwei Netzgestelle, die müssen zuerst weg.',
         goal: 'Findet Sönke', found: ['Sönke zieht sich zurück! Folgt den nassen Spuren durch die Räuchergasse.', 'Er wird müde und läuft zu seinem Netzhof! Dort hat er immer auf seine Söhne gewartet.'],

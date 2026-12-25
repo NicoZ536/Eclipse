@@ -31,7 +31,7 @@ show('sea_pilot', {
 
 /** Zwei kleine Lichter kommen übers Wasser. Sönke hört auf zu kämpfen, denn das sind seine Söhne; am Ende holen sie ihn ab. */
 addMoment('sea_net', { always(w, dt, m) {
-  const r = third(w); if (m.gone) return; const a = m.id ? w.actor(m.id) : cornered(w, 'net_master', 0.18, r);
+  const r = third(w); if (m.gone) return; const a = m.id ? w.actor(m.id) : cornered(w, 'net_master', 0.24, r);
   if (!m.id) { if (!a) return; m.id = a.id; m.sons = []; m.hold = 6; m.turn = 0; m.r = 15; say(w, 'Zwei kleine Lichter kommen übers Wasser. Sönke lässt das Netz sinken: „Jungs? Seid ihr das?“', 'epic'); fx(w, a, 'net_catch', 'physical', 2); for (let k = 0; k < 2; k++) m.sons.push(w.spawnZone({ look: 'lure', element: 'fire', team: 'heroes', ownerId: 0, ...around(a, 15, UP + k * 0.5), shape: { k: 'circle', r: 1.1 }, life: 1e5, tags: ['mark'] }).id); }
   const sons = m.sons as number[], at: At = a && !a.dead ? (m.at = { x: a.x, z: a.z }) : (m.at as At) ?? r, home = !a || a.dead; m.turn += dt * (home ? 0.9 : 0.35); m.r += ((home ? 1.5 : m.hold > 0 ? 3 : 7.5) - m.r) * Math.min(1, dt * 0.9); sons.forEach((id, k) => { const z = zone(w, id); if (z) Object.assign(z, around(at, m.r, UP + m.turn + k * (home ? TAU / 2 : 0.6))); });
   if (!home) { if (!(m.hold > 0)) return; m.hold -= dt; hold(w, a!); a!.facing = UP; if (m.hold <= 0) { say(w, 'Die Nacht hebt ihm das Netz wieder in die Hände. „Wartet auf mich“, ruft er. „Ich komme gleich!“', 'bad'); fx(w, a!, 'eclipse_burst', 'shadow', 3); } return; }
@@ -94,7 +94,7 @@ show('sea_dill', {
 
 /** Zwickers Panzer bricht, und er versucht, in ein altes Ruderboot umzuziehen. */
 addMoment('sea_crab', { always(w, dt, m) {
-  const r = third(w), a = m.id ? w.actor(m.id) : cornered(w, 'old_pincer', 0.18, r); if (!a || a.dead) return;
+  const r = third(w), a = m.id ? w.actor(m.id) : cornered(w, 'old_pincer', 0.22, r); if (!a || a.dead) return;
   if (!m.id) { m.id = a.id; const p = w.freeSpot(r.x + (a.x - r.x) * 0.4, r.z + (a.z - r.z) * 0.4, 1.4); m.at = p; m.boat = prop(w, 'boat', p, 0.8, 1.25); m.left = 8; fx(w, a, 'hull_break', 'physical', 3); say(w, 'Sein Panzer bricht! Er rennt zu einem alten Ruderboot und will darin einziehen.', 'epic'); }
   if (!(m.left > 0)) return; m.left -= dt; const d = dist(a.x, a.z, m.at.x, m.at.z), b = thing(w, m.boat); a.action = null; w.status(a, 'silence', 0.2); w.status(a, 'vulnerable', 0.3);
   if (d > 1.2 && !m.in && !m.stuck) m.stuck = walk(w, a, m.at, 1.1, 6.5, dt); else { if (!m.in) { m.in = true; say(w, 'Es passt nicht. Er schiebt trotzdem weiter.', 'info'); } w.status(a, 'root', 0.2); if (b) { b.x = a.x; b.z = a.z; b.rot = 0.8 + exact.sin(m.left * 9) * 0.35; b.data.high = 0.5; } if (every(m, 'push', dt, 1.3, 0.3)) fx(w, a, 'shell_clang', 'physical', 1.6); }

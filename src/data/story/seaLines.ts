@@ -9,7 +9,7 @@ export const SEA_LINES: Record<SeaBossId | 'fleet_captain', { first: BossMoments
     first: {
       intro: [l('threat', 'Ich bin Sönke. Hier fährt keiner mehr hinaus! Meine zwei Söhne sind draußen geblieben, und das passiert mir nicht noch einmal!')],
       phase2: [l('angry', 'Haltet still! Im Netz ist noch nie jemand ertrunken!')], phase3: [],
-      death: [l('sad', 'Meine Söhne kommen nicht wieder, egal wie viele Netze ich spanne. Zündet das Feuer an. Vielleicht sieht es jemand, der noch draußen ist.')],
+      death: [l('sad', 'Ihr habt recht. Mit einem Netz holt man niemanden zurück. Zündet das Feuer an. Vielleicht sieht es jemand, der noch draußen ist.')],
     },
     again: {
       intro: [l('sad', 'Die Kette der Sonne hat mich geweckt, und schon habe ich wieder ein Netz in der Hand. Passt auf euch auf!'), l('threat', 'Ihr wollt wieder hinaus aufs Meer? Dann müsst ihr an meinen Netzen vorbei!')],
