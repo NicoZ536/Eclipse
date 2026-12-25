@@ -5,12 +5,15 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
-  { nr: 60, date: '2026-12-25', lines: [
+  { nr: 61, date: '2026-12-25', lines: [
     'Unter Valtheris klopft es: Steigt hinab und findet heraus, wer dort seit hundert Jahren wartet!',
     'Ein ganzes Kapitel mit 16 neuen Aufträgen, jeder auf seiner eigenen Karte.',
     'Hier zählt Stille: Wer schleicht, trifft überraschte Gegner beim ersten Schlag doppelt.',
     'Besiegt den Ratsherrn Osric, dann stehen euch geheime Gänge durchs ganze Land offen.',
     'Kuschel und Gizmo sehen sich selbst viel ähnlicher: Ohren, Gesichter, Fell und Haltung.',
+  ] },
+  { nr: 60, date: '2026-12-25', lines: [
+    'Die Bilder am Holzschild lassen sich jetzt wirklich antippen, abnehmen und zurückhängen.',
   ] },
   { nr: 59, date: '2026-12-25', lines: [
     'Neues Kapitel: Das Nebelmeer. Im Nebel leuchten Lichter, und dort leben noch Menschen!',

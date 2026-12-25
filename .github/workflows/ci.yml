@@ -30,3 +30,4 @@ jobs:
       - run: node e2e/coop.mjs
       - run: node e2e/gesamt.mjs --fertig
       - run: node e2e/kapitel-gemeinsam.mjs --fertig --fall spaet,gast --nur woods_fog,woods_stag
+      - run: node e2e/schild.mjs

@@ -38,11 +38,11 @@ const THROAT: Outline = [[-1.5, -1.8], [-1.3, -1.12], [-1.08, -0.93], [-0.84, -0
 export const KUSCHEL: CatCoat = {
   // Schwarzes Gesicht; weiß ist nur das linke Schnurrkissen. Eine schwarze Linie am Mundwinkel trennt es von der Kehle, deren Weiß links bis hinter die Wange hochzieht
   head(x, y, z) {
-    const [u, v, a] = chart(x, y, z), pad = z > 0.0185 ? step(0.11, within(PAD, u, v) + wisp(u - 0.1, v + 0.3, 0.03)) : 0, throat = step(0.22, within(THROAT, u, v) + wisp(u, v, 0.07));
+    const [u, v, a] = chart(x, y, z), pad = z > 0.0185 ? step(0.04, within(PAD, u, v) + wisp(u - 0.1, v + 0.3, 0.05)) : 0, throat = step(0.07, within(THROAT, u, v) + wisp(u, v, 0.13));
     const nape = step(0.004, -0.05 - y + (x > 0 ? 0.2 : 0.05) * Math.max(0, 0.006 - z) + jag(x, y, z, 0.006)), back = step(0.2, a - 1.75); return Math.max(pad, throat * (1 - back) + nape * back);
   },
   body(x, y, z) {
-    const j = jag(x, y, z, 0.005), left = x > 0 ? Math.min(1, Math.max(0, (y - 0.195) / 0.03)) : 0, front = step(0.018, z - (y < 0.222 ? 0.107 - Math.max(0, 0.19 - y) * 0.3 : 0.107 + (y - 0.222) * 0.4) + 0.011 * left + j), bib = step(0.015, along(BIB, y) + 0.004 * left - Math.abs(x + 0.002) + j) * step(0.01, y - 0.138) * step(0.014, 0.231 + 0.45 * Math.max(0, Math.abs(x) - 0.018) * (x > 0 ? 1.5 : 1) - y + j * 0.5); // links reicht er weiter um den Hals
+    const j = jag(x, y, z, 0.013), left = x > 0 ? Math.min(1, Math.max(0, (y - 0.195) / 0.03)) : 0, front = step(0.01, z - (y < 0.222 ? 0.107 - Math.max(0, 0.19 - y) * 0.3 : 0.107 + (y - 0.222) * 0.4) + 0.011 * left + j), bib = step(0.005, along(BIB, y) + 0.004 * left - Math.abs(x + 0.002) + j) * step(0.004, y - 0.138) * step(0.006, 0.231 + 0.45 * Math.max(0, Math.abs(x) - 0.018) * (x > 0 ? 1.5 : 1) - y + j * 0.5); // links reicht er weiter um den Hals
     const spot = step(0.35, 1 - ((x - 0.001) / 0.013) ** 2 - ((y - 0.146) / 0.0125) ** 2 + jag(x, y, z, 0.7)) * step(0.012, z - 0.108); // kleiner Fleck tiefer auf der Brust
     const groin = step(0.4, 1 - ((Math.abs(x) - 0.022) / 0.016) ** 2 - ((z + 0.085) / 0.028) ** 2 + jag(x, y, z, 1)) * step(0.01, 0.182 - y); return Math.max(bib * front, spot, groin * 0.9);
   },
@@ -62,13 +62,13 @@ const plume = (x: number, y: number, z: number, j: number) => (x > 0.02 ? step(0
 const tuft = (x: number, y: number, z: number, k: number) => (noise3(x * 40 + 11, y * 42, z * 42) - 0.5) * k;
 export const GIZMO: CatCoat = {
   head(x, y, z) {
-    const [u, v, a] = chart(x, y, z), dark = step(0.17, within(MASK, u, v) + wisp(u - 0.05, v + 0.2, 0.05));
+    const [u, v, a] = chart(x, y, z), dark = step(0.055, within(MASK, u, v) + wisp(u - 0.05, v + 0.2, 0.09));
     const nape = 1 - step(0.005, (x > 0 ? -0.025 + 0.6 * Math.min(0.014, 0.004 - z) : -0.033 - 0.3 * Math.min(0.03, 0.004 - z)) - y + jag(x, y, z, 0.007)), back = step(0.25, a - 1.7); return 1 - (dark * (1 - back) + nape * back); // Hinterkopf dunkel, Kehle weiß
   },
   body(x, y, z) {
-    const j = jag(x, y, z, 0.009), neck = Math.max(0, y - 0.24), side = Math.abs(x), chest = step(0.022, z - (x < 0 ? 0.13 : 0.126) - neck * (x < 0 ? 0.15 : 0.4) + j - Math.max(0, side - 0.03) * (x < 0 ? 0.6 : 0.25));
+    const j = jag(x, y, z, 0.014), neck = Math.max(0, y - 0.24), side = Math.abs(x), chest = step(0.012, z - (x < 0 ? 0.13 : 0.126) - neck * (x < 0 ? 0.15 : 0.4) + j - Math.max(0, side - 0.03) * (x < 0 ? 0.6 : 0.25));
     // Dunkler Zipfel: rechts breit vom Hals bis an die Brust, links schmaler
-    const lap = x < 0 ? step(0.3, 1 - ((x + 0.068) / 0.036) ** 2 - ((y - 0.237) / 0.056) ** 2 + j * 14) : step(0.3, 1 - ((x - 0.07) / 0.03) ** 2 - ((y - 0.25) / 0.05) ** 2 + j * 14); const belly = step(0.02, 0.148 - y + j - Math.max(0, side - 0.03) * 1.6); const flank = x < 0.004 ? step(0.3, 1 - ((x + 0.045) / 0.036) ** 2 - ((z + 0.028) / 0.026) ** 2 + j * 10) : 0; // rechts greift ein dunkler Fleck auf den Bauch über
+    const lap = x < 0 ? step(0.3, 1 - ((x + 0.068) / 0.036) ** 2 - ((y - 0.237) / 0.056) ** 2 + j * 14) : step(0.3, 1 - ((x - 0.07) / 0.03) ** 2 - ((y - 0.25) / 0.05) ** 2 + j * 14); const belly = step(0.012, 0.148 - y + j - Math.max(0, side - 0.03) * 1.6); const flank = x < 0.004 ? step(0.3, 1 - ((x + 0.045) / 0.036) ** 2 - ((z + 0.028) / 0.026) ** 2 + j * 10) : 0; // rechts greift ein dunkler Fleck auf den Bauch über
     return Math.max(chest * (1 - lap), belly * (1 - flank), plume(x, y, z, tuft(x, y, z, 0.014)));
   },
   // Weiße Vorderbeine, am rechten innen ein dunkler Streifen von der Achsel bis über die Pfote
@@ -81,5 +81,5 @@ export const GIZMO: CatCoat = {
     const j = tuft(x, y, z, 0.014); if (x > 0) return Math.max(step(0.008, 0.147 + Math.max(0, 0.03 - x) * 1.4 - y + j), plume(x, y, z, j));
     const foot = step(0.007, 0.083 - y + j * 0.7), band = step(0.006, -0.001 - calf(y, z) + j * 0.6) * step(0.008, 0.149 - y + j), groin = step(0.008, x + 0.03 + j * 0.6) * step(0.01, 0.172 - y + j) * step(0.012, y - 0.118 + j); return Math.max(foot, band, groin);
   },
-  padL: () => 1, padR: () => 1, chin: (x, y, z) => 1 - step(0.9, 1 - ((x - 0.0042) / 0.0034) ** 2 - ((y + 0.0252) / 0.003) ** 2),
+  padL: () => 1, padR: () => 1, chin: (x, y, z) => 1 - step(0.4, 1 - ((x - 0.0046) / 0.0036) ** 2 - ((y + 0.0262) / 0.0036) ** 2 + jag(x, y, z, 0.3)),
 };
