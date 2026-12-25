@@ -153,8 +153,8 @@ const WHO = ['Wie hieß ich noch gleich? Irgendwas mit G …', 'Gustav? Nein. Ge
 show('morning_names', {
   room: third, text: 'Der alte Mann ruft: „Ruprecht! Ich bin Ruprecht, der Dachdecker!“ Alle Angreifer bleiben stehen und überlegen, wie sie selbst heißen.',
   tick(w, r, dt, m) {
-    if (!every(m, 'shout', dt, 7, 0.1)) return; const a = w.state.actors.find((o) => o.defId === 'beat_friend' && !o.dead), l = foes(w, r, r.r + 4).filter((e) => e.mem.alert); fx(w, a ?? r, 'crier_call', 'spirit', 7); if (a && m.n) w.emit({ type: 'bark', actorId: a.id, text: 'Ruprecht heiße ich! Ruprecht!', voice: 'woodcutter', tone: 'triumph' }); if (a) a.name = 'Ruprecht';
-    for (const e of l) { w.status(e, 'stun', big(e) ? 1.4 : 3.2); w.status(e, 'vulnerable', 4); } const e = l[w.rng.int(0, Math.max(0, l.length - 1))]; if (e) w.emit({ type: 'bark', actorId: e.id, text: WHO[m.n % WHO.length]!, voice: 'lost', tone: 'think' }); m.n++;
+    if (!every(m, 'shout', dt, 7, 0.1)) return; const a = w.state.actors.find((o) => o.defId === 'beat_friend' && !o.dead), l = foes(w, r, r.r + 4).filter((e) => e.mem.alert); fx(w, a ?? r, 'crier_call', 'spirit', 7); if (a && m.n === 1) w.emit({ type: 'bark', actorId: a.id, text: 'Ruprecht heiße ich! Ruprecht!', voice: 'woodcutter', tone: 'triumph' }); if (a) a.name = 'Ruprecht';
+    for (const e of l) { w.status(e, 'stun', big(e) ? 1.4 : 3.2); w.status(e, 'vulnerable', 4); } const e = l[w.rng.int(0, Math.max(0, l.length - 1))]; if (e && WHO[m.n]) w.emit({ type: 'bark', actorId: e.id, text: WHO[m.n]!, voice: 'lost', tone: 'think' }); m.n++;
   },
 });
 
