@@ -9,6 +9,7 @@ import type { Actor, BeamState, WorldState, Zone, Projectile, Pickup, Interactab
 import type { ItemInstance } from '../contracts/meta';
 import { Reader, Writer, clipIndex, clipName } from './protocol';
 import { emptyIntent } from '../sim/World';
+import { keepKneeling } from '../sim/world/kneel';
 import { hypot, wrapAngle } from '../core/math';
 
 type Key = 'actors' | 'projectiles' | 'zones' | 'pickups' | 'interactables' | 'gates';
@@ -170,7 +171,7 @@ function runAction(a: Actor, time: number) {
 /** Leitet laufende Zeiten für den aktuellen Darstellungszeitpunkt ab. */
 export function tickDerived(s: WorldState, dt: number, localId: number) {
   for (const a of s.actors) {
-    if (a.dead && !(a.fallen && a.deadT > 0.85)) a.deadT += dt;
+    if (a.dead && !(a.fallen && a.deadT > 0.85)) { a.deadT += dt; keepKneeling(s.run, a); }
     // Beim Aufrichten ruht die Blutungszeit auf dem Server. Der Fortschritt kommt in Stufen, darum gilt er kurz nach.
     if (a.downed) { const up = a.revive - (a.mem.rv ?? 0); a.mem.rv = a.revive; a.mem.held = up > 0 ? 0.2 : up < 0 ? 0 : (a.mem.held ?? 0) - dt; if (a.mem.held <= 0) a.bleedout = Math.max(0, a.bleedout - dt); }
     runStatuses(a, s.time); if (a.id !== localId) runAction(a, s.time);

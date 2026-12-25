@@ -7,6 +7,7 @@ import { dist } from '../src/core/math';
 import { SEA_TRUTH } from '../src/data/story/sea';
 import { speakerGlyph } from '../src/ui/panels/dialog';
 import { figureModel } from '../src/render/figures';
+import { tickDerived } from '../src/net/replicate';
 import { World } from '../src/sim/World';
 import { MISSIONS, specOf } from './missions.rules';
 import { setupFor, spec } from './helpers';
@@ -28,6 +29,8 @@ describe('Runa auf der „Morgenstern“', () => {
       const s = w.state.interactables.find((i) => i.data.npc === 'swantje')!, body = w.state.actors.find((a) => a.defId === 'fleet_captain')!; expect(s, at).toBeTruthy(); expect(body, at).toBeTruthy(); const solid = w.state.interactables.filter((i) => i.kind === 'chest' || i.kind === 'exit_portal'); expect(solid.length).toBeGreaterThan(1);
       for (const [who, o] of [['Swantje', s], ['Runa', body]] as const) { expect(dist(o.x, o.z, hs[0]!.x, hs[0]!.z), `${at} ${who}`).toBeLessThan(5); for (const h of hs) expect(dist(o.x, o.z, h.x, h.z), `${at} ${who}`).toBeLessThan(9.5); for (const q of solid) expect(dist(o.x, o.z, q.x, q.z), `${at} ${who} ${q.kind}`).toBeGreaterThan(1.5); } expect(dist(s.x, s.z, body.x, body.z), at).toBeGreaterThan(1.9);
       step(20); expect(body.deadT, 'sie löst sich nicht auf, sondern bleibt bis zur Heimkehr').toBeLessThan(3); expect(w.state.actors).toContain(body);
+      // Am Dienst zählt jedes Gerät die Zeit seit ihrem Sturz selbst weiter
+      const there = { time: w.state.time, run: w.state.run, actors: [{ ...body, mem: {}, statuses: [] }], zones: [], pickups: [] } as unknown as World['state']; for (let i = 0; i < 20 * 60; i++) tickDerived(there, 1 / 60, hs[0]!.id); expect(there.actors.find((a) => a.id === body.id)!.deadT, 'auch auf den Geräten der Gruppe').toBeLessThan(3);
     }
   }, 180_000);
   it('jeder im Gespräch hat ein eigenes Zeichen und eine Gestalt', () => { const who = [...new Set(Object.values(SEA_TRUTH.steps).flatMap((s) => s.who || []))]; expect(who.sort()).toEqual(['Kapitänin Runa', 'Swantje']); expect(new Set(who.map((s) => speakerGlyph(s, 'talk'))).size).toBe(2); expect(figureModel('npc_swantje', null, 0.7).key).toBe('npc_swantje'); });
