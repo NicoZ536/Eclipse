@@ -336,7 +336,7 @@ const VIGNETTES: Record<string, Vignette> = {
   sands_lamps: set([G.path, 2.6], [['brass_lamp', -1.9, -1.1], ['crate', 2.1, -1, 0.5, 0.9], ['blind_mirror', 0.5, -2.3, 0.2, 0.9], ['sacks', -2.7, -0.2]]),
   sands_polish: set([G.slab, 2.7], [['barrel', 1.8, 0.2, 0, 0.8], ['urn', -1.7, 0.4, 0, 0.8], ['pillar_broken', -2.5, -1.2, 0.3]]),
   sands_well: set([G.slab, 2.8], [['urn', -1.9, -0.9], ['urn', -2.5, -0.3, 1, 0.9], ['barrel', 2.1, -1], ['dead_palm', 2.9, -1.9], ['bones', 1.5, 0.8]]),
-  sands_chains: (s) => { s.paint(3, G.stone, 1, 0, -0.3); s.put('chain_link', -2, -0.7, 0.4); s.put('chain_link', 2.1, -0.8, 2.6); s.put('rubble', 0, -1.9, 0, { scale: 0.9 }); s.put('bones', 1.3, 0.9); },
+  sands_chains: (s) => { s.paint(3, G.stone, 1, 0, -0.3); s.put('chain_link', -2.5, -1, 0.4, { scale: 0.8 }); s.put('chain_link', 2.5, -1.1, 2.6, { scale: 0.8 }); s.put('rubble', 0, -2.3, 0, { scale: 0.9 }); s.put('bones', 1.3, 0.9); },
   /** Ausgetrunkene Lampen */
   sands_moth: set([G.path, 2.8], [['brass_lamp', -1.8, -0.7, 0.4], ['brass_lamp', 1.8, -0.8, 1.2], ['brass_lamp', 0, -1.9], ['dead_palm', -2.9, -1.4], ['bones', 0.8, 0.6]]),
   sands_traders: set([G.path, 3], [['cart', -3, -1.3, 0.8, 0.95], ['sacks', 2.3, -1.3], ['crate', 3.1, -0.5, 0.6, 0.9], ['urn', -2, 0.5]]),

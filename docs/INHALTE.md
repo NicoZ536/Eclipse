@@ -242,6 +242,10 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Kasimirs Glasgefäß füllt sich und platzt | Spiegel des Orakels |
 | Brannocs Glocke im Hof bei der Heimkehr | vorhandener Glockenschlag |
 | Laute von Nesrin, Kasimir, Tarik und den sieben Gegnern je Stimmung | vorhandene Bosse und Bewohner |
+| Großer Spiegel füllt sich in fünf Schritten und blitzt auf (`li_ping`, `vigil_done`) | heller Ton des Lichts, höher je Schritt; vollendete Wache |
+| Wandernder Schatten: Segel knarrt und schlägt im Wind, der Strahl bleibt stehen und zieht weiter | Windböe, entzündete Rune |
+| Licht umlenken: kleiner Spiegel rastet ein, das Licht springt weiter und kommt an (`mirror_catch`, `prism_catch`) | Spiegel in Nesrins Arena |
+| Höhepunkte der 16 Aufträge: Niesen im Muschelstaub, knallendes Holz, einstürzendes Tempeldach, Brunnen läuft voll, Kettenstück bricht | Feuer, Bruchstein, Wasser, Kette |
 
 **E5 · Die Kette hinauf** (Zuordnung: `src/audio/chain.ts`, `src/audio/standIns.ts`)
 | Was | klingt vorerst wie |

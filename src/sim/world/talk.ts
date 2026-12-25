@@ -6,6 +6,7 @@ import { LORE, loreOf } from '../../data/lore';
 import { allNpcs, npcById } from '../../data/npcs/book';
 import { ARRIVAL } from '../../data/story/arrival';
 import { doorsArrival } from '../../data/story/chapters/doors';
+import { sandsArrival } from '../../data/story/chapters/lightsands';
 import { HUNT_ARRIVAL } from '../../data/story/huntArrival';
 import { pickOf } from '../../data/hunts/quests';
 import { COMPANION_LINES } from '../../data/story/companions';
@@ -107,7 +108,7 @@ export function arrivalLine(w: World, companion?: CompanionId): TalkLine | null 
   const players = w.players, fits = (l: TalkLine) => (l.needs ?? []).every((f) => players.length > 0 && players.every((p) => storyOf(w, p.id).has(f)));
   const hunt = pickOf(w.state.spec.quest?.id); if (hunt) return HUNT_ARRIVAL[hunt];
   const line = ARRIVAL[w.state.spec.regionId].filter(fits).at(-1), own = companion && COMPANION_LINES[companion].arrival[w.state.spec.regionId];
-  const task = w.state.spec.quest; if (task?.chapter === 'doors') return doorsArrival[task.id] ?? null;
+  const task = w.state.spec.quest; if (task?.chapter === 'doors') return doorsArrival[task.id] ?? null; if (task && sandsArrival[task.id]) return sandsArrival[task.id]!;
   // In der Zuflucht verweist der Satz auf Reesa: Er kommt, solange ihr Gespräch dazu noch aussteht, nicht bei jeder Heimkehr des Kapitels und nicht, wenn sie gleich selbst spricht
   if (line && w.state.spec.regionId === 'hub' && players.length && (w.mem.wake || !players.some((p) => reesaOwes(w, p.id, line)))) return null;
   return own && line === ARRIVAL[w.state.spec.regionId][0] ? own : line ?? null;

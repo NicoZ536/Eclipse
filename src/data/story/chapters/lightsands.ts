@@ -6,10 +6,10 @@ import type { ChapterTalks } from './index';
 const OPEN = 'talk_jorid_done';
 export const lightsands: ChapterTalks = {
   guest_lodge: [
-    talk('talk_jorid_sands_trail', { needs: [openFlag('sands_trail'), OPEN], until: B.keeper }, {
+    talk('talk_jorid_sands_trail', { needs: [dueFlag('sands_trail'), OPEN], until: B.keeper }, {
       a: { tone: 'think', text: 'Eine Zeichnung hängt noch, die von Kasimir. Ich weiß, wo er in der Wüste überall gelagert hat, denn er lagert immer gleich: Zelt nach Süden, Suppe nach Norden.', options: [['Was sollen wir dort suchen?', 'what'], ['Woher weißt du das so genau?', 'know']] },
       know: { tone: 'sad', text: 'Ich habe drei Wochen neben seinem Zelt gesessen, bevor sie mich eingesperrt haben. Da lernt man auch, dass er beim Essen summt.', options: [['Und was sollen wir suchen?', 'what']] },
-      what: { tone: 'neutral', text: 'Alles, was verrät, wie er an das Licht im Turm kommen will. Seht euch dort erst einmal um und helft den Leuten. Bis dahin habe ich die Lagerplätze aufgezeichnet.', options: [['So machen wir es.']] },
+      what: { tone: 'neutral', text: 'Alles, was verrät, wie er an das Licht im Turm kommen will. Ich habe euch die Lagerplätze aufgezeichnet. Fangt beim Suppentopf an, da sitzt immer jemand.', options: [['So machen wir es.']] },
     }),
     talk('talk_jorid_sands_camp', { needs: [doneFlag('sands_mirrors')], until: [doneFlag('sands_marshal'), B.keeper] }, {
       a: { tone: 'surprised', text: 'Ihr habt sein Lager gefunden? Dann stimmt meine Karte ja doch! Ich hatte es nämlich genau auf der anderen Seite.', options: [['Kommst du mit?', 'come'], ['Wie kämpft Kasimir?', 'how']] },
@@ -66,6 +66,7 @@ export const lightsandsIdle: Record<string, TalkLine[]> = {
     { tone: 'neutral', text: 'Die drei großen Spiegel stehen noch, sagen die Lampenmacher. Füllt sie mit Turmlicht, dann seht ihr Kasimirs Lager.', needs: [dueFlag('sands_mirrors')] },
     { tone: 'neutral', text: 'Der Weg zu Kasimirs Lager ist frei. Er ist der letzte Hauptmann. Bringt es zu Ende, und dann kommt gesund zurück.', needs: [dueFlag('sands_marshal')] },
     { tone: 'neutral', text: 'Nesrins drei Lampen stehen noch in der Wüste herum. Bringt sie ihr zurück, dann redet sie vielleicht mit euch.', needs: [dueFlag('sands_lamps')] },
+    { tone: 'happy', text: 'Am Rand der Wüste stellen die Leute euch jetzt Lampen hin. Nach jedem Abschnitt, den ihr schafft, kommt eine dazu.', needs: [doneFlag('sands_trail')], until: B.keeper },
   ],
   guest_lodge: [
     { tone: 'think', text: 'Falls ihr in der Wüste etwas Gelbes seht: Ich brauche Farben. Schwarz habe ich genug.', needs: [openFlag('sands_colors')] },
@@ -73,4 +74,23 @@ export const lightsandsIdle: Record<string, TalkLine[]> = {
   ],
   talla: [{ tone: 'laugh', text: 'Neue Übung: Ich leuchte euch mit dem Spiegel ins Gesicht, und ihr weicht aus! Wer blinzelt, holt Wasser!', needs: [doneFlag('sands_mirrors')], until: B.keeper }],
   brannoc: [{ tone: 'neutral', text: 'Die Kurbeln in der Wüste quietschen, sagt Tarik. Nehmt das Öl hier mit. Eine Kurbel, die quietscht, tut mir weh.', needs: [doneFlag('sands_mirrors')], until: B.keeper }],
+};
+/** Ein Satz beim Betreten, je Auftrag einer: Er sagt, was einen erwartet, und keiner kommt zweimal. */
+export const sandsArrival: Record<string, TalkLine> = {
+  sands_trail: { tone: 'think', text: 'Da vorn stand ein Zelt, genau wie auf Jorids Zeichnung. Und der Strahl da brennt: Wir gehen von Stein zu Stein!' },
+  sands_lampers: { tone: 'threat', text: 'Käfige auf einem Markt! Holen wir die drei heraus, bevor ihre Gläser fertig sind.' },
+  sands_mirrors: { tone: 'think', text: 'Hier oben stehen die großen Spiegel. Früher haben sie nachts die ganze Straße hell gemacht.' },
+  sands_marshal: { tone: 'threat', text: 'Fahnen, Zelte und irgendwo Suppe. Das ist Kasimirs Lager. Bringen wir es zu Ende!' },
+  sands_lamps: { tone: 'neutral', text: 'Drei Lampen und ein Karren. Diesmal bringen wir etwas zurück, das hatte sie hier sicher noch nie.' },
+  sands_nesrin: { tone: 'think', text: 'Da ist ihr Turm. Wenn der Strahl kommt, hinter den nächsten Stein! Reden können wir oben.' },
+  sands_village: { tone: 'sad', text: 'Leere Häuser, und in jedem steht noch ein Teller auf dem Tisch. Machen wir hier wieder Licht.' },
+  sands_polish: { tone: 'laugh', text: 'Tarik läuft schon los, mit dem Lappen vor der Nase. Wir schauen für ihn, wohin er tritt!' },
+  sands_well: { tone: 'neutral', text: 'Durst haben hier alle, auch die Verlorenen. Erst das Seil, dann der Eimer, dann der Brunnen!' },
+  sands_chains: { tone: 'surprised', text: 'Seht ihr das Kettenglied im Sand? Es ist größer als Brannocs Schmiede!' },
+  sands_moth: { tone: 'think', text: 'Alle Lampen am Weg sind leer, und überall liegt Flügelstaub. Er war gerade erst hier.' },
+  sands_traders: { tone: 'surprised', text: 'Schiffe, mitten im Sand? Und in einem davon beschwert sich jemand. Das sind unsere Händler!' },
+  sands_dark: { tone: 'think', text: 'Hier unten kommt nicht einmal der Strahl hin. Dafür wird uns wenigstens nicht heiß.' },
+  sands_colors: { tone: 'happy', text: 'So bunt war der Tempel einmal! In den Krügen muss noch Farbe sein.' },
+  sands_polishing: { tone: 'happy', text: 'Endlich kühles Wasser! Muscheln suchen wir auch, aber erst einmal die Füße hinein.' },
+  sands_handles: { tone: 'happy', text: 'Bäume! Ich hatte fast vergessen, dass es sie gibt. Brannoc will trockenes Holz, kein grünes.' },
 };

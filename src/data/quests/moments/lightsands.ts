@@ -143,7 +143,7 @@ show('sands_colors', {
 /** Pulver für blinde Spiegel: Der Muschelstaub kitzelt, und die Ertrunkenen niesen sich um. */
 show('sands_polishing', {
   room: third, text: 'Aus den Beuteln staubt es! Die Ertrunkenen müssen niesen, und zwar so heftig, dass sie umfallen.',
-  tick(w, r, dt, m) { if (!every(m, 'sneeze', dt, 4, 0.4)) return; fx(w, r, 'oil_splash', 'arcane', 4); for (const e of foes(w, r, r.r + 2)) { if (!e.mem.alert || w.rng.chance(0.35)) continue; w.push(e, e.facing + Math.PI, 3.4); w.status(e, 'stun', big(e) ? 0.8 : 1.9); w.status(e, 'vulnerable', 2.2); fx(w, e, 'soul_release', 'arcane', 1.2); } },
+  tick(w, r, dt, m) { if (!every(m, 'sneeze', dt, 4, 0.4)) return; fx(w, r, 'wall_crumble', 'physical', 3); for (const e of foes(w, r, r.r + 2)) { if (!e.mem.alert || w.rng.chance(0.35)) continue; w.push(e, e.facing + Math.PI, 3.4); w.status(e, 'stun', big(e) ? 0.8 : 1.9); w.status(e, 'vulnerable', 2.2); fx(w, e, 'soul_release', 'arcane', 1.2); } },
 });
 
 /** Griffe für die Kurbeln: Das Holz ist so trocken, dass die Zapfen daran wie Knallfrösche platzen. */

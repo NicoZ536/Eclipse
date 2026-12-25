@@ -41,8 +41,8 @@ const masked = (c: MapCanvas, p: Pt) => c.props.some((s) => { if (!isStone(s)) r
 /** Kurbel am Rand, gern im Schatten eines Steins: Wer dreht, holt das Licht in die Raummitte. */
 export function crank(x: RoomCtx) {
   const { c, room: r, plan } = x, t = towerOf(plan), ways = mouths(x); let best: Pt & { a: number } | null = null, top = -Infinity;
-  for (let i = 0; i < 48; i++) for (const e of [2.4, 3.3, 4.3, 5.4]) {
-    const a = (i / 48) * TAU, d = r.r - e, p = around(r, a, d); if (d < r.r * 0.4 + 1 || !c.clear(p.x, p.z, 1.35, { lane: true }) || c.lane[c.idx(p.x, p.z)] === 2 || masked(c, p)) continue;
+  for (const pad of [2.1, 1.35]) if (!best) for (let i = 0; i < 48; i++) for (const e of [2.4, 3.3, 4.3, 5.4]) { // mit Platz zum Drehen, notfalls enger
+    const a = (i / 48) * TAU, d = r.r - e, p = around(r, a, d); if (d < r.r * 0.4 + 1 || !c.clear(p.x, p.z, pad, { lane: true }) || c.lane[c.idx(p.x, p.z)] === 2 || masked(c, p)) continue;
     const way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z) - q.h)); if (way < 0.7) continue; const s = exact.cos(a - FRONT) * 0.5 + Math.min(way, 4) * 0.12 + (inShade(c, t, p) ? 1.1 : 0) - Math.abs(e - 3.3) * 0.12; if (s > top) { top = s; best = { ...p, a }; }
   }
   const p = best ?? { ...around(r, FRONT, r.r * 0.6), a: FRONT }; c.thing('crank', p.x, p.z, { rot: p.a + Math.PI, prompt: CRANK_PROMPT, hold: 1, radius: 0.8, roomId: r.id }); c.keep(sdCircle(p.x, p.z, 1.9), p, 3, 2);

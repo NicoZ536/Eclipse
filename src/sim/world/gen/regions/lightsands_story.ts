@@ -21,6 +21,8 @@ const gutter: Scene = (s) => { s.paint(3, G.tile, 0.3, 0, -1.4); row(s, 'wall_ru
 const mothPalms = set([G.dirt, 3], ['dead_palm', -1.8, -2, 0, 1.3], ['dead_palm', 1.4, -2.6, 1, 1.1], ['brass_lamp', 0, -1.2], ['bones', 2.8, -0.8]);
 // Ebene vor dem Turm
 const turned = set([G.sand, 2], ['gravestone', -1.6, -1.8, 0.1], ['gravestone', 0, -2.1], ['gravestone', 1.6, -1.8, -0.1], ['brass_lamp', 0, -0.8, 0, 0.9]);
+// Nesrin hat jeden Spiegel zugehängt, in dem sich ein Dieb hätte umsehen können
+const covered: Scene = (s) => { s.paint(3, G.slab, 0.6, 0, -1.4); for (const k of [-1, 0, 1]) s.put('blind_mirror', k * 1.9, -2.2 - (k ? 0 : 0.5), k * -0.2, { scale: 1.15 }); s.put('straw_mat', -0.6, 0.1, 0.4); s.put('urn', 2.7, -0.6); };
 const givenUp = set([G.path, 3], ['dune_tent', -1.4, -1.8, 0.2], ['cart', 2, -1.8, 0.7], ['bones', 0.6, 0], ['urn', -3.2, -0.6]);
 
 export const STORY: Record<string, SandLook> = {
@@ -99,12 +101,13 @@ export const STORY: Record<string, SandLook> = {
   },
   // ------------------------------------------------------------ Der Weg zu Nesrin: offene Ebene, wenig Deckung, alles schaut zum Turm
   sands_nesrin: {
-    land(c) { lake(c, { x: 78, z: 106 }, 12, SOLID.cliff, 2); lake(c, { x: 132, z: 48 }, 14, SOLID.ruin, 3); },
+    land(c) { lake(c, { x: 78, z: 106 }, 12, SOLID.cliff, 2); lake(c, { x: 92, z: 78 }, 13, SOLID.ruin, 3); lake(c, { x: 156, z: 62 }, 10, SOLID.cliff, 2); },
     rooms: {
       S: room('Das letzte Zelt vor dem Turm', (x) => { P.threshold(x); }, { shape: (x) => { x.mid().paint(4, G.path, 1.4); } }),
       A: room('Ebene der Umgekehrten', (x) => { hero(x, 'giant_ribs', 1.8, { scale: 1 }); scenes(x, 3, givenUp, turned); rim(x, 11, ['bones', null, 'rock', 'urn']); }, { stones: 4 }),
       B: room('Die Gräber der Lichtsucher', (x) => { P.cemetery(x); scenes(x, 3, P.lampShrine); rim(x, 11, ['urn', 'brass_lamp', null, 'pillar_broken']); }, { stones: 4 }),
       K: room('Nesrins Vorratskammer', (x) => { scenes(x, 2.8, P.jars, P.shelves); rim(x, 9, ['urn', 'crate', null]); }, { shape: (x) => { L.hall(x, G.tile, { cut: 0.3 }); } }),
+      D: room('Der Hof der zugehängten Spiegel', (x) => { hero(x, 'statue_giant', 1.6, { scale: 0.8 }); scenes(x, 3, covered, P.columns, covered); rim(x, 12, ['pillar', 'blind_mirror', null, 'pillar_broken']); }, { stones: 4, shape: (x) => { L.hall(x, G.tile, { cut: 0.4 }); } }),
       C: room('Im Schatten der alten Treppe', (x) => { hero(x, 'stairs', 1.8); scenes(x, 1.9, P.well, P.tent); rim(x, 9, ['urn', 'brass_lamp', null]); }, { shape: (x) => { x.mid().paint(4.6, G.path, 1.4); } }),
       X: room('Am Fuß des Leuchtturms', P.forecourt, { shape: L.arenaStones }),
     },

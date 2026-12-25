@@ -64,7 +64,7 @@ export const lightsands: ChapterDef = {
           null,
         ],
         why: 'Kasimir hat Jorid damals einsperren lassen, und er trägt das zwölfte Kettenglied. Besiegt ihn, dann schmiedet niemand mehr eine neue Kette.',
-        how: 'Nehmt zwei Wachposten ein, dann kommt ihr in Kasimirs Feldlager. Dreht dort das Turmlicht auf ihn: So viel Licht hält sein Glas nicht aus.',
+        how: 'Holt Kasimirs Fahnen herunter: zwei an den Wachposten, die letzte in seinem Feldlager. Dreht dort das Turmlicht auf ihn: So viel Licht hält sein Glas nicht aus.',
         mark: { look: 'banner', prompt: '' },
         goal: 'Holt Kasimirs Fahnen herunter', found: ['Die erste Fahne ist unten. Im Topf am Wachposten ist noch warmer Eintopf.', 'Die zweite Fahne ist unten, und das Gitter ist offen. Jetzt steht niemand mehr zwischen euch und Kasimir!', 'Kasimirs letzte Fahne ist unten.'],
         won: 'Kasimir ist besiegt, und das zwölfte Glied gehört euch. Es gibt keinen Hauptmann mehr.',
