@@ -44,9 +44,11 @@ function closestFallen(w: World, h: Actor): Actor | null {
 
 /** Alle stehen und sind verbunden: der Regelfall, ohne weitere Fragen */
 function allWell(players: Actor[]) { for (const p of players) if (p.dead || p.downed || p.mem.absent) return false; return true; }
+/** Was Gefallene sofort aufrichtet, bevor der Lauf als verloren gilt. Trägt sich selbst ein (sea/perks), sonst lüde der Kampf die Regie im Kreis. */
+export const LAST_CHANCES: ((w: World) => void)[] = [];
 /** Wiederbelebung: Spieler halten Interagieren, Begleiter setzen `mem.reviving = zielId`. Die Blutungszeit ruht währenddessen. */
 export function updateDowned(w: World, dt: number) {
-  if (w.state.run.phase !== 'active') return;
+  if (w.state.run.phase !== 'active') return; for (const f of LAST_CHANCES) f(w);
   const heroes = w.heroes;
   for (const a of heroes) {
     if (!a.downed || a.dead) continue;

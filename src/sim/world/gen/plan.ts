@@ -10,7 +10,7 @@ export interface GenRoom extends MapRoom {
   /** Radius eines Wahrzeichens in der Mitte, um das der Weg herumführt */ core: number;
   /** Tore schließen beim Kampf */ lock: boolean;
 }
-export interface GenLink { a: GenRoom; b: GenRoom; kind: 'main' | 'side' | 'secret'; pts: Pt[]; /** Verlauf ohne die Raummitten, für sichtbare Spuren */ trail: Pt[]; width: number }
+export interface GenLink { a: GenRoom; b: GenRoom; kind: 'main' | 'side' | 'secret'; pts: Pt[]; /** Verlauf ohne die Raummitten, für sichtbare Spuren */ trail: Pt[]; width: number; /** Nebelmeer: Hier rudert man. Beim Bau gewöhnlicher Boden, zuletzt geflutet (gen/sea/launch) */ sail?: true }
 export interface Plan { w: number; h: number; rooms: GenRoom[]; links: GenLink[]; start: GenRoom; /** Bossraum, bei Aufträgen das Ende der Karte */ boss: GenRoom; layout: string; /** Räume nach ihrem Zeichen im Grundriss */ byKey: Record<string, GenRoom>; /** Fuß des Leuchtturms, wenn der Abschnitt ihn selbst setzt */ tower?: Pt }
 
 const FIXED: Record<Exclude<Slot, 'side'>, RoomType> = { start: 'start', fight: 'combat', key: 'elite', camp: 'camp', secret: 'secret', boss: 'boss' };
@@ -30,9 +30,9 @@ export function makePlan(layout: Layout, rng: Rng, style: 'organic' | 'ortho' | 
   });
   for (const r of rng.shuffle(rooms.filter((o) => o.slot === 'side'))) r.type = sides.shift() ?? 'treasure';
   const links: GenLink[] = layout.links.split(' ').map((s) => {
-    const a = byKey[s[0]!]!, b = byKey[s[2]!]!, kind = s[1] === '-' ? 'main' : s[1] === '~' ? 'side' : 'secret';
+    const a = byKey[s[0]!]!, b = byKey[s[2]!]!, kind = s[1] === '-' || s[1] === '=' ? 'main' : s[1] === '~' ? 'side' : 'secret';
     a.links.push(b.id); b.links.push(a.id);
-    return { a, b, kind, pts: [], trail: [], width: kind === 'main' ? (style === 'ortho' ? 7 : 6) : kind === 'side' ? 5 : 4.2 };
+    return { a, b, kind, pts: [], trail: [], width: kind === 'main' ? (style === 'ortho' ? 7 : 6) : kind === 'side' ? 5 : 4.2, ...(s[1] === '=' ? { sail: true as const } : {}) };
   });
   const start = byKey[layout.start ?? 'S']!, boss = byKey[layout.end ?? 'X']!, plan: Plan = { w, h, rooms, links, start, boss, layout: layout.name, byKey, ...(layout.tower ? { tower: { x: layout.tower[0], z: layout.tower[1] } } : {}) };
   // Gezeichnete Verläufe machen Spiegelung und Drehung der Karte mit

@@ -207,7 +207,7 @@ export type PropKind =
   // Aschelande: Erzbahn, Glashütte, Kohle, Zoll und Sonnenkette
   | 'rail_track' | 'ore_cart' | 'crane' | 'chimney' | 'glass_kiln' | 'glass_orbs' | 'coal_heap' | 'toll_bar' | 'roof_buried' | 'sun_link' | 'trip_hammer' | 'giant_skull' | 'fire_bowl' | /** großes Fernrohr der Sternwarte */ 'telescope' | /** liegendes Riesenfass */ 'cask'
   // Heimatbasis: was mit den Kapiteln einzieht
-  | 'woodpile' | 'sacks' | 'blocks' | 'boat' | 'nets' | 'easel' | 'laundry' | 'lamp_line' | 'bunting' | 'feast'
+  | 'woodpile' | 'sacks' | 'blocks' | 'boat' | 'hen' | 'nets' | 'easel' | 'laundry' | 'lamp_line' | 'bunting' | 'feast'
   // Frostkrone
   | 'ice_spire' | 'snow_drift' | 'sledge' | 'frozen_traveler' | 'frozen_fountain' | 'firewood' | 'child_bed'
   // Wüste am Leuchtturm

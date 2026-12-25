@@ -21,7 +21,7 @@ export const boatOf = (w: World): Interactable | undefined => w.state.interactab
 interface Water { w: number; h: number; cell: Uint8Array; rocks: { x: number; z: number; r: number }[] }
 const waters = new WeakMap<LevelMap, Water>();
 export function waterOf(map: LevelMap): Water {
-  let v = waters.get(map); if (v) return v; const cell = new Uint8Array(map.w * map.h); for (let i = 0; i < cell.length; i++) cell[i] = map.sea?.bar[i] ? 2 : map.solid[i] && map.fill[i] === SOLID.water ? 1 : 0;
+  let v = waters.get(map); if (v) return v; const cell = new Uint8Array(map.w * map.h); for (let i = 0; i < cell.length; i++) cell[i] = map.sea?.bar[i] ? (map.sea.quest ? 0 /* Watt trägt kein Boot */ : 2) : map.solid[i] && map.fill[i] === SOLID.water ? 1 : 0;
   const rocks = map.props.filter((p) => p.collide > 0 && cell[Math.floor(p.z) * map.w + Math.floor(p.x)] === 1).flatMap((p) => bodiesOf(p).map((b) => ({ x: b.x + b.dx / 2, z: b.z + b.dz / 2, r: b.r + hypot(b.dx, b.dz) / 2 }))); waters.set(map, (v = { w: map.w, h: map.h, cell, rocks })); return v;
 }
 /** Schiebt den Rumpf von Ufer, Bänken und Felsen weg. */
@@ -68,9 +68,9 @@ export function rideAlong(actors: readonly Actor[], b: Interactable, me: Actor, 
 }
 
 /** Ein Stoß gegen das Boot (Fels, Strudel, auftauchender Rücken). Liefert true, wenn es kentert. */
-export function knock(w: World, b: Interactable, planks: number, from?: { x: number; z: number }): boolean {
+export function knock(w: World, b: Interactable, planks: number, from?: { x: number; z: number }, /** Tempo, mit dem es fortgestoßen wird */ k = 3.4): boolean {
   const s = sail(w); if (s.numb > 0) return false; s.numb = NUMB; b.data = { ...b.data, hull: Math.max(0, Math.round((b.data.hull as number) - planks * (w.mem.seaTough ?? 1))) };
-  if (from) { const d = Math.max(0.1, dist(b.x, b.z, from.x, from.z)), k = 3.4; s.vx += ((b.x - from.x) / d) * k; s.vz += ((b.z - from.z) / d) * k; }
+  if (from) { const d = Math.max(0.1, dist(b.x, b.z, from.x, from.z)); s.vx += ((b.x - from.x) / d) * k; s.vz += ((b.z - from.z) / d) * k; }
   w.emit({ type: 'fx', fx: 'boat_hit', x: b.x, z: b.z, r: 2, element: 'physical' }); w.emit({ type: 'shake', x: b.x, z: b.z, power: clamp(planks / 24, 0.25, 0.8) }); return b.data.hull <= 0;
 }
 

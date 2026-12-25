@@ -1,7 +1,7 @@
 /**
  * Das Kapitel „Die Kette hinauf“ mit erspielten Helden messen: Ein Held entsteht in den Kapiteln, bekommt die Etappen 1 bis 4 im Schnelldurchlauf (tests/meta.after.ts) und spielt dann jeden Auftrag
  * mit der Übung eines durchschnittlichen Menschen. Zeiten rechnet tests/human.ts um.
- * `DIR=<ordner> CLS=guardian,shade PART=1/2 QUEST=chain_nail SEEDS=1 VITE_ETAPPEN=5 npx vite-node tests/chain.play.ts` — der Stand liegt danach als <klasse>_vor5.json im Ordner. `STAND=1` erzeugt nur die Stände, `MATES=shade,arcanist` spielt in der Gruppe.
+ * `DIR=<ordner> CLS=guardian,shade PART=1/2 QUEST=chain_nail SEEDS=1 VITE_ETAPPEN=5 npx vite-node tests/chain.play.ts` — der Stand liegt danach als <klasse>_vor5.json im Ordner. `STAND=1` erzeugt nur die Stände, `STAND=2` die nach der Kette (<klasse>_vor6.json), `MATES=shade,arcanist` spielt in der Gruppe.
  */
 import './helpers';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,6 +21,7 @@ import { playRun } from './world.bot';
 
 usePace(true); const env = process.env, dir = env.DIR!, [part, parts] = (env.PART ?? '1/1').split('/').map(Number) as [number, number], classes = (env.CLS ?? 'guardian,arcanist,shade,soulcaller').split(',') as ClassId[], c5 = CHAPTERS.skychain!, mates = (env.MATES ?? '').split(',').filter(Boolean); let job = 0;
 for (const cls of classes) {
+  if (env.STAND === '2') { const { p } = passage({ cls, seed: 1 }); sketch({ p, seed: 1, upTo: 5 }); writeFileSync(`${dir}/${cls}_vor6.json`, JSON.stringify(p)); continue; }
   const file = `${dir}/${cls}_vor5.json`; if (!existsSync(file)) { const { p } = passage({ cls, seed: 1 }); sketch({ p, seed: 1, upTo: 4 }); writeFileSync(file, JSON.stringify(p)); } if (env.STAND) continue;
   const p = JSON.parse(readFileSync(file, 'utf8')) as ProfileSave, c = p.characters.find((x) => x.id === p.activeCharacter)!;
   for (const seed of (env.SEEDS ?? '1').split(',').map(Number)) for (const m of MISSIONS.filter((q) => q.chapter === 'skychain')) {
