@@ -64,10 +64,11 @@ Menschenzeit aus Botminuten nach `tests/human.ts`, mit Helden, die bis Etappe 4 
 - **Darstellung:** höchstens 64 Zeichenaufrufe und 155.000 Dreiecke im Aufstieg, bei niedriger Qualität im Handyformat. Die Grenzen sind 150 und 250.000.
 
 ## Geprüft
-- Kapitel im Browser ganz durchgespielt, hochkant als Wächterin und quer als Arkanistin: je zwölf Läufe, keine Niederlage, Neuladen mitten im Kapitel und mitten im Lauf (`e2e/kapitellauf.mjs --kapitel skychain`).
+- Kapitel im Browser ganz durchgespielt, hochkant mit dem Wächter und quer mit dem Arkanisten: je zwölf Läufe, keine Niederlage, Neuladen mitten im Kapitel und mitten im Lauf (`e2e/kapitellauf.mjs --kapitel skychain`).
 - Freier Aufstieg bis 15 Glieder hochkant und Kette des Tages bis 10 Glieder quer (`--aufstieg`), beide mit Heimkehr und Abrechnung.
 - Alle 13 Orte und alle 14 Aufgaben als Bild angesehen, eine Mitschrift ganz gelesen.
 - Über den echten Dienst: Frauke, Brannocs Aufstieg und Arnulf, jeweils mit Beitritt mitten im Lauf und Neuladen, mit einem Spieler, der geht, und zu viert mit abgerissener Leitung (`e2e/kapitel-gemeinsam.mjs`).
+- Freier Aufstieg zu zweit über den Dienst: Beitritt nach zwei Gliedern, gemeinsame Wahl am Rastplatz, Heimkehr mit je eigener Höhe (`e2e/kette-zuzweit.mjs`).
 - 683 Karten sind im Dienst und im Browser gleich (`e2e/karten-gleich.mjs`).
 
 ## Offen

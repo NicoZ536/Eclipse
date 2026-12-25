@@ -52,7 +52,7 @@ export function updateClimb(w: World, dt: number) {
   const m = mem(w), c = w.state.run.climb!, r = room(w, m.at), here = w.players.filter((p) => w.isAlive(p) && !p.away);
   if (!m.told && c.height === 0 && w.state.time > 3 && w.players.length) { m.told = true; const d = routeOf(c.route); for (const p of w.players) w.toast(p.id, `${d.name}: ${tasksOf({ route: d })}. Lohn am Amboss: ${PRIZES[d.prize]}.`, 'info'); }
   if (m.phase === 'walk') {
-    if (c.rest && here.length && here.some((p) => !inRoom(room(w, m.at - 1), p, 1.5))) c.rest = false;
+    if (c.rest && here.length && here.some((p) => { const b = room(w, m.at - 1); return !inRoom(b, p, 1.5) && dist(p.x, p.z, r.x, r.z) < dist(b.x, b.z, r.x, r.z); /* nach vorn, nicht noch am Eingang */ })) c.rest = false;
     if (kindAt(r.id) === 'rest') { if (here.some((p) => inRoom(r, p, -2))) arrive(w, r); } else if (here.some((p) => inRoom(r, p, -r.r * 0.4))) begin(w, r);
   } else if (m.phase === 'fight') {
     pulling(w, r); if (m.task === 'heat' && !m.fought) updateHeat(w, r, m.heat); if (m.beat && !m.fought) working(w, r, m.beat, dt);
