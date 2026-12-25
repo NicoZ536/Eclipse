@@ -28,7 +28,7 @@ async function open(region, q, lie, party) {
 }
 async function shoot(page, scene) {
   await page.evaluate(() => { window.__post = __dev.render.post; __post.render = () => {}; }); await page.evaluate(SCENES[scene]);
-  return page.evaluate((f) => { delete __post.render; __dev.step(2, 1 / 30); return { url: document.getElementById('game').toDataURL('image/png'), size: new Function(`return (${f})()`)() }; }, read.toString());
+  return page.evaluate((f) => { delete __post.render; /* beim Rechnen ohne Bild kennen die Figuren die Kamera nicht: erst ihr Netz wählen lassen, sonst zählt das zu feine mit */ __dev.figure.blend.time = 1e-9; __dev.step(3, 1e-6); __dev.step(2, 1 / 30); return { url: document.getElementById('game').toDataURL('image/png'), size: new Function(`return (${f})()`)() }; }, read.toString());
 }
 for (const region of regions) for (const q of tiers) for (const scene of want) {
   if (scene !== 'ruhe' && region === 'hub') continue; const rows = {};

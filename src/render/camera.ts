@@ -53,10 +53,10 @@ export class CameraRig {
   /** Beim Lesen fährt sie gerade vor das Holzschild: Weg 0..1, ob es gilt, Ort und Blickrichtung des Schilds */ private study = 0; private studies = false; private sign = new THREE.Vector3(); private from = new THREE.Vector3(); private to = new THREE.Vector3(); /** 0..1: Die Kater sind da, das Bild macht ihnen Platz */ private join = 0; private joins = 0; /** s, seit alle im Bild sind: Hochkant rückt sie danach wieder näher */ private held = 0;
   /** Um so viel weiter weg als quer; in der Nahaufnahme gilt das nicht */ get stand() { return standNow(this.cam.aspect); }
   /**
-   * Abstand der Kamera. Hochkant steht sie so weit weg, dass Figuren gleich groß sind wie quer (`standOff`). Boss und Gefährten schieben sie dort weniger weit hinaus: Bei der größten
-   * Weite (0,88) sind es wie bisher 2,82 Grundabstände, darüber hinaus würde der Held auf dem schmalen Bild zu klein.
+   * Abstand der Kamera. Hochkant steht sie so weit weg, dass Figuren gleich groß sind wie quer (`standOff`). Das zeigt schon mehr als der frühere Ausschnitt zu viert; Boss und
+   * Gefährten schieben sie darum erst weiter hinaus, wenn ihr Zug (`wide`) auch den früheren Grundabstand (1,5) darüber hinaus brächte. So bleibt der Held auf dem schmalen Bild groß genug.
    */
-  private away(wide: number) { const asp = this.cam.aspect, k = standOff(asp), near = k > 1 ? Math.min(1.5, (1.25 / asp) ** 0.55) : 1; return 21 * this.vzoom * (k > 1 ? k + Math.max(0, near * 1.88 - k) * (wide / 0.88) : 1 + wide) * (1 - 0.25 * this.cosy); }
+  private away(wide: number) { const asp = this.cam.aspect, k = standOff(asp), near = k > 1 ? Math.min(1.5, (1.25 / asp) ** 0.55) : 1; return 21 * this.vzoom * Math.max(k, near * (1 + wide)) * (1 - 0.25 * this.cosy); }
   update(s: GameSession | null, dt: number) {
     this.t += dt; const { a, b, pull, rest, own } = this, me = s ? viewActor(s) : undefined; let wide = 0;
     if (s && me) {
