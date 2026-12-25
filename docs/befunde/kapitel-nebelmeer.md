@@ -55,16 +55,24 @@ Menschenzeit aus Botminuten nach `tests/human.ts`, mit Helden, die bis Etappe 5 
 | Wohin das Wasser fließt | 5,5 bis 6,7 | 6 | 8,5 |
 
 - **Kapitel gesamt:** 15 Läufe dauern je nach Klasse 1 Stunde 45 bis 2 Stunden 20. Mit 4 Minuten Zuflucht je Lauf sind es rund 2 Stunden 45 bis 3 Stunden 20.
-- **Niederlagen:** In 68 Läufen allein ging einer verloren, beim dritten Feuer mit dem Seelenrufer. Danach heilt der Laternenkreis dort langsam. In vier Läufen mit dieser Fassung verlor der Seelenrufer noch einen, allein gegen einen starken letzten Gegner. Zu zweit und zu viert gab es keine Niederlage.
-- **Darstellung:** höchstens 56 Zeichenaufrufe und 135.000 Dreiecke im ganzen Kapitel, bei niedriger Qualität im Handyformat. Die Grenzen sind 150 und 250.000.
+- **Niederlagen:** In 68 Läufen allein ging einer verloren, beim dritten Feuer mit dem Seelenrufer. Darum heilt der Laternenkreis dort jetzt langsam. In vier Läufen mit dieser Fassung verlor der Seelenrufer noch einen, allein gegen einen starken letzten Gegner. Zu zweit und zu viert gab es keine Niederlage.
+- **Darstellung:** höchstens 72 Zeichenaufrufe und 156.000 Dreiecke im ganzen Kapitel, bei niedriger Qualität im Handyformat. Die Grenzen sind 150 und 250.000.
 - **Kartenhelfer:** 413,8 kB statt 441,7 kB (erlaubt: 430). Er enthält jetzt auch die Regeln der Aufträge nicht mehr, die er nie braucht (`tools/bau.ts`, `withoutRules`).
 
 ## Geprüft
-@@GEPRUEFT@@
+- Kapitel im Browser ganz durchgespielt: hochkant mit Wächter und Schattenläufer, quer mit Arkanist. Je 15 Läufe, keine Niederlage, Neuladen mitten im Kapitel und mitten im Lauf (`e2e/kapitellauf.mjs --kapitel mistsea`).
+- Von allen 17 Aufträgen den Höhepunkt als Bild angesehen, hoch und quer (`e2e/hoehepunkte.mjs`), dazu jede Gefahr auf dem Wasser (`--fahrt`), Runas Deck und die Heimkehr am Steg (`e2e/runa.mjs`).
+- Eine Mitschrift ganz gelesen, dabei die Widersprüche unten gefunden.
+- Über den echten Dienst: `sea_pilot`, `sea_bells` und `sea_runa`, jeweils mit Beitritt mitten im Lauf und Neuladen, mit einem Gastgeber, der geht, und zu viert mit abgerissener Leitung. Keine Befunde (`e2e/kapitel-gemeinsam.mjs`).
+- Runas Schluss auf zwei echten Geräten angesehen (`--nur sea_runa --fall bild`).
+- Mit `VITE_ETAPPEN=5` ist vom Kapitel nichts zu sehen, und ein Spielstand, der es schon kennt, behält seinen Fortschritt (`tests/stages.sea.off.test.ts`, `tests/stages.positions.test.ts`). Alle 484 Karten der freigegebenen Etappen sind bitgleich zur Grundlage.
+- Neue Tests: `tests/chapter.sea.test.ts`, `tests/chapter.sea.legs.test.ts`, `tests/sea.finale.test.ts`. Die ganze Testreihe läuft in der CI des Zweigs.
 
 ## Funde
 - **Gefahren auf dem Wasser waren unsichtbar.** Sie wurden in der Höhe des Meeresgrunds gezeichnet. Jetzt liegen sie auf dem Wasser.
-- **Runas Schlussgespräch lief ohne Runa:** Sie löste sich drei Sekunden nach dem Kampf auf. Jetzt bleibt sie knien, bis alle gehen.
+- **Runas Schlussgespräch lief ohne Runa:** Sie löste sich drei Sekunden nach dem Kampf auf. Jetzt bleibt sie knien, bis alle gehen. In der Gruppe zählt jedes Gerät diese Zeit selbst, dort fehlte sie deshalb noch. Auch das ist behoben und auf zwei Geräten angesehen.
+- **Der Wegweiser sprang** im Nebel zwischen Laterne und Gegner hin und her. Er bleibt jetzt bei einer Laterne.
+- **Ein Höhepunkt fiel manchmal aus:** In „Einmal nicht nur Hering“ gab es auf dem Heimweg nicht immer einen letzten Kampf, und dann blieb Onnos Bratpfanne in der Tasche. Jetzt hängt sie am ganzen Heimweg. Die übrigen Höhepunkte kamen in allen gewonnenen von je sechs Läufen.
 - **Texte, die sich widersprachen:** Runas letzter Kampfsatz nahm das Schlussgespräch vorweg, Sönke sagte, seine Söhne kämen nie wieder, obwohl ihre Lichter ihn am Ende abholen, und Swantje stellte sich nach dem Kapitel noch einmal vor.
 - **Karte „mistsea 23“:** @@KARTE@@
 

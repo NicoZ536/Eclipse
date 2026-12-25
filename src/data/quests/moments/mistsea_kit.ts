@@ -42,11 +42,11 @@ export function wash(w: World, r: Room, dir: number, share: number) {
 }
 /** Rund um den vordersten Helden: Schauplatz auf der Flucht */
 export const around = (w: World): Room => { const h = up(w)[0] ?? w.players[0] ?? { x: 0, z: 0 }; return { x: h.x, z: h.z, r: 12, id: -1 }; };
-export interface Show { room(w: World): Room; /** läuft auf der Flucht nach dem letzten Ziel statt in einem Kampf */ flight?: boolean; /** so lange nach Beginn des Kampfs, s: Erst die Meldung davor lesen lassen */ hush?: number; text: string; begin?(w: World, r: Room, m: MomentMem): void; tick?(w: World, r: Room, dt: number, m: MomentMem): void; end?(w: World, r: Room, m: MomentMem): void }
+export interface Show { room(w: World): Room; /** läuft auf der Flucht nach dem letzten Ziel statt in einem Kampf */ flight?: boolean; /** läuft nach dem letzten Ziel auf dem ganzen Heimweg, sobald Gegner nahe sind: Am Ende eines Geleits wartet nicht immer ein Kampf */ homeward?: boolean; /** so lange nach Beginn des Kampfs, s: Erst die Meldung davor lesen lassen */ hush?: number; text: string; begin?(w: World, r: Room, m: MomentMem): void; tick?(w: World, r: Room, dt: number, m: MomentMem): void; end?(w: World, r: Room, m: MomentMem): void }
 /** Läuft während des letzten Kampfs und räumt danach auf. Auf dem Weg dorthin gelten die Gefahren der Bootsstrecken. */
 export const show = (quest: string, d: Show) => addMoment(quest, { always(w, dt, m) {
-  sailing(quest, w, dt, m); const r = d.room(w), q = questOf(w), on = d.flight ? w.mem.chase !== undefined && !q.complete : q.done >= q.need && !!fightIn(w, r.id)?.active; if (m.show) { if (!on) { m.show = false; d.end?.(w, r, m); } else d.tick?.(w, r, dt, m); return; }
-  if (!on || m.show === false || (!d.flight && !swamped(w, r)) || (m.hush = (m.hush ?? d.hush ?? 2.5) - dt) > 0) return; m.show = true; say(w, d.text, 'epic'); d.begin?.(w, r, m);
+  sailing(quest, w, dt, m); const r = d.room(w), q = questOf(w), on = d.flight ? w.mem.chase !== undefined && !q.complete : d.homeward ? q.done >= q.need && !q.complete : q.done >= q.need && !!fightIn(w, r.id)?.active; if (m.show) { if (!on) { m.show = false; d.end?.(w, r, m); } else d.tick?.(w, r, dt, m); return; }
+  if (!on || m.show === false || (!d.flight && !swamped(w, r, d.homeward ? 1 : 2)) || (m.hush = (m.hush ?? d.hush ?? 2.5) - dt) > 0) return; m.show = true; say(w, d.text, 'epic'); d.begin?.(w, r, m);
 } });
 /** Benannter Gegner im letzten Raum, sobald er nur noch so viel Leben hat */
 export const cornered = (w: World, defId: string, share: number, r: Room): Actor | null => w.state.actors.find((a) => (a.defId === defId || a.mem.named === defId) && !a.dead && a.hp <= a.stats.maxHp * share && !a.boss?.transition && dist(a.x, a.z, r.x, r.z) < r.r + 2) ?? null;

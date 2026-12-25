@@ -88,7 +88,7 @@ show('sea_bottles', {
 
 /** Onno reicht es. Er holt die Bratpfanne heraus. */
 show('sea_dill', {
-  room: endRoom, text: 'Onno reicht es. Er holt die Bratpfanne heraus: „In meiner Küche wird nicht gehauen! Außer von mir!“',
+  room: ahead, homeward: true, hush: 3, text: 'Onno reicht es. Er holt die Bratpfanne heraus: „In meiner Küche wird nicht gehauen! Außer von mir!“',
   tick(w, r, dt, m) { const o = w.actor(w.mem.escort?.id ?? 0); if (!o || o.dead || !every(m, 'pan', dt, 2.6, 0.5)) return; const l = awake(w, r).sort((a, b) => dist(a.x, a.z, o.x, o.z) - dist(b.x, b.z, o.x, o.z)), e = l[0]; if (!e || dist(e.x, e.z, o.x, o.z) > 5) return; const d = angleTo(o.x, o.z, e.x, e.z); o.facing = d; fx(w, e, 'bell_ring', 'physical', 3); shake(w, e, 0.35); for (const x of l) if (dist(x.x, x.z, e.x, e.z) < 2) knockOver(w, x, 0.3, 'physical', d, 5.5, 2.2); },
 });
 
