@@ -74,7 +74,7 @@ Menschenzeit aus Botminuten nach `tests/human.ts`, mit Helden, die bis Etappe 5 
 - **Der Wegweiser sprang** im Nebel zwischen Laterne und Gegner hin und her. Er bleibt jetzt bei einer Laterne.
 - **Ein Höhepunkt fiel manchmal aus:** In „Einmal nicht nur Hering“ gab es auf dem Heimweg nicht immer einen letzten Kampf, und dann blieb Onnos Bratpfanne in der Tasche. Jetzt hängt sie am ganzen Heimweg. Die übrigen Höhepunkte kamen in allen gewonnenen von je sechs Läufen.
 - **Texte, die sich widersprachen:** Runas letzter Kampfsatz nahm das Schlussgespräch vorweg, Sönke sagte, seine Söhne kämen nie wieder, obwohl ihre Lichter ihn am Ende abholen, und Swantje stellte sich nach dem Kapitel noch einmal vor.
-- **Karte „mistsea 23“:** @@KARTE@@
+- **Karte „mistsea 23“:** Hier fehlten im Browser manchmal drei Kisten, und eine vierte stand 12 cm daneben. Es ist ein Fehler von Chromium 153, der Version in der CI: In den Versuchen traf er etwa jeden zwölften frischen Browser, ohne dessen Übersetzer Maglev in 16 Läufen keinen. Mitschriften an jeder Stelle, die etwas entfernt, führten zur Schutzzone der Sandbänke (`gen/sea/index.ts`, `bar`). Eine verschachtelte Abfrage hielt dort Kisten für zu nah am Weg, die 13 bis 98 m entfernt standen. Sie ist jetzt eine schlichte Schleife mit demselben Ergebnis. Die Gegenprobe in der CI läuft noch. Zwei Umbauten an anderen Stellen halfen nicht und sind zurückgenommen.
 
 ## Offen
 - **Klänge:** Das Kapitel nutzt vorhandene Klänge, die Wünsche stehen in `docs/INHALTE.md`, Abschnitt 6.
