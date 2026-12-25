@@ -35,7 +35,7 @@ export const HUNTS: Site[] = [
   draw('citadel', 'watcher', { place: 'Auf den Wachtürmen', w: 128, h: 174, start: 'S', marks: 'A C E', end: 'E', links: LINE,
     nodes: { S: ['start', 22, 22, 10], A: ['key', 60, 30, 12], B: ['fight', 96, 46, 10], C: ['key', 84, 88, 14], D: ['fight', 40, 102, 10], E: ['key', 56, 146, 16] } }, 'straight'),
   // Krankensäle links und rechts eines Innenhofs, der Schlafsaal liegt am Ende
-  draw('sanctum', 'surgeon', { place: 'Im alten Lazarett', w: 146, h: 146, start: 'S', marks: 'A C E', end: 'E', links: LINE,
+  draw('sanctum', 'surgeon', { place: 'In Doktor Veits Pflegehof', w: 146, h: 146, start: 'S', marks: 'A C E', end: 'E', links: LINE,
     nodes: { S: ['start', 72, 74, 10], A: ['key', 108, 88, 12], B: ['fight', 124, 48, 10], C: ['key', 84, 26, 14], D: ['fight', 40, 32, 10], E: ['key', 26, 82, 15] } }, 'straight'),
   // Zwei gleiche Flügel, wie an einer Achse gespiegelt
   draw('citadel', 'twins', { place: 'Im Spiegelflügel', w: 166, h: 128, start: 'S', marks: 'A C E', end: 'E', links: LINE,

@@ -46,7 +46,7 @@ Innerhalb einer Reihe ist die Wahl frei. Der zwölfte Zettel hängt von Anfang a
 | Imke | An den Kettenflößen | Flut, Strudel, Kristalle | zieht rutschige Bahnen | **Ankerknoten:** Heilung je geräumtem Raum |
 | Bodo | An der alten Zugstrecke | Loren, Zugkette, Steinschlag | peitscht mit beiden Ketten | **Offene Schelle:** mehr Rüstung |
 | Selma | Auf den Wachtürmen | Späher, Fallgitter, Steinschlag | schießt im Laufen, streut Krähenfüße | **Fernrohrlinse:** mehr kritische Treffer |
-| Veit | Im alten Lazarett | Krüge, Arzneiregale, Sporen | verbindet sich, bis man ihn trifft | **Leere Flasche:** ein Trank mehr |
+| Veit | In Doktor Veits Pflegehof | Krüge, Arzneiregale, Sporen | verbindet sich, bis man ihn trifft | **Leere Flasche:** ein Trank mehr |
 | Hanno | Im Spiegelflügel | echter Bote, Schleier, Spiegel | wirft Scherben und Trugbilder | **Halbe Maske:** kürzere Abklingzeiten |
 | Ottmar | In den vollen Vorratskellern | Feuerschalen, Aufzug, Fässer | verliert Würste (heilen) und Kisten | **Vierter Pelz:** mehr Leben |
 | Jorid | Am Waldrand, wo die Kette lag | Stein, Winde, Feldwebel | – | – |
