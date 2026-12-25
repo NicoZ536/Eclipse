@@ -66,7 +66,14 @@ float figLines(float lt) {
   float h = engLine(c, fw, (.15 * mid + .33 * low) * (.55 + .9 * v) * mix(1., .58, met)) * mix(smoothstep(.30, .52, v + .45 * mid - .2), 1., smoothstep(.02, .3, low));
   float e = dot(p, b), deep = smoothstep(.18, .02, lt); return max(h, engLine(e, fwidth(e), .26 * deep * (.5 + v)));
 }
-float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * .85 - .06) : figLines(lt); }
+// Fell: Haare längs der Wuchsrichtung in drei Breiten; jede verschwindet, bevor sie schmaler als ein Bildpunkt wird
+float figFur(vec2 p) {
+  float w = fwidth(p.y), c = p.y + .0008 * sin(p.x * 60. + p.y * 25.), f = 0.;
+  f += (fn3(vec3(p.x * 45., c * 260., 2.)) - .5) * .30 * smoothstep(1., .45, w * 260.);
+  f += (fn3(vec3(p.x * 90. + 5., c * 640., 6.)) - .5) * .42 * smoothstep(1., .45, w * 640.);
+  return f + (fn3(vec3(p.x * 170. + 9., c * 1500., 9.)) - .5) * .40 * smoothstep(1., .45, w * 1500.);
+}
+float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * (vStip > 2.5 ? .5 : .85) - .06) : figLines(lt); }
 `;
   s.fragmentShader = 'varying float vSmall; varying float vStip;\n' + s.fragmentShader.replace('* uLinePx)', '* uLinePx * (1. + 1.2 * vSmall))')
     .replace('float ink = engHatch(tone) * uHatch * uEngHatch;', 'float ink = mix(figInk(tone, lt), smoothstep(.45, 1., 1. - tone) * .4, vSmall * .9) * uHatch * uEngHatch;')
@@ -93,6 +100,7 @@ float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1.
       // Tonwerte für den Stich: gebackene Verschattung wird Schraffur, Metall bekommt harte Glanzbänder aus Papierweiß
       vec3 fN = normalize(vNormal), fV = normalize(vViewPosition), upV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
       diffuseColor.rgb *= 1. - .8 * vMatl.z; // Leuchtendes trägt seine Farbe über die Emission, sonst bleicht es aus
+      if (vStip > 2.5) { float fu = figFur(vEngPos.xy); diffuseColor.rgb *= 1. + fu * mix(2., .34, smoothstep(.015, .12, dot(diffuseColor.rgb, vec3(.3, .59, .11)))); diffuseColor.rgb += vec3(.034, .038, .05) * smoothstep(.15, .9, dot(fN, upV)) * clamp(.7 + 1.6 * fu, 0., 1.6); } // dunkles Fell glänzt oben blaugrau
       vec3 alb0 = diffuseColor.rgb; float ry = dot(reflect(-fV, fN), upV), band = smoothstep(.12, .5, ry) * (1. - .75 * smoothstep(.72, .92, ry)) + .8 * smoothstep(.95, .985, ry);
       float form = vMatl.y * 1.4 * mix(1., .62 + 1.0 * band, vMatl.x * (.75 - .45 * vSmall));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * (.5 - .3 * vSmall)); // klein im Bild: ruhige Fläche statt Flecken
