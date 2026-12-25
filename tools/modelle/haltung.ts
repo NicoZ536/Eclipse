@@ -4,7 +4,7 @@ import { ARM_OUT, Rig } from '../../src/render/figures/core/rig';
 import type { Settings, Vec3 } from './angaben';
 import type { Weights } from './gewichte';
 
-interface Joint { rest: Vector3; posed: Vector3; /** Drehung Ruhe → Modell */ turn: Quaternion; /** Richtung in der Ruhe und Verhältnis der Längen Ruhe : Modell */ along: Vector3; stretch: number }
+export interface Joint { rest: Vector3; posed: Vector3; /** Drehung Ruhe → Modell */ turn: Quaternion; /** Richtung in der Ruhe und Verhältnis der Längen Ruhe : Modell */ along: Vector3; stretch: number; /** Lage im Bauplan und Länge Modell : Bauplan, wenn das Skelett sich dem Modell anpasst */ old?: Vector3; grow?: number; /** Größe bewegter Teile gegen den Bauplan */ size?: number }
 export interface Pose { rig: Rig; joints: Joint[] | null }
 
 const at = (rig: Rig, i: number) => new Vector3(rig.pos[i * 3], rig.pos[i * 3 + 1], rig.pos[i * 3 + 2]);

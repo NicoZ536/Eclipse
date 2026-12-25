@@ -1,5 +1,5 @@
 /** Arbeitsnetz des Umwandlers: verschweißte Punkte, Dreiecke und was an ihnen hängt. */
-import type { Soup } from './glb';
+import { SLOTS, strongest, type Soup } from './glb';
 
 export interface Mesh { /** Lage je Punkt */ P: Float64Array; /** drei Punkte je Dreieck */ T: Uint32Array }
 /** Verschweißt Ecken am selben Ort (Raster `step`) und lässt entartete und doppelte Dreiecke weg; `keep` nennt die Dreiecke der Vorlage. */
@@ -71,20 +71,21 @@ export function refine(s: Soup, split: (s: Soup, face: number) => boolean, longe
     const edge = (i: number, j: number) => { const a = key(i), b = key(j); return a < b ? `${a}|${b}` : `${b}|${a}`; }, size = (i: number, j: number) => Math.hypot(P[i * 3]! - P[j * 3]!, P[i * 3 + 1]! - P[j * 3 + 1]!, P[i * 3 + 2]! - P[j * 3 + 2]!);
     for (let f = 0; f < n; f++) { const i = f * 3; if (Math.max(size(i, i + 1), size(i + 1, i + 2), size(i + 2, i)) <= longest || !split(s, f)) continue; for (const [a, b] of [[i, i + 1], [i + 1, i + 2], [i + 2, i]] as const) if (size(a, b) > longest) cut.add(edge(a, b)); }
     if (!cut.size || n + cut.size * 2 > most) return s;
-    const position: number[] = [], uv: number[] = [], tone: number[] = [], material: number[] = [];
-    type Corner = { p: number[]; t: number[]; c: number[] };
-    const corner = (i: number): Corner => ({ p: [P[i * 3]!, P[i * 3 + 1]!, P[i * 3 + 2]!], t: [s.uv[i * 2]!, s.uv[i * 2 + 1]!], c: [s.tone[i * 3]!, s.tone[i * 3 + 1]!, s.tone[i * 3 + 2]!] });
-    const middle = (a: Corner, b: Corner): Corner => { const half = (x: number[], y: number[]) => x.map((v, k) => (v + y[k]!) / 2); return { p: half(a.p, b.p), t: half(a.t, b.t), c: half(a.c, b.c) }; };
+    const position: number[] = [], uv: number[] = [], tone: number[] = [], material: number[] = [], joints: number[] = [], shares: number[] = [];
+    type Corner = { p: number[]; t: number[]; c: number[]; /** Knochen und Gewichte */ s: [number, number][] };
+    const skinAt = (i: number): Corner['s'] => (s.skin ? Array.from({ length: SLOTS }, (_, k): [number, number] => [s.skin!.index[i * SLOTS + k]!, s.skin!.weight[i * SLOTS + k]!]).filter(([, w]) => w > 0) : []);
+    const corner = (i: number): Corner => ({ p: [P[i * 3]!, P[i * 3 + 1]!, P[i * 3 + 2]!], t: [s.uv[i * 2]!, s.uv[i * 2 + 1]!], c: [s.tone[i * 3]!, s.tone[i * 3 + 1]!, s.tone[i * 3 + 2]!], s: skinAt(i) });
+    const middle = (a: Corner, b: Corner): Corner => { const half = (x: number[], y: number[]) => x.map((v, k) => (v + y[k]!) / 2); return { p: half(a.p, b.p), t: half(a.t, b.t), c: half(a.c, b.c), s: strongest([...a.s, ...b.s].map(([j, w]) => [j, w / 2])) }; };
     for (let f = 0; f < n; f++) {
       const i = f * 3, c = [corner(i), corner(i + 1), corner(i + 2)] as const, m = [cut.has(edge(i, i + 1)), cut.has(edge(i + 1, i + 2)), cut.has(edge(i + 2, i))].map((yes, k) => (yes ? middle(c[k]!, c[(k + 1) % 3]!) : null));
-      const put = (...tri: Corner[]) => { for (const q of tri) { position.push(...q.p); uv.push(...q.t); tone.push(...q.c); } material.push(s.material[f]!); };
+      const put = (...tri: Corner[]) => { for (const q of tri) { position.push(...q.p); uv.push(...q.t); tone.push(...q.c); if (s.skin) for (let k = 0; k < SLOTS; k++) { joints.push(q.s[k]?.[0] ?? 0); shares.push(q.s[k]?.[1] ?? 0); } } material.push(s.material[f]!); };
       const count = m.filter(Boolean).length;
       if (!count) put(...c);
       else if (count === 3) { put(c[0], m[0]!, m[2]!); put(c[1], m[1]!, m[0]!); put(c[2], m[2]!, m[1]!); put(m[0]!, m[1]!, m[2]!); }
       else if (count === 1) { const k = m.findIndex(Boolean), a = c[k]!, b = c[(k + 1) % 3]!, d = c[(k + 2) % 3]!; put(a, m[k]!, d); put(m[k]!, b, d); }
       else { const k = m.findIndex((q) => !q), a = c[k]!, b = c[(k + 1) % 3]!, d = c[(k + 2) % 3]!, bd = m[(k + 1) % 3]!, da = m[(k + 2) % 3]!; put(d, da, bd); put(a, b, bd); put(a, bd, da); }
     }
-    s = { ...s, position: Float64Array.from(position), uv: Float32Array.from(uv), tone: Float32Array.from(tone), material: Uint16Array.from(material) };
+    s = { ...s, position: Float64Array.from(position), uv: Float32Array.from(uv), tone: Float32Array.from(tone), material: Uint16Array.from(material), ...(s.skin ? { skin: { index: Uint16Array.from(joints), weight: Float32Array.from(shares) } } : {}) };
   }
   return s;
 }

@@ -58,6 +58,13 @@ export function looseParts(mesh: Mesh, old: Skinned, names: readonly string[], r
   }
   return out;
 }
+/** Ein getrenntes Stück (Strahlenkranz, Schild) bewegt sich ganz oder gar nicht: Liegt ein gutes Drittel davon an einem bewegten Teil, gehört ihm alles. */
+export function wholePieces(mesh: Mesh, parts: Int32Array): Int32Array {
+  const { of, count } = pieces(mesh), votes = Array.from({ length: count }, () => new Map<number, number>()), total = new Int32Array(count);
+  of.forEach((p, v) => { total[p]!++; if (parts[v]! >= 0) votes[p]!.set(parts[v]!, (votes[p]!.get(parts[v]!) ?? 0) + 1); });
+  const winner = votes.map((l, p) => { const [bone, n] = [...l].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0] ?? [-1, 0]; return n > total[p]! * 0.35 ? bone : -1; });
+  return parts.map((b, v) => (winner[of[v]!]! >= 0 ? winner[of[v]!]! : b));
+}
 /** `cape*` meint alle Namen mit diesem Anfang */
 export const matches = (pattern: string, name: string) => (pattern.endsWith('*') ? name.startsWith(pattern.slice(0, -1)) : name === pattern);
 
@@ -162,25 +169,28 @@ export function bind(mesh: Mesh, rig: Rig, bones: Bone[], allowed: (point: numbe
     for (let i = 0; i < m; i++) W[v * m + i]! /= sum;
   }
   soften(mesh, W, m); stiffen(mesh, W, m);
-  // Höchstens vier Knochen je Punkt
-  const index = new Uint8Array(n * 4), weight = new Float32Array(n * 4);
+  return { ...capped(W, n, bones.map((b) => b.id)), solid };
+}
+/** Höchstens vier Knochen je Punkt; `ids` = Nummer im Skelett je Spalte der Tafel */
+export function capped(W: Float64Array, n: number, ids: readonly number[]): Weights {
+  const m = ids.length, index = new Uint8Array(n * 4), weight = new Float32Array(n * 4);
   for (let v = 0; v < n; v++) {
     const l = Array.from({ length: m }, (_, i) => i).filter((i) => W[v * m + i]! > 0.05).sort((a, b) => W[v * m + b]! - W[v * m + a]! || a - b).slice(0, 4), sum = l.reduce((s, i) => s + W[v * m + i]!, 0);
-    l.forEach((i, k) => { index[v * 4 + k] = bones[i]!.id; weight[v * 4 + k] = W[v * m + i]! / sum; });
+    l.forEach((i, k) => { index[v * 4 + k] = ids[i]!; weight[v * 4 + k] = W[v * m + i]! / sum; });
   }
-  return { index, weight, solid };
+  return { index, weight };
 }
 /** glättet über die Kanten, damit Gelenke rund knicken */
-function soften({ P, T }: Mesh, W: Float64Array, m: number) {
+export function soften({ P, T }: Mesh, W: Float64Array, m: number, rounds = 3) {
   const n = P.length / 3;
-  for (let round = 0; round < 3; round++) {
+  for (let round = 0; round < rounds; round++) {
     const sum = Float64Array.from(W), hits = new Float64Array(n).fill(1);
     for (let i = 0; i < T.length; i++) { const a = T[i]!, b = T[i % 3 === 2 ? i - 2 : i + 1]!; hits[a]! += 0.5; hits[b]! += 0.5; for (let k = 0; k < m; k++) { sum[a * m + k]! += W[b * m + k]! * 0.5; sum[b * m + k]! += W[a * m + k]! * 0.5; } }
     for (let v = 0; v < n; v++) for (let k = 0; k < m; k++) W[v * m + k] = sum[v * m + k]! / hits[v]!;
   }
 }
 /** Lose Kleinteile bekommen überall dasselbe Gewicht */
-function stiffen(mesh: Mesh, W: Float64Array, m: number) {
+export function stiffen(mesh: Mesh, W: Float64Array, m: number) {
   const { of, count } = pieces(mesh), members: number[][] = Array.from({ length: count }, () => []); of.forEach((p, v) => members[p]!.push(v));
   const { min, max } = boxOf(mesh.P), small = (max[1] - min[1]) * 0.11;
   for (const l of members) {

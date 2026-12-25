@@ -1,29 +1,33 @@
 /** Der ganze Weg von der GLB zur Modelldatei. Aufruf: node tools/modelle/umwandeln.mjs angaben/<name>.json */
-import { Vector3 } from 'three';
+import { Vector3, type BufferGeometry } from 'three';
+import type { Rig } from '../../src/render/figures/core/rig';
 import { occlusionSteps } from '../../src/render/figures/core/occlusion';
 import { finishSteps } from '../../src/render/figures/core/tables';
+import type { Fit } from '../../src/render/imported/fit';
 import { decodeModel, type Look } from '../../src/render/imported/format';
 import { checkSettings, type Axis, type Settings, type Vec3 } from './angaben';
 import { mixed, paint, toLab, type Painted } from './farben';
-import { readGlb, type Soup } from './glb';
-import { bind, bonesOf, held, loose, looseParts, matches, Solid, type Skinned, type Weights } from './gewichte';
-import { poseOf, toRest } from './haltung';
+import { readGlb, SLOTS, type Soup } from './glb';
+import { bind, bonesOf, held, loose, looseParts, matches, wholePieces, Solid, type Skinned, type Weights } from './gewichte';
+import { poseOf, toRest, type Joint } from './haltung';
 import { boxHatching, figureHatching } from './linien';
+import { onItsSide } from './namen';
 import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './netz';
 import { encodeModel } from './schreiben';
+import { takeOver, type SkeletonReport } from './uebernahme';
 import { stagesOf, type Stage } from './vereinfachen';
 import { templateOf, type Template } from './vorbild';
 
-export interface Report { bytes: number; points: number; /** nah, Spielansicht, fern */ triangles: Vec3; /** Dreiecke der Vorlage */ source: number; colors: string[]; bones: string[]; seconds: number }
+export interface Report { bytes: number; points: number; /** nah, Spielansicht, fern */ triangles: Vec3; /** Dreiecke der Vorlage */ source: number; colors: string[]; bones: string[]; /** nur, wenn die GLB ein Skelett hat und es gilt */ skeleton?: SkeletonReport; seconds: number }
 
 const AXIS: Record<Axis, Vec3> = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] };
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-/** Dreht auf Blick +Z, bringt auf Größe und stellt auf den Boden */
-export function align(P: Float64Array, s: Settings, t: Template): void {
+/** Dreht auf Blick +Z, bringt auf Größe und stellt auf den Boden; `along` (Gelenke) geht jeden Schritt mit */
+export function align(P: Float64Array, s: Settings, t: Template, along?: Float64Array): void {
   const z = AXIS[s.facing ?? '+z'], y = AXIS[s.up ?? '+y'], x = cross(y, z); if (!Math.hypot(...x)) throw new Error('`facing` und `up` liegen auf derselben Achse');
-  const map = (fn: (p: Vec3) => Vec3) => { for (let i = 0; i < P.length; i += 3) P.set(fn([P[i]!, P[i + 1]!, P[i + 2]!]), i); };
-  const along = (p: Vec3, a: Vec3) => p[0] * a[0] + p[1] * a[1] + p[2] * a[2]; map((p) => [along(p, x), along(p, y), along(p, z)]);
+  const map = (fn: (p: Vec3) => Vec3) => { for (const L of along ? [P, along] : [P]) for (let i = 0; i < L.length; i += 3) L.set(fn([L[i]!, L[i + 1]!, L[i + 2]!]), i); };
+  const dot = (p: Vec3, a: Vec3) => p[0] * a[0] + p[1] * a[1] + p[2] * a[2]; map((p) => [dot(p, x), dot(p, y), dot(p, z)]);
   (s.rotate ?? []).forEach((deg, axis) => { const c = Math.cos((deg * Math.PI) / 180), n = Math.sin((deg * Math.PI) / 180), a = (axis + 1) % 3, b = (axis + 2) % 3; if (deg) map((p) => { const q = [...p] as Vec3; q[a] = p[a]! * c - p[b]! * n; q[b] = p[a]! * n + p[b]! * c; return q; }); });
   const old = boxOf(t.geometry.getAttribute('position').array), center = s.center ?? (s.kind === 'figure' ? 'feet' : 'box'), figure = t.figure, floor = figure ? 0 : old.min[1];
   if (center !== 'none' || s.height) { const b = boxOf(P), k = (s.height ?? old.max[1] - floor) / (b.max[1] - b.min[1]); map((p) => [p[0] * k, p[1] * k, p[2] * k]); }
@@ -42,54 +46,64 @@ function feet(P: ArrayLike<number>, low: number, high: number): [number, number]
 
 export async function convert(glb: Uint8Array, settings: Settings): Promise<{ file: Uint8Array; report: Report }> {
   const started = performance.now(), s = checkSettings(settings), template = await templateOf(s);
-  let soup: Soup = await readGlb(glb); const source = soup.material.length; align(soup.position, s, template);
+  let soup: Soup = await readGlb(glb); const source = soup.material.length; align(soup.position, s, template, soup.skeleton?.pos);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);
-  const { keep, ...mesh } = weld(soup.position, tall * 2e-5), kept: Soup = { ...soup, position: pickCorners(soup.position, keep, 3) as Float64Array, uv: pickCorners(soup.uv, keep, 2) as Float32Array, tone: pickCorners(soup.tone, keep, 3) as Float32Array, material: Uint16Array.from(keep, (f) => soup.material[f]!) };
-  const painted = paint(kept, mesh, s), figure = template.figure;
+  const { keep, ...mesh } = weld(soup.position, tall * 2e-5), kept: Soup = { ...soup, position: pickCorners(soup.position, keep, 3), uv: pickCorners(soup.uv, keep, 2), tone: pickCorners(soup.tone, keep, 3), material: Uint16Array.from(keep, (f) => soup.material[f]!), ...(soup.skin ? { skin: { index: pickCorners(soup.skin.index, keep, SLOTS), weight: pickCorners(soup.skin.weight, keep, SLOTS) } } : {}) };
+  const painted = paint(kept, mesh, s); let figure = template.figure, skeleton: SkeletonReport | undefined, fit: Fit | null = null;
   // Figuren an das vorhandene Skelett binden und in dessen Ruhehaltung bringen
-  let bound: (Weights & { solid: Solid }) | null = null, thick = new Map<number, number>();
+  let bound: (Weights & { solid?: Solid }) | null = null, thick = new Map<number, number>();
   if (figure) {
-    const g = template.geometry, old = { position: g.getAttribute('position').array, index: g.getAttribute('skinIndex').array, weight: g.getAttribute('skinWeight').array, count: g.getAttribute('position').count, faces: g.index!.array.slice(0, g.userData.body as number) };
-    const pose = poseOf(figure.rig, s.pose), bones = bonesOf(figure.rig, old, [...template.own, ...(s.without ?? [])], figure.tip); thick = new Map(bones.map((b) => [b.id, b.r]));
-    const posed = pose.joints ? bones.map((b) => { const j = pose.joints![b.id]!, end = b.b.map((v, k) => v - figure.rig.pos[b.id * 3 + k]!); return { ...b, a: j.posed.toArray() as Vec3, b: j.posed.clone().add(j.rest.clone().fromArray(end).applyQuaternion(j.turn)).toArray() as Vec3 }; }) : bones;
-    const parts = looseParts(mesh, posedOld(old, pose.joints), figure.rig.names);
-    bound = bind(mesh, figure.rig, posed, boneRules(mesh, painted, s, bones, parts), Math.max(0.018, tall / 120)); toRest(mesh.P, bound, pose.joints);
+    const g = template.geometry, old = { position: g.getAttribute('position').array, index: ownSides(g, figure.rig), weight: g.getAttribute('skinWeight').array, count: g.getAttribute('position').count, faces: g.index!.array.slice(0, g.userData.body as number) };
+    const cell = Math.max(0.018, tall / 120), bones = bonesOf(figure.rig, old, [...template.own, ...(s.without ?? [])], figure.tip); thick = new Map(bones.map((b) => [b.id, b.r]));
+    const { rig } = figure, partsAt = (joints: readonly Joint[] | null) => looseParts(mesh, posedOld(old, joints), rig.names), partsWhole = (joints: readonly Joint[] | null) => wholePieces(mesh, partsAt(joints));
+    if (kept.skeleton && s.skeleton?.use !== false) {
+      const taken = takeOver(mesh, kept, s, template, old, bones, (joints) => boneRules(mesh, painted, s, bones, partsWhole(joints)), cell);
+      ({ bound, report: skeleton } = taken); fit = taken.fitted.fit; figure = { ...figure, rig: taken.rig };
+    } else {
+      const pose = poseOf(rig, s.pose), posed = pose.joints ? bones.map((b) => { const j = pose.joints![b.id]!, end = b.b.map((v, k) => v - rig.pos[b.id * 3 + k]!); return { ...b, a: j.posed.toArray() as Vec3, b: j.posed.clone().add(j.rest.clone().fromArray(end).applyQuaternion(j.turn)).toArray() as Vec3 }; }) : bones;
+      bound = bind(mesh, rig, posed, boneRules(mesh, painted, s, bones, partsAt(pose.joints)).allowed, cell); toRest(mesh.P, bound, pose.joints);
+    }
   }
   // Kopf und Gesicht vertragen weniger Vereinfachung als der übrige Körper
   const head = figure && bound ? new Set(figure.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' ? [i] : []))) : null, weights = bound, fine = (v: number) => (head && weights && head.has(weights.index[v * 4]!) ? 1.6 : 0);
   const glows = (l: number) => (painted.looks[l]!.glow ?? 0) > 0, dense: Stage = { T: mesh.T, label: painted.label }, size = Math.max(...boxOf(mesh.P).max.map((v, k) => v - boxOf(mesh.P).min[k]!));
   const stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least }, glows, fine);
-  const solid = bound && !s.pose ? bound.solid : new Solid(mesh, Math.max(figure ? 0.018 : 0.006, size / 120));
-  const plain = finishMesh(mesh, stages, painted.looks, s, template, weights, solid, thick), file = encodeModel(plain);
+  const solid = bound?.solid && !s.pose ? bound.solid : new Solid(mesh, Math.max(figure ? 0.018 : 0.006, size / 120));
+  const plain = finishMesh(mesh, stages, painted.looks, s, figure ? { ...template, figure } : template, weights, solid, thick, fit), file = encodeModel(plain);
   const used = plain.head.bones ?? [], count = (l: Uint32Array) => l.length / 3;
-  return { file, report: { bytes: file.length, points: decodeModel(file.slice().buffer).n, triangles: [count(plain.near), count(plain.mid), count(plain.far)], source, colors: painted.looks.map((l) => hex(l.c)), bones: used, seconds: (performance.now() - started) / 1000 } };
+  return { file, report: { bytes: file.length, points: decodeModel(file.slice().buffer).n, triangles: [count(plain.near), count(plain.mid), count(plain.far)], source, colors: painted.looks.map((l) => hex(l.c)), bones: used, ...(skeleton ? { skeleton } : {}), seconds: (performance.now() - started) / 1000 } };
 }
 const hex = (c: readonly number[]) => '#' + c.map((x) => Math.round(255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
 /** Werte je Ecke der Dreiecke `keep` */
-function pickCorners(list: Float64Array | Float32Array, keep: Uint32Array, size: number): Float64Array | Float32Array {
-  const step = size * 3, out = new (list.constructor as new (n: number) => Float64Array)(keep.length * step); keep.forEach((f, i) => out.set(list.subarray(f * step, (f + 1) * step), i * step)); return out;
+function pickCorners<T extends Float64Array | Float32Array | Uint16Array>(list: T, keep: Uint32Array, size: number): T {
+  const step = size * 3, out = new (list.constructor as new (n: number) => T)(keep.length * step); keep.forEach((f, i) => out.set(list.subarray(f * step, (f + 1) * step), i * step)); return out;
+}
+/** Knochen des bisherigen Modells, Beine auf ihrer eigenen Seite */
+function ownSides(g: BufferGeometry, rig: Rig): ArrayLike<number> {
+  const index = g.getAttribute('skinIndex').array, at = g.getAttribute('position'); if (rig.kind !== 'quad') return index;
+  return Uint8Array.from(index, (b, i) => rig.id(onItsSide(rig.names[b]!, at.getX((i / 4) | 0))));
 }
 /** Punkte des bisherigen Modells in der Haltung der GLB, jeder mit seinem Hauptknochen bewegt */
-function posedOld(old: Skinned, joints: ReturnType<typeof poseOf>['joints']): Skinned {
+function posedOld(old: Skinned, joints: readonly Joint[] | null): Skinned {
   if (!joints) return old;
   const position = new Float64Array(old.count * 3), v = new Vector3();
-  for (let i = 0; i < old.count; i++) { const j = joints[old.index[i * 4]!]!; v.fromArray(old.position, i * 3).sub(j.rest).applyQuaternion(j.turn).add(j.posed).toArray(position, i * 3); }
+  for (let i = 0; i < old.count; i++) { const j = joints[old.index[i * 4]!]!; v.fromArray(old.position, i * 3).sub(j.old ?? j.rest).multiplyScalar(j.size ?? 1); v.addScaledVector(j.along, v.dot(j.along) * ((j.grow ?? 1) - 1)).applyQuaternion(j.turn).add(j.posed).toArray(position, i * 3); }
   return { ...old, position };
 }
 /** Knochen, an die ein Punkt laut Angaben darf: Es zählt der Bereich eines anliegenden Dreiecks */
-function boneRules(mesh: Mesh, p: ReturnType<typeof paint>, s: Settings, bones: { id: number; name: string }[], parts: Int32Array): (v: number) => readonly number[] | null {
+function boneRules(mesh: Mesh, p: ReturnType<typeof paint>, s: Settings, bones: { id: number; name: string }[], parts: Int32Array): { allowed: (v: number) => readonly number[] | null; /** verlangt ein Bereich diese Knochen? */ asked: (v: number) => boolean } {
   const lists = (s.areas ?? []).map((a, i) => { if (!a.bones) return null; const l = bones.filter((b) => a.bones!.some((q) => matches(q, b.name))).map((b) => b.id); if (!l.length) throw new Error(`Bereich ${i + 1}: Knochen ${a.bones.join(', ')} gibt es nicht`); return l; });
   const of = new Int32Array(mesh.P.length / 3).fill(-1); mesh.T.forEach((v, i) => { const a = p.looks[p.label[(i / 3) | 0]!]!.area; if (a >= 0 && lists[a]) of[v] = a; });
   // Waffen und bewegte Teile greifen nur, wo das bisherige Modell sie hat oder ein Bereich sie nennt
   const firm = bones.filter((b) => !loose(b.name) && !held(b.name)).map((b) => b.id), single = new Map(bones.map((b) => [b.id, [b.id]]));
-  return (v) => (of[v]! >= 0 ? lists[of[v]!]! : single.get(parts[v]!) ?? firm);
+  return { allowed: (v) => (of[v]! >= 0 ? lists[of[v]!]! : single.get(parts[v]!) ?? firm), asked: (v) => of[v]! >= 0 };
 }
 
 /** Richtungen, die sich um weniger als 30° unterscheiden, teilen sich einen Punkt */
 const SAME = Math.cos((30 * Math.PI) / 180);
 /** Setzt die Punkte zusammen: getrennt, wo Farbe, Feld der Schraffur oder eine Kante wechselt */
-function finishMesh(mesh: Mesh, [near, mid, far]: [Stage, Stage, Stage], looks: Painted['looks'], s: Settings, t: Template, w: Weights | null, solid: Solid, thick: Map<number, number>) {
+function finishMesh(mesh: Mesh, [near, mid, far]: [Stage, Stage, Stage], looks: Painted['looks'], s: Settings, t: Template, w: Weights | null, solid: Solid, thick: Map<number, number>, fit: Fit | null) {
   const figure = t.figure, body: Mesh = { P: mesh.P, T: near.T }, N = faceNormals(body), hatching = figure && w ? figureHatching(body, figure.rig, Int32Array.from({ length: mesh.P.length / 3 }, (_, v) => w.index[v * 4]!), (id) => thick.get(id) ?? 0) : boxHatching(body);
   const crease = Math.cos(((s.crease ?? (figure ? 55 : 40)) * Math.PI) / 180), around: number[][] = Array.from({ length: mesh.P.length / 3 }, () => []); near.T.forEach((v, i) => around[v]!.push((i / 3) | 0));
   /** Richtung an einer Ecke: alle Flächen dieses Punkts, die nicht zu stark abknicken */
@@ -137,7 +151,7 @@ function finishMesh(mesh: Mesh, [near, mid, far]: [Stage, Stage, Stage], looks: 
   const lightest = new Map<number, number>(); point.forEach((v, i) => lightest.set(v, Math.max(lightest.get(v) ?? 0, tone[i]!))); point.forEach((v, i) => { tone[i] = lightest.get(v)!; });
   const ids = w ? [...new Set(point.flatMap((v) => [0, 1, 2, 3].filter((k) => w.weight[v * 4 + k]! > 0).map((k) => w.index[v * 4 + k]!)))].sort((a, b) => a - b) : [], slot = new Map(ids.map((id, i) => [id, i]));
   return {
-    head: { kind: s.kind, looks: styles, crease: Math.round(crease * 1e4) / 1e4, charts: hatching.charts, ...(figure ? { bones: ids.map((id) => figure.rig.names[id]!), rest: ids.flatMap((id) => [0, 1, 2].map((k) => figure.rig.pos[id * 3 + k]!)) } : {}), ...(s.flames ? { flames: s.flames } : {}) },
+    head: { kind: s.kind, looks: styles, crease: Math.round(crease * 1e4) / 1e4, charts: hatching.charts, ...(figure ? { bones: ids.map((id) => figure.rig.names[id]!), rest: ids.flatMap((id) => [0, 1, 2].map((k) => figure.rig.pos[id * 3 + k]!)) } : {}), ...(fit ? { fit } : {}), ...(s.flames ? { flames: s.flames } : {}) },
     place: point, position: P, look: Uint16Array.from(look), shade: tone, thick: radius, near: nearList, mid: midList, far: farList,
     ...(w ? { skinIndex: Uint8Array.from(point.flatMap((v) => [0, 1, 2, 3].map((k) => slot.get(w.index[v * 4 + k]!) ?? 0))), skinWeight: Float32Array.from(point.flatMap((v) => [0, 1, 2, 3].map((k) => w.weight[v * 4 + k]!))) } : {}),
   };

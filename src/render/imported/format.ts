@@ -2,6 +2,8 @@
  * Dateiformat der umgewandelten Modelle (`.bin`), geschrieben von tools/modelle/schreiben.ts. Aufbau: Kennung, Länge der Kopfdaten (JSON), Kopfdaten, dann je Feld Länge und Bytes.
  * Orte tragen Lage, Helligkeit, Dicke und Knochen; Punkte sind Orte mit einer Farbfläche samt Schraffur, denn an Kanten und Farbgrenzen teilen sich mehrere einen Ort. Dazu drei Dreieckslisten (nah, Spielansicht, fern). Orte und Punkte stehen in der Reihenfolge fern, Spielansicht, nah.
  */
+import type { Fit } from './fit';
+
 export const MAGIC = 0x314d4452; // "RDM1"
 /** Feld der Schraffur: Zylinder (Halbmesser `r`) oder Ebene (`r` = 0) am Ursprung `o` mit den Achsen quer, längs und nach außen */
 export interface Chart { o: [number, number, number]; x: [number, number, number]; y: [number, number, number]; z: [number, number, number]; r: number }
@@ -32,7 +34,7 @@ export interface ModelHead {
   /** kleinste Ecke und Schrittweite der Lagen (m) */ origin: [number, number, number]; step: number;
   /** Kosinus des Winkels, ab dem eine Kante hart bleibt */ crease: number;
   looks: Look[]; charts: Chart[];
-  /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[];
+  /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[]; /** eigene Körpermaße des Modells (Figuren mit Skelett aus dem Generator) */ fit?: Fit;
   flames?: Flame[];
 }
 export const FIELDS = ['place', 'position', 'look', 'shade', 'thick', 'bones', 'far', 'mid', 'near'] as const;

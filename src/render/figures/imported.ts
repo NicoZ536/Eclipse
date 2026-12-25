@@ -1,4 +1,4 @@
-/** Figuren, deren Körper aus einer Modelldatei kommt (render/imported). Skelett, Haltung, Bewegungen, Waffe und angelegte Ausrüstung stammen weiter aus dem Bauplan der Figur. */
+/** Figuren, deren Körper aus einer Modelldatei kommt (render/imported). Knochen, Haltung, Bewegungen, Waffe und angelegte Ausrüstung stammen weiter aus dem Bauplan der Figur; nennt die Datei eigene Körpermaße, passt sich das Skelett ihnen an. */
 import type { FigureLook } from '../../contracts/sim';
 import { importedFile, type ImportedModel } from '../imported';
 import { heroTiers, importedName } from '../imported/table';
@@ -28,6 +28,8 @@ export function* buildImported(file: ImportedModel, build: () => FigureModel, de
   const m = withoutBody(brought, build), gear = m.geometry;
   yield;
   try {
+    // Die Ausrüstung zeichnet sich am Bauplan, erst danach nimmt das Skelett die Maße des Modells an
+    if (data.fit) { yield* bakeSteps(gear); make.shiftMesh(gear, make.fitModel(m, data.fit)); }
     const body = yield* make.figureStages(data, m.rig, near, far);
     yield;
     yield* bakeSteps(gear);

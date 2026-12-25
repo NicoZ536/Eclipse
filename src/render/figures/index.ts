@@ -70,7 +70,7 @@ function* shape(id: string, look: FigureLook, detail: number): Steps<FigureModel
 /** Am Stück Gebautes wartet auf keine Datei: Kommt sie später, tauscht das Modell seine Netze, und wer es trägt, zieht nach (RiggedFigure.reshape). */
 function refresh(m: FigureModel, id: string, look: FigureLook, detail: number) {
   const n = finishSteps(shape(id, look, detail)), old = [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry)];
-  Object.assign(m, { geometry: n.geometry, far: n.far, solid: n.solid, limits: n.limits }); for (const g of old) g?.dispose();
+  Object.assign(m, { geometry: n.geometry, far: n.far, solid: n.solid, limits: n.limits, rig: n.rig, quad: n.quad, extra: n.extra, life: n.life }); for (const g of old) g?.dispose();
 }
 /** Wie `figureModel`, aber in Schritten von höchstens etwa einer Millisekunde. */
 export function* figureModelSteps(id: string, look: FigureLook | null, detail = 1): Steps<FigureModel> {

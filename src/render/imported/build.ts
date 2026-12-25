@@ -6,8 +6,10 @@ import type { Rig } from '../figures/core/rig';
 import { noise3, type Paint, type Sculpt, type Skin } from '../figures/core/sculpt';
 import type { Steps } from '../figures/core/tables';
 import { Geo, SURF } from '../geo/Geo';
+import { fitModel, shiftMesh } from './fit';
 import { THICK_STEP, type Look, type MeshData } from './format';
 
+export { fitModel, shiftMesh };
 /** Netzstufe: 0 = nah, 1 = Spielansicht, 2 = fern */
 export type Level = 0 | 1 | 2;
 const byte = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 255);

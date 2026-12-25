@@ -38,11 +38,11 @@ Regeln, damit sich auch einzelne Dinge zurückholen lassen:
 
 ## Ein Modell einbauen
 
-Der Weg ist für Figuren, Gegenstände und Requisiten derselbe: GLB aus dem Generator → Umwandler (`tools/modelle`) → kleine Datei in `src/render/imported/data` → Eintrag in `src/render/imported/table.ts`. Kontur, Schraffur, Licht, Schatten, Netzstufen und Bewegungen kommen vom Spiel.
+Der Weg ist für Figuren, Gegenstände und Requisiten derselbe: GLB aus dem Generator → Umwandler (`tools/modelle`) → kleine Datei in `src/render/imported/data` → Eintrag in `src/render/imported/table.ts`. Kontur, Schraffur, Licht, Schatten, Netzstufen und Bewegungen kommen vom Spiel. Charaktere bekommen das Skelett und die Hautgewichte des Generators, siehe „Skelett aus dem Generator“.
 
 ### Schritt für Schritt
 
-1. GLB außerhalb des Repositorys ablegen (Meshopt darf sein, Draco und KTX2 nicht). GLB-Dateien werden nicht eingecheckt.
+1. Charaktere im Generator riggen und mit Skelett exportieren. GLB außerhalb des Repositorys ablegen (Meshopt darf sein, Draco und KTX2 nicht). GLB-Dateien werden nicht eingecheckt.
 2. Angaben anlegen, zum Beispiel `tools/modelle/angaben/guardian.json`. Der Dateiname wird zum Namen der Modelldatei.
 
    ```json
@@ -57,12 +57,63 @@ Der Weg ist für Figuren, Gegenstände und Requisiten derselbe: GLB aus dem Gene
    }
    ```
 3. Farben der Textur ansehen: `node tools/modelle/umwandeln.mjs tools/modelle/angaben/guardian.json --quelle ~/guardian.glb --farben`
-4. `areas` ergänzen und ohne `--farben` umwandeln. Ausgegeben werden Dreiecke je Stufe, Größe, Farben und benutzte Knochen.
+4. `areas` ergänzen und ohne `--farben` umwandeln. Ausgegeben werden Dreiecke je Stufe, Größe, Farben, benutzte Knochen und was am Skelett fehlt.
 5. In `table.ts` eintragen: `figures: { guardian: 'guardian' }`. **Zurück zum alten Modell:** Eintrag löschen.
 6. Im Spiel ansehen, erst dann abnehmen: `figures.html?id=guardian&view=game&q=medium&outline=depth`, dazu `sheet=run,attack1,attack2,hit,death` für die Bewegungen und ein Bild aus dem laufenden Spiel bei 852 × 393 mit dreifacher Pixeldichte.
 7. `npx vitest run tests/modelle tests/laden.test.ts`, dann ein Commit je Modell mit Angaben, `.bin` und Tabelleneintrag.
 
 Fehlt eine Datei, ist sie beschädigt oder passt ein Knochen nicht, erscheint das bisherige Modell; in der Konsole steht, warum.
+
+### Skelett aus dem Generator
+
+Hat die GLB ein Skelett mit Hautgewichten, übernimmt der Umwandler beides von selbst:
+
+- **Zuordnung:** Die Lage der Ketten entscheidet, welches Glied sie sind, Namen helfen nur (`tools/modelle/namen.ts`). Namenlose Knochen gehören zum Glied, in dessen Kette sie stehen.
+- **Körpermaße:** Das Skelett der Figur nimmt die Längen des Modells an (`fit` in der Modelldatei, `src/render/imported/fit.ts`). Schrittlänge, Fußhöhe und Griffe rechnen danach. Der Name jedes Knochens bleibt.
+- **Mittelnaht:** Linke Punkte hängen nur an linken, rechte nur an rechten Gliedern; dazwischen trägt der Rumpf.
+- **Was das Spiel beisteuert:** Kiefer, Umhang, Haare, bewegte Teile (`x_…`) und Waffen (`wpn…`) bindet der Umwandler weiter selbst, ebenso jedes Glied, das dem Skelett fehlt.
+- Eine GLB ohne Skelett geht den bisherigen Weg.
+
+**Haltung:** Vierbeiner stehen so, wie sie im Spiel stehen sollen, denn diese Haltung wird ihre Grundhaltung. Zweibeiner stehen aufrecht, Arme 25 bis 90° abgespreizt, Handflächen zum Körper oder nach unten. `pose.arms` ist dann überflüssig.
+
+Nach dem Umwandeln steht unter der Zeile mit den Dreiecken zum Beispiel:
+
+```
+  Skelett der GLB: 23 Knochen, 74 % der Punkte daraus; Größe gegen bisher: Rumpf 1,05, Kopf 1,05, Vorderbein 1,05, Hinterbein 1,05
+  FEHLT: Vorderbein links fehlt (im Skelett der GLB gibt es keine Kette dafür). Der Umwandler bindet es selbst.
+  Hinweis: Kette ab „tripo::0_Left_Limb_0“ heißt Vorderbein links, liegt aber als Hinterbein rechts; es zählt die Lage
+```
+
+#### Unvollständiges Rigging nachbessern
+
+1. Zuerst im Generator neu riggen: Das ist oft schneller und immer besser als Handarbeit.
+2. Bleibt etwas übrig, alle Knochen mit Lage (Meter im fertigen Modell: x links, y hoch, z vorn) und Spielknochen auflisten: `… umwandeln.mjs angaben/hund.json --quelle ~/hund.glb --skelett`
+3. In den Angaben eintragen, was nicht stimmt, und erneut umwandeln:
+
+   ```json
+   {
+     "kind": "figure", "id": "ice_hound", "facing": "+x",
+     "skeleton": {
+       "bones": { "bone_14": "backLM", "tripo::Spine_4": "neck" },
+       "own": ["frontR*"]
+     },
+     "pose": { "joints": { "frontLU": [0.15, 0.74, 0.37], "frontLM": [0.15, 0.46, 0.22], "frontLF": [0.16, 0.17, 0.35] } },
+     "without": ["tail*"]
+   }
+   ```
+4. Im Spiel ansehen (`sheet=idle,run,attack1`), vergrößert an Schulter, Hüfte, Knie und Hals.
+
+| Fall | Abhilfe |
+|---|---|
+| Glied fehlt | Es steht gespiegelt wie die Gegenseite. Steht es im Modell anders (Schritt), seine drei Gelenke unter `pose.joints` nennen |
+| Knochen gehört zu einem anderen Glied | `skeleton.bones`: Knochen der GLB → Spielknochen, `""` = gehört zum Elternknochen |
+| Kette da, Gewichte unbrauchbar | `skeleton.own`: Diese Spielknochen bindet der Umwandler selbst |
+| Modell hat keinen Schwanz oder Umhang | `without`: `["tail*"]`, `["cape*"]` |
+| Teil bewegt sich mit dem falschen Knochen | Bereich in `areas` mit `bones` |
+| Proportionen sollen bleiben wie bisher | `skeleton.fit`: `false`, das Modell wird auf die alten Längen gestreckt |
+| Skelett ganz unbrauchbar | `skeleton.use`: `false` |
+
+Vergibt ein Generator dauerhaft andere Namen, kommt eine Zeile in die Tabelle `NAMES` in `tools/modelle/namen.ts`. Spielknochen der Vierbeiner: `hips spine chest neck neck2 head jaw`, Beine `frontL backR …` mit `U` (oben), `M` (Mitte), `F` (Fuß), Schwanz `tail0 …`. Zweibeiner: `hips spine chest neck head`, je Seite `L`/`R` `sh arm fore hand leg shin foot toe`.
 
 ### Kennungen
 
@@ -86,12 +137,13 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `center` | `feet` (Figuren), `box` (alles andere), `none` = Lage der GLB behalten |
 | `pose.arms` | Winkel der Arme gegen das Lot: T-Pose 90, A-Pose 45. Ohne Angabe gilt die Ruhehaltung des Spiels (18°) |
 | `pose.joints` | Lage einzelner Gelenke in Metern, z. B. `{ "handL": [0.7, 1.4, 0] }`, wenn die Proportionen abweichen |
+| `skeleton` | Skelett der GLB nachbessern: `bones`, `own`, `fit`, `use`; siehe „Unvollständiges Rigging nachbessern“ |
 | `colors`, `specks` | Zahl der Farben (Standard 14); Flecken unter dieser Größe in cm² gehen in der Nachbarfläche auf (Standard 12) |
 | `wash` | Farben wie im Baukasten aufhellen, falls die Textur zu dunkel oder zu satt ist |
 | `stipple`, `surf`, `noise` | ganzes Modell punktiert; Oberfläche der Requisite (`stone`, `wood`, `metal`, `cloth`, `leaf`, `plain`); Fleckigkeit |
 | `triangles` | Zieldreiecke nah, Spielansicht, fern |
 | `crease` | ab diesem Winkel bleibt eine Kante hart |
-| `without` | Knochen, an die nichts gebunden wird |
+| `without` | Knochen, an die nichts gebunden wird; `cape*` meint alle mit diesem Anfang |
 | `flames` | Flammen einer Requisite: `[x, y, z, Größe]`; sie bewegen sich wie bisher |
 | `look` | Heldenaussehen, an dem gemessen wird, z. B. `{ "armorTier": 3 }` |
 
@@ -109,18 +161,23 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 ### Grenzen
 
 - Kiefer, Augen und Mimik bewegen sich nur, wo das neue Modell an derselben Stelle ein eigenes Teil hat. Für Bewohner mit feinem Gesicht vorher prüfen.
+- Angelegte Rüstung eines Helden rückt mit den Gelenken, wird aber nicht größer. Bei deutlich anderen Proportionen meldet es der Umwandler; der Schaden im Kampf hängt nie am Bild.
+- Verschmelzen Tuch, Riemen oder Schwanz in der Vorlage mit einem Bein, zieht sich dort Haut, auch mit Skelett des Generators.
+- Krabbenbeine, Lachen und andere Teile, die am Boden kleben, rechnen mit den bisherigen Maßen; solche Figuren mit `skeleton.fit: false` umwandeln.
 - Farbverläufe werden zu Stufen. Tücher und Pflanzen an Requisiten wehen nicht, nur Flammen bewegen sich.
 - Das Taschenzeichen eines Gegenstands zeigt weiter den alten Umriss. Die Stoßkörper einer Requisite bleiben, ihre Grundfläche muss also passen.
 - Farbsätze (`uDye`) greifen nur, wenn die Gewandfarben in ihrer Familie bleiben (`GRAFIKSTIL-UMSETZUNG.md`).
 
 ### Prüfmodelle
 
-`node tools/modelle/pruefen.mjs` gibt Wächter (als Einzelteile und als eine gegossene Haut), Verfluchten Ritter, Großschwert und Brunnen als dichte GLB aus und schickt sie durch den Umwandler. `vergleich.mjs` stellt Alt und Neu nebeneinander, `spiel.mjs` zeigt sie im echten Spiel samt Lauf mit fehlenden Dateien.
+`node tools/modelle/pruefen.mjs [ordner] [name …]` gibt Wächter (als Einzelteile und als eine gegossene Haut), Verfluchten Ritter, Großschwert und Brunnen als dichte GLB aus, dazu mit Skelett den Schlittenhund (`hund`, `hund_luecken`, `hund_lang`), den Ritter (`ritter`, Arme 45°) und den Wächter in T-Pose mit anderen Proportionen (`held`), und schickt sie durch den Umwandler. `vergleich.mjs` stellt Alt und Neu nebeneinander, `spiel.mjs` zeigt sie im echten Spiel samt Lauf mit fehlenden Dateien.
 
 | Gemessen | Vorlage | nah / Spielansicht / fern | Datei | übertragen |
 |---|---|---|---|---|
 | Wächter, Körper | 68.176 | 7.999 / 5.399 / 2.980 | 146,0 kB | 69 kB |
 | Wächter, gegossen | 163.356 | 7.908 / 5.356 / 2.988 | 137,4 kB | – |
 | Verfluchter Ritter | 52.316 | 4.999 / 2.590 / 1.699 | 102,7 kB | 47 kB |
+| Hund mit Skelett | 82.452 | 4.998 / 2.600 / 1.700 | 88,9 kB | – |
+| Wächter in T-Pose, mit Skelett | 176.632 | 7.882 / 5.350 / 2.988 | 142,0 kB | – |
 | Großschwert | 20.592 | 840 / 798 / 566 | 8,8 kB | – |
 | Brunnen | 55.696 | 3.000 / 1.500 / 697 | 43,7 kB | – |

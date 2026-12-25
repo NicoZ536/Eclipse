@@ -1,32 +1,36 @@
 /**
- * Prüfmodelle: vorhandene Modelle so ausgeben, wie ein 3D-Generator sie liefert. Dicht, eine Farbtextur, auf Höhe 1 gebracht, zur Seite gedreht, ohne Skelett und Spieldaten.
+ * Prüfmodelle: vorhandene Modelle so ausgeben, wie ein 3D-Generator sie liefert. Dicht, eine Farbtextur, auf Höhe 1 gebracht, zur Seite gedreht, ohne Skelett und Spieldaten; mit `rig` in der Haltung und mit einem Skelett, wie es Tripo oder Mixamo anlegen.
  * `cast` gießt alles zu einer einzigen geschlossenen Haut zusammen, wie es Generatoren tun; sonst bleiben die Einzelteile.
  */
 import * as THREE from 'three';
 import { tintColor } from '../../src/render/figures/core/sculpt';
 import { encodePng } from './bild';
-import { writeGlb, type Soup } from './glb';
+import { SLOTS, strongest, writeGlb, type Skin, type Soup } from './glb';
+import { posed, type Posed, type RigProbe } from './pruefskelett';
 import { Solid } from './gewichte';
 import { boxOf, pointNormals, refine, weld } from './netz';
 import { templateOf } from './vorbild';
 import type { Settings, Vec3 } from './angaben';
 
-export interface Probe { settings: Settings; /** Knochen, deren Dreiecke fehlen sollen (Waffe eines Helden) */ leave?: string[]; tint?: string; cast?: boolean; /** Gegenstand: wie der Wächter ihn in der Vorschau hält */ wield?: string }
+export interface Probe { settings: Settings; /** Knochen, deren Dreiecke fehlen sollen (Waffe eines Helden) */ leave?: string[]; tint?: string; cast?: boolean; /** Skelett dazu; das Modell blickt dann nach +X */ rig?: RigProbe; /** Gegenstand: wie der Wächter ihn in der Vorschau hält */ wield?: string }
 
+/** Gestell über dem Skelett: Zentimeter und Z nach oben, wie viele Exporteure es anlegen */
+const ARMATURE = { rotation: [-Math.SQRT1_2, 0, 0, Math.SQRT1_2] as [number, number, number, number], scale: 0.01 };
 /** Dreiecke eines Spielmodells mit den Farben, die man im Spiel sieht */
-function soupOf(g: THREE.BufferGeometry, leave: Set<number>, tint: string): Soup {
+function soupOf(g: THREE.BufferGeometry, leave: Set<number>, tint: string, pose: Posed | null): Soup {
   const index = g.index!, end = (g.userData.body as number | undefined) ?? (g.userData.stages ? g.drawRange.count : index.count), at = g.getAttribute('position'), color = g.getAttribute('color'), packed = g.getAttribute('aCol'), mat = g.getAttribute('aMat'), skin = g.getAttribute('skinIndex'), weight = g.getAttribute('skinWeight'), to = tintColor(tint);
-  const position: number[] = [], tone: number[] = [];
+  const position: number[] = [], tone: number[] = [], joints: number[] = [], shares: number[] = [];
   const main = (v: number) => { let best = 0; for (let k = 1; k < 4; k++) if (weight.getComponent(v, k) > weight.getComponent(v, best)) best = k; return skin.getComponent(v, best); };
   for (let i = 0; i < end; i += 3) {
     const tri = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]; if (skin && leave.has(main(tri[0]!))) continue;
     for (const v of tri) {
-      position.push(at.getX(v), at.getY(v), at.getZ(v));
+      if (pose) { position.push(...pose.position.subarray(v * 3, v * 3 + 3)); for (let k = 0; k < SLOTS; k++) { joints.push(pose.skin[v]![k]?.[0] ?? 0); shares.push(pose.skin[v]![k]?.[1] ?? 0); } }
+      else position.push(at.getX(v), at.getY(v), at.getZ(v));
       const c: Vec3 = color ? [color.getX(v), color.getY(v), color.getZ(v)] : [packed.getX(v) ** 2, packed.getY(v) ** 2, packed.getZ(v) ** 2];
       const share = color ? mat.getW(v) : 0, light = (0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2]) * 1.9 + 0.12; tone.push(...[to.r, to.g, to.b].map((q, k) => c[k]! + (q * light - c[k]!) * share));
     }
   }
-  const n = position.length / 9; return { position: Float64Array.from(position), uv: new Float32Array(n * 6), tone: Float32Array.from(tone), material: new Uint16Array(n), materials: [] };
+  const n = position.length / 9; return { position: Float64Array.from(position), uv: new Float32Array(n * 6), tone: Float32Array.from(tone), material: new Uint16Array(n), materials: [], ...(pose ? { skin: { index: Uint16Array.from(joints), weight: Float32Array.from(shares) }, skeleton: pose.skeleton } : {}) };
 }
 
 /** Gießt das Modell zu einer Haut: Würfelgitter füllen, glätten, Oberfläche ziehen, Farben vom nächsten Dreieck der Vorlage */
@@ -58,7 +62,15 @@ function castSoup(s: Soup, cell: number): Soup {
   };
   const color = Array.from({ length: P.length / 3 }, (_, v) => colorAt(v)), position = new Float64Array(T.length * 3), tone = new Float32Array(T.length * 3);
   T.forEach((v, i) => { for (let k = 0; k < 3; k++) { position[i * 3 + k] = P[v * 3 + k]!; tone[i * 3 + k] = s.tone[color[v]! * 3 + k]!; } });
-  return { position, tone, uv: new Float32Array(T.length * 2), material: new Uint16Array(T.length / 3), materials: [] };
+  return { position, tone, uv: new Float32Array(T.length * 2), material: new Uint16Array(T.length / 3), materials: [], ...(s.skin ? { skin: castSkin(cast, s.skin, color), skeleton: s.skeleton! } : {}) };
+}
+
+/** Gewichte der gegossenen Haut: vom nächsten Punkt der Vorlage, danach über die Kanten geglättet wie beim Generator */
+function castSkin({ P, T }: { P: Float64Array; T: Uint32Array }, from: Skin, source: number[]): Skin {
+  let list = source.map((c) => Array.from({ length: SLOTS }, (_, k): [number, number] => [from.index[c * SLOTS + k]!, from.weight[c * SLOTS + k]!]).filter(([, w]) => w > 0)); const near: number[][] = Array.from({ length: P.length / 3 }, () => []);
+  for (let i = 0; i < T.length; i++) near[T[i]!]!.push(T[i % 3 === 2 ? i - 2 : i + 1]!);
+  for (let round = 0; round < 6; round++) list = list.map((own, v) => { const all = [...own.map(([b, w]): [number, number] => [b, w * 2]), ...near[v]!.flatMap((u) => list[u]!)], best = strongest(all), sum = best.reduce((s, [, w]) => s + w, 0) || 1; return best.map(([b, w]): [number, number] => [b, w / sum]); });
+  const index = new Uint16Array(T.length * SLOTS), weight = new Float32Array(T.length * SLOTS); T.forEach((v, c) => list[v]!.forEach(([b, w], k) => { index[c * SLOTS + k] = b; weight[c * SLOTS + k] = w; })); return { index, weight };
 }
 
 /** Backt die Eckfarben in eine Textur: je zwei Dreiecke ein Feld */
@@ -77,15 +89,16 @@ function bake(s: Soup, width = 2048): { uv: Float32Array; png: Uint8Array } {
   return { uv, png: encodePng({ width, height: width, data }) };
 }
 
-/** Prüfmodell als GLB: Blick −X, Höhe 1, Mitte im Ursprung */
+/** Prüfmodell als GLB: Blick −X (mit Skelett +X wie bei Tripo), Höhe 1, Mitte im Ursprung */
 export async function exportProbe(p: Probe): Promise<Uint8Array> {
   const t = await templateOf(p.settings), rig = t.figure?.rig, leave = new Set((p.leave ?? []).map((n) => rig!.id(n)));
-  let s = soupOf(t.geometry, leave, p.tint ?? '#5a3fa0'); const { min, max } = boxOf(s.position), tall = Math.max(...max.map((v, k) => v - min[k]!));
+  const pose = p.rig ? posed(t.figure!, t.geometry, p.rig) : null; let s = soupOf(t.geometry, leave, p.tint ?? '#5a3fa0', pose); const { min, max } = boxOf(s.position), tall = Math.max(...max.map((v, k) => v - min[k]!));
   s = p.cast ? castSoup(refine(s, () => true, tall / 160, 7, 250_000), tall / 160) : refine(s, () => true, tall / 55, 5, 70_000);
   const { uv, png } = bake(s, s.material.length > 45_000 ? 4096 : 2048), box = boxOf(s.position), k = 1 / (box.max[1] - box.min[1]), mid = box.min.map((v, i) => (v + box.max[i]!) / 2), position = new Float32Array(s.position.length);
-  for (let i = 0; i < position.length; i += 3) { const [x, y, z] = [0, 1, 2].map((a) => (s.position[i + a]! - mid[a]!) * k) as Vec3; position.set([-z, y, x], i); }
+  for (let i = 0; i < position.length; i += 3) { const [x, y, z] = [0, 1, 2].map((a) => (s.position[i + a]! - mid[a]!) * k) as Vec3; position.set(pose ? [z, y, -x] : [-z, y, x], i); }
   const { keep: _, ...mesh } = weld(Float64Array.from(position), 1e-6), normals = pointNormals(mesh), normal = new Float32Array(position.length), spot = new Map<string, number>();
   for (let v = 0; v < mesh.P.length / 3; v++) spot.set([0, 1, 2].map((a) => Math.round(mesh.P[v * 3 + a]! * 1e6)).join(), v);
   for (let i = 0; i < position.length / 3; i++) { const v = spot.get([0, 1, 2].map((a) => Math.round(position[i * 3 + a]! * 1e6)).join()) ?? 0; for (let a = 0; a < 3; a++) normal[i * 3 + a] = normals[v * 3 + a]!; }
-  return writeGlb({ position, normal, uv, index: Uint32Array.from({ length: position.length / 3 }, (_, i) => i), png });
+  const rigging = pose && s.skin ? { skin: s.skin, armature: ARMATURE, skeleton: { ...pose.skeleton, pos: Float64Array.from({ length: pose.skeleton.pos.length }, (_, i) => { const b = i - (i % 3), [x, y, z] = [0, 1, 2].map((a) => (pose.skeleton.pos[b + a]! - mid[a]!) * k) as Vec3; return [z, y, -x][i % 3]!; }) } } : null;
+  return writeGlb({ position, normal, uv, index: Uint32Array.from({ length: position.length / 3 }, (_, i) => i), png, ...(rigging ? { rig: rigging } : {}) });
 }

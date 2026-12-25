@@ -6,16 +6,18 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FigureLook } from '../src/contracts/sim';
 import { THEMES } from '../src/render/environment/theme';
 import { figureModel, figureModelSteps } from '../src/render/figures';
+import { RiggedFigure } from '../src/render/figures/figure';
 import type { FigureModel } from '../src/render/figures/model';
 import { groundSize } from '../src/render/fx/lootGear';
 import { stagedGeometry, stagePlan } from '../src/render/geo/stages';
 import { groundMesh } from '../src/render/imported/build';
 import { decodeModel } from '../src/render/imported/format';
 import { IMPORTED, importedName } from '../src/render/imported/table';
+import { qualityFor } from '../src/render/quality';
 import { propGeometry } from '../src/render/props';
 import '../src/render/props/imported';
 import { convert } from '../tools/modelle/umwandler';
-import { read, tubes } from './modelle.kit';
+import { man, read, tubes } from './modelle.kit';
 
 /** Dateien, die der nachgemachte Lader kennt; fehlt eine, scheitert er wie im Netz */
 const store = vi.hoisted(() => new Map<string, Uint8Array>());
@@ -62,6 +64,19 @@ describe('Figur', () => {
     store.set('t_later', hero); IMPORTED.figures.guardian = 't_later'; const look = { ...HERO, weaponTier: 4, armorTier: 4 }, m = figureModel('guardian', look, 0.78), before = m.geometry; expect(tris(before)).toBeGreaterThan(5000);
     await vi.waitFor(() => expect(m.geometry).not.toBe(before), { timeout: 5000 }); expect(figureModel('guardian', look, 0.78)).toBe(m); expect(tris(m.geometry)).toBeLessThan(tris(before));
   });
+});
+
+describe('Figur mit eigenen Maßen', () => {
+  /** Mitte der Waffe gegen ihren Knochen */
+  const grip = (m: FigureModel) => { const g = m.solid!, P = g.getAttribute('position'), J = g.getAttribute('skinIndex'), w = m.rig.id('wpnR'), sum = new THREE.Vector3(); let n = 0; for (let v = 0; v < P.count; v++) if (J.getX(v) === w) { sum.add(new THREE.Vector3().fromBufferAttribute(P, v)); n++; } return sum.divideScalar(n).sub(new THREE.Vector3(...m.rig.at('wpnR'))); };
+  it('Skelett und Waffe folgen dem Modell; eine schon stehende Figur zieht nach, wenn die Datei später kommt', async () => {
+    store.set('t_fit', (await convert(man(), { kind: 'figure', id: 'guardian', without: ['x_*', 'cape*'] })).file); const look = { ...HERO, weaponTier: 1, armorTier: 3 }, m = figureModel('guardian', look, 0.77), old = m.rig, before = m.geometry;
+    const was = grip(m);
+    IMPORTED.figures.guardian = 't_fit'; const late = await build('guardian', { ...look, weaponTier: 2 }, 0.77); expect(late.rig.body.legU).not.toBeCloseTo(old.body.legU, 2);
+    const second = { ...look, weaponTier: 3 }; IMPORTED.figures.guardian = 't_fit2'; store.set('t_fit2', store.get('t_fit')!); const s = figureModel('guardian', second, 0.77), stands = new RiggedFigure(s, { ...qualityFor('low'), shadows: false }), first = s.rig; stands.tick(1 / 30); expect(first.body.legU).toBeCloseTo(old.body.legU, 5);
+    await vi.waitFor(() => expect(s.rig).not.toBe(first), { timeout: 5000 }); for (let i = 0; i < 40; i++) stands.tick(1 / 30); expect(stands.S.rig).toBe(s.rig); const foot = (side: string) => stands.S.p[s.rig.id('foot' + side)]!.y; expect(foot('L')).toBeCloseTo(s.rig.body.ankle, 1); expect(foot('R')).toBeCloseTo(s.rig.body.ankle, 1);
+    expect(m.geometry).toBe(before); expect(grip(late).distanceTo(was)).toBeLessThan(0.05);
+  }, 40_000);
 });
 
 describe('Gegenstände und Requisiten', () => {

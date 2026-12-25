@@ -15,6 +15,12 @@ export interface Area {
   surf?: Surface; /** kräftige Farbe behalten (Banner, Glas) */ vivid?: boolean;
   /** nur an diese Knochen binden; `cape*` meint alle, die so beginnen */ bones?: string[];
 }
+export interface SkeletonSettings {
+  /** false = Skelett der GLB übergehen und alles selbst binden */ use?: boolean;
+  /** Knochen der GLB → Spielknochen, '' = gehört zum Elternknochen */ bones?: Record<string, string>;
+  /** Spielknochen, die der Umwandler selbst bindet; `frontL*` meint alle, die so beginnen */ own?: string[];
+  /** false = Maße des Spiels behalten und das Modell darauf strecken */ fit?: boolean;
+}
 export interface Settings {
   kind: 'figure' | 'item' | 'prop';
   /** Kennung im Spiel: Figur, Gegenstand oder Requisite (`art` oder `art/variante`) */ id: string;
@@ -25,6 +31,7 @@ export interface Settings {
   /** Höhe in Metern, Standard: wie das bisherige Modell */ height?: number; /** Verschiebung nach dem Ausrichten (m) */ offset?: Vec3;
   /** Mitte: `feet` = Füße unter dem Becken, `box` = Mitte wie beim bisherigen Modell, `none` = Ursprung der GLB */ center?: 'feet' | 'box' | 'none';
   /** Haltung in der GLB: Winkel der Arme gegen das Lot (T-Pose 90, A-Pose 45) und einzelne Gelenke (m) */ pose?: { arms?: number; joints?: Record<string, Vec3> };
+  /** Skelett der GLB: übernehmen (Standard, wenn sie eines hat), von Hand nachbessern oder übergehen */ skeleton?: SkeletonSettings;
   /** Zahl der Farben, Standard 14 */ colors?: number; /** Farbflecken unter dieser Größe (cm²) gehen in der Nachbarfläche auf */ specks?: number;
   /** Farben wie im Baukasten aufhellen und entsättigen */ wash?: boolean;
   /** ganzes Modell punktiert statt schraffiert (Fell, Stein) */ stipple?: boolean; /** Oberfläche der Requisite, Standard stone */ surf?: Surface; noise?: number;
@@ -34,8 +41,9 @@ export interface Settings {
   flames?: Flame[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, pose: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, bones: true };
+const SKELETON_KEYS: Record<keyof SkeletonSettings, true> = { use: true, bones: true, own: true, fit: true };
 const AXES: readonly Axis[] = ['+x', '-x', '+y', '-y', '+z', '-z'];
 
 /** Prüft die Angaben; ein Tippfehler soll auffallen, statt still nichts zu bewirken. */
@@ -44,6 +52,7 @@ export function checkSettings(s: Settings, where = 'Angaben'): Settings {
   if (!['figure', 'item', 'prop'].includes(s.kind)) fail('`kind` muss figure, item oder prop sein');
   if (!s.id) fail('`id` fehlt');
   for (const k of Object.keys(s)) if (!(k in KEYS)) fail(`unbekannte Angabe \`${k}\``);
+  for (const k of Object.keys(s.skeleton ?? {})) if (!(k in SKELETON_KEYS)) fail(`skeleton: unbekannte Angabe \`${k}\``);
   for (const axis of [s.facing, s.up]) if (axis && !AXES.includes(axis)) fail(`Richtung \`${axis}\``);
   if (s.triangles && !(s.triangles[0] >= s.triangles[1] && s.triangles[1] >= s.triangles[2])) fail('`triangles` muss abnehmen');
   for (const [i, area] of (s.areas ?? []).entries()) {
