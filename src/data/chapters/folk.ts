@@ -6,6 +6,6 @@ const TRADES: Record<string, Trade> = {
   valtheris_masons: 'mason', valtheris_traders: 'trader',
   sanctum_fishers: 'fisher', sanctum_pilgrims: 'pilgrim', sanctum_painters: 'painter',
   ash_couriers: 'courier', ash_glaziers: 'smith', ash_buriers: 'pilgrim',
-  cit_heralds: 'courier', frost_heralds: 'courier', cit_band: 'minstrel', cit_smiths: 'smith',
+  cit_heralds: 'courier', frost_heralds: 'courier', doors_couriers: 'courier', cit_band: 'minstrel', cit_smiths: 'smith',
 };
 export const tradeOf = (questId: string): Trade | undefined => TRADES[questId];

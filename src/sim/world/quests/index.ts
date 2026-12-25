@@ -64,11 +64,11 @@ export function openExit(w: World, x: number, z: number, roomId: number): Intera
   const p = exitSpot(w, x, z); return w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId, data: {} });
 }
 /** Auftrag erfüllt: Lohn, Gestürzte stehen auf, Portal (falls noch keines offen ist). */
-export function finishQuest(w: World, at: { x: number; z: number }, roomId: number) {
+export function finishQuest(w: World, at: { x: number; z: number }, roomId: number, o: { /** Das Portal geht hier auf, auch wenn der letzte Raum der Karte woanders liegt */ here?: true } = {}) {
   const q = questOf(w); if (q.complete) return; q.complete = true; q.done = q.need; for (const m of q.marks) m.done = true;
   raiseFallen(w, at); for (const p of w.players) if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4);
   tell(w, textOf(w)?.won); spawnChest(w, roomId, at.x - 2.2, at.z + 1, 3); healOrb(w, at.x, at.z + 2, 0.4); gift(w, at);
-  if (!w.state.interactables.some((i) => i.kind === 'exit_portal')) { const site = siteOf(q.site), end = endRoom(w), on = site && isSection(site) && end.id !== roomId ? end : at; openExit(w, on.x + 2.4, on.z + 1, on === at ? roomId : end.id); }
+  if (!w.state.interactables.some((i) => i.kind === 'exit_portal')) { const site = siteOf(q.site), end = endRoom(w), on = site && isSection(site) && end.id !== roomId && !o.here ? end : at; openExit(w, on.x + 2.4, on.z + 1, on === at ? roomId : end.id); }
   w.emit({ type: 'fx', fx: 'seal_break', x: at.x, z: at.z, r: 6, element: 'spirit' });
 }
 /** Umzug: was der Browser vom Auftrag abgibt … */

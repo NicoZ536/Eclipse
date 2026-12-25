@@ -2,7 +2,7 @@
  * Tempo des Fortschritts: alle Stellschrauben, die bestimmen, wie lange der Weg von Level 1 bis zum Vollausbau dauert (docs/FORTSCHRITT.md).
  * Nachmessen: `TEMPO=1 npx vitest run tests/meta.tempo.test.ts`. Zwei Stellungen, ein Schalter: `CHAPTERS_LIVE`.
  */
-import type { DifficultyId, RegionId } from '../contracts/ids';
+import type { ChapterId, DifficultyId, RegionId } from '../contracts/ids';
 
 /**
  * DER Schalter für den Umbau zu Kapiteln (docs/FORTSCHRITT.md). `false`: Das Spiel verhält sich wie Fassung 34, also freie Expeditionen, bisherige Kurve,
@@ -71,6 +71,6 @@ export const curveMark = (): { xpCurve?: number } => (current.curve > 1 ? { xpCu
  * Freie Aufträge je Etappe, bevor der Schritt der Geschichte kommt. Die einzige Stellschraube für die Länge eines Kapitels:
  * Läufe bis zum Boss = Summe + Zahl der Etappen + 1. Nie mehr als ein Kapitel eigene Karten hat (Vorrat, Rückwege, Wunsch): So sieht man beim Durchspielen kaum eine zweimal, in Kapitel 1 nie, gleich wie man wählt.
  */
-export const CHAPTER_QUESTS: Partial<Record<RegionId, readonly number[]>> = { woods: [1, 2, 1, 2], valtheris: [4, 4, 4, 4, 4], sanctum: [4, 4, 4, 4, 4], ashlands: [4, 4, 4, 4, 4], citadel: [4, 4, 4, 4, 4], frostcrown: [2, 3, 2, 2, 2] };
+export const CHAPTER_QUESTS: Partial<Record<ChapterId, readonly number[]>> = { /* der letzte Wert gilt vor dem Jägerhaus */ doors: [0, 1, 1, 1, 1, 1, 1, 2], woods: [1, 2, 1, 2], valtheris: [4, 4, 4, 4, 4], sanctum: [4, 4, 4, 4, 4], ashlands: [4, 4, 4, 4, 4], citadel: [4, 4, 4, 4, 4], frostcrown: [2, 3, 2, 2, 2] };
 /** So viele Niederlagen in Folge am selben Schritt, dann wird er leichter: ein Level niedriger, ein Segen und ein Trank dazu. */
 export const QUEST_MERCY = 2;

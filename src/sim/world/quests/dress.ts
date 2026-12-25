@@ -241,6 +241,30 @@ const VIGNETTES: Record<string, Vignette> = {
   frost_resin: set([G.moss, 2.7], [['log', -2.3, -1.4, 0.2, 0.8, 1], ['stump', 2.2, -1.2, 0, 0.9], ['stump', 2.9, 0.1, 1, 0.7], ['fern', -1.8, 0.7]]),
   /** Rückweg in die Aschelande: warme Steine, sauber gestapelt */
   frost_stones: set([G.ash, 2.7], [['rock', -1.9, -1.2, 0.3, 0.9], ['rock', -2.6, -0.4, 1.1, 0.7], ['rubble', 1.9, -1.4], ['crate', 2.6, -0.3, 0.4, 0.8]], ['brazier', 0.2, -2.1]),
+
+  // ------------------------------------------------------------ Vereiste Türen
+  /** Mahlsteine und Späne, wo Gunnars Leute das Mahlwerk zerlegt haben */
+  doors_mill: set([G.dirt, 2.8], [['millstone', -2.2, -1.2, 0.3, 0.8], ['flour_sacks', 2.3, -1.4, -0.2, 0.9], ['log', 2.8, 0.2, 1.2, 0.7, 1]]),
+  /** Ein Zeichen im Holz; daneben liegt eine zugeschnappte Falle */
+  doors_lodge: set([G.moss, 2.6], [['roots', -2, -1.2, 0.4, 1.1], ['chain_link', 2.1, -0.8, 0.6, 0.5], ['bones', 1.4, 0.8], ['fern', -1.6, 0.6]]),
+  doors_dough: set([G.dirt, 2.8], [['barrel', -2.2, -1.2], ['barrel', -2.8, -0.3, 0, 0.9], ['crate', 2.3, -1.2, 0.3, 0.9], ['urn', 1.5, -1.9, 0, 0.9]], ['lantern', 2.6, 0.2]),
+  /** Dunkle Ecke mit Büchern, die niemand mehr lesen durfte */
+  doors_archive: set([G.stone, 2.6], [['book_pile', -1.9, -1, 0.4], ['lectern', 2.1, -1, -0.4], ['urn', -2.5, 0.2, 0, 0.8]]),
+  /** Stroh unter dem Seil: Der Läuter wusste, warum */
+  doors_belfry: set([G.stone, 2.8], [['haystack', -2.4, -1.4, 0.2, 0.7], ['pillar_broken', 2.4, -1.4], ['rubble', 2.6, 0.2, 0, 0.6]], ['torch', 0, -2.4]),
+  doors_books: (s, n) => { s.paint(2.7, G.wood, 0.4, 0, -0.3); s.put('archive_shelf', 0, -2.4, 0, { scale: 0.9 }); s.put('book_pile', n % 2 ? -2.1 : 2.1, -0.9, 0.5); s.put('candles', n % 2 ? 2 : -2, -0.4); },
+  doors_night: (s) => { s.paint(3, G.corrupted, 1.2, 0, -0.2); arc(s, 'barrel', 4, 2.5, { scale: 0.85 }); s.put('cloth_line', 0, -3, 0, { scale: 0.8 }); },
+  /** Werkzeug und Schrauben, der Abbau ging schnell */
+  doors_bath: set([G.tile, 2.7], [['barrel', -2.1, -1.2], ['crate', 2.2, -1.1, 0.4, 0.8], ['urn', 1.6, -1.9]], ['lantern', -2.5, 0.1]),
+  doors_boathouse: set([G.wood, 2.8], [['nets', -2.2, -1.1, 0.4], ['barrel', 2.2, -1.2], ['crate', 2.8, -0.2, 0.5, 0.8]]),
+  doors_stove: set([G.stone, 2.7], [['barrel', -2.1, -1.1], ['log', 2.2, -1.3, 0.2, 0.7, 1], ['log', 2.2, -0.5, 0.1, 0.7, 1]], ['torch', 0, -2.3]),
+  doors_couriers: set([G.sand, 2.8], [['shells', -2.1, -1.2, 0.3], ['bones', 1.6, 0.8], ['crate', 2.3, -1, 0.4, 0.8]], ['lantern', -2.4, 0.3]),
+  doors_chainforge: set([G.stone, 2.8], [['chain_pillar', -2.4, -1.2, 0.3], ['chain_pillar', 2.4, -1.2, -0.3], ['anvil', 0, -2.4, 0, 0.9]]),
+  doors_kiln: set([G.ash, 3], [['firewood', -2.7, -1.4, 0.3, 0.9], ['stump', 2.8, -1.2, 0, 0.8], ['weapon_rack', 0.4, -3, 0, 0.8]]),
+  doors_links: set([G.stone, 2.8], [['chain_link', -2.4, -1.1, 0.6, 0.8], ['chain_link', 2.4, -1.3, -0.4, 0.7], ['anvil', 0.2, -2.4]]),
+  doors_toys: set([G.grass, 2.6], [['rock', -1.9, -1.1, 0.3, 0.8], ['roots', 1.9, -1.2, 0.8, 0.9], ['fence', 0, -2.4, 0.05, 0.8]]),
+  /** Was der Eintreiber gestern geholt hat */
+  doors_collector: set([G.dirt, 2.8], [['garden_bench', -2, -1.4, 0.5], ['table', 2.1, -1.3, -0.4, 0.8], ['woodpile', 0, -2.6]]),
 };
 export const hasVignette = (id: string) => id in VIGNETTES;
 /** Setzt die Szene von Ziel `n` und hält den Platz davor frei. */

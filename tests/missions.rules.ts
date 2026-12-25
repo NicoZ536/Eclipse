@@ -3,7 +3,7 @@
  * Benutzt von tests/missions.shape.test.ts, vom Kartenbogen (e2e/missionen.mjs) und von der Spielzeitmessung (tests/missions.play.ts).
  */
 import { CHAPTERS, questsOf, type QuestText } from '../src/data/chapters';
-import type { RegionId } from '../src/contracts/ids';
+import type { ChapterId } from '../src/contracts/ids';
 import type { LevelMap, MapSpec, QuestSpec } from '../src/contracts/sim';
 import type { Layout } from '../src/sim/world/gen/layouts';
 import { SECTIONS } from '../src/sim/world/gen/sections';
@@ -11,10 +11,10 @@ import { siteOf, type Site } from '../src/sim/world/gen/sites';
 import { walkMask } from '../src/sim/world/gen/validate';
 
 export type Rank = 'free' | 'story' | 'boss';
-export interface Mission { id: string; text: QuestText; /** Kapitel, zu dem er gehört */ chapter: RegionId; rank: Rank; level: number; /** eigener Abschnitt, sobald es ihn gibt */ own?: Site; /** Schauplatz, auf dem er zurzeit spielt */ site: Site }
+export interface Mission { id: string; text: QuestText; /** Kapitel, zu dem er gehört */ chapter: ChapterId; rank: Rank; level: number; /** eigener Abschnitt, sobald es ihn gibt */ own?: Site; /** Schauplatz, auf dem er zurzeit spielt */ site: Site }
 export const MISSIONS: Mission[] = Object.values(CHAPTERS).flatMap((c) => questsOf(c).map((t) => {
   const stage = c.stages.find((s) => s.story === t), own = siteOf(`q_${t.id}`);
-  return { id: t.id, text: t, chapter: c.region, rank: (t === c.boss ? 'boss' : stage ? 'story' : 'free') as Rank, level: stage?.level ?? (t === c.boss ? c.bossLevel : c.stages[1]!.level), ...(own ? { own } : {}), site: own ?? siteOf(t.sites[0]!)! };
+  return { id: t.id, text: t, chapter: c.region, rank: (t.kind === 'boss' ? 'boss' : stage || t === c.boss ? 'story' : 'free') as Rank, level: stage?.level ?? (t === c.boss ? c.bossLevel : c.stages[1]!.level), ...(own ? { own } : {}), site: own ?? siteOf(t.sites[0]!)! };
 }));
 /** Abschnitte, zu denen kein Auftrag gehört: meist ein Tippfehler in der Kennung */
 export const ORPHANS = SECTIONS.filter((s) => !MISSIONS.some((m) => m.own === s)).map((s) => s.id);

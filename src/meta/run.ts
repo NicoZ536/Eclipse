@@ -7,7 +7,7 @@ import type { RunPlayerLoot, RunState } from '../contracts/sim';
 import { generateItem, rank } from '../data/items';
 import { REGION_GATE } from '../data/regions';
 import { SPECIALS } from '../data/specials';
-import { CHAPTERS } from '../data/chapters';
+import { CHAPTERS, isLast } from '../data/chapters';
 import { pace, xpForLevel } from '../data/pace';
 import { GRIT, STAGE_FIRST_XP } from '../data/stages';
 import { earlyFlag } from '../data/stages';
@@ -18,7 +18,7 @@ import { DIFFICULTY } from '../sim/world/director';
 import { Regions } from '../sim/registry';
 import { huntOnly } from '../sim/world/quiet';
 import { COUNTER, type Cost, addCost, count, counter, grant, housemates, metaRng, newId } from './common';
-import { bookQuest, keepNear, chapterView, chapterFor } from './chapters';
+import { syncDoors, bookQuest, keepNear, chapterView, chapterFor } from './chapters';
 import { bookClimb } from './climb';
 import { settleGoals } from './goals';
 import { restockMarket } from './hub';
@@ -130,6 +130,11 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
     count(p, 'chain_first'); extra = stageXp(c); unlocked.push('Beide Schmiede besiegt: besondere Beute');
     rescued.push(generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(Regions.get(run.regionId).level, c.level)) + 1, classId: c.classId, rarity: 'legendary', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source], fit: wantsOf(c).traits, plain: wantsOf(c).plain }));
   }
+  // Das Kapitel der Türen hat keinen Gebietsboss: Wer Jorid befreit, bekommt denselben besonderen Fund wie dort
+  if (home === 'doors' && run.quest?.complete && isLast(run.quest.id) && !counter(p, 'doors_done')) {
+    count(p, 'doors_done'); extra = stageXp(c); unlocked.push('Alle acht Türen geöffnet: besondere Beute');
+    rescued.push(generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(run.quest.level, c.level)) + 1, classId: c.classId, rarity: 'legendary', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source], fit: wantsOf(c).traits, plain: wantsOf(c).plain }));
+  }
   grant(p, kept);
   const own = [...worn, ...rescued], legendary = own.filter((i) => rank(i.rarity) >= rank('legendary')).length, mythic = own.filter((i) => i.rarity === 'mythic').length;
   const { scrap, gain } = stow(p, c, rescued.sort(byValue)), itemsKept = rescued.filter((i) => !scrap.includes(i)); if (scrap.length) unlocked.push(`Gepäck voll: ${scrap.length === 1 ? '1 Fund' : `${scrap.length} Funde`} zerlegt`);
@@ -146,7 +151,8 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   } else if (real && !lostHost) { c.stats.deaths++; count(p, failedKey); }
 
   const quest = real ? bookQuest(p, run, { lost: !victory && !lostHost, before: closed }) : null;
-  if (quest?.stageUp) { const g = CHAPTERS[home]!.stages[run.quest!.stage]!; unlocked.push(`Etappe geschafft: ${g.name}`); if (g.perk) unlocked.push(`${g.perk.name}: ${g.perk.text}`); }
+  if (quest?.stageUp) { const g = CHAPTERS[home]!.stages.find((x) => x.story.id === run.quest!.id)!; unlocked.push(home === 'doors' ? `Tür geöffnet: ${g.name}` : `Etappe geschafft: ${g.name}`); if (g.perk) unlocked.push(`${g.perk.name}: ${g.perk.text}`); }
+  syncDoors(p);
   const xpGained = Math.round(loot.xp * (1 + xpBonus(p) + (victory ? VICTORY_XP : 0))) + extra, xp = gainXp(p, c, xpGained); keepNear(p, topHere(p)); if (pace().chapters) unlocked.push(...updateUnlocks(p, topHere(p))); if (real) restockMarket(p, c); // erst jetzt: passend zum neuen Level
   for (const id of xp.learnable) { const l = learnables(c).find((x) => x.id === id)!; unlocked.push(l.archive > p.hub.buildings.archive ? `Neu ab Archiv Stufe ${l.archive}: ${l.name}` : `Im Archiv erlernbar: ${l.name}`); }
   if (xp.afterglow) unlocked.push(xp.afterglow > 1 ? `Nachglut: ${xp.afterglow} Belohnungen` : 'Nachglut: Belohnung erhalten');

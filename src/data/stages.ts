@@ -2,7 +2,7 @@
  * Stellschrauben der nachgelieferten Etappen (docs/INHALTE.md): Level, Preise und Belohnungen an einer Stelle,
  * damit sie sich verschieben lassen, wenn sich die Länge des Hauptspiels ändert. Gegnerwerte wachsen von selbst mit dem Level des Gebiets.
  */
-import type { RegionId, ResourceId } from '../contracts/ids';
+import type { ChapterId, RegionId, ResourceId } from '../contracts/ids';
 import { pace } from './pace';
 type Price = Partial<Record<ResourceId, number>>;
 
@@ -48,7 +48,7 @@ export const GRIT: Partial<Record<RegionId, Grit>> = {
  * Kapitel nach dem Ende (docs/befunde/kapitel-frostkrone.md): fünfzehn Läufe statt zwei. Damit Level 30 trotzdem erst in den letzten Etappen kommt, bringt jeder Auftrag nur `xp` der üblichen Erfahrung; das gilt auch für seine Rückwege in alte Gebiete.
  * `hp` ersetzt dort den Zuschlag auf das Leben, den Aufträge der Kapitel 1 bis 5 haben (pace, `foeHp`): In diesen Gebieten steckt die Zähigkeit schon in `GRIT`.
  */
-export const QUEST_GRIT: Partial<Record<RegionId, { xp: number; hp: number }>> = { frostcrown: { xp: 0.13, hp: 1.2 } };
+export const QUEST_GRIT: Partial<Record<ChapterId, { xp: number; hp: number }>> = { doors: { xp: 0.13, hp: 2.6 }, frostcrown: { xp: 0.13, hp: 1.2 } };
 /**
  * Freie Expeditionen, Türen und Jagden: so viel der üblichen Erfahrung bekommt, wer das Herz der Eclipse schon besiegt hat, in alten (`old`) und in neuen Gebieten (`fresh`).
  * Seit die Kapitel länger sind, kommt ein Held mit Level 27 statt 23 dort an; gemessen stand er sonst schon nach den Türen auf Level 30. Ohne Etappen bleibt alles beim Alten.

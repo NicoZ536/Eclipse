@@ -1,5 +1,5 @@
 /** Dauerhafte Daten: Spielstand, Gegenstände, Fortschritt, Einstellungen. */
-import type { BuildingId, CaptainId, ClassId, CompanionId, DifficultyId, Element, EquipSlot, Rarity, RegionId, ResourceId, WeaponType } from './ids';
+import type { BuildingId, CaptainId, ChapterId, ClassId, CompanionId, DifficultyId, Element, EquipSlot, Rarity, RegionId, ResourceId, WeaponType } from './ids';
 import type { EffectRef, RunPlayerLoot, RunState, BurdenId } from './sim';
 
 export type AttributeId = 'strength' | 'dexterity' | 'intelligence' | 'vitality';
@@ -55,7 +55,7 @@ export interface StorySave {
   unlockedRegions: RegionId[]; unlockedDifficulties: DifficultyId[];
   /** gelöste Ziele/Erfolge */ goals: string[];
   /** Wahl am Jagdbrett; fehlt = nichts angenommen */ board?: { hunt?: CaptainId; job?: string };
-  /** Stand der Kapitel. Nur über src/meta/chapters.ts lesen und schreiben */   chapters?: Partial<Record<RegionId, ChapterSave>>;
+  /** Stand der Kapitel. Nur über src/meta/chapters.ts lesen und schreiben */   chapters?: Partial<Record<ChapterId, ChapterSave>>;
   /** Die Kette hinauf; fehlt = noch nie hinaufgestiegen */ climb?: ClimbSave;
 }
 /** Stand der Kette. Nur über src/meta/climb.ts ändern */
@@ -71,6 +71,7 @@ export interface ChapterSave {
   /** Der Wunsch des Bewohners ist erfüllt */ wish?: true;
   /** Nur bei Ständen aus der Zeit vor den Kapiteln: Level des stärksten Helden dieser Welt. Aufträge liegen höchstens eins darüber. */ near?: number;
   /** So viele Etappen hat ein Stand aus der Zeit vor den Kapiteln übersprungen: Niemand im Hof redet davon, als wären sie gespielt. */ skip?: number;
+  /** Kapitel mit freier Reihenfolge: Kennungen der geschafften Schritte */ steps?: string[]; /** Schritt, zu dem `have` und `fails` gehören */ at?: string;
 }
 
 export type QualityChoice = 'auto' | 'low' | 'medium' | 'high';

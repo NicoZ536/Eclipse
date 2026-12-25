@@ -1,7 +1,7 @@
 /** Laufzeit-Datenmodell der Simulation. Reine Daten (JSON-fähig), keine Three.js-/DOM-Abhängigkeit. */
 import type {
   CaptainId,
-  AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, MidbossId, PropKind, RegionId, ResourceId,
+  AnimClip, BossId, ClassId, CompanionId, DifficultyId, Element, EliteModId, EnemyId, MidbossId, PropKind, ChapterId, RegionId, ResourceId,
   StatusId, SummonId, WeaponType, BuildingId, DoorId, IsleId } from './ids';
 import type { ItemInstance, ItemSlotType } from './meta';
 
@@ -230,14 +230,14 @@ export interface SeaMap {
 }
 
 /** `empty`: Alle Schlafenden dort sind schon gerettet */
-export interface DoorSpec { id: DoorId; empty?: true }
+export interface DoorSpec { id: DoorId; empty?: true; /** nur zum Ansehen, kein Ort dahinter */ shut?: true }
 /** Genügt, um die Karte auf jedem Gerät identisch zu erzeugen. Wird statt der Karte übertragen. */
 export interface MapSpec { regionId: RegionId; seed: number; difficulty: DifficultyId; buildings: Record<BuildingId, number>; /** von Hand gebaute Szene statt eines gewürfelten Gebiets, siehe docs/ANFANG.md */ scene?: 'prolog'; /** Zuflucht, seit die Sonne wieder scheint: Tageslicht und was sich im Hof verändert hat. Nur Bild, wie life */ dawn?: true; /** Die Kette hinauf: Kette des Tages, Startwert und Lasten folgen aus dem Datum */ climb?: { day: string }; /** Altes Gebiet am frühen Morgen: Tücher, Gegner aus dem Tal und eine Morgenaufgabe (sim/world/light, early) */ early?: true; /** zweites Gebiet eines Laufs: aus welchem man durch den Gang kam */ tunnel?: { from: RegionId }; /** Auftrag eines Kapitels: bestimmt Kartenausschnitt, Ziel und Ende. Fehlt er, ist es eine freie Expedition */ quest?: QuestSpec; /** Vereiste Tür dieser Karte (src/meta/doors.ts). Fehlt sie, entscheidet der Startwert; auf Auftragskarten gibt es ohne sie keine */ door?: DoorSpec; /** nur Zuflucht und nur Bild: Zahl der abgeschlossenen Kapitel (0–5) des Betrachters. Körper und Objekte hängen nie davon ab, jedes Gerät darf seinen eigenen Stand einsetzen */ life?: number }
 
 // ---------------------------------------------------------------- Aufträge
 
 /** Auftragsarten, jede mit eigenem Ziel und eigenem Ende: Spuren suchen, Gefangene befreien, Siegel brechen, Jagd, Geleit, Feuer halten, Bergen, Dunkle Stunde, Boss */
-export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled';
+export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled' | /** Weg zu einer vereisten Tür, dahinter der Wärter */ 'door';
 /** Ein Auftrag, wie er aufbricht. Klein und JSON-fähig; Texte stehen unter `id` in data/chapters. */
 export interface QuestSpec {
   /** z. B. `woods.fog` */ id: string; kind: QuestKind;
@@ -249,7 +249,7 @@ export interface QuestSpec {
   /** Teile, die in früheren Versuchen schon erledigt wurden */ have?: number;
   /** nach zwei Niederlagen: ein Segen und ein Trank mehr */ help?: boolean;
   /** Der ganze Grundriss statt des Ausschnitts: Schritte der Geschichte und Bosse */ long?: boolean;
-  /** Kapitel, für das er zählt, wenn er in einem früheren Gebiet spielt */ chapter?: RegionId;
+  /** Kapitel, für das er zählt, wenn er in einem früheren Gebiet spielt */ chapter?: ChapterId;
   /** Abläufe an den Zielen statt derer aus dem Auftragstext, für Proben und Prüfungen */ beats?: string[];
 }
 /** Stand des Auftrags im Lauf. Die Oberfläche liest daraus Zähler und Marken, die Abrechnung das Ergebnis. */
