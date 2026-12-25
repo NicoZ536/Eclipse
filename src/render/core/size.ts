@@ -7,11 +7,11 @@ import { engraveUniforms } from '../style/engraving';
 
 export class ViewSize {
   /** Bildpunkte je Meter in 1 m Abstand; 0, solange noch nichts gezeichnet wurde */ zoom = 0; /** Ort der Kamera */ x = 0; y = 0; z = 0;
-  /** Vergleichsbilder (dev/stufen.mjs): alles in voller Feinheit zeichnen */ full = false;
+  /** Vergleichsbilder (dev/stufen.mjs): alles in voller Feinheit zeichnen */ full = false; /** Gedränge: Alles gilt als so viel kleiner (1 = Ruhe) */ strain = 1;
   private ax = 0; private ay = 0; private az = -1; private flat = false;
   see(cam: THREE.Camera) {
     const e = cam.matrixWorld.elements, p = cam.projectionMatrix.elements, l = Math.sqrt(e[8]! ** 2 + e[9]! ** 2 + e[10]! ** 2) || 1; this.x = e[12]!; this.y = e[13]!; this.z = e[14]!; this.ax = -e[8]! / l; this.ay = -e[9]! / l; this.az = -e[10]! / l; this.flat = p[15] === 1;
-    this.zoom = (p[5]! * engraveUniforms.uResolution.value.y * 0.5) / Math.max(1, engraveUniforms.uOutlinePx.value / 1.25); // geteilt durch das Pixelverhältnis, siehe Renderer.resize
+    this.zoom = (p[5]! * engraveUniforms.uResolution.value.y * 0.5) / Math.max(1, engraveUniforms.uOutlinePx.value / 1.25) / this.strain; // geteilt durch das Pixelverhältnis, siehe Renderer.resize
   }
   /** Abstand längs der Blickrichtung; näher als 1 m und hinter der Kamera zählt 1 m */ depth(x: number, y: number, z: number): number { return this.flat ? 1 : Math.max(1, (x - this.x) * this.ax + (y - this.y) * this.ay + (z - this.z) * this.az); }
   /** Bildpunkte je Meter an der Stelle x, y, z */

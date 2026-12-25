@@ -29,7 +29,7 @@ describe('Requisiten im Voraus', () => {
     buildPropsOf({ ...map, props: [], interactables: [] }, { tier: 'medium', shadows: true, detail: 0.75 }); for (const k of gates) { expect(propCache.get(k)).not.toBe(got.get(k)); expect(plain(got.get(k)!)).toEqual(plain(propCache.get(k)!)); } propCache.clear();
     for (const k of keys.filter((k) => !gates.includes(k)).filter((_, i) => i % 4 === 0)) {
       const [, kind, v] = k.split('/'), own = propGeometry(kind!, +v!, t), g = got.get(k)!; same(g, own); expect(plain(g)).toEqual(plain(own)); const more = sent.find((p) => p.key === k)!.more; if (!more.length) continue;
-      const lod = propStages(g, 'medium'), shade = propShadow(g, 2); expect(lod.index!.array).toBe(more.find((m) => m[0] === 'n0.09')![1].index); const low = propStages(own, 'medium'); same(lod, low); expect(plain(lod)).toEqual(plain(low)); expect(plain(shade)).toEqual(plain(propShadow(own, 2)));
+      const lod = propStages(g, 'medium'), shade = propShadow(g, 2); expect(lod.index!.array).toBe(more.find((m) => m[0].startsWith('n'))![1].index); const low = propStages(own, 'medium'); same(lod, low); expect(plain(lod)).toEqual(plain(low)); expect(plain(shade)).toEqual(plain(propShadow(own, 2)));
     } expect(plans).toBeGreaterThan(5); expect(grids).toBeGreaterThan(2); clearPropCache(); // auch Grundriss und Raumgitter
   });
   it('verwirft Fremdes beim Betreten, übersteht Fehler und lässt schon Gebautes in Ruhe', () => {

@@ -52,6 +52,7 @@ const go = (x: number, z: number) => { me.x = me.px = x; me.z = me.pz = z; };
   /** Zeichenlast je Gruppe samt sichtbarem Anteil, siehe detail.ts */ detail: (ids = true) => measureDetail(r, () => r.frame(view, 1 / 30), ids),
   /** Vergleich der Detailstufen, siehe stufen.mjs: 'auto' = wie im Spiel, 'voll' = alles in voller Feinheit, 'listen' = Form wie im Spiel, aber überall die feinste Dreiecksliste (was bliebe beim Wechsel sichtbar?) */
   stages(mode: 'auto' | 'voll' | 'listen', figures = true) { worldView.full = mode !== 'auto'; figureView.full = mode === 'voll' && figures; form = mode === 'listen'; },
+  /** Funde um den Helden: je Platz einige Stücke des Gebiets */ async loot(n = 14) { const [{ rollItem, sourcesOf }] = await Promise.all([import('../../sim/loot')]); for (let i = 0; i < n; i++) s.world.spawnPickup({ kind: 'item', item: rollItem(s.world, me, { at: sourcesOf(region), fit: true }), ownerId: me.id, amount: 1, x: me.x + Math.sin(i * 2.4) * (1.5 + i * 0.3), z: me.z + Math.cos(i * 2.4) * (1.5 + i * 0.3) }); },
   /** zu den Katern hinab (nur Zuflucht mit &real) */ pet() { const k = st.interactables.find((i) => i.kind === 'cat' && i.data.cat)!; go(k.x - 0.6, k.z + 0.35); k.data = { ...k.data, pat: [me.id] }; for (let i = 0; i < 70; i++) r.frame(view, 1 / 30); },
   index: test.index, map, state: st, session: s, render: r, buildMs, go,
   /** Sprung zu Kartenpunkt oder Namen (Requisite, g_<boden>, s_<rand>; „tree_giant@2“ = 2 m dahinter) und n Bilder rechnen */

@@ -9,6 +9,7 @@ import { THEMES } from '../src/render/environment/theme';
 import { limitsFor, pickStage as pickFigure } from '../src/render/figures/core/stages';
 import { addGrades, aimStages, BAND, gradeOf, pickStage, PLANS, seesUnder, SLACK, stagedGeometry, stageInfo, stageOnDraw, type Stage } from '../src/render/geo/stages';
 import { propGeometry, propStages } from '../src/render/props';
+import { lootGeometries } from '../src/render/fx/lootModels';
 import { engraveUniforms } from '../src/render/style/engraving';
 
 const KINDS = ['tree_pine', 'tree_giant', 'barrel', 'crate', 'cart', 'pillar', 'statue', 'campfire', 'tent', 'banner_torn', 'lantern', 'rock', 'bush', 'arch'], P = PLANS.medium;
@@ -28,6 +29,7 @@ describe('Regel nach Größe im Bild', () => {
     for (const t of ['medium', 'high'] as const) { expect(PLANS[t].near * PLANS[t].mid).toBeLessThanOrEqual(2.001); expect(PLANS[t].away * PLANS[t].far).toBeLessThanOrEqual(2.601); } for (const p of Object.values(PLANS)) { expect(p.away * 1.2).toBeLessThan(p.near); expect(p.far).toBeGreaterThan(p.mid * 1.5); }
     expect(stageInfo(staged('tree_giant'))!.ease).toBe(1); expect(stageInfo(staged('lantern'))!.ease).toBeGreaterThanOrEqual(1);
   });
+  it('vergröbert im Kampf etwas früher, in ruhenden Schritten, und danach wieder wie zuvor', () => { const u = new THREE.Vector4(), c = camera(21, 852, 393); aimStages(u, c, P, 0); const calm = u.x; aimStages(u, c, P, 1); expect(u.x).toBeLessThan(calm * 0.85); expect(u.x).toBeGreaterThan(calm * 0.75); expect(worldView.zoom).toBeCloseTo(u.x, 9); aimStages(u, c, P, 0.5); const half = u.x; aimStages(u, c, P, 0.504); expect(u.x).toBe(half); aimStages(u, c, P, 0.001); expect(u.x).toBe(calm); });
   it('gilt am Telefon hoch und quer und am Rechner gleich; Figuren messen mit demselben Maß', () => {
     const at = (d: number, w: number, h: number) => see(camera(d, w, h)).at(0, 0, 0); expect(at(21, 852, 393)).toBeCloseTo((393 / 2) / Math.tan((17.5 / 180) * Math.PI) / 21, 1); expect(at(31.5, 393, 760)).toBeGreaterThan(at(21, 852, 393));
     expect(pickStage(0, at(21, 1600, 900), P)).toBe(0); expect(pickStage(0, at(21, 852, 393), P)).toBe(1); expect(pickStage(0, at(32, 852, 393), P)).toBe(2); expect(pickStage(1, at(5, 852, 393), P)).toBe(0); expect(pickFigure(1, at(4, 852, 393), limitsFor(0.04, 0.096))).toBe(0);
@@ -57,9 +59,9 @@ describe('Netze', () => {
 });
 describe('Unterseiten', () => {
   it('fehlen nur, solange die Kamera sie nicht sehen kann, und stehen in der Nahaufnahme da', () => {
-    const v = see(camera(21, 852, 393)); expect(seesUnder(v, 0, 1, 0, 0.5)).toBe(false); expect(seesUnder(v, -5, 2, -5, 1), 'oberer Bildrand').toBe(false); const low = see(camera(4, 852, 393, 8)); expect(seesUnder(low, 0, 1, 0, 0.5)).toBe(true); expect(seesUnder(low, -10, 3, -10, 1)).toBe(true);
+    const v = see(camera(21, 852, 393)); expect(seesUnder(v, 0, 1, 0, 0.5, 0.75)).toBe(false); expect(seesUnder(v, -5, 2, -5, 1, 0.75), 'oberer Bildrand').toBe(false); const low = see(camera(4, 852, 393, 8)); expect(seesUnder(low, 0, 1, 0, 0.5, 0.75)).toBe(true); expect(seesUnder(low, -10, 3, -10, 1, 0.02)).toBe(true);
     // Jede wirklich sichtbare Unterseite wird gemeldet: Fläche mit steilster erlaubter Neigung, zur Kamera gekippt
-    for (const pitch of [5, 20, 35, 45, 55, 70]) for (const lid of [0.5, 2, 6]) for (const off of [-15, 0, 10]) { const c = see(camera(21, 852, 393, pitch)), to = new THREE.Vector3(c.x - off, c.y - lid, c.z - off), flat = Math.hypot(to.x, to.z) || 1, n = new THREE.Vector3((to.x / flat) * 0.6, -0.8, (to.z / flat) * 0.6); if (n.dot(to) > 0) expect(seesUnder(c, off, lid, off, 0)).toBe(true); }
+    for (const pitch of [5, 20, 35, 45, 55, 70]) for (const lid of [0.5, 2, 6]) for (const off of [-15, 0, 10]) { const c = see(camera(21, 852, 393, pitch)), to = new THREE.Vector3(c.x - off, c.y - lid, c.z - off), flat = Math.hypot(to.x, to.z) || 1, n = new THREE.Vector3((to.x / flat) * 0.6, -0.8, (to.z / flat) * 0.6); if (n.dot(to) > 0) expect(seesUnder(c, off, lid, off, 0, 0.75)).toBe(true); }
   });
 });
 describe('Zeichnen', () => {
@@ -77,4 +79,7 @@ describe('Zeichnen', () => {
   });
   it('misst Maßstab und Höhe des Dings mit', () => { const i = stageInfo(staged('tree_giant'))!, v = see(camera(30, 852, 393)), M = (s: number) => new THREE.Matrix4().makeScale(s, s, s); expect(gradeOf(i, M(0.4), v, P)).toBeGreaterThan(gradeOf(i, M(3), v, P)); });
   it('nimmt Modelle, die nicht ins Raster passen, unverändert', () => { const g = propGeometry('barrel', 0, THEMES.woods).clone().scale(90, 90, 90); g.computeBoundingBox(); const s = stagedGeometry(g, P), i = stageInfo(s)!; expect(i.count[2]).toBe(i.count[0]); expect(s.attributes.aFar!.getW(0)).toBe(1); });
+});
+describe('Beute', () => {
+  it('hat Stufen wie die Requisiten und wird in der Ferne deutlich leichter', () => { let near = 0, far = 0; for (const g of lootGeometries()) { const i = stageInfo(stagedGeometry(g, P))!; near += i.count[0]!; far += i.count[2]!; expect(i.count[2]!).toBeGreaterThan(0); } expect(far).toBeLessThan(near * 0.7); });
 });

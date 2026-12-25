@@ -29,7 +29,7 @@ const LATTICE = 0.002, REACH = 50;
 /** Was die Auswahl von einem Modell wissen muss. Listen in der Reihenfolge nah, Spielansicht, fern. */
 export interface StageInfo {
   /** Beginn der Liste */ from: number[]; /** Länge ohne Unterseiten */ count: number[]; /** Länge der Unterseiten dahinter */ under: number[];
-  /** Punkt über dem Fuß, dessen Abstand zählt (m) */ lift: number; /** Faktor auf beide Grenzen: kleine Dinge sind feiner gerastert */ ease: number; /** höchste Unterseite (m) und ihr Abstand zur Mitte */ lid: number; wide: number;
+  /** Punkt über dem Fuß, dessen Abstand zählt (m) */ lift: number; /** Faktor auf beide Grenzen: kleine Dinge sind feiner gerastert */ ease: number; /** höchste Unterseite (m) und ihr Abstand zur Mitte */ lid: number; wide: number; /** stärkste Neigung einer Unterseite aus der Waagerechten (Tangens, höchstens 0,75) */ tilt: number;
 }
 export const stageInfo = (g: THREE.BufferGeometry): StageInfo | undefined => g.userData.stages as StageInfo | undefined;
 
@@ -38,21 +38,23 @@ export function pickStage(cur: Stage, size: number, p: StagePlan, ease = 1): Sta
   if (!(size > 0)) return 0; const near = p.near * ease, away = p.away * ease;
   if (size < away * (cur === 2 ? SLACK.out : SLACK.in)) return 2; return size < near * (cur >= 1 ? SLACK.out : SLACK.in) ? 1 : 0;
 }
-/** Kann die Kamera nach unten zeigende Flächen (Neigung bis 0,8) in Höhe `lid` sehen, die höchstens `wide` um x, z liegen? Aus der Spielansicht nie, beim Streicheln der Kater fast immer. */
-export const seesUnder = (v: Pick<ViewSize, 'x' | 'y' | 'z'>, x: number, lid: number, z: number, wide: number): boolean => v.y - lid < 0.75 * (Math.sqrt((v.x - x) ** 2 + (v.z - z) ** 2) + wide);
+/** Kann die Kamera nach unten zeigende Flächen (Neigung `tilt`) bis zur Höhe `lid` sehen, die höchstens `wide` um x, z liegen? Aus der Spielansicht nie, beim Streicheln der Kater fast immer. */
+export const seesUnder = (v: Pick<ViewSize, 'x' | 'y' | 'z'>, x: number, lid: number, z: number, wide: number, tilt: number): boolean => v.y - lid < tilt * (Math.sqrt((v.x - x) ** 2 + (v.z - z) ** 2) + wide);
 
 /** stagePos(p, M): Ort eines Punkts in der Feinheit, die zum Abstand passt. M = Lage des Modells in der Welt. Netze ohne Stufen haben kein aFar, dort steht 1 in w. */
 export const STAGE_GLSL = /* glsl */`
 attribute vec4 aMid,aFar; uniform vec4 uStage; /* Bildpunkte je Meter in 1 m Abstand, beide Grenzen, Kehrwert des Übergangs */
 vec3 stagePos(vec3 p,mat4 M){ if(aFar.w>.5||uStage.x<=0.) return p; float d=max(1.,-(viewMatrix*(M*vec4(0.,aMid.w*${LATTICE},0.,1.))).z); vec2 k=clamp((uStage.x*length(M[0].xyz)/(d*uStage.yz*(1.-aFar.w*.02))-1.)*uStage.w,0.,1.);
  vec3 q=k.x<=0.?aMid.xyz*${LATTICE}:mix(aMid.xyz*${LATTICE},p,k.x); return k.y>=1.?q:k.y<=0.?(aMid.xyz+aFar.xyz)*${LATTICE}:mix((aMid.xyz+aFar.xyz)*${LATTICE},q,k.y); }`;
-/** Vor jedem Bild der Spielwelt: Blick und Grenzen merken, `out` ist uStage */
-export function aimStages(out: THREE.Vector4, cam: THREE.Camera, p: StagePlan) { worldView.see(cam); active = p; out.set(worldView.full ? 0 : worldView.zoom, p.near, p.away, 1 / (BAND - 1)); }
+/** Im Kampf darf die Umgebung etwas früher gröber werden: Dort zählen die Figuren, und dort ist das Bild am schwersten. Der Übergang gleitet wie der mit dem Abstand. */
+const FIGHT = 0.22, STEPS = 32;
+/** Vor jedem Bild der Spielwelt: Blick und Grenzen merken, `out` ist uStage; `danger` 0..1. In kleinen Stufen, damit die Auswahl zur Ruhe kommt */
+export function aimStages(out: THREE.Vector4, cam: THREE.Camera, p: StagePlan, danger = 0) { worldView.strain = 1 + (FIGHT * Math.round(Math.min(1, danger) * STEPS)) / STEPS; worldView.see(cam); active = p; out.set(worldView.full ? 0 : worldView.zoom, p.near, p.away, 1 / (BAND - 1)); }
 
 /** Liste eines Modells für seine Lage `m` in der Welt wählen; liefert Stufe * 2 + 1 für mit Unterseiten */
 export function gradeOf(i: StageInfo, m: THREE.Matrix4, v: ViewSize, p: StagePlan, cur: Stage = 0): number {
   const e = m.elements, y = i.lift, s = Math.sqrt(e[0]! ** 2 + e[1]! ** 2 + e[2]! ** 2);
-  return pickStage(cur, v.at(e[4]! * y + e[12]!, e[5]! * y + e[13]!, e[6]! * y + e[14]!) * s, p, i.ease) * 2 + (i.lid > -1e3 && seesUnder(v, e[12]!, Math.max(e[13]!, e[5]! * i.lid + e[13]!), e[14]!, i.wide * s) ? 1 : 0);
+  return pickStage(cur, v.at(e[4]! * y + e[12]!, e[5]! * y + e[13]!, e[6]! * y + e[14]!) * s, p, i.ease) * 2 + (i.lid > -1e3 && seesUnder(v, e[12]!, Math.max(e[13]!, e[5]! * i.lid + e[13]!), e[14]!, i.wide * s, i.tilt) ? 1 : 0);
 }
 /** Grenzen der Stufe, in der die Spielwelt gerade gezeichnet wird */ let active = PLANS.medium;
 export function stageRange(mesh: THREE.Mesh, still: boolean) { const g = mesh.geometry, i = stageInfo(g); if (!i) return; const q = gradeOf(i, mesh.matrixWorld, worldView, active), s = q >> 1; g.setDrawRange(i.from[s]!, i.count[s]! + (still && !(q & 1) ? 0 : i.under[s]!)); }
@@ -86,12 +88,12 @@ export function stagedGeometry(g: THREE.BufferGeometry, plan: StagePlan): THREE.
     const uv = U && !spins(K) ? (round(U.getX(i) * 100) + 512) * 1024 + round(U.getY(i) * 100) + 512 : 0, t = tags.id((dirs(i) * 16 + K) * 1048576 + uv);
     const before = looks.size, v = looks.id(at, t, 0); if (v === before) { src.push(i); weight.push(0); spot.push(at); look.push(t); } of[i] = v; weight[v]!++;
   } for (const t of [spots, looks, ...turning]) t.free(); returnTable(tags);
-  const m = src.length, info: StageInfo = { from: [], count: [], under: [], lift: Math.max(0, box.max.y) * 0.7, ease: 1, lid: -1e3, wide: 0 }, out: number[] = [];
+  const m = src.length, info: StageInfo = { from: [], count: [], under: [], lift: Math.max(0, box.max.y) * 0.7, ease: 1, lid: -1e3, wide: 0, tilt: 0 }, out: number[] = [];
   const solid = (i: number) => { const s = mat ? mat[i * 4 + 2]! : 0; return N.getY(i) < -0.8 && (s === 40 || s === 80 || s === 160); }; // Stein, Holz, Metall
   const top: number[] = [], low: number[] = [];
   for (let i = 0; i < idx.count; i += 3) {
     const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2), x = of[a]!, y = of[b]!, z = of[c]!; if (!loose(kind(a)) && (spot[x] === spot[y] || spot[y] === spot[z] || spot[x] === spot[z])) continue;
-    if (!loose(kind(a)) && solid(a) && solid(b) && solid(c)) { low.push(x, y, z); for (const v of [a, b, c]) { info.lid = Math.max(info.lid, P.getY(v)); info.wide = Math.max(info.wide, Math.hypot(P.getX(v), P.getZ(v))); } } else top.push(x, y, z);
+    if (!loose(kind(a)) && solid(a) && solid(b) && solid(c)) { low.push(x, y, z); for (const v of [a, b, c]) { info.lid = Math.max(info.lid, P.getY(v)); info.wide = Math.max(info.wide, Math.hypot(P.getX(v), P.getZ(v))); info.tilt = Math.min(0.75, Math.max(info.tilt, Math.hypot(N.getX(v), N.getZ(v)) / -N.getY(v) + 0.02)); } } else top.push(x, y, z);
   }
   const list = (A: number[], B: number[]) => { info.from.push(out.length); info.count.push(A.length); info.under.push(B.length); for (const v of A) out.push(v); for (const v of B) out.push(v); }; list(top, low);
   // 2. Gröbere Stufen: Zellen bilden, Orte mitteln, je Zelle, Richtung und Muster ein Vertreter. Alles auf dem ganzzahligen Raster.
