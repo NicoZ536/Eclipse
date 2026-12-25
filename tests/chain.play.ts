@@ -21,6 +21,7 @@ import { playRun } from './world.bot';
 
 usePace(true); const env = process.env, dir = env.DIR!, [part, parts] = (env.PART ?? '1/1').split('/').map(Number) as [number, number], classes = (env.CLS ?? 'guardian,arcanist,shade,soulcaller').split(',') as ClassId[], c5 = CHAPTERS.skychain!, mates = (env.MATES ?? '').split(',').filter(Boolean); let job = 0;
 for (const cls of classes) {
+  if (env.STAND === '3') { const { p } = passage({ cls, seed: 1 }); sketch({ p, seed: 1, upTo: 6 }); writeFileSync(`${dir}/${cls}_vor7.json`, JSON.stringify(p)); continue; }
   if (env.STAND === '2') { const { p } = passage({ cls, seed: 1 }); sketch({ p, seed: 1, upTo: 5 }); writeFileSync(`${dir}/${cls}_vor6.json`, JSON.stringify(p)); continue; }
   const file = `${dir}/${cls}_vor5.json`; if (!existsSync(file)) { const { p } = passage({ cls, seed: 1 }); sketch({ p, seed: 1, upTo: 4 }); writeFileSync(file, JSON.stringify(p)); } if (env.STAND) continue;
   const p = JSON.parse(readFileSync(file, 'utf8')) as ProfileSave, c = p.characters.find((x) => x.id === p.activeCharacter)!;
