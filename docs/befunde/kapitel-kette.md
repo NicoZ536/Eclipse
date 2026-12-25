@@ -39,3 +39,47 @@ Regeln und Zahlen stehen in `docs/KETTE.md`.
 - Arnulf hat im Kapitel 60 % mehr Leben als im freien Aufstieg. Vorher dauerte das Finale nur 4 bis 6 Minuten.
 - Das Portal am Rastplatz steht jetzt abseits von allem anderen. Vorher konnte man beim Benutzen eines Fundstücks aus Versehen heimkehren.
 - Mitten in einem Glied kann niemand dazukommen oder umziehen, das galt schon. Der gerettete Geselle geht bei einem Umzug verloren, er ist nur eine Hilfe.
+
+## Gemessen
+Menschenzeit aus Botminuten nach `tests/human.ts`, mit Helden, die bis Etappe 4 gespielt haben (`tests/chain.play.ts`). Alle Läufe endeten mit einem Sieg.
+| Auftrag | allein, vier Klassen (min bis max) | zu zweit | zu viert |
+|---|---|---|---|
+| Wer flickt da oben? | 7,4 bis 9,3 | 7,1 | 10,0 |
+| Die Schmiedin am Amboss | 7,0 bis 9,3 | 7,7 | 9,8 |
+| Der Mann mit dem Zettel | 6,3 bis 8,2 | 7,1 | 8,5 |
+| Nicht zugestellt | 8,5 bis 10,8 | 9,1 | 12,0 |
+| Brannoc steigt hinauf | 7,3 bis 10,3 | 8,4 | 11,4 |
+| Arnulf am großen Nagel | 4,9 bis 7,7 | 6,0 | 7,5 |
+| Pause ist Pflicht | 7,8 bis 9,2 | 7,7 | 10,5 |
+| Drei, die Feierabend wollten | 7,6 bis 9,7 | 8,3 | 11,3 |
+| Hinter dem Mondschein | 7,9 bis 10,4 | 6,9 | 9,7 |
+| Goldene Nieten | 8,5 bis 10,4 | 8,8 | 12,0 |
+| Der Ringfresser | 5,8 bis 7,1 | 6,4 | 7,6 |
+| So breit ist kein Fluss | 7,4 bis 10,6 | 7,4 | 9,6 |
+| Laternen für ganz oben | 8,0 bis 11,1 | 7,4 | 10,6 |
+
+- **Kapitel gesamt:** rund 1 Stunde 40 in den Läufen, mit 4 Minuten Zuflucht je Lauf rund 2,5 Stunden.
+- **Freier Aufstieg:** 16 bis 22 Glieder in 20 bis 22 Botminuten, umgerechnet rund 32 Minuten. Ein Glied dauert je nach Aufgabe 20 bis 90 Sekunden, ein Amboss 65 bis 120. Zu dritt 16 Glieder in 14 Botminuten.
+- **Level:** Etappe 5 beginnt und endet auf 29.
+- **Darstellung:** höchstens 64 Zeichenaufrufe und 155.000 Dreiecke im Aufstieg, bei niedriger Qualität im Handyformat. Die Grenzen sind 150 und 250.000.
+
+## Geprüft
+- Kapitel im Browser ganz durchgespielt, hochkant als Wächterin und quer als Arkanistin: je zwölf Läufe, keine Niederlage, Neuladen mitten im Kapitel und mitten im Lauf (`e2e/kapitellauf.mjs --kapitel skychain`).
+- Freier Aufstieg bis 15 Glieder hochkant und Kette des Tages bis 10 Glieder quer (`--aufstieg`), beide mit Heimkehr und Abrechnung.
+- Alle 13 Orte und alle 14 Aufgaben als Bild angesehen, eine Mitschrift ganz gelesen.
+- Über den echten Dienst: Frauke, Brannocs Aufstieg und Arnulf, jeweils mit Beitritt mitten im Lauf und Neuladen, mit einem Spieler, der geht, und zu viert mit abgerissener Leitung (`e2e/kapitel-gemeinsam.mjs`).
+- 683 Karten sind im Dienst und im Browser gleich (`e2e/karten-gleich.mjs`).
+
+## Offen
+- **Klänge:** Kapitel und Strecken nutzen vorhandene Klänge, die Wünsche stehen in `docs/INHALTE.md`, Abschnitt 6.
+- **Arnulf als Schattenläufer:** Diese Klasse schafft das Finale in rund 5 Minuten, also knapp unter dem Richtwert.
+- **Gemessen hat ein Bot.** Ob sich zwei bis drei Stunden auch so anfühlen, muss ein Mensch sagen.
+- `e2e/etappen.mjs` meldet je Stellung fünf Zeilen. Sie stammen aus den schon veröffentlichten Neuigkeiten zu Türen und Jagdbrett, nicht aus dieser Etappe.
+- `e2e/kapitellauf.mjs` meldet nach dem Neuladen einmal einen geänderten Stand: Die Felder `need` und `wish` stehen dann in anderer Reihenfolge, der Inhalt ist gleich. Das betrifft alle Kapitel mit Wunsch und war schon so.
+
+## Vorschlag für die Neuigkeiten
+1. Neues Kapitel: Die Kette hinauf. Jede Nacht flickt jemand die Kette der Sonne.
+2. Findet heraus, wer oben hämmert, und bringt Brannocs Familie wieder zusammen.
+3. Danach steigt ihr, so hoch ihr wollt, und wählt an jedem Rastplatz eure Strecke.
+4. Höhenmarken belohnen euch dauerhaft, die erste bei zehn Gliedern.
+5. Die Kette des Tages ist für alle gleich, und wer einen Tag auslässt, verliert nichts.

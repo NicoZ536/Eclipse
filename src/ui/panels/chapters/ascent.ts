@@ -25,7 +25,7 @@ export function ascentCards(p: ProfileSave, on: Ascent, now: number, pick: (a: A
   return h('div.rm-quests', { role: 'radiogroup', 'aria-label': 'Aufstieg wählen' },
     card('free', 'Aufsteigen', 'Jedes Mal ein anderer Weg', 'npc_brannoc', [
       h('span.rq-why', 'Jede Nacht wächst die Kette ein Stück nach. Löst so viele Glieder, wie ihr schafft.'), h('span.rq-how', 'Nach fünf Gliedern kommt ein Rastplatz. Dort könnt ihr heimkehren und alles behalten oder eine neue Strecke wählen.'),
-      h('span.rq-facts', h('span', h('small', 'Deine Bestmarke'), ' ', h('b', best ? links(best) : 'noch keine')), mark ? h('span', h('small', `Höhenmarke bei ${links(mark.at)}`), ' ', h('b', mark.name)) : null),
+      h('span.rq-facts', h('span', h('small', 'Deine Bestmarke'), ' ', h('b', best ? links(best) : 'noch keine')), mark ? h('span', h('small', `Höhenmarke bei ${mark.at} Gliedern`), ' ', h('b', mark.name)) : null),
       mark ? h('span.rq-how', `${mark.name}: ${mark.text}`) : null, got.length ? h('span.rq-how', `Schon erreicht: ${got.map((m) => m.name).join(', ')}.`) : null]),
     !daily ? null : card(DAILY, 'Kette des Tages', 'Heute für alle derselbe Weg', 'npc_veyra', [
       h('span.rq-why', `Alle steigen heute dieselbe Kette hinauf, immer auf Wanderer. Du kannst es so oft versuchen, wie du willst. Die nächste kommt ${untilNext(now)}.`),

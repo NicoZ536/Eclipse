@@ -39,7 +39,7 @@ function spots(w: World, r: MapRoom, rng: Rng, n: number, from: number, to: numb
 /** Freie Gerade für einen Karren */
 function track(w: World, r: MapRoom, rng: Rng, side: number, along?: number) {
   const base = along ?? rng.range(0, TAU);
-  for (const far of [0.74, 0.62, 0.5]) for (let i = 0; i < 36; i++) {
+  for (const far of [0.74, 0.62, 0.5]) for (let i = 0; i < (along === undefined ? 36 : 7) /* die zweite Bahn läuft neben der ersten her */; i++) {
     const a = base + (along === undefined ? (i / 36) * TAU : (Math.ceil(i / 2) * (i % 2 ? 1 : -1) * TAU) / 120), nx = exact.cos(a) * side, nz = -exact.sin(a) * side, at = (d: number) => ({ x: r.x + exact.sin(a) * d + nx, z: r.z + exact.cos(a) * d + nz }), len = r.r * far; let free = true;
     for (let d = -len; free && d <= len; d += 0.8) { const q = at(d); free = isFree(w, q.x, q.z, 1.1) && !taken(w, r, q, 0.7); } if (!free) continue;
     const u = at(len), v = at(-len); return { a, t: { ax: u.x, az: u.z, bx: v.x, bz: v.z } };
