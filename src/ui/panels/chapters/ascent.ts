@@ -2,6 +2,7 @@
 import { SMITH_IDS } from '../../../contracts/ids';
 import type { ProfileSave, RunSummary } from '../../../contracts/meta';
 import { burdenOf, CHAIN, DAILY, dayBurdens, dayLeft, dayOf } from '../../../data/chain';
+import { MARKS, nextMark } from '../../../data/climb';
 import { climbOf, heightOn, paidOn } from '../../../meta/climb';
 import { costText } from '../../../meta/actions';
 import { Enemies } from '../../../sim/registry';
@@ -19,12 +20,13 @@ export const untilNext = (now: number): string => { const m = Math.ceil(dayLeft(
 
 /** Zwei Karten: Die gewählte ist aufgeschlagen. `now` kommt von außen, damit der Tag beim Start und auf der Karte derselbe ist. */
 export function ascentCards(p: ProfileSave, on: Ascent, now: number, pick: (a: Ascent) => void, /** Kette des Tages erst nach dem Kapitel */ daily = true): Child {
-  const day = dayOf(now), top = heightOn(p, day), paid = paidOn(p, day), best = climbOf(p).best;
+  const day = dayOf(now), top = heightOn(p, day), paid = paidOn(p, day), best = climbOf(p).best, mark = nextMark(best), got = MARKS.filter((m) => best >= m.at);
   const card = (id: Ascent, name: string, small: string, who: string, more: Child[]) => { const open = id === on; return h('button.rm-quest', { type: 'button', role: 'radio', 'aria-checked': String(open), 'data-fk': 'asc-' + id, class: id === DAILY ? 'story' : '', onclick: () => { if (!open) pick(id); } }, h('span.rq-who', face(who), icon(id === DAILY ? 'clock' : 'mark')), h('span.rq-head', h('b', name), h('small', small)), open ? h('span.rq-more', more) : null); };
   return h('div.rm-quests', { role: 'radiogroup', 'aria-label': 'Aufstieg wählen' },
     card('free', 'Aufsteigen', 'Jedes Mal ein anderer Weg', 'npc_brannoc', [
-      h('span.rq-why', 'Jede Nacht wächst die Kette ein Stück nach. Löst so viele Glieder, wie ihr schafft.'), h('span.rq-how', 'Nach fünf Gliedern kommt ein Rastplatz. Dort könnt ihr heimkehren und alles behalten oder weitersteigen.'),
-      h('span.rq-facts', h('span', h('small', 'Deine Bestmarke'), ' ', h('b', best ? links(best) : 'noch keine')))]),
+      h('span.rq-why', 'Jede Nacht wächst die Kette ein Stück nach. Löst so viele Glieder, wie ihr schafft.'), h('span.rq-how', 'Nach fünf Gliedern kommt ein Rastplatz. Dort könnt ihr heimkehren und alles behalten oder eine neue Strecke wählen.'),
+      h('span.rq-facts', h('span', h('small', 'Deine Bestmarke'), ' ', h('b', best ? links(best) : 'noch keine')), mark ? h('span', h('small', `Höhenmarke bei ${links(mark.at)}`), ' ', h('b', mark.name)) : null),
+      mark ? h('span.rq-how', `${mark.name}: ${mark.text}`) : null, got.length ? h('span.rq-how', `Schon erreicht: ${got.map((m) => m.name).join(', ')}.`) : null]),
     !daily ? null : card(DAILY, 'Kette des Tages', 'Heute für alle derselbe Weg', 'npc_veyra', [
       h('span.rq-why', `Alle steigen heute dieselbe Kette hinauf, immer auf Wanderer. Du kannst es so oft versuchen, wie du willst. Die nächste kommt ${untilNext(now)}.`),
       h('span.rq-how', `Lasten von heute: ${dayBurdens(day).map((b, i) => `${burdenOf(b).name} ab dem ${i ? 'siebten' : 'dritten'} Rastplatz`).join(', ')}.`),

@@ -1,4 +1,4 @@
-/** Aufgaben auf den Kettengliedern: Bolzen lösen, glühende Platten, Nachtwache. Ohne Aufgabe ist es ein gewöhnlicher Kampf. */
+/** Eigene Aufgaben der Kette: Bolzen lösen, glühende Platten, Wachführer. Alles Übrige sind Abläufe der Aufträge (./links). */
 import { exact } from '../../../core/exact';
 import type { Interactable, MapRoom } from '../../../contracts/sim';
 import type { World } from '../../World';
@@ -6,14 +6,11 @@ import { Rng, hash2 } from '../../../core/rng';
 import { InteractableHandlers } from '../../registry';
 import { compose, eliteMods, waveBudget, type Spawn } from '../encounters';
 import { partyOf } from '../../party';
+import { routeOf, type Task } from '../../../data/climb';
+import { LEG } from '../../../data/chain';
 
-export type Task = 'fight' | 'bolts' | 'heat' | 'watch';
-export const TASK_TEXT: Record<Task, string> = { fight: 'Besiegt alle Gegner', bolts: 'Löst die Bolzen', heat: 'Besiegt alle Gegner und meidet die glühenden Platten', watch: 'Besiegt den Wachführer' };
-/** Aufgabe des Glieds in dieser Höhe. Im selben Aufstieg stehen nie zwei gleiche hintereinander; ganz unten wird nur gekämpft. */
-export function taskAt(seed: number, height: number): Task {
-  if (height < 1) return 'fight'; const order: Task[] = ['bolts', 'heat', 'fight', 'watch'], block = Math.floor((height - 1) / 4), l = new Rng(hash2(seed, 0x7a51 + block)).shuffle([...order]);
-  if (block > 0) { const last = new Rng(hash2(seed, 0x7a51 + block - 1)).shuffle([...order])[3]; if (l[0] === last) l.splice(0, 2, l[1]!, l[0]!); /* das letzte bleibt, sonst stimmt der nächste Vergleich nicht */ } return l[(height - 1) % 4]!;
-}
+/** Aufgabe des Glieds in dieser Höhe auf dieser Strecke; am Amboss steht ein Schmied */
+export const taskAt = (route: string | undefined, height: number): Task => routeOf(route).tasks[height % LEG] ?? 'fight';
 /** Führt `fn` mit einem eigenen Würfel aus: Gleicher Startwert, gleiche Höhe, gleiche Gegner, egal wie bis dahin gekämpft wurde. */
 export function dealt<T>(w: World, height: number, fn: () => T): T { const own = w.rng; w.rng = new Rng(hash2(w.state.spec.seed, 0xc4a1 + height)); try { return fn(); } finally { w.rng = own; } }
 

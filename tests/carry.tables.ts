@@ -31,6 +31,7 @@ export const WORLD: Record<string, string> = {
 
 /** `mem` von Figuren und Gegnern, soweit Regeln der Welt (src/sim/world, src/data/events) sie anlegen */
 export const ACTOR: Record<string, string> = {
+  ...all('nur mitten in einem Kettenglied, dort zieht niemand um', 'weighed glow'),
   ...all('trägt handover.ts', 'runFx fed'), ...all('folgt aus runFx', 'runSetup'),
   ...all('Takt unter zwei Sekunden', 'frostT sunT treadT outT calmHp interactHeld interactLock lastHp insight din dinAt'),
   ...all('nur Gegner und Begleiter', 'odd alert awakened resting fell brain broken den freeSlots homeX homeZ life named order partyDmg partyHp place risen steady stoke trapSide wary target ear hunch lure lastX lastZ'),

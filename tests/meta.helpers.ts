@@ -1,6 +1,6 @@
 import '../src/sim/content';
 import type { ClassId, DifficultyId, RegionId } from '../src/contracts/ids';
-import { RESOURCE_IDS } from '../src/contracts/ids';
+import { RESOURCE_IDS, SMITH_IDS } from '../src/contracts/ids';
 import type { CharacterSave, MetaAction, ProfileSave } from '../src/contracts/meta';
 import type { RunPlayerLoot, RunState } from '../src/contracts/sim';
 import { Rng } from '../src/core/rng';
@@ -21,3 +21,6 @@ export const runState = (o: { region?: RegionId; difficulty?: DifficultyId; clea
   phase: 'victory', regionId: o.region ?? 'woods', difficulty: o.difficulty ?? 'wanderer', seed: 1, time: o.time ?? 720, endT: 3, objective: '', goal: null, discovered: [], cleared: Array.from({ length: o.cleared ?? 0 }, (_, i) => i), enemiesLeft: 0, loot: {}, boons: {}, bossId: 0, secrets: o.secrets ?? 0,
 });
 export const loot = (o: Partial<RunPlayerLoot> = {}): RunPlayerLoot => ({ xp: 0, resources: {}, items: [], kills: 0, damage: 0, healing: 0, downs: 0, ...o });
+
+/** Das Kapitel der Kette ist gespielt; ohne `won` stehen die Siege über beide Schmiede noch aus */
+export function chainDone(p: ProfileSave, won = true) { (p.story.chapters ??= {}).skychain = { stage: 5, free: 0, have: 0, fails: 0, n: 12, log: [] }; if (won) for (const s of SMITH_IDS) p.story.flags[`boss_${s}`] = 1; }

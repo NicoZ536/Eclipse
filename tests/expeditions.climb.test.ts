@@ -12,9 +12,10 @@ import { hero } from './ai.bot';
 import { climb } from './climb.bot';
 import { serve, settle, type Player, type Server } from './expeditions.rig';
 import { setupFor, spec } from './helpers';
+import { chainDone } from './meta.helpers';
 
 /** Alles offen: Wer auf die Kette will, hat Nesrin besiegt */
-const ready = async (s: Server, ...classes: Parameters<Server['player']>[0][]) => { const l: Player[] = []; for (const c of classes) { const p = await s.player(c), q = p.profile; q.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'skychain'] as never; q.story.unlockedDifficulties = ['wanderer', 'veteran']; for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'light_keeper'] as const) q.story.bosses[b] = 'wanderer'; s.backend.accounts.get(p.account.id)!.envelope = seal(q, 1, 'x', 1); await p.load(); l.push(p); } return l; };
+const ready = async (s: Server, ...classes: Parameters<Server['player']>[0][]) => { const l: Player[] = []; for (const c of classes) { const p = await s.player(c), q = p.profile; q.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'skychain'] as never; q.story.unlockedDifficulties = ['wanderer', 'veteran']; for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'light_keeper'] as const) q.story.bosses[b] = 'wanderer'; chainDone(q); s.backend.accounts.get(p.account.id)!.envelope = seal(q, 1, 'x', 1); await p.load(); l.push(p); } return l; };
 const open = async (s: Server, l: Player[], quest?: string) => { const m = await s.list.open(l[0]!.who(), l.slice(1).map((p) => p.who()), 'skychain', 'veteran', quest); if (typeof m === 'string') throw new Error(m); await settle(); return m as Mission; };
 const go = async (...a: Parameters<typeof open>) => (await open(...a)).world.world;
 

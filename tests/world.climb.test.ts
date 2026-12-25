@@ -6,7 +6,9 @@ import { BURDENS, dayBurdens, daySeed, isDay, kindAt, RING, smithAt } from '../s
 import { World } from '../src/sim/World';
 import { generateLevel } from '../src/sim/world/generator';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
-import { boltsOf, loose, taskAt } from '../src/sim/world/climb/tasks';
+import { boltsOf, loose } from '../src/sim/world/climb/tasks';
+import { ROUTES, TASKS, firstRoute, offersAt, type Task } from '../src/data/climb';
+import { InteractableHandlers } from '../src/sim/registry';
 import { HOLD, ringsOf, SLIDE, warn, WARN } from '../src/sim/world/climb/pull';
 import { blockedRoads, run, setupFor, spec } from './helpers';
 
@@ -22,8 +24,10 @@ function at(place: number, n = 1, o: { seed?: number; day?: string; height?: num
 const put = (w: World, a: Actor, x: number, z: number) => { const f = w.freeSpot(x, z, a.radius); a.x = a.px = f.x; a.z = a.pz = f.z; };
 const foes = (w: World) => w.state.actors.filter((a) => a.team === 'foes' && !a.dead);
 const slay = (w: World, h: Actor) => { for (const a of foes(w)) w.damage(h, a, { amount: 1e7, flat: true, element: 'physical' }); };
+/** Benutzt alles, was der Ablauf auf diesem Glied gerade hergibt */
+const work = (w: World, h: Actor) => { for (const o of w.state.interactables) if (o.kind === 'beat' && o.roomId === w.mem.climb.at % RING && o.prompt && InteractableHandlers.get('beat').canUse?.(w, o, h)) InteractableHandlers.get('beat').use(w, o, h); };
 /** Räumt den laufenden Kampf bis zum Ende; Bolzen löst es mit, wenn `bolts` steht. */
-function clear(w: World, h: Actor, bolts = true) { const c = w.state.run.climb!, from = c.height, ev = []; for (let i = 0; i < 900 && c.height === from; i++) { slay(w, h); for (const b of boltsOf(w, w.mem.climb.at % RING)) if (bolts && b.state === 0 && b.data.on) b.state = 2; h.hp = h.stats.maxHp; w.step(); ev.push(...w.drain()); } return ev; }
+function clear(w: World, h: Actor, bolts = true) { const c = w.state.run.climb!, from = c.height, born: string[] = []; for (let i = 0; i < 9000 && c.height === from; i++) { slay(w, h); for (const b of boltsOf(w, w.mem.climb.at % RING)) if (bolts && b.state === 0 && b.data.on) b.state = 2; if (bolts && i % 10 === 0) work(w, h); h.hp = h.stats.maxHp; w.step(); for (const e of w.drain()) { if (e.type === 'spawn') { const a = w.actor(e.actorId); if (a?.team === 'foes') born.push(a.defId + a.elite.join()); } } } return born; }
 
 describe('Die Kette hinauf: Karte', () => {
   it('ist ein Ring aus zwölf Plätzen: Rast, vier Glieder, Amboss, und das zweimal', () => each((m, n) => {
@@ -68,12 +72,27 @@ describe('Aufstieg', () => {
     expect(c.smiths).toBe(1); expect(w.state.run.phase).toBe('active');
   }, 60000);
   it('Bolzen: Erst wenn alle drei lose sind, ist das Glied geschafft', () => {
-    let seed = 1; while (taskAt(seed, 1) !== 'bolts') seed++; const { w, hs, r } = at(2, 1, { seed, height: 1 }), h = hs[0]!, c = w.state.run.climb!; w.status(h, 'invulnerable', 999); run(w, 0.1); expect(boltsOf(w, r.id).every((b) => b.data.on)).toBe(true);
+    const { w, hs, r } = at(2, 1, { height: 1 }); w.state.run.climb!.route = 'stairs'; const h = hs[0]!, c = w.state.run.climb!; w.status(h, 'invulnerable', 999); run(w, 0.1); expect(boltsOf(w, r.id).every((b) => b.data.on)).toBe(true);
     clear(w, h, false); expect(c.height).toBe(1); expect(w.state.run.objective).toContain('Löst die Bolzen (0/3)'); for (const b of boltsOf(w, r.id)) b.state = 2; expect(loose(boltsOf(w, r.id))).toBe(3); run(w, 0.1); expect(c.height).toBe(2);
   }, 60000);
-  it('Aufgaben wechseln: Nie kommt zweimal dieselbe hintereinander', () => { for (let s = 1; s < 300; s++) for (let k = 2; k < 40; k++) expect(taskAt(s, k), `${s}/${k}`).not.toBe(taskAt(s, k - 1)); });
+  it('Strecken wechseln: Nie zwei gleiche Aufgaben oder Strecken hintereinander, neue Strecken kommen sofort zur Wahl', () => {
+    for (const r of ROUTES) for (let k = 1; k < 4; k++) expect(r.tasks[k], r.id).not.toBe(r.tasks[k - 1]);
+    for (let s = 1; s < 200; s++) { let prev = firstRoute(s); expect(prev.from).toBe(0); for (let rest = 1; rest < 9; rest++) { const l = offersAt(s, rest, rest * 5, prev.id, []); expect(l).toHaveLength(3); expect(l.filter((o) => o.burden)).toHaveLength(1); expect(new Set(l.map((o) => o.route.id)).size).toBe(3); expect(l.some((o) => o.route.id === prev.id || o.route.from > rest * 5)).toBe(false); for (const n of ROUTES) if (n.from === rest * 5) expect(l.map((o) => o.route.id)).toContain(n.id); expect(offersAt(s, rest, rest * 5, prev.id, [], true)).toHaveLength(Math.min(4, ROUTES.filter((o) => o.from <= rest * 5).length - 1)); prev = l[rest % 2]!.route; } expect(offersAt(s, 1, 5, 'stairs', BURDENS.map((b) => b.id)).every((o) => !o.burden)).toBe(true); }
+  });
+  it('jede Aufgabe läuft auf jedem Glied bis zum Ende und räumt hinter sich auf', () => {
+    for (const task of Object.keys(TASKS) as Task[]) for (const [place, seed] of [[1, 3], [8, 41]] as const) {
+      const { w, hs, m } = at(place, 1, { seed, height: place - 1 - Math.floor(place / 6) }), h = hs[0]!, c = w.state.run.climb!, from = c.height; w.status(h, 'invulnerable', 1e4); (c as { route: string }).route = 'stairs'; const own = ROUTES[0]!.tasks as unknown as Task[], keep = [...own]; own.fill(task);
+      try { run(w, 0.1); } finally { own.splice(0, 4, ...keep); } expect(m.task, `${task} ${place}`).toBe(task); expect(!!m.beat, task).toBe(!!TASKS[task].beat);
+      clear(w, h);
+      expect(c.height, `${task} ${place}`).toBe(from + 1); expect(w.state.gates.filter((g) => g.roomId === place && !g.closed).length, task).toBeGreaterThan(0);
+    }
+  }, 240000);
+  it('Wer wählt, kann gehen: Dann wird der Nächste gefragt', () => {
+    const { w, hs, m } = at(6, 2, { height: 5 }); run(w, 0.2); expect(m.asked).toBe(hs[0]!.id); hs[0]!.mem.absent = true; run(w, 0.2); expect(m.asked).toBe(hs[1]!.id); const l = m.offers; w.command(hs[1]!.id, { cmd: 'dialog', dialogId: 'burden_1', option: 'way_2' }); run(w, 0.1);
+    expect(w.state.run.climb!.route).toBe(l[2].route.id); expect(w.state.run.climb!.burdens).toEqual([l[2].burden]); run(w, 1); expect(m.phase).toBe('walk');
+  });
   it('eine Last macht den Lohn größer und jede gibt es nur einmal', () => {
-    const { w, hs } = at(6, 2, { height: 5 }), base = w.mem.rewardBase as number, [h] = hs as [Actor]; run(w, 0.1); expect(w.mem.climb.asking).toBe(true); w.command(h.id, { cmd: 'dialog', dialogId: 'burden_1', option: 'none' });
+    const { w, hs } = at(6, 2, { height: 5 }), base = w.mem.rewardBase as number, [h] = hs as [Actor]; run(w, 0.1); expect(w.mem.climb.asking).toBe(true); w.command(h.id, { cmd: 'dialog', dialogId: 'burden_1', option: 'way_0' });
     run(w, 0.1); expect(w.state.run.climb!.burdens).toEqual([]); expect(w.mem.reward).toBeCloseTo(base); expect(new Set(BURDENS.map((b) => b.id)).size).toBe(6);
   });
   for (const n of [1, 2, 3, 4]) it(`Schmiede: Halten sich alle ${n} fest, liegt der Schmied offen, sonst nicht`, () => {
@@ -89,7 +108,7 @@ describe('Aufstieg', () => {
 describe('Kette des Tages', () => {
   it('hängt nur am Datum: gleiche Karte, gleiche Gegner, gleiche Lasten; ein anderer Tag ist anders', () => {
     expect(isDay('2026-12-24')).toBe(true); for (const no of ['2026-13-01', '24.12.2026', '', 7, null]) expect(isDay(no)).toBe(false); const day = '2026-12-24', seed = daySeed(day); expect(pack(generateLevel(spec('skychain', seed)))).not.toBe(pack(generateLevel(spec('skychain', daySeed('2026-12-25')))));
-    const seen = (waste: number) => { const w = new World({ ...spec('skychain', seed), climb: { day } }), h = w.addPlayer(setupFor('guardian')); w.status(h, 'invulnerable', 1e4); for (let i = 0; i < waste; i++) w.rng.next(); const out: string[] = []; for (let k = 1; k <= 4; k++) { const r = w.map.rooms[k]!; put(w, h, r.x, r.z); const ids: string[] = []; for (const e of clear(w, h)) if (e.type === 'spawn') { const a = w.actor(e.actorId); if (a?.team === 'foes') ids.push(a.defId + a.elite.join()); } out.push(ids.sort().join(' ')); } return out; };
+    const seen = (waste: number) => { const w = new World({ ...spec('skychain', seed), climb: { day } }), h = w.addPlayer(setupFor('guardian')); w.status(h, 'invulnerable', 1e4); for (let i = 0; i < waste; i++) w.rng.next(); const out: string[] = []; for (let k = 1; k <= 4; k++) { const r = w.map.rooms[k]!; put(w, h, r.x, r.z); out.push(clear(w, h).sort().join(' ')); } return out; };
     const one = seen(0); expect(one.every((l) => l.length > 5)).toBe(true); expect(seen(37)).toEqual(one); expect(dayBurdens(day)).toEqual(dayBurdens(day)); expect(dayBurdens(day)).toHaveLength(2);
   }, 60000);
   it('Lasten kommen ohne Wahl am dritten und siebten Rastplatz', () => {
