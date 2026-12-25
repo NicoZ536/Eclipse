@@ -11,7 +11,7 @@ import type { World } from '../../../sim/World';
 import { fx } from '../../events/kit';
 import { battle, foesHere, here, running, say, strike, troops } from './kit';
 
-/** Ruhe zwischen zwei Malen, Vorwarnung, so lange muss man still sein, s */ const PAUSE = 7.5, CREAK = 1.3, LISTEN = 2.1; /** Vorwarnung eines Steins, Umkreis, Anteil am Leben der Helden und der Gegner */ const ARM = 0.75, R = 2.2, HURT = 0.11, CRUSH = 0.34;
+/** Ruhe zwischen zwei Malen, Vorwarnung, so lange muss man still sein, s */ const PAUSE = 9, CREAK = 1.3, LISTEN = 1.7; /** Vorwarnung eines Steins, Umkreis, Anteil am Leben der Helden und der Gegner */ const ARM = 0.75, R = 2.2, HURT = 0.11, CRUSH = 0.34;
 /** Mindestens so oft knirscht es: Sonst wäre der Kampf manchmal vorbei, bevor jemand die Regel gesehen hat */ const LEAST = 2;
 const rock = (w: World, at: { x: number; z: number }, foes = CRUSH) => strike(w, { x: at.x, z: at.z }, { look: 'rockfall', element: 'physical', r: R, arm: ARM, hurt: HURT, foes });
 const loud = (h: Actor) => ((h.mem.din as number | undefined) ?? 0) > DIN.sneak + 0.1;

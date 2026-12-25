@@ -92,7 +92,7 @@ function creep(w: World) {
   }
 }
 /** Beim ersten Mal sagt das Spiel, wie man leise ist: noch bevor der Gegner angreift. */
-function warn(w: World) { if (w.mem.noiseTold) return; w.mem.noiseTold = true; for (const p of w.players) w.toast(p.id, 'Jemand hat euch gehört! Auf Erde und Moos oder mit gehobener Deckung seid ihr leise.', 'info'); }
+function warn(w: World) { if (w.mem.noiseTold) return; w.mem.noiseTold = w.state.time + 1; /* wann, für sim/combat/unheard */ for (const p of w.players) w.toast(p.id, 'Jemand hat euch gehört! Auf Erde und Moos oder mit gehobener Deckung seid ihr leise.', 'info'); }
 export function updateNoise(w: World, dt: number) {
   const now = w.state.time; let foes: Actor[] | null = null; if (w.state.tick % 60 === 0) creep(w);
   for (const f of w.state.actors) if (f.team === 'foes' && !f.mem.alert && !f.mem.caught && !f.dead && isBlind(w, f)) f.mem.calmT = now;
