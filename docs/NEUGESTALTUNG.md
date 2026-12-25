@@ -10,6 +10,15 @@ Der Gesamtstil bleibt, wie `GRAFIKSTIL.md` ihn festlegt. Neu gebaut wird in dies
 | 4 | Alle Objekte: Requisiten, Gebäude, Stationen | ☐ |
 | 5 | Alle Karten | ☐ |
 
+## Stil geht vor (feste Vorgabe)
+
+Modelle aus einem 3D-Generator (Tripo) dienen nur als Vorlage für Form und Zeichnung. Kein solches Modell kommt mit seiner fotoartigen Textur ins Spiel:
+
+- Material, Schraffur, Tuschekontur und Farbsätze kommen immer aus dem Spiel (`GRAFIKSTIL.md`, `GRAFIKSTIL-UMSETZUNG.md`).
+- Flächen und Farben werden so vereinfacht, dass das neue Stück neben den alten wie von derselben Hand gezeichnet aussieht.
+- Abgenommen wird im Spiel, nicht in der Vorschau des Generators: ein Bild in der üblichen Kamera neben unveränderten Figuren und Objekten.
+- Grenzen für Dreiecke, Zeichenaufrufe und Startgröße gelten unverändert.
+
 ## Sicherung der bisherigen Fassung
 
 Jede veröffentlichte Fassung bleibt im Verlauf von `main` erhalten, `main` wird nie überschrieben.
