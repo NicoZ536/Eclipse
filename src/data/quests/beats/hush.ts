@@ -5,6 +5,7 @@
 import type { Actor } from '../../../contracts/sim';
 import { exact } from '../../../core/exact';
 import { dist } from '../../../core/math';
+import { inRoom } from '../../../sim/world/encounters';
 import { DIN, chimes } from '../../../sim/world/noise';
 import { addBeat, endBeat, type Beat } from '../../../sim/world/quests/beats';
 import type { World } from '../../../sim/World';
@@ -28,7 +29,7 @@ addBeat('hush', {
       if (m.n <= 3) say(w, 'Es knirscht! Bleibt stehen!', 'bad'); return;
     }
     if (b.t < m.from) return;
-    if (b.t >= m.until) { m.until = undefined; m.next = b.t + (running(w, b) ? PAUSE : 2.5); if (m.calm) { const l = foesHere(w, b).sort((p, q) => q.hp - p.hp).slice(0, 2 + w.players.length); if (l.length) { l.forEach((e) => rock(w, e)); if (!m.told) { m.told = true; say(w, 'Ihr wart still, die Verlorenen nicht. Die Decke fällt auf sie!', 'good'); } } } return; }
+    if (b.t >= m.until) { m.until = undefined; m.next = b.t + (running(w, b) ? PAUSE : 2.5); if (m.calm) { const l = /* auch wer die stillen Helden gerade aus dem Ohr verloren hat */ w.state.actors.filter((e) => e.team === 'foes' && !e.dead && inRoom(b.room, e, 4)).sort((p, q) => q.hp - p.hp).slice(0, 2 + w.players.length); if (l.length) { l.forEach((e) => { rock(w, e); w.status(e, 'stun', ARM + 0.15); /* sie horchen nach oben, sonst liefen sie darunter weg */ }); if (!m.told) { m.told = true; say(w, 'Ihr wart still, die Verlorenen nicht. Die Decke fällt auf sie!', 'good'); } } } return; }
     // Eine läutende Glocke ist immer das Lauteste im Raum
     const bell = chimes(w).find((i) => i.state === 1 && dist(i.x, i.z, b.room.x, b.room.z) < b.room.r + 2); if (bell) { if (b.t >= (m.bell ?? 0)) { m.bell = b.t + 0.8; m.calm = false; rock(w, { x: bell.x + exact.sin(b.t * 3) * 1.4, z: bell.z + exact.cos(b.t * 3) * 1.4 }, CRUSH * 1.2); if (!m.rung) { m.rung = true; say(w, 'Die Glocke ist lauter als ihr. Jetzt stürzt die Decke dort ein!', 'good'); } } return; }
     for (const h of here(w, b, 2)) if (loud(h) && b.t >= (m.hit[h.id] ?? 0)) { m.hit[h.id] = b.t + 0.8; m.calm = false; rock(w, { x: h.x + h.vx * 0.25, z: h.z + h.vz * 0.25 }); }

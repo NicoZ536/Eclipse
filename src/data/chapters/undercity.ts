@@ -35,7 +35,7 @@ export const undercity: ChapterDef = {
           null,
         ],
         why: 'Wenzel, der Ausrufer, ruft seit hundert Jahren: „Alle in den Keller!“ Und die Leute gehorchen. Reißt seine Aushänge ab und bringt ihn zum Schweigen.',
-        how: 'Reißt zwei Aushänge ab, dann steht ihr vor Wenzel selbst. Ruft er seine Zuhörer, dann bleibt still stehen: So hören sie nur noch ihn und fallen über ihn her.',
+        how: 'Reißt Wenzels Aushänge ab. Vor dem dritten steht er selbst. Ruft er seine Zuhörer, dann bleibt still stehen: So hören sie nur noch ihn und fallen über ihn her.',
         mark: { look: 'banner_torn', prompt: '' },
         goal: 'Reißt Wenzels Aushänge ab', found: ['Der erste Aushang ist ab. „Bleibt im Keller“ stand darauf, dreimal unterstrichen.', 'Der zweite ist ab. Von Weitem hört man Wenzel schon üben.', 'Wenzel ist still, zum ersten Mal seit hundert Jahren! Nur seine Zuhörer sind jetzt hellwach. Lauft hinter die Bühne!'],
         then: 'Lauft hinter die Bühne', won: 'Keiner ruft mehr, dass sie unten bleiben sollen. Man hört die Leute sogar wieder flüstern.',
