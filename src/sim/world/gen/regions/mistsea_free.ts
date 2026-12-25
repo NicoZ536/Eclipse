@@ -145,7 +145,7 @@ export const FREE: Record<string, SeaLook> = {
       B: room('Der Steg am Abgrund', (x) => { scenes(x, 2.8, S.ropes, S.stacks); rim(x, 11, ['rock', null, 'mooring']); }, lay(floor(5, G.wood, 0.3))),
       C: room('Der Kessel ohne Sterne', (x) => { hero(x, 'monolith', 1.1, { scale: 1.5 }); scenes(x, 3, falseLight, S.cave); rim(x, 12, ['rock_large', null, 'rock', 'candles']); }, lay(floor(7, G.tile, 0.6))),
       D: room('Die nassen Stufen', (x) => { scenes(x, 2.8, S.signalStones, drip); rim(x, 11, ['rock', 'crystal_blue', null]); }, lay(pool(2, -2, 5, 4))),
-      E: room('Der Rand, der abbricht', (x) => { hero(x, 'sea_stack', 1.5, { scale: 1.7 }); scenes(x, 3, S.stacks, S.driftCross); rim(x, 13, ['rock_large', null, 'rock', 'kelp']); }, lay(floor(7, G.dirt))),
+      E: { ...room('Der Rand, der abbricht', (x) => { hero(x, 'sea_stack', 1.5, { scale: 1.7 }); scenes(x, 3, S.stacks, S.driftCross); rim(x, 13, ['rock_large', null, 'rock', 'kelp']); }, lay(floor(7, G.dirt))), /* der letzte Riss mitten im Raum: So bleibt der Heimweg kurz */ mark: [0, -2] },
     },
     wayside: lamps(4), rims: [[SOLID.cliff, ['rock', 'coral'], 0.24]], crumbs: beach, finish(c, p) { flats(c, p, 'AB CD', 2.8); },
   },
