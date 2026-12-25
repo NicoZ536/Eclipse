@@ -76,7 +76,7 @@ export const undercity: ChapterDef = {
         id: 'cellar_walk', kind: 'bell', by: 'veyra', name: 'Alle an die Hand', what: 'Gruppen', sites: ['q_cellar_walk'], beats: ['sleepers', 'bridge', 'ally'],
         acts: [
           { foe: 'cellar_dweller', call: 'Mitten zwischen den Leuten schlafen Verlorene. Schleicht hinein, denn beim Schleichen schweigt auch eure Glocke!', line: 'Schleicht zu den Leuten', prompt: 'Leise wecken' },
-          { mode: 'wall', look: 'prop_beam', call: 'Die Leute sitzen hinter einer eingestürzten Gasse fest. Zieht den Balken heraus und haltet durch, bis der Schutt nachgibt!', line: 'Haltet durch, bis der Schutt nachgibt', prompt: 'Balken herausziehen' },
+          { mode: 'wall', look: 'prop_beam', call: 'Die Leute sitzen hinter einer morschen Mauer fest. Zieht den Balken heraus und haltet durch, bis sie bricht!', line: 'Haltet durch, bis die Mauer bricht', prompt: 'Balken herausziehen' },
           { npc: 'greta', name: 'Greta', call: 'Greta steht vor den Kindern und haut mit dem Nudelholz um sich. Helft ihr!', line: 'Helft Greta', done: 'Greta: „Na endlich. Ich komme mit, sonst verlauft ihr euch noch.“' },
         ],
         why: 'Die Leute sind wach, aber sie sehen nichts. Gretas Glocke folgen sie. Holt alle ab und führt sie bis vor die große Kellertür.',
