@@ -6,6 +6,7 @@ import { canCast, canDodge } from './actions';
 import { takeInput } from '../intake';
 import { fv } from './effects';
 import { hypot } from '../../core/math';
+import { calmed } from '../world/cats';
 
 /** So lange merkt sich die Steuerung einen zu frühen Tastendruck. */
 const BUFFER = 0.28, /** … und so lange, wenn nur der eigene laufende Waffenschlag im Weg steht */ BUFFER_SWING = 0.75, POTION_COOLDOWN = 1;
@@ -15,6 +16,8 @@ const SLOTS: [number, (a: Actor) => string | null][] = [
   [BTN.a1, (a) => a.setup!.abilities[0]], [BTN.a2, (a) => a.setup!.abilities[1]], [BTN.a3, (a) => a.setup!.abilities[2]], [BTN.a4, (a) => a.setup!.abilities[3]],
   [BTN.special, (a) => a.setup!.special], [BTN.heavy, () => 'heavy'], [BTN.attack, () => 'light'],
 ];
+
+/** Alles, was in der Nähe der beiden Kater ruht */ const FIGHT = SLOTS.reduce<number>((all, [bit]) => all | bit, BTN.guard), /** s bis zum nächsten Hinweis darauf */ CALM_NOTE = 12;
 
 /** Fähigkeiten, Rollen und schwere Schläge überdauern einen langen Kettenschlag; leichte Klicks verfallen schnell. */
 function patience(a: Actor): number {
@@ -34,6 +37,12 @@ export function controlPlayers(w: World, _dt: number) {
     const l = hypot(inp.mx, inp.mz), n = l > 1 ? 1 / l : 1;
     i.mx = inp.mx * n; i.mz = inp.mz * n; i.speed = 1; i.face = null; i.aimX = inp.aimX; i.aimZ = inp.aimZ; i.targetId = inp.targetId;
     i.sprint = !!(b & BTN.sprint); i.guard = !!(b & BTN.guard);
+
+    // Bei Kuschel und Gizmo bleibt alles friedlich: kein Schlag, keine Fähigkeit, keine Rolle, kein Block
+    if (calmed(w.state, a.x, a.z)) {
+      i.guard = false; a.mem.buf = null; if (!(down & FIGHT)) continue; w.emit({ type: 'denied', playerId: a.id, reason: 'none' });
+      if (w.state.time >= (a.mem.calmT ?? 0)) { a.mem.calmT = w.state.time + CALM_NOTE; w.toast(a.id, 'Bei Kuschel und Gizmo ruhen die Waffen.', 'info'); } continue;
+    }
 
     let want: string | null = null;
     for (const [bit, get] of SLOTS) if (down & bit) { want = get(a); if (!want) w.emit({ type: 'denied', playerId: a.id, reason: 'none' }); break; }
