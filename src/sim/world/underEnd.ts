@@ -54,12 +54,13 @@ export function openCellar(w: World, dt: number): void {
 // ------------------------------------------------------------ Lager am Abstieg
 /** Was mit jedem Abschnitt dazukommt: die Antwort aus dem Rohr, Wenzels Aushang im Müll, Gretas Glocke, der gedeckte Tisch mit Greta, die Leute mit gepacktem Bündel */
 const CAMP: [flag: string, look: string, npc?: string][] = [[doneFlag('cellar_knocks'), 'candle_wall', 'woodcutter_cellar'], [doneFlag('cellar_crier'), 'banner_torn', 'woodcutter_cellar1'], [doneFlag('cellar_bell'), 'bell_frame'], [doneFlag('cellar_oven'), 'table', 'greta'], [doneFlag('cellar_walk'), 'garden_bench', 'kid_cellar']];
+/** Hier ist Greta selbst unterwegs: Im Lager vertritt sie jemand */ const GRETA_OUT = new Set(['cellar_oven', 'cellar_walk', 'cellar_osric']);
 export function cellarCamp(w: World): void {
   if (!isStill(w) || !w.state.spec.quest || w.mem.campFor === w.players.at(-1)?.id) return; w.mem.campFor = w.players.at(-1)?.id; const room = w.map.rooms.find((r) => r.type === 'start'); if (!room) return;
   // In einer Gruppe zählt, wer am weitesten ist. Sind die Leute oben, bleiben nur ihre Sachen zurück.
   const has = (f: string) => w.players.some((p) => storyOf(w, p.id).has(f)), gone = has(BOSS_FLAG.osric), n = CAMP.filter(([f]) => has(f)).length, had: number = w.mem.camp ?? 0;
   for (let k = had; k < n; k++) {
-    const [, look, npc] = CAMP[k]!, a = BACK + (k - (CAMP.length - 1) / 2) * 0.52, at = w.freeSpot(room.x + exact.sin(a) * room.r * 0.68, room.z + exact.cos(a) * room.r * 0.68, 0.9, room), rot = angleTo(at.x, at.z, room.x, room.z);
+    const [, look, who] = CAMP[k]!, npc = who === 'greta' && GRETA_OUT.has(w.state.spec.quest.id) ? 'woodcutter_cellar2' : who, a = BACK + (k - (CAMP.length - 1) / 2) * 0.52, at = w.freeSpot(room.x + exact.sin(a) * room.r * 0.68, room.z + exact.cos(a) * room.r * 0.68, 0.9, room), rot = angleTo(at.x, at.z, room.x, room.z);
     w.addInteractable({ kind: 'beat', x: at.x, z: at.z, rot, radius: 0.3, state: 1, prompt: '', hold: 0, roomId: room.id, data: { beat: -1, role: 'camp', k, look, scale: look === 'bell_frame' ? 0.5 : 0.75 } });
     if (npc && !gone) { const p = w.freeSpot(at.x + exact.sin(rot + 0.8) * 1.5, at.z + exact.cos(rot + 0.8) * 1.5, 0.5, room); cast(w, npc.replace(/\d$/, ''), p, room, Number(/\d$/.exec(npc)?.[0] ?? 0)); }
   }
