@@ -5,6 +5,13 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 50, date: '2026-12-25', lines: [
+    '32 neue Aufträge ab Valtheris, jeder mit eigener Karte und eigenem Höhepunkt.',
+    'Bis zum Finale sind es jetzt rund 30 Stunden, und kein Auftrag wird zweimal verlangt.',
+    'Liegen gebliebene Aufträge früherer Kapitel könnt ihr später nachholen.',
+    'Dunkle Stunde: Am letzten Riss öffnet sich ein Portal, ihr müsst nicht mehr zurücklaufen.',
+    'Euer Fortschritt bleibt. Angefangene Etappen werden nicht länger.',
+  ] },
   { nr: 49, date: '2026-12-25', lines: [
     'Nah an der Kamera ist alles feiner gezeichnet, weit weg einfacher. Sehen sollt ihr das nicht.',
     'Beim Zoomen verändern Figuren ihr Aussehen nicht mehr sprunghaft.',
