@@ -19,7 +19,7 @@ export const oval = (rx: number, rz: number, rot = 0, dx = 0, dz = 0): Shape => 
 export const join = (...l: Shape[]): Shape => (o) => { const f = l.map((s) => s(o)); return (x, z) => { let d = Infinity; for (const g of f) d = Math.min(d, g(x, z)); return d; }; };
 export const minus = (a: Shape, b: Shape): Shape => (o) => { const f = a(o), g = b(o); return (x, z) => Math.max(f(x, z), -g(x, z)); };
 /** Schiffsrumpf: vorn spitz, hinten breit; `rot` zeigt zum Bug */
-export const hull = (len: number, half: number, rot: number): Shape => (o) => { const s = exact.sin(rot), c = exact.cos(rot); return (x, z) => { const dx = x - o.x, dz = z - o.z, a = (dx * s + dz * c) / len, w = Math.abs(dx * c - dz * s), bow = a > 0 ? 1 - a ** 2.2 : 1 - 0.28 * a * a; return Math.max(w - half * Math.sqrt(Math.max(0, bow)), (Math.abs(a) - 1) * len); }; };
+export const hull = (len: number, half: number, rot: number): Shape => (o) => { const s = exact.sin(rot), c = exact.cos(rot); return (x, z) => { const dx = x - o.x, dz = z - o.z, a = (dx * s + dz * c) / len, w = Math.abs(dx * c - dz * s), bow = a > 0 ? 1 - a * a * Math.sqrt(Math.sqrt(a)) : 1 - 0.28 * a * a; return Math.max(w - half * Math.sqrt(Math.max(0, bow)), (Math.abs(a) - 1) * len); }; };
 
 export interface Rim { fill: number; w: number; /** Lücken 0..1 */ gaps?: number; /** auch vorn im Bild geschlossen */ all?: true }
 export interface Look { form: Shape; floor: number; rim?: Rim; /** Unruhe der Kante */ rough?: number }

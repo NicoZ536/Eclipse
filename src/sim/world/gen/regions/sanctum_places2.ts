@@ -55,7 +55,7 @@ const fishers: Place = {
     E: beach('Riff vor dem Bug', oval(11, 8.6, 0.2), undefined, [['boat', 5.6, -3.4, 0.9], ['figurehead', -5, -5, 0, 1.4], ['lantern', 0.6, -6.4], ['buoy', 8.4, 2]]),
   },
   end(c) { // Spanten auf beiden Seiten, im hinteren Bild hoch, vorn abgebrochen
-    for (let i = 0; i < 18; i++) { const z = 114 - i * 4.4, a = (SHIP.z - z) / 45, w = HALFSHIP * Math.sqrt(Math.max(0, a > 0 ? 1 - a ** 2.2 : 1 - 0.28 * a * a)); if (w < 4) continue; for (const k of [-1, 1]) yonder(c, [['ship_rib', SHIP.x + k * (w + 0.5), z, (k < 0 ? 0 : Math.PI) - CAM, 1.7, { tall: true, variant: i % 3 }], ['bridge_rail', SHIP.x + k * (w - 0.2), z - 2.2, HALF - CAM, 1.2]]); }
+    for (let i = 0; i < 18; i++) { const z = 114 - i * 4.4, a = (SHIP.z - z) / 45, w = HALFSHIP * Math.sqrt(Math.max(0, a > 0 ? 1 - a * a * Math.sqrt(Math.sqrt(a)) : 1 - 0.28 * a * a)); if (w < 4) continue; for (const k of [-1, 1]) yonder(c, [['ship_rib', SHIP.x + k * (w + 0.5), z, (k < 0 ? 0 : Math.PI) - CAM, 1.7, { tall: true, variant: i % 3 }], ['bridge_rail', SHIP.x + k * (w - 0.2), z - 2.2, HALF - CAM, 1.2]]); }
     yonder(c, [['figurehead', 60, 29, Math.PI - CAM, 2], ['driftwood', 84, 72, 0.6, 1.4], ['driftwood', 36, 60, 1.6, 1.4], ['buoy', 30, 92, 0, 1.3], ['sea_stack', 22, 34, 0, 1.4], ['sea_stack', 104, 40, 0, 1.2], ['barrel', 88, 90], ['mast', 26, 116, 0.4], ['sea_stack', 118, 66]]);
   },
 };
