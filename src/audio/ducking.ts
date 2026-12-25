@@ -1,7 +1,7 @@
-/** Absenktabelle als Daten, docs/SOUNDDESIGN.md, 5.4. Je Bus gilt die stärkste Absenkung, nie die Summe, nie unter FLOOR. */
+/** Absenktabelle als Daten, docs/SOUNDDESIGN.md, 5.4. Je Bus gilt die stärkste Absenkung, nie die Summe. */
 export const DUCK_BUSES = ['own', 'danger', 'boss', 'foe', 'ally', 'world', 'hall', 'music'] as const;
 export type DuckBus = (typeof DUCK_BUSES)[number];
-export const FLOOR = -14;
+/** Im Kampf senkt keine Zeile tiefer: Alles bleibt hörbar. Nur `pet` darf weiter hinunter, dort droht nichts. */ export const FLOOR = -14;
 /** Grenzfrequenz des Hintergrundfilters (Welt, Hall, Fremdes, Musik), wenn nichts dämpft */ export const OPEN_HZ = 20000;
 
 export interface DuckRow {
@@ -27,7 +27,7 @@ export const DUCKS = {
   /** Auch Boss und Eigenes treten zurück, Gefahr nie; dazu öffnet der Mixer die Sprachmitte. */ speech: { db: { ...back(-8, -6, -8, -7), own: -3, boss: -6 }, in: 0.08, hold: null, out: 0.6 },
   /** Stück mit Schichten: die Musik weicht weniger */ speechSoft: { db: { ...back(-8, -3.5, -8, -7), own: -3, boss: -6 }, in: 0.08, hold: null, out: 0.6 },
   /** Kurzer Laut einer Person (utter.ts): Der Rest macht nur etwas Platz, sonst pumpt es bei jeder Zeile. `speech` und `speechSoft` gehören gesprochener Sprache. */ utter: { db: { ...back(-4, -2, -4, -3), boss: -4 }, in: 0.03, hold: null, out: 0.4 },
-  /** Einen Kater streicheln: Musik, Feuer und Umgebung treten zurück, damit man ihn schnurren hört. Er selbst klingt auf `own`. */ pet: { db: back(-9, -8, -9, -9), in: 0.6, hold: null, out: 1.2 },
+  /** Einen Kater streicheln: Die Musik tritt weit zurück, Feuer und Umgebung noch weiter, damit man ihn schnurren hört. Er selbst klingt auf `own`. */ pet: { db: back(-18, -14, -18, -18), in: 0.6, hold: null, out: 1.2 },
   /** Wahl eines Segens */ choice: { db: { music: -3 }, in: 0.3, hold: null, out: 0.6 },
   /** Wandlung: Die Musik sinkt selbst (decks.ts), der Rest macht Platz */ bossPhase: { db: { ...back(-10, 0, -12, -10) }, in: 0.06, hold: 0.9, out: 0.6 },
   /** Schadensfenster öffnet sich */ expose: { db: back(-4, -6, -4, -4), in: 0.04, hold: 1.4, out: 0.8 },
@@ -69,7 +69,7 @@ export class Ducking {
   clear() { const now = this.clock(); for (const a of this.active) if (a.end > now) a.end = Math.max(now, a.at); for (const b of DUCK_BUSES) this.write(b, now); this.write(null, now); }
 
   /** Absenkung in dB zur Zeit t */
-  level(bus: DuckBus, t = this.clock()): number { let min = 0; for (const a of this.active) { const db = a.row.db[bus]; if (db) min = Math.min(min, db * share(a, t)); } return Math.max(FLOOR, min); }
+  level(bus: DuckBus, t = this.clock()): number { let min = 0; for (const a of this.active) { const db = a.row.db[bus]; if (db) min = Math.min(min, db * share(a, t)); } return min; }
   /** Grenzfrequenz des Hintergrunds zur Zeit t */
   cutoff(t = this.clock()): number { return OPEN_HZ * 2 ** this.octaves(t); }
   private octaves(t: number) { let min = 0; for (const a of this.active) if (a.row.lowpass) min = Math.min(min, Math.log2(a.row.lowpass / OPEN_HZ) * share(a, t)); return min; }

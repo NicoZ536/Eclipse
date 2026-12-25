@@ -2,7 +2,7 @@
  * Zeichnet Favicon, App-Symbole und das Zeichen des Ladebilds neu: schwarze Sonne mit goldenem Strahlenkranz.
  * node src/ui/dev/icons.mjs – schreibt public/** und das SVG in index.html.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from '../../../e2e/browser.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 const ROOT = new URL('../../../', import.meta.url).pathname, VOID = '#0b0a10', NIGHT = '#1d1928', GOLD = '#ffd58a', LINE = '#d9b36a';
 /** fester Pseudozufall, damit jede Fassung gleich aussieht */

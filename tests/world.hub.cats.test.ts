@@ -1,6 +1,6 @@
 /** Kuschel und Gizmo in der Zuflucht: Sie sitzen beieinander, begrüßen Heimkehrer, lassen sich streicheln und laufen nie durch Dinge oder ins Feuer. */
 import { describe, expect, it } from 'vitest';
-import { hypot } from '../src/core/math';
+import { angleDiff, hypot } from '../src/core/math';
 import { shapeHits } from '../src/sim/combat/shapes';
 import { isFree } from '../src/sim/movement';
 import { BTN, type Interactable } from '../src/contracts/sim';
@@ -27,14 +27,18 @@ describe('Kuschel und Gizmo', () => {
     const w = home(), c = w.map.rooms[0]!; run(w, 1);
     CAT_SPOTS.forEach((_, n) => { for (const id of ['kuschel', 'gizmo'] as const) { const p = catSeat(w, n, id); expect(isFree(w, p.x, p.z, 0.35), `${id} ${n}`).toBe(true); expect(hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(3); for (const i of w.state.interactables) if (i.kind !== 'cat') expect(hypot(i.x - p.x, i.z - p.z) - i.radius, `${id} ${n} ${i.kind}`).toBeGreaterThan(1.4); } });
   });
+  it('drehen sich vor dem Einrollen einmal im Kreis, und Kuschel begrüßt Gizmo Nase an Nase', () => {
+    const w = home(); alone(w); const turned = { kuschel: 0, gizmo: 0 }, was = { kuschel: 0, gizmo: 0 }; let near = 9, nose = 0, asleep = 0; for (let n = 0; n < 230 * 20; n++) { run(w, 0.05); const [k, g] = [cat(w, 'kuschel'), cat(w, 'gizmo')], d = hypot(k.x - g.x, k.z - g.z); for (const i of [k, g]) { const id = i.data.cat as CatId; if (i.data.act === 'sniff' && i.data.pose === 'stand' && !i.data.nose) turned[id] += Math.abs(angleDiff(was[id], i.rot)); was[id] = i.rot; } if (k.data.nose) { nose++; near = Math.min(near, d); } if (k.data.doze === 1) { asleep++; expect(d, 'danach wieder auf seinem Platz').toBeGreaterThan(0.6); } }
+    expect(turned.kuschel).toBeGreaterThan(6); expect(turned.gizmo).toBeGreaterThan(6); expect(nose).toBeGreaterThan(40); expect(near).toBeLessThan(0.5); expect(near).toBeGreaterThan(0.35); expect(asleep).toBeGreaterThan(100);
+  }, 60_000);
   it('kommen dem Heimkehrer mit erhobenem Schwanz entgegen, Gizmo nach Kuschel, und setzen sich zu ihm', () => {
     const w = home(), p = w.players[0]!, k = cat(w, 'kuschel'), g = cat(w, 'gizmo'), d0 = hypot(k.x - p.x, k.z - p.z); expect(k.data.glad).toBe(1); run(w, 0.6); expect(hypot(g.x - catSeat(w, 0, 'gizmo').x, g.z - catSeat(w, 0, 'gizmo').z)).toBeLessThan(0.05); run(w, 5);
     expect(hypot(k.x - p.x, k.z - p.z)).toBeLessThan(d0); expect([k.data.pose, g.data.pose]).toEqual(['sit', 'sit']); expect(hypot(k.x - g.x, k.z - g.z)).toBeGreaterThan(0.6);
   });
   it('leben ihren Tag: jede Haltung kommt vor, sie wandern gemeinsam und laufen nie durch etwas hindurch', () => {
     const w = home(); alone(w); const c = w.map.rooms[0]!, poses = { kuschel: new Set<string>(), gizmo: new Set<string>() }, spots = new Set<number>(); let last = [cat(w, 'kuschel'), cat(w, 'gizmo')].map((i) => ({ x: i.x, z: i.z }));
-    for (let n = 0; n < 220 * 10; n++) { run(w, 0.1); for (const [q, id] of (['kuschel', 'gizmo'] as const).entries()) { const i = cat(w, id), l = last[q]!; expect(hypot(i.x - l.x, i.z - l.z), 'kein Sprung').toBeLessThan(0.1); l.x = i.x; l.z = i.z; expect(hypot(i.x - c.x, i.z - c.z), 'nicht ins Feuer').toBeGreaterThan(2.4); expect(isFree(w, i.x, i.z, 0.2), `${id} bei ${(i.x - c.x).toFixed(1)}, ${(i.z - c.z).toFixed(1)}`).toBe(true); poses[id].add(`${i.data.pose}`); CAT_SPOTS.forEach((_, s) => { const p = catSeat(w, s, id); if (hypot(p.x - i.x, p.z - i.z) < 0.02) spots.add(s); }); } const [a, b] = last as [{ x: number; z: number }, { x: number; z: number }]; expect(hypot(a.x - b.x, a.z - b.z), 'beieinander').toBeLessThan(2.6); }
-    expect([...poses.kuschel].sort()).toEqual(['curl', 'loaf', 'sit', 'sphinx', 'stand', 'stretch']); expect([...poses.gizmo].sort()).toEqual(['belly', 'curl', 'loaf', 'side', 'sit', 'sphinx', 'stand', 'stretch']); expect(spots.size).toBe(2);
+    for (let n = 0; n < 250 * 10; n++) { run(w, 0.1); for (const [q, id] of (['kuschel', 'gizmo'] as const).entries()) { const i = cat(w, id), l = last[q]!; expect(hypot(i.x - l.x, i.z - l.z), 'kein Sprung').toBeLessThan(/* zur Begrüßung trabt er */ i.data.glad ? 0.17 : 0.1); l.x = i.x; l.z = i.z; expect(hypot(i.x - c.x, i.z - c.z), 'nicht ins Feuer').toBeGreaterThan(2.4); expect(isFree(w, i.x, i.z, 0.2), `${id} bei ${(i.x - c.x).toFixed(1)}, ${(i.z - c.z).toFixed(1)}`).toBe(true); poses[id].add(`${i.data.pose}`); CAT_SPOTS.forEach((_, s) => { const p = catSeat(w, s, id); if (hypot(p.x - i.x, p.z - i.z) < 0.02) spots.add(s); }); } const [a, b] = last as [{ x: number; z: number }, { x: number; z: number }]; expect(hypot(a.x - b.x, a.z - b.z), 'beieinander').toBeLessThan(2.6); }
+    expect([...poses.kuschel].sort()).toEqual(['curl', 'loaf', 'long', 'sit', 'sphinx', 'stand', 'stretch']); expect([...poses.gizmo].sort()).toEqual(['belly', 'curl', 'loaf', 'long', 'side', 'sit', 'sphinx', 'stand', 'stretch']); expect(spots.size).toBe(2);
   }, 60_000);
   it.each(['kuschel', 'gizmo'] as const)('%s lässt sich streicheln: Der Held rückt an seine freie Seite und sieht ihn an', (id) => {
     const w = home(); alone(w); run(w, 13); const p = visit(w, id), other = cat(w, id === 'kuschel' ? 'gizmo' : 'kuschel'), i = cat(w, id); expect(nearestInteractable(w.state.interactables, p.x, p.z)?.kind).toBe('cat');

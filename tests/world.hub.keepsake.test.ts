@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BTN, type Interactable } from '../src/contracts/sim';
 import { hypot } from '../src/core/math';
-import { FACE, KEEPSAKE_TEXT, LINES, NAMES, PRINTS } from '../src/data/keepsake';
+import { FACE, KEEPSAKE_TEXT, LINES, NAMES, PRINTS, takenText } from '../src/data/keepsake';
 import type { World } from '../src/sim/World';
 import { InteractableHandlers } from '../src/sim/registry';
 import { isFree } from '../src/sim/movement';
@@ -43,7 +43,10 @@ describe('Holzschild', () => {
     expect(LINES.map((l) => l.text)).toEqual(['In liebevollem Gedenken', 'an meine beiden Kindheitskater.', 'Ich vermisse euch']); expect(NAMES.map((n) => [n.name, n.life])).toEqual([['Kuschel', "* 25.03.'09 - † 02.10.'26"], ['Gizmo', "* 25.03.'09 - † 05.12.'26"]]); expect(KEEPSAKE_TEXT).toContain('In liebevollem Gedenken an meine beiden Kindheitskater. Ich vermisse euch');
     expect(PRINTS).toHaveLength(6); for (const p of PRINTS) { expect(Math.abs(p.x) + p.w / 2).toBeLessThan(FACE.w / 2); expect(Math.abs(p.y) + p.h / 2).toBeLessThan(FACE.h / 2); }
   });
-  it('das Bild enthält keine Angaben zur Aufnahme und bleibt klein', () => {
-    const f = readFileSync(new URL('../public/andenken/schild.webp', import.meta.url)); expect(f.length).toBeLessThan(420_000); expect(f.toString('latin1', 0, 4)).toBe('RIFF'); const parts: string[] = []; for (let o = 12; o + 8 <= f.length;) { const n = f.readUInt32LE(o + 4); parts.push(f.toString('latin1', o, o + 4)); o += 8 + n + (n & 1); } for (const k of ['EXIF', 'XMP ']) expect(parts).not.toContain(k);
+  it('schreibt unter jeden Abzug den Tag der Aufnahme mit ausgeschriebenem Monat', () => {
+    expect(Object.fromEntries(PRINTS.map((p) => [p.id, takenText(p)]))).toEqual({ a: '19. Dezember 2025', b: '23. Januar 2025', d: '8. März 2013', c: '17. August 2012', e: '18. Februar 2024', f: '5. November 2025' });
+  });
+  it.each(['schild', ...PRINTS.map((p) => `bild_${p.id}`)])('%s.webp enthält keine Angaben zur Aufnahme und bleibt klein', (name) => {
+    const f = readFileSync(new URL(`../public/andenken/${name}.webp`, import.meta.url)); expect(f.length).toBeLessThan(name === 'schild' ? 420_000 : 200_000); expect(f.toString('latin1', 0, 4)).toBe('RIFF'); const parts: string[] = []; for (let o = 12; o + 8 <= f.length;) { const n = f.readUInt32LE(o + 4); parts.push(f.toString('latin1', o, o + 4)); o += 8 + n + (n & 1); } for (const k of ['EXIF', 'XMP ']) expect(parts).not.toContain(k);
   });
 });

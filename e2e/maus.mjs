@@ -3,7 +3,7 @@
  * node e2e/maus.mjs [--bilder ordner]
  */
 import assert from 'node:assert/strict';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const i = process.argv.indexOf('--bilder'), dir = i < 0 ? null : process.argv[i + 1];
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();

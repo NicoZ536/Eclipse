@@ -38,6 +38,6 @@ describe('Kuschel und Gizmo', () => {
   it('blinzeln, treteln und dösen bleibt still: geschnurrt wird nur unter der Hand', () => { const x = stand(); for (const act of ['blink', 'knead', '', 'blink']) { for (const i of [x.k, x.g]) i.data = { ...i.data, act, doze: 1 }; expect(x.go(3).size).toBe(0); } expect(x.plays).toEqual([]); });
   it('solange ich selbst streichle, treten Musik und alles Übrige zurück, die Kater nicht', () => {
     const x = stand(); x.k.data = { ...x.k.data, pat: [3], purr: 1 }; x.go(1); expect(x.quiet, 'jemand anderes streichelt').toEqual([]); x.k.data = { ...x.k.data, pat: [3, 7] }; const l = x.go(1); expect(x.quiet).toEqual([true]); expect(l.get('cat:kuschel')!.bus).toBe('own'); x.k.data = { ...x.k.data, pat: [] }; x.go(1); expect(x.quiet).toEqual([true, false]);
-    const row: { db: Record<string, number> } = DUCKS.pet; for (const b of ['music', 'world', 'hall', 'ally']) { expect(row.db[b], b).toBeLessThanOrEqual(-6); expect(row.db[b], b).toBeGreaterThanOrEqual(-10); } expect(row.db.own).toBeUndefined();
+    const row: { db: Record<string, number> } = DUCKS.pet; expect(row.db.music).toBeLessThanOrEqual(-12); expect(row.db.music, 'leise, nicht weg').toBeGreaterThanOrEqual(-16); for (const b of ['world', 'hall', 'ally', 'foe']) { expect(row.db[b], b).toBeLessThanOrEqual(row.db.music! - 3); expect(row.db[b], b).toBeGreaterThanOrEqual(-20); } expect(row.db.own).toBeUndefined();
   });
 });

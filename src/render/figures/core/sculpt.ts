@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import type { Rig, V3 } from './rig';
 import { occlusionSteps } from './occlusion';
-import { HULL, STIPPLE } from './material';
+import { COAT, HAIR, HULL, PELT, STIPPLE } from './material';
 import { borrowTable, finishSteps, hypot3, pickPoints, returnTable, type KeyTable, type Steps } from './tables';
 
 /** Oberflächenwerte: Metall (harte Glanzbänder), Rauheit (ohne Wirkung im Stich), Leuchten, Anteil der Spielerfarbe. */
 export interface Mat { metal?: number; rough?: number; glow?: number; tint?: number }
 export interface Paint extends Mat {
   /** Grundfarbe */ c: string | number; /** zweite Farbe am Ende des Verlaufs (v = 1) */ c2?: string | number;
-  /** Fleckigkeit 0..1 */ noise?: number; /** Verschattung backen (Standard ja) */ ao?: boolean; /** Farbton unverändert übernehmen statt für den Stich aufzuhellen */ raw?: boolean; /** Schatten punktiert statt schraffiert (Haut, Fell, Stein, Moos) */ stipple?: boolean;
+  /** Fleckigkeit 0..1 */ noise?: number; /** Verschattung backen (Standard ja) */ ao?: boolean; /** Farbton unverändert übernehmen statt für den Stich aufzuhellen */ raw?: boolean; /** Schatten punktiert statt schraffiert (Haut, Fell, Stein, Moos) */ stipple?: boolean; /** feine Borsten: ohne Tuschekontur */ hair?: boolean; /** Fell mit eigener Zeichnung: punktiert, ohne Goldkante */ face?: boolean; /** dazu Fell zweier Farben: `metal` ist der Weißanteil, `c` die gemischte Farbe */ pelt?: boolean;
 }
 export type Skin = string | string[] | ((x: number, y: number, z: number, u: number, v: number) => (string | number)[]);
 export interface PartOpt { skin: Skin; /** Knickwinkel in Grad, darunter wird geglättet */ crease?: number; /** wirft keine gebackene Verschattung */ noOcc?: boolean; /** Linienwinkel der Schraffur in Flächenkoordinaten: 0 = Linien längs (Stofffall), π/2 = quer (um den Körper) */ hatch?: number; /** Tuscherand (Standard ja) */ line?: boolean }
@@ -140,7 +140,7 @@ export class Sculpt {
   vert(p: V3, paint: Paint, skin: Skin, u = 0, v = 0, shade = 1, h?: V3): number {
     const i = this.count++, w = this.tmp.set(p[0], p[1], p[2]).applyMatrix4(this.m), r = this.run; if (i >= this.cap) { const n = (this.cap *= 2); this.pos = grown(this.pos, n * 3); this.hat = grown(this.hat, n * 3); this.shade = grown(this.shade, n); this.uv = grown(this.uv, n * 2); }
     if (!r || r.paint !== paint || r.skin !== skin || r.swap !== this.swap) this.startRun(i, paint, skin);
-    const { pos, hat, uv } = this, a = i * 3, st = paint.stipple ? STIPPLE : 0; pos[a] = w.x; pos[a + 1] = w.y; pos[a + 2] = w.z; this.shade[i] = shade; uv[i * 2] = u; uv[i * 2 + 1] = v;
+    const { pos, hat, uv } = this, a = i * 3, st = paint.hair ? HAIR : paint.pelt ? PELT : paint.face ? COAT : paint.stipple ? STIPPLE : 0; pos[a] = w.x; pos[a + 1] = w.y; pos[a + 2] = w.z; this.shade[i] = shade; uv[i * 2] = u; uv[i * 2 + 1] = v;
     if (h) { hat[a] = h[0]; hat[a + 1] = h[1]; hat[a + 2] = h[2] + st; } else { hat[a] = w.x * 0.8 + w.z * 0.6; hat[a + 1] = w.y * 1.0 + w.z * 0.15 + w.x * 0.1; hat[a + 2] = 1.4 + st; }
     return i;
   }

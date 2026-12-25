@@ -41,7 +41,7 @@ export const setScale = (el: HTMLElement, frac: number, steps = 1000) => { const
 /** Deckkraft auf ein Hundertstel genau; nicht mit `setStyle(…,'opacity')` am selben Element mischen. */
 export const setAlpha = (el: HTMLElement, v: number) => { const n = Math.round(v * 100); if (changed(el, 'a', n)) el.style.opacity = String(n / 100); };
 /** Orte eines Elements setzt entweder `setPlace` oder `setStyle(…,'transform')`, nie beides. */
-export const setStyle = (el: HTMLElement, name: 'transform' | 'opacity' | 'width' | 'height' | 'display' | 'color' | 'marginLeft' | 'marginRight', v: string) => { if (changed(el, '$' + name, v)) el.style[name] = v; };
+export const setStyle = (el: HTMLElement, name: 'transform' | 'opacity' | 'width' | 'height' | 'display' | 'color' | 'fontSize' | 'marginLeft' | 'marginRight', v: string) => { if (changed(el, '$' + name, v)) el.style[name] = v; };
 /** Wie `setClass`, aber mit Gedächtnis: nur für Elemente, deren `className` niemand im Ganzen setzt und deren Klasse `name` sonst niemand ändert. */
 export const setFlag = (el: Element, name: string, on: boolean) => { if (changed(el, '.' + name, on)) el.classList.toggle(name, on); };
 /** Ort in Bildpunkten auf ein Zehntel genau, dahinter eine feste Ausrichtung. Die Zeichenkette entsteht erst, wenn sich etwas bewegt hat. */

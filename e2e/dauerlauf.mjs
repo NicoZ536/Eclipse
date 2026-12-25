@@ -6,7 +6,7 @@
  * --horde 20: hält im Lauf dauernd so viele Gegner um die Figur (Überlast wie nach einem wilden Kampf).
  * Zeichenaufrufe werden gezählt, aber nicht ausgeführt: Der Softwarerenderer sagt nichts über ein Telefon. Rechenzeiten gelten für diesen Rechner.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { rmSync, writeFileSync } from 'node:fs';
 import { blame } from '../src/render/dev/spur.mjs';

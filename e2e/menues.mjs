@@ -2,7 +2,7 @@
  * Fenster ohne Maus: Jeder Knopf ist mit Pfeiltasten erreichbar, Gepäck samt „Alles anlegen“ und Rücknahme geht mit Tastatur, Gamepad und Finger.
  * node e2e/menues.mjs [Bildordner] [Fenster,Fenster …]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -15,7 +15,7 @@ async function world(touch) {
   await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; });
   await p.goto(url); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });
   await p.evaluate(async () => {
-    const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, rng = new Rng(11), c = a.createCharacter('Torvald', 'guardian'), q = a.profile; a.updateSettings((s) => { s.quality = 'low'; s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; });
+    const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, rng = new Rng(11), c = a.createCharacter('Torvald', 'guardian'), q = a.profile; a.updateSettings((s) => { s.quality = 'low'; s.seenHints = ['tip_turn', 'tip_keep']; });
     c.level = 17; c.attributePoints = 6; c.talentPoints = 5; Object.assign(q.resources, { gold: 12480, essence: 640, shards: 87, moonwood: 214, valtherite: 96, tidepearl: 41, emberglass: 12 }); Object.assign(q.hub.buildings, { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 1, portal: 2 }); q.story.unlockedRegions = ['woods', 'valtheris']; q.story.unlockedDifficulties = ['wanderer', 'veteran'];
     const mk = (o) => ({ ...generateItem(rng, { itemLevel: 12, classId: 'guardian', ...o }), isNew: false }); for (const s of ['weapon', 'helm', 'chest', 'boots', 'legs']) c.equipment[s] = mk({ slot: s, rarity: 'uncommon', itemLevel: 6 });
     c.inventory = Array.from({ length: 40 }, (_, i) => mk({ rarity: ['common', 'uncommon', 'rare', 'epic', 'legendary'][(i * 3) % 5], itemLevel: 8 + (i * 5) % 11 })); a.enterHub();

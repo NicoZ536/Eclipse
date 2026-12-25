@@ -3,7 +3,7 @@
  * dazu Seitenfehler und Texte, die kein Mensch geschrieben hat. Ohne Bild der Welt, darum schnell.
  * node e2e/knoepfe.mjs [--size 393x852] [--nur smithy,market]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, size = opt('size', '393x852').split('x').map(Number), only = opt('nur', '')?.split(',').filter(Boolean), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen();

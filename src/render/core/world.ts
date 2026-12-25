@@ -15,7 +15,7 @@ const V4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
 export const motion = { value: 1 };
 export function createWorldUniforms() {
   return {
-    uTime: { value: 0 }, uMotion: motion, /** Detailstufen, siehe geo/stages.ts; 0 = alles nah */ uStage: { value: new THREE.Vector4(0, 1, 1, 1) }, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, uFocus: { value: new THREE.Vector3() },
+    uTime: { value: 0 }, uMotion: motion, /** Detailstufen, siehe geo/stages.ts; 0 = alles nah */ uStage: { value: new THREE.Vector4(0, 1, 1, 1) }, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, /** Nahaufnahme (closeup.ts): Motiv x, z und wie weit, was vor ihm steht, im Boden versunken ist */ uClear: { value: new THREE.Vector3() }, uFocus: { value: new THREE.Vector3() }, /** Bewuchs reicht hochkant im Bild weiter hinauf und hinab, siehe grassPull */ uPull: { value: 0 },
     /** Sichtfenster, siehe sight.ts. A: Bildlage (Tangenten) und Kehrwerte der Halbachsen; B: Richtung zur Kamera am Boden, Ebene der Figur darauf, Öffnung 0..1 */
     uWinA: { value: Array.from({ length: SIGHT_MAX }, () => new THREE.Vector4()) }, uWinB: { value: Array.from({ length: SIGHT_MAX }, () => new THREE.Vector4()) },
     uLightMap: { value: null as THREE.Texture | null }, uMapInv: { value: new THREE.Vector2(1, 1) }, uDetail: { value: null as THREE.Texture | null }, /** Randabstand: (r-0.5)*16 m, positiv = Füllung */ uEdgeMap: { value: null as THREE.Texture | null },
@@ -114,6 +114,18 @@ float sightKeep(vec2 t,vec3 p,vec3 ep,vec3 en,out float m){ vec2 w=sightAt(t,p);
 `;
 /** Wind auf Weltlage wP mit Anker wA; k = Nachgiebigkeit (aMat.y). Böen ziehen als Wellen über die Karte: dazwischen fast still, in der Böe deutlich, mit leichter Neigung in Zugrichtung. */
 export const WIND_GLSL = 'float ph=wA.x*.35+wA.z*.27; float g=.5+.5*sin(uTime*.7-wA.x*.17-wA.z*.11+1.3*sin(uTime*.23+wA.z*.04)); g*=g; wP.xz+=(vec2(sin(uTime*1.5+ph+wP.y*.4),cos(uTime*1.2+ph*1.3))*(.45+1.25*g)+vec2(.5,.3)*g)*aMat.y*uMood.w+vec2(sin(uTime*5.1+wP.x*2.+wP.z),cos(uTime*4.3+wP.z*2.3-wP.x))*aMat.y*(.1+.16*g)*uMotion;';
+/** Nahaufnahme: Was zwischen Kamera und Motiv steht, versinkt als Ganzes; es zählt der Fuß des Dings. Kleinkram dicht vor dem Motiv bleibt. Die Kamera steht dabei immer in Richtung (1, 1). */
+const CLEAR_GLSL = `if(uClear.z>0.){ mat4 cM=modelMatrix;
+#ifdef USE_BATCHING
+ cM=cM*batchingMatrix;
+#elif defined(USE_INSTANCING)
+ cM=cM*instanceMatrix;
+#endif
+ vec2 cD=cM[3].xz-uClear.xy; float cS=(cD.x+cD.y)*.70711,cO=abs(cD.x-cD.y)*.70711;
+#ifdef USE_INSTANCING
+ cS-=.7;
+#endif
+ wP.y-=7.*uClear.z*smoothstep(.8,1.,cS)*(1.-smoothstep(5.,5.6,cS))*(1.-smoothstep(1.9,2.3,cO)); }`;
 export interface WorldMatOpts { /** Sichtfenster: Fläche dünnt vor verdeckten Figuren aus. Enthält `discard`, darum nur für Dinge, in denen gerade eines offen steht: Es nimmt Apple-Chips das frühe Verwerfen verdeckter Flächen */ hole?: boolean; /** hohes Ding ohne offenes Fenster: weicht Figuren nicht aus */ firm?: boolean; /** Sichtfenster fein: Linien über Mehrfachabtastung geglättet, unregelmäßige Enden */ smooth?: boolean; side?: THREE.Side; /** eigenes Attributlayout (Gelände) */ ground?: boolean; /** Schraffur am Objekt statt an der Welt (bewegte Teile) */ local?: boolean; /** im Stapel, aber mit Wind und Anker eines Einzelnetzes */ lone?: boolean; /** Schraffurstärke 0..1 */ hatch?: number; transparent?: boolean; fragColor?: string; head?: string; vertex?: string; vhead?: string; key?: string }
 
 /**
@@ -159,6 +171,7 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
   if(aMove.x>.0412){ vec2 sh=moveShine(mA); if(aMat.x>.5) vCol*=1.+sh.x*(2.2*sh.y-.6); else vSurf.x+=sh.x*sh.y*.6; } else moveVert(wP.xyz,wN,mA,mM,aUv*32.); }`}
  ${o.ground || o.hole || o.firm ? '' : `if(aMat.y>0.){ vec2 hd=wP.xz-uHero.xz; float hr=length(hd),pk=(1.-smoothstep(.5,1.5,hr))*smoothstep(.25,.7,wP.y-wA.y); wP.y=mix(wP.y,wA.y+.22,pk*.85); wP.xz+=hd/max(hr,.05)*pk*.35; }`}
  ${o.vertex ?? ''}
+ ${o.ground ? '' : CLEAR_GLSL}
  vWPos=wP.xyz; vWNor=wN; ${o.ground || whole ? '' : 'vEng.w-=wN.y;'} vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`)
       .replace('#include <normal_pars_vertex>', '').replace('#include <normal_vertex>', ''); // die Normale im Kameraraum entsteht unten aus wNor
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor; ${eng}\n${WORLD_GLSL}${INK_GLSL}${o.hole ? SIGHT_GLSL + sightPattern(!!o.smooth) : ''}${o.head ?? ''}`)

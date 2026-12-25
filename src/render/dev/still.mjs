@@ -1,5 +1,5 @@
 /** Standbilder des Helden (still.ts) aller Klassen und Stufen als PNG, dazu Zeit und Zahl neuer Programme. node src/render/dev/still.mjs <ziel> [stufe] [klasse,klasse]; TRACHT=4 zeichnet je Klasse so viele zufällige Ausrüstungen aus eigenen Stücken */
-import { chromium } from '@playwright/test';
+import { chromium } from '../../../e2e/browser.mjs';
 import { createServer } from 'vite';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const [dir, tier = 'medium', only] = process.argv.slice(2); mkdirSync(dir, { recursive: true }); const kill = setTimeout(() => process.exit(3), 600_000); kill.unref();

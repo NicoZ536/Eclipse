@@ -3,7 +3,7 @@
  * node e2e/uebergang.mjs <bildordner> [--cls guardian] [--size 393x660] [--teile film,naht,halten]
  * film: misst ohne Zeichenaufrufe, also das Spiel und nicht die Softwaregrafik · naht: springt kurz vor die Übergabe und zeichnet wirklich · halten: überspringt mit dem Finger
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';

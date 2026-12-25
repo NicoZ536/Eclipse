@@ -8,7 +8,7 @@ import { BossBar } from './boss';
 import { BoardLines, MenuButtons, Objective } from './corner';
 import { Dial } from './dial';
 import { Feed } from './feed';
-import { bodyBox, type HudFrame, type HudPart, type Kit } from './frame';
+import { bodyBox, keyFor, type HudFrame, type HudPart, type Kit } from './frame';
 import { fogOf } from './fog';
 import { Hints } from './hints';
 import { ReviveTrack, isSeal, lightLine, unseen } from './logic';
@@ -26,14 +26,16 @@ import { SeaStrip } from './sea';
 import { SealMarks } from './seals';
 import { Sketch } from './sketch';
 import { Projector } from './project';
-import { Reading } from './reading';
+import type { Reading } from './reading';
 import { Space, measureSpace, pillShown, slotFor } from './space';
 import { PartnerPanel, Vitals } from './vitals';
+import { Late } from '../../core/late';
 import { closeUp } from '../../render/closeup';
 import { Watch } from './watch';
 import { XpTally } from './xp';
 import { ChatLog, NearButton, Seats, SpeechBubbles, TalkKey, VisitorNames } from '../social/hudparts';
 
+/** Das Lesen am Holzschild kommt erst in der Zuflucht nach */ const signBook = new Late('Holzschild', () => import('./reading'));
 const NO_KIT: Kit = { abilities: [], ultimate: '', special: null }, SLOW = 0.1, CALM = 13, /** s: Was nicht an der Welt klebt (Karte, Leisten, Aktionsrad), zeichnet auf schnellen Anzeigen nur jedes zweite Bild, also mit 60 je Sekunde */ STEADY = 0.01;
 
 export function createHud(ui: Ui): View {
@@ -44,7 +46,7 @@ export function createHud(ui: Ui): View {
   // Reihenfolge = Vorrang beim Platz: Aktion, Siegelpfeile, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
   const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, new SpeechBubbles(ui, seats), plates, new VisitorNames(ui, seats), new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui), new NewsMarks()];
   const still: HudPart[] = [partner, rows, minimap, menu, objective, board, sea, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints, near, said, talk], parts: HudPart[] = [...world, ...still];
-  /** liegt über Anzeige und Tasten, die beim Lesen verschwinden */ const reading = new Reading(ui);
+  /** liegt über Anzeige und Tasten, die beim Lesen verschwinden */ let reading: Reading | null = null;
   /** Schwarzblende der ersten Mission */ const night = h('div.nightfall');
   const top = h('div.hud-tc', boss.el, objective.el, board.el, sea.el, link.el);
   const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), top, dial.el, hints.el, titles.el, watch.el, said.el, near.el, talk.el, night, fps);
@@ -102,10 +104,10 @@ export function createHud(ui: Ui): View {
       if (session.state.run.phase === 'hub') for (const i of session.state.interactables) if (i.kind === 'cat' && i.data.cat) { const p = f.cam.at(i.x, 0, i.z, catAt); if (p.visible) space.claim(p.x, p.y, hero.h * 0.7, hero.h * 0.7); } // Kuschel und Gizmo auch
       for (const p of world) p.frame?.(f); const step = f.dt; if ((owed += step) >= STEADY) { f.dt = owed; owed = 0; active().frame?.(f); for (const p of still) p.frame?.(f); f.dt = step; } sketch.step(step, f.calm); setFlag(document.body, 'caught', !f.touch && !!ui.input.targetId); // Zeiger zeigt, dass der nächste Hieb ein Ziel hat
       const { phase } = session.state.run, over = phase === 'victory' || phase === 'failed', dead = f.me.dead && f.eye !== f.me; if (dead !== el.classList.contains('dead')) space.stale = true;
-      setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(ui.root, 'petting', phase === 'hub' && (closeUp.read > 0.97 || session.state.interactables.some((i) => (i.kind === 'cat' && !!i.data.pat?.includes(f.me.id)) || (i.kind === 'keepsake' && !!i.data.read?.includes(f.me.id))))); reading.show(phase === 'hub' && session.state.interactables.some((i) => i.kind === 'keepsake' && !!i.data.read?.includes(f.me.id))); setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(ui.root, 'aboard', f.me.statuses.some((q) => q.id === 'aboard')); setFlag(el, 'turning', watch.turning);
+      setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(ui.root, 'petting', phase === 'hub' && (closeUp.read > 0.97 || session.state.interactables.some((i) => (i.kind === 'cat' && !!i.data.pat?.includes(f.me.id)) || (i.kind === 'keepsake' && !!i.data.read?.includes(f.me.id))))); const sign = phase === 'hub' ? session.state.interactables.find((i) => i.kind === 'keepsake') : undefined; if (sign && !reading) { const book = signBook.fetch(); if (book) reading = new book.Reading(ui, () => keyFor(ui, 'interact')); } if (reading) { reading.show(!!sign?.data.read?.includes(f.me.id)); reading.frame(f.cam, sign, space.w, space.h, f.dt); } setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(ui.root, 'aboard', f.me.statuses.some((q) => q.id === 'aboard')); setFlag(el, 'turning', watch.turning);
       // Was sonst `:has()` im Stylesheet herausfinden müsste, bei jeder Änderung irgendwo darunter
       setFlag(el, 'naming', titles.naming); setFlag(el, 'titled', f.stage); setFlag(el, 'saying', titles.showing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root)); setFlag(el, 'meeting', near.el.classList.contains('on'));
     },
-    dispose() { reading.dispose(); setFlag(ui.root, 'petting', false); setFlag(document.body, 'caught', false); setFlag(ui.root, 'hud-dead', false); setFlag(ui.root, 'aboard', false); setFlag(ui.root, 'hud-over', false); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
+    dispose() { reading?.dispose(); setFlag(ui.root, 'petting', false); setFlag(document.body, 'caught', false); setFlag(ui.root, 'hud-dead', false); setFlag(ui.root, 'aboard', false); setFlag(ui.root, 'hud-over', false); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
   };
 }

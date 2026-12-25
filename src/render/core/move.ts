@@ -45,7 +45,7 @@ export const pivotOf = (m: Move, x: number, y: number, z: number): [number, numb
  * moveShine(A) = Stärke und Welle 0..1 der wandernden Lichter. uMotion = 1, bei verringerter Bewegung kleiner. Der Feuertakt gleicht worldLight in world.ts.
  */
 export const MOVE_GLSL = /* glsl */`
-attribute vec4 aMove; uniform float uMotion;
+attribute vec4 aMove; uniform float uMotion; uniform vec3 uClear;
 void moveVert(inout vec3 p,inout vec3 n,vec3 A,mat3 M,vec2 uv){
  int k=int(aMove.x*255.+.5); float t=uTime,a=aMove.y*aMove.y*length(M[1])*uMotion,w=aMove.w,ph=aMove.z*6.2832+A.x*1.7+A.z*2.3,g=.5+.5*sin(t*.7-A.x*.17-A.z*.11+1.3*sin(t*.23+A.z*.04)),W=min(uMood.w,1.6);
  if(k==1){ float T=t*w*2.,b=.1*sin(t*11.+A.x*.21)+.08*sin(t*17.3+A.z*.17); float y=p.y;
@@ -60,7 +60,7 @@ void moveVert(inout vec3 p,inout vec3 n,vec3 A,mat3 M,vec2 uv){
 
   /* Schwade: ein geschwungener Strich, uv.x = Seite -1..1, uv.y = Lage 0..1 entlang. Die Spitze eilt voraus, das Ende holt oben auf: Er quillt aus der Öffnung, zieht sich lang und läuft dünn aus */
   if(k==8){ float L=length(M[1]),h=max(w*4.*L,.2),q=fract(t*.42*uMotion/h+aMove.z+fract(A.x*.27+A.z*.37)),r=1.-q,y=mix(q*sqrt(q),1.-r*r,uv.y),e=A.x*1.7+A.z*2.3+aMove.z*2.6,m=h*(.02+.11*y),v=t*uMotion;
-   p.y+=h*y; p.xz+=m*vec2(sin(y*8.-v*1.3+e),cos(y*6.3-v+e*1.3))+h*y*y*vec2(.13,-.08)*(.5+.9*g)*W; p+=R*uv.x*aMove.y*aMove.y*L*pow(4.*uv.y*(1.-uv.y),.75)*(.45+.9*q)*(1.-q*q*q); }
+   p.y+=h*y; p.xz+=m*vec2(sin(y*8.-v*1.3+e),cos(y*6.3-v+e*1.3))+h*y*y*vec2(.13,-.08)*(.5+.9*g)*W; p+=R*uv.x*aMove.y*aMove.y*L*pow(4.*uv.y*(1.-uv.y),.75)*(.45+.9*q)*(1.-q*q*q)*(1.-uClear.z); } // in der Nahaufnahme zöge er angeschnitten durchs Bild
   else { vec3 U=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); float q=t*uMotion*(k==9?.42+.3*fract(aMove.z*7.3):.13)+ph*.61,i=floor(q),z,e=i*2.4+ph; q-=i; p.y+=w*4.*q*(1.3-.3*q); p.xz+=a*q*vec2(sin(e+q*5.),cos(e*1.3+q*4.))+vec2(.5,-.3)*q*q*w*g*W*uMotion; z=smoothstep(0.,.06,q)*(1.-q*q*q*q); p+=(R*uv.x+U*uv.y)*z; } } }
 vec2 moveShine(vec3 A){ float s=.5+.5*sin(uTime*aMove.w*4.2-aMove.z*6.2832+A.x*1.7+A.z*2.3); s*=s; return vec2(aMove.y*aMove.y*mix(.3,1.,uMotion),s*s); }
 `;

@@ -1,6 +1,6 @@
 /** Messblatt im gebauten Spiel: erscheint nur mit `?messen`, zählt mit, verdeckt nichts Wichtiges, kopiert mit einem Tipp. npx vite build && node e2e/messblatt.mjs [bild.png] */
 import assert from 'node:assert/strict';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { preview } from 'vite';
 const server = await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' }), url = server.resolvedUrls.local[0], browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = [];
 const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] }), page = await ctx.newPage(); page.on('pageerror', (e) => errors.push(e.message)); const ready = () => page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });

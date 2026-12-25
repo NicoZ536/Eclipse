@@ -2,7 +2,7 @@
  * Störungen im echten Browser gegen den fertigen Build: verworfener Tab, Absturz, zweites Fenster, voller Speicher, Verlust des 3D-Bilds, fehlende Programmdatei, stummes IndexedDB.
  * npx vite build && node e2e/outage.mjs [Ordner für Bilder] [Teile, z. B. 1,3]   (ohne Grafikkarte dauert jeder Teil einige Minuten)
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';

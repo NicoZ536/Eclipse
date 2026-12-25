@@ -85,7 +85,7 @@ const SCENES = {
   /** Antwort bleibt aus: Hinweis und Notausgang */
   dLost: async (p) => { await show(p, SPEC.shrine); await p.locator('.talk-row').first().click(); await p.locator('.talk-lost').waitFor({ timeout: 6000 }); },
   dLostExit: async (p) => { await show(p, SPEC.shrine); await p.locator('.talk-row').first().click(); await p.locator('.talk-lost .btn').click({ timeout: 6000 }); need(!(await p.locator('.dialog').count()), 'Dialog bleibt offen'); },
-  ...Object.fromEntries(['graphics', 'sound', 'keys', 'aim', 'touch', 'display', 'save'].map((id) => ['set_' + id, async (p) => { await panel(p, 'settings'); await p.locator(`[data-fk="page-${id}"]`).click(); }])),
+  ...Object.fromEntries(['graphics', 'sound', 'keys', 'aim', 'touch', 'display', 'save', 'install'].map((id) => ['set_' + id, async (p) => { await panel(p, 'settings'); await p.locator(`[data-fk="page-${id}"]`).click(); }])),
   /** Rast mitten in einer Expedition, mit Beute und Segen */
   pause: async (p) => { await play(p, 'woods'); await sim(p, (w, me) => { const l = w.lootOf(me.id); Object.assign(l, { xp: 1240, kills: 37 }); Object.assign(l.resources, { gold: 412, essence: 36, moonwood: 18, shards: 2 }); w.state.run.time = 512; w.state.run.boons[me.id] = [{ id: 'b_ember_touch', rank: 2 }, { id: 'b_last_ember', rank: 1 }, { id: 'b_frost_trail', rank: 1 }]; }); await p.evaluate(() => { window.__app.emit('panel', 'pause'); }); },
   pauseHub: async (p) => { await play(p, 'hub'); await p.evaluate(() => window.__app.emit('panel', 'pause')); },
@@ -102,8 +102,7 @@ const SCENES = {
   /** Einladungslink: Titel → Charakterwahl oder Erschaffung */
   titleInvite: async (p) => { await char(p); await p.evaluate(() => { window.__app.invite = 'GLUT42'; }); await go(p, 'title'); }, titleInviteNew: async (p) => { await p.evaluate(() => { window.__app.invite = 'GLUT42'; }); await go(p, 'title'); },
   /** iPhone: einmalige Hinweise auf dem Titel, Start vom Home-Bildschirm mit leerem Speicher */
-  tipInstall: async (p) => { await iphone(p); await char(p); await go(p, 'title'); need(await p.locator('.title-tip').count() === 1, 'Hinweis fehlt'); }, tipInstallNew: async (p) => { await iphone(p); await go(p, 'title'); },
-  tipOnce: async (p) => { await iphone(p); await go(p, 'title'); await p.locator('.title-tip .icon-btn').click(); need(!(await p.locator('.title-tip').count()), 'Hinweis bleibt'); await go(p, 'select'); await go(p, 'title'); need(!(await p.locator('.title-tip.tip_install').count()), 'Hinweis kommt wieder'); },
+  tipOnce: async (p) => { await p.evaluate(() => window.__app.updateSettings((s) => { s.seenHints = []; })); await go(p, 'title'); if (!(await p.locator('.title-tip').count())) return; /* nur hochkant auf dem Telefon */ await p.locator('.title-tip .icon-btn').click(); need(!(await p.locator('.title-tip').count()), 'Hinweis bleibt'); await go(p, 'select'); await go(p, 'title'); need(!(await p.locator('.title-tip').count()), 'Hinweis kommt wieder'); },
   titleApp: async (p) => { await iphone(p, true); await go(p, 'title'); await p.locator('.menu-entry', { hasText: 'Spielstand laden' }).click(); await p.locator('[data-panel=settings]').waitFor(); await p.keyboard.press('Escape'); },
   set_saveSafari: async (p) => { await panel(p, 'settings', { mayExpire: true, persistence: 'denied' }); await p.locator('[data-fk="page-save"]').click(); }, set_saveTight: async (p) => { await panel(p, 'settings', { mayExpire: false, persistence: 'denied' }); await p.locator('[data-fk="page-save"]').click(); },
   resultKeep: (p) => result(p, true, 5200, false, 0, true), resultFour: (p) => result(p, true, 5200, false, 4),

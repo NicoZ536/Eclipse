@@ -2,7 +2,7 @@
  * Entwicklerwerkzeug: jede Auftragsart mittendrin, hoch und quer. Ein Bot spielt im echten Spiel bis zur gesuchten Stelle, dann entsteht das Bild.
  * node e2e/auftragsarten.mjs <ordner> [--nur ash_sled,cit_gate] [--form hoch|quer] [--dichte 1]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { mkdirSync } from 'node:fs';
 /** Auftrag → Stelle des Bildes: Bedingung im Lauf, `w` = Welt, `q` = Auftrag, `me` = Held, `d(x)` = Entfernung zu ihm */

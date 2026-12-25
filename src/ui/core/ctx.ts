@@ -4,7 +4,7 @@ import type { Say } from '../hud/moments';
 import type { ActionResult, MetaAction } from '../../contracts/meta';
 import type { PanelId } from '../../contracts/sim';
 
-export type PanelName = PanelId | 'pause' | 'settings' | 'guide' | 'news' | 'friends' | /** Auswahl zu einem Spieler, `arg` = Kennung */ 'person' | /** Unterhaltung, `arg` = Kanal oder `friend:<Kennung>` */ 'chat';
+export type PanelName = PanelId | 'pause' | 'settings' | 'guide' | 'news' | 'install' | 'friends' | /** Auswahl zu einem Spieler, `arg` = Kennung */ 'person' | /** Unterhaltung, `arg` = Kanal oder `friend:<Kennung>` */ 'chat';
 export type Tone = 'info' | 'good' | 'bad' | 'epic';
 export interface ConfirmSpec { title: string; text: string; yes: string; no?: string; danger?: boolean; /** Inhalt statt des reinen Textes; `text` bleibt die Beschreibung für Vorleser */ body?: HTMLElement }
 

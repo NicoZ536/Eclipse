@@ -1,5 +1,5 @@
 /** Schmiede im Kapiteltempo: ein fehlendes Set-Teil bestellen, am Rechner und auf dem Telefon hoch und quer. node e2e/bestellung.mjs [Bildordner] */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -10,7 +10,7 @@ for (const [name, width, height, touch] of [['pc', 1440, 900, false], ['hoch', 3
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2 }), p = await ctx.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(url); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });
   await p.evaluate(async () => {
-    const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, rng = new Rng(11), c = a.createCharacter('Torvald', 'guardian'), q = a.profile; a.updateSettings((s) => { s.quality = 'low'; s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; });
+    const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, rng = new Rng(11), c = a.createCharacter('Torvald', 'guardian'), q = a.profile; a.updateSettings((s) => { s.quality = 'low'; s.seenHints = ['tip_turn', 'tip_keep']; });
     c.level = 17; Object.assign(q.resources, { gold: 12480, essence: 640, shards: 87, moonwood: 614, valtherite: 496, tidepearl: 441, emberglass: 212 }); Object.assign(q.hub.buildings, { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 1, portal: 2 }); q.story.unlockedRegions = ['woods', 'valtheris', 'sanctum'];
     c.inventory = [generateItem(rng, { itemLevel: 17, classId: 'guardian', set: 'ash_chain', slot: 'gloves' }), generateItem(rng, { itemLevel: 9, classId: 'guardian', set: 'last_oath', slot: 'helm' })]; a.enterHub();
   });

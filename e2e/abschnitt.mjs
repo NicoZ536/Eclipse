@@ -2,7 +2,7 @@
  * Entwicklerwerkzeug: Bilder aus den Räumen eines Auftrags, ohne Kämpfe und Anzeige. Je Raum eines, dazu mit --fern der Blick von weit oben.
  * node e2e/abschnitt.mjs <ordner> cit_gate,cit_diary [--rooms 0,2,5] [--size 960x640] [--zoom 1.4] [--fern] [--ui] [--quality medium] [--at dx,dz]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, [width, height] = opt('size', '960x640').split('x').map(Number), [dx, dz] = opt('at', '0,1').split(',').map(Number);
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen();

@@ -4,10 +4,11 @@ import type { Actor } from '../contracts/sim';
 import { viewActor } from './stage';
 import { closeUp } from './closeup';
 import { FACE, SIGN, VIEW } from '../data/keepsake';
+import { standNow, standOff } from './core/size';
 import { clamp, damp, lerp, smoothstep } from '../core/math';
 
 /** Freier Bildteil für den eigenen Helden (Bildkoordinaten -1..1): Füße nach unten, Kopf nach oben, seitlich; DIAL und STICK = Breite von Tastenfeld und Stick samt Leiste in Bildpunkten */
-const FEET = 0.62, HEAD = 0.6, SIDE = 0.55, DIAL = 304, STICK = 208, /** so weit draußen darf ein naher Gefährte noch stehen */ MATE = 0.84;
+const FEET = 0.62, HEAD = 0.6, SIDE = 0.55, DIAL = 304, STICK = 208, /** so weit draußen darf ein naher Gefährte noch stehen */ MATE = 0.84, /** Abstand beim Streicheln in m */ LOW = 3.4;
 /** Weicher Weg 0..1 ohne Ruck an beiden Enden */ const ease = (k: number) => k * k * k * (k * (k * 6 - 15) + 10);
 /** Verfolgerkamera nach docs/GRAFIKSTIL.md: 55° Neigung, 35° Bildwinkel, dreht sich nie; sanft, zoombar, Boss- und Koop-Rahmung, Erschütterung. */
 export class CameraRig {
@@ -50,7 +51,12 @@ export class CameraRig {
   /** Beim Streicheln fährt die Kamera hinab, zwischen die Augenhöhe des Helden und die der Kater: Weg 0..1, ob es gerade gilt, und wohin sie sieht */ private kneel = 0; private kneels = false; private pets = new THREE.Vector2();
   /** Wie weit die Kamera unten ist, 0..1 */ get down() { return ease(this.kneel); }
   /** Beim Lesen fährt sie gerade vor das Holzschild: Weg 0..1, ob es gilt, Ort und Blickrichtung des Schilds */ private study = 0; private studies = false; private sign = new THREE.Vector3(); private from = new THREE.Vector3(); private to = new THREE.Vector3(); /** 0..1: Die Kater sind da, das Bild macht ihnen Platz */ private join = 0; private joins = 0; /** s, seit alle im Bild sind: Hochkant rückt sie danach wieder näher */ private held = 0;
-  private away(wide: number) { const asp = this.cam.aspect; return 21 * this.vzoom * (1 + wide) * (1 - 0.25 * this.cosy) * (asp < 1.25 ? Math.min(1.5, (1.25 / asp) ** 0.55) : 1); }
+  /** Um so viel weiter weg als quer; in der Nahaufnahme gilt das nicht */ get stand() { return standNow(this.cam.aspect); }
+  /**
+   * Abstand der Kamera. Hochkant steht sie so weit weg, dass Figuren gleich groß sind wie quer (`standOff`). Das zeigt schon mehr als der frühere Ausschnitt zu viert; Boss und
+   * Gefährten schieben sie darum erst weiter hinaus, wenn ihr Zug (`wide`) auch den früheren Grundabstand (1,5) darüber hinaus brächte. So bleibt der Held auf dem schmalen Bild groß genug.
+   */
+  private away(wide: number) { const asp = this.cam.aspect, k = standOff(asp), near = k > 1 ? Math.min(1.5, (1.25 / asp) ** 0.55) : 1; return 21 * this.vzoom * Math.max(k, near * (1 + wide)) * (1 - 0.25 * this.cosy); }
   update(s: GameSession | null, dt: number) {
     this.t += dt; const { a, b, pull, rest, own } = this, me = s ? viewActor(s) : undefined; let wide = 0;
     if (s && me) {
@@ -74,13 +80,14 @@ export class CameraRig {
     }
     this.wide = damp(this.wide, wide, 1.6, dt); this.vzoom = damp(this.vzoom, this.zoom, 8, dt); this.trauma = Math.max(0, this.trauma - dt * 1.7); this.strain = Math.max(0, this.strain - dt * 0.5); this.kx = damp(this.kx, 0, 11, dt); this.kz = damp(this.kz, 0, 11, dt);
     this.kneel = clamp(this.kneel + (this.kneels ? dt / 1.5 : -dt / 1.15), 0, 1); this.study = clamp(this.study + (this.studies ? dt / 1.35 : -dt / 1.05), 0, 1); this.held = this.join === 1 && this.studies ? this.held + dt : this.study === 0 ? 0 : this.held; if (this.study === 0) this.join = 0; else if (this.studies) this.join = clamp(this.join + (this.joins > 1 ? dt : -dt) / 1.8, 0, 1); const e = this.down, near = ease(this.study); closeUp.read = near; closeUp.k = Math.max(e, near); closeUp.x = near > 0 ? this.sign.x : this.pets.x; closeUp.z = near > 0 ? this.sign.z : this.pets.y; closeUp.dx = -Math.sin(this.yaw); closeUp.dz = -Math.cos(this.yaw); closeUp.me = me?.id ?? 0; const T = Math.tan((35 / 360) * Math.PI);
-    // Unten passen beide Kater und der hockende Held gerade ins Bild, hochkant wie quer
-    const low = clamp(1.16 / (T * this.cam.aspect), 3.4, 8.4), eye = lerp(0.7, 0.72, e), d = lerp(this.away(this.wide), low, e), p = lerp((55 / 180) * Math.PI, Math.asin(0.52 / low), e), q = this.trauma ** 2 * this.shakeScale * (this.reduced ? 0.25 : 1);
-    const fx = lerp(this.focus.x, this.pets.x, e) + this.kx + this.wobble(47, 1) * q * 0.4, fz = lerp(this.focus.z, this.pets.y, e) + this.kz + this.wobble(43, 4) * q * 0.4; this.cam.position.set(fx - Math.sin(this.yaw) * Math.cos(p) * d, Math.sin(p) * d + (eye - 0.7 * (1 - e)) * e + this.wobble(51, 2) * q * 0.35, fz - Math.cos(this.yaw) * Math.cos(p) * d); this.cam.up.set(0, 1, 0); if (near > 0) this.cam.lookAt(this.lean(near, fx, eye, fz)); else { this.cam.lookAt(fx, eye, fz); if (this.cam.fov !== 35) { this.cam.fov = 35; this.cam.updateProjectionMatrix(); } } this.cam.rotateZ(this.wobble(37, 6) * q * 0.012); this.cam.updateMatrixWorld();
+    // Unten passen beide Kater und der hockende Held gerade ins Bild. Hochkant öffnet sich dafür der Blick: Wiche die Kamera zurück, stünde der halbe Hof davor.
+    const low = LOW, open = lerp(T, Math.max(T, 1.16 / (this.cam.aspect * low)), e), eye = lerp(0.7, 0.72, e), d = lerp(this.away(this.wide), low, e), p = lerp((55 / 180) * Math.PI, Math.asin(0.52 / low), e), q = this.trauma ** 2 * this.shakeScale * (this.reduced ? 0.25 : 1);
+    const fx = lerp(this.focus.x, this.pets.x, e) + this.kx + this.wobble(47, 1) * q * 0.4, fz = lerp(this.focus.z, this.pets.y, e) + this.kz + this.wobble(43, 4) * q * 0.4; this.cam.position.set(fx - Math.sin(this.yaw) * Math.cos(p) * d, Math.sin(p) * d + (eye - 0.7 * (1 - e)) * e + this.wobble(51, 2) * q * 0.35, fz - Math.cos(this.yaw) * Math.cos(p) * d); this.cam.up.set(0, 1, 0); if (near > 0) this.cam.lookAt(this.lean(near, fx, eye, fz, open)); else { this.cam.lookAt(fx, eye, fz); this.lens(open); } this.cam.rotateZ(this.wobble(37, 6) * q * 0.012); this.cam.updateMatrixWorld();
   }
+  /** Blickwinkel über seinen halben Tangens */ private lens(t: number) { const fov = (Math.atan(t) * 360) / Math.PI; if (this.cam.fov !== fov) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); } }
   /** Rückt die Kamera um `k` vor das Schild und gibt den Blickpunkt zurück; hochkant wie quer passt das ganze Brett ins Bild, danach auch die beiden davor */
-  private lean(k: number, x: number, y: number, z: number): THREE.Vector3 {
+  private lean(k: number, x: number, y: number, z: number, open: number): THREE.Vector3 {
     const T = Math.tan((35 / 360) * Math.PI), asp = this.cam.aspect, q = ease(this.join), half = clamp(VIEW.both[1] + (this.width / asp - 400) * 4e-4, VIEW.both[1], VIEW.tall), side = lerp(VIEW.both[0], VIEW.last, ease(clamp((this.held - 4.2) / 3, 0, 1))), tall = lerp(Math.max(VIEW.near[1], VIEW.near[0] / asp), Math.max(half, side / asp), q), /* hochkant öffnet sich der Blick, statt weit in den Hof zurückzuweichen */ D = Math.min(tall / T, VIEW.far), drop = q * (half - FACE.h * SIGN.size / 2 - 0.065), { sign, from, to } = this, out = Math.cos(SIGN.lean), sx = Math.sin(sign.y), sz = Math.cos(sign.y), mid = SIGN.mid * SIGN.size - drop;
-    to.set(sign.x - sx * Math.sin(SIGN.lean) * mid, out * mid, sign.z - sz * Math.sin(SIGN.lean) * mid); from.set(to.x + sx * out * D, to.y + Math.sin(SIGN.lean) * D, to.z + sz * out * D); this.cam.position.lerp(from, k); const fov = (Math.atan(lerp(T, tall / D, k)) * 360) / Math.PI; if (Math.abs(this.cam.fov - fov) > 1e-3) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); } return from.set(x, y, z).lerp(to, k);
+    to.set(sign.x - sx * Math.sin(SIGN.lean) * mid, out * mid, sign.z - sz * Math.sin(SIGN.lean) * mid); from.set(to.x + sx * out * D, to.y + Math.sin(SIGN.lean) * D, to.z + sz * out * D); this.cam.position.lerp(from, k); this.lens(lerp(open, tall / D, k)); return from.set(x, y, z).lerp(to, k);
   }
 }

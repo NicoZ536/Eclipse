@@ -4,7 +4,7 @@
  * 2. Weltregie: Rechenzeit je Bild von `audio.update` beim Gang durch die Karte, dazu Dekodieren im Kampf.
  * Chromium ohne Grafikausgabe, nicht Safari auf dem iPhone. Die Ausgabelatenz des Geräts kommt noch hinzu.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log(ok ? '✓' : '✗', text); };

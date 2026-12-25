@@ -3,6 +3,7 @@
 @font-face{font-family:'Alegreya Sans';font-weight:400;font-display:swap;src:url(../fonts/alegreya-sans-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(../fonts/alegreya-sans-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(../fonts/alegreya-sans-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Caveat Brush';font-weight:400;font-display:swap;src:url(../fonts/caveat-brush-monate.woff2) format('woff2')}
 :root{
   /* Farben nach docs/GRAFIKSTIL.md, Abschnitte 4 und 11. Kräftige Farbe nur als Bedeutungsträger. */
   --void:#0b0a10;--night:#1d1928;--slate:#262035;--slate-2:#332b45;--line:#d9b36a;--edge:#57493a;--edge-hi:#d9b36a;

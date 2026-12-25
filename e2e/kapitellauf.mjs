@@ -11,7 +11,7 @@
  * Kapitel davor gelten als abgeschlossen. Gemeldet werden: hängende Schritte, Wegweiser ohne Weg oder im Kreis, Buchung und Lohn, die nicht stimmen, Neuladen mitten im Kapitel, Textfehler, Überlappung,
  * Seitenfehler. `texte.txt` hält jeden Satz in seiner Reihenfolge fest: Ob er an der richtigen Stelle kommt, liest ein Mensch.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Thumbs, wait } from './solo/kit.mjs';
