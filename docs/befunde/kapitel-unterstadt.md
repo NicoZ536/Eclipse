@@ -32,7 +32,8 @@ Dazu acht freie Aufträge unten, zwei Rückwege nach oben (Verlorene Wälder, Va
 - **15 Läufe** (`0, 2, 2, 2, 3` freie Aufträge je Schritt) wie in der Wüste. Bei ungünstiger Wahl sind es 14, damit nicht dreimal dieselbe Art kommt.
 - **Härte und Erfahrung** (`QUEST_GRIT.undercity`): Gegner 1,3-faches Leben, Rückwege 2-fach, Boss 1,6-fach, Erfahrung 0,035.
 - **Greta** fehlt im Lager, wo sie selbst mitspielt. Vorher stand sie im gemeinsamen Finale zweimal da.
-- **Der Kartenhelfer lädt weniger.** Er trug Gespräche und Laufregeln der Aufträge mit, die keine Karte braucht. Er ist jetzt rund 33 kB kleiner als vor dem Umbau und bleibt unter seiner Grenze. Die Karten sind gleich geblieben.
+- **Der Kartenhelfer lädt weniger:** ohne Gespräche und ohne die Laufregeln der Aufträge. Die Karten sind gleich geblieben.
+- **Der Titel lädt weniger:** Mit Nebelmeer und Unterstadt zusammen war er 4,5 kB über der Grenze. Die Ereignisse der späteren Gebiete kommen jetzt erst mit der ersten Expedition (`src/data/events/late.ts`).
 - **Freigegebene Kapitel unverändert:** Sagt ein Verbündeter seinen Dank, steht der Satz dort zweimal da. In der Unterstadt nur einmal. Die Korrektur für alle ist eine Zeile in `src/data/quests/beats/ally.ts`.
 
 # Gemessen
@@ -69,10 +70,11 @@ Nachmessen: `KIT=<pfad>/stand QUEST=cellar_knocks,… SEEDS=1,2,3,4 VITE_ETAPPEN
 - **Bilder:** alle Räume der 15 Aufträge vor Osric quer, alle Höhepunkte außer Osrics, die Schlussszene hoch, quer und auf zwei Geräten, der Film hoch. `texte.txt` gelesen und danach drei Stellen umgeschrieben.
 - **Schalter:** Bei Etappe 5 sind 435 Karten und sieben ganze Läufe Zeichen für Zeichen gleich wie auf der Grundlage. `e2e/etappen.mjs --bis 5` und `--bis 7` finden nichts aus späteren Etappen.
 
+- **Zusammen mit dem Nebelmeer** (Etappe 6, eingemischt): Runa gibt den Schlüssel, Reesa erkennt das Wappen, Ysolde vermisst sechzig Leute, Maera steht vor der verschlossenen Tür. Ein Test geht diese Kette durch. Helden, die auch das Nebelmeer hinter sich haben, kommen mit Level 30 an und gewannen 15 von 16 Aufträgen, bei gleicher Dauer. Osrics Finale mit zwei Geräten, ein Weggang und ein Dazukommen liefen auf diesem Stand noch einmal.
+
 # Offen
 - **Kein Mensch hat das Kapitel gespielt**, und auf einem echten iPhone lief es nicht. Alle Minuten sind umgerechnete Botzeiten.
 - **Dauer am unteren Rand.** Länger wird es über `CHAPTER_QUESTS.undercity` in `src/data/pace.ts`; der Vorrat reicht ohne Wiederholung für einen Lauf mehr.
-- **Nebelmeer:** Das Kapitel von Etappe 6 lag beim Prüfen noch nicht vor. Der Übergang von dort gehört nach dem Zusammenführen angesehen.
 - **Eigene Klänge fehlen.** Die Wünsche stehen in `docs/INHALTE.md`, Abschnitt 6. Vorerst klingt Verwandtes.
 - **Zu viert** wurden drei der 16 Aufträge im Browser gespielt.
 
