@@ -103,6 +103,8 @@ export function readLore(w: World, playerId: number, region: RegionId): boolean 
 function reesaOwes(w: World, playerId: number, line: TalkLine): boolean {
   const talks = npcById('veyra')?.talks ?? [], known = storyOf(w, playerId), won = line.needs?.at(-1); return talks.some((t) => !known.has(t.id) && (won ? !!t.needs?.includes(won) && !t.later : t === talks[0]));
 }
+/** Hat dieser Auftrag einen eigenen Ankunftssatz, der auch beim zweiten Besuch des Gebiets neu ist? */
+export const ownArrival = (w: World): boolean => !!sandsArrival[w.state.spec.quest?.id ?? ''];
 /** Ein Satz beim Betreten der Region; ein Begleiter hat eigene Worte. Es zählt nur, was alle Spieler schon erlebt haben. */
 export function arrivalLine(w: World, companion?: CompanionId): TalkLine | null {
   const players = w.players, fits = (l: TalkLine) => (l.needs ?? []).every((f) => players.length > 0 && players.every((p) => storyOf(w, p.id).has(f)));

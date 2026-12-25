@@ -19,7 +19,7 @@ import { initHub, updateHub } from './hub';
 import { midbossReward } from './midboss';
 import { openGround, updateRescue } from './rescue';
 import { updateOrders } from './orders';
-import { arrivalLine, sceneAfter, tellsAfter } from './talk';
+import { arrivalLine, ownArrival, sceneAfter, tellsAfter } from './talk';
 import { sandPerks } from './sands';
 import { calls } from './calls';
 import { updateQuiet } from './quiet';
@@ -85,7 +85,7 @@ const mateOf = (w: World) => w.state.actors.find((a) => a.kind === 'companion');
 const CARE = 40;
 /** Erzählmomente mit Verzögerung: Ankunft, Sorge des Begleiters, Kampfworte und Ende. */
 function updateScenes(w: World, dt: number) {
-  if (!w.mem.arrived && w.players.length && w.state.time > 1.2) { w.mem.arrived = true; if (eased(w)) for (const p of w.players) w.toast(p.id, 'Beim letzten Mal war es hier zu schwer. Bis zu eurem nächsten Sieg sind die Gegner schwächer.', 'info'); const mate = mateOf(w), been = `been_${w.state.spec.regionId}`, /* Aufträge führen ein Dutzend Mal ins selbe Gebiet: Dort fällt der Satz nur beim ersten Mal */ again = !!w.state.spec.quest && w.players.every((p) => storyOf(w, p.id).has(been)), t = again ? null : arrivalLine(w, mate?.defId as CompanionId | undefined); if (w.state.spec.quest) storyAll(w, been); if (t) w.emit({ type: 'bark', actorId: (mate ?? w.players[0]!).id, text: t.text, tone: t.tone ?? 'neutral' }); }
+  if (!w.mem.arrived && w.players.length && w.state.time > 1.2) { w.mem.arrived = true; if (eased(w)) for (const p of w.players) w.toast(p.id, 'Beim letzten Mal war es hier zu schwer. Bis zu eurem nächsten Sieg sind die Gegner schwächer.', 'info'); const mate = mateOf(w), been = `been_${ownArrival(w) ? w.state.spec.quest!.id : w.state.spec.regionId}`, /* Aufträge führen ein Dutzend Mal ins selbe Gebiet: Dort fällt der Satz nur beim ersten Mal. In der Wüste hat jeder Auftrag seinen eigenen */ again = !!w.state.spec.quest && w.players.every((p) => storyOf(w, p.id).has(been)), t = again ? null : arrivalLine(w, mate?.defId as CompanionId | undefined); if (w.state.spec.quest) storyAll(w, been); if (t) w.emit({ type: 'bark', actorId: (mate ?? w.players[0]!).id, text: t.text, tone: t.tone ?? 'neutral' }); }
   if ((w.mem.careT = (w.mem.careT ?? CARE) - dt) <= 0) { const mate = mateOf(w), p = w.state.run.phase === 'active' && mate && w.isAlive(mate) ? w.players.find((o) => w.isAlive(o) && o.potions > 0 && o.hp < o.stats.maxHp * 0.3) : undefined; w.mem.careT = p ? CARE : 1; if (p) { const l = COMPANION_LINES[mate!.defId as CompanionId].hurt; w.emit({ type: 'bark', actorId: mate!.id, text: l.text, tone: l.tone }); } }
   if (w.mem.lines?.length) { for (const l of w.mem.lines) if ((l.t -= dt) <= 0) w.emit({ type: 'bark', actorId: l.actorId, text: l.text, ...(l.voice ? { voice: l.voice } : {}), tone: l.tone }); w.mem.lines = w.mem.lines.filter((l: { t: number }) => l.t > 0); }
   if (w.mem.endingT > 0 && (w.mem.endingT -= dt) <= 0) for (const p of w.players) sceneAfter(w, p.id);

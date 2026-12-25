@@ -5,6 +5,7 @@ import { CLASS_IDS, type ClassId } from '../src/contracts/ids';
 import { CHAPTERS } from '../src/data/chapters';
 import { usePace } from '../src/data/pace';
 import { BLOCK, FILL, POUR } from '../src/data/quests/light';
+import { sandsArrival } from '../src/data/story/chapters/lightsands';
 import { BOSS_FLAG } from '../src/data/story/types';
 import { repairItem } from '../src/meta/saving/repair';
 import { World } from '../src/sim/World';
@@ -125,6 +126,14 @@ describe('Belohnungen der Abschnitte', () => {
     expect(lamps(enter('lightsands', []).w)).toHaveLength(0); const { w } = enter('lightsands', STEPS.slice(0, 2)); expect(lamps(w)).toHaveLength(2); w.addPlayer(setupFor('arcanist', { story: [...STEPS, BOSS_FLAG.keeper] })); run(w, 0.5); expect(lamps(w)).toHaveLength(6);
     const room = w.map.rooms.find((r) => r.type === 'start')!; for (const i of lamps(w)) expect(Math.hypot(i.x - room.x, i.z - room.z)).toBeLessThan(room.r); expect(new Set(lamps(w).map((i) => `${i.x.toFixed(1)} ${i.z.toFixed(1)}`)).size).toBe(6);
   });
+});
+
+describe('Ankunft', () => {
+  it('jeder Auftrag beginnt mit seinem eigenen Satz, auch wer das Gebiet schon kennt, und keiner kommt zweimal', () => {
+    const said = new Set<string>(), known = ['been_lightsands', 'been_woods', 'been_sanctum'], hear = (id: string, story: string[]) => { const w = new World(at(id)); w.addPlayer(setupFor('guardian', { story })); const out: string[] = []; for (let i = 0; i < 90; i++) { w.step(); for (const e of w.drain()) if (e.type === 'bark') out.push(e.text); } return out; };
+    for (const m of MISSIONS.filter((q) => q.chapter === 'lightsands')) { const own = sandsArrival[m.id]!.text; expect(hear(m.id, known), m.id).toContain(own); said.add(own); expect(hear(m.id, [...known, `been_${m.id}`]), m.id).not.toContain(own); }
+    expect(said.size).toBe(16);
+  }, 60000);
 });
 
 describe('Kasimir im Kapitel', () => {

@@ -47,11 +47,37 @@ Zur Wahl stehen Licht für sieben Dörfer, Tarik putzt Spiegel, Wasser für die 
 - **„Haken“ heißt „Nagel“.** Das Paket nennt einen Haken, an dem die Kette oben hängt. `GESCHICHTE.md` und alle Texte der Etappe 5 sagen „Nagel“. Dabei bleibt es. Die Überleitung spricht Reesa nach Nesrins Sieg, aber erst mit eingeschalteter Etappe 5. Bei `VITE_ETAPPEN=4` ist davon nichts zu sehen.
 - **Härte und Erfahrung** (`QUEST_GRIT.lightsands`): Gegner 1,3-faches Leben, Boss und Kasimir 1,4-faches. In den Rückwegen 2-fach, denn im alten Gebiet hilft kein Zuschlag des Gebiets. Erfahrung 0,035, damit Level 30 weiter erst in Etappe 6 kommt (`tests/stages.curve.test.ts`).
 - **Der Titel lädt nicht mehr.** Licht fangen und die beiden neuen Abläufe kommen erst mit der ersten Auftragskarte (`src/data/quests/late.ts`).
-- **Freie Aufträge je Schritt: 0, 2, 2, 2, 3.** Der Anfang ist gleich Geschichte, danach wählt man. Freiwilliges steht immer daneben.
+- **Freie Aufträge je Schritt: 0, 2, 2, 2, 3.** Der Anfang ist gleich Geschichte, danach wählt man. Freiwilliges steht immer daneben. Wer aus früheren Kapiteln noch Aufträge übrig hat, bekommt sie wie überall mit angeboten.
 - **Alte Stände:** Wer Nesrin schon besiegt hat, hat das Kapitel fertig und alle Belohnungen. Wer die Wüste nur offen hatte, beginnt vorn.
 
 # Gemessen
-MESSUNG
+Vier erspielte Helden, je Klasse einer, die alle Kapitel, die Frostkrone, die Türen und das Jagdbrett gespielt haben (Level 29). Der Laufbot spielt mit der Übung eines durchschnittlichen Menschen, `tests/human.ts` rechnet seine Zeit auf einen Menschen um.
+
+| Auftrag | Mittel (min) | kürzester bis längster Lauf | Siege |
+|---|---:|---|---|
+| Kasimirs Spur | 9,2 | 7,9 bis 10,5 | 4 von 4 |
+| Die Lampenmacher | 8,6 | 7,8 bis 9,4 | 4 von 4 |
+| Die drei großen Spiegel | 7,5 | 6,9 bis 8,3 | 4 von 4 |
+| Der letzte Hauptmann | 8,1 | 4,6 bis 10,4 | 3 von 4 |
+| Nesrins Lampen | 10,9 | 8,4 bis 12,1 | 3 von 4 |
+| Nesrin | 8,7 | 7,1 bis 10,4 | 4 von 4 |
+| Licht für sieben Dörfer | 7,9 | 7,5 bis 8,2 | 4 von 4 |
+| Tarik putzt Spiegel | 7,4 | 6,8 bis 8,6 | 4 von 4 |
+| Wasser für die Reisenden | 8,9 | 8,0 bis 10,2 | 4 von 4 |
+| Reste der Kette | 6,9 | 6,0 bis 7,6 | 4 von 4 |
+| Der Lampenfresser | 6,8 | 5,7 bis 8,1 | 4 von 4 |
+| Die Händler ohne Lampe | 6,9 | 6,5 bis 7,2 | 4 von 4 |
+| Dunkler als dunkel | 9,6 | 8,5 bis 10,9 | 3 von 4 |
+| Drei Farben für Jorid | 8,1 | 7,6 bis 8,6 | 4 von 4 |
+| Pulver für blinde Spiegel | 6,9 | 6,0 bis 7,8 | 4 von 4 |
+| Griffe für die Kurbeln | 7,7 | 7,2 bis 8,3 | 4 von 4 |
+
+- **Kapitel:** 3,0 Stunden im Mittel, davon 2,0 Stunden in Aufträgen und 4 Minuten Zuflucht je Lauf, gerechnet wie bei Frostkrone und Jagdbrett. Dazu kommen Niederlagen und alles, was jemand freiwillig spielt. Damit liegt es am unteren Rand der gewünschten 3 bis 4 Stunden.
+- **Niederlagen:** 3 von 64 Läufen, 4 Stürze. Der Arkanist fällt am ehesten.
+- **Wege:** 179 bis 268 m je Auftrag, immer nach vorn. Der Bot läuft zwischen zwei Ereignissen im längsten Fall 48 bis 93 m, wie in den anderen Kapiteln.
+- **Zeichenkosten** (iPhone, `kosten.mjs --orte auftrag:…`, fünf Aufträge): höchstens 110 Zeichenaufrufe und 213.000 Dreiecke. Erlaubt sind 150 und 250.000.
+
+Nachmessen: `node e2e/kapitellauf.mjs` und `KIT=<pfad>/stand QUEST=sands_trail,… SEEDS=1,2,3,4 VITE_ETAPPEN=4 npx vite-node tests/missions.play.ts`.
 
 # Geprüft
 PRUEFUNG
