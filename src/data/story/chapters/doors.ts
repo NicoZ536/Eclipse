@@ -69,3 +69,22 @@ export const doorsIdle: Record<string, TalkLine[]> = {
   ysolde: [{ needs: ['chapter_doors', done('mill')], until: due('lodge'), tone: 'happy', text: 'Ich schreibe jeden Namen in mein eigenes Buch, gleich neben Gunnars. Seines zählt, was er genommen hat. Meines zählt, wer wieder da ist.' }],
   corvin: [{ needs: ['chapter_doors', done('mill')], tone: 'laugh', text: 'Bertils Brot heißt Klaus. Fragt nicht. Schmeckt aber gut.' }],
 };
+/** Erster Satz auf der Karte: Was der Trupp hier will, ist nicht der alte Boss, also passt der übliche Satz des Gebiets nicht (sim/world/talk) */
+export const doorsArrival: Record<string, TalkLine> = {
+  doors_mill: { tone: 'think', text: 'Hört ihr den Bach? Da muss die Mühle sein. Und irgendwo hier liegen die Zahnräder, die Gunnar herausgerissen hat.' },
+  doors_archive: { tone: 'think', text: 'Alle Laternen sind aus, nur unsere brennt noch. Haltet sie fest, falls jemand pustet!' },
+  doors_belfry: { tone: 'happy', text: 'So viele Türme! Läuten wir einfach und horchen, welcher antwortet.' },
+  doors_bath: { tone: 'threat', text: 'Wer baut Kranken den Ofen ab? Die Teile holen wir uns zurück, alle drei!' },
+  doors_boathouse: { tone: 'neutral', text: 'Drei dicke Leinen, und an jeder hängt das Bootshaus. Die schneiden wir durch.' },
+  doors_chainforge: { tone: 'think', text: 'Hört ihr das Hämmern? Nach hundert Jahren! Hier hat keiner gesagt, dass Feierabend ist.' },
+  doors_kiln: { tone: 'surprised', text: 'Hust! Man sieht die Hand vor Augen nicht. Decken wir erst mal die Meiler zu.' },
+  doors_lodge: { tone: 'neutral', text: 'Die letzte Zeile aus Gunnars Buch. Sucht die Zeichen im Holz, und passt auf, wo ihr hintretet!' },
+  doors_dough: { tone: 'laugh', text: 'Wir suchen also einen Teig, der auf seinen Namen hört. Bertil, geh vor!' },
+  doors_collector: { tone: 'think', text: 'Hier ist etwas Schweres geschleift worden. Vier Beine, eine Lehne. Das war Tallas Bank!' },
+  doors_books: { tone: 'happy', text: 'Drei Kisten, hat Henrike versprochen. Hoffentlich weiß sie noch, dass Bücher schwer sind.' },
+  doors_night: { tone: 'sad', text: 'So dunkel war es hier nicht einmal, als die Sonne noch fort war. Suchen wir den Riss!' },
+  doors_stove: { tone: 'happy', text: 'Endlich ein Auftrag, bei dem es warm wird! Holz holen, Ofen an, und keiner kommt vorbei.' },
+  doors_couriers: { tone: 'laugh', text: 'Seid mal still. Da bimmelt doch was! Das sind bestimmt wieder unsere drei Boten.' },
+  doors_links: { tone: 'neutral', text: 'Elf Glieder auf drei Haufen. Heute Nacht schläft Ragna gut, dafür sorgen wir.' },
+  doors_toys: { tone: 'happy', text: 'Ein Bär, ein Dachs und eine Ente. Wir lassen uns von Finn nicht noch einmal fragen, wo sie sind!' },
+};

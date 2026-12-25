@@ -7,7 +7,7 @@ import type { DoorId } from '../src/contracts/ids';
 import { Rng } from '../src/core/rng';
 import { CHAPTERS, doneFlag, questsOf } from '../src/data/chapters';
 import { DOORS } from '../src/data/doors';
-import { doors as talks, doorsIdle as idle } from '../src/data/story/chapters/doors';
+import { doors as talks, doorsArrival, doorsIdle as idle } from '../src/data/story/chapters/doors';
 import { gateOpen } from '../src/data/story/types';
 import { chapterRuns, chapterView, questFlags, questFor, questsIn, syncDoors } from '../src/meta/chapters';
 import { doorFor } from '../src/meta/doors';
@@ -19,6 +19,7 @@ import { World } from '../src/sim/World';
 import { giveHandover, readHandover, takeHandover } from '../src/sim/world/handover';
 import { repairItem } from '../src/meta/saving/repair';
 import { siteOf } from '../src/sim/world/gen/sites';
+import { arrivalLine } from '../src/sim/world/talk';
 import { unrest } from '../src/sim/world/quiet';
 import { doorPages } from '../src/ui/panels/chapters/doors';
 import { setupFor, spec } from './helpers';
@@ -65,6 +66,9 @@ describe('Kapitel der vereisten Türen', () => {
   it('wer das Jägerhaus nur als Gast sieht, behält sein eigenes Kapitel samt letzter Tür', () => {
     const { p, c } = hero(), gone = book(p, c, { id: 'doors_lodge', kind: 'door', step: 'boss', stage: 7, level: 29, site: 'q_doors_lodge', chapter: 'doors' }); expect(p.story.flags.door_lodge).toBeUndefined(); expect(view(p)).toMatchObject({ done: false, stage: 0 }); expect(gone.unlocked).not.toContain('Alle acht Türen geöffnet: besondere Beute');
     let last = gone; while (!view(p).done) last = book(p, c, view(p).offers.find((o) => !o.extra)!.spec); expect(last.unlocked).toContain('Alle acht Türen geöffnet: besondere Beute'); expect(p.story.flags.door_lodge).toBe(1);
+  });
+  it('jeder Auftrag beginnt mit einem eigenen Satz statt mit dem alten Boss des Gebiets', () => {
+    expect(Object.keys(doorsArrival).sort()).toEqual(all.map((q) => q.id).sort()); for (const t of all) { const site = `q_${t.id}`, w = new World({ ...spec(siteOf(site)!.region, 7), quest: { id: t.id, kind: t.kind, step: 'free', stage: 0, level: 28, site, chapter: 'doors' } }); w.addPlayer({ ...setupFor(), story: OLD.map((r) => `boss_${Regions.get(r).boss}`) }); expect(arrivalLine(w, 'c_guardian')).toBe(doorsArrival[t.id]); }
   });
   it('erscheint erst mit Linns Laterne, verdrängt keine freie Expedition und gibt am Ende besondere Beute', () => {
     const { p, c } = hero(); delete p.story.bosses.frost_nurse; delete p.story.flags.boss_frost_nurse; expect(chapterView(p, 'doors')).toBeNull(); expect(questsIn(p, 'woods')).toEqual([]); p.story.bosses.frost_nurse = 'wanderer'; p.story.flags.boss_frost_nurse = 1;
