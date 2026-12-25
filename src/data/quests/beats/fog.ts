@@ -5,7 +5,7 @@
 import type { Actor, Interactable, Zone } from '../../../contracts/sim';
 import { dist } from '../../../core/math';
 import { beatThing, spots } from '../../../sim/world/quests/beatmap';
-import { addBeat, endBeat, targetOf, thingsOf, type Beat } from '../../../sim/world/quests/beats';
+import { addBeat, endBeat, thingsOf, type Beat } from '../../../sim/world/quests/beats';
 import type { World } from '../../../sim/World';
 import { fx } from '../../events/kit';
 import { battle, foesHere, here, removeZone, running, say, strike, troops } from './kit';
@@ -32,8 +32,8 @@ addBeat('fog', {
   can: (_w, _b, i) => i.state === 0,
   /** Der Begleiter bleibt im Licht */ help: (w, b, a) => { if (lit(w, b, a, -1.2)) return null; const z = nearest(lights(w, b), a); return z ? { x: z.x, z: z.z } : null; },
   aim(w, b) {
-    if (b.quarry) return null; const p: Actor | undefined = w.players.find((o) => w.isAlive(o)), at = p ?? b.room, text = b.opts.line ?? 'Bleibt im Licht der Laternen', left = Math.ceil(LEAST - b.t), dark = nearest(lamps(w, b).filter((i) => i.state === 0), at), light = nearest(lights(w, b), at);
-    if (!light || light.life - light.t < 3) return { text: 'Zündet eine Laterne an', at: dark ?? light ?? b.room }; return { text: `${text}${!running(w, b) && left > 0 ? ` · ${left} s` : ''}`, at: lit(w, b, at) ? targetOf(w, b) ?? b.room : light };
+    if (b.quarry) return null; const p: Actor | undefined = w.players.find((o) => w.isAlive(o)), at = p ?? b.room, text = b.opts.line ?? 'Bleibt im Licht der Laternen', left = Math.ceil(LEAST - b.t), dark = nearest(lamps(w, b).filter((i) => i.state === 0), at), /* wer im Licht steht, bleibt bei seinem; wer eins sucht, geht zu dem, das am längsten brennt: So springt der Pfeil nicht */ light = lit(w, b, at) ? nearest(lights(w, b), at) : [...lights(w, b)].sort((x, y) => y.life - y.t - x.life + x.t)[0];
+    if (!light || light.life - light.t < 3) return { text: 'Zündet eine Laterne an', at: dark ?? light ?? b.room }; return { text: `${text}${!running(w, b) && left > 0 ? ` · ${left} s` : ''}`, at: light };
   },
   end(w, b, quiet) { removeZone(w, b.mem.fog); w.state.zones = w.state.zones.filter((z) => z.mem.fogLamp !== b.n); if (!quiet) say(w, 'Der Nebel zieht ab.', 'good'); },
 });

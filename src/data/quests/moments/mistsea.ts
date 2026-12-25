@@ -61,11 +61,11 @@ addMoment('sea_keel', { always(w, dt, m) {
 addMoment('sea_beacon', { always(w, dt, m) {
   const h = w.mem.hold as { wave: number; lit: boolean } | undefined, c = markThing(w, 2); if (!h?.lit || !c || h.wave < 2) return; const folk = (m.folk ??= []) as Walker[]; for (const p of folk) stroll(w, p, { x: c.x * 2 - p.x, z: c.z * 2 - p.z }, dt); if (questOf(w).complete) return;
   const want = Math.min(3, Math.floor(h.wave / 2)); m.n ??= 0; if (want > m.n && every(m, 'land', dt, 60, 2.6)) {
-    const n = (m.n as number)++; m.land = 2.6; say(w, ['Unten legt ein Boot an! Zwei Inselleute laufen mit Laternen herauf und stellen sich zu euch.', 'Noch ein Boot! Der helle Kreis um das Feuer wächst.', 'Jetzt kommen sie von allen Inseln! In ihrem Licht können euch die Ertrunkenen kaum etwas tun.'][n]!, 'epic');
+    const n = (m.n as number)++; m.land = 2.6; say(w, ['Unten legt ein Boot an! Zwei Inselleute laufen mit Laternen herauf und stellen sich zu euch.', 'Noch ein Boot! Der helle Kreis um das Feuer wächst. Darin erholt ihr euch.', 'Jetzt kommen sie von allen Inseln! In ihrem Licht können euch die Ertrunkenen kaum etwas tun.'][n]!, 'epic');
     for (let k = 0; k < 2; k++) { const a = (n * 2 + k) * (TAU / 6) + 0.3, at = spot(w, c, 3.4, a, 0.6), p = cast(w, 'woodcutter', spot(w, c, 13, a, 0.6), at); thing(w, p.id)!.data.n = n * 2 + k; folk.push(Object.assign(p, at)); }
     drop(w, m.lamp); m.lamp = glow(w, c, 4 + n * 1.8); fx(w, c, 'signal_lit', 'fire', 5 + n * 2);
   }
-  if (m.lamp && every(m, 'shine', dt, 0.4)) inGlow(w, [m.lamp]);
+  if (m.lamp && every(m, 'shine', dt, 0.4)) { inGlow(w, [m.lamp]); const z = zone(w, m.lamp); if (z?.shape.k === 'circle') for (const h of up(w)) if (dist(h.x, h.z, z.x, z.z) < z.shape.r) w.heal(h, h, h.stats.maxHp * 0.006); } // im Kreis der Laternen erholt man sich
 } });
 
 // ------------------------------------------------------------ Freie Aufträge
