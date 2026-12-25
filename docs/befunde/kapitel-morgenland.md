@@ -1,47 +1,54 @@
-# Kapitel Das Land im Morgen (Etappe 8)
+# Kapitel Land im Morgen (Etappe 8)
 
-Stand: im Bau auf `claude/eclipse-r-kapitel23`. Form, Dateien und Regeln: `kapitel-frostkrone.md`, Teil 1. Es ist das letzte Kapitel und der Schluss des Spiels.
+**Ergebnis:** Das Land im Morgen ist ein ganzes Kapitel und der Schluss der Geschichte: fünf Abschnitte und Albrecht, 16 Aufträge, 15 Läufe bis zum Ende, rund 3,3 Stunden. Jeder Auftrag hat eine eigene Karte, eigene Abläufe an jedem Ziel und einen eigenen Höhepunkt. Alles liegt hinter dem Schalter. Kein Mensch hat es bisher gespielt.
 
-## Die Geschichte in fünf Sätzen
-1. Seit die Sonne wieder scheint, wandern jede Nacht Verlorene nach Osten, denn im ersten Licht des Tages erinnern sie sich, wer sie waren, und finden Ruhe.
-2. Im Tal hängt aber jemand alles zu: Mechthild webt die Tücher, weil Albrecht ihr gesagt hat, dass die Toten im Licht verschwinden.
-3. Drei aus seinem Haushalt haben sich trotzdem erinnert, und Albrecht hat sie eingesperrt. Berta, die Köchin, weiß, dass ihn etwas quält, aber nicht, was.
-4. Die Morgenglocke ruft alle, die noch im Schatten herumirren, und Brannoc trägt Linns alte Laterne voran, damit sie sich durch das dunkle Tal trauen. Auf dem Weg stehen Halvar und Edda, die beide glauben, sie seien an Linns Tod schuld.
-5. Vor dem Sommerhaus muss Albrecht als Letzter sagen, was er getan hat. Danach geht die Sonne auf, und jeder in der Zuflucht hat, was er sich gewünscht hat.
+# Worum es geht
+Jede Nacht wandern Verlorene nach Osten, denn im ersten Licht erinnern sie sich und finden Ruhe. Dort hängt aber jemand alles mit Tüchern zu.
 
-## Abschnitte
-| Nr. | Abschnitt, Level | Schritt | Art | Warum, in einem Satz | Belohnung |
-|---:|---|---|---|---|---|
-| 1 | Die Felder im Dunst, 32 | Wohin gehen sie alle? (Reesa) | Spurensuche | Jede Nacht ziehen Verlorene nach Osten, und niemand kommt zurück. | **Tallas Sonnenhut:** Tageslicht heilt dich um die Hälfte stärker. |
-| 2 | Das Weberdorf, 32 | Zweihundertzwölf Tücher (Corvin) | Siegel brechen, am dritten Webstuhl Mechthild | Was man am Tag herunterreißt, hängt am nächsten Morgen wieder. | **Mechthilds Schere:** Tücher und Läden öffnest du doppelt so schnell. |
-| 3 | Die Dorfstraße, 33 | Drei, die sich erinnern (Ysolde) | Befreiung | Albrecht sperrt ein, wer sich erinnert. | **Bertas Honigbrot:** Im Tageslicht bist du etwas schneller. |
-| 4 | Die Kapelle, 33 | Die Morgenglocke (Maera) | Ort halten | Die Glocke kennen alle, aber ihr fehlen Seil und Klöppel. | **Maeras Morgenlied:** Verlorene schlafen im Licht schon mit mehr Leben ein. |
-| 5 | Der Weg zum Sommerhaus, 34 | Linns Laterne geht nach Hause (Brannoc) | **Morgenzug** (neu) | Die Glocke hat sie geweckt, aber durch den Schatten trauen sie sich nicht. | **Brannocs Laterne:** Im Schatten machen Verlorene dir keinen zusätzlichen Schaden. |
-| – | Der Wintergarten, 34 | Albrecht, der Haushofmeister (Reesa) | Boss | Er hat Halvar und Edda kommen sehen und alle Läden zugemacht. | – |
-
-## Freie Aufträge
-| Auftrag | Wer | Art | Faden |
+| Abschnitt | Auftrag | Was man dort tut | Belohnung |
 |---|---|---|---|
-| Die Vogelscheuche läuft weg | Talla | Jagd | – |
-| Äpfel für alle | Corvin | Bergung | Corvins Äpfel danach |
-| Drei Stellen ohne Morgen | Maera | Dunkle Stunde | – |
-| Drei, die nicht schlafen können | Maera | Morgenzug | Bodo (Jagdbrett), Egil (Türen), Wenzel (Unterstadt) |
-| Ein Feuer auf dem Hügel | Reesa | Feuer halten | Runas Signalfeuer |
-| Wer läutet da die ganze Nacht? | Brannoc | Siegel brechen | – |
-| Die Namen auf den Steinen | Ysolde | Spurensuche | Ysoldes dritter Band |
-| Wunsch: Maera schläft aus | Maera | Geleit | Maeras Wunsch |
-| Rückweg Aschelande: Das Glas für Linns Zimmer | Brannoc | Bergung | Nesrins Spiegel, der drei Tage zu spät kam |
-| Rückweg Wälder: Rosen für den Garten | Talla | Spurensuche | – |
+| 1 Die Felder im Dunst | Wohin gehen sie alle? | an Schläfern vorbei, der Spur nach, einen Platz ganz hell machen | Tallas Sonnenhut: Licht heilt stärker |
+| 2 Das Weberdorf | Zweihundertzwölf Tücher | Webstühle anhalten, Verlorene ins Licht locken, Mechthild | Mechthilds Schere: Tücher doppelt so schnell öffnen |
+| 3 Der Gesindehof | Drei, die sich erinnern | Schlüsseldieb einholen, Falter aus dem Stall, Speiseaufzug hochkurbeln | Bertas Honigbrot: im Licht schneller |
+| 4 Die Kapelle | Die Morgenglocke | Brücke am Glockenseil, Mostfässer, die Glocke verteidigen | Maeras Morgenlied: Verlorene schlafen früher ein |
+| 5 Der Weg zum Sommerhaus | Linns Laterne geht nach Hause | Morgenzug mit Halvar, Edda und Berta, der Oberdiener | Brannocs Laterne: Schatten macht Gegner nicht mehr stärker |
+| Boss | Albrecht, der Haushofmeister | alles davon noch einmal, am Ende reißen Halvar, Edda und Berta die letzten Läden auf | – |
 
-## Die neue Auftragsart: Morgenzug (`dawn`)
-**In einem Satz:** Geht mit der Laterne durch das dunkle Tal und holt drei Verlorene ab. Nur in ihrem Licht trauen sie sich weiter.
-- **Der Träger** (eine Figur aus der Zuflucht) geht voran, solange ein Held in seinem Licht steht und kein Gegner darin ist. Er kann nicht sterben.
-- **Das Licht** wandert mit ihm und ist Tageslicht: Helden heilen darin, Verlorene werden schwach und legen sich hin. Wer hinausläuft, kämpft gegen den Schatten.
-- **Ein Tuch über der Laterne:** Unterwegs werfen Albrechts Diener ein Tuch darüber. Dann ist es dunkel, der Zug steht, und jemand muss es wegreißen.
-- **Drei Halte:** An jedem hängt ein großes Tuch, darunter sitzt jemand, der sich nicht weiter traut. Tuch weg, er sagt seinen Namen und geht mit.
-- **Keine Sackgasse:** Verloren ist der Auftrag nur, wenn alle fallen.
-- **Umzug:** Ort des Trägers, wer schon mitgeht und ob das Tuch über der Laterne hängt, gehen mit, wenn jemand dazukommt.
+Dazu sieben freie Aufträge im Tal, zwei Rückwege (Aschelande, Verlorene Wälder) und Maeras Wunsch.
 
-## Der Schluss
-- **Film `m_close`** nach dem ersten Sieg über Albrecht, ohne neue Sprachaufnahme: erst der Garten mit Linns Laterne, dann der Hügel mit Reesa und allen anderen, dann der Sonnenaufgang.
-- **Danach im Hof** hat jeder ein Abschlussgespräch, das seinen Faden zu Ende bringt.
+# Licht und Morgen
+- **Hell machen:** Alle Plätze im Raum müssen zugleich offen sein. Ein Tuchträger hängt sie wieder zu, ein Treffer unterbricht ihn.
+- **Zur Ruhe bringen:** Wer im Schatten fällt, steht einmal wieder auf. Wer im Licht fällt, schläft ein.
+- **Morgenzug:** Der Träger geht nur weiter, wenn jemand bei ihm ist. An jedem Halt wartet etwas anderes, und mit jedem, der mitgeht, wird das Licht größer.
+- **Albrecht prüft genau das.** Welche Regel wo geübt wird, steht in `docs/MORGENLAND.md`.
+
+# Fortschritt und Schluss
+- **Am Start** wächst mit jedem Abschnitt ein Rastplatz, und die Sonne steht jedes Mal ein Stück höher.
+- **Nach Albrecht** geht im Wintergarten die Sonne auf. Albrecht, Halvar, Edda und Berta stehen beim Gespräch sichtbar da, jeder mit eigenem Zeichen, daneben Linns Laterne.
+- **Schlussfilm `m_close`** auf dem Heimweg: der Garten, dann der Hügel mit allen aus der Zuflucht und mit Jorid, Tarik, Swantje, Frauke und Greta. Dann geht die Sonne auf.
+- **Danach** hat jeder im Hof noch ein Gespräch, und alles bleibt spielbar. Auf weitere Kapitel weist nichts hin.
+
+# Entscheidungen
+- **15 Läufe** (`0, 2, 2, 2, 3` freie Aufträge je Schritt) wie in Wüste und Unterstadt.
+- **Härte und Erfahrung** (`QUEST_GRIT.morningland`): Gegner 1,2-faches Leben und 0,85-facher Schaden, Boss 1,3-fach, Schützlinge 1,7-fach, Rückwege 2-fach, Erfahrung 0,035.
+- **Der Film kommt vor dem Feuer.** Reesa ist auf dem Hügel dabei. Am Feuer sieht man danach den letzten Sonnenaufgang, den Linn erlebt hat. Zwei Prüfungen beschreiben jetzt diesen Ablauf.
+- **Der Titel lädt weniger.** Grundrisse, Ereignisse, Schlussszene und Film des Tals kommen erst mit dem Kartenbau und den Höhepunkten. Sonst wäre der Titel 5 kB über seiner Grenze.
+- **Die Klänge** sind vorhandene. Die Wünsche stehen in `docs/INHALTE.md`, Abschnitt 6.
+
+# Gemessen
+Vier Helden, je Klasse einer, Level 30, mit Ausrüstung aus den Etappen davor (`tests/meta.after.ts`, gerechnete statt gespielte Läufe). Der Laufbot spielt mit der Übung eines durchschnittlichen Menschen, `tests/human.ts` rechnet auf einen Menschen um.
+
+TABELLE
+
+# Geprüft
+GEPRUEFT
+
+# Offen
+OFFEN
+
+# Vorschlag für die Patchnotes
+- Das letzte Kapitel führt nach Osten, dorthin, wo die Sonne zuerst aufgeht.
+- 16 neue Aufträge, jeder auf seiner eigenen Karte und mit eigenem Höhepunkt.
+- Licht entscheidet: Im Hellen heilt ihr, und Verlorene kommen endlich zur Ruhe.
+- Tragt Linns Laterne durchs dunkle Tal und holt alle ab, die noch warten!
+- Besiegt Albrecht und seht euch danach mit allen Freunden den Sonnenaufgang an.

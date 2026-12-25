@@ -42,7 +42,7 @@ export const morningArrival: Record<string, TalkLine> = {
   morning_albrecht: { tone: 'sad', text: 'Alle Läden sind zu. Er hat uns kommen sehen und trotzdem nicht das Gartentor abgeschlossen.' },
   morning_scarecrow: { tone: 'laugh', text: 'Ein Pfahl, ein Hut und sehr große Fußabdrücke. Die suchen wir wohl.' },
   morning_apples: { tone: 'happy', text: 'Riecht mal! So viele Äpfel. Einen davon darf man bestimmt probieren.' },
-  morning_dark: { tone: 'think', text: 'Merkwürdig, hier hängt kein einziges Tuch, und trotzdem ist es stockdunkel.' },
+  morning_dark: { tone: 'think', text: 'Merkwürdig, hier ist es auch da stockdunkel, wo gar kein Tuch hängt.' },
   morning_sleepless: { tone: 'neutral', text: 'Maera geht mit dem Licht voran. Sie gähnt schon, also sollten wir uns beeilen.' },
   morning_beacon: { tone: 'think', text: 'Da hinauf? Mit dem ganzen Holz? Na gut, oben steht wenigstens eine Bank.' },
   morning_bells: { tone: 'hurt', text: 'Klingelingeling! Kein Wunder, dass hier niemand schlafen kann.' },

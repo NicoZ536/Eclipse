@@ -9,6 +9,7 @@
  * Wüste: `VITE_ETAPPEN=4 node e2e/kapitel-gemeinsam.mjs --nur sands_mirrors,sands_marshal,sands_nesrin`.
  * Kette: `VITE_ETAPPEN=5 node e2e/kapitel-gemeinsam.mjs --nur chain_frauke,chain_home,chain_nail`.
  * Unterstadt: `VITE_ETAPPEN=7 node e2e/kapitel-gemeinsam.mjs --nur cellar_walk,cellar_oven,cellar_osric`.
+ * Land im Morgen: `VITE_ETAPPEN=8 node e2e/kapitel-gemeinsam.mjs --nur morning_lantern,morning_sleepless,morning_albrecht`.
  * Finale der Kette als Bilder für Gastgeber und Gast: `VITE_ETAPPEN=5 node e2e/kapitel-gemeinsam.mjs --nur chain_nail --fall bild --shots ordner`.
  * Jagden vom Brett: `VITE_ETAPPEN=3 node e2e/kapitel-gemeinsam.mjs --nur hunt_shield,hunt_last`.
  * node e2e/kapitel-gemeinsam.mjs [--fertig: vorhandenen Bau benutzen] [--bereit: auch den Dienst nicht neu bauen, für mehrere zugleich] [--nur ash_sled,woods_stag] [--fall spaet,gast,vier] [--teil 1/2] [--shots ordner]
@@ -43,7 +44,7 @@ const withSteps = (region, save, but = '') => { const c = CHAPTERS[region]; if (
 function due(id) {
   if (pickOf(id)) return huntSave(id, true);
   const region = regionOf(id), c = CHAPTERS[region], open = c.order && c.stages.some((t) => t.story.id === id), at = open ? -1 : c.boss.id === id ? c.stages.length : c.stages.findIndex((t) => t.story.id === id), stages = at >= 0 ? [at] : c.stages.map((_, i) => i);
-  for (const stage of stages) for (let free = 0; free < 5; free++) for (let n = 0; n < 30; n++) { const save = withSteps(region, { stage, free, have: 0, fails: 0, n, log: [] }, id); if (save.steps?.includes(id)) continue; if (chapterView(profile(region, save), region).offers.some((o) => o.spec.id === id)) return save; } throw new Error(`${id} steht nie zur Wahl`);
+  /* lieber ein Stand, in dem er zählt: Freiwilliges bringt den Abschnitt nicht voran */ for (const extra of [false, true]) for (const stage of stages) for (let free = 0; free < 5; free++) for (let n = 0; n < 30; n++) { const save = withSteps(region, { stage, free, have: 0, fails: 0, n, log: [] }, id); if (save.steps?.includes(id)) continue; if (chapterView(profile(region, save), region).offers.some((o) => o.spec.id === id && (extra || !o.extra))) return save; } throw new Error(`${id} steht nie zur Wahl`);
 }
 function profile(region, save, name = 'Probe', cls = 'guardian') {
   const p = newProfile(), c = newCharacter(name, cls), k = ORDER.indexOf(region); p.characters.push(c); p.activeCharacter = c.id; const t = CHAPTERS[region], level = Math.min(30 /* höher steigt niemand */, save.stage < t.stages.length ? t.stages[save.stage].level : t.bossLevel); while (c.level < level) gainXp(p, c, xpForLevel(c.level) - c.xp);
