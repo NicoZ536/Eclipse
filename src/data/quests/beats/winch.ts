@@ -29,7 +29,7 @@ addBeat('winch', {
   update(w, b, dt) {
     if (b.quarry) { tendSnares(w, b); return; } const i = crankOf(w, b); if (!i) { endBeat(w, b); return; } if (!b.mem.on) return;
     const hand = w.heroes.some((h) => w.isAlive(h) && dist(h.x, h.z, i.x, i.z) < REACH + 0.2 && (h.kind === 'player' ? !!h.mem.interactHeld : !!h.mem.order)), stuck = !hand && w.state.actors.some((a) => a.team === 'foes' && w.isAlive(a) && dist(a.x, a.z, i.x, i.z) < JAM); b.mem.hand = hand;
-    if (stuck !== !!b.mem.stuck) { b.mem.stuck = stuck; if (stuck) say(w, 'Die Kurbel klemmt! Vertreibt den Gegner.', 'bad'); }
+    if (stuck !== !!b.mem.stuck) { b.mem.stuck = stuck; if (stuck && !(w.state.spec.regionId === 'lightsands' && (b.mem.up || b.t < (b.mem.jamAt ?? 0))) /* in der Wüste nicht bei jedem Schritt */) { b.mem.jamAt = b.t + 12; say(w, 'Die Kurbel klemmt! Vertreibt den Gegner.', 'bad'); } }
     const p0 = b.mem.p ?? 0; b.mem.p = clamp(p0 + (stuck ? 0 : (dt / TIME) * (!running(w, b) ? QUIET : hand ? HANDS : 1)), 0, 1); if (Math.floor(b.mem.p * 14) > Math.floor(p0 * 14)) fx(w, i, 'crank_turn', 'physical', 1.2);
     const pct = Math.round(b.mem.p * 20) / 20; if (i.data.p !== pct) i.data.p = pct; i.data.spin = !stuck && b.mem.p < 1; hoist(w, b);
     if (b.mem.p >= 1 && !b.mem.up) { b.mem.up = true; i.prompt = ''; w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.5 }); fx(w, targetOf(w, b) ?? i, 'chain_break', 'physical', 3); for (const a of w.state.actors) if (a.mem.brain === 'beat_jammer') a.mem.brain = undefined; }

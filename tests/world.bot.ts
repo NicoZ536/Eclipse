@@ -16,6 +16,7 @@ import { bowls, isCold, stageOf } from '../src/sim/world/cold';
 import { drive, hero, type BotOpts } from './ai.bot';
 import { InteractableHandlers } from '../src/sim/registry';
 import { isleOf } from '../src/sim/world/gen/sea';
+import { questAim } from '../src/sim/world/quests';
 import { beatAim, beatCan, beatHere } from '../src/sim/world/quests/beats';
 import { spec } from './helpers';
 import { sailTo } from './sea.bot';
@@ -82,9 +83,10 @@ function chore(w: World, h: Actor, fighting: boolean): boolean {
     const inp = w.inputs.get(h.id)!; if (inp.buttons & BTN.dodge) return true; inp.buttons &= BTN.potion; inp.mx = inp.mz = 0; if (dist(h.x, h.z, tool.x, tool.z) < tool.radius + 1) { h.mem.botHold = (h.mem.botHold ?? 0) + 1; if (h.mem.botHold % 90 > 2) inp.buttons |= BTN.interact; return true; }
     const to = way(w, h, tool, true) ?? tool, a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a); return true;
   }
-  const b = beatHere(w), at = b && beatAim(w)?.at; if (!b || !at || !w.isAlive(h) || (fighting && h.hp < h.stats.maxHp * 0.4)) return false; const i = w.state.interactables.find((o) => o.kind === 'beat' && o.x === at.x && o.z === at.z && !!o.prompt && !o.data.wait && beatCan(w, o, h)); if (!i || (b.id === 'winch' && b.mem.on)) return false;
+  const b = beatHere(w), at = (b && beatAim(w)?.at) ?? /* Licht fangen: Die Kurbel holt den Strahl */ (w.state.run.quest?.kind === 'light' && w.state.run.quest.glow !== undefined ? questAim(w).at : undefined); if (!at || !w.isAlive(h) || (fighting && h.hp < h.stats.maxHp * 0.4)) return false;
+  const i = w.state.interactables.find((o) => o.x === at.x && o.z === at.z && !!o.prompt && (o.kind === 'beat' ? !o.data.wait && beatCan(w, o, h) : (o.kind === 'crank' || o.kind === 'stand_mirror') && InteractableHandlers.get(o.kind).canUse!(w, o, h))); if (!i || (b?.id === 'winch' && b.mem.on)) return false;
   if (w.players.some((p) => p !== h && w.isAlive(p) && dist(p.x, p.z, i.x, i.z) < dist(h.x, h.z, i.x, i.z))) return false; // der Nächste macht es
-  const inp = w.inputs.get(h.id)!; if (inp.buttons & BTN.dodge) return true; inp.buttons &= BTN.potion; inp.mx = inp.mz = 0; if (dist(h.x, h.z, i.x, i.z) < i.radius + 1.2) { h.mem.botHold = (h.mem.botHold ?? 0) + 1; if (h.mem.botHold % 90 > 2) inp.buttons |= BTN.interact; return true; }
+  const inp = w.inputs.get(h.id)!; if (inp.buttons & BTN.dodge) return true; inp.buttons &= BTN.potion; inp.mx = inp.mz = 0; if (dist(h.x, h.z, i.x, i.z) < i.radius + 1.2) { h.mem.botHold = (h.mem.botHold ?? 0) + 1; if (h.mem.botHold % (i.kind === 'stand_mirror' ? 40 : 90) > 2) inp.buttons |= BTN.interact; return true; }
   const to = way(w, h, i, false) ?? way(w, h, i, true) ?? i, a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a); return true;
 }
 /** Ein Schritt des Laufbots. An Schläfern schleicht er vorbei: halber Hebel, keine Angriffe. Greift ihn dabei jemand Waches länger als zehn Sekunden an, wehrt er sich wie ein Mensch, auch wenn das die Schläfer weckt. */

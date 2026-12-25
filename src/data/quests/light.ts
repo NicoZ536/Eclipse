@@ -2,6 +2,7 @@
  * Licht fangen, nur in der Wüste am Leuchtturm: An drei Orten steht ein großer Spiegel, der mit Turmlicht gefüllt werden will, und jeder ist anders geschützt (`beats`).
  * - ohne Ablauf (`guard`): Der Strahl kommt von allein vorbei, mit der Kurbel holt man ihn her. Der Spiegel füllt sich, solange kein Gegner davor steht.
  * - `winch`: Die alte Kurbel hält den Strahl auf dem Spiegel. Er wird so schnell voll, wie sie läuft.
+ * - `relay`: Der Spiegel steht im Schatten. Sobald das Licht über die beiden kleinen Spiegel ankommt, wird er voll.
  * - alles andere: Der Ablauf ist der Schutz. Ist er überwunden, schwenkt der Strahl von selbst herüber und füllt den Spiegel in wenigen Sekunden.
  * Ist ein Spiegel voll, blitzt er auf: Wer noch da ist, vergeht, und der Platz bleibt hell. Nach dem dritten kommt noch ein letzter Überfall.
  */
@@ -10,7 +11,7 @@ import { dist } from '../../core/math';
 import { Regions } from '../../sim/registry';
 import type { World } from '../../sim/World';
 import { giveXp, healOrb, startFight } from '../../sim/world/api';
-import { aimBeam, cranksShut, inBeam } from '../../sim/world/beam';
+import { aimBeam, cranksShut, freeBeam, inBeam } from '../../sim/world/beam';
 import { fightIn, inRoom } from '../../sim/world/encounters';
 import { addQuest, finishQuest, markDone, markRooms, markThing, questOf, seekAim, tell, textOf } from '../../sim/world/quests';
 import { beatAt, type Beat } from '../../sim/world/quests/beats';
@@ -76,7 +77,8 @@ function open(w: World, m: Catch, n: number, r: MapRoom, i: Interactable, dt: nu
 /** Spiegel mit eigenem Schutz */
 function guarded(w: World, m: Catch, n: number, i: Interactable, b: Beat, dt: number) {
   if (b.phase === 'done') { pin(w, i, 6); m.full[n] = Math.min(1, m.full[n]! + dt / POUR); return; } if (b.phase !== 'run') return;
-  if (b.id === 'winch' && b.mem.on) { m.full[n] = Math.max(m.full[n]!, Math.min(0.98, b.mem.p ?? 0)); if (!b.mem.stuck) pin(w, i, 3); return; }
+  if (b.id === 'winch' && b.mem.on) { m.full[n] = Math.max(m.full[n]!, b.mem.p ?? 0); if (!b.mem.stuck) pin(w, i, 3); return; }
+  if (b.id === 'relay' && b.mem.lit) { m.full[n] = Math.min(1, m.full[n]! + dt / POUR); return; }
   if (b.id === 'duel' && (m.sweep -= dt) <= 0) { m.sweep = SWEEP; aimBeam(w, i.x, i.z, { hold: STAY }); }
 }
 function full(w: World, m: Catch, n: number, r: MapRoom, i: Interactable) {
@@ -84,7 +86,7 @@ function full(w: World, m: Catch, n: number, r: MapRoom, i: Interactable) {
   fx(w, i, 'vigil_done', 'fire', 7); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.6 }); banish(w, w.state.actors.filter((a) => a.team === 'foes' && !a.dead && (a.mem.roomId === r.id || dist(a.x, a.z, i.x, i.z) < r.r)).map((a) => a.id), 'fire'); healOrb(w, i.x, i.z + 1.6, 0.3);
   // Was noch kommen sollte, bleibt im Dunkeln
   for (const f of (w.mem.fights ?? []) as { roomId: number; waves: unknown[]; wave: number; waiting: unknown[] }[]) if (f.roomId === r.id) { f.waiting.length = 0; f.waves.length = f.wave; }
-  markDone(w, n, last ? {} : { boon: 'Ein Spiegel voller Licht' }); if (last) { m.last = true; w.mem.stand = 2.5; }
+  markDone(w, n, last ? {} : { boon: 'Ein Spiegel voller Licht' }); freeBeam(w); if (last) { m.last = true; w.mem.stand = 2.5; }
 }
 /** Kurz nach dem dritten Blitz kommen die letzten Angreifer */
 function stand(w: World, dt: number) {
