@@ -1,0 +1,49 @@
+/** Figuren, deren Körper aus einer Modelldatei kommt (render/imported). Knochen, Haltung, Bewegungen, Waffe und angelegte Ausrüstung stammen weiter aus dem Bauplan der Figur; nennt die Datei eigene Körpermaße, passt sich das Skelett ihnen an. */
+import type { FigureLook } from '../../contracts/sim';
+import { importedFile, type ImportedModel } from '../imported';
+import { heroTiers, importedName } from '../imported/table';
+import { thinSteps, type ThinOpts } from './core/lod';
+import { bakeSteps, withoutBody } from './core/sculpt';
+import { limitsFor } from './core/stages';
+import type { Steps } from './core/tables';
+import { gearFiles } from './gear/wear';
+import type { FigureModel } from './model';
+import { HERO_MODELS } from './models';
+
+const bodyName = (id: string, look: FigureLook): string => importedName('figures', ...(id in HERO_MODELS ? heroTiers(id, look.armorTier) : [id]));
+/** alle Dateien, die eine Figur in diesem Aussehen braucht */
+export const filesOfFigure = (id: string, look: FigureLook): string[] => {
+  const body = bodyName(id, look), gear = id in HERO_MODELS ? gearFiles(look) : [];
+  return [...new Set(body ? [body, ...gear] : gear)];
+};
+/** der Körper aus der Datei, falls er schon da ist */
+export function bodyFile(id: string, look: FigureLook): ImportedModel | null {
+  const name = bodyName(id, look);
+  return name ? importedFile(name) : null;
+}
+
+/** Baut die Figur um den Körper aus der Datei; null, wenn er nicht passt (fehlender Knochen). Dann gilt das bisherige Modell. */
+export function* buildImported(file: ImportedModel, build: () => FigureModel, detail: number, near: Omit<ThinOpts, 'hull'>, far: Omit<ThinOpts, 'hull'>): Steps<FigureModel | null> {
+  const { data, make } = file, brought = new Set((['R', 'L'] as const).filter((hand) => data.bones?.includes('wpn' + hand)));
+  const m = withoutBody(brought, build), gear = m.geometry;
+  yield;
+  try {
+    // Die Ausrüstung zeichnet sich am Bauplan, erst danach nimmt das Skelett die Maße des Modells an
+    if (data.fit) { yield* bakeSteps(gear); make.shiftMesh(gear, make.fitModel(m, data.fit)); }
+    const body = yield* make.figureStages(data, m.rig, near, far);
+    yield;
+    yield* bakeSteps(gear);
+    const solid = make.joinMeshes(body.near, gear);
+    if (detail === 1) { m.geometry = solid; for (const g of [body.mid, body.far]) g.dispose(); return m; }
+    if (m.ghost) { m.geometry = solid; return m; }
+    const hull = m.height / 24, thin = function* (o: Omit<ThinOpts, 'hull'>, hullCell: number) { return gear.index!.count ? yield* thinSteps(gear, { ...o, hull: hullCell }) : gear; };
+    m.geometry = make.joinMeshes(body.mid, yield* thin(near, hull)); yield;
+    m.far = make.joinMeshes(body.far, yield* thin(far, hull * 1.6));
+    m.solid = solid; solid.userData.unseen = true;
+    m.limits = limitsFor(near.body * (detail > 0.85 ? 0.75 : 1), far.body);
+    return m;
+  } catch (e) {
+    console.warn(`Modelldatei ${file.name} passt nicht, es bleibt beim bisherigen Modell:`, e);
+    return null;
+  }
+}

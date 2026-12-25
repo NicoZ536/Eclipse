@@ -1,0 +1,34 @@
+/**
+ * Schalttafel für Modelle aus dem 3D-Generator: Kennung im Spiel → Datei in `data/` (ohne Endung). Wer hier steht, erscheint neu; wer gelöscht wird, sieht wieder aus wie bisher.
+ * Die bisherigen Modelle bleiben im Programm: Fehlt eine Datei oder scheitert das Laden, erscheinen sie von selbst. Anleitung: docs/NEUGESTALTUNG.md, „Ein Modell einbauen“.
+ */
+export type ImportedKind = 'figures' | 'items' | 'props';
+export type ImportedTable = Record<ImportedKind, Record<string, string>>;
+export const IMPORTED: ImportedTable = {
+  /** Figuren-ID; `guardian@3` gilt ab Rüstungsstufe 3. Waffe und angelegte Ausrüstung eines Helden zeichnet weiter das Spiel. */
+  figures: {},
+  /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
+  items: {},
+  /** Art der Requisite; genauer geht `art/variante`, `gebiet/art` und `gebiet/art/variante` */
+  props: {},
+};
+
+/** Entwicklerseiten dürfen einzelne Einträge ergänzen oder mit '' abschalten (tools/modelle/vergleich.mjs). In der gebauten Seite gibt es das nicht. */
+const extra = import.meta.env.DEV ? (globalThis as { __imported?: Partial<ImportedTable> }).__imported : undefined;
+
+/** Datei zur ersten Kennung, die einen Eintrag hat; '' = bisheriges Modell */
+export function importedName(kind: ImportedKind, ...ids: string[]): string {
+  for (const id of ids) {
+    const name = extra?.[kind]?.[id] ?? IMPORTED[kind][id];
+    if (name !== undefined) return name;
+  }
+  return '';
+}
+/** Kennungen eines Helden, die höchste passende Rüstungsstufe zuerst */
+export const heroTiers = (id: string, tier: number): string[] => {
+  const ids: string[] = [];
+  for (let t = tier; t > 0; t--) ids.push(`${id}@${t}`);
+  return [...ids, id];
+};
+/** alle Kennungen mit Eintrag */
+export const importedIds = (kind: ImportedKind): string[] => Object.keys({ ...IMPORTED[kind], ...extra?.[kind] });

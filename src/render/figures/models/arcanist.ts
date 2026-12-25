@@ -10,8 +10,7 @@ import { Sculpt, type Paint, type Ring } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
 import { arm, boot, fist, glow, leg, skin, tinted, torso } from '../parts/body';
 import { belt, cape, capeChains, skirt, skirtChains, starMark, sunMark } from '../parts/gear';
-import { drawSolids } from '../gear/forge';
-import { type Fitted, outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
+import { type Fitted, draw, outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
 import { MOON, arcStaff, bellSleeve, moonCradle, pelerine, runeDisc, runeSlab, shardCrystal, sleeveChains } from './arcanist_gear';
 import { hairChains, moonHead, wingCollar } from './arcanist_head';
 import type { Builder } from './index';
@@ -37,8 +36,8 @@ function waist(s: Sculpt, y: number, coat: Paint, tr: Paint, gl: Paint) {
 }
 /** Schwebender Fokus aus einem Bauplan: Kern und Kreisendes hängen an denselben Knochen wie beim ersten Bestand. */
 function floating(s: Sculpt, g: Fitted, w: string, bits: string[]) {
-  const { main, side = [] } = g.look; if (w === 'runefocus') for (const [b, l] of [['x_core', main], ['x_ring', side]] as const) s.at(s.rig.at(b), [-PI / 2, 0, 0], 1.08, () => drawSolids(s, b, l, g.P));
-  else { s.at(s.rig.at('x_core'), [0, 0, 0], 1.3, () => drawSolids(s, 'x_core', main, g.P)); for (const b of bits) s.at(s.rig.at(b), [0, 0, 0], 1.25, () => drawSolids(s, b, side, g.P)); }
+  const { main, side = [] } = g.look; if (w === 'runefocus') for (const [b, l] of [['x_core', main], ['x_ring', side]] as const) s.at(s.rig.at(b), [-PI / 2, 0, 0], 1.08, () => draw(s, b, g, l));
+  else { s.at(s.rig.at('x_core'), [0, 0, 0], 1.3, () => draw(s, 'x_core', g, main)); for (const b of bits) s.at(s.rig.at(b), [0, 0, 0], 1.25, () => draw(s, b, g, side)); }
 }
 function arcanist(look: FigureLook, detail: number): FigureModel {
   const g = outfit(look), t = look.armorTier, wt = look.weaponTier, w = look.weapon === 'runefocus' || look.weapon === 'crystal' ? look.weapon : 'staff', rig = bipedRig(body({ shW: 0.168, hipW: 0.095, legU: 0.475, legL: 0.465, neckH: 0.235, neck: 0.105, head: 0.236, armU: 0.285, armL: 0.27 }));
@@ -76,7 +75,7 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
   moonHead(s, hair, { skin: flesh, hair: silver, eyes: glow(MOON[Math.max(2, t)]!, 0.9), circlet: tr, stone: t ? gl : tr, tier: t });
 
   runes.forEach((_, i) => runeSlab(s, 'x_rune' + i, i, tr, { ...gl, glow: 0.95 }, 1.42 + t * 0.05)); if (moon >= 0) moonCradle(s, 'x_moon', tr, gl, t >= 5 ? 0.6 : 0.52, t >= 5 ? 9 : 5);
-  let style: StyleId = 'focus', tip = 0.12; if (w === 'staff') { style = 'staff'; s.weapon('R', (k) => { if (g.weapon) { s.at([0, 0, 0], [0, 0, 0], [1.3, 1, 1.3], () => wield(s, k, g.weapon!, g.weapon!.look.main, [0, Math.PI / 2, 0], 1.08)); tip = 1.06; } else s.at([0, 0, 0], [0, 0, 0], [1.6, 1, 1.45], () => { tip = arcStaff(s, k, wt); }); }); } else if (g.weapon) floating(s, g.weapon, w, foc.slice(1).map((_, i) => 'x_bit' + i)); else if (w === 'runefocus') runeDisc(s, 'x_core', 'x_ring', wt); else shardCrystal(s, 'x_core', foc.slice(1).map((_, i) => 'x_bit' + i), wt);
+  let style: StyleId = 'focus', tip = 0.12; if (w === 'staff') { style = 'staff'; s.weapon('R', (k) => { if (g.weapon) { s.at([0, 0, 0], [0, 0, 0], [1.3, 1, 1.3], () => wield(s, k, g.weapon!, g.weapon!.look.main, [0, Math.PI / 2, 0], 1.08)); tip = 1.06; } else s.at([0, 0, 0], [0, 0, 0], [1.6, 1, 1.45], () => { tip = arcStaff(s, k, wt); }); }); } else if (g.weapon) floating(s, g.weapon, w, foc.slice(1).map((_, i) => 'x_bit' + i)); else s.keep(() => { if (w === 'runefocus') runeDisc(s, 'x_core', 'x_ring', wt); else shardCrystal(s, 'x_core', foc.slice(1).map((_, i) => 'x_bit' + i), wt); });
   const disc = w === 'runefocus', free = style === 'staff' ? 1 : -1;
 
   const crown = rig.id('x_crown');

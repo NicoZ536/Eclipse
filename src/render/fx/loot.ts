@@ -13,7 +13,8 @@ import { DOORS_READY, doorsOf } from '../../data/doors';
 import type { Source } from '../../data/items/sources';
 import type { RegionId } from '../../contracts/ids';
 import { stagedGeometry, stagePlan } from '../geo/stages';
-import { gearGeometry } from './lootGear';
+import { gearGeometry, groundSize } from './lootGear';
+import { importedFile, importedName, importedSettled } from '../imported';
 import { itemModel, LOOT, lootGeometries, resourceModel, type LootModel } from './lootModels';
 import { TINT } from './palette';
 import { SPR, type FxKit, type FxModule } from './types';
@@ -60,8 +61,13 @@ export function createLoot(kit: FxKit): FxModule {
   function stock(s: GameSession) {
     const region = s.state.spec.regionId, me = s.state.actors.find((a) => a.id === s.localId), cls = me?.setup?.classId; if (!cls) return; const key = `${region}|${cls}`;
     if (key !== place) { place = key; clearGear(); todo = localBases(stocked(region), cls).map((b) => ({ id: b.id, look: b.look!() })); }
-    if (coming) { if (!coming.lay()) { gear = coming; coming = null; gear.begin(); } return; } if (!todo.length) return; const t = performance.now(); do { const e = todo.pop()!; slots.set(e.id, done.push(fine(gearGeometry(e.look, done.length + 40))) - 1); } while (todo.length && performance.now() - t < STOCK_MS);
+    if (coming) { if (!coming.lay()) { gear = coming; coming = null; gear.begin(); } return; } if (!todo.length) return; for (const e of todo) { const name = importedName('items', e.id); if (name && !importedSettled(name)) return; } const t = performance.now(); do { const e = todo.pop()!; slots.set(e.id, done.push(fine(pieceOf(e, done.length + 40))) - 1); } while (todo.length && performance.now() - t < STOCK_MS);
     if (!todo.length) { coming = new SolidBatch(ctx, done, GEAR_CAP, ctx.q.tier === 'high'); done = []; }
+  }
+  /** Form eines Stücks am Boden, aus seiner Datei oder aus dem Bauplan */
+  function pieceOf(e: { id: string; look: ItemLook }, seed: number): THREE.BufferGeometry {
+    const name = importedName('items', e.id), file = name ? importedFile(name) : null;
+    return file ? file.make.groundMesh(file.data, seed, groundSize) : gearGeometry(e.look, seed);
   }
   const body = (l: Look, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color) => { const k = gear && l.base ? slots.get(l.base) : undefined; if (k === undefined) solids.put(LOOT[l.model], x, y, z, ry, rx, rz, s, tint); else gear!.put(k, x, y, z, ry, rx, rz, s * 1.08, tint); };
   const live = new Map<number, Vis>(); let tick = 0;

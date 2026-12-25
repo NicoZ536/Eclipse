@@ -32,7 +32,7 @@ export class Rig {
   names: string[] = []; parent: number[] = []; pos: number[] = [];
   chains: ChainDef[] = [];
   readonly index = new Map<string, number>();
-  constructor(readonly body: Body, readonly kind: 'biped' | 'quad' = 'biped') {}
+  constructor(public body: Body, readonly kind: 'biped' | 'quad' = 'biped') {}
   bone(name: string, parent: string | null, p: V3): number {
     const i = this.names.length; this.names.push(name); this.parent.push(parent === null ? -1 : this.id(parent)); this.pos.push(...p); this.index.set(name, i); return i;
   }

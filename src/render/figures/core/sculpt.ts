@@ -84,10 +84,20 @@ const open = new WeakMap<THREE.BufferGeometry, () => Steps>();
 export function* bakeSteps(g: THREE.BufferGeometry): Steps { const job = open.get(g); if (!job) return; open.delete(g); yield* job(); }
 
 const mirror = new Map<string, string>();
-/** Knochenname der Gegenseite: …L wird …R */
-function mirrored(n: string): string { let r = mirror.get(n); if (r === undefined) mirror.set(n, (r = n.replace(/L(\d*)$/, 'R$1'))); return r; }
+/** Knochenname der Gegenseite: …L wird …R, auch bei den Beinen der Vierbeiner (`frontLU`, `backLF`) */
+function mirrored(n: string): string { let r = mirror.get(n); if (r === undefined) mirror.set(n, (r = n.replace(/L(\d*|[UMF])$/, 'R$1'))); return r; }
+
+/** Der Körper kommt aus einer Datei: Der Bauplan zeichnet dann nur noch, was in `keep` steht (Waffe, angelegte Ausrüstung). */
+let bodyless: { brought: ReadonlySet<'R' | 'L'> } | null = null;
+/** `brought`: Hände, deren Waffe die Datei selbst mitbringt */
+export function withoutBody<T>(brought: ReadonlySet<'R' | 'L'>, build: () => T): T { const was = bodyless; bodyless = { brought }; try { return build(); } finally { bodyless = was; } }
 
 export class Sculpt {
+  /** nur Behaltenes zeichnen, und wie tief wir gerade in `keep` stecken */ private readonly only = bodyless; private kept = 0;
+  /** Was `fn` zeichnet, erscheint auch an Figuren, deren Körper aus einer Datei kommt. */
+  keep(fn: () => void) { this.kept++; try { fn(); } finally { this.kept--; } }
+  private hold(hand: 'R' | 'L', fn: (skin: string) => void) { const draw = () => fn('wpn' + hand); if (this.only?.brought.has(hand)) draw(); else this.keep(draw); }
+  private get dropped() { return this.only && !this.kept && !this.slot; }
   private cap = 2048; private count = 0; private pos = new Float64Array(this.cap * 3); private hat = new Float32Array(this.cap * 3); private shade = new Float64Array(this.cap); private uv = new Float64Array(this.cap * 2); private runs: Run[] = []; private run: Run | null = null;
   private fcap = 8192; private fcount = 0; private faces = new Int32Array(this.fcap);
   /** Teile in gezeichneter Reihenfolge, je Aufruf eine Liste; aufgeschobene Aufrufe tragen ihre später ein */ private slots: Part[][] = []; private slot: Part[] | null = null; private made = 0; private plan: (() => Draw)[] = [];
@@ -130,11 +140,12 @@ export class Sculpt {
    * `fn` darf nur von Werten abhängen, die sich bis dahin nicht mehr ändern; Umfangreiches darf ein Schrittablauf sein. Alle Zeichenbefehle (loft, plate, cloth …) schieben sich selbst auf; eigene begin/vert/end-Folgen gehören in ein `later`.
    */
   later(fn: () => Draw) {
+    if (this.dropped) return;
     if (this.slot) { const r = fn(); if (r) finishSteps(r); return; } const slot: Part[] = [], m = this.m.clone(), { flip, swap } = this; this.slots.push(slot);
     this.plan.push(() => { this.slot = slot; this.m = m; this.flip = flip; this.swap = swap; return fn(); });
   }
   begin(o: PartOpt): Part { return { v0: this.count, v1: 0, f0: this.fcount, f1: 0, crease: Math.cos(((o.crease ?? 40) * Math.PI) / 180), occ: !o.noOcc, line: o.line !== false, group: this.group || -++this.made }; }
-  end(p: Part) { p.v1 = this.count; p.f1 = this.fcount; if (p.v1 > p.v0) { if (this.slot) this.slot.push(p); else this.slots.push([p]); } }
+  end(p: Part) { if (this.dropped) return; p.v1 = this.count; p.f1 = this.fcount; if (p.v1 > p.v0) { if (this.slot) this.slot.push(p); else this.slots.push([p]); } }
 
   /** Einzelner Vertex in lokalen Koordinaten; liefert den Index. */
   vert(p: V3, paint: Paint, skin: Skin, u = 0, v = 0, shade = 1, h?: V3): number {
@@ -307,10 +318,10 @@ export class Sculpt {
 
   /** Waffenrahmen einer Hand: +Y = Klingenrichtung, +X = Schneide, Ursprung in der Faust. */
   weapon(hand: 'R' | 'L', fn: (skin: string) => void) {
-    const p = this.rig.at('wpn' + hand); this.stack.push(this.m.clone()); this.m.multiply(new THREE.Matrix4().makeTranslation(p[0], p[1], p[2])).multiply(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0))); fn('wpn' + hand); this.m = this.stack.pop()!;
+    const p = this.rig.at('wpn' + hand); this.stack.push(this.m.clone()); this.m.multiply(new THREE.Matrix4().makeTranslation(p[0], p[1], p[2])).multiply(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0))); this.hold(hand, fn); this.m = this.stack.pop()!;
   }
   /** Rahmen eines gehaltenen Gegenstands (Schild, Buch): +Z = Vorderseite, +Y = oben. */
-  held(hand: 'R' | 'L', fn: (skin: string) => void) { this.at(this.rig.at('wpn' + hand), [0, 0, 0], 1, () => fn('wpn' + hand)); }
+  held(hand: 'R' | 'L', fn: (skin: string) => void) { this.at(this.rig.at('wpn' + hand), [0, 0, 0], 1, () => this.hold(hand, fn)); }
 
   get triangles() { return this.fcount / 3; }
 
