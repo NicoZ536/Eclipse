@@ -9,7 +9,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Neues Kapitel: Das Nebelmeer. Im Nebel leuchten Lichter, und dort leben noch Menschen!',
     'Rudert von Insel zu Insel, nutzt Ebbe und Flut und öffnet am Ende den Hafen.',
     'Hochkant ist das Bild jetzt so fein gezeichnet wie quer, und ihr seht mehr von der Umgebung.',
-    'Kuschel und Gizmo sind neu modelliert, mit richtigem Fell, und bewegen sich viel natürlicher.',
+    'Kuschel und Gizmo sind näher an ihren Vorbildern und bewegen sich natürlicher. Es geht weiter!',
     'Am Holzschild könnt ihr jedes Bild abnehmen, ansehen und wieder zurückhängen.',
   ] },
   { nr: 58, date: '2026-12-25', lines: [

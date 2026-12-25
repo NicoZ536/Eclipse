@@ -106,7 +106,7 @@ function cat(b: CatBuild, detail: number): FigureModel {
   const net = (f: Field, lo: V3, hi: V3, h: number, skin: Skin, hue: (x: number, y: number, z: number) => number, calm = f, line = true, split = fine ? 2 : 1) => s.later(function* () {
     const m = yield* skinOf(f, lo, hi, h), part = s.begin({ skin, crease: 120, line }); yield* drawSkin(m, (p) => s.vert(p, mix(hue(p[0], p[1], p[2]), lit(calm, p[0], p[1], p[2], 0.004) * 0.7), skin, 0, 0, 1, strand(p)), (p) => hue(p[0], p[1], p[2]), (a, c, e, f2) => s.quad(a, c, e, f2), split); s.end(part);
   } as () => Generator<void, void, void>);
-  net(coated, [-0.118, 0.004, T.z - STUMP - 0.03], [0.118, 0.33, 0.215], fine ? 0.0075 : 0.0112, hide, dye, whole); // Licht und Schatten ohne die Zotteln, sonst wirkt das Fell marmoriert
+  net(coated, [-0.118, 0.004, T.z - STUMP - 0.03], [0.118, 0.33, 0.215], fine ? 0.0077 : 0.0112, hide, dye, whole); // Licht und Schatten ohne die Zotteln, sonst wirkt das Fell marmoriert
 
   // ---------------------------------------------------------------- Pfoten: Ballen, vier Zehen und die Fessel, die im Bein verschwindet
   for (const m of [1, -1] as const) for (const [nm, L, hue] of [['front', F, coat.front], ['back', B, coat.back]] as const) {
