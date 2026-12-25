@@ -10,13 +10,15 @@
  * Kette: `VITE_ETAPPEN=5 node e2e/kapitel-gemeinsam.mjs --nur chain_frauke,chain_home,chain_nail`.
  * Unterstadt: `VITE_ETAPPEN=7 node e2e/kapitel-gemeinsam.mjs --nur cellar_walk,cellar_oven,cellar_osric`.
  * Nebelmeer: `VITE_ETAPPEN=6 node e2e/kapitel-gemeinsam.mjs --nur sea_pilot,sea_bells,sea_runa`.
+ * Dasselbe für Runas Deck: `VITE_ETAPPEN=6 … --nur sea_runa --fall bild --shots ordner`.
  * Finale der Kette als Bilder für Gastgeber und Gast: `VITE_ETAPPEN=5 node e2e/kapitel-gemeinsam.mjs --nur chain_nail --fall bild --shots ordner`.
  * Jagden vom Brett: `VITE_ETAPPEN=3 node e2e/kapitel-gemeinsam.mjs --nur hunt_shield,hunt_last`.
  * node e2e/kapitel-gemeinsam.mjs [--fertig: vorhandenen Bau benutzen] [--bereit: auch den Dienst nicht neu bauen, für mehrere zugleich] [--nur ash_sled,woods_stag] [--fall spaet,gast,vier] [--teil 1/2] [--shots ordner]
+ * [--staende ordner: fertige Helden `<klasse>_vor6.json` aus tests/chain.play.ts (STAND=2), sonst rechnet sie der Lauf selbst, je Klasse einige Minuten]
  */
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { build, createServer } from 'vite';
 import { PASSWORD, buildAll, devices, game, inside, launch, soon, steps, until, wait } from './spielserver.mjs';
 
@@ -55,7 +57,7 @@ function profile(region, save, name = 'Probe', cls = 'guardian') {
 const veterans = new Map();
 async function played(region, save, name, cls) {
   const p = profile(region, save, name, cls); const late = { doors: 1, lightsands: 3, skychain: 4, mistsea: 5, undercity: 6 }[region] /* so viele Etappen liegen davor */; if (region !== 'frostcrown' && !late && !save.links) return p;
-  const key = `${cls}${late ?? ''}`; if (!veterans.has(key)) { await load('/tests/helpers.ts'); const v = (await load('/tests/meta.passage.ts')).passage({ cls, seed: 1 }).p; veterans.set(key, JSON.stringify(late ? (await load('/tests/meta.after.ts')).sketch({ p: v, seed: 3, upTo: late }).p : v)); }
+  const key = `${cls}${late ?? ''}`; const ready = arg('--staende', null) && `${arg('--staende', null)}/${cls}_vor${late + 1}.json`; if (late && ready && existsSync(ready)) veterans.set(key, readFileSync(ready, 'utf8')); if (!veterans.has(key)) { await load('/tests/helpers.ts'); const v = (await load('/tests/meta.passage.ts')).passage({ cls, seed: 1 }).p; veterans.set(key, JSON.stringify(late ? (await load('/tests/meta.after.ts')).sketch({ p: v, seed: 3, upTo: late }).p : v)); }
   const v = JSON.parse(veterans.get(key)), c = v.characters[0]; c.name = name; c.stats.runs = 0; p.characters = [c]; p.activeCharacter = c.id; p.hub = v.hub; return p;
 }
 const elsewhere = (id, k = 0) => { if (pickOf(id)) return huntSave(id, false); const c = CHAPTERS[regionOf(id)], mine = due(id).stage, list = c.stages.map((_, i) => i).filter((i) => i !== mine); return withSteps(regionOf(id), { stage: list[k % list.length], free: 0, have: 0, fails: 0, n: 3 + k, log: [] }, id); };
@@ -141,11 +143,11 @@ const CASE = {
   },
   /** Nur für die Augen, mit `--shots`: das Finale auf beiden Geräten. Am Nagel erst das Zeichen bei 30 % Leben, dann wie bei Osric das Schlussgespräch */
   async bild(id) {
-    const cast = { chain_nail: ['arnulf', 'brannoc', 'frauke'], cellar_osric: ['greta', 'osric'] }[id], name = id.split('_')[1]; assert.ok(cast, 'Bilder gibt es nur vom großen Nagel und von der Kellertür'); assert.ok(shots, '--shots fehlt'); const region = regionOf(id), mine = due(id), l = [await person(0), await person(1)], both = (n) => Promise.all(l.map((x, i) => x.p.screenshot({ path: `${shots}/${n}-${i ? 'gast' : 'gastgeber'}.png`, timeout: 120_000 })));
+    const cast = { chain_nail: ['arnulf', 'brannoc', 'frauke'], cellar_osric: ['greta', 'osric'], sea_runa: ['swantje'] }[id], name = id.split('_')[1], sign = { chain_nail: 'sun_link', sea_runa: 'boat' }[id]; assert.ok(cast, 'Bilder gibt es nur vom großen Nagel, von der Kellertür und von Runa'); assert.ok(shots, '--shots fehlt'); const region = regionOf(id), mine = due(id), l = [await person(0), await person(1)], both = (n) => Promise.all(l.map((x, i) => x.p.screenshot({ path: `${shots}/${n}-${i ? 'gast' : 'gastgeber'}.png`, timeout: 120_000 })));
     for (const x of l) await dress(x, region, mine); await join(l[0], [l[1]]); await embark(l, id); await pilot('boss:0.32'); await act({ do: 'pilot', until: 'boss:0.02', speed: 1 });
-    if (id === 'chain_nail') for (const x of l) await until(x.p, () => window.__app.session.state.interactables.some((i) => i.data.look === 'sun_link')); await both(`${name}-kampf`);
+    if (sign) for (const x of l) await until(x.p, (look) => window.__app.session.state.interactables.some((i) => i.data.look === look), sign); await both(`${name}-kampf`);
     await pilot('complete'); for (const x of l) await until(x.p, () => !!document.querySelector('.dialog-veil .talk-row')); await wait(3000); await both(`${name}-gespraech`);
-    for (const x of l) { const seen = await x.p.evaluate((who) => window.__app.session.state.interactables.filter((i) => who.includes(i.data.npc)).map((i) => i.data.npc).sort(), cast); assert.deepEqual(seen, cast, `${x.name} sieht alle, die reden`); }
+    for (const x of l) { const seen = await x.p.evaluate((who) => window.__app.session.state.interactables.filter((i) => who.includes(i.data.npc)).map((i) => i.data.npc).sort(), cast); assert.deepEqual(seen, cast, `${x.name} sieht alle, die reden`); if (id === 'sea_runa') assert.ok(await x.p.evaluate(() => window.__app.session.state.actors.some((a) => a.defId === 'fleet_captain')), `${x.name} sieht Runa`); }
     await pilot('over'); for (const x of l) await settled(x, id, { won: true, ...after(id, mine) });
   },
   async vier(id) {
