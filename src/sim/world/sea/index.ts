@@ -97,7 +97,7 @@ function light(w: World, i: Interactable) {
 }
 InteractableHandlers.add('signal_fire', { canUse: (_w, i) => i.state === 1, use: (w, i) => light(w, i) });
 InteractableHandlers.add('boat', {
-  /* festgemacht: Im Hafen wird gekämpft, danach geht es durch das Portal heim */ canUse: (_w, i) => i.state === 0 && !i.data.tied,
+  /* festgemacht: Im Hafen wird gekämpft, danach geht es durch das Portal heim. In Aufträgen führt vom letzten Anleger kein Kurs mehr weiter. */ canUse: (w, i) => i.state === 0 && !i.data.tied && (!isLeg(w) || nextPort(w) !== undefined),
   use(w, i, by) {
     const lying = w.heroes.some((h) => h.downed && !h.dead), busy = fightsOf(w).some((f) => f.locked && f.active && !f.done) || !!w.nearest(i.x, i.z, 14, (a) => a.team === 'foes' && !a.dead && !!a.mem.alert); // wer von weit weg nur zusieht, hält niemanden auf if (lying || busy) { w.toast(by.id, lying ? 'Richtet zuerst alle auf.' : 'Nicht mitten im Kampf.', 'bad'); return; }
     if (isLeg(w) && unfinished(w)) { w.toast(by.id, 'Hier ist noch etwas zu tun. Folgt dem Pfeil.', 'info'); return; }
@@ -108,7 +108,7 @@ InteractableHandlers.add('landing', {
   canUse: (w) => boatOf(w)?.state === 1,
   use(w, i, by: Actor) {
     const b = boatOf(w); if (!b || near(w, b) !== i || (isLeg(w) && i.data.n !== nextPort(w))) return; if (sealed(w, i.data.isle)) { w.toast(by.id, w.state.run.quest ? 'Vor Runas Wacht ist der Nebel zu dicht. Bringt zuerst die Boote in den Hafen.' : `Der Nebel ist zu dicht zum Anlegen. Zündet zuerst ${NEED - w.state.run.sea!.lit.length > 1 ? 'zwei Signalfeuer' : 'noch ein Signalfeuer'} an.`, 'info'); return; }
-    const n = i.data.n as number, l = w.map.sea!.landings[n]!; b.x = l.bx; b.z = l.bz; b.rot = l.rot; b.data = { ...b.data, at: n, hull: Math.min(100, (b.data.hull as number) + PATCH) }; b.prompt = 'Alle ins Boot'; w.mem.lastPort = n; ashore(w, b, l); w.emit({ type: 'fx', fx: 'boat_lands', x: l.bx, z: l.bz, r: 3, element: 'physical' }); if (!isLeg(w)) storyAll(w, `isle_${i.data.isle}`); else if (nextPort(w) === undefined && w.state.run.quest?.kind === 'boss') for (const p of w.players) giveXp(w, p.id, 40); /* wer bei Runa anlegt, hat es versucht */
+    const n = i.data.n as number, l = w.map.sea!.landings[n]!; b.x = l.bx; b.z = l.bz; b.rot = l.rot; b.data = { ...b.data, at: n, hull: Math.min(100, (b.data.hull as number) + PATCH) }; w.mem.lastPort = n; b.prompt = isLeg(w) && nextPort(w) === undefined ? '' : 'Alle ins Boot'; ashore(w, b, l); w.emit({ type: 'fx', fx: 'boat_lands', x: l.bx, z: l.bz, r: 3, element: 'physical' }); if (!isLeg(w)) storyAll(w, `isle_${i.data.isle}`); else if (nextPort(w) === undefined && w.state.run.quest?.kind === 'boss') for (const p of w.players) giveXp(w, p.id, 40); /* wer bei Runa anlegt, hat es versucht */
     /* Der Weg zu Runa kommt oft ohne Kampf aus. Ohne jede Erfahrung gälte eine Niederlage gegen sie als nie versucht, und der nächste Anlauf würde nicht leichter. */ if (w.state.spec.quest?.kind === 'boss' && i.data.isle === 'watch') for (const p of w.players) if (!w.lootOf(p.id).xp) giveXp(w, p.id, 40);
   },
 });

@@ -167,7 +167,7 @@ export const mistsea: ChapterDef = {
     {
       id: 'sea_amber', kind: 'salvage', by: 'corvin', from: 2, name: 'Schon ausgepreist', what: 'Kisten', sites: ['q_sea_amber'], beats: ['nest', 'lure', 'clues'], cart: { look: 'boat', to: 'Zum Boot damit', pull: 'corvin' },
       acts: [
-        { look: 'kelp', foe: 'shell_crab', call: 'Um die erste Kiste liegen drei Haufen Tang, und in jedem wohnen Panzerkrabben. Zerschlagt die Haufen!', line: 'Zerschlagt die Tanghaufen' },
+        { count: 2, look: 'kelp', foe: 'shell_crab', call: 'Neben der ersten Kiste liegen zwei Haufen Tang, und in beiden wohnen Panzerkrabben. Zerschlagt die Haufen!', line: 'Zerschlagt die Tanghaufen' },
         { look: 'barrel', call: 'Hier haben Schmuggler ihr Pulver vergessen. Lockt die Ertrunkenen an die Fässer!', line: 'Lockt sie zu den Pulverfässern' },
         { count: 3, look: 'crate', call: 'Vier Kisten, und in dreien ist nur Sand. Corvin kennt den Trick, er hat ihn selbst erfunden. Zur echten führen Fußspuren!', line: 'Folgt den Fußspuren zur echten Kiste', prompt: 'In die Kiste sehen' },
       ],
