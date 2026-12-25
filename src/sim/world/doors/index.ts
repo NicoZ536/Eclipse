@@ -69,7 +69,7 @@ function enter(w: World, i: Interactable) {
   const id = i.data.door as DoorId, room = placeRoom(w, id); if (!room) return; i.state = 1; i.prompt = '';
   const v: Visit = (w.mem.door = { outside: w.mem.level as number, downs: downs(w), id, roomId: room.id, door: i.id, t: 0, fight: null, won: false, m: {} }), gate = { x: room.x, z: room.z + 6.6 }; // nah genug, dass man den Wärter auch hochkant kommen sieht
   for (const h of w.heroes) if (!h.dead) { moveTo(w, h, spotInside(w, room.id, gate, h.radius), 'portal_pull'); h.facing = h.pf = Math.PI; }
-  w.mem.level = Math.max(v.outside, Math.round(w.players.reduce((n, p) => n + p.level, 0) / Math.max(1, w.players.length)) + DOOR.above); storyAll(w, `door_seen_${id}`); RULES[id]?.enter?.(scene(w, v, 0));
+  w.mem.level = Math.max(v.outside, Math.round(w.players.reduce((n, p) => n + p.level, 0) / Math.max(1, w.players.length)) + DOOR.above); storyAll(w, `door_seen_${id}`); w.state.zones = w.state.zones.filter((z) => z.look !== 'trap'); /* Fallen, die noch draußen liegen */ RULES[id]?.enter?.(scene(w, v, 0));
   v.fight = startFight(w, room.id, { kind: 'arena', waves: [[{ id: DOORS[id].warden }]], onDone: () => win(w, v) });
 }
 /** „Bertil und Svea sind frei! Sie ziehen in die Zuflucht.“ */
@@ -113,7 +113,7 @@ InteractableHandlers.add('ice_door', {
   use(w, i, by) {
     if (i.data.exit) { const v = visit(w); if (v?.won) leave(w, v); return; }
     storyAll(w, 'door_found'); if (w.mem.thaw) return;
-    if (!w.players.some((p) => storyOf(w, p.id).has(LANTERN))) { w.toast(by.id, 'Drinnen brennt Licht, dort ist noch jemand! Aber dieses Eis schmilzt an keinem gewöhnlichen Feuer.', 'info'); return; }
+    if (w.state.run.quest?.kind !== 'door' && !w.players.some((p) => storyOf(w, p.id).has(LANTERN))) { w.toast(by.id, 'Drinnen brennt Licht, dort ist noch jemand! Aber dieses Eis schmilzt an keinem gewöhnlichen Feuer.', 'info'); return; }
     if (i.data.shut && w.state.spec.door?.shut) { w.toast(by.id, 'Den Weg zu dieser Tür nennt Gunnars Buch. Wählt sie am Portal unter „Türen“ aus.', 'info'); return; }
     if (i.data.shut) { w.toast(by.id, 'Heute habt ihr einen Auftrag. Kommt auf einer freien Expedition wieder her.', 'info'); return; }
     ask(w, by, i);

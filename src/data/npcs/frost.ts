@@ -70,9 +70,9 @@ const DOORS_TALK: Record<string, TalkDef> = {
   veyra: talk('talk_veyra_doors', { needs: [B.nurse, 'talk_veyra_frost'] }, {
     a: { tone: 'think', text: 'Mit eurer Laterne könnt ihr noch mehr tun. In den alten Gebieten gibt es Türen, die seit hundert Jahren zugefroren sind. Dahinter brennt Licht.', options: [['Wer wohnt dort?', 'who']] },
     who: { tone: 'sad', text: 'Menschen, die Karhaz nicht helfen wollten. Er hat ihnen das Brennholz genommen und sie eingesperrt. Bei Maera war nie eine Seele von dort, also leben sie noch!', options: [['Wie bekommen wir die Türen auf?', 'how']] },
-    how: { tone: 'happy', text: 'Mit Linns Laterne, denn nur Feuer aus jener Zeit taut dieses Eis. Achtet unterwegs auf vereiste Türen am Rand der Wege. Wen ihr befreit, der darf bei uns wohnen.', options: [['Wir halten die Augen offen.']] },
+    how: { tone: 'happy', text: 'Mit Linns Laterne, denn nur Feuer aus jener Zeit taut dieses Eis. Achtet unterwegs auf vereiste Türen am Rand der Wege. Wen ihr befreit, der darf bei uns wohnen.', alt: [['chapter_doors', 'Mit Linns Laterne, denn nur Feuer aus jener Zeit taut dieses Eis. Meine Boten haben in der Mühle am Bach Licht gesehen. Fangt dort an: Wählt am Portal unter „Türen“ den Auftrag „Licht in der Mühle“.']], options: [['Wir holen sie heraus.']] },
   }),
-  ysolde: talk('talk_ysolde_doors', { needs: [B.nurse, 'talk_ysolde_frost'] }, {
+  ysolde: talk('talk_ysolde_doors', { needs: [B.nurse, 'talk_ysolde_frost'], until: ['chapter_doors', 'door_lodge'] /* Mit Kapiteln steht das alles in Gunnars Buch (story/chapters/doors) */ }, {
     a: { tone: 'happy', text: 'Ich habe eine Liste gefunden! Acht Häuser, die Karhaz verriegeln ließ: je zwei in den Wäldern, in Valtheris, im Heiligtum und in den Aschelanden.', options: [['Was erwartet uns dort?', 'rule']] },
     rule: { tone: 'neutral', text: 'In jedem steht ein Wärter, und jedes hat eine Eigenart: einen drehenden Boden, Bärenfallen, steigendes Wasser. Lockt den Wärter hinein, dann trifft es ihn selbst!', options: [['Ein guter Rat, danke.']] },
   }),

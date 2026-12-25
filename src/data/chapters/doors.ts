@@ -89,7 +89,7 @@ export const doors: ChapterDef = {
         why: 'Der Harpunier Hakon hat das Bootshaus mit drei dicken Leinen zugebunden, damit kein Fischer hinausfährt. Corvin fragt, ob einer von ihnen Falk heißt.',
         mark: { look: 'mooring', prompt: 'Leine kappen', hold: 1.2 },
         goal: 'Kappt die Harpunenleinen', found: ['Die erste Leine ist durch. Sie pfeift euch knapp an den Ohren vorbei.', 'Zwei sind durch. Das Tor des Bootshauses wackelt schon.', 'Alle Leinen sind los! Aber das Eis knackt. Bleibt in Bewegung, dann brechen nur die Verlorenen ein!'],
-        then: 'Taut die Tür des Bootshauses auf', won: 'Peer und Lone sind frei! Falk heißen sie nicht, aber Peer kennt eine Falk. Mehr sagt er nicht, das waren schon viele Wörter.',
+        then: 'Taut die Tür des Bootshauses auf', won: 'Peer und Lone sind frei! Falk heißen sie leider nicht. Corvin sagt, das macht gar nichts, und putzt sich lange die Nase.',
       },
     },
     {

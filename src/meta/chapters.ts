@@ -117,8 +117,9 @@ export function nextLine(p: World, region: ChapterId): string {
 }
 /** Abgeleitete Gesprächsflags: erledigte Schritte, der anstehende Schritt und ob noch freie Aufträge fehlen; `chapter_<gebiet>`, solange das Kapitel läuft */
 export function questFlags(p: World): string[] {
-  const out: string[] = []; for (const r of knownChapters(p)) { const c = CHAPTERS[r], v = c && chapterView(p, r); if (!c || !v) continue; (c.order && !v.done ? c.stages.filter((g) => saved(p, r).steps?.includes(g.story.id)) : c.stages.slice(saved(p, r).skip ?? 0, v.stage)).forEach((g) => out.push(doneFlag(g.story.id))); if (v.step) out.push(`chapter_${r}`, ...(v.step.due && v.choice ? stepsOf(c, saved(p, r)).map((t) => dueFlag(t.id)) : [v.step.due ? dueFlag(v.step.id) : openFlag(v.step.id)]));
+  const out: string[] = []; for (const r of knownChapters(p)) { const c = CHAPTERS[r], v = c && chapterView(p, r); if (!c || !v) continue; (c.order ? c.stages.filter((g) => saved(p, r).steps?.includes(g.story.id)) : c.stages.slice(saved(p, r).skip ?? 0, v.stage)).forEach((g) => out.push(doneFlag(g.story.id))); if (v.step) out.push(`chapter_${r}`, ...(v.step.due && v.choice ? stepsOf(c, saved(p, r)).map((t) => dueFlag(t.id)) : [v.step.due ? dueFlag(v.step.id) : openFlag(v.step.id)]));
     const s = saved(p, r); if (c.wish && s.wish) out.push(doneFlag(c.wish.quest.id)); else if (!v.done && wishOf(c, { ...s, stage: v.stage })) out.push(openFlag(c.wish!.quest.id));
+    if (r === 'doors' && v.done && v.stages.every((g) => g.done) && c.stages.every((g) => saved(p, r).steps?.includes(g.story.id))) out.push('chapter_doors_done');
     if (v.done && r in QUEST_GRIT && !p.story.chapters?.[r]) out.push(adoptedFlag(r)); // Boss fiel, bevor es dieses Kapitel gab
     if (s.skip) { if (!out.includes(ADOPTED)) out.push(ADOPTED); if (s.skip >= c.stages.length) out.push(adoptedFlag(r)); } // Übersprungenes gilt nie als erledigt, darum schweigen nur ganz übersprungene Kapitel
   }

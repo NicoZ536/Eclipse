@@ -94,7 +94,7 @@ function updateScenes(w: World, dt: number) {
 function triggerRooms(w: World) {
   const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? ''), over = questOver(w);
   for (const r of w.map.rooms) {
-    if (seen[r.id] || (marked(r) && (own || beatRoom(w, r.id)))) continue; const locked = r.tags.includes('lock');
+    if (seen[r.id] || (w.state.spec.quest?.kind === 'door' && r.tags.includes('end')) /* Vor der Tür ist es still */ || (marked(r) && (own || beatRoom(w, r.id)))) continue; const locked = r.tags.includes('lock');
     if (r.type === 'boss') { if (near(w, r, -3, true)) enterBoss(w, r); continue; }
     if (r.type === 'elite') { if (near(w, r, -1, true)) keyFight(w, r); continue; }
     if (r.type === 'treasure' && r.tags.includes('guarded')) { if (near(w, r, 12)) startFight(w, r.id, { kind: 'guard', waves: [compose(w, waveBudget(w, r.depth, 0.6), r.depth, r.depth > 0.6 ? 1 : 0)] }); continue; }

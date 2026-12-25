@@ -245,7 +245,7 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 ### Vereiste Türen (Etappe 2)
 Hinter jeder Tür gilt eine eigene Regel. Der Höhepunkt auf dem Weg dorthin zeigt sie schon einmal im Kleinen, und zwar an den Verlorenen.
 - `doors_mill`: Das Mühlrad läuft wieder an, und der ganze Dreschplatz dreht sich: Er trägt alle im Kreis, bis den Verlorenen schwindlig wird.
-- `doors_archive`: Drei Laternen brennen wieder. Nur in ihrem Licht sind die schwarzen Verlorenen zu sehen und zu verletzen.
+- `doors_archive`: Drei Laternen brennen wieder. Außerhalb des Lichts halten die Verlorenen doppelt so viel aus, im Licht sind sie verwundbar.
 - `doors_belfry`: Die große Glocke läutet: Wer nicht auf Stroh steht, erstarrt, und die Verlorenen wissen nichts vom Stroh.
 - `doors_bath`: Eine alte Leitung platzt. Das warme Wasser heilt die Helden und reißt den Verlorenen die Beine weg.
 - `doors_boathouse`: Unter den Verlorenen bricht das Eis, immer dort, wo zu viele beieinanderstehen.
