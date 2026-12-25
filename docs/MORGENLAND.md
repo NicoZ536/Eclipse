@@ -98,6 +98,6 @@ Das Tal ist ein ganzes Kapitel: fünf Abschnitte und Albrecht, 16 Aufträge, 15 
 | er hängt Plätze wieder zu, ein Treffer unterbricht | derselbe Ablauf, dort macht es der Tuchträger |
 | im Licht kämpfen, dort ist er schwach | Zweihundertzwölf Tücher · Drei Stellen ohne Morgen · Maera schläft aus |
 
-**Der Schluss:** Nach Albrecht geht das Tor zum Garten auf. Dort reden Albrecht, Halvar, Edda und Berta miteinander, alle vier stehen sichtbar da, und Linns Laterne wird abgestellt.
+**Der Schluss:** Hat Albrecht Ruhe gefunden, kommen Halvar, Edda und Berta zu ihm in den Wintergarten. Alle vier stehen beim Gespräch sichtbar da, daneben Linns Laterne.
 Zurück in der Zuflucht setzt man sich ans Feuer zu Reesa (`vision_sunrise`), dann läuft der Film `m_close` mit Leuten aus allen Kapiteln, dann folgt Linns Bild.
 Jede wichtige Person im Hof hat danach ein letztes Gespräch. Aufträge, Morgenrunden und alles andere bleiben offen.
