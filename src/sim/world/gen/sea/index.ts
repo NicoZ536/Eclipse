@@ -4,7 +4,7 @@
  */
 import { exact } from '../../../../core/exact';
 import { ISLE_IDS, SEA_BOSS_IDS, type IsleId } from '../../../../contracts/ids';
-import type { Interactable, LevelMap, MapRoom, MapSpec, SeaMap } from '../../../../contracts/sim';
+import type { Interactable, LevelMap, MapRoom, MapSpec, PropPlacement, SeaMap } from '../../../../contracts/sim';
 import { TAU, dist, hypot } from '../../../../core/math';
 import { Rng, hash2 } from '../../../../core/rng';
 import { GROUND, MapCanvas, SOLID, sdCircle, sdEllipse, type Pt } from '../canvas';
@@ -144,7 +144,9 @@ function bar(map: LevelMap, sea: SeaMap, from: IsleId, to: IsleId) {
   for (let i = c.i0 - 2; i <= c.i1 + 2; i++) { const { x: cx, z: cz } = c.at(i);
     for (let z = Math.floor(cz - half - 1); z <= cz + half + 1; z++) for (let x = Math.floor(cx - half - 1); x <= cx + half + 1; x++) if (hypot(x + 0.5 - cx, z + 0.5 - cz) < half + exact.sin(i * 0.7) * 0.4) { const j = z * map.w + x; if (!map.solid[j]) continue; map.solid[j] = 0; map.fill[j] = SOLID.none; map.ground[j] = GROUND.shallow; sea.bar[j] = 1; } }
   const way = Array.from({ length: c.i1 - c.i0 + 5 }, (_, k) => c.at(c.i0 - 2 + k)), p = c.at(c.g0), q = c.at(c.g1); sea.bars.push({ a: p, b: q, half });
-  map.props = map.props.filter((o) => o.collide <= 0 || shown(map, o) || way.every((w) => hypot(o.x - w.x, o.z - w.z) > o.collide + 1.4));
+  // Schlichte Schleife, und Fernes fällt ohne Rechnung heraus: Als `every` mit Rückruf hielt Chromium 153 hier in etwa jedem zwölften frischen Browser Kisten für zu nah, die 13 bis 98 m entfernt standen (docs/befunde/kapitel-nebelmeer.md)
+  const onWay = (o: PropPlacement) => { const d = o.collide + 1.4; for (let k = 0; k < way.length; k++) { const dx = o.x - way[k]!.x, dz = o.z - way[k]!.z; if (Math.abs(dx) <= d && Math.abs(dz) <= d && hypot(dx, dz) <= d) return true; } return false; };
+  map.props = map.props.filter((o) => o.collide <= 0 || !onWay(o) || shown(map, o));
   for (const g of [p, q]) map.gates.push({ x: g.x, z: g.z, rot: c.rot, len: half * 2 + 1.6, closed: true, look: 'tide' });
 }
 
