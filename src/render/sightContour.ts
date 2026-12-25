@@ -44,7 +44,7 @@ export class SightContour {
   }
   constructor(scene: THREE.Scene, u: WorldUniforms) {
     const { none } = this; this.cut = new SightCut(u);
-    const uniforms = { uTime: u.uTime, uStage: u.uStage, uMotion: u.uMotion, uMood: u.uMood, uWinA: u.uWinA, uWinB: u.uWinB, uInk: engraveUniforms.uInk, uOutlinePx: engraveUniforms.uOutlinePx, uResolution: engraveUniforms.uResolution }, base = { uniforms, side: THREE.DoubleSide, depthWrite: false, stencilWrite: true, stencilRef: 1, toneMapped: false };
+    const uniforms = { uTime: u.uTime, uStage: u.uStage, uMotion: u.uMotion, uMood: u.uMood, uClear: u.uClear, uWinA: u.uWinA, uWinB: u.uWinB, uInk: engraveUniforms.uInk, uOutlinePx: engraveUniforms.uOutlinePx, uResolution: engraveUniforms.uResolution }, base = { uniforms, side: THREE.DoubleSide, depthWrite: false, stencilWrite: true, stencilRef: 1, toneMapped: false };
     const mask = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(false), fragmentShader: MASK, depthTest: false, colorWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
     const line = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
     this.push = line; this.turn = new THREE.ShaderMaterial({ ...base, vertexShader: VERT(true, true), fragmentShader: LINE, stencilFunc: THREE.NotEqualStencilFunc });
