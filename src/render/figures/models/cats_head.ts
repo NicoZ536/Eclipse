@@ -6,7 +6,7 @@ import type { Rig, V3 } from '../core/rig';
 import { noise3, type Paint, type Sculpt } from '../core/sculpt';
 import { bone, carve, drawSkin, egg, join, skinOf, type Field } from './cats_form';
 import { blend, lit, shade, surf, type CatBuild, type Fn, type Tone } from './cats';
-import { PAD_TOP, type Coat } from './cats_coat';
+import { type Coat } from './cats_coat';
 import { CAT } from './cats_rows';
 
 const TAU = Math.PI * 2, lerp = (a: number, b: number, t: number) => a + (b - a) * t, clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -31,8 +31,8 @@ export function catHead(rig: Rig, s: Sculpt, b: CatBuild, mix: Tone, d: (n: numb
   const solid: Field = (x, y, z) => { const a = Math.abs(x); let q = parts[0]![0](a, y, z); for (let i = 1; i < parts.length; i++) q = join(q, parts[i]![0](a, y, z), parts[i]![1]); return q; };
   const shape: Field = (x, y, z) => { const q = solid(x, y, z); if (z < 0.012 || q > 0.01) return q; const [e, w] = slit(x, y, z); return w < -0.004 ? q : carve(q, (e - 1) * E.b * 0.9, 0.0035); };
   /** Tiefe der Gesichtsfläche an (x, y) */ const front = (x: number, y: number, f: Field = solid) => { let a = 0.012, c = 0.085; for (let i = 0; i < 16; i++) { const q = (a + c) / 2; if (f(x, y, q) < 0) a = q; else c = q; } return a; }, on = (x: number, y: number, up = 0.0004): V3 => h(x, y, front(x, y) + up);
-  /** Die Zeichnung ist für die Nase auf −0,0108 beschrieben: die Augen auf 0,005: Höhe dorthin umrechnen */ const drawn = (y: number) => (y > ey ? 0.005 + ((y - ey) * (crown - 0.005)) / (crown - ey) : 0.005 + ((y - ey) * 0.0158) / (ey - ny));
-  const PINK = b.bridge ? [0.12, 0.3, 0.5, 0.7, 0.9, 1].map((t) => flat(blend(b.white, b.bridge!, t), { face: true, noise: 0.05 })) : null, onHead = (f: Coat) => (p: V3): Paint => { const [x, y0, z] = inv(p), y = drawn(y0); if (z > 0.02) { const [e, w] = slit(x, y0, z); if (e < 1.14 && w > -0.004) return DARK; } if (PINK && z > 0.04 && y > -0.014) { const p = clamp01(1.5 - Math.abs(x) / 0.0052) * clamp01((0.0045 - y) / 0.014); if (p > 0.08) return PINK[Math.min(PINK.length - 1, Math.floor(p * PINK.length))]!; } return mix(Math.abs(x) > 0.002 && y < -0.0095 && z > 0.04 ? Math.max(f(x, y, z), (x > 0 ? coat.padL : coat.padR)(x, y, z)) : f(x, y, z), lit(shape, x, y0, z, 0.0022)); };
+  /** Schnurrkissen und Nasenrücken sind für die Nase auf −0,0108 und die Augen auf 0,005 beschrieben: Höhe dorthin umrechnen */ const drawn = (y: number) => (y > ey ? 0.005 + ((y - ey) * (crown - 0.005)) / (crown - ey) : 0.005 + ((y - ey) * 0.0158) / (ey - ny));
+  const PINK = b.bridge ? [0.12, 0.3, 0.5, 0.7, 0.9, 1].map((t) => flat(blend(b.white, b.bridge!, t), { face: true, noise: 0.05 })) : null, onHead = (f: Coat) => (p: V3): Paint => { const [x, y0, z] = inv(p), y = drawn(y0); if (z > 0.02) { const [e, w] = slit(x, y0, z); if (e < 1.14 && w > -0.004) return DARK; } if (PINK && z > 0.04 && y > -0.014) { const p = clamp01(1.5 - Math.abs(x) / 0.0052) * clamp01((0.0045 - y) / 0.014); if (p > 0.08) return PINK[Math.min(PINK.length - 1, Math.floor(p * PINK.length))]!; } return mix(Math.abs(x) > 0.002 && y < -0.0095 && z > 0.04 ? Math.max(f(x, y0, z), (x > 0 ? coat.padL : coat.padR)(x, y, z)) : f(x, y0, z), lit(shape, x, y0, z, 0.0022)); };
   const fur = onHead(coat.head);
   // Maul: Unter der Lefze ist der Schädel vorn ausgeschnitten, darin sitzt der Unterkiefer als eigener Körper aus derselben Form. Geschlossen liegt die Lefze ein Stück über dem Kiefer, offen sieht man in den Rachen. Hinter dem Mundwinkel zieht die Wange mit
   const D = ny + 0.0108, chin = egg([0, ny - 0.0168, 0.0272 + so], [0.0116 * bw, 0.0094, 0.0132]), lipY = (x: number) => { const a = Math.abs(x); return ny - 0.0116 - 0.0024 * Math.min(1, a / 0.007) - 0.17 * Math.max(0, a - 0.0108); }, back = front(0.0148, lipY(0.0148)) - 0.004;
@@ -43,7 +43,7 @@ export function catHead(rig: Rig, s: Sculpt, b: CatBuild, mix: Tone, d: (n: numb
   const THROAT = flat('#4a1d26', { ao: false }), GUM = flat('#8e4b50', { ao: false }), inside = (p: V3, f: Field): Paint | null => { const [x, y, z] = inv(p), q = f(x, y, z); return q > -0.0021 || z < back - 0.0015 || y > lipY(x) + 0.003 ? null : q > -0.0042 ? GUM : THROAT; };
   s.later(function* () {
     const m = yield* skinOf(skull, [-0.07, -0.062, -0.06], [0.07, 0.058, 0.074], fine ? 0.0029 : 0.0042), part = s.begin({ skin: hold, crease: 100 });
-    yield* drawSkin(m, (q) => { const p = h(...q); if (b.fluff && q[2] < 0.022) { const w = 1 + 0.022 * noise3(q[0] * 120, q[1] * 190 + 5, q[2] * 120); for (let a = 0; a < 3; a++) p[a] = O[a]! + (p[a]! - O[a]!) * w; } return s.vert(p, inside(p, solid) ?? fur(p), hold, 0, 0, 1, grain(q)); }, (q) => (q[2] > 0.02 && slit(...q)[0] < 1.3 ? 0 : coat.head(q[0], drawn(q[1]), q[2])), (a, c, e, f) => s.quad(a, c, e, f), fine ? 2 : 1); s.end(part);
+    yield* drawSkin(m, (q) => { const p = h(...q); if (b.fluff && q[2] < 0.022) { const w = 1 + 0.022 * noise3(q[0] * 120, q[1] * 190 + 5, q[2] * 120); for (let a = 0; a < 3; a++) p[a] = O[a]! + (p[a]! - O[a]!) * w; } return s.vert(p, inside(p, solid) ?? fur(p), hold, 0, 0, 1, grain(q)); }, (q) => (q[2] > 0.02 && slit(...q)[0] < 1.3 ? 0 : coat.head(q[0], q[1], q[2])), (a, c, e, f) => s.quad(a, c, e, f), fine ? 2 : 1); s.end(part);
   } as () => Generator<void, void, void>);
   const lump = (o: V3, r: V3, hue: (p: V3) => Paint, skin: string, n = 16) => surf(s, (u, v) => { const a = u * TAU, p = (v - 0.5) * Math.PI, c = Math.cos(p); return h(o[0] + Math.sin(a) * c * r[0], o[1] + Math.sin(p) * r[1], o[2] + Math.cos(a) * c * r[2]); }, { nu: d(n), nv: d(n * 0.6), paint: hue, skin, from: h(...o), line: false });
   s.later(function* () {
@@ -71,7 +71,7 @@ export function catHead(rig: Rig, s: Sculpt, b: CatBuild, mix: Tone, d: (n: numb
     const cv = Math.cos(E.out - E.verge), sv = Math.sin(E.out - E.verge), spark = (x: number, y: number): V3 => { const z = Math.sqrt(R * R - x * x - y * y) - 0.0002, q = m * x; return h(m * (E.x + q * cv + z * sv), E.y + y, E.z - q * sv + z * cv); }; // in beiden Augen an derselben Stelle der Pupille; flach auf dem Augapfel, sonst schaut der Punkt durchs geschlossene Lid
     s.ball(spark(-0.0014, 0.0028), [0.0011 * k, 0.0012 * k, 0.0003 * k], { ...WHITE, glow: 0.5 }, { skin: 'head', seg: 7, rows: 5, noOcc: true, line: false }); s.ball(spark(0.0016, -0.0028), [0.0005 * k, 0.0005 * k, 0.0003 * k], { ...WHITE, glow: 0.3 }, { skin: 'head', seg: 5, rows: 4, noOcc: true, line: false });
     // Lider: Schalen über dem Augapfel, offen verschwinden sie im Schädel
-    const lid = (up: 1 | -1, bn: string) => surf(s, (u, v) => { const a = (u - 0.5) * Math.PI * 1.02, p = v * Math.PI * 0.55, r = R * 1.11; return h(...eye(m, Math.sin(a) * Math.cos(p) * r, up * Math.sin(p) * r, Math.cos(a) * Math.cos(p) * r)); }, { nu: d(16), nv: d(8), paint: (p) => { const [x, y, z] = inv(p); return mix(coat.head(x, drawn(y) + up * 0.004, Math.max(z, 0.03))); }, skin: bn, from: h(...eye(m, 0, 0, 0)), line: false, noOcc: true });
+    const lid = (up: 1 | -1, bn: string) => surf(s, (u, v) => { const a = (u - 0.5) * Math.PI * 1.02, p = v * Math.PI * 0.55, r = R * 1.11; return h(...eye(m, Math.sin(a) * Math.cos(p) * r, up * Math.sin(p) * r, Math.cos(a) * Math.cos(p) * r)); }, { nu: d(16), nv: d(8), paint: (p) => { const [x, y, z] = inv(p); return mix(coat.head(x, y + up * 0.004, Math.max(z, 0.03))); }, skin: bn, from: h(...eye(m, 0, 0, 0)), line: false, noOcc: true });
     lid(1, 'x_lid' + S); lid(-1, 'x_low' + S); s.tube([-1, -0.5, 0, 0.5, 1].map((e) => h(...eye(m, Math.sin(e * 1.4) * R * 1.105, 0.0003, Math.cos(e * 1.4) * R * 1.105))), 0.00045 * k, DARK, { skin: 'x_lid' + S, seg: 4, steps: 10, noOcc: true, line: false }); // Wimpernrand: bei geschlossenem Auge ein Bogen
 
     // ---------------------------------------------------------------- Ohren: Tüten mit breitem Fuß und gerundeter Spitze, innen heller, davor Haarbüschel
@@ -95,5 +95,5 @@ export function catHead(rig: Rig, s: Sculpt, b: CatBuild, mix: Tone, d: (n: numb
   if (b.fangs && fine) {
     const side = (y: number, z: number) => { let a = 0, c = 0.05; for (let i = 0; i < 14; i++) { const q = (a + c) / 2; if (solid(q, y, z) < 0) a = q; else c = q; } return a; }, raw = (y: number) => ey + ((y - 0.005) * (ey - ny)) / 0.0158, at = (y: number, z: number): V3 => h(side(y, z) + 0.0002, y, z);
   }
-  return { h, inv, solid: (x, y, z) => solid(...inv([x, y, z])) * k, coat: (x, y, z) => { const p = inv([x, y, z]); return coat.head(p[0], drawn(p[1]), Math.min(0.0185, p[2])); } };
+  return { h, inv, solid: (x, y, z) => solid(...inv([x, y, z])) * k, coat: (x, y, z) => { const p = inv([x, y, z]); return coat.head(p[0], p[1], Math.min(0.0185, p[2])); } };
 }
