@@ -86,7 +86,7 @@ export function initBeats(w: World) {
 function settleBeats(w: World) { const q = questOf(w); for (const b of memo(w)) { if (!b) continue; if (b.phase !== 'done' && (q.complete || q.marks[b.n]?.done)) endBeat(w, b, true); const t = targetOf(w, b); if (t) lockTarget(w, b, t); } }
 /** Steht an diesem Ziel die Beute? Dann gestaltet der Ablauf nur das Gelände und beginnt mit ihr. Bei einem Hauptmann liegt am ersten Ziel nur eine Spur */
 export const preyAt = (kind: string, n: number): boolean => kind === 'hunt' || (kind === 'captain' && n > 0);
-/** Auftragsarten, deren Ziel von sich aus niemand benutzt */ const TOUCHED = new Set<string>(['seals', 'escort', 'light']);
+/** Auftragsarten, deren Ziel von sich aus niemand benutzt */ const TOUCHED = new Set<string>(['seals', 'escort', 'light', 'bell']);
 /** Beginnt den Ablauf; `quarry` = Beute einer Jagd */
 export function startBeat(w: World, b: Beat, quarry = 0) {
   if (b.phase !== 'wait') return; b.phase = 'run'; b.t = 0; b.quarry = quarry; b.mem = {}; (w.mem.spawned ??= {})[b.room.id] = true; const d = defOf(b), text = b.opts.call ?? d.call;

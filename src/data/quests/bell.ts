@@ -73,7 +73,7 @@ addQuest('bell', {
     // nur, solange der Träger ruhig steht: Sonst drängte sich der Knopf dauernd vor andere
     const ask = m.dock >= 0 || m.help ? '' : !m.by ? 'Handglocke nehmen' : w.state.time - m.rang > HAND && w.players.filter((p) => fit(w, p)).length > 1 ? 'Glocke übernehmen' : ''; if (bell.prompt !== ask) bell.prompt = ask;
     q.marks.forEach((k, n) => {
-      const i = markThing(w, n); if (!i || k.done) return; const ready = m.dock === n && !m.help && !fightIn(w, markRooms(w)[n]!.id) && (beatAt(w, n)?.phase ?? 'done') === 'done', text = ready ? textOf(w)?.mark?.prompt || 'An die Hand nehmen' : '';
+      const i = markThing(w, n); if (!i || k.done || i.data.touch /* Knopf des Ablaufs */) return; const ready = m.dock === n && !m.help && !fightIn(w, markRooms(w)[n]!.id) && (beatAt(w, n)?.phase ?? 'done') === 'done', text = ready ? textOf(w)?.mark?.prompt || 'An die Hand nehmen' : '';
       if (i.prompt !== text) i.prompt = text; if (!!i.data.call !== (m.dock === n)) i.data.call = m.dock === n;
     });
     const end = endRoom(w); if (!a || q.done < q.need || dist(a.x, a.z, end.x, end.z) > end.r - 2 || !w.players.some((p) => w.isAlive(p) && inRoom(end, p))) return;
