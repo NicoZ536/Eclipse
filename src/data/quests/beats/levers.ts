@@ -17,12 +17,12 @@ addBeat('levers', {
   start(w, b) { b.step = Math.min(b.step, Math.max(0, all(w, b).length - 1)); show(w, b); b.mem.until = Infinity; },
   update(w, b) {
     if (b.quarry) { tendSnares(w, b); return; } const n = all(w, b).length; if (b.step >= n) { if (!running(w, b)) endBeat(w, b); return; }
-    if (b.t > b.mem.until && b.step > 0) { b.step--; b.mem.until = b.step ? b.t + HOLD : Infinity; show(w, b); say(w, 'Zu langsam! Der letzte Schalter ist zurückgesprungen.', 'bad'); const i = all(w, b)[b.step]; if (i) fx(w, i, 'rune_off', 'arcane', 1.5); }
+    if (b.t > b.mem.until && b.step > 0) { b.step--; b.mem.until = b.step ? b.t + HOLD : Infinity; show(w, b); say(w, b.opts.line ? 'Zu langsam! Der letzte Schritt gilt nicht mehr.' /* Ketten, Spiegel, Feuerschalen: nicht überall sind es Schalter */ : 'Zu langsam! Der letzte Schalter ist zurückgesprungen.', 'bad'); const i = all(w, b)[b.step]; if (i) fx(w, i, 'rune_off', 'arcane', 1.5); }
   },
   can: (_w, b, i) => (i.data.role === 'snare' ? !i.data.wait : i.data.k === b.step),
   use(w, b, i) {
     if (i.data.role === 'snare') { useSnare(w, b, i); return; } b.step++; b.mem.until = b.t + HOLD; show(w, b); fx(w, i, 'rune_on', 'arcane', 1.5); fx(w, i, 'crank_turn', 'physical', 1.2);
-    if (!b.mem.on) { b.mem.on = true; battle(w, b, troops(w, b, 0.7, 0.65)); } if (b.step >= all(w, b).length) { w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.5 }); say(w, 'Alle Schalter sind umgelegt!', 'good'); }
+    if (!b.mem.on) { b.mem.on = true; battle(w, b, troops(w, b, 0.7, 0.65)); } if (b.step >= all(w, b).length) { w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.5 }); say(w, b.opts.line ? 'Geschafft!' : 'Alle Schalter sind umgelegt!', 'good'); }
   },
   aim(w, b) { if (b.quarry) return null; const l = all(w, b), i = l[b.step]; return i ? { text: `${b.opts.line ?? 'Legt den leuchtenden Schalter um'} (${b.step}/${l.length})${Number.isFinite(b.mem.until) ? ` · ${Math.max(0, Math.ceil(b.mem.until - b.t))} s` : ''}`, at: i } : { text: 'Besiegt die Übrigen', at: b.room }; },
 });

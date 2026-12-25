@@ -5,6 +5,13 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 52, date: '2026-12-25', lines: [
+    'Neues Kapitel: Das Jagdbrett. Jorid hängt elf Hauptleute des Fürsten Karhaz aus.',
+    'Jede Jagd ist ein eigener Auftrag: Spuren lesen, Lager stürmen, Flucht und letzter Kampf.',
+    'Wer alle elf stellt, erfährt, wohin die Letzten geflohen sind.',
+    'Das Brett hängt in der Zuflucht, sobald Jorid aus dem Jägerhaus befreit ist.',
+    'Behoben: Manche Ansagen kamen doppelt oder nannten den falschen Gegenstand.',
+  ] },
   { nr: 51, date: '2026-12-25', lines: [
     'Neues Kapitel: Vereiste Türen. Mit Linns Laterne taut ihr acht Häuser auf.',
     'Dahinter schlafen ganze Familien. Welche ihr als Nächste befreit, bestimmt ihr selbst.',

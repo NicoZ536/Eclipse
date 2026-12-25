@@ -22,7 +22,7 @@ addBeat('nest', {
     b.mem.cores = thingsOf(w, b, 'nest').map((i, n) => { const a = w.spawnEnemy('beat_core', i.x, i.z, { level: w.mem.level, look: 'emerge', roomId: b.room.id }); a.x = a.px = i.x; a.z = a.pz = i.z; a.mem.alert = a.mem.alarmed = true; b.mem[`c${i.data.k}`] = 1.5 + n * 2.2; return { id: a.id, k: i.data.k }; }); b.mem.brood = []; b.mem.all = b.mem.cores.length;
   },
   update(w, b) {
-    const l = cores(w, b), q = b.quarry ? w.actor(b.quarry) : null; for (const i of thingsOf(w, b, 'nest')) if (i.state === 0 && !l.some((c) => c.k === i.data.k)) { i.state = 2; fx(w, i, 'wall_crumble', 'physical', 2.4); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.35 }); healOrb(w, i.x, i.z, 0.12); if (l.length) say(w, l.length === 1 ? 'Noch ein Brutkern!' : `Noch ${l.length} Brutkerne!`, 'info'); }
+    const l = cores(w, b), q = b.quarry ? w.actor(b.quarry) : null; for (const i of thingsOf(w, b, 'nest')) if (i.state === 0 && !l.some((c) => c.k === i.data.k)) { i.state = 2; fx(w, i, 'wall_crumble', 'physical', 2.4); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.35 }); healOrb(w, i.x, i.z, 0.12); if (l.length) say(w, b.opts.line ? `Das war Nummer ${b.mem.all - l.length} von ${b.mem.all}!` /* Särge, Meiler, Zelte: nicht überall sind es Brutkerne */ : l.length === 1 ? 'Noch ein Brutkern!' : `Noch ${l.length} Brutkerne!`, 'info'); }
     if (q && l.length) w.status(q, 'fortify', 0.4);
     if (!l.length) { banish(w, b.mem.brood, 'shadow'); if (!b.quarry) endBeat(w, b); return; }
     for (const c of l) {
