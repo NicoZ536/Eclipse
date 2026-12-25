@@ -8,7 +8,7 @@ import './handlers';
 /** Nächstes benutzbares Objekt – auch von der UI für die Aktionsanzeige verwendet (nur `state`-Daten nötig). */
 export function nearestInteractable(list: Interactable[], x: number, z: number): Interactable | null {
   let best: Interactable | null = null, bd = Infinity;
-  for (const i of list) { if (i.state === 2 || !i.prompt || i.data.wait /* erst ist der Ablauf dran (quests/beats) */) continue; const d = dist(i.x, i.z, x, z) - i.radius; if (d < 1.4 && d < bd) { bd = d; best = i; } }
+  for (const i of list) { if (i.state === 2 || !i.prompt || i.data.wait /* erst ist der Ablauf dran (quests/beats) */) continue; const d = dist(i.x, i.z, x, z) - i.radius - (i.data?.sled ? 1 : 0) /* Der Schlitten steht oft neben anderem, das im Kampf gesperrt ist: Er geht vor */; if (d < (i.data?.sled ? 0.4 : 1.4) && d < bd) { bd = d; best = i; } }
   return best;
 }
 /** Hände je Objekt in diesem Tick: Ab der dritten geht es nicht mehr schneller. */ const hands = new Map<number, number>();
@@ -24,7 +24,7 @@ export function updateInteractables(w: World, dt: number) {
     if (!held || !w.isAlive(a)) { a.mem.interactLock = false; continue; }
     if (a.mem.interactLock || fallenNear(w, a)) continue;
     const i = nearestInteractable(list, a.x, a.z), h = i && InteractableHandlers.find(i.kind); if (!i || !h || (h.canUse && !h.canUse(w, i, a))) continue;
-    if (i.hold > 0) { const n = (hands.get(i.id) ?? 0) + 1; hands.set(i.id, n); if (n < 3) i.progress += dt / i.hold; if (i.progress < 1) continue; } else if (was) continue;
+    if (i.hold > 0) { const n = (hands.get(i.id) ?? 0) + 1; hands.set(i.id, n); if (n < 3) i.progress += (dt / i.hold) * (a.mem.quick && (i.kind === 'firebowl' || i.data.shovel || i.data.sled) ? a.mem.quick : 1); if (i.progress < 1) continue; } else if (was) continue;
     i.progress = 0; a.mem.interactLock = true; use(w, i, a);
   }
   for (const i of list) if (i.progress > 0 && !hands.has(i.id)) i.progress = Math.max(0, i.progress - dt * 2);

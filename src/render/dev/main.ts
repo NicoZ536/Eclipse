@@ -3,10 +3,11 @@ import './all';
 import * as THREE from 'three';
 import '../../sim/content';
 import type { Backdrop, GameSession } from '../../contracts/app';
-import { CAPTAIN_IDS, type DoorId, type RegionId } from '../../contracts/ids';
+import { BOSS_IDS, CAPTAIN_IDS, DOOR_IDS, MINI_BOSS_IDS, type DoorId, type RegionId } from '../../contracts/ids';
 import type { LevelMap, SimEvent, WorldState } from '../../contracts/sim';
 import { LocalSession } from '../../app/LocalSession';
 import { defaultSettings, newCharacter, newProfile } from '../../meta/profile';
+import { homeOf } from '../../meta/home';
 import { buildSetup } from '../../meta/setup';
 import { createRenderer } from '../Renderer';
 import { bareLevel } from '../../sim/world/generator';
@@ -14,7 +15,7 @@ import { withDoor } from '../../sim/world/gen/annex';
 import { RULES } from '../../sim/world/doors/rules';
 import { questText } from '../../data/chapters';
 import { testMap } from './testmap';
-import { addParty, combatLoad, partyLoad, switchLoad } from './measure';
+import { addParty, combatLoad, partyLoad, switchLoad, switchTo } from './measure';
 import { createFxGallery } from './fxgallery';
 import { watchCost } from './cost';
 import { measureCover } from './cover';
@@ -27,7 +28,8 @@ import { createStocker } from './stockplan';
 const p = new URLSearchParams(location.search), region = (p.get('region') ?? 'woods') as RegionId, real = p.has('real'), /** &quest=woods_fog: Abschnitt eines Auftrags */ quest = questText(p.get('quest') ?? '');
 /** &raster=0.05,0.1,40,20: Rasterweiten und Grenzen der Detailstufen erproben */ if (p.has('raster')) { const [mid, far, near, away] = p.get('raster')!.split(',').map(Number) as [number, number, number, number]; for (const t of Object.values(PLANS)) Object.assign(t, { mid, far, near, away }); }
 const spec = { regionId: region, seed: Number(p.get('seed') ?? 7), difficulty: 'wanderer' as const, buildings: { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 2, portal: 2 }, ...(quest ? { quest: { id: quest.id, kind: quest.kind, step: 'free' as const, stage: 0, level: 1, site: quest.sites[0]!, ...(quest.foe ? { foe: quest.foe } : {}) } } : {}) };
-const s = new LocalSession(spec, buildSetup(newProfile(), newCharacter('Test', 'guardian')), null), st: WorldState = s.world.state;
+/** &alles: Zuflucht mit allem, was sich im Spiel je ansammelt */ const full = p.has('alles'), save = newProfile(); if (full) { const st = save.story, f = st.flags as Record<string, number>; for (const b of BOSS_IDS) { st.bosses[b] = 'wanderer'; f[`boss_${b}`] = 1; } for (const b of MINI_BOSS_IDS) f[`boss_${b}`] = 1; for (const d of DOOR_IDS) f[`door_${d}`] = f[`talk_guest_${d}`] = 1; for (let i = 1; i <= 12; i++) f[`links_${i}`] = 1; f.talk_brannoc_links_12 = 1; for (const k in spec.buildings) (spec.buildings as Record<string, number>)[k] = 3; Object.assign(spec, homeOf(save)); }
+const s = new LocalSession(spec, buildSetup(save, newCharacter('Test', 'guardian')), null), st: WorldState = s.world.state;
 const test = testMap(region); if (!real) { Object.assign(s.world.map, test); st.interactables = []; st.gates = []; st.actors = st.actors.filter((a) => a.id === s.localId); }
 // Ort hinter einer vereisten Tür (Ansichten „annex“, „door“, „exit“), auch solange DOORS_READY aus ist
 const door = p.get('door') as DoorId | null; if (door && real) { const m = withDoor(bareLevel(spec), door), q = m.rooms.find((r) => r.tags.includes('annex')); Object.assign(s.world.map, m); st.interactables = m.interactables.map((i, n) => ({ ...i, id: n + 1, progress: 0 })); if (q) test.index.annex = { x: q.x, z: q.z }; for (const i of m.interactables) if (i.kind === 'ice_door') test.index[i.data.exit ? 'exit' : 'door'] = { x: i.x + Math.sin(i.rot) * 3, z: i.z + Math.cos(i.rot) * 3 };
@@ -67,7 +69,7 @@ const go = (x: number, z: number) => { me.x = me.px = x; me.z = me.pz = z; };
   },
   /** Ereignis an die Effekte geben */ emit(e: SimEvent) { r.handle(e, view); },
   /** Menühintergrund setzen, null = Spielwelt; Ergebnis: Aufbauzeit in ms */ backdrop(b: Backdrop | null) { const t = performance.now(); r.setBackdrop(b); return performance.now() - t; },
-  /** Messungen, siehe measure.ts */ combatLoad: (kind: 'boss' | 'crowd', n?: number) => combatLoad(s, view, r, kind, n), /** nur mit &party (shot.mjs --party) */ partyLoad: (kind: 'boss' | 'crowd', o?: Parameters<typeof partyLoad>[4]) => partyLoad(s, view, r, kind, o), switchLoad: (n?: number) => switchLoad(r, n),
+  /** Messungen, siehe measure.ts */ combatLoad: (kind: 'boss' | 'crowd', n?: number) => combatLoad(s, view, r, kind, n), /** nur mit &party (shot.mjs --party) */ partyLoad: (kind: 'boss' | 'crowd', o?: Parameters<typeof partyLoad>[4]) => partyLoad(s, view, r, kind, o), switchLoad: (n?: number) => switchLoad(r, n), switchTo: (id: RegionId) => switchTo(r, id),
   /** Bilder ohne Ortswechsel */ step(n = 1, dt = 0.033) { for (let i = 0; i < n; i++) r.frame(view, dt); },
   /** n echte Simulationsschritte samt Ereignissen */ sim(n = 60) { for (let i = 0; i < n; i++) { s.world.step(1 / 60); for (const e of s.world.drain()) r.handle(e, view); r.frame(view, 1 / 60); } },
 };

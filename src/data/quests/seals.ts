@@ -2,9 +2,10 @@
  * Siegel brechen: drei abgesperrte Kämpfe in beliebiger Reihenfolge. Mit dem letzten Siegel öffnet sich ein Portal am anderen Ende, und der ganze Wald
  * setzt den Helden nach. Wer das Portal erreicht, hat es geschafft; kämpfen muss dabei niemand mehr.
  */
+import type { MiniBossId } from '../../contracts/ids';
 import type { MapRoom } from '../../contracts/sim';
 import type { World } from '../../sim/World';
-import { giveXp, healOrb, startFight } from '../../sim/world/api';
+import { giveXp, healOrb, startFight, type Spawn } from '../../sim/world/api';
 import { inRoom } from '../../sim/world/encounters';
 import { Regions } from '../../sim/registry';
 import { aid, partyOf } from '../../sim/party';
@@ -22,6 +23,7 @@ export const SEAL_OF: Record<string, string> = {
   valtheris_seals: 'des # Torsiegels', valtheris_banners: 'des # Banners', valtheris_knights: 'der # Gruft',
   sanctum_bells: 'der # Glocke', sanctum_altars: 'des # Altars', sanctum_crystals: 'des # Kristalls',
   ash_links: 'des # Kettenglieds', ash_arsenal: 'des # Waffenständers', ash_vents: 'des # Schlots', ash_urns: 'der # Urne',
+  frost_pass: 'des # Schneewalls',
   cit_anchors: 'des # Bolzens', cit_crystals: 'des # Kristalls', cit_poison: 'des # Giftkrugs', cit_altars: 'des # Altars',
 };
 const NTH = ['ersten', 'zweiten', 'dritten'];
@@ -35,7 +37,7 @@ addQuest('seals', {
     markRooms(w).forEach((r, n) => {
       const own = beatAt(w, n); if (own) { if (own.phase === 'done' && !q.marks[n]!.done) breakSeal(w, r, n); return; } // eigener Schutz: Mit dem Ablauf bricht das Siegel
       if (w.mem.spawned[r.id] || q.marks[n]!.done || !w.players.some((p) => w.isAlive(p) && inRoom(r, p, -2))) return;
-      const k = w.players.length > 3 ? 0.85 : 1 /* zu viert drängen sich in den verschlossenen Räumen zu viele */, waves = [crew(w, r.depth, 0.9 * k), crew(w, r.depth, 0.95 * k), ...(q.done ? [crew(w, r.depth, 0.8 * k, aid(w) < 0.9 ? 1 : partyOf(w).keyElites)] : [])];
+      const k = w.players.length > 3 ? 0.85 : 1 /* zu viert drängen sich in den verschlossenen Räumen zu viele */, chief = r.tags.find((t) => t.startsWith('mini:'))?.slice(5) as MiniBossId | undefined, waves: Spawn[][] = chief ? [crew(w, r.depth, 0.7 * k), [{ id: chief }]] : [crew(w, r.depth, 0.9 * k), crew(w, r.depth, 0.95 * k), ...(q.done ? [crew(w, r.depth, 0.8 * k, aid(w) < 0.9 ? 1 : partyOf(w).keyElites)] : [])];
       startFight(w, r.id, { kind: 'key', lock: true, waves, onWave: () => breather(w, r), onDone: () => breakSeal(w, r, n) });
     });
     if (w.mem.chase === undefined) return; const end = endRoom(w), hero = w.players.find((p) => w.isAlive(p) && inRoom(end, p, -2));

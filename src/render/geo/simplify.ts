@@ -17,6 +17,14 @@ export function shadowProxy(g: THREE.BufferGeometry, coarse = 1): THREE.BufferGe
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(new Float32Array(sum.map((v, i) => v / cnt[(i / 3) | 0]!)), 3)); o.setIndex(new THREE.BufferAttribute(N > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1)); o.computeBoundingBox(); o.computeBoundingSphere(); return o;
 }
 
+/** Dasselbe Modell nur für die Tiefe: gleiche Lagen einmal, ohne Farben und Normalen. Der Schatten bleibt derselbe, der Durchgang rechnet weniger Punkte und braucht einen Bruchteil des Speichers. */
+export function shadowTwin(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const p = g.attributes.position!, known = new Map<string, number>(), at: number[] = [], rep = new Uint32Array(p.count), idx = g.index!, out: number[] = [];
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), key = `${x},${y},${z}`; let k = known.get(key); if (k === undefined) { known.set(key, (k = at.length / 3)); at.push(x, y, z); } rep[i] = k; }
+  for (let i = 0; i < idx.count; i += 3) { const a = rep[idx.getX(i)]!, b = rep[idx.getX(i + 1)]!, c = rep[idx.getX(i + 2)]!; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(new Float32Array(at), 3)); o.setIndex(new THREE.BufferAttribute(at.length > 196605 ? new Uint32Array(out) : new Uint16Array(out), 1)); o.computeBoundingBox(); o.computeBoundingSphere(); return o;
+}
+
 /**
  * Vereinfachtes Modell für Kulissen des Films, die ihren Abstand nie ändern (die Spielwelt nutzt geo/stages.ts): fasst Punkte innerhalb weniger Zentimeter zusammen.
  * Ohne `under` entfallen nach unten zeigende Flächen massiver Stoffe; das gilt nur, wo die Kamera von oben sieht (cell = 0: nur das).

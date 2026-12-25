@@ -49,6 +49,6 @@ reg(Abilities,
   } }),
 );
 reg(Enemies, bossDef('frost_nurse', 'Edda, die Amme', 'Hütet ein leeres Bett', 'Sie hat Linn großgezogen und wollte im Schneesturm nur Holz holen. Seitdem holt sie jedes Feuer, das sie findet.', 'Die Laterne steht neben ihr und brennt noch. Auf ihrem Schoß liegt eine Kinderdecke, ordentlich gefaltet.', {
-  hp: 13600, power: 21.5, armor: 14, speed: 2.5, radius: 1.4, scale: 2.3, xp: 660, resist: { ice: 0.6, fire: 0.1, spirit: -0.2 },
+  hp: 21000, power: 21.5, armor: 14, speed: 2.5, radius: 1.4, scale: 2.3, xp: 660, resist: { ice: 0.6, fire: 0.1, spirit: -0.2 },
   abilities: ['ed_swing', 'ed_staff', 'ed_icicles', 'ed_embers', 'ed_gather', 'ed_storm', 'ed_sledge', 'ed_hounds', 'ed_lullaby'],
 }));

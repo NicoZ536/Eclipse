@@ -45,6 +45,7 @@ gereist wird nachts; darum passt der dunkle Himmel. Bewohner reden so, als hätt
 **Licht bedeutet überall dasselbe:** Es macht Verlorene schwach, weil sie sich darin erinnern, wer sie waren. Im Dunkeln vergessen sie es.
 
 ### E1 · Die Frostkrone (Gebiet nach Kapitel 5; mit Kapiteln Level 27, ohne 22)
+Mit Kapiteln ist sie ein eigenes Kapitel mit 17 Läufen, dem Schlittenzug als neuer Auftragsart und einer Belohnung je Abschnitt: `docs/befunde/kapitel-frostkrone.md` (dort steht auch die Form für weitere Gebiete).
 - **Warum es den Ort gibt:** Es ist Karhaz' Winterburg. Als bei ihm das Brennholz ausging, schickte er seine kranke Tochter Linn dorthin. Auf dem
   Pass davor ist sie erfroren, deshalb hat er die Sonne angekettet.
 - **Warum jetzt:** Die Sonne scheint wieder, und überall wird es warm, nur am Pass nicht. Jeden Morgen liegt der Schnee ein Stück näher an der Zuflucht. Reesa bittet die

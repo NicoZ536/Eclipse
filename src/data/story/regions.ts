@@ -31,7 +31,9 @@ export type BossMoment = 'intro' | 'phase2' | 'phase3' | 'death';
 /** Bosswort zum Kampfmoment. Wählt über den Kartenstartwert, damit der Zufallsstrom der Simulation unberührt bleibt. */
 export function bossLine(w: World, boss: BossId, when: BossMoment): BossLine | null {
   const lines = BOSS_LINES[boss]; if (!lines) return null;
-  const players = w.players, known = players.length > 0 && players.every((p) => storyOf(w, p.id).has(`boss_${boss}`));
+  const players = w.players, seen = (w.mem.bossKnown ??= {}) as Partial<Record<BossId, boolean>>;
+  // Gilt vom Auftritt bis zum letzten Satz: Der Sieg steht bei Zwischenbossen schon im Spielstand, bevor sie ihn sagen, und beim ersten Mal ginge sonst die Auflösung verloren.
+  const known = (seen[boss] ??= players.length > 0 && players.every((p) => storyOf(w, p.id).has(`boss_${boss}`))); if (when === 'death') delete seen[boss];
   const kind = known ? 'again' : 'first', list = (isGroup(w) ? lines.group?.[kind]?.[when] : undefined) ?? lines[kind][when];
   return list[hash2(w.state.run.seed, hashString(`${boss}:${when}`)) % list.length] ?? null;
 }

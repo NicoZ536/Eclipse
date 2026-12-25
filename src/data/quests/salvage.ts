@@ -27,8 +27,8 @@ interface Salvage extends Ward {
   /** Zeit bis zum nächsten Rudel */ pack: number; hunters: number[]; told: boolean; last: boolean; /** mitgebrachte Strecke nach einem Umzug */ at?: number;
 }
 /** Wohin die Lasten kommen: ein Karren oder das, was der Auftragstext nennt */
-const cartOf = (w: World) => { const c = textOf(w)?.cart, look = c?.look ?? 'cart', name = look === 'sled' ? 'Der Schlitten' : 'Der Karren'; return { look, to: c?.to ?? 'Zum Karren damit', pull: c?.pull ?? 'mule', name, den: name.replace('Der', 'den') }; };
-/** Höhe der Ladefläche */ const BED: Partial<Record<PropKind, number>> = { cart: 1.02, sled: 0.44 };
+const cartOf = (w: World) => { const c = textOf(w)?.cart, look = c?.look ?? 'cart', name = look === 'sled' || look === 'sledge' ? 'Der Schlitten' : 'Der Karren'; return { look, to: c?.to ?? 'Zum Karren damit', pull: c?.pull ?? 'mule', name, den: name.replace('Der', 'den') }; };
+/** Höhe der Ladefläche */ const BED: Partial<Record<PropKind, number>> = { cart: 1.02, sled: 0.44, sledge: 0.72 };
 const memo = (w: World): Salvage => w.mem.salvage;
 const look = (w: World) => { const c = cartOf(w); return { def: 'ward_site' as const, name: c.name, hp: 3.4, prompt: `${c.name.slice(4)} aufrichten`, fell: `${c.name} ist umgekippt. Richtet ihn wieder auf!`, lost: `${c.name} ist zerschlagen. Der Auftrag ist gescheitert.` }; };
 const loads = (w: World): Interactable[] => questOf(w).marks.flatMap((_, n) => markThing(w, n) ?? []);

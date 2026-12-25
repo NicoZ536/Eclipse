@@ -19,3 +19,5 @@ import './ore_cart';
 import './quench';
 // Wälder
 import './woods';
+// Frostkrone
+import './thaw';

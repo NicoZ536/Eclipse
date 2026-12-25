@@ -33,6 +33,8 @@ export interface StageInfo {
 }
 export const stageInfo = (g: THREE.BufferGeometry): StageInfo | undefined => g.userData.stages as StageInfo | undefined;
 
+/** Länge der feinsten Dreiecksliste, die immer am Anfang steht */ export const fineCount = (g: THREE.BufferGeometry): number => { const i = stageInfo(g); return i ? i.count[0]! + i.under[0]! : g.index!.count; };
+
 /** Stufe zur Größe `size`; `cur` ist die bisherige und gewinnt innerhalb des Spielraums */
 export function pickStage(cur: Stage, size: number, p: StagePlan, ease = 1): Stage {
   if (!(size > 0)) return 0; const near = p.near * ease, away = p.away * ease;

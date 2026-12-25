@@ -34,10 +34,12 @@ Keine Seitenfehler, keine fehlenden Texte, keine Sackgasse.
 6. **Über der Kette stand die schwarze Sonne,** obwohl die Helden sie in Kapitel 5 befreit haben. In allen Gebieten nach dem Herz der Eclipse ist sie jetzt golden.
 7. **Ebbe und Flut wurden jedes Mal angesagt,** alle 50 Sekunden. Der Text kommt jetzt einmal für jede, danach nur noch für den, der bei kommender Flut auf einer Sandbank steht. Mitten in einem verschlossenen Kampf bleibt er weg und kommt beim nächsten Mal. Horn und Leiste bleiben.
 8. **Der Rücken unter dem Boot** traf einen ohne Erklärung. Beim ersten Mal heißt es jetzt „Unter euch bewegt sich etwas Großes! Rudert schnell zur Seite.“
-9. **„Überlebt – Welle 1 von 2“** auf den Inseln passte zu nichts. Jetzt „Macht den Weg zum Signalfeuer frei“ und beim Zwischenboss sein Name, etwa „Bezwingt: Gesche, die Glöcknerin“. Der Name erscheint in allen verschlossenen Kämpfen gegen einen benannten Gegner.
+9. **„Überlebt – Welle 1 von 2“** auf den Inseln passte zu nichts. Jetzt „Macht den Weg zum Signalfeuer frei · Welle 1 von 2“ und beim Zwischenboss sein Name, etwa „Bezwingt: Gesche, die Glöcknerin“. Der Name erscheint in allen verschlossenen Kämpfen gegen einen benannten Gegner.
 10. **Swantje** begrüßte einen nach der Heimkehr im eigenen Hof mit „Ein Boot! Aus dem Nebel!“, wenn man ihre Insel ausgelassen hatte. Jetzt stellt sie sich dort vor. Die Gespräche von Corvin und Peer hängen nicht mehr daran, ob man auf ihrer Insel war.
 11. **Der Pfeil auf See zeigte manchmal über eine Landspitze hinweg.** Wer ihm genau folgte, blieb mit dem Bug am Ufer hängen und kam nicht weiter. In 720 Fahrten von zufälligen Stellen aus passierte das fünfmal, jetzt in 1440 Fahrten keinmal. Der Pfeil zeigt nur noch dorthin, wo das Boot in gerader Linie freie Fahrt hat.
 12. **Corvin** sagte schon nach fünf Gliedern „ganz oben auf der Kette“. Jetzt nur noch „oben“.
+
+Was einmal erklärt wurde, bleibt auch dann erklärt, wenn mittendrin jemand dazukommt und der Lauf auf den Server umzieht.
 
 Tests: `tests/anfaenger.etappe56.test.ts`. Nur an Bildern geprüft ist die goldene Sonne (6), nur am Text die Zeile von Corvin (12). Die Läufe zu zweit stehen als `e2e/kette-zuzweit.mjs` (neu) und `e2e/meer.mjs` bereit.
 
@@ -53,10 +55,10 @@ Tests: `tests/anfaenger.etappe56.test.ts`. Nur an Bildern geprüft ist die golde
 | 460 Bürger, 400 kamen heraus | jetzt umgesetzt, passt zu Miras Wachbuch und Etappe 7 |
 | Runas Schlüssel führt in die Unterstadt | gelöst, siehe auch Punkt 5 oben |
 
-## Vorschläge, nicht umgesetzt
-1. **Wer auf der Kette dazukommt,** bekommt nur die Glieder angerechnet, bei denen er dabei war. Auf seiner Abrechnung steht 3, auf der des anderen 5, beide standen aber auf derselben Höhe. Das ist gerecht, wirkt aber wie ein Fehler. Ein Satz wie „Ab dem dritten Glied dabei“ würde reichen.
-2. **Kentern** kostet ein Viertel des Lebens und den Weg seit dem letzten Anleger. Für die erste Fahrt ist das hart. Beim ersten Mal könnte das Boot nur beschädigt liegen bleiben.
-3. **Rastplatz zu zweit:** Wer nicht wählt, sieht nur, dass der andere entscheidet, aber nicht, welche Lasten zur Wahl stehen.
+## Vorschläge, danach umgesetzt
+1. **Wer auf der Kette dazukommt,** liest auf der Abrechnung jetzt „ab dem 3. Glied dabei“. Vorher sah der Unterschied zur Höhe der anderen wie ein Fehler aus.
+2. **Das erste Kentern ist mild:** Solange niemand aus der Gruppe Runa besiegt hat, bleibt das Boot beim ersten Mal nur schwer beschädigt liegen, ohne Schaden für die Helden. Danach gilt die normale Regel.
+3. **Rastplatz zu zweit:** Wer nicht wählt, liest dieselben zwei Lasten mit ihrer Wirkung und kann mitreden.
 
 ## Nicht geprüft
 - Echte Geräte, Ton, ein Mensch ohne Vorwissen.

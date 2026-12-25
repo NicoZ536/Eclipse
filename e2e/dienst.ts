@@ -38,9 +38,10 @@ const service = await startService({ config, helper, log: fileLog(at.log), creat
 interface Pilot { on: boolean; speed: number; done(): boolean }
 const pilots = new WeakMap<World, Pilot>();
 function pilot(w: World): Pilot {
-  const have = pilots.get(w); if (have) return have; const p: Pilot = { on: false, speed: 1, done: () => true }, skip = new Set<number>(), step = w.step.bind(w), room = [...(rooms.expeditions as unknown as { list: Set<{ world: RoomWorld }> }).list].find((m) => m.world.world === w)!.world, tick = room.step.bind(room); pilots.set(w, p);
+  const have = pilots.get(w); if (have) return have; const p: Pilot = { on: false, speed: 1, done: () => true }, skip = new Set<number>(), bowls = new Set<number>(), step = w.step.bind(w), room = [...(rooms.expeditions as unknown as { list: Set<{ world: RoomWorld }> }).list].find((m) => m.world.world === w)!.world, tick = room.step.bind(room); pilots.set(w, p);
   w.step = () => {
     for (const h of w.players) if (w.state.run.phase === 'active') { if (h.downed) reviveActor(w, h, h.id, 1); h.hp = h.stats.maxHp; if (p.on && !h.mem.absent) drivePlayer(w, h, true, false, false, skip); }
+    if (p.on && isCold(w) && w.state.run.phase === 'active') { const l = w.players.filter((h) => !h.mem.absent); l.forEach((h, k) => hearth(w, h, l.slice(0, k), bowls)); } // Frostkrone: aufwärmen und auftauen
     for (const e of w.state.actors) if (e.team === 'foes' && !e.mem.thinned) { e.mem.thinned = true; e.stats.maxHp *= 0.35; e.hp *= 0.35; } step();
     if (p.on) for (const d of Object.values((w.mem.dialogs ?? {}) as Record<string, { playerId: number; dialog: { id: string; kind?: string; options: { id: string }[] } }>)) w.command(d.playerId, { cmd: 'dialog', dialogId: d.dialog.id, option: d.dialog.kind === 'boon' ? d.dialog.options[0]!.id : 'close' });
   };

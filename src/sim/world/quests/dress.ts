@@ -211,6 +211,36 @@ const VIGNETTES: Record<string, Vignette> = {
   },
   /** Der Riss hat Boden und Wächterstatue zerbrochen */
   cit_dark: (s) => { s.paint(3.1, G.corrupted, 1.2, 0, -0.2); arc(s, 'rubble', 4, 2.4, { scale: 0.75 }); s.put('statue_broken', 0, -3, 0, { scale: 0.85 }); s.put('crystal_violet', 2.4, 0.3, 1, { scale: 0.5, light: false }); s.put('bones', 1.3, 1.1); },
+
+  // ------------------------------------------------------------ Frostkrone
+  /** Rastplatz der Boten: Kiste und Laterne sind noch da, die Fahne liegt */
+  frost_flags: set([G.dirt, 2.6], [['snow_drift', -2.3, -1, 0.5, 1.1], ['crate', 2, -1.1, 0.4, 0.9], ['log', 2.4, 0.1, 1.2, 0.7, 0], ['snow_drift', 0.4, -2.3, 1.2, 1.2]], ['lantern', -1.6, 0.4]),
+  /** Halvar hat gründlich geschoben: ein Wall quer, dahinter ein halb begrabener Wagen */
+  frost_pass: (s, n) => { s.paint(3.4, G.stone, 0.6, 0, 0.8); for (const [x, z, r] of [[-3.1, -0.4, 0.3], [-1.6, -1.5, 0.1], [1.6, -1.5, -0.1], [3.1, -0.4, -0.3]] as const) s.put('snow_drift', x, z, r, { scale: 1.5 }); if (n === 1) s.put('cart', 0.2, -3.1, 0.5, { scale: 0.9 }); else s.put('fence', -0.4, -2.9, 0.1, { scale: 0.9 }); s.put('torch', 2.5, 0.9); },
+  /** Seine Wachstube: Waffen, Tisch, ein kaltes Feuer */
+  frost_gate: set([G.stone, 2.8], [['weapon_rack', 0, -1.6], ['table', -2.2, -0.8, 0.4, 0.9], ['barrel', 2.1, -0.9], ['banner', 1.5, -2, -0.1], ['firewood', 2.6, 0.2, 0.4, 0.8]]),
+  /** Gepackt, aber nie abgeholt */
+  frost_things: (s, n) => { s.paint(2.6, G.wood, 0.4, 0, -0.3); if (n === 2) s.put('child_bed', 0, -2.6, 0, { tall: true }); else s.put('bookshelf', n ? -0.8 : 0.8, -2.4, 0, { scale: 0.85 }); s.put('crate', -2.1, -1, 0.4, { scale: 0.7 }); s.put('banner', 2.1, -1.8, -0.2, { scale: 0.8 }); s.put('candles', 1.7, -0.3); },
+  /** Tiefer Schnee zwischen Zaunpfählen, die letzte Laterne vor dem Hof */
+  frost_sled: (s, n) => { s.paint(3, G.stone, 1, 0, 0.6); for (const k of [-1, 1]) { s.put(n === 2 ? 'statue' : 'fence', k * 3.3, -1.7, k * 0.4, { scale: 0.9 }); s.put('snow_drift', k * 2.2, -2.1, k * 0.8, { scale: 1.2 }); } s.put('lantern', -2.7, 0.7); },
+  frost_heralds: set([G.stone, 3], [['banner', -2.3, -1.2, 0.2], ['snow_drift', 2.4, -1.4, 0.4, 1.1], ['firewood', 3, -0.2, 0.5, 0.8], ['log', -2.7, 0.5, 0.4, 0.7, 0]]),
+  /** Schaufeln lehnen am Gestell; beim dritten Ziel ein Ring aus Steinen, den man vom Tal aus sieht */
+  frost_shovels: (s, n) => { s.paint(2.8, G.dirt, 0.7, 0, -0.3); if (n === 2) { arc(s, 'rock', 6, 2.2, { scale: 0.55 }); s.put('log', -3, 0.4, 0.4, { scale: 0.7, variant: 0 }); s.put('snow_drift', 0.3, -3, 0.5, { scale: 1.3 }); return; } s.put('weapon_rack', 1.9, -1.3, -0.3); s.put('barrel', -2.3, -1, 0, { scale: 0.9 }); s.put('snow_drift', -0.5, -2.4, 0.9, { scale: 1.2 }); s.put('tent', 3.6, -2.4, -0.5, { scale: 0.75 }); },
+  /** Eiskeller: gestapelte Kisten zwischen Zapfen */
+  frost_ice: set([G.ice, 2.8], [['ice_spire', -2, -1.6, 0.3, 1.1], ['ice_spire', 1.5, -2, 1, 0.9], ['crate', 2.4, -0.8, 0.4, 0.9], ['crate', -2.8, -0.4, 0.8, 0.8], ['barrel', 2.9, 0.3, 0, 0.8]]),
+  /** Zerbissenes Geschirr, Näpfe, ein Zaun */
+  frost_bells: set([G.dirt, 2.7], [['fence', -2.2, -1.5, 0.3], ['fence', 1.4, -2, -0.1], ['bones', 1.7, 0.6], ['bones', -1.6, 0.8, 1], ['urn', 2.5, -0.8, 0, 0.8], ['snow_drift', -0.6, -2.6, 0.4]]),
+  /** Schneebälle, so groß wie Kühe, und was sie getroffen haben */
+  frost_giant: set([G.stone, 3.2], [['snow_drift', -2.4, -0.9, 0.6, 1.6], ['snow_drift', 2.7, -1.3, 1.4, 1.5], ['cart', 0.4, -2.5, 1.1, 0.9], ['fence', -1.3, 0.7, 0.9, 0.8], ['ice_spire', 3.3, 0.3, 0.2, 0.8]]),
+  frost_dark: (s) => { s.paint(3.1, G.corrupted, 1.2, 0, -0.2); arc(s, 'ice_spire', 5, 2.5, { scale: 0.7 }); s.put('statue_broken', 0, -3.1, 0, { scale: 0.85 }); s.put('bones', 1.3, 1.1); },
+  /** Pause der Schaufler: Feuerholz, Sitzbank, Zelt */
+  frost_soup: set([G.dirt, 2.9], [['tent', -3.4, -2, 0.5, 0.8], ['log', -2.5, 0.8, 0.5, 0.7, 0], ['weapon_rack', 3.2, -1.6, -0.5, 0.9], ['barrel', 0.6, -2.7, 0, 0.9]], ['lantern', 2.8, 0.6]),
+  /** Bücher, die seit hundert Jahren keiner zurückgestellt hat */
+  frost_guestbook: set([G.wood, 2.7], [['table', 2.4, -0.8, 0.3, 0.95], ['bookshelf', -2.4, -1.1, 0.25, 0.95], ['banner', 1.5, -2.2, -0.1], ['snow_drift', -1.9, 0.8, 0.3, 0.7]], ['candles', 1.6, 0.4]),
+  /** Rückweg in den Wald: gefällte Stämme um die alte Wurzel */
+  frost_resin: set([G.moss, 2.7], [['log', -2.3, -1.4, 0.2, 0.8, 1], ['stump', 2.2, -1.2, 0, 0.9], ['stump', 2.9, 0.1, 1, 0.7], ['fern', -1.8, 0.7]]),
+  /** Rückweg in die Aschelande: warme Steine, sauber gestapelt */
+  frost_stones: set([G.ash, 2.7], [['rock', -1.9, -1.2, 0.3, 0.9], ['rock', -2.6, -0.4, 1.1, 0.7], ['rubble', 1.9, -1.4], ['crate', 2.6, -0.3, 0.4, 0.8]], ['brazier', 0.2, -2.1]),
 };
 export const hasVignette = (id: string) => id in VIGNETTES;
 /** Setzt die Szene von Ziel `n` und hält den Platz davor frei. */
