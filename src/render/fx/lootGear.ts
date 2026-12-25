@@ -30,10 +30,12 @@ function collect(items: readonly Solid[], at: Place, out: [Part, Tone][]) {
 }
 /** Größte Ausdehnung am Boden in Metern */
 const SIZE = 1.18, SMALL = 0.82, /** Kleineres sieht am Boden niemand */ TINY = 0.075;
+/** Maßstab eines Stücks der Breite w und Höhe h; Langes wird etwas kräftiger, sonst bleibt vom Stab nur ein Strich */
+export const groundSize = (w: number, h: number) => ({ k: (h > w * 1.6 ? SIZE : SMALL) / Math.max(w, h), slim: h > w * 4 ? 1.5 : h > w * 2.4 ? 1.25 : 1 });
 export function gearGeometry(look: ItemLook, seed = 1): THREE.BufferGeometry {
   const parts: [Part, Tone][] = [], c = colorsOf(look), g = new Geo(seed); collect([...standing(look), ...(look.side ?? [])], (p) => (look.squeeze === undefined ? p : p.map((x, y, z) => [x, squeezed(look, y), z])), parts);
   const fit = (l: typeof parts) => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (const [p] of l) for (let i = 0; i < p.v.length; i++) { const a = i % 3; lo[a] = Math.min(lo[a]!, p.v[i]!); hi[a] = Math.max(hi[a]!, p.v[i]!); }
-    const w = hi[0]! - lo[0]!, h = hi[1]! - lo[1]!; return { k: (h > w * 1.6 ? SIZE : SMALL) / Math.max(w, h), slim: h > w * 4 ? 1.5 : h > w * 2.4 ? 1.25 : 1, mid: lo.map((v, i) => (v + hi[i]!) / 2) }; }; // Langes wird etwas kräftiger, sonst bleibt vom Stab nur ein Strich
+    const w = hi[0]! - lo[0]!, h = hi[1]! - lo[1]!; return { ...groundSize(w, h), mid: lo.map((v, i) => (v + hi[i]!) / 2) }; };
   const all = fit(parts), kept = parts.filter(([p]) => extent(p) * all.k > TINY), { k, slim, mid } = fit(kept); // ohne Feinstes füllt der Rest die ganze Größe
   for (const [p, m] of kept) g.add(p.map((x, y, z) => [(x - mid[0]!) * k * slim, (y - mid[1]!) * k, (z - mid[2]!) * k * slim]), paint(c, m));
   return g.build(false);

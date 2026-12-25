@@ -1,0 +1,55 @@
+/** Angaben je Modell (`angaben/<name>.json`). Alles außer `kind` und `id` ist freiwillig; Bedeutung und Beispiele: docs/NEUGESTALTUNG.md, „Ein Modell einbauen“. */
+import type { Flame } from '../../src/render/imported/format';
+import type { FigureLook } from '../../src/contracts/sim';
+
+export type Vec3 = [number, number, number];
+export type Axis = '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
+export const SURFACES = ['plain', 'stone', 'wood', 'leaf', 'metal', 'cloth'] as const;
+export type Surface = (typeof SURFACES)[number];
+
+/** Ein Bereich: alles in dieser Farbe und/oder in diesem Kasten (Metern im fertigen Modell) */
+export interface Area {
+  color?: string; /** Farbabstand (Oklab), Standard 0,09 */ within?: number; box?: [Vec3, Vec3];
+  /** neue Farbe; ohne Angabe bleibt die der Textur */ paint?: string; /** Zahl der Farbstufen in diesem Bereich, Standard 2 */ tones?: number;
+  metal?: number; glow?: number; tint?: number; noise?: number; stipple?: boolean; /** Linienwinkel, 0 = längs */ angle?: number;
+  surf?: Surface; /** kräftige Farbe behalten (Banner, Glas) */ vivid?: boolean;
+  /** nur an diese Knochen binden; `cape*` meint alle, die so beginnen */ bones?: string[];
+}
+export interface Settings {
+  kind: 'figure' | 'item' | 'prop';
+  /** Kennung im Spiel: Figur, Gegenstand oder Requisite (`art` oder `art/variante`) */ id: string;
+  /** GLB, relativ zur Angabedatei */ source?: string;
+  /** Aussehen der bisherigen Figur, an der Skelett und Größe gemessen werden (Helden) */ look?: Partial<FigureLook>;
+  /** Blickrichtung und Oberseite in der GLB */ facing?: Axis; up?: Axis;
+  /** weitere Drehung in Grad, danach */ rotate?: Vec3;
+  /** Höhe in Metern, Standard: wie das bisherige Modell */ height?: number; /** Verschiebung nach dem Ausrichten (m) */ offset?: Vec3;
+  /** Mitte: `feet` = Füße unter dem Becken, `box` = Mitte wie beim bisherigen Modell, `none` = Ursprung der GLB */ center?: 'feet' | 'box' | 'none';
+  /** Haltung in der GLB: Winkel der Arme gegen das Lot (T-Pose 90, A-Pose 45) und einzelne Gelenke (m) */ pose?: { arms?: number; joints?: Record<string, Vec3> };
+  /** Zahl der Farben, Standard 14 */ colors?: number; /** Farbflecken unter dieser Größe (cm²) gehen in der Nachbarfläche auf */ specks?: number;
+  /** Farben wie im Baukasten aufhellen und entsättigen */ wash?: boolean;
+  /** ganzes Modell punktiert statt schraffiert (Fell, Stein) */ stipple?: boolean; /** Oberfläche der Requisite, Standard stone */ surf?: Surface; noise?: number;
+  areas?: Area[];
+  /** Knochen, an die nichts gebunden wird */ without?: string[];
+  /** Zieldreiecke nah, Spielansicht, fern */ triangles?: Vec3; /** Kante ab diesem Winkel (Grad) */ crease?: number;
+  flames?: Flame[];
+}
+
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, pose: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true };
+const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, bones: true };
+const AXES: readonly Axis[] = ['+x', '-x', '+y', '-y', '+z', '-z'];
+
+/** Prüft die Angaben; ein Tippfehler soll auffallen, statt still nichts zu bewirken. */
+export function checkSettings(s: Settings, where = 'Angaben'): Settings {
+  const fail = (text: string): never => { throw new Error(`${where}: ${text}`); };
+  if (!['figure', 'item', 'prop'].includes(s.kind)) fail('`kind` muss figure, item oder prop sein');
+  if (!s.id) fail('`id` fehlt');
+  for (const k of Object.keys(s)) if (!(k in KEYS)) fail(`unbekannte Angabe \`${k}\``);
+  for (const axis of [s.facing, s.up]) if (axis && !AXES.includes(axis)) fail(`Richtung \`${axis}\``);
+  if (s.triangles && !(s.triangles[0] >= s.triangles[1] && s.triangles[1] >= s.triangles[2])) fail('`triangles` muss abnehmen');
+  for (const [i, area] of (s.areas ?? []).entries()) {
+    for (const k of Object.keys(area)) if (!(k in AREA_KEYS)) fail(`Bereich ${i + 1}: unbekannte Angabe \`${k}\``);
+    if (!area.color && !area.box) fail(`Bereich ${i + 1} braucht \`color\` oder \`box\``);
+    if (area.surf && !SURFACES.includes(area.surf)) fail(`Bereich ${i + 1}: Oberfläche \`${area.surf}\``);
+  }
+  return s;
+}

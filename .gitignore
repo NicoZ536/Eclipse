@@ -13,3 +13,5 @@ playwright-report/
 dist-e2e/
 dist-e2e-*/
 __pycache__/
+# Prüfmodelle aus tools/modelle/pruefen.mjs
+src/render/imported/data/pruef_*

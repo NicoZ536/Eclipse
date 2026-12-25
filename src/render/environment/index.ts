@@ -10,6 +10,7 @@ import { engraveUniforms } from '../style/engraving';
 import { depthShift } from '../core/size';
 import { aimStages, stagePlan } from '../geo/stages';
 import { clearPropCache } from '../props';
+import { interactFiles, propFiles } from '../props/imported';
 import { buildingLights } from '../props/buildings';
 import { primerGeometry } from '../geo/primer';
 import { buildField, propY, type Field } from './field';
@@ -61,6 +62,7 @@ function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environm
     material(w: WorldMatOpts = {}) { const o = w.hole ? { ...w, smooth: q.tier !== 'low' } : w, k = JSON.stringify([o.hole, o.firm, o.side, o.key, o.transparent, o.local, o.hatch]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
   for (const p of map.props) { if (p.hidden) continue; placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: propY(field, p) }); if (p.kind.startsWith('b_')) for (const b of buildingLights(p.kind, p.variant)) { const sn = Math.sin(p.rot), cs = Math.cos(p.rot); lights.push({ x: p.x + (b.dx * cs + b.dz * sn) * p.scale, z: p.z + (b.dz * cs - b.dx * sn) * p.scale, y: b.y * p.scale, color: b.color, intensity: b.intensity, range: b.range, flicker: b.flicker }); }
     const l = propLight(p, theme); if (l && !lights.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1.8)) lights.push(l); }
+  yield* propFiles(placed, theme.id); yield* interactFiles(theme.id);
   const mods: EnvModule[] = []; undo.push(() => { for (const m of mods) m.dispose(); }); for (const make of [borderSteps, liquidSteps, (c: EnvCtx) => interactableSteps(c), gatesSteps, beamSteps, folkSteps]) { mods.push(yield* make(ctx)); yield; }
   // Orange auf Schneeblau druckt rosa: Feuerlicht dort zum Gelben ziehen
   if (theme.id === 'frostcrown') { const c = new THREE.Color(), y = new THREE.Color('#ffc23c'); lights.forEach((l, i) => { c.set(l.color); if (c.r <= c.b * 1.5) return; const color = `#${c.lerp(y, 0.6).getHexString()}`; if ('full' in l) l.color = color; /* wechselnde Lichter behalten ihre Kennung */ else lights[i] = { ...l, color }; }); }
@@ -70,7 +72,7 @@ function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environm
   engraveUniforms.uPaper.value.copy(theme.paper ? C(theme.paper) : PAPER); paperBy = theme.paper ? root : null;
   if (map.arena) u.uArena.value.set(map.arena.x, map.arena.z, map.arena.r, 0); else u.uArena.value.set(-1e4, -1e4, 1, 0);
   const ground = yield* groundSteps(map, field, theme, u, d.lights.skip, mats, d.tex.ground.texture, q.tier === 'high' ? 0.625 : 1.25, q.shadows); root.add(...ground.meshes); undo.push(() => ground.dispose()); yield;
-  mods.push(createGrass(ctx)); yield; mods.push(createWeather(ctx)); yield; mods.push(yield* propFieldSteps(ctx, placed)); yield; occluders.prepare();
+  mods.push(createGrass(ctx)); yield; mods.push(createWeather(ctx)); yield; yield* propFiles(placed, theme.id); /* samt Rändern */ mods.push(yield* propFieldSteps(ctx, placed)); yield; occluders.prepare();
   // Nur fürs Vorwärmen (warm.ts): einseitiger Schattenwerfer direkt nach dem Schattenstapel. Three.js legt die Schattenfassung je nach Vorgänger an, sonst entstünde diese erst unterwegs
   const primer = new THREE.Mesh(primerGeometry(['position', 'normal']), mats.get('ground')); primer.visible = false; primer.castShadow = q.shadows; root.add(primer);
   const shade = q.shadows ? null : yield* shadeMapSteps(map.w, map.h, placed, theme); u.uShadeMap.value = shade; u.uShadeK.value = shade ? 0.56 : 0;

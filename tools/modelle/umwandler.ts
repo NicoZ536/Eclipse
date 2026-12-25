@@ -1,0 +1,144 @@
+/** Der ganze Weg von der GLB zur Modelldatei. Aufruf: node tools/modelle/umwandeln.mjs angaben/<name>.json */
+import { Vector3 } from 'three';
+import { occlusionSteps } from '../../src/render/figures/core/occlusion';
+import { finishSteps } from '../../src/render/figures/core/tables';
+import { decodeModel, type Look } from '../../src/render/imported/format';
+import { checkSettings, type Axis, type Settings, type Vec3 } from './angaben';
+import { mixed, paint, toLab, type Painted } from './farben';
+import { readGlb, type Soup } from './glb';
+import { bind, bonesOf, held, loose, looseParts, matches, Solid, type Skinned, type Weights } from './gewichte';
+import { poseOf, toRest } from './haltung';
+import { boxHatching, figureHatching } from './linien';
+import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './netz';
+import { encodeModel } from './schreiben';
+import { stagesOf, type Stage } from './vereinfachen';
+import { templateOf, type Template } from './vorbild';
+
+export interface Report { bytes: number; points: number; /** nah, Spielansicht, fern */ triangles: Vec3; /** Dreiecke der Vorlage */ source: number; colors: string[]; bones: string[]; seconds: number }
+
+const AXIS: Record<Axis, Vec3> = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] };
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/** Dreht auf Blick +Z, bringt auf Größe und stellt auf den Boden */
+export function align(P: Float64Array, s: Settings, t: Template): void {
+  const z = AXIS[s.facing ?? '+z'], y = AXIS[s.up ?? '+y'], x = cross(y, z); if (!Math.hypot(...x)) throw new Error('`facing` und `up` liegen auf derselben Achse');
+  const map = (fn: (p: Vec3) => Vec3) => { for (let i = 0; i < P.length; i += 3) P.set(fn([P[i]!, P[i + 1]!, P[i + 2]!]), i); };
+  const along = (p: Vec3, a: Vec3) => p[0] * a[0] + p[1] * a[1] + p[2] * a[2]; map((p) => [along(p, x), along(p, y), along(p, z)]);
+  (s.rotate ?? []).forEach((deg, axis) => { const c = Math.cos((deg * Math.PI) / 180), n = Math.sin((deg * Math.PI) / 180), a = (axis + 1) % 3, b = (axis + 2) % 3; if (deg) map((p) => { const q = [...p] as Vec3; q[a] = p[a]! * c - p[b]! * n; q[b] = p[a]! * n + p[b]! * c; return q; }); });
+  const old = boxOf(t.geometry.getAttribute('position').array), center = s.center ?? (s.kind === 'figure' ? 'feet' : 'box'), figure = t.figure, floor = figure ? 0 : old.min[1];
+  if (center !== 'none' || s.height) { const b = boxOf(P), k = (s.height ?? old.max[1] - floor) / (b.max[1] - b.min[1]); map((p) => [p[0] * k, p[1] * k, p[2] * k]); }
+  if (center !== 'none') {
+    const b = boxOf(P); let from = [(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2], to = [(old.min[0] + old.max[0]) / 2, floor, (old.min[2] + old.max[2]) / 2];
+    if (center === 'feet' && figure) { from = [...feet(P, b.min[1], b.max[1]), 0]; from = [from[0]!, b.min[1], from[1]!]; const o = t.geometry.getAttribute('position').array, f = feet(o, 0, old.max[1]); to = [f[0], 0, f[1]]; }
+    map((p) => [p[0] - from[0]! + to[0]!, p[1] - from[1]! + to[1]!, p[2] - from[2]! + to[2]!]);
+  }
+  const [ox, oy, oz] = s.offset ?? [0, 0, 0]; map((p) => [p[0] + ox, p[1] + oy, p[2] + oz]);
+}
+/** Mitte des Kastens um alles, was im untersten Zwanzigstel steht */
+function feet(P: ArrayLike<number>, low: number, high: number): [number, number] {
+  const limit = low + (high - low) * 0.05, near: number[] = []; for (let i = 0; i < P.length; i += 3) if (P[i + 1]! <= limit) near.push(P[i]!, 0, P[i + 2]!);
+  const b = boxOf(near); return [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
+}
+
+export async function convert(glb: Uint8Array, settings: Settings): Promise<{ file: Uint8Array; report: Report }> {
+  const started = performance.now(), s = checkSettings(settings), template = await templateOf(s);
+  let soup: Soup = await readGlb(glb); const source = soup.material.length; align(soup.position, s, template);
+  // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
+  const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);
+  const { keep, ...mesh } = weld(soup.position, tall * 2e-5), kept: Soup = { ...soup, position: pickCorners(soup.position, keep, 3) as Float64Array, uv: pickCorners(soup.uv, keep, 2) as Float32Array, tone: pickCorners(soup.tone, keep, 3) as Float32Array, material: Uint16Array.from(keep, (f) => soup.material[f]!) };
+  const painted = paint(kept, mesh, s), figure = template.figure;
+  // Figuren an das vorhandene Skelett binden und in dessen Ruhehaltung bringen
+  let bound: (Weights & { solid: Solid }) | null = null, thick = new Map<number, number>();
+  if (figure) {
+    const g = template.geometry, old = { position: g.getAttribute('position').array, index: g.getAttribute('skinIndex').array, weight: g.getAttribute('skinWeight').array, count: g.getAttribute('position').count, faces: g.index!.array.slice(0, g.userData.body as number) };
+    const pose = poseOf(figure.rig, s.pose), bones = bonesOf(figure.rig, old, [...template.own, ...(s.without ?? [])], figure.tip); thick = new Map(bones.map((b) => [b.id, b.r]));
+    const posed = pose.joints ? bones.map((b) => { const j = pose.joints![b.id]!, end = b.b.map((v, k) => v - figure.rig.pos[b.id * 3 + k]!); return { ...b, a: j.posed.toArray() as Vec3, b: j.posed.clone().add(j.rest.clone().fromArray(end).applyQuaternion(j.turn)).toArray() as Vec3 }; }) : bones;
+    const parts = looseParts(mesh, posedOld(old, pose.joints), figure.rig.names);
+    bound = bind(mesh, figure.rig, posed, boneRules(mesh, painted, s, bones, parts), Math.max(0.018, tall / 120)); toRest(mesh.P, bound, pose.joints);
+  }
+  // Kopf und Gesicht vertragen weniger Vereinfachung als der übrige Körper
+  const head = figure && bound ? new Set(figure.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' ? [i] : []))) : null, weights = bound, fine = (v: number) => (head && weights && head.has(weights.index[v * 4]!) ? 1.6 : 0);
+  const glows = (l: number) => (painted.looks[l]!.glow ?? 0) > 0, dense: Stage = { T: mesh.T, label: painted.label }, size = Math.max(...boxOf(mesh.P).max.map((v, k) => v - boxOf(mesh.P).min[k]!));
+  const stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least }, glows, fine);
+  const solid = bound && !s.pose ? bound.solid : new Solid(mesh, Math.max(figure ? 0.018 : 0.006, size / 120));
+  const plain = finishMesh(mesh, stages, painted.looks, s, template, weights, solid, thick), file = encodeModel(plain);
+  const used = plain.head.bones ?? [], count = (l: Uint32Array) => l.length / 3;
+  return { file, report: { bytes: file.length, points: decodeModel(file.slice().buffer).n, triangles: [count(plain.near), count(plain.mid), count(plain.far)], source, colors: painted.looks.map((l) => hex(l.c)), bones: used, seconds: (performance.now() - started) / 1000 } };
+}
+const hex = (c: readonly number[]) => '#' + c.map((x) => Math.round(255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
+/** Werte je Ecke der Dreiecke `keep` */
+function pickCorners(list: Float64Array | Float32Array, keep: Uint32Array, size: number): Float64Array | Float32Array {
+  const step = size * 3, out = new (list.constructor as new (n: number) => Float64Array)(keep.length * step); keep.forEach((f, i) => out.set(list.subarray(f * step, (f + 1) * step), i * step)); return out;
+}
+/** Punkte des bisherigen Modells in der Haltung der GLB, jeder mit seinem Hauptknochen bewegt */
+function posedOld(old: Skinned, joints: ReturnType<typeof poseOf>['joints']): Skinned {
+  if (!joints) return old;
+  const position = new Float64Array(old.count * 3), v = new Vector3();
+  for (let i = 0; i < old.count; i++) { const j = joints[old.index[i * 4]!]!; v.fromArray(old.position, i * 3).sub(j.rest).applyQuaternion(j.turn).add(j.posed).toArray(position, i * 3); }
+  return { ...old, position };
+}
+/** Knochen, an die ein Punkt laut Angaben darf: Es zählt der Bereich eines anliegenden Dreiecks */
+function boneRules(mesh: Mesh, p: ReturnType<typeof paint>, s: Settings, bones: { id: number; name: string }[], parts: Int32Array): (v: number) => readonly number[] | null {
+  const lists = (s.areas ?? []).map((a, i) => { if (!a.bones) return null; const l = bones.filter((b) => a.bones!.some((q) => matches(q, b.name))).map((b) => b.id); if (!l.length) throw new Error(`Bereich ${i + 1}: Knochen ${a.bones.join(', ')} gibt es nicht`); return l; });
+  const of = new Int32Array(mesh.P.length / 3).fill(-1); mesh.T.forEach((v, i) => { const a = p.looks[p.label[(i / 3) | 0]!]!.area; if (a >= 0 && lists[a]) of[v] = a; });
+  // Waffen und bewegte Teile greifen nur, wo das bisherige Modell sie hat oder ein Bereich sie nennt
+  const firm = bones.filter((b) => !loose(b.name) && !held(b.name)).map((b) => b.id), single = new Map(bones.map((b) => [b.id, [b.id]]));
+  return (v) => (of[v]! >= 0 ? lists[of[v]!]! : single.get(parts[v]!) ?? firm);
+}
+
+/** Richtungen, die sich um weniger als 30° unterscheiden, teilen sich einen Punkt */
+const SAME = Math.cos((30 * Math.PI) / 180);
+/** Setzt die Punkte zusammen: getrennt, wo Farbe, Feld der Schraffur oder eine Kante wechselt */
+function finishMesh(mesh: Mesh, [near, mid, far]: [Stage, Stage, Stage], looks: Painted['looks'], s: Settings, t: Template, w: Weights | null, solid: Solid, thick: Map<number, number>) {
+  const figure = t.figure, body: Mesh = { P: mesh.P, T: near.T }, N = faceNormals(body), hatching = figure && w ? figureHatching(body, figure.rig, Int32Array.from({ length: mesh.P.length / 3 }, (_, v) => w.index[v * 4]!), (id) => thick.get(id) ?? 0) : boxHatching(body);
+  const crease = Math.cos(((s.crease ?? (figure ? 55 : 40)) * Math.PI) / 180), around: number[][] = Array.from({ length: mesh.P.length / 3 }, () => []); near.T.forEach((v, i) => around[v]!.push((i / 3) | 0));
+  /** Richtung an einer Ecke: alle Flächen dieses Punkts, die nicht zu stark abknicken */
+  const cornerNormal = (v: number, n: Vec3, faces: number[]): Vec3 => { const l = Math.hypot(...n) || 1, sum: Vec3 = [0, 0, 0]; for (const f of faces) { const m: Vec3 = [N[f * 3]!, N[f * 3 + 1]!, N[f * 3 + 2]!], k = Math.hypot(...m); if (k && (m[0] * n[0] + m[1] * n[1] + m[2] * n[2]) / (k * l) >= crease) for (let e = 0; e < 3; e++) sum[e]! += m[e]!; } const q = Math.hypot(...sum); return (q ? sum.map((e) => e / q) : n.map((e) => e / l)) as Vec3; };
+  const position: number[] = [], normal: number[] = [], look: number[] = [], point: number[] = [], shared = new Map<number, number[]>(), styles: Look[] = [], styleOf = new Map<string, number>();
+  const style = (label: number, chart: number, back: boolean) => { const { area: _, ...l } = looks[label]!, full: Look = { ...l, chart, ...(back ? { back } : {}), ...(s.kind === 'prop' ? {} : { angle: l.angle ?? hatching.charts[chart]!.angle }) }, key = JSON.stringify(full); let i = styleOf.get(key); if (i === undefined) { styleOf.set(key, (i = styles.length)); styles.push(full); } return i; };
+  const place = (v: number): Vec3 => [mesh.P[v * 3]!, mesh.P[v * 3 + 1]!, mesh.P[v * 3 + 2]!];
+  const add = (v: number, st: number, n: Vec3) => {
+    const key = v * 65536 + st, l = shared.get(key) ?? [];
+    for (const i of l) if (normal[i * 3]! * n[0] + normal[i * 3 + 1]! * n[1] + normal[i * 3 + 2]! * n[2] > SAME) return i;
+    const i = point.length; point.push(v); position.push(...place(v)); normal.push(...n); look.push(st); shared.set(key, [...l, i]);
+    return i;
+  };
+  /** Felder, die ein Punkt in dieser Farbe an der nahen Stufe hat */
+  const chartsAt = new Map<number, Set<number>>(), nearList = new Uint32Array(near.T.length);
+  for (let f = 0; f < near.T.length / 3; f++) {
+    const tri = [near.T[f * 3]!, near.T[f * 3 + 1]!, near.T[f * 3 + 2]!], chart = hatching.of[f]!, st = style(near.label[f]!, chart, hatching.back(chart, tri.map(place))), n: Vec3 = [N[f * 3]!, N[f * 3 + 1]!, N[f * 3 + 2]!];
+    tri.forEach((v, e) => {
+      nearList[f * 3 + e] = add(v, st, cornerNormal(v, n, around[v]!));
+      const key = v * 65536 + near.label[f]!, l = chartsAt.get(key); if (l) l.add(chart); else chartsAt.set(key, new Set([chart]));
+    });
+  }
+  /** Gröbere Stufen nehmen die Punkte der nahen, wo Farbe und Feld passen, und davon den mit der ähnlichsten Richtung */
+  const coarse = (g: Stage) => {
+    const m: Mesh = { P: mesh.P, T: g.T }, M = faceNormals(m), out = new Uint32Array(g.T.length), PN = pointNormals(m, M);
+    for (let f = 0; f < g.T.length / 3; f++) {
+      const tri = [g.T[f * 3]!, g.T[f * 3 + 1]!, g.T[f * 3 + 2]!], label = g.label[f]!, votes = new Map<number, number>();
+      for (const v of tri) for (const c of chartsAt.get(v * 65536 + label) ?? []) votes.set(c, (votes.get(c) ?? 0) + 1);
+      const chart = [...votes].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? 0, st = style(label, chart, hatching.back(chart, tri.map(place))), n: Vec3 = [M[f * 3]!, M[f * 3 + 1]!, M[f * 3 + 2]!], l = Math.hypot(...n) || 1;
+      tri.forEach((v, e) => {
+        let best = -1, high = 0.1; for (const i of shared.get(v * 65536 + st) ?? []) { const d = (normal[i * 3]! * n[0] + normal[i * 3 + 1]! * n[1] + normal[i * 3 + 2]! * n[2]) / l; if (d > high) { high = d; best = i; } }
+        if (best < 0) { const p: Vec3 = [PN[v * 3]!, PN[v * 3 + 1]!, PN[v * 3 + 2]!], ok = (p[0] * n[0] + p[1] * n[1] + p[2] * n[2]) / l > 0.35; best = add(v, st, ok ? p : (n.map((x) => x / l) as Vec3)); }
+        out[f * 3 + e] = best;
+      });
+    }
+    return out;
+  };
+  const midList = coarse(mid), farList = coarse(far), count = point.length; 
+  const P = Float64Array.from(position), Nf = Float32Array.from(normal), PN = pointNormals(body), radius = Float64Array.from({ length: count }, (_, i) => { const v = point[i]!; return solid.radius(place(v), [PN[v * 3]!, PN[v * 3 + 1]!, PN[v * 3 + 2]!]); });
+  // Verdeckung wie beim Backen der Baukasten-Modelle
+  const shade = new Float32Array(count).fill(1), on = Uint8Array.from({ length: count }, (_, i) => (styles[look[i]!]!.glow ? 0 : 1)), amount = figure ? 0.85 : s.kind === 'prop' ? 0.9 : 0;
+  if (amount) finishSteps(occlusionSteps(P, Int32Array.from(nearList), Float32Array.from(position), Nf, on, 0.4, 1, shade));
+  const lum = (c: readonly number[]) => 0.3 * c[0]! + 0.6 * c[1]! + 0.1 * c[2]!, tone = Float64Array.from({ length: count }, (_, i) => (1 - amount * (1 - shade[i]!)) * (s.kind === 'prop' ? 0.8 + Math.min(0.3, Math.sqrt(lum(styles[look[i]!]!.c)) * 0.36) : 1));
+  // Je Ort eine Helligkeit: die seiner hellsten Seite, sonst dunkelte die Unterseite einer Platte deren Oberseite ab
+  const lightest = new Map<number, number>(); point.forEach((v, i) => lightest.set(v, Math.max(lightest.get(v) ?? 0, tone[i]!))); point.forEach((v, i) => { tone[i] = lightest.get(v)!; });
+  const ids = w ? [...new Set(point.flatMap((v) => [0, 1, 2, 3].filter((k) => w.weight[v * 4 + k]! > 0).map((k) => w.index[v * 4 + k]!)))].sort((a, b) => a - b) : [], slot = new Map(ids.map((id, i) => [id, i]));
+  return {
+    head: { kind: s.kind, looks: styles, crease: Math.round(crease * 1e4) / 1e4, charts: hatching.charts, ...(figure ? { bones: ids.map((id) => figure.rig.names[id]!), rest: ids.flatMap((id) => [0, 1, 2].map((k) => figure.rig.pos[id * 3 + k]!)) } : {}), ...(s.flames ? { flames: s.flames } : {}) },
+    place: point, position: P, look: Uint16Array.from(look), shade: tone, thick: radius, near: nearList, mid: midList, far: farList,
+    ...(w ? { skinIndex: Uint8Array.from(point.flatMap((v) => [0, 1, 2, 3].map((k) => slot.get(w.index[v * 4 + k]!) ?? 0))), skinWeight: Float32Array.from(point.flatMap((v) => [0, 1, 2, 3].map((k) => w.weight[v * 4 + k]!))) } : {}),
+  };
+}

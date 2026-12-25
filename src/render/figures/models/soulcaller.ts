@@ -84,7 +84,7 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
 
   let style: StyleId = 'staff', tip = 0.74;
   if (w === 'totem') { style = 'totem'; s.weapon('R', (k) => { if (g.weapon) { s.at([0, 0, 0], [0, 0, 0], [1.2, 1, 1.2], () => wield(s, k, g.weapon!, g.weapon!.look.main, [0, PI / 2, 0], 1.08)); tip = 0.66; } else s.at([0, 0, 0], [0, 0, 0], [1.25, 1, 1.25], () => { tip = totem(s, k, wt, rags); }); }); }
-  else if (w === 'cursedbook') { style = 'focus'; s.at(rig.at('x_book'), [-0.62, 0, 0], 1.06 + wt * 0.02, () => (g.weapon ? wield(s, 'x_book', g.weapon, g.weapon.look.main, [-PI / 2, 0, 0]) : cursedBook(s, 'x_book', wt))); s.weapon('R', (k) => { tip = boneWand(s, k, wt); }); }
+  else if (w === 'cursedbook') { style = 'focus'; s.at(rig.at('x_book'), [-0.62, 0, 0], 1.06 + wt * 0.02, () => (g.weapon ? wield(s, 'x_book', g.weapon, g.weapon.look.main, [-PI / 2, 0, 0]) : s.keep(() => cursedBook(s, 'x_book', wt)))); s.weapon('R', (k) => { tip = boneWand(s, k, wt); }); }
   else s.weapon('R', (k) => { if (g.weapon) { s.at([0, 0, 0], [0, 0, 0], [1.3, 1, 1.3], () => wield(s, k, g.weapon!, g.weapon!.look.main, [0, PI / 2, 0], 1.08)); tip = 0.96; } else s.at([0, 0, 0], [0, 0, 0], [1.3, 1, 1.7], () => { tip = soulstaff(s, k, wt, rags); }); });
   const id = { hang: rig.id('x_hang'), fanL: rig.id('x_fanL'), fanR: rig.id('x_fanR'), soul: rig.id('x_soul0'), book: rig.has('x_book') ? rig.id('x_book') : -1, lay: style === 'staff' ? 2.3 : 0 };
   const hand: StanceOverride = style === 'staff' ? { R: [-0.74, -0.18, 0.42], dR: [-0.2, 0.82, -0.52] } : style === 'focus' ? { L: [0.14, -0.4, 0.62], dL: [0.1, 0.05, 1], R: [-0.34, -0.84, 0.3] } : { R: [-0.62, -0.46, 0.5], dR: [-0.16, 0.86, -0.42] };

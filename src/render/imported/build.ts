@@ -1,0 +1,175 @@
+/** Macht aus gelesenen Modelldateien gewöhnliche Netze: dieselben Felder, Materialien, Hüllen und Netzstufen wie bei Figuren, Gegenständen und Requisiten aus dem Baukasten. */
+import * as THREE from 'three';
+import { HULL, STIPPLE } from '../figures/core/material';
+import type { ThinOpts } from '../figures/core/lod';
+import type { Rig } from '../figures/core/rig';
+import { noise3, type Paint, type Sculpt, type Skin } from '../figures/core/sculpt';
+import type { Steps } from '../figures/core/tables';
+import { Geo, SURF } from '../geo/Geo';
+import { THICK_STEP, type Look, type MeshData } from './format';
+
+/** Netzstufe: 0 = nah, 1 = Spielansicht, 2 = fern */
+export type Level = 0 | 1 | 2;
+const byte = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 255);
+
+// ---------------------------------------------------------------- Figuren
+
+/** Felder aller Punkte, aus denen die Netzstufen schöpfen */
+interface Dressed {
+  position: Float32Array; color: Float32Array; hatch: Float32Array; mat: Uint8Array; skinIndex: Uint8Array;
+}
+
+/** Rückt das Netz an die Ruhelage des jetzigen Skeletts und färbt es ein. */
+function dress(d: MeshData, rig: Rig): Dressed {
+  const { n, looks } = d, names = d.bones ?? [], rest = d.rest ?? [];
+  const ids = names.map((name) => rig.id(name));
+  const shift = ids.flatMap((id, i) => [0, 1, 2].map((k) => rig.pos[id * 3 + k]! - rest[i * 3 + k]!));
+  const position = new Float32Array(d.position), color = new Float32Array(n * 3), hatch = new Float32Array(n * 3), mat = new Uint8Array(n * 4), skinIndex = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const look = looks[d.look[i]!]!, x = d.position[i * 3]!, y = d.position[i * 3 + 1]!, z = d.position[i * 3 + 2]!;
+    // dieselbe leise Fleckigkeit wie in Sculpt.dress
+    const tone = 1 + (look.noise ?? 0.1) * (noise3(x * 7 + 7, y * 7, z * 7) - 0.5) * 0.8;
+    for (let k = 0; k < 3; k++) color[i * 3 + k] = look.c[k]! * tone;
+    for (let k = 0; k < 4; k++) {
+      const weight = d.skinWeight[i * 4 + k]!, bone = d.skinIndex[i * 4 + k]!;
+      if (!weight) continue;
+      skinIndex[i * 4 + k] = ids[bone]!;
+      for (let a = 0; a < 3; a++) position[i * 3 + a]! += shift[bone * 3 + a]! * weight;
+    }
+    hatch[i * 3] = d.hatch[i * 2]!; hatch[i * 3 + 1] = d.hatch[i * 2 + 1]!; hatch[i * 3 + 2] = (look.angle ?? 1.36) + (look.stipple ? STIPPLE : 0);
+    mat[i * 4] = byte(look.metal ?? 0); mat[i * 4 + 1] = d.shade[i]!; mat[i * 4 + 2] = byte(look.glow ?? 0); mat[i * 4 + 3] = byte(look.tint ?? 0);
+  }
+  return { position, color, hatch, mat, skinIndex };
+}
+
+/** Über alle Punkte eines Orts gemittelte Richtung nach außen, aus den Flächen der Liste */
+function outward(list: Uint32Array, d: MeshData, a: Dressed): Float32Array {
+  const out = new Float32Array(d.places * 3), P = a.position;
+  for (let t = 0; t < list.length; t += 3) {
+    const i = list[t]! * 3, j = list[t + 1]! * 3, k = list[t + 2]! * 3;
+    const ux = P[j]! - P[i]!, uy = P[j + 1]! - P[i + 1]!, uz = P[j + 2]! - P[i + 2]!, vx = P[k]! - P[i]!, vy = P[k + 1]! - P[i + 1]!, vz = P[k + 2]! - P[i + 2]!;
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    for (let e = 0; e < 3; e++) { const s = d.place[list[t + e]!]! * 3; out[s]! += x; out[s + 1]! += y; out[s + 2]! += z; }
+  }
+  for (let s = 0; s < out.length; s += 3) { const l = Math.hypot(out[s]!, out[s + 1]!, out[s + 2]!) || 1; out[s]! /= l; out[s + 1]! /= l; out[s + 2]! /= l; }
+  return out;
+}
+
+/** Wie stark dünne Stellen aufgetragen werden (ThinOpts.swell): dieselbe Kurve wie in core/lod.ts */
+const swelling = (radius: number) => Math.min(1.5, Math.max(0.35, 1.7 - radius / 0.05));
+
+/** Ein Netz mit Körper und Tuschehülle. `swell` und `bare` wie in ThinOpts. */
+function stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: Pick<ThinOpts, 'swell' | 'bare'>): THREE.BufferGeometry {
+  const body = d.lists[level], hull = d.lists[hullLevel], radius = (v: number) => d.thick[v]! * THICK_STEP;
+  // Körperpunkte in der Reihenfolge ihres Auftretens, danach je Ort ein Hüllpunkt
+  const place = new Int32Array(d.n).fill(-1), source: number[] = [], index: number[] = [];
+  for (const v of body) { if (place[v]! < 0) { place[v] = source.length; source.push(v); } index.push(place[v]!); }
+  const bodyPoints = source.length, shell = new Int32Array(d.places).fill(-1);
+  const glows = (v: number) => (d.looks[d.look[v]!]!.glow ?? 0) > 0;
+  for (let t = 0; t < hull.length; t += 3) {
+    const tri = [hull[t]!, hull[t + 2]!, hull[t + 1]!]; // Hülle ist umgestülpt
+    if (tri.every(glows) || (o.bare && tri.every((v) => radius(v) < o.bare!))) continue;
+    for (const v of tri) { const s = d.place[v]!; if (shell[s]! < 0) { shell[s] = source.length; source.push(v); } index.push(shell[s]!); }
+  }
+  const n = source.length, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3), hatch = new Float32Array(n * 3), mat = new Uint8Array(n * 4), skinIndex = new Uint8Array(n * 4), skinWeight = new Float32Array(n * 4);
+  const out = outward(body, d, a), hullOut = hullLevel === level ? out : outward(hull, d, a);
+  for (let i = 0; i < n; i++) {
+    const v = source[i]!, s = d.place[v]! * 3, isHull = i >= bodyPoints, dir = isHull ? hullOut : out, push = o.swell ? o.swell * swelling(radius(v)) : 0;
+    for (let k = 0; k < 3; k++) {
+      position[i * 3 + k] = a.position[v * 3 + k]! + dir[s + k]! * push;
+      normal[i * 3 + k] = isHull ? dir[s + k]! : d.normal[v * 3 + k]!;
+      color[i * 3 + k] = a.color[v * 3 + k]!; hatch[i * 3 + k] = a.hatch[v * 3 + k]!;
+    }
+    if (isHull) hatch[i * 3 + 2] = HULL;
+    for (let k = 0; k < 4; k++) { mat[i * 4 + k] = a.mat[v * 4 + k]!; skinIndex[i * 4 + k] = a.skinIndex[v * 4 + k]!; skinWeight[i * 4 + k] = d.skinWeight[v * 4 + k]!; }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  g.setAttribute('hatchDir', new THREE.BufferAttribute(hatch, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(mat, 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(skinIndex, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(skinWeight, 4));
+  g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(index) : new Uint16Array(index), 1)); g.userData.body = body.length;
+  return g;
+}
+
+export interface FigureStages { near: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry }
+/** Alle drei Netze einer Figur an ihrem Skelett. Wirft, wenn der Figur ein Knochen fehlt. */
+export function* figureStages(d: MeshData, rig: Rig, mid: Pick<ThinOpts, 'swell' | 'bare'>, far: Pick<ThinOpts, 'swell' | 'bare'>): Steps<FigureStages> {
+  if (d.kind !== 'figure') throw new Error('Modelldatei: keine Figur');
+  const a = dress(d, rig); yield;
+  const nearMesh = stageMesh(d, a, 0, 1, {}); yield;
+  const midMesh = stageMesh(d, a, 1, 2, mid); yield;
+  return { near: nearMesh, mid: midMesh, far: stageMesh(d, a, 2, 2, far) };
+}
+
+/** Hängt an den Körper, was das Spiel selbst zeichnet (Waffe, Ausrüstung): Körper, Körper, Hülle, Hülle in einem Netz, also weiter ein Zeichenaufruf. */
+export function joinMeshes(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (!b.index?.count) return a;
+  const na = a.getAttribute('position').count, n = na + b.getAttribute('position').count, out = new THREE.BufferGeometry();
+  for (const [name, at] of Object.entries(a.attributes) as [string, THREE.BufferAttribute][]) {
+    const other = b.getAttribute(name) as THREE.BufferAttribute, joined = new (at.array.constructor as new (n: number) => THREE.TypedArray)(n * at.itemSize);
+    joined.set(at.array); joined.set(other.array, at.array.length);
+    out.setAttribute(name, new THREE.BufferAttribute(joined, at.itemSize, at.normalized));
+  }
+  const ia = a.index!.array, ib = b.index!.array, ba = a.userData.body as number, bb = b.userData.body as number, index = n > 65535 ? new Uint32Array(ia.length + ib.length) : new Uint16Array(ia.length + ib.length);
+  let at = 0;
+  const take = (list: ArrayLike<number>, from: number, to: number, add: number) => { for (let i = from; i < to; i++) index[at++] = list[i]! + add; };
+  take(ia, 0, ba, 0); take(ib, 0, bb, na); take(ia, ba, ia.length, 0); take(ib, bb, ib.length, na);
+  out.setIndex(new THREE.BufferAttribute(index, 1)); out.userData.body = ba + bb;
+  return out;
+}
+
+// ---------------------------------------------------------------- Gegenstände
+
+const hex = (c: Look['c']) => `#${new THREE.Color(...c).getHexString()}`;
+const paints = new WeakMap<MeshData, Paint[]>();
+function paintsOf(d: MeshData): Paint[] {
+  let list = paints.get(d);
+  if (!list) paints.set(d, (list = d.looks.map((l) => ({ c: hex(l.c), raw: true, metal: l.metal ?? 0, glow: l.glow ?? 0, tint: l.tint ?? 0, noise: l.noise ?? 0.1, stipple: !!l.stipple }))));
+  return list;
+}
+/** Zeichnet einen Gegenstand im Rahmen des Baukastens (Waffe in der Hand, Rüstungsteil am Körper). Normalen, Hülle und Netzstufen entstehen dort wie bei jedem anderen Teil. */
+export function drawItem(s: Sculpt, skin: Skin, d: MeshData): void {
+  s.later(() => {
+    const paint = paintsOf(d), list = d.lists[s.close ? 0 : 1], known = new Map<number, number>(), part = s.begin({ skin, noOcc: true, crease: 40 });
+    const at = (v: number) => {
+      let i = known.get(v);
+      if (i === undefined) {
+        const k = d.look[v]!, p = d.position;
+        known.set(v, (i = s.vert([p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!], paint[k]!, skin, 0, 0, (d.shade[v]! / 255) * 1.4, [d.hatch[v * 2]!, d.hatch[v * 2 + 1]!, d.looks[k]!.angle ?? 1.36])));
+      }
+      return i;
+    };
+    for (let t = 0; t < list.length; t += 3) s.tri(at(list[t]!), at(list[t + 1]!), at(list[t + 2]!));
+    s.end(part);
+  });
+}
+
+// ---------------------------------------------------------------- Requisiten
+
+/** Punkte einer Datei in das Netz einer Requisite übernehmen; `place` setzt Lage und Größe (Bodenstücke) */
+function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, number]) => [number, number, number] = (p) => p): void {
+  const known = new Map<number, number>();
+  for (const v of d.lists[level]) {
+    let i = known.get(v);
+    if (i === undefined) {
+      const look = d.looks[d.look[v]!]!, glow = look.glow ?? 0, p = place([d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!]);
+      known.set(v, (i = geo.pos.length / 3));
+      geo.pos.push(...p); geo.nor.push(d.normal[v * 3]!, d.normal[v * 3 + 1]!, d.normal[v * 3 + 2]!); geo.col.push(...look.c);
+      geo.tone.push(glow > 0.5 ? 1 : (d.shade[v]! / 255) * 1.4); geo.mat.push(glow, 0, look.surf ?? SURF.plain, look.surf === SURF.metal ? 0.6 : 0);
+      geo.mov.push(0, 0, 0, 0); geo.uv.push(d.hatch[v * 2]!, d.hatch[v * 2 + 1]!);
+    }
+    geo.idx.push(i);
+  }
+}
+/** Netz einer Requisite; `flame` zeichnet die Flammen des Baukastens dazu, damit Feuer sich weiter bewegt. */
+export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z: number, size: number) => void): THREE.BufferGeometry {
+  if (d.kind === 'figure') throw new Error('Modelldatei: Figur statt Requisite');
+  pour(geo, d, 0);
+  for (const f of d.flames ?? []) flame(...f);
+  return geo.build(false); // die Verdeckung steht schon in der Datei
+}
+/** Dasselbe Stück als Beute am Boden, auf `size` Meter gebracht und um seine Mitte gelegt */
+export function groundMesh(d: MeshData, seed: number, size: (width: number, height: number) => { k: number; slim: number }): THREE.BufferGeometry {
+  const box = new THREE.Box3().setFromArray(d.position), mid = box.getCenter(new THREE.Vector3()), span = box.getSize(new THREE.Vector3()), { k, slim } = size(span.x, span.y), geo = new Geo(seed);
+  pour(geo, d, 1, ([x, y, z]) => [(x - mid.x) * k * slim, (y - mid.y) * k, (z - mid.z) * k * slim]);
+  return geo.build(false);
+}
