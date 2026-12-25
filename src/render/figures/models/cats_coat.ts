@@ -2,6 +2,7 @@
  * Fellzeichnung der beiden Kater, Punkt für Punkt in der Ruhelage: 0 = Fellfarbe, 1 = Weiß. Beide Zeichnungen sind nicht spiegelbildlich, das macht die zwei aus.
  * +x ist die linke Seite des Tiers (im Bild rechts, wenn es einen ansieht). Kopfpunkte in Kopfmaß um die Schädelmitte, Körperpunkte in Metern.
  */
+import { clamp01 } from '../../../core/math';
 import { noise3 } from '../core/sculpt';
 
 export type Coat = (x: number, y: number, z: number) => number;
@@ -33,8 +34,8 @@ const wisp = (u: number, v: number, k: number) => { const a = Math.atan2(v, u), 
 const BIB = [[0.139, 0], [0.152, 0.0085], [0.168, 0.0175], [0.184, 0.0265], [0.202, 0.034], [0.22, 0.038], [0.236, 0.04], [0.265, 0.041]] as const;
 export const PAD_TOP = [[0.0215, -0.0275], [0.024, -0.0215], [0.027, -0.0165], [0.0305, -0.0118], [0.0345, -0.0086], [0.0385, -0.0076], [0.0425, -0.0076], [0.0465, -0.009], [0.0505, -0.012]] as const; const PAD_LIP = [[0.0215, -0.0235], [0.0255, -0.0256], [0.03, -0.0285], [0.04, -0.03]] as const, PAD_NOSE = [[-0.024, 0.0022], [-0.0175, 0.0044], [-0.0125, 0.0063], [-0.0076, 0.0086]] as const;
 /** Weißes Schnurrkissen und Kehle auf der Gesichtskarte */
-const PAD: Outline = [[0.08, -0.285], [0.083, -0.358], [0.11, -0.44], [0.15, -0.5], [0.22, -0.545], [0.36, -0.555], [0.46, -0.53], [0.56, -0.47], [0.625, -0.405], [0.6, -0.36], [0.532, -0.285], [0.358, -0.174], [0.25, -0.158], [0.184, -0.156], [0.12, -0.2]];
-const THROAT: Outline = [[-1.5, -1.8], [-1.3, -1.12], [-1.08, -0.93], [-0.84, -0.95], [-0.6, -1.06], [-0.42, -1.23], [-0.19, -1.3], [0.06, -1.32], [0.31, -1.25], [0.385, -1.06], [0.32, -0.86], [0.27, -0.69], [0.34, -0.625], [0.5, -0.65], [0.64, -0.76], [0.82, -0.89], [0.97, -0.96], [1.15, -0.88], [1.36, -0.75], [1.55, -0.57], [1.66, -0.45], [1.73, -0.51], [1.66, -0.73], [1.52, -0.89], [1.38, -1.04], [1.28, -1.24], [1.05, -1.42], [1.3, -1.8]];
+const PAD: Outline = [[0.125, -0.27], [0.125, -0.358], [0.135, -0.44], [0.15, -0.5], [0.22, -0.545], [0.33, -0.53], [0.42, -0.47], [0.54, -0.425], [0.62, -0.39], [0.6, -0.36], [0.532, -0.285], [0.358, -0.174], [0.25, -0.158], [0.184, -0.156], [0.12, -0.2]];
+const THROAT: Outline = [[-1.5, -1.8], [-1.3, -1.12], [-1.08, -0.93], [-0.84, -0.95], [-0.6, -1.06], [-0.42, -1.23], [-0.19, -1.3], [0.06, -1.32], [0.31, -1.25], [0.46, -1.13], [0.64, -1.02], [0.82, -0.95], [0.97, -0.96], [1.15, -0.88], [1.36, -0.75], [1.52, -0.55], [1.6, -0.34], [1.66, -0.1], [1.7, 0.1], [1.75, 0.05], [1.77, -0.2], [1.75, -0.5], [1.68, -0.73], [1.52, -0.89], [1.38, -1.04], [1.28, -1.24], [1.05, -1.42], [1.3, -1.8]];
 export const KUSCHEL: CatCoat = {
   // Schwarzes Gesicht; weiß ist nur das linke Schnurrkissen. Eine schwarze Linie am Mundwinkel trennt es von der Kehle, deren Weiß links bis hinter die Wange hochzieht
   head(x, y, z) {
@@ -42,7 +43,7 @@ export const KUSCHEL: CatCoat = {
     const nape = step(0.004, -0.05 - y + (x > 0 ? 0.2 : 0.05) * Math.max(0, 0.006 - z) + jag(x, y, z, 0.006)), back = step(0.2, a - 1.75); return Math.max(pad, throat * (1 - back) + nape * back);
   },
   body(x, y, z) {
-    const j = jag(x, y, z, 0.005), left = x > 0 ? Math.min(1, Math.max(0, (y - 0.195) / 0.03)) : 0, front = step(0.018, z - (y < 0.222 ? 0.107 - Math.max(0, 0.19 - y) * 0.3 : 0.107 + (y - 0.222) * 0.4) + 0.011 * left + j), bib = step(0.015, along(BIB, y) + 0.004 * left - Math.abs(x + 0.002) + j) * step(0.01, y - 0.138) * step(0.014, 0.231 + 0.45 * Math.max(0, Math.abs(x) - 0.018) * (x > 0 ? 1.5 : 1) - y + j * 0.5); // links reicht er weiter um den Hals
+    const j = jag(x, y, z, 0.005), left = x > 0 ? Math.min(1, Math.max(0, (y - 0.195) / 0.03)) : 0, front = step(0.018, z - (y < 0.222 ? 0.107 - Math.max(0, 0.19 - y) * 0.3 : 0.107 + (y - 0.222) * 0.4) + (0.011 + clamp01((y - 0.225) / 0.03) * 0.016) * left + j), bib = step(0.015, along(BIB, y) + 0.004 * left - Math.abs(x + 0.002) + j) * step(0.01, y - 0.138) * step(0.014, 0.231 + 0.45 * Math.max(0, Math.abs(x) - 0.018) * (x > 0 ? 3.4 : 1) - y + j * 0.5); // links reicht er weiter um den Hals
     const spot = step(0.35, 1 - ((x - 0.001) / 0.013) ** 2 - ((y - 0.146) / 0.0125) ** 2 + jag(x, y, z, 0.7)) * step(0.012, z - 0.108); // kleiner Fleck tiefer auf der Brust
     const groin = step(0.4, 1 - ((Math.abs(x) - 0.022) / 0.016) ** 2 - ((z + 0.085) / 0.028) ** 2 + jag(x, y, z, 1)) * step(0.01, 0.182 - y); return Math.max(bib * front, spot, groin * 0.9);
   },
@@ -67,8 +68,8 @@ export const GIZMO: CatCoat = {
   },
   body(x, y, z) {
     const j = jag(x, y, z, 0.009), neck = Math.max(0, y - 0.24), side = Math.abs(x), chest = step(0.022, z - (x < 0 ? 0.13 : 0.126) - neck * (x < 0 ? 0.15 : 0.4) + j - Math.max(0, side - 0.03) * (x < 0 ? 0.6 : 0.25));
-    // Dunkler Zipfel: rechts breit vom Hals bis an die Brust, links schmaler
-    const lap = x < 0 ? step(0.3, 1 - ((x + 0.068) / 0.036) ** 2 - ((y - 0.237) / 0.056) ** 2 + j * 14) : step(0.3, 1 - ((x - 0.07) / 0.03) ** 2 - ((y - 0.25) / 0.05) ** 2 + j * 14); const belly = step(0.02, 0.148 - y + j - Math.max(0, side - 0.03) * 1.6); const flank = x < 0.004 ? step(0.3, 1 - ((x + 0.045) / 0.036) ** 2 - ((z + 0.028) / 0.026) ** 2 + j * 10) : 0; // rechts greift ein dunkler Fleck auf den Bauch über
+    // Dunkler Zipfel: rechts breit am Hals, vorn bleibt die Brust weiß, links schmaler
+    const lap = x < 0 ? step(0.3, 1 - ((x + 0.075) / 0.036) ** 2 - ((y - 0.232) / 0.056) ** 2 + j * 14) * step(0.02, 0.112 - z + j) : step(0.3, 1 - ((x - 0.07) / 0.03) ** 2 - ((y - 0.25) / 0.05) ** 2 + j * 14); const belly = step(0.02, 0.148 - y + j - Math.max(0, side - 0.03) * 1.6); const flank = x < 0.004 ? step(0.3, 1 - ((x + 0.045) / 0.036) ** 2 - ((z + 0.028) / 0.026) ** 2 + j * 10) : 0; // rechts greift ein dunkler Fleck auf den Bauch über
     return Math.max(chest * (1 - lap), belly * (1 - flank), plume(x, y, z, tuft(x, y, z, 0.014)));
   },
   // Weiße Vorderbeine, am rechten innen ein dunkler Streifen von der Achsel bis über die Pfote

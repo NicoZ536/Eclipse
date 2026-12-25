@@ -78,7 +78,7 @@ float figFur(vec2 p) {
 // Kante zwischen dunklem und weißem Fell: Aus dem weichen Verlauf der Netzpunkte werden Haarspitzen, die im Haarstrich ineinandergreifen
 vec3 figPelt(vec3 now) {
   const vec3 pale = vec3(.888, .871, .831); float w = vPelt; if (w < .015 || w > .985) return now; vec2 p = vEngPos.xy; float q = fwidth(p.y), c = p.y + .0012 * sin(p.x * 45. + p.y * 30.);
-  float n = (fn3(vec3(p.x * 30., c * 380., 4.)) - .5) * .8 * smoothstep(1., .4, q * 380.) + (fn3(vec3(p.x * 55. + 3., c * 1000., 7.)) - .5) * 1. * smoothstep(1., .4, q * 1000.) + (fn3(vec3(p.x * 90. + 8., c * 2300., 2.)) - .5) * .7 * smoothstep(1., .4, q * 2300.);
+  float n = (fn3(vec3(p.x * 30., c * 380., 4.)) - .5) * .4 * smoothstep(1., .4, q * 380.) + (fn3(vec3(p.x * 55. + 3., c * 1000., 7.)) - .5) * .8 * smoothstep(1., .4, q * 1000.) + (fn3(vec3(p.x * 90. + 8., c * 2300., 2.)) - .5) * .7 * smoothstep(1., .4, q * 2300.);
   float soft = max(.14, fwidth(w)), e = smoothstep(.5 - soft, .5 + soft, w + n * smoothstep(0., .2, w) * smoothstep(1., .8, w));
   vec3 dark = mix(max((now - pale * w) / (1. - w), uPelt * .8), uPelt, smoothstep(.25, .55, w)), light = mix(pale, clamp((now - uPelt * (1. - w)) / w, 0., 1.), smoothstep(.45, .75, w));
   return mix(dark, light, e);
@@ -111,7 +111,7 @@ float figInk(float tone, float lt) { return vStip > 2.5 ? 0. : vStip > .5 ? figD
       // Tonwerte für den Stich: gebackene Verschattung wird Schraffur, Metall bekommt harte Glanzbänder aus Papierweiß
       vec3 fN = normalize(vNormal), fV = normalize(vViewPosition), upV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
       diffuseColor.rgb *= 1. - .8 * vMatl.z; // Leuchtendes trägt seine Farbe über die Emission, sonst bleicht es aus
-      if (vStip > 2.5) { float fu = figFur(vEngPos.xy); diffuseColor.rgb *= 1. + fu * mix(2., .55, smoothstep(.015, .12, dot(diffuseColor.rgb, vec3(.3, .59, .11)))); diffuseColor.rgb += vec3(.037, .037, .041) * smoothstep(.15, .9, dot(fN, upV)) * clamp(.7 + 1.6 * fu, 0., 1.6); } // dunkles Fell glänzt oben grau
+      if (vStip > 2.5) { float fu = figFur(vEngPos.xy); diffuseColor.rgb *= 1. + fu * mix(2., .55, smoothstep(.015, .12, dot(diffuseColor.rgb, vec3(.3, .59, .11)))); diffuseColor.rgb += vec3(.02, .02, .022) * smoothstep(.15, .9, dot(fN, upV)) * clamp(.7 + 1.6 * fu, 0., 1.6); } // dunkles Fell glänzt oben grau
       vec3 alb0 = diffuseColor.rgb; float ry = dot(reflect(-fV, fN), upV), band = smoothstep(.12, .5, ry) * (1. - .75 * smoothstep(.72, .92, ry)) + .8 * smoothstep(.95, .985, ry);
       float form = vMatl.y * 1.4 * mix(1., .62 + 1.0 * band, vMatl.x * (.75 - .45 * vSmall));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * (.5 - .3 * vSmall)); // klein im Bild: ruhige Fläche statt Flecken
@@ -121,7 +121,7 @@ float figInk(float tone, float lt) { return vStip > 2.5 ? 0. : vStip > .5 ? figD
       float stepped = mix(mix(.20, .42, sDeep), mix(.68, .98, sLit), sHalf);
       stepped = mix(stepped, mix(mix(.40, .62, sDeep), mix(.90, 1.16, sLit), sHalf), vSmall); // klein im Bild: Die Kamera sieht fast nur Schattenseiten und die Kontur frisst den Rand, also hellere Flächen, gleiche Stufen
       diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, 1. + .12 * vSmall);
-      diffuseColor.rgb *= mix(mix(mix(vec3(.60, .55, .92), vec3(.74, .69, .98), sDeep), vec3(1.), sHalf), vec3(1.), .35 * vSmall);
+      diffuseColor.rgb *= mix(mix(mix(vec3(.60, .55, .92), vec3(.74, .69, .98), sDeep), vec3(1.), sHalf), vec3(1.), max(.35 * vSmall, step(2.5, vStip) * .72)); // Fell behält auch im Schatten seinen Ton, die Lasur legt sich nur als Hauch darüber
       vec3 hue = light0 / max(dot(light0, vec3(.3, .59, .11)), .02);
       reflectedLight.directDiffuse = vec3(0.); reflectedLight.indirectDiffuse = diffuseColor.rgb * stepped * mix(vec3(1.), hue, .35);`)
     .replace('#include <opaque_fragment>', /* glsl */ `
