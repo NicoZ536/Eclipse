@@ -6,11 +6,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { FACE, LINES, MIDDLE, NAMES, PRINTS } from '../../src/data/keepsake.ts';
+import { FACE, LINES, MIDDLE, NAMES, PRINTS, RIM } from '../../src/data/keepsake.ts';
 
 const [dir, font] = process.argv.slice(2), root = fileURLToPath(new URL('../..', import.meta.url)), SIZE = 2304, px = (m) => (m / FACE.w) * SIZE, HIGH = Math.round(px(FACE.h)), X = SIZE / 2, Y = HIGH / 2;
 const uri = (f, type) => `data:${type};base64,${readFileSync(f).toString('base64')}`;
-const prints = PRINTS.map((p, i) => { const s = px(0.0145), low = px(0.05); return `<div class="p" style="left:${px(p.x - p.w / 2) + X}px;top:${Y - px(p.y + p.h / 2)}px;width:${px(p.w)}px;height:${px(p.h)}px;transform:rotate(${-p.turn}rad)">
+const prints = PRINTS.map((p, i) => { const s = px(0.0145), low = px(RIM); return `<div class="p" style="left:${px(p.x - p.w / 2) + X}px;top:${Y - px(p.y + p.h / 2)}px;width:${px(p.w)}px;height:${px(p.h)}px;transform:rotate(${-p.turn}rad)">
  <div class="shade"></div><div class="paper" style="filter:url(#rag${i})"><div class="tone"></div><div class="wear" style="background-position:${i * 137}px ${i * 71}px"></div></div>
  <div class="photo" style="left:${s}px;right:${s}px;top:${s}px;bottom:${low}px;background-image:url(${uri(`${dir}/${p.id}.png`, 'image/png')})"></div></div>
  <svg width="0" height="0"><filter id="rag${i}" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="${i + 3}"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></svg>`; }).join('');

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BTN, type Interactable } from '../src/contracts/sim';
 import { hypot } from '../src/core/math';
-import { FACE, KEEPSAKE_TEXT, LINES, NAMES, PRINTS } from '../src/data/keepsake';
+import { FACE, KEEPSAKE_TEXT, LINES, NAMES, PRINTS, takenText } from '../src/data/keepsake';
 import type { World } from '../src/sim/World';
 import { InteractableHandlers } from '../src/sim/registry';
 import { isFree } from '../src/sim/movement';
@@ -42,6 +42,10 @@ describe('Holzschild', () => {
   it('trägt genau diesen Text', () => {
     expect(LINES.map((l) => l.text)).toEqual(['In liebevollem Gedenken', 'an meine beiden Kindheitskater.', 'Ich vermisse euch']); expect(NAMES.map((n) => [n.name, n.life])).toEqual([['Kuschel', "* 25.03.'09 - † 02.10.'26"], ['Gizmo', "* 25.03.'09 - † 05.12.'26"]]); expect(KEEPSAKE_TEXT).toContain('In liebevollem Gedenken an meine beiden Kindheitskater. Ich vermisse euch');
     expect(PRINTS).toHaveLength(6); for (const p of PRINTS) { expect(Math.abs(p.x) + p.w / 2).toBeLessThan(FACE.w / 2); expect(Math.abs(p.y) + p.h / 2).toBeLessThan(FACE.h / 2); }
+  });
+  it('schreibt die Aufnahmezeit mit ausgeschriebenem Monat', () => {
+    expect([takenText({ taken: [2015, 3] }), takenText({ taken: [2019, 12] }), takenText({})]).toEqual(['März 2015', 'Dezember 2019', '']);
+    for (const { id, taken } of PRINTS) if (taken) { expect(taken[0], id).toBeGreaterThanOrEqual(2009); expect(taken[0], id).toBeLessThanOrEqual(2026); expect(Number.isInteger(taken[1]) && taken[1] >= 1 && taken[1] <= 12, id).toBe(true); }
   });
   it.each(['schild', ...PRINTS.map((p) => `bild_${p.id}`)])('%s.webp enthält keine Angaben zur Aufnahme und bleibt klein', (name) => {
     const f = readFileSync(new URL(`../public/andenken/${name}.webp`, import.meta.url)); expect(f.length).toBeLessThan(name === 'schild' ? 420_000 : 200_000); expect(f.toString('latin1', 0, 4)).toBe('RIFF'); const parts: string[] = []; for (let o = 12; o + 8 <= f.length;) { const n = f.readUInt32LE(o + 4); parts.push(f.toString('latin1', o, o + 4)); o += 8 + n + (n & 1); } for (const k of ['EXIF', 'XMP ']) expect(parts).not.toContain(k);

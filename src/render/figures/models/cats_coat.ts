@@ -15,7 +15,9 @@ function along(k: readonly (readonly [number, number])[], y: number): number { i
 
 // ---------------------------------------------------------------- Kuschel
 /** Halbe Breite des Latzes: oben bis an beide Kieferwinkel, unten spitz */
-const BIB = [[0.173, 0], [0.186, 0.011], [0.202, 0.023], [0.222, 0.034], [0.24, 0.042], [0.265, 0.048], [0.29, 0.054]] as const;
+const BIB = [[0.158, 0], [0.17, 0.0075], [0.184, 0.0155], [0.202, 0.026], [0.222, 0.034], [0.24, 0.04], [0.265, 0.042], [0.29, 0.042]] as const;
+/** Abstand vom Kiefer: Hinter ihm zieht das Weiß als spitzes Band bis unter die Ohren, m */
+const behindJaw = (x: number, y: number, z: number) => { const a = x / 0.049, b = (y - 0.275) / 0.044, c = (z - 0.176) / 0.047, k = Math.sqrt(a * a + b * b + c * c); return (k - 1) * 0.047; };
 /** Weißes Schnurrkissen: Oberkante und Unterkante [z, y], Rand zur Nase [y, x] */
 export const PAD_TOP = [[0.0215, -0.0275], [0.024, -0.0215], [0.027, -0.0165], [0.0305, -0.0118], [0.0345, -0.0086], [0.0385, -0.0076], [0.0425, -0.0082], [0.0465, -0.0104], [0.0505, -0.0145]] as const; const PAD_LIP = [[0.0215, -0.0235], [0.0255, -0.0256], [0.03, -0.0285], [0.04, -0.03]] as const, PAD_NOSE = [[-0.024, 0.0022], [-0.0175, 0.0044], [-0.0125, 0.0063], [-0.0076, 0.0086]] as const;
 export const KUSCHEL: CatCoat = {
@@ -23,14 +25,15 @@ export const KUSCHEL: CatCoat = {
   head(x, y, z) {
     // Das ganze linke Schnurrkissen: Es setzt unter der Nase an, wölbt sich daneben bis auf Nasenhöhe und endet schon vor dem Auge
     if (z > 0.0185) { const j = (noise3(x * 330 + 3, y * 330, z * 210) - 0.5) * 0.0038 + jag(x, y, z, 0.002); return step(0.0022, along(PAD_TOP, z) - y + j) * step(0.0022, x - along(PAD_NOSE, y) + j * 0.12) * step(0.0022, y - along(PAD_LIP, z) + j * 0.6); }
-    return step(0.004, -0.031 - y + jag(x, y, z, 0.008)) * step(0.008, 0.036 - Math.abs(x)); // Kehle
+    return step(0.004, -0.029 - y - Math.max(0, z) * 0.35 + jag(x, y, z, 0.006)); // Kehle
   },
   body(x, y, z) {
-    const mid = y < 0.222 ? 0.118 : 0.107 + (y - 0.222) * 0.86, up = Math.max(0, y - 0.25), front = step(0.012, z - mid - 0.012 + up * (x < 0 ? 1.1 : 0.85) + jag(x, y, z, 0.012)), bib = step(0.005, along(BIB, y) + up * (x < 0 ? 0.5 : 0.4) - Math.abs(x + 0.002) + jag(x, y, z, 0.013)) * step(0.004, y - 0.172);
+    const j = jag(x, y, z, 0.013), front = step(0.01, z - (y < 0.222 ? 0.122 : 0.122 + (y - 0.222) * 0.5) + j), bib = step(0.005, along(BIB, y) - Math.abs(x + 0.002) + j) * step(0.004, y - 0.157) * step(0.006, 0.262 - y + j);
+    const collar = step(0.006, Math.min(0.015, (0.281 + (x < 0 ? 0.003 : 0) - y) * 0.55) - behindJaw(x, y, z) + j * 0.7);
     const spot = step(0.35, 1 - ((x - 0.001) / 0.013) ** 2 - ((y - 0.146) / 0.0125) ** 2 + jag(x, y, z, 0.7)) * step(0.012, z - 0.108); // kleiner Fleck tiefer auf der Brust
-    const groin = step(0.4, 1 - ((Math.abs(x) - 0.022) / 0.016) ** 2 - ((z + 0.085) / 0.028) ** 2 + jag(x, y, z, 1)) * step(0.01, 0.182 - y); return Math.max(bib * front, spot, groin * 0.9);
+    const groin = step(0.4, 1 - ((Math.abs(x) - 0.022) / 0.016) ** 2 - ((z + 0.085) / 0.028) ** 2 + jag(x, y, z, 1)) * step(0.01, 0.182 - y); return Math.max(bib * front, collar, spot, groin * 0.9);
   },
-  front: (x, y, z) => step(0.006, 0.043 - y + jag(x, y, z, 0.012)), // nur die Pfoten
+  front: (x, y, z) => step(0.006, 0.027 - y + jag(x, y, z, 0.012)), // nur die Pfoten
   back: (x, y, z) => step(0.008, 0.03 - y + jag(x, y, z, 0.016)), // hinten bis zum Sprunggelenk
   padL: () => 0, padR: () => 0, chin: () => 0,
 };

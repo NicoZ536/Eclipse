@@ -25,6 +25,8 @@ export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: Figure
 export const figureCorona = { value: new THREE.Color('#ffd58a') };
 /** Versatz des Linienwinkels, der eine Fläche als punktiert kennzeichnet (Haut, Fell, Stein) */
 export const STIPPLE = 10;
+/** … und als feines Haar: im ganzen Bild nur wenige Punkte breit, eine Tuschekontur würde es zudecken */
+export const HAIR = 20;
 /** Vektor hatchDir.z der Hüllvertices */
 export const HULL = -9;
 
@@ -41,7 +43,7 @@ float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
 
 function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boolean, cut: boolean) {
   s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD)
-    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vStip = step(5., hatchDir.z); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
+    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vStip = step(5., hatchDir.z) + step(15., hatchDir.z); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
     .replace('vEngDir = hatchDir;', 'vEngDir = vec3(cos(hatchDir.z), sin(hatchDir.z), 0.);')
     .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
       vSmall = smoothstep(190., 45., projectionMatrix[1][1] * uFigRes.y * .5 / gl_Position.w); // Pixel je Meter: klein im Bild → weniger, breitere Linien
@@ -108,7 +110,8 @@ float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1.
       cor *= smoothstep(1.5, 5., fwidth(rimE) / max(length(fwidth(vRest)), 1e-5)) * smoothstep(.22, .4, abs(vEngDir.y)); // nur an gewölbten Kanten; längs schraffiertes Tuch und Haar bekommen keine Goldbänder
       outgoingLight = mix(outgoingLight, uCorona * 1.02, cor * .85 * uCoronaK);
       outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);
-      #include <opaque_fragment>`);
+      #include <opaque_fragment>
+      if (vStip > 1.5) gl_FragColor.a = 64.; // Kennung für den Kantenpass (post.ts): keine Kontur`);
 }
 
 /** Fertige Shadertexte je Fassung: Jede Figur hat ihr eigenes Material, das Zusammensetzen lohnt nur einmal */

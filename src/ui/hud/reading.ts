@@ -2,7 +2,7 @@
  * Beim Lesen des Holzschilds: eine unsichtbare Fläche über dem ganzen Bild. Tippen neben die Bilder führt zurück, Vorleseprogramme bekommen den Text.
  * Wer auf ein Bild tippt, nimmt es ab: Es löst sich von genau der Stelle, an der es hängt, und kommt nah heran. Auf dem Schild bleibt solange eine leere Stelle (`closeUp.print`).
  */
-import { KEEPSAKE_TEXT, PRINTS, SIGN, printFile, type Print } from '../../data/keepsake';
+import { KEEPSAKE_TEXT, PRINTS, RIM, SIGN, printFile, takenText, type Print } from '../../data/keepsake';
 import { closeUp } from '../../render/closeup';
 import type { Ui } from '../core/ctx';
 import { h, setFlag, setStyle, setText } from '../core/dom';
@@ -17,7 +17,7 @@ const ease = (k: number) => k * k * (3 - 2 * k), lerp = (a: number, b: number, k
 interface Place { x: number; y: number; w: number; /** rad, im Uhrzeigersinn */ turn: number }
 
 export class Reading {
-  private word = h('span.rd-back'); private hint = h('p.rd-hint', 'Tippe auf ein Bild, um es abzunehmen'); private photo = h('img.rd-photo', { alt: '', draggable: 'false' }) as HTMLImageElement; private shade = h('div.rd-shade');
+  private word = h('span.rd-back'); private hint = h('p.rd-hint', 'Tippe auf ein Bild, um es abzunehmen'); private picture = h('img', { alt: '', draggable: 'false' }) as HTMLImageElement; private taken = h('span.rd-taken'); private photo = h('div.rd-photo', this.picture, this.taken); private shade = h('div.rd-shade');
   private back = h('button.rd-all', { type: 'button', onclick: () => this.leave() }); private picks = PRINTS.map((_, i) => h('button.rd-pick', { type: 'button', 'aria-label': `Bild ${i + 1} von ${PRINTS.length} abnehmen`, onclick: () => void this.take(i) }));
   private el = h('div.reading', this.back, ...this.picks, this.hint, this.shade, this.photo, this.word);
   private on = false; /** abgenommenes Bild oder -1 */ private held = -1; private wish = -1; private k = 0; private hanging = false; private alpha = 1; private readonly home: Place = { x: 0, y: 0, w: 1, turn: 0 }; private readonly corner: Point[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, visible: false }));
@@ -25,7 +25,7 @@ export class Reading {
 
   show(on: boolean) {
     if (on === this.on) return; this.on = on; setFlag(this.el, 'on', on); if (!on) return;
-    this.reset(); this.label(); setFlag(this.el, 'tried', false); for (const p of PRINTS) new Image().src = printFile(p.id); // liegen bereit, bis jemand eines antippt
+    this.reset(); this.label(); setFlag(this.el, 'tried', false); void document.fonts?.load("1em 'Caveat Brush'"); for (const p of PRINTS) new Image().src = printFile(p.id); // liegen bereit, bis jemand eines antippt
   }
   /** Je Bild, solange gelesen wird oder ein Bild noch unterwegs ist */
   frame(cam: Projector, sign: { x: number; z: number; rot: number } | undefined, w: number, hgt: number, dt: number) {
@@ -34,7 +34,7 @@ export class Reading {
     if (this.held < 0) return; if (!this.on) { this.alpha -= dt * GONE; if (this.alpha <= 0) return this.reset(); }
     this.k = Math.min(1, Math.max(0, this.k + (this.hanging ? -dt / HANG : dt / TAKE))); if (this.hanging && this.k === 0) return this.reset();
     const p = PRINTS[this.held]!, a = this.place(cam, sign, p), ratio = p.h / p.w, k = ease(this.k), arc = Math.sin(Math.PI * this.k), big = Math.min(w * WIDE, (hgt * HIGH) / ratio), W = lerp(a.w, big, k), cx = lerp(a.x, w / 2, k), cy = lerp(a.y, hgt * 0.47, k) - arc * hgt * 0.03;
-    setStyle(this.photo, 'width', `${big.toFixed(1)}px`); setStyle(this.photo, 'height', `${(big * ratio).toFixed(1)}px`); setStyle(this.photo, 'opacity', this.alpha.toFixed(3)); setStyle(this.shade, 'opacity', (0.55 * k * this.alpha).toFixed(3));
+    setStyle(this.photo, 'width', `${big.toFixed(1)}px`); setStyle(this.photo, 'height', `${(big * ratio).toFixed(1)}px`); setStyle(this.photo, 'opacity', this.alpha.toFixed(3)); const rim = (big * RIM) / p.w; setStyle(this.taken, 'height', `${rim.toFixed(1)}px`); setStyle(this.taken, 'fontSize', `${(rim * 0.62).toFixed(1)}px`); setStyle(this.taken, 'opacity', Math.max(0, k * 2 - 1).toFixed(3)); setStyle(this.shade, 'opacity', (0.55 * k * this.alpha).toFixed(3));
     // Unterwegs kippt es ein wenig, wie ein Blatt in der Hand
     setStyle(this.photo, 'transform', `translate(${(cx - big / 2).toFixed(1)}px,${(cy - (big * ratio) / 2).toFixed(1)}px) perspective(900px) rotateX(${(arc * 14).toFixed(2)}deg) rotateY(${(arc * (a.x < w / 2 ? -11 : 11)).toFixed(2)}deg) rotate(${lerp(a.turn, a.turn * -0.3, k).toFixed(4)}rad) scale(${(W / big).toFixed(4)})`);
   }
@@ -47,7 +47,7 @@ export class Reading {
     o.x = (q[0]!.x + q[1]!.x + q[2]!.x + q[3]!.x) / 4; o.y = (q[0]!.y + q[1]!.y + q[2]!.y + q[3]!.y) / 4; const dx = q[1]!.x - q[0]!.x + q[3]!.x - q[2]!.x, dy = q[1]!.y - q[0]!.y + q[3]!.y - q[2]!.y; o.w = Math.max(1, Math.hypot(dx, dy) / 2); o.turn = Math.atan2(dy, dx); return o;
   }
   private async take(i: number) {
-    if (this.held >= 0 || !this.on) return; this.wish = i; this.photo.src = printFile(PRINTS[i]!.id); setStyle(this.photo, 'opacity', '0'); try { await this.photo.decode(); } catch { if (this.wish === i) this.ui.audio.ui('error'); return; }
+    if (this.held >= 0 || !this.on) return; this.wish = i; this.picture.src = printFile(PRINTS[i]!.id); setText(this.taken, takenText(PRINTS[i]!)); setStyle(this.photo, 'opacity', '0'); try { await this.picture.decode(); } catch { if (this.wish === i) this.ui.audio.ui('error'); return; }
     if (this.wish !== i || !this.on || this.held >= 0) return; this.held = i; closeUp.print = i; this.k = 0; this.alpha = 1; this.hanging = false; setFlag(this.el, 'held', true); setFlag(this.el, 'tried', true); this.label(); this.ui.audio.ui('ui_map_slip'); this.back.focus({ preventScroll: true });
   }
   private hang() { if (this.hanging) return; this.hanging = true; this.ui.audio.ui('ui_pick'); }

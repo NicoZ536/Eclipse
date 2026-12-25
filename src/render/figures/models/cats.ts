@@ -19,8 +19,8 @@ export interface CatBuild {
   /** Unterwolle: Höhe der Zotteln in m, 0 = glatt */ fluff: number; fangs: boolean; /** Farbe der Maullinie, des Nasenrückens */ lip: string; bridge: string | null; iris: string; rim: string; /** Pupille: halbe Breite */ pupil: number; size: number; /** wie stark die Form im Fell hell und dunkel absetzt */ relief: number; /** Farbe der Ballen */ sole: string;
 }
 export const BUILD: Record<'kuschel' | 'gizmo', CatBuild> = {
-  kuschel: { key: 'npc_cat_kuschel', coat: KUSCHEL, fur: '#35323f', white: '#efe9dd', ear: '#6d5757', nose: '#4a434e', trunk: [[0.197, 0.05, 0.048, 0.058, 0.082], [0.196, 0.106, 0.041, 0.05, 0.046], [0.209, -0.03, 0.042, 0.045, 0.085], [0.202, -0.1, 0.0505, 0.0475, 0.057, 0.42], [0.19, -0.01, 0.036, 0.042, 0.075]],
-    neck: 1.22, leg: 1, thigh: 1, paw: 1, tail: 0.95, head: 1.05, skull: { W: 0.044, nose: -0.0158, crown: 0.0395, jowl: 1.06, cheek: 0.0065, chin: 0.0024, broad: 1.14, temple: 1, form: { brow: [[0.0135, 0.0154], [0.0239, 0.0238, 0.0273]], stop: [0.0011, 0.0312, 0.0082], tip: [-0.0026, 0.0462, 0.007], top: [-0.0032, 0.0325], snout: [0.0362, 0.0245] } }, earRound: 0.45, earZ: [0.009, -0.009, 0.013], eye: { x: 0.0166, y: 0.0018, a: 0.0079, b: 0.0068, r: 0.0091, z: 0.0252, out: 0.42 }, ear3: [0.0182, 0.0405, 0.0432, 0.018, 0.0465, 0.0605], fluff: 0, fangs: true, lip: '#68606c', bridge: null, iris: '#bccf6c', rim: '#17131c', pupil: 0.0044, size: 2.25, relief: 0.85, sole: '#4c4046' },
+  kuschel: { key: 'npc_cat_kuschel', coat: KUSCHEL, fur: '#2f2d34', white: '#f3efe6', ear: '#6d5757', nose: '#4a434e', trunk: [[0.197, 0.05, 0.048, 0.058, 0.082], [0.196, 0.106, 0.041, 0.05, 0.046], [0.209, -0.03, 0.042, 0.045, 0.085], [0.202, -0.1, 0.0505, 0.0475, 0.057, 0.42], [0.19, -0.01, 0.036, 0.042, 0.075]],
+    neck: 1.48, leg: 1.04, thigh: 1, paw: 0.9, tail: 0.95, head: 1.02, skull: { W: 0.044, nose: -0.0158, crown: 0.0395, jowl: 1.06, cheek: 0.0065, chin: 0.0024, broad: 1.14, temple: 1, form: { brow: [[0.0135, 0.0154], [0.0239, 0.0238, 0.0273]], stop: [0.0011, 0.0312, 0.0082], tip: [-0.0026, 0.0462, 0.007], top: [-0.0032, 0.0325], snout: [0.0362, 0.0245] } }, earRound: 0.45, earZ: [0.009, -0.009, 0.013], eye: { x: 0.0166, y: 0.0018, a: 0.0079, b: 0.0068, r: 0.0091, z: 0.0252, out: 0.42 }, ear3: [0.0182, 0.0405, 0.0432, 0.018, 0.0465, 0.0605], fluff: 0, fangs: true, lip: '#68606c', bridge: null, iris: '#c0cc83', rim: '#17131c', pupil: 0.0036, size: 2.25, relief: 0.85, sole: '#4c4046' },
   gizmo: { key: 'npc_cat_gizmo', coat: GIZMO, fur: '#575058', white: '#f3ede2', ear: '#a58d86', nose: '#dd8f8a', trunk: [[0.193, 0.042, 0.075, 0.078, 0.094], [0.195, 0.108, 0.064, 0.066, 0.056], [0.2, -0.035, 0.079, 0.072, 0.092], [0.196, -0.099, 0.076, 0.066, 0.066, 0.35], [0.17, -0.02, 0.06, 0.064, 0.094]],
     neck: 1.55, leg: 1.34, thigh: 1.4, paw: 1.18, tail: 1.75, head: 1.15, skull: { W: 0.0505, nose: -0.0222, crown: 0.0445, jowl: 1.12, cheek: 0.0135, chin: 0.0051, broad: 1.04, temple: 0.97, form: { brow: [[0.0143, 0.0162], [0.0237, 0.0262, 0.0297]], stop: [0.0045, 0.0345, 0.0094], tip: [-0.0021, 0.0486, 0.008], top: [-0.0044, 0.033], snout: [0.0404, 0.0285] } }, earRound: 0.16, earZ: [0.008, -0.011, 0.0145], eye: { x: 0.0172, y: 0.0016, a: 0.0077, b: 0.0067, r: 0.009, z: 0.0252, out: 0.4 }, ear3: [0.0185, 0.0425, 0.0488, 0.0175, 0.0432, 0.062], fluff: 0.0045, fangs: false, lip: '#4a3336', bridge: '#f0d8cc', iris: '#93b95e', rim: '#3a3038', pupil: 0.005, size: 1.94, relief: 0.4, sole: '#dba39a' },
 };
@@ -113,18 +113,22 @@ function cat(b: CatBuild, detail: number): FigureModel {
   // ---------------------------------------------------------------- Schwanz
   { const L = T.n * T.len, from = 0.02, hidden = (s: number) => lerp(0.72, 1, smooth((s - from) / (STUMP - from) * 1.15));
     surf(s, (u, v) => { const a = u * TAU, at = from + v * (L - from), r = thick(at) * hidden(at) * (b.fluff ? 1 + 0.16 * (noise3(Math.sin(a) * 3 + 7, Math.cos(a) * 3, ((at + 0.028) / (L + 0.028)) * 26) - 0.5) * 2 : 1); return [Math.sin(a) * r, T.y + Math.cos(a) * r, T.z - at]; }, { nu: d(14), nv: d(46), paint: (p) => mix(0, ((p[1] - T.y) / (Math.hypot(p[0], p[1] - T.y) || 1) * 0.66 - 0.42) * 1.9 * 0.7), skin: tailBones, from: [0, T.y, T.z - L / 2] }); }
-  if (b.fluff) ruff(s, mix, coat, b, head.h, head.inv);
+  if (fine) fringe(s, mix, b, whole, hide, dye);
   return {
     key: b.key, geometry: s.finish({ aoReach: 0.06, ao: 0.7, ground: 0 }), rig, style: 'claw', height: 0.46, bound: 0.55, size: b.size, tip: [0, 0, 0.05], wind: 0, opts: { tuck: false },
     quad: { spec: { hipH: 0.235, shH: 0.235, len: 0.26, hipW: 0.036, shW: 0.034, front: [F.u, F.m, F.f], back: [B.u, B.m, B.f], neck: [0, 0.05, 0.05], headOff: [0, 0, 0] }, gallop: 0, heavy: 0 }, extra: catFrame({ full: blade, heavy: b.fluff ? 1 : 0, tail: b.tail }),
   };
 }
 
-/** Halskrause und Backenbart: flache Haarbüschel, die den Umriss auflösen */
-function ruff(s: Sculpt, mix: Tone, coat: CatCoat, b: CatBuild, h: (x: number, y: number, z: number) => V3, inv: (p: V3) => V3) {
-  const lock = (a: V3, to: V3, r: number, skin: Skin, white: number) => s.horn([a, curve([a, [(a[0] + to[0]) / 2, (a[1] + to[1]) / 2 + 0.004, (a[2] + to[2]) / 2 + 0.003], to], 0.5), to], r, mix(white), { skin, seg: 5, steps: 3, flat: 0.45, crease: 70 });
-  const rnd = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }, NK: Skin = (_x, y) => { const t = clamp01((y - 0.2) / 0.09); return ['chest', 1 - t * 0.8, 'neck', t * 0.8]; };
-  for (let i = 0; i < 26; i++) { const a = (rnd(i + 1) - 0.5) * 2.1, y = 0.18 + 0.075 * rnd(i + 40), l = 0.02 + 0.014 * rnd(i + 80), w = lerp(0.05, 0.062, rnd(i + 7)), z = 0.163 - Math.abs(0.215 - y) * 0.25, p: V3 = [Math.sin(a) * w, y, z + (Math.cos(a) - 1) * 0.055 - 0.004], q: V3 = [p[0] * 1.06, y - l, p[2] + 0.009]; lock(p, q, 0.0075, NK, coat.body(p[0], y, 0.22)); }
+/** Abstehende Haarbüschel: an Hals, Brust, Rücken und Keulen lösen sie den glatten Umriss auf und zerfransen die Ränder der Flecken. Gizmo trägt sie länger und dichter */
+function fringe(s: Sculpt, mix: Tone, b: CatBuild, f: Field, skin: (x: number, y: number, z: number, u: number, v: number) => (string | number)[], hue: (x: number, y: number, z: number) => number) {
+  const rnd = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }, long = b.fluff ? 1.35 : 1;
+  /** Haut von der Achse `o` aus in Richtung `d` */ const out = (o: V3, d: V3): V3 => { let r = 0.004; for (let i = 0; i < 40; i++) { const q = f(o[0] + d[0] * r, o[1] + d[1] * r, o[2] + d[2] * r); if (q > -0.0003) break; r += Math.max(0.0008, -q * 0.7); } return [o[0] + d[0] * r, o[1] + d[1] * r, o[2] + d[2] * r]; };
+  const lock = (o: V3, d: V3, flow: V3, l: number, w: number) => { const p = out(o, d), e = l * 0.8, g = hue(...p), at = (t: number, up: number): V3 => [0, 1, 2].map((k) => p[k]! + flow[k]! * l * t + d[k]! * e * up) as V3, bones = skin(...p, 0, 0); s.horn([at(-0.15, -0.14), at(0.45, 0.13), at(1, 0.2)], w, mix(g, -0.2), { skin: () => bones, seg: 4, steps: 3, flat: 0.4, crease: 90, line: false }); };
+  // Hals: rundum, vom Kiefer hinab zur Brust und zu den Schultern
+  for (let i = 0; i < 84; i++) { const t = rnd(i + 1), a = (rnd(i + 50) * 2 - 1) * 2.7, c = Math.cos(a) * Math.SQRT1_2, y = lerp(0.2, 0.262, t), z = lerp(0.098, 0.146, t); lock([0, y, z], [Math.sin(a), -c, c], [Math.sin(a) * 0.15, -0.86, -0.42 * (1 - Math.max(0, c))], (0.013 + 0.012 * rnd(i + 90)) * long, 0.0042 * long); }
+  // Rücken, Flanken und Keulen: Das Fell liegt nach hinten
+  for (let i = 0; i < 64; i++) { const z = lerp(-0.14, 0.07, rnd(i + 200)), a = (rnd(i + 250) * 2 - 1) * 2.4; lock([0, 0.2, z], [Math.sin(a), Math.cos(a), 0], [0, -0.32, -0.94], (0.012 + 0.011 * rnd(i + 290)) * long, 0.004 * long); }
 }
 /** Bauplan nach Kennung; `detail` 1 = Nahansicht */
 export const kuschel = (detail: number) => cat(BUILD.kuschel, detail);
