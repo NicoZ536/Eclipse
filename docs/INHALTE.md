@@ -224,6 +224,7 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Fahne, Schildtor, Anker am Seil, Stakstange | Banner und Bodenplatte des Wächters, Kettenmeister |
 | Fass, Lunte, Knallfrösche | kleine Explosion |
 | Armbrust spannen, schwerer Schuss, Schanzkorb | Hebel, Bogen, Bruchstein |
+| Verband im Laufen anlegen, gespannte Zugkette, Schritte eines fliehenden Hauptmanns | Riemen, Kettenmeister, Schritte des Kampfs |
 | Pelze an und aus, Schlüsselbund, Bauchplatscher | Umhang, Kette, Aufschlag |
 | Laute der elf Hauptleute und acht Soldaten je Stimmung | vorhandene Bosse, Bewohner und Ritter |
 

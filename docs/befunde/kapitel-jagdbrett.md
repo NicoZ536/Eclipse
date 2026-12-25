@@ -1,6 +1,6 @@
 # Kapitel Das Jagdbrett (Etappe 3)
 
-Stand: gebaut auf `claude/eclipse-y3-jagdbrett`, sichtbar nur mit eingeschalteter Etappe 3 (`RELEASED` unverändert).
+Stand: fertig auf `claude/eclipse-y3-jagdbrett`, sichtbar nur mit eingeschalteter Etappe 3 (`RELEASED` unverändert).
 
 # Teil 1: Befund vor dem Umbau
 - **Ort:** Jede Jagd lief in einer freien Expedition mit, auf der gewürfelten Karte des ganzen Gebiets. Die Hauptleute eines Gebiets nutzten beim selben Startwert dieselben Räume. Ein eigener Schauplatz fehlte.
@@ -90,4 +90,21 @@ Nachmessen: `VITE_ETAPPEN=3 node e2e/jagdkurve.mjs <ordner>` erzeugt die Helden,
 - **Im Browser:** das ganze Kapitel vom Brett bis zu Jorids letztem Gespräch, hoch (393x852) und quer (852x393), mit Neuladen (`e2e/kapitellauf.mjs --kapitel jagdbrett`). Quer in zwei Teilen, weil der erste Durchgang einen alten Fehler fand: Setzte man den Finger auf eine Zeichnung, ließ sich die Zettelwand nicht rollen. Behoben in `src/input/pageguard.ts`.
 - **Bilder:** alle 77 Räume und die Fenster angesehen.
 - **Umzug:** Spuren, Versteck und Wunden bleiben erhalten (`tests/hunts.move.test.ts`).
+- **Zusammen über den echten Dienst:** Baldur und der letzte Zettel, je dreimal: Dazukommen mitten im Lauf mit späterem Neuladen, Gastgeber geht, zu viert mit abgerissener Leitung (`VITE_ETAPPEN=3 node e2e/kapitel-gemeinsam.mjs --nur hunt_shield,hunt_last`). Dazu Rurik zu zweit mit Auftrag und Wiederkehr (`e2e/jagd-zuzweit.mjs`).
+- **Karten:** 188 Karten, darunter die zwölf Jagden, sind im Browser und im Dienst bitgleich (`e2e/karten-gleich.mjs --start 7`).
+- **Schalter:** ohne Etappe und mit nur Etappe 1 keine einzige Zeile aus späteren Etappen (`e2e/etappen.mjs`). Bei Etappe 3 prüft `tests/stages.positions.test.ts`, dass nichts aus Etappe 4 bis 8 zu lesen ist.
+- **Grenzen:** hochkant bei mittlerer Qualität höchstens 61 Zeichenaufrufe und 99.000 Dreiecke (Rurik, Alma). Der Kartenhelfer bleibt unter seinen 430 kB, weil er Bosssprüche, Rückblicke und die Einlagen der Flucht nicht mehr mitlädt.
+- **Testreihe:** über die CI des Zweigs grün.
 
+## Offen
+- **Länge:** Mit 2,6 Stunden liegt das Kapitel unter dem Richtwert von 3 bis 5. Zwölf Läufe zu höchstens zwölf Minuten ergeben mit Zuflucht höchstens 3,2 Stunden. Mehr ginge nur mit weiteren Läufen; mehr Leben für die Gegner hätte die Kämpfe nur gestreckt. Nicht mitgerechnet sind die 24 Aufträge vom Brett, Wiederholungen, höhere Schwierigkeitsgrade und Niederlagen.
+- **Menschen:** Alle Zeiten und Niederlagen stammen vom Laufbot. Ob die Härte für Menschen passt, zeigt erst das Spielen.
+- **Klänge:** Es gibt keine neuen Aufnahmen, die Wünsche stehen in `docs/INHALTE.md`, Abschnitt 6.
+- **Echtes Telefon:** Gemessen ist im nachgestellten Telefonbild, nicht auf einem iPhone.
+
+## Vorschlag für die Patchnotes
+1. Etappe 3: Das Jagdbrett ist jetzt ein eigenes Kapitel mit zwölf Jagden, jede an ihrem Ort.
+2. Folgt den Spuren, stürmt das Lager und bleibt dem Hauptmann auf der Flucht auf den Fersen.
+3. Brannoc macht aus jedem Kettenglied ein Stück, das euch auf den nächsten Jagden hilft.
+4. Nach dem elften Glied geht Jorid selbst mit euch an den Waldrand.
+5. Die Wand am Jagdbrett lässt sich jetzt auch rollen, wenn der Finger auf einem Bild liegt.
