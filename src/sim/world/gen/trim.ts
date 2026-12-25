@@ -33,10 +33,10 @@ export function trim(m: LevelMap, o: { /** unverrückbar */ keep?: (p: PropPlace
   for (const { s, n } of rest) {
     const p = m.props[n]!; if (!all.free(s)) {
       const x = s.x, z = s.z, i = cell(x, z), wild = rooted(p.kind) || !!m.solid[i], air = (ax: number, az: number, t: { x: number; z: number }) => Math.min(9, ...bodiesOf({ ...p, x: ax, z: az }).map((b) => bodyDist(b, t.x, t.z))); let ok = false;
-      const room = (q: Spot) => p.collide <= 0 || !stand.some((t) => { if (Math.abs(t.x - q.x) > 6 || Math.abs(t.z - q.z) > 6) return false; const d = air(q.x, q.z, t); return d < 1.3 && d < air(x, z, t); });
-      for (const r of INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot, q: Spot = { ...s, x: x + exact.sin(a) * r, z: z + exact.cos(a) * r } /* eigenes Objekt je Versuch, siehe room.ts */, j = cell(q.x, q.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && all.free(q) && (wild || !inWall(m, q)) && (p.collide <= 0 || !inward(x, z, q)) && room(q); if (ok) { s.x = q.x; s.z = q.z; } } }
+      const room = () => p.collide <= 0 || !stand.some((t) => { if (Math.abs(t.x - s.x) > 6 || Math.abs(t.z - s.z) > 6) return false; const d = air(s.x, s.z, t); return d < 1.3 && d < air(x, z, t); });
+      for (const r of INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && all.free(s) && (wild || !inWall(m, s)) && (p.collide <= 0 || !inward(x, z, s)) && room(); } }
       if (ok) { to.set(n, { ...p, x: s.x, z: s.z }); if (p.collide > 0) firm = true; }
-      else { if (!o.keep && all.worst(s) > (loose(p.kind) || p.collide < 0.45 ? 0.03 : 0.14)) { to.set(n, null); continue; } }
+      else { s.x = x; s.z = z; if (!o.keep && all.worst(s) > (loose(p.kind) || p.collide < 0.45 ? 0.03 : 0.14)) { to.set(n, null); continue; } }
     }
     all.add(s);
   }

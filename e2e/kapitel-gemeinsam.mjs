@@ -9,13 +9,15 @@
  * Wüste: `VITE_ETAPPEN=4 node e2e/kapitel-gemeinsam.mjs --nur sands_mirrors,sands_marshal,sands_nesrin`.
  * Kette: `VITE_ETAPPEN=5 node e2e/kapitel-gemeinsam.mjs --nur chain_frauke,chain_home,chain_nail`.
  * Nebelmeer: `VITE_ETAPPEN=6 node e2e/kapitel-gemeinsam.mjs --nur sea_pilot,sea_bells,sea_runa`.
+ * Dasselbe für Runas Deck: `VITE_ETAPPEN=6 … --nur sea_runa --fall bild --shots ordner`.
  * Finale der Kette als Bilder für Gastgeber und Gast: `VITE_ETAPPEN=5 node e2e/kapitel-gemeinsam.mjs --nur chain_nail --fall bild --shots ordner`.
  * Jagden vom Brett: `VITE_ETAPPEN=3 node e2e/kapitel-gemeinsam.mjs --nur hunt_shield,hunt_last`.
  * node e2e/kapitel-gemeinsam.mjs [--fertig: vorhandenen Bau benutzen] [--bereit: auch den Dienst nicht neu bauen, für mehrere zugleich] [--nur ash_sled,woods_stag] [--fall spaet,gast,vier] [--teil 1/2] [--shots ordner]
+ * [--staende ordner: fertige Helden `<klasse>_vor6.json` aus tests/chain.play.ts (STAND=2), sonst rechnet sie der Lauf selbst, je Klasse einige Minuten]
  */
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { build, createServer } from 'vite';
 import { PASSWORD, buildAll, devices, game, inside, launch, soon, steps, until, wait } from './spielserver.mjs';
 
@@ -46,7 +48,7 @@ function due(id) {
 }
 /** Gebiete nach dem Ende der Hauptgeschichte, in ihrer Reihenfolge */ const LATE = ['lightsands', 'skychain', 'mistsea'];
 function profile(region, save, name = 'Probe', cls = 'guardian') {
-  const p = newProfile(), c = newCharacter(name, cls), k = ORDER.indexOf(region); p.characters.push(c); p.activeCharacter = c.id; const t = CHAPTERS[region], level = save.stage < t.stages.length ? t.stages[save.stage].level : t.bossLevel; while (c.level < level) gainXp(p, c, xpForLevel(c.level) - c.xp);
+  const p = newProfile(), c = newCharacter(name, cls), k = ORDER.indexOf(region); p.characters.push(c); p.activeCharacter = c.id; const t = CHAPTERS[region], level = save.stage < t.stages.length ? t.stages[save.stage].level : t.bossLevel; while (c.level < level) { const was = c.level; gainXp(p, c, xpForLevel(c.level) - c.xp); if (c.level === was) break; /* Höchststufe: Runas Gebiet nennt 31 */ }
   const late = LATE.includes(region), links = save.links ?? (late ? [...CAPTAIN_IDS] : null); p.story.unlockedRegions = ORDER.slice(0, k + 1).filter((r) => r !== 'doors'); for (const q of save.steps ?? []) p.story.flags[`door_${questText(q).door}`] = 1; for (const r of ORDER.slice(0, k).filter((q) => q !== 'doors')) p.story.bosses[Regions.get(r).boss] = 'wanderer'; if (links) { /* nach dem Ende, mit Jorid im Hof und allen Türen offen */ const lands = ORDER.filter((r) => r !== 'doors' && !LATE.includes(r)); p.story.unlockedRegions = late ? [...lands, ...LATE.slice(0, LATE.indexOf(region) + 1)] : lands; for (const q of lands) p.story.bosses[Regions.get(q).boss] = 'wanderer'; for (const f of ['prolog_done', ...CHAPTERS.doors.stages.map((q) => `door_${q.story.door}`), 'talk_guest_lodge', 'talk_jorid_board', 'talk_jorid_more', 'talk_jorid_last', ...lands.map((q) => `boss_${Regions.get(q).boss}`), ...links.flatMap((x, i) => [linkFlag(x), `links_${i + 1}`]), ...(late ? ['talk_jorid_done'] : []), ...(region === 'mistsea' ? [LAST_FLAG, 'boss_chain_daughter', 'boss_chain_father'] : []), ...(region === 'skychain' ? [LAST_FLAG, ...(save.stage > 1 ? /* Frauke hat besiegt, wer ihren Schritt hinter sich hat */ ['boss_chain_daughter'] : [])] : [])]) p.story.flags[f] = 1; if (save.hunt) p.story.board = { hunt: save.hunt }; }
   const { links: _l, hunt: _h, ...own } = structuredClone(save); p.story.chapters = { ...Object.fromEntries((save.links ? ORDER.filter((r) => !LATE.includes(r)) : ORDER.slice(0, k)).map((r) => [r, withSteps(r, { stage: CHAPTERS[r].stages.length, free: 0, have: 0, fails: 0, n: 9, log: [] })])), [region]: own }; p.settings.quality = 'low'; p.settings.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; return p;
 }
@@ -54,7 +56,7 @@ function profile(region, save, name = 'Probe', cls = 'guardian') {
 const veterans = new Map();
 async function played(region, save, name, cls) {
   const p = profile(region, save, name, cls); const late = { doors: 1, lightsands: 3, skychain: 4, mistsea: 5 }[region] /* so viele Etappen liegen davor */; if (region !== 'frostcrown' && !late && !save.links) return p;
-  const key = `${cls}${late ?? ''}`; if (!veterans.has(key)) { await load('/tests/helpers.ts'); const v = (await load('/tests/meta.passage.ts')).passage({ cls, seed: 1 }).p; veterans.set(key, JSON.stringify(late ? (await load('/tests/meta.after.ts')).sketch({ p: v, seed: 3, upTo: late }).p : v)); }
+  const key = `${cls}${late ?? ''}`; const ready = arg('--staende', null) && `${arg('--staende', null)}/${cls}_vor${late + 1}.json`; if (late && ready && existsSync(ready)) veterans.set(key, readFileSync(ready, 'utf8')); if (!veterans.has(key)) { await load('/tests/helpers.ts'); const v = (await load('/tests/meta.passage.ts')).passage({ cls, seed: 1 }).p; veterans.set(key, JSON.stringify(late ? (await load('/tests/meta.after.ts')).sketch({ p: v, seed: 3, upTo: late }).p : v)); }
   const v = JSON.parse(veterans.get(key)), c = v.characters[0]; c.name = name; c.stats.runs = 0; p.characters = [c]; p.activeCharacter = c.id; p.hub = v.hub; return p;
 }
 const elsewhere = (id, k = 0) => { if (pickOf(id)) return huntSave(id, false); const c = CHAPTERS[regionOf(id)], mine = due(id).stage, list = c.stages.map((_, i) => i).filter((i) => i !== mine); return withSteps(regionOf(id), { stage: list[k % list.length], free: 0, have: 0, fails: 0, n: 3 + k, log: [] }, id); };
@@ -140,11 +142,11 @@ const CASE = {
   },
   /** Nur für die Augen, mit `--shots`: das Finale am Nagel auf beiden Geräten, erst das Zeichen bei 30 % Leben, dann das Schlussgespräch */
   async bild(id) {
-    assert.equal(id, 'chain_nail', 'Bilder gibt es nur vom großen Nagel'); assert.ok(shots, '--shots fehlt'); const region = regionOf(id), mine = due(id), l = [await person(0), await person(1)], both = (n) => Promise.all(l.map((x, i) => x.p.screenshot({ path: `${shots}/${n}-${i ? 'gast' : 'gastgeber'}.png`, timeout: 120_000 })));
+    const sea = id === 'sea_runa', name = sea ? 'runa' : 'nagel'; assert.ok(sea || id === 'chain_nail', 'Bilder gibt es nur vom großen Nagel und von Runa'); assert.ok(shots, '--shots fehlt'); const region = regionOf(id), mine = due(id), l = [await person(0), await person(1)], both = (n) => Promise.all(l.map((x, i) => x.p.screenshot({ path: `${shots}/${n}-${i ? 'gast' : 'gastgeber'}.png`, timeout: 120_000 })));
     for (const x of l) await dress(x, region, mine); await join(l[0], [l[1]]); await embark(l, id); await pilot('boss:0.32'); await act({ do: 'pilot', until: 'boss:0.02', speed: 1 });
-    for (const x of l) await until(x.p, () => window.__app.session.state.interactables.some((i) => i.data.look === 'sun_link')); await both('nagel-zeichen');
-    await pilot('complete'); for (const x of l) await until(x.p, () => !!document.querySelector('.dialog-veil .talk-row')); await wait(3000); await both('nagel-gespraech');
-    for (const x of l) { const seen = await x.p.evaluate(() => window.__app.session.state.interactables.filter((i) => ['brannoc', 'frauke', 'arnulf'].includes(i.data.npc)).map((i) => i.data.npc).sort()); assert.deepEqual(seen, ['arnulf', 'brannoc', 'frauke'], `${x.name} sieht alle drei`); }
+    for (const x of l) await until(x.p, (q) => window.__app.session.state.interactables.some((i) => i.data.look === (q ? 'boat' : 'sun_link')), sea); await both(`${name}-zeichen`);
+    await pilot('complete'); for (const x of l) await until(x.p, () => !!document.querySelector('.dialog-veil .talk-row')); await wait(3000); await both(`${name}-gespraech`);
+    for (const x of l) { if (sea) { const there = await x.p.evaluate(() => { const t = window.__app.session.state; return [t.interactables.some((i) => i.data.npc === 'swantje'), t.actors.some((a) => a.defId === 'fleet_captain')]; }); assert.deepEqual(there, [true, true], `${x.name} sieht Runa und Swantje`); continue; } const seen = await x.p.evaluate(() => window.__app.session.state.interactables.filter((i) => ['brannoc', 'frauke', 'arnulf'].includes(i.data.npc)).map((i) => i.data.npc).sort()); assert.deepEqual(seen, ['arnulf', 'brannoc', 'frauke'], `${x.name} sieht alle drei`); }
     await pilot('over'); for (const x of l) await settled(x, id, { won: true, ...after(id, mine) });
   },
   async vier(id) {

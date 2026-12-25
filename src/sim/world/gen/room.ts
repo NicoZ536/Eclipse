@@ -45,17 +45,14 @@ export function makeRoom(g: Ground, y: Yard, o: { /** bleibt in jedem Fall stehe
   const taken = new Taken(), things = y.interactables, stats = { moved: new Set<PropPlacement>(), gone: 0 }, cell = (x: number, z: number) => Math.floor(z) * g.w + Math.floor(x), lamps = new Map<string, LightPlacement[]>(), at = (p: { x: number; z: number }) => `${p.x},${p.z}`;
   for (const l of y.lights) { const k = at(l), q = lamps.get(k); if (q) q.push(l); else lamps.set(k, [l]); }
   const dark = new Set<LightPlacement>(), shift = (p: { x: number; z: number }, to: { x: number; z: number } | null) => { for (const l of lamps.get(at(p)) ?? []) { if (to) { l.x = to.x; l.z = to.z; } else dark.add(l); } };
-  /**
-   * Nächster freier Platz auf gleichem Grund; auf Laufwege und vor Objekte rückt nichts.
-   * Jeder Versuch ist ein eigenes Objekt: Als hier noch `s` selbst hin und her geschoben wurde, fand Chromium 153 beim warmen Übersetzen gelegentlich keinen Platz, und auf einem Gerät fehlten Kisten (befunde/kapitel-nebelmeer).
-   */
+  /** Nächster freier Platz auf gleichem Grund; auf Laufwege und vor Objekte rückt nichts */
   const place = (s: Spot, free: (s: Spot) => boolean, reach: number, foot: number): boolean => {
     if (o.around) return false; const x = s.x, z = s.z, i = cell(x, z), solid = g.solid[i], fill = g.fill[i], lane = g.lane, onLane = !!lane?.[i];
     for (const r of RINGS) { if (r > reach) break; for (let k = 0; k < TURNS; k++) {
-      const a = ((k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI * 2) / TURNS + s.rot, X = x + exact.sin(a) * r, Z = z + exact.cos(a) * r; if (X < 2 || Z < 2 || X >= g.w - 2 || Z >= g.h - 2) continue; const j = cell(X, Z); if (g.solid[j] !== solid || g.fill[j] !== fill) continue;
-      if (lane && !onLane && foot > 0) { let bad = false; for (let q = 0; q < 8 && !bad; q++) { const b = (q * Math.PI) / 4; if (lane[cell(X + exact.sin(b) * foot, Z + exact.cos(b) * foot)]) bad = true; } if (bad || lane[j]) continue; }
-      if (free({ ...s, x: X, z: Z })) { s.x = X; s.z = Z; return true; } } }
-    return false;
+      const a = ((k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI * 2) / TURNS + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; if (s.x < 2 || s.z < 2 || s.x >= g.w - 2 || s.z >= g.h - 2) continue; const j = cell(s.x, s.z); if (g.solid[j] !== solid || g.fill[j] !== fill) continue;
+      if (lane && !onLane && foot > 0) { let bad = false; for (let q = 0; q < 8 && !bad; q++) { const b = (q * Math.PI) / 4; if (lane[cell(s.x + exact.sin(b) * foot, s.z + exact.cos(b) * foot)]) bad = true; } if (bad || lane[j]) continue; }
+      if (free(s)) return true; } }
+    s.x = x; s.z = z; return false;
   };
   /** Hohes rückt nie zwischen die Kamera (+x, +z) und etwas, das man finden soll */
   const veils = (p: PropPlacement, s: Spot) => isTall(p.kind) && things.some((i) => { if (i.kind === 'breakable') return false; const dx = s.x - i.x, dz = s.z - i.z, along = (dx + dz) * 0.7071; return along > -0.3 && along < 4.4 && Math.abs(dx - dz) * 0.7071 < p.collide + 1; });

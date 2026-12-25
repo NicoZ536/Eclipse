@@ -34,10 +34,28 @@ Stand: gebaut auf `claude/eclipse-y6-nebelmeer`, nur mit Etappe 6 sichtbar (`VIT
 ## Gemessen
 Menschenzeit aus Botminuten nach `tests/human.ts`, mit Helden, die bis Etappe 5 gespielt haben (Übung eines durchschnittlichen Menschen).
 
-@@TABELLE@@
+| Auftrag | allein, vier Klassen (min bis max) | zu zweit | zu viert |
+|---|---|---|---|
+| Lichter im Nebel | 8,1 bis 10 | 9,2 | 11,7 |
+| Der Netzmeister | 7,5 bis 11,8 | 9,8 | 9,9 |
+| Die Nebelglocken | 7,9 bis 10,2 | 8,2 | 10 |
+| Holz für die Heimfahrt | 7,7 bis 11,2 | 10,6 | 11,8 |
+| Das dritte Feuer | 7,7 bis 11,9 | 8,7 | 11,6 |
+| Kapitänin Runa | 6,6 bis 9 | 10,7 | 10,8 |
+| Onnos Neffen | 7,1 bis 9,3 | 8,9 | 10,7 |
+| Flaschenpost | 5,9 bis 8,5 | 7,8 | 8,7 |
+| Einmal nicht nur Hering | 6,8 bis 8,5 | 7,7 | 9,9 |
+| Der alte Zwicker | 5,8 bis 8,7 | 7,4 | 8 |
+| Umzug mit Hühnern | 5,4 bis 6,4 | 7,8 | 10,5 |
+| Falsche Laternen | 7,2 bis 9,6 | 7 | 8,9 |
+| Schon ausgepreist | 7,4 bis 11,4 | 11,8 | 10,9 |
+| Nacht über dem Riff (alle drei Risse) | 7,2 bis 12,4 | 7,8 | 9,3 |
+| Elskes Herzen | 6,8 bis 10,5 | 8,2 | 9,5 |
+| Stoff für neue Segel | 6,9 bis 8,3 | 8,2 | 10 |
+| Wohin das Wasser fließt | 5,5 bis 6,7 | 6 | 8,5 |
 
 - **Kapitel gesamt:** 15 Läufe dauern je nach Klasse 1 Stunde 45 bis 2 Stunden 20. Mit 4 Minuten Zuflucht je Lauf sind es rund 2 Stunden 45 bis 3 Stunden 20.
-- **Niederlagen:** @@NIEDERLAGEN@@
+- **Niederlagen:** In 68 Läufen allein ging einer verloren, beim dritten Feuer mit dem Seelenrufer. Danach heilt der Laternenkreis dort langsam. In vier Läufen mit dieser Fassung verlor der Seelenrufer noch einen, allein gegen einen starken letzten Gegner. Zu zweit und zu viert gab es keine Niederlage.
 - **Darstellung:** höchstens 56 Zeichenaufrufe und 135.000 Dreiecke im ganzen Kapitel, bei niedriger Qualität im Handyformat. Die Grenzen sind 150 und 250.000.
 - **Kartenhelfer:** 413,8 kB statt 441,7 kB (erlaubt: 430). Er enthält jetzt auch die Regeln der Aufträge nicht mehr, die er nie braucht (`tools/bau.ts`, `withoutRules`).
 
