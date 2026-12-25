@@ -13,6 +13,8 @@ import { chapterRuns, chapterView, questFlags, questFor, questsIn, syncDoors } f
 import { doorFor } from '../src/meta/doors';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { applyRunResult } from '../src/meta/run';
+import { contentSum } from '../src/meta/saving/compare';
+import { stampFormat } from '../src/meta/saving/format';
 import { repairProfile } from '../src/meta/saving/repair';
 import { Regions } from '../src/sim/registry';
 import { World } from '../src/sim/World';
@@ -56,7 +58,7 @@ describe('Kapitel der vereisten Türen', () => {
     let early = 0; for (let seed = 0; seed < 40; seed++) {
       const { p, c } = hero(), rng = new Rng(seed + 5), won: string[] = []; for (let i = 0; i < 90 && !view(p).done; i++) {
         const v = view(p), extra = v.offers.filter((o) => o.extra && !won.includes(o.spec.id)), main = v.offers.filter((o) => !o.extra && !won.includes(o.spec.id)); expect(main.length, `${seed}.${i}: nur Bekanntes`).toBeGreaterThan(0);
-        const o = extra.length && rng.chance(0.6) ? rng.pick(extra) : rng.pick(main); if (o.extra) early++; if (rng.chance(0.15)) { book(p, c, o.spec, false); continue; } book(p, c, o.spec); won.push(o.spec.id);
+        const o = extra.length && rng.chance(0.6) ? rng.pick(extra) : rng.pick(main); if (o.extra) early++; if (rng.chance(0.15)) { book(p, c, o.spec, false); continue; } book(p, c, o.spec); won.push(o.spec.id); stampFormat(p); const loaded = repairProfile(JSON.parse(JSON.stringify(p))).profile; expect(contentSum({ ...loaded, version: p.version, characters: p.characters }), `${seed}.${i}: Laden ändert die Prüfsumme`).toBe(contentSum(p)); // wie im Spiel: `version` wird vor jedem Schreiben neu gestempelt; der Testheld selbst hat nie Punkte verteilt
       }
       expect(view(p).done, `${seed}`).toBe(true); expect(new Set(won).size, `${seed}`).toBe(won.length); expect(won.length).toBeLessThanOrEqual(16);
     }
@@ -70,7 +72,7 @@ describe('Kapitel der vereisten Türen', () => {
   it('wer als Gast eine Tür öffnet, muss sie nicht noch einmal öffnen; der Stand übersteht das Laden', () => {
     const { p, c } = hero(), bath = ch.stages.find((s) => s.story.door === 'bath')!.story; book(p, c, { id: bath.id, kind: 'door', step: 'story', stage: 3, level: 28, site: 'q_doors_bath', chapter: 'doors' });
     expect(p.story.chapters!.doors).toMatchObject({ steps: ['doors_bath'], stage: 1 }); expect(doorPages(p).find((d) => d.id === 'bath')!.state).toBe('open'); book(p, c, view(p).offers[0]!.spec); expect(view(p).step).toMatchObject({ id: 'doors_mill', due: true });
-    const q = repairProfile(JSON.parse(JSON.stringify(p))).profile; expect(q.story.chapters!.doors).toEqual({ ...p.story.chapters!.doors, won: expect.anything() });
+    const q = repairProfile(JSON.parse(JSON.stringify(p))).profile; expect(q.story.chapters!.doors).toEqual(p.story.chapters!.doors);
     p.story.flags.door_kiln = 1; syncDoors(p); expect(p.story.chapters!.doors!.steps).toEqual(['doors_bath', 'doors_kiln']);
   });
   it('wer das Jägerhaus nur als Gast sieht, behält sein eigenes Kapitel samt letzter Tür', () => {
