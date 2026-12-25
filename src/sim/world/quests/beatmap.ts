@@ -8,14 +8,14 @@ import { COLLIDE, sdCircle, type MapCanvas } from '../gen/canvas';
 import type { GenLink, GenRoom, Plan } from '../gen/plan';
 import type { Stage } from '../gen/stage';
 import { flood, gateOn, reached, stampGates, walkMask } from '../gen/walk';
-import { QuestBeats, beatId, optsOf, type BeatPlan } from './beats';
+import { QuestBeats, beatId, optsOf, preyAt, type BeatPlan } from './beats';
 
 /** Stellt die Dinge des Ablaufs auf. Gerufen nach dem Ziel selbst und bevor der Raum eingerichtet wird: Requisiten weichen ihnen aus. */
 export function placeBeat(q: QuestSpec, region: string, s: Stage, n: number) {
   const id = beatId(q, n), room = s.c.stages.find((r) => (r as GenRoom).id === s.roomId) as GenRoom | undefined; if (!id || !room) return;
   // Hereingekommen wird aus dem Nachbarraum, der dem Start am nächsten liegt
   const from = room.links.map((l) => (s.c.stages as GenRoom[]).find((r) => r.id === l)).filter((r): r is GenRoom => !!r && r.type !== 'secret').sort((a, b) => a.depth - b.depth)[0], way = from ? exact.atan2(from.x - room.x, from.z - room.z) : s.rot, entry = { x: room.x + exact.sin(way) * room.r * 0.86, z: room.z + exact.cos(way) * room.r * 0.86 };
-  QuestBeats.get(id).place?.({ entry, id, n, opts: optsOf(q, n), looks: looksOf(region), room, s, hunt: q.kind === 'hunt' });
+  QuestBeats.get(id).place?.({ entry, id, n, opts: optsOf(q, n), looks: looksOf(region), room, s, hunt: preyAt(q.kind, n) });
 }
 /** Ding des Ablaufs. `body` setzt einen festen Körper unter das Bild; ohne ihn läuft man hindurch. */
 export function beatThing(p: BeatPlan, role: string, at: { x: number; z: number; rot?: number }, o: { look: PropKind; k?: number; prompt?: string; hold?: number; radius?: number; scale?: number; state?: number; body?: boolean; /** Körper einer anderen Requisite, wenn das Bild keine eigene ist */ like?: PropKind; data?: Record<string, unknown> }) {
@@ -43,7 +43,7 @@ export function trail(p: Pick<BeatPlan, 's' | 'n' | 'room'>, pts: { x: number; z
 /** So lang ist ein Stück einer langen Spur in Stützpunkten; jedes ist ein eigenes Ding, damit nur gezeichnet wird, was in der Nähe liegt */ const PIECE = 9;
 /** Spurensuche und Jagd: Fußspuren vom Start zum ersten Ziel und von Ziel zu Ziel. `after` = Nummer des Ziels, nach dem dieses Stück erscheint (-1 = von Anfang an). */
 export function questTrails(q: QuestSpec, c: MapCanvas, plan: Plan, marks: GenRoom[]) {
-  if (q.kind !== 'traces' && q.kind !== 'hunt') return; const spot = (r: GenRoom, n: number) => c.interactables.find((i) => i.kind === 'quest' && i.data.n === n) ?? r;
+  if (q.kind !== 'traces' && q.kind !== 'hunt' && q.kind !== 'captain') return; const spot = (r: GenRoom, n: number) => c.interactables.find((i) => i.kind === 'quest' && i.data.n === n) ?? r;
   // nur Boden, den man vom Start aus erreicht; möglichst mitten auf dem Weg, notfalls durch jede Lücke
   const ground = (r: number) => flood(walkMask(c, r), c.w, plan.start.x, plan.start.z), wide = ground(1.1), slim = ground(0.55);
   marks.forEach((to, n) => {

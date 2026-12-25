@@ -6,16 +6,20 @@ import { boardTier } from './captains';
 
 export interface JobDef { id: string; rule: JobRule; /** NpcDef.id */ who: string; /** nur in diesem Gebiet; null = überall */ region: RegionId | null; tier: 0 | 1 | 2; title: string; /** Warum, in den Worten des Auftraggebers */ text: string; /** Anzahl oder Sekunden der Regel */ n: number }
 const j = (id: string, rule: JobRule, who: string, region: RegionId | null, tier: JobDef['tier'], n: number, title: string, text: string): JobDef => ({ id, rule, who, region, tier, n, title, text });
-/** Was die Regel verlangt, in einem Satz mit Zahl */
+const clock = (s: number) => `${Math.floor(s / 60)}${s % 60 ? `:${String(s % 60).padStart(2, '0')}` : ''}`;
+/** Auf einer Jagd genügen bei Kampfaufträgen weniger Gegner, und eilige Aufträge bekommen mehr Zeit: Der Weg ist kürzer, hat aber Rätsel. */
+export const huntNeed = (rule: JobRule, n: number): number => (rule === 'elites' ? Math.ceil(n * 0.6) : rule === 'patrol' ? Math.ceil(n * 0.5) : n);
+export const HUNT_TIME = 180;
+/** Was die Regel verlangt, in einem Satz mit Zahl. Am Ziel steht der Boss oder, auf einer Jagd, der Hauptmann. */
 export const RULE_TEXT: Record<JobRule, (n: number) => string> = {
-  parcel: (n) => `Tragt ein zerbrechliches Paket bis zum Boss und besiegt ihn. Jeder schwere Treffer macht einen Riss, jeder Sturz zwei. Beim ${n}. Riss ist es kaputt.`,
-  gather: (n) => `Im Gebiet liegen sechs Fundstücke. Sammelt mindestens ${n} und besiegt den Boss. Alle sechs bringen die Hälfte mehr.`,
-  dry: () => 'Besiegt den Boss, ohne dass jemand einen Trank trinkt. Dafür heilt jeder geräumte Raum alle um 20 % ihres Lebens.',
-  swift: (n) => `Besiegt den Boss, bevor die Zeit abläuft. Ihr startet mit ${Math.round(n / 60)} Minuten, jeder geräumte Raum bringt 40 Sekunden dazu.`,
-  elites: (n) => `In jedem Kampf steht ein starker Gegner mehr, der doppelte Beute fallen lässt. Besiegt ${n} von ihnen und den Boss.`,
-  patrol: (n) => `Alle 75 Sekunden sucht euch ein Trupp Soldaten. Besiegt ${n} Trupps und den Boss.`,
-  standing: (n) => (n ? 'Besiegt den Boss. Höchstens einmal darf einer von euch zu Boden gehen.' : 'Besiegt den Boss, ohne dass jemand zu Boden geht.'),
-  pages: (n) => `Findet ${n} versteckte Seiten abseits des Weges und besiegt den Boss.`,
+  parcel: (n) => `Tragt ein zerbrechliches Paket bis zum Boss oder zu eurem Hauptmann und besiegt ihn. Jeder schwere Treffer macht einen Riss, jeder Sturz zwei. Beim ${n}. Riss ist es kaputt.`,
+  gather: (n) => `Am Weg liegen sechs Fundstücke. Sammelt mindestens ${n} und besiegt den Boss oder euren Hauptmann. Alle sechs bringen die Hälfte mehr.`,
+  dry: () => 'Besiegt den Boss oder euren Hauptmann, ohne dass jemand einen Trank trinkt. Dafür heilt jeder geräumte Raum alle um 20 % ihres Lebens.',
+  swift: (n) => `Besiegt den Boss, bevor die Zeit abläuft. Ihr startet mit ${clock(n)} Minuten, auf einer Jagd mit ${clock(n + HUNT_TIME)}. Jeder geräumte Raum bringt 40 Sekunden dazu.`,
+  elites: (n) => `In jedem Kampf steht ein starker Gegner mehr, der doppelte Beute fallen lässt. Besiegt ${n} von ihnen und den Boss. Auf einer Jagd genügen ${huntNeed('elites', n)} und der Hauptmann.`,
+  patrol: (n) => `Alle 75 Sekunden sucht euch ein Trupp Soldaten. Besiegt ${n} Trupps und den Boss. Auf einer Jagd genügen ${huntNeed('patrol', n)} und der Hauptmann.`,
+  standing: (n) => (n ? 'Besiegt den Boss oder euren Hauptmann. Höchstens einmal darf einer von euch zu Boden gehen.' : 'Besiegt den Boss oder euren Hauptmann, ohne dass jemand zu Boden geht.'),
+  pages: (n) => `Findet ${n} versteckte Seiten abseits des Weges und besiegt den Boss oder euren Hauptmann.`,
 };
 export const JOBS: JobDef[] = [
   j('parcel_corvin', 'parcel', 'corvin', 'woods', 0, 6, 'Zwölf Teller', 'Porzellan aus dem Süden! Ein Kunde wartet am anderen Ende des Waldes. Wenn ihr hinfallt, fallt bitte auf den Rücken.'),
@@ -54,4 +58,4 @@ export const jobById = (id: string | undefined): JobDef | undefined => JOBS.find
 export const jobOpen = (d: JobDef, has: (flag: string) => boolean, regions: readonly RegionId[]): boolean => d.tier <= boardTier(has) && (!d.region || regions.includes(d.region)) && (!(d.who.startsWith('guest_') || d.who === 'tarik') || has(`talk_${d.who}`));
 export const jobPrice = (d: JobDef) => HUNT.jobs[d.tier]!;
 /** Nur bekannte Kennungen: Die Wahl kommt aus Spielstand oder Netz. */
-export const boardPick = (raw: BoardPick): BoardPick => ({ ...(CAPTAIN_IDS.includes(raw.hunt!) ? { hunt: raw.hunt } : {}), ...(jobById(raw.job) ? { job: raw.job } : {}) });
+export const boardPick = (raw: BoardPick): BoardPick => ({ ...(raw.hunt === 'last_camp' || CAPTAIN_IDS.includes(raw.hunt!) ? { hunt: raw.hunt } : {}), ...(jobById(raw.job) ? { job: raw.job } : {}) });

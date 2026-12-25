@@ -9,6 +9,7 @@ import { chapterView } from './chapters';
 import { LEG } from '../data/chain';
 import { DOORS } from '../data/doors';
 import { boardOpen, linksOf } from '../data/hunts/captains';
+import { LAST_FLAG } from '../data/hunts/quests';
 import { REGION_GATE } from '../data/regions';
 import { DOORS_READY, EARLY_REGIONS, HUNTS_READY, LIGHT_READY, MORNING_READY, earlyFlag } from '../data/stages';
 import { climbOf } from './climb';
@@ -36,6 +37,7 @@ export function onward(p: ProfileSave, c: CharacterSave): NextStep | null {
   if (HUNTS_READY && has('door_lodge')) {
     if (!boardOpen(has)) return { kind: 'region', icon: 'flag', title: 'Jorid, die Jägerin', text: 'Sie wohnt jetzt in der Zuflucht und hat gesehen, wer damals die Befehle gab. Sprich mit ihr.' };
     if (links < CAPTAIN_IDS.length) return { kind: 'region', icon: 'flag', title: 'Das Jagdbrett', text: `${links ? `Noch ${CAPTAIN_IDS.length - links}` : CAPTAIN_IDS.length} Hauptleute haben ein Glied der Kette.${LIGHT_READY ? ' Hast du alle, weiß Jorid, wohin der letzte geflohen ist.' : ''}` };
+    if (!has(LAST_FLAG) && !has('talk_jorid_done')) return { kind: 'region', icon: 'flag', title: 'Der letzte Zettel', text: 'Jorid möchte noch einmal an den Waldrand, aber nicht allein. Sprich mit ihr.' };
     if (LIGHT_READY && !unlockedRegions.includes('lightsands')) return { kind: 'region', icon: 'flag', title: 'Jorid wartet auf dich', text: 'Du hast alle Glieder vom Jagdbrett. Jetzt weiß sie, wohin der letzte Hauptmann geflohen ist.' };
   }
   for (const r of EXPEDITION_REGIONS) {

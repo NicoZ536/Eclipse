@@ -65,7 +65,7 @@ export function hearth(w: World, h: Actor, before: Actor[], skip: Set<number>) {
 }
 /** Jagd vom Brett: Bis das Glied geholt ist, geht der Bot ihren Orten nach statt dem Gebietsziel und liest Spuren im Vorbeigehen. Jeden Tick vor `act` rufen. */
 export function huntWay(w: World, heroes: Actor[]) {
-  const s = w.state.run.hunt; if (!s || s.step === 'done' || !s.goal) return; w.state.run.goal = { ...s.goal }; const track = InteractableHandlers.get('hunt_track');
+  const s = w.state.run.hunt; if (!s || s.step === 'done') return; if (s.goal) w.state.run.goal = { ...s.goal }; const track = InteractableHandlers.get('hunt_track');
   for (const i of w.state.interactables) if (i.kind === 'hunt_track') for (const h of heroes) if (w.isAlive(h) && dist(i.x, i.z, h.x, h.z) < i.radius + 1 && track.canUse!(w, i, h)) track.use(w, i, h);
 }
 /** Hinter einer Tür ohne Begleiter: Ist es dunkel, zündet der Nächste eine Lampe an, ist es verraucht, tritt er einen Blasebalg. Sonst täte es der Begleiter. */
@@ -89,7 +89,7 @@ function chore(w: World, h: Actor, fighting: boolean): boolean {
 }
 /** Ein Schritt des Laufbots. An Schläfern schleicht er vorbei: halber Hebel, keine Angriffe. Greift ihn dabei jemand Waches länger als zehn Sekunden an, wehrt er sich wie ein Mensch, auch wenn das die Schläfer weckt. */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
-  step(w, h, explore, full, back, skip, bot); const b = beatHere(w) ?? null, s = b?.id === 'sleepers' && !b.mem.awake && dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 7 ? w.inputs.get(h.id) : undefined; if (!s) return;
+  huntWay(w, [h]); step(w, h, explore, full, back, skip, bot); const b = beatHere(w) ?? null, s = b?.id === 'sleepers' && !b.mem.awake && dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 7 ? w.inputs.get(h.id) : undefined; if (!s) return;
   if (w.state.actors.some((a) => a.team === 'foes' && !a.dead && a.mem.alert && a.mem.brain !== 'beat_sleep' && dist(a.x, a.z, h.x, h.z) < 14)) h.mem.botPressed = (h.mem.botPressed ?? 0) + 1; if (h.mem.botPressed > 600) return;
   s.mx *= 0.35; s.mz *= 0.35; s.buttons &= BTN.interact | BTN.potion;
 }

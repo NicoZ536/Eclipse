@@ -83,6 +83,8 @@ export function initBeats(w: World) {
 }
 /** Ziele, die schon erledigt sind (frühere Versuche, Umzug), brauchen keinen Ablauf mehr. */
 function settleBeats(w: World) { const q = questOf(w); for (const b of memo(w)) { if (!b) continue; if (b.phase !== 'done' && (q.complete || q.marks[b.n]?.done)) endBeat(w, b, true); const t = targetOf(w, b); if (t) lockTarget(w, b, t); } }
+/** Steht an diesem Ziel die Beute? Dann gestaltet der Ablauf nur das Gelände und beginnt mit ihr. Bei einem Hauptmann liegt am ersten Ziel nur eine Spur */
+export const preyAt = (kind: string, n: number): boolean => kind === 'hunt' || (kind === 'captain' && n > 0);
 /** Auftragsarten, deren Ziel von sich aus niemand benutzt */ const TOUCHED = new Set<string>(['seals', 'escort']);
 /** Beginnt den Ablauf; `quarry` = Beute einer Jagd */
 export function startBeat(w: World, b: Beat, quarry = 0) {
@@ -106,7 +108,7 @@ function lockTarget(w: World, b: Beat, t: Interactable) { const wait = !targetOp
 export function updateBeats(w: World, dt: number) {
   const q = questOf(w); for (const b of memo(w)) {
     if (!b) continue; if (b.phase === 'done') { defOf(b).after?.(w, b, dt); continue; } if (q.complete || q.marks[b.n]?.done) { endBeat(w, b, true); continue; }
-    if (b.phase === 'wait') { fromBehind(w, b); if (q.kind !== 'hunt' && w.players.some((p) => w.isAlive(p) && inRoom(b.room, p, defOf(b).near ?? -1))) startBeat(w, b); continue; }
+    if (b.phase === 'wait') { fromBehind(w, b); if (!preyAt(q.kind, b.n) && w.players.some((p) => w.isAlive(p) && inRoom(b.room, p, defOf(b).near ?? -1))) startBeat(w, b); continue; }
     b.t += dt; const d = defOf(b); d.update?.(w, b, dt); if ((b.phase as Beat['phase']) === 'done' || !d.help) continue;
     // Allein: Der Begleiter packt mit an. In Gruppen teilen sich die Spieler die Aufgaben.
     const c = w.players.length < 2 ? freeCompanion(w) : undefined, to = c && inRoom(b.room, c, 6) ? d.help(w, b, c) : null; if (c && to) order(c, to.x, to.z);

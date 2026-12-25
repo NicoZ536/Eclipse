@@ -108,6 +108,8 @@ export type IsleId = 'holm' | 'reef' | 'wrecks' | 'watch';
 export const ISLE_IDS: IsleId[] = ['holm', 'reef', 'wrecks', 'watch'];
 /** Karhaz' Hauptleute auf dem Jagdbrett, Reihenfolge der Gebiete (data/hunts) */
 export type CaptainId = 'cap_houndmaster' | 'cap_banner' | 'cap_shield' | 'cap_drummer' | 'cap_ferryman' | 'cap_surgeon' | 'cap_powder' | 'cap_chainer' | 'cap_watcher' | 'cap_twins' | 'cap_quarter';
+/** Was am Jagdbrett zur Wahl steht: ein Hauptmann oder, nach allen elf, der letzte Zettel */
+export type HuntPick = CaptainId | 'last_camp';
 export const CAPTAIN_IDS: CaptainId[] = ['cap_houndmaster', 'cap_banner', 'cap_shield', 'cap_drummer', 'cap_ferryman', 'cap_surgeon', 'cap_powder', 'cap_chainer', 'cap_watcher', 'cap_twins', 'cap_quarter'];
 /** Ihre Soldaten */
 export type SoldierId = 'sol_pike' | 'sol_shield' | 'sol_crossbow' | 'sol_drum' | 'sol_medic' | 'sol_hook' | 'sol_sapper' | 'war_hound';

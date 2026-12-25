@@ -4,6 +4,7 @@ import { blockedRoads, run, setupFor, spec } from './helpers';
 import { playRun } from './world.bot';
 import type { LevelMap, QuestSpec } from '../src/contracts/sim';
 import { CHAPTERS, questsOf, type QuestText } from '../src/data/chapters';
+import { HUNT_QUESTS } from '../src/data/hunts/quests';
 import { usePace } from '../src/data/pace';
 import { COMPANION_LINES } from '../src/data/story/companions';
 import { World } from '../src/sim/World';
@@ -14,7 +15,7 @@ import { QuestKinds } from '../src/sim/world/quests';
 
 usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
 
-const texts = Object.values(CHAPTERS).flatMap(questsOf);
+const texts = [...Object.values(CHAPTERS).flatMap(questsOf), ...HUNT_QUESTS];
 export const questSpec = (t: QuestText, site = t.sites[0]!, o: Partial<QuestSpec> = {}): QuestSpec => ({ id: t.id, kind: t.kind, step: 'free', stage: 0, level: 1, site, ...(t.foe ? { foe: t.foe } : {}), ...o });
 const pairs = texts.flatMap((t) => t.sites.map((s) => [t.id, s, t] as const));
 

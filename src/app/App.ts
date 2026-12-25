@@ -9,7 +9,7 @@ import { StaleSaveError, type SaveStore } from '../meta/save';
 import { NewerSaveError } from '../meta/saving/envelope';
 import { newCharacter } from '../meta/profile';
 import { buildSetup } from '../meta/setup';
-import { questFor } from '../meta/chapters';
+import { FREE, questFor } from '../meta/chapters';
 import { doorFor } from '../meta/doors';
 import { EARLY, earlyOpen } from '../meta/early';
 import { giveCarry, takeCarry } from '../sim/world/tunnel';
@@ -141,7 +141,7 @@ export class App implements AppApi {
   // ---- Vorarbeit
   /** Sekunden bis zum Blick voraus nach einem Wechsel des Bildschirms, 0 = erledigt */ private scoutIn = 0;
   private specOf(regionId: RegionId, difficulty: DifficultyId, seed: number, quest: QuestSpec | null = null): MapSpec { return { regionId, seed, difficulty, buildings: { ...this.profile.hub.buildings }, ...(quest ? { quest } : this.wanted[regionId] === EARLY && earlyOpen(this.profile, regionId) ? { early: true as const } : {}), ...(regionId === 'hub' ? homeOf(this.profile) : doorFor([Object.keys(this.profile.story.flags)], regionId, seed, !!quest)) }; }
-  /** Auftrag, mit dem es dorthin ginge: der am Portal gewählte, sonst der erste angebotene */ private questOf(r: RegionId, d: DifficultyId, id?: string) { return questFor(this.profile, r, d, id ?? this.wanted[r]); } /** was dem Raum als Auftrag genannt wird */ private choiceOf(r: RegionId, d: DifficultyId) { return this.daily(r) ? DAILY : this.questOf(r, d)?.id ?? (this.wanted[r] === EARLY && earlyOpen(this.profile, r) ? EARLY : undefined); } private wanted: Partial<Record<RegionId, string | undefined>> = {};
+  /** Auftrag, mit dem es dorthin ginge: der am Portal gewählte, sonst der erste angebotene */ private questOf(r: RegionId, d: DifficultyId, id?: string) { return questFor(this.profile, r, d, id ?? this.wanted[r]); } /** was dem Raum als Auftrag genannt wird */ private choiceOf(r: RegionId, d: DifficultyId) { return this.daily(r) ? DAILY : this.wanted[r] === FREE ? FREE : this.questOf(r, d)?.id ?? (this.wanted[r] === EARLY && earlyOpen(this.profile, r) ? EARLY : undefined); } private wanted: Partial<Record<RegionId, string | undefined>> = {};
   /** Am Portal steht die Wahl auf „Kette des Tages“ */ private daily(r: RegionId) { return r === 'skychain' && this.wanted[r] === DAILY; }
   /** Offene Gebiete, das zuletzt erschlossene zuerst */
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }

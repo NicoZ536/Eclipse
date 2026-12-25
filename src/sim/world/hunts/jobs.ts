@@ -1,11 +1,12 @@
 /**
- * Aufträge vom Jagdbrett. Jeder ändert den ganzen Lauf für alle; belohnt wird, wer ihn trägt. Abgerechnet wird, wenn der Boss des Gebiets fällt.
+ * Aufträge vom Jagdbrett. Jeder ändert den ganzen Lauf für alle; belohnt wird, wer ihn trägt. Abgerechnet wird, wenn der Boss des Gebiets fällt oder die Jagd geschafft ist.
  * Haben zwei Spieler dieselbe Regel gewählt, gilt der strengere Auftrag für beide.
  */
 import { exact } from '../../../core/exact';
 import type { SoldierId } from '../../../contracts/ids';
 import type { Actor, JobState, SimEvent } from '../../../contracts/sim';
-import { JOBS, jobById, jobFlag, jobPrice, type JobDef } from '../../../data/hunts/jobs';
+import { HUNT_TIME, JOBS, huntNeed, jobById, jobFlag, jobPrice, type JobDef } from '../../../data/hunts/jobs';
+import { pickOf } from '../../../data/hunts/quests';
 import { HUNT, HUNTS_READY } from '../../../data/stages';
 import { Rng, hash2 } from '../../../core/rng';
 import { rollDrops } from '../../loot';
@@ -24,11 +25,11 @@ const find = (w: World, rule: JobDef['rule']) => jobsOf(w).find((j) => j.def.rul
 function impose(w: World) { w.mem.extraElites = find(w, 'elites') ? 1 : 0; w.mem.noPotions = !!find(w, 'dry'); }
 
 export function initJobs(w: World) {
-  if (!HUNTS_READY && !w.mem.huntTest) return;
+  if (!HUNTS_READY) return;
   for (const p of w.players) {
     const d = jobById(p.setup?.board?.job); if (!d || (d.region && d.region !== w.state.spec.regionId)) continue; const same = jobsOf(w).find((j) => j.def.rule === d.rule);
-    if (!same) jobsOf(w).push({ def: d, s: { id: d.id, have: 0, need: need(d), state: 'open', by: [p.id], ...(d.rule === 'swift' ? { left: d.n } : {}) }, m: {} });
-    else { same.s.by.push(p.id); if (d.tier > same.def.tier) { same.def = d; same.s.id = d.id; same.s.need = need(d); if (d.rule === 'swift') same.s.left = d.n; } }
+    if (!same) jobsOf(w).push({ def: d, s: { id: d.id, have: 0, need: need(w, d), state: 'open', by: [p.id], ...(d.rule === 'swift' ? { left: span(w, d) } : {}) }, m: {} });
+    else { same.s.by.push(p.id); if (d.tier > same.def.tier) { same.def = d; same.s.id = d.id; same.s.need = need(w, d); if (d.rule === 'swift') same.s.left = span(w, d); } }
   }
   if (!jobsOf(w).length) return; resume(w); w.state.run.jobs = jobsOf(w).map((j) => j.s);
   impose(w); for (const j of jobsOf(w)) { for (const p of w.players) w.toast(p.id, `Auftrag: ${j.def.title}`, 'info'); if (j.s.state === 'open' && (j.def.rule === 'gather' || j.def.rule === 'pages')) scatter(w, j); }
@@ -46,11 +47,14 @@ function resume(w: World) {
   }
   w.mem.jobsBefore = undefined;
 }
-const need = (d: JobDef) => (d.rule === 'dry' || d.rule === 'swift' ? 1 : d.rule === 'standing' ? d.n + 1 : d.n);
+const onHunt = (w: World) => !!pickOf(w.state.spec.quest?.id);
+/** Eine Jagd ist kürzer als ein ganzes Gebiet: weniger Gegner, dafür mehr Zeit für die Rätsel am Weg */
+const need = (w: World, d: JobDef) => (d.rule === 'dry' || d.rule === 'swift' ? 1 : d.rule === 'standing' ? d.n + 1 : onHunt(w) ? huntNeed(d.rule, d.n) : d.n);
+const span = (w: World, d: JobDef) => d.n + (onHunt(w) ? HUNT_TIME : 0);
 
 /** Fundstücke liegen in Räumen am Weg, Seiten in Nebenräumen, wo sonst nur Neugierige hinkommen. */
 function scatter(w: World, j: Job) {
-  const ok = w.map.rooms.filter((r) => r.type !== 'start' && r.type !== 'boss' && r.type !== 'elite' && r.type !== 'secret' && !r.tags.includes('annex')), side = ok.filter((r) => r.type !== 'combat' && r.type !== 'path' && r.links.length < 3), pages = j.def.rule === 'pages', n = pages ? j.def.n : GATHER, taken = (j.m.taken ?? []) as number[];
+  const ok = w.map.rooms.filter((r) => r.type !== 'start' && r.type !== 'boss' && r.type !== 'elite' && r.type !== 'secret' && !r.tags.includes('annex') && !(onHunt(w) && r.tags.some((t) => t === 'mark:1' || t === 'mark:2' || t === 'end')) /* in Lager und Versteck wäre es zu spät */), side = ok.filter((r) => r.type !== 'combat' && r.type !== 'path' && r.links.length < 3), pages = j.def.rule === 'pages', n = pages ? j.def.n : GATHER, taken = (j.m.taken ?? []) as number[];
   /* eigener Zufall: Nach einem Umzug liegt alles an denselben Orten */ const rng = new Rng(hash2(w.state.spec.seed, 0x6a0b + JOBS.indexOf(j.def)));
   const pool = rng.shuffle(pages && side.length ? [...side] : [...ok]); if (pages && pool.length < n) pool.push(...rng.shuffle(ok.filter((r) => !pool.includes(r)))); if (!pool.length) return;
   for (let k = 0; k < n; k++) { const r = pool[k % pool.length]!, a = rng.range(0, Math.PI * 2), p = spotInside(w, r.id, { x: r.x + exact.sin(a) * r.r * 0.6, z: r.z + exact.cos(a) * r.r * 0.6 }, 0.5) /* ohne Abstand zu den Helden: Beim Umzug stehen sie woanders */, gone = taken.includes(k); w.addInteractable({ kind: 'hunt_find', x: p.x, z: p.z, rot: a, radius: 0.8, state: gone ? 2 : 0, prompt: gone ? '' : pages ? 'Seite aufheben' : 'Einsammeln', hold: 0.4, roomId: r.id, data: { rule: j.def.rule, job: j.def.id, k } }); }
@@ -60,7 +64,7 @@ InteractableHandlers.add('hunt_find', {
   use(w, i) { const j = find(w, i.data.rule); if (!j || i.state) return; i.state = 2; i.prompt = ''; w.emit({ type: 'fx', fx: 'harvest', x: i.x, z: i.z, r: 1, element: 'arcane' }); add(w, j, 1); },
 });
 
-function add(w: World, j: Job, n: number) { j.s.have += n; if (counts(j) && j.s.have === j.s.need) for (const p of w.players) w.toast(p.id, `${j.def.title}: geschafft. Jetzt noch der Boss!`, 'good'); }
+function add(w: World, j: Job, n: number) { j.s.have += n; if (counts(j) && j.s.have === j.s.need) for (const p of w.players) w.toast(p.id, `${j.def.title}: geschafft. Jetzt noch ${!onHunt(w) ? 'der Boss' : w.state.spec.quest!.kind === 'captain' ? 'der Hauptmann' : 'der Weg ans Ziel'}!`, 'good'); }
 /** Regeln, bei denen Erreichen gut ist; bei den übrigen zählt `have` Fehler. */
 const counts = (j: Job) => j.def.rule === 'gather' || j.def.rule === 'pages' || j.def.rule === 'elites' || j.def.rule === 'patrol';
 function fail(w: World, j: Job, why: string) { if (j.s.state !== 'open') return; j.s.state = 'failed'; for (const p of w.players) w.toast(p.id, `${j.def.title}: ${why}`, 'bad'); for (const i of w.state.interactables) if (i.kind === 'hunt_find' && i.data.job === j.def.id) { i.state = 2; i.prompt = ''; } }
@@ -76,7 +80,7 @@ function settle(w: World, j: Job, x: number, z: number) {
 
 /** Trupp auf der Suche: erscheint im Raum des Vordersten, sobald dort Ruhe ist */
 function patrol(w: World, j: Job, dt: number) {
-  j.m.t = (j.m.t ?? PATROL_EVERY * 0.5) - dt; if (j.m.t > 0 || j.m.busy || w.mem.door || w.state.run.bossId || fightsOf(w).some((f) => f.active && !f.done)) return;
+  j.m.t = (j.m.t ?? PATROL_EVERY * 0.5) - dt; if (j.m.t > 0 || j.m.busy || w.mem.door || w.state.run.bossId || w.state.run.hunt?.step === 'chase' || w.state.run.hunted || fightsOf(w).some((f) => f.active && !f.done)) return;
   const p = w.players.filter((a) => w.isAlive(a)).map((a) => roomById(w, w.room(a.x, a.z))).find((r) => r && r.type !== 'start' && r.type !== 'boss' && r.type !== 'secret' && r.r >= 6 && !fightIn(w, r.id)); if (!p) return;
   const n = Math.min(6, 2 + w.players.length), l: SoldierId[] = w.rng.shuffle<SoldierId>(['sol_pike', 'sol_crossbow', 'sol_shield', 'war_hound', 'sol_hook', 'sol_drum']).slice(0, n); j.m.busy = true; const was = (w.mem.spawned as Record<number, boolean>)[p.id];
   for (const q of w.players) w.toast(q.id, 'Soldaten haben euch entdeckt!', 'bad');
@@ -104,6 +108,6 @@ export function updateJobs(w: World, dt: number) {
   if (w.mem.jobList !== w.events) { w.mem.jobList = w.events; w.mem.jobSeen = 0; } // drain() tauscht das Feld aus
   for (const end = w.events.length; w.mem.jobSeen < end; w.mem.jobSeen++) react(w, w.events[w.mem.jobSeen]!);
   for (const j of l) { if (j.s.state !== 'open') continue; if (j.def.rule === 'swift') { j.s.left = Math.max(0, (j.s.left ?? 0) - dt); if (!j.s.left) fail(w, j, 'Die Zeit ist um.'); } else if (j.def.rule === 'patrol') patrol(w, j, dt); }
-  if (w.mem.bossDown && !w.mem.jobsPaid) { w.mem.jobsPaid = true; const b = w.map.arena ?? w.players[0] ?? w.map.spawn; for (const j of l) settle(w, j, b.x, b.z); impose(w); }
+  if ((w.mem.bossDown || w.state.run.hunted) && !w.mem.jobsPaid) { w.mem.jobsPaid = true; const b = (onHunt(w) ? w.players[0] : w.map.arena) ?? w.players[0] ?? w.map.spawn; for (const j of l) settle(w, j, b.x, b.z); impose(w); }
 }
 export { JOBS };

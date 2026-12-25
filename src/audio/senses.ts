@@ -23,7 +23,7 @@ export function questMood(q: QuestState | undefined): QuestMood {
 export class Sensing {
   private out: Senses = { foe: Infinity, elite: Infinity, eliteId: 0, guarded: false, gate: false, quest: '', won: false }; private map: LevelMap | null = null; private boss: MapRoom | undefined; private keys: number[] = [];
   read(g: GameSession, me: Actor | undefined, room: MapRoom | undefined): Senses {
-    const o = this.out, s = g.state, cleared = s.run.cleared; o.foe = o.elite = Infinity; o.eliteId = 0; const q = s.run.quest; o.quest = questMood(q); o.won = !!q?.complete && q.kind !== 'boss';
+    const o = this.out, s = g.state, cleared = s.run.cleared; o.foe = o.elite = Infinity; o.eliteId = 0; const q = s.run.quest; o.quest = questMood(q) || (s.run.hunt?.step === 'chase' ? 'chase' : ''); o.won = !!q?.complete && q.kind !== 'boss';
     if (me) for (const a of s.actors) { if (a.dead || !hostile(a)) continue; const d = Math.hypot(a.x - me.x, a.z - me.z); if (d < o.foe) o.foe = d; if (a.elite?.length && d < o.elite) { o.elite = d; o.eliteId = a.id; } }
     if (g.map !== this.map) { this.map = g.map ?? null; this.boss = this.map?.rooms?.find((r) => r.type === 'boss'); this.keys = sealRooms(this.map); }
     o.guarded = !!room && room.type !== 'boss' && (room.tags.includes('lock') || room.tags.includes('key')) && !cleared?.includes(room.id);

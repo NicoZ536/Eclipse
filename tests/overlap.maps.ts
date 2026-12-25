@@ -3,6 +3,7 @@ import '../src/sim/content';
 import { DOOR_IDS, EXPEDITION_REGIONS, type BuildingId, type RegionId } from '../src/contracts/ids';
 import type { MapSpec, QuestSpec } from '../src/contracts/sim';
 import { CHAPTERS, questsOf } from '../src/data/chapters';
+import { HUNT_QUESTS } from '../src/data/hunts/quests';
 import { DOORS } from '../src/data/doors';
 import { siteOf } from '../src/sim/world/gen/sites';
 import { SECTIONS } from '../src/sim/world/gen/sections';
@@ -15,9 +16,9 @@ export const regionCases = (seeds: readonly number[], regions: readonly RegionId
 export const hubCases = (): Case[] => [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [2, 4], [3, 4], [0, 5], [1, 5], [2, 5], [3, 5]].map(([l, life]) => ({ group: 'hub', name: `Zuflucht ${l}/${life}`, spec: { ...base('hub', 7, l), life, ...(life === 5 ? { dawn: true as const } : {}) } }));
 export const prologCases = (): Case[] => [11, 1, 2].map((s) => ({ group: 'prolog', name: `erste Mission ${s}`, spec: { ...base('woods', s), scene: 'prolog' as const } }));
 /** Jeder Auftrag an jedem seiner Schauplätze; eigene Abschnitte (`q_…`) kommen von selbst dazu */
-export const questCases = (seed = 7): Case[] => Object.values(CHAPTERS).flatMap((c) => questsOf(c!).flatMap((q) => [...new Set([...q.sites, ...SECTIONS.filter((s) => s.id === `q_${q.id}`).map((s) => s.id)])].flatMap((site): Case[] => {
+export const questCases = (seed = 7): Case[] => [...Object.values(CHAPTERS).flatMap((c) => questsOf(c!)), ...HUNT_QUESTS].flatMap((q) => [...new Set([...q.sites, ...SECTIONS.filter((s) => s.id === `q_${q.id}`).map((s) => s.id)])].flatMap((site): Case[] => {
   const s = siteOf(site); return s ? [{ group: `auftrag ${s.region}`, name: `${q.id}@${site}`, spec: { ...base(s.region, seed), quest: { id: q.id, kind: q.kind, step: q.kind === 'boss' ? 'boss' : 'free', stage: 1, level: 5, site, ...(q.foe ? { foe: q.foe } : {}) } as QuestSpec } }] : [];
-})));
+}));
 export const doorCases = (seed = 3): Case[] => DOOR_IDS.map((id) => ({ group: 'türen', name: `Tür ${id}`, spec: { ...base(DOORS[id].region, seed), door: { id } } as MapSpec }));
 export const earlyCases = (seed = 5): Case[] => (['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'] as const).map((r) => ({ group: 'früher Morgen', name: `${r} früh`, spec: { ...base(r, seed), early: true } }));
 export const allCases = (): Case[] => [...hubCases(), ...prologCases(), ...regionCases([101, 202, 303, 404, 505, 606]), ...doorCases(), ...earlyCases(), ...questCases()];

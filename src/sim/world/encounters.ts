@@ -49,7 +49,7 @@ const SQUADS: typeof RECIPES = [
 ];
 /** Etwa jeder fünfte Kampf ab einem Viertel des Wegs. Alle Wellen eines Kampfs entstehen im selben Tick und gehören zusammen. */
 function marching(w: World, budget: number, depth: number): boolean {
-  if (!w.mem.soldiers || depth < 0.25 || budget < 6) return false; const key = `${w.state.tick}:${depth}`;
+  if (w.mem.soldiers === 'all') return true; /* auf einer Jagd stehen überall seine Leute */ if (!w.mem.soldiers || depth < 0.25 || budget < 6) return false; const key = `${w.state.tick}:${depth}`;
   if (w.mem.squadKey !== key) { w.mem.squadKey = key; w.mem.squadOn = w.rng.chance(0.2); } return w.mem.squadOn;
 }
 /** Je angefangene so viele Punkte über dem Deckel wird ein weiterer Gegner zur Elite, höchstens zwei. */

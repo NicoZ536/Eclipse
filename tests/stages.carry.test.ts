@@ -19,6 +19,7 @@ import { quiet, unrest } from '../src/sim/world/quiet';
 import { hero } from './ai.bot';
 import { ACTOR, HERO, RUN, THINGS, WORLD } from './carry.tables';
 import { setupFor, spec } from './helpers';
+import { firstTrack, hunt, readOne } from './hunts.kit';
 import { playRun } from './world.bot';
 
 const hunted = Object.values(CAPTAINS).find((c) => c.region === 'woods')!, gather = JOBS.find((j) => j.rule === 'gather')!, swift = JOBS.find((j) => j.rule === 'swift')!;
@@ -29,10 +30,9 @@ function move(w: World, id: number, forge?: (m: any) => void, steps = 5) {
 }
 
 describe('Umzug der Etappen', () => {
-  it('eine beendete Jagd bleibt beendet, eine begonnene geht an denselben Orten weiter', () => {
-    const { w, a } = begin('woods', { hunt: hunted.id }); expect(w.state.run.hunt?.step).toBe('tracks'); w.state.run.time = w.state.time = 400; const lies = (o: World) => o.state.interactables.filter((i) => i.kind === 'hunt_track').map((i) => [Math.round(i.x), Math.round(i.z), i.state]), trail = w.state.interactables.find((i) => i.kind === 'hunt_track')!; InteractableHandlers.get('hunt_track')!.use(w, trail, a); expect(w.state.run.hunt).toMatchObject({ step: 'tracks', read: 1 }); for (let k = 0; k < 40; k++) w.step();
-    const h = move(w, a.id).n; expect(h.state.run).toMatchObject({ tracks: 1, hunt: { step: 'tracks', read: 1, goal: w.state.run.hunt!.goal } }); expect(lies(h)).toEqual(lies(w)); expect([h.mem.hunt.camp, h.mem.hunt.hide]).toEqual([w.mem.hunt.camp, w.mem.hunt.hide]);
-    Object.assign(w.state.run.hunt!, { step: 'done', read: 2 }); w.state.run.hunted = true; w.state.run.tracks = 2; const { n } = move(w, a.id); expect(n.state.run).toMatchObject({ hunted: true, tracks: 2, hunt: { step: 'done' } }); expect(n.state.interactables.some((i) => i.kind === 'hunt_track')).toBe(false);
+  it('eine begonnene Jagd geht an denselben Orten weiter (Ablauf, Versteck und Ende: hunts.move)', () => {
+    const { w, ps: [a] } = hunt(hunted.id); w.state.run.time = w.state.time = 400; w.state.run.discovered = w.map.rooms.map((r) => r.id); const lies = (o: World) => o.state.interactables.filter((i) => i.kind === 'hunt_track' || i.kind === 'hunt_camp').map((i) => [Math.round(i.x), Math.round(i.z), i.state]); readOne(w, a!, firstTrack(w)); for (let k = 0; k < 40; k++) w.step();
+    const h = move(w, a!.id).n; expect(h.state.run).toMatchObject({ tracks: 1, hunt: { step: 'tracks', read: 1 }, quest: { done: 1 } }); expect(lies(h)).toEqual(lies(w)); expect([h.mem.hunt.mid, h.mem.hunt.rest]).toEqual([w.mem.hunt.mid, w.mem.hunt.rest]);
   });
   it('ohne Wahl am Brett gibt es keine erfundene Jagd und keine erfundenen Türen', () => {
     const { w, a } = begin('woods', {}); w.state.run.time = w.state.time = 400; const { n } = move(w, a.id, (m) => { m.stages = { hunt: { done: true, tracks: 9, at: { trail: [1, 2], camp: 1, hide: 2 } }, doors: { open: ['kiln', 'x', null], clean: 9, tricked: 9 }, jobs: { list: [null, 7, { rule: 'gather', have: 99 }] }, sea: 7, climb: [], light: null }; }); expect(n.state.run.hunted).toBeUndefined(); expect(n.state.run.tracks).toBeUndefined(); expect(n.state.run.doors).toBeUndefined(); expect(n.state.run.jobs).toBeUndefined();

@@ -17,6 +17,7 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren. Wer bleibt, bekommt mehr Lohn und stärkere Gegner.', gift: 'find' },
   sled: { name: 'Schlittenzug', icon: 'cold', how: 'Zieht einen Schlitten mit Ofen durch den Schnee und schaufelt drei Wehen weg. Nur neben ihm ist es warm.', gift: 'gold' },
   door: { name: 'Vereiste Tür', icon: 'ice', how: 'Schafft auf dem Weg drei Ziele und taut dann mit Linns Laterne die Tür auf. Dahinter wartet ein Wärter in einem Raum mit eigener Regel.', gift: 'find' },
+  captain: { name: 'Hauptmannsjagd', icon: 'markprey', how: 'Lest zwei Spuren und stürmt das Lager. Der Hauptmann flieht, und ihr stellt ihn in seinem Versteck.', gift: null },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
 };
 /** Name der Art auf der Karte: Nicht jeder Auftrag dieser Art hat ein Feuer. */
@@ -41,5 +42,5 @@ export const signOf = (kind: QuestKind, text: Pick<QuestText, 'keep'> | undefine
 export const giftAmount = (g: Exclude<QuestGift, 'find'>, level: number): number => Math.round(g === 'gold' ? 45 + 15 * level : g === 'essence' ? 7 + 2 * level : 4 + 0.6 * level);
 export const giftResource = (g: Exclude<QuestGift, 'find'>, r: RegionId): ResourceId => (g !== 'region' ? g : r === 'hub' ? 'gold' : REGION_RESOURCE[r]);
 export function giftText(kind: QuestKind, r: RegionId, level: number): string {
-  const g = QUEST_KIND[kind].gift; return !g ? 'Beute des Bosses' : g === 'find' ? 'Ein seltener Fund' : `${giftAmount(g, level)} ${RESOURCE_NAME[giftResource(g, r)]}`;
+  const g = QUEST_KIND[kind].gift; return !g ? (kind === 'captain' ? 'Ein Kettenglied' : 'Beute des Bosses') : g === 'find' ? 'Ein seltener Fund' : `${giftAmount(g, level)} ${RESOURCE_NAME[giftResource(g, r)]}`;
 }

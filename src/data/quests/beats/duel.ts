@@ -39,7 +39,7 @@ addBeat('duel', {
     const k = quirk(b); if (b.quarry) { const a = w.actor(b.quarry); b.mem.armor = a?.stats.armor ?? 0; b.mem.go = true; say(w, TELL[k], 'info'); return; }
     const t = targetOf(w, b) ?? b.room, x = (t.x + b.room.x * 2) / 3, z = (t.z + b.room.z * 2) / 3, id = b.opts.foe && (NAMED[b.opts.foe] || Enemies.find(b.opts.foe as EnemyId)) ? b.opts.foe : b.looks.champion;
     const known = !!NAMED[id], a = spawnNamed(w, id, x, z, b.room.id); if (!known && !a.midboss) { a.stats.maxHp = Math.round(a.stats.maxHp * 3.2 * (520 / Math.max(300, Enemies.get(id as EnemyId).hp))); a.hp = a.stats.maxHp; a.scale *= 1.22; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
-    a.name = b.opts.name ?? (known ? a.name : NAMES[k]); a.mem.named = id; a.mem.brain = 'beat_wait'; b.mem.id = a.id; b.mem.armor = a.stats.armor; say(w, b.opts.call ?? `${a.name}! ${TELL[k]}`, 'bad');
+    a.name = b.opts.name ?? (known ? a.name : NAMES[k]); a.mem.named = id; a.mem.brain = 'beat_wait'; b.mem.id = a.id; b.mem.armor = a.stats.armor; if (!b.opts.call || b.quarry) say(w, `${a.name}! ${TELL[k]}`, 'bad'); // einen eigenen Ruf hat schon das Gerüst gemeldet
   },
   update(w, b, dt) {
     const a = champion(w, b); if (!a) { removeZone(w, b.mem.zone); if (!b.quarry) endBeat(w, b); return; }

@@ -10,7 +10,8 @@ import type { CharacterSave, ItemInstance, ProfileSave } from '../src/contracts/
 import type { RunPlayerLoot, RunState, SimEvent } from '../src/contracts/sim';
 import { Rng } from '../src/core/rng';
 import * as A from '../src/meta/actions';
-import { boardList } from '../src/meta/board';
+import { boardList, huntSpec } from '../src/meta/board';
+import { LAST_FLAG } from '../src/data/hunts/quests';
 import { doorFor } from '../src/meta/doors';
 import { seedIds, seedMeta } from '../src/meta/common';
 import { barOf } from '../src/meta/progress';
@@ -69,7 +70,7 @@ export function after(o: { p: ProfileSave; seed: number; /** Siege je neuem Gebi
     let pain = 0, bossT = 0, guardT = 0; const watch = (x: World, ev: readonly SimEvent[]) => { const q = x.players[0]!; for (const h of ev) if (h.type === 'hit' && h.dstId === q.id && h.amount > 0) pain += h.amount / q.stats.maxHp; if (x.state.run.bossId) bossT += 1 / 60; if (x.state.actors.some((a) => GUARDS.has(a.defId) && !a.dead)) guardT += 1 / 60; };
     let w: World, minutes: number, downs: number, stuck = '';
     if (region === 'skychain') { const r = climb({ setups: [setup], companion, seed, home: LEG * 2, maxMin: 45, watch }); w = r.w; minutes = r.minutes; downs = r.downs; stuck = r.stuck; }
-    else { const r = playRun({ region, difficulty, seed, full: region !== 'mistsea' && !quest, setups: [setup], companion, maxMin: quest ? 25 : 40, ...(quest ? { quest } : {}), ...(door ? { door } : {}), bot: { stages: stage === 2 || stage === 3 }, watch: (x, _me, ev) => watch(x, ev) }); w = r.w; minutes = r.minutes; downs = r.downs; stuck = r.stuck || (r.phase === 'active' ? 'Zeit' : ''); }
+    else { const r = playRun({ region, difficulty, seed, full: region !== 'mistsea' && !quest, setups: [setup], companion, maxMin: quest ? 25 : 40, ...(quest ? { quest } : {}), ...(door ? { door } : {}), bot: { stages: stage === 2 }, watch: (x, _me, ev) => watch(x, ev) }); w = r.w; minutes = r.minutes; downs = r.downs; stuck = r.stuck || (r.phase === 'active' ? 'Zeit' : ''); }
     const run = w.state.run, me = w.players[0]!, win = run.phase === 'victory', loot: RunPlayerLoot = w.lootOf(me.id); for (const f of storyOf(w, me.id)) if (!f.startsWith('ease_')) p.story.flags[f] ??= 1; if (has('door_lodge')) p.story.flags.talk_guest_lodge ??= 1; /* Jorids Gespräch im Hof */
     const summary = A.applyRunResult(p, c, { ...runState({ region, difficulty, cleared: run.cleared.length, time: run.time }), ...run } as RunState, loot, win), kept = summary.itemsKept, ids = new Set(kept.map((i) => i.uid)), before = structuredClone(c.equipment);
     const better = kept.filter((i) => { const s = A.targetSlot(c, i), d = s && A.compareItem(p, c, { ...i, upgrade: Math.max(i.upgrade, (c.equipment[s]?.upgrade ?? 0) - 1) }); return !!d && d.damage + d.toughness * 0.7 > 0.8; }).length; tend(p, c, spec); if (has('links_11')) p.story.flags.talk_jorid_done ??= 1; updateUnlocks(p, c.level);
@@ -83,7 +84,7 @@ export function after(o: { p: ProfileSave; seed: number; /** Siege je neuem Gebi
   for (let s = o.from ?? 1; s <= (o.upTo ?? 8); s++) {
     const region = STAGE_REGION[s]; if (!READY[s - 1] || (region && !Regions.find(region))) continue; // E7 liegt noch auf ihrem eigenen Zweig
     if (s === 2) for (let k = 0; k < 40; k++) { const o = pickOffer(p, 'doors'); if (!o) break; go(s, o.region, `${o.spec.step === 'free' ? '' : `${o.spec.step}: `}${o.spec.id}`, 'wanderer', { quest: o.spec }); }
-    else if (s === 3) { for (let k = 0; k < 30 && !has('links_11'); k++) { const list = boardList(p), h = list.hunts.find((x) => x.open && !x.done); if (!h) break; const jobs = list.jobs.filter((j) => !j.done && (!j.def.region || j.def.region === h.def.region)); A.pickHunt(h.def.id)(p, c); A.pickJob(jobs[0]?.def.id ?? null)(p, c); go(s, h.def.region, `${h.def.id}${jobs[0] ? ` + ${jobs[0].def.id}` : ''}`, dare(h.def.region)); } A.pickHunt(null)(p, c); A.pickJob(null)(p, c); }
+    else if (s === 3) { for (let k = 0; k < 30 && !has('links_11'); k++) { const list = boardList(p), h = list.hunts.find((x) => x.open && !x.done); if (!h) break; const jobs = list.jobs.filter((j) => !j.done && (!j.def.region || j.def.region === h.def.region)); A.pickHunt(h.def.id)(p, c); A.pickJob(jobs[0]?.def.id ?? null)(p, c); go(s, h.def.region, `${h.def.id}${jobs[0] ? ` + ${jobs[0].def.id}` : ''}`, 'wanderer', { quest: huntSpec(p, h.def.region)! }); } if (has('links_11')) for (let k = 0; k < 5 && !has(LAST_FLAG); k++) { A.pickHunt('last_camp')(p, c); go(s, 'woods', 'last_camp', 'wanderer', { quest: huntSpec(p, 'woods')! }); } A.pickHunt(null)(p, c); A.pickJob(null)(p, c); }
     else if (region && chapterView(p, region)) for (let k = 0; k < 40; k++) { const o = pickOffer(p, region); if (!o) break; go(s, o.region, `${o.spec.step === 'free' ? '' : `${o.spec.step}: `}${o.spec.id}`, 'wanderer', { quest: o.spec }); }
     else if (region) { let wins = 0; for (let k = 0; k < 9 && wins < (o.wins ?? 2); k++) if (go(s, region, 'Gebiet', 'wanderer').win) wins++; }
   }

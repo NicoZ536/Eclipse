@@ -10,4 +10,5 @@ import './salvage';
 import './dark';
 import './sled';
 import './door';
+import './captain';
 import './beats';

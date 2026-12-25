@@ -293,6 +293,21 @@ Hinter jeder Tür gilt eine eigene Regel. Der Höhepunkt auf dem Weg dorthin zei
 - `doors_links`: Ragnas Glieder rollen den Kai hinunter und nehmen die Verfolger mit.
 - `doors_toys`: Finns Holzbär, Dachs und Ente ziehen als kleine Lichter um die Helden und stupsen die Gegner weg.
 
+### Jagden (Etappe 3, `docs/befunde/kapitel-jagdbrett.md`)
+Auftragsart `captain`: Spur, Lager, sichtbare Flucht, Versteck. Der Höhepunkt kommt im letzten Kampf bei etwa einem Viertel seines Lebens.
+- `hunt_houndmaster`: Der kleinste Hund mit den grauen Schlappohren setzt sich hin, und die ganze Meute macht es ihm nach.
+- `hunt_banner`: Der Wind reißt die große Fahne vom Mast, und sie begräbt Gerlinds eigene Leute.
+- `hunt_shield`: Die alten Angeln schnappen nach ihrem Torflügel, und Baldur bekommt den Schild nicht mehr los.
+- `hunt_powder`: Almas ganzer Vorrat fliegt in die Luft, und unter dem Schutt läutet die Dorfglocke.
+- `hunt_drummer`: Das Theater wirft Tjarks Takt als falsches Echo zurück, und seine Leute stolpern darüber.
+- `hunt_ferryman`: Die drei überfahrenen Fischerboote tauchen auf und rammen Imkes Floß.
+- `hunt_chainer`: Die alte Zugkette spannt sich noch einmal und zieht diesmal Bodo über den Platz.
+- `hunt_watcher`: Der letzte Turm bricht zusammen, und Selma steht zum ersten Mal unten.
+- `hunt_surgeon`: Das Regal mit den Schlafmitteln kippt um, und alle gähnen, sogar der Doktor.
+- `hunt_twins`: Alle Spiegel im Saal zerspringen, und es bleibt nur ein Hanno übrig.
+- `hunt_quarter`: Die Arbeiter von damals holen sich ihre Pelze, und Ottmar steht im Hemd da.
+- `hunt_last`: Ruriks Meute kommt aus dem Wald gerannt und stellt sich vor Jorid.
+
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:
 ```ts

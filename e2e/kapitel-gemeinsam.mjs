@@ -6,6 +6,7 @@
  * Die Helden spielt ein Lotse im Dienst (e2e/dienst.ts) im Zeitraffer; Konten, Stände, Leitung, Anzeige und Abrechnung sind echt.
  * Türen: `VITE_ETAPPEN=2 node e2e/kapitel-gemeinsam.mjs --nur doors_mill,doors_bath,doors_lodge`. Bei freier Reihenfolge zählt eine gemeinsam geöffnete Tür für alle, das Jägerhaus nur für den, der dort angekommen ist.
  * Kapitel nach dem Ende: `VITE_ETAPPEN=1 node e2e/kapitel-gemeinsam.mjs --nur frost_sled,frost_edda` (die Angabe gilt für Seite und Dienst).
+ * Jagden vom Brett: `VITE_ETAPPEN=3 node e2e/kapitel-gemeinsam.mjs --nur hunt_shield,hunt_last`.
  * node e2e/kapitel-gemeinsam.mjs [--fertig: vorhandenen Bau benutzen] [--bereit: auch den Dienst nicht neu bauen, für mehrere zugleich] [--nur ash_sled,woods_stag] [--fall spaet,gast,vier] [--teil 1/2] [--shots ordner]
  */
 import { spawnSync } from 'node:child_process';
@@ -25,28 +26,33 @@ if (!args.includes('--bereit')) await buildAll(args.includes('--fertig')); await
 const base = '/', g = await game(base, { E2E_KAPITEL: '1' }); await g.start(); const { act } = g, browser = await launch(), d = devices(browser, g, base, shots), ORDER = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', /* nur mit VITE_ETAPPEN */ 'frostcrown', 'doors'].filter((r) => CHAPTERS[r]), findings = [];
 
 // ------------------------------------------------------------ Stände
-const regionOf = (id) => ORDER.find((r) => { const c = CHAPTERS[r]; return c.stages.some((t) => t.story.id === id) || c.boss.id === id || c.pool.some((t) => t.id === id) || c.wish?.quest.id === id; });
+/** Jagden (Etappe 3): Alle Kapitel sind geschafft, der Zettel hängt am Brett. `save.hunt` trägt ihn, `save.links` die Glieder, die der Held schon hat. */
+const [{ pickOf, pickRegion, LAST_FLAG }, { linkFlag }, { CAPTAIN_IDS }] = await Promise.all(['/src/data/hunts/quests.ts', '/src/data/hunts/captains.ts', '/src/contracts/ids.ts'].map(load));
+const huntSave = (id, mine) => { const pick = pickOf(id), region = pickRegion(pick), rest = CAPTAIN_IDS.filter((x) => x !== pick); return { stage: CHAPTERS[region].stages.length, free: 0, have: 0, fails: 0, n: 9, log: [], links: pick === 'last_camp' ? [...CAPTAIN_IDS] : rest.slice(0, 7), ...(mine ? { hunt: pick } : {}) }; };
+const regionOf = (id) => pickOf(id) ? pickRegion(pickOf(id)) : ORDER.find((r) => { const c = CHAPTERS[r]; return c.stages.some((t) => t.story.id === id) || c.boss.id === id || c.pool.some((t) => t.id === id) || c.wish?.quest.id === id; });
 /** Gebiet, in dem der Auftrag spielt: Die Türen liegen in den alten Gebieten */
-const mapOf = (id) => { const r = regionOf(id), t = questText(id); return r === 'doors' ? siteOf(`q_${t.id}`).region : r; };
+const mapOf = (id) => { if (pickOf(id)) return regionOf(id); const r = regionOf(id), t = questText(id); return r === 'doors' ? siteOf(`q_${t.id}`).region : r; };
 /** Bei freier Reihenfolge gehören die geschafften Schritte selbst zum Stand: so viele, wie `stage` sagt, ohne `but`, wenn es anders geht */
 const withSteps = (region, save, but = '') => { const c = CHAPTERS[region]; if (!c.order) return save; const l = c.stages.map((t) => t.story.id); return { ...save, steps: [...l.filter((q) => q !== but), ...l.filter((q) => q === but)].slice(0, save.stage) }; };
 /** Kapitelstand, bei dem dieser Auftrag wirklich am Portal zur Wahl steht */
 function due(id) {
+  if (pickOf(id)) return huntSave(id, true);
   const region = regionOf(id), c = CHAPTERS[region], open = c.order && c.stages.some((t) => t.story.id === id), at = open ? -1 : c.boss.id === id ? c.stages.length : c.stages.findIndex((t) => t.story.id === id), stages = at >= 0 ? [at] : c.stages.map((_, i) => i);
   for (const stage of stages) for (let free = 0; free < 5; free++) for (let n = 0; n < 30; n++) { const save = withSteps(region, { stage, free, have: 0, fails: 0, n, log: [] }, id); if (save.steps?.includes(id)) continue; if (chapterView(profile(region, save), region).offers.some((o) => o.spec.id === id)) return save; } throw new Error(`${id} steht nie zur Wahl`);
 }
 function profile(region, save, name = 'Probe', cls = 'guardian') {
   const p = newProfile(), c = newCharacter(name, cls), k = ORDER.indexOf(region); p.characters.push(c); p.activeCharacter = c.id; const t = CHAPTERS[region], level = save.stage < t.stages.length ? t.stages[save.stage].level : t.bossLevel; while (c.level < level) gainXp(p, c, xpForLevel(c.level) - c.xp);
-  p.story.unlockedRegions = ORDER.slice(0, k + 1).filter((r) => r !== 'doors'); for (const q of save.steps ?? []) p.story.flags[`door_${questText(q).door}`] = 1; for (const r of ORDER.slice(0, k)) p.story.bosses[Regions.get(r).boss] = 'wanderer'; p.story.chapters = { ...Object.fromEntries(ORDER.slice(0, k).map((r) => [r, { stage: CHAPTERS[r].stages.length, free: 0, have: 0, fails: 0, n: 9, log: [] }])), [region]: structuredClone(save) }; p.settings.quality = 'low'; p.settings.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; return p;
+  p.story.unlockedRegions = ORDER.slice(0, k + 1).filter((r) => r !== 'doors'); for (const q of save.steps ?? []) p.story.flags[`door_${questText(q).door}`] = 1; for (const r of ORDER.slice(0, k)) p.story.bosses[Regions.get(r).boss] = 'wanderer'; if (save.links) { /* nach dem Ende, mit Jorid im Hof und allen Türen offen */ const lands = ORDER.filter((r) => r !== 'doors'); p.story.unlockedRegions = lands; for (const q of lands) p.story.bosses[Regions.get(q).boss] = 'wanderer'; for (const f of ['prolog_done', ...CHAPTERS.doors.stages.map((q) => `door_${q.story.door}`), 'talk_guest_lodge', 'talk_jorid_board', 'talk_jorid_more', 'talk_jorid_last', ...lands.map((q) => `boss_${Regions.get(q).boss}`), ...save.links.flatMap((x, i) => [linkFlag(x), `links_${i + 1}`])]) p.story.flags[f] = 1; if (save.hunt) p.story.board = { hunt: save.hunt }; }
+  const { links: _l, hunt: _h, ...own } = structuredClone(save); p.story.chapters = { ...Object.fromEntries((save.links ? ORDER : ORDER.slice(0, k)).map((r) => [r, withSteps(r, { stage: CHAPTERS[r].stages.length, free: 0, have: 0, fails: 0, n: 9, log: [] })])), [region]: own }; p.settings.quality = 'low'; p.settings.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; return p;
 }
 /** Nach dem Ende braucht es Ausrüstung: Diese Helden haben die fünf Kapitel wirklich gespielt (tests/meta.passage.ts), je Klasse einmal gerechnet */
 const veterans = new Map();
 async function played(region, save, name, cls) {
-  const p = profile(region, save, name, cls); if (region !== 'frostcrown' && region !== 'doors') return p;
+  const p = profile(region, save, name, cls); if (region !== 'frostcrown' && region !== 'doors' && !save.links) return p;
   if (!veterans.has(cls)) { await load('/tests/helpers.ts'); const v = (await load('/tests/meta.passage.ts')).passage({ cls, seed: 1 }).p; veterans.set(cls, JSON.stringify(region === 'doors' ? (await load('/tests/meta.after.ts')).sketch({ p: v, seed: 3, upTo: 1 }).p : v)); }
   const v = JSON.parse(veterans.get(cls)), c = v.characters[0]; c.name = name; c.stats.runs = 0; p.characters = [c]; p.activeCharacter = c.id; p.hub = v.hub; return p;
 }
-const elsewhere = (id, k = 0) => { const c = CHAPTERS[regionOf(id)], mine = due(id).stage, list = c.stages.map((_, i) => i).filter((i) => i !== mine); return withSteps(regionOf(id), { stage: list[k % list.length], free: 0, have: 0, fails: 0, n: 3 + k, log: [] }, id); };
+const elsewhere = (id, k = 0) => { if (pickOf(id)) return huntSave(id, false); const c = CHAPTERS[regionOf(id)], mine = due(id).stage, list = c.stages.map((_, i) => i).filter((i) => i !== mine); return withSteps(regionOf(id), { stage: list[k % list.length], free: 0, have: 0, fails: 0, n: 3 + k, log: [] }, id); };
 
 // ------------------------------------------------------------ Geräte
 const CLS = ['guardian', 'soulcaller', 'arcanist', 'shade'], NAMES = ['Astra', 'Boreas', 'Cyra', 'Doran'], people = []; let stamp = 1, fresh = '';
@@ -90,13 +96,14 @@ const clash = async (x) => {
 /** Abrechnung und gespeicherter Stand. `want`: Kapitel danach, `won`, `gift`: war beim Abschluss dabei */
 async function settled(x, id, want) {
   await until(x.p, () => window.__app.screen === 'result' && !!window.__app.summary, null, 90_000); await until(x.p, () => window.__app.account.state.sync === 'saved', null, 60_000).catch(async (e) => { throw new Error(`${e.message}\n${await clash(x)}`); }); const region = regionOf(id), t = questText(id), k = QUEST_KIND[t.kind].gift;
-  const r = await x.p.evaluate((q) => { const a = window.__app, m = a.summary, c = a.profile.story.chapters[q]; return { victory: m.victory, quest: m.quest, xp: m.xpGained, kept: m.kept, items: m.itemsKept.length + (m.itemsWorn?.length ?? 0) + (m.autoSalvaged ?? 0) + (m.salvagedItems?.length ?? 0), party: m.party?.length ?? 0, own: m.party?.filter((o) => o.own).length ?? 0, runs: a.character.stats.runs, level: a.character.level, open: !!a.profile.openRun, chapter: { stage: c.stage, free: c.free, have: c.have }, log: c.log.length, bosses: a.profile.story.bosses, regions: a.profile.story.unlockedRegions, text: document.querySelector('#ui').textContent }; }, region), at = `${x.name} ${JSON.stringify({ ...r, text: undefined })}`;
+  const r = await x.p.evaluate((q) => { const a = window.__app, m = a.summary, c = a.profile.story.chapters[q]; return { victory: m.victory, quest: m.quest, xp: m.xpGained, kept: m.kept, items: m.itemsKept.length + (m.itemsWorn?.length ?? 0) + (m.autoSalvaged ?? 0) + (m.salvagedItems?.length ?? 0), party: m.party?.length ?? 0, own: m.party?.filter((o) => o.own).length ?? 0, runs: a.character.stats.runs, flags: a.profile.story.flags, level: a.character.level, open: !!a.profile.openRun, chapter: { stage: c.stage, free: c.free, have: c.have }, log: c.log.length, bosses: a.profile.story.bosses, regions: a.profile.story.unlockedRegions, text: document.querySelector('#ui').textContent }; }, region), at = `${x.name} ${JSON.stringify({ ...r, text: undefined, flags: undefined })}`;
   assert.equal(r.victory, want.won, `Sieg: ${at}`); assert.equal(r.quest?.id, id, at); assert.equal(r.quest.complete, want.won, at); assert.equal(!!r.quest.stageUp, !!want.up, `Etappe: ${at}`); assert.equal(r.runs, 1, `einmal verbucht: ${at}`); assert.equal(r.open, false, at); assert.deepEqual({ stage: r.chapter.stage, free: r.chapter.free, have: r.chapter.have }, want.chapter, `Kapitel: ${at}`); assert.ok(r.party >= 2 && r.own === 1, `Taten: ${at}`);
   if (want.won) { assert.ok(r.xp > 0, at); if (k === 'find') assert.ok(r.items > 0, `Fund: ${at}`); else if (k) assert.ok((r.kept[giftResource(k, mapOf(id))] ?? 0) >= giftAmount(k, 1), `Lohn: ${at}`); }
+  if (pickOf(id)) assert.equal(!!r.flags[pickOf(id) === 'last_camp' ? LAST_FLAG : linkFlag(pickOf(id))], want.won, `Kettenglied: ${at}`);
   if (t.kind === 'boss') { const b = Regions.get(region).boss, next = ORDER[ORDER.indexOf(region) + 1]; const own = want.won && want.chapter.stage === CHAPTERS[region].stages.length; assert.equal(!!r.bosses[b], own, `Boss: ${at}`); if (next) assert.equal(r.regions.includes(next), own && r.level >= (PACE.regionFrom[next] ?? 1), `nächstes Gebiet: ${at}`); } // wer nur mitreist, hat seinen Bosskampf noch vor sich return r;
 }
 /** Kapitel nach einem geschafften Auftrag, für jemanden an diesem Schritt */
-const after = (id, save) => { const c = CHAPTERS[regionOf(id)]; if (c.boss.id === id) return { chapter: { stage: save.stage, free: save.free, have: 0 }, up: false }; if (c.stages.some((t) => t.story.id === id)) return { chapter: { stage: save.stage + 1, free: 0, have: 0 }, up: true }; return { chapter: { stage: save.stage, free: save.free + 1, have: 0 }, up: false }; };
+const after = (id, save) => { const c = CHAPTERS[regionOf(id)]; if (pickOf(id)) return still(save); if (c.boss.id === id) return { chapter: { stage: save.stage, free: save.free, have: 0 }, up: false }; if (c.stages.some((t) => t.story.id === id)) return { chapter: { stage: save.stage + 1, free: 0, have: 0 }, up: true }; return { chapter: { stage: save.stage, free: save.free + 1, have: 0 }, up: false }; };
 /** Wer woanders steht: Eine gemeinsam geöffnete Tür ist trotzdem auch seine */
 const along = (id, save) => { const c = CHAPTERS[regionOf(id)]; return c.order && c.stages.some((t) => t.story.id === id) && !save.steps.includes(id) ? { chapter: { stage: save.stage + 1, free: save.free, have: 0 }, up: true } : still(save); };
 const still = (save) => ({ chapter: { stage: save.stage, free: save.free, have: 0 }, up: false }), snap = async (x, n) => { if (!shots) return; await x.p.evaluate(() => { window.__alle = true; }); await wait(2500); await x.p.screenshot({ path: `${shots}/${n}.png`, timeout: 120_000 }); await x.p.evaluate(() => { window.__alle = false; }); };

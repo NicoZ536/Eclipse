@@ -86,7 +86,7 @@ function trimHeroes() { let n = 0; for (const k of cache.keys()) if (CLASS_IDS.i
 const chief = (a: Actor) => a.kind === 'player' || !!a.boss || !!a.midboss || a.defId === 'twin_image';
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
 export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}|${gearKey(l)}` : '');
-/** Schützlinge tragen die Gestalt eines Bewohners */ export const figureId = (a: Actor): string => { const n = a.npc && `npc_${a.npc}`; return n && hasFigure(n) ? n : a.defId; };
+/** Schützlinge tragen die Gestalt eines Bewohners */ export const figureId = (a: Actor): string => { const n = a.npc && `npc_${a.npc}`; return n && hasFigure(n) ? n : a.npc === 'war_hound' ? a.npc /* Ruriks Hunde auf der Seite der Helden */ : a.defId; };
 /** Kann diese Figur jetzt entstehen? Sonst ist ihr Paket noch unterwegs. */ export const canBuild = (a: Actor): boolean => { const id = figureId(a); return figureReady(id) || packFailed(id); };
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
 export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${figureId(a)}|${detailFor(q, chief(a))}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };

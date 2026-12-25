@@ -23,6 +23,7 @@ type Sources = Record<string, string>;
 /** Bewusst still, mit Grund. Alles andere muss klingen. */
 export const QUIET: Record<string, string> = Object.fromEntries(([
   ['Böen im laufenden Sturm; den Sturm hört man seit seinem Beginn (blizzard)', ['Effekt:snow_gust']],
+  ['Zug an der Kette eines Soldaten: Sein Wurf klingt als Zeichen, der Ruck als Treffer; bei Bodo spannt sich dazu die Kette hörbar (chain_strain)', ['Effekt:chain_haul']],
   ['Zug der Kette: Rasseln und Ruck klingen als Effekt (chain_rattle, chain_yank); der Ring leuchtet nur', ['Fläche:chain_pull', 'Gegenstand der Welt:hold_ring']],
   ['Trefferbild eines Angriffs; dessen Zeichen klingt im selben Augenblick (KITS)', ['Effekt:arcane_beam', 'Effekt:cursed_chapter', 'Effekt:rune_ring', 'Effekt:soul_wave', 'Effekt:pass_through', 'Effekt:lament_round', 'Effekt:shield_crush']],
   ['gehört zur Ansage des Ultimates (cs_shade_ult, ar_nova_in)', ['Effekt:dance_gather', 'Effekt:eclipse_gather']],
@@ -226,6 +227,7 @@ const QUEST_PLAYS: Record<string, (play: Play) => void> = {
   traces: (play) => { play('Spur gefunden', 'Spuren', (x) => x.emit(fx('cleanse', 4, 'spirit'))); play('Licht entzündet', 'Spuren', (x) => x.emit(fx('shrine_bless', 4, 'spirit'))); },
   door: (play) => { play('Ziel erledigt', 'Vereiste Tür', (x) => x.emit(fx('cleanse', 4, 'spirit'))); play('Ziel leuchtet', 'Vereiste Tür', (x) => x.emit(fx('shrine_bless', 4, 'spirit'))); },
   free: (play) => play('Käfig auf', 'Befreien', (x) => x.emit(fx('chain_break', 3))), seals: (play) => play('Siegel bricht', 'Siegel', (x) => x.emit(fx('seal_break', 6, 'arcane'))),
+  captain: (play) => { play('Spur gelesen', 'Jagd vom Brett', (x) => x.emit(fx('track_read', 1.4, 'physical'))); play('Hauptmann flieht', 'Jagd vom Brett', (x) => x.emit(fx('captain_flee', 2.4, 'shadow'))); play('Kettenglied', 'Jagd vom Brett', (x) => x.emit(fx('chain_link', 2, 'fire'))); },
   hunt: (play) => play('Gejagter entkommt', 'Jagd', (x) => x.emit({ ...fx('mist_step', 2, 'shadow'), x2: 6, z2: 0 } as SimEvent)), boss: (play) => play('Auftrag erfüllt', 'Boss', (x) => x.emit(fx('seal_break', 6, 'spirit'))),
 };
 function quests(): Row[] {

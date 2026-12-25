@@ -8,7 +8,7 @@ import type { Sign } from './danger';
 /** Name, dB, Mindestabstand in s, Rate */ type Fx = [name: string, db: number, every: number, rate?: number];
 export const HUNT_FX: Record<string, Fx> = {
   // Ablauf der Jagd
-  track_read: ['lore_read', 0, 0.5], captain_flee: ['hs_leap', 2, 0.5, 0.9], chain_link: ['chain_break', 2, 0.5, 0.8],
+  track_read: ['lore_read', 0, 0.5], captain_flee: ['hs_leap', 2, 0.5, 0.9], chain_link: ['chain_break', 2, 0.5, 0.8], bandage_beam: ['ge_strap', -3, 0.4, 1.2],
   // Soldaten
   drum_beat: ['so_drum', -5, 0.4, 1.2], drum_wave: ['so_drum', 3, 0.3, 0.75], raise_broken: ['do_whip', -4, 0.3, 1.3], raise_up: ['revive', -6, 0.4, 0.9], hound_heel: ['en_beast_attack', -3, 0.3],
   // Rurik und Gerlind

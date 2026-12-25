@@ -2,41 +2,40 @@
 import { describe, expect, it } from 'vitest';
 import type { Handover } from '../src/contracts/social';
 import { CAPTAIN_IDS } from '../src/contracts/ids';
-import { CAPTAINS } from '../src/data/hunts/captains';
+import { linkFlag } from '../src/data/hunts/captains';
 import { JOBS } from '../src/data/hunts/jobs';
 import { repairItem } from '../src/meta/saving/repair';
 import { World } from '../src/sim/World';
-import { InteractableHandlers } from '../src/sim/registry';
 import { giveHandover, readHandover, takeHandover } from '../src/sim/world/handover';
 import { quiet, unrest } from '../src/sim/world/quiet';
 import { setupFor, spec } from './helpers';
+import { captain, finish, firstTrack, follow, hunt, nextTrack, put, readOne, roomsOf, rout } from './hunts.kit';
 
-const begin = (region: string, board: object, seed = 3) => { const w = new World(spec(region as never, seed)), a = w.addPlayer({ ...setupFor('guardian'), board } as never); w.mem.huntTest = true; for (let k = 0; k < 200; k++) w.step(); return { w, a }; };
+const begin = (region: string, board: object, seed = 3) => { const w = new World(spec(region as never, seed)), a = w.addPlayer({ ...setupFor('guardian'), board } as never); for (let k = 0; k < 200; k++) w.step(); return { w, a }; };
 function move(w: World, id: number, forge?: (m: Record<string, any>) => void) {
   const raw = JSON.parse(JSON.stringify({ v: 1, ticket: 't', characterId: 'c', rev: 1, openRun: 'r', ...giveHandover(w, id) })) as Handover; forge?.(raw.world.mem as Record<string, any>);
-  const n = new World({ ...w.state.spec }, w.map), b = n.addPlayer(structuredClone(w.actor(id)!.setup!)); n.mem.huntTest = true; takeHandover(n, b, readHandover(raw)!, { repair: repairItem, known: new Set() }); for (let k = 0; k < 5; k++) n.step(); return { n, b };
+  const n = new World({ ...w.state.spec }, w.map), b = n.addPlayer(structuredClone(w.actor(id)!.setup!)); takeHandover(n, b, readHandover(raw)!, { repair: repairItem, known: new Set() }); for (let k = 0; k < 5; k++) n.step(); return { n, b };
 }
-const tracks = (w: World) => w.state.interactables.filter((i) => i.kind === 'hunt_track'), at = (w: World) => [tracks(w).map((i) => [i.roomId, i.state]), w.state.interactables.find((i) => i.kind === 'hunt_camp')?.roomId, w.mem.hunt?.hide];
 const late = (w: World) => { w.state.run.time = w.state.time = 600; w.state.run.discovered = w.map.rooms.map((r) => r.id); };
+const track = (w: World) => { const i = nextTrack(w); return [i.x, i.z, i.roomId, i.state]; };
 
 describe('Jagd zieht mit um', () => {
-  it.each(CAPTAIN_IDS)('%s: dieselben Orte, gelesene Spuren bleiben gelesen, das Lager steht noch', (id) => {
-    const { w, a } = begin(CAPTAINS[id].region, { hunt: id }); expect(w.state.run.hunt?.step).toBe('tracks'); late(w); InteractableHandlers.get('hunt_track').use(w, tracks(w)[0]!, a); const one = move(w, a.id).n; expect(at(one)).toEqual(at(w)); expect(one.state.run).toMatchObject({ tracks: 1, hunt: { id, step: 'tracks', read: 1 } });
-    InteractableHandlers.get('hunt_track').use(w, tracks(w)[1]!, a); const two = move(w, a.id).n; expect(at(two)).toEqual(at(w)); expect(two.state.run).toMatchObject({ tracks: 2, hunt: { id, step: 'camp', read: 2 } }); expect(two.state.run.hunt!.goal).toEqual(w.state.run.hunt!.goal);
+  it.each(CAPTAIN_IDS)('%s: dieselben Orte, gelesene Spuren bleiben gelesen, und im Versteck wartet er mit seinen Wunden', (id) => {
+    const { w, ps: [a] } = hunt(id); late(w); const none = move(w, a!.id).n; expect(track(none)).toEqual(track(w)); expect(none.state.run).toMatchObject({ hunt: { id, step: 'tracks', read: 0 } });
+    readOne(w, a!, firstTrack(w)); const one = move(w, a!.id).n; expect(track(one)).toEqual(track(w)); expect(one.state.run).toMatchObject({ tracks: 1, hunt: { id, step: 'tracks', read: 1 }, quest: { done: 1 } }); expect(firstTrack(one).state).toBe(2);
+    readOne(w, a!, nextTrack(w)); const two = move(w, a!.id).n; expect(track(two)).toEqual(track(w)); expect(two.state.run).toMatchObject({ tracks: 2, hunt: { id, read: 2 } });
+    const c = rout(w, [a!]); expect(unrest(w), 'auf der Flucht kommt niemand dazu').not.toBeNull(); follow(w, [a!], c); if (w.mem.hunt.leg !== 'wait') return; /* schon gestellt */ const share = c.hp / c.stats.maxHp, r = roomsOf(w)[2]!, back = w.map.rooms.find((q) => q.id === w.mem.hunt.rest)!; put(w, [a!], back.x, back.z);
+    const three = move(w, a!.id), den = captain(three.n)!; expect(three.n.state.run).toMatchObject({ hunt: { step: 'chase' }, quest: { done: 2 } }); expect(den.defId).toBe(id); expect(Math.hypot(den.x - r.x, den.z - r.z)).toBeLessThan(r.r); expect(den.hp / den.stats.maxHp).toBeCloseTo(Math.min(0.52, Math.max(0.3, share)), 1);
+    three.b.stats.maxHp = three.b.hp = 1e7; finish(three.n, [three.b]); expect(three.n.state.run).toMatchObject({ hunted: true, hunt: { step: 'done' } });
   });
-  it('auch wenn fast alle Räume schon geräumt sind, verschwindet die Jagd nicht', () => {
-    const id = CAPTAIN_IDS.find((c) => CAPTAINS[c].region === 'woods')!, { w, a } = begin('woods', { hunt: id }); late(w); w.state.run.cleared = w.map.rooms.filter((r) => r.type !== 'boss' && r.id !== w.mem.hunt.camp && r.id !== w.mem.hunt.hide).map((r) => r.id); const { n, b } = move(w, a.id); expect(at(n)).toEqual(at(w));
-    // und sie lässt sich drüben zu Ende bringen: Das Lager stellt sich, sobald jemand hineingeht
-    const camp = n.map.rooms.find((r) => r.id === n.mem.hunt.camp)!; b.x = b.px = camp.x; b.z = b.pz = camp.z; for (let k = 0; k < 120; k++) n.step(); expect(n.state.actors.some((e) => e.defId === id && !e.dead)).toBe(true);
+  it('erfundene Merker zählen nicht: Dann beginnt die Jagd neu oder bleibt im Rahmen', () => {
+    for (const hunt_ of ['x', null, { kit: 'ja', level: 1e9 }, []]) { const { w, ps: [a] } = hunt('cap_banner'); late(w); const { n } = move(w, a!.id, (m) => { m.stages = { hunt: hunt_ }; }); expect(n.state.run.hunt).toMatchObject({ id: 'cap_banner', step: 'tracks', read: 0 }); expect(n.mem.huntLevel).toBeLessThan(60); }
   });
-  it('erfundene Orte zählen nicht: Dann beginnt die Jagd neu', () => {
-    const id = CAPTAIN_IDS.find((c) => CAPTAINS[c].region === 'woods')!, { w, a } = begin('woods', { hunt: id }); late(w); const boss = w.map.rooms.find((r) => r.type === 'boss')!.id;
-    for (const hunt of [{ trail: [0, 1], camp: boss, hide: 2, read: [0, 1] }, { trail: [0], camp: 1, hide: 1, read: [] }, 'x', null, { trail: [-1, 1e9], camp: {}, hide: NaN, read: [7] }]) { const { n } = move(w, a.id, (m) => { m.stages = { hunt }; }); expect(n.state.run.hunt).toMatchObject({ id, step: 'tracks', read: 0 }); expect(n.mem.hunt.camp).not.toBe(boss); }
-  });
-  it('beendet bleibt beendet, ohne Wahl am Brett gibt es keine', () => {
-    const id = CAPTAIN_IDS.find((c) => CAPTAINS[c].region === 'woods')!, { w, a } = begin('woods', { hunt: id }); late(w); Object.assign(w.state.run.hunt!, { step: 'done', read: 2 }); w.state.run.hunted = true; expect(move(w, a.id).n.state.run).toMatchObject({ hunted: true, hunt: { step: 'done' } });
+  it('beendet bleibt beendet, und eine freie Expedition bekommt keine erfundene Jagd', () => {
+    const { w, ps } = hunt('cap_banner'), c = rout(w, ps); follow(w, ps, c); finish(w, ps); expect(quiet(w)).toBe(false);
     const none = begin('woods', {}); late(none.w); expect(move(none.w, none.a.id, (m) => { m.stages = { hunted: true, hunt: { trail: [1, 2], camp: 3, hide: 4, read: [0] } }; }).n.state.run.hunt).toBeUndefined();
   });
+  it('die Stücke aus den Gliedern werden nach dem Umzug nicht noch einmal verteilt', () => { const { w, ps: [a] } = hunt('cap_banner', [{}], 26, CAPTAIN_IDS.map(linkFlag)); late(w); expect(a!.mem.huntKit).toBe(1); const had = w.state.run.boons[a!.id]?.length ?? 0, pots = a!.potions, { n, b } = move(w, a!.id); for (let k = 0; k < 240; k++) n.step(); expect(b.mem.huntKit).toBe(1); expect([n.state.run.boons[b.id]?.length ?? 0, b.potions]).toEqual([had, pots]); });
 });
 describe('Aufträge und Türen ziehen mit um', () => {
   it('jede Regel behält Stand und Ergebnis', () => {

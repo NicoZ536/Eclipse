@@ -12,14 +12,14 @@ import { MISSIONS, specOf } from './missions.rules';
 import { clashes, tell, thingsOf } from './overlap.kit';
 import { questCases } from './overlap.maps';
 
-const own = MISSIONS.filter((m) => m.site.region === 'citadel'), start = (id: string, seed = 5) => { const m = own.find((o) => o.id === id)!, w = new World(specOf(m, seed)), p = hero(w, 'guardian', m.level + 3); w.step(); w.drain(); return { w, p, q: w.state.run.quest! }; };
+const here = MISSIONS.filter((m) => m.site.region === 'citadel'), /** die Aufträge des Kapitels; Jagden spielen auch hier, gehören aber zum Brett */ own = here.filter((m) => m.chapter === 'citadel'), start = (id: string, seed = 5) => { const m = own.find((o) => o.id === id)!, w = new World(specOf(m, seed)), p = hero(w, 'guardian', m.level + 3); w.step(); w.drain(); return { w, p, q: w.state.run.quest! }; };
 const said = (w: World) => w.drain().flatMap((e) => (e.type === 'toast' ? [e.text] : []));
 /** Held in Raum `id`, dort tut ihm nichts weh */
 const stand = (w: World, p: ReturnType<typeof hero>, roomId: number) => { const r = w.map.rooms.find((o) => o.id === roomId)!, s = w.freeSpot(r.x, r.z, 0.5); p.x = p.px = s.x; p.z = p.pz = s.z; p.stats.maxHp = p.hp = 1e7; };
 
 it('achtundzwanzig Aufträge, ebenso viele Abschnitte und Höhepunkte', () => { expect(own).toHaveLength(28); expect(CITADEL).toHaveLength(28); expect(own.filter((m) => !Moments.find(m.id)).map((m) => m.id)).toEqual([]); });
 describe('Räume', () => {
-  it('jeder Raum kommt in der ganzen Zitadelle nur einmal vor', () => { const names = own.flatMap((m) => generateLevel(specOf(m, 9)).rooms.map((r) => r.name)); expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]); });
+  it('jeder Raum kommt in der ganzen Zitadelle nur einmal vor', () => { const names = here.flatMap((m) => generateLevel(specOf(m, 9)).rooms.map((r) => r.name)); expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]); });
   it.each(own.map((m) => [m.id, m] as const))('%s: gleicher Startwert, gleiche Karte; anderer Startwert, gleicher Umriss', (_id, m) => {
     const a = generateLevel(specOf(m, 3)), b = generateLevel(specOf(m, 3)), c = generateLevel(specOf(m, 4)); expect(JSON.stringify(a.props)).toBe(JSON.stringify(b.props));
     let both = 0, any = 0; for (let i = 0; i < a.solid.length; i++) { const u = !a.solid[i], v = !c.solid[i]; if (u && v) both++; if (u || v) any++; } expect(both / any).toBeGreaterThan(0.7); expect(a.props.filter((q) => !q.hidden).length).toBeGreaterThan(20);

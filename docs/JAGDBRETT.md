@@ -11,20 +11,26 @@ Kette schmieden kann. Elf Hauptleute sind in den bekannten Gebieten. Vom zwölft
 ## Ablauf für den Spieler
 1. **Freischaltung:** Jorid lebt im Hof (`door_lodge`) und hat erzählt, was sie gesehen hat (`talk_guest_lodge`). Dann steht im Hof das Jagdbrett. Vorher ist es nicht da.
 2. **Wahl am Brett:** höchstens **eine Jagd** und **ein Auftrag** zugleich; beides lässt sich jederzeit tauschen oder abhängen. Beides steht im Spielstand der Welt.
-3. **Jagd im Lauf:** Zwei Spuren im Gebiet lesen → Lager des Hauptmanns → erster Kampf mit seinen Soldaten → bei halbem Leben flieht er → im Versteck stellt er sich zum
-   letzten Kampf → Kettenglied, Truhe, Erfahrung. Wer den Gebietsboss zuerst besiegt, kann die Jagd trotzdem noch beenden.
-4. **Auftrag im Lauf:** ändert den ganzen Lauf für alle (Regel unten) und zählt für den, der ihn trägt. Bei einem Sieg über den Gebietsboss wird abgerechnet.
-5. **Danach:** Jedes Glied sieht man an der Schmiede: Neben dem Amboss hängt eine Kette mit elf Haken, je Glied ein Barren mehr. Brannoc und Jorid sagen dazu etwas.
+3. **Jagd im Lauf:** Jede Jagd ist ein eigener Auftrag (`captain`) in einem eigenen Abschnitt des Gebiets: erste Spur hinter einem Ablauf → Wachen und zweite Spur → Lager →
+   bei halbem Leben rennt der Hauptmann sichtbar den Weg entlang, wirft hinter sich, was zu ihm passt, und macht bei seinen Leuten Halt → letzter Kampf im Versteck mit
+   eigenem Höhepunkt → Kettenglied, Truhe, Erfahrung. Danach öffnet sich dort der Heimweg. Das Gebiet bleibt für freie Expeditionen offen, darin steht aber kein Hauptmann mehr.
+4. **Auftrag im Lauf:** ändert den ganzen Lauf für alle (Regel unten) und zählt für den, der ihn trägt. Abgerechnet wird beim Sieg über den Gebietsboss oder mit dem Kettenglied.
+   Auf einer Jagd genügen weniger starke Gegner und Trupps (`huntNeed`), eilige Aufträge bekommen drei Minuten mehr (`HUNT_TIME`).
+5. **Danach:** Jedes Glied sieht man am Brett neben der Schmiede: Dort hängt eine Kette mit elf Haken, je Glied ein Barren mehr. Brannoc macht aus jedem Glied außerdem ein kleines
+   Stück, das nur auf Jagden hilft (`data/hunts/perks.ts`). Ab 3 und 6 Gliedern zeichnet Jorid neue Gesichter.
+6. **Der letzte Zettel:** Nach elf Gliedern dreht Jorid den zwölften Zettel um und geht selbst mit an den Waldrand (`hunt_last`, Merker `hunt_last_camp`). Ihr Gespräch danach öffnet Etappe 4.
 
 In der Gruppe gilt die Jagd des ersten Spielers (Reihenfolge der Plätze), dessen Ziel in diesem Gebiet liegt; der Sieg zählt für alle. Jeder Auftrag gilt für alle, belohnt wird, wer ihn trägt.
 
 ## Technik
 - `contracts/ids.ts`: `CAPTAIN_IDS`, `SOLDIER_IDS` (der Kriegshund heißt `war_hound`). `data/hunts/captains.ts` (`CAPTAINS`), `data/hunts/jobs.ts` (`JOBS`), Werte in `data/stages.ts` (`HUNT`).
-- Wahl: `StorySave.board?: { hunt?, job? }`, geht als `PlayerSetup.board` in die Simulation. `MapSpec` und Kartenbau bleiben unberührt; Spuren und Lager setzt die Jagd nach dem Start.
-- `sim/world/hunts/index.ts` führt die Jagd (`w.mem.hunt`), `sim/world/hunts/jobs.ts` die Aufträge. Beide schreiben nur Zusätzliches in `RunState`: `hunt`, `job`.
+- Wahl: `StorySave.board?: { hunt?, job? }`, geht als `PlayerSetup.board` in die Simulation. Am Portal ist die Jagd vorgewählt (`meta/board`, `huntSpec`), daneben steht die freie Expedition.
+- `data/quests/captain.ts` führt die Jagd (`w.mem.hunt`), `data/hunts/flights.ts` die Einlagen auf der Flucht, `data/quests/moments/hunts.ts` die Höhepunkte, `data/hunts/quests.ts` Texte und Abläufe je Zettel.
+  Karten: `sim/world/gen/sections/hunts.ts` (Grundrisse) und `sim/world/gen/regions/hunts/` (Räume). `sim/world/hunts/jobs.ts` führt die Aufträge.
 - Neue Objekte: `hunt_board` (Hof), `hunt_track` (Spur, `data.captain`, `data.k`), `hunt_camp` (Lager, nicht benutzbar), `hunt_find` (Fund eines Auftrags, `data.job`).
-- Hauptleute sind Zwischenbosse über `defineBoss` mit Arena `mem.den` (Vorbild: `mill_warden`), eine Kampfphase je Begegnung. Flucht führt das Jagdgerüst, nicht der Hauptmann.
-- Fliehen: Bei halbem Leben wechselt der Hauptmann in Phase 2 (Übergang von `defineBoss`), kurz danach nimmt ihn das Gerüst heraus und stellt ihn im Versteck mit gleichem Leben wieder auf. Alles, was er im Lager aufgestellt hat (Zonen, Helfer), verschwindet; im Versteck beginnt er in Phase 2 ohne Auftritt.
+- Hauptleute sind Zwischenbosse über `defineBoss` mit Arena `mem.den` (Vorbild: `mill_warden`), eine Kampfphase je Begegnung. Die Flucht führt das Jagdgerüst, nicht der Hauptmann.
+- Fliehen: Bei halbem Leben wechselt der Hauptmann in Phase 2 (Übergang von `defineBoss`), dann führt ihn das Gerüst (`captain_flee`): Er läuft höchstens 15 m voraus und wartet sonst, verliert unterwegs höchstens
+  ein Zehntel seines Lebens und behält im Versteck seine Wunden. Was er im Lager aufgestellt hat (Zonen, Helfer), verschwindet. Dazukommen darf man bis zum Lager und wieder, sobald er im Versteck wartet.
 - `HUNTS_READY` (`data/hunts/captains.ts`) bleibt `false`, bis alles fertig und geprüft ist.
 
 ## Die elf Hauptleute
@@ -72,5 +78,5 @@ Vierundzwanzig Aufträge: acht Regeln, je drei Gebiete oder Stufen. Jede Regel �
 Belohnung: Rohstoffe nach Schwere (`HUNT.jobs`). Erfüllte Aufträge bleiben wiederholbar mit halber Belohnung.
 
 ## Abnahme
-Jeder Hauptmann allein und mit zwei bis vier Spielern in der Simulation; jede Jagd auf mindestens zwölf Startwerten vollständig erreichbar; alle Aufträge erfüllbar und
+Jeder Hauptmann allein und mit zwei bis vier Spielern in der Simulation; jede Jagd auf ihrer Karte vollständig erreichbar (`tests/missions.shape`, `missions.hunts`, `world.hunts.play`); alle Aufträge erfüllbar und
 scheiterbar; alter Spielstand ohne Brett lädt unverändert; Browserlauf quer und hochkant.

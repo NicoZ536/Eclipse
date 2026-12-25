@@ -22,8 +22,8 @@ export function canPan(chain: readonly Pan[], dx: number, dy: number, contained:
 export const atEdge = (x: number, width: number) => x < EDGE || x > width - EDGE;
 
 function chainOf(el: Element | null): Pan[] {
-  const out: Pan[] = []; for (let e = el; e instanceof HTMLElement && e !== document.body; e = e.parentElement) {
-    const x = e.scrollWidth - e.clientWidth, y = e.scrollHeight - e.clientHeight; if (x <= 1 && y <= 1) continue; const s = getComputedStyle(e), roll = (v: string) => v === 'auto' || v === 'scroll';
+  const out: Pan[] = []; for (let e = el; e && e !== document.body; e = e.parentElement) {
+    if (!(e instanceof HTMLElement)) continue; /* gezeichnete Symbole und Steckbriefe: Der Rollbereich liegt weiter außen */ const x = e.scrollWidth - e.clientWidth, y = e.scrollHeight - e.clientHeight; if (x <= 1 && y <= 1) continue; const s = getComputedStyle(e), roll = (v: string) => v === 'auto' || v === 'scroll';
     if (roll(s.overflowX) || roll(s.overflowY)) out.push({ x: roll(s.overflowX), y: roll(s.overflowY), left: e.scrollLeft, top: e.scrollTop, maxLeft: x, maxTop: y });
   }
   return out;
