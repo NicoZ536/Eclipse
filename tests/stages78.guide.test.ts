@@ -5,6 +5,7 @@ import { GROUND, type BossId, type RegionId } from '../src/contracts/ids';
 import type { World } from '../src/sim/World';
 import { BTN } from '../src/contracts/sim';
 import { npcById } from '../src/data/npcs';
+import { SCRIPTS } from '../src/film/script';
 import { VISIONS } from '../src/data/story/visions';
 import { gateOpen, type TalkDef } from '../src/data/story/types';
 import { Regions } from '../src/sim/registry';
@@ -44,8 +45,8 @@ describe('Der Schluss', () => {
     const b = hub([...done(), 'talk_veyra_morning', 'talk_veyra_early']); expect(b.w.state.run.objective).toBe('Setzt euch ans Feuer'); expect(goalAt(b.w)?.data.hub).toBeTruthy(); expect(told(VISIONS, [...done(), 'talk_veyra_morning'])).toContain('vision_sunrise');
   });
   it('Reesa geht am Ende nicht ohne euch, und der ganze Hof ist dabei', () => {
-    const reesa = npcById('veyra')!.talks.find((q) => q.id === 'talk_veyra_morning')!, end = VISIONS.find((v) => v.id === 'vision_sunrise')!; expect(reesa.steps.wish!.text).toMatch(/diesmal kommt ihr mit/);
-    const text = Object.values(end.steps).map((s) => s.text).join(' '); for (const n of ['Reesa', 'Brannoc', 'Ysolde', 'Maera', 'Corvin', 'Talla', 'Albrecht']) expect(text).toContain(n);
+    /* Den Sonnenaufgang zeigt seit dem Kapitel der Schlussfilm, gleich nach Albrecht */ const text = SCRIPTS.m_close.captions.map((c) => c.text).join(' '); expect(text).toMatch(/Heute sind alle mitgekommen/); expect(text).toMatch(/„Diesmal habe ich richtig hingesehen“, sagt Reesa/); expect(npcById('veyra')!.talks.find((q) => q.id === 'talk_veyra_morning')).toBeTruthy(); expect(VISIONS.some((v) => v.id === 'vision_sunrise')).toBe(true);
+    for (const n of ['Reesa', 'Brannoc', 'Ysolde', 'Maera', 'Corvin', 'Talla', 'Albrecht']) expect(text).toContain(n);
   });
   it('Danach nennt das Ziel den frühen Morgen, solange dort noch Aufgaben warten', () => {
     const flags = [...done(), 'talk_veyra_morning', 'talk_veyra_early', 'vision_sunrise']; expect(hub(flags).w.state.run.objective).toMatch(/Am frühen Morgen/);
