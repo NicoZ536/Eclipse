@@ -87,7 +87,7 @@ export class App implements AppApi {
     });
     addEventListener('online', () => this.line.wake());
     // Spielte zuletzt ein anderes Gerät mit diesem Konto, gilt wieder dieses, sobald hier jemand spielt; ein Rechner, der sichtbar blieb, meldet sonst nichts.
-    for (const t of ['focus', 'pointerdown', 'keydown']) addEventListener(t, () => { if (this.line.status === 'resting') this.line.wake(); }, { passive: true, capture: true });
+    for (const t of ['focus', 'pointerdown', 'keydown']) addEventListener(t, (e) => { if (this.line.status === 'resting' && (t !== 'focus' || e.target === e.currentTarget /* den Fokus auf Knöpfe setzt auch das Menü selbst, das ist niemand, der hier spielt */)) this.line.wake(); }, { passive: true, capture: true });
   }
   get character() { return this.profile.characters.find((c) => c.id === this.profile.activeCharacter) ?? null; }
   get settings() { return this.profile.settings; }

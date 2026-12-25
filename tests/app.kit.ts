@@ -10,9 +10,9 @@ import { settle, Wire } from './wire';
 
 // Vollständige Apps ohne Bild und Ton: allein mit `make`, mit Konto und Leitung zu tests/line.rig.ts mit `guest`.
 
-export const events: Record<string, () => void> = {}, page = { hidden: false }, store = new Map<string, string>();
+export const events: Record<string, (e?: unknown) => void> = {}, page = { hidden: false }, store = new Map<string, string>();
 beforeEach(() => {
-  page.hidden = false; store.clear(); const on = (t: string, f: () => void) => { const old = events[t]; events[t] = () => { old?.(); f(); }; }; for (const k in events) delete events[k];
+  page.hidden = false; store.clear(); const on = (t: string, f: (e?: unknown) => void) => { const old = events[t]; events[t] = (e) => { old?.(e); f(e); }; }; for (const k in events) delete events[k];
   vi.stubGlobal('window', globalThis); vi.stubGlobal('location', { search: '', origin: 'https://spiel.example', pathname: '/Eclipse/' }); vi.stubGlobal('history', { replaceState: vi.fn() }); vi.stubGlobal('addEventListener', on); vi.stubGlobal('document', { addEventListener: on, querySelectorAll: () => [], get hidden() { return page.hidden; } });
   vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
 });
