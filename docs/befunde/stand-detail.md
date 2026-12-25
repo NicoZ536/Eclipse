@@ -27,9 +27,18 @@ Die Grenzen folgen der Messung: Eine Rasterzelle erscheint höchstens 2 Bildpunk
 
 ## Abweichung vom Auftrag: Spielansicht feiner als bisher
 
-Vorgesehen war, das heutige Netz in der Spielansicht zu behalten. Der Bildvergleich zeigte aber, dass es dort sichtbar zu grob war: Mit 9 cm Raster fehlten am Handy die Bretter auf Kisten und Fässern. Jetzt sind es 4,5 cm.
+Vorgesehen war, das heutige Netz in der Spielansicht zu behalten. Der Bildvergleich zeigte aber, dass es dort zu grob war: Mit 9 cm Raster fehlten am Handy Wurzeln, Blattspitzen und die Tupfen der Leuchtpilze. Jetzt sind es 4,5 cm. Kisten, Fässer und Truhen waren schon vorher voll gezeichnet.
 
-![voll, bisher, jetzt](stand-detail.jpg)
+Oben volle Feinheit, Mitte alter Stand, unten jetzt; Woods r3 am Handy, Zoom 1, zweifach vergrößert, die fünf Stellen mit dem größten Unterschied:
+
+![voll, alt, jetzt](stand-detail.jpg)
+
+Alter und neuer Stand gegen volle Feinheit, aus zwei getrennten Läufen mit festem Zufall, Figuren ausgenommen:
+
+| Ort, handy, Zoom 1 | alt sichtbar | jetzt sichtbar |
+|---|---|---|
+| Woods r3 | 0,052 % | 0,015 % |
+| Unterstadt r1 | 0,0025 % | 0,0007 % |
 
 ## Sieht man es?
 
@@ -37,7 +46,6 @@ Vergleich am selben Standort im selben Augenblick, volle Feinheit gegen gewählt
 
 | Ort | Gerät, Zoom | sichtbar | Wechsel |
 |---|---|---|---|
-| Woods r3, Raster wie bisher, ohne Figuren | handy, 1 | 0,197 % | 0,121 % |
 | Woods r3, jetzt, ohne Figuren | handy, 1 | 0,014 % | 0,001 % |
 | Woods r3 | quer, 1 / 1,4 | 0,051 / 0,090 % | unter 0,001 % |
 | Woods, 14 Beutestücke | quer, 1 / 1,4 | 0,056 / 0,092 % | 0,002 / 0,001 % |
@@ -45,8 +53,6 @@ Vergleich am selben Standort im selben Augenblick, volle Feinheit gegen gewählt
 | Zuflucht, Nahaufnahme Kater | quer / handy | 0,060 / 0,005 % | 0,003 / 0 % |
 | Frostkrone r1 | handy, 1 / 1,4 | 0,008 / 0,008 % | 0,002 / 0,001 % |
 | Aschelande r1, Boss | PC hoch, 1 und 1,4 | höchstens 0,011 % | höchstens 0,0001 % |
-
-„Raster wie bisher“ ist nachgestellt: 9 und 18 cm im neuen Verfahren. Das alte Netz selbst ließ sich im selben Bild nicht umschalten.
 
 - **Zoomfahrt** (acht Folgebilder, quer): Von Bild zu Bild ändern sich mit Stufen 31,8 bis 32,1 % der Punkte, in voller Feinheit 32,1 bis 32,5 %. Es springt nichts.
 - **Angesehen:** Woods hoch und quer, Beute, beide Fassungen der Nahaufnahme quer, Film „Laterne“. Unterschiede finde ich nur im verstärkten Differenzbild, bei Grashalmen und Kistenkanten.

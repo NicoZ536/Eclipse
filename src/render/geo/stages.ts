@@ -13,7 +13,7 @@ import { borrowTable, returnTable, type KeyTable } from '../figures/core/tables'
 export type Stage = 0 | 1 | 2;
 /** Rasterweiten (m) von Spielansicht und Ferne, dazu die Grenzen in Bildpunkten je Meter: Ab `near` abwärts gilt die Spielansicht, ab `away` abwärts die Ferne */
 export interface StagePlan { mid: number; far: number; near: number; away: number }
-/** So groß (Bildpunkte) darf eine Rasterzelle höchstens erscheinen; im Mittel rückt ein Punkt um gut ein Drittel davon, also unter einem Bildpunkt. Gemessen mit dev/stufen.mjs: Mit 9 cm wie früher fehlten am Handy die Bretter auf Kisten und Fässern. Niedrig zeichnet ohnehin unscharf und darf gröber sein. */
+/** So groß (Bildpunkte) darf eine Rasterzelle höchstens erscheinen; im Mittel rückt ein Punkt um gut ein Drittel davon, also unter einem Bildpunkt. Gemessen mit dev/stufen.mjs: Mit 9 cm wie früher fehlten am Handy Wurzeln, Blattspitzen und die Tupfen der Pilze. Niedrig zeichnet ohnehin unscharf und darf gröber sein. */
 const plan = (mid: number, far: number, midPx: number, farPx: number): StagePlan => ({ mid, far, near: midPx / mid, away: farPx / far });
 export const PLANS: Record<'low' | 'medium' | 'high', StagePlan> = { low: plan(0.08, 0.16, 3.8, 3.8), medium: plan(0.045, 0.12, 2, 2.6), high: plan(0.045, 0.12, 2, 2.6) };
 export const stagePlan = (tier?: keyof typeof PLANS): StagePlan => PLANS[tier ?? 'medium'];
