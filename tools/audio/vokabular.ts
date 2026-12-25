@@ -56,6 +56,7 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['klingt über das Ereignis des Ablaufs: crank_turn, rune_on, wall_crumble, ignition', ['Gegenstand der Welt:beat']],
   ['klingt über sein eigenes Ereignis: chime_ring', ['Gegenstand der Welt:chime']],
   ['danach lädt das nächste Gebiet mit eigenem Klang', ['Gegenstand der Welt:tunnel']],
+  ['bewusst stumm, bis die eigenen Aufnahmen für Kuschel und Gizmo da sind (docs/AUDIO.md)', ['Gegenstand der Welt:cat']],
   ['klingt über sein eigenes Ereignis: bowl_lit und fire_out', ['Gegenstand der Welt:firebowl']],
   ['klingt über sein eigenes Ereignis: cloth_torn, shutter_open, cover_closed', ['Gegenstand der Welt:sun_cloth', 'Gegenstand der Welt:sun_shutter']],
   ['klingt über sein eigenes Ereignis: cover_closed', ['Fläche:shade_cloth']],
