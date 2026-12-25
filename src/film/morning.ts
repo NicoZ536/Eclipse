@@ -19,7 +19,7 @@ const CLOSE: Script = {
     cap(2, 0.5, 3.6, 'Mit sieben ist Reesa schon einmal auf einen Hügel gerannt.'), cap(2, 3.65, 6.9, 'Damals war sie allein. Heute sind alle mitgekommen.'),
     cap(3, 0.4, 3.3, 'Brannoc pfeift leise. Das macht er jetzt öfter.'), cap(3, 3.35, 6.4, 'Maera ist hellwach und kein bisschen müde.'), cap(3, 6.45, 9.7, 'Talla sagt kein einziges Wort. Das gab es noch nie.'),
     cap(4, 0.4, 3.4, 'Corvin hat Decken mitgebracht und will kein Gold dafür.'), cap(4, 3.45, 6.8, 'Ysolde schreibt den letzten Satz in ihr Buch: „Es wird hell.“'), cap(4, 6.85, 9.7, 'Und ein Hirte steht da, der auf die Sonne gewartet hat.'),
-    cap(5, 0.4, 3.2, 'Auch alle, denen ihr unterwegs geholfen habt, sind da.'), cap(5, 3.25, 6.2, 'Jorid sucht heute keine Spur. Tarik hat keine Lampe dabei.'), cap(5, 6.25, 9.3, 'Swantje und Frauke fragen sich, wer den längeren Weg hatte.'), cap(5, 9.35, 13.1, 'Greta sieht nichts. Sie hält das Gesicht hin und sagt: „Jetzt.“'),
+    cap(5, 0.4, 3.2, 'Auch alle, denen ihr unterwegs geholfen habt, sind da.'), cap(5, 3.25, 6.2, 'Jorid sucht keine Spur. Tarik hat trotzdem Lampen dabei.'), cap(5, 6.25, 9.3, 'Swantje und Frauke fragen sich, wer den längeren Weg hatte.'), cap(5, 9.35, 13.1, 'Greta sieht nichts. Sie hält das Gesicht hin und sagt: „Jetzt.“'),
     cap(6, 1.6, 4.2, 'Und dann geht die Sonne auf.'), cap(6, 4.6, 7.4, 'Ganz langsam, von Anfang an.'), cap(6, 7.8, 11, '„Diesmal habe ich richtig hingesehen“, sagt Reesa.'),
   ],
   cues: [
