@@ -1,7 +1,8 @@
 /**
- * Auftragsarten und Abläufe, die nur ein Gebiet kennt: Wüste, Nebelmeer, Unterstadt. Der Titel lädt sie nicht: Der Kartenbau (sim/world/generator) bringt sie mit, weil er ihre Dinge aufstellt, und im Lauf
- * kommen sie mit den Höhepunkten (./moments). Beides ist da, bevor die Welt eines Auftrags entsteht (`chartReady` in app/charts).
+ * Alle Abläufe und die Auftragsarten, die nur ein Gebiet kennt: Wüste, Nebelmeer, Unterstadt. Der Titel lädt sie nicht: Der Kartenbau (sim/world/generator) bringt sie mit, weil er ihre Dinge aufstellt, und im Lauf
+ * kommen sie mit den Höhepunkten (./moments) oder, ohne Auftrag wie auf der Kette ohne Ende, mit den späteren Ereignissen. Beides ist da, bevor eine Welt entsteht (`chartReady` in app/charts).
  */
+import './beats';
 import './light';
 import './pilot';
 import './beats/relay';

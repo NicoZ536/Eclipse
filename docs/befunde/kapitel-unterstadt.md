@@ -33,7 +33,7 @@ Dazu acht freie Aufträge unten, zwei Rückwege nach oben (Verlorene Wälder, Va
 - **Härte und Erfahrung** (`QUEST_GRIT.undercity`): Gegner 1,3-faches Leben, Rückwege 2-fach, Boss 1,6-fach, Erfahrung 0,035.
 - **Greta** fehlt im Lager, wo sie selbst mitspielt. Vorher stand sie im gemeinsamen Finale zweimal da.
 - **Der Kartenhelfer lädt weniger:** ohne Gespräche und ohne die Laufregeln der Aufträge. Die Karten sind gleich geblieben.
-- **Der Titel lädt weniger:** Mit Nebelmeer und Unterstadt zusammen war er 4,5 kB über der Grenze. Die Ereignisse der späteren Gebiete kommen jetzt erst mit der ersten Expedition (`src/data/events/late.ts`).
+- **Der Titel lädt weniger:** Mit Nebelmeer und Unterstadt zusammen war er 4,5 kB über der Grenze. Die Ereignisse der späteren Gebiete und alle Abläufe an den Zielen kommen jetzt erst mit der ersten Expedition (`src/data/events/late.ts`, `src/data/quests/late.ts`).
 - **Freigegebene Kapitel unverändert:** Sagt ein Verbündeter seinen Dank, steht der Satz dort zweimal da. In der Unterstadt nur einmal. Die Korrektur für alle ist eine Zeile in `src/data/quests/beats/ally.ts`.
 
 # Gemessen
