@@ -7,7 +7,7 @@ import { pace } from './pace';
 type Price = Partial<Record<ResourceId, number>>;
 
 /** So viele Etappen sind im Spiel freigeschaltet, der Reihe nach (0 bis 8). Zum Veröffentlichen der nächsten Etappe nur diese Zahl erhöhen. */
-const RELEASED: number = 1;
+const RELEASED: number = 2;
 /**
  * Jede Etappe baut auf den vorigen auf. Aus heißt: Sie kommt im Spiel nicht vor, auch nicht als verschlossener Ort.
  * `VITE_ETAPPEN` geht vor, damit sich auch eine freigegebene Etappe wieder ausschalten lässt (`0`).

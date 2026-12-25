@@ -51,8 +51,10 @@ export class Charts {
 export const charts = new Charts();
 /** Der Kartenbau selbst, falls der Helfer ausfällt oder zu lange braucht */
 export const mapMaker = new Late('Kartenbau', () => import('../sim/world/generator'));
-/** Kann diese Karte jetzt ohne Warten entstehen? Holt sonst den Kartenbau nach. */
-export const chartReady = (spec: MapSpec): boolean => charts.has(spec) || canMake() || !!mapMaker.fetch();
+/** Höhepunkte aller Aufträge, rund 40 kB, die erst in einem Auftrag gebraucht werden */
+export const moments = new Late('Höhepunkte', () => import('../data/quests/moments'));
+/** Kann diese Karte jetzt ohne Warten entstehen, samt allem, was ihr Auftrag braucht? Holt sonst nach, was fehlt. */
+export const chartReady = (spec: MapSpec): boolean => { const told = !spec.quest || !!moments.fetch(); return (charts.has(spec) || canMake() || !!mapMaker.fetch()) && told; };
 /** Dasselbe als Versprechen, für den Beitritt zu einer Gruppe; `null`, wenn nichts zu warten ist */
 export function chartSoon(spec: MapSpec): Promise<void> | null {
   if (chartReady(spec)) return null; charts.want(spec);

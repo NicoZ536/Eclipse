@@ -17,7 +17,7 @@ import '../data/legendaries';
 import '../data/events';
 import '../data/quests';
 import '../data/npcs';
-import '../data/quests/moments'; // Höhepunkte: nur im Lauf, der Kartenbau braucht sie nicht
+// Höhepunkte der Aufträge (data/quests/moments) fehlen hier: Die gebaute Seite holt sie mit der ersten Auftragskarte (app/charts), der Spielserver bindet sie selbst ein, beim Entwickeln und in Tests tut es tools/bau.ts
 import '../data/prolog/foes';
 import './world/prolog/things';
 import { generateItem, rank } from '../data/items';

@@ -5,6 +5,13 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 51, date: '2026-12-25', lines: [
+    'Neues Kapitel: Vereiste Türen. Mit Linns Laterne taut ihr acht Häuser auf.',
+    'Dahinter schlafen ganze Familien. Welche ihr als Nächste befreit, bestimmt ihr selbst.',
+    '16 neue Aufträge, jeder mit eigener Karte und eigenem Höhepunkt.',
+    'Wer befreit ist, zieht in die Zuflucht und hilft euch bei den nächsten Türen.',
+    'Das Kapitel beginnt, sobald ihr die Frostkrone geschafft habt.',
+  ] },
   { nr: 50, date: '2026-12-25', lines: [
     '32 neue Aufträge ab Valtheris, jeder mit eigener Karte und eigenem Höhepunkt.',
     'Bis zum Finale sind es jetzt rund 30 Stunden, und kein Auftrag wird zweimal verlangt.',
