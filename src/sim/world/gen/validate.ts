@@ -63,6 +63,9 @@ export function makeWay(c: Parameters<typeof makeRoom>[0] & Parameters<typeof ma
 /** Die Requisite IST das Ziel oder Ereignis, und ein Laden braucht sein Haus: Beides bleibt stehen */
 const shownOn = (c: MapCanvas) => (q: { x: number; z: number; kind?: string }) => c.interactables.some((i) => (i.kind === 'event' || i.kind === 'quest' || i.kind === 'beat') && hypot(i.x - q.x, i.z - q.z) < 0.3) || (q.kind === 'farmhouse' && c.interactables.some((i) => i.kind === 'sun_shutter' && hypot(i.x - q.x, i.z - q.z) < 4));
 
+/** Welche Ziele erreicht man vom Start aus nicht? */
+function check<T extends { x: number; z: number; d: number }>(c: MapCanvas, gates: MapCanvas['gates'], start: { x: number; z: number }, goals: readonly T[]) { const mask = walkMask(c, 0.6, gates), seen = flood(mask, c.w, start.x, start.z); return { mask, seen, bad: goals.filter((g) => !reached(seen, c.w, g.x, g.z, g.d)) }; }
+
 /** Füllt abgeschnittene Taschen, setzt Raumtore und entfernt Hindernisse, die etwas Wichtiges versperren. */
 export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number) {
   settle(c); sink(c);
@@ -95,7 +98,8 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
   // Lange Modelle ragen über ihren Platzbedarf hinaus: nie in den Startplatz
   c.removeProps((q) => !shown(q) && bodiesOf(q).some((b) => bodyDist(b, p.start.x, p.start.z) < 5.6));
   for (const { gates, goals } of passes) for (let t = 0; t < 8; t++) {
-    const mask = walkMask(c, 0.6, gates), seen = flood(mask, c.w, p.start.x, p.start.z), bad = goals.filter((g) => !reached(seen, c.w, g.x, g.z, g.d)); if (!bad.length) break;
+    // Bevor etwas weichen muss, wird ein zweites Mal gerechnet: Chromium 153 hielt hier gelegentlich ein Ziel für unerreichbar, und auf einem Gerät fehlten Kisten (docs/befunde/kapitel-nebelmeer.md)
+    let { mask, seen, bad } = check(c, gates, p.start, goals); if (bad.length) ({ mask, seen, bad } = check(c, gates, p.start, goals)); if (!bad.length) break;
     // Versperrt etwas den Weg, das gerade erst gerückt ist, entfällt es vor allem anderen
     if (moved.size) { const before = c.props.length; c.removeProps((q) => moved.has(q) && q.collide > 0 && bad.some((g) => hypot(q.x - g.x, q.z - g.z) < 9)); moved.clear(); if (c.props.length < before) { t--; continue; } }
     // Zuerst nur, was wirklich wie ein Riegel zwischen erreichtem und abgeschnittenem Gelände steht

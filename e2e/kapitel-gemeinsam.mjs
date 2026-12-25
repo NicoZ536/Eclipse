@@ -147,7 +147,7 @@ const CASE = {
     for (const x of l) await dress(x, region, mine); await join(l[0], [l[1]]); await embark(l, id); await pilot('boss:0.32'); await act({ do: 'pilot', until: 'boss:0.02', speed: 1 });
     if (sign) for (const x of l) await until(x.p, (look) => window.__app.session.state.interactables.some((i) => i.data.look === look || i.kind === look), sign); await both(`${name}-kampf`);
     await pilot('complete'); for (const x of l) await until(x.p, () => !!document.querySelector('.dialog-veil .talk-row')); await wait(3000); await both(`${name}-gespraech`);
-    for (const x of l) { const seen = await x.p.evaluate((who) => window.__app.session.state.interactables.filter((i) => who.includes(i.data.npc)).map((i) => i.data.npc).sort(), cast); assert.deepEqual(seen, cast, `${x.name} sieht alle, die reden`); if (id === 'sea_runa') assert.ok(await x.p.evaluate(() => window.__app.session.state.actors.some((a) => a.defId === 'fleet_captain')), `${x.name} sieht Runa`); }
+    for (const x of l) { const seen = await x.p.evaluate((who) => window.__app.session.state.interactables.filter((i) => who.includes(i.data.npc)).map((i) => i.data.npc).sort(), cast); assert.deepEqual(seen, cast, `${x.name} sieht alle, die reden`); if (id === 'sea_runa') assert.ok(await x.p.evaluate(() => window.__app.session.state.actors.some((a) => a.defId === 'fleet_captain' && a.deadT < 3 /* sonst ist sie schon verblasst */)), `${x.name} sieht Runa`); }
     await pilot('over'); for (const x of l) await settled(x, id, { won: true, ...after(id, mine) });
   },
   async vier(id) {
