@@ -28,7 +28,7 @@ addBeat('shade', {
   start(w, b) {
     const { x, z, r } = b.room, lens = (team: 'heroes' | 'foes') => w.spawnZone({ look: 'open_lens', element: 'fire', team, ownerId: 0, x, z, shape: { k: 'circle', r: r + 1.5 }, life: 1e6, progress: 1, tags: ['mark', 'light'] }).id; b.mem.lens = [lens('foes'), lens('heroes')]; // eine Linse heizt den Helden ein, die andere blendet die Gegner
     b.mem.turn = w.rng.range(0, TAU); const n = w.players.length > 2 ? 3 : 2; b.mem.veils = Array.from({ length: n }, (_, i) => w.spawnZone({ look: 'mirror_shade', element: 'arcane', team: 'heroes', ownerId: 0, ...spot(b, i, n), shape: { k: 'circle', r: R }, life: 1e6, tags: ['mark', 'shade'] }).id);
-    aimBeam(w, x, z, { hold: 1e5, speed: 1.2 }); fx(w, b.room, 'rune_on', 'fire', 4); battle(w, b, troops(w, b, 0.75, 0.7, 0.65));
+    aimBeam(w, x, z, { hold: 1e5, speed: 1.2 }); fx(w, b.room, 'rune_on', 'fire', 4); battle(w, b, troops(w, b, 0.7, 0.55, 0.5));
   },
   update(w, b, dt) {
     if (b.quarry) return; b.mem.turn += dt * TURN; const l = veils(w, b); if (w.state.tick % 3 === 0) l.forEach((z, i) => Object.assign(z, spot(b, i, l.length)));

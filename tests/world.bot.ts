@@ -91,9 +91,15 @@ function chore(w: World, h: Actor, fighting: boolean): boolean {
 }
 /** Ein Schritt des Laufbots. An Schläfern schleicht er vorbei: halber Hebel, keine Angriffe. Greift ihn dabei jemand Waches länger als zehn Sekunden an, wehrt er sich wie ein Mensch, auch wenn das die Schläfer weckt. */
 export function act(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {
-  huntWay(w, [h]); step(w, h, explore, full, back, skip, bot); const b = beatHere(w) ?? null, s = b?.id === 'sleepers' && !b.mem.awake && dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 7 ? w.inputs.get(h.id) : undefined; if (!s) return;
+  huntWay(w, [h]); step(w, h, explore, full, back, skip, bot); cool(w, h); const b = beatHere(w) ?? null, s = b?.id === 'sleepers' && !b.mem.awake && dist(h.x, h.z, b.room.x, b.room.z) < b.room.r + 7 ? w.inputs.get(h.id) : undefined; if (!s) return;
   if (w.state.actors.some((a) => a.team === 'foes' && !a.dead && a.mem.alert && a.mem.brain !== 'beat_sleep' && dist(a.x, a.z, h.x, h.z) < 14)) h.mem.botPressed = (h.mem.botPressed ?? 0) + 1; if (h.mem.botPressed > 600) return;
   s.mx *= 0.35; s.mz *= 0.35; s.buttons &= BTN.interact | BTN.potion;
+}
+/** Wem im stehenden Strahl zu heiß wird, der geht wie ein Mensch in den wandernden Schatten und bleibt dort, bis er abgekühlt ist. Ohne solche Schatten tut das nichts. */
+function cool(w: World, h: Actor) {
+  const sun = (h.mem.sun as number | undefined) ?? 0; if (sun < 8) h.mem.botCool = false; else if (sun > 45) h.mem.botCool = true; if (!h.mem.botCool || h.downed) return;
+  const veil = w.state.zones.filter((z) => z.look === 'mirror_shade' && z.shape.k === 'circle').sort((a, b) => dist(a.x, a.z, h.x, h.z) - dist(b.x, b.z, h.x, h.z))[0], inp = w.inputs.get(h.id); if (!veil || !inp) return;
+  const d = dist(veil.x, veil.z, h.x, h.z), way = d < 1.4 ? null : navOf(w).waypoint(h.x, h.z, veil.x, veil.z, h.radius); if (d < 1.4) { inp.mx *= 0.3; inp.mz *= 0.3; } if (!way) return; const l = Math.hypot(way.x - h.x, way.z - h.z) || 1; inp.mx = (way.x - h.x) / l; inp.mz = (way.z - h.z) / l;
 }
 /** Ein Schritt des Laufbots, auch für den Dauerlauf im Browser (e2e/dauerlauf.mjs) */
 function step(w: World, h: Actor, explore: boolean, full: boolean, back: boolean, skip: Set<number>, bot?: BotOpts) {

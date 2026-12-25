@@ -1,6 +1,6 @@
 /**
  * Licht umlenken (Wüste): Das Ziel steht im Schatten. Zwei Standspiegel tragen das Turmlicht dorthin: Den ersten dreht man zum zweiten, den zweiten zum Ziel, dann holt man mit der
- * Kurbel den Strahl auf den ersten. Nach jedem Dreh zeigt ein Spiegel kurz, wohin er wirft; steht er richtig, leuchtet das nächste Ding auf. Rechnung wie in der Spiegelreihe (events/light).
+ * Kurbel den Strahl auf den ersten. Nach jedem Dreh zeigt ein Spiegel kurz, wohin er wirft; steht er richtig, leuchtet das nächste Ding auf. Rechnung wie in der Spiegelreihe (events/mirrors).
  */
 import { exact } from '../../../core/exact';
 import type { Interactable } from '../../../contracts/sim';
@@ -9,7 +9,7 @@ import { MIRROR_STEP, SHADE_LEN, SHADES, WALL_SHADE, cranksShut, inBeam, strikes
 import type { BeatPlan, Beat } from '../../../sim/world/quests/beats';
 import { addBeat, endBeat, targetOf } from '../../../sim/world/quests/beats';
 import type { World } from '../../../sim/World';
-import { preview, relay, type Chain } from '../../events/light';
+import { preview, relay, type Chain } from '../../events/mirrors';
 import { fx } from '../../events/kit';
 import { battle, running, say, troops } from './kit';
 

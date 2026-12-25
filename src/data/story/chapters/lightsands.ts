@@ -86,7 +86,7 @@ export const sandsArrival: Record<string, TalkLine> = {
   sands_village: { tone: 'sad', text: 'Leere Häuser, und in jedem steht noch ein Teller auf dem Tisch. Machen wir hier wieder Licht.' },
   sands_polish: { tone: 'laugh', text: 'Tarik läuft schon los, mit dem Lappen vor der Nase. Wir schauen für ihn, wohin er tritt!' },
   sands_well: { tone: 'neutral', text: 'Durst haben hier alle, auch die Verlorenen. Erst das Seil, dann der Eimer, dann der Brunnen!' },
-  sands_chains: { tone: 'surprised', text: 'Seht ihr das Kettenglied im Sand? Es ist größer als Brannocs Schmiede!' },
+  sands_chains: { tone: 'surprised', text: 'Seht ihr das Kettenglied im Sand? Es ist größer als ein Pferd!' },
   sands_moth: { tone: 'think', text: 'Alle Lampen am Weg sind leer, und überall liegt Flügelstaub. Er war gerade erst hier.' },
   sands_traders: { tone: 'surprised', text: 'Schiffe, mitten im Sand? Und in einem davon beschwert sich jemand. Das sind unsere Händler!' },
   sands_dark: { tone: 'think', text: 'Hier unten kommt nicht einmal der Strahl hin. Dafür wird uns wenigstens nicht heiß.' },

@@ -28,8 +28,9 @@ export function stones(x: RoomCtx, n: number, share = 0.44) {
   for (const slack of [1, 0.35, 0, -1, -2]) while (at.length < (slack > 0 ? n : 2)) { // zwei stehen immer: notfalls enger, zuletzt halb in der Düne
     let best: Pt | null = null, top = -Infinity;
     for (let i = 0; i < 40; i++) for (let d = Math.max(r.r * share, r.core ? r.core + 3.8 : 0) + 1.2; d < r.r + 1; d += 0.9) {
-      const p = around(r, (i / 40) * TAU, d), use = shadeUse((a, b) => c.open(a, b), t, p); if (use < 0.4 + Math.max(-1, slack) * 0.1 || at.some((q) => dist(q.x, q.z, p.x, p.z) < (slack < -1 ? 3.6 : 5) + Math.max(0, slack))) continue;
+      const p = around(r, (i / 40) * TAU, d); if (at.some((q) => dist(q.x, q.z, p.x, p.z) < (slack < -1 ? 3.6 : 5) + Math.max(0, slack))) continue;
       if (!c.clear(p.x, p.z, 1.3 + Math.max(0, slack) * 0.9, { solid: slack < 0 }) || ways.some((q) => dist(q.x, q.z, p.x, p.z) < q.h + (slack > 0 ? 1.3 : slack < -1 ? 0.7 : 1.1))) continue;
+      const use = shadeUse((a, b) => c.open(a, b), t, p); if (use < 0.4 + Math.max(-1, slack) * 0.1) continue; // teuer, darum zuletzt
       const s = use * 3 + Math.min(9, ...at.map((q) => dist(q.x, q.z, p.x, p.z))) * 0.16 + (((p.x - r.x) * (t.x - r.x) + (p.z - r.z) * (t.z - r.z)) / (dist(r.x, r.z, t.x, t.z) * r.r)) * 0.7 + x.rng.range(0, 0.7); if (s > top) { top = s; best = p; }
     }
     if (!best || !c.prop('wind_stone', best.x, best.z, { tall: true, inSolid: slack < 0, scale: x.rng.range(0.96, 1.18) })) break; at.push(best);
@@ -42,8 +43,8 @@ const masked = (c: MapCanvas, p: Pt) => c.props.some((s) => { if (!isStone(s)) r
 export function crank(x: RoomCtx) {
   const { c, room: r, plan } = x, t = towerOf(plan), ways = mouths(x); let best: Pt & { a: number } | null = null, top = -Infinity;
   for (const pad of [2.1, 1.35]) if (!best) for (let i = 0; i < 48; i++) for (const e of [2.4, 3.3, 4.3, 5.4]) { // mit Platz zum Drehen, notfalls enger
-    const a = (i / 48) * TAU, d = r.r - e, p = around(r, a, d); if (d < r.r * 0.4 + 1 || !c.clear(p.x, p.z, pad, { lane: true }) || c.lane[c.idx(p.x, p.z)] === 2 || masked(c, p)) continue;
-    const way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z) - q.h)); if (way < 0.7) continue; const s = exact.cos(a - FRONT) * 0.5 + Math.min(way, 4) * 0.12 + (inShade(c, t, p) ? 1.1 : 0) - Math.abs(e - 3.3) * 0.12; if (s > top) { top = s; best = { ...p, a }; }
+    const a = (i / 48) * TAU, d = r.r - e, p = around(r, a, d); if (d < r.r * 0.4 + 1 || c.lane[c.idx(p.x, p.z)] === 2) continue; const way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z) - q.h)); if (way < 0.7) continue;
+    const plain = exact.cos(a - FRONT) * 0.5 + Math.min(way, 4) * 0.12 - Math.abs(e - 3.3) * 0.12; if (plain + 1.1 <= top || !c.clear(p.x, p.z, pad, { lane: true }) || masked(c, p)) continue; const s = plain + (inShade(c, t, p) ? 1.1 : 0); if (s > top) { top = s; best = { ...p, a }; }
   }
   const p = best ?? { ...around(r, FRONT, r.r * 0.6), a: FRONT }; c.thing('crank', p.x, p.z, { rot: p.a + Math.PI, prompt: CRANK_PROMPT, hold: 1, radius: 0.8, roomId: r.id }); c.keep(sdCircle(p.x, p.z, 1.9), p, 3, 2);
 }
