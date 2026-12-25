@@ -54,5 +54,5 @@ export function pageBody(ui: Ui): { el: HTMLElement; sync(): void } {
     pick.replaceChildren(heading('Anderes Gerät'), chips('Gerät', DEVICES, at.device, (d) => { const l = browsersOf(d); choose(d, l.includes(at.browser) ? at.browser : l[0]!); }), chips('Browser', list.map((id) => ({ id, label: BROWSER[id] })), at.browser, (b) => choose(at.device, b)));
   };
   const sync = () => { paint(); const k = stateKey(ui); if (k !== key) { key = k; draw(); } };
-  sync(); return { el: h('div.inst-page', own, pick, mine.app && recipe(mine).moves /* die App hat dort einen eigenen Speicher, der Schalter träfe den Browser nicht */ ? null : h('section.set-group.inst-show', line)), sync };
+  sync(); return { el: h('div.inst-page', own, pick, mine.app && recipe(mine).moves /* die App hat dort einen eigenen Speicher, der Schalter träfe den Browser nicht */ ? null : h('section.set-group', line)), sync };
 }
