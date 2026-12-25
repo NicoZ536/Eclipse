@@ -10,7 +10,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Jede Jagd ist ein eigener Auftrag: Spuren lesen, Lager stürmen, Flucht und letzter Kampf.',
     'Wer alle elf stellt, erfährt, wohin die Letzten geflohen sind.',
     'Das Brett hängt in der Zuflucht, sobald Jorid aus dem Jägerhaus befreit ist.',
-    'Behoben: Manche Ansagen kamen doppelt oder nannten den falschen Gegenstand.',
+    'Behoben: doppelte Ansagen, und ein zweites Gerät im Menü unterbricht euer Zusammenspiel nicht.',
   ] },
   { nr: 51, date: '2026-12-25', lines: [
     'Neues Kapitel: Vereiste Türen. Mit Linns Laterne taut ihr acht Häuser auf.',

@@ -87,6 +87,9 @@ describe('Grenzen', { timeout: 180_000 }, () => {
   it('die Höhepunkte der Aufträge lädt nicht der Titel, sondern die erste Auftragskarte', () => {
     for (const b of [off, on]) { const has = (f: string) => b.out.get(f)!.mods.filter((m) => /\/data\/quests\/moments\/(?!index)\w+\.ts$/.test(m)).length; expect(b.start.map(has).reduce((a, n) => a + n, 0)).toBe(0); expect([...b.out.keys()].filter((f) => has(f) > 5)).toHaveLength(1); }
   });
+  it('die Umrisse der Modelle lädt nicht der Titel, sondern die erste Karte; Helfer und Ersatz bringen sie selbst mit', () => {
+    for (const b of [off, on]) { const files = [...b.out.keys()].filter((f) => b.out.get(f)!.mods.some((m) => m.endsWith('/data/outlines.ts'))); expect(files).toHaveLength(1); expect(b.start).not.toContain(files[0]); expect(b.out.get(b.named('generator'))!.imports).toContain(files[0]); expect(b.start.flatMap((f) => b.out.get(f)!.dynamic)).toContain(files[0]); }
+  });
   it('Helfer: Karten und Requisiten', () => { for (const b of [off, on]) { expect(b.work.get('charts.worker')! / KB, 'Karten').toBeLessThan(430) /* 27 kB davon sind die Umrisse der Modelle (data/outlines), an denen der Kartenbau erkennt, was ineinandersteckt */; expect(b.work.get('props.worker')! / KB).toBeLessThan(730); /* dieselben Umrisse: Die Ränder weichen ihnen aus */ } });
   it('der gebaute Kartenhelfer liefert dieselbe Karte wie der Spielserver, auch ohne die Gespräche der Bewohner', () => {
     const self: { onmessage?: (e: { data: MapSpec }) => void; postMessage(m: { map: LevelMap }): void } = { postMessage(m) { got = m.map; } }; let got: LevelMap | null = null; new Function('self', on.helpers.get('charts.worker')!)(self);

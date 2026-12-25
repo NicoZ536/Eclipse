@@ -53,8 +53,10 @@ export const charts = new Charts();
 export const mapMaker = new Late('Kartenbau', () => import('../sim/world/generator'));
 /** Höhepunkte aller Aufträge, rund 40 kB, die erst in einem Auftrag gebraucht werden */
 export const moments = new Late('Höhepunkte', () => import('../data/quests/moments'));
+/** Umrisse der Modelle: Daran erkennt ein Lauf, wo Truhe und Portal frei stehen */
+export const outlines = new Late('Umrisse', () => import('../sim/world/gen/outlineData'));
 /** Kann diese Karte jetzt ohne Warten entstehen, samt allem, was ihr Auftrag braucht? Holt sonst nach, was fehlt. */
-export const chartReady = (spec: MapSpec): boolean => { const told = !spec.quest || !!moments.fetch(); return (charts.has(spec) || canMake() || !!mapMaker.fetch()) && told; };
+export const chartReady = (spec: MapSpec): boolean => { const told = !spec.quest || !!moments.fetch(), shaped = !!outlines.fetch(); return (charts.has(spec) || canMake() || !!mapMaker.fetch()) && told && shaped; };
 /** Dasselbe als Versprechen, für den Beitritt zu einer Gruppe; `null`, wenn nichts zu warten ist */
 export function chartSoon(spec: MapSpec): Promise<void> | null {
   if (chartReady(spec)) return null; charts.want(spec);

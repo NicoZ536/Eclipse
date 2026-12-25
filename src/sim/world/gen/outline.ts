@@ -2,8 +2,9 @@
 import { exact } from '../../../core/exact';
 import type { Interactable, PropPlacement } from '../../../contracts/sim';
 import { hypot } from '../../../core/math';
-import { FINE, OUTLINES, THINGS, type Outline } from '../../../data/outlines';
+import type { Outline } from '../../../data/outlines';
 import { crowns, mingles } from './mingle';
+import { outlines } from './outlineTable';
 
 /** Kante einer Zelle in Metern */ export const SIZE = 0.2;
 /** Grenzen der Höhenstufen. Was flacher liegt als die unterste, darf unter anderem liegen */ export const LAYERS = [0.06, 0.5, 1, 1.6, 2.4, 3.3, 4.2];
@@ -46,12 +47,12 @@ export function thingKey(i: Pick<Interactable, 'kind' | 'data'>): string | null 
 }
 export function thingSpot(i: Pick<Interactable, 'kind' | 'data' | 'x' | 'z' | 'rot'>): Spot | null {
   if (i.kind === 'rune_plate') return { kind: i.kind, x: i.x, z: i.z, rot: 0, scale: 1, shape: slab(2.2, 2.2, true), thing: true }; // flach, aber man muss die Rune sehen
-  const k = thingKey(i), scale = Number(i.data?.scale) || 1, o = k ? THINGS[k] : i.kind === 'quest' && !i.data?.help ? OUTLINES[String(i.data?.look ?? 'rune_stone')]?.[0] : i.kind === 'beat' && i.data?.look ? OUTLINES[String(i.data.look)]?.[0] : undefined;
+  const { OUTLINES, THINGS } = outlines(), k = thingKey(i), scale = Number(i.data?.scale) || 1, o = k ? THINGS[k] : i.kind === 'quest' && !i.data?.help ? OUTLINES[String(i.data?.look ?? 'rune_stone')]?.[0] : i.kind === 'beat' && i.data?.look ? OUTLINES[String(i.data.look)]?.[0] : undefined;
   if (o && i.kind === 'sun_shutter') return { kind: 'shutter', x: i.x, z: i.z, rot: i.rot, scale, shape: decode(o) };
   // Der Käfig dreht seine Lücke zur Kamera, gleich wie er steht
   return o ? { kind: i.kind, x: i.x, z: i.z, rot: k === 'quest_cage' ? Math.PI / 4 : i.rot, scale, shape: decode(o), thing: true } : null;
 }
-export function shapeOf(kind: string, variant: number, /** mit Zweigen und Streben, für die Nachlese */ fine = false): Shape | null { const l = (fine && FINE[kind]) || OUTLINES[kind]; return l?.length ? decode(l[((variant % l.length) + l.length) % l.length]!) : null; }
+export function shapeOf(kind: string, variant: number, /** mit Zweigen und Streben, für die Nachlese */ fine = false): Shape | null { const { FINE, OUTLINES } = outlines(), l = (fine && FINE[kind]) || OUTLINES[kind]; return l?.length ? decode(l[((variant % l.length) + l.length) % l.length]!) : null; }
 export function propSpot(p: Pick<PropPlacement, 'kind' | 'variant' | 'x' | 'z' | 'rot' | 'scale'>, fine = false): Spot | null { const shape = shapeOf(p.kind, p.variant, fine); return shape && { kind: p.kind, x: p.x, z: p.z, rot: p.rot, scale: p.scale, shape }; }
 
 /** Höhenstufen eines Modells in anderer Größe, gemessen in den Stufen der Welt */

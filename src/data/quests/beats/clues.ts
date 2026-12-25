@@ -25,7 +25,7 @@ addBeat('clues', {
   },
   open: (w, b) => !b.quarry && !fighting(w, b), touch: 'Untersuchen',
   can: (w, b, i) => i.data.role === 'decoy' && i.state === 0 && !fighting(w, b),
-  use(w, b, i: Interactable) { i.state = 2; i.prompt = ''; b.step |= 1 << i.data.k; fx(w, i, 'soul_release', 'shadow', 2.5); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.4 }); say(w, 'Das war das falsche! Achtet auf die Spur.', 'bad'); battle(w, b, troops(w, b, 0.6)); },
+  use(w, b, i: Interactable) { i.state = 2; i.prompt = ''; b.step |= 1 << i.data.k; fx(w, i, 'soul_release', 'shadow', 2.5); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.4 }); say(w, 'Das war nicht das Richtige! Achtet auf die Spur.', 'bad'); battle(w, b, troops(w, b, 0.6)); },
   aim: (w, b) => (b.quarry ? null : { text: fighting(w, b) ? 'Besiegt die Wächter' : b.opts.line ?? 'Folgt der Spur zum echten Ziel', at: fighting(w, b) ? b.room : targetOf(w, b) ?? b.room }),
   end(w, b) { for (const id of (b.mem.ids ?? []) as number[]) { const a = w.actor(id); if (a && !a.dead) { fx(w, a, 'mist_step', 'shadow', 1.5); w.removeActor(id); } } },
 });

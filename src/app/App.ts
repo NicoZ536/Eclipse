@@ -22,7 +22,7 @@ import { isFree, resolveAt } from '../sim/movement';
 import { activate, inWorldOf, removeCharacter, startWorld } from '../meta/worlds';
 import { LocalSession } from './LocalSession';
 import { settleChart } from './chart';
-import { MAKER_MS, chartReady, chartSoon, charts, moments } from './charts';
+import { MAKER_MS, chartReady, chartSoon, charts, moments, outlines } from './charts';
 import { PropsAhead } from './props';
 import { waitFor } from '../render/figures/core/tables';
 import { Loader, STILL, type LoadSteps } from './loading';
@@ -87,7 +87,7 @@ export class App implements AppApi {
     });
     addEventListener('online', () => this.line.wake());
     // Spielte zuletzt ein anderes Gerät mit diesem Konto, gilt wieder dieses, sobald hier jemand spielt; ein Rechner, der sichtbar blieb, meldet sonst nichts.
-    for (const t of ['focus', 'pointerdown', 'keydown']) addEventListener(t, () => { if (this.line.status === 'resting') this.line.wake(); }, { passive: true, capture: true });
+    for (const t of ['focus', 'pointerdown', 'keydown']) addEventListener(t, (e) => { if (this.line.status === 'resting' && (t !== 'focus' || e.target === e.currentTarget /* den Fokus auf Knöpfe setzt auch das Menü selbst, das ist niemand, der hier spielt */)) this.line.wake(); }, { passive: true, capture: true });
   }
   get character() { return this.profile.characters.find((c) => c.id === this.profile.activeCharacter) ?? null; }
   get settings() { return this.profile.settings; }
@@ -147,7 +147,7 @@ export class App implements AppApi {
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }
   /** Lässt die Karten rechnen, die als Nächstes gebraucht werden.  */
   private scout() {
-    const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub]); return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
+    outlines.fetch(); const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub]); return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
     if (s.state.run.phase !== 'hub') return; const goals = [this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
     moments.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.specOf(r, 'wanderer', charts.seed(r), this.questOf(r, 'wanderer')))); this.furnish(goals);
   }
