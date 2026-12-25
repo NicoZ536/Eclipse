@@ -44,7 +44,7 @@ describe('Kuschel und Gizmo', () => {
   it('die Schwänze haben Gewicht: Nach dem Anhalten schwingen sie nach und kommen zur Ruhe, auch bei 20 Bildern je Sekunde', () => {
     const film = (id: string, fps: number, spin: number) => { const { a, m, f } = cat(id), { S } = f as unknown as Posed, tip = figureModel(id, null, 0.8).rig.id('x_tail0') + CAT.tail.n - 1, dt = 1 / fps; m.pose = 'stand'; let turn = 0;
       const go = (s: number, w: number, v: number) => { let sum = 0, most = 0; for (let i = 0; i < s * fps; i++) { turn += w * dt; a.x += Math.sin(turn) * v * dt; a.z += Math.cos(turn) * v * dt; f.root.position.set(a.x, 0, a.z); f.root.rotation.y = turn; f.update(a, dt, null as never); const p = S.p[tip]!; if (!Number.isFinite(p.x + p.y + p.z) || p.length() > 0.8) throw new Error(`${id} ${fps}: Schwanz fliegt davon`); sum += p.x; most = Math.max(most, Math.abs(p.x)); } return { mean: sum / (s * fps), most }; };
-      go(2, 0, 0.8); const turned = go(0.8, spin, 0.4).mean; go(3, 0, 0); return { turned, still: go(1, 0, 0).most }; };
+      go(2, 0, 0.8); /* sechs Wendungen aus verschiedenen Schritten heraus */ let turned = 0; for (let i = 0; i < 6; i++) { go(0.7 + i * 0.13, 0, 0.8); turned += go(0.8, spin, 0.4).mean / 6; } go(3, 0, 0); return { turned, still: go(1, 0, 0).most }; };
     // Links- und Rechtsdrehung im Vergleich: So hebt sich das Wiegen im Gang heraus
     for (const id of CATS) for (const fps of [120, 60, 20]) { const l = film(id, fps, 3), r = film(id, fps, -3); expect(Math.abs(l.turned - r.turned), `${id} ${fps}: zieht beim Drehen hinterher`).toBeGreaterThan(0.015); for (const x of [l, r]) expect(x.still, `${id} ${fps}: kommt zur Ruhe`).toBeLessThan(0.08); }
   }, 60_000);

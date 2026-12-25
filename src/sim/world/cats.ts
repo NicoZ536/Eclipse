@@ -27,7 +27,8 @@ const DAY: readonly Scene[] = [
 /** Ihre beiden Plätze, Versatz zum Feuer: die Decke und das warme Fleckchen vor der Glut */ export const CAT_SPOTS = [[4.5, 0.8], [1.1, 3.8]] as const;
 /** Zwischenhalt auf dem Weg, damit er nicht durchs Feuer führt */ const BEND = [3.2, 2.8] as const;
 /** Blick zur Kamera; dazu quer sitzen sie nebeneinander: Kuschel im Bild links, Gizmo rechts */ const FACE = Math.PI / 4, SIDE = 0.35, AX = Math.cos(FACE), AZ = -Math.sin(FACE);
-/** Gangart, m/s */ const PACE = { kuschel: 0.84, gizmo: 0.72 }, TURN = 3.2, /** so rasch zieht er an und bremst, m/s² */ PULL = 1.9, HALT = 5; /** Kuschel trabt dem Heimkehrer entgegen, Gizmo beeilt sich ein wenig */ const HASTE = { kuschel: 1.9, gizmo: 1.35 };
+/** Gangart, m/s */ const PACE = { kuschel: 0.84, gizmo: 0.72 }, TURN = 2.3, /** so rasch zieht er an und bremst, m/s² */ PULL = 1.9, HALT = 5; /** Kuschel trabt dem Heimkehrer entgegen, Gizmo beeilt sich ein wenig */ const HASTE = { kuschel: 1.9, gizmo: 1.35 };
+/** s, bis er aus einer Haltung auf den Beinen ist: Erst dann dreht er sich oder geht los */ const RISE: Partial<Record<Pose, number>> = { sit: 0.75, loaf: 1.1, sphinx: 1.55, side: 2.6, belly: 3.5, curl: 2.6, stretch: 0.6, long: 0.3 };
 /** Drehung im Kreis vor dem Hinlegen, rad/s */ const RING = 1.9; /** Nase an Nase: So weit steht Kuschel vor und neben Gizmo, m */ const NOSE = [0.3, 0.3] as const;
 /** s, so lange wird gestreichelt; so nah hockt man sich hin, m */ export const PAT = 7, PAT_REACH = 0.7;
 /** Dauer ihrer Rufe in s, je Aufnahme (public/audio/sfx/cat_*): So lange ist das Maul offen. Gizmos dritter ist der leise. */ export const CRY: Record<CatId, readonly number[]> = { kuschel: [1.02, 0.91, 0.98], gizmo: [1.03, 0.6, 0.65] };
@@ -36,7 +37,7 @@ const DAY: readonly Scene[] = [
 /** Kuschel ruft unterwegs, so viele s nach dem Losgehen */ const HAIL = 1.4;
 /** s, die sie nach dem Lesen noch sitzen bleiben, während sich Flügel und Heiligenschein auflösen */ export const REST = 1.7; /** Heimkehrer: bemerkt ab, wieder fremd ab (m); s bis zur nächsten Begrüßung; s, die sie dann vor ihm sitzen */ const HELLO = 5.2, AWAY = 9, AGAIN = 30, STAY = 12;
 
-interface One { id: CatId; it: number; way: [number, number][]; rot: number; /** s bis zum Losgehen */ wait: number; /** Tempo, m/s */ v: number; /** rad, die er sich vor dem Hinlegen noch im Kreis dreht */ ring: number; /** Kennung → s */ pat: Map<number, number>; /** wie oft hintereinander gestreichelt, und was danach kommt */ often: number; after: Doing | null; afterT: number; /** s, die der laufende Ruf noch dauert; s Ruhe seit dem letzten; s bis zur Antwort auf die Hand; wievielter Ruf */ cry: number; hush: number; tell: number; calls: number }
+interface One { id: CatId; it: number; way: [number, number][]; rot: number; /** s bis zum Losgehen */ wait: number; /** Tempo, m/s */ v: number; /** s, bis er steht */ rise: number; /** rad, die er sich vor dem Hinlegen noch im Kreis dreht */ ring: number; /** Kennung → s */ pat: Map<number, number>; /** wie oft hintereinander gestreichelt, und was danach kommt */ often: number; after: Doing | null; afterT: number; /** s, die der laufende Ruf noch dauert; s Ruhe seit dem letzten; s bis zur Antwort auf die Hand; wievielter Ruf */ cry: number; hush: number; tell: number; calls: number }
 interface CatMem { /** Jemand liest das Holzschild: Beide sitzen davor */ read: boolean; /** s, die sie danach noch sitzen bleiben, bis sich ihre Flügel aufgelöst haben */ rest: number; n: number; t: number; spot: number; hello: number; /** s seit Beginn der Begrüßung, < 0: keine */ meet: number; far: boolean; /** s bis zum nächsten Ruf, wievielter, wie viele Rufe der Begrüßung schon waren */ talk: number; talks: number; hails: number; all: One[] }
 const memOf = (w: World) => w.mem.cats as CatMem | undefined;
 /** Fester Platz von Kuschel und Gizmo an Ort `n` */
@@ -45,7 +46,7 @@ export function catSeat(w: World, n: number, id: CatId): { x: number; z: number 
 /** Setzt beide hin, sobald die Zuflucht steht */
 export function placeCats(w: World) {
   const c = w.map.rooms[0]!, all: One[] = []; w.addInteractable({ kind: 'cat', x: c.x + CAT_SPOTS[0][0], z: c.z + CAT_SPOTS[0][1], rot: FACE, radius: 0.1, state: 2, prompt: '', hold: 0, roomId: 0, data: { bed: true } });
-  for (const id of ['kuschel', 'gizmo'] as const) { const p = catSeat(w, 0, id), i = w.addInteractable({ kind: 'cat', x: p.x, z: p.z, rot: FACE, radius: 0.3, state: 0, prompt: PROMPT[id], hold: 0, roomId: 0, data: { cat: id, pose: 'sit', act: '', doze: 0, glad: 0, pat: [], purr: 0, wings: 0, rest: 0, nose: 0, say: 0, take: 0, cry: 0 } }); all.push({ id, it: i.id, way: [], rot: FACE, wait: 0, v: 0, ring: 0, pat: new Map(), often: 0, after: null, afterT: 0, cry: 0, hush: 0, tell: 0, calls: 0 }); }
+  for (const id of ['kuschel', 'gizmo'] as const) { const p = catSeat(w, 0, id), i = w.addInteractable({ kind: 'cat', x: p.x, z: p.z, rot: FACE, radius: 0.3, state: 0, prompt: PROMPT[id], hold: 0, roomId: 0, data: { cat: id, pose: 'sit', act: '', doze: 0, glad: 0, pat: [], purr: 0, wings: 0, rest: 0, nose: 0, say: 0, take: 0, cry: 0 } }); all.push({ id, it: i.id, way: [], rot: FACE, wait: 0, v: 0, rise: 0, ring: 0, pat: new Map(), often: 0, after: null, afterT: 0, cry: 0, hush: 0, tell: 0, calls: 0 }); }
   w.mem.cats = { read: false, rest: 0, n: 0, t: 0, spot: 0, hello: 0, meet: -1, far: true, talk: 16, talks: 0, hails: 0, all } satisfies CatMem;
 }
 const itemOf = (w: World, o: One): Interactable | undefined => w.state.interactables.find((i) => i.id === o.it);
@@ -67,9 +68,10 @@ function back(w: World, m: CatMem) { const o = m.all[0]!, p = catSeat(w, m.spot,
 
 /** Ein Schritt auf dem Weg; true, solange er noch geht oder sich dreht */
 function step(o: One, i: Interactable, dt: number, brisk = 1): boolean {
-  if ((o.wait -= dt) > 0) return o.way.length > 0; if (!o.way.length && o.ring > 0) { const a = Math.min(o.ring, RING * dt); o.ring -= a; i.rot += o.id === 'kuschel' ? a : -a; return true; } const to = o.way[0]; let want = o.rot, go = 0;
+  const pose = i.data.pose as Pose; if (pose !== 'stand') o.rise = (RISE[pose] ?? 0) * (o.id === 'gizmo' ? 1.14 : 1);
+  if ((o.wait -= dt) > 0) return o.way.length > 0; if (o.rise > 0 && (o.way.length || o.ring > 0 || Math.abs(angleDiff(i.rot, o.rot)) >= 0.02)) { o.rise -= dt; o.v = 0; return true; } if (!o.way.length && o.ring > 0) { const a = Math.min(o.ring, RING * dt); o.ring -= a; i.rot += o.id === 'kuschel' ? a : -a; return true; } const to = o.way[0]; let want = o.rot, go = 0;
   if (to) { const d = hypot(to[0] - i.x, to[1] - i.z); if (d < (o.way.length > 1 ? 0.3 : 0.05)) { if (o.way.length === 1) { i.x = to[0]; i.z = to[1]; } o.way.shift(); return true; } want = angleTo(i.x, i.z, to[0], to[1]); go = Math.min(PACE[o.id] * brisk, 0.18 + d * 1.6); }
-  const off = angleDiff(i.rot, want); if (!to && Math.abs(off) < 0.02) return false; i.rot += clamp(off, -TURN * dt, TURN * dt); if (Math.abs(off) < 0.02) i.rot = want;
+  const off = angleDiff(i.rot, want); if (!to && Math.abs(off) < 0.02) return false; { const most = TURN * (to ? 1 : clamp(Math.abs(off) * 1.4, 0.25, 0.8)) * dt; i.rot += clamp(off, -most, most); } if (Math.abs(off) < 0.02) i.rot = want;
   // Erst drehen, dann laufen: So beschreibt er einen Bogen statt eines Knicks
   if (to) { o.v += clamp(go * clamp(1.25 - Math.abs(off) * 0.9, 0.12, 1) - o.v, -HALT * dt, PULL * dt); i.x += Math.sin(i.rot) * o.v * dt; i.z += Math.cos(i.rot) * o.v * dt; } else o.v = 0; return true;
 }

@@ -10,12 +10,13 @@ import type { ExtraCtx } from '../model';
 import { C as POSE } from '../anim/pose';
 import { batAt, lickAt, scratchAt, washAt, yawnAt, type Wash } from './cats_acts';
 import { blip, clamp, clamp01, damp, ease, hash, hump, lerp, span, Spring, TAU, wave } from './cats_ease';
-import { bow, frame, limb, palm, REST, spin } from './cats_limb';
+import { bow, frame, limb, palm, REST, spin, Bend } from './cats_limb';
 import { Paw } from './cats_paw';
 import { CAT, HIND, N_ALL, O, pace, route, rowOf } from './cats_rows';
 import { Tail, type TailAim } from './cats_tail';
 
 /** `full`: wie viel breiter der Leib als bei einem schlanken Kater ist, m; `heavy`: 1 = Gizmo; `tail`: Dicke des Schwanzes */
+/** rad, um die er sich in einem Schrittkreis höchstens dreht: Beim Wenden trippelt er, statt die Beine zu überkreuzen; so weit seitlich darf eine stehende Pfote zurückbleiben, m */ const PIVOT = 0.62, SPLAY = 0.045;
 /** so weit bleibt eine stehende Pfote höchstens hinter ihrer Ruhelage zurück, m */ const STRAIN = 0.125;
 export interface CatShape { full: number; heavy: number; tail: number }
 const V = THREE.Vector3, Q = THREE.Quaternion, X = new V(1, 0, 0);
@@ -34,7 +35,7 @@ class CatBody {
   // Haltung: laufende Zeile, Ausgangszeile, Ziel, Fortschritt
   private readonly row: Float64Array; private readonly from: Float64Array; private pose: CatPose; private side: number; private k = 1; private dur = 1; private lead = 0; private busy = false; private kF = 1; private kH = 1;
   // Weg seit dem letzten Bild
-  private x = NaN; private z = 0; private ry = 0; private vx = 0; private vz = 0; private turnV = 0; private speed = 0; private go = 0; private phase = 0; private trot = 0; private stride = 0.3; private duty = 0.66; private mx = 0; private mz = 0; private turned = 0;
+  private x = NaN; private z = 0; private ry = 0; private vx = 0; private vz = 0; private turnV = 0; private speed = 0; private go = 0; private phase = 0; private trot = 0; private stride = 0.3; private duty = 0.66; /** Dauer eines ganzen Schrittkreises, s */ private beat = 1; private mx = 0; private mz = 0; private turned = 0;
   // Handlungen
   private act: string = ''; private at = 0; private readonly w = Object.fromEntries(ACTS.map((a) => [a, 0])) as Record<Act, number>; private pet: number; private drowsy: number; private glad: number;
   // Kopf und Augen
@@ -42,7 +43,7 @@ class CatBody {
   private readonly ears = [new Spring(), new Spring()]; private readonly earAim = [0, 0]; private readonly earT = [0, 0];
   // Masse
   private readonly bobH = new Spring(); private readonly bobC = new Spring(); private readonly nod = new Spring(); private readonly cock = new Spring(); private readonly bellyX = new Spring(); private readonly bellyY = new Spring();
-  private readonly paws = [new Paw(), new Paw(), new Paw(), new Paw()]; private readonly swung = [false, false, false, false]; private readonly shift = [0, 0, 0, 0]; private readonly shiftT = [3, 5, 7, 9]; private readonly knees = [new V(), new V(), new V(), new V()];
+  private readonly paws = [new Paw(), new Paw(), new Paw(), new Paw()]; private readonly swung = [false, false, false, false]; private readonly shift = [0, 0, 0, 0]; private readonly shiftT = [3, 5, 7, 9]; private readonly knees = [new Bend(), new Bend(), new Bend(), new Bend()];
   private readonly tail: Tail; private fresh = true; private readonly aimed: TailAim = { root: 0, curl: 0, bow: 0, side: 0, swing: 0, crook: 0, flick: 0, life: 1, go: 0, phase: 0 };
 
   constructor(private readonly build: CatShape, public M: CatMood) {
@@ -117,13 +118,13 @@ class CatBody {
     if (real > 0) { this.vx = damp(this.vx, mx / real, 10, dt); this.vz = damp(this.vz, mz / real, 10, dt); this.turnV = damp(this.turnV, turn / real, 8, dt); }
     const v = (this.speed = Math.hypot(this.vx, this.vz) + Math.abs(this.turnV) * 0.07), moving = v > MOVING; this.go = damp(this.go, moving ? 1 : 0, moving ? 8 : 5, dt);
     // Schrittlänge und Gangart nach dem Tempo: aus dem Schritt wird ab gut einem halben Meter je Sekunde Trab
-    this.trot = damp(this.trot, ease((v - 0.46) / 0.22), 5, dt); this.stride = (0.19 + 0.4 * Math.min(v, 0.9)) * (this.build.heavy ? 0.9 : 1); this.duty = lerp(this.build.heavy ? 0.69 : 0.66, 0.47, this.trot); this.phase = (this.phase + (v * dt) / this.stride) % 1;
+    this.trot = damp(this.trot, ease((v - 0.46) / 0.22), 5, dt); this.stride = (0.19 + 0.4 * Math.min(v, 0.9)) * (this.build.heavy ? 0.9 : 1); this.duty = lerp(this.build.heavy ? 0.69 : 0.66, 0.47, this.trot); this.beat = Math.max(0.27, Math.min(this.stride / Math.max(v, 0.05), PIVOT / Math.max(Math.abs(this.turnV), 0.01))); if (moving) this.phase = (this.phase + dt / this.beat) % 1;
     const ct = Math.cos(turn), st = Math.sin(turn); for (const p of this.paws) p.drag(mx, mz, ct, st); this.tail.drag(mx, mz, ct, st);
   }
   /** Haltung: auf dem kürzesten Weg zur gewünschten, eine nach der anderen */
   private settle(dt: number) {
     const M = this.M, safe = -M.mate, walks = this.speed > MOVING, want: CatPose = walks ? 'stand' : M.pose, sided = this.pose === 'side' || this.pose === 'belly' || this.pose === 'curl';
-    if (this.k >= 1 && (this.pose !== want || (this.side !== safe && !sided))) { const next = route(this.pose, want); [this.dur, this.lead] = pace(this.pose, next); this.dur *= this.build.heavy ? 1.14 : 1; if (walks) this.dur *= 0.5; this.from.set(this.row); this.pose = next; this.side = safe; this.k = 0; }
+    if (this.k >= 1 && (this.pose !== want || (this.side !== safe && !sided))) { const next = route(this.pose, want); [this.dur, this.lead] = pace(this.pose, next); this.dur *= this.build.heavy ? 1.14 : 1; if (walks) this.dur *= 0.5; else if (M.pose === 'stand') this.dur *= this.pose === 'sit' ? 0.9 : 0.64; /* er will los */ this.from.set(this.row); this.pose = next; this.side = safe; this.k = 0; }
     else if (this.k < 0.4 && walks && this.pose !== 'stand') { this.from.set(this.row); this.pose = 'stand'; this.k = 0; this.dur = 0.55; this.lead = 0.1; }
     this.k = Math.min(1, this.k + dt / this.dur); this.busy = this.k < 1; const aim = rowOf(this.pose, this.side), gap = Math.abs(this.lead); this.kF = ease(this.lead >= 0 ? this.k / (1 - gap) : (this.k - gap) / (1 - gap)); this.kH = ease(this.lead <= 0 ? this.k / (1 - gap) : (this.k - gap) / (1 - gap));
     for (let i = 0; i < N_ALL; i++) this.row[i] = lerp(this.from[i]!, aim[i]!, HIND(i) ? this.kH : this.kF);
@@ -158,10 +159,10 @@ class CatBody {
       if (this.fresh) { p.at.set(tx, ty, tz); p.to.copy(p.at); continue; }
       if (go > 0.3 && this.speed > MOVING) {
         // Schwungphase zum Landepunkt vor der Ruhelage, danach steht die Pfote fest. Katzen setzen fast auf eine Linie, Gizmo etwas breiter; hinten treten sie nahe an die Spur der Vorderpfote
-        const T = this.stride / Math.max(this.speed, 0.05), beat = BEAT[i]! + (front ? 0.25 * this.trot : 0), f = (this.phase - beat + 2) % 1, air = clamp((1 - this.duty) * T, 0.12, 0.46);
-        const late = tz - p.at.z > STRAIN; // Beschleunigt er oder ruckt das Bild, ließe er sie sonst zu weit hinter sich
-        if (late) { const far = tz - p.at.z - STRAIN * 1.25; if (far > 0) { p.at.z += far; p.from.z += far; } }
-        if ((f > this.duty && !this.swung[i] || late) && p.k >= 1) { const ahead = this.duty * T * 0.5, narrow = lerp(front ? 0.42 : 0.55, 1, heavy ? 0.45 : 0), a = this.turnV * (air + ahead) * 0.6, lx = tx * narrow + this.vx * ahead, lz = tz + this.vz * ahead + (front ? -0.004 : 0.012); p.aim(lx * Math.cos(a) + lz * Math.sin(a) + this.vx * air, ty, lz * Math.cos(a) - lx * Math.sin(a) + this.vz * air, air, (front ? 0.031 : 0.02) * lerp(1, 1.25, this.trot) * (heavy ? 0.85 : 1)); this.swung[i] = true; }
+        const T = this.beat, beat = BEAT[i]! + (front ? 0.25 * this.trot : 0), f = (this.phase - beat + 2) % 1, air = clamp((1 - this.duty) * T, 0.12, 0.46);
+        const back = tz - p.at.z > STRAIN, wide = m * p.at.x < -0.002 || Math.abs(p.at.x - tx) > SPLAY || p.at.z - tz > STRAIN * 1.3, late = back || (wide && paws[i ^ 1]!.k >= 1); // Beschleunigt er oder ruckt das Bild, ließe er sie sonst zu weit hinter sich
+        if (back) { const far = tz - p.at.z - STRAIN * 1.25; if (far > 0) { p.at.z += far; p.from.z += far; } }
+        if ((f > this.duty && !this.swung[i] || late) && p.k >= 1) { const ahead = this.duty * T * 0.5, narrow = lerp(front ? 0.42 : 0.55, 1, heavy ? 0.45 : 0), a = clamp(this.turnV * (air + ahead) * 0.6, -0.5, 0.5), lx = tx * narrow + this.vx * ahead, lz = tz + this.vz * ahead + (front ? -0.004 : 0.012); p.aim(m * Math.max(m * (lx * Math.cos(a) + lz * Math.sin(a)), 0.008) + this.vx * air, ty, lz * Math.cos(a) - lx * Math.sin(a) + this.vz * air, air, (front ? 0.031 : 0.02) * lerp(1, 1.25, this.trot) * (heavy ? 0.85 : 1)); this.swung[i] = true; }
         if (f < this.duty) this.swung[i] = false;
       } else if (held) {
         // Alle paar Sekunden verlagert er ein wenig das Gewicht und stellt eine Pfote neu hin

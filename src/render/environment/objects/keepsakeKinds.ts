@@ -18,17 +18,17 @@ export function sheets(): THREE.BufferGeometry {
 }
 /** Eigener Stoff ohne Stichlinien: Fotos bleiben Fotos. `uLit` = Helligkeit samt Farbe des Feuerscheins, am Bildschirm so hell wie auf dem Papier */
 const VERT = 'attribute float aLit; varying vec2 vQ; varying float vL; void main(){ vQ=uv; vL=aLit; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
-const FRAG = 'varying vec2 vQ; varying float vL; uniform sampler2D tex; uniform vec3 uLit; void main(){ vec4 c=texture2D(tex,vQ); if(c.a<.02) discard; gl_FragColor=vec4(c.rgb*uLit*vL,c.a); }';
+const FRAG = `varying vec2 vQ; varying float vL; uniform sampler2D tex; uniform vec3 uLit; /* abgenommener Abzug samt Schatten: Mitte, halbe Größe, Drehung */ uniform vec4 uGone; uniform float uTurn; void main(){ if(uGone.z>0.){ vec2 d=(vQ-.5)*vec2(${FACE.w.toFixed(3)},${FACE.h.toFixed(3)})-uGone.xy; float s=sin(uTurn),k=cos(uTurn); d=abs(vec2(d.x*k+d.y*s,d.y*k-d.x*s)); if(d.x<uGone.z&&d.y<uGone.w) discard; } vec4 c=texture2D(tex,vQ); if(c.a<.02) discard; gl_FragColor=vec4(c.rgb*uLit*vL,c.a); }`;
 /** Im Hof liegt Nacht auf den Bildern, beim Lesen sind sie gut zu sehen */ const FAR = new THREE.Color(0.62, 0.54, 0.5), NEAR = new THREE.Color(1.08, 1.05, 1);
 
 export const KEEPSAKE_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interactable) => Spec>> = {
   keepsake(r) {
     const stand = new THREE.Group(); stand.rotation.x = -SIGN.lean; stand.scale.setScalar(SIGN.size); r.root.add(stand); r.part('keepsake', 0, r.solid(), stand);
-    const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const lit = FAR.clone(), geo = sheets(), mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tex: { value: tex }, uLit: { value: lit } }, transparent: true, depthWrite: true }), face = new THREE.Mesh(geo, mat); face.visible = false; face.renderOrder = 1; stand.add(face);
+    const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const lit = FAR.clone(), gap = new THREE.Vector4(), turn = { value: 0 }, geo = sheets(), mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tex: { value: tex }, uLit: { value: lit }, uGone: { value: gap }, uTurn: turn }, transparent: true, depthWrite: true }), face = new THREE.Mesh(geo, mat); face.visible = false; face.renderOrder = 1; stand.add(face);
     // Das Bild kommt nach und nach dazu; scheitert es am Netz, versucht es das nächste Lesen noch einmal
     let busy = false, gone = false; const load = () => { if (busy || face.visible || typeof Image === 'undefined') return; busy = true; const img = new Image(); img.src = FILE; img.decode().then(() => { if (gone) return; tex.image = img; tex.needsUpdate = true; face.visible = true; }, () => { busy = false; }); }; load();
     return { tint: '#ffe2a8', ring: 0, usable: () => false, dispose() { gone = true; geo.dispose(); mat.dispose(); tex.dispose(); }, draw(q, _dt, t) {
-      if (!face.visible && (q.data.read as number[] | undefined)?.length) load(); const k = closeUp.read, fire = 1 + (1 - k) * 0.05 * Math.sin(t * 7.3) * Math.sin(t * 3.1); lit.copy(FAR).lerp(NEAR, k).multiplyScalar(fire / r.ctx.theme.exposure);
+      if (!face.visible && (q.data.read as number[] | undefined)?.length) load(); const off = PRINTS[closeUp.print]; if (off) { gap.set(off.x, off.y, off.w / 2 + 0.02, off.h / 2 + 0.02); turn.value = off.turn; } else gap.set(0, 0, 0, 0); const k = closeUp.read, fire = 1 + (1 - k) * 0.05 * Math.sin(t * 7.3) * Math.sin(t * 3.1); lit.copy(FAR).lerp(NEAR, k).multiplyScalar(fire / r.ctx.theme.exposure);
     } };
   },
 };

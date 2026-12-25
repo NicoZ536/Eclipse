@@ -5,6 +5,7 @@ export const PRINTS: readonly Print[] = [
   { id: 'a', x: -0.6, y: 0.212, w: 0.42, h: 0.355, turn: 0.028, curl: 0.012 }, { id: 'b', x: -0.205, y: 0.218, w: 0.29, h: 0.36, turn: -0.028, curl: 0.018 }, { id: 'd', x: 0.165, y: 0.212, w: 0.36, h: 0.362, turn: 0.024, curl: 0.014 },
   { id: 'c', x: 0.6, y: 0.214, w: 0.42, h: 0.355, turn: -0.026, curl: 0.016 }, { id: 'e', x: -0.65, y: -0.198, w: 0.295, h: 0.37, turn: 0.032, curl: 0.019 }, { id: 'f', x: 0.65, y: -0.198, w: 0.295, h: 0.37, turn: -0.03, curl: 0.013 },
 ];
+/** Einzelner Abzug, größer aufgelöst für die Nahansicht */ export const printFile = (id: string) => `${import.meta.env?.BASE_URL ?? './'}andenken/bild_${id}.webp`;
 /** Mitte der Schrift: unten zwischen den beiden Abzügen */ export const MIDDLE = 0;
 export const LINES = [{ text: 'In liebevollem Gedenken', y: -0.008, size: 0.066 }, { text: 'an meine beiden Kindheitskater.', y: -0.078, size: 0.066 }, { text: 'Ich vermisse euch', y: -0.15, size: 0.066 }] as const;
 export const NAMES = [{ name: 'Kuschel', life: '* 25.03.\'09 - † 02.10.\'26', x: -0.265, y: -0.243 }, { name: 'Gizmo', life: '* 25.03.\'09 - † 05.12.\'26', x: 0.265, y: -0.243 }] as const;
