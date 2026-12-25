@@ -43,3 +43,47 @@ Die acht Räume, ihre Regeln und ihre Wärter waren schon gut. Sie sind gebliebe
 - **Halb Geschafftes** und Niederlagen gehören zur Tür, an der man war, auch wenn man danach eine andere wählt.
 - **Ulf** hält im Kapitel 45 % mehr aus, damit die letzte Tür nicht die kürzeste ist.
 - **Ladegrößen:** Die Grenzen sind gleich geblieben. Die Helfer für Karten und Modelle laden die Texte der Aufträge nicht mehr mit, und der Start lädt die Kulissen der Aufträge nicht mehr.
+
+## Gemessen
+Vier Helden (je Klasse einer), die alle fünf Kapitel gespielt haben und mit der Ausrüstung nach der Frostkrone antreten. Gespielt vom Laufbot mit Begleiter, umgerechnet in Minuten eines Menschen (`tests/human.ts`), ein Startwert je Klasse:
+
+| Auftrag | Mittel | von bis | | Auftrag | Mittel | von bis |
+|---|---:|---|---|---|---:|---|
+| Mühle | 10,1 | 8,6 bis 12,7 | | Der alte Sauerteig | 6,8 | 5,7 bis 8,2 |
+| Archiv | 11,2 | 9,4 bis 14,9 | | Der Brennholzeintreiber | 6,8 | 6,2 bis 7,8 |
+| Glockenturm | 10,7 | 9,1 bis 14,1 | | Umzug mit Büchern | 9,5 | 8,1 bis 11,8 |
+| Badehaus | 9,6 | 8,3 bis 12,1 | | Die Nacht im Färberviertel | 9,0 | 7,4 bis 12,8 |
+| Bootshaus | 9,5 | 8,5 bis 10,7 | | Heißes Wasser für alle | 9,3 | 7,0 bis 14,6 |
+| Kettenschmiede | 10,4 | 8,2 bis 12,9 | | Zum vierten Mal dieselben drei | 8,2 | 6,9 bis 10,6 |
+| Köhlerhütte | 10,5 | 8,8 bis 12,4 | | Ragnas elf Glieder | 7,1 | 6,1 bis 8,7 |
+| Jägerhaus | 8,5 | 7,5 bis 10,5 | | Finns Holztiere | 7,5 | 6,2 bis 10,5 |
+
+- **Gesamt:** 145 Minuten im Lauf und 4 Minuten Zuflucht je Lauf, zusammen **3,5 Stunden**. Der Schattenläufer braucht 3,1, der Wächter 4,2.
+- **Gewonnen:** 64 von 64 Läufen, ein Sturz.
+- **Im Mittel** liegt jeder Auftrag zwischen 6 und 12 Minuten. Der Wächter kommt bei fünf Aufträgen darüber, der Schattenläufer beim Sauerteig knapp darunter.
+- **In Gruppen** (Bot, gleiche Helden, ohne Begleiter): alle 16 Aufträge zu zweit und zu viert gewonnen, Archiv und Köhlerhütte auch zu dritt, 2 bis 4 Botminuten. Dafür musste der Bot lernen, Lampen und Blasebälge selbst zu bedienen; vorher tat das nur der Begleiter.
+- **Zeichenkosten** (iPhone, `kosten.mjs --orte auftrag:…`): höchstens 115 Zeichenaufrufe und 213.000 Dreiecke, zu viert im dichtesten Kampf (Sauerteig). Erlaubt sind 150 und 250.000. In den acht Räumen hinter den Türen sind es allein höchstens 52 und 79.000.
+
+## Geprüft
+- **Im Browser ganz durchgespielt** mit `e2e/kapitellauf.mjs --kapitel doors`: hoch (393x852, Schattenläufer) und quer (852x393, Wächter), jeweils von Reesas Bitte bis zu Jorids Gespräch, samt Neuladen in der Zuflucht und mitten im Lauf. Die Helden tragen dort zufällige seltene Ausrüstung statt erspielter und verloren drei beziehungsweise einen Lauf. Nach einer Niederlage hilft das Werkzeug mit Unverwundbarkeit, über die Schwierigkeit sagen diese Läufe also nichts.
+- **Dabei gefunden und behoben:** Begleiter kündigten beim Betreten den alten Gebietsboss an, jetzt hat jeder Auftrag seinen eigenen ersten Satz. Die Liste erfüllter freier Aufträge stand nach dem Laden in anderer Reihenfolge. Wer als Gast das Jägerhaus sah, hätte sein eigenes Kapitel sofort abgeschlossen.
+- **Meldungen des Prüflaufs, die keine Fehler sind:** „liegt übereinander“ und „ragt hinaus“ betreffen Gunnars Buch, wenn seine Liste unter Kopfzeile oder Angebot gescrollt ist.
+- **Gemeinsam über den echten Dienst** (`VITE_ETAPPEN=2 node e2e/kapitel-gemeinsam.mjs --nur doors_mill,doors_bath,doors_lodge`): Dazukommen mitten im Lauf mit späterem Neuladen (Mühle, Badehaus), Gastgeber geht (Mühle, Badehaus, Jägerhaus), zu viert mit vier verschiedenen Ständen und abgerissener Leitung (Jägerhaus). Keine Befunde.
+- **Jede Tür einzeln über die Touch-Oberfläche** (`e2e/tueren.mjs`, hochkant): auftauen, Regel, beide Phasen, Falle, Portal im Raum. Alle acht bestanden.
+- **Bilder:** alle Räume der 16 Karten, alle acht Wärterkämpfe hoch und quer, Gunnars Buch und die acht Ecken in der Zuflucht.
+- **Ausgeschaltet und spätere Etappen:** `tests/stages.positions.test.ts` in allen neun Stellungen, `tests/stages.doors.off.test.ts` und `e2e/etappen.mjs`.
+- **Karten:** Browser und Server bauen dieselben (`e2e/karten-gleich.mjs` in der CI); der gebaute Kartenhelfer liefert bei allen 149 Aufträgen dieselbe Karte wie der Server.
+- **Eigene Tests:** `tests/stages.doorschapter.test.ts`.
+
+## Offen
+- Gemessen wurde mit Bots, noch kein Mensch hat das Kapitel gespielt. Die Zeiten sind Schätzungen, je Klasse nur ein Startwert.
+- `e2e/tueren.mjs` und `e2e/tueren_koop.mjs` sind auf den neuen Ablauf umgestellt. TUEREN
+- Manche Ansagen eines Ablaufs („… rennt davon!“) meldet das Spiel zweimal hintereinander. Das ist in allen Kapiteln so und hier nicht geändert, weil sich außerhalb der Etappe nichts ändern darf.
+- Eigene Klänge fehlen noch, die Wünsche stehen in `docs/INHALTE.md`, Abschnitt 6.
+
+## Vorschlag für die Patchnotes (erst mit Etappe 2)
+- Neues Kapitel: Acht vereiste Türen, acht Familien dahinter und 16 Aufträge auf eigenen Karten.
+- Gunnars Buch hängt am Portal: Nach der Mühle sucht ihr euch aus, wen ihr als Nächstes rettet.
+- Hinter jeder Tür gilt eine eigene Regel, und schon auf dem Weg seht ihr sie zum ersten Mal.
+- Wer gerettet ist, zieht in die Zuflucht und hilft euch bei den nächsten Türen.
+- Die letzte Zeile im Buch ist geschwärzt. Lesbar wird sie nur mit Linns Laterne.
