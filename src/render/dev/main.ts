@@ -17,12 +17,14 @@ import { questText } from '../../data/chapters';
 import { testMap } from './testmap';
 import { addParty, combatLoad, partyLoad, switchLoad, switchTo } from './measure';
 import { createFxGallery } from './fxgallery';
+import { Regions } from '../../sim/registry';
 import { watchCost } from './cost';
 import { measureCover } from './cover';
 import { measureDetail } from './detail';
 import { worldView } from '../core/size';
 import { aimStages, PLANS, stagePlan } from '../geo/stages';
-import { figureView } from '../figures/core/stages';
+import { BLEND } from '../figures/core/blend';
+import { figureView, fixed } from '../figures/core/stages';
 import { createStocker } from './stockplan';
 
 const p = new URLSearchParams(location.search), region = (p.get('region') ?? 'woods') as RegionId, real = p.has('real'), /** &quest=woods_fog: Abschnitt eines Auftrags */ quest = questText(p.get('quest') ?? '');
@@ -55,6 +57,7 @@ const go = (x: number, z: number) => { me.x = me.px = x; me.z = me.pz = z; };
   /** Vergleich der Detailstufen, siehe stufen.mjs: 'auto' = wie im Spiel, 'voll' = alles in voller Feinheit, 'listen' = Form wie im Spiel, aber überall die feinste Dreiecksliste (was bliebe beim Wechsel sichtbar?) */
   stages(mode: 'auto' | 'voll' | 'listen', figures = true) { worldView.full = mode !== 'auto'; figureView.full = mode === 'voll' && figures; form = mode === 'listen'; },
   /** Funde um den Helden: je Platz einige Stücke des Gebiets */ async loot(n = 14) { const [{ rollItem, sourcesOf }] = await Promise.all([import('../../sim/loot')]); for (let i = 0; i < n; i++) s.world.spawnPickup({ kind: 'item', item: rollItem(s.world, me, { at: sourcesOf(region), fit: true }), ownerId: me.id, amount: 1, x: me.x + Math.sin(i * 2.4) * (1.5 + i * 0.3), z: me.z + Math.cos(i * 2.4) * (1.5 + i * 0.3) }); },
+  /** Figuren für figurenwechsel.mjs: eine allein in die Bildmitte stellen; liefert ihre Grenzen */ figure: { fixed, blend: BLEND, sizeAt: (q: { x: number; y: number; z: number }, scale: number) => worldView.at(q.x, q.y, q.z) * scale, add(id: string, kind: 'hero' | 'mate' | 'foe') { const x = me.x, z = me.z; st.actors = st.actors.filter((a) => a === me); let a = me; if (kind === 'foe') { a = s.world.spawnEnemy(id as never, x, z, { level: 5, roomId: -1 }); } else if (kind === 'mate') { a = s.world.addCompanion(me.id, id as never, 5) as typeof me; } a.x = a.px = a === me ? x : x + 1.6; a.z = a.pz = a === me ? z : z - 1.6; a.facing = a.pf = 0.6; return a.id; }, /** foe0, foe1 … und boss des Gebiets */ name(n: string) { const g = Regions.get(region); return n === 'boss' ? g.boss : g.enemies[+n.slice(3) % g.enemies.length]!.id; } },
   /** zu den Katern hinab (nur Zuflucht mit &real) */ pet() { const k = st.interactables.find((i) => i.kind === 'cat' && i.data.cat)!; go(k.x - 0.6, k.z + 0.35); k.data = { ...k.data, pat: [me.id] }; for (let i = 0; i < 70; i++) r.frame(view, 1 / 30); },
   index: test.index, map, state: st, session: s, render: r, buildMs, go,
   /** Sprung zu Kartenpunkt oder Namen (Requisite, g_<boden>, s_<rand>; „tree_giant@2“ = 2 m dahinter) und n Bilder rechnen */

@@ -19,8 +19,10 @@ export const limitsFor = (near: number, far: number): StageLimits => ({ far: CEL
 
 /** 0 = voll, 1 = Spielansicht, 2 = fern */
 export type Stage = 0 | 1 | 2;
+/** Vergleichsbilder (dev/figurenwechsel.mjs): alle Figuren in dieser Stufe */ export const fixed: { stage: Stage | null } = { stage: null };
 /** Stufe zur Größe `size` (Bildpunkte je Modellmeter); `cur` ist die bisherige und gewinnt innerhalb des Spielraums. */
 export function pickStage(cur: Stage, size: number, l: StageLimits, crowded = false): Stage {
+  if (fixed.stage !== null) return fixed.stage;
   const far = l.far * (crowded ? CROWDED : 1); if (size < (cur === 2 ? far * SLACK : far)) return 2;
   return size > (cur === 0 ? l.full : l.full * SLACK) ? 0 : 1;
 }

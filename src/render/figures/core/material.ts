@@ -14,7 +14,7 @@ export interface FigureUniforms {
   /** rgb + Stärke */ uFlash: THREE.IUniform<THREE.Vector4>; uWash: THREE.IUniform<THREE.Vector4>;
   uGlow: THREE.IUniform<number>; uTime: THREE.IUniform<number>;
   /** 0 = heil, 1 = aufgelöst */ uDissolve: THREE.IUniform<number>; uDissolveCol: THREE.IUniform<THREE.Color>;
-  /** zusätzliches Licht von vorn, für Figuren, deren Zeichnung auch im Schatten zu lesen sein muss */ uLamp: THREE.IUniform<number>; /** Deckkraft (Rasterblende) */ uFade: THREE.IUniform<number>; uIce: THREE.IUniform<number>; uSpirit: THREE.IUniform<THREE.Color>; uCorona: THREE.IUniform<THREE.Color>; /** 0, wenn die Nachbearbeitung die Goldkante zeichnet */ uCoronaK: THREE.IUniform<number>;
+  /** zusätzliches Licht von vorn, für Figuren, deren Zeichnung auch im Schatten zu lesen sein muss */ uLamp: THREE.IUniform<number>; /** Deckkraft (Rasterblende); negativ: die ergänzende Hälfte des Rasters, siehe blend.ts */ uFade: THREE.IUniform<number>; uIce: THREE.IUniform<number>; uSpirit: THREE.IUniform<THREE.Color>; uCorona: THREE.IUniform<THREE.Color>; /** 0, wenn die Nachbearbeitung die Goldkante zeichnet */ uCoronaK: THREE.IUniform<number>;
 }
 export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: FigureUniforms;
   /**
@@ -70,7 +70,7 @@ float figInk(float tone, float lt) { return vStip > .5 ? figDots(vEngPos.xy, (1.
     .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
       ${cut ? `float edgeBurn = 0.;
       if (uDissolve > 0.) { float dn = fn3(vRest * 9.) * .65 + fn3(vRest * 23.) * .35; dn = dn * .8 + .2 * (1. - clamp(vRest.y * .5, 0., 1.)); float d = uDissolve * 1.15; if (dn < d) discard; edgeBurn = smoothstep(d + .09, d, dn); }
-      if (uFade < 1.) { float bay = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (bay > uFade) discard; }` : ''}
+      if (uFade < 1.) { float bay = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (uFade < 0. ? bay <= -uFade : bay > uFade) discard; }` : ''}
       if (vHull > .5) { // Tuscherand
         vec3 lc = mix(mix(uInk, vColor.rgb * uInk * 2., .3), uLine.rgb, uLine.a); ${ghost ? 'lc = mix(uSpirit * 1.25, uLine.rgb, uLine.a);' : ''} ${cut ? 'lc = mix(lc, uDissolveCol * 1.6, edgeBurn);' : ''} lc = mix(lc, uFlash.rgb, uFlash.a * .6); gl_FragColor = vec4(lc, ${ghost ? '.85' : '1.'});
         #include <tonemapping_fragment>
