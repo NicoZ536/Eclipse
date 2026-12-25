@@ -1,5 +1,5 @@
 /** Gespräche zum Nebelmeer: Reesas Gerücht, Corvins Familie, dazu Swantje und Onno, die nach dem Sieg über Runa in die Zuflucht ziehen. */
-import { dueFlag } from '../chapters/flags';
+import { doneFlag, dueFlag } from '../chapters/flags';
 import { SEA_READY, UNDERCITY_READY } from '../stages';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
@@ -80,7 +80,7 @@ export const ISLANDERS: NpcDef[] = [
       talk('talk_swantje_harbor', { needs: [B.captain] }, {
         a: { tone: 'happy', text: 'Hier ist also die Küste! Ich habe mir einen Platz am Wasser ausgesucht, das wird unser Hafen.', options: [['Willkommen bei uns!', 'meet']] },
         // Wer Heringsholm ausgelassen hat, lernt sie erst hier kennen
-        meet: { tone: 'neutral', text: 'Danke! Ich bin Swantje Falk von Heringsholm und baue Boote. Eures habe ich mir schon angesehen. Es schwimmt, mehr kann man nicht sagen.', alt: [['talk_swantje_falk', 'Danke! Euer Boot habe ich mir auch schon angesehen. Es schwimmt, mehr kann man nicht sagen.']], options: [['Kannst du es besser machen?', 'boat']] },
+        meet: { tone: 'neutral', text: 'Danke! Ich bin Swantje Falk von Heringsholm und baue Boote. Eures habe ich mir schon angesehen. Es schwimmt, mehr kann man nicht sagen.', alt: [[doneFlag('sea_keel'), 'Danke! Euer Boot habe ich mir noch einmal angesehen. Der Kiel ist gut, der ist ja von mir. Der Rest schwimmt, mehr kann man nicht sagen.'], ['talk_swantje_falk', 'Danke! Euer Boot habe ich mir auch schon angesehen. Es schwimmt, mehr kann man nicht sagen.']], options: [['Kannst du es besser machen?', 'boat']] },
         boat: { tone: 'neutral', text: 'Schneller, fester und mit mehr Platz! Dafür brauche ich Gold und Nebelbernstein, damit dichte ich die Fugen ab. Kommt einfach zum Bootssteg, dort zeige ich euch die Pläne.', options: [['Wir bringen dir Bernstein.']] },
       }),
     ],
