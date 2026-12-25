@@ -37,26 +37,40 @@ export const KUSCHEL: CatCoat = {
 
 // ---------------------------------------------------------------- Gizmo
 /** Ränder der Blesse, [y, x]: rechts (dunkles Auge bis auf die Wange) und links (Weiß bis unter das Auge) */
-const RIGHT = [[-0.006, -0.0115], [0.002, -0.0088], [0.008, -0.0056], [0.014, -0.0024], [0.02, 0.0001], [0.025, 0.0017], [0.031, 0.0036]] as const, LEFT = [[0, 0.0165], [0.006, 0.0142], [0.012, 0.0127], [0.018, 0.0114], [0.0225, 0.0101], [0.0265, 0.0086]] as const;
+const RIGHT = [[-0.006, -0.0115], [0.002, -0.0088], [0.008, -0.0058], [0.0145, -0.0028], [0.0215, -0.0002], [0.028, 0.0015], [0.036, 0.0036]] as const, LEFT = [[0, 0.0165], [0.006, 0.0152], [0.012, 0.0143], [0.018, 0.013], [0.0245, 0.0112], [0.0305, 0.0092]] as const;
 /** Oben läuft die Blesse in zwei Zacken aus, die rechte länger; dazwischen steigt eine dunkle Kerbe auf: ihr rechter und linker Rand, [y, x] */
-const FORK_R = [[0.0145, 0.0062], [0.0185, 0.0052], [0.024, 0.0046], [0.031, 0.0036]] as const, FORK_L = [[0.0145, 0.0064], [0.0185, 0.0078], [0.0225, 0.0085], [0.0265, 0.0086]] as const;
+const FORK_R = [[0.0165, 0.0064], [0.0215, 0.0054], [0.028, 0.0046], [0.036, 0.0036]] as const, FORK_L = [[0.0165, 0.0066], [0.0215, 0.008], [0.026, 0.0089], [0.0305, 0.0092]] as const;
 /** Unterkante des Dunkels unter dem rechten Auge, [x, y] */
-const CHEEK = [[-0.056, -0.018], [-0.044, -0.013], [-0.034, -0.0165], [-0.026, -0.02], [-0.018, -0.0185], [-0.0125, -0.012], [-0.01, -0.004]] as const, UNDER = [[0.012, 0.004], [0.02, -0.0045], [0.03, -0.006], [0.042, -0.005], [0.05, -0.012], [0.058, -0.02]] as const;
+const CHEEK = [[-0.056, -0.009], [-0.044, -0.005], [-0.034, -0.006], [-0.026, -0.0085], [-0.018, -0.0088], [-0.0125, -0.006], [-0.01, -0.002]] as const, UNDER = [[0.012, 0.004], [0.02, -0.0015], [0.03, -0.002], [0.042, -0.0018], [0.05, -0.006], [0.058, -0.013]] as const;
+/** Hinterbeine in Ruhelage: Abstand vom Schienbein nach hinten zur Wade (+) oder nach vorn (−), m */
+const calf = (y: number, z: number) => (y - 0.145) * 0.721 - (z + 0.074) * 0.693;
+/** Weiße Fahne, die links hinten am Schenkel hochzieht; dahinter ist das Hinterteil wieder dunkel */
+const plume = (x: number, y: number, z: number, j: number) => (x > 0.02 ? step(0.012, 0.024 - Math.max(0, y - 0.15) * 0.26 - Math.abs(z + 0.118 + (y - 0.15) * 0.36) + j * 1.5) * step(0.022, 0.2 - y + j * 2.6) * step(0.012, y - 0.13) : 0);
+/** Größere Büschel als am Rumpf, sonst sprenkelt der Rand an den dünnen Beinen */
+const tuft = (x: number, y: number, z: number, k: number) => (noise3(x * 40 + 11, y * 42, z * 42) - 0.5) * k;
 export const GIZMO: CatCoat = {
   head(x, y, z) {
     const j = jag(x, y, z, 0.0035); if (z < 0.004) return step(0.005, (x > 0 ? -0.0125 + 0.42 * Math.min(0.036, 0.004 - z) : -0.024) - y + j * 2); // Hinterkopf dunkel, Kehle weiß; links zieht das Weiß hinter der dunklen Wange hoch
     const dark = x < 0.002 && y < 0.0005 ? step(0.003, y - along(CHEEK, x) + j) * step(0.002, -0.0085 - x + j) : x > 0.012 && y < 0.006 ? step(0.003, y - along(UNDER, x) + j) : Math.max(step(0.0022, along(RIGHT, y) - x + j * 0.6), step(0.0022, x - along(LEFT, y) + j * 0.6));
-    if (y < 0.006) return 1 - dark; const f = j * 0.3 + (noise3(x * 420 + 9, y * 150, z * 200) - 0.5) * 0.0016, notch = step(0.0012, y - 0.0146 + f) * step(0.0013, x - along(FORK_R, y) + f) * step(0.0013, along(FORK_L, y) - x + f);
-    const cap = step(0.0016, y - (x < 0.0062 ? 0.031 : 0.0262) + f * 1.5), brow = 0.5 * step(0.004, 0.0215 - x) * step(0.003, x - 0.011) * step(0.0035, 0.0052 - Math.abs(y - 0.0125 - (x - 0.0125) * 0.35) + j * 2.2); // helle Haare über dem linken Auge
+    if (y < 0.006) return 1 - dark; const f = j * 0.3 + (noise3(x * 420 + 9, y * 150, z * 200) - 0.5) * 0.0016, notch = step(0.0012, y - 0.0168 + f) * step(0.0013, x - along(FORK_R, y) + f) * step(0.0013, along(FORK_L, y) - x + f);
+    const cap = step(0.0016, y - (x < 0.0062 ? 0.036 : 0.0302) + f * 1.5), brow = 0.5 * step(0.004, 0.0215 - x) * step(0.003, x - 0.011) * step(0.0035, 0.0052 - Math.abs(y - 0.0125 - (x - 0.0125) * 0.35) + j * 2.2); // helle Haare über dem linken Auge
     return Math.max(1 - Math.max(dark, notch, cap), brow * (1 - notch));
   },
   body(x, y, z) {
     const j = jag(x, y, z, 0.014), neck = Math.max(0, y - 0.24), side = Math.abs(x), chest = step(0.012, z - (x < 0 ? 0.13 : 0.118) - neck * 0.8 + j - Math.max(0, side - 0.03) * (x < 0 ? 0.75 : 0.45));
     // Dunkler Zipfel: rechts breit vom Hals bis an die Brust, links schmaler
-    const lap = x < 0 ? step(0.3, 1 - ((x + 0.066) / 0.03) ** 2 - ((y - 0.252) / 0.04) ** 2 + j * 14) : step(0.3, 1 - ((x - 0.07) / 0.02) ** 2 - ((y - 0.258) / 0.028) ** 2 + j * 14); const belly = step(0.012, 0.148 - y + j - Math.max(0, side - 0.03) * 1.6); return Math.max(chest * (1 - lap), belly);
+    const lap = x < 0 ? step(0.3, 1 - ((x + 0.066) / 0.03) ** 2 - ((y - 0.252) / 0.04) ** 2 + j * 14) : step(0.3, 1 - ((x - 0.07) / 0.02) ** 2 - ((y - 0.258) / 0.028) ** 2 + j * 14); const belly = step(0.012, 0.148 - y + j - Math.max(0, side - 0.03) * 1.6); const flank = x < 0.004 ? step(0.3, 1 - ((x + 0.045) / 0.036) ** 2 - ((z + 0.028) / 0.026) ** 2 + j * 10) : 0; // rechts greift ein dunkler Fleck auf den Bauch über
+    return Math.max(chest * (1 - lap), belly * (1 - flank), plume(x, y, z, tuft(x, y, z, 0.014)));
   },
   // Weiße Vorderbeine, am rechten innen ein dunkler Streifen von der Achsel bis über die Pfote
   front(x, y, z) { const j = jag(x, y, z, 0.012), up = step(0.012, 0.172 - y + (z - 0.115) * 1.1 + j), patch = x < 0 ? step(0.25, 1 - ((y - 0.092) / 0.05) ** 2 + j * 8) * step(0.004, x + 0.031 + j * 0.3) : 0; return up * (1 - patch); },
-  back: (x, y, z) => Math.max(step(0.012, 0.036 - y + jag(x, y, z, 0.02)), step(0.01, 0.027 - Math.abs(x) + jag(x, y, z, 0.01)) * step(0.02, 0.17 - y)),
-  padL: () => 1, padR: () => 1, chin: (x, y, z) => 1 - step(0.4, 1 - ((x - 0.0068) / 0.0062) ** 2 - ((y + 0.0325) / 0.0058) ** 2 + jag(x, y, z, 0.3)),
+  /**
+   * Links: vom Knie abwärts ganz weiß, dazu die Fahne hinten am Schenkel. Rechts: dunkler Schenkel und dunkle Wade, dazwischen läuft ein weißes Band vom Knie das Schienbein hinab.
+   * Beide Füße sind bis über das Sprunggelenk weiß, die Innenseiten der Schenkel auch.
+   */
+  back(x, y, z) {
+    const j = tuft(x, y, z, 0.014); if (x > 0) return Math.max(step(0.008, 0.147 + Math.max(0, 0.03 - x) * 1.4 - y + j), plume(x, y, z, j));
+    const foot = step(0.007, 0.083 - y + j * 0.7), band = step(0.006, -0.001 - calf(y, z) + j * 0.6) * step(0.008, 0.149 - y + j), groin = step(0.008, x + 0.03 + j * 0.6) * step(0.01, 0.172 - y + j) * step(0.012, y - 0.118 + j); return Math.max(foot, band, groin);
+  },
+  padL: () => 1, padR: () => 1, chin: (x, y, z) => 1 - step(0.4, 1 - ((x - 0.0068) / 0.0052) ** 2 - ((y + 0.0305) / 0.0046) ** 2 + jag(x, y, z, 0.3)),
 };
