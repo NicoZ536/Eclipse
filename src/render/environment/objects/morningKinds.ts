@@ -28,6 +28,15 @@ export const MORNING_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interac
     } };
   },
 };
+/** Morgenzug: das große Tuch über einem Wartenden. Dieselbe Bewegung wie jedes Tuch im Tal, nur größer. */
+export function bigCloth(r: Rig, i: Interactable): Spec {
+  const as = (q: Interactable) => ({ ...q, state: q.state >= 2 ? 1 : 0 }) as Interactable, s = MORNING_KINDS.sun_cloth!(r, as(i)); r.root.scale.setScalar(1.3);
+  return { ...s, usable: (q) => q.state < 2 && !!q.prompt, draw: (q, dt, t, st, cam) => s.draw(as(q), dt, t, st, cam) };
+}
+/** Tuch über der Laterne: hängt dem Träger über Kopf und Schultern und zappelt, bis es weg ist */
+export function lanternVeil(r: Rig): Spec {
+  const c = r.solid(), heap = r.part('i_cloth_heap', 0, c); let a = 0; return { tint: GOLD, ring: 1.5, draw(q, dt, t) { a = Math.min(1, a + dt / 0.3); r.root.position.set(q.x, r.ctx.field.heightAt(q.x, q.z) + 1.15 + (1 - a) * 1.4, q.z); heap.scale.set(0.8, 2.4 + 0.12 * Math.sin(t * 7) + q.progress * 0.8, 0.8); heap.rotation.z = Math.sin(t * 9) * 0.05 * (1 + q.progress * 2); } };
+}
 /** Muster für die Ladezeit: In diesen Karten hängen Tücher oder Läden, manche stellt erst die Regie hin */
 export function morningSamples(map: Pick<LevelMap, 'regionId' | 'early' | 'interactables'>): Pick<Interactable, 'kind' | 'data'>[] {
   if (map.regionId !== 'morningland' && !map.early && !map.interactables.some((i) => i.kind === 'sun_cloth' || i.kind === 'sun_shutter')) return []; return [{ kind: 'sun_cloth', data: {} }, { kind: 'sun_shutter', data: {} }];

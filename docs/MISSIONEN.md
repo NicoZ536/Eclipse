@@ -49,6 +49,8 @@ Alle 117 Aufträge liefen auf Ausschnitten von drei Grundrissen je Gebiet, und j
 | `spores` | Wälder: Schlafpilze platzen, wenn jemand hineinläuft, und schläfern Gegner ein |
 | `hush` | Unterstadt: Die Decke knirscht, und sie stürzt dort ein, wo es am lautesten ist. Wer still steht, lässt sie auf die Gegner fallen |
 | `rush` | Unterstadt: Leute hinter einer Tür rennen geradewegs zur Glocke, die läutet, und alles um, was dazwischensteht |
+| `daybreak` | Land im Morgen: Der Raum gehört euch erst, wenn dort alle Tücher und Läden zugleich offen sind. Tuchträger hängen sie wieder zu, ein Treffer unterbricht sie |
+| `lull` | Land im Morgen: Wer im Schatten fällt, steht noch einmal auf. Ruhe gibt es nur im Tageslicht, also lockt man die Verlorenen dorthin |
 
 Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additiv).
 
@@ -62,6 +64,7 @@ Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additi
 - **Feuer halten:** Vorrat höchstens 20 m entfernt, Angriffe aus wechselnden Richtungen.
 - **Dunkle Stunde:** enger Rundweg; weitergehen oder heimkehren bleibt die Wahl.
 - **Der Glocke nach (Unterstadt):** Blinde Leute folgen einer Handglocke. Beim Laufen klingt sie, beim Schleichen und Stehen nicht. Während eines Ablaufs wartet die Schlange vor dem Raum, danach kommt sie von selbst nach.
+- **Morgenzug (Land im Morgen):** Jemand trägt eine Laterne voll Tageslicht voran und geht nur, solange ein Held in ihrem Licht steht und kein Gegner darin ist. An drei Halten sitzt ein Verlorener unter einem großen Tuch (`band`), und vorher läuft dort ein Ablauf. Unterwegs werfen Diener ein Tuch über die Laterne. Mit jedem, der mitgeht, wird das Licht größer.
 
 ## Schnittstelle
 - `section(gebiet, 'q_<auftrag>', { place, w, h, nodes, links, start, marks, end })` aus `gen/sections/kit.ts`, Zeichen wie in `layouts.ts` (`-` Hauptweg, `~` Nebenweg, `?` Geheimgang).
@@ -366,6 +369,25 @@ Alle Gegner sind blind und hören jeden Schritt; Erde und Moos sind leise, Glock
 - `cellar_moss`: Der Frosch im Sack quakt, und Dutzende Frösche springen den Angreifern zwischen die Beine.
 - `cellar_hatches`: Aus der offenen Luke greifen die Leute von unten nach den Stiefeln der Angreifer und halten sie fest.
 - `cellar_locks`: Überall im Boden schnappen Urgroßvaters Schlösser zu und halten die Angreifer an den Füßen fest.
+
+### Das Land im Morgen (Etappe 8, `docs/befunde/kapitel-morgenland.md`)
+Im Tageslicht heilen die Helden, und Verlorene schlafen ein; im Schatten sind sie stark. Eigene Abläufe: `daybreak` (alles zugleich hell machen, während Tuchträger es wieder zuhängen) und `lull` (wer im Schatten fällt, steht wieder auf). Eigene Auftragsart: `dawn`, Morgenzug. Räume: `gen/regions/morningland_{story,free}`, Höhepunkte: `quests/moments/morningland`.
+- `morning_trail`: Das letzte Tuch fällt, der Morgen läuft wie eine Welle über das Feld, und mitten im Kampf legt sich ein Verlorener nach dem anderen schlafen.
+- `morning_looms`: Mechthilds Faden reißt, und auf der Flucht fallen die Tücher von allen Leinen den Verfolgern über den Kopf.
+- `morning_witness`: Jost pfeift auf zwei Fingern, und drei alte Kutschpferde galoppieren als Lichter durch die Diener.
+- `morning_bell`: Bei jedem Glockenschlag nehmen die Angreifer den Hut ab, weil es danach früher Frühstück gab.
+- `morning_lantern`: Auf dem letzten Stück fassen Halvar und Edda mit an. Linns Licht wird immer größer, und die Verfolger legen sich darin hin.
+- `morning_albrecht`: Halvar, Edda und Berta reißen von draußen die letzten Läden auf, und Albrecht steht mitten in der Sonne.
+- `morning_scarecrow`: Ihre eigenen Krähen rupfen der Vogelscheuche das Stroh aus, und sie wird mit jedem Schnabelhieb kleiner.
+- `morning_apples`: Der Karren rempelt gegen die alten Bäume, und es hagelt Äpfel auf die Angreifer.
+- `morning_dark`: Aus jedem geschlossenen Riss fliegen Glühwürmchen und tragen den Helden ein Stück Tageslicht hinterher.
+- `morning_sleepless`: Wenzel ruft zum ersten Mal etwas Nettes, nämlich „Feierabend!“, und die Angreifer legen reihenweise die Arbeit nieder.
+- `morning_beacon`: Funken fliegen den Hang hinunter und brennen ein Tuch nach dem anderen weg, bis der ganze Gipfel hell ist.
+- `morning_bells`: Sobald alle Klingeln still sind, schlafen die Diener mitten im Rennen ein und fallen um.
+- `morning_names`: Der Namenlose liest seinen eigenen Namen und ruft ihn laut, und alle Angreifer überlegen, wie sie selbst heißen.
+- `morning_nap`: Maera schlafwandelt zum Frühstück und verteilt dabei im Schlaf Kissenhiebe.
+- `morning_glass`: Ein Kistendeckel springt auf, und die Angreifer bleiben vor dem Spiegelglas stehen und richten sich den Kragen.
+- `morning_roses`: Die Dornenbestien riechen die Rosen, werden zahm wie Hunde und jagen die Verlorenen vom Platz.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:

@@ -5,9 +5,12 @@ import type { GenLink, GenRoom, Plan } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
 import { calm } from './ashlands_scenes';
 import { acre, arenaLight, clearCovers, cloths, fourCloths, homes, panes, walled, wayCloth, yard } from './morningland_light';
+import { FREE } from './morningland_free';
+import { vale, type Prepare } from './morningland_kit';
 import { MORE_FIGHTS, MORE_KEYS, MORE_SIDES } from './morningland_rooms';
 import * as S from './morningland_scenes';
 import * as T from './morningland_scenes2';
+import { STORY } from './morningland_story';
 import { edge, focus, landmass, lining, lowFront, place, scatter, type Focus } from './shared';
 import type { RegionGen, RoomModule } from './types';
 import { brook, crossings, pool } from './woods_scenes';
@@ -174,3 +177,6 @@ export const morningland: RegionGen = {
     clearCovers(c);
   },
 };
+// Je Auftrag ein eigenes Stück des Tals (gen/sections/morningland)
+const prepare: Prepare = (c, p, water, ways) => { memo.set(c, { plan: p, water, ways, lit: new Set(), nook: c.rng.int(0, 5) }); };
+morningland.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE }).map(([id, l]) => [`q_${id}`, vale(l, morningland, prepare)]));

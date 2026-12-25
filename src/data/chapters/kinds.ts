@@ -18,6 +18,7 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   light: { name: 'Licht fangen', icon: 'sp_mirror', how: 'Füllt drei Spiegel mit Turmlicht. Mit der Kurbel holt ihr den Strahl, und kein Gegner darf vor dem Spiegel stehen.', gift: 'region' },
   sled: { name: 'Schlittenzug', icon: 'cold', how: 'Zieht einen Schlitten mit Ofen durch den Schnee und schaufelt drei Wehen weg. Nur neben ihm ist es warm.', gift: 'gold' },
   bell: { name: 'Der Glocke nach', icon: 'sp_soulbell', how: 'Führt blinde Leute mit einer Handglocke. Sie folgen nur dem Klang, aber die Gegner hören ihn auch.', gift: 'region' },
+  dawn: { name: 'Morgenzug', icon: 'daylit', how: 'Geht mit einer Laterne durch das dunkle Tal und holt drei Verlorene ab. Sie geht nur weiter, solange ihr in ihrem Licht steht.', gift: 'essence' },
   door: { name: 'Vereiste Tür', icon: 'ice', how: 'Schafft auf dem Weg drei Ziele und taut dann mit Linns Laterne die Tür auf. Dahinter wartet ein Wärter in einem Raum mit eigener Regel.', gift: 'find' },
   captain: { name: 'Hauptmannsjagd', icon: 'markprey', how: 'Lest zwei Spuren und stürmt das Lager. Von dort flieht eure Beute, und ihr stellt sie in ihrem Versteck.', gift: null },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
@@ -34,6 +35,7 @@ export function howOf(kind: QuestKind, text: Partial<Pick<QuestText, 'goal' | 't
   if (kind === 'traces' && goal) return `${goal}. Folgt der Spur zu drei Stellen, an der letzten wartet ein Hinterhalt.`;
   if (kind === 'seals' && goal) return `${goal}. Jeder der drei Orte ist anders geschützt. Danach entkommt ihr nach vorn zum Portal.`;
   if (kind === 'sled' && goal) return `${goal}. Nehmt das Seil und schaufelt drei Schneewehen weg. Warm ist es nur neben dem Ofen auf dem Schlitten.`;
+  if (kind === 'dawn' && goal) return `${goal}. Bleibt im Licht der Laterne, sonst geht es nicht weiter. An drei Orten wartet jemand unter einem großen Tuch.`;
   if (kind === 'bell' && goal) return `${goal}. Wer die Handglocke trägt, läutet beim Laufen, und die Leute folgen dem Klang. Die Gegner hören ihn leider auch. Bleibt ihr stehen, warten alle.`;
   // Nicht überall wird ein Feuer gehalten: Am Tor der Zitadelle ist es ein Schloss, auf dem Marktplatz ein Portal.
   if (kind === 'hold' && goal && text?.keep && !text.keep.fire) return `${goal}. ${text.then ?? 'Haltet durch'}. Es kommen ${COUNT[text.keep.waves ?? 6]} Angriffe. Mit dem Vorrat daneben macht ihr ${text.keep.name.replace(/^D/, 'd')} wieder stark.`;

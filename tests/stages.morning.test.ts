@@ -1,4 +1,5 @@
 /** Land im Morgen eingeschaltet: Reihenfolge, Freischaltung, Gespräche, Bewohner, Ziele, Karte und der Weg der Zähler durchs Netz. */
+import { SCRIPTS } from '../src/film/script';
 import { describe, expect, it } from 'vitest';
 import { REGION_GATE } from '../src/data/regions';
 import { type BossId, DOOR_IDS, EXPEDITION_REGIONS, STORY_BOSSES } from '../src/contracts/ids';
@@ -64,7 +65,7 @@ describe('Texte', () => {
     const l = loreOf('morningland'); expect(l.map((x) => x.id)).toEqual([1, 2, 3, 4, 5, 6, 7].map((n) => `morning_${n}`)); for (const x of l) { expect(words(x.text), x.id).toBeLessThanOrEqual(50); expect(x.text, x.id).toMatch(/Albrecht(, Haushofmeister)?$/); }
     expect(l[0]!.text).toMatch(/Tochter von Fürst Karhaz/); expect(l[2]!.text).toMatch(/Berta, die Köchin/); expect(l[3]!.text).toMatch(/Winterburg.*Fahrt los, das Wetter hält/); expect(l[4]!.text).toMatch(/Linn ist erfroren/); expect(l[5]!.text).toMatch(/alle Läden geschlossen/); expect(l[6]!.text).toMatch(/Mechthild/);
   });
-  it('das Bild am Feuer erinnert an Reesa als Siebenjährige', () => expect(VISIONS.find((v) => v.id === 'vision_sunrise')!.steps.child!.text).toMatch(/Mit sieben .* Hügel/));
+  it('das Bild am Feuer zeigt Linns letzten Sommer; Reesas Hügel erzählt der Film', () => { expect(VISIONS.find((v) => v.id === 'vision_sunrise')!.steps.child!.text).toMatch(/Laterne.*neben ein Blumenbeet/); expect(SCRIPTS.m_close.captions.map((c) => c.text).join(' ')).toMatch(/Mit sieben .*Hügel/); });
 });
 
 describe('Wendel', () => {

@@ -4,7 +4,7 @@ const TRADES: Record<string, Trade> = {
   woods_wagon: 'trader', woods_scouts: 'scout',
   valtheris_carpenters: 'mason', sanctum_mushrooms: 'pilgrim', ash_friends: 'smith', ash_colliers: 'smith', cit_divers: 'fisher', // Rückwege
   sands_lampers: 'smith', sands_traders: 'trader',
-  cellar_seekers: 'trader', cellar_walk: 'cellar', cellar_family: 'cellar',
+  cellar_seekers: 'trader', cellar_walk: 'cellar', cellar_family: 'cellar', morning_witness: 'pilgrim',
   valtheris_masons: 'mason', valtheris_traders: 'trader',
   sanctum_fishers: 'fisher', sanctum_pilgrims: 'pilgrim', sanctum_painters: 'painter', sanctum_wedding: 'minstrel',
   ash_couriers: 'courier', ash_glaziers: 'smith', ash_buriers: 'pilgrim', ash_salt: 'mason',

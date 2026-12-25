@@ -8,8 +8,10 @@ export type ChapterFilmId = 'k_woods' | 'k_valtheris' | 'k_sanctum' | 'k_ashland
 export type StageFilmId = 'f_open' | 'f_close' | 'f_sands';
 /** Abschluss der Unterstadt (Etappe 7) */
 export type UnderFilmId = 'u_close';
+/** Schlussbild nach Albrecht (Etappe 8) */
+export type MorningFilmId = 'm_close';
 /** kette: Anfangsfilm · laterne: Rettung am Ende der ersten Mission · k_*: Ende eines Kapitels */
-export type FilmId = 'kette' | 'laterne' | ChapterFilmId | StageFilmId | UnderFilmId;
+export type FilmId = 'kette' | 'laterne' | ChapterFilmId | StageFilmId | UnderFilmId | MorningFilmId;
 /** Wer in der Szene mitspielt: so, wie der Spieler ihn erstellt hat */
 export interface FilmCast { hero: { classId: ClassId; look: FigureLook }; mate: { defId: string; look: FigureLook } | null; /** weitere Mitspieler einer Gruppe */ more?: { classId: ClassId; look: FigureLook }[] }
 /** done: bis zum Ende gesehen · skipped: übersprungen · failed: ließ sich nicht zeigen, es geht ohne ihn weiter */

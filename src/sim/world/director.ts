@@ -54,7 +54,7 @@ const eased = (w: World): boolean => !!GRIT[w.state.spec.regionId] && w.players.
 const ownGrit = (w: World): { hp: number; boss?: number } | undefined => { const { quest, regionId } = w.state.spec; if (!quest) return undefined; if (quest.chapter === 'doors') return QUEST_GRIT.doors; const back = quest.chapter === undefined ? undefined : QUEST_GRIT[quest.chapter]?.back; return back ? { hp: back } : QUEST_GRIT[regionId]; };
 export function scaleEnemy(w: World, a: Actor) {
   const grade = DIFFICULTY[w.state.spec.difficulty], guard = w.mem.door || w.mem.huntSpawn, d = guard ? { hp: Math.max(grade.hp, GUARD_FLOOR.hp), dmg: Math.max(grade.dmg, GUARD_FLOOR.power) } : grade, k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, hunt = huntRun(w), own = hunt ? HUNT.grit : ownGrit(w), more = (own ? own.hp : questScale('foeHp', w.state.spec.quest, w.players.length, w.state.spec.regionId)) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? (own as { boss?: number } | undefined)?.boss ?? 1 + more / 2 : 1 + more, grit = hunt ? undefined /* Hauptleute und ihre Leute sind überall gleich zäh */ : gritFor(w.state.spec.regionId, eased(w));
-  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el * tough); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1) * (hunt ? (guard ? HUNT.fist : HUNT.grit.power) : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
+  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el * tough); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1) * (hunt ? (guard ? HUNT.fist : HUNT.grit.power) : 1); a.stats.power *= party.foeDamage * ((own as { power?: number } | undefined)?.power ?? 1); a.stats.armor *= k;
   if (grit) { a.stats.maxHp = Math.round(a.stats.maxHp * grit.hp); a.stats.power *= grit.power; }
   if (a.boss && isMini(a.defId) && w.state.spec.quest?.kind === 'boss') a.stats.maxHp = Math.round(a.stats.maxHp * 1.6); // Arnulf am Nagel ist ein ganzes Finale, im freien Aufstieg nur eine Station
   if (a.elite.length) { a.scale *= 1.2; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
@@ -99,7 +99,7 @@ function updateScenes(w: World, dt: number) {
 }
 
 // ---------------------------------------------------------------- Räume
-/** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt', 'captain', 'escort', 'hold', 'dark', 'light', 'bell']);
+/** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt', 'captain', 'escort', 'hold', 'dark', 'light', 'bell', 'dawn']);
 function triggerRooms(w: World) {
   const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? ''), over = questOver(w);
   for (const r of w.map.rooms) {

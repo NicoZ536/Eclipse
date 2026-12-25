@@ -16,7 +16,7 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
         go: { tone: 'neutral', text: 'Danke! Reißt die Tücher herunter, öffnet die Läden und findet heraus, wer das tut. Die Gegner dort sind stark, also rüstet euch gut. Wählt am Portal „Das Land im Morgen“, und wenn es hell ist, komme ich nach.', options: [['Du bekommst deinen Sonnenaufgang.']] },
       }),
       talk('talk_veyra_morning', after, {
-        a: { tone: 'happy', text: 'Ich war im Land im Morgen, oben auf dem Hügel über dem Sommerhaus. Ich habe den ganzen Sonnenaufgang gesehen, von Anfang an!', options: [['Wie war es?', 'how'], ['Hast du Albrecht getroffen?', 'steward']] },
+        a: { tone: 'happy', text: 'Ich denke noch immer an den Hügel über dem Sommerhaus. Ich habe den ganzen Sonnenaufgang gesehen, von Anfang an!', options: [['Wie war es für dich?', 'how'], ['Hast du Albrecht getroffen?', 'steward']] },
         steward: { tone: 'sad', text: 'Ja, er saß im Garten auf einer Bank. Er hat mir von der kleinen Linn erzählt und von dem Schneesturm, in den er ihren Schlitten geschickt hat. Danach haben wir zusammen zugesehen, wie es hell wird.', options: [['Und wie war der Sonnenaufgang?', 'how']] },
         how: { tone: 'think', text: 'Ganz still. Erst war da ein grauer Streifen, der wurde rosa und dann golden. Und dann kam sie über die Hügel, so langsam, dass ich vergessen habe zu atmen.', options: [['So wie früher?', 'wish']] },
         wish: { tone: 'happy', text: 'Ja, genau so. Hundert Jahre lang habe ich mir das gewünscht, und ihr habt es mir geschenkt. Morgen früh gehe ich wieder hin, und diesmal kommt ihr mit! Setzt euch bis dahin ans Feuer.', options: [['Wir kommen gern mit.']] },
@@ -43,7 +43,8 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
       }),
       talk('talk_ysolde_morning', after, {
         a: { tone: 'surprised', text: 'Albrecht hat es zugegeben? Dann kenne ich jetzt Linns ganze letzte Fahrt! Karhaz hat sie losgeschickt, Albrecht hat den Tag bestimmt, Halvar hat den Schlitten gelenkt, und Edda ging Holz holen.', options: [['Wer von ihnen war denn schuld?', 'who']] },
-        who: { tone: 'think', text: 'Keiner allein. Es war ein Schneesturm, und alle vier wollten, dass Linn es warm hat. Aber jeder von ihnen hat hundert Jahre lang geglaubt, dass nur er schuld ist.', options: [['Schreib das genau so auf.']] },
+        who: { tone: 'think', text: 'Keiner allein. Es war ein Schneesturm, und alle vier wollten, dass Linn es warm hat. Aber jeder von ihnen hat hundert Jahre lang geglaubt, dass nur er schuld ist.', options: [['Schreib das genau so auf.', 'book']] },
+        book: { tone: 'triumph', text: 'Das ist der letzte Satz in meinem Buch! Drei Bände, und jetzt sind sie wirklich fertig. Ab morgen schreibe ich nur noch auf, was neu ist. Heute zum Beispiel: Corvins erste Tomate.', options: [['Herzlichen Glückwunsch, Ysolde!']] },
       }),
     ],
     idle: [
@@ -55,7 +56,7 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
     talks: [
       talk('talk_brannoc_lantern', { needs: [B.nurse, 'talk_veyra_morningway'], until: B.steward }, {
         a: { tone: 'neutral', text: 'Hier, für euch. Ich habe Linns Laterne nachgebaut. Das Feuer habe ich aus der alten hinübergetragen, es ist also dasselbe.', options: [['Warum brauchen wir zwei Laternen?', 'why']] },
-        why: { tone: 'sad', text: 'Weil die alte Laterne Linn gehört hat. Im Land im Morgen steht das Sommerhaus, in dem sie jeden Sommer war. Stellt sie dort in den Garten. Da wird es bald hell genug, und da gehört sie hin.', options: [['Und die neue?', 'ours']] },
+        why: { tone: 'sad', text: 'Weil die alte Laterne Linn gehört hat. Im Land im Morgen steht das Sommerhaus, in dem sie jeden Sommer war. Sobald der Weg frei ist, bringen wir sie dort in den Garten. Da gehört sie hin.', options: [['Und die neue?', 'ours']] },
         ours: { tone: 'happy', text: 'Die behaltet ihr. Sie kann alles, was die alte kann. Nur der Griff ist besser. Mein Urgroßvater hätte das nicht gern gehört.', options: [['Danke, Brannoc.']] },
       }),
       talk('talk_brannoc_morning', after, {
@@ -95,14 +96,31 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   talla: {
     talks: [
       talk('talk_talla_morning', after, {
-        a: { tone: 'surprised', text: 'Im Land im Morgen kämpfen Vogelscheuchen? Drei Meter groß? So eine brauche ich sofort für meinen Sandplatz!', options: [['Sie werfen auch mit Krähen.', 'crow'], ['Viele Tote wollten gar nicht kämpfen.', 'rest']] },
+        a: { tone: 'surprised', text: 'Mir gehen die Vogelscheuchen aus dem Land im Morgen nicht aus dem Kopf. Drei Meter groß! So eine brauche ich sofort für meinen Sandplatz!', options: [['Sie werfen auch mit Krähen.', 'crow'], ['Viele Tote wollten gar nicht kämpfen.', 'rest']] },
         crow: { tone: 'laugh', text: 'Dann nehme ich eine ohne Krähen! Ihr habt bestimmt gewartet, bis sie ausholt, und seid dann zur Seite gesprungen. Genau so habe ich euch das beigebracht!', options: [['Viele Tote wollten gar nicht kämpfen.', 'rest']] },
-        rest: { tone: 'happy', text: 'Sie haben sich einfach hingelegt und geschlafen? Das ist das Beste, was ich je von einem Kampf gehört habe! Wenn das so weitergeht, bringe ich den Leuten bald das Tanzen bei!', options: [['Da kommen wir auch, Talla.']] },
+        rest: { tone: 'happy', text: 'Sie haben sich einfach hingelegt und geschlafen? Das ist das Beste, was ich je von einem Kampf gehört habe! Wenn das so weitergeht, bringe ich den Leuten bald das Tanzen bei!', options: [['Da kommen wir auch, Talla.', 'all']] },
+        all: { tone: 'happy', text: 'Und wisst ihr, was das Schönste ist? Ich habe euch ausgebildet, und ihr seid alle wieder da. Jeder Einzelne! Das hatte ich mir hundert Mal gewünscht.', options: [['Danke für alles, Talla.']] },
       }),
     ],
     idle: [{ ...before, tone: 'neutral', text: 'Im Land im Morgen kämpft ihr nie im Schatten! Lockt die Gegner ins Helle, dort haben sie weiche Knie. Und dann drauf!' }],
   },
 };
+/** Wer aus den anderen Etappen im Hof wohnt, bekommt ebenfalls einen Schluss: ein kurzes Gespräch oder eine neue Alltagszeile */
+const last = (id: string, ask: string, a: [TalkLine['tone'], string], b: [TalkLine['tone'], string], bye: string): TalkDef => talk(`talk_${id}_morning`, after, { a: { tone: a[0], text: a[1], options: [[ask, 'b']] }, b: { tone: b[0], text: b[1], options: [[bye]] } });
+const said = (tone: TalkLine['tone'], text: string): TalkLine => ({ ...after, tone, text });
+Object.assign(MORNING, {
+  guest_lodge: { talks: [last('guest_lodge', 'Und was steht jetzt darauf?', ['think', 'Ich habe das Jagdbrett heute zum ersten Mal abgewischt. Zwölf Hauptleute standen darauf, und für keinen von ihnen muss ich noch eine Karte zeichnen.'], ['happy', 'Ein Hase. Mit Pfeil daneben, wo er wohnt. Damit ihn niemand aus Versehen weckt.'], 'Ein gutes Brett, Jorid.')], idle: [said('neutral', 'Ich war die ganze Nacht draußen. Keine einzige Spur, die mir Sorgen macht. Daran muss ich mich erst gewöhnen.')] },
+  tarik: { talks: [last('tarik', 'Bist du jetzt arbeitslos?', ['laugh', 'Wisst ihr, was ein Lampenmacher macht, wenn überall die Sonne scheint? Er schläft aus! Und Nesrin hat geschrieben, ihr Turm leuchtet jetzt nur noch für die Schiffe.'], ['happy', 'Ach was! Nachts wird es ja trotzdem dunkel, und das ist auch gut so. Seht euch das an: eine Lampe, die man ausmachen kann.'], 'Sehr praktisch, Tarik.')], idle: [said('happy', 'Gestern sind drei Kinder ohne Licht nach Hause gegangen, einfach so. Sie haben dabei gesungen. Genau so soll es sein.')] },
+  swantje: { talks: [last('swantje', 'Wohin geht die erste Fahrt?', ['happy', 'Ein neues Boot ist fertig! Größer als alle davor. Ich habe es „Wieder da“ genannt, weil meine Großmutter das immer sagen wollte.'], ['laugh', 'Nirgendwohin. Einmal im Kreis, mit allen Kindern, und dann gibt es Fischsuppe. Weit weg waren wir lange genug.'], 'Wir fahren gern mit.')], idle: [said('neutral', 'Die Signalfeuer brennen noch jeden Abend. Es muss niemand mehr gerufen werden. Aber es sieht so freundlich aus.')] },
+  onno: { talks: [last('onno', 'Und, wie hat es geschmeckt?', ['triumph', 'Achtundsiebzig Leute an einem Tisch! Ich habe heute für alle gekocht, für die von den Inseln, für die aus dem Hof und für einen Hirten mit einem sehr hungrigen Schaf.'], ['laugh', 'Das Schaf hat zweimal Nachschlag genommen. Ein größeres Lob gibt es für einen Koch nicht.'], 'Dann sind wir morgen auch da.')], idle: [said('happy', 'Fisch, Äpfel aus dem Osten und Corvins Tomaten. Früher hätte ich gesagt, das passt nicht zusammen. Es passt.')] },
+  guest_mill: { talks: [], idle: [said('happy', 'Weizen aus dem Land im Morgen! Svea hat das erste Brot daraus gebacken. Es ist ein bisschen schief und das beste, das ich je gegessen habe.')] },
+  guest_archive: { talks: [], idle: [said('happy', 'Ysolde hat mir ihre drei Bände gegeben, damit ich sie abschreibe. Sie sagt, ein Buch, das es nur einmal gibt, ist zu leicht zu verlieren.')] },
+  guest_belfry: { talks: [], idle: [said('surprised', 'Bei Ostwind hört man morgens eine zweite Glocke! Ganz weit weg. Ich warte immer ab, bis sie fertig ist. Dann antworte ich ihr.')] },
+  guest_bath: { talks: [], idle: [said('happy', 'Heute war das Wasser schon warm, bevor ich Feuer gemacht habe. Die Sonne war schneller! Ole und ich haben einfach die Füße hineingehängt.')] },
+  guest_boathouse: { talks: [], idle: [said('neutral', 'Lone und ich waren heute einfach nur spazieren. Kein Netz, kein Boot. Hat uns beiden gutgetan.')] },
+  guest_chainforge: { talks: [], idle: [said('neutral', 'Arnulf und Frauke waren tagsüber hier. Brannoc hat ihnen Tee gemacht. Drei Schmiede, und keiner hat über Ketten geredet.')] },
+  guest_kiln: { talks: [], idle: [said('laugh', 'Mein Enkel fragt, ob es wieder Winter wird. Bestimmt, sage ich. Aber diesmal haben wir Holz. Und zwar genug für alle.')] },
+} satisfies typeof MORNING);
 /** Bewohner nach dem Sieg über Albrecht. Alle Gespräche nacheinander, je Besuch eines, damit er immer wieder etwas zu erzählen hat. */
 const WENDEL: NpcDef = {
   id: 'guest_shepherd', name: 'Wendel', role: 'Hirte', bye: 'Bis bald, Wendel.',
