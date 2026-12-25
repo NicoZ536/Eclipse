@@ -66,8 +66,8 @@ Nachmessen: `KIT=<pfad>/stand QUEST=morning_trail,… SEEDS=1,2,3,4 VITE_ETAPPEN
 
 # Geprüft
 - **Im Browser allein:** das ganze Kapitel zweimal vom Portal bis Albrecht, hoch (393x852) mit Wächter und einer Niederlage, quer (852x393) mit Arkanistin ohne. Zwischendurch und mitten im Lauf neu geladen, nichts ging verloren. Danach wurden noch Texte, die Zeile im Morgenzug und das Licht der Schlussszene geändert; Schlussszene, Film und Heimkehr liefen danach noch einmal hoch durch.
-- **Gemeinsam** über den echten Dienst (`e2e/kapitel-gemeinsam.mjs`): KOOP
-- **Bilder:** alle Räume der 16 Aufträge quer, alle Höhepunkte, Boss und Schlussszene hoch und quer, der Film hoch und quer. `texte.txt` des hohen Durchlaufs gelesen, danach sechs Stellen umgeschrieben.
+- **Gemeinsam** über den echten Dienst (`e2e/kapitel-gemeinsam.mjs`): „Linns Laterne geht nach Hause“, „Drei, die nicht schlafen können“ und Albrecht, je mit Dazukommen samt Neuladen, mit Weggang eines Mitspielers und zu viert mit Leitungsabriss. Den Umzug zu einem neuen Gastgeber prüft `tests/world.quests.dawn.test.ts`.
+- **Bilder:** alle Räume der 16 Aufträge quer, alle Höhepunkte, Boss und Schlussszene hoch und quer, der Film hoch und quer. `texte.txt` des hohen Durchlaufs gelesen, danach mehrere Stellen umgeschrieben.
 - **Nichts steckt ineinander:** alle Auftragskarten am gezeichneten Modell. 35 Karten des Tals sind in Node und im Browser Bit für Bit gleich.
 - **Schalter:** Bei Etappe 5 sind 468 Karten, acht Aufträge und alle 16 Jagdläufe gleich wie auf der Grundlage. `e2e/etappen.mjs --bis 5` und `--bis 7` finden nichts aus späteren Etappen.
 
@@ -77,6 +77,7 @@ Nachmessen: `KIT=<pfad>/stand QUEST=morning_trail,… SEEDS=1,2,3,4 VITE_ETAPPEN
 - **Das Titelpaket ist fast voll:** 4 kB sind frei. Kommt das Nebelmeer dazu, muss dort ebenfalls etwas ausgelagert werden. So geht es: Ereignisse, Grundrisse und Film aus dem Hauptbündel nehmen, wie hier in `src/data/quests/late.ts` und `moments/morningland.ts`.
 - **Nebelmeer:** Das Kapitel von Etappe 6 lag nicht vor. Swantje steht trotzdem im Schlussfilm; ob ihr Satz passt, gehört nach dem Zusammenführen angesehen.
 - **Selten ein bekannter Auftrag zur Wahl:** In 3 von 200 gerechneten Kapiteln stand kurz vor Schluss ein schon gespielter Auftrag neben einem neuen.
+- **Gemeinsam gespielt** wurden im Browser nur die drei genannten Aufträge. Die Schlussszene gibt es noch nicht als Bild von zwei Geräten; dass alle Mitspieler die vier sehen, prüft `tests/stages.morningend.test.ts`.
 - **Eigene Klänge fehlen.** Vorerst klingt Verwandtes.
 
 # Vorschlag für die Patchnotes
