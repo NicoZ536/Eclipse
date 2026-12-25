@@ -47,9 +47,12 @@ export function withoutTalks(): Plugin {
   /** Was ein Auftrag nur erzählt (data/chapters): Karten kennen davon weder Anlass noch Ansagen. Der Test vergleicht jede Karte mit der des Servers. */
   return {
     name: 'helfer-ohne-gespraeche', apply: 'build', enforce: 'pre',
-    load(id) { if (/\/src\/data\/hunts\/flights\.ts$/.test(id)) return 'export const FLIGHTS = {};'; return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : TALK.test(id) ? "const none = () => { throw new Error('Im Helfer spricht niemand (tools/bau.ts, withoutTalks)'); };\nexport const openTalk = none, hasNews = none, openVision = none, readLore = none, ownArrival = none, arrivalLine = none, endingFor = none, tellsAfter = none, sceneAfter = none;" : null; },
+    load(id) { if (/\/src\/data\/hunts\/flights\.ts$/.test(id)) return 'export const FLIGHTS = {};'; return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : null; },
     /** Auch was Bewohner zu einem Auftrag sagen, liest der Kartenbau nie: Grund, Ziel, Auftragszeilen, Meldungen, Zurufe. Knopfbeschriftungen bleiben, sie stehen auf der Karte. */
-    transform(code, id) { return /\/src\/data\/chapters\/\w+\.ts$/.test(id) ? { code: code.replace(SAID, "$1''").replace(SAID_LISTS, '$1[]'), map: null } : null; },
+    transform(code, id) {
+      if (TALK.test(id)) { const names = [...code.matchAll(/^(?:\/\*\*.*\*\/ )?export (?:const|function) (\w+)/gm)].map((m) => m[1]), rest = code.match(/^export (?!const |function |interface |type ).*/m); if (rest) throw new Error(`${id}: unbekannte Form von export: ${rest[0]}`); return { code: `const none = () => { throw new Error('Im Helfer spricht niemand (tools/bau.ts, withoutTalks)'); };\nexport { ${names.map((n) => `none as ${n}`).join(', ')} };`, map: null }; }
+      return /\/src\/data\/chapters\/\w+\.ts$/.test(id) ? { code: code.replace(SAID, "$1''").replace(SAID_LISTS, '$1[]'), map: null } : null;
+    },
   };
 }
 const TEXT = "'(?:[^'\\\\\n]|\\\\.)*'", SAID = new RegExp(`\\b((?:why|won|then|call|done|line|goal|fell|retry): )${TEXT}`, 'g'), SAID_LISTS = new RegExp(`\\b((?:found|talk): )\\[(?:\\s*${TEXT},?)*\\s*\\]`, 'g');
