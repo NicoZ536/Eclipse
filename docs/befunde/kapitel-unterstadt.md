@@ -65,7 +65,7 @@ Nachmessen: `KIT=<pfad>/stand QUEST=cellar_knocks,… SEEDS=1,2,3,4 VITE_ETAPPEN
 
 # Geprüft
 - **Im Browser allein:** das ganze Kapitel zweimal vom Portal bis zum letzten Gespräch, hoch (393x852) mit Wächter ohne Niederlage, quer (852x393) mit Arkanistin mit einer. Zwischendurch und mitten im Lauf neu geladen, nichts ging verloren. Danach wurde das Stillhalten noch milder und Greta aus dem Lager genommen.
-- **Gemeinsam** über den echten Dienst (`e2e/kapitel-gemeinsam.mjs`): „Alle an die Hand“ und Osric, je mit Dazukommen samt Neuladen, mit Weggang eines Mitspielers und zu viert mit Leitungsabriss. Den Weggang des Glockenträgers prüft `tests/world.quests.bell.test.ts`.
+- **Gemeinsam** über den echten Dienst (`e2e/kapitel-gemeinsam.mjs`): „Alle an die Hand“, „Frisches Brot“ und Osric, je mit Dazukommen samt Neuladen, mit Weggang eines Mitspielers und zu viert mit Leitungsabriss. Den Weggang des Glockenträgers prüft `tests/world.quests.bell.test.ts`.
 - **Bilder:** alle Räume der 15 Aufträge vor Osric quer, alle Höhepunkte außer Osrics, die Schlussszene hoch, quer und auf zwei Geräten, der Film hoch. `texte.txt` gelesen und danach drei Stellen umgeschrieben.
 - **Schalter:** Bei Etappe 5 sind 435 Karten und sieben ganze Läufe Zeichen für Zeichen gleich wie auf der Grundlage. `e2e/etappen.mjs --bis 5` und `--bis 7` finden nichts aus späteren Etappen.
 
@@ -74,7 +74,7 @@ Nachmessen: `KIT=<pfad>/stand QUEST=cellar_knocks,… SEEDS=1,2,3,4 VITE_ETAPPEN
 - **Dauer am unteren Rand.** Länger wird es über `CHAPTER_QUESTS.undercity` in `src/data/pace.ts`; der Vorrat reicht ohne Wiederholung für einen Lauf mehr.
 - **Nebelmeer:** Das Kapitel von Etappe 6 lag beim Prüfen noch nicht vor. Der Übergang von dort gehört nach dem Zusammenführen angesehen.
 - **Eigene Klänge fehlen.** Die Wünsche stehen in `docs/INHALTE.md`, Abschnitt 6. Vorerst klingt Verwandtes.
-- **Zu viert** wurden nur „Alle an die Hand“ und Osric im Browser gespielt.
+- **Zu viert** wurden drei der 16 Aufträge im Browser gespielt.
 
 # Vorschlag für die Patchnotes
 - Unter Valtheris klopft es: Steigt hinab und findet heraus, wer dort seit hundert Jahren wartet!
