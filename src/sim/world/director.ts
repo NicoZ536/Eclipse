@@ -110,7 +110,8 @@ function triggerRooms(w: World) {
     // Drei Rhythmen: sichtbare Wache, Hinterhalt, versperrte Arena. Der erste Kampf ist immer eine Wache.
     const ambush = !locked && r.depth > 0.2 && w.mem.lastKind !== 'ambush' && hash(w, r.id) < 0.45;
     if (ambush && over) continue; // Der Auftrag ist erfüllt: Auf dem Heimweg lauert niemand mehr
-    if (locked || ambush ? !near(w, r, -r.r * 0.45, true) : !near(w, r, 15)) continue;
+    /* Im Nebelmeer sind die Zwischenräume breit: Wer am Rand entlangläuft, liefe sonst am Hinterhalt vorbei */ const deep = w.state.spec.regionId === 'mistsea' ? 0.12 : 0.45;
+    if (locked || ambush ? !near(w, r, -r.r * deep, true) : !near(w, r, 15)) continue;
     const kind = locked ? 'arena' : ambush ? 'ambush' : 'guard', first = w.state.run.cleared.length === 0, waves = [compose(w, waveBudget(w, r.depth, first ? 0.75 : 1), r.depth, !first && r.depth > 0.4 && w.rng.chance(0.4) ? 1 : 0)];
     if (!first || locked) waves.push(compose(w, waveBudget(w, r.depth, 0.8), r.depth)); if (locked) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth, r.depth > 0.5 ? 1 : 0));
     w.mem.lastKind = kind; if (ambush) { w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.4 }); for (const p of w.players) w.toast(p.id, 'Hinterhalt!', 'bad'); }
