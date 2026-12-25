@@ -3,7 +3,7 @@
  * VITE_ETAPPEN=5 node e2e/hoehepunkte.mjs <ordner> chain_tracks,chain_frauke [--size 852x393] [--cls guardian]
  */
 import { mkdirSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 process.env.VITE_ETAPPEN ??= 'alle';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0], [width, height] = opt('size', '852x393').split('x').map(Number); mkdirSync(dir, { recursive: true });

@@ -4,7 +4,7 @@
  * Je Minute nach erzwungener Müllabfuhr: Knoten, die noch leben, laufende Stimmen, dekodierter Speicher, Rechenzeit je Bild und verlorene Zeit des Tonfadens. Am Ende darf nichts davon gewachsen sein.
  * Ergänzt e2e/dauerlauf.mjs (ein Spieler, ganzes Spiel). Chromium, nicht Safari.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, MIN = +opt('min', 20), server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' }); await server.listen();
 let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log(ok ? '✓' : '✗', text); }, browser = await chromium.launch({ args: ['--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc'] });

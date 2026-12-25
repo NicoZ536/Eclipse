@@ -6,7 +6,7 @@
  * Gezeichnet wird nur jedes sechste Bild (`--jedes 1` für alle): Hier geht es um Simulation, Oberfläche, Ton und Speichern.
  * Auf belegten Rechnern mehrmals laufen lassen und den Median nehmen; gezählte Größen (Schreibzugriffe, erzwungene Layouts, Müll) sind stabiler als Zeiten. `muellMBjeS` rechnet die Heapgröße am Anfang und Ende mit ein; `null` heißt nicht messbar.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';

@@ -3,7 +3,7 @@
  * Steht es, bevor gerechnet wird, bewegt es sich bei blockiertem Hauptfaden weiter, und ist es danach wieder fort? Hochkant, quer und am PC.
  * Die Bilder liefert der Compositor selbst (Screencast), ein gewöhnliches Bildschirmfoto wartete auf den Hauptfaden.
  */
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';

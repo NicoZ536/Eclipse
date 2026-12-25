@@ -1,5 +1,5 @@
 // Prüft die Selbstaktualisierung im fertigen Build: node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung> [Bilderordner]
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { cpSync, readFileSync, rmSync } from 'node:fs';
 import { extname, join } from 'node:path';

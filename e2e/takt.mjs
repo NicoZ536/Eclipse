@@ -4,7 +4,7 @@
  * `film`: der ganze erste Film mit dem Aufbau dahinter, von „Losspielen“ bis zur Übergabe; dort zählt nur die längste Blockade.
  * Gemessen wird ohne Zeichenaufrufe: Die Softwaregrafik zählt nicht, Übersetzen und Hochladen schon. Für Bilder wird wirklich gezeichnet.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';

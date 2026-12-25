@@ -2,7 +2,7 @@
  * Beute im echten Browser: Gepäck mit altem und neuem Bestand, Händler, Schmiede und Bodenbeute in drei Formaten; dazu die längste Aufgabe beim ersten Öffnen eines Gepäcks mit 200 Stücken.
  * node e2e/beute.mjs <Bilderordner> [nur=quer|hoch|pc|messen]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const dir = process.argv[2] ?? '.', only = (process.argv.find((a) => a.startsWith('nur=')) ?? '').slice(4), kill = setTimeout(() => { console.error('✗ zu lange'); process.exit(1); }, 400_000); kill.unref();
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;

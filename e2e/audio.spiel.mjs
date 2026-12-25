@@ -5,7 +5,8 @@
  * Menü, Basis, je Gebiet ein Kampf und ein Bosskampf, gespielt vom Prüfbot. Verlangt: keine Konsolenfehler, keine fehlende Datei,
  * im Kampf nie zwei Klänge zugleich dekodiert und höchstens 25 je Sekunde, höchstens 1 % der Aufträge ohne den richtigen Klang (`sofort`: ab der fünften Kampfsekunde höchstens 5 %, `aussetzer`: ab 7 s nach Rückkehr des Netzes), Speicher je Posten unter dem Deckel. Chromium, nicht Safari.
  */
-import { chromium, devices } from '@playwright/test';
+import { devices } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const args = process.argv.slice(2), phone = args.includes('--handy'), blind = args.includes('--ohne-bild'), rest = +(args.find((a) => a.startsWith('--basis='))?.slice(8) ?? 10), what = args.filter((a) => !a.startsWith('--')), on = (n) => !what.length || what.includes(n), server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log(ok ? '✓' : '✗', text); }, MIB = 2 ** 20, errors = [], lost = [], line = { cut: false }, origin = `http://127.0.0.1:${server.httpServer.address().port}/`;

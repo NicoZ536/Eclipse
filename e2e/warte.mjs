@@ -2,7 +2,7 @@
  * Wartezeichen vor dem Film: Es erscheint und dreht sich auch dann, wenn die Seite vier Sekunden lang rechnet, und ist weg, sobald der Film läuft.
  * node e2e/warte.mjs [bildordner]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';

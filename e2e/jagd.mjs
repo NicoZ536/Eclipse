@@ -4,7 +4,7 @@
  * Die Wege werden abgekürzt, die Kämpfe nach echten Angriffen verkürzt (solo/play.mjs). Setzt voraus, dass die Jagd freigeschaltet ist (HUNTS_READY).
  */
 import { mkdirSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { Quest } from './solo/play.mjs';

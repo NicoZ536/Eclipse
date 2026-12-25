@@ -3,7 +3,7 @@
  * VITE_ETAPPEN=5 node e2e/kettenaufgaben.mjs <ordner> [--size 393x852] [--nur cart,winch]
  */
 import { mkdirSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 process.env.VITE_ETAPPEN ??= '5';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0], [width, height] = opt('size', '852x393').split('x').map(Number); mkdirSync(dir, { recursive: true });

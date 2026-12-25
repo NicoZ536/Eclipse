@@ -6,7 +6,7 @@
  * Gesucht wird nach festen Wörtern und nach den Namen aller Orte, Gegner, Gegenstände, Sets, Rohstoffe und Zustände, die erst später kommen.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const dir = process.argv[2], plain = process.argv.includes('--ohne-kapitel'), young = process.argv.includes('--neu') ? 0 : process.argv.includes('--mitte') ? 2 : null; mkdirSync(dir, { recursive: true });
 const PANELS = ['map', 'settings', 'guide', 'archive', 'character', 'inventory', 'portal', 'smithy', 'market', 'sanctuary', 'training', 'pause', 'news'], LATER = /vereiste(n|r)? Tür|Jagdbrett|Hauptleute|Kettenglied|\bJorid\b|Leuchtturm|Nebelmeer|Unterstadt|Land im Morgen|Kette hinauf|Kette des Tages|frühe[rn] Morgen|\bRuna\b|Swantje|Kasimir|undefined/i, FROST = /Frostkrone|Winterburg|\bEdda\b|Halvar|Wintersilber|Linns Laterne|Aufgewärmt/i;
