@@ -81,11 +81,13 @@ Nachmessen: `node e2e/kapitellauf.mjs` und `KIT=<pfad>/stand QUEST=sands_trail,�
 
 # Geprüft
 - **Allein:** alle 16 Aufträge vom Bot mit jeder Klasse gespielt (64 Läufe, siehe oben), dazu die Regeln in `tests/world.quests.light.test.ts` und der Kapitelverlauf in `tests/meta.chapter.sands.test.ts` (60 Reihenfolgen, mit Niederlagen).
-- **Im Browser:** das ganze Kapitel dreimal vom Portal bis zum letzten Gespräch: hoch (393x852) mit Wächter und Seelenruferin, quer (852x393) mit Arkanistin, je 16 Läufe mit einer Niederlage. Die ersten beiden Durchgänge liefen vor den letzten Feinheiten an Härte und Texten, der dritte fast mit dem Endstand. Jedes Mal zweimal zwischen den Aufträgen und einmal mitten im Lauf neu geladen. Kein Hänger, keine falsche Buchung, kein Seitenfehler (`e2e/kapitellauf.mjs --kapitel lightsands --stand <Held>`).
+- **Im Browser:** das ganze Kapitel dreimal vom Portal bis zum letzten Gespräch: hoch (393x852) mit Wächter und Seelenruferin, quer (852x393) mit Arkanistin, je 16 Läufe mit einer Niederlage. Die ersten beiden Durchgänge liefen vor den letzten Feinheiten an Härte und Texten, der dritte fast mit dem Endstand. Jedes Mal wurde zweimal zwischen den Aufträgen und einmal mitten im Lauf neu geladen. Kein Hänger, keine falsche Buchung, kein Seitenfehler (`e2e/kapitellauf.mjs --kapitel lightsands --stand <Held>`).
 - **Gemeinsam** über den echten Dienst (`e2e/kapitel-gemeinsam.mjs`): Die drei großen Spiegel und Nesrin mit Dazukommen samt Neuladen, mit Weggang eines Mitspielers und zu viert mit Leitungsabriss. Das Muschelpulver mit Dazukommen und Weggang.
 - **Bilder:** jeder Raum aller 16 Aufträge und jedes Ziel im laufenden Kampf angesehen, dazu fünf Standbilder des Schlussfilms. `texte.txt` gelesen. Dabei gefunden und behoben: Die Ankunftssätze kamen nur beim ersten Auftrag.
 - **Schalter:** Mit Etappe 3 sind alle 193 übrigen Auftragskarten und zehn ganze Läufe Zeichen für Zeichen gleich wie auf der Grundlage. `e2e/etappen.mjs` findet nichts aus der Wüste. Es meldet fünf Zeilen aus den Patchnotes der schon freigegebenen Etappen, die nicht von hier stammen.
 - **Karten:** Nichts steckt ineinander, im Kartenhelfer entsteht dieselbe Karte wie auf dem Server. Der Kartenbau aller Gebiete ist etwas schneller geworden, weil der Zeittest der Wüste in der CI auf der Kippe stand.
+
+- **Schlussgespräch:** Nesrin zerfällt nicht mehr, während sie erzählt. Sie sitzt vor den Helden, oberhalb des Dialogfelds und frei von Truhe und Portal, bis alle heimkehren (`src/sim/world/lightEnd.ts`). Im Browser hoch und quer angesehen, allein und zu dritt im Test. Ihr Dialogsymbol ist jetzt ein Leuchtturm.
 
 # Offen
 - **Kein Mensch hat das Kapitel gespielt**, und auf einem echten iPhone lief es nicht. Alle Minuten sind umgerechnete Botzeiten.

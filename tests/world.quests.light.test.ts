@@ -136,6 +136,19 @@ describe('Ankunft', () => {
   }, 60000);
 });
 
+describe('Nesrins Geschichte', () => {
+  it.each([1, 3])('zu %i: Sie sitzt sichtbar vor den Helden, frei von Truhe und Portal, und bleibt bis zur Heimkehr', (n) => {
+    for (let seed = 1; seed <= 4; seed++) {
+      const { w, ps } = start('sands_nesrin', n, seed * 53), room = w.map.rooms.find((r) => r.type === 'boss')!; ps.forEach((p, k) => put(p, w.freeSpot(room.x + k * 1.2, room.z + 5, 0.5))); for (let t = 0; t < 600 && !w.state.run.bossId; t++) { heal(w); w.step(); }
+      const boss = w.actor(w.state.run.bossId)!; ps.forEach((p, k) => put(p, w.freeSpot(boss.x + k, boss.z + 0.8, 0.5))); w.damage(null, boss, { amount: 1e12, flat: true, element: 'physical' }); for (let t = 0; t < 400 && !boss.dead; t++) { w.damage(null, boss, { amount: 1e12, flat: true, element: 'physical' }); w.step(); }
+      let told = false; for (let t = 0; t < 60 * 20; t++) { w.step(); if (w.drain().some((e) => e.type === 'dialog' && e.dialog.speaker === 'Nesrin') && !told) { told = true; const at = `${n}.${seed}`;
+        expect(w.actor(boss.id), at).toBe(boss); const lead = ps[0]!, dx = boss.x - lead.x, dz = boss.z - lead.z; expect(Math.hypot(dx, dz), at).toBeLessThan(5); expect(dx + dz, `${at}: im Bild oberhalb`).toBeLessThan(0); for (const p of ps) expect(Math.hypot(boss.x - p.x, boss.z - p.z), at).toBeGreaterThan(1.8);
+        for (const i of w.state.interactables) if (i.kind === 'chest' || i.kind === 'exit_portal') expect(Math.hypot(boss.x - i.x, boss.z - i.z), `${at} ${i.kind}`).toBeGreaterThan(2.5); } }
+      expect(told, `${n}.${seed}`).toBe(true); expect(w.actor(boss.id), 'bleibt sitzen').toBe(boss);
+    }
+  }, 60000);
+});
+
 describe('Kasimir im Kapitel', () => {
   it('erst zwei Wachposten, dann sein Lager; danach gehört das zwölfte Glied allen, die dabei waren', () => {
     const r = playRun({ region: 'lightsands', seed: 101, party: ['guardian', 'shade'], level: 32, boost: 1.2, maxMin: 25, quest: at('sands_marshal').quest }); expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); expect(questOf(r.w).done).toBe(3);
