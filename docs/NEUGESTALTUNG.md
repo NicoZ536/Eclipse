@@ -12,11 +12,12 @@ Der Gesamtstil bleibt, wie `GRAFIKSTIL.md` ihn festlegt. Neu gebaut wird in dies
 
 ## Stil geht vor (feste Vorgabe)
 
-Modelle aus einem 3D-Generator (Tripo) dienen nur als Vorlage für Form und Zeichnung. Kein solches Modell kommt mit seiner fotoartigen Textur ins Spiel:
+Der 3D-Generator (Tripo) soll Arbeit abnehmen. Charaktere, Items, Objekte und Karten-Bausteine entstehen dort direkt im Stil des Spiels und werden möglichst fertig übernommen, nicht nachgebaut:
 
-- Material, Schraffur, Tuschekontur und Farbsätze kommen immer aus dem Spiel (`GRAFIKSTIL.md`, `GRAFIKSTIL-UMSETZUNG.md`).
-- Schon die Vorlagen für den Generator werden im Stil des Spiels gehalten (vereinfachte Farbflächen, bei Texturen zusätzlich eine Stilvorlage). Kontur und Schraffur zeichnet trotzdem das Spiel, weil sie sich mit Kamera und Licht ändern.
-- Flächen und Farben werden so vereinfacht, dass das neue Stück neben den alten wie von derselben Hand gezeichnet aussieht.
+- Vorlagen (Bild oder Text) zeigen das Stück schon im Stil des Spiels: vereinfachte Formen, ruhige Farbflächen, Farbsätze aus `GRAFIKSTIL.md`. Für Texturen kommt eine Stilvorlage dazu.
+- Tuschekontur, Schraffur und Licht legt das Spiel automatisch darüber, weil sie sich mit der Kamera ändern. Dafür gibt es einen gemeinsamen Ladeweg für alle Modelle, keine Sonderlösung je Stück.
+- Von Hand nachgebessert wird nur, was im Spiel nicht passt.
+- Ausnahme Kater: Hier dient das Modell als Vorlage, und besprochene Merkmale werden gezielt korrigiert.
 - Abgenommen wird im Spiel, nicht in der Vorschau des Generators: ein Bild in der üblichen Kamera neben unveränderten Figuren und Objekten.
 - Grenzen für Dreiecke, Zeichenaufrufe und Startgröße gelten unverändert.
 
