@@ -71,7 +71,7 @@ export interface ChapterSave {
   /** Der Wunsch des Bewohners ist erfüllt */ wish?: true;
   /** Nur bei Ständen aus der Zeit vor den Kapiteln: Level des stärksten Helden dieser Welt. Aufträge liegen höchstens eins darüber. */ near?: number;
   /** So viele Etappen hat ein Stand aus der Zeit vor den Kapiteln übersprungen: Niemand im Hof redet davon, als wären sie gespielt. */ skip?: number;
-  /** Kapitel mit freier Reihenfolge: Kennungen der geschafften Schritte */ steps?: string[]; /** Schritt, zu dem `have` und `fails` gehören */ at?: string;
+  /** Kapitel mit freier Reihenfolge: Kennungen der geschafften Schritte */ steps?: string[]; /** … und die erfüllten freien Aufträge: Dort kommt keiner zweimal, solange es neue gibt */ won?: string[]; /** Schritt, zu dem `have` und `fails` gehören */ at?: string;
 }
 
 export type QualityChoice = 'auto' | 'low' | 'medium' | 'high';

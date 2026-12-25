@@ -88,6 +88,8 @@ const stageXp = (c: CharacterSave) => Math.round(xpForLevel(c.level) * STAGE_FIR
 export function visiting(p: ProfileSave, run: Pick<RunState, 'regionId' | 'difficulty' | 'quest'>): boolean {
   const v = chapterView(p, run.regionId); if (!v || v.done) return false; return run.quest ? v.stage < v.stages.length : !canEnter(p, run.regionId, run.difficulty);
 }
+/** Stehen im eigenen Türen-Kapitel vor der letzten Tür noch andere aus? */
+const early = (p: ProfileSave): boolean => { const v = chapterView(p, 'doors'); return !!v && v.stage < v.stages.length; };
 /** Verbucht einen Bosssieg. Der erste je Schwierigkeitsgrad bringt besondere Beute im Rahmen dessen, was dort auch sonst fällt. */
 function creditBoss(p: ProfileSave, c: CharacterSave, run: RunState, boss: Exclude<BossId, MiniBossId>, on: DifficultyId): { bonus: Cost; item: ItemInstance; /** Erfahrung für die geschaffte Etappe */ xp: number } | null {
   const before = p.story.bosses[boss], d = level(on), stage = !!GRIT[run.regionId] && before === undefined; if (before !== undefined && level(before) >= d) return null;
@@ -117,7 +119,10 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
   const claimed = new Set(loot.claimed), worn = loot.items.filter((i) => claimed.has(i.uid)), rescued = loot.items.filter((i) => !claimed.has(i.uid)).map((i) => ({ ...structuredClone(i), isNew: true }));
 
   let extra = 0;
-  const fell = bossFell(p, run, victory), home = chapterFor(run), closed = chapterView(p, home)?.done ?? true;
+  const fell = bossFell(p, run, victory), home = chapterFor(run);
+  // Wer nur mitreist, hat das Jägerhaus noch vor sich, wie bei den Bossen: Jorid wartet, bis die sieben anderen Türen offen sind
+  if (home === 'doors' && run.doors?.includes('lodge') && early(p)) delete p.story.flags.door_lodge;
+  const closed = chapterView(p, home)?.done ?? true;
   if (fell && visiting(p, run)) { c.stats.bosses++; delete p.story.flags[`boss_${fell.boss}`]; } // Lohn und Zähler ja, der eigene Sieg samt besonderer Beute steht noch aus
   else if (fell) {
     const first = creditBoss(p, c, run, fell.boss, fell.on); c.stats.bosses++;
@@ -131,7 +136,7 @@ export function applyRunResult(p: ProfileSave, c: CharacterSave, run: RunState, 
     rescued.push(generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(Regions.get(run.regionId).level, c.level)) + 1, classId: c.classId, rarity: 'legendary', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source], fit: wantsOf(c).traits, plain: wantsOf(c).plain }));
   }
   // Das Kapitel der Türen hat keinen Gebietsboss: Wer Jorid befreit, bekommt denselben besonderen Fund wie dort
-  if (home === 'doors' && run.quest?.complete && isLast(run.quest.id) && !counter(p, 'doors_done')) {
+  if (home === 'doors' && run.quest?.complete && isLast(run.quest.id) && !early(p) && !counter(p, 'doors_done')) {
     count(p, 'doors_done'); extra = stageXp(c); unlocked.push('Alle acht Türen geöffnet: besondere Beute');
     rescued.push(generateItem(metaRng(), { itemLevel: Math.max(c.level, dropLevel(run.quest.level, c.level)) + 1, classId: c.classId, rarity: 'legendary', prefer: c.equipment.weapon?.weapon, elements: elementsOf(c), at: [run.regionId as Source], fit: wantsOf(c).traits, plain: wantsOf(c).plain }));
   }

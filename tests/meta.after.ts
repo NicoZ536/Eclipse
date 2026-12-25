@@ -4,7 +4,7 @@
  */
 import './meta.helpers';
 import { runState } from './meta.helpers';
-import type { ClassId, DifficultyId, DoorId, RegionId, ResourceId } from '../src/contracts/ids';
+import type { ChapterId, ClassId, DifficultyId, DoorId, RegionId, ResourceId } from '../src/contracts/ids';
 import { DIFFICULTY_IDS, RARITIES, RESOURCE_IDS } from '../src/contracts/ids';
 import type { CharacterSave, ItemInstance, ProfileSave } from '../src/contracts/meta';
 import type { RunPlayerLoot, RunState, SimEvent } from '../src/contracts/sim';
@@ -82,7 +82,7 @@ export function after(o: { p: ProfileSave; seed: number; /** Siege je neuem Gebi
   mark(p); tend(p, c, spec); updateUnlocks(p, c.level);
   for (let s = o.from ?? 1; s <= (o.upTo ?? 8); s++) {
     const region = STAGE_REGION[s]; if (!READY[s - 1] || (region && !Regions.find(region))) continue; // E7 liegt noch auf ihrem eigenen Zweig
-    if (s === 2) for (const d of Object.values(DOORS)) until(() => has(`door_${d.id}`), () => go(s, d.region, d.id, dare(d.region), { door: d.id }), 4);
+    if (s === 2) for (let k = 0; k < 40; k++) { const o = pickOffer(p, 'doors'); if (!o) break; go(s, o.region, `${o.spec.step === 'free' ? '' : `${o.spec.step}: `}${o.spec.id}`, 'wanderer', { quest: o.spec }); }
     else if (s === 3) { for (let k = 0; k < 30 && !has('links_11'); k++) { const list = boardList(p), h = list.hunts.find((x) => x.open && !x.done); if (!h) break; const jobs = list.jobs.filter((j) => !j.done && (!j.def.region || j.def.region === h.def.region)); A.pickHunt(h.def.id)(p, c); A.pickJob(jobs[0]?.def.id ?? null)(p, c); go(s, h.def.region, `${h.def.id}${jobs[0] ? ` + ${jobs[0].def.id}` : ''}`, dare(h.def.region)); } A.pickHunt(null)(p, c); A.pickJob(null)(p, c); }
     else if (region && chapterView(p, region)) for (let k = 0; k < 40; k++) { const o = pickOffer(p, region); if (!o) break; go(s, o.region, `${o.spec.step === 'free' ? '' : `${o.spec.step}: `}${o.spec.id}`, 'wanderer', { quest: o.spec }); }
     else if (region) { let wins = 0; for (let k = 0; k < 9 && wins < (o.wins ?? 2); k++) if (go(s, region, 'Gebiet', 'wanderer').win) wins++; }
@@ -90,7 +90,7 @@ export function after(o: { p: ProfileSave; seed: number; /** Siege je neuem Gebi
   return { p, c, log };
 }
 /** Vorn steht, was neu ist; der Schritt der Geschichte, sobald er ansteht. Erst nach dem Boss gibt es keinen mehr. */
-const pickOffer = (p: ProfileSave, region: RegionId) => { const v = chapterView(p, region); return v && !v.done ? v.offers.find((o) => !o.extra) ?? null : null; };
+const pickOffer = (p: ProfileSave, region: ChapterId) => { const v = chapterView(p, region); return v && !v.done ? v.offers.find((o) => !o.extra) ?? null : null; };
 /** Woran man im Ausblick jede Etappe erkennt */
 export const WORDS = [/^$/, /Frostkrone/, /Vereiste Türen/, /Jagdbrett/, /Leuchtturm/, /Kette hinauf/, /Nebelmeer/, /Unterstadt/, /Land im Morgen/];
 export interface Sketch { stage: number; region?: RegionId; word: RegExp; level: number; to: number; /** Zuwachs in Leveln */ progress: number; /** Stärke danach geteilt durch davor */ might: number; /** Funde, die es nur dort gibt */ own: number; old: number; next: NextStep | null }
@@ -107,7 +107,7 @@ export function sketch(o: { p: ProfileSave; seed: number; upTo?: number }): { p:
   const strong = () => { const e = against(p, c, 30); return Math.sqrt(e.damage * e.toughness); }; tend(p, c, spec); updateUnlocks(p, c.level);
   for (let s = 1; s <= (o.upTo ?? 8); s++) {
     const region = STAGE_REGION[s]; if (!READY[s - 1] || (region && !Regions.find(region))) continue; const level = c.level, was = height(c), before = strong(), finds: ItemInstance[] = [], dark = (r: RegionId): DifficultyId => (A.canEnter(p, r, 'nightmare') ? 'nightmare' : 'wanderer');
-    if (s === 2) for (const d of Object.values(DOORS)) { flags[`door_${d.id}`] = flags.talk_guest_lodge = 1; finds.push(...run(d.region, dark(d.region), 3)); }
+    if (s === 2) for (let o = pickOffer(p, 'doors'), k = 0; o && k < 40; o = pickOffer(p, 'doors'), k++) { const step = [...CHAPTERS.doors!.stages.map((t) => t.story), CHAPTERS.doors!.boss].find((q) => q.id === o!.spec.id); if (step?.door) flags[`door_${step.door}`] = 1; if (step?.door === 'lodge') flags.talk_guest_lodge = 1; finds.push(...run(o.region, 'wanderer', o.spec.step === 'boss' ? 4 : 3, { quest: { ...o.spec, need: 3, done: 3, complete: true, marks: [], what: '' } })); }
     else if (s === 3) { for (const id of CAPTAIN_IDS) { flags[linkFlag(id)] = 1; flags[`links_${linksOf((f) => !!flags[f])}`] = 1; if (flags.links_11) flags.talk_jorid_done = 1; finds.push(...run(CAPTAINS[id].region, dark(CAPTAINS[id].region), 3)); } }
     else if (region === 'skychain') { for (const b of SMITH_IDS) flags[`boss_${b}`] = 1; for (let k = 0; k < 2; k++) finds.push(...run(region, 'wanderer', 3, { climb: { height: 10, burdens: [], rest: true, smiths: 2 } as unknown as RunState['climb'] })); }
     else if (region && chapterView(p, region)) for (let o = pickOffer(p, region), k = 0; o && k < 40; o = pickOffer(p, region), k++) { const boss = o.spec.step === 'boss'; finds.push(...run(o.region, 'wanderer', boss ? 4 : 3, { quest: { ...o.spec, need: 3, done: 3, complete: true, marks: [], what: '' }, ...(boss ? { bossDown: true } : {}) })); }

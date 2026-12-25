@@ -99,6 +99,8 @@ export function updateDoors(w: World, dt: number) {
   // Wer nachträglich dazukommt oder hinausgerät, steht gleich wieder bei den anderen.
   if ((v.m.gatherT = (v.m.gatherT ?? 0) - dt) <= 0) { v.m.gatherT = 0.5; gatherHeroes(w, v.roomId, 0.5); }
   RULES[v.id]?.tick(scene(w, v, dt));
+  // Ulf ist der letzte im Buch: Als Schluss des Kapitels hält er mehr aus. Erst nach dem Erwachen, sonst rechnete es den Zuschlag ein zweites Mal ein
+  const chief = w.state.run.quest?.step === 'boss' ? wardenOf(w, v) : null; if (chief?.mem.awakened && !v.m.grown) { v.m.grown = true; const share = chief.hp / chief.stats.maxHp; chief.stats.maxHp = Math.round(chief.stats.maxHp * DOOR.last); chief.hp = chief.stats.maxHp * share; }
   // Erwischt den Wärter seine eigene Regel, ist er eine Weile offen: Das zählt für die Aufgabe.
   const a = wardenOf(w, v), open = !!a && ((a.mem.exposed ?? 0) > w.state.time || w.has(a, 'vulnerable')); if (open && !v.m.open) { w.state.run.tricked = (w.state.run.tricked ?? 0) + 1; onExpose(w, a!); } v.m.open = open;
 }
