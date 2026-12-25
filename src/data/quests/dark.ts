@@ -8,7 +8,7 @@ import { giveXp, healOrb, spawnChest, startFight } from '../../sim/world/api';
 import { roomById } from '../../sim/world/encounters';
 import { addQuest, finishQuest, gift, markDone, openExit, questOf, seekAim, tell, textOf } from '../../sim/world/quests';
 import { beatAt } from '../../sim/world/quests/beats';
-import { putMark } from '../../sim/world/quests/map';
+import { putMark } from '../../sim/world/quests/mark';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { aid } from '../../sim/party';
 import { crew } from './crew';

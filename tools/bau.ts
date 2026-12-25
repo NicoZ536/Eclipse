@@ -43,9 +43,12 @@ export function makerAtHand(): Plugin {
  * Fragt der Kartenbau doch einmal danach, wirft das: Der Helfer gilt dann als ausgefallen, und der Browser baut die Karte selbst, statt still eine andere zu liefern als der Server.
  */
 export function withoutTalks(): Plugin {
+  /** Was ein Auftrag nur erzählt (data/chapters): Karten kennen davon weder Anlass noch Ansagen. Der Test vergleicht jede Karte mit der des Servers. */
+  const TOLD = /\b(why|won|then|call|line|done|fell|retry): '(?:[^'\\\n]|\\.)*'/g, FOUND = /\bfound: \[(?:'(?:[^'\\\n]|\\.)*'(?:, )?)*\]/g;
   return {
     name: 'helfer-ohne-gespraeche', apply: 'build', enforce: 'pre',
     load(id) { return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : null; },
+    transform(code, id) { return /\/src\/data\/chapters\/(woods|valtheris|sanctum|ashlands|citadel|frostcrown|doors|back)\.ts$/.test(id) ? { code: code.replace(TOLD, "$1: ''").replace(FOUND, "found: ['', '', '']"), map: null } : null; },
   };
 }
 

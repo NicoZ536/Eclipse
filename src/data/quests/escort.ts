@@ -14,7 +14,7 @@ import { inRoom } from '../../sim/world/encounters';
 import { addQuest, endRoom, finishQuest, markDone, markRooms, questOf, tell, textOf } from '../../sim/world/quests';
 import { laneOf, nearestOn } from '../../sim/world/quests/lane';
 import { beatAt, beatOver } from '../../sim/world/quests/beats';
-import { putMark } from '../../sim/world/quests/map';
+import { putMark } from '../../sim/world/quests/mark';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { crew } from './crew';
 import { everyone, stalk } from '../events/kit';

@@ -96,8 +96,8 @@ function seatGuests(w: World) {
 }
 /** Was sich jeder Gerettete neben seinem Platz eingerichtet hat: [Requisit, Versatz zum Platz, Drehung, Größe] */
 const CORNER: Record<DoorId, readonly [PropKind, number, number, number, number]> = {
-  mill: ['flour_sacks', 1.7, -0.9, 0.4, 0.9], lodge: ['pelt_rack', -1.6, -1, 0.5, 0.9], archive: ['book_pile', -1.4, -0.9, 0.3, 1], belfry: ['straw_mat', 1.5, 0.6, 0.2, 0.9],
-  bath: ['bath_tub', -1.7, 0.7, 0.8, 0.9], boathouse: ['boat', 2, 0.6, 0.9, 0.9], chainforge: ['anvil', -1.4, 0.6, 0.6, 0.9], kiln: ['firewood', 1.6, -0.6, 0.4, 0.9],
+  mill: ['flour_sacks', 2.12, -1.12, 0.4, 0.9], lodge: ['pelt_rack', -2.04, -1.27, 0.5, 0.9], archive: ['book_pile', -2.02, -1.3, 0.3, 1], belfry: ['straw_mat', 2.23, 0.89, 0.2, 0.9],
+  bath: ['bath_tub', -2.22, 0.91, 0.8, 0.9], boathouse: ['boat', 2.3, 0.69, 0.9, 0.9], chainforge: ['anvil', -2.21, 0.95, 0.6, 0.9], kiln: ['firewood', 2.25, -0.84, 0.4, 0.9],
 };
 /** Stellt die Ecke eines Geretteten auf, sobald er da ist. Nur Zierde: nichts zum Benutzen, kein Körper. */
 function settle(w: World, d: DoorId, at: readonly [number, number]) {
