@@ -1,4 +1,5 @@
 /** Ereignisse im Land im Morgen. In jedem geht es um Licht: wer es sucht, wer es braucht und wer darin endlich Ruhe findet. */
+import './index'; // erst alle anderen, dann diese: Die Reihenfolge entscheidet über die Karte, gleich wer den Kartenbau lädt (tests/app.charts.worker.test.ts)
 import { flag, int, num, type Check } from '../../sim/world/events/keep';
 import { GROUND } from '../../contracts/ids';
 import type { Interactable } from '../../contracts/sim';

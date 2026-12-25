@@ -17,5 +17,5 @@ it('baut dieselben Karten wie das vollständige Spiel und kennt jedes Ereignis',
 
 it('der Helfer für Requisiten kennt dieselben Ereignisse', async () => {
   const count = async (load: () => Promise<unknown>) => { vi.resetModules(); vi.stubGlobal('self', { postMessage() {} }); await load(); const n = (await import('../src/sim/world/events/registry')).allEvents().length; vi.unstubAllGlobals(); vi.resetModules(); return n; };
-  expect(await count(() => import('../src/app/props.worker'))).toBe(await count(() => import('../src/sim/content')));
+  expect(await count(() => import('../src/app/props.worker'))).toBe(await count(async () => { await import('../src/sim/content'); await import('../src/data/quests/late'); /* so steht es im Lauf: Einige lädt erst der Kartenbau */ }));
 }, 120_000);
