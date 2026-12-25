@@ -2,7 +2,7 @@
  * Prüft die Anzeige im Spiel: zu viert im Kampf kommen Bossansage, Funde, Aufstieg, Meldungen und Nachrichten zugleich. Nichts darf sich überdecken, jede Meldung muss zu lesen sein.
  *   node e2e/anzeige.mjs [größe,größe|alle] [bilderordner]      SCALE=1.3 große Schrift, NUR_MESSEN=1 meldet ohne zu scheitern
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { SAFE, SIZES } from '../src/ui/dev/scenes.mjs';

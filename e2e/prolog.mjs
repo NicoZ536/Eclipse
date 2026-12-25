@@ -5,7 +5,7 @@
  * --ratlos: Der Spieler steht an jeder Stelle erst da, bis ein Hinweis kommt. Der muss erscheinen.
  * Bewegt wird mit dem Joystick, gekämpft über die Eingabe der App; sonst wird nur gelesen. Bilder je Stelle und bei jedem ersten Hinweis.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';

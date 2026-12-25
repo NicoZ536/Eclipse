@@ -26,7 +26,7 @@ import { filesOf, loadsOf } from '../src/app/update';
 import { MODELS } from '../src/render/figures/models';
 import { PACKS, hasFigure, packOf, type FigurePack } from '../src/render/figures/packs';
 import { MISSIONS, specOf } from './missions.rules';
-import { layers, soundSum, soundSums, stagesFixed, withoutTales, withoutTalks, workerPlain } from '../tools/bau';
+import { layers, soundSum, soundSums, stagesFixed, withoutRules, withoutTales, withoutTalks, workerPlain } from '../tools/bau';
 
 const KB = 1000, br = (b: Buffer) => brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_SIZE_HINT]: b.length } }).length;
 
@@ -74,7 +74,7 @@ describe('Grenzen', { timeout: 180_000 }, () => {
   const bundle = async (stages: string, touch?: (id: string, code: string) => string | null) => {
     const out = new Map<string, Chunk>(), work = new Map<string, number>(), helpers = new Map<string, string>(); let html = '', css = 0;
     const edit = touch ? [{ name: 'aenderung', enforce: 'pre' as const, transform: (code: string, id: string) => { const c = touch(id, code); return c === null ? null : { code: c, map: null }; } }] : [];
-    const made = await build({ configFile: false, base: './', logLevel: 'silent', publicDir: false, build: { target: 'es2022', write: false, rolldownOptions: { output: { codeSplitting: { groups: layers } } } }, worker: { format: 'es', plugins: () => [stagesFixed(stages), withoutTalks(), workerPlain(), withoutTales()] }, plugins: [stagesFixed(stages), soundSums(), ...edit] });
+    const made = await build({ configFile: false, base: './', logLevel: 'silent', publicDir: false, build: { target: 'es2022', write: false, rolldownOptions: { output: { codeSplitting: { groups: layers } } } }, worker: { format: 'es', plugins: () => [stagesFixed(stages), withoutTalks(), workerPlain(), withoutTales(), withoutRules()] }, plugins: [stagesFixed(stages), soundSums(), ...edit] });
     for (const c of (Array.isArray(made) ? made[0]! : (made as { output: unknown[] })).output as ({ type: string; fileName: string; code: string; source: string; imports: string[]; dynamicImports: string[]; modules: object })[]) {
       const f = c.fileName; if (c.type === 'chunk') out.set(f, { code: c.code, imports: c.imports, dynamic: c.dynamicImports, mods: Object.keys(c.modules) }); else if (f.endsWith('.css')) css += br(Buffer.from(c.source)); else if (/worker/.test(f)) { const n = f.replace(/^assets\/|-[\w-]{8}\.js$/g, ''); work.set(n, br(Buffer.from(c.source))); helpers.set(n, String(c.source)); } else if (f === 'index.html') html = String(c.source);
     }

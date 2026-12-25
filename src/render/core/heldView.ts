@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 
 const PV = new THREE.Matrix4(), CORNER = new THREE.Vector3(), CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const, /** weiter reicht kein Blick auf den Boden */ FAR = 120;
+/** Abstand am Boden, längs der Bildhöhe (Diagonale x = z, die Kamera dreht sich nie) um den Anteil `pull` gestaucht */
+export const squeezed = (dx: number, dz: number, pull: number): number => { const s = (dx + dz) * 0.5 * pull; return Math.sqrt((dx - s) ** 2 + (dz - s) ** 2); };
 /**
  * Bildausschnitt mit Vorrat: Was `sees` bejaht, bleibt gültig, bis sich eine Ecke des sichtbaren Bodens um mehr als `spare` Meter bewegt hat. So wird eine Auswahl nur alle
  * paar Schritte neu getroffen und nichts fehlt am Bildrand, gleich ob die Kamera läuft, zoomt, bebt oder das Fenster sich ändert.
@@ -17,5 +19,5 @@ export class HeldView {
   /** Berührt die Kugel den Ausschnitt samt Vorrat? */
   sees(x: number, y: number, z: number, r: number): boolean { const far = -r - this.spare; for (const { normal: n, constant } of this.planes) if (n.x * x + n.y * y + n.z * z + constant < far) return false; return true; }
   /** Abstand zur Bildmitte am Boden beim letzten Fassen, abzüglich Vorrat: So nah kann die Stelle bis zum nächsten Fassen kommen */
-  nearest(x: number, z: number): number { return Math.sqrt((x - this.at[8]!) ** 2 + (z - this.at[9]!) ** 2) - this.spare; }
+  nearest(x: number, z: number, /** Stauchung längs der Bildhöhe, siehe `squeezed` */ pull = 0): number { return squeezed(x - this.at[8]!, z - this.at[9]!, pull) - this.spare; }
 }

@@ -68,6 +68,12 @@
       timer = setTimeout(function () { say('Das dauert länger als sonst. Du kannst warten oder neu laden.'); }, 20000);
     })();
   </script>
+  <script>
+    // Den Installationsdialog aufheben: Der Browser meldet sich oft, bevor das Programm da ist (app/install.ts).
+    var installAsk = { ask: null, done: false, change: null };
+    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installAsk.ask = e; if (installAsk.change) installAsk.change(); });
+    addEventListener('appinstalled', function () { installAsk.ask = null; installAsk.done = true; if (installAsk.change) installAsk.change(); });
+  </script>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

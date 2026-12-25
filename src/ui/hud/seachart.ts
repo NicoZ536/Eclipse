@@ -24,7 +24,7 @@ export type IsleMark = 'open' | 'lit' | 'fog' | 'won';
 export interface IsleRow { id: IsleId; name: string; about: string; hint: string; mark: IsleMark; /** kurz, für Liste und Beschriftung */ note: string; x: number; z: number }
 /** Was die Karte über jede Insel sagt. `need`: so viele Feuer heben den Nebel (sim/world/sea, NEED). */
 export function isleRows(m: LevelMap, run: Pick<RunState, 'sea' | 'bossDown'>, need = 2): IsleRow[] {
-  const sea = run.sea; if (!m.sea || !sea) return []; const left = need - sea.lit.length;
+  const sea = run.sea; if (!m.sea || m.sea.quest /* Abschnitt eines Auftrags: Räume statt Inseln */ || !sea) return []; const left = need - sea.lit.length;
   return ISLE_IDS.map((id) => {
     const l = m.sea!.landings.find((q) => q.isle === id)!, d = ISLES[id], mark: IsleMark = id === 'watch' ? (run.bossDown ? 'won' : left > 0 ? 'fog' : 'open') : sea.lit.includes(id) ? 'lit' : 'open';
     const note = mark === 'won' ? 'Runa ist frei' : mark === 'fog' ? (left > 1 ? `im Nebel, ${left} Feuer fehlen` : 'im Nebel, ein Feuer fehlt') : mark === 'lit' ? 'Feuer brennt' : id === 'watch' ? 'Nebel ist weg' : 'Feuer ist aus';

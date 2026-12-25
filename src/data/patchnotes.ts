@@ -5,6 +5,19 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 59, date: '2026-12-25', lines: [
+    'Neues Kapitel: Das Nebelmeer. Im Nebel leuchten Lichter, und dort leben noch Menschen!',
+    'Rudert von Insel zu Insel, nutzt Ebbe und Flut und zündet drei Signalfeuer an.',
+    'Kapitänin Runa lässt seit hundert Jahren niemanden heim. Zeigt ihr, dass die Sonne scheint.',
+    'Danach öffnet der Hafen: Swantje verbessert euer Boot, und Onno kocht für euch.',
+    'Hochkant ist das Bild jetzt so fein gezeichnet wie quer, und ihr seht mehr von der Umgebung.',
+  ] },
+  { nr: 58, date: '2026-12-25', lines: [
+    'Beim Öffnen zeigt dir das Spiel jetzt, wie du es als App auf dein Gerät bekommst.',
+    'Die Anleitung passt zu deinem Browser und steht auch in den Einstellungen unter „Als App“.',
+    'Kuschel und Gizmo miauen etwas lauter, und beim Streicheln wird alles andere noch leiser.',
+    'Beim Streicheln im Hochformat steht nichts mehr zwischen euch und den beiden.',
+  ] },
   { nr: 57, date: '2026-12-25', lines: [
     'Neben Kuschel und Gizmo steht ein kleines Holzschild. Tippt auf „Lesen“ und bleibt kurz stehen.',
     'Beim Streicheln steigen Herzen auf, und alles andere wird leiser, damit ihr sie gut hört.',

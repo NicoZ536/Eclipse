@@ -2,7 +2,7 @@
  * Entwicklerwerkzeug: der fahrende Wagen einer Bergung im echten Spiel, je Stelle ein Bild: Aufbruch, Halt mit Last in der Nähe, Tragen, Fahrt, Verteidigung.
  * node e2e/wagen.mjs <ordner> [--quest woods_flour] [--site w_heimweg] [--size 1280x720] [--dpr 1] [--nur fahrt,halt] [--cls guardian]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { mkdirSync } from 'node:fs';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, [width, height] = opt('size', '1280x720').split('x').map(Number), only = opt('nur', 'start,halt,tragen,fahrt,ende').split(','), id = opt('quest', 'woods_flour'); mkdirSync(a[0], { recursive: true });
@@ -11,7 +11,7 @@ const { questText } = await server.ssrLoadModule('/src/data/chapters/index.ts'),
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = [];
 const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +opt('dpr', '1'), hasTouch: width < 1000, isMobile: width < 1000 }); page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?debug&kapitel`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90000 });
-await page.evaluate(([region, quest, cls]) => { const app = window.__app; app.updateSettings((s) => { s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; }); app.createCharacter('Test', cls); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [siteOf(site).region, { id, kind: t.kind, step: 'free', stage: 0, level: 1, site }, opt('cls', 'guardian')]);
+await page.evaluate(([region, quest, cls]) => { const app = window.__app; app.updateSettings((s) => { s.seenHints = ['tip_turn', 'tip_keep']; }); app.createCharacter('Test', cls); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [siteOf(site).region, { id, kind: t.kind, step: 'free', stage: 0, level: 1, site }, opt('cls', 'guardian')]);
 await page.waitForFunction(() => window.__app.session?.world?.state.run.quest && window.__app.screen === 'game' && !window.__app.curtain?.up, null, { timeout: 90000 });
 await page.evaluate(() => { // Zeit von Hand, ohne Gegner am Wegrand
   let now = performance.now(), queue = []; window.requestAnimationFrame = (f) => queue.push(f); window.__frame = () => { const l = queue; queue = []; now += 1000 / 30; for (const f of l) f(now); }; const r = window.__app.render; r.gov.frame = () => 'none'; r.gov.scale = 1; r.resize();

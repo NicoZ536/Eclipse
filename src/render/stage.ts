@@ -124,7 +124,7 @@ export class FigureStage {
   *arriving(region: RegionId, s?: GameSession): Steps {
     const ids = new Set<string>(castOf(region, s ?? null)); if (s?.state.spec.early) for (const f of EARLY_FOES) ids.add(f.id); for (const a of s?.state.actors ?? []) ids.add(a.defId);
     for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') ids.add('npc_' + i.data.npc);
-    /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); yield* packsFor(ids, ARRIVE_MS);
+    /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); if (region === 'mistsea') ids.add('npc_onno'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); yield* packsFor(ids, ARRIVE_MS);
   }
   preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
   *preloading(region: RegionId, early = false, s: GameSession | null = null): Steps<Figure[]> {

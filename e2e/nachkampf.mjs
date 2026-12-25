@@ -2,7 +2,7 @@
  * Bleibt nach einem wilden Kampf etwas hängen? Dieselbe Stelle derselben Karte, ruhig vor und nach dem Kampf: Rechenzeit je Teil, Aufrufe, Uploads, Netze, Szenenobjekte, Tonknoten, DOM. Rund zwei Minuten.
  * node e2e/nachkampf.mjs [--region woods] [--kampf 60] [--gegner 24] [--tempo 3]      Zeichenaufrufe werden nur gezählt. Zeiten gelten für diesen Rechner; verglichen wird davor gegen danach.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { rmSync } from 'node:fs';
 import { spur } from '../src/render/dev/spur.mjs';

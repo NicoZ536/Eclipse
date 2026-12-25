@@ -2,11 +2,12 @@ import type { AccountStatus } from '../../contracts/app';
 import type { ClassId } from '../../contracts/ids';
 import type { Ui, View } from '../core/ctx';
 import { h, redraw, stencil } from '../core/dom';
-import { btn, iconBtn } from '../core/widgets';
+import { iconBtn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { swell } from '../icons/engraving';
 import { Classes } from '../../sim/registry';
-import { env, inIphoneTab, markTip, tipSeen, tipText, titleTip } from '../panels/settings/keep';
+import { here } from '../../app/install';
+import { KEEP, markTip, tipSeen, titleTip } from '../panels/settings/keep';
 import { accessArea } from '../account/access';
 import { followInvite } from '../social/link';
 import { presentFriends, socialBadge } from '../social/logic';
@@ -100,8 +101,8 @@ export function menuEntries(s: MenuState): { big: Entry[]; small: Entry[] } {
   if (c) big.push({ id: 'resume', label: 'Fortsetzen', glyph: 'campfire', hero: c.name, sub: `${(Classes.find(c.classId)?.name ?? '').replace(/^(Der|Die|Das) /, '')} · Level\u00a0${c.level}`, main: !invited });
   big.push({ id: 'new', label: 'Neues Spiel', glyph: 'star', sub: s.count ? 'Eigener Spielstand, alles von vorn' : 'Erstelle deinen ersten Wanderer', main: !c && !invited });
   if (!invited) big.push({ id: 'friends', label: 'Freunde', glyph: 'duo', sub: closed ? NO_SERVER : s.waiting ? 'Es gibt Neues für dich' : s.present ? `${s.present} ${s.present === 1 ? 'Freund ist' : 'Freunde sind'} da` : 'Einladen und zusammen spielen', closed, count: s.waiting });
-  // Die App vom Home-Bildschirm beginnt mit leerem Speicher, auch wenn in Safari schon ein Wanderer wartet.
-  if (s.app && !s.count) big.push({ id: 'load', label: 'Spielstand laden', glyph: 'save', sub: 'Kopierten Stand aus Safari einfügen' });
+  // Die App vom Home-Bildschirm beginnt mit leerem Speicher, auch wenn im Browser schon ein Wanderer wartet.
+  if (s.app && !s.count) big.push({ id: 'load', label: 'Spielstand laden', glyph: 'save', sub: 'Kopierten Stand einfügen' });
   if (s.count) small.push({ id: 'heroes', label: 'Spielstände', glyph: 'character', sub: '' });
   small.push({ id: 'settings', label: 'Einstellungen', glyph: 'gear', sub: '' }, { id: 'guide', label: 'Wegweiser', glyph: 'book', sub: '' });
   return { big, small };
@@ -116,7 +117,7 @@ const TIP_READ_MS = 1500;
 
 /** Zugang, Wortmarke und Hinweis behalten ihr Element; nur das Menü wird neu gezeichnet, und auch das nur, wenn sich etwas darin ändert. */
 export function titleScreen(ui: Ui): View {
-  const { app } = ui, access = accessArea(ui), nav = h('nav.menu', { 'aria-label': 'Hauptmenü' }), slot = h('div.title-slot'), here = env();
+  const { app } = ui, access = accessArea(ui), nav = h('nav.menu', { 'aria-label': 'Hauptmenü' }), slot = h('div.title-slot'), asApp = here().app;
   const el = h('div.screen.title', titleArt(), h('div.title-body', access.el, h('div.title-mark', wordmark()), nav, slot)); let seen = 0;
   ui.render.setBackdrop({ kind: 'title' }); if (!app.invite) app.prolog?.prepare(); // angefangener Wanderer: Der Film steht bereit, wenn er weiterspielt
   const act: Record<EntryId, () => void> = {
@@ -127,17 +128,15 @@ export function titleScreen(ui: Ui): View {
   const entry = (e: Entry) => h('button.menu-entry', { type: 'button', class: `${e.main ? 'main' : ''}${e.closed ? ' acc-locked' : ''}`, disabled: e.closed, 'data-autofocus': !!e.main, 'data-fk': e.label, onclick: () => { ui.click(); act[e.id](); } },
     icon(e.glyph), h('span', h('b', e.label), e.hero ? h('small.menu-hero', h('span', e.hero), h('span', `\u00a0· ${e.sub}`)) : e.sub ? h('small', e.sub) : null), e.count ? h('b.badge', { 'aria-label': `${e.count} neu` }, e.count > 99 ? '99' : e.count) : null);
   // ---- Einmaliger Hinweis: Er gilt als gelesen, sobald er weggetippt oder das Titelblatt verlassen wird.
-  let tip: ReturnType<typeof titleTip> = null, tipKey = '', gone = false, tipAt = 0;
+  let tip: ReturnType<typeof titleTip> = null, gone = false, tipAt = 0;
   const drawTip = () => {
-    const status = app.account.state.status, next = gone || tipsClosed ? null : titleTip({ iphoneTab: inIphoneTab(here), tall: ui.phone && ui.portrait && ui.input.touch, hints: app.settings.hints !== false, seen: (id) => tipSeen(app, id), status });
-    const text = next ? tipText(next, status, !!app.character) : null, key = JSON.stringify([next, text]); if (key === tipKey) return; const was = tip; tipKey = key; tip = next; if (was !== next) tipAt = performance.now();
-    if (was === 'tip_turn' && next !== was) markTip(app, was); // gedreht: erledigt
-    slot.replaceChildren(...(!next || !text ? [] : [h('aside.title-tip', { class: next, role: 'note' }, icon(next === 'tip_turn' ? 'refresh' : 'share'), h('p', text.lines.map((l) => h('span', l))),
-      text.copy ? btn(ui, 'Stand kopieren', () => void ui.copy(app.exportSave(), 'Spielstand kopiert.'), { icon: 'copy', cls: 'quiet' }) : null, iconBtn(ui, 'close', 'Hinweis schließen', () => { tipsClosed = true; if (tip) markTip(app, tip); drawTip(); }))]));
+    const next = gone || tipsClosed ? null : titleTip({ tall: ui.phone && ui.portrait && ui.input.touch, hints: app.settings.hints !== false, seen: (id) => tipSeen(app, id) }); if (next === tip) return; const was = tip; tip = next; if (next) tipAt = performance.now();
+    if (was && !gone) markTip(app, was); // gedreht: erledigt
+    slot.replaceChildren(...(next ? [h('aside.title-tip', { class: next, role: 'note' }, icon('refresh'), h('p', h('span', KEEP.turn)), iconBtn(ui, 'close', 'Hinweis schließen', () => { tipsClosed = true; if (tip) markTip(app, tip); drawTip(); }))] : []));
   };
   let drawn = '';
   const draw = () => {
-    drawTip(); const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, invite: app.invite, status: app.account.state.status, app: here.app, present: presentFriends(app.social.state.friends), waiting: socialBadge(app.social) }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
+    drawTip(); const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, invite: app.invite, status: app.account.state.status, app: asApp, present: presentFriends(app.social.state.friends), waiting: socialBadge(app.social) }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
     redraw(nav, [...m.big.map(entry), h('div.menu-minor', m.small.map(entry))]);
   };
   draw(); const offSocial = app.social.on('change', draw);

@@ -4,7 +4,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), app = (p, fn, arg) 
 const guest = (p) => until(p, () => window.__app.account.state.status !== 'checking'), saved = (p) => until(p, () => window.__app.account.state.sync === 'saved' && window.__app.account.state.status === 'active');
 const wake = (p, ...list) => app(p, (l) => { const a = window.__app; for (const [name, cls, level] of l) { const c = a.createCharacter(name, cls); c.level = level ?? 1; } a.updateSettings(() => {}); a.go('title'); }, list);
 const HERO = ['Torvald', 'guardian', 12], MORE = [['Nyx', 'shade', 7], ['Elowen', 'arcanist', 21], HERO];
-/** Hinweise gelten als gelesen */ const calm = (p) => app(p, () => { window.__app.updateSettings((s) => { s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; }); window.__app.go('title'); });
+/** Hinweise gelten als gelesen */ const calm = (p) => app(p, () => { window.__app.updateSettings((s) => { s.seenHints = ['tip_turn', 'tip_keep']; }); window.__app.go('title'); });
 const account = async (p, name = `Astra${++serial}`) => { const r = await app(p, ([n, w]) => window.__app.account.register(n, w), [name, PASS]); if (!r.ok) throw new Error(r.message); return name; };
 const login = async (p, name) => { const r = await app(p, ([n, w]) => window.__app.account.login(n, w), [name, PASS]); if (!r.ok) throw new Error(r.message); };
 const start = async (p, q) => { await p.open(q); await guest(p); await calm(p); };
@@ -82,7 +82,7 @@ export const STATES = {
   einstellungen: async (p) => { await member(p); await entry(p, 'Einstellungen'); await p.locator('.window').waitFor(); },
   wegweiser: async (p) => { await member(p); await entry(p, 'Wegweiser'); await p.locator('.window').waitFor(); },
   // ---- Wechsel, während das Menü offen steht
-  hinweisZu: async (p) => { await p.open(); await guest(p); await wake(p, HERO); await tap(p, '.title-tip .icon-btn'); await p.locator('.title-tip').waitFor({ state: 'detached' }); },
+  hinweisZu: async (p) => { await p.open(); await guest(p); await wake(p, HERO); if (!(await p.locator('.title-tip').count())) return; /* nur hochkant auf dem Telefon */ await tap(p, '.title-tip .icon-btn'); await p.locator('.title-tip').waitFor({ state: 'detached' }); },
   serverZurueck: async (p) => {
     await STATES.serverAus(p); await p.unroute('**/api/**'); await sleep(5200); await app(p, () => window.__app.account.wake(true)); // frühestens fünf Sekunden nach dem letzten Versuch
     await until(p, () => window.__app.account.state.status === 'guest', null, 60_000); await sleep(300);

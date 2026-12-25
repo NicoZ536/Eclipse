@@ -177,6 +177,7 @@ export type InteractableKind =
   /** Land im Morgen: Tuch und Fensterladen, state 0 = verdeckt, 1 = offen und hell */ | 'sun_cloth' | 'sun_shutter'
   /** Glocke der Unterstadt: state 0 = still, 1 = läutet, 2 = klingt aus */ | 'chime'
   /** Eingang eines Gangs neben dem Rückkehrportal */ | 'tunnel'
+  /** Lotsenfahrt: ein Fischerboot. data.n = Ziel des Auftrags, data.on = hängt am Seil, data.crew = jemand sitzt darin, data.next = woran es hängt; state 2 = im Hafen */ | 'convoy'
   /** Vereiste Tür: state 0 = zugefroren, 1 = aufgetaut, 2 = leer; data.door = Ort, data.exit = Rückweg von innen */ | 'ice_door'
   /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
   /** Die Kette hinauf. Haltering: state 1 = die Kette zieht gleich an · Bolzen: state 0 = fest, 2 = gelöst; data.fixing = ein Flickgeselle dreht ihn fest */ | 'hold_ring' | 'chain_bolt'
@@ -230,6 +231,7 @@ export interface SeaMap {
   /** Anleger: Platz an Land (x, z), Liegeplatz des Boots (bx, bz) und dessen Richtung */ landings: { isle: IsleId | 'pier'; x: number; z: number; bx: number; bz: number; rot: number }[];
   /** Sandbänke: begehbar bei Ebbe, überspült bei Flut */ bars: { a: { x: number; z: number }; b: { x: number; z: number }; half: number }[];
   /** Zellen der Sandbänke, 1 = Bank */ bar: Uint8Array;
+  /** Abschnitt eines Auftrags: Die Bänke sind Watt ohne Tore, bei Flut watet man hindurch. `rooms` = Raum je Anleger, `legs` = Bootsstrecken von Anleger zu Anleger in Reihenfolge des Wegs */ quest?: { rooms: number[]; legs: [number, number][] };
 }
 
 /** `empty`: Alle Schlafenden dort sind schon gerettet */
@@ -240,7 +242,7 @@ export interface MapSpec { regionId: RegionId; seed: number; difficulty: Difficu
 // ---------------------------------------------------------------- Aufträge
 
 /** Auftragsarten, jede mit eigenem Ziel und eigenem Ende: Spuren suchen, Gefangene befreien, Siegel brechen, Jagd, Geleit, Feuer halten, Bergen, Dunkle Stunde, Boss */
-export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled' | /** Weg zu einer vereisten Tür, dahinter der Wärter */ 'door' | /** Jagd auf einen Hauptmann vom Jagdbrett */ 'captain' | /** Licht fangen, nur in der Wüste */ 'light';
+export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled' | /** Weg zu einer vereisten Tür, dahinter der Wärter */ 'door' | /** Jagd auf einen Hauptmann vom Jagdbrett */ 'captain' | /** Licht fangen, nur in der Wüste */ 'light' | /** Lotsenfahrt im Nebelmeer: Boote am Seil in den Hafen bringen */ 'pilot';
 /** Ein Auftrag, wie er aufbricht. Klein und JSON-fähig; Texte stehen unter `id` in data/chapters. */
 export interface QuestSpec {
   /** z. B. `woods.fog` */ id: string; kind: QuestKind;

@@ -270,6 +270,29 @@ const VIGNETTES: Record<string, Vignette> = {
   cit_puppets: set([G.corrupted, 2.6], [['blind_mirror', -2.4, -1.1, 0.4, 0.9], ['cloth_line', 2.5, -1.4, -0.3, 0.8], ['crate', 0.2, -2, 0.2, 0.9], ['skull_pile', 1.5, 0.5, 0, 0.7]]),
   cit_novices: (s) => { s.paint(2.9, G.shallow, 0.9, 0, -0.3); s.put('ice_spire', -2.5, -1, 0, { scale: 0.9, light: false }); s.put('ice_spire', 2.6, -1.3, 1, { scale: 0.7, light: false }); s.put('straw_mat', 1.8, 1, 0.3); },
 
+  // ------------------------------------------------------------ Nebelmeer
+  /** Lager am Strand: Wer hier wartet, hat Planken und nasse Sachen aufgehängt */
+  sea_pilot: set([G.dirt, 3], [['log', -2.2, -0.4, 1.3, 0.8, 0], ['net_rack', 1.9, -1.9, -0.2], ['barrel', 2.9, -0.6], ['crate', -2.8, -1.7, 0.5, 0.9], ['driftwood', 0.2, -2.6, 0.3]], ['campfire', 2.1, 0.7, 0, 0.8]),
+  sea_families: set([G.dirt, 3], [['crate', -2.2, -1.2, 0.4], ['crate', -3, -0.4, 0.9, 0.9], ['sacks', 2.3, -1.2], ['barrel', 3, -0.3], ['laundry', 0, -2.8, 0, 0.8]]),
+  sea_net: set([G.wood, 3], [['net_rack', -1.8, -1.4, 0.2], ['net_rack', 1.8, -1.6, -0.2], ['mooring', 0, -2.4], ['driftwood', -2.7, 0.3, 0.6]]),
+  /** Glockenstuhl mit Seilen und Laternen */
+  sea_bells: set([G.tile, 3], [['bell_rope', -2.3, -0.8, 0.2], ['rock', 2.4, -1, 0.4], ['kelp', 1.4, 0.6], ['sea_stack', 0, -3.4, 0.5, 0.8]], ['lantern', 2.2, 0.2]),
+  sea_keel: set([G.dirt, 3], [['ship_rib', -2.6, -1.5, 0.5, 0.8], ['woodpile', 2.6, -1.2, -0.3], ['driftwood', 0.6, -2.2, 0.8], ['stump', -1.9, 0.5, 0, 0.8]]),
+  /** Holzlager, beim dritten Ziel die Feuerstelle auf Steinen */
+  sea_beacon: (s, n) => { s.paint(3, n === 2 ? G.stone : G.dirt, 0.7, 0, -0.3); if (n === 2) { arc(s, 'rock', 6, 2.2, { scale: 0.6 }); s.put('mast', 0, -3, 0, { scale: 0.8 }); return; } s.put('ship_rib', -2.7, -1.4, 0.6, { scale: 0.7 }); s.put('driftwood', 2.2, -1.3, 0.4); s.put('barrel', 2.7, -0.2); },
+  sea_nephews: set([G.shallow, 2.8], [['shells', -1.6, 0.8], ['shells', 1.5, 0.9, 1], ['kelp', 2.2, -1], ['barrel', -2.3, -1, 0.2], ['rock', 0.2, -2.3]]),
+  sea_bottles: set([G.shallow, 2.4], [['driftwood', -1.7, -0.6, 0.5], ['shells', 1.3, 0.6], ['kelp', 1.8, -0.9], ['rock', -0.6, -1.7, 0, 0.8]]),
+  /** Dill zwischen Schilf und Steinen */
+  sea_dill: (s) => { s.paint(2.6, G.moss, 1, 0, -0.3); arc(s, 'fern', 6, 1.7, { from: 1.4, to: 4.9 }); s.put('rock', 2.3, -1.2, 0, { scale: 0.8 }); s.put('barrel', -2.4, -0.6, 0.2, { scale: 0.8 }); },
+  /** Leere Reusen und Schalen */
+  sea_crab: set([G.shallow, 3], [['net_rack', -2.4, -1.2, 0.4], ['shells', -0.8, 0.7], ['shells', 0.9, 0.5, 1], ['bones', 1.7, -0.4], ['cage', 2.4, -1.4, 0.4, 0.7]]),
+  sea_lures: set([G.shallow, 2.7], [['boat_wreck', -2.7, -1.6, 0.5, 0.7], ['bones', 1.3, 0.8], ['skull_pile', 1.9, -0.8, 0, 0.7], ['reeds', 2.7, 0.1], ['driftwood', 0.2, -2.3, 0.4]]),
+  sea_amber: set([G.dirt, 2.7], [['barrel', -2, -0.9], ['driftwood', 1.9, -1.1, 0.5], ['sacks', 2.5, 0], ['anchor', -0.4, -2.2, 0.3, 0.8]]),
+  sea_dark: (s) => { s.paint(3, G.corrupted, 1.2, 0, -0.2); arc(s, 'rock', 4, 2.4, { scale: 0.7 }); s.put('kelp', -1.6, 1); s.put('bones', 1.4, 1); },
+  /** Stapellauf ohne Schiff: Hobelbank und Späne um die Galionsfigur */
+  sea_hearts: set([G.wood, 2.8], [['driftwood', -2, -0.9, 0.4], ['woodpile', 2.4, -1.2, -0.2], ['table', -2.7, 0.3, 0.9, 0.8], ['shells', 1.5, 0.7]], ['candles', 1.4, 0.2]),
+  sea_sailmakers: set([G.stone, 3], [['table', -2.6, -0.9, 0.4], ['laundry', 0, -2.6, 0, 0.8], ['sacks', 2.4, -0.9], ['crate', 3, 0, 0.4, 0.9]]),
+  sea_charts: set([G.tile, 2.7], [['bookshelf', -2.4, -1.2, 0.3], ['table', 2.4, -0.8, -0.3], ['urn', -1.6, 0.6]], ['candles', 1.5, 0.4]),
   // ------------------------------------------------------------ Frostkrone
   /** Rastplatz der Boten: Kiste und Laterne sind noch da, die Fahne liegt */
   frost_flags: set([G.dirt, 2.6], [['snow_drift', -2.3, -1, 0.5, 1.1], ['crate', 2, -1.1, 0.4, 0.9], ['log', 2.4, 0.1, 1.2, 0.7, 0], ['snow_drift', 0.4, -2.3, 1.2, 1.2]], ['lantern', -1.6, 0.4]),

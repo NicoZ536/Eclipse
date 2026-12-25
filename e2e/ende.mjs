@@ -2,7 +2,7 @@
  * Entwicklerwerkzeug: Bilder vom Ende der Geschichte. node e2e/ende.mjs <ordner> hof|hof-vorher|sieg [--size 1280x720] [--at x,z (Versatz zum Feuer)] [--quality medium] [--wait 4]
  * `hof` zeigt die Zuflucht nach dem Sieg über das Herz der Eclipse, `sieg` die Arena vor und nach dem Fall.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const [width, height] = opt('size', '1280x720').split('x').map(Number), what = a[1], wait = +opt('wait', '4') * 1000;

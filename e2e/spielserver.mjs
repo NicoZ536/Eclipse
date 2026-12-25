@@ -1,5 +1,5 @@
 /** Gemeinsames Werkzeug der Prüfungen mit Spielserver: Bau, Dienst in einem Wegwerfordner, Browserseiten. */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { build } from 'vite';
 import { fork, spawn } from 'node:child_process';
 import { createServer } from 'node:net';

@@ -4,7 +4,7 @@
  * Zeichenaufrufe werden nur gezählt (spur.mjs), sonst misst man den Softwarerenderer. Zeiten sind gedrosselt; geteilt durch --drossel ergibt sich die Rechenzeit dieses Rechners.
  * Quellen: Aufgaben und Browserarbeit (Layout, Bereinigung) aus der Ablaufspur, Funktionen aus dem V8-Profil; beide laufen auf derselben Uhr. Aufgaben des Testtreibers zählen nicht.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { rmSync, writeFileSync } from 'node:fs';
 import { spur } from '../src/render/dev/spur.mjs';

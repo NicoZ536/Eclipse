@@ -19,7 +19,8 @@ import { inRoom } from '../../sim/world/encounters';
 import { GROUND } from '../../sim/world/gen/canvas';
 import { everyone, fx, stalk } from '../events/kit';
 
-interface Freed { /** Weg der Helden, dem die Befreiten folgen */ trail: { x: number; z: number }[]; lead: number; /** Überfall auf dem letzten Stück gewesen */ ambush: number; /** Zeit seit dem letzten Käfig, s */ free: number; /** Kampf am Ausgang läuft */ last: boolean; /** nächster Wurf je Befreitem */ next: Record<number, number> }
+/** Wer im Gänsemarsch folgt, braucht nur das: Weg der Helden und wer vorangeht */ export interface Walkers { trail: { x: number; z: number }[]; lead: number }
+interface Freed extends Walkers { /** Überfall auf dem letzten Stück gewesen */ ambush: number; /** Zeit seit dem letzten Käfig, s */ free: number; /** Kampf am Ausgang läuft */ last: boolean; /** nächster Wurf je Befreitem */ next: Record<number, number> }
 const memo = (w: World): Freed => (w.mem.freed ??= { trail: [], lead: 0, ambush: 0, free: 0, last: false, next: {} });
 const followers = (w: World): Interactable[] => w.state.interactables.filter((i) => i.kind === 'npc' && i.data.freed);
 const SPEED = 7.4, GAP = 3; /** Atempause nach dem letzten Käfig, falls der Ausgang gleich dort liegt, s */ const BREATH = 3; /** Steinwurf: Reichweite in m, Abstand zwischen zwei Würfen in s, Schaden als Anteil der Kraft des Helden */ const THROW = 9, PAUSE = 2.4, HURT = 0.35;
@@ -74,7 +75,7 @@ function help(w: World, m: Freed) {
   });
 }
 /** Im Gänsemarsch auf der Spur der Helden: So laufen sie nie durch Wände. */
-function follow(w: World, m: Freed, dt: number) {
+export function follow(w: World, m: Walkers, dt: number) {
   const list = followers(w); if (!list.length) return; let lead = w.actor(m.lead); if (!w.isAlive(lead) || lead.mem.absent) { lead = w.players.find((p) => w.isAlive(p) && !p.mem.absent); if (!lead) return; m.lead = lead.id; }
   const last = m.trail[m.trail.length - 1]; if (!last || dist(last.x, last.z, lead.x, lead.z) > 0.5) { m.trail.push({ x: lead.x, z: lead.z }); if (m.trail.length > 60) m.trail.shift(); }
   list.forEach((i, k) => {

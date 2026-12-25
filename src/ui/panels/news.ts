@@ -21,9 +21,14 @@ export function newsPanel(ui: Ui): View {
 }
 const markNews = (app: Pick<AppApi, 'settings' | 'updateSettings'>) => { if (app.settings.notesSeen !== LATEST_NOTE) app.updateSettings((s) => { s.notesSeen = LATEST_NOTE; }, true); };
 
-/** Darf das Fenster jetzt von selbst aufgehen? Nur auf dem ruhigen Titelbild, nie über Film und Mission: nicht über einem anderen Fenster, nicht vor der Anmeldung (deren Stand weiß es besser) und nicht, während schon die nächste Fassung lädt. */
-export const newsDue = (app: Pick<AppApi, 'screen' | 'session' | 'settings' | 'account' | 'system' | 'uiBusy'> & Partial<Pick<AppApi, 'prolog' | 'profile'>>, renewing: boolean) =>
-  app.screen === 'title' && !app.session && !app.prolog?.filming && app.profile?.characters.length !== 0 /* wer noch nie gespielt hat, hat nichts verpasst */ && (app.settings.notesSeen ?? 0) < LATEST_NOTE && app.account.state.status !== 'checking' && !app.account.state.choice && !renewing && !app.uiBusy?.() && !app.system.lost && !app.system.conflict && !app.system.recovered;
+type Quiet = Pick<AppApi, 'screen' | 'session' | 'settings' | 'account' | 'system' | 'uiBusy'> & Partial<Pick<AppApi, 'prolog' | 'profile'>>;
+/** Steht das Titelbild ruhig? Fenster gehen nur dort von selbst auf, nie über Film und Mission: nicht über einem anderen Fenster, nicht vor der Anmeldung (deren Stand weiß es besser) und nicht, während schon die nächste Fassung lädt. */
+export const titleRests = (app: Quiet, renewing: boolean) =>
+  app.screen === 'title' && !app.session && !app.prolog?.filming && app.account.state.status !== 'checking' && !app.account.state.choice && !renewing && !app.uiBusy?.() && !app.system.lost && !app.system.conflict && !app.system.recovered;
+/** Dürfen die Patchnotes jetzt von selbst aufgehen? */
+export const newsDue = (app: Quiet, renewing: boolean) => titleRests(app, renewing) && app.profile?.characters.length !== 0 /* wer noch nie gespielt hat, hat nichts verpasst */ && (app.settings.notesSeen ?? 0) < LATEST_NOTE;
+/** Darf die Anleitung zum Einrichten von selbst aufgehen? Bei jedem Öffnen einmal, nach den Patchnotes; nicht, wenn sie abgewählt ist oder das Spiel schon als App läuft. */
+export const installDue = (app: Quiet, renewing: boolean, o: { told: boolean; hidden: boolean; app: boolean }) => !o.told && !o.hidden && !o.app && titleRests(app, renewing) && !newsDue(app, renewing);
 /** Öffnet nach einem Update die Patchnotes, sobald der Titel ruhig steht. */
 export function followNews(ui: Ui) {
   let calm = 0;

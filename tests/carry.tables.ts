@@ -18,17 +18,17 @@ export const WORLD: Record<string, string> = {
   ...all('trägt handover.ts', 'lastKind pity talkTurn loreRead runes events storyBefore keysLeft level arrived spawned'),
   ...all('entsteht aus dem Spielstand der Figur', 'story reward xpRate synPower'),
   ...all('Fahrlinie und Platz des Wagens: folgen aus der Karte und der Strecke im Merker', 'haul lane laneDraft'),
-  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage sled lastTrace helped markRooms beats namedElite keepGate catch'),
+  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage sled pilot lastTrace helped markRooms beats namedElite keepGate catch'),
   ...all('Höhepunkt eines Auftrags: Er schmückt nur und entscheidet nichts. Was vor dem Umzug geschah, geschieht nicht noch einmal (sim/world/quests/moments)', 'scene moment hush foretold snapped drip prayer shards shattered rock tilt lean bloom bell petals jets sheets lamp purse coins sting fall'),
   ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights doorRaid order bossCheckT bossDown bossKnown bossLock bossOrbs bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
-  ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
+  ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT wadeT watt huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
   ...all('nur in der Zuflucht: Dort beginnt kein Umzug, und die Kater setzen sich beim Aufstellen neu hin', 'cats'),
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
   ...all('Wüste: Kurbeln und Lenken beginnen drüben frei, der letzte Überfall beim Licht fangen zählt wie ein Bosskampf', 'crankPause pinned stand'),
   ...all('Wüste: Belohnungen und Lampen am Start folgen aus den Merkern der Spieler, sobald jemand ankommt', 'sandFor roadLamps'),
   ...all('laufende Nummern und offene Gespräche beginnen neu', 'serial talkSerial dialogs dialogLines lines calls'),
   ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold tugNext tugN'),
-  ...all('nur in der Zuflucht oder der ersten Mission', 'hub wake gateTalk prolog'),
+  ...all('nur in der Zuflucht oder der ersten Mission', 'hub wake gateTalk prolog homecoming'),
 };
 
 /** `mem` von Figuren und Gegnern, soweit Regeln der Welt (src/sim/world, src/data/events) sie anlegen */
@@ -49,7 +49,7 @@ export const HERO = new RegExp(`^(${[
 
 /** Dinge: Der Typ verlangt jede Art. `simple` = steht in `SIMPLE` (handover.ts), `carry` = `things` eines Eintrags, `event` = Merker stehen neben dem Ereignis (`keep`), sonst der Grund. */
 export const THINGS: Record<InteractableKind, string> = {
-  chest: 'simple', shrine: 'simple', campfire: 'simple', resource: 'simple', breakable: 'simple', secret_wall: 'simple', sealed_gate: 'simple', lore: 'simple', lever: 'simple', chain_bolt: 'simple', flotsam: 'simple',
+  chest: 'simple', shrine: 'simple', campfire: 'simple', resource: 'simple', breakable: 'simple', secret_wall: 'simple', sealed_gate: 'simple', lore: 'simple', lever: 'simple', chain_bolt: 'simple', flotsam: 'simple', convoy: 'stellt resumeQuest wieder her',
   firebowl: 'carry', crank: 'carry', stand_mirror: 'carry', wind_stone: 'carry', ice_door: 'carry', boat: 'carry', landing: 'carry', signal_fire: 'carry', sun_cloth: 'carry', sun_shutter: 'carry', chime: 'carry', tunnel: 'erst nach dem Boss',
   event: 'event', cursed_shrine: 'event', merchant: 'event', lost_soul: 'event', blood_altar: 'event',
   rune_plate: 'folgt aus Hebel oder Siegel', quest: 'stellt resumeQuest wieder her', beat: 'stellt resumeBeats wieder her', hold_ring: 'nur mitten in einem Kettenglied, dort zieht niemand um', exit_portal: 'erst nach dem Boss', npc: 'setzt die Regie wieder hin',

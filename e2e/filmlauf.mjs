@@ -1,5 +1,5 @@
 /** Entwicklerwerkzeug: spielt den Film über die Adresse wirklich ab, misst Bildschritte und Ton, macht Bilder. node e2e/filmlauf.mjs <ordner> [--film laterne] [--size 393x852] [--skip 5] [--shots 5,10] [--q low] */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const [width, height] = opt('size', '393x852').split('x').map(Number), shots = opt('shots', '').split(',').filter(Boolean).map(Number), film = opt('film', 'kette');

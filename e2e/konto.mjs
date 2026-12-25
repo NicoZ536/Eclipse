@@ -1,5 +1,5 @@
 // Prüft das Konto im fertigen Build hinter dem echten Dienst, unter einem Unterpfad: npm run build && npm run server:build && node e2e/konto.mjs [Bilderordner]
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';

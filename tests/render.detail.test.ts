@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';
 import { MOVE } from '../src/render/core/move';
-import { ViewSize, worldView } from '../src/render/core/size';
+import { standOff, ViewSize, worldView } from '../src/render/core/size';
 import { Sieve } from '../src/render/environment/sieve';
 import { THEMES } from '../src/render/environment/theme';
 import { limitsFor, pickStage as pickFigure } from '../src/render/figures/core/stages';
@@ -31,7 +31,7 @@ describe('Regel nach Größe im Bild', () => {
   });
   it('vergröbert im Kampf etwas früher, in ruhenden Schritten, und danach wieder wie zuvor', () => { const u = new THREE.Vector4(), c = camera(21, 852, 393); aimStages(u, c, P, 0); const calm = u.x; aimStages(u, c, P, 1); expect(u.x).toBeLessThan(calm * 0.85); expect(u.x).toBeGreaterThan(calm * 0.74); expect(worldView.zoom).toBeCloseTo(u.x, 9); aimStages(u, c, P, 0.5); const half = u.x; aimStages(u, c, P, 0.504); expect(u.x).toBe(half); aimStages(u, c, P, 0.001); expect(u.x).toBe(calm); });
   it('gilt am Telefon hoch und quer und am Rechner gleich; Figuren messen mit demselben Maß', () => {
-    const at = (d: number, w: number, h: number) => see(camera(d, w, h)).at(0, 0, 0); expect(at(21, 852, 393)).toBeCloseTo((393 / 2) / Math.tan((17.5 / 180) * Math.PI) / 21, 1); expect(at(31.5, 393, 760)).toBeGreaterThan(at(21, 852, 393));
+    const at = (d: number, w: number, h: number) => see(camera(d, w, h)).at(0, 0, 0); expect(at(21, 852, 393)).toBeCloseTo((393 / 2) / Math.tan((17.5 / 180) * Math.PI) / 21, 1); for (const h of [852, 760, 660]) expect(at(21 * standOff(393 / h), 393, h), `hochkant ${h}`).toBeCloseTo(at(21, 852, 393), 5);
     expect(pickStage(0, at(21, 1600, 900), P)).toBe(0); expect(pickStage(0, at(21, 852, 393), P)).toBe(1); expect(pickStage(0, at(32, 852, 393), P)).toBe(2); expect(pickStage(1, at(5, 852, 393), P)).toBe(0); expect(pickFigure(1, at(4, 852, 393), limitsFor(0.04, 0.096))).toBe(0);
   });
 });

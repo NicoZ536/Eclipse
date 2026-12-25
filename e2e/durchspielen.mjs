@@ -4,7 +4,7 @@
  * node e2e/durchspielen.mjs <bildordner> [--size 393x852] [--maus] [--klassen guardian,arcanist] [--regionen woods,valtheris] [--tempo 16] [--quality low] [--voll] [--hilfe]
  * --hilfe: der Held ist unverwundbar (nach einer Niederlage gilt das ohnehin). --voll: besucht vor dem Boss jeden Raum. Gemeldet werden Hängenbleiben, unerreichbare Funde, verlorene Beute, Textfehler, Überstand, Überlappung und Seitenfehler, je mit Startwert.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Thumbs, wait } from './solo/kit.mjs';

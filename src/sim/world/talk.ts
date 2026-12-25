@@ -7,6 +7,7 @@ import { allNpcs, npcById } from '../../data/npcs/book';
 import { ARRIVAL } from '../../data/story/arrival';
 import { doorsArrival } from '../../data/story/chapters/doors';
 import { sandsArrival } from '../../data/story/chapters/lightsands';
+import { seaArrival } from '../../data/story/chapters/mistsea';
 import { HUNT_ARRIVAL } from '../../data/story/huntArrival';
 import { pickOf } from '../../data/hunts/quests';
 import { COMPANION_LINES } from '../../data/story/companions';
@@ -14,6 +15,7 @@ import { ENDING, ENDING_AGAIN } from '../../data/story/ending';
 import { gateOpen, isCore, type TalkDef, type TalkGate, type TalkLine } from '../../data/story/types';
 import { CHAIN_TRUTH } from '../../data/story/chain';
 import { LIGHT_TRUTH } from '../../data/story/light';
+import { HOMECOMING, SEA_TRUTH } from '../../data/story/sea';
 import { REST, VISIONS, VISION_TITLE } from '../../data/story/visions';
 import { DialogHandlers } from '../registry';
 import type { World } from '../World';
@@ -22,7 +24,7 @@ import { story, storyOf } from './api';
 import { showDialog } from './dialogs';
 
 let talks: Map<string, TalkDef> | undefined; /** erst beim ersten Gespräch, dann sind alle Bewohner geladen */
-const talkById = (id: string) => (talks ??= new Map([...allNpcs().flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN, LIGHT_TRUTH, CHAIN_TRUTH].map((t) => [t.id, t]))).get(id);
+const talkById = (id: string) => (talks ??= new Map([...allNpcs().flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN, LIGHT_TRUTH, CHAIN_TRUTH, SEA_TRUTH, HOMECOMING].map((t) => [t.id, t]))).get(id);
 /** Zustand eines laufenden Gesprächs; `marks` sind Antworten, die erst mit dem Kern gelten. */
 interface TalkData { talk: string; step: string; title: string; speaker?: string; /** Kennung für den Laut */ who?: string; marks: string[]; read: boolean }
 
@@ -47,7 +49,7 @@ function say(w: World, playerId: number, name: string, d: Omit<DialogSpec, 'id' 
 }
 DialogHandlers.add('story_line', () => {});
 
-/** Erzählmomente nach einem Sieg: bleiben, bis sie gelesen sind, und halten das Portal so lange zurück */ const SCENES = new Set([ENDING.id, ENDING_AGAIN.id, LIGHT_TRUTH.id, CHAIN_TRUTH.id]);
+/** Erzählmomente nach einem Sieg: bleiben, bis sie gelesen sind, und halten das Portal so lange zurück */ const SCENES = new Set([ENDING.id, ENDING_AGAIN.id, LIGHT_TRUTH.id, CHAIN_TRUTH.id, SEA_TRUTH.id, HOMECOMING.id]);
 
 // ------------------------------------------------------------ Mehrstufige Gespräche
 function openStep(w: World, playerId: number, data: TalkData) {
@@ -105,13 +107,14 @@ function reesaOwes(w: World, playerId: number, line: TalkLine): boolean {
   const talks = npcById('veyra')?.talks ?? [], known = storyOf(w, playerId), won = line.needs?.at(-1); return talks.some((t) => !known.has(t.id) && (won ? !!t.needs?.includes(won) && !t.later : t === talks[0]));
 }
 /** Hat dieser Auftrag einen eigenen Ankunftssatz, der auch beim zweiten Besuch des Gebiets neu ist? */
-export const ownArrival = (w: World): boolean => !!sandsArrival[w.state.spec.quest?.id ?? ''];
+const byQuest = (id = ''): TalkLine | undefined => sandsArrival[id] ?? seaArrival[id];
+export const ownArrival = (w: World): boolean => !!byQuest(w.state.spec.quest?.id);
 /** Ein Satz beim Betreten der Region; ein Begleiter hat eigene Worte. Es zählt nur, was alle Spieler schon erlebt haben. */
 export function arrivalLine(w: World, companion?: CompanionId): TalkLine | null {
   const players = w.players, fits = (l: TalkLine) => (l.needs ?? []).every((f) => players.length > 0 && players.every((p) => storyOf(w, p.id).has(f)));
   const hunt = pickOf(w.state.spec.quest?.id); if (hunt) return HUNT_ARRIVAL[hunt];
   const line = ARRIVAL[w.state.spec.regionId].filter(fits).at(-1), own = companion && COMPANION_LINES[companion].arrival[w.state.spec.regionId];
-  const task = w.state.spec.quest; if (task?.chapter === 'doors') return doorsArrival[task.id] ?? null; if (task && sandsArrival[task.id]) return sandsArrival[task.id]!;
+  const task = w.state.spec.quest; if (task?.chapter === 'doors') return doorsArrival[task.id] ?? null; const said = byQuest(task?.id); if (said) return said;
   // In der Zuflucht verweist der Satz auf Reesa: Er kommt, solange ihr Gespräch dazu noch aussteht, nicht bei jeder Heimkehr des Kapitels und nicht, wenn sie gleich selbst spricht
   if (line && w.state.spec.regionId === 'hub' && players.length && (w.mem.wake || !players.some((p) => reesaOwes(w, p.id, line)))) return null;
   return own && line === ARRIVAL[w.state.spec.regionId][0] ? own : line ?? null;
@@ -120,7 +123,8 @@ export function arrivalLine(w: World, companion?: CompanionId): TalkLine | null 
 export function endingFor(w: World, playerId: number): void {
   const t = storyOf(w, playerId).has(ENDING.id) ? ENDING_AGAIN : ENDING; begin(w, playerId, t, t.title!);
 }
-/** Was ein Boss beim ersten Mal nach seinem Sieg noch zu erzählen hat */ const TRUTH: Partial<Record<string, TalkDef>> = { light_keeper: LIGHT_TRUTH, chain_father: CHAIN_TRUTH };
-/** Hat der Boss dieses Gebiets nach dem Sieg noch etwas zu erzählen? Nesrin und Arnulf nur beim ersten Mal. */
-export const tellsAfter = (w: World, boss: string): boolean => boss === 'eclipse_heart' || (!!TRUTH[boss] && w.players.some((p) => !storyOf(w, p.id).has(TRUTH[boss]!.id)));
-export function sceneAfter(w: World, playerId: number): void { const { regionId } = w.state.spec, t = regionId === 'lightsands' ? LIGHT_TRUTH : regionId === 'skychain' ? CHAIN_TRUTH : null; if (!t) return endingFor(w, playerId); if (!storyOf(w, playerId).has(t.id)) begin(w, playerId, t, t.title!); }
+/** Die ersten Boote der Inseln sind da (sea/homecoming) */ export const tellHome = (w: World, playerId: number) => begin(w, playerId, HOMECOMING, HOMECOMING.title!);
+/** Was ein Boss beim ersten Mal nach seinem Sieg noch zu erzählen hat */ const TRUTH: Partial<Record<string, TalkDef>> = { light_keeper: LIGHT_TRUTH, chain_father: CHAIN_TRUTH, fleet_captain: SEA_TRUTH };
+/** Hat der Boss dieses Gebiets nach dem Sieg noch etwas zu erzählen? Nesrin, Arnulf und Runa nur beim ersten Mal, Runa nur in ihrem Auftrag: Dort ist auch Swantje dabei. */
+export const tellsAfter = (w: World, boss: string): boolean => boss === 'eclipse_heart' || (!!TRUTH[boss] && (boss !== 'fleet_captain' || w.state.spec.quest?.kind === 'boss') && w.players.some((p) => !storyOf(w, p.id).has(TRUTH[boss]!.id)));
+export function sceneAfter(w: World, playerId: number): void { const { regionId } = w.state.spec, t = regionId === 'lightsands' ? LIGHT_TRUTH : regionId === 'skychain' ? CHAIN_TRUTH : regionId === 'mistsea' ? SEA_TRUTH : null; if (!t) return endingFor(w, playerId); if (!storyOf(w, playerId).has(t.id)) begin(w, playerId, t, t.title!); }

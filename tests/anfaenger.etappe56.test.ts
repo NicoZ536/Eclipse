@@ -88,6 +88,6 @@ describe('Das Nebelmeer', () => {
   it('Swantje begrüßt im Hof niemanden, als käme er gerade aus dem Nebel', () => {
     const open = (flags: string[]) => ISLANDERS[0]!.talks.filter((t) => gateOpen(t, new Set(flags), new Set(flags))).map((t) => t.id);
     expect(open(['isle_holm'])).toEqual(['talk_swantje_falk']); expect(open(['isle_holm', 'boss_fleet_captain'])).toEqual(['talk_swantje_harbor']); expect(open(['boss_fleet_captain'])).toEqual(['talk_swantje_harbor']);
-    const a = npcById('swantje')!.talks.find((t) => t.id === 'talk_swantje_harbor')!.steps.meet!; expect(a.text).toContain('Ich bin Swantje Falk'); expect(a.alt?.[0]?.[0]).toBe('talk_swantje_falk');
+    const a = npcById('swantje')!.talks.find((t) => t.id === 'talk_swantje_harbor')!.steps.meet!; expect(a.text).toContain('Ich bin Swantje Falk'); /* wer sie schon kennt, dem stellt sie sich nicht noch einmal vor */ expect(a.alt!.map(([f]) => f)).toEqual(['done_sea_keel', 'talk_swantje_falk']); for (const [, text] of a.alt!) expect(text).not.toContain('Ich bin Swantje');
   });
 });

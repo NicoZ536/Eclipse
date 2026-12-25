@@ -102,6 +102,5 @@
 /* ---- Einmaliger Hinweis: höchstens drei Zeilen, darunter gegebenenfalls ein Knopf neben dem Schließen */
 .title-tip{--f:max(12px,.92rem);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 var(--t-gap);min-height:calc(44px + 2px);padding:.3rem 0 .3rem var(--t-pad);background:var(--t-panel);border:1px solid var(--edge);color:var(--mist);font-size:var(--f);line-height:1.25;animation:fade-in .3s both}
 .title-tip>.icon{width:var(--t-ic);height:var(--t-ic);color:var(--edge-hi)}.title-tip p{text-wrap:pretty}.title-tip p>span{display:block}
-.title-tip:has(.btn){row-gap:.3rem;padding-block:.45rem .4rem}.title-tip:has(.btn)>.icon{align-self:start}.title-tip:has(.btn) p{grid-column:2/-1;padding-right:.3rem}.title-tip .btn{grid-column:2;justify-self:start}
-.title-tip .icon-btn{margin-block:-.3rem}.title-tip:has(.btn) .icon-btn{margin:0}
-.title-tip .btn{min-height:44px;font-size:var(--f);padding:.2rem .9rem}.title-tip .icon-btn{width:44px;height:44px}
+.title-tip .icon-btn{margin-block:-.3rem}
+.title-tip .icon-btn{width:44px;height:44px}

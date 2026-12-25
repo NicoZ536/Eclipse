@@ -52,6 +52,13 @@ gear('boat', 1, (k) => {
   for (const s of [0, 4]) k.add(tube(ribs.map((r) => r[s]!), [0.045], 5), k.wood({ c: '#a4794c' })); for (const z of [-0.7, 0.35]) k.add(box(1.05, 0.05, 0.26, 0.015).move(0, 0.36, z), k.wood({ c: '#a4794c' }));
   for (const s of [-1, 1]) { k.add(beam([s * 0.25, 0.46, -1.1], [s * 0.5, 0.56, 1.3], 0.045, 0.045, s), W); k.add(box(0.15, 0.03, 0.5, 0.01).move(s * 0.52, 0.57, 1.5), W); }
 });
+/** Huhn, das mit den Familien umzieht (Nebelmeer): läuft als Requisite umher */
+gear('hen', 3, (k, v) => {
+  const F = { c: ['#efe6d2', '#b0713f', '#d9b26a'][v]!, lo: ['#a89a84', '#5c3420', '#8a6430'][v]!, vary: 0.05 }, R = { c: '#c2392e', lo: '#7a1f1c' }, Y = { c: '#d89a3a', lo: '#8a5a1c' };
+  k.add(lathe([[0.001, -0.3], [0.13, -0.24], [0.2, -0.06], [0.19, 0.08], [0.1, 0.22], [0.001, 0.26]], 9).rotX(Math.PI / 2).rotX(-0.25).move(0, 0.34, 0), F); k.add(lathe([[0.1, 0], [0.075, 0.12], [0.085, 0.2], [0.05, 0.28], [0.001, 0.3]], 8).rotX(0.25).move(0, 0.42, 0.17), F);
+  for (const s of [-1, 0, 1]) k.add(flag([[s * 0.05, 0.4, -0.2], [s * 0.1, 0.46, -0.24], [s * 0.12, 0.68 - Math.abs(s) * 0.07, -0.42], [s * 0.04, 0.6, -0.44]]), { ...F, surf: 5 }); for (const s of [-1, 1]) { k.add(box(0.05, 0.17, 0.28, 0.02).rotZ(s * 0.2).move(s * 0.18, 0.28, -0.03), F); k.add(tube([[s * 0.07, 0.18, 0], [s * 0.075, 0.02, 0.02]], [0.013], 4), Y); k.add(box(0.07, 0.015, 0.13, 0.005).move(s * 0.075, 0.005, 0.05), Y); }
+  k.add(box(0.02, 0.09, 0.13, 0.008).move(0, 0.72, 0.24), R); k.add(box(0.03, 0.07, 0.03, 0.01).move(0, 0.55, 0.33), R); k.add(lathe([[0.03, 0], [0.001, 0.09]], 5).rotX(Math.PI / 2).move(0, 0.63, 0.32), Y);
+});
 /** Netz zum Trocknen auf einem Gestell, Fische an der Leine */
 gear('nets', 1, (k) => {
   const W = timber(k), N = { c: '#c9b483', lo: '#7d6b46' }; for (const s of [-1, 1]) { k.add(beam([s * 0.95, 0, -0.3], [s * 0.85, 1.75, 0], 0.07, 0.07, s), W); k.add(beam([s * 0.95, 0, 0.35], [s * 0.85, 1.75, 0], 0.07, 0.07, s + 4), W); } k.add(beam([-1.05, 1.72, 0], [1.05, 1.76, 0], 0.07, 0.07, 9), W);

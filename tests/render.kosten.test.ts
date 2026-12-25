@@ -8,6 +8,7 @@ import '../src/sim/content';
 import type { GameSession } from '../src/contracts/app';
 import type { RegionId } from '../src/contracts/ids';
 import { LightPool } from '../src/render/core/lights';
+import { standOff } from '../src/render/core/size';
 import { createWorldUniforms } from '../src/render/core/world';
 import { environmentSteps, type EnvDeps } from '../src/render/environment';
 import type { Sieve } from '../src/render/environment/sieve';
@@ -20,7 +21,7 @@ const MAIN: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'
 interface Cost { calls: number; tris: number; shadowTris: number; mb: number; lights: number }
 const triangles = (g: THREE.BufferGeometry) => Math.min(g.index?.count ?? g.attributes.position!.count, g.drawRange.count) / 3;
 /** Spielkamera im Hochformat des Telefons */
-const look = (x: number, z: number) => { const d = 31.5, c = new THREE.PerspectiveCamera(35, 0.46, 1, 160), k = Math.cos(0.96) * d * Math.SQRT1_2; c.position.set(x + k, Math.sin(0.96) * d, z + k); c.lookAt(x, 0.7, z); c.updateMatrixWorld(); return c; };
+const look = (x: number, z: number) => { const d = 21 * standOff(0.46), c = new THREE.PerspectiveCamera(35, 0.46, 1, 160), k = Math.cos(0.96) * d * Math.SQRT1_2; c.position.set(x + k, Math.sin(0.96) * d, z + k); c.lookAt(x, 0.7, z); c.updateMatrixWorld(); return c; };
 
 function measure(regionId: RegionId): Cost {
   const q = qualityFor('medium'), scene = new THREE.Scene(), tex = { detail: { texture: new THREE.Texture() }, ground: { texture: new THREE.Texture() } }, d = { scene, q, u: createWorldUniforms(), tex, lights: new LightPool(scene, q), mats: new Map() } as unknown as EnvDeps;

@@ -19,6 +19,17 @@ Holz, Salz und Tang, dazu warme Signalfeuer. Kein Rot außer an Angriffen, keine
 | Wrackstrand | `wrecks` | Schiffsrippen, Masten, Strandgut | `wreck_bosun` **Harm, der Bootsmann**: Runa hat ihm befohlen, jedes Boot zu zerlegen, damit keiner heimfährt. Niemand hat den Befehl aufgehoben. |
 | Runas Wacht | `watch` | gestrandetes Flaggschiff „Morgenstern“ | `fleet_captain` **Kapitänin Runa** (Boss) |
 
+## Kapitel
+Fünf Schritte führen zu Runa: Boote heimlotsen, Sönke, Gesches Glocken, Harms Holz, das dritte Feuer. Dazu acht freie Aufträge, ein Wunsch und zwei Rückwege nach Valtheris und ins Heiligtum. Jeder spielt auf einer eigenen Karte (`gen/sections/mistsea`), nie auf der großen Seekarte. Die Seekarte mit freier Fahrt und zwei nötigen Feuern gibt es nach dem Kapitel und auf höheren Graden.
+
+**Was in den Abschnitten anders ist als auf der Seekarte:**
+- **Bootsstrecken** (`A=B` im Grundriss) sind höchstens 40 m lang und führen immer zur nächsten Insel, nie zurück. Abgelegt wird erst, wenn an Land alles erledigt ist (`world/sea/legs`).
+- **Watt statt Sandbänke:** Flache Stellen sperren nie den Weg. Bei Flut watet man langsamer, und die Ertrunkenen stecken fest und erleiden mehr Schaden. Aale, Krabben, Möwen und Sängerinnen nicht. Ebbe und Flut wechseln alle 32 s.
+- **Jede Fahrt bringt eine eigene Gefahr** (`data/quests/moments/mistsea_boat`): Strudel, Riff und Rücken · Schallringe, hinter Felsen ist es still · Strömungen quer und längs · Wachboote mit Laternen · falsche Lichter, die das Boot anziehen · Kanonen und Suchlichter.
+- **Runas Kampf prüft genau das:** Breitseite (Einschläge auf dem Wasser), kippendes Deck (Ablauf `tilt`), Nebel mit Laternen (Ablauf `fog`).
+
+Texte: `src/data/chapters/mistsea.ts`, `src/data/story/chapters/mistsea.ts`, `src/data/story/sea.ts`. Bericht: `befunde/kapitel-nebelmeer.md`.
+
 ## Seefahrt
 - Start am Steg. Das Boot liegt an einem Anleger (`landing`). Einsteigen holt die ganze Gruppe an Bord, Aussteigen bringt alle an Land: Niemand bleibt allein zurück.
 - **Rudern:** Jeder Mensch an Bord rudert mit der gewohnten Bewegung. Die Richtungen werden gemittelt; ziehen alle in dieselbe, fährt das Boot schneller (bis +25 % zu viert). Begleiter rudern mit.

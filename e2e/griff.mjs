@@ -3,7 +3,7 @@
  * node e2e/griff.mjs <ordner> --auftraege valtheris_market,sanctum_brother [--size 393x852] [--cls guardian] [--takt 5]
  */
 import { mkdirSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { Quest, world } from './solo/play.mjs';

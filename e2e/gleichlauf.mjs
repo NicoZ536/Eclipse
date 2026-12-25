@@ -3,7 +3,7 @@
  * Schatten werden neu gerechnet, die Minikarte wird neu gezeichnet und steht auf derselben Zwischenposition wie die Figur.
  * npx vite build && node e2e/gleichlauf.mjs [--dist dist] [--sek 8] [--bild ziel.png]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { preview } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const server = await preview({ build: { outDir: opt('dist', 'dist') }, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });

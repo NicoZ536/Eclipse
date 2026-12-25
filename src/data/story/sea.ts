@@ -20,3 +20,21 @@ export const SEA_VISION = talk('vision_sea', { needs: [B.captain], title: 'Die S
   ...(UNDERCITY_READY ? { key: { text: 'Vom Rat der Stadt Valtheris. Ein Ratsherr legt ihn ihr in die Hand und sieht sie dabei nicht an. „Werft ihn ins Meer, wenn ihr weit genug weg seid“, sagt er. Sie hat ihn behalten.', options: [['Und was geschieht heute?', 'now']] } } : {}),
   now: { text: 'Heute ist der Nebel weg. Auf Heringsholm stehen die Leute am Strand und halten sich die Hände vor die Augen, weil die Sonne so hell ist. Dann schieben sie ihre Boote ins Wasser.', options: [['Aufstehen.']] },
 });
+
+/** Gleich nach dem ersten Sieg über Runa: Sie sieht zum ersten Mal wieder die Sonne, und Swantje ist an Bord gekommen (data/quests/moments/mistsea_end). */
+export const SEA_TRUTH = talk('sea_truth', { title: 'Auf der „Morgenstern“' }, {
+  won: { who: 'Kapitänin Runa', sound: 'fleet_captain', tone: 'sad', text: 'Ihr habt gewonnen. Jetzt fahrt bitte wieder, aber ohne meine Leute. Ich habe versprochen, dass ich sie nie zu den Toten zurückbringe.', options: [['Dreh dich bitte einmal um, Kapitänin.', 'sun']] },
+  sun: { who: '', text: 'Runa dreht sich um. Über dem Meer steht die Sonne, und auf den Inseln brennen drei Feuer. Runa zählt sie zweimal. Dann nimmt sie die Hand vom Säbel.', options: [['Die Küste ist sicher.', 'swantje']] },
+  swantje: { who: 'Swantje', sound: 'swantje', tone: 'happy', text: 'Kapitänin? Ich bin Swantje, die Enkelin von Elske Falk. Du musst uns gar nicht zurückbringen. Rudern können wir selbst!', options: [['Und das Mädchen am Steg lässt dich grüßen.', 'girl']] },
+  girl: { who: 'Kapitänin Runa', sound: 'fleet_captain', tone: 'surprised', text: 'Die Kleine mit den nassen Schuhen? Sie hat uns damals als Einzige gewunken. Ich habe hundert Jahre lang gehofft, dass jemand sie ins Warme bringt.', options: [['Heute bringt sie andere ins Warme.', UNDERCITY_READY ? 'key' : 'end']] },
+  ...(UNDERCITY_READY ? { key: { who: 'Kapitänin Runa', sound: 'fleet_captain', tone: 'think' as const, text: 'Dann nehmt noch diesen Schlüssel mit. Er ist vom Rat von Valtheris. Ich sollte ihn weit draußen ins Meer werfen und keine Fragen stellen. Ich habe ihn behalten, und die Frage auch.', options: [['Wir finden heraus, wozu er gehört.', 'end'] as [string, string]] } } : {}),
+  end: { who: 'Kapitänin Runa', sound: 'fleet_captain', tone: 'happy', text: 'Swantje, sag allen: Wir fahren heim. Ich bleibe als Letzte hier und lasse meine Laterne brennen, bis das letzte Boot an der Küste ist. So macht man das als Kapitänin.', options: [['Gute Wache, Kapitänin.']] },
+});
+
+/** Nach dem ersten Sieg über Runa am Ende des Kapitels: Die ersten Boote legen am Alten Steg an (sim/world/sea/homecoming). */
+export const HOMECOMING = talk('scene_sea_home', { title: 'Am Alten Steg' }, {
+  a: { text: 'Zwei Boote legen am Steg an, die ersten von den Inseln. Ein alter Mann steigt aus, kniet sich hin und küsst den Sand. Danach hustet er eine Weile, denn Sand schmeckt nicht besonders gut.', options: [['Ihm aufhelfen.', 'reesa']] },
+  reesa: { who: 'Reesa', sound: 'veyra', tone: 'happy', text: 'Willkommen an der Küste! Eure Großeltern habe ich hier abfahren sehen, da war ich sieben und hatte nasse Schuhe. Kommt ans Feuer, es gibt Suppe. Und nein, sie ist nicht aus Hering.', options: [['Swantje, das ist Corvin Falk.', 'falk']] },
+  falk: { who: 'Swantje', sound: 'swantje', tone: 'laugh', text: 'Falk? So heiße ich auch! Dann war dein Großvater der Bruder von meiner Elske! Warum drückst du mir denn jetzt einen Topf in die Hand?', options: [['Das macht er vor Freude.', 'runa']] },
+  runa: { text: 'Corvin sagt gar nichts, zum ersten Mal, seit ihr ihn kennt. Weit draußen geht eine Laterne dreimal aus und wieder an. So verabschieden sich Schiffe. Runa hat ihr Wort gehalten.', options: [['Zu den anderen ans Feuer gehen.']] },
+});
