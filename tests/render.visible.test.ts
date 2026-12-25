@@ -21,7 +21,7 @@ import { findDef } from '../src/render/props';
 import { generateLevel } from '../src/sim/world/generator';
 
 /** Spielkamera: 55° geneigt, Blick auf (x, z) aus der Entfernung d */
-const look = (x: number, z: number, d = 21 * standOff(0.517), aspect = 0.517) => { const c = new THREE.PerspectiveCamera(35, aspect, 1, 160), k = Math.cos(0.96) * d * Math.SQRT1_2; c.position.set(x + k, Math.sin(0.96) * d, z + k); c.lookAt(x, 0.7, z); c.updateMatrixWorld(); return c; };
+const look = (x: number, z: number, d = 31.5, aspect = 0.517) => { const c = new THREE.PerspectiveCamera(35, aspect, 1, 160), k = Math.cos(0.96) * d * Math.SQRT1_2; c.position.set(x + k, Math.sin(0.96) * d, z + k); c.lookAt(x, 0.7, z); c.updateMatrixWorld(); return c; };
 const frustum = (c: THREE.Camera) => new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
@@ -29,7 +29,7 @@ describe('Bildausschnitt mit Vorrat', () => {
   it('lässt zwischen zwei Auswahlen nichts aus, auch bei Lauf, Zoom, Beben und gedrehtem Gerät', () => {
     const v = new HeldView(1), f = new THREE.Vector3(), ball = new THREE.Sphere(); let picks = 0, seen = 0;
     for (let i = 0; i < 400; i++) {
-      f.set(i * 0.09, 0, Math.sin(i * 0.05) * 6); const c = look(f.x + (rnd() - 0.5) * 0.3, f.z + (rnd() - 0.5) * 0.3, 21 * standOff(0.517) + Math.sin(i * 0.02) * 9, i > 300 ? 2.17 : 0.517); if (v.turn(c, f)) picks++; const fr = frustum(c);
+      f.set(i * 0.09, 0, Math.sin(i * 0.05) * 6); const c = look(f.x + (rnd() - 0.5) * 0.3, f.z + (rnd() - 0.5) * 0.3, 31.5 + Math.sin(i * 0.02) * 9, i > 300 ? 2.17 : 0.517); if (v.turn(c, f)) picks++; const fr = frustum(c);
       for (let k = 0; k < 60; k++) { ball.set(ball.center.set(f.x + (rnd() - 0.5) * 60, rnd() * 1.5, f.z + (rnd() - 0.5) * 60), 0.4); if (!fr.intersectsSphere(ball)) continue; seen++; expect(v.sees(ball.center.x, ball.center.y, ball.center.z, 0.4)).toBe(true); }
     } expect(seen).toBeGreaterThan(2000); expect(picks).toBeLessThan(140);
   });
@@ -56,6 +56,21 @@ describe('Bewuchs', () => {
     grass.update!(0.016, f, null, wide); const known = all(); let filled = 0, version = -1; expect(known.length).toBeGreaterThan(300);
     for (let i = 0; i < 80; i++) { f.x += 0.05; f.z -= 0.03; const c = look(f.x, f.z), fr = frustum(c); grass.update!(0.016, f, null, c); const v = meshes[0]!.instanceMatrix.version; if (v !== version) { version = v; filled++; } if (i % 8) continue; const now = all(), has = new Set(now.map(key)); expect(now.length).toBeLessThan(known.length * 0.6); for (const p of known) if (fr.containsPoint(p) && Math.hypot(p.x - f.x, p.z - f.z) < 16.9) expect(has.has(key(p))).toBe(true); }
     expect(filled).toBeLessThan(8); grass.dispose();
+  });
+});
+
+describe('Hochkant auf dem Telefon', () => {
+  /** Spielkamera, wie sie dort wirklich steht */ const tall = 393 / 852, eye = (x: number, z: number) => look(x, z, 21 * standOff(tall), tall);
+  it('lässt der Bildausschnitt aus der weiteren Entfernung nichts aus', () => {
+    const v = new HeldView(1), f = new THREE.Vector3(), ball = new THREE.Sphere(); for (let i = 0; i < 200; i++) { f.set(i * 0.09, 0, Math.sin(i * 0.05) * 6); const c = eye(f.x, f.z), fr = frustum(c); v.turn(c, f); for (let k = 0; k < 60; k++) { ball.center.set(f.x + (rnd() - 0.5) * 80, rnd() * 4, f.z + (rnd() - 0.5) * 80); ball.radius = rnd() * 2; if (fr.intersectsSphere(ball)) expect(v.sees(ball.center.x, ball.center.y, ball.center.z, ball.radius)).toBe(true); } }
+  });
+  it('wächst der Boden bis zum oberen Bildrand zu, ohne dass der Vorrat an Halmen ausgeht', () => {
+    const map = generateLevel({ regionId: 'woods', seed: 7, difficulty: 'wanderer', buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 } }), M = new THREE.Matrix4();
+    for (const tier of ['low', 'medium', 'high'] as const) {
+      const root = new THREE.Group(), u = createWorldUniforms(), grass = createGrass({ root, map, field: buildField(map), theme: THEMES.woods, q: { tier, detail: tier === 'low' ? 0.35 : tier === 'medium' ? 0.75 : 1 }, u, material: () => new THREE.MeshLambertMaterial() } as unknown as EnvCtx), meshes = root.children as THREE.InstancedMesh[]; let top = 0;
+      for (const room of map.rooms) { const f = new THREE.Vector3(room.x, 0, room.z); grass.update!(0.016, f, null, eye(f.x, f.z)); for (const m of meshes) { expect(m.count, 'Vorrat').toBeLessThan(m.instanceMatrix.count); for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); const e = M.elements; top = Math.max(top, -(e[12]! - f.x + e[14]! - f.z) * Math.SQRT1_2); } } }
+      expect(top, tier).toBeGreaterThan(21); grass.update!(0.016, new THREE.Vector3(map.spawn.x, 0, map.spawn.z), null, look(map.spawn.x, map.spawn.z, 21, 852 / 393)); expect(u.uPull.value, 'quer wie bisher').toBe(0); grass.dispose();
+    }
   });
 });
 
