@@ -16,7 +16,7 @@ const leg = (root: V3, mid: V3, ankle: V3, ball: V3) => ({ root, mid, ankle, bal
 export const CAT = {
   hips: [0, 0.212, -0.1] as V3, loin: [0, 0.215, -0.045] as V3, spine: [0, 0.212, 0.005] as V3, chest: [0, 0.205, 0.06] as V3, neck: [0, 0.219, 0.105] as V3, neck2: [0, 0.239, 0.126] as V3, head: [0, 0.257, 0.145] as V3, jaw: [0, 0.257, 0.174] as V3, blade: [0.029, 0.23, 0.083] as V3,
   front: leg([0.034, 0.195, 0.128], [0.036, 0.13, 0.1], [0.032, 0.042, 0.113], [0.032, 0.006, 0.122]), back: leg([0.036, 0.213, -0.113], [0.041, 0.145, -0.074], [0.036, 0.07, -0.152], [0.036, 0.0095, -0.125]),
-  tail: { n: 8, len: 0.037, y: 0.224, z: -0.148 }, /** in Kopfmaß um die Schädelmitte: Mitte, Radius, Drehung nach außen, Schrägstellung, halbe Breite und Höhe der Lidspalte */ eye: { x: 0.0212, y: 0.0035, z: 0.029, r: 0.0114, out: 0.25, slant: 0.16, a: 0.0106, b: 0.009 },
+  tail: { n: 8, len: 0.037, y: 0.224, z: -0.148 }, /** in Kopfmaß um die Schädelmitte: Mitte, Radius, Drehung nach außen, Schrägstellung, halbe Breite und Höhe der Lidspalte; `verge` = so weit stehen die Augäpfel gegen die Lidspalte nach innen, damit beide geradeaus sehen und keiner schielt */ eye: { verge: 0.24, x: 0.0212, y: 0.0035, z: 0.029, r: 0.0114, out: 0.25, slant: 0.16, a: 0.0106, b: 0.009 },
 };
 
 /** Dicke des Schwanzes: Halbmesser im Abstand `s` hinter seiner Wurzel, ohne die Zotteln */
@@ -202,6 +202,6 @@ export const catFrame = ({ full, heavy, tail }: { full: number; heavy: number; t
   for (let i = 0; i < 2; i++) {
     const m = i ? -1 : 1, s = i ? 'R' : 'L', e = rig.id('x_ear' + s), l = rig.id('x_lid' + s), b = rig.id('x_low' + s), y = rig.id('x_eye' + s); o.earT[i]! -= dt; if (o.earT[i]! < 0) { const r = hash(t * 3.3 + i * 17); o.earAim[i] = r > 0.45 ? (r - 0.7) * 1.7 : 0; o.earT[i] = 0.5 + 3.2 * hash(t * 1.9 + i * 5); } o.ears[i] = damp(o.ears[i]!, o.earAim[i]! * (1 - away) * (1 - asleep), 16, dt);
     const tw = 0.5 * blip(t, 5.3, i * 2.1, 0.13) + 0.45 * blip(t, 13.7, 5 + i, 0.12), flatE = Math.max(pet * 0.42, yawn * 0.75, scratch * 0.5, rub * 0.4, m === sd ? wipe * 0.8 * (0.6 + 0.4 * wp) : 0, shake * 0.6), hear = o.glad * 0.12; S.follow(e); S.q[e]!.multiply(spin(-0.28 * flatE - tw * 0.2 + hear, m * (-o.ears[i]! * 0.55 + flatE * 0.75 + tw * 0.6), -m * (flatE * 0.62 + 0.04 * wave(t, 0.7, i)) + sh * 0.5, q2));
-    S.follow(y); S.q[y]!.multiply(spin(-o.ep, o.ey - m * 0.1, 0, q2)); const up = lerp(-0.94 + heavy * 0.14, 0.2, shut), dn = lerp(0.92 - heavy * 0.1 - pet * 0.2, 0.06, shut), ax2 = v1.set(Math.cos(CAT.eye.out), 0, -m * Math.sin(CAT.eye.out)); S.follow(l); S.q[l]!.multiply(q2.setFromAxisAngle(ax2, up)); S.follow(b); S.q[b]!.multiply(q2.setFromAxisAngle(ax2, dn));
+    S.follow(y); S.q[y]!.multiply(spin(-o.ep, o.ey - m * CAT.eye.verge, 0, q2)); const up = lerp(-0.94 + heavy * 0.14, 0.2, shut), dn = lerp(0.92 - heavy * 0.1 - pet * 0.2, 0.06, shut), ax2 = v1.set(Math.cos(CAT.eye.out), 0, -m * Math.sin(CAT.eye.out)); S.follow(l); S.q[l]!.multiply(q2.setFromAxisAngle(ax2, up)); S.follow(b); S.q[b]!.multiply(q2.setFromAxisAngle(ax2, dn));
   }
 };

@@ -39,7 +39,7 @@ function reflect(p: Projectile, by: Actor) {
   const s = p.mem.spec as DamageSpec | undefined; if (s?.flat) p.mem.spec = { ...s, amount: Math.max(s.amount, by.stats.power) };
   p.targetId = p.ownerId; p.ownerId = by.id; p.team = by.team; p.dir += Math.PI; p.homing = Math.max(p.homing, 5); p.life = Math.max(p.life, 1.2); p.mem.seen = [by.id]; p.mem.onHit = undefined;
 }
-function impact(w: World, p: Projectile, hitId: number, explode = true) {
+export function impact(w: World, p: Projectile, hitId: number, explode = true) {
   p.life = 0; p.mem.done = true; const ex = explode ? (p.mem.explode as { r: number; amount: number } | undefined) : undefined;
   w.emit({ type: 'fx', fx: `impact_${p.look}`, x: p.x, z: p.z, r: ex?.r ?? 0.6, element: p.element, dir: p.dir });
   if (!ex) return;

@@ -1,0 +1,14 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { BELOW } from '../src/sim/world/keepsake';
+import { REST } from '../src/sim/world/cats';
+import { CatAngel, driftMesh, FADE, feathers, GROW, HOLD, REACH, TUCK, wingMesh } from '../src/render/environment/objects/catAngel';
+
+const perch = () => ({ back: new THREE.Vector3(0, 0.4, 0), head: new THREE.Vector3(0, 0.55, 0.1), turn: 0, lean: 0 });
+const angel = () => new CatAngel({ wing: 1.45, halo: 0.082, over: 0.245, mate: 1 }, 1), go = (a: CatAngel, on: boolean, sec: number) => { for (let t = 0; t < sec; t += 1 / 60) a.update(on, perch(), 1 / 60); }, shown = (a: CatAngel) => a.root.children.map((c) => c.visible);
+describe('Flügel und Heiligenschein der Kater', () => {
+  it('zwei gleiche Flügel aus vielen Federn, sparsam gebaut', () => { const n = feathers().length, g = wingMesh(); expect(n).toBeGreaterThan(45); expect(g.index!.count / 3).toBe(n * 2 * 14 * 2); expect(g.index!.count / 3).toBeLessThan(3500); for (const v of [...(g.attributes.aBase!.array as Float32Array), ...(driftMesh().attributes.aFrom!.array as Float32Array)]) expect(Number.isFinite(v)).toBe(true); });
+  it('reichen nie bis zu den Flügeln des Freunds, weder offen noch beim Aufklappen', () => { expect(REACH).toBeLessThan(BELOW.side - 0.01); const m = angel().root.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; expect(m.material.uniforms.uIn!.value.x).toBe(1); expect(m.material.uniforms.uIn!.value.y * m.scale.x).toBeCloseTo(REACH, 5); /* weiche Grenze wie im Shader */ const M = m.material.uniforms.uIn!.value.y, k = M * 0.7; for (let x = k; x < 1; x += 0.01) expect(M - (M - k) * Math.exp(-(x - k) / (M - k))).toBeLessThanOrEqual(M); expect(m.material.vertexShader).toContain('if(near>.5&&p.x>k) p.x=m-(m-k)*exp(-(p.x-k)/(m-k));'); });
+  it('breiten sich aus, falten sich ein wenig und lösen sich danach ganz auf', () => { const a = angel(), u = (a.root.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>).material.uniforms; expect(shown(a)).toEqual([false, false, false]); go(a, true, GROW + 0.1); expect(a.grow).toBe(1); expect(u.uTuck!.value).toBe(0); expect(shown(a)).toEqual([true, true, false]); go(a, true, HOLD + TUCK); expect(u.uTuck!.value).toBeGreaterThan(0.99); go(a, false, REST); expect(a.fade).toBeGreaterThan(0.6); expect(shown(a)).toEqual([true, true, true]); go(a, false, FADE - REST + 0.1); expect([a.grow, a.fade]).toEqual([0, 0]); expect(shown(a)).toEqual([false, false, false]); expect(a.wants(false)).toBe(false); a.dispose(); });
+  it('wer gleich wieder liest, sieht sie erst ganz vergehen und dann neu wachsen', () => { const a = angel(); go(a, true, GROW + 0.1); go(a, false, 0.5); const f = a.fade; go(a, true, 0.5); expect(a.fade).toBeGreaterThan(f); go(a, true, FADE); expect(a.fade).toBe(0); expect(a.grow).toBeGreaterThan(0); go(a, true, GROW); expect(a.grow).toBe(1); });
+});

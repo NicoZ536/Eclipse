@@ -552,8 +552,6 @@ ambush_hit lauf now 32 3 -16.7 _ _ _
 cat_meow_kuschel region:hub demand 32 -4 -11.7,-11.9,-14.5 _ _ _
 cat_meow_gizmo region:hub demand 32 -5 -12.8,-13.4 _ _ _
 cat_mew_gizmo region:hub demand 24 -13 -9.9 _ _ _
-cat_hum_kuschel region:hub demand 24 -1 -13.9 _ _ _
-cat_hum_gizmo region:hub demand 24 -9 -16.6 _ _ _
 cat_purr_kuschel region:hub demand 24 -4 -19 _ 0.05-5.17071 _
 cat_purr_kuschel_small region:hub demand 24 -0.5 -19.3 _ 0.05-5.17071 _
 cat_purr_gizmo region:hub demand 24 -12 -22.1 _ 0.05-5.93 _

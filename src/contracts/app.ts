@@ -167,6 +167,7 @@ export interface InputApi {
   /** zuletzt benutztes Eingabegerät */ readonly device?: 'mouse' | 'touch' | 'gamepad';
   /** aktuelles Ziel des Zielsystems, 0 = keines */ readonly targetId?: number; /** Ziel vom Spieler festgelegt */ readonly targetLocked?: boolean;
   /** laufendes Zielen mit einer Fähigkeit (Touch-Ziehen), für die Zielanzeige */ readonly aiming?: { ability: string; x: number; z: number; cancel: boolean } | null;
+  /** ein kurzer Druck auf „Benutzen“, ausgelöst von der Oberfläche */ useOnce?(): void;
   /** nächste Taste für die freie Belegung abfangen; null = abgebrochen */ captureKey?(fn: (code: string | null) => void): void;
   /** Belegung der eigenen Figur; nötig, wo der übertragene Akteur kein `setup` trägt (Koop-Gast) */ setKit?(kit: { abilities: [string, string, string, string]; ultimate: string; special: string | null; weapon?: WeaponType } | null): void;
 }

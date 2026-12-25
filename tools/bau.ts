@@ -46,7 +46,8 @@ export function withoutTalks(): Plugin {
   /** Was ein Auftrag nur erzählt (data/chapters): Karten kennen davon weder Anlass noch Ansagen. Der Test vergleicht jede Karte mit der des Servers. */
   return {
     name: 'helfer-ohne-gespraeche', apply: 'build', enforce: 'pre',
-    load(id) { if (/\/src\/data\/hunts\/flights\.ts$/.test(id)) return 'export const FLIGHTS = {};'; return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : null; },
+    /** Die Kater kommen erst im laufenden Spiel dazu und stehen auf keiner Karte */
+    load(id) { if (/\/src\/data\/hunts\/flights\.ts$/.test(id)) return 'export const FLIGHTS = {};'; if (/\/objects\/catKinds\.ts$/.test(id)) return 'export const CAT_KINDS = {};'; return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : null; },
     /** Auch was Bewohner zu einem Auftrag sagen, liest der Kartenbau nie: Grund, Ziel, Auftragszeilen, Meldungen, Zurufe. Knopfbeschriftungen bleiben, sie stehen auf der Karte. */
     transform(code, id) { return /\/src\/data\/chapters\/\w+\.ts$/.test(id) ? { code: code.replace(SAID, "$1''").replace(SAID_LISTS, '$1[]'), map: null } : null; },
   };

@@ -181,6 +181,7 @@ export type InteractableKind =
   /** Jagdbrett im Hof · Spur eines Hauptmanns: data.captain, data.k (0, 1), state 2 = gelesen · sein Lager: data.captain, state 2 = verlassen · Fund eines Auftrags: data.rule, data.k */ | 'hunt_board' | 'hunt_track' | 'hunt_camp' | 'hunt_find'
   /** Die Kette hinauf. Haltering: state 1 = die Kette zieht gleich an · Bolzen: state 0 = fest, 2 = gelöst; data.fixing = ein Flickgeselle dreht ihn fest */ | 'hold_ring' | 'chain_bolt'
   /** Kater am Feuer der Zuflucht: data.cat = 'kuschel' | 'gizmo', data.pose, data.act = was er gerade tut, data.pat = Kennungen derer, die ihn streicheln, data.glad = Schwanz zur Begrüßung hoch, data.doze = 0..1 schläfrig */ | 'cat'
+  /** Holzschild neben den Katern: data.read = Kennungen derer, die es gerade lesen */ | 'keepsake'
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
   /** Ziel eines Auftrags. `data`: { look: PropKind, lit?: leuchtet nach der Benutzung, npc?: Figur darin oder statt der Requisite, open?: Requisite weicht nach der Benutzung } */ | 'quest'
   /** Ding eines Ablaufs (docs/MISSIONEN.md). `data`: { beat: Nummer des Ziels, role: Aufgabe im Ablauf, k: laufende Nummer, look: PropKind, gate?: Tor } */ | 'beat'

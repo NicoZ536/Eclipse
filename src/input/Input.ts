@@ -37,6 +37,7 @@ class GameInput implements InputApi, Deck {
   // ---- InputApi
   onAction(fn: (a: UiAction, down?: boolean) => void) { this.subs.push(fn); }
   applySettings(s: SettingsSave) { this.settings = s; this.touchUi.applySettings(s); if (!s.toggleGuard) this.setToggle('guard', false); if (!s.toggleSprint) this.setToggle('sprint', false); }
+  useOnce() { if (this.enabled) this.latch.pulse(BTN.interact); }
   captureKey(fn: Capture | null) { this.keys.captureKey(fn); }
   /** Belegung des Mitspielers melden, solange dem übertragenen Akteur `setup` fehlt; eine vorhandene `setup` geht immer vor. */
   setKit(kit: Kit | null) { this.reported = kit; }

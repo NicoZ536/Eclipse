@@ -27,6 +27,7 @@ export const DUCKS = {
   /** Auch Boss und Eigenes treten zurück, Gefahr nie; dazu öffnet der Mixer die Sprachmitte. */ speech: { db: { ...back(-8, -6, -8, -7), own: -3, boss: -6 }, in: 0.08, hold: null, out: 0.6 },
   /** Stück mit Schichten: die Musik weicht weniger */ speechSoft: { db: { ...back(-8, -3.5, -8, -7), own: -3, boss: -6 }, in: 0.08, hold: null, out: 0.6 },
   /** Kurzer Laut einer Person (utter.ts): Der Rest macht nur etwas Platz, sonst pumpt es bei jeder Zeile. `speech` und `speechSoft` gehören gesprochener Sprache. */ utter: { db: { ...back(-4, -2, -4, -3), boss: -4 }, in: 0.03, hold: null, out: 0.4 },
+  /** Einen Kater streicheln: Musik, Feuer und Umgebung treten zurück, damit man ihn schnurren hört. Er selbst klingt auf `own`. */ pet: { db: back(-9, -8, -9, -9), in: 0.6, hold: null, out: 1.2 },
   /** Wahl eines Segens */ choice: { db: { music: -3 }, in: 0.3, hold: null, out: 0.6 },
   /** Wandlung: Die Musik sinkt selbst (decks.ts), der Rest macht Platz */ bossPhase: { db: { ...back(-10, 0, -12, -10) }, in: 0.06, hold: 0.9, out: 0.6 },
   /** Schadensfenster öffnet sich */ expose: { db: back(-4, -6, -4, -4), in: 0.04, hold: 1.4, out: 0.8 },

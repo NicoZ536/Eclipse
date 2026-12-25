@@ -5,8 +5,8 @@ import { Abilities, Classes } from '../registry';
 import { canCast, canDodge } from './actions';
 import { takeInput } from '../intake';
 import { fv } from './effects';
-import { hypot } from '../../core/math';
-import { calmed } from '../world/cats';
+import { angleTo, dist, hypot } from '../../core/math';
+import { handsAt, wouldHit } from '../world/peace';
 
 /** So lange merkt sich die Steuerung einen zu frühen Tastendruck. */
 const BUFFER = 0.28, /** … und so lange, wenn nur der eigene laufende Waffenschlag im Weg steht */ BUFFER_SWING = 0.75, POTION_COOLDOWN = 1;
@@ -17,7 +17,9 @@ const SLOTS: [number, (a: Actor) => string | null][] = [
   [BTN.special, (a) => a.setup!.special], [BTN.heavy, () => 'heavy'], [BTN.attack, () => 'light'],
 ];
 
-/** Alles, was in der Nähe der beiden Kater ruht */ const FIGHT = SLOTS.reduce<number>((all, [bit]) => all | bit, BTN.guard), /** s bis zum nächsten Hinweis darauf */ CALM_NOTE = 12;
+/** Alles, was zum Kampf gehört */ const FIGHT = SLOTS.reduce<number>((all, [bit]) => all | bit, BTN.guard | BTN.potion), /** In der Zuflucht bleibt davon übrig: bei Kuschel und Gizmo nur das Ausweichen, sonst auch die Waffe; auf dem Trainingsplatz gilt nichts davon */ HOME = { dodge: BTN.dodge, weapon: BTN.dodge | BTN.attack | BTN.heavy } as const, /** s bis zum nächsten gleichen Hinweis */ NOTE = 12, /** … und bis eine gehaltene Taste wieder abgelehnt klingt */ AGAIN = 0.6;
+const HINT = { dodge: 'Bei Kuschel und Gizmo ruhen die Waffen.', weapon: 'Fähigkeiten könnt ihr auf dem Trainingsplatz üben.', line: 'Dort sind Kuschel und Gizmo. In ihre Richtung schießt du nicht.' } as const;
+function hint(w: World, a: Actor, k: keyof typeof HINT) { const m = (a.mem.hints ??= {}) as Record<string, number>; if (w.state.time < (m[k] ?? 0)) return; m[k] = w.state.time + NOTE; w.toast(a.id, HINT[k], 'info'); }
 
 /** Fähigkeiten, Rollen und schwere Schläge überdauern einen langen Kettenschlag; leichte Klicks verfallen schnell. */
 function patience(a: Actor): number {
@@ -33,15 +35,16 @@ export function controlPlayers(w: World, _dt: number) {
     if (!inp || a.dead || a.downed) { i.mx = i.mz = 0; i.guard = i.sprint = false; a.mem.prev = inp?.buttons ?? 0; a.mem.buf = null; continue; }
     // An Bord wird gerudert: Die Bewegung gehört dem Boot, Angriffe und Rollen ruhen (world/sea)
     if (w.has(a, 'aboard')) { a.mem.row = { x: inp.mx, z: inp.mz }; i.mx = i.mz = 0; i.guard = i.sprint = false; a.mem.prev = inp.buttons; a.mem.buf = null; if (inp.buttons & BTN.potion & ~(a.mem.sip ?? 0)) drinkPotion(w, a); a.mem.sip = inp.buttons; continue; }
-    const b = inp.buttons, down = b & ~(a.mem.prev ?? 0); a.mem.prev = b;
+    let b: number = inp.buttons, down = b & ~(a.mem.prev ?? 0); a.mem.prev = b;
     const l = hypot(inp.mx, inp.mz), n = l > 1 ? 1 / l : 1;
     i.mx = inp.mx * n; i.mz = inp.mz * n; i.speed = 1; i.face = null; i.aimX = inp.aimX; i.aimZ = inp.aimZ; i.targetId = inp.targetId;
     i.sprint = !!(b & BTN.sprint); i.guard = !!(b & BTN.guard);
 
-    // Bei Kuschel und Gizmo bleibt alles friedlich: kein Schlag, keine Fähigkeit, keine Rolle, kein Block
-    if (calmed(w.state, a.x, a.z)) {
-      i.guard = false; a.mem.buf = null; if (!(down & FIGHT)) continue; w.emit({ type: 'denied', playerId: a.id, reason: 'none' });
-      if (w.state.time >= (a.mem.calmT ?? 0)) { a.mem.calmT = w.state.time + CALM_NOTE; w.toast(a.id, 'Bei Kuschel und Gizmo ruhen die Waffen.', 'info'); } continue;
+    // In der Zuflucht wird nicht gekämpft: Übrig bleiben Waffe und Ausweichen, bei Kuschel und Gizmo nur das Ausweichen
+    const home = handsAt(w.state, a.x, a.z);
+    if (home) {
+      const may = HOME[home]; if (down & FIGHT & ~may) { w.emit({ type: 'denied', playerId: a.id, reason: 'none' }); hint(w, a, home); }
+      i.guard = false; b &= ~FIGHT | may; down &= ~FIGHT | may; if (a.mem.buf && a.mem.buf !== 'dodge' && !(home === 'weapon' && (a.mem.buf === 'light' || a.mem.buf === 'heavy'))) a.mem.buf = null;
     }
 
     let want: string | null = null;
@@ -79,6 +82,10 @@ function consume(w: World, a: Actor) {
     if (def?.commit && act.t - act.windup - act.active < def.commit / (def.hasted ? a.stats.attackSpeed : 1)) return;
   }
   const id = resolve(w, a, def?.slot === 'light' ? def.id : null), d = Abilities.get(id), why = canCast(w, a, d);
+  // Niemand schießt auf Kuschel und Gizmo; Nahkämpfer kommen mit ihrer Reichweite ohnehin nicht bis zu ihnen
+  if (w.state.run.phase === 'hub' && wouldHit(w.state, a.x, a.z, d, dist(a.x, a.z, i.aimX, i.aimZ) > 0.05 ? angleTo(a.x, a.z, i.aimX, i.aimZ) : a.facing, dist(a.x, a.z, i.aimX, i.aimZ))) {
+    a.mem.buf = null; if (w.state.time >= (a.mem.lineT ?? 0)) { a.mem.lineT = w.state.time + AGAIN; w.emit({ type: 'denied', playerId: a.id, reason: 'none' }); hint(w, a, 'line'); } return;
+  }
   // Kurz vor Ablauf der Abklingzeit wartet der Puffer, statt abzulehnen.
   if (why === 'cooldown' && a.cooldowns[id]! < BUFFER - (w.state.time - a.mem.bufT)) return;
   const silent = a.mem.buf === 'light'; a.mem.buf = null;

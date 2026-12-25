@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GROUND, SOLID } from '../../contracts/ids';
+import { SIGN_SPOT } from '../../data/keepsake';
 import { noise2, rand2 } from '../core/noise';
 import { Geo, SURF, type Paint } from '../geo/Geo';
 import { ico, Part } from '../geo/Part';
@@ -75,6 +76,8 @@ export function createGrass(ctx: EnvCtx): EnvModule {
   // Hindernisse je Kachel
   const block = new Map<number, number[]>(), key = (x: number, z: number) => x + 64 + (z + 64) * 4096;
   for (const p of map.props) { const r = p.kind.startsWith('b_') ? 3.6 : p.collide > 0.25 ? p.collide * 0.95 : 0; if (!r) continue; for (let z = Math.floor((p.z - r) / TILE); z <= Math.floor((p.z + r) / TILE); z++) for (let x = Math.floor((p.x - r) / TILE); x <= Math.floor((p.x + r) / TILE); x++) { let l = block.get(key(x, z)); if (!l) block.set(key(x, z), (l = [])); l.push(p.x, p.z, r * r); } }
+  // Vor dem Holzschild der Zuflucht wächst nichts, was die Schrift oder die beiden davor verdeckt
+  if (map.regionId === 'hub' && map.rooms[0]) for (const out of [0.3, 1.2]) { const x = map.rooms[0].x + SIGN_SPOT[0] + out, z = map.rooms[0].z + SIGN_SPOT[1] + out, r = 0.95; for (let i = Math.floor((z - r) / TILE); i <= Math.floor((z + r) / TILE); i++) for (let j = Math.floor((x - r) / TILE); j <= Math.floor((x + r) / TILE); j++) { const k = key(j, i), l = block.get(k) ?? []; l.push(x, z, r * r); block.set(k, l); } }
   const kindAt = (x: number, z: number) => { const X = Math.floor(x), Z = Math.floor(z); return X < 0 || Z < 0 || X >= map.w || Z >= map.h ? 255 : field.kind[Z * map.w + X]!; };
   // Kristalle, Glutbrocken und Leuchtblüten nur am Raumrand; Kampffläche, Wege und Rastplätze bleiben ruhig
   const morn = t.id === 'morningland', cit = t.id === 'citadel', glows = cit || t.id === 'ashlands', camps = map.props.filter((p) => p.kind === 'campfire' || p.kind === 'tent');

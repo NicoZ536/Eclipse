@@ -3,7 +3,7 @@ import type { ActionId } from '../../contracts/meta';
 import type { AbilityDef } from '../../contracts/defs';
 import type { Actor, SimEvent } from '../../contracts/sim';
 import { chargesOf } from '../../sim/combat/charges';
-import { calmed } from '../../sim/world/cats';
+import { handsAt } from '../../sim/world/peace';
 import { Abilities } from '../../sim/registry';
 import { SPECIALS, MAX_LEVEL } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
@@ -48,7 +48,7 @@ export class Dial implements HudPart {
   readonly el: HTMLElement;
   private life = wing('life'); private lifeText = new LifeText(this.life.text); private have = NaN; private most = NaN; private energy = wing('energy'); private stamina = h('i.fill'); private trail = new DamageTrail();
   private disc = h('div.disc'); private rays: SVGPathElement[]; private ultIcon = h('span.ult-ic'); private ultKey = h('kbd'); private lit = -1; private ultId = '';
-  private medals = SLOTS.map((a) => new Medal(a, 'round')); private potion = new Medal('potion', 'gem potion'); private special = new Medal('special', 'gem special'); private guard = new Medal('guard', 'act'); private heavy = new Medal('heavy', 'act');
+  private medals = SLOTS.map((a) => new Medal(a, 'round')); private potion = new Medal('potion', 'gem potion'); private special = new Medal('special', 'gem special'); private guard = new Medal('guard', 'act'); private heavy = new Medal('heavy', 'act m-heavy');
   private statuses: StatusRow; private boons: BoonRow; private xpFill = h('i'); private level = h('b'); private xpEl = h('div.xpline'); private off: () => void; private pressed: ActionId | null = null; private me: Actor | null = null; private kit: Kit | null = null;
 
   constructor(private ui: Ui, private xp: XpTally) {
@@ -94,7 +94,7 @@ export class Dial implements HudPart {
     const sp = SPECIALS.find((x) => x.id === f.kit.special), sd = sp && Abilities.find(sp.id); setFlag(this.special.el, 'none', !sp);
     if (sp) { this.special.glyph(sp.icon, 'var(--gold)', sd?.element); const c = specialCharges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setFlag(this.special.el, 'poor', c.left < 1); }
     this.heavy.glyph(a.setup?.weapon ?? 'physical', 'var(--moon)'); setFlag(this.heavy.el, 'sealed', sealed); setFlag(this.guard.el, 'sealed', sealed); this.guard.press(a.guarding); setFlag(this.guard.el, 'poor', a.stamina < 1);
-    setFlag(this.el, 'calm', calmed(f.s.state, a.x, a.z)); this.ultimate(a);
+    const home = handsAt(f.s.state, a.x, a.z); setFlag(this.el, 'calm', !!home); setFlag(this.el, 'armed', home === 'weapon'); this.ultimate(a);
   }
   private ultimate(a: Actor) {
     const d = Abilities.find(this.kit?.ultimate ?? ''), id = d?.icon || d?.id || 'eclipse'; if (id !== this.ultId) { this.ultId = id; this.ultIcon.innerHTML = engravedSvg(id, d?.element); }

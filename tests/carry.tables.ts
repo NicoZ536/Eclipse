@@ -53,5 +53,5 @@ export const THINGS: Record<InteractableKind, string> = {
   firebowl: 'carry', crank: 'carry', stand_mirror: 'carry', wind_stone: 'carry', ice_door: 'carry', boat: 'carry', landing: 'carry', signal_fire: 'carry', sun_cloth: 'carry', sun_shutter: 'carry', chime: 'carry', tunnel: 'erst nach dem Boss',
   event: 'event', cursed_shrine: 'event', merchant: 'event', lost_soul: 'event', blood_altar: 'event',
   rune_plate: 'folgt aus Hebel oder Siegel', quest: 'stellt resumeQuest wieder her', beat: 'stellt resumeBeats wieder her', hold_ring: 'nur mitten in einem Kettenglied, dort zieht niemand um', exit_portal: 'erst nach dem Boss', npc: 'setzt die Regie wieder hin',
-  hunt_track: 'stellt die Jagd an denselben Orten wieder auf', hunt_camp: 'stellt die Jagd wieder auf', hunt_find: 'stellt der Auftrag an denselben Orten wieder hin', hunt_board: 'nur in der Zuflucht', cat: 'nur in der Zuflucht', building: 'nur in der Zuflucht', harbor: 'nur in der Zuflucht',
+  hunt_track: 'stellt die Jagd an denselben Orten wieder auf', hunt_camp: 'stellt die Jagd wieder auf', hunt_find: 'stellt der Auftrag an denselben Orten wieder hin', hunt_board: 'nur in der Zuflucht', cat: 'nur in der Zuflucht', keepsake: 'nur in der Zuflucht', building: 'nur in der Zuflucht', harbor: 'nur in der Zuflucht',
 };

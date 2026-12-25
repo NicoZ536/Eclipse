@@ -107,6 +107,7 @@ reg(
         t: [0.18, 0.06, 0.24],
         anim: 'cast',
         move: 0.45,
+        fan: 0.25,
         fire: (c) => {
           for (const s of [-1, 1])
             shoot(c, {

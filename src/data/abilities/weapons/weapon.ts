@@ -13,6 +13,7 @@ export interface Swing {
   tags?: string[];
   element?: Element;
   range?: number;
+  /** Fächer der Geschosse zur Seite, rad */ fan?: number;
   fire?(c: AbilityCtx): void;
   tick?(c: AbilityCtx): void;
 }
@@ -43,6 +44,7 @@ export function weapon(d: Weapon): AbilityDef[] {
     move: s.move ?? (d.ranged ? 0.45 : 0.25),
     range: s.range ?? d.range,
     commit: s.commit,
+    fan: s.fan,
     onActive: s.fire,
     onTick: s.tick,
     onEnd: s.tick,

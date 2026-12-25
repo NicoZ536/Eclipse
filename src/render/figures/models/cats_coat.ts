@@ -37,15 +37,18 @@ export const KUSCHEL: CatCoat = {
 
 // ---------------------------------------------------------------- Gizmo
 /** Ränder der Blesse, [y, x]: rechts (dunkles Auge bis auf die Wange) und links (Weiß bis unter das Auge) */
-const RIGHT = [[-0.006, -0.0115], [0.002, -0.0105], [0.01, -0.0075], [0.02, -0.0035], [0.03, 0.0005], [0.04, 0.0035]] as const, LEFT = [[0, 0.0165], [0.006, 0.0145], [0.012, 0.0125], [0.022, 0.009], [0.032, 0.006], [0.04, 0.0035]] as const;
+const RIGHT = [[-0.006, -0.0115], [0.002, -0.0088], [0.008, -0.0056], [0.014, -0.0024], [0.02, 0.0001], [0.025, 0.0017], [0.031, 0.0036]] as const, LEFT = [[0, 0.0165], [0.006, 0.0142], [0.012, 0.0127], [0.018, 0.0114], [0.0225, 0.0101], [0.0265, 0.0086]] as const;
+/** Oben läuft die Blesse in zwei Zacken aus, die rechte länger; dazwischen steigt eine dunkle Kerbe auf: ihr rechter und linker Rand, [y, x] */
+const FORK_R = [[0.0145, 0.0062], [0.0185, 0.0052], [0.024, 0.0046], [0.031, 0.0036]] as const, FORK_L = [[0.0145, 0.0064], [0.0185, 0.0078], [0.0225, 0.0085], [0.0265, 0.0086]] as const;
 /** Unterkante des Dunkels unter dem rechten Auge, [x, y] */
 const CHEEK = [[-0.056, -0.018], [-0.044, -0.013], [-0.034, -0.0165], [-0.026, -0.02], [-0.018, -0.0185], [-0.0125, -0.012], [-0.01, -0.004]] as const, UNDER = [[0.012, 0.004], [0.02, -0.0045], [0.03, -0.006], [0.042, -0.005], [0.05, -0.012], [0.058, -0.02]] as const;
 export const GIZMO: CatCoat = {
   head(x, y, z) {
     const j = jag(x, y, z, 0.0035); if (z < 0.004) return step(0.005, (x > 0 ? -0.0125 + 0.42 * Math.min(0.036, 0.004 - z) : -0.024) - y + j * 2); // Hinterkopf dunkel, Kehle weiß; links zieht das Weiß hinter der dunklen Wange hoch
     const dark = x < 0.002 && y < 0.0005 ? step(0.003, y - along(CHEEK, x) + j) * step(0.002, -0.0085 - x + j) : x > 0.012 && y < 0.006 ? step(0.003, y - along(UNDER, x) + j) : Math.max(step(0.0022, along(RIGHT, y) - x + j * 0.6), step(0.0022, x - along(LEFT, y) + j * 0.6));
-    const slash = step(0.5, 1 - ((x - 0.0042 - (y - 0.022) * 0.12) / 0.0021) ** 2 - ((y - 0.0225) / 0.0062) ** 2 + j * 60); // dunkler Strich oben in der Blesse
-    return 1 - Math.max(dark, slash);
+    if (y < 0.006) return 1 - dark; const f = j * 0.3 + (noise3(x * 420 + 9, y * 150, z * 200) - 0.5) * 0.0016, notch = step(0.0012, y - 0.0146 + f) * step(0.0013, x - along(FORK_R, y) + f) * step(0.0013, along(FORK_L, y) - x + f);
+    const cap = step(0.0016, y - (x < 0.0062 ? 0.031 : 0.0262) + f * 1.5), brow = 0.5 * step(0.004, 0.0215 - x) * step(0.003, x - 0.011) * step(0.0035, 0.0052 - Math.abs(y - 0.0125 - (x - 0.0125) * 0.35) + j * 2.2); // helle Haare über dem linken Auge
+    return Math.max(1 - Math.max(dark, notch, cap), brow * (1 - notch));
   },
   body(x, y, z) {
     const j = jag(x, y, z, 0.014), neck = Math.max(0, y - 0.24), side = Math.abs(x), chest = step(0.012, z - (x < 0 ? 0.13 : 0.118) - neck * 0.8 + j - Math.max(0, side - 0.03) * (x < 0 ? 0.75 : 0.45));

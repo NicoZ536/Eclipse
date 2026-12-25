@@ -5,6 +5,13 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 57, date: '2026-12-25', lines: [
+    'Neben Kuschel und Gizmo steht ein kleines Holzschild. Tippt auf „Lesen“ und bleibt kurz stehen.',
+    'Beim Streicheln steigen Herzen auf, und alles andere wird leiser, damit ihr sie gut hört.',
+    'Die beiden schnurren nur noch, wenn ihr sie wirklich streichelt.',
+    'Beide schauen jetzt geradeaus, und die Zeichnung auf Gizmos Stirn stimmt.',
+    'Fähigkeiten übt ihr jetzt nur noch auf dem Trainingsplatz, und bei den Katern ruhen die Waffen.',
+  ] },
   { nr: 56, date: '2026-12-25', lines: [
     'Kuschel und Gizmo haben jetzt ihre eigenen Stimmen: Sie begrüßen euch und antworten.',
     'Beim Streicheln schnurren beide, Kuschel kräftig und Gizmo ganz leise.',

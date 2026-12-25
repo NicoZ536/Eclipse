@@ -5,15 +5,17 @@ import type { GameSession } from '../src/contracts/app';
 import type { Actor } from '../src/contracts/sim';
 import { CameraRig } from '../src/render/camera';
 import { clearOf, closeUp } from '../src/render/closeup';
+import { FACE, SIGN } from '../src/data/keepsake';
+import { signSeat } from '../src/sim/world/cats';
 import { run, world } from './helpers';
 import type { World } from '../src/sim/World';
 
 const cat = (w: World, id: string) => w.state.interactables.find((i) => i.data.cat === id)!;
 function scene(w: number, h: number) {
   const { w: sim, p } = world({ region: 'hub' }); run(sim, 0.1); const k = cat(sim, 'kuschel'), rig = new CameraRig(), s = { state: sim.state, map: sim.map, localId: p.id, alpha: 1 } as unknown as GameSession; p.x = p.px = k.x - 0.6; p.z = p.pz = k.z + 0.35; p.vx = p.vz = 0;
-  rig.resize(w, h); rig.snap(p.x, p.z); return { rig, p, k, g: cat(sim, 'gizmo'), go: (sec: number) => { for (let i = 0; i < sec * 60; i++) rig.update(s, 1 / 60); } };
+  rig.resize(w, h); rig.snap(p.x, p.z); return { rig, p, k, sim, g: cat(sim, 'gizmo'), sign: sim.state.interactables.find((i) => i.kind === 'keepsake')!, go: (sec: number) => { for (let i = 0; i < sec * 60; i++) rig.update(s, 1 / 60); } };
 }
-afterEach(() => { closeUp.k = 0; });
+afterEach(() => { closeUp.k = closeUp.read = 0; });
 const tilt = (rig: CameraRig) => { const v = new THREE.Vector3(); rig.cam.getWorldDirection(v); return (Math.asin(-v.y) * 180) / Math.PI; };
 
 describe('Nahaufnahme', () => {
@@ -26,5 +28,12 @@ describe('Nahaufnahme', () => {
   it('blendet nur aus, wer zwischen Kamera und Katern steht', () => {
     const { rig, p, k, go } = scene(1280, 720); k.data = { ...k.data, pat: [p.id] }; go(2); const at = (x: number, z: number, id = 99, team = 'heroes') => clearOf({ id, team, x: k.x + x, z: k.z + z } as Actor);
     expect(at(1.5, 1.5)).toBe(0); expect(at(-2, -2)).toBe(1); expect(at(5, -5)).toBe(1); expect(clearOf(p)).toBe(1); expect(at(0, 0, -1)).toBe(1); k.data = { ...k.data, pat: [] }; go(2); expect(at(1.5, 1.5)).toBe(1);
+  });
+  it.each([[1280, 720], [852, 393], [393, 760]])('zeigt beim Lesen bei %i x %i die ganze Tafel gerade von vorn; wer davor steht, tritt aus dem Bild', (w, h) => {
+    const { rig, p, k, g, go, sign, sim } = scene(w, h); p.x = p.px = sign.x + 0.9; p.z = p.pz = sign.z + 0.9; go(2); const before = tilt(rig); expect(clearOf(p)).toBe(1); sign.data = { ...sign.data, read: [p.id] }; go(3); expect(closeUp.read).toBeCloseTo(1); expect(clearOf(p)).toBe(0); expect(clearOf({ ...p, id: 99, x: sign.x + 3, z: sign.z - 1 } as Actor)).toBe(1);
+    const tan = Math.SQRT1_2, wide = [Infinity, -Infinity], high = [Infinity, -Infinity]; for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const x = (sx * FACE.w * SIGN.size) / 2, y = (SIGN.mid + (sy * FACE.h) / 2) * SIGN.size, v = new THREE.Vector3(sign.x + x * tan - y * SIGN.lean * tan, y, sign.z - x * tan - y * SIGN.lean * tan).project(rig.cam); expect(Math.abs(v.x), 'Breite').toBeLessThan(1); expect(Math.abs(v.y), 'Höhe').toBeLessThan(0.97); wide[0] = Math.min(wide[0]!, v.x); wide[1] = Math.max(wide[1]!, v.x); high[0] = Math.min(high[0]!, v.y); high[1] = Math.max(high[1]!, v.y); }
+    expect(Math.max(wide[1]! - wide[0]!, high[1]! - high[0]!) / 2, 'groß genug zum Lesen').toBeGreaterThan(0.68); for (const [i, id] of [[k, 'kuschel'], [g, 'gizmo']] as const) { const s = signSeat(sim, id); i.x = s.x; i.z = s.z; } go(3); const see = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(rig.cam), low = (SIGN.mid - 0.36) * SIGN.size, dates = see(sign.x, low, sign.z).y;
+    for (const [i, tall] of [[k, 0.72], [g, 0.66]] as const) { const v = see(i.x, tall, i.z); expect(v.y, 'verdeckt die Schrift nicht').toBeLessThan(dates); expect(Math.abs(v.x), 'ganz im Bild').toBeLessThan(0.72); } expect(see(sign.x, (SIGN.mid + FACE.h / 2) * SIGN.size, sign.z).y).toBeLessThan(0.98); expect(see(k.x, 0.35, k.z).y, 'mindestens bis zur Brust').toBeGreaterThan(-1);
+    sign.data = { ...sign.data, read: [] }; go(3); expect(closeUp.read).toBe(0); expect(Math.abs(tilt(rig) - before)).toBeLessThan(0.5);
   });
 });

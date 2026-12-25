@@ -3,7 +3,7 @@ import type { Actor, StatBlock } from '../../../contracts/sim';
 import type { GameSession } from '../../../contracts/app';
 import type { QualitySettings } from '../../quality';
 
-type NpcFigure = { root: THREE.Object3D; update(a: Actor, dt: number, s: GameSession): void; dispose?(): void; soften?(lamp: number, hatch: number): void };
+type NpcFigure = { root: THREE.Object3D; update(a: Actor, dt: number, s: GameSession): void; dispose?(): void; soften?(lamp: number, hatch: number): void; bone?(name: string, out: THREE.Vector3): THREE.Vector3 | null };
 /** Woher die Gestalten kommen. Der Helfer für Requisiten stellt keine Bewohner auf und braucht darum weder Modelle noch Bewegungen; das Bild trägt sie hier ein (environment/index.ts). */
 export interface NpcSource { has(id: string): boolean; make(npcId: string, q: QualitySettings, detail?: number): NpcFigure }
 let source: NpcSource | null = null; export const useNpcs = (s: NpcSource) => { source = s; };

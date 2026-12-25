@@ -33,7 +33,7 @@ export interface AbilityDef {
   /** Vorstoß in Metern während der aktiven Phase */ lunge?: number;
   /** Blickrichtung während windup nachführen (Rad/s) */ turn?: number;
   /** So lange vor dem Treffer bleibt die nachgeführte Richtung stehen (Sekunden) */ lock?: () => number;
-  /** Einsatzreichweite für KI und Autoziel */ range: number;
+  /** Einsatzreichweite für KI und Autoziel */ range: number; /** Geschosse fächern so weit zur Seite auf (rad) */ fan?: number;
   aim: 'direction' | 'point' | 'target' | 'self';
   /** Warnfläche während windup (Gegner). Standard: Form des ersten Treffers */ telegraph?: Shape | null;
   /** nicht parierbar / nicht blockbar (rote Warnung) */ unblockable?: boolean;

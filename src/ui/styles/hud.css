@@ -107,7 +107,7 @@
 .medal.poor .m-ic{opacity:.34}.medal.poor .m-plate{border-style:dashed;border-color:var(--energy)}
 .gem.poor .m-plate{border-color:var(--edge)}.gem.poor .m-n{background:var(--faint)}
 .medal.sealed .m-ic{opacity:.25}.medal.sealed .m-plate{border-color:var(--blood)}
-.dial-box.calm .medal:not(.potion) .m-ic,.dial-box.calm .ult-ic{opacity:.3}
+.dial-box.calm .medal .m-ic,.dial-box.calm .ult-ic{opacity:.3}.dial-box.calm.armed .m-heavy .m-ic{opacity:1}
 .medal.none .m-ic,.medal.none .m-n{visibility:hidden}.medal.none .m-plate{border-style:dotted;border-color:var(--edge)}.medal.none{opacity:.6}
 .medal.pressed .m-plate{border-color:var(--gold);background-color:#2a2233}
 .medal.urgent .m-plate{border-color:var(--blood);animation:urgent 1s ease-in-out infinite alternate}
@@ -327,6 +327,10 @@
 .wt-text{min-width:0}.wt h2{font-size:1.4rem;line-height:1.1;color:var(--mist)}.wt p{font-size:1.05rem;line-height:1.2;color:var(--mist);text-wrap:balance}.wt .wt-who{color:var(--moon)}.wt-who b{color:var(--c)}
 .wt-next{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 1rem;color:var(--moon);background:var(--void);border:1px solid var(--fine);font:700 1rem/1.1 var(--text)}
 @media(hover:hover){.wt-next:hover{color:var(--gold);border-color:var(--gold)}}
+/* Lesen des Holzschilds: Ein Tipp irgendwohin führt zurück */
+.reading{position:absolute;inset:0;z-index:5;display:none;width:100%;padding:0;background:none;border:0;cursor:inherit;-webkit-tap-highlight-color:transparent}.reading.on{display:block;animation:soft-in .5s .9s ease-out both}
+.reading span{position:absolute;right:calc(var(--sr) + 1rem);bottom:calc(var(--sb) + 1rem);display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 1.1rem;color:var(--moon);background:var(--void);border:1px solid var(--fine);font:700 1rem/1.1 var(--text)}
+@media(orientation:portrait){.reading span{right:50%;transform:translateX(50%);bottom:calc(var(--sb) + 3.5rem)}}
 /* Beim Streicheln gehört das Bild den Katern; Stick und Tasten bleiben bedienbar */
 :is(.hud,.touch-layer){transition:opacity .35s}#ui.petting :is(.hud,.touch-layer){opacity:0}
 .hud.dead :is(.dial-box,.aim,.prompt){visibility:hidden}.hud.dead .vitals{opacity:.45}.hud.cinema .wt{opacity:0}#ui.hud-dead .touch-layer{visibility:hidden}

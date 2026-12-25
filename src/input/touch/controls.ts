@@ -6,7 +6,7 @@ import { BTN, type Actor } from '../../contracts/sim';
 import { Abilities } from '../../sim/registry';
 import { DODGE } from '../../sim/combat/actions';
 import { nearestInteractable } from '../../sim/world/interactables';
-import { calmed } from '../../sim/world/cats';
+import { handsAt } from '../../sim/world/peace';
 import { h, setClass, setStyle } from '../../ui/core/dom';
 import { readParty, type Member } from '../../ui/core/party';
 import type { Deck } from '../deck';
@@ -141,7 +141,7 @@ export class TouchControls {
     if (!still) {
       this.drawn = now; this.kit = kit; for (const k in CAST_BIT) { const id = k as Cast; ab[id] = abilityIn(kit, id); b[id].ability(me, ab[id], !kit && id !== 'special'); }
       b.attack.glyph(kit?.weapon ?? 'physical'); b.potion.count(String(me.potions)); b.potion.dim(me.potions <= 0); b.dodge.dim(me.stamina < DODGE.stamina * 0.6); b.guard.press(me.guarding || !!this.pressOf(b.guard));
-      const calm = calmed(g.state, me.x, me.z); for (const k in b) if (k !== 'potion') b[k as keyof typeof b].calm(calm); // bei den Katern ruht alles
+      const home = handsAt(g.state, me.x, me.z); for (const k in b) b[k as keyof typeof b].calm(!!home && k !== 'dodge' && !(home === 'weapon' && k === 'attack')); // in der Zuflucht ruht, was dort nicht geht
     }
     let aim: Press | null = null, attack: Press | null = null;
     for (const p of this.presses.values()) {

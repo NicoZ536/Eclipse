@@ -11,7 +11,7 @@ import numpy as np
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'public', 'audio', 'sfx')
 SR, LEAD, TAIL, PEAK = 48000, 0.05, 0.15, -3.0
 SINGLE = {'cat_meow_kuschel_1': 'kuschel_miau_01', 'cat_meow_kuschel_2': 'kuschel_miau_02', 'cat_meow_kuschel_3': 'kuschel_miau_03', 'cat_meow_gizmo_1': 'gizmo_miau_01', 'cat_meow_gizmo_2': 'gizmo_miau_02',
-          'cat_mew_gizmo_1': 'gizmo_miau_03', 'cat_hum_kuschel_1': 'kuschel_schnurren_kurz', 'cat_hum_gizmo_1': 'gizmo_schnurren_kurz'}
+          'cat_mew_gizmo_1': 'gizmo_miau_03'}
 # `_small`: hellere Fassung für kleine Lautsprecher, die unter 200 Hz kaum etwas wiedergeben
 LOOP = {'cat_purr_kuschel_1': 'kuschel_schnurren_loop', 'cat_purr_kuschel_small_1': 'kuschel_schnurren_loop_heller', 'cat_purr_gizmo_1': 'gizmo_schnurren_loop_natur'}
 
