@@ -3,7 +3,8 @@
  * die Räume tragen hier dieselben Zeichen. Was überall gilt, macht der Bausatz: In jedem Kampf- und Zielraum gibt es Tücher oder Läden zum Öffnen (docs/MORGENLAND.md).
  */
 import type { PropKind } from '../../../../contracts/ids';
-import { dist } from '../../../../core/math';
+import { exact } from '../../../../core/exact';
+import { TAU, dist } from '../../../../core/math';
 import { GROUND, SOLID, sdCircle, type MapCanvas } from '../canvas';
 import { jammed, propSpot, thingSpot } from '../outline';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
@@ -49,6 +50,16 @@ function open(m: ValeRoom, x: RoomCtx) {
 }
 /** Zuletzt: Was flach unter einem Tuch, an einem Ziel oder neben einem Laden liegt und hineinragt, entfällt */
 function untangle(c: MapCanvas) { const things = c.interactables.flatMap((i) => (i.kind === 'breakable' ? [] : thingSpot(i) ?? [])); c.removeProps((p) => { if (p.hidden || p.collide > 0) return false; const s = propSpot(p); return !!s && things.some((o) => jammed(o, s)); }); }
+/** Attrappen, die in einem kleinen Raum an ein Tuch oder ans Ziel stoßen, rücken ein Stück zur Seite, samt ihrem unsichtbaren Körper */
+function loosen(c: MapCanvas) {
+  const things = c.interactables.filter((i) => i.kind !== 'breakable');
+  for (const i of things) {
+    if (i.kind !== 'beat' || i.data.role !== 'decoy') continue; const others = things.flatMap((o) => (o === i ? [] : thingSpot(o) ?? [])), stuck = () => { const s = thingSpot(i); return !!s && others.some((o) => jammed(o, s)); }; if (!stuck()) continue;
+    const x = i.x, z = i.z, body = c.props.find((p) => p.hidden && p.x === x && p.z === z);
+    for (let k = 0; k < 48; k++) { const a = (k % 8) * (TAU / 8), r = 0.3 * (1 + Math.floor(k / 8)); i.x = x + exact.sin(a) * r; i.z = z + exact.cos(a) * r; if (!stuck() && c.clear(i.x, i.z, 0.6, { lane: true })) break; i.x = x; i.z = z; }
+    if (body) { body.x = i.x; body.z = i.z; }
+  }
+}
 export function vale(l: ValeLook, whole: RegionGen, prepare: Prepare): RegionGen {
   const floor = l.floor ?? whole.ground, fitted = new Map<string, RoomModule>();
   for (const [k, m] of Object.entries(l.rooms)) fitted.set(k, { ...m, shape: (x) => { open(m, x); } });
@@ -59,7 +70,7 @@ export function vale(l: ValeLook, whole: RegionGen, prepare: Prepare): RegionGen
       prepare(c, p, stream(c, l.brooks ?? [], l.wide ?? 2), ways); calm(c);
     },
     room(c, r, x) { const s = r.slot === 'boss' ? undefined : l.shape?.[signOf(x.plan, r)] ?? l.shape?._; if (s) s(c, r, x, floor); else whole.room(c, r, x); },
-    finish(c, p) { l.finish?.(c, p); whole.finish(c, p); untangle(c); },
+    finish(c, p) { l.finish?.(c, p); whole.finish(c, p); loosen(c); untangle(c); },
   };
 }
 export { BACK, SOLID, sdBox, sdCircle, sdEllipse } from '../canvas';
