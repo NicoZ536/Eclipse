@@ -46,7 +46,7 @@ Innerhalb einer Reihe ist die Wahl frei. Der zwölfte Zettel hängt von Anfang a
 | Imke | An den Kettenflößen | Flut, Strudel, Kristalle | zieht rutschige Bahnen | **Ankerknoten:** Heilung je geräumtem Raum |
 | Bodo | An der alten Zugstrecke | Loren, Zugkette, Steinschlag | peitscht mit beiden Ketten | **Offene Schelle:** mehr Rüstung |
 | Selma | Auf den Wachtürmen | Späher, Fallgitter, Steinschlag | schießt im Laufen, streut Krähenfüße | **Fernrohrlinse:** mehr kritische Treffer |
-| Veit | Im alten Lazarett | Krüge, Nester, Sporen | verbindet sich, bis man ihn trifft | **Leere Flasche:** ein Trank mehr |
+| Veit | Im alten Lazarett | Krüge, Arzneiregale, Sporen | verbindet sich, bis man ihn trifft | **Leere Flasche:** ein Trank mehr |
 | Hanno | Im Spiegelflügel | echter Bote, Schleier, Spiegel | wirft Scherben und Trugbilder | **Halbe Maske:** kürzere Abklingzeiten |
 | Ottmar | In den vollen Vorratskellern | Feuerschalen, Aufzug, Fässer | verliert Würste (heilen) und Kisten | **Vierter Pelz:** mehr Leben |
 | Jorid | Am Waldrand, wo die Kette lag | Stein, Winde, Feldwebel | – | – |
@@ -60,4 +60,34 @@ Die Stücke gelten nur auf Jagden und nur für den, der das Glied hat. Gespeiche
 - **Kasimir** und die Wüste nennt Jorid nur, wenn Etappe 4 eingeschaltet ist. Sonst endet das Kapitel mit dem geräumten letzten Lager.
 - **Alte Stände:** Glieder, Merker und Wahl am Brett bleiben gültig. Wer Jorids letztes Gespräch schon hatte, behält den Weg in die Wüste und kann den letzten Zettel trotzdem noch gehen.
 - **Dazukommen** geht bis zum Lager und wieder, sobald der Hauptmann im Versteck wartet. Während Kampf und Flucht nicht.
+
+## Gemessen
+Vier Helden, die alle Kapitel, die Frostkrone und die Türen gespielt haben (je Klasse einer, Level 28). Der Laufbot spielt mit der Übung eines durchschnittlichen Menschen; die Minuten rechnet `tests/human.ts` auf einen Menschen um.
+
+| Jagd | Mittel (min) | kürzester bis längster Lauf |
+|---|---:|---|
+| Rurik | 9,1 | 6,6 bis 10,6 |
+| Gerlind | 7,4 | 5,5 bis 8,8 |
+| Baldur | 8,4 | 5,4 bis 10,4 |
+| Alma | 9,8 | 8,9 bis 11,3 |
+| Tjark | 9,6 | 6,9 bis 12,1 |
+| Imke | 7,9 | 6,7 bis 9,1 |
+| Bodo | 9,5 | 8,3 bis 10,5 |
+| Selma | 9,2 | 6,3 bis 12,0 |
+| Veit | 9,3 | 7,1 bis 11,1 |
+| Hanno | 9,7 | 8,5 bis 10,9 |
+| Ottmar | 9,5 | 7,9 bis 11,1 |
+| Jorid | 8,4 | 6,0 bis 10,1 |
+
+- **Kapitel:** 2,6 Stunden im Mittel (2,2 bis 2,9), mit 4 Minuten Zuflucht je Lauf wie bei der Frostkrone. Am schnellsten ist der Schattenläufer, am längsten braucht der Wächter.
+- **Niederlagen:** 1 von 48 Läufen (Schattenläufer, letzter Zettel), 2 Stürze.
+- **Wege:** 184 bis 265 m vom Start bis ins Versteck, vorher 211 bis 579 m.
+
+Nachmessen: `VITE_ETAPPEN=3 node e2e/jagdkurve.mjs <ordner>` erzeugt die Helden, `SAVE=<datei> npx vite-node tests/hunts.play.ts` misst je Jagd.
+
+## Geprüft
+- **Allein:** jede Jagd vom Bot zu Ende gespielt, dazu Gruppen zu zweit, dritt und viert (`tests/world.hunts.play.test.ts`).
+- **Im Browser:** das ganze Kapitel vom Brett bis zu Jorids letztem Gespräch, hoch (393x852) und quer (852x393), mit Neuladen (`e2e/kapitellauf.mjs --kapitel jagdbrett`). Quer in zwei Teilen, weil der erste Durchgang einen alten Fehler fand: Setzte man den Finger auf eine Zeichnung, ließ sich die Zettelwand nicht rollen. Behoben in `src/input/pageguard.ts`.
+- **Bilder:** alle 78 Räume und die Fenster angesehen.
+- **Umzug:** Spuren, Versteck und Wunden bleiben erhalten (`tests/hunts.move.test.ts`).
 

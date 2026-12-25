@@ -10,7 +10,7 @@ import { defineBoss, stalk } from './core';
 /** So lange krümmt er sich, wenn alle drei hin sind */ export const SICK = 5;
 /** Umkreis, in dem eine Flasche seinen Leuten hilft */ const REACH = 9;
 /** Nie über das Leben hinaus, mit dem er ins Versteck kam */ const cap = (a: Actor) => a.stats.maxHp * ((a.boss?.phase ?? 1) > 1 ? 0.55 : 1);
-const mend = (w: World, a: Actor, share: number) => { const v = Math.min(a.stats.maxHp * share, cap(a) - a.hp); if (v > 0) w.heal(null, a, v); };
+/** Auf einer Jagd hat er mehr Leben (`stout`), seine Flaschen heilen deshalb nicht mehr: Sonst käme niemand dagegen an */ const mend = (w: World, a: Actor, share: number) => { const v = Math.min((a.stats.maxHp / (a.mem.stout ?? 1)) * share, cap(a) - a.hp); if (v > 0) w.heal(null, a, v); };
 const clear = (w: World, a: Actor) => { for (const id of (a.mem.flasks ?? []) as number[]) takeBack(w, id, 'flask_empty'); a.mem.flasks = []; };
 
 defineBoss({

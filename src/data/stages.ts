@@ -2,7 +2,7 @@
  * Stellschrauben der nachgelieferten Etappen (docs/INHALTE.md): Level, Preise und Belohnungen an einer Stelle,
  * damit sie sich verschieben lassen, wenn sich die Länge des Hauptspiels ändert. Gegnerwerte wachsen von selbst mit dem Level des Gebiets.
  */
-import type { RegionId, ResourceId } from '../contracts/ids';
+import type { CaptainId, RegionId, ResourceId } from '../contracts/ids';
 import { pace } from './pace';
 type Price = Partial<Record<ResourceId, number>>;
 
@@ -96,10 +96,10 @@ export const DOOR = {
 
 /** E3 · Das Jagdbrett */
 export const HUNT = {
-  /** Level über dem Mittel der Helden, nie unter dem Gebiet */ above: 0, /** Mehr Leben als im Kampfblatt: Sonst fällt ein Hauptmann gegen erspielte Helden, bevor man seine Gewohnheit sieht. Höheres Level statt mehr Leben überfordert Helden mit schwacher Ausrüstung */ tough: 2.6, /** So viel härter schlägt er zu */ fist: 1.2,
+  /** Level über dem Mittel der Helden, nie unter dem Gebiet */ above: 0, /** Mehr Leben als im Kampfblatt: Sonst fällt ein Hauptmann gegen erspielte Helden, bevor man seine Gewohnheit sieht. Höheres Level statt mehr Leben überfordert Helden mit schwacher Ausrüstung */ tough: 2.9, /** Wer sich schneller besiegen lässt, hält mehr aus und umgekehrt: So dauern alle Jagden ähnlich lang */ each: { cap_banner: 1.5, cap_shield: 1.2, cap_houndmaster: 1.1, cap_surgeon: 0.9, cap_twins: 0.75, cap_drummer: 0.75, cap_watcher: 0.9 } as Partial<Record<CaptainId, number>>, /** So viel härter schlägt er zu */ fist: 1.2,
   /** Im Versteck gibt es kein Zurück mehr: so viel zäher kämpft er dort, bei gleichem Anteil an Leben */ last: 1.35,
   /** So viel Leben verliert ein Hauptmann vorab je gelesener Spur: Man weiß, wie er kämpft */ insight: 0.06,
-  /** Jagden im eigenen Abschnitt: Leben und Schaden der Soldaten unterwegs (ersetzt die Zuschläge der Gebiete), Anteil der üblichen Erfahrung */ grit: { hp: 3.2, power: 1.8, xp: 0.3 },
+  /** Jagden im eigenen Abschnitt: Leben und Schaden der Soldaten unterwegs (ersetzt die Zuschläge der Gebiete), Anteil der üblichen Erfahrung */ grit: { hp: 4, power: 1.8, xp: 0.3 },
   xp: 150, /** Glieder, ab denen Jorid weitere Hauptleute zeichnet und schwerere Aufträge aushängen */ tiers: [0, 3, 6],
   /** Lohn fürs erste Mal; jede Wiederholung bringt `again` davon */ link: { gold: 600, essence: 60, shards: 6 } as Price, again: 0.5,
   jobs: [{ gold: 350, essence: 40 }, { gold: 600, essence: 70, shards: 4 }, { gold: 900, essence: 110, shards: 9 }] as Price[],

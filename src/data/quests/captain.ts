@@ -86,7 +86,7 @@ addQuest('captain', {
   aim(w) {
     const q = questOf(w), m = memo(w), a = w.actor(m.captain), rooms = markRooms(w), name = defOf(w).name.split(',')[0]!, t = textOf(w);
     if (a && !a.dead && (!m.leg || m.leg === 'last')) return { text: `Bezwingt: ${name}`, at: { x: a.x, z: a.z } }; if (m.leg && m.leg !== 'wait') return { text: `Hinterher! ${name} flieht`, ...(a ? { at: { x: a.x, z: a.z } } : { rooms: [rooms[2]!.id] }) };
-    if (m.leg) return { text: t?.then ?? `Stellt ${name}`, rooms: [rooms[2]!.id] }; if (!q.marks[0]!.done) return { text: t?.goal ?? 'Sucht die Spur', ...(w.mem.here === rooms[0]!.id ? { at: q.marks[0]! } : { rooms: [rooms[0]!.id] }) };
+    if (m.leg) return { text: t?.then ?? `Stellt ${name}`, rooms: [rooms[2]!.id] }; if (!q.marks[0]!.done) return { text: beatAt(w, 0)?.phase === 'done' ? 'Lest die Spur' : t?.goal ?? 'Sucht die Spur', ...(w.mem.here === rooms[0]!.id ? { at: q.marks[0]! } : { rooms: [rooms[0]!.id] }) };
     const second = w.state.interactables.find((i) => i.kind === 'hunt_track' && i.state === 0); if (second && w.mem.here !== rooms[1]!.id) return w.mem.here === second.roomId ? { text: 'Lest die zweite Spur', at: { x: second.x, z: second.z } } : { text: 'Folgt der Spur', rooms: [second.roomId] };
     return { text: 'Stürmt das Lager', rooms: [rooms[1]!.id] };
   },
@@ -111,7 +111,7 @@ function read(w: World, k: 0 | 1, i: { x: number; z: number }) {
 // ------------------------------------------------------------ Kämpfe
 /** Ohne Zuschlag des Gebiets: Hauptleute haben ihre eigene Härte (`HUNT.grit`, sim/world/director) */
 function tough(w: World, a: Actor, readTracks: number) {
-  const hp = DIFFICULTY[w.state.spec.difficulty].hp, nose = anyone(w, 'cap_houndmaster') ? 2 : 1; a.stats.maxHp = Math.round(a.stats.maxHp * Math.max(1, (HUNT.tough * hp) / Math.max(hp, GUARD_FLOOR.hp))); a.hp = Math.round(a.stats.maxHp * (1 - HUNT.insight * nose * readTracks)); a.mem.insight = readTracks;
+  const hp = DIFFICULTY[w.state.spec.difficulty].hp, nose = anyone(w, 'cap_houndmaster') ? 2 : 1, more = Math.max(1, (HUNT.tough * (HUNT.each[a.defId as CaptainId] ?? 1) * hp) / Math.max(hp, GUARD_FLOOR.hp)); a.stats.maxHp = Math.round(a.stats.maxHp * more); a.mem.stout = more; a.hp = Math.round(a.stats.maxHp * (1 - HUNT.insight * nose * readTracks)); a.mem.insight = readTracks;
 }
 /** Erster Kampf im Lager. Fällt er schon hier auf einen Schlag, ist die Jagd ebenso gewonnen. */
 function stage(w: World, m: Hunt, r: MapRoom) {
