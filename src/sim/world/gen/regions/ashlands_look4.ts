@@ -28,7 +28,7 @@ const press = set([G.wood, 3], ['gearwork', 0, -1.9, 0, 0.9], ['bath_tub', -2.4,
 // Irrgarten
 /** Dichte Hecke im Raster der Karte um den ganzen Platz, dazu ein Winkel in jeder hinteren Ecke; Wege und Ziele hält die Karte selbst frei */
 const hedge = (x: RoomCtx, inset: number) => {
-  const c = x.c, m = x.room, r = m.r - inset, n = Math.round(r / 0.95), bush = (dx: number, dz: number) => c.prop('thorns', m.x + dx, m.z + dz, { scale: c.rng.range(1.25, 1.5) });
+  const c = x.c, m = x.room, r = m.r - inset, n = Math.round(r / 0.95), bush = (dx: number, dz: number) => c.prop('thorns', m.x + dx, m.z + dz, { scale: c.rng.range(1.2, 1.4) });
   for (let i = -n; i <= n; i++) { const t = (i / n) * r; for (const k of [-1, 1]) { bush(t, k * r); if (Math.abs(i) < n) bush(k * r, t); } }
   if (m.r > 11) for (const [kx, kz] of [[-1, 1], [1, -1]] as const) for (let i = 0; i < 4; i++) { bush(kx * (r - 3.4 - i * 1.7), kz * (r - 3.4)); if (i) bush(kx * (r - 3.4), kz * (r - 3.4 - i * 1.7)); }
 };

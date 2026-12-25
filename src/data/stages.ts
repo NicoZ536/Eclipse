@@ -53,7 +53,7 @@ export const QUEST_GRIT: Partial<Record<RegionId, { xp: number; hp: number }>> =
  * Freie Expeditionen, Türen und Jagden: so viel der üblichen Erfahrung bekommt, wer das Herz der Eclipse schon besiegt hat, in alten (`old`) und in neuen Gebieten (`fresh`).
  * Seit die Kapitel länger sind, kommt ein Held mit Level 28 statt 23 dort an; gemessen stand er sonst schon nach den Jagden auf Level 30. Ohne Etappen bleibt alles beim Alten.
  */
-export const LATE_XP = { old: 0.05, fresh: 0.18 };
+export const LATE_XP = { old: 0.045, fresh: 0.15 };
 /** Wärter und Hauptleute stehen in alten Gebieten, sind aber für Helden nach der Frostkrone gemacht: Auf keinem Grad halten sie weniger aus als so viel. Ab Albtraum ist der Grad selbst härter. */
 export const GUARD_FLOOR = { hp: 1.5, power: 1.5 };
 /** Nach einer Niederlage in einem dieser Gebiete bleibt bis zum nächsten Sieg dort nur dieser Teil der zusätzlichen Härte. Meta setzt den Merker, er wird nie gespeichert. */

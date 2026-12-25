@@ -13,8 +13,8 @@ import { battle, fighting, say, troops } from './kit';
 addBeat('clues', {
   calm: true, call: 'Nur eines ist echt! Folgt der Spur am Boden.',
   place(p) {
-    if (p.hunt) return; const t = p.s.c.interactables.find((i) => i.kind === 'quest' && i.data.n === p.n), look = p.opts.look ?? t?.data.look ?? p.looks.decoy;
-    spots(p, Math.min(4, p.opts.count ?? 3), { from: 0.45, to: 0.76, gap: 4 }).forEach((at, k) => beatThing(p, 'decoy', at, { look, k, prompt: p.opts.prompt ?? 'Untersuchen', hold: 1, body: true, scale: t?.data.scale }));
+    if (p.hunt) return; const t = p.s.c.interactables.find((i) => i.kind === 'quest' && i.data.n === p.n), look = p.opts.look ?? t?.data.look ?? p.looks.decoy, /* große Wurzeln brauchen mehr Abstand */ apart = Math.max(4, (t?.data.scale ?? 1) * 2.5);
+    spots(p, Math.min(4, p.opts.count ?? 3), { from: 0.45, to: 0.76, gap: apart, mark: apart }).forEach((at, k) => beatThing(p, 'decoy', at, { look, k, prompt: p.opts.prompt ?? 'Untersuchen', hold: 1, body: true, scale: t?.data.scale }));
     // Die Spur kommt vom Eingang her und endet genau am echten Ziel
     const s = p.s, gate = p.entry, side = s.rng.chance(0.5) ? 1 : -1, mid = { x: (gate.x + s.x) / 2 + (s.z - gate.z) * 0.18 * side, z: (gate.z + s.z) / 2 - (s.x - gate.x) * 0.18 * side }; trail(p, [gate, mid, s.w(0, 1.5)], 'steps');
   },
