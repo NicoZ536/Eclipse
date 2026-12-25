@@ -1,5 +1,6 @@
 /** Gezeichnete Modelle als gefüllte Würfel: Grundlage der Umrisstabelle (tools/outlines.ts) und der Messung (tests/overlap.kit.ts). */
 import * as THREE from 'three';
+import { stageInfo } from '../src/render/geo/stages';
 
 /** Kante eines Würfels, Höhe eines Bandes und Unterkante des untersten, im Maß des Modells */
 export const C = 0.1, BAND = 0.15, FLOOR = -0.6;
@@ -27,7 +28,7 @@ export function solidOf(g: THREE.BufferGeometry): Solid {
 /** Fasst die gezeichneten Teile eines Objekts zusammen, bezogen auf seinen Standort; Lichtschein zählt nicht */
 export function weld(root: THREE.Object3D): THREE.BufferGeometry | null {
   const pos: number[] = [], idx: number[] = [], inv = new THREE.Matrix4(), v = new THREE.Vector3(); root.updateMatrixWorld(true); inv.copy(root.matrixWorld).invert();
-  root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.visible || (m.material as THREE.Material).type === 'ShaderMaterial' || !m.geometry.index) return; const at = pos.length / 3, p = m.geometry.attributes.position!, M = inv.clone().multiply(m.matrixWorld); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); pos.push(v.x, v.y, v.z); } for (const i of m.geometry.index.array) idx.push(at + i); });
+  root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.visible || (m.material as THREE.Material).type === 'ShaderMaterial' || !m.geometry.index) return; const at = pos.length / 3, p = m.geometry.attributes.position!, M = inv.clone().multiply(m.matrixWorld); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); pos.push(v.x, v.y, v.z); } const near = stageInfo(m.geometry), all = m.geometry.index.array; /* Detailstufen: nur die feinste Dreiecksliste */ for (const i of near ? all.subarray(0, near.count[0]! + near.under[0]!) : all) idx.push(at + i); });
   if (!idx.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
 }
 /** Platz eines Menschen */
