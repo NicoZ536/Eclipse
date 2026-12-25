@@ -18,7 +18,7 @@ export const MISTSEA: Site[] = [
     nodes: { S: ['start', 28, 134, 10], A: ['key', 66, 116, 13], B: ['fight', 54, 74, 11], K: ['side', 22, 50, 8.5], C: ['key', 92, 52, 13], D: ['fight', 132, 78, 11], E: ['key', 140, 34, 15] } }),
   // Mit dem Boot an zwei Glockenfelsen vorbei, dann über das Watt hinauf zu Gesches Turm und auf der anderen Seite hinaus
   draw('sea_bells', { place: 'An den Glockenfelsen', w: 174, h: 142, start: 'S', marks: 'A C E', end: 'X', links: 'S=A A=C C-D D-E E-X',
-    nodes: { S: ['start', 24, 26, 10], A: ['key', 68, 42, 12], C: ['key', 58, 94, 13], D: ['fight', 96, 114, 11], E: ['key', 138, 100, 16], X: ['fight', 146, 52, 12] } }),
+    nodes: { S: ['start', 24, 26, 10], A: ['key', 68, 42, 12], C: ['key', 58, 94, 13], D: ['fight', 96, 114, 11], E: ['key', 138, 102, 16], X: ['fight', 134, 36, 12] } }),
   // Im Priel zwischen den Wracks entlang: Das Boot fährt mit
   draw('sea_keel', { place: 'Zwischen den tausend Planken', w: 176, h: 146, start: 'S', marks: 'A C E', end: 'X', links: 'S-A A-B B-C C-D D-E E-X',
     nodes: { S: ['start', 20, 100, 10], A: ['key', 56, 86, 13], B: ['fight', 74, 48, 11], C: ['key', 116, 34, 13], D: ['camp', 150, 64, 9.5], E: ['key', 130, 102, 13], X: ['fight', 86, 120, 15] } }),
@@ -46,7 +46,7 @@ export const MISTSEA: Site[] = [
     nodes: { S: ['start', 22, 66, 10], A: ['key', 58, 30, 12], C: ['key', 106, 28, 12], E: ['key', 146, 62, 12], X: ['fight', 122, 112, 14] } }),
   // Von Licht zu Licht durch dichten Nebel, dann zu Fuß durch die Dünen
   draw('sea_lures', { place: 'Bei den falschen Lichtern', w: 156, h: 176, start: 'S', marks: 'A C E', end: 'X', links: 'S=A A=C C=E E-X',
-    nodes: { S: ['start', 60, 152, 10], A: ['key', 26, 114, 12], C: ['key', 34, 62, 12], E: ['key', 80, 42, 13], X: ['fight', 122, 56, 13] } }),
+    nodes: { S: ['start', 60, 152, 10], A: ['key', 26, 114, 12], C: ['key', 34, 62, 12], E: ['key', 80, 42, 13], X: ['fight', 112, 98, 13] } }),
   // Der Bernsteinstrand
   draw('sea_amber', { place: 'Am Bernsteinstrand', w: 170, h: 144, start: 'S', marks: 'A C E', end: 'X', links: 'S-A A-B B-C C-E E-X',
     nodes: { S: ['start', 148, 30, 10], A: ['key', 110, 24, 13], B: ['camp', 74, 44, 9.5], C: ['key', 34, 36, 13], E: ['key', 40, 78, 13], X: ['fight', 82, 106, 14] } }),
