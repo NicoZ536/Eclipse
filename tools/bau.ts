@@ -43,10 +43,11 @@ export function makerAtHand(): Plugin {
  * Fragt der Kartenbau doch einmal danach, wirft das: Der Helfer gilt dann als ausgefallen, und der Browser baut die Karte selbst, statt still eine andere zu liefern als der Server.
  */
 export function withoutTalks(): Plugin {
+  /** Gespräche, Ankunftssätze und Schlussworte selbst */ const TALK = /\/src\/sim\/world\/talk\.ts$/;
   /** Was ein Auftrag nur erzählt (data/chapters): Karten kennen davon weder Anlass noch Ansagen. Der Test vergleicht jede Karte mit der des Servers. */
   return {
     name: 'helfer-ohne-gespraeche', apply: 'build', enforce: 'pre',
-    load(id) { if (/\/src\/data\/hunts\/flights\.ts$/.test(id)) return 'export const FLIGHTS = {};'; return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : null; },
+    load(id) { if (/\/src\/data\/hunts\/flights\.ts$/.test(id)) return 'export const FLIGHTS = {};'; return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : TALK.test(id) ? "const none = () => { throw new Error('Im Helfer spricht niemand (tools/bau.ts, withoutTalks)'); };\nexport const openTalk = none, hasNews = none, openVision = none, readLore = none, ownArrival = none, arrivalLine = none, endingFor = none, tellsAfter = none, sceneAfter = none;" : null; },
     /** Auch was Bewohner zu einem Auftrag sagen, liest der Kartenbau nie: Grund, Ziel, Auftragszeilen, Meldungen, Zurufe. Knopfbeschriftungen bleiben, sie stehen auf der Karte. */
     transform(code, id) { return /\/src\/data\/chapters\/\w+\.ts$/.test(id) ? { code: code.replace(SAID, "$1''").replace(SAID_LISTS, '$1[]'), map: null } : null; },
   };
@@ -72,6 +73,26 @@ export function withoutTales(): Plugin {
         for (const k in o) if (k !== 'type') walk(o[k]);
       };
       walk(this.parse(code)); if (!cuts.length) return null; let out = '', at = 0; for (const [a, b] of cuts.sort((x, y) => x[0] - y[0])) { out += `${code.slice(at, a)}''`; at = b; } return { code: out + code.slice(at), map: null };
+    },
+  };
+}
+
+/**
+ * Was Aufträge und Abläufe erst im Lauf tun (`data/quests`), braucht der Kartenbau nicht: Er ruft davon nur auf, was Dinge aufstellt. Die übrigen Felder der Anmeldungen werden leer, damit fällt weg, was nur sie benutzen.
+ * Neue Felder bleiben von selbst stehen. Dass die Karten gleich bleiben, prüft `tests/laden.test.ts` am gebauten Helfer.
+ */
+export function withoutRuns(): Plugin {
+  const RUNS: Record<string, Set<string>> = { addBeat: new Set(['start', 'update', 'open', 'after', 'aim', 'can', 'use', 'end', 'resume', 'help']), addQuest: new Set(['update', 'note', 'resume', 'aim']) };
+  type Node = { type: string; start: number; end: number; [k: string]: unknown };
+  return {
+    name: 'helfer-ohne-ablaeufe', apply: 'build', enforce: 'post',
+    transform(code, id) {
+      if (!/\/src\/data\/quests\/.*\.ts$/.test(id)) return null; const cuts: [number, number, string][] = [];
+      for (const line of this.parse(code).body as unknown as Node[]) {
+        const call = line.type === 'ExpressionStatement' ? line.expression as Node : null, drop = call?.type === 'CallExpression' ? RUNS[String((call.callee as Node).name)] : undefined, def = drop && (call!.arguments as Node[])[1]; if (!drop || def?.type !== 'ObjectExpression') continue;
+        for (const p of def.properties as Node[]) { const key = p.type === 'Property' && !p.computed ? String((p.key as Node).name) : ''; if (drop.has(key)) cuts.push([p.start, p.end, `${key}: void 0`]); }
+      }
+      if (!cuts.length) return null; let out = '', at = 0; for (const [a, b, text] of cuts) { out += code.slice(at, a) + text; at = b; } return { code: out + code.slice(at), map: null };
     },
   };
 }

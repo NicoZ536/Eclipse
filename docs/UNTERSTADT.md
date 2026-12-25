@@ -99,8 +99,8 @@ Fünf Abschnitte und Osric, dazu acht freie Aufträge unten, zwei Rückwege nach
 
 | Osric | geübt in |
 |---|---|
-| „Ruhe im Saal!“: stehen bleiben | Dreimal kurz, Fledermäuse in den Glocken (Stillhalten) |
-| Die Leute rennen ihn um, wenn die Glocke richtig hängt | Brot für hundert Jahre, Urgroßvaters Schlösser (Ansturm) |
+| „Ruhe im Saal!“: stehen bleiben | Dreimal kurz, Drei Türen quietschen, Fledermäuse in den Glocken (Stillhalten) |
+| Die Leute rennen ihn um, wenn die Glocke richtig hängt | Frisches Brot, Urgroßvaters Schlösser (Ansturm) |
 | Zwei Glocken zugleich | Fledermäuse in den Glocken und der Weg zu ihm |
 
 **Lager am Start:** Mit jedem Abschnitt kommt am Abstieg etwas dazu: Kerzen, Wenzels Aushang, Gretas Glocke, der gedeckte Tisch mit Greta, die Bank mit den Leuten. Nach Osric sind sie oben.
