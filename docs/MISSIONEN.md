@@ -355,7 +355,7 @@ Alle Gegner sind blind und hören jeden Schritt; Erde und Moos sind leise, Glock
 - `cellar_bell`: Der Dauerläuter läutet zum Essen, und seine Helfer setzen sich an den langen Tisch und warten.
 - `cellar_oven`: Greta wacht vom Brotgeruch auf und haut jeden mit dem Nudelholz um, der ihrem Ofen zu nah kommt.
 - `cellar_walk`: Auf der letzten Straße legen Verlorene ihre Waffen weg und reihen sich hinten in die Schlange ein.
-- `cellar_osric`: Runas Schlüssel dreht sich im Schloss, die Tür geht auf, und die Leute gehen an Osric vorbei, ohne ihm etwas zu tun.
+- `cellar_osric`: Hinter der Tür zählt Greta bis drei, sechzig Leute drücken sie auf, und dann gehen sie an Osric vorbei, ohne ihm etwas zu tun.
 - `cellar_seekers`: Die drei Schatzsucher graben mitten im Kampf los, und die Angreifer fallen in ihre Löcher.
 - `cellar_files`: Die Keksliste fällt vom Wagen, und alle Angreifer jagen den Verlorenen, der damals die Kekse gegessen hat.
 - `cellar_hinges`: Die frisch geölten Türen schwingen so leicht, dass sie im Luftzug aufschlagen und jeden umwerfen, der davorsteht.

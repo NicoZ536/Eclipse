@@ -1,4 +1,4 @@
-/** Abschluss der Unterstadt (Etappe 7). Bauplan: docs/UNTERSTADT.md, Abschnitt „Film“. Ohne Stimme: Die Untertitel erzählen allein, im Präsens. */
+/** Abschluss der Unterstadt (Etappe 7). Schauplatz: render/film/sets/cellar.ts. Ohne Stimme: Die Untertitel erzählen allein, im Präsens. */
 import type { UnderFilmId } from '../contracts/film';
 import type { CamPath } from './camera';
 import { cutList, steps } from './cuts';
@@ -8,8 +8,8 @@ import type { Script } from './script';
 const CLOSE: Script = {
   id: 'u_close', cuts: cutList([['u1', 1, 'cellar', 8.2], ['u2', 2, 'cellar', 7.4], ['u3', 3, 'cellar', 8]]), dur: 23.6, hold: 21.8, handover: 23.1, bars: 0.4, soft: 1.1, voice: [],
   captions: [
-    { from: 0.9, to: 3.5, text: 'Osric schließt die Kellertür auf.' }, { from: 3.6, to: 7.6, text: 'Hundert Jahre haben sie darauf gewartet. Keiner drängelt.' },
-    { from: 8.9, to: 11.8, text: 'Oben geht gerade die Sonne auf.' }, { from: 11.85, to: 15.2, text: 'Sie sehen sie nicht. Aber sie merken, dass es warm wird.' },
+    { from: 0.9, to: 3.5, text: 'Dann gehen beide Flügel der großen Tür auf.' }, { from: 3.6, to: 7.6, text: 'Hundert Jahre haben sie darauf gewartet. Keiner drängelt.' },
+    { from: 8.9, to: 11.8, text: 'Oben geht gerade die Sonne auf.' }, { from: 11.85, to: 15.2, text: 'Wer hundert Jahre im Keller war, bleibt da erst einmal stehen.' },
     { from: 16.4, to: 19.4, text: 'Osric traut sich als Letzter hinaus. Greta wartet auf ihn.' }, { from: 19.45, to: 22.5, text: 'Die Tür lassen sie offen.' },
   ],
   cues: [

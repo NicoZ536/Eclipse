@@ -38,7 +38,7 @@ const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   },
   ysolde: {
     talk: talk('talk_ysolde_under', after, {
-      a: { tone: 'surprised', text: 'Das ist Osrics Liste? Sechzig Namen, jeder in Schönschrift! Greta, die Bäckerin. Wenzel, der Ausrufer. Er hat keinen einzigen vergessen.', options: [['Er wollte, dass man sich an sie erinnert.', 'book'], ['Haben sie ihm verziehen?', 'forgive']] },
+      a: { tone: 'surprised', text: 'Das ist also Osrics Liste! Sechzig Namen, jeder in Schönschrift! Greta, die Bäckerin. Wenzel, der Ausrufer. Er hat keinen einzigen vergessen.', options: [['Er wollte, dass man sich an sie erinnert.', 'book'], ['Haben sie ihm verziehen?', 'forgive']] },
       forgive: { tone: 'think', text: 'Greta schreibt in ihrem Backbuch: „Wir sind ihm nicht böse.“ Er hat sich hundert Jahre lang vor Leuten gefürchtet, die nur nach Hause wollten.', options: [['Schreibst du das auf?', 'book']] },
       book: { tone: 'happy', text: 'Ich schreibe alle sechzig in mein Buch. Und wisst ihr was? Damit ist auch der zweite Band fertig! Auf der letzten Seite steht: „Jetzt fehlt niemand mehr.“', options: [['Herzlichen Glückwunsch, Ysolde!']] },
     }),

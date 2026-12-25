@@ -22,6 +22,7 @@ import { updateOrders } from './orders';
 import { arrivalLine, ownArrival, sceneAfter, tellsAfter } from './talk';
 import { sandPerks } from './sands';
 import { keepSeated, seatNesrin } from './lightEnd';
+import { cellarCamp, openCellar } from './underEnd';
 import { calls } from './calls';
 import { updateQuiet } from './quiet';
 import { initProlog, updateProlog } from './prolog';
@@ -94,7 +95,7 @@ function updateScenes(w: World, dt: number) {
   if ((w.mem.careT = (w.mem.careT ?? CARE) - dt) <= 0) { const mate = mateOf(w), p = w.state.run.phase === 'active' && mate && w.isAlive(mate) ? w.players.find((o) => w.isAlive(o) && o.potions > 0 && o.hp < o.stats.maxHp * 0.3) : undefined; w.mem.careT = p ? CARE : 1; if (p) { const l = COMPANION_LINES[mate!.defId as CompanionId].hurt; w.emit({ type: 'bark', actorId: mate!.id, text: l.text, tone: l.tone }); } }
   if (w.mem.lines?.length) { for (const l of w.mem.lines) if ((l.t -= dt) <= 0) w.emit({ type: 'bark', actorId: l.actorId, text: l.text, ...(l.voice ? { voice: l.voice } : {}), tone: l.tone }); w.mem.lines = w.mem.lines.filter((l: { t: number }) => l.t > 0); }
   keepSeated(w); if (w.mem.endingT > 0 && (w.mem.endingT -= dt) <= 0) { if (w.state.spec.regionId === 'lightsands') seatNesrin(w); for (const p of w.players) sceneAfter(w, p.id); }
-  calls(w, dt); sandPerks(w);
+  calls(w, dt); sandPerks(w); cellarCamp(w); openCellar(w, dt);
 }
 
 // ---------------------------------------------------------------- Räume

@@ -105,6 +105,11 @@ add('i_fire', 1, (k) => { k.sparks(6, 0, 0.6, 0, { r: 0.26, h: 1.7 }); k.smoke(0
 add('i_handbell', 1, (k) => {
   k.add(lathe([[0.2, 0], [0.205, 0.03], [0.15, 0.09], [0.125, 0.2], [0.09, 0.27], [0, 0.3]], 12), gold(k)); k.add(lathe([[0.035, 0.28], [0.05, 0.31], [0.03, 0.35], [0.045, 0.44], [0.05, 0.5], [0, 0.54]], 8), { c: '#7a5434', lo: '#432c1c' });
 });
+/** Frosch, eine Handbreit hoch, sitzt zum Sprung bereit (Unterstadt, Moos unter den Sohlen) */
+add('i_frog', 1, (k) => {
+  const skin = { c: '#7fae4a', lo: '#3f6a34' }, belly = { c: '#d8d69a', lo: '#97945a' }; k.add(rock(0.17, 0.12, 0.22, 3, 1).move(0, 0.13, 0), skin); k.add(rock(0.13, 0.08, 0.12, 5, 1).move(0, 0.1, 0.1), belly); k.add(rock(0.12, 0.09, 0.11, 4, 1).move(0, 0.22, 0.15), skin);
+  for (const g of [-1, 1]) { k.add(rock(0.045, 0.05, 0.045, 7, 1).move(g * 0.075, 0.31, 0.17), { c: '#f4e08a', lo: '#8a6a2a' }); k.add(tube([[g * 0.13, 0.12, -0.08], [g * 0.26, 0.17, 0.02], [g * 0.2, 0.03, 0.06], [g * 0.27, 0.02, 0.17]], [0.05, 0.045, 0.03, 0.025], 5), skin); k.add(tube([[g * 0.1, 0.12, 0.16], [g * 0.16, 0.02, 0.24]], [0.03, 0.022], 5), skin); }
+});
 /** Zugseil, ein Meter entlang +z; wird auf Länge gestreckt */
 add('i_rope', 1, (k) => { k.add(tube([[0, 0, 0], [0.012, -0.03, 0.3], [-0.01, -0.03, 0.7], [0, 0, 1]], [0.028], 5), { c: '#b8a478', lo: '#6a5838' }); });
 add('i_firebowl', 1, (k) => {

@@ -394,7 +394,7 @@ const VIGNETTES: Record<string, Vignette> = {
   // Gute Stube im Keller
   cellar_family: (s, n) => { s.paint(2.9, G.wood, 0.4, 0, -0.2); s.put('table', 2.3, -0.9, 0.3, { scale: 0.85, variant: 0 }); s.put(n === 1 ? 'child_bed' : 'bunk', -2.6, -1.5, 0.3, { scale: 0.95 }); s.put('stump', 1.6, 0.6, 0, { scale: 0.65 }); s.put('urn', -2.1, 0.5, 0, { scale: 0.8 }); },
   // Unter jeder Glocke liegt, was Fledermäuse so liegen lassen
-  cellar_bats: set([G.stone, 3], [['bones', 1.9, 0.9, 0.5, 0.7], ['bones', -2, 0.8, 1.6, 0.7], ['rubble', -2.8, -0.9, 0.3, 0.8], ['straw_mat', 2.9, -0.8, 0.4, 0.8]], ['lantern', -2.9, 0.2]),
+  cellar_bats: set([G.stone, 3], [['bones', 1.9, 0.9, 0.5, 0.7], ['bones', -2, 0.8, 1.6, 0.7], ['rubble', -2.8, -0.9, 0.3, 0.8]], ['lantern', -2.9, 0.2]),
   cellar_locks: set([G.tile, 2.9], [['gearwork', -2.8, -1.1, 0.4, 0.75], ['crate', 2.8, -0.9, 0.3, 0.85], ['table', 2.9, 0.3, 1.4, 0.8]], ['lantern', -2.3, 0.7]),
   // Rückwege
   cellar_moss: set([G.moss, 2.8], [['log', -2.2, -1.3, 0.3, 0.8, 1], ['fern', 1.9, -1.1], ['fern', -1.8, 0.8, 0.8], ['rock', 2.5, 0.1, 0.4, 0.9], ['mushroom_glow', -2.8, -0.2, 0, 0.8]]),

@@ -16,7 +16,7 @@ const T = THEMES.undercity, V = THEMES.valtheris;
 /** Die Treppe nach oben: beginnt vor der Tür, so viele Stufen, so tief und hoch */ const STEP = { from: -1.6, n: 14, d: 0.62, h: 0.2 };
 const climb = (z: number) => (z > STEP.from ? 0 : Math.min(STEP.n, (STEP.from - z) / STEP.d) * STEP.h);
 /** Wer wo wartet: x, z; der Letzte ist Greta. `kid` geht zwischen den Ersten */
-const CROWD: [who: string, x: number, z: number, lag: number][] = [['npc_woodcutter_cellar', -0.75, 2.3, 0], ['npc_kid_cellar', 0.05, 2.1, 0.1], ['npc_woodcutter_cellar1', 0.85, 2.5, 0.2], ['npc_woodcutter_cellar2', -1.5, 3.7, 1.1], ['npc_woodcutter_cellar', 0.2, 3.9, 1.3], ['npc_woodcutter_cellar1', 1.6, 4, 1.5], ['npc_woodcutter_cellar2', -0.6, 5.2, 2.3]];
+const CROWD: [who: string, x: number, z: number, lag: number][] = [['npc_woodcutter_cellar', -0.75, 2.3, 0], ['npc_kid_cellar', 0.05, 2.1, 0.1], ['npc_woodcutter_cellar1', 0.85, 2.5, 0.2], ['npc_woodcutter_cellar2', -1.5, 3.7, 1.1], ['npc_woodcutter_cellar', 0.2, 3.9, 1.3], ['npc_woodcutter_cellar1', 1.6, 4, 1.5], ['npc_greta', -0.6, 5.2, 2.3]];
 const PACE = 0.92;
 
 export class CellarSet extends SetBase {
@@ -42,7 +42,7 @@ export class CellarSet extends SetBase {
   }
   private *people(): Steps {
     for (const [i, [id, , , lag]] of CROWD.entries()) { this.folk.push(this.puppet(yield* named(id, 0.8), { soft: 0.5, gait: { stride: 0.8, swing: 0.5, sway: 0.7 }, pace: () => (this.away > lag ? PACE * smooth(lag, lag + 0.7, this.away) * (1 + 0.04 * Math.sin(i * 2.3)) : 0), play: (P, t) => { breathe(P, t + i * 1.7, 1, 0.3); const k = this.look; P[C.head]! += 0.22 - 0.42 * k * smooth(i * 0.12, 0.6 + i * 0.12, k * 1.8); P[C.head + 1]! += 0.12 * Math.sin(t * 0.6 + i * 2.1) * (1 - k * 0.6); P[C.head + 2]! += 0.1 * Math.sin(i * 5) * (1 - k); } } satisfies Role)); yield; }
-    this.osric = this.puppet(yield* named('councilman', 0.9), { soft: 0.3, scale: 1.18, play: (P, t) => { breathe(P, t, 1.2, 0.3); P[C.head]! += 0.34 - 0.2 * this.look; P[C.chest]! += 0.08; } });
+    this.osric = this.puppet(yield* named('npc_osric', 0.9), { soft: 0.3, scale: 1.02, play: (P, t) => { breathe(P, t, 1.2, 0.3); P[C.head]! += 0.34 - 0.2 * this.look; P[C.chest]! += 0.08; } });
   }
   enter(cut: string) {
     for (const p of this.cast) p.reset(); this.away = 0; this.look = 0; const up = cut === 'u2', last = cut === 'u3'; this.inside.visible = !up; this.outside.visible = up; this.osric.root.visible = !up;
