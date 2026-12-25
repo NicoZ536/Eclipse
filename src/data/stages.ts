@@ -48,7 +48,7 @@ export const GRIT: Partial<Record<RegionId, Grit>> = {
  * Kapitel nach dem Ende (docs/befunde/kapitel-frostkrone.md): fünfzehn Läufe statt zwei. Damit Level 30 trotzdem erst in den letzten Etappen kommt, bringt jeder Auftrag nur `xp` der üblichen Erfahrung; das gilt auch für seine Rückwege in alte Gebiete.
  * `hp` ersetzt dort den Zuschlag auf das Leben, den Aufträge der Kapitel 1 bis 5 haben (pace, `foeHp`): In diesen Gebieten steckt die Zähigkeit schon in `GRIT`.
  */
-export const QUEST_GRIT: Partial<Record<ChapterId, { xp: number; hp: number; /** `hp` auf den Rückwegen in alte Gebiete, wo kein `GRIT` hilft; fehlt = wie jeder Auftrag des Gebiets */ back?: number; /** Leben von Boss und Zwischenboss; fehlt = halber Zuschlag wie überall */ boss?: number }>> = { doors: { xp: 0.07, hp: 2 }, frostcrown: { xp: 0.08, hp: 1.2 }, lightsands: { xp: 0.05, hp: 1.2, back: 2, boss: 1.4 } };
+export const QUEST_GRIT: Partial<Record<ChapterId, { xp: number; hp: number; /** `hp` auf den Rückwegen in alte Gebiete, wo kein `GRIT` hilft; fehlt = wie jeder Auftrag des Gebiets */ back?: number; /** Leben von Boss und Zwischenboss; fehlt = halber Zuschlag wie überall */ boss?: number }>> = { doors: { xp: 0.07, hp: 2 }, frostcrown: { xp: 0.08, hp: 1.2 }, lightsands: { xp: 0.035, hp: 1.35, back: 2, boss: 1.4 } };
 /** Belohnungen des Wüstenkapitels, nur dort und nur für den, der sie hat (sim/world/sands): Hitze unter dem Kopftuch, Dauer des Strahls nach der Kurbel in s, Schaden an Geblendeten zusätzlich, Abkühlen im Schatten */
 export const SAND_PERK = { scarf: 0.75, hold: 13, glare: 0.1, cool: 2 } as const;
 /**

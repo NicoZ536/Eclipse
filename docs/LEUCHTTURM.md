@@ -58,3 +58,12 @@ Rätsel und Ereignisse: 1 Spiegelreihe (drei `blind_mirror` drehen, das Licht ö
 Zugang: `links_11` und Jorids Gespräch `talk_jorid_done`. Level `LIGHT.level` (nach der Frostkrone). Nach Kasimir: zwölftes Glied (`links_12`), Brannoc gießt den Klöppel für Anselms Glocke, sie läutet in der
 Zuflucht. Nach Nesrin: Reesa bekommt den Funken, Ysolde schreibt auf, wie die Kette gemacht wurde. Der Handspiegel ist ein Spezialgegenstand wie Linns Laterne: wirft 4 s lang ein Licht nach vorn (Bahn 12 × 2 m),
 blendet Gegner (`dazzled`), Verlorene bis Eliten taumeln; Abklingzeit 24 s. Bewohner neu: **Nesrins Enkelschüler Tarik**, der Lampenmacher, zieht in den Hof.
+
+## Das Kapitel (15 Läufe)
+Aufträge und Texte: `src/data/chapters/lightsands.ts`, Grundrisse `src/sim/world/gen/sections/lightsands.ts`, Räume `gen/regions/lightsands_{story,free}.ts` und `sands_sanctum.ts`, `woods_places/sands.ts`, Höhepunkte `src/data/quests/moments/lightsands.ts`. Bericht und Messwerte: `befunde/kapitel-wueste.md`.
+- **Ablauf:** Kasimirs Spur → die Lampenmacher → die drei großen Spiegel → der letzte Hauptmann → Nesrins Lampen → Nesrin. Dazwischen 0, 2, 2, 2 und 3 freie Aufträge zur Wahl (`CHAPTER_QUESTS`).
+- **Auftragsart „Licht fangen“** (`src/data/quests/light.ts`): Drei Spiegel wollen mit Turmlicht gefüllt werden, jeder ist anders geschützt. Kurbel (`winch`): voll, sobald die Kurbel durch ist. Zweikampf (`duel`): Der Spiegeldieb fängt das Licht ab. Umlenken (`relay`): zwei kleine Spiegel und eine Kurbel. Ohne Ablauf: Licht herholen und den Platz davor freihalten.
+- **Neue Abläufe:** `shade`, der wandernde Schatten eines Segels unter stehendem Strahl (die Regel aus Nesrins dritter Phase), und `relay`, Licht umlenken (die Regelprobe aus ihrer Arena).
+- **Härte:** `QUEST_GRIT.lightsands` in `src/data/stages.ts`, für Rückwege `back`, für Boss und Zwischenboss `boss`.
+- **Belohnung je Abschnitt** (`src/sim/world/sands.ts`): ein Trank mehr, langsamere Hitze, längeres Kurbellicht, mehr Schaden an Geblendeten, schnelleres Abkühlen. Wirkt nur in der Wüste und nur bei dem, der sie hat.
+- **Sichtbarer Fortschritt:** Am Start jedes Auftrags steht je geschafftem Schritt eine brennende Lampe, die sechste nach Nesrin.

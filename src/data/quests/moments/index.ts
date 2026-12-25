@@ -1,4 +1,5 @@
 /** Höhepunkte der Aufträge. Jede Datei meldet sich selbst an. */
+import '../late';
 import './ashlands';
 import './citadel';
 import './citadel2';

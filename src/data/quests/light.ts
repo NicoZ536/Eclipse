@@ -91,5 +91,5 @@ function full(w: World, m: Catch, n: number, r: MapRoom, i: Interactable) {
 /** Kurz nach dem dritten Blitz kommen die letzten Angreifer */
 function stand(w: World, dt: number) {
   if (w.mem.stand === undefined || (w.mem.stand -= dt) > 0) return; w.mem.stand = undefined; const n = questOf(w).need - 1, r = markRooms(w)[n]!, d = Math.max(0.6, r.depth), i = markThing(w, n) ?? r;
-  startFight(w, r.id, { kind: 'ambush', waves: [crew(w, d, 0.85), crew(w, d, 0.95, 1)], onWave: () => breather(w, r), onDone: () => { everyone(w, (p) => giveXp(w, p.id, 80)); finishQuest(w, i, r.id); } });
+  startFight(w, r.id, { kind: 'ambush', waves: [crew(w, d, 0.85), crew(w, d, 0.8), crew(w, d, 0.95, 1)], onWave: () => breather(w, r), onDone: () => { everyone(w, (p) => giveXp(w, p.id, 80)); finishQuest(w, i, r.id); } });
 }

@@ -25,7 +25,7 @@ export const SANDS: Site[] = [
     nodes: { S: ['start', 150, 74, 10], A: ['key', 124, 106, 13], B: ['fight', 84, 114, 10], C: ['key', 44, 104, 13], D: ['fight', 26, 66, 10], E: ['key', 64, 44, 17] } }),
   // Die Lichtrinne hinunter, breit genug für den Wagen
   draw('sands_lamps', { place: 'In der alten Lichtrinne', w: 176, h: 126, tower: [84, 10], start: 'S', marks: 'A C E', end: 'X', links: 'S-A A-B B-C C-D D-E E-X',
-    nodes: { S: ['start', 156, 26, 10], A: ['key', 124, 46, 13], B: ['fight', 88, 58, 10], C: ['key', 48, 46, 13], D: ['fight', 26, 80, 10], E: ['key', 62, 102, 13], X: ['fight', 108, 100, 14] } }),
+    nodes: { S: ['start', 156, 26, 10], A: ['key', 124, 46, 13], B: ['fight', 88, 58, 10], C: ['key', 48, 46, 13], D: ['camp', 26, 80, 10], E: ['key', 62, 102, 13], X: ['fight', 108, 100, 14] } }),
   // Von Stein zu Stein über die offene Ebene bis unter den Turm
   draw('sands_nesrin', { place: 'Am Fuß des Leuchtturms', w: 172, h: 164, start: 'S', marks: '', end: 'X', links: 'S-A A-B B-D D-C C-X B~K',
     nodes: { S: ['start', 78, 146, 10], A: ['fight', 118, 132, 12], B: ['fight', 146, 98, 12], K: ['side', 150, 140, 8.5], D: ['fight', 126, 60, 12], C: ['camp', 92, 40, 9.5], X: ['boss', 54, 62, 17] } }),

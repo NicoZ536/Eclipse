@@ -47,6 +47,7 @@ addBeat('relay', {
   aim(w, b) {
     const l = mirrorsOf(w, b), t = targetOf(w, b) ?? b.room; if (b.mem.lit || l.length < 2) return { text: 'Besiegt die Übrigen', at: b.room }; const right = (k: number) => { const q = l[k]!, to = l[k + 1] ?? t; return strikes({ x: q.x, z: q.z, dir: q.rot }, to.x, to.z, 0.6, 0.5); }, open = [0, 1].find((k) => !right(k));
     const beam = w.state.run.beam, crank = crankOf(w, b), text = b.opts.line ?? 'Lenkt das Licht zum Ziel'; if (open !== undefined) return { text: `${text}: ${open ? 'zweiter' : 'erster'} Spiegel`, at: l[open] };
+    if (b.mem.far === 2) return { text: 'Haltet durch, das Licht kommt an', at: t };
     return beam && !inBeam(beam, l[0]!.x, l[0]!.z) && crank && !cranksShut(w) ? { text: 'Dreht jetzt mit der Kurbel das Turmlicht her', at: crank } : { text: 'Gleich kommt der Strahl. Haltet durch', at: l[0] };
   },
   end(w, b) { for (const q of mirrorsOf(w, b)) { q.state = 2; q.prompt = ''; } },

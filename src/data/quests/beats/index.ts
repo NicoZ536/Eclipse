@@ -21,6 +21,4 @@ import './quench';
 import './woods';
 // Frostkrone
 import './thaw';
-// Wüste am Leuchtturm
-import './relay';
-import './shade';
+// Wüste am Leuchtturm: `relay` und `shade` lädt ../late erst mit der ersten Auftragskarte
