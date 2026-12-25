@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { FilmId } from '../src/contracts/film';
 import { previewCast } from '../src/app/filmPreview';
 import { makeDeck } from '../src/film/deck';
+import '../src/film/morning';
 import { cutAt, SCRIPTS } from '../src/film/script';
 import { B } from '../src/render/figures/core/rig';
 import { FilmKeeper, FilmScene, filmSets } from '../src/render/film/film';

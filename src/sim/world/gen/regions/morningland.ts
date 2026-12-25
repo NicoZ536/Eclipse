@@ -1,4 +1,5 @@
 /** Das Land im Morgen (docs/MORGENLAND.md): ein Tal im Osten, in dem es zuerst hell wird. Unten Felder und Bleiche, dann das Dorf, oben das Sommerhaus von Karhaz mit seinem Garten. */
+import '../sections/morninglandPlans';
 import { dist } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, sdEllipse, type MapCanvas } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';

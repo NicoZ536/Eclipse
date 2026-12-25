@@ -56,7 +56,7 @@ export const moments = new Late('Höhepunkte', () => import('../data/quests/mome
 /** Umrisse der Modelle: Daran erkennt ein Lauf, wo Truhe und Portal frei stehen */
 export const outlines = new Late('Umrisse', () => import('../sim/world/gen/outlineData'));
 /** Kann diese Karte jetzt ohne Warten entstehen, samt allem, was ihr Auftrag braucht? Holt sonst nach, was fehlt. */
-export const chartReady = (spec: MapSpec): boolean => { const told = !spec.quest || !!moments.fetch(), shaped = !!outlines.fetch(); return (charts.has(spec) || canMake() || !!mapMaker.fetch()) && told && shaped; };
+export const chartReady = (spec: MapSpec): boolean => { const told = (!spec.quest && spec.regionId !== 'morningland' /* Ereignisse, Schlussszene und Schlussfilm gehören auch zur freien Expedition */) || !!moments.fetch(), shaped = !!outlines.fetch(); return (charts.has(spec) || canMake() || !!mapMaker.fetch()) && told && shaped; };
 /** Dasselbe als Versprechen, für den Beitritt zu einer Gruppe; `null`, wenn nichts zu warten ist */
 export function chartSoon(spec: MapSpec): Promise<void> | null {
   if (chartReady(spec)) return null; charts.want(spec);

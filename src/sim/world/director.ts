@@ -22,7 +22,6 @@ import { updateOrders } from './orders';
 import { arrivalLine, ownArrival, sceneAfter, tellsAfter } from './talk';
 import { sandPerks } from './sands';
 import { keepSeated, seatNesrin } from './lightEnd';
-import { morningCamp, openGarden } from './morningEnd';
 import { cellarCamp, openCellar } from './underEnd';
 import { calls } from './calls';
 import { updateQuiet } from './quiet';
@@ -44,6 +43,7 @@ import { aboard, fireFree, initSea, isSea, seaObjective, seaOpen, updateSea } fr
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
 import { beatRoom } from './quests/beats';
 import { QuestKinds, initQuest, questAim, questOver, updateQuest } from './quests';
+import { updateSteps } from './quests/moments';
 
 export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: number; level: number; reward: number }> = {
   wanderer: { name: 'Wanderer', hp: 1, dmg: 1, level: 0, reward: 1 }, veteran: { name: 'Veteran', hp: 1.5, dmg: 1.35, level: 6, reward: 1.5 },
@@ -96,7 +96,7 @@ function updateScenes(w: World, dt: number) {
   if ((w.mem.careT = (w.mem.careT ?? CARE) - dt) <= 0) { const mate = mateOf(w), p = w.state.run.phase === 'active' && mate && w.isAlive(mate) ? w.players.find((o) => w.isAlive(o) && o.potions > 0 && o.hp < o.stats.maxHp * 0.3) : undefined; w.mem.careT = p ? CARE : 1; if (p) { const l = COMPANION_LINES[mate!.defId as CompanionId].hurt; w.emit({ type: 'bark', actorId: mate!.id, text: l.text, tone: l.tone }); } }
   if (w.mem.lines?.length) { for (const l of w.mem.lines) if ((l.t -= dt) <= 0) w.emit({ type: 'bark', actorId: l.actorId, text: l.text, ...(l.voice ? { voice: l.voice } : {}), tone: l.tone }); w.mem.lines = w.mem.lines.filter((l: { t: number }) => l.t > 0); }
   keepSeated(w); if (w.mem.endingT > 0 && (w.mem.endingT -= dt) <= 0) { if (w.state.spec.regionId === 'lightsands') seatNesrin(w); for (const p of w.players) sceneAfter(w, p.id); }
-  calls(w, dt); sandPerks(w); cellarCamp(w); openCellar(w, dt); morningCamp(w); openGarden(w, dt);
+  calls(w, dt); sandPerks(w); cellarCamp(w); openCellar(w, dt); updateSteps(w, dt);
 }
 
 // ---------------------------------------------------------------- Räume

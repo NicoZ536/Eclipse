@@ -11,3 +11,4 @@ import './beats/rush';
 import './dawn';
 import './beats/daybreak';
 import './beats/lull';
+import '../events/morning'; // Ereignisse im Land im Morgen: gibt es nur dort

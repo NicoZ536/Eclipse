@@ -1,11 +1,11 @@
 /**
  * Schlussbild aller Etappen: der Morgen nach Albrecht (Etappe 8). Bauplan: docs/befunde/kapitel-morgenland.md, Abschnitt „Der Schluss“.
- * Ohne Stimme: Die Untertitel erzählen allein, im Präsens. Erst der Garten mit Linns Laterne, dann der Hügel mit allen aus der Zuflucht, dann die Sonne.
+ * Ohne Stimme: Die Untertitel erzählen allein, im Präsens. Lädt mit den Höhepunkten (data/quests/moments/morningland). Erst der Garten mit Linns Laterne, dann der Hügel mit allen aus der Zuflucht, dann die Sonne.
  */
 import type { MorningFilmId } from '../contracts/film';
 import type { CamPath } from './camera';
 import { cutList, steps } from './cuts';
-import type { Script } from './script';
+import { addFilms, type Script } from './script';
 
 /** Längen der sieben Einstellungen: Laterne, Bank, Aufstieg, Reihe links, Reihe rechts, die Freunde aus den anderen Kapiteln, Sonnenaufgang */ const D = [7.4, 9.2, 7.2, 10, 10, 13.4, 13] as const, AT = D.map((_, i) => D.slice(0, i).reduce((a, b) => a + b, 0));
 const cap = (cut: number, from: number, to: number, text: string) => ({ from: AT[cut]! + from, to: AT[cut]! + to, text });
@@ -15,7 +15,7 @@ const CLOSE: Script = {
   dur: DUR, hold: DUR - 1.9, handover: DUR - 0.5, bars: 0.4, soft: 1.1, voice: [],
   captions: [
     cap(0, 1.1, 4.1, 'Linns Laterne steht wieder im Garten des Sommerhauses.'), cap(0, 4.15, 7.2, 'Die Läden sind offen, und niemand macht sie mehr zu.'),
-    cap(1, 0.6, 3.4, 'Albrecht hat es gesagt. Jetzt setzt er sich dazu.'), cap(1, 3.45, 6.2, 'Halvar und Edda rücken ein Stück zur Seite.'), cap(1, 6.25, 8.9, 'Hundert Jahre hat jeder gedacht, er sei allein schuld.'),
+    cap(1, 0.6, 3.4, 'Albrecht hat es gesagt. Jetzt setzt er sich dazu.'), cap(1, 3.45, 6.2, 'Halvar und Edda rücken ein Stück zur Seite.'), cap(1, 6.25, 8.9, 'Hundert Jahre lang gab jeder sich allein die Schuld.'),
     cap(2, 0.5, 3.6, 'Mit sieben ist Reesa schon einmal auf einen Hügel gerannt.'), cap(2, 3.65, 6.9, 'Damals war sie allein. Heute sind alle mitgekommen.'),
     cap(3, 0.4, 3.3, 'Brannoc pfeift leise. Das macht er jetzt öfter.'), cap(3, 3.35, 6.4, 'Maera ist hellwach und kein bisschen müde.'), cap(3, 6.45, 9.7, 'Talla sagt kein einziges Wort. Das gab es noch nie.'),
     cap(4, 0.4, 3.4, 'Corvin hat Decken mitgebracht und will kein Gold dafür.'), cap(4, 3.45, 6.8, 'Ysolde schreibt den letzten Satz in ihr Buch: „Es wird hell.“'), cap(4, 6.85, 9.7, 'Und ein Hirte steht da, der auf die Sonne gewartet hat.'),
@@ -60,3 +60,4 @@ export const MORNING_CAMS: Record<string, CamPath> = {
     wide: [{ t: 0, p: [0.4, 7.7, -54.6], l: [0, 7.9, -70], fov: 40 }, { t: 13, p: [0, 9.6, -50.8], l: [0, 9.2, -80], fov: 44 }],
     tall: [{ t: 0, p: [0.2, 7.8, -53.2], l: [0, 8.6, -70], fov: 54 }, { t: 13, p: [0, 9.6, -49.4], l: [0, 10.2, -80], fov: 58 }] },
 };
+addFilms(MORNING_SCRIPTS, MORNING_CAMS);

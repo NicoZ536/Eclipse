@@ -5,6 +5,7 @@ import { GROUND, type BossId, type RegionId } from '../src/contracts/ids';
 import type { World } from '../src/sim/World';
 import { BTN } from '../src/contracts/sim';
 import { npcById } from '../src/data/npcs';
+import '../src/film/morning';
 import { SCRIPTS } from '../src/film/script';
 import { VISIONS } from '../src/data/story/visions';
 import { gateOpen, type TalkDef } from '../src/data/story/types';

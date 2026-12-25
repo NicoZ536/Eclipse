@@ -8,6 +8,7 @@ import { MANIFEST } from '../src/audio/manifest';
 import { cameraAt, gameView, shakeAt } from '../src/film/camera';
 import { FilmClock, theDeck } from '../src/film/deck';
 import { barsAt, barsFor } from '../src/film/frame';
+import '../src/film/morning';
 import { camOf, captionAt, cutAt, SCRIPTS, veilAt } from '../src/film/script';
 import { HOLD, SkipHold } from '../src/film/skip';
 import type { FilmScreen, FilmScreenOpts } from '../src/ui/film';

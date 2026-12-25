@@ -13,6 +13,7 @@ import { FORGE, UI_SOUND, USE_SOUND, gateSound } from '../../src/audio/worldCues
 import { CHAPTERS, questsOf } from '../../src/data/chapters';
 import { QuestKinds } from '../../src/sim/world/quests';
 import { BOSS_IDS, MINI_BOSS_IDS, MIDBOSS_IDS } from '../../src/contracts/ids';
+import '../../src/film/morning';
 import { SCRIPTS } from '../../src/film/script';
 import type { SimEvent } from '../../src/contracts/sim';
 import { Abilities, Boons, Effects, Enemies, Statuses, Summons, Synergies, Talents } from '../../src/sim/registry';

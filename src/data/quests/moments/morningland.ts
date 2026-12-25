@@ -7,7 +7,9 @@ import { fightIn } from '../../../sim/world/api';
 import { canRest, covers, layToRest, setCover } from '../../../sim/world/light';
 import { endRoom, markRooms, markThing, questOf } from '../../../sim/world/quests';
 import { along, laneOf, nearestOn } from '../../../sim/world/quests/lane';
-import { addMoment, type MomentMem } from '../../../sim/world/quests/moments';
+import '../../../film/morning'; // der Schlussfilm
+import { morningCamp, openGarden } from '../../../sim/world/morningEnd';
+import { addMoment, addStep, type MomentMem } from '../../../sim/world/quests/moments';
 import { fx } from '../../events/kit';
 import { crush } from '../beats/kit';
 import { band, bearerOf, brighten, glowOf, lastLeg } from '../dawn';
@@ -182,3 +184,4 @@ show('morning_roses', {
   },
 });
 
+/** Schlussszene und Rastplatz am Start */ addStep((w, dt) => { morningCamp(w); openGarden(w, dt); });

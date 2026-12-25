@@ -1,4 +1,5 @@
 /** Land im Morgen eingeschaltet: Reihenfolge, Freischaltung, Gespräche, Bewohner, Ziele, Karte und der Weg der Zähler durchs Netz. */
+import '../src/film/morning';
 import { SCRIPTS } from '../src/film/script';
 import { describe, expect, it } from 'vitest';
 import { REGION_GATE } from '../src/data/regions';

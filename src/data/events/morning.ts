@@ -7,7 +7,7 @@ import type { World } from '../../sim/World';
 import { dropForAll, giveXp, healOrb, runEffect, spawnChest, storyAll, storyOf } from '../../sim/world/api';
 import { addEvent } from '../../sim/world/events/registry';
 import { Stage } from '../../sim/world/gen/stage';
-import { apron, hang, house, pane } from '../../sim/world/gen/regions/morningland_light';
+import { apron, hang, house, pane } from '../../sim/world/gen/regions/morningland_cover';
 import { setCover } from '../../sim/world/light';
 import { bleed, blessing, centerpiece, depthOf, everyone, finish, foesLeft, fx, memo, offer, scaled, settle, spent, stalk, type Ctx, type Deal } from './kit';
 

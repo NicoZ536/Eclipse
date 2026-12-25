@@ -1,13 +1,12 @@
 /** Drehbuch: Schnitte, Texte, Stimme, Klang und Musik auf einer Zeitachse in Sekunden. Rein, ohne DOM und Three.js. */
 import type { FilmId } from '../contracts/film';
-import type { Jolt } from './camera';
+import type { CamPath, Jolt } from './camera';
 import { CHAPTER_SCRIPTS } from './chapters';
 import { cutList, steps } from './cuts';
 import { FROST_CAMS, FROST_SCRIPTS } from './frost';
 import { SANDS_CAMS, SANDS_SCRIPT } from './sands';
 import { CAMS } from './shots';
 import { CHAPTER_CAMS } from './shotsChapters';
-import { MORNING_CAMS, MORNING_SCRIPTS } from './morning';
 import { UNDER_CAMS, UNDER_SCRIPTS } from './under';
 
 /** Schauplätze; jeder wird einmal gebaut, manche dienen mehreren Schnitten */
@@ -86,9 +85,12 @@ const LATERNE: Script = {
   beds: [{ at: 0, to: 16.4, snd: 'wx_rain_stone', gain: 0.35 }],
   veils: [{ color: 'black', keys: [[0, 1], [0.1, 1], [0.8, 0]] }, { color: 'white', keys: [[14.9, 0], [15.8, 1], [16.4, 1]] }],
 };
-export const SCRIPTS: Record<FilmId, Script> = { kette: KETTE, laterne: LATERNE, ...CHAPTER_SCRIPTS, ...FROST_SCRIPTS, f_sands: SANDS_SCRIPT, ...UNDER_SCRIPTS, ...MORNING_SCRIPTS };
+/** Kamerafahrten nachgeladener Filme */ const LATE_CAMS: Record<string, CamPath> = {};
+/** `m_close` meldet sich selbst an (./morning), sobald die Höhepunkte geladen sind: also vor jedem Lauf, auf den er folgen kann. Der Titel bleibt so klein. */
+export const SCRIPTS = { kette: KETTE, laterne: LATERNE, ...CHAPTER_SCRIPTS, ...FROST_SCRIPTS, f_sands: SANDS_SCRIPT, ...UNDER_SCRIPTS } as Record<FilmId, Script>;
+export function addFilms(scripts: Partial<Record<FilmId, Script>>, cams: Record<string, CamPath>) { Object.assign(SCRIPTS, scripts); Object.assign(LATE_CAMS, cams); }
 /** Kamerafahrt eines Schnitts */
-export const camOf = (c: Cut) => (CAMS[c.id] ?? CHAPTER_CAMS[c.id] ?? FROST_CAMS[c.id] ?? SANDS_CAMS[c.id] ?? UNDER_CAMS[c.id] ?? MORNING_CAMS[c.id])!;
+export const camOf = (c: Cut) => (CAMS[c.id] ?? CHAPTER_CAMS[c.id] ?? FROST_CAMS[c.id] ?? SANDS_CAMS[c.id] ?? UNDER_CAMS[c.id] ?? LATE_CAMS[c.id])!;
 /** Schnitt zur Filmzeit */
 export function cutAt(s: Script, t: number): Cut { let c = s.cuts[0]!; for (const x of s.cuts) if (t >= x.at - 1e-6) c = x; return c; }
 export function captionAt(s: Script, t: number): string { for (const c of s.captions) if (t >= c.from && t < c.to) return c.text; return ''; }
