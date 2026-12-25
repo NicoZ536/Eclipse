@@ -21,7 +21,7 @@ export const NAMED: Record<string, Named> = {
   // Vereiste Türen
   wood_taker: { name: 'Der Brennholzeintreiber', stand: 'cursed_knight', hp: 3.6, power: 0.9, scale: 1.2 },
   // Die Kette hinauf
-  foreman: { name: 'Der Vorarbeiter', stand: 'sol_hook', hp: 3.4, power: 0.9, scale: 1.25 }, ring_eater: { name: 'Der Ringfresser', stand: 'link_crawler', hp: 4.4, power: 0.85, scale: 1.7 },
+  foreman: { name: 'Der Vorarbeiter', stand: 'sol_hook', hp: 3.4, power: 0.9, scale: 1.25 }, ring_eater: { name: 'Der Ringfresser', stand: 'link_crawler', hp: 5.2, power: 0.85, scale: 1.7 },
   // Jagdbrett: führt das letzte Aufgebot
   last_sergeant: { name: 'Der letzte Feldwebel', stand: 'sol_shield', hp: 2, scale: 1.3 },
   // Rückwege in frühere Gebiete (data/chapters/back)

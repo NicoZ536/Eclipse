@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import { VALTHERIS as OWN } from '../src/sim/world/gen/sections/valtheris';
 import { DOOR_SECTIONS } from '../src/sim/world/gen/sections/doors';
+import { SKYCHAIN } from '../src/sim/world/gen/sections/skychain';
 import { drawn } from '../src/sim/world/gen/regions/valtheris_draw';
 import { LOOKS } from '../src/sim/world/gen/regions/valtheris_looks';
 import { PropDefs } from '../src/render/props/kit';
 import '../src/render/props';
 
-/** samt den Abschnitten des Türen-Kapitels, die hier liegen */ const VALTHERIS = [...OWN, ...DOOR_SECTIONS.filter((s) => s.region === 'valtheris')];
+/** samt den Abschnitten der Türen und der Kette, die hier liegen */ const VALTHERIS = [...OWN, ...[...DOOR_SECTIONS, ...SKYCHAIN].filter((s) => s.region === 'valtheris')];
 describe('Valtheris', () => {
   it('hat zu jedem Abschnitt eine Zeichnung mit allen Räumen und nur bekannten Requisiten', () => {
     expect(Object.keys(LOOKS).sort()).toEqual(VALTHERIS.map((s) => s.id).sort());

@@ -22,7 +22,7 @@ export const skychain: ChapterTalks = {
     }),
     talk('talk_brannoc_chain_home', { needs: [done('letters')], until: [done('home'), FATHER, old] }, {
       a: { tone: 'think', text: 'Hundert Briefe. Ich habe einen gelesen. Darin steht, wie das Wetter war und dass jemand die Katze gefüttert hat. Und am Ende: „Komm heim.“', options: [['Arnulf muss sie bekommen.', 'self']] },
-      self: { tone: 'neutral', text: 'Ja. Aber euch glaubt er nicht. Ihr seid Fremde mit Waffen. Mir vielleicht. Ich habe das Zeichen von der Tür genommen. Wir gehen zusammen.', options: [['Du warst noch nie so weit oben.', 'high'], ['Dann los, Brannoc.']] },
+      self: { tone: 'neutral', text: 'Aber euch glaubt er nicht, ihr seid Fremde mit Waffen. Mir vielleicht. Ich habe schon das Zeichen von der Tür genommen. Wir gehen zusammen.', options: [['Du warst noch nie so weit oben.', 'high'], ['Dann los, Brannoc.']] },
       high: { tone: 'happy', text: 'Ich war noch nie höher als mein Vordach. Lauft einfach vor mir, dann sehe ich nicht hinunter.', options: [['Das machen wir.']] },
     }),
     talk('talk_brannoc_chain_nail', { needs: [done('home')], until: [FATHER, old] }, {
