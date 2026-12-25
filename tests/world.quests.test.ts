@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import './helpers';
-import { blockedRoads, run, setupFor, spec } from './helpers';
+import { blockedRoads, onFoot, run, setupFor, spec } from './helpers';
 import { playRun } from './world.bot';
 import type { LevelMap, QuestSpec } from '../src/contracts/sim';
 import { CHAPTERS, questsOf, type QuestText } from '../src/data/chapters';
@@ -44,9 +44,9 @@ describe('Karten der Aufträge', () => {
   });
   it.each(pairs)('%s auf %s: Ziele erreichbar, Tore dicht, überall gleich', (_id, site, t) => {
     for (let seed = 1; seed <= 5; seed++) {
-      const s = { ...spec(siteOf(site)!.region, seed * 7919), quest: questSpec(t, site) }, m = generateLevel(s), seen = flood(walkMask(m, 0.55), m.w, m.spawn.x, m.spawn.z), at = `${site} ${seed}`;
+      const s = { ...spec(siteOf(site)!.region, seed * 7919), quest: questSpec(t, site) }, m = generateLevel(s), seen = onFoot(m, 0.55), at = `${site} ${seed}`;
       const /* hinter einer vereisten Tür: hinein führt nur sie */ annex = new Set(m.rooms.filter((r) => r.tags.includes('annex')).map((r) => r.id)); for (const r of m.rooms) if (!annex.has(r.id)) expect(reached(seen, m.w, r.x, r.z, 6), `${at} Raum ${r.name}`).toBe(true);
-      for (const i of m.interactables) if (!annex.has(i.roomId) && !i.data?.trail /* Fußspuren sind nur ein Bild am Boden und enden am Ziel */) expect(reached(seen, m.w, i.x, i.z, i.radius + 1.2), `${at} ${i.kind}`).toBe(true);
+      for (const i of m.interactables) if (!annex.has(i.roomId) && i.kind !== 'flotsam' /* schwimmt */ && !i.data?.trail /* Fußspuren sind nur ein Bild am Boden und enden am Ziel */) expect(reached(seen, m.w, i.x, i.z, i.radius + 1.2), `${at} ${i.kind}`).toBe(true);
       expect(blockedRoads(m), `${at} Straßen`).toEqual([]);
       expect(m.rooms.filter((r) => r.tags.some((v) => v.startsWith('mark:'))).length, at).toBe(t.kind === 'boss' ? 0 : 3); expect(m.rooms.length, at).toBeLessThanOrEqual(13);
       if (t.kind !== 'boss') expect(m.rooms.some((r) => r.type === 'boss' || r.tags.includes('key')), at).toBe(false);

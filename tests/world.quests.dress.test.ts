@@ -30,5 +30,5 @@ describe.each(chapters)('Zielplätze %s', (region, quests) => {
   it('gleiche Angaben ergeben dieselbe Karte', () => { const q = quests[1]!; expect(JSON.stringify(mapOf(region, q, q.sites[0]!).props)).toBe(JSON.stringify(mapOf(region, q, q.sites[0]!).props)); });
 });
 it('Gefangene tragen Kleidung, zu der es ein Modell gibt', () => {
-  for (const [, quests] of chapters) for (const q of quests) { const t = tradeOf(q.id); if (!t) continue; expect(q.kind, q.id).toBe('free'); for (const n of ['', 1, 2]) expect(`npc_woodcutter_${t}${n}` in MODELS, `${t}${n}`).toBe(true); }
+  for (const [, quests] of chapters) for (const q of quests) { const t = tradeOf(q.id); if (!t) continue; expect(['free', 'pilot'], q.id).toContain(q.kind); for (const n of ['', 1, 2]) expect(`npc_woodcutter_${t}${n}` in MODELS, `${t}${n}`).toBe(true); }
 });

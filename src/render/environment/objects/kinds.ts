@@ -1,3 +1,4 @@
+import { WATER_Y } from '../liquids';
 import * as THREE from 'three';
 import { ICED, THAWED } from '../../../sim/world/gen/canvas';
 import { RARITIES, RARITY_COLOR, REGION_RESOURCE, type ResourceId } from '../../../contracts/ids';
@@ -145,6 +146,6 @@ function person(r: Rig, i: Interactable, v: number, id: string): Spec {
     if (v === 2) { const l = e.to(1 - used(q), dt); body.position.y = 0.16 + Math.sin(t * 1.2) * 0.07 + (1 - l) * 1.6; body.scale.setScalar(Math.max(0.001, l)); body.visible = l > 0.03; m.k.x = 1 + (1 - l) + 0.12 * Math.sin(t * 1.9); } } };
 }
 export function createView(ctx: EnvCtx, M: Materials, i: Interactable): View | null {
-  const b = i.kind === 'beat' ? (i.data?.look || i.data?.trail ? (r: Rig, i: Interactable) => beatSpec(r, i, KINDS.quest!, KINDS.lever!)! : undefined) : KINDS[i.kind]; if (!b) return null; const r = new Rig(ctx, M); r.root.position.set(i.x, ctx.field.heightAt(i.x, i.z) - 0.02, i.z); r.root.rotation.y = i.rot; const q = b(r, i), solids = r.mats.filter((m): m is Solid => 'hi' in m); for (const m of solids) m.hi.set(q.tint);
+  const b = i.kind === 'beat' ? (i.data?.look || i.data?.trail ? (r: Rig, i: Interactable) => beatSpec(r, i, KINDS.quest!, KINDS.lever!)! : undefined) : KINDS[i.kind]; if (!b) return null; const r = new Rig(ctx, M); const y = ctx.field.heightAt(i.x, i.z); r.root.position.set(i.x, (i.kind === 'beat' && i.data.look === 'boat' && y < WATER_Y ? -0.28 /* schwimmt */ : y) - 0.02, i.z); r.root.rotation.y = i.rot; const q = b(r, i), solids = r.mats.filter((m): m is Solid => 'hi' in m); for (const m of solids) m.hi.set(q.tint);
   const v: View = { root: r.root, parts: r.parts, spare: r.spare, ring: q.ring, ...(q.ringTint ? { hue: new THREE.Color(q.ringTint) } : {}), near: 0, heat: q.heat, usable: q.usable ?? ((x) => x.state === 0 && x.prompt !== '' && !x.data?.wait), draw(x, dt, t, s, cam) { for (const m of solids) m.k.y = v.near; q.draw(x, dt, t, s, cam); }, dispose() { q.dispose?.(); r.free(); } }; return v;
 }

@@ -120,7 +120,7 @@ export const STORY: Record<string, SeaLook> = {
       S: room('Der Steg der drei Feuer', (x) => { scenes(x, 2.6, farewell); rim(x, 9, ['mooring', 'lantern', null, 'reeds']); }, lay(floor(6, G.wood, 0.3))),
       A: room('Das erste Wachboot', (x) => { hero(x, 'ship_stern', 3, { scale: 0.9 }); scenes(x, 2.8, guardPost, S.powderStore); rim(x, 11, ['barrel', null, 'rock', 'banner']); }, lay(floor(6, G.wood, 0.4))),
       B: room('Das Quartier der toten Wache', (x) => { hero(x, 'mast', 0.6, { scale: 1.3 }); scenes(x, 2.8, S.crewHammocks, guardPost, S.powderStore); rim(x, 11, ['crate', null, 'barrel', 'mooring']); }, lay(floor(14, G.wood, 0))),
-      C: room('Letztes Feuer vor der „Morgenstern“', (x) => { scenes(x, 2.4, S.graves, S.cargo); rim(x, 9, ['driftwood', 'rock', null]); }),
+      C: room('Letztes Feuer vor der „Morgenstern“', (x) => { scenes(x, 2.4, S.graves, S.cargo); rim(x, 9, ['driftwood', 'rock', null]); }, lay(pool(1, 3, 6, 4))),
       X: { name: 'Deck der „Morgenstern“', shape: deck, dress: (x) => { const r = x.room.r; for (const [a, k] of [[Math.PI + 0.78, 'ship_stern'], [Math.PI - 0.5, 'mast'], [Math.PI + 1.9, 'mast']] as const) x.at(a, r - 1.4).put(k, 0, 0, 0, { tall: true, inSolid: true }); x.rim(22, r - 0.7, (s, i) => { s.put(i % 3 ? 'bridge_rail' : 'lantern', 0, 0, 0, { onLane: false }); }, 0.34); } },
     },
     wayside(s, _l, i, side, half) { if (i % 3 === 0) s.put('bridge_rail', side * (half + 0.2), 0, Math.PI / 2, { inSolid: true }); else if (i % 4 === 1 && side > 0) s.put('lantern', half - 0.2, 0); },

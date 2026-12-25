@@ -6,7 +6,7 @@ import { endRoom, markThing, questOf } from '../../../sim/world/quests';
 import { addMoment } from '../../../sim/world/quests/moments';
 import type { World } from '../../../sim/World';
 import { UP, cast, stand, stroll, type Walker } from './cast';
-import { big, clear, cornered, drop, every, foes, fx, glow, hold, inGlow, knockOver, prop, say, shake, show, thing, third, up, wash, zone, type At, type Room } from './mistsea_kit';
+import { around as ahead, big, clear, cornered, drop, every, foes, fx, glow, hold, inGlow, knockOver, prop, say, shake, show, thing, third, up, walk, wash, zone, type At, type Room } from './mistsea_kit';
 import './mistsea_end';
 
 const around = (c: At, r: number, a: number): At => ({ x: c.x + exact.sin(a) * r, z: c.z + exact.cos(a) * r });
@@ -31,20 +31,21 @@ show('sea_pilot', {
 
 /** Zwei kleine Lichter kommen übers Wasser. Sönke hört auf zu kämpfen, denn das sind seine Söhne; am Ende holen sie ihn ab. */
 addMoment('sea_net', { always(w, dt, m) {
-  const r = third(w), sons = (m.sons ??= []) as number[]; if (m.gone) return; const a = m.id ? w.actor(m.id) : cornered(w, 'net_master', 0.35, r);
-  if (!m.id) { if (!a) return; m.id = a.id; m.hold = 6; m.turn = 0; m.r = 15; say(w, 'Zwei kleine Lichter kommen übers Wasser. Sönke lässt das Netz sinken: „Jungs? Seid ihr das?“', 'epic'); fx(w, a, 'net_catch', 'physical', 2); for (let k = 0; k < 2; k++) sons.push(w.spawnZone({ look: 'lure', element: 'fire', team: 'heroes', ownerId: 0, ...around(a, 15, UP + k * 0.5), shape: { k: 'circle', r: 1.1 }, life: 1e5, tags: ['mark'] }).id); }
-  const at: At = a && !a.dead ? (m.at = { x: a.x, z: a.z }) : (m.at as At) ?? r, home = !a || a.dead; m.turn += dt * (home ? 0.9 : 0.35); m.r += ((home ? 1.5 : m.hold > 0 ? 3 : 7.5) - m.r) * Math.min(1, dt * 0.9); sons.forEach((id, k) => { const z = zone(w, id); if (z) Object.assign(z, around(at, m.r, UP + m.turn + k * (home ? TAU / 2 : 0.6))); });
+  const r = third(w); if (m.gone) return; const a = m.id ? w.actor(m.id) : cornered(w, 'net_master', 0.18, r);
+  if (!m.id) { if (!a) return; m.id = a.id; m.sons = []; m.hold = 6; m.turn = 0; m.r = 15; say(w, 'Zwei kleine Lichter kommen übers Wasser. Sönke lässt das Netz sinken: „Jungs? Seid ihr das?“', 'epic'); fx(w, a, 'net_catch', 'physical', 2); for (let k = 0; k < 2; k++) m.sons.push(w.spawnZone({ look: 'lure', element: 'fire', team: 'heroes', ownerId: 0, ...around(a, 15, UP + k * 0.5), shape: { k: 'circle', r: 1.1 }, life: 1e5, tags: ['mark'] }).id); }
+  const sons = m.sons as number[], at: At = a && !a.dead ? (m.at = { x: a.x, z: a.z }) : (m.at as At) ?? r, home = !a || a.dead; m.turn += dt * (home ? 0.9 : 0.35); m.r += ((home ? 1.5 : m.hold > 0 ? 3 : 7.5) - m.r) * Math.min(1, dt * 0.9); sons.forEach((id, k) => { const z = zone(w, id); if (z) Object.assign(z, around(at, m.r, UP + m.turn + k * (home ? TAU / 2 : 0.6))); });
   if (!home) { if (!(m.hold > 0)) return; m.hold -= dt; hold(w, a!); a!.facing = UP; if (m.hold <= 0) { say(w, 'Die Nacht hebt ihm das Netz wieder in die Hände. „Wartet auf mich“, ruft er. „Ich komme gleich!“', 'bad'); fx(w, a!, 'eclipse_burst', 'shadow', 3); } return; }
   m.bye = (m.bye ?? 0) + dt; if (m.bye > 1 && !m.told) { m.told = true; say(w, 'Die zwei Lichter nehmen Sönke in die Mitte. Seine Söhne haben ihn abgeholt.', 'epic'); fx(w, at, 'soul_release', 'spirit', 3); } if (m.bye > 6) { m.gone = true; for (const id of sons) { const z = zone(w, id); if (z) fx(w, z, 'soul_release', 'fire', 1.6); } drop(w, ...sons); }
 } });
 
 /** Die Schiffe, die hier aufgelaufen sind, kommen frei: Als Lichter fahren sie quer durch die Verfolger davon. */
 show('sea_bells', {
-  room: endRoom, text: 'Es ist still, und die alten Schiffe kommen vom Riff frei! Als Lichter fahren sie mitten durch die Verfolger.',
+  room: ahead, flight: true, hush: 1.6, text: 'Es ist still, und die alten Schiffe kommen vom Riff frei! Als Lichter fahren sie mitten durch die Verfolger.',
   tick(w, r, dt, m) {
-    const fleet = (m.fleet ??= []) as { id: number; lamp: number; s: number; dir: number; off: number; hit: number[] }[]; m.n ??= 0;
-    if (m.n < 5 && every(m, 'ship', dt, 3.6, 0.2)) { const dir = UP + 0.9 + (m.n % 2 ? 0.5 : -0.4), off = ((m.n * 3) % 5 - 2) * 2.4; m.n++; fleet.push({ id: prop(w, 'boat', r, dir, 2), lamp: glow(w, r, 2.6), s: -(r.r + 6), dir, off, hit: [] }); fx(w, r, 'ebb_horn', 'spirit', 3); }
-    for (const b of [...fleet]) { b.s += dt * 8; const i = thing(w, b.id), z = zone(w, b.lamp), x = r.x + exact.sin(b.dir) * b.s + exact.cos(b.dir) * b.off, q = r.z + exact.cos(b.dir) * b.s - exact.sin(b.dir) * b.off; if (i) { i.x = x; i.z = q; } if (z) { z.x = x; z.z = q; } for (const e of foes(w, { x, z: q }, 2.8)) if (!b.hit.includes(e.id)) { b.hit.push(e.id); knockOver(w, e, 0.26, 'spirit', b.dir + (b.hit.length % 2 ? 0.7 : -0.7), 5); fx(w, e, 'soul_release', 'spirit', 1.4); } if (b.s > r.r + 6) { clear(w, b.id); drop(w, b.lamp); fleet.splice(fleet.indexOf(b), 1); } }
+    const fleet = (m.fleet ??= []) as { id: number; lamp: number; s: number; dir: number; x: number; z: number; hit: number[] }[]; m.n ??= 0;
+    // quer über die Straße, dicht hinter den Helden
+    if (m.n < 9 && every(m, 'ship', dt, 1.7, 0.1)) { const h = up(w)[0], back = h ? h.facing + Math.PI : 0, dir = back + TAU / 4 + (m.n % 2 ? TAU / 2 : 0), at = around(r, 5 + (m.n % 3) * 2, back); m.n++; fleet.push({ id: prop(w, 'boat', at, dir, 2), lamp: glow(w, at, 2.8), s: -16, dir, x: at.x, z: at.z, hit: [] }); if (m.n === 1) fx(w, r, 'ebb_horn', 'spirit', 3); }
+    for (const b of [...fleet]) { b.s += dt * 11; const i = thing(w, b.id), z = zone(w, b.lamp), p = around(b, b.s, b.dir); if (i) Object.assign(i, p); if (z) Object.assign(z, p); for (const e of foes(w, p, 3)) if (!b.hit.includes(e.id)) { b.hit.push(e.id); knockOver(w, e, 0.3, 'spirit', b.dir + (b.hit.length % 2 ? 0.6 : -0.6), 5.5, 2); fx(w, e, 'soul_release', 'spirit', 1.4); } if (b.s > 18) { clear(w, b.id); drop(w, b.lamp); fleet.splice(fleet.indexOf(b), 1); } }
   },
   end(w, _r, m) { for (const b of m.fleet ?? []) { clear(w, b.id); drop(w, b.lamp); } },
 });
@@ -52,13 +53,13 @@ show('sea_bells', {
 /** Harm holt aus und liest am Bug den Namen seines ersten Schiffs. Er kann nicht zuschlagen. */
 addMoment('sea_keel', { always(w, dt, m) {
   const r = endRoom(w), a = m.id ? w.actor(m.id) : cornered(w, 'wreck_bosun', 0.4, r), boat = w.mem.salvage?.cart as Interactable | undefined; if (!a || a.dead || !boat) return;
-  if (!m.id) { m.id = a.id; m.hold = 6.5; w.push(a, angleTo(a.x, a.z, boat.x, boat.z), Math.min(6, Math.max(0, dist(a.x, a.z, boat.x, boat.z) - 3))); fx(w, boat, 'light_burn', 'fire', 3); say(w, 'Harm hebt die Axt und liest am Bug „Seeschwalbe“. Er lässt sie wieder sinken: „Auf der war ich Schiffsjunge …“', 'epic'); }
-  if (!(m.hold > 0)) return; m.hold -= dt; hold(w, a); a.facing = angleTo(a.x, a.z, boat.x, boat.z); if (every(m, 'glint', dt, 1.4, 0.6)) fx(w, boat, 'light_burn', 'fire', 2); if (m.hold <= 0) say(w, 'Runas Befehl zieht ihm die Axt wieder hoch. „Schnell“, brummt Harm, „bevor ich sie doch noch zerlege!“', 'bad');
+  if (!m.id) { m.id = a.id; m.hold = 6.5; fx(w, boat, 'light_burn', 'fire', 3); say(w, 'Harm hebt die Axt und liest am Bug „Seeschwalbe“. Er lässt sie wieder sinken: „Auf der war ich Schiffsjunge …“', 'epic'); }
+  if (!(m.hold > 0)) return; m.hold -= dt; hold(w, a); walk(w, a, boat, 3.4, 5.5, dt); if (every(m, 'glint', dt, 1.4, 0.6)) fx(w, boat, 'light_burn', 'fire', 2); if (m.hold <= 0) say(w, 'Runas Befehl zieht ihm die Axt wieder hoch. „Schnell“, brummt Harm, „bevor ich sie doch noch zerlege!“', 'bad');
 } });
 
 /** Mit jeder zweiten Welle kommen Inselleute den Berg herauf. Sie stellen sich mit Laternen um das Feuer, und der helle Kreis wächst. */
 addMoment('sea_beacon', { always(w, dt, m) {
-  const h = w.mem.hold as { wave: number; lit: boolean } | undefined, c = markThing(w, 2), folk = (m.folk ??= []) as Walker[]; if (!h?.lit || !c) return; for (const p of folk) stroll(w, p, { x: c.x * 2 - p.x, z: c.z * 2 - p.z }, dt); if (questOf(w).complete) return;
+  const h = w.mem.hold as { wave: number; lit: boolean } | undefined, c = markThing(w, 2); if (!h?.lit || !c || h.wave < 2) return; const folk = (m.folk ??= []) as Walker[]; for (const p of folk) stroll(w, p, { x: c.x * 2 - p.x, z: c.z * 2 - p.z }, dt); if (questOf(w).complete) return;
   const want = Math.min(3, Math.floor(h.wave / 2)); m.n ??= 0; if (want > m.n && every(m, 'land', dt, 60, 2.6)) {
     const n = (m.n as number)++; m.land = 2.6; say(w, ['Unten legt ein Boot an! Zwei Inselleute laufen mit Laternen herauf und stellen sich zu euch.', 'Noch ein Boot! Der helle Kreis um das Feuer wächst.', 'Jetzt kommen sie von allen Inseln! In ihrem Licht können euch die Ertrunkenen kaum etwas tun.'][n]!, 'epic');
     for (let k = 0; k < 2; k++) { const a = (n * 2 + k) * (TAU / 6) + 0.3, at = spot(w, c, 3.4, a, 0.6), p = cast(w, 'woodcutter', spot(w, c, 13, a, 0.6), at); thing(w, p.id)!.data.n = n * 2 + k; folk.push(Object.assign(p, at)); }
@@ -93,10 +94,10 @@ show('sea_dill', {
 
 /** Zwickers Panzer bricht, und er versucht, in ein altes Ruderboot umzuziehen. */
 addMoment('sea_crab', { always(w, dt, m) {
-  const r = third(w), a = m.id ? w.actor(m.id) : cornered(w, 'old_pincer', 0.4, r); if (!a || a.dead) return;
+  const r = third(w), a = m.id ? w.actor(m.id) : cornered(w, 'old_pincer', 0.18, r); if (!a || a.dead) return;
   if (!m.id) { m.id = a.id; const p = w.freeSpot(r.x + (a.x - r.x) * 0.4, r.z + (a.z - r.z) * 0.4, 1.4); m.at = p; m.boat = prop(w, 'boat', p, 0.8, 1.25); m.left = 8; fx(w, a, 'hull_break', 'physical', 3); say(w, 'Sein Panzer bricht! Er rennt zu einem alten Ruderboot und will darin einziehen.', 'epic'); }
   if (!(m.left > 0)) return; m.left -= dt; const d = dist(a.x, a.z, m.at.x, m.at.z), b = thing(w, m.boat); a.action = null; w.status(a, 'silence', 0.2); w.status(a, 'vulnerable', 0.3);
-  if (d > 1.2 && !m.in) w.push(a, angleTo(a.x, a.z, m.at.x, m.at.z), 6 * dt); else { if (!m.in) { m.in = true; say(w, 'Es passt nicht. Er schiebt trotzdem weiter.', 'info'); } w.status(a, 'root', 0.2); if (b) { b.x = a.x; b.z = a.z; b.rot = 0.8 + exact.sin(m.left * 9) * 0.35; b.data.high = 0.5; } if (every(m, 'push', dt, 1.3, 0.3)) fx(w, a, 'shell_clang', 'physical', 1.6); }
+  if (d > 1.2 && !m.in && !m.stuck) m.stuck = walk(w, a, m.at, 1.1, 6.5, dt); else { if (!m.in) { m.in = true; say(w, 'Es passt nicht. Er schiebt trotzdem weiter.', 'info'); } w.status(a, 'root', 0.2); if (b) { b.x = a.x; b.z = a.z; b.rot = 0.8 + exact.sin(m.left * 9) * 0.35; b.data.high = 0.5; } if (every(m, 'push', dt, 1.3, 0.3)) fx(w, a, 'shell_clang', 'physical', 1.6); }
   if (m.left <= 0) { clear(w, m.boat); fx(w, a, 'hull_break', 'physical', 3); say(w, 'Das Boot ist kaputt, und Zwicker ist beleidigt!', 'bad'); }
 } });
 
@@ -116,9 +117,10 @@ show('sea_families', {
 
 /** Aus den falschen Laternen fliegen tausend Glühwürmchen frei und setzen sich auf die Verfolger. */
 show('sea_lures', {
-  room: endRoom, text: 'Tausend Glühwürmchen fliegen aus den falschen Laternen frei! Sie setzen sich auf die Verfolger und verraten euch jeden.',
-  begin(w, r) { fx(w, r, 'moths_come', 'fire', r.r * 0.6); fx(w, r, 'dawn_burst', 'fire', 8); },
-  tick(w, r, dt, m) { if (every(m, 'swarm', dt, 5.5, 4)) { const e = awake(w, r)[0] ?? r; fx(w, e, 'moths_come', 'fire', 4); } if (every(m, 'sit', dt, 0.9, 0.5)) for (const e of awake(w, r)) { fx(w, e, 'light_burn', 'fire', 1); w.status(e, 'vulnerable', 1.2); if (!big(e)) w.status(e, 'slow', 1.2); knockOver(w, e, 0.018, 'fire', undefined, 0, 0); } },
+  room: ahead, flight: true, hush: 1.6, text: 'Tausend Glühwürmchen fliegen aus den falschen Laternen frei! Sie leuchten euch den Weg und setzen sich den Verfolgern auf die Nase.',
+  begin(w, r, m) { fx(w, r, 'dawn_burst', 'fire', 8); m.lamp = glow(w, r, 4.5); },
+  tick(w, r, dt, m) { const z = zone(w, m.lamp); if (z) { z.x = r.x; z.z = r.z; } if (every(m, 'swarm', dt, 2.4, 0.1)) fx(w, awake(w, r)[0] ?? r, 'moths_come', 'fire', 4); if (every(m, 'sit', dt, 0.9, 0.5)) for (const e of awake(w, r)) { fx(w, e, 'light_burn', 'fire', 1); w.status(e, 'vulnerable', 1.2); if (!big(e)) w.status(e, 'slow', 1.2); knockOver(w, e, 0.03, 'fire', undefined, 0, 0); } },
+  end: (w, _r, m) => drop(w, m.lamp),
 });
 
 /** Der Bernstein lädt sich auf, und Funken springen zwischen den nassen Angreifern hin und her. */

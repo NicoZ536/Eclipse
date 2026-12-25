@@ -77,6 +77,26 @@ export function withoutTales(): Plugin {
 }
 
 /**
+ * Aufträge und ihre Abläufe spielt der Helfer nicht, er baut nur ihre Karten. Von jeder Anmeldung (`addBeat`, `addQuest`) bleibt darum allein, was der Kartenbau liest; was nur dafür da war, fällt damit von selbst weg.
+ * Liest der Kartenbau einmal mehr davon, gehört es in `BUILT`. Dass die Karten gleich bleiben, prüft `tests/laden.test.ts` am gebauten Helfer.
+ */
+export function withoutRules(): Plugin {
+  const BUILT: Record<string, string[]> = { addBeat: ['place', 'way'], addQuest: ['plan', 'place'] };
+  type Node = { type: string; name?: string; start: number; end: number; expression?: Node; callee?: Node; arguments?: Node[]; properties?: Node[]; key?: Node; body?: Node[] };
+  return {
+    name: 'helfer-ohne-auftragsregeln', apply: 'build', enforce: 'post',
+    transform(code, id) {
+      if (!/\/src\/data\/quests\/(?:beats\/)?\w+\.ts$/.test(id)) return null; let out = '', at = 0;
+      for (const { expression: e } of (this.parse(code) as unknown as Node).body!) {
+        const keep = e?.type === 'CallExpression' ? BUILT[e.callee?.name ?? ''] : undefined, o = keep && e!.arguments![1]; if (!o) continue; if (o.type !== 'ObjectExpression') throw new Error(`${id}: Anmeldung ohne Liste`);
+        out += `${code.slice(at, o.start)}{ ${o.properties!.filter((p) => keep.includes(p.key?.name ?? '')).map((p) => code.slice(p.start, p.end)).join(', ')} }`; at = o.end;
+      }
+      return at ? { code: out + code.slice(at), map: null } : null;
+    },
+  };
+}
+
+/**
  * Schichten des Programms. Der Name jeder Datei hängt an ihrem Inhalt, auch an den Namen der Dateien darunter: Was sich oft ändert, darf darum nie unter dem liegen, was selten wechselt.
  * `three` ändert sich nur mit der Bibliothek, `grund` (Figurenbau, Formen, Stoffe) selten; die Figurenpakete brauchen nur diese beiden. Ein Update an Regeln, Texten oder Oberfläche lässt sie alle im Zwischenspeicher gültig.
  */

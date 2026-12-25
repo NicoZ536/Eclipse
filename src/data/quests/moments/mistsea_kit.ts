@@ -2,7 +2,8 @@
 import { exact } from '../../../core/exact';
 import type { Actor, Interactable, Zone } from '../../../contracts/sim';
 import type { PropKind } from '../../../contracts/ids';
-import { dist } from '../../../core/math';
+import { angleTo, dist } from '../../../core/math';
+import { isFree } from '../../../sim/movement';
 import type { World } from '../../../sim/World';
 import { fightIn } from '../../../sim/world/api';
 import { markRooms, questOf } from '../../../sim/world/quests';
@@ -39,14 +40,18 @@ export function wash(w: World, r: Room, dir: number, share: number) {
     z.x += sx * v * dt; z.z += cz * v * dt; for (const a of foes(v2, r, r.r + 4)) { const on = (a.x - z.x) * sx + (a.z - z.z) * cz; if (seen.includes(a.id) || on < -1.5 || on > 1.8) continue; seen.push(a.id); knockOver(v2, a, share, 'ice', dir, 5, 1.8); }
   } } });
 }
-export interface Show { room(w: World): Room; /** so lange nach Beginn des Kampfs, s: Erst die Meldung davor lesen lassen */ hush?: number; text: string; when?(w: World, r: Room): boolean; begin?(w: World, r: Room, m: MomentMem): void; tick?(w: World, r: Room, dt: number, m: MomentMem): void; end?(w: World, r: Room, m: MomentMem): void }
+/** Rund um den vordersten Helden: Schauplatz auf der Flucht */
+export const around = (w: World): Room => { const h = up(w)[0] ?? w.players[0] ?? { x: 0, z: 0 }; return { x: h.x, z: h.z, r: 12, id: -1 }; };
+export interface Show { room(w: World): Room; /** läuft auf der Flucht nach dem letzten Ziel statt in einem Kampf */ flight?: boolean; /** so lange nach Beginn des Kampfs, s: Erst die Meldung davor lesen lassen */ hush?: number; text: string; begin?(w: World, r: Room, m: MomentMem): void; tick?(w: World, r: Room, dt: number, m: MomentMem): void; end?(w: World, r: Room, m: MomentMem): void }
 /** Läuft während des letzten Kampfs und räumt danach auf. Auf dem Weg dorthin gelten die Gefahren der Bootsstrecken. */
 export const show = (quest: string, d: Show) => addMoment(quest, { always(w, dt, m) {
-  sailing(quest, w, dt, m); const r = d.room(w), q = questOf(w), on = q.done >= q.need && !!fightIn(w, r.id)?.active; if (m.show) { if (!on) { m.show = false; d.end?.(w, r, m); } else d.tick?.(w, r, dt, m); return; }
-  if (!on || m.show === false || !swamped(w, r) || !(d.when?.(w, r) ?? true) || (m.hush = (m.hush ?? d.hush ?? 2.5) - dt) > 0) return; m.show = true; say(w, d.text, 'epic'); d.begin?.(w, r, m);
+  sailing(quest, w, dt, m); const r = d.room(w), q = questOf(w), on = d.flight ? w.mem.chase !== undefined && !q.complete : q.done >= q.need && !!fightIn(w, r.id)?.active; if (m.show) { if (!on) { m.show = false; d.end?.(w, r, m); } else d.tick?.(w, r, dt, m); return; }
+  if (!on || m.show === false || (!d.flight && !swamped(w, r)) || (m.hush = (m.hush ?? d.hush ?? 2.5) - dt) > 0) return; m.show = true; say(w, d.text, 'epic'); d.begin?.(w, r, m);
 } });
 /** Benannter Gegner im letzten Raum, sobald er nur noch so viel Leben hat */
-export const cornered = (w: World, defId: string, share: number, r: Room): Actor | null => w.state.actors.find((a) => a.defId === defId && !a.dead && a.hp <= a.stats.maxHp * share && !a.boss?.transition && dist(a.x, a.z, r.x, r.z) < r.r + 2) ?? null;
+export const cornered = (w: World, defId: string, share: number, r: Room): Actor | null => w.state.actors.find((a) => (a.defId === defId || a.mem.named === defId) && !a.dead && a.hp <= a.stats.maxHp * share && !a.boss?.transition && dist(a.x, a.z, r.x, r.z) < r.r + 2) ?? null;
 /** Hält einen Gegner für einen Augenblick fest: Er steht da, tut nichts und ist verwundbar */
 export function hold(w: World, a: Actor) { a.action = null; w.status(a, 'root', 0.2); w.status(a, 'silence', 0.2); w.status(a, 'vulnerable', 0.3); }
+/** Führt ihn Schritt für Schritt hin, bis auf `stop` Meter: Starke lassen sich nicht schieben. true = er ist da */
+export function walk(w: World, a: Actor, to: At, stop: number, v: number, dt: number): boolean { const d = dist(a.x, a.z, to.x, to.z); if (d <= stop) return true; const k = Math.min(v * dt, d - stop) / d, x = a.x + (to.x - a.x) * k, z = a.z + (to.z - a.z) * k; if (!isFree(w, x, z, Math.min(0.8, a.radius))) return true; a.x = x; a.z = z; a.facing = angleTo(a.x, a.z, to.x, to.z); return false; }
 export { fx };
