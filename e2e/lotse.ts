@@ -10,9 +10,11 @@ function answer(w: World, id: number) {
   w.command(id, { cmd: 'dialog', dialogId: open.id, option: open.kind === 'boon' ? open.options[0]!.id : w.state.run.quest?.kind === 'door' && open.id.startsWith('door_') && !open.options[0]!.disabled ? 'enter' : 'close' });
 }
 
-/** Spielt bis `parts` Ziele erledigt sind (Boss: bis so viele Räume geräumt sind) und ringsum Ruhe herrscht. */
+/** Spielt bis `parts` Ziele erledigt sind und ringsum Ruhe herrscht. Boss: bis so viele Räume geräumt sind, spätestens aber kurz vor seiner Lichtung. Einen Hinterhalt
+ * löst nur aus, wer durch die Mitte geht; wer am Rand vorbeiläuft, steht auch mit einem einzigen geräumten Raum vor ihm. */
 async function solo(w: World, id: number, parts: number): Promise<boolean> {
-  const me = w.actor(id)!, skip = new Set<number>(), bowls = new Set<number>(), { run } = w.state, done = () => (run.quest!.kind === 'boss' ? run.cleared.length : run.quest!.done) >= parts && quiet(w);
+  const me = w.actor(id)!, skip = new Set<number>(), bowls = new Set<number>(), { run } = w.state, lair = run.quest!.kind === 'boss' ? w.map.rooms.find((r) => r.type === 'boss') : undefined;
+  const far = () => (run.quest!.kind !== 'boss' ? run.quest!.done >= parts : run.cleared.length >= parts || (run.cleared.length > 0 && !!lair && !w.actor(run.bossId) && Math.hypot(me.x - lair.x, me.z - lair.z) < lair.r + 12)), done = () => far() && quiet(w);
   for (let n = 0; n < 60_000 && run.phase === 'active' && !done(); n++) {
     me.hp = me.stats.maxHp; for (const e of w.state.actors) if (e.team === 'foes' && !e.mem.thinned) { e.mem.thinned = true; e.stats.maxHp *= 0.35; e.hp *= 0.35; }
     act(w, me, true, false, false, skip); hearth(w, me, [], bowls); w.step(); w.drain(); answer(w, id);

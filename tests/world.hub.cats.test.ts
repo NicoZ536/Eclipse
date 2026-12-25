@@ -5,7 +5,7 @@ import { isFree } from '../src/sim/movement';
 import { BTN, type Interactable } from '../src/contracts/sim';
 import type { World } from '../src/sim/World';
 import { USE_SOUND } from '../src/audio/worldCues';
-import { CAT_SPOTS, PAT, catSeat, type CatId } from '../src/sim/world/cats';
+import { CALM, CAT_SPOTS, PAT, calmed, catSeat, type CatId } from '../src/sim/world/cats';
 import { nearestInteractable } from '../src/sim/world/interactables';
 import { input, run, world } from './helpers';
 
@@ -45,6 +45,18 @@ describe('Kuschel und Gizmo', () => {
       const out = id === 'kuschel' ? -1 : 1, i = cat(w, id), p = w.players[0]!, sit = () => { p.x = p.px = i.x + 0.75 * out; p.z = p.pz = i.z - 0.75 * out; }; sit(); for (let n = 0; n < 3; n++) { input(w, p.id, { buttons: BTN.interact }); run(w, 0.05); expect(i.data.pat, `${id} ${n}`).toEqual([p.id]); input(w, p.id, {}); run(w, PAT + 0.2); expect(i.data.pat).toEqual([]); } expect(i.data.pose).toBe(pose);
       input(w, p.id, { buttons: BTN.interact }); run(w, 0.05); expect(i.data.pat).toEqual([p.id]); input(w, p.id, { mx: 1 }); run(w, 0.1); expect(i.data.pat).toEqual([]); input(w, p.id, {}); alone(w); run(w, 12);
     }
+  });
+  it('in ihrer Nähe ruhen Waffen und Fähigkeiten: keine Taste löst etwas aus, laufen und streicheln geht weiter', () => {
+    const w = home(); alone(w); run(w, 13); const p = visit(w, 'kuschel', 2.5); expect(calmed(w.state, p.x, p.z)).toBe(true); p.energy = p.stats.maxEnergy; p.ult = 100; let notes = 0;
+    for (const b of ['attack', 'heavy', 'dodge', 'a1', 'a2', 'a3', 'a4', 'ult', 'special', 'guard'] as const) {
+      input(w, p.id, { buttons: BTN[b] }); const ev = run(w, 0.3); expect([p.action, p.guarding, p.ult, Object.keys(p.cooldowns)], b).toEqual([null, false, 100, []]); expect(ev.some((e) => e.type === 'cast' || e.type === 'dodge'), b).toBe(false);
+      expect(ev.some((e) => e.type === 'denied' && e.playerId === p.id), b).toBe(true); notes += ev.filter((e) => e.type === 'toast' && /Kuschel und Gizmo/.test(e.text)).length; input(w, p.id, {}); run(w, 0.1);
+    }
+    expect(notes, 'ein Hinweis, nicht zehn').toBe(1); const z = p.z; input(w, p.id, { mz: 1 }); run(w, 0.3); expect(p.z).toBeGreaterThan(z); input(w, p.id, {});
+  });
+  it('anderswo in der Zuflucht darf man üben: an den Puppen und schon knapp außerhalb', () => {
+    const w = home(); run(w, 1); for (const a of w.state.actors) if (a.defId === 'training_dummy') expect(calmed(w.state, a.x, a.z)).toBe(false);
+    const k = cat(w, 'kuschel'), g = cat(w, 'gizmo'), p = w.players[0]!, at = w.freeSpot(Math.max(k.x, g.x) + CALM + 1.5, k.z, 0.5); p.x = p.px = at.x; p.z = p.pz = at.z; expect(calmed(w.state, p.x, p.z)).toBe(false); input(w, p.id, { buttons: BTN.attack }); run(w, 0.1); expect(p.action).not.toBeNull();
   });
   it('bleiben stumm, bis ihre eigenen Aufnahmen da sind', () => expect(USE_SOUND.cat).toBeNull());
 });

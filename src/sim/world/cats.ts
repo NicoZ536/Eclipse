@@ -1,5 +1,5 @@
 /** Kuschel und Gizmo, die beiden Kater am Feuer der Zuflucht: was sie den Tag über tun, wie sie Heimkehrer begrüßen und sich streicheln lassen. Gezeichnet werden sie in render/environment/objects/catKinds.ts. */
-import type { Actor, Interactable } from '../../contracts/sim';
+import type { Actor, Interactable, WorldState } from '../../contracts/sim';
 import { angleDiff, angleTo, clamp, hypot } from '../../core/math';
 import type { World } from '../World';
 import { InteractableHandlers } from '../registry';
@@ -24,6 +24,11 @@ const DAY: readonly Scene[] = [
 /** Ihre beiden Plätze, Versatz zum Feuer: die Decke und das warme Fleckchen vor der Glut */ export const CAT_SPOTS = [[4.5, 0.8], [1.1, 3.8]] as const;
 /** Zwischenhalt auf dem Weg, damit er nicht durchs Feuer führt */ const BEND = [3.2, 2.8] as const;
 /** Blick zur Kamera; dazu quer sitzen sie nebeneinander: Kuschel im Bild links, Gizmo rechts */ const FACE = Math.PI / 4, SIDE = 0.35, AX = Math.cos(FACE), AZ = -Math.sin(FACE);
+/** So nah bei den beiden ruhen Waffen und Fähigkeiten, m */ export const CALM = 5;
+/** Steht hier ein Kater in der Nähe? Dann wird weder geschlagen noch gezaubert. Regel und Anzeige fragen dieselbe Funktion. */
+export function calmed(s: Pick<WorldState, 'run' | 'interactables'>, x: number, z: number): boolean {
+  if (s.run.phase !== 'hub') return false; for (const i of s.interactables) if (i.kind === 'cat' && i.data.cat && hypot(i.x - x, i.z - z) < CALM) return true; return false;
+}
 /** Gangart, m/s */ const PACE = { kuschel: 0.72, gizmo: 0.64 }, TURN = 3.2;
 /** s, so lange wird gestreichelt; so nah hockt man sich hin, m */ export const PAT = 7, PAT_REACH = 0.7;
 /** Heimkehrer: bemerkt ab, wieder fremd ab (m); s bis zur nächsten Begrüßung; s, die sie dann vor ihm sitzen */ const HELLO = 5.2, AWAY = 9, AGAIN = 30, STAY = 12;
