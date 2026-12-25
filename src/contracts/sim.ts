@@ -289,6 +289,7 @@ export interface RunState {
   /** Strahl des Leuchtturms, siehe BeamState; fehlt, wo keiner steht */ beam?: BeamState;
   /** Wüste: gedrehte Kurbeln; ist jemand ganz überhitzt (Stufe 5)? */ cranks?: number; scorched?: boolean;
   /** Die Kette hinauf, siehe ClimbState */ climb?: ClimbState;
+  /** Auftrag auf der Kette: Sie zieht an, wie ClimbState.pull */ pull?: ClimbState['pull'];
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
   /** nur bei Aufträgen */ quest?: QuestState;

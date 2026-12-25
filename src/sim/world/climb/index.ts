@@ -17,9 +17,9 @@ import { showDialog } from '../dialogs';
 import { gatherHeroes, inRoom, setRoomGates, startFight, waveBudget, compose, type Spawn } from '../encounters';
 import { boltsOf, coolDown, dealt, depthOf, loose, taskAt, TASK_TEXT, updateHeat, wavesFor, type Task } from './tasks';
 import { scale, take } from './burdens';
-import { EVERY, FIRST_WARN, TAUT, WARN, slacken, warn, yank } from './pull';
+import { EVERY, TAUT, firstWarning, slacken, warn, yank } from './pull';
 
-export const isClimb = (w: World) => w.state.spec.regionId === 'skychain';
+/** Freier Aufstieg oder Kette des Tages; Aufträge auf der Kette haben ihre eigenen Karten */ export const isClimb = (w: World) => w.state.spec.regionId === 'skychain' && !w.state.spec.quest;
 interface ClimbMem {
   /** Platz im Ring, auf den es gerade geht */ at: number; /** Rastplätze, die schon hinter der Gruppe liegen */ rests: number; task: Task; phase: 'walk' | 'fight' | 'rest'; /** Weltzeit des nächsten Zugs */ pullAt: number;
   /** Alle Gegner sind besiegt, es fehlen noch Bolzen */ fought?: boolean; heat: Record<string, number>; /** Wahl der Last steht noch aus */ asking?: boolean; /** Bis zu dieser Höhe zieht die Kette nur halb so oft (Pausenglocke) */ lull?: number; restT: number; base: number;
@@ -80,8 +80,7 @@ function pulling(w: World, r: MapRoom) {
   const m = mem(w), c = w.state.run.climb!;
   if (c.pull) { if (w.state.time < c.pull.at) return; const held = yank(w); w.mem.pulled = { t: w.state.time, held }; return; }
   if (m.fought || w.state.time < m.pullAt) return; const sides = r.links.map((id) => exact.atan2(w.map.rooms[id]!.x - r.x, w.map.rooms[id]!.z - r.z)), n = (m.heat.pulls = (m.heat.pulls ?? 0) + 1);
-  warn(w, r, sides[n % sides.length]!, w.mem.pullTold ? WARN : FIRST_WARN); m.pullAt = w.state.time + (has(w, 'taut') ? TAUT : EVERY) * (c.height < (m.lull ?? 0) ? 2 : 1);
-  if (!w.mem.pullTold) { w.mem.pullTold = true; for (const p of w.players) w.toast(p.id, 'Die Kette zieht gleich an! Stell dich in den Kreis um einen Haltering.', 'bad'); }
+  warn(w, r, sides[n % sides.length]!, firstWarning(w)); m.pullAt = w.state.time + (has(w, 'taut') ? TAUT : EVERY) * (c.height < (m.lull ?? 0) ? 2 : 1);
 }
 function solved(w: World, r: MapRoom) {
   const m = mem(w), c = w.state.run.climb!, forge = kindAt(r.id) === 'forge', run = w.state.run; c.height++; if (forge) c.smiths += c.height > TOGETHER ? 2 : 1; if (!run.cleared.includes(r.id)) run.cleared.push(r.id); raiseFallen(w, r); healOrb(w, r.x, r.z, forge ? 0.3 : 0.15);
@@ -142,4 +141,8 @@ function takeClimb(w: World, raw: Record<string, unknown>, time: number) {
 export const restChest = (w: World, roomId: number, tier: number): boolean => { const c = w.state.run.climb; return !!c?.rest && c.height > 0 && room(w, mem(w).at - 1).id === roomId && tier === restTier(c.height); };
 /** Nächster Raum für Wegweiser und Bots */
 export const climbTarget = (w: World): number => room(w, mem(w).at).id;
-export const climbCarry: Carry = { id: 'climb', run: ['climb'], mem: ['climb', 'rewardBase', 'fixTold'], give: (w) => (w.state.run.climb ? giveClimb(w) : null), take(w, _a, raw, time) { if (w.state.run.climb) takeClimb(w, raw, time); } };
+export const climbCarry: Carry = {
+  id: 'climb', run: ['climb'], mem: ['climb', 'rewardBase', 'fixTold'], hero: ['chainKit'],
+  give: (w, a) => (w.state.run.climb || a.mem.chainKit ? { ...(w.state.run.climb ? giveClimb(w) : null), ...(a.mem.chainKit ? { kit: true } : null) } : null),
+  take(w, a, raw, time) { if (raw.kit === true) a.mem.chainKit = true; if (w.state.run.climb) takeClimb(w, raw, time); },
+};

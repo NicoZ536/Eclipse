@@ -10,7 +10,7 @@ const all = (why: string, keys: string): Record<string, string> => Object.fromEn
 export const RUN: Record<keyof RunState, string> = {
   time: 'core', discovered: 'core', cleared: 'core', secrets: 'core', loot: 'core', boons: 'core', quest: 'core', regionId: 'core', difficulty: 'core', seed: 'core',
   fires: 'carry', frozen: 'carry', doors: 'carry', doorsClean: 'carry', tricked: 'carry', hunt: 'carry', tracks: 'carry', hunted: 'carry', jobs: 'carry', beam: 'carry', cranks: 'carry', scorched: 'carry', climb: 'carry', sea: 'carry', sun: 'carry', bright: 'carry', opened: 'carry', rested: 'carry', early: 'carry', bells: 'carry', heard: 'carry', through: 'folgt aus dem Gang im Kopf der Übergabe', onward: 'erst nach dem Boss',
-  phase: 'umgezogen wird nur ein laufender Lauf', endT: 'erst nach dem Ende', objective: 'rechnet die Regie neu', goal: 'rechnet die Regie neu', enemiesLeft: 'zählt die Regie neu', bossId: 'im Bosskampf zieht niemand um', bossDown: 'nach dem Sieg kommt niemand mehr dazu', prolog: 'die erste Mission spielt jeder allein', firstWin: 'entsteht erst mit dem Sieg',
+  phase: 'umgezogen wird nur ein laufender Lauf', endT: 'erst nach dem Ende', objective: 'rechnet die Regie neu', goal: 'rechnet die Regie neu', enemiesLeft: 'zählt die Regie neu', bossId: 'im Bosskampf zieht niemand um', bossDown: 'nach dem Sieg kommt niemand mehr dazu', prolog: 'die erste Mission spielt jeder allein', pull: 'nur mitten in einem Kampf auf der Kette, dort zieht niemand um', firstWin: 'entsteht erst mit dem Sieg',
 };
 
 /** `w.mem` */
@@ -25,7 +25,7 @@ export const WORLD: Record<string, string> = {
   ...all('nur in der Zuflucht: Dort beginnt kein Umzug, und die Kater setzen sich beim Aufstellen neu hin', 'cats'),
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
   ...all('laufende Nummern und offene Gespräche beginnen neu', 'serial talkSerial dialogs dialogLines lines calls'),
-  ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold'),
+  ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold tugNext tugN'),
   ...all('nur in der Zuflucht oder der ersten Mission', 'hub wake gateTalk prolog'),
 };
 

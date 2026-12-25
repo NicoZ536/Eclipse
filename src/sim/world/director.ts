@@ -1,5 +1,5 @@
 /** Regie des Laufs: Begegnungsrhythmus, Siegel, Wegweiser, Bossauftritt, Belohnungen, Stimmung. */
-import { MINI_BOSS_IDS, STORY_BOSSES, type CompanionId, type DifficultyId, type MiniBossId } from '../../contracts/ids';
+import { MINI_BOSS_IDS, STORY_BOSSES, type CompanionId, type DifficultyId, type MiniBossId, type SmithId } from '../../contracts/ids';
 import type { Actor, MapRoom, SimEvent } from '../../contracts/sim';
 import type { World } from '../World';
 import { damp, dist2, hypot } from '../../core/math';
@@ -32,6 +32,8 @@ import { openTunnel, tunnelLevel } from './tunnel';
 import { doorObjective, updateDoors } from './doors';
 import { huntRun, updateHunts } from './hunts';
 import { climbObjective, initClimb, isClimb, updateClimb } from './climb';
+import { packForChain } from './climb/perks';
+import { onChain, updateTugs } from './climb/pull';
 import { serveMeals } from './sea/harbor';
 import { aboard, fireFree, initSea, isSea, seaObjective, seaOpen, updateSea } from './sea';
 const isMini = (id: string) => MINI_BOSS_IDS.includes(id as MiniBossId);
@@ -71,7 +73,7 @@ export function updateDirector(w: World, dt: number) {
   const rowing = isSea(w) && w.players.some(aboard); // vom Boot aus betritt niemand einen Raum und weckt niemanden
   if (!rowing) for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
   if (w.map.scene === 'prolog') { if (s.run.phase === 'active') { keepRunEffects(w); updateProlog(w, dt); updateRescue(w, dt); } s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0); updateOrders(w, dt); updateMood(w, dt); return; } // die erste Mission führt sich selbst
-  if (s.run.phase === 'active') { serveMeals(w); keepRunEffects(w); if (isCold(w)) updateCold(w, dt); updateBeam(w, dt); if (isStill(w)) updateNoise(w, dt); if (isMorning(w)) { updateEarly(w); updateLight(w, dt); } if (isSea(w)) updateSea(w, dt); if (w.mem.climb) updateClimb(w, dt); else if (!rowing) triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); updateQuiet(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
+  if (s.run.phase === 'active') { serveMeals(w); keepRunEffects(w); if (isCold(w)) updateCold(w, dt); updateBeam(w, dt); if (isStill(w)) updateNoise(w, dt); if (isMorning(w)) { updateEarly(w); updateLight(w, dt); } if (isSea(w)) updateSea(w, dt); if (onChain(w)) { packForChain(w); if (s.run.quest) updateTugs(w); } if (w.mem.climb) updateClimb(w, dt); else if (!rowing) triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); updateQuiet(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
   updateOrders(w, dt); updateMood(w, dt); updateScenes(w, dt);
 }
@@ -132,7 +134,7 @@ function keyFight(w: World, r: MapRoom) {
 
 // ---------------------------------------------------------------- Boss
 function enterBoss(w: World, r: MapRoom) {
-  const id = Regions.get(w.state.spec.regionId).boss; if (!id) return;
+  /* Die Kette hat keinen Gebietsboss: Dort nennt ihn der Auftrag */ const id = Regions.get(w.state.spec.regionId).boss ?? (w.state.spec.quest?.foe as SmithId | undefined); if (!id) return;
   const boss = w.spawnEnemy(id, r.x, r.z, { level: w.mem.level, look: 'emerge', roomId: r.id }), p = leadPlayer(w, [boss])!; boss.facing = boss.pf = Math.atan2(p.x - boss.x, p.z - boss.z);
   w.mem.spawned[r.id] = true; w.state.run.bossId = boss.id; w.mem.introT = 0; w.mem.intro = false; w.mem.bossPhase = 1; w.mem.bossLock = r.id; lockRoom(w, r.id); updateObjective(w);
 }
@@ -177,8 +179,9 @@ function readEvents(w: World) {
     const e = w.events[w.mem.seen]!; if (e.type === 'bossIntro') w.mem.intro = true;
     if (e.type !== 'death' || e.kind !== 'enemy' || w.actor(e.actorId)?.ownerId || w.actor(e.actorId)?.mem.risen) continue; // Beschwörungen und Aufgerichtete zählen nicht
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
-    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length) / alike(w))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss && !isMini(e.defId) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
-    if (e.boss && d.boss) { if (isMini(d.boss.id)) { storyAll(w, `boss_${d.boss.id}`); if (d.boss.id === 'chain_marshal') lastLink(w); } else bossFallen(w, e); }
+    /** Ein Schmied, um den es im ganzen Auftrag geht, zählt wie ein Gebietsboss */ const lord = e.boss && w.state.spec.quest?.kind === 'boss' && w.state.run.bossId === e.actorId;
+    if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length) / alike(w))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss && (lord || !isMini(e.defId)) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
+    if (e.boss && d.boss) { if (isMini(d.boss.id) && !lord) { storyAll(w, `boss_${d.boss.id}`); if (d.boss.id === 'chain_marshal') lastLink(w); } else bossFallen(w, e); }
   }
 }
 

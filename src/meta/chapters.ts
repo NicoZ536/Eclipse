@@ -3,7 +3,7 @@
  * Ist der Schalter `CHAPTERS_LIVE` aus (data/pace.ts), gibt es keine Kapitel: Nichts steht zur Wahl, nichts wird geschrieben.
  * Alles folgt allein aus dem Spielstand: Neu laden ändert die Auswahl nicht, erst ein gespielter Auftrag tut es.
  */
-import { EXPEDITION_REGIONS, type ChapterId, type DifficultyId, type RegionId } from '../contracts/ids';
+import { EXPEDITION_REGIONS, SMITH_IDS, type ChapterId, type DifficultyId, type RegionId } from '../contracts/ids';
 import type { ChapterSave, CharacterSave, ProfileSave, RunSummary, WorldSave } from '../contracts/meta';
 import type { QuestSpec, RunState } from '../contracts/sim';
 import { ADOPTED, CHAPTERS, adoptedFlag, doneFlag, dueFlag, openFlag, questText, questsOf, type ChapterDef, type QuestText, type StagePerk } from '../data/chapters';
@@ -27,7 +27,7 @@ type World = Pick<WorldSave, 'story'>;
 const LOG = 60;
 const fresh = (): ChapterSave => ({ stage: 0, free: 0, have: 0, fails: 0, n: 0, log: [] });
 const saved = (p: World, r: ChapterId): ChapterSave => p.story.chapters?.[r] ?? fresh();
-const beaten = (p: World, r: ChapterId) => { if (r === 'doors') return !!CHAPTERS.doors && [...CHAPTERS.doors.stages.map((g) => g.story), CHAPTERS.doors.boss].every((t) => p.story.flags[`door_${t.door}`]); const b = Regions.find(r)?.boss; return !!b && p.story.bosses[b] !== undefined; };
+const beaten = (p: World, r: ChapterId) => { if (r === 'doors') return !!CHAPTERS.doors && [...CHAPTERS.doors.stages.map((g) => g.story), CHAPTERS.doors.boss].every((t) => p.story.flags[`door_${t.door}`]); /* kein Gebietsboss, sondern zwei Schmiede */ if (r === 'skychain') return SMITH_IDS.every((s) => !!p.story.flags[`boss_${s}`]); const b = Regions.find(r)?.boss; return !!b && p.story.bosses[b] !== undefined; };
 /** Die Türen haben kein eigenes Gebiet: Ihr Kapitel beginnt, sobald man Linns Laterne hat. */
 export const chapterKnown = (p: World, r: ChapterId): boolean => (r === 'doors' ? DOORS_READY && p.story.bosses.frost_nurse !== undefined : p.story.unlockedRegions.includes(r));
 /** Alle offenen Kapitel, zuletzt die Türen */
@@ -150,8 +150,10 @@ export function chapterView(p: World, region: ChapterId): ChapterView | null {
  * Hängt am Jagdbrett eine Jagd für dieses Gebiet, geht sie vor, und zwar auf jeder Schwierigkeit.
  */
 export function questFor(p: World, region: RegionId, difficulty: DifficultyId, id?: string): QuestSpec | null {
-  if (id === FREE || id === EARLY) return null; const l = onGrade(questsIn(p, region), difficulty); return l.find((q) => q.id === id) ?? l.find((q) => !q.chapter) ?? null;
+  /* Der freie Aufstieg beginnt erst nach dem Kapitel; auf höheren Graden steht er wie überall offen */ const first = region === 'skychain' && difficulty === 'wanderer' && !climbOpen(p); if ((id === FREE && !first) || id === EARLY) return null; const l = onGrade(questsIn(p, region), difficulty); return l.find((q) => q.id === id) ?? l.find((q) => !q.chapter) ?? null;
 }
+/** Freier Aufstieg und Kette des Tages: sobald Arnulf und Frauke im eigenen Kapitel besiegt sind */
+export const climbOpen = (p: World): boolean => chapterView(p, 'skychain')?.done ?? true;
 /** Wahl am Portal: trotz angenommener Jagd frei durch das ganze Gebiet */ export const FREE = 'free';
 /** Aufträge der Kapitel gibt es nur auf Wanderer, Jagden auf jedem Grad */
 export const onGrade = (l: readonly QuestSpec[], difficulty: DifficultyId): QuestSpec[] => (difficulty === 'wanderer' ? [...l] : l.filter((q) => !!pickOf(q.id)));

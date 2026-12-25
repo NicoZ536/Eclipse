@@ -8,5 +8,6 @@ import './frostcrown_free';
 import './frostcrown_story';
 import './hunts';
 import './sanctum';
+import './skychain';
 import './valtheris';
 import './woods';

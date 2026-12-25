@@ -42,6 +42,7 @@ export function onward(p: ProfileSave, c: CharacterSave): NextStep | null {
   }
   for (const r of EXPEDITION_REGIONS) {
     if (!REGION_GATE[r] || !unlockedRegions.includes(r)) continue; const boss = Regions.get(r).boss; if (boss && !bosses[boss]) return place(c, r, 'Besiege den Boss.');
+    const chain = r === 'skychain' ? chapterView(p, r) : null; if (chain?.step) return { kind: 'region', icon: chain.step.due ? 'flag' : 'map', title: chain.step.name, text: chain.step.due ? `${LURE.skychain} Wartet am Portal auf dich. Empfohlen: Level ${chain.offers[0]!.spec.level}.` : `Noch ${chain.need - chain.free === 1 ? 'ein Auftrag' : `${chain.need - chain.free} Aufträge`} auf der Kette, dann geht es damit weiter.` };
     if (r === 'skychain' && SMITH_IDS.some((s) => !has(`boss_${s}`))) return place(c, r, climbOf(p).best < LEG ? 'Steige bis zum ersten Rastplatz.' : 'Steige weiter, bis du beide Schmiede besiegt hast.');
   }
   if (doors) return doors; const early = MORNING_READY && bosses.house_steward ? EARLY_REGIONS.find((r) => !has(earlyFlag(r))) : undefined;
