@@ -93,7 +93,7 @@ Nachmessen: `VITE_ETAPPEN=3 node e2e/jagdkurve.mjs <ordner>` erzeugt die Helden,
 - **Zusammen über den echten Dienst:** Baldur und der letzte Zettel, je dreimal: Dazukommen mitten im Lauf mit späterem Neuladen, Gastgeber geht, zu viert mit abgerissener Leitung (`VITE_ETAPPEN=3 node e2e/kapitel-gemeinsam.mjs --nur hunt_shield,hunt_last`). Dazu Rurik zu zweit mit Auftrag und Wiederkehr (`e2e/jagd-zuzweit.mjs`).
 - **Karten:** 188 Karten, darunter die zwölf Jagden, sind im Browser und im Dienst bitgleich (`e2e/karten-gleich.mjs --start 7`).
 - **Schalter:** ohne Etappe und mit nur Etappe 1 keine einzige Zeile aus späteren Etappen (`e2e/etappen.mjs`). Bei Etappe 3 prüft `tests/stages.positions.test.ts`, dass nichts aus Etappe 4 bis 8 zu lesen ist.
-- **Grenzen:** hochkant bei mittlerer Qualität höchstens 61 Zeichenaufrufe und 99.000 Dreiecke (Rurik, Alma). Der Kartenhelfer bleibt unter seinen 430 kB, weil er Bosssprüche, Rückblicke und die Einlagen der Flucht nicht mehr mitlädt.
+- **Grenzen:** höchstens 62 Zeichenaufrufe (hochkant, mittlere Qualität; Rurik, Alma, Tjark, Imke) und 121.000 Dreiecke (quer, Ottmar). Der Kartenhelfer bleibt unter seinen 430 kB, weil er Bosssprüche, Rückblicke und die Einlagen der Flucht nicht mehr mitlädt.
 - **Testreihe:** über die CI des Zweigs grün.
 
 ## Offen
