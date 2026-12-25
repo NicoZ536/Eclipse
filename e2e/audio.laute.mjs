@@ -2,7 +2,7 @@
  * Laute im echten Spiel: node e2e/audio.laute.mjs   unter einer Minute auf freiem Rechner.
  * Dialog, Weiterklicken, Zuruf und Bosswort lösen je genau einen hörbaren Laut der richtigen Person und Stimmung aus; Bücher keinen. Chromium, nicht Safari.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log(ok ? '✓' : '✗', text); };

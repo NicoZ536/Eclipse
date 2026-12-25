@@ -5,7 +5,7 @@
  * Echtes Laufen und Kämpfen mit dem Daumen prüft `gebiet.mjs`.
  */
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { inspect } from '../src/ui/dev/checks.mjs';

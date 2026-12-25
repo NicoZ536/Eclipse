@@ -3,7 +3,7 @@
  * node e2e/muell.mjs [--baum pfad] [--region woods] [--gegner 20] [--sek 20] [--boss 0] [--zeilen 40] [--json ziel.json] [--ort hub]
  * Gezählt, nicht gestoppt: Die Zahlen hängen kaum vom Rechner ab. Zeichenaufrufe sind stillgelegt, Three.js rechnet mit.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { rmSync, writeFileSync } from 'node:fs';
 import { probe } from './solo/zaehler.mjs';

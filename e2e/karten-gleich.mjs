@@ -3,7 +3,7 @@
  * Im Zusammenspiel baut jedes Gerät die Karte selbst (tests/world.same.test.ts). Bei einer Abweichung steht dabei, was genau anders ist und ob ein zweiter Bau am selben Ort sie wiederholt.
  */
 import { cpus } from 'node:os';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const arg = (name, or) => { const i = process.argv.indexOf(name); return i < 0 ? or : process.argv[i + 1]; };
 const seeds = arg('--start', '7,11,23').split(',').map(Number), only = arg('--nur', ''), flags = arg('--schalter', '');

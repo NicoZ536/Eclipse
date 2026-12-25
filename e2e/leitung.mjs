@@ -3,7 +3,7 @@
  * npm run build && node e2e/leitung.mjs [--dist dist] [--mbit 10] [--ms 60] [--orte woods,…] [--neu: nur der Wald ist offen] [--weit: Spielstand am Ende aller Etappen, dazu Build mit VITE_ETAPPEN=alle] [--wieder: am Ende die Seite neu laden] [--ruhe 20: so viele Sekunden zählt das Nachladen an einem Ort] [--stoerung 2: Nachgeladenes reißt so oft ab] [--ohne-helfer: Der Kartenhelfer fehlt, der Browser holt den Kartenbau nach] [--update dist2: danach diese Fassung ausliefern und neu laden] [--json datei] [--dateien: jede einzeln]
  * Die Seite kommt gepackt wie vom Spielserver (Brotli), mit denselben Regeln für den Zwischenspeicher.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';

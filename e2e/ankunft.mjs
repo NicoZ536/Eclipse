@@ -3,7 +3,7 @@
  * node e2e/ankunft.mjs [--regionen woods,hub,citadel] [--grenze 8] [--laeufe 2] [--sek 4]
  * Ausgegeben werden Bilder ab dem Augenblick, in dem die Karte steht (`game`), mit den Teilen Oberfläche, Ton und Bild und den teuersten Funktionen samt Unterfunktionen.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { rmSync } from 'node:fs';
 import { blame, spur } from '../src/render/dev/spur.mjs';

@@ -3,7 +3,7 @@
  * Kämpfe werden über window.__app verkürzt, Menüs und Wege nicht.
  * node e2e/solo.mjs [--shots ordner] [--nur teil,teil]   Teile: klassen, lauf, basis, stand, niederlage
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';

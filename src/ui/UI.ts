@@ -2,6 +2,7 @@ import { toastMs } from './core/format';
 import { baseSteps } from './hud/minimap';
 import { viewH } from '../input/viewport';
 import { followNews } from './panels/news';
+import { followInstall } from './panels/install';
 import type { AppApi, AudioApi, GameSession, InputApi, RenderApi, ScreenId, UiAction, UiSound } from '../contracts/app';
 import type { ActionResult, MetaAction } from '../contracts/meta';
 import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
@@ -74,7 +75,7 @@ class UiShell implements Ui {
     installEngraving(root); this.desk = new Desk(this, () => { this.guard?.cover(); this.syncInput(); }); this.wheel = new QuickWheel(this); this.notices = new Notices(this);
     root.append(this.hudLayer, this.wheel.layer, this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.notices.layer, this.askLayer, h('div.layer.layer-toast', this.toastBox), this.loading.el); app.curtain = this.loading;
     this.system = new SystemLayer(this, () => this.disturbed()); this.system.el.addEventListener('focusin', (e) => { const from = e.relatedTarget; if (from instanceof HTMLElement && !this.system.el.contains(from)) this.below.system = markFocus(root, from); }); root.append(this.system.el); this.system.sync();
-    this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); followNews(this);
+    this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); followNews(this); followInstall(this);
     const edges = new ScrollEdges(root); for (const l of [this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer]) edges.watch(l);
     // Beim Drehen meldet iOS die Größe in mehreren Schritten, teils zu früh. Maßgeblich ist, was die Oberfläche wirklich einnimmt.
     const sized = () => this.measure(); new ResizeObserver(sized).observe(root); addEventListener('resize', sized); addEventListener('orientationchange', () => setTimeout(sized, 250)); visualViewport?.addEventListener('resize', sized);

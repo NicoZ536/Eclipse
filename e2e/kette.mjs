@@ -4,7 +4,7 @@
  * `--ziel`: Höhe, ab der am Rastplatz heimgekehrt wird; `--tag`: Kette des Tages. Kämpfe werden nach echten Angriffen verkürzt (solo/play.mjs).
  */
 import { mkdirSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { Quest, world } from './solo/play.mjs';

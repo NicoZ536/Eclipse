@@ -4,7 +4,7 @@
  * Der Spielstand ist so weit, dass das Gebiet offen steht; Kämpfe werden nach echten Angriffen verkürzt (siehe solo/play.mjs).
  */
 import { mkdirSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { Quest } from './solo/play.mjs';

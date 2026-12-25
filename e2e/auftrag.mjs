@@ -3,7 +3,7 @@
  * node e2e/auftrag.mjs <ordner> ash_sled,ash_links [--mark 0] [--sites a_haus] [--size 1280x720] [--used (Ziel schon benutzt)] [--act (Bergen: am Karren; Halten: Verteidigung läuft; Dunkle Stunde: Riss wird geschlossen)]  [--cls guardian] [--raeume (jeder Raum einmal, dazu die Wegmitten)] [--touch (Handy: 393x760 oder 852x393)]
  * Aufträge aus Etappen: VITE_ETAPPEN=alle davor setzen.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const [width, height] = opt('size', '1280x720').split('x').map(Number), only = opt('mark', ''), used = a.includes('--used'), act = a.includes('--act');

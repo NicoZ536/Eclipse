@@ -2,7 +2,7 @@
  * Kapitel im echten Spiel (?kapitel): Auftragswahl am Portal, Auftrag im Lauf, Karte, Ergebnis, Reesas Gespräch. Ein Bot spielt die Wege im Zeitraffer.
  * node e2e/kapitel.mjs <Bildordner> [--size 1280x720] [--touch] [--etappe 0] [--frei 0] [--gebiet valtheris] [--auftrag woods_herbs | zurueck (Rückweg)] [--nur portal,lauf,ergebnis,rede]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -21,7 +21,7 @@ const play = (until) => p.evaluate(async (until) => {
 let code = 0;
 try {
   await p.goto(`http://127.0.0.1:${server.httpServer.address().port}/?kapitel`); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });
-  const region = opt('gebiet', 'woods'); await p.evaluate(([stage, free, region]) => { const a = window.__app; a.updateSettings((s) => { s.quality = 'low'; s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; }); a.createCharacter('Nyxa', 'guardian'); const q = a.profile; if (stage || free) q.story.chapters = { [region]: { stage, free, have: 0, fails: 0, n: stage * 2 + free, log: [] } }; const way = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'], k = way.indexOf(region); q.story.unlockedRegions = way.slice(0, k + 1); ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant'].slice(0, k).forEach((b) => { q.story.bosses[b] = 'wanderer'; }); a.character.level = 1 + stage + k * 6; a.enterHub(); }, [+opt('etappe', '0'), +opt('frei', '0'), region]); await ready(); await wait(1);
+  const region = opt('gebiet', 'woods'); await p.evaluate(([stage, free, region]) => { const a = window.__app; a.updateSettings((s) => { s.quality = 'low'; s.seenHints = ['tip_turn', 'tip_keep']; }); a.createCharacter('Nyxa', 'guardian'); const q = a.profile; if (stage || free) q.story.chapters = { [region]: { stage, free, have: 0, fails: 0, n: stage * 2 + free, log: [] } }; const way = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'], k = way.indexOf(region); q.story.unlockedRegions = way.slice(0, k + 1); ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant'].slice(0, k).forEach((b) => { q.story.bosses[b] = 'wanderer'; }); a.character.level = 1 + stage + k * 6; a.enterHub(); }, [+opt('etappe', '0'), +opt('frei', '0'), region]); await ready(); await wait(1);
   if (only.includes('rede')) {
     await p.evaluate(async () => { const { openTalk } = await import('/src/sim/world/talk.ts'), s = window.__app.session, me = s.world.actor(s.localId); (me.setup.story ??= []).push('talk_veyra_start'); openTalk(s.world, s.localId, 'veyra'); });
     for (let k = 1; k < 5; k++) { await wait(4); if (!(await p.locator('.dlg-talk').count())) break; await shot(`rede-${k}`); await p.locator('.dlg-talk .talk-row').first().click(); }

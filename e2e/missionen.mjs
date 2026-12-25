@@ -4,7 +4,7 @@
  * Rot umrandet: verstößt gegen eine Regel (Mängel stehen in der Ausgabe). Grau: hat noch keinen eigenen Abschnitt.
  */
 import { readFileSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, target = a[0]?.startsWith('--') || !a[0] ? 'missionen.png' : a[0];
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });

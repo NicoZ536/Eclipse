@@ -2,7 +2,7 @@
  * Entwicklerwerkzeug: zeichnet generierte Karten als PNG zur Beurteilung der Grundrisse.
  * node e2e/map.mjs <ziel.png> [--region woods] [--seeds 1,2,3] [--scale 5] [--cols 2] [--level 0..3 (Gebäudestufe der Basis)] [--crop x,z,breite,höhe] [--quest ash_sled --sites a_haus,a_rand (Auftrag je Schauplatz statt freier Karte)] [--quests ash_sled,ash_links (mehrere Aufträge auf einem Blatt)]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });

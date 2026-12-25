@@ -5,7 +5,7 @@
  * Kämpfe werden nach echten Angriffen verkürzt (solo/play.mjs), niemand fällt. Alle Texte stehen in `texte.txt`.
  */
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { Quest } from './solo/play.mjs';

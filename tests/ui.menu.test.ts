@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { addEventListener?: unknown }).addEventListener ??= () => {}; });
 import '../src/sim/content';
 import type { AccountStatus } from '../src/contracts/app';
-import { tipText, titleTip } from '../src/ui/panels/settings/keep';
+import { KEEP, titleTip } from '../src/ui/panels/settings/keep';
 import { menuEntries, type MenuState } from '../src/ui/screens/title';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { activate, startWorld } from '../src/meta/worlds';
@@ -43,11 +43,8 @@ describe('Spielstände in Worten', () => {
   });
 });
 describe('Hinweise auf dem Titel', () => {
-  const tip = (p: Partial<Parameters<typeof titleTip>[0]> = {}) => titleTip({ iphoneTab: true, tall: false, hints: true, seen: () => false, status: 'guest', ...p });
-  it('nennt höchstens einen, hochkant zuerst das Drehen', () => { expect(tip({ tall: true })).toBe('tip_turn'); expect(tip()).toBe('tip_install'); expect(tip({ hints: false })).toBeNull(); expect(tip({ seen: () => true })).toBeNull(); expect(tip({ iphoneTab: false })).toBeNull(); });
-  it('wartet, bis feststeht, wo der Stand liegt', () => { expect(tip({ status: 'checking' })).toBeNull(); expect(tip({ status: 'expired' })).toBeNull(); });
-  it('bietet das Kopieren nur Gästen mit Wanderer an', () => { expect(tipText('tip_install', 'active', true).copy).toBe(false); expect(tipText('tip_install', 'guest', true).copy).toBe(true); expect(tipText('tip_install', 'guest', false).copy).toBe(false); expect(tipText('tip_turn', 'guest', true).copy).toBe(false); });
-  it('bleibt kurz: höchstens zwei Sätze, die auf dem Telefon quer je eine Zeile füllen', () => { for (const status of ALL) for (const hero of [true, false]) for (const id of ['tip_install', 'tip_turn'] as const) { const { lines } = tipText(id, status, hero); expect(lines.length).toBeLessThanOrEqual(2); for (const l of lines) expect(l.length).toBeLessThanOrEqual(58); } });
-  it('kopiert vor dem Umzug auch dann, wenn sich niemand anmelden kann', () => { const t = tipText('tip_install', 'unavailable', true); expect(t.copy).toBe(true); expect(t.lines.join(' ')).not.toMatch(/anmelden/); });
+  const tip = (p: Partial<Parameters<typeof titleTip>[0]> = {}) => titleTip({ tall: true, hints: true, seen: () => false, ...p });
+  it('rät hochkant zum Drehen, sonst zu nichts; den Weg zum Home-Bildschirm erklärt das eigene Fenster (tests/ui.install.test.ts)', () => { expect(tip()).toBe('tip_turn'); expect(tip({ tall: false })).toBeNull(); expect(tip({ hints: false })).toBeNull(); expect(tip({ seen: () => true })).toBeNull(); });
+  it('bleibt kurz genug für eine Zeile auf dem Telefon', () => { expect(KEEP.turn.length).toBeLessThanOrEqual(58); });
 });
 it('Update-Hinweis steht nur, wo seine Ansage stimmt', () => { expect(signShown('loading', 'title')).toBe(true); expect(signShown('loading', 'select')).toBe(false); expect(signShown('available', 'game')).toBe(true); expect(signShown('available', 'title')).toBe(false); });

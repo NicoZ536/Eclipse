@@ -4,7 +4,7 @@
  * --quality hält Stufe und Auflösung fest; ohne Grafikkarte regelt das Spiel sie sonst stark herunter.
  * Startet Vite selbst. window.__app ist im Dev-Modus verfügbar.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const [width, height] = opt('size', '1280x720').split('x').map(Number), touch = a.includes('--touch');

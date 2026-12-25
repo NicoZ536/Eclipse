@@ -2,7 +2,7 @@
  * Entwicklerwerkzeug: jeder Ablauf mittendrin, hoch und quer. Ein Bot spielt im echten Spiel bis zur gesuchten Stelle, dann entsteht das Bild.
  * node e2e/ablaeufe.mjs <ordner> [--nur winch,nest] [--form hoch|quer] [--dichte 1]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { mkdirSync } from 'node:fs';
 /** Ablauf → Gebiet, Stelle des Bildes: `b` = Ablauf am gerade besuchten Ziel */
@@ -19,7 +19,7 @@ for (const id of ids) for (const form of forms) {
   const [width, height] = form === 'hoch' ? [390, 844] : [844, 390], region = opt('gebiet', CASES[id][0]), t = questsOf(CHAPTERS[region]).find((q) => q.kind === 'traces') ?? questsOf(CHAPTERS.woods).find((q) => q.kind === 'traces'), level = CHAPTERS[region].stages[1].level, beat = id.replace(/\d/, '');
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +opt('dichte', '1'), hasTouch: true, isMobile: true }); page.on('pageerror', (e) => errors.push(`${id}: ${e.message}`));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?debug&kapitel`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90_000 });
-  await page.evaluate(async ([region, quest]) => { const app = window.__app, { gainXp, xpForLevel } = await import('/src/meta/progress.ts'); app.updateSettings((s) => { s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; }); const c = app.createCharacter('Test', 'guardian'); while (c.level < quest.level) gainXp(app.profile, c, xpForLevel(c.level) - c.xp); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [region, { id: t.id, kind: t.kind, step: 'free', stage: 0, level, site: SITE[region], beats: [beat, beat, beat] }]);
+  await page.evaluate(async ([region, quest]) => { const app = window.__app, { gainXp, xpForLevel } = await import('/src/meta/progress.ts'); app.updateSettings((s) => { s.seenHints = ['tip_turn', 'tip_keep']; }); const c = app.createCharacter('Test', 'guardian'); while (c.level < quest.level) gainXp(app.profile, c, xpForLevel(c.level) - c.xp); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [region, { id: t.id, kind: t.kind, step: 'free', stage: 0, level, site: SITE[region], beats: [beat, beat, beat] }]);
   await page.waitForFunction(() => window.__app.session?.world?.state.run.quest && window.__app.screen === 'game' && !window.__app.curtain?.up, null, { timeout: 90_000 });
   // Zeit nur noch von Hand: Ein langsamer Rechner spielt sonst ruckweise, und das Bild träfe die Stelle nicht
   await page.evaluate(() => { let now = performance.now(), queue = []; window.requestAnimationFrame = (f) => queue.push(f); window.__frame = () => { const l = queue; queue = []; now += 1000 / 30; for (const f of l) f(now); }; const r = window.__app.render; r.gov.frame = () => 'none'; r.gov.scale = 1; r.resize(); });
