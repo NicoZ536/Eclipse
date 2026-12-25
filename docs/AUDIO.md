@@ -68,14 +68,15 @@ Bosse sind verfremdet (`fx` in `tools/audio/laute.json`): tiefe Zweitlage, dazu 
 
 **Pegel:** Alle Dateien liegen auf −18 LUFS, gemessen in den lautesten 250 ms (so lange sammelt das Ohr, darum klingen kurze und lange gleich laut), Spitze unter −1,5 dBTP. Im Spiel −19 LUFS wie zuvor die Sprache; dazu die Stimmung (`WEIGHT`: Trauer −2 dB bis Zorn und Triumph +1 dB), Bosse +2,5 dB, im Kampf alle +2,5 dB. Währenddessen sinken Welt um 4, Musik um 2 dB (`utter` in `ducking.ts`). Der Regler „Stimmen“ gilt für alle Laute.
 
-## Kuschel und Gizmo (noch stumm)
+## Kuschel und Gizmo
 
-Die beiden Kater in der Zuflucht bekommen später eigene Aufnahmen; bis dahin wird für sie nichts erzeugt und nichts Fremdes eingesetzt. Vorgesehen ist: Kuschel macht ein raues „rauuu“ mit gerolltem R und schnurrt normal. Gizmo miaut und schnurrt normal, aber mit sehr hoher Stimme.
+Die beiden Kater in der Zuflucht haben ihre eigenen Stimmen: Alle elf Dateien `cat_*` sind echte Aufnahmen des Auftraggebers, für das Spiel freigegeben, nichts davon ist erzeugt. Für die beiden wird auch künftig nichts erzeugt und nichts Fremdes eingesetzt. Die Rohaufnahmen liegen nicht im Repository.
 
-Anschlussstellen, alles am Objekt mit `kind: 'cat'` (`src/sim/world/cats.ts`), Ort = Ort des Katers:
-- Miauen: `data.act` wechselt auf `'meow'` (Kuschel beim Entgegenkommen, Gizmo beim Hinsetzen).
-- Schnurren: läuft, solange `data.pat` nicht leer ist, und klingt danach aus.
-- Beginn des Streichelns: Ereignis `interact` mit `kind: 'cat'`; heute `USE_SOUND.cat = null` in `src/audio/worldCues.ts`.
+- **Kuschel:** raues „rauuu“ mit gerolltem R (`cat_meow_kuschel_1` bis `_3`), kurzes Brummen, kräftiges Schnurren. `cat_purr_kuschel_small_1` ist eine hellere Fassung desselben Schnurrens für kleine Lautsprecher, die den tiefen Ton nicht wiedergeben.
+- **Gizmo:** sehr hohes Miauen (`cat_meow_gizmo_1`, `_2`), ein leises Piepsen (`cat_mew_gizmo_1`, bleibt leise wie in Wirklichkeit), Brummen und ein Schnurren, das **immer leiser** ist als Kuschels.
+- **Ablauf:** `src/sim/world/cats.ts` entscheidet, wer wann ruft, antwortet oder schnurrt, und bewegt das Maul dazu (`cry`). `src/audio/cats.ts` spielt es am Ort des Katers ab. Das Schnurren läuft, solange gestreichelt wird, und klingt danach aus.
+- **Laden:** erst ab 12 m Nähe, damit der Vorrat klein bleibt. Kommt ein Ruf später als 0,35 s an, entfällt er.
+- **Pegel:** stehen als `rel_db` in `tools/audio/listen/welt.json`. Schnitt, Entrauschen und Angleichen macht `python3 tools/audio/kater.py <ordner mit wav>` (braucht numpy und scipy). `tests/audio.cats.test.ts` prüft die Reihenfolge der Lautstärken.
 
 ## Neu erzeugen
 **Laute:** `tools/audio/laute.json` nennt je Person Stimme mit ID, Regietext (`script`), Verfremdung und Schnittmarken.

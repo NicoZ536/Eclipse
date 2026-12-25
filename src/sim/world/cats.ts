@@ -31,10 +31,15 @@ export function calmed(s: Pick<WorldState, 'run' | 'interactables'>, x: number, 
 }
 /** Gangart, m/s */ const PACE = { kuschel: 0.72, gizmo: 0.64 }, TURN = 3.2;
 /** s, so lange wird gestreichelt; so nah hockt man sich hin, m */ export const PAT = 7, PAT_REACH = 0.7;
+/** Dauer ihrer Rufe in s, je Aufnahme (public/audio/sfx/cat_*): So lange ist das Maul offen. Gizmos dritter ist der leise. */ export const CRY: Record<CatId, readonly number[]> = { kuschel: [1.02, 0.91, 0.98], gizmo: [1.03, 0.6, 0.65] };
+/** Reihenfolge der Rufe; beim Streicheln antwortet Gizmo leise */ const TUNE: Record<CatId, readonly number[]> = { kuschel: [0, 2, 1], gizmo: [1, 0, 2] }, SOFT = 2;
+/** s zwischen zwei Rufen an jemanden, der bei ihnen steht (näher als `CHAT` m); s nach einem Ruf, in denen Streicheln keinen neuen auslöst; s bis zur Antwort auf die Hand */ const TALK = [34, 27, 45, 31] as const, CHAT = 4.2, HUSH = 9, ANSWER = 0.55;
+/** Kuschel ruft unterwegs, so viele s nach dem Losgehen */ const HAIL = 1.4;
+/** Schnurren 0..1: unter der Hand, danach, beim Treteln, dösend neben jemandem */ const PURR = { hand: 1, after: 0.65, knead: 0.5, doze: 0.35 };
 /** Heimkehrer: bemerkt ab, wieder fremd ab (m); s bis zur nächsten Begrüßung; s, die sie dann vor ihm sitzen */ const HELLO = 5.2, AWAY = 9, AGAIN = 30, STAY = 12;
 
-interface One { id: CatId; it: number; way: [number, number][]; rot: number; /** s bis zum Losgehen */ wait: number; /** Kennung → s */ pat: Map<number, number>; /** wie oft hintereinander gestreichelt, und was danach kommt */ often: number; after: Doing | null; afterT: number }
-interface CatMem { n: number; t: number; spot: number; hello: number; /** s seit Beginn der Begrüßung, < 0: keine */ meet: number; far: boolean; all: One[] }
+interface One { id: CatId; it: number; way: [number, number][]; rot: number; /** s bis zum Losgehen */ wait: number; /** Kennung → s */ pat: Map<number, number>; /** wie oft hintereinander gestreichelt, und was danach kommt */ often: number; after: Doing | null; afterT: number; /** s, die der laufende Ruf noch dauert; s Ruhe seit dem letzten; s bis zur Antwort auf die Hand; wievielter Ruf */ cry: number; hush: number; tell: number; calls: number }
+interface CatMem { n: number; t: number; spot: number; hello: number; /** s seit Beginn der Begrüßung, < 0: keine */ meet: number; far: boolean; /** s bis zum nächsten Ruf, wievielter, wie viele Rufe der Begrüßung schon waren */ talk: number; talks: number; hails: number; all: One[] }
 const memOf = (w: World) => w.mem.cats as CatMem | undefined;
 /** Fester Platz von Kuschel und Gizmo an Ort `n` */
 export function catSeat(w: World, n: number, id: CatId): { x: number; z: number } { const c = w.map.rooms[0]!, s = CAT_SPOTS[n]!, k = id === 'kuschel' ? -SIDE : SIDE; return { x: c.x + s[0] + AX * k, z: c.z + s[1] + AZ * k }; }
@@ -42,8 +47,8 @@ export function catSeat(w: World, n: number, id: CatId): { x: number; z: number 
 /** Setzt beide hin, sobald die Zuflucht steht */
 export function placeCats(w: World) {
   const c = w.map.rooms[0]!, all: One[] = []; w.addInteractable({ kind: 'cat', x: c.x + CAT_SPOTS[0][0], z: c.z + CAT_SPOTS[0][1], rot: FACE, radius: 0.1, state: 2, prompt: '', hold: 0, roomId: 0, data: { bed: true } });
-  for (const id of ['kuschel', 'gizmo'] as const) { const p = catSeat(w, 0, id), i = w.addInteractable({ kind: 'cat', x: p.x, z: p.z, rot: FACE, radius: 0.3, state: 0, prompt: `${id === 'kuschel' ? 'Kuschel' : 'Gizmo'} streicheln`, hold: 0, roomId: 0, data: { cat: id, pose: 'sit', act: '', doze: 0, glad: 0, pat: [] } }); all.push({ id, it: i.id, way: [], rot: FACE, wait: 0, pat: new Map(), often: 0, after: null, afterT: 0 }); }
-  w.mem.cats = { n: 0, t: 0, spot: 0, hello: 0, meet: -1, far: true, all } satisfies CatMem;
+  for (const id of ['kuschel', 'gizmo'] as const) { const p = catSeat(w, 0, id), i = w.addInteractable({ kind: 'cat', x: p.x, z: p.z, rot: FACE, radius: 0.3, state: 0, prompt: `${id === 'kuschel' ? 'Kuschel' : 'Gizmo'} streicheln`, hold: 0, roomId: 0, data: { cat: id, pose: 'sit', act: '', doze: 0, glad: 0, pat: [], purr: 0, say: 0, take: 0, cry: 0 } }); all.push({ id, it: i.id, way: [], rot: FACE, wait: 0, pat: new Map(), often: 0, after: null, afterT: 0, cry: 0, hush: 0, tell: 0, calls: 0 }); }
+  w.mem.cats = { n: 0, t: 0, spot: 0, hello: 0, meet: -1, far: true, talk: 16, talks: 0, hails: 0, all } satisfies CatMem;
 }
 const itemOf = (w: World, o: One): Interactable | undefined => w.state.interactables.find((i) => i.id === o.it);
 /** Beide gehen los, Gizmo einen Augenblick später */
@@ -60,10 +65,17 @@ function step(o: One, i: Interactable, dt: number): boolean {
 }
 /** Begrüßung: Kuschel kommt mit erhobenem Schwanz entgegen, Gizmo hinterher */
 function greet(w: World, m: CatMem, h: Actor) {
-  m.meet = 0; m.hello = AGAIN; const c = catSeat(w, m.spot, 'kuschel'), g = catSeat(w, m.spot, 'gizmo'), x = (c.x + g.x) / 2, z = (c.z + g.z) / 2, d = hypot(h.x - x, h.z - z), a = angleTo(x, z, h.x, h.z), reach = clamp(d - 1.35, 0, 1.7), nx = x + Math.sin(a) * reach, nz = z + Math.cos(a) * reach, sx = Math.cos(a), sz = -Math.sin(a), side = sx * AX + sz * AZ >= 0 ? 1 : -1;
+  m.meet = 0; m.hails = 0; m.hello = AGAIN; const c = catSeat(w, m.spot, 'kuschel'), g = catSeat(w, m.spot, 'gizmo'), x = (c.x + g.x) / 2, z = (c.z + g.z) / 2, d = hypot(h.x - x, h.z - z), a = angleTo(x, z, h.x, h.z), reach = clamp(d - 1.35, 0, 1.7), nx = x + Math.sin(a) * reach, nz = z + Math.cos(a) * reach, sx = Math.cos(a), sz = -Math.sin(a), side = sx * AX + sz * AZ >= 0 ? 1 : -1;
   const at = (o: One): [number, number] => { const k = (o.id === 'kuschel' ? -SIDE : SIDE) * side; return [nx + sx * k, nz + sz * k]; }; if (reach > 0.25 && m.all.every((o) => { const p = at(o); return isFree(w, p[0], p[1], 0.3); })) send(m, (o) => [at(o)], a);
 }
 const put = (i: Interactable, d: Record<string, unknown>) => { for (const k in d) if (i.data[k] !== d[k]) { i.data = { ...i.data, ...d }; return; } };
+
+/** Ein Ruf: `say` zählt hoch, daran hört ihn die Klangregie (src/audio/cats.ts); `take` nennt die Aufnahme, `cry` ihre Dauer */
+function call(o: One, i: Interactable, take = TUNE[o.id][o.calls++ % 3]!) { o.cry = CRY[o.id][take]!; o.hush = HUSH; put(i, { say: Number(i.data.say) + 1, take, cry: o.cry }); }
+/** Wer wach und unbeschäftigt ist, spricht den an, der bei ihnen steht; sie wechseln sich ab */
+function chat(m: CatMem, its: readonly Interactable[]) {
+  for (let k = 0; k < 2; k++) { const n = (m.talks + k) % 2, o = m.all[n]!, i = its[n]!, act = i.data.act; if (o.way.length || Number(i.data.doze) > 0 || (act && act !== 'blink')) continue; call(o, i); m.talk = TALK[m.talks % TALK.length]!; m.talks += k + 1; return; }
+}
 
 /** Wer streichelt, rückt neben den Kater, auf die Seite ohne Freund: So sieht man beide, und niemand verdeckt sie */
 function kneel(w: World, o: One, i: Interactable, h: Actor, dt: number) {
@@ -84,12 +96,16 @@ export function updateCats(w: World, dt: number) {
   m.hello -= dt; if (nd > AWAY) m.far = true; const asleep = DAY[m.n]!.k.doze === 1 && m.meet < 0; if (near && m.far && nd < HELLO && m.hello <= 0) { m.far = false; if (!asleep) greet(w, m, near); }
   if (m.meet >= 0) { m.meet += dt; if (!busy && m.meet > STAY) { m.meet = -1; m.n = 0; m.t = 0; home(w, m, m.spot); } }
 
+  // Rufe: zur Begrüßung erst Kuschel, dann Gizmo; später ab und zu, solange jemand bei ihnen steht
+  if (m.meet >= 0 && m.hails < 2 && m.meet > (m.hails ? 5 : HAIL)) { call(m.all[m.hails]!, its[m.hails]!); m.hails++; }
+  if (m.meet < 0 && !busy && near && nd < CHAT && (m.talk -= dt) <= 0) chat(m, its as Interactable[]);
   for (const [n, o] of m.all.entries()) {
     const i = its[n]!, held = o.pat.size > 0, walking = !held && !o.after && step(o, i, dt), s = DAY[m.n]!; let d: Doing = o.id === 'kuschel' ? s.k : s.g, glad = 0;
-    if (m.meet >= 0) { d = { pose: 'sit', act: m.meet > 4.5 && (m.meet * 0.21 + n * 0.5) % 1 < 0.3 ? 'blink' : '' }; if (m.meet < 6) glad = 1; if (o.id === 'kuschel' && m.meet > 0.3 && m.meet < 1.3) d = { pose: 'stand', act: 'meow' }; if (o.id === 'gizmo' && m.meet > 5 && m.meet < 6) d = { pose: 'sit', act: 'meow' }; }
-    if (walking) d = { pose: 'stand', act: d.act === 'meow' ? 'meow' : '' }; else if (held) d = { pose: i.data.pose === 'belly' || i.data.pose === 'side' || i.data.pose === 'loaf' || i.data.pose === 'sphinx' ? i.data.pose : i.data.pose === 'curl' ? 'sphinx' : 'sit' }; else if (o.after) d = o.after;
+    if (m.meet >= 0) { d = { pose: 'sit', act: m.meet > 4.5 && (m.meet * 0.21 + n * 0.5) % 1 < 0.3 ? 'blink' : '' }; if (m.meet < 6) glad = 1; if (o.id === 'kuschel' && m.meet > 0.3 && m.meet < HAIL + 1.1) d = { pose: 'stand' }; }
+    if (walking) d = { pose: 'stand' }; else if (held) d = { pose: i.data.pose === 'belly' || i.data.pose === 'side' || i.data.pose === 'loaf' || i.data.pose === 'sphinx' ? i.data.pose : i.data.pose === 'curl' ? 'sphinx' : 'sit' }; else if (o.after) d = o.after;
     // Der andere hört auf zu putzen, wenn sein Freund weggeht oder gestreichelt wird
-    const mate = m.all[1 - n]!; if (d.act === 'mate' && (mate.pat.size || mate.after || walking)) d = { pose: d.pose }; put(i, { pose: d.pose, act: d.act ?? '', doze: held ? 0 : d.doze ?? 0, glad });
+    const mate = m.all[1 - n]!; if (d.act === 'mate' && (mate.pat.size || mate.after || walking)) d = { pose: d.pose }; if (o.hush > 0) o.hush -= dt; if (o.tell > 0 && (o.tell -= dt) <= 0 && held && o.hush <= 0) call(o, i, o.id === 'gizmo' ? SOFT : undefined);
+    const doze = held ? 0 : d.doze ?? 0, purr = held ? PURR.hand : o.after ? PURR.after : d.act === 'knead' ? PURR.knead : doze && near && nd < CHAT ? PURR.doze : 0, cries = o.cry > 0; if (cries) o.cry -= dt; put(i, { pose: d.pose, act: cries ? 'meow' : d.act ?? '', doze, glad, purr });
   }
   if (!busy && m.meet < 0 && !m.all.some((o) => o.way.length)) { m.t += dt; if (m.t >= DAY[m.n]!.sec) { m.t = 0; m.n = (m.n + 1) % DAY.length; if (DAY[m.n]!.walk) home(w, m, 1 - m.spot); } }
   // Niemand steht auf ihnen
@@ -97,5 +113,5 @@ export function updateCats(w: World, dt: number) {
 }
 InteractableHandlers.add('cat', {
   canUse(w, i, by) { const o = memOf(w)?.all.find((q) => q.it === i.id); return !!o && (o.pat.get(by.id) ?? 0) < 0.5; },
-  use(w, i, by) { const o = memOf(w)!.all.find((q) => q.it === i.id)!; if (!o.pat.size) o.often++; o.pat.set(by.id, PAT); o.after = null; by.facing = angleTo(by.x, by.z, i.x, i.z); },
+  use(w, i, by) { const o = memOf(w)!.all.find((q) => q.it === i.id)!; if (!o.pat.size) { o.often++; o.tell = ANSWER; } o.pat.set(by.id, PAT); o.after = null; by.facing = angleTo(by.x, by.z, i.x, i.z); },
 });

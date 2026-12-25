@@ -4,7 +4,8 @@ import { Bank } from '../src/audio/bank';
 import { PRIO } from '../src/audio/desk';
 import { MANIFEST } from '../src/audio/manifest';
 import { Player } from '../src/audio/player';
-import { Preloader, firstFight, foeSounds, planFor } from '../src/audio/preload';
+import { Preloader, START, firstFight, foeSounds, planFor } from '../src/audio/preload';
+import { CAT_SOUNDS } from '../src/audio/cats';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 import { worstLoad } from './audio.memory';
 
@@ -28,6 +29,7 @@ describe('Erster Kampf', () => {
     pre.want('a', () => p.names, () => p.later, () => p.first); expect(pre.missing).toBe(p.first.filter((n) => MANIFEST.sfx[n]?.length).length); for (let i = 0; i < 40 && pre.missing; i++) await run(pre, 1, false); expect(pre.missing).toBe(0); expect(asked).not.toContain(file('forge')); await run(pre, 400, false); expect(pre.pending).toBe(0);
     const once = p.first.filter((n) => MANIFEST.sfx[n]?.length); expect(asked).toContain(file('forge')); for (const n of once) expect(Math.min(...MANIFEST.sfx[n]!.map((f) => asked.indexOf(f)).filter((i) => i >= 0)), n).toBeLessThan(once.length);
   });
+  it('in der Zuflucht liegen zuerst die Rufe der Kater bereit: Kuschel grüßt schon nach anderthalb Sekunden', () => { expect(planFor(scene('hub'), [['ui_tab'], ['forge']], null, false).names.slice(0, START.length + CAT_SOUNDS.length)).toEqual([...START, ...CAT_SOUNDS]); });
   it('was nicht zu bekommen ist, hält niemanden auf', async () => { vi.spyOn(console, 'warn').mockImplementation(() => {}); const { pre } = lab(undefined, 404); pre.want('a', () => [], () => [], () => ['bd_light', 'dg_red']); expect(pre.missing).toBe(2); await run(pre, 5, false); expect(pre.missing).toBe(0); });
   it('im Kampf nie zwei zugleich; was eben fehlte, vor dem Übrigen, Kleines vor Großem, Beiwerk erst danach', async () => {
     const { bank, pre, made, open } = lab((f) => (f.includes('bd_heavy') ? 9000 : 100)); bank.held = true; pre.want('a', () => ['bd_heavy', 'bd_light', 'dg_red', 'legendary'], () => [], () => ['bd_heavy', 'bd_light', 'dg_red']); pre.pump(1 / 60, true); pre.ask('slam', true); pre.ask('fw_beast', false); await run(pre, 240, true);
