@@ -30,6 +30,7 @@ import { isCold, updateCold } from './cold';
 import { updateEarly } from './early';
 import { isMorning, updateLight } from './light';
 import { isStill, updateNoise } from './noise';
+import { slipPast } from './stealth';
 import { openTunnel, tunnelLevel } from './tunnel';
 import { doorObjective, updateDoors } from './doors';
 import { huntRun, updateHunts } from './hunts';
@@ -78,7 +79,7 @@ export function updateDirector(w: World, dt: number) {
   const rowing = isSea(w) && w.players.some(aboard); // vom Boot aus betritt niemand einen Raum und weckt niemanden
   if (!rowing) for (const p of w.players) { const r = w.room(p.x, p.z); if (r >= 0 && !s.run.discovered.includes(r)) { s.run.discovered.push(r); w.emit({ type: 'room', roomId: r, what: 'enter' }); } }
   if (w.map.scene === 'prolog') { if (s.run.phase === 'active') { keepRunEffects(w); updateProlog(w, dt); updateRescue(w, dt); } s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0); updateOrders(w, dt); updateMood(w, dt); return; } // die erste Mission führt sich selbst
-  if (s.run.phase === 'active') { serveMeals(w); keepRunEffects(w); if (isCold(w)) updateCold(w, dt); updateBeam(w, dt); if (isStill(w)) updateNoise(w, dt); if (isMorning(w)) { updateEarly(w); updateLight(w, dt); } if (isSea(w)) updateSea(w, dt); if (onChain(w)) { packForChain(w); if (s.run.quest) updateTugs(w); } if (w.mem.climb) updateClimb(w, dt); else if (!rowing) triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); updateQuiet(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
+  if (s.run.phase === 'active') { serveMeals(w); keepRunEffects(w); if (isCold(w)) updateCold(w, dt); updateBeam(w, dt); if (isStill(w)) { updateNoise(w, dt); slipPast(w); } if (isMorning(w)) { updateEarly(w); updateLight(w, dt); } if (isSea(w)) updateSea(w, dt); if (onChain(w)) { packForChain(w); if (s.run.quest) updateTugs(w); } if (w.mem.climb) updateClimb(w, dt); else if (!rowing) triggerRooms(w); updateFights(w, dt); updateDoors(w, dt); updateHunts(w, dt); updateRescue(w, dt); updateBoss(w, dt); updateQuiet(w, dt); openExit(w, dt); if (s.run.quest) updateQuest(w, dt); if ((w.mem.goalT -= dt) <= 0) { w.mem.goalT = 0.5; updateObjective(w); } }
   s.run.enemiesLeft = s.actors.reduce((n, a) => n + (a.team === 'foes' && !a.dead ? 1 : 0), 0);
   updateOrders(w, dt); updateMood(w, dt); updateScenes(w, dt);
 }
@@ -97,7 +98,7 @@ function updateScenes(w: World, dt: number) {
 }
 
 // ---------------------------------------------------------------- Räume
-/** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt', 'captain', 'escort', 'hold', 'dark', 'light']);
+/** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt', 'captain', 'escort', 'hold', 'dark', 'light', 'bell']);
 function triggerRooms(w: World) {
   const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? ''), over = questOver(w);
   for (const r of w.map.rooms) {

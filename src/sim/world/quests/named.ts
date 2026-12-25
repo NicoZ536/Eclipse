@@ -24,6 +24,8 @@ export const NAMED: Record<string, Named> = {
   foreman: { name: 'Der Vorarbeiter', stand: 'sol_hook', hp: 3.4, power: 0.9, scale: 1.25 }, ring_eater: { name: 'Der Ringfresser', stand: 'link_crawler', hp: 5.2, power: 0.85, scale: 1.7 },
   // Jagdbrett: führt das letzte Aufgebot
   last_sergeant: { name: 'Der letzte Feldwebel', stand: 'sol_shield', hp: 2, scale: 1.3 },
+  // Unterstadt
+  dinner_ringer: { name: 'Der Dauerläuter', stand: 'bell_bearer', hp: 4.2, scale: 1.2 }, beam_thief: { name: 'Der Balkendieb', stand: 'beam_carrier', hp: 1.1, power: 0.9, scale: 1.1 },
   // Rückwege in frühere Gebiete (data/chapters/back)
   poacher: { name: 'Der Wilderer', stand: 'shadow_hunter', hp: 3.2, scale: 1.12 }, gravedigger: { name: 'Der Totengräber', stand: 'cursed_knight', hp: 2.1, scale: 1.15 },
   netman: { name: 'Der Netzfischer', stand: 'drowned', hp: 4.2, scale: 1.2 }, ash_beast: { name: 'Die Aschebestie', stand: 'thorn_beast', hp: 2.8, scale: 1.3 },

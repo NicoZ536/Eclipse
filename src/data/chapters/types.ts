@@ -22,7 +22,8 @@ export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'leve
   /** Versunkenes Heiligtum: Flut im Takt, trocken bleibt man nur auf den Podesten · Strudel zieht alles zur Mitte */ | 'flood' | 'whirl'
   /** Aschelande: volle Lore anstoßen, sie überrollt alles auf dem Gleis · Glühendes erst abschrecken, dann zerschlagen */ | 'ore_cart' | 'quench'
   /** Frostkrone: Das Ziel ist festgefroren. Je mehr Feuerschalen brennen, desto schneller taut es */ | 'thaw'
-  /** Wüste: Turmlicht über zwei Spiegel lenken · Der Strahl steht still, sicher ist nur ein wandernder Schatten */ | 'relay' | 'shade';
+  /** Wüste: Turmlicht über zwei Spiegel lenken · Der Strahl steht still, sicher ist nur ein wandernder Schatten */ | 'relay' | 'shade'
+  /** Unterstadt: Die Decke stürzt dorthin, wo es am lautesten ist · Eingesperrte Leute rennen zur Glocke, die läutet, und alles um, was dazwischensteht */ | 'hush' | 'rush';
 /** Aussehen und Worte eines Ablaufs an einem Ziel. Alles ist freiwillig: Ohne Angaben gelten die Vorgaben des Gebiets (data/quests/beats/looks.ts). */
 export interface BeatOpts {
   /** Ding, um das es geht: Nest, Hebel, Kurbel, falsches Ziel, Falle */ look?: PropKind; /** wie viele davon */ count?: number;

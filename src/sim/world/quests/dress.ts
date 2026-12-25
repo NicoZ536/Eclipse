@@ -373,6 +373,32 @@ const VIGNETTES: Record<string, Vignette> = {
   chain_workshop: set([G.wood, 2.7], [['drafting_table', -2.4, -1, 0.4, 0.9], ['book_pile', 2, -0.9, 0.3], ['chain_link', 0.4, -2.4, 0.3, 0.5]], ['candles', 1.6, 0.4]),
   /** Ein Mast im Wind und Tariks Putzeimer */
   chain_lanterns: set([G.stone, 2.6], [['fence', -2.2, -1.2, 0.2, 0.9], ['fence', 2.2, -1.2, -0.2, 0.9], ['barrel', 1.6, 0.5, 0, 0.6], ['crate', -1.7, 0.4, 0.4, 0.6]]),
+  // ------------------------------------------------------------ Unterstadt: Das Ziel steht in der Mitte, dahinter Hausrat, der hundert Jahre gewartet hat
+  // Vor dem Rohr hat jemand gesessen und gezählt
+  cellar_knocks: (s, n) => { s.paint(2.7, G.stone, 0.6, 0, -0.2); s.put('chalk_wall', -2, -1.8, 0.2, { variant: n % 2 }); s.put('stump', 1.5, 0.5, 0, { scale: 0.7 }); s.put('candles', -1.4, 0.4, 0, { scale: 0.8 }); s.put(n === 1 ? 'barrel' : 'crate', 2.3, -1, 0.4, { scale: 0.85 }); },
+  // Bänke vor jedem Aushang: Man las ihn gemeinsam
+  cellar_crier: (s, n) => { s.paint(3, G.tile, 0.4, 0, -0.2); for (const k of [-1, 1]) s.put('log', k * 1.9, 1.1, 0, { scale: 0.65, variant: 0 }); s.put('banner', -2.4, -1.6, 0.15, { scale: 0.85 }); s.put('banner', 2.4, -1.6, -0.15, { scale: 0.85 }); s.put(n === 1 ? 'lectern' : 'crate', 1.4, -2.2, 0.1, { scale: 0.85 }); },
+  // Der Tisch ist noch gedeckt, nur gegessen hat hier lange niemand
+  cellar_bell: (s) => { s.paint(3.2, G.wood, 0.5, 0, -0.4); s.put('table', -1.1, -1.7, 0, { variant: 0 }); s.put('table', 1.1, -1.7, 0, { variant: 0 }); for (const x of [-1.9, 0, 1.9]) s.put('stump', x, -0.5, 0, { scale: 0.65 }); s.put('candles', 2.9, -0.9, 0, { scale: 0.8 }); },
+  // Zwei Säcke liegen, wo sie gelandet sind; am Ofen steht alles bereit
+  cellar_oven: (s, n) => { s.paint(n === 2 ? 3.2 : 2.6, n === 2 ? G.tile : G.dirt, 0.6, 0, -0.2); if (n === 2) { s.put('table', -2.6, -0.6, 0.4, { scale: 0.95 }); s.put('barrel', 2.5, -1.3, 0, { scale: 0.9 }); s.put('firewood', 2.9, 0.1, 0.4, { scale: 0.8 }); s.put('crate', -2.2, -1.9, 0.2, { scale: 0.8 }); return; } s.put('rubble', 1.8, -1.2, 0.4, { scale: 0.9 }); s.put('rubble', -1.9, -0.7, 1.3, { scale: 0.7 }); s.put('crate', -1.5, -1.9, 0.5, { scale: 0.8 }); },
+  // Schlafplätze an der Kerzenwand: Hier sitzen sie und warten
+  cellar_walk: (s, n) => { s.paint(3, G.wood, 0.5, 0, -0.3); for (const k of [-1, 1]) s.put('bunk', k * 2.9, -1.7, k * -0.25, { variant: (n + k + 3) % 3 }); s.put('sacks', 2.7, 0.3, 0.4, { scale: 0.75 }); s.put('candles', -2.4, 0.4, 0, { scale: 0.8 }); },
+  cellar_seekers: set([G.dirt, 3], [['dug_earth', -2.5, -1.4, 0.3], ['dug_earth', 2.6, -1.3, 1.4, 0.8], ['crate', 3, 0, 0.5, 0.8], ['weapon_rack', 0.4, -2.6, 0.1, 0.9]], ['lantern', -2.4, 0.7]),
+  // Regale voller Akten
+  cellar_files: (s, n) => { s.paint(2.8, G.wood, 0.5, 0, -0.3); s.put('bookshelf', -2, -1.8, 0.2, { scale: 0.95 }); s.put(n === 1 ? 'lectern' : 'bookshelf', 1.9, -1.8, -0.2, { scale: 0.95 }); s.put('book_pile', 1.7, 0.6, 0.6); s.put('book_pile', -2.5, 0.2, 1.4, { scale: 0.8 }); },
+  cellar_hinges: set([G.stone, 2.9], [['barrel', -2.7, -0.6, 0, 0.9], ['sacks', 2.7, -0.7, 0.4, 0.85], ['crate', 3, 0.5, 0.2, 0.7]], ['lantern', -2.2, 0.7]),
+  // Wo ein Balken fehlt, liegt die Decke unten
+  cellar_beams: set([G.dirt, 3.2], [['prop_beam', -3, -1.6, 0.3], ['rubble', 2.4, -1.6, 0.5, 1.2], ['rubble', -1.2, -2.4, 1.2], ['log', 1.6, 0.9, 0.5, 0.9, 0], ['log', 2.6, 0.2, 0.7, 0.8, 0], ['rock', 3.4, -0.6, 0.3, 0.9]]),
+  cellar_dark: (s) => { s.paint(3.1, G.corrupted, 1.2, 0, -0.2); arc(s, 'candle_wall', 4, 2.9, { scale: 0.85 }); s.put('gravestone', 2, 0.9, 0.2, { scale: 0.8 }); },
+  // Gute Stube im Keller
+  cellar_family: (s, n) => { s.paint(2.9, G.wood, 0.4, 0, -0.2); s.put('table', 2.3, -0.9, 0.3, { scale: 0.85, variant: 0 }); s.put(n === 1 ? 'child_bed' : 'bunk', -2.6, -1.5, 0.3, { scale: 0.95 }); s.put('stump', 1.6, 0.6, 0, { scale: 0.65 }); s.put('urn', -2.1, 0.5, 0, { scale: 0.8 }); },
+  // Unter jeder Glocke liegt, was Fledermäuse so liegen lassen
+  cellar_bats: set([G.stone, 3], [['bones', 1.9, 0.9, 0.5, 0.7], ['bones', -2, 0.8, 1.6, 0.7], ['rubble', -2.8, -0.9, 0.3, 0.8], ['straw_mat', 2.9, -0.8, 0.4, 0.8]], ['lantern', -2.9, 0.2]),
+  cellar_locks: set([G.tile, 2.9], [['gearwork', -2.8, -1.1, 0.4, 0.75], ['crate', 2.8, -0.9, 0.3, 0.85], ['table', 2.9, 0.3, 1.4, 0.8]], ['lantern', -2.3, 0.7]),
+  // Rückwege
+  cellar_moss: set([G.moss, 2.8], [['log', -2.2, -1.3, 0.3, 0.8, 1], ['fern', 1.9, -1.1], ['fern', -1.8, 0.8, 0.8], ['rock', 2.5, 0.1, 0.4, 0.9], ['mushroom_glow', -2.8, -0.2, 0, 0.8]]),
+  cellar_hatches: set([G.stone, 2.9], [['rubble', -2.4, -0.9, 0.3], ['barrel', 2.6, -0.8, 0, 0.9], ['crate', 2.2, -1.8, 0.3, 0.9], ['urn', -2.2, 0.6, 0, 0.9]]),
 };
 export const hasVignette = (id: string) => id in VIGNETTES;
 /** Setzt die Szene von Ziel `n` und hält den Platz davor frei. */

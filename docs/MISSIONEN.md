@@ -47,6 +47,8 @@ Alle 117 Aufträge liefen auf Ausschnitten von drei Grundrissen je Gebiet, und j
 | `shade` | Wüste: Der Strahl bleibt stehen. Kühl ist nur ein Schatten, der über den Platz wandert |
 | `thaw` | Frostkrone: Das Ziel ist festgefroren. Feuerschalen im Raum tauen es auf, der Wind bläst sie aus |
 | `spores` | Wälder: Schlafpilze platzen, wenn jemand hineinläuft, und schläfern Gegner ein |
+| `hush` | Unterstadt: Die Decke knirscht, und sie stürzt dort ein, wo es am lautesten ist. Wer still steht, lässt sie auf die Gegner fallen |
+| `rush` | Unterstadt: Leute hinter einer Tür rennen geradewegs zur Glocke, die läutet, und alles um, was dazwischensteht |
 
 Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additiv).
 
@@ -59,6 +61,7 @@ Gebiete dürfen höchstens zwei eigene Abläufe ergänzen (neue `BeatId`, additi
 - **Spuren:** Die Spur ist am Boden zu sehen und führt weiter; an jeder Stelle geschieht etwas anderes.
 - **Feuer halten:** Vorrat höchstens 20 m entfernt, Angriffe aus wechselnden Richtungen.
 - **Dunkle Stunde:** enger Rundweg; weitergehen oder heimkehren bleibt die Wahl.
+- **Der Glocke nach (Unterstadt):** Blinde Leute folgen einer Handglocke. Beim Laufen klingt sie, beim Schleichen und Stehen nicht. Während eines Ablaufs wartet die Schlange vor dem Raum, danach kommt sie von selbst nach.
 
 ## Schnittstelle
 - `section(gebiet, 'q_<auftrag>', { place, w, h, nodes, links, start, marks, end })` aus `gen/sections/kit.ts`, Zeichen wie in `layouts.ts` (`-` Hauptweg, `~` Nebenweg, `?` Geheimgang).
@@ -344,6 +347,25 @@ Auf den Gliedern zieht die Kette im Kampf an, sobald ein Raum Halteringe hat (`r
 - `chain_worm`: Der Ringfresser verschluckt sich am letzten Haltering und hängt an der Kette fest.
 - `chain_lanterns`: Hunderte Nachtfalter fliegen zu Tariks Laternen und nehmen den Verlorenen die Sicht.
 - `chain_workshop`: Ysolde zieht am Hebel, und die kleine Sonne des Modells rollt mitten durch die Angreifer.
+
+### Die Unterstadt von Valtheris (Etappe 7, `docs/befunde/kapitel-unterstadt.md`)
+Alle Gegner sind blind und hören jeden Schritt; Erde und Moos sind leise, Glocken locken sie weg. Eigene Abläufe: `hush` (die Decke stürzt dort ein, wo es am lautesten ist) und `rush` (eingesperrte Leute rennen zur läutenden Glocke und alles um, was dazwischensteht). Eigene Auftragsart: `bell`, Der Glocke nach.
+- `cellar_knocks`: Die Leute klopfen der Reihe nach an alle Rohre, und die blinden Lauscher rennen im Kreis dem Klopfen hinterher.
+- `cellar_crier`: Wenzel hat sich heiser geschrien. Er krächzt nur noch, und seine eigenen Zuhörer halten ihn für einen Fremden.
+- `cellar_bell`: Der Dauerläuter läutet zum Essen, und seine Helfer setzen sich an den langen Tisch und warten.
+- `cellar_oven`: Greta wacht vom Brotgeruch auf und haut jeden mit dem Nudelholz um, der ihrem Ofen zu nah kommt.
+- `cellar_walk`: Auf der letzten Straße legen Verlorene ihre Waffen weg und reihen sich hinten in die Schlange ein.
+- `cellar_osric`: Runas Schlüssel dreht sich im Schloss, die Tür geht auf, und die Leute gehen an Osric vorbei, ohne ihm etwas zu tun.
+- `cellar_seekers`: Die drei Schatzsucher graben mitten im Kampf los, und die Angreifer fallen in ihre Löcher.
+- `cellar_files`: Die Keksliste fällt vom Wagen, und alle Angreifer jagen den Verlorenen, der damals die Kekse gegessen hat.
+- `cellar_hinges`: Die frisch geölten Türen schwingen so leicht, dass sie im Luftzug aufschlagen und jeden umwerfen, der davorsteht.
+- `cellar_beams`: Der Balkendieb zieht den letzten Stützbalken heraus, und die Decke fällt ihm auf den Kopf.
+- `cellar_dark`: Wo ein Riss zugeht, brennen die Kerzen für die Toten wieder, und in ihrem Schein schließen sich eure Wunden.
+- `cellar_family`: Die Lindners streiten so laut, dass sich die blinden Angreifer die Ohren zuhalten.
+- `cellar_bats`: Läuten zwei Glocken zugleich, stürzt sich der ganze Fledermausschwarm auf die Verlorenen.
+- `cellar_moss`: Der Frosch im Sack quakt, und Dutzende Frösche springen den Angreifern zwischen die Beine.
+- `cellar_hatches`: Aus der offenen Luke greifen die Leute von unten nach den Stiefeln der Angreifer und halten sie fest.
+- `cellar_locks`: Überall im Boden schnappen Urgroßvaters Schlösser zu und halten die Angreifer an den Füßen fest.
 
 ## Anleitung: Abläufe einsetzen
 Im Auftrag (`data/chapters/<gebiet>.ts`) stehen `beats` und, nur wo nötig, `acts` in derselben Reihenfolge wie die Ziele:

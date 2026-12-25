@@ -84,3 +84,14 @@ Werkzeug: keins. Die Gänge sind die neue Möglichkeit.
 ## Gänge (zwei Gebiete in einem Lauf)
 Ist ein Gebietsboss besiegt und kennt man die Gänge (Osric einmal besiegt), öffnet sich neben dem Portal ein Gangeingang. Man wählt dort eines der verbundenen freien Gebiete.
 Dahinter liegt das zweite Gebiet: Segen, Tränke, Leben und Funde bleiben, die Gegner sind dort ein Level stärker. Gebiete, die unter der Erde verbunden sind, stehen in `src/data/tunnels.ts`.
+
+## Kapitel
+Fünf Abschnitte, 16 Aufträge und die Auftragsart „Der Glocke nach“ stehen in `befunde/kapitel-unterstadt.md`.
+
+## Film
+**Abschluss `u_close` (24 s)** kommt nach dem Ergebnis, wenn Osric für jemanden in der Gruppe zum ersten Mal gefallen ist (`run.firstWin`); alle sehen ihn. Ohne Stimme, die Untertitel erzählen.
+| Bild | Text |
+|---|---|
+| Die Leute warten im Kerzenlicht, die große Tür geht auf | „Osric schließt die Kellertür auf.“ „Hundert Jahre haben sie darauf gewartet. Keiner drängelt.“ |
+| Sie steigen die Treppe hinauf in den Morgen | „Oben geht gerade die Sonne auf.“ „Sie sehen sie nicht. Aber sie merken, dass es warm wird.“ |
+| Greta wartet in der Tür, bis Osric nachkommt | „Osric traut sich als Letzter hinaus. Greta wartet auf ihn.“ „Die Tür lassen sie offen.“ |

@@ -16,10 +16,12 @@ export function partyOf(s: GameSession): FilmCast | null {
   const [first, second, ...rest] = heroes.map((a) => ({ classId: a.defId as ClassId, look: { ...a.look! } })), mate = s.state.actors.find((a) => a.kind === 'companion' && a.look);
   return { hero: first!, mate: second ? { defId: second.classId, look: second.look } : mate ? { defId: mate.defId, look: { ...mate.look! } } : null, ...(rest.length ? { more: rest } : {}) };
 }
-/** Der Abschluss der Frostkrone zeigt den Morgen nach der Finsternis. Wer als Gast dabei war und selbst noch nicht so weit ist, sieht ihn nicht. Ebenso das Ende der Wüste. */
-export const filmFits = (id: FilmId, story: ProfileSave['story']): boolean => (id !== 'f_close' && id !== 'f_sands') || story.bosses[id === 'f_close' ? 'eclipse_heart' : 'light_keeper'] !== undefined;
+/** Diese Filme erzählen den Morgen nach der Finsternis oder das Ende eines späteren Kapitels. Wer als Gast dabei war und selbst noch nicht so weit ist, sieht sie nicht. */
+const AFTER: Partial<Record<FilmId, 'eclipse_heart' | 'light_keeper' | 'councilman'>> = { f_close: 'eclipse_heart', f_sands: 'light_keeper', u_close: 'councilman' };
+export const filmFits = (id: FilmId, story: ProfileSave['story']): boolean => { const boss = AFTER[id]; return !boss || story.bosses[boss] !== undefined; };
+/** Kapitel nach dem Ende mit eigenem Schlussfilm */ const LATE_FILM: Partial<Record<string, FilmId>> = { lightsands: 'f_sands', undercity: 'u_close' };
 /** Nach dem Boss eines Kapitels und nach dem ersten Sieg über Edda. Freie Expeditionen und spätere Siege zeigen nichts. */
 export function filmDue(s: GameSession | null): FilmDue | null {
   const run = s?.state.run; if (!run || run.phase !== 'victory') return null;
-  const id = run.regionId === 'frostcrown' ? (run.firstWin && (!run.quest || run.quest.step === 'boss') ? 'f_close' : null) : pace().chapters && run.quest?.step === 'boss' && run.quest.complete ? (run.regionId === 'lightsands' ? 'f_sands' : chapterFilm(run.regionId)) : null, cast = id && partyOf(s!); return id && cast ? { id, cast } : null;
+  const id = run.regionId === 'frostcrown' ? (run.firstWin && (!run.quest || run.quest.step === 'boss') ? 'f_close' : null) : pace().chapters && run.quest?.step === 'boss' && run.quest.complete ? LATE_FILM[run.regionId] ?? chapterFilm(run.regionId) : null, cast = id && partyOf(s!); return id && cast ? { id, cast } : null;
 }

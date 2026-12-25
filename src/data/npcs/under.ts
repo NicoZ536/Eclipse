@@ -18,8 +18,8 @@ const HINT = talk('talk_veyra_underway', { needs: [B.captain, 'talk_veyra_sea_af
 const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   veyra: {
     talk: talk('talk_veyra_under', after, {
-      a: { tone: 'neutral', text: 'Letzte Nacht sind Leute an unserer Mauer vorbeigegangen, ganz viele, und alle ganz leise. Eine Frau hat nach frischem Brot gerochen. Wart ihr das?', options: [['Wir haben die Kellertür geöffnet.', 'door']] },
-      door: { tone: 'sad', text: 'Hundert Jahre hinter einer Tür, und wir haben nichts davon gewusst. Ich war damals sieben. Ich habe die Glocken gehört und gedacht, das sei der Wind.', options: [['Du konntest es nicht wissen.', 'tunnel'], ['Jetzt sind sie frei.', 'tunnel']] },
+      a: { tone: 'neutral', text: 'Letzte Nacht sind Leute an unserer Mauer vorbeigegangen, ganz viele, und alle ganz leise. Eine Frau hat nach frischem Brot gerochen. War das Greta?', options: [['Ja. Die Kellertür ist offen.', 'door']] },
+      door: { tone: 'sad', text: 'Hundert Jahre hinter einer Tür, und wir haben oben gelebt und nichts gemerkt. Ich war damals sieben. Ich habe die Glocken gehört und gedacht, das sei der Wind.', options: [['Du konntest es nicht wissen.', 'tunnel'], ['Jetzt sind sie frei.', 'tunnel']] },
       tunnel: { tone: 'happy', text: 'Sie haben Gänge gegraben, die weit unter dem Land durchführen. Ist ein Boss besiegt, könnt ihr jetzt durch einen Gang gleich ins nächste Gebiet weiterziehen!', options: [['Das probieren wir aus.'], ...(MORNING_READY ? [['Wohin führt der längste Gang?', 'east'] as [string, string]] : [])] },
       // Hinweis auf die nächste Etappe
       ...(MORNING_READY ? { east: { tone: 'think' as const, text: 'Nach Osten, dorthin, wo die Sonne zuerst aufgeht. Und deshalb habe ich jetzt eine Bitte an euch. Habt ihr noch einen Augenblick Zeit?', options: [['Für dich immer.']] as [string][] } } : {}),
