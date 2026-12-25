@@ -8,11 +8,12 @@ import { giveHandover, readHandover, takeHandover } from '../src/sim/world/hando
 import { unrest } from '../src/sim/world/quiet';
 import { markRooms, markThing, questOf } from '../src/sim/world/quests';
 import { beatThing, spots } from '../src/sim/world/quests/beatmap';
-import { addBeat, beatAt, endBeat, targetOf } from '../src/sim/world/quests/beats';
+import { addBeat, beatAt, endBeat, startBeat, targetOf } from '../src/sim/world/quests/beats';
 import { run, setupFor, spec } from './helpers';
 import { generateLevel } from '../src/sim/world/generator';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 import { PLACES, kindSpec } from './quests.kinds';
+import { MISSIONS, specOf } from './missions.rules';
 
 /** Kleinster denkbarer Ablauf: ein Schalter, danach ist das Ziel frei */
 addBeat('probe', {
@@ -33,6 +34,16 @@ describe('Abläufe in jeder Auftragsart', () => {
   });
   it('unbekannt, `guard` oder die letzte Stelle beim Halten: Die Auftragsart macht es selbst', () => { expect([0, 1, 2].map((n) => beatAt(start('traces', ['guard', 'gibtsnicht']).w, n))).toEqual([null, null, null]); expect(beatAt(start('hold', ['probe', 'probe', 'probe']).w, 2)).toBeNull(); });
   it('in früheren Versuchen erledigte Ziele brauchen keinen Ablauf mehr', () => { const w = new World({ ...spec('woods', 101), quest: kindSpec('traces', 'woods', 'w_hoefe', { beats: ['probe', 'probe', 'probe'], have: 1 }) }); expect([0, 1].map((n) => beatAt(w, n)!.phase)).toEqual(['done', 'wait']); });
+});
+
+describe('Ansagen', () => {
+  it('jeder Ablauf sagt den Satz des Auftrags genau einmal', { timeout: 180_000 }, () => {
+    const seen = new Set<string>(); for (const m of MISSIONS) {
+      if (m.rank === 'boss' || !(m.text.acts ?? []).some((o) => o?.call)) continue; let w: World | undefined;
+      for (const [n, o] of (m.text.acts ?? []).entries()) { const id = m.text.beats?.[n]; if (!o?.call || !id || seen.has(id)) continue; if (!w) { w = new World(specOf(m, 5)); w.addPlayer(setupFor('guardian')); run(w, 0.2); }
+        const b = beatAt(w, n); if (!b) continue; seen.add(id); w.drain(); startBeat(w, b); expect(w.drain().filter((e) => e.type === 'toast' && e.text === o.call), `${m.id} ${id}`).toHaveLength(1); }
+    } expect(seen.has('runner')).toBe(true); expect(seen.size).toBeGreaterThan(8);
+  });
 });
 
 describe('Fußspuren', () => {

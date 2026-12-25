@@ -20,7 +20,7 @@ function tend(w: World, b: Beat, dt: number) {
 addBeat('ally', {
   near: 6,
   start(w, b) {
-    const t = targetOf(w, b) ?? b.room, p = w.freeSpot((t.x + b.room.x) / 2, (t.z + b.room.z) / 2, 0.5); call(w, b, p.x, p.z); say(w, b.opts.call ?? `${nameOf(b)} kämpft dort allein. Helft!`, 'info');
+    const t = targetOf(w, b) ?? b.room, p = w.freeSpot((t.x + b.room.x) / 2, (t.z + b.room.z) / 2, 0.5); call(w, b, p.x, p.z); if (!b.opts.call || b.quarry) say(w, b.opts.call ?? `${nameOf(b)} kämpft dort allein. Helft!`, 'info'); /* sonst sagt es schon `startBeat` */
     battle(w, b, troops(w, b, 0.9, 0.75), { onSpawn: (_w, a, k) => { a.mem.alert = true; if (k % 3 === 0) a.mem.threat = { [b.mem.id]: 30 }; } });
   },
   update(w, b, dt) {

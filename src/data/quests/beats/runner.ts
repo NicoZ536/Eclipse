@@ -35,7 +35,7 @@ addBeat('runner', {
     const t = targetOf(w, b) ?? b.room, a = w.spawnEnemy((b.opts.foe as EnemyId) ?? b.looks.thief, t.x, t.z, { level: w.mem.level, look: 'emerge', roomId: b.room.id }), team = Math.max(4.2, ...w.players.map((p) => p.stats.moveSpeed));
     a.name = b.opts.name ?? 'Der Dieb'; a.stats.maxHp = Math.round(a.stats.maxHp * 4.5); a.hp = a.stats.maxHp; a.stats.moveSpeed = team * 0.94; a.mem.brain = 'beat_runner'; a.mem.course = { x: b.room.x, z: b.room.z, r: b.room.r }; b.mem.id = a.id; b.mem.hp = a.hp;
     if (!portable(w)) b.mem.loot = w.addInteractable({ kind: 'beat', x: a.x, z: a.z, rot: 0, radius: 0.4, state: 0, prompt: '', hold: 0, roomId: b.room.id, data: { beat: b.n, role: 'loot', k: 0, look: b.opts.look ?? 'sacks', scale: 0.5, high: 1.7 } }).id; // das Diebesgut über den Schultern: So findet man ihn im Getümmel
-    battle(w, b, troops(w, b, 0.6)); say(w, b.opts.call ?? `${a.name} hat es gestohlen! Holt ihn ein.`, 'bad'); fx(w, t, 'captain_flee', 'physical', 2);
+    battle(w, b, troops(w, b, 0.6)); if (!b.opts.call || b.quarry) say(w, b.opts.call ?? `${a.name} hat es gestohlen! Holt ihn ein.`, 'bad'); /* sonst sagt es schon `startBeat` */ fx(w, t, 'captain_flee', 'physical', 2);
   },
   update(w, b) {
     if (b.quarry) return; const a = thief(w, b), t = targetOf(w, b);
