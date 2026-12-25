@@ -20,7 +20,8 @@ Brains.add('beat_jammer', (w, a) => {
   if (dist(a.x, a.z, c.x, c.z) > 1.7 + a.radius) walkTo(w, a, c.x, c.z, 1); else a.intent.face = exact.atan2(c.x - a.x, c.z - a.z);
 });
 const crankOf = (w: World, b: Beat) => thingsOf(w, b, 'crank')[0];
-const hoist = (w: World, b: Beat) => { const t = targetOf(w, b); if (!t || b.quarry || b.opts.mode === 'gate') return; const y = Math.round((1 - (b.mem.p ?? 0)) * (b.opts.mode === 'lower' ? 26 : -17)) / 10; if (y) t.data.high = y; else delete t.data.high; };
+const questKind = (w: World) => w.state.spec.quest?.kind;
+const hoist = (w: World, b: Beat) => { const t = targetOf(w, b); if (!t || b.quarry || b.opts.mode === 'gate' || questKind(w) === 'light' /* der große Spiegel steht fest */) return; const y = Math.round((1 - (b.mem.p ?? 0)) * (b.opts.mode === 'lower' ? 26 : -17)) / 10; if (y) t.data.high = y; else delete t.data.high; };
 addBeat('winch', {
   way: (p) => (p.opts.mode === 'gate' ? 'portcullis' : null), call: 'Dreht die Kurbel und haltet die Gegner von ihr fern!',
   place(p) { if (p.hunt) { placeSnares(p, p.opts.look ?? 'chain_pillar'); return; } const [at] = spots(p, 1, { from: 0.3, to: 0.6, mark: 5, clear: 1.7 }); beatThing(p, 'crank', at ?? p.s.w(4, 3), { look: p.opts.look ?? 'gearwork', ...(p.opts.look ? null : { like: 'barrel' as const }), prompt: p.opts.prompt ?? 'Kurbel drehen', hold: 0.5, radius: 1.3, body: true, data: { p: 0, ...(p.opts.look ? null : { hand: true }) } }); },

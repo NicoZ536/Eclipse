@@ -48,7 +48,9 @@ export const GRIT: Partial<Record<RegionId, Grit>> = {
  * Kapitel nach dem Ende (docs/befunde/kapitel-frostkrone.md): fünfzehn Läufe statt zwei. Damit Level 30 trotzdem erst in den letzten Etappen kommt, bringt jeder Auftrag nur `xp` der üblichen Erfahrung; das gilt auch für seine Rückwege in alte Gebiete.
  * `hp` ersetzt dort den Zuschlag auf das Leben, den Aufträge der Kapitel 1 bis 5 haben (pace, `foeHp`): In diesen Gebieten steckt die Zähigkeit schon in `GRIT`.
  */
-export const QUEST_GRIT: Partial<Record<ChapterId, { xp: number; hp: number }>> = { doors: { xp: 0.07, hp: 2 }, frostcrown: { xp: 0.08, hp: 1.2 } };
+export const QUEST_GRIT: Partial<Record<ChapterId, { xp: number; hp: number }>> = { doors: { xp: 0.07, hp: 2 }, frostcrown: { xp: 0.08, hp: 1.2 }, lightsands: { xp: 0.05, hp: 1.2 } };
+/** Belohnungen des Wüstenkapitels, nur dort und nur für den, der sie hat (sim/world/sands): Hitze unter dem Kopftuch, Dauer des Strahls nach der Kurbel in s, Schaden an Geblendeten zusätzlich, Abkühlen im Schatten */
+export const SAND_PERK = { scarf: 0.75, hold: 13, glare: 0.1, cool: 2 } as const;
 /**
  * Freie Expeditionen, Türen und Jagden: so viel der üblichen Erfahrung bekommt, wer das Herz der Eclipse schon besiegt hat, in alten (`old`) und in neuen Gebieten (`fresh`).
  * Seit die Kapitel länger sind, kommt ein Held mit Level 28 statt 23 dort an; gemessen stand er sonst schon nach den Jagden auf Level 30. Ohne Etappen bleibt alles beim Alten.

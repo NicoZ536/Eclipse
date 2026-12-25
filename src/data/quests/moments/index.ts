@@ -7,6 +7,7 @@ import './frostcrown';
 import './frostcrown_free';
 import './frostcrown_story';
 import './hunts';
+import './lightsands';
 import './sanctum';
 import './valtheris';
 import './woods';

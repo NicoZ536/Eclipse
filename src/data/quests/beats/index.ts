@@ -21,3 +21,6 @@ import './quench';
 import './woods';
 // Frostkrone
 import './thaw';
+// Wüste am Leuchtturm
+import './relay';
+import './shade';

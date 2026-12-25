@@ -15,6 +15,7 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   hold: { name: 'Feuer halten', icon: 'fire', how: 'Holt Brennholz. Danach verteidigt ihr das Feuer gegen sechs Angriffe und legt Holz nach, wenn es klein wird.', gift: 'essence' },
   salvage: { name: 'Bergung', icon: 'chestbox', how: 'Der Wagen fährt mit. Ladet unterwegs drei Lasten auf und verteidigt ihn am Ende.', gift: 'region' },
   dark: { name: 'Dunkle Stunde', icon: 'shadow', how: 'Schließt bis zu drei Risse. Nach dem ersten dürft ihr heimkehren. Wer bleibt, bekommt mehr Lohn und stärkere Gegner.', gift: 'find' },
+  light: { name: 'Licht fangen', icon: 'sp_mirror', how: 'Füllt drei Spiegel mit Turmlicht. Mit der Kurbel holt ihr den Strahl, und kein Gegner darf vor dem Spiegel stehen.', gift: 'region' },
   sled: { name: 'Schlittenzug', icon: 'cold', how: 'Zieht einen Schlitten mit Ofen durch den Schnee und schaufelt drei Wehen weg. Nur neben ihm ist es warm.', gift: 'gold' },
   door: { name: 'Vereiste Tür', icon: 'ice', how: 'Schafft auf dem Weg drei Ziele und taut dann mit Linns Laterne die Tür auf. Dahinter wartet ein Wärter in einem Raum mit eigener Regel.', gift: 'find' },
   captain: { name: 'Hauptmannsjagd', icon: 'markprey', how: 'Lest zwei Spuren und stürmt das Lager. Der Hauptmann flieht, und ihr stellt ihn in seinem Versteck.', gift: null },
@@ -24,7 +25,8 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
 export const kindName = (kind: QuestKind, keep?: QuestKeep): string => (kind === 'hold' && keep ? `${keep.short} verteidigen` : QUEST_KIND[kind].name);
 const COUNT: Record<number, string> = { 3: 'drei', 4: 'vier', 5: 'fünf', 6: 'sechs' };
 /** Ablauf dieses Auftrags. Spuren und Siegel nennen ihr Ziel: Sonst wüsste niemand, wonach er suchen soll, und schlüge vergeblich auf eine Wurzel ein. */
-export function howOf(kind: QuestKind, text: Partial<Pick<QuestText, 'goal' | 'then' | 'keep'>> | undefined): string {
+export function howOf(kind: QuestKind, text: Partial<Pick<QuestText, 'goal' | 'then' | 'keep' | 'how'>> | undefined): string {
+  if (text?.how) return text.how;
   const goal = text?.goal;
   if (kind === 'door' && goal) return `${goal} und taut dann mit Linns Laterne die Tür auf. Dahinter wartet ein Wärter in einem Raum mit eigener Regel.`;
   if (kind === 'escort' && goal) return `${goal}. Euer Schützling geht voraus. Beschützt ihn an drei Orten und bringt ihn dann zum Ausgang.`;

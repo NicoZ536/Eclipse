@@ -20,7 +20,7 @@ import type { QuestAim } from './registry';
 export type { BeatOpts } from '../../../data/chapters';
 
 /** Beim Kartenbau: der Ablauf an Ziel `n` und sein Raum */
-export interface BeatPlan { id: string; n: number; opts: BeatOpts; looks: BeatLooks; room: { id: number; x: number; z: number; r: number }; /** wo die Helden hereinkommen, am Rand des Raums */ entry: { x: number; z: number }; /** Bühne des Ziels: (0, 0) ist das Ziel, vorn liegt die Raummitte */ s: Stage; hunt: boolean }
+export interface BeatPlan { id: string; n: number; opts: BeatOpts; looks: BeatLooks; room: { id: number; x: number; z: number; r: number }; /** wo die Helden hereinkommen, am Rand des Raums */ entry: { x: number; z: number }; /** Bühne des Ziels: (0, 0) ist das Ziel, vorn liegt die Raummitte */ s: Stage; hunt: boolean; /** Wüste: Fuß des Leuchtturms */ tower?: { x: number; z: number } }
 /** Im Lauf */
 export interface Beat {
   id: string; n: number; opts: BeatOpts; looks: BeatLooks; room: MapRoom;

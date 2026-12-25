@@ -39,7 +39,7 @@ const CLOSE: Script = {
   beds: [{ at: 0, to: 7.6, snd: 'bed_valtheris', gain: 0.35 }, { at: 7.6, to: 14.8, snd: 'em_fire', gain: 0.35 }, { at: 14.8, to: 23.3, snd: 'bed_hub', gain: 0.35 }],
   veils: [{ color: 'black', keys: [[0, 1], [0.2, 1], [1.3, 0], [7.3, 0], [7.6, 0.9], [8.1, 0], [14.5, 0], [14.8, 1], [15.5, 0]] }, { color: 'white', keys: [[21.5, 0], [22.7, 1], [23.3, 1]] }],
 };
-export const FROST_SCRIPTS: Record<StageFilmId, Script> = { f_open: OPEN, f_close: CLOSE };
+export const FROST_SCRIPTS: Record<Exclude<StageFilmId, 'f_sands'>, Script> = { f_open: OPEN, f_close: CLOSE };
 
 export const FROST_CAMS: Record<string, CamPath> = {
   // Über die Mauer hinweg: erst Reesa und die Wiese, dann hinauf zum Pass

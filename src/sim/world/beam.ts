@@ -9,6 +9,7 @@ import type { World } from '../World';
 import { TAU, angleDiff, hypot, wrapAngle } from '../../core/math';
 import { hash2 } from '../../core/rng';
 import { InteractableHandlers } from '../registry';
+import { SAND_PERK } from '../../data/stages';
 import type { Carry } from './carry';
 import { num, upTo, whole } from './events/keep';
 import { shapeHits } from '../combat/shapes';
@@ -24,6 +25,8 @@ import { shapeHits } from '../combat/shapes';
 /** Verlust je Sekunde auf der letzten Stufe; unter diesem Anteil hört er auf, denn Hitze allein tötet nicht */ const LOSS = 0.03, FLOOR = 0.2;
 /** So lange bleibt ein Gegner geblendet, nachdem er aus dem Licht ist */ export const DAZZLE = 2;
 /** s, bis die Warnung vor dem Verbrennen wiederkommt; dazwischen zeigt der Zustand unter der Lebensleiste die Hitze */ const NAG = 25;
+/** Ein Auftrag kann die Pause verkürzen (`w.mem`, folgt drüben wieder aus dem Auftrag) */
+export const crankPause = (w: World): number => (w.mem.crankPause as number | undefined) ?? CRANK_PAUSE;
 export const CRANK_PROMPT = 'Turmlicht hierher drehen';
 
 // ---------------------------------------------------------------- Schatten
@@ -167,7 +170,7 @@ export function dazzle(w: World, a: Actor, dur = DAZZLE) { const s = a.statuses.
 export function updateBeam(w: World, dt: number) {
   const b = w.state.run.beam; if (!b && !look(w).light.length && !w.mem.sunny) return; if (b) turn(w, b, dt); let busy = false;
   for (const a of w.heroes) {
-    if (!w.isAlive(a) || a.away) continue; const lit = isLit(w, a.x, a.z, 'heroes'); addHeat(w, a, lit ? RISE * (a.mem.heatRate ?? 1) * dt : -COOL * dt); if (heatOf(a) > 0) busy = true;
+    if (!w.isAlive(a) || a.away) continue; const lit = isLit(w, a.x, a.z, 'heroes'); addHeat(w, a, lit ? RISE * (a.mem.heatRate ?? 1) * (a.mem.bright ?? 1) * dt : -COOL * (a.mem.coolRate ?? 1) * dt); if (heatOf(a) > 0) busy = true;
     if (a.kind === 'player' && heatStageOf(a) >= HEAT.burning) burn(w, a, dt);
   }
   for (const a of w.state.actors) {
@@ -180,8 +183,8 @@ export function updateBeam(w: World, dt: number) {
 // ---------------------------------------------------------------- Kurbel, Spiegel, Steine
 InteractableHandlers.add('crank', {
   canUse: (w, i) => i.state === 0 && !cranksShut(w),
-  use(w, i) {
-    const r = w.map.rooms.find((q) => q.id === i.roomId), c = ctl(w); aimBeam(w, i.data.x ?? r?.x ?? i.x, i.data.z ?? r?.z ?? i.z); c.wait = CRANK_PAUSE; w.state.run.cranks = (w.state.run.cranks ?? 0) + 1;
+  use(w, i, by) {
+    const r = w.map.rooms.find((q) => q.id === i.roomId), c = ctl(w); aimBeam(w, i.data.x ?? r?.x ?? i.x, i.data.z ?? r?.z ?? i.z, { hold: by?.mem.perkHold }); c.wait = crankPause(w); w.state.run.cranks = (w.state.run.cranks ?? 0) + 1;
     w.emit({ type: 'fx', fx: 'crank_turn', x: i.x, z: i.z, r: 1.4, element: 'physical' }); for (const p of w.players) if (!p.mem.crankTold) { p.mem.crankTold = true; w.toast(p.id, 'Der Strahl kommt! Lockt die Gegner ins Licht und bleibt selbst im Schatten.', 'info'); }
   },
 });
@@ -209,12 +212,12 @@ export const beamCarry: Carry = {
   more: { stand_mirror: (i, was) => (i.rot !== was.rot ? { rot: round(i.rot) } : null), wind_stone: (i) => (i.data.hits ? { hits: i.data.hits } : null) },
   give(w, a) {
     const b = w.state.run.beam, c = ctl(w); if (!b) return null;
-    return { a: round(b.a), back: c.turn < 0, held: round(b.held), wait: round(c.wait), ...(c.aim !== null ? { aim: round(c.aim), hold: round(c.hold) } : null), sun: Math.round(heatOf(a)), cool: (a.mem.heatRate ?? 1) < 1, told: !!a.mem.sunTold, crank: !!a.mem.crankTold, cranks: w.state.run.cranks ?? 0, scorched: !!w.state.run.scorched };
+    return { a: round(b.a), back: c.turn < 0, held: round(b.held), wait: round(c.wait), ...(c.aim !== null ? { aim: round(c.aim), hold: round(c.hold) } : null), sun: Math.round(heatOf(a)), cool: (a.mem.heatRate ?? 1) <= COOLER, told: !!a.mem.sunTold, crank: !!a.mem.crankTold, cranks: w.state.run.cranks ?? 0, scorched: !!w.state.run.scorched };
   },
   take(w, a, raw, time) {
     const b = w.state.run.beam, c = ctl(w), run = w.state.run; if (!b) return; const angle = num(-7, 7), at = angle(raw.a) as number | undefined, aim = angle(raw.aim) as number | undefined;
-    if (at !== undefined) { b.a = wrapAngle(at); c.turn = Math.abs(c.turn) * (raw.back === true ? -1 : 1); b.held = upTo(raw.held, CRANK_HOLD); c.wait = upTo(raw.wait, CRANK_PAUSE); if (aim !== undefined) { c.aim = wrapAngle(aim); c.hold = upTo(raw.hold, CRANK_HOLD); } b.w = b.held > 0 ? 0 : course(c, b.a); }
-    a.mem.sun = upTo(raw.sun, 100); show(w, a); if (raw.cool === true) a.mem.heatRate = COOLER; if (raw.told === true) a.mem.sunTold = true; if (raw.crank === true) a.mem.crankTold = true;
+    if (at !== undefined) { b.a = wrapAngle(at); c.turn = Math.abs(c.turn) * (raw.back === true ? -1 : 1); b.held = upTo(raw.held, SAND_PERK.hold); c.wait = upTo(raw.wait, crankPause(w)); if (aim !== undefined) { c.aim = wrapAngle(aim); c.hold = upTo(raw.hold, SAND_PERK.hold); } b.w = b.held > 0 ? 0 : course(c, b.a); }
+    a.mem.sun = upTo(raw.sun, 100); show(w, a); if (raw.cool === true) a.mem.heatRate = Math.min(a.mem.heatRate ?? 1, COOLER); a.mem.sandFlask = true; /* den Wasserschlauch hat er schon ausgepackt */ if (raw.told === true) a.mem.sunTold = true; if (raw.crank === true) a.mem.crankTold = true;
     const cranks = whole(raw.cranks, 5 + Math.floor(time / 2)); if (cranks) run.cranks = cranks; if (raw.scorched === true) run.scorched = true;
   },
 };

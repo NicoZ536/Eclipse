@@ -92,7 +92,7 @@ export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec)
     if (w.has(src, 'weaken')) v *= 0.75; if (w.has(src, 'empower')) v *= 1.3; if (w.has(src, 'enrage')) v *= 1.25; if (w.has(src, 'warm')) v *= 1.12;
   }
   v *= s.element === 'physical' ? armorFactor(t.stats.armor, src?.level ?? t.level) : 1 - clamp(t.stats.resist, 0, 0.75);
-  if (w.has(t, 'vulnerable')) v *= 1.25; if (w.has(t, 'dazzled')) v *= 1.3; if (w.has(t, 'mark')) v *= 1.2; if (w.has(t, 'fortify')) v *= 0.5; if (src?.mem.rivets && t.boss && w.mem.door) v *= 1 + src.mem.rivets; /* Ragnas Nieten */
+  if (w.has(t, 'vulnerable')) v *= 1.25; if (w.has(t, 'dazzled')) v *= 1.3 + ((src?.mem.glare as number | undefined) ?? 0); if (w.has(t, 'mark')) v *= 1.2; if (w.has(t, 'fortify')) v *= 0.5; if (src?.mem.rivets && t.boss && w.mem.door) v *= 1 + src.mem.rivets; /* Ragnas Nieten */
   if (s.element === 'lightning' && w.has(t, 'wet')) v *= 1.25;
   v *= mulEffects(w, t, 'incoming', { source: src, element: s.element, ability: s.ability, heavy: !!s.heavy, tags });
   if (blocked) {

@@ -24,7 +24,7 @@ export function placeMark(q: QuestSpec, s: Stage, n: number, /** Der Raum bringt
   if (!drawn) { if (!dress) throw new Error('Die Szenen der Ziele sind nicht geladen (sim/world/generator).'); dress(q.id, s, n); } // zuerst die Szene: Sie lässt die Mitte frei, das Ziel findet immer Platz
   const text = questText(q.id), m = text?.mark, d = QuestKinds.get(q.kind); if (d.place) d.place(s, m, n, text); else if (m) putMark(s, m, n);
   const folk = tradeOf(q.id); if (folk) for (const i of s.c.interactables) if (i.kind === 'quest') i.data.folk = folk;
-  placeBeat(q, siteOf(q.site)!.region, s, n); s.c.keep(sdCircle(s.x, s.z, 2.6), s, 4, 2); // was der Raum danach aufstellt, rückt dem Ziel nicht auf den Leib
+  const site = siteOf(q.site)!; placeBeat(q, site.region, s, n, site.layout?.tower); s.c.keep(sdCircle(s.x, s.z, 2.6), s, 4, 2); // was der Raum danach aufstellt, rückt dem Ziel nicht auf den Leib
 }
 /** Kronen, die von der Kamera aus über einem Ziel hingen: Höhe des Baums als Strecke am Boden, halbe Breite. */
 const CROWN: Partial<Record<string, [number, number]>> = { tree_giant: [8.5, 4.6], tree_pine: [5, 2], tree_twisted: [4, 2.2], tree_dead: [3.6, 1.6], charred_tree: [3.6, 1.6] };

@@ -44,12 +44,12 @@ export const fresh = (l: Deal[]): Deal[] => l.map((d) => ({ ...d, block: (c) => 
 const cooler = (a: Actor) => { a.mem.heatRate = Math.min(a.mem.heatRate ?? 1, COOLER); };
 
 // ---------------------------------------------------------------- Spiegelreihe: drei Spiegel tragen das Licht bis zur Gruft
-interface Chain { ok?: number; ray?: number; /** Richtung je Spiegel beim letzten Tick; s, die seine Bahn nach einem Dreh noch zu sehen ist */ rots?: number[]; aim?: number[] }
+export interface Chain { ok?: number; ray?: number; /** Richtung je Spiegel beim letzten Tick; s, die seine Bahn nach einem Dreh noch zu sehen ist */ rots?: number[]; aim?: number[] }
 /** So lange sieht man nach einem Dreh, wohin der Spiegel das Licht werfen wird */ const AIM = 2.4;
 const NTH = ['Ersten', 'Zweiten', 'Dritten'];
 const mirrorsOf = (w: World, i: Interactable) => w.state.interactables.filter((o) => o.kind === 'stand_mirror' && o.data.of === i.data.event && o.roomId === i.roomId).sort((a, b) => a.data.k - b.data.k);
 /** Wie weit das Licht gerade kommt: Zahl der Spiegel, die es richtig weitergeben */
-function relay(w: World, i: Interactable, l: Interactable[], show: boolean): number {
+export function relay(w: World, i: Interactable, l: Interactable[], show: boolean): number {
   let r = l[0] ? bounce(w, l[0]) : null, n = 0;
   for (let k = 0; r && k < l.length; k++) {
     const to = l[k + 1] ?? i, hit = strikes(r, to.x, to.z, 0.6, 0.5), far = hit ? dist(r.x, r.z, to.x, to.z) : 5;
@@ -59,7 +59,7 @@ function relay(w: World, i: Interactable, l: Interactable[], show: boolean): num
   return n;
 }
 /** Vorschau ohne Turmlicht: Nach jedem Dreh zeigt der Spiegel seine Bahn. Steht er richtig, reicht sie bis zum nächsten, und der leuchtet auf. */
-function preview(w: World, i: Interactable, l: Interactable[], m: Chain, dt: number, show: boolean) {
+export function preview(w: World, i: Interactable, l: Interactable[], m: Chain, dt: number, show: boolean) {
   const old = m.rots, aim = (m.aim ??= l.map(() => 0)); m.rots = l.map((q) => q.rot); if (!old) return;
   l.forEach((q, k) => {
     const to = l[k + 1] ?? i, hit = strikes({ x: q.x, z: q.z, dir: q.rot }, to.x, to.z, 0.6, 0.5), turned = old[k] !== q.rot; if (turned) { aim[k] = AIM; if (hit) fx(w, to, 'rune_on', 'fire', 1.2); } if (!(aim[k]! > 0)) return; aim[k]! -= dt; if (!show && !turned) return;

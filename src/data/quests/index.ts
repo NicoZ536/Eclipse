@@ -11,4 +11,5 @@ import './dark';
 import './sled';
 import './door';
 import './captain';
+import './light';
 import './beats';
