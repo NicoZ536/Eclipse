@@ -52,7 +52,7 @@ export class Tail {
       const f = i / (n - 1), P = this.pitch[i]!, W = this.yaw[i]!;
       const wantP = (i ? a.curl * len : a.root) + a.bow * lerp(-0.055, 0.14, f) + 0.02 * a.life * wave(t, 1.25, -i * 0.45) + a.go * 0.02 * wave(2, a.phase, -i * 0.4);
       const wantY = (i ? a.swing * len * (0.62 + 0.5 * f) : a.side) + 0.05 * a.life * f * wave(t, 0.83, -i * 0.42) + a.go * lerp(0.022, 0.034, f) * wave(1, a.phase, -i * 0.36) + (f > 0.55 ? a.flick * 0.36 : 0);
-      if (this.fresh) { P.x = wantP; W.x = wantY; } else { P.step(wantP, lerp(16, 9, f), 0.9, dt); W.step(wantY, lerp(16, 9, f), 0.85, dt); }
+      if (this.fresh) { P.x = wantP; W.x = wantY; } else { P.step(wantP, lerp(16, 9, f), 0.9, dt); W.step(wantY, lerp(20, 15, f), 0.9, dt); }
       p += P.x; y += W.x;
       // Der Boden: Ein Glied zeigt höchstens so weit nach unten, dass das nächste aufliegt
       const drop = (at.y - this.rest[i + 1]!) / len; let pp = clamp(p, -1.55, 1.5); if (Math.sin(pp) > drop) { pp = Math.asin(clamp(drop, -0.6, 1)); p = Math.min(p, pp); }

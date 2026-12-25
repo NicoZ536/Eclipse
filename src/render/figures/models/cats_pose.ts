@@ -16,6 +16,7 @@ import { CAT, HIND, N_ALL, O, pace, route, rowOf } from './cats_rows';
 import { Tail, type TailAim } from './cats_tail';
 
 /** `full`: wie viel breiter der Leib als bei einem schlanken Kater ist, m; `heavy`: 1 = Gizmo; `tail`: Dicke des Schwanzes */
+/** so weit bleibt eine stehende Pfote höchstens hinter ihrer Ruhelage zurück, m */ const STRAIN = 0.125;
 export interface CatShape { full: number; heavy: number; tail: number }
 const V = THREE.Vector3, Q = THREE.Quaternion, X = new V(1, 0, 0);
 const ACTS = ['wash', 'mate', 'bib', 'flank', 'scratch', 'yawn', 'knead', 'rub', 'sniff', 'shake', 'blink', 'meow', 'bat'] as const;
@@ -102,7 +103,7 @@ class CatBody {
     // ---------------------------------------------------------------- Schwanz
     // Sieht er im Laufen jemanden, trägt er den Schwanz nach oben, Gizmo gerade und mit abgeknickter Spitze, Kuschel locker in einem weichen Bogen; sonst hängt er entspannt
     const hail = this.glad * (1 - low), high = Math.max(hail, pet * 0.85 * (1 - low)), A = this.aimed, M0 = 0.037;
-    A.root = lerp(R[O.T]! + trot * go * -0.35, heavy ? -1.36 : -1.02, high); A.curl = lerp(R[O.T + 1]! / M0, heavy ? -0.25 : -0.6, high); A.bow = heavy ? 0 : high; A.swing = (R[O.T + 2]! / M0) * (1 - high); A.side = R[O.T + 3]! * (1 - high); A.crook = heavy * hail;
+    A.root = lerp(R[O.T]! + trot * go * -0.35, heavy ? -1.36 : -1.02, high); A.curl = lerp(R[O.T + 1]! / M0, heavy ? -0.25 : -0.6, high); A.bow = heavy ? 0 : high; A.swing = (R[O.T + 2]! / M0) * (1 - high) * (1 - go * 0.8); A.side = R[O.T + 3]! * (1 - high); A.crook = heavy * hail;
     A.flick = ((0.5 * blip(t, 6.7, 1.3, 0.55) + 0.4 * blip(t, 9.1, 4, 0.45) - 0.35 * blip(t, 9.1, 3.6, 0.4)) * (1 - asleep) + bat * bt.still * wave(t, 7) * 0.9) * sd + shiver(3) * 0.7; A.life = lerp(1, 0.35, Math.max(lying, high * heavy)); A.go = go * (1 - 0.6 * high * heavy); A.phase = ph; this.tail.update(c, t, dt, R[4]! - go * 0.05 * Math.cos(ph), A);
 
     this.face(c, t, dt, { sd: wd, away, asleep, sleep, wipe, pull: wsh.pull, sh, shut: Math.max(sleep, this.drowsy * 0.62, Math.max(lickK, mate, bib, flank) * 0.72, wipe * 0.95, w.yawn * Math.max(yw.back, yw.open) * 0.98, scratch * 0.8, rub * 0.85, w.blink * span(at % 3.4, 0.2, 2.2, 0.7), meow * 0.4, shake, pet * 0.94) });
@@ -130,7 +131,7 @@ class CatBody {
   /** s, seit die Hand auf ihm liegt */ private stroked = 0;
   /** Stimmung und Handlung klingen weich ein und aus. Erst endet, was er tat, dann beginnt das Nächste; nur ein Ruf wartet nicht: Maul und Laut gehören zusammen */
   private feel(dt: number) {
-    const M = this.M, w = this.w; this.pet = damp(this.pet, M.pet, 4, dt); this.stroked = M.pet ? this.stroked + dt : 0; this.drowsy = damp(this.drowsy, M.drowsy, 0.9, dt); { const up = M.glad * clamp01(this.go * 3); this.glad = damp(this.glad, up, up > this.glad ? 4.5 : 1.3, dt); }
+    const M = this.M, w = this.w; this.pet = damp(this.pet, M.pet, 4, dt); this.stroked = M.pet ? this.stroked + dt : 0; this.drowsy = damp(this.drowsy, M.drowsy, 0.9, dt); { const up = M.glad * clamp01(this.go * 3); this.glad = damp(this.glad, up, up > this.glad ? 2.4 : 1.3, dt); }
     if (M.act !== this.act && ((w[this.act as Act] ?? 0) < 0.03 || (M.act === 'meow' && this.act === 'blink'))) { this.act = M.act; this.at = 0; } else this.at += dt;
     for (const a of ACTS) w[a] = damp(w[a], a === this.act && a === M.act && (!this.busy || a === 'meow') ? 1 : 0, SWIFT[a] ?? 4.2, dt);
   }
@@ -158,7 +159,9 @@ class CatBody {
       if (go > 0.3 && this.speed > MOVING) {
         // Schwungphase zum Landepunkt vor der Ruhelage, danach steht die Pfote fest. Katzen setzen fast auf eine Linie, Gizmo etwas breiter; hinten treten sie nahe an die Spur der Vorderpfote
         const T = this.stride / Math.max(this.speed, 0.05), beat = BEAT[i]! + (front ? 0.25 * this.trot : 0), f = (this.phase - beat + 2) % 1, air = clamp((1 - this.duty) * T, 0.12, 0.46);
-        if (f > this.duty && p.k >= 1 && !this.swung[i]) { const ahead = this.duty * T * 0.5, narrow = lerp(front ? 0.42 : 0.55, 1, heavy ? 0.45 : 0), a = this.turnV * (air + ahead) * 0.6, lx = tx * narrow + this.vx * ahead, lz = tz + this.vz * ahead + (front ? -0.004 : 0.012); p.aim(lx * Math.cos(a) + lz * Math.sin(a) + this.vx * air, ty, lz * Math.cos(a) - lx * Math.sin(a) + this.vz * air, air, (front ? 0.031 : 0.02) * lerp(1, 1.25, this.trot) * (heavy ? 0.85 : 1)); this.swung[i] = true; }
+        const late = tz - p.at.z > STRAIN; // Beschleunigt er oder ruckt das Bild, ließe er sie sonst zu weit hinter sich
+        if (late) { const far = tz - p.at.z - STRAIN * 1.25; if (far > 0) { p.at.z += far; p.from.z += far; } }
+        if ((f > this.duty && !this.swung[i] || late) && p.k >= 1) { const ahead = this.duty * T * 0.5, narrow = lerp(front ? 0.42 : 0.55, 1, heavy ? 0.45 : 0), a = this.turnV * (air + ahead) * 0.6, lx = tx * narrow + this.vx * ahead, lz = tz + this.vz * ahead + (front ? -0.004 : 0.012); p.aim(lx * Math.cos(a) + lz * Math.sin(a) + this.vx * air, ty, lz * Math.cos(a) - lx * Math.sin(a) + this.vz * air, air, (front ? 0.031 : 0.02) * lerp(1, 1.25, this.trot) * (heavy ? 0.85 : 1)); this.swung[i] = true; }
         if (f < this.duty) this.swung[i] = false;
       } else if (held) {
         // Alle paar Sekunden verlagert er ein wenig das Gewicht und stellt eine Pfote neu hin
