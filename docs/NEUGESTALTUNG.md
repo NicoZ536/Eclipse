@@ -15,6 +15,7 @@ Der Gesamtstil bleibt, wie `GRAFIKSTIL.md` ihn festlegt. Neu gebaut wird in dies
 Modelle aus einem 3D-Generator (Tripo) dienen nur als Vorlage für Form und Zeichnung. Kein solches Modell kommt mit seiner fotoartigen Textur ins Spiel:
 
 - Material, Schraffur, Tuschekontur und Farbsätze kommen immer aus dem Spiel (`GRAFIKSTIL.md`, `GRAFIKSTIL-UMSETZUNG.md`).
+- Schon die Vorlagen für den Generator werden im Stil des Spiels gehalten (vereinfachte Farbflächen, bei Texturen zusätzlich eine Stilvorlage). Kontur und Schraffur zeichnet trotzdem das Spiel, weil sie sich mit Kamera und Licht ändern.
 - Flächen und Farben werden so vereinfacht, dass das neue Stück neben den alten wie von derselben Hand gezeichnet aussieht.
 - Abgenommen wird im Spiel, nicht in der Vorschau des Generators: ein Bild in der üblichen Kamera neben unveränderten Figuren und Objekten.
 - Grenzen für Dreiecke, Zeichenaufrufe und Startgröße gelten unverändert.
