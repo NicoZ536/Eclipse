@@ -216,6 +216,7 @@ const QUEST_PLAYS: Record<string, (play: Play) => void> = {
     const box = () => thing(4, { n: 0, look: 'crate', lift: 'heben' }), cart = thing(5, { n: -1, look: 'cart' }, { state: 1 }); play('Last heben', 'Bergen', (x) => { x.state.interactables = [box()]; x.frame(); x.emit(use(4)); }); play('Last absetzen', 'Bergen', (x) => { x.state.interactables = [box()]; x.frame(); x.emit(fx('break_crate', 1)); });
     play('Last auf dem Karren', 'Bergen', (x) => { x.state.interactables = [cart]; x.frame(); x.emit(fx('cleanse', 3, 'spirit')); }); play('Last tragen', 'Bergen', (x, q) => { q.carrier = 1; x.me.vx = 3; x.frame(60); });
   },
+  light: (play) => { play('Spiegel füllt sich', 'Licht fangen', (x, q) => { x.state.interactables = [thing(4, { n: 0, look: 'blind_mirror' })]; (q as { glow?: number }).glow = 0; x.frame(); (q as { glow?: number }).glow = 0.45; x.frame(); }); play('Spiegel ist voll', 'Licht fangen', (x) => x.emit(fx('vigil_done', 7, 'fire'))); },
   dark: (play) => {
     const rift = (state = 0) => thing(4, { n: 0, look: 'rift' }, { state }); play('Riss summt', 'Dunkle Stunde', (x) => { x.state.interactables = [rift()]; x.frame(2); }); play('Riss reißt auf', 'Dunkle Stunde', (x) => { x.state.interactables = [rift()]; x.frame(); x.clear(); x.emit(fx('eclipse_burst', 5, 'shadow')); }); play('Riss schließt sich', 'Dunkle Stunde', (x) => { x.state.interactables = [rift(1)]; x.frame(); x.clear(); x.emit(fx('seal_break', 6, 'arcane')); });
     play('Gefahr steigt', 'Dunkle Stunde', (x, q) => { q.danger = 2; x.frame(); });

@@ -18,12 +18,14 @@ export const WORLD: Record<string, string> = {
   ...all('trägt handover.ts', 'lastKind pity talkTurn loreRead runes events storyBefore keysLeft level arrived spawned'),
   ...all('entsteht aus dem Spielstand der Figur', 'story reward xpRate synPower'),
   ...all('Fahrlinie und Platz des Wagens: folgen aus der Karte und der Strecke im Merker', 'haul lane laneDraft'),
-  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage sled lastTrace helped markRooms beats namedElite keepGate'),
+  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage sled lastTrace helped markRooms beats namedElite keepGate catch'),
   ...all('Höhepunkt eines Auftrags: Er schmückt nur und entscheidet nichts. Was vor dem Umzug geschah, geschieht nicht noch einmal (sim/world/quests/moments)', 'scene moment hush foretold snapped drip prayer shards shattered rock tilt lean bloom bell petals jets sheets lamp purse coins sting fall'),
   ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights doorRaid order bossCheckT bossDown bossKnown bossLock bossOrbs bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
   ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
   ...all('nur in der Zuflucht: Dort beginnt kein Umzug, und die Kater setzen sich beim Aufstellen neu hin', 'cats'),
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
+  ...all('Wüste: Kurbeln und Lenken beginnen drüben frei, der letzte Überfall beim Licht fangen zählt wie ein Bosskampf', 'crankPause pinned stand'),
+  ...all('Wüste: Belohnungen und Lampen am Start folgen aus den Merkern der Spieler, sobald jemand ankommt', 'sandFor roadLamps'),
   ...all('laufende Nummern und offene Gespräche beginnen neu', 'serial talkSerial dialogs dialogLines lines calls'),
   ...all('kommt von selbst wieder, der nächste Rücken ist ohnehin zufällig', 'backT'), ...all('nur zwischen zwei Rucken der Kette', 'pulled pullRoom pullTold tugNext tugN'),
   ...all('nur in der Zuflucht oder der ersten Mission', 'hub wake gateTalk prolog'),
@@ -36,6 +38,7 @@ export const ACTOR: Record<string, string> = {
   ...all('Takt unter zwei Sekunden', 'frostT sunT treadT outT calmHp interactHeld interactLock lastHp insight din dinAt'),
   ...all('nur Gegner und Begleiter', 'odd alert awakened resting fell brain broken den freeSlots homeX homeZ life named order partyDmg partyHp place risen steady stoke trapSide wary target ear hunch lure lastX lastZ'),
   ...all('nach dem Umzug kommt die Warnung höchstens einmal früher', 'burnTold'),
+  ...all('Belohnungen der Wüste: sandPerks setzt sie aus den Merkern neu', 'perkHold glare coolRate'), ...all('trägt beamCarry: Der Trank aus dem Wasserschlauch ist schon ausgeteilt', 'sandFlask'),
   ...all('nur Zonen', 'hit'), ...all('nur die erste Mission', 'prolog'),
 };
 

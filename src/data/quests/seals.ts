@@ -25,7 +25,8 @@ export const SEAL_OF: Record<string, string> = {
   ash_links: 'des # Kettenglieds', ash_arsenal: 'des # Waffenständers', ash_vents: 'des # Schlots', ash_urns: 'der # Urne', ash_bricks: 'des # Ziegelofens',
   frost_pass: 'des # Schneewalls',
   cit_anchors: 'des # Bolzens', cit_crystals: 'des # Kristalls', cit_poison: 'des # Giftkrugs', cit_altars: 'des # Altars',
-  doors_links: 'des # Haufens', chain_frauke: 'des # Kettenschlosses',
+  doors_links: 'des # Haufens',
+  sands_marshal: 'der # Fahne', sands_chains: 'des # Kettenstücks', chain_frauke: 'des # Kettenschlosses',
 };
 const NTH = ['ersten', 'zweiten', 'dritten'];
 addQuest('seals', {

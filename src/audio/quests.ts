@@ -29,14 +29,15 @@ export const siteOf = (q: Pick<QuestState, 'id' | 'kind'>): Site | null => { if 
 /** Klänge eines Auftrags, damit sie beim ersten Mal bereitliegen */
 export function questSounds(q: Pick<QuestState, 'id' | 'kind'> | undefined): string[] {
   if (!q) return []; const site = siteOf(q), v = site && SITES[site], l = v ? [...v.rise, ...v.feed, ...v.fall, v.warn, ...(v.wave ?? []), ...WOOD, ...Object.values(TAKE).flat()].map((s) => s[0]).concat(v.loop[0]) : [];
-  if (q.kind === 'salvage') l.push('qu_lift', 'qu_drop', 'qu_load', 'ge_strap'); if (q.kind === 'sled') l.push('qu_lift', 'ge_strap', 'fr_storm', 'fr_bowl_on', 'fr_bowl_off', 'fr_snowfall', 'zl_fire'); if (q.kind === 'dark') l.push('qu_rift_tear', 'rift_close', 'em_rift', 'eclipse_shift', 'portal_build'); if (q.kind === 'traces') l.push('qu_trace'); if (q.kind === 'door') l.push('qu_lift'); if (q.kind === 'hunt') l.push('foe_blink'); if (q.kind !== 'boss') l.push('qu_step'); if (q.kind === 'escort') l.push('qu_fall'); return [...new Set(l)];
+  if (q.kind === 'salvage') l.push('qu_lift', 'qu_drop', 'qu_load', 'ge_strap'); if (q.kind === 'sled') l.push('qu_lift', 'ge_strap', 'fr_storm', 'fr_bowl_on', 'fr_bowl_off', 'fr_snowfall', 'zl_fire'); if (q.kind === 'dark') l.push('qu_rift_tear', 'rift_close', 'em_rift', 'eclipse_shift', 'portal_build'); if (q.kind === 'traces') l.push('qu_trace'); if (q.kind === 'door') l.push('qu_lift'); if (q.kind === 'hunt') l.push('foe_blink'); if (q.kind !== 'boss') l.push('qu_step'); if (q.kind === 'escort') l.push('qu_fall'); if (q.kind === 'light') l.push('li_ping'); return [...new Set(l)];
 }
 interface Thing extends Point { use: 'feed' | 'help' | 'rise' | 'take' | 'lift' | 'cart' | 'rift' | ''; look: string }
 
+/** In so vielen Schritten hört man einen Spiegel voll werden */ const FIFTHS = 5;
 export class Quests {
   private things = new Map<number, Thing>(); private ward: { id: number; who: string; x: number; z: number; share: number; up: boolean } | null = null; private down: { next: number; n: number } | null = null;
-  private low = 0; private done = -1; private danger = 0; private over = false; private creak = 0; /** Strecke des Wagens beim letzten Knarren */ private rolled = 0; private ached = -9; private first = true; private relief = 0;
-  reset() { this.things.clear(); this.ward = this.down = null; this.low = this.danger = this.creak = this.relief = 0; this.done = -1; this.over = false; this.ached = -9; this.first = true; }
+  private low = 0; private done = -1; private danger = 0; private over = false; private creak = 0; /** Strecke des Wagens beim letzten Knarren */ private rolled = 0; private ached = -9; private first = true; private relief = 0; private fifth = 0;
+  reset() { this.things.clear(); this.ward = this.down = null; this.low = this.danger = this.creak = this.relief = this.fifth = 0; this.done = -1; this.over = false; this.ached = -9; this.first = true; }
 
   private say(l: readonly Step[], at: Point, desk: Desk, o: Partial<Cue> = {}) { for (const [name, db, rate, when] of l) desk.play({ name, bus: 'world', prio: PRIO.own, at: { x: at.x, z: at.z }, db, rate, when, limits: FLAT, ...o }); }
   private near(p: Point, use: Thing['use'], r = 1.2): Thing | null { for (const t of this.things.values()) if (t.use === use && Math.hypot(t.x - p.x, t.z - p.z) < r) return t; return null; }
@@ -67,11 +68,16 @@ export class Quests {
   }
   update(s: Scene, desk: Desk) {
     const { state } = s.g, q = state.run?.quest; if (!q) return; const { interactables: l = [], actors } = state, now = s.now ?? 0, first = this.first; this.learn(l, q); this.first = false; const over = q.complete && q.kind !== 'dark'; /* Ein Teil ist geschafft: derselbe Ton in jeder Auftragsart, mit jedem Teil höher. Den letzten feiert die Musik. */ if (!first && q.kind !== 'boss' && q.done > this.done && !q.complete) desk.play({ name: 'qu_step', bus: 'world', prio: PRIO.own, when: STEP, rate: 0.94 + 0.3 * Math.min(1, q.done / Math.max(1, q.need)), limits: FLAT });
-    this.guard(q, actors, l, first, over, now, desk); this.load(q, actors, s, now, desk); if (s.me) { this.hum(q, l, s.me, desk); if (q.kind === 'salvage') this.roll(l, s.me, desk); }
+    this.guard(q, actors, l, first, over, now, desk); this.load(q, actors, s, now, desk); this.fill(q, l, s.me ?? undefined, first, desk); if (s.me) { this.hum(q, l, s.me, desk); if (q.kind === 'salvage') this.roll(l, s.me, desk); }
     if (first) { this.danger = q.danger ?? 0; this.done = q.done; this.over = q.complete; return; }
     if ((q.danger ?? 0) > this.danger) { const [name, db, rate] = DUSK(q.danger!); desk.play({ name, bus: 'world', prio: PRIO.key, db, rate, limits: FLAT }); } this.danger = q.danger ?? 0;
     /* Der Begleitete atmet auf: an jedem Ort und am Ziel */ if (q.kind === 'escort' && (q.done > this.done || (q.complete && !this.over))) this.relief = now + RELIEF; this.done = q.done; this.over = q.complete;
     if (this.relief && now >= this.relief) { this.relief = 0; if (this.ward?.up) desk.cry?.(this.ward.who, 'happy', this.ward); }
+  }
+  /** Licht fangen: Mit jedem Fünftel klingt der Spiegel einen Ton höher; so hört man auch mitten im Kampf, dass das Licht ankommt. */
+  private fill(q: QuestState, l: readonly Interactable[], me: Point | undefined, first: boolean, desk: Desk) {
+    if (q.glow === undefined) { this.fifth = 0; return; } const n = Math.floor(q.glow * FIFTHS + 1e-6), up = n > this.fifth && !first; this.fifth = n; if (!up) return;
+    let best: Interactable | null = null, gap = Infinity; for (const i of l) { if (i.kind !== 'quest' || i.state === 2) continue; const d = me ? Math.hypot(i.x - me.x, i.z - me.z) : 0; if (d < gap) { best = i; gap = d; } } if (best) this.say([['li_ping', 1, 0.8 + n * 0.08]], best, desk, { far: true });
   }
   /** Schützling, Feuer, Portal oder Schloss: entsteht, leidet, fällt und ruft um Hilfe. */
   private guard(q: QuestState, actors: readonly Actor[], l: readonly Interactable[], first: boolean, over: boolean, now: number, desk: Desk) {

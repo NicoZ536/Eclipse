@@ -23,6 +23,14 @@ Aufbau immer gleich: Reesa gibt den Splitter ins Feuer · die Splitter finden si
 | `k_sanctum` | „Jetzt gebe ich auch den Splitter des Orakels ins Feuer.“ | Maera hebt den Blick und lächelt. „Das Wasser im Heiligtum sinkt. Endlich kann Maera zu ihrem Bruder Joren.“ | Karhaz auf dem Thron. „Einer fehlt noch. Ich fürchte, den hat Fürst Karhaz. Dann lebt er noch, draußen in den Aschelanden.“ |
 | `k_ashlands` | „Karhaz ist besiegt. Ich lege seinen Splitter zu den anderen.“ | Ein Strahl steigt vom Feuer zur schwarzen Sonne. „Alle fünf Splitter sind wieder zusammen. Zum ersten Mal seit hundert Jahren.“ | Die Zitadelle, darüber die Sonne an der Kette. „Mit ihnen öffnet sich die Zitadelle. Dort hängt die Sonne an der Kette. Holt sie uns zurück.“ |
 
+## Kapitel nach dem Ende (ohne Stimme)
+Untertitel im Präsens und mit „ihr“, dazu vorhandene Musik. `f_close` schließt die Frostkrone, `f_sands` die Wüste (24 s, `src/film/sands.ts`, Schauplatz `src/render/film/sets/dunes.ts`):
+| # | Bild | Text |
+|---|---|---|
+| 1 | Nesrin steht am Fuß ihres Turms, die Gruppe davor. | „Zum ersten Mal seit hundert Jahren verlässt Nesrin ihren Turm.“ |
+| 2 | Den Weg hinunter geht eine Lampe nach der anderen an. | „Wer jetzt noch in der Wüste unterwegs ist, findet nach Hause.“ |
+| 3 | Tarik mit seinem Gepäck, hinter den Dünen ein heller Streifen. | „Und ganz hinten über den Dünen wird es ein bisschen heller.“ |
+
 ## Schlussfilm `k_citadel` (67 s)
 | # | Bild | Text |
 |---|---|---|

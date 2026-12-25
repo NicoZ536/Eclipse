@@ -29,6 +29,7 @@ import { DOORS_READY } from '../../data/doors';
 import { questText } from '../../data/chapters';
 import { beatWays, questTrails } from './quests/beatmap';
 import { dressMark } from './quests/dress';
+import '../../data/quests/late';
 import { openView, placeMark, planQuest, questSite, setDress } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */

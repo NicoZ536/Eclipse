@@ -5,6 +5,13 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 53, date: '2026-12-25', lines: [
+    'Neues Kapitel: die Wüste am Leuchtturm mit 15 Aufträgen, jeder an einem eigenen Ort!',
+    'Kasimir, der letzte Hauptmann, will das letzte Sonnenlicht stehlen. Haltet ihn auf!',
+    'Fangt das Licht vom Turm mit Spiegeln ein und bleibt im wandernden Schatten.',
+    'Nach jedem Abschnitt gibt es etwas für die Wüste, zum Beispiel Kopftücher gegen die Hitze.',
+    'Nesrin schenkt euch einen Handspiegel. Damit blendet ihr Gegner, wo immer ihr seid.',
+  ] },
   { nr: 52, date: '2026-12-25', lines: [
     'Neues Kapitel: Das Jagdbrett. Jorid hängt elf Hauptleute des Fürsten Karhaz aus.',
     'Jede Jagd ist ein eigener Auftrag: Spuren lesen, Lager stürmen, Flucht und letzter Kampf.',

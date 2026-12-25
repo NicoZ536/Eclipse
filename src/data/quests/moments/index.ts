@@ -1,4 +1,5 @@
 /** Höhepunkte der Aufträge. Jede Datei meldet sich selbst an. */
+import '../late';
 import './ashlands';
 import './citadel';
 import './citadel2';
@@ -7,6 +8,7 @@ import './frostcrown';
 import './frostcrown_free';
 import './frostcrown_story';
 import './hunts';
+import './lightsands';
 import './sanctum';
 import './skychain';
 import './valtheris';

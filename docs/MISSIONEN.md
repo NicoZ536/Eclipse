@@ -43,6 +43,8 @@ Alle 117 Aufträge liefen auf Ausschnitten von drei Grundrissen je Gebiet, und j
 | `bridge` | Etwas öffnet den Weg nach vorn: Brücke fällt, Mauer bricht, Floß legt ab |
 
 | `swarm` | Wälder: Bienenkörbe umstoßen, der Schwarm jagt von Gegner zu Gegner |
+| `relay` | Wüste: Das Ziel steht im Schatten. Zwei Spiegel so drehen, dass das Turmlicht dort ankommt |
+| `shade` | Wüste: Der Strahl bleibt stehen. Kühl ist nur ein Schatten, der über den Platz wandert |
 | `thaw` | Frostkrone: Das Ziel ist festgefroren. Feuerschalen im Raum tauen es auf, der Wind bläst sie aus |
 | `spores` | Wälder: Schlafpilze platzen, wenn jemand hineinläuft, und schläfern Gegner ein |
 
@@ -307,6 +309,25 @@ Auftragsart `captain`: Spur, Lager, sichtbare Flucht, Versteck. Der Höhepunkt k
 - `hunt_twins`: Alle Spiegel im Saal zerspringen, und es bleibt nur ein Hanno übrig.
 - `hunt_quarter`: Die Arbeiter von damals holen sich ihre Pelze, und Ottmar steht im Hemd da.
 - `hunt_last`: Ruriks Meute kommt aus dem Wald gerannt und stellt sich vor Jorid.
+
+### Wüste am Leuchtturm (Etappe 4, `docs/befunde/kapitel-wueste.md`)
+Turmlicht blendet die Verlorenen und macht den Helden heiß; Steine werfen Schatten. Eigene Abläufe: `relay` (das Turmlicht über zwei Spiegel zum Ziel lenken) und `shade` (der Strahl steht still, sicher ist nur ein wandernder Schatten).
+- `sands_trail`: Der Strahl fegt über Kasimirs letztes Lager hin und her, und wen er trifft, der reißt die Hände vor die Augen.
+- `sands_lampers`: Die drei befreiten Lampenmacher halten ihre Lampen hoch, und um jeden von ihnen sehen die Wachen nichts mehr.
+- `sands_mirrors`: Die drei großen Spiegel werfen sich das Licht zu, und drei Bahnen drehen sich wie Zeiger über den Platz.
+- `sands_marshal`: Alle gestohlenen Lampen in Kasimirs Lager gehen auf einmal an, und er sieht nichts mehr.
+- `sands_lamps`: Mit jeder Lampe auf dem Karren wird der helle Kreis um ihn größer, in dem kein Verlorener etwas sieht.
+- `sands_nesrin`: Nesrins Strahl sucht die Helden, und sie kommen nur von Stein zu Stein voran.
+- `sands_village`: Sieben Seelen kommen als Lichter nach Hause, und jede nimmt einen Verlorenen mit.
+- `sands_polish`: Jeder blanke Spiegel wirft das Licht ein Stück voraus auf den Weg.
+- `sands_well`: Bei jeder zweiten Welle kommt ein voller Eimer hoch: Er kühlt die Helden, und die Verlorenen rutschen aus.
+- `sands_chains`: Auf der Flucht streicht der Strahl hinter den Helden her und holt die Verfolger.
+- `sands_moth`: Der Lampenfresser trinkt alle Lampen auf einmal leer und ist danach so dick, dass er kaum noch fliegt.
+- `sands_traders`: Die Händler preisen den Wachen ihre Waren an, und die bleiben stehen und feilschen.
+- `sands_dark`: Wo ein Riss zugeht, fällt zum ersten Mal der Strahl in die Senke.
+- `sands_colors`: An der Wand hängt Kasimirs Bild, groß wie ein Haus, und die Verlorenen salutieren davor.
+- `sands_polishing`: Der Muschelstaub kitzelt, und die Ertrunkenen niesen sich um.
+- `sands_handles`: Das Holz ist so trocken, dass die Kiefernzapfen platzen und den Angreifern um die Ohren fliegen.
 
 ### Die Kette hinauf (Etappe 5, `docs/befunde/kapitel-kette.md`)
 Auf den Gliedern zieht die Kette im Kampf an, sobald ein Raum Halteringe hat (`rings` am Raum, `sim/world/climb/pull`). Grundrisse: `gen/sections/skychain`, Räume: `gen/regions/skychain_{story,free}` und `valtheris_looks_chain`, Höhepunkte: `quests/moments/skychain`.

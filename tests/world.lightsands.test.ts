@@ -58,7 +58,7 @@ describe('Wüste: Wege', () => {
     const cold = new Set<number>([GROUND.grass, GROUND.moss, GROUND.snow, GROUND.ice, GROUND.shallow]); let sand = 0, slab = 0, all = 0; for (let i = 0; i < m.solid.length; i++) if (!m.solid[i]) { all++; if (m.ground[i] === GROUND.sand) sand++; if (m.ground[i] === GROUND.slab) slab++; if (cold.has(m.ground[i]!)) throw new Error(`${n}: Boden ${m.ground[i]}`); }
     expect(sand / all, n).toBeGreaterThan(0.4); expect(slab / all, n).toBeGreaterThan(0.1); expect(m.props.length, n).toBeGreaterThan(600); expect(m.props.length, n).toBeLessThan(1200); expect(m.props.some((p) => ['snow_drift', 'fern', 'bush', 'reeds', 'roots'].includes(p.kind)), n).toBe(false);
   }));
-  it('entsteht so schnell wie die anderen Gebiete', () => { expect(bestMs(6, (i) => bareLevel(spec(900 + i)))).toBeLessThan(budget(150)); });
+  it('entsteht so schnell wie die anderen Gebiete', () => { /* zwölf Messungen: Bei sechs lag ein unruhiger CI-Rechner knapp darüber, obwohl der Bau hier 110 bis 120 ms braucht */ expect(bestMs(12, (i) => bareLevel(spec(900 + i)))).toBeLessThan(budget(150)); });
 });
 
 describe('Wüste: Regel des Leuchtfeuers', () => {

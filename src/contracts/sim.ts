@@ -239,7 +239,7 @@ export interface MapSpec { regionId: RegionId; seed: number; difficulty: Difficu
 // ---------------------------------------------------------------- Aufträge
 
 /** Auftragsarten, jede mit eigenem Ziel und eigenem Ende: Spuren suchen, Gefangene befreien, Siegel brechen, Jagd, Geleit, Feuer halten, Bergen, Dunkle Stunde, Boss */
-export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled' | /** Weg zu einer vereisten Tür, dahinter der Wärter */ 'door' | /** Jagd auf einen Hauptmann vom Jagdbrett */ 'captain';
+export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled' | /** Weg zu einer vereisten Tür, dahinter der Wärter */ 'door' | /** Jagd auf einen Hauptmann vom Jagdbrett */ 'captain' | /** Licht fangen, nur in der Wüste */ 'light';
 /** Ein Auftrag, wie er aufbricht. Klein und JSON-fähig; Texte stehen unter `id` in data/chapters. */
 export interface QuestSpec {
   /** z. B. `woods.fog` */ id: string; kind: QuestKind;
@@ -262,6 +262,7 @@ export interface QuestState extends QuestSpec {
   /** kurze Benennung der Ziele, z. B. „Wegsteine“ */ what: string;
   /** Geleit und Feuer halten: wer oder was beschützt wird, Lebensanteil 0..1, wie oft es noch fallen darf */ guard?: { name: string; share: number; spare: number };
   /** Bergen: Kennung des Trägers, 0 = niemand trägt */ carrier?: number;
+  /** Licht fangen: wie voll der Spiegel ist, an dem gerade gearbeitet wird, 0..1 */ glow?: number;
   /** Dunkle Stunde: Gefahrenstufe ab 1 */ danger?: number;
 }
 
