@@ -19,7 +19,6 @@ export interface FigureModel {
   /** Zerfall nach dem Tod: Beginn und Dauer in s; Bosse sollen vergehen, bevor Truhe und Portal in ihnen stehen */ decay?: [number, number];
   /** eigene Bewegung je Aktion, siehe anim/clips.ts */ moves?: MoveSet;
   /** eigene Ruhegesten statt der des Stils (Bewohner: was zum Beruf passt) */ rest?: import('./anim/strikes').Move[];
-  /** dunkle Farbe zweifarbigen Fells (Paint.pelt) */ pelt?: string;
   /** Schild als glühender Panzer dieser Farbe statt Schutzhülle */ armour?: string;
   /** Schild ist ein Teil der Figur (Tuch, Laden): keine Schutzhülle zeichnen */ cover?: boolean;
   /** Lebenszeichen über der fertigen Pose, vor dem Auflösen der Gelenke (Atem, Gewicht, Haltung ohne Clip) */ life?: (c: ExtraCtx) => void;

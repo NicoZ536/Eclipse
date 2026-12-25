@@ -7,7 +7,6 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 export const PATCH_NOTES: readonly PatchNote[] = [
   { nr: 60, date: '2026-12-25', lines: [
     'Die Bilder am Holzschild lassen sich jetzt wirklich antippen, abnehmen und zurückhängen.',
-    'Kuschel und Gizmo sehen sich selbst ähnlicher: Ohren, Fell und eine rundere Sitzhaltung.',
   ] },
   { nr: 59, date: '2026-12-25', lines: [
     'Neues Kapitel: Das Nebelmeer. Im Nebel leuchten Lichter, und dort leben noch Menschen!',
