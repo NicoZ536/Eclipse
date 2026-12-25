@@ -8,8 +8,8 @@ permissions: { contents: read }
 jobs:
   suche:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } }
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { fassung: [alt, neu], n: [1, 2, 3, 4, 5, 6, 7, 8] } }
     steps:
       - uses: actions/checkout@v4
         with: { path: werkzeug }
@@ -17,5 +17,5 @@ jobs:
         with: { path: spiel, ref: 7b14f7e49a2708ece89022a12ffc45f34a9ab5cd }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: spiel/package-lock.json }
-      - run: cp werkzeug/e2e/karten-gleich.mjs spiel/e2e/ && cd spiel && npm ci && npx playwright install --with-deps chromium
-      - run: cd spiel && for i in 1 2 3 4 5; do echo "== Lauf $i"; node e2e/karten-gleich.mjs 2>&1 || true; done
+      - run: cp werkzeug/e2e/karten-gleich.mjs spiel/e2e/ && ([ ${{ matrix.fassung }} = alt ] || (cd spiel && git apply --3way ../werkzeug/.github/meer.patch && git diff --stat HEAD)) && cd spiel && npm ci && npx playwright install --with-deps chromium
+      - run: cd spiel && for i in 1 2 3 4 5 6 7; do echo "== Lauf $i"; node e2e/karten-gleich.mjs 2>&1 || true; done
