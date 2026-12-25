@@ -19,6 +19,9 @@ export const CAT = {
   tail: { n: 8, len: 0.037, y: 0.224, z: -0.148 }, /** in Kopfmaß um die Schädelmitte: Mitte, Radius, Drehung nach außen, Schrägstellung, halbe Breite und Höhe der Lidspalte */ eye: { x: 0.0212, y: 0.0035, z: 0.029, r: 0.0114, out: 0.25, slant: 0.16, a: 0.0106, b: 0.009 },
 };
 
+/** Dicke des Schwanzes: Halbmesser im Abstand `s` hinter seiner Wurzel, ohne die Zotteln */
+export function tailR(tail: number, bushy: boolean, s: number): number { const v = clamp01((s + 0.028) / (CAT.tail.n * CAT.tail.len + 0.028)); return 0.0112 * tail * (bushy ? 0.74 + 0.4 * Math.sin(Math.min(1, v * 1.02) * 2.5) : 1.08 - 0.3 * v) * Math.min(1, Math.sqrt(Math.max(0, (1 - v) * 11))) + 0.0003; }
+
 /** Was ein Kater gerade tut: Pfote lecken und übers Ohr wischen, Freund putzen, eigene Brust putzen, mit dem Hinterbein kratzen, gähnen, treteln, Kopf reiben, schnuppern, schütteln, langsam blinzeln, maunzen */
 
 /**
@@ -73,7 +76,7 @@ class Paw { readonly at = new V(); readonly from = new V(); readonly to = new V(
 const ACTS = ['wash', 'mate', 'bib', 'scratch', 'yawn', 'knead', 'rub', 'sniff', 'shake', 'blink', 'meow'] as const;
 interface Own {
   row: Float64Array; from: Float64Array; pose: CatPose; side: number; k: number; dur: number; lead: number; paws: Paw[]; free: number[]; act: string; at: number; w: Record<string, number>;
-  pet: number; drowsy: number; glad: number; /** Kopf: Ziel, laufende Drehung, Augen */ yaw: number; pitch: number; y0: number; p0: number; y1: number; p1: number; tk: number; td: number; hold: number; n: number; ey: number; ep: number; tail: Float64Array; tv: Float64Array; ears: number[]; earAim: number[]; earT: number[];
+  pet: number; drowsy: number; glad: number; /** Kopf: Ziel, laufende Drehung, Augen */ yaw: number; pitch: number; y0: number; p0: number; y1: number; p1: number; tk: number; td: number; hold: number; n: number; ey: number; ep: number; /** wohin Ellbogen und Knie zeigen */ knees: THREE.Vector3[]; tail: Float64Array; tv: Float64Array; ears: number[]; earAim: number[]; earT: number[];
   x: number; z: number; ry: number; vx: number; vz: number; spin: number; go: number; phase: number; fresh: boolean;
 }
 const own = new WeakMap<object, Own>();
@@ -82,22 +85,23 @@ const v1 = new V(), v2 = new V(), v3 = new V(), v4 = new V(), ax = new V(), ay =
 const spin = (x: number, y: number, z: number, out: THREE.Quaternion) => out.setFromEuler(e1.set(x, y, z, 'YXZ'));
 function frame(dir: THREE.Vector3, side: THREE.Vector3, out: THREE.Quaternion) { ay.copy(dir).multiplyScalar(-1).normalize(); az.crossVectors(side, ay); if (az.lengthSq() < 1e-6) az.set(0, 0, 1); az.normalize(); ax.crossVectors(ay, az); return out.setFromRotationMatrix(m4.makeBasis(ax, ay, az)); }
 type Leg = typeof CAT.front; const dirOf = (a: V3, b: V3) => new V(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), inv0 = (a: V3, b: V3) => frame(dirOf(a, b), X, new Q()).invert(), REST = new Map<Leg, { u: THREE.Quaternion; m: THREE.Quaternion; f: THREE.Quaternion }>([CAT.front, CAT.back].map((L) => [L, { u: inv0(L.root, L.mid), m: inv0(L.mid, L.ankle), f: inv0(L.ankle, L.ball) }]));
-/** Bein aus zwei Gliedern von der Wurzel zum Gelenk über dem Fuß; `pole`: wohin Knie oder Ellbogen zeigt */
-function limb(S: ExtraCtx['S'], a: number, L: Leg, to: THREE.Vector3, dirPole: THREE.Vector3, side: THREE.Vector3) {
+/** Bein aus zwei Gliedern von der Wurzel zum Gelenk über dem Fuß; `pole`: wohin Knie oder Ellbogen zeigt; `was`: wohin es eben zeigte, es schwenkt höchstens um `turn` weiter, damit es nie auf die andere Seite springt */
+function limb(S: ExtraCtx['S'], a: number, L: Leg, to: THREE.Vector3, dirPole: THREE.Vector3, side: THREE.Vector3, was: THREE.Vector3, turn: number) {
   const root = S.p[a]!, R = REST.get(L)!; v1.copy(to).sub(root); let d = v1.length(); const max = (L.u + L.m) * 0.9985, min = Math.abs(L.u - L.m) + 0.006; if (d > max) { v1.multiplyScalar(max / d); d = max; } else if (d < min) { v1.multiplyScalar(min / (d || 1)); d = min; }
   const dir = v2.copy(v1).divideScalar(d), c = (L.u * L.u + d * d - L.m * L.m) / (2 * d), h = Math.sqrt(Math.max(0, L.u * L.u - c * c)); v3.copy(dirPole).addScaledVector(dir, -dirPole.dot(dir)); if (v3.lengthSq() < 1e-8) v3.set(0, 0, 1); v3.normalize();
+  if (was.lengthSq() > 0) { was.addScaledVector(dir, -was.dot(dir)); if (was.lengthSq() > 1e-6) { was.normalize(); const off = Math.atan2(v4.crossVectors(was, v3).dot(dir), was.dot(v3)); if (Math.abs(off) > turn) v3.copy(was).applyAxisAngle(dir, Math.sign(off) * turn); } } was.copy(v3);
   const knee = v4.copy(root).addScaledVector(dir, c).addScaledVector(v3, h); S.p[a + 2]!.copy(root).add(v1); frame(v3.copy(knee).sub(root), side, S.q[a]!).multiply(R.u); S.p[a + 1]!.copy(knee); frame(v3.copy(S.p[a + 2]!).sub(knee), side, S.q[a + 1]!).multiply(R.m);
 }
 /** Kubischer Bogen zwischen Becken und Brust */
 function bow(a: THREE.Vector3, ta: THREE.Vector3, b: THREE.Vector3, tb: THREE.Vector3, t: number, out: THREE.Vector3) { const t2 = t * t, t3 = t2 * t; return out.set(0, 0, 0).addScaledVector(a, 2 * t3 - 3 * t2 + 1).addScaledVector(ta, t3 - 2 * t2 + t).addScaledVector(b, 3 * t2 - 2 * t3).addScaledVector(tb, t3 - t2); }
 const tH = new V(), tC = new V(), upv = new V();
 /** Schrittfolge im Vierschlag: hinten links, vorn links, hinten rechts, vorn rechts; Reihenfolge der Pfoten VL, VR, HL, HR */
-const BEAT = [0.25, 0.75, 0, 0.5] as const, DUTY = 0.64;
+const BEAT = [0.25, 0.75, 0, 0.5] as const, DUTY = 0.64, /** so schnell schwenken Ellbogen und Knie höchstens, rad/s */ KNEE = 9;
 
-/** `full`: wie viel breiter der Leib als bei einem schlanken Kater ist, m; `heavy`: 1 = Gizmo */
-export const catFrame = ({ full, heavy }: { full: number; heavy: number }) => (c: ExtraCtx) => {
+/** `full`: wie viel breiter der Leib als bei einem schlanken Kater ist, m; `heavy`: 1 = Gizmo; `tail`: Dicke des Schwanzes */
+export const catFrame = ({ full, heavy, tail }: { full: number; heavy: number; tail: number }) => (c: ExtraCtx) => {
   const { S, rig } = c, dt = Math.min(0.05, c.dt), M = moodOf(c.who!), t = c.t + M.seed * 7.31, safe = -M.mate as number; let o = own.get(S);
-  if (!o) { const row = Float64Array.from(rowOf(M.pose, safe)); own.set(S, (o = { row, from: row.slice(), pose: M.pose, side: safe, k: 1, dur: 1, lead: 0, paws: [new Paw(), new Paw(), new Paw(), new Paw()], free: [0, 0, 0, 0], act: '', at: 0, w: Object.fromEntries(ACTS.map((a) => [a, 0])), pet: M.pet, drowsy: M.drowsy, glad: M.glad, yaw: M.yaw, pitch: M.pitch, y0: M.yaw, p0: M.pitch, y1: M.yaw, p1: M.pitch, tk: 1, td: 1, hold: 1 + hash(M.seed), n: Math.floor(M.seed * 97), ey: 0, ep: 0, tail: new Float64Array(CAT.tail.n * 2), tv: new Float64Array(CAT.tail.n * 2), ears: [0, 0], earAim: [0, 0], earT: [0, 0], x: NaN, z: 0, ry: 0, vx: 0, vz: 0, spin: 0, go: 0, phase: 0, fresh: true })); }
+  if (!o) { const row = Float64Array.from(rowOf(M.pose, safe)); own.set(S, (o = { row, from: row.slice(), pose: M.pose, side: safe, k: 1, dur: 1, lead: 0, paws: [new Paw(), new Paw(), new Paw(), new Paw()], free: [0, 0, 0, 0], act: '', at: 0, w: Object.fromEntries(ACTS.map((a) => [a, 0])), pet: M.pet, drowsy: M.drowsy, glad: M.glad, yaw: M.yaw, pitch: M.pitch, y0: M.yaw, p0: M.pitch, y1: M.yaw, p1: M.pitch, tk: 1, td: 1, hold: 1 + hash(M.seed), n: Math.floor(M.seed * 97), ey: 0, ep: 0, knees: [new V(), new V(), new V(), new V()], tail: new Float64Array(CAT.tail.n * 2), tv: new Float64Array(CAT.tail.n * 2), ears: [0, 0], earAim: [0, 0], earT: [0, 0], x: NaN, z: 0, ry: 0, vx: 0, vz: 0, spin: 0, go: 0, phase: 0, fresh: true })); }
   c.P.fill(0, POSE.root, POSE.root + 5); const w = o.w, paws = o.paws;
 
   // ---------------------------------------------------------------- eigener Weg seit dem letzten Bild, im Raum des Tiers
@@ -114,7 +118,8 @@ export const catFrame = ({ full, heavy }: { full: number; heavy: number }) => (c
   // Hinlegen und Aufstehen brauchen Schwung: Der Leib sackt oder stemmt sich in einem leichten Bogen
   const heaveF = busy ? Math.sin(kF * Math.PI) : 0, heaveH = busy ? Math.sin(kH * Math.PI) : 0;
   o.pet = damp(o.pet, M.pet, 4, dt); o.drowsy = damp(o.drowsy, M.drowsy, 0.9, dt); o.glad = damp(o.glad, M.glad, 2.2, dt);
-  if (M.act !== o.act) { o.act = M.act; o.at = 0; } else o.at += dt; for (const a of ACTS) w[a] = damp(w[a]!, a === o.act && !busy ? 1 : 0, a === 'shake' ? 14 : 4.2, dt);
+  // Erst klingt aus, was er tat, dann beginnt das Nächste: Sonst spränge die alte Bewegung an ihren Anfang
+  if (M.act !== o.act && (w[o.act] ?? 0) < 0.03) { o.act = M.act; o.at = 0; } else o.at += dt; for (const a of ACTS) w[a] = damp(w[a]!, a === o.act && a === M.act && !busy ? 1 : 0, a === 'shake' ? 14 : 4.2, dt);
   const at = o.at, pet = o.pet, wash = w.wash!, mate = w.mate!, bib = w.bib!, scratch = w.scratch!, rub = w.rub!, sniff = w.sniff!, knead = w.knead! * R[O.hold]!, shake = w.shake! * (at < 1.1 ? 1 : 0), yawn = w.yawn! * span(at, 0.15, 2.5, 0.7), meow = w.meow! * span(at, 0, 0.75, 0.22), md = M.mate, low = clamp01((0.13 - R[O.H + 1]!) / 0.05), lying = clamp01((0.1 - R[O.C + 1]!) / 0.03), rolled = clamp01(Math.abs(R[O.C + 5]!) / 1.2), sleep = clamp01((o.drowsy - 0.75) * 4), asleep = sleep * clamp01(lying * 1.2);
 
   // Atem: ruhig und tief im Liegen, beim Schnurren zittert die Flanke
@@ -170,7 +175,7 @@ export const catFrame = ({ full, heavy }: { full: number; heavy: number }) => (c
     if (act > 0.001) { // lecken: Pfote vor dem Maul; wischen: vom Hinterkopf über das Ohr nach vorn
       v2.copy(mouth); v2.x += m * 0.003; v2.y -= 0.006 - 0.004 * wl; v2.z += 0.004; v3.set(m * (0.046 - 0.008 * wp), 0.052 - 0.034 * wp, 0.022 + 0.04 * (0.5 + 0.5 * wp)).applyQuaternion(qD).add(S.p[5]!); v2.lerp(v3, wipe / Math.max(0.001, wash)); end.lerp(v2, ease(act)); pitch = lerp(pitch, 1.05 - 0.5 * wipe, act); turnY = lerp(turnY, -m * 0.5, act); }
     const flatten = 1.05 * Math.max(lying, clamp01((p.at.z - CH.z - 0.13) / 0.06) * (1 - go)) * (1 - rolled) * (1 - act) * (1 - p.bend); spin(pitch, turnY, m * act * -0.35, S.q[hand]!); spin(pitch - flatten, turnY, m * act * -0.35, S.q[a + 2]!); S.p[hand]!.copy(end); v2.set(m * (L.ankle[0] - L.ball[0]), L.ankle[1] - L.ball[1], L.ankle[2] - L.ball[2]).applyQuaternion(S.q[a + 2]!).multiplyScalar(1 - rolled); end.add(v2); if (end.y < 0.013) end.y = 0.013;
-    lat.copy(X).applyQuaternion(qC); lat.y *= lerp(0.35, 1, rolled); lat.normalize(); pole.set(m * (0.14 + 0.5 * act + 0.25 * lying), lerp(0.05, -0.45, lying * (1 - rolled)), -1); if (rolled > 0.05) { v3.set(0, 0.2, -1).applyQuaternion(qC); pole.lerp(v3, rolled); } limb(S, a, L, end, pole, lat);
+    lat.copy(X).applyQuaternion(qC); lat.y *= lerp(0.35, 1, rolled); lat.normalize(); pole.set(m * (0.14 + 0.5 * act + 0.25 * lying), lerp(0.05, -0.45, lying * (1 - rolled)), -1); if (rolled > 0.05) { v3.set(0, 0.2, -1).applyQuaternion(qC); pole.lerp(v3, rolled); } limb(S, a, L, end, pole, lat, o.knees[i]!, KNEE * dt);
     if (rolled > 0) { q1.copy(S.q[a + 1]!).multiply(q2.setFromAxisAngle(X, 0.55)); S.q[a + 2]!.slerp(q1, rolled); S.q[hand]!.slerp(q1, rolled); } S.p[hand]!.set(m * (L.ball[0] - L.ankle[0]), L.ball[1] - L.ankle[1], L.ball[2] - L.ankle[2]).applyQuaternion(S.q[a + 2]!).add(S.p[a + 2]!);
   }
   // ---------------------------------------------------------------- Hinterbeine: Mittelfuß flach im Sitzen, steil im Stand
@@ -179,18 +184,18 @@ export const catFrame = ({ full, heavy }: { full: number; heavy: number }) => (c
     if (go > 0) { const back = clamp((CAT.back.ball[2] - p.at.z) / 0.1, -1, 1); ang += go * (0.3 * Math.max(0, back) - 0.1 * Math.max(0, -back)) * (1 - p.bend) + p.bend * go * 0.25; tp += go * 0.35 * Math.max(0, back) * (1 - p.bend); }
     if (sc2 > 0.001) { const kick = Math.sin(at * 44) * (Math.sin(at * 2.1) > -0.55 ? 1 : 0.12); v2.set(m * 0.052, 0.012 + 0.01 * kick, 0.004 + 0.014 * kick).applyQuaternion(qD).add(S.p[5]!); end.lerp(v2, ease(sc2)); ang = lerp(ang, 0.15 + 0.12 * kick, sc2); ty = lerp(ty, -m * 0.35, sc2); tp -= sc2 * 0.8; }
     const cx = Math.cos(ang), sx = Math.sin(ang); v3.set(-Math.sin(ty) * cx * L.f, sx * L.f, -Math.cos(ty) * cx * L.f); if (sc2 > 0) v3.lerp(v2.set(m * 0.012, -0.035, -0.052), sc2); S.p[toe]!.copy(end); lat.set(Math.cos(ty), 0, -Math.sin(ty)); end.addScaledVector(v3, 1 - rolled); if (end.y < 0.0135) end.y = 0.0135;
-    pole.set(m * (R[b + 5]! + sc2 * 0.8), R[b + 6]!, 1); if (Math.abs(R[5]!) > 0.05) { v2.set(m * 0.12, 0.1, 1).applyQuaternion(qH); pole.lerp(v2, clamp01(Math.abs(R[5]!))); } v2.copy(X).applyQuaternion(qH); v2.lerp(lat, 0.35).normalize(); limb(S, a, L, end, pole, v2.clone());
+    pole.set(m * (R[b + 5]! + sc2 * 0.8), R[b + 6]!, 1); if (Math.abs(R[5]!) > 0.05) { v2.set(m * 0.12, 0.1, 1).applyQuaternion(qH); pole.lerp(v2, clamp01(Math.abs(R[5]!))); } v2.copy(X).applyQuaternion(qH); v2.lerp(lat, 0.35).normalize(); limb(S, a, L, end, pole, v2.clone(), o.knees[2 + i]!, KNEE * dt);
     // Fuß vom Sprunggelenk zum Ballen; reicht das Bein nicht, wandert der Ballen mit
     v1.copy(S.p[toe]!).sub(S.p[a + 2]!); const fl = v1.length(); if (Math.abs(fl - L.f) > 1e-4) S.p[toe]!.copy(S.p[a + 2]!).addScaledVector(v1, L.f / (fl || 1)); frame(v1, lat, S.q[a + 2]!).multiply(REST.get(L)!.f); spin(tp, ty, 0, S.q[toe]!); if (rolled > 0) { q1.copy(S.q[a + 1]!).multiply(q2.setFromAxisAngle(X, -0.5)); S.q[a + 2]!.slerp(q1, rolled); S.q[toe]!.slerp(q1, rolled); S.p[toe]!.set(m * (L.ball[0] - L.ankle[0]), L.ball[1] - L.ankle[1], L.ball[2] - L.ankle[2]).applyQuaternion(S.q[a + 2]!).add(S.p[a + 2]!); } S.s[a] = S.s[a + 1] = S.s[a + 2] = S.s[toe] = 1;
   }
 
   // ---------------------------------------------------------------- Schwanz: jedes Glied folgt dem vorigen mit Verzug, die Spitze zuckt für sich
-  const t0 = rig.id('x_tail0'), n = CAT.tail.n, high = o.glad * (1 - low) + pet * 0.8 * (1 - low), rootP = lerp(R[O.T]!, -1.28, high), curlP = lerp(R[O.T + 1]!, 0.015, high), swing = R[O.T + 2]! * (1 - high), rootY = R[O.T + 3]! * (1 - high), flick = (0.5 * blip(t, 6.7, 1.3, 0.55) + 0.4 * blip(t, 9.1, 4, 0.45) - 0.35 * blip(t, 9.1, 3.6, 0.4)) * (1 - asleep), slow = lerp(1, 0.35, lying); let pt = rootP, yw = 0; S.follow(t0); spin(0, R[4]!, 0, q2);
+  const t0 = rig.id('x_tail0'), n = CAT.tail.n, /** So hoch liegt die Mitte des Schwanzes, wenn er den Boden berührt */ rest = (i: number) => tailR(tail, heavy > 0, i * CAT.tail.len) * (heavy ? 1.14 : 1.02) + 0.0008, high = o.glad * (1 - low) + pet * 0.8 * (1 - low), rootP = lerp(R[O.T]!, -1.28, high), curlP = lerp(R[O.T + 1]!, 0.015, high), swing = R[O.T + 2]! * (1 - high), rootY = R[O.T + 3]! * (1 - high), flick = (0.5 * blip(t, 6.7, 1.3, 0.55) + 0.4 * blip(t, 9.1, 4, 0.45) - 0.35 * blip(t, 9.1, 3.6, 0.4)) * (1 - asleep), slow = lerp(1, 0.35, lying); let pt = rootP, yw = 0; S.follow(t0); S.p[t0]!.y = Math.max(S.p[t0]!.y, rest(0)); spin(0, R[4]!, 0, q2);
   for (let i = 0; i < n; i++) {
     const j = t0 + i, f = i / (n - 1); if (i) S.follow(j); const k = lerp(26, 8, f), hook = high * (f > 0.6 ? 0.42 * (0.6 + 0.4 * wave(t, 1.1)) : 0);
     const wantP = (i ? curlP : 0) + hook * 0.5 + 0.03 * slow * wave(t, 1.25, -i * 0.65), wantY = (i ? swing * (0.62 + 0.5 * f) : rootY) + 0.07 * slow * f * wave(t, 0.83, -i * 0.6) + go * 0.07 * wave(1, ph, -i * 0.5) + (f > 0.55 ? flick * 0.55 * sd : 0) - clamp(o.spin, -3, 3) * 0.04 * f + pet * high * 0.1 * wave(t, 2.4, -i * 0.7);
     o.tail[i * 2] = damp(o.tail[i * 2]!, wantP, k, dt); o.tail[i * 2 + 1] = damp(o.tail[i * 2 + 1]!, wantY, k, dt); pt += i ? o.tail[i * 2]! : o.tail[0]!; yw += o.tail[i * 2 + 1]!;
-    const lay = 0.0125 + heavy * 0.007 * Math.sin(f * 2.6), drop = (S.p[j]!.y - lay) / CAT.tail.len; let pp = clamp(pt, -1.55, 1.5); if (Math.sin(pp) > drop) { pp = Math.asin(clamp(drop, -0.6, 1)); pt = Math.min(pt, pp); } spin(-pp, yw, 0, S.q[j]!).premultiply(q2); S.s[j] = 1; }
+    const drop = (S.p[j]!.y - rest(i + 1)) / CAT.tail.len; let pp = clamp(pt, -1.55, 1.5); if (Math.sin(pp) > drop) { pp = Math.asin(clamp(drop, -0.6, 1)); pt = Math.min(pt, pp); } spin(-pp, yw, 0, S.q[j]!).premultiply(q2); S.s[j] = 1; }
 
   // ---------------------------------------------------------------- Ohren, Lider, Augen
   const blinkN = Math.max(blip(t, 4.7, 2, 0.17), blip(t, 11.3, 2.3, 0.17)), slowB = w.blink! * span(at % 3.4, 0.2, 2.2, 0.7), bliss = Math.max(pet * 0.94, sleep, o.drowsy * 0.62, Math.max(lickK, mate, bib) * 0.72, wipe * 0.95, yawn * 0.98, scratch * 0.8, rub * 0.85, slowB, meow * 0.4, shake), shut = Math.max(blinkN * (1 - sleep), bliss);

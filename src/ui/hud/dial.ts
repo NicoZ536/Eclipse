@@ -3,6 +3,7 @@ import type { ActionId } from '../../contracts/meta';
 import type { AbilityDef } from '../../contracts/defs';
 import type { Actor, SimEvent } from '../../contracts/sim';
 import { chargesOf } from '../../sim/combat/charges';
+import { calmed } from '../../sim/world/cats';
 import { Abilities } from '../../sim/registry';
 import { SPECIALS, MAX_LEVEL } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
@@ -93,7 +94,7 @@ export class Dial implements HudPart {
     const sp = SPECIALS.find((x) => x.id === f.kit.special), sd = sp && Abilities.find(sp.id); setFlag(this.special.el, 'none', !sp);
     if (sp) { this.special.glyph(sp.icon, 'var(--gold)', sd?.element); const c = specialCharges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setFlag(this.special.el, 'poor', c.left < 1); }
     this.heavy.glyph(a.setup?.weapon ?? 'physical', 'var(--moon)'); setFlag(this.heavy.el, 'sealed', sealed); setFlag(this.guard.el, 'sealed', sealed); this.guard.press(a.guarding); setFlag(this.guard.el, 'poor', a.stamina < 1);
-    this.ultimate(a);
+    setFlag(this.el, 'calm', calmed(f.s.state, a.x, a.z)); this.ultimate(a);
   }
   private ultimate(a: Actor) {
     const d = Abilities.find(this.kit?.ultimate ?? ''), id = d?.icon || d?.id || 'eclipse'; if (id !== this.ultId) { this.ultId = id; this.ultIcon.innerHTML = engravedSvg(id, d?.element); }

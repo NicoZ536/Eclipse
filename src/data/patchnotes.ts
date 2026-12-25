@@ -5,6 +5,12 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 55, date: '2026-12-25', lines: [
+    'Bei Kuschel und Gizmo ruhen jetzt Waffen und Fähigkeiten, gestreichelt wird weiterhin.',
+    'Gizmos Schwanz sitzt fest am Körper, und beide sitzen auf ihrer Decke statt darin.',
+    'Die beiden bewegen ihre Beine ruhiger, nichts zuckt mehr beim Kratzen und Gähnen.',
+    'Die Jagdkarten nennen eure Beute jetzt richtig, auch wenn es eine Hauptfrau ist.',
+  ] },
   { nr: 54, date: '2026-12-25', lines: [
     'Neues Kapitel: Die Kette hinauf. Jede Nacht flickt jemand die Kette der Sonne.',
     'Findet heraus, wer oben hämmert, und bringt Brannocs Familie wieder zusammen.',

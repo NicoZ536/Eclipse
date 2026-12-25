@@ -6,7 +6,7 @@
 import { HERO, Rig, type V3 } from '../core/rig';
 import { Sculpt, curve, noise3, type Paint, type Skin } from '../core/sculpt';
 import type { FigureModel } from '../model';
-import { CAT, catFrame } from './cats_pose';
+import { CAT, catFrame, tailR } from './cats_pose';
 import { bone, drawSkin, egg, join, skinOf, weld, type Field } from './cats_form';
 import { catHead } from './cats_head';
 import { GIZMO, KUSCHEL, type CatCoat, type Coat } from './cats_coat';
@@ -72,6 +72,9 @@ function cat(b: CatBuild, detail: number): FigureModel {
     { f: body, bones: (_x, _y, z) => spine(z), coat: coat.body, soft: 0.009 },
     { f: bone(N0, N1, 0.048 * lerp(1, N, 0.8), 0.0445 * lerp(1, N, 0.55)), bones: (_x, y, z) => nape(((y - N0[1]) * 0.06 + (z - N0[2]) * 0.06) / 0.0059), coat: coat.body, soft: 0.008 },
   ];
+  // Schwanz: Die Wurzel wächst aus dem Kreuz heraus und ist Teil derselben Haut; erst dahinter beginnt der eigentliche Schwanz
+  const T = C.tail, tails = Array.from({ length: T.n }, (_, i) => 'x_tail' + i), tailBones = (_x: number, _y: number, z: number): (string | number)[] => { const f = Math.max(0, (T.z - z) / T.len - 0.5), i = Math.min(T.n - 1, Math.floor(f)), q = smooth(Math.min(1, f - i)), j = Math.min(T.n - 1, i + 1), root = smooth((z - T.z + 0.013) / 0.026); return ['hips', root, tails[i]!, (1 - q) * (1 - root), tails[j]!, q * (1 - root)]; };
+  const thick = (s: number) => tailR(b.tail, b.fluff > 0, s), STUMP = 1.7 * T.len, root: Piece = { f: weld(bone([0, T.y - 0.02, T.z + 0.045], [0, T.y - 0.002, T.z - 0.002], thick(0) * 1.9, thick(0) * 1.12), bone([0, T.y - 0.002, T.z - 0.002], [0, T.y, T.z - STUMP], thick(0) * 1.12, thick(STUMP) * 0.93), 0.012), bones: tailBones, coat: () => 0, soft: 0.006 };
   // Widerrist und Schulterblätter: beim Gehen schieben sie sich unter dem Fell
   const limb = (m: 1 | -1): Piece[] => {
     const S = m > 0 ? 'L' : 'R', X = (f: Field): Field => (x, y, z) => f(x * m, y, z), only = (n: string) => () => [n, 1], P = (a: V3, dx = 0): V3 => [a[0] + dx, a[1], a[2]], w = blade * 0.75;
@@ -87,14 +90,14 @@ function cat(b: CatBuild, detail: number): FigureModel {
   }, left = limb(1), right = limb(-1); pieces.push(...left);
   const wool = b.fluff ? (x: number, y: number, z: number) => { const low = clamp01((0.075 - y) / 0.03), a = noise3(x * 70 + 5, y * 34, z * 34) - 0.5, c = noise3(x * 150 + 9, y * 62, z * 62) - 0.5; return (a * 1.5 + c * 0.9) * b.fluff * (1 - low); } : null;
   // Das Fell legt sich über die Fugen: große Teile gehen breit ineinander über, Gelenke eng
-  const K = [0.02, 0.032, 0.026, 0.032, 0.012, 0.012, 0.03, 0.014, 0.012], whole: Field = (x, y, z) => { const a = Math.abs(x); let q = pieces[0]!.f(a, y, z); for (let i = 1; i < 9; i++) q = join(q, pieces[i]!.f(a, y, z), K[i]!); return wool ? q - wool(x, y, z) : q; };
-  const near = (x: number, y: number, z: number, side: Piece[]): number[] => { const l = [pieces[0]!, pieces[1]!, ...side].map((p) => p.f(x, y, z)), m = Math.min(...l); return l.map((v, i) => Math.exp((m - v) / (i < 2 ? pieces[i]!.soft : side[i - 2]!.soft))); };
-  const hide: Skin = (x, y, z) => { const side = x < 0 ? right : left, e = near(x, y, z, side), sum = new Map<string, number>(); for (let i = 0; i < e.length; i++) if (e[i]! > 0.03) { const p = i < 2 ? pieces[i]! : side[i - 2]!, l = p.bones(x, y, z); for (let k = 0; k < l.length; k += 2) if ((l[k + 1] as number) > 0.01) sum.set(l[k] as string, (sum.get(l[k] as string) ?? 0) + e[i]! * (l[k + 1] as number)); } return [...sum].flat(); };
-  const dye = (x: number, y: number, z: number) => { const side = x < 0 ? right : left, e = near(x, y, z, side); let a = 0, n = 0; for (let i = 0; i < e.length; i++) if (e[i]! > 0.03) { a += e[i]! * (i < 2 ? pieces[i]! : side[i - 2]!).coat(x, y, z); n += e[i]!; } return a / n; };
+  const K = [0.02, 0.032, 0.026, 0.032, 0.012, 0.012, 0.03, 0.014, 0.012], whole: Field = (x, y, z) => { const a = Math.abs(x); let q = pieces[0]!.f(a, y, z); for (let i = 1; i < 9; i++) q = join(q, pieces[i]!.f(a, y, z), K[i]!); if (z < T.z + 0.09) q = join(q, root.f(a, y, z), 0.034); return wool ? q - wool(x, y, z) : q; };
+  const core = [pieces[0]!, pieces[1]!, root], one = (i: number, side: Piece[]) => core[i] ?? side[i - core.length]!, near = (x: number, y: number, z: number, side: Piece[]): number[] => { const l = [...core, ...side].map((p) => p.f(x, y, z)), m = Math.min(...l); return l.map((v, i) => Math.exp((m - v) / one(i, side).soft)); };
+  const hide: Skin = (x, y, z) => { const side = x < 0 ? right : left, e = near(x, y, z, side), sum = new Map<string, number>(); for (let i = 0; i < e.length; i++) if (e[i]! > 0.03) { const l = one(i, side).bones(x, y, z); for (let k = 0; k < l.length; k += 2) if ((l[k + 1] as number) > 0.01) sum.set(l[k] as string, (sum.get(l[k] as string) ?? 0) + e[i]! * (l[k + 1] as number)); } return [...sum].flat(); };
+  const dye = (x: number, y: number, z: number) => { const side = x < 0 ? right : left, e = near(x, y, z, side); let a = 0, n = 0; for (let i = 0; i < e.length; i++) if (e[i]! > 0.03) { a += e[i]! * one(i, side).coat(x, y, z); n += e[i]!; } return a / n; };
   const net = (f: Field, lo: V3, hi: V3, h: number, skin: Skin, hue: (x: number, y: number, z: number) => number, line = true, split = fine ? 2 : 1) => s.later(function* () {
     const m = yield* skinOf(f, lo, hi, h), part = s.begin({ skin, crease: 120, line }); yield* drawSkin(m, (p) => s.vert(p, mix(hue(p[0], p[1], p[2]), lit(f, p[0], p[1], p[2], 0.004) * 0.7), skin, 0, 0, 1, [p[2] - p[1] * 0.35, p[1] * 0.9 + p[0] * 0.8, 0.1]), (p) => hue(p[0], p[1], p[2]), (a, c, e, f2) => s.quad(a, c, e, f2), split); s.end(part);
   } as () => Generator<void, void, void>);
-  net(whole, [-0.118, 0.004, -0.19], [0.118, 0.33, 0.215], fine ? 0.0072 : 0.0112, hide, dye);
+  net(whole, [-0.118, 0.004, T.z - STUMP - 0.03], [0.118, 0.33, 0.215], fine ? 0.0072 : 0.0112, hide, dye);
 
   // ---------------------------------------------------------------- Pfoten: Ballen, vier Zehen und die Fessel, die im Bein verschwindet
   for (const m of [1, -1] as const) for (const [nm, L, hue] of [['front', F, coat.front], ['back', B, coat.back]] as const) {
@@ -107,12 +110,12 @@ function cat(b: CatBuild, detail: number): FigureModel {
   }
 
   // ---------------------------------------------------------------- Schwanz
-  { const T = C.tail, L = T.n * T.len, names = Array.from({ length: T.n }, (_, i) => 'x_tail' + i), skin: Skin = (_x, _y, z) => { const f = Math.max(0, (T.z - z) / T.len - 0.5), i = Math.min(T.n - 1, Math.floor(f)), q = smooth(Math.min(1, f - i)), j = Math.min(T.n - 1, i + 1), root = clamp01((z - T.z + 0.004) / 0.016); return ['hips', root, names[i]!, (1 - q) * (1 - root), names[j]!, q * (1 - root)]; };
-    surf(s, (u, v) => { const a = u * TAU, r = (0.0112 * b.tail * (b.fluff ? 0.74 + 0.4 * Math.sin(Math.min(1, v * 1.02) * 2.5) : 1.08 - 0.3 * v) * Math.min(1, Math.sqrt(Math.max(0, (1 - v) * 11))) + 0.0003) * (b.fluff ? 1 + 0.16 * (noise3(Math.sin(a) * 3 + 7, Math.cos(a) * 3, v * 26) - 0.5) * 2 : 1); return [Math.sin(a) * r, T.y + Math.cos(a) * r, T.z + 0.028 - v * (L + 0.028)]; }, { nu: d(14), nv: d(36), paint: () => plain, skin, from: [0, T.y, T.z - L / 2] }); }
+  { const L = T.n * T.len, from = 0.55 * T.len, hidden = (s: number) => lerp(0.72, 1, smooth((s - from) / (STUMP - from) * 1.15));
+    surf(s, (u, v) => { const a = u * TAU, at = from + v * (L - from), r = thick(at) * hidden(at) * (b.fluff ? 1 + 0.16 * (noise3(Math.sin(a) * 3 + 7, Math.cos(a) * 3, ((at + 0.028) / (L + 0.028)) * 26) - 0.5) * 2 : 1); return [Math.sin(a) * r, T.y + Math.cos(a) * r, T.z - at]; }, { nu: d(14), nv: d(34), paint: (p) => mix(0, ((p[1] - T.y) / (Math.hypot(p[0], p[1] - T.y) || 1) * 0.66 - 0.42) * 1.9 * 0.7), skin: tailBones, from: [0, T.y, T.z - L / 2] }); }
   if (b.fluff) ruff(s, mix, coat, b, head.h, head.inv);
   return {
     key: b.key, geometry: s.finish({ aoReach: 0.06, ao: 0.7, ground: 0 }), rig, style: 'claw', height: 0.46, bound: 0.55, size: b.size, tip: [0, 0, 0.05], wind: 0, opts: { tuck: false },
-    quad: { spec: { hipH: 0.235, shH: 0.235, len: 0.26, hipW: 0.036, shW: 0.034, front: [F.u, F.m, F.f], back: [B.u, B.m, B.f], neck: [0, 0.05, 0.05], headOff: [0, 0, 0] }, gallop: 0, heavy: 0 }, extra: catFrame({ full: blade, heavy: b.fluff ? 1 : 0 }),
+    quad: { spec: { hipH: 0.235, shH: 0.235, len: 0.26, hipW: 0.036, shW: 0.034, front: [F.u, F.m, F.f], back: [B.u, B.m, B.f], neck: [0, 0.05, 0.05], headOff: [0, 0, 0] }, gallop: 0, heavy: 0 }, extra: catFrame({ full: blade, heavy: b.fluff ? 1 : 0, tail: b.tail }),
   };
 }
 
