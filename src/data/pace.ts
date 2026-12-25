@@ -71,7 +71,7 @@ export const curveMark = (): { xpCurve?: number } => (current.curve > 1 ? { xpCu
  * Freie Aufträge je Etappe, bevor der Schritt der Geschichte kommt. Die einzige Stellschraube für die Länge eines Kapitels:
  * Läufe bis zum Boss = Summe + Zahl der Etappen + 1. Nie mehr, als es Neues gibt (Vorrat, Rückwege, Wunsch und was in früheren Kapiteln liegen blieb), sonst verlangt meta/chapters von selbst weniger: Bis zum Durchspielen muss niemand einen Auftrag zweimal spielen.
  */
-export const CHAPTER_QUESTS: Partial<Record<ChapterId, readonly number[]>> = { /* der letzte Wert gilt vor dem Jägerhaus */ doors: [0, 1, 1, 1, 1, 1, 1, 2], woods: [1, 2, 1, 2], valtheris: [5, 5, 6, 6, 6], sanctum: [5, 5, 6, 6, 6], ashlands: [5, 5, 6, 6, 6], citadel: [5, 5, 6, 6, 6], frostcrown: [2, 3, 2, 2, 2] };
+export const CHAPTER_QUESTS: Partial<Record<ChapterId, readonly number[]>> = { /* der letzte Wert gilt vor dem Jägerhaus */ doors: [0, 1, 1, 1, 1, 1, 1, 2], woods: [1, 2, 1, 2], valtheris: [5, 5, 6, 6, 6], sanctum: [5, 5, 6, 6, 6], ashlands: [5, 5, 6, 6, 6], citadel: [5, 5, 6, 6, 6], frostcrown: [2, 3, 2, 2, 2], lightsands: [0, 2, 2, 2, 3] };
 /** So viele waren es in jeder Etappe ab Kapitel 2, bevor `ChapterSave.need` mitgeschrieben wurde: Eine damals angefangene Etappe verlangt nicht nachträglich mehr. */
 export const QUESTS_BEFORE = 4;
 /** So viele Niederlagen in Folge am selben Schritt, dann wird er leichter: ein Level niedriger, ein Segen und ein Trank dazu. */

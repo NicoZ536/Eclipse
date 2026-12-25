@@ -19,7 +19,9 @@ import { initHub, updateHub } from './hub';
 import { midbossReward } from './midboss';
 import { openGround, updateRescue } from './rescue';
 import { updateOrders } from './orders';
-import { arrivalLine, sceneAfter, tellsAfter } from './talk';
+import { arrivalLine, ownArrival, sceneAfter, tellsAfter } from './talk';
+import { sandPerks } from './sands';
+import { keepSeated, seatNesrin } from './lightEnd';
 import { calls } from './calls';
 import { updateQuiet } from './quiet';
 import { initProlog, updateProlog } from './prolog';
@@ -44,8 +46,10 @@ export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: n
 };
 /** Ist jemand aus der Gruppe hier zuletzt gescheitert? */
 const eased = (w: World): boolean => !!GRIT[w.state.spec.regionId] && w.players.some((p) => p.setup?.story?.includes(easeFlag(w.state.spec.regionId)));
+/** Zuschlag auf das Leben in diesem Auftrag: der eigene des Kapitels oder keiner. Türen und die Rückwege der Wüste rechnen auch in älteren Gebieten damit, die der Winterburg wie das Gebiet. */
+const ownGrit = (w: World): { hp: number; boss?: number } | undefined => { const { quest, regionId } = w.state.spec; if (!quest) return undefined; if (quest.chapter === 'doors') return QUEST_GRIT.doors; const back = quest.chapter === undefined ? undefined : QUEST_GRIT[quest.chapter]?.back; return back ? { hp: back } : QUEST_GRIT[regionId]; };
 export function scaleEnemy(w: World, a: Actor) {
-  const grade = DIFFICULTY[w.state.spec.difficulty], guard = w.mem.door || w.mem.huntSpawn, d = guard ? { hp: Math.max(grade.hp, GUARD_FLOOR.hp), dmg: Math.max(grade.dmg, GUARD_FLOOR.power) } : grade, k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, hunt = huntRun(w), own = hunt ? HUNT.grit : w.state.spec.quest && QUEST_GRIT[w.state.spec.quest.chapter === 'doors' ? 'doors' : w.state.spec.regionId], more = (own ? own.hp : questScale('foeHp', w.state.spec.quest, w.players.length, w.state.spec.regionId)) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? 1 + more / 2 : 1 + more, grit = hunt ? undefined /* Hauptleute und ihre Leute sind überall gleich zäh */ : gritFor(w.state.spec.regionId, eased(w));
+  const grade = DIFFICULTY[w.state.spec.difficulty], guard = w.mem.door || w.mem.huntSpawn, d = guard ? { hp: Math.max(grade.hp, GUARD_FLOOR.hp), dmg: Math.max(grade.dmg, GUARD_FLOOR.power) } : grade, k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, hunt = huntRun(w), own = hunt ? HUNT.grit : ownGrit(w), more = (own ? own.hp : questScale('foeHp', w.state.spec.quest, w.players.length, w.state.spec.regionId)) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? (own as { boss?: number } | undefined)?.boss ?? 1 + more / 2 : 1 + more, grit = hunt ? undefined /* Hauptleute und ihre Leute sind überall gleich zäh */ : gritFor(w.state.spec.regionId, eased(w));
   a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el * tough); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1) * (hunt ? (guard ? HUNT.fist : HUNT.grit.power) : 1); a.stats.power *= party.foeDamage; a.stats.armor *= k;
   if (grit) { a.stats.maxHp = Math.round(a.stats.maxHp * grit.hp); a.stats.power *= grit.power; }
   if (a.elite.length) { a.scale *= 1.2; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
@@ -82,15 +86,15 @@ const mateOf = (w: World) => w.state.actors.find((a) => a.kind === 'companion');
 const CARE = 40;
 /** Erzählmomente mit Verzögerung: Ankunft, Sorge des Begleiters, Kampfworte und Ende. */
 function updateScenes(w: World, dt: number) {
-  if (!w.mem.arrived && w.players.length && w.state.time > 1.2) { w.mem.arrived = true; if (eased(w)) for (const p of w.players) w.toast(p.id, 'Beim letzten Mal war es hier zu schwer. Bis zu eurem nächsten Sieg sind die Gegner schwächer.', 'info'); const mate = mateOf(w), been = `been_${w.state.spec.regionId}`, /* Aufträge führen ein Dutzend Mal ins selbe Gebiet: Dort fällt der Satz nur beim ersten Mal */ again = !!w.state.spec.quest && w.players.every((p) => storyOf(w, p.id).has(been)), t = again ? null : arrivalLine(w, mate?.defId as CompanionId | undefined); if (w.state.spec.quest) storyAll(w, been); if (t) w.emit({ type: 'bark', actorId: (mate ?? w.players[0]!).id, text: t.text, tone: t.tone ?? 'neutral' }); }
+  if (!w.mem.arrived && w.players.length && w.state.time > 1.2) { w.mem.arrived = true; if (eased(w)) for (const p of w.players) w.toast(p.id, 'Beim letzten Mal war es hier zu schwer. Bis zu eurem nächsten Sieg sind die Gegner schwächer.', 'info'); const mate = mateOf(w), been = `been_${ownArrival(w) ? w.state.spec.quest!.id : w.state.spec.regionId}`, /* Aufträge führen ein Dutzend Mal ins selbe Gebiet: Dort fällt der Satz nur beim ersten Mal. In der Wüste hat jeder Auftrag seinen eigenen */ again = !!w.state.spec.quest && w.players.every((p) => storyOf(w, p.id).has(been)), t = again ? null : arrivalLine(w, mate?.defId as CompanionId | undefined); if (w.state.spec.quest) storyAll(w, been); if (t) w.emit({ type: 'bark', actorId: (mate ?? w.players[0]!).id, text: t.text, tone: t.tone ?? 'neutral' }); }
   if ((w.mem.careT = (w.mem.careT ?? CARE) - dt) <= 0) { const mate = mateOf(w), p = w.state.run.phase === 'active' && mate && w.isAlive(mate) ? w.players.find((o) => w.isAlive(o) && o.potions > 0 && o.hp < o.stats.maxHp * 0.3) : undefined; w.mem.careT = p ? CARE : 1; if (p) { const l = COMPANION_LINES[mate!.defId as CompanionId].hurt; w.emit({ type: 'bark', actorId: mate!.id, text: l.text, tone: l.tone }); } }
   if (w.mem.lines?.length) { for (const l of w.mem.lines) if ((l.t -= dt) <= 0) w.emit({ type: 'bark', actorId: l.actorId, text: l.text, ...(l.voice ? { voice: l.voice } : {}), tone: l.tone }); w.mem.lines = w.mem.lines.filter((l: { t: number }) => l.t > 0); }
-  if (w.mem.endingT > 0 && (w.mem.endingT -= dt) <= 0) for (const p of w.players) sceneAfter(w, p.id);
-  calls(w, dt);
+  keepSeated(w); if (w.mem.endingT > 0 && (w.mem.endingT -= dt) <= 0) { if (w.state.spec.regionId === 'lightsands') seatNesrin(w); for (const p of w.players) sceneAfter(w, p.id); }
+  calls(w, dt); sandPerks(w);
 }
 
 // ---------------------------------------------------------------- Räume
-/** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt', 'captain', 'escort', 'hold', 'dark']);
+/** Auftragsarten, die ihre Zielräume selbst besetzen */ const OWN_ROOMS = new Set<string>(['free', 'seals', 'hunt', 'captain', 'escort', 'hold', 'dark', 'light']);
 function triggerRooms(w: World) {
   const seen = w.mem.spawned as Record<number, boolean>, own = OWN_ROOMS.has(w.state.spec.quest?.kind ?? ''), over = questOver(w);
   for (const r of w.map.rooms) {

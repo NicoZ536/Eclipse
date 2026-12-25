@@ -69,7 +69,7 @@ function shades(b: Boss) {
 function lens(b: Boss) {
   const { w, a, m } = b; let z = zonesOf(w, a, 'open_lens')[0]; if (!z) { z = area(w, a, { x: b.arena.x, z: b.arena.z, shape: { k: 'circle', r: b.arena.r + 2 }, look: 'open_lens', element: 'fire', arm: 0, life: 9999, tags: ['mark', 'global', 'light'] }); z.progress = 1; }
   const on = m.exposed > b.now && m.blindTo > b.now ? 0 : 1; if (z.progress !== on) { z.progress = on; z.tags = on ? ['mark', 'global', 'light'] : ['mark', 'global']; }
-  for (const h of w.heroes) h.mem.heatRate = BRIGHT; shades(b);
+  for (const h of w.heroes) h.mem.bright = BRIGHT; shades(b);
 }
 function dawn(b: Boss): boolean {
   const { w, a, m, arena } = b; if (a.action?.id !== 'lk_dawn') { if (m.dawn) { m.dawn = 0; clearOrder(w); for (const z of zonesOf(w, a, 'dawn_flash')) endZone(w, z.id); } return false; } const l = zonesOf(w, a, 'mirror_shade');
@@ -93,7 +93,7 @@ function mirrors(b: Boss) {
 function fromCenter(b: Boss, id: string): boolean {
   const { w, a, m, arena } = b; if (dist(a.x, a.z, arena.x, arena.z) > 0.8) { m.goT = (m.goT ?? 0) + b.dt; if (m.goT < 3) { walkTo(w, a, arena.x, arena.z, 1.7); a.intent.face = null; return false; } toCenter(b, 'portal_pull'); } m.goT = 0; force(b, id, a); return true;
 }
-const cool = (w: World) => { for (const h of w.heroes) if (h.mem.heatRate !== undefined) h.mem.heatRate = undefined; };
+const cool = (w: World) => { for (const h of w.heroes) if (h.mem.bright !== undefined) h.mem.bright = undefined; };
 function reset(w: World, a: Actor) { const m = a.mem; m.pass = null; m.passGo = false; m.dawn = m.goT = 0; cool(w); clearOrder(w); }
 
 defineBoss({

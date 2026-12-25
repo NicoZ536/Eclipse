@@ -20,7 +20,8 @@ Brains.add('beat_jammer', (w, a) => {
   if (dist(a.x, a.z, c.x, c.z) > 1.7 + a.radius) walkTo(w, a, c.x, c.z, 1); else a.intent.face = exact.atan2(c.x - a.x, c.z - a.z);
 });
 const crankOf = (w: World, b: Beat) => thingsOf(w, b, 'crank')[0];
-const hoist = (w: World, b: Beat) => { const t = targetOf(w, b); if (!t || b.quarry || b.opts.mode === 'gate') return; const y = Math.round((1 - (b.mem.p ?? 0)) * (b.opts.mode === 'lower' ? 26 : -17)) / 10; if (y) t.data.high = y; else delete t.data.high; };
+const questKind = (w: World) => w.state.spec.quest?.kind;
+const hoist = (w: World, b: Beat) => { const t = targetOf(w, b); if (!t || b.quarry || b.opts.mode === 'gate' || questKind(w) === 'light' /* der große Spiegel steht fest */) return; const y = Math.round((1 - (b.mem.p ?? 0)) * (b.opts.mode === 'lower' ? 26 : -17)) / 10; if (y) t.data.high = y; else delete t.data.high; };
 addBeat('winch', {
   way: (p) => (p.opts.mode === 'gate' ? 'portcullis' : null), call: 'Dreht die Kurbel und haltet die Gegner von ihr fern!',
   place(p) { if (p.hunt) { placeSnares(p, p.opts.look ?? 'chain_pillar'); return; } const [at] = spots(p, 1, { from: 0.3, to: 0.6, mark: 5, clear: 1.7 }); beatThing(p, 'crank', at ?? p.s.w(4, 3), { look: p.opts.look ?? 'gearwork', ...(p.opts.look ? null : { like: 'barrel' as const }), prompt: p.opts.prompt ?? 'Kurbel drehen', hold: 0.5, radius: 1.3, body: true, data: { p: 0, ...(p.opts.look ? null : { hand: true }) } }); },
@@ -28,7 +29,7 @@ addBeat('winch', {
   update(w, b, dt) {
     if (b.quarry) { tendSnares(w, b); return; } const i = crankOf(w, b); if (!i) { endBeat(w, b); return; } if (!b.mem.on) return;
     const hand = w.heroes.some((h) => w.isAlive(h) && dist(h.x, h.z, i.x, i.z) < REACH + 0.2 && (h.kind === 'player' ? !!h.mem.interactHeld : !!h.mem.order)), stuck = !hand && w.state.actors.some((a) => a.team === 'foes' && w.isAlive(a) && dist(a.x, a.z, i.x, i.z) < JAM); b.mem.hand = hand;
-    if (stuck !== !!b.mem.stuck) { b.mem.stuck = stuck; if (stuck) say(w, 'Die Kurbel klemmt! Vertreibt den Gegner.', 'bad'); }
+    if (stuck !== !!b.mem.stuck) { b.mem.stuck = stuck; if (stuck && !(w.state.spec.regionId === 'lightsands' && (b.mem.up || b.t < (b.mem.jamAt ?? 0))) /* in der Wüste nicht bei jedem Schritt */) { b.mem.jamAt = b.t + 12; say(w, 'Die Kurbel klemmt! Vertreibt den Gegner.', 'bad'); } }
     const p0 = b.mem.p ?? 0; b.mem.p = clamp(p0 + (stuck ? 0 : (dt / TIME) * (!running(w, b) ? QUIET : hand ? HANDS : 1)), 0, 1); if (Math.floor(b.mem.p * 14) > Math.floor(p0 * 14)) fx(w, i, 'crank_turn', 'physical', 1.2);
     const pct = Math.round(b.mem.p * 20) / 20; if (i.data.p !== pct) i.data.p = pct; i.data.spin = !stuck && b.mem.p < 1; hoist(w, b);
     if (b.mem.p >= 1 && !b.mem.up) { b.mem.up = true; i.prompt = ''; w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.5 }); fx(w, targetOf(w, b) ?? i, 'chain_break', 'physical', 3); for (const a of w.state.actors) if (a.mem.brain === 'beat_jammer') a.mem.brain = undefined; }

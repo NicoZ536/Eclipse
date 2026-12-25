@@ -89,8 +89,9 @@ describe('Halb gespielter Lauf', () => {
       // ---- Aufgabe und Fortschritt: jedes Feld gleich oder mit Grund ausgenommen
       for (const key of new Set([...Object.keys(r), ...Object.keys(q)]) as Set<keyof RunState>) { const why = RUN[key]; expect(why, `run.${key} fehlt in tests/carry.tables.ts`).toBeTruthy(); if (why === 'carry') { expect(own('run').has(key), `run.${key} gehört in einen Carry`).toBe(true); expect(flat(q[key]), `run.${key}`).toEqual(flat(r[key])); } }
       const lost = [...Object.keys(w.mem).filter((key) => !key.startsWith('bot') && !own('mem').has(key) && !WORLD[key]).map((key) => `w.mem.${key}`), ...Object.keys(a.mem).filter((key) => !own('hero').has(key) && !ACTOR[key] && !HERO.test(key)).map((key) => `Figur: mem.${key}`)]; expect(lost, 'weder in carry.ts noch in tests/carry.tables.ts').toEqual([]);
-      /* Nach dem Umzug lief schon ein Schritt: Kälte und Sonne sind um dessen Bruchteil weiter */ for (const key of ['cold', 'sun'] as const) if (own('hero').has(key) && typeof a.mem[key] === 'number') expect(Math.abs((b.mem[key] ?? 0) - Math.round(a.mem[key])), `mem.${key}`).toBeLessThan(0.05);
       for (const key of own('hero')) if (key !== 'cold' && key !== 'sun') expect(flat(Math.round((b.mem[key] ?? 0) * 100)), `mem.${key}`).toEqual(flat(Math.round((a.mem[key] ?? 0) * 100)));
+      /* Nach dem Umzug lief schon ein Schritt: Kälte und Sonne müssen genau um so viel weiter sein, wie dieser Schritt auch in der alten Welt ausmacht, im Schatten wie im Licht */ const heat = (['cold', 'sun'] as const).filter((key) => own('hero').has(key) && typeof a.mem[key] === 'number').map((key) => [key, a.mem[key] as number] as const); w.step();
+      for (const [key, was] of heat) expect(Math.abs((b.mem[key] ?? 0) - Math.max(0, Math.round(was) + a.mem[key] - was)), `mem.${key}`).toBeLessThan(0.05);
       w.state.run.phase = 'failed'; return null;
     } }); expect(seen, 'kein ruhiger Moment gefunden').toBe(1);
   });

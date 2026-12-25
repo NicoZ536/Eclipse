@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { import.meta.env.VITE_ETAPPEN = '3'; }); // Etappen 1 bis 3 an, der Rest aus
 import '../src/sim/content';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
+import { CHAPTERS, questText } from '../src/data/chapters';
+import { NPCS } from '../src/data/npcs';
+import { chapterView, questFlags } from '../src/meta/chapters';
+import { usePace } from '../src/data/pace';
 import { GOALS } from '../src/data/goals';
 import { HUB_NPCS } from '../src/data/npcs';
 import { REGION_GATE } from '../src/data/regions';
@@ -30,6 +34,11 @@ describe('Wüste ausgeschaltet', () => {
   it('Karte und Freischaltung kennen sie nicht, auch wenn der Spielstand die Bedingung schon erfüllt', () => {
     expect(EXPEDITION_REGIONS).not.toContain('lightsands'); expect(PLACES).not.toContain('lightsands'); expect(REGION_GATE.lightsands).toBeUndefined(); expect(SPECIALS.some((s) => HINT.test(`${s.name} ${s.desc}`))).toBe(false);
     const p = newProfile(); for (const f of LIGHT.gate) recordStory(p, f); updateUnlocks(p, 30); expect(p.story.unlockedRegions).not.toContain('lightsands'); expect(exchangeable(p, 'sunglass')).toBe(false);
+  });
+  it('es gibt kein Kapitel, keinen Auftrag, keine Belohnung und kein Gespräch dazu', () => {
+    usePace(true); expect(CHAPTERS.lightsands).toBeUndefined(); for (const id of ['sands_trail', 'sands_nesrin', 'sands_village', 'sands_colors', 'sands_polishing']) expect(questText(id), id).toBeUndefined();
+    const p = newProfile(); for (const f of LIGHT.gate) recordStory(p, f); (p.story.chapters ??= {}).lightsands = { stage: 3, free: 0, have: 0, fails: 0, n: 3, log: [] }; expect(chapterView(p, 'lightsands')).toBeNull(); expect(questFlags(p).filter((f) => f.includes('sands_'))).toEqual([]);
+    for (const n of NPCS) for (const t of n.talks) expect(/_sands_/.test(t.id), t.id).toBe(false); usePace(false);
   });
   it('kein Eintrag im Archiv, kein Ziel, kein Gespräch', () => {
     const p = newProfile(), names = /light_keeper|chain_marshal|dune_walker|sand_jackal|glass_beetle|mirror_bearer|lamp_moth|oil_carrier|tomb_guard/; expect(bestiary(p, true).filter((b) => names.test(b.def.id)).map((b) => b.def.id)).toEqual([]); expect(loreGroups(p).some((g) => g.region === 'lightsands' || HINT.test(g.name))).toBe(false);

@@ -1,6 +1,7 @@
 /** Wüste am Leuchtturm: Turm, Windsteine, Kurbeln, Raumformen und Dünen. Vorn (+z) liegt immer die Raummitte. */
 import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
+import type { PropPlacement } from '../../../../contracts/sim';
 import { TAU, dist, hypot, wrapAngle } from '../../../../core/math';
 import { bodiesOf, bodyDist } from '../../../colliders';
 import { CRANK_PROMPT, MIRROR_STEP, SHADE_LEN } from '../../beam';
@@ -28,22 +29,23 @@ export function stones(x: RoomCtx, n: number, share = 0.44) {
   for (const slack of [1, 0.35, 0, -1, -2]) while (at.length < (slack > 0 ? n : 2)) { // zwei stehen immer: notfalls enger, zuletzt halb in der Düne
     let best: Pt | null = null, top = -Infinity;
     for (let i = 0; i < 40; i++) for (let d = Math.max(r.r * share, r.core ? r.core + 3.8 : 0) + 1.2; d < r.r + 1; d += 0.9) {
-      const p = around(r, (i / 40) * TAU, d), use = shadeUse((a, b) => c.open(a, b), t, p); if (use < 0.4 + Math.max(-1, slack) * 0.1 || at.some((q) => dist(q.x, q.z, p.x, p.z) < (slack < -1 ? 3.6 : 5) + Math.max(0, slack))) continue;
+      const p = around(r, (i / 40) * TAU, d); if (at.some((q) => dist(q.x, q.z, p.x, p.z) < (slack < -1 ? 3.6 : 5) + Math.max(0, slack))) continue;
       if (!c.clear(p.x, p.z, 1.3 + Math.max(0, slack) * 0.9, { solid: slack < 0 }) || ways.some((q) => dist(q.x, q.z, p.x, p.z) < q.h + (slack > 0 ? 1.3 : slack < -1 ? 0.7 : 1.1))) continue;
+      const use = shadeUse((a, b) => c.open(a, b), t, p); if (use < 0.4 + Math.max(-1, slack) * 0.1) continue; // teuer, darum zuletzt
       const s = use * 3 + Math.min(9, ...at.map((q) => dist(q.x, q.z, p.x, p.z))) * 0.16 + (((p.x - r.x) * (t.x - r.x) + (p.z - r.z) * (t.z - r.z)) / (dist(r.x, r.z, t.x, t.z) * r.r)) * 0.7 + x.rng.range(0, 0.7); if (s > top) { top = s; best = p; }
     }
     if (!best || !c.prop('wind_stone', best.x, best.z, { tall: true, inSolid: slack < 0, scale: x.rng.range(0.96, 1.18) })) break; at.push(best);
   }
 }
-const inShade = (c: MapCanvas, t: Pt, p: Pt) => c.props.some((s) => { if (!isStone(s)) return false; const a = exact.atan2(s.x - t.x, s.z - t.z), dx = p.x - s.x, dz = p.z - s.z, al = dx * exact.sin(a) + dz * exact.cos(a); return al > 1.6 && al < SHADE_LEN && Math.abs(dx * exact.cos(a) - dz * exact.sin(a)) < 0.9; });
+const inShade = (rocks: readonly PropPlacement[], t: Pt, p: Pt) => rocks.some((s) => { const a = exact.atan2(s.x - t.x, s.z - t.z), dx = p.x - s.x, dz = p.z - s.z, al = dx * exact.sin(a) + dz * exact.cos(a); return al > 1.6 && al < SHADE_LEN && Math.abs(dx * exact.cos(a) - dz * exact.sin(a)) < 0.9; });
 /** verdeckt ein Windstein den Punkt vor der Kamera? */
-const masked = (c: MapCanvas, p: Pt) => c.props.some((s) => { if (!isStone(s)) return false; const dx = s.x - p.x, dz = s.z - p.z, al = (dx + dz) * 0.7071; return al > -0.5 && al < 5 && Math.abs(dx - dz) * 0.7071 < s.collide + 0.7; });
+const masked = (rocks: readonly PropPlacement[], p: Pt) => rocks.some((s) => { const dx = s.x - p.x, dz = s.z - p.z, al = (dx + dz) * 0.7071; return al > -0.5 && al < 5 && Math.abs(dx - dz) * 0.7071 < s.collide + 0.7; });
 /** Kurbel am Rand, gern im Schatten eines Steins: Wer dreht, holt das Licht in die Raummitte. */
 export function crank(x: RoomCtx) {
-  const { c, room: r, plan } = x, t = towerOf(plan), ways = mouths(x); let best: Pt & { a: number } | null = null, top = -Infinity;
-  for (let i = 0; i < 48; i++) for (const e of [2.4, 3.3, 4.3, 5.4]) {
-    const a = (i / 48) * TAU, d = r.r - e, p = around(r, a, d); if (d < r.r * 0.4 + 1 || !c.clear(p.x, p.z, 1.35, { lane: true }) || c.lane[c.idx(p.x, p.z)] === 2 || masked(c, p)) continue;
-    const way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z) - q.h)); if (way < 0.7) continue; const s = exact.cos(a - FRONT) * 0.5 + Math.min(way, 4) * 0.12 + (inShade(c, t, p) ? 1.1 : 0) - Math.abs(e - 3.3) * 0.12; if (s > top) { top = s; best = { ...p, a }; }
+  const { c, room: r, plan } = x, t = towerOf(plan), ways = mouths(x), rocks = c.props.filter(isStone); let best: Pt & { a: number } | null = null, top = -Infinity;
+  for (const pad of [2.1, 1.35]) if (!best) for (let i = 0; i < 48; i++) for (const e of [2.4, 3.3, 4.3, 5.4]) { // mit Platz zum Drehen, notfalls enger
+    const a = (i / 48) * TAU, d = r.r - e, p = around(r, a, d); if (d < r.r * 0.4 + 1 || c.lane[c.idx(p.x, p.z)] === 2) continue; const way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z) - q.h)); if (way < 0.7) continue;
+    const plain = exact.cos(a - FRONT) * 0.5 + Math.min(way, 4) * 0.12 - Math.abs(e - 3.3) * 0.12; if (plain + 1.1 <= top || !c.clear(p.x, p.z, pad, { lane: true }) || masked(rocks, p)) continue; const s = plain + (inShade(rocks, t, p) ? 1.1 : 0); if (s > top) { top = s; best = { ...p, a }; }
   }
   const p = best ?? { ...around(r, FRONT, r.r * 0.6), a: FRONT }; c.thing('crank', p.x, p.z, { rot: p.a + Math.PI, prompt: CRANK_PROMPT, hold: 1, radius: 0.8, roomId: r.id }); c.keep(sdCircle(p.x, p.z, 1.9), p, 3, 2);
 }
@@ -56,14 +58,16 @@ export function arenaStones(x: RoomCtx) {
     const p = around(r, a, r.r - 2.2); c.thing('stand_mirror', p.x, p.z, { rot: wrapAngle(a + Math.PI + MIRROR_STEP * [3, -4, 5][k]!), prompt: 'Spiegel drehen', hold: 0.5, radius: 0.8, roomId: r.id, data: { arena: true } });
   }
 }
+/** Ihr Körper steht genau unter ihnen und bleibt: Ereignisse, Händler, Ziele und Dinge der Aufträge */
+const FIXED = (i: { kind: string }) => i.kind === 'event' || i.kind === 'merchant' || i.kind === 'quest' || i.kind === 'beat';
 /** Neben jedem Windstein kommt ein Held vorbei: Was in den Räumen näher rückt, weicht. Sonst würde aus Stein und Karren ein Riegel, und der Stein müsste weg. */
 export function aroundStones(c: MapCanvas) {
-  const list = c.props.filter((p) => isStone(p) && c.owner[c.idx(p.x, p.z)]), kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant');
+  const list = c.props.filter((p) => isStone(p) && c.owner[c.idx(p.x, p.z)]), kept = c.interactables.filter(FIXED);
   c.removeProps((p) => p.collide > 0 && !isStone(p) && !c.solid[c.idx(p.x, p.z)] && !kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3) && list.some((s) => dist(s.x, s.z, p.x, p.z) < 6 && bodiesOf(p).some((b) => bodyDist(b, s.x, s.z) < s.collide + 1.15)));
 }
 /** Zum Schluss: Vor Kurbeln und Spiegeln steht nichts Hohes, und niemand bleibt an ihnen hängen. */
 export function clearView(c: MapCanvas) {
-  const list = c.interactables.filter((i) => i.kind === 'crank' || i.kind === 'stand_mirror'), kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant'), low = new Set<PropKind>(['rock', 'rubble', 'urn', 'crate', 'barrel', 'pillar_broken', 'log', 'coffin', 'table', 'fence']);
+  const list = c.interactables.filter((i) => i.kind === 'crank' || i.kind === 'stand_mirror'), kept = c.interactables.filter(FIXED), low = new Set<PropKind>(['rock', 'rubble', 'urn', 'crate', 'barrel', 'pillar_broken', 'log', 'coffin', 'table', 'fence']);
   c.removeProps((p) => p.collide > 0 && !isStone(p) && p.kind !== 'lighthouse' && !kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3) && list.some((i) => {
     if (dist(i.x, i.z, p.x, p.z) > 9) return false; const dx = p.x - i.x, dz = p.z - i.z, al = (dx + dz) * 0.7071; return (!low.has(p.kind) && al > -0.3 && al < 4.2 && Math.abs(dx - dz) * 0.7071 < p.collide + 0.9) || bodiesOf(p).some((b) => bodyDist(b, i.x, i.z) < 1.1);
   }));

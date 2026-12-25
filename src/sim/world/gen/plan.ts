@@ -11,7 +11,7 @@ export interface GenRoom extends MapRoom {
   /** Tore schließen beim Kampf */ lock: boolean;
 }
 export interface GenLink { a: GenRoom; b: GenRoom; kind: 'main' | 'side' | 'secret'; pts: Pt[]; /** Verlauf ohne die Raummitten, für sichtbare Spuren */ trail: Pt[]; width: number }
-export interface Plan { w: number; h: number; rooms: GenRoom[]; links: GenLink[]; start: GenRoom; /** Bossraum, bei Aufträgen das Ende der Karte */ boss: GenRoom; layout: string; /** Räume nach ihrem Zeichen im Grundriss */ byKey: Record<string, GenRoom> }
+export interface Plan { w: number; h: number; rooms: GenRoom[]; links: GenLink[]; start: GenRoom; /** Bossraum, bei Aufträgen das Ende der Karte */ boss: GenRoom; layout: string; /** Räume nach ihrem Zeichen im Grundriss */ byKey: Record<string, GenRoom>; /** Fuß des Leuchtturms, wenn der Abschnitt ihn selbst setzt */ tower?: Pt }
 
 const FIXED: Record<Exclude<Slot, 'side'>, RoomType> = { start: 'start', fight: 'combat', key: 'elite', camp: 'camp', secret: 'secret', boss: 'boss' };
 
@@ -34,7 +34,7 @@ export function makePlan(layout: Layout, rng: Rng, style: 'organic' | 'ortho' | 
     a.links.push(b.id); b.links.push(a.id);
     return { a, b, kind, pts: [], trail: [], width: kind === 'main' ? (style === 'ortho' ? 7 : 6) : kind === 'side' ? 5 : 4.2 };
   });
-  const start = byKey[layout.start ?? 'S']!, boss = byKey[layout.end ?? 'X']!, plan: Plan = { w, h, rooms, links, start, boss, layout: layout.name, byKey };
+  const start = byKey[layout.start ?? 'S']!, boss = byKey[layout.end ?? 'X']!, plan: Plan = { w, h, rooms, links, start, boss, layout: layout.name, byKey, ...(layout.tower ? { tower: { x: layout.tower[0], z: layout.tower[1] } } : {}) };
   // Gezeichnete Verläufe machen Spiegelung und Drehung der Karte mit
   const drawn = (l: GenLink): Pt[] | undefined => { const key = Object.keys(byKey).find((k) => byKey[k] === l.a)! + '-' + Object.keys(byKey).find((k) => byKey[k] === l.b)!, via = layout.via?.[key]; return via && [l.a, ...via.map(([x0, z0]) => { const x = mx ? layout.w - x0 : x0, z = mz ? layout.h - z0 : z0; return swap ? { x: z, z: x } : { x, z }; }), l.b]; };
   for (const l of links) { const own = drawn(l); l.pts = own ? sample(own, 2) : route(plan, l, rng, style); l.trail = l.pts.filter((q) => dist(q.x, q.z, l.a.x, l.a.z) > l.a.r * 0.6 && dist(q.x, q.z, l.b.x, l.b.z) > l.b.r * 0.6); }

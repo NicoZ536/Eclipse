@@ -4,8 +4,8 @@ import type { FigureLook } from './sim';
 
 /** Filme am Ende der Kapitel; `k_citadel` ist der Schlussfilm */
 export type ChapterFilmId = 'k_woods' | 'k_valtheris' | 'k_sanctum' | 'k_ashlands' | 'k_citadel';
-/** Auftakt und Abschluss der Frostkrone (Etappe 1) */
-export type StageFilmId = 'f_open' | 'f_close';
+/** Auftakt und Abschluss der Frostkrone (Etappe 1), Ende des Wüstenkapitels (Etappe 4) */
+export type StageFilmId = 'f_open' | 'f_close' | 'f_sands';
 /** kette: Anfangsfilm · laterne: Rettung am Ende der ersten Mission · k_*: Ende eines Kapitels */
 export type FilmId = 'kette' | 'laterne' | ChapterFilmId | StageFilmId;
 /** Wer in der Szene mitspielt: so, wie der Spieler ihn erstellt hat */

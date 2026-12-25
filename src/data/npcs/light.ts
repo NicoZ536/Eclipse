@@ -21,7 +21,7 @@ const LIGHT: Record<string, More> = {
       }),
     ],
     idle: [
-      { ...before, tone: 'neutral', text: 'Kasimir, der letzte Hauptmann, ist in der Wüste am Leuchtturm. Wählt sie am Portal aus und bleibt im Schatten, wenn der Strahl kommt.' },
+      { ...before, until: [LINK, B.keeper], tone: 'neutral', text: 'Kasimir, der letzte Hauptmann, ist in der Wüste am Leuchtturm. Wählt sie am Portal aus und bleibt im Schatten, wenn der Strahl kommt.' },
       { needs: ['talk_veyra_light'], tone: 'happy', text: 'Nesrins Funke brennt jetzt in der Laterne am Tor. Gestern Nacht haben drei Reisende deswegen zu uns gefunden.' },
     ],
   },

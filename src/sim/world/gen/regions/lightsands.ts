@@ -6,6 +6,9 @@ import { Stage, type RoomCtx } from '../stage';
 import { calm } from './ashlands_scenes';
 import * as L from './lightsands_scenes';
 import * as P from './lightsands_scenes2';
+import { FREE } from './lightsands_free';
+import { sands } from './lightsands_kit';
+import { STORY } from './lightsands_story';
 import { focus, lining, lowFront, place, scatter, type Focus } from './shared';
 import type { RegionGen, RoomModule } from './types';
 
@@ -198,3 +201,5 @@ export const lightsands: RegionGen = {
     L.arid(c); L.aroundStones(c); L.clearView(c);
   },
 };
+// Je Auftrag ein eigenes Stück der Wüste (gen/sections/lightsands)
+lightsands.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE }).map(([id, l]) => [`q_${id}`, sands(l, lightsands)]));
