@@ -3,7 +3,7 @@
  * Spielt in der Basis: Gepäck auf, Stück nehmen, anlegen, sperren, ablegen, zu; dazu Gesten der Figuren und in einem Lauf der Fall des Bosses.
  * Verlangt: Jede Handlung hat genau ihren Klang, jede Datei ist da, das Portal klingt dort, wo es steht. Chromium, nicht Safari.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const what = process.argv.slice(2), on = (n) => !what.length || what.includes(n), server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`; let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log(ok ? '✓' : '✗', text); };
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

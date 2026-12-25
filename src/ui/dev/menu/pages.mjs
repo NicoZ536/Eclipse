@@ -5,7 +5,7 @@ const tap = (p, sel, text) => p.locator(sel, text ? { hasText: text } : {}).firs
 const wake = (p, list) => app(p, (l) => { const a = window.__app; for (const [name, cls, level] of l) { const c = a.createCharacter(name, cls); c.level = level ?? 1; } a.updateSettings(() => {}); a.go('title'); }, list);
 const HERO = [['Torvald', 'guardian', 12]], MORE = [['Nyx', 'shade', 7], ['Elowen', 'arcanist', 21], ['Torvald', 'guardian', 12]], MANY = [...MORE, ['Morgendämmerung', 'soulcaller', 100], ['Brannwen', 'guardian', 3], ['Silas', 'shade', 44], ['Corvo', 'shade', 1]];
 /** Gast mit Wanderern, Hinweise gelesen */
-const guest = async (p, heroes = HERO, scale = 1) => { await p.open(); await until(p, () => window.__app.account.state.status !== 'checking'); await wake(p, heroes); await app(p, (v) => { window.__app.updateSettings((s) => { s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; s.uiScale = v; }); window.__app.go('title'); }, scale); };
+const guest = async (p, heroes = HERO, scale = 1) => { await p.open(); await until(p, () => window.__app.account.state.status !== 'checking'); await wake(p, heroes); await app(p, (v) => { window.__app.updateSettings((s) => { s.seenHints = ['tip_turn', 'tip_keep']; s.uiScale = v; }); window.__app.go('title'); }, scale); };
 const member = async (p, heroes = HERO, scale = 1, name = `Seite${++serial}`) => { await guest(p, [], scale); const r = await app(p, ([n, w]) => window.__app.account.register(n, w), [name, PASS]); if (!r.ok) throw new Error(r.message); await wake(p, heroes); await until(p, () => window.__app.account.state.sync === 'saved'); return name; };
 const settings = async (p, tab) => { await tap(p, '.menu-entry', 'Einstellungen'); await p.locator('.window').waitFor(); if (tab) await tap(p, `.folio-tab[data-fk=page-${tab}]`); await sleep(300); };
 const guide = async (p, tab) => { await tap(p, '.menu-entry', 'Wegweiser'); await p.locator('.window').waitFor(); await tap(p, `.folio-tab[data-fk=page-${tab}]`); await sleep(200); };
@@ -19,7 +19,7 @@ const LONG = [['Morgendämmerung', 'soulcaller', 30]], long = (p) => app(p, () =
 const each = (prefix, ids, go) => Object.fromEntries(ids.flatMap(([id, word]) => [[`${prefix}${word}`, (p) => go(p, id, 1)], [`${prefix}${word}Gross`, (p) => go(p, id, 1.3)], [`${prefix}${word}Klein`, (p) => go(p, id, 0.85)]]));
 export const PAGES = {
   // ---- Einstellungen und Wegweiser: jeder Reiter, dazu „Sehr groß“ und „Klein“
-  ...each('einst', [['graphics', 'Grafik'], ['sound', 'Klang'], ['touch', 'Touch'], ['aim', 'Ziel'], ['keys', 'Steuerung'], ['display', 'Darstellung'], ['save', 'Spielstand'], ['account', 'Konto']], async (p, id, scale) => { await guest(p, HERO, scale); await settings(p, id); }),
+  ...each('einst', [['graphics', 'Grafik'], ['sound', 'Klang'], ['touch', 'Touch'], ['aim', 'Ziel'], ['keys', 'Steuerung'], ['display', 'Darstellung'], ['save', 'Spielstand'], ['account', 'Konto'], ['install', 'AlsApp']], async (p, id, scale) => { await guest(p, HERO, scale); await settings(p, id); }),
   ...each('weg', [['journey', 'Reise'], ['controls', 'Steuerung'], ['defence', 'Verteidigung'], ['elements', 'Synergien'], ['status', 'Zustaende'], ['supplies', 'Vorraete'], ['haven', 'Zuflucht'], ['return', 'Rueckkehr']], async (p, id, scale) => { await guest(p, HERO, scale); await guide(p, id); }),
   // ---- Konto
   kontoseite: (p) => account(p, { heroes: MORE, name: 'Schattenwanderer' }), kontoseiteGross: (p) => account(p, { heroes: MORE, scale: 1.3 }), kontoseiteKlein: (p) => account(p, { heroes: MORE, scale: 0.85 }),

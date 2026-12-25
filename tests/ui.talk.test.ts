@@ -10,7 +10,7 @@ import { abandonText, leaveText, restNote, restRole } from '../src/ui/panels/pau
 import { accompanied, worldNames, worldRests } from '../src/ui/core/room';
 import { KEY_GROUPS, rebind } from '../src/ui/panels/settings/keys';
 import { backupTime, copyNote, importProblem } from '../src/ui/panels/settings/vault';
-import { KEEP, inIphoneTab, markTip, saveFileName, storageNote, tipSeen, titleTip } from '../src/ui/panels/settings/keep';
+import { KEEP, markTip, saveFileName, storageNote, tipSeen, titleTip } from '../src/ui/panels/settings/keep';
 import { TARGET_MODES } from '../src/ui/panels/settings/aim';
 import { BOOKING_PATIENCE, bookingOf, countUp, deedsOf, endingOf, footText, unlockLines } from '../src/ui/screens/result';
 import { backTarget } from '../src/ui/screens/create';
@@ -81,10 +81,8 @@ describe('Rast', () => {
 });
 
 describe('Aufbewahrung und iPhone', () => {
-  const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
-  it('erkennt nur den Tab von Safari auf dem iPhone', () => { expect(inIphoneTab({ ua: SAFARI, app: false })).toBe(true); expect(inIphoneTab({ ua: SAFARI, app: true })).toBe(false); expect(inIphoneTab({ ua: SAFARI.replace('Version/18.1', 'CriOS/130.0'), app: false })).toBe(false); expect(inIphoneTab({ ua: 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.1 Safari/605.1.15', app: false })).toBe(false); });
-  it('zeigt höchstens einen Hinweis, hochkant zuerst das Drehen, und jeden nur einmal', () => {
-    const at = (tall: boolean, seen: string[], iphoneTab = true, hints = true) => titleTip({ tall, iphoneTab, hints, seen: (id) => seen.includes(id) }); expect(at(true, [])).toBe('tip_turn'); expect(at(true, ['tip_turn'])).toBe('tip_install'); expect(at(false, [])).toBe('tip_install'); expect(at(false, ['tip_install'])).toBeNull(); expect(at(false, [], false)).toBeNull(); expect(at(true, [], true, false)).toBeNull();
+  it('zeigt den Hinweis zum Drehen nur hochkant und nur einmal', () => {
+    const at = (tall: boolean, seen: string[], hints = true) => titleTip({ tall, hints, seen: (id) => seen.includes(id) }); expect(at(true, [])).toBe('tip_turn'); expect(at(true, ['tip_turn'])).toBeNull(); expect(at(false, [])).toBeNull(); expect(at(true, [], false)).toBeNull();
   });
   it('merkt gelesene Hinweise neben denen des Kampfes', () => { const settings = { ...defaultSettings(), seenHints: ['move'] }; const app = { settings, updateSettings: (fn: (s: typeof settings) => void) => fn(settings) } as unknown as AppApi; markTip(app, 'tip_keep'); markTip(app, 'tip_keep'); expect(settings.seenHints).toEqual(['move', 'tip_keep']); expect(tipSeen(app, 'tip_keep')).toBe(true); });
   it('warnt passend zur Auskunft des Browsers', () => { expect(storageNote({ persistence: 'granted', mayExpire: true })).toBe(KEEP.expires); expect(storageNote({ persistence: 'denied', mayExpire: false })).toBe(KEEP.tight); expect(storageNote({ persistence: 'unknown', mayExpire: false })).toBeNull(); expect(storageNote(null)).toBeNull(); });

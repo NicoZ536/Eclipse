@@ -2,7 +2,7 @@
  * Entwicklerwerkzeug: Standbilder des Films als Kontaktbogen.
  * node e2e/film.mjs <ziel.png> --t 1,2.5,4 [--film laterne|k_woods|…] [--size 393x852] [--dpr 1] [--q high] [--cls shade] [--gruppe 4] [--cols 5] [--tile 300] [--single]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const [width, height] = opt('size', '1280x720').split('x').map(Number), times = opt('t', '1').split(',').map(Number), cols = +opt('cols', Math.min(5, times.length)), tile = +opt('tile', Math.round(width / (width > height ? 2.6 : 1.2)));

@@ -301,7 +301,7 @@ Verdrängte Klänge in 25 ms ausblenden, **nie in ihren ersten 80 ms**.
 | legendäre / mythische Beute | −5 / −9 | −5 / −9 | – | – | 40 / 1.200 / 2.000 |
 | Fenster offen / Pause | −6 / −12, Tiefpass 2,5 kHz | −3 / −9 | – | – | 200 / offen / 200 |
 
-Je Bus gilt die **stärkste** Absenkung, keine Summe. Boden −14 dB. Eigenes senkt Gefahr nie ab; Gefahr senkt Eigenes um höchstens 3 dB. **Vorrang der Warnzeichen** (`ALERT`, `Mixer.alert`): Setzt ein Zeichen ein, das mir gilt, öffnet sich 0,35 s lang eine schmale Lücke bei 1,2 kHz (Güte 0,6): −9 dB im Übrigen samt Musik, hinter dessen Verdichtung, −4 dB in Eigenem. Tiefen und Höhen bleiben stehen, darum pumpt es nicht. Leichte Treffer bewegen die Musik nicht.
+Je Bus gilt die **stärkste** Absenkung, keine Summe. Boden −14 dB, nur beim Streicheln der Kater geht es tiefer (`pet`: Musik −14, alles Übrige −18). Eigenes senkt Gefahr nie ab; Gefahr senkt Eigenes um höchstens 3 dB. **Vorrang der Warnzeichen** (`ALERT`, `Mixer.alert`): Setzt ein Zeichen ein, das mir gilt, öffnet sich 0,35 s lang eine schmale Lücke bei 1,2 kHz (Güte 0,6): −9 dB im Übrigen samt Musik, hinter dessen Verdichtung, −4 dB in Eigenem. Tiefen und Höhen bleiben stehen, darum pumpt es nicht. Leichte Treffer bewegen die Musik nicht.
 
 ### 5.5 Schutz vor Ermüdung
 - Nie dieselbe Datei wie bei den letzten zwei Malen. Rate ±4 % bei Geräusch, **0 bei Tönen**. Pegel ±1,5 dB je Schicht.

@@ -3,7 +3,7 @@
  *   node src/ui/dev/panels.mjs <zielordner> [auswahl|alle] [hoch,quer,pc]     auswahl: Namen mit Komma, `*` am Ende erlaubt (bag*,smithy)
  * Umgebung: KAPITEL=1 zeigt die Welt mit eingeschalteten Kapiteln und zwei getroffenen Zwischengegnern · ITEMS=200 Stücke im Gepäck (sonst 60) · CLS=shade Klasse · DPR=2 · KONTRAST=1 · RUHE=1 weniger Bewegung · GROSS=1.3 Schrift · PRUEFEN=1 misst Tippflächen, Schrift, Überstand · MESSEN=1 nennt die Zeit zum Öffnen des Gepäcks und zum Wählen eines Stücks
  */
-import { chromium } from '@playwright/test';
+import { chromium } from '../../../e2e/browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { audit } from './menu/audit.mjs';
@@ -54,7 +54,7 @@ async function device(touch) {
   await p.evaluate(() => { const r = window.__app.render, f = r.still; if (f) r.still = (...a) => { window.__echt = (window.__echt ?? 0) + 1; return f.apply(r, a).finally(() => { window.__echt--; }); }; }); // nur für das Standbild des Helden wird wirklich gezeichnet
   await p.evaluate(async ([n, cls, calm, contrast, scale]) => {
     const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, rng = new Rng(11);
-    a.updateSettings((s) => { s.quality = 'low'; s.reducedMotion = !!calm; s.highContrast = !!contrast; if (scale) s.uiScale = scale; s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; }); const c = a.createCharacter({ guardian: 'Torvald', shade: 'Nyx', arcanist: 'Elowen', soulcaller: 'Morwen' }[cls], cls), q = a.profile;
+    a.updateSettings((s) => { s.quality = 'low'; s.reducedMotion = !!calm; s.highContrast = !!contrast; if (scale) s.uiScale = scale; s.seenHints = ['tip_turn', 'tip_keep']; }); const c = a.createCharacter({ guardian: 'Torvald', shade: 'Nyx', arcanist: 'Elowen', soulcaller: 'Morwen' }[cls], cls), q = a.profile;
     c.level = 17; c.xp = 900; c.stats = { kills: 1412, bosses: 9, runs: 31, victories: 22, deaths: 7 }; c.playTime = 61300; c.attributePoints = 6; c.talentPoints = 5;
     Object.assign(q.resources, { gold: 12480, essence: 640, shards: 87, moonwood: 214, valtherite: 96, tidepearl: 41, emberglass: 12, voidcore: 3 }); Object.assign(q.hub.buildings, { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 1, portal: 2 });
     q.story.unlockedRegions = ['woods', 'valtheris', 'sanctum']; q.story.unlockedDifficulties = ['wanderer', 'veteran']; q.story.bosses = { hollow_stag: 'veteran', fallen_guardian: 'wanderer' }; Object.assign(q.story.flags, { met_raven_hunter: 1, beat_raven_hunter: 1, met_wall_captain: 1 });

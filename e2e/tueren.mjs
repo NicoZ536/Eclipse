@@ -5,7 +5,7 @@
  * Der Weg zur Tür wird abgekürzt, der Kampf nach echten Angriffen verkürzt (solo/play.mjs). Setzt voraus, dass Türen im Spiel erscheinen (DOORS_READY).
  */
 import { mkdirSync } from 'node:fs';
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { Quest } from './solo/play.mjs';

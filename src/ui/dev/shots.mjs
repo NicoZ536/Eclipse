@@ -7,7 +7,7 @@
  * MORE=1 prüft dazu Überlagertes, Tippflächen unter 44 px und abgeschnittene Schrift.
  * node src/ui/dev/shots.mjs <zielordner> <szenario,szenario|alle> [größe,größe|alle] – Szenarien stehen in scenes.mjs.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from '../../../e2e/browser.mjs';
 import { createServer } from 'vite';
 import { readFileSync } from 'node:fs';
 import { SAFE, SCENES, SIZES } from './scenes.mjs';

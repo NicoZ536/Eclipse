@@ -111,6 +111,8 @@ Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nac
 
 **Patchnotes:** Jede veröffentlichte Fassung bekommt oben in `src/data/patchnotes.ts` einen Eintrag (fortlaufende Nummer, Datum, ein bis fünf kurze Sätze aus Sicht des Spielers). Nach dem Update öffnet `src/ui/panels/news.ts` auf dem Titelbild einmal, was seit `settings.notesSeen` dazukam; alle stehen in den Einstellungen.
 
+**Spiel als App:** `src/app/install.ts` erkennt Gerät und Browser (`detect`, reine Funktion) und merkt sich je Gerät, ob die Anleitung noch von selbst aufgeht (`rd-install-hide` im Browserspeicher, nie im Spielstand oder Konto). `src/ui/panels/install.ts` öffnet sie bei jedem Öffnen einmal auf dem ruhigen Titel, nach den Patchnotes (`installDue` in `news.ts`), und stellt die Seite „Als App“ in den Einstellungen. Anleitungen, Zeichnungen und Inhalt (`panels/install/`) laden erst dann. `index.html` hebt `beforeinstallprompt` auf, weil es oft vor dem Programm kommt. Einen Service Worker gibt es bewusst nicht. Browserläufe nehmen `chromium` aus `e2e/browser.mjs`, dort gilt die Anleitung als abgewählt; geprüft wird sie mit `node e2e/installieren.mjs`. Quellen der Menünamen: `docs/befunde/fassung58-installieren.md`.
+
 **Höhe der Spielfläche:** Vom Home-Bildschirm gestartet meldet iOS anfangs zu wenig Höhe. `src/input/viewport.ts` gleicht sie mit dem Bildschirm ab (`--app-h`); wer Maße braucht, nimmt `viewH()` statt `innerHeight`.
 
 ## Leistungsregeln

@@ -3,7 +3,7 @@
  *   node src/ui/dev/portraits.mjs [auswahl]      auswahl: Kennungen mit Komma (npc_corvin,lost), ohne Angabe alle
  * Nach neuen oder geänderten Figuren einmal laufen lassen. Fehlt ein Bild, zeigt das Archiv ein gestochenes Zeichen der Art.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from '../../../e2e/browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)

@@ -1,0 +1,22 @@
+/* Spiel als App einrichten: Fenster beim Öffnen und Seite in den Einstellungen */
+.window.inst-window{width:min(100%,46rem);height:auto;max-height:100%}
+.inst{display:flex;flex-direction:column;gap:.9rem;flex:1;min-width:0;min-height:0}
+.inst-main{display:flex;flex-direction:column;gap:.9rem;min-height:0;flex:0 1 auto}
+.inst-lead{font-size:1.12rem;line-height:1.3;text-wrap:balance}
+.inst-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem}
+.inst-steps li{position:relative;display:flex;flex-direction:column;align-items:center;gap:.6rem;padding:.9rem .8rem .8rem;text-align:center;background:var(--slate);border:1px solid var(--edge)}
+.inst-steps p{font-size:1.06rem;line-height:1.28;text-wrap:balance}
+.inst-word{white-space:nowrap}
+.inst-art{display:grid;place-items:center;width:4.2rem;height:4.2rem;flex:none;color:var(--gold)}
+.inst-art svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}.inst-art .d{opacity:.5;stroke-width:1.8}.inst-art .f{fill:currentColor;stroke:none}
+.inst-nr{position:absolute;left:.6rem;top:.45rem;font:700 1.15rem/1 var(--display);color:var(--line)}
+.inst-more{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;color:var(--mist);line-height:1.3}.inst-more p{flex:1 1 14rem;text-wrap:pretty}
+.inst-move{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.4rem .8rem;padding:.6rem .8rem;border:1px solid var(--edge-hi);background:#0e0c15;line-height:1.3}.inst-move>.icon{width:1.5rem;height:1.5rem;color:var(--line)}.inst-move p{text-wrap:pretty}
+.inst-ready{display:flex;align-items:center;gap:.7rem;font-size:1.12rem;line-height:1.3;padding:.5rem 0}.inst-ready .icon{width:1.6rem;height:1.6rem;flex:none;color:var(--gold)}
+.inst-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1.2rem;flex:none}.inst-go{display:flex;gap:.6rem;margin-left:auto}
+.inst-page{display:flex;flex-direction:column;gap:1.4rem;max-width:46rem}.inst-page .set-group{margin:0}.inst-own{gap:.8rem}.inst-own .set-head{margin:0}.inst-own .set-actions{margin:0}.inst-pick{gap:.6rem}
+.inst-chips{display:flex;flex-wrap:wrap;gap:.4rem}.inst-chips button{min-height:44px;padding:.3rem .8rem;border:1px solid var(--edge);background:#0e0c15;color:var(--mist)}.inst-chips [aria-checked=true]{background:var(--pick-bg);border-color:var(--pick-line);color:var(--pick-ink);font-weight:700}
+.phone .inst{gap:.6rem}.phone .inst-main{gap:.6rem;flex:1 1 auto}.phone .inst-steps{gap:.5rem}
+.phone.port .inst-steps{grid-template-columns:minmax(0,1fr)}.phone.port .inst-steps li{display:grid;grid-template-columns:.8rem auto minmax(0,1fr);gap:.8rem;padding:.6rem .8rem;text-align:left}.phone.port .inst-nr{position:static;order:-1}.phone.port .inst-art{width:3.2rem;height:3.2rem}.phone.port .inst-steps p{text-wrap:pretty}
+.phone.port .inst-move{grid-template-columns:auto minmax(0,1fr)}.phone.port .inst-move .btn{grid-column:1/-1}.phone.port .inst-foot{padding-bottom:.4rem}.phone.port .inst-foot .acc-check{flex:1 1 100%;justify-content:center}.phone.port .inst-go{flex:1;margin:0}.phone.port .inst-go .btn{flex:1}
+.phone.land .inst-lead{font-size:1.02rem;line-height:1.2}.phone.land .inst-steps li{gap:.35rem;padding:.5rem .6rem}.phone.land .inst-art{width:2.6rem;height:2.6rem}.phone.land .inst-steps p{font-size:1rem;line-height:1.2}.phone.land .inst-more,.phone.land .inst-move{line-height:1.2}.phone.land .inst-move{padding:.25rem .7rem}

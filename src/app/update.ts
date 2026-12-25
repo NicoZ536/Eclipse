@@ -3,6 +3,8 @@
  * heruntergeladen und geladen wird ausschließlich im Hauptmenü.
  * Die Kennung einer Fassung sind die Dateinamen von Programm und Gestaltung in der Startseite; sie ändern sich mit jedem Inhalt.
  */
+import { memory } from './install';
+
 export type UpdateSign = 'none' | 'available' | 'loading';
 export interface UpdateHost {
   /** Der Spieler ist im Hauptmenü, ohne offenes Fenster und ohne Koop: nur hier wird geladen. */ inMenu(): boolean;
@@ -65,6 +67,6 @@ export function browserEnv(): UpdateEnv {
     // cache: 'reload' erneuert zugleich den Zwischenspeicher, aus dem das Neuladen die Seite nimmt
     page: async () => { try { const r = await fetch(page, { cache: 'reload' }); return r.ok ? await r.text() : null; } catch { return null; } },
     preload: async (files) => { try { return (await Promise.all(files.map(async (f) => { const r = await fetch(f); if (!r.ok) return false; await r.arrayBuffer(); return true; }))).every(Boolean); } catch { return false; } },
-    reload: () => location.reload(), now: () => performance.now(), wait: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+    reload: () => { memory.carry(); location.reload(); }, now: () => performance.now(), wait: (ms) => new Promise((ok) => setTimeout(ok, ms)),
   };
 }

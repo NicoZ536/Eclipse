@@ -6,7 +6,7 @@ import type { Actor } from '../src/contracts/sim';
 import { CameraRig } from '../src/render/camera';
 import { clearOf, closeUp } from '../src/render/closeup';
 import { FACE, SIGN } from '../src/data/keepsake';
-import { signSeat } from '../src/sim/world/cats';
+import { CAT_SPOTS, catSeat, signSeat } from '../src/sim/world/cats';
 import { run, world } from './helpers';
 import type { World } from '../src/sim/World';
 
@@ -35,5 +35,25 @@ describe('Nahaufnahme', () => {
     expect(Math.max(wide[1]! - wide[0]!, high[1]! - high[0]!) / 2, 'groß genug zum Lesen').toBeGreaterThan(0.68); for (const [i, id] of [[k, 'kuschel'], [g, 'gizmo']] as const) { const s = signSeat(sim, id); i.x = s.x; i.z = s.z; } go(3); const see = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(rig.cam), low = (SIGN.mid - 0.36) * SIGN.size, dates = see(sign.x, low, sign.z).y;
     for (const [i, tall] of [[k, 0.72], [g, 0.66]] as const) { const v = see(i.x, tall, i.z); expect(v.y, 'verdeckt die Schrift nicht').toBeLessThan(dates); expect(Math.abs(v.x), 'ganz im Bild').toBeLessThan(0.72); } expect(see(sign.x, (SIGN.mid + FACE.h / 2) * SIGN.size, sign.z).y).toBeLessThan(0.98); expect(see(k.x, 0.35, k.z).y, 'mindestens bis zur Brust').toBeGreaterThan(-1);
     sign.data = { ...sign.data, read: [] }; go(3); expect(closeUp.read).toBe(0); expect(Math.abs(tilt(rig) - before)).toBeLessThan(0.5);
+  });
+});
+
+const home = () => { const { w } = world({ region: 'hub', empty: false }); w.step(); run(w, 8); return w; };
+const pet = (w: ReturnType<typeof home>, width: number, height: number) => {
+  const p = w.players[0]!, i = w.state.interactables.find((q) => q.data.cat === 'kuschel')!, rig = new CameraRig(); p.x = p.px = i.x + 0.5; p.z = p.pz = i.z + 0.9; i.data = { ...i.data, pat: [p.id] }; rig.resize(width, height);
+  const s = { localId: p.id, alpha: 1, map: w.map, state: w.state } as unknown as GameSession; rig.snap(p.x, p.z); rig.update(s, 1 / 60); const before = rig.cam.fov; for (let n = 0; n < 240; n++) rig.update(s, 1 / 60);
+  return { rig, i, s, before };
+};
+
+/** Hochkant wich die Kamera früher zurück, und der halbe Hof stand davor */
+describe('Kamera beim Streicheln', () => {
+  it.each([[393, 852], [852, 393], [768, 1024], [1280, 720], [360, 640]])('steht bei %s×%s dicht vor den Katern, und alle passen ins Bild', (width, height) => {
+    const { rig, i, s, before } = pet(home(), width, height), at = rig.cam.position; expect(before).toBeCloseTo(35, 1); expect(Math.hypot(at.x - i.x, at.z - i.z)).toBeLessThan(3.6); rig.cam.updateMatrixWorld();
+    for (const side of [-1.1, 1.1]) expect(Math.abs(new THREE.Vector3(i.x + side * Math.SQRT1_2, 0.7, i.z - side * Math.SQRT1_2).project(rig.cam).x)).toBeLessThan(1);
+    i.data = { ...i.data, pat: [] }; for (let n = 0; n < 240; n++) rig.update(s, 1 / 60); expect(rig.cam.fov, 'danach wieder der gewohnte Blick').toBeCloseTo(35, 3);
+  });
+  it('an ihren Plätzen steht nichts zwischen Kamera und Katern', () => {
+    const w = home(), seats = CAT_SPOTS.flatMap((_, n) => (['kuschel', 'gizmo'] as const).map((id) => catSeat(w, n, id))); for (const q of w.state.interactables) if (q.data.cat) seats.push({ x: q.x, z: q.z });
+    for (const at of seats) for (const q of w.map.props) { const x = (q.x - at.x) * Math.SQRT1_2, z = (q.z - at.z) * Math.SQRT1_2, to = x + z, off = Math.abs(x - z); expect(to > 0.6 && to < 3.6 && off < 1.6, `${q.kind} ${to.toFixed(1)} m davor`).toBe(false); }
   });
 });

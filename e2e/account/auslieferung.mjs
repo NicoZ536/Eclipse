@@ -2,7 +2,7 @@
 //   npm run build && npm run server:build && node e2e/account/auslieferung.mjs [Bilderordner]
 // Ein anderes Skript ruft `auslieferung({ url, step })` für eine beliebige Adresse auf; Vergleichsmaß ist der Ordner `web` (Vorgabe dist).
 // Eine Zeile mit „–“ nennt die erkannte Art der Adresse und alles, was dabei ausgelassen wurde.
-import { chromium } from 'playwright';
+import { chromium } from '../browser.mjs';
 import { spawn } from 'node:child_process';
 import { createReadStream, cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { Agent, createServer, request } from 'node:http';

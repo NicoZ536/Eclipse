@@ -14,7 +14,7 @@
  * Aufnahme (borders): Flächen, die vor dem Bildrand enden, und ein Seitengrund, der nicht zum unteren Rand passt.
  * `vh` gilt wie in Safari: Es rechnet mit der Höhe OHNE Adressleiste, auch wenn sie sichtbar ist.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from '../../../e2e/browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { game } from '../../../e2e/spielserver.mjs';
 import { audit, borders } from './menu/audit.mjs';

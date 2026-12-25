@@ -2,7 +2,7 @@
  * Inventar auf dem iPhone, mit echten Fingertipps gegen den Entwicklungsserver: nichts liegt übereinander, nichts geht mit einem Tipp verloren, der nächste Fund ist einen Pfeil weit weg,
  * und Meldungen im Spiel stimmen nach dem Umrüsten. node e2e/inventar.mjs [Bildordner]
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 const dir = process.argv[2], kill = setTimeout(() => { console.error('✗ zu lange'); process.exit(1); }, 540_000); kill.unref();

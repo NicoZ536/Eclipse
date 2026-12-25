@@ -3,7 +3,7 @@
  * Dazu in jedem Reiter: alles mit Pfeiltasten erreichbar, nichts unter Rändern oder Aussparung, Öffnen ohne Ruckler.
  * node e2e/stationen.mjs [pc|hoch|quer]      ohne Angabe alle drei nebeneinander
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { audit } from '../src/ui/dev/menu/audit.mjs';
@@ -19,7 +19,7 @@ async function run(size) {
     await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; });
     await p.goto(url, { timeout: 120_000 }); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90_000 });
     await p.evaluate(async () => {
-      const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), { LORE } = await import('/src/data/lore.ts').catch(() => ({})), a = window.__app, rng = new Rng(11), c = a.createCharacter('Torvald', 'guardian'), q = a.profile; a.updateSettings((s) => { s.quality = 'low'; s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; });
+      const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), { LORE } = await import('/src/data/lore.ts').catch(() => ({})), a = window.__app, rng = new Rng(11), c = a.createCharacter('Torvald', 'guardian'), q = a.profile; a.updateSettings((s) => { s.quality = 'low'; s.seenHints = ['tip_turn', 'tip_keep']; });
       c.level = 17; for (const k in q.resources) q.resources[k] = 9000; Object.assign(q.hub.buildings, { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 1 }); q.story.unlockedRegions = ['woods', 'valtheris']; q.story.bosses = { hollow_stag: 'veteran' }; if (LORE) q.story.lore = Object.values(LORE).flat().slice(0, 5).map((x) => x.id);
       const mk = (o) => ({ ...generateItem(rng, { itemLevel: 12, classId: 'guardian', ...o }), isNew: false }); for (const s of ['weapon', 'helm', 'chest', 'gloves', 'boots', 'legs', 'offhand', 'amulet']) c.equipment[s] = mk({ slot: s, rarity: 'epic', itemLevel: 17 }); c.equipment.ring1 = mk({ slot: 'ring', rarity: 'epic', itemLevel: 17 }); c.equipment.ring2 = mk({ slot: 'ring', rarity: 'epic', itemLevel: 17 });
       c.inventory = Array.from({ length: 36 }, (_, i) => mk({ rarity: ['common', 'uncommon', 'rare'][i % 3], itemLevel: 4 + (i % 6) })); a.enterHub();

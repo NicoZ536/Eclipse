@@ -5,7 +5,7 @@
  * node e2e/umlauf.mjs --shader [--regionen woods,…]   Was wird mitten im Spiel zum ersten Mal übersetzt? Je Gebiet alle Gegner, der Boss mit allen Phasen und jeder Angriff
  * Gewertet wird das zweite Drittel gegen das letzte: Vorräte füllen sich am Anfang, ein Leck wächst weiter. Zeichenaufrufe werden gezählt, nicht ausgeführt.
  */
-import { chromium } from '@playwright/test';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { rmSync, writeFileSync } from 'node:fs';
 import { probe } from './solo/zaehler.mjs';
