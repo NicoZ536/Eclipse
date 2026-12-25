@@ -77,7 +77,7 @@ float figFur(vec2 p) {
 }
 // Kante zwischen dunklem und weißem Fell: Aus dem weichen Verlauf der Netzpunkte werden Haarspitzen, die im Haarstrich ineinandergreifen
 vec3 figPelt(vec3 now) {
-  const vec3 pale = vec3(.888, .871, .831); float w = vPelt; if (w < .015 || w > .985) return now; vec2 p = vEngPos.xy; float q = fwidth(p.y), c = p.y + .0012 * sin(p.x * 45. + p.y * 30.);
+  const vec3 pale = vec3(.791, .838, .939); float w = vPelt; if (w < .015 || w > .985) return now; vec2 p = vEngPos.xy; float q = fwidth(p.y), c = p.y + .0012 * sin(p.x * 45. + p.y * 30.);
   float n = (fn3(vec3(p.x * 30., c * 380., 4.)) - .5) * .4 * smoothstep(1., .4, q * 380.) + (fn3(vec3(p.x * 55. + 3., c * 1000., 7.)) - .5) * .8 * smoothstep(1., .4, q * 1000.) + (fn3(vec3(p.x * 90. + 8., c * 2300., 2.)) - .5) * .7 * smoothstep(1., .4, q * 2300.);
   float soft = max(.14, fwidth(w)), e = smoothstep(.5 - soft, .5 + soft, w + n * smoothstep(0., .2, w) * smoothstep(1., .8, w));
   vec3 dark = mix(max((now - pale * w) / (1. - w), uPelt * .8), uPelt, smoothstep(.25, .55, w)), light = mix(pale, clamp((now - uPelt * (1. - w)) / w, 0., 1.), smoothstep(.45, .75, w));

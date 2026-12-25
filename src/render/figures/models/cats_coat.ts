@@ -1,86 +1,94 @@
 /**
  * Fellzeichnung der beiden Kater, Punkt für Punkt in der Ruhelage: 0 = Fellfarbe, 1 = Weiß. Beide Zeichnungen sind nicht spiegelbildlich, das macht die zwei aus.
- * +x ist die linke Seite des Tiers (im Bild rechts, wenn es einen ansieht). Kopfpunkte in Kopfmaß um die Schädelmitte, Körperpunkte in Metern.
+ * +x ist die linke Seite des Tiers (im Bild rechts, wenn es einen ansieht), Punkte in Metern. Ein Rand läuft über einige Netzpunkte weich aus; die Grafikkarte findet darin die scharfe Kante (figPelt in core/material.ts).
  */
-import { clamp01 } from '../../../core/math';
 import { noise3 } from '../core/sculpt';
 
 export type Coat = (x: number, y: number, z: number) => number;
-export interface CatCoat { head: Coat; /** Hals und Rumpf */ body: Coat; front: Coat; back: Coat; /** Schnurrkissen links, rechts und Kinn */ padL: Coat; padR: Coat; chin: Coat }
 
-const step = (e: number, x: number) => { const t = Math.min(1, Math.max(0, x / e + 0.5)); return t * t * (3 - 2 * t); };
-/** Haarige Kante: Der Rand springt in Büscheln vor und zurück */
-const jag = (x: number, y: number, z: number, k: number) => (noise3(x * 95 + 3, y * 60, z * 95) - 0.5) * k;
-/** Stützstellen [y, x] von unten nach oben */
-function along(k: readonly (readonly [number, number])[], y: number): number { if (y <= k[0]![0]) return k[0]![1]; for (let i = 1; i < k.length; i++) { const a = k[i - 1]!, b = k[i]!; if (y <= b[0]) return a[1] + ((b[1] - a[1]) * (y - a[0])) / (b[0] - a[0]); } return k[k.length - 1]![1]; }
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+/** 0 bis 1 über die Breite `e` um den Rand, innen positiv */ const edge = (d: number, e = 0.007) => clamp01(d / e + 0.5);
+/** Haarige Kante: Der Rand springt in Büscheln vor und zurück, m */
+const jag = (x: number, y: number, z: number, k: number) => ((noise3(x * 95 + 3, y * 60, z * 95) - 0.5) * 1.3 + (noise3(x * 230 + 7, y * 130, z * 230) - 0.5) * 0.7) * k;
+/** Stützstellen [a, b] nach a geordnet */
+function along(k: readonly (readonly [number, number])[], a: number): number { if (a <= k[0]![0]) return k[0]![1]; for (let i = 1; i < k.length; i++) { const p = k[i - 1]!, q = k[i]!; if (a <= q[0]) return p[1] + ((q[1] - p[1]) * (a - p[0])) / (q[0] - p[0]); } return k[k.length - 1]![1]; }
+/** Abstand zum Rand eines Ellipsoids, innen positiv, m */
+const blob = (x: number, y: number, z: number, c: readonly [number, number, number], r: readonly [number, number, number]) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2]; return (1 - Math.hypot(a, b, d)) * Math.min(...r); };
 
+// ---------------------------------------------------------------- Kuschel
+/** Vereinigung zweier Flächen mit ausgerundeter Kehle über die Breite `k` */
+const join = (a: number, b: number, k: number) => { const h = clamp01(0.5 + (0.5 * (a - b)) / k); return b + (a - b) * h + k * h * (1 - h); };
+/** Abstand zum Rand eines Keils in der Seitenansicht: von (z0, y0) mit halber Breite `w` spitz nach (z1, y1), innen positiv, m */
+function wedge(z: number, y: number, z0: number, y0: number, w: number, z1: number, y1: number): number { const dz = z1 - z0, dy = y1 - y0, l = Math.hypot(dz, dy), t = ((z - z0) * dz + (y - y0) * dy) / (l * l), off = Math.abs((z - z0) * dy - (y - y0) * dz) / l; return Math.min(w * (1 - Math.max(0, t)) - off, (t + 0.35) * l, (1 - t) * l); }
+/** Halbe Breite des Latzes nach der Höhe: oben unter dem Kiefer breit, zur Brust hin spitz */
+const BIB = [[0.168, 0], [0.18, 0.009], [0.2, 0.0185], [0.22, 0.026], [0.24, 0.031], [0.262, 0.034], [0.29, 0.036]] as const;
+/** Schwarzes Gesicht; weiß ist nur das linke Schnurrkissen. Dazu der Latz, der links hinter der Wange spitz hochzieht, ein kleiner Fleck tiefer auf der Brust und die Pfoten */
+export const kuschelCoat: Coat = (x, y, z) => {
+  const j = jag(x, y, z, 0.0026), leg = y < 0.12;
+  if (leg) return z > 0.08 ? edge(0.03 - y + j * 1.4) : z < 0.02 && z > -0.14 && Math.abs(x) > 0.012 ? edge(0.056 - y + j * 2) : 0;
+  const pad = Math.min(blob(x, y, z, [0.0128, 0.2985, 0.2475], [0.0145, 0.0106, 0.0185]), x - 0.0028);
+  const front = z - along([[0.16, 0.1], [0.2, 0.128], [0.24, 0.142], [0.262, 0.15], [0.29, 0.16]], y), under = along([[0.12, 0.262], [0.17, 0.262], [0.19, 0.27], [0.22, 0.274], [0.24, 0.274]], z) - y, bib = Math.min(along(BIB, y) - Math.abs(x + 0.001), front, under);
+  const cheek = Math.abs(x) < 0.012 ? -0.01 : x > 0 ? wedge(z, y, 0.184, 0.258, 0.019, 0.168, 0.316) : wedge(z, y, 0.184, 0.254, 0.016, 0.176, 0.29);
+  const spot = blob(x, y, z, [0.002, 0.152, 0.14], [0.009, 0.0072, 0.03]);
+  return Math.max(edge(pad + j * 0.35, 0.0045), edge(join(bib, cheek, 0.008) + j), edge(spot + j * 1.4));
+};
+
+// ---------------------------------------------------------------- Gizmo
 type Outline = readonly (readonly [number, number])[];
-/** Kopfpunkt auf der Gesichtskarte: Winkel um die Nasenachse (Bogenmaß), nach links (+u) und oben (+v) abgetragen. Darin sind die Umrisse der Flecken gemessen. */
-function chart(x: number, y: number, z: number): [number, number, number] { const h = y + 0.005, side = Math.hypot(x, h) || 1e-9, a = Math.atan2(side, z); return [(x / side) * a, (h / side) * a, a]; }
 /** Abstand zum Rand eines Umrisses, innen positiv */
 function within(o: Outline, u: number, v: number): number {
   let near = Infinity, inside = false;
   for (let i = 0, j = o.length - 1; i < o.length; j = i++) {
-    const [ax, ay] = o[j]!, [bx, by] = o[i]!, dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy)));
-    near = Math.min(near, Math.hypot(u - ax - dx * t, v - ay - dy * t)); if (ay > v !== by > v && u < ((bx - ax) * (v - ay)) / (by - ay) + ax) inside = !inside;
+    const [ax, ay] = o[j]!, [bx, by] = o[i]!, dx = bx - ax, dy = by - ay, t = clamp01(((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy || 1)); near = Math.min(near, Math.hypot(u - ax - dx * t, v - ay - dy * t));
+    if (ay > v !== by > v && u < ax + (dx * (v - ay)) / dy) inside = !inside;
   }
   return inside ? near : -near;
 }
-/** Feine Haarspitzen am Rand eines Flecks, längs zum Strich vom Maul weg */
+/** Maß der Gesichtskarte: Augenabstand und Augenhöhe, m */ const GAUGE = 0.045, EYES = 0.2935;
+/** Gesichtskarte in Augenabständen von der Mitte zwischen den Augen: zur Seite (um die Wange herum weitergezählt) und nach oben */
+function chart(x: number, y: number, z: number): [number, number] { return [(x + Math.sign(x) * 0.8 * Math.max(0, 0.2 - z)) / GAUGE, (y - EYES) / GAUGE]; }
+/** Büschel, die von der Nase weg strahlen */
 const wisp = (u: number, v: number, k: number) => { const a = Math.atan2(v, u), r = Math.hypot(u, v); return (noise3(a * 16 + 5, r * 5, 3) - 0.5) * k + (noise3(a * 41, r * 9, 8) - 0.5) * k * 0.5; };
-
-// ---------------------------------------------------------------- Kuschel
-/** Halbe Breite des Latzes: oben bis an beide Kieferwinkel, unten spitz */
-const BIB = [[0.139, 0], [0.152, 0.0085], [0.168, 0.0175], [0.184, 0.0265], [0.202, 0.034], [0.22, 0.038], [0.236, 0.04], [0.265, 0.041]] as const;
-export const PAD_TOP = [[0.0215, -0.0275], [0.024, -0.0215], [0.027, -0.0165], [0.0305, -0.0118], [0.0345, -0.0086], [0.0385, -0.0076], [0.0425, -0.0076], [0.0465, -0.009], [0.0505, -0.012]] as const; const PAD_LIP = [[0.0215, -0.0235], [0.0255, -0.0256], [0.03, -0.0285], [0.04, -0.03]] as const, PAD_NOSE = [[-0.024, 0.0022], [-0.0175, 0.0044], [-0.0125, 0.0063], [-0.0076, 0.0086]] as const;
-/** Weißes Schnurrkissen und Kehle auf der Gesichtskarte */
-const PAD: Outline = [[0.125, -0.27], [0.125, -0.358], [0.135, -0.44], [0.15, -0.5], [0.22, -0.545], [0.33, -0.53], [0.42, -0.47], [0.54, -0.425], [0.62, -0.39], [0.6, -0.36], [0.532, -0.285], [0.358, -0.174], [0.25, -0.158], [0.184, -0.156], [0.12, -0.2]];
-const THROAT: Outline = [[-1.5, -1.8], [-1.3, -1.12], [-1.08, -0.93], [-0.84, -0.95], [-0.6, -1.06], [-0.42, -1.23], [-0.19, -1.3], [0.06, -1.32], [0.31, -1.25], [0.46, -1.13], [0.64, -1.02], [0.82, -0.95], [0.97, -0.96], [1.15, -0.88], [1.36, -0.75], [1.52, -0.55], [1.6, -0.34], [1.66, -0.1], [1.7, 0.1], [1.75, 0.05], [1.77, -0.2], [1.75, -0.5], [1.68, -0.73], [1.52, -0.89], [1.38, -1.04], [1.28, -1.24], [1.05, -1.42], [1.3, -1.8]];
-export const KUSCHEL: CatCoat = {
-  // Schwarzes Gesicht; weiß ist nur das linke Schnurrkissen. Eine schwarze Linie am Mundwinkel trennt es von der Kehle, deren Weiß links bis hinter die Wange hochzieht
-  head(x, y, z) {
-    const [u, v, a] = chart(x, y, z), pad = z > 0.0185 ? step(0.11, within(PAD, u, v) + wisp(u - 0.1, v + 0.3, 0.03)) : 0, throat = step(0.22, within(THROAT, u, v) + wisp(u, v, 0.07));
-    const nape = step(0.004, -0.05 - y + (x > 0 ? 0.2 : 0.05) * Math.max(0, 0.006 - z) + jag(x, y, z, 0.006)), back = step(0.2, a - 1.75); return Math.max(pad, throat * (1 - back) + nape * back);
-  },
-  body(x, y, z) {
-    const j = jag(x, y, z, 0.005), left = x > 0 ? Math.min(1, Math.max(0, (y - 0.195) / 0.03)) : 0, front = step(0.018, z - (y < 0.222 ? 0.107 - Math.max(0, 0.19 - y) * 0.3 : 0.107 + (y - 0.222) * 0.4) + (0.011 + clamp01((y - 0.225) / 0.03) * 0.016) * left + j), bib = step(0.015, along(BIB, y) + 0.004 * left - Math.abs(x + 0.002) + j) * step(0.01, y - 0.138) * step(0.014, 0.231 + 0.45 * Math.max(0, Math.abs(x) - 0.018) * (x > 0 ? 3.4 : 1) - y + j * 0.5); // links reicht er weiter um den Hals
-    const spot = step(0.35, 1 - ((x - 0.001) / 0.013) ** 2 - ((y - 0.146) / 0.0125) ** 2 + jag(x, y, z, 0.7)) * step(0.012, z - 0.108); // kleiner Fleck tiefer auf der Brust
-    const groin = step(0.4, 1 - ((Math.abs(x) - 0.022) / 0.016) ** 2 - ((z + 0.085) / 0.028) ** 2 + jag(x, y, z, 1)) * step(0.01, 0.182 - y); return Math.max(bib * front, spot, groin * 0.9);
-  },
-  front: (x, y, z) => step(0.005, 0.0195 - y + jag(x, y, z, 0.01)), // nur die Pfoten
-  back: (x, y, z) => step(0.006, 0.022 - y + jag(x, y, z, 0.012)), // hinten bis knapp über die Zehen
-  padL: () => 0, padR: () => 0, chin: () => 0,
-};
-
-// ---------------------------------------------------------------- Gizmo
-/** Dunkle Maske auf der Gesichtskarte: rechts über das Auge bis auf die Wange, in der Mitte zwei weiße Zacken der Blesse, links nur bis unter das Auge */
-const MASK: Outline = [[-2.35, 2.35], [-2.35, -1.7], [-1.42, -1.22], [-1.12, -1], [-1.17, -0.86], [-1.26, -0.72], [-1.42, -0.66], [-1.36, -0.54], [-1.12, -0.46], [-0.955, -0.44], [-0.762, -0.44], [-0.661, -0.36], [-0.542, -0.32], [-0.294, -0.19], [-0.195, -0.08], [-0.147, 0.174], [-0.028, 0.413], [0.009, 0.569], [0.06, 0.7], [0.092, 0.62], [0.105, 0.51], [0.13, 0.49], [0.165, 0.57], [0.205, 0.65], [0.25, 0.56], [0.34, 0.535], [0.44, 0.52], [0.5, 0.44], [0.52, 0.3], [0.56, 0.2], [0.744, 0.06], [0.826, 0.015], [0.95, 0.03], [1.083, -0.04], [1.2, -0.04], [1.3, -0.07], [1.285, -0.147], [1.267, -0.25], [1.33, -0.38], [1.45, -0.5], [1.6, -0.62], [2.35, -0.9], [2.35, 2.35]];
-/** Hinterbeine in Ruhelage: Abstand vom Schienbein nach hinten zur Wade (+) oder nach vorn (−), m */
-const calf = (y: number, z: number) => (y - 0.145) * 0.721 - (z + 0.074) * 0.693;
-/** Weiße Fahne, die links hinten am Schenkel hochzieht; dahinter ist das Hinterteil wieder dunkel */
-const plume = (x: number, y: number, z: number, j: number) => (x > 0.02 ? step(0.012, 0.024 - Math.max(0, y - 0.15) * 0.26 - Math.abs(z + 0.118 + (y - 0.15) * 0.36) + j * 1.5) * step(0.022, 0.2 - y + j * 2.6) * step(0.012, y - 0.13) : 0);
+/**
+ * Dunkle Maske, an den Augen ausgemessen. Rechts: ums ganze Auge bis tief neben den Nasenrücken, unten fast waagerecht hinaus bis über die Wange.
+ * In der Mitte die Blesse mit einem langen Zacken und, durch eine tiefe Kerbe getrennt, einem kurzen links davon. Links endet sie am inneren Augenwinkel, das Dunkle reicht nur außen bis knapp unters Auge.
+ */
+const MASK: Outline = [[-4, 4], [-4, -1.5], [-1.89, -1.12], [-1.26, -1.06], [-1.28, -0.93], [-1.37, -0.73], [-1.52, -0.63], [-1.46, -0.55], [-1.2, -0.5], [-1, -0.47], [-0.75, -0.43], [-0.55, -0.39], [-0.38, -0.36], [-0.29, -0.3], [-0.24, -0.18], [-0.2, -0.02], [-0.15, 0.1], [-0.09, 0.25], [-0.05, 0.42], [0, 0.58], [0.05, 0.74], [0.08, 0.58], [0.1, 0.44], [0.125, 0.34], [0.16, 0.42], [0.22, 0.54], [0.26, 0.42], [0.3, 0.32], [0.33, 0.2], [0.37, 0.12], [0.5, 0.05], [0.69, -0.08], [0.78, -0.16], [0.9, -0.14], [1.1, -0.13], [1.3, -0.15], [1.4, -0.18], [1.37, -0.29], [1.43, -0.37], [1.59, -0.6], [1.88, -0.77], [4, -1], [4, 4]];
+/** Gesicht: die Maske, über dem linken Auge ein Hauch weißer Haare und ein dunkler Fleck an der Unterlippe, links der Mitte */
+function gizmoFace(x: number, y: number, z: number): number {
+  const [u, v] = chart(x, y, z), out = 1 - edge(within(MASK, u, v) + wisp(u - 0.05, v + 0.3, 0.05), 0.15), veil = 0.4 * clamp01(1.6 * (1 - Math.hypot((u - 0.46) / 0.24, (v - 0.27) / 0.15)));
+  const dx = x - 0.0066, dy = y - 0.2578, smudge = z > 0.22 ? edge((1 - Math.hypot((dx * 0.86 - dy * 0.5) / 0.0058, (dx * 0.5 + dy * 0.86) / 0.0024)) * 0.0024, 0.003) : 0;
+  return Math.max(out, veil) * (1 - 0.9 * smudge);
+}
+/** Rosa Haut, die durchs weiße Fell schimmert, 0..1: auf dem Nasenrücken über dem Spiegel und ein wenig am inneren Winkel des linken Auges */
+export function gizmoFlush(x: number, y: number, z: number): number {
+  if (z < 0.215) return 0; const [u, v] = chart(x, y, z), bridge = Math.exp(-((u / 0.19) ** 4)) * clamp01((v + 0.52) / 0.14) * clamp01((-0.02 - v) / 0.36), tear = 0.45 * Math.exp(-(((u - 0.29) / 0.07) ** 2) - ((v + 0.16) / 0.08) ** 2); return Math.max(bridge, tear);
+}
 /** Größere Büschel als am Rumpf, sonst sprenkelt der Rand an den dünnen Beinen */
 const tuft = (x: number, y: number, z: number, k: number) => (noise3(x * 40 + 11, y * 42, z * 42) - 0.5) * k;
-export const GIZMO: CatCoat = {
-  head(x, y, z) {
-    const [u, v, a] = chart(x, y, z), dark = step(0.17, within(MASK, u, v) + wisp(u - 0.05, v + 0.2, 0.05));
-    const nape = 1 - step(0.005, (x > 0 ? -0.025 + 0.6 * Math.min(0.014, 0.004 - z) : -0.033 - 0.3 * Math.min(0.03, 0.004 - z)) - y + jag(x, y, z, 0.007)), back = step(0.25, a - 1.7); return 1 - (dark * (1 - back) + nape * back); // Hinterkopf dunkel, Kehle weiß
-  },
-  body(x, y, z) {
-    const j = jag(x, y, z, 0.009), neck = Math.max(0, y - 0.24), side = Math.abs(x), chest = step(0.022, z - (x < 0 ? 0.13 : 0.126) - neck * (x < 0 ? 0.15 : 0.4) + j - Math.max(0, side - 0.03) * (x < 0 ? 0.6 : 0.25));
-    // Dunkler Zipfel: rechts breit am Hals, vorn bleibt die Brust weiß, links schmaler
-    const lap = x < 0 ? step(0.3, 1 - ((x + 0.075) / 0.036) ** 2 - ((y - 0.232) / 0.056) ** 2 + j * 14) * step(0.02, 0.112 - z + j) : step(0.3, 1 - ((x - 0.07) / 0.03) ** 2 - ((y - 0.25) / 0.05) ** 2 + j * 14); const belly = step(0.02, 0.148 - y + j - Math.max(0, side - 0.03) * 1.6); const flank = x < 0.004 ? step(0.3, 1 - ((x + 0.045) / 0.036) ** 2 - ((z + 0.028) / 0.026) ** 2 + j * 10) : 0; // rechts greift ein dunkler Fleck auf den Bauch über
-    return Math.max(chest * (1 - lap), belly * (1 - flank), plume(x, y, z, tuft(x, y, z, 0.014)));
-  },
-  // Weiße Vorderbeine, am rechten innen ein dunkler Streifen von der Achsel bis über die Pfote
-  front(x, y, z) { const j = jag(x, y, z, 0.012), up = step(0.012, 0.172 - y + (z - 0.115) * 1.1 + j), patch = x < 0 ? step(0.25, 1 - ((y - 0.092) / 0.05) ** 2 + j * 8) * step(0.004, x + 0.031 + j * 0.3) : 0; return up * (1 - patch); },
-  /**
-   * Links: vom Knie abwärts ganz weiß, dazu die Fahne hinten am Schenkel. Rechts: dunkler Schenkel und dunkle Wade, dazwischen läuft ein weißes Band vom Knie das Schienbein hinab.
-   * Beide Füße sind bis über das Sprunggelenk weiß, die Innenseiten der Schenkel auch.
-   */
-  back(x, y, z) {
-    const j = tuft(x, y, z, 0.014); if (x > 0) return Math.max(step(0.008, 0.147 + Math.max(0, 0.03 - x) * 1.4 - y + j), plume(x, y, z, j));
-    const foot = step(0.007, 0.083 - y + j * 0.7), band = step(0.006, -0.001 - calf(y, z) + j * 0.6) * step(0.008, 0.149 - y + j), groin = step(0.008, x + 0.03 + j * 0.6) * step(0.01, 0.172 - y + j) * step(0.012, y - 0.118 + j); return Math.max(foot, band, groin);
-  },
-  padL: () => 1, padR: () => 1, chin: (x, y, z) => 1 - step(0.9, 1 - ((x - 0.0042) / 0.0034) ** 2 - ((y + 0.0252) / 0.003) ** 2),
+/** Abstand quer zum Schienbein: hinten an der Wade positiv, vorn negativ, m */
+const calf = (y: number, z: number) => (y - 0.095) * 0.863 - (z + 0.072) * 0.504;
+/** Vorderbeine weiß bis über den Ellbogen, am rechten innen ein dunkler Streifen über der Pfote */
+function gizmoFront(x: number, y: number, z: number, j: number): number {
+  const streak = x < 0 ? edge(Math.min(0.027 - Math.abs(y - 0.062), x + 0.0285 - Math.max(0, y - 0.06) * 0.4) + j * 0.5, 0.006) : 0; return edge(0.142 - y + (z - 0.13) * 1.1 + j) * (1 - streak);
+}
+/**
+ * Hinterbeine. Links: vom Knie abwärts ganz weiß, dazu eine weiße Fahne hinten am Schenkel. Rechts: dunkler Schenkel und dunkle Wade, dazwischen läuft ein weißes Band vom Knie das Schienbein hinab.
+ * Beide Füße sind bis über das Sprunggelenk weiß, die Innenseiten der Schenkel auch.
+ */
+function gizmoBack(x: number, y: number, z: number): number {
+  const j = tuft(x, y, z, 0.014), inner = Math.max(0, 0.034 - Math.abs(x));
+  if (x > 0) { const plume = x > 0.02 ? edge(Math.min(0.02 - Math.max(0, y - 0.125) * 0.2 - Math.abs(z + 0.119 + (y - 0.12) * 0.3), 0.168 - y) + j, 0.009) : 0; return Math.max(edge(0.113 + inner * 1.4 - y + j), plume); }
+  const foot = edge(0.074 - y + j * 0.7), band = edge(Math.min(-0.002 - calf(y, z), 0.118 - y) + j * 0.6), groin = edge(Math.min(x + 0.034, 0.142 - y, y - 0.09) + j * 0.6); return Math.max(foot, band, groin);
+}
+/** Vorn weiß: Kehle, Brust und Bauch; dunkle Zipfel reichen am Hals nach vorn, rechts breit, links schmaler, und rechts greift ein dunkler Fleck auf den Bauch über */
+const FRONT_R = [[0.1, 0.125], [0.15, 0.142], [0.19, 0.152], [0.225, 0.172], [0.25, 0.176], [0.29, 0.2]] as const, FRONT_L = [[0.1, 0.12], [0.15, 0.134], [0.19, 0.14], [0.225, 0.146], [0.25, 0.152], [0.29, 0.18]] as const;
+function gizmoTrunk(x: number, y: number, z: number): number {
+  const j = jag(x, y, z, 0.009), side = Math.abs(x), chest = edge(z - along(x < 0 ? FRONT_R : FRONT_L, y) + j, 0.009), belly = edge(0.122 - y - Math.max(0, side - 0.03) * 1.3 + j, 0.009) * edge(z + 0.09, 0.03), flank = x < 0.004 ? edge(blob(x, y, z, [-0.05, 0.1, -0.02], [0.034, 0.05, 0.024]) + j) : 0;
+  return Math.max(chest, belly * (1 - flank));
+}
+export const gizmoCoat: Coat = (x, y, z) => {
+  if (z < -0.13 && Math.abs(x) < 0.018) return 0; // Schwanz
+  const head = clamp01((z - 0.152 + (y - 0.27) * 0.45) / 0.016), j = jag(x, y, z, 0.009), body = z > 0.06 ? Math.max(gizmoTrunk(x, y, z), y < 0.165 ? gizmoFront(x, y, z, j) : 0) : z < -0.01 ? Math.max(gizmoTrunk(x, y, z), gizmoBack(x, y, z)) : gizmoTrunk(x, y, z);
+  const leg = y < 0.092 && z > 0.06 ? gizmoFront(x, y, z, j) : body; return head > 0 && y > 0.2 && (z > 0.17 || y < 0.3) ? leg + (gizmoFace(x, y, z) - leg) * head : leg;
 };

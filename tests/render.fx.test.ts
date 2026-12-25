@@ -7,6 +7,8 @@ import type { Actor, Zone } from '../src/contracts/sim';
 import { hasShotLook } from '../src/render/fx/projectiles';
 import { hasZoneLook } from '../src/render/fx/zonesLooks';
 import { Steps } from '../src/render/fx/recipes/steps';
+import { GROUND } from '../src/contracts/ids';
+import { onStep } from '../src/render/fx/recipes/moments';
 import * as THREE from 'three';
 import { FxPool } from '../src/render/fx/pool';
 import { createZones } from '../src/render/fx/zones';
@@ -106,6 +108,22 @@ describe('Überlagerte Schutzkuppeln', () => {
     const t = stage(); t.add(1, 3); t.frame(60); expect(t.over()).toEqual([0]); const big = t.add(2, 6); t.frame(); expect(t.frame(90)).toBeLessThan(0.12); expect(t.over()[0]).toBeCloseTo(0.75, 1); t.state.zones.splice(t.state.zones.indexOf(big), 1); expect(t.frame(25)).toBeLessThan(0.12); t.frame(90); expect(t.over()[0]).toBeCloseTo(0, 1);
   });
   it('gilt nur, wenn die Mitte in der größeren Kuppel liegt', () => { const t = stage(); t.add(1, 3, 7); t.add(2, 6); t.frame(30); expect(t.over()).toEqual([0, 0]); const s = stage(); s.add(1, 3, 5); s.add(2, 6); s.frame(30); expect(s.over()[0]).toBeCloseTo(0.75); expect(s.over()[1]).toBe(0); });
+});
+describe('Schritte im Flachwasser', () => {
+  /** Eine Zelle Flachwasser; die Uferkarte sagt, ob die gezeichnete Uferlinie schon dahinter liegt */
+  const walk = (shore: number) => {
+    const u = createWorldUniforms(), map = new THREE.DataTexture(new Uint8Array([0, shore, 0, 0]), 1, 1), rings: { wave?: boolean }[] = [], drops: unknown[] = []; u.uEdgeMap.value = map;
+    const k = { ctx: { u, shake() {} }, decal: (d: { wave?: boolean }) => rings.push(d), emit: (e: unknown) => drops.push(e) }, hero = { kind: 'player', defId: 'guardian', x: 0.5, z: 0.5, scale: 1, facing: 0 };
+    onStep({ k, s: { map: { w: 1, h: 1, ground: [GROUND.shallow] } } } as never, hero as never); return { rings, drops };
+  };
+  it('der Wellenring ist als Welle gekennzeichnet und endet damit am Ufer', () => { const { rings } = walk(200); expect(rings).toHaveLength(1); expect(rings[0]!.wave).toBe(true); });
+  it('Spritzer gibt es nur, wo das Wasser auch gezeichnet ist', () => { expect(walk(200).drops).toHaveLength(1); expect(walk(100).drops).toHaveLength(0); });
+  it('der Boden und die Welle lesen dieselbe Uferlinie', () => {
+    const line = (f: string, re: RegExp) => { const m = readFileSync(f, 'utf8').match(re); expect(m, f).toBeTruthy(); return m!.slice(1); };
+    expect(line('src/render/fx/decals.ts', /uMapInv\)\.g-\.5\)\*8\.\+(\.\d+)\+\(texture2D\(uDetail,p\*(\.\d+)\+\.3\)\.a-\.5\)\*(\.\d+)\+\(texture2D\(uDetail,p\*(\.\d+)\)\.r-\.5\)\*(\.\d+)/)).toEqual(['.08', '.087', '.9', '.31', '.2']);
+    expect(line('src/render/environment/ground.ts', /wq=wd\+(\.\d+)\+\(nB\.a-\.5\)\*(\.\d+)\+\(nC\.r-\.5\)\*(\.\d+)/)).toEqual(['.08', '.9', '.2']);
+    expect(line('src/render/environment/ground.ts', /nB=texture2D\(uDetail,P\*(\.\d+)\+\.3\), nC=texture2D\(uDetail,P\*(\.\d+)\)/)).toEqual(['.087', '.31']);
+  });
 });
 describe('Platzfarben', () => {
   it('Bodenringe tragen dieselben Farben wie die Gruppenanzeige, der eigene Held zählt nicht mit', () => {

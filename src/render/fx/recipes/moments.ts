@@ -7,7 +7,7 @@ import { foeRise } from './etappenFoes';
 import { smithPhase } from './chain';
 import { bossDown, bossIntro, bossPhase, bossStagger } from './bossesA';
 import { ELEM, MATTER, TINT } from '../palette';
-import { SPR } from '../types';
+import { SPR, type FxCtx } from '../types';
 import { chips, dust, embers, erupt, mark, motes, nova } from './elements';
 import { FROST_FOES, SNOW, SNOW_LO, clods, powder, splinters } from './frost';
 import { eclipse, vanish } from './named';
@@ -26,13 +26,18 @@ export function onDodge(st: Stage, a: Actor) {
   if (shade) st.repeat(3, 0.07, () => { const b = st.actor(a.id); if (b) k.emit({ sprite: SPR.ash, n: 4, x: b.x, y: 0.9, z: b.z, r: 0.35, up: [0.1, 0.7], life: [0.3, 0.5], size: [0.5, 0.9], color: '#2a0d4c', color2: TINT.ink }); });
   st.later(0.3, () => { const b = st.actor(a.id); if (b) dust(k, b.x + Math.sin(d) * 0.3, b.z + Math.cos(d) * 0.3, 0.35, 6, 0.55, TINT.dust, d, 0.8); });
 }
+/** Abstand zum gezeichneten Ufer in Metern, > 0 im Flachwasser: Das Bodenfeld ist kantig, die Uferlinie rund. Quelle ist die Uferkarte des Bodens (ground.ts) */
+function depthAt(ctx: FxCtx, x: number, z: number): number {
+  const map = ctx.u.uEdgeMap.value?.image as { data: Uint8Array; width: number; height: number } | undefined; if (!map?.data) return 1;
+  const cx = Math.min(map.width - 1, Math.max(0, Math.floor(x))), cz = Math.min(map.height - 1, Math.max(0, Math.floor(z))); return (map.data[(cz * map.width + cx) * 4 + 1]! / 255 - 0.5) * 8;
+}
 /** Schwebt der Gegner? Dann weder Staub noch Tritt */
 const FLOATS = /oracle|heart|soul|wisp|acolyte|eater|spirit|shade_|ghost|eye/;
 /** Schritt: nur ein Tupfer passend zum Untergrund */
 export function onStep(st: Stage, a: Actor) {
   const k = st.k, m = st.s?.map; if (!m || (a.kind !== 'player' && Math.random() < 0.6)) return; const g = m.ground[Math.floor(a.z) * m.w + Math.floor(a.x)], x = a.x, z = a.z, big = a.scale > 1.5;
   if (FLOATS.test(a.defId) && a.kind !== 'player') return; if (big) { dust(k, x, z, 0.42 * a.scale, 7, 0.5 * Math.sqrt(a.scale)); if (a.scale > 2) { chips(k, x, z, 0.5 * a.scale, 3, 2.4); k.decal({ sprite: SPR.splat, x, z, r: 0.42 * a.scale, color: TINT.ink, life: 1, alpha: 0.3, from: 0.8 }); k.ctx.shake(x, z, 0.06); } } const puff = (color: string, size = 0.42) => k.emit({ /* flach an der Ferse, verdeckt die Figur nicht */ keep: true, sprite: SPR.smoke, n: 1, x: x - Math.sin(a.facing) * 0.4, y: 0.14, z: z - Math.cos(a.facing) * 0.4, r: 0.12, dir: a.facing + Math.PI, spread: 0.7, speed: [0.5, 1.1], up: [0.2, 0.5], drag: 2, life: [0.4, 0.55], size, grow: 1.7, color, color2: color, alpha: 0.95 });
-  if (g === GROUND.shallow) { k.decal({ sprite: SPR.ring, x, z, r: 0.8, color: TINT.water, life: 0.55, alpha: 0.9 }); k.emit({ sprite: SPR.splat, n: 2, x, y: 0.1, z, speed: [0.5, 1.4], up: [1, 2.2], gravity: 11, life: 0.35, size: [0.08, 0.16], color: TINT.water, hdr: 1.2 }); }
+  if (g === GROUND.shallow) { k.decal({ sprite: SPR.ring, x, z, r: 0.8, color: TINT.water, life: 0.55, alpha: 0.9, wave: true }); if (depthAt(k.ctx, x, z) > 0) k.emit({ sprite: SPR.splat, n: 2, x, y: 0.1, z, speed: [0.5, 1.4], up: [1, 2.2], gravity: 11, life: 0.35, size: [0.08, 0.16], color: TINT.water, hdr: 1.2 }); }
   else if (g === GROUND.snow) { /* Tritt im Schnee: eine Kuhle mit blauem Schatten, ein wenig Pulver */ puff(SNOW, 0.36); const q = Math.floor(x * 2 + z * 3) % 2 ? 0.14 : -0.14; k.decal({ sprite: SPR.splat, x: x + Math.cos(a.facing) * q, z: z - Math.sin(a.facing) * q, r: 0.24 * Math.sqrt(a.scale), color: SNOW_LO, life: 2.2, alpha: 0.6, from: 0.9 }); }
   else if (g === GROUND.ice) k.emit({ sprite: SPR.shard, n: 1, x, y: 0.08, z, speed: [0.4, 1], up: [0.6, 1.3], gravity: 9, life: 0.35, size: [0.07, 0.13], color: '#dff2ff', color2: SNOW_LO, spin: 4 });
   else if (g === GROUND.path || g === GROUND.dirt || g === GROUND.field) puff('#f2e6c8'); else if (g === GROUND.ash) puff('#a8a09a', 0.48); else if (g === GROUND.ember) { puff('#94847c'); k.emit({ sprite: SPR.streak, n: 1, x, y: 0.1, z, up: [1, 2], life: 0.4, size: 0.16, stretch: 1, color: '#ff9a40', hdr: 2.4 }); }
