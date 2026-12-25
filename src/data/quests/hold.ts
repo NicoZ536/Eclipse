@@ -26,6 +26,7 @@ const FIRE: QuestKeep = {
 };
 /** Was hier gehalten wird: das Feuer oder das, was der Auftragstext nennt */
 const keepOf = (w: World): QuestKeep => textOf(w)?.keep ?? FIRE;
+const wavesOf = (w: World) => keepOf(w).waves ?? WAVES;
 const look = (w: World) => { const k = keepOf(w); return { def: k.fire ? ('ward_fire' as const) : ('ward_site' as const), name: k.name, hp: 3.2, prompt: k.retry, fell: k.fell, lost: k.lost }; };
 const spark = (w: World, at: { x: number; z: number }, r: number) => (keepOf(w).fire ? fx(w, at, 'ignition', 'fire', r) : fx(w, at, 'seal_break', 'arcane', r));
 
@@ -47,7 +48,7 @@ addQuest('hold', {
     const bowl = markThing(w, 2), pile = w.state.interactables.find((i) => i.id === m.pile); if (bowl) { bowl.state = a || m.won ? 2 : 0; bowl.prompt = ''; if (!!bowl.data.out !== !a) bowl.data.out = !a; /* erloschen, nicht versiegelt */ } if (pile) pile.prompt = a && m.wood >= 1 ? `${keepOf(w).feed} (${m.wood})` : '';
     if (keepOf(w).portal) gate(w, !!a || m.won, m.won, r.id);
     // Die letzte Welle hält nicht ewig durch: Wer dann noch steht, gibt auf.
-    if (m.wave === WAVES && !m.won && (m.last += dt) > LAST) banish(w, w.state.actors.filter((e) => e.team === 'foes' && e.mem.roomId === r.id).map((e) => e.id), 'fire');
+    if (m.wave === wavesOf(w) && !m.won && (m.last += dt) > LAST) banish(w, w.state.actors.filter((e) => e.team === 'foes' && e.mem.roomId === r.id).map((e) => e.id), 'fire');
     if (m.won) { if (a) a.radius = 0.2; /* niemand bleibt daran hängen */ w.state.interactables = w.state.interactables.filter((i) => i.id !== m.help && i.id !== m.pile); everyone(w, (p) => giveXp(w, p.id, 90)); finishQuest(w, r, r.id); }
   },
   aim(w) {
@@ -57,7 +58,7 @@ addQuest('hold', {
       if (open.length) return here !== undefined ? { text, at: q.marks[here] } : { text, rooms: open.map((n) => rooms[n]!.id) }; return w.mem.here === rooms[2]!.id ? { text: keepOf(w).start, at: i } : { text: keepOf(w).bring, rooms: [rooms[2]!.id] };
     }
     const help = m.help && w.state.interactables.find((o) => o.id === m.help); if (help) return { text: keepOf(w).again, at: help };
-    return { text: `${textOf(w)?.then ?? 'Haltet das Feuer am Brennen'} · Welle ${m.wave} von ${WAVES} · ${keepOf(w).short} ${Math.round((q.guard?.share ?? 1) * 100)} %`, at: w.state.time < m.until && m.from[0] ? m.from[0] : q.marks[2] };
+    return { text: `${textOf(w)?.then ?? 'Haltet das Feuer am Brennen'} · Welle ${m.wave} von ${wavesOf(w)} · ${keepOf(w).short} ${Math.round((q.guard?.share ?? 1) * 100)} %`, at: w.state.time < m.until && m.from[0] ? m.from[0] : q.marks[2] };
   },
 });
 QUEST_USE.hold = {
@@ -68,7 +69,7 @@ QUEST_USE.hold = {
     if (i.data.n < 2) { i.prompt = ''; markDone(w, i.data.n, { boon: keepOf(w).fire ? 'Warm für den Weg' : 'Gut verstaut' }); healOrb(w, i.x, i.z, 0.2); return; }
     i.state = 2; m.lit = true; spark(w, i, 5); m.wood = STOCK; raiseWard(w, m, look(w), i.x, i.z); const r = roomById(w, i.roomId)!, p = w.freeSpot(i.x + 2.4, i.z + 1.8, 0.7); m.ways = entries(w, r);
     m.pile = w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: 0.4, radius: 1, state: 0, prompt: `${keepOf(w).feed} (${m.wood})`, hold: 0.8, roomId: -1, data: { n: -1, look: keepOf(w).stock, pile: true } }).id; next(w, m, 1);
-    const waves = Array.from({ length: WAVES }, (_, k) => crew(w, r.depth, (0.74 + k * 0.045) * (w.players.length > 1 ? 0.88 : 1), k === 3 || k === 5 ? 1 : 0));
+    const waves = Array.from({ length: wavesOf(w) }, (_, k) => crew(w, r.depth, (0.74 + k * 0.045) * (w.players.length > 1 ? 0.88 : 1), k === 3 || k === 5 ? 1 : 0));
     startFight(w, r.id, { kind: 'ambush', waves, onSpawn: (_w, e, k) => { comeFrom(w, m, e, k); lure(e, m, k); }, onWave: (_w, k) => { next(w, m, k); if (k === 4) for (const h of w.players) offerBoons(w, h.id, { title: keepOf(w).boon }); healOrb(w, r.x, r.z, w.players.length > 1 || k % 2 ? 0.25 : 0.1); }, onDone: () => { m.won = true; } });
   },
 };

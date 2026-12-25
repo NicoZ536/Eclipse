@@ -20,8 +20,8 @@ const put = (w: World, a: { x: number; z: number; px: number; pz: number }, to: 
 const slay = (w: World) => { for (const e of w.state.actors) if (e.team === 'foes' && !e.dead) w.damage(null, e, { amount: 1e7, flat: true, element: 'physical' }); };
 
 describe('Aschelande: eigene Abschnitte', () => {
-  it('vierundzwanzig Aufträge, jeder mit Gelände, Räumen und Höhepunkt', () => {
-    expect(IDS.length).toBe(24); for (const s of ASHLANDS) {
+  it('zweiunddreißig Aufträge, jeder mit Gelände, Räumen und Höhepunkt', () => {
+    expect(IDS.length).toBe(32); for (const s of ASHLANDS) {
       const own = ashlands.sections![s.id]!; expect(own, s.id).toBeDefined(); expect(Moments.find(s.id.slice(2)), s.id).toBeDefined(); expect(questText(s.id.slice(2))!.sites).toEqual([s.id]);
     }
   });

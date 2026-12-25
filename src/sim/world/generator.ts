@@ -26,7 +26,8 @@ import { generateSea } from './gen/sea';
 import { DOORS_READY } from '../../data/doors';
 import { questText } from '../../data/chapters';
 import { beatWays, questTrails } from './quests/beatmap';
-import { openView, placeMark, planQuest, questSite } from './quests/map';
+import { dressMark } from './quests/dress';
+import { openView, placeMark, planQuest, questSite, setDress } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
 export const generateLevel = (spec: MapSpec): LevelMap => (spec.regionId === 'hub' ? trim(assemble(spec), { keep: (p) => p.collide > 0 && !p.soft, reach: 0.45 }) : trim(assemble(spec)));
@@ -103,4 +104,4 @@ function draft(spec: MapSpec, region: Exclude<RegionId, 'hub' | 'mistsea'>, atte
     spawn: { x: s.x, z: s.z, facing: exact.atan2(first.x - s.x, first.z - s.z) }, arena: b.slot === 'boss' ? { x: b.x, z: b.z, r: b.r } : null, ...(g.tower ? { tower: g.tower(plan) } : {}),
   };
 }
-setMaker(generateLevel);
+setDress(dressMark); setMaker(generateLevel);

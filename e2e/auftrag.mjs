@@ -1,6 +1,6 @@
 /**
  * Entwicklerwerkzeug: Bilder der Zielorte eines Auftrags im echten Spiel, je Schauplatz und Ziel eines.
- * node e2e/auftrag.mjs <ordner> ash_sled,ash_links [--mark 0] [--sites a_haus] [--size 1280x720] [--used (Ziel schon benutzt)] [--act (Bergen: am Karren; Halten: Verteidigung läuft; Dunkle Stunde: Riss wird geschlossen)]  [--cls guardian] [--raeume (jeder Raum einmal, dazu die Wegmitten)]
+ * node e2e/auftrag.mjs <ordner> ash_sled,ash_links [--mark 0] [--sites a_haus] [--size 1280x720] [--used (Ziel schon benutzt)] [--act (Bergen: am Karren; Halten: Verteidigung läuft; Dunkle Stunde: Riss wird geschlossen)]  [--cls guardian] [--raeume (jeder Raum einmal, dazu die Wegmitten)] [--touch (Handy: 393x760 oder 852x393)]
  * Aufträge aus Etappen: VITE_ETAPPEN=alle davor setzen.
  */
 import { chromium } from '@playwright/test';
@@ -12,7 +12,7 @@ const { questText } = await server.ssrLoadModule('/src/data/chapters/index.ts'),
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
 for (const id of a[1].split(',')) for (const site of opt('sites', questText(id).sites.join(',')).split(',')) {
-  const t = questText(id), page = await browser.newPage({ viewport: { width, height } }); page.on('pageerror', (e) => errors.push(e.message));
+  const t = questText(id), page = await browser.newPage({ viewport: { width, height }, ...(a.includes('--touch') ? { hasTouch: true, isMobile: true } : {}) }); page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?kapitel`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });
   await page.evaluate(([region, quest, cls]) => { const app = window.__app; app.createCharacter('Test', cls); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', region]; for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart']) { app.profile.story.bosses[b] = 'wanderer'; app.profile.story.flags[`boss_${b}`] = 1; } app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [siteOf(site).region, { id, kind: t.kind, step: 'free', stage: 0, level: 1, site, ...(t.foe ? { foe: t.foe } : {}) }, opt('cls', 'guardian')]);
   await page.waitForFunction(() => window.__app.session?.world?.state.run.quest && window.__app.screen === 'game', null, { timeout: 60000 });

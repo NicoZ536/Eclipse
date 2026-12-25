@@ -7,12 +7,12 @@ import { CRANK_PROMPT, MIRROR_STEP, SHADE_LEN } from '../../beam';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
-import { FRONT, around, beyond, mouths } from './frostcrown_scenes';
+import { FRONT, around, beyond, mouths } from './around';
+import { towerOf } from './tower';
 
 const G = GROUND;
 export { FRONT, around };
-/** So weit hinter der Arenamitte steht der Turm, von ihrem Rand gerechnet */ const TOWER = 6;
-export const towerOf = (p: Plan): Pt => { const { x, z, r } = p.boss, d = r + TOWER; return { x: Math.max(4, x + exact.sin(BACK) * d), z: Math.max(4, z + exact.cos(BACK) * d) }; };
+export { towerOf };
 const apart = (a: number, b: number) => Math.abs(wrapAngle(a - b));
 /** Achse der beiden Ausgänge, die sich am ehesten gegenüberliegen */
 export const axis = (x: RoomCtx) => { let best = x.exits[0]!, most = -1; for (const a of x.exits) for (const b of x.exits) { const d = apart(a, b); if (d > most) { most = d; best = a; } } return best; };

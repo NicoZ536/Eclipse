@@ -5,11 +5,11 @@ import type { RegionId } from '../src/contracts/ids';
 import type { CharacterSave, ProfileSave } from '../src/contracts/meta';
 import type { QuestSpec, RunState } from '../src/contracts/sim';
 import { Rng } from '../src/core/rng';
-import { CHAPTERS, questsOf } from '../src/data/chapters';
+import { CHAPTERS, questText, questsOf } from '../src/data/chapters';
 import { ashlands, ashlandsIdle } from '../src/data/story/chapters/ashlands';
 import { citadel, citadelIdle } from '../src/data/story/chapters/citadel';
 import type { ChapterTalks } from '../src/data/story/chapters';
-import { usePace } from '../src/data/pace';
+import { CHAPTER_QUESTS, usePace } from '../src/data/pace';
 import { BOSS_FLAG, gateOpen, type TalkLine } from '../src/data/story/types';
 import { chapterRuns, chapterView, questFlags } from '../src/meta/chapters';
 import { newCharacter, newProfile } from '../src/meta/profile';
@@ -17,6 +17,7 @@ import { applyRunResult } from '../src/meta/run';
 import { repairProfile } from '../src/meta/saving/repair';
 import { Regions } from '../src/sim/registry';
 import { siteOf } from '../src/sim/world/gen/sites';
+import { playedBefore } from './chapters.path';
 
 usePace(true); // die neue Stellung, siehe CHAPTERS_LIVE
 
@@ -30,24 +31,24 @@ describe.each(CASES)('Kapitel %s', (region, talks, idle) => {
   const ch = CHAPTERS[region]!, before = ORDER.slice(0, ORDER.indexOf(region)), boss = Regions.get(region).boss!;
   const hero = () => { const p = newProfile(), c = newCharacter('Test', 'shade'); c.level = 20; p.characters.push(c); p.activeCharacter = c.id; for (const r of before) p.story.bosses[Regions.get(r).boss!] = 'wanderer'; p.story.unlockedRegions = [...before, region]; p.story.chapters = {}; return { p, c }; };
   const book = (p: ProfileSave, c: CharacterSave, q: QuestSpec, complete = true) => { const need = q.kind === 'boss' ? 1 : 3; return applyRunResult(p, c, { regionId: region, difficulty: 'wanderer', seed: 1, time: 700, cleared: [1, 2], secrets: 0, quest: { ...q, need, done: complete ? need : 1, complete, marks: [], what: '' }, ...(q.kind === 'boss' && complete ? { bossDown: true } : {}) } as unknown as RunState, { xp: 50, resources: {}, items: [], kills: 3, damage: 1, healing: 0, downs: 0 }, complete); };
-  const mine = (p: ProfileSave) => questFlags(p).filter((f) => questsOf(ch).some((q) => f.endsWith(`_${q.id}`))), kindOf = (id: string) => questsOf(ch).find((q) => q.id === id)!.kind, mapOf = (q: QuestSpec) => siteOf(q.site)!.map;
+  const mine = (p: ProfileSave) => questFlags(p).filter((f) => questsOf(ch).some((q) => f.endsWith(`_${q.id}`))), kindOf = (id: string) => questText(id)!.kind, mapOf = (q: QuestSpec) => siteOf(q.site)!.map;
 
   it('hat fünf Etappen mit steigendem Level, genug freie Aufträge und mindestens drei Grundrisse', () => {
-    expect(ch.stages).toHaveLength(5); expect(chapterRuns(region)).toBe(26); expect(ch.stages[0]!.level).toBe(Regions.get(region).level); for (let i = 1; i < 5; i++) expect(ch.stages[i]!.level).toBe(ch.stages[i - 1]!.level + 1); expect(ch.bossLevel).toBe(ch.stages[4]!.level + 1);
+    expect(ch.stages).toHaveLength(5); expect(chapterRuns(region)).toBe(CHAPTER_QUESTS[region]!.reduce((a, b) => a + b, 0) + 6); expect(ch.stages[0]!.level).toBe(Regions.get(region).level); for (let i = 1; i < 5; i++) expect(ch.stages[i]!.level).toBe(ch.stages[i - 1]!.level + 1); expect(ch.bossLevel).toBe(ch.stages[4]!.level + 1);
     expect(ch.pool.length).toBeGreaterThanOrEqual(12); expect(new Set(questsOf(ch).filter((q) => !ch.back!.includes(q)).flatMap((q) => q.sites.map((s) => siteOf(s)!.map))).size).toBeGreaterThanOrEqual(3); for (const q of questsOf(ch)) { const own = q.sites[0] === `q_${q.id}`; /* eigener Abschnitt: genau einer, docs/MISSIONEN.md Regel 1 */ expect(q.sites.length, q.id).toBeGreaterThanOrEqual(own ? 1 : 2); expect(new Set(q.sites.map((s) => siteOf(s)!.map)).size, q.id).toBeGreaterThanOrEqual(own ? 1 : 2); for (const s of q.sites) if (ch.back!.includes(q)) expect(before, q.id).toContain(siteOf(s)!.region); else expect(siteOf(s)!.region, q.id).toBe(region); }
     expect(new Set(questsOf(ch).map((q) => q.why)).size).toBe(questsOf(ch).length); expect(new Set(questsOf(ch).map((q) => q.name)).size).toBe(questsOf(ch).length);
   });
   it('kommt immer zum Boss, gleich wie man wählt und wie oft man scheitert; nie zweimal dieselbe Art oder derselbe Grundriss', () => {
     for (let seed = 0; seed < 60; seed++) {
-      const { p, c } = hero(), rng = new Rng(seed + 5), won: QuestSpec[] = []; let wish = 0;
+      const { p, c } = hero(), rng = new Rng(seed + 5); playedBefore(p, region); const won: QuestSpec[] = []; let wish = 0;
       for (let i = 0; i < 60 && !chapterView(p, region)!.done; i++) {
         const v = chapterView(p, region)!, main = v.offers.filter((o) => !o.extra), o = seed ? rng.pick(main) : main[0]!, last = won.at(-1), at = `${seed}.${i}: ${last?.id} ${last?.site} -> ${o.spec.id} ${o.spec.site}`; expect(v.offers.length, at).toBeGreaterThanOrEqual(2);
         if (last && !(seed && i && p.story.chapters![region]!.fails)) { expect(mapOf(o.spec), at).not.toBe(mapOf(last)); if (o.spec.step !== 'boss') expect(o.spec.kind, at).not.toBe(kindOf(last.id)); }
         if (seed % 3 === 2 && o.spec.step !== 'free' && rng.chance(0.4)) { book(p, c, o.spec, false); continue; }
         if (o.wish) wish++; book(p, c, o.spec); won.push(o.spec);
       }
-      expect(chapterView(p, region)!.done, `${seed}`).toBe(true); expect(won, `${seed}`).toHaveLength(26); expect(p.story.bosses[boss]).toBe('wanderer'); expect(won.filter((q) => q.step === 'story').map((q) => q.id)).toEqual(ch.stages.map((s) => s.story.id)); expect(wish, `${seed}`).toBeLessThanOrEqual(1);
-      if (seed % 3 !== 2) expect(soonAgain(won), `${seed}`).toEqual([]); if (!seed) { expect(new Set(won.map((q) => q.id)).size, 'das erste Angebot ist neu, höchstens ein Auftrag kommt wieder').toBeGreaterThanOrEqual(25); expect(wish).toBe(1); }
+      expect(chapterView(p, region)!.done, `${seed}`).toBe(true); expect(won, `${seed}`).toHaveLength(chapterRuns(region)); expect(p.story.bosses[boss]).toBe('wanderer'); expect(won.filter((q) => q.step === 'story').map((q) => q.id)).toEqual(ch.stages.map((s) => s.story.id)); expect(wish, `${seed}`).toBeLessThanOrEqual(1);
+      if (seed % 3 !== 2) expect(soonAgain(won), `${seed}`).toEqual([]); if (!seed) { expect(new Set(won.map((q) => q.id)).size, 'das erste Angebot ist immer neu').toBe(won.length); expect(wish).toBe(1); }
     }
   });
   it('merkt sich den erfüllten Wunsch, auch nach dem Laden, und bietet ihn nie wieder an', () => {

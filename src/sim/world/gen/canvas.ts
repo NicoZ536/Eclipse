@@ -36,7 +36,7 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   tent: 1.3, crate: 0.5, barrel: 0.4, cart: 1.1, sled: 1, banner: 0.2, banner_torn: 0.2, cage: 0.8, weapon_rack: 0.6, bookshelf: 0.8, table: 0.8, urn: 0.25,
   campfire: 0.7, torch: 0.2, brazier: 0.4, lantern: 0.2, crystal_blue: 0.5, crystal_violet: 0.5, rune_stone: 0.5, monolith: 1.1, chain_pillar: 0.8, eclipse_shard: 0.7,
   lava_vent: 0.7, charred_tree: 0.4, obsidian: 0.7, giant_ribs: 1, forge_ruin: 2.4, anvil: 0.42,
-  ore_cart: 0.95, crane: 0.9, chimney: 1.25, glass_kiln: 2.15, glass_orbs: 0.95, coal_heap: 1.75, toll_bar: 0.6, roof_buried: 2.3, sun_link: 1.7, trip_hammer: 1.4, giant_skull: 2.8, fire_bowl: 2,
+  ore_cart: 0.95, crane: 0.9, chimney: 1.25, glass_kiln: 2.15, glass_orbs: 0.95, coal_heap: 1.75, toll_bar: 0.6, roof_buried: 2.3, sun_link: 1.7, trip_hammer: 1.4, giant_skull: 2.8, fire_bowl: 2, telescope: 1.4, cask: 1.6,
   ice_spire: 0.6, snow_drift: 0.8, sledge: 1.1, frozen_traveler: 0.45, frozen_fountain: 2.2, firewood: 0.8, child_bed: 0.9,
   lighthouse: 3.2, wind_stone: 1.2, dune_tent: 1.4, blind_mirror: 0.6, buried_colossus: 2.2, brass_lamp: 0.25, drafting_table: 0.8, sand_drift: 0.8, dead_palm: 0.4,
   millstone: 1.3, gearwork: 1, flour_sacks: 0.9, pelt_rack: 0.9, hearth: 1.2, archive_shelf: 0.8, lectern: 0.5, book_pile: 0.7, bell_frame: 1.6, bell_rope: 0.6, bath_stove: 1.1, pipes: 0.8, bath_tub: 0.95,
@@ -68,7 +68,7 @@ export const BACK = exact.atan2(-1, -1);
 /** Hohes vorn im Raum würde die Bühne verdecken: Dort steht stattdessen die niedrige Fassung (null = nichts). */
 const LOW: Partial<Record<PropKind, PropKind | null>> = {
   tree_dead: 'stump', tree_pine: 'bush', tree_twisted: 'roots', tree_giant: 'roots', charred_tree: 'log', pillar: 'pillar_broken', statue: 'statue_broken', statue_giant: 'rubble', obelisk: 'rune_stone', monolith: 'rune_stone',
-  house_ruin: 'rubble', tower_ruin: 'rubble', gatehouse: 'rubble', forge_ruin: 'obsidian', chain_pillar: 'rubble', giant_ribs: 'bones', chimney: 'rubble', glass_kiln: 'glass_orbs', crane: 'crate', roof_buried: 'rubble', trip_hammer: 'crate', giant_skull: 'skull_pile', toll_bar: null, fire_bowl: 'brazier', bookshelf: 'crate', banner: null, banner_torn: null, arch: null, arch_broken: 'rubble',
+  house_ruin: 'rubble', tower_ruin: 'rubble', gatehouse: 'rubble', forge_ruin: 'obsidian', chain_pillar: 'rubble', giant_ribs: 'bones', chimney: 'rubble', glass_kiln: 'glass_orbs', crane: 'crate', roof_buried: 'rubble', trip_hammer: 'crate', giant_skull: 'skull_pile', toll_bar: null, fire_bowl: 'brazier', telescope: 'crate', cask: 'barrel', bookshelf: 'crate', banner: null, banner_torn: null, arch: null, arch_broken: 'rubble',
   ice_spire: 'snow_drift', frozen_fountain: 'snow_drift', child_bed: 'crate', buried_colossus: 'rubble', dune_tent: 'crate', drafting_table: 'crate', dead_palm: 'stump', /* Windsteine bleiben auch vorn hoch: Ihr Schatten ist die Regel */
   ship_rib: 'driftwood', mast: 'driftwood', ship_stern: 'driftwood', figurehead: 'shells', stilt_hut: 'fish_rack', smoke_hut: 'crate', sea_stack: 'rock', bell_tower: 'rubble', sail_tent: 'crate',
   cellar_door: 'rubble', bunk: 'crate', candle_wall: 'candles', chalk_wall: 'rubble', prop_beam: 'rubble',

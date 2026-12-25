@@ -9,7 +9,7 @@ import type { World } from '../../World';
 import type { Carry } from '../carry';
 import { setRoomGates } from '../encounters';
 import { flag, int, num, sift, some } from '../events/keep';
-import { isleOf } from '../gen/sea';
+import { isleOf } from '../gen/sea/isle';
 import { board, boatOf, float, waterOf } from './boat';
 import { EBB, FLOOD } from './tide';
 import { NEED, fireFree } from './index';

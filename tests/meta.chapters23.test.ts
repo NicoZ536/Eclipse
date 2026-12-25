@@ -14,6 +14,7 @@ import { newCharacter, newProfile } from '../src/meta/profile';
 import { applyRunResult } from '../src/meta/run';
 import { Regions } from '../src/sim/registry';
 import { siteOf } from '../src/sim/world/gen/sites';
+import { playedBefore } from './chapters.path';
 
 usePace(true);
 /** Kapitel und die Bosse, die davor fallen mussten */
@@ -32,7 +33,7 @@ describe.each(MINE)('Kapitel %s', (region, before) => {
   const c = CHAPTERS[region]!;
   it('führt in der richtigen Reihenfolge zum Boss, nie zweimal dieselbe Art oder derselbe Grundriss hintereinander', () => {
     for (let seed = 0; seed < 80; seed++) {
-      const { p, c: me } = hero(region, before), rng = new Rng(seed), played: QuestSpec[] = [];
+      const { p, c: me } = hero(region, before), rng = new Rng(seed), played: QuestSpec[] = []; playedBefore(p, region);
       for (let i = 0; i < 40 && !chapterView(p, region)!.done; i++) {
         const v = chapterView(p, region)!, main = v.offers.filter((o) => !o.extra); expect(v.offers.length).toBeGreaterThanOrEqual(3); expect(new Set(v.offers.map((o) => o.spec.id)).size).toBe(v.offers.length);
         const q = (seed ? rng.pick(main) : main[0]!).spec; expect(questFor(p, siteOf(q.site)!.region, 'wanderer', q.id)).toEqual(q); played.push(q); book(p, me, region, q);

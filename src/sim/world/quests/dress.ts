@@ -73,6 +73,22 @@ const VIGNETTES: Record<string, Vignette> = {
   valtheris_beacon: set([G.dirt, 2.8], [['cart', -2.8, -1.2, 0.7, 0.9], ['crate', 2.3, -1.1, 0.3, 0.9], ['urn', 1.7, -1.7], ['log', 2.7, 0.3, 1.3, 0.75, 1], ['stump', -1.8, 0.7, 0, 0.7]]),
   /** Waffenkammer der Stadtwache */
   valtheris_shields: set([G.stone, 2.8], [['weapon_rack', -2.3, -0.8, 0.4], ['weapon_rack', 2.3, -0.9, -0.4], ['banner', -0.9, -2, 0.1], ['banner', 1, -2, -0.1], ['barrel', 3, 0.1, 0, 0.9]]),
+  /** Requisitenecke: Hier wartet der Hofschauspieler auf seinen Auftritt */
+  valtheris_theatre: set([G.wood, 3], [['crate', -2.4, -1, 0.4, 0.9], ['table', 2.4, -1, -0.3, 0.9], ['urn', 1.4, -1.8], ['banner', -0.9, -2.2, 0.1]], ['candles', 1.6, 0.4]),
+  /** Setzerplatz mit Bögen, die noch trocknen */
+  valtheris_printers: set([G.wood, 2.8], [['book_pile', -2.2, -0.8, 0.3], ['book_pile', 2.3, -1, 1], ['barrel', 2.8, 0.1, 0, 0.8], ['crate', -2.7, 0.4, 0.5, 0.8]], ['candles', 1.4, 0.5]),
+  /** Lagerplatz im Weinkeller */
+  valtheris_wine: set([G.stone, 2.8], [['crate', 2.4, -1, 0.4, 0.8], ['urn', -2.3, -0.8], ['sacks', 2.6, 0.4, 0.8, 0.8], ['table', 0.2, -2.3, 0, 0.8]], ['candles', -1.5, 0.6]),
+  /** Waschplatz: Wanne, Handtücher, Seifenkiste */
+  valtheris_soap: set([G.tile, 2.8], [['bath_tub', -2.4, -1, 0.3, 0.9], ['urn', 2, -1.1], ['barrel', 2.8, -0.2, 0, 0.8], ['cloth_line', 0.2, -2.6, 0, 0.8]], ['candles', -1.6, 0.6]),
+  /** Ersatzteile der Torwache */
+  valtheris_gate: set([G.dirt, 2.8], [['weapon_rack', -2.3, -0.9, 0.4], ['barrel', 2.2, -1], ['barrel', 2.9, -0.3, 0, 0.9], ['log', 1.6, -2.3, 0.2, 0.7, 1]]),
+  /** Das Wasser steht rund um den Riss */
+  valtheris_aqueduct: (s) => { s.paint(3, G.shallow, 1, 0, -0.3); s.paint(1.7, G.corrupted, 0.7); arc(s, 'rubble', 4, 2.4, { scale: 0.7 }); s.put('fern', -2.1, 0.4, 0, { scale: 0.8 }); s.put('fern', 2.2, 0.2, 1, { scale: 0.8 }); },
+  /** Puppen und Schaukelpferde, ordentlich aufgereiht */
+  valtheris_toys: set([G.wood, 2.8], [['statue', -2.1, -0.9, 0.3, 0.45], ['statue', -1.2, -1.8, 0.1, 0.45], ['statue', 2.1, -1, -0.3, 0.45], ['cart', 2.7, 0.2, -0.8, 0.5], ['table', 0.4, -2.5, 0, 0.8]], ['candles', -1.8, 0.5]),
+  /** Pult des Gerichtsschreibers */
+  valtheris_court: set([G.wood, 2.9], [['book_pile', -2.2, -0.7, 0.2], ['book_pile', 2.2, -0.8, 0.9], ['chain_pillar', -2.6, -2, 0.2, 0.75], ['chain_pillar', 2.6, -2, -0.2, 0.75]]),
 
   // ------------------------------------------------------------ Rückwege in frühere Gebiete (data/chapters/back)
   /** Holzplatz: gefällte Stämme, Sägebock */
@@ -134,6 +150,20 @@ const VIGNETTES: Record<string, Vignette> = {
   sanctum_boat: set([G.wood, 2.9], [['bridge_rail', 0, -2.3], ['barrel', -2.2, -0.8], ['barrel', -2.8, -0.1, 0.5, 0.9], ['crate', 2.3, -0.9, 0.4, 0.9], ['reeds', 2.8, 0.3], ['reeds', -1.4, -2]]),
   /** Herabgestürztes Tempeldach */
   sanctum_copper: set([G.stone, 2.9], [['pillar_broken', -2.6, -1, 0.3], ['rubble', 2.3, -0.9, 0, 0.9], ['rubble', 1.2, -2, 1, 0.8], ['log', -1, -2.3, 0.3, 0.8, 1], ['vines', 2.6, 0.3]]),
+  /** Geschmückter Platz, an dem gefeiert werden sollte */
+  sanctum_wedding: set([G.moss, 2.9], [['garden_bench', -2.6, -1, 0.4], ['flower_bed', 2.4, -1.1], ['flower_bed', 1.4, -2.1], ['flower_bed', -1.3, -2.2], ['urn', 2.8, 0.2]], ['candles', -1.7, 0.6]),
+  /** Orgelwerk: Rohre und ein Haufen loser Pfeifen */
+  sanctum_organ: set([G.wood, 2.8], [['pipes', 0, -2.4], ['chain_pillar', -2.6, -1, 0.2, 0.8], ['barrel', 2.4, -1], ['rubble', 2.5, 0.4, 0, 0.7]]),
+  sanctum_blankets: set([G.wood, 2.8], [['bunk', -2.8, -1, 0.3], ['sacks', 2.2, -1.2, 0.4], ['urn', 2.8, -0.2]], ['candles', 1.5, -1.9]),
+  /** Der alte Brunnenplatz: Bank, Tafel, verlorene Münzen */
+  sanctum_wells: set([G.tile, 2.8], [['rune_stone', -2.5, -1, 0.3, 0.9], ['garden_bench', 2.7, -1.2, -0.4], ['urn', -1.7, 0.6, 0, 0.8]], ['candles', 1.8, 0.5]),
+  /** Platz des Feuerwärters: Holz, Tran, Tau */
+  sanctum_seamarks: set([G.wood, 2.8], [['firewood', -2.5, -0.9, 0.4, 0.9], ['barrel', 2.3, -1], ['mooring', 2.8, 0.3], ['net_rack', 0.2, -2.6, 0, 0.8]]),
+  sanctum_cook: set([G.tile, 2.9], [['table', -2.4, -0.9, 0.3], ['barrel', 2.2, -1.1], ['sacks', 2.9, -0.2, 0.5], ['urn', -1.6, 0.5]], ['candles', 0.4, -1.7]),
+  /** Holz und Siedegerät am Rand eines Beckens */
+  sanctum_salt: set([G.tile, 2.8], [['barrel', -2.4, -1], ['sacks', 2.3, -1.1, 0.3], ['crate', 2.9, -0.2, 0.6, 0.8]]),
+  /** Zeichentisch und Fernglas unter dem Riss */
+  sanctum_stars: set([G.corrupted, 2.8], [['lectern', -2.4, -0.9, 0.3], ['book_pile', 2.3, -1], ['obelisk', 0.2, -2.6, 0, 0.8], ['rubble', 2.7, 0.3, 0, 0.7]]),
   /** Schwarzes Wasser rund um den Riss */
   sanctum_blackwater: (s) => { s.paint(3.2, G.shallow, 1, 0, -0.2); s.paint(2, G.corrupted, 1); arc(s, 'reeds', 5, 2.6); s.put('coral', -2.1, 0.3, 0, { scale: 0.7 }); s.put('bones', 1.5, 0.9); s.put('crystal_violet', 2.3, -0.2, 1, { scale: 0.5, light: false }); },
 
@@ -170,6 +200,20 @@ const VIGNETTES: Record<string, Vignette> = {
   },
   /** Drei einsame Gräber: ein umgefallener Zaun, eine leere Urne, sonst nur Asche */
   ash_blessing: set([G.ash, 2.8], [['fence', -2.4, -1.3, 0.3, 0.9], ['charred_tree', 1.8, -2.4], ['urn', 1.5, -0.5, 0.4, 0.8], ['rock', -1.5, -2.1, 0, 0.7]]),
+  /** Krankenlager: Betten links und rechts, davor das Waschbecken */
+  ash_bandages: set([G.wood, 3], [['bunk', -2.4, -1.4, 0.3, 0.9, 0], ['bunk', 2.4, -1.5, -0.3, 0.9, 0], ['table', 0.2, -2.4, 0, 0.8], ['urn', 1.5, 0.3], ['barrel', -2.6, 0.7, 0, 0.8]], ['lantern', -1.2, -0.6]),
+  ash_jester: set([G.wood, 3], [['easel', -2.4, -1, 0.4], ['banner', 1.6, -2, -0.1], ['banner', -1, -2.4, 0.1], ['crate', 2.5, -0.6, 0.4, 0.9], ['garden_bench', 0.4, -1.2, 0, 0.9]], ['candles', 1.2, 0.2]),
+  /** Liegen gelassenes Gepäck der Karawane */
+  ash_caravan: set([G.corrupted, 2.6], [['sacks', -2.4, -1, 0.3], ['crate', 2.3, -1.1, 0.4, 0.9], ['urn', 2.9, 0]], ['lantern', 1.6, -2]),
+  /** Zapfplatz: Bock, Krüge, verschütteter Wein */
+  ash_cellar: set([G.corrupted, 1.8], [['barrel', -2.1, -1.2], ['barrel', -2.7, -0.4, 0, 0.9], ['table', 2.3, -1, -0.3, 0.85], ['urn', 1.4, -1.7], ['urn', 1.9, -2, 1]], ['candles', 1.2, 0.3]),
+  /** Eine Ecke im Park, wie für ein Kind hergerichtet */
+  ash_treasure: set([G.moss, 2.8], [['garden_bench', 0, -2, 0, 0.9], ['urn', -1.8, -1.2, 0, 1.3], ['urn', 1.8, -1.2, 0, 1.3], ['thorns', -2.8, 0.2, 0, 0.8], ['thorns', 2.8, 0.2, 0, 0.8]], ['lantern', 1.4, 0.4]),
+  /** Schleifbank; am dritten Ziel steht das Fernrohr, dort nur Zeichentisch und Bücher */
+  ash_telescope: (s, n) => { s.paint(3, G.tile, 0.2, 0, -0.3); if (n === 2) { s.put('drafting_table', -3.4, 0.4, 0.8); s.put('candles', 3, -0.6); return; } s.put('table', -2.3, -0.8, 0.3, { scale: 0.9 }); s.put('crate', 2.2, -1.1, 0.4, { scale: 0.9 }); s.put('pillar_broken', 0.2, -2.6); s.put('candles', 1.6, 0.3); },
+  ash_salt: set([G.stone, 3], [['snow_drift', -2.3, -1.2, 0.4, 1.2, 1], ['snow_drift', 2.4, -1.4, 1.2, 1, 2], ['sacks', 2.3, 0.2, 0.4], ['barrel', -2.4, 0.4], ['fence', 0, -2.7]]),
+  /** Vor dem Ofen: fertige Ziegel, Kohle, Schürzeug */
+  ash_bricks: set([G.ember, 3], [['blocks', -3.3, -0.4, 0.3], ['blocks', 3.3, -0.6, -0.3], ['barrel', 2.9, 1, 0, 0.9], ['crate', -2.6, 0.9, 0.5, 0.85], ['weapon_rack', 0, -3]]),
   /** Um den Riss ist der Boden aufgeplatzt */
   ash_dark: (s) => { s.paint(3.1, G.corrupted, 1.3, 0, -0.2); arc(s, 'obsidian', 5, 2.5, { scale: 0.65 }); s.put('bones', -1.4, 1.1); s.put('banner_torn', 2.6, 0.1, -0.4); },
 
@@ -211,6 +255,20 @@ const VIGNETTES: Record<string, Vignette> = {
   },
   /** Der Riss hat Boden und Wächterstatue zerbrochen */
   cit_dark: (s) => { s.paint(3.1, G.corrupted, 1.2, 0, -0.2); arc(s, 'rubble', 4, 2.4, { scale: 0.75 }); s.put('statue_broken', 0, -3, 0, { scale: 0.85 }); s.put('crystal_violet', 2.4, 0.3, 1, { scale: 0.5, light: false }); s.put('bones', 1.3, 1.1); },
+  /** Zusammengelegtes Bettzeug, daneben die Truhe, aus der es kommt */
+  cit_blankets: set([G.wood, 2.6], [['crate', 2.1, -1, 0.3], ['sacks', -2.2, -0.9, 0.5, 0.9], ['candles', 0.2, -1.9]]),
+  /** Scherben und zwei Spiegel, die sich gegenüberstehen */
+  cit_mirrors: set([G.corrupted, 2.6], [['blind_mirror', -2.5, -1.2, 0.5, 0.9], ['blind_mirror', 2.5, -1.2, -0.5, 0.9], ['rubble', 0.3, -2.5, 0, 0.6]], ['candles', 1.9, 0.6]),
+  /** Zutaten; am dritten Ort steht der Ofen allein, daneben der Brottisch */
+  cit_bread: (s, n) => { s.paint(2.6, n === 2 ? G.ash : G.dirt, 0.7, 0, -0.3); if (n === 2) { s.put('table', -3.6, -0.6, 0.3); s.put('barrel', 3.4, -0.8); return; } s.put('urn', -1.7, -0.9); s.put('crate', 2.1, -1.1, 0.3, { scale: 0.9 }); s.put('barrel', -2.4, 0.1, 0, { scale: 0.9 }); },
+  /** Offene Kassen links und rechts vom Zähltisch */
+  cit_treasure: set([G.path, 2.7], [['crate', 2.5, -0.9, -0.3], ['urn', -1.8, -0.7], ['urn', -2.4, 0], ['book_pile', 0.2, -1.9, 0, 0.8]], ['candles', 2, 0.6]),
+  /** Bank im Blumenkranz */
+  cit_bride: (s) => { s.paint(2.6, G.moss, 0.8, 0, -0.3); for (const k of [-1, 1]) s.put('urn', k * 2.1, -0.6, 0); s.put('bush', -2.6, 0.5, 0, { scale: 0.8 }); s.put('bush', 2.7, 0.4, 1, { scale: 0.8 }); },
+  cit_telescope: set([G.tile, 2.6], [['book_pile', -2, -0.8, 0.3, 0.9], ['brass_lamp', 2, -0.9]]),
+  /** Hier hat der Puppenspieler gearbeitet: Webstuhl für die Fäden, Spiegel, abgelegte Köpfe */
+  cit_puppets: set([G.corrupted, 2.6], [['blind_mirror', -2.4, -1.1, 0.4, 0.9], ['cloth_line', 2.5, -1.4, -0.3, 0.8], ['crate', 0.2, -2, 0.2, 0.9], ['skull_pile', 1.5, 0.5, 0, 0.7]]),
+  cit_novices: (s) => { s.paint(2.9, G.shallow, 0.9, 0, -0.3); s.put('ice_spire', -2.5, -1, 0, { scale: 0.9, light: false }); s.put('ice_spire', 2.6, -1.3, 1, { scale: 0.7, light: false }); s.put('straw_mat', 1.8, 1, 0.3); },
 
   // ------------------------------------------------------------ Frostkrone
   /** Rastplatz der Boten: Kiste und Laterne sind noch da, die Fahne liegt */

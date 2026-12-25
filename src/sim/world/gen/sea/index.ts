@@ -15,12 +15,13 @@ import { lowFront } from '../regions/shared';
 import type { RoomModule } from '../regions/types';
 import { RoomCtx } from '../stage';
 import { finalize } from '../validate';
+import { isleOf } from './isle';
 import { AT, BARS, ISLES, SEA_H, SEA_W } from './layout';
 import { ISLE, PIER } from './isles';
 
 const GLOW: [string, string] = ['#ffb45a', '#7fe0c8'];
 /** Abstand des Boots vom Anleger und Platz, den es dort braucht */ const BERTH = 3.6, ROOM = 4.4;
-export const isleOf = (r: Pick<MapRoom, 'tags'>): IsleId | null => (r.tags.find((t) => t.startsWith('isle:'))?.slice(5) as IsleId | undefined) ?? null;
+export { isleOf };
 
 interface Sheet { c: MapCanvas; plan: Plan; dx: number; dz: number; landing: { x: number; z: number; a: number } }
 

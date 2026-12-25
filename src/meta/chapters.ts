@@ -6,8 +6,8 @@
 import { EXPEDITION_REGIONS, type DifficultyId, type RegionId } from '../contracts/ids';
 import type { ChapterSave, CharacterSave, ProfileSave, RunSummary, WorldSave } from '../contracts/meta';
 import type { QuestSpec, RunState } from '../contracts/sim';
-import { ADOPTED, CHAPTERS, adoptedFlag, doneFlag, dueFlag, openFlag, questsOf, type ChapterDef, type QuestText, type StagePerk } from '../data/chapters';
-import { CHAPTER_QUESTS, QUEST_MERCY, pace } from '../data/pace';
+import { ADOPTED, CHAPTERS, adoptedFlag, doneFlag, dueFlag, openFlag, questText, questsOf, type ChapterDef, type QuestText, type StagePerk } from '../data/chapters';
+import { CHAPTER_QUESTS, QUESTS_BEFORE, QUEST_MERCY, pace } from '../data/pace';
 import { QUEST_GRIT } from '../data/stages';
 import { Regions } from '../sim/registry';
 import { isSection, siteOf } from '../sim/world/gen/sites';
@@ -20,14 +20,64 @@ export interface ChapterView {
 }
 /** Kapitel gehören zur Welt (worlds.ts): Es rechnet die offene des Profils oder jede einzelne für sich. */
 type World = Pick<WorldSave, 'story'>;
-/** So viele Aufträge merkt sich ein Kapitel, damit sich nichts bald wiederholt */
-const LOG = 24;
+/** So viele Aufträge merkt sich ein Kapitel: genug für alle Läufe bis zum Boss samt Freiwilligem und Niederlagen, damit sich nichts wiederholt */
+const LOG = 60;
 const fresh = (): ChapterSave => ({ stage: 0, free: 0, have: 0, fails: 0, n: 0, log: [] });
 const saved = (p: World, r: RegionId): ChapterSave => p.story.chapters?.[r] ?? fresh();
 const beaten = (p: World, r: RegionId) => { const b = Regions.find(r)?.boss; return !!b && p.story.bosses[b] !== undefined; };
-const needOf = (c: ChapterDef, stage: number) => CHAPTER_QUESTS[c.region]?.[stage] ?? 2;
+/** So viele Läufe zählen für die Abwechslung */
+const RECENT = 4;
+const planned = (c: ChapterDef, stage: number) => CHAPTER_QUESTS[c.region]?.[stage] ?? 2;
+/** So viel verlangt die laufende Etappe: Was beim ersten Auftrag galt, gilt bis zu ihrem Ende. */
+const asked = (c: ChapterDef, s: ChapterSave) => s.need ?? (s.free ? Math.min(QUESTS_BEFORE, planned(c, s.stage)) : planned(c, s.stage));
+/** Eigener Abschnitt des Auftrags (docs/MISSIONEN.md), sobald er gezeichnet ist */
+const ownSite = (t: Pick<QuestText, 'id'>): string | undefined => { const s = siteOf(`q_${t.id}`); return s && isSection(s) ? s.id : undefined; };
+/** Geschaffte Aufträge aller Kapitel dieser Welt */
+const wonIn = (p: World): Set<string> => new Set(Object.values(p.story.chapters ?? {}).flatMap((s) => (s?.log ?? []).filter((l) => !l.lost).map((l) => l.id)));
+/** Alles Freie eines Kapitels: Vorrat, Rückwege, Wunsch */
+const freeOf = (c: ChapterDef): QuestText[] => [...c.pool, ...(c.back ?? []), ...(c.wish ? [c.wish.quest] : [])];
+/** Was in früheren, abgeschlossenen Kapiteln liegen blieb: Die Bewohner bitten weiter darum. Nur wo der Verlauf vollständig ist: Ältere Stände merkten sich nur 24 Läufe. */
+function leftovers(p: World, c: ChapterDef): QuestText[] {
+  const won = wonIn(p), before = EXPEDITION_REGIONS.slice(0, EXPEDITION_REGIONS.indexOf(c.region)); return before.flatMap((r) => { const s = p.story.chapters?.[r]; return s?.log.length && beaten(p, r) && s.n <= s.log.filter((l) => !l.lost).length ? freeOf(CHAPTERS[r]!).filter((t) => !won.has(t.id) && ownSite(t)) : []; });
+}
+/** Wege in frühere Gebiete: die des Kapitels und was dort liegen blieb */
+const tripsOf = (p: World, c: ChapterDef): QuestText[] => [...(c.back ?? []), ...leftovers(p, c)];
+/** Alles Freie, das für dieses Kapitel zur Wahl steht und das noch niemand geschafft hat: Vorrat, Wege zurück und Wunsch */
+const unplayed = (p: World, c: ChapterDef, s: ChapterSave): QuestText[] => { const had = new Set(s.log.filter((l) => !l.lost).map((l) => l.id)); if (s.wish && c.wish) had.add(c.wish.quest.id); return [...c.pool, ...tripsOf(p, c), ...(c.wish ? [c.wish.quest] : [])].filter((t) => !had.has(t.id)); };
+/**
+ * Geht der Rest des Kapitels noch auf? Prüft, ob sich das Neue so auf die übrigen Plätze verteilen lässt, dass nie dieselbe Art zweimal hintereinander kommt, auch nicht um einen Schritt der Geschichte herum.
+ * `free` = Plätze, die in dieser Etappe noch offen sind, `past` = Arten der letzten Läufe, `kinds` = Vorrat an Neuem je Art, `to` = letzte Etappe, die zählt.
+ * `strict` verlangt mehr Abwechslung: in fünf Läufen höchstens zweimal dieselbe Art und in keiner Etappe die ihres Schritts.
+ */
+function fits(c: ChapterDef, stage: number, free: number, past: readonly string[], kinds: Map<string, number>, to = c.stages.length - 1, strict = false): boolean {
+  const key = [c.region, stage, free, to, strict, past.slice(-RECENT), [...kinds].sort().join()].join('|'), had = FITS.get(key); if (had !== undefined) return had;
+  const ok = search(c, stage, free, past, kinds, to, strict); if (FITS.size > 4000) FITS.clear(); FITS.set(key, ok); return ok;
+}
+/** Dieselbe Lage wird je Auswahl vielfach gefragt, und das Portal fragt oft */ const FITS = new Map<string, boolean>();
+/** So viele Schritte sucht er höchstens. Er beginnt mit dem Knappsten und findet einen Weg, wenn es einen gibt, fast immer auf Anhieb. */ const TRIES = 300;
+function search(c: ChapterDef, stage: number, free: number, past: readonly string[], kinds: Map<string, number>, to: number, strict: boolean): boolean {
+  /** `fixed` = Schritt der Geschichte, sonst ein freier Platz vor dem Schritt `story` */ const seq: { story: string; fixed: boolean }[] = []; let left = [...kinds.values()].reduce((a, b) => a + b, 0);
+  for (let i = stage; i <= to; i++) { const n = Math.min(left, i === stage ? free : planned(c, i)), story = c.stages[i]!.story.kind; left -= n; for (let k = 0; k < n; k++) seq.push({ story, fixed: false }); seq.push({ story, fixed: true }); }
+  /** Anteil der Plätze ab `i`, die diese Art noch braucht: Über 1 geht es nicht mehr auf, und das Knappste kommt zuerst */ const press = (i: number, k: string, n: number) => { let room = 0; for (let j = i; j < seq.length; j++) if (!seq[j]!.fixed && !(strict && seq[j]!.story === k)) room++; return room ? n / room : n ? 9 : 0; };
+  let tries = TRIES; const have = new Map(kinds), clash = (run: readonly string[], k: string) => run.at(-1) === k || (strict && run.slice(-RECENT).filter((o) => o === k).length > 1);
+  const full = left === 0; /* nur dann muss alles Neue unterkommen */ const place = (i: number, run: readonly string[]): boolean => {
+    const s = seq[i]; if (!s) return true; if (--tries < 0) return false; if (s.fixed) return !clash(run, s.story) && place(i + 1, [...run.slice(-RECENT), s.story]);
+    const rank = [...have].map(([k, n]) => [k, n, press(i, k, n)] as const).sort((a, b) => b[2] - a[2]); if (full && rank[0]![2] > 1) return false;
+    for (const [k, n] of rank) { if (!n || clash(run, k) || (k === s.story && (strict || seq[i + 1]!.fixed))) continue; have.set(k, n - 1); if (place(i + 1, [...run.slice(-RECENT), k])) return true; have.set(k, n); } return false;
+  };
+  return place(0, past);
+}
+/** Arten der letzten Läufe, die jüngste am Ende */
+const pastKinds = (s: ChapterSave): string[] => s.log.slice(-RECENT).flatMap((l) => questText(l.id)?.kind ?? []);
+const countKinds = (l: readonly QuestText[]) => { const m = new Map<string, number>(); for (const t of l) m.set(t.kind, (m.get(t.kind) ?? 0) + 1); return m; };
+/** Nie mehr, als sich mit Neuem füllen lässt: Wer viel Freiwilliges spielt, muss deshalb nichts doppelt spielen. */
+function needOf(p: World, c: ChapterDef, s: ChapterSave): number {
+  if (s.stage >= c.stages.length) return 0; // der Boss wartet
+  const fresh = unplayed(p, c, s), past = pastKinds(s), kinds = countKinds(fresh); let n = Math.min(asked(c, s) - s.free, fresh.length);
+  while (n > 0 && !fits(c, s.stage, n, past, kinds, s.stage)) n--; return Math.min(asked(c, s), s.free + Math.max(0, n));
+}
 const stepOf = (c: ChapterDef, stage: number): QuestText => c.stages[stage]?.story ?? c.boss;
-const isDue = (c: ChapterDef, s: ChapterSave) => s.stage >= c.stages.length || s.free >= needOf(c, s.stage);
+const isDue = (p: World, c: ChapterDef, s: ChapterSave) => s.stage >= c.stages.length || s.free >= needOf(p, c, s);
 /** Der Wunsch des Kapitels, solange er offen ist */
 const wishOf = (c: ChapterDef, s: ChapterSave): QuestText | null => (c.wish && !s.wish && s.stage >= c.wish.from ? c.wish.quest : null);
 const mapOf = (site: string | undefined) => (site ? siteOf(site)?.map : undefined);
@@ -38,10 +88,8 @@ const capOf = (p: World): number => { const l = Object.values(p.story.chapters ?
 export function keepNear(p: World, top: number) { for (const s of Object.values(p.story.chapters ?? {})) if (s?.near) s.near = top; }
 
 /** Läufe von Beginn des Kapitels bis zum Boss, ohne Niederlagen */
-export const chapterRuns = (r: RegionId): number => { const c = CHAPTERS[r]; return c ? c.stages.reduce((n, _, i) => n + needOf(c, i) + 1, 1) : 0; };
+export const chapterRuns = (r: RegionId): number => { const c = CHAPTERS[r]; return c ? c.stages.reduce((n, _, i) => n + planned(c, i) + 1, 1) : 0; };
 
-/** Eigener Abschnitt des Auftrags (docs/MISSIONEN.md), sobald er gezeichnet ist */
-const ownSite = (t: Pick<QuestText, 'id'>): string | undefined => { const s = siteOf(`q_${t.id}`); return s && isSection(s) ? s.id : undefined; };
 /** Sein eigener Abschnitt; ohne ihn ein älterer Ausschnitt: anderer Grundriss als zuletzt, dann der am längsten nicht gespielte */
 function pickSite(t: QuestText, s: ChapterSave, taken: Set<string> = new Set()): string {
   const own = ownSite(t); if (own) return own; const last = mapOf(s.log.at(-1)?.site), age = (id: string) => s.log.map((l) => l.site).lastIndexOf(id), cost = (id: string) => (mapOf(id) === last ? 100 : 0) + (taken.has(mapOf(id) ?? '') ? 20 : 0) + age(id) + 1;
@@ -53,28 +101,32 @@ function spec(p: World, c: ChapterDef, s: ChapterSave, t: QuestText, step: Quest
   return { id: t.id, kind: t.kind, step, stage: s.stage, level: Math.max(1, level - (help ? 1 : 0)), site, ...(t.foe ? { foe: t.foe } : {}), ...(step === 'story' && s.have ? { have: s.have } : {}), ...(help ? { help: true } : {}), ...(step !== 'free' && siteOf(site)?.long && !(c.region === 'woods' && !s.stage) ? { long: true } : {}), ...(regionOf(site, c) !== c.region ? { chapter: c.region } : {}) }; // der allererste Auftrag bleibt kurz
 }
 const offer = (p: World, c: ChapterDef, s: ChapterSave, t: QuestText, step: QuestSpec['step'], site: string, extra = false): QuestOffer => ({ spec: spec(p, c, s, t, step, site), region: regionOf(site, c), name: t.name, why: t.why, place: siteOf(site)?.place ?? '', ...(t.by ? { by: t.by } : {}), extra, ...(t === c.wish?.quest ? { wish: true as const } : {}) });
-/** So viele Läufe zählen für die Abwechslung */ const RECENT = 4; /** Nach so vielen Läufen darf ein Auftrag mit eigenem Abschnitt wiederkommen: Er hat nur diesen einen Ort */ const AGAIN = 8;
+/** Nach so vielen Läufen darf ein Auftrag mit eigenem Abschnitt wiederkommen: Er hat nur diesen einen Ort */ const AGAIN = 8;
 /** Freie Aufträge, der letzte davon in einem früheren Gebiet, sofern es im Kapitel weitergeht: nie die Art von eben, nie die des anstehenden Schritts, möglichst verschiedene Arten und Grundrisse nebeneinander. Vorn steht, was zuletzt selten war */
 function freeOffers(p: World, c: ChapterDef, s: ChapterSave, count: number, extra: boolean): QuestOffer[] {
-  const wish = wishOf(c, s), back = c.back ?? [], texts = new Map(questsOf(c).map((q) => [q.id, q])), last = s.log.at(-1), lastKind = last && texts.get(last.id)?.kind, next = stepOf(c, s.stage).kind, /** Der Hauptauftrag kommt gleich danach */ soon = extra || s.free >= needOf(c, s.stage) - 1;
-  /** So oft kam diese Art in den letzten Läufen dran: Dreimal Käfige in fünf Läufen sind zu viel, auch wenn etwas dazwischenlag */ const recent = s.log.slice(-RECENT).map((l) => texts.get(l.id)?.kind), often = (t: QuestText) => recent.filter((k) => k === t.kind).length;
-  const age = (t: QuestText) => s.log.map((l) => l.id).lastIndexOf(t.id) + 1, out: QuestOffer[] = [], kinds = new Set<string>(), maps = new Set<string>(), left = [...(wish ? [wish] : []), ...c.pool];
+  const wish = wishOf(c, s), back = tripsOf(p, c), last = s.log.at(-1), lastKind = last && questText(last.id)?.kind, next = stepOf(c, s.stage).kind, /** Der Hauptauftrag kommt gleich danach */ soon = extra || s.free >= needOf(p, c, s) - 1;
+  /** So oft kam diese Art in den letzten Läufen dran: Dreimal Käfige in fünf Läufen sind zu viel, auch wenn etwas dazwischenlag */ const recent = s.log.slice(-RECENT).map((l) => questText(l.id)?.kind), often = (t: QuestText) => recent.filter((k) => k === t.kind).length;
+  const age = (t: QuestText) => s.log.map((l) => l.id).lastIndexOf(t.id) + 1, out: QuestOffer[] = [], kinds = new Set<string>(), maps = new Set<string>(), left = [...(wish ? [wish] : []), ...c.pool], fresh = new Set(unplayed(p, c, s));
+  /** Nach diesem Auftrag bleibt für jeden weiteren Platz etwas Neues übrig: So wird bis zum Boss nichts zum zweiten Mal verlangt */ const open = Math.max(0, needOf(p, c, s) - s.free - (extra ? 0 : 1)), memo = new Map<string, number>(), stock = countKinds([...fresh]);
+  /** 0 = der Rest des Kapitels geht schön auf, 1 = er geht auf, 2 = wenigstens diese Etappe, 3 = auch die nicht */ const strain = (t: QuestText) => { if (s.stage >= c.stages.length) return 0; const key = `${t.kind}${fresh.has(t)}`; let n = memo.get(key); if (n === undefined) { const rest = new Map(stock), run = [...pastKinds(s), t.kind]; if (fresh.has(t)) rest.set(t.kind, rest.get(t.kind)! - 1); memo.set(key, (n = fits(c, s.stage, open, run, rest, undefined, true) ? 0 : fits(c, s.stage, open, run, rest) ? 1 : fits(c, s.stage, open, run, rest, s.stage) ? 2 : 3)); } return n; }, best = Math.min(3, ...[...fresh].filter((t) => t.kind !== lastKind && !(soon && t.kind === next)).map(strain));
   // Reihenfolge im Vorrat dreht sich mit der Zahl der erfüllten Aufträge: So kommt auch bei gleichem Alter jeder einmal dran.
   const turn = (t: QuestText) => (((back.includes(t) ? back.indexOf(t) : c.pool.indexOf(t)) * 3 + s.n * 5) % c.pool.length) / 100;
   /** genau so schon gespielt */ const same = (t: QuestText) => { const site = pickSite(t, s, maps); return (ownSite(t) ? s.log.slice(-AGAIN) : s.log).some((l) => l.id === t.id && (l.site === site || !!ownSite(t))); };
   while (out.length < count && left.length) {
-    const trips = !extra && out.length === count - 1 ? back.filter((t) => !s.log.some((l) => l.id === t.id) /* jeder Rückweg einmal je Kapitel */ && t.kind !== lastKind && !(soon && t.kind === next)) : []; if (trips.length) left.splice(0, left.length, ...trips); // passt dort nichts, bleibt es bei diesem Gebiet
-    const cost = (t: QuestText) => (t.kind === lastKind ? 3000 : 0) + (t.kind === next ? (soon ? 2100 : 1000) : 0) + (t === wish ? 0 : often(t) * 130) + (kinds.has(t.kind) ? 60 : 0) + (mapOf(pickSite(t, s, maps)) === mapOf(last?.site) ? 2400 : 0) + (maps.has(mapOf(pickSite(t, s, maps)) ?? '') ? 20 : 0) + (t !== wish && age(t) ? 200 + age(t) * 3 + (same(t) ? 300 : 0) : 0) + turn(t) - (t === wish ? 150 : 0); // der Wunsch steht vorn, sobald keine Regel dagegen spricht, auch nach einem gescheiterten Versuch: Der Bewohner bittet weiter darum
-    const t = left.reduce((a, b) => (cost(b) < cost(a) ? b : a)), site = pickSite(t, s, maps); if (t !== wish && same(t) && out.length >= count - 1) break; left.splice(left.indexOf(t), 1); kinds.add(t.kind); maps.add(mapOf(site) ?? ''); out.push(offer(p, c, s, t, 'free', site, extra));
+    const trips = !extra && out.length === count - 1 ? back.filter((t) => fresh.has(t) /* jeder Rückweg einmal je Kapitel */ && t.kind !== lastKind && !(soon && t.kind === next) && strain(t) <= best) : [];
+    if (trips.length) left.splice(0, left.length, ...trips); // passt dort nichts, bleibt es bei diesem Gebiet
+    /** Zehntausender: verbotene Reihenfolge; 6000: schon gespielt; darunter: Abwechslung */ const cost = (t: QuestText) => Math.max(0, strain(t) - best) * 10000 + (fresh.has(t) ? 0 : 6000) + (t.kind === lastKind ? 30000 : 0) + (t.kind === next ? (soon ? 21000 : 1000) : 0) + (t === wish ? 0 : often(t) * 130) + (kinds.has(t.kind) ? 60 : 0) + (mapOf(pickSite(t, s, maps)) === mapOf(last?.site) ? 24000 : 0) + (maps.has(mapOf(pickSite(t, s, maps)) ?? '') ? 20 : 0) + (t !== wish && age(t) ? 200 + age(t) * 3 + (same(t) ? 300 : 0) : 0) + turn(t) - (t === wish ? 150 : 0); // der Wunsch steht vorn, sobald keine Regel dagegen spricht, auch nach einem gescheiterten Versuch: Der Bewohner bittet weiter darum
+    const t = left.reduce((a, b) => (cost(b) < cost(a) ? b : a)), site = pickSite(t, s, maps); if (!fresh.has(t) && same(t) && out.length >= count - 1) break; left.splice(left.indexOf(t), 1); kinds.add(t.kind); maps.add(mapOf(site) ?? ''); out.push(offer(p, c, s, t, 'free', site, extra));
   }
-  // Neues steht vorn; was dieselbe Art hat wie der Hauptauftrag gleich danach, steht hinten
-  const rank = (o: QuestOffer) => (o.spec.kind === next ? 2 : 0) + Number(age(texts.get(o.spec.id)!) > 0); return out.sort((a, b) => rank(a) - rank(b));
+  // Neues steht vorn; was dieselbe Art hat wie der Hauptauftrag gleich danach, steht hinten. Jeder vierte Vorschlag vorn führt zurück, solange der Vorrat allein nicht bis zum Boss reicht: Sonst blieben alle Rückwege bis zuletzt liegen.
+  const slots = Math.max(0, needOf(p, c, s) - s.free) + c.stages.reduce((n, _, i) => n + (i > s.stage ? planned(c, i) : 0), 0), home = (t: QuestText) => !back.includes(t), away = !extra && s.n % 4 === 2 && [...fresh].filter(home).length < slots + 2;
+  const rank = (o: QuestOffer) => (away && home(questText(o.spec.id)!) ? 1 : 0) + (fresh.has(questText(o.spec.id)!) ? 0 : 4) + (o.spec.kind === next ? 2 : 0) + Number(age(questText(o.spec.id)!) > 0); return out.sort((a, b) => rank(a) - rank(b));
 }
 /** Stand eines Kapitels für Portal, Reisekarte und Gespräche; `null`, wenn das Gebiet keines hat. */
 export function chapterView(p: World, region: RegionId): ChapterView | null {
-  const c = CHAPTERS[region]; if (!c || !pace().chapters) return null; const s = saved(p, region), done = beaten(p, region), stage = done ? c.stages.length : Math.min(s.stage, c.stages.length), at = { ...s, stage }, due = isDue(c, at), step = stepOf(c, stage);
+  const c = CHAPTERS[region]; if (!c || !pace().chapters) return null; const s = saved(p, region), done = beaten(p, region), stage = done ? c.stages.length : Math.min(s.stage, c.stages.length), at = { ...s, stage }, due = isDue(p, c, at), step = stepOf(c, stage);
   const offers = done ? [] : due ? [offer(p, c, at, step, stage < c.stages.length ? 'story' : 'boss', pickSite(step, s)), ...freeOffers(p, c, at, 2, true)] : freeOffers(p, c, at, 3, false);
-  return { region, stages: c.stages.map((g, i) => ({ name: g.name, level: g.level, done: i < stage, ...(g.perk ? { perk: g.perk } : {}) })), stage, free: Math.min(s.free, needOf(c, stage)), need: stage < c.stages.length ? needOf(c, stage) : 0, done, step: done ? null : { id: step.id, name: step.name, why: step.why, due }, offers };
+  return { region, stages: c.stages.map((g, i) => ({ name: g.name, level: g.level, done: i < stage, ...(g.perk ? { perk: g.perk } : {}) })), stage, free: stage < c.stages.length ? Math.min(s.free, needOf(p, c, at)) : 0, need: stage < c.stages.length ? needOf(p, c, at) : 0, done, step: done ? null : { id: step.id, name: step.name, why: step.why, due }, offers };
 }
 /**
  * Der Auftrag, mit dem eine Expedition aufbricht: der gewählte oder, wenn er nicht (mehr) zur Wahl steht, der erste angebotene.
@@ -90,15 +142,18 @@ export const chapterFor = (run: Pick<RunState, 'regionId' | 'quest'>): RegionId 
 /** Verbucht einen Auftrag. Es zählt nur, was auch im eigenen Kapitel ansteht; Mitreisende auf einer anderen Etappe bekommen allein den Lohn. */
 export function bookQuest(p: World, run: Pick<RunState, 'regionId' | 'quest'>, o: { /** Niederlage aus eigener Kraft: zählt für die Erleichterung */ lost: boolean; /** War das Kapitel schon vor diesem Lauf abgeschlossen? */ before: boolean }): NonNullable<RunSummary['quest']> | null {
   const q = run.quest, home = chapterFor(run), c = CHAPTERS[home]; if (!q || !c || !pace().chapters) return null; const complete = q.complete;
-  if (o.before) return { id: q.id, complete, next: '' };
-  const s = structuredClone(saved(p, home)), mine = q.stage === s.stage, own = mine && (q.step === 'free' || (stepOf(c, s.stage).id === q.id && isDue(c, s))); let stageUp = false;
-  s.log = [...s.log, { id: q.id, site: q.site }].slice(-LOG);
+  if (o.before) return { id: q.id, chapter: home, complete, next: '' };
+  const s = structuredClone(saved(p, home)), due = isDue(p, c, s), mine = q.stage === s.stage, own = mine && (q.step === 'free' || (stepOf(c, s.stage).id === q.id && due)); let stageUp = false;
+  if (own && q.step === 'free') s.need = asked(c, s); const need = needOf(p, c, s);
+  s.log = [...s.log, { id: q.id, site: q.site, ...(complete ? {} : { lost: true as const }) }].slice(-LOG);
   if (complete) {
+    /* ein Wunsch, der im eigenen Kapitel liegen blieb: Der Bewohner freut sich auch später */ const late = Object.values(CHAPTERS).find((o) => o !== c && o.wish?.quest.id === q.id), old = late && p.story.chapters?.[late.region]; if (old) old.wish = true;
     s.n++; if (wishOf(c, s)?.id === q.id) s.wish = true;
-    if (own && q.step === 'free') s.free = Math.min(needOf(c, s.stage), s.free + 1);
-    else if (own && q.step === 'story') { s.stage++; s.free = s.have = s.fails = 0; stageUp = true; }
+    if (own && q.step === 'free') s.free = Math.min(need, s.free + 1);
+    else if (own && q.step === 'story') { s.stage++; s.free = s.have = s.fails = 0; delete s.need; stageUp = true; }
   } else if (own && q.step !== 'free') { if (q.step === 'story' && q.kind !== 'hunt') s.have = Math.min(q.need - 1, Math.max(s.have, q.done)); if (o.lost) s.fails++; }
-  (p.story.chapters ??= {})[home] = s; return { id: q.id, complete, ...(stageUp ? { stageUp } : {}), next: nextLine(p, home) };
+  if (due && !stageUp && s.stage < c.stages.length) s.need = s.free; // Was ansteht, bleibt dran, auch nach Freiwilligem
+  (p.story.chapters ??= {})[home] = s; return { id: q.id, chapter: home, complete, ...(stageUp ? { stageUp } : {}), next: nextLine(p, home) };
 }
 /** Was jetzt im Kapitel ansteht, in einem Satz */
 export function nextLine(p: World, region: RegionId): string {
@@ -127,8 +182,8 @@ export function repairChapters(raw: unknown): ProfileSave['story']['chapters'] {
   if (!raw || typeof raw !== 'object') return undefined; const out: NonNullable<ProfileSave['story']['chapters']> = {}, int = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
   for (const [r, v] of Object.entries(raw as Record<string, Partial<ChapterSave> | null>)) {
     const c = CHAPTERS[r as RegionId]; if (!v || typeof v !== 'object') continue; if (!c) { if (Regions.find(r)) out[r as RegionId] = v as ChapterSave; continue; } // Gebiet einer neueren Fassung: unberührt lassen
-    const log = Array.isArray(v.log) ? v.log.filter((l) => !!l && typeof l.id === 'string' && typeof l.site === 'string').slice(-LOG).map((l) => ({ id: l.id, site: l.site })) : [];
-    out[r as RegionId] = { stage: int(v.stage, c.stages.length), free: int(v.free, 9), have: int(v.have, 9), fails: int(v.fails, 99), n: int(v.n, 9999), log, ...(v.wish === true ? { wish: true as const } : {}), ...(int(v.near, 99) ? { near: int(v.near, 99) } : {}), ...(int(v.skip, c.stages.length) ? { skip: int(v.skip, c.stages.length) } : {}) };
+    const log = Array.isArray(v.log) ? v.log.filter((l) => !!l && typeof l.id === 'string' && typeof l.site === 'string').slice(-LOG).map((l) => ({ id: l.id, site: l.site, ...(l.lost === true ? { lost: true as const } : {}) })) : [];
+    out[r as RegionId] = { stage: int(v.stage, c.stages.length), free: int(v.free, 9), have: int(v.have, 9), fails: int(v.fails, 99), n: int(v.n, 9999), log, ...(typeof v.need === 'number' ? { need: int(v.need, 9) } : {}), ...(v.wish === true ? { wish: true as const } : {}), ...(int(v.near, 99) ? { near: int(v.near, 99) } : {}), ...(int(v.skip, c.stages.length) ? { skip: int(v.skip, c.stages.length) } : {}) };
   }
   return out;
 }

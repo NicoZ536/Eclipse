@@ -7,7 +7,7 @@ import { looksOf } from '../../../data/quests/beats/looks';
 import { COLLIDE, sdCircle, type MapCanvas } from '../gen/canvas';
 import type { GenLink, GenRoom, Plan } from '../gen/plan';
 import type { Stage } from '../gen/stage';
-import { flood, gateOn, reached, stampGates, walkMask } from '../gen/validate';
+import { flood, gateOn, reached, stampGates, walkMask } from '../gen/walk';
 import { QuestBeats, beatId, optsOf, type BeatPlan } from './beats';
 
 /** Stellt die Dinge des Ablaufs auf. Gerufen nach dem Ziel selbst und bevor der Raum eingerichtet wird: Requisiten weichen ihnen aus. */

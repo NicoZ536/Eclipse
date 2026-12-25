@@ -5,7 +5,7 @@
 import type { Actor, LevelMap } from '../../contracts/sim';
 import type { World } from '../World';
 import { isFree } from '../movement';
-import { flood, reached, stampGates, walkMask } from './gen/validate';
+import { flood, reached, stampGates, walkMask } from './gen/walk';
 import { hypot } from '../../core/math';
 
 interface P { x: number; z: number }

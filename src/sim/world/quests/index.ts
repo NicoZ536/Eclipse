@@ -91,8 +91,12 @@ export function updateQuest(w: World, dt: number) {
 }
 /** Erfüllt, und es gibt nichts mehr zu holen: Jetzt geht es nur noch heim. */
 export const questOver = (w: World): boolean => { const q = w.state.run.quest; return !!q?.complete && !QuestKinds.get(q.kind).more?.(w); };
+/** Das nächste Portal nach Hause: In der Dunklen Stunde stehen mehrere, und niemand soll zum ersten zurücklaufen. */
+export function nearestExit(w: World): Interactable | undefined {
+  const p = w.players.find((o) => w.isAlive(o) && !o.mem.absent) ?? w.players[0], l = w.state.interactables.filter((i) => i.kind === 'exit_portal'); return p && l.length > 1 ? l.reduce((a, b) => (dist(b.x, b.z, p.x, p.z) < dist(a.x, a.z, p.x, p.z) ? b : a)) : l[0];
+}
 export function questAim(w: World): QuestAim {
-  const q = questOf(w), portal = w.state.interactables.find((i) => i.kind === 'exit_portal');
+  const q = questOf(w), portal = nearestExit(w);
   if (q.complete && !QuestKinds.get(q.kind).more?.(w)) return { text: 'Kehrt durch das Portal heim', at: portal ?? null };
   const a = QuestKinds.get(q.kind).aim(w); return beatAim(w) ?? a; // die Auftragsart rechnet immer mit: Manche merkt sich dabei etwas
 }

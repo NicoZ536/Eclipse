@@ -14,7 +14,7 @@ import type { Carry } from './carry';
 import { dropResource } from './api';
 import { thingSpot } from './gen/outline';
 import { takenOf } from './gen/room';
-import { flood, walkMask } from './gen/validate';
+import { flood, walkMask } from './gen/walk';
 import { covers } from './light';
 
 /** Tücher je Kampf- und je Siegelraum */ const PER_ROOM = { combat: 2, elite: 3 } as const;

@@ -43,7 +43,7 @@ describe('Kapitel Frostkrone', () => {
         if (last && !p.story.chapters!.frostcrown!.fails) { expect(map(o.spec), at).not.toBe(map(last)); if (o.spec.step !== 'boss') expect(o.spec.kind, at).not.toBe(last.kind); }
         if (seed % 3 === 2 && o.spec.step !== 'free' && rng.chance(0.4)) { book(p, c, o.spec, false); continue; } book(p, c, o.spec); won.push(o.spec);
       }
-      expect(won, `${seed}`).toHaveLength(17); expect(won.filter((q) => q.step !== 'free').map((q) => q.id)).toEqual(STEPS.map((s) => s.t.id)); if (!seed) expect(new Set(won.map((q) => q.id)).size, 'höchstens einer kommt wieder').toBeGreaterThanOrEqual(15);
+      expect(won.length, `${seed}: höchstens ein Lauf weniger, wenn sonst etwas doppelt käme`).toBeGreaterThanOrEqual(16); expect(won.length).toBeLessThanOrEqual(17); expect(won.filter((q) => q.step !== 'free').map((q) => q.id)).toEqual(STEPS.map((s) => s.t.id)); if (!seed) expect(new Set(won.map((q) => q.id)).size, 'nichts kommt wieder').toBe(won.length);
     }
   });
   it('vor jedem Schritt sagt jemand, warum, und Reesa, wohin; nichts bleibt ungesagt', () => {

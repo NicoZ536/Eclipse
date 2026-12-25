@@ -1,25 +1,17 @@
 /** Frostkrone: Geländeformen, Feuerschalen und die Räume der Burg. Vorn (+z) liegt immer die Raummitte. */
 import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
-import { TAU, clamp, dist, hypot, wrapAngle } from '../../../../core/math';
+import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
 import { bodiesOf, bodyDist } from '../../../colliders';
-import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
+import { GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
+import { FRONT, around, beyond, mouths } from './around';
 import { landmark } from './shared';
 
 const G = GROUND, COLD = { light: false } as const;
-export const FRONT = BACK + Math.PI;
-export const around = (r: Pt, a: number, d: number): Pt => ({ x: r.x + exact.sin(a) * d, z: r.z + exact.cos(a) * d });
+export { FRONT, around, beyond, mouths };
 const apart = (a: number, b: number) => Math.abs(wrapAngle(a - b));
-/** Verbindungen eines Raums mit der Breite, die frei bleiben muss */
-export const mouths = (x: RoomCtx) => x.plan.links.filter((l) => l.a === x.room || l.b === x.room).flatMap((l) => l.pts.filter((q) => dist(q.x, q.z, x.room.x, x.room.z) < x.room.r + 9).map((q) => ({ ...q, h: Math.max(2.3, l.width / 2 - 0.2) })));
-/** Alles außerhalb von `inner`, was kein Zugang ist, bis `reach` Meter hinter den Raumrand */
-export function beyond(x: RoomCtx, inner: Sdf, reach: number): Sdf {
-  const r = x.room, ways = mouths(x);
-  return (px, pz) => { const d = Math.max(0.01 - inner(px, pz), hypot(px - r.x, pz - r.z) - r.r - reach); return d > 0 ? d : ways.reduce((m, q) => Math.max(m, q.h - hypot(px - q.x, pz - q.z)), d); };
-}
-
 // ------------------------------------------------------------ Umland
 
 /** Eine einzige Schlucht quer durch das Gebirge: Von vielen geraden Zügen gewinnt der, der Räume meidet und Wege kurz kreuzt. */

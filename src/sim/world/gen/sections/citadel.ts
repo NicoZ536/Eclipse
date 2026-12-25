@@ -72,4 +72,29 @@ export const CITADEL: Site[] = [
   // Eine einzige lange Galerie über stillem Wasser
   draw('cit_lanterns', { place: 'Im Laternengang', w: 170, h: 96, start: 'S', marks: 'A C X', end: 'X', links: 'S-A A-B B-C C-X',
     nodes: { S: ['start', 17, 48, 8], A: ['key', 49, 48, 12], B: ['side', 81, 48, 9], C: ['key', 113, 48, 12], X: ['key', 148, 48, 14] } }, true),
+  // ------------------------------------------------------------ Freie Aufträge, zweite Reihe
+  // Kamm: ein langer Flur aus Schlafsälen, nach rechts zwei Zähne
+  draw('cit_blankets', { place: 'In den Schlafsälen der Wache', w: 112, h: 176, start: 'S', marks: 'A B C', end: 'E', links: 'S-A A-B B-C C-E A~L C~M',
+    nodes: { S: ['start', 72, 158, 9], A: ['key', 38, 140, 13], B: ['key', 38, 102, 13], C: ['key', 38, 62, 13], E: ['fight', 38, 24, 12], L: ['side', 80, 118, 8.5], M: ['side', 80, 62, 8.5] } }),
+  // Gabel: erst der Stiel, dann zwei Zinken, an der oberen steht der Backofen
+  draw('cit_bread', { place: 'In der Schlossküche', w: 176, h: 114, start: 'S', marks: 'A B X', end: 'X', links: 'S-A A-F F-B B-X F~L L~M',
+    nodes: { S: ['start', 17, 57, 9], A: ['key', 52, 57, 13], F: ['camp', 88, 57, 9], B: ['key', 116, 30, 12], X: ['key', 154, 30, 15], L: ['side', 116, 84, 9], M: ['side', 150, 88, 8.5] } }),
+  // Schlüssel: der Schaft führt in den Ring um das große Gewölbe
+  draw('cit_treasure', { place: 'In der Schatzkammer', w: 122, h: 176, start: 'S', marks: 'A C D', end: 'E', links: 'S-A A-B B-C C-D D-E A~R',
+    nodes: { S: ['start', 60, 160, 9], A: ['key', 60, 122, 13], B: ['side', 29, 94, 9], C: ['key', 26, 54, 13], D: ['key', 62, 28, 13], E: ['fight', 96, 54, 12], R: ['side', 94, 96, 8.5] } }),
+  // Herz: von der Spitze links herum über beide Bögen, rechts unten bleibt es offen
+  draw('cit_bride', { place: 'Im Irrgarten der Sonnenhüter', w: 148, h: 138, start: 'S', marks: 'A C D', end: 'E', links: 'S-A A-B B-C C-M M-D D-E',
+    nodes: { S: ['start', 74, 122, 9], A: ['key', 42, 100, 12], B: ['side', 21, 66, 9], C: ['key', 40, 33, 12], M: ['camp', 74, 48, 10], D: ['key', 108, 33, 12], E: ['fight', 124, 74, 12] } }),
+  // Sieben Räume wie die sieben Sterne des Großen Wagens
+  draw('cit_telescope', { place: 'In der Sternwarte', w: 174, h: 112, start: 'S', marks: 'A B D', end: 'E', links: 'S-A A-F F-B B-C C-D D-E',
+    nodes: { S: ['start', 17, 34, 9], A: ['key', 49, 24, 12], F: ['camp', 82, 34, 9], B: ['key', 112, 46, 12], C: ['side', 110, 86, 9], D: ['key', 148, 90, 12], E: ['fight', 154, 46, 12] } }),
+  // Hantel: zwei Klumpen aus Höhlen, dazwischen ein schmaler Gang im Eis
+  draw('cit_novices', { place: 'Im Eiskeller', w: 172, h: 112, start: 'S', marks: 'A B C', end: 'E', links: 'S-A A-F F-B B-C C-E S~L',
+    nodes: { S: ['start', 22, 92, 9], A: ['key', 28, 52, 14], F: ['camp', 66, 42, 9], B: ['key', 104, 48, 13], C: ['key', 142, 30, 13], E: ['fight', 146, 74, 13], L: ['side', 60, 84, 9] } }),
+  // Haken: schräg hinauf durch die Hinterbühne, dann hinunter auf die große Bühne
+  draw('cit_puppets', { place: 'Im alten Schlosstheater', w: 146, h: 124, start: 'S', marks: 'A C X', end: 'X', links: 'S-A A-B B-C C-X A~R',
+    nodes: { S: ['start', 15, 104, 8], A: ['key', 38, 72, 13], B: ['camp', 62, 42, 9], C: ['key', 98, 32, 13], X: ['key', 116, 84, 18], R: ['side', 74, 90, 8.5] } }),
+  // Zwei: oben hinüber, schräg herunter, unten wieder zurück
+  draw('cit_mirrors', { place: 'Im Spiegelsaal', w: 126, h: 146, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E C~L',
+    nodes: { S: ['start', 20, 24, 9], A: ['key', 58, 24, 13], B: ['camp', 98, 34, 9.5], C: ['key', 88, 74, 13], D: ['side', 46, 78, 9], E: ['key', 38, 118, 16], L: ['side', 104, 112, 8.5] } }),
 ];

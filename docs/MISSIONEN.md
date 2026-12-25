@@ -22,7 +22,7 @@ Alle 117 Aufträge liefen auf Ausschnitten von drei Grundrissen je Gebiet, und j
 5. **An jedem Ziel passiert etwas anderes.** Je Auftrag mindestens zwei, in der Geschichte drei verschiedene Abläufe (`beats`). Zwei Aufträge derselben Art im selben Kapitel haben nie dieselbe Folge.
 6. **Eigener Höhepunkt.** Jeder Auftrag hat einen Moment, den es nur dort gibt und der zum Text passt. Er steht als eine Zeile in der Liste am Ende dieses Dokuments.
 7. **Nichts steckt ineinander.** Requisiten, Kisten, Mauern, Bäume, Ziele und Gegner überschneiden sich nicht. Ausnahmen (Bewuchs an Mauern, Kistenstapel, Kabel) stehen ausdrücklich in der Prüfung (`gen/mingle.ts`). Der Kartenbau rückt Überschneidungen selbst auseinander; neue Abschnitte prüft `tests/world.overlap.test.ts` von allein, alle Karten am Modell `node e2e/freiraum.mjs`.
-8. **Spielzeit bleibt.** Was an Laufweg wegfällt, wird Kampf und Ablauf: freie Aufträge 6–9 Minuten, Geschichte 8–12 Minuten. Bis zum Durchspielen bleiben es 24–30 Stunden.
+8. **Spielzeit bleibt.** Was an Laufweg wegfällt, wird Kampf und Ablauf: freie Aufträge 6–9 Minuten, Geschichte 8–12 Minuten. Bis zum Durchspielen sind es rund 30 Stunden.
 9. **Geschichte.** Texte passen zu dem, was man tut. Kurze Sätze nach `SCHREIBSTIL.md`. Bestehende Auftragskennungen bleiben.
 10. **Koop und Speicherstände.** Alles läuft allein mit Begleiter und bis zu viert, mit Dazukommen und Umzug auf den Server (`note`, `moved`, `resume`). Alte Kennungen in `sites.ts` bleiben für gespeicherte Läufe gültig.
 
@@ -142,6 +142,14 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `valtheris_tools`: Brannoc steht seinem toten Altgesellen gegenüber.
 - `valtheris_beacon`: Der Glöckner kommt mit auf den Hügel und kämpft am großen Feuer.
 - `valtheris_shields`: Der tote Zeugmeister gibt ohne Unterschrift nichts heraus.
+- `valtheris_theatre`: Mitten im letzten Kampf fällt der Vorhang, und der Schauspieler verbeugt sich.
+- `valtheris_printers`: Riesige nasse Druckbögen fallen von den Leinen und wickeln die Verlorenen ein.
+- `valtheris_wine`: Das Riesenfass platzt, und die Angreifer torkeln für den Rest des Kampfs.
+- `valtheris_gate`: Mit jeder Welle laufen mehr der vierzig Leute durch das offene Tor.
+- `valtheris_aqueduct`: Mit jedem geschlossenen Riss spuckt ein weiterer Wasserspeier auf die Gegner.
+- `valtheris_toys`: Drei Riesenkreisel tanzen durch das Lager und werfen die Verlorenen um.
+- `valtheris_court`: Der tote Anwalt ruft „Einspruch!“, und der Richter verliert mitten in der Anklage den Faden.
+- `valtheris_soap`: Eine Kiste Seife fällt in den Waschzuber, der Hof schäumt, und die Angreifer rutschen aus.
 - `valtheris_corvin`: Ein Dieb flieht mit einer Kiste voller Socken.
 - `sanctum_gravedigger`: Aus drei Särgen steigen drei Totengräber, aber nur einer ist echt.
 - `sanctum_books`: Das Dach des runden Lesesaals kommt herunter.
@@ -172,6 +180,14 @@ Eigene Abläufe: `flood` (die Flut steigt im Takt, trocken bleibt man nur auf de
 - `sanctum_copper` Eingestürztes Dach: Der letzte Dachbalken fällt auf die Angreifer.
 - `sanctum_blackwater` Schwarzes Becken: Aus dem Wasser steigt für jeden Helden sein eigener Schatten.
 - `sanctum_talla` Letzte Barrikade: Jonna, Pell und Oda stehen auf und kämpfen mit.
+- `sanctum_wedding` Kapellengarten: Das Paar gibt sich mitten im Kampf das Jawort und kämpft Seite an Seite weiter.
+- `sanctum_organ` Saal der Wasserorgel: Das Wasser drückt in die Orgelpfeifen, und Fontänen schleudern die Verfolger hoch.
+- `sanctum_blankets` Pilgerherberge: Die Wäscheleinen reißen, und die Angreifer tappen unter nassen Laken herum.
+- `sanctum_wells` Garten der Wunschbrunnen: Corvin wirft seinen ganzen Beutel hin, und die Gegner sammeln Münzen auf.
+- `sanctum_cook` Tempelküche: Der Koch kostet seine eigene Suppe, und ihm wird schlecht.
+- `sanctum_salt` Salzgärten: Das erste Salz ist fertig, und über den gestreuten Kreis kommt kein Toter.
+- `sanctum_stars` Sternenkuppel: Die geretteten Sterne lösen sich von der Decke und fallen auf die Gegner.
+- `sanctum_seamarks` Alte Einfahrt: Die drei Leuchtfeuer strahlen zusammen, ihr Licht wandert im Kreis und blendet die Verfolger.
 - `ash_corals` Korallengarten: Die Heilkorallen blühen auf und schließen eure Wunden.
 - `ash_netman` Pfahldorf: Der Netzfischer verfängt sich im eigenen Netz.
 - `cit_divers` Taucherglocken: Die Kammer läuft voll; nur unter der großen Glocke bleibt es trocken.
@@ -198,6 +214,14 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `ash_caller`: Drei Rufer stehen im Rauch, zwei davon platzen beim ersten Treffer.
 - `ash_giant`: Der Riese zerbricht, und aus ihm fällt das Erz.
 - `ash_hammer`: Der gefundene Hammer klingt auf dem Amboss, und alle Gegner taumeln.
+- `ash_bandages`: Die große Zeltplane des Lazaretts reißt los und begräbt die letzte Welle.
+- `ash_jester`: Der Hofnarr wechselt die Maske: Lacht er, ist er schnell; weint er, ist er verwundbar.
+- `ash_cellar`: Ein Riesenfass platzt, und die betrunkenen Verlorenen schlagen aufeinander ein.
+- `ash_treasure`: Corvin wirft mit Blechmünzen, und die Verlorenen bücken sich danach.
+- `ash_telescope`: Die Aschewolken reißen auf, und Sternschnuppen fallen auf die Angreifer.
+- `ash_salt`: Die Salzkruste bricht, und die Wachen stecken bis zum Bauch fest.
+- `ash_bricks`: Es regnet, und die Verfolger bleiben im aufgeweichten Lehm stecken.
+- `ash_caravan`: Ein Aschesturm fegt über die Mauer der Karawanserei und wirft die Gegner um.
 - `cit_beast`: Der letzte Kampf findet im Schädel des Urtiers statt.
 - `cit_coal`: Der Kohleturm kippt seine Ladung auf die Angreifer.
 - `frost_stones`: Die Verlorenen bleiben am dampfenden Karren stehen und wärmen sich die Füße, statt zu kämpfen.
@@ -222,6 +246,14 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `cit_preacher`: Der Nachtprediger redet so lange, dass seine eigenen Zuhörer mitten im Kampf einschlafen.
 - `cit_prowler`: In seinem Versteck brennen Corvins gestohlene Laternen. In ihrem Licht findet der Schleicher keinen Schatten mehr.
 - `cit_lanterns`: Brennt eine Laterne, läuft das Licht von selbst den Gang entlang bis zum nächsten Ziel, eine Laterne nach der anderen.
+- `cit_blankets`: Nasse Laken fallen von der Wäscheleine auf die Angreifer, und darunter sehen sie nichts mehr.
+- `cit_bread`: Mit jeder Welle ist ein Blech Brot fertig. Die Angreifer bleiben stehen und schnuppern.
+- `cit_treasure`: Wird es eng, wirft Corvin mit vollen Händen Gold, und die Verlorenen bücken sich danach.
+- `cit_bride`: Gehen Braut und Bräutigam nebeneinander, blüht der Irrgarten auf und wirft ihre Verfolger zurück.
+- `cit_telescope`: Sieben Sterne leuchten im Boden der Kuppel auf und verbinden sich zum Großen Wagen, der die Angreifer verbrennt.
+- `cit_novices`: Die drei Novizen stoßen einen Eisblock an, der quer über die Laderampe durch die Gegner rutscht.
+- `cit_puppets`: Die falsche Talla reißt sich von ihren Fäden los und verprügelt den Puppenspieler.
+- `cit_mirrors`: Mit jedem geschlossenen Riss werden Spiegel wieder klar, und das Licht springt von einem zum nächsten durch die Gegner.
 ### Frostkrone (Etappe 1)
 - `frost_flags`: Der Sturm fährt in die drei Fahnen und weht die Verlorenen reihenweise vom Joch.
 - `frost_pass`: Halvar hat verstanden: Er läuft vor den Helden her und schiebt diesmal nur die Verlorenen von der Straße.

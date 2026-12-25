@@ -11,7 +11,7 @@ import type { World } from '../../World';
 import { bank } from '../../loot';
 import { giveXp, healOrb, offerBoons, rewardScale, spawnChest, storyAll, storyOf } from '../api';
 import { fightsOf, setRoomGates } from '../encounters';
-import { isleOf } from '../gen/sea';
+import { isleOf } from '../gen/sea/isle';
 import { aboard, ashore, board, boatOf, float, knock, row } from './boat';
 import { courseLength, courseTo } from './course';
 import { fitOut, seatIslanders } from './harbor';

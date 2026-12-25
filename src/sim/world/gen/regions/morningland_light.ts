@@ -6,7 +6,7 @@ import { bodiesOf, bodyDist } from '../../../colliders';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { GenLink } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
-import { around, beyond, mouths } from './frostcrown_scenes';
+import { around, beyond, mouths } from './around';
 
 const G = GROUND;
 export const CLOTH = { prompt: 'Tuch herunterreißen', hold: 0.8, radius: 0.9, state: 0 } as const, SHUTTER = { prompt: 'Laden öffnen', hold: 0.5, radius: 0.9, state: 0 } as const;

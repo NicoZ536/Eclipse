@@ -83,3 +83,66 @@ addClimax('ash_giant', { update(w, _dt, _t, m) { if (!(w.mem.hunt as { slain?: b
 addClimax('ash_hammer', { update(w, _dt, _t, m) { if (lastWave(w)) once(m, 'ring', () => { const r = markRooms(w).at(-1)!, i = markThing(w, 2) ?? r; fx(w, i, 'anvil_strike', 'physical', 8); shake(w, i, 0.8); for (const e of foes(w, r, r.r + 3)) w.status(e, 'stun', e.elite?.length ? 1.5 : 3); say(w, 'Der Hammer klingt auf dem Amboss, und alle Gegner taumeln!', 'good'); }); } });
 addClimax('cit_beast', { mark(w, n) { if (n !== 2) return; const r = markRooms(w).at(-1)!; shake(w, r, 0.7); fx(w, r, 'howl', 'fire', 6); say(w, 'Sie flieht in den Schädel des Urtiers. Dort kommt sie nicht mehr weg!', 'good'); } });
 addClimax('cit_coal', { update(w, _dt, _t, m) { if (lastWave(w)) once(m, 'tower', () => { const r = markRooms(w).at(-1)!; crush(w, r, r.r + 3, 0.4, 'fire'); for (const d of [-3.5, 0, 3.5]) fx(w, { x: r.x + d, z: r.z - d }, 'coal_spill', 'fire', 4); shake(w, r, 1); say(w, 'Der Kohleturm kippt auf die Verlorenen!'); }); } });
+
+// ------------------------------------------------------------ Lazarett, Theater, Weinkeller, Irrgarten, Sternwarte, Salzsee, Ziegelei
+/** im Raum hinter dem letzten Ziel läuft die letzte Welle oder schon die `from`-te */
+const lastStand = (w: World, from = Infinity) => { const e = endRoom(w); return (w.mem.fights ?? []).some((f: { roomId: number; done: boolean; wave: number; waves: unknown[] }) => f.roomId === e.id && !f.done && f.wave >= Math.min(from, f.waves.length) && f.waves.length > 1); };
+const plain = (a: Actor) => !a.elite.length && !a.boss && !a.midboss && !a.mem.named;
+/** Hält Gegner fest: Gewöhnliche ganz, Starke nur halb so lange */
+const bind = (w: World, l: Actor[], status: 'root' | 'stun', sec: number) => { for (const e of l) { w.status(e, status, plain(e) ? sec : sec / 2); w.status(e, 'vulnerable', plain(e) ? sec : sec / 2); } };
+/** Beim ersten Betreten dieses Raums eine Zeile zu dem, was man dort sieht */
+const sight = (w: World, m: Record<string, any>, room: string, text: string) => { if (!m.sight && w.map.rooms.find((r) => r.id === w.mem.here)?.name === room) { m.sight = true; say(w, text, 'info'); } };
+const leader = (w: World) => w.players.find((p) => w.isAlive(p) && !p.mem.absent);
+
+addClimax('ash_bandages', { update(w, _dt, _t, m) { if (lastWave(w)) once(m, 'tent', () => {
+  const r = markRooms(w).at(-1)!, l = foes(w, r, r.r + 3); say(w, 'Die große Zeltplane reißt los und fällt auf die Verlorenen. Schlagt auf die Beulen!'); shake(w, r, 0.8); for (const d of [-4, 0, 4]) fx(w, { x: r.x + d, z: r.z - d }, 'wall_crumble', 'physical', 4); crush(w, r, r.r + 3, 0.3, 'physical'); bind(w, l.filter((e) => !e.dead), 'stun', 5);
+}); } });
+/** Lacht er, ist er schnell; weint er, ist er langsam und verwundbar. Sein Name sagt, welche Maske er trägt. */
+const MASK = 7;
+addClimax('ash_jester', { update(w, dt, _t, m) {
+  const a = questOf(w).done === 2 ? w.actor(w.state.run.bossId ?? 0) : null; if (!a || a.dead) return; if ((m.left = (m.left ?? 0) - dt) > 0) return; m.left = MASK; m.sad = m.sad === undefined ? false : !m.sad;
+  a.name = m.sad ? 'Der weinende Hofnarr' : 'Der lachende Hofnarr'; fx(w, a, 'mist_step', m.sad ? 'ice' : 'fire', 2.4); w.status(a, m.sad ? 'slow' : 'haste', MASK); if (m.sad) w.status(a, 'vulnerable', MASK);
+  once(m, m.sad ? 'cry' : 'laugh', () => say(w, m.sad ? 'Jetzt trägt er die weinende Maske. Schlagt zu, solange er langsam und verwundbar ist!' : 'Er setzt die lachende Maske auf und wird schneller. Haltet Abstand!', m.sad ? 'good' : 'bad'));
+  w.emit({ type: 'bark', actorId: a.id, text: m.sad ? 'Keiner lacht mehr über mich.' : 'Applaus! Ich will Applaus!', tone: m.sad ? 'sad' : 'laugh' });
+} });
+/** Betrunkene Verlorene torkeln zum Nächsten und treffen, wer neben ihnen steht */
+const TIPSY = 11, REEL = 0.9;
+addClimax('ash_cellar', { update(w, dt, _t, m) {
+  if (lastStand(w, 2)) once(m, 'burst', () => { const e = endRoom(w), i = w.map.props.filter((p) => p.kind === 'cask').sort((p, q) => dist(p.x, p.z, e.x, e.z) - dist(q.x, q.z, e.x, e.z))[0] ?? e; m.drunk = TIPSY; m.reel = 0; fx(w, i, 'flood_burst', 'fire', 6); fx(w, e, 'flood_burst', 'fire', 5); shake(w, i, 0.9); say(w, 'Ein Riesenfass platzt! Die Verlorenen sind betrunken und schlagen aufeinander ein.'); });
+  if (!(m.drunk > 0)) return; m.drunk -= dt; if ((m.reel -= dt) > 0) return; m.reel = REEL; const e = endRoom(w), l = foes(w, e, e.r + 4);
+  for (const a of l) {
+    if (a.dead) continue; w.status(a, 'slow', REEL + 0.2); const b = l.filter((o) => o !== a && !o.dead).sort((o, q) => dist(o.x, o.z, a.x, a.z) - dist(q.x, q.z, a.x, a.z))[0]; if (!b) continue;
+    // sie torkeln aufeinander zu
+    w.push(a, exact.atan2(b.x - a.x, b.z - a.z) + w.rng.range(-0.6, 0.6), plain(a) ? 1.6 : 0.5); if (dist(b.x, b.z, a.x, a.z) > 3.4) continue; w.damage(null, b, { amount: b.stats.maxHp * (plain(b) ? 0.1 : 0.03), flat: true, element: 'physical', secondary: true }); fx(w, b, 'slam', 'physical', 1.2);
+  }
+} });
+addClimax('ash_treasure', { update(w, dt, _t, m) {
+  const q = questOf(w), c = w.actor(w.mem.escort?.id ?? 0); if (q.done < q.need || q.complete || !c || c.dead) return; const l = foes(w, c, 9); if (l.length < 2 || (m.near = (m.near ?? 0) + dt) < 1.5) return;
+  once(m, 'coins', () => { say(w, 'Corvin wirft mit Blechmünzen, und die Verlorenen bücken sich danach!', 'good'); w.emit({ type: 'bark', actorId: c.id, text: 'Gold! Echtes Gold! Hebt es auf!', voice: 'corvin', tone: 'laugh' }); for (const e of l) fx(w, e, 'ember_ring', 'fire', 1.6); bind(w, l, 'stun', 5); });
+} });
+/** Ab der vierten Welle fällt alle paar Schritte eine Sternschnuppe auf einen Angreifer */
+addClimax('ash_telescope', { update(w, dt, _t, m) {
+  sight(w, m, 'Der Aussichtsplatz', 'Oben auf dem Berg seht ihr schon das große Fernrohr. Ohne Linsen ist es nur ein langes Rohr.');
+  const h = w.mem.hold as { wave: number; won: boolean } | undefined; if (!h || h.won || h.wave < 4) return; const r = markRooms(w).at(-1)!; once(m, 'sky', () => say(w, 'Die Aschewolken reißen auf, und man sieht Sterne! Sternschnuppen fallen auf die Angreifer.', 'good'));
+  if ((m.next = (m.next ?? 1.5) - dt) > 0) return; m.next = 1.5; const l = foes(w, r, r.r + 5); if (!l.length) return; const e = w.rng.pick(l);
+  w.spawnZone({ look: 'meteor', element: 'arcane', team: 'heroes', ownerId: 0, x: e.x, z: e.z, shape: { k: 'circle', r: 2.4 }, arm: 0.8, life: 0.1, tags: ['star'], mem: { onArm: (w2: World, z: { x: number; z: number }) => crush(w2, z, 2.6, 0.24, 'arcane') } });
+} });
+addClimax('ash_salt', { update(w, _dt, _t, m) { if (lastStand(w)) once(m, 'crust', () => {
+  const r = endRoom(w), l = foes(w, r, r.r + 4); say(w, 'Die Salzkruste bricht! Die Wachen stecken bis zum Bauch fest.'); shake(w, r, 0.9); for (const e of l) { fx(w, e, 'ice_break', 'ice', 1.8); w.spawnZone({ look: 'cold_spring', element: 'ice', team: 'heroes', ownerId: 0, x: e.x, z: e.z, shape: { k: 'circle', r: 1.5 }, arm: 0, life: 7, tags: ['crust'], mem: {} }); } crush(w, r, r.r + 4, 0.2, 'physical'); bind(w, l.filter((e) => !e.dead), 'root', 7);
+}); } });
+/** Regen: Hinter den Helden wird der Lehm weich, und wer ihnen folgt, kommt kaum noch vom Fleck */
+addClimax('ash_bricks', { update(w, dt, _t, m) {
+  sight(w, m, 'Der Formplatz', 'Auf den Tischen trocknen frische Ziegel. Sie sind noch so weich, dass ein Regen sie wieder zu Schlamm machen würde.');
+  if (w.mem.chase === undefined || questOf(w).complete) return; const p = leader(w); if (!p) return; once(m, 'rain', () => say(w, 'Es regnet, und die frischen Ziegel werden zu Schlamm. Eure Verfolger bleiben darin stecken!', 'good'));
+  if ((m.drop = (m.drop ?? 0) - dt) <= 0) { m.drop = 0.16; fx(w, { x: p.x + w.rng.range(-11, 11), z: p.z + w.rng.range(-11, 11) }, 'splash', 'ice', 0.7); }
+  if ((m.mud = (m.mud ?? 0) - dt) <= 0) { m.mud = 0.8; w.spawnZone({ look: 'mud_flat', element: 'physical', team: 'heroes', ownerId: 0, x: p.x, z: p.z, shape: { k: 'circle', r: 2.4 }, arm: 0, life: 9, tags: ['mud'], mem: {} }); }
+  for (const z of w.state.zones) if (z.tags.includes('mud') && z.life - z.t < 8.4) for (const e of foes(w, z, 2.4)) if (!w.has(e, 'root')) { w.status(e, 'root', plain(e) ? 0.9 : 0.3); w.status(e, 'wet', 3); }
+} });
+/** Der Aschesturm kommt in Böen über die Mauer. Er wirft nur um, wer die Helden angreift: Sie wissen von der Karawane, wann man sich duckt. */
+addClimax('ash_caravan', { update(w, dt, _t, m) {
+  sight(w, m, 'Der Brunnenhof', 'Im Sand sind Hufspuren. Die Esel sind bis hierher gekommen und dann wieder umgekehrt.');
+  const p = leader(w), r = p && w.map.rooms.find((o) => dist(o.x, o.z, p.x, p.z) < o.r + 2); if (!p || !r || !questOf(w).done || !(w.mem.dark as { busy?: boolean } | undefined)?.busy) return; if ((m.gust = (m.gust ?? 2.5) - dt) > 0) return; m.gust = 8;
+  once(m, 'storm', () => say(w, 'Ein Aschesturm fegt über die Mauer und wirft eure Gegner um! Duckt euch.', 'good')); const dir = w.rng.range(0, Math.PI * 2), sx = exact.sin(dir), sz = exact.cos(dir); shake(w, r, 0.6);
+  for (let i = -2; i <= 2; i++) fx(w, { x: r.x + sx * i * 4, z: r.z + sz * i * 4 }, 'dirt_burst', 'physical', 3.4);
+  const l = foes(w, r, r.r + 4); for (const e of l) { w.push(e, dir, plain(e) ? 5 : 1.4); w.status(e, 'dazzled', 4); } crush(w, r, r.r + 4, 0.14, 'physical'); bind(w, l.filter((e) => !e.dead), 'stun', 1.6);
+} });

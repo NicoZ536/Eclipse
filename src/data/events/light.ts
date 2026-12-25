@@ -9,7 +9,7 @@ import { COOLER, CRANK_PROMPT, MIRROR_STEP, WALL_SHADE, bounce, coolDown, inBeam
 import { roomById } from '../../sim/world/encounters';
 import { flag, some } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
-import { towerOf } from '../../sim/world/gen/regions/lightsands_scenes';
+import { towerOf } from '../../sim/world/gen/regions/tower';
 import type { RoomCtx, Stage } from '../../sim/world/gen/stage';
 import { banish, blessing, centerpiece, depthOf, everyone, finish, foesLeft, fx, gain, lacks, memo, offer, scaled, settle, stalk, type Ctx, type Deal } from './kit';
 
