@@ -4,6 +4,7 @@ import type { Actor } from '../contracts/sim';
 import { viewActor } from './stage';
 import { closeUp } from './closeup';
 import { FACE, SIGN, VIEW } from '../data/keepsake';
+import { standNow, standOff } from './core/size';
 import { clamp, damp, lerp, smoothstep } from '../core/math';
 
 /** Freier Bildteil für den eigenen Helden (Bildkoordinaten -1..1): Füße nach unten, Kopf nach oben, seitlich; DIAL und STICK = Breite von Tastenfeld und Stick samt Leiste in Bildpunkten */
@@ -50,7 +51,12 @@ export class CameraRig {
   /** Beim Streicheln fährt die Kamera hinab, zwischen die Augenhöhe des Helden und die der Kater: Weg 0..1, ob es gerade gilt, und wohin sie sieht */ private kneel = 0; private kneels = false; private pets = new THREE.Vector2();
   /** Wie weit die Kamera unten ist, 0..1 */ get down() { return ease(this.kneel); }
   /** Beim Lesen fährt sie gerade vor das Holzschild: Weg 0..1, ob es gilt, Ort und Blickrichtung des Schilds */ private study = 0; private studies = false; private sign = new THREE.Vector3(); private from = new THREE.Vector3(); private to = new THREE.Vector3(); /** 0..1: Die Kater sind da, das Bild macht ihnen Platz */ private join = 0; private joins = 0; /** s, seit alle im Bild sind: Hochkant rückt sie danach wieder näher */ private held = 0;
-  private away(wide: number) { const asp = this.cam.aspect; return 21 * this.vzoom * (1 + wide) * (1 - 0.25 * this.cosy) * (asp < 1.25 ? Math.min(1.5, (1.25 / asp) ** 0.55) : 1); }
+  /** Um so viel weiter weg als quer; in der Nahaufnahme gilt das nicht */ get stand() { return standNow(this.cam.aspect); }
+  /**
+   * Abstand der Kamera. Hochkant steht sie so weit weg, dass Figuren gleich groß sind wie quer (`standOff`). Boss und Gefährten schieben sie dort weniger weit hinaus: Bei der größten
+   * Weite (0,88) sind es wie bisher 2,82 Grundabstände, darüber hinaus würde der Held auf dem schmalen Bild zu klein.
+   */
+  private away(wide: number) { const asp = this.cam.aspect, k = standOff(asp), near = k > 1 ? Math.min(1.5, (1.25 / asp) ** 0.55) : 1; return 21 * this.vzoom * (k > 1 ? k + Math.max(0, near * 1.88 - k) * (wide / 0.88) : 1 + wide) * (1 - 0.25 * this.cosy); }
   update(s: GameSession | null, dt: number) {
     this.t += dt; const { a, b, pull, rest, own } = this, me = s ? viewActor(s) : undefined; let wide = 0;
     if (s && me) {

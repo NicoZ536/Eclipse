@@ -159,7 +159,7 @@ export class Renderer implements RenderApi {
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); const g = this.env?.regrade(); if (g) { this.post?.theme(g); gl.toneMappingExposure = g.exposure; } if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); laps?.lap('Umgebung'); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus); laps?.lap('Effekte');
     }
     flushUploads(gl); if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1); gl.info.reset(); }
-    const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger); else { gl.setRenderTarget(null); gl.render(scene, cam); }
+    const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger, back ? 1 : rig.stand); else { gl.setRenderTarget(null); gl.render(scene, cam); }
     this.programs.keep(scene); back?.drawn?.(gl.domElement); this.stills.work(); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
   }
   /** Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = auslassen, siehe pacing.ts */

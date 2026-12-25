@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import '../src/render/environment/borders';
 import { HeldView } from '../src/render/core/heldView';
+import { standOff } from '../src/render/core/size';
 import { warmDraw } from '../src/render/core/warm';
 import { createWorldUniforms } from '../src/render/core/world';
 import { buildField } from '../src/render/environment/field';
@@ -20,7 +21,7 @@ import { findDef } from '../src/render/props';
 import { generateLevel } from '../src/sim/world/generator';
 
 /** Spielkamera: 55° geneigt, Blick auf (x, z) aus der Entfernung d */
-const look = (x: number, z: number, d = 31.5, aspect = 0.517) => { const c = new THREE.PerspectiveCamera(35, aspect, 1, 160), k = Math.cos(0.96) * d * Math.SQRT1_2; c.position.set(x + k, Math.sin(0.96) * d, z + k); c.lookAt(x, 0.7, z); c.updateMatrixWorld(); return c; };
+const look = (x: number, z: number, d = 21 * standOff(0.517), aspect = 0.517) => { const c = new THREE.PerspectiveCamera(35, aspect, 1, 160), k = Math.cos(0.96) * d * Math.SQRT1_2; c.position.set(x + k, Math.sin(0.96) * d, z + k); c.lookAt(x, 0.7, z); c.updateMatrixWorld(); return c; };
 const frustum = (c: THREE.Camera) => new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
@@ -28,7 +29,7 @@ describe('Bildausschnitt mit Vorrat', () => {
   it('lässt zwischen zwei Auswahlen nichts aus, auch bei Lauf, Zoom, Beben und gedrehtem Gerät', () => {
     const v = new HeldView(1), f = new THREE.Vector3(), ball = new THREE.Sphere(); let picks = 0, seen = 0;
     for (let i = 0; i < 400; i++) {
-      f.set(i * 0.09, 0, Math.sin(i * 0.05) * 6); const c = look(f.x + (rnd() - 0.5) * 0.3, f.z + (rnd() - 0.5) * 0.3, 31.5 + Math.sin(i * 0.02) * 9, i > 300 ? 2.17 : 0.517); if (v.turn(c, f)) picks++; const fr = frustum(c);
+      f.set(i * 0.09, 0, Math.sin(i * 0.05) * 6); const c = look(f.x + (rnd() - 0.5) * 0.3, f.z + (rnd() - 0.5) * 0.3, 21 * standOff(0.517) + Math.sin(i * 0.02) * 9, i > 300 ? 2.17 : 0.517); if (v.turn(c, f)) picks++; const fr = frustum(c);
       for (let k = 0; k < 60; k++) { ball.set(ball.center.set(f.x + (rnd() - 0.5) * 60, rnd() * 1.5, f.z + (rnd() - 0.5) * 60), 0.4); if (!fr.intersectsSphere(ball)) continue; seen++; expect(v.sees(ball.center.x, ball.center.y, ball.center.z, 0.4)).toBe(true); }
     } expect(seen).toBeGreaterThan(2000); expect(picks).toBeLessThan(140);
   });

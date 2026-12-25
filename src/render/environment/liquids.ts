@@ -3,6 +3,7 @@ import { SOLID, type RegionId } from '../../contracts/ids';
 import { damp } from '../../core/math';
 import { WORLD_GLSL } from '../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
+import { standNow } from '../core/size';
 import type { GameSession } from '../../contracts/app';
 import { WARN } from '../../sim/world/sea/tide';
 import type { Field } from './field';
@@ -13,7 +14,7 @@ import { ORDER, type EnvCtx, type EnvModule } from './types';
 const VERT = /* glsl */`attribute vec2 aSd; varying float vSd,vSize; varying vec3 vW; void main(){ vSd=aSd.x; vSize=aSd.y; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 /** inkLine: Tuschelinien mit fester Teilung und Kantenglättung (fw = Änderung von u je Bildpunkt); dünnt aus, wenn sie im Bild zu eng würden. w = Strichanteil 0..1 */
 const HEAD = /* glsl */`
-varying float vSd,vSize; varying vec3 vW; uniform vec3 uInk,uPaper,uDeep,uShallow,uGlow; uniform float uLinePx,uHatch,uDawn;
+varying float vSd,vSize; varying vec3 vW; uniform vec3 uEye,uInk,uPaper,uDeep,uShallow,uGlow; uniform float uLinePx,uHatch,uDawn;
 ${WORLD_GLSL}${ENGRAVE_GLSL}
 float inkLine(float u,float fw,float w){ float f=fw*2.; return (1.-smoothstep(w-f,w+f,abs(fract(u)-.5)*2.))*smoothstep(.02,.1,w)*(1.-smoothstep(.7,1.3,f)); }
 float inkLine(float u,float w){ return inkLine(u,fwidth(u),w); }
@@ -44,7 +45,7 @@ void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(
  // Himmelslicht nur als Helligkeit: warmes Licht mal warmes Papier machte aus Violettgrau Braun
  vec3 mc=mix(vec3(dot(uMoonCol,vec3(.3,.59,.11))),uMoonCol,.2),pc=mix(vec3(dot(uPaper,vec3(.3,.59,.11))),uPaper,.3); vec3 lit=(mc*.62+.12+loc*.6); vec3 o=col*lit*pc; vec3 hi=mix(pc,uShallow*1.6,.45)*(mc*.75+loc*.5);
  // Spiegelung der verfinsterten Sonne, von den Wellen in Streifen zerlegt
- vec3 D=normalize(vW-cameraPosition), R=normalize(vec3(D.x+(b-.5)*.05+sin(ph*6.283)*.007,-D.y,D.z+(c-.5)*.03)); vec3 sun=uSunOn>0.?blackSun(R,uSunRef,.076,2.4)*smoothstep(.7,1.5,q)*uSunOn:vec3(0.);
+ vec3 D=normalize(vW-uEye), R=normalize(vec3(D.x+(b-.5)*.05+sin(ph*6.283)*.007,-D.y,D.z+(c-.5)*.03)); vec3 sun=uSunOn>0.?blackSun(R,uSunRef,.076,2.4)*smoothstep(.7,1.5,q)*uSunOn:vec3(0.);
  /* kleine Becken spiegeln das ferne Ufer: dunkler Streifen aus waagerechten Strichen */ float bank=0.; if(big<1.) bank=(1.-big)*smoothstep(.35,-.2,(textureLod(uEdgeMap,(P-vec2(.9))*uMapInv,0.).b-.5)*8.+(b-.5)*.8)*(1.-shoal); o*=1.-.3*bank;
  o=mix(o,mix(uInk*1.3,GOLD*1.5,uDawn),sun.x*.92); float ink=max(max(shore*.85,wave*.75),inkLine(ph*2.2,pw*2.2,.42*bank)*.8)*uHatch; o=mix(o,uInk*(1.+ll*.3),ink*.85*(1.-sun.y)); o=mix(o,hi*.85,max(crest*.6,inkLine(ph*.5+.3,pw*.5,.13*smoothstep(.42,.62,brk)*(1.-big)*smoothstep(.3,.8,q))*.8)*(1.-bank)*(1.-sun.x*.6)); o=mix(o,GOLD*uMoonCol*1.15,sun.y*.85*(1.-crest*.5));
 #ifndef LOW
@@ -85,7 +86,7 @@ const VOID = HEAD + /* glsl */`uniform float uLayer,uGoldK;
 void main(){ vec2 P=vW.xz*(uLayer>.5?1.25:1.); float t=uTime*(uLayer>.5?1.5:1.); vec2 w=vec2(nz(P*.021+t*vec2(.0021,.0013)),nz(P*.021+.41-t*vec2(.0017,.0023))); vec2 q=P*.026+(w-.5)*.7; float f=nz(q+t*vec2(.0012,0.)), g=nz(q*2.3+.2-t*.003), m=nz(P*.017+.7+t*.002);
  float k=f+g*.18, body=smoothstep(.42,.7,m+(f-.5)*.5), sw=smoothstep(.3,.75,g), bk=body+(g-.5)*.3, bw=fwidth(bk)+.01; float bank=smoothstep(.5-bw,.5+bw,bk);
  float ln=inkLine(k*13.,(.08+.34*sw)*body), edge=smoothstep(.4,3.4,vSd);
- vec3 D=normalize(vW-cameraPosition), S=normalize(vec3(-.608,-.731,-.31)); float ds=dot(D,S), glow=smoothstep(.72,1.,ds); vec3 gold=GOLD*(1.+.12*sin(uTime*.6)),halo2=mix(vec3(.5,.42,.78),GOLD,uGoldK)*(1.+.12*sin(uTime*.6));
+ vec3 D=normalize(vW-uEye), S=normalize(vec3(-.608,-.731,-.31)); float ds=dot(D,S), glow=smoothstep(.72,1.,ds); vec3 gold=GOLD*(1.+.12*sin(uTime*.6)),halo2=mix(vec3(.5,.42,.78),GOLD,uGoldK)*(1.+.12*sin(uTime*.6));
  if(uLayer>.5){ vec3 tint=mix(uShallow*.38,halo2*.5,glow*.8)+uGlow*uMood.x*.5; float al=clamp(ln*.5+bank*.12,0.,1.)*edge*(1.-.9*blackSun(D,S,.088,1.5).x); gl_FragColor=vec4(worldFog(tint,vec3(P.x/1.25,-.1,P.y/1.25)),al); }
  else {
   // Himmel unter dem Boden: abgestufte Höfe um die Sonne, darin Strahlenlinien
@@ -163,15 +164,15 @@ export function* liquidSteps(c: EnvCtx): Steps<EnvModule> {
     const s = (yield* TileSheet.joining(tiles, m))?.sheet; if (s) { s.mesh.renderOrder = order; sheets.push(s); c.root.add(s.mesh); }
   };
   const has = new Set<number>(); for (let i = 0; i < near.length; i++) if (c.map.solid[i] && sd[i]! < 14) has.add(near[i]!);
-  const base = { uDeep: C(deep), uShallow: C(shallow), uGlow: C(c.theme.glow) };
+  const eye = new THREE.Vector3(), axis = new THREE.Vector3(), base = { uEye: { value: eye }, uDeep: C(deep), uShallow: C(shallow), uGlow: C(c.theme.glow) };
   yield; const sun = { value: 0 }, shore = has.has(SOLID.water) ? shoreOf(c) : null; if (shore) yield* surface(SOLID.water, WATER_Y, -0.6, mat(WATER, { ...base, uSunRef: { value: SUN_REF }, uSunOn: sun }), ORDER.liquid, shore);
   const tide = c.map.sea ? tideSheet(c, mat(WATER, { ...base, uSunRef: { value: SUN_REF }, uSunOn: { value: 0 } }, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })) : null; yield;
   if (has.has(SOLID.lava)) yield* surface(SOLID.lava, -0.2, -0.6, mat(LAVA, { ...base, uDeep: C(CRUST) }), ORDER.liquid, shoreOf(c, SOLID.lava));
-  if (has.has(SOLID.void)) { const violet = { uDeep: C(c.theme.fogDeep), uShallow: C(c.theme.id === 'sanctum' || c.theme.id === 'woods' ? '#8aa4b0' : c.theme.id === 'frostcrown' || c.theme.id === 'skychain' ? '#8ea6c8' : '#9a8cc0'), uGlow: C(c.theme.glow), /* Gold von unten gehört dem Abgrund; anderswo bleibt die Tiefe violett */ uGoldK: { value: c.theme.id === 'citadel' ? 1 : 0.18 } }; yield* surface(SOLID.void, -7.5, 0, mat(VOID, { ...violet, uLayer: { value: 0 } })); if (!low) yield* surface(SOLID.void, -5, 1.5, mat(VOID, { ...violet, uLayer: { value: 1 } }, { transparent: true, depthWrite: false }), 2); }
+  if (has.has(SOLID.void)) { const violet = { uEye: { value: eye }, uDeep: C(c.theme.fogDeep), uShallow: C(c.theme.id === 'sanctum' || c.theme.id === 'woods' ? '#8aa4b0' : c.theme.id === 'frostcrown' || c.theme.id === 'skychain' ? '#8ea6c8' : '#9a8cc0'), uGlow: C(c.theme.glow), /* Gold von unten gehört dem Abgrund; anderswo bleibt die Tiefe violett */ uGoldK: { value: c.theme.id === 'citadel' ? 1 : 0.18 } }; yield* surface(SOLID.void, -7.5, 0, mat(VOID, { ...violet, uLayer: { value: 0 } })); if (!low) yield* surface(SOLID.void, -5, 1.5, mat(VOID, { ...violet, uLayer: { value: 1 } }, { transparent: true, depthWrite: false }), 2); }
   let first = true;
   return {
     /** Die Sonne erscheint nur, wenn ihre Scheibe selbst auf offenem Wasser läge; sonst blieben lose Strahlen am Ufer stehen. */
-    update(dt, _f, _s, cam) { for (const s of sheets) s.look(cam); tide?.update(dt, _s); if (!shore) return; const t = (cam.position.y - WATER_Y) / SUN_REF.y, x = cam.position.x + SUN_REF.x * t, z = cam.position.z + SUN_REF.z * t, r = t * 0.076; let k = 0; for (let i = 0; i < 12; i++) { const a = i * 2.4, d = Math.sqrt((i + 0.5) / 12) * r, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (shore.at(X, Z) > 0.7 && (shore.isWet(X, Z))) k++; } const on = c.map.sea ? 0 /* die Sonne ist wieder frei, im Nebel spiegelt sich keine schwarze */ : Math.min(1, Math.max(0, (k / 12 - 0.55) / 0.2)); sun.value = first ? on : damp(sun.value, on, 3, dt); first = false; },
+    update(dt, f, _s, cam) { for (const s of sheets) s.look(cam); tide?.update(dt, _s); /* hochkant spiegelt sich die Sonne wie aus dem Abstand der Kamera im Querformat, sonst stünde sie doppelt so groß im Bild */ const far = standNow((cam as THREE.PerspectiveCamera).aspect ?? 2); eye.copy(cam.position); if (far > 1) eye.sub(axis.set(f.x, 0.7, f.z)).divideScalar(far).add(axis); if (!shore) return; const t = (eye.y - WATER_Y) / SUN_REF.y, x = eye.x + SUN_REF.x * t, z = eye.z + SUN_REF.z * t, r = t * 0.076; let k = 0; for (let i = 0; i < 12; i++) { const a = i * 2.4, d = Math.sqrt((i + 0.5) / 12) * r, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (shore.at(X, Z) > 0.7 && (shore.isWet(X, Z))) k++; } const on = c.map.sea ? 0 /* die Sonne ist wieder frei, im Nebel spiegelt sich keine schwarze */ : Math.min(1, Math.max(0, (k / 12 - 0.55) / 0.2)); sun.value = first ? on : damp(sun.value, on, 3, dt); first = false; },
     dispose() { tide?.dispose(); for (const s of sheets) { c.root.remove(s.mesh); s.dispose(); } for (const m of mats) m.dispose(); },
   };
 }
