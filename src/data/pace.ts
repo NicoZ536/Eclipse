@@ -60,7 +60,7 @@ export const CURVES: Record<number, { level(l: number): number; afterglow: numbe
   1: { level: (l) => ten(230 * l * (1 + (l / 19) ** 3)), afterglow: 34060 },
   2: { level: (l) => ten(480 * l ** 1.32), afterglow: 50000 },
   /* bis zum Ende der Kapitel (Level 26) wie 2 */ 3: { level: (l) => { const over = Math.max(0, l - 26); return ten(480 * (l - over) ** 1.32 + 145000 * over + 2500 * over ** 2); }, afterglow: 50000 },
-  /* Mit mehr Aufträgen enden die Kapitel auf Level 27 bis 28: bis dahin wie 2, die Etappen füllen den Rest */ 4: { level: (l) => { const over = Math.max(0, l - 27); return ten(480 * (l - over) ** 1.32 + 270000 * over + 5000 * over ** 2); }, afterglow: 50000 },
+  /* Mit mehr Aufträgen enden die Kapitel auf Level 27 bis 28: bis dahin wie 2, die Etappen füllen den Rest */ 4: { level: (l) => { const over = Math.max(0, l - 27); return ten(480 * (l - over) ** 1.32 + 270000 * over + 8000 * over ** 2); }, afterglow: 50000 },
 };
 /** Zuschlag eines Auftrags auf diesem Gebietslevel; ohne Auftrag 1. In Gruppen gelten nur drei Zehntel: Zahl und Leben der Gegner steigen dort schon durch `PARTY` (sim/party), und der Begleiter, der heilt, fehlt. */
 export const questScale = (k: 'foeHp' | 'foes', quest?: { level: number }, players = 1, region?: RegionId): number => (quest ? 1 + ((current.quest[k] - 1) * (players > 1 ? 0.3 : 1)) * (k === 'foeHp' && region ? current.quest.ease?.[region] ?? 1 : 1) * Math.min(1.6, (quest.level - 1) / 10) : 1);
