@@ -219,6 +219,13 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Ketten auf, Tür zu (`chains_open`, `door_slam`) | Kettenbruch, schwere Landung |
 | Fledermaus: Flügelschlag, Piepen · Kellerbewohner: Tasten an der Wand, Flüstern | verwandte Gegner |
 | Durch den Gang steigen: Leiter, Kriechen | still, das nächste Gebiet lädt |
+| Handglocke beim Laufen (`hand_bell`): heller, kurzer Schlag, der sich nach Sekunden nicht abnutzt | Glocke des Nebelläuters, höher |
+| Dreimal kurz an ein Rohr klopfen, und die Antwort von unten: hohl, weit weg | Auftrag erfüllt, Glocke |
+| Decke knirscht vor dem Einsturz: Staub, Holz, ein tiefes Ächzen (Stillhalten) | bröckelnde Mauer |
+| Kellertür: Leute drücken dagegen, viele Hände auf Holz; Tür quietscht, Türglocke der Lindners | Kurbel, Glocke |
+| Gretas Ofen: Feuer im Backofen, Brot knackt; Nudelholz trifft | vorhandenes Feuer, Schlag |
+| Mooskröten hüpfen aus dem Karren · Fledermäuse schrecken gemeinsam auf | still, einzelne Fledermaus |
+| Laute von Greta je Stimmung: müde, warm, resolut | Maera |
 
 **E3 · Jagdbrett** (Zuordnung: `src/audio/hunts.ts`, `src/audio/wardens.ts`)
 | Was | klingt vorerst wie |
