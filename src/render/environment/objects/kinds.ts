@@ -5,7 +5,8 @@ import type { GameSession } from '../../../contracts/app';
 import type { Interactable, InteractableKind } from '../../../contracts/sim';
 import { clamp, damp, smoothstep } from '../../../core/math';
 import { hashString } from '../../../core/rng';
-import { propGeometry } from '../../props';
+import { propGeometry, propStages } from '../../props';
+import { stageOnDraw } from '../../geo/stages';
 import type { EnvCtx } from '../types';
 import { trackSolid, type FxKind, type FxMat, type Materials, type Solid, type SolidOpts } from './materials';
 import { CURSE, MOON } from './models';
@@ -33,8 +34,9 @@ export class Rig {
   root = new THREE.Group(); parts: Part[] = []; spare: THREE.BufferGeometry[] = []; mats: (Solid | FxMat)[] = []; private high = new Set<Solid>(); private shades: THREE.Mesh[] = [];
   constructor(public ctx: EnvCtx, public M: Materials) {}
   solid(o?: SolidOpts) { const m = this.M.solid(o); this.mats.push(m); if (o?.tall) this.high.add(m); return m; }
-  part(kind: string, v: number, m: Solid, parent: THREE.Object3D = this.root) { const q = new THREE.Mesh(propGeometry(kind, v, this.ctx.theme), m.mat); q.castShadow = this.ctx.q.shadows; q.receiveShadow = true; parent.add(q); this.parts.push({ mesh: q, solid: m }); if (this.high.has(m)) { trackSolid(this.ctx, q, m); this.shades.push(q); } return q; }
-  /** Modell, das ein Teil später annimmt: schon jetzt bauen, damit es im Stapel liegt */ later(kind: string, v: number) { const g = propGeometry(kind, v, this.ctx.theme); this.spare.push(g); return g; }
+  /** Modell mit allen Detailstufen */ model(kind: string, v: number) { return propStages(propGeometry(kind, v, this.ctx.theme), this.ctx.q.tier); }
+  part(kind: string, v: number, m: Solid, parent: THREE.Object3D = this.root) { const q = stageOnDraw(new THREE.Mesh(this.model(kind, v), m.mat)); q.castShadow = this.ctx.q.shadows; q.receiveShadow = true; parent.add(q); this.parts.push({ mesh: q, solid: m }); if (this.high.has(m)) { trackSolid(this.ctx, q, m); this.shades.push(q); } return q; }
+  /** Modell, das ein Teil später annimmt: schon jetzt bauen, damit es im Stapel liegt */ later(kind: string, v: number) { const g = this.model(kind, v); this.spare.push(g); return g; }
   fx(kind: FxKind, a: string, b: string, w: number, h: number, y: number, z = 0) { const f = this.M.fx(kind, a, b), q = new THREE.Mesh(kind === 'portal' ? DISC : QUAD, f.mat); this.mats.push(f); q.scale.set(w, h, 1); q.position.set(0, y, z); q.renderOrder = 3; this.root.add(q); return { f, q }; }
   free() { for (const m of this.mats) this.M.free(m); for (const q of this.shades) this.ctx.occluders.untrack(q); }
 }
@@ -102,7 +104,7 @@ const KINDS: Partial<Record<InteractableKind, Builder>> = {
     if (look === 'arch') r.part('i_bell', 0, m); if (i.data?.roll !== undefined) return rolling(r, i, look, m, p, ray);
     const at = glide(i);
     return { tint: sealed ? CURSE : '#ffd58a', ring: cage ? 1.7 : sealed || goal ? 1.9 : 1.35, ...(i.data?.lift ? { usable: (q: Interactable) => q.state === 0 && !!q.prompt && !q.data?.wait } : goal ? { usable: (q: Interactable) => q.state < 2 } : sealed ? { ringTint: '#c58cff', usable: (q: Interactable) => q.state < 2 && !q.data?.out } : {}), draw(q, dt, t) {
-      const o = e.to(used(q), dt); if (was >= 0 && q.state >= 2 && was < 2) burst = 1; was = q.state; burst = Math.max(0, burst - dt * 0.9); if (cage && q.state >= 2 && p.geometry === shut) p.geometry = broken ??= propGeometry('i_cage', 1, r.ctx.theme);
+      const o = e.to(used(q), dt); if (was >= 0 && q.state >= 2 && was < 2) burst = 1; was = q.state; burst = Math.max(0, burst - dt * 0.9); if (cage && q.state >= 2 && p.geometry === shut) p.geometry = broken ??= r.model('i_cage', 1);
       if (i.data?.shovel) p.scale.set(size * (1 - 0.2 * o), size * Math.max(0.02, 1 - 0.45 * q.progress) * (1 - 0.9 * o), size * (1 - 0.2 * o)); // wird Schaufel für Schaufel flacher
       m.k.x = lit ? 0.12 + 1.7 * o + burst : picked ? 1.2 * (1 - o) + 0.1 : 1 - 0.6 * o; if (picked) p.scale.set(size * (1 - 0.35 * o), size * (1 - 0.7 * o), size * (1 - 0.35 * o));
       if (q.data?.y) { at.to(q, dt); p.position.y = Number(q.data.y) + HUB; p.scale.setScalar(size * 0.7); at.put(r); /* verladen: liegt oben auf und fährt mit */ } else { at.at(q); if (high || q.data?.high) { high = damp(high, Number(q.data?.high ?? 0), 6, dt); if (Math.abs(high) < 0.005) high = 0; p.position.y = high; } } // eine Kurbel hebt es herauf oder lässt es herab

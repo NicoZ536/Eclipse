@@ -1,10 +1,12 @@
 /**
- * Zeichnet die festen Teile aller Interaktionsobjekte in höchstens zwei Stapeln (niedrig / hoch), ihre Schatten in einem dritten, statt je Teil und Schatten einen Aufruf. Modelle und Schatten bleiben ungekürzt: Neben diesen Dingen steht man. Nur ganze Wände werfen den groben Schatten der Mauern, zwischen denen sie stehen.
+ * Zeichnet die festen Teile aller Interaktionsobjekte in höchstens zwei Stapeln (niedrig / hoch), ihre Schatten in einem dritten, statt je Teil und Schatten einen Aufruf. Schatten bleiben ungekürzt: Neben diesen Dingen steht man. Die Modelle wählen ihre Feinheit wie alle Requisiten (geo/stages.ts). Nur ganze Wände werfen den groben Schatten der Mauern, zwischen denen sie stehen.
  * Die Objekte bleiben gewöhnliche Netze: Sie bewegen und verdecken sich wie bisher, nur gezeichnet werden sie hier. Ein Teil mit offenem Sichtfenster zeichnet sich so lange selbst.
  */
 import * as THREE from 'three';
 import { shadowOnly } from '../../core/shadowOnly';
 import { uploadBatch, uploadEarly } from '../../core/uploads';
+import { worldView } from '../../core/size';
+import { addGrades, stageInfo, stagePlan, type StagePlan } from '../../geo/stages';
 import { propShadow, propTwin } from '../../props';
 import { Sieve } from '../sieve';
 import { ORDER, type EnvCtx } from '../types';
@@ -19,15 +21,16 @@ const shadeOf = (g: THREE.BufferGeometry, wall?: boolean) => (wall ? propShadow(
 /** Ein Stapel mit festen Plätzen */
 class Shelf {
   readonly mesh: THREE.BatchedMesh; readonly sieve: Sieve; private ids = new Map<THREE.BufferGeometry, number>(); private used = 1; /** Lagen oder Zustände geändert */ dirty = true; private free: number[] = [];
-  constructor(geos: Set<THREE.BufferGeometry>, mat: THREE.Material, cast: boolean) {
+  constructor(geos: Set<THREE.BufferGeometry>, mat: THREE.Material, cast: boolean, plan: StagePlan) {
     let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position!.count; ni += g.index!.count; }
-    const m = (this.mesh = new THREE.BatchedMesh(CAP, nv, ni, mat)); m.matrixAutoUpdate = false; for (const g of geos) this.ids.set(g, m.addGeometry(g));
+    const m = (this.mesh = new THREE.BatchedMesh(CAP, nv, ni, mat)); m.matrixAutoUpdate = false; for (const g of geos) this.ids.set(g, m.addGeometry(g)); if (!cast) for (const [g, id] of this.ids) { const i = stageInfo(g); if (i) this.grades.set(g, addGrades(m, id, i)); }
     // Platz 0 bleibt leer: So hat das Vorwärmen auch dann etwas zu zeichnen, wenn noch nichts im Bild steht
-    this.sieve = new Sieve(m, CAP, cast); m.addInstance(0); m.setMatrixAt(0, NONE); this.sieve.add(0, 0); if (!cast) m.setColorAt(0, K.set(1, 0, 1, 1));
+    this.sieve = new Sieve(m, CAP, cast); if (!cast) this.sieve.stages(worldView, plan); m.addInstance(0); m.setMatrixAt(0, NONE); this.sieve.add(0, 0); if (!cast) m.setColorAt(0, K.set(1, 0, 1, 1));
   }
+  /** Listen der Detailstufen je Modell */ private grades = new Map<THREE.BufferGeometry, Int32Array>();
   has(g: THREE.BufferGeometry) { return this.ids.has(g); }
   /** Platz vergeben, -1 = voll */
-  take(g: THREE.BufferGeometry, at: THREE.Matrix4): number { const { mesh } = this; let i = this.free.pop() ?? -1; if (i < 0) { if (this.used >= CAP) return -1; i = this.used++; mesh.addInstance(this.ids.get(g)!); } this.shape(i, g); mesh.setMatrixAt(i, at); this.sieve.add(i, this.ids.get(g)!); this.sieve.reach(i, true); this.dirty = true; return i; }
+  take(g: THREE.BufferGeometry, at: THREE.Matrix4): number { const { mesh } = this; let i = this.free.pop() ?? -1; if (i < 0) { if (this.used >= CAP) return -1; i = this.used++; mesh.addInstance(this.ids.get(g)!); } this.shape(i, g); mesh.setMatrixAt(i, at); this.sieve.add(i, this.ids.get(g)!); const own = this.grades.get(g); if (own) this.sieve.grade(i, stageInfo(g)!, own, true); this.sieve.reach(i, true); this.dirty = true; return i; }
   give(i: number) { this.sieve.reach(i, false); this.free.push(i); }
   shape(i: number, g: THREE.BufferGeometry) { this.mesh.setGeometryIdAt(i, this.ids.get(g)!); }
   move(i: number, g: THREE.BufferGeometry, at: THREE.Matrix4) { this.mesh.setMatrixAt(i, at); this.sieve.move(i, this.ids.get(g)!); this.dirty = true; }
@@ -47,7 +50,7 @@ export class Stock {
   open() {
     for (const kind of ['low', 'tall', 'dark'] as const) {
       const g = this.geos[kind]; if (!g.size) continue; const cast = kind === 'dark'; let mat: THREE.Material = SHADOW_MAT; if (!cast) this.mats.push((mat = stockMaterial(this.ctx, kind === 'tall', this.tints)));
-      const s = (this.shelves[kind] = new Shelf(g, mat, cast)); if (cast) { s.mesh.castShadow = true; s.mesh.customDepthMaterial = SHADOW_DEPTH; } else { s.mesh.receiveShadow = true; s.mesh.renderOrder = ORDER[kind]; } this.root.add(s.mesh);
+      const s = (this.shelves[kind] = new Shelf(g, mat, cast, stagePlan(this.ctx.q.tier))); if (cast) { s.mesh.castShadow = true; s.mesh.customDepthMaterial = SHADOW_DEPTH; } else { s.mesh.receiveShadow = true; s.mesh.renderOrder = ORDER[kind]; } this.root.add(s.mesh);
     }
   }
   add(parts: Part[]) { for (const part of parts) { const { mesh } = part, casts = mesh.castShadow; this.slots.set(part, { part, casts, of: null, shade: mesh.geometry, at: -1, dark: -1, hi: new THREE.Color(NaN, 0, 0), hue: -1, odd: false, m: new Float64Array(16), k: new Float64Array(4) }); } }

@@ -6,7 +6,6 @@ import { clamp, damp, smoothstep } from '../../../core/math';
 import { captainsOf } from '../../../data/hunts/captains';
 import { HUNTS_READY } from '../../../data/stages';
 import { JOBS, jobById } from '../../../data/hunts/jobs';
-import { propGeometry } from '../../props';
 import { FINDS, captainAt } from './huntModels';
 import type { Rig, Spec } from './kinds';
 
@@ -20,7 +19,7 @@ export const HUNT_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interactab
   /** Anschlagbrett; je Glied hängt ein Barren mehr an der Kette */
   hunt_board(r, i) {
     const m = r.solid({ tall: true }), g = r.solid(); r.part('h_board', 0, m); let n = links(i), pulse = 0; const bars = r.part('h_links', n, g);
-    return { tint: GOLD, ring: 1.5, usable: () => true, draw(q, dt, t) { const now = links(q); if (now !== n) { n = now; bars.geometry = propGeometry('h_links', n, r.ctx.theme); pulse = 1; } pulse = damp(pulse, 0, 1.2, dt); g.k.x = 0.92 + 0.08 * Math.sin(t * 1.7) + pulse; } };
+    return { tint: GOLD, ring: 1.5, usable: () => true, draw(q, dt, t) { const now = links(q); if (now !== n) { n = now; bars.geometry = r.model('h_links', n); pulse = 1; } pulse = damp(pulse, 0, 1.2, dt); g.k.x = 0.92 + 0.08 * Math.sin(t * 1.7) + pulse; } };
   },
   /** Spur: goldene Stäubchen, bis sie gelesen ist */
   hunt_track(r, i) {

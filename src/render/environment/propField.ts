@@ -3,7 +3,9 @@ import { ORDER, type EnvCtx, type EnvModule, type Placed } from './types';
 import { shadowOnly } from '../core/shadowOnly';
 import { uploadBatch, uploadEarly } from '../core/uploads';
 import { primerGeometry } from '../geo/primer';
-import { findDef, propGeometry, propLod, propShadow } from '../props';
+import { findDef, propGeometry, propShadow, propStages } from '../props';
+import { worldView } from '../core/size';
+import { addGrades, stageInfo, stageOnDraw, stagePlan } from '../geo/stages';
 import { Sieve } from './sieve';
 import { gridOf } from './occluders';
 import { finishSteps, type Steps } from '../figures/core/tables';
@@ -17,11 +19,11 @@ export const createPropField = (ctx: EnvCtx, items: Placed[]): EnvModule => fini
 /**
  * Zeichnet alle statischen Modelle in zwei Stapeln (niedrig / hoch), Schatten in einem dritten mit groben Modellen.
  * Hohes mit offenem Sichtfenster verlässt seinen Stapel, solange es offen steht.
- * Sichtbarkeit je 8-m-Kachel, darin je Objekt.
+ * Sichtbarkeit je 8-m-Kachel, darin je Objekt; dessen Feinheit folgt der Größe im Bild (geo/stages.ts).
  */
 export function* propFieldSteps(ctx: EnvCtx, items: Placed[]): Steps<EnvModule> {
   const batches: Batch[] = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), high = ctx.q.tier === 'high';
-  const geoOf = (p: Placed) => propGeometry(p.kind, p.variant, ctx.theme), known = items.filter((p) => !!findDef(p.kind)), cell = high ? 0 : ctx.q.tier === 'medium' ? 0.09 : 0.11, shown = (p: Placed) => propLod(geoOf(p), cell);
+  const geoOf = (p: Placed) => propGeometry(p.kind, p.variant, ctx.theme), known = items.filter((p) => !!findDef(p.kind)), plan = stagePlan(ctx.q.tier), shown = (p: Placed) => propStages(geoOf(p), ctx.q.tier);
   // Schatten nur für Spürbares nahe am begehbaren Rand
   const casts = (p: Placed) => ctx.field.sdAt(p.x, p.z) < (high ? 6 : 4) && geoOf(p).boundingBox!.max.y * (p.sy ?? p.scale ?? 1) > (high ? 0.45 : 0.75);
 
@@ -34,12 +36,12 @@ export function* propFieldSteps(ctx: EnvCtx, items: Placed[]): Steps<EnvModule> 
     for (const p of list) { const g = geo(p); if (geos.has(g) || !g.index!.count) continue; geos.set(g, -1); nv += g.attributes.position!.count; ni += g.index!.count; } if (!geos.size) return;
     const mat = mode === 'shadow' ? SHADOW_MAT : ctx.material({ firm: mode === 'tall', side: THREE.DoubleSide }), mesh = new THREE.BatchedMesh(list.length, nv, ni, mat);
     if (mode === 'shadow') { mesh.castShadow = true; mesh.customDepthMaterial = SHADOW_DEPTH; } mesh.receiveShadow = mode !== 'shadow'; for (const g of geos.keys()) { geos.set(g, mesh.addGeometry(g)); yield; }
-    const tiles = new Map<number, number[]>(), sieve = new Sieve(mesh, list.length, mode === 'shadow'); mesh.matrixAutoUpdate = false;
+    const tiles = new Map<number, number[]>(), sieve = new Sieve(mesh, list.length, mode === 'shadow'), grades = new Map<number, Int32Array>(); if (mode !== 'shadow') { sieve.stages(worldView, plan); for (const [g, id] of geos) if (id >= 0) grades.set(id, addGrades(mesh, id, stageInfo(g)!)); } mesh.matrixAutoUpdate = false;
     for (const p of list) {
       const g = geo(p), gid = geos.get(g); if (gid === undefined) continue; const k = Math.floor(p.x / TILE) + 4 + (Math.floor(p.z / TILE) + 4) * 256, id = mesh.addInstance(gid), s = p.scale ?? 1, sy = p.sy ?? s;
       Q.setFromEuler(E.set(p.tx ?? 0, p.rot, p.tz ?? 0, 'YXZ')); mesh.setMatrixAt(id, M.compose(P.set(p.x, p.y ?? ctx.field.heightAt(p.x, p.z) - 0.03, p.z), Q, S.set(s, sy, s)));
       if (mode === 'tall') ctx.occluders.add(g, M, p.kind, (out) => sieve.lift(id, out));
-      sieve.add(id, gid); let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id); if (id % 64 === 63) yield;
+      sieve.add(id, gid); const own = grades.get(gid); if (own) sieve.grade(id, stageInfo(g)!, own); let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id); if (id % 64 === 63) yield;
     }
     if (mode !== 'shadow') mesh.renderOrder = ORDER[mode]; ctx.root.add(mesh); batches.push({ sieve, tiles, on: new Set(), next: new Set(), shadow: mode === 'shadow' });
   };
@@ -47,7 +49,7 @@ export function* propFieldSteps(ctx: EnvCtx, items: Placed[]): Steps<EnvModule> 
   if (ctx.q.shadows) yield* build(known.filter(casts), coarse, 'shadow');
 
   const single = primerGeometry();
-  const cuts = Array.from({ length: CUTS }, () => { const m = new THREE.Mesh(single, ctx.material({ hole: true, side: THREE.DoubleSide })); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.receiveShadow = true; m.visible = false; m.renderOrder = ORDER.hole; ctx.root.add(m); return m; }); ctx.occluders.use(cuts);
+  const cuts = Array.from({ length: CUTS }, () => { const m = stageOnDraw(new THREE.Mesh(single, ctx.material({ hole: true, side: THREE.DoubleSide })), true); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.receiveShadow = true; m.visible = false; m.renderOrder = ORDER.hole; ctx.root.add(m); return m; }); ctx.occluders.use(cuts);
   // Die Gruppen der Karte bewegen sich nie: Sonst rechnete Three.js jedes Bild die Lage aller Netze darin neu
   for (const g of [ctx.root, ...ctx.root.children]) if (g instanceof THREE.Group) { g.updateMatrix(); g.matrixAutoUpdate = false; }
   let fx = 1e9, fz = 1e9, eye: THREE.Camera | null = null; const R = ctx.q.viewDistance * 0.62, early = (gl: THREE.WebGLRenderer) => { if (eye) for (const b of batches) if (!b.shadow && b.sieve.early(gl, eye)) uploadBatch(gl, b.sieve.mesh); };

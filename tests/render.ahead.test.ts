@@ -12,7 +12,7 @@ import { createBorders } from '../src/render/environment/borders';
 import { buildField } from '../src/render/environment/field';
 import type { EnvCtx, Placed } from '../src/render/environment/types';
 import { qualityFor } from '../src/render/quality';
-import { clearPropCache, findDef, propCache, propGeometry, propLod, propShadow, propTwin } from '../src/render/props';
+import { clearPropCache, findDef, propCache, propGeometry, propShadow, propStages, propTwin } from '../src/render/props';
 import { theWorld } from '../src/render/world';
 import { adoptProps, PropsPacker, type PackedProp } from '../src/render/props/pack';
 import { generateLevel } from '../src/sim/world/generator';
@@ -28,8 +28,8 @@ describe('Requisiten im Voraus', () => {
     clearPropCache(); adoptProps(sent); const got = new Map(keys.map((k) => [k, propCache.get(k)!])), t = THEMES.citadel; let plans = 0, grids = 0, twins = 0; const same = (a: THREE.BufferGeometry, b: THREE.BufferGeometry) => { const x = geoTables.get(a); if (x?.plan) { plans++; planOf(b); } if (x?.grid) { grids++; gridOf(b); } }; propCache.clear();
     buildPropsOf({ ...map, props: [], interactables: [] }, { tier: 'medium', shadows: true, detail: 0.75 }); for (const k of gates) { expect(propCache.get(k)).not.toBe(got.get(k)); expect(plain(got.get(k)!)).toEqual(plain(propCache.get(k)!)); } propCache.clear();
     for (const k of keys.filter((k) => !gates.includes(k)).filter((_, i) => i % 4 === 0)) {
-      const [, kind, v] = k.split('/'), own = propGeometry(kind!, +v!, t), g = got.get(k)!; same(g, own); expect(plain(g)).toEqual(plain(own)); const more = sent.find((p) => p.key === k)!.more; const twin = more.find((m) => m[0] === 't'); if (twin) { twins++; expect(propTwin(g).index!.array).toBe(twin[1].index); expect(plain(propTwin(g))).toEqual(plain(propTwin(own))); } if (!more.some((m) => m[0] === 'd0.09')) { expect(kind, 'nur Bewegliches kommt ohne vereinfachte Fassung').toMatch(/^i_|^r_|^h_|^npc|^s_|^u_/); continue; }
-      const lod = propLod(g, 0.09), shade = propShadow(g, 2); expect(lod.index!.array).toBe(more.find((m) => m[0] === 'd0.09')![1].index); const low = propLod(own, 0.09); same(lod, low); expect(plain(lod)).toEqual(plain(low)); expect(plain(shade)).toEqual(plain(propShadow(own, 2)));
+      const [, kind, v] = k.split('/'), own = propGeometry(kind!, +v!, t), g = got.get(k)!; same(g, own); expect(plain(g)).toEqual(plain(own)); const more = sent.find((p) => p.key === k)!.more; const twin = more.find((m) => m[0] === 't'); if (twin) { twins++; expect(propTwin(g).index!.array).toBe(twin[1].index); expect(plain(propTwin(g))).toEqual(plain(propTwin(own))); } expect(more.some((m) => m[0].startsWith('n')), `${k}: Detailstufen`).toBe(true);
+      const lod = propStages(g, 'medium'), shade = propShadow(g, 2); expect(lod.index!.array).toBe(more.find((m) => m[0].startsWith('n'))![1].index); const low = propStages(own, 'medium'); same(lod, low); expect(plain(lod)).toEqual(plain(low)); expect(plain(shade)).toEqual(plain(propShadow(own, 2)));
     } expect(plans).toBeGreaterThan(5); expect(grids).toBeGreaterThan(2); expect(twins).toBeGreaterThan(1); clearPropCache(); // auch Grundriss und Raumgitter
   });
   it('verwirft Fremdes beim Betreten, übersteht Fehler und lässt schon Gebautes in Ruhe', () => {

@@ -17,12 +17,18 @@ import { questText } from '../../data/chapters';
 import { testMap } from './testmap';
 import { addParty, combatLoad, partyLoad, switchLoad, switchTo } from './measure';
 import { createFxGallery } from './fxgallery';
+import { Regions } from '../../sim/registry';
 import { watchCost } from './cost';
 import { measureCover } from './cover';
 import { measureDetail } from './detail';
+import { worldView } from '../core/size';
+import { aimStages, PLANS, stagePlan } from '../geo/stages';
+import { BLEND } from '../figures/core/blend';
+import { figureView, fixed } from '../figures/core/stages';
 import { createStocker } from './stockplan';
 
 const p = new URLSearchParams(location.search), region = (p.get('region') ?? 'woods') as RegionId, real = p.has('real'), /** &quest=woods_fog: Abschnitt eines Auftrags */ quest = questText(p.get('quest') ?? '');
+/** &raster=0.05,0.1,40,20: Rasterweiten und Grenzen der Detailstufen erproben */ if (p.has('raster')) { const [mid, far, near, away] = p.get('raster')!.split(',').map(Number) as [number, number, number, number]; for (const t of Object.values(PLANS)) Object.assign(t, { mid, far, near, away }); }
 const spec = { regionId: region, seed: Number(p.get('seed') ?? 7), difficulty: 'wanderer' as const, buildings: { smithy: 2, archive: 2, sanctuary: 2, market: 2, training: 2, portal: 2 }, ...(quest ? { quest: { id: quest.id, kind: quest.kind, step: 'free' as const, stage: 0, level: 1, site: quest.sites[0]!, ...(quest.foe ? { foe: quest.foe } : {}) } } : {}) };
 /** &alles: Zuflucht mit allem, was sich im Spiel je ansammelt */ const full = p.has('alles'), save = newProfile(); if (full) { const st = save.story, f = st.flags as Record<string, number>; for (const b of BOSS_IDS) { st.bosses[b] = 'wanderer'; f[`boss_${b}`] = 1; } for (const b of MINI_BOSS_IDS) f[`boss_${b}`] = 1; for (const d of DOOR_IDS) f[`door_${d}`] = f[`talk_guest_${d}`] = 1; for (let i = 1; i <= 12; i++) f[`links_${i}`] = 1; f.talk_brannoc_links_12 = 1; for (const k in spec.buildings) (spec.buildings as Record<string, number>)[k] = 3; Object.assign(spec, homeOf(save)); }
 const s = new LocalSession(spec, buildSetup(save, newCharacter('Test', 'guardian')), null), st: WorldState = s.world.state;
@@ -43,10 +49,16 @@ const map: LevelMap = s.world.map, r = createRenderer(document.getElementById('g
 const me = st.actors.find((a) => a.id === s.localId)!;
 const view: GameSession = { role: 'solo', state: st, map, localId: s.localId, alpha: 1, update() {}, drain: () => [], command() {}, dispose() {} };
 const go = (x: number, z: number) => { me.x = me.px = x; me.z = me.pz = z; };
+/** Form gröber, Listen fein */ let form = false; const env0 = (r as any).env, upd = env0?.update; if (upd) env0.update = (...a: any[]) => { upd.apply(env0, a); if (form) { worldView.full = false; aimStages((r as any).u.uStage.value, a[3], stagePlan((r as any).q.tier)); worldView.full = true; } };
 (window as any).__dev = {
   /** Kosten je Zeichner und späte Übersetzungen, siehe cost.ts: c = __dev.cost(); … c.take() */ cost: (timed = false) => { const c = watchCost(r, timed), f = r.frame.bind(r); r.frame = (a, b) => { f(a, b); c.frame(); }; return { ...c, stop() { c.stop(); r.frame = f; } }; },
   /** gerechnete und sichtbare Bildflächen je Effektnetz, siehe cover.ts */ cover: (repeat = 0) => measureCover(r, repeat),
   /** Zeichenlast je Gruppe samt sichtbarem Anteil, siehe detail.ts */ detail: (ids = true) => measureDetail(r, () => r.frame(view, 1 / 30), ids),
+  /** Vergleich der Detailstufen, siehe stufen.mjs: 'auto' = wie im Spiel, 'voll' = alles in voller Feinheit, 'listen' = Form wie im Spiel, aber überall die feinste Dreiecksliste (was bliebe beim Wechsel sichtbar?) */
+  stages(mode: 'auto' | 'voll' | 'listen', figures = true) { worldView.full = mode !== 'auto'; figureView.full = mode === 'voll' && figures; form = mode === 'listen'; },
+  /** Funde um den Helden: je Platz einige Stücke des Gebiets */ async loot(n = 14) { const [{ rollItem, sourcesOf }] = await Promise.all([import('../../sim/loot')]); for (let i = 0; i < n; i++) s.world.spawnPickup({ kind: 'item', item: rollItem(s.world, me, { at: sourcesOf(region), fit: true }), ownerId: me.id, amount: 1, x: me.x + Math.sin(i * 2.4) * (1.5 + i * 0.3), z: me.z + Math.cos(i * 2.4) * (1.5 + i * 0.3) }); },
+  /** Figuren für figurenwechsel.mjs: eine allein in die Bildmitte stellen; liefert ihre Grenzen */ figure: { fixed, blend: BLEND, sizeAt: (q: { x: number; y: number; z: number }, scale: number) => worldView.at(q.x, q.y, q.z) * scale, add(id: string, kind: 'hero' | 'mate' | 'foe') { const x = me.x, z = me.z; st.actors = st.actors.filter((a) => a === me); let a = me; if (kind === 'foe') { a = s.world.spawnEnemy(id as never, x, z, { level: 5, roomId: -1 }); } else if (kind === 'mate') { a = s.world.addCompanion(me.id, id as never, 5) as typeof me; } a.x = a.px = a === me ? x : x + 1.6; a.z = a.pz = a === me ? z : z - 1.6; a.facing = a.pf = 0.6; return a.id; }, /** foe0, foe1 … und boss des Gebiets */ name(n: string) { const g = Regions.get(region); return n === 'boss' ? g.boss : g.enemies[+n.slice(3) % g.enemies.length]!.id; } },
+  /** zu den Katern hinab (nur Zuflucht mit &real) */ pet() { const k = st.interactables.find((i) => i.kind === 'cat' && i.data.cat)!; go(k.x - 0.6, k.z + 0.35); k.data = { ...k.data, pat: [me.id] }; for (let i = 0; i < 70; i++) r.frame(view, 1 / 30); },
   index: test.index, map, state: st, session: s, render: r, buildMs, go,
   /** Sprung zu Kartenpunkt oder Namen (Requisite, g_<boden>, s_<rand>; „tree_giant@2“ = 2 m dahinter) und n Bilder rechnen */
   look(at: string | [number, number], zoom = 1, yaw = 0, frames = 30, dt = 0.033) { const [name, back] = typeof at === 'string' ? at.split('@') : [at, 0]; if (typeof at === 'string') at = name as string; const q = typeof at === 'string' ? (/^r\d+$/.test(at) ? map.rooms.find((q) => q.id === +at.slice(1)) : at === 'boss' ? map.arena ?? undefined : test.index[at]) ?? { x: map.spawn.x, z: map.spawn.z } : { x: at[0], z: at[1] }, b = Number(back ?? 0) * Math.SQRT1_2; go(q.x - b, q.z - b); set.cameraZoom = zoom; set.cameraYaw = yaw; r.applySettings(set); me.vx = me.vz = 0; for (let i = 0; i < frames; i++) { r.frame(view, i ? dt : 0.5); } return r.perf; },

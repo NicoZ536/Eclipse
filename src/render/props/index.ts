@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Theme } from '../environment/theme';
 import { Geo } from '../geo/Geo';
 import { detailLod, shadowProxy, shadowTwin } from '../geo/simplify';
+import { PLANS, stagedGeometry, stagePlan } from '../geo/stages';
 import { hashString } from '../../core/rng';
 import { Kit, PropDefs, type PropDef } from './kit';
 import './nature';
@@ -36,11 +37,14 @@ export function propGeometry(kind: string, variant: number, t: Theme): THREE.Buf
 /** Nebenmodelle je Requisite: Schatten bzw. vereinfachte Fassung, nach Körnung zwischengespeichert */
 export const propDerived = new WeakMap<THREE.BufferGeometry, Map<string, THREE.BufferGeometry>>(); const derived = propDerived;
 const derive = (g: THREE.BufferGeometry, key: string, make: () => THREE.BufferGeometry) => { let m = derived.get(g); if (!m) derived.set(g, (m = new Map())); let d = m.get(key); if (!d) m.set(key, (d = make())); return d; };
-/** ohne Details unter `cell` Metern */
-export const propLod = (g: THREE.BufferGeometry, cell: number) => derive(g, 'd' + cell, () => detailLod(g, cell));
+/** ohne Details unter `cell` Metern; `under` = mit nach unten zeigenden Flächen (Kamera nahe am Boden) */
+export const propLod = (g: THREE.BufferGeometry, cell: number, under = false) => derive(g, (under ? 'u' : 'd') + cell, () => detailLod(g, cell, undefined, under));
+/** mit allen Detailstufen, siehe geo/stages.ts */
+export const propStages = (g: THREE.BufferGeometry, tier?: keyof typeof PLANS) => { const p = stagePlan(tier); const d = derive(g, 'n' + p.mid, () => stagedGeometry(g, p)); origin.set(d, g); return d; };
+/** Vorlage eines Modells mit Stufen: Schatten entstehen immer aus ihr, so liegen sie auch im Paket des Helfers bei ihr */ const origin = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>(), plain = (g: THREE.BufferGeometry) => origin.get(g) ?? g;
 /** grobes Schattenmodell zu einer Requisite */
-export const propShadow = (g: THREE.BufferGeometry, coarse = 1) => derive(g, 's' + coarse, () => shadowProxy(g, coarse));
+export const propShadow = (g: THREE.BufferGeometry, coarse = 1) => derive(plain(g), 's' + coarse, () => shadowProxy(plain(g), coarse));
 /** derselbe Schatten wie vom vollen Modell, aber nur Lagen: für Bewegliches, neben dem man steht */
-export const propTwin = (g: THREE.BufferGeometry) => derive(g, 't', () => shadowTwin(g));
+export const propTwin = (g: THREE.BufferGeometry) => derive(plain(g), 't', () => shadowTwin(plain(g)));
 /** Auch die Nebenmodelle: Sichtfenster zeichnen sie einzeln, ohne Freigabe hielte Three.js sie samt Rechenfeldern für immer */
 export function clearPropCache(keep: string[] = []) { for (const [k, g] of cache) if (!keep.some((r) => k.startsWith(r + '/'))) { g.dispose(); for (const d of derived.get(g)?.values() ?? []) d.dispose(); cache.delete(k); } }

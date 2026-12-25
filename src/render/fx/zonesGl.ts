@@ -5,6 +5,8 @@ import type { Shape } from '../../contracts/sim';
 import { lin } from '../core/colors';
 import { uploadBatch, uploadEarly } from '../core/uploads';
 import { worldMaterial } from '../core/world';
+import { worldView } from '../core/size';
+import { addGrades, gradeOf, stageInfo, stagePlan, type Stage, type StageInfo } from '../geo/stages';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import { ELEM } from './palette';
 import type { FxCtx } from './types';
@@ -144,8 +146,9 @@ export class SolidBatch {
     this.limit = cap; let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position!.count; ni += g.index!.count; }
     this.mat = worldMaterial(ctx.u, ctx.lights.skip, { local: true, side: THREE.DoubleSide, key: 'fxTint', vhead: 'varying vec3 vTint;', vertex: 'vTint=vec3(1.);\n#ifdef USE_BATCHING_COLOR\n vTint=getBatchingColor(getIndirectIndex(gl_DrawID)).rgb;\n#endif\n', head: 'varying vec3 vTint;', fragColor: 'if(vSurf.x>.5){ alb=vCol*vTint; glowAdd=vCol*vTint*vSurf.x*1.15; }' });
     const m = (this.mesh = new THREE.BatchedMesh(cap, nv, ni, this.mat)); m.sortObjects = false; m.perObjectFrustumCulled = false; m.frustumCulled = false; m.castShadow = shadow && ctx.q.shadows; m.customDepthMaterial = TINTED_DEPTH; m.matrixAutoUpdate = false; m.visible = false;
-    for (const g of geos) { m.addGeometry(g); g.dispose(); } for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.rest(); this.kind = new Int16Array(cap); this.tints = new Float32Array(cap * 3).fill(1); ctx.scene.add(m);
+    const graded: [number, StageInfo][] = []; for (const g of geos) { const id = m.addGeometry(g), info = stageInfo(g); if (info) graded.push([id, info]); g.dispose(); } for (const [id, info] of graded) this.grades.set(id, { stageInfo: info, gradeIds: addGrades(m, id, info) }); /* erst jetzt, sonst verschöben sich die Nummern der Modelle */ for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.rest(); this.kind = new Int16Array(cap); this.tints = new Float32Array(cap * 3).fill(1); ctx.scene.add(m);
   }
+  /** Modelle mit Detailstufen (geo/stages.ts): Nummern ihrer Listen im Stapel. */ private grades = new Map<number, { stageInfo: StageInfo; gradeIds: Int32Array }>();
   /** Leer bleibt der erste Eintrag mit Größe 0 stehen: So zeichnet das Vorwärmen (warm.ts) den unsichtbaren Stapel wirklich */ private rest() { this.mesh.setMatrixAt(0, NONE); this.mesh.setVisibleAt(0, true); }
   private laying: (() => void)[] | null = null;
   /**
@@ -160,8 +163,8 @@ export class SolidBatch {
   begin() { this.n = 0; this.dropped = 0; this.limit = this.cap; }
   /** Reihenfolge der Drehung: Gier (ry), Nick (rx), Roll (rz) */
   put(kind: number, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color = WHITE, sy = s) {
-    if (s <= 0.001) return; if (this.n >= this.limit) { this.dropped++; return; } const i = this.n++, m = this.mesh; if (this.kind[i] !== kind) { this.kind[i] = kind; m.setGeometryIdAt(i, kind); }
-    m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(s, sy, s))); const t = this.tints, o = i * 3; if (t[o] !== Math.fround(tint.r) || t[o + 1] !== Math.fround(tint.g) || t[o + 2] !== Math.fround(tint.b)) { t[o] = tint.r; t[o + 1] = tint.g; t[o + 2] = tint.b; m.setColorAt(i, tint); } if (i >= this.shown) m.setVisibleAt(i, true);
+    if (s <= 0.001) return; if (this.n >= this.limit) { this.dropped++; return; } const i = this.n++, m = this.mesh; M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(s, sy, s)); const l = this.grades.get(kind);
+    if (l) { /* Beute dreht sich: Unterseiten sind immer dabei */ const was = l.gradeIds.indexOf(this.kind[i]!); kind = l.gradeIds[gradeOf(l.stageInfo, M, worldView, stagePlan(this.ctx.q.tier), (was < 0 ? 0 : was >> 1) as Stage) | 1]!; } if (this.kind[i] !== kind) { this.kind[i] = kind; m.setGeometryIdAt(i, kind); } m.setMatrixAt(i, M); const t = this.tints, o = i * 3; if (t[o] !== Math.fround(tint.r) || t[o + 1] !== Math.fround(tint.g) || t[o + 2] !== Math.fround(tint.b)) { t[o] = tint.r; t[o + 1] = tint.g; t[o + 2] = tint.b; m.setColorAt(i, tint); } if (i >= this.shown) m.setVisibleAt(i, true);
   }
   end() { for (let i = Math.max(1, this.n); i < this.shown; i++) this.mesh.setVisibleAt(i, false); if (!this.n && this.shown) this.rest(); this.shown = this.n; if ((this.mesh.visible = this.n > 0)) uploadEarly(this.early); }
   private early = (gl: THREE.WebGLRenderer) => { const m = this.mesh; if (!m.visible) return; m.onBeforeRender(gl, null as never, NO_CAM, m.geometry, this.mat, null as never); uploadBatch(gl, m); };
