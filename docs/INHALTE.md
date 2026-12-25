@@ -103,7 +103,7 @@ Mit Kapiteln ist sie ein eigenes Kapitel mit 17 Läufen, dem Schlittenzug als ne
 - **Danach:** Corvin findet die Familie, von der seine Großeltern erzählt haben, und damit ein Zuhause. Zwei Inselbewohner ziehen in die Zuflucht.
 - **Regel Boot:** Die Gruppe rudert selbst und wählt Reihenfolge und Risiko. Ebbe und Flut öffnen Wege. **Öffnet:** den Hafen.
 - **Führt weiter:** Auf der letzten Insel liegt ein Schlüssel. Die Geflüchteten erzählen, dass man in Valtheris nicht alle mitgenommen hat.
-- **Als Kapitel:** fünf Schritte, neun freie Aufträge, ein Wunsch, zwei Rückwege, 15 Läufe. Sechs Aufträge fahren mit dem Boot, immer von Insel zu Insel nach vorn. Der rote Faden sind die drei Signalfeuer (`befunde/kapitel-nebelmeer.md`).
+- **Als Kapitel:** fünf Schritte, acht freie Aufträge, ein Wunsch, zwei Rückwege, 15 Läufe. Sechs Aufträge fahren mit dem Boot, immer von Insel zu Insel nach vorn. Der rote Faden sind die drei Signalfeuer (`befunde/kapitel-nebelmeer.md`).
 
 ### E7 · Die Unterstadt von Valtheris (Gebiet; nach Runa)
 - **Warum:** Als die Toten aufstanden, flohen viele in die Keller der Stadt. Der Rat schloss von außen ab, damit kein Verlorener herauskommt, und

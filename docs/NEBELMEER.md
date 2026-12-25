@@ -20,7 +20,7 @@ Holz, Salz und Tang, dazu warme Signalfeuer. Kein Rot außer an Angriffen, keine
 | Runas Wacht | `watch` | gestrandetes Flaggschiff „Morgenstern“ | `fleet_captain` **Kapitänin Runa** (Boss) |
 
 ## Kapitel
-Fünf Schritte führen zu Runa: Boote heimlotsen, Sönke, Gesches Glocken, Harms Holz, das dritte Feuer. Dazu neun freie Aufträge, ein Wunsch und zwei Rückwege nach Valtheris und ins Heiligtum. Jeder spielt auf einer eigenen Karte (`gen/sections/mistsea`), nie auf der großen Seekarte. Die Seekarte mit freier Fahrt und zwei nötigen Feuern gibt es nach dem Kapitel und auf höheren Graden.
+Fünf Schritte führen zu Runa: Boote heimlotsen, Sönke, Gesches Glocken, Harms Holz, das dritte Feuer. Dazu acht freie Aufträge, ein Wunsch und zwei Rückwege nach Valtheris und ins Heiligtum. Jeder spielt auf einer eigenen Karte (`gen/sections/mistsea`), nie auf der großen Seekarte. Die Seekarte mit freier Fahrt und zwei nötigen Feuern gibt es nach dem Kapitel und auf höheren Graden.
 
 **Was in den Abschnitten anders ist als auf der Seekarte:**
 - **Bootsstrecken** (`A=B` im Grundriss) sind höchstens 40 m lang und führen immer zur nächsten Insel, nie zurück. Abgelegt wird erst, wenn an Land alles erledigt ist (`world/sea/legs`).
