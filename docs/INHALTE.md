@@ -65,6 +65,7 @@ Mit Kapiteln ist sie ein eigenes Kapitel mit 17 Läufen, dem Schlittenzug als ne
 - **Danach:** Gerettete ziehen in die Zuflucht. Corvin fragt jeden nach seiner Familie, Ysolde schreibt die Namen auf.
 - **Neu:** je Ort eine Regel und ein Zwischenboss (Mühle mit drehendem Boden, Archiv ohne Licht, Glockenturm, dessen Schlag alles anhält).
   **Öffnet:** Abstecher als Entscheidung im Lauf.
+- **Als Kapitel:** acht Türen und acht freie Aufträge, 16 Läufe, erst die Mühle, zuletzt das Jägerhaus, dazwischen freie Wahl. Der rote Faden ist Gunnars Buch mit den acht Häusern (`befunde/kapitel-tueren.md`).
 - **Führt weiter:** Unter den Geretteten ist Jorid, eine Jägerin. Sie hat gesehen, wer die Befehle gab, und kennt alle zwölf Hauptleute.
 
 ### E3 · Das Jagdbrett (Aufträge und Jagden; nach Jorids Befreiung)
@@ -198,6 +199,9 @@ Sprachaufnahmen sind nicht mehr geplant: Laute je Stimmung ersetzen sie. Edda un
 | Flut, Eimer, Loch im Eis, Harpune · Fallhammer, Kettenglied · Blasebalg, Rauch, Husten | verwandte Bossklänge, teils noch stumm |
 | Laute der acht Wärter und acht Geretteten je Stimmung | vorhandene Bosse und Bewohner (`src/audio/standIns.ts`) |
 | Innenraum je Ort (Holz, Stein, Kacheln, Eisen) | Klangteppich des Gebiets |
+| Ziele vor den Türen: Zahnrad, Laterne, Glocke, Ofenteil, Leine, Schloss, Meiler, Wegzeichen, je ein eigener Klang | Last heben (`qu_lift`), Segen |
+| Höhepunkte: Dreschplatz dreht sich, große Glocke, Wasserrohr platzt, Eis bricht, Fallhämmer, Rauch, Bärenfallen; dazu Teig, Papier, Farbe, Dampfpfeife, Glöckchen, rollende Kettenglieder | Klänge der Räume hinter den Türen, sonst verwandte Effekte |
+| Gunnars Buch: Seite umblättern, Name lesbar werden | Karte und Zettel |
 
 **E7 · Unterstadt** (Zuordnung: `src/audio/undercity.ts`)
 | Was | klingt vorerst wie |

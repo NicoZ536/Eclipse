@@ -1,5 +1,5 @@
 /** Spielt einen ganzen Lauf: folgt dem Wegweiser, kämpft mit dem Kampf-Bot, öffnet Truhen, wählt den ersten Segen. */
-import type { Actor, DoorSpec, PlayerSetup, QuestSpec, SimEvent } from '../src/contracts/sim';
+import type { Actor, DoorSpec, Interactable, PlayerSetup, QuestSpec, SimEvent } from '../src/contracts/sim';
 import { BTN } from '../src/contracts/sim';
 import type { ClassId, CompanionId, DifficultyId, RegionId } from '../src/contracts/ids';
 import { World } from '../src/sim/World';
@@ -68,8 +68,20 @@ export function huntWay(w: World, heroes: Actor[]) {
   const s = w.state.run.hunt; if (!s || s.step === 'done' || !s.goal) return; w.state.run.goal = { ...s.goal }; const track = InteractableHandlers.get('hunt_track');
   for (const i of w.state.interactables) if (i.kind === 'hunt_track') for (const h of heroes) if (w.isAlive(h) && dist(i.x, i.z, h.x, h.z) < i.radius + 1 && track.canUse!(w, i, h)) track.use(w, i, h);
 }
+/** Hinter einer Tür ohne Begleiter: Ist es dunkel, zündet der Nächste eine Lampe an, ist es verraucht, tritt er einen Blasebalg. Sonst täte es der Begleiter. */
+function doorTool(w: World, h: Actor): Interactable | undefined {
+  const d = w.mem.door; if (!d || d.won || w.state.actors.some((a) => a.kind === 'companion' && w.isAlive(a))) return undefined; let l: Interactable[] = [];
+  if (d.id === 'archive') { l = w.state.interactables.filter((i) => i.kind === 'firebowl' && !!i.data.lamp); if (l.some((i) => i.state === 1)) return undefined; }
+  if (d.id === 'kiln') { if (!w.state.zones.some((z) => z.look === 'smoke_fill' && z.shape.k === 'circle' && z.shape.r > 6.5)) return undefined; l = w.state.interactables.filter((i) => i.kind === 'lever' && i.data.door === 'kiln' && i.state === 0); }
+  const near = (p: Actor) => Math.min(...l.map((i) => dist(i.x, i.z, p.x, p.z))); if (!l.length || w.players.some((p) => p !== h && w.isAlive(p) && near(p) < near(h))) return undefined;
+  return l.reduce((a, b) => (dist(b.x, b.z, h.x, h.z) < dist(a.x, a.z, h.x, h.z) ? b : a));
+}
 /** Abläufe: Schalter, Kurbel und Seil bedient der Bot auch mitten im Kampf, solange er nicht angeschlagen ist. true = er ist damit beschäftigt */
 function chore(w: World, h: Actor, fighting: boolean): boolean {
+  const tool = w.mem.door && w.isAlive(h) ? doorTool(w, h) : undefined; if (tool) {
+    const inp = w.inputs.get(h.id)!; if (inp.buttons & BTN.dodge) return true; inp.buttons &= BTN.potion; inp.mx = inp.mz = 0; if (dist(h.x, h.z, tool.x, tool.z) < tool.radius + 1) { h.mem.botHold = (h.mem.botHold ?? 0) + 1; if (h.mem.botHold % 90 > 2) inp.buttons |= BTN.interact; return true; }
+    const to = way(w, h, tool, true) ?? tool, a = angleTo(h.x, h.z, to.x, to.z); inp.mx = Math.sin(a); inp.mz = Math.cos(a); return true;
+  }
   const b = beatHere(w), at = b && beatAim(w)?.at; if (!b || !at || !w.isAlive(h) || (fighting && h.hp < h.stats.maxHp * 0.4)) return false; const i = w.state.interactables.find((o) => o.kind === 'beat' && o.x === at.x && o.z === at.z && !!o.prompt && !o.data.wait && beatCan(w, o, h)); if (!i || (b.id === 'winch' && b.mem.on)) return false;
   if (w.players.some((p) => p !== h && w.isAlive(p) && dist(p.x, p.z, i.x, i.z) < dist(h.x, h.z, i.x, i.z))) return false; // der Nächste macht es
   const inp = w.inputs.get(h.id)!; if (inp.buttons & BTN.dodge) return true; inp.buttons &= BTN.potion; inp.mx = inp.mz = 0; if (dist(h.x, h.z, i.x, i.z) < i.radius + 1.2) { h.mem.botHold = (h.mem.botHold ?? 0) + 1; if (h.mem.botHold % 90 > 2) inp.buttons |= BTN.interact; return true; }

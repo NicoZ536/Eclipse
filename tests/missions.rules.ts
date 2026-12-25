@@ -20,7 +20,7 @@ export const MISSIONS: Mission[] = Object.values(CHAPTERS).flatMap((c) => quests
 export const ORPHANS = SECTIONS.filter((s) => !MISSIONS.some((m) => m.own === s)).map((s) => s.id);
 export const specOf = (m: Mission, seed: number, site = m.site): MapSpec & { quest: QuestSpec } => ({
   regionId: site.region, seed, difficulty: 'wanderer', buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 },
-  quest: { id: m.id, kind: m.text.kind, step: m.rank, stage: 0, level: m.level, site: site.id, ...(m.text.foe ? { foe: m.text.foe } : {}), ...(site.region !== m.chapter ? { chapter: m.chapter } : {}) },
+  quest: { id: m.id, kind: m.text.kind, step: m.text === CHAPTERS[m.chapter]?.boss ? 'boss' : m.rank, stage: 0, level: m.level, site: site.id, ...(m.text.foe ? { foe: m.text.foe } : {}), ...(site.region !== m.chapter ? { chapter: m.chapter } : {}) },
 });
 
 /** Regel 3: Weg vom Start über alle Ziele bis zum Ende in Metern */ export const LENGTH: Record<Rank, [number, number]> = { free: [120, 240], story: [160, 320], boss: [120, 260] };
