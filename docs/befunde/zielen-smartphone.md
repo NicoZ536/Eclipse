@@ -48,3 +48,4 @@ Standard auf Fingergeräten, auch für bestehende Spielstände (fehlende Angabe 
 - Auf einem echten iPhone noch nicht gespielt: Schwellen (Zielen ab 24 Punkten, Abbruch unter 18, außen ab 86 % des Rings, 0,28 s) und Bildzeit bitte dort bestätigen.
 - Die Zielhilfe im Nahkampf kann den Schlag bis zu 34° neben die Anzeige drehen, wenn der Daumen an einem nahen Gegner vorbeizeigt.
 - Die Entwicklerszene `touchGuest` scheitert beim Laden (`make is not a function` in `App.build`); den Koop-Fall deckt `e2e/zielen-zuzweit.mjs` ab.
+- Fremder Zufallsfehler in der CI: `tests/figures.morning.test.ts` („Mechthild verliert …“) vergleicht Handhöhen zweier Figuren, deren Atmung mit `Math.random()` beginnt (`figures/anim/body.ts`). Scheitert selten (einmal in der CI, 8 von 8 lokalen Läufen grün) und braucht einen festen Startwert.
