@@ -88,6 +88,7 @@ export interface AppApi {
   /** Setzt die Oberfläche. Ohne Ladebild wechselt die Welt sofort. */ curtain?: Curtain | null;
   /** Code aus dem aufgerufenen Einladungslink (`?mit=CODE`); wird eingelöst, sobald jemand angemeldet ist und einen Wanderer hat */ readonly invite: string | null;
   /** Aufbruch, zu dem die Gruppe gerade gefragt wird; danach geht es von selbst los, zusammen oder allein */ readonly departing?: { readonly region: RegionId; readonly difficulty: DifficultyId; /** Serverzeit (ms), siehe SocialApi.now */ readonly until: number } | null;
+  /** Den Aufbruch absagen, zu dem die Gruppe gerade gefragt wird */ cancelDeparture?(): void; /** Sofort los, mit denen, die schon zugesagt haben, sonst allein */ departNow?(): void;
   go(screen: ScreenId): void;
   createCharacter(name: string, classId: ClassId): CharacterSave; selectCharacter(id: string): void; deleteCharacter(id: string): void;
   /** Betritt die eigene Zuflucht mit dem aktiven Charakter; aus einer gemeinsamen Mission heraus verlässt er sie damit */ enterHub(): void;

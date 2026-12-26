@@ -5,7 +5,8 @@ import type { DoorSpec, FigureLook, RunPlayerLoot, RunState } from './sim';
 export const SOCIAL = {
   /** Spieler je Zuflucht-Instanz */ hubSize: 16, /** Spieler je Gruppe und Mission */ partySize: 4, friends: 100, /** offene Anfragen je Konto, gestellte wie erhaltene */ requests: 50, /** Tage, nach denen eine unbeantwortete Anfrage verfällt */ requestDays: 14, blocked: 200,
   /** Zeichen je Nachricht */ chatLength: 200, /** aufbewahrte Nachrichten je Freundespaar */ dmKeep: 100, /** Tage */ dmDays: 30,
-  /** Sekunden, die eine Einladung und die Frage „Kommst du mit?“ gelten */ inviteTtl: 60, embarkTtl: 20, /** Einladungslink */ linkTtl: 3600,
+  /** Sekunden, die eine Einladung gilt */ inviteTtl: 60,
+  /** Sekunden für „Kommst du mit?“: so lange wie die Frist für Gespräche und Segen (`CHOOSE`), damit auch antworten kann, wer gerade liest. Wer aufbricht, darf vorher los. */ embarkTtl: 45, /** Einladungslink */ linkTtl: 3600,
   /** Ortsmeldungen je Sekunde, höchstens */ moveRate: 10, /** bis zu diesem Abstand lassen sich andere in der Zuflucht ansprechen (m) */ reach: 3,
   /** Platz in der Gruppe nach Verbindungsverlust (s) */ partyGrace: 180, /** Platz in der Zuflucht (s) */ hubGrace: 15,
   /** So weit (m) darf um keinen Spieler ein lebender Gegner stehen, damit jemand dazukommen kann: etwas mehr als der Bildausschnitt */ quietRange: 24,
@@ -30,6 +31,13 @@ export interface PartyState {
 /** Einladung an dich. `region`: Es geht gleich in eine laufende Mission. */
 export interface Invite { id: string; from: PlayerCard; region: RegionId | null; difficulty: DifficultyId | null; /** Serverzeit, bis wann sie gilt */ until: number }
 
+/** Womit ein Gefragter gerade beschäftigt ist: Fenster, Gespräch, Film, eigene Mission */
+export type Busy = 'panel' | 'talk' | 'film' | 'run';
+/** lead: bricht auf · ask: überlegt noch · yes: kommt mit · no: bleibt hier · lost: getrennt · load: lädt die Karte · here: steht in der Welt */
+export type MusterMark = 'lead' | 'ask' | 'yes' | 'no' | 'lost' | 'load' | 'here';
+/** Wartetafel des Aufbruchs. `ask`: Die anderen werden gefragt · `load`: Es geht los, bis jeder in der Welt steht. Name, Klasse und Farbe stehen in der Gruppe. */
+export interface Muster { phase: 'ask' | 'load'; /** wer aufbricht */ by: string; region: RegionId; difficulty: DifficultyId; quest?: string; /** Serverzeit (ms), 0 = keine Frist */ until: number; members: { id: string; mark: MusterMark; busy?: Busy }[] }
+
 /** Ein anderer Spieler in deiner Zuflucht-Instanz. Die Umgebung sieht jeder nach eigenem Ausbau; geteilt wird nur, wer wo steht. */
 export interface Visitor extends PlayerCard { hero: NonNullable<PlayerCard['hero']>; look: FigureLook; tint: Tint; x: number; z: number; /** Blickrichtung */ f: number; friend: boolean; inParty: boolean }
 /** Ortsmeldung in Zentimetern und Hundertstel Bogenmaß: [Kennung innerhalb der Instanz, x, z, f] */
@@ -51,12 +59,15 @@ export type SocialClientMsg =
   | { t: 'invite'; id: string } | { t: 'invite.answer'; id: string; yes: boolean } | { t: 'invite.link' } | { t: 'invite.use'; code: string }
   | { t: 'party.leave' } | { t: 'party.remove'; id: string }
   /** Aufbruch vom Portal: Allein ist das nicht nötig. Die anderen werden gefragt; wer nicht will, bleibt. */ | { t: 'embark'; region: RegionId; difficulty: DifficultyId; /** Auftrag aus dem Kapitel dessen, der aufbricht */ quest?: string } | { t: 'embark.answer'; yes: boolean }
+  /** Nur wer aufbricht: absagen, oder los ohne die, die noch schweigen */ | { t: 'embark.cancel' } | { t: 'embark.now' }
+  /** Gefragt, aber gerade beschäftigt; null = wieder frei */ | { t: 'embark.busy'; what: Busy | null }
   /** In die laufende Mission der Gruppe, sobald Ruhe ist; `v: false` nimmt den Wunsch zurück */ | { t: 'join'; v: boolean }
   | { t: 'chat'; ch: ChatChannel; to?: string; text: string } | { t: 'quick'; ch: 'near' | 'party'; id: QuickId } | { t: 'chat.read'; peer: string } | { t: 'chat.history'; peer: string; /** `at` der ältesten bekannten Zeile: die Seite davor */ before?: number }
   | { t: 'report'; id: string; reason: ReportReason };
 export type SocialServerMsg =
   | { t: 'social'; state: SocialState } | { t: 'party'; party: PartyState | null } | { t: 'invited'; invite: Invite } | { t: 'invite.gone'; id: string } | { t: 'invite.link'; url: string; until: number }
-  /** Jemand aus der Gruppe bricht auf */ | { t: 'embark'; by: string; name: string; region: RegionId; difficulty: DifficultyId; /** Auftrag, der tatsächlich gespielt wird */ quest?: string; until: number } | { t: 'embark.gone'; /** An den, der aufbrechen wollte: Niemand kommt mit, er spielt allein im Browser */ alone?: boolean }
+  /** Jemand aus der Gruppe bricht auf */ | { t: 'embark'; by: string; name: string; region: RegionId; difficulty: DifficultyId; /** Auftrag, der tatsächlich gespielt wird */ quest?: string; until: number } | { t: 'embark.gone'; /** An den, der aufbrechen wollte: Niemand kommt mit, er spielt allein im Browser */ alone?: boolean; /** … oder: Es wird nichts daraus, er bleibt, wo er ist */ off?: boolean }
+  /** Wer aufbricht und wer zugesagt oder noch nicht geantwortet hat, sieht dieselbe Tafel; null = vorbei */ | { t: 'embark.muster'; muster: Muster | null }
   /** An den, der allein spielt: Jemand will dazu. Sobald Ruhe ist, die Welt anhalten und mit `POST expedition` übergeben. */ | { t: 'handover'; ticket: string; who: string[] } | { t: 'handover.cancel'; ticket: string }
   /** Betreten einer Instanz: alle, die schon da sind, mit ihrer Nummer `n` */ | { t: 'hub'; instance: number; you: number; visitors: (Visitor & { n: number })[]; /** eigener Farbsatz in dieser Instanz. Ändert er sich, kommt `hub` noch einmal. */ tint?: Tint }
   /** Kommt eine Nummer noch einmal, hat sich etwas geändert: Der neue Eintrag ersetzt den alten. */ | { t: 'hub.in'; visitor: Visitor & { n: number } } | { t: 'hub.out'; n: number } | { t: 'hub.move'; m: VisitorMove[] }
@@ -78,6 +89,7 @@ export interface HandoverReply { runId: string }
 export type SocialStatus = /** kein Konto */ 'guest' | 'connecting' | 'online' | 'offline';
 export interface SocialApi {
   readonly status: SocialStatus; readonly state: SocialState; readonly party: PartyState | null; /** Einladungen an dich, älteste zuerst */ readonly invites: readonly Invite[]; /** Frage „Kommst du mit?“ */ readonly embark: { by: string; name: string; region: RegionId; difficulty: DifficultyId; /** Kennung des Auftrags */ quest?: string; until: number } | null;
+  /** Wartetafel des Aufbruchs, solange es eine gibt */ readonly muster?: Muster | null;
   /** andere in deiner Zuflucht */ readonly visitors: readonly Visitor[]; /** wer in Reichweite steht, nächster zuerst; null = niemand */ readonly nearby: Visitor | null; /** Nummer der Instanz, 0 = keine */ readonly instance: number;
   /** letzte Zeilen je Kanal, älteste zuerst; bei `friend` je Freund */ lines(ch: ChatChannel, peer?: string): readonly ChatLine[]; readonly unread: { near: number; party: number; friends: number };
   /** Du wartest auf eine Kampfpause der anderen, oder jemand wartet auf eine bei dir */ readonly waiting: { kind: 'you' | 'others'; names: string[] } | null;
@@ -85,7 +97,7 @@ export interface SocialApi {
   addFriend(who: { id?: string; name?: string }): void; answerFriend(id: string, yes: boolean): void; cancelRequest(id: string): void; removeFriend(id: string): void; block(id: string, on: boolean): void; mute(id: string, on: boolean): void; report(id: string, reason: ReportReason): void;
   invite(id: string): void; /** Mit `region` endet beim Annehmen die eigene Mission wie beim Abbrechen; gefragt hat vorher die Oberfläche */ answerInvite(id: string, yes: boolean): void; /** Link zum Verschicken, für Leute, die noch keine Freunde sind */ inviteLink(): Promise<string | null>;
   /** Einladungslink einlösen (`?mit=CODE`, `AppApi.invite`); das Ergebnis kommt als Gruppe oder `sorry` */ useLink?(code: string): void; /** Serverzeit jetzt (ms), für `until`; fehlt sie, gilt die Uhr des Geräts */ now?(): number;
-  leaveParty(): void; removeMember(id: string): void; answerEmbark(yes: boolean): void; /** Auch dafür endet die eigene Mission */ joinRun(v: boolean): void;
+  leaveParty(): void; removeMember(id: string): void; answerEmbark(yes: boolean): void; /** Den anderen zeigen, warum die Antwort noch dauert */ embarkBusy?(what: Busy | null): void; /** Auch dafür endet die eigene Mission */ joinRun(v: boolean): void;
   say(ch: ChatChannel, text: string, peer?: string): void; quick(id: QuickId, ch?: 'near' | 'party'): void; markRead(ch: ChatChannel, peer?: string): void; history(peer: string): void;
   on<K extends keyof SocialEvents>(type: K, fn: (e: SocialEvents[K]) => void): () => void;
 }

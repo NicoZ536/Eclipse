@@ -36,10 +36,11 @@ export class Mission implements Expedition {
   /** offen heißt: Wer jetzt kommt, steht im nächsten Augenblick in der Welt. */
   get door(): Door { if (this.closed || this.settling || joinClosed(this.world.world)) return 'closed'; if (this.seats.length + this.guests.length >= SOCIAL.partySize) return 'full'; return this.quiet ? 'open' : 'quiet'; }
   /** Ohne jemanden, der wirklich dasteht, herrscht keine Ruhe: Die Welt ruht nur, und der Neue stünde allein vor den Gegnern der anderen. */ private get quiet() { return this.world.links.some((l) => l.connected && l.entered) && unrest(this.world.world) === null; }
+  inside(accountId: string) { return !!this.seatOf(accountId)?.link.entered; }
   get connected() { return this.seats.some((s) => s.line); }
   seatOf(accountId: string) { return this.seats.find((s) => s.account.id === accountId) ?? null; }
-  /** Meldet Mitglieder, Wartende und Tür, sobald sich etwas davon ändert. */
-  private tell() { const now = JSON.stringify([this.door, this.members, this.guests.map((g) => g.who.account.id)]); if (now === this.shown || this.closed) return; this.shown = now; this.env.events.changed(this); }
+  /** Meldet Mitglieder, Wartende, Tür und wer seine Karte gebaut hat, sobald sich etwas davon ändert. */
+  private tell() { const now = JSON.stringify([this.door, this.members, this.guests.map((g) => g.who.account.id), this.seats.map((s) => s.link.entered)]); if (now === this.shown || this.closed) return; this.shown = now; this.env.events.changed(this); }
   private notice(text: string, tone: 'info' | 'good' | 'bad' = 'info', but?: Seat) { for (const s of this.seats) if (s !== but) s.line?.send({ t: 'notice', text, tone }); }
 
   // ------------------------------------------------------------ Kommen

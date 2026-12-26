@@ -92,7 +92,7 @@ export class Rooms {
       case 'hero': { if (!isId(m.characterId)) return; const waits = !!c.hero; c.hero = m; return waits ? undefined : this.queue(c, c.play, () => this.hero(c)); }
       case 'presence': { if (!isId(m.characterId)) return; const waits = !!c.place; c.place = m; return waits ? undefined : this.queue(c, c.play, () => this.place(c)); }
       case 'wear': return this.queue(c, c.play, () => this.wear(c, m));
-      case 'embark': case 'embark.answer': case 'join': case 'invite.answer': case 'invite.use': case 'party.leave': case 'party.remove': return this.queue(c, c.play, () => this.society.play(p, m as SocialClientMsg)); // „join“ heißt hier: in die Mission der Gruppe
+      case 'embark': case 'embark.answer': case 'embark.cancel': case 'embark.now': case 'embark.busy': case 'join': case 'invite.answer': case 'invite.use': case 'party.leave': case 'party.remove': return this.queue(c, c.play, () => this.society.play(p, m as SocialClientMsg)); // „join“ heißt hier: in die Mission der Gruppe
       case 'friend': case 'invite': case 'invite.link': case 'chat': case 'quick': case 'chat.read': case 'chat.history': case 'report': return this.queue(c, c.talk, () => this.society.talk(p, m));
     }
   }
@@ -102,7 +102,7 @@ export class Rooms {
     const id = c.account.id, old = this.links.get(id); c.hello = true; this.links.set(id, c);
     // Je Konto eine Leitung: Das neue Fenster übernimmt.
     if (old) { old.send({ t: 'left', reason: 'replaced', message: 'Du spielst jetzt in einem anderen Fenster weiter.' }); old.closed = true; old.person = null; this.all.delete(old); old.wake(); old.t.close(); }
-    c.send({ t: 'welcome', build: this.o.build, accountId: c.account.publicId ?? id, draining: this.draining, seated: !!this.expeditions.of(id) }); const { person, ready } = this.society.join(c); c.person = person;
+    c.send({ t: 'welcome', build: this.o.build, accountId: c.account.publicId ?? id, draining: this.draining, now: this.o.date(), seated: !!this.expeditions.of(id) }); const { person, ready } = this.society.join(c); c.person = person;
     // Ohne Kenntnis der Blockierten darf nichts hinaus: Beide Reihen warten auf die Datenbank. Gelingt es nicht, meldet sich der Browser neu.
     const known = ready.catch((e) => { this.o.log('Anmeldung an der Leitung', e); if (!c.closed) { c.refuse('internal'); this.drop(c); } }); void c.play.push(() => known, () => {}); void c.talk.push(() => known, () => {});
   }

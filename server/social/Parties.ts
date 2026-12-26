@@ -1,7 +1,7 @@
 import { randomInt, randomBytes } from 'node:crypto';
 import { DIFFICULTY_IDS, EXPEDITION_REGIONS, type CompanionId, type DifficultyId, type RegionId } from '../../src/contracts/ids';
 import { LIMITS } from '../../src/contracts/net';
-import { SOCIAL, type Invite, type PartyState, type SocialClientMsg, type SocialErrorCode, type Tint, type Whereabouts } from '../../src/contracts/social';
+import { SOCIAL, type Busy, type Invite, type Muster, type MusterMark, type PartyState, type SocialClientMsg, type SocialErrorCode, type Tint, type Whereabouts } from '../../src/contracts/social';
 import { asksDay } from '../../src/data/chain';
 import { FREE } from '../../src/meta/chapters';
 import { atDawn, taskOf, tasks, type RoomAccount } from '../rooms/backend';
@@ -14,10 +14,12 @@ type Reason = 'left' | 'removed' | 'timeout';
 /** Wunsch, dazuzukommen: zu einer Mission auf dem Server oder zu jemandem, der noch allein spielt */
 type Wish = { expedition: Expedition } | { owner: Person };
 export interface Member { readonly p: Person; readonly slot: number; tint: Tint; readonly joinedAt: number; /** seit wann getrennt (ms), 0 = da */ lostAt: number; wish: Wish | null }
-interface Embark { by: Person; region: RegionId; difficulty: DifficultyId; quest?: string; /** innere Uhr (ms) */ end: number; until: number; /** Antworten; null = schweigt noch */ asked: Map<Person, boolean | null> }
+interface Embark { by: Person; region: RegionId; difficulty: DifficultyId; quest?: string; /** innere Uhr (ms) */ end: number; until: number; /** Antworten; null = schweigt noch */ asked: Map<Person, boolean | null>; /** womit ein Gefragter noch beschäftigt ist */ busy: Map<Person, Busy> }
+/** Es geht los: Die Karte entsteht, danach lädt jedes Gerät. Die Tafel bleibt, bis alle in der Welt stehen. */
+interface Going { e: Embark; who: Person[]; mission: Expedition | null; end: number }
 export class Party {
   members: Member[] = []; lead!: Person; /** wen die Leitung entfernt hat: Ein Link bringt sie nicht zurück */ readonly barred = new Set<string>();
-  embark: Embark | null = null; /** Der Server bereitet gerade eine Mission vor */ starting = false; /** wessen Mission angezeigt wird, solange er unterwegs ist */ host: Person | null = null; dirty = false; gone = false;
+  embark: Embark | null = null; going: Going | null = null; /** wer welche Wartetafel zuletzt bekam */ readonly posted = new Map<Person, string>(); /** Der Server bereitet gerade eine Mission vor */ starting = false; /** wessen Mission angezeigt wird, solange er unterwegs ist */ host: Person | null = null; dirty = false; gone = false;
   constructor(readonly id: string) {}
   of(p: Person) { return this.members.find((m) => m.p === p) ?? null; }
 }
@@ -29,8 +31,13 @@ export type PartyRecord = { kind: 'party'; id: string; lead: string; members: { 
 
 export interface PartyDeps { people: People; hubs: Hubs; limits: Limits; expeditions(): Expeditions; now(): number; /** Uhrzeit für Fristen, die der Browser anzeigt */ date(): number; log(text: string, e?: unknown): void; /** Kann er gerade keine gemeinsame Mission beginnen? Text für den Spieler, null = geht */ closed(p: Person): string | null; /** Gruppe, Ort oder Mission haben sich geändert */ touched(p: Person): void }
 
-const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', /** Einladungen, die zugleich auf jemanden warten dürfen */ WAITING = 10, /** Pause zwischen zwei Einladungen an dieselbe Person */ AGAIN = 15_000, /** so lange darf eine Übergabe dauern */ HANDOVER = 60_000, /** Pause nach einer gescheiterten */ RETRY = 10_000;
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', /** Einladungen, die zugleich auf jemanden warten dürfen */ WAITING = 10, /** Pause zwischen zwei Einladungen an dieselbe Person */ AGAIN = 15_000, /** so lange darf eine Übergabe dauern */ HANDOVER = 60_000, /** Pause nach einer gescheiterten */ RETRY = 10_000, /** so lange wartet ein Aufbruch auf jemanden, dessen Leitung eben abriss */ BLIP = 10_000, /** so lange zeigt die Tafel, wer noch lädt */ GATHER = 60_000;
 const GONE: Record<Reason, (n: string) => string> = { left: (n) => `${n} hat die Gruppe verlassen.`, removed: (n) => `${n} wurde aus der Gruppe entfernt.`, timeout: (n) => `${n} ist nicht zurückgekehrt und hat die Gruppe verlassen.` };
+/** Warum er nun doch allein aufbricht */
+function goesAlone(e: Embark) {
+  const l = [...e.asked], said = l.filter(([, v]) => v === false).map(([o]) => o.name), one = l.length === 1 ? l[0]! : null;
+  if (one) return `${one[0].name} ${one[1] === false ? 'bleibt hier' : !one[0].online ? 'ist getrennt' : 'hat noch nicht geantwortet'}. Du brichst allein auf.`; if (!l.length) return 'Du brichst allein auf.'; return said.length === l.length ? 'Die anderen bleiben hier. Du brichst allein auf.' : 'Niemand hat zugesagt. Du brichst allein auf.';
+}
 export const isRegion = (v: unknown): v is RegionId => EXPEDITION_REGIONS.includes(v as RegionId); export const isDifficulty = (v: unknown): v is DifficultyId => DIFFICULTY_IDS.includes(v as DifficultyId);
 
 /** Gruppen: Einladen, Links, Aufbruch, Dazukommen, Tickets für die Übergabe einer allein begonnenen Mission. */
@@ -104,7 +111,7 @@ export class Parties implements Tickets {
     for (const l of this.links.values()) l.waiting.delete(p); // Wer jetzt eine Gruppe hat, wartet auf keinen Link mehr: Er risse ihn später aus ihr heraus.
     // Wer noch in einer Mission steht, behält dort Platz und Farbe; die Gruppe richtet sich danach.
     const keep = p.mission ? p.kept : null, slot = [r.slot ?? keep?.slot ?? -1, 0, 1, 2, 3].find((n) => n >= 0 && !party.members.some((m) => m.slot === n))!; if (keep) r = { ...r, tint: keep.tint };
-    party.members.push({ p, slot, tint: r.tint ?? this.tint(party, p), joinedAt: r.joinedAt ?? this.d.now(), lostAt: p.online ? 0 : this.d.now(), wish: null }); party.members.sort((a, b) => a.slot - b.slot); p.party = party; this.moved(party); this.d.hubs.follow(p); this.changed(party);
+    party.members.push({ p, slot, tint: r.tint ?? this.tint(party, p), joinedAt: r.joinedAt ?? this.d.now(), lostAt: p.online ? 0 : this.d.now(), wish: null }); party.members.sort((a, b) => a.slot - b.slot); p.party = party; this.moved(party); this.d.hubs.follow(p); this.askLate(p); this.post(party); this.changed(party);
   }
   private tint(party: Party, p: Person) { const cls = p.hero?.setup.classId; return freeTint(party.members.filter((m) => m.p !== p && m.p.hero?.setup.classId === cls).map((m) => m.tint)); }
   /** Zusammensetzung hat sich geändert: Farben und Hervorhebungen in der Zuflucht */
@@ -117,9 +124,9 @@ export class Parties implements Tickets {
     const party = p.party, m = p.member; if (!party || !m) return; this.unwish(m); this.quit(p); this.unembark(party, p); party.members.splice(party.members.indexOf(m), 1); p.party = null; p.send({ t: 'party', party: null });
     if (party.host === p) party.host = null; if (this.tickets.has(p) || party.members.some((o) => o.wish && 'owner' in o.wish && o.wish.owner === p)) this.forsake(p, `${p.name} hat die Gruppe verlassen.`);
     if (party.lead === p && party.members.length) { const l = [...party.members].sort((a, b) => a.joinedAt - b.joinedAt); party.lead = (l.find((x) => x.p.online) ?? l[0]!).p; } // den Wechsel melden die Geräte selbst
-    /* Bleibt die Gruppe, zeigt der Browser den Weggang selbst an; sonst fehlte der Grund für ihr Ende */ if (party.members.length < 2) { for (const o of party.members) o.p.notice(GONE[why](p.name)); this.dissolve(party); } this.moved(party, p); this.changed(party);
+    /* Bleibt die Gruppe, zeigt der Browser den Weggang selbst an; sonst fehlte der Grund für ihr Ende */ if (party.members.length < 2) { for (const o of party.members) o.p.notice(GONE[why](p.name)); this.dissolve(party); } this.post(party); this.moved(party, p); this.changed(party);
   }
-  private dissolve(party: Party) { party.gone = true; this.all.delete(party); if (party.embark) this.close(party); for (const m of party.members) { this.unwish(m); m.p.party = null; m.p.send({ t: 'party', party: null }); this.d.hubs.refresh(m.p); this.d.hubs.review(m.p); this.d.touched(m.p); if (this.tickets.has(m.p)) this.forsake(m.p, ''); } party.members = []; }
+  private dissolve(party: Party) { if (party.embark) this.close(party); party.gone = true; this.post(party); this.all.delete(party); for (const m of party.members) { this.unwish(m); m.p.party = null; m.p.send({ t: 'party', party: null }); this.d.hubs.refresh(m.p); this.d.hubs.review(m.p); this.d.touched(m.p); if (this.tickets.has(m.p)) this.forsake(m.p, ''); } party.members = []; }
   /** Verlässt die Mission auf dem Server; verbucht wird dort, wie beim Abbrechen */
   private quit(p: Person) { const e = p.mission; if (!e) return; p.mission = null; p.where = 'menu'; e.leave(p.id); }
   remove(p: Person, publicId: string) {
@@ -132,24 +139,62 @@ export class Parties implements Tickets {
   /** Vom Portal. Will oder kann niemand mit, spielt er allein im Browser: `embark.gone` mit `alone`. */
   embark(p: Person, region: RegionId, difficulty: DifficultyId, quest?: string) {
     const party = p.party, alone = (text?: string) => { if (text) p.notice(text); p.send({ t: 'embark.gone', alone: true }); }; if (!party || !p.hero) return alone();
-    if (p.mission || party.embark?.by === p) return; if (party.embark || party.starting) return p.sorry('busy', `${party.embark?.by.name ?? 'Deine Gruppe'} bricht gerade auf.`, 'embark');
+    if (p.mission) return; if (party.embark?.by === p) this.close(party); /* neu geladen und noch einmal gewählt: Das Neue gilt */ if (party.embark || party.starting) return p.sorry('busy', `${party.embark?.by.name ?? 'Deine Gruppe'} bricht gerade auf.`, 'embark');
     if (!p.hero.base.regions.includes(region) || !p.hero.base.difficulties.includes(difficulty)) return p.sorry('not_allowed', 'Dieses Gebiet oder dieser Grad ist für dich noch versiegelt.', 'embark'); if (this.expedition(party)) return alone('Deine Gruppe ist schon unterwegs.');
     const asked = party.members.filter((m) => m.p !== p && m.p.online && m.p.hero), shut = asked.length ? this.d.closed(p) : null; if (!asked.length || shut) return alone(shut ?? undefined);
-    const open = tasks(p.hero, region, difficulty); const day = asksDay(region, quest); if (day) difficulty = 'wanderer'; else if (quest !== FREE) quest = taskOf(open, quest)?.id ?? (atDawn(p.hero, region, quest) ? quest : undefined); /* derselbe, den Expeditions.open wählt */ party.embark = { by: p, region, difficulty, quest, end: this.d.now() + SOCIAL.embarkTtl * 1000, until: this.d.date() + SOCIAL.embarkTtl * 1000, asked: new Map(asked.map((m) => [m.p, null])) }; for (const m of asked) this.ask(party.embark, m.p);
+    const open = tasks(p.hero, region, difficulty), day = asksDay(region, quest); if (day) difficulty = 'wanderer'; else if (quest !== FREE) quest = taskOf(open, quest)?.id ?? (atDawn(p.hero, region, quest) ? quest : undefined); // derselbe, den Expeditions.open wählt
+    party.going = null; party.embark = { by: p, region, difficulty, quest, end: this.d.now() + SOCIAL.embarkTtl * 1000, until: this.d.date() + SOCIAL.embarkTtl * 1000, asked: new Map(asked.map((m) => [m.p, null])), busy: new Map() };
+    for (const m of asked) this.ask(party.embark, m.p); this.post(party);
   }
   private ask(e: Embark, p: Person) { p.send({ t: 'embark', by: e.by.publicId, name: e.by.name, region: e.region, difficulty: e.difficulty, ...(e.quest ? { quest: e.quest } : {}), until: e.until }); }
-  reply(p: Person, yes: boolean) { const party = p.party, e = party?.embark; if (!e?.asked.has(p)) return yes ? p.sorry('expired', 'Der Aufbruch ist schon vorbei.', 'embark.answer') : undefined; e.asked.set(p, yes); this.settle(party!); }
+  /** Fragt auch den, der erst jetzt kommt oder zurückkehrt. Wer schon geantwortet hat, wird nicht noch einmal gefragt. */
+  private askLate(p: Person) { const e = p.party?.embark; if (!e || e.by === p || !p.online || !p.hero || typeof e.asked.get(p) === 'boolean') return; e.asked.set(p, null); this.ask(e, p); }
+  reply(p: Person, yes: boolean) { const party = p.party, e = party?.embark; if (!e?.asked.has(p)) return yes ? p.sorry('expired', 'Der Aufbruch ist schon vorbei.', 'embark.answer') : undefined; e.asked.set(p, yes); e.busy.delete(p); this.settle(party!); this.post(party!); }
+  /** Er sieht die Frage, steckt aber noch in etwas */
+  occupied(p: Person, what: Busy | null) { const party = p.party, e = party?.embark; if (!e?.asked.has(p)) return; if (what) e.busy.set(p, what); else e.busy.delete(p); this.post(party!); }
+  /** Wer aufbrechen wollte, bleibt doch */
+  cancel(p: Person) { const party = p.party; if (party?.embark?.by === p) this.callOff(party, `${p.name} bricht doch nicht auf.`); else if (!party?.starting) p.send({ t: 'embark.gone', off: true }); }
+  /** Er wartet nicht länger: mit denen, die zugesagt haben, sonst allein */
+  hurry(p: Person) { const party = p.party; if (party?.embark?.by === p) this.go(party); }
+  /** Müssen die anderen auf ihn noch warten? Wer eben erst getrennt wurde, bekommt etwas Zeit, zurückzukommen. */
+  private pending(party: Party, p: Person, answer: boolean | null) { return answer !== false && (p.online ? answer === null : this.d.now() - (party.of(p)?.lostAt || this.d.now()) < BLIP); }
   /** Haben alle geantwortet, geht es sofort los. */
-  private settle(party: Party) { const e = party.embark; if (e && [...e.asked.values()].every((v) => v !== null)) void this.depart(party).catch((x) => this.d.log('Aufbruch', x)); }
+  private settle(party: Party) { const e = party.embark; if (e && e.by.online && ![...e.asked].some(([o, v]) => this.pending(party, o, v))) this.go(party); }
+  private go(party: Party) { void this.depart(party).catch((x) => this.d.log('Aufbruch', x)); }
   private close(party: Party) { const e = party.embark; party.embark = null; if (e) for (const o of e.asked.keys()) o.send({ t: 'embark.gone' }); }
-  /** Er geht, bevor es losging */
-  private unembark(party: Party, p: Person) { const e = party.embark; if (!e) return; if (e.by === p) return this.close(party); if (e.asked.delete(p)) { p.send({ t: 'embark.gone' }); this.settle(party); } }
+  /** Es wird nichts daraus: Alle bleiben, wo sie sind, und wissen, warum. */
+  private callOff(party: Party, text: string) { const e = party.embark!; this.close(party); e.by.send({ t: 'embark.gone', off: true }); this.post(party); for (const [o, yes] of e.asked) if (yes !== false && o.party === party) o.notice(text); }
+  /** Er verlässt die Gruppe, bevor es losging */
+  private unembark(party: Party, p: Person) { const e = party.embark; if (!e) return; if (e.by === p) return this.callOff(party, `${p.name} hat die Gruppe verlassen. Der Aufbruch fällt aus.`); if (e.asked.delete(p)) { p.send({ t: 'embark.gone' }); this.settle(party); this.post(party); } }
   private async depart(party: Party) {
     const e = party.embark!; this.close(party); const lead = e.by, who = [...e.asked].filter(([o, yes]) => yes && o.online && o.party === party && !o.mission).map(([o]) => o), shut = who.length ? this.d.closed(lead) : null;
-    if (!who.length || shut) { if (shut) lead.notice(shut); return lead.send({ t: 'embark.gone', alone: true }); }
-    for (const o of [lead, ...who]) { const m = o.member; if (m) this.unwish(m); } const first = lead.traveler(), rest = who.map((o) => o.traveler()).filter((t): t is Traveler => !!t); if (!first || !rest.length) return lead.send({ t: 'embark.gone', alone: true });
-    party.starting = true; const r = await this.d.expeditions().open(first, rest, e.region, e.difficulty, e.quest).catch((x) => { this.d.log('Mission nicht begonnen', x); return 'Die Mission lässt sich gerade nicht starten. Versucht es noch einmal.'; }); party.starting = false;
-    if (typeof r === 'string') { lead.sorry('busy', r, 'embark'); for (const o of who) o.notice(r, 'bad'); return; } this.arrived(r);
+    const alone = (text: string) => { lead.notice(text); lead.send({ t: 'embark.gone', alone: true }); this.post(party); /* erst der Ausgang, dann ist die Tafel leer */ }, late = () => { for (const [o, yes] of e.asked) if (yes === null && o.party === party) o.notice(`${lead.name} ist schon aufgebrochen. Unter „Freunde“ kannst du noch dazukommen.`); };
+    if (!who.length || shut) { late(); return alone(shut ?? goesAlone(e)); }
+    for (const o of [lead, ...who]) { const m = o.member; if (m) this.unwish(m); } const first = lead.traveler(), rest = who.map((o) => o.traveler()).filter((t): t is Traveler => !!t); if (!first || !rest.length) return alone(goesAlone(e));
+    party.starting = true; const going: Going = (party.going = { e, who: [lead, ...who], mission: null, end: this.d.now() + GATHER }); this.post(party);
+    const r = await this.d.expeditions().open(first, rest, e.region, e.difficulty, e.quest).catch((x) => { this.d.log('Mission nicht begonnen', x); return 'Die Mission lässt sich gerade nicht starten. Versucht es noch einmal.'; }); party.starting = false;
+    if (typeof r === 'string') { if (party.going === going) party.going = null; lead.sorry('busy', r, 'embark'); for (const o of who) o.notice(r, 'bad'); return this.post(party); } going.mission = r; late(); this.arrived(r); this.post(party);
+  }
+
+  // ------------------------------------------------------------ Wartetafel
+  private muster(party: Party): { to: Person[]; muster: Muster } | null {
+    const { embark: x, going: g } = party, e = x ?? g?.e; if (!e) return null; const head = { by: e.by.publicId, region: e.region, difficulty: e.difficulty, ...(e.quest ? { quest: e.quest } : {}) };
+    if (x) {
+      const mark = (p: Person): MusterMark | null => { if (p === x.by) return p.online ? 'lead' : 'lost'; const v = x.asked.get(p); return v === false ? 'no' : !p.online ? 'lost' : v === undefined ? null : v ? 'yes' : 'ask'; };
+      const members = party.members.flatMap(({ p }) => { const m = mark(p), busy = m === 'ask' ? x.busy.get(p) ?? (p.solo ? 'run' as const : undefined) : undefined; return m ? [{ id: p.publicId, mark: m, ...(busy ? { busy } : {}) }] : []; });
+      return { to: [x.by, ...[...x.asked].filter(([, v]) => v !== false).map(([o]) => o)], muster: { phase: 'ask', ...head, until: x.until, members } };
+    }
+    const to = g!.who.filter((p) => p.party === party && (!g!.mission || p.mission === g!.mission)); return { to, muster: { phase: 'load', ...head, until: 0, members: to.map((p) => ({ id: p.publicId, mark: !p.online ? 'lost' : g!.mission?.inside?.(p.id) ? 'here' : 'load' })) } };
+  }
+  /** Schickt die Tafel, wo sie sich geändert hat, und nimmt sie weg, wo sie nicht mehr gilt. */
+  private post(party: Party) {
+    const now = party.gone ? null : this.muster(party), json = now ? JSON.stringify(now.muster) : '', to = new Set(now?.to.filter((p) => p.online)); for (const p of [...party.posted.keys()]) if (!to.has(p)) { party.posted.delete(p); p.send({ t: 'embark.muster', muster: null }); }
+    if (now) for (const p of to) if (party.posted.get(p) !== json) { party.posted.set(p, json); p.send({ t: 'embark.muster', muster: now.muster }); }
+  }
+  /** Fristen des Aufbruchs */
+  private careEmbark(x: Party) {
+    const now = this.d.now(), e = x.embark, g = x.going; if (e) { const lost = x.of(e.by)?.lostAt; if (!e.by.online && (e.end <= now || (lost && now - lost > BLIP))) this.callOff(x, `${e.by.name} ist getrennt. Der Aufbruch fällt aus.`); else if (e.end <= now) this.go(x); else this.settle(x); }
+    if (g && (g.end <= now || (g.mission && g.who.every((p) => p.mission !== g.mission || !p.online || g.mission!.inside?.(p.id) !== false)))) { x.going = null; this.post(x); }
   }
 
   // ------------------------------------------------------------ Dazukommen
@@ -191,6 +236,7 @@ export class Parties implements Tickets {
     for (const id of live) { const o = this.d.people.get(id); if (o?.mission === e) for (const m of this.wanting(o)) if (!live.has(m.p.id) && m.p.online) { m.wish = null; this.want(m.p, o); this.changed(o.party); } }
     for (const p of strays) if (p.mission === e) this.quit(p); // verließ die Gruppe, während die Welt entstand
     for (const x of this.all) if (x.members.some((m) => m.wish && 'expedition' in m.wish && m.wish.expedition === e)) this.changed(x);
+    if (host?.party?.going?.mission === e) this.post(host.party);
   }
   /** Die Mission gibt es nicht mehr */
   over(e: Expedition) { this.origins.delete(e); for (const x of this.all) for (const m of x.members) if (m.wish && 'expedition' in m.wish && m.wish.expedition === e) { m.wish = null; m.p.notice('Die Mission ist zu Ende, bevor du dazukommen konntest.'); this.changed(x); } }
@@ -199,10 +245,11 @@ export class Parties implements Tickets {
 
   // ------------------------------------------------------------ Trennung und Zeit
   lost(p: Person) {
-    const m = p.member; if (m) { m.lostAt ||= this.d.now(); if (m.wish) { if ('expedition' in m.wish) m.wish.expedition.unjoin(p.id); else this.sync(m.wish.owner); } this.unembark(p.party!, p); }
+    const m = p.member; if (m) { m.lostAt ||= this.d.now(); if (m.wish) { if ('expedition' in m.wish) m.wish.expedition.unjoin(p.id); else this.sync(m.wish.owner); } p.party!.posted.delete(p); this.post(p.party!); /* Er bekommt sie bei der Rückkehr neu */ }
     if (!p.line) for (const l of this.links.values()) l.waiting.delete(p); this.changed(p.party);
   }
   back(p: Person) {
+    if (p.member) p.member.lostAt = 0; this.askLate(p); if (p.party) this.post(p.party); if (p.party && !p.party.posted.has(p)) p.send({ t: 'embark.muster', muster: null }); // sagt auch: Es läuft kein Aufbruch mehr
     const m = p.member; if (m) { m.lostAt = 0; const w = m.wish; if (w) { m.wish = null; if ('expedition' in w) { if (w.expedition.door !== 'closed') this.want(p, null); } else if (w.owner.solo || w.owner.mission) this.want(p, w.owner); } } if (p.solo) this.sync(p, true);
     for (const l of this.links.values()) if (l.by === p && l.waiting.size) { const who = [...l.waiting]; l.waiting.clear(); for (const o of who) if (o.online && (!p.party || o.party !== p.party)) this.enter(o, p, 'invite.use'); } this.changed(p.party);
   }
@@ -213,7 +260,7 @@ export class Parties implements Tickets {
   care() {
     const now = this.d.now(), date = this.d.date(); for (const i of [...this.invites.values()]) if (i.end <= now) this.withdraw(i); for (const [k, l] of this.links) if (l.until <= date) this.links.delete(k); for (const [p, t] of this.rest) if (t <= now) { this.rest.delete(p); this.sync(p); }
     for (const [o, t] of [...this.tickets]) if (t.takenAt && now - t.takenAt > HANDOVER) this.failed(t.id);
-    for (const x of [...this.all]) { if (x.embark && x.embark.end <= now) void this.depart(x).catch((e) => this.d.log('Aufbruch', e)); for (const m of [...x.members]) if (m.lostAt && !m.p.mission && now - m.lostAt > SOCIAL.partyGrace * 1000) this.leave(m.p, 'timeout'); }
+    for (const x of [...this.all]) { this.careEmbark(x); for (const m of [...x.members]) if (m.lostAt && !m.p.mission && now - m.lostAt > SOCIAL.partyGrace * 1000) this.leave(m.p, 'timeout'); }
   }
   /** Wird dieser Spieler noch gebraucht, obwohl er nicht verbunden ist? */
   needs(p: Person) { if (p.party) return true; for (const i of this.invites.values()) if (i.from === p || i.to === p) return true; for (const l of this.links.values()) if (l.by === p) return true; return false; }

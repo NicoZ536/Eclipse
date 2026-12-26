@@ -8,6 +8,7 @@ const control = (p: P, pong: boolean) => (p.far as Transport).onControl?.(pong),
 const spy = (w: ReturnType<typeof world>) => { const r = w.rooms as unknown as { backend: { hero(...a: unknown[]): Promise<unknown> } }, old = r.backend.hero.bind(r.backend); const s = { n: 0 }; r.backend.hero = (...a) => { s.n++; return old(...a); }; return s; };
 
 describe('Leitung: Anmeldung', () => {
+  it('nennt bei der Begrüßung seine Uhr, damit Fristen auch auf falsch gehenden Geräten stimmen', async () => { const w = world(), a = await w.visitor('A'); expect(a.last('welcome')!.now).toBe(w.date()); });
   it('begrüßt, schickt Freunde und Gruppe, und weist alte Fassungen verständlich ab', async () => {
     const w = world({ build: 'neu' }), a = await w.account('A'); await a.connect(ROOM_PROTOCOL, 'alt'); expect(a.last('refuse')).toMatchObject({ code: 'outdated' }); expect(a.closed).toBe(true); await a.connect(ROOM_PROTOCOL - 1, 'neu'); expect(a.last('refuse')!.code).toBe('outdated'); await a.connect(ROOM_PROTOCOL, 'neu'); expect(a.msgs.map((m) => m.t)).toEqual(['welcome', 'social', 'party']); expect(a.last('welcome')).toMatchObject({ accountId: a.id, build: 'neu', seated: false }); expect(a.party).toBeNull();
   });
