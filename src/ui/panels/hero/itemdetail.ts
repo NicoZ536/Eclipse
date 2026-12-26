@@ -75,7 +75,7 @@ export function overview(ui: Ui, slot: EquipSlot | null, fitting: number, on: De
     h('dl.mini-stats', rows.map((r) => [h('dt', r.label), h('dd', r.text)])),
     worn.length ? h('div.worn-traits', h('h4', 'Deine Prägungen'), h('ul', worn.map((t) => { const d = findTrait(t.id)!; return h('li', { title: nbsp(traitText(t)), tabindex: '0' }, icon(TRAIT_GROUPS.find((g) => g.id === d.group)!.icon), h('span', h('b', d.name), h('small', nbsp(traitText(t)))), h('em', nbsp(traitAmount(d, t.value)))); }))) : null,
     [...sets.values()].map((s) => h('div.item-set', h('h4', s.name, h('small', `${s.worn} von ${s.total}`)), h('ul.set-bonus', s.bonuses.map((b) => h('li', { class: b.active ? 'on' : '' }, h('b', b.count), h('span', nbsp(b.text))))))),
-    h('p.dim.how', icon('physical'), icon('guardian'), `Unter jedem Stück steht, wie sich Schaden und Zähigkeit ändern. Wähle einen Gegenstand zum Vergleichen. ${{ touch: 'Zweimal antippen', mouse: 'Ein Doppelklick', gamepad: 'Noch einmal bestätigen' }[ui.input.device ?? 'mouse']} legt ihn an.`));
+    h('p.dim.how', icon('physical'), icon('guardian'), `Unter jedem Stück steht, wie sich Schaden und Schutz ändern. Wähle einen Gegenstand zum Vergleichen. ${{ touch: 'Zweimal antippen', mouse: 'Ein Doppelklick', gamepad: 'Noch einmal bestätigen' }[ui.input.device ?? 'mouse']} legt ihn an.`));
 }
 
 /** Sammelauswahl mit Ertrag. */

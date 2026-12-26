@@ -126,7 +126,7 @@ export function statSheet(p: ProfileSave, c: CharacterSave): StatGroup[] {
       row('cdr', 'Abklingzeitverkürzung', pct(s.cdr), 'Höchstens 50 %.'), row('lifesteal', 'Lebensraub', pct(s.lifesteal), 'Anteil des Schadens, der dich heilt.'),
     ] },
     { title: 'Verteidigung', rows: [
-      row('toughness', 'Zähigkeit', int(r.toughness), 'So viel hältst du mit Rüstung und Widerstand aus.'), row('maxHp', 'Maximales Leben', int(s.maxHp), 'Bei 0 Leben gehst du zu Boden.'),
+      row('toughness', 'Schutz', int(r.toughness), 'So viel hältst du mit Rüstung und Widerstand aus.'), row('maxHp', 'Maximales Leben', int(s.maxHp), 'Bei 0 Leben gehst du zu Boden.'),
       row('armor', 'Rüstung', `${int(s.armor)} (−${pct(red)})`, 'Verringert körperlichen Schaden von Gegnern deines Levels.'), row('resist', 'Widerstand', pct(s.resist), 'Verringert magischen Schaden.'),
       row('hpRegen', 'Lebensregeneration', `${dec(s.hpRegen)}/s`, ''), row('healPower', 'Heilkraft', pct(s.healPower), 'So stark sind deine Heilungen.'),
     ] },
