@@ -63,18 +63,22 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
   const thread: Paint = { c: gold.c, rough: 0.5 }; if (t >= 2) for (let i = 0; i < 3; i++) rune(s, fp.f, i + 1, 0.5, 0.42 + i * 0.17, 0.17, 0.045, thread, { skin: fp.skin, from: fp.from, w: 0.022 });
   if (t >= 1) for (const m of [1, -1]) { const U = (u: number) => (m > 0 ? u : 1 - u), n = t >= 3 ? 4 : 3; starMark(s, outer, ([[0.115, 0.86], [0.15, 0.7], [0.11, 0.55], [0.15, 0.42]] as [number, number][]).slice(0, n).map(([u, v]): [number, number] => [U(u), v]), [0.034, 0.06], thread, { from: mid }); }
   waist(s, hip + 0.125, coat, tr, gl);
+  s.keep(() => {
   const trainCloth = cape(s, cn, coat, { ...train, hem: band, edge: band, folds: 1.35, wear: t ? 0.02 : 0.13, nu: 11, nv: 9, wrap: 0.06 });
   if (t >= 1) sunMark(s, trainCloth, [0.5, 0.75], [0.2 + t * 0.012, 0.075 + t * 0.004], { c: '#ece2ff', c2: '#c4b2ec', raw: true }, { n: 4, side: 1, ray: 1.9, lift: 0.062, star: true }); // großer Stern unter dem Haar
+  });
   // Schultern: knapper Mantel in Spielerfarbe, links mit ausgezogener Spitze; darüber der Flügelkragen
   if (g.helm) wearCrest(s, g.helm, { k: 1.05, y: 0.012 }); if (g.gloves) wearGloves(s, g.gloves, 1.08); if (g.legs) wearLegs(s, g.legs, 1.25); if (g.boots) wearBoots(s, g.boots, 0.95); if (g.offhand) stow(s, g.offhand, { hip: [-0.2, hip + 0.09, 0.02], back: -0.18, float: w === 'staff' ? 1 : -1 });
   if (g.chest) { wearShoulders(s, g.chest, 1.2); wearChest(s, g.chest, { y: 0.03, z: 0.145, k: 0.85 }); wearBack(s, g.chest, { y: 0.1, z: -0.2, k: 0.9 }); }
   const mantle = pelerine(s, coat, { y0: ny + 0.015, drop: g.chest ? 0.13 : 0.2 + t * 0.008, w: g.chest ? 0.98 : 1.2, wing: 0.02 + t * 0.02, hem: band, ph: 0.4, ...(t >= 3 && !g.chest ? { over: { paint: robe, hem: band, to: 0.5 } } : {}) });
   if (t >= 2) starMark(s, { fn: mantle.f, skin: mantle.skin }, [[0.04, 0.72], [0.09, 0.62], [0.14, 0.74], [0.86, 0.74], [0.91, 0.62], [0.96, 0.72]], [0.014, 0.13], thread, { from: mantle.from, w: 0.006 });
-  wingCollar(s, robe, coat, tr, { h: [0.48, 0.5, 0.54, 0.57, 0.61, 0.66][t]!, ...(t >= 4 ? { tips: tr } : {}) });
-  s.gem([0, ny - 0.06, 0.135], 0.028 + t * 0.002, 0.04, t ? gl : tr, { skin: 'chest', noOcc: true });
+  s.keep(() => {
+    wingCollar(s, robe, coat, tr, { h: [0.48, 0.5, 0.54, 0.57, 0.61, 0.66][t]!, ...(t >= 4 ? { tips: tr } : {}) });
+    s.gem([0, ny - 0.06, 0.135], 0.028 + t * 0.002, 0.04, t ? gl : tr, { skin: 'chest', noOcc: true });
+  });
   moonHead(s, hair, { skin: flesh, hair: silver, eyes: glow(MOON[Math.max(2, t)]!, 0.9), circlet: tr, stone: t ? gl : tr, tier: t });
 
-  runes.forEach((_, i) => runeSlab(s, 'x_rune' + i, i, tr, { ...gl, glow: 0.95 }, 1.42 + t * 0.05)); if (moon >= 0) moonCradle(s, 'x_moon', tr, gl, t >= 5 ? 0.6 : 0.52, t >= 5 ? 9 : 5);
+  s.keep(() => { runes.forEach((_, i) => runeSlab(s, 'x_rune' + i, i, tr, { ...gl, glow: 0.95 }, 1.42 + t * 0.05)); if (moon >= 0) moonCradle(s, 'x_moon', tr, gl, t >= 5 ? 0.6 : 0.52, t >= 5 ? 9 : 5); });
   let style: StyleId = 'focus', tip = 0.12; if (w === 'staff') { style = 'staff'; s.weapon('R', (k) => { if (g.weapon) { s.at([0, 0, 0], [0, 0, 0], [1.3, 1, 1.3], () => wield(s, k, g.weapon!, g.weapon!.look.main, [0, Math.PI / 2, 0], 1.08)); tip = 1.06; } else s.at([0, 0, 0], [0, 0, 0], [1.6, 1, 1.45], () => { tip = arcStaff(s, k, wt); }); }); } else if (g.weapon) floating(s, g.weapon, w, foc.slice(1).map((_, i) => 'x_bit' + i)); else s.keep(() => { if (w === 'runefocus') runeDisc(s, 'x_core', 'x_ring', wt); else shardCrystal(s, 'x_core', foc.slice(1).map((_, i) => 'x_bit' + i), wt); });
   const disc = w === 'runefocus', free = style === 'staff' ? 1 : -1;
 
@@ -96,7 +100,9 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
       else { const a = T * 1.5 + (i / (foc.length - 1)) * 2 * PI, r = 0.15 + 0.05 * cast; p.x += Math.cos(a) * r; p.z += Math.sin(a) * r; p.y += 0.05 * Math.sin(T * 2.3 + i * 1.7); q.multiply(qa.setFromAxisAngle(UP, -T * 2 + i)); }
     });
   };
-  return { key: `arcanist|${w}|${t}|${wt}`, geometry: s.finish(), rig, style, height: 1.9, size: 1.1, wind: 3, tip: [0, 0, tip], extra, gait: { swing: 0.35, swingR: style === 'staff' ? 0.1 : 0.3, stride: 0.8, lift: 0.6, sway: 0.8, lean: 1.3 }, opts: { handL: 'up' },
+  // Rüstungsstufen am Körper aus der Datei: Robe, Rockbahn und Borten hellen mit jeder Stufe auf
+  const dye = { '#5866a8': ROBE[t]![0], '#434f8a': ROBE[t]![1], '#c0aedd': VIOLET_IN[t]![0], '#9c88c4': VIOLET_IN[t]![1], '#d8ac52': String(tr.c) };
+  return { key: `arcanist|${w}|${t}|${wt}`, dye, geometry: s.finish(), rig, style, height: 1.9, size: 1.1, wind: 3, tip: [0, 0, tip], extra, gait: { swing: 0.35, swingR: style === 'staff' ? 0.1 : 0.3, stride: 0.8, lift: 0.6, sway: 0.8, lean: 1.3 }, opts: { handL: 'up' },
     stance: { hip: [0.03, -0.02, 0], hipR: [0, -0.14, 0.05], spine: [-0.02, 0.05, -0.05], chest: [-0.05, 0.05, -0.03], head: [-0.3, -0.1, 0.05], ...(style === 'staff' ? { R: [-0.62, -0.4, 0.3] as V3, dR: [-0.1, 1, 0.08] as V3, L: [0.3, -0.5, 0.5] as V3, dL: [0.3, 0.1, 1] as V3 } : { R: [-0.3, -0.72, 0.3] as V3 }) } };
 }
 export const ARCANIST: Record<string, Builder> = { arcanist };

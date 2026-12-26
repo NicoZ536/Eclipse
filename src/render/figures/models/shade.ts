@@ -68,24 +68,26 @@ function shade(look: FigureLook, detail: number): FigureModel {
   // Bauchwinkel, Messergurt über der Brust, Scheide am rechten Schenkel
   lamellar(s, lea, wrap, t >= 1 ? tr : wrap, { n: t >= 2 ? 3 : 2, y0: t >= 2 ? 0.58 : 0.46 }); bandolier(s, wrap, dark('#d4d0e0', '#a49dba', { metal: 0.5 }), t >= 1 ? tr : wrap, [0.15, sh - 0.02, 0.1], [-0.13, hip + 0.11, 0.115], { n: Math.min(5, 2 + (t >> 1)), bulge: 0.092 }); s.right(() => thighSheath(s, lea, wrap, t >= 1 ? tr : wrap)); strap(s, wrap, [0.15, sh - 0.02, -0.09], [-0.13, hip + 0.11, -0.1], { w: 0.026, bulge: 0.05 });
   belt(s, wrap, { buckle: tr, pouch: lea, pouches: 1, r: [0.152, 0.122], h: 0.03, y: hip + 0.05 });
+  s.keep(() => {
   for (const [P, ph, c] of [[FL, 0, 0.14], [FR, 2, 0.2], [BK, 4, 0.12]] as const) panel(s, P, lea, { edge, edgeW: 0.09, hem: edge, hemW: 0.07, wear: t ? 0.03 : 0.14, nu: 5, nv: 6, folds: 0.01, foldN: 1.5, phase: ph, cut: (u) => c * Math.abs(u - 0.5) * 2 });
 
   // Schalenden: Schwalbenschwanz mit Goldsaum
   ends.forEach(({ P, w: half, phase, wear }) => {
     panel(s, P, tailPaint, { w: (v: number) => half * (0.5 + 0.72 * Math.sin(Math.min(1, v * 1.5) * Math.PI * 0.5) - 0.16 * v), hem, hemW: 0.05, ...(t >= 3 ? { edge: hem, edgeW: 0.06 } : {}), wear: t ? wear : 0.2, nu: 8, nv: 16, folds: 0.05, foldN: 1.6, phase, cut: (u) => 0.2 * (1 - Math.abs(u * 2 - 1.15)) + 0.07 * u });
   });
+  });
   if (g.helm) wearCrest(s, g.helm, { k: 1.3, y: 0.008, tilt: -0.12 }); if (g.gloves) wearGloves(s, g.gloves, 1.02); if (g.legs) wearLegs(s, g.legs, 1.02); if (g.boots) wearBoots(s, g.boots, 1.05); if (g.offhand) stow(s, g.offhand, { hip: [0.23, hip + 0.02, 0.02], back: -0.15, head: 0.19 });
   if (g.chest) { wearShoulders(s, g.chest, 1.06); wearChest(s, g.chest, { y: 0.05, z: 0.158, k: 0.95 }); wearBack(s, g.chest, { y: 0.12, z: -0.15, k: 0.95 }); }
-  else {
+  else s.keep(() => {
   if (t >= 4) halfWing(s, dark('#8a80ac', '#574d78'), tr, t >= 5 ? 5 : 4, t >= 5 ? 1.2 : 1.02);
   if (t >= 1) crowShoulder(s, feather, feather, tr, { rows: t >= 3 ? 3 : t >= 2 ? 2 : 1, k: 1.08 + t * 0.045, flare: 0.3 + t * 0.06, ...(t >= 3 ? { glow: gl } : {}) }); else softCap(s, lea, wrap);
   s.right(() => { if (t >= 4) crowShoulder(s, feather, feather, tr, { rows: 1, k: 1, flare: 0.3 }); else if (t >= 2) softCap(s, lea, tr); });
-  }
+  });
   scarf(s, wrapPaint, { edge: hem, k: 1.04 });
   shadeHood(s, hoodPaint, { edge: t >= 1 ? tr : wrap, seam: t >= 3 ? tr : tinted('#85858f') });
   shadeMask(s, dark('#f2eaf8', '#c4b8d4'), { trim: t >= 2 ? tr : lea, eyes: glow(VIOLET[Math.max(2, t)]!, 1, '#e2ccff') });
 
-  knives.forEach((_, i) => s.at(rig.at('x_knife' + i), [-0.5, 0, 0.35 + i * 0.45], 1.9, () => throwKnife(s, 'x_knife' + i, glow(VIOLET[t]!, 0.62), tr, 1.25, tr)));
+  s.keep(() => knives.forEach((_, i) => s.at(rig.at('x_knife' + i), [-0.5, 0, 0.35 + i * 0.45], 1.9, () => throwKnife(s, 'x_knife' + i, glow(VIOLET[t]!, 0.62), tr, 1.25, tr))));
   // Klingen um die Längsachse gedreht: Die Breitseite zeigt nach oben zur Kamera, die Schneide in Schlagrichtung nach innen bzw. außen
   const flat = (side: number, draw: () => void) => s.at([0, 0, 0], [0, BLADE_ROLL * side, 0], 1, draw);
   const broad = (draw: () => void) => s.at([0, 0, 0], [0, 0, 0], [1.42, 1, 1.5], draw); // breiter statt länger: Reichweite bleibt, die Klinge zeigt Farbe
@@ -97,6 +99,8 @@ function shade(look: FigureLook, detail: number): FigureModel {
     keepUpright(S, P, nape);
     knives.forEach((b, i) => { S.p[b]!.y += 0.022 * Math.sin(T * 1.8 + i * 1.3); S.s[b] = clip === 'death' ? Math.max(0, 1 - u * 1.4) : 1; });
   };
-  return { key: `shade|${w}|${t}|${wt}`, geometry: s.finish(), rig, style, height: 1.78, size: 1.15, bound: 2.6, wind: 9, tip: [0, 0, len], extra, gait: { lean: 1.9, swing: 0.4, swingR: 0.35, stride: 1.15, bob: 0.8 }, opts: { wide: 0.04 }, clips: GUARD, stance: style === 'sword' ? CROUCH_SWORD : CROUCH };
+  // Rüstungsstufen am Körper aus der Datei: Leder und Goldkante wechseln den Ton
+  const dye = { '#8c80a4': LEATHER[t]![0], '#62596f': LEATHER[t]![1], '#2a2236': INNER[t]![1], '#d8ac52': t >= 1 ? String(tr.c) : '#8b8396' };
+  return { key: `shade|${w}|${t}|${wt}`, dye, geometry: s.finish(), rig, style, height: 1.78, size: 1.15, bound: 2.6, wind: 9, tip: [0, 0, len], extra, gait: { lean: 1.9, swing: 0.4, swingR: 0.35, stride: 1.15, bob: 0.8 }, opts: { wide: 0.04 }, clips: GUARD, stance: style === 'sword' ? CROUCH_SWORD : CROUCH };
 }
 export const SHADE: Record<string, Builder> = { shade };

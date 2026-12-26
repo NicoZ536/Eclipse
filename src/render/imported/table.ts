@@ -7,6 +7,7 @@ export type ImportedTable = Record<ImportedKind, Record<string, string>>;
 export const IMPORTED: ImportedTable = {
   /** Figuren-ID; `guardian@3` gilt ab Rüstungsstufe 3. Waffe und angelegte Ausrüstung eines Helden zeichnet weiter das Spiel. */
   figures: {
+    arcanist: 'arcanist', guardian: 'guardian', shade: 'shade', soulcaller: 'soulcaller',
     anchor_hauler: 'anchor_hauler', archive_warden: 'archive_warden', ash_shaman: 'ash_shaman', ash_tyrant: 'ash_tyrant', bath_warden: 'bath_warden',
     beam_carrier: 'beam_carrier', belfry_warden: 'belfry_warden', bell_bearer: 'bell_bearer', bell_footman: 'bell_footman', boat_warden: 'boat_warden',
     c_arcanist: 'c_arcanist', c_guardian: 'c_guardian', c_healer: 'c_healer', c_hunter: 'c_hunter', candle_snuffer: 'candle_snuffer', cap_banner: 'cap_banner',
@@ -32,7 +33,7 @@ export const IMPORTED: ImportedTable = {
     sol_medic: 'sol_medic', sol_pike: 'sol_pike', sol_sapper: 'sol_sapper', sol_shield: 'sol_shield', soul_eater: 'soul_eater', storm_gull: 'storm_gull',
     thorn_beast: 'thorn_beast', tide_priest: 'tide_priest', tomb_guard: 'tomb_guard', town_crier: 'town_crier', tunnel_digger: 'tunnel_digger',
     twin_image: 'twin_image', veil_walker: 'veil_walker', wall_captain: 'wall_captain', wall_listener: 'wall_listener', war_hound: 'war_hound',
-    warmth_thief: 'warmth_thief', wreck_bosun: 'wreck_bosun', wreck_sailor: 'wreck_sailor',
+    mirror_image: 'drowned_oracle', warmth_thief: 'warmth_thief', wreck_bosun: 'wreck_bosun', wreck_sailor: 'wreck_sailor',
   },
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
   items: { w_greatsword_judge: 'w_greatsword_judge' },
