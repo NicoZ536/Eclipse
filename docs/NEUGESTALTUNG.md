@@ -255,6 +255,7 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 - Kiefer, Augen und Mimik bewegen sich nur, wo das neue Modell an derselben Stelle ein eigenes Teil hat. Für Bewohner mit feinem Gesicht vorher prüfen.
 - Angelegte Rüstung eines Helden rückt mit den Gelenken, wird aber nicht größer. Bei deutlich anderen Proportionen meldet es der Umwandler; der Schaden im Kampf hängt nie am Bild.
 - Verschmelzen Tuch, Riemen oder Schwanz in der Vorlage mit einem Bein, zieht sich dort Haut, auch mit Skelett des Generators.
+- **Ansehen:** `node tools/modelle/bewegung.mjs <ordner> <id …>` stellt je Figur einen Bogen mit allen Bewegungen her (drei Figuren zugleich, rund 20 s je Figur).
 - **Entspannen (Pflicht nach jeder Umwandlung einer Figur):** `node tools/modelle/entspannen.mjs <name …>` stellt die Figur in alle Bewegungen des Spiels, misst, welche Kanten sich dabei zu weit dehnen, und gleicht dort die Hautgewichte aus (`data/` und `close/`, auch Filmfiguren). Röcke, Mäntel, Schürzen und Anbauteile reißen und ziehen sich sonst zwischen den Beinen oder an den Armen lang. `--messen` misst nur. `tests/modelle.spannung.test.ts` schlägt an, wenn es vergessen wurde.
 - Krabbenbeine, Lachen und andere Teile, die am Boden kleben, rechnen mit den bisherigen Maßen; solche Figuren mit `skeleton.fit: false` umwandeln.
 - Farbverläufe werden zu Stufen. Tücher und Pflanzen an Requisiten wehen nicht, nur Flammen bewegen sich.
