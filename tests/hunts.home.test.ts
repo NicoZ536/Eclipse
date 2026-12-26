@@ -12,7 +12,7 @@ import { boardLines } from '../src/ui/hud/boardlogic';
 describe('Nach dem Kettenglied', () => {
   it('ist der Auftrag erfüllt, und der Heimweg öffnet sich im Versteck; dazukommen kann niemand mehr', () => {
     const { w, ps } = hunt('cap_shield', [{}, {}]), a = rout(w, ps); expect(joinClosed(w)).toBe(false); follow(w, ps, a); finish(w, ps); expect(w.state.run.quest!.complete).toBe(true); expect(joinClosed(w)).toBe(true); expect(isWin(w.state.run)).toBe(true); quick(w, 8);
-    const g = w.state.interactables.find((i) => i.kind === 'exit_portal')!; expect(g.roomId).toBe(roomsOf(w)[2]!.id); InteractableHandlers.get('exit_portal').use(w, g, ps[1]!); quick(w, 8); expect(w.state.run.phase).toBe('victory'); expect(w.state.run.bossDown).toBeFalsy();
+    const g = w.state.interactables.find((i) => i.kind === 'exit_portal')!; expect(g.roomId).toBe(roomsOf(w)[2]!.id); InteractableHandlers.get('exit_portal').use(w, g, ps[1]!); quick(w, 50); /* beide haben noch einen Segen offen, darauf wartet die Heimkehr höchstens 45 s */ expect(w.state.run.phase).toBe('victory'); expect(w.state.run.bossDown).toBeFalsy();
   });
   it('nach dem Umzug in Versteck und Glied geht nichts verloren: eine fertige Jagd zahlt nicht zweimal', () => { const { w, ps } = hunt('cap_shield'), a = rout(w, ps); follow(w, ps, a); finish(w, ps); w.drain(); quick(w, 5); expect(w.drain().some((e) => e.type === 'story' && e.flag.startsWith('links_'))).toBe(false); });
 });

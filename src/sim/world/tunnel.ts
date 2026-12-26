@@ -2,6 +2,7 @@
  * Gänge: Nach dem Boss führt neben dem Portal ein Gang in ein zweites Gebiet. Der erste Lauf wird dabei ganz normal verbucht, der zweite beginnt sofort,
  * und die Gruppe nimmt Segen, Tränke, Leben und Laufwirkungen mit (`Carry`). Es geht nur weiter, wenn alle beide Bosse schon einmal besiegt haben.
  */
+import { goHome } from './together';
 import type { RegionId } from '../../contracts/ids';
 import type { Actor, BoonRef, Interactable } from '../../contracts/sim';
 import { UNDER } from '../../data/stages';
@@ -37,7 +38,7 @@ addEvent({
     if (i.state !== 0) return; ask(w, a.id, i, { text: 'Diesen Gang haben die Leute aus der Unterstadt gegraben. Eure Funde sind schon sicher. Ihr könnt heimkehren oder mit euren Segen und Tränken gleich ins nächste Gebiet weiterziehen. Dort sind die Gegner ein Level stärker als hier.',
       options: [...onward(w).map((r) => ({ id: r, label: Regions.get(r).name, desc: `${Regions.get(r).subtitle}. Ihr geht alle zusammen.`, tone: 'neutral' as const })), { id: 'close', label: 'Noch hierbleiben', desc: 'Es passiert nichts.', tone: 'neutral' as const }] });
   },
-  choose(w, pid, option, i) { const to = option as RegionId; if (i.state !== 0 || w.state.run.phase !== 'active' || !onward(w).includes(to)) return; i.state = 1; i.prompt = ''; w.state.run.onward = to; const by = w.actor(pid)?.name; for (const p of w.players) if (p.id !== pid) w.toast(p.id, `${by ?? 'Jemand'} führt euch durch den Gang. Es geht gleich weiter!`, 'info'); w.endRun(true); },
+  choose(w, pid, option, i) { const to = option as RegionId; if (i.state !== 0 || w.state.run.phase !== 'active' || !onward(w).includes(to)) return; goHome(w, String(i.id), i, () => { if (!onward(w).includes(to)) return; i.state = 1; i.prompt = ''; w.state.run.onward = to; const by = w.actor(pid)?.name; for (const p of w.players) if (p.id !== pid) w.toast(p.id, `${by ?? 'Jemand'} führt euch durch den Gang. Es geht gleich weiter!`, 'info'); w.endRun(true); }); },
 });
 InteractableHandlers.add('tunnel', { canUse: (w, i) => i.state === 0 && !(w.mem.endingT > 0), use(w, i, by) { eventDef('tunnel')!.use(w, i, by); } });
 /** Zweites Gebiet: Die Gegner sind stärker als sonst dort, mindestens so stark wie im ersten. */

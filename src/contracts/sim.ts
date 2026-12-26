@@ -298,6 +298,8 @@ export interface RunState {
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
   /** nur bei Aufträgen */ quest?: QuestState;
+  /** Nur zu mehreren: Hier geht es erst weiter, wenn alle da sind. Kennungen der Spieler, `left` = Sekunden bis zur Frist */ wait?: { x: number; z: number; here: number[]; missing: number[]; left: number } | null;
+  /** Nur zu mehreren: wer noch einen Segen wählt (`boon`) oder einen Pflichtdialog liest */ choosing?: { id: number; boon: boolean }[] | null;
   /** nur Nebelmeer */ sea?: SeaState;
 }
 /** Strahl des Leuchtturms: Fuß des Turms, Blickwinkel in rad (Vorwärts = (sin a, cos a)), Drehung in rad/s, Restzeit, die er noch stillsteht. Übers Netz geht nur jede Änderung der Drehung (net/replicate). */

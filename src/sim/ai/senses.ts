@@ -1,4 +1,5 @@
 /** Wahrnehmung, Bedrohung, Zielwahl und Gruppenalarm der Gegner. */
+import { hushed } from '../world/together';
 import type { Actor } from '../../contracts/sim';
 import type { EnemyDef } from '../../contracts/defs';
 import type { World } from '../World';
@@ -16,7 +17,7 @@ export const seen = (w: World, a: Actor, b: Actor) => w.isAlive(b) && b.team !==
 /** Helden, auf die Angriffe zielen dürfen: kampffähig und nicht unsichtbar */
 export const visibleHeroes = (w: World, a: Actor) => aliveHeroes(w).filter((h) => seen(w, a, h));
 export function canPerceive(w: World, a: Actor, b: Actor, sense: number): boolean {
-  if (!seen(w, a, b)) return false; if (isBlind(w, a)) return startles(w, a, b); const d = dist(a.x, a.z, b.x, b.z);
+  if (!seen(w, a, b) || (!a.boss && !a.midboss && hushed(w))) return false; if (isBlind(w, a)) return startles(w, a, b); const d = dist(a.x, a.z, b.x, b.z);
   // Im Rücken wird schlechter gehört als vorne gesehen.
   const back = Math.abs(angleDiff(a.facing, angleTo(a.x, a.z, b.x, b.z))) > 1.9; if (d > (back ? sense * 0.6 : sense)) return false;
   return d < 3 || lineClear(w, a.x, a.z, b.x, b.z);

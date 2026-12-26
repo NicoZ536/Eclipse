@@ -10,7 +10,7 @@ const all = (why: string, keys: string): Record<string, string> => Object.fromEn
 export const RUN: Record<keyof RunState, string> = {
   time: 'core', discovered: 'core', cleared: 'core', secrets: 'core', loot: 'core', boons: 'core', quest: 'core', regionId: 'core', difficulty: 'core', seed: 'core',
   fires: 'carry', frozen: 'carry', doors: 'carry', doorsClean: 'carry', tricked: 'carry', hunt: 'carry', tracks: 'carry', hunted: 'carry', jobs: 'carry', beam: 'carry', cranks: 'carry', scorched: 'carry', climb: 'carry', sea: 'carry', sun: 'carry', bright: 'carry', opened: 'carry', rested: 'carry', early: 'carry', bells: 'carry', heard: 'carry', through: 'folgt aus dem Gang im Kopf der Übergabe', onward: 'erst nach dem Boss',
-  phase: 'umgezogen wird nur ein laufender Lauf', endT: 'erst nach dem Ende', objective: 'rechnet die Regie neu', goal: 'rechnet die Regie neu', enemiesLeft: 'zählt die Regie neu', bossId: 'im Bosskampf zieht niemand um', bossDown: 'nach dem Sieg kommt niemand mehr dazu', prolog: 'die erste Mission spielt jeder allein', pull: 'nur mitten in einem Kampf auf der Kette, dort zieht niemand um', firstWin: 'entsteht erst mit dem Sieg',
+  phase: 'umgezogen wird nur ein laufender Lauf', endT: 'erst nach dem Ende', objective: 'rechnet die Regie neu', goal: 'rechnet die Regie neu', enemiesLeft: 'zählt die Regie neu', bossId: 'im Bosskampf zieht niemand um', bossDown: 'nach dem Sieg kommt niemand mehr dazu', prolog: 'die erste Mission spielt jeder allein', pull: 'nur mitten in einem Kampf auf der Kette, dort zieht niemand um', firstWin: 'entsteht erst mit dem Sieg', wait: 'gibt es nur zu mehreren, umgezogen wird ein Alleinlauf', choosing: 'gibt es nur zu mehreren, umgezogen wird ein Alleinlauf',
 };
 
 /** `w.mem` */
@@ -22,6 +22,7 @@ export const WORLD: Record<string, string> = {
   ...all('Höhepunkt eines Auftrags: Er schmückt nur und entscheidet nichts. Was vor dem Umzug geschah, geschieht nicht noch einmal (sim/world/quests/moments)', 'scene moment hush foretold snapped drip prayer shards shattered rock tilt lean bloom bell petals jets sheets lamp purse coins sting fall'),
   ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights doorRaid order bossCheckT bossDown bossKnown bossLock bossOrbs bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
   ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT wadeT watt huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
+  ...all('gibt es nur zu mehreren, umgezogen wird ein Alleinlauf', 'meets choosing chooseT'),
   ...all('nur in der Zuflucht: Dort beginnt kein Umzug, und die Kater setzen sich beim Aufstellen neu hin', 'cats'),
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
   ...all('Wüste: Kurbeln und Lenken beginnen drüben frei, der letzte Überfall beim Licht fangen zählt wie ein Bosskampf', 'crankPause pinned stand'),

@@ -3,6 +3,7 @@
  * was er hinter sich werfen kann, macht im nächsten Raum bei seinen Leuten Halt und stellt sich erst im Versteck hinter verschlossenen Toren.
  * Wer er ist, steht in data/hunts/captains, was er auf der Flucht tut, in data/hunts/flights, sein Höhepunkt in data/quests/moments/hunts.
  */
+import { gathered } from '../../sim/world/together';
 import { exact } from '../../core/exact';
 import type { CaptainId, SoldierId } from '../../contracts/ids';
 import type { Actor, HuntState, MapRoom } from '../../contracts/sim';
@@ -65,7 +66,7 @@ addQuest('captain', {
     const [, camp, den] = markRooms(w) as [MapRoom, MapRoom, MapRoom], a = w.actor(m.captain);
     if (m.leg === 'wait' && !a) return settle(w, m, den); // nach einem Umzug steht er schon im Versteck
     if (!m.leg) {
-      if (!m.fight) { if (heroesIn(w, camp, -2.5)) { s.step = 'camp'; stage(w, m, camp); } return; }
+      if (!m.fight) { if (heroesIn(w, camp, -2.5) && gathered(w, camp)) { s.step = 'camp'; stage(w, m, camp); } return; }
       if (!a || a.dead) { if (m.fight.done || (a?.dead && !m.gone)) { m.gone = 9; m.leg = 'last'; win(w, camp); } return; }
       if (a.boss!.phase > 1 && !a.mem.transEnd && (m.gone += dt) > LEAVE) flee(w, m, a, camp);
       return;

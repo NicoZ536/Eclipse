@@ -1,4 +1,5 @@
 /** Prüfungen mit Klingen: Blutaltar, Käfig, Spiegel und Riss. */
+import { whenTogether } from '../../sim/world/together';
 import type { EliteModId } from '../../contracts/ids';
 import { GROUND } from '../../contracts/ids';
 import type { Interactable } from '../../contracts/sim';
@@ -68,10 +69,10 @@ const SHADOW_LIFE = 3, SHADOW_LIFE_GROUP = 2.5;
 const lifeOf = (w: World) => (isGroup(w) ? SHADOW_LIFE_GROUP : SHADOW_LIFE);
 function duel(w: World, i: Interactable) {
   i.state = 1; i.prompt = ''; const names = w.players.map((p) => p.name), mods = (): EliteModId[] => eliteMods(w, depthOf(w, i)).slice(0, 2);
-  startFight(w, i.roomId, { kind: 'trial', lock: true, waves: [names.map((_, k) => ({ id: 'shadow_hunter' as const, elite: k < 2 ? mods() : undefined }))], onSpawn: (_w, e, k) => { e.name = `Schatten von ${names[k]}`; e.hp = e.stats.maxHp *= lifeOf(w); w.emit({ type: 'bark', actorId: e.id, text: k ? 'Und ich bin auch stärker als du!' : 'Ich sehe aus wie du, aber ich bin stärker!', tone: 'threat' }); }, onDone: () => {
+  whenTogether(w, `r${i.roomId}`, roomById(w, i.roomId)!, () => { startFight(w, i.roomId, { kind: 'trial', lock: true, waves: [names.map((_, k) => ({ id: 'shadow_hunter' as const, elite: k < 2 ? mods() : undefined }))], onSpawn: (_w, e, k) => { e.name = `Schatten von ${names[k]}`; e.hp = e.stats.maxHp *= lifeOf(w); w.emit({ type: 'bark', actorId: e.id, text: k ? 'Und ich bin auch stärker als du!' : 'Ich sehe aus wie du, aber ich bin stärker!', tone: 'threat' }); }, onDone: () => {
     i.state = 2; fx(w, i, 'mirror_break', 'shadow', 4); storyAll(w, 'event_empty_mirror'); const r = roomById(w, i.roomId)!; spawnChest(w, i.roomId, r.x, r.z, 2);
     everyone(w, (p) => { runEffect(w, p, 'w_might', 0.1); giveXp(w, p.id, 60); w.toast(p.id, 'Der Schatten ist besiegt! Du verursachst bis Laufende 10 % mehr Schaden.', 'epic'); });
-  } });
+  } }); });
 }
 const SHADOWS = ['Ein Schatten tritt heraus: Elite mit dreifachem Leben', 'Zwei Schatten treten heraus: Elite mit dreifachem Leben', 'Drei Schatten treten heraus, zwei davon Elite, alle mit zweieinhalbfachem Leben', 'Vier Schatten treten heraus, zwei davon Elite, alle mit zweieinhalbfachem Leben'];
 const mirrorDeals = ({ w }: Ctx): Deal[] => [

@@ -38,6 +38,8 @@ export function updateDialogs(w: World) {
 export function resendDialog(w: World, playerId: number) { const l = w.mem.dialogLines?.[playerId] as Line | undefined; if (l?.open && !answered(w, playerId, l.open.spec.id)) w.emit({ type: 'dialog', playerId, dialog: l.open.spec }); }
 /** Liest oder wählt dieser Spieler noch? Ein Getrennter hält niemanden auf. */
 const busy = (w: World, p: Actor) => { if (p.mem.absent) return false; const l = w.mem.dialogLines?.[p.id] as Line | undefined; return !!l && (l.queue.some((i) => i.must) || (!!l.open?.must && !answered(w, p.id, l.open.spec.id))); };
+/** Wer davon noch wählt (Segen) oder liest */
+export const choosing = (w: World, l: Actor[]) => l.filter((p) => busy(w, p)).map((p) => { const q = w.mem.dialogLines[p.id] as Line; return { id: p.id, boon: (q.open ?? q.queue[0])?.spec.kind === 'boon' }; });
 /** Wartet irgendein Spieler noch auf einen Pflichtdialog? */
 export const pendingDialogs = (w: World) => presentPlayers(w).some((p) => busy(w, p));
 /** Das Portal sagt, auf wen es wartet, statt stumm zu bleiben. Ist es selbst noch gesperrt (leere Aufschrift, etwa beim Halten), redet ihm niemand hinein. */

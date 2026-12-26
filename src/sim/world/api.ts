@@ -1,4 +1,5 @@
 /** Werkzeugkasten für Ereignisse, Interaktionen und Dialoge. Inhalte in `data/events` benutzen nur dies und `World`. */
+import { whenTogether } from './together';
 import type { ResourceId } from '../../contracts/ids';
 import type { DialogOption, DialogSpec, Interactable, Tone } from '../../contracts/sim';
 import type { World } from '../World';
@@ -70,5 +71,5 @@ DialogHandlers.add('boon', (w, pid, option, data) => {
 /** Abgesperrte Wellenprüfung im Raum eines Ereignisses. */
 export function startTrial(w: World, roomId: number, o: { waves: number; strength?: number; elites?: number; onWave?: FightOpts['onWave']; onDone(w: World): void }) {
   const r = roomById(w, roomId)!; const waves = Array.from({ length: o.waves }, (_, k) => compose(w, waveBudget(w, r.depth, (o.strength ?? 0.8) * (1 + k * 0.15)), r.depth, k === o.waves - 1 ? o.elites ?? 0 : 0));
-  return startFight(w, roomId, { kind: 'trial', lock: true, waves, onWave: o.onWave, onDone: o.onDone });
+  whenTogether(w, `r${roomId}`, r, () => { startFight(w, roomId, { kind: 'trial', lock: true, waves, onWave: o.onWave, onDone: o.onDone }); });
 }

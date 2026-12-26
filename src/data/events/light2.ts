@@ -1,4 +1,6 @@
+import { roomById } from '../../sim/world/encounters';
 /** Ereignisse der Wüste am Leuchtturm, Teil 2: Hohlweg, Standbild, Kasimirs Vorräte, Kettenrest und Nesrins Steg. */
+import { whenTogether } from '../../sim/world/together';
 import { exact } from '../../core/exact';
 import { GROUND, type EnemyId } from '../../contracts/ids';
 import type { Actor, Interactable } from '../../contracts/sim';
@@ -62,9 +64,9 @@ const SNEAK = 6;
 interface Statue { p?: number; guard?: number; lit?: boolean }
 function wake(w: World, i: Interactable) {
   i.state = 1; i.data.awake = true; i.prompt = ''; i.hold = 0; i.progress = 0; const m = memo<Statue>(w, i), elite = depthOf(w, i) > 0.5 || w.players.length > 2 ? eliteMods(w, depthOf(w, i)).slice(0, 1) : undefined; tell(w, 'Der Gruftwächter ist wach! Im Turmlicht könnt ihr ihn richtig verletzen.', 'bad');
-  startFight(w, i.roomId, { kind: 'trial', lock: true, waves: [[{ id: 'tomb_guard', elite }, ...Array.from({ length: Math.max(0, w.players.length - 1) }, () => ({ id: 'dune_walker' as const }))]], onSpawn: (_w, a, k) => { if (!k) m.guard = a.id; }, onDone: () => {
+  whenTogether(w, `r${i.roomId}`, roomById(w, i.roomId)!, () => { startFight(w, i.roomId, { kind: 'trial', lock: true, waves: [[{ id: 'tomb_guard', elite }, ...Array.from({ length: Math.max(0, w.players.length - 1) }, () => ({ id: 'dune_walker' as const }))]], onSpawn: (_w, a, k) => { if (!k) m.guard = a.id; }, onDone: () => {
     i.state = 2; const r = middle(w, i); spawnChest(w, i.roomId, r.x, r.z, m.lit ? 3 : 2); storyAll(w, 'event_light_statue'); everyone(w, (p) => { giveXp(w, p.id, 60); w.toast(p.id, m.lit ? 'Er ist im Turmlicht gefallen, und mit ihm bricht die ganze Schatzkammer auf!' : 'Der Gruftwächter ist besiegt. Die Truhe gehört euch.', 'epic'); });
-  } });
+  } }); });
 }
 const statueDeals = ({ w, i }: Ctx): Deal[] => fresh([
   { id: 'wake', label: 'Den Wächter wecken und kämpfen', tone: 'physical', desc: 'Der Raum wird verschlossen. Im Dunkeln hält der Gruftwächter doppelt so viel aus. Lohn: eine kostbare Truhe. Fällt er im Turmlicht, ist es eine prächtige.', run: () => wake(w, i) },

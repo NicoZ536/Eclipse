@@ -99,7 +99,10 @@ Die Kämpfe laufen jedes Mal anders, einzelne Prozent bedeuten nichts. Alle Wert
 - **Warten:** Spielt noch jemand mit, schließt ein Pflichtdialog nach 45 s statt 180 s, ein Segen fällt auf den ersten der Auswahl. Allein und bei einem Getrennten bleibt es bei 180 s. Das Portal zeigt „Warte auf Mira“.
 - **Getrennt zu zweit:** wie in der größeren Gruppe, siehe Fund 7. Lebensrückgabe auf einen Getrennten geht an den Rufenden.
 
+- **Gemeinsam weiter:** Bisher löste einer allein einen verschlossenen Kampf oder den Boss aus und zog die anderen hinein; am Portal nahm einer alle mit. Jetzt warten beide auf alle Anwesenden, höchstens 25 s mit sichtbarem Rest.
+- **Aufeinander warten:** Solange jemand einen Segen wählt, beginnt kein verschlossener Kampf, kein Boss und kein Hinterhalt, und schlafende Wachen bleiben liegen, höchstens 45 s. Wer wählte, war bisher ungeschützt; jetzt trifft ihn nichts, solange er nichts anderes tut. Alle Regeln und Ausnahmen: `docs/ZUSAMMENSPIEL.md`, „Gemeinsam weiter“.
+
 ## 6. Prüfen
-`tests/render.camera.test.ts` (Bildschirmlage), `tests/net.fight.test.ts` (Vorhersage, Treffer, Warnflächen, Leitung), `tests/party.pair.test.ts` (Regeln zu zweit), `node e2e/netzprobe.mjs` (echte Browser auf schlechter Leitung, Optionen im Dateikopf).
+`tests/render.camera.test.ts` (Bildschirmlage), `tests/net.fight.test.ts` (Vorhersage, Treffer, Warnflächen, Leitung), `tests/party.pair.test.ts` (Regeln zu zweit), `tests/party.together.test.ts` (gemeinsam weiter und aufeinander warten, zu zweit bis zu viert), `node e2e/netzprobe.mjs` (echte Browser auf schlechter Leitung, Optionen im Dateikopf).
 
 Gelaufen und grün: `node e2e/miteinander.mjs` mit vier Browsern (befreunden, schreiben, mitten im Auftrag dazukommen, gehen und wiederkommen, gemeinsamer Aufbruch, volle Zuflucht zu 16 und zweite Instanz).
