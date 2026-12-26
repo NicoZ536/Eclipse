@@ -30,7 +30,7 @@ export function draw(s: Sculpt, sk: Skin, g: Fitted, items: readonly Solid[]) {
 export const BUILDS: Record<'guardian' | 'shade' | 'arcanist' | 'soulcaller', Build> = {
   guardian: { skull: { y: 0.12, z: -0.02 }, crest: 1.2, shoulder: 1.2, chest: 1.3, back: 1.1, chestY: 0.1, apron: 0.13, cloak: 0.08 },
   shade: { skull: { y: 0.03, z: -0.01, tilt: 0.28 }, crest: 1.2, shoulder: 1.06, chest: 1.05, back: 0.95, chestY: 0.04, cloak: 0.02 },
-  arcanist: { skull: { y: 0.09, z: 0 }, crest: 1.05, shoulder: 1.05, chest: 0.9, back: 0.9, chestY: 0.08, skirt: { hem: 0.07, leg: 0.055 }, cloak: 0.08 },
+  arcanist: { skull: { y: 0.09, z: 0 }, crest: 1.05, shoulder: 1.05, chest: 0.9, back: 0.9, chestY: 0.08, skirt: { hem: 0.07, leg: 0.055, long: true }, cloak: 0.08 },
   soulcaller: { skull: { y: 0.15, z: -0.03 }, crest: 1.3, shoulder: 1.08, chest: 1, back: 0.85, chestY: 0.02, skirt: { hem: 0.27, leg: 0.085 }, apron: 0.1, behind: 0.15, cloak: 0 },
 };
 /** Sitz am Körper aus der Datei; null am Bauplankörper, dann gelten dessen feste Ansätze */

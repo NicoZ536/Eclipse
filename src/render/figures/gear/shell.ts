@@ -10,6 +10,7 @@ export interface ShellSpec {
   /** Knochen im Ursprung; seine Ruhelage plus `off` */ bone: string; off?: V3;
   /** Neigung der Achse gegen das Lot (Arme) */ tilt?: number;
   /** Knochen, deren Fläche zählt */ from: readonly string[];
+  /** so viel Anteil müssen diese Knochen an einem Dreieck haben, sonst zählt es nicht; hoch trennt das Bein vom Rock, der an beiden Beinen hängt */ pure?: number;
   /** Höhen über und unter dem Ursprung (m) */ up: number; down: number;
   /** oben Kuppel statt offenes Rohr: Schulter, Kopf */ dome?: boolean;
   /** weiter außen liegt ein anderes Glied (m) */ reach: number;
@@ -23,7 +24,7 @@ const HELD = 5;
 const wrap = (i: number) => ((i % AROUND) + AROUND) % AROUND;
 
 export class Shell {
-  readonly o: V3; readonly bones: readonly string[]; /** Nummern der Knochen, die zählen; nur ihnen folgt, was hier anliegt */ readonly own: ReadonlySet<number>;
+  readonly o: V3; readonly bones: readonly string[]; /** Nummern der Knochen, deren Fläche zählt */ readonly own: ReadonlySet<number>;
   /** Halbachsen des Glieds: bei Kuppeln gemessen, sonst 1 */ axes: V3 = [1, 1, 1];
   private readonly sin: number; private readonly cos: number; private readonly rows: number;
   /** unverändert gemessen (0 = nichts getroffen), anliegende Hülle und weiche Hülle */ private raw: Float32Array; private near: Float32Array; private soft: Float32Array; private weight: Float32Array; private readonly bone: Uint8Array; private readonly share: Float32Array; private readonly sum: Float32Array;
@@ -59,9 +60,9 @@ export class Shell {
     const { d, spec, own } = this, P = d.position;
     const share = new Float32Array(d.n), L = new Float64Array(d.n * 3);
     for (let v = 0; v < d.n; v++) { for (let k = 0; k < 4; k++) if (own.has(d.skinIndex[v * 4 + k]!)) share[v]! += d.skinWeight[v * 4 + k]!; const p = this.toLocal(P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!); L[v * 3] = p[0]; L[v * 3 + 1] = p[1]; L[v * 3 + 2] = p[2]; if (v % 2000 === 1999) yield; }
-    const top = spec.up + STEP, low = -spec.down - STEP, mid = -this.o[0]; let work = 0;
+    const top = spec.up + STEP, low = -spec.down - STEP, mid = -this.o[0], enough = 3 * (spec.pure ?? 0.45); let work = 0;
     for (const list of [d.lists[0], d.lists[1]]) for (let t = 0; t < list.length; t += 3) {
-      const a = list[t]!, b = list[t + 1]!, c = list[t + 2]!; if (share[a]! + share[b]! + share[c]! < 1.35) continue;
+      const a = list[t]!, b = list[t + 1]!, c = list[t + 2]!; if (share[a]! + share[b]! + share[c]! < enough) continue;
       const A = a * 3, B = b * 3, C = c * 3, y0 = L[A + 1]!, y1 = L[B + 1]!, y2 = L[C + 1]!; if (Math.min(y0, y1, y2) > top || Math.max(y0, y1, y2) < low) continue;
       const span = Math.max(hypot3(L[A]! - L[B]!, y0 - y1, L[A + 2]! - L[B + 2]!), hypot3(L[B]! - L[C]!, y1 - y2, L[B + 2]! - L[C + 2]!), hypot3(L[C]! - L[A]!, y2 - y0, L[C + 2]! - L[A + 2]!)), n = Math.max(1, Math.ceil(span / GRAIN)); if ((work += n * n) > 4000) { work = 0; yield; }
       for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) {
@@ -84,9 +85,9 @@ export class Shell {
     return [base + ((spec.dome ? 0 : spec.up) - y) / STEP, a, flat];
   }
   private *pick(list: number[]): Steps {
-    const { raw, weight, d, own } = this, nb = this.bones.length, best = new Int32Array(raw.length).fill(-1);
+    const { raw, weight, d } = this, nb = this.bones.length, best = new Int32Array(raw.length).fill(-1);
     for (let i = 0; i < list.length; i += 8) { if (i % 32000 === 31992) yield; const [row, a, r] = this.cell(list[i]!, list[i + 1]!, list[i + 2]!), j = Math.round(row); if (j < 0 || j >= this.rows) continue; const c = j * AROUND + wrap(Math.round(a)); if (r > raw[c]!) { raw[c] = r; best[c] = i; } }
-    for (let c = 0; c < raw.length; c++) { const i = best[c]!; if (i < 0) continue; const u = list[i + 6]!, v = list[i + 7]!; for (const [e, s] of [[3, u], [4, v], [5, 1 - u - v]] as const) for (let k = 0; k < 4; k++) { const b = d.skinIndex[list[i + e]! * 4 + k]!; if (own.has(b)) weight[c * nb + b]! += d.skinWeight[list[i + e]! * 4 + k]! * s; } }
+    for (let c = 0; c < raw.length; c++) { const i = best[c]!; if (i < 0) continue; const u = list[i + 6]!, v = list[i + 7]!; for (const [e, s] of [[3, u], [4, v], [5, 1 - u - v]] as const) for (let k = 0; k < 4; k++) weight[c * nb + d.skinIndex[list[i + e]! * 4 + k]!]! += d.skinWeight[list[i + e]! * 4 + k]! * s; } // alle Knochen: Was anliegt, geht genau mit der Haut
   }
   /** Lücken schließen: erst in der Zeile zwischen den Nachbarn, dann von der nächsten Zeile her */
   private fill() {
@@ -125,10 +126,9 @@ export class Shell {
   reach(x: number, y: number, z: number): number { const up = this.spec.dome && y > 0 ? y : 0, [ax, ay, az] = this.axes; return (this.exact(x, y, z) / (hypot3(x / ax, up / ay, z / az) || 1)) * hypot3(x, up, z); }
   /** gemessener Halbmesser ohne Zugabe, im Maß von `axes` */
   exact(x: number, y: number, z: number): number { let r = 0; for (const [c, k] of this.corners(x, y, z)) r += this.raw[c]! * k; return r; }
-  /** Woran die Oberfläche dort hängt: abwechselnd Nummer des Knochens in der Datei und Anteil, höchstens vier, Summe 1; `only` (links benannt) lässt andere weg */
-  hold(x: number, y: number, z: number, only?: readonly string[]): number[] {
+  /** Woran die Oberfläche dort hängt: abwechselnd Nummer des Knochens in der Datei und Anteil, höchstens vier, Summe 1 */
+  hold(x: number, y: number, z: number): number[] {
     const nb = this.bones.length, sum = this.sum.fill(0), { bone, share } = this; for (const [c, k] of this.corners(x, y, z)) if (k > 0) for (let e = c * HELD, end = e + HELD; e < end && share[e]!; e++) sum[bone[e]!]! += share[e]! * k;
-    if (only) for (let b = 0; b < nb; b++) if (sum[b] && !only.includes(this.name(this.bones[b]!))) sum[b] = 0;
     const out: number[] = []; let all = 0;
     for (let n = 0; n < 4; n++) { let top = -1; for (let b = 0; b < nb; b++) if (sum[b]! > 0.02 && (top < 0 || sum[b]! > sum[top]!)) top = b; if (top < 0) break; out.push(top, sum[top]!); all += sum[top]!; sum[top] = 0; }
     if (!all) return [this.bones.indexOf(this.name(this.spec.bone)), 1];

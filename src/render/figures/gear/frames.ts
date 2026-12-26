@@ -14,7 +14,7 @@ export interface Build {
   /** Schädelmitte über dem Kopfknochen (auf Augenhöhe) und davor; `tilt` neigt Stücke nach vorn, damit sie in der Haltung der Figur gerade sitzen */ skull: { y: number; z: number; tilt?: number };
   /** Stücke am Kopf, an der Schulter, auf Brust und Rücken so viel größer als das Nennmaß */ crest: number; shoulder: number; chest: number; back: number;
   /** Mitte der Brust über dem Brustknochen */ chestY: number;
-  /** Ein Rock verdeckt die Beine bis auf diese Höhe über dem Boden, Stiefel bleiben darunter. Zum Bein zählt nur, was so nah am Knochen liegt (m) */ skirt?: { hem: number; leg: number };
+  /** Ein Rock verdeckt die Beine bis auf diese Höhe über dem Boden, Stiefel bleiben darunter. Zum Bein zählt nur, was so nah am Knochen liegt (m) */ skirt?: { hem: number; leg: number; /** bodenlang: Schuh und Schaft schwingen mit dem Stoff statt mit dem Bein */ long?: boolean };
   /** halbe Breite einer Stoffbahn vor den Beinen (m): darunter trägt Beinschutz nicht auf */ apron?: number;
   /** so weit dürfen Schulterstücke hinter das Gelenk reichen: Dort beginnt der Umhang (m) */ behind?: number;
   /** Rückenstücke liegen so weit vor der Haut (Umhang, Haar), m */ cloak: number;
@@ -29,7 +29,7 @@ const SPECS: Record<Limb, ShellSpec> = {
   trunk: { bone: 'chest', from: ['chest', 'spine', 'shL', 'shR', 'hips'], up: 0.32, down: 0.42, reach: 0.4, calm: 1 },
 };
 /** Ein Rock gehört zu beiden Beinen */
-const LEG = ['legL', 'shinL', 'footL', 'toeL'], SKIRT: Partial<Record<Limb, readonly string[]>> = { thigh: ['legL', 'legR', 'hips', 'shinL', 'shinR', 'spine'], shin: ['shinL', 'footL', 'legL', 'toeL', 'shinR', 'legR', 'footR', 'hips'] };
+const SKIRT: Partial<Record<Limb, readonly string[]>> = { thigh: ['legL', 'legR', 'hips', 'shinL', 'shinR', 'spine'], shin: ['shinL', 'footL', 'legL', 'toeL', 'shinR', 'legR', 'footR', 'hips'] };
 /** Nennmaß des Fußes im Rahmen des Schienbeins: halbe Breite, Ferse und Spitze, Sohle; darüber geht er in den Schaft über */
 const FOOT = { x: 0.06, z0: -0.075, z1: 0.2, sole: -0.54, top: -0.43, blend: 0.03 };
 /** Nennmaß der Haut, auf der die Stücke gebaut sind: Halbmesser je Höhe unter dem Gelenk */
@@ -51,6 +51,7 @@ export type Seat = (points: readonly V3[]) => Place;
 /** Starr getragenes Stück: Beutel am Gürtel, Buch auf dem Rücken, Maske am Kopf */
 export interface Pin { limb: Limb; side?: 1 | -1; /** Stelle auf der Oberfläche: Winkel ab vorn, Höhe über dem Gelenk */ angle: number; y: number; k: number; /** Drehung um die Hochachse, Neigung, Rolle */ turn?: number; lean?: number; roll?: number; /** zusätzlicher Abstand für Umhang und Haar (m) */ off?: number; /** hängt an diesem Knochen statt an der Stelle, die es berührt: Schild auf dem Umhang */ on?: string }
 const feetOf = new WeakMap<MeshData, { [side: number]: readonly [number, number, number, number] }>();
+const shoesOf = new WeakMap<MeshData, { [side: number]: readonly number[] }>();
 /** Körper einer Figur mit allen Hüllen und dem Weg zurück in den Bauplan */
 export class BodyFit {
   /** je Knochen der Datei: Nummer im Skelett und Weg von der Ruhelage der Datei zurück in den Bauplan */
@@ -60,7 +61,7 @@ export class BodyFit {
   }
   shell(limb: Limb | 'bare', side: 1 | -1 = 1): Shell { return finishSteps(this.shellSteps(limb, side)); }
   private shellSteps(limb: Limb | 'bare', side: 1 | -1): Steps<Shell> {
-    if (limb === 'bare') return shellSteps(this.d, 'bare', { ...SPECS.shin, reach: this.build.skirt!.leg, bare: 0.045 }, side);
+    if (limb === 'bare') return shellSteps(this.d, 'bare', { ...SPECS.shin, reach: this.build.skirt!.leg, bare: 0.045, pure: 0.9 }, side);
     if (limb !== 'head') return shellSteps(this.d, limb, { ...SPECS[limb], ...(this.build.skirt && SKIRT[limb] ? { from: SKIRT[limb]!, half: true } : {}) }, limb === 'trunk' ? 1 : side);
     const { y, z } = this.build.skull; return shellSteps(this.d, `head ${y} ${z}`, { ...SPECS.head, off: [0, y, z] }, 1);
   }
@@ -85,21 +86,29 @@ export class BodyFit {
     const place: Place = (p) => {
       const y = p[1] * long, r = hypot3(p[0], p[2], 0), was = skin(p[1]), lap = apron && p[2] > 0 ? ease((apron + 0.03 - (shell.o[0] + p[0] * 1.2)) / 0.03) : 0, gap = (r - was) * (1 - 0.9 * lap), s = shell.spot(p[0], y, p[2]), cloth = under ? outer.exact(p[0], y, p[2]) : 0;
       let far = rise(s.r + (s.soft - s.r) * ease((gap - NEAR) / (WIDE - NEAR)), r, was, gap);
-      if (under && y + shell.o[1] > under.hem) { far = Math.min(far, Math.max(0.02, cloth - 0.025)); } // Unter dem Rock kommt nichts durch den Stoff
-      const k = r > 1e-5 ? far / r : 0, leg: V3 = [Math.max(half, p[0] * k), y, p[2] * k], t = foot ? ease((FOOT.top + FOOT.blend - p[1]) / (2 * FOOT.blend)) : 0, hold = outer.hold(leg[0], y, leg[2], under ? LEG : undefined);
+      if (under && y + shell.o[1] > under.hem) { far = Math.min(far, Math.max(0.02, under.long ? cloth * 0.55 : cloth - 0.025)); } // Unter dem Rock kommt nichts durch den Stoff
+      const k = r > 1e-5 ? far / r : 0, leg: V3 = [Math.max(half, p[0] * k), y, p[2] * k], t = foot ? ease((FOOT.top + FOOT.blend - p[1]) / (2 * FOOT.blend)) : 0, hold = (under && under.long ? outer : shell).hold(leg[0], y, leg[2]);
       if (!t) return this.home(shell.toRest(leg), hold, shell.turn(p[0], 0, p[2]), gap < THIN);
       const shoe = foot!(p, long), mixed = leg.map((v, e) => v + (shoe[e]! - v) * t) as V3; mixed[1] = Math.max(0.003 - shell.o[1], mixed[1]);
       if (under && mixed[1] + shell.o[1] > under.hem - 0.012) { const wide = hypot3(mixed[0], mixed[2], 0), k = Math.min(1, Math.max(0.02, outer.exact(mixed[0], mixed[1] + 0.02, mixed[2]) - 0.02) / (wide || 1)); mixed[0] *= k; mixed[2] *= k; }
-      const toe = ease((mixed[2] - 0.07) / 0.06); return this.home(shell.toRest(mixed), t > 0.5 ? [feet[0]!, 1 - toe, feet[1]!, toe] : hold);
+      const toe = ease((mixed[2] - 0.07) / 0.06); return this.home(shell.toRest(mixed), t <= 0.5 ? hold : under && under.long ? this.shoeHold(side) : [feet[0]!, 1 - toe, feet[1]!, toe]);
     };
     return () => place;
   }
   /** Kasten des Fußes im Rahmen des Schienbeins: links, rechts, hinten, vorn; je Körperdatei einmal gemessen */
   private footBox(side: 1 | -1): readonly [number, number, number, number] {
     const { d } = this; let had = feetOf.get(d); if (!had) feetOf.set(d, (had = {})); const known = had[side]; if (known) return known;
-    const shell = this.shell('shin', side), own = ['foot', 'toe'].map((n) => this.bone(n + (side > 0 ? 'L' : 'R'))), top = this.build.skirt ? 0.06 : Math.min(0.09, this.rest('footL')[1] * 0.8), box: [number, number, number, number] = [9, -9, 9, -9];
-    for (let v = 0; v < d.n; v++) { let w = 0; for (let k = 0; k < 4; k++) if (own.includes(d.skinIndex[v * 4 + k]!)) w += d.skinWeight[v * 4 + k]!; if (w < 0.6 || d.position[v * 3 + 1]! > top) continue; const [x, , z] = shell.toLocal(d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!); box[0] = Math.min(box[0], x); box[1] = Math.max(box[1], x); box[2] = Math.min(box[2], z); box[3] = Math.max(box[3], z); }
+    const shell = this.shell('shin', side), own = ['footL', 'toeL', 'footR', 'toeR'].map((n) => this.bone(n)), top = this.build.skirt ? Math.min(0.06, this.build.skirt.hem - 0.03) /* der Saum zählt nicht zum Schuh */ : Math.min(0.09, this.rest('footL')[1] * 0.8), box: [number, number, number, number] = [9, -9, 9, -9];
+    for (let v = 0; v < d.n; v++) { let w = 0; for (let k = 0; k < 4; k++) if (own.includes(d.skinIndex[v * 4 + k]!)) w += d.skinWeight[v * 4 + k]!; if (w < 0.6 || d.position[v * 3 + 1]! > top) continue; const [x, , z] = shell.toLocal(d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!); if (x < -shell.o[0]) continue; /* anderer Fuß; unter langen Röcken hängen beide an beiden Beinen */ box[0] = Math.min(box[0], x); box[1] = Math.max(box[1], x); box[2] = Math.min(box[2], z); box[3] = Math.max(box[3], z); }
     return (had[side] = box);
+  }
+  /** Woran der Schuh des Körpers im Mittel hängt */
+  private shoeHold(side: 1 | -1): readonly number[] {
+    const { d } = this; let had = shoesOf.get(d); if (!had) shoesOf.set(d, (had = {})); if (had[side]) return had[side];
+    const box = this.footBox(side), shell = this.shell('shin', side), sum = new Float64Array(d.bones!.length), out: number[] = [];
+    for (let v = 0; v < d.n; v++) { if (d.position[v * 3 + 1]! > 0.04) continue; const [x, , z] = shell.toLocal(d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!); if (x < box[0] || x > box[1] || z < box[2] || z > box[3]) continue; for (let k = 0; k < 4; k++) sum[d.skinIndex[v * 4 + k]!]! += d.skinWeight[v * 4 + k]!; }
+    const top = [...sum.keys()].sort((a, b) => sum[b]! - sum[a]!).slice(0, 4), all = top.reduce((n, b) => n + sum[b]!, 0); for (const b of top) if (sum[b]! > 0) out.push(b, sum[b]! / all);
+    return (had[side] = out);
   }
   /** Schuh: Kasten des Nennfußes auf Kasten des Fußes */
   private foot(side: 1 | -1): (p: V3, long: number) => V3 {

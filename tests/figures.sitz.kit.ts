@@ -67,6 +67,8 @@ export const at = (P: Float32Array, v: number): V3 => [P[v * 3]!, P[v * 3 + 1]!,
 export function dotted({ P, index }: Piece, tris: number[]): V3[] {
   const out = new Map<string, V3>(); for (const t of tris) for (let e = 0; e < 3; e++) { const a = at(P, index[t * 3 + e]!), b = at(P, index[t * 3 + ((e + 1) % 3)]!), n = Math.max(1, Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 0.015)); for (let i = 0; i < n; i++) { const p = a.map((v, k) => v + ((b[k]! - v) * i) / n) as V3; out.set(p.map((v) => Math.round(v * 100)).join(), p); } } return [...out.values()];
 }
+/** Jeder Punkt hat eine Stelle und Knochen, denen er folgt; sonst reißt er in Bewegung ab */
+function hangs({ P, weight }: Piece): boolean { for (let v = 0; v < P.length / 3; v++) { const all = weight[v * 4]! + weight[v * 4 + 1]! + weight[v * 4 + 2]! + weight[v * 4 + 3]!; if (!(all > 0) || !Number.isFinite(P[v * 3]! + P[v * 3 + 1]! + P[v * 3 + 2]!)) return false; } return true; }
 /** weitester Abstand, in dem ein Einzelteil von Körper und Nachbarteilen steht (m); was höchstens `close` entfernt ist, gilt als angelegt */
 export function loosest(piece: Piece, cloud: Cloud, close: number): number {
   const list = parts(piece).map((tris) => { const v = dotted(piece, tris); let gap = 1; for (const p of v) { gap = Math.min(gap, cloud.near(...p)); if (gap < close) break; } return { v, gap }; });
@@ -107,6 +109,7 @@ export const testFit = (ids: readonly ClassId[]) => { for (const id of ids) desc
     const loose: string[] = [], bare: string[] = [], close = 0.028 + (place.name === 'Rücken' ? BUILDS[id].cloak : 0);
     for (const base of own(place.slot, place.name)) {
       const { piece, fit } = put(id, d, place.slot, base.id, place.draw); if (!piece.tris) continue;
+      if (!hangs(piece)) loose.push(`${base.id} hängt an keinem Knochen`);
       const skirt = place.limb === 'shin' ? BUILDS[id].skirt : undefined, gap = skirt ? 0 : loosest(piece, cloud, close);
       if (gap) loose.push(`${base.id} ${(gap * 100).toFixed(1)} cm`);
       if (skirt) { const out = outside(piece, fit, skirt.hem); if (out) bare.push(`${base.id} ${out} Punkte durch den Rock`); }
