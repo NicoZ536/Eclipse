@@ -7,7 +7,6 @@ import type { World } from '../../sim/World';
 import { dropForAll, giveXp, healOrb, roomById, runEffect, storyAll } from '../../sim/world/api';
 import { flag, int, num } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
-import { isGroup } from '../../sim/party';
 import { distances } from '../../sim/world/gen/plan';
 import { Stage, type RoomCtx } from '../../sim/world/gen/stage';
 import { banish, blessing, everyone, fx, greet, memo, offer, settle, stalk, type Ctx, type Deal } from './kit';
@@ -45,7 +44,7 @@ function placeGrave(s: Stage, x: RoomCtx) {
 /** Die Seele schwebt ihrem Führer nach; zweimal unterwegs riechen Schattlinge ihr Licht. */
 function walk(w: World, i: Interactable, dt: number) {
   const g = graveOf(w, i), m = memo<Walk>(w, i); if (!g) return;
-  const leads = (p: Actor | undefined): p is Actor => w.isAlive(p) && !(isGroup(w) && p.mem.absent); // wer die Verbindung verlor, geht nirgendwohin
+  const leads = (p: Actor | undefined): p is Actor => w.isAlive(p) && !p.mem.absent; // wer die Verbindung verlor, geht nirgendwohin
   let lead = w.actor(i.data.follow); if (!leads(lead)) { lead = w.players.find(leads); if (!lead) return; i.data.follow = lead.id; }
   const home = dist(i.x, i.z, g.x, g.z), near = dist(lead.x, lead.z, g.x, g.z) < 5, to = near ? g : lead, d = dist(i.x, i.z, to.x, to.z), stop = near ? 0.2 : 1.7;
   if (d > stop) { const v = Math.min(d - stop, clamp(d * 1.6, 1.5, 11) * dt); i.x += ((to.x - i.x) / d) * v; i.z += ((to.z - i.z) / d) * v; i.rot = exact.atan2(to.x - i.x, to.z - i.z); }

@@ -116,6 +116,7 @@ export interface Actor {
   stats: StatBlock;
   /** Haltung: 0 = Taumeln */ poise: number; maxPoise: number;
   action: ActionState | null;
+  /** Nur beim Mitspieler, nur bei Gegnern: dieselbe Aktion zu dem Zeitpunkt, zu dem die jetzige Eingabe auf dem Server zählt. Danach richten sich Warnflächen; das Bild der Figur läuft weiter etwas später. */ soon?: ActionState | null;
   statuses: StatusInstance[];
   /** Restabklingzeit je Fähigkeit */ cooldowns: Record<string, number>;
   /**
@@ -297,6 +298,8 @@ export interface RunState {
   /** gefundene Geheimnisse (Geheimwände, verborgene Räume) */ secrets: number;
   /** nur auf der Karte `prolog` */ prolog?: PrologState;
   /** nur bei Aufträgen */ quest?: QuestState;
+  /** Nur zu mehreren: Hier geht es erst weiter, wenn alle da sind. Kennungen der Spieler, `left` = Sekunden bis zur Frist */ wait?: { x: number; z: number; here: number[]; missing: number[]; left: number } | null;
+  /** Nur zu mehreren: wer noch einen Segen wählt (`boon`) oder einen Pflichtdialog liest */ choosing?: { id: number; boon: boolean }[] | null;
   /** nur Nebelmeer */ sea?: SeaState;
 }
 /** Strahl des Leuchtturms: Fuß des Turms, Blickwinkel in rad (Vorwärts = (sin a, cos a)), Drehung in rad/s, Restzeit, die er noch stillsteht. Übers Netz geht nur jede Änderung der Drehung (net/replicate). */

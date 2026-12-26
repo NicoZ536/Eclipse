@@ -5,7 +5,7 @@ import { h, setFlag, setPlace, setStyle, setText } from '../core/dom';
 import { memberOf } from '../core/party';
 import { engravedSvg, iconSvg } from '../icons/icon';
 import { heroColor, lerpX, lerpZ, type HudFrame, type HudPart } from './frame';
-import { TILT, goalMark, metres, newsAt, toView } from './logic';
+import { TILT, foeMark, goalMark, meetAt, metres, newsAt, toView } from './logic';
 import type { Point } from './project';
 import { labelAbove, type Spot } from './space';
 import { pointer, reticle } from './svg';
@@ -73,8 +73,8 @@ export class NewsMarks implements HudPart {
   }
 }
 export class Beacons implements HudPart {
-  readonly el = h('div.beacons'); private allies: Beacon[] = []; private goal = new Beacon('goal'); /** nächster Ort der Jagd vom Brett */ private hunt = new Beacon('hunt'); private pings: Ping[] = []; private order: number[] = [];
-  constructor(private ui: Ui) { this.el.append(this.goal.el, this.hunt.el); this.refresh(); }
+  readonly el = h('div.beacons'); private allies: Beacon[] = []; private goal = new Beacon('goal'); /** nächster Ort der Jagd vom Brett */ private hunt = new Beacon('hunt'); /** Boss außerhalb des Bilds */ private boss = new Beacon('foe'); private pings: Ping[] = []; private order: number[] = [];
+  constructor(private ui: Ui) { this.el.append(this.goal.el, this.hunt.el, this.boss.el); this.refresh(); }
   refresh() { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; SIZE.half = rem * 1.45; SIZE.label = Math.max(15, rem * 1.05); SIZE.tip = rem * 2.35; }
   event(e: SimEvent, f: HudFrame) {
     if (e.type !== 'ping') return; const group = f.party.length > 1, from = memberOf(f.party, e.playerId), color = heroColor(f, e.playerId);
@@ -83,15 +83,16 @@ export class Beacons implements HudPart {
     p.x = e.x; p.z = e.z; p.t = PING_TIME; p.by = e.playerId; p.b.glyph(`ping${e.playerId}${color}${group}`, iconSvg('ping'), color, group && from ? from.glyph : ''); p.b.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
   }
   frame(f: HudFrame) {
-    const { ui, order } = this, r = f.s.state.run, g = r.goal;
+    const { ui, order } = this, r = f.s.state.run, g = meetAt(r, f.me.id) ?? r.goal;
     const { party } = f, group = party.length > 1; order.length = 0; for (let i = 0; i < party.length; i++) if (party[i]!.actor.downed) order.push(i); for (let i = 0; i < party.length; i++) if (!party[i]!.actor.downed) order.push(i); // Gefallene suchen sich zuerst einen Platz
     for (const i of order) {
       let b = this.allies[i]; if (!b) { b = this.allies[i] = new Beacon('ally'); this.el.append(b.el); } const { actor: a, glyph, color, connected } = f.party[i]!; if (a.dead || a === f.eye) { b.hide(); continue; }
       // Zu mehreren bleibt das Klassenzeichen stehen, das Herz tritt klein daneben
-      b.ally(glyph, color, a.downed, group); setFlag(b.el, 'lost', !connected); b.place(ui, f, a.x, 0.9, a.z, true, a.downed);
+      b.ally(glyph, color, a.downed, group); setFlag(b.el, 'lost', !connected); setFlag(b.el, 'low', !a.downed && a.hp < a.stats.maxHp * 0.3); b.place(ui, f, a.x, 0.9, a.z, true, a.downed);
     }
     for (let i = f.party.length; i < this.allies.length; i++) this.allies[i]?.hide();
-    const to = goalMark(r, f.eye, f.calm); if (g && to) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, to === 'spot' ? 2.7 : 0.5, g.z, to === 'edge', false, to === 'spot'); /* in der Zuflucht weist die Auftragszeile die Richtung, ein zweiter Pfeil verwirrt */ } else this.goal.hide();
+    const foe = foeMark(r, f.byId.get(r.bossId)); if (foe) { this.boss.glyph('boss', iconSvg('skull'), 'var(--foe)'); this.boss.place(ui, f, lerpX(foe, f.s), 1.2, lerpZ(foe, f.s), true); } else this.boss.hide();
+    const to = goalMark({ phase: r.phase, goal: g }, f.eye, f.calm); if (g && to) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, to === 'spot' ? 2.7 : 0.5, g.z, to === 'edge', false, to === 'spot'); /* in der Zuflucht weist die Auftragszeile die Richtung, ein zweiter Pfeil verwirrt */ } else this.goal.hide();
     const q = r.hunt?.goal, near = q && Math.hypot(q.x - f.eye.x, q.z - f.eye.z) <= 6; if (q && f.calm && !near && r.phase === 'active') { this.hunt.glyph('hunt', iconSvg('mark'), 'var(--ember)'); this.hunt.place(ui, f, q.x, 0.5, q.z, true); } else this.hunt.hide();
     for (const q of this.pings) { if (q.t <= 0) continue; q.t -= f.dt; if (q.t <= 0) q.b.hide(); else q.b.place(ui, f, q.x, 0.2, q.z, false); }
   }

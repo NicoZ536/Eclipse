@@ -2,6 +2,7 @@
  * Die Kette hinauf: Aufstieg ohne Ende auf einem Rundweg mit zwei Rastplätzen (docs/KETTE.md).
  * Räume zählen im Kreis (Raum-ID = Platz im Ring). Offen ist nur der Weg nach vorn; am Rastplatz wird die Hälfte hinter der Gruppe neu bestückt.
  */
+import { gathered } from '../together';
 import { exact } from '../../../core/exact';
 import type { Actor, BurdenId, DialogOption, MapRoom } from '../../../contracts/sim';
 import type { World } from '../../World';
@@ -53,7 +54,7 @@ export function updateClimb(w: World, dt: number) {
   if (!m.told && c.height === 0 && w.state.time > 3 && w.players.length) { m.told = true; const d = routeOf(c.route); for (const p of w.players) w.toast(p.id, `${d.name}: ${tasksOf({ route: d })}. Lohn am Amboss: ${PRIZES[d.prize]}.`, 'info'); }
   if (m.phase === 'walk') {
     if (c.rest && here.length && here.some((p) => { const b = room(w, m.at - 1); return !inRoom(b, p, 1.5) && dist(p.x, p.z, r.x, r.z) < dist(b.x, b.z, r.x, r.z); /* nach vorn, nicht noch am Eingang */ })) c.rest = false;
-    if (kindAt(r.id) === 'rest') { if (here.some((p) => inRoom(r, p, -2))) arrive(w, r); } else if (here.some((p) => inRoom(r, p, -r.r * 0.4))) begin(w, r);
+    if (kindAt(r.id) === 'rest') { if (here.some((p) => inRoom(r, p, -2))) arrive(w, r); } else if (here.some((p) => inRoom(r, p, -r.r * 0.4)) && gathered(w, r)) begin(w, r);
   } else if (m.phase === 'fight') {
     pulling(w, r); if (m.task === 'heat' && !m.fought) updateHeat(w, r, m.heat); if (m.beat && !m.fought) working(w, r, m.beat, dt);
     if (m.fought && (m.task !== 'bolts' || loose(boltsOf(w, r.id)) === boltsOf(w, r.id).length)) solved(w, r); else if (m.fought) gatherHeroes(w, r.id, dt);

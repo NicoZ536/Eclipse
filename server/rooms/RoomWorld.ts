@@ -5,7 +5,7 @@ import '../../src/sim/world/generator'; // Karten baut der Server selbst
 import '../../src/data/quests/moments'; // Höhepunkte der Aufträge, siehe sim/content
 import { HostLink, personal } from '../../src/net/HostLink';
 import { SNAP_EVERY, Writer } from '../../src/net/protocol';
-import { WorldDiff, encodeSnapshot, fullPatch } from '../../src/net/replicate';
+import { WorldDiff, encodeSnapshot, eventJson, fullPatch } from '../../src/net/replicate';
 
 const writer = new Writer();
 
@@ -28,7 +28,7 @@ export class RoomWorld {
   step() {
     const w = this.world, was = this.over; for (const l of this.links) l.beforeTick(); w.step(); const e: SimEvent[] = w.drain(); for (const l of this.links) l.collect(e);
     for (const x of e) if (x.type === 'revived' && x.byId && x.byId !== x.actorId) this.revives.set(x.byId, (this.revives.get(x.byId) ?? 0) + 1);
-    if (this.links.some((l) => l.connected)) for (const x of e) if (x.type !== 'step' && !personal(x)) this.ev.push(JSON.stringify(x));
+    if (this.links.some((l) => l.connected)) for (const x of e) if (x.type !== 'step' && !personal(x)) this.ev.push(eventJson(x));
     const s = w.state; if ((this.over && !was) || (s.tick + this.offset) % this.every === 0) this.send();
   }
   private send() {

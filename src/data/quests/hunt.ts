@@ -2,6 +2,7 @@
  * Jagd: ein benannter Gegner. Er wartet am ersten Ziel, flieht bei zwei Dritteln und bei einem Drittel seines Lebens zum nächsten und stellt sich
  * im letzten Raum hinter verschlossenen Toren. Danach liegt dort seine Beute.
  */
+import { gathered } from '../../sim/world/together';
 import { exact } from '../../core/exact';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../../sim/World';
@@ -29,7 +30,7 @@ addQuest('hunt', {
     const q = questOf(w), m = memo(w), rooms = markRooms(w), r = rooms[m.at]; if (!r || q.complete || m.slain) return;
     if (m.gone > 0) { const run = w.actor(m.id), seen = run && w.players.some((p) => w.isAlive(p) && (p.x - run.x) ** 2 + (p.z - run.z) ** 2 < 17 ** 2); if ((m.gone -= dt) <= 0 || !seen) { m.gone = 0; const a = w.actor(m.id); if (a) { w.emit({ type: 'fx', fx: 'mist_step', x: a.x, z: a.z, r: 2, element: 'shadow' }); /* seine Fallen und Helfer gehen mit */ w.state.zones = w.state.zones.filter((z) => z.ownerId !== a.id); for (const o of w.state.actors.filter((o) => o.ownerId === a.id)) w.removeActor(o.id); w.removeActor(a.id); } m.id = w.state.run.bossId = 0; m.at++; } return; }
     const foe = w.actor(m.id), last = m.at === rooms.length - 1;
-    if (!m.id) { if (w.players.some((p) => w.isAlive(p) && inRoom(r, p, last ? -2 : 6))) appear(w, m, r.id, last); return; }
+    if (!m.id) { if (w.players.some((p) => w.isAlive(p) && inRoom(r, p, last ? -2 : 6)) && (!last || gathered(w, r))) appear(w, m, r.id, last); return; }
     if (!foe || foe.dead) { m.id = w.state.run.bossId = 0; if (last) m.slain = true; else { m.at = rooms.length; win(w, r.id); } return; }
     if (!last && foe.hp <= foe.stats.maxHp * (FLEE[m.at]! + (foe.mem.flees ? 0.12 : 0)) /* wer als Dieb angelegt ist, rennt früher */) flee(w, m, foe);
   },

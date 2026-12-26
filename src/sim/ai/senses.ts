@@ -1,11 +1,11 @@
 /** Wahrnehmung, Bedrohung, Zielwahl und Gruppenalarm der Gegner. */
+import { hushed } from '../world/together';
 import type { Actor } from '../../contracts/sim';
 import type { EnemyDef } from '../../contracts/defs';
 import type { World } from '../World';
 import { angleDiff, angleTo, dist } from '../../core/math';
 import { lineClear } from '../movement';
 import { aliveHeroes } from './util';
-import { isGroup } from '../party';
 import { hears, isBlind, startles } from '../world/noise';
 
 export const LEASH = 34;
@@ -17,7 +17,7 @@ export const seen = (w: World, a: Actor, b: Actor) => w.isAlive(b) && b.team !==
 /** Helden, auf die Angriffe zielen dürfen: kampffähig und nicht unsichtbar */
 export const visibleHeroes = (w: World, a: Actor) => aliveHeroes(w).filter((h) => seen(w, a, h));
 export function canPerceive(w: World, a: Actor, b: Actor, sense: number): boolean {
-  if (!seen(w, a, b)) return false; if (isBlind(w, a)) return startles(w, a, b); const d = dist(a.x, a.z, b.x, b.z);
+  if (!seen(w, a, b) || (!a.boss && !a.midboss && hushed(w))) return false; if (isBlind(w, a)) return startles(w, a, b); const d = dist(a.x, a.z, b.x, b.z);
   // Im Rücken wird schlechter gehört als vorne gesehen.
   const back = Math.abs(angleDiff(a.facing, angleTo(a.x, a.z, b.x, b.z))) > 1.9; if (d > (back ? sense * 0.6 : sense)) return false;
   return d < 3 || lineClear(w, a.x, a.z, b.x, b.z);
@@ -36,8 +36,8 @@ export function raiseAlarm(w: World, a: Actor) {
 /** Wählt das Ziel. Spott zwingt, Unsichtbare werden vergessen, Bedrohung zieht an, Wechsel kostet Überwindung. */
 export function pickTarget(w: World, a: Actor, def: EnemyDef): Actor | null {
   const m = a.mem, now = w.state.time, taunt = statusOf(a, 'taunt');
-  // Wer in der Gruppe die Verbindung verliert, ist unverwundbar: Sein Spott bindet niemanden mehr.
-  if (taunt) { const t = w.actor(taunt.srcId); if (w.isAlive(t) && t.team !== a.team && !(isGroup(w) && t.mem.absent)) { m.target = t.id; m.alert = true; if (!m.alarmed) raiseAlarm(w, a); return t; } }
+  // Wer die Verbindung verliert, ist unverwundbar: Sein Spott bindet niemanden mehr.
+  if (taunt) { const t = w.actor(taunt.srcId); if (w.isAlive(t) && t.team !== a.team && !t.mem.absent) { m.target = t.id; m.alert = true; if (!m.alarmed) raiseAlarm(w, a); return t; } }
   const cur = m.target ? w.actor(m.target) : undefined, curOk = !!cur && !(m.skipId === cur.id && now < m.skipUntil) && sensed(w, a, cur) && dist(a.x, a.z, cur.x, cur.z) < LEASH;
   if (curOk && now < (m.thinkAt ?? 0)) return cur!;
   m.thinkAt = now + 0.35 + (a.id % 5) * 0.04;

@@ -7,7 +7,6 @@ import { quarry, thornRing, THORNS, wither } from '../../../data/bosses/hollow_s
 import { bark, blink } from '../kit';
 import { navOf, walkTo } from '../nav';
 import { aliveHeroes } from '../util';
-import { isGroup } from '../../party';
 import { arenaPoint, defineBoss, every, expose, force, stalk, type Boss } from './core';
 
 const ID = 'hollow_stag', RUNS = 3, HIDE = 0.75, RING = 0.82, SPEED = [0.8, 0.95, 1.05], KEEP = 1.8;
@@ -41,7 +40,7 @@ function endHunt(b: Boss, scent: boolean) {
 function stampede(b: Boss, c: Chain): true {
   const { w, a, m, now } = b; if (a.action) return true;
   if (!aliveHeroes(w).length || c.left <= 0 || now > c.until) { m.chain = undefined; m.next = now + 1; return true; }
-  if (c.at < 0) { c.at = now + 0.3; c.to = quarry(w, a, c.n)!.id ?? 0; } const seen = w.actor(c.to), t = w.isAlive(seen) && !w.has(seen, 'invisible') && !(isGroup(w) && seen.mem.absent) ? seen : null;
+  if (c.at < 0) { c.at = now + 0.3; c.to = quarry(w, a, c.n)!.id ?? 0; } const seen = w.actor(c.to), t = w.isAlive(seen) && !w.has(seen, 'invisible') && !seen.mem.absent ? seen : null;
   if (t) a.intent.face = angleTo(a.x, a.z, t.x, t.z); if (now < c.at) return true;
   c.at = -1; c.left--; c.n++; force(b, 'hs_stampede', t ?? quarry(w, a, c.n)!); return true;
 }
@@ -53,7 +52,7 @@ defineBoss({
   moves: [
     { id: 'hs_gore', w: 4, then: (b) => (b.phase > 1 && b.w.rng.chance(0.55) ? ['hs_toss'] : []) },
     { id: 'hs_hoof', w: 2.5, max: 2.4 },
-    { id: 'hs_kick', w: 9, max: 12, when: (b) => aliveHeroes(b.w).some((h) => { const d = dist(h.x, h.z, b.a.x, b.a.z); return !(isGroup(b.w) && h.mem.absent) && d < 4.4 && Math.abs(angleDiff(b.a.facing, angleTo(b.a.x, b.a.z, h.x, h.z))) > 2.1; }) },
+    { id: 'hs_kick', w: 9, max: 12, when: (b) => aliveHeroes(b.w).some((h) => { const d = dist(h.x, h.z, b.a.x, b.a.z); return !h.mem.absent && d < 4.4 && Math.abs(angleDiff(b.a.facing, angleTo(b.a.x, b.a.z, h.x, h.z))) > 2.1; }) },
     { id: 'hs_charge', w: 4, min: 3.5 },
     { id: 'hs_bound', w: 3, max: 3.4, then: ['hs_charge'] }, { id: 'hs_bound', w: 1.5, max: 3.4, then: ['hs_roots'] },
     { id: 'hs_roots', w: 2.5, min: 1.5 },

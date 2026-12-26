@@ -10,6 +10,7 @@ export interface Transport {
   /** Steuerrahmen der Gegenseite; true = Antwort auf unser Lebenszeichen. Der Browser gibt sie auch, wenn er seine Zeitgeber drosselt. */ onControl?: ((pong: boolean) => void) | null;
 }
 
+/** Wartende Bytes, ab denen der Browser keine Eingaben mehr nachschiebt */ export const CLOGGED = 16_384;
 /** Direkt verbundenes Paar für Tests, mit einstellbarer Latenz, Schwankung und Verlust. Zeit wird von außen vorangetrieben. */
 export class LoopbackTransport implements Transport {
   open = true; backlog = 0; peer!: LoopbackTransport;
@@ -36,7 +37,7 @@ export class SocketTransport implements Transport {
   get backlog() { return this.ws.bufferedAmount; }
   sendReliable(t: string) { if (this.open) this.ws.send(t); }
   /** Eingaben wiederholen sich; staut sich der Versand, fällt ein Paket aus. */
-  sendFast(d: Uint8Array) { if (this.open && this.ws.bufferedAmount < 16_384) this.ws.send(d as Uint8Array<ArrayBuffer>); }
+  sendFast(d: Uint8Array) { if (this.open && this.ws.bufferedAmount < CLOGGED) this.ws.send(d as Uint8Array<ArrayBuffer>); }
   /** Meldet das Ende sofort: Ein eingeschlafener Socket braucht dafür sonst Minuten. */
   close() { this.ws.close(); this.end('geschlossen'); }
   private end(why: string) { if (this.done) return; this.done = true; this.onClose?.(why); }

@@ -9,7 +9,7 @@ import { COMPANION_LINES } from '../../data/story/companions';
 import { findTrait } from '../../data/traits';
 import { Abilities, Brains, Classes, Enemies } from '../registry';
 import { angleDiff, angleTo, clamp, dist, hypot } from '../../core/math';
-import { isGroup, presentPlayers } from '../party';
+import { presentPlayers } from '../party';
 import { canCast } from '../combat/actions';
 import { BLEEDOUT } from '../combat/downed';
 import { lineClear } from '../movement';
@@ -166,7 +166,7 @@ function keepPace(a: Actor, o: Actor) {
 }
 /** Wem folgt er? Seinem Besitzer; ist der tot oder fort, dem ersten Lebenden, unter mehreren dem nächsten, der wirklich da ist. */
 function leaderOf(w: World, a: Actor): Actor | undefined {
-  const own = w.actor(a.ownerId); if (own && !own.dead && !(isGroup(w) && own.mem.absent)) return own; if (!isGroup(w)) return w.players.find((p) => !p.dead) ?? own;
+  const own = w.actor(a.ownerId); if (own && !own.dead && !own.mem.absent) return own; if (w.players.length < 2) return own;
   const here = presentPlayers(w), up = here.filter((p) => w.isAlive(p)); return (up.length ? up : here).reduce((b, p) => (dist(p.x, p.z, a.x, a.z) < dist(b.x, b.z, a.x, a.z) ? p : b));
 }
 function brain(id: string, act: (d: Duo) => boolean, place: (d: Duo, t: Actor) => void) {

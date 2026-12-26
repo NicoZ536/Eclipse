@@ -87,7 +87,7 @@ export class Renderer implements RenderApi {
   applySettings(s: SettingsSave) {
     this.pacer.saving = s.frameRate === '60';
     if (s.cameraZoom !== this.setZoom) this.rig.zoom = this.setZoom = s.cameraZoom; // von Hand gewählter Zoom bleibt bei anderen Änderungen; cameraYaw alter Spielstände wird ignoriert
-    this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion; this.u.uMotion.value = s.reducedMotion ? CALM : 1; this.rig.mirrored = s.touch.mirrored;
+    this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion; this.u.uMotion.value = s.reducedMotion ? CALM : 1;
     if (s.quality !== this.choice) { this.choice = s.quality; const t = s.quality === 'auto' ? this.device : s.quality; this.gov = this.govern(s.quality === 'auto', t); this.gov.enter(this.backSpec ? 'menu' : 'world'); this.setTier(t); this.resize(); }
   }
   /** Die Menübühne ist leicht: Eine Senkung, die der Spielwelt galt, macht sie nicht unscharf */
@@ -95,7 +95,7 @@ export class Renderer implements RenderApi {
   /** `fresh`: Fläche neu messen. Das erzwingt ein Layout; mitten im Umbau der Oberfläche (Fenster geht auf oder zu) kostet es ein halbes Bild, und eine echte Änderung meldet ohnehin der ResizeObserver. */
   resize(fresh = true) {
     const el = this.gl.domElement; if (fresh || !this.w || typeof ResizeObserver === 'undefined') { this.w = el.clientWidth || innerWidth; this.h = el.clientHeight || innerHeight; }
-    const { w, h } = this, p = pixelScale(w, h, devicePixelRatio, this.sharpness, this.gov.scale), r = p.ratio, canvas = this.post ? p.base : r; this.gov.min = p.min; this.rig.touch = matchMedia('(pointer: coarse)').matches;
+    const { w, h } = this, p = pixelScale(w, h, devicePixelRatio, this.sharpness, this.gov.scale), r = p.ratio, canvas = this.post ? p.base : r; this.gov.min = p.min;
     const key = `${w}x${h}@${canvas}/${r}`; if (key === this.sized) return; this.sized = key; // iOS meldet beim Drehen und bei der Leiste vieles mehrfach; jedes Setzen leert das Bild
     const face = `${w}x${h}@${canvas}`; if (face !== this.face) { /* nicht bei jeder Reglerstufe: Schon das Setzen derselben Größe legt die Leinwand neu an */ this.face = face; if (this.gl.getPixelRatio() !== canvas) this.gl.setPixelRatio(canvas); this.gl.setSize(w, h, false); } this.rig.resize(w, h); this.post?.setSize(Math.round(w * r), Math.round(h * r)); this.perf.pixelRatio = r;
     engraveUniforms.uResolution.value.set(w * r, h * r); engraveUniforms.uLinePx.value = Math.max(4.4, 4.6 * r); engraveUniforms.uOutlinePx.value = Math.max(1.1, 1.25 * r);

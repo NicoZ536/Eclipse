@@ -42,11 +42,11 @@ export function aid(w: World): number {
 /** Rückwege führen in frühe Gebiete, spielen aber auf dem Level der laufenden Etappe */ const lateness = (w: World) => Math.min(1, Math.max(Regions.get(w.state.spec.regionId).level, w.state.spec.quest?.level ?? 0) / 16);
 /** Anteil des Nachlasses, den wiederholte Klassen ausmachen. Um ihn steigt die Erfahrung je Gegner: Wer dieselbe Klasse spielt, steigt nicht langsamer auf. */
 export function alike(w: World): number { const ps = w.players; return ps.length < 2 || !w.state.spec.quest ? 1 : 1 - (1 - new Set(ps.map((p) => p.defId)).size / ps.length) * ALIKE * (0.4 + 0.6 * lateness(w)); }
-/** Ab drei Spielern gelten eigene Regeln für Zielwahl, Rückkehr und Wartende; zu zweit bleibt alles, wie es war. */
+/** Ab drei Spielern gelten eigene Regeln für die Zielwahl der Bosse, Platz und Tempo. Rückkehr der Gefallenen, Getrennte und Wartende sind schon zu zweit gleich geregelt. */
 export const isGroup = (w: World) => w.players.length > 2;
-/** Spieler, auf die Gespräche und Aufgaben warten: in der Gruppe nur, wer verbunden und nicht endgültig gefallen ist. */
+/** Spieler, auf die Gespräche und Aufgaben warten: nur, wer verbunden und nicht endgültig gefallen ist. */
 export function presentPlayers(w: World): Actor[] {
-  const all = w.players; if (all.length < 3) return all; const here = all.filter((p) => !p.mem.absent && !p.dead); return here.length ? here : all;
+  const all = w.players; if (all.length < 2) return all; const here = all.filter((p) => !p.mem.absent && !p.dead); return here.length ? here : all;
 }
 /** Lebender Spieler, der einem der Punkte am nächsten steht. Zu zweit der erste lebende. */
 export function leadPlayer(w: World, points: { x: number; z: number }[]): Actor | undefined {

@@ -1,4 +1,5 @@
 /** Verhalten der Interaktionsobjekte. Objekte mit `data.event` gehören einem Ereignis (data/events). */
+import { goHome } from './together';
 import type { Actor, Interactable, InteractableKind } from '../../contracts/sim';
 import type { World } from '../World';
 import { angleDiff, angleTo, dist } from '../../core/math';
@@ -37,7 +38,7 @@ on('building', { use(w, i, by) {
 } });
 on('npc', { use(w, i, by) { openTalk(w, by.id, i.data.npc, i); } });
 // Das Portal wartet, bis Ende und Belohnungen gelesen sind (die Pflichtdialoge laufen selbst nach einiger Zeit ab).
-on('exit_portal', { canUse: (w, i) => !(w.mem.endingT > 0) && !pendingDialogs(w), use(w) { w.endRun(true); } });
+on('exit_portal', { canUse: (w, i) => !(w.mem.endingT > 0) && !pendingDialogs(w), use(w, i) { goHome(w, String(i.id), i, () => w.endRun(true)); } });
 on('quest', {
   canUse: (w, i, by) => { if (i.data.touch) return targetGate(w, i) === true; const k = w.state.spec.quest?.kind, h = k && QUEST_USE[k]; return !!h && i.state === 0 && (targetGate(w, i) ?? calm(w, i.roomId)) && (h.canUse?.(w, i, by) ?? true); },
   use(w, i, by) { if (i.data.touch) return touchTarget(w, i); QUEST_USE[w.state.spec.quest!.kind]?.use(w, i, by); },

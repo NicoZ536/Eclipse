@@ -27,6 +27,19 @@ export function finaleLines(victory: boolean, last: boolean, boss: string, hunte
   if (hunted) return { title: 'Die Jagd ist geschafft!', text: `Ihr habt das Kettenglied. ${home}` }; if (quest) return { title: 'Auftrag erfüllt!', text: home };
   return { title: last && boss ? 'Die Sonne ist frei!' : 'Geschafft!', text: `${boss ? `${asSubject(boss)} ist besiegt. ` : ''}${home}` };
 }
+/** Treffpunkt, solange ich noch fehle: Dorthin weist dann der Wegweiser. */
+export const meetAt = (run: Pick<RunState, 'wait'>, me: number) => (run.wait?.missing.includes(me) ? run.wait : null);
+/** Auftragszeile, solange die Gruppe sich sammelt: auf wen ich warte oder wer auf mich */
+export function meetLine(run: Pick<RunState, 'wait'>, me: number, name: (id: number) => string): string {
+  const q = run.wait; if (!q) return ''; const l = (ids: number[]) => shortNames(ids.map(name)), n = q.here.length;
+  return q.missing.includes(me) ? `${l(q.here)} ${n > 1 ? 'warten' : 'wartet'} auf dich · ${q.left} s` : `${n}/${n + q.missing.length} da · Warte auf ${l(q.missing)} · ${q.left} s`;
+}
+/** Wer noch wählt oder liest, außer mir selbst */
+export function chooseLine(run: Pick<RunState, 'choosing'>, me: number, name: (id: number) => string): string {
+  const l = (run.choosing ?? []).filter((c) => c.id !== me), boon = l.some((c) => c.boon); if (!l.length) return ''; return `${shortNames(l.map((c) => name(c.id)))} ${l.length > 1 ? (boon ? 'wählen' : 'lesen') : boon ? 'wählt' : 'liest'} noch${boon ? ' einen Segen' : ''}`;
+}
+/** Boss, auf den eine Randmarke weist, solange er außerhalb des Bilds kämpft: Die Kamera bleibt beim eigenen Helden und zieht nicht zu ihm. */
+export const foeMark = (run: Pick<RunState, 'phase' | 'bossId'>, boss: Actor | undefined): Actor | null => (run.phase === 'active' && boss && !boss.dead && boss.id === run.bossId ? boss : null);
 /** Weist die Zielmarke gerade den Weg? In der Zuflucht steht sie auch im Bild über dem Ziel, bis man davorsteht; unterwegs nur als Pfeil am Rand. Im Kampf schweigt sie. */
 export const goalMark = (run: Pick<RunState, 'phase' | 'goal'>, eye: { x: number; z: number }, calm: boolean): 'spot' | 'edge' | null => {
   const g = run.goal, hub = run.phase === 'hub'; if (!g || !calm || (!hub && run.phase !== 'active') || Math.hypot(g.x - eye.x, g.z - eye.z) <= (hub ? 3 : 9)) return null; return hub ? 'spot' : 'edge';

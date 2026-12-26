@@ -1,7 +1,7 @@
 /**
  * Leistungsmessung auf dem Hauptfaden, etwa eine Minute: Rechenzeit je Bild und Teil, lange Aufgaben samt Ursache, Speichermüll, Stil/Layout/Malen, Ebenen.
  * npx vite build && node e2e/perf.mjs [--dist dist] [--drossel 4] [--sek 4] [--szenen woods,boss,hub,boni] [--quer] [--json ziel.json] [--jedes 6] [--profil woods --ziel ordner] [--bild ordner]
- * Koop mit vier Spielern am lokalen Spielserver: node e2e/perf.mjs --szenen koop [--fertig: vorhandenen Bau samt Dienst benutzen]. Dauert mit Bau und Beitritt rund zwei Minuten länger, darum nicht in der Standardliste.
+ * Koop mit vier Spielern am lokalen Spielserver: node e2e/perf.mjs --szenen koop [--fertig: vorhandenen Bau samt Dienst benutzen]. `--boss`: der Hohle Hirsch und zwölf statt 22 Gegner. Dauert mit Bau und Beitritt rund zwei Minuten länger, darum nicht in der Standardliste.
  * Zeichenaufrufe sind stillgelegt: Ohne Grafikkarte sagten sie nichts über ein Telefon und verdeckten den Rest. `bild` bleibt darum die reine Rechenzeit des Zeichenteils.
  * Gezeichnet wird nur jedes sechste Bild (`--jedes 1` für alle): Hier geht es um Simulation, Oberfläche, Ton und Speichern.
  * Auf belegten Rechnern mehrmals laufen lassen und den Median nehmen; gezählte Größen (Schreibzugriffe, erzwungene Layouts, Müll) sind stabiler als Zeiten. `muellMBjeS` rechnet die Heapgröße am Anfang und Ende mit ein; `null` heißt nicht messbar.
@@ -141,7 +141,7 @@ async function coop() {
     await phone(`${g.url}?debug`, { 'x-forwarded-for': '10.0.0.99' }); const d = devices(browser, g, '/'), mates = []; await until(page, () => window.__app.account.state.status !== 'checking'); await join(page, 'Astra', 'guardian');
     for (const [n, c] of [['Boreas', 'arcanist'], ['Cyra', 'shade'], ['Doran', 'soulcaller']]) { const p = await d.device(n); await p.evaluate(() => { window.__app.render.frame = () => {}; }); await join(p, n, c); mates.push(p); }
     await together([page, ...mates]); await depart([page, ...mates]); await g.act({ do: 'calm' }); await g.act({ do: 'gather', name: 'Astra' });
-    for (const p of mates) { await steer(p); await p.evaluate(brawl); } await page.evaluate(brawl); const top = async () => { if (busy) return; busy = true; await g.act({ do: 'horde', count: 22 }).catch(() => {}); busy = false; }; await top(); fill = setInterval(top, 400);
+    for (const p of mates) { await steer(p); await p.evaluate(brawl); } await page.evaluate(brawl); const top = async () => { if (busy) return; busy = true; await g.act({ do: 'horde', count: a.includes('--boss') ? 12 : 22 }).catch(() => {}); busy = false; }; if (a.includes('--boss')) await g.act({ do: 'js', code: "const p=w.players[0],e=w.spawnEnemy('hollow_stag',p.x+5,p.z-4,{level:6});e.stats.maxHp=e.hp=1e7;w.state.run.bossId=e.id;return 1" }); await top(); fill = setInterval(top, 400);
     const r = await measure('koop'), n = await page.evaluate(() => { const s = window.__app.session.state.actors; return { helden: s.filter((x) => x.kind === 'player').length, gegner: s.filter((x) => x.team === 'foes' && !x.dead).length, net: window.__probe.net }; }), ms = n.net.map((x) => x[0]);
     errors.push(...d.errors); return { ...r, helden: n.helden, gegner: n.gegner, empfang: { zahl: ms.length, KB: r1(sum(n.net.map((x) => x[1])) / 1024), mittel: +(sum(ms) / (ms.length || 1)).toFixed(2), p99: r1(q(ms, 0.99)), max: r1(Math.max(0, ...ms)) } };
   } finally { clearInterval(fill); while (busy) await wait(50); await page?.context().close(); page = null; await g.close(); }

@@ -71,20 +71,20 @@ describe('Blutschwur in der Gruppe', () => {
     cast(w, a, 'oath_link', a, 0.3); cast(w, b, 'oath_link', b, 0.3); const hp = [a.hp, b.hp]; hurt(a, 0.8); hurt(b, 0.8); hp[0] = a.hp; hp[1] = b.hp;
     expect(strike(w, c, 40)).toBeCloseTo(24); expect(hp[0]! - a.hp + hp[1]! - b.hp).toBeCloseTo(16);
   });
-  it('bindet keinen Getrennten, solange die Gruppe größer als zwei ist', () => {
+  it('bindet keinen Getrennten, auch zu zweit', () => {
     const { w, all: [a, b, c] } = party('guardian', 'soulcaller', 'shade'); hurt(b, 0.2); hurt(c, 0.7); b.mem.absent = true; expect(woundedMate(w, a, 12)).toBe(c);
     cast(w, a, 'oath_link', a, 0.3); expect(b.mem.g_oath).toBeUndefined(); expect(c.mem.g_oath.by).toBe(a.id);
-    const duo = party('guardian', 'soulcaller'); duo.all[1].mem.absent = true; expect(woundedMate(duo.w, duo.all[0], 12)).toBe(duo.all[1]);
+    const duo = party('guardian', 'soulcaller'); duo.all[1].mem.absent = true; expect(woundedMate(duo.w, duo.all[0], 12)).toBe(null); duo.all[1].mem.absent = false; expect(woundedMate(duo.w, duo.all[0], 12)).toBe(duo.all[1]);
   });
 });
 
 describe('Heilung sucht den Richtigen', () => {
-  it('Lebensrückgabe geht an Anwesende, auch wenn das Autoziel den Getrennten nennt; zu zweit gilt die Wahl', () => {
+  it('Lebensrückgabe geht an Anwesende, auch wenn das Autoziel den Getrennten nennt, ebenso zu zweit', () => {
     for (const aimed of [false, true]) {
       const { w, all: [a, b, c] } = party('soulcaller', 'guardian', 'shade'); hurt(b, 0.2); hurt(c, 0.5); b.mem.absent = true;
       cast(w, a, 'life_return', aimed ? b : { x: a.x, z: a.z }, 0.6); expect(share(b)).toBeCloseTo(0.2); expect(share(c)).toBeGreaterThan(0.7);
     }
-    const { w, all: [a, b] } = party('soulcaller', 'guardian'); hurt(b, 0.2); b.mem.absent = true; cast(w, a, 'life_return', b, 0.6); expect(share(b)).toBeGreaterThan(0.4);
+    const { w, all: [a, b] } = party('soulcaller', 'guardian'); hurt(a, 0.5); hurt(b, 0.2); b.mem.absent = true; cast(w, a, 'life_return', b, 0.6); expect(share(b)).toBeCloseTo(0.2); expect(share(a)).toBeGreaterThan(0.6);
   });
   it('der zweite Sprung der Lebensrückgabe überspringt Getrennte', () => {
     const { w, all: [a, b, c, d] } = party('soulcaller', 'guardian', 'shade', 'arcanist'); wear(w, a, { id: 'c_return_leap', value: 50 }); hurt(b, 0.2); hurt(c, 0.3); hurt(d, 0.6); b.mem.absent = true;

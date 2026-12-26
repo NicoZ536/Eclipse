@@ -5,7 +5,7 @@
  * Beides wird je Welt einmal kodiert und an alle geschickt; nur Eigenes (volle Werte, Abklingzeiten, Beute, eigene Fundstücke) geht getrennt hinaus.
  * Zeitwerte, die jeden Tick laufen (Status, Aktion, Abklingzeit), gehen als absolute Zeitpunkte über das Netz.
  */
-import type { Actor, BeamState, WorldState, Zone, Projectile, Pickup, Interactable, Gate, RunState, RunPlayerLoot, Mood, MapSpec } from '../contracts/sim';
+import type { Actor, SimEvent, BeamState, WorldState, Zone, Projectile, Pickup, Interactable, Gate, RunState, RunPlayerLoot, Mood, MapSpec } from '../contracts/sim';
 import type { ItemInstance } from '../contracts/meta';
 import { Reader, Writer, clipIndex, clipName } from './protocol';
 import { emptyIntent } from '../sim/World';
@@ -29,11 +29,18 @@ function runBeam(s: WorldState) { const b = s.run.beam as FarBeam | undefined, l
 const ACTOR_SKIP = new Set(['mem', 'intent', 'setup', 'x', 'z', 'px', 'pz', 'pf', 'facing', 'vx', 'vz', 'kx', 'kz', 'y', 'hp', 'shield', 'energy', 'stamina', 'ult', 'poise', 'revive', 'anim', 'deadT', 'guarding', 'bleedout', 'statuses', 'action', 'cooldowns']);
 const round = (v: number, d = 100) => Math.round(v * d) / d;
 
+/** Ereignis für die Leitung: Kommazahlen auf Tausendstel. Sechzehn Stellen sieht niemand, sie wären aber ein Drittel aller Textdaten im Kampf. */
+export function shortEvent<T extends object>(e: T): T { let o: any = null; for (const k in e) { const v = e[k]; if (typeof v === 'number' && !Number.isInteger(v)) (o ??= { ...e })[k] = round(v, 1000); } return o ?? e; }
+/** Nein ist bei Treffern der Regelfall und wird nicht eigens gesagt; der Browser ergänzt es wieder (`fullEvent`). */
+const FLAGS = ['crit', 'heavy', 'blocked', 'shielded', 'dot'] as const;
+export const eventJson = (e: SimEvent): string => { if (e.type !== 'hit') return JSON.stringify(shortEvent(e)); const o: any = { ...shortEvent(e) }; for (const k of FLAGS) if (!o[k]) delete o[k]; return JSON.stringify(o); };
+export function fullEvent(e: SimEvent): SimEvent { if (e.type === 'hit') for (const k of FLAGS) e[k] ??= false; return e; }
+
 function slowActor(a: Actor, time: number): any {
   const o: any = {}; for (const k in a) if (!ACTOR_SKIP.has(k)) o[k] = (a as any)[k];
   o.stats = { maxHp: a.stats.maxHp, maxEnergy: a.stats.maxEnergy, maxStamina: a.stats.maxStamina, moveSpeed: a.stats.moveSpeed };
   o.st = a.statuses.map((s) => { const { t, ...r } = s; return { ...r, end: round(time + t, 10) }; });
-  o.ac = a.action ? (({ t, phase, hit, ...r }) => ({ ...r, aimX: round(r.aimX), aimZ: round(r.aimZ), aim: round(r.aim), start: round(time - t, 30) }))(a.action) : null;
+  o.ac = a.action ? (({ t, phase, hit, ...r }) => ({ ...r, windup: round(r.windup, 1000), active: round(r.active, 1000), recover: round(r.recover, 1000), aimX: round(r.aimX), aimZ: round(r.aimZ), aim: round(r.aim), start: round(round(time - t, 30), 1000) }))(a.action) : null;
   if (a.downed) o.bo = Math.ceil(a.bleedout);
   return o;
 }
@@ -59,7 +66,7 @@ export class WorldDiff {
   patch(s: WorldState): SlowPatch | null {
     const { d } = this; d.begin();
     for (const a of s.actors) d.put('actors', a.id, slowActor(a, s.time), () => ({ at: [round(a.x), round(a.z), round(a.facing)], hp: a.hp, ...(a.dead ? { deadT: round(a.deadT) } : null) }));
-    for (const q of s.projectiles) { const { mem, x, z, px, pz, dir, speed, life, targetId, homing, pierce, ...r } = q; d.put('projectiles', q.id, r, () => ({ x, z, px: x, pz: z, dir, speed })); }
+    for (const q of s.projectiles) { const { mem, x, z, px, pz, dir, speed, life, targetId, homing, pierce, ...r } = q; d.put('projectiles', q.id, r, () => ({ x: round(x), z: round(z), px: round(x), pz: round(z), dir: round(dir, 1000), speed: round(speed) })); }
     for (const z of s.zones) { const { t, ...r } = strip(z); if (z.followId) { delete r.x; delete r.z; } else { r.x = round(r.x); r.z = round(r.z); } d.put('zones', z.id, { ...r, start: round(s.time - z.t, 20) }, () => ({ x: z.x, z: z.z })); }
     for (const q of s.pickups) if (!q.ownerId) putPickup(d, q);
     for (const i of s.interactables) d.put('interactables', i.id, i.progress ? { ...i, progress: round(i.progress, 20) } : i);
@@ -167,6 +174,13 @@ function runStatuses(a: Actor, time: number) {
 function runAction(a: Actor, time: number) {
   const m = a.mem, ac = m.ac; if (!ac) { a.action = null; return; } const t = time - ac.start, total = ac.windup + ac.active + ac.recover; if (t > total + 0.3) { a.action = null; return; }
   if (m.acOf !== ac) { m.acOf = ac; m.acRun = { ...ac, t: 0, hit: 0, phase: 'windup' }; } const r = m.acRun; r.t = Math.max(0, t); r.phase = t < ac.windup ? 'windup' : t < ac.windup + ac.active ? 'active' : 'recover'; a.action = r;
+}
+/** Kündigungen gelten beim Eintreffen, nicht erst im verspäteten Bild: merkt sich die Aktionen der Gegner aus einem Paket. */
+export function foretell(s: WorldState, p: SlowPatch | null | undefined) { for (const o of p?.set?.actors ?? []) if (o.ac !== undefined) { const a = s.actors.find((x) => x.id === o.id); if (a?.team === 'foes') a.mem.next = o.ac; } }
+/** Aktion eines Gegners zur Zeit `time` auf dem Server; ein neues Objekt je Aktion. */
+export function runSoon(a: Actor, time: number) {
+  const m = a.mem, ac = m.next === undefined ? m.ac : m.next, t = ac ? time - ac.start : 0; if (!ac || a.dead || t > ac.windup + ac.active) { a.soon = null; return; }
+  if (m.soonOf !== ac) { m.soonOf = ac; m.soonRun = { ...ac, t: 0, hit: 0, phase: 'windup' }; } const r = m.soonRun; r.t = Math.max(0, t); r.phase = t < ac.windup ? 'windup' : 'active'; a.soon = r;
 }
 /** Leitet laufende Zeiten für den aktuellen Darstellungszeitpunkt ab. */
 export function tickDerived(s: WorldState, dt: number, localId: number) {
