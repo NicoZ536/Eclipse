@@ -40,7 +40,10 @@ export function resendDialog(w: World, playerId: number) { const l = w.mem.dialo
 const busy = (w: World, p: Actor) => { if (p.mem.absent) return false; const l = w.mem.dialogLines?.[p.id] as Line | undefined; return !!l && (l.queue.some((i) => i.must) || (!!l.open?.must && !answered(w, p.id, l.open.spec.id))); };
 /** Wartet irgendein Spieler noch auf einen Pflichtdialog? */
 export const pendingDialogs = (w: World) => presentPlayers(w).some((p) => busy(w, p));
-/** Das Portal sagt, auf wen es wartet, statt stumm zu bleiben. */
+/** Das Portal sagt, auf wen es wartet, statt stumm zu bleiben. Ist es selbst noch gesperrt (leere Aufschrift, etwa beim Halten), redet ihm niemand hinein. */
 function nameWaiting(w: World, here: Actor[]) {
-  for (const i of w.state.interactables) if (i.kind === 'exit_portal' && i.state === 0) { i.data.prompt ??= i.prompt; const l = here.filter((p) => busy(w, p)).map((p) => p.name); i.prompt = l.length ? `Warte auf ${l.join(' und ')}` : i.data.prompt; }
+  const l = here.filter((p) => busy(w, p)).map((p) => p.name); for (const i of w.state.interactables) {
+    if (i.kind !== 'exit_portal' || i.state !== 0) continue; const was = i.data.waits as string | undefined;
+    if (l.length && (was || i.prompt)) { i.data.waits = was ?? i.prompt; i.prompt = `Warte auf ${l.join(' und ')}`; } else if (was) { i.prompt = was; delete i.data.waits; }
+  }
 }

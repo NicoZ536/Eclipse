@@ -26,6 +26,11 @@ describe('Zu zweit: Wer wartet auf wen', () => {
   });
 });
 
+it('ein noch gesperrtes Portal bleibt gesperrt und geht danach ganz gewöhnlich auf', () => {
+  const { w, p, q } = pair(), i = w.addInteractable({ kind: 'exit_portal', x: p.x + 3, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: '', hold: 1, roomId: 0, data: {} }); offerBoons(w, q.id); run(w, 1); expect(i.prompt).toBe(''); i.prompt = 'Heimkehren'; run(w, 0.5); expect(i.prompt).toBe('Warte auf Mira');
+  w.command(q.id, { cmd: 'dialog', dialogId: Object.keys(w.mem.dialogs)[0]!.split(':')[1]!, option: 'close' }); run(w, 0.5); expect(i.prompt).toBe('Heimkehren'); expect(i.data).toEqual({});
+});
+
 describe('Zu zweit: Einer verliert die Verbindung', () => {
   it('sein Spott bindet keine Gegner mehr, sie greifen den an, der da ist', () => {
     const { w, p, q } = pair(), e = w.spawnEnemy('lost', p.x + 3, p.z, { level: 1 }); w.status(e, 'taunt', 20, { src: q }); expect(pickTarget(w, e, Enemies.get('lost'))).toBe(q); q.mem.absent = true; e.mem.thinkAt = 0; expect(pickTarget(w, e, Enemies.get('lost'))).toBe(p);
