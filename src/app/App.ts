@@ -14,7 +14,7 @@ import { doorFor } from '../meta/doors';
 import { EARLY, earlyOpen } from '../meta/early';
 import { giveCarry, takeCarry } from '../sim/world/tunnel';
 import { homeOf } from '../meta/home';
-import { BAG_FULL, applyRunResult, canEnter, equipFind } from '../meta/actions';
+import { BAG_FULL, applyRunResult, canEnter, changePath, equipFind } from '../meta/actions';
 import { openRunRule, visiting } from '../meta/run';
 import { recordStory } from '../meta/story';
 import { emptyInput } from '../sim/World';
@@ -315,7 +315,7 @@ export class App implements AppApi {
   }
   /** Zusage zu einer Einladung oder einem Aufbruch: Die eigene Mission endet wie beim Abbrechen, Funde bleiben. Gewartet wird in der Zuflucht. */
   private follow(into: 'party' | 'run', then: () => void): boolean {
-    if (!this.character) { this.go('create'); return false; } if (into === 'party') { then(); return true; } const full = this.bagFull; if (full) { this.emit('toast', { text: full, tone: 'bad' }); return false; } if (this.departing) this.calledOff(); this.makeWay();
+    if (!this.character) { this.go('create'); return false; } if (into === 'party') { then(); return true; } const full = this.bagFull; if (full) { this.emit('toast', { text: full, tone: 'bad' }); return false; } if (this.departing) this.calledOff(); this.promised = performance.now() + (SOCIAL.embarkTtl + 6) * 1000; this.makeWay();
     if (this.line.seated) this.leaveRoom(false); const s = this.session, home = s instanceof LocalSession && s.state.run.phase === 'hub' && this.screen === 'game'; this.waiting = true;
     void (this.awaiting ? this.upload() : Promise.resolve()).then(() => { if (!home && !this.loader.busy && !this.line.seated) this.begin('hub', 'wanderer'); this.waiting = true; return this.upload(); }).then((r) => { if ('error' in r) this.emit('toast', { text: r.error, tone: 'bad' }); else { this.introduce(); then(); } }); return true;
   }
@@ -447,6 +447,18 @@ export class App implements AppApi {
     const before = JSON.stringify(this.profile.hub.buildings), r = a(this.profile, c); if (r.ok) this.touch();
     if (r.ok && before !== JSON.stringify(this.profile.hub.buildings)) this.rebuildHub(); return r;
   }
+  /** Altar der vier Wege: Wer unterwegs ist, gleich aufbricht oder auf eine Abrechnung wartet, bleibt, wer er ist. Figur, Beute und Zusagen gehören dann zu ihm. */
+  get classBlock(): string {
+    const s = this.session, { social } = this; if (!(s instanceof LocalSession) || s.state.run.phase !== 'hub' || this.line.seated || this.beyond) return 'Das geht nur in der Zuflucht, nicht während einer Expedition.';
+    if (this.departing || social.embark || performance.now() < this.promised || social.waiting?.kind === 'you') return 'Deine Gruppe bricht gerade auf. Wechsle, wenn ihr wieder da seid.';
+    return this.loader.busy || this.awaiting || this.owed?.stand || this.wearing || this.behind || this.doubt ? 'Deine letzte Expedition wird noch verbucht. Einen Moment bitte.' : '';
+  }
+  changeClass(id: ClassId): ActionResult {
+    const no = this.classBlock; if (no) return { ok: false, message: no };
+    this.turning = true; try { const r = this.act(changePath(id)); if (r.ok) this.save(); /* bezahlt heißt gesichert, auch wenn die Seite gleich zugeht */ return r; } finally { this.turning = false; }
+  }
+  /** Einem Aufbruch zugesagt: So lange (Zeitpunkt in ms) kann es jeden Augenblick losgehen. Läuft von selbst ab, der Altar bleibt nie gesperrt. */ private promised = 0;
+  /** Der nächste gemeldete Stand ist eine Verwandlung */ private turning = false;
   /** Der Fund gehört danach dem Charakter und ist in der Beute als vergeben vermerkt. Beides liegt im selben Speichervorgang. */
   async wearFind(uid: string, slot?: EquipSlot): Promise<ActionResult> {
     const s = this.session, c = this.character, over = { ok: false, message: 'Diese Expedition ist schon abgerechnet.' }; if (!s || !c || s.state.run.phase === 'hub' || this.isSettled(s) || this.awaiting) return over;
@@ -486,7 +498,7 @@ export class App implements AppApi {
   /** Meldet einen geänderten Charakter an die eigene Welt, unveränderte Werte nicht erneut. */
   private syncSetup() {
     const c = this.character; if (!c) return; const setup = buildSetup(this.profile, c), j = JSON.stringify(setup); if (j === this.sentSetup) return; this.sentSetup = j;
-    this.session?.command({ cmd: 'setup', setup });
+    this.session?.command({ cmd: 'setup', setup, ...(this.turning ? { turn: true as const } : {}) });
   }
   private save() { this.saveIn = 0; if (this.dirty) { this.dirty = false; const p = this.snapshot(); if (p.openRun && p.openRun !== this.doubt) this.runSaved = p.openRun.time; this.write(p); } }
   /** Laufende, nicht abgerechnete Expedition dieses Geräts. Aus Räumen nicht: Die verbucht der Server. */

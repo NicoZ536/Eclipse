@@ -1,0 +1,22 @@
+/* ==== Altar der vier Wege (panels/altar.ts): links die eigene Figur, dann vier Karten, rechts das Blatt; auf dem Telefon quer erst Karten, dann Blatt ==== */
+.pa-figure{position:relative;flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;overflow:hidden;border:1px solid var(--edge-hi);outline:1px solid var(--edge);outline-offset:-5px;background:#1a1528}
+.pa-figure>.figure{flex:1;min-width:0;height:100%}
+.pa-name{position:absolute;inset:auto 0 0;padding:1.6rem .8rem .7rem;text-align:center;background:linear-gradient(transparent,#0b0a10d9 45%)}.pa-name h3{font-size:1.25rem}.pa-name p{color:var(--c);font-weight:700;filter:brightness(1.25)}
+.pa-ways{flex:1;min-height:0;display:flex;flex-direction:column;gap:.7rem;padding:.1rem .3rem .8rem 2px}.pa-purpose{flex:none;font-size:1.06rem;line-height:1.3;color:var(--mist)}
+.pa-cards{flex:1 0 auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(13rem,1fr);gap:.7rem}
+.pa-card{position:relative;display:grid!important;grid-template-columns:minmax(0,36%) minmax(0,1fr);align-items:stretch;gap:0;width:100%;height:auto!important;padding:0!important;overflow:hidden;text-align:left;background:var(--slate);border:1px solid var(--edge-hi)!important;pointer-events:auto}
+.pa-face{position:relative;overflow:hidden;background:linear-gradient(color-mix(in srgb,var(--c) 30%,#1a1528),#1a1528);border-right:1px solid var(--edge)}.pa-face .st-portrait{position:absolute;left:50%;top:3%;height:185%;width:auto;max-width:none;transform:translateX(-50%)}
+.pa-card[data-pick=arcanist] .st-portrait{top:-22%;height:215%}.pa-card[data-pick=soulcaller] .st-portrait{top:-12%;left:26%;height:190%}.pa-card[data-pick=shade] .st-portrait{top:0}
+.pa-words{display:flex;flex-direction:column;justify-content:center;gap:.25rem;padding:.6rem .75rem 1.1rem;line-height:1.25}.pa-words b{font:500 1.2rem/1.15 var(--display);overflow-wrap:anywhere}.pa-words small{font-size:max(12px,.95rem);color:var(--mist)}
+.pa-card em{position:absolute;right:0;bottom:0;padding:.26rem .55rem;font:700 max(12px,.84rem)/1 var(--text);color:var(--ink);background:var(--gold)}.pa-card em.was{color:var(--moon);background:var(--slate-2);box-shadow:inset 1px 1px 0 var(--edge-hi)}
+.pa-card[aria-pressed=true]{border-color:var(--moon)!important;box-shadow:inset 0 0 0 1px var(--moon);background:var(--slate-2)}@media(hover:hover){.pa-card:hover{background:var(--slate-2)}}
+.pa-crest{color:var(--c);filter:brightness(1.25)}
+.pa-list{display:flex;flex-direction:column;gap:.7rem}.pa-list li{display:grid;grid-template-columns:1.5rem minmax(0,1fr);gap:.65rem;align-items:start}.pa-list .icon{width:1.4rem;height:1.4rem;margin-top:.1rem;color:var(--gold)}.pa-list h4{margin:0;font-size:1.04rem;color:var(--moon)}.pa-list p{line-height:1.32;color:var(--mist)}
+.phone .pa-name{padding:1.2rem .5rem .4rem}.phone .pa-name h3{font-size:1.05rem}.phone .pa-purpose{font-size:max(13px,1rem);line-height:1.22}.phone .pa-ways{gap:.45rem}.phone .pa-cards{gap:.45rem;grid-auto-rows:minmax(6.6rem,1fr)}
+.phone .pa-words{gap:.1rem;padding:.35rem .5rem .9rem;line-height:1.18}.phone .pa-words b{font-size:1.02rem}.phone .pa-list{gap:.45rem}.phone .pa-list h4{font-size:max(13px,1rem)}.phone .pa-list p{line-height:1.25;font-size:max(12px,.98rem)}
+/* Rechner: Bild oben, Worte darunter; daneben wäre für beide zu wenig Platz */
+#ui:not(.phone) .pa-card{grid-template:minmax(0,46%) minmax(0,1fr)/minmax(0,1fr)}#ui:not(.phone) .pa-face{border-right:0;border-bottom:1px solid var(--edge)}#ui:not(.phone) .pa-words{justify-content:flex-start;padding-bottom:1.4rem}
+#ui:not(.phone) .pa-card .st-portrait{height:300%;top:4%}#ui:not(.phone) .pa-card[data-pick=arcanist] .st-portrait{top:-52%;height:330%}#ui:not(.phone) .pa-card[data-pick=soulcaller] .st-portrait{top:-46%;left:44%}#ui:not(.phone) .pa-card[data-pick=shade] .st-portrait{top:-2%}
+/* Quer: Schritt eins Figur und Karten, Schritt zwei Figur und Blatt */
+.phone.land .st-altar .window-body{grid-template-columns:minmax(0,27fr) minmax(0,73fr)}
+.phone.land .station.st-altar.st-open .st-scene{display:flex}.phone.land .station.st-altar.st-open .st-main{display:none}.phone.land .station.st-altar.st-open .st-sheet{grid-area:1/2;padding:0 0 0 .8rem}

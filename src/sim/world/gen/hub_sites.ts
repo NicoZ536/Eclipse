@@ -55,7 +55,7 @@ export const LINDEN: XZ = [6.5, -4];
 export const HALL: XZ = [-23, -1.5], SAND: XZ = [18, 20.5], POND: XZ = [-14.7, 9.9], CAMP: XZ = [18.6, 6], SHORE: XZ = [1.5, 14.6];
 
 /** Altar der vier Wege: am Weiher, neben dem Weg zu Maera, weit weg vom Feuer und den beiden Katern */
-export const PATHS: XZ = [-9.1, 10.2];
+export const PATHS: XZ = [-8.8, 10.5]; /** Abstand des Platzes davor von seiner Mitte */ export const PATHS_FRONT = 1.5;
 
 export const entry = (s: Site): Pt => at(s.pos[0] + exact.sin(s.rot) * s.front, s.pos[1] + exact.cos(s.rot) * s.front);
 export const host = (s: Site): Pt => at(s.pos[0] + s.host[0], s.pos[1] + s.host[1]);

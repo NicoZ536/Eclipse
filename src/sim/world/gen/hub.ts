@@ -8,7 +8,7 @@
 import { exact } from '../../../core/exact';
 import type { BuildingId } from '../../../contracts/ids';
 import type { LevelMap, MapRoom, MapSpec } from '../../../contracts/sim';
-import { TAU, clamp } from '../../../core/math';
+import { TAU, clamp, hypot } from '../../../core/math';
 import { Rng } from '../../../core/rng';
 import { GROUND as G, MapCanvas, SOLID, sdCircle, type Pt } from './canvas';
 import { bodiesOfHub, embody, type Shared } from './hub_body';
@@ -17,7 +17,7 @@ import { enliven, lotBodies, seats, stands } from './hub_life';
 import { floors, land, lanes, nature, pond, tidy } from './hub_land';
 import { makeRoom } from './room';
 import { settle, sink } from './validate';
-import { F, H, NOOKS, PATHS, Q, SEED, SITES, W, anvilSpot, at, entry, gaze, host, type XZ } from './hub_sites';
+import { F, H, NOOKS, PATHS, PATHS_FRONT, Q, SEED, SITES, W, anvilSpot, at, entry, gaze, host, type XZ } from './hub_sites';
 
 export function generateHub(spec: MapSpec): LevelMap {
   const day = !!spec.dawn, life = day ? 5 : clamp(Math.floor(spec.life ?? 0), 0, 4), m = build((b) => clamp(Math.floor(spec.buildings[b] ?? 0), 0, 3), spec.seed, day);
@@ -37,7 +37,7 @@ function build(level: (b: BuildingId) => number, seed: number, day: boolean): Le
   /** Der Platz lebt vom Ausbau aller Gebäude. */
   const plaza = Math.floor(SITES.reduce((n, s) => n + level(s.id), 0) / SITES.length), map = rooms();
   c.stages = map; // Bühnenregel: vorn in jedem Ort nur Niedriges
-  land(c); lanes(c); pond(c); place(c, level); nature(c); floors(c, level, plaza); furnish(c, level, plaza); if (day) furnishDay(c); tidy(c); settle(c); sink(c);
+  land(c); lanes(c); pond(c); place(c, level); nature(c); floors(c, level, plaza); furnish(c, level, plaza); if (day) furnishDay(c); tidy(c); raisePaths(c); settle(c); sink(c);
   const start = { x: F.x + 4.35, z: F.z + 4.35 }; sealPockets(c, start); c.tone('#ffb45e', '#9a86ff');
   return { regionId: 'hub', seed, w: W, h: H, solid: c.solid, fill: c.fill, ground: c.ground, rooms: map, props: c.props, lights: c.lights, interactables: c.interactables, gates: [], spawn: { ...start, facing: -Math.PI + Q }, arena: null };
 }
@@ -55,12 +55,17 @@ function place(c: MapCanvas, level: (b: BuildingId) => number) {
     if (s.id === 'smithy') { const p = anvilSpot(s); if (!c.prop('anvil', p.x, p.z, { rot: p.rot, variant: l, onLane: true })) throw new Error('Heimatbasis: kein Platz für den Amboss'); }
     c.thing('npc', h.x, h.z, { rot: gaze(s), radius: 0.7, prompt: `Mit ${s.npcName} sprechen`, roomId, data: { npc: s.npc } });
   });
-  const altar = at(...PATHS); if (!c.prop('path_altar', altar.x, altar.z, { rot: Q, onLane: true })) throw new Error('Heimatbasis: kein Platz für den Altar der vier Wege');
-  c.thing('path_altar', altar.x, altar.z, { rot: Q, radius: 1.5, prompt: 'Altar der vier Wege ansehen', roomId: SITES.findIndex((s) => s.id === 'sanctuary') + 1, data: {} }); c.keep(sdCircle(altar.x, altar.z, 2.6), altar, 4, 2);
   NOOKS.forEach((n, i) => c.thing('lore', F.x + n.pos[0] + n.lore[0], F.z + n.pos[1] + n.lore[1], { prompt: 'Aufzeichnung lesen', radius: 0.5, roomId: SITES.length + 1 + i, data: { region: 'hub' } }));
   // Zerbrechliches, wo es hingehört: Kohlefässer, Warenkisten, Opferkrüge
   const pots: [number, number, string, number][] = [[12.4, -14.8, 'barrel', 2], [13.3, -14.6, 'barrel', 2], [2.2, -14.6, 'crate', 2], [13.4, -8.4, 'crate', 5], [27.6, -1.8, 'barrel', 5], [31.9, -7.4, 'crate', 5], [-8.2, 13.9, 'urn', 4], [-8.7, 13.1, 'urn', 4], [-9.2, -20.8, 'urn', 7], [-8.2, -19.8, 'urn', 7], [-4.9, 22.2, 'barrel', 9], [0.9, 30.5, 'crate', 9], [13.6, 26.7, 'barrel', 6]];
   for (const [x, z, look, roomId] of pots) { const p = at(x, z); c.interactables.push({ kind: 'breakable', x: p.x, z: p.z, rot: (x * 7 + z * 3) % TAU, radius: 0.4, state: 0, prompt: '', hold: 0, roomId, data: { look } }); c.keep(sdCircle(p.x, p.z, 0.8), p, 2, 2); }
+}
+/** Altar der vier Wege. Er kommt zuletzt und nimmt sich nur den Bewuchs an seinem Platz: So bleibt der übrige Hof bis zum letzten Halm, wie er war. */
+function raisePaths(c: MapCanvas) {
+  const o = at(...PATHS); c.removeProps((p) => /^(fern|bush|vines|reeds)$/.test(p.kind) && hypot(p.x - o.x, p.z - o.z) < 2.7);
+  if (!c.prop('path_altar', o.x, o.z, { rot: Q, onLane: true })) throw new Error('Heimatbasis: kein Platz für den Altar der vier Wege');
+  // Man steht davor, wie an den Häusern
+  c.thing('path_altar', o.x + exact.sin(Q) * PATHS_FRONT, o.z + exact.cos(Q) * PATHS_FRONT, { rot: Q, radius: 1.5, prompt: 'Altar der vier Wege ansehen', roomId: SITES.findIndex((s) => s.id === 'sanctuary') + 1, data: {} });
 }
 function rooms(): MapRoom[] {
   const out: MapRoom[] = [{ id: 0, type: 'hub', x: F.x, z: F.z, r: 10, name: 'Die Letzte Glut', links: [], depth: 0, tags: ['plaza'] }], link = (a: number, b: number) => { out[a]!.links.push(b); out[b]!.links.push(a); };
