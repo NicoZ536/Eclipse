@@ -1,0 +1,10 @@
+{
+  "kind": "item",
+  "id": "w_greatsword_judge",
+  "facing": "+x",
+  "areas": [
+    {"color": "#6e7e95", "within": 0.09, "paint": "#a3a4ab", "metal": 0.5},
+    {"color": "#9ba7b4", "within": 0.09, "paint": "#cfcdca", "metal": 0.5},
+    {"color": "#4a5567", "within": 0.07, "paint": "#6d6c74", "metal": 0.4}
+  ]
+}
