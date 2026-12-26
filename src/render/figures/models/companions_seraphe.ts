@@ -40,7 +40,7 @@ export const seraphe: Builder = (look, detail) => {
   s.cloth((u, v) => { const a = u * 2 * PI, r = lerp(0.058, 0.082, v); return [Math.sin(a) * r, n[1] + 0.058 - 0.05 * v, Math.cos(a) * r - 0.012]; }, ivory, { skin: ['neck', 'chest'], nu: 14, nv: 2, from: [0, n[1], 0], thick: 0.008, hem: gold, hemW: 0.2 });
   // Kopf: Mittelscheitel, zwei Wellen rahmen das Gesicht
   s.keep(() => {
-    person(s, FACE); hairShell(s, FACE, hair, { line: (a) => lerp(0.85, 0.42, Math.min(1, a / 1.3) ** 1.3), grow: 0.035, n: 9, rib: 0.016, nu: 22, nv: 5 });
+    person(s, FACE); hairShell(s, FACE, hair, { line: (a) => lerp(0.85, 0.42, Math.min(1, a / 1.3) ** 1.3), grow: 0.035, n: 9, rib: 0.016, nu: 22, nv: 5, /* hinten flach, sonst sticht es durch den Schleier */ vol: (a) => -0.05 * Math.min(1, Math.max(0, (Math.abs(a) - 1.45) / 0.45)) });
     s.both(() => { tress(s, FACE, hair, [[0, 0.86, 0.04], [0.42, 0.79, 0.075], [0.85, 0.62, 0.1], [1.12, 0.42, 0.11], [1.1, 0.2, 0.1], [0.95, -0.05, 0.12], [1.05, -0.3, 0.1]], 0.085, { flat: 0.5, skin: ['head', 'neck'], steps: 10 }); tress(s, FACE, { ...hair, c: '#8d5636' }, [[0, 0.85, 0.035], [0.36, 0.8, 0.055], [0.7, 0.68, 0.075], [0.98, 0.5, 0.085], [1.02, 0.32, 0.09]], 0.05, { flat: 0.5 }); });
     wingedVeil(s, vn, sage, ivory, gold, veilY); openArch(s, gold, soul, { r: 0.27 + t * 0.005, bone: 'x_halo' });
   });
