@@ -10,6 +10,7 @@ import './frostcrown_story';
 import './hunts';
 import './lightsands';
 import './mistsea';
+import './morningland';
 import './sanctum';
 import './skychain';
 import './undercity';

@@ -27,7 +27,7 @@ addBeat('ally', {
   update(w, b, dt) {
     const up = tend(w, b, dt); if (!up && !b.mem.down) { b.mem.down = true; say(w, `${nameOf(b)} ist gestürzt. Besiegt zuerst die Gegner!`, 'bad'); } if (b.quarry || running(w, b)) return;
     if (!up) { const at = b.mem.at ?? b.room; call(w, b, at.x, at.z, 0.6); fx(w, at, 'raise_up', 'spirit', 2); } else if (!b.mem.fell) everyone(w, (p) => { p.potions++; });
-    /* Den eigenen Satz sagt endBeat noch einmal. In den freigegebenen Kapiteln steht er darum doppelt da; hier nicht */ if (!b.opts.done || !isStill(w)) say(w, b.opts.done ?? `${nameOf(b)}: „Danke! Ich komme mit euch.“`, 'good'); b.step = 1; endBeat(w, b);
+    /* Den eigenen Satz sagt endBeat noch einmal. In den freigegebenen Kapiteln steht er darum doppelt da; hier nicht */ if (!b.opts.done || !(isStill(w) || w.state.spec.regionId === 'morningland')) say(w, b.opts.done ?? `${nameOf(b)}: „Danke! Ich komme mit euch.“`, 'good'); b.step = 1; endBeat(w, b);
   },
   /** Er bleibt bis zum Ende dabei. Stürzt er später, ist er nach dem Kampf wieder da. */
   after(w, b, dt) {

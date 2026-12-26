@@ -16,7 +16,7 @@ export type QuestMood = /** Geleit: ruhig unterwegs */ 'calm' | /** Halten: kein
 /** Schützling unter diesem Anteil: Die Ruhe ist vorbei */ const HURT = 0.35;
 export function questMood(q: QuestState | undefined): QuestMood {
   if (!q) return ''; if (q.kind === 'dark') return q.done < q.need ? 'dark' : ''; if (q.complete) return ''; if (q.kind === 'hold') return q.guard ? 'press' : ''; if (q.kind === 'salvage' || q.kind === 'sled') return q.carrier ? 'chase' : '';
-  return q.kind === 'escort' ? ((q.guard?.share ?? 1) < HURT ? 'chase' : 'calm') : '';
+  if (q.kind === 'dawn') return 'calm'; return q.kind === 'escort' ? ((q.guard?.share ?? 1) < HURT ? 'chase' : 'calm') : '';
 }
 
 /** Kein Anlegen im Bildtakt: Es gibt genau ein Ergebnisobjekt. */

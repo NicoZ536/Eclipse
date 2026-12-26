@@ -2,6 +2,7 @@
 import type { SummonId } from '../../contracts/ids';
 import type { Actor, Interactable } from '../../contracts/sim';
 import { questScale } from '../pace';
+import { QUEST_GRIT } from '../stages';
 import { Brains, Summons, reg } from '../../sim/registry';
 import type { World } from '../../sim/World';
 import { questOf, tell } from '../../sim/world/quests';
@@ -21,7 +22,7 @@ interface Look { def: SummonId; name: string; npc?: string; /** Leben als Vielfa
 /** Stellt ihn auf; Leben wächst mit Stufe, Ausrüstung und Zahl der Helden, dazu mit Zähigkeit und Zahl der Angreifer in Aufträgen. */
 export function raiseWard(w: World, m: Ward, l: Look, x: number, z: number, share = 1): Actor {
   const ps = w.players, lead = ps[0]!, a = w.spawnSummon(l.def, lead, x, z); a.ownerId = 0; a.name = l.name; if (l.npc) a.npc = l.npc; if (l.def !== 'ward_guest') { a.x = a.px = x; a.z = a.pz = z; }
-  a.stats.maxHp = Math.round((ps.reduce((s, p) => s + p.stats.maxHp, 0) / ps.length) * l.hp * crowd(ps.length) * questScale('foeHp', w.state.spec.quest, ps.length) * questScale('foes', w.state.spec.quest, ps.length)); a.mem.crowd = ps.length; a.hp = a.stats.maxHp * share; a.stats.power = 0; a.maxPoise = a.poise = 1e6; m.id = a.id; m.help = 0; return a;
+  a.stats.maxHp = Math.round((ps.reduce((s, p) => s + p.stats.maxHp, 0) / ps.length) * l.hp * (QUEST_GRIT[w.state.spec.regionId]?.ward ?? 1) * crowd(ps.length) * questScale('foeHp', w.state.spec.quest, ps.length) * questScale('foes', w.state.spec.quest, ps.length)); a.mem.crowd = ps.length; a.hp = a.stats.maxHp * share; a.stats.power = 0; a.maxPoise = a.poise = 1e6; m.id = a.id; m.help = 0; return a;
 }
 /** Mehr Helden, mehr Leben */ const crowd = (n: number) => 1 + (Math.max(1, n) - 1) * 0.3;
 /** Kommt jemand dazu oder geht, wird sein Leben neu bemessen; der Anteil bleibt. */

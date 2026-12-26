@@ -3,7 +3,7 @@ import { CAPTAIN_IDS } from '../../contracts/ids';
 import { RULE_TEXT, jobPrice } from '../../data/hunts/jobs';
 import { HUNT_PERKS } from '../../data/hunts/perks';
 import { LAST_FLAG, huntText, pickRegion } from '../../data/hunts/quests';
-import { npcById } from '../../data/npcs';
+import { npcById } from '../../data/npcs/book';
 import { HUNT } from '../../data/stages';
 import { boardList, pickHunt, pickJob, type Cost } from '../../meta/actions';
 import { Regions } from '../../sim/registry';

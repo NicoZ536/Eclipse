@@ -32,10 +32,10 @@ export function workerPlain(): Plugin {
   };
 }
 
-/** Beim Entwickeln, in Tests und Werkzeugen hängen der Kartenbau fest an der Welt, die Umrisse an ihrer Anmeldung und die Höhepunkte der Aufträge an den Inhalten. Nur die gebaute Seite lässt beides weg: Karten rechnet dort der Helfer (sim/world/maker), Höhepunkte kommen mit der ersten Auftragskarte (app/charts). */
+/** Beim Entwickeln, in Tests und Werkzeugen hängen der Kartenbau fest an der Welt, die Umrisse an ihrer Anmeldung und die Höhepunkte der Aufträge samt den Gesprächen der Bewohner an den Inhalten. Nur die gebaute Seite lässt all das weg: Karten rechnet dort der Helfer (sim/world/maker), der Rest kommt mit der ersten Karte, die ihn braucht (app/charts). */
 export function makerAtHand(): Plugin {
   const line = "import { makeLevel } from './world/maker';";
-  return { name: 'kartenbau-dabei', apply: 'serve', enforce: 'pre', transform(code, id) { if (/\/src\/sim\/content\.ts$/.test(id)) return { code: `${code}\nimport '../data/quests/moments';`, map: null }; if (/\/src\/sim\/world\/gen\/outline\.ts$/.test(id)) return { code: `${code}\nimport './outlineData';`, map: null }; if (!/\/src\/sim\/World\.ts$/.test(id)) return null; if (!code.includes(line)) throw new Error('sim/World.ts: Zeile für den Kartenbau fehlt'); return { code: code.replace(line, `${line} import './world/generator';`), map: null }; } };
+  return { name: 'kartenbau-dabei', apply: 'serve', enforce: 'pre', transform(code, id) { if (/\/src\/sim\/content\.ts$/.test(id)) return { code: `${code}\nimport '../data/npcs'; import '../data/quests/moments';`, map: null }; if (/\/src\/sim\/world\/gen\/outline\.ts$/.test(id)) return { code: `${code}\nimport './outlineData';`, map: null }; if (!/\/src\/sim\/World\.ts$/.test(id)) return null; if (!code.includes(line)) throw new Error('sim/World.ts: Zeile für den Kartenbau fehlt'); return { code: code.replace(line, `${line} import './world/generator';`), map: null }; } };
 }
 
 /**
@@ -82,18 +82,18 @@ export function withoutTales(): Plugin {
 }
 
 /**
- * Aufträge und ihre Abläufe spielt der Helfer nicht, er baut nur ihre Karten. Von jeder Anmeldung (`addBeat`, `addQuest`) bleibt darum allein, was der Kartenbau liest; was nur dafür da war, fällt damit von selbst weg.
+ * Aufträge, ihre Abläufe und Ereignisse spielt der Helfer nicht, er baut nur ihre Karten. Von jeder Anmeldung (`addBeat`, `addQuest`, `addEvent`) bleibt darum allein, was der Kartenbau liest; was nur dafür da war, fällt damit von selbst weg.
  * Liest der Kartenbau einmal mehr davon, gehört es in `BUILT`. Dass die Karten gleich bleiben, prüft `tests/laden.test.ts` am gebauten Helfer.
  */
 export function withoutRules(): Plugin {
-  const BUILT: Record<string, string[]> = { addBeat: ['place', 'way'], addQuest: ['plan', 'place'] };
+  const BUILT: Record<string, string[]> = { addBeat: ['place', 'way'], addQuest: ['plan', 'place'], addEvent: ['id', 'name', 'room', 'weight', 'regions', 'lock', 'place'] };
   type Node = { type: string; name?: string; start: number; end: number; expression?: Node; callee?: Node; arguments?: Node[]; properties?: Node[]; key?: Node; body?: Node[] };
   return {
     name: 'helfer-ohne-auftragsregeln', apply: 'build', enforce: 'post',
     transform(code, id) {
-      if (!/\/src\/data\/quests\/(?:beats\/)?\w+\.ts$/.test(id)) return null; let out = '', at = 0;
+      if (!/\/src\/data\/(?:events|quests(?:\/beats)?)\/\w+\.ts$/.test(id)) return null; let out = '', at = 0;
       for (const { expression: e } of (this.parse(code) as unknown as Node).body!) {
-        const keep = e?.type === 'CallExpression' ? BUILT[e.callee?.name ?? ''] : undefined, o = keep && e!.arguments![1]; if (!o) continue; if (o.type !== 'ObjectExpression') throw new Error(`${id}: Anmeldung ohne Liste`);
+        const keep = e?.type === 'CallExpression' ? BUILT[e.callee?.name ?? ''] : undefined, o = keep && e!.arguments!.at(-1); if (!o) continue; if (o.type !== 'ObjectExpression') throw new Error(`${id}: Anmeldung ohne Liste`);
         out += `${code.slice(at, o.start)}{ ${o.properties!.filter((p) => keep.includes(p.key?.name ?? '')).map((p) => code.slice(p.start, p.end)).join(', ')} }`; at = o.end;
       }
       return at ? { code: out + code.slice(at), map: null } : null;

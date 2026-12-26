@@ -5,6 +5,7 @@ import type { FilmApi, FilmCast, FilmEnd, FilmId, FilmPlay } from '../src/contra
 import type { RegionId } from '../src/contracts/ids';
 import { usePace } from '../src/data/pace';
 import { CHAPTERS } from '../src/data/chapters';
+import '../src/film/morning';
 import { cutAt, SCRIPTS } from '../src/film/script';
 import { newProfile } from '../src/meta/profile';
 import { createSaveStore } from '../src/meta/save';

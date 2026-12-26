@@ -1,4 +1,4 @@
-/** Verzeichnis der Gesprächspartner. Die Regeln schlagen hier nach; gefüllt wird es von ./index, das sim/content lädt. So bleibt der Helfer, der nur Karten baut (app/charts.worker), ohne alle Gesprächstexte. */
+/** Verzeichnis der Gesprächspartner. Die Regeln schlagen hier nach; gefüllt wird es von ./index, das mit der ersten Karte kommt (app/charts). So bleiben der Titel und der Helfer, der nur Karten baut (app/charts.worker), ohne alle Gesprächstexte. */
 import type { NpcDef } from '../story/types';
 
 const book = new Map<string, NpcDef>();

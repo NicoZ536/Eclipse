@@ -52,6 +52,8 @@ export class Charts {
 export const charts = new Charts();
 /** Der Kartenbau selbst, falls der Helfer ausfällt oder zu lange braucht */
 export const mapMaker = new Late('Kartenbau', () => import('../sim/world/generator'));
+/** Gespräche der Bewohner: Jede Karte kann jemanden zum Reden haben, der Titel nicht */
+export const folk = new Late('Gespräche', () => import('../data/npcs'));
 /** Höhepunkte aller Aufträge, rund 40 kB, die erst in einem Auftrag gebraucht werden */
 export const moments = new Late('Höhepunkte', () => import('../data/quests/moments'));
 /** Was in den späteren Gebieten geschieht (data/events/late) und was es an Zielen und in Kettengliedern zu tun gibt (data/quests/late) */
@@ -59,7 +61,7 @@ export const laterEvents = new Late('Ereignisse', () => Promise.all([import('../
 /** Umrisse der Modelle: Daran erkennt ein Lauf, wo Truhe und Portal frei stehen */
 export const outlines = new Late('Umrisse', () => import('../sim/world/gen/outlineData'));
 /** Kann diese Karte jetzt ohne Warten entstehen, samt allem, was ihr Auftrag braucht? Holt sonst nach, was fehlt. */
-export const chartReady = (spec: MapSpec): boolean => { const told = !spec.quest || !!moments.fetch(), lively = spec.regionId === 'hub' || !!spec.scene || !!laterEvents.fetch(), shaped = !!outlines.fetch(), /* Zeichen sind Zierde: Bleiben sie aus, vertritt sie der Bauplan */ drawn = !!gearShapes.fetch() || gearShapes.failed; return (charts.has(spec) || canMake() || !!mapMaker.fetch()) && told && lively && shaped && drawn; };
+export const chartReady = (spec: MapSpec): boolean => { const told = (!spec.quest && spec.regionId !== 'morningland' /* Ereignisse, Schlussszene und Schlussfilm gehören auch zur freien Expedition */) || !!moments.fetch(), lively = spec.regionId === 'hub' || !!spec.scene || !!laterEvents.fetch(), shaped = !!outlines.fetch(), peopled = !!folk.fetch(), /* Zeichen sind Zierde: Bleiben sie aus, vertritt sie der Bauplan */ drawn = !!gearShapes.fetch() || gearShapes.failed; return (charts.has(spec) || canMake() || !!mapMaker.fetch()) && told && lively && shaped && peopled && drawn; };
 /** Dasselbe als Versprechen, für den Beitritt zu einer Gruppe; `null`, wenn nichts zu warten ist */
 export function chartSoon(spec: MapSpec): Promise<void> | null {
   if (chartReady(spec)) return null; charts.want(spec);

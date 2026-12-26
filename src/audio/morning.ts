@@ -10,7 +10,7 @@ export const MORNING_FX: Record<string, Fx> = {
   cloth_torn: ['ge_strap', 5, 0.1, 0.75], shutter_open: ['lever', 1, 0.15, 0.85], cover_closed: ['cloak_land', 5, 0.3, 0.7], laid_to_rest: ['soul_release', -7, 0.4, 0.85],
   // Gegner
   cloth_slam: ['cloak_land', 5, 0.15, 0.85], veil_torn: ['ge_strap', 6, 0.15, 0.9], shutter_slam: ['fg_slab', -3, 0.15, 1.25], shutter_lowered: ['harvest_wood', -1, 0.3, 0.75], moth_flutter: ['mt_cloth', 3, 0.2, 1.4], house_bell: ['pd_chime', 1, 0.3, 1.2],
-  scarecrow_wakes: ['harvest_wood', 4, 0.5, 0.6], straw_slam: ['slam', -1, 0.12, 0.85],
+  scarecrow_wakes: ['harvest_wood', 4, 0.5, 0.6], straw_slam: ['slam', -1, 0.12, 0.85], impact_crow: ['swing_light', 0, 0.12, 1.5],
   // Mechthild
   cloth_flap: ['swing_big', 1, 0.2, 0.6], weave_frays: ['ge_strap', 2, 0.6, 1.25],
   // Albrecht

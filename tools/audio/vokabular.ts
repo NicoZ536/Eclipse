@@ -13,6 +13,7 @@ import { FORGE, UI_SOUND, USE_SOUND, gateSound } from '../../src/audio/worldCues
 import { CHAPTERS, questsOf } from '../../src/data/chapters';
 import { QuestKinds } from '../../src/sim/world/quests';
 import { BOSS_IDS, MINI_BOSS_IDS, MIDBOSS_IDS } from '../../src/contracts/ids';
+import '../../src/film/morning';
 import { SCRIPTS } from '../../src/film/script';
 import type { SimEvent } from '../../src/contracts/sim';
 import { Abilities, Boons, Effects, Enemies, Statuses, Summons, Synergies, Talents } from '../../src/sim/registry';
@@ -221,6 +222,9 @@ const QUEST_PLAYS: Record<string, (play: Play) => void> = {
   dark: (play) => {
     const rift = (state = 0) => thing(4, { n: 0, look: 'rift' }, { state }); play('Riss summt', 'Dunkle Stunde', (x) => { x.state.interactables = [rift()]; x.frame(2); }); play('Riss reißt auf', 'Dunkle Stunde', (x) => { x.state.interactables = [rift()]; x.frame(); x.clear(); x.emit(fx('eclipse_burst', 5, 'shadow')); }); play('Riss schließt sich', 'Dunkle Stunde', (x) => { x.state.interactables = [rift(1)]; x.frame(); x.clear(); x.emit(fx('seal_break', 6, 'arcane')); });
     play('Gefahr steigt', 'Dunkle Stunde', (x, q) => { q.danger = 2; x.frame(); });
+  },
+  dawn: (play) => {
+    play('Tuch fliegt über die Laterne', 'Morgenzug', (x) => x.emit(fx('cover_closed', 3, 'shadow'))); play('Tuch weggerissen', 'Morgenzug', (x) => x.emit(fx('cloth_torn', 4, 'fire')));
   },
   sled: (play) => {
     const sled = () => thing(4, { n: -1, look: 'sled', sled: true }); play('Seil nehmen', 'Schlittenzug', (x) => { x.state.interactables = [sled()]; x.frame(); x.emit(use(4)); }); play('Schlitten ziehen', 'Schlittenzug', (x, q) => { q.carrier = 1; x.me.vx = 3; x.frame(60); });

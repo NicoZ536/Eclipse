@@ -179,6 +179,16 @@ export const LAYOUTS: Record<Exclude<RegionId, 'hub' | /** eigener Kartenbau, si
       },
       links: 'S-A A-C C-D D-F F-R R-X A-H H-M M-J J-O O-X M-R A~B B~C D~E E~F F~G G~H G~R A~I I~J J~N N~O O~P P~X I?Q',
     },
+    {
+      // Nur für Aufträge: von Norden hinunter in den Talgrund, durch die Dörfer und am Ententeich vorbei wieder hinauf zum Park
+      name: 'Talgrund', w: 208, h: 206, east: true, quest: true,
+      nodes: {
+        S: ['start', 24, 28, 10], A: ['fight', 62, 40, 12], B: ['side', 28, 76, 8.5], C: ['fight', 66, 90, 12], D: ['side', 24, 122, 8.5], F: ['key', 62, 140, 13],
+        G: ['side', 28, 180, 8.5], H: ['fight', 104, 124, 12], I: ['camp', 104, 164, 9], J: ['fight', 142, 178, 12], K: ['key', 178, 150, 13], L: ['fight', 146, 134, 12], O: ['side', 184, 186, 8.5],
+        M: ['fight', 178, 104, 12], N: ['fight', 140, 88, 12], P: ['side', 104, 74, 8.5], X: ['boss', 172, 48, 17], Q: ['secret', 112, 22, 6.5],
+      },
+      links: 'S-A A-C C-F F-H H-L L-N N-X H-I I-J J-K K-M M-X S~B B~C C~D D~F F~G L~K J~O O~K C~P P~N P~H M~N A?Q',
+    },
   ],
   undercity: [
     {

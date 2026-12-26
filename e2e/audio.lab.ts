@@ -10,6 +10,7 @@ import { CLOSE, CLOSE_TRIM, LIMIT, Mixer, REST } from '../src/audio/mixer';
 import { Loops } from '../src/audio/loops';
 import { LOUDNESS, trimOf } from '../src/audio/music';
 import { FilmSound } from '../src/audio/film';
+import '../src/film/morning';
 import { SCRIPTS } from '../src/film/script';
 import type { FilmId } from '../src/contracts/film';
 import { Hits } from '../src/audio/hits';

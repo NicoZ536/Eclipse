@@ -1,4 +1,5 @@
 /** Helfer von `props.ts`: erzeugt die Karte, baut ihre Requisiten und verschickt sie in Paketen. */
+import '../data/events/morning'; // samt denen, die der Titel nicht lädt
 import '../data/events'; // wie im Kartenhelfer: sonst fehlen die Modelle der Ereignisse und entstehen erst beim Betreten
 import '../data/quests'; // Aufträge setzen ihre Ziele beim Bau der Karte
 import { buildPropsOf } from '../render/environment/propsOf';

@@ -20,7 +20,7 @@ export const IMPORTED: ImportedTable = {
     frost_weaver: 'frost_weaver', glacier: 'glacier', glass_beetle: 'glass_beetle', guardian: 'guardian', high_priest: 'high_priest', hollow_stag: 'hollow_stag',
     house_steward: 'house_steward', ice_hound: 'ice_hound', kiln_warden: 'kiln_warden', lamp_moth: 'lamp_moth', light_keeper: 'light_keeper',
     lodge_warden: 'lodge_warden', lost: 'lost', lure_fisher: 'lure_fisher', mill_warden: 'mill_warden', mirror_bearer: 'mirror_bearer',
-    mirror_image: 'drowned_oracle', mist_witch: 'mist_witch', net_master: 'net_master', night_moth: 'night_moth', npc_arnulf: 'npc_arnulf',
+    mirror_image: 'drowned_oracle', mist_witch: 'mist_witch', net_master: 'net_master', night_moth: 'night_moth', npc_albrecht: 'house_steward', npc_arnulf: 'npc_arnulf',
     npc_brannoc: 'npc_brannoc', npc_corvin: 'npc_corvin', npc_frauke: 'npc_frauke', npc_greta: 'npc_greta', npc_guest_archive: 'npc_guest_archive',
     npc_guest_bath: 'npc_guest_bath', npc_guest_belfry: 'npc_guest_belfry', npc_guest_boathouse: 'npc_guest_boathouse', npc_guest_chainforge: 'npc_guest_chainforge',
     npc_guest_kiln: 'npc_guest_kiln', npc_guest_lodge: 'npc_guest_lodge', npc_guest_mill: 'npc_guest_mill', npc_guest_shepherd: 'npc_guest_shepherd',

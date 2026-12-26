@@ -16,8 +16,7 @@ import '../data/regions';
 import '../data/legendaries';
 import '../data/events';
 import '../data/quests';
-import '../data/npcs';
-// Höhepunkte der Aufträge (data/quests/moments) fehlen hier: Die gebaute Seite holt sie mit der ersten Auftragskarte (app/charts), der Spielserver bindet sie selbst ein, beim Entwickeln und in Tests tut es tools/bau.ts
+// Höhepunkte der Aufträge (data/quests/moments) und Gespräche der Bewohner (data/npcs) fehlen hier: Die gebaute Seite holt sie mit der ersten Karte, die sie braucht (app/charts), der Spielserver bindet sie selbst ein, beim Entwickeln und in Tests tut es tools/bau.ts
 import '../data/prolog/foes';
 import './world/prolog/things';
 import { generateItem, rank } from '../data/items';

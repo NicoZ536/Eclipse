@@ -2,6 +2,7 @@ import type { LevelMap, MapSpec, PlayerSetup, SimEvent } from '../../src/contrac
 import type { CompanionId } from '../../src/contracts/ids';
 import { World } from '../../src/sim/World';
 import '../../src/sim/world/generator'; // Karten baut der Server selbst
+import '../../src/data/npcs'; // Gespräche der Bewohner, siehe sim/content
 import '../../src/data/quests/moments'; // Höhepunkte der Aufträge, siehe sim/content
 import { HostLink, personal } from '../../src/net/HostLink';
 import { SNAP_EVERY, Writer } from '../../src/net/protocol';
