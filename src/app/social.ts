@@ -65,7 +65,7 @@ export class Social implements SocialApi {
   hear(m: SocialServerMsg) {
     switch (m.t) {
       case 'social': this.truth = m.state; this.guesses = this.guesses.filter((g) => alters(g, m.state)); this.derive(); break; // was der Server schon weiß, muss niemand mehr vorwegnehmen
-      case 'party': { const was = this.crew?.id; this.crew = m.party; if (!m.party?.members.some((x) => x.joining)) this.callers = []; if (m.party?.id !== was) { this.log.delete('party'); this.unseen.party = 0; } if (this.joinWish && (this.joinWish.v === !!m.party?.members.find((x) => x.id === m.party!.you)?.joining || !m.party?.run)) this.joinWish = null; this.derive(); break; }
+      case 'party': { const was = this.crew?.id; this.crew = m.party; if (!m.party?.members.some((x) => x.joining)) this.callers = []; if (m.party?.id !== was) { this.log.delete('party'); this.unseen.party = 0; } const me = m.party?.members.find((x) => x.id === m.party!.you); if (this.joinWish && (me?.inRun /* bei Ruhe steht man sofort in der Welt, ohne je gewartet zu haben */ || this.joinWish.v === !!me?.joining || !m.party?.run)) this.joinWish = null; this.derive(); break; }
       case 'invited': this.reckon(m.invite.until, SOCIAL.inviteTtl); if (this.invites.some((i) => i.id === m.invite.id)) this.invites = this.invites.map((i) => (i.id === m.invite.id ? m.invite : i)); else { this.invites = [...this.invites, m.invite]; this.emit('invite', m.invite); } break;
       case 'invite.gone': this.invites = without(this.invites, m.id); break;
       case 'invite.link': this.link?.done(m.url); return;
@@ -139,7 +139,7 @@ export class Social implements SocialApi {
   }
   /** Der eigene Aufbruch ist abgesagt oder geht allein weiter */
   dropCrew() { if (this.muster?.phase === 'ask' && this.muster.by === this.crew?.you) this.muster = null; }
-  joinRun(v: boolean) { const wish = (w: typeof this.joinWish) => { this.joinWish = w; this.derive(); this.changed(); }, go = () => { wish(this.ask({ t: 'join', v }) ? { v, until: Date.now() + TRUST } : null); }; if (!v) go(); else if (this.h.follow('run', go)) wish({ v, until: Date.now() + 2 * TRUST }); }
+  joinRun(v: boolean) { if (v && this.me?.inRun) return; /* steht schon darin: Ein verspäteter Tipp darf ihn nicht hinauswerfen */ const wish = (w: typeof this.joinWish) => { this.joinWish = w; this.derive(); this.changed(); }, go = () => { wish(this.ask({ t: 'join', v }) ? { v, until: Date.now() + TRUST } : null); }; if (!v) go(); else if (this.h.follow('run', go)) wish({ v, until: Date.now() + 2 * TRUST }); }
 
   // ------------------------------------------------------------ Chat
   private key(ch: ChatChannel, peer?: string) { return ch === 'friend' ? `friend:${peer ?? ''}` : ch; }
