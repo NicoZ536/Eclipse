@@ -7,7 +7,7 @@ import { nbsp, num, short } from '../core/format';
 import { btn, slider } from '../core/widgets';
 import { engraved, icon } from '../icons/icon';
 import { leanAmount } from './buildings/altar';
-import { actBar, knownResources, pips } from './buildings/shared';
+import { actBar, knownResources, pips, toWorks } from './buildings/shared';
 import { chapelBack, chapelFront, offering, rose, type Pane } from './stations/art/chapel';
 import { plateImg } from './stations/art/etch';
 import { beforeAfter, sheetHead, stationView, type Sheet, type StageView } from './stations/stage';
@@ -24,9 +24,9 @@ export function sanctuaryPanel(ui: Ui, arg?: string): View {
   const window_ = () => {
     const list = all(), outer = list.filter((e) => !e.def.group), inner = list.filter((e) => e.def.group), pane = (e: SanctuaryEntry): Pane => ({ id: e.def.id, color: color(e), rank: e.rank, max: e.def.maxRank }), plan = rose(outer.map(pane), inner.map(pane)), lit = list.filter((e) => e.rank).length;
     const light = (e: SanctuaryEntry) => { const s = plan.at[e.def.id]!, shut = !!e.blocked && !done(e); return h('button.rose-light', { type: 'button', 'data-pick': e.def.id, 'data-fk': e.def.id, 'aria-pressed': 'false', style: `left:${s.x.toFixed(2)}%;top:${s.y.toFixed(2)}%;--g:${color(e)}`, class: [e.def.group ? 'vow' : '', e.rank ? 'lit' : '', done(e) ? 'full' : '', shut ? 'shut' : '', ripe(e) ? 'ripe' : ''].join(' '), 'aria-label': `${e.def.name}, Rang ${e.rank} von ${e.def.maxRank}${shut ? ', ' + e.blocked : ''}`, onclick: () => { ui.click(); view.pick(e.def.id); } },
-      h('span.rose-sign', engraved(sign(e)), shut ? h('i.rose-lock', icon('lock')) : null), h('b', e.def.group ? 'Gelübde' : e.def.name), h('small', e.def.group ? (e.rank ? 'gilt' : e.def.name.replace(/^Gelübde /, '')) : `${e.rank} / ${e.def.maxRank}`)); };
+      h('span.rose-sign', engraved(sign(e)), shut ? h('i.rose-lock', icon('lock')) : null), h('b', e.def.group ? 'Gelübde' : e.def.name), e.def.group || e.rank ? h('small', e.def.group ? (e.rank ? 'gilt' : e.def.name.replace(/^Gelübde /, '')) : `${e.rank} / ${e.def.maxRank}`) : null); };
     const glass = h('div.rose-glass', { html: plan.svg }); glass.addEventListener('click', (e) => { const id = (e.target as Element).closest<SVGElement>('[data-pane]')?.dataset.pane; if (id) { ui.click(); view.pick(id); } }); if (flare) { glass.querySelector(`[data-pane="${flare}"]`)?.classList.add('flare'); flare = ''; }
-    return { cls: 'altar', list: h('div.rose-room', h('div.rose', glass, outer.map(light), inner.map(light))), foot: ui.phone && !ui.portrait ? null : h('p.rose-note', lit ? `${lit} von ${list.length} Lichtern brennen.` : 'Noch brennt kein Licht.', ' Jedes stärkt dich dauerhaft.') };
+    return { cls: 'altar', list: h('div.rose-room', h('div.rose', glass, outer.map(light), inner.map(light))), foot: ui.phone && !ui.portrait ? null : h('p.rose-note', 'Jedes Licht stärkt dich für immer.', lit ? ` ${lit} von ${list.length} brennen.` : '') };
   };
   const light = (id: string | null): Sheet | null => {
     const e = all().find((x) => x.def.id === id); if (!e) return null; const vow = !!e.def.group, bond = vow && !e.rank ? all().find((x) => x.def.group && x.rank && x !== e) : undefined, max = done(e);
@@ -37,7 +37,7 @@ export function sanctuaryPanel(ui: Ui, arg?: string): View {
     };
     return { key: 'al-' + e.def.id, head: sheetHead(h('span.rose-orb', { class: vow ? 'vow' : '', style: `--g:${color(e)}` }, engraved(sign(e))), e.def.name, vow ? 'Es gilt immer nur ein Gelübde.' : null, vow ? null : pips(e.rank, e.def.maxRank, 'big')),
       brief: [max ? beforeAfter(nbsp(e.current ?? ''), null, [vow ? 'Gilt gerade' : 'Höchster Rang', '']) : beforeAfter(nbsp(e.current ?? 'Noch keine Wirkung.'), nbsp(e.next ?? ''), ['Jetzt', vow ? 'Mit diesem Gelübde' : `Mit Rang ${e.rank + 1}`]), h('p.bl-note', bond ? [icon('warn'), `„${bond.def.name}“ gilt dann nicht mehr. Du bekommst dafür nichts zurück.`] : 'Gilt für alle Wanderer dieses Spielstands und bleibt für immer.')],
-      foot: actBar(ui, { label: max ? 'Vollendet' : vow ? 'Schwören' : e.rank ? 'Verstärken' : 'Entzünden', icon: 'sanctuary', cost: e.cost, block: max ? null : e.blocked, settled: max, note: max ? (vow ? 'Dieses Gelübde gilt schon.' : 'Heller kann dieses Licht nicht brennen.') : null, run: () => void swear() }) };
+      foot: actBar(ui, { label: max ? 'Vollendet' : vow ? 'Schwören' : 'Verstärken', icon: 'sanctuary', cost: e.cost, block: max ? null : e.blocked, way: toWorks(ui, e.blocked, () => view), settled: max, note: max ? (vow ? 'Dieses Gelübde gilt schon.' : 'Heller kann dieses Licht nicht brennen.') : null, run: () => void swear() }) };
   };
 
   // ---- Tausch
@@ -57,8 +57,8 @@ export function sanctuaryPanel(ui: Ui, arg?: string): View {
     return { key: 'ex', fixed: true, head: picture, brief: [sums, bar, note], foot: h('footer.bl-act.alms-act', h('div.alms-jumps', jump('¼', 0.25), jump('½', 0.5), jump('Alles', 1)), act) };
   };
   const view: StageView = stationView(ui, 'sanctuary', [
-    { id: 'altar', label: 'Seelenlichter', short: 'Lichter', icon: 'sanctuary', draw: window_, sheet: light, first: () => (all().find(ripe) ?? all()[0])?.def.id ?? null, badge: () => all().filter((e) => !e.def.group && ripe(e)).length },
-    { id: 'barter', label: 'Tausch', icon: 'swap', draw: stock, sheet: altar },
-  ], { start: arg, back: () => plateImg('chapel-back', chapelBack), front: () => plateImg('chapel-front', chapelFront, 'front') });
+    { id: 'altar', label: 'Seelenlichter', short: 'Lichter', icon: 'sanctuary', eager: true, hint: 'Tippe auf ein Licht, dann siehst du, was es bringt.', choice: () => { const e = all().find((x) => !x.def.group && ripe(x)); return { label: 'Dauerhaft stärken', text: 'Entzünde Lichter, die dich in jedem Kampf stärken.', good: !!e, note: e ? `${e.def.name}: ${(e.next ?? '').replace(/\.$/, '')}` : null }; }, draw: window_, sheet: light, first: () => (all().find(ripe) ?? all()[0])?.def.id ?? null, badge: () => all().filter((e) => !e.def.group && ripe(e)).length },
+    { id: 'barter', label: 'Vorräte tauschen', icon: 'swap', choice: () => ({ label: 'Vorräte tauschen', text: 'Gib, was du zu viel hast, für das, was dir fehlt.' }), draw: stock, sheet: altar },
+  ], { start: arg, purpose: 'Hier wirst du für immer stärker.', back: () => plateImg('chapel-back', chapelBack), front: () => plateImg('chapel-front', chapelFront, 'front') });
   return view;
 }
