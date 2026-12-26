@@ -26,7 +26,7 @@ export function rimeWalker(detail: number): FigureModel {
   const sk = chainSkin(rig, cn) as (x: number, y: number, z: number, u: number, v: number) => (string | number)[];
   icicles(s, FROST.ice, (t) => hem.fn(t, 0.87), 9, 0.24, 0.026, (t: number): Skin => () => sk(0, 0, 0, t, 0.95), [0, -0.96, -0.28], 1); // Zapfen am Saum
   s.tube([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => { const a = (i / 8) * 2 * PI; return [Math.sin(a) * 0.19, H + 0.06 + 0.012 * Math.sin(a * 2), Math.cos(a) * 0.17] as V3; }), 0.02, ROPE, { skin: ['hips', 'spine'], seg: 4, steps: 8, caps: false });
-  legs(s); mantle(s, sh); arms(s); face(s); pack(s, sh); scarf(s, sh);
+  legs(s); mantle(s, sh); arms(s); face(s); s.keep(() => pack(s, sh)); scarf(s, sh);
   const xs = rig.id('x_scarf');
   return {
     key: 'rime_walker', geometry: s.finish(), rig, style: 'claw', height: 1.6, bound: 1.7, size: 1.02, dissolve: '#a9d8f0', tip: [0, -0.62, 0], opts: { toeOut: 0.22, wide: 0.04 }, gait: { swing: 0.25, swingR: 0.35, lean: 0.9, sway: 1.4, stride: 0.8, bob: 1.1 },
@@ -76,12 +76,12 @@ function arms(s: Sculpt) {
   s.both((sd) => armFrame(s, () => s.loft([{ p: [-0.05, 0.03, 0], r: 0.05 }, { p: [0, -0.02, 0], r: [0.078, 0.084] }, { p: [0, -U * 0.6, 0], r: [0.066, 0.07] }, { p: [0, -U * 1.02, 0], r: [0.058, 0.06] }, ...(sd > 0 ? [{ p: [0, -U - L * 0.5, 0] as V3, r: [0.062, 0.068] as [number, number] }, { p: [0, -U - L * 0.86, 0] as V3, r: [0.078, 0.09] as [number, number] }] : [])], COAT, { skin: ['shL', 'armL', 'foreL'], seg: 7, crease: 60, caps: 'start', hatch: 0.1 })));
   foreFrame(s, () => icicles(s, FROST.ice, (t) => [0.01, -L * 0.84, lerp(-0.08, 0.06, t)], 3, 0.13, 0.02, 'foreL', [0.4, -0.75, -0.5], 0.4)); hand(s, HIDE, { k: 1.1, fat: 1.3, open: true });
   // Rechts: der Unterarm steckt in einem gewachsenen Eiskeil, seitlich brechen Nebensplitter aus
-  s.right(() => foreFrame(s, () => {
+  s.keep(() => s.right(() => foreFrame(s, () => {
     const o = { skin: 'foreL', seg: 6, crease: 9, hatch: 0.1 } as const, w: [number, number, number, number, number][] = [[0.07, 0.05, 0.06, 0, 0], [-0.02, 0.085, 0.1, 0, 0.005], [-0.24, 0.092, 0.15, 0.006, 0.02], [-0.5, 0.066, 0.115, -0.004, 0.012], [-0.74, 0.036, 0.066, -0.01, 0], [-0.92, 0.003, 0.004, -0.016, -0.03]];
     s.loft(w.map(([y, a, b, x, z], i) => ({ p: [x, y, z] as V3, r: [a, b] as [number, number], f: (q: number) => 1 + 0.13 * Math.cos(q * 2 + i * 1.3) })), FROST.ice, o);
     for (const [a, b, r, p] of [[[0.05, -0.02, -0.05], [0.19, 0.24, -0.16], 0.055, FROST.deep], [[0.02, -0.1, 0.09], [0.1, 0.12, 0.27], 0.045, FROST.ice], [[-0.03, -0.24, -0.11], [-0.03, -0.5, -0.25], 0.045, FROST.deep], [[0.04, -0.3, 0.1], [0.08, -0.62, 0.2], 0.04, FROST.deep]] as [V3, V3, number, Paint][]) shard(s, p, a, b, r, 'foreL');
     rift(s, (u, v) => { const a = lerp(-1.1, 1.1, u), r = lerp(0.1, 0.07, v); return [Math.cos(a) * r, lerp(-0.02, -0.66, v), Math.sin(a) * r * 1.5]; }, [[0.5, 0.02], [0.42, 0.24], [0.56, 0.46], [0.46, 0.7], [0.52, 0.98]], 0.022, FROST.glow, { skin: 'foreL', from: [0, -0.3, 0], lift: 0.012 });
-  }));
+  })));
 }
 /** Verreiftes Gesicht: bleiche, eingefallene Maske, tiefe Höhlen mit eisblauem Punkt, Bart aus Zapfen, darüber eine Pelzkappe mit Schnee */
 function face(s: Sculpt) {

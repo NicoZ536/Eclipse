@@ -1,0 +1,20 @@
+{
+  "kind": "figure",
+  "id": "tomb_guard",
+  "facing": "+x",
+  "height": 2.15,
+  "without": ["wpn*", "cape*", "x_*"],
+  "shape": {"head": {"scale": 1.1, "tilt": 14}},
+  "triangles": [7000, 3600, 2000],
+  "areas": [
+    {"color": "#3dcec7", "within": 0.12, "paint": "#6ff0dc", "glow": 0.9},
+    {"color": "#c19537", "within": 0.09, "paint": "#ecc35c", "metal": 0.5},
+    {"color": "#91734e", "within": 0.05, "paint": "#cbae7e", "stipple": true},
+    {"color": "#a18251", "within": 0.05, "paint": "#d8bc8a", "stipple": true},
+    {"color": "#735d42", "within": 0.05, "paint": "#a98e68", "stipple": true},
+    {"color": "#4c7565", "within": 0.08, "paint": "#5c9a94"},
+    {"color": "#304542", "within": 0.06, "paint": "#44707a"},
+    {"color": "#483531", "within": 0.06, "paint": "#7a6250"},
+    {"color": "#1e1810", "within": 0.05, "paint": "#3e342c"}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "figure",
+  "id": "mirror_bearer",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "rock*", "x_*"],
+  "shape": {"head": {"scale": 1.2, "tilt": 14}},
+  "areas": [
+    {"color": "#23eebb", "within": 0.12, "paint": "#6ff0dc", "glow": 0.9},
+    {"color": "#25b393", "within": 0.09, "paint": "#58c8b8", "glow": 0.9},
+    {"color": "#e9e6bc", "within": 0.08, "paint": "#fbf2dc"},
+    {"color": "#aeb596", "within": 0.05, "paint": "#e2d8bc"},
+    {"color": "#c79726", "within": 0.08, "paint": "#ecc35c", "metal": 0.5},
+    {"color": "#986f20", "within": 0.06, "paint": "#c49a4a", "metal": 0.5},
+    {"color": "#e5bf71", "within": 0.07, "paint": "#f0d49c"},
+    {"color": "#173e44", "within": 0.07, "paint": "#4c8288"},
+    {"color": "#42513c", "within": 0.05, "paint": "#7a8a72"},
+    {"color": "#452615", "within": 0.06, "paint": "#8a644c"},
+    {"color": "#22221b", "within": 0.05, "paint": "#4c4038"}
+  ]
+}

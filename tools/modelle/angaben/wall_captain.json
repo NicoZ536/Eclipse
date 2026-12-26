@@ -1,0 +1,19 @@
+{
+  "kind": "figure",
+  "id": "wall_captain",
+  "facing": "+x",
+  "without": ["wpn*", "cape*"],
+  "shape": {"head": {"scale": 1.1, "tilt": 10}},
+  "triangles": [7000, 3600, 2000],
+  "areas": [
+    {"color": "#9f0cda", "within": 0.1, "paint": "#c9a2ff", "glow": 0.9},
+    {"color": "#e4a721", "within": 0.09, "paint": "#eec25e", "metal": 0.5},
+    {"color": "#a88448", "within": 0.06, "paint": "#cfa95a", "metal": 0.5},
+    {"color": "#0e0d7d", "within": 0.11, "paint": "#6673b4"},
+    {"color": "#2b225f", "within": 0.07, "paint": "#525c96"},
+    {"color": "#a29d93", "within": 0.07, "paint": "#c9c8d2", "metal": 0.5},
+    {"color": "#878177", "within": 0.05, "paint": "#aeabb8", "metal": 0.5},
+    {"color": "#64524e", "within": 0.05, "paint": "#8a8798", "metal": 0.5},
+    {"color": "#2c2020", "within": 0.06, "paint": "#4a4658"}
+  ]
+}

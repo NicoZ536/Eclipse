@@ -1,0 +1,26 @@
+{
+  "kind": "figure",
+  "id": "archive_warden",
+  "facing": "+x",
+  "height": 2.35,
+  "without": ["wpn*", "cape*", "robe*", "stola*", "x_*"],
+  "triangles": [7000, 3600, 2000],
+  "drop": [[[-0.3, 1.8, -1], [0.3, 2.6, 1]], [[0.25, 1.76, -1], [1, 2.6, 1]], [[-1, 1.76, -1], [-0.25, 2.6, 1]]],
+  "areas": [
+    {"color": "#e5c03d", "within": 0.09, "paint": "#ffd870", "glow": 0.9},
+    {"color": "#a5822f", "within": 0.06, "paint": "#e0a848", "glow": 0.9},
+    {"color": "#f5e6b7", "within": 0.08, "paint": "#fbf2dc"},
+    {"color": "#c6baa0", "within": 0.06, "paint": "#e0d6c0"},
+    {"color": "#946a2a", "within": 0.05, "paint": "#c89c4c", "metal": 0.5},
+    {"color": "#897e81", "within": 0.05, "paint": "#a8abba", "metal": 0.5},
+    {"color": "#515051", "within": 0.05, "paint": "#80859c", "metal": 0.5},
+    {"color": "#434247", "within": 0.05, "paint": "#727890", "metal": 0.5},
+    {"color": "#5a4a7e", "within": 0.06, "paint": "#7c80aa"},
+    {"color": "#2b1952", "within": 0.06, "paint": "#50547c"},
+    {"color": "#1e0537", "within": 0.06, "paint": "#464a70"},
+    {"color": "#0b0b0f", "within": 0.04, "paint": "#33364a"},
+    {"color": "#2c1a33", "within": 0.06, "paint": "#4a4e74"},
+    {"color": "#3a285f", "within": 0.06, "paint": "#5c608a"},
+    {"color": "#200f43", "within": 0.06, "paint": "#464a70"}
+  ]
+}

@@ -35,10 +35,21 @@ export function align(P: Float64Array, s: Settings, t: Template, along?: Float64
   if (center !== 'none' || s.height) { const b = boxOf(P), k = (s.height ?? old.max[1] - floor) / (b.max[1] - b.min[1]); map((p) => [p[0] * k, p[1] * k, p[2] * k]); }
   if (center !== 'none') {
     const b = boxOf(P); let from = [(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2], to = [(old.min[0] + old.max[0]) / 2, floor, (old.min[2] + old.max[2]) / 2];
-    if (center === 'feet' && figure) { from = [...feet(P, b.min[1], b.max[1]), 0]; from = [from[0]!, b.min[1], from[1]!]; const o = t.geometry.getAttribute('position').array, f = feet(o, 0, old.max[1]); to = [f[0], 0, f[1]]; }
+    if (center === 'feet' && figure) { from = [...feet(P, b.min[1], b.max[1]), 0]; from = [from[0]!, b.min[1], from[1]!]; const f = feet(standing(figure), 0, old.max[1]); to = [f[0], 0, f[1]]; }
     map((p) => [p[0] - from[0]! + to[0]!, p[1] - from[1]! + to[1]!, p[2] - from[2]! + to[2]!]);
   }
   const [ox, oy, oz] = s.offset ?? [0, 0, 0]; map((p) => [p[0] + ox, p[1] + oy, p[2] + oz]);
+}
+/** Punkte des bisherigen Modells, auf denen es steht: Bei Zweibeinern zählt nicht, was an Oberkörper, Armen oder Waffe hängt, auch wenn es den Boden berührt. */
+function standing({ geometry, rig }: NonNullable<Template['figure']>): ArrayLike<number> {
+  const P = geometry.getAttribute('position').array, chest = rig.names.indexOf('chest'), bones = geometry.getAttribute('skinIndex').array, weights = geometry.getAttribute('skinWeight').array;
+  if (chest < 0 || !rig.names.includes('armL')) return P;
+  const above = rig.names.map((_, i) => { let b = i; while (b >= 0 && b !== chest) b = rig.parent[b]!; return b === chest; }), own: number[] = [];
+  for (let v = 0; v < P.length / 3; v++) {
+    let main = 0; for (let k = 1; k < 4; k++) if (weights[v * 4 + k]! > weights[v * 4 + main]!) main = k;
+    if (!above[bones[v * 4 + main]!]) own.push(P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!);
+  }
+  return own;
 }
 /** Mitte des Kastens um alles, was im untersten Zwanzigstel steht */
 function feet(P: ArrayLike<number>, low: number, high: number): [number, number] {
@@ -80,6 +91,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
       bound = bind(mesh, rig, posed, boneRules(mesh, painted, s, bones, partsAt(pose.joints)).allowed, cell); toRest(mesh.P, bound, pose.joints);
     }
   }
+  if (figure && bound && figure.rig.kind !== 'quad') unstick(mesh, painted, bound, figure.rig);
   if (s.shape) { if (!figure || !bound) throw new Error('`shape` gibt es nur für Figuren'); reshape(mesh.P, bound, figure.rig, fit, s.shape); }
   // Kopf und Gesicht vertragen weniger Vereinfachung als der übrige Körper
   const head = figure && bound ? new Set(figure.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' ? [i] : []))) : null, weights = bound, fine = (v: number) => (head && weights && head.has(weights.index[v * 4]!) ? HEAD_DETAIL : 0);
@@ -97,6 +109,17 @@ const hex = (c: readonly number[]) => '#' + c.map((x) => Math.round(255 * (x <= 
 /** Nur die Dreiecke `keep` der Vorlage */
 function pickFaces(s: Soup, keep: Uint32Array): Soup {
   return { ...s, position: pickCorners(s.position, keep, 3), uv: pickCorners(s.uv, keep, 2), tone: pickCorners(s.tone, keep, 3), material: Uint16Array.from(keep, (f) => s.material[f]!), ...(s.skin ? { skin: { index: pickCorners(s.skin.index, keep, SLOTS), weight: pickCorners(s.skin.weight, keep, SLOTS) } } : {}) };
+}
+/**
+ * In der Vorlage klebt manchmal eine Hand am Rock oder am Gürtel. Bewegt sich der Arm, zögen sich dort lange Fäden: Flächen, die an Unterarm und Becken zugleich hängen, fallen weg.
+ */
+export function unstick(mesh: Mesh, painted: Pick<Painted, 'label'>, w: Weights, rig: Rig): void {
+  const set = (...names: string[]) => new Set(names.filter((n) => rig.has(n)).map((n) => rig.id(n))), low = set('hips', 'legL', 'legR', 'shinL', 'shinR'), arms = [set('foreL', 'handL'), set('foreR', 'handR')];
+  const share = (f: number, bones: Set<number>) => { let sum = 0; for (let c = 0; c < 3; c++) for (let k = 0; k < 4; k++) { const at = mesh.T[f * 3 + c]! * 4 + k; if (bones.has(w.index[at]!)) sum += w.weight[at]!; } return sum / 3; };
+  const { T } = mesh, { label } = painted, faces = Uint32Array.from(label.keys()).filter((f) => !(share(f, low) > 0.2 && arms.some((arm) => share(f, arm) > 0.2)));
+  if (faces.length === label.length) return;
+  mesh.T = Uint32Array.from({ length: faces.length * 3 }, (_, i) => T[faces[(i / 3) | 0]! * 3 + (i % 3)]!);
+  painted.label = Uint16Array.from(faces, (f) => label[f]!);
 }
 /** Vorlage ohne die Dreiecke, deren Mitte in einem der Kästen liegt */
 function trimmed(s: Soup, boxes: readonly [Vec3, Vec3][]): Soup {

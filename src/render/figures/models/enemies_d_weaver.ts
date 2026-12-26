@@ -79,22 +79,26 @@ export function frostWeaver(detail: number): FigureModel {
   icicle(s, [-0.1, mc[1] + 0.1, mc[2] - 0.08], [0.27, mc[1] + 0.34, mc[2] - 0.17], 0.013, ice, 'head', 1.6); icicle(s, [0.1, mc[1] + 0.14, mc[2] - 0.12], [-0.2, mc[1] + 0.31, mc[2] - 0.15], 0.012, iceD, 'head', 1.6);
 
   // Webrahmen: zwei ungleiche Pfosten, Querholz mit stehenden und hängenden Zapfen
-  const fk: Skin = 'x_rahmen', bar = (t: number): V3 => curve([[TL[0] + 0.16, TL[1] - 0.05, TL[2]], TL, [0.04, sh + 0.8, -0.43], TR, [TR[0] - 0.13, TR[1] - 0.09, TR[2]]], t), low = (t: number): V3 => [lerp(BL[0], BR[0], t), BL[1] - 0.03 * Math.sin(t * PI), BL[2] - 0.05 * Math.sin(t * PI)];
-  s.loft([0, 0.16, 0.36, 0.6, 0.82, 1].map((t, i) => ({ p: curve([BL, [0.4, sh + 0.22, -0.3], TL, [TL[0] + 0.07, TL[1] + 0.2, TL[2] - 0.03]], t), r: [0.034, 0.05, 0.04, 0.048, 0.034, 0.006][i]! })), iceD, { skin: fk, seg: 6, crease: 14, caps: true, hatch: 0 });
-  s.loft([0, 0.2, 0.45, 0.72, 1].map((t, i) => ({ p: curve([BR, [-0.37, sh + 0.18, -0.27], TR, [TR[0] - 0.03, TR[1] + 0.12, TR[2] - 0.02]], t), r: [0.03, 0.044, 0.036, 0.04, 0.006][i]! })), iceD, { skin: fk, seg: 6, crease: 14, caps: true, hatch: 0 });
-  s.loft([0, 0.1, 0.25, 0.42, 0.58, 0.75, 0.9, 1].map((t, i) => ({ p: bar(t), r: [0.006, 0.036, 0.052, 0.04, 0.052, 0.042, 0.03, 0.006][i]! })), ice, { skin: fk, seg: 6, crease: 14, caps: true, hatch: 0 });
-  s.tube([0, 0.33, 0.66, 1].map(low), 0.028, iceD, { skin: fk, seg: 5, steps: 3, crease: 14 });
-  for (const [t, l, x] of [[0.24, 0.2, 0.02], [0.36, 0.34, 0.03], [0.5, 0.24, 0], [0.62, 0.14, -0.02]] as const) { const q = bar(t); icicle(s, q, [q[0] + x * 2, q[1] + l, q[2] - 0.07], 0.036, ice, fk); }
-  for (const [t, l] of [[0.07, 0.34], [0.14, 0.2], [0.86, 0.17], [0.93, 0.27]] as const) { const q = bar(t); icicle(s, [q[0], q[1] + 0.01, q[2]], [q[0] + (q[0] > 0 ? 0.03 : -0.03), q[1] - l, q[2] - 0.01], 0.03, iceD, fk); }
-  // Kettfäden, links schon zu Reiftuch verwoben; davor dieselben Fäden als Licht
-  const web: Surf = (u, v) => { const a = bar(lerp(0.27, 0.73, u)), b = low(u), k = Math.sin(v * PI) * 0.03; return [lerp(a[0], b[0], v), lerp(a[1], b[1], v), lerp(a[2], b[2], v) - k]; };
-  s.cloth((u, v) => web(u * 0.7, lerp(0.05 + 0.3 * u ** 1.5, 1, v)), deep, { skin: fk, nu: 7, nv: 5, from: [0, sh + 0.3, 0.6], thick: 0.01, wear: 0, crease: 50, hatch: PI / 2, shade: (u, v) => 0.95 + 0.25 * Math.cos(u * 22) * Math.cos(v * 16) });
-  for (let i = 0; i < 6; i++) { const u = 0.06 + i * 0.176, a = web(u, 0.02), b = web(u, 0.98), m = web(u, 0.5); s.tube([a, m, b], 0.011, pale, { skin: fk, seg: 3, steps: 2, noOcc: true, line: false }); s.tube([a, m, b].map((q): V3 => [q[0], q[1], q[2] + 0.028]), (t) => 0.017 - 0.008 * Math.abs(t - 0.5), cold, { skin: 'x_faeden', seg: 3, steps: 3, noOcc: true, line: false }); }
-  for (const [v, u0, u1] of [[0.28, 0.02, 0.6], [0.52, 0.0, 0.98], [0.76, 0.1, 0.8]] as const) s.tube([0, 0.5, 1].map((k): V3 => { const q = web(lerp(u0, u1, k), v + 0.04 * Math.sin(k * 6)); return [q[0], q[1], q[2] + 0.034]; }), 0.012, cold, { skin: 'x_faeden', seg: 3, steps: 4, noOcc: true, line: false });
+  s.keep(() => {
+    const fk: Skin = 'x_rahmen', bar = (t: number): V3 => curve([[TL[0] + 0.16, TL[1] - 0.05, TL[2]], TL, [0.04, sh + 0.8, -0.43], TR, [TR[0] - 0.13, TR[1] - 0.09, TR[2]]], t), low = (t: number): V3 => [lerp(BL[0], BR[0], t), BL[1] - 0.03 * Math.sin(t * PI), BL[2] - 0.05 * Math.sin(t * PI)];
+    s.loft([0, 0.16, 0.36, 0.6, 0.82, 1].map((t, i) => ({ p: curve([BL, [0.4, sh + 0.22, -0.3], TL, [TL[0] + 0.07, TL[1] + 0.2, TL[2] - 0.03]], t), r: [0.034, 0.05, 0.04, 0.048, 0.034, 0.006][i]! })), iceD, { skin: fk, seg: 6, crease: 14, caps: true, hatch: 0 });
+    s.loft([0, 0.2, 0.45, 0.72, 1].map((t, i) => ({ p: curve([BR, [-0.37, sh + 0.18, -0.27], TR, [TR[0] - 0.03, TR[1] + 0.12, TR[2] - 0.02]], t), r: [0.03, 0.044, 0.036, 0.04, 0.006][i]! })), iceD, { skin: fk, seg: 6, crease: 14, caps: true, hatch: 0 });
+    s.loft([0, 0.1, 0.25, 0.42, 0.58, 0.75, 0.9, 1].map((t, i) => ({ p: bar(t), r: [0.006, 0.036, 0.052, 0.04, 0.052, 0.042, 0.03, 0.006][i]! })), ice, { skin: fk, seg: 6, crease: 14, caps: true, hatch: 0 });
+    s.tube([0, 0.33, 0.66, 1].map(low), 0.028, iceD, { skin: fk, seg: 5, steps: 3, crease: 14 });
+    for (const [t, l, x] of [[0.24, 0.2, 0.02], [0.36, 0.34, 0.03], [0.5, 0.24, 0], [0.62, 0.14, -0.02]] as const) { const q = bar(t); icicle(s, q, [q[0] + x * 2, q[1] + l, q[2] - 0.07], 0.036, ice, fk); }
+    for (const [t, l] of [[0.07, 0.34], [0.14, 0.2], [0.86, 0.17], [0.93, 0.27]] as const) { const q = bar(t); icicle(s, [q[0], q[1] + 0.01, q[2]], [q[0] + (q[0] > 0 ? 0.03 : -0.03), q[1] - l, q[2] - 0.01], 0.03, iceD, fk); }
+    // Kettfäden, links schon zu Reiftuch verwoben; davor dieselben Fäden als Licht
+    const web: Surf = (u, v) => { const a = bar(lerp(0.27, 0.73, u)), b = low(u), k = Math.sin(v * PI) * 0.03; return [lerp(a[0], b[0], v), lerp(a[1], b[1], v), lerp(a[2], b[2], v) - k]; };
+    s.cloth((u, v) => web(u * 0.7, lerp(0.05 + 0.3 * u ** 1.5, 1, v)), deep, { skin: fk, nu: 7, nv: 5, from: [0, sh + 0.3, 0.6], thick: 0.01, wear: 0, crease: 50, hatch: PI / 2, shade: (u, v) => 0.95 + 0.25 * Math.cos(u * 22) * Math.cos(v * 16) });
+    for (let i = 0; i < 6; i++) { const u = 0.06 + i * 0.176, a = web(u, 0.02), b = web(u, 0.98), m = web(u, 0.5); s.tube([a, m, b], 0.011, pale, { skin: fk, seg: 3, steps: 2, noOcc: true, line: false }); s.tube([a, m, b].map((q): V3 => [q[0], q[1], q[2] + 0.028]), (t) => 0.017 - 0.008 * Math.abs(t - 0.5), cold, { skin: 'x_faeden', seg: 3, steps: 3, noOcc: true, line: false }); }
+    for (const [v, u0, u1] of [[0.28, 0.02, 0.6], [0.52, 0.0, 0.98], [0.76, 0.1, 0.8]] as const) s.tube([0, 0.5, 1].map((k): V3 => { const q = web(lerp(u0, u1, k), v + 0.04 * Math.sin(k * 6)); return [q[0], q[1], q[2] + 0.034]; }), 0.012, cold, { skin: 'x_faeden', seg: 3, steps: 4, noOcc: true, line: false });
+  });
   // Das Reiftuch fällt vom unteren Holz als Schleppe herab
   s.cloth((u, v) => { const x = u * 2 - 1; return [x * lerp(0.21, 0.36, v) + 0.03, lerp(sh - 0.1, 0.08, v), lerp(-0.22, -0.56, v ** 0.8) + 0.12 * Math.abs(x) ** 2 * (1 - v * 0.4) + 0.035 * (0.3 + v) * Math.sin(u * 17)]; }, mid, { skin: chainSkin(rig, fall), nu: 11, nv: 6, side: 1, wear: 0.34, thick: 0.014, crease: 45, hem: pale, hemW: 0.22, hatch: 0, shade: (u, v) => 1.02 - 0.32 * Math.sin(u * 17) * (0.4 + v) });
   // gespannter Faden, eine Einheit lang entlang +Y; `extra` legt ihn zwischen die Hände
-  s.later(() => { const pts: V3[] = [[0, 0, 0], [0, 0.5, 0], [0, 1, 0]]; s.tube(pts, 0.016, cold, { skin: 'x_spann', seg: 3, steps: 2, noOcc: true, line: false }); });
+  s.keep(() => {
+    s.later(() => { const pts: V3[] = [[0, 0, 0], [0, 0.5, 0], [0, 1, 0]]; s.tube(pts, 0.016, cold, { skin: 'x_spann', seg: 3, steps: 2, noOcc: true, line: false }); });
+  });
 
   const bend = sway(), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), lit = new WeakMap<object, number>();
   const extra = (cx: ExtraCtx) => {

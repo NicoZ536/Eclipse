@@ -83,10 +83,12 @@ export function fallenGuardian(detail: number): FigureModel {
   let tip = 0; s.weapon('R', (k) => { tip = ruinBlade(s, k); });
 
   // ---- ab Phase 2: Panzersplitter schweben um die Schultern
-  bits.forEach((p, i) => { const n = 'x_split' + i, r = 0.14 + 0.07 * hash(i + 2); s.at(p, [hash(i) * 2, hash(i + 5) * 6, hash(i + 9) * 2], 1, () => { const f: Fn = (u, v) => { const x = (u - 0.5) * 2, y = (v - 0.5) * 2; return [x * r * (1 - 0.45 * hash(i) * y), y * r * 1.5, 0.04 - 0.05 * x * x]; }; relic(s, f, i % 3 ? STEEL : DARK, { skin: n, from: [0, 0, -0.2], nu: 3, nv: 3, edge: EDGE, trim: KEEN, trimW: 0.16, sides: i % 2 ? ['v0'] : ['u0'], thick: 0.022, inner: true, cut: { v1: jag(i * 7, 0.45, 3), u1: jag(i * 5 + 1, 0.4, 3) } }); if (i % 2) s.crack(f, [[0.2, 0.2], [0.5, 0.45], [0.45, 0.8]], 0.03, FIRE, { skin: n, from: [0, 0, -0.2], lift: 0.026 }); }); });
-  // ---- Phase 3: zerbrochener schwarzer Sonnenring und Schattenflügel
-  eclipseRing(s, rig.at('x_ring'), 0.52, { skin: 'x_ring', body: metal('#8493b8', '#5c6c92', { raw: true, metal: 0.45, noise: 0.25 }), rays: [KEEN, STEEL], arcs: [[0.25, 2.3], [2.6, 4.35], [4.65, 6.1]], w: 0.11, ray: 0.36, n: 26, seam: FIRE });
-  wing.forEach((_, j) => {
+  s.keep(() => {
+    bits.forEach((p, i) => { const n = 'x_split' + i, r = 0.14 + 0.07 * hash(i + 2); s.at(p, [hash(i) * 2, hash(i + 5) * 6, hash(i + 9) * 2], 1, () => { const f: Fn = (u, v) => { const x = (u - 0.5) * 2, y = (v - 0.5) * 2; return [x * r * (1 - 0.45 * hash(i) * y), y * r * 1.5, 0.04 - 0.05 * x * x]; }; relic(s, f, i % 3 ? STEEL : DARK, { skin: n, from: [0, 0, -0.2], nu: 3, nv: 3, edge: EDGE, trim: KEEN, trimW: 0.16, sides: i % 2 ? ['v0'] : ['u0'], thick: 0.022, inner: true, cut: { v1: jag(i * 7, 0.45, 3), u1: jag(i * 5 + 1, 0.4, 3) } }); if (i % 2) s.crack(f, [[0.2, 0.2], [0.5, 0.45], [0.45, 0.8]], 0.03, FIRE, { skin: n, from: [0, 0, -0.2], lift: 0.026 }); }); });
+    // ---- Phase 3: zerbrochener schwarzer Sonnenring und Schattenflügel
+    eclipseRing(s, rig.at('x_ring'), 0.52, { skin: 'x_ring', body: metal('#8493b8', '#5c6c92', { raw: true, metal: 0.45, noise: 0.25 }), rays: [KEEN, STEEL], arcs: [[0.25, 2.3], [2.6, 4.35], [4.65, 6.1]], w: 0.11, ray: 0.36, n: 26, seam: FIRE });
+  });
+  s.keep(() => wing.forEach((_, j) => {
     const i = j % 5, m = j < 5 ? 1 : -1, n = `x_wing${i}${m > 0 ? 'L' : 'R'}`, o = rig.at(n), a = 0.98 - i * 0.4, l = [1.05, 1.3, 1.22, 0.98, 0.7][i]!;
     // Mittellinie der Feder, x quer dazu; die Fahne ist beidseits bis zum Kiel eingerissen
     const vane = (v: number, x: number, h = 0): V3 => { const d = v * l, b = a - v * v * 0.6; return [o[0] + m * (Math.cos(b) * d - Math.sin(b) * x), o[1] + Math.sin(a) * d - v * v * l * 0.32 + Math.cos(b) * x, o[2] - d * 0.36 - i * 0.02 - h]; };
@@ -100,7 +102,7 @@ export function fallenGuardian(detail: number): FigureModel {
       s.end(part);
     });
     for (const h of [0.062, -0.016]) s.horn([vane(0, 0, h), vane(0.35, 0, h), vane(0.7, 0, h), vane(1.03, 0, h * 0.4)], 0.032, QUILL, { skin: n, seg: 3, steps: 4, taper: 1.5, noOcc: true }); // heller Kiel auf beiden Seiten
-  });
+  }));
 
   const chest = rig.id('chest'), extra = (c: ExtraCtx) => {
     const p0 = phases(c), S = c.S, t = c.t, hot = HOT.has(c.act) ? 1 : 0, live = c.act === 'phase', p = live ? { a: c.phase > 2 ? 1 : pop(c.at, 0.86), b: c.phase > 2 ? pop(c.at, 1.45, 0.55) : 0 } : p0, sw = swell(t, 1.3), dead = c.clip === 'death' ? Math.max(0, 1 - c.u * 1.3) : 1;

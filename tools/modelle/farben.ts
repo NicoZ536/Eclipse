@@ -201,5 +201,15 @@ export function paint(s: Soup, mesh: Mesh, o: Settings, faceFrom = Infinity): Pa
     const k = all && sum ? TINT_LUM / (sum / all) : 1;
     for (const l of looks) if (l.area === i) { const v = Math.min(0.75, lum(l.c) * k); l.c = [v * 0.98, v * 0.98, v * 1.04]; }
   }
-  return { looks, label, texture: centers.map(({ lab }) => fromLab(lab)) };
+  return { ...merged(looks, label, (i) => !!rules[i]?.bones), texture: centers.map(({ lab }) => fromLab(lab)) };
+}
+/** Bereiche, die am Ende gleich aussehen, werden einer: Sonst hält ihre unsichtbare Grenze beim Vereinfachen Punkte fest, die anderswo fehlen. `own` = Bereich mit eigenen Knochen, er bleibt für sich. */
+function merged(looks: Painted['looks'], label: Uint16Array, own: (area: number) => boolean): Pick<Painted, 'looks' | 'label'> {
+  const kinds = new Map<string, number>(), kept: Painted['looks'] = [];
+  const to = looks.map((look) => {
+    const key = JSON.stringify({ ...look, area: own(look.area) ? look.area : -1 }); let at = kinds.get(key);
+    if (at === undefined) { kinds.set(key, (at = kept.length)); kept.push(look); }
+    return at;
+  });
+  return { looks: kept, label: label.map((l) => to[l]!) };
 }

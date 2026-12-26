@@ -1,0 +1,25 @@
+{
+  "kind": "figure",
+  "id": "mill_warden",
+  "facing": "+x",
+  "height": 2.15,
+  "without": ["wpn*", "cape*", "schoss*", "sack*"],
+  "shape": {"head": {"scale": 1.05, "tilt": 28}, "shoulders": {"scale": 0.85}},
+  "triangles": [7000, 3600, 2000],
+  "areas": [
+    {"color": "#5fd4de", "within": 0.09, "paint": "#7fdcee", "glow": 0.9},
+    {"color": "#ee744d", "within": 0.09, "paint": "#e6b092"},
+    {"color": "#dc6d39", "within": 0.07, "paint": "#d09a78"},
+    {"color": "#e9ce91", "within": 0.08, "paint": "#f8eacc"},
+    {"color": "#bc965f", "within": 0.06, "paint": "#cfae80"},
+    {"color": "#bc8923", "within": 0.08, "paint": "#e4b856", "metal": 0.5},
+    {"color": "#928f84", "within": 0.05, "paint": "#a9b2c4", "metal": 0.5},
+    {"color": "#7d776c", "within": 0.05, "paint": "#8c97ae", "metal": 0.5},
+    {"color": "#6b664e", "within": 0.05, "paint": "#8d9670"},
+    {"color": "#6b604a", "within": 0.04, "paint": "#7c86a0", "metal": 0.5},
+    {"color": "#42451f", "within": 0.06, "paint": "#7f8c4c"},
+    {"color": "#267893", "within": 0.08, "paint": "#5ac8de", "glow": 0.9},
+    {"color": "#503319", "within": 0.06, "paint": "#8a6444"},
+    {"color": "#351d1b", "within": 0.05, "paint": "#5e453c"}
+  ]
+}

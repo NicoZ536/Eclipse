@@ -1,0 +1,20 @@
+{
+  "kind": "figure",
+  "id": "high_priest",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "x_*"],
+  "shape": {"head": {"scale": 1.15, "tilt": 24}},
+  "triangles": [7000, 3600, 2000],
+  "areas": [
+    {"color": "#37f4f9", "within": 0.14, "paint": "#7fe0ff", "glow": 0.9},
+    {"color": "#7d7439", "within": 0.05, "paint": "#c9a552", "metal": 0.5},
+    {"color": "#b98f17", "within": 0.09, "paint": "#e8c264", "metal": 0.5},
+    {"color": "#9e8237", "within": 0.05, "paint": "#d9b25e", "metal": 0.5},
+    {"color": "#e3c19a", "within": 0.09, "paint": "#fbeedd"},
+    {"color": "#c06a6f", "within": 0.08, "paint": "#d99f9c"},
+    {"color": "#916162", "within": 0.06, "paint": "#b98488"},
+    {"color": "#16828f", "within": 0.08, "paint": "#5b9aa0"},
+    {"color": "#134854", "within": 0.07, "paint": "#4a7884"},
+    {"color": "#0b2d36", "within": 0.06, "paint": "#365a68"}
+  ]
+}

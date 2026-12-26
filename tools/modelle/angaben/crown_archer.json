@@ -1,0 +1,19 @@
+{
+  "kind": "figure",
+  "id": "crown_archer",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "coat*"],
+  "shape": {"head": {"scale": 1.25, "tilt": 14}},
+  "areas": [
+    {"color": "#92e2fd", "within": 0.08, "paint": "#bfe8ff"},
+    {"color": "#6cc1f0", "within": 0.08, "paint": "#94ccf4"},
+    {"color": "#e2dcc0", "within": 0.08, "paint": "#fbf3dc"},
+    {"color": "#bdbbae", "within": 0.05, "paint": "#e0d8c4"},
+    {"color": "#888f9c", "within": 0.06, "paint": "#c2c8d8", "metal": 0.5},
+    {"color": "#646d80", "within": 0.05, "paint": "#98a2ba", "metal": 0.5},
+    {"color": "#2e4970", "within": 0.07, "paint": "#6c84b0"},
+    {"color": "#1c2b47", "within": 0.06, "paint": "#54688e"},
+    {"color": "#131d34", "within": 0.05, "paint": "#3c4c6e"},
+    {"color": "#463029", "within": 0.06, "paint": "#72584a"}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "figure",
+  "id": "forge_warden",
+  "facing": "+x",
+  "height": 2.05,
+  "without": ["wpn*", "cape*", "mantel*", "x_*"],
+  "shape": {"head": {"scale": 1.3, "tilt": 18}},
+  "triangles": [7000, 3600, 2000],
+  "areas": [
+    {"color": "#e5946d", "within": 0.08, "paint": "#ecbe9e"},
+    {"color": "#a26d55", "within": 0.05, "paint": "#c89478"},
+    {"color": "#cf9934", "within": 0.08, "paint": "#ecc05a", "metal": 0.5},
+    {"color": "#868c90", "within": 0.06, "paint": "#b4bacc", "metal": 0.5},
+    {"color": "#5d5f5e", "within": 0.05, "paint": "#8e95aa", "metal": 0.5},
+    {"color": "#494440", "within": 0.04, "paint": "#6c7186"},
+    {"color": "#a05827", "within": 0.06, "paint": "#b88a62"},
+    {"color": "#82441b", "within": 0.05, "paint": "#a07858"},
+    {"color": "#5b2b11", "within": 0.06, "paint": "#8e6a50"},
+    {"color": "#351206", "within": 0.05, "paint": "#76503a"},
+    {"color": "#341729", "within": 0.06, "paint": "#6a5672"},
+    {"color": "#1f1a28", "within": 0.05, "paint": "#46425a"}
+  ]
+}

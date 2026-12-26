@@ -1,0 +1,21 @@
+{
+  "kind": "figure",
+  "id": "dune_walker",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "rock*", "x_*"],
+  "shape": {"head": {"scale": 1.25, "tilt": 24}},
+  "areas": [
+    {"color": "#2685aa", "within": 0.09, "paint": "#6ad4d8", "glow": 0.9},
+    {"color": "#dbb759", "within": 0.08, "paint": "#efcf7c"},
+    {"color": "#a2873a", "within": 0.06, "paint": "#cda858"},
+    {"color": "#dad0a0", "within": 0.07, "paint": "#f6ecd2"},
+    {"color": "#b9a872", "within": 0.06, "paint": "#ddcba4"},
+    {"color": "#2e4f53", "within": 0.07, "paint": "#5c8c90"},
+    {"color": "#233a3f", "within": 0.05, "paint": "#4a7278"},
+    {"color": "#815627", "within": 0.07, "paint": "#b98a54"},
+    {"color": "#6a452a", "within": 0.06, "paint": "#9a7450"},
+    {"color": "#54301f", "within": 0.05, "paint": "#7c5a42"},
+    {"color": "#372322", "within": 0.05, "paint": "#62483e"},
+    {"color": "#0d0b18", "within": 0.05, "paint": "#2c2630"}
+  ]
+}

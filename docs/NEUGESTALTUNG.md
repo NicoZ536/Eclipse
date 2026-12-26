@@ -171,6 +171,10 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 
 Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstand, Standard 0,09) und/oder `box` (zwei Ecken in Metern). Passen mehrere, gewinnt der ähnlichste. Er setzt `metal`, `glow`, `tint` (Spielerfarbe), `stipple`, `angle` (Linienwinkel, 0 = längs für Tuch und Haar), `surf`, `noise`, `paint` (neue Farbe), `tones` (Farbstufen), `vivid` (kräftig bleiben) oder `bones` (nur an diese Knochen binden, `cape*` meint alle mit diesem Anfang). Leuchten erkennt der Umwandler sonst nur an einer Leuchttextur, Metall nur an einer Metalltextur.
 
+**Farben ordnen.** Der Umwandler nennt nach dem Lauf alle Texturfarben (`--farben`). Jede gehört in einen Bereich, sonst bleiben Flecken. Verwandte Töne auf dieselbe Zielfarbe legen: Gleich aussehende Bereiche verschmelzen, und die Dreiecke, die sonst ihre Grenzen halten, kommen der Form zugute. Zwei bis drei Töne je Stoff genügen; bei Eis und Fell hilft zusätzlich ein größeres `specks`. Zeichen für zu viele Töne: Die Fernstufe erreicht ihr Ziel nicht oder Beine werden kantig.
+
+**Größe.** Ohne `height` gilt der höchste Punkt des bisherigen Modells, samt Hut, Hörnern, Stangen und Rückenlast. Trägt es so etwas und das neue nicht, `height` auf die Körperhöhe setzen. Die Mitte der Füße zählt ohne Arme und Waffen.
+
 ### Wie die Vorlage im Generator aussehen soll
 
 - **Haltung:** aufrecht, Blick gerade nach vorn, Beine leicht auseinander, Arme 20 bis 45° abgespreizt, Hände leer (Helden) und frei vom Körper. Berühren sich Arm und Rumpf oder die Beine, verschmelzen sie im Netz und ziehen Haut zwischen sich.
@@ -185,6 +189,7 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 - **Gewänder als eine geschlossene Schicht** verlangen („one single closed bell-shaped skirt“), nicht als offenen Mantel über einem Rock: Doppelte Lagen reißen beim Gehen auf. Was Stoff über einem Bein ist, bindet der Umwandler selbst an das Bein darunter.
 - **Leuchtende Merkmale** (Augen, Kristalle) ausdrücklich groß verlangen. Ein Bereich für Augen braucht einen engen `box`, sonst färbt er eine Kapuze in ähnlicher Farbe mit.
 - **Zubehör:** Waffen zeichnet weiter das Spiel, wenn `without` sie nennt (`wpn*`). Was am Körper hängt, aber dazugehört (Trommel, Kettenhaken), behält `Sculpt.keep` im Bauplan der Figur; alles andere muss die Vorlage mitbringen.
+- **Keine Lasten in der Vorlage:** Rucksäcke, Kessel, Kerzenarme und Netze verzieht das Rigging, weil es sie für Arme oder Rücken hält. Ohne sie erzeugen und die bisherigen Teile mit `Sculpt.keep` behalten.
 - **Prüfbild:** Alt und Neu mit derselben Blickrichtung zur Kamera vergleichen, sonst täuscht ein weggedrehtes Gesicht.
 
 ### Grenzen
@@ -200,6 +205,10 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 ### Prüfmodelle
 
 Abnahme: `node tools/modelle/bogen.mjs <ordner mit .bin> <ziel.png> <figuren-id …>` legt bisheriges und neues Modell nebeneinander (Stand, Angriff, Spielansicht von oben), mit `--bewegung` das neue in Lauf, Angriffen, Treffer und Tod. Erst wenn beide Bögen fehlerfrei sind, kommt die Figur in `table.ts`.
+
+Rohvorlagen vor dem Umwandeln ansehen: `node tools/modelle/zeigen.mjs <ziel.png> <datei.glb …>` (vorn, hinten schräg, Kopf nah, Seite).
+
+Tests, die Figuren in einem Zug bauen, laden die Modelldateien vorher mit `import './modelle.dateien'`; im Browser kommen sie nach.
 
 `node tools/modelle/pruefen.mjs [ordner] [name …]` gibt Wächter (als Einzelteile und als eine gegossene Haut), Verfluchten Ritter, Großschwert und Brunnen als dichte GLB aus, dazu mit Skelett den Schlittenhund (`hund`, `hund_luecken`, `hund_lang`), den Ritter (`ritter`, Arme 45°) und den Wächter in T-Pose mit anderen Proportionen (`held`), und schickt sie durch den Umwandler. `vergleich.mjs` stellt Alt und Neu nebeneinander, `spiel.mjs` zeigt sie im echten Spiel samt Lauf mit fehlenden Dateien.
 

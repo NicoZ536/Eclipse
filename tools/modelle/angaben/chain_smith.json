@@ -1,0 +1,20 @@
+{
+  "kind": "figure",
+  "id": "chain_smith",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "schurz*", "x_*"],
+  "shape": {"head": {"scale": 1.15, "tilt": 14}},
+  "triangles": [7000, 3600, 2000],
+  "areas": [
+    {"color": "#f49b19", "within": 0.12, "paint": "#ffb04a", "glow": 0.9},
+    {"color": "#9d453c", "within": 0.08, "paint": "#c08a72", "stipple": true},
+    {"color": "#733933", "within": 0.05, "paint": "#a26f5c", "stipple": true},
+    {"color": "#936259", "within": 0.05, "paint": "#b88d7c"},
+    {"color": "#84490f", "within": 0.08, "paint": "#c08d4e"},
+    {"color": "#6d6c6d", "within": 0.05, "paint": "#a2a4b2", "metal": 0.5},
+    {"color": "#4e4d4e", "within": 0.05, "paint": "#7e8090", "metal": 0.5},
+    {"color": "#2b2b2d", "within": 0.05, "paint": "#5a5c70"},
+    {"color": "#522823", "within": 0.05, "paint": "#7c5a4a"},
+    {"color": "#1f1514", "within": 0.05, "paint": "#4a3f42"}
+  ]
+}

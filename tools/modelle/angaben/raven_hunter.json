@@ -1,0 +1,23 @@
+{
+  "kind": "figure",
+  "id": "raven_hunter",
+  "facing": "+x",
+  "height": 2.1,
+  "without": ["wpn*", "cape*", "x_*", "robe*"],
+  "shape": {"head": {"scale": 0.95, "tilt": 22}, "shoulders": {"scale": 0.9}},
+  "triangles": [7000, 3600, 2000],
+  "areas": [
+    {"color": "#f46b0a", "within": 0.14, "paint": "#ffa23c", "glow": 0.9},
+    {"color": "#e8d79e", "within": 0.09, "paint": "#f7ecd2"},
+    {"color": "#b5a87e", "within": 0.06, "paint": "#ddcfae"},
+    {"color": "#3b4826", "within": 0.07, "paint": "#7e8a5a"},
+    {"color": "#6f6444", "within": 0.05, "paint": "#8f9266"},
+    {"color": "#89898b", "within": 0.07, "paint": "#a9adc0"},
+    {"color": "#343a47", "within": 0.07, "paint": "#6f7590"},
+    {"color": "#111110", "within": 0.05, "paint": "#454a5c"},
+    {"color": "#ab511a", "within": 0.08, "paint": "#b87a54"},
+    {"color": "#80431e", "within": 0.06, "paint": "#94604a"},
+    {"color": "#482d2b", "within": 0.06, "paint": "#6e5548"},
+    {"color": "#322517", "within": 0.05, "paint": "#57483c"}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "kind": "figure",
+  "id": "belfry_warden",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "rock*", "latz*", "x_*"],
+  "shape": {"head": {"scale": 1.2, "tilt": 18}, "shoulders": {"scale": 0.85}},
+  "triangles": [7000, 3600, 2000],
+  "areas": [
+    {"color": "#e87564", "within": 0.09, "paint": "#e6b092"},
+    {"color": "#bb6d63", "within": 0.06, "paint": "#cc9880"},
+    {"color": "#edd2a0", "within": 0.08, "paint": "#f6e6c4"},
+    {"color": "#d1a341", "within": 0.08, "paint": "#ecc460", "metal": 0.5},
+    {"color": "#8f7142", "within": 0.06, "paint": "#c8a45c", "metal": 0.5},
+    {"color": "#6b5c44", "within": 0.05, "paint": "#a8935e", "metal": 0.5},
+    {"color": "#737170", "within": 0.06, "paint": "#b4b8be"},
+    {"color": "#697266", "within": 0.05, "paint": "#a4c0b4", "metal": 0.5},
+    {"color": "#46584d", "within": 0.05, "paint": "#86ae9e", "metal": 0.5},
+    {"color": "#2d423a", "within": 0.06, "paint": "#6f9a8c", "metal": 0.5},
+    {"color": "#1a2823", "within": 0.05, "paint": "#4d7268"},
+    {"color": "#714e2c", "within": 0.06, "paint": "#a07850"},
+    {"color": "#3d2b22", "within": 0.05, "paint": "#6a503e"},
+    {"color": "#1b1a1f", "within": 0.04, "paint": "#3e4250"}
+  ]
+}

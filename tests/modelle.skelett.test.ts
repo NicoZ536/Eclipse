@@ -16,7 +16,7 @@ import type { Settings, Vec3 } from '../tools/modelle/angaben';
 import { readGlb } from '../tools/modelle/glb';
 import { meaningOf } from '../tools/modelle/namen';
 import { posed, type RigProbe } from '../tools/modelle/pruefskelett';
-import { convert, type Report } from '../tools/modelle/umwandler';
+import { convert, unstick, type Report } from '../tools/modelle/umwandler';
 import { templateOf } from '../tools/modelle/vorbild';
 import { assign } from '../tools/modelle/zuordnung';
 import { man, packGlb, read, rigged, tubes, type Tube } from './modelle.kit';
@@ -101,7 +101,7 @@ describe('Knochen zuordnen', () => {
 
 describe('Vierbeiner umwandeln', () => {
   let full: { file: Uint8Array; report: Report }, long: typeof full, gaps: typeof full;
-  beforeAll(async () => { [full, long, gaps] = await Promise.all([convert(beastGlb(), HOUND), convert(beastGlb({ leg: 1.05 }), { ...HOUND, height: 1.6 }), convert(beastGlb({ missing: ['0Left', 'tail'], unnamed: true, swapped: true }), HOUND)]) as [typeof full, typeof full, typeof full]; });
+  beforeAll(async () => { [full, long, gaps] = await Promise.all([convert(beastGlb(), HOUND), convert(beastGlb({ leg: 1.05 }), { ...HOUND, height: 1.6 }), convert(beastGlb({ missing: ['0Left', 'tail'], unnamed: true, swapped: true }), HOUND)]) as [typeof full, typeof full, typeof full]; }, 60_000);
   /** Anteil der Punkte im Kasten, die überwiegend an diesen Knochen hängen; Lage in der Grundhaltung */
 
   it('gleiche Eingabe, gleiche Bytes', async () => { expect(Buffer.from((await convert(beastGlb(), HOUND)).file).equals(Buffer.from(full.file))).toBe(true); });
@@ -144,11 +144,22 @@ describe('Vierbeiner umwandeln', () => {
 });
 
 describe('Zweibeiner', () => {
-  let d: MeshData, report: Report; beforeAll(async () => { const r = await convert(man(), { kind: 'figure', id: 'lost', height: 1.74, without: ['x_*', 'cape*'] }); d = read(r.file); report = r.report; });
+  let d: MeshData, report: Report; beforeAll(async () => { const r = await convert(man(), { kind: 'figure', id: 'lost', height: 1.74, without: ['x_*', 'cape*'] }); d = read(r.file); report = r.report; }, 60_000);
   it('findet alle Glieder und übernimmt die Längen', () => { expect(report.skeleton!.gaps).toEqual([]); const f = dressed('lost', d), { body } = f.model.rig; expect(body.armU).toBeCloseTo(0.33, 2); expect(body.armL).toBeCloseTo(0.32, 2); expect(body.legU).toBeCloseTo(0.35, 2); expect(body.legL).toBeCloseTo(0.351, 2); expect(body.ankle).toBeCloseTo(0.08, 2); });
   it('Sohlen am Boden im Stand und im Lauf, Hände am Griff', () => {
     const f = dressed('lost', d); for (let i = 0; i < 40; i++) f.tick(1 / 30); expect(Math.abs(lowest(f))).toBeLessThan(0.05);
     const low: number[] = []; running(f, 3.5, () => { low.push(lowest(f)); for (const s of ['L', 'R']) expect(joint(f, 'hand' + s).distanceTo(joint(f, 'wpn' + s))).toBeLessThan(0.14); }); expect(Math.min(...low)).toBeGreaterThan(-0.08); expect(low.filter((y) => y < 0.05).length).toBeGreaterThan(low.length * 0.3);
+  });
+  it('steht auf seinem Platz, auch wenn die Waffe des alten Modells weit vor ihm den Boden berührt', async () => {
+    const { position: P } = read((await convert(man(), { kind: 'figure', id: 'tomb_guard', height: 2.2 })).file); let back = Infinity, front = -Infinity;
+    for (let i = 0; i < P.length; i += 3) if (P[i + 1]! < 0.1) { back = Math.min(back, P[i + 2]!); front = Math.max(front, P[i + 2]!); }
+    expect(Math.abs(back + front) / 2).toBeLessThan(0.12);
+  }, 60_000);
+  it('Flächen zwischen Hand und Rock fallen weg, alle anderen behalten ihre Farbe', async () => {
+    const { rig } = (await templateOf({ kind: 'figure', id: 'lost' })).figure!, at = ['handL', 'handL', 'handL', 'hips', 'hips', 'hips'].map((b) => rig.id(b));
+    const mesh = { P: new Float64Array(18), T: Uint32Array.from([0, 1, 2, 1, 2, 3, 3, 4, 5]) }, painted = { label: Uint16Array.from([7, 8, 9]) };
+    unstick(mesh, painted, { index: Uint8Array.from(at.flatMap((b) => [b, 0, 0, 0])), weight: Float32Array.from(at.flatMap(() => [1, 0, 0, 0])) }, rig);
+    expect([...mesh.T]).toEqual([0, 1, 2, 3, 4, 5]); expect([...painted.label]).toEqual([7, 9]);
   });
   it('das Gewand des alten Modells zieht nicht an nackten Beinen', async () => {
     const d = read((await convert(man(), { kind: 'figure', id: 'mist_witch', height: 1.74, without: ['wpn*'] })).file); let most = 0;

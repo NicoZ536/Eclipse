@@ -95,18 +95,22 @@ export function bathWarden(detail: number): FigureModel {
   hoop(s, [bun[0] * 0.5, bun[1] - 0.13, bun[2] + 0.02], 0.12, 0.022, GOWNL, 'head', { rot: [PI / 2, 0, 0], n: 12, seg: 5 });
 
   // ---- Gerät
-  s.weapon('R', (k) => ladle(s, k)); bucket(s, hand, 'x_eimer'); surfaceOf(s, [hand[0], hand[1] - 0.265, hand[2]], 0.175, 'x_inhalt');
-  s.weapon('R', () => s.at([0.0, TIP, 0], [0, 0, PI / 2], 1, () => { surfaceOf(s, [0, 0.0, 0], 0.235, 'x_kelle'); s.ball([0, 0.02, 0], [0.12, 0.05, 0.12], FOAM, { skin: 'x_kelle', seg: 8, rows: 4, noOcc: true, line: false }); }));
+  s.keep(() => {
+    s.weapon('R', (k) => ladle(s, k)); bucket(s, hand, 'x_eimer'); surfaceOf(s, [hand[0], hand[1] - 0.265, hand[2]], 0.175, 'x_inhalt');
+    s.weapon('R', () => s.at([0.0, TIP, 0], [0, 0, PI / 2], 1, () => { surfaceOf(s, [0, 0.0, 0], 0.235, 'x_kelle'); s.ball([0, 0.02, 0], [0.12, 0.05, 0.12], FOAM, { skin: 'x_kelle', seg: 8, rows: 4, noOcc: true, line: false }); }));
+  });
 
   // ---- Eispanzer
-  const E = (i: number, p: V3, d: V3, l: number, r: number, sd: number) => shard(s, p, d, l, [r, r * 0.8], ICE, 'x_eis' + i, { seed: sd, sides: 5, tip: 0.5 });
-  for (let i = 0; i < 9; i++) { const a = -2.5 + i * 0.625, l = 0.26 + 0.12 * Math.cos(a) * -1 + 0.08 * (i % 2), x = Math.sin(a), z = Math.cos(a); E(0, [x * h * 0.42, hd[1] + h * 0.9, HC[2] - 0.03 + z * h * 0.42], [x * 0.75, 1, z * 0.75], l + 0.08, 0.052, i + 1); }
-  s.both((sd) => { const q: V3 = [0.36, sh + (sd > 0 ? 0.12 : 0.05), 0]; for (const [x, z, dx, dz, l, r] of [[0.0, 0.0, 0.7, 0.0, 0.42, 0.1], [-0.04, 0.12, 0.45, 0.6, 0.3, 0.085], [-0.04, -0.13, 0.45, -0.7, 0.34, 0.09], [-0.13, -0.02, -0.05, -0.2, 0.28, 0.07]] as const) shard(s, [q[0] + x, q[1] - 0.05, q[2] + z], [dx, 1, dz], l * (sd > 0 ? 0.8 : 1.15), [r, r * 0.8], ICE, sd > 0 ? 'x_eis2' : 'x_eis1', { seed: x * 30 + z * 9 + sd * 3 + 5, sides: 5, tip: 0.5 }); });
-  for (const [x, y, l] of [[-0.12, 0.8, 0.36], [0.1, 0.68, 0.3], [-0.02, 0.5, 0.26]] as const) E(3, [x, Y(y), -0.22], [x, 0.6, -1], l, 0.085, x * 20 + y * 7);
-  s.right(() => foreFrame(s, () => { for (let i = 0; i < 4; i++) { const a = i * 1.5 + 0.3; shard(s, [Math.cos(a) * 0.05, -0.08 - i * 0.045, Math.sin(a) * 0.05], [Math.cos(a), 0.9, Math.sin(a)], 0.22, [0.05, 0.04], ICE, 'x_eis4', { seed: i + 3, sides: 5, tip: 0.5 }); } }));
-  s.plate((u, v) => { const [f] = wrapU(u, 0.7), q = over(f, 0.06 + v * 0.5); return [q[0] * 1.12, q[1] - 0.05 * Math.abs(Math.sin(u * 9)) * v, q[2] * 1.12 + 0.03]; }, ICE, { skin: 'x_eis5', trimPaint: ICE, nu: 7, nv: 3, trim: 0.1, from: [0, 0.7, 0], thick: 0.035, noOcc: true, crease: 12, ridge: (u, v) => 0.03 * Math.sin(u * 23 + v * 9) });
-  for (let i = 0; i < 6; i++) { const q = over(wrapU(0.05 + i * 0.18, 0.7)[0], 0.54); icicle(s, [q[0] * 1.13, q[1] + 0.03, q[2] * 1.13 + 0.04], [q[0] * 1.14, q[1] - 0.16 - 0.06 * (i % 2), q[2] * 1.14 + 0.05], 0.036, ICE, 'x_eis5'); }
-  guss.forEach((_, i) => { const p = rig.at('x_guss' + i); s.ball(p, [0.13, 0.17, 0.12], i % 2 ? FOAM : WATER, { skin: 'x_guss' + i, seg: 7, rows: 5, noOcc: true, line: false }); s.horn([[p[0], p[1] + 0.08, p[2]], [p[0] + 0.03, p[1] + 0.26, p[2]], [p[0] - 0.02, p[1] + 0.42, p[2] - 0.02]], 0.1, WATER, { skin: 'x_guss' + i, seg: 6, steps: 4, noOcc: true, line: false }); });
+  s.keep(() => {
+    const E = (i: number, p: V3, d: V3, l: number, r: number, sd: number) => shard(s, p, d, l, [r, r * 0.8], ICE, 'x_eis' + i, { seed: sd, sides: 5, tip: 0.5 });
+    for (let i = 0; i < 9; i++) { const a = -2.5 + i * 0.625, l = 0.26 + 0.12 * Math.cos(a) * -1 + 0.08 * (i % 2), x = Math.sin(a), z = Math.cos(a); E(0, [x * h * 0.42, hd[1] + h * 0.9, HC[2] - 0.03 + z * h * 0.42], [x * 0.75, 1, z * 0.75], l + 0.08, 0.052, i + 1); }
+    s.both((sd) => { const q: V3 = [0.36, sh + (sd > 0 ? 0.12 : 0.05), 0]; for (const [x, z, dx, dz, l, r] of [[0.0, 0.0, 0.7, 0.0, 0.42, 0.1], [-0.04, 0.12, 0.45, 0.6, 0.3, 0.085], [-0.04, -0.13, 0.45, -0.7, 0.34, 0.09], [-0.13, -0.02, -0.05, -0.2, 0.28, 0.07]] as const) shard(s, [q[0] + x, q[1] - 0.05, q[2] + z], [dx, 1, dz], l * (sd > 0 ? 0.8 : 1.15), [r, r * 0.8], ICE, sd > 0 ? 'x_eis2' : 'x_eis1', { seed: x * 30 + z * 9 + sd * 3 + 5, sides: 5, tip: 0.5 }); });
+    for (const [x, y, l] of [[-0.12, 0.8, 0.36], [0.1, 0.68, 0.3], [-0.02, 0.5, 0.26]] as const) E(3, [x, Y(y), -0.22], [x, 0.6, -1], l, 0.085, x * 20 + y * 7);
+    s.right(() => foreFrame(s, () => { for (let i = 0; i < 4; i++) { const a = i * 1.5 + 0.3; shard(s, [Math.cos(a) * 0.05, -0.08 - i * 0.045, Math.sin(a) * 0.05], [Math.cos(a), 0.9, Math.sin(a)], 0.22, [0.05, 0.04], ICE, 'x_eis4', { seed: i + 3, sides: 5, tip: 0.5 }); } }));
+    s.plate((u, v) => { const [f] = wrapU(u, 0.7), q = over(f, 0.06 + v * 0.5); return [q[0] * 1.12, q[1] - 0.05 * Math.abs(Math.sin(u * 9)) * v, q[2] * 1.12 + 0.03]; }, ICE, { skin: 'x_eis5', trimPaint: ICE, nu: 7, nv: 3, trim: 0.1, from: [0, 0.7, 0], thick: 0.035, noOcc: true, crease: 12, ridge: (u, v) => 0.03 * Math.sin(u * 23 + v * 9) });
+    for (let i = 0; i < 6; i++) { const q = over(wrapU(0.05 + i * 0.18, 0.7)[0], 0.54); icicle(s, [q[0] * 1.13, q[1] + 0.03, q[2] * 1.13 + 0.04], [q[0] * 1.14, q[1] - 0.16 - 0.06 * (i % 2), q[2] * 1.14 + 0.05], 0.036, ICE, 'x_eis5'); }
+    guss.forEach((_, i) => { const p = rig.at('x_guss' + i); s.ball(p, [0.13, 0.17, 0.12], i % 2 ? FOAM : WATER, { skin: 'x_guss' + i, seg: 7, rows: 5, noOcc: true, line: false }); s.horn([[p[0], p[1] + 0.08, p[2]], [p[0] + 0.03, p[1] + 0.26, p[2]], [p[0] - 0.02, p[1] + 0.42, p[2] - 0.02]], 0.1, WATER, { skin: 'x_guss' + i, seg: 6, steps: 4, noOcc: true, line: false }); });
+  });
 
   const roll = rollWeapon(), hang = hanging(70, 4.5), at = new THREE.Vector3(), mouth = new THREE.Vector3(), fill = store(() => ({ b: 1, l: 1 })), hosts = HOSTS.map(([k]) => rig.id(k)), chestB = B.chest;
   const extra = (c: ExtraCtx) => {

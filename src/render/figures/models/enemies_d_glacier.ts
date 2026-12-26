@@ -107,15 +107,17 @@ export function glacier(detail: number): FigureModel {
   // linke Schulter: Felskuppe mit Schnee, darauf die Tanne, die Wurzeln greifen über den Stein
   rocks([[[0.42, sh + 0.06, -0.04], [0.26, 0.2, 0.26], [0, 0.3, -0.1], rockL, ['chest', 'shL'], 41]]);
   snowPad(s, [0.38, sh + 0.2, -0.05], [0.24, 0.24], [0, 0.4, -0.12], ['chest', 'shL'], SNOW, { seed: 5, h: 0.07 });
-  for (const [x, z, l] of [[0.16, 0.14, 0.14], [-0.14, 0.1, 0.1], [0.1, -0.2, 0.12]] as const) s.horn([[T0[0], T0[1] + 0.12, T0[2]], [T0[0] + x * 0.6, T0[1] + 0.07, T0[2] + z * 0.7], [T0[0] + x, T0[1] - 0.02, T0[2] + z], [T0[0] + x * 1.25, T0[1] - l, T0[2] + z * 1.2]], 0.034, bark, { skin: 'chest', seg: 5, steps: 4, hatch: 0, noOcc: true });
-  s.at(T0, [-0.1, 0, -0.14], 1, () => {
-    s.horn([[0, 0, 0], [0.012, 0.4, 0], [0, 1.0, 0.01]], 0.045, bark, { skin: 'x_tanne', seg: 6, steps: 3, hatch: 0 });
-    // vier Astkränze, jeder ein gezackter Kegel, darauf Schnee; die Windseite ist kürzer
-    for (const [i, y, r, h] of [[0, 0.2, 0.33, 0.27], [1, 0.42, 0.27, 0.25], [2, 0.63, 0.2, 0.23], [3, 0.82, 0.125, 0.24]] as const) {
-      const cone = (k: number, dy: number): Surf => (u, v) => { const n = 9, a = u * 2 * PI + i * 0.5, z = 1 - Math.abs(((u * n + 9) % 1) * 2 - 1), q = r * k * v * (0.66 + 0.34 * z) * (1 - 0.2 * Math.cos(a - 2.4)); return [Math.sin(a) * q, y + h * (1 - v) - 0.11 * v * v * (0.5 + 0.5 * z) + dy, Math.cos(a) * q]; };
-      surface(s, cone(1, 0), fir, { skin: 'x_tanne', nu: 18, nv: 2, min: 18, from: [0, y + 0.1, 0], crease: 30, hatch: 0, shade: (u, v) => (Math.round(u * 18) % 2 ? 1.15 : 0.7) * (0.9 + 0.2 * v) }); surface(s, (u, v) => { const q = cone(1, 0)(u, 1 - v * 0.9); return [q[0], q[1] - 0.02, q[2]]; }, VOID, { skin: 'x_tanne', nu: 18, nv: 1, min: 18, from: [0, y + 0.1, 0], flip: true, noOcc: true, line: false });
-      surface(s, (u, v) => { const z = 1 - Math.abs(((u * 9 + 9) % 1) * 2 - 1), q = cone(1.07, 0.035)(u, v * (0.86 - 0.2 * z)), l = Math.max(0, v - 0.8) * 0.2; return [q[0] * (1 - l), q[1] - l, q[2] * (1 - l)]; }, SNOW, { skin: 'x_tanne', nu: 18, nv: 4 / Math.min(1, s.detail), min: 18, from: [0, y + 0.1, 0], crease: 40, noOcc: true, hatch: 0.5 });
-    }
+  s.keep(() => {
+    for (const [x, z, l] of [[0.16, 0.14, 0.14], [-0.14, 0.1, 0.1], [0.1, -0.2, 0.12]] as const) s.horn([[T0[0], T0[1] + 0.12, T0[2]], [T0[0] + x * 0.6, T0[1] + 0.07, T0[2] + z * 0.7], [T0[0] + x, T0[1] - 0.02, T0[2] + z], [T0[0] + x * 1.25, T0[1] - l, T0[2] + z * 1.2]], 0.034, bark, { skin: 'chest', seg: 5, steps: 4, hatch: 0, noOcc: true });
+    s.at(T0, [-0.1, 0, -0.14], 1, () => {
+      s.horn([[0, 0, 0], [0.012, 0.4, 0], [0, 1.0, 0.01]], 0.045, bark, { skin: 'x_tanne', seg: 6, steps: 3, hatch: 0 });
+      // vier Astkränze, jeder ein gezackter Kegel, darauf Schnee; die Windseite ist kürzer
+      for (const [i, y, r, h] of [[0, 0.2, 0.33, 0.27], [1, 0.42, 0.27, 0.25], [2, 0.63, 0.2, 0.23], [3, 0.82, 0.125, 0.24]] as const) {
+        const cone = (k: number, dy: number): Surf => (u, v) => { const n = 9, a = u * 2 * PI + i * 0.5, z = 1 - Math.abs(((u * n + 9) % 1) * 2 - 1), q = r * k * v * (0.66 + 0.34 * z) * (1 - 0.2 * Math.cos(a - 2.4)); return [Math.sin(a) * q, y + h * (1 - v) - 0.11 * v * v * (0.5 + 0.5 * z) + dy, Math.cos(a) * q]; };
+        surface(s, cone(1, 0), fir, { skin: 'x_tanne', nu: 18, nv: 2, min: 18, from: [0, y + 0.1, 0], crease: 30, hatch: 0, shade: (u, v) => (Math.round(u * 18) % 2 ? 1.15 : 0.7) * (0.9 + 0.2 * v) }); surface(s, (u, v) => { const q = cone(1, 0)(u, 1 - v * 0.9); return [q[0], q[1] - 0.02, q[2]]; }, VOID, { skin: 'x_tanne', nu: 18, nv: 1, min: 18, from: [0, y + 0.1, 0], flip: true, noOcc: true, line: false });
+        surface(s, (u, v) => { const z = 1 - Math.abs(((u * 9 + 9) % 1) * 2 - 1), q = cone(1.07, 0.035)(u, v * (0.86 - 0.2 * z)), l = Math.max(0, v - 0.8) * 0.2; return [q[0] * (1 - l), q[1] - l, q[2] * (1 - l)]; }, SNOW, { skin: 'x_tanne', nu: 18, nv: 4 / Math.min(1, s.detail), min: 18, from: [0, y + 0.1, 0], crease: 40, noOcc: true, hatch: 0.5 });
+      }
+    });
   });
 
   // linker Arm: Felsblöcke, mit Eis verkittet, normale Größe

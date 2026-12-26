@@ -67,6 +67,12 @@ describe('Umwandeln', () => {
     const gold = d.looks.filter((l) => l.metal === 0.8), cloth = d.looks.filter((l) => l.tint === 1); expect(gold.every((l) => l.glow === 0.6)).toBe(true); expect(gold.length).toBeGreaterThan(0); expect(cloth.length).toBeGreaterThan(0); expect(cloth.every((l) => l.stipple)).toBe(true);
     for (const l of cloth) { expect(Math.max(...l.c) - Math.min(...l.c), 'grauer Grundton').toBeLessThan(0.05); expect(l.c[1]).toBeGreaterThan(0.3); }
   });
+  it('zwei Bereiche mit gleichem Zielton verschmelzen zu einer Fläche ohne Naht', async () => {
+    const paint = '#7f8c4c', one = read((await convert(staff(), item({ areas: [{ color: '#c8aa50', paint }, { color: '#5a6eaa', paint }] }))).file);
+    expect(new Set(one.looks.map((l) => l.c.join())).size).toBe(1); expect(new Set(one.looks.map((l) => JSON.stringify({ ...l, chart: 0, back: 0 }))).size).toBe(1);
+    const two = read((await convert(staff(), item({ triangles: [60, 40, 30], areas: [{ color: '#c8aa50', paint }, { color: '#5a6eaa', paint: '#7a5c4c' }] }))).file), plain = read((await convert(staff(), item({ triangles: [60, 40, 30], areas: [{ color: '#c8aa50', paint }, { color: '#5a6eaa', paint }] }))).file);
+    const middle = (d: typeof one) => new Set([...d.lists[2]].filter((v) => Math.abs(d.position[v * 3 + 1]! - 0.6) < 0.02)).size; expect(middle(plain)).toBeLessThan(middle(two));
+  });
   it('die Schraffur liegt ohne Sprung im Dreieck', async () => {
     const d = read((await convert(staff(), item())).file), l = d.lists[0]; let worst = 0;
     for (let t = 0; t < l.length; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) { const p = l[t + a]!, q = l[t + b]!, way = Math.hypot(...[0, 1, 2].map((k) => d.position[p * 3 + k]! - d.position[q * 3 + k]!)), lines = Math.hypot(d.hatch[p * 2]! - d.hatch[q * 2]!, d.hatch[p * 2 + 1]! - d.hatch[q * 2 + 1]!); worst = Math.max(worst, lines - way); }

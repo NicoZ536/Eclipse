@@ -1,0 +1,23 @@
+{
+  "kind": "figure",
+  "id": "chain_master",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "x_*"],
+  "shape": {"head": {"scale": 1.12, "tilt": 14}},
+  "triangles": [7000, 3600, 2000],
+  "areas": [
+    {"color": "#1a1512", "within": 0.04, "paint": "#0c0912"},
+    {"color": "#f6a704", "within": 0.1, "paint": "#f0c052", "metal": 0.5},
+    {"color": "#d18223", "within": 0.07, "paint": "#d9a552", "metal": 0.5},
+    {"color": "#a58ed0", "within": 0.08, "paint": "#cbbfe2"},
+    {"color": "#907074", "within": 0.05, "paint": "#b9a6c0"},
+    {"color": "#b78d75", "within": 0.08, "paint": "#dcb878", "metal": 0.5},
+    {"color": "#5b407c", "within": 0.06, "paint": "#7f7aa8"},
+    {"color": "#513765", "within": 0.06, "paint": "#6f6c98"},
+    {"color": "#211140", "within": 0.08, "paint": "#55567e"},
+    {"color": "#532e3b", "within": 0.06, "paint": "#62607e"},
+    {"color": "#3b1e5c", "within": 0.08, "paint": "#5f618c"},
+    {"color": "#25113f", "within": 0.07, "paint": "#4f5078"},
+    {"color": "#1c074b", "within": 0.08, "paint": "#4a4b70"}
+  ]
+}

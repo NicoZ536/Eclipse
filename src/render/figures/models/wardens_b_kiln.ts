@@ -93,10 +93,14 @@ export function kilnWarden(detail: number): FigureModel {
   s.crack((u, v) => shell(1 - u, v), [[0.66, 0.02], [0.7, 0.14], [0.65, 0.22], [0.69, 0.32]], 0.008, VOID, { skin: 'x_maske', from: [0, HC[1], mz - 0.1], lift: 0.022 });
 
   // ---- Kessel und Gerät
-  s.at(K, [TILT, 0, 0.05], 1, () => { kettle(s); }); s.weapon('R', () => poker(s, 'x_haken'));
-  zungen.forEach((_, i) => { const p = rig.at('x_zunge' + i), l = [0.42, 0.6, 0.5, 0.36][i]!, g = i % 2 ? 1 : -1; for (const [k, pt] of [[1, EMBER], [0.55, CORE]] as const) s.horn([[p[0], p[1] - 0.05, p[2] + (k < 1 ? 0.03 : 0)], [p[0] + 0.05 * g, p[1] + l * 0.3 * k, p[2]], [p[0] - 0.04 * g, p[1] + l * 0.65 * k, p[2] - 0.02], [p[0] + 0.03 * g, p[1] + l * k, p[2] - 0.03]], 0.085 * k, pt, { skin: 'x_zunge' + i, seg: 6, steps: 6, taper: 1.5, flat: 0.7, noOcc: true, line: k < 1 ? false : true }); });
-  rauch.forEach((_, i) => wisp(s, rig.at('x_rauch' + i), 0.62 + 0.12 * (i % 3), 0.105, SMOKE, 'x_rauch' + i, i % 2 ? -1 : 1));
-  kohle.forEach((_, i) => { const p = rig.at('x_kohle' + i); shard(s, [p[0], p[1] - 0.07, p[2]], [0.2, 1, 0.1], 0.17, [0.09, 0.075], i % 2 ? EMBER : COAL, 'x_kohle' + i, { seed: i + 3, sides: 6, tip: 0.25 }); s.ball(p, [0.06, 0.06, 0.06], EMBER, { skin: 'x_kohle' + i, seg: 6, rows: 4, noOcc: true, line: false }); s.horn([[p[0], p[1], p[2]], [p[0] - 0.02, p[1] + 0.02, p[2] - 0.14], [p[0] + 0.02, p[1], p[2] - 0.3]], 0.055, EMBER, { skin: 'x_kohle' + i, seg: 5, steps: 3, noOcc: true, line: false }); });
+  s.keep(() => s.weapon('R', () => poker(s, 'x_haken')));
+  // Der neue Körper hat einen flacheren Rücken: Kessel samt Flammen und Rauch sitzen etwas tiefer und weiter vorn
+  s.keep(() => s.at([0, -0.1, 0.09], [0, 0, 0], 1, () => {
+    s.at(K, [TILT, 0, 0.05], 1, () => { kettle(s); });
+    zungen.forEach((_, i) => { const p = rig.at('x_zunge' + i), l = [0.42, 0.6, 0.5, 0.36][i]!, g = i % 2 ? 1 : -1; for (const [k, pt] of [[1, EMBER], [0.55, CORE]] as const) s.horn([[p[0], p[1] - 0.05, p[2] + (k < 1 ? 0.03 : 0)], [p[0] + 0.05 * g, p[1] + l * 0.3 * k, p[2]], [p[0] - 0.04 * g, p[1] + l * 0.65 * k, p[2] - 0.02], [p[0] + 0.03 * g, p[1] + l * k, p[2] - 0.03]], 0.085 * k, pt, { skin: 'x_zunge' + i, seg: 6, steps: 6, taper: 1.5, flat: 0.7, noOcc: true, line: k < 1 ? false : true }); });
+    rauch.forEach((_, i) => wisp(s, rig.at('x_rauch' + i), 0.62 + 0.12 * (i % 3), 0.105, SMOKE, 'x_rauch' + i, i % 2 ? -1 : 1));
+    kohle.forEach((_, i) => { const p = rig.at('x_kohle' + i); shard(s, [p[0], p[1] - 0.07, p[2]], [0.2, 1, 0.1], 0.17, [0.09, 0.075], i % 2 ? EMBER : COAL, 'x_kohle' + i, { seed: i + 3, sides: 6, tip: 0.25 }); s.ball(p, [0.06, 0.06, 0.06], EMBER, { skin: 'x_kohle' + i, seg: 6, rows: 4, noOcc: true, line: false }); s.horn([[p[0], p[1], p[2]], [p[0] - 0.02, p[1] + 0.02, p[2] - 0.14], [p[0] + 0.02, p[1], p[2] - 0.3]], 0.055, EMBER, { skin: 'x_kohle' + i, seg: 5, steps: 3, noOcc: true, line: false }); });
+  }));
 
   const roll = rollWeapon(), bend = sway(36, 3.2, 0.14), fire = store(() => ({ k: 0, tx: Array.from({ length: PUFFS }, () => new THREE.Vector3()), f: Array.from({ length: PUFFS }, () => -1) })), a = new THREE.Vector3(), b = new THREE.Vector3(), top = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), MOUTH = new THREE.Vector3(-0.42, 0.95, 0.1).applyEuler(new THREE.Euler(TILT, 0, 0.05, 'YXZ')), NECK = new THREE.Vector3(0, 0.3, 0).applyEuler(new THREE.Euler(TILT, 0, 0.05, 'YXZ'));
   const extra = (c: ExtraCtx) => {

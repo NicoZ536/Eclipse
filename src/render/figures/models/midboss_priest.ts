@@ -68,10 +68,10 @@ export function highPriest(detail: number): FigureModel {
   });
   // ---- Hirtenstab: Krümme aus Walrippe, darin die Taufschale
   s.weapon('R', (k) => { s.tube([[0, -0.95, 0], [0, 0.86, 0]], 0.026, WOOD, { skin: k, seg: 6, steps: 2 }); s.tube([[0, 0.84, 0], [0.02, 1.12, 0], [-0.04, 1.36, 0], [-0.2, 1.42, 0], [-0.3, 1.3, 0], [-0.25, 1.2, 0]], (t) => 0.034 - 0.014 * t, WOOD, { skin: k, seg: 7, steps: 12 }); for (const y of [0.2, 0.6, 0.84]) s.tube([[0, y - 0.03, 0], [0, y + 0.03, 0]], 0.036, VERD, { skin: k, seg: 7, steps: 1 }); });
-  s.at(top, [0, 0, 0], 1, () => { // im Ruhesystem zeigt +Z den Stab hinauf: die Schale öffnet sich dorthin
+  s.keep(() => s.at(top, [0, 0, 0], 1, () => { // im Ruhesystem zeigt +Z den Stab hinauf: die Schale öffnet sich dorthin
     const o = { skin: 'x_schale' }; links(s, [[0, 0, 0.02], [0, 0, -0.08]], 2, 0.034, GOLD, 'x_schale', { thick: 0.011 });
     s.at([0, 0, -0.08], [-PI / 2, 0, 0], 1, () => { s.loft([{ p: [0, 0, 0], r: 0.03 }, { p: [0, -0.02, 0], r: 0.075 }, { p: [0, -0.12, 0], r: 0.1 }, { p: [0, -0.22, 0], r: 0.135 }, { p: [0, -0.27, 0], r: 0.18 }, { p: [0, -0.29, 0], r: 0.165 }], VERD, { ...o, seg: 12, caps: 'start', crease: 34, flat: true }); s.tube(Array.from({ length: 13 }, (_, i): V3 => [Math.sin((i / 12) * 2 * PI) * 0.176, -0.275, Math.cos((i / 12) * 2 * PI) * 0.176]), 0.014, GOLD, { ...o, seg: 5, steps: 12, caps: false }); s.ball([0, -0.3, 0], [0.14, 0.06, 0.14], LIGHT, { skin: 'x_wasser', seg: 9, rows: 5, noOcc: true }); s.horn([[0, -0.32, 0], [0.02, -0.42, 0], [0, -0.5, 0.01]], 0.05, LIGHT, { skin: 'x_wasser', seg: 6, noOcc: true }); });
-  });
+  }));
 
   let swing = 0, speed = 0; const extra = (c: ExtraCtx) => { // die Schale pendelt mit eigener Trägheit und bleibt dabei aufrecht
     const S = c.S, i = bowl; speed += (-swing * 34 - speed * 2.6 + (c.clip && c.u > 0.98 && c.u < 1.12 ? 26 : 0) + c.speed * 5 * Math.sin(c.t * 7)) * c.dt; swing = Math.max(-0.9, Math.min(0.9, swing + speed * c.dt)); S.q[i]!.set(0, 0, 0, 1); pose(S, i, 0, 0, 0, -PI / 2 + swing + 0.05 * Math.sin(c.t * 1.7), 0, swing * 0.4); S.follow(water);

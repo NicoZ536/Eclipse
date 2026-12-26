@@ -1,0 +1,20 @@
+{
+  "kind": "figure",
+  "id": "frost_weaver",
+  "facing": "+x",
+  "height": 2.25,
+  "without": ["wpn*", "cape*", "x_*", "tuch*"],
+  "shape": {"head": {"scale": 1.1, "tilt": 16}},
+  "areas": [
+    {"color": "#92e9fe", "within": 0.08, "paint": "#c4ecff"},
+    {"color": "#62c5f5", "within": 0.08, "paint": "#96cef4"},
+    {"color": "#aad0e3", "within": 0.06, "paint": "#f6f0e4"},
+    {"color": "#92afc2", "within": 0.06, "paint": "#dfe4ea"},
+    {"color": "#6e8da3", "within": 0.06, "paint": "#a8b8cc"},
+    {"color": "#43637b", "within": 0.06, "paint": "#7a92b0"},
+    {"color": "#294a64", "within": 0.06, "paint": "#5c7698"},
+    {"color": "#121c31", "within": 0.06, "paint": "#3c4a68"},
+    {"color": "#1d324b", "within": 0.05, "paint": "#4c6284"},
+    {"color": "#0f3c4e", "within": 0.05, "paint": "#4e7e8e"}
+  ]
+}

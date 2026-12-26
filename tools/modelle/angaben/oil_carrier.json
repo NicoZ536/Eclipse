@@ -1,0 +1,19 @@
+{
+  "kind": "figure",
+  "id": "oil_carrier",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "rock*"],
+  "shape": {"head": {"scale": 1.2, "tilt": 16}, "shoulders": {"scale": 0.85}},
+  "areas": [
+    {"color": "#277a70", "within": 0.09, "paint": "#6fe0d0", "glow": 0.9},
+    {"color": "#eed598", "within": 0.08, "paint": "#fbeed0"},
+    {"color": "#d5bc88", "within": 0.06, "paint": "#e8d6b0"},
+    {"color": "#9e865e", "within": 0.05, "paint": "#c4ab7c"},
+    {"color": "#894d1e", "within": 0.07, "paint": "#c08c52"},
+    {"color": "#7d4421", "within": 0.05, "paint": "#a8784c"},
+    {"color": "#573018", "within": 0.05, "paint": "#80604a"},
+    {"color": "#2e1e11", "within": 0.05, "paint": "#544236"},
+    {"color": "#76581c", "within": 0.06, "paint": "#d0a04c", "metal": 0.5},
+    {"color": "#090707", "within": 0.04, "paint": "#2a2428"}
+  ]
+}

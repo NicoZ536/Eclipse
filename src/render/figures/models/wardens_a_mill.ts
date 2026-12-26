@@ -93,8 +93,10 @@ export function millWarden(detail: number): FigureModel {
 
   // ---- Kette mit Mühlstein
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.36, 0], [0, 0.11, 0]], (t) => 0.032 + 0.004 * Math.sin(t * 30), WOOD, { ...o, seg: 7, steps: 7, hatch: 0 }); for (const y of [-0.36, -0.13, 0.11]) s.loft([[-0.02, 0.03], [-0.013, 0.045], [0.013, 0.045], [0.02, 0.03]].map(([d, r]) => ({ p: [0, y + d!, 0] as V3, r: r! })), IRON, { ...o, seg: 7, crease: 30, caps: true }); });
-  chain.forEach((_, i) => s.at(rig.at('x_glied' + i), [0, 0, 0], 1, () => link(s, 0.052, 0.085, 0.019, STEELD, 'x_glied' + i, (i % 2) * PI * 0.5 + 0.3)));
-  s.at(at(REACH), [0, 0, 0], 1, () => millstone(s, 'x_stein', 'x_zacken'));
+  s.keep(() => {
+    chain.forEach((_, i) => s.at(rig.at('x_glied' + i), [0, 0, 0], 1, () => link(s, 0.052, 0.085, 0.019, STEELD, 'x_glied' + i, (i % 2) * PI * 0.5 + 0.3)));
+    s.at(at(REACH), [0, 0, 0], 1, () => millstone(s, 'x_stein', 'x_zacken'));
+  });
 
   // ---- Stein und Kette bewegen
   interface Swing { up: THREE.Vector3; k: number } const mem = new WeakMap<object, Swing>(), dir = new THREE.Vector3(), want = new THREE.Vector3(), pos = new THREE.Vector3(), seg = new THREE.Vector3(), side = new THREE.Vector3(), chestB = rig.id('chest');

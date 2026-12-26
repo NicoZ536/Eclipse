@@ -7,10 +7,15 @@ export type ImportedTable = Record<ImportedKind, Record<string, string>>;
 export const IMPORTED: ImportedTable = {
   /** Figuren-ID; `guardian@3` gilt ab Rüstungsstufe 3. Waffe und angelegte Ausrüstung eines Helden zeichnet weiter das Spiel. */
   figures: {
-    ash_shaman: 'ash_shaman', colossus: 'colossus', cursed_knight: 'cursed_knight', drowned: 'drowned', eclipse_acolyte: 'eclipse_acolyte', ember_fiend: 'ember_fiend',
-    lost: 'lost', mist_witch: 'mist_witch', npc_frauke: 'npc_frauke', ruin_archer: 'ruin_archer', shadeling: 'shadeling', shadow_hunter: 'shadow_hunter',
-    sol_crossbow: 'sol_crossbow', sol_drum: 'sol_drum', sol_hook: 'sol_hook', sol_medic: 'sol_medic', sol_pike: 'sol_pike', sol_sapper: 'sol_sapper',
-    sol_shield: 'sol_shield', soul_eater: 'soul_eater', thorn_beast: 'thorn_beast', tide_priest: 'tide_priest',
+    archive_warden: 'archive_warden', ash_shaman: 'ash_shaman', ash_tyrant: 'ash_tyrant', bath_warden: 'bath_warden', belfry_warden: 'belfry_warden',
+    boat_warden: 'boat_warden', chain_master: 'chain_master', chain_smith: 'chain_smith', colossus: 'colossus', crown_archer: 'crown_archer',
+    cursed_knight: 'cursed_knight', drowned: 'drowned', dune_walker: 'dune_walker', eclipse_acolyte: 'eclipse_acolyte', ember_fiend: 'ember_fiend',
+    fallen_guardian: 'fallen_guardian', forge_warden: 'forge_warden', frost_nurse: 'frost_nurse', frost_weaver: 'frost_weaver', glacier: 'glacier',
+    high_priest: 'high_priest', kiln_warden: 'kiln_warden', lodge_warden: 'lodge_warden', lost: 'lost', mill_warden: 'mill_warden', mirror_bearer: 'mirror_bearer',
+    mist_witch: 'mist_witch', npc_frauke: 'npc_frauke', oil_carrier: 'oil_carrier', raven_hunter: 'raven_hunter', rime_walker: 'rime_walker', ruin_archer: 'ruin_archer',
+    shadeling: 'shadeling', shadow_hunter: 'shadow_hunter', snow_warden: 'snow_warden', sol_crossbow: 'sol_crossbow', sol_drum: 'sol_drum', sol_hook: 'sol_hook',
+    sol_medic: 'sol_medic', sol_pike: 'sol_pike', sol_sapper: 'sol_sapper', sol_shield: 'sol_shield', soul_eater: 'soul_eater', thorn_beast: 'thorn_beast',
+    tide_priest: 'tide_priest', tomb_guard: 'tomb_guard', wall_captain: 'wall_captain', warmth_thief: 'warmth_thief',
   },
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
   items: { w_greatsword_judge: 'w_greatsword_judge' },

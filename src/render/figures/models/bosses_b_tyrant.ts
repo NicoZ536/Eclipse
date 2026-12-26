@@ -63,7 +63,9 @@ export function ashTyrant(detail: number): FigureModel {
   s.both(() => { arm(s, SLAG, { r: 2.05, muscle: 1.22 }); leg(s, SLAG, { r: 1.85, muscle: 1.12 }); boot(s, IRON, { sole: EDGE, size: 2.0, shaft: 0.3, toe: 0.1 }); greave(s, IRON, { trim: RIM, k: 2.0, spike: 1.6 }); fist(s, SLAG, { size: 2.3 }); });
   // ---- Rücken: Glutbett, davor der Säulenkamm, darunter eine zusammengebackene Schlackeplatte mit glimmenden Fugen
   emberBed(s, [0, Y(0.8), -0.17], [0.5, 0.4, 0.36], 'x_fugen');
-  for (const [b, d, l, r, sides, drums, g] of PILLARS) onto(s, [b[0], Y(b[1]), b[2]], d, l * 9, () => pillar(s, 'x_saeule' + g, { r, y0: -0.14, y1: l, sides, seed: Math.round(l * 100), drums, step: r * (0.45 + hash(l * 31) * 0.7), ...(r > 0.09 ? { crack: CLEFT } : {}) }));
+  s.keep(() => {
+    for (const [b, d, l, r, sides, drums, g] of PILLARS) onto(s, [b[0], Y(b[1]), b[2]], d, l * 9, () => pillar(s, 'x_saeule' + g, { r, y0: -0.14, y1: l, sides, seed: Math.round(l * 100), drums, step: r * (0.45 + hash(l * 31) * 0.7), ...(r > 0.09 ? { crack: CLEFT } : {}) }));
+  });
   slagBack(s, Y, ['chest', 'spine'], 'x_adern');
 
   // ---- Ofenmaul: die eine Lichtquelle, nach schräg oben geöffnet
@@ -86,9 +88,13 @@ export function ashTyrant(detail: number): FigureModel {
   foreFrame(s, () => { for (let i = 0; i < 3; i++) relic(s, (u, v) => { const a = lerp(-1.3, 1.3, u), r = 0.128 - i * 0.012; return [Math.cos(a) * r, -0.05 - i * 0.12 - v * 0.13, Math.sin(a) * r * 1.08]; }, CAP, { skin: 'foreL', from: [0, -0.1 - i * 0.12, 0], nu: 4, nv: 2, edge: BASALT, thick: 0.03, cut: { v1: jag(i * 5 + 2, 0.3, 4), u0: jag(i + 7, 0.2, 3) } }); chainLinks(s, (t) => [Math.cos(t * 13) * 0.135, -0.1 - t * 0.24, Math.sin(t * 13) * 0.14], 9, 0.05, RUST, 'foreL'); });
 
   // Weißglut: vier frisch geschmiedete Platten über Schultern und Brust; je Viertel Schild springt eine ab
-  PLATES.forEach((p, i) => { const sd = i % 2 ? -1 : 1, top = i < 2; relic(s, (u, v) => { const a = lerp(-1, 1, sd > 0 ? u : 1 - u), h = lerp(1, -1, v); return top ? [p[0] + a * 0.21, p[1] + 0.15 * Math.cos(a * 1.15) - 0.05 * h, p[2] + 0.02 - h * 0.21] : [p[0] + a * 0.17 * (1 - 0.18 * v), p[1] + h * 0.24, p[2] + 0.1 * Math.cos(a * 1.2) - Math.abs(p[0] + a * 0.17) * 0.22]; }, FORGED, { skin: 'x_platte' + i, from: [p[0] * 0.6, p[1] - (top ? 0.2 : 0), p[2] - (top ? 0 : 0.2)], nu: 4, nv: 3, edge: HOT, trim: WHITE, trimW: 0.2, sides: ['v0', 'v1'], thick: 0.04 }); });
+  s.keep(() => {
+    PLATES.forEach((p, i) => { const sd = i % 2 ? -1 : 1, top = i < 2; relic(s, (u, v) => { const a = lerp(-1, 1, sd > 0 ? u : 1 - u), h = lerp(1, -1, v); return top ? [p[0] + a * 0.21, p[1] + 0.15 * Math.cos(a * 1.15) - 0.05 * h, p[2] + 0.02 - h * 0.21] : [p[0] + a * 0.17 * (1 - 0.18 * v), p[1] + h * 0.24, p[2] + 0.1 * Math.cos(a * 1.2) - Math.abs(p[0] + a * 0.17) * 0.22]; }, FORGED, { skin: 'x_platte' + i, from: [p[0] * 0.6, p[1] - (top ? 0.2 : 0), p[2] - (top ? 0 : 0.2)], nu: 4, nv: 3, edge: HOT, trim: WHITE, trimW: 0.2, sides: ['v0', 'v1'], thick: 0.04 }); });
+  });
   about(s, hd, 1.24, () => tyrantHead(s, 'x_kiefer')); // Gesicht und Krone größer: der Blick zählt auch von weit oben
-  flame.forEach((_, i) => { const n = 'x_flamme' + i, o = rig.at(n), dx = o[0], dz = o[2] - hd[2] - 0.01, l = [0.42, 0.34, 0.5, 0.56, 0.4, 0.46][i]!; for (const [k, p, z] of [[1, GLUT, 0], [0.6, HOT, 0.03]] as const) s.horn([[o[0], o[1] - 0.03, o[2] + z], [o[0] + dx * 0.6 + 0.03, o[1] + l * 0.35 * k, o[2] + dz * 0.6 + z], [o[0] + dx * 0.5 - 0.03, o[1] + l * 0.7 * k, o[2] + dz * 0.5 + z], [o[0] + dx * 0.9 + 0.02, o[1] + l * k, o[2] + dz * 0.8 + z]], 0.1 * k, p, { skin: n, seg: 5, steps: 6, flat: 0.6, noOcc: true, taper: 1.5 }); });
+  s.keep(() => {
+    flame.forEach((_, i) => { const n = 'x_flamme' + i, o = rig.at(n), dx = o[0], dz = o[2] - hd[2] - 0.01, l = [0.42, 0.34, 0.5, 0.56, 0.4, 0.46][i]!; for (const [k, p, z] of [[1, GLUT, 0], [0.6, HOT, 0.03]] as const) s.horn([[o[0], o[1] - 0.03, o[2] + z], [o[0] + dx * 0.6 + 0.03, o[1] + l * 0.35 * k, o[2] + dz * 0.6 + z], [o[0] + dx * 0.5 - 0.03, o[1] + l * 0.7 * k, o[2] + dz * 0.5 + z], [o[0] + dx * 0.9 + 0.02, o[1] + l * k, o[2] + dz * 0.8 + z]], 0.1 * k, p, { skin: n, seg: 5, steps: 6, flat: 0.6, noOcc: true, taper: 1.5 }); });
+  });
 
   // ---- Gürtel, Schmiedeschürze, Kette, Aschemantel, Hammer
   s.loft([{ p: [0, hip - 0.03, 0.01], r: [0.3, 0.27] }, { p: [0, hip - 0.02, 0.01], r: [0.335, 0.31] }, { p: [0, hip + 0.09, 0.01], r: [0.335, 0.315] }, { p: [0, hip + 0.1, 0.01], r: [0.3, 0.28] }], APRON, { skin: ['hips', 'spine'], seg: 16, flat: true, crease: 30 });
