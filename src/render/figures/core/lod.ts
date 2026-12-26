@@ -10,6 +10,7 @@ const COPY = ['normal', 'color', 'hatchDir', 'aMat', 'skinIndex', 'skinWeight'] 
 /** Rasterstufen: verliert ein Teil zu viel Fläche, wird es feiner gerastert, zuletzt gar nicht */
 const LEVELS = [1, 0.86, 0.74, 0.63, 0.54, 0.46, 0.38, 0.3, 0], EXACT = [0];
 /** Jedes Teil wird längs in so viele Abschnitte geteilt; keiner darf mehr als diesen Anteil verlieren, sonst schnürt es Horn oder Arm in der Mitte ab */
+/** Dicke der Sohle, m */ const SOLE = 0.004;
 const SPANS = 6, SPAN_LOSS = 0.55;
 const r = Math.round, key3 = (x: number, y: number, z: number, bits: number) => ((x + bits / 2) * bits + y + bits / 2) * bits + z + bits / 2; // Ganzzahlschlüssel, unter 2^53
 const c16 = (x: number) => { const v = r(x * 9); return v < 0 ? 0 : v > 15 ? 15 : v; };
@@ -40,6 +41,8 @@ class Section {
     const { t: { src, P, M, B }, a, corner, first, glow, table, spotOf } = this; let { ns } = this;
     for (let i = from; i < to; i++) { const v = src[a + i]!; let s = spotOf[v]!; if (s < 0) { spotOf[v] = s = table.id(key3(r(P[v * 3]! * 2000), r(P[v * 3 + 1]! * 2000), r(P[v * 3 + 2]! * 2000), 32768) * 256 + B[v * 4]!); if (s === ns) first[ns++] = v; if (M[v * 4 + 2]! > 40) glow[s] = 1; } corner[i] = s; } this.ns = ns;
   }
+  /** Bis zu dieser Höhe reicht die Sohle. Ihre Zellen bleiben unten, statt in die Mitte zu rücken, sonst schweben die Füße über dem Boden. */ private sole = 0;
+  private ground() { const { t: { P }, first, ns } = this; let low = Infinity; for (let s = 0; s < ns; s++) low = Math.min(low, P[first[s]! * 3 + 1]!); this.sole = low + SOLE; }
   /** 2. zusammenhängende Einzelteile finden, damit jedes Teil seine eigene Rasterweite bekommt */
   split() {
     const { corner, nc, ns } = this, up = new Int32Array(ns), pieceOf = new Int32Array(ns), named = new Int32Array(ns).fill(-1); for (let s = 0; s < ns; s++) up[s] = s; let np = 0;
@@ -68,7 +71,8 @@ class Section {
       const s = spotList[j]!, v = first[s]!, x = P[v * 3]!, y = P[v * 3 + 1]!, z = P[v * 3 + 2]!; let q = cells; if (c > 0) { const w = c * (this.special(s) ? 0.5 : 1); q = base + table.id((key3(r(x / w), r(y / w), r(z / w), 8192) * 256 + B[v * 4]!) * 2 + glow[s]!); }
       if (q === cells) { cells++; mid[q * 3] = x; mid[q * 3 + 1] = y; mid[q * 3 + 2] = z; hits[q] = 1; } else { mid[q * 3]! += x; mid[q * 3 + 1]! += y; mid[q * 3 + 2]! += z; hits[q]!++; } cellOf[s] = q;
     }
-    for (let q = base; q < cells; q++) { const h = hits[q]!; if (h > 1) { mid[q * 3]! /= h; mid[q * 3 + 1]! /= h; mid[q * 3 + 2]! /= h; } } return cells;
+    for (let q = base; q < cells; q++) { const h = hits[q]!; if (h > 1) { mid[q * 3]! /= h; mid[q * 3 + 1]! /= h; mid[q * 3 + 2]! /= h; } }
+    for (let j = s0; j < s1; j++) { const s = spotList[j]!, y = P[first[s]! * 3 + 1]!, q = cellOf[s]! * 3 + 1; if (y < this.sole && y < mid[q]!) mid[q] = y; } return cells;
   }
   /** Fläche der Vorlage und des vereinfachten Teils je Längsabschnitt; Anfang und Kehrwert der Länge */ private whole = new Float64Array(SPANS); private left = new Float64Array(SPANS); private lo = 0; private per = 0;
   /** längste Achse des Teils */
@@ -111,7 +115,7 @@ class Section {
   }
   *steps(): Steps {
     const i0 = this.t.ni;
-    yield; for (let i = 0; i < this.nc; i += 1500) { this.weld(i, Math.min(this.nc, i + 1500)); yield; } this.split(); yield; let work = 0; for (let p = 0; p < this.pieces; p++) { this.gather(p); if ((work += this.spotStart[p + 1]! - this.spotStart[p]!) > 200) { work = 0; yield; } }
+    yield; for (let i = 0; i < this.nc; i += 1500) { this.weld(i, Math.min(this.nc, i + 1500)); yield; } this.ground(); this.split(); yield; let work = 0; for (let p = 0; p < this.pieces; p++) { this.gather(p); if ((work += this.spotStart[p + 1]! - this.spotStart[p]!) > 200) { work = 0; yield; } }
     for (let i = 0; i < this.nc; i += 900) { this.merge(i, Math.min(this.nc, i + 900)); yield; }
     if (this.swell) { this.grow(i0); yield; } returnTable(this.table); returnTable(this.seen);
   }

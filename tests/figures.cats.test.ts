@@ -41,6 +41,17 @@ describe('Kuschel und Gizmo', () => {
       for (const p of POSES) { m.pose = p; go(p); } m.pose = 'sit'; for (const x of ACTS) { m.act = x; go(x || 'ruhig'); } m.act = ''; m.pet = 1; go('gestreichelt'); m.pet = 0;
     }
   }, 60_000);
+  it.each(CATS)('%s: jede Pfote ruht auf dem Boden, keine schwebt oder steckt darin', (id) => {
+    const model = figureModel(id, null, 0.8), g = model.geometry, rig = model.rig, at = g.getAttribute('position'), ix = g.getAttribute('skinIndex'), wt = g.getAttribute('skinWeight'), paws = ['x_handL', 'x_handR', 'x_toeL', 'x_toeR'].map((n) => ({ n, b: rig.id(n), points: [] as number[] }));
+    for (let i = 0; i < at.count; i++) for (const p of paws) for (let k = 0; k < 4; k++) if (ix.getComponent(i, k) === p.b && wt.getComponent(i, k) > 0.5) p.points.push(i);
+    const v = new THREE.Vector3(), o = new THREE.Vector3(), low = (S: Posed['S'], points: number[]) => { let y = 9; for (const i of points) { o.set(0, 0, 0); for (let k = 0; k < 4; k++) { const b = ix.getComponent(i, k), w = wt.getComponent(i, k); if (w > 0) o.addScaledVector(v.set(at.getX(i) - rig.pos[b * 3]!, at.getY(i) - rig.pos[b * 3 + 1]!, at.getZ(i) - rig.pos[b * 3 + 2]!).applyQuaternion(S.q[b]!).add(S.p[b]!), w); } y = Math.min(y, o.y); } return y; };
+    for (const pose of ['stand', 'sit', 'crouch', 'loaf', 'sphinx', 'arch', 'long', 'stretch', 'side', 'curl'] as const) {
+      const { a, m, f } = cat(id), S = (f as unknown as Posed).S; m.pose = pose; for (let i = 0; i < 300; i++) f.update(a, 1 / 60, null as never);
+      // Seitlich und eingerollt liegen Pfoten auch aufeinander; ab und zu setzt er im Sitzen eine um, deshalb zählt der tiefste Stand einer Sekunde
+      const least = paws.map(() => 9); for (let i = 0; i < 60; i++) { f.update(a, 1 / 60, null as never); if (i % 6 === 0) paws.forEach((p, n) => { least[n] = Math.min(least[n]!, low(S, p.points)); }); }
+      paws.forEach((p, n) => { expect(p.points.length, p.n).toBeGreaterThan(20); expect(least[n], `${pose} ${p.n} steckt im Boden`).toBeGreaterThan(-0.004); if (pose !== 'side' && pose !== 'curl') expect(least[n], `${pose} ${p.n} schwebt`).toBeLessThan(0.004); });
+    }
+  }, 60_000);
   it.each(CATS)('%s: der Schwanz sitzt fest am Leib und sinkt in keiner Haltung in den Boden', (id) => {
     const { a, m, f } = cat(id), { S, root } = f as unknown as Posed, { geometry: g, rig } = figureModel(id, null, 0.8), at = g.getAttribute('position'), ix = g.getAttribute('skinIndex'), wt = g.getAttribute('skinWeight'), first = rig.id('x_tail0'), last = first + TAIL - 1, v = new THREE.Vector3(), o = new THREE.Vector3(), tail: number[] = [];
     const share = (i: number, a0: number, a1: number) => { let on = 0; for (let k = 0; k < 4; k++) if (ix.getComponent(i, k) >= a0 && ix.getComponent(i, k) <= a1) on += wt.getComponent(i, k); return on; }, posed = (i: number) => { o.set(0, 0, 0); for (let k = 0; k < 4; k++) { const b = ix.getComponent(i, k), x = wt.getComponent(i, k); if (x > 0) o.addScaledVector(v.fromBufferAttribute(at, i).sub(new THREE.Vector3(...rig.pos.slice(b * 3, b * 3 + 3) as [number, number, number])).applyQuaternion(S.q[b]!).add(S.p[b]!), x); } return o; };

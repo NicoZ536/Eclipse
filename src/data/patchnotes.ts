@@ -5,6 +5,11 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 65, date: '2026-12-26', lines: [
+    'Gizmos Gesicht ist neu geformt: schmalerer Kopf, höhere Ohren, freundlicherer Blick.',
+    'Das Fell beider Kater liegt an Hals, Brust und Beinen jetzt sauber, ohne Wirbel und Zacken.',
+    'Alle Pfoten stehen jetzt richtig auf dem Boden, auch beim Sitzen.',
+  ] },
   { nr: 64, date: '2026-12-26', lines: [
     'Zielen am Smartphone: Angriffstaste ziehen, Richtung wählen, loslassen!',
     'Der Boden zeigt euch dabei genau, wo der Angriff trifft. Fähigkeiten zielen genauso.',
