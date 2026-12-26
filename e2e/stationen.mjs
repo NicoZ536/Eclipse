@@ -14,7 +14,7 @@ const url = `http://127.0.0.1:${server.httpServer.address().port}/`, browser = a
 const TABS = { smithy: ['forge', 'rework', 'craft', 'scrap'], market: ['buy', 'sell'], archive: ['teach', 'records', 'story', 'syn', 'beasts'], sanctuary: ['altar', 'barter'], training: ['mates', 'heroes', 'yard'], portal: ['map'] };
 
 async function run(size) {
-  const [width, height, ...inset] = SIZES[size], touch = size !== 'pc', ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), p = await ctx.newPage(), errors = [], ok = (t) => console.log(`✓ ${size}: ${t}`); p.on('pageerror', (e) => errors.push(e.message)); p.setDefaultTimeout(8000);
+  const [width, height, ...inset] = SIZES[size], touch = size !== 'pc', ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), p = await ctx.newPage(), errors = [], ok = (t) => console.log(`✓ ${size}: ${t}`); p.on('pageerror', (e) => errors.push(e.message)); p.setDefaultTimeout(8000); let where = '';
   try {
     await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; });
     await p.goto(url, { timeout: 120_000 }); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90_000 });
@@ -55,7 +55,7 @@ async function run(size) {
 
     // ---- Jeder Reiter: Maße und Erreichbarkeit
     const bad = []; for (const [n, list] of Object.entries(TABS)) for (const t of [...list, 'works', 'home']) {
-      await open(n); if (t !== 'home' && await p.locator(`[data-fk="tab-${t}"]`).count()) await tab(t); const f = (await p.evaluate(audit)).filter((x) => touch || !/^Tippfläche/.test(x)); if (f.length) bad.push(`${n}/${t}: ${f.slice(0, 4).join(' · ')}`);
+      where = `${n}/${t}`; await open(n); if (t !== 'home' && await p.locator(`[data-fk="tab-${t}"]`).count()) await tab(t); const f = (await p.evaluate(audit)).filter((x) => touch || !/^Tippfläche/.test(x)); if (f.length) bad.push(`${n}/${t}: ${f.slice(0, 4).join(' · ')}`);
       if (size === 'pc') { const miss = await p.evaluate(() => {
         const SEL = 'button:not(:disabled),input:not(:disabled),[tabindex="0"]', scope = document.querySelector('.layer-panel .veil'), all = () => [...scope.querySelectorAll(SEL)].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'), first = all()[0], seen = new Set([first]), todo = [first], boxes = [...scope.querySelectorAll('.scroll')];
         while (todo.length) { const e = todo.pop(); for (const code of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) { if (e.matches('input') && /Left|Right/.test(code)) continue; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); let last = ''; for (let k = 0; k < 40; k++) { e.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true })); const to = document.activeElement, pos = boxes.map((b) => b.scrollTop).join(); if (to !== e) { if (!seen.has(to)) { seen.add(to); todo.push(to); } break; } if (pos === last) break; last = pos; } } } return all().filter((e) => !seen.has(e)).map((e) => (e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 40)); }); if (miss.length) bad.push(`${n}/${t} nicht erreichbar: ${miss.join(', ')}`); }
@@ -66,6 +66,6 @@ async function run(size) {
     // ---- Aufbruch
     await p.waitForFunction(() => !window.__app.loader.busy, null, { timeout: 60_000 }); await open('portal'); await hit('[data-fk="go"]'); await p.waitForFunction(() => window.__app.session?.state.run.regionId === 'valtheris', null, { timeout: 60_000 }); ok('Portal: aufbrechen');
     assert.deepEqual(errors, []); return 0;
-  } catch (e) { console.error(`✗ ${size}:`, e.message, errors); return 1; } finally { await ctx.close(); }
+  } catch (e) { console.error(`✗ ${size} ${where}:`, e.message, errors); return 1; } finally { await ctx.close(); }
 }
 const codes = await Promise.all(Object.keys(SIZES).filter((s) => !only || s === only).map(run)); await browser.close(); await server.close(); process.exit(Math.max(...codes));

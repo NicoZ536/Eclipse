@@ -56,8 +56,8 @@ export function stationView(ui: Ui, place: BuildingId | Host, list: StageTab[], 
   const el = frame(ui, { title: host.title, icon: host.icon, cls: `station st-${host.id}`, /* ohne Reiter steht hochkant „Schließen“ mittig in der Leiste */ tabs: o.purpose || id || list.length > 1 ? head : undefined, tools }, [scene, main, sheetHost]);
   const upright = () => ui.phone && ui.portrait, cur = () => list.find((t) => t.id === tab), chosen = (): string | null => picks.get(tab) ?? (ui.phone && (picks.has(tab) || !cur()?.eager) ? null : cur()?.first?.() ?? null);
   const picture = () => h('div.st-picture', o.back(), portrait(host.face, 'st-who'), o.front?.()), speech = () => h('div.st-say', h('h3', host.name, h('small', host.role)), h('p', nbsp(`„${host.said}“`)));
-  /** Hinweis zum ersten Besuch; er bleibt stehen, solange das Fenster offen ist */
-  const tip = (key: string, text: string | undefined): Child => { const t: TipId = `tip_at_${host.id}_${key}`; if (!text || ui.app.settings.hints === false || (!tips.has(t) && tipSeen(ui.app, t))) return null; tips.add(t); return h('p.st-tip', { role: 'note' }, icon('eye'), nbsp(text)); };
+  /** Hinweis zum ersten Besuch; er bleibt stehen, solange das Fenster offen ist. Der zur Startseite gilt für alle Häuser und kommt nur einmal. */
+  const tip = (key: string, text: string | undefined): Child => { const t: TipId = key === HOME ? 'tip_at_home' : `tip_at_${host.id}_${key}`; if (!text || ui.app.settings.hints === false || (!tips.has(t) && tipSeen(ui.app, t))) return null; tips.add(t); return h('p.st-tip', { role: 'note' }, icon('eye'), nbsp(text)); };
 
   // ---- Startseite
   const build = (): (Choice & { id: string; icon: string }) | null => { if (!id) return null; const b = buildingInfo(ui.app.profile, id), ok = canBuild(ui.app.profile, id); return b.next ? { id: WORKS, icon: 'hammerup', label: `${host.title} ausbauen`, text: b.next, good: ok, note: ok ? 'Du hast alles dafür.' : lackShort(ui.app.profile, b.cost) } : null; };

@@ -36,7 +36,7 @@ Maßstab: Wer ein Haus zum ersten Mal betritt, sieht in wenigen Sekunden, was er
 6. **Gesperrtes** steht gesammelt in einer Zeile („Kommt später dazu: …“), nicht als graue Liste.
 7. **Zurück** geht immer genau einen Schritt (hochkant unten, sonst oben links, dazu Escape und B), das Kreuz verlässt das Haus.
 8. **Ausbauen** ist überall eine Karte mit derselben Ansicht: jetzt, danach, was du brauchst.
-9. **Hinweise beim ersten Besuch:** einer auf der Startseite, höchstens einer je Bereich (`hint`). Gemerkt in `settings.seenHints` als `tip_at_<haus>_<bereich>`; „Hinweise anzeigen“ schaltet sie ab.
+9. **Hinweise beim ersten Besuch:** einmal für alle Häuser auf der ersten Startseite, dazu höchstens einer je Bereich (`hint`). Gemerkt in `settings.seenHints` als `tip_at_home` und `tip_at_<haus>_<bereich>`; „Hinweise anzeigen“ schaltet sie ab.
 
 Abweichung: Das Portal öffnet weiter gleich mit der Karte. Dort ist die Karte selbst die Auswahl, und Aufbrechen ist der häufigste Handgriff im Spiel.
 
