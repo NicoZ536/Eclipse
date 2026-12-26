@@ -1,0 +1,28 @@
+{
+  "kind": "figure",
+  "id": "tunnel_digger",
+  "facing": "+x",
+  "height": 1.56,
+  "without": ["wpn*", "cape*", "rock*"],
+  "shape": {"head": {"scale": 1.05, "tilt": 16}},
+  "specks": 40,
+  "areas": [
+    {"color": "#e3c287", "within": 0.06, "paint": "#efe2c2"},
+    {"color": "#eb9a68", "within": 0.06, "paint": "#d8c2a8"},
+    {"color": "#d18c5f", "within": 0.05, "paint": "#c0a68c"},
+    {"color": "#c27d52", "within": 0.05, "paint": "#c0a68c"},
+    {"color": "#8d522b", "within": 0.05, "paint": "#a08460"},
+    {"color": "#9c6c3b", "within": 0.05, "paint": "#a08460"},
+    {"color": "#926a42", "within": 0.05, "paint": "#a08460"},
+    {"color": "#6f3c13", "within": 0.05, "paint": "#846a4a"},
+    {"color": "#6b3b10", "within": 0.05, "paint": "#846a4a"},
+    {"color": "#6d6436", "within": 0.05, "paint": "#74806a"},
+    {"color": "#675f31", "within": 0.05, "paint": "#74806a"},
+    {"color": "#373024", "within": 0.05, "paint": "#5a524c"},
+    {"color": "#1e1a13", "within": 0.05, "paint": "#5a524c"},
+    {"color": "#4c2e19", "within": 0.05, "paint": "#5e4a3c"},
+    {"color": "#322119", "within": 0.05, "paint": "#5e4a3c"},
+    {"color": "#2b1c0d", "within": 0.05, "paint": "#5e4a3c"},
+    {"color": "#211207", "within": 0.05, "paint": "#5e4a3c"}
+  ]
+}

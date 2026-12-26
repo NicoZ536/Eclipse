@@ -1,0 +1,30 @@
+{
+  "kind": "figure",
+  "id": "wall_listener",
+  "facing": "+x",
+  "height": 1.72,
+  "without": ["wpn*", "cape*", "rock*"],
+  "shape": {"head": {"scale": 1.12, "tilt": 16}},
+  "specks": 40,
+  "areas": [
+    {"color": "#eeac7d", "within": 0.07, "paint": "#dccab2"},
+    {"color": "#efae7e", "within": 0.07, "paint": "#dccab2"},
+    {"color": "#c58454", "within": 0.05, "paint": "#bea68c"},
+    {"color": "#ba8a69", "within": 0.05, "paint": "#bea68c"},
+    {"color": "#af633a", "within": 0.05, "paint": "#bea68c"},
+    {"color": "#cea370", "within": 0.05, "paint": "#e8d8b4"},
+    {"color": "#871b03", "within": 0.06, "paint": "#93584a"},
+    {"color": "#974322", "within": 0.06, "paint": "#93584a"},
+    {"color": "#72341d", "within": 0.06, "paint": "#93584a"},
+    {"color": "#641304", "within": 0.05, "paint": "#74463e"},
+    {"color": "#976c4e", "within": 0.05, "paint": "#92806a"},
+    {"color": "#6d573e", "within": 0.05, "paint": "#92806a"},
+    {"color": "#75543d", "within": 0.05, "paint": "#92806a"},
+    {"color": "#5a3e2b", "within": 0.05, "paint": "#6e5c4e"},
+    {"color": "#5c462f", "within": 0.05, "paint": "#6e5c4e"},
+    {"color": "#402308", "within": 0.05, "paint": "#6e5c4e"},
+    {"color": "#251a10", "within": 0.05, "paint": "#54463e"},
+    {"color": "#36291d", "within": 0.05, "paint": "#54463e"},
+    {"color": "#2f1906", "within": 0.05, "paint": "#54463e"}
+  ]
+}

@@ -8,16 +8,18 @@ export const IMPORTED: ImportedTable = {
   /** Figuren-ID; `guardian@3` gilt ab Rüstungsstufe 3. Waffe und angelegte Ausrüstung eines Helden zeichnet weiter das Spiel. */
   figures: {
     anchor_hauler: 'anchor_hauler', archive_warden: 'archive_warden', ash_shaman: 'ash_shaman', ash_tyrant: 'ash_tyrant', bath_warden: 'bath_warden',
-    belfry_warden: 'belfry_warden', boat_warden: 'boat_warden', chain_marshal: 'chain_marshal', chain_master: 'chain_master', chain_smith: 'chain_smith',
-    colossus: 'colossus', crown_archer: 'crown_archer', cursed_knight: 'cursed_knight', drowned: 'drowned', dune_walker: 'dune_walker',
+    beam_carrier: 'beam_carrier', belfry_warden: 'belfry_warden', bell_bearer: 'bell_bearer', bell_footman: 'bell_footman', boat_warden: 'boat_warden',
+    candle_snuffer: 'candle_snuffer', cellar_dweller: 'cellar_dweller', chain_marshal: 'chain_marshal', chain_master: 'chain_master', chain_smith: 'chain_smith',
+    colossus: 'colossus', councilman: 'councilman', crown_archer: 'crown_archer', cursed_knight: 'cursed_knight', drowned: 'drowned', dune_walker: 'dune_walker',
     eclipse_acolyte: 'eclipse_acolyte', ember_fiend: 'ember_fiend', fallen_guardian: 'fallen_guardian', fleet_captain: 'fleet_captain', fog_ringer: 'fog_ringer',
     fog_singer: 'fog_singer', forge_warden: 'forge_warden', frost_nurse: 'frost_nurse', frost_weaver: 'frost_weaver', glacier: 'glacier', high_priest: 'high_priest',
     kiln_warden: 'kiln_warden', light_keeper: 'light_keeper', lodge_warden: 'lodge_warden', lost: 'lost', lure_fisher: 'lure_fisher', mill_warden: 'mill_warden',
     mirror_bearer: 'mirror_bearer', mist_witch: 'mist_witch', net_master: 'net_master', npc_frauke: 'npc_frauke', oil_carrier: 'oil_carrier',
     raven_hunter: 'raven_hunter', rime_walker: 'rime_walker', ruin_archer: 'ruin_archer', shadeling: 'shadeling', shadow_hunter: 'shadow_hunter',
-    snow_warden: 'snow_warden', sol_crossbow: 'sol_crossbow', sol_drum: 'sol_drum', sol_hook: 'sol_hook', sol_medic: 'sol_medic', sol_pike: 'sol_pike',
-    sol_sapper: 'sol_sapper', sol_shield: 'sol_shield', soul_eater: 'soul_eater', thorn_beast: 'thorn_beast', tide_priest: 'tide_priest', tomb_guard: 'tomb_guard',
-    wall_captain: 'wall_captain', warmth_thief: 'warmth_thief', wreck_bosun: 'wreck_bosun', wreck_sailor: 'wreck_sailor',
+    shutter_guard: 'shutter_guard', snow_warden: 'snow_warden', sol_crossbow: 'sol_crossbow', sol_drum: 'sol_drum', sol_hook: 'sol_hook', sol_medic: 'sol_medic',
+    sol_pike: 'sol_pike', sol_sapper: 'sol_sapper', sol_shield: 'sol_shield', soul_eater: 'soul_eater', thorn_beast: 'thorn_beast', tide_priest: 'tide_priest',
+    tomb_guard: 'tomb_guard', town_crier: 'town_crier', tunnel_digger: 'tunnel_digger', wall_captain: 'wall_captain', wall_listener: 'wall_listener',
+    warmth_thief: 'warmth_thief', wreck_bosun: 'wreck_bosun', wreck_sailor: 'wreck_sailor',
   },
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
   items: { w_greatsword_judge: 'w_greatsword_judge' },

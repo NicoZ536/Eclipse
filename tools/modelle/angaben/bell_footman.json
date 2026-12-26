@@ -1,0 +1,30 @@
+{
+  "kind": "figure",
+  "id": "bell_footman",
+  "facing": "+x",
+  "height": 1.58,
+  "without": ["wpn*", "cape*", "x_brett", "x_glocke*"],
+  "shape": {"head": {"scale": 0.7, "tilt": 14}},
+  "specks": 40,
+  "areas": [
+    {"color": "#0e0b06", "within": 0.06, "box": [[-0.4, 0.95, 0.0], [0.4, 1.5, 1]], "paint": "#241e2c"},
+    {"color": "#1b1c21", "within": 0.06, "box": [[-0.4, 0.95, 0.0], [0.4, 1.5, 1]], "paint": "#241e2c"},
+    {"color": "#3c373c", "within": 0.06, "box": [[-0.4, 0.95, 0.0], [0.4, 1.5, 1]], "paint": "#241e2c"},
+    {"color": "#ece7e7", "within": 0.04, "paint": "#faf2e2"},
+    {"color": "#d7d2d3", "within": 0.03, "paint": "#e6dccb"},
+    {"color": "#d8d3d3", "within": 0.03, "paint": "#e6dccb"},
+    {"color": "#cabba4", "within": 0.05, "paint": "#d6c8ac"},
+    {"color": "#a89d92", "within": 0.05, "paint": "#d6c8ac"},
+    {"color": "#a2835e", "within": 0.05, "paint": "#c8a868", "metal": 0.5},
+    {"color": "#b39367", "within": 0.05, "paint": "#c8a868", "metal": 0.5},
+    {"color": "#836c5c", "within": 0.05, "paint": "#c8a868", "metal": 0.5},
+    {"color": "#1b2149", "within": 0.06, "paint": "#6076a0"},
+    {"color": "#1d3150", "within": 0.06, "paint": "#6076a0"},
+    {"color": "#301c44", "within": 0.06, "paint": "#73618a"},
+    {"color": "#543f54", "within": 0.06, "paint": "#73618a"},
+    {"color": "#685459", "within": 0.06, "paint": "#73618a"},
+    {"color": "#0e0b06", "within": 0.05, "paint": "#443a44"},
+    {"color": "#1b1c21", "within": 0.05, "paint": "#443a44"},
+    {"color": "#3c373c", "within": 0.05, "paint": "#443a44"}
+  ]
+}

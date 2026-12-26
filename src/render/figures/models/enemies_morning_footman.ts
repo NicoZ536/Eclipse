@@ -53,12 +53,12 @@ export function bellFootman(detail: number): FigureModel {
   s.horn([[0, c[1] + h * 0.34, c[2] - h * 0.58], [0, c[1] + h * 0.02, c[2] - h * 0.68], [0.02, c[1] - h * 0.3, c[2] - h * 0.62]], 0.04, M.linen, { skin: 'head', seg: 6, steps: 4, taper: 2.4 });
 
   // ---- Klingelbrett: Bohle mit Messingrand, sechs Schildchen, Federn, Glocken
-  const bk = 'x_brett', so = { skin: bk, noOcc: true } as const; box(s, [0, BY, BZ], [0.52, 0.105, 0.022], M.wood, bk, { hatch: PI / 2 }); for (const g of [1, -1]) { box(s, [0, BY + g * 0.105, BZ + 0.004], [0.54, 0.018, 0.032], M.woodL, bk, { hatch: PI / 2 }); box(s, [g * 0.53, BY, BZ + 0.004], [0.018, 0.12, 0.032], M.woodL, bk); s.tube([[g * 0.4, BY + 0.05, BZ - 0.02], [g * 0.4, BY + 0.04, BZ - 0.075], [g * 0.4, BY - 0.04, BZ - 0.075], [g * 0.4, BY - 0.05, BZ - 0.02]], 0.016, M.hide, { ...so, seg: 5, steps: 4 }); }
-  bells.forEach((_, i) => {
+  const bk = 'x_brett', so = { skin: bk, noOcc: true } as const; s.keep(() => { box(s, [0, BY, BZ], [0.52, 0.105, 0.022], M.wood, bk, { hatch: PI / 2 }); for (const g of [1, -1]) { box(s, [0, BY + g * 0.105, BZ + 0.004], [0.54, 0.018, 0.032], M.woodL, bk, { hatch: PI / 2 }); box(s, [g * 0.53, BY, BZ + 0.004], [0.018, 0.12, 0.032], M.woodL, bk); s.tube([[g * 0.4, BY + 0.05, BZ - 0.02], [g * 0.4, BY + 0.04, BZ - 0.075], [g * 0.4, BY - 0.04, BZ - 0.075], [g * 0.4, BY - 0.05, BZ - 0.02]], 0.016, M.hide, { ...so, seg: 5, steps: 4 }); } });
+  s.keep(() => { bells.forEach((_, i) => {
     const q = hang(i), r = 0.064 - 0.004 * Math.abs(i - 2.5), k = 'x_glocke' + i; box(s, [q[0], BY - 0.03, BZ + 0.026], [0.05, 0.03, 0.006], M.linen, bk, { hatch: 0 }); box(s, [q[0], BY - 0.03, BZ + 0.034], [0.032, 0.005, 0.003], M.wick, bk, { line: false });
     s.tube([[q[0], BY + 0.03, BZ + 0.02], [q[0], BY + 0.13, BZ + 0.035], [q[0], q[1] + 0.05, BZ + 0.06], [q[0], q[1] + 0.055, BZ + 0.11], [q[0], q[1], BZ + 0.13]], (t) => 0.0125 - 0.003 * t, M.woodD, { ...so, seg: 5, steps: 7 });
     lathe(s, q, [[0.012, 0.012], [r * 0.5, 0.0], [r * 0.72, -r * 0.45], [r * 0.86, -r * 1.2], [r * 1.25, -r * 1.75], [r * 1.18, -r * 1.86]], M.brass, k, { seg: 9, crease: 42, caps: 'start' }); s.loft([{ p: [q[0], q[1] - r * 1.8, q[2]], r: r * 1.1 }, { p: [q[0], q[1] - r * 1.5, q[2]], r: r * 0.7 }], VOID, { skin: k, seg: 8, caps: 'end', noOcc: true, line: false, flat: true }); s.ball([q[0], q[1] - r * 1.95, q[2]], r * 0.3, M.iron, { skin: k, seg: 6, rows: 4, noOcc: true });
-  });
+  }); });
   const mem = new WeakMap<object, Bells>(), hl = new THREE.Vector3(), hr = new THREE.Vector3(), up = new THREE.Vector3(), fwd = new THREE.Vector3(), mt = new THREE.Matrix4(), qs = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Zv = new THREE.Vector3(0, 0, 1);
   const extra = (x: ExtraCtx) => {
     const S = x.S; let m = mem.get(S); if (!m) mem.set(S, (m = { a: new Float32Array(N * 2), v: new Float32Array(N * 2), px: NaN, py: 0 })); const dt = Math.min(x.dt, 0.034);

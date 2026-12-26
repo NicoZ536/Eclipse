@@ -1,0 +1,32 @@
+{
+  "kind": "figure",
+  "id": "bell_bearer",
+  "facing": "+x",
+  "height": 2.02,
+  "without": ["wpn*", "cape*", "rock*"],
+  "shape": {"head": {"scale": 1.12, "tilt": 14}},
+  "specks": 40,
+  "areas": [
+    {"color": "#f4f0e9", "within": 0.05, "paint": "#f6ecd6"},
+    {"color": "#f8f5f2", "within": 0.05, "paint": "#f6ecd6"},
+    {"color": "#ead3bd", "within": 0.06, "paint": "#dcc8b0"},
+    {"color": "#edaa77", "within": 0.06, "paint": "#dcc8b0"},
+    {"color": "#f0ad7c", "within": 0.06, "paint": "#dcc8b0"},
+    {"color": "#f3d2b9", "within": 0.06, "paint": "#dcc8b0"},
+    {"color": "#d18c63", "within": 0.05, "paint": "#bea48c"},
+    {"color": "#d18d61", "within": 0.05, "paint": "#bea48c"},
+    {"color": "#c28a04", "within": 0.07, "paint": "#c4a55c"},
+    {"color": "#e7aa04", "within": 0.07, "paint": "#c4a55c"},
+    {"color": "#e5a802", "within": 0.07, "paint": "#c4a55c"},
+    {"color": "#b17b04", "within": 0.05, "paint": "#a88a4e"},
+    {"color": "#bd8408", "within": 0.05, "paint": "#a88a4e"},
+    {"color": "#a26c0d", "within": 0.05, "paint": "#a88a4e"},
+    {"color": "#946d4d", "within": 0.05, "paint": "#927450"},
+    {"color": "#895520", "within": 0.05, "paint": "#927450"},
+    {"color": "#5d3e20", "within": 0.06, "paint": "#80684e"},
+    {"color": "#683307", "within": 0.06, "paint": "#80684e"},
+    {"color": "#75420f", "within": 0.06, "paint": "#80684e"},
+    {"color": "#2b1b0d", "within": 0.06, "paint": "#5a4838"},
+    {"color": "#421604", "within": 0.06, "paint": "#5a4838"}
+  ]
+}

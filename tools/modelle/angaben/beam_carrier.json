@@ -1,0 +1,31 @@
+{
+  "kind": "figure",
+  "id": "beam_carrier",
+  "facing": "+x",
+  "height": 1.62,
+  "without": ["wpn*", "cape*", "rock*"],
+  "shape": {"head": {"scale": 1.05, "tilt": 14}},
+  "specks": 40,
+  "areas": [
+    {"color": "#f79966", "within": 0.06, "paint": "#dcc6ae"},
+    {"color": "#f59665", "within": 0.06, "paint": "#dcc6ae"},
+    {"color": "#cb7d54", "within": 0.05, "paint": "#c4aa92"},
+    {"color": "#d6a687", "within": 0.05, "paint": "#c4aa92"},
+    {"color": "#c7bbab", "within": 0.05, "paint": "#dcd4c6"},
+    {"color": "#beb5a6", "within": 0.05, "paint": "#dcd4c6"},
+    {"color": "#e9cf95", "within": 0.05, "paint": "#efe2c0"},
+    {"color": "#e8d09a", "within": 0.05, "paint": "#efe2c0"},
+    {"color": "#caa67c", "within": 0.05, "paint": "#cdb890"},
+    {"color": "#a78d6e", "within": 0.05, "paint": "#cdb890"},
+    {"color": "#c98d4c", "within": 0.05, "paint": "#cdb890"},
+    {"color": "#a9643e", "within": 0.05, "paint": "#a07e58"},
+    {"color": "#9d6f41", "within": 0.05, "paint": "#a07e58"},
+    {"color": "#7f421e", "within": 0.05, "paint": "#8a6c4c"},
+    {"color": "#805835", "within": 0.05, "paint": "#8a6c4c"},
+    {"color": "#6e330b", "within": 0.05, "paint": "#8a6c4c"},
+    {"color": "#4c2409", "within": 0.05, "paint": "#64503e"},
+    {"color": "#632e0b", "within": 0.05, "paint": "#64503e"},
+    {"color": "#452309", "within": 0.05, "paint": "#64503e"},
+    {"color": "#623e21", "within": 0.05, "paint": "#64503e"}
+  ]
+}
