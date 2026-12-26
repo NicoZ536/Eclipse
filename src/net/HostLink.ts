@@ -21,12 +21,12 @@ export class HostLink {
   /** zuletzt gesendeter Abschluss, leer = noch keiner */ private lastEnd = ''; private lastFinds = '';
   /** Geschichts-Flags des Spielers aus dieser Welt: Die Simulation meldet jedes nur einmal, hier überstehen sie Trennungen. */ private stories: string[] = [];
   /** geschlossene Dialoge; ihre Meldung kann mit der Verbindung verloren gehen, die Oberfläche bliebe dann gesperrt */ private closed = new Set<string>();
-  private inWorld = false;
+  private inWorld = false; /** hat die Welt schon einmal betreten */ private arrived = false;
   /** Der Spieler hat die Welt betreten; bis dahin ist seine Figur geschützt */ get entered() { return this.inWorld; }
-  set entered(v: boolean) { const now = v && !this.inWorld; this.inWorld = v; if (now) this.welcome(); }
+  set entered(v: boolean) { const now = v && !this.inWorld; this.inWorld = v; if (now) { this.arrived = true; this.welcome(); } }
   /** letzte Eingabe, die eine Absicht erkennen lässt (Schritt der Welt) */ activeAt = 0;
   /** `beside`: Er kommt mitten in der Mission dazu und erscheint neben dieser Figur, geschützt, bis er da ist. */
-  constructor(readonly world: World, readonly session: number, setup: PlayerSetup, o: { tint?: 0 | 1 | 2 | 3; beside?: number } = {}) { this.player = o.beside === undefined ? world.addPlayer(setup, o.tint) : world.join(setup, o.beside, o.tint); if (o.beside !== undefined) this.player.mem.absent = this.player.away = true; this.own = new OwnDiff(this.player.id); }
+  constructor(readonly world: World, readonly session: number, setup: PlayerSetup, o: { tint?: 0 | 1 | 2 | 3; beside?: number } = {}) { this.player = o.beside === undefined ? world.addPlayer(setup, o.tint) : world.join(setup, o.beside, o.tint); if (o.beside !== undefined) { this.player.mem.absent = this.player.away = true; this.arrived = true; /* Wer mitten hinein kommt, hält niemanden auf */ } this.own = new OwnDiff(this.player.id); }
   attach(t: Transport) { this.transport = t; this.consumed = 0; this.first = this.fresh = true; this.own.reset(); this.ev = []; this.queue = []; this.inWorld = false; this.lastEnd = ''; }
   detach() { this.transport = null; this.queue = []; this.inWorld = false; }
   get connected() { return !!this.transport?.open; }
@@ -40,6 +40,7 @@ export class HostLink {
   beforeTick() {
     const w = this.world, a = this.player; a.mem.absent = !this.entered || !this.connected; // solange zählen Siegel ihn nicht mit
     if (!!a.away !== a.mem.absent) a.away = a.mem.absent; // dasselbe für die Geräte der anderen
+    a.mem.coming = !this.arrived && this.connected; // lädt zum Beginn noch: Auf ihn wartet der erste Kampf (sim/world/together)
     if (a.mem.absent) { this.last = { ...emptyInput(), aimX: a.x, aimZ: a.z }; w.inputs.set(a.id, this.last); if (w.state.run.phase === 'active' && w.state.tick % 30 === 0 && w.isAlive(a)) w.status(a, 'invulnerable', 0.8); return; }
     let i = this.queue.shift();
     // Nach einem Aussetzer bliebe der Puffer sonst für immer voll und jede Aktion käme später an.

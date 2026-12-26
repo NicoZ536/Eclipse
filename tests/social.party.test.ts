@@ -1,3 +1,4 @@
+import type { ClassId } from '../src/contracts/ids';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SOCIAL } from '../src/contracts/social';
 import { LIMITS } from '../src/contracts/net';
@@ -7,7 +8,7 @@ import { profile } from './server.kit';
 import { settle, world, type FakeExpedition, type P, type World } from './social.rig';
 
 const names = (p: P) => p.party?.members.map((m) => m.name) ?? null, notes = (p: P) => p.all('notice').map((n) => n.text).join('\n');
-async function group(w: World, ...cls: ('guardian' | 'shade' | 'arcanist')[]) { const l: P[] = []; for (const [i, c] of cls.entries()) l.push(await w.visitor('ABCD'[i]!, c)); for (const p of l.slice(1)) await l[0]!.bring(p); return l; }
+async function group(w: World, ...cls: ClassId[]) { const l: P[] = []; for (const [i, c] of cls.entries()) l.push(await w.visitor('ABCD'[i]!, c)); for (const p of l.slice(1)) await l[0]!.bring(p); return l; }
 const embark = async (p: P) => p.say({ t: 'embark', region: 'woods', difficulty: 'wanderer' }), yes = (p: P, v = true) => p.say({ t: 'embark.answer', yes: v });
 async function mission(w: World, l: P[]) { await embark(l[0]!); for (const p of l.slice(1)) await yes(p); return w.missions.list.at(-1)!; }
 
@@ -50,8 +51,8 @@ describe('Gruppe: gehen und wiederkommen', () => {
   it('überlässt den Platz dem neuen Fenster', async () => { const w = world(), [a, b] = await group(w, 'guardian', 'shade') as [P, P], old = b.wire!, got: string[] = []; old.onReliable = (x) => got.push(x); await b.connect(); expect(got.join()).toContain('"replaced"'); expect(old.open).toBe(false); expect(names(b)).toEqual(['A', 'B']); expect(a.party!.members[1]!.online).toBe(true); expect(b.last('welcome')!.seated).toBe(false); });
 });
 describe('Gruppe: Aufbruch', () => {
-  it('fragt 20 s, geht sofort los, wenn alle geantwortet haben, und lässt Absager zu Hause', async () => {
-    const w = world(), [a, b, c] = await group(w, 'guardian', 'guardian', 'arcanist') as [P, P, P]; await embark(a); expect(a.last('embark')).toBeUndefined(); expect(b.last('embark')).toMatchObject({ by: a.id, name: 'A', region: 'woods', until: w.date() + 20_000 }); await embark(c); expect(c.sorry).toBe('busy'); await yes(b); expect(w.missions.count).toBe(0); await yes(c, false);
+  it('fragt eine Weile, geht sofort los, wenn alle geantwortet haben, und lässt Absager zu Hause', async () => {
+    const w = world(), [a, b, c] = await group(w, 'guardian', 'guardian', 'arcanist') as [P, P, P]; await embark(a); expect(a.last('embark')).toBeUndefined(); expect(b.last('embark')).toMatchObject({ by: a.id, name: 'A', region: 'woods', until: w.date() + SOCIAL.embarkTtl * 1000 }); await embark(c); expect(c.sorry).toBe('busy'); await yes(b); expect(w.missions.count).toBe(0); await yes(c, false);
     const m = w.missions.list[0]!; expect(m.members).toEqual([String(a.num), String(b.num)]); const { lead, others } = w.missions.opened[0]!; expect([lead.tint, others[0]!.tint, lead.slot, others[0]!.slot]).toEqual([0, 1, 0, 1]); expect(b.last('embark.gone')).toBeDefined(); expect(c.party!.run).toMatchObject({ region: 'woods', owner: a.id, solo: false, door: 'open' }); expect(c.party!.members.map((x) => x.inRun)).toEqual([true, true, false]); expect(w.hubs.players).toBe(1); expect(c.all('hub.out').length).toBe(2);
     await c.say({ t: 'join', v: true }); expect(c.party!.members[2]!.joining).toBe(true); expect(m.log).toContain('join C neben A'); m.calm(); await settle(); expect(c.party!.members[2]).toMatchObject({ inRun: true, joining: false, where: 'run' }); expect(w.errors).toEqual([]);
   });
@@ -66,6 +67,38 @@ describe('Gruppe: Aufbruch', () => {
   });
   it('hält, wer während des Aufbaus ging oder getrennt wurde', async () => {
     const w = world(), [a, b, c] = await group(w, 'guardian', 'shade', 'arcanist') as [P, P, P]; let go = () => {}; w.missions.hold = new Promise((ok) => { go = ok; }); await embark(a); await yes(b); await yes(c); await b.drop(); await c.say({ t: 'party.leave' }); go(); await settle(); const m = w.missions.list[0]!; expect(m.members).toEqual([String(a.num), String(b.num)]); expect(m.log).toContain('lost B'); expect(m.log).toContain('leave C'); await b.connect(); expect(b.last('welcome')!.seated).toBe(true); expect(m.log).toContain('resume B'); expect(w.errors).toEqual([]);
+  });
+});
+describe('Gruppe: Wartetafel', () => {
+  const marks = (p: P) => p.last('embark.muster')?.muster?.members.map((m) => m.mark) ?? null, phase = (p: P) => p.last('embark.muster')?.muster?.phase ?? null;
+  it('zeigt dem Aufbrechenden und jedem, der zugesagt hat, wer noch überlegt; wer absagt, sieht sie nicht mehr', async () => {
+    const w = world(), [a, b, c, d] = await group(w, 'guardian', 'shade', 'arcanist', 'soulcaller') as [P, P, P, P]; await embark(a); expect(a.last('embark.muster')!.muster).toMatchObject({ phase: 'ask', by: a.id, region: 'woods', until: w.date() + SOCIAL.embarkTtl * 1000 }); expect(marks(a)).toEqual(['lead', 'ask', 'ask', 'ask']);
+    await yes(b); for (const p of [a, b, c]) expect(marks(p)).toEqual(['lead', 'yes', 'ask', 'ask']); await yes(c, false); expect(marks(c)).toBeNull(); expect(marks(b)).toEqual(['lead', 'yes', 'no', 'ask']); expect(w.missions.count).toBe(0);
+    await d.say({ t: 'embark.busy', what: 'talk' }); expect(a.last('embark.muster')!.muster!.members[3]).toMatchObject({ mark: 'ask', busy: 'talk' }); await d.say({ t: 'embark.busy', what: 'unsinn' }); expect(a.last('embark.muster')!.muster!.members[3]).toEqual({ id: d.id, mark: 'ask' }); await d.solo(); await b.say({ t: 'embark.busy', what: null }); expect(a.last('embark.muster')!.muster!.members[3]!.busy, 'steht in einer eigenen Mission').toBe('run'); expect(w.errors).toEqual([]);
+  });
+  it('lässt absagen: Alle bleiben, wo sie sind, und erfahren es', async () => {
+    const w = world(), [a, b, c] = await group(w, 'guardian', 'shade', 'arcanist') as [P, P, P]; await embark(a); await yes(b); await b.say({ t: 'embark.cancel' }); await b.say({ t: 'embark.now' }); expect(w.missions.count, 'nur wer aufbricht, entscheidet').toBe(0); expect(marks(a)).toEqual(['lead', 'yes', 'ask']);
+    await a.say({ t: 'embark.cancel' }); expect(a.last('embark.gone')).toEqual({ t: 'embark.gone', off: true }); for (const p of [a, b, c]) expect(marks(p)).toBeNull(); expect(notes(b)).toContain('bricht doch nicht auf'); expect(notes(c)).toContain('bricht doch nicht auf'); await yes(c); expect(c.sorry).toBe('expired'); await w.run(SOCIAL.embarkTtl + 1); expect(w.missions.opened).toEqual([]); await embark(b); expect(marks(b)).toEqual(['ask', 'lead', 'ask']);
+  });
+  it('bricht sofort auf, mit denen, die zugesagt haben, sonst allein', async () => {
+    const w = world(), [a, b, c] = await group(w, 'guardian', 'shade', 'arcanist') as [P, P, P]; await embark(a); await yes(b); await a.say({ t: 'embark.now' }); expect(w.missions.list[0]!.members).toEqual([String(a.num), String(b.num)]); expect(notes(c)).toContain('schon aufgebrochen'); expect(marks(c)).toBeNull(); w.missions.list[0]!.end(); await settle(); a.clear();
+    await embark(a); await a.say({ t: 'embark.now' }); expect(a.last('embark.gone')).toEqual({ t: 'embark.gone', alone: true }); expect(notes(a)).toContain('Du brichst allein auf'); expect(w.missions.count).toBe(0);
+  });
+  it('nimmt eine Zusage zurück', async () => { const w = world(), [a, b, c] = await group(w, 'guardian', 'shade', 'arcanist') as [P, P, P]; await embark(a); await yes(b); await yes(b, false); expect(marks(a)).toEqual(['lead', 'no', 'ask']); expect(marks(b)).toBeNull(); await yes(c); expect(w.missions.list[0]!.members).toEqual([String(a.num), String(c.num)]); });
+  it('hält einen kurzen Abriss aus und fragt bei der Rückkehr noch einmal; wer fortbleibt, hält niemanden auf', async () => {
+    const w = world(), [a, b, c] = await group(w, 'guardian', 'shade', 'arcanist') as [P, P, P]; await embark(a); await yes(b); await c.drop(); expect(marks(a)).toEqual(['lead', 'yes', 'lost']); await w.run(4); expect(w.missions.count).toBe(0); await c.connect(); expect(c.last('embark')).toMatchObject({ name: 'A' }); expect(marks(a)).toEqual(['lead', 'yes', 'ask']); await c.drop(); await w.run(11); expect(w.missions.list[0]!.members).toEqual([String(a.num), String(b.num)]);
+  });
+  it('wartet auf den Aufbrechenden, dessen Leitung kurz abriss, und sagt sonst ab', async () => {
+    const w = world(), [a, b] = await group(w, 'guardian', 'shade') as [P, P]; await embark(a); await a.drop(); await yes(b); expect(w.missions.count).toBe(0); expect(marks(b)).toEqual(['lost', 'yes']); await a.connect(); await w.run(0.5); expect(w.missions.list[0]!.members.length).toBe(2); w.missions.list[0]!.end(); await settle();
+    await a.hub(); await b.hub(); await embark(a); await yes(b, false); await settle(); await embark(a); await a.drop(); await w.run(11); expect(notes(b)).toContain('ist getrennt. Der Aufbruch fällt aus'); await a.connect(); expect(a.last('embark.muster'), 'sagt der Rückkehrerin, dass nichts mehr läuft').toEqual({ t: 'embark.muster', muster: null }); expect(w.missions.count).toBe(0); expect(w.errors).toEqual([]);
+  });
+  it('endet, wenn der Aufbrechende die Gruppe verlässt, und fragt, wer währenddessen dazukommt', async () => {
+    const w = world(), [a, b, c] = await group(w, 'guardian', 'shade', 'arcanist') as [P, P, P], d = await w.visitor('D', 'soulcaller'); await embark(a); await b.bring(d); expect(d.last('embark')).toMatchObject({ name: 'A' }); expect(marks(a)).toEqual(['lead', 'ask', 'ask', 'ask']); await yes(b); await a.say({ t: 'party.leave' }); for (const p of [a, b, c, d]) expect(marks(p)).toBeNull(); expect(notes(b)).toContain('Der Aufbruch fällt aus'); await w.run(2); expect(w.missions.opened).toEqual([]); expect(w.errors).toEqual([]);
+  });
+  it('zeigt bis zum gemeinsamen Beginn, wer noch lädt, und geht dann weg', async () => {
+    const w = world(), [a, b, c] = await group(w, 'guardian', 'shade', 'arcanist') as [P, P, P], inside = new Set<string>(); let go = () => {}; w.missions.hold = new Promise((ok) => { go = ok; }); await embark(a); await yes(b); await yes(c, false); expect([phase(a), marks(a), marks(b)]).toEqual(['load', ['load', 'load'], ['load', 'load']]); expect(marks(c)).toBeNull();
+    go(); w.missions.hold = null; await w.run(0.5); expect(marks(a), 'der Nachbau kennt kein Laden').toBeNull(); const m = w.missions.list[0]!; m.end(); await settle(); await a.hub(); await b.hub();
+    const began = w.missions.open; w.missions.open = async function (...x: Parameters<typeof began>) { const e = await began.apply(this, x); if (typeof e !== 'string') (e as { inside?: unknown }).inside = (id: string) => inside.has(id); return e; }; await embark(a); await yes(b); await yes(c, false); expect(marks(a)).toEqual(['load', 'load']); inside.add(String(a.num)); const e = w.missions.list[0]!; w.missions.env.events.changed(e); await settle(); expect(marks(b)).toEqual(['here', 'load']); inside.add(String(b.num)); w.missions.env.events.changed(e); await w.run(0.5); expect([marks(a), marks(b)]).toEqual([null, null]); expect(w.errors).toEqual([]);
   });
 });
 describe('Gruppe: Auftrag', () => {

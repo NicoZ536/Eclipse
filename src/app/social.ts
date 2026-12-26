@@ -1,10 +1,11 @@
-import { SOCIAL, type ChatChannel, type ChatLine, type Friend, type Invite, type PartyMember, type PartyState, type PlayerCard, type QuickId, type ReportReason, type SocialApi, type SocialClientMsg, type SocialErrorCode, type SocialEvents, type SocialServerMsg, type SocialState, type SocialStatus } from '../contracts/social';
+import type { DifficultyId, RegionId } from '../contracts/ids';
+import { SOCIAL, type Busy, type Muster, type ChatChannel, type ChatLine, type Friend, type Invite, type PartyMember, type PartyState, type PlayerCard, type QuickId, type ReportReason, type SocialApi, type SocialClientMsg, type SocialErrorCode, type SocialEvents, type SocialServerMsg, type SocialState, type SocialStatus } from '../contracts/social';
 import { Visitors } from './visitors';
 
 /** Was das Zusammenspiel vom Spiel braucht */
 export interface SocialHost {
   /** false = gerade keine Leitung */ send(m: SocialClientMsg): boolean; status(): SocialStatus; ping(): number; /** eigener Kontoname */ name(): string;
-  /** Vor einer Zusage: Wer mitgeht, lässt seine eigene Mission enden und bringt seinen neuesten Stand mit. `then` läuft, sobald beides geschehen ist. false = geht gerade nicht, der Spieler weiß warum. */ follow(into: 'party' | 'run', then: () => void): boolean;
+  /** Vor einer Zusage: Wer mitgeht, lässt seine eigene Mission enden und bringt seinen neuesten Stand mit. `then` läuft, sobald beides geschehen ist. false = geht gerade nicht, der Spieler weiß warum. */ follow(into: 'party' | 'run', then: () => void, /** Es ging doch nicht */ failed?: () => void): boolean;
   /** Eigene Mission der Gruppe verlassen, bevor die Gruppe verlassen wird */ quit(): void;
   /** Die Einstellung „Andere Spieler in der Zuflucht zeigen“ */ shows(): boolean;
   /** Merkzettel des Geräts */ store: Pick<Storage, 'getItem' | 'setItem'> | null;
@@ -20,8 +21,9 @@ const without = <T extends { id: string }>(l: readonly T[], id: string) => l.fil
 
 /** Freunde, Gruppe, Einladungen, Besucher und Chat aus Sicht dieses Spielers. Kennt weder Leitung noch Welt; was der Server sagt, gilt immer. */
 export class Social implements SocialApi {
-  state = nobody(); party: PartyState | null = null; invites: Invite[] = []; embark: SocialApi['embark'] = null; readonly guests = new Visitors(); muted: ReadonlySet<string>;
+  state = nobody(); party: PartyState | null = null; invites: Invite[] = []; embark: SocialApi['embark'] = null; muster: Muster | null = null; readonly guests = new Visitors(); muted: ReadonlySet<string>;
   private truth = nobody(); private crew: PartyState | null = null; private guesses: Guess[] = []; private joinWish: { v: boolean; until: number } | null = null; /** Wer auf eine Kampfpause bei mir wartet, solange die Gruppe davon noch nichts weiß */ private callers: string[] = [];
+  /** Eigene Zusage, die der Server noch nicht bestätigt hat: Bis dahin steht sie hier schon auf der Tafel. */ private agreed = false;
   private log = new Map<string, ChatLine[]>(); private unseen = { near: 0, party: 0 }; private echoes: { id: string; key: string; quick: boolean; until: number }[] = []; private serial = 0; /** Vorgeschichte: läuft gerade, ganz geladen */ private past = new Map<string, 'asked' | 'all'>();
   private link: { done(url: string | null): void } | null = null; /** Uhr des Servers minus Uhr des Geräts */ private skew = 0; /** Der Server hat seine Uhr genannt */ private sure = false; private ls = new Map<string, Set<(e: never) => void>>();
   constructor(private h: SocialHost) { let ids: unknown = []; try { ids = JSON.parse(h.store?.getItem(MUTED) ?? '[]'); } catch { /* unlesbar: niemand stumm */ } this.muted = new Set(Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : []); }
@@ -29,8 +31,8 @@ export class Social implements SocialApi {
   get status() { return this.h.status(); } get ping() { return Math.round(this.h.ping()); } get instance() { return this.guests.instance; }
   get visitors() { return this.h.shows() ? this.guests.cards : NOBODY; } get nearby() { return this.h.shows() ? this.guests.nearby : null; }
   now() { return Date.now() + this.skew; }
-  /** Nennt der Server seine Uhr nicht, verrät sie eine Frist, die so nicht sein kann: Sie hat gerade erst begonnen. */
-  private reckon(until: number, ttl: number) { const left = until - this.now(); if (!this.sure && (left <= 0 || left > (ttl + 5) * 1000)) this.skew = until - ttl * 1000 - Date.now(); }
+  /** Eine Frist, die so nicht sein kann, verrät die Uhr des Servers: Sie hat gerade erst begonnen. Kennen wir seine Uhr, kann sie wirklich eben abgelaufen sein, aber nie länger dauern als vorgesehen. */
+  private reckon(until: number, ttl: number) { const left = until - this.now(); if (left > (ttl + 5) * 1000 || (!this.sure && left <= 0)) this.skew = until - ttl * 1000 - Date.now(); }
   get me(): PartyMember | null { const p = this.party; return p?.members.find((m) => m.id === p.you) ?? null; } get mates(): PartyMember[] { const p = this.party; return p ? p.members.filter((m) => m.id !== p.you) : []; }
   get waiting(): SocialApi['waiting'] {
     const me = this.me, others = this.mates; if (me?.joining) return { kind: 'you', names: others.filter((m) => m.inRun).map((m) => m.name) };
@@ -46,14 +48,14 @@ export class Social implements SocialApi {
 
   // ------------------------------------------------------------ Verbindung
   /** Der Server hat uns begrüßt und schickt gleich alles neu. Chat und Vorgeschichte bleiben, was in der Lücke gesagt wurde, holt die Vorgeschichte nach. */
-  greeted(now?: number) { if (typeof now === 'number' && Number.isFinite(now)) { this.skew = now - Date.now(); this.sure = true; } this.guesses = []; this.joinWish = null; this.callers = []; this.past.clear(); this.invites = []; this.embark = null; this.changed(); }
+  greeted(now?: number) { if (typeof now === 'number' && Number.isFinite(now)) { this.skew = now - Date.now(); this.sure = true; } this.guesses = []; this.joinWish = null; this.callers = []; this.past.clear(); this.invites = []; this.embark = this.muster = null; this.agreed = false; this.changed(); }
   /** Länger ohne Leitung: Wer gerade hier stand, ist nicht mehr zu sehen; Gruppe und Freunde bleiben als letzter Stand stehen. */
-  lost() { this.guests.leave(); this.embark = null; this.callers = []; this.joinWish = null; this.link?.done(null); this.changed(); }
+  lost() { this.guests.leave(); this.embark = this.muster = null; this.agreed = false; this.callers = []; this.joinWish = null; this.link?.done(null); this.changed(); }
   /** Anderes Konto oder abgemeldet: nichts davon gehört dem Nächsten. */
   forget() { this.lost(); this.truth = nobody(); this.state = nobody(); this.crew = this.party = null; this.invites = []; this.guesses = []; this.log.clear(); this.echoes = []; this.past.clear(); this.unseen = { near: 0, party: 0 }; this.skew = 0; this.sure = false; this.changed(); }
   /** Fristen; einmal je Bild */
   tick() {
-    const now = this.now(), dev = Date.now(); let news = false; if (this.invites.some((i) => i.until + GRACE < now)) { this.invites = this.invites.filter((i) => i.until + GRACE >= now); news = true; } if (this.embark && this.embark.until + GRACE < now) { this.embark = null; news = true; }
+    const now = this.now(), dev = Date.now(); let news = false; if (this.invites.some((i) => i.until + GRACE < now)) { this.invites = this.invites.filter((i) => i.until + GRACE >= now); news = true; } if (this.embark && this.embark.until + GRACE < now) { this.embark = null; news = true; } if (this.muster?.until && this.muster.until + 2 * GRACE < now) { this.muster = null; news = true; }
     if (this.party?.invited.some((i) => i.until < now)) { this.party = { ...this.party, invited: this.party.invited.filter((i) => i.until >= now) }; news = true; }
     if (this.guesses.some((g) => g.until < dev)) { this.guesses = this.guesses.filter((g) => g.until >= dev); this.derive(); news = true; } if (this.joinWish && this.joinWish.until < dev) { this.joinWish = null; this.derive(); news = true; }
     const old = this.echoes.filter((e) => e.until < dev); if (old.length) { for (const e of old) this.unsay(e); this.sorry('offline', 'Deine Nachricht kam nicht an.', 'chat'); news = true; } if (news) this.changed();
@@ -63,12 +65,13 @@ export class Social implements SocialApi {
   hear(m: SocialServerMsg) {
     switch (m.t) {
       case 'social': this.truth = m.state; this.guesses = this.guesses.filter((g) => alters(g, m.state)); this.derive(); break; // was der Server schon weiß, muss niemand mehr vorwegnehmen
-      case 'party': { const was = this.crew?.id; this.crew = m.party; if (!m.party?.members.some((x) => x.joining)) this.callers = []; if (m.party?.id !== was) { this.log.delete('party'); this.unseen.party = 0; } if (this.joinWish && (this.joinWish.v === !!m.party?.members.find((x) => x.id === m.party!.you)?.joining || !m.party?.run)) this.joinWish = null; this.derive(); break; }
+      case 'party': { const was = this.crew?.id; this.crew = m.party; if (!m.party?.members.some((x) => x.joining)) this.callers = []; if (m.party?.id !== was) { this.log.delete('party'); this.unseen.party = 0; } const me = m.party?.members.find((x) => x.id === m.party!.you); if (this.joinWish && (me?.inRun /* bei Ruhe steht man sofort in der Welt, ohne je gewartet zu haben */ || this.joinWish.v === !!me?.joining || !m.party?.run)) this.joinWish = null; this.derive(); break; }
       case 'invited': this.reckon(m.invite.until, SOCIAL.inviteTtl); if (this.invites.some((i) => i.id === m.invite.id)) this.invites = this.invites.map((i) => (i.id === m.invite.id ? m.invite : i)); else { this.invites = [...this.invites, m.invite]; this.emit('invite', m.invite); } break;
       case 'invite.gone': this.invites = without(this.invites, m.id); break;
       case 'invite.link': this.link?.done(m.url); return;
       case 'embark': this.reckon(m.until, SOCIAL.embarkTtl); this.embark = { by: m.by, name: m.name, region: m.region, difficulty: m.difficulty, ...(m.quest ? { quest: m.quest } : {}), until: m.until }; break;
-      case 'embark.gone': this.embark = null; break;
+      case 'embark.gone': this.embark = null; this.agreed = false; break;
+      case 'embark.muster': if (m.muster?.until) this.reckon(m.muster.until, SOCIAL.embarkTtl); this.muster = m.muster; if (m.muster?.phase === 'load') this.agreed = false; this.mark(); break;
       case 'handover': this.callers = m.who; break;
       case 'handover.cancel': this.callers = []; break;
       case 'hub': this.guests.enter(m.instance, m.visitors); break; case 'hub.in': this.guests.add(m.visitor); break; case 'hub.out': this.guests.drop(m.n); break; case 'hub.move': this.guests.move(m.m); return;
@@ -121,8 +124,22 @@ export class Social implements SocialApi {
   /** Eingelöst wird über das Spiel: Ohne Konto, Leitung oder Wanderer wartet der Code. */ useLink(code: string) { this.redeem(code); } redeem: (code: string) => void = () => {};
   leaveParty() { if (!this.party) return; this.h.quit(); if (!this.ask({ t: 'party.leave' })) return; this.crew = null; this.joinWish = null; this.derive(); this.changed(); }
   removeMember(id: string) { if (this.ask({ t: 'party.remove', id }) && this.party) { this.party = { ...this.party, members: without(this.party.members, id) }; this.changed(); } }
-  answerEmbark(yes: boolean) { if (!this.embark) return; const send = () => { this.ask({ t: 'embark.answer', yes }); }; if (!yes) send(); else if (!this.h.follow('run', send)) return; this.embark = null; this.changed(); }
-  joinRun(v: boolean) { const wish = (w: typeof this.joinWish) => { this.joinWish = w; this.derive(); this.changed(); }, go = () => { wish(this.ask({ t: 'join', v }) ? { v, until: Date.now() + TRUST } : null); }; if (!v) go(); else if (this.h.follow('run', go)) wish({ v, until: Date.now() + 2 * TRUST }); }
+  /** Zusagen, absagen, oder eine Zusage zurücknehmen */
+  answerEmbark(yes: boolean) {
+    if (!this.embark && !(this.muster?.phase === 'ask' && !yes)) return; const send = () => { if (!yes || this.agreed) this.ask({ t: 'embark.answer', yes }); };
+    if (yes) { this.agreed = true; if (!this.h.follow('run', send, () => { this.agreed = false; this.h.send({ t: 'embark.answer', yes: false }); })) { this.agreed = false; return; } this.mark(); } else { this.agreed = false; this.muster = null; send(); }
+    this.embark = null; this.changed();
+  }
+  /** Trägt die eigene Zusage ein, bis der Server sie nennt */
+  private mark() { const m = this.muster, you = this.crew?.you; if (!this.agreed || m?.phase !== 'ask') return; if (m.members.some((x) => x.id === you && x.mark === 'yes')) { this.agreed = false; return; } this.muster = { ...m, members: m.members.map((x) => (x.id === you ? { id: x.id, mark: 'yes' } : x)) }; }
+  embarkBusy(what: Busy | null) { this.h.send({ t: 'embark.busy', what }); }
+  /** Eigener Aufbruch: Die Tafel steht sofort, der Server führt sie fort. */
+  callCrew(region: RegionId, difficulty: DifficultyId, quest?: string) {
+    const p = this.party; if (!p) return; this.muster = { phase: 'ask', by: p.you, region, difficulty, ...(quest ? { quest } : {}), until: this.now() + SOCIAL.embarkTtl * 1000, members: p.members.map((m) => ({ id: m.id, mark: m.id === p.you ? 'lead' : m.online ? 'ask' : 'lost' })) }; this.changed();
+  }
+  /** Der eigene Aufbruch ist abgesagt oder geht allein weiter */
+  dropCrew() { if (this.muster?.phase === 'ask' && this.muster.by === this.crew?.you) this.muster = null; }
+  joinRun(v: boolean) { if (v && this.me?.inRun) return; /* steht schon darin: Ein verspäteter Tipp darf ihn nicht hinauswerfen */ const wish = (w: typeof this.joinWish) => { this.joinWish = w; this.derive(); this.changed(); }, go = () => { wish(this.ask({ t: 'join', v }) ? { v, until: Date.now() + TRUST } : null); }; if (!v) go(); else if (this.h.follow('run', go)) wish({ v, until: Date.now() + 2 * TRUST }); }
 
   // ------------------------------------------------------------ Chat
   private key(ch: ChatChannel, peer?: string) { return ch === 'friend' ? `friend:${peer ?? ''}` : ch; }

@@ -44,6 +44,10 @@ describe('Gesprächskamera', () => {
     say(); go(1); expect(rig.cam.position.distanceTo(home)).toBeLessThan(0.01); say('niemand'); go(1); expect(rig.cam.position.distanceTo(home)).toBeLessThan(0.01);
     hear({ type: 'dialog', playerId: p.id + 1, dialog: spec('veyra') }, p.id); expect(talk.who).toBe('niemand'); expect(sim.state.interactables.length).toBeGreaterThan(0);
   });
+  it('zu mehreren hält die Welt nicht an: Wer beim Reden getroffen wird oder fällt, sieht wieder sich selbst', () => {
+    const { rig, p, s, go, say } = scene(1280, 720), home = rig.cam.position.clone(), hit = { type: 'hit', srcId: 99, dstId: p.id, amount: 5, element: 'physical', dot: false } as unknown as Parameters<typeof hear>[0]; say('veyra'); go(2); expect(closeUp.talk).toBe(1); hear(hit, p.id); go(2); expect(closeUp.talk, 'allein ruht die Welt').toBe(1);
+    (s as { role?: string }).role = 'client'; hear({ ...hit, dstId: 7 } as typeof hit, p.id); go(1); expect(closeUp.talk, 'der Kampf des anderen stört nicht').toBe(0); talk.hurt = 0; go(2); expect(closeUp.talk).toBe(1); hear({ ...hit, dstId: 7 } as typeof hit, p.id); go(1); expect(closeUp.talk).toBe(1); hear(hit, p.id); go(3); expect(closeUp.talk).toBe(0); expect(rig.cam.position.distanceTo(home)).toBeLessThan(0.05); talk.hurt = 0; go(2); p.downed = true; go(3); expect(closeUp.talk).toBe(0);
+  });
   it('findet auch, wer mit geliehener Stimme spricht: Der Name über dem Gespräch zählt zuerst', () => {
     const { p, i, go } = scene(852, 393); i.data = { ...i.data, npc: 'berta' }; go(1);
     hear({ type: 'dialog', playerId: p.id, dialog: { ...spec('maera'), speaker: 'Berta' } }, p.id); go(2); expect(talk.with?.id).toBe(i.id); expect(closeUp.talk).toBe(1);

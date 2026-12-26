@@ -1,5 +1,5 @@
 import { COMPANION_IDS, type CompanionId } from '../../src/contracts/ids';
-import { SOCIAL, type Friend, type PlayerCard, type ReportReason, type SocialClientMsg, type SocialErrorCode, type SocialState } from '../../src/contracts/social';
+import { SOCIAL, type Busy, type Friend, type PlayerCard, type ReportReason, type SocialClientMsg, type SocialErrorCode, type SocialState } from '../../src/contracts/social';
 import { nameKey } from '../auth/names';
 import { atDawn, tasks, type Hero, type RoomAccount, type RoomBackend } from '../rooms/backend';
 import type { Helper } from '../worker/jobs';
@@ -16,6 +16,7 @@ import type { Expedition, ExpeditionEvents, Expeditions, Line } from './ports';
 export type SocialStore = Pick<Helper, 'socialLoad' | 'socialSeen' | 'friendAsk' | 'friendAnswer' | 'friendDrop' | 'friendBlock' | 'dmSay' | 'dmHistory' | 'dmRead' | 'report'>;
 export interface SocietyDeps { backend: RoomBackend; store: SocialStore; expeditions(): Expeditions; now(): number; /** Uhrzeit (ms) */ date(): number; log(text: string, e?: unknown): void; closed(p: Person): string | null; /** Adresse der Spielseite für Einladungslinks */ page: string }
 
+const BUSY: readonly Busy[] = ['panel', 'talk', 'film', 'run'];
 const REASONS: readonly ReportReason[] = ['insult', 'spam', 'name', 'other'], /** Freundeslisten höchstens so oft (ms) */ CALM = 1000, /** Ruhe zwischen zwei Anfragen an dieselbe Person: gilt immer, auch wenn sie nie ankam */ ASK_AGAIN = 600_000, SLOW = 10_000, /** Ortsmeldungen bündeln (ms) */ FRAME = 1000 / SOCIAL.moveRate;
 export const companion = (v: unknown): CompanionId => (COMPANION_IDS.includes(v as CompanionId) ? (v as CompanionId) : COMPANION_IDS[0]!);
 export const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64;
@@ -79,6 +80,7 @@ export class Society implements ExpeditionEvents {
 
   // ------------------------------------------------------------ Meldungen der Mission
   changed(e: Expedition) { const in_ = new Set(e.members); for (const p of [...this.people.all.values()]) if (p.mission === e && !in_.has(p.id)) this.home(p); this.parties.arrived(e); }
+  turned(e: Expedition, who: string[]) { this.parties.turned(e, who); }
   ended(e: Expedition) { for (const p of [...this.people.all.values()]) if (p.mission === e) this.home(p); this.parties.over(e); }
   /** Nach der Mission steht jeder wieder in seiner eigenen Zuflucht; die Gruppe bleibt. */
   private home(p: Person) { const was = p.kept?.classId; p.mission = null; p.missionLine = null; p.kept = null; if (was && p.hero && p.hero.setup.classId !== was) this.parties.reclass(p); p.where = 'menu'; const l = p.later; p.later = null; const m = p.member; if (m && !p.online) m.lostAt = this.d.now(); if (l) this.place(p, l); this.touched(p); this.parties.changed(p.party); }
@@ -94,6 +96,9 @@ export class Society implements ExpeditionEvents {
       case 'party.remove': return isId(m.id) ? this.parties.remove(p, m.id) : undefined;
       case 'embark': return !isRegion(m.region) || !isDifficulty(m.difficulty) ? undefined : this.limits.take('embark', p.id) ? this.parties.embark(p, m.region, m.difficulty, typeof m.quest === 'string' ? m.quest : undefined) : rush(m.t);
       case 'embark.answer': return this.parties.reply(p, m.yes === true);
+      case 'embark.cancel': return this.parties.cancel(p);
+      case 'embark.now': return this.parties.hurry(p);
+      case 'embark.busy': return this.parties.occupied(p, BUSY.find((b) => b === m.what) ?? null);
       case 'join': { const me = p.member; return m.v !== true ? (me ? this.parties.unwish(me) : undefined) : this.limits.take('party', p.id) ? this.parties.want(p, null) : rush(m.t); }
     }
   }

@@ -13,8 +13,8 @@ import { choosing } from './dialogs';
 interface Meet { key: string; x: number; z: number; r: number; /** s, seit der Erste da ist */ t: number; /** s, seit niemand mehr fragte */ idle: number; here: number[]; missing: number[]; /** Was danach geschieht; sonst fragt der Ort selbst in jedem Schritt */ run?: () => void }
 interface Spot { x: number; z: number; r: number }
 
-/** Auf wen gewartet wird: Wer liegt, tot oder getrennt ist, zählt nicht; auch nicht, wer eben erst dazukommt. */
-export const crewOf = (w: World): Actor[] => w.players.filter((p) => w.isAlive(p) && !p.mem.absent && !w.has(p, 'aboard'));
+/** Auf wen gewartet wird: Wer liegt, tot oder getrennt ist, zählt nicht; auch nicht, wer eben erst dazukommt. Wer mit aufgebrochen ist und noch lädt (`coming`), zählt. */
+export const crewOf = (w: World): Actor[] => w.players.filter((p) => w.isAlive(p) && (!p.mem.absent || p.mem.coming) && !w.has(p, 'aboard'));
 const meets = (w: World): Meet[] => (w.mem.meets ??= []);
 /** Läuft etwas, das nicht wartet? */
 function rushed(w: World) { const { quest, hunt } = w.state.run; return (!!quest && !quest.complete && (RUSH.has(quest.kind) || w.mem.chase !== undefined)) || hunt?.step === 'chase'; }

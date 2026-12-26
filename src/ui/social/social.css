@@ -114,6 +114,24 @@
 .phone.land .soc-notices{left:50%;right:auto;transform:translateX(-50%);width:min(27rem,54vw);top:calc(var(--st) + 3.6rem)}
 .phone .soc-card{padding:.4rem .4rem .4rem .6rem}
 #ui:not(.in-game) .soc-notices{top:calc(var(--st) + 1rem)}#ui.busy .soc-notices{top:calc(var(--st) + 3.6rem)}
+/* Im Gespräch steht oben das Gesicht des Gegenübers: Die Karte rückt an den Rand */
+#ui.phone.busy:has(.dialog-veil) .soc-notices{top:calc(var(--st) + .3rem)}
+/* Während Film und Ladebild liegen die Hinweise davor: Gefragt wird auch dort, und die Wartetafel zeigt, wer noch lädt */
+.layer-soc.over{z-index:61}#ui .layer-soc.over .soc-notices{top:calc(var(--st) + .4rem);right:auto;left:50%;transform:translateX(-50%)}
+/* ---- Wartetafel des Aufbruchs: Kopf mit Ziel und Frist, darunter je Mitglied Bildnis, Name und Stand in seiner Farbe */
+.soc-card.muster{flex-direction:column;align-items:stretch;gap:.5rem;padding:.6rem .7rem .7rem}.soc-card.again{animation:none}
+.mu-head{display:flex;align-items:center;gap:.7rem}
+.mu-crew{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.4rem .6rem;margin:0;padding:0;list-style:none}
+.mu-one{display:flex;align-items:center;gap:.5rem;min-width:0}
+.mu-face{position:relative;flex:none;display:grid;place-items:center;width:2.7rem;height:2.7rem;color:var(--c);border-radius:50%;background:radial-gradient(circle at 50% 38%,var(--slate-2),var(--void));box-shadow:0 0 0 2px var(--c)}
+.mu-face>.st-face{position:absolute;inset:2px;overflow:hidden;border-radius:50%}.mu-face .st-portrait{position:absolute;left:50%;top:50%;height:340%;width:auto;max-width:none;transform:translate(var(--x),var(--y))}.mu-face>.icon{width:1.5rem;height:1.5rem}
+.mu-sign{position:absolute;right:-.3rem;bottom:-.25rem;display:grid;place-items:center;width:1.2rem;height:1.2rem;border-radius:50%;color:var(--good);background:var(--void);box-shadow:0 0 0 1px var(--line)}.mu-sign .icon{width:.75rem;height:.75rem}.mu-sign .load-ring{width:.85rem;height:.85rem}
+.mu-name{min-width:0;line-height:1.15}.mu-name b{display:block;font:500 max(13px,1rem)/1.15 var(--display);color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mu-name b.long{font-size:max(12px,.82rem);white-space:normal;overflow-wrap:anywhere}
+.mu-name small{display:block;font-size:max(12px,.85rem);color:var(--mist)}
+:is([data-mark=yes],[data-mark=here],[data-mark=lead]) small{color:var(--good)}[data-mark=lead] .mu-sign{color:var(--gold)}
+:is([data-mark=no],[data-mark=lost]) .mu-face{filter:saturate(.25) brightness(.7)}:is([data-mark=no],[data-mark=lost]) .mu-sign{color:var(--mist)}
+.mu-acts{display:flex;justify-content:flex-end;gap:.5rem}
+.phone.land .soc-card.muster{gap:.35rem;padding:.4rem .6rem .5rem}.phone.land .mu-crew{grid-template-columns:repeat(auto-fit,minmax(6.6rem,1fr))}#ui .mu-crew[data-n='4']{grid-template-columns:1fr 1fr}
 /* Meldungen und Titel weichen den Karten */
 .phone.noted .hud :is(.titles,.hint){opacity:0!important}
 
