@@ -23,6 +23,7 @@ import { MORNING_KINDS, bigCloth, lanternVeil } from './morningKinds';
 import { UNDER_KINDS } from './underKinds';
 import { CAT_KINDS } from './catKinds';
 import { KEEPSAKE_KINDS } from './keepsakeKinds';
+import { PATH_KINDS } from './pathKinds';
 import { beatSpec } from './beatKinds';
 import { idleActor, npcFigure } from './npc';
 import type { Part } from './stock';
@@ -57,7 +58,7 @@ export const BREAK = ['urn', 'crate', 'barrel'];
 
 const KINDS: Partial<Record<InteractableKind, Builder>> = {
   ...HUNT_KINDS, ...LIGHT_KINDS, ...CHAIN_KINDS, ...SEA_KINDS, ...MORNING_KINDS,
-  ...UNDER_KINDS, ...CAT_KINDS, ...KEEPSAKE_KINDS,
+  ...UNDER_KINDS, ...CAT_KINDS, ...KEEPSAKE_KINDS, ...PATH_KINDS,
   chest(r, i) {
     const tier = clamp(Math.round(num(i.data?.tier, 0)), 0, 5), col = RARITY_COLOR[RARITIES[tier]!], m = r.solid(), lid = new THREE.Group(), open = new Ease(4), glow = new Ease(1.6); r.part('i_chest', tier, m); lid.position.set(0, 0.62, -0.4); r.root.add(lid); r.part('i_chest_lid', tier, m, lid); const ray = r.fx('rays', '#fff2cc', tier > 4 ? '#ffd58a' : col, 3.4, 2.7, 0.5); r.root.scale.setScalar(1.12); let since = i.state ? 99 : 0;
     return { tint: col, ring: 1.05, draw(q, dt, t) { const o = open.spring(on(q), dt); lid.rotation.x = -1.95 * o; since = q.state ? since + dt : 0; const burst = q.state ? Math.exp(-since * 0.45) * smoothstep(since * 3) : 0; m.k.x = glow.to(q.state ? 0.25 + burst * 1.4 : 1, dt); ray.f.k.x = burst * (1 + 0.06 * Math.sin(t * 5)); ray.q.visible = burst > 0.03; if (q.progress > 0 && !q.state) lid.rotation.x = -0.09 * q.progress - Math.abs(Math.sin(t * 22)) * 0.035; } };
@@ -144,8 +145,8 @@ function floatingSeal(r: Rig): Spec {
   const m = r.solid({ tall: true }), e = new Ease(1.5), w = [-1, 1].map((s, j) => { const g = new THREE.Group(); r.root.add(g); r.part('i_seal_half', j, m, g); return { g, s }; });
   return { tint: r.ctx.theme.glow, ring: 1.3, draw(q, dt, t) { const o = e.to(on(q), dt), k = smoothstep(o), z = Math.max(0.001, 1 - k * k); r.root.visible &&= o < 0.985; for (const { g, s } of w) { g.position.set(s * k * 1.4, 1.62 + Math.sin(t * 1.1) * 0.06 + k * 0.5, 0); g.rotation.z = -s * k * 0.9; g.scale.setScalar(z); } m.k.x = q.state ? 1.8 * (1 - k) : 0.9 + 0.2 * Math.sin(t * 1.8) + q.progress; } };
 }
-/** Der eigene Held steht so nah, dass er gleich sprechen könnte */
-const heroNear = (i: Interactable, s: GameSession): boolean => { const me = s.state.actors.find((a) => a.id === s.localId); return !!me && Math.hypot(me.x - i.x, me.z - i.z) < 5; };
+/** Der eigene Held steht so nah, dass er bald sprechen könnte: Zeit, die Nahstufe zu bauen */
+const heroNear = (i: Interactable, s: GameSession): boolean => { const me = s.state.actors.find((a) => a.id === s.localId); return !!me && Math.hypot(me.x - i.x, me.z - i.z) < 8; };
 /** Ansässige: echte Figur, falls vorhanden, sonst verhüllte Gestalt; Händler mit Auslage, Seele schwebend */
 function person(r: Rig, i: Interactable, v: number, id: string): Spec {
   // Gefangene tragen die Kleidung ihres Gewerbes; es steht am Käfig
@@ -155,7 +156,7 @@ function person(r: Rig, i: Interactable, v: number, id: string): Spec {
     if (fig && act) { act.anim.t += dt; act.x = act.px = q.x; act.z = act.pz = q.z; const meets = s ? faceFor(q, s) : null, rest = q.data?.caged ? CAM : q.rot, look = rest + (lean = damp(lean, meets === null ? 0 : angleDiff(rest, meets), 4, dt)); if (!walks) body.rotation.y = lean; act.facing = act.pf = look; if (walks) act.mem.folk = q.data?.caged ? 'caged' : q.state === 1 ? 'home' : 'freed'; // danach richtet sich die Haltung (figures/anim/folk.ts)
       // Wer mitläuft: Die Figur liest ihr Tempo aus der eigenen Lage. Darum steht sie in Weltkoordinaten, der Rahmen gleicht es aus.
       if (walks) { r.root.rotation.y = 0; r.root.position.y = r.ctx.field.heightAt(q.x, q.z) - 0.02; at.x += (q.x - at.x) * Math.min(1, dt * 12); at.z += (q.z - at.z) * Math.min(1, dt * 12); if (Math.abs(q.x - at.x) + Math.abs(q.z - at.z) > 6) { at.x = q.x; at.z = q.z; } body.position.set(-q.x, 0, -q.z); fig.root.position.set(at.x, 0, at.z); fig.root.rotation.y = turn = turn + Math.atan2(Math.sin(look - turn), Math.cos(look - turn)) * Math.min(1, dt * 9); r.root.visible &&= !(q.state >= 2 && !q.data?.freed); }
-      if (s && fig.prepare && heroNear(q, s)) fig.prepare(); if (s) fig.face?.(meets === null ? null : gazeFor(q, s)); fig.update(act, dt, s); if (meets !== null) fig.bone?.('head', talk.head); if (lit > 0 || meets !== null) { lit = damp(lit, meets === null ? 0 : 1, 3, dt); if (lit < 0.004) lit = 0; fig.soften?.(0.3 * lit, 1 - 0.3 * lit); } } else { body.scale.set(1, 1 + Math.sin(t * 1.6 + i.id) * 0.008, 1); body.rotation.z = Math.sin(t * 0.7 + i.id) * 0.015; }
+      if (s && fig.prepare) { if (talk.k > 0 && talk.with?.id === q.id) talk.ready = fig.prepare(true); else if (heroNear(q, s)) fig.prepare(); } if (s) fig.face?.(meets === null ? null : gazeFor(q, s)); fig.update(act, dt, s); if (meets !== null) fig.bone?.('head', talk.head); if (lit > 0 || meets !== null) { lit = damp(lit, meets === null ? 0 : 1, 3, dt); if (lit < 0.004) lit = 0; fig.soften?.(0.3 * lit, 1 - 0.3 * lit); } } else { body.scale.set(1, 1 + Math.sin(t * 1.6 + i.id) * 0.008, 1); body.rotation.z = Math.sin(t * 0.7 + i.id) * 0.015; }
     if (v === 2) { const l = e.to(1 - used(q), dt); body.position.y = 0.16 + Math.sin(t * 1.2) * 0.07 + (1 - l) * 1.6; body.scale.setScalar(Math.max(0.001, l)); body.visible = l > 0.03; m.k.x = 1 + (1 - l) + 0.12 * Math.sin(t * 1.9); } } };
 }
 export function createView(ctx: EnvCtx, M: Materials, i: Interactable): View | null {

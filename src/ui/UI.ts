@@ -56,7 +56,7 @@ import './cursor/cursor.css';
 import { installStandin } from './cursor/standin';
 
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, result: resultScreen };
-/** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', board: 'ui_open_archive', harbor: 'ui_open_archive', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
+/** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', board: 'ui_open_archive', harbor: 'ui_open_archive', altar: 'ui_open_sanctuary', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
 /** … und schließt sich so */ const SHUTS: Partial<Record<PanelName, UiSound>> = { map: 'ui_map_close', inventory: 'ui_bag_close' };
 /** So lange nimmt eine frisch geöffnete Rückfrage keine Antwort an: Der Tastendruck, der sie öffnete, darf sie nicht beantworten. */ const ASK_GUARD_MS = 250;
 warmFonts();
@@ -91,7 +91,9 @@ class UiShell implements Ui {
     app.draft = baseSteps;
     app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking || this.desk.open || !!this.system.window;
     app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog && !this.asking && !this.desk.open && (app.alone || !this.system.window) && !(this.turn.on && app.session?.state.run.phase === 'hub')) this.open('pause'); });
-    app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) { this.dropDialog(); this.uncover(); } if (e.type === 'runEnd') this.clear(); });
+    app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) { this.dropDialog(); this.uncover(); } if (e.type === 'runEnd') this.clear();
+      // Zu mehreren läuft die Welt hinter dem Fenster weiter: Wer dabei zu Boden geht, soll es sehen
+      if (e.type === 'downed' && e.actorId === app.session?.localId && this.panel && this.panel !== 'chat' && !this.rests) this.closeAll(); });
     // Geht der letzte Mitspieler, während ein Fenster offen ist, darf die Welt von da an ruhen. Gespräche regeln das selbst: Ihre Antwort braucht einen Schritt.
     app.on('frame', ({ dt }) => { this.syncDevice(); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && this.rests) app.setPaused(true); if (this.loading.up && this.loading.solid) this.hud?.prepare?.(); else this.hud?.frame?.(dt); /* Titel und Hinweise beginnen erst, wenn man sie sieht */ this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
     input.onAction((a, down) => this.action(a, down));

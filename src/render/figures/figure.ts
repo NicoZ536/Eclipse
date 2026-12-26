@@ -4,6 +4,7 @@ import type { AnimClip } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
+import { closeReady } from './nearby';
 import { angleDiff, clamp, clamp01, damp } from '../../core/math';
 import { B, type Rig } from './core/rig';
 import { FlatMesh, FlatSkeleton } from './core/bonePalette';
@@ -124,12 +125,14 @@ export class RiggedFigure implements Figure {
   /** 0..1: weiches Erscheinen und Verschwinden, gesetzt von der Bühne */ presence = 1; /** wurde seit dem letzten Zurücksetzen gezeichnet */ shown = true;
   /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }
   /** Zusatzknochen ohne eigene Kette, dazu jene, an denen ein solcher hängt */ private stiff: number[];
-  /** Der Held ist nah: Gleich kann die Kamera heranfahren */ prepare() { this.model.finer?.(); }
+  /** Der Held ist nah: Gleich kann die Kamera heranfahren. `now`: Sie fährt schon; dann trägt die Figur ihr feinstes Netz, solange das gemeldet wird, auch wenn sie noch klein im Bild steht. So liegt der Wechsel vor der Fahrt und nicht mitten darin. Liefert, ob das Netz steht. */
+  prepare(now = false): boolean { this.model.finer?.(); if (now) this.closeBy = this.frame; return closeReady(this.model); }
+  private closeBy = -9;
   private stage: Stage = 1;
   /** Netz nach der Größe im Bild; ehe das erste Bild steht, nach dem Abstand */
   private restage(far: number, chief: boolean) {
     const m = this.model, crowded = !chief && lodNear < FAR && far > lodNear - (this.stage === 2 ? 1 : 0), size = sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x); /* Ort in der Welt: Bewohner und Kater hängen an einem eigenen Rahmen, ihre Lage darin ist immer null */
-    const want = size && m.limits ? pickStage(this.stage, size, m.limits, crowded, figureView.dense) : crowded || far > FAR - (this.stage === 2 ? 1 : 0) ? 2 : 1, g = want === 2 ? m.far! : want === 0 ? m.close ?? m.solid! : m.geometry, u = this.mat.u; if (want === 0) m.finer?.();
+    const want = this.frame - this.closeBy < 3 && closeReady(m) ? 0 : size && m.limits ? pickStage(this.stage, size, m.limits, crowded, figureView.dense) : crowded || far > FAR - (this.stage === 2 ? 1 : 0) ? 2 : 1, g = want === 2 ? m.far! : want === 0 ? m.close ?? m.solid! : m.geometry, u = this.mat.u; if (want === 0) m.finer?.();
     if (g !== this.mesh.geometry && !m.ghost && this.mesh.visible && this.drawn >= 0 && this.frame - this.drawn <= 2 && u.uDissolve.value === 0 && (this.twin || u.uFade.value >= 1)) { // im Bild: weich hinüber, einer nach dem anderen
       if (this.twin || !(this.twin = takeTwin(this, this.mesh.geometry, this.mesh, this.skel, this.root))) return;
     } this.stage = want; this.mesh.geometry = g;

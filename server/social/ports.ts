@@ -15,7 +15,7 @@ export type Door = 'open' | 'quiet' | 'full' | 'closed';
 /** Eine laufende Mission */
 export interface Expedition {
   readonly id: string; readonly region: RegionId; readonly difficulty: DifficultyId; /** Kennung des Auftrags */ readonly quest?: string; readonly door: Door;
-  /** Kontokennungen, die in der Welt stehen oder deren Platz noch gilt */ readonly members: readonly string[];
+  /** Kontokennungen, die in der Welt stehen oder deren Platz noch gilt */ readonly members: readonly string[]; /** Hat seine Karte gebaut und steht in der Welt */ inside?(accountId: string): boolean;
   /** Reiht jemanden ein; er betritt die Welt bei der nächsten Ruhe. false = geht nicht mehr */ join(who: Traveler, /** neben wem er erscheint */ beside: string): boolean; /** Wunsch zurückgenommen */ unjoin(accountId: string): void;
   /** Leitung weg oder wieder da */ lost(accountId: string): void; resume(accountId: string, line: Line): void; leave(accountId: string): void;
   /** Nachricht aus der Welt. Takt, Länge und `t` hat die Leitung geprüft, die übrigen Felder sind roh. `pong` schickt die Leitung selbst; `ping` kommt wegen `seen`. */ text(accountId: string, m: MissionMsg): void;
@@ -26,6 +26,7 @@ export interface Expedition {
 export type MissionMsg = Extract<RoomClientMsg, { t: 'entered' | 'cmd' | 'ping' | 'wear' | 'leave' | 'abandon' }>;
 export interface ExpeditionEvents {
   /** `door`, Mitglieder oder Wartende haben sich geändert */ changed(e: Expedition): void;
+  /** Wer wartete, kommt nicht mehr hinein und weiß es schon */ turned?(e: Expedition, accountIds: string[]): void;
   /** Zu Ende und abgerechnet, oder abgestürzt; danach gibt es sie nicht mehr */ ended(e: Expedition): void;
 }
 export interface Expeditions {

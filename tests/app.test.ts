@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { usePace } from '../src/data/pace';
 import { newProfile } from '../src/meta/profile';
 import { DialogHandlers } from '../src/sim/registry';
+import { SOCIAL } from '../src/contracts/social';
 import { BAG_FULL } from '../src/meta/actions';
 import { camp, depart, events, group, guest, invite, make, page, play, settle, type Group } from './app.kit';
 import { lineServer } from './line.rig';
@@ -254,7 +255,7 @@ describe('Funde der Reise anlegen', () => {
   it('bricht mit randvollem Gepäck nicht auf, allein nicht und nicht in der Gruppe', async () => {
     const full = (a: any) => { a.character.inventory = Array.from({ length: BAG_FULL }, () => item()); a.touch(); }, s = make(); full(s); expect(s.startExpedition('woods', 'wanderer')).toMatchObject({ ok: false, message: expect.stringContaining('randvoll') }); s.character.inventory.pop(); expect(s.startExpedition('woods', 'wanderer').ok).toBe(true);
     const g = await group('guardian', 'shade'), [a, b] = g.l; full(a); full(b); await g.sim(1.6); expect(a.startExpedition('woods', 'wanderer')).toMatchObject({ ok: false, message: expect.stringContaining('randvoll') }); expect(a.departing).toBeNull(); a.character.inventory.pop(); a.touch(); expect(a.startExpedition('woods', 'wanderer').ok).toBe(true); await g.sim(0.5);
-    b.social.answerEmbark(true); await g.sim(0.5); expect(b.toasts.join()).toContain('randvoll'); expect([b.session.state.run.phase, g.s.missions.length]).toEqual(['hub', 0]); await g.sim(21); expect(a.session.role, 'niemand kommt mit').toBe('solo'); expect(a.session.state.run.phase).toBe('active');
+    b.social.answerEmbark(true); await g.sim(0.5); expect(b.toasts.join()).toContain('randvoll'); expect([b.session.state.run.phase, g.s.missions.length]).toEqual(['hub', 0]); await g.sim(SOCIAL.embarkTtl + 1); expect(a.session.role, 'niemand kommt mit').toBe('solo'); expect(a.session.state.run.phase).toBe('active');
   }, 30_000);
   it('gemeinsam: reißt die Leitung ab, bleibt der Fund genau einmal da', async () => {
     for (const lost of ['Anfrage', 'Antwort']) {

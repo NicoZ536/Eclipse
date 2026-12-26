@@ -2,9 +2,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { addEventListener?: unknown }).addEventListener ??= () => {}; });
 import '../src/sim/content';
-import { QUICK_IDS, SOCIAL, type PartyMember, type PartyState } from '../src/contracts/social';
+import { QUICK_IDS, SOCIAL, type Busy, type Muster, type MusterMark, type PartyMember, type PartyState } from '../src/contracts/social';
 import { LONG, ME, STAGES, friend, invite, line, makeSocial, me, member, partyOf, visitor } from '../src/ui/dev/fakeSocial';
 import { chatOn, cleanText, crewEvents, crewText, hasListeners, inMission, inviteText, isMine, isQuick, leaveMission, offerFor, presentFriends, quickChannel, runOffer, secondsLeft, shorten, showsLine, signedIn, socialBadge, sortFriends, startChannel, talks, waitText } from '../src/ui/social/logic';
+import { busyWith, hurryLabel, musterRows, musterTitle, showsMuster } from '../src/ui/social/boardlogic';
 import { QUICK, QUICK_PAGES, REPORT, SORRY, clockText, placeText, sinceText, whereText } from '../src/ui/social/words';
 import { nameRank } from '../src/ui/social/hudparts';
 import { sector } from '../src/ui/social/wheel';
@@ -75,6 +76,21 @@ describe('Schnellchat', () => {
     const s = makeSocial(); expect(hasListeners(s)).toBe(false); expect(hasListeners(s, true)).toBe(true); expect(quickChannel(s, false)).toBe('near'); s.set({ party: partyOf([me(), member(1, 1)]) }); expect(hasListeners(s)).toBe(true); expect([quickChannel(s, true), quickChannel(s, false)]).toEqual(['party', 'party']); s.set({ visitors: [visitor(2, 0, 0)] }); expect([quickChannel(s, true), quickChannel(s, false)]).toEqual(['party', 'near']);
     s.set({ visitors: [], party: partyOf([me(), member(1, 1, { online: false })]) }); expect(hasListeners(s)).toBe(false);
   });
+});
+
+describe('Wartetafel', () => {
+  const party = partyOf([me(), member(1, 1), member(2, 2)]), muster = (marks: [string, MusterMark, Busy?][], o: Partial<Muster> = {}): Muster => ({ phase: 'ask', by: ME, region: 'woods', difficulty: 'wanderer', until: NOW, members: marks.map(([id, mark, busy]) => ({ id, mark, ...(busy ? { busy } : {}) })), ...o });
+  const title = (m: Muster) => musterTitle(m, musterRows(m, party)), one = party.members[1]!.name, two = party.members[2]!.name;
+  it('nennt, auf wen gewartet wird, und sagt zu jedem, wie er steht', () => {
+    const m = muster([[ME, 'lead'], ['p1', 'ask', 'talk'], ['p2', 'yes']]); expect(title(m)).toBe(`Warte auf ${one}`); expect(musterRows(m, party).map((r) => [r.name, r.text])).toEqual([['Du', 'brichst auf'], [one, 'ist im Gespräch'], [two, 'kommt mit']]);
+    expect(title(muster([[ME, 'lead'], ['p1', 'ask'], ['p2', 'ask']]))).toBe(`Warte auf ${one} und ${two}`); expect(title(muster([[ME, 'lead'], ['p1', 'lost'], ['p2', 'yes']]))).toBe('Einen Moment noch'); expect(title(muster([[ME, 'lead'], ['p1', 'yes'], ['p2', 'yes']]))).toBe('Gleich geht es los');
+    expect(title(muster([[ME, 'here'], ['p1', 'load'], ['p2', 'here']], { phase: 'load' }))).toBe(`${one} lädt noch`); expect(title(muster([[ME, 'load'], ['p1', 'load']], { phase: 'load' })), 'wer selbst noch lädt, wartet auf niemanden').toBe('Es geht los'); expect(musterRows(muster([['fort', 'ask']]), party), 'wer die Gruppe verließ, fehlt').toEqual([]);
+  });
+  it('bietet den sofortigen Aufbruch nur an, solange jemand fehlt', () => { const go = (...x: [string, MusterMark][]) => hurryLabel(musterRows(muster([[ME, 'lead'], ...x]), party)); expect(go(['p1', 'ask'], ['p2', 'yes'])).toBe('Jetzt aufbrechen'); expect(go(['p1', 'ask'], ['p2', 'no'])).toBe('Allein aufbrechen'); expect(go(['p1', 'lost'], ['p2', 'yes'])).toBe('Jetzt aufbrechen'); expect(go(['p1', 'yes'], ['p2', 'yes'])).toBeNull(); });
+  it('steht bei allen, die mitgehen; Gefragte sehen ihre Frage, und sind alle da, ist sie weg', () => {
+    expect(showsMuster(muster([[ME, 'yes'], ['p1', 'lead']]), party)).toBe(true); expect(showsMuster(muster([[ME, 'ask'], ['p1', 'lead']]), party)).toBe(false); expect(showsMuster(muster([[ME, 'here'], ['p1', 'load']], { phase: 'load' }), party)).toBe(true); expect(showsMuster(muster([[ME, 'here'], ['p1', 'here']], { phase: 'load' }), party)).toBe(false); expect([showsMuster(null, party), showsMuster(muster([[ME, 'yes']]), null)]).toEqual([false, false]);
+  });
+  it('nennt das Wichtigste, das jemanden aufhält', () => { const free = { film: false, run: false, panel: false, talk: false }; expect(busyWith(free)).toBeNull(); expect(busyWith({ ...free, run: true, talk: true })).toBe('run'); expect(busyWith({ ...free, panel: true, talk: true })).toBe('panel'); });
 });
 
 describe('Unterhaltung', () => {

@@ -21,6 +21,7 @@ import { arriving, tendHomecoming } from './sea/homecoming';
 import { hasNews, openTalk, tellHome } from './talk';
 import { placeCats, updateCats } from './cats';
 import { shyShots } from './peace';
+import { tendPaths } from './pathAltar';
 import { placeKeepsake, updateKeepsake } from './keepsake';
 
 /** Plätze der Puppen, Versatz zur Mitte des Sandplatzes; mit höherem Ausbau kommen weitere hinzu. */
@@ -133,7 +134,7 @@ function hangBell(w: World) {
 }
 export function updateHub(w: World, dt: number) {
   const m = w.mem.hub as HubMem;
-  tendDummies(w, m, dt); tendBell(w, m, dt); updateCats(w, dt); shyShots(w); updateKeepsake(w, dt); tendHomecoming(w, dt, (id) => tellHome(w, id)); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
+  tendDummies(w, m, dt); tendBell(w, m, dt); updateCats(w, dt); shyShots(w); updateKeepsake(w, dt); tendPaths(w, dt); tendHomecoming(w, dt, (id) => tellHome(w, id)); if (w.mem.wake && (m.wake = (m.wake ?? 0) + dt) > WAKE) { w.mem.wake = false; const p = w.players[0]; if (p && hasNews(w, p.id, 'veyra')) openTalk(w, p.id, 'veyra'); }
   if ((m.t -= dt) > 0) return; m.t = NEWS_EVERY; seatGuests(w); hangBoard(w); hangBell(w); if (!arriving(w)) openHarbor(w);
   for (const i of w.state.interactables) {
     const topic = i.kind === 'npc' ? (i.data.npc as string) : i.kind === 'campfire' ? 'fire' : null, learn = i.kind === 'building' && i.data.building === 'archive'; if (!topic && !learn) continue;

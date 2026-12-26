@@ -221,4 +221,5 @@ export type PropKind =
   // Das Land im Morgen
   | 'cloth_line' | 'wheat' | 'haystack' | 'apple_tree' | 'flower_bed' | 'farmhouse' | 'sun_gate' | 'garden_bench' | 'loom' | 'long_table' | 'greenhouse_wall' | 'sundial' | 'swing' | 'beehive'
   // Heimatbasis: Gebäude (scale = 1, variant = Ausbaustufe 0..3)
+  /** Altar der vier Wege am Weiher */ | 'path_altar'
   | 'b_smithy' | 'b_archive' | 'b_sanctuary' | 'b_market' | 'b_training' | 'b_portal';

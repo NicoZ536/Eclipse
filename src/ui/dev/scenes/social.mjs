@@ -23,6 +23,7 @@ export default {
   soc_gruppe: async (p) => { await hub(p, 'gruppe'); await press(p, friendsBtn); },
   soc_mission: async (p) => { await hub(p, 'mission'); await press(p, friendsBtn); },
   soc_aufbruch: async (p) => { await hub(p, 'aufbruch'); },
+  soc_tafel: async (p) => { await hub(p, 'tafel'); },
   soc_hinweis: async (p) => { await run(p, 'einladung'); },
   soc_hinweis_zug: async (p) => { await hub(p, 'einladung'); },
   soc_rueckfrage: async (p) => { await run(p, 'einladung'); await wait(p, 600); await press(p, '.soc-card .btn'); },

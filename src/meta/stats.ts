@@ -51,7 +51,7 @@ export function describeItem(it: ItemInstance, c?: CharacterSave | null): ItemIn
     affixes: it.affixes.map(({ stat, value }) => { const [lo, hi] = affixRange(stat, it.itemLevel, it.rarity), v = value * f; return { stat, value: v, text: formatStat(stat, v), idle: idle(stat), range: `${formatValue(stat, lo * f)} – ${formatValue(stat, hi * f)}`, quality: hi > lo ? Math.max(0, Math.min(1, (value - lo) / (hi - lo))) : 1 }; }),
     legendary: it.legendary ? legendaryText(it.legendary) : null, traits: traitLines(it),
     set: set ? { name: set.name, lore: set.lore, worn: n, total: set.pieces.length, pieces: set.pieces.map((x) => ({ name: x.name, worn: worn.some((w) => w?.slot === x.slot) })), bonuses: set.bonuses.map((b) => ({ count: b.count, text: b.text, active: n >= b.count })) } : null,
-    usable: !c || !it.classId || it.classId === c.classId, className: it.classId ? Classes.find(it.classId)?.name ?? null : null, ...(base?.from ? { origin: SOURCE_TEXT[base.from] } : {}),
+    usable: !c || !it.classId || it.classId === c.classId, className: it.classId ? Classes.find(it.classId)?.name ?? null : null, ...(it.gift ? { origin: 'Gabe vom Altar der vier Wege. Verkaufen und Zerlegen bringen nichts.' } : base?.from ? { origin: SOURCE_TEXT[base.from] } : {}),
   };
 }
 

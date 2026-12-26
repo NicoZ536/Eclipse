@@ -27,9 +27,16 @@ describe('Sofort sichtbar, der Server behält recht', () => {
   it('behält eine Einladung, wenn die Zusage gerade nicht geht', () => { const { s, h, sent, say } = bare(); say({ t: 'invited', invite: { id: 'i', from: card('a'), region: 'woods', difficulty: 'wanderer', until: Date.now() + 6e4 } }); h.go = false; s.answerInvite('i', true); expect([s.invites.length, sent]).toEqual([1, []]); h.go = true; s.answerInvite('i', true); expect([s.invites.length, sent]).toEqual([0, [{ t: 'invite.answer', id: 'i', yes: true }]]); });
 });
 
+describe('Dazukommen', () => {
+  it('wartet nicht mehr, sobald man in der Welt steht, auch wenn sofort Ruhe war; ein später Tipp wirft niemanden hinaus', () => {
+    const { s, sent, say } = bare(), party = (me: object) => ({ t: 'party' as const, party: { id: 'g', you: 'me', lead: 'a', invited: [], run: { region: 'woods' as const, difficulty: 'wanderer' as const, owner: 'a', solo: false, door: 'open' as const }, members: [member('a', 0, { inRun: true }), member('me', 1, me)] } });
+    say(party({})); s.joinRun(true); expect(s.waiting?.kind).toBe('you'); say(party({ inRun: true })); expect(s.waiting).toBeNull(); const n = sent.length; s.joinRun(true); expect(sent).toHaveLength(n);
+  });
+});
+
 describe('Fristen nach der Uhr des Servers', () => {
   it('eine falsch gehende Uhr des Geräts lässt Einladungen weder zu früh noch nie verfallen', () => clock((later) => {
-    for (const off of [-3_600_000, 0, 7_200_000]) { const { s, say } = bare(), server = () => Date.now() + off; s.greeted(server()); expect(s.now()).toBe(server()); say({ t: 'invited', invite: { id: 'i', from: card('a'), region: null, difficulty: null, until: server() + SOCIAL.inviteTtl * 1000 } }); say({ t: 'embark', by: 'a', name: 'Na', region: 'woods', difficulty: 'wanderer', until: server() + SOCIAL.embarkTtl * 1000 }); later(19_000); s.tick(); expect([s.invites.length, !!s.embark]).toEqual([1, true]); later(4000); s.tick(); expect([s.invites.length, !!s.embark]).toEqual([1, false]); later(39_000); s.tick(); expect(s.invites).toHaveLength(0); }
+    for (const off of [-3_600_000, 0, 7_200_000]) { const { s, say } = bare(), server = () => Date.now() + off; s.greeted(server()); expect(s.now()).toBe(server()); say({ t: 'invited', invite: { id: 'i', from: card('a'), region: null, difficulty: null, until: server() + SOCIAL.inviteTtl * 1000 } }); say({ t: 'embark', by: 'a', name: 'Na', region: 'woods', difficulty: 'wanderer', until: server() + SOCIAL.embarkTtl * 1000 }); later((SOCIAL.embarkTtl - 1) * 1000); s.tick(); expect([s.invites.length, !!s.embark]).toEqual([1, true]); later(4000); s.tick(); expect([s.invites.length, !!s.embark]).toEqual([1, false]); later((SOCIAL.inviteTtl - SOCIAL.embarkTtl - 1) * 1000); s.tick(); expect(s.invites).toHaveLength(0); }
   }));
   it('meldet dieselbe Einladung nach einer Wiederkehr nicht zweimal als neu', () => { const { s, say } = bare(), rings: string[] = []; s.on('invite', (i) => rings.push(i.id)); const invite = { id: 'i', from: card('a'), region: null, difficulty: null, until: Date.now() + 6e4 }; say({ t: 'invited', invite }); say({ t: 'invited', invite: { ...invite, region: 'woods' } }); expect(rings).toEqual(['i']); expect(s.invites[0]!.region).toBe('woods'); });
 });

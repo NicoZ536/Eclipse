@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { finishSteps } from '../src/render/figures/core/tables';
 import { fixed, pickStage } from '../src/render/figures/core/stages';
-import { buildClose, forgetClose, offerClose } from '../src/render/figures/nearby';
+import { buildClose, closeReady, forgetClose, offerClose } from '../src/render/figures/nearby';
 import type { FigureModel } from '../src/render/figures/model';
 import { buildImported } from '../src/render/figures/imported';
 import { decodeModel } from '../src/render/imported/format';
@@ -54,6 +54,12 @@ describe('Vorrat der Nahnetze', () => {
     offerClose(m, function* () { return { rig, geometry: { dispose: () => {}, id: i } } as unknown as FigureModel; }); made.push(m); return m;
   };
   afterEach(() => { for (const m of made.splice(0)) forgetClose(m); vi.useRealTimers(); });
+  it('sagt, ob sie bereitsteht; wo keine kommt, wartet niemand', () => {
+    const m = figure(9); expect(closeReady(m)).toBe(false); m.finer!(); expect(closeReady(m)).toBe(false); buildClose(5); expect(closeReady(m)).toBe(true);
+    expect(closeReady({ key: 'ohne' } as unknown as FigureModel)).toBe(true);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}), broken = { key: 'kaputt', rig: { names: ['hips'] } } as unknown as FigureModel; made.push(broken);
+    offerClose(broken, function* () { throw new Error('fehlt'); }); broken.finer!(); buildClose(5); expect(closeReady(broken)).toBe(true); warn.mockRestore();
+  });
   it('baut erst, wenn eine Figur sie verlangt', () => {
     const m = figure(0); buildClose(5); expect(m.close).toBeUndefined();
     m.finer!(); buildClose(5); expect(m.close).toBeDefined();

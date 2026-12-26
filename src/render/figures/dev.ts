@@ -2,6 +2,7 @@
  * Figurenvorschau (nur Entwicklung): figures.html?id=guardian&weapon=sword_shield&tier=2&wt=2&clip=attack1&view=close|game|back|side|top
  * Bewegungen: &act=at_hammer,at_hammer:1,intro&at=-0.5,-0.1,0,0.1,0.4 – Zeilen = Aktion samt Nummer der Fassung mit ihren wirklichen Zeiten, Spalten = Sekunden ab dem Auslösen (ohne `at` gleichmäßig verteilt)
  * Gesten in denselben Zeilen: &act=calm:0,alert:1,talk:0,drink,wear:1,cheer,help,trade (anim/stir.ts, folk.ts, trades.ts), mit `ids=guardian,shade` je Zeile eine andere Figur
+ * `h=auto` nimmt die Höhe des Modells
  * Bilderbogen (auch ~0,~1,~2 für eigene Ruhegesten): &sheet=<clip,clip,…>&n=<Bilder je Clip> · Aufstellung: &lineup=id,id,… · &status=burn,freeze&elite=volatile&phase=2&bg=light|none (none = freigestellt) · Farbsätze reihum: &dye=0,1,2,3
  * Eigene Bewegungen: @<Fähigkeit> statt eines Clips, z. B. &id=chain_smith&sheet=@intro,@cs_hammer,@stagger,death
  * Ausrüstung: &gear=helm:a_helm_bark,… · nebeneinander: &kits=klasse;waffe;stufe;platz:kennung,…|…
@@ -82,7 +83,7 @@ if (get('worn', '')) { await (await import('../imported')).loadAllImported(); Ob
 const acts = list('act'), sheet = list('sheet'), lineup = list('lineup'), id = get('id', 'guardian'), view = get('view', 'close'), cx = new THREE.Vector3(0, 0.95, 0); let radius = 3.6;
 const YAW: Record<string, number> = { front: 0, close: 0.6, side: Math.PI / 2, back: Math.PI - 0.5, left: -Math.PI / 2, game: 0.7, top: 0 };
 function frameCam(w: number, h: number, zoom: number) { const el = view === 'game' ? 0.96 : view === 'top' ? 1.35 : +get('el', '0.22'); const fov = (35 * Math.PI) / 360, d = view === 'game' && !sheet.length && !Q.get('fit') ? 26 : Math.max(h / 2 / Math.tan(fov), w / 2 / Math.tan(fov) / cam.aspect) * 1.12 * zoom; cam.position.set(cx.x, cx.y + Math.sin(el) * d, cx.z + Math.cos(el) * d); cam.lookAt(cx); }
-const H = +get('h', '2.1'), zoom = +get('zoom', '1'), face = +get('yaw', String(YAW[view] ?? 0.6));
+const H = get('h', '') === 'auto' ? figureModel(id, id in HERO_MODELS ? makeActor(id).look : null, 1).height * 1.12 : +get('h', '2.1'), zoom = +get('zoom', '1'), face = +get('yaw', String(YAW[view] ?? 0.6));
 /** Sekunden je Zustand, die keine Fähigkeit sind */ const SCENES: Record<string, number> = { intro: 2.6, phase: 3.2, stagger: 3.6, death: 4, 'at_forge:slam': 1.5 };
 if (acts.length) {
   await import('../../sim/content'); const { Abilities } = await import('../../sim/registry'), { fan } = await import('./anim/clips'), { actsOf, stirsFor } = await import('./anim/stir'), { nameOf } = await import('./anim/gaits'), { SIGNATURE } = await import('./anim/people'), { MANNERS, FOLK_ACTS } = await import('./anim/folk'), { TRADES } = await import('./anim/trades'), cast = list('ids'), at = list('at').map(Number), n = at.length || +get('n', '9'), sp = +get('gap', String(H * 0.9)), rowH = H * 1.18;

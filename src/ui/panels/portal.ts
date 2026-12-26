@@ -104,7 +104,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
       // Ist die Gruppe schon unterwegs, führt der kürzere Weg zu ihr
       gone ? h('div.rm-band', { role: 'status' }, icon('duo'), h('span', `Schon unterwegs: ${gone.quest ? placeText(gone.region, gone.difficulty, gone.quest) : Regions.find(gone.region)?.name ?? 'Mission'}.`), runButton(ui)) : null,
       why ? h('p.rm-why', icon('lock'), why) : group.length && !gone && !(ui.phone && group.length > 1) ? h('p.rm-why.calm', icon('duo'), travelText(group)) : null,
-      btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(where(), grade(), quest()); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); }, { tone: gone ? undefined : 'primary', icon: 'portal', disabled: !!why, fk: 'go', sound: false }));
+      btn(ui, 'Aufbrechen', () => { const res = app.startExpedition(where(), grade(), quest()); ui.audio.ui(res.ok ? 'ui_embark' : 'error'); if (!res.ok) ui.toast(res.message ?? 'Das Portal öffnet sich nicht.', 'bad'); else if (app.departing) ui.closeAll(); /* die Wartetafel zeigt, auf wen gewartet wird */ }, { tone: gone ? undefined : 'primary', icon: 'portal', disabled: !!why, fk: 'go', sound: false }));
   };
   /** Welche vereisten Türen des Gebiets noch zu sind, sobald Linns Laterne sie auftaut */
   const iceDoors = (r: Goal): Child => { const l = (doorsAt(app.profile.story.flags, r) ?? []).filter((d) => !d.open); return l.length ? h('p.rm-why.calm', icon('ice'), `${l.length > 1 ? 'Noch vereiste Türen' : 'Noch eine vereiste Tür'}: ${l.map((d) => d.name).join(', ')}`) : null; };

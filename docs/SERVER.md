@@ -104,7 +104,7 @@ Eingestellt sind ab Werk **100 % und 4 Räume**, unabhängig vom Rechner: Er tr�
 - **Link:** `<Spielseite>?mit=CODE`, sechs Zeichen aus `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, kryptografisch gewürfelt, eine Stunde gültig. Ist der Absender gerade fort (er sitzt im Messenger), kommt die Gruppe bei seiner Rückkehr von selbst zustande.
 - **Farbsatz:** der kleinste, den in der Gruppe niemand mit derselben Klasse trägt. Während einer Mission bleibt er.
 - **Leitung der Gruppe:** wer sie begann, danach der Dienstälteste, der da ist. Sie darf entfernen, außer während der gemeinsamen Mission. Entfernte kommen über Links und fremde Einladungen nicht zurück, nur wenn die Gruppenleitung sie selbst einlädt.
-- **Aufbruch:** `embark` fragt alle Anwesenden 20 s lang. Die Frage nennt mit `quest` den Auftrag, den die Mission haben wird (sonst das erste Angebot des Aufbrechenden); ebenso `run.quest` im Gruppenstand. Kommt niemand mit, ist der Server ausgelastet oder erneuert er sich, antwortet er `embark.gone` mit `alone`: Der Spieler spielt allein im Browser.
+- **Aufbruch:** `embark` fragt alle Anwesenden 45 s lang; `embark.now` beendet das Warten, `embark.cancel` sagt ab. Den Stand trägt `embark.muster` (Wartetafel, docs/ZUSAMMENSPIEL.md). Die Frage nennt mit `quest` den Auftrag, den die Mission haben wird (sonst das erste Angebot des Aufbrechenden); ebenso `run.quest` im Gruppenstand. Kommt niemand mit, ist der Server ausgelastet oder erneuert er sich, antwortet er `embark.gone` mit `alone`: Der Spieler spielt allein im Browser.
 - **Dazukommen:** `join` reiht in die Mission ein. Spielt jemand noch allein, bekommt er ein Ticket (`handover`); es gehört seinem Konto und gilt einmal. Scheitert die Übergabe oder dauert sie über 60 s, kommt nach kurzer Pause ein neues.
 - **Missionen je Anschluss:** höchstens zwei (`ECLIPSE_ROOMS_PER_ADDRESS`), und nie so viele, dass keine für andere bliebe.
 
@@ -132,7 +132,7 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 | `presence {where, characterId, companion, …}` | Ort gewechselt: Titelbild, Zuflucht, allein in einer Mission | Charakter muss im gespeicherten Stand liegen. Ein genannter Auftrag (`quest`) gilt nur, wenn er dort ansteht. `rev` nennt den dazu hochgeladenen Stand; ist er neuer als der bekannte, wird er gelesen (sonst gälte nach einer allein gespielten Mission noch der alte Fortschritt). Zehnmal sofort, dann alle 2 s. Während einer gemeinsamen Mission gilt sie erst danach |
 | `move {x, z, f}` | Zuflucht, nur bei Bewegung | eigener Eimer: 12 je Sekunde, 30 auf einmal; Überzähliges entfällt |
 | `friend`, `invite`, `invite.answer`, `invite.link`, `invite.use`, `party.leave`, `party.remove` | Freunde und Gruppe | 1.4; je Art gedrosselt |
-| `embark {region, difficulty, quest?}`, `embark.answer`, `join {v}` | Aufbruch und Dazukommen | Gebiet, Grad und Auftrag nach dem Stand des Aufbrechenden |
+| `embark {region, difficulty, quest?}`, `embark.answer`, `embark.cancel`, `embark.now`, `embark.busy {what}`, `join {v}` | Aufbruch und Dazukommen | Gebiet, Grad und Auftrag nach dem Stand des Aufbrechenden |
 | `chat`, `quick`, `chat.read`, `chat.history`, `report` | Chat | 1.4 |
 | `hero {characterId, companion, rev}` | nach jedem Hochladen, das den Charakter ändert | Server rechnet `buildSetup` aus Fassung `rev`; Charakterwechsel nur außerhalb des Laufs, auch nicht mehr während des Aufbruchs. Fünfmal sofort, dann alle 2 s; es zählt die neueste Nachricht |
 | `wear {uid, slot?, rev}` | Fund der laufenden Reise anlegen | nur eigene Funde dieses Laufs, noch nicht vergeben; Klasse und Platz passen; `rev` ist der neueste Stand. Achtmal sofort, dann einmal je Sekunde |
@@ -144,9 +144,9 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 
 | Server → Browser | Inhalt |
 |---|---|
-| `welcome` | Bau, Kontokennung, ob eine Erneuerung ansteht |
+| `welcome` | Bau, Kontokennung, Uhr des Servers für alle Fristen, ob eine Erneuerung ansteht |
 | `social`, `party` | Freundesliste (gebündelt, höchstens einmal je Sekunde) und Gruppe bei jeder Änderung |
-| `invited`, `invite.gone`, `invite.link`, `embark`, `embark.gone`, `handover`, `handover.cancel` | Einladungen, Fragen, Tickets (1.4) |
+| `invited`, `invite.gone`, `invite.link`, `embark`, `embark.gone`, `embark.muster`, `handover`, `handover.cancel` | Einladungen, Fragen, Tickets (1.4) |
 | `hub`, `hub.in`, `hub.out`, `hub.move` | alle in der Instanz; einer kommt, ändert sich, geht; Bewegungen gebündelt |
 | `chat`, `chat.history`, `sorry` | Zeile, Verlauf, abgelehnter Wunsch mit Code und Text |
 | `refuse`, `left`, `notice`, `draining` | Ablehnung mit Code und Text; Ende des Platzes; Hinweis; Erneuerung angekündigt |
@@ -383,6 +383,8 @@ In der Zuflucht handelt, schmiedet und lernt der Browser selbst; `MetaAction` si
 | Werte laufen rückwärts oder springen (Liste E im Befund) | annehmen, nur zählen |
 
 Der Server legt die Hülle bytegenau ab. Migriert und bereinigt wird nur im Speicher, wenn er rechnet.
+
+Ein Klassenwechsel am Altar ist für den Server ein gewöhnlicher neuer Stand: `characters[].classId` und die optionalen Felder `paths` und `gift` gehen durch dieselbe Prüfung (`src/meta/saving/repair.ts`). Eine ältere Fassung behält beide Felder unverändert. Karte und Gruppe ziehen über `Parties.reclass` und `Hubs.refresh` nach. Rüstet ein anderes Gerät noch in der alten Klasse um, landet das in deren Merkliste, nicht an der neuen Figur.
 
 ### 2.7 Was ein Spieler fälschen kann
 

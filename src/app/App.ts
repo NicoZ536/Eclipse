@@ -14,7 +14,7 @@ import { doorFor } from '../meta/doors';
 import { EARLY, earlyOpen } from '../meta/early';
 import { giveCarry, takeCarry } from '../sim/world/tunnel';
 import { homeOf } from '../meta/home';
-import { BAG_FULL, applyRunResult, canEnter, equipFind } from '../meta/actions';
+import { BAG_FULL, applyRunResult, canEnter, changePath, equipFind } from '../meta/actions';
 import { openRunRule, visiting } from '../meta/run';
 import { recordStory } from '../meta/story';
 import { emptyInput } from '../sim/World';
@@ -30,7 +30,7 @@ import { Loader, STILL, type LoadSteps } from './loading';
 import { Line, browserLineEnv, type LineEnv } from '../net/Line';
 import { ClientSession } from '../net/ClientSession';
 import { noAccount } from './account';
-import { SOCIAL, type SocialClientMsg, type SocialServerMsg, type SocialStatus } from '../contracts/social';
+import { SOCIAL, type Muster, type SocialClientMsg, type SocialServerMsg, type SocialStatus } from '../contracts/social';
 import { NO_LINE, Social } from './social';
 import { Whereabout, arrival } from './visitors';
 import { giveHandover } from '../sim/world/handover';
@@ -76,7 +76,7 @@ export class App implements AppApi {
       world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r, here) => void this.booked(r, here), stay: () => { if (this.beyond) this.turnBack(); else this.noWay = true; }, wornLate: (uid, rev) => this.wornLate(uid, rev), aimed: (m) => this.head(m.region), refused: (code, text) => { if (code === 'no_save' || code === 'no_character') { this.missed = this.told; this.told = this.knownHero = ''; this.tellIn = 30; } /* der Stand ist noch nicht oben: später noch einmal, ohne den Spieler damit zu behelligen */ else this.emit('toast', { text, tone: 'bad' }); }, outdated: () => this.inMenu && reloadOnce(() => this.flush()),
       soon: (spec) => this.roomSoon(spec), lapsed: () => this.unload(), map: (spec) => { if (this.continues(spec)) return this.session!.map; const c = charts.take(spec); return c ? settleChart(c) : undefined; }, // eine übergebene Mission behält ihre Karte, damit nichts neu gebaut wird
     }, env);
-    this.social = new Social({ send: (m) => this.line.send(m), status: () => this.lineStatus, ping: () => this.line.ping, name: () => this.account.state.name ?? '', follow: (into, then) => this.follow(into, then), quit: () => { if (this.line.seated) this.abandonRun(); }, shows: () => this.settings.showOthers !== false, store: env.store });
+    this.social = new Social({ send: (m) => this.line.send(m), status: () => this.lineStatus, ping: () => this.line.ping, name: () => this.account.state.name ?? '', follow: (into, then, failed) => this.follow(into, then, failed), quit: () => { if (this.line.seated) this.abandonRun(); }, shows: () => this.settings.showOthers !== false, store: env.store });
     this.social.redeem = (code) => { this.invite = linkCode(code) ?? this.invite; this.useInvite(); };
     if (store.volatile) this.system.saveError = 'Dieser Browser speichert nichts. Wenn du die Seite schließt, ist dein Fortschritt weg.';
     this.recover(); this.applySettings(); render.onLost?.((v) => this.imageLost(v)); this.on('account', () => { this.syncLine(); this.greet(); });
@@ -219,14 +219,21 @@ export class App implements AppApi {
     if (region !== 'hub' && this.session?.state.run.phase === 'hub' && this.line.online && !this.line.draining && this.social.mates.some((m) => m.online && !m.inRun)) this.askParty(region, difficulty); else this.begin(region, difficulty); return { ok: true };
   }
   /** Warum niemand so aufbrechen darf, leer = darf */ private get bagFull() { const n = this.character?.inventory.length ?? 0; return n >= BAG_FULL ? `Dein Gepäck ist randvoll: ${n} Gegenstände. Zerlege oder verkaufe zuerst etwas.` : ''; }
-  /** Aufbruch, zu dem die Gruppe gerade gefragt wird; die Zuflucht läuft solange weiter */ departing: { readonly region: RegionId; readonly difficulty: DifficultyId; /** Serverzeit (ms) */ readonly until: number } | null = null; private departIn = 0;
+  /** Aufbruch, zu dem die Gruppe gerade gefragt wird; die Zuflucht läuft solange weiter */ departing: { readonly region: RegionId; readonly difficulty: DifficultyId; /** Serverzeit (ms) */ readonly until: number; /** Der Server weiß davon */ sent?: boolean; /** nicht mehr warten, sobald er gefragt hat */ hurry?: boolean } | null = null; private departIn = 0;
   private askParty(region: RegionId, difficulty: DifficultyId) {
-    const quest = this.choiceOf(region, difficulty), q = (this.departing = { region, difficulty, until: this.social.now() + SOCIAL.embarkTtl * 1000 }); this.departIn = SOCIAL.embarkTtl + 6; this.social.changed();
-    void this.synced().then(() => this.upload()).then((r) => { if (this.departing === q && ('error' in r || !this.line.send({ t: 'embark', region, difficulty, ...(quest ? { quest } : {}) }))) this.departAlone(); });
+    const quest = this.choiceOf(region, difficulty), q: NonNullable<App['departing']> = (this.departing = { region, difficulty, until: this.social.now() + SOCIAL.embarkTtl * 1000 }); this.departIn = SOCIAL.embarkTtl + 6; this.social.callCrew(region, difficulty, quest);
+    void this.synced().then(() => this.upload()).then((r) => {
+      if (this.departing !== q) return; if ('error' in r || !this.line.send({ t: 'embark', region, difficulty, ...(quest ? { quest } : {}) })) return this.departAlone(); q.sent = true; if (q.hurry) this.departNow();
+    });
   }
+  /** Der Aufbruch fällt aus; gefragt wird niemand mehr. */
+  cancelDeparture() { this.calledOff(true); }
+  /** Nicht länger warten: mit denen, die zugesagt haben, sonst allein */
+  departNow() { const q = this.departing; if (!q) return; if (!q.sent) { q.hurry = true; return; } if (!this.line.send({ t: 'embark.now' })) this.departAlone(); }
   /** Niemand kommt mit, oder der Server antwortet nicht: allein los, wie immer. */
-  private departAlone() { const q = this.departing; this.calledOff(); const s = this.session; if (q && s instanceof LocalSession && s.state.run.phase === 'hub' && this.screen === 'game' && !this.loader.busy) this.begin(q.region, q.difficulty); }
-  private calledOff() { if (!this.departing) return; this.departing = null; this.social.changed(); }
+  private departAlone() { const q = this.departing; if (q && this.loader.busy) { this.departIn = 0.3; return; } /* die Zuflucht wird gerade umgebaut */ this.calledOff(); const s = this.session; if (q && s instanceof LocalSession && s.state.run.phase === 'hub' && this.screen === 'game' && !this.loader.busy) this.begin(q.region, q.difficulty); }
+  /** `tell`: Der Spieler selbst will nicht mehr. Sonst holte ihn die Zusage der anderen später noch ab. */
+  private calledOff(tell = false) { const q = this.departing; if (!q) return; this.departing = null; if (tell && q.sent) this.line.send({ t: 'embark.cancel' }); this.social.dropCrew(); this.social.changed(); }
   /** Ankunft allein: So lange (Zeitpunkt in ms) hält die Welt höchstens still, bis der erste Kampf zu hören ist. Der Name des Gebiets steht derweil im Bild. */ private arriving = 0;
   private arrives(s: GameSession): boolean {
     if (!this.arriving) return false; if (this.alone && !document.hidden && performance.now() < this.arriving && this.audio.settling?.(s)) return true; this.arriving = 0; return false;
@@ -236,7 +243,7 @@ export class App implements AppApi {
   private leaveWorld(home = false): boolean {
     if (this.awaiting) { this.emit('toast', { text: 'Deine Funde werden noch verbucht. Einen Moment bitte.', tone: 'info' }); return false; }
     if (this.line.seated) this.line.leave(); // eine Welt, die noch gar nicht stand
-    this.calledOff(); if (!home) this.owed = this.behind = null; // Wer jetzt allein weiterspielt, dessen Stand darf nicht mehr still ersetzt werden. Das Konto fragt dann nach.
+    if (!home) { this.calledOff(true); this.owed = this.behind = null; } // Wer jetzt allein weiterspielt, dessen Stand darf nicht mehr still ersetzt werden. Das Konto fragt dann nach.
     if (this.session) this.settle(this.session); return true; // vor dem Setup: Aufstieg und Beute gelten schon in der neuen Welt
   }
   /** `moved` stellt die Figuren um, bevor die Welt zu sehen ist. */
@@ -260,7 +267,7 @@ export class App implements AppApi {
   /** Allein entscheidet die Welt. Aus einer gemeinsamen Mission geht nur dieser Spieler; die anderen und die Gruppe bleiben. */
   abandonRun() { if (this.prolog?.active) return this.prolog.skip(); this.setPaused(false); if (!this.line.seated) return this.command({ cmd: 'abandon' }); this.leaveRoom(true); }
   /** Ein laufender Lauf zählt beim Verlassen als Abbruch, ein beendeter wird voll abgerechnet. */
-  quitToTitle() { this.prolog?.stop(); this.calledOff(); this.beyond = null; if (this.session) this.settle(this.session); this.save(); this.leaveRoom(false); this.setSession(null); this.go('title'); }
+  quitToTitle() { this.prolog?.stop(); this.calledOff(true); this.beyond = null; if (this.session) this.settle(this.session); this.save(); this.leaveRoom(false); this.setSession(null); this.go('title'); }
 
   // ---- Leitung
   private get lineStatus(): SocialStatus { const l = this.line.status; if (l === 'online' || l === 'connecting') return l; return l === 'off' ? (this.account.state.status === 'checking' || this.account.state.status === 'active' ? 'connecting' : 'guest') : 'offline'; }
@@ -271,7 +278,7 @@ export class App implements AppApi {
   }
   /** Konto, dem die Leitung gilt */ private lineOf = ''; private wasUp = false;
   private lineChanged() {
-    const { status, seated } = this.line; if (this.wasUp && status !== 'online' && status !== 'connecting') { this.wasUp = false; this.social.lost(); } if (!seated && !this.audience) this.pushIn = 0; this.account.setRoom(seated || !!this.social.party); this.social.changed();
+    const { status, seated } = this.line; if (this.wasUp && status !== 'online' && status !== 'connecting') { this.wasUp = false; this.social.lost(); if (this.departing) { this.emit('toast', { text: 'Keine Verbindung zu den anderen. Du brichst allein auf.', tone: 'info' }); this.departAlone(); } } if (!seated && !this.audience) this.pushIn = 0; this.account.setRoom(seated || !!this.social.party); this.social.changed();
   }
   private lineUp(now?: number) { this.wasUp = true; this.told = this.knownHero = ''; this.tellIn = 0; this.asked = ''; this.social.greeted(now); if (this.hand?.stage === 'wait') this.dropHand(); /* wer dazu will, fragt neu */ this.useInvite(); }
   /** Wie rasch (s) andere eine Änderung am eigenen Wanderer erfahren sollen; 0 = niemand da */
@@ -282,11 +289,18 @@ export class App implements AppApi {
       case 'party': this.account.setRoom(this.line.seated || !!m.party); return;
       case 'hub': this.tint = m.tint ?? 0; this.step.reset(); return;
       case 'embark': return this.head(m.region);
-      case 'embark.gone': if (m.alone || this.departing) this.departAlone(); return;
-      case 'sorry': if (m.re === 'embark' && this.departing) { if (m.code === 'busy') this.calledOff(); else this.departAlone(); } return;
+      case 'embark.gone': if (m.off) this.calledOff(); else if (m.alone || this.departing) this.departAlone(); return;
+      case 'embark.muster': return this.mustered(m.muster);
+      case 'sorry': if (m.re === 'embark' && this.departing) { if (m.code === 'busy' || m.code === 'too_fast') this.calledOff(); else this.departAlone(); } return;
       case 'handover': return this.offered(m.ticket);
       case 'handover.cancel': if (this.nextTicket === m.ticket) this.nextTicket = ''; if (this.hand?.ticket === m.ticket && this.hand.stage === 'wait') this.hand = null; return;
     }
+  }
+  /** Der Stand des eigenen Aufbruchs beim Server */
+  private mustered(m: Muster | null) {
+    const q = this.departing; if (m?.phase === 'load') { this.departIn = Math.max(this.departIn, 40); return; } // die Karte entsteht, jetzt hilft kein Alleingang mehr
+    if (!m) this.promised = 0; // abgesagt oder vorbei
+    if (!m && q?.sent) { this.calledOff(); this.emit('toast', { text: 'Die Verbindung war kurz weg, der Aufbruch fällt aus. Versuche es noch einmal.', tone: 'info' }); }
   }
   // ---- Wo ich bin
   /** zuletzt gemeldeter Aufenthalt; leer = neu melden */ private told = ''; /** Wanderer, dessen Stand oben und dessen Aufenthalt gemeldet ist */ private knownHero = ''; private telling = false; private tellIn = 0; /** was zuletzt nicht ankam: nur das wartet */ private missed = ''; private step = new Whereabout(); /** eigener Farbsatz in dieser Zuflucht-Instanz */ private tint: 0 | 1 | 2 | 3 = 0;
@@ -314,10 +328,10 @@ export class App implements AppApi {
     if (g.update(dt, me)) this.social.changed(); s.visitors = this.settings.showOthers === false ? undefined : g.actors; if (g.instance) this.step.step(dt, me, (m) => this.line.send(m));
   }
   /** Zusage zu einer Einladung oder einem Aufbruch: Die eigene Mission endet wie beim Abbrechen, Funde bleiben. Gewartet wird in der Zuflucht. */
-  private follow(into: 'party' | 'run', then: () => void): boolean {
-    if (!this.character) { this.go('create'); return false; } if (into === 'party') { then(); return true; } const full = this.bagFull; if (full) { this.emit('toast', { text: full, tone: 'bad' }); return false; } if (this.departing) this.calledOff(); this.makeWay();
+  private follow(into: 'party' | 'run', then: () => void, failed?: () => void): boolean {
+    if (!this.character) { this.go('create'); return false; } if (into === 'party') { then(); return true; } const full = this.bagFull; if (full) { this.emit('toast', { text: full, tone: 'bad' }); return false; } this.calledOff(true); this.promised = performance.now() + (SOCIAL.embarkTtl + 6) * 1000; this.makeWay();
     if (this.line.seated) this.leaveRoom(false); const s = this.session, home = s instanceof LocalSession && s.state.run.phase === 'hub' && this.screen === 'game'; this.waiting = true;
-    void (this.awaiting ? this.upload() : Promise.resolve()).then(() => { if (!home && !this.loader.busy && !this.line.seated) this.begin('hub', 'wanderer'); this.waiting = true; return this.upload(); }).then((r) => { if ('error' in r) this.emit('toast', { text: r.error, tone: 'bad' }); else { this.introduce(); then(); } }); return true;
+    void (this.awaiting ? this.upload() : Promise.resolve()).then(() => { if (!home && !this.loader.busy && !this.line.seated) this.begin('hub', 'wanderer'); this.waiting = true; return this.upload(); }).then((r) => { if ('error' in r) { this.emit('toast', { text: r.error, tone: 'bad' }); this.promised = 0; failed?.(); } else { this.introduce(); then(); } }); return true;
   }
   /** Stellt dem Server den gewählten Wanderer vor, dessen Stand eben hochgeladen wurde; er bearbeitet beides der Reihe nach. */
   private introduce() { const c = this.character; if (!c || this.line.seated || this.knownHero === c.id) return; if (this.line.send(this.whereabouts() ?? { t: 'presence', where: 'menu', characterId: c.id, companion: this.settings.companion })) this.knownHero = c.id; }
@@ -447,6 +461,18 @@ export class App implements AppApi {
     const before = JSON.stringify(this.profile.hub.buildings), r = a(this.profile, c); if (r.ok) this.touch();
     if (r.ok && before !== JSON.stringify(this.profile.hub.buildings)) this.rebuildHub(); return r;
   }
+  /** Altar der vier Wege: Wer unterwegs ist, gleich aufbricht oder auf eine Abrechnung wartet, bleibt, wer er ist. Figur, Beute und Zusagen gehören dann zu ihm. */
+  get classBlock(): string {
+    const s = this.session, { social } = this; if (!(s instanceof LocalSession) || s.state.run.phase !== 'hub' || this.line.seated || this.beyond) return 'Das geht nur in der Zuflucht, nicht während einer Expedition.';
+    if (this.departing || social.embark || social.muster || performance.now() < this.promised || social.waiting?.kind === 'you') return 'Deine Gruppe bricht gerade auf. Wechsle, wenn ihr wieder da seid.';
+    return this.loader.busy || this.awaiting || this.owed?.stand || this.wearing || this.behind || this.doubt ? 'Deine letzte Expedition wird noch verbucht. Einen Moment bitte.' : '';
+  }
+  changeClass(id: ClassId): ActionResult {
+    const no = this.classBlock; if (no) return { ok: false, message: no };
+    this.turning = true; try { const r = this.act(changePath(id)); if (r.ok) this.save(); /* bezahlt heißt gesichert, auch wenn die Seite gleich zugeht */ return r; } finally { this.turning = false; }
+  }
+  /** Einem Aufbruch zugesagt: So lange (Zeitpunkt in ms) kann es jeden Augenblick losgehen. Läuft von selbst ab, der Altar bleibt nie gesperrt. */ private promised = 0;
+  /** Der nächste gemeldete Stand ist eine Verwandlung */ private turning = false;
   /** Der Fund gehört danach dem Charakter und ist in der Beute als vergeben vermerkt. Beides liegt im selben Speichervorgang. */
   async wearFind(uid: string, slot?: EquipSlot): Promise<ActionResult> {
     const s = this.session, c = this.character, over = { ok: false, message: 'Diese Expedition ist schon abgerechnet.' }; if (!s || !c || s.state.run.phase === 'hub' || this.isSettled(s) || this.awaiting) return over;
@@ -486,7 +512,7 @@ export class App implements AppApi {
   /** Meldet einen geänderten Charakter an die eigene Welt, unveränderte Werte nicht erneut. */
   private syncSetup() {
     const c = this.character; if (!c) return; const setup = buildSetup(this.profile, c), j = JSON.stringify(setup); if (j === this.sentSetup) return; this.sentSetup = j;
-    this.session?.command({ cmd: 'setup', setup });
+    this.session?.command({ cmd: 'setup', setup, ...(this.turning ? { turn: true as const } : {}) });
   }
   private save() { this.saveIn = 0; if (this.dirty) { this.dirty = false; const p = this.snapshot(); if (p.openRun && p.openRun !== this.doubt) this.runSaved = p.openRun.time; this.write(p); } }
   /** Laufende, nicht abgerechnete Expedition dieses Geräts. Aus Räumen nicht: Die verbucht der Server. */
@@ -583,7 +609,7 @@ export class App implements AppApi {
   get idle() { return !this.session && !this.nextWorld && !this.line.seated && !this.awaiting && !this.system.conflict; }
   /** Anderer Spielstand geladen: Welt und Raum gehören zum alten. */
   private adopted() {
-    this.prolog?.stop(); this.leaveRoom(false); this.dropHand(); this.calledOff(); this.owed = this.behind = this.doubt = null; this.waiting = false; this.summary = null; this.setPaused(false); this.setSession(null); this.setSystem({ recovered: null }); this.recover(); this.store.adjusted(this.profile); this.touch(); this.save(); this.emit('settings', undefined); this.go('title');
+    this.prolog?.stop(); this.leaveRoom(false); this.dropHand(); this.calledOff(true); this.owed = this.behind = this.doubt = null; this.waiting = false; this.summary = null; this.setPaused(false); this.setSession(null); this.setSystem({ recovered: null }); this.recover(); this.store.adjusted(this.profile); this.touch(); this.save(); this.emit('settings', undefined); this.go('title');
   }
   private crew: { of: unknown; list: readonly LobbyPlayer[] } = { of: null, list: [] };
   /** Plätze der Gruppe für das Bild (Ringfarben); wird in jedem Bild gelesen, darum gemerkt */

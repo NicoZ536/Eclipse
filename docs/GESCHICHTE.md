@@ -68,6 +68,7 @@ Jeder: ein Beruf, eine Eigenart, ein Wunsch. Der Wunsch löst sich im Lauf der G
 - **Brannoc**, Schmied. Brummig, kurz, ehrlich. Seine Familie hat für Karhaz die Kette geschmiedet; das sagt er nach dem Wächter offen. Wunsch: das wiedergutmachen.
 - **Talla**, Ausbilderin. Laut, herzlich, lobt gern. Wunsch: dass endlich niemand mehr stirbt, den sie ausgebildet hat.
 - **Maera**, Priesterin. Freundlich, müde, trockener Humor. Hilft den Seelen der Verlorenen zur Ruhe. Wunsch: ihren Bruder unter den Verlorenen finden; das gelingt im Heiligtum.
+  Sie erklärt auch den **Altar der vier Wege** im Hof: Wer dort Gold hinlegt, kämpft danach auf eine andere Weise und bleibt trotzdem derselbe Mensch. Der Altar gehört nicht zum Heiligtum, deshalb heißt er in jedem Satz mit vollem Namen.
 - **Corvin**, Händler. Schlagfertig, will immer verdienen, hilft am Ende doch umsonst. Wunsch: angeblich nur Gold; in Wahrheit ein Zuhause.
 - **Ysolde**, Archivarin. Genau, neugierig, redet schnell. Sammelt, was über die Sonne und die Bosse bekannt ist, und gibt vor jedem Gebiet einen brauchbaren Rat zum Kampf. Wunsch: ein Buch zu Ende schreiben.
 - **Tarik**, Lampenmacher, zieht nach Nesrins Sieg in den Hof. Fröhlich, redet gern über Glas. Wunsch: dass nachts niemand mehr im Dunkeln nach Hause geht.

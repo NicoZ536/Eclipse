@@ -66,7 +66,7 @@ const SELL: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 4, epic: 9,
 const ESSENCE: Record<Rarity, number> = { common: 1, uncommon: 3, rare: 7, epic: 18, legendary: 45, mythic: 110 };
 const SHARDS: Record<Rarity, number> = { common: 0, uncommon: 0, rare: 0, epic: 2, legendary: 8, mythic: 25 };
 /** Prägungen heben den Wert um 1,5 % je Stufe: Ungewöhnliches um 2 %, Mythisches um 30 %. */
-export const sellValue = (it: ItemInstance): number => Math.round((4 + it.itemLevel * 0.9) * SELL[it.rarity] * (1 + it.upgrade * 0.1) * (1 + traitWorth(it) * 0.015));
+export const sellValue = (it: ItemInstance): number => it.gift ? 0 : Math.round((4 + it.itemLevel * 0.9) * SELL[it.rarity] * (1 + it.upgrade * 0.1) * (1 + traitWorth(it) * 0.015));
 /** Regionaler Rohstoff, der zu einem Gegenstandslevel gehört. */
 export function regionalFor(itemLevel: number, p?: ProfileSave): ResourceId {
   // Kosten verlangen nie Rohstoffe aus einer Region, die noch versiegelt ist
@@ -80,9 +80,13 @@ export function upgradeStepCost(it: ItemInstance, n: number, p?: ProfileSave): C
 }
 /** Anteil von Gold, Essenz und Splittern der Aufwertung, den Zerlegen zurückgibt – Umsteigen auf bessere Funde soll sich lohnen. */
 export const UPGRADE_REFUND = 0.6;
+/** Was im Stück selbst steckt, ohne Schmiedestufen. Eine Gabe vom Altar ist nichts wert. */
+function matter(it: ItemInstance): Cost {
+  if (it.gift) return {}; const out: Cost = { essence: Math.round(ESSENCE[it.rarity] * (1 + it.itemLevel * 0.02) * (1 + traitWorth(it) * 0.01)) };
+  if (SHARDS[it.rarity]) out.shards = SHARDS[it.rarity]; if (rank(it.rarity) >= 2) out[regionalFor(it.itemLevel)] = rank(it.rarity) - 1; return out;
+}
 export function salvageValue(it: ItemInstance): Cost {
-  let out: Cost = { essence: Math.round(ESSENCE[it.rarity] * (1 + it.itemLevel * 0.02) * (1 + traitWorth(it) * 0.01)) };
-  if (SHARDS[it.rarity]) out.shards = SHARDS[it.rarity]; if (rank(it.rarity) >= 2) out[regionalFor(it.itemLevel)] = rank(it.rarity) - 1;
+  let out = matter(it);
   let spent: Cost = {}; for (let n = 1; n <= it.upgrade; n++) spent = addCost(spent, upgradeStepCost(it, n));
   for (const r of ['gold', 'essence', 'shards'] as const) { const v = Math.floor((spent[r] ?? 0) * UPGRADE_REFUND); if (v) out = addCost(out, { [r]: v }); } return out;
 }
@@ -95,9 +99,9 @@ const pieces = (n: number) => (n === 1 ? '1 Gegenstand' : `${n} Gegenstände`);
 export const salvage = (uids: string[]): MetaAction => (p, c) => {
   const { items, error } = take(c, uids); if (error) return fail(error);
   const gain = items.reduce<Cost>((s, i) => addCost(s, salvageValue(i)), {}); grant(p, gain); count(p, 'salvaged', items.length);
-  return done(`${pieces(items.length)} zerlegt: ${costText(gain)}`);
+  return done(`${pieces(items.length)} zerlegt: ${costText(gain) || 'kein Ertrag'}`);
 };
 export const sell = (uids: string[]): MetaAction => (p, c) => {
   const { items, error } = take(c, uids); if (error) return fail(error);
-  const gold = items.reduce((s, i) => s + sellValue(i), 0); grant(p, { gold }); return done(`${pieces(items.length)} verkauft: ${costText({ gold })}`);
+  const gold = items.reduce((s, i) => s + sellValue(i), 0); grant(p, { gold }); return done(`${pieces(items.length)} verkauft: ${costText({ gold }) || 'kein Gold'}`);
 };

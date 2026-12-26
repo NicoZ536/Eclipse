@@ -8,7 +8,7 @@ import { mateColor } from '../core/party';
 import { btn, frame, iconBtn } from '../core/widgets';
 import { icon } from '../icons/icon';
 import { heroLine, inviteText, presentFriends, secondsLeft, serverNow, signedIn, sortFriends } from './logic';
-import { accept } from './accept';
+import { accept, comeAlong } from './accept';
 import { className, crest, gateView, linkLine, nameTag, onShift, socialKey, offerButton, runButton, seenAs, type Presence } from './parts';
 import { placeText, regionName, whereText } from './words';
 import { cleanName, nameProblem } from '../account/logic';
@@ -39,7 +39,7 @@ export function friendsPanel(ui: Ui): View {
   const now = () => serverNow(s);
 
   const invites = (): Child => s.invites.map((i) => { const t = inviteText(i), left = secondsLeft(i.until, now()); return left <= 0 ? null : h('div.soc-row.call', crest(i.from, { color: 'var(--gold)' }), h('span.soc-who', h('b', t.title), h('small', i.region ? placeText(i.region, i.difficulty) : t.sub, h('i.soc-left', { 'data-until': i.until }, ` noch ${left}\u00a0s`))), h('span.soc-acts', btn(ui, 'Annehmen', () => void accept(ui, i), { tone: 'primary', cls: 'soc-act', fk: `yes-${i.id}` }), iconBtn(ui, 'close', `Einladung von ${i.from.name} ablehnen`, () => s.answerInvite(i.id, false)))); });
-  const embark = (): Child => { const e = s.embark; if (!e || e.until <= now()) return null; return h('div.soc-row.call', h('span.soc-crest', { style: '--c:var(--gold)' }, icon('portal')), h('span.soc-who', h('b', `${e.name} bricht auf`), h('small', placeText(e.region, e.difficulty, e.quest), h('i.soc-left', { 'data-until': e.until }, ` noch ${secondsLeft(e.until, now())}\u00a0s`))), h('span.soc-acts', btn(ui, 'Mitkommen', () => { s.answerEmbark(true); ui.closeAll(); }, { tone: 'primary', cls: 'soc-act', fk: 'embark-yes' }), iconBtn(ui, 'close', 'Diesmal nicht', () => s.answerEmbark(false)))); };
+  const embark = (): Child => { const e = s.embark; if (!e || e.until <= now()) return null; return h('div.soc-row.call', h('span.soc-crest', { style: '--c:var(--gold)' }, icon('portal')), h('span.soc-who', h('b', `${e.name} bricht auf`), h('small', placeText(e.region, e.difficulty, e.quest), h('i.soc-left', { 'data-until': e.until }, ` noch ${secondsLeft(e.until, now())}\u00a0s`))), h('span.soc-acts', btn(ui, 'Mitkommen', () => void comeAlong(ui, e), { tone: 'primary', cls: 'soc-act', fk: 'embark-yes' }), iconBtn(ui, 'close', 'Diesmal nicht', () => s.answerEmbark(false)))); };
 
   const memberRow = (m: PartyMember): HTMLElement => {
     const p = s.party!, own = m.id === p.you, color = mateColor(p, m.id), sub = own ? heroLine(m, className) : !m.online ? 'Getrennt, der Platz bleibt frei' : m.joining ? 'Kommt gleich dazu' : `${heroLine(m, className)}${m.where === 'run' && m.region ? ` · ${regionName(m.region)}` : ''}`;

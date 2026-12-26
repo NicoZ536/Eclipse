@@ -11,6 +11,7 @@ import { Companions, Regions, Summons } from '../sim/registry';
 import { wardenAhead } from '../sim/world/doors/ahead';
 import type { WorldUniforms } from './core/world';
 import { speech, spoken } from './figures/anim/stir';
+import { closeUp } from './closeup';
 import { gazeFor, hear, talk } from './talkcam';
 import { buildClose } from './figures/nearby';
 import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, hasModel, hasNpc, isGuest, lookKey, prewarmFigures, releaseModels, type Figure } from './figures';
@@ -52,7 +53,7 @@ function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m
 interface Ranked { f: Rig; d: number; hero: boolean }
 /** Nach Abstand ordnen, bei Gleichstand bleibt die Reihenfolge. Einfügen genügt für ein paar Dutzend Figuren und legt nichts an. */
 function byDistance(l: Ranked[]) { for (let i = 1; i < l.length; i++) { const e = l[i]!; let k = i - 1; for (; k >= 0 && l[k]!.d > e.d; k--) l[k + 1] = l[k]!; l[k + 1] = e; } }
-/** Nahstufen (figures/nearby.ts): so lange je Bild (ms) im Gehen und im Gespräch, wo sonst nichts drängt */ const CLOSE_WALK = 1.5, CLOSE_TALK = 5;
+/** Nahstufen (figures/nearby.ts): so lange je Bild (ms) im Gehen und im Gespräch, wo sonst nichts drängt */ const CLOSE_WALK = 1.5, CLOSE_TALK = 5, /** … solange die Kamera darauf wartet */ CLOSE_WAIT = 14;
 /** Vorbauen im Spiel: so lange je Bild (ms) */ const SLICE = 3, /** … und für spätere Gebiete, solange der eigene Held in der Zuflucht stillsteht */ SPARE = 2;
 /** Woran man sieht, dass jemand anders aussehen soll: Kleidung und Farbsatz */ const dressOf = (a: Actor) => `${lookKey(a.look)}|${a.tint ?? 0}`;
 const MATES = () => Companions.all().map((c) => (c.look ? { id: c.id as string, look: c.look } : (c.id as string)));
@@ -187,11 +188,12 @@ export class FigureStage {
     for (const a of actors) {
       let f = figs.get(a.id); if (f && f.who !== a.defId) { this.scene.remove(f.root); f.dispose(); figs.delete(a.id); this.looks.delete(a.id); f = undefined; } if (!f) { if (!first && a.kind === 'player' && a.id !== s.localId && !this.arrived(a)) continue; if (!canBuild(a)) continue; f = this.add(a); } else if (a.kind === 'player') f = this.redress(a, f, a.id === s.localId, s.state.mood.danger); f.seenAt = frame;
       const st = this.stops.get(a.id) ?? 0; if (st > 0) st - dt > 0 ? this.stops.set(a.id, st - dt) : this.stops.delete(a.id);
-      const x = lerp(a.px, a.x, al), z = lerp(a.pz, a.z, al); f.root.position.set(x, a.y, z); f.root.rotation.y = lerpAngle(a.pf, a.facing, al); f.update(a, st > 0 ? dt * 0.06 : dt, s); if (a.id === talk.actor) { f.bone?.('head', talk.head); f.prepare?.(); f.face?.(gazeFor(a, s)); this.spoke = a.id; } else if (a.id === this.spoke) { f.face?.(null); this.spoke = 0; }
+      const x = lerp(a.px, a.x, al), z = lerp(a.pz, a.z, al); f.root.position.set(x, a.y, z); f.root.rotation.y = lerpAngle(a.pf, a.facing, al); f.update(a, st > 0 ? dt * 0.06 : dt, s); if (a.id === talk.actor) { f.bone?.('head', talk.head); if (talk.k > 0) talk.ready = f.prepare?.(true) ?? true; f.face?.(gazeFor(a, s)); this.spoke = a.id; } else if (a.id === this.spoke) { f.face?.(null); this.spoke = 0; }
+      if (a.id === s.localId) { if (talk.k > 0 || closeUp.k > 0) f.prepare?.(true); else if (s.state.run?.phase === 'hub') f.prepare?.(); } // der eigene Held steht mit im Bild
       if (a === view) u.uHero.value.set(x, 0, z); else if (a.id === this.mateId) { mate = true; u.uHero2.value.set(x, 0, z); }
     }
     if (!mate) u.uHero2.value.set(1e4, 0, 1e4); if (figs.size !== actors.length) for (const [id, f] of figs) if (f.seenAt !== frame) { this.scene.remove(f.root); f.dispose(); figs.delete(id); this.stops.delete(id); this.looks.delete(id); }
-    buildClose(talk.who ? CLOSE_TALK : CLOSE_WALK); this.thin(s, view); const want = this.guests.sync(s, dt, view); if (want && !this.urgent && !this.arrived(want)) this.easy = true; if (this.uploads.next()) return; const rest = !!view && view.x === view.px && view.z === view.pz; if (this.urgent || this.wanted.size || (this.queue && !this.spare)) return this.run(this.urgent && this.easy ? SPARE : SLICE);
+    buildClose(talk.k > 0 && !talk.ready ? CLOSE_WAIT : talk.who ? CLOSE_TALK : CLOSE_WALK); this.thin(s, view); const want = this.guests.sync(s, dt, view); if (want && !this.urgent && !this.arrived(want)) this.easy = true; if (this.uploads.next()) return; const rest = !!view && view.x === view.px && view.z === view.pz; if (this.urgent || this.wanted.size || (this.queue && !this.spare)) return this.run(this.urgent && this.easy ? SPARE : SLICE);
     if (!rest) return; const goal = s.reach?.[0]; if (this.queue && this.ahead && goal && goal !== this.ahead && !this.scouted.has(goal)) { this.scouted.delete(this.ahead); this.queue = null; } // am Portal gewählt: dieses Gebiet zuerst, Angefangenes geht später weiter
     if (this.queue) return this.run(SPARE); this.spare = false; this.ahead = null; if (s.reach) for (const r of s.reach) if (!this.scouted.has(r)) { this.scouted.add(r); this.ahead = r; this.queue = this.forecast(r, this.q()); this.spare = true; break; }
   }

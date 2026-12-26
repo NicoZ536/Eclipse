@@ -3,7 +3,7 @@ import type { GameSession } from '../contracts/app';
 import type { Actor } from '../contracts/sim';
 import { viewActor } from './stage';
 import { closeUp } from './closeup';
-import { TALK, hush, meet, talk } from './talkcam';
+import { HOLD, TALK, hush, meet, talk } from './talkcam';
 import { FACE, SIGN, VIEW } from '../data/keepsake';
 import { standNow, standOff } from './core/size';
 import { clamp, damp, lerp, smoothstep } from '../core/math';
@@ -12,6 +12,7 @@ import { clamp, damp, lerp, smoothstep } from '../core/math';
 /** Tempo der Nachführung (1/s): gewöhnlich, und nach einem Wechsel der Sicht */ const FOLLOW = 14, GLIDE = 4.5, /** ab diesem Weg in einem Bild (m) ist es kein Laufen mehr, sondern ein Versetzen */ HOP = 1.5, /** so weit springt das Bild lieber, als zu gleiten */ CUT = 25;
 /** Gefährten: Wer so weit außen steht (Bildanteil), für den öffnet sich der Ausschnitt, höchstens um OPEN; Boss: höchstens um REACH */ const MATE = 0.92, OPEN = 0.36, REACH = 0.88;
 /** Weicher Weg 0..1 ohne Ruck an beiden Enden */ const ease = (k: number) => k * k * k * (k * (k * 6 - 15) + 10);
+/** Weg der Kamera, solange sie auf das feinste Netz wartet: im Gespräch, aber noch nicht losgefahren */ const WAIT = 1e-4;
 /** Verfolgerkamera nach docs/GRAFIKSTIL.md: 55° Neigung, 35° Bildwinkel, dreht sich nie; zoombar, Erschütterung.
  * Der eigene Held steht beim Spielen immer in der Bildmitte, allein wie zu mehreren: Niemand zieht am Ausschnitt, weder Gefährte noch Boss noch Landmarke, und er eilt nicht voraus.
  * Wer etwas zeigen will, darf ihn nur weiter öffnen (`wide`). Nach dem eigenen Tod gilt dasselbe für den, dem man zusieht.
@@ -87,6 +88,9 @@ export class CameraRig {
   /** Führt das Gespräch weiter: Weg 0..1 zum Gegenüber, und wohin die Nahaufnahme gerade sieht */
   private converse(s: GameSession | null, me: Actor | undefined, dt: number): number {
     const on = !!s && !!me && me.id === s.localId && this.kneel === 0 && this.study === 0 && meet(s, me); if (on && talk.k === 0) this.face.copy(talk.head); else this.face.lerp(talk.head, 1 - Math.exp(-5 * dt));
+    // Erst das feinste Netz, dann die Fahrt: Sonst sähe man unterwegs, wie die Figur ihr Netz wechselt
+    if (talk.k <= 0) { talk.held = 0; talk.ready = false; } else if (on && talk.k <= WAIT) talk.held += dt;
+    if (on && talk.k <= WAIT && !talk.ready && talk.held < HOLD) { talk.k = WAIT; return 0; }
     talk.k = clamp(talk.k + (on ? dt / 1.1 : -dt / 0.9) / Math.min(1.45, this.stand0) /* hochkant ist der Weg länger */, 0, 1); const k = (closeUp.talk = ease(talk.k)); if (k <= 0) return 0;
     closeUp.k = k; closeUp.x = this.face.x; closeUp.z = this.face.z; closeUp.dx = Math.sin(talk.side); closeUp.dz = Math.cos(talk.side); closeUp.guest = talk.actor; return k;
   }

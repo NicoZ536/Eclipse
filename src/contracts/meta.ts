@@ -24,6 +24,13 @@ export interface ItemInstance {
   /** Zugehörigkeit zu einem Set aus data/legendaries */ setId?: string;
   /** Prägungen (data/traits): besondere Eigenschaften nach Seltenheit; fehlt bei Gewöhnlichem und bei Stücken, die seit ihrer Einführung nicht geladen wurden */ traits?: EffectRef[];
   /** Anzahl neu gewürfelter Affixe (verteuert weitere) */ rerolls?: number;
+  /** Gabe vom Altar der vier Wege: Verkauf und Zerlegen bringen nichts */ gift?: true;
+}
+/** Was der Altar der vier Wege für eine Klasse aufhebt, die der Charakter gerade nicht spielt (src/meta/paths.ts) */
+export interface PathSave {
+  attributes: Record<AttributeId, number>; /** Talent-ID -> Rang */ talents: Record<string, number>;
+  /** Werkzeuge gehören allen Klassen und stehen darum nicht hier */ abilities: [string, string, string, string]; ultimate: string;
+  /** zuletzt getragen: Platz -> Kennung des Gegenstands. Das Stück selbst liegt im Gepäck oder ist weiter angelegt */ worn: Partial<Record<EquipSlot, string>>;
 }
 
 export interface CharacterSave {
@@ -40,6 +47,7 @@ export interface CharacterSave {
   stats: { kills: number; bosses: number; runs: number; victories: number; deaths: number };
   /** Funde seit dem letzten legendären Gegenstand (Pechschutz) */ pity?: number;
   /** Welt, in der er lebt; fehlt = die erste, die sich alle Charaktere aus älteren Ständen teilen (src/meta/worlds.ts) */ world?: string; /** zuletzt gespielt; fehlt = vor Einführung der Angabe */ playedAt?: number;
+  /** Gemerkte andere Klassen; fehlt = noch nie am Altar gewechselt */ paths?: Partial<Record<ClassId, PathSave>>;
 }
 
 export interface HubSave {

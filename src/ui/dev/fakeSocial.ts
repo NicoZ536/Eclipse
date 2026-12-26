@@ -19,9 +19,9 @@ export const invite = (i: number, o: Partial<Invite> = {}): Invite => ({ id: `i$
 export const line = (i: number, ch: ChatChannel, text: string, o: Partial<ChatLine> = {}): ChatLine => ({ id: `l${i}-${ch}-${Math.random().toString(36).slice(2, 7)}`, ch, from: { id: `p${i}`, name: card(i).name }, text, at: Date.now(), ...o });
 
 type Bag = { [K in keyof SocialEvents]?: Set<(e: SocialEvents[K]) => void> };
-type Data = Pick<SocialApi, 'status' | 'party' | 'invites' | 'embark' | 'visitors' | 'nearby' | 'instance' | 'waiting' | 'ping'>;
+type Data = Pick<SocialApi, 'status' | 'party' | 'invites' | 'embark' | 'muster' | 'visitors' | 'nearby' | 'instance' | 'waiting' | 'ping'>;
 export class FakeSocial implements SocialApi {
-  status: SocialStatus = 'online'; state: SocialState = { friends: [], incoming: [], outgoing: [], blocked: [] }; party: PartyState | null = null; invites: Invite[] = []; embark: SocialApi['embark'] = null; visitors: Visitor[] = []; nearby: Visitor | null = null; instance = 1;
+  status: SocialStatus = 'online'; state: SocialState = { friends: [], incoming: [], outgoing: [], blocked: [] }; party: PartyState | null = null; invites: Invite[] = []; embark: SocialApi['embark'] = null; muster: SocialApi['muster'] = null; visitors: Visitor[] = []; nearby: Visitor | null = null; instance = 1;
   unread = { near: 0, party: 0, friends: 0 }; waiting: SocialApi['waiting'] = null; ping = 38; muted = new Set<string>(); calls: unknown[][] = []; /** nächste Aufträge scheitern mit diesem Text */ broken = ''; link: string | null = 'https://rogue-duo.example/?mit=K7QMXR';
   private subs: Bag = {}; private log = new Map<string, ChatLine[]>();
   /** Zustand setzen und melden */ set(d: Partial<Data> & { state?: Partial<SocialState>; unread?: Partial<FakeSocial['unread']> }) { const { state, unread, ...rest } = d; Object.assign(this, rest); if (state) this.state = { ...this.state, ...state }; if (unread) this.unread = { ...this.unread, ...unread }; this.emit('change', undefined); }
@@ -70,6 +70,7 @@ export const STAGES: Record<string, (s: FakeSocial) => void> = {
   mission: (s) => s.set({ party: partyOf([me(), member(1, 1, { inRun: true, where: 'run', region: 'woods' })], { run: { region: 'woods', difficulty: 'veteran', owner: 'p1', solo: true, door: 'quiet' } }), state: { friends: [friend(1, { inParty: true }), friend(0)] } }),
   einladung: (s) => s.set({ invites: [invite(0, { region: 'woods', difficulty: 'nightmare' }), invite(16)] }),
   aufbruch: (s) => { STAGES.gruppe!(s); s.set({ embark: { by: 'p1', name: 'Torvald', region: 'citadel', difficulty: 'veteran', until: Date.now() + 20_000 } }); },
+  tafel: (s) => { STAGES.gruppe!(s); s.set({ muster: { phase: 'ask', by: ME, region: 'woods', difficulty: 'wanderer', until: Date.now() + 38_000, members: [{ id: ME, mark: 'lead' }, { id: 'p1', mark: 'yes' }, { id: 'p4', mark: 'ask', busy: 'talk' }, { id: 'p8', mark: 'lost' }] } }); },
   besuch: (s) => { const v = Array.from({ length: 15 }, (_, i) => { const a = i * 2.4, r = 1.6 + i * 0.55; return visitor(i, Math.cos(a) * r, Math.sin(a) * r, { ...(i === 3 ? { name: LONG } : {}), inParty: i === 1 }); }); s.set({ visitors: v, nearby: v[0]!, state: { friends: [friend(0), friend(5), friend(10)] } }); },
   fehler: (s) => { STAGES.einer!(s); s.broken = 'Mira spielt gerade mit jemand anderem.'; s.link = null; },
 };
