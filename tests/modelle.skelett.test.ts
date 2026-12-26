@@ -59,6 +59,8 @@ const lowest = (f: RiggedFigure) => skinned(f).reduce((low, p) => Math.min(low, 
 function running(f: RiggedFigure, speed: number, each: () => void) { for (let i = 0; i < 80; i++) { f.root.position.z += speed / 30; f.tick(1 / 30, { anim: { clip: 'run', t: i / 30, dur: 0, seq: 1 } }); if (i > 30) each(); } }
 
 // ---------------------------------------------------------------- Tests
+/** Anteil der gewählten Punkte, die überwiegend an diesen Knochen hängen */
+const share = (d: MeshData, pick: (x: number, y: number, z: number) => boolean, bones: RegExp) => { let all = 0, hit = 0; for (let v = 0; v < d.n; v++) { if (!pick(d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!)) continue; all++; let w = 0; for (let k = 0; k < 4; k++) if (d.skinWeight[v * 4 + k]! && bones.test(d.bones![d.skinIndex[v * 4 + k]!]!)) w += d.skinWeight[v * 4 + k]!; if (w > 0.5) hit++; } expect(all).toBeGreaterThan(10); return hit / all; };
 describe('Skelett lesen', () => {
   it('Lagen und Gewichte stimmen, auch unter einem gedrehten Gestell in Zentimetern', async () => {
     const b = beast(), plain = await readGlb(beastGlb()), turned = await readGlb(beastGlb({}, { rotation: [-Math.SQRT1_2, 0, 0, Math.SQRT1_2], scale: 0.01 }));
@@ -101,7 +103,6 @@ describe('Vierbeiner umwandeln', () => {
   let full: { file: Uint8Array; report: Report }, long: typeof full, gaps: typeof full;
   beforeAll(async () => { [full, long, gaps] = await Promise.all([convert(beastGlb(), HOUND), convert(beastGlb({ leg: 1.05 }), { ...HOUND, height: 1.6 }), convert(beastGlb({ missing: ['0Left', 'tail'], unnamed: true, swapped: true }), HOUND)]) as [typeof full, typeof full, typeof full]; });
   /** Anteil der Punkte im Kasten, die überwiegend an diesen Knochen hängen; Lage in der Grundhaltung */
-  const share = (d: MeshData, pick: (x: number, y: number, z: number) => boolean, bones: RegExp) => { let all = 0, hit = 0; for (let v = 0; v < d.n; v++) { if (!pick(d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!)) continue; all++; let w = 0; for (let k = 0; k < 4; k++) if (d.skinWeight[v * 4 + k]! && bones.test(d.bones![d.skinIndex[v * 4 + k]!]!)) w += d.skinWeight[v * 4 + k]!; if (w > 0.5) hit++; } expect(all).toBeGreaterThan(10); return hit / all; };
 
   it('gleiche Eingabe, gleiche Bytes', async () => { expect(Buffer.from((await convert(beastGlb(), HOUND)).file).equals(Buffer.from(full.file))).toBe(true); });
   it('nichts fehlt, und die Maße stehen in der Datei', () => { expect(full.report.skeleton!.gaps).toEqual([]); const d = read(full.file); expect(d.fit?.hoof).toHaveLength(2); expect(d.fit!.bones).toContain('frontLU'); });
@@ -148,6 +149,11 @@ describe('Zweibeiner', () => {
   it('Sohlen am Boden im Stand und im Lauf, Hände am Griff', () => {
     const f = dressed('lost', d); for (let i = 0; i < 40; i++) f.tick(1 / 30); expect(Math.abs(lowest(f))).toBeLessThan(0.05);
     const low: number[] = []; running(f, 3.5, () => { low.push(lowest(f)); for (const s of ['L', 'R']) expect(joint(f, 'hand' + s).distanceTo(joint(f, 'wpn' + s))).toBeLessThan(0.14); }); expect(Math.min(...low)).toBeGreaterThan(-0.08); expect(low.filter((y) => y < 0.05).length).toBeGreaterThan(low.length * 0.3);
+  });
+  it('das Gewand des alten Modells zieht nicht an nackten Beinen', async () => {
+    const d = read((await convert(man(), { kind: 'figure', id: 'mist_witch', height: 1.74, without: ['wpn*'] })).file); let most = 0;
+    for (let v = 0; v < d.n; v++) if (d.position[v * 3 + 1]! < 0.45) for (let k = 0; k < 4; k++) if (d.bones![d.skinIndex[v * 4 + k]!]!.startsWith('robe')) most = Math.max(most, d.skinWeight[v * 4 + k]!);
+    expect(most).toBeLessThan(0.02);
   });
   it('nachgeformter Kopf: größer und nach oben geneigt, der Körper bleibt', async () => {
     const plain: Settings = { kind: 'figure', id: 'lost', height: 1.74, without: ['x_*', 'cape*'] };

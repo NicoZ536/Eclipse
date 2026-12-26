@@ -33,10 +33,10 @@ export function takeOver(mesh: Mesh, soup: Soup, s: Settings, t: Template, old: 
   // Eigene Bindung für alles, was die GLB nicht kennt; an ihrem Rand geht sie weich in die übernommenen Gewichte über
   const free = new Set(rig.names.flatMap((name, i) => (ownBone(name, i) ? [i] : []))), { allowed, asked } = rules(fitted.joints); let own = 0;
   if (bones.some((b) => free.has(b.id)) || sure.some((x) => !x)) {
-    const w = bind(mesh, rig, posedBones(bones, fitted, figure.tip), allowed, cell), jaw = rig.kind === 'quad' ? rig.id('jaw') : -1, head = rig.id('head');
+    const posed = posedBones(bones, fitted, figure.tip), w = bind(mesh, rig, posed, allowed, cell), foreign = strangers(mesh, W, rig, posed, a), jaw = rig.kind === 'quad' ? rig.id('jaw') : -1, head = rig.id('head');
     for (let v = 0; v < n; v++) {
       const all = !sure[v] || asked(v); let share = 0;
-      const mine = [0, 1, 2, 3].map((k) => [w.index[v * 4 + k]!, w.weight[v * 4 + k]!] as [number, number]).filter(([b, x]) => x > 0 && (all || free.has(b))).map(([b, x]): [number, number] => [b, b === jaw && !all ? x * W[v * m + head]! : x]); // der Kiefer ist ein Teil des Kopfs
+      const mine = [0, 1, 2, 3].map((k) => [w.index[v * 4 + k]!, w.weight[v * 4 + k]!] as [number, number]).filter(([b, x]) => x > 0 && (all || (free.has(b) && !foreign(b, v)))).map(([b, x]): [number, number] => [b, b === jaw && !all ? x * W[v * m + head]! : x]); // der Kiefer ist ein Teil des Kopfs
       for (const [, x] of mine) share += x; if (share <= 0) continue; if (share > 0.5) own++;
       for (let b = 0; b < m; b++) W[v * m + b]! *= 1 - share; for (const [b, x] of mine) W[v * m + b]! += x;
     }
@@ -86,6 +86,30 @@ function separate(mesh: Mesh, W: Float64Array, a: Assignment, rig: Rig) {
       for (const b of roots[mine]!) { const w = W[v * m + b]! * (1 - reach) * over; W[v * m + b]! -= w; W[v * m + torso]! += w; }
     }
   }
+}
+/**
+ * Tuch und Haar des bisherigen Modells greifen nur nach dem, was zu ihnen gehören kann: nie nach einem Arm, an dem sie nicht hängen,
+ * und nach einem Bein nur so weit hinunter, wie das neue Modell dort Stoff hat. Sonst zieht ein kurzer Lendenschurz an Wade und Hand.
+ */
+function strangers(mesh: Mesh, W: Float64Array, rig: Rig, posed: readonly Bone[], a: Assignment): (bone: number, v: number) => boolean {
+  if (rig.kind === 'quad') return () => false;
+  const m = rig.names.length, core = coreCount(rig.kind), limbs = PAIRS.flatMap((pair) => SIDES.map((s) => ({ arm: pair === 'fore', bones: limbBones(rig.kind, pair, s).map((b) => rig.id(b)) })));
+  const rootOf = (b: number) => { let i = b; while (i >= core) i = rig.parent[i]!; return i; }, low = new Map<number, number>();
+  for (const { id, a, b } of posed) if (id >= core) low.set(rootOf(id), Math.min(low.get(rootOf(id)) ?? Infinity, a[1], b[1]));
+  const hem = hemOf(mesh, a);
+  return (bone, v) => {
+    if (bone < core || held(rig.names[bone]!)) return false;
+    const root = rootOf(bone);
+    return limbs.some((l) => !l.bones.includes(root) && l.bones.reduce((sum, b) => sum + W[v * m + b]!, 0) > 0.6 && (l.arm || mesh.P[v * 3 + 1]! < Math.max(hem, low.get(root) ?? -Infinity) - 0.05));
+  };
+}
+/** Saum: So weit reicht der Stoff von der Hüfte hinunter. Zwischen nackten Beinen ist in der Mitte nichts, ein Rock oder Schurz geht dort durch. */
+function hemOf(mesh: Mesh, a: Assignment): number {
+  const hips = SIDES.map((s) => a.at.get(sided(LIMBS[a.kind].hind.bones[0], s))).filter((p) => p !== undefined); if (!hips.length) return -Infinity;
+  const strip = (hips.reduce((s, p) => s + Math.abs(p[0] - a.mid), 0) / hips.length) * 0.35, top = Math.min(...hips.map((p) => p[1])), band = 0.04, filled = new Set<number>();
+  for (let v = 0; v < mesh.P.length; v += 3) if (Math.abs(mesh.P[v]! - a.mid) < strip) filled.add(Math.floor((top - mesh.P[v + 1]!) / band));
+  let k = 0; while (filled.has(k)) k++;
+  return top - k * band;
 }
 /** Maße des Modells an den übernommenen Gewichten */
 function measure(mesh: Mesh, W: Float64Array, rig: Rig, old: Skinned): Measures {
