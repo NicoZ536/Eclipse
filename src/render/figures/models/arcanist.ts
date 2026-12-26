@@ -43,7 +43,7 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
   const g = outfit(look), t = look.armorTier, wt = look.weaponTier, w = look.weapon === 'runefocus' || look.weapon === 'crystal' ? look.weapon : 'staff', rig = bipedRig(body({ shW: 0.168, hipW: 0.095, legU: 0.475, legL: 0.465, neckH: 0.235, neck: 0.105, head: 0.236, armU: 0.285, armL: 0.27 }));
   const hip = rig.body.hipH, sh = rig.at('armL')[1], ny = rig.at('neck')[1];
   // Tuch: Schleppe, enge Robe mit ausgestelltem Saum, Vorderbahn, ungleiche Ärmel, Haar
-  const train = { y0: ny - 0.13, y1: 0.05, w0: 0.15, w1: [0.2, 0.23, 0.26, 0.29, 0.33, 0.37][t]!, z0: -0.13, z1: [-0.34, -0.42, -0.5, -0.56, -0.64, -0.74][t]!, cols: 3, segs: 5 }, back = rig.bone('x_back', 'chest', [0, train.y0, train.z0]), cn = capeChains(rig, { ...train, parent: 'x_back', stiff: 0.05 });
+  const train = { y0: ny - 0.13, y1: 0.05, w0: 0.15, w1: [0.2, 0.23, 0.26, 0.29, 0.33, 0.37][t]!, z0: -0.13, z1: [-0.34, -0.42, -0.5, -0.56, -0.64, -0.74][t]!, cols: 3, segs: 5 }, back = rig.bone('x_back', 'chest', [0, train.y0, train.z0]), cn = capeChains(rig, { ...train, parent: 'x_back', stiff: 0.05, pad: 0.15 });
   const robeShape = { y0: hip + 0.13, y1: 0.05, r0: [0.114, 0.096] as [number, number], r1: [0.325, 0.335] as [number, number], n: 8, segs: 4, az: [0.36, 2 * PI - 0.36] as [number, number] }, rn = skirtChains(rig, { ...robeShape, stiff: 0.13 });
   const front = panelChains(rig, 'fp', 'hips', [[[0, hip + 0.13, 0.104], [0, hip - 0.2, 0.128], [0, hip - 0.55, 0.19], [0, 0.12, 0.275]]], 4, { out: [0, 0, 1], stiff: 0.13 });
   sleeveChains(rig, 1.25 + t * 0.07, 0.6); const hair = hairChains(rig, 0.9 + t * 0.06);

@@ -6,6 +6,10 @@
   "shape": {"head": {"scale": 1.3, "tilt": 18}},
   "triangles": [7000, 3600, 2000],
   "areas": [
+    {"color": "#300b05", "within": 0.05, "box": [[-0.24, 1.5, -0.25], [0.24, 2.1, 0.12]], "paint": "#eeebe4"},
+    {"color": "#290703", "within": 0.05, "box": [[-0.24, 1.5, -0.25], [0.24, 2.1, 0.12]], "paint": "#eeebe4"},
+    {"color": "#210402", "within": 0.05, "box": [[-0.24, 1.5, -0.25], [0.24, 2.1, 0.12]], "paint": "#c9c6cc"},
+    {"color": "#130504", "within": 0.05, "box": [[-0.24, 1.5, -0.25], [0.24, 2.1, 0.12]], "paint": "#c9c6cc"},
     {"color": "#74a8c8", "within": 0.08, "paint": "#9adcf6", "glow": 0.9},
     {"color": "#fbfaf3", "within": 0.05, "paint": "#fffaf0"},
     {"color": "#eae7bb", "within": 0.06, "paint": "#f6e8c4"},

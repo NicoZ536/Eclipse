@@ -171,6 +171,8 @@ Klafft nach dem Lösen eine Lücke (Hals unter einem gehobenen Kopf), schließt 
 
 Bei **Helden** enthält die Datei nur den Körper. Waffe und angelegte Ausrüstung zeichnet weiter das Spiel, sie bleiben also austauschbar. Bei Gegnern und Bewohnern gehört die Waffe ins Modell.
 
+Eine Datei genügt für alle Rüstungsstufen: Was eine Stufe unterscheidet (Umhang, Kragen, Strahlenkranz, Schulterstücke, Schwebeteile), steht im Bauplan in `s.keep(…)`, die Töne je Stufe in `dye` (Ton der Datei → Ton der Stufe). Teile, die nur der neue Körper braucht, etwa Helmflügel oder die Umhangfibeln des Wächters, stehen in `s.plug(…)`. Stoff in Spielerfarbe bekommt im Bereich `tint` und ein helles Grau als `paint`. Liegt eine Bahn über einem Rock aus der Datei, braucht ihre Kette mehr `pad`, sonst sticht der Rock beim Laufen durch.
+
 ### Angaben
 
 Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
