@@ -13,7 +13,7 @@ const FACE: Person = { tone: '#cf9871', deep: '#84513c', warm: '#c9664c', iris: 
   build: { wide: 0.03, jaw: 0.02, nose: [1.65, 1.6, 0.6], ridge: 0.6, cheek: 1.2, gaunt: 0.4, open: 0.8, browW: 1.7, browTilt: -0.4, browUp: 0.012 } };
 
 export const merchant: Builder = (_l, detail) => {
-  const rig = bipedRig(body({ shW: 0.195, hipW: 0.11, spine: 0.13, chest: 0.17, neckH: 0.21, neck: 0.07, head: 0.255, armU: 0.28, armL: 0.265, legU: 0.41, legL: 0.4 })), h = rig.body.hipH, n = rig.at('neck'), c = rig.at('head'), H = rig.body.head;
+  const rig = bipedRig(body({ shW: 0.195, hipW: 0.11, spine: 0.13, chest: 0.17, neckH: 0.21, neck: 0.065, head: 0.255, armU: 0.28, armL: 0.265, legU: 0.41, legL: 0.4 })), h = rig.body.hipH, n = rig.at('neck'), c = rig.at('head'), H = rig.body.head;
   const coat = { name: 'coat', y0: h + 0.05, y1: 0.24, r0: [0.16, 0.14] as [number, number], r1: [0.27, 0.27] as [number, number], n: 7, segs: 3, az: [0.25, 2 * PI - 0.25] as [number, number] }, cc = skirtChains(rig, coat);
   const hookL: V3 = [0.38, 1.62, -0.2], hookR: V3 = [-0.34, 1.48, -0.16]; for (const [k, p] of [['lampa', hookL], ['lampb', hookR]] as const) rig.chain(k, 'chest', [p, add(p, [0, -0.2, 0])], { stiff: 0.02, gravity: 9, drag: 1.2, collide: false }); faceBones(rig);
   const s = new Sculpt(rig, eased(detail, 0.88)), form = { chest: 0.98, waist: 1.2, depth: 1.08, belly: 0.4 }, core = trunk(s, form);
@@ -22,12 +22,23 @@ export const merchant: Builder = (_l, detail) => {
   torso(s, olive, form); s.both(() => { trouser(s, dye('#6b6258', '#4a433e'), { r: 1.02 }); boot(s, lth, { shaft: 0.42, size: 1.16, sole: SOLE, cuff: rust }); sleeve(s, olive, { r0: 0.08, r1: 0.062, puff: 0.12, cuff: ochre, cuffLen: 0.09, cuffR: 0.016 }); fist(s, tanGlove, { size: 1.05 }); });
   skirt(s, cc, olive, { ...coat, folds: 0.9, foldN: 7, nu: 17, nv: 5, wear: 0.12, edge: ochre, hem: ochre, bulge: 0.14 }); belt(s, lth, { y: h + 0.07, r: [0.17, 0.16], h: 0.028, buckle: brass, pouch: ochre, pouches: 1 });
   // Schulterkragen und dicker Schal, ein Ende hängt vorn herab
-  cowl(s, ochre, { w: 1.25, drop: 0.24, h: 0.05, edge: cream }); for (const [y, r] of [[0.03, 0.1], [-0.02, 0.122]] as const) { const pts: V3[] = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * 2 * PI; pts.push([Math.sin(a) * r * 1.08, n[1] + y + 0.014 * Math.sin(a * 3 + y * 40), Math.cos(a) * r]); } s.tube(pts, 0.038, teal, { skin: ['chest', 'neck'], seg: 5, steps: 11, caps: false }); }
+  cowl(s, ochre, { w: 1.25, drop: 0.24, h: 0.05, edge: cream });
+  const wind = (rings: readonly (readonly [y: number, r: number])[], thick: number) => {
+    for (const [y, r] of rings) {
+      const pts: V3[] = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * 2 * PI; pts.push([Math.sin(a) * r * 1.08, n[1] + y + 0.014 * Math.sin(a * 3 + y * 40), Math.cos(a) * r]); }
+      s.tube(pts, thick, teal, { skin: ['chest', 'neck'], seg: 5, steps: 11, caps: false });
+    }
+  };
+  wind([[0.03, 0.1], [-0.02, 0.122]], 0.038);
+  // Über dem weiten Schal der Modelldatei: zwei Lagen eng um den Hals
+  s.plug(() => wind([[0.03, 0.098], [-0.025, 0.125], [-0.07, 0.14]], 0.042));
   s.cloth((u, v) => [0.06 + (u - 0.5) * 0.12, n[1] - 0.02 - v * 0.36, 0.14 + 0.07 * Math.sin(v * 2.4)], teal, { skin: ['chest', 'spine'], nu: 3, nv: 5, side: -1, hem: cream, hemW: 0.18, wear: 0.12, thick: 0.014 });
   // Kopf: vorn aufgebogener Spitzhut lässt das Gesicht frei
-  person(s, FACE); hairShell(s, FACE, grey, { line: (a) => lerp(0.82, 0.34, Math.min(1, a / 1.4) ** 1.5), grow: 0.05, n: 9, rib: 0.022, nu: 22, nv: 5 }); s.both((g) => { for (const [a, y] of [[1.2, 0.18], [1.7, 0.08], [2.3, 0.04]] as const) tress(s, FACE, grey, [[a - 0.1, 0.6, 0.05], [a, 0.42, 0.1], [a + 0.1 * g, y + 0.08, 0.14], [a + 0.2, y, 0.19]], 0.1); }); fullBeard(s, FACE, grey, { len: 0.17, n: 8, r: 0.125, belly: 0.055, taper: 0.55, curl: 0.02 }); moustache(s, FACE, grey, { len: 1.5, r: 0.07, droop: 0.5 });
-  hat(s, rust, { r: 0.12, y: 0.74, rot: [-0.24, 0, 0.07], nu: 22, edge: lth, brim: (a) => [0.29 + 0.02 * Math.sin(a * 3) - 0.03 * Math.cos(a), -0.035 + 0.045 * Math.max(0, Math.cos(a)) + 0.018 * Math.sin(a * 5)], crown: [{ p: [0, -0.02, 0], r: 0.12 }, { p: [0, 0.05, 0], r: [0.108, 0.112] }, { p: [0.012, 0.12, -0.01], r: [0.08, 0.086] }, { p: [0.034, 0.19, -0.035], r: [0.05, 0.054] }, { p: [0.08, 0.225, -0.085], r: [0.028, 0.03] }, { p: [0.12, 0.2, -0.13], r: 0.01 }], band: teal, bandY: [0.014, 0.024, 0.124] });
-  { const q: V3 = [0.12, c[1] + H * 0.74 + 0.17, c[2] - 0.125]; s.ball(q, 0.022, brass, { skin: 'head', seg: 8, rows: 5, noOcc: true }); } s.patch((u, v) => { const a = -0.5 + (u - 0.5) * 0.9, r = 0.118 - v * 0.03; return [Math.sin(a) * r - 0.006, c[1] + H * 0.74 + 0.05 + (1 - v) * 0.055, c[2] + Math.cos(a) * r + 0.028]; }, [0.5, 0.5], [[0, 0], [0, 1], [1, 1], [1, 0]], teal, { skin: 'head', from: [0, c[1] + H, c[2]], lift: 0.004 }); // Glöckchen am Zipfel, Flicken
+  s.keep(() => {
+    person(s, FACE); hairShell(s, FACE, grey, { line: (a) => lerp(0.82, 0.34, Math.min(1, a / 1.4) ** 1.5), grow: 0.05, n: 9, rib: 0.022, nu: 22, nv: 5 }); s.both((g) => { for (const [a, y] of [[1.2, 0.18], [1.7, 0.08], [2.3, 0.04]] as const) tress(s, FACE, grey, [[a - 0.1, 0.6, 0.05], [a, 0.42, 0.1], [a + 0.1 * g, y + 0.08, 0.14], [a + 0.2, y, 0.19]], 0.1); }); fullBeard(s, FACE, grey, { len: 0.17, n: 8, r: 0.125, belly: 0.055, taper: 0.55, curl: 0.02 }); moustache(s, FACE, grey, { len: 1.5, r: 0.07, droop: 0.5 });
+    hat(s, rust, { r: 0.12, y: 0.74, rot: [-0.24, 0, 0.07], nu: 22, edge: lth, brim: (a) => [0.29 + 0.02 * Math.sin(a * 3) - 0.03 * Math.cos(a), -0.035 + 0.045 * Math.max(0, Math.cos(a)) + 0.018 * Math.sin(a * 5)], crown: [{ p: [0, -0.02, 0], r: 0.12 }, { p: [0, 0.05, 0], r: [0.108, 0.112] }, { p: [0.012, 0.12, -0.01], r: [0.08, 0.086] }, { p: [0.034, 0.19, -0.035], r: [0.05, 0.054] }, { p: [0.08, 0.225, -0.085], r: [0.028, 0.03] }, { p: [0.12, 0.2, -0.13], r: 0.01 }], band: teal, bandY: [0.014, 0.024, 0.124] });
+    { const q: V3 = [0.12, c[1] + H * 0.74 + 0.17, c[2] - 0.125]; s.ball(q, 0.022, brass, { skin: 'head', seg: 8, rows: 5, noOcc: true }); } s.patch((u, v) => { const a = -0.5 + (u - 0.5) * 0.9, r = 0.118 - v * 0.03; return [Math.sin(a) * r - 0.006, c[1] + H * 0.74 + 0.05 + (1 - v) * 0.055, c[2] + Math.cos(a) * r + 0.028]; }, [0.5, 0.5], [[0, 0], [0, 1], [1, 1], [1, 0]], teal, { skin: 'head', from: [0, c[1] + H, c[2]], lift: 0.004 }); // Glöckchen am Zipfel, Flicken
+  });
   s.keep(() => {
     // ---- Rucksack: Traggestell, Sack, Aufbauten
     const pk = 'chest', bz = -0.36, y0 = 0.86;
