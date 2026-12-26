@@ -25,7 +25,7 @@ export function shellCrab(detail: number): FigureModel {
   // Beine liegen in Ruhe neben der Figur, gesetzt werden sie je Bild
   const legs = [1, -1].flatMap((m) => LEGS.map(([a, f, g], i) => { const n = 'x_bein' + i, S = m > 0 ? 'L' : 'R', y = 1.3, x = m * (1.3 + 0.1 * i); return { m, a: [a[0] * m, a[1], a[2]] as V3, f: [f[0] * m, f[1], f[2]] as V3, g: m > 0 ? g : 1 - g, u: rig.bone(n + 'o' + S, 'hips', [x, y, a[2]]), l: rig.bone(n + 'u' + S, 'hips', [x, y - LU, a[2]]), e: rig.bone(n + 'e' + S, 'hips', [x, y - LU - LL, a[2]]) }; }));
   const s = new Sculpt(rig, detail);
-  under(s); boat(s); belly(s); s.both((sd) => { LEGS.forEach((_, i) => leg(s, 'x_bein' + i, sd < 0 && i === 1)); arm(s, sd); }); s.weapon('R', (k) => claw(s, k, 'x_fingerR', 1)); s.weapon('L', (k) => claw(s, k, 'x_fingerL', 0.48)); face(s);
+  under(s); boat(s); belly(s); s.keep(() => s.both((sd) => { LEGS.forEach((_, i) => leg(s, 'x_bein' + i, sd < 0 && i === 1)); arm(s, sd); })); s.weapon('R', (k) => claw(s, k, 'x_fingerR', 1)); s.weapon('L', (k) => claw(s, k, 'x_fingerL', 0.48)); face(s);
   const v = new THREE.Vector3(), t = new THREE.Vector3(), pole = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), X = new THREE.Vector3(1, 0, 0);
   return {
     key: 'shell_crab', geometry: s.finish({ aoReach: 0.35 }), rig, style: 'claw', height: 1.15, bound: 2, dissolve: '#b9cfc0', tip: [0, 0, 0.62], opts: { reach: 0, wide: 0, toeOut: 0 }, gait: { swing: 0, swingR: 0, lean: 0.2, sway: 0.8, bob: 0.6, stride: 1, lift: 1.3 },

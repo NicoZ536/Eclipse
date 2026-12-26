@@ -27,6 +27,8 @@ export type ShapePart = (typeof SHAPES)[number];
 export interface Shape { /** Größe um das Gelenk: überall gleich oder je Achse (x = Breite, y = Höhe, z = Tiefe) */ scale?: number | Vec3; /** Neigung in Grad, größer als 0 = blickt nach oben */ tilt?: number }
 /** Mund, den die Textur nur andeutet (m) */
 export interface Mouth { /** Höhe der Mundmitte als Anteil der Körpergröße, etwa 0,87 */ y: number; /** Mitte zur Seite, Standard: unter der Nasenspitze */ x?: number; /** Standard 0,05 */ width?: number; /** Standard 0,009 */ height?: number; /** So weit liegen die Winkel höher, Standard 0,006 */ smile?: number; paint: string }
+/** Teil eines Tiers, dessen Skelett aus dem Generator nicht passt (Flügel, Panzer, Zange) */
+export interface Part { /** Knochen des Spiels, vom Ansatz zur Spitze; leer = das Teil fällt weg */ bones: string[]; /** Kästen im ausgerichteten Modell (m) */ boxes: [Vec3, Vec3][]; /** nur Flächen dieser Bereiche aus `areas`, gezählt ab 1 */ areas?: number[]; /** Ansatz im Modell, er kommt auf den ersten Knochen (m) */ at: Vec3; /** Größe um den Ansatz */ scale?: number | Vec3; /** Drehung um den Ansatz in Grad, vor der Größe */ turn?: Vec3 }
 export interface Settings {
   kind: 'figure' | 'item' | 'prop';
   /** Kennung im Spiel: Figur, Gegenstand oder Requisite (`art` oder `art/variante`) */ id: string;
@@ -45,14 +47,17 @@ export interface Settings {
   /** Hautton in der Textur und, wenn er anders sein soll, im Spiel: Haut wird punktiert statt schraffiert */ skin?: { color: string; paint?: string };
   mouth?: Mouth;
   /** Körperteile eines Zweibeiners nachformen, damit er aus der steilen Kamera lesbar ist */ shape?: Partial<Record<ShapePart, Shape>>;
+  /** drückt alles oberhalb von `above` (m) in der Höhe zusammen, etwa eine zu hohe Schneelast */ squash?: { above: number; scale: number };
+  /** Teile, die einzeln an Knochen des Spiels kommen; dazu gehört `skeleton.use` = false */ parts?: Part[];
   /** Knochen, an die nichts gebunden wird */ without?: string[];
   /** Kästen (m), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen */ drop?: [Vec3, Vec3][];
   /** Zieldreiecke nah, Spielansicht, fern */ triangles?: Vec3; /** Kante ab diesem Winkel (Grad) */ crease?: number;
   flames?: Flame[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
+const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, bones: true };
 const SKELETON_KEYS: Record<keyof SkeletonSettings, true> = { use: true, bones: true, own: true, fit: true };
 const AXES: readonly Axis[] = ['+x', '-x', '+y', '-y', '+z', '-z'];
@@ -65,6 +70,8 @@ export function checkSettings(s: Settings, where = 'Angaben'): Settings {
   for (const k of Object.keys(s)) if (!(k in KEYS)) fail(`unbekannte Angabe \`${k}\``);
   for (const k of Object.keys(s.skeleton ?? {})) if (!(k in SKELETON_KEYS)) fail(`skeleton: unbekannte Angabe \`${k}\``);
   for (const k of Object.keys(s.mouth ?? {})) if (!(k in MOUTH_KEYS)) fail(`mouth: unbekannte Angabe \`${k}\``);
+  if (s.parts && s.skeleton?.use !== false) fail('`parts` braucht `skeleton.use` = false');
+  for (const [i, part] of (s.parts ?? []).entries()) { for (const k of Object.keys(part)) if (!(k in PART_KEYS)) fail(`Teil ${i + 1}: unbekannte Angabe \`${k}\``); if (!part.bones || !part.boxes?.length || !part.at) fail(`Teil ${i + 1} braucht \`bones\`, \`boxes\` und \`at\``); }
   for (const [part, wish] of Object.entries(s.shape ?? {})) {
     if (!SHAPES.includes(part as ShapePart)) fail(`shape: unbekannter Körperteil \`${part}\``);
     for (const k of Object.keys(wish)) if (k !== 'scale' && k !== 'tilt') fail(`shape.${part}: unbekannte Angabe \`${k}\``);

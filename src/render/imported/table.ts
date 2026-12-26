@@ -9,25 +9,30 @@ export const IMPORTED: ImportedTable = {
   figures: {
     anchor_hauler: 'anchor_hauler', archive_warden: 'archive_warden', ash_shaman: 'ash_shaman', ash_tyrant: 'ash_tyrant', bath_warden: 'bath_warden',
     beam_carrier: 'beam_carrier', belfry_warden: 'belfry_warden', bell_bearer: 'bell_bearer', bell_footman: 'bell_footman', boat_warden: 'boat_warden',
-    candle_snuffer: 'candle_snuffer', cap_banner: 'cap_banner', cap_chainer: 'cap_chainer', cap_drummer: 'cap_drummer', cap_ferryman: 'cap_ferryman',
-    cap_houndmaster: 'cap_houndmaster', cap_powder: 'cap_powder', cap_quarter: 'cap_quarter', cap_shield: 'cap_shield', cap_surgeon: 'cap_surgeon',
-    cap_twins: 'cap_twins', cap_watcher: 'cap_watcher', cellar_dweller: 'cellar_dweller', chain_daughter: 'chain_daughter', chain_father: 'chain_father',
-    chain_marshal: 'chain_marshal', chain_master: 'chain_master', chain_smith: 'chain_smith', cloth_weaver: 'cloth_weaver', colossus: 'colossus',
-    councilman: 'councilman', crown_archer: 'crown_archer', cursed_knight: 'cursed_knight', drowned: 'drowned', dune_walker: 'dune_walker',
-    eclipse_acolyte: 'eclipse_acolyte', ember_fiend: 'ember_fiend', fallen_guardian: 'fallen_guardian', fleet_captain: 'fleet_captain', fog_ringer: 'fog_ringer',
-    fog_singer: 'fog_singer', forge_warden: 'forge_warden', frost_nurse: 'frost_nurse', frost_weaver: 'frost_weaver', glacier: 'glacier', high_priest: 'high_priest',
-    house_steward: 'house_steward', kiln_warden: 'kiln_warden', light_keeper: 'light_keeper', lodge_warden: 'lodge_warden', lost: 'lost', lure_fisher: 'lure_fisher',
-    mill_warden: 'mill_warden', mirror_bearer: 'mirror_bearer', mist_witch: 'mist_witch', net_master: 'net_master', npc_arnulf: 'npc_arnulf',
-    npc_brannoc: 'npc_brannoc', npc_corvin: 'npc_corvin', npc_frauke: 'npc_frauke', npc_guest_archive: 'npc_guest_archive', npc_guest_bath: 'npc_guest_bath',
-    npc_guest_belfry: 'npc_guest_belfry', npc_guest_boathouse: 'npc_guest_boathouse', npc_guest_chainforge: 'npc_guest_chainforge', npc_guest_kiln: 'npc_guest_kiln',
-    npc_guest_lodge: 'npc_guest_lodge', npc_guest_mill: 'npc_guest_mill', npc_maera: 'npc_maera', npc_merchant: 'npc_merchant', npc_onno: 'npc_onno',
-    npc_osric: 'npc_osric', npc_swantje: 'npc_swantje', npc_talla: 'npc_talla', npc_tarik: 'npc_tarik', npc_ysolde: 'npc_ysolde', oil_carrier: 'oil_carrier',
-    raven_hunter: 'raven_hunter', rime_walker: 'rime_walker', ruin_archer: 'ruin_archer', scarecrow: 'scarecrow', shadeling: 'shadeling',
-    shadow_hunter: 'shadow_hunter', shutter_guard: 'shutter_guard', snow_warden: 'snow_warden', sol_crossbow: 'sol_crossbow', sol_drum: 'sol_drum',
-    sol_hook: 'sol_hook', sol_medic: 'sol_medic', sol_pike: 'sol_pike', sol_sapper: 'sol_sapper', sol_shield: 'sol_shield', soul_eater: 'soul_eater',
+    c_arcanist: 'c_arcanist', c_guardian: 'c_guardian', c_healer: 'c_healer', c_hunter: 'c_hunter', candle_snuffer: 'candle_snuffer', cap_banner: 'cap_banner',
+    cap_chainer: 'cap_chainer', cap_drummer: 'cap_drummer', cap_ferryman: 'cap_ferryman', cap_houndmaster: 'cap_houndmaster', cap_powder: 'cap_powder',
+    cap_quarter: 'cap_quarter', cap_shield: 'cap_shield', cap_surgeon: 'cap_surgeon', cap_twins: 'cap_twins', cap_watcher: 'cap_watcher', cave_bat: 'cave_bat',
+    cellar_dweller: 'cellar_dweller', chain_daughter: 'chain_daughter', chain_father: 'chain_father', chain_marshal: 'chain_marshal', chain_master: 'chain_master',
+    chain_smith: 'chain_smith', cloth_weaver: 'cloth_weaver', colossus: 'colossus', councilman: 'councilman', creek_eel: 'creek_eel', crown_archer: 'crown_archer',
+    cursed_knight: 'cursed_knight', drowned: 'drowned', drowned_oracle: 'drowned_oracle', dune_walker: 'dune_walker', eclipse_acolyte: 'eclipse_acolyte',
+    eclipse_heart: 'eclipse_heart', ember_fiend: 'ember_fiend', fallen_guardian: 'fallen_guardian', fleet_captain: 'fleet_captain', fog_ringer: 'fog_ringer',
+    fog_singer: 'fog_singer', forge_warden: 'forge_warden', frost_nurse: 'frost_nurse', frost_weaver: 'frost_weaver', glacier: 'glacier',
+    glass_beetle: 'glass_beetle', high_priest: 'high_priest', hollow_stag: 'hollow_stag', house_steward: 'house_steward', ice_hound: 'ice_hound',
+    kiln_warden: 'kiln_warden', lamp_moth: 'lamp_moth', light_keeper: 'light_keeper', lodge_warden: 'lodge_warden', lost: 'lost', lure_fisher: 'lure_fisher',
+    mill_warden: 'mill_warden', mirror_bearer: 'mirror_bearer', mist_witch: 'mist_witch', net_master: 'net_master', night_moth: 'night_moth',
+    npc_arnulf: 'npc_arnulf', npc_brannoc: 'npc_brannoc', npc_corvin: 'npc_corvin', npc_frauke: 'npc_frauke', npc_greta: 'npc_greta',
+    npc_guest_archive: 'npc_guest_archive', npc_guest_bath: 'npc_guest_bath', npc_guest_belfry: 'npc_guest_belfry', npc_guest_boathouse: 'npc_guest_boathouse',
+    npc_guest_chainforge: 'npc_guest_chainforge', npc_guest_kiln: 'npc_guest_kiln', npc_guest_lodge: 'npc_guest_lodge', npc_guest_mill: 'npc_guest_mill',
+    npc_guest_shepherd: 'npc_guest_shepherd', npc_joren: 'npc_joren', npc_kid: 'npc_kid', npc_lost_soul: 'npc_lost_soul', npc_maera: 'npc_maera',
+    npc_merchant: 'npc_merchant', npc_mule: 'npc_mule', npc_onno: 'npc_onno', npc_osric: 'npc_osric', npc_swantje: 'npc_swantje', npc_talla: 'npc_talla',
+    npc_tarik: 'npc_tarik', npc_veyra: 'npc_veyra', npc_woodcutter: 'npc_woodcutter', npc_woodcutter1: 'npc_woodcutter1', npc_woodcutter2: 'npc_woodcutter2',
+    npc_ysolde: 'npc_ysolde', oil_carrier: 'oil_carrier', raven_hunter: 'raven_hunter', rime_walker: 'rime_walker', ruin_archer: 'ruin_archer',
+    sand_jackal: 'sand_jackal', scarecrow: 'scarecrow', shadeling: 'shadeling', shadow_hunter: 'shadow_hunter', shell_crab: 'shell_crab',
+    shutter_guard: 'shutter_guard', snow_lurker: 'snow_lurker', snow_warden: 'snow_warden', sol_crossbow: 'sol_crossbow', sol_drum: 'sol_drum', sol_hook: 'sol_hook',
+    sol_medic: 'sol_medic', sol_pike: 'sol_pike', sol_sapper: 'sol_sapper', sol_shield: 'sol_shield', soul_eater: 'soul_eater', storm_gull: 'storm_gull',
     thorn_beast: 'thorn_beast', tide_priest: 'tide_priest', tomb_guard: 'tomb_guard', town_crier: 'town_crier', tunnel_digger: 'tunnel_digger',
-    twin_image: 'twin_image', veil_walker: 'veil_walker', wall_captain: 'wall_captain', wall_listener: 'wall_listener', warmth_thief: 'warmth_thief',
-    wreck_bosun: 'wreck_bosun', wreck_sailor: 'wreck_sailor',
+    twin_image: 'twin_image', veil_walker: 'veil_walker', wall_captain: 'wall_captain', wall_listener: 'wall_listener', war_hound: 'war_hound',
+    warmth_thief: 'warmth_thief', wreck_bosun: 'wreck_bosun', wreck_sailor: 'wreck_sailor',
   },
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
   items: { w_greatsword_judge: 'w_greatsword_judge' },
@@ -35,13 +40,16 @@ export const IMPORTED: ImportedTable = {
   props: { well: 'well' },
 };
 
+/** Die Leute teilen sich drei Körper und ein Kind; Zubehör und Farben der Gewerbe steuert der Bauplan bei (`dye`) */
+const body = (id: string): string => (id.startsWith('npc_kid') ? 'npc_kid' : id.startsWith('npc_woodcutter') ? 'npc_woodcutter' + (/\d/.exec(id)?.[0] ?? '') : id);
+
 /** Entwicklerseiten dürfen einzelne Einträge ergänzen oder mit '' abschalten (tools/modelle/vergleich.mjs). In der gebauten Seite gibt es das nicht. */
 const extra = import.meta.env.DEV ? (globalThis as { __imported?: Partial<ImportedTable> }).__imported : undefined;
 
 /** Datei zur ersten Kennung, die einen Eintrag hat; '' = bisheriges Modell */
 export function importedName(kind: ImportedKind, ...ids: string[]): string {
   for (const id of ids) {
-    const name = extra?.[kind]?.[id] ?? IMPORTED[kind][id];
+    const name = extra?.[kind]?.[id] ?? IMPORTED[kind][id] ?? IMPORTED[kind][body(id)];
     if (name !== undefined) return name;
   }
   return '';

@@ -6,24 +6,24 @@ import { skull } from './fineface';
 import { chainSkin } from './gear';
 
 const PI = Math.PI, lerp = (a: number, b: number, t: number) => a + (b - a) * t, D = PI / 180;
-export interface HairShape { /** Spitzen vorn und hinten unter dem Halsansatz (m) */ front: number; back: number; child?: number; /** Haar links hinter das Ohr gestrichen */ tuck?: boolean }
+export interface HairShape { /** Spitzen vorn und hinten unter dem Halsansatz (m) */ front: number; back: number; child?: number; /** Abstand der hängenden Bahnen für dickere Kragen und Mäntel (m) */ out?: number; /** Haar links hinter das Ohr gestrichen */ tuck?: boolean }
 /** Beginn der Ketten auf der Bahn */ const FREE = 5 / 7, /** oben dichter unterteilt: runder Umriss */ WARP = 1.3;
 /** Laufbahnen: `lead` führt am Gesicht entlang, `trail` schließt an; Rücken von der Mitte (0) bis zum Ohr (±1) */
 function paths(rig: Rig, o: HairShape) {
-  const c = rig.at('head'), n = rig.at('neck'), H = rig.body.head, sw = rig.body.shW / 0.18, { around } = skull(o.child ?? 0), S = (az: number, y: number, g: number): V3 => { const p = around(az * D, Math.max(y, 0.42), g); return [c[0] + p[0] * H, c[1] + (y < 0.42 ? y : p[1] + 0.02 * Math.max(0, y - 0.7)) * H, c[2] + p[2] * H]; }, M = (x: number, y: number, z: number): V3 => [x * sw, n[1] + y, z];
+  const c = rig.at('head'), n = rig.at('neck'), H = rig.body.head, sw = rig.body.shW / 0.18, { around } = skull(o.child ?? 0), S = (az: number, y: number, g: number): V3 => { const p = around(az * D, Math.max(y, 0.42), g); return [c[0] + p[0] * H, c[1] + (y < 0.42 ? y : p[1] + 0.02 * Math.max(0, y - 0.7)) * H, c[2] + p[2] * H]; }, off = o.out ?? 0, M = (x: number, y: number, z: number, k = 0): V3 => [x * sw, n[1] + y, z + off * k * Math.sign(z)];
   const mix = (a: V3[], b: V3[], k: number) => a.map((p, i): V3 => [lerp(p[0], b[i]![0], k), lerp(p[1], b[i]![1], k), lerp(p[2], b[i]![2], k)]);
   const row = (a: [number, number, number][], b: [number, number, number][], k: number) => a.map((p, i) => S(lerp(p[0], b[i]![0], k), lerp(p[1], b[i]![1], k), lerp(p[2], b[i]![2], k)));
   const lead = (t: number): [number, number, number][] => t ? [[-3, 0.8, 0.03], [34, 0.77, 0.055], [62, 0.66, 0.065], [86, 0.5, 0.055], [94, 0.3, 0.06], [84, 0.1, 0.055]] : [[-3, 0.8, 0.03], [30, 0.765, 0.046], [50, 0.655, 0.065], [63, 0.48, 0.075], [67, 0.28, 0.065], [66, 0.07, 0.065]], trail: [number, number, number][] = [[-3, 1.0, 0.06], [80, 0.955, 0.055], [106, 0.77, 0.08], [112, 0.5, 0.09], [110, 0.28, 0.125], [102, 0.08, 0.215]];
-  const side = (s: number, sg: number): V3[] => { const up = row(lead(o.tuck && sg > 0 ? 1 : 0), trail, s), low = mix([M(0.064, -0.012, 0.09), M(0.072, -o.front, 0.142)], [M(0.122, 0.012, -0.012), M(0.142, -o.front * 0.9, 0.084)], s); return [...up, ...low].map(([x, y, z]): V3 => [x * sg, y, z]); };
+  const side = (s: number, sg: number): V3[] => { const up = row(lead(o.tuck && sg > 0 ? 1 : 0), trail, s), low = mix([M(0.064, -0.012, 0.09), M(0.072, -o.front, 0.142, 0.7)], [M(0.122, 0.012, -0.012), M(0.142, -o.front * 0.9, 0.084, 0.7)], s); return [...up, ...low].map(([x, y, z]): V3 => [x * sg, y, z]); };
   const mid: [number, number, number][] = [[-3, 1.0, 0.052], [178, 0.95, 0.065], [180, 0.75, 0.08], [180, 0.5, 0.08], [180, 0.27, 0.085], [180, 0.06, 0.11]], ear: [number, number, number][] = [[-3, 1.0, 0.052], [72, 0.945, 0.045], [88, 0.76, 0.065], [94, 0.5, 0.075], [98, 0.28, 0.115], [102, 0.07, 0.2]];
-  const rear = (u: number): V3[] => { const k = Math.abs(u), sg = u < 0 ? -1 : 1, up = row(mid, ear, k), low = mix([M(0, -0.03, -0.158), M(0, -o.back, -0.18)], [M(0.118, 0.012, -0.026), M(0.13, -o.back * 0.86, -0.125)], k ** 0.9); return [...up, ...low].map(([x, y, z]): V3 => [x * sg, y, z]); };
+  const rear = (u: number): V3[] => { const k = Math.abs(u), sg = u < 0 ? -1 : 1, up = row(mid, ear, k), low = mix([M(0, -0.03, -0.158, 0.7), M(0, -o.back, -0.18, 1)], [M(0.118, 0.012, -0.026, 0.7), M(0.13, -o.back * 0.86, -0.125, 1)], k ** 0.9); return [...up, ...low].map(([x, y, z]): V3 => [x * sg, y, z]); };
   return { side, rear, S };
 }
 const COLS = 4;
 export function hairChains(rig: Rig, o: HairShape) {
   const { side, rear } = paths(rig, o), fall = (p: V3[]) => [0, 1, 2, 3].map((k) => curve(p, lerp(FREE, 1, k / 3))), out = { L: ['haarvL'], R: ['haarvR'], B: [] as string[] };
-  for (const [n, g] of [['L', 1], ['R', -1]] as const) rig.chain('haarv' + n, 'head', fall(side(0.45, g)), { stiff: 0.05, gravity: 7, drag: 2.6, pad: 0.022, radial: [0.25 * g, 0, 1] });
-  for (let i = 0; i < COLS; i++) { const u = (i / (COLS - 1)) * 2 - 1, a = PI + u * -1.0, nm = 'haarh' + String.fromCharCode(97 + i); rig.chain(nm, 'head', fall(rear(u)), { stiff: 0.045, gravity: 7, drag: 2.6, pad: 0.02, radial: [Math.sin(a), 0, Math.cos(a)], ...(i ? { side: out.B[i - 1]! } : {}) }); out.B.push(nm); }
+  for (const [n, g] of [['L', 1], ['R', -1]] as const) rig.chain('haarv' + n, 'head', fall(side(0.45, g)), { stiff: 0.05, gravity: 7, drag: 2.6, pad: 0.022 + 0.6 * (o.out ?? 0), radial: [0.25 * g, 0, 1] });
+  for (let i = 0; i < COLS; i++) { const u = (i / (COLS - 1)) * 2 - 1, a = PI + u * -1.0, nm = 'haarh' + String.fromCharCode(97 + i); rig.chain(nm, 'head', fall(rear(u)), { stiff: 0.045, gravity: 7, drag: 2.6, pad: 0.02 + (o.out ?? 0), radial: [Math.sin(a), 0, Math.cos(a)], ...(i ? { side: out.B[i - 1]! } : {}) }); out.B.push(nm); }
   return out;
 }
 /** `p.c2` färbt die Spitzen */

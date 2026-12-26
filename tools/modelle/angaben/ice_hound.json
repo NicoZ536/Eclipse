@@ -1,0 +1,26 @@
+{
+  "kind": "figure",
+  "id": "ice_hound",
+  "facing": "+z",
+  "height": 1.15,
+  "without": ["wpn*", "cape*", "trace*"],
+  "triangles": [5000, 2600, 1700],
+  "specks": 10,
+  "areas": [
+    {"color": "#2ab8e5", "within": 0.12, "box": [[-0.13, 0.6, 0.15], [0.13, 1.0, 0.7]], "paint": "#8fdcff", "glow": 0.8},
+    {"color": "#4592ab", "within": 0.12, "box": [[-0.13, 0.6, 0.15], [0.13, 1.0, 0.7]], "paint": "#8fdcff", "glow": 0.8},
+    {"color": "#256883", "within": 0.12, "box": [[-0.13, 0.6, 0.15], [0.13, 1.0, 0.7]], "paint": "#8fdcff", "glow": 0.8},
+    {"color": "#93d9e1", "within": 0.12, "box": [[-0.13, 0.6, 0.15], [0.13, 1.0, 0.7]], "paint": "#8fdcff", "glow": 0.8},
+    {"color": "#d6cdac", "within": 0.06, "paint": "#eadfc4"},
+    {"color": "#a8a699", "within": 0.05, "paint": "#cdd6da"},
+    {"color": "#c2c6b6", "within": 0.05, "paint": "#dde6e8"},
+    {"color": "#606468", "within": 0.04, "paint": "#8496ac"},
+    {"color": "#737678", "within": 0.04, "paint": "#8496ac"},
+    {"color": "#4d5156", "within": 0.04, "paint": "#6d7c94"},
+    {"color": "#373a3e", "within": 0.05, "paint": "#586580"},
+    {"color": "#1c1d1d", "within": 0.05, "paint": "#48506a"},
+    {"color": "#898985", "within": 0.05, "paint": "#a4b4c2"},
+    {"color": "#554136", "within": 0.05, "paint": "#80654a"},
+    {"color": "#7c5d4a", "within": 0.05, "paint": "#80654a"}
+  ]
+}

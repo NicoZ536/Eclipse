@@ -1,4 +1,5 @@
 /** Figuren, deren Körper aus einer Modelldatei kommt (render/imported). Knochen, Haltung, Bewegungen, Waffe und angelegte Ausrüstung stammen weiter aus dem Bauplan der Figur; nennt die Datei eigene Körpermaße, passt sich das Skelett ihnen an. */
+import { Color } from 'three';
 import type { FigureLook } from '../../contracts/sim';
 import { importedFile, type ImportedModel } from '../imported';
 import { heroTiers, importedName } from '../imported/table';
@@ -22,6 +23,18 @@ export function bodyFile(id: string, look: FigureLook): ImportedModel | null {
   return name ? importedFile(name) : null;
 }
 
+/** So nah (linear, je Kanal) muss eine Farbe der Datei am genannten Ton liegen, damit sie umgefärbt wird */
+const SAME = 0.002;
+function dyed(data: ImportedModel['data'], dye: Record<string, string> | undefined): ImportedModel['data'] {
+  if (!dye) return data;
+  const pairs = Object.entries(dye).map(([from, to]) => [new Color(from).toArray(), new Color(to).toArray() as [number, number, number]] as const);
+  const looks = data.looks.map((look) => {
+    const pair = pairs.find(([from]) => from.every((v, k) => Math.abs(v - look.c[k]!) < SAME));
+    return pair ? { ...look, c: pair[1] } : look;
+  });
+  return { ...data, looks };
+}
+
 /** Baut die Figur um den Körper aus der Datei; null, wenn er nicht passt (fehlender Knochen). Dann gilt das bisherige Modell. */
 export function* buildImported(file: ImportedModel, build: () => FigureModel, detail: number, near: Omit<ThinOpts, 'hull'>, far: Omit<ThinOpts, 'hull'>): Steps<FigureModel | null> {
   const { data, make } = file, brought = new Set((['R', 'L'] as const).filter((hand) => data.bones?.includes('wpn' + hand)));
@@ -30,7 +43,7 @@ export function* buildImported(file: ImportedModel, build: () => FigureModel, de
   try {
     // Die Ausrüstung zeichnet sich am Bauplan, erst danach nimmt das Skelett die Maße des Modells an
     if (data.fit) { yield* bakeSteps(gear); make.shiftMesh(gear, make.fitModel(m, data.fit)); }
-    const body = yield* make.figureStages(data, m.rig, near, far);
+    const body = yield* make.figureStages(dyed(data, m.dye), m.rig, near, far);
     yield;
     yield* bakeSteps(gear);
     const solid = make.joinMeshes(body.near, gear);

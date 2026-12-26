@@ -29,8 +29,8 @@ const LOCKS: V3[][] = [
   [[0.11, 1.9, -0.05], [0.25, 1.78, -0.15], [0.31, 1.55, -0.2], [0.36, 1.3, -0.24], [0.48, 1.08, -0.3]], [[-0.11, 1.9, -0.05], [-0.23, 1.76, -0.16], [-0.31, 1.54, -0.24], [-0.38, 1.32, -0.28], [-0.4, 1.02, -0.4]],
   [[0.06, 1.88, -0.13], [0.14, 1.67, -0.29], [0.2, 1.42, -0.34], [0.21, 1.16, -0.42], [0.31, 0.92, -0.52]], [[-0.06, 1.88, -0.13], [-0.13, 1.64, -0.29], [-0.16, 1.38, -0.36], [-0.26, 1.12, -0.42], [-0.2, 0.84, -0.56]], [[0, 1.92, -0.15], [0.02, 1.7, -0.33], [-0.03, 1.44, -0.41], [0.05, 1.14, -0.47], [-0.03, 0.8, -0.62]],
 ];
-/** Fangarme aus dem Schoß, ungleich verteilt: Winkel, Reichweite, Höhe der Spitze, Drehsinn. Sie winden sich quer unter dem Saum hinaus und rollen sich hoch ein – keiner steht wie ein Bein. */
-const REACH: V3[][] = ([[1.2, 1.0, 0.62, 1], [2.6, 0.92, 0.3, -1], [4.1, 1.08, 0.42, 1], [5.4, 0.86, 0.85, -1]] as const).map(([a, len, tip, sg]) => [0, 1, 2, 3, 4, 5, 6].map((k): V3 => { const v = k / 6, b = a + sg * 1.35 * v ** 1.6, r = 0.08 + len * Math.sin(v * 2.1) / (1 + 0.25 * v); return [Math.sin(b) * r, 0.92 - 0.76 * Math.sin(v * 1.9) + tip * v ** 2.2 * 0.8, Math.cos(b) * r - 0.05]; }));
+/** Fangarme unter dem Saum, ungleich verteilt: Winkel, Reichweite, Höhe der Spitze, Drehsinn. Sie winden sich quer unter dem Saum hinaus und rollen sich hoch ein – keiner steht wie ein Bein. */
+const REACH: V3[][] = ([[1.2, 1.0, 0.62, 1], [2.6, 0.92, 0.3, -1], [4.1, 1.08, 0.42, 1], [5.4, 0.86, 0.85, -1]] as const).map(([a, len, tip, sg]) => [0, 1, 2, 3, 4, 5, 6].map((k): V3 => { const v = k / 6, b = a + sg * 1.35 * v ** 1.6, r = 0.08 + len * Math.sin(v * 2.1) / (1 + 0.25 * v); return [Math.sin(b) * r, 0.5 - 0.38 * Math.sin(v * 1.9) + tip * v ** 2.2 * 0.8, Math.cos(b) * r - 0.05]; }));
 const STOLE: V3[] = [[0, 1.2, 0.135], [0, 0.95, 0.22], [0.01, 0.68, 0.29], [0.02, 0.4, 0.34], [0.03, 0.12, 0.35]];
 
 function rigOracle(lite: boolean): { rig: Rig; robe: string[]; tents: number } {
@@ -78,10 +78,10 @@ function bust(s: Sculpt, lite: boolean) {
 }
 
 function depths(s: Sculpt, names: string[], tents: number) {
-  for (let i = 0; i < tents; i++) {
+  s.keep(() => { for (let i = 0; i < tents; i++) {
     const p = REACH[i]!, sk = chainOf(s, `tent${i}_`), R = (t: number) => 0.118 * (1 - t) ** 0.7 + 0.014; s.tube(p, R, FLESH, { skin: sk, seg: 7, steps: 15, crease: 60 });
     for (let k = 0; k < 5; k++) { const t = 0.42 + k * 0.11, c = curve(p, t), w = Math.hypot(c[0], c[2]) || 1, out: V3 = [c[0] / w, 0.25, c[2] / w]; s.ball(add(c, out, R(t) * 0.8), R(t) * 0.5, CUP, { skin: (x, y, z) => sk(x, y, z, 0.5, t), seg: 5, rows: 3, noOcc: true }); }
-  }
+  } });
   const closed = chainSkin(s.rig, names, true) as SkinFn, fold = (u: number, v: number) => Math.sin(u * 2 * PI * 9 + v) * 0.6 + Math.sin(u * 2 * PI * 5 + 1.3) * 0.4;
   // ein großer Petrolrock mit tief zerrissenem Saum
   const end = (u: number) => { const f = u * 8, i = Math.floor(f) % 8, k = f - Math.floor(f); return lerp(ROBE_LEN[i]!, ROBE_LEN[(i + 1) % 8]!, k); };
@@ -122,7 +122,7 @@ function build(detail: number, lite: boolean): FigureModel {
   const { rig, robe, tents } = rigOracle(lite), s = new Sculpt(rig, detail);
   depths(s, robe, tents); bust(s, lite); about(s, rig.at('head'), 1.22, () => face(s, lite));
   LOCKS.forEach((p, i) => wisps(s, lite ? [MIST_HAIR] : i % 2 ? [HAIR, HAIR2] : [HAIR2, HAIR, HAIR], p, 0.074, lite ? 3 : 5, chainOf(s, `hair${i}_`), { spread: 1.5, seg: 4, steps: 7 }));
-  about(s, rig.at('head'), 1.12, () => crown(s, lite)); halo(s, lite); fins(s, lite); if (!lite) shards(s);
+  about(s, rig.at('head'), 1.12, () => crown(s, lite)); s.keep(() => { halo(s, lite); fins(s, lite); if (!lite) shards(s); });
   return { key: 'drowned_oracle', geometry: s.finish(), rig, style: 'float', height: 2.5, size: 0.95, bound: 2.8, extra: live, clips: CLIPS, moves: ORACLE_MOVES, life: oracleLife, sense: gazeYaw, decay: [2, 1.4], wind: 1.2, dissolve: '#7cc6ff', capsules: [{ a: 0, b: 2, r: 0.11 }, { a: 2, b: 3, r: 0.11 }],
     stance: { hipR: [0.06, 0.12, 0], spine: [0.02, 0.02, 0.03], chest: [-0.04, 0.04, 0.02], head: [-0.44, -0.06, -0.05], R: [-0.52, -0.42, 0.56], L: [0.56, -0.06, 0.62] }, opts: { hover: 0.36, handR: 'up', handL: 'up' }, tip: [0, 0, 0.12] };
 }

@@ -1,0 +1,293 @@
+{
+  "kind": "figure",
+  "id": "c_arcanist",
+  "facing": "+x",
+  "height": 1.95,
+  "without": [
+    "wpn*",
+    "cape*",
+    "coat*",
+    "half*",
+    "hair*"
+  ],
+  "shape": {
+    "head": {
+      "scale": 1.0,
+      "tilt": 14
+    }
+  },
+  "triangles": [
+    7000,
+    3600,
+    2000
+  ],
+  "skin": {
+    "color": "#e9a38d",
+    "paint": "#e6c0ac"
+  },
+  "areas": [
+    {
+      "color": "#0b154e",
+      "within": 0.07,
+      "box": [
+        [
+          -0.16,
+          1.62,
+          -0.3
+        ],
+        [
+          0.16,
+          2.1,
+          0.3
+        ]
+      ],
+      "paint": "#454c70"
+    },
+    {
+      "color": "#0e1e5d",
+      "within": 0.07,
+      "box": [
+        [
+          -0.16,
+          1.62,
+          -0.3
+        ],
+        [
+          0.16,
+          2.1,
+          0.3
+        ]
+      ],
+      "paint": "#454c70"
+    },
+    {
+      "color": "#0b1141",
+      "within": 0.07,
+      "box": [
+        [
+          -0.16,
+          1.62,
+          -0.3
+        ],
+        [
+          0.16,
+          2.1,
+          0.3
+        ]
+      ],
+      "paint": "#454c70"
+    },
+    {
+      "color": "#0a1655",
+      "within": 0.07,
+      "box": [
+        [
+          -0.16,
+          1.62,
+          -0.3
+        ],
+        [
+          0.16,
+          2.1,
+          0.3
+        ]
+      ],
+      "paint": "#454c70"
+    },
+    {
+      "color": "#0c0e2c",
+      "within": 0.07,
+      "box": [
+        [
+          -0.16,
+          1.62,
+          -0.3
+        ],
+        [
+          0.16,
+          2.1,
+          0.3
+        ]
+      ],
+      "paint": "#454c70"
+    },
+    {
+      "color": "#303355",
+      "within": 0.07,
+      "box": [
+        [
+          -0.16,
+          1.62,
+          -0.3
+        ],
+        [
+          0.16,
+          2.1,
+          0.3
+        ]
+      ],
+      "paint": "#454c70"
+    },
+    {
+      "color": "#ecf2f8",
+      "within": 0.05,
+      "paint": "#eceef0"
+    },
+    {
+      "color": "#f7fafc",
+      "within": 0.05,
+      "paint": "#eceef0"
+    },
+    {
+      "color": "#cad6e9",
+      "within": 0.05,
+      "paint": "#c4cedd"
+    },
+    {
+      "color": "#b0c1dc",
+      "within": 0.05,
+      "paint": "#c4cedd"
+    },
+    {
+      "color": "#a9bdd7",
+      "within": 0.05,
+      "paint": "#c4cedd"
+    },
+    {
+      "color": "#93a8c9",
+      "within": 0.05,
+      "paint": "#8ea6c6"
+    },
+    {
+      "color": "#6883ac",
+      "within": 0.05,
+      "paint": "#8ea6c6"
+    },
+    {
+      "color": "#547faf",
+      "within": 0.05,
+      "paint": "#8ea6c6"
+    },
+    {
+      "color": "#284e89",
+      "within": 0.05,
+      "paint": "#566da0"
+    },
+    {
+      "color": "#243e77",
+      "within": 0.05,
+      "paint": "#566da0"
+    },
+    {
+      "color": "#435f91",
+      "within": 0.05,
+      "paint": "#566da0"
+    },
+    {
+      "color": "#0b154e",
+      "within": 0.06,
+      "paint": "#46558a"
+    },
+    {
+      "color": "#0e1e5d",
+      "within": 0.06,
+      "paint": "#46558a"
+    },
+    {
+      "color": "#0b1141",
+      "within": 0.06,
+      "paint": "#46558a"
+    },
+    {
+      "color": "#0a1655",
+      "within": 0.06,
+      "paint": "#46558a"
+    },
+    {
+      "color": "#0c0e2c",
+      "within": 0.05,
+      "paint": "#3c4468"
+    },
+    {
+      "color": "#303355",
+      "within": 0.05,
+      "paint": "#3c4468"
+    },
+    {
+      "color": "#523129",
+      "within": 0.06,
+      "paint": "#a8724c"
+    },
+    {
+      "color": "#41220c",
+      "within": 0.06,
+      "paint": "#a8724c"
+    },
+    {
+      "color": "#cfc37f",
+      "within": 0.05,
+      "paint": "#e0c47a",
+      "box": [
+        [
+          -0.12,
+          0.85,
+          -0.3
+        ],
+        [
+          0.4,
+          1.45,
+          0.3
+        ]
+      ]
+    },
+    {
+      "color": "#aa9274",
+      "within": 0.05,
+      "paint": "#e0c47a",
+      "box": [
+        [
+          -0.12,
+          0.85,
+          -0.3
+        ],
+        [
+          0.4,
+          1.45,
+          0.3
+        ]
+      ]
+    },
+    {
+      "color": "#9a8943",
+      "within": 0.05,
+      "paint": "#e0c47a",
+      "box": [
+        [
+          -0.12,
+          0.85,
+          -0.3
+        ],
+        [
+          0.4,
+          1.45,
+          0.3
+        ]
+      ]
+    },
+    {
+      "color": "#cfc37f",
+      "within": 0.09,
+      "paint": "#46558a"
+    },
+    {
+      "color": "#aa9274",
+      "within": 0.07,
+      "paint": "#46558a"
+    },
+    {
+      "color": "#9a8943",
+      "within": 0.07,
+      "paint": "#46558a"
+    }
+  ]
+}

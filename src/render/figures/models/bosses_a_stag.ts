@@ -171,6 +171,7 @@ function life(c: ExtraCtx) {
 }
 
 export function hollowStag(_l: unknown, detail: number): FigureModel {
-  const rig = rigStag(), s = new Sculpt(rig, detail); for (const part of [trunk, coat, legs, wounds, skull, antlers]) part(s);
+  const rig = rigStag(), s = new Sculpt(rig, detail); for (const part of [trunk, coat, legs, skull, antlers]) part(s);
+  s.keep(() => wounds(s));
   return { key: 'hollow_stag', geometry: s.finish(), rig, style: 'claw', quad: { spec: SPEC, gallop: 1, heavy: 0.8, fold: 0.66 }, stance: { hip: [0, -0.075, 0], chest: [0.02, 0, 0], head: [0.02, 0, 0] }, clips: CLIPS, moves: STAG_MOVES, life, extra: live, tip: [0, 0.4, 0.6], height: 2.5, size: 1.12, bound: 2.8, wind: 1.4, dissolve: '#7fe8cc', decay: [2.1, 1.6] };
 }

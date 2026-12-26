@@ -23,10 +23,10 @@ export function stormGull(detail: number): FigureModel {
   const END: V3[] = [[0.1, Y + 0.02, 0.3], [0.14, Y - 0.1, 0.29], [0.16, Y - 0.23, 0.24], [0.16, Y - 0.36, 0.2], [0.15, Y - 0.5, 0.17]]; rig.chain('tau', 'chest', END, { stiff: 0.006, gravity: 11, drag: 2.4, collide: false });
   const s = new Sculpt(rig, detail), T: Skin = ['hips', 'spine', 'chest'];
   // Leib: schwere Brust, schmaler Bürzel
-  s.loft([[-0.42, 0.0, 0.04, 0.03], [-0.34, 0.0, 0.1, 0.08], [-0.16, -0.01, 0.17, 0.15], [0.06, -0.02, 0.21, 0.2], [0.2, 0.0, 0.19, 0.19], [0.3, 0.06, 0.135, 0.15], [0.37, 0.14, 0.1, 0.11], [0.4, 0.22, 0.09, 0.1]].map(([z, y, w, h]) => ({ p: [0, Y + y!, z!] as V3, r: [w!, h!] as [number, number] })), WHITE, { skin: [...(T as string[]), 'neck', 'head'], seg: 10, caps: true, crease: 60, hatch: 0.1 });
+  s.keep(() => s.loft([[-0.42, 0.0, 0.04, 0.03], [-0.34, 0.0, 0.1, 0.08], [-0.16, -0.01, 0.17, 0.15], [0.06, -0.02, 0.21, 0.2], [0.2, 0.0, 0.19, 0.19], [0.3, 0.06, 0.135, 0.15], [0.37, 0.14, 0.1, 0.11], [0.4, 0.22, 0.09, 0.1]].map(([z, y, w, h]) => ({ p: [0, Y + y!, z!] as V3, r: [w!, h!] as [number, number] })), WHITE, { skin: [...(T as string[]), 'neck', 'head'], seg: 10, caps: true, crease: 60, hatch: 0.1 }));
   for (let i = 0; i < 9; i++) { const a = lerp(-1.1, 1.1, (i % 5) / 4), z = i < 5 ? 0.14 : -0.1, l = 0.22 + 0.06 * Math.sin(i * 2.7); tuft(s, i % 3 ? WHITE : GREY, [[Math.sin(a) * 0.16, Y + Math.cos(a) * 0.15, z], [Math.sin(a) * 0.24, Y + Math.cos(a) * 0.22, z - l * 0.5], [Math.sin(a) * 0.25, Y + Math.cos(a) * 0.19, z - l * 1.2]], 0.075, T); } // gesträubtes Rückengefieder
   for (let i = 0; i < 7; i++) { const a = PI + lerp(-1.2, 1.2, i / 6); tuft(s, i % 2 ? WHITE : SEA.salt, [[Math.sin(a) * 0.17, Y + Math.cos(a) * 0.16, 0.18], [Math.sin(a) * 0.23, Y + Math.cos(a) * 0.24, 0.12], [Math.sin(a) * 0.2, Y + Math.cos(a) * 0.26 - 0.03, -0.06]], 0.075, T); }
-  s.both((sd) => pinion(s, Y, sd)); stoss(s, Y); s.both((sd) => foot(s, Y, sd)); head(s, Y); noose(s, Y, END);
+  s.both((sd) => pinion(s, Y, sd)); stoss(s, Y); s.both((sd) => foot(s, Y, sd)); head(s, Y); s.keep(() => noose(s, Y, END));
   const q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), bend = (S: { q: THREE.Quaternion[] }, i: number, x: number, y: number, z: number) => S.q[i]!.multiply(q.setFromEuler(e.set(x, y, z)));
   const phase = new WeakMap<object, number>();
   return {

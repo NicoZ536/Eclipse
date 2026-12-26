@@ -1,0 +1,27 @@
+{
+  "kind": "figure",
+  "id": "npc_lost_soul",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "robe*", "mist*"],
+  "shape": {"head": {"scale": 1.0, "tilt": 10}},
+  "triangles": [6500, 3400, 1900],
+  "areas": [
+    {"color": "#7190a0", "within": 0.05, "paint": "#7fa9b2"},
+    {"color": "#65808d", "within": 0.05, "paint": "#7fa9b2"},
+    {"color": "#5e7784", "within": 0.05, "paint": "#5f8790"},
+    {"color": "#4f6673", "within": 0.05, "paint": "#5f8790"},
+    {"color": "#364e62", "within": 0.05, "paint": "#3f616a"},
+    {"color": "#1e2c32", "within": 0.05, "paint": "#3f616a"},
+    {"color": "#dad2b9", "within": 0.05, "paint": "#e8e4d6"},
+    {"color": "#e4dac0", "within": 0.05, "paint": "#e8e4d6"},
+    {"color": "#cdc3ac", "within": 0.05, "paint": "#e8e4d6"},
+    {"color": "#d0c6af", "within": 0.05, "paint": "#e8e4d6"},
+    {"color": "#9e9f94", "within": 0.05, "paint": "#c4c2b4"},
+    {"color": "#b3a184", "within": 0.05, "paint": "#c4c2b4"},
+    {"color": "#97896f", "within": 0.05, "paint": "#c4c2b4"},
+    {"color": "#826d62", "within": 0.05, "paint": "#c4c2b4"},
+    {"color": "#1a1b18", "within": 0.05, "paint": "#2c3a3e"},
+    {"color": "#43413b", "within": 0.05, "paint": "#2c3a3e"},
+    {"color": "#754a56", "within": 0.05, "paint": "#2c3a3e"}
+  ]
+}

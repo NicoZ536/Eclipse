@@ -15,7 +15,7 @@ const BACK = stone('#565e58', '#6a6e60', RAW), BELLY = stone('#c9c3a0', '#b3ae8f
 export function creekEel(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.3, legL: 0.3, ankle: 0, hipH: 0.34, hipW: 0.06, spine: 0.24, chest: 0.22, neckH: 0.18, neck: 0.1, shW: 0.1, shH: 0.1, armU: 0.12, armL: 0.12, head: 0.24 })), hd = rig.at('head'), seg = Array.from({ length: N }, (_, i) => rig.bone('x_leib' + i, 'hips', [0, 1.6, -i * GAP])), jaw = rig.bone('x_kiefer', 'head', [0, hd[1] - 0.01, hd[2] + 0.02]);
   const s = new Sculpt(rig, detail), sk: Skin = (_x, _y, z) => { const f = Math.min(N - 1.001, Math.max(0, -z / GAP)), i = Math.floor(f), k = f - i, w = k * k * (3 - 2 * k); return ['x_leib' + i, 1 - w, 'x_leib' + (i + 1), w]; };
-  trunk(s, sk); head(s); harpoon(s, sk);
+  trunk(s, sk); head(s); s.keep(() => harpoon(s, sk)); s.plug(() => s.ball([0, 1.6, -0.03], [0.14, 0.16, 0.07], BELLY, { skin: 'x_leib0', seg: 9, rows: 6 })); // die Kugel schließt den Hals unter dem Schädel
   const path = new Trail(seg), jw = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
   return {
     key: 'creek_eel', geometry: s.finish({ aoReach: 0.3, ground: 0 }), rig, style: 'claw', height: 1.25, bound: 3.6, dissolve: '#b9d3bf', tip: [0, 0, 0.4], opts: { reach: 0, wide: 0 }, gait: { swing: 0, swingR: 0, lean: 0.2, sway: 0.4, bob: 0.2, stride: 1.4, lift: 0 }, rest: [],

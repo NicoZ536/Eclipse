@@ -33,8 +33,8 @@ export const ilvara: Builder = (look, detail) => {
   for (const m of [0.3, 0.7, 0.5]) s.seam(vest, [[m, 0.04], [m + (m - 0.5) * 0.12, 0.45], [m, 0.95]], 0.0026, { skin: ['chest', 'spine', 'hips'], from: [0, hip + 0.2, 0], lift: 0.004 });
   belt(s, lea, { y: hip + 0.07, r: [0.134, 0.114], h: 0.03, buckle: copper, pouch: dye('#6a4a38', '#4c3428'), pouches: 1 });
   // Fernrohr rechts, Kartenrolle hinten
-  s.at([-0.165, hip - 0.03, 0.035], [0.5, 0, -0.22], 1, () => { lathe(s, [0, 0, 0], [[0.017, -0.16], [0.021, -0.155], [0.021, -0.06], [0.026, -0.058], [0.026, 0.03], [0.031, 0.034], [0.031, 0.09], [0.024, 0.094]], copper, 'hips', { seg: 9, crease: 30 }); for (const y of [-0.1, 0.0]) lathe(s, [0, y, 0], [[0.03, -0.012], [0.03, 0.012]], lea, 'hips', { seg: 8 }); });
-  s.at([0.06, hip + 0.03, -0.165], [0, 0, 1.35], 1, () => scroll(s, [0, 0, 0], 0.036, 0.15, 'hips', { tie: night, paint: dye('#e6d8b2', '#c9b684') }));
+  s.keep(() => s.at([-0.165, hip - 0.03, 0.035], [0.5, 0, -0.22], 1, () => { lathe(s, [0, 0, 0], [[0.017, -0.16], [0.021, -0.155], [0.021, -0.06], [0.026, -0.058], [0.026, 0.03], [0.031, 0.034], [0.031, 0.09], [0.024, 0.094]], copper, 'hips', { seg: 9, crease: 30 }); for (const y of [-0.1, 0.0]) lathe(s, [0, y, 0], [[0.03, -0.012], [0.03, 0.012]], lea, 'hips', { seg: 8 }); }));
+  s.keep(() => s.at([0.06, hip + 0.03, -0.165], [0, 0, 1.35], 1, () => scroll(s, [0, 0, 0], 0.036, 0.15, 'hips', { tie: night, paint: dye('#e6d8b2', '#c9b684') })));
   // Halbumhang als Sternkarte: große Sterne, gestickte Fäden, Mondsichel am Saum
   const map = halfCape(s, hn, tab, night, copper, hs), M = { from: [0, hip, 0] as V3, lift: 0.014 };
   sunMark(s, map, [0.5, 0.62], [0.085, 0.085], thread, { n: 8, star: true, ray: 1.7, ...M }); starMark(s, map, [[0.24, 0.46], [0.36, 0.74], [0.62, 0.42], [0.72, 0.74], [0.86, 0.5]], [0.034, 0.05], thread, { ...M, w: 0.012 });

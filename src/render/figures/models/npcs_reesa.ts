@@ -17,7 +17,7 @@ import { PI, add, box, hoop, lathe, lerp, poised, sleeve, trunk, wrap } from './
 export const REESA_FACE: FineFace = { tone: '#d9af93', deep: '#b0755f', warm: '#dd8f7e', iris: '#766a45', rim: '#30291c', brow: '#412d24', lips: '#c98479', lipLow: '#d8988c', scalp: '#2d211d' };
 /** Haarfarbe mit wärmeren Spitzen */
 export const REESA_HAIR: Paint = { c: '#2d211d', c2: '#6c4a38', raw: true, noise: 0.16, rough: 0.9, ao: false, glow: 0.4 };
-const HAIR: HairShape = { front: 0.2, back: 0.27, tuck: false };
+const HAIR: HairShape = { out: 0.05, front: 0.2, back: 0.27, tuck: false };
 
 export const reesa: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.168, hipW: 0.099, spine: 0.12, chest: 0.16, neckH: 0.222, neck: 0.078, shH: 0.165, head: 0.238, armU: 0.265, armL: 0.25, legU: 0.43, legL: 0.425, ankle: 0.085, foot: 0.155 })), h = rig.body.hipH, n = rig.at('neck'), H = rig.body.head;
@@ -42,15 +42,22 @@ export const reesa: Builder = (_l, detail) => {
   // Gürtel mit Sonne
   const by = h + 0.105; belt(s, hide, { y: by, r: [0.134, 0.114], h: 0.024 }); const disc: V3 = [0, by, 0.133]; lathe(s, disc, [[0.034, -0.006], [0.036, 0.003], [0.024, 0.008], [0.01, 0.01]], gold, ['hips', 'spine'], { rot: [PI / 2, 0, 0], seg: 12 }); for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI, l = i % 2 ? 0.05 : 0.062; s.horn([[Math.sin(a) * 0.034, by + Math.cos(a) * 0.034, 0.133], [Math.sin(a) * (l + 0.012), by + Math.cos(a) * (l + 0.012), 0.131]], 0.0085, gold, { skin: ['hips', 'spine'], seg: 4, steps: 1, flat: 0.4, noOcc: true, line: false }); }
   // Schlüsselbund: Ring und drei große Schlüssel
-  const K = ['schluessel0', 'schluessel1'], key = (p: V3, roll: number, yaw: number, z: number, pa: Paint) => s.at(p, [0, yaw, roll], z, () => { hoop(s, [0, -0.03, 0], [0.024, 0.026], 0.0075, pa, K[1]!, { n: 9, line: false }); s.tube([[0, -0.054, 0], [0, -0.158, 0]], 0.0075, pa, { skin: K[1]!, seg: 5, steps: 1, noOcc: true, line: false }); for (const [y, l] of [[-0.122, 0.026], [-0.15, 0.034]] as const) box(s, [l * 0.5, y, 0], [l * 0.5, 0.0085, 0.007], pa, K[1]!, { line: false }); });
-  hoop(s, add(ring, [0.022, -0.05, 0.014]), 0.05, 0.007, gold, K[0]!, { rot: [0, 0.95, 0], n: 14 }); const pale: Paint = { c: '#d9d3c2', c2: '#aaa79c', noise: 0.08, ao: false }; key(add(ring, [0.036, -0.09, 0.024]), 0.2, 0.75, 1.3, fine); key(add(ring, [0.034, -0.094, 0.01]), -0.04, 1.0, 1.55, pale); key(add(ring, [0.03, -0.09, -0.004]), -0.26, 1.2, 1.2, gold);
+  s.keep(() => {
+    const K = ['schluessel0', 'schluessel1'], key = (p: V3, roll: number, yaw: number, z: number, pa: Paint) => s.at(p, [0, yaw, roll], z, () => { hoop(s, [0, -0.03, 0], [0.024, 0.026], 0.0075, pa, K[1]!, { n: 9, line: false }); s.tube([[0, -0.054, 0], [0, -0.158, 0]], 0.0075, pa, { skin: K[1]!, seg: 5, steps: 1, noOcc: true, line: false }); for (const [y, l] of [[-0.122, 0.026], [-0.15, 0.034]] as const) box(s, [l * 0.5, y, 0], [l * 0.5, 0.0085, 0.007], pa, K[1]!, { line: false }); });
+    hoop(s, add(ring, [0.022, -0.05, 0.014]), 0.05, 0.007, gold, K[0]!, { rot: [0, 0.95, 0], n: 14 }); const pale: Paint = { c: '#d9d3c2', c2: '#aaa79c', noise: 0.08, ao: false }; key(add(ring, [0.036, -0.09, 0.024]), 0.2, 0.75, 1.3, fine); key(add(ring, [0.034, -0.094, 0.01]), -0.04, 1.0, 1.55, pale); key(add(ring, [0.03, -0.09, -0.004]), -0.26, 1.2, 1.2, gold);
+  });
   // Laterne: Messingkäfig um den leuchtenden Splitter
-  const L = 'x_lamp', at = (y: number): V3 => add(grip, [0, y, 0]), light = glow('#ffcf74', 1); hoop(s, at(-0.012), 0.03, 0.005, gold, L, { n: 12 }); lathe(s, at(-0.15), [[0.074, 0], [0.09, 0.01], [0.066, 0.042], [0.022, 0.074], [0.012, 0.1]], gold, L, { seg: 8 }); lathe(s, at(-0.338), [[0.066, 0], [0.086, 0.012], [0.08, 0.032], [0.05, 0.04]], gold, L, { seg: 8 });
-  for (let i = 0; i < 5; i++) { const a = (i / 5) * 2 * PI + 0.4, x = Math.sin(a), z = Math.cos(a); s.tube([at(-0.3), at(-0.225), at(-0.145)].map((p, k): V3 => [p[0] + x * [0.07, 0.092, 0.072][k]!, p[1], p[2] + z * [0.07, 0.092, 0.072][k]!]), 0.0052, gold, { skin: L, seg: 4, steps: 3, noOcc: true }); } s.gem(at(-0.222), 0.036, 0.074, light, { skin: L, seg: 6, noOcc: true, line: false });
+  s.keep(() => {
+    const L = 'x_lamp', at = (y: number): V3 => add(grip, [0, y, 0]), light = glow('#ffcf74', 1); hoop(s, at(-0.012), 0.03, 0.005, gold, L, { n: 12 }); lathe(s, at(-0.15), [[0.074, 0], [0.09, 0.01], [0.066, 0.042], [0.022, 0.074], [0.012, 0.1]], gold, L, { seg: 8 }); lathe(s, at(-0.338), [[0.066, 0], [0.086, 0.012], [0.08, 0.032], [0.05, 0.04]], gold, L, { seg: 8 });
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * 2 * PI + 0.4, x = Math.sin(a), z = Math.cos(a); s.tube([at(-0.3), at(-0.225), at(-0.145)].map((p, k): V3 => [p[0] + x * [0.07, 0.092, 0.072][k]!, p[1], p[2] + z * [0.07, 0.092, 0.072][k]!]), 0.0052, gold, { skin: L, seg: 4, steps: 3, noOcc: true }); } s.gem(at(-0.222), 0.036, 0.074, light, { skin: L, seg: 6, noOcc: true, line: false });
+  });
   // Kopf und Haar
-  throat(s, skin, 0.9); s.loft([{ p: [0, n[1] - 0.075, n[2] - 0.004], r: [0.125, 0.074] }, { p: [0, n[1] - 0.03, n[2] - 0.004], r: [0.098, 0.064] }, { p: [0, n[1] + 0.022, n[2]], r: [0.05, 0.047] }], skin, { skin: ['chest', 'neck'], seg: 12, noOcc: true, line: false }); fineFace(s, REESA_FACE); longHair(s, locks, REESA_HAIR, HAIR);
-  const f = onFace(s), hx = rig.at('head'), stud = f(-0.049, 0.326, 0.008); s.ball(stud, 0.0028, fine, { skin: 'head', seg: 6, rows: 4, noOcc: true, line: false });
-  for (const g of [1, -1]) hoop(s, [hx[0] + g * H * 0.31, hx[1] + H * 0.215, hx[2] + H * 0.17], 0.0115, 0.0017, fine, 'head', { rot: [0, g * 1.1, 0], n: 12, line: false }); // lugen vor dem Haar hervor
+  s.keep(() => {
+    s.ball([0, n[1] - 0.05, n[2] - 0.035], [0.135, 0.05, 0.1], { c: '#6b362f', c2: '#4f2723' }, { skin: 'chest', seg: 12, rows: 6, noOcc: true, line: false }); // Futter unter dem Kragen
+    throat(s, skin, 0.9); s.loft([{ p: [0, n[1] - 0.075, n[2] - 0.004], r: [0.125, 0.074] }, { p: [0, n[1] - 0.03, n[2] - 0.004], r: [0.098, 0.064] }, { p: [0, n[1] + 0.022, n[2]], r: [0.05, 0.047] }], skin, { skin: ['chest', 'neck'], seg: 12, noOcc: true, line: false }); fineFace(s, REESA_FACE); longHair(s, locks, REESA_HAIR, HAIR);
+    const f = onFace(s), hx = rig.at('head'), stud = f(-0.049, 0.326, 0.008); s.ball(stud, 0.0028, fine, { skin: 'head', seg: 6, rows: 4, noOcc: true, line: false });
+    for (const g of [1, -1]) hoop(s, [hx[0] + g * H * 0.31, hx[1] + H * 0.215, hx[2] + H * 0.17], 0.0115, 0.0017, fine, 'head', { rot: [0, g * 1.1, 0], n: 12, line: false }); // lugen vor dem Haar hervor
+  });
   s.tube([[1.5, 1.13], [0.95, 1.08], [0.5, 1.0], [0, 0.95], [-0.5, 1.0], [-0.95, 1.08], [-1.5, 1.13]].map(([a, k]) => core(a!, k!, 0.0145)), 0.0023, fine, { skin: ['chest', 'neck'], seg: 4, steps: 12, noOcc: true, line: false }); s.gem(core(0, 0.915, 0.017), 0.0065, 0.011, fine, { skin: 'chest', seg: 6, noOcc: true, line: false });
   const lamp = rig.id('x_lamp');
   return { key: 'npc_veyra', geometry: s.finish(), rig, style: 'focus', height: 1.7, tip: [0, 0.17, 0], gait: { sway: 0.95, bob: 0.8, swing: 0.55, swingR: 0.12, stride: 0.85, lift: 0.7 }, opts: { handL: 'up', handR: 'up', toeOut: 0.12, wide: -0.01 }, wind: 1.1,

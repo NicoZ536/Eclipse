@@ -13,7 +13,7 @@ const IRIS_GLOW = glow('#2f86c4', 0.55, '#6cc0ee'), PUPIL_RING: Paint = { c: '#1
 export const FACETS = 6;
 
 /** Mitte des Kranzes, Neigung nach hinten, Radius; darin schwebt die Perle: zusammen ein einziges großes Auge */
-export const HALO: V3 = [0.02, 2.4, -0.24], TILT = -0.6, RAD = 0.58, PEARL_R = 0.145;
+export const HALO: V3 = [0.02, 2.2, -0.3], TILT = -0.6, RAD = 0.58, PEARL_R = 0.145;
 /** Lage der Kranzaugen (Winkel ab Scheitel) in der Reihenfolge, in der sie sich öffnen; der Kranz ist rechts unten zerbrochen */
 export const EYES = [0, 0.68, -0.68, -1.34, 1.34, -2, 2.0];
 export function onHalo(a: number, r: number, z = 0): V3 { const x = Math.sin(a) * r, y = Math.cos(a) * r, c = Math.cos(TILT), s = Math.sin(TILT); return [HALO[0] + x, HALO[1] + y * c - z * s, HALO[2] + y * s + z * c]; }

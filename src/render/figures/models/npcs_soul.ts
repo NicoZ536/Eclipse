@@ -33,7 +33,9 @@ export const lostSoul: Builder = (_l, detail) => {
   // Schwarze Sonne auf der Brust: dunkle Scheibe, ungleiche Strahlen
   s.at([0.012, n[1] - 0.13, 0.192], [PI / 2 - 0.3, 0, 0], 1.05, () => { lathe(s, [0, 0, 0], [[0.034, -0.004], [0.034, 0.006]], hollow, 'chest', { seg: 10 }); for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI, l = i % 2 ? 0.054 : 0.07; s.horn([[Math.sin(a) * 0.034, 0, Math.cos(a) * 0.034], [Math.sin(a) * l, 0, Math.cos(a) * l]], 0.0095, PALE, { skin: 'chest', seg: 4, steps: 1, taper: 1, noOcc: true, line: false }); } });
   // Erloschene Laterne an kurzer Kette: leeres Glas, nur am Docht ein letzter Funke
-  s.tube([rig.at('wpnR'), hook], 0.006, EDGE, { skin: ['wpnR', 'x_lamp'], seg: 4, steps: 2, noOcc: true }); lantern(s, hook, 1.6, PALE, hollow, 'x_lamp'); s.gem(add(hook, [0, -0.19, 0.066]), 0.014, 0.022, tear, { skin: 'x_lamp', noOcc: true, line: false });
+  s.keep(() => {
+    s.tube([rig.at('wpnR'), hook], 0.006, EDGE, { skin: ['wpnR', 'x_lamp'], seg: 4, steps: 2, noOcc: true }); lantern(s, hook, 1.6, PALE, hollow, 'x_lamp'); s.gem(add(hook, [0, -0.19, 0.066]), 0.014, 0.022, tear, { skin: 'x_lamp', noOcc: true, line: false });
+  });
   // Puppe: hängt am Arm, Kopf vornüber, ein Schlappohr, ein Bein fehlt
   s.held('L', (k) => s.at([0, -0.01, 0.03], [0.1, -0.35, 0.12], 1.3, () => {
     s.tube([[0, 0.01, 0], [0.008, -0.05, 0], [0.026, -0.085, 0]], 0.0115, rag, { skin: k, seg: 5, steps: 3, noOcc: true }); s.ball([0.062, -0.082, 0.022], [0.034, 0.038, 0.032], PALE, { skin: k, seg: 7, rows: 4, noOcc: true });

@@ -22,7 +22,7 @@ export function snowLurker(detail: number): FigureModel {
   const rows: [number, number, number, number][] = [[H - 0.24, 0.1, 0.06, 0.07], [H - 0.14, 0.24, 0.12, 0.17], [H + 0.04, 0.32, 0.15, 0.25], [H + 0.22, 0.37, 0.16, 0.29], [H + 0.4, 0.37, 0.16, 0.27], [H + 0.54, 0.29, 0.14, 0.19], [H + 0.64, 0.17, 0.11, 0.12], [H + 0.7, 0.08, 0.06, 0.06]];
   s.loft(rows.map(([y, x, f, k]): Ring => ({ p: [0, y, 0], r: [x, f], back: k, n: 2.15 })), HIDE, { skin: T, seg: 12, flat: true, crease: 60, caps: true, hatch: 0.1 });
   const back = (a: number, y: number, k = 1): V3 => { let i = 0; while (i < rows.length - 2 && y > rows[i + 1]![0]) i++; const p = rows[i]!, q = rows[i + 1]!, f = Math.min(1, Math.max(0, (y - p[0]) / (q[0] - p[0]))); return [Math.sin(a) * lerp(p[1], q[1], f) * k, y, -Math.cos(a) * lerp(p[3], q[3], f) * k]; };
-  shell(s, H, back); fringe(s, H, back); s.both((sd) => { digger(s, sd); leg(s); }); head(s, sh);
+  shell(s, H, back); fringe(s, H, back); s.both(() => { digger(s); leg(s); }); s.keep(() => s.both((sd) => shovel(s, sd))); head(s, sh);
   return {
     key: 'snow_lurker', geometry: s.finish({ aoReach: 0.35 }), rig, style: 'claw', height: 1.05, bound: 1.8, size: 1.12, dissolve: '#d5e8f1', tip: [0, -0.5, 0], opts: { digi: true, wide: 0.12, toeOut: 0.5, reach: 0 }, gait: { swing: 0, swingR: 0, lean: 0.3, sway: 1.4, bob: 0.7, stride: 0.95, lift: 0.9 },
     stance: { hip: [0, -0.2, -0.34], ...bend(HIP, SPINE, CHEST, -0.95), R: at(BENT, -1, 0.62, -0.5, 0.5), L: at(BENT, 1, 0.56, -0.5, 0.66), fR: [-0.06, 0, -0.34], fL: [0.06, 0, -0.16] },
@@ -102,12 +102,14 @@ function shell(s: Sculpt, H: number, back: Back) {
   s.loft([{ p: [0.09, H + 0.02, -0.26], r: [0.1, 0.07] }, { p: [0.11, H + 0.14, -0.3], r: [0.2, 0.13] }, { p: [0.12, H + 0.32, -0.29], r: [0.21, 0.15] }, { p: [0.09, H + 0.46, -0.24], r: [0.15, 0.1] }, { p: [0.07, H + 0.54, -0.2], r: [0.05, 0.03] }].map((r, i) => ({ ...r, p: r.p as V3, r: r.r as [number, number], f: (a: number) => 1 + 0.08 * Math.sin(a * 3 + i) })), FROST.snow, { skin: T, seg: 9, flat: true, caps: true, crease: 70 });
   for (const [a, y, l, r] of [[-0.75, H + 0.3, 0.26, 0.055], [-1.0, H + 0.12, 0.2, 0.045], [-0.5, H + 0.08, 0.17, 0.045], [0.95, H + 0.02, 0.2, 0.05]] as const) { const q = back(a, y, 1.05); shard(s, a < -0.7 ? FROST.ice : FROST.deep, [q[0] * 0.9, q[1], q[2] * 0.9], [q[0] + Math.sin(a) * l * 0.75, q[1] - l * 0.5, q[2] - Math.cos(a) * l], r, T); }
   // Wegmarke: im Stand fast senkrecht, obere Kante gesplittert, ein Fetzen am Schaft
-  const e = lean(BENT, 0.16, 1, -0.34), b: V3 = [0.03, H + 0.26, -0.3], m = (l: number, x = 0): V3 => [b[0] + e[0] * l + x, b[1] + e[1] * l + x * 0.12, b[2] + e[2] * l], o = { skin: 'chest', noOcc: true } as const;
-  s.tube([m(-0.05), m(0.3), m(0.6)], 0.025, WOOD, { ...o, seg: 5, steps: 3, hatch: 0.1 }); for (const [x, l] of [[0.012, 0.13], [-0.014, 0.07]] as const) s.horn([m(0.58, x), m(0.58 + l * 0.6, x), m(0.58 + l, x * 1.6)], 0.02, WOOD, { ...o, seg: 4, steps: 2 });
-  // Wegweiserbrett: zeigt nach links ins Nichts, nur eine Seite, schief genagelt
-  s.loft([[0.05, 0.03], [0.04, 0.07], [-0.2, 0.075], [-0.24, 0.085], [-0.35, 0.006]].map(([x, h]): Ring => ({ p: m(0.4 - 0.28 * x!, x!), r: [h!, 0.017], n: 5 })), WOOD, { ...o, seg: 8, caps: true, crease: 28, hatch: 0.1 });
-  s.loft([[0.03, 0.035], [0.02, 0.05], [-0.17, 0.05], [-0.2, 0.02]].map(([x, h]): Ring => ({ p: m(0.42 - 0.28 * x!, x!), r: [h! * 1.15, 0.026], n: 3 })), FROST.snow, { ...o, seg: 6, caps: true, crease: 50 });
-  s.cloth((u, v) => { const q = m(0.24 - 0.08 * u - 0.05 * v, 0.02 + v * 0.26); return [q[0], q[1] - 0.03 * Math.sin(v * 8), q[2] - 0.05 * v]; }, RAG, { skin: 'chest', nu: 3, nv: 4, wear: 0.3, thick: 0.012, hem: FROST.rime, hemRows: 2 });
+  s.keep(() => {
+    const e = lean(BENT, 0.16, 1, -0.34), b: V3 = [0.03, H + 0.26, -0.3], m = (l: number, x = 0): V3 => [b[0] + e[0] * l + x, b[1] + e[1] * l + x * 0.12, b[2] + e[2] * l], o = { skin: 'chest', noOcc: true } as const;
+    s.tube([m(-0.05), m(0.3), m(0.6)], 0.025, WOOD, { ...o, seg: 5, steps: 3, hatch: 0.1 }); for (const [x, l] of [[0.012, 0.13], [-0.014, 0.07]] as const) s.horn([m(0.58, x), m(0.58 + l * 0.6, x), m(0.58 + l, x * 1.6)], 0.02, WOOD, { ...o, seg: 4, steps: 2 });
+    // Wegweiserbrett: zeigt nach links ins Nichts, nur eine Seite, schief genagelt
+    s.loft([[0.05, 0.03], [0.04, 0.07], [-0.2, 0.075], [-0.24, 0.085], [-0.35, 0.006]].map(([x, h]): Ring => ({ p: m(0.4 - 0.28 * x!, x!), r: [h!, 0.017], n: 5 })), WOOD, { ...o, seg: 8, caps: true, crease: 28, hatch: 0.1 });
+    s.loft([[0.03, 0.035], [0.02, 0.05], [-0.17, 0.05], [-0.2, 0.02]].map(([x, h]): Ring => ({ p: m(0.42 - 0.28 * x!, x!), r: [h! * 1.15, 0.026], n: 3 })), FROST.snow, { ...o, seg: 6, caps: true, crease: 50 });
+    s.cloth((u, v) => { const q = m(0.24 - 0.08 * u - 0.05 * v, 0.02 + v * 0.26); return [q[0], q[1] - 0.03 * Math.sin(v * 8), q[2] - 0.05 * v]; }, RAG, { skin: 'chest', nu: 3, nv: 4, wear: 0.3, thick: 0.012, hem: FROST.rime, hemRows: 2 });
+  });
 }
 /** Zottelsaum rings um den Fladen: verwischt die Kante zum Schnee */
 function fringe(s: Sculpt, H: number, back: Back) {
@@ -117,10 +119,14 @@ function fringe(s: Sculpt, H: number, back: Back) {
   icicles(s, FROST.ice, (t) => { const sg = Math.floor(t * 8) % 2 ? 1 : -1; return back(sg * 1.3, lerp(H - 0.05, H + 0.46, t), 1.06); }, 8, 0.2, 0.022, T, lean(BENT, 0, -1, 0), 1);
 }
 /** Grabarm: dicker Oberarm, der Unterarm läuft in ein knöchernes Schaufelblatt mit Zinken aus; das rechte ist größer, eine Zinke fehlt links */
-function digger(s: Sculpt, sd: 1 | -1) {
-  const U = s.rig.body.armU, L = s.rig.body.armL, k = sd < 0 ? 1.16 : 1;
+function digger(s: Sculpt) {
+  const U = s.rig.body.armU, L = s.rig.body.armL;
   armFrame(s, () => { s.loft([{ p: [-0.1, 0.05, 0], r: 0.09 }, { p: [0, 0, 0], r: [0.12, 0.13] }, { p: [0.005, -U * 0.5, 0], r: [0.095, 0.105] }, { p: [0, -U, 0], r: [0.068, 0.076] }, { p: [0, -U - L * 0.4, 0], r: [0.074, 0.086] }, { p: [0, -U - L * 0.75, 0], r: [0.05, 0.075] }], HIDE, { skin: ['shL', 'armL', 'foreL'], seg: 8, crease: 60, caps: true, hatch: 0.1 });
     for (const [y, z, l] of [[0.02, -0.06, 0.24], [-0.1, 0.05, 0.2], [-0.2, -0.05, 0.2]] as const) tuft(s, z < 0 ? FUR : PALE, [[0.07, y, z], [0.15, y - l * 0.35, z * 1.3], [0.12, y - l, z * 1.5]], 0.08, ['shL', 'armL']); });
+}
+/** Schaufelblatt am Unterarm; bleibt auch am importierten Körper */
+function shovel(s: Sculpt, sd: 1 | -1) {
+  const L = s.rig.body.armL, k = sd < 0 ? 1.16 : 1;
   foreFrame(s, () => {
     const len = 0.44 * k, y0 = -L * 0.5, wide = (v: number) => (0.06 + 0.17 * Math.sin(Math.min(1, v * 0.78 + 0.02) * PI * 0.62) ** 1.1) * k, fn = (u: number, v: number): V3 => { const a = u * 2 - 1; return [0.03 - 0.075 * a * a * (0.4 + v) + 0.05 * Math.sin(v * PI) - 0.03 * v, y0 - v * len * (1 - 0.16 * a * a), a * wide(v)]; };
     s.plate(fn, FROST.mask, { skin: 'foreL', trimPaint: FROST.tooth, nu: 6, nv: 4, trim: 0.07, from: [-0.4, y0 - 0.2, 0], thick: 0.022, inner: true, crease: 45, hatch: 0.1, ridge: (u, v) => 0.014 * Math.cos((u - 0.5) * 5 * 2 * PI) * v + 0.02 * bump(u, 0.5, 0.12) * (1 - v) });

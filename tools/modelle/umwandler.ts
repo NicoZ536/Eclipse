@@ -17,6 +17,7 @@ import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './net
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
 import { strays, withoutSplinters } from './splitter';
+import { bindParts, separate } from './teile';
 import { stagesOf, type Stage } from './vereinfachen';
 import { templateOf, type Template } from './vorbild';
 
@@ -31,11 +32,11 @@ export function align(P: Float64Array, s: Settings, t: Template, along?: Float64
   const map = (fn: (p: Vec3) => Vec3) => { for (const L of along ? [P, along] : [P]) for (let i = 0; i < L.length; i += 3) L.set(fn([L[i]!, L[i + 1]!, L[i + 2]!]), i); };
   const dot = (p: Vec3, a: Vec3) => p[0] * a[0] + p[1] * a[1] + p[2] * a[2]; map((p) => [dot(p, x), dot(p, y), dot(p, z)]);
   (s.rotate ?? []).forEach((deg, axis) => { const c = Math.cos((deg * Math.PI) / 180), n = Math.sin((deg * Math.PI) / 180), a = (axis + 1) % 3, b = (axis + 2) % 3; if (deg) map((p) => { const q = [...p] as Vec3; q[a] = p[a]! * c - p[b]! * n; q[b] = p[a]! * n + p[b]! * c; return q; }); });
-  const old = boxOf(t.geometry.getAttribute('position').array), center = s.center ?? (s.kind === 'figure' ? 'feet' : 'box'), figure = t.figure, floor = figure ? 0 : old.min[1];
+  const old = boxOf(t.geometry.getAttribute('position').array), center = s.center ?? (s.kind === 'figure' ? 'feet' : 'box'), figure = t.figure, own = figure ? standing(figure) : [], floor = figure ? hover(own, old.max[1]) : old.min[1];
   if (center !== 'none' || s.height) { const b = boxOf(P), k = (s.height ?? old.max[1] - floor) / (b.max[1] - b.min[1]); map((p) => [p[0] * k, p[1] * k, p[2] * k]); }
   if (center !== 'none') {
     const b = boxOf(P); let from = [(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2], to = [(old.min[0] + old.max[0]) / 2, floor, (old.min[2] + old.max[2]) / 2];
-    if (center === 'feet' && figure) { from = [...feet(P, b.min[1], b.max[1]), 0]; from = [from[0]!, b.min[1], from[1]!]; const f = feet(standing(figure), 0, old.max[1]); to = [f[0], 0, f[1]]; }
+    if (center === 'feet' && figure) { from = [...feet(P, b.min[1], b.max[1]), 0]; from = [from[0]!, b.min[1], from[1]!]; const f = feet(own, floor, old.max[1]); to = [f[0], floor, f[1]]; }
     map((p) => [p[0] - from[0]! + to[0]!, p[1] - from[1]! + to[1]!, p[2] - from[2]! + to[2]!]);
   }
   const [ox, oy, oz] = s.offset ?? [0, 0, 0]; map((p) => [p[0] + ox, p[1] + oy, p[2] + oz]);
@@ -51,6 +52,8 @@ function standing({ geometry, rig }: NonNullable<Template['figure']>): ArrayLike
   }
   return own;
 }
+/** Höhe, auf der eine Figur steht: der Boden, bei Fliegern ihr tiefster Punkt in der Luft */
+function hover(P: ArrayLike<number>, high: number): number { const low = boxOf(P).min[1]; return low > high * 0.05 ? low : 0; }
 /** Mitte des Kastens um alles, was im untersten Zwanzigstel steht */
 function feet(P: ArrayLike<number>, low: number, high: number): [number, number] {
   const limit = low + (high - low) * 0.05, near: number[] = []; for (let i = 0; i < P.length; i += 3) if (P[i + 1]! <= limit) near.push(P[i]!, 0, P[i + 2]!);
@@ -61,6 +64,13 @@ function feet(P: ArrayLike<number>, low: number, high: number): [number, number]
 const SKIN_SHADE = 0.35;
 /** Rechnet die Lage des Mundes in Meter um */
 function mouthAt(m: Mouth, P: ArrayLike<number>, low: number, high: number): Mouth { const y = low + (high - low) * m.y; return { ...m, y, x: m.x ?? noseAt(P, y) }; }
+/** Drückt alles oberhalb von `above` in der Höhe zusammen */
+function squash(list: { [i: number]: number; length: number }, above: number, scale: number) {
+  for (let i = 1; i < list.length; i += 3) {
+    const y = list[i]!;
+    if (y > above) list[i] = above + (y - above) * scale;
+  }
+}
 /** So viel mehr zählt eine Abweichung am Kopf als am Körper: Das Gesicht ist klein, aber dort sieht man hin */
 const HEAD_DETAIL = 5;
 
@@ -68,6 +78,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   const started = performance.now(), s = checkSettings(settings), template = await templateOf(s);
   let soup: Soup = await readGlb(glb); const source = soup.material.length; align(soup.position, s, template, soup.skeleton?.pos);
   if (s.drop) soup = trimmed(soup, s.drop);
+  if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash.above, s.squash.scale);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);
   const joint = template.figure?.rig.names.indexOf('head') ?? -1, upright = joint >= 0 && template.figure!.rig.names.includes('armL'), faceFrom = upright ? template.figure!.rig.pos[joint * 3 + 1]! : Infinity;
@@ -75,8 +86,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   if (upright && s.skin) soup = refine(soup, (q, f) => q.position[f * 9 + 1]! > faceFrom && subtle(q, f), tall * 0.0018, 3);
   if (s.mouth) { const m = s.mouth = mouthAt(s.mouth, soup.position, min[1]!, max[1]!), touches = (q: Soup, f: number) => [0, 1, 2].some((c) => onMouth(m, q.position[f * 9 + c * 3]!, q.position[f * 9 + c * 3 + 1]!, 0.008)); soup = refine(soup, touches, (m.height ?? 0.009) * 0.35, 4); }
   const { keep, ...mesh } = weld(soup.position, tall * 2e-5), kept: Soup = pickFaces(soup, keep);
-  const laid = mesh.P.slice();
-  const painted = paint(kept, mesh, s, faceFrom); let figure = template.figure, skeleton: SkeletonReport | undefined, fit: Fit | null = null;
+  const painted = paint(kept, mesh, s, faceFrom), partOf = s.parts && template.figure ? separate(mesh, s.parts, template.figure.rig, painted) : null, laid = mesh.P.slice(); let figure = template.figure, skeleton: SkeletonReport | undefined, fit: Fit | null = null;
   // Figuren an das vorhandene Skelett binden und in dessen Ruhehaltung bringen
   let bound: (Weights & { solid?: Solid }) | null = null, thick = new Map<number, number>();
   if (figure) {
@@ -89,9 +99,10 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
     } else {
       const pose = poseOf(rig, s.pose), posed = pose.joints ? bones.map((b) => { const j = pose.joints![b.id]!, end = b.b.map((v, k) => v - rig.pos[b.id * 3 + k]!); return { ...b, a: j.posed.toArray() as Vec3, b: j.posed.clone().add(j.rest.clone().fromArray(end).applyQuaternion(j.turn)).toArray() as Vec3 }; }) : bones;
       bound = bind(mesh, rig, posed, boneRules(mesh, painted, s, bones, partsAt(pose.joints)).allowed, cell); toRest(mesh.P, bound, pose.joints);
+      if (partOf) bindParts(mesh, bound, partOf, s.parts!, rig);
     }
   }
-  if (figure && bound && figure.rig.kind !== 'quad') unstick(mesh, painted, bound, figure.rig);
+  if (figure && bound && figure.rig.kind !== 'quad' && !partOf) unstick(mesh, painted, bound, figure.rig);
   if (s.shape) { if (!figure || !bound) throw new Error('`shape` gibt es nur für Figuren'); reshape(mesh.P, bound, figure.rig, fit, s.shape); }
   // Kopf und Gesicht vertragen weniger Vereinfachung als der übrige Körper
   const head = figure && bound ? new Set(figure.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' ? [i] : []))) : null, weights = bound, fine = (v: number) => (head && weights && head.has(weights.index[v * 4]!) ? HEAD_DETAIL : 0);

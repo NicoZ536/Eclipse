@@ -51,7 +51,9 @@ export function warHound(detail: number): FigureModel {
 
   // ---- Halsband: breites Eisen mit Stacheln, daran drei Glieder einer gerissenen Kette
   { const a = h, n = rig.at('neck2'), c: V3 = [0, lerp(n[1], a[1], 0.1), lerp(n[2], a[2], 0.05)]; s.at(c, [0.62, 0, 0], 1, () => { s.loft([[-0.05, 0.96], [-0.045, 1.14], [0.045, 1.12], [0.05, 0.94]].map(([y, k]) => ({ p: [0, y!, 0] as V3, r: [0.088 * k!, 0.104 * k!] as [number, number] })), IRON, { skin: 'neck2', seg: 12, flat: true, crease: 25, noOcc: true }); for (let i = 0; i < 9; i++) { const b = (i / 9) * 2 * PI, x = Math.sin(b), z = Math.cos(b); s.horn([[x * 0.098, 0, z * 0.115], [x * 0.19, 0.012, z * 0.21]], 0.028, STEEL, { skin: 'neck2', seg: 5, steps: 1, taper: 1, crease: 15, noOcc: true }); } }); }
-  for (let i = 0; i < 4; i++) { const p = curve(CH, (i + 0.4) / 4), k = 'kette' + Math.min(2, Math.floor(((i + 0.4) / 4) * 3)); s.at(p, [0, i % 2 ? PI / 2 : 0, 0.1], 1, () => s.tube([0, 1, 2, 3, 4, 5, 6].map((q): V3 => { const b = (q / 6) * 2 * PI; return i === 3 && q > 4 ? [Math.sin(b) * 0.05, Math.cos(b) * 0.03 - 0.03, 0.02] : [Math.sin(b) * 0.032, Math.cos(b) * 0.06, 0]; }), 0.015, IRON, { skin: k, seg: 4, steps: 7, caps: i === 3, noOcc: true, crease: 25 })); }
+  s.keep(() => {
+    for (let i = 0; i < 4; i++) { const p = curve(CH, (i + 0.4) / 4), k = 'kette' + Math.min(2, Math.floor(((i + 0.4) / 4) * 3)); s.at(p, [0, i % 2 ? PI / 2 : 0, 0.1], 1, () => s.tube([0, 1, 2, 3, 4, 5, 6].map((q): V3 => { const b = (q / 6) * 2 * PI; return i === 3 && q > 4 ? [Math.sin(b) * 0.05, Math.cos(b) * 0.03 - 0.03, 0.02] : [Math.sin(b) * 0.032, Math.cos(b) * 0.06, 0]; }), 0.015, IRON, { skin: k, seg: 4, steps: 7, caps: i === 3, noOcc: true, crease: 25 })); }
+  });
   s.cloth((u, v) => { const t = lerp(0.6, 0.68, u); return hide(v * 2 * PI, t, 1.09); }, HIDE, { skin: TRUNK, nu: 2, nv: 14, from: [0, 0.75, 0.1], thick: 0.016, crease: 50, hatch: 1.4, noOcc: true });
   // Rute: dünn, Spitze hell
   { const T = Q.tail!; s.tube([[0, 0.81, -0.38], ...T], (t) => 0.036 * (1 - 0.72 * t), COAT, { skin: ['hips', 'tail0', 'tail1', 'tail2', 'tail3'], seg: 6, steps: 9, hatch: 0.1 }); }

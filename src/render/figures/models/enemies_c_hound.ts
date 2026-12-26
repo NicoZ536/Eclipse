@@ -131,14 +131,16 @@ function harness(s: Sculpt) {
   // Kummet: gepolsterter Ring vor den Schultern
   const ring: V3[] = []; for (let i = 0; i <= 9; i++) { const a = (i / 9) * 2 * PI; ring.push([Math.sin(a) * 0.175, 0.86 + Math.cos(a) * 0.19, 0.36 + 0.09 * Math.cos(a) * -1]); } s.tube(ring, 0.034, STRAP, { skin: ['chest', 'neck'], seg: 5, steps: 10, caps: false, hatch: 1.2 });
   s.both(() => s.ball([0.172, 0.85, 0.02], [0.018, 0.036, 0.036], BRASS, { skin: TRUNK, seg: 6, rows: 3, noOcc: true }));
-  for (const [n, pts, w] of [['traceL', TRACE_L, 0.042], ['traceR', TRACE_R, 0.042]] as const) { const cs = chainSkin(s.rig, [n]); s.cloth((u, v) => { const c = curve(pts, v), x = (u - 0.5) * 2 * w * (1 - 0.3 * v); return [c[0] + 0.02 * Math.sin(v * 9), c[1] + x * 0.9, c[2] + x * 0.45]; }, STRAP, { skin: cs, nu: 2, nv: n === 'traceL' ? 8 : 5, from: [0, 0.6, 0], thick: 0.014, crease: 50, wear: 0.16, hatch: 0.1 });
-    const e = pts[pts.length - 1]!, last = `${n}${pts.length - 2}`; for (const d of [-0.02, 0.022]) s.horn([e, [e[0] + d, e[1] - 0.05, e[2] - 0.03], [e[0] + d * 2.4, e[1] - 0.11, e[2] - 0.05]], 0.013, STRAP, { skin: last, seg: 3, steps: 2 }); if (n === 'traceL') icicles(s, FROST.ice, (t) => curve(pts, 0.35 + 0.6 * t), 4, 0.1, 0.014, (t: number): Skin => `traceL${Math.min(3, Math.floor((0.35 + 0.6 * t) * 4))}`, [0, -1, 0], 3); }
-  // Krummholz über dem Widerrist: rechts gebrochen, an seinem Scheitel hängt die Schelle
-  const bow = (t: number): V3 => { const a = lerp(-1.75, 1.75, t); return [Math.sin(a) * 0.2, 0.98 + Math.cos(a) * 0.3, 0.2 - 0.05 * Math.cos(a)]; };
-  s.tube([1, 0.86, 0.7, 0.54, 0.38, 0.3].map(bow), (t) => 0.026 - 0.004 * t, WOOD, { skin: 'chest', seg: 5, steps: 8, hatch: 0.1 }); s.tube([0, 0.1, 0.16].map(bow), 0.025, WOOD, { skin: 'chest', seg: 5, steps: 3, hatch: 0.1 });
-  for (const [t, d] of [[0.3, 0.05], [0.16, -0.05]] as const) { const q = bow(t); s.horn([q, [q[0] - d * 0.7, q[1] + d * 0.7, q[2] + 0.01], [q[0] - d * 1.1, q[1] + d * 1.6, q[2]]], 0.02, WOOD, { skin: 'chest', seg: 4, steps: 2 }); }
-  for (const t of [0.8, 0.46]) { const q = bow(t - 0.02), e = bow(t + 0.02); s.tube([q, e], 0.034, BRASS, { skin: 'chest', seg: 6, steps: 1, noOcc: true }); }
-  icicles(s, FROST.ice, (t) => bow(0.36 + 0.5 * t), 4, 0.1, 0.015, 'chest', [0, -1, 0], 1);
-  const b = s.rig.at('x_bell'), o = { skin: 'x_bell', noOcc: true } as const; s.tube([b, [b[0], b[1] - 0.07, b[2]]], 0.012, STRAP, { ...o, seg: 4, steps: 1 });
-  s.loft([[-0.05, 0.014], [-0.065, 0.036], [-0.12, 0.05], [-0.155, 0.072], [-0.165, 0.066], [-0.15, 0.03]].map(([y, r]) => ({ p: [b[0], b[1] + y!, b[2]] as V3, r: r! })), BRASS, { ...o, seg: 8, crease: 35 }); s.ball([b[0], b[1] - 0.17, b[2]], 0.02, PAD, { ...o, seg: 5, rows: 3 });
+  s.keep(() => {
+    for (const [n, pts, w] of [['traceL', TRACE_L, 0.042], ['traceR', TRACE_R, 0.042]] as const) { const cs = chainSkin(s.rig, [n]); s.cloth((u, v) => { const c = curve(pts, v), x = (u - 0.5) * 2 * w * (1 - 0.3 * v); return [c[0] + 0.02 * Math.sin(v * 9), c[1] + x * 0.9, c[2] + x * 0.45]; }, STRAP, { skin: cs, nu: 2, nv: n === 'traceL' ? 8 : 5, from: [0, 0.6, 0], thick: 0.014, crease: 50, wear: 0.16, hatch: 0.1 });
+      const e = pts[pts.length - 1]!, last = `${n}${pts.length - 2}`; for (const d of [-0.02, 0.022]) s.horn([e, [e[0] + d, e[1] - 0.05, e[2] - 0.03], [e[0] + d * 2.4, e[1] - 0.11, e[2] - 0.05]], 0.013, STRAP, { skin: last, seg: 3, steps: 2 }); if (n === 'traceL') icicles(s, FROST.ice, (t) => curve(pts, 0.35 + 0.6 * t), 4, 0.1, 0.014, (t: number): Skin => `traceL${Math.min(3, Math.floor((0.35 + 0.6 * t) * 4))}`, [0, -1, 0], 3); }
+    // Krummholz über dem Widerrist: rechts gebrochen, an seinem Scheitel hängt die Schelle
+    const bow = (t: number): V3 => { const a = lerp(-1.75, 1.75, t); return [Math.sin(a) * 0.2, 0.98 + Math.cos(a) * 0.3, 0.2 - 0.05 * Math.cos(a)]; };
+    s.tube([1, 0.86, 0.7, 0.54, 0.38, 0.3].map(bow), (t) => 0.026 - 0.004 * t, WOOD, { skin: 'chest', seg: 5, steps: 8, hatch: 0.1 }); s.tube([0, 0.1, 0.16].map(bow), 0.025, WOOD, { skin: 'chest', seg: 5, steps: 3, hatch: 0.1 });
+    for (const [t, d] of [[0.3, 0.05], [0.16, -0.05]] as const) { const q = bow(t); s.horn([q, [q[0] - d * 0.7, q[1] + d * 0.7, q[2] + 0.01], [q[0] - d * 1.1, q[1] + d * 1.6, q[2]]], 0.02, WOOD, { skin: 'chest', seg: 4, steps: 2 }); }
+    for (const t of [0.8, 0.46]) { const q = bow(t - 0.02), e = bow(t + 0.02); s.tube([q, e], 0.034, BRASS, { skin: 'chest', seg: 6, steps: 1, noOcc: true }); }
+    icicles(s, FROST.ice, (t) => bow(0.36 + 0.5 * t), 4, 0.1, 0.015, 'chest', [0, -1, 0], 1);
+    const b = s.rig.at('x_bell'), o = { skin: 'x_bell', noOcc: true } as const; s.tube([b, [b[0], b[1] - 0.07, b[2]]], 0.012, STRAP, { ...o, seg: 4, steps: 1 });
+    s.loft([[-0.05, 0.014], [-0.065, 0.036], [-0.12, 0.05], [-0.155, 0.072], [-0.165, 0.066], [-0.15, 0.03]].map(([y, r]) => ({ p: [b[0], b[1] + y!, b[2]] as V3, r: r! })), BRASS, { ...o, seg: 8, crease: 35 }); s.ball([b[0], b[1] - 0.17, b[2]], 0.02, PAD, { ...o, seg: 5, rows: 3 });
+  });
 }

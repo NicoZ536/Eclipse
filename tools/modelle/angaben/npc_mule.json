@@ -1,0 +1,93 @@
+{
+  "kind": "figure",
+  "id": "npc_mule",
+  "facing": "+x",
+  "height": 1.76,
+  "without": [
+    "wpn*",
+    "cape*"
+  ],
+  "triangles": [
+    6500,
+    3400,
+    1900
+  ],
+  "specks": 10,
+  "rotate": [
+    0,
+    14.8,
+    0
+  ],
+  "areas": [
+    {
+      "color": "#a72412",
+      "within": 0.09,
+      "paint": "#b04a36"
+    },
+    {
+      "color": "#92371d",
+      "within": 0.05,
+      "paint": "#8c4a34"
+    },
+    {
+      "color": "#612a12",
+      "within": 0.05,
+      "paint": "#7a5236"
+    },
+    {
+      "color": "#d5915a",
+      "within": 0.06,
+      "paint": "#c9a050"
+    },
+    {
+      "color": "#cf9f4d",
+      "within": 0.06,
+      "paint": "#c9a050"
+    },
+    {
+      "color": "#63463f",
+      "within": 0.05,
+      "paint": "#8d7a68"
+    },
+    {
+      "color": "#8a6555",
+      "within": 0.075,
+      "paint": "#a08c78"
+    },
+    {
+      "color": "#85563f",
+      "within": 0.075,
+      "paint": "#a08c78"
+    },
+    {
+      "color": "#4f3632",
+      "within": 0.05,
+      "paint": "#75645a"
+    },
+    {
+      "color": "#c49d83",
+      "within": 0.05,
+      "paint": "#d6c7ae"
+    },
+    {
+      "color": "#a57c68",
+      "within": 0.05,
+      "paint": "#d6c7ae"
+    },
+    {
+      "color": "#a86b43",
+      "within": 0.05,
+      "paint": "#9a7450"
+    },
+    {
+      "color": "#341f1a",
+      "within": 0.05,
+      "paint": "#4a3d3b"
+    },
+    {
+      "color": "#14101a",
+      "within": 0.05,
+      "paint": "#4a3d3b"
+    }
+  ]
+}

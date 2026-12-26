@@ -130,8 +130,36 @@ Nach dem Umwandeln steht unter der Zeile mit den Dreiecken zum Beispiel:
 | Teil bewegt sich mit dem falschen Knochen | Bereich in `areas` mit `bones` |
 | Proportionen sollen bleiben wie bisher | `skeleton.fit`: `false`, das Modell wird auf die alten Längen gestreckt |
 | Skelett ganz unbrauchbar | `skeleton.use`: `false` |
+| Käfer, Falter, Krabbe, Vogel, Aal: Skelett anders gebaut als im Spiel | `skeleton.use`: `false` und `parts`, siehe unten |
 
 Vergibt ein Generator dauerhaft andere Namen, kommt eine Zeile in die Tabelle `NAMES` in `tools/modelle/namen.ts`. Spielknochen der Vierbeiner: `hips spine chest neck neck2 head jaw`, Beine `frontL backR …` mit `U` (oben), `M` (Mitte), `F` (Fuß), Schwanz `tail0 …`. Zweibeiner: `hips spine chest neck head`, je Seite `L`/`R` `sh arm fore hand leg shin foot toe`.
+
+#### Tiere aus Teilen (`parts`)
+
+Flügel, Fühler, Panzer oder ein Aalleib liegen in der Vorlage selten dort, wo das Spiel sie bewegt. `parts` löst solche Teile vom Körper und setzt sie an die Gelenke des Spiels; der Rest wird gebunden wie sonst. Dazu gehört `"skeleton": { "use": false }`.
+
+```json
+"parts": [
+  { "bones": ["x_vorn0", "x_spitze0"], "boxes": [[[0.17, 0.79, -0.5], [1, 1.6, 0.055]]], "at": [0.2, 0.88, 0], "scale": [1.9, 1.5, 1.4], "turn": [0, 20, -24] },
+  { "bones": [], "boxes": [[[0.45, -1, 0.55], [1, 0.37, 1.2]]], "at": [0, 0, 0] }
+]
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `bones` | Spielknochen vom Ansatz zur Spitze; das Gewicht wechselt an jedem Gelenk weich. Leer = das Teil fällt weg (Beine, die der Bauplan mit `Sculpt.keep` selbst zeichnet) |
+| `boxes` | Kästen im ausgerichteten Modell (m). Ein Dreieck gehört zum ersten Teil, dessen Kasten es trifft |
+| `areas` | nur Flächen dieser Farbbereiche, gezählt ab 1 in der Reihenfolge unter `areas` |
+| `at` | Ansatz im Modell; er kommt auf den ersten Knochen |
+| `scale`, `turn` | Größe und Drehung (Grad) um den Ansatz |
+
+Klafft nach dem Lösen eine Lücke (Hals unter einem gehobenen Kopf), schließt sie `Sculpt.plug` im Bauplan: Das Gezeichnete erscheint nur an Figuren mit Modelldatei. Fliegende Figuren stehen nicht auf dem Boden, sondern auf der Höhe ihres bisherigen tiefsten Punkts.
+
+#### Gemeinsame Körper und feste Lagen
+
+- **Umfärben:** `dye` am Bauplan (`FigureModel.dye`) tauscht Farben der Modelldatei. So teilen sich die Bewohner je Bauart eine Datei; `body(id)` in `src/render/imported/table.ts` nennt sie. Die Angaben der Datei müssen dafür genau die Töne aus dem Bauplan als `paint` tragen.
+- **`s_`-Knochen** (Lamm des Hirten, abgestellte Dinge) behalten ihre Lage und folgen nicht den Maßen der Vorlage.
+- **Knochen im Bauplan verschoben?** Die Modelldatei nennt feste Ruhelagen (`fit`). Danach neu umwandeln, sonst bleibt alles, wie es war.
 
 ### Kennungen
 
@@ -166,6 +194,8 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `crease` | ab diesem Winkel bleibt eine Kante hart |
 | `without` | Knochen, an die nichts gebunden wird; `cape*` meint alle mit diesem Anfang |
 | `drop` | Kästen (zwei Ecken in Metern), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen |
+| `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast |
+| `parts` | Teile einzeln an Spielknochen setzen, siehe „Tiere aus Teilen“ |
 | `flames` | Flammen einer Requisite: `[x, y, z, Größe]`; sie bewegen sich wie bisher |
 | `look` | Heldenaussehen, an dem gemessen wird, z. B. `{ "armorTier": 3 }` |
 
@@ -182,6 +212,7 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 - **Frei bewegte Teile** (Strahlenkranz, schwebende Steine) und Waffen dorthin, wo sie bisher sitzen. Sitzen sie woanders, nennt sie ein Bereich mit `bones`.
 - **Getrennte Teile:** Waffe, Schild und schwebende Stücke als eigene Teile erzeugen, nicht mit der Hand verschmelzen. Heldenwaffen als eigene Gegenstände: Spitze nach oben, Breitseite nach vorn, Griff an der Stelle des bisherigen.
 - **Farben:** wenige klar getrennte Flächen, keine gemalten Schatten, Schraffuren oder Glanzlichter. Verwandte Töne (Elfenbein neben Gold) deutlich unterscheiden, sonst werden sie eine Fläche. Kein Rot, Sättigung unter 65 %, Umgebung unter 25 %; der Umwandler dämpft, was darüber liegt.
+- **Dünne Formen einfarbig:** Geweih, Hörner und Äste mit einem einzigen `areas`-Bereich (enger `box`, großes `within`) überziehen. Jede Farbkante hält Punkte fest; bei vielen kleinen Flecken bleiben fürs Vereinfachen nur Platten übrig.
 - **Größe der Formen:** Farbe trägt im Spiel erst ab etwa 10 cm, Teile unter 5 cm werden Tusche. 30.000 bis 100.000 Dreiecke reichen.
 
 - **Körperbau:** ausdrücklich „about seven heads tall, long legs“ verlangen, sonst werden Figuren gedrungen. Schulterplatten klein, flach und unter Kinnhöhe, Hals sichtbar.

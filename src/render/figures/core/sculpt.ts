@@ -96,6 +96,8 @@ export class Sculpt {
   /** nur Behaltenes zeichnen, und wie tief wir gerade in `keep` stecken */ private readonly only = bodyless; private kept = 0;
   /** Was `fn` zeichnet, erscheint auch an Figuren, deren Körper aus einer Datei kommt. */
   keep(fn: () => void) { this.kept++; try { fn(); } finally { this.kept--; } }
+  /** Nur an Figuren, deren Körper aus einer Datei kommt: schließt Lücken, die dort an bewegten Gelenken klaffen. */
+  plug(fn: () => void) { if (this.only) this.keep(fn); }
   private hold(hand: 'R' | 'L', fn: (skin: string) => void) { const draw = () => fn('wpn' + hand); if (this.only?.brought.has(hand)) draw(); else this.keep(draw); }
   private get dropped() { return this.only && !this.kept && !this.slot; }
   private cap = 2048; private count = 0; private pos = new Float64Array(this.cap * 3); private hat = new Float32Array(this.cap * 3); private shade = new Float64Array(this.cap); private uv = new Float64Array(this.cap * 2); private runs: Run[] = []; private run: Run | null = null;

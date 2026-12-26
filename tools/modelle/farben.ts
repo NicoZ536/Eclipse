@@ -29,8 +29,8 @@ function texel(map: Picture, u: number, v: number): Vec3 {
 /** Probepunkte im Dreieck, nie auf dem Rand: Dort läge schon die Nachbarfläche der Textur */
 const PROBES: Vec3[] = [];
 for (let i = 0; i < 4; i++) for (let j = 0; j < 4 - i; j++) PROBES.push([(i + 0.4) / 4.2, (j + 0.4) / 4.2, 1 - (i + j + 0.8) / 4.2]);
-interface Probe { color: Vec3; /** mittlere Abweichung (Oklab) */ spread: number; metal: number; emissive: Vec3 }
-function probe(s: Soup, f: number): Probe {
+export interface Probe { color: Vec3; /** mittlere Abweichung (Oklab) */ spread: number; metal: number; emissive: Vec3 }
+export function probe(s: Soup, f: number): Probe {
   const m: Material = s.materials[s.material[f]!]!, sum = [0, 0, 0], glow = [0, 0, 0], labs: Lab[] = [];
   let metal = 0;
   for (const w of PROBES) {

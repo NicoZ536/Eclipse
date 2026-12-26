@@ -1,0 +1,133 @@
+{
+  "kind": "figure",
+  "id": "war_hound",
+  "facing": "+x",
+  "height": 1.3,
+  "without": [
+    "wpn*",
+    "cape*",
+    "kette*"
+  ],
+  "triangles": [
+    7000,
+    3600,
+    2000
+  ],
+  "specks": 10,
+  "areas": [
+    {
+      "color": "#dc861e",
+      "within": 0.1,
+      "box": [
+        [
+          -0.075,
+          1.1,
+          0.5
+        ],
+        [
+          0.075,
+          1.165,
+          0.75
+        ]
+      ],
+      "paint": "#ffb04a",
+      "glow": 0.8
+    },
+    {
+      "color": "#a0643a",
+      "within": 0.1,
+      "box": [
+        [
+          -0.075,
+          1.1,
+          0.5
+        ],
+        [
+          0.075,
+          1.165,
+          0.75
+        ]
+      ],
+      "paint": "#ffb04a",
+      "glow": 0.8
+    },
+    {
+      "color": "#c28f5f",
+      "within": 0.1,
+      "box": [
+        [
+          -0.075,
+          1.1,
+          0.5
+        ],
+        [
+          0.075,
+          1.165,
+          0.75
+        ]
+      ],
+      "paint": "#ffb04a",
+      "glow": 0.8
+    },
+    {
+      "color": "#6d3215",
+      "within": 0.085,
+      "paint": "#7a5f48"
+    },
+    {
+      "color": "#8f5028",
+      "within": 0.085,
+      "paint": "#7a5f48"
+    },
+    {
+      "color": "#a0643a",
+      "within": 0.05,
+      "paint": "#8f7357"
+    },
+    {
+      "color": "#511e0e",
+      "within": 0.05,
+      "paint": "#5e4838"
+    },
+    {
+      "color": "#3a170f",
+      "within": 0.05,
+      "paint": "#4a3c3c"
+    },
+    {
+      "color": "#241612",
+      "within": 0.05,
+      "paint": "#4a3c3c"
+    },
+    {
+      "color": "#d4ba9a",
+      "within": 0.05,
+      "paint": "#d6c4a2"
+    },
+    {
+      "color": "#c28f5f",
+      "within": 0.05,
+      "paint": "#d6c4a2"
+    },
+    {
+      "color": "#6c6965",
+      "within": 0.05,
+      "paint": "#a8a4b2"
+    },
+    {
+      "color": "#4c4b48",
+      "within": 0.05,
+      "paint": "#7c788a"
+    },
+    {
+      "color": "#383534",
+      "within": 0.05,
+      "paint": "#5a5666"
+    },
+    {
+      "color": "#2a2625",
+      "within": 0.05,
+      "paint": "#5a5666"
+    }
+  ]
+}

@@ -78,7 +78,7 @@ export function eclipseHeart(detail: number): FigureModel {
     const g = relic(s, torsoFn(0.06, 1.55, sh + 0.05, ch - 0.18), GLASS, { skin: ['chest', 'spine'], from, nu: 5, nv: 6, edge: EDGE, thick: 0.022, hatch: 1.2, cut: { u0: (v) => bay(v) + jag(sd > 0 ? 3 : 8, 0.07, 6)(v) } }); s.crack(g, sd > 0 ? [[0.03, 0.2], [0.3, 0.16], [0.55, 0.28], [0.98, 0.2]] : [[0.03, 0.7], [0.4, 0.74], [0.6, 0.6], [0.98, 0.66]], 0.026, SEAM, { skin: ['chest', 'spine'], from, lift: 0.026 });
     relic(s, torsoFn(0.04, 1.5, ch - 0.14, hip + 0.02), GLASS, { skin: trunk, from: [0, hip + 0.15, 0], nu: 4, nv: 3, edge: EDGE, thick: 0.02, cut: { v1: (u) => 0.45 * u } });
     // Rippen aus Gold: greifen um das Herz und öffnen sich je Phase
-    for (let i = 0; i < 3; i++) { const y = HC[1] + 0.13 - i * 0.12, q = [0.09, 0.11, 0.1][i]!; s.tube([[0.27, y + 0.04, 0.02], [0.255, y + 0.02, 0.15], [0.19, y - 0.01, 0.265], [q, y - 0.045, 0.32]], (t) => 0.044 * (1 - 0.7 * t ** 2.4), GOLD, { skin: 'x_rippenL', seg: 5, steps: 7, crease: 20, flat: 0.8 }); }
+    s.keep(() => { for (let i = 0; i < 3; i++) { const y = HC[1] + 0.13 - i * 0.12, q = [0.09, 0.11, 0.1][i]!; s.tube([[0.27, y + 0.04, 0.02], [0.255, y + 0.02, 0.15], [0.19, y - 0.01, 0.265], [q, y - 0.045, 0.32]], (t) => 0.044 * (1 - 0.7 * t ** 2.4), GOLD, { skin: 'x_rippenL', seg: 5, steps: 7, crease: 20, flat: 0.8 }); } });
     // Schultern: drei übereinandergreifende Glasschwingen, links höher gezogen
     const up = sd > 0 ? 1.18 : 0.92; for (let i = 2; i >= 0; i--) { const wing = relic(s, (u, v) => { const z = (u - 0.5) * (0.42 - i * 0.03) * (1 - v * 0.45), x = 0.1 + i * 0.075 + v * (0.4 + i * 0.045) * up; return [x, sh + 0.1 - i * 0.055 + (0.12 * v - 0.16 * v * v) * up + (v ** 3) * 0.16 * up - Math.abs(z) * (0.5 - 0.2 * v), z - 0.02 - v * 0.06]; }, i === 1 ? DEEP : GLASS, { skin: () => ['shL', 0.62, 'chest', 0.38], from: [0.1, sh - 0.3, 0], nu: 5, nv: 4, edge: i ? RIFT : EDGE, trim: GOLD, trimW: 0.1, sides: i ? [] : ['v1'], thick: 0.03, inner: true, cut: { v1: (u) => 0.42 * Math.abs(u - 0.4) * 1.6 }, ridge: (u) => 0.03 * Math.exp(-(((u - 0.45) / 0.09) ** 2)) }); if (i === 0) s.crack(wing, [[0.44, 0.02], [0.36, 0.3], [0.5, 0.52], [0.42, 0.9]], 0.028, SEAM, { skin: () => ['shL', 0.62, 'chest', 0.38], from: [0.1, sh - 0.3, 0], lift: 0.06 }); }
     glassArm(s, sd);
@@ -89,7 +89,7 @@ export function eclipseHeart(detail: number): FigureModel {
   relic(s, (u, v) => { const q = torsoFn(-1.5, 1.5, sh + 0.06, hip + 0.12)(u, v); return [q[0], q[1], -q[2] * 0.95 - 0.02]; }, GLASS, { skin: trunk, from, nu: 7, nv: 4, edge: EDGE, thick: 0.022, cut: { v1: (u) => 0.4 * Math.abs(u - 0.5) * 2 } });
   for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.44, l = [0.3, 0.44, 0.56, 0.38, 0.62, 0.5, 0.34][i]!, x = Math.sin(a), z = -Math.cos(a); shard(s, [[x * 0.14, sh + 0.04, z * 0.09], [x * 0.24, sh + 0.12 + l * 0.35, z * 0.19 - 0.02], [x * (0.27 + l * 0.12), sh + 0.1 + l, z * 0.24 - 0.04]], 0.08, i % 2 ? GLASS : DEEP, 'chest', 0.35); s.tube([[x * 0.17, sh + 0.12, z * 0.12 + 0.03], [x * 0.24, sh + 0.12 + l * 0.35, z * 0.17 + 0.015], [x * (0.262 + l * 0.1), sh + 0.1 + l * 0.8, z * 0.22 - 0.01]], (t) => 0.024 * (1 - t * 0.6), GOLD, { skin: 'chest', seg: 4, steps: 3, noOcc: true }); }
 
-  crystalHeart(s, HC, 'x_herz', 'x_glut', 'chest'); about(s, hd, 1.32, () => facelessMask(s, ['x_maskeL', 'x_maskeR', 'x_maskeM'])); // helle Maske als ruhender Punkt vor der schwarzen Sonne
+  s.keep(() => about(s, HC, 0.8, () => crystalHeart(s, HC, 'x_herz', 'x_glut', 'chest'))); about(s, hd, 1.32, () => facelessMask(s, ['x_maskeL', 'x_maskeR', 'x_maskeM'])); // helle Maske als ruhender Punkt vor der schwarzen Sonne
 
   // ---- Unterleib aus Schattenbahnen
   skirt(s, rn, ROBE, { ...robe, wear: 0.42, folds: 1.5, foldN: 7, nu: 26, nv: 8, bulge: 0.22 });
@@ -98,8 +98,8 @@ export function eclipseHeart(detail: number): FigureModel {
   s.loft([{ p: [0, hip + 0.14, 0], r: [0.17, 0.145] }, { p: [0, hip + 0.15, 0], r: [0.195, 0.165] }, { p: [0, hip + 0.2, 0], r: [0.19, 0.16] }, { p: [0, hip + 0.21, 0], r: [0.16, 0.13] }], GOLD, { skin: ['hips', 'spine'], seg: 14, flat: true, crease: 25 });
 
   // ---- Sonne und kreisende Splitter
-  blackSun(s, SC, 0.8, cuts, pieces, 'x_sonnenherz'); hub(s, SC, HUB, 0.8, cuts, pieces, 'x_sonnenherz');
-  orbit.forEach((_, i) => { const n = 'x_splitter' + i, l = 0.14 + 0.09 * hash(i); s.at(rig.at(n), [0.4 * hash(i), i, 0.5], 1.35, () => { s.loft([{ p: [0, -l, 0], r: [0.005, 0.005] }, { p: [0.01, -l * 0.2, 0], r: [0.07, 0.03] }, { p: [0, l * 0.4, 0], r: [0.055, 0.028] }, { p: [-0.01, l * 1.3, 0], r: [0.004, 0.004] }], GLASS, { skin: n, seg: 5, crease: 10 }); s.tube([[0.03, -l * 0.6, 0.026], [0.015, l * 0.2, 0.034], [0, l * 0.9, 0.012]], 0.018, GOLD, { skin: n, seg: 4, noOcc: true }); }); });
+  s.keep(() => { blackSun(s, SC, 0.8, cuts, pieces, 'x_sonnenherz'); hub(s, SC, HUB, 0.8, cuts, pieces, 'x_sonnenherz'); });
+  s.keep(() => orbit.forEach((_, i) => { const n = 'x_splitter' + i, l = 0.14 + 0.09 * hash(i); s.at(rig.at(n), [0.4 * hash(i), i, 0.5], 1.35, () => { s.loft([{ p: [0, -l, 0], r: [0.005, 0.005] }, { p: [0.01, -l * 0.2, 0], r: [0.07, 0.03] }, { p: [0, l * 0.4, 0], r: [0.055, 0.028] }, { p: [-0.01, l * 1.3, 0], r: [0.004, 0.004] }], GLASS, { skin: n, seg: 5, crease: 10 }); s.tube([[0.03, -l * 0.6, 0.026], [0.015, l * 0.2, 0.034], [0, l * 0.9, 0.012]], 0.018, GOLD, { skin: n, seg: 4, noOcc: true }); }); }));
 
   const restC = rig.at('chest');
   const extra = (c: ExtraCtx) => {
