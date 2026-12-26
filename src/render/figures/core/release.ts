@@ -2,4 +2,4 @@
 import type { FigureModel } from '../model';
 import { knownShadow } from './shadow';
 
-export const releaseModel = (m: FigureModel) => { for (const g of new Set([m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry)])) g?.dispose(); };
+export const releaseModel = (m: FigureModel) => { for (const g of new Set([m.geometry, m.far, m.solid, m.close, knownShadow(m.solid ?? m.geometry)])) g?.dispose(); };

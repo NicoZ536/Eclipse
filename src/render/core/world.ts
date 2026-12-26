@@ -15,7 +15,7 @@ const V4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
 export const motion = { value: 1 };
 export function createWorldUniforms() {
   return {
-    uTime: { value: 0 }, uMotion: motion, /** Detailstufen, siehe geo/stages.ts; 0 = alles nah */ uStage: { value: new THREE.Vector4(0, 1, 1, 1) }, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, /** Nahaufnahme (closeup.ts): Motiv x, z und wie weit, was vor ihm steht, im Boden versunken ist */ uClear: { value: new THREE.Vector3() }, uFocus: { value: new THREE.Vector3() }, /** Bewuchs reicht hochkant im Bild weiter hinauf und hinab, siehe grassPull */ uPull: { value: 0 },
+    uTime: { value: 0 }, uMotion: motion, /** Detailstufen, siehe geo/stages.ts; 0 = alles nah */ uStage: { value: new THREE.Vector4(0, 1, 1, 1) }, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, /** Nahaufnahme (closeup.ts): Motiv x, z, wie weit, was vor ihm steht, im Boden versunken ist, und die Richtung zur Kamera */ uClear: { value: new THREE.Vector4() }, uFocus: { value: new THREE.Vector3() }, /** Bewuchs reicht hochkant im Bild weiter hinauf und hinab, siehe grassPull */ uPull: { value: 0 },
     /** Sichtfenster, siehe sight.ts. A: Bildlage (Tangenten) und Kehrwerte der Halbachsen; B: Richtung zur Kamera am Boden, Ebene der Figur darauf, Öffnung 0..1 */
     uWinA: { value: Array.from({ length: SIGHT_MAX }, () => new THREE.Vector4()) }, uWinB: { value: Array.from({ length: SIGHT_MAX }, () => new THREE.Vector4()) },
     uLightMap: { value: null as THREE.Texture | null }, uMapInv: { value: new THREE.Vector2(1, 1) }, uDetail: { value: null as THREE.Texture | null }, /** Randabstand: (r-0.5)*16 m, positiv = Füllung */ uEdgeMap: { value: null as THREE.Texture | null },
@@ -114,14 +114,14 @@ float sightKeep(vec2 t,vec3 p,vec3 ep,vec3 en,out float m){ vec2 w=sightAt(t,p);
 `;
 /** Wind auf Weltlage wP mit Anker wA; k = Nachgiebigkeit (aMat.y). Böen ziehen als Wellen über die Karte: dazwischen fast still, in der Böe deutlich, mit leichter Neigung in Zugrichtung. */
 export const WIND_GLSL = 'float ph=wA.x*.35+wA.z*.27; float g=.5+.5*sin(uTime*.7-wA.x*.17-wA.z*.11+1.3*sin(uTime*.23+wA.z*.04)); g*=g; wP.xz+=(vec2(sin(uTime*1.5+ph+wP.y*.4),cos(uTime*1.2+ph*1.3))*(.45+1.25*g)+vec2(.5,.3)*g)*aMat.y*uMood.w+vec2(sin(uTime*5.1+wP.x*2.+wP.z),cos(uTime*4.3+wP.z*2.3-wP.x))*aMat.y*(.1+.16*g)*uMotion;';
-/** Nahaufnahme: Was zwischen Kamera und Motiv steht, versinkt als Ganzes; es zählt der Fuß des Dings. Kleinkram dicht vor dem Motiv bleibt. Die Kamera steht dabei immer in Richtung (1, 1). */
+/** Nahaufnahme: Was zwischen Kamera und Motiv steht, versinkt als Ganzes; es zählt der Fuß des Dings. Kleinkram dicht vor dem Motiv bleibt. */
 const CLEAR_GLSL = `if(uClear.z>0.){ mat4 cM=modelMatrix;
 #ifdef USE_BATCHING
  cM=cM*batchingMatrix;
 #elif defined(USE_INSTANCING)
  cM=cM*instanceMatrix;
 #endif
- vec2 cD=cM[3].xz-uClear.xy; float cS=(cD.x+cD.y)*.70711,cO=abs(cD.x-cD.y)*.70711;
+ vec2 cD=cM[3].xz-uClear.xy; vec2 cA=vec2(cos(uClear.w),sin(uClear.w)); float cS=dot(cD,cA),cO=abs(cD.x*cA.y-cD.y*cA.x);
 #ifdef USE_INSTANCING
  cS-=.7;
 #endif

@@ -3,6 +3,7 @@ import type { GameSession } from '../contracts/app';
 import type { Actor } from '../contracts/sim';
 import { viewActor } from './stage';
 import { closeUp } from './closeup';
+import { TALK, hush, meet, talk } from './talkcam';
 import { FACE, SIGN, VIEW } from '../data/keepsake';
 import { standNow, standOff } from './core/size';
 import { clamp, damp, lerp, smoothstep } from '../core/math';
@@ -19,7 +20,7 @@ export class CameraRig {
   readonly cam = new THREE.PerspectiveCamera(35, 1, 1, 160); readonly focus = new THREE.Vector3(); readonly yaw = Math.PI * 1.25; zoom = 1; shakeScale = 1; reduced = false;
   /** Ort des Gezeigten im letzten Bild, Rückstand und Tempo des Ausschnitts */ private own = new THREE.Vector2(); private lag = new THREE.Vector2(); private vel = new THREE.Vector2(); private fresh = true; private viewId = 0; /** 1 = Sicht eben gewechselt, klingt aus */ private turn = 0; private width = 1280;
   private vzoom = 1; private wide = 0; private v = new THREE.Vector3(); private lift = 0; private a = new THREE.Vector2(); private b = new THREE.Vector2(); private trauma = 0; private strain = 0; private kx = 0; private kz = 0; private t = 0;
-  snap(x: number, z: number) { this.kneel = this.study = this.join = 0; this.focus.set(x, 0, z); this.lag.set(0, 0); this.vel.set(0, 0); this.turn = 0; this.vzoom = this.zoom; this.wide = 0; this.lift = 0; this.trauma = this.strain = 0; this.kx = this.kz = 0; this.fresh = true; }
+  snap(x: number, z: number) { hush(); this.kneel = this.study = this.join = 0; this.focus.set(x, 0, z); this.lag.set(0, 0); this.vel.set(0, 0); this.turn = 0; this.vzoom = this.zoom; this.wide = 0; this.lift = 0; this.trauma = this.strain = 0; this.kx = this.kz = 0; this.fresh = true; }
   zoomBy(d: number) { this.zoom = clamp(this.zoom + d, 0.7, 1.4); }
   /** Dauerfeuer ermüdet: Der einzelne Schlag sitzt voll, zu viert mit einem Zauber nach dem anderen bliebe das Bild sonst nie ruhig */
   shake(x: number, z: number, p: number) { const d = Math.hypot(x - this.focus.x, z - this.focus.z), k = p * clamp(1.15 - d / 24, 0, 1); this.trauma = Math.min(1, this.trauma + k / (1 + this.strain * 0.9)); this.strain = Math.min(2, this.strain + k); }
@@ -50,6 +51,7 @@ export class CameraRig {
   /** Beim Streicheln fährt die Kamera hinab, zwischen die Augenhöhe des Helden und die der Kater: Weg 0..1, ob es gerade gilt, und wohin sie sieht */ private kneel = 0; private kneels = false; private pets = new THREE.Vector2();
   /** Wie weit die Kamera unten ist, 0..1 */ get down() { return ease(this.kneel); }
   /** Beim Lesen fährt sie gerade vor das Holzschild: Weg 0..1, ob es gilt, Ort und Blickrichtung des Schilds */ private study = 0; private studies = false; private sign = new THREE.Vector3(); private from = new THREE.Vector3(); private to = new THREE.Vector3(); /** 0..1: Die Kater sind da, das Bild macht ihnen Platz */ private join = 0; private joins = 0; /** s, seit alle im Bild sind: Hochkant rückt sie danach wieder näher */ private held = 0;
+  /** Im Gespräch: Blick auf das Gegenüber, der Kopf gedämpft */ private face = new THREE.Vector3();
   /** Um so viel weiter weg als quer; in der Nahaufnahme gilt das nicht */ get stand() { return standNow(this.cam.aspect); }
   /**
    * Abstand der Kamera. Hochkant steht sie so weit weg, dass Figuren gleich groß sind wie quer (`standOff`). Das zeigt schon mehr als der frühere Ausschnitt zu viert; Boss und
@@ -77,10 +79,21 @@ export class CameraRig {
       }
     }
     this.wide = damp(this.wide, wide, wide > this.wide ? 1.6 : 0.8, dt); /* langsamer zurück als hinaus: Es pumpt nicht, wenn einer am Rand hin und her läuft */ this.vzoom = damp(this.vzoom, this.zoom, 8, dt); this.trauma = Math.max(0, this.trauma - dt * 1.7); this.strain = Math.max(0, this.strain - dt * 0.5); this.kx = damp(this.kx, 0, 11, dt); this.kz = damp(this.kz, 0, 11, dt);
-    this.kneel = clamp(this.kneel + (this.kneels ? dt / 1.5 : -dt / 1.15), 0, 1); this.study = clamp(this.study + (this.studies ? dt / 1.35 : -dt / 1.05), 0, 1); this.held = this.join === 1 && this.studies ? this.held + dt : this.study === 0 ? 0 : this.held; if (this.study === 0) this.join = 0; else if (this.studies) this.join = clamp(this.join + (this.joins > 1 ? dt : -dt) / 1.8, 0, 1); const e = this.down, near = ease(this.study); closeUp.read = near; closeUp.k = Math.max(e, near); closeUp.x = near > 0 ? this.sign.x : this.pets.x; closeUp.z = near > 0 ? this.sign.z : this.pets.y; closeUp.dx = -Math.sin(this.yaw); closeUp.dz = -Math.cos(this.yaw); closeUp.me = me?.id ?? 0; const T = Math.tan((35 / 360) * Math.PI);
+    this.kneel = clamp(this.kneel + (this.kneels ? dt / 1.5 : -dt / 1.15), 0, 1); this.study = clamp(this.study + (this.studies ? dt / 1.35 : -dt / 1.05), 0, 1); this.held = this.join === 1 && this.studies ? this.held + dt : this.study === 0 ? 0 : this.held; if (this.study === 0) this.join = 0; else if (this.studies) this.join = clamp(this.join + (this.joins > 1 ? dt : -dt) / 1.8, 0, 1); const e = this.down, near = ease(this.study); closeUp.read = near; closeUp.k = Math.max(e, near); closeUp.x = near > 0 ? this.sign.x : this.pets.x; closeUp.z = near > 0 ? this.sign.z : this.pets.y; closeUp.dx = -Math.sin(this.yaw); closeUp.dz = -Math.cos(this.yaw); closeUp.me = me?.id ?? 0; const T = Math.tan((35 / 360) * Math.PI), chat = this.converse(s, me, dt);
     // Unten passen beide Kater und der hockende Held gerade ins Bild. Hochkant öffnet sich dafür der Blick: Wiche die Kamera zurück, stünde der halbe Hof davor.
     const low = LOW, open = lerp(T, Math.max(T, 1.16 / (this.cam.aspect * low)), e), eye = lerp(0.7, 0.72, e), d = lerp(this.away(this.wide), low, e), p = lerp((55 / 180) * Math.PI, Math.asin(0.52 / low), e), q = this.trauma ** 2 * this.shakeScale * (this.reduced ? 0.25 : 1);
-    const fx = lerp(this.focus.x, this.pets.x, e) + this.kx + this.wobble(47, 1) * q * 0.4, fz = lerp(this.focus.z, this.pets.y, e) + this.kz + this.wobble(43, 4) * q * 0.4; this.cam.position.set(fx - Math.sin(this.yaw) * Math.cos(p) * d, Math.sin(p) * d + (eye - 0.7 * (1 - e)) * e + this.wobble(51, 2) * q * 0.35, fz - Math.cos(this.yaw) * Math.cos(p) * d); this.cam.up.set(0, 1, 0); if (near > 0) this.cam.lookAt(this.lean(near, fx, eye, fz, open)); else { this.cam.lookAt(fx, eye, fz); this.lens(open); } this.cam.rotateZ(this.wobble(37, 6) * q * 0.012); this.cam.updateMatrixWorld();
+    const fx = lerp(this.focus.x, this.pets.x, e) + this.kx + this.wobble(47, 1) * q * 0.4, fz = lerp(this.focus.z, this.pets.y, e) + this.kz + this.wobble(43, 4) * q * 0.4; this.cam.position.set(fx - Math.sin(this.yaw) * Math.cos(p) * d, Math.sin(p) * d + (eye - 0.7 * (1 - e)) * e + this.wobble(51, 2) * q * 0.35, fz - Math.cos(this.yaw) * Math.cos(p) * d); this.cam.up.set(0, 1, 0); if (near > 0) this.cam.lookAt(this.lean(near, fx, eye, fz, open)); else if (chat > 0) this.cam.lookAt(this.approach(chat, fx, eye, fz, open)); else { this.cam.lookAt(fx, eye, fz); this.lens(open); } this.cam.rotateZ(this.wobble(37, 6) * q * 0.012); this.cam.updateMatrixWorld();
+  }
+  /** Führt das Gespräch weiter: Weg 0..1 zum Gegenüber, und wohin die Nahaufnahme gerade sieht */
+  private converse(s: GameSession | null, me: Actor | undefined, dt: number): number {
+    const on = !!s && !!me && me.id === s.localId && this.kneel === 0 && this.study === 0 && meet(s, me); if (on && talk.k === 0) this.face.copy(talk.head); else this.face.lerp(talk.head, 1 - Math.exp(-5 * dt));
+    talk.k = clamp(talk.k + (on ? dt / 1.1 : -dt / 0.9) / Math.min(1.45, this.stand0) /* hochkant ist der Weg länger */, 0, 1); const k = (closeUp.talk = ease(talk.k)); if (k <= 0) return 0;
+    closeUp.k = k; closeUp.x = this.face.x; closeUp.z = this.face.z; closeUp.dx = Math.sin(talk.side); closeUp.dz = Math.cos(talk.side); closeUp.guest = talk.actor; return k;
+  }
+  /** Rückt die Kamera um `k` vor das Gegenüber, etwas über dessen Augenhöhe, und gibt den Blickpunkt zurück. Große Gestalten brauchen Abstand, schmale Bilder einen weiteren Blick. */
+  private approach(k: number, x: number, y: number, z: number, open: number): THREE.Vector3 {
+    const { face, from, to } = this, big = Math.max(1, face.y / 1.5), far = TALK.far * big, tan = Math.max(Math.tan((35 / 360) * Math.PI), TALK.half / (this.cam.aspect * TALK.far));
+    from.set(face.x + Math.sin(talk.side) * far, face.y + (TALK.up + talk.rise * 1.4) * big, face.z + Math.cos(talk.side) * far); this.cam.position.lerp(from, k); this.lens(lerp(open, tan, k)); return to.set(x, y, z).lerp(from.set(face.x, face.y - TALK.low * tan * far, face.z), k);
   }
   /** Blickwinkel über seinen halben Tangens */ private lens(t: number) { const fov = (Math.atan(t) * 360) / Math.PI; if (this.cam.fov !== fov) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); } }
   /** Rückt die Kamera um `k` vor das Schild und gibt den Blickpunkt zurück; hochkant wie quer passt das ganze Brett ins Bild, danach auch die beiden davor */

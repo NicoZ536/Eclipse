@@ -15,6 +15,7 @@ Der Gesamtstil bleibt, wie `GRAFIKSTIL.md` ihn festlegt. Neu gebaut wird in dies
 Der 3D-Generator (Tripo) soll Arbeit abnehmen. Charaktere, Items, Objekte und Karten-Bausteine entstehen dort direkt im Stil des Spiels und werden möglichst fertig übernommen, nicht nachgebaut:
 
 - Bei allem außer den Katern bekommt Tripo keine Referenzbilder. Die Modelle entstehen von Grund auf aus einer Textbeschreibung, die den Stil des Spiels vorgibt: vereinfachte Formen, ruhige Farbflächen, Farbsätze aus `GRAFIKSTIL.md`.
+- Erlaubt sind Bilder, die selbst aus dem Spiel stammen (etwa das gerenderte bisherige Item) oder die der Generator selbst erzeugt hat, wenn sie Form und Farbe besser treffen als Text allein. Vorher an einem Stück vergleichen; die Kosten zählen in die feste Obergrenze. Fremde Bilder und Fotos bleiben ausgeschlossen.
 - Auch die Texturen kommen vom Generator: Bei Bewohnern, Gegnern, Bossen, Items und Objekten wird seine Farbgebung übernommen und nicht neu gemalt.
 - Ausnahme Reesa: Nur ihr Kopf richtet sich nach der bestehenden Vorlage der Figur. Körper und Kleidung entstehen wie bei allen anderen frei im Stil des Spiels.
 - Tuschekontur, Schraffur und Licht legt das Spiel automatisch darüber, weil sie sich mit der Kamera ändern. Dafür gibt es einen gemeinsamen Ladeweg für alle Modelle, keine Sonderlösung je Stück.
@@ -129,6 +130,7 @@ Nach dem Umwandeln steht unter der Zeile mit den Dreiecken zum Beispiel:
 | Modell hat keinen Schwanz oder Umhang | `without`: `["tail*"]`, `["cape*"]` |
 | Teil bewegt sich mit dem falschen Knochen | Bereich in `areas` mit `bones` |
 | Proportionen sollen bleiben wie bisher | `skeleton.fit`: `false`, das Modell wird auf die alten Längen gestreckt |
+| Kopf kommt aus dem Bauplan (`keep`), Gesicht verrutscht | `skeleton.ownHead`: `true` |
 | Skelett ganz unbrauchbar | `skeleton.use`: `false` |
 | Käfer, Falter, Krabbe, Vogel, Aal: Skelett anders gebaut als im Spiel | `skeleton.use`: `false` und `parts`, siehe unten |
 
@@ -197,6 +199,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `without` | Knochen, an die nichts gebunden wird; `cape*` meint alle mit diesem Anfang |
 | `drop` | Kästen (zwei Ecken in Metern), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen |
 | `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast |
+| `slim` | `{ "above": 1.1, "depth": 0.76, "wide": 0.2 }`: macht Brust und Kragen flacher, die Arme bleiben |
 | `parts` | Teile einzeln an Spielknochen setzen, siehe „Tiere aus Teilen“ |
 | `flames` | Flammen einer Requisite: `[x, y, z, Größe]`; sie bewegen sich wie bisher |
 | `look` | Heldenaussehen, an dem gemessen wird, z. B. `{ "armorTier": 3 }` |

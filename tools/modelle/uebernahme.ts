@@ -31,7 +31,7 @@ export function takeOver(mesh: Mesh, soup: Soup, s: Settings, t: Template, old: 
   for (let v = 0; v < n; v++) for (let b = 0; b < m; b++) W[v * m + b]! /= sure[v]! || 1;
   dropStrays(W, rig, n); separate(mesh, W, a, rig); soften(mesh, W, m, 2);
   const hipsAt = a.at.get('legL') ?? a.at.get('legR'); const shift = rig.kind !== 'quad' && hipsAt ? followBelow(mesh, W, m, coreCount(rig.kind), { low: hemOf(mesh, a), high: hipsAt[1] }) : null;
-  const fitted = fitTo(rig, figure.quad?.spec, standingOf(figure), a, s.pose?.joints ?? {}, measure(mesh, W, rig, old), s.skeleton?.fit === false);
+  const fitted = fitTo(rig, figure.quad?.spec, standingOf(figure), a, s.pose?.joints ?? {}, measure(mesh, W, rig, old), s.skeleton?.fit === false, !!s.skeleton?.ownHead);
   // Eigene Bindung für alles, was die GLB nicht kennt; an ihrem Rand geht sie weich in die übernommenen Gewichte über
   const free = new Set(rig.names.flatMap((name, i) => (ownBone(name, i) ? [i] : []))), { allowed, asked } = rules(fitted.joints); let own = 0;
   if (bones.some((b) => free.has(b.id)) || sure.some((x) => !x)) {

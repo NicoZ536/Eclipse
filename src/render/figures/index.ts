@@ -6,7 +6,7 @@ import { BOSS_IDS, CLASS_IDS, MIDBOSS_IDS, MINI_BOSS_IDS, type ClassId } from '.
 import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import { thinSteps } from './core/lod';
-import { awaitImported, importedSettled, whenImported } from '../imported';
+import { awaitClose, awaitImported, importedSettled, whenImported } from '../imported';
 import { bakeSteps } from './core/sculpt';
 import { bodyFile, buildImported, filesOfFigure } from './imported';
 import { knownShadow, shadowSteps } from './core/shadow';
@@ -18,6 +18,7 @@ import { twinImage } from './twin';
 import { HERO_MODELS, MODELS } from './models';
 import { figureReady, hasFigure, packFailed, patienceFor } from './packs';
 import type { FigureModel } from './model';
+import { forgetClose, offerClose } from './nearby';
 
 export interface Figure {
   /** Ursprung am Boden, Blick nach +Z. Position/Drehung setzt der Renderer. */ root: THREE.Object3D;
@@ -27,6 +28,8 @@ export interface Figure {
   /** Weltposition eines benannten Knochens; null, wenn das Modell ihn nicht hat */ bone?(name: string, out: THREE.Vector3): THREE.Vector3 | null;
   /** Ruck eines schweren Treffers in Richtung dir (Welt) */ jolt?(dir: number, power?: number): void;
   /** Mehr Licht von vorn und feinere Schraffur (0..1), damit eine Fellzeichnung lesbar bleibt */ soften?(lamp: number, hatch: number): void;
+  /** Wohin sie im Gespräch sieht (Weltwinkel); null = wie sonst */ face?(dir: number | null): void;
+  /** Die Kamera fährt vielleicht gleich heran: feinstes Netz vorbereiten */ prepare?(): void;
   /** Handlung außerhalb des Kampfs: trinken, anlegen, jubeln, aufhelfen */ emote?(act: Act, delay?: number): void;
   /** Merker der Bühne: Nummer des Bildes, in dem die Figur zuletzt gebraucht wurde bzw. das Netz der Gruppe trug */ seenAt?: number; coarseAt?: number; /** … und wen sie darstellt */ who?: string;
   dispose(): void;
@@ -58,7 +61,7 @@ const building = new Map<string, Steps<FigureModel>>();
 function* build(k: string, id: string, look: FigureLook, detail: number): Steps<FigureModel> {
   if (id === 'twin_image') { const m = twinImage(yield* figureModelSteps('cap_twins', look, detail)); cache.set(k, m); return m; } // Hannos Spiegelbilder teilen sich Netz und Schatten mit ihm
   /* Sein Paket ist nicht zu bekommen: Ein Stellvertreter ist besser als ein unsichtbarer Gegner. Er wird nicht behalten. */ if (!figureReady(id)) { yield* waitFor(() => figureReady(id), patienceFor(id)); if (!(id in MODELS)) return yield* figureModelSteps('lost', look, detail); }
-  const files = filesOfFigure(id, look); yield* awaitImported(files); const m = yield* shape(id, look, detail); cache.set(k, m); if (!files.every(importedSettled)) whenImported(files, () => refresh(m, id, look, detail));
+  const files = filesOfFigure(id, look); yield* awaitImported(files); const m = yield* shape(id, look, detail); cache.set(k, m); if (detail < 1 && !m.ghost && !/^(npc_)?cat_/.test(id) /* die Kater tragen schon ihr feinstes Fell */) offerClose(m, () => closeShape(id, look)); if (!files.every(importedSettled)) whenImported(files, () => refresh(m, id, look, detail));
   if (CLASS_IDS.includes(id as ClassId)) trimHeroes(); return m;
 }
 /** Bauplan samt Netzen: aus der Datei des Generators, wenn es eine gibt und sie zur Figur passt, sonst wie bisher */
@@ -67,9 +70,15 @@ function* shape(id: string, look: FigureLook, detail: number): Steps<FigureModel
   if (body) { const kind = kindOf(id), m = yield* buildImported(body, build, detail, NEAR[kind], FAR[kind]); if (m) return m; }
   const m = build(); yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, id, detail, !!look.gear); return m;
 }
+/** Dasselbe Modell für Nahaufnahmen: alles, was der Bauplan kennt, und der feine Körper, wenn es einen gibt */
+function* closeShape(id: string, look: FigureLook): Steps<FigureModel> {
+  const body = bodyFile(id, look); if (!body) return yield* shape(id, look, 1);
+  const plan = HERO_MODELS[id] ?? MODELS[id]!, kind = kindOf(id), fine = yield* awaitClose(body.name);
+  return (yield* buildImported(fine ?? body, () => plan(look, 1), 1, NEAR[kind], FAR[kind])) ?? (yield* shape(id, look, 1));
+}
 /** Am Stück Gebautes wartet auf keine Datei: Kommt sie später, tauscht das Modell seine Netze, und wer es trägt, zieht nach (RiggedFigure.reshape). */
 function refresh(m: FigureModel, id: string, look: FigureLook, detail: number) {
-  const n = finishSteps(shape(id, look, detail)), old = [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry)];
+  forgetClose(m); const n = finishSteps(shape(id, look, detail)), old = [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry)];
   Object.assign(m, { geometry: n.geometry, far: n.far, solid: n.solid, limits: n.limits, rig: n.rig, quad: n.quad, extra: n.extra, life: n.life }); for (const g of old) g?.dispose();
 }
 /** Wie `figureModel`, aber in Schritten von höchstens etwa einer Millisekunde. */
@@ -130,6 +139,8 @@ class Awaited implements Figure {
   tick(dt: number, a?: Partial<Actor>) { if (this.f || figureReady('npc_' + this.id)) (this.f ?? this.come()).tick(dt, a); }
   socket(name: Parameters<Figure['socket']>[0], out: THREE.Vector3) { return this.f ? this.f.socket(name, out) : this.root.getWorldPosition(out); }
   bone(name: string, out: THREE.Vector3) { return this.f?.bone?.(name, out) ?? null; }
+  prepare() { this.f?.prepare?.(); }
+  face(dir: number | null) { this.f?.face?.(dir); }
   dispose() { this.f?.dispose(); }
 }
 function npcNow(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(hasFigure(id) ? id : npcId, null, detail), q); }

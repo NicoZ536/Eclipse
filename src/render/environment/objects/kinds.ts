@@ -4,7 +4,8 @@ import { ICED, THAWED } from '../../../sim/world/gen/canvas';
 import { RARITIES, RARITY_COLOR, REGION_RESOURCE, type ResourceId } from '../../../contracts/ids';
 import type { GameSession } from '../../../contracts/app';
 import type { Interactable, InteractableKind } from '../../../contracts/sim';
-import { clamp, damp, smoothstep } from '../../../core/math';
+import { angleDiff, clamp, damp, smoothstep } from '../../../core/math';
+import { faceFor, gazeFor, talk } from '../../talkcam';
 import { hashString } from '../../../core/rng';
 import { propGeometry, propStages } from '../../props';
 import { stageOnDraw } from '../../geo/stages';
@@ -143,16 +144,18 @@ function floatingSeal(r: Rig): Spec {
   const m = r.solid({ tall: true }), e = new Ease(1.5), w = [-1, 1].map((s, j) => { const g = new THREE.Group(); r.root.add(g); r.part('i_seal_half', j, m, g); return { g, s }; });
   return { tint: r.ctx.theme.glow, ring: 1.3, draw(q, dt, t) { const o = e.to(on(q), dt), k = smoothstep(o), z = Math.max(0.001, 1 - k * k); r.root.visible &&= o < 0.985; for (const { g, s } of w) { g.position.set(s * k * 1.4, 1.62 + Math.sin(t * 1.1) * 0.06 + k * 0.5, 0); g.rotation.z = -s * k * 0.9; g.scale.setScalar(z); } m.k.x = q.state ? 1.8 * (1 - k) : 0.9 + 0.2 * Math.sin(t * 1.8) + q.progress; } };
 }
+/** Der eigene Held steht so nah, dass er gleich sprechen könnte */
+const heroNear = (i: Interactable, s: GameSession): boolean => { const me = s.state.actors.find((a) => a.id === s.localId); return !!me && Math.hypot(me.x - i.x, me.z - i.z) < 5; };
 /** Ansässige: echte Figur, falls vorhanden, sonst verhüllte Gestalt; Händler mit Auslage, Seele schwebend */
 function person(r: Rig, i: Interactable, v: number, id: string): Spec {
   // Gefangene tragen die Kleidung ihres Gewerbes; es steht am Käfig
-  const crew = num(i.data?.n, 0), folk = id === 'woodcutter' ? r.ctx.map.interactables.find((q) => q.kind === 'quest' && q.data.folk)?.data.folk : undefined, fig = (folk ? npcFigure(`${id}_${folk}${crew % 3 || ''}`, r.ctx.q) : null) ?? (crew ? npcFigure(id + (crew % 3), r.ctx.q) : null) ?? npcFigure(id, r.ctx.q), walks = i.data?.n !== undefined, m = r.solid(), act = fig ? idleActor(id) : null, e = new Ease(1.5), body = new THREE.Group(), at = { x: i.x, z: i.z }; let turn = i.data?.caged ? CAM : i.rot; r.root.add(body); if (fig) body.add(fig.root); else r.part('i_figure', v, m, body);
+  const crew = num(i.data?.n, 0), folk = id === 'woodcutter' ? r.ctx.map.interactables.find((q) => q.kind === 'quest' && q.data.folk)?.data.folk : undefined, fig = (folk ? npcFigure(`${id}_${folk}${crew % 3 || ''}`, r.ctx.q) : null) ?? (crew ? npcFigure(id + (crew % 3), r.ctx.q) : null) ?? npcFigure(id, r.ctx.q), walks = i.data?.n !== undefined, m = r.solid(), act = fig ? idleActor(id) : null, e = new Ease(1.5), body = new THREE.Group(), at = { x: i.x, z: i.z }; let turn = i.data?.caged ? CAM : i.rot, /** im Gespräch dem Helden zugewandt */ lean = 0, /** Licht von vorn im Gespräch, damit das Gesicht auch nachts zu lesen ist */ lit = 0; r.root.add(body); if (fig) body.add(fig.root); else r.part('i_figure', v, m, body);
   if (v === 1) { const st = r.part('i_stall', 0, r.solid({ tall: true })); st.position.set(0.25, 0, -1.55); }
   return { tint: v === 2 ? '#7ff5dc' : v === 1 ? '#ffb648' : '#ffe2a8', ring: v === 1 ? 0 : 0.75, usable: (q) => q.state < 2 && !q.data?.pull /* das Zugtier spricht nicht */ && q.data?.g === undefined /* in der Schlange der Unterstadt lädt niemand zum Benutzen ein */, dispose: () => fig?.dispose?.(), draw(q, dt, t, s) {
-    if (fig && act) { act.anim.t += dt; act.x = act.px = q.x; act.z = act.pz = q.z; const look = q.data?.caged ? CAM : q.rot; act.facing = act.pf = look; if (walks) act.mem.folk = q.data?.caged ? 'caged' : q.state === 1 ? 'home' : 'freed'; // danach richtet sich die Haltung (figures/anim/folk.ts)
+    if (fig && act) { act.anim.t += dt; act.x = act.px = q.x; act.z = act.pz = q.z; const meets = s ? faceFor(q, s) : null, rest = q.data?.caged ? CAM : q.rot, look = rest + (lean = damp(lean, meets === null ? 0 : angleDiff(rest, meets), 4, dt)); if (!walks) body.rotation.y = lean; act.facing = act.pf = look; if (walks) act.mem.folk = q.data?.caged ? 'caged' : q.state === 1 ? 'home' : 'freed'; // danach richtet sich die Haltung (figures/anim/folk.ts)
       // Wer mitläuft: Die Figur liest ihr Tempo aus der eigenen Lage. Darum steht sie in Weltkoordinaten, der Rahmen gleicht es aus.
       if (walks) { r.root.rotation.y = 0; r.root.position.y = r.ctx.field.heightAt(q.x, q.z) - 0.02; at.x += (q.x - at.x) * Math.min(1, dt * 12); at.z += (q.z - at.z) * Math.min(1, dt * 12); if (Math.abs(q.x - at.x) + Math.abs(q.z - at.z) > 6) { at.x = q.x; at.z = q.z; } body.position.set(-q.x, 0, -q.z); fig.root.position.set(at.x, 0, at.z); fig.root.rotation.y = turn = turn + Math.atan2(Math.sin(look - turn), Math.cos(look - turn)) * Math.min(1, dt * 9); r.root.visible &&= !(q.state >= 2 && !q.data?.freed); }
-      fig.update(act, dt, s); } else { body.scale.set(1, 1 + Math.sin(t * 1.6 + i.id) * 0.008, 1); body.rotation.z = Math.sin(t * 0.7 + i.id) * 0.015; }
+      if (s && fig.prepare && heroNear(q, s)) fig.prepare(); if (s) fig.face?.(meets === null ? null : gazeFor(q, s)); fig.update(act, dt, s); if (meets !== null) fig.bone?.('head', talk.head); if (lit > 0 || meets !== null) { lit = damp(lit, meets === null ? 0 : 1, 3, dt); if (lit < 0.004) lit = 0; fig.soften?.(0.3 * lit, 1 - 0.3 * lit); } } else { body.scale.set(1, 1 + Math.sin(t * 1.6 + i.id) * 0.008, 1); body.rotation.z = Math.sin(t * 0.7 + i.id) * 0.015; }
     if (v === 2) { const l = e.to(1 - used(q), dt); body.position.y = 0.16 + Math.sin(t * 1.2) * 0.07 + (1 - l) * 1.6; body.scale.setScalar(Math.max(0.001, l)); body.visible = l > 0.03; m.k.x = 1 + (1 - l) + 0.12 * Math.sin(t * 1.9); } } };
 }
 export function createView(ctx: EnvCtx, M: Materials, i: Interactable): View | null {

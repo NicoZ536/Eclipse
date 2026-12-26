@@ -3,7 +3,8 @@
  * Krapproter Reisemantel mit hellem Wollkragen über honigfarbenem Kleid, goldene Sonne am Gürtel und auf dem Rücken, Schlüsselbund an der Hüfte, in der Rechten die Laterne mit dem Splitter.
  */
 import { Euler } from 'three';
-import { bipedRig, body, type V3 } from '../core/rig';
+import type { Capsule } from '../anim/chains';
+import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint } from '../core/sculpt';
 import { boot, cloth, fist, glow, leather, metal, torso } from '../parts/body';
 import { throat } from '../parts/face';
@@ -17,11 +18,12 @@ import { PI, add, box, hoop, lathe, lerp, poised, sleeve, trunk, wrap } from './
 export const REESA_FACE: FineFace = { tone: '#d9af93', deep: '#b0755f', warm: '#dd8f7e', iris: '#766a45', rim: '#30291c', brow: '#412d24', lips: '#c98479', lipLow: '#d8988c', scalp: '#2d211d' };
 /** Haarfarbe mit wärmeren Spitzen */
 export const REESA_HAIR: Paint = { c: '#2d211d', c2: '#6c4a38', raw: true, noise: 0.16, rough: 0.9, ao: false, glow: 0.4 };
-const HAIR: HairShape = { out: 0.05, front: 0.2, back: 0.27, tuck: false };
+/** Der Rumpf und darüber der dicke Kragen, auf dem das Haar liegt */ const CAPS: readonly Capsule[] = [{ a: B.hips, b: B.chest, r: 0.13 }, { a: B.legL, b: B.shinL, r: 0.1 }, { a: B.legR, b: B.shinR, r: 0.1 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }];
+const HAIR: HairShape = { over: true, wavy: 0.013, front: 0.2, back: 0.27, tuck: false };
 
 export const reesa: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.168, hipW: 0.099, spine: 0.12, chest: 0.16, neckH: 0.222, neck: 0.078, shH: 0.165, head: 0.238, armU: 0.265, armL: 0.25, legU: 0.43, legL: 0.425, ankle: 0.085, foot: 0.155 })), h = rig.body.hipH, n = rig.at('neck'), H = rig.body.head;
-  const robe = { y0: h + 0.085, y1: 0.13, r0: [0.118, 0.1] as [number, number], r1: [0.27, 0.27] as [number, number], n: 7, segs: 3 }, rc = skirtChains(rig, robe), locks = hairChains(rig, HAIR); faceBones(rig);
+  const robe = { y0: h + 0.085, y1: 0.13, r0: [0.118, 0.1] as [number, number], r1: [0.27, 0.27] as [number, number], n: 7, segs: 3 }, rc = skirtChains(rig, robe), locks = hairChains(rig, HAIR); faceBones(rig); for (const g of [1, -1]) rig.bone(g > 0 ? 'x_ruffL' : 'x_ruffR', 'chest', [0.1 * g, n[1] - 0.045, -0.005]); rig.bone('x_ruffB', 'chest', [0, n[1] - 0.045, -0.035]); // Mitte des Kragens
   // Laterne pendelt am Griff, der Schlüsselbund an der linken Hüfte
   const grip = rig.at('wpnR'), ring: V3 = [0.142, h + 0.075, 0.1]; rig.bone('x_lamp', 'wpnR', grip); rig.chain('schluessel', 'hips', [ring, add(ring, [0.03, -0.1, 0.02]), add(ring, [0.05, -0.24, 0.03])], { stiff: 0.03, gravity: 12, drag: 2.6, pad: 0.1, radial: [0.8, 0, 0.6] });
   const s = new Sculpt(rig, detail), form = { chest: 0.95, waist: 0.84, depth: 0.94, bust: 0.55, muscle: 0.3 }, core = trunk(s, form);
@@ -38,7 +40,11 @@ export const reesa: Builder = (_l, detail) => {
   s.both(() => { sleeve(s, coat, { to: 0.9, r0: 0.056, r1: 0.05, bell: 0.022, puff: 0.016, cuff: wool, cuffLen: 0.1, cuffR: 0.008, lining: cloth('#4a2320') }); fist(s, skin, { size: 0.82 }); });
   // Wollkragen: liegt breit auf den Schultern, vorn offen, im Nacken hochgestellt
   const shawl = (u: number, v: number): V3 => { const a = lerp(0.52, 2 * PI - 0.52, u), nape = 0.5 - 0.5 * Math.cos(a), k = Math.sin(v * PI * 0.5), top = lerp(0.03, 0.075, nape ** 0.7); return [Math.sin(a) * lerp(0.066, 0.158, v ** 0.8), n[1] + top * (1 - v) + 0.018 * Math.sin(v * PI) - 0.055 * k * v - (1 - nape) * 0.1 * v, Math.cos(a) * lerp(0.07, nape > 0.5 ? 0.128 : 0.135, v ** 0.8) - 0.012]; };
-  s.cloth(shawl, wool, { skin: ['chest', 'shL'], nu: 20, nv: 4, from: [0, n[1] - 0.1, 0], thick: 0.005, inner: 0.8, line: false, crease: 70, wear: 0.02, hatch: 0.9, shade: (u, v) => 1 + 0.12 * Math.sin(u * 44) * v });
+  const ruff = (part: number) => s.cloth((u, v) => shawl(u, v * part), wool, { skin: ['chest', 'shL'], nu: 20, nv: 4, from: [0, n[1] - 0.1, 0], thick: 0.005, inner: 0.8, line: false, crease: 70, wear: 0.02, hatch: 0.9, shade: (u, v) => 1 + 0.12 * Math.sin(u * 44) * v }); ruff(1);
+  s.plug(() => ruff(0.6)); // schließt die Öffnung im Pelz der Modelldatei um den Hals
+  // Futter zwischen Hals und Pelz: Aus der Nähe sähe man sonst durch die Lücke ins Dunkle
+  const lining = (u: number, v: number): V3 => { const a = lerp(0.85, 2 * PI - 0.85, u); return [Math.sin(a) * lerp(0.046, 0.128, v), n[1] + 0.03 - 0.03 * v, Math.cos(a) * lerp(0.046, 0.1, v) - 0.012]; };
+  s.plug(() => s.cloth(lining, { c: '#d2bd94', noise: 0.1, ao: false, glow: 0.3 }, { skin: ['chest', 'neck'], nu: 16, nv: 2, from: [0, n[1] - 0.12, 0], thick: 0.003, line: false, hatch: 0.6 }));
   // Gürtel mit Sonne
   const by = h + 0.105; belt(s, hide, { y: by, r: [0.134, 0.114], h: 0.024 }); const disc: V3 = [0, by, 0.133]; lathe(s, disc, [[0.034, -0.006], [0.036, 0.003], [0.024, 0.008], [0.01, 0.01]], gold, ['hips', 'spine'], { rot: [PI / 2, 0, 0], seg: 12 }); for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI, l = i % 2 ? 0.05 : 0.062; s.horn([[Math.sin(a) * 0.034, by + Math.cos(a) * 0.034, 0.133], [Math.sin(a) * (l + 0.012), by + Math.cos(a) * (l + 0.012), 0.131]], 0.0085, gold, { skin: ['hips', 'spine'], seg: 4, steps: 1, flat: 0.4, noOcc: true, line: false }); }
   // Schlüsselbund: Ring und drei große Schlüssel
@@ -60,7 +66,7 @@ export const reesa: Builder = (_l, detail) => {
   });
   s.tube([[1.5, 1.13], [0.95, 1.08], [0.5, 1.0], [0, 0.95], [-0.5, 1.0], [-0.95, 1.08], [-1.5, 1.13]].map(([a, k]) => core(a!, k!, 0.0145)), 0.0023, fine, { skin: ['chest', 'neck'], seg: 4, steps: 12, noOcc: true, line: false }); s.gem(core(0, 0.915, 0.017), 0.0065, 0.011, fine, { skin: 'chest', seg: 6, noOcc: true, line: false });
   const lamp = rig.id('x_lamp');
-  return { key: 'npc_veyra', geometry: s.finish(), rig, style: 'focus', height: 1.7, tip: [0, 0.17, 0], gait: { sway: 0.95, bob: 0.8, swing: 0.55, swingR: 0.12, stride: 0.85, lift: 0.7 }, opts: { handL: 'up', handR: 'up', toeOut: 0.12, wide: -0.01 }, wind: 1.1,
+  return { key: 'npc_veyra', geometry: s.finish(), rig, capsules: [...CAPS, { a: B.chest, b: rig.id('x_ruffB'), r: 0.128 }, ...['x_ruffL', 'x_ruffR'].map((k) => ({ a: rig.id(k), b: rig.id('x_ruffB'), r: 0.088 }))], style: 'focus', height: 1.7, tip: [0, 0.17, 0], gait: { sway: 0.95, bob: 0.8, swing: 0.55, swingR: 0.12, stride: 0.85, lift: 0.7 }, opts: { handL: 'up', handR: 'up', toeOut: 0.12, wide: -0.01 }, wind: 1.1,
     extra: (c) => { // Laterne hängt lotrecht und schwingt leicht nach; Gesicht lebt
       const { S, t, speed, clip } = c; S.q[lamp]!.setFromEuler(E.set(0.05 * Math.sin(t * 1.7) + 0.3 * speed, 0.3 * Math.sin(t * 0.4), 0.06 * Math.sin(t * 1.3 + 1), 'YXZ'));
       const talk = clip === 'interact', beam = clip === 'victory' ? 1 : 0.36 + 0.64 * wave(t * 0.23) ** 4, say = talk ? Math.max(0, Math.sin(t * 13) * 0.5 + Math.sin(t * 8.3 + 1) * 0.5) * (0.5 + 0.5 * Math.sin(t * 2.1)) : 0, g = wave(t * 0.31 + 0.4) - 0.5;

@@ -8,6 +8,7 @@ import { ViewSize } from '../../core/size';
 
 /** So groß (Bildpunkte) darf eine Rasterzelle erscheinen: im gröberen Netz, das ein feineres ersetzt, und im feinen, bevor das volle nötig wird */
 export const CELL_FAR = 3.4, CELL_NEAR = 5.5;
+/** Für diese Dichte gilt `CELL_NEAR` */ const DENSE = 1.25;
 /** Im Gedränge, jenseits der nächsten Gegner, darf das Raster so viel gröber erscheinen */
 export const CROWDED = 1.5;
 /** Spielraum gegen Hin und Her an der Grenze: Ein Wechsel zum feineren Netz braucht so viel mehr Größe als der zum gröberen */
@@ -20,11 +21,11 @@ export const limitsFor = (near: number, far: number): StageLimits => ({ far: CEL
 /** 0 = voll, 1 = Spielansicht, 2 = fern */
 export type Stage = 0 | 1 | 2;
 /** Vergleichsbilder (dev/figurenwechsel.mjs): alle Figuren in dieser Stufe */ export const fixed: { stage: Stage | null } = { stage: null };
-/** Stufe zur Größe `size` (Bildpunkte je Modellmeter); `cur` ist die bisherige und gewinnt innerhalb des Spielraums. */
-export function pickStage(cur: Stage, size: number, l: StageLimits, crowded = false): Stage {
+/** Stufe zur Größe `size` (Bildpunkte je Modellmeter); `cur` ist die bisherige und gewinnt innerhalb des Spielraums. `dense`: Punkte der Grafikkarte je Bildpunkt; auf dichten Bildschirmen fallen Ecken früher auf, das volle Netz kommt darum eher. */
+export function pickStage(cur: Stage, size: number, l: StageLimits, crowded = false, dense = 1): Stage {
   if (fixed.stage !== null) return fixed.stage;
   const far = l.far * (crowded ? CROWDED : 1); if (size < (cur === 2 ? far * SLACK : far)) return 2;
-  return size > (cur === 0 ? l.full : l.full * SLACK) ? 0 : 1;
+  const full = l.full / Math.max(1, dense / DENSE); return size > (cur === 0 ? full : full * SLACK) ? 0 : 1;
 }
 
 // Kamera des letzten Bildes; jede Figur meldet sie beim Zeichnen, alle lesen sie beim nächsten Bewegen

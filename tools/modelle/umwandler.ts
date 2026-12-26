@@ -64,6 +64,14 @@ function feet(P: ArrayLike<number>, low: number, high: number): [number, number]
 const SKIN_SHADE = 0.35;
 /** Rechnet die Lage des Mundes in Meter um */
 function mouthAt(m: Mouth, P: ArrayLike<number>, low: number, high: number): Mouth { const y = low + (high - low) * m.y; return { ...m, y, x: m.x ?? noseAt(P, y) }; }
+/** Macht den Oberkörper flacher, siehe `Settings.slim` */
+function slim(P: { [i: number]: number; length: number }, o: { above: number; depth: number; wide: number }) {
+  const soft = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < P.length; i += 3) {
+    const share = soft((P[i + 1]! - o.above) / 0.14) * (1 - soft((Math.abs(P[i]!) - o.wide) / 0.08));
+    P[i + 2] = P[i + 2]! * (1 + (o.depth - 1) * share);
+  }
+}
 /** Drückt alles oberhalb von `above` in der Höhe zusammen */
 function squash(list: { [i: number]: number; length: number }, above: number, scale: number) {
   for (let i = 1; i < list.length; i += 3) {
@@ -79,6 +87,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   let soup: Soup = await readGlb(glb); const source = soup.material.length; align(soup.position, s, template, soup.skeleton?.pos);
   if (s.drop) soup = trimmed(soup, s.drop);
   if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash.above, s.squash.scale);
+  if (s.slim) slim(soup.position, s.slim);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);
   const joint = template.figure?.rig.names.indexOf('head') ?? -1, upright = joint >= 0 && template.figure!.rig.names.includes('armL'), faceFrom = upright ? template.figure!.rig.pos[joint * 3 + 1]! : Infinity;

@@ -3,9 +3,12 @@
   "id": "npc_veyra",
   "facing": "+x",
   "height": 1.72,
+  "skeleton": {"ownHead": true},
   "without": ["wpn*", "cape*", "robe*", "haar*", "schluessel*", "x_*"],
   "shape": {"head": {"scale": 1, "tilt": 0}},
   "triangles": [6500, 3400, 1900],
+  "squash": {"above": 1.38, "scale": 0.55},
+  "slim": {"above": 1.12, "depth": 0.74, "wide": 0.17},
   "drop": [[[-0.13, 1.515, -0.12], [0.13, 2, 0.3]], [[-0.1, 1.475, -0.3], [0.1, 2, 0.3]], [[-0.05, 1.42, -0.03], [0.05, 1.5, 0.2]]],
   "areas": [
     {"color": "#cb8b09", "within": 0.08, "box": [[-0.09, 0.98, 0.02], [0.09, 1.16, 0.4]], "paint": "#cfa750", "metal": 0.5},

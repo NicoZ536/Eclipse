@@ -9,7 +9,7 @@ import { B, type Rig } from './core/rig';
 import { FlatMesh, FlatSkeleton } from './core/bonePalette';
 import { shadowGeometry } from './core/shadow';
 import { freeTwin, mixTwin, takeTwin, type Twin } from './core/blend';
-import { pickStage, seeFrom, sizeAt, type Stage } from './core/stages';
+import { figureView, pickStage, seeFrom, sizeAt, type Stage } from './core/stages';
 import { createFigureMaterial, type FigureMaterial } from './core/material';
 import { wearTint } from './core/dye';
 import { tintColor } from './core/sculpt';
@@ -70,6 +70,7 @@ const probes = new Map<boolean, FlatMesh>();
 function probe(ghost: boolean, g: THREE.BufferGeometry, skel: FlatSkeleton, root: THREE.Object3D, bound: THREE.Sphere) {
   let p = probes.get(ghost); if (p) p.geometry = g; else { const m = createFigureMaterial(ghost); m.cut(true); probes.set(ghost, (p = new FlatMesh(g, m.material))); p.visible = false; } p.bindTo(skel, root, bound);
 }
+const AT = new THREE.Vector3();
 const VARIED: ReadonlySet<string> = new Set(['hit', 'stagger', 'stun']), SIDEWAYS = [C.hip, C.hipR + 1, C.hipR + 2, C.spine + 1, C.spine + 2, C.chest + 1, C.chest + 2, C.head + 1, C.head + 2];
 export class RiggedFigure implements Figure {
   readonly root = new THREE.Group(); readonly mesh: THREE.SkinnedMesh; readonly mat: FigureMaterial; S: BoneState;
@@ -122,11 +123,12 @@ export class RiggedFigure implements Figure {
   /** 0..1: weiches Erscheinen und Verschwinden, gesetzt von der Bühne */ presence = 1; /** wurde seit dem letzten Zurücksetzen gezeichnet */ shown = true;
   /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }
   /** Zusatzknochen ohne eigene Kette, dazu jene, an denen ein solcher hängt */ private stiff: number[];
+  /** Der Held ist nah: Gleich kann die Kamera heranfahren */ prepare() { this.model.finer?.(); }
   private stage: Stage = 1;
   /** Netz nach der Größe im Bild; ehe das erste Bild steht, nach dem Abstand */
   private restage(far: number, chief: boolean) {
-    const m = this.model, crowded = !chief && lodNear < FAR && far > lodNear - (this.stage === 2 ? 1 : 0), size = sizeAt(this.root.position, this.root.scale.x);
-    const want = size && m.limits ? pickStage(this.stage, size, m.limits, crowded) : crowded || far > FAR - (this.stage === 2 ? 1 : 0) ? 2 : 1, g = want === 2 ? m.far! : want === 0 ? m.solid! : m.geometry, u = this.mat.u;
+    const m = this.model, crowded = !chief && lodNear < FAR && far > lodNear - (this.stage === 2 ? 1 : 0), size = sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x); /* Ort in der Welt: Bewohner und Kater hängen an einem eigenen Rahmen, ihre Lage darin ist immer null */
+    const want = size && m.limits ? pickStage(this.stage, size, m.limits, crowded, figureView.dense) : crowded || far > FAR - (this.stage === 2 ? 1 : 0) ? 2 : 1, g = want === 2 ? m.far! : want === 0 ? m.close ?? m.solid! : m.geometry, u = this.mat.u; if (want === 0) m.finer?.();
     if (g !== this.mesh.geometry && !m.ghost && this.mesh.visible && this.drawn >= 0 && this.frame - this.drawn <= 2 && u.uDissolve.value === 0 && (this.twin || u.uFade.value >= 1)) { // im Bild: weich hinüber, einer nach dem anderen
       if (this.twin || !(this.twin = takeTwin(this, this.mesh.geometry, this.mesh, this.skel, this.root))) return;
     } this.stage = want; this.mesh.geometry = g;
@@ -243,6 +245,7 @@ export class RiggedFigure implements Figure {
   private eased = 0; /** Haltung eines Verletzten */ private wound: Pose | null = null; private stirs: Stirs;
   /** laufende Geste: Ruhe, Gefecht, Handlung (trinken, anlegen …) oder Gespräch */ private kind: 'calm' | 'alert' | 'act' | 'talk' = 'calm'; private stirAt = 0; private wish: { m: Move; at: number; act: Act } | null = null;
   /** Handlung außerhalb des Kampfs, in `delay` Sekunden; verfällt, wenn die Figur bis dahin nicht dazu kommt */
+  /** Blickrichtung im Gespräch (Welt), null = frei */ face(dir: number | null) { this.gaze = dir; } private gaze: number | null = null;
   soften(lamp: number, hatch: number) { this.mat.u.uLamp.value = lamp; const e = this.mat.material.userData.engrave as { uEngHatch?: THREE.IUniform<number> } | undefined; if (e?.uEngHatch) e.uEngHatch.value = hatch; }
   emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay, act }; }
   /** letzte Handlung */ private doing: Act | undefined;
@@ -278,7 +281,7 @@ export class RiggedFigure implements Figure {
   private aim(a: Actor, dt: number, T: Float32Array, busy: boolean, s: GameSession | null) {
     let yaw = 0; if (!a.dead && !a.downed) { if (a.action && a.action.id !== 'dodge') yaw = angleDiff(this.root.rotation.y, a.action.aim); else if (a.intent && (a.intent.targetId || a.kind === 'player')) { const dx = a.intent.aimX - this.root.position.x, dz = a.intent.aimZ - this.root.position.z; if (dx * dx + dz * dz > 0.25 && (a.intent.aimX || a.intent.aimZ)) yaw = angleDiff(this.root.rotation.y, Math.atan2(dx, dz)); } }
     if (!yaw && !busy && this.calm && s && !a.dead && !a.downed) yaw = this.attend(a, s);
-    if (Math.abs(yaw) > 2.3) yaw = 0; yaw = clamp(yaw, -1.05, 1.05); const y = this.look.step(yaw, 11, 0.85, dt); if (this.quad) { T[C.chest + 1]! += y * 0.4; T[C.head + 1]! += y * 0.3; return; } T[C.head + 1]! += y * (busy ? 0.3 : 0.6); T[C.chest + 1]! += y * 0.22; T[C.spine + 1]! += y * 0.12;
+    if (this.gaze !== null) yaw = angleDiff(a.facing, this.gaze); if (Math.abs(yaw) > 2.3) yaw = 0; yaw = clamp(yaw, -1.05, 1.05); const y = this.look.step(yaw, 11, 0.85, dt); if (this.quad) { T[C.chest + 1]! += y * 0.4; T[C.head + 1]! += y * 0.3; return; } T[C.head + 1]! += y * (busy ? 0.3 : 0.6); T[C.chest + 1]! += y * 0.22; T[C.spine + 1]! += y * 0.12;
   }
   /** Ohne Gefahr: Bewohner sehen den eigenen Helden an, wenn er herantritt, Begleiter und Mitspieler werfen ihm ab und zu einen Blick zu */
   private attend(a: Actor, s: GameSession): number {

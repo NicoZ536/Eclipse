@@ -31,6 +31,16 @@ export function* awaitImported(names: readonly string[]): Steps {
   for (const n of names) importedFile(n);
   yield* waitFor(() => names.every(importedSettled), PATIENCE);
 }
+const closeFiles = new Map<string, Late<ImportedModel>>();
+/** Wartet auf den feinen Körper für Nahaufnahmen; null, wenn er nicht zu bekommen ist */
+export function* awaitClose(name: string): Steps<ImportedModel | null> {
+  let l = closeFiles.get(name);
+  if (!l) closeFiles.set(name, (l = new Late(`Nahmodell ${name}`, async () => (await import('./loader')).loadClose(name))));
+  const file = l;
+  yield* waitFor(() => !!file.fetch() || file.failed, PATIENCE);
+  closeFiles.delete(name); // die Netze stehen danach im Modell, die Datei liegt im Zwischenspeicher des Browsers
+  return file.now;
+}
 /** Meldet sich einmal, sobald alle Dateien da oder gescheitert sind. */
 export function whenImported(names: readonly string[], then: () => void): void {
   const look = () => (names.every(importedSettled) ? then() : void setTimeout(look, POLL));

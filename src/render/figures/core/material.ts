@@ -55,7 +55,7 @@ function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boole
   // Auf Spielgröße tragen wenige breite Linien plus flacher Tonwert die Form; feine Schraffur würde dort flimmern
   const dots = `
 float figDots(vec2 c, float dark) { // Punktraster in Flächenkoordinaten, Größe in Oktaven an die Bildschirmgröße gebunden
-  float lod = log2(max(max(fwidth(c.x), fwidth(c.y)), 1e-6) * uLinePx * (.68 + 1.2 * vSmall)), fl = floor(lod), t = lod - fl, k = 0.;
+  float lod = log2(max(max(fwidth(c.x), fwidth(c.y)), 1e-6) * uLinePx * (.44 + 1.44 * vSmall)), fl = floor(lod), t = lod - fl, k = 0.; // nah feiner, sonst sieht Haut nach Stoppeln aus
   for (int i = 0; i < 2; i++) { float s = exp2(fl + float(i)); vec2 q = c / s; q.x += .5 * floor(q.y); vec2 id = floor(q), j = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5) - .5; float d = length(fract(q) - .5 - j * .35), r = sqrt(clamp(dark, 0., 1.)) * .40, w = fwidth(q.y) * .9 + .02; k += (1. - smoothstep(r - w, r + w, d)) * step(.01, dark) * (i == 0 ? 1. - t : t); }
   return clamp(k, 0., 1.);
 }
@@ -83,7 +83,7 @@ vec3 figPelt(vec3 now) {
   vec3 dark = mix(max((now - pale * w) / (1. - w), uPelt * .8), uPelt, smoothstep(.25, .55, w)), light = mix(pale, clamp((now - uPelt * (1. - w)) / w, 0., 1.), smoothstep(.45, .75, w));
   return mix(dark, light, e);
 }
-float figInk(float tone, float lt) { return vStip > 2.5 ? 0. : vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * .85 - .06) : figLines(lt); } // Fell zeichnen allein die Haare, Punkte sähen dort nach Haut aus
+float figInk(float tone, float lt) { return vStip > 2.5 ? 0. : vStip > .5 ? figDots(vEngPos.xy, (1. - tone) * .85 - .06 - uLamp * .5) : figLines(lt); } // Fell zeichnen allein die Haare, Punkte sähen dort nach Haut aus
 `;
   s.fragmentShader = 'varying float vSmall; varying float vStip;\n' + s.fragmentShader.replace('* uLinePx)', '* uLinePx * (1. + 1.2 * vSmall))')
     .replace('float ink = engHatch(tone) * uHatch * uEngHatch;', 'float ink = mix(figInk(tone, lt), smoothstep(.45, 1., 1. - tone) * .4, vSmall * .9) * uHatch * uEngHatch;')

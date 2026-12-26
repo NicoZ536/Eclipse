@@ -11,6 +11,8 @@ import { Companions, Regions, Summons } from '../sim/registry';
 import { wardenAhead } from '../sim/world/doors/ahead';
 import type { WorldUniforms } from './core/world';
 import { speech, spoken } from './figures/anim/stir';
+import { gazeFor, hear, talk } from './talkcam';
+import { buildClose } from './figures/nearby';
 import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, hasModel, hasNpc, isGuest, lookKey, prewarmFigures, releaseModels, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { Herd } from './figures/core/herd';
@@ -50,6 +52,7 @@ function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m
 interface Ranked { f: Rig; d: number; hero: boolean }
 /** Nach Abstand ordnen, bei Gleichstand bleibt die Reihenfolge. Einfügen genügt für ein paar Dutzend Figuren und legt nichts an. */
 function byDistance(l: Ranked[]) { for (let i = 1; i < l.length; i++) { const e = l[i]!; let k = i - 1; for (; k >= 0 && l[k]!.d > e.d; k--) l[k + 1] = l[k]!; l[k + 1] = e; } }
+/** Nahstufen (figures/nearby.ts): so lange je Bild (ms) im Gehen und im Gespräch, wo sonst nichts drängt */ const CLOSE_WALK = 1.5, CLOSE_TALK = 5;
 /** Vorbauen im Spiel: so lange je Bild (ms) */ const SLICE = 3, /** … und für spätere Gebiete, solange der eigene Held in der Zuflucht stillsteht */ SPARE = 2;
 /** Woran man sieht, dass jemand anders aussehen soll: Kleidung und Farbsatz */ const dressOf = (a: Actor) => `${lookKey(a.look)}|${a.tint ?? 0}`;
 const MATES = () => Companions.all().map((c) => (c.look ? { id: c.id as string, look: c.look } : (c.id as string)));
@@ -66,13 +69,14 @@ export const castOf = (region: RegionId, party: GameSession | null): string[] =>
 export const beyondTunnel = (s: GameSession): string[] => (s.state.interactables?.some((i) => i.kind === 'tunnel') ? tunnelsFrom(s.state.spec.regionId).flatMap((r) => castOf(r, s)) : []);
 /** Alle Figuren der Welt: anlegen, bewegen, entfernen, Trefferstopp der Darstellung und schrittweises Vorladen. */
 export class FigureStage {
-  readonly figs = new Map<number, Figure>(); private stops = new Map<number, number>(); /** laufende Nummer des Bildes, siehe `Figure.seenAt` */ private frame = 1; private queue: Steps | null = null; private uploads: Uploads; private party = false; /** Gruppennetze, auf die schon jemand wartet */ private wanted = new Map<FigureModel, boolean>(); /** `queue` baut für später */ private spare = false; /** … und zwar für dieses Gebiet */ private ahead: RegionId | null = null; private urgent: Steps | null = null; private rank: Ranked[] = []; /** Einträge der Rangliste zum Wiederverwenden */ private ranked: Ranked[] = []; /** Aussehen, mit dem eine Heldenfigur gebaut wurde */ private looks = new Map<number, string>(); /** Mitspieler, für den Bewuchs und Nebel ebenfalls weichen */ private mateId = 0; /** Begleiter dieses Aufbaus sind bereit */ private mates = false; /** Figuren späterer Gebiete sind begonnen */ private drafted = false; /** schon vorgebaute spätere Gebiete */ private scouted = new Set<RegionId>();
+  readonly figs = new Map<number, Figure>(); private /** Akteur, mit dem zuletzt gesprochen wurde */ spoke = 0; private stops = new Map<number, number>(); /** laufende Nummer des Bildes, siehe `Figure.seenAt` */ private frame = 1; private queue: Steps | null = null; private uploads: Uploads; private party = false; /** Gruppennetze, auf die schon jemand wartet */ private wanted = new Map<FigureModel, boolean>(); /** `queue` baut für später */ private spare = false; /** … und zwar für dieses Gebiet */ private ahead: RegionId | null = null; private urgent: Steps | null = null; private rank: Ranked[] = []; /** Einträge der Rangliste zum Wiederverwenden */ private ranked: Ranked[] = []; /** Aussehen, mit dem eine Heldenfigur gebaut wurde */ private looks = new Map<number, string>(); /** Mitspieler, für den Bewuchs und Nebel ebenfalls weichen */ private mateId = 0; /** Begleiter dieses Aufbaus sind bereit */ private mates = false; /** Figuren späterer Gebiete sind begonnen */ private drafted = false; /** schon vorgebaute spätere Gebiete */ private scouted = new Set<RegionId>();
   /** Schatten gleicher Gegner in einem Aufruf */ private herd: Herd;
   /** Andere Spieler in der Zuflucht */ readonly guests: Guests; /** Welt des letzten Bildes */ private last: GameSession | null = null; /** `urgent` baut für Besucher: Darauf wartet niemand */ private easy = false;
   constructor(private scene: THREE.Scene, private u: WorldUniforms, private q: () => QualitySettings, /** Ein Film läuft noch, während die Karte entsteht: Seine Figuren teilen sich die Modelle, darum geht so lange nichts von der Grafikkarte */ private filming: () => boolean = () => false) { const { figs } = this; this.herd = new Herd(function* () { for (const f of figs.values()) yield (f as Rig).shadow; }); this.uploads = new Uploads(scene); this.guests = new Guests(scene, q, { make: (a) => makeFigure(a, q()), coarse: (m) => { const g = groupMesh.get(m); if (!g && m.far) this.wanted.set(m, true); return g ?? m.far; }, drop: (m) => { groupMesh.get(m)?.dispose(); groupMesh.delete(m); this.wanted.delete(m); }, used: () => this.figs.values() }); }
   /** Der Wärter hinter der vereisten Tür ist vorbereitet oder in Arbeit */ private warden = false;
   /** Ereignisse, auf die jemand mit einer Geste antwortet */
   handle(e: SimEvent, s: GameSession) {
+    hear(e, s.localId);
     if (e.type === 'dialog') { if (e.playerId === s.localId && e.dialog.kind === 'talk') speech.until = performance.now() + spoken(e.dialog.text) * 1000; }
     else if (e.type === 'dialogClose') { if (e.playerId === s.localId) speech.until = 0; }
     else if (e.type === 'fx') { if (e.fx !== 'potion') return; for (const a of s.state.actors) if (a.kind === 'player' && hypot(a.x - e.x, a.z - e.z) < 0.6) this.figs.get(a.id)?.emote?.('drink'); }
@@ -183,11 +187,11 @@ export class FigureStage {
     for (const a of actors) {
       let f = figs.get(a.id); if (f && f.who !== a.defId) { this.scene.remove(f.root); f.dispose(); figs.delete(a.id); this.looks.delete(a.id); f = undefined; } if (!f) { if (!first && a.kind === 'player' && a.id !== s.localId && !this.arrived(a)) continue; if (!canBuild(a)) continue; f = this.add(a); } else if (a.kind === 'player') f = this.redress(a, f, a.id === s.localId, s.state.mood.danger); f.seenAt = frame;
       const st = this.stops.get(a.id) ?? 0; if (st > 0) st - dt > 0 ? this.stops.set(a.id, st - dt) : this.stops.delete(a.id);
-      const x = lerp(a.px, a.x, al), z = lerp(a.pz, a.z, al); f.root.position.set(x, a.y, z); f.root.rotation.y = lerpAngle(a.pf, a.facing, al); f.update(a, st > 0 ? dt * 0.06 : dt, s);
+      const x = lerp(a.px, a.x, al), z = lerp(a.pz, a.z, al); f.root.position.set(x, a.y, z); f.root.rotation.y = lerpAngle(a.pf, a.facing, al); f.update(a, st > 0 ? dt * 0.06 : dt, s); if (a.id === talk.actor) { f.bone?.('head', talk.head); f.prepare?.(); f.face?.(gazeFor(a, s)); this.spoke = a.id; } else if (a.id === this.spoke) { f.face?.(null); this.spoke = 0; }
       if (a === view) u.uHero.value.set(x, 0, z); else if (a.id === this.mateId) { mate = true; u.uHero2.value.set(x, 0, z); }
     }
     if (!mate) u.uHero2.value.set(1e4, 0, 1e4); if (figs.size !== actors.length) for (const [id, f] of figs) if (f.seenAt !== frame) { this.scene.remove(f.root); f.dispose(); figs.delete(id); this.stops.delete(id); this.looks.delete(id); }
-    this.thin(s, view); const want = this.guests.sync(s, dt, view); if (want && !this.urgent && !this.arrived(want)) this.easy = true; if (this.uploads.next()) return; const rest = !!view && view.x === view.px && view.z === view.pz; if (this.urgent || this.wanted.size || (this.queue && !this.spare)) return this.run(this.urgent && this.easy ? SPARE : SLICE);
+    buildClose(talk.who ? CLOSE_TALK : CLOSE_WALK); this.thin(s, view); const want = this.guests.sync(s, dt, view); if (want && !this.urgent && !this.arrived(want)) this.easy = true; if (this.uploads.next()) return; const rest = !!view && view.x === view.px && view.z === view.pz; if (this.urgent || this.wanted.size || (this.queue && !this.spare)) return this.run(this.urgent && this.easy ? SPARE : SLICE);
     if (!rest) return; const goal = s.reach?.[0]; if (this.queue && this.ahead && goal && goal !== this.ahead && !this.scouted.has(goal)) { this.scouted.delete(this.ahead); this.queue = null; } // am Portal gewählt: dieses Gebiet zuerst, Angefangenes geht später weiter
     if (this.queue) return this.run(SPARE); this.spare = false; this.ahead = null; if (s.reach) for (const r of s.reach) if (!this.scouted.has(r)) { this.scouted.add(r); this.ahead = r; this.queue = this.forecast(r, this.q()); this.spare = true; break; }
   }

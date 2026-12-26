@@ -11,7 +11,7 @@ import { hairChains, longHair, type HairShape } from '../../figures/parts/longha
 import { REESA_FACE, REESA_HAIR } from '../../figures/models/npcs_reesa';
 import { lidBones, lids } from './kit';
 
-/** kürzer als bei der Erwachsenen, sonst derselbe Schnitt */ const HAIR: HairShape = { front: 0.06, back: 0.13, child: 1 };
+/** kürzer als bei der Erwachsenen, sonst derselbe Schnitt */ const HAIR: HairShape = { front: 0.06, back: 0.13, child: 1, wavy: 0.011 };
 /** Maßstab auf der Bühne: ergibt rund 1,2 m */
 export const GIRL = 0.7;
 export type GirlId = 'veyra' | 'awe' | 'linn';

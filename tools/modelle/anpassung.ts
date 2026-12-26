@@ -37,8 +37,8 @@ export function standingOf(m: FigureModel): Standing | undefined {
   solveQuad(S, P, m.quad); return { turn: S.q.slice(0, Q4.jaw), shift: new Vector3(P[C.hip], P[C.hip + 1], P[C.hip + 2]) };
 }
 
-/** `keep`: Maße des Spiels behalten und das Netz darauf strecken */
-export function fitTo(rig: Rig, spec: QuadSpec | undefined, standing: Standing | undefined, a: Assignment, given: Record<string, Vec3>, m: Measures, keep = false): Fitted {
+/** `keep`: Maße des Spiels behalten und das Netz darauf strecken; `ownHead`: Kopf aus dem Bauplan, alles an ihm bleibt in dessen Größe */
+export function fitTo(rig: Rig, spec: QuadSpec | undefined, standing: Standing | undefined, a: Assignment, given: Record<string, Vec3>, m: Measures, keep = false, ownHead = false): Fitted {
   const n = rig.names.length, core = coreCount(rig.kind), old = rig.names.map((_, i) => v3(rig.pos, i * 3)), id = (name: string) => rig.id(name);
   const posed: (Vector3 | undefined)[] = rig.names.map(() => undefined), rest: Vector3[] = old.map((p) => p.clone()), turn = old.map(() => IDLE), along = old.map(() => new Vector3(0, 1, 0)), stretch = new Float64Array(n).fill(1), size = new Float64Array(n).fill(1), grow = new Float64Array(n).fill(1);
   for (const [name, p] of [...a.at, ...Object.entries(given)]) posed[id(name)] = new Vector3(...p);
@@ -49,7 +49,7 @@ export function fitTo(rig: Rig, spec: QuadSpec | undefined, standing: Standing |
   if (!posed[0]) throw new Error('Skelett ohne Becken');
 
   // Der Kopf misst sich grob, denn alte Köpfe bestehen aus Einzelteilen: Nur ein deutlicher Unterschied zum Rumpf zählt
-  const skull = Math.abs(Math.log(m.head / trunk)) > 0.35 ? m.head : trunk, ratios: Record<string, number> = { Rumpf: trunk, Kopf: skull }, hooves = { fore: 0, hind: 0 }, soles: Record<'fore' | 'hind', number[]> = { fore: [], hind: [] }, tops = {} as Record<'fore' | 'hind', (s: Side) => Vector3>;
+  const skull = ownHead ? 1 : Math.abs(Math.log(m.head / trunk)) > 0.35 ? m.head : trunk, ratios: Record<string, number> = { Rumpf: trunk, Kopf: skull }, hooves = { fore: 0, hind: 0 }, soles: Record<'fore' | 'hind', number[]> = { fore: [], hind: [] }, tops = {} as Record<'fore' | 'hind', (s: Side) => Vector3>;
   if (rig.kind === 'quad') quad(); else biped();
   hang();
   const next = copyOf(rig, rest.flatMap((p) => p.toArray())); if (rig.kind === 'biped') next.body = { ...rig.body, armU: far(rest, 'armL', 'foreL'), armL: far(rest, 'foreL', 'handL'), legU: far(rest, 'legL', 'shinL'), legL: far(rest, 'shinL', 'footL') };

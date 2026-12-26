@@ -9,6 +9,9 @@
 .dialog-veil{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);background:#0b0a1066;padding:max(1.2rem,var(--st)) max(1.2rem,var(--sr)) max(1.2rem,var(--sb)) max(1.2rem,var(--sl))}
 .phone .dialog-veil{padding:max(.4rem,var(--st)) max(.6rem,var(--sr)) max(.5rem,var(--sb)) max(.6rem,var(--sl))}
 .dialog-veil:not(:has(.is-talk)){background:#0b0a10d9}
+/* Die Kamera steht nah vor dem, der spricht: Sein Gesicht bleibt hell */
+#ui.talking .dialog-veil:has(.is-talk){background:none}
+.dialog-veil{transition:background .5s}
 .dialog{min-height:0;min-width:0;max-height:100%;place-self:center;animation:fade-in .18s ease-out both}
 @keyframes fade-in{from{opacity:0}}
 .dialog .unwritten{visibility:hidden}
