@@ -56,9 +56,10 @@ export class TouchButton {
 /** Zielring um die gezogene Taste: zeigt Richtung und Stärke. */
 export class AimRing {
   private knob = h('i.t-aim-knob'); private ray = h('i.t-aim-ray'); readonly el = h('div.t-aim', this.ray, this.knob);
-  show(s: Spot, dx: number, dy: number, reach: number, cancel: boolean) {
-    const d = Math.hypot(dx, dy), k = d > reach ? reach / d : 1; setFlag(this.el, 'on', true); setFlag(this.el, 'cancel', cancel);
-    setVar(this.el, '--r', `${reach.toFixed(0)}px`); setStyle(this.el, 'transform', `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`); setStyle(this.knob, 'transform', `translate(${(dx * k).toFixed(1)}px,${(dy * k).toFixed(1)}px)`);
+  /** `far`: weit hinausgezogen, der Angriff läuft weiter oder lädt */
+  show(x: number, y: number, dx: number, dy: number, reach: number, cancel: boolean, far: boolean) {
+    const d = Math.hypot(dx, dy), k = d > reach ? reach / d : 1; setFlag(this.el, 'on', true); setFlag(this.el, 'cancel', cancel); setFlag(this.el, 'far', far);
+    setVar(this.el, '--r', `${reach.toFixed(0)}px`); setStyle(this.el, 'transform', `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`); setStyle(this.knob, 'transform', `translate(${(dx * k).toFixed(1)}px,${(dy * k).toFixed(1)}px)`);
     setStyle(this.ray, 'transform', `rotate(${Math.atan2(dy, dx).toFixed(3)}rad) scaleX(${(Math.min(d, reach) / Math.max(1, reach)).toFixed(3)})`);
   }
   hide() { setFlag(this.el, 'on', false); }

@@ -29,7 +29,7 @@ async function boot() {
   const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw);
   render.onStir?.((note) => audio.stir?.(note));
   const film = createFilm({ render, audio, root, settings: () => app?.profile.settings ?? null });
-  app = new App(profile, store, render, input, audio, account, undefined, film); render.seats = () => app.seats;
+  app = new App(profile, store, render, input, audio, account, undefined, film); render.seats = () => app.seats; render.aiming = () => input.aiming;
   account.attach({ get profile() { return app.profile; }, useProfile: (p, quiet) => app.useProfile(p, quiet), get idle() { return app.idle; }, flush: () => app.flush(), leave: () => { if (app.session) app.quitToTitle(); }, changed: () => app.emit('account', undefined), toast: (text, tone) => app.emit('toast', { text, tone }) });
   mountUI(root, app, input, render, audio);
   addEventListener('resize', () => render.resize()); addEventListener('orientationchange', () => setTimeout(() => render.resize(), 200));

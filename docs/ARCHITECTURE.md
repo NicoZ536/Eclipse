@@ -52,6 +52,7 @@ Reagieren nur auf `SimEvent` und Zustand. Geführt wird immer von der Simulation
 | `fx/recipes/etappenA.ts`, `etappenB.ts` | Angriffe zu `bossesF`: große Bosse; Hauptleute. Je Fähigkeit `windup` und `active` |
 | `fx/recipes/bossCraft.ts`, `bossScenes.ts` | Bausteine dazu: Schwung, Stoß, Schlag, Lauf, Sprung, Ringe beim Ausholen; Ankunft, Wandlung, Aufprall. Neue Bosse setzen sich hieraus zusammen, kein neuer Boss fällt auf die schwarze Sonne zurück (`tests/bosses.f.test.ts`) |
 | `fx/recipes/etappenFoes.ts` | Übrige Gegner der Etappen: eine Zeile Stoff je Gegner, gezeichnet an der wahren Trefferfläche, höchstens vier Angriffe je Fünftelsekunde |
+| `fx/aim.ts`, `aimShapes.ts` | Zielanzeige des eigenen Helden beim Ziehen am Telefon, an der wahren Trefferfläche. Neue Fähigkeiten ohne `hits` tragen ihre Maße in `aimShapes` ein (`tests/input.zielform.test.ts`) |
 | `dev/effektbogen.mjs`, `effektbogen.py` | Bilderbogen: je Zeile ein Angriff in sechs Augenblicken, auf Wunsch vorher gegen nachher |
 | `fx/recipes/hits.ts`, `casts.ts`, `named.ts`, `status.ts`, `moments.ts` | Treffer, Fähigkeiten, Zustände, besondere Augenblicke |
 | `fx/forms.ts`, `solids.ts`, `bossShapes.ts` | gezeichnete Körper aus festem Vorrat: große Formen, Brocken und Splitter |
