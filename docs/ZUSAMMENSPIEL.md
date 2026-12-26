@@ -15,13 +15,22 @@ Man spielt ganz normal. Zusammenspielen ist kein eigener Modus, sondern jemand k
 - Verbindungsverlust: Der Platz bleibt 180 s.
 
 ## Aufbruch
-Wer in einer Gruppe am Portal aufbricht, nimmt mit, wer zustimmt: Die anderen sehen 20 s lang „Kommst du mit?“, Schweigen heißt nein. Haben alle geantwortet, geht es sofort los. Freigeschaltete Gebiete und Grade zählen beim Aufbrechenden. Auch der Auftrag kommt aus dem Kapitel des Aufbrechenden; verbucht wird er je Spieler nur, wo er ansteht. Frage, Gruppe („Dazukommen“) und Portal („Schon unterwegs“) nennen ihn beim Namen; den Namen kennt nur der Server sicher, er nennt den, der wirklich gespielt wird. Will niemand mit, spielt er allein im Browser weiter wie immer. Wer absagte, kann später dazukommen.
+Wer in einer Gruppe am Portal aufbricht, nimmt mit, wer zustimmt: Die anderen sehen 45 s lang „Kommst du mit?“, Schweigen heißt nein. Haben alle geantwortet, geht es sofort los. Freigeschaltete Gebiete und Grade zählen beim Aufbrechenden. Auch der Auftrag kommt aus dem Kapitel des Aufbrechenden; verbucht wird er je Spieler nur, wo er ansteht. Frage, Gruppe („Dazukommen“) und Portal („Schon unterwegs“) nennen ihn beim Namen; den Namen kennt nur der Server sicher, er nennt den, der wirklich gespielt wird. Will niemand mit, spielt er allein im Browser weiter wie immer. Wer absagte, kann später dazukommen.
 Nach der Mission steht jeder wieder in seiner eigenen Zuflucht, die Gruppe bleibt.
+
+### Wartetafel
+Solange gefragt wird, sehen der Aufbrechende und alle, die zugesagt haben, dieselbe Tafel (`embark.muster`, `src/ui/social/board.ts`): Ziel, Restzeit und je Mitglied Bildnis, Name in seiner Farbe und Stand.
+- **Stände:** bricht auf · überlegt noch · hat ein Fenster offen, ist im Gespräch, sieht einen Film, noch auf Mission · kommt mit · bleibt hier · getrennt. Gefragt wird überall, auch im Film und in einer eigenen Mission; die endet erst nach Rückfrage.
+- **Frist:** 45 s, so lange wie für Gespräche und Segen. Wer gerade ein Gespräch liest, schafft es damit zu antworten, und wer aufbricht, muss sie nicht abwarten.
+- **Knöpfe:** Der Aufbrechende kann „Abbrechen“ oder sofort los: „Jetzt aufbrechen“ mit denen, die zugesagt haben, sonst „Allein aufbrechen“. Wer noch überlegt, erfährt es und kann später dazukommen. Eine Zusage lässt sich mit „Doch hierbleiben“ zurücknehmen.
+- **Getrennt:** Auf jemanden, dessen Leitung eben abriss, wartet der Aufbruch 10 s; kommt er zurück, wird er noch einmal gefragt. Bleibt der Aufbrechende selbst so lange fort oder verlässt er die Gruppe, fällt der Aufbruch aus, und alle erfahren es.
+- **Wer während der Frage in die Gruppe kommt,** wird ebenfalls gefragt.
+- **Laden:** Danach zeigt die Tafel, wer noch lädt, auf dem Ladebild und in der Welt, bis alle da sind, höchstens 60 s. Verschlossene Kämpfe warten auf ihn wie auf jeden anderen (`coming` in `src/net/HostLink.ts`).
 
 ## Gemeinsam weiter
 Zu mehreren beginnt manches erst, wenn alle da sind (`src/sim/world/together.ts`). Allein, auch mit KI-Begleiter, ändert sich nichts.
 - **Was wartet:** verschlossene Kämpfe (Siegel, Arena, Lager eines Hauptmanns, letzter Raum einer Jagd auf benannte Gegner, Kettenglied, selbst gewählte Prüfungen), der Boss, Heimkehr und Gang. Die Gegner erscheinen erst mit dem Beginn; vorher gibt es nichts, was angreift oder sich von außen erledigen ließe.
-- **Wer da ist:** im Raum oder bis 5 m daneben, am Portal bis 9 m. Tote, Gefallene, Getrennte und wer eben erst dazukommt, zählen nicht mit.
+- **Wer da ist:** im Raum oder bis 5 m daneben, am Portal bis 9 m. Tote, Gefallene, Getrennte und wer eben erst dazukommt, zählen nicht mit; wer mit aufgebrochen ist und noch lädt, zählt.
 - **Frist:** 25 s, seit der Erste da ist. Danach geht es los, und Nachzügler werden wie immer geholt. Gehen am Portal alle wieder weg, ist die Heimkehr abgesagt.
 - **Segen und Pflichtgespräche:** Solange jemand wählt, beginnt nichts davon, es springt kein Hinterhalt auf, und schlafende Wachen wachen nur auf, wenn man sie angreift. Höchstens 45 s. Wer wählt, ist geschützt, solange er dabei nichts anderes tut.
 - **Was nie wartet:** Verfolgung eines Hauptmanns und sein Versteck, Geleit, Lotsenfahrt, Dunkle Stunde und der Lauf zum Portal nach dem letzten Siegel. Hinterhalte und Wellen, die ein Auftrag selbst auslöst, ebenso.

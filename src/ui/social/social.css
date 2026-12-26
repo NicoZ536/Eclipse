@@ -114,6 +114,8 @@
 .phone.land .soc-notices{left:50%;right:auto;transform:translateX(-50%);width:min(27rem,54vw);top:calc(var(--st) + 3.6rem)}
 .phone .soc-card{padding:.4rem .4rem .4rem .6rem}
 #ui:not(.in-game) .soc-notices{top:calc(var(--st) + 1rem)}#ui.busy .soc-notices{top:calc(var(--st) + 3.6rem)}
+/* Im Gespräch steht oben das Gesicht des Gegenübers: Die Karte rückt an den Rand */
+#ui.phone.busy:has(.dialog-veil) .soc-notices{top:calc(var(--st) + .3rem)}
 /* Während Film und Ladebild liegen die Hinweise davor: Gefragt wird auch dort, und die Wartetafel zeigt, wer noch lädt */
 .layer-soc.over{z-index:61}#ui .layer-soc.over .soc-notices{top:calc(var(--st) + .4rem);right:auto;left:50%;transform:translateX(-50%)}
 /* ---- Wartetafel des Aufbruchs: Kopf mit Ziel und Frist, darunter je Mitglied Bildnis, Name und Stand in seiner Farbe */
