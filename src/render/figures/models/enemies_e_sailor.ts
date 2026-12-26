@@ -76,13 +76,13 @@ function arms(s: Sculpt) {
     s.blade([{ y: 0.08, w: 0.045, t: 0.018 }, { y: 0.28, w: 0.062, x: 0.006, t: 0.018 }, { y: 0.5, w: 0.08, x: 0.03, t: 0.016 }, { y: 0.6, w: 0.06, x: 0.055, t: 0.013 }, { y: 0.7, w: 0.008, x: 0.1, t: 0.006 }], SEA.iron, SEA.ironL, o);
     s.tube([[0, 0.1, 0], [0.09, 0.07, 0], [0.12, -0.02, 0], [0.07, -0.11, 0], [0, -0.13, 0]], 0.018, SEA.brass, { ...o, seg: 5, steps: 6, flat: 1.8 }); kelp(s, [[0.01, 0.3, 0.02], [-0.07, 0.26, 0.03], [-0.12, 0.12, 0.02], [-0.1, 0.0, 0.03]], 0.03, SEA.kelp, k);
   });
-  foreFrame(s, () => {
+  s.keep(() => foreFrame(s, () => {
     for (let i = 0; i < 4; i++) { const y = -L * (0.2 + i * 0.12); s.loft([[-0.018, 0.058], [0, 0.074], [0.018, 0.058]].map(([d, r]) => ({ p: [0, y + d!, 0.004 * (i % 2)] as V3, r: r! })), SEA.rope, { skin: 'foreL', seg: 8, crease: 60, hatch: 0.9 }); }
     s.loft([{ p: [0, -L * 0.1, 0], r: 0.05 }, { p: [0, -L * 0.7, 0], r: 0.055 }], SEA.fleshD, { skin: 'foreL', seg: 6, caps: 'end' });
     // Enterhaken: Tülle, Schaft, großer Bogen mit Widerhaken, Öse mit Leine
     const y0 = -L * 0.62, o = { skin: 'x_haken', noOcc: true } as const; s.loft([[0.02, 0.05], [0, 0.07], [-0.09, 0.056], [-0.1, 0.03]].map(([y, r]) => ({ p: [0, y0 + y!, 0] as V3, r: r! })), SEA.iron, { ...o, seg: 8, caps: true, crease: 30 });
     s.horn([[0, y0 - 0.06, 0], [-0.005, y0 - 0.22, 0.01], [0, y0 - 0.38, 0.09], [0, y0 - 0.42, 0.25], [0, y0 - 0.3, 0.36], [0, y0 - 0.13, 0.35]], 0.05, SEA.ironL, { ...o, seg: 6, steps: 9, taper: 3.4, tip: 0.2, crease: 40 }); s.horn([[0, y0 - 0.17, 0.37], [0, y0 - 0.26, 0.27], [0, y0 - 0.3, 0.22]], 0.034, SEA.ironL, { ...o, seg: 4, steps: 2 }); s.horn([[0, y0 - 0.1, 0], [0, y0 - 0.26, -0.03], [0, y0 - 0.44, -0.05]], 0.034, SEA.iron, { ...o, seg: 5, steps: 3 });
-  });
+  }));
 }
 /** Kopf hängt schief; Südwester mit langem Nackenschirm, darunter Tang statt Haar; das rechte Auge haben Seepocken geschlossen */
 function headgear(s: Sculpt) {

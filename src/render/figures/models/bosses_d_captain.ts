@@ -71,8 +71,10 @@ export function fleetCaptain(detail: number): FigureModel {
   for (const g of [1, -1]) links(s, [[g * 0.085, n[1] - 0.02, 0.09], core(g * 0.42, 0.95, 0.075), core(g * 0.2, 0.84, 0.085), [0, KEY[1] + 0.01, KEY[2] + 0.02]], s.close ? 7 : 4, 0.013, GOLD, 'chest');
   { const k = 'kette1', z = KEY[2] + 0.034, y0 = KEY[1] - 0.045; hoop(s, [0, y0, z], [0.047, 0.042], 0.0135, GOLD, k, { n: 12, seg: 6 }); hoop(s, [0, y0 + 0.052, z], 0.018, 0.007, GOLD, 'kette0', { n: 8 }); for (const g of [1, -1]) s.ball([g * 0.02, y0 - 0.004, z], [0.012, 0.018, 0.009], GOLD, { skin: k, seg: 6, rows: 4, noOcc: true }); s.tube([[0, y0 - 0.04, z], [0, y0 - 0.21, z]], 0.0125, GOLD, { skin: k, seg: 6, steps: 2, noOcc: true }); lathe(s, [0, y0 - 0.055, z], [[0.012, -0.012], [0.021, 0], [0.012, 0.012]], GOLD, k, { seg: 7 }); for (const [y, w] of [[-0.15, 0.036], [-0.178, 0.05], [-0.206, 0.04]] as const) s.loft([[0, 0.011], [w, 0.011]].map(([x, r]): Ring => ({ p: [x!, y0 + y, z], r: r!, n: 4 })), GOLD, { skin: k, seg: 5, caps: true, noOcc: true, crease: 20 }); }
   // ---- Fernrohr am Gürtel, Scheide links
-  s.at(GURT, [0.95, 0.2, 0], 1, () => spyglass(s, 'x_rohr', 1.05, 0.25)); s.tube([[-0.19, H + 0.05, 0.1], [-0.25, H + 0.02, 0.09], [-0.24, H - 0.05, 0.03]], 0.012, HIDED, { skin: 'hips', seg: 4, steps: 5, noOcc: true }); s.at(WL, [0, 0, 0], 1, () => spyglass(s, 'x_rohrhand', 1.2, 1));
-  s.tube([[0.225, H + 0.05, 0.05], [0.27, H - 0.16, -0.12], [0.29, H - 0.44, -0.31], [0.28, H - 0.66, -0.44]], (t) => 0.03 - 0.008 * t, HIDED, { skin: 'hips', seg: 6, steps: 9, flat: 0.7 }); for (const t of [0.03, 0.97]) s.ball([lerp(0.225, 0.28, t), lerp(H + 0.05, H - 0.66, t), lerp(0.05, -0.44, t)], [0.04, 0.034, 0.03], BRASS, { skin: 'hips', seg: 7, rows: 4 });
+  s.keep(() => {
+    s.at(GURT, [0.95, 0.2, 0], 1, () => spyglass(s, 'x_rohr', 1.05, 0.25)); s.tube([[-0.19, H + 0.05, 0.1], [-0.25, H + 0.02, 0.09], [-0.24, H - 0.05, 0.03]], 0.012, HIDED, { skin: 'hips', seg: 4, steps: 5, noOcc: true }); s.at(WL, [0, 0, 0], 1, () => spyglass(s, 'x_rohrhand', 1.2, 1));
+    s.tube([[0.225, H + 0.05, 0.05], [0.27, H - 0.16, -0.12], [0.29, H - 0.44, -0.31], [0.28, H - 0.66, -0.44]], (t) => 0.03 - 0.008 * t, HIDED, { skin: 'hips', seg: 6, steps: 9, flat: 0.7 }); for (const t of [0.03, 0.97]) s.ball([lerp(0.225, 0.28, t), lerp(H + 0.05, H - 0.66, t), lerp(0.05, -0.44, t)], [0.04, 0.034, 0.03], BRASS, { skin: 'hips', seg: 7, rows: 4 });
+  });
 
   // ---- Kopf: ruhiges, scharf geschnittenes Gesicht unter dem Dreispitz, silbernes Haar
   person(s, FACE); const hair = hairOf('#c9cac2', '#e6e6de'), dim = hairOf('#a5a8a2', '#c9cac2'); hairShell(s, FACE, hair, { line: (a) => lerp(0.8, 0.36, Math.min(1, a / 1.35) ** 1.5) - 0.18 * Math.max(0, a - 1.7), grow: 0.05, n: 11, rib: 0.02, nu: 22, nv: 6 });
@@ -85,11 +87,13 @@ export function fleetCaptain(detail: number): FigureModel {
   s.weapon('R', () => saber(s, 'wpnR'));
 
   // ---- Nebel: fünf Bänder kreisen um den Saum, fünf Schwaden steigen von Schultern und Rücken
-  saum.forEach((_, i) => { const y = 0.07 + 0.09 * i, R = 0.74 - 0.05 * i; for (let j = 0; j < 2; j++) { const a0 = i * 1.35 + j * PI, len = 2.2 - 0.2 * i; mist(s, Array.from({ length: 6 }, (_q, m): V3 => { const a = a0 + (len * m) / 5, r = R * (1 + 0.1 * Math.sin(m * 1.7 + i)); return [Math.sin(a) * r, y + 0.045 * Math.sin(m * 1.3 + i * 2 + j), Math.cos(a) * r]; }), 0.13 - 0.013 * i, 'x_nebel' + i, 4 - (i >> 2), 0.55); } });
-  // Schultern: ein Kragen aus Nebel, dahinter fallen Bänke wie eine Schleppe
-  const arcAt = (a: number, r: number, y: number, z = -0.03): V3 => [Math.sin(a) * r, y, z + Math.cos(a) * r * 0.78], bank = (k: string, a0: number, a1: number, r: number, y: number, w: number, n: number, lift = 0) => mist(s, Array.from({ length: 6 }, (_, m) => { const t = m / 5; return arcAt(lerp(a0, a1, t), r * (1 + 0.06 * Math.sin(m * 2 + y * 9)), y + lift * Math.sin(PI * t)); }), w, k, n, 0.62);
-  bank('x_schwade0', 0.75, 2.7, 0.4, sh + 0.05, 0.13, 3, 0.06); bank('x_schwade1', -0.75, -2.7, 0.4, sh + 0.05, 0.13, 3, 0.06); bank('x_schwade2', 1.5, 3.9, 0.36, sh + 0.17, 0.11, 3, 0.1); bank('x_schwade3', -1.7, -3.7, 0.47, sh - 0.14, 0.16, 4, 0.03);
-  for (const [x, l, r] of [[-0.2, 1.05, 0.15], [0.04, 1.3, 0.18], [0.26, 1.0, 0.14]] as const) mist(s, [[x * 0.7, sh - 0.08, -0.3], [x, sh - 0.12 - l * 0.3, -0.48], [x * 1.4, sh - 0.12 - l * 0.68, -0.6], [x * 1.9, sh - 0.12 - l, -0.95]], r, 'x_schwade4', 3, 0.55);
+  s.keep(() => {
+    saum.forEach((_, i) => { const y = 0.07 + 0.09 * i, R = 0.74 - 0.05 * i; for (let j = 0; j < 2; j++) { const a0 = i * 1.35 + j * PI, len = 2.2 - 0.2 * i; mist(s, Array.from({ length: 6 }, (_q, m): V3 => { const a = a0 + (len * m) / 5, r = R * (1 + 0.1 * Math.sin(m * 1.7 + i)); return [Math.sin(a) * r, y + 0.045 * Math.sin(m * 1.3 + i * 2 + j), Math.cos(a) * r]; }), 0.13 - 0.013 * i, 'x_nebel' + i, 4 - (i >> 2), 0.55); } });
+    // Schultern: ein Kragen aus Nebel, dahinter fallen Bänke wie eine Schleppe
+    const arcAt = (a: number, r: number, y: number, z = -0.03): V3 => [Math.sin(a) * r, y, z + Math.cos(a) * r * 0.78], bank = (k: string, a0: number, a1: number, r: number, y: number, w: number, n: number, lift = 0) => mist(s, Array.from({ length: 6 }, (_, m) => { const t = m / 5; return arcAt(lerp(a0, a1, t), r * (1 + 0.06 * Math.sin(m * 2 + y * 9)), y + lift * Math.sin(PI * t)); }), w, k, n, 0.62);
+    bank('x_schwade0', 0.75, 2.7, 0.4, sh + 0.05, 0.13, 3, 0.06); bank('x_schwade1', -0.75, -2.7, 0.4, sh + 0.05, 0.13, 3, 0.06); bank('x_schwade2', 1.5, 3.9, 0.36, sh + 0.17, 0.11, 3, 0.1); bank('x_schwade3', -1.7, -3.7, 0.47, sh - 0.14, 0.16, 4, 0.03);
+    for (const [x, l, r] of [[-0.2, 1.05, 0.15], [0.04, 1.3, 0.18], [0.26, 1.0, 0.14]] as const) mist(s, [[x * 0.7, sh - 0.08, -0.3], [x, sh - 0.12 - l * 0.3, -0.48], [x * 1.4, sh - 0.12 - l * 0.68, -0.6], [x * 1.9, sh - 0.12 - l, -0.95]], r, 'x_schwade4', 3, 0.55);
+  });
 
   const roll = rollWeapon(), hang = hanging(70, 6), up: V3 = [0, 1, 0], z = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), Y = new THREE.Vector3(0, 1, 0);
   const extra = (c: ExtraCtx) => {

@@ -31,10 +31,12 @@ export function lureFisher(detail: number): FigureModel {
   surface(s, (u, v) => P(u * 2 * PI + PI, lerp(H - 0.12, sh + 0.17, v)), SMOCK, { skin: T, nu: 12, nv: 7, from: [0, H + 0.2, 0], crease: 60, hatch: 0.1, shade: (u) => 0.95 + 0.14 * Math.sin(u * 37) });
   skirt(s, cn, SMOCK, { ...coat, hem: SEA.oilL, hemRows: 2, wear: 0.26, folds: 1.1, foldN: 5, nu: 12, nv: 4, bulge: 0.04 });
   hawser(s, Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * 2 * PI; return [Math.sin(a) * 0.2, H + 0.05 + 0.02 * Math.sin(a), Math.cos(a) * 0.185]; }), 0.024, SEA.rope, ['hips', 'spine'], 10, 5); for (const [a, l] of [[0.9, 0.2], [1.25, 0.24], [-0.7, 0.18]] as const) fish(s, [Math.sin(a) * 0.21, H + 0.02, Math.cos(a) * 0.2], l, 'hips');
-  limbs(s); basket(s, H, sh); pelt(s, sh);
+  limbs(s); s.keep(() => basket(s, H, sh)); pelt(s, sh);
   s.weapon('R', () => rod(s)); // alles hängt an der Waffenhand: Stößt die Rute auf den Boden, hebt sich das Ganze
-  cord(s, ids.map((_, i) => 'x_leine' + i), L0, LG, 0.0075, SEA.cream); lantern(s, A);
-  s.horn([[1.6, 0.86, 0], [1.6, 0.72, 0.01], [1.6, 0.6, 0.05], [1.6, 0.585, 0.14], [1.6, 0.66, 0.19], [1.6, 0.74, 0.17]], 0.024, SEA.ironL, { skin: 'x_haken', seg: 5, steps: 8, taper: 3.4, tip: 0.2, noOcc: true }); s.ball([1.6, 0.85, 0], 0.036, SEA.iron, { skin: 'x_haken', seg: 6, rows: 4, noOcc: true });
+  s.keep(() => {
+    cord(s, ids.map((_, i) => 'x_leine' + i), L0, LG, 0.0075, SEA.cream); lantern(s, A);
+    s.horn([[1.6, 0.86, 0], [1.6, 0.72, 0.01], [1.6, 0.6, 0.05], [1.6, 0.585, 0.14], [1.6, 0.66, 0.19], [1.6, 0.74, 0.17]], 0.024, SEA.ironL, { skin: 'x_haken', seg: 5, steps: 8, taper: 3.4, tip: 0.2, noOcc: true }); s.ball([1.6, 0.85, 0], 0.036, SEA.iron, { skin: 'x_haken', seg: 6, rows: 4, noOcc: true });
+  });
   const line = new Strand(ids, LG, 0.02), z = new THREE.Vector3(), tp = new THREE.Vector3(), e = new THREE.Vector3(), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), D = new THREE.Vector3(0, -1, 0), swing = new WeakMap<object, { x: THREE.Vector3; v: THREE.Vector3 }>(), rest = new THREE.Vector3();
   const extra = (c: ExtraCtx) => {
     const S = c.S, h = hold(c), whip = c.clip === 'attack1' ? c.u : 0, cast = c.act === 'lf_cast' ? c.u : 0, dead = c.clip === 'death';

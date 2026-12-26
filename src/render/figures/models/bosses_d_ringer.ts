@@ -53,14 +53,18 @@ export function fogRinger(detail: number): FigureModel {
   wrap(s, SHAWL, core, { t0: 0.32, t1: 1.02, az: [-1.3, 1.3], grow: 0.03, nu: 12, nv: 5, folds: 1.2, foldN: 5, hatch: 0.8, edge: WOOL, edgeW: 0.05 });
   // ---- Strick um die Hüfte, aufgeschossenes Ende rechts, Handglocke links
   for (const d of [0, 0.034]) rope(s, Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12) * 2 * PI; return [Math.sin(a) * (0.178 + d * 0.2), H + 0.07 - d + 0.02 * Math.sin(a + 1), Math.cos(a) * (0.158 + d * 0.2)]; }), 0.019, ['hips', 'spine'], ROPE, 22);
-  s.at([-0.2, H - 0.09, 0.09], [0, PI / 2 + 0.6, 0.1], 1, () => coil(s, [0.085, 0.13], 0.018, 4, ROPE, 'hips', { depth: 0.1, loose: 0.1 })); s.at(BELT, [0, 0, 0], 1, () => handbell(s, 1.0, 'x_glocke')); s.at(WL, [0, 0, 0], 1, () => handbell(s, 1.35, 'x_handglocke'));
+  s.keep(() => {
+    s.at([-0.2, H - 0.09, 0.09], [0, PI / 2 + 0.6, 0.1], 1, () => coil(s, [0.085, 0.13], 0.018, 4, ROPE, 'hips', { depth: 0.1, loose: 0.1 })); s.at(BELT, [0, 0, 0], 1, () => handbell(s, 1.0, 'x_glocke')); s.at(WL, [0, 0, 0], 1, () => handbell(s, 1.35, 'x_handglocke'));
+  });
 
   // ---- Umhang: am Saum steif und weiß, Kristalle an den Schultern
   const mt = mantleCloth(s, mc, CLOAK, { ...cloak, hem: SALT, hemW: 0.17, edge: SLATED, folds: 1.5, foldN: 5, nu: 26, nv: 10, wear: 0.16 }), sk = mt.skin as (x: number, y: number, z: number, u: number, v: number) => (string | number)[];
   // Salz ist in Zungen den Stoff hinaufgekrochen
   for (let i = 0; i < 9; i++) { const u = 0.05 + i * 0.112, top = 0.5 + 0.16 * noise3(i * 1.7, 2, 5), w = 0.026 + 0.014 * noise3(i, 7, 1); s.patch(mt.fn, [u, 0.78], [[u - w, 0.86], [u - w * 0.7, 0.72], [u - w * 0.45, lerp(top, 0.7, 0.4)], [u + w * 0.1, top], [u + w * 0.4, lerp(top, 0.7, 0.5)], [u + w, 0.76], [u + w * 0.9, 0.86]], SALT, { skin: sk, from: [0, H, 0], lift: 0.013 }); }
   for (const [u, v, k] of [[0.1, 0.8, 0.1], [0.3, 0.82, 0.14], [0.63, 0.8, 0.15], [0.86, 0.8, 0.11]] as const) { const p = mt.fn(u, v), l = Math.hypot(p[0], p[2]); salt(s, p, [p[0] / l, 0.35, p[2] / l], k, (() => { const w = sk(0, 0, 0, u, v); return () => w; })(), 3, u * 20); }
-  for (const [x, z, k, y] of [[0.24, 0.03, 0.15, 0.07], [0.17, -0.1, 0.12, 0.08], [-0.23, -0.02, 0.1, 0.06]] as const) salt(s, [x, sh + y, z], [x * 1.6, 0.9, z], k, 'chest', 4, x * 30);
+  s.keep(() => {
+    for (const [x, z, k, y] of [[0.24, 0.03, 0.15, 0.07], [0.17, -0.1, 0.12, 0.08], [-0.23, -0.02, 0.1, 0.06]] as const) salt(s, [x, sh + y, z], [x * 1.6, 0.9, z], k, 'chest', 4, x * 30);
+  });
   { const n = rig.at('neck'); s.cloth((u, v) => { const a = lerp(0.55, 2 * PI - 0.55, u), b = 0.5 - 0.5 * Math.cos(a), r = lerp(0.105, 0.185, v ** 0.8); return [Math.sin(a) * r * 1.1, n[1] - 0.03 + v * (0.06 + 0.11 * b), 0.02 + Math.cos(a) * r - 0.05 * b * v + 0.012 * Math.sin(a * 9) * v]; }, CLOAK, { skin: ['chest', 'neck'], nu: 18, nv: 3, from: [0, n[1], 0.02], thick: 0.018, hem: SALT, hemW: 0.2, crease: 60, wear: 0.08 }); rope(s, [[-0.17, n[1] - 0.03, 0.11], [-0.05, n[1] - 0.1, 0.17], [0.07, n[1] - 0.1, 0.165], [0.16, n[1] - 0.04, 0.12]], 0.016, 'chest', ROPE, 9); }
 
   // ---- Kopf: scharfes altes Gesicht, langes weißes Haar in Strähnen
@@ -71,9 +75,11 @@ export function fogRinger(detail: number): FigureModel {
 
   // ---- Klöppel und Klang
   s.weapon('R', () => { clapper(s, 'wpnR'); rope(s, [[0, -0.52, 0], [0.1, -0.6, 0.04], [0.16, -0.78, 0.02], [0.13, -0.95, 0.05]], 0.02, 'wpnR', ROPE, 9); });
-  s.at([W[0], W[1], W[2] + CLAPPER], [0, 0, 0], 1, () => { for (let i = 0; i < 3; i++) { const R = 0.36 + i * 0.13; for (let j = 0; j < 3 - (i % 2); j++) { const a0 = j * (i % 2 ? PI : 2.1) + i, len = i % 2 ? 2.3 : 1.55, n = 9; s.tube(Array.from({ length: n }, (_, m): V3 => { const a = a0 + (len * m) / (n - 1); return [Math.sin(a) * R, Math.cos(a) * R, 0.02 * Math.sin(a * 3)]; }), (t) => 0.021 * Math.sin(PI * (0.06 + 0.88 * t)) + 0.002, TONE, { skin: 'x_klang' + i, seg: 5, steps: 10, noOcc: true, line: false }); } } });
-  // ---- Phase 2: Salztürme und auffliegendes Haar
-  for (const [i, list] of [[0, [[0, 0, 0.44, 0.5, 0], [0.09, -0.08, 0.3, 0.9, -0.3], [-0.05, 0.08, 0.27, 0.3, 0.6], [0.1, 0.07, 0.22, 1.1, 0.4]]], [1, [[0, 0, 0.32, -0.6, 0], [-0.08, -0.06, 0.24, -1.1, -0.4], [0.03, 0.08, 0.2, -0.2, 0.7]]], [2, [[0, 0, 0.5, 0.15, -0.55], [0.12, 0.01, 0.36, 0.5, -0.7], [-0.13, 0, 0.4, -0.4, -0.7]]], [3, [[0, 0, 0.32, -0.3, -1.0], [0.14, -0.05, 0.26, 0.2, -1.1]]]] as const) for (const [x, z, l, dx, dz] of list) salt(s, [GROW[i]![0] + x, GROW[i]![1], GROW[i]![2] + z], [dx, 1, dz], l, 'x_salz' + i, 2, i * 5 + l * 20);
+  s.keep(() => {
+    s.at([W[0], W[1], W[2] + CLAPPER], [0, 0, 0], 1, () => { for (let i = 0; i < 3; i++) { const R = 0.36 + i * 0.13; for (let j = 0; j < 3 - (i % 2); j++) { const a0 = j * (i % 2 ? PI : 2.1) + i, len = i % 2 ? 2.3 : 1.55, n = 9; s.tube(Array.from({ length: n }, (_, m): V3 => { const a = a0 + (len * m) / (n - 1); return [Math.sin(a) * R, Math.cos(a) * R, 0.02 * Math.sin(a * 3)]; }), (t) => 0.021 * Math.sin(PI * (0.06 + 0.88 * t)) + 0.002, TONE, { skin: 'x_klang' + i, seg: 5, steps: 10, noOcc: true, line: false }); } } });
+    // ---- Phase 2: Salztürme und auffliegendes Haar
+    for (const [i, list] of [[0, [[0, 0, 0.44, 0.5, 0], [0.09, -0.08, 0.3, 0.9, -0.3], [-0.05, 0.08, 0.27, 0.3, 0.6], [0.1, 0.07, 0.22, 1.1, 0.4]]], [1, [[0, 0, 0.32, -0.6, 0], [-0.08, -0.06, 0.24, -1.1, -0.4], [0.03, 0.08, 0.2, -0.2, 0.7]]], [2, [[0, 0, 0.5, 0.15, -0.55], [0.12, 0.01, 0.36, 0.5, -0.7], [-0.13, 0, 0.4, -0.4, -0.7]]], [3, [[0, 0, 0.32, -0.3, -1.0], [0.14, -0.05, 0.26, 0.2, -1.1]]]] as const) for (const [x, z, l, dx, dz] of list) salt(s, [GROW[i]![0] + x, GROW[i]![1], GROW[i]![2] + z], [dx, 1, dz], l, 'x_salz' + i, 2, i * 5 + l * 20);
+  });
   for (let i = 0; i < 4; i++) { const g = i - 1.5, b: V3 = [g * 0.09, hd[1] + h * 0.8, hd[2] - h * 0.24], pts: V3[] = [b, [g * 0.17, hd[1] + h * 1.12, hd[2] - h * 0.62], [g * 0.24 + 0.05, hd[1] + h * 1.0, hd[2] - h * 1.15], [g * 0.32 + 0.1, hd[1] + h * 1.2, hd[2] - h * 1.55]]; for (const d of [0, 0.04]) s.tube(pts.map(([x, y, z], j): V3 => [x + d * j * 0.6, y - d * j * 0.5, z]), (t) => 0.036 * (0.45 + 0.55 * Math.sin(Math.min(1, t * 1.4) * PI * 0.6)) * (1 - t ** 2.4) + 0.002, d ? dim : hair, { skin: 'x_straehne' + i, seg: 5, steps: 8, flat: 0.5, noOcc: true, hatch: 0.03 }); }
 
   const TOUCH: V3[] = [[0, 0, CLAPPER], [0, -0.21, CLAPPER], [0, 0.21, CLAPPER], [0.21, 0, CLAPPER], [-0.21, 0, CLAPPER], [0, 0, CLAPPER + 0.34]], hang = hanging(70, 4), hang2 = hanging(120, 5), roll = rollWeapon(), p = new THREE.Vector3(), e = new THREE.Euler(), q = new THREE.Quaternion();

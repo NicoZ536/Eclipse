@@ -76,7 +76,9 @@ export function anchorHauler(detail: number): FigureModel {
   for (const [a, y, r, p] of [[PI - 0.35, sh + 0.02, 0.2, SEA.shell], [PI + 0.2, sh - 0.12, 0.15, SEA.mussel]] as const) { const q = P(a, y, 0.0); clam(s, [q[0], q[1] - 0.05, q[2]], [0.9, PI - a, 0.3], r, 'chest', p); } for (const [a, y, r] of [[PI - 0.7, sh - 0.1, 0.07], [PI + 0.4, sh - 0.26, 0.06], [0.9, sh + 0.02, 0.06], [PI + 0.05, sh + 0.12, 0.06]] as const) { const q = P(a, y); barnacle(s, q, [Math.sin(a), 0.7, Math.cos(a)], r, 'chest'); }
   for (const [a, l, p] of [[PI - 0.5, 0.75, SEA.kelp], [PI + 0.35, 0.62, SEA.kelpD], [PI + 0.9, 0.5, SEA.kelp], [1.3, 0.55, SEA.kelpD]] as const) { const q = P(a, sh + 0.08, 0.03), m = P(a, sh - l * 0.4, 0.07), e = P(a, sh - l, 0.12); kelp(s, [q, m, e], 0.07, p, T); }
   s.both((sd) => limbs(s, sd)); barrel(s, sh); head(s); s.weapon('R', () => s.at([0, 0, 0], [0, 1.05, 0], 1, () => anchor(s, 'x_anker')));
-  cord(s, ids.map((_, i) => 'x_kette' + i), L0, GAP, 0.016, SEA.iron); for (let i = 0; i < LINKS; i++) s.at([L0[0], L0[1], L0[2] + i * GAP], [0, 0, i % 2 ? PI / 2 : 0], 1, () => s.tube(Array.from({ length: 7 }, (_, k): V3 => { const a = (k / 6) * 2 * PI; return [Math.sin(a) * 0.055, 0, Math.cos(a) * 0.105]; }), 0.022, i % 2 ? SEA.ironL : SEA.iron, { skin: 'x_kette' + i, seg: 4, steps: 6, caps: false, noOcc: true, crease: 30 }));
+  s.keep(() => {
+    cord(s, ids.map((_, i) => 'x_kette' + i), L0, GAP, 0.016, SEA.iron); for (let i = 0; i < LINKS; i++) s.at([L0[0], L0[1], L0[2] + i * GAP], [0, 0, i % 2 ? PI / 2 : 0], 1, () => s.tube(Array.from({ length: 7 }, (_, k): V3 => { const a = (k / 6) * 2 * PI; return [Math.sin(a) * 0.055, 0, Math.cos(a) * 0.105]; }), 0.022, i % 2 ? SEA.ironL : SEA.iron, { skin: 'x_kette' + i, seg: 4, steps: 6, caps: false, noOcc: true, crease: 30 }));
+  });
   const line = new Strand(ids, GAP, 0.05), z = new THREE.Vector3(), lag = sway(22, 3, 0.2), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
   const extra = (c: ExtraCtx) => {
     const S = c.S, wp = S.p[B.wpnR]!, wl = S.p[B.wpnL]!, Q = line.P, far = anchorOut(c), an = S.p[anker]!; z.set(0, 0, 1).applyQuaternion(S.q[B.wpnR]!);
