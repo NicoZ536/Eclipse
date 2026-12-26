@@ -17,6 +17,7 @@ import { updateDirector, initDirector, scaleEnemy } from './world/director';
 import { rescaleParty } from './world/leave';
 import { isWin } from './world/quiet';
 import { welcomePlayer } from './world/join';
+import { holdTurn } from './world/pathAltar';
 import { updateInteractables } from './world/interactables';
 import { controlPlayers } from './combat/control';
 import { runAI } from './ai';
@@ -172,9 +173,9 @@ export class World {
   /** Jemand kommt mitten in der Mission dazu und erscheint neben `beside`. Ab jetzt gilt alles für die größere Gruppe (world/join). Ob gerade Ruhe ist, prüft der Aufrufer (world/quiet). */
   join(raw: PlayerSetup, beside: number, tint: 0 | 1 | 2 | 3 = 0): Actor { const from = this.players.length, a = this.addPlayer(raw, tint); welcomePlayer(this, a, beside, from); return a; }
   /** Übernimmt geänderte Ausrüstung/Talente eines Spielers, Lebensanteil bleibt erhalten. */
-  updateSetup(playerId: number, raw: PlayerSetup) {
+  updateSetup(playerId: number, raw: PlayerSetup, turn = false) {
     const a = this.actor(playerId); if (!a || a.kind !== 'player' || !raw || typeof raw !== 'object') return;
-    const setup = takeSetup(raw, a.setup!.classId);
+    const setup = takeSetup(raw, a.setup!.classId); if (holdTurn(this, a, setup, turn)) return;
     const frac = a.hp / a.stats.maxHp;
     a.setup = setup; a.look = setup.look; a.level = setup.level; a.name = setup.name; a.defId = setup.classId;
     if (this.state.run.phase === 'hub') a.potions = setup.potions;
@@ -311,7 +312,7 @@ export class World {
   command(playerId: number, c: GameCommand) {
     // Kommt ungeprüft vom Mitspieler, auch noch für eben Gegangene.
     if (!c || typeof c !== 'object' || this.actor(playerId)?.kind !== 'player') return;
-    if (c.cmd === 'setup') this.updateSetup(playerId, c.setup);
+    if (c.cmd === 'setup') this.updateSetup(playerId, c.setup, c.turn === true);
     else if (c.cmd === 'ping') {
       // Nur echte Zahlen, innerhalb der Karte, höchstens alle 0,3 s.
       if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) return;

@@ -22,6 +22,7 @@ import './doors2';
 import './desert';
 import './sea';
 import './buildings';
+import './pathAltar';
 
 /** Zusätzliche, nicht im Vertrag stehende Modelle (Randmauern, Klippen, Interaktionsobjekte …). */
 export const ExtraDefs: Record<string, PropDef> = {};

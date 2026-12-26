@@ -44,13 +44,14 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   ship_rib: 0.7, mast: 0.5, ship_stern: 3, figurehead: 0.8, anchor: 0.8, stilt_hut: 2.6, fish_rack: 0.9, smoke_hut: 1.8, buoy: 0.6, driftwood: 0.7, giant_clam: 0.95, sea_stack: 1.5, bell_tower: 2.4, sail_tent: 1.4,
   /* Land im Morgen; durch Weizen und Beete geht man hindurch */ cloth_line: 1, haystack: 1.1, apple_tree: 0.35, farmhouse: 3.3, garden_bench: 0.7, loom: 1, long_table: 1.3, greenhouse_wall: 1.2, sundial: 0.55, swing: 0.3, beehive: 0.45,
   cellar_door: 1.7, prop_beam: 0.9, bunk: 0.95, candle_wall: 0.8, chalk_wall: 0.9, dug_earth: 0.8,
-  b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_portal: 2.2,
+  path_altar: 1.35, b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_portal: 2.2,
 };
 
 /** Durchgehbares: braucht beim Aufstellen keinen Platz, an Pfeilern und Palisade stößt man trotzdem an (Formen in data/colliders). */
 export const OPENWORK: Partial<Record<PropKind, number>> = { arch: 0.5, arch_broken: 0.5, sun_gate: 0.5, b_training: 0.5 };
 
 const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
+  path_altar: { y: 1.4, color: '#ffd58a', intensity: 9, range: 7, flicker: 0.12 },
   campfire: { y: 1, color: '#ff9446', intensity: 26, range: 13, flicker: 0.35 }, torch: { y: 1.9, color: '#ffa04e', intensity: 13, range: 9, flicker: 0.3 },
   brazier: { y: 1.3, color: '#ff8a3c', intensity: 18, range: 11, flicker: 0.3 }, lantern: { y: 1.7, color: '#ffc46a', intensity: 10, range: 8, flicker: 0.1 },
   candles: { y: 0.6, color: '#ffbf70', intensity: 5, range: 5, flicker: 0.2 }, mushroom_glow: { y: 0.5, color: '#4fd8e8', intensity: 6, range: 6, flicker: 0.05 },

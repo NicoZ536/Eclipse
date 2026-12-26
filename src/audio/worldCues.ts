@@ -12,7 +12,7 @@ export const LOOT_SOUND: Record<Rarity, string> = { common: 'item', uncommon: 'i
 export const USE_SOUND: Record<InteractableKind, string | null> = {
   harbor: null, beat: null, boat: 'lever', landing: null, signal_fire: 'campfire_rest', flotsam: null, convoy: null,
   chest: 'chest', exit_portal: 'portal', lever: 'lever', lore: 'lore_read', sealed_gate: 'lore_read',
-  shrine: null, cursed_shrine: null, blood_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, crank: 'lever', stand_mirror: null, wind_stone: null, sun_cloth: null, sun_shutter: null, chime: null, tunnel: null, ice_door: null, quest: null, hunt_board: null, hunt_track: 'lore_read', hunt_camp: null, hunt_find: 'item', hold_ring: null, chain_bolt: 'lever', /* stumm, bis ihre eigenen Aufnahmen da sind (docs/AUDIO.md) */ cat: null, keepsake: 'lore_read',
+  shrine: null, cursed_shrine: null, blood_altar: null, path_altar: null, lost_soul: null, merchant: null, event: null, resource: null, campfire: null, secret_wall: null, rune_plate: null, npc: null, building: null, breakable: null, firebowl: null, crank: 'lever', stand_mirror: null, wind_stone: null, sun_cloth: null, sun_shutter: null, chime: null, tunnel: null, ice_door: null, quest: null, hunt_board: null, hunt_track: 'lore_read', hunt_camp: null, hunt_find: 'item', hold_ring: null, chain_bolt: 'lever', /* stumm, bis ihre eigenen Aufnahmen da sind (docs/AUDIO.md) */ cat: null, keepsake: 'lore_read',
 };
 /** Truhen nach Stufe; bis 2 die schlichte */ export const chestSound = (tier: number) => (tier >= 4 ? 'chest_t4' : tier === 3 ? 'chest_t3' : 'chest');
 /** So lange nach dem Öffnen fliegt der Inhalt heraus, in s */ export const BURST = 0.25;
@@ -26,7 +26,7 @@ export const WORLD_FX: Record<string, [name: string, db: number, fallback?: stri
   scales_tip: ['scales_tip', 0], dice_win: ['dice', 0, undefined, 1.05], dice_lose: ['dice', 0, undefined, 0.92], wish: ['well_drop', 0], obelisk_right: ['rune_on', 2], obelisk_wrong: ['rune_fail', 0], vigil_done: ['campfire_rest', 2], echo_rest: ['campfire_rest', 0], cleanse: ['campfire_rest', -2, undefined, 1.12],
   oath: ['shrine', -3], steam: ['steam_hiss', -2, 'imp_fire'], bowl_lit: ['campfire_rest', 0], ice_break: ['mirror_break', 0, 'break_object'], howl: ['en_beast_attack', 3, undefined, 0.7], bowl_out: ['steam_hiss', 0, 'imp_fire'],
   // Wüste am Leuchtturm
-  crank_turn: ['gate_portcullis_open', -4, 'lever', 1.15], mirror_turn: ['lever', -3, undefined, 1.25], stone_crack: ['wall_crumble', -7, 'break_object', 1.3], stone_break: ['wall_crumble', 0], oil_flare: ['imp_fire', 5, undefined, 0.8], home_bell: ['wk_knell', -2, 'shrine', 1.12],
+  crank_turn: ['gate_portcullis_open', -4, 'lever', 1.15], mirror_turn: ['lever', -3, undefined, 1.25], stone_crack: ['wall_crumble', -7, 'break_object', 1.3], stone_break: ['wall_crumble', 0], oil_flare: ['imp_fire', 5, undefined, 0.8], path_gather: ['rune_on', 0, 'shrine', 0.8], path_turn: ['soul_release', 2, 'shrine'], home_bell: ['wk_knell', -2, 'shrine', 1.12],
   splash: ['step_water', 9, undefined, 0.75],
 };
 /** Runenplatten: vier Tonhöhen aus einer Datei (Pentatonik), damit man die Folge auch hört */ export const RUNE_RATE = [1, 1.122, 1.335, 1.498];

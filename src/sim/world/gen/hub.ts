@@ -17,7 +17,7 @@ import { enliven, lotBodies, seats, stands } from './hub_life';
 import { floors, land, lanes, nature, pond, tidy } from './hub_land';
 import { makeRoom } from './room';
 import { settle, sink } from './validate';
-import { F, H, NOOKS, Q, SEED, SITES, W, anvilSpot, at, entry, gaze, host, type XZ } from './hub_sites';
+import { F, H, NOOKS, PATHS, Q, SEED, SITES, W, anvilSpot, at, entry, gaze, host, type XZ } from './hub_sites';
 
 export function generateHub(spec: MapSpec): LevelMap {
   const day = !!spec.dawn, life = day ? 5 : clamp(Math.floor(spec.life ?? 0), 0, 4), m = build((b) => clamp(Math.floor(spec.buildings[b] ?? 0), 0, 3), spec.seed, day);
@@ -55,6 +55,8 @@ function place(c: MapCanvas, level: (b: BuildingId) => number) {
     if (s.id === 'smithy') { const p = anvilSpot(s); if (!c.prop('anvil', p.x, p.z, { rot: p.rot, variant: l, onLane: true })) throw new Error('Heimatbasis: kein Platz für den Amboss'); }
     c.thing('npc', h.x, h.z, { rot: gaze(s), radius: 0.7, prompt: `Mit ${s.npcName} sprechen`, roomId, data: { npc: s.npc } });
   });
+  const altar = at(...PATHS); if (!c.prop('path_altar', altar.x, altar.z, { rot: Q, onLane: true })) throw new Error('Heimatbasis: kein Platz für den Altar der vier Wege');
+  c.thing('path_altar', altar.x, altar.z, { rot: Q, radius: 1.5, prompt: 'Altar der vier Wege ansehen', roomId: SITES.findIndex((s) => s.id === 'sanctuary') + 1, data: {} }); c.keep(sdCircle(altar.x, altar.z, 2.6), altar, 4, 2);
   NOOKS.forEach((n, i) => c.thing('lore', F.x + n.pos[0] + n.lore[0], F.z + n.pos[1] + n.lore[1], { prompt: 'Aufzeichnung lesen', radius: 0.5, roomId: SITES.length + 1 + i, data: { region: 'hub' } }));
   // Zerbrechliches, wo es hingehört: Kohlefässer, Warenkisten, Opferkrüge
   const pots: [number, number, string, number][] = [[12.4, -14.8, 'barrel', 2], [13.3, -14.6, 'barrel', 2], [2.2, -14.6, 'crate', 2], [13.4, -8.4, 'crate', 5], [27.6, -1.8, 'barrel', 5], [31.9, -7.4, 'crate', 5], [-8.2, 13.9, 'urn', 4], [-8.7, 13.1, 'urn', 4], [-9.2, -20.8, 'urn', 7], [-8.2, -19.8, 'urn', 7], [-4.9, 22.2, 'barrel', 9], [0.9, 30.5, 'crate', 9], [13.6, 26.7, 'barrel', 6]];
