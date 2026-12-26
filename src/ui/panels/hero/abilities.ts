@@ -47,6 +47,7 @@ export function abilitiesTab(ui: Ui, again: () => void): HeroPage {
     return h('button.ab-card', { type: 'button', style: tint(e.element), class: [at ? 'placed' : '', sel === e.id ? 'sel' : '', e.learned ? '' : 'sealed', active && !fits(active, e) ? 'mute' : active && e.learned ? 'offer' : ''].join(' '), 'data-fk': 'ab-' + e.id, onclick: () => tapEntry(e) }, rune,
       h('span.ab-text', h('b', e.name), h('small', e.learned ? brief(e) : block ?? 'Im Archiv erlernbar')), at ? h('i.ab-at', at === 'ultimate' || at === 'special' ? icon('check') : `${+at + 1}`) : null);
   };
+  /** Noch nicht Gelerntes erst auf Wunsch */ let ahead = false;
   let cdr = 0, sums: ReadonlyMap<string, number> = new Map();
   const brief = (e: Entry) => { const d = e.def; return !d ? ELEMENT_NAME[e.element] : d.slot === 'ultimate' ? 'Lädt sich im Kampf auf' : costText(d) || ELEMENT_NAME[e.element]; };
   const costText = (d: AbilityDef) => { const k = castCost(d, cdr, sums); return [d.cooldown ? `${num1(k.cooldown)} s` : '', k.energy ? `${k.energy} Energie` : ''].filter(Boolean).join(' · '); };
@@ -79,7 +80,8 @@ export function abilitiesTab(ui: Ui, again: () => void): HeroPage {
     return [
       h('section.loadout.scroll', { 'data-keep': 'loadout' }, h('h3', 'Belegung'), h('div.load-slots', SLOTS.map(slotCell), h('button.load-slot.weapon', { type: 'button', class: sel === '@weapon' ? 'active' : '', 'data-fk': 'slot-weapon', 'aria-label': 'Waffe und Angriffskette', onclick: () => { ui.click(); active = null; sel = '@weapon'; again(); } }, h('span.rune', engraved(weapon)), h('span.load-text', h('b', 'Waffe'), h('small', 'Angriffskette'))))),
       h('section.ab-list.scroll', { 'data-keep': 'abilities' }, active ? h('p.pick-hint', icon('hand'), active === 'ultimate' ? 'Wähle deine ultimative Fähigkeit.' : active === 'special' ? 'Wähle einen Gegenstand.' : `Wähle eine Fähigkeit für Platz ${+active + 1}.`) : null,
-        (['ability', 'ultimate', 'special'] as const).map((k) => { const l = list.filter((e) => e.kind === k); return l.length ? [h('h3', KIND[k]), h('div.ab-grid', l.map(entryCard))] : null; })),
+        (['ability', 'ultimate', 'special'] as const).map((k) => { const l = list.filter((e) => e.kind === k); const l2 = l.filter((e) => e.learned || ahead); return l2.length ? [h('h3', KIND[k]), h('div.ab-grid', l2.map(entryCard))] : null; }),
+        list.some((e) => !e.learned) ? h('button.lib-later', { type: 'button', 'aria-expanded': String(ahead), 'data-fk': 'later', onclick: () => { ui.click(); ahead = !ahead; again(); } }, icon('book'), h('span', ahead ? 'Noch nicht Gelerntes ausblenden' : `${list.filter((e) => !e.learned).length} weitere lernst du im Archiv`), icon('next')) : null),
       h('aside.ab-detail', { class: (chosen || sel === '@weapon') && !(ui.portrait && active) ? 'open' : '' }, sel === '@weapon' ? weaponView() : chosen ? detail(chosen) : h('div.detail-empty', h('p.dim', 'Wähle einen Platz und dann die Fähigkeit dafür.'))),
     ];
   };

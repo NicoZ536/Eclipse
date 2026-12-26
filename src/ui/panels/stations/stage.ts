@@ -6,6 +6,7 @@
 import { unfoldBy } from './unfold';
 import type { BuildingId } from '../../../contracts/ids';
 import { buildingInfo } from '../../../meta/actions';
+import { canBuild } from '../../../meta/hub';
 import type { Ui, View } from '../../core/ctx';
 import { h, redraw, setClass, type Child } from '../../core/dom';
 import { initialFocus } from '../../core/focusnav';
@@ -14,7 +15,7 @@ import { frame, iconBtn, tabs } from '../../core/widgets';
 import { icon } from '../../icons/icon';
 import { KEEPER, welcome } from '../buildings/keepers';
 import { lackShort } from '../buildings/lack';
-import { canBuild, purse, works } from '../buildings/shared';
+import { purse, works } from '../buildings/shared';
 import { markTip, tipSeen, type TipId } from '../settings/keep';
 import { arrange, type Choice } from './home';
 import { portrait } from './portrait';

@@ -9,12 +9,13 @@ import { createServer } from 'vite';
 import { audit } from './menu/audit.mjs';
 process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
 
+import { into } from './scenes/util.mjs';
 const [dir, want = 'alle', sizes = 'hoch,quer,pc'] = process.argv.slice(2); if (!dir) { console.error('Aufruf: node src/ui/dev/panels.mjs <zielordner> [auswahl] [größen]'); process.exit(2); } mkdirSync(dir, { recursive: true });
 /** Breite, Höhe, sicherer Bereich links/rechts/oben/unten */
 const SIZES = { hoch: [393, 660, 0, 0, 0, 0], ganz: [393, 852, 0, 0, 59, 34], quer: [852, 393, 59, 59, 0, 21], klein: [375, 553, 0, 0, 0, 0], flach: [667, 320, 0, 0, 0, 0], pc: [1440, 900], lap: [1280, 720], tab: [820, 1180] };
 const env = process.env, open = (n, arg) => (p) => p.evaluate(([a, b]) => { const u = window.__app; u.emit('panel', a); if (b) window.__tab = b; }, [n, arg]);
-const tap = async (p, sel, i = 0) => { const l = p.locator(sel); const n = await l.count(); if (!n) throw new Error('fehlt: ' + sel); await l.nth(Math.min(i, n - 1)).click({ timeout: 4000 }); await p.waitForTimeout(420); };
-const tab = (panel, id) => async (p) => { await open(panel)(p); await p.waitForTimeout(250); await tap(p, `[data-fk="tab-${id}"]`); };
+/** Bilder zeigen den Bereich, nicht die Startseite; die Startseiten heißen `start-<haus>` */ const tap = async (p, sel, i = 0) => { if (!(await p.locator(sel).count()) && (await p.locator('.window.station').count())) await into(p, /tab-(\w+)/.exec(sel)?.[1]); const l = p.locator(sel); const n = await l.count(); if (!n) throw new Error('fehlt: ' + sel); await l.nth(Math.min(i, n - 1)).click({ timeout: 4000 }); await p.waitForTimeout(420); };
+const tab = (panel, id) => async (p) => { await open(panel)(p); await p.waitForTimeout(250); if (await p.locator('.window.station').count()) await into(p, id); else await tap(p, `[data-fk="tab-${id}"]`); };
 const then = (a, ...sel) => async (p) => { await a(p); await p.waitForTimeout(300); for (const s of sel) await tap(p, ...[s].flat()); };
 /** Jagdbrett mit vier geholten Gliedern, einer laufenden Jagd und einem Auftrag */
 const board = async (p) => { await p.evaluate(() => { const s = window.__app.profile.story; s.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown']; for (const f of ['talk_guest_lodge', 'talk_guest_mill', 'talk_guest_bath', 'talk_guest_archive', 'hunt_cap_houndmaster', 'hunt_cap_banner', 'hunt_cap_shield', 'hunt_cap_powder', 'job_gather_bertil']) s.flags[f] = 1; s.board = { hunt: 'cap_drummer', job: 'dry_maera' }; }); await open('board')(p); };
@@ -29,6 +30,7 @@ const harbor = (level, meal) => async (p) => { await p.evaluate(([n, m]) => { co
 /** Reisekarte mit dem Nebelmeer, gewählt */
 const sea = async (p) => { await p.evaluate(() => { const s = window.__app.profile.story; s.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'mistsea']; for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse']) s.bosses[b] = 'wanderer'; }); await open('portal')(p); await p.waitForTimeout(500); await tap(p, '[data-fk="rg-mistsea"]'); };
 const STATES = {
+  ...Object.fromEntries(['smithy', 'market', 'archive', 'sanctuary', 'training'].map((n) => ['start-' + n, open(n)])),
   harbor: harbor(1, 'soup'), 'harbor-neu': harbor(0), 'harbor-voll': harbor(3, 'bread'), 'portal-meer': sea,
   'bag-winter': winter,
   'portal-kette': async (p) => { await p.evaluate(() => { const s = window.__app.profile.story; for (const f of ['links_11', 'talk_jorid_done']) s.flags[f] = 1; s.bosses.frost_nurse = s.bosses.light_keeper = 'wanderer'; }); await north(p); await p.evaluate(() => { window.__app.profile.story.unlockedRegions.push('lightsands', 'skychain'); }); await tap(p, '[aria-label="Schließen"]'); await open('portal')(p); await p.waitForTimeout(500); await tap(p, '[data-fk="rg-skychain"]'); },

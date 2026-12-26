@@ -1,5 +1,5 @@
 /** Stationen und Menüs mit allen acht Etappen: `VITE_ETAPPEN=alle node src/ui/dev/shots.mjs ziel lMap,lBoard ip,hoch66,tab,pc`. MORE=1 prüft dazu Tippflächen, abgeschnittene Schrift und Überlagertes. */
-import { play, sim } from './util.mjs';
+import { play, sim, into } from './util.mjs';
 const press = async (p, sel) => { const l = p.locator(sel).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await l.tap(); else await l.click(); };
 /** Alles erreicht, bis auf `open` = Zahl der offenen Gebiete */
 const late = async ({ open = 99, links = 11, picks = null, goods = 1 } = {}) => {
@@ -12,7 +12,7 @@ const late = async ({ open = 99, links = 11, picks = null, goods = 1 } = {}) => 
 };
 const at = async (p, panel, { o = {}, tab, click = [], cls, wait = 300 } = {}) => {
   await play(p, 'hub', cls ?? 'guardian', 34); await p.evaluate(`(${late})(${JSON.stringify(o)})`); await p.addStyleTag({ content: '.toasts{visibility:hidden}' }); await p.waitForTimeout(700); await p.waitForFunction(() => window.__app.screen !== 'loading' && !window.__app.curtain?.up, null, { timeout: 60000 });
-  await p.evaluate((x) => window.__app.emit('panel', x), panel); await p.waitForTimeout(400); if (tab && await p.locator(`[data-fk="tab-${tab}"]`).count()) await press(p, `[data-fk="tab-${tab}"]`); for (const s of click) { await press(p, s); await p.waitForTimeout(250); } await p.waitForTimeout(wait);
+  await p.evaluate((x) => window.__app.emit('panel', x), panel); await p.waitForTimeout(400); await into(p, tab ?? (click.some((s) => /dish-/.test(s)) ? 'food' : undefined)); for (const s of click) { await press(p, s); await p.waitForTimeout(250); } await p.waitForTimeout(wait);
 };
 const region = (id, more = []) => (p) => at(p, 'portal', { click: [`[data-fk="rg-${id}"]`, ...more] });
 /** Mitten in einem Gebiet, dann die Karte */

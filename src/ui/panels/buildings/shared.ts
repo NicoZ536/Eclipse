@@ -39,8 +39,6 @@ export function actBar(ui: Ui, o: ActOpts): HTMLElement {
 export const pips = (n: number, max: number, cls = '') => h('span.bl-pips', { class: cls, 'aria-label': `${n} von ${max}` }, Array.from({ length: max }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
 
 // ---------------------------------------------------------------- Ausbau
-/** Lässt sich das Gebäude gerade ausbauen? */
-export const canBuild = (p: ProfileSave, id: BuildingId): boolean => { const c = buildingInfo(p, id).cost; return !!c && canAfford(p, c); };
 /** Ausbau: jetzige und nächste Wirkung untereinander, jeder Baustoff mit Vorrat, unten die Handlung. */
 export function works(ui: Ui, id: BuildingId): Child {
   const p = ui.app.profile, b = buildingInfo(p, id), cost = b.cost, points = (t: string) => h('ul', t.replace(/\.$/, '').split(', ').map((x) => h('li', nbsp(x[0]!.toUpperCase() + x.slice(1)))));

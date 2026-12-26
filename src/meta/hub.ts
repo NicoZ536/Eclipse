@@ -9,7 +9,7 @@ import { findTrait, rollTrait, traitPower, traitAmount, traitsOf } from '../data
 import { SETS, type SetDef } from '../data/legendaries';
 import { pace } from '../data/pace';
 import { SANCTUARY, findSanctuary, type SanctuaryDef } from '../data/sanctuary';
-import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
+import { type Cost, activeCharacter, canAfford, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
 import { INVENTORY_CAP, canEquip, rarityCost as tier, regionalFor, sellValue, upgradeStepCost } from './inventory';
 import { elementsOf, wantsOf } from './setup';
 
@@ -37,6 +37,8 @@ export const BUILDING_EFFECT: Record<BuildingId, [string, string, string, string
 const paced = (c: Cost | undefined, i: number): Cost | null => { if (!c) return null; const out: Cost = {}; for (const k in c) { const r = k as ResourceId; out[r] = Math.round(c[r]! * pace().building[r === 'gold' ? 'gold' : 'goods'][i]!); } return out; };
 export const buildingCost = (p: ProfileSave, id: BuildingId): Cost | null => paced(BUILDING_COST[id][p.hub.buildings[id]], p.hub.buildings[id]);
 export const buildingInfo = (p: ProfileSave, id: BuildingId) => { const level = p.hub.buildings[id]; return { id, name: BUILDING_NAME[id], level, max: MAX_BUILDING, cost: buildingCost(p, id), current: BUILDING_EFFECT[id][level]!, next: BUILDING_EFFECT[id][level + 1] ?? null }; };
+/** Lässt sich das Gebäude gerade ausbauen? */
+export const canBuild = (p: ProfileSave, id: BuildingId): boolean => { const c = buildingCost(p, id); return !!c && canAfford(p, c); };
 export const upgradeBuilding = (id: BuildingId): MetaAction => (p, c) => {
   if (!BUILDING_IDS.includes(id)) return fail('Unbekanntes Gebäude'); const cost = buildingCost(p, id); if (!cost) return fail('Vollständig ausgebaut');
   const no = pay(p, cost); if (no) return no; p.hub.buildings[id]++; if (id === 'market') restockMarket(p, c); return done(`${BUILDING_NAME[id]} auf Stufe ${p.hub.buildings[id]} ausgebaut`);

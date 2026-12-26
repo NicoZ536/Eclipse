@@ -44,7 +44,7 @@ export function createHud(ui: Ui): View {
   const boss = new BossBar(ui), titles = new Titles(ui), link = new LinkBar(ui), ping = new PingMark(ui), watch = new Watch(ui), feed = new Feed(ui, ui.phone ? 3 : 5), levelUp = new LevelUp(ui, xp, titles), barks = new Barks(ui), hints = new Hints(ui, () => ui.phone && barks.speaking), fps = h('div.fps.tnum');
   const intro = new BossIntro(), fate = new Fate(ui), space = new Space(), plates = new Plates(ui), seats = new Seats(), near = new NearButton(ui), said = new ChatLog(ui), talk = new TalkKey(ui);
   // Reihenfolge = Vorrang beim Platz: Aktion, Siegelpfeile, Rufe, Namen, Zahlen. Die Ebenen regelt das Stylesheet.
-  const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, new SpeechBubbles(ui, seats), plates, new VisitorNames(ui, seats), new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui), new NewsMarks()];
+  const world: HudPart[] = [new AimArea(ui), new SealMarks(ui), new Reticle(ui), new Prompt(ui), new DownMarks(), new SealArrows(ui), barks, new SpeechBubbles(ui, seats), plates, new VisitorNames(ui, seats), new Numbers(ui, ui.phone ? 24 : 40), new Beacons(ui), new NewsMarks(ui)];
   const still: HudPart[] = [partner, rows, minimap, menu, objective, board, sea, boss, link, ping, watch, titles, feed, intro, fate, levelUp, hints, near, said, talk], parts: HudPart[] = [...world, ...still];
   /** liegt über Anzeige und Tasten, die beim Lesen verschwinden */ let reading: Reading | null = null;
   /** Schwarzblende der ersten Mission */ const night = h('div.nightfall');

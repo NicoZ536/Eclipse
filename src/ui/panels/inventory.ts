@@ -154,7 +154,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
     const free = s.items.filter((i) => !i.locked), all = !!multi && free.length > 0 && free.every((i) => multi!.has(i.uid));
     return h('h3.shelf-head', icon(s.icon), h('span', s.label), h('small', s.items.length),
       multi ? btn(ui, all ? 'Keins' : 'Alle', () => { for (const i of free) if (all) multi!.delete(i.uid); else multi!.add(i.uid); drawBag(); drawDetail(); }, { tone: 'quiet', fk: 'shelf-' + s.id, disabled: !free.length, title: `${s.label}: ${all ? 'keins' : 'alle'} auswählen` })
-        : s.id === 'better' && s.items.some((i) => !gauge(app.profile, hero(), i)?.style) ? btn(ui, 'Alles anlegen', () => void wearBest(), { tone: 'quiet', fk: 'wear-best', sound: false }) : null);
+        : s.id === 'better' && s.items.some((i) => !gauge(app.profile, hero(), i)?.style) ? btn(ui, 'Alles anlegen', () => void wearBest(), { tone: 'primary', fk: 'wear-best', sound: false }) : null);
   };
   const drawBag = () => {
     cells.clear(); const all = runItems(), found = multi ? [] : visible(all), list = visible(), racked = racks(), c = hero(), any = c.inventory.length + all.length > 0; runCount = runKey();
