@@ -37,6 +37,10 @@ describe('Gesprächskamera', () => {
     say(); go(1); expect(rig.cam.position.distanceTo(home)).toBeLessThan(0.01); say('niemand'); go(1); expect(rig.cam.position.distanceTo(home)).toBeLessThan(0.01);
     hear({ type: 'dialog', playerId: p.id + 1, dialog: spec('veyra') }, p.id); expect(talk.who).toBe('niemand'); expect(sim.state.interactables.length).toBeGreaterThan(0);
   });
+  it('findet auch, wer mit geliehener Stimme spricht: Der Name über dem Gespräch zählt zuerst', () => {
+    const { p, i, go } = scene(852, 393); i.data = { ...i.data, npc: 'berta' }; go(1);
+    hear({ type: 'dialog', playerId: p.id, dialog: { ...spec('maera'), speaker: 'Berta' } }, p.id); go(2); expect(talk.with?.id).toBe(i.id); expect(closeUp.talk).toBe(1);
+  });
   it('findet auch Begleiter und blendet aus, wer vor ihnen steht', () => {
     const { p, s, sim, go, say } = scene(1280, 720); const mate = { ...p, id: 77, kind: 'companion', defId: 'c_healer', facing: 0.8, x: p.x + 1.2, z: p.z, px: p.x + 1.2, pz: p.z } as unknown as Actor; sim.state.actors.push(mate); say('c_healer'); go(2);
     expect(talk.actor).toBe(77); expect(closeUp.talk).toBe(1); expect(clearOf(mate)).toBe(1); expect(clearOf({ ...mate, id: 78, x: mate.x + closeUp.dx, z: mate.z + closeUp.dz } as Actor)).toBe(0); expect(s.localId).toBe(p.id);

@@ -16,23 +16,23 @@ export const TALK = { far: 2.3, up: 0.4, low: 0.42, half: 0.5 };
 
 type Partner = Interactable | Actor;
 export const talk = {
-  /** Wer spricht (DialogSpec.who) und in welchem Gespräch; leer = niemand */ who: '', id: '',
+  /** Wer spricht (DialogSpec.who) und in welchem Gespräch; leer = niemand */ who: '', id: '', /** sein Name in Kennungsform: Wer keine eigene Stimme hat, leiht sich eine, und dann steht er unter seinem Namen da (Berta, Greta, Albrecht) */ name: '',
   /** Gegenüber in der Welt */ with: null as Partner | null, /** sein Kopf */ head: new THREE.Vector3(),
   /** Richtung vom Gegenüber zur Kamera, 0 = +z */ side: HOME, /** 0..1: Die Kamera muss höher bleiben, weil ringsum Fels oder Wald steht */ rise: 0,
   /** 0..1: Weg der Kamera */ k: 0, /** Kennung, falls das Gegenüber ein Akteur ist */ actor: 0,
 };
 export function hear(e: SimEvent, me: number) {
-  if (e.type === 'dialog' && e.playerId === me) { talk.who = e.dialog.who ?? ''; talk.id = e.dialog.id; }
+  if (e.type === 'dialog' && e.playerId === me) { talk.who = e.dialog.who ?? ''; talk.id = e.dialog.id; talk.name = (e.dialog.speaker ?? '').split(' ').at(-1)!.toLowerCase(); }
   else if (e.type === 'dialogClose' && e.playerId === me && e.id === talk.id) talk.who = '';
 }
 export const hush = () => { talk.who = ''; talk.with = null; talk.k = talk.actor = 0; };
 
 const isActor = (p: Partner): p is Actor => 'hp' in p;
-const speaks = (i: Interactable) => (i.data.npc ?? (i.kind === 'merchant' ? i.kind : '')) === talk.who;
+const speaks = (i: Interactable, id: string) => !!id && (i.data.npc ?? (i.kind === 'merchant' ? i.kind : '')) === id;
 /** Sucht das Gegenüber und legt beim ersten Mal die Seite fest, von der man es sieht. false = niemand da */
 export function meet(s: GameSession, me: Actor): boolean {
   if (!talk.who || me.dead) return false; const away = (p: { x: number; z: number }) => Math.hypot(p.x - me.x, p.z - me.z); let best: Partner | null = null, near = EAR;
-  for (const i of s.state.interactables) if (speaks(i) && away(i) < near) { near = away(i); best = i; }
+  for (const id of [talk.name, talk.who]) if (!best) for (const i of s.state.interactables) if (speaks(i, id) && away(i) < near) { near = away(i); best = i; }
   if (!best) for (const a of s.state.actors) if ((a.defId === talk.who || a.npc === talk.who) && !a.dead && a.id !== me.id && away(a) < near) { near = away(a); best = a; }
   if (!best) return false;
   // Netzstände ersetzen die Objekte laufend: Dasselbe Gegenüber behält seine Seite

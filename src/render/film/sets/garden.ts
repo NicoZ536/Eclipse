@@ -29,7 +29,7 @@ const ROW: [id: string, x: number, z: number][] = [['npc_brannoc', -4.7, 0.3], [
 const FRIENDS: [id: string, x: number, z: number][] = [['npc_guest_lodge', -3.6, 0.1], ['npc_tarik', -1.9, 0.3], ['npc_swantje', 0, 0], ['npc_frauke', 1.7, 0.25], ['npc_greta', 3.6, 0]];
 /** Plätze der Gruppe dahinter */ const BACK: [number, number][] = [[-0.9, 1.9], [0.9, 2], [2.6, 2.1], [-2.5, 2.1]];
 /** Auf der Bank und daneben im Garten: Gestalt, Platz, Drehung, wie tief sie sitzt, Größe */
-const BENCH: [id: string, x: number, z: number, turn: number, sink: number, size: number][] = [['house_steward', 0.55, -3, 0, 0.62, 1.25], ['frost_nurse', -1.35, -3.1, 0.12, 0.5, 1.1], ['snow_warden', 2.55, -3.3, -0.14, 0.35, 1.15]];
+const BENCH: [id: string, x: number, z: number, turn: number, sink: number, size: number][] = [['npc_albrecht', 0.55, -3, 0, 0.62, 1.25], ['frost_nurse', -1.35, -3.1, 0.12, 0.5, 1.1], ['snow_warden', 2.55, -3.3, -0.14, 0.35, 1.15]];
 
 export class GardenSet extends SetBase {
   private garden = new THREE.Group(); private hill = new THREE.Group(); private row: Puppet[] = []; private friends: Puppet[] = []; private party: Puppet[] = []; private bench: Puppet[] = []; private lamp!: THREE.Mesh; private glad = 0; private greta = 0;
