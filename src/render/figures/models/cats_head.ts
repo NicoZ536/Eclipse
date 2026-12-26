@@ -4,7 +4,7 @@
 import type { Rig, V3 } from '../core/rig';
 import type { Paint, Sculpt } from '../core/sculpt';
 import { shade, surf, type CatBuild, type Tone } from './cats';
-import { faceAt, type CatFrame } from './cats_skin';
+import { EAR, faceAt, halfSkin, type CatFrame } from './cats_skin';
 
 const TAU = Math.PI * 2, lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -17,6 +17,16 @@ export function catHead(rig: Rig, s: Sculpt, b: CatBuild, f: CatFrame, mix: Tone
 
   // Zunge, im geschlossenen Maul unsichtbar
   { const o: V3 = [0, mouth[1]! - 0.0032, mouth[2]! - 0.021]; surf(s, (u, v) => { const a = u * TAU, p = (v - 0.5) * Math.PI, c = Math.cos(p); return [o[0] + Math.sin(a) * c * 0.0082, o[1] + Math.sin(p) * 0.0022, o[2] + Math.cos(a) * c * 0.0145]; }, { nu: d(14), nv: d(8), paint: () => flat('#cc8386'), skin: 'x_tongue', from: o, line: false }); }
+  // Ohrhaare: helle, lange Haare aus der inneren Kante quer über die Muschel
+  if (b.tuft && fine) {
+    const tip = b.mesh.ear[2]!, hue = flat(b.tuft, { ao: false, noise: 0 }), shell = halfSkin(b.mesh), inner: V3[] = []; for (let i = 0; i < shell.n; i++) if (shell.mark[i] === EAR) inner.push([shell.at[i * 3]!, shell.at[i * 3 + 1]!, shell.at[i * 3 + 2]!]);
+    /** nächster Punkt der Muschel, `lift` davor */ const on = (x: number, y: number, lift: number): V3 => { let best = 1, z = root[2]; for (const p of inner) { const q = Math.hypot(p[0] - x, p[1] - y); if (q < best) { best = q; z = p[2]; } } return [x, y, z + lift]; };
+    const low = Math.min(...inner.map((p) => p[1])), HAIRS_EAR = 15;
+    s.later(() => { for (const m of [1, -1]) for (let i = 0; i < HAIRS_EAR; i++) {
+      const t = (i + 1) / HAIRS_EAR, y = lerp(low + 0.001, tip[1]! - 0.011, t), row = inner.filter((p) => Math.abs(p[1] - y) < 0.002).map((p) => p[0]), x0 = Math.min(...row), wide = Math.max(...row) - x0, l = Math.min(0.02, wide) * (0.72 + 0.2 * Math.sin(i * 2.7));
+      s.tube([on(x0 + 0.0018, y, -0.0002), on(x0 + 0.0014 + l * 0.5, y + l * 0.3, 0.0013), on(x0 + l, y + l * 0.44, 0.0008)].map((p) => [m * p[0], p[1], p[2]] as V3), (q) => 0.00016 + 0.00034 * Math.sin(Math.PI * Math.min(1, q * 1.3 + 0.08)) * (1 - q * 0.4), hue, { skin: 'x_ear' + (m > 0 ? 'L' : 'R'), seg: 3, steps: 6, noOcc: true, line: false, caps: false });
+    } });
+  }
   if (b.fangs) for (const m of [1, -1]) { const [x, y, z] = lipAt(0.0066); s.horn([[m * x, y + 0.0016, z - 0.0012], [m * (x + 0.0001), y - 0.0008, z + 0.0002], [m * x, y - 0.0026, z - 0.0004]], 0.00072, WHITE, { skin: 'head', seg: 6, steps: 4, noOcc: true, line: false }); }
 
   // Nasenspiegel als eigenes Teil mit klarem Rand: oben breit, unten spitz, darin zwei Nasenlöcher
@@ -38,7 +48,7 @@ export function catHead(rig: Rig, s: Sculpt, b: CatBuild, f: CatFrame, mix: Tone
     const turn = out - f.eye.verge, cv = Math.cos(turn), sv = Math.sin(turn), spark = (x: number, y: number): V3 => { const z = Math.sqrt(R * R - x * x - y * y) - 0.0002, q = m * x; return [m * (E[0] + q * cv + z * sv), E[1] + y, E[2] - q * sv + z * cv]; };
     s.ball(spark(-0.0019, 0.0034), [0.0013, 0.0014, 0.0003], { ...WHITE, glow: 0.5 }, { skin: 'head', seg: 7, rows: 5, noOcc: true, line: false }); s.ball(spark(0.002, -0.0034), [0.0006, 0.0006, 0.0003], { ...WHITE, glow: 0.3 }, { skin: 'head', seg: 5, rows: 4, noOcc: true, line: false });
     // Lider: Schalen dicht über dem Augapfel; offen verschwinden sie hinter dem Lidrand der Haut
-    const RL = R * 1.035, lid = (up: 1 | -1, bn: string) => surf(s, (u, v) => { const a = (u - 0.5) * Math.PI * 1.04, p = v * Math.PI * 0.55; return at(Math.sin(a) * Math.cos(p) * RL, up * Math.sin(p) * RL, Math.cos(a) * Math.cos(p) * RL); }, { nu: d(18), nv: d(8), paint: (p) => mix(b.coat(p[0], p[1] + up * 0.004, p[2])), skin: bn, from: at(0, 0, 0), line: false, noOcc: true });
+    const RL = R * 1.048, lid = (up: 1 | -1, bn: string) => surf(s, (u, v) => { const a = (u - 0.5) * Math.PI * 1.04, p = v * Math.PI * 0.55; return at(Math.sin(a) * Math.cos(p) * RL, up * Math.sin(p) * RL, Math.cos(a) * Math.cos(p) * RL); }, { nu: d(18), nv: d(8), paint: (p) => mix(b.coat(p[0], p[1] + up * 0.004, p[2])), skin: bn, from: at(0, 0, 0), line: false, noOcc: true });
     lid(1, 'x_lid' + S); lid(-1, 'x_low' + S); s.tube([-1, -0.5, 0, 0.5, 1].map((e) => at(Math.sin(e * 1.4) * RL, 0.0002, Math.cos(e * 1.4) * RL)), 0.0005, DARK, { skin: 'x_lid' + S, seg: 4, steps: 10, noOcc: true, line: false }); // Wimpernrand: bei geschlossenem Auge ein Bogen
 
     // Schnurrhaare und Brauen: lange weiße Borsten im weichen Bogen von der Haut weg

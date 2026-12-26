@@ -15,13 +15,13 @@ import { GIZMO_POSES, KUSCHEL_POSES, type Row } from './cats_rows';
 import { drawHide, EAR, frameOf, GUM, LID, MOUTH, TAIL, type CatFrame, type CatMesh, type SkinPoint } from './cats_skin';
 
 export interface CatBuild {
-  key: string; mesh: CatMesh; poses: Record<CatPose, Row>; coat: Coat; /** so stark schimmert rosa Haut durchs weiße Fell, 0..1 */ flush?: Coat; /** Fell, weißes Fell, Ohrinneres, Lidrand, Ballen, Iris */ fur: string; white: string; ear: string; rim: string; sole: string; iris: string;
+  key: string; mesh: CatMesh; poses: Record<CatPose, Row>; coat: Coat; /** so stark schimmert rosa Haut durchs weiße Fell, 0..1 */ flush?: Coat; /** Farbe heller Haare in der Ohrmuschel */ tuft?: string; /** Fell, weißes Fell, Ohrinneres, Lidrand, Ballen, Iris */ fur: string; white: string; ear: string; rim: string; sole: string; iris: string;
   /** Nasenspiegel: Farbe, Mitte (y, z) und halbe Ausdehnung */ nose: { c: string; y: number; z: number; r: V3; /** eigenes Teil statt gemalter Fläche: Oberkante, Höhe, halbe Breite, m */ leather?: { top: number; h: number; w: number } }; /** Pupille: halbe Breite und Höhe, m */ pupil: readonly [number, number]; /** so weit stehen die Pupillen geradeaus nach außen, rad */ splay: number; fangs: boolean;
   /** Zusätzliche Breite des Leibs gegen einen schlanken Kater, m */ full: number; /** 1 = schwerer Leib, der mehr nachfedert */ heavy: number; size: number; /** wie stark die Form im Fell hell und dunkel absetzt */ relief: number;
 }
 export const BUILD: Record<'kuschel' | 'gizmo', CatBuild> = {
   kuschel: { key: 'npc_cat_kuschel', mesh: KUSCHEL_MESH, poses: KUSCHEL_POSES, coat: kuschelCoat, fur: '#292930', white: '#e6ecf8', ear: '#51484a', rim: '#17131c', sole: '#4c4046', iris: '#bfc88c', nose: { c: '#2b2b31', y: 0.3105, z: 0.262, r: [0.0095, 0.0062, 0.012] }, pupil: [0.0036, 0.0074], splay: 0.2, fangs: true, full: 0, heavy: 0, size: 2.05, relief: 0.45 },
-  gizmo: { key: 'npc_cat_gizmo', mesh: GIZMO_MESH, poses: GIZMO_POSES, coat: gizmoCoat, flush: gizmoFlush, fur: '#5b5b63', white: '#e6ecf8', ear: '#9c8a90', rim: '#17151b', sole: '#dba39a', iris: '#9fb59d', nose: { c: '#cb9aa3', y: 0.2722, z: 0.253, r: [0.0098, 0.0062, 0.012], leather: { top: 0.277, h: 0.0118, w: 0.0092 } }, pupil: [0.0036, 0.0074], splay: 0.2, fangs: false, full: 0, heavy: 1, size: 1.75, relief: 0.4 },
+  gizmo: { key: 'npc_cat_gizmo', mesh: GIZMO_MESH, poses: GIZMO_POSES, coat: gizmoCoat, flush: gizmoFlush, fur: '#5b5b63', white: '#e6ecf8', ear: '#6d666c', tuft: '#958f98', rim: '#17151b', sole: '#dba39a', iris: '#a9bd9c', nose: { c: '#dba6a8', y: 0.2687, z: 0.253, r: [0.0098, 0.0062, 0.012], leather: { top: 0.2734, h: 0.0104, w: 0.0074 } }, pupil: [0.0047, 0.0076], splay: 0.2, fangs: false, full: 0, heavy: 1, size: 1.75, relief: 0.4 },
 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t, clamp01 = (x: number) => Math.min(1, Math.max(0, x)), smooth = (x: number) => { const t = clamp01(x); return t * t * (3 - 2 * t); };
 export const shade = (c: string, f: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
@@ -60,7 +60,7 @@ function skeleton(C: CatFrame): Rig {
 }
 
 function cat(b: CatBuild, detail: number): FigureModel {
-  const C = frameOf(b.mesh, b.poses, b.splay), rig = skeleton(C), s = new Sculpt(rig, detail), fine = detail > 0.85, d = (n: number, min = 6) => Math.max(min, Math.round(n * (fine ? 1 : 0.62))), mix = tones(b.fur, b.white, b.relief), blush = b.flush ? [0.2, 0.4, 0.6, 0.8, 1].map((q) => tones(b.fur, blend(b.white, '#e3a6a6', q * 0.75), b.relief)) : [], flat = (c: string, o: Partial<Paint> = {}): Paint => ({ c, raw: true, noise: 0.04, ...o });
+  const C = frameOf(b.mesh, b.poses, b.splay), rig = skeleton(C), s = new Sculpt(rig, detail), fine = detail > 0.85, d = (n: number, min = 6) => Math.max(min, Math.round(n * (fine ? 1 : 0.62))), mix = tones(b.fur, b.white, b.relief), blush = b.flush ? [0.2, 0.4, 0.6, 0.8, 1].map((q) => tones(b.fur, blend(b.white, '#e3a6a6', q * 0.52), b.relief)) : [], flat = (c: string, o: Partial<Paint> = {}): Paint => ({ c, raw: true, noise: 0.04, ...o });
   catHead(rig, s, b, C, mix, d, fine);
   const RIM = flat(b.rim), GUMS = flat('#8e4b50', { ao: false }), THROAT = flat('#4a1d26', { ao: false }), SHELL = Array.from({ length: 9 }, (_, i) => flat(shade(b.ear, lerp(0.5, 1.2, i / 8)), { face: true, noise: 0.08 })), SOLE = flat(b.sole, { ao: false }), NOSE = flat(b.nose.c, { noise: 0.05 }), NOSTRIL = flat(shade(b.nose.c, 0.55), { noise: 0.05 });
   const paint = ({ p, normal: n, mark }: SkinPoint): Paint => {
@@ -72,11 +72,12 @@ function cat(b: CatBuild, detail: number): FigureModel {
   };
   const eyes = C.eye.at[1], muzzle = b.mesh.lip[0]!;
   /** Haarstrich als Lage für die Fellzeichnung [längs, quer]: Am Kopf strahlt er vom Maul nach hinten, am Rumpf läuft er von vorn nach hinten und rund um den Leib, an Brust und Beinen abwärts. Wo zwei Bereiche ineinander übergehen, zählen beide gleich, sonst wirbelt das Fell */
-  const onHead = (p: V3): [number, number] => { const dy = p[1] - muzzle[1]! + 0.012, dz = muzzle[2]! + 0.02 - p[2]; return [Math.sqrt(p[0] * p[0] + dy * dy + dz * dz), Math.atan2(p[0], dy + 0.02 * smooth((eyes - p[1]) / 0.03 + 0.5)) * 0.036]; };
+  const onHead = (p: V3): [number, number] => { const dy = p[1] - muzzle[1]! + 0.012, dz = muzzle[2]! + 0.02 - p[2], back = Math.sqrt(p[0] * p[0] + dy * dy + dz * dz); /* zum Hals hin so breit wie am Rumpf, sonst heben sich beide Lagen im Übergang auf */ return [back, Math.atan2(p[0], dy + 0.02 * smooth((eyes - p[1]) / 0.03 + 0.5)) * lerp(0.036, 0.065, smooth((back - 0.06) / 0.06))]; };
   const onBody = (p: V3): [number, number] => { // Zur Brust hin kippt die Achse, um die sich das Fell legt, vom Rücken in den Hals
-    const lean = 1.35 * smooth((p[2] - 0.08) / 0.05), up = (p[1] - 0.18) * Math.cos(lean) - (p[2] - 0.075) * Math.sin(lean); return [p[2] * Math.cos(lean) - p[1] * lerp(0.4, 1, Math.sin(lean)), Math.atan2(p[0], up) * 0.065];
+    const lean = 0.8 * smooth((p[2] - 0.06) / 0.07), up = (p[1] - 0.18) * Math.cos(lean) - (p[2] - 0.075) * Math.sin(lean); return [p[2] * Math.cos(lean) - p[1] * lerp(0.4, 1, Math.min(1, lean / 0.8)), Math.atan2(p[0], up) * 0.065];
   };
-  const onLeg = (p: V3): [number, number] => [-p[1], Math.sign(p[0]) * 0.13 + (p[2] - lerp(-0.08, 0.13, smooth(p[2] / 0.06))) * 0.8 + p[0] * 0.5];
+  /** Quer um das Bein; vorn schließt es an die Brust an, wo die Lage von der Mitte nach außen abnimmt */
+  const onLeg = (p: V3): [number, number] => { const front = smooth(p[2] / 0.06), out = Math.abs(p[0]); return [-p[1], Math.sign(p[0]) * (lerp(0.13 + out * 0.5, Math.PI * 0.065 - out, front) + (p[2] - lerp(-0.08, 0.13, front)) * 0.8)]; };
   const nape: V3 = [0.045, C.head[1], C.head[2]], joint = onBody(nape)[0] - onHead(nape)[0];
   const strand = (p: V3): V3 => {
     const face = smooth((p[2] - C.head[2]) / 0.04 + 0.5) * smooth((p[1] - C.head[1]) / 0.03 + 1.6), low = smooth((0.15 - p[1]) / 0.06 + 0.5), h = onHead(p), b = onBody(p), l = onLeg(p);

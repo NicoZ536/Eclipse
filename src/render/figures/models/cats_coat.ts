@@ -44,7 +44,7 @@ function within(o: Outline, u: number, v: number): number {
   }
   return inside ? near : -near;
 }
-/** Maß der Gesichtskarte: Augenabstand und Augenhöhe, m */ const GAUGE = 0.045, EYES = 0.2935;
+/** Maß der Gesichtskarte: Augenabstand und Augenhöhe, m */ const GAUGE = 0.0425, EYES = 0.2925;
 /** Gesichtskarte in Augenabständen von der Mitte zwischen den Augen: zur Seite (um die Wange herum weitergezählt) und nach oben */
 function chart(x: number, y: number, z: number): [number, number] { return [(x + Math.sign(x) * 0.8 * Math.max(0, 0.2 - z)) / GAUGE, (y - EYES) / GAUGE]; }
 /** Büschel, die von der Nase weg strahlen */
@@ -53,11 +53,11 @@ const wisp = (u: number, v: number, k: number) => { const a = Math.atan2(v, u), 
  * Dunkle Maske, an den Augen ausgemessen. Rechts: ums ganze Auge bis tief neben den Nasenrücken, unten fast waagerecht hinaus bis über die Wange.
  * In der Mitte die Blesse mit einem langen Zacken und, durch eine tiefe Kerbe getrennt, einem kurzen links davon. Links endet sie am inneren Augenwinkel, das Dunkle reicht nur außen bis knapp unters Auge.
  */
-const MASK: Outline = [[-4, 4], [-4, -1.5], [-1.89, -1.12], [-1.26, -1.06], [-1.28, -0.93], [-1.37, -0.73], [-1.52, -0.63], [-1.46, -0.55], [-1.2, -0.5], [-1, -0.47], [-0.75, -0.43], [-0.55, -0.39], [-0.38, -0.36], [-0.29, -0.3], [-0.24, -0.18], [-0.2, -0.02], [-0.15, 0.1], [-0.09, 0.25], [-0.05, 0.42], [0, 0.58], [0.05, 0.74], [0.08, 0.58], [0.1, 0.44], [0.125, 0.34], [0.16, 0.42], [0.22, 0.54], [0.26, 0.42], [0.3, 0.32], [0.33, 0.2], [0.37, 0.12], [0.5, 0.05], [0.69, -0.08], [0.78, -0.16], [0.9, -0.14], [1.1, -0.13], [1.3, -0.15], [1.4, -0.18], [1.37, -0.29], [1.43, -0.37], [1.59, -0.6], [1.88, -0.77], [4, -1], [4, 4]];
+const MASK: Outline = [[-4, 4], [-4, -1.5], [-1.89, -1.12], [-1.26, -1.06], [-1.28, -0.93], [-1.37, -0.73], [-1.52, -0.63], [-1.46, -0.55], [-1.2, -0.5], [-1, -0.47], [-0.75, -0.43], [-0.55, -0.39], [-0.38, -0.36], [-0.29, -0.3], [-0.24, -0.18], [-0.2, -0.02], [-0.15, 0.1], [-0.09, 0.25], [-0.05, 0.42], [0, 0.58], [0.05, 0.74], [0.08, 0.58], [0.1, 0.44], [0.125, 0.34], [0.16, 0.42], [0.22, 0.54], [0.26, 0.42], [0.3, 0.32], [0.33, 0.2], [0.37, 0.12], [0.5, 0.05], [0.69, -0.08], [0.78, -0.17], [0.92, -0.2], [1.08, -0.24], [1.24, -0.31], [1.4, -0.4], [1.59, -0.6], [1.88, -0.77], [4, -1], [4, 4]];
 /** Gesicht: die Maske, über dem linken Auge ein Hauch weißer Haare und ein dunkler Fleck an der Unterlippe, links der Mitte */
 function gizmoFace(x: number, y: number, z: number): number {
   const [u, v] = chart(x, y, z), out = 1 - edge(within(MASK, u, v) + wisp(u - 0.05, v + 0.3, 0.05), 0.15), veil = 0.4 * clamp01(1.6 * (1 - Math.hypot((u - 0.46) / 0.24, (v - 0.27) / 0.15)));
-  const dx = x - 0.0066, dy = y - 0.2578, smudge = z > 0.22 ? edge((1 - Math.hypot((dx * 0.86 - dy * 0.5) / 0.0058, (dx * 0.5 + dy * 0.86) / 0.0024)) * 0.0024, 0.003) : 0;
+  const dx = x - 0.0066, dy = y - 0.2543, smudge = z > 0.22 ? edge((1 - Math.hypot((dx * 0.86 - dy * 0.5) / 0.0058, (dx * 0.5 + dy * 0.86) / 0.0024)) * 0.0024, 0.003) : 0;
   return Math.max(out, veil) * (1 - 0.9 * smudge);
 }
 /** Rosa Haut, die durchs weiße Fell schimmert, 0..1: auf dem Nasenrücken über dem Spiegel und ein wenig am inneren Winkel des linken Auges */
