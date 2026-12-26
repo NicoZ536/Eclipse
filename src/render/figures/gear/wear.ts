@@ -6,7 +6,7 @@ import type { Sculpt, Skin } from '../core/sculpt';
 import { armFrame, foreFrame } from '../parts/body';
 import { importedFile, importedName } from '../../imported';
 import { drawSolids, paintsFor, type Paints } from './forge';
-import { BodyFit, type Build, type Limb, type Seat } from './frames';
+import { BodyFit, type Build, type Limb, type Pin, type Seat } from './frames';
 
 export interface Fitted { id: string; kind: string; look: ItemLook; P: Paints }
 export type Outfit = Partial<Record<GearSlot, Fitted>>;
@@ -28,38 +28,38 @@ export function draw(s: Sculpt, sk: Skin, g: Fitted, items: readonly Solid[]) {
 
 /** Körpermaße der Helden mit Modelldatei */
 export const BUILDS: Record<'guardian' | 'shade' | 'arcanist' | 'soulcaller', Build> = {
-  guardian: { skull: { y: 0.12, z: -0.02 }, crest: 1.2, shoulder: 1.2, chest: 1.3, back: 1.1, chestY: 0.1, cloak: 0.1 },
+  guardian: { skull: { y: 0.12, z: -0.02 }, crest: 1.2, shoulder: 1.2, chest: 1.3, back: 1.1, chestY: 0.1, apron: 0.13, cloak: 0.08 },
   shade: { skull: { y: 0.03, z: -0.01, tilt: 0.28 }, crest: 1.2, shoulder: 1.06, chest: 1.05, back: 0.95, chestY: 0.04, cloak: 0.02 },
-  arcanist: { skull: { y: 0.09, z: 0 }, crest: 1.05, shoulder: 1.05, chest: 0.9, back: 0.9, chestY: 0.08, skirt: 0.055, cloak: 0.08 },
-  soulcaller: { skull: { y: 0.15, z: -0.03 }, crest: 1.3, shoulder: 1.08, chest: 1, back: 0.85, chestY: 0.02, skirt: 0.085, cloak: 0.06 },
+  arcanist: { skull: { y: 0.09, z: 0 }, crest: 1.05, shoulder: 1.05, chest: 0.9, back: 0.9, chestY: 0.08, skirt: { hem: 0.07, leg: 0.055 }, cloak: 0.08 },
+  soulcaller: { skull: { y: 0.15, z: -0.03 }, crest: 1.3, shoulder: 1.08, chest: 1, back: 0.85, chestY: 0.02, skirt: { hem: 0.27, leg: 0.085 }, apron: 0.1, cloak: 0 },
 };
 /** Sitz am Körper aus der Datei; null am Bauplankörper, dann gelten dessen feste Ansätze */
 export function fitting(s: Sculpt, build: Build): BodyFit | null { return s.worn && new BodyFit(s.worn, s.rig, build); }
 /** Zeichnet ein Stück und legt es an */
-function fit(s: Sculpt, g: Fitted, items: readonly Solid[], place: Seat, wrap = true) { s.keep(() => s.mold(() => draw(s, 'hips', g, items), place, wrap ? (s.close ? 0.004 : 0.007) : 0)); }
+function fit(s: Sculpt, g: Fitted, items: readonly Solid[], b: BodyFit, at: Limb, side: 1 | -1, seat: () => Seat, wrap = true) { s.keep(() => s.mold(() => draw(s, 'hips', g, items), (points) => seat()(points), wrap ? (s.close ? 0.004 : 0.007) : 0, () => b.ready(at, side))); }
 
 const SHOULDER: Skin = () => ['armL', 0.32, 'shL', 0.68];
 /** Helmzier; die Grundform der Klasse (Helm, Kapuze, Haar) zeichnet das Modell selbst */
-export function wearCrest(s: Sculpt, g: Fitted, b: BodyFit | null, f: Fit['crest'] = { k: 1 }) { if (b) return fit(s, g, g.look.main, b.dome('head', 1, b.build.crest)); const c = s.rig.at('head'); s.at([0, c[1] + s.rig.body.head * 0.44 + (f.y ?? 0), c[2] + (f.z ?? 0)], [f.tilt ?? 0, 0, 0], f.k, () => draw(s, 'head', g, g.look.main)); }
-export function wearShoulders(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { const l = g.look.spots?.shoulder; if (!l) return; if (b) return s.both((side) => fit(s, g, l, b.dome('shoulder', side, b.build.shoulder))); s.both(() => armFrame(s, () => s.at([0, 0, 0], [0, 0, -0.12], k, () => draw(s, SHOULDER, g, l)))); }
-export function wearChest(s: Sculpt, g: Fitted, b: BodyFit | null, f: NonNullable<Fit['chest']>) { if (b) return fit(s, g, g.look.main, b.front(b.build.chest)); const y = s.rig.at('chest')[1] + f.y; s.at([0, y, f.z], [-0.12, 0, 0], f.k ?? 1, () => draw(s, 'chest', g, g.look.main)); }
-export function wearBack(s: Sculpt, g: Fitted, b: BodyFit | null, f: NonNullable<Fit['back']>) { const l = g.look.spots?.back; if (!l) return; if (b) return fit(s, g, l, b.pin({ limb: 'trunk', angle: Math.PI, y: b.build.chestY + 0.06, k: b.build.back, off: b.build.cloak }), false); s.at([0, s.rig.at('chest')[1] + f.y, f.z], [0, 0, 0], f.k ?? 1, () => draw(s, 'chest', g, l)); }
+export function wearCrest(s: Sculpt, g: Fitted, b: BodyFit | null, f: Fit['crest'] = { k: 1 }) { if (b) return fit(s, g, g.look.main, b, 'head', 1, () => b.dome('head', 1, b.build.crest)); const c = s.rig.at('head'); s.at([0, c[1] + s.rig.body.head * 0.44 + (f.y ?? 0), c[2] + (f.z ?? 0)], [f.tilt ?? 0, 0, 0], f.k, () => draw(s, 'head', g, g.look.main)); }
+export function wearShoulders(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { const l = g.look.spots?.shoulder; if (!l) return; if (b) return s.both((side) => fit(s, g, l, b, 'shoulder', side, () => b.dome('shoulder', side, b.build.shoulder))); s.both(() => armFrame(s, () => s.at([0, 0, 0], [0, 0, -0.12], k, () => draw(s, SHOULDER, g, l)))); }
+export function wearChest(s: Sculpt, g: Fitted, b: BodyFit | null, f: NonNullable<Fit['chest']>) { if (b) return fit(s, g, g.look.main, b, 'trunk', 1, () => b.front(b.build.chest)); const y = s.rig.at('chest')[1] + f.y; s.at([0, y, f.z], [-0.12, 0, 0], f.k ?? 1, () => draw(s, 'chest', g, g.look.main)); }
+export function wearBack(s: Sculpt, g: Fitted, b: BodyFit | null, f: NonNullable<Fit['back']>) { const l = g.look.spots?.back; if (!l) return; if (b) return fit(s, g, l, b, 'trunk', 1, () => b.pin({ limb: 'trunk', angle: Math.PI, y: b.build.chestY + 0.06, k: b.build.back, off: b.build.cloak }), false); s.at([0, s.rig.at('chest')[1] + f.y, f.z], [0, 0, 0], f.k ?? 1, () => draw(s, 'chest', g, l)); }
 /** Arm, Bein, Fuß: links gezeichnet, rechts gespiegelt; am Bauplankörper im Rahmen des Glieds */
-function limb(s: Sculpt, g: Fitted, b: BodyFit | null, at: Limb & ('fore' | 'thigh' | 'shin'), plain: () => void) { if (b) s.both((side) => fit(s, g, g.look.main, b.tube(at, side))); else s.both(plain); }
+function limb(s: Sculpt, g: Fitted, b: BodyFit | null, at: Limb & ('fore' | 'thigh' | 'shin'), plain: () => void) { if (b) s.both((side) => fit(s, g, g.look.main, b, at, side, () => b.tube(at, side))); else s.both(plain); }
 export function wearGloves(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { const L = s.rig.body.armL / 0.27; limb(s, g, b, 'fore', () => foreFrame(s, () => s.at([0, 0, 0], [0, 0, 0], [k, L, k], () => draw(s, 'foreL', g, g.look.main)))); }
 export function wearLegs(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { const L = s.rig.body.legU / 0.46; limb(s, g, b, 'thigh', () => s.at(s.rig.at('legL'), [0, 0, 0], [k, L, k], () => draw(s, 'legL', g, g.look.main))); }
 export function wearBoots(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { const L = s.rig.body.legL / 0.45; limb(s, g, b, 'shin', () => s.at(s.rig.at('shinL'), [0, 0, 0], [k, L, k], () => draw(s, 'shinL', g, g.look.main))); }
 export const isShield = (g: Fitted | undefined): boolean => g?.kind === 'Schildbeschlag';
 /** Nebenhand dort, wo man sie von schräg oben sieht: Banner, Mantel und überzähliger Schild auf dem Rücken, Maske am Kopf, Zaubergerät schwebend auf der freien Seite, der Rest am Gürtel. */
-export function stow(s: Sculpt, g: Fitted, b: BodyFit | null, f: { hip: V3; back: number; /** freie Seite: 1 links, −1 rechts */ float?: 1 | -1; head?: number }) {
+export function stow(s: Sculpt, g: Fitted, b: BodyFit | null, f: { hip: V3; back: number; /** freie Seite: 1 links, −1 rechts */ float?: 1 | -1; head?: number; /** Winkel ab vorn, an dem Beutel und Laternen hängen */ hang?: number }) {
   if (b) {
-    const rigid = (seat: Seat) => fit(s, g, g.look.main, seat, false), back = b.build.cloak, side = f.hip[0] > 0 ? 1 : -1;
-    if (isShield(g)) return rigid(b.pin({ limb: 'trunk', angle: Math.PI, y: 0, k: 0.92, turn: Math.PI, lean: 0.12, off: back }));
-    if (g.kind === 'Feldzeichen') return rigid(b.pin({ limb: 'trunk', angle: 2.5, y: 0.3, k: 1.25, turn: 0.25, lean: -0.12, roll: -0.16, off: back }));
-    if (g.kind === 'Rauchmantel') return rigid(b.pin({ limb: 'trunk', angle: Math.PI, y: 0, k: 1.05, turn: Math.PI, lean: 0.1, off: back }));
-    if (g.kind === 'Maske') return rigid(b.pin({ limb: 'head', angle: 1.3, y: 0.05, k: 0.56, turn: 1.3, lean: -0.2 }));
-    if (f.float) return rigid(b.float([f.float * 0.6, 0.12, 0.2], { k: 0.72, turn: f.float * 0.25, lean: -0.25 }));
-    const hang = () => rigid(b.pin({ limb: 'thigh', side, angle: 1.15, y: -0.12, k: 0.78, turn: 0.95 })); return side > 0 ? hang() : s.right(hang);
+    const rigid = (o: Pin) => fit(s, g, g.look.main, b, o.limb, o.side ?? 1, () => b.pin(o), false), back = b.build.cloak, side = f.hip[0] > 0 ? 1 : -1;
+    if (isShield(g)) return rigid({ limb: 'trunk', angle: Math.PI, y: 0.04, k: 0.92, turn: Math.PI, lean: 0.22, off: back, ...(s.rig.has('capeb0') ? { on: 'capeb0' } : {}) });
+    if (g.kind === 'Feldzeichen') return rigid({ limb: 'trunk', angle: 2.5, y: 0.3, k: 1.25, turn: 0.25, lean: -0.12, roll: -0.16, off: back });
+    if (g.kind === 'Rauchmantel') return rigid({ limb: 'trunk', angle: Math.PI, y: 0, k: 1.05, turn: Math.PI, lean: 0.1, off: back });
+    if (g.kind === 'Maske') return rigid({ limb: 'head', angle: 1.3, y: 0.05, k: 0.56, turn: 1.3, lean: -0.2 });
+    if (f.float) { const free = f.float; return fit(s, g, g.look.main, b, 'trunk', 1, () => b.float([free * 0.6, 0.12, 0.2], { k: 0.72, turn: free * 0.25, lean: -0.25 }), false); }
+    const hang = () => rigid({ limb: 'thigh', side, angle: f.hang ?? 1.15, y: -0.12, k: 0.78, turn: 0.95 }); return side > 0 ? hang() : s.right(hang);
   }
   const put = (sk: Skin, at: V3, rot: V3, k: number) => s.at(at, rot, k, () => draw(s, sk, g, g.look.main)), chest = s.rig.at('chest')[1];
   if (isShield(g)) return put('chest', [0, chest - 0.02, f.back - 0.1], [0.12, Math.PI, 0], 0.92);

@@ -69,7 +69,8 @@ function shade(look: FigureLook, detail: number): FigureModel {
   lamellar(s, lea, wrap, t >= 1 ? tr : wrap, { n: t >= 2 ? 3 : 2, y0: t >= 2 ? 0.58 : 0.46 }); bandolier(s, wrap, dark('#d4d0e0', '#a49dba', { metal: 0.5 }), t >= 1 ? tr : wrap, [0.15, sh - 0.02, 0.1], [-0.13, hip + 0.11, 0.115], { n: Math.min(5, 2 + (t >> 1)), bulge: 0.092 }); s.right(() => thighSheath(s, lea, wrap, t >= 1 ? tr : wrap)); strap(s, wrap, [0.15, sh - 0.02, -0.09], [-0.13, hip + 0.11, -0.1], { w: 0.026, bulge: 0.05 });
   belt(s, wrap, { buckle: tr, pouch: lea, pouches: 1, r: [0.152, 0.122], h: 0.03, y: hip + 0.05 });
   s.keep(() => {
-  for (const [P, ph, c] of [[FL, 0, 0.14], [FR, 2, 0.2], [BK, 4, 0.12]] as const) panel(s, P, lea, { edge, edgeW: 0.09, hem: edge, hemW: 0.07, wear: t ? 0.03 : 0.14, nu: 5, nv: 6, folds: 0.01, foldN: 1.5, phase: ph, cut: (u) => c * Math.abs(u - 0.5) * 2 });
+  // Beinschutz ersetzt die beiden vorderen Schöße
+  for (const [P, ph, c] of g.legs ? [[BK, 4, 0.12]] as const : [[FL, 0, 0.14], [FR, 2, 0.2], [BK, 4, 0.12]] as const) panel(s, P, lea, { edge, edgeW: 0.09, hem: edge, hemW: 0.07, wear: t ? 0.03 : 0.14, nu: 5, nv: 6, folds: 0.01, foldN: 1.5, phase: ph, cut: (u) => c * Math.abs(u - 0.5) * 2 });
 
   // Schalenden: Schwalbenschwanz mit Goldsaum
   ends.forEach(({ P, w: half, phase, wear }) => {

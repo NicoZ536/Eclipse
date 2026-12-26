@@ -154,14 +154,17 @@ export class Sculpt {
    * Zeichnet `draw` in seinem eigenen Rahmen und setzt danach jeden Punkt einzeln an die Figur. `fit` sieht alle gezeichneten Punkte und liefert die Zuordnung: Lage im Bauplan und Knochen samt Anteilen.
    * Kanten, die gerade über eine Wölbung liefen (mehr als `sag` daneben), werden vorher geteilt; 0 = nie.
    */
-  mold(draw: () => void, fit: (points: readonly V3[]) => (p: V3) => Placed, sag = 0) {
-    this.later(() => { const was = this.m, v0 = this.count, p0 = this.slot!.length; this.m = new THREE.Matrix4(); draw(); this.m = was; this.settle(v0, p0, fit, sag); });
+  mold(draw: () => void, fit: (points: readonly V3[]) => (p: V3) => Placed, sag = 0, /** Vermessen des Körpers, falls noch nötig */ ready?: () => Steps) {
+    this.later(() => this.molded(draw, fit, sag, ready));
   }
-  private settle(v0: number, p0: number, fit: (points: readonly V3[]) => (p: V3) => Placed, sag: number) {
+  private *molded(draw: () => void, fit: (points: readonly V3[]) => (p: V3) => Placed, sag: number, ready?: () => Steps): Steps {
+    if (ready) yield* ready(); const was = this.m, v0 = this.count, p0 = this.slot!.length; this.m = new THREE.Matrix4(); draw(); this.m = was; yield; yield* this.settle(v0, p0, fit, sag);
+  }
+  private *settle(v0: number, p0: number, fit: (points: readonly V3[]) => (p: V3) => Placed, sag: number): Steps {
     const own: V3[] = []; for (let v = v0; v < this.count; v++) own.push([this.pos[v * 3]!, this.pos[v * 3 + 1]!, this.pos[v * 3 + 2]!]);
     const place = fit(own), at: V3[] = [], paints: { paint: Paint; skin: Skin }[] = [], set = (v: number, p: V3) => { const q = place(p); own[v - v0] = p; at[v - v0] = q.p; this.bound.set(v, q.hold); this.pos.set(q.p, v * 3); };
     for (let r = this.runs.length - 1, end = this.count; r >= 0 && end > v0; r--) { const run = this.runs[r]!; for (let v = Math.max(v0, run.v0); v < end; v++) paints[v - v0] = run; end = run.v0; }
-    for (let v = v0, n = this.count; v < n; v++) set(v, own[v - v0]!);
+    for (let v = v0, n = this.count; v < n; v++) { set(v, own[v - v0]!); if (v % 200 === 199) yield; } yield;
     if (!sag) return;
     const parts = this.slot!.slice(p0), faces = this.faces.slice(parts[0]?.f0 ?? 0, this.fcount), base = parts[0]?.f0 ?? 0, mids = new Map<number, number>(); this.fcount = base;
     const mid = (a: number, b: number): number => { // −1 = Kante bleibt
@@ -183,7 +186,7 @@ export class Sculpt {
       else if (n === 1) { if (x >= 0) { put(a, x, c, d); put(x, b, c, d); } else if (y >= 0) { put(a, b, y, d); put(a, y, c, d); } else { put(a, b, z, d); put(z, b, c, d); } }
       else if (x < 0) { put(z, y, c, d); put(a, b, y, d); put(a, y, z, d); } else if (y < 0) { put(a, x, z, d); put(x, b, c, d); put(x, c, z, d); } else { put(x, b, y, d); put(a, x, y, d); put(a, y, c, d); }
     };
-    for (const part of parts) { const from = part.f0 - base, to = part.f1 - base; part.f0 = this.fcount; for (let i = from; i < to; i += 3) put(faces[i]!, faces[i + 1]!, faces[i + 2]!, 3); part.f1 = this.fcount; part.v1 = this.count; }
+    for (const part of parts) { const from = part.f0 - base, to = part.f1 - base; part.f0 = this.fcount; for (let i = from; i < to; i += 3) { if (i % 300 === 297) yield; put(faces[i]!, faces[i + 1]!, faces[i + 2]!, 3); } part.f1 = this.fcount; part.v1 = this.count; }
   }
   /** Punkte aus `mold`: ihre Knochen und Anteile stehen fest */ private bound = new Map<number, Placed['hold']>();
   begin(o: PartOpt): Part { return { v0: this.count, v1: 0, f0: this.fcount, f1: 0, crease: Math.cos(((o.crease ?? 40) * Math.PI) / 180), occ: !o.noOcc, line: o.line !== false, group: this.group || -++this.made }; }

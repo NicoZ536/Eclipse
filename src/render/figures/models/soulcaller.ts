@@ -71,7 +71,7 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   const hung = [[-0.62, 0.09, 0], [0.7, 0.07, 1], [-0.98, 0.05, 2], [1.02, 0.12, 0]] as const; s.keep(() => { for (const [a, l, kind] of hung.slice(0, 1 + Math.min(3, t))) s.at([Math.sin(a) * 0.182, hip + 0.02, Math.cos(a) * 0.164], [-0.24, a, 0], 1, () => charm(s, t >= 4 ? bn : old, lth, l, kind, 'hips')); });
   // Schultern: rechts gebrochenes Schulterblatt, links nur Tuch, ab Stufe 4 mit Fetzenlagen und einem einzelnen Dorn
   cowl(s, cap, { w: 1.12, h: 0.1, drop: 0.24, ...(t >= 2 ? { edge: hem } : {}) });
-  if (g.helm) wearCrest(s, g.helm, fitted, { k: 1.38, y: 0.02, z: -0.02, tilt: -0.1 }); if (g.gloves) wearGloves(s, g.gloves, fitted, 1.05); if (g.legs) wearLegs(s, g.legs, fitted, 1.3); if (g.boots) wearBoots(s, g.boots, fitted, 1); if (g.offhand) stow(s, g.offhand, fitted, { hip: [0.27, hip + 0.03, 0.08], back: -0.2 });
+  if (g.helm) wearCrest(s, g.helm, fitted, { k: 1.38, y: 0.02, z: -0.02, tilt: -0.1 }); if (g.gloves) wearGloves(s, g.gloves, fitted, 1.05); if (g.legs) wearLegs(s, g.legs, fitted, 1.3); if (g.boots) wearBoots(s, g.boots, fitted, 1); if (g.offhand) stow(s, g.offhand, fitted, { hip: [0.27, hip + 0.03, 0.08], back: -0.2, hang: 0.75 });
   s.keep(() => {
   if (t >= 2 && !g.chest) s.right(() => scapula(s, old, t >= 3 ? tr : bn, 0.98 + t * 0.035));
   if (t >= 4 && !g.chest) thornRag(s, cap, mantle, old, wrap, { k: 0.95 + (t - 4) * 0.12, hem, second: t >= 5 });

@@ -5,8 +5,8 @@
 import type { MeshData } from '../../imported/format';
 import { ARM_OUT, type Rig, type V3 } from '../core/rig';
 import type { Placed } from '../core/sculpt';
-import { hypot3 } from '../core/tables';
-import { shellOf, type Shell, type ShellSpec } from './shell';
+import { finishSteps, hypot3, type Steps } from '../core/tables';
+import { shellSteps, type Shell, type ShellSpec } from './shell';
 
 export type Limb = 'head' | 'shoulder' | 'fore' | 'thigh' | 'shin' | 'trunk';
 /** Maße eines Helden, die sich nicht messen lassen */
@@ -14,16 +14,17 @@ export interface Build {
   /** Schädelmitte über dem Kopfknochen (auf Augenhöhe) und davor; `tilt` neigt Stücke nach vorn, damit sie in der Haltung der Figur gerade sitzen */ skull: { y: number; z: number; tilt?: number };
   /** Stücke am Kopf, an der Schulter, auf Brust und Rücken so viel größer als das Nennmaß */ crest: number; shoulder: number; chest: number; back: number;
   /** Mitte der Brust über dem Brustknochen */ chestY: number;
-  /** Ein Rock verdeckt die Beine, Stiefel bleiben darunter. Zum Bein zählt nur, was so nah am Knochen liegt (m) */ skirt?: number;
+  /** Ein Rock verdeckt die Beine bis auf diese Höhe über dem Boden, Stiefel bleiben darunter. Zum Bein zählt nur, was so nah am Knochen liegt (m) */ skirt?: { hem: number; leg: number };
+  /** halbe Breite einer Stoffbahn vor den Beinen (m): darunter trägt Beinschutz nicht auf */ apron?: number;
   /** Rückenstücke liegen so weit vor der Haut (Umhang, Haar), m */ cloak: number;
 }
 
 const SPECS: Record<Limb, ShellSpec> = {
-  head: { bone: 'head', from: ['head'], up: 0.5, down: 0.3, dome: true, reach: 0.4 },
+  head: { bone: 'head', from: ['head'], up: 0.5, down: 0.3, dome: true, reach: 0.4, calm: -1 },
   shoulder: { bone: 'armL', tilt: ARM_OUT - 0.12, from: ['shL', 'armL', 'chest'], up: 0.24, down: 0.24, dome: true, reach: 0.21, inner: 0.085, calm: 1 },
   fore: { bone: 'foreL', tilt: ARM_OUT, from: ['foreL', 'handL', 'armL'], up: 0.06, down: 0.27, reach: 0.16 },
   thigh: { bone: 'legL', from: ['legL', 'legR', 'hips', 'shinL', 'spine'], up: 0.09, down: 0.5, reach: 0.4, half: true },
-  shin: { bone: 'shinL', from: ['shinL', 'footL', 'legL', 'toeL'], up: 0.12, down: 0.47, reach: 0.4, half: true },
+  shin: { bone: 'shinL', from: ['shinL', 'footL', 'legL', 'toeL', 'shinR', 'legR', 'hips'], up: 0.12, down: 0.47, reach: 0.4, half: true },
   trunk: { bone: 'chest', from: ['chest', 'spine', 'shL', 'shR', 'hips'], up: 0.32, down: 0.42, reach: 0.4, calm: 1 },
 };
 /** Nennmaß des Fußes im Rahmen des Schienbeins: halbe Breite, Ferse und Spitze, Sohle; darüber geht er in den Schaft über */
@@ -32,7 +33,7 @@ const FOOT = { x: 0.068, z0: -0.085, z1: 0.235, sole: -0.54, top: -0.43, blend: 
 const SKIN = { fore: (y: number) => 0.056 + 0.036 * Math.min(0.03, y), thigh: (y: number) => 0.101 + 0.06 * Math.min(0.02, y), shin: (y: number) => (y > -0.34 ? 0.0655 + 0.045 * Math.min(0, y) : 0.0502 + (-0.34 - y) * 0.09) };
 /** Nennlängen vom Gelenk zum nächsten */
 const LONG = { fore: ['foreL', 'handL', 0.27], thigh: ['legL', 'shinL', 0.46], shin: ['shinL', 'footL', 0.45] } as const;
-const DOME: Record<'head' | 'shoulder', V3> = { head: [0.108, 0.155, 0.122], shoulder: [0.1, 0.1, 0.106] };
+const DOME: Record<'head' | 'shoulder', V3> = { head: [0.108, 0.155, 0.122], shoulder: [0.096, 0.088, 0.102] };
 /** Luft zwischen Haut und Stück (m); darin liegt auch, was das gröbere Netz der Spielansicht einebnet */
 export const AIR = 0.007;
 /** ab hier gilt ein Punkt als abstehend und folgt der weichen Hülle: Geweih, Krempe und Dorn verziehen sich so nicht */
@@ -43,17 +44,21 @@ export type Place = (p: V3) => Placed;
 /** Sieht das ganze Stück, bevor es die Punkte einzeln setzt */
 export type Seat = (points: readonly V3[]) => Place;
 /** Starr getragenes Stück: Beutel am Gürtel, Buch auf dem Rücken, Maske am Kopf */
-export interface Pin { limb: Limb; side?: 1 | -1; /** Stelle auf der Oberfläche: Winkel ab vorn, Höhe über dem Gelenk */ angle: number; y: number; k: number; /** Drehung um die Hochachse, Neigung, Rolle */ turn?: number; lean?: number; roll?: number; /** zusätzlicher Abstand für Umhang und Haar (m) */ off?: number }
+export interface Pin { limb: Limb; side?: 1 | -1; /** Stelle auf der Oberfläche: Winkel ab vorn, Höhe über dem Gelenk */ angle: number; y: number; k: number; /** Drehung um die Hochachse, Neigung, Rolle */ turn?: number; lean?: number; roll?: number; /** zusätzlicher Abstand für Umhang und Haar (m) */ off?: number; /** hängt an diesem Knochen statt an der Stelle, die es berührt: Schild auf dem Umhang */ on?: string }
 /** Körper einer Figur mit allen Hüllen und dem Weg zurück in den Bauplan */
 export class BodyFit {
   private readonly shift = new Map<string, V3>();
   constructor(private readonly d: MeshData, rig: Rig, readonly build: Build) {
-    d.bones!.forEach((b, i) => { if (rig.has(b)) this.shift.set(b, rig.at(b).map((v, k) => v - d.rest![i * 3 + k]!) as V3); });
+    for (const [names, pos] of [[d.fit?.bones ?? [], d.fit?.pos ?? []], [d.bones!, d.rest!]] as const) names.forEach((b, i) => { if (rig.has(b)) this.shift.set(b, rig.at(b).map((v, k) => v - pos[i * 3 + k]!) as V3); });
   }
-  shell(limb: Limb, side: 1 | -1 = 1): Shell {
-    const s = SPECS[limb]; if (limb !== 'head') return shellOf(this.d, limb, s, side);
-    const { y, z } = this.build.skull; return shellOf(this.d, `head ${y} ${z}`, { ...s, off: [0, y, z] }, 1);
+  shell(limb: Limb | 'bare', side: 1 | -1 = 1): Shell { return finishSteps(this.shellSteps(limb, side)); }
+  private shellSteps(limb: Limb | 'bare', side: 1 | -1): Steps<Shell> {
+    if (limb === 'bare') return shellSteps(this.d, 'bare', { ...SPECS.shin, reach: this.build.skirt!.leg, bare: 0.045 }, side);
+    if (limb !== 'head') return shellSteps(this.d, limb, SPECS[limb], limb === 'trunk' ? 1 : side);
+    const { y, z } = this.build.skull; return shellSteps(this.d, `head ${y} ${z}`, { ...SPECS.head, off: [0, y, z] }, 1);
   }
+  /** Vermisst ein Glied vorab in Schritten */
+  *ready(limb: Limb, side: 1 | -1): Steps { yield* this.shellSteps(limb, side); if (limb === 'shin' && this.build.skirt) yield* this.shellSteps('bare', side); }
   rest(bone: string): V3 { const i = this.d.bones!.indexOf(bone) * 3; return [this.d.rest![i]!, this.d.rest![i + 1]!, this.d.rest![i + 2]!]; }
   /** Der Bauplan zeichnet am alten Skelett; danach zieht jeder Punkt mit seinen Knochen um. Hier geht es den Weg vorab zurück. */
   home(p: V3, hold: [string, number][]): Placed {
@@ -64,12 +69,12 @@ export class BodyFit {
 
   /** Arm und Bein: Rohr um den Knochen */
   tube(limb: 'fore' | 'thigh' | 'shin', side: 1 | -1): Seat {
-    const outer = this.shell(limb, side), under = limb === 'shin' && this.build.skirt, shell = under ? shellOf(this.d, 'bare shin', { ...SPECS.shin, reach: under }, side) : outer;
-    const [from, to, nominal] = LONG[limb], a = this.rest(from), b = this.rest(to), long = hypot3(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / nominal, skin = SKIN[limb], half = limb !== 'fore' ? 0.004 - shell.o[0] : -Infinity, foot = limb === 'shin' ? this.foot(side) : null;
+    const outer = this.shell(limb, side), under = limb === 'shin' && this.build.skirt, shell = under ? this.shell('bare', side) : outer;
+    const [from, to, nominal] = LONG[limb], a = this.rest(from), b = this.rest(to), long = hypot3(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / nominal, skin = SKIN[limb], half = limb !== 'fore' ? 0.004 - shell.o[0] : -Infinity, foot = limb === 'shin' ? this.foot(side) : null, apron = limb === 'thigh' ? this.build.apron ?? 0 : 0;
     const place: Place = (p) => {
-      const y = p[1] * long, r = hypot3(p[0], p[2], 0), was = skin(p[1]), gap = r - was, s = shell.spot(p[0], y, p[2]), cloth = under ? outer.spot(p[0], y, p[2]).r : 0;
+      const y = p[1] * long, r = hypot3(p[0], p[2], 0), was = skin(p[1]), lap = apron && p[2] > 0 ? ease((apron + 0.03 - (shell.o[0] + p[0] * 1.2)) / 0.03) : 0, gap = (r - was) * (1 - 0.9 * lap), s = shell.spot(p[0], y, p[2]), cloth = under ? outer.exact(p[0], y, p[2]) : 0;
       let far = rise(s.r + (s.soft - s.r) * ease((gap - NEAR) / (WIDE - NEAR)), r, was, gap), hold = shell;
-      if (cloth > s.r + 0.04) { far = Math.min(far, cloth - 0.03); hold = outer; } // Unter dem Rock kommt nichts durch den Stoff, es geht mit ihm
+      if (under && y + shell.o[1] > under.hem) { far = Math.min(far, Math.max(0.02, cloth - 0.025)); hold = outer; } // Unter dem Rock kommt nichts durch den Stoff, es geht mit ihm
       const k = r > 1e-5 ? far / r : 0, leg: V3 = [Math.max(half, p[0] * k), y, p[2] * k], t = foot ? ease((FOOT.top + FOOT.blend - p[1]) / (2 * FOOT.blend)) : 0;
       if (!t) return this.home(shell.toRest(leg), hold.hold(p[0], y, p[2]));
       const shoe = foot!(p, long), mixed = leg.map((v, e) => v + (shoe[e]! - v) * t) as V3; mixed[1] = Math.max(0.003 - shell.o[1], mixed[1]);
@@ -95,7 +100,7 @@ export class BodyFit {
       for (let k = 0; k < 3; k++) {
         if (k === 1 && !up) { out[1] = y; continue; }
         const dir = at[k]! / len, skin = at[k]! * r + dir * AIR; // Haut an dieser Stelle
-        out[k] = n < 0.7 ? skin * (n / 0.7) * 0.8 : skin + (p[k]! - (q[k]! / n) * was[k]!) * (gap > 0 ? 1 + (size - 1) * ease(gap / 0.05) : 1);
+        out[k] = n < 0.7 ? skin * (n / 0.7) * 0.8 : skin + (p[k]! - (q[k]! / n) * was[k]!) * (gap > 0 ? 1 + (size - 1) * ease(gap / 0.05) : sunk(gap) / (gap || 1));
       }
       if (limb === 'shoulder') out[0] = Math.max(-0.07, out[0]!); // zum Hals hin endet es im Körper
       return this.home(shell.toRest(out), shell.hold(...at));
@@ -112,7 +117,7 @@ export class BodyFit {
   }
   /** Starr an einer Stelle der Oberfläche: rückt so weit heraus, dass kein Punkt im Körper steckt, und liegt dort an */
   pin(o: Pin): Seat {
-    const shell = this.shell(o.limb, o.side ?? 1), [ax, , az] = shell.axes, dx = Math.sin(o.angle), dz = Math.cos(o.angle), hold = shell.hold(dx * ax, o.y, dz * az), turned = turner(o), air = AIR + (o.off ?? 0);
+    const shell = this.shell(o.limb, o.side ?? 1), [ax, , az] = shell.axes, dx = Math.sin(o.angle), dz = Math.cos(o.angle), hold: [string, number][] = o.on ? [[o.on, 1]] : shell.hold(dx * ax, o.y, dz * az), turned = turner(o), air = AIR + (o.off ?? 0);
     const skin = (x: number, y: number, z: number) => { const r = hypot3(x / ax, z / az, 0); return shell.spot(x, y, z).r / (r || 1) * hypot3(x, z, 0); }; // gemessene Entfernung von der Achse
     return (points) => {
       const local = points.map(turned); let out = 0;
@@ -130,5 +135,7 @@ function turner({ k, turn = 0, lean = 0, roll = 0 }: Pick<Pin, 'k' | 'turn' | 'l
 }
 /** Neuer Halbmesser eines Punkts: Haut, Luft und sein alter Abstand; was tief im Körper lag (Mitte eines Deckels), bleibt darin */
 function rise(skin: number, r: number, was: number, gap: number): number {
-  const inner = 0.7 * was; return r < inner ? (r / inner) * (skin - 0.3 * was) : skin + AIR + (gap > 0 ? gap * (0.7 + 0.3 * ease(gap / 0.06)) : gap);
+  const inner = 0.7 * was; return r < inner ? (r / inner) * (skin - 0.3 * was) : skin + AIR + (gap > 0 ? gap * (0.7 + 0.3 * ease(gap / 0.06)) : sunk(gap));
 }
+/** Was nur wenig unter dem Nennmaß liegt, bleibt über der Haut; Wurzeln von Dornen und Geweih stecken darin */
+const sunk = (gap: number) => (gap > -0.02 ? gap * 0.3 : gap + 0.014);
