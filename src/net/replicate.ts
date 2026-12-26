@@ -175,6 +175,13 @@ function runAction(a: Actor, time: number) {
   const m = a.mem, ac = m.ac; if (!ac) { a.action = null; return; } const t = time - ac.start, total = ac.windup + ac.active + ac.recover; if (t > total + 0.3) { a.action = null; return; }
   if (m.acOf !== ac) { m.acOf = ac; m.acRun = { ...ac, t: 0, hit: 0, phase: 'windup' }; } const r = m.acRun; r.t = Math.max(0, t); r.phase = t < ac.windup ? 'windup' : t < ac.windup + ac.active ? 'active' : 'recover'; a.action = r;
 }
+/** Kündigungen gelten beim Eintreffen, nicht erst im verspäteten Bild: merkt sich die Aktionen der Gegner aus einem Paket. */
+export function foretell(s: WorldState, p: SlowPatch | null | undefined) { for (const o of p?.set?.actors ?? []) if (o.ac !== undefined) { const a = s.actors.find((x) => x.id === o.id); if (a?.team === 'foes') a.mem.next = o.ac; } }
+/** Aktion eines Gegners zur Zeit `time` auf dem Server; ein neues Objekt je Aktion. */
+export function runSoon(a: Actor, time: number) {
+  const m = a.mem, ac = m.next === undefined ? m.ac : m.next, t = ac ? time - ac.start : 0; if (!ac || a.dead || t > ac.windup + ac.active) { a.soon = null; return; }
+  if (m.soonOf !== ac) { m.soonOf = ac; m.soonRun = { ...ac, t: 0, hit: 0, phase: 'windup' }; } const r = m.soonRun; r.t = Math.max(0, t); r.phase = t < ac.windup ? 'windup' : 'active'; a.soon = r;
+}
 /** Leitet laufende Zeiten für den aktuellen Darstellungszeitpunkt ab. */
 export function tickDerived(s: WorldState, dt: number, localId: number) {
   for (const a of s.actors) {

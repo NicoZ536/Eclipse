@@ -116,6 +116,7 @@ export interface Actor {
   stats: StatBlock;
   /** Haltung: 0 = Taumeln */ poise: number; maxPoise: number;
   action: ActionState | null;
+  /** Nur beim Mitspieler, nur bei Gegnern: dieselbe Aktion zu dem Zeitpunkt, zu dem die jetzige Eingabe auf dem Server zählt. Danach richten sich Warnflächen; das Bild der Figur läuft weiter etwas später. */ soon?: ActionState | null;
   statuses: StatusInstance[];
   /** Restabklingzeit je Fähigkeit */ cooldowns: Record<string, number>;
   /**

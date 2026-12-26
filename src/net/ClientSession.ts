@@ -12,7 +12,7 @@ import { rideAlong } from '../sim/world/sea/boat';
 import { CLOGGED, type Transport } from './transport';
 import type { RoomClientMsg } from '../contracts/net';
 import { Writer, encodeInputs, type HostMsg } from './protocol';
-import { applyBars, applyFast, applyPatch, decodeSnapshot, emptyState, fullEvent, tickDerived, type Snapshot } from './replicate';
+import { applyBars, applyFast, applyPatch, decodeSnapshot, emptyState, foretell, fullEvent, runSoon, tickDerived, type Snapshot } from './replicate';
 
 type Tick = Extract<HostMsg, { t: 'tick' }>; type End = Extract<HostMsg, { t: 'end' }>;
 /** Ereignisse, die nur gezeigt und gehört werden. Nach einer Lücke (Seite war verdeckt) spielten sie sich sonst alle auf einmal ab. */
@@ -24,6 +24,7 @@ const FADE = 0.4;
 /** Rundung von Energie und Ausdauer im Schnappschuss (Anteil am Höchstwert); Kleineres ist keine Abweichung */ const GRAIN = 1.5 / 255;
 /** Gegner bis hierher (m) kennt die Vorhersage */ const AROUND = 9;
 /** Eigene Treffer zeigt der Browser, sobald sie eintreffen, statt sie wie das Bild der anderen zurückzuhalten. Kommen so viele Nachrichten ohne ein Bild dazwischen, stand die Seite: Dann gilt wieder die Reihe. */ const PROMPT = 10;
+/** So weit eilen Warnflächen dem Bild höchstens voraus (s): Bei sehr schlechter Leitung soll Warnung und Schlag noch zusammengehören. */ const FORESIGHT = 0.35;
 /** Eingaben, die jedes Paket wiederholt, falls eines unterwegs entfällt */ const AGAIN = 2;
 
 /**
@@ -31,6 +32,7 @@ const FADE = 0.4;
  * Die Vorhersage nutzt denselben Steuerungs-, Aktions- und Bewegungscode wie der Server; Abweichungen werden weich ausgeglichen.
  */
 export class ClientSession implements GameSession {
+  /** Vorsprung des Servers vor dem Bild, geglättet, höchstens `FORESIGHT` */ ahead = 0;
   readonly role = 'client' as const; readonly state: WorldState; readonly map: LevelMap; reach?: RegionId[]; alpha = 1;
   private pred: World; private me: Actor; private acc = 0; private seq = 0; private hist: { seq: number; x: number; z: number; energy: number; stamina: number }[] = []; private pendingInputs: PlayerInput[] = []; private ack = 0;
   private snaps: Snapshot[] = []; private msgs: (Tick | End)[] = []; private out: SimEvent[] = [];
@@ -56,7 +58,7 @@ export class ClientSession implements GameSession {
 
   onServer(m: HostMsg) {
     // Beides läuft durch dieselbe Warteschlange: Der Abschluss gilt erst nach allen Ereignissen davor.
-    if ((m.t !== 'tick' && m.t !== 'end') || m.session !== this.sessionNo) return; this.msgs.push(m); if (m.t === 'tick') for (const e of m.ev) fullEvent(e);
+    if ((m.t !== 'tick' && m.t !== 'end') || m.session !== this.sessionNo) return; this.msgs.push(m); if (m.t === 'tick') { for (const e of m.ev) fullEvent(e); foretell(this.state, m.all); }
     if (m.t === 'tick' && ++this.unseen <= PROMPT && this.ready && m.ev.some((e) => this.mine(e))) { const now: SimEvent[] = [], later: SimEvent[] = []; for (const e of m.ev) (this.mine(e) ? now : later).push(e); m.ev = later; for (const e of now) this.emit(e); }
   }
   /** Treffer des eigenen Helden und an ihm */
@@ -100,10 +102,14 @@ export class ClientSession implements GameSession {
     // Ohne Schnappschüsse läuft keine Uhr: Dann darf der Abschluss nicht warten.
     const flush = this.offset === null && this.msgs.some((m) => m.t === 'end');
     while (this.msgs.length) { const m = this.msgs[0]!; if (!flush && (m.tick ?? 0) > s.tick && !(m.t === 'tick' && m.all?.full)) break; this.msgs.shift(); if (m.t === 'end') this.finish(m); else this.apply(m); }
-    this.syncCooldowns(); this.interpolate(); tickDerived(s, dt, this.localId); this.syncPrediction();
+    this.syncCooldowns(); this.interpolate(); tickDerived(s, dt, this.localId); this.foresee(dt); this.syncPrediction();
     this.acc = Math.min(this.acc + dt, 0.12);
     while (this.acc >= TICK) { this.acc -= TICK; this.predict(input); }
     this.alpha = this.acc / TICK; const k = Math.exp(-12 * dt); this.offX *= k; this.offZ *= k; this.publish(); this.ride();
+  }
+  /** Was am Boden angekündigt ist, zeigt der Browser für den Augenblick, in dem die jetzige Eingabe beim Server wirkt. Sonst füllte sich die Fläche um Leitung und Bildpuffer zu spät: Wer am Ende herausrollt, wäre schon getroffen. */
+  private foresee(dt: number) {
+    const s = this.state; this.ahead += (clamp(this.offset === null ? 0 : this.hostNow() - s.time, 0, FORESIGHT) - this.ahead) * (1 - Math.exp(-3 * dt)); const now = s.time + this.ahead; for (const a of s.actors) if (a.team === 'foes') runSoon(a, now);
   }
   private predict(input: PlayerInput) {
     const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), i = { ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }; this.pred.inputs.set(m.id, i); const cds = { ...m.cooldowns };

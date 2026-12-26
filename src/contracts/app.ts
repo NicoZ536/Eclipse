@@ -14,6 +14,7 @@ export interface GameSession {
   readonly state: WorldState; readonly map: LevelMap;
   /** Akteur-ID des lokalen Spielers */ readonly localId: number;
   /** 0..1 zwischen vorigem (px/pz/pf) und aktuellem Tick */ readonly alpha: number;
+  /** Nur beim Mitspieler: Sekunden, um die der Server dem gezeigten Bild voraus ist, wenn die jetzige Eingabe dort ankommt. Warnflächen füllen sich um so viel früher. */ readonly ahead?: number;
   /** Gebiete, in die es von hier aus weitergehen kann: Die Darstellung baut deren Figuren vor, solange Ruhe herrscht. */ reach?: RegionId[];
   /** Andere Spieler in der Zuflucht: nur Bild, nie Teil der Simulation. Eigene, negative IDs. */ readonly visitors?: readonly Actor[];
   update(dt: number, input: PlayerInput): void;

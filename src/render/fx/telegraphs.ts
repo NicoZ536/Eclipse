@@ -84,7 +84,7 @@ export function createTelegraphs(kit: FxKit): FxModule {
   const put = (x: number, y: number, z: number, rot: number, s: Shape, fill: number, flash: number, red: number, a: number) => { const o = mesh.push(); if (o < 0) return; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = rot; writeShape(D, o + 4, s); D[o + 8] = fill; D[o + 9] = flash; D[o + 10] = red; D[o + 11] = a; };
   const fire = (x: number, y: number, z: number, rot: number, shape: Shape, red: number) => { if (flashes.length > 40) flashes.shift(); flashes.push({ x, y, z, rot, shape, red, t: 0 }); };
   const warn = (a: Actor, al: number) => {
-    const act = a.action; if (!act || a.dead || act.phase === 'recover') return; const d = Abilities.find(act.id); if (!d) return; const list = warnShapes(d); if (!list.length) return;
+    const act = a.soon === undefined ? a.action : a.soon; if (!act || a.dead || act.phase === 'recover') return; const d = Abilities.find(act.id); if (!d) return; const list = warnShapes(d); if (!list.length) return;
     let w = watch.get(a.id); if (!w) watch.set(a.id, (w = { id: '', t: 0, fired: 0, seen: 0, x: 0, z: 0, held: false })); if (w.id !== act.id || act.t < w.t) { w.id = act.id; w.fired = 0; w.held = false; } w.t = act.t; w.seen = tick;
     const k = d.active > 0 ? act.active / d.active : 1, red = d.unblockable ? 1 : 0, rot = act.phase === 'windup' && d.turn ? lerpAngle(a.pf, act.aim, al) : act.aim;
     let x = lerp(a.px, a.x, al), z = lerp(a.pz, a.z, al);
@@ -106,9 +106,9 @@ export function createTelegraphs(kit: FxKit): FxModule {
       if (s) {
         for (const a of s.state.actors) if (a.team === 'foes') warn(a, s.alpha);
         for (const z of s.state.zones) {
-          if (z.look === 'bell_toll') tolling = tick; if (z.look === 'dawn_flash') dawning = tick; if (namedLook(z.look)?.still || (z.team === 'foes' && z.arm > 0 && z.t < z.arm && z.tags.includes('mark'))) continue; const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; let q = zones.get(z.id); if (!q && z.t >= z.arm) continue;
+          /* Feindliches zählt ab dem Augenblick, in dem die Eingabe auf dem Server wirkt */ const zt = z.t + (z.team === 'foes' ? s.ahead ?? 0 : 0); if (z.look === 'bell_toll') tolling = tick; if (z.look === 'dawn_flash') dawning = tick; if (namedLook(z.look)?.still || (z.team === 'foes' && z.arm > 0 && zt < z.arm && z.tags.includes('mark'))) continue; const own = z.team !== 'foes'; if (z.arm <= (own ? 0.3 : 0)) continue; let q = zones.get(z.id); if (!q && zt >= z.arm) continue;
           const y = ctx.heightAt(z.x, z.z) + 0.05; if (!q) zones.set(z.id, (q = { id: z.id, seen: tick, red: own ? 2 + palIndex(zoneLook(z).pal) : z.look === 'void_beam_lead' || z.look === 'eclipse_dark' || namedLook(z.look)?.wide ? -1 : isHeavyZone(z) ? 1 : 0 }));
-          if (z.t < z.arm) { q.seen = tick; if (!own && !namedLook(z.look)?.wide) reportDanger(kit, z.x, z.z, z.rot, z.shape); const m = motion.at(z, s.state.tick, s.alpha), late = own ? 0 : namedLook(z.look)?.late ?? 0, wait = late && z.arm - z.t > late, from = late ? Math.max(0, z.arm - late) : 0; put(m.x, y, m.z, m.rot, z.shape, wait ? 0 : (z.t - from) / (z.arm - from), 0, wait ? -1 : q.red, Math.min(1, z.t / 0.1 + 0.25)); }
+          if (zt < z.arm) { q.seen = tick; if (!own && !namedLook(z.look)?.wide) reportDanger(kit, z.x, z.z, z.rot, z.shape); const m = motion.at(z, s.state.tick, s.alpha), late = own ? 0 : namedLook(z.look)?.late ?? 0, wait = late && z.arm - zt > late, from = late ? Math.max(0, z.arm - late) : 0; put(m.x, y, m.z, m.rot, z.shape, wait ? 0 : (zt - from) / (z.arm - from), 0, wait ? -1 : q.red, Math.min(1, zt / 0.1 + 0.25)); }
           else { zones.delete(z.id); if (!own) fire(z.x, y, z.z, z.rot, z.shape, q.red); }
         }
         if (tick % 120 === 0) { for (const [id, w] of watch) if (tick - w.seen > 120) watch.delete(id); for (const q of zones.values()) if (tick - q.seen > 120) zones.delete(q.id); }

@@ -5,7 +5,8 @@
  * Die Leitung ist geordnet und verlustfrei (WebSocket über TCP): Ein verlorenes Paket hält alles auf, bis es wiederholt ist. Genau so ist es hier nachgestellt.
  * Zeichenaufrufe sind ohne `--bilder` stillgelegt; Bildraten sagen hier nichts über ein Gerät.
  */
-import { writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { PASSWORD, buildAll, depart, devices, game, launch, steer, steps, together, until, wait } from './spielserver.mjs';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, count = +opt('zahl', '2'), sec = +opt('sek', '6'), shots = opt('bilder', ''), region = opt('gebiet', 'woods');
 const lines = opt('lagen', '0/0/0,80/20/0,150/40/1,250/60/2').split(',').map((l) => l.split('/').map(Number));
@@ -47,6 +48,7 @@ try {
   // Laufen im Achteck, alle anderthalb Sekunden eine Rolle
   const WALK = 'const t=performance.now()/1000,w=t*1.3+k;i.mx=Math.sin(w);i.mz=Math.cos(w);i.buttons=Math.floor(t*10+k*4)%15===0?BTN_DODGE:0;', FIGHT = "const me=s.state.actors.find(q=>q.id===s.localId);let b=null,bd=1e9;for(const q of s.state.actors)if(q.kind==='enemy'&&!q.dead){const d=Math.hypot(q.x-me.x,q.z-me.z);if(d<bd){bd=d;b=q}}if(b){i.aimX=b.x;i.aimZ=b.z;const far=bd>2.2;i.mx=far?(b.x-me.x)/bd:0;i.mz=far?(b.z-me.z)/bd:0;const t=performance.now()/1000;i.buttons=(!far&&n%8<4?1:0)|(Math.floor(t*10+k*7)%23===0?BTN_DODGE:0)|(Math.floor(t*10+k*5)%31===0?16<<(Math.floor(t)%4):0)}";
   for (const [ms, jitter, loss] of lines) { for (const p of all) await p.evaluate(([ms, jitter, loss]) => Object.assign(window.__netz, { ms, jitter, loss }), [ms, jitter, loss]); await wait(1500); const tag = `${ms}/${jitter}/${loss}`; await run(`${tag} laufen`, WALK.replaceAll('BTN_DODGE', opt('rolle', '4'))); await g.act({ do: 'horde', count: +opt('gegner', '14') }); await wait(800); await run(`${tag} kampf`, FIGHT.replaceAll('BTN_DODGE', opt('rolle', '4'))); await g.act({ do: 'calm' }); s.ok(tag); }
+  const mem = () => { try { const pid = execSync(`pgrep -P ${process.pid} -f dienst.mjs`).toString().trim().split('\n')[0]; return Math.round(+/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, 'utf8'))[1] / 1024); } catch { return null; } }; console.log('Dienst belegt', mem(), 'MiB');
   if (d.errors.length) { code = 1; console.log('Fehler:', d.errors); }
 } catch (e) { code = 1; console.error('✗ nach:', s.last, e); await d.report(); }
 if (opt('json', '')) writeFileSync(opt('json', ''), JSON.stringify(out, null, 1)); await browser.close(); await g.close(); process.exit(code);

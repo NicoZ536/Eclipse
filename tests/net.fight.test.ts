@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BTN, type PlayerInput, type SimEvent } from '../src/contracts/sim';
 import type { ClassId } from '../src/contracts/ids';
+import { setAction } from '../src/sim/combat/actions';
 import { decodeInputs } from '../src/net/protocol';
 import { eventJson, fullEvent } from '../src/net/replicate';
 import { me, rig } from './net.rig';
@@ -39,6 +40,19 @@ describe('Gemeinsamer Kampf: Rückmeldung', () => {
   it('staut sich nichts an, während die Seite ruht: Alte Treffer spielen danach nicht alle auf einmal', () => {
     const r = brawl(0, 0); r.run(1, fighter(r)); const c = r.client as any, up = c.update; c.update = () => {}; r.run(8, () => ({ buttons: BTN.attack })); c.update = up; r.host.world.state.actors.filter((a) => a.kind === 'enemy').forEach((a) => { a.stats.moveSpeed = 0; }); r.events.length = 0; r.run(0.1); expect(r.events.filter((e) => e.type === 'hit').length).toBeLessThan(12);
   });
+});
+
+describe('Gemeinsamer Kampf: Warnflächen', () => {
+  /** Lässt einen Gegner ausholen und misst, um wie viel die Warnung beim Gast gegen den Schlag auf dem Server versetzt endet: Sekunden, die eine jetzt gedrückte Taste nach dem Schlag dort ankäme (negativ = rechtzeitig) */
+  const late = (rtt: number, jitter: number, shown: (a: any) => any) => {
+    const r = rig(line(rtt, jitter)), w = r.host.world; r.run(2); const p = r.link.player, e = w.spawnEnemy('lost', p.x + 3, p.z, { level: 1 }); e.stats.moveSpeed = 0; w.status(p, 'invulnerable', 100); r.run(1.5); const c = r.client as any, l: number[] = [];
+    for (let k = 0; k < 6; k++) { e.mem.thinkAt = 1e9; setAction(e, 'lost_swipe', 0.8, 0.2, 0.3, 'attack1', 0); const strike = w.state.time + 0.8; let seq = 0, at = 0; r.run(2, () => ({}), () => { const a = shown(r.client.state.actors.find((x) => x.id === e.id)); if (!seq && a?.phase === 'active') seq = c.seq; if (seq && !at && (r.link as any).consumed >= seq) at = w.state.time; }); expect(at, 'Warnung zu Ende').toBeGreaterThan(0); l.push(at - strike); }
+    return Math.max(...l);
+  };
+  it('enden in dem Augenblick, in dem die eigene Eingabe auf dem Server zählt', () => {
+    for (const [rtt, jitter] of [[0, 0], [80, 20], [150, 40]] as const) { const before = late(rtt, jitter, (a) => a?.action), now = late(rtt, jitter, (a) => a?.soon); expect(before, `${rtt} ms, im Bild der Figur`).toBeGreaterThan(rtt / 1000 + 0.05); expect(Math.abs(now), `${rtt} ms, Warnfläche`).toBeLessThan(0.07); }
+  });
+  it('verschwinden mit einem Gegner, der im Ausholen fällt oder abbricht', () => { const r = rig(line(80, 0)), w = r.host.world; r.run(1); const p = r.link.player, e = w.spawnEnemy('lost', p.x + 3, p.z, { level: 1 }), at = () => r.client.state.actors.find((x) => x.id === e.id)!; e.stats.moveSpeed = 0; e.mem.thinkAt = 1e9; w.status(p, 'invulnerable', 100); r.run(1); setAction(e, 'lost_swipe', 2, 0.2, 0.3, 'attack1', 0); r.run(0.4); expect(at().soon?.phase).toBe('windup'); e.action = null; r.run(0.3); expect(at().soon?.id === 'lost_swipe' && at().soon!.windup === 2).toBe(false); });
 });
 
 describe('Gemeinsamer Kampf: Leitung', () => {
