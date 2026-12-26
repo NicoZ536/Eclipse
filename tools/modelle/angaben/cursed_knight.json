@@ -1,0 +1,17 @@
+{
+  "kind": "figure",
+  "id": "cursed_knight",
+  "facing": "+x",
+  "height": 2.02,
+  "without": ["wpn*", "cape*"],
+  "triangles": [5900, 3300, 1900],
+  "shape": {"head": {"scale": [1.45, 1.3, 1.4], "tilt": 24}, "shoulders": {"scale": 1.15}},
+  "areas": [
+    {"box": [[-0.035, 1.86, -0.3], [0.035, 2.2, 0.3]], "paint": "#dcb14a", "metal": 0.4},
+    {"color": "#150b0f", "within": 0.12, "box": [[-0.09, 1.68, 0.02], [0.09, 1.86, 0.3]], "paint": "#a35cff", "glow": 0.9},
+    {"color": "#d0af6e", "within": 0.07, "paint": "#dcb14a", "metal": 0.4},
+    {"color": "#6e4333", "within": 0.09, "box": [[-0.4, 0.7, -0.4], [0.4, 1.15, 0.4]], "paint": "#7a4478"},
+    {"color": "#aaa49f", "within": 0.06, "paint": "#a9adbc", "metal": 0.4},
+    {"color": "#71675f", "within": 0.06, "paint": "#747a90", "metal": 0.4}
+  ]
+}
