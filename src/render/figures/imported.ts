@@ -38,7 +38,7 @@ function dyed(data: ImportedModel['data'], dye: Record<string, string> | undefin
 /** Baut die Figur um den Körper aus der Datei; null, wenn er nicht passt (fehlender Knochen). Dann gilt das bisherige Modell. */
 export function* buildImported(file: ImportedModel, build: () => FigureModel, detail: number, near: Omit<ThinOpts, 'hull'>, far: Omit<ThinOpts, 'hull'>): Steps<FigureModel | null> {
   const { data, make } = file, brought = new Set((['R', 'L'] as const).filter((hand) => data.bones?.includes('wpn' + hand)));
-  const m = withoutBody(brought, build), gear = m.geometry;
+  const m = withoutBody(brought, data, build), gear = m.geometry;
   yield;
   try {
     // Die Ausrüstung zeichnet sich am Bauplan, erst danach nimmt das Skelett die Maße des Modells an

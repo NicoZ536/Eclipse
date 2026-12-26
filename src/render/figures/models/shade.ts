@@ -11,7 +11,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, boot, fist, foreFrame, glow, tinted, torso } from '../parts/body';
 import { belt, strap } from '../parts/gear';
 import type { Builder } from './index';
-import { outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
+import { BUILDS, fitting, outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
 import { dagger, shadowblade, shortsword } from './shade_blades';
 import { VIOLET, bandolier, bootWraps, crowShoulder, dark, foldSleeve, goldTrim, halfWing, jerkin, lamellar, scarf, shadeHood, shadeMask, softCap, thighSheath, throwKnife, trousers, wrapGreave } from './shade_gear';
 import { keepUpright, panel, panelChains, type Panel } from './shade_panels';
@@ -52,7 +52,7 @@ function shade(look: FigureLook, detail: number): FigureModel {
   // höchste Stufe: drei Schattenmesser schweben hinter der freien Schulter
   const knives = t >= 5 ? [0, 1, 2].map((i) => rig.bone('x_knife' + i, 'chest', [-0.26 - i * 0.13, sh + 0.34 - i * 0.13, -0.22])) : [];
 
-  const s = new Sculpt(rig, detail < 0.85 ? detail * 0.95 : detail), lea = dark(...LEATHER[t]!), inner = dark(...INNER[t]!), wrap = dark('#c9bfae', '#988c80'), tr = goldTrim(t), feather = t >= 3 ? dark('#8c80bc', '#5c5088') : dark('#857ba2', '#5c5474'), gl = glow(VIOLET[t]!, 0.85);
+  const s = new Sculpt(rig, detail < 0.85 ? detail * 0.95 : detail), fitted = fitting(s, BUILDS.shade), lea = dark(...LEATHER[t]!), inner = dark(...INNER[t]!), wrap = dark('#c9bfae', '#988c80'), tr = goldTrim(t), feather = t >= 3 ? dark('#8c80bc', '#5c5088') : dark('#857ba2', '#5c5474'), gl = glow(VIOLET[t]!, 0.85);
   // Kapuze hell, Halstuch deutlich dunkler: sonst verschmilzt der Kopf mit den Schultern
   const hoodPaint = tinted('#e6e6ee', '#b4b4c0'), wrapPaint = tinted('#8a8a96', '#62626e'), tailPaint = tinted('#b8b8c4', '#848490'), hem: Paint = t >= 2 ? { c: tr.c, rough: 0.6 } : dark('#8b8396'), edge: Paint = t >= 2 ? hem : dark('#6a6377');
 
@@ -76,8 +76,8 @@ function shade(look: FigureLook, detail: number): FigureModel {
     panel(s, P, tailPaint, { w: (v: number) => half * (0.5 + 0.72 * Math.sin(Math.min(1, v * 1.5) * Math.PI * 0.5) - 0.16 * v), hem, hemW: 0.05, ...(t >= 3 ? { edge: hem, edgeW: 0.06 } : {}), wear: t ? wear : 0.2, nu: 8, nv: 16, folds: 0.05, foldN: 1.6, phase, cut: (u) => 0.2 * (1 - Math.abs(u * 2 - 1.15)) + 0.07 * u });
   });
   });
-  if (g.helm) wearCrest(s, g.helm, { k: 1.3, y: 0.008, tilt: -0.12 }); if (g.gloves) wearGloves(s, g.gloves, 1.02); if (g.legs) wearLegs(s, g.legs, 1.02); if (g.boots) wearBoots(s, g.boots, 1.05); if (g.offhand) stow(s, g.offhand, { hip: [0.23, hip + 0.02, 0.02], back: -0.15, head: 0.19 });
-  if (g.chest) { wearShoulders(s, g.chest, 1.06); wearChest(s, g.chest, { y: 0.05, z: 0.158, k: 0.95 }); wearBack(s, g.chest, { y: 0.12, z: -0.15, k: 0.95 }); }
+  if (g.helm) wearCrest(s, g.helm, fitted, { k: 1.3, y: 0.008, tilt: -0.12 }); if (g.gloves) wearGloves(s, g.gloves, fitted, 1.02); if (g.legs) wearLegs(s, g.legs, fitted, 1.02); if (g.boots) wearBoots(s, g.boots, fitted, 1.05); if (g.offhand) stow(s, g.offhand, fitted, { hip: [0.23, hip + 0.02, 0.02], back: -0.15, head: 0.19 });
+  if (g.chest) { wearShoulders(s, g.chest, fitted, 1.06); wearChest(s, g.chest, fitted, { y: 0.05, z: 0.158, k: 0.95 }); wearBack(s, g.chest, fitted, { y: 0.12, z: -0.15, k: 0.95 }); }
   else s.keep(() => {
   if (t >= 4) halfWing(s, dark('#8a80ac', '#574d78'), tr, t >= 5 ? 5 : 4, t >= 5 ? 1.2 : 1.02);
   if (t >= 1) crowShoulder(s, feather, feather, tr, { rows: t >= 3 ? 3 : t >= 2 ? 2 : 1, k: 1.08 + t * 0.045, flare: 0.3 + t * 0.06, ...(t >= 3 ? { glow: gl } : {}) }); else softCap(s, lea, wrap);

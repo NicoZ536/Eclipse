@@ -39,7 +39,7 @@ function lock(s: Sculpt, p: Paint, pts: V3[], r: number, skin: Skin = 'head', st
   s.loft(rings, p, { skin, seg: 6, crease: 55, noOcc: true, hatch: 0.05 });
 }
 /** Gesicht, Haar und Diadem. */
-export function moonHead(s: Sculpt, hair: Hair, o: { skin: Paint; hair: Paint; eyes: Paint; circlet: Paint; stone: Paint; tier: number }) {
+export function moonHead(s: Sculpt, hair: Hair, o: { skin: Paint; hair: Paint; eyes: Paint; circlet: Paint; stone: Paint; tier: number; /** Ein Helmstück ersetzt das Diadem */ bare?: boolean }) {
   const H = s.rig.body.head, c = s.rig.at('head'), cy = c[1] + H * 0.46, z = c[2], t = o.tier;
   // Schmales, blasses Gesicht mit schwerem Lid; Lidstrich und leuchtende Iris groß genug, dass die Augen auf Spielgröße zwei klare Punkte bleiben
   head(s, o.skin, { eyes: o.eyes, brow: { ...o.hair, c: '#8a89a4' }, gaunt: 0.3, cheek: 1.15, jaw: 0.72, nose: 0.85, browRidge: 0.4, lips: '#96617c', ears: false, look: { tone: '#ecd2c4', deep: '#a8828e', warm: '#cf9a9a', raw: true, irisGlow: 0.85, browTilt: 0.8, browW: 0.8, lids: 0.35, smile: 0.12, lit: 1.3, nose: [0.85, 0.8, 0.05] } });
@@ -59,6 +59,7 @@ export function moonHead(s: Sculpt, hair: Hair, o: { skin: Paint; hair: Paint; e
   s.keep(() => {
   const front = hair.left.cols[0]!, fsk = chainSkin(s.rig, hair.left.names, false, 0.04); lock(s, o.hair, front, 0.036, fsk, 8, 0.55); lock(s, o.hair, front.map((q, i): V3 => [q[0] + 0.026 * Math.sin(i * 1.5 + 0.6), q[1] + 0.03 * i, q[2] + 0.012]), 0.022, fsk, 7, 0.7);
   if (t >= 1) s.gem(curve(front, 0.8), 0.03, 0.02, o.circlet, { skin: fsk, noOcc: true, seg: 6, waist: 0.5 });
+  if (o.bare) return;
   // Stirnreif, ab Stufe 2 mit aufrechter Mondsichel, ab Stufe 4 mit Zinken
   s.plate((u, v) => { const a = lerp(-2.0, 2.0, u), pk = Math.exp(-((a / 0.3) ** 2)); return [Math.sin(a) * 0.43 * H, cy + (lerp(0.35 + 0.05 * pk, 0.26 - 0.06 * pk, v) - 0.03 * Math.cos(a)) * H, z + Math.cos(a) * 0.49 * H]; }, o.circlet, { skin: 'head', nu: 10, nv: 1, trim: 0.12, from: [0, cy, z], thick: 0.007, raise: 0.003, noOcc: true });
   s.gem([0, cy + 0.27 * H, z + 0.51 * H], 0.018 + t * 0.001, 0.03, o.stone, { skin: 'head', noOcc: true });
