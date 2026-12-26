@@ -106,9 +106,10 @@ export class World {
   stepPredicted(bodies: readonly Actor[] = [], dt = TICK) {
     const s = this.state; s.tick++; s.time += dt;
     for (const a of s.actors) { a.px = a.x; a.pz = a.z; a.pf = a.facing; }
-    for (const b of bodies) { s.actors.push(b); this.byId.set(b.id, b); } this.grid.rebuild(s.actors);
+    // Sie stehen nur im Raster und unter ihrer Kennung: Gefunden werden sie, gerechnet wird für sie nichts
+    for (const b of bodies) this.byId.set(b.id, b); this.grid.rebuild(bodies.length ? [...s.actors, ...bodies] : s.actors);
     try { controlPlayers(this, dt); updateActions(this, dt); moveActors(this, dt); } finally {
-      s.projectiles.length = 0; s.zones.length = 0; s.pickups.length = 0;
+      s.projectiles.length = 0; s.zones.length = 0; s.pickups.length = 0; for (const b of bodies) this.byId.delete(b.id);
       if (s.actors.length > 1) { for (const a of s.actors.slice(1)) this.byId.delete(a.id); s.actors.length = 1; }
     }
   }

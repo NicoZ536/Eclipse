@@ -22,7 +22,7 @@ const HOLD = 20;
 /** Sekunden ohne Schnappschuss, ab denen die eigene Figur ausläuft: Der Server hält sie dann auch an, sonst spränge sie danach um Meter zurück. */
 const FADE = 0.4;
 /** Rundung von Energie und Ausdauer im Schnappschuss (Anteil am Höchstwert); Kleineres ist keine Abweichung */ const GRAIN = 1.5 / 255;
-/** Gegner bis hierher (m) kennt die Vorhersage */ const AROUND = 12, REST = emptyIntent();
+/** Gegner bis hierher (m) kennt die Vorhersage */ const AROUND = 9;
 /** Eigene Treffer zeigt der Browser, sobald sie eintreffen, statt sie wie das Bild der anderen zurückzuhalten. Kommen so viele Nachrichten ohne ein Bild dazwischen, stand die Seite: Dann gilt wieder die Reihe. */ const PROMPT = 10;
 /** Eingaben, die jedes Paket wiederholt, falls eines unterwegs entfällt */ const AGAIN = 2;
 
@@ -119,13 +119,14 @@ export class ClientSession implements GameSession {
     // Die Leitung ist geordnet: Neues und eine kleine Wiederholung genügen. Staut sie sich, entfällt das Paket ganz; das nächste nimmt alles mit, was noch fehlt.
     const t = this.transport; if (this.seq % 2 === 0 && t && (t.backlog ?? 0) < CLOGGED) { t.sendFast(encodeInputs(this.w, this.sessionNo, this.seen, this.pendingInputs.slice(-Math.min(32, Math.max(1, this.seq - this.told) + AGAIN)))); this.told = this.seq; }
   }
-  private near: Actor[] = [];
+  private near: Actor[] = []; /** wiederverwendete Abbilder, damit je Schritt nichts Neues entsteht */ private ghosts: Actor[] = [];
   /** Gegner ringsum, an ihrem neuesten bekannten Ort. Das Bild zeigt sie etwas später; ihr Tempo weiterzurechnen macht es schlechter, weil sie vor dem Helden stehen bleiben (gemessen). */
   private bodies(): readonly Actor[] {
     const l = this.near, s = this.snaps[this.snaps.length - 1], m = this.me; let n = 0; if (!s || m.dead || m.downed) return [];
     for (const a of this.state.actors) {
       if ((a.team !== 'foes' && !a.defId.startsWith('ward_')) || a.dead || a.downed) continue; const f = s.actors.get(a.id), x = f ? f.x : a.x, z = f ? f.z : a.z; if (hypot(x - m.x, z - m.z) > AROUND) continue;
-      const b = Object.assign((l[n] ??= {} as Actor), a, { x, z, px: x, pz: z, vx: 0, vz: 0, kx: 0, kz: 0, action: null, cooldowns: {}, mem: {}, intent: REST, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 } }); if (f) b.y = f.y; n++;
+      const b = (this.ghosts[n] ??= { mem: {}, cooldowns: {}, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, intent: emptyIntent(), action: null, setup: null, look: null, elite: [], guarding: false, ownerId: 0, energy: 0, stamina: 0, ult: 0, poise: 0, shield: 0, dead: false, downed: false, vx: 0, vz: 0, facing: 0, pf: 0 } as unknown as Actor);
+      b.id = a.id; b.kind = a.kind; b.team = a.team; b.defId = a.defId; b.radius = a.radius; b.stats = a.stats; b.statuses = a.statuses; b.boss = a.boss; b.midboss = a.midboss; b.maxPoise = a.maxPoise; b.level = a.level; b.scale = a.scale; b.hp = Math.max(1, a.hp); b.x = b.px = x; b.z = b.pz = z; b.y = f ? f.y : a.y; b.vx = b.vz = b.kx = b.kz = 0; b.dead = b.downed = false; l[n++] = b;
     }
     l.length = n; return l;
   }

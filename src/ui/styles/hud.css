@@ -250,7 +250,7 @@
 .beacon{position:absolute;left:0;top:0;width:0;height:0;color:var(--c)}
 .bc-f{position:absolute;left:-1rem;top:-1rem;width:2rem;height:2rem;display:grid;place-items:center;border-radius:50%;background:var(--pl-2);border:1.2px solid currentColor}.bc-f .icon{width:1.25rem;height:1.25rem}
 .bc-p{position:absolute;left:-1.7rem;top:-1.7rem;width:3.4rem;height:3.4rem;display:none}.bc-p svg{position:absolute;right:-.55rem;top:50%;width:1.35rem;height:1.35rem;margin-top:-.675rem}
-.beacon.edge .bc-p{display:block}.beacon.lost{opacity:.55}
+.beacon.edge .bc-p{display:block}.beacon.lost{opacity:.55}.beacon.low .bc-f{outline:3px solid var(--blood);animation:low-beat 1s ease-in-out infinite alternate}
 .bc-s{position:absolute;left:.35rem;top:-1.3rem;width:1.15rem;height:1.15rem;padding:.16rem;border-radius:50%;background:#0b0a10;border:1.2px solid currentColor}.beacon.ping:not(.edge) .bc-s{top:-2.9rem}
 .bc-d{position:absolute;top:1.05rem;left:-3rem;width:6rem;text-align:center;font-weight:700;font-size:max(12px,.86rem);line-height:1.2;color:var(--moon)}
 .beacon.lbl-up .bc-d{top:auto;bottom:1.05rem}

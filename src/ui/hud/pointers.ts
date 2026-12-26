@@ -88,10 +88,10 @@ export class Beacons implements HudPart {
     for (const i of order) {
       let b = this.allies[i]; if (!b) { b = this.allies[i] = new Beacon('ally'); this.el.append(b.el); } const { actor: a, glyph, color, connected } = f.party[i]!; if (a.dead || a === f.eye) { b.hide(); continue; }
       // Zu mehreren bleibt das Klassenzeichen stehen, das Herz tritt klein daneben
-      b.ally(glyph, color, a.downed, group); setFlag(b.el, 'lost', !connected); b.place(ui, f, a.x, 0.9, a.z, true, a.downed);
+      b.ally(glyph, color, a.downed, group); setFlag(b.el, 'lost', !connected); setFlag(b.el, 'low', !a.downed && a.hp < a.stats.maxHp * 0.3); b.place(ui, f, a.x, 0.9, a.z, true, a.downed);
     }
     for (let i = f.party.length; i < this.allies.length; i++) this.allies[i]?.hide();
-    const foe = foeMark(r, f.byId.get(r.bossId)); if (foe) { this.boss.glyph('boss', iconSvg('skull'), 'var(--danger)'); this.boss.place(ui, f, lerpX(foe, f.s), 1.2, lerpZ(foe, f.s), true); } else this.boss.hide();
+    const foe = foeMark(r, f.byId.get(r.bossId)); if (foe) { this.boss.glyph('boss', iconSvg('skull'), 'var(--foe)'); this.boss.place(ui, f, lerpX(foe, f.s), 1.2, lerpZ(foe, f.s), true); } else this.boss.hide();
     const to = goalMark(r, f.eye, f.calm); if (g && to) { this.goal.glyph('goal', iconSvg('star'), 'var(--moon)'); this.goal.place(ui, f, g.x, to === 'spot' ? 2.7 : 0.5, g.z, to === 'edge', false, to === 'spot'); /* in der Zuflucht weist die Auftragszeile die Richtung, ein zweiter Pfeil verwirrt */ } else this.goal.hide();
     const q = r.hunt?.goal, near = q && Math.hypot(q.x - f.eye.x, q.z - f.eye.z) <= 6; if (q && f.calm && !near && r.phase === 'active') { this.hunt.glyph('hunt', iconSvg('mark'), 'var(--ember)'); this.hunt.place(ui, f, q.x, 0.5, q.z, true); } else this.hunt.hide();
     for (const q of this.pings) { if (q.t <= 0) continue; q.t -= f.dt; if (q.t <= 0) q.b.hide(); else q.b.place(ui, f, q.x, 0.2, q.z, false); }
