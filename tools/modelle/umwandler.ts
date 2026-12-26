@@ -10,6 +10,7 @@ import { mixed, paint, toLab, type Painted } from './farben';
 import { readGlb, SLOTS, type Soup } from './glb';
 import { bind, bonesOf, held, loose, looseParts, matches, wholePieces, Solid, type Skinned, type Weights } from './gewichte';
 import { poseOf, toRest, type Joint } from './haltung';
+import { reshape } from './form';
 import { boxHatching, figureHatching } from './linien';
 import { onItsSide } from './namen';
 import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './netz';
@@ -69,11 +70,12 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
       bound = bind(mesh, rig, posed, boneRules(mesh, painted, s, bones, partsAt(pose.joints)).allowed, cell); toRest(mesh.P, bound, pose.joints);
     }
   }
+  if (s.shape) { if (!figure || !bound) throw new Error('`shape` gibt es nur für Figuren'); reshape(mesh.P, bound, figure.rig, fit, s.shape); }
   // Kopf und Gesicht vertragen weniger Vereinfachung als der übrige Körper
   const head = figure && bound ? new Set(figure.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' ? [i] : []))) : null, weights = bound, fine = (v: number) => (head && weights && head.has(weights.index[v * 4]!) ? HEAD_DETAIL : 0);
   const glows = (l: number) => (painted.looks[l]!.glow ?? 0) > 0, dense: Stage = { T: mesh.T, label: painted.label }, size = Math.max(...boxOf(mesh.P).max.map((v, k) => v - boxOf(mesh.P).min[k]!));
   const stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least }, glows, fine);
-  const solid = bound?.solid && !s.pose ? bound.solid : new Solid(mesh, Math.max(figure ? 0.018 : 0.006, size / 120));
+  const solid = bound?.solid && !s.pose && !s.shape ? bound.solid : new Solid(mesh, Math.max(figure ? 0.018 : 0.006, size / 120));
   const plain = finishMesh(mesh, stages, painted.looks, s, figure ? { ...template, figure } : template, weights, solid, thick, fit), file = encodeModel(plain);
   const used = plain.head.bones ?? [], count = (l: Uint32Array) => l.length / 3;
   return { file, report: { bytes: file.length, points: decodeModel(file.slice().buffer).n, triangles: [count(plain.near), count(plain.mid), count(plain.far)], source, colors: painted.looks.map((l) => hex(l.c)), bones: used, ...(skeleton ? { skeleton } : {}), seconds: (performance.now() - started) / 1000 } };

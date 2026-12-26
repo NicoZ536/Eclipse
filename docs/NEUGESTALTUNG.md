@@ -4,8 +4,8 @@ Der Gesamtstil bleibt, wie `GRAFIKSTIL.md` ihn festlegt. Neu gebaut wird in dies
 
 | Schritt | Umfang | Stand |
 |---|---|---|
-| 1 | Kuschel und Gizmo | ◐ in Arbeit |
-| 2 | Alle Charaktere: Helden, Begleiter, Bewohner, Gegner, Bosse | ☐ |
+| 1 | Kuschel und Gizmo | ☑ live |
+| 2 | Alle Charaktere: Helden, Begleiter, Bewohner, Gegner, Bosse | ◐ Probestücke |
 | 3 | Alle Items: Waffen, Rüstungen, Schmuck und ihre Symbole | ☐ |
 | 4 | Alle Objekte: Requisiten, Gebäude, Stationen | ☐ |
 | 5 | Alle Karten | ☐ |
@@ -30,7 +30,7 @@ Jede veröffentlichte Fassung bleibt im Verlauf von `main` erhalten, `main` wird
 | Sicherung | Commit |
 |---|---|
 | Vor Schritt 1 (Fassung 60, live) | `07372efa5112b5a3fd43bd301edcf3d0f4c61b83` |
-| Vor Schritt 2 (Kater abgenommen, alles andere alt) | wird beim Beginn von Schritt 2 eingetragen |
+| Vor Schritt 2 (Kater abgenommen, alles andere alt) | `4174d00b6d8e882791a43866e071abebec735308` (Fassung 66, live) |
 
 Regeln, damit sich auch einzelne Dinge zurückholen lassen:
 
@@ -156,6 +156,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `pose.arms` | Winkel der Arme gegen das Lot: T-Pose 90, A-Pose 45. Ohne Angabe gilt die Ruhehaltung des Spiels (18°) |
 | `pose.joints` | Lage einzelner Gelenke in Metern, z. B. `{ "handL": [0.7, 1.4, 0] }`, wenn die Proportionen abweichen |
 | `skeleton` | Skelett der GLB nachbessern: `bones`, `own`, `fit`, `use`; siehe „Unvollständiges Rigging nachbessern“ |
+| `shape` | Körperteile eines Zweibeiners nachformen: `head`, `shoulders`, `hands`, je mit `scale` (eine Zahl oder Breite, Höhe, Tiefe) und `tilt` (Grad, größer 0 = blickt nach oben), z. B. `{ "head": { "scale": 1.15, "tilt": 14 }, "shoulders": { "scale": 0.8 } }` |
 | `colors`, `specks` | Zahl der Farben (Standard 16; der Kopf eines Zweibeiners bekommt zehn eigene); Flecken unter dieser Größe in cm² gehen in der Nachbarfläche auf (Standard 12) |
 | `wash` | Farben wie im Baukasten aufhellen (Standard `true`, denn die Texturen des Generators sind für das Licht im Spiel zu dunkel); `false` lässt sie, wie sie sind |
 | `stipple`, `surf`, `noise` | ganzes Modell punktiert; Oberfläche der Requisite (`stone`, `wood`, `metal`, `cloth`, `leaf`, `plain`); Fleckigkeit |
@@ -175,6 +176,10 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 - **Getrennte Teile:** Waffe, Schild und schwebende Stücke als eigene Teile erzeugen, nicht mit der Hand verschmelzen. Heldenwaffen als eigene Gegenstände: Spitze nach oben, Breitseite nach vorn, Griff an der Stelle des bisherigen.
 - **Farben:** wenige klar getrennte Flächen, keine gemalten Schatten, Schraffuren oder Glanzlichter. Verwandte Töne (Elfenbein neben Gold) deutlich unterscheiden, sonst werden sie eine Fläche. Kein Rot, Sättigung unter 65 %, Umgebung unter 25 %; der Umwandler dämpft, was darüber liegt.
 - **Größe der Formen:** Farbe trägt im Spiel erst ab etwa 10 cm, Teile unter 5 cm werden Tusche. 30.000 bis 100.000 Dreiecke reichen.
+
+- **Körperbau:** ausdrücklich „about seven heads tall, long legs“ verlangen, sonst werden Figuren gedrungen. Schulterplatten klein, flach und unter Kinnhöhe, Hals sichtbar.
+- **Von oben lesbar:** Die Kamera steht steil. Erkannt werden Haar- oder Helmfarbe, Schultern und eine große Farbfläche am Rumpf; das Gesicht muss offen und hell sein. Fehlt nur wenig, hilft `shape`.
+- **Prüfbild:** Alt und Neu mit derselben Blickrichtung zur Kamera vergleichen, sonst täuscht ein weggedrehtes Gesicht.
 
 ### Grenzen
 

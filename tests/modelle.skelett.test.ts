@@ -149,6 +149,21 @@ describe('Zweibeiner', () => {
     const f = dressed('lost', d); for (let i = 0; i < 40; i++) f.tick(1 / 30); expect(Math.abs(lowest(f))).toBeLessThan(0.05);
     const low: number[] = []; running(f, 3.5, () => { low.push(lowest(f)); for (const s of ['L', 'R']) expect(joint(f, 'hand' + s).distanceTo(joint(f, 'wpn' + s))).toBeLessThan(0.14); }); expect(Math.min(...low)).toBeGreaterThan(-0.08); expect(low.filter((y) => y < 0.05).length).toBeGreaterThan(low.length * 0.3);
   });
+  it('nachgeformter Kopf: größer und nach oben geneigt, der Körper bleibt', async () => {
+    const plain: Settings = { kind: 'figure', id: 'lost', height: 1.74, without: ['x_*', 'cape*'] };
+    const d = read((await convert(man(true), plain)).file), big = read((await convert(man(true), { ...plain, shape: { head: { scale: 1.3 } } })).file), up = read((await convert(man(true), { ...plain, shape: { head: { tilt: 20 } } })).file);
+    const span = (m: MeshData, low: number, high: number, axis: number) => { let from = Infinity, to = -Infinity; for (let v = 0; v < m.n; v++) { const y = m.position[v * 3 + 1]!; if (y < low || y > high) continue; const x = m.position[v * 3 + axis]!; from = Math.min(from, x); to = Math.max(to, x); } return [from, to] as const; };
+    const width = (m: MeshData) => { const [from, to] = span(m, 1.55, 3, 0); return to - from; }, top = (m: MeshData) => span(m, 0, 3, 1)[1];
+    expect(width(big) / width(d)).toBeCloseTo(1.3, 1); expect(top(big)).toBeGreaterThan(top(d) + 0.04);
+    expect(span(up, 1.6, 3, 2)[0]).toBeLessThan(span(d, 1.6, 3, 2)[0] - 0.03); // der Scheitel wandert nach hinten
+    for (const m of [big, up]) { const [from, to] = span(m, 0, 0.7, 0), [was, is] = span(d, 0, 0.7, 0); expect(from).toBeCloseTo(was, 2); expect(to).toBeCloseTo(is, 2); }
+    const f = dressed('lost', big); for (let i = 0; i < 40; i++) f.tick(1 / 30); expect(Math.abs(lowest(f))).toBeLessThan(0.05);
+  });
+  it('`shape` meldet Tippfehler und verlangt das Skelett der GLB', async () => {
+    const base = { kind: 'figure', id: 'lost', height: 1.74 } as const;
+    await expect(convert(man(), { ...base, shape: { kopf: {} } } as unknown as Settings)).rejects.toThrow('kopf');
+    await expect(convert(man(), { ...base, skeleton: { use: false }, shape: { head: { scale: 1.1 } } })).rejects.toThrow('shape');
+  });
   it('ein Schlag reicht so weit, wie die Arme länger sind', () => {
     const reach = (f: RiggedFigure) => { let far = 0; for (let i = 0; i < 30; i++) { f.tick(1 / 30, { anim: { clip: 'attack1', t: i / 30, dur: 0.95, seq: 3 } }); far = Math.max(far, joint(f, 'wpnR').distanceTo(joint(f, 'armR'))); } return far; };
     const own = dressed('lost', d), old = new RiggedFigure(MODELS.lost!(LOOK, 0.5), { ...qualityFor('low'), shadows: false }), arm = (f: RiggedFigure) => f.model.rig.body.armU + f.model.rig.body.armL; expect(reach(own) / reach(old)).toBeGreaterThan(0.8 * (arm(own) / arm(old))); expect(reach(own) / reach(old)).toBeLessThan(1.2 * (arm(own) / arm(old)));

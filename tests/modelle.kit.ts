@@ -34,12 +34,12 @@ export function rigged(names: string[], parent: number[], at: Vec3[], armature?:
   };
 }
 const MAN = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase'], MAN_PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20];
-/** Mensch in T-Pose mit Mixamo-Skelett, Blick +Z: kurze Beine, lange Arme */
-export const man = () => {
+/** Mensch in T-Pose mit Mixamo-Skelett, Blick +Z: kurze Beine, lange Arme; `crown` = mit dem Endknochen am Scheitel, der Kopf hängt dann ganz am Kopfknochen */
+export const man = (crown = false) => {
   const side = (m: number): Vec3[] => [[m * 0.06, 1.3, 0], [m * 0.19, 1.3, 0], [m * 0.52, 1.3, 0], [m * 0.84, 1.3, 0]], leg = (m: number): Vec3[] => [[m * 0.11, 0.78, 0], [m * 0.12, 0.43, 0.02], [m * 0.13, 0.08, 0], [m * 0.13, 0.03, 0.12]];
   const at: Vec3[] = [[0, 0.85, 0], [0, 0.95, 0], [0, 1.07, 0], [0, 1.18, 0], [0, 1.42, 0], [0, 1.5, 0], ...side(1), ...side(-1), ...leg(1), ...leg(-1)];
   const list: Tube[] = [{ a: [0, 0.75, 0], b: [0, 1.36, 0], r: 0.15, swatch: 0 }, { a: [0, 1.34, 0], b: [0, 1.5, 0], r: 0.06, swatch: 2 }, { a: [0, 1.48, 0], b: [0, 1.74, 0], r: 0.11, swatch: 2 }, ...[1, -1].flatMap((m): Tube[] => [{ a: [m * 0.1, 1.3, 0], b: [m * 0.98, 1.3, 0], r: 0.05, swatch: 1 }, { a: leg(m)[0]!, b: leg(m)[1]!, r: 0.075, swatch: 3 }, { a: leg(m)[1]!, b: leg(m)[2]!, r: 0.06, swatch: 3 }, { a: [m * 0.13, 0.04, -0.05], b: [m * 0.13, 0.04, 0.2], r: 0.04, swatch: 3 }])];
-  return tubes(list, 14, 26, rigged(MAN.map((n) => 'mixamorig:' + n), MAN_PARENT, at));
+  return tubes(list, 14, 26, rigged([...MAN, ...(crown ? ['HeadTop_End'] : [])].map((n) => 'mixamorig:' + n), [...MAN_PARENT, ...(crown ? [MAN.indexOf('Head')] : [])], crown ? [...at, [0, 1.74, 0]] : at));
 };
 const unit = (v: Vec3): Vec3 => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; };
 export function swatches(): Uint8Array {
