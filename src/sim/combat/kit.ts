@@ -8,7 +8,6 @@ import { lineClear } from '../movement';
 import { wallBetween } from './shapes';
 import { fv } from './effects';
 import type { DamageSpec } from './damage';
-import { isGroup } from '../party';
 
 /** Der nächste Mitstreiter: kampffähige Mitspieler vor Gefallenen und Getrennten, Mitspieler vor Begleiter; nie endgültig Tote. Läuft je Treffer, daher ohne Zwischenlisten. */
 export function partnerOf(w: World, a: Actor): Actor | null {
@@ -19,8 +18,8 @@ export function partnerOf(w: World, a: Actor): Actor | null {
   }
   return mate ?? helper;
 }
-/** Getrennte sind unverwundbar und handeln nicht: In der Gruppe zieht keiner von ihnen Hilfe an, die ein Anwesender braucht. */
-export const away = (w: World, h: Actor) => !!h.mem.absent && isGroup(w);
+/** Getrennte sind unverwundbar und handeln nicht: Keiner von ihnen zieht Hilfe an, die ein Anwesender braucht. */
+export const away = (_w: World, h: Actor) => !!h.mem.absent;
 /** Der am stärksten verletzte kampffähige Mitstreiter in Reichweite, bei Gleichstand der nächste. */
 export function woundedMate(w: World, a: Actor, r: number): Actor | null {
   let best: Actor | null = null, bf = Infinity, bd = Infinity;

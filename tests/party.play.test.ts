@@ -56,10 +56,10 @@ describe('Fallen, Aufhelfen, Niederlage', () => {
     const [one, two, three] = [time(1), time(2), time(3)]; expect(one).toBeCloseTo(REVIVE_TIME, 1); expect(two).toBeCloseTo(REVIVE_TIME / 1.5, 1); expect(three).toBeCloseTo(REVIVE_TIME / 1.8, 1);
     const { w, all } = group(4), s = w.map.spawn; put(all[0]!, s.x - 3, s.z); put(all[1]!, s.x + 3, s.z); for (const h of all.slice(0, 2)) knockDown(w, h); put(all[2]!, s.x - 2.2, s.z); put(all[3]!, s.x + 2.2, s.z); for (const h of all.slice(2)) input(w, h.id, { buttons: BTN.interact }); run(w, REVIVE_TIME + 0.2); expect(all.every((h) => w.isAlive(h))).toBe(true);
   });
-  it('in der Gruppe kehren Verblutete nach dem Siegelkampf und nach dem Boss zurück, zu zweit nicht', () => {
+  it('Verblutete kehren nach dem Siegelkampf und nach dem Boss zurück, auch zu zweit', () => {
     for (const n of [2, 3, 4]) {
       const { w, all } = group(n, { empty: false }), k = key(w); tough(all); put(all[0]!, k.x, k.z); run(w, 0.4); const lost = all.slice(1, Math.max(2, n - 1)); for (const h of lost) bleed(w, h); const f = fightsOf(w).find((q) => q.roomId === k.id)!; for (let i = 0; i < 60 && !f.done; i++) { slay(w); run(w, 0.2); } expect(f.done).toBe(true);
-      for (const h of lost) { expect(w.isAlive(h), `${n}`).toBe(n > 2); if (n > 2) { expect(h.hp).toBeCloseTo(h.stats.maxHp * 0.4, -7); expect(w.map.solid[Math.floor(h.z) * w.map.w + Math.floor(h.x)]).toBe(0); } }
+      for (const h of lost) { expect(w.isAlive(h), `${n}`).toBe(true); { expect(h.hp).toBeCloseTo(h.stats.maxHp * 0.4, -7); expect(w.map.solid[Math.floor(h.z) * w.map.w + Math.floor(h.x)]).toBe(0); } }
     }
     const o = group(4), at = o.w.map.arena!; for (const h of o.all) put(h, at.x, at.z + 4); tough(o.all); const b = o.w.spawnEnemy('hollow_stag', at.x, at.z, { level: 1 }); o.w.state.run.bossId = b.id; bleed(o.w, o.all[2]!); kill(o.w, o.all[0]!, b); run(o.w, 0.2); expect(o.w.isAlive(o.all[2]!)).toBe(true);
   });

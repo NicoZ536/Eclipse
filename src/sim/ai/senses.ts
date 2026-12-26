@@ -5,7 +5,6 @@ import type { World } from '../World';
 import { angleDiff, angleTo, dist } from '../../core/math';
 import { lineClear } from '../movement';
 import { aliveHeroes } from './util';
-import { isGroup } from '../party';
 import { hears, isBlind, startles } from '../world/noise';
 
 export const LEASH = 34;
@@ -36,8 +35,8 @@ export function raiseAlarm(w: World, a: Actor) {
 /** Wählt das Ziel. Spott zwingt, Unsichtbare werden vergessen, Bedrohung zieht an, Wechsel kostet Überwindung. */
 export function pickTarget(w: World, a: Actor, def: EnemyDef): Actor | null {
   const m = a.mem, now = w.state.time, taunt = statusOf(a, 'taunt');
-  // Wer in der Gruppe die Verbindung verliert, ist unverwundbar: Sein Spott bindet niemanden mehr.
-  if (taunt) { const t = w.actor(taunt.srcId); if (w.isAlive(t) && t.team !== a.team && !(isGroup(w) && t.mem.absent)) { m.target = t.id; m.alert = true; if (!m.alarmed) raiseAlarm(w, a); return t; } }
+  // Wer die Verbindung verliert, ist unverwundbar: Sein Spott bindet niemanden mehr.
+  if (taunt) { const t = w.actor(taunt.srcId); if (w.isAlive(t) && t.team !== a.team && !t.mem.absent) { m.target = t.id; m.alert = true; if (!m.alarmed) raiseAlarm(w, a); return t; } }
   const cur = m.target ? w.actor(m.target) : undefined, curOk = !!cur && !(m.skipId === cur.id && now < m.skipUntil) && sensed(w, a, cur) && dist(a.x, a.z, cur.x, cur.z) < LEASH;
   if (curOk && now < (m.thinkAt ?? 0)) return cur!;
   m.thinkAt = now + 0.35 + (a.id % 5) * 0.04;

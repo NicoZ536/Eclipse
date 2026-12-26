@@ -57,7 +57,7 @@ addEvent({
   use(w, i, a) { const c = { w, a, i }; offer(c, { text: 'Um dieses Feuer liegen Menschen begraben, die gegen Karhaz gekämpft haben. Wenn ihr eine Weile bei ihnen Wache haltet, bedanken sie sich mit einem Segen.', deals: fireDeals(c), decline: 'Weitergehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, fireDeals); },
   tick(w, i, dt) {
-    if (i.state !== 1) return; const m = memo<Vigil>(w, i) as Required<Vigil>, up = w.players.filter((p) => w.isAlive(p) && !(m.who && !m.who.includes(p.id)) && !(isGroup(w) && p.mem.absent)), inside = up.filter((p) => dist(p.x, p.z, i.x, i.z) < GLOW);
+    if (i.state !== 1) return; const m = memo<Vigil>(w, i) as Required<Vigil>, up = w.players.filter((p) => w.isAlive(p) && !(m.who && !m.who.includes(p.id)) && !p.mem.absent), inside = up.filter((p) => dist(p.x, p.z, i.x, i.z) < GLOW);
     const armed = up.some((p) => p.action && !PEACEFUL.includes(p.action.id)), begun = m.t > 0, all = inside.length === up.length; if (!begun) m.wait += dt;
     if (!up.length || (begun ? armed || !all : m.wait > 20)) return breakVigil(w, i, begun);
     if (!all || armed) return; // noch nicht alle da und still

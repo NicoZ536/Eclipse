@@ -69,9 +69,10 @@ describe('Rückkehr der Verbluteten', () => {
       expect(w.state.zones.filter((z) => z.followId === a.id)).toEqual([]); input(w, a.id, { mx: 1 }); const x = a.x; run(w, 2); expect(a.x - x).toBeGreaterThan(2); expect(has(a, 'invulnerable')).toBe(false); knockDown(w, a); expect(a.bleedout).toBe(BLEEDOUT);
     }
   });
-  it('kommt auch zurück, wenn die Gruppe inzwischen auf zwei geschrumpft ist; ein Paar bleibt beim Alten', () => {
+  it('kommt auch zurück, wenn die Gruppe inzwischen auf zwei geschrumpft ist; auch ein Paar kehrt zurück', () => {
     const { w, all: [a, b, c] } = group(3); bleed(w, b); w.playerLeft(c.id); expect(w.players).toHaveLength(2); raiseFallen(w, a); expect(b.dead).toBe(false); expect(w.isAlive(b)).toBe(true);
-    const duo = arena('guardian'), q = duo.w.addPlayer(setupFor('shade')); bleed(duo.w, q); raiseFallen(duo.w, duo.p); expect(q.dead).toBe(true);
+    const duo = arena('guardian'), q = duo.w.addPlayer(setupFor('shade')); bleed(duo.w, q); raiseFallen(duo.w, duo.p); expect(q.dead).toBe(false); expect(duo.w.isAlive(q)).toBe(true); expect(q.hp).toBeCloseTo(q.stats.maxHp * 0.4, 5);
+    const last = arena('guardian'); last.w.addPlayer(setupFor('shade')); for (const h of last.w.players) bleed(last.w, h); raiseFallen(last.w, last.p); expect(last.w.players.every((h) => h.dead)).toBe(true); // liegt niemand mehr auf den Beinen, ist es vorbei
   });
   it('steht auch dann frei, wenn der Helfer an der Wand lehnt', () => {
     const { w, p } = world({ seed: 5, empty: true }), all = [p, ...CLASSES.slice(1).map((c) => w.addPlayer(setupFor(c)))], m = w.map; for (const h of all.slice(1)) bleed(w, h);

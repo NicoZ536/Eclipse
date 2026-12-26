@@ -52,7 +52,7 @@ describe.each([3, 4])('Hohler Hirsch zu %i', (n) => {
     }, 0); expect(kicks(true)).toBe(0); expect(kicks(false)).toBeGreaterThan(SEEDS.length);
   });
 });
-it('Hohler Hirsch zu zweit: Reihenfolge der Läufe wie eh und je', () => { const l = lair('hollow_stag', 2, 1, 1); l.all[0]!.mem.absent = true; expect([0, 1, 2, 3].map((k) => l.all.findIndex((h) => h.id === quarry(l.w, l.b, k)!.id))).toEqual([0, 1, 0, 1]); expect(l.b.mem.turns?.run).toBeUndefined(); });
+it('Hohler Hirsch zu zweit: Reihenfolge der Läufe wie eh und je, nur ein Getrennter fällt heraus', () => { const l = lair('hollow_stag', 2, 1, 1), order = () => [0, 1, 2, 3].map((k) => l.all.findIndex((h) => h.id === quarry(l.w, l.b, k)!.id)); expect(order()).toEqual([0, 1, 0, 1]); l.all[0]!.mem.absent = true; expect(order()).toEqual([1, 1, 1, 1]); expect(l.b.mem.turns?.run).toBeUndefined(); });
 
 describe.each([3, 4])('Gefallener Wächter zu %i, Regen im Urteil', (n) => {
   /** Spielt ein Urteil durch, ohne dass jemand Siegel hält; `at` stellt die Helden jeden Tick. `worst`: meiste Treffer im selben Augenblick je Held */

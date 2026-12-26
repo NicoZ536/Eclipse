@@ -466,7 +466,7 @@ Einzige Quelle: `PARTY` in `src/sim/party.ts`. Keine andere Datei vergleicht `pl
 | Rückkehr binnen Frist | gleiche Figur, n unverändert |
 | Platz endgültig frei | n sinkt. Kommende Wellen und Gegner nach neuem n; lebende gewöhnliche Gegner behalten ihr Leben. Ein kämpfender Boss behält seinen Lebens**anteil**, sein Höchstleben sinkt auf den Wert für das neue n. Offene Siegel und Sammelaufgaben passen sich im selben Schritt an. |
 | Es bleibt einer | sein KI-Begleiter stößt dazu (gewählt in seinem Stand), Werte für 1 |
-| Aus drei oder vier werden zwei | Wer verblutet ist, kehrt weiter am nächsten Siegel zurück wie in der großen Gruppe. Nur wer von Anfang an zu zweit ist, bleibt liegen |
+| Einer von zweien ist getrennt | Er zieht wie in der Gruppe weder Gegner noch Heilung an, sein Spott bindet niemanden, Gespräche warten nicht auf ihn |
 | Alle Verbundenen sind verblutet, es steht nur noch ein Getrennter | Niederlage nach 15 s (`FORSAKEN`), nicht erst mit dessen Frist |
 
 ### 3.3 Alle Stellen mit fester Zweizahl
@@ -483,7 +483,7 @@ Spalte „1 und 2“ ist heutiges Verhalten und bleibt.
 | `world/director.ts` Auslöser und Auftrag richten sich nach dem ersten lebenden Spieler | bleibt | nächster lebender Spieler zum Ziel, damit der Auftrag nicht springt, wenn Platz 0 fällt |
 | `world/encounters.ts` `lockRoom` zieht alle hinein | bleibt | gleich; Ankunft gefächert, damit vier Figuren nicht übereinanderstehen |
 | `world/puzzles.ts` zwei Runenplatten | allein hält der Begleiter die zweite; zu zweit beide | weiter zwei Platten, zwei beliebige verschiedene Helden genügen |
-| `world/dialogs.ts`, Fundstücke | jeder liest selbst; erledigt, wenn alle gelesen haben | nur Anwesende zählen |
+| `world/dialogs.ts`, Fundstücke | jeder liest selbst; erledigt, wenn alle Anwesenden gelesen haben. Wartet noch jemand, schließt ein Pflichtdialog nach 45 s von selbst (allein 180 s), ein Segen fällt dabei auf den ersten; das Portal nennt so lange, auf wen es wartet | gleich |
 | `world/talk.ts:86`, `data/story/regions.ts:19` | Zeile braucht das Merkmal bei allen | gleich |
 | `world/interactables.ts` gesperrt neben einem Gefallenen | bleibt | gleich |
 | `World.addPlayer` Startplatz `+1,4 m je Spieler` | bleibt | zwei Reihen zu zwei |
@@ -510,7 +510,7 @@ Spalte „1 und 2“ ist heutiges Verhalten und bleibt.
 | Stelle | 1 und 2 | 3 und 4 |
 |---|---|---|
 | Aufrichten 3 s, 45 s bis zum Verbluten | ein Helfer zählt | mehrere Helfer beschleunigen: 2 → ×1,5, 3 → ×1,8 (`REVIVE_SPEED`). Der Bonus `revive_speed` gilt mit dem höchsten Wert |
-| Verblutet | bleibt bis Laufende tot | steht mit 40 % Leben wieder auf, wenn ein Schlüsselraum geräumt, der Boss besiegt oder am Lagerfeuer gerastet wird. Zu zweit bleibt es wie heute |
+| Verblutet | steht zu zweit mit 40 % Leben wieder auf, wenn ein Schlüsselraum geräumt, der Boss besiegt oder am Lagerfeuer gerastet wird (früher blieb er bis Laufende tot) | gleich |
 | Niederlage | alle tot oder am Boden, kein Begleiter lebt | gleich |
 | Zuschauen nach dem Tod | Kamera folgt dem Partner | Tippen oder Taste wechselt zwischen den Lebenden |
 
