@@ -167,8 +167,13 @@ Grenzen: Text 8 KB, Eingabepaket 1 KB, 30 Textnachrichten je Sekunde (`LIMITS`).
 
 ### 1.7 Vorhersage und Ausgleich
 
-Unverändert aus `ClientSession`, nun für jeden Mitspieler: Die eigene Figur wird vorhergesagt und gegen die bestätigte Eingabenummer abgeglichen, alles Fremde läuft interpoliert um 80 bis 250 ms verzögert (die Verzögerung folgt der gemessenen Schwankung). Zwei Anpassungen:
+Unverändert aus `ClientSession`, nun für jeden Mitspieler: Die eigene Figur wird vorhergesagt und gegen die bestätigte Eingabenummer abgeglichen, alles Fremde läuft interpoliert um 80 bis 250 ms verzögert (die Verzögerung folgt der gemessenen Schwankung). Anpassungen:
 
+- **Gegner in der Vorhersage:** `World.stepPredicted` bekommt Abbilder der Gegner bis 9 m aus dem neuesten Schnappschuss. Nur so dreht und endet der Vorstoß wie auf dem Server. Getroffen wird allein dort, `damage` ist in dieser Welt stumm.
+- **Energie und Ausdauer** werden wie der Ort gegen den Wert verglichen, der zur bestätigten Eingabe vorhergesagt war.
+- **Eigene Treffer** gibt der Browser beim Eintreffen weiter, alles andere im Takt des verspäteten Bilds.
+- **Warnflächen** laufen um `GameSession.ahead` voraus (höchstens 0,35 s, `Actor.soon`): Sie enden, wenn die jetzige Eingabe auf dem Server zählt. Das Bild der Figur bleibt verspätet.
+- **Kurz über die Leitung:** Ereignisse mit Tausendsteln, bei Treffern fehlt jedes Nein (`eventJson`, `fullEvent`). Eingabepakete wiederholen zwei Eingaben statt acht.
 - `command({cmd:'setup'})` ändert nur noch die Vorhersage; an den Server geht `hero`.
 - WebSocket läuft über TCP. Ein verlorenes Paket hält alles Folgende auf. Darum verwirft der Server Schnappschüsse, solange beim Empfänger mehr als 64 KB warten: Nach einem Funkloch kommt der neueste Stand, kein Film der Vergangenheit. Die geordneten Nachrichten bleiben vollständig.
 
