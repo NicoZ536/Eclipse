@@ -3,8 +3,11 @@
   "id": "c_hunter",
   "facing": "+x",
   "height": 1.99,
-  "without": ["wpn*", "cape*", "tun*"],
-  "shape": {"head": {"scale": 1.0, "tilt": 14}},
+  "without": ["wpn*", "cape*", "tun*", "x_*"],
+  "shape": {"head": {"scale": 1, "tilt": 0}},
+  "skeleton": {"ownHead": true},
+  "pose": {"joints": {"neck": [0, 1.585, 0.0], "head": [0, 1.635, 0.006]}},
+  "drop": [[[-0.4, 1.655, -0.4], [0.4, 2.1, 0.4]]],
   "triangles": [7000, 3600, 2000],
   "skin": {"color": "#ef8053", "paint": "#d9a888"},
   "areas": [

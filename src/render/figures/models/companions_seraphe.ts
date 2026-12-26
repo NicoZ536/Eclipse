@@ -17,7 +17,7 @@ const FACE: Person = { tone: '#e3b498', deep: '#b0755f', warm: '#df8f80', iris: 
   build: { wide: 0.02, jaw: -0.04, nose: [0.9, 0.92, 0], cheek: 0.25, open: 0.95, browW: 0.8, browTilt: -0.45, browUp: 0.004, lip: 1.08 } };
 
 export const seraphe: Builder = (look, detail) => {
-  const t = look.armorTier, wt = look.weaponTier, rig = bipedRig(body({ shW: 0.178, hipW: 0.1, neckH: 0.225, head: 0.234, armU: 0.278, armL: 0.262, legU: 0.445, legL: 0.435, foot: 0.15 })), hip = rig.body.hipH, sh = rig.at('armL')[1], veilY = hip - 0.3, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
+  const t = look.armorTier, wt = look.weaponTier, rig = bipedRig(body({ shW: 0.178, hipW: 0.1, neckH: 0.225, neck: 0.05, head: 0.234, armU: 0.278, armL: 0.262, legU: 0.445, legL: 0.435, foot: 0.15 })), hip = rig.body.hipH, sh = rig.at('armL')[1], veilY = hip - 0.3, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
   const rs = { y0: hip + 0.03, y1: 0.06, r0: [0.142, 0.116] as [number, number], r1: [0.28, 0.31] as [number, number], n: 7, segs: 3 }, rn = skirtChains(rig, { ...rs, pad: 0.03 }), vn = veilChains(rig, veilY);
   const front: V3[] = [[0, sh - 0.06, 0.15], [0, hip + 0.1, 0.182], [0, hip - 0.12, 0.262], [0, hip - 0.36, 0.318], [0, hip - 0.6, 0.33]]; bannerChain(rig, 'stola', 'chest', front, [0, 0, 1], { pad: 0.12, stiff: 0.2, drag: 4 }); { const p = rig.at('wpnR'); rig.bone('x_orb', 'wpnR', [p[0], p[1], p[2] + 0.82]); } rig.bone('x_halo', 'head', [0, c[1] + H * 0.66, c[2] - H * 0.54]); faceBones(rig);
   const s = new Sculpt(rig, eased(detail, 0.9)), gold = plateOf('#d9b05c', '#a07a34'), ivory = dye('#f0e8d2', '#cdbf9e', { noise: 0.08 }), linen = dye('#c9b893', '#a08e68'), umber = dye('#8b6f58', '#5f4a3b'), tab = tinted('#c4c4c8', '#94949c'), hair = hairOf('#7a4a2f', '#a86d45'), soul = glow('#6be8c4', 0.9), sage = dye('#a9c0b4', '#7b978b', { noise: 0.1 }), lining: Paint = { c: '#b98a5a', c2: '#d3aa74', raw: true, ao: false, noise: 0.08 }, thread: Paint = { c: '#f6edd4', raw: true, noise: 0, ao: false, glow: 0.4 }, hide = dye('#7a5538', '#573b27', { noise: 0.24 });
@@ -39,9 +39,11 @@ export const seraphe: Builder = (look, detail) => {
   if (t >= 3) s.right(() => pauldron(s, gold, { size: 0.8, layers: 2, flare: 0.4 }));
   s.cloth((u, v) => { const a = u * 2 * PI, r = lerp(0.058, 0.082, v); return [Math.sin(a) * r, n[1] + 0.058 - 0.05 * v, Math.cos(a) * r - 0.012]; }, ivory, { skin: ['neck', 'chest'], nu: 14, nv: 2, from: [0, n[1], 0], thick: 0.008, hem: gold, hemW: 0.2 });
   // Kopf: Mittelscheitel, zwei Wellen rahmen das Gesicht
-  person(s, FACE); hairShell(s, FACE, hair, { line: (a) => lerp(0.85, 0.42, Math.min(1, a / 1.3) ** 1.3), grow: 0.035, n: 9, rib: 0.016, nu: 22, nv: 5 });
-  s.both(() => { tress(s, FACE, hair, [[0, 0.86, 0.04], [0.42, 0.79, 0.075], [0.85, 0.62, 0.1], [1.12, 0.42, 0.11], [1.1, 0.2, 0.1], [0.95, -0.05, 0.12], [1.05, -0.3, 0.1]], 0.085, { flat: 0.5, skin: ['head', 'neck'], steps: 10 }); tress(s, FACE, { ...hair, c: '#8d5636' }, [[0, 0.85, 0.035], [0.36, 0.8, 0.055], [0.7, 0.68, 0.075], [0.98, 0.5, 0.085], [1.02, 0.32, 0.09]], 0.05, { flat: 0.5 }); });
-  wingedVeil(s, vn, sage, ivory, gold, veilY); openArch(s, gold, soul, { r: 0.27 + t * 0.005, bone: 'x_halo' });
+  s.keep(() => {
+    person(s, FACE); hairShell(s, FACE, hair, { line: (a) => lerp(0.85, 0.42, Math.min(1, a / 1.3) ** 1.3), grow: 0.035, n: 9, rib: 0.016, nu: 22, nv: 5 });
+    s.both(() => { tress(s, FACE, hair, [[0, 0.86, 0.04], [0.42, 0.79, 0.075], [0.85, 0.62, 0.1], [1.12, 0.42, 0.11], [1.1, 0.2, 0.1], [0.95, -0.05, 0.12], [1.05, -0.3, 0.1]], 0.085, { flat: 0.5, skin: ['head', 'neck'], steps: 10 }); tress(s, FACE, { ...hair, c: '#8d5636' }, [[0, 0.85, 0.035], [0.36, 0.8, 0.055], [0.7, 0.68, 0.075], [0.98, 0.5, 0.085], [1.02, 0.32, 0.09]], 0.05, { flat: 0.5 }); });
+    wingedVeil(s, vn, sage, ivory, gold, veilY); openArch(s, gold, soul, { r: 0.27 + t * 0.005, bone: 'x_halo' });
+  });
   let tip = 0.9; s.weapon('R', (k) => { tip = mandorlaStaff(s, k, wt, gold, tab, 'x_orb'); }); const orb = rig.id('x_orb'), ring = rig.id('x_halo');
   return { key: keyOf('c_healer', look), geometry: s.finish({ ao: 0.85 }), rig, style: 'staff', tint: '#d6ac5c', height: 1.95, tip: [0, 0, tip], gait: { swing: 0.22, swingR: 0.1, sway: 0.9, bob: 0.7, stride: 0.9, lift: 0.75 }, stance: { R: [-0.64, -0.44, 0.34], dR: [-0.08, 1, 0.02], L: [0.16, -0.44, 0.6], head: [0.05, 0, 0.04], chest: [0, 0.05, 0.02] }, opts: { wide: -0.005, reach: tip + 0.26 }, extra: (x) => { spinOrb(x, orb, 0.5); x.S.q[ring]!.multiply(qa.setFromEuler(tilt.set((-0.58 * x.view.z) / Math.max(0.3, Math.hypot(x.view.x, x.view.z)), 0.3 * x.view.x, 0))); live(x, { seed: 2.3, smile: 0.35, beam: 0.6, lids: 0.12, brows: 0.15, tilt: 0.6, gaze: 0.9 }); } };
 };

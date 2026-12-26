@@ -3,8 +3,11 @@
   "id": "npc_ysolde",
   "facing": "+x",
   "height": 1.79,
-  "without": ["wpn*", "cape*", "robe*", "writ*"],
-  "shape": {"head": {"scale": 1.08, "tilt": 14}},
+  "without": ["wpn*", "cape*", "robe*", "writ*", "x_*"],
+  "skeleton": {"ownHead": true},
+  "shape": {"head": {"scale": 1, "tilt": 0}},
+  "pose": {"joints": {"neck": [0.008, 1.41, -0.008], "head": [0.008, 1.475, -0.002]}},
+  "drop": [[[-0.2, 1.48, -0.3], [0.2, 2, 0.3]]],
   "triangles": [6500, 3400, 1900],
   "skin": {"color": "#ed9d71", "paint": "#e6c8b0"},
   "areas": [

@@ -5,6 +5,13 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 67, date: '2026-12-26', lines: [
+    'Fast alle Figuren sind neu: Helden, Begleiter, Bewohner, Gegner, Bosse und auch König Karhaz.',
+    'Sprecht ihr mit jemandem, fährt die Kamera heran, und ihr seht euch ins Gesicht.',
+    'Aus der Nähe zeigen Figuren jetzt ihr volles Detail. Reesas Gesicht und Haare sind neu.',
+    'Lange Haare bewegen sich weich mit, beim Laufen und im Wind.',
+    'Am Smartphone wird jetzt quer gespielt. Ein Hinweis zeigt, wann ihr drehen solltet.',
+  ] },
   { nr: 66, date: '2026-12-26', lines: [
     'Alle Häuser der Zuflucht sind einfacher: Golden umrandet ist, was sich für euch gerade lohnt.',
     'Zu mehreren bleibt euer eigener Held beim Spielen immer genau in der Mitte des Bildes.',

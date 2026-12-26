@@ -171,6 +171,10 @@ Klafft nach dem Lösen eine Lücke (Hals unter einem gehobenen Kopf), schließt 
 - **Lange Haare:** Im Bauplan eine Kette mit `hair: true` anlegen und ihre Glieder unter `pose.joints` an das Haar des Modells setzen. Vorn in `areas` steht eine Regel mit
   Haarfarbe, `box` und `"bones": ["head", "haar*"]`; sie bindet das Haar an die Kette. Ist sehr langes Haar mit dem Kleid verschmolzen, nur die Hälfte ab der Hüfte binden.
 - **Rechenzeit:** Es rechnen nur Ketten mit, an denen wirklich etwas hängt (`src/render/figures/anim/worn.ts`). Haar schwingt nah lebhafter, fern ruht es.
+- **Eigener Kopf auf erzeugtem Körper:** Wirkt das Gesicht eines erzeugten Modells leer oder unpassend, kommt der Kopf aus dem Bauplan. Im Bauplan stehen Gesicht, Haare
+  und Hut dafür in `s.keep(() => …)`. In den Angaben: `"skeleton": {"ownHead": true}`, `x_*` in `without`, den alten Kopf mit `drop`-Kästen entfernen und `neck` und `head`
+  unter `pose.joints` festlegen; das Maß `neck` im Bauplan muss dazu passen, sonst reißt der Hals unter dem Kinn auf. Kleine Lücken am Kragen schließt `s.plug(…)`, das nur an
+  Figuren mit Modelldatei gezeichnet wird. Danach von vorn, von der Seite und von hinten ansehen. Regeln dazu prüft `tests/modelle.kopf.test.ts`.
 - **Figuren, die nur im Film vorkommen** (`film_*`): im Umwandler unter `FILM` in `tools/modelle/vorbild.ts` anmelden, mit eigenem `triangles` umrechnen, die Datei allein nach
   `close/` legen und im Bühnenbild mit `own(bauplan, 'film_name')` laden. Fehlt die Datei, gilt der Bauplan. Lider und Brauen (`x_*`) setzt man über `pose.joints` ans Gesicht.
 

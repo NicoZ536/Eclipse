@@ -12,7 +12,7 @@ import { B, SOLE, gest, kerchief, pulse, stay, thaw } from './guests_kit';
 
 /** Bademeisterin: stämmig, minzgrünes Kopftuch mit großem Knoten, Ärmel bis über die Ellbogen gekrempelt. Vor sich trägt sie eine kupferne Schüssel, aus der es dampft, über dem Arm die Tücher. */
 const mirja: Builder = (_l, detail) => {
-  const rig = bipedRig(body({ shW: 0.212, hipW: 0.138, spine: 0.13, chest: 0.17, neckH: 0.2, neck: 0.06, head: 0.246, armU: 0.28, armL: 0.26, legU: 0.4, legL: 0.39 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, w0 = rig.at('wpnL');
+  const rig = bipedRig(body({ shW: 0.212, hipW: 0.138, spine: 0.13, chest: 0.17, neckH: 0.2, neck: 0.05, head: 0.246, armU: 0.28, armL: 0.26, legU: 0.4, legL: 0.39 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, w0 = rig.at('wpnL');
   const robe = { y0: h + 0.07, y1: 0.12, r0: [0.215, 0.19] as [number, number], r1: [0.345, 0.34] as [number, number], n: 8, segs: 3 }, rc = skirtChains(rig, robe), apron = { name: 'apron', y0: h + 0.08, y1: 0.24, r0: [0.24, 0.225] as [number, number], r1: [0.37, 0.375] as [number, number], n: 3, segs: 3, az: [-0.95, 0.95] as [number, number] }, ac = skirtChains(rig, apron);
   const bowl: V3 = add(w0, [-0.2, 0.05, 0.09]), knot: V3 = [0.05, c[1] + H * 0.3, c[2] - H * 0.62]; for (let i = 0; i < 4; i++) rig.bone('x_dampf' + i, 'wpnL', add(bowl, [[-0.07, 0.06, 0.0, -0.01][i]!, 0.05, [0.02, -0.03, 0.07, -0.07][i]!]));
  rig.bone('x_tuch', 'foreL', add(rig.at('foreL'), [0.04, -0.1, 0]));
@@ -33,9 +33,11 @@ const mirja: Builder = (_l, detail) => {
     s.cloth(hang(0.2, 0.42, 0.03, 0.07), towel, { skin: 'x_tuch', nu: 4, nv: 12, thick: 0.016, from: [tb[0], tb[1] - 0.15, tb[2]], hatch: 0, hem: mint, hemW: 0.09, shade: (u) => 1 + 0.12 * Math.sin(u * 14) }); s.cloth(hang(0.13, 0.27, 0.05, 0.088), mint, { skin: 'x_tuch', nu: 4, nv: 12, thick: 0.016, from: [tb[0], tb[1] - 0.12, tb[2]], hatch: 0, shade: (u) => 1 + 0.12 * Math.sin(u * 12) });
   });
   // Kopftuch: glatt über den Schädel, im Nacken groß geknotet, vorn schaut Haar heraus
-  visage(s, face); hairCap(s, hair, { r: 1.05, front: -0.06, back: 0.6 }); kerchief(s, mint, white);
-  s.ball(knot, [0.056, 0.05, 0.042], mint, { skin: 'head', seg: 8, rows: 5 }); ends.forEach((p, i) => { const n = 'zipfel' + 'ab'[i]; s.cloth((u, v) => { const q = curve(p, v), w = lerp(0.022, 0.06, v) * (1 - 0.4 * v * Math.abs(u * 2 - 1)); return [q[0] + (u - 0.5) * 2 * w, q[1], q[2] - 0.012 * Math.cos((u - 0.5) * 5)]; }, mint, { skin: ['head', n + '0', n + '1'], nu: 3, nv: 5, from: [0, c[1], 0], thick: 0.01, hem: white, hemW: 0.12 }); });
-  const at = onHead(s, shapeOf(face), 0); strands(s, hair, [{ pts: [at(0.35, 0.62), at(0.8, 0.42), at(1.05, 0.05), at(1.0, -0.2)].map((q): V3 => [q[0] * 1.06, q[1], q[2] * 1.06]), r: 0.018 }, { pts: [at(-0.2, 0.62), at(-0.62, 0.5), at(-0.95, 0.24)].map((q): V3 => [q[0] * 1.06, q[1], q[2] * 1.06]), r: 0.016 }]);
+  s.keep(() => {
+    visage(s, face); hairCap(s, hair, { r: 1.05, front: -0.06, back: 0.6 }); kerchief(s, mint, white);
+    s.ball(knot, [0.056, 0.05, 0.042], mint, { skin: 'head', seg: 8, rows: 5 }); ends.forEach((p, i) => { const n = 'zipfel' + 'ab'[i]; s.cloth((u, v) => { const q = curve(p, v), w = lerp(0.022, 0.06, v) * (1 - 0.4 * v * Math.abs(u * 2 - 1)); return [q[0] + (u - 0.5) * 2 * w, q[1], q[2] - 0.012 * Math.cos((u - 0.5) * 5)]; }, mint, { skin: ['head', n + '0', n + '1'], nu: 3, nv: 5, from: [0, c[1], 0], thick: 0.01, hem: white, hemW: 0.12 }); });
+    const at = onHead(s, shapeOf(face), 0); strands(s, hair, [{ pts: [at(0.35, 0.62), at(0.8, 0.42), at(1.05, 0.05), at(1.0, -0.2)].map((q): V3 => [q[0] * 1.06, q[1], q[2] * 1.06]), r: 0.018 }, { pts: [at(-0.2, 0.62), at(-0.62, 0.5), at(-0.95, 0.24)].map((q): V3 => [q[0] * 1.06, q[1], q[2] * 1.06]), r: 0.016 }]);
+  });
   // Schüssel: gehämmertes Kupfer, Rand, zwei Griffe, helles Wasser; darüber vier Dampfschwaden
   s.keep(() => {
     s.at(bowl, [0, 0.15, 0], 1, () => { const k = 'wpnL'; lathe(s, [0, 0, 0], [[0.07, -0.085], [0.085, -0.08], [0.15, -0.045], [0.198, 0.012], [0.214, 0.05], [0.226, 0.056], [0.224, 0.068], [0.198, 0.066], [0.18, 0.03]], copper, k, { seg: 16, caps: 'start' }); lathe(s, [0, 0.036, 0], [[0.188, 0], [0.09, 0.004]], { c: '#a9cfd0', c2: '#cfe4e0', noise: 0.1, ao: false, glow: 0.1 }, k, { seg: 14, caps: 'end', line: false }); for (const g of [1, -1]) hoop(s, [g * 0.225, 0.02, 0], [0.034, 0.03], 0.011, copper, k, { rot: [PI / 2, 0, 0], n: 8 }); for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3; s.ball([Math.sin(a) * 0.185, -0.012, Math.cos(a) * 0.185], [0.012, 0.012, 0.006], bronze, { skin: k, seg: 5, rows: 3, noOcc: true, line: false }); }

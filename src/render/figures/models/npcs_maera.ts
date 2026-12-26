@@ -26,7 +26,7 @@ function nameStrip(s: Sculpt, f: Fn, sk: Bind, u0: number, len: number, linen: P
 }
 
 export const maera: Builder = (_l, detail) => {
-  const rig = bipedRig(body({ shW: 0.178, hipW: 0.103, spine: 0.13, chest: 0.17, neckH: 0.235, neck: 0.095, head: 0.236, armU: 0.28, armL: 0.262, legU: 0.45, legL: 0.44 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
+  const rig = bipedRig(body({ shW: 0.178, hipW: 0.103, spine: 0.13, chest: 0.17, neckH: 0.235, neck: 0.06, head: 0.236, armU: 0.28, armL: 0.262, legU: 0.45, legL: 0.44 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
   const robe = { y0: h + 0.1, y1: 0.035, r0: [0.122, 0.105] as [number, number], r1: [0.27, 0.275] as [number, number], n: 7, segs: 3 }, rc = skirtChains(rig, robe), cope: MantleShape = { name: 'cope', az: [0.95, 2 * PI - 0.95], y1: 0.05, cols: 6, segs: 4, flare: 1.55, deep: [0.182, 0.14], cut: (u) => 0.2 * (1 - Math.sin(u * PI)) }, cc = mantleChains(rig, cope);
   const st: V3[] = [[0, h + 0.09, 0.135], [0, h - 0.2, 0.225], [0, h - 0.45, 0.275], [0, h - 0.7, 0.3]]; rig.chain('stole', 'hips', st, { stiff: 0.09, gravity: 6, drag: 4, pad: 0.1 }); rig.bone('x_flame', 'wpnL', add(rig.at('wpnL'), [-0.1, 0.09, 0.05])); faceBones(rig);
   const s = new Sculpt(rig, eased(detail, 0.92)), form = { chest: 0.98, waist: 0.9, depth: 0.95, bust: 0.7 }, core = trunk(s, form), gold = plateOf('#d6a849', '#9a6f2c'), bronze = plateOf('#a9743c', '#734a24'), ivory = dye('#efe4c8', '#c9b78f', { noise: 0.12 }), ash = dye('#7f7398', '#564b70', { noise: 0.22 }), dusk = dye('#4c4364', '#352e4a', { noise: 0.22 }), under = dye('#b59b70', '#8a7450'), hair = hairOf('#3f2c22', '#6a4a36'), ink: Paint = { c: '#3a3048', raw: true, noise: 0, ao: false }, thread: Paint = { c: '#e2b659', raw: true, noise: 0, ao: false, glow: 0.4 };
@@ -46,9 +46,11 @@ export const maera: Builder = (_l, detail) => {
   });
   s.at([0, n[1] - 0.13, 0.186], [0.12, 0, 0], 1, () => { hoop(s, [0, 0, 0], 0.036, 0.0095, gold, 'chest', { n: 12 }); s.at([0, 0, -0.004], [PI / 2, 0, 0], 1, () => lathe(s, [0, 0, 0], [[0.032, -0.004], [0.032, 0.006]], ink, 'chest', { seg: 12 })); for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI; s.horn([[Math.sin(a) * 0.04, Math.cos(a) * 0.04, 0], [Math.sin(a) * 0.064, Math.cos(a) * 0.064, -0.004]], 0.009, gold, { skin: 'chest', seg: 4, steps: 1, flat: 0.5, noOcc: true, line: false }); } });
   // Kopf: dunkles Haar mit einer grauen Strähne unter der Kapuze
-  person(s, FACE); hairShell(s, FACE, hair, { line: (a) => lerp(0.86, 0.4, Math.min(1, a / 1.3) ** 1.3), grow: 0.03, n: 9, rib: 0.014, nu: 22, nv: 5 });
-  s.both((g) => tress(s, FACE, g > 0 ? hair : { ...hair, c: '#a59a90', c2: '#cfc5b6' }, [[0, 0.87, 0.035], [0.4, 0.8, 0.065], [0.8, 0.64, 0.085], [1.08, 0.44, 0.09], [1.08, 0.22, 0.08], [1.0, 0.0, 0.09]], 0.075, { flat: 0.5, skin: ['head', 'neck'], steps: 8 }));
-  hood(s, ash, { r: 1.03, brim: -0.08, peak: 0.12, face: null, collar: false, edge: gold });
+  s.keep(() => {
+    person(s, FACE); hairShell(s, FACE, hair, { line: (a) => lerp(0.86, 0.4, Math.min(1, a / 1.3) ** 1.3), grow: 0.03, n: 9, rib: 0.014, nu: 22, nv: 5 });
+    s.both((g) => tress(s, FACE, g > 0 ? hair : { ...hair, c: '#a59a90', c2: '#cfc5b6' }, [[0, 0.87, 0.035], [0.4, 0.8, 0.065], [0.8, 0.64, 0.085], [1.08, 0.44, 0.09], [1.08, 0.22, 0.08], [1.0, 0.0, 0.09]], 0.075, { flat: 0.5, skin: ['head', 'neck'], steps: 8 }));
+    hood(s, ash, { r: 1.03, brim: -0.08, peak: 0.12, face: null, collar: false, edge: gold });
+  });
   // Kerzenkrone: ungleich lange Kerzen auf einem Reif, Wachs läuft über Reif und Kapuze
   s.keep(() => {
     s.at([0, c[1] + H * 0.8, c[2] - H * 0.12], [-0.16, 0, 0.05], 1, () => {

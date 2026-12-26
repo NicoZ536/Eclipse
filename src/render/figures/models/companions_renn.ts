@@ -19,7 +19,7 @@ const FACE: Person = { tone: '#d8a37c', deep: '#96604a', warm: '#d0705a', iris: 
   build: { wide: -0.02, jaw: 0.02, chin: 0.35, nose: [1.25, 1.0, 0.45], ridge: 0.4, cheek: 0.7, gaunt: 0.45, browW: 1.15, browTilt: 0.15, browUp: 0.008 } };
 
 export const renn: Builder = (look, detail) => {
-  const t = look.armorTier, wt = look.weaponTier, rig = bipedRig(body({ shW: 0.192, hipW: 0.1, head: 0.238, armU: 0.292, armL: 0.27, legU: 0.46, legL: 0.45 })), hip = rig.body.hipH, c = rig.at('head'), H = rig.body.head, nk = rig.at('neck');
+  const t = look.armorTier, wt = look.weaponTier, rig = bipedRig(body({ shW: 0.192, hipW: 0.1, neck: 0.05, head: 0.238, armU: 0.292, armL: 0.27, legU: 0.46, legL: 0.45 })), hip = rig.body.hipH, c = rig.at('head'), H = rig.body.head, nk = rig.at('neck');
   const shape = { y1: 0.56, w0: 0.18, w1: 0.31, z0: -0.15, z1: -0.29, cols: 3, segs: 3 }, cn = capeChains(rig, shape), sk = { y1: hip - 0.27, r0: [0.15, 0.12] as [number, number], r1: [0.225, 0.205] as [number, number], n: 6, segs: 2, name: 'tun' }, tn = skirtChains(rig, { ...sk, pad: 0.05, stiff: 0.12 });
   const brush: V3[] = [[-0.2, 1.12, -0.2], [-0.24, 0.98, -0.25], [-0.25, 0.82, -0.26], [-0.22, 0.66, -0.25]]; rig.chain('fuchs', 'chest', brush, { hair: true, stiff: 0.05, gravity: 7, drag: 3, pad: 0.12, radial: [-0.6, 0, -0.8] });
   { const p = rig.at('wpnL'), r = rig.at('wpnR'); rig.bone('x_nock', 'wpnL', [p[0], p[1] + 0.12, p[2]]); rig.bone('x_arrow', 'wpnR', r); } faceBones(rig);
@@ -45,12 +45,14 @@ export const renn: Builder = (look, detail) => {
   const tail = chainSkin(rig, ['fuchs']) as (x: number, y: number, z: number, u: number, v: number) => (string | number)[], pt = (v: number): V3 => { const f = Math.min(2.999, v * 3), i = Math.floor(f), k = f - i, a = brush[i]!, b = brush[i + 1]!; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; }, plump = (v: number) => 0.014 + 0.07 * Math.sin(Math.min(1, v * 1.02) ** 1.3 * PI) ** 0.8, bush = { fn: (u: number, v: number): V3 => { const q = pt(v), a = -u * 2 * PI, r = plump(v); return [q[0] + Math.sin(a) * r, q[1], q[2] + Math.cos(a) * r]; }, skin: ((x, y, z, _u, v) => tail(x, y, z, 0, v)) as typeof tail };
   s.keep(() => { s.cloth(bush.fn, { ...fox, c2: '#efe0c2' }, { skin: bush.skin, nu: 9, nv: 8, side: 1, thick: 0.004, crease: 75 }); tufts(s, bush, [fox, foxHi], { rows: 5, cols: 7, len: 0.2, lift: 0.02, v0: 0.08, v1: 0.78, fill: 0.9 }); });
   // Kopf: Sommersprossen, wirres Haar unter dem Hut, Schnurr- und Kinnbart
-  person(s, FACE); hairShell(s, FACE, hair, { line: (a) => lerp(0.8, 0.3, Math.min(1, a / 1.5) ** 1.4) - 0.2 * Math.max(0, a - 1.6), grow: 0.055, n: 9, rib: 0.022, nu: 24, nv: 6 });
-  s.both((g) => { for (const [a, y0, y1, o] of [[0.95, 0.62, 0.32, 0.12], [1.35, 0.55, 0.12, 0.13], [1.9, 0.5, 0.02, 0.15], [2.5, 0.5, -0.05, 0.16]] as const) tress(s, FACE, hair, [[a - 0.15, y0 + 0.12, 0.05], [a, y0 - 0.06, 0.09], [a + 0.08 * g, y1 + 0.08, o], [a + 0.2, y1, o + 0.07]], 0.085, { flat: 0.55 }); });
-  tress(s, FACE, hair, [[0.1, 0.84, 0.05], [0.42, 0.76, 0.1], [0.62, 0.62, 0.12], [0.6, 0.5, 0.12]], 0.075, { flat: 0.5 }); // Locke lugt unter der Krempe hervor
-  moustache(s, FACE, hair, { len: 0.9, r: 0.036, droop: -0.5 }); { const f = facePoint(s, FACE), q = f(0, 0.075, 0.01); for (const x of [-0.05, 0, 0.05]) tress2(s, hair, [f(x, 0.12, 0.008), [q[0] + x * H * 0.7, q[1] - 0.012, q[2] + 0.014], [q[0] + x * H * 0.2, q[1] - 0.05, q[2] + 0.02]], 0.022);
-    s.fine(() => { for (let i = 0; i < 12; i++) { const x = (0.09 + 0.13 * ((i * 0.37) % 1)) * (i % 2 ? 1 : -1), y = 0.36 + 0.07 * ((i * 0.61) % 1); s.ball(f(x, y, 0.0025), 0.0016, { c: '#a8603c', raw: true, noise: 0, ao: false, glow: 0.4 }, { skin: 'head', seg: 5, rows: 3, noOcc: true, line: false }); } }); }
-  hat(s, dye('#55682f', '#3f4e24'), umber, dye('#c79a5c'), f2);
+  s.keep(() => {
+    person(s, FACE); hairShell(s, FACE, hair, { line: (a) => lerp(0.8, 0.3, Math.min(1, a / 1.5) ** 1.4) - 0.2 * Math.max(0, a - 1.6), grow: 0.055, n: 9, rib: 0.022, nu: 24, nv: 6 });
+    s.both((g) => { for (const [a, y0, y1, o] of [[0.95, 0.62, 0.32, 0.12], [1.35, 0.55, 0.12, 0.13], [1.9, 0.5, 0.02, 0.15], [2.5, 0.5, -0.05, 0.16]] as const) tress(s, FACE, hair, [[a - 0.15, y0 + 0.12, 0.05], [a, y0 - 0.06, 0.09], [a + 0.08 * g, y1 + 0.08, o], [a + 0.2, y1, o + 0.07]], 0.085, { flat: 0.55 }); });
+    tress(s, FACE, hair, [[0.1, 0.84, 0.05], [0.42, 0.76, 0.1], [0.62, 0.62, 0.12], [0.6, 0.5, 0.12]], 0.075, { flat: 0.5 }); // Locke lugt unter der Krempe hervor
+    moustache(s, FACE, hair, { len: 0.9, r: 0.036, droop: -0.5 }); { const f = facePoint(s, FACE), q = f(0, 0.075, 0.01); for (const x of [-0.05, 0, 0.05]) tress2(s, hair, [f(x, 0.12, 0.008), [q[0] + x * H * 0.7, q[1] - 0.012, q[2] + 0.014], [q[0] + x * H * 0.2, q[1] - 0.05, q[2] + 0.02]], 0.022);
+      s.fine(() => { for (let i = 0; i < 12; i++) { const x = (0.09 + 0.13 * ((i * 0.37) % 1)) * (i % 2 ? 1 : -1), y = 0.36 + 0.07 * ((i * 0.61) % 1); s.ball(f(x, y, 0.0025), 0.0016, { c: '#a8603c', raw: true, noise: 0, ao: false, glow: 0.4 }, { skin: 'head', seg: 5, rows: 3, noOcc: true, line: false }); } }); }
+    hat(s, dye('#55682f', '#3f4e24'), umber, dye('#c79a5c'), f2);
+  });
   s.weapon('L', (k) => longbow(s, k, wt, 'x_nock', scarf));
   // Pfeil in der Zughand: nur beim Spannen sichtbar
   s.at(rig.at('x_arrow'), [PI / 2, 0, 0], 1, () => { const o = { skin: 'x_arrow', noOcc: true }; s.tube([[0, 0, 0], [0, 0.72, 0]], 0.009, bone('#dcc79a', undefined, { raw: true }), { ...o, seg: 4, steps: 1 }); s.blade([{ y: 0.7, w: 0.004 }, { y: 0.72, w: 0.028 }, { y: 0.84, w: 0.001 }], plateOf('#9aa4b4'), wt >= 2 ? glow(TIER_GLOW[wt]!, 0.7) : plateOf('#dfe6f2'), o); s.both2(() => s.blade([{ y: 0.02, w: 0.004, x: 0.004 }, { y: 0.05, w: 0.018, x: 0.018 }, { y: 0.14, w: 0.003, x: 0.004 }], f1, f1, { ...o, line: false })); });

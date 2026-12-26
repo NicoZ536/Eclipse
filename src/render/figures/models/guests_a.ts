@@ -79,7 +79,7 @@ const bertil: Builder = (_l, detail) => {
 
 /** Jägerin: lang und hager, dunkler Wolfskragen, der Bogen steht quer über ihren Rücken hinaus. Was sie gesehen hat, zeichnet sie auf ein Brett. */
 const jorid: Builder = (_l, detail) => {
-  const rig = bipedRig(body({ shW: 0.178, hipW: 0.088, spine: 0.14, chest: 0.18, neckH: 0.245, neck: 0.095, head: 0.224, armU: 0.3, armL: 0.29, legU: 0.48, legL: 0.48 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
+  const rig = bipedRig(body({ shW: 0.178, hipW: 0.088, spine: 0.14, chest: 0.18, neckH: 0.245, neck: 0.055, head: 0.224, armU: 0.3, armL: 0.29, legU: 0.48, legL: 0.48 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
   const coat = { name: 'coat', y0: h + 0.08, y1: 0.56, r0: [0.118, 0.1] as [number, number], r1: [0.235, 0.22] as [number, number], n: 7, segs: 2, az: [0.3, 2 * PI - 0.3] as [number, number] }, cc = skirtChains(rig, coat), tail: V3[] = [[0.03, c[1] + H * 0.6, c[2] - H * 0.52], [0.06, n[1] + 0.12, -0.2], [0.075, n[1] - 0.06, -0.25], [0.08, n[1] - 0.2, -0.25]];
   rig.chain('schweif', 'head', tail, { hair: true, stiff: 0.05, gravity: 7, drag: 3, pad: 0.1, radial: [0, 0, -1] });
   const s = new Sculpt(rig, detail), form = { chest: 0.95, waist: 0.82, depth: 0.9, bust: 0.3, gaunt: 0.4 }, core = trunk(s, form);
@@ -104,9 +104,11 @@ const jorid: Builder = (_l, detail) => {
     s.at([-0.17, h - 0.03, -0.11], [-0.62, 0.35, -0.12], 1, () => { lathe(s, [0, 0, 0], [[0.036, -0.24], [0.05, -0.23], [0.056, 0.13], [0.064, 0.14], [0.062, 0.17], [0.05, 0.165]], hide, 'hips', { seg: 8 }); for (const [x, z, l, p] of [[0.02, 0.012, 0.3, '#e2d9c2'], [-0.022, 0.014, 0.26, '#c7b27a'], [0.002, -0.024, 0.34, '#e2d9c2']] as const) { s.tube([[x, 0.1, z], [x * 1.3, l, z * 1.2]], 0.0065, horn, { skin: 'hips', seg: 4, steps: 1, noOcc: true }); feather(s, [[x * 1.1, l - 0.1, z], [x * 1.25, l - 0.03, z], [x * 1.35, l + 0.03, z * 1.2]], 0.026, cloth(p), 'hips', { side: [0.7, 0, 0.7], n: 4 }); } });
   });
   // Kopf: straff zurückgebunden, graue Strähne, Hasenscharte aus alter Zeit
-  visage(s, face); const fs = shapeOf(face), at = onHead(s, fs, 0); hairCap(s, hair, { r: 1.06, front: 0.1, back: 0.7 }); faceLine(s, fs, [[-0.34, 0.12], [-0.42, -0.12], [-0.36, -0.36]], 0.0065, { c: '#e2bda6', noise: 0, ao: false }, 0.009);
-  strands(s, hair, [{ pts: [at(0.3, 0.84), at(0.95, 0.5), at(1.25, 0.05), at(1.2, -0.3)].map((q): V3 => [q[0] * 1.07, q[1], q[2] * 1.05]), r: 0.017 }]); strands(s, silver, [{ pts: [at(-0.2, 0.86), at(-1.1, 0.72), at(-2.1, 0.5), at(-2.9, 0.3)].map((q): V3 => [q[0] * 1.09, q[1] + 0.006, q[2] * 1.09]), r: 0.021 }]);
-  lathe(s, tail[0]!, [[0.026, -0.016], [0.034, 0], [0.026, 0.016]], hide, 'head', { seg: 7, rot: [1.1, 0, 0] }); strands(s, hair, [[-0.018, 0.028], [0.0, 0.036], [0.02, 0.027]].map(([x, r]) => ({ pts: tail.map((p): V3 => [p[0] + x!, p[1], p[2] - Math.abs(x!) * 0.4]), r: r!, flat: 0.7 })), ['head', 'schweif0', 'schweif1', 'schweif2']);
+  s.keep(() => {
+    visage(s, face); const fs = shapeOf(face), at = onHead(s, fs, 0); hairCap(s, hair, { r: 1.06, front: 0.1, back: 0.7 }); faceLine(s, fs, [[-0.34, 0.12], [-0.42, -0.12], [-0.36, -0.36]], 0.0065, { c: '#e2bda6', noise: 0, ao: false }, 0.009);
+    strands(s, hair, [{ pts: [at(0.3, 0.84), at(0.95, 0.5), at(1.25, 0.05), at(1.2, -0.3)].map((q): V3 => [q[0] * 1.07, q[1], q[2] * 1.05]), r: 0.017 }]); strands(s, silver, [{ pts: [at(-0.2, 0.86), at(-1.1, 0.72), at(-2.1, 0.5), at(-2.9, 0.3)].map((q): V3 => [q[0] * 1.09, q[1] + 0.006, q[2] * 1.09]), r: 0.021 }]);
+    lathe(s, tail[0]!, [[0.026, -0.016], [0.034, 0], [0.026, 0.016]], hide, 'head', { seg: 7, rot: [1.1, 0, 0] }); strands(s, hair, [[-0.018, 0.028], [0.0, 0.036], [0.02, 0.027]].map(([x, r]) => ({ pts: tail.map((p): V3 => [p[0] + x!, p[1], p[2] - Math.abs(x!) * 0.4]), r: r!, flat: 0.7 })), ['head', 'schweif0', 'schweif1', 'schweif2']);
+  });
   // Zeichenbrett mit angefangener Skizze: Tannen, Tür, das Zeichen auf dem Befehl
   s.held('L', (k) => s.at([-0.13, 0.05, 0.05], [-0.62, 0.1, 0.04], 1, () => {
     box(s, [0, 0, 0], [0.19, 0.01, 0.145], wood('#9a7a52', '#7a5d3e'), k); const pg = (u: number, w: number): V3 => [(u - 0.5) * 0.33, 0.017 + 0.004 * Math.sin(u * 3), (w - 0.5) * 0.24]; s.cloth(pg, { c: '#efe6cc', c2: '#dccfae', noise: 0.1, ao: false }, { skin: k, nu: 3, nv: 2, from: [0, -0.2, 0], thick: 0.003, hatch: 0, noOcc: true });

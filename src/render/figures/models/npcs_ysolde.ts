@@ -23,7 +23,7 @@ function pageCollar(s: Sculpt, o: { r0: number; r1: number; y: number; rows: { n
 }
 
 export const ysolde: Builder = (_l, detail) => {
-  const rig = bipedRig(body({ shW: 0.172, hipW: 0.1, spine: 0.125, chest: 0.16, neckH: 0.225, neck: 0.09, head: 0.248, armU: 0.265, armL: 0.25, legU: 0.41, legL: 0.41 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
+  const rig = bipedRig(body({ shW: 0.172, hipW: 0.1, spine: 0.125, chest: 0.16, neckH: 0.225, neck: 0.065, head: 0.248, armU: 0.265, armL: 0.25, legU: 0.41, legL: 0.41 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
   const robe = { y0: h + 0.05, y1: 0.03, r0: [0.135, 0.115] as [number, number], r1: [0.31, 0.32] as [number, number], n: 8, segs: 3 }, rc = skirtChains(rig, robe);
   const long: V3[] = [[0.075, 1.3, 0.19], [0.1, 1.14, 0.205], [0.115, 0.96, 0.225], [0.125, 0.76, 0.25], [0.135, 0.56, 0.275], [0.145, 0.36, 0.305]], short: V3[] = [[-0.075, 1.3, 0.19], [-0.1, 1.14, 0.205], [-0.112, 0.98, 0.222], [-0.12, 0.8, 0.245]];
   rig.chain('writl', 'chest', long, { stiff: 0.09, gravity: 6, drag: 4, pad: 0.1 }); rig.chain('writs', 'chest', short, { stiff: 0.09, gravity: 6, drag: 4, pad: 0.1 }); faceBones(rig);
@@ -49,9 +49,14 @@ export const ysolde: Builder = (_l, detail) => {
     s.at([0.04, 1.17, -0.235], [0.14, 0, 0.58], 1.2, () => { lathe(s, [0, 0, 0], [[0.05, -0.25], [0.068, -0.24], [0.068, -0.18], [0.06, -0.17], [0.065, 0.13], [0.077, 0.14], [0.077, 0.18], [0.06, 0.185]], lth, 'chest', { seg: 10 }); for (const y of [-0.21, 0.16]) lathe(s, [0, y, 0], [[0.079, -0.011], [0.079, 0.011]], gold, 'chest', { seg: 10 }); for (const [x, z, l, r] of [[0.028, 0.012, 0.15, 0.029], [-0.026, 0.02, 0.1, 0.027], [-0.004, -0.028, 0.2, 0.03]] as const) scroll(s, [x, 0.13 + l, z], r, 0.12, 'chest', { rot: [z * 5, 0, -x * 5], tie: r > 0.028 ? wine : ochre, paint: page }); });
   });
   // Kopf: hoher Dutt mit Federn, Strähnen, runde Brille
-  person(s, FACE); hairShell(s, FACE, grey, { line: (a) => lerp(0.84, 0.42, Math.min(1, a / 1.4) ** 1.7) - 0.24 * Math.max(0, a - 1.6), grow: 0.05, n: 13, rib: 0.016, nu: 28, nv: 7 });
-  const bun: V3 = [0, c[1] + H * 1.03, c[2] - H * 0.26]; s.at(bun, [-0.55, 0, 0], 1.3, () => { s.ball([0, 0.026, 0], [0.066, 0.052, 0.062], grey, { skin: 'head', seg: 11, rows: 6 }); for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; s.horn([[Math.sin(a) * 0.066, -0.006, Math.cos(a) * 0.063], [Math.sin(a + 0.7) * 0.07, 0.04, Math.cos(a + 0.7) * 0.066], [Math.sin(a + 1.6) * 0.02, 0.084, Math.cos(a + 1.6) * 0.02]], 0.026, i % 2 ? grey : { ...grey, c: '#f3eee1' }, { skin: 'head', seg: 5, steps: 4, flat: 0.8, taper: 3, noOcc: true }); } hoop(s, [0, -0.012, 0], 0.064, 0.013, blue, 'head', { rot: [PI / 2, 0, 0], n: 10 }); });
-  tress(s, FACE, grey, [[0.9, 0.7, 0.05], [1.05, 0.5, 0.075], [1.0, 0.28, 0.08], [1.1, 0.12, 0.06]], 0.045); tress(s, FACE, grey, [[-0.85, 0.74, 0.05], [-1.1, 0.52, 0.08], [-1.0, 0.36, 0.09]], 0.04);
+  s.keep(() => {
+    person(s, FACE); hairShell(s, FACE, grey, { line: (a) => lerp(0.84, 0.42, Math.min(1, a / 1.4) ** 1.7) - 0.24 * Math.max(0, a - 1.6), grow: 0.05, n: 13, rib: 0.016, nu: 28, nv: 7 });
+  });
+  const bun: V3 = [0, c[1] + H * 1.03, c[2] - H * 0.26];
+  s.keep(() => {
+    s.at(bun, [-0.55, 0, 0], 1.3, () => { s.ball([0, 0.026, 0], [0.066, 0.052, 0.062], grey, { skin: 'head', seg: 11, rows: 6 }); for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; s.horn([[Math.sin(a) * 0.066, -0.006, Math.cos(a) * 0.063], [Math.sin(a + 0.7) * 0.07, 0.04, Math.cos(a + 0.7) * 0.066], [Math.sin(a + 1.6) * 0.02, 0.084, Math.cos(a + 1.6) * 0.02]], 0.026, i % 2 ? grey : { ...grey, c: '#f3eee1' }, { skin: 'head', seg: 5, steps: 4, flat: 0.8, taper: 3, noOcc: true }); } hoop(s, [0, -0.012, 0], 0.064, 0.013, blue, 'head', { rot: [PI / 2, 0, 0], n: 10 }); });
+    tress(s, FACE, grey, [[0.9, 0.7, 0.05], [1.05, 0.5, 0.075], [1.0, 0.28, 0.08], [1.1, 0.12, 0.06]], 0.045); tress(s, FACE, grey, [[-0.85, 0.74, 0.05], [-1.1, 0.52, 0.08], [-1.0, 0.36, 0.09]], 0.04);
+  });
   s.keep(() => {
     feather(s, [[-0.02, bun[1] - 0.05, bun[2] - 0.01], [-0.1, bun[1] + 0.11, bun[2] - 0.05], [-0.21, bun[1] + 0.18, bun[2] - 0.11], [-0.34, bun[1] + 0.17, bun[2] - 0.14]], 0.058, quill, 'head', { side: [0.35, 0.75, 0.55] }); feather(s, [[-0.01, bun[1] - 0.07, bun[2] - 0.02], [0.1, bun[1] + 0.1, bun[2] - 0.03], [0.17, bun[1] + 0.2, bun[2] - 0.06]], 0.034, wine, 'head', { side: [-0.5, 0.5, 0.7], n: 6 });
     { const f = facePoint(s, FACE); s.both(() => { const q = f(0.162, 0.485, 0.075); hoop(s, q, H * 0.108, H * 0.0115, gold, 'head', { rot: [0, 0.3, 0], n: 14, seg: 5 }); s.tube([[q[0] + H * 0.104, q[1] + H * 0.02, q[2] - H * 0.03], [c[0] + H * 0.36, q[1] + H * 0.03, c[2] - H * 0.04]], H * 0.01, gold, { skin: 'head', seg: 4, steps: 1, noOcc: true }); }); const q = f(0.062, 0.5, 0.085); s.tube([[q[0], q[1], q[2]], [0, q[1] + H * 0.018, q[2] + H * 0.045], [-q[0], q[1], q[2]]], H * 0.0105, gold, { skin: 'head', seg: 5, steps: 4, noOcc: true }); }
