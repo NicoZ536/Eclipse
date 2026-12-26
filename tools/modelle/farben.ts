@@ -168,11 +168,12 @@ export function paint(s: Soup, mesh: Mesh, o: Settings, faceFrom = Infinity): Pa
     const found = labs.flatMap((_, f) => { const p = middle(f); return onMouth(o.mouth!, p[0], p[1]) ? [{ f, z: p[2] }] : []; }), front = Math.max(...found.map((q) => q.z));
     for (const q of found) if (q.z > front - LIP_DEPTH) lips.add(q.f);
   }
+  const plain = o.kind === 'item' ? Number.MAX_VALUE : 0;
   const owner = probes.map((p, f) => {
     if (lips.has(f)) return MOUTH;
-    // Passen mehrere Bereiche, gewinnt der mit der ähnlichsten Farbe; ein Kasten ohne Farbe gilt immer
+    // Passen mehrere Bereiche, gewinnt der mit der ähnlichsten Farbe; ein Kasten ohne Farbe gilt bei Figuren und Requisiten immer, bei Gegenständen (Stoffzonen) nur für den Rest
     let hit = -1, low = Infinity;
-    rules.forEach((r, i) => { if (i === MOUTH) return; const d = wanted[i] ? far(wanted[i]!, labs[f]!) : 0; if (d <= (r.within ?? 0.09) && d < low && (!r.box || inside(r.box, middle(f)))) { hit = i; low = d; } });
+    rules.forEach((r, i) => { if (i === MOUTH) return; const d = wanted[i] ? far(wanted[i]!, labs[f]!) : plain; if ((!wanted[i] || d <= (r.within ?? 0.09)) && d < low && (!r.box || inside(r.box, middle(f)))) { hit = i; low = d; } });
     return hit >= 0 ? hit : Math.max(...p.emissive) > 0.12 ? GLOW : p.metal > 0.55 ? METAL : high(f) ? HEAD : REST;
   });
   for (const [i, r] of rules.entries()) if (!owner.includes(i)) console.warn(`  Bereich ${i + 1} (${r.color ?? 'Kasten'}) trifft keine Fläche`);
@@ -192,7 +193,7 @@ export function paint(s: Soup, mesh: Mesh, o: Settings, faceFrom = Infinity): Pa
   const skin = o.skin ? labOf(o.skin.color) : null, wish = o.skin?.paint ? labOf(o.skin.paint) : null, env = o.kind === 'prop', looks = centers.map(({ lab, group }) => {
     const bare = !!skin && group >= HEAD && isSkin(lab, skin), r: Area = rules[group] ?? (bare ? { stipple: true, noise: 0.05 } : {}), glow = r.glow ?? (group === GLOW ? 0.8 : 0), metal = r.metal ?? (group === METAL ? 0.4 : 0), surf = r.surf ?? (group === METAL ? 'metal' : o.surf ?? 'stone');
     const base = r.paint ? (new Color(r.paint).toArray() as Vec3) : fromLab(lab), c = bare && wish ? fromLab(lab.map((v, k) => v + (wish[k]! - skin[k]!)) as Lab) : r.tint || r.paint ? base : styled(base, { env, glow: glow > 0, vivid: !!r.vivid, wash: o.wash ?? true });
-    return { c, area: group < rules.length ? group : -1, ...(bare ? { bare } : {}), noise: r.noise ?? o.noise ?? (glow ? 0 : 0.14), ...(metal ? { metal } : {}), ...(glow ? { glow } : {}), ...(r.tint ? { tint: r.tint } : {}), ...(r.stipple ?? o.stipple ? { stipple: true } : {}), ...(r.angle !== undefined ? { angle: r.angle } : {}), ...(env ? { surf: SURF[surf] } : {}) } satisfies Painted['looks'][number];
+    return { c, area: group < rules.length ? group : -1, ...(bare ? { bare } : {}), noise: r.noise ?? o.noise ?? (glow ? 0 : 0.14), ...(metal ? { metal } : {}), ...(glow ? { glow } : {}), ...(r.tint ? { tint: r.tint } : {}), ...(r.stipple ?? o.stipple ? { stipple: true } : {}), ...(r.angle !== undefined ? { angle: r.angle } : {}), ...(env ? { surf: SURF[surf] } : {}), ...(r.tone ? { tone: r.tone } : {}) } satisfies Painted['looks'][number];
   });
   // Spielerfarbe: Der Grundton wird grau, seine Abstufung bleibt
   for (const [i, r] of rules.entries()) {

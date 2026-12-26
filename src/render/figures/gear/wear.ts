@@ -22,7 +22,7 @@ export const gearFiles = (look: FigureLook): string[] => Object.values(look.gear
 export function draw(s: Sculpt, sk: Skin, g: Fitted, items: readonly Solid[]) {
   const { side, spots } = g.look, part = items === side ? '#side' : items === spots?.shoulder ? '#shoulder' : items === spots?.back ? '#back' : '';
   const name = importedName('items', g.id + part), file = name ? importedFile(name) : null;
-  s.keep(() => (file ? file.make.drawItem(s, sk, file.data) : drawSolids(s, sk, items, g.P)));
+  s.keep(() => (file ? file.make.drawItem(s, sk, file.data, g.P) : drawSolids(s, sk, items, g.P)));
 }
 
 const SHOULDER: Skin = () => ['armL', 0.32, 'shL', 0.68];

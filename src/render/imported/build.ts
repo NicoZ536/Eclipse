@@ -6,6 +6,7 @@ import type { Rig } from '../figures/core/rig';
 import { noise3, type Paint, type Sculpt, type Skin } from '../figures/core/sculpt';
 import type { Steps } from '../figures/core/tables';
 import { Geo, SURF } from '../geo/Geo';
+import type { Tone } from '../../data/items/looks/solids';
 import { fitModel, shiftMesh } from './fit';
 import { THICK_STEP, type Look, type MeshData } from './format';
 
@@ -128,10 +129,13 @@ function paintsOf(d: MeshData): Paint[] {
   if (!list) paints.set(d, (list = d.looks.map((l) => ({ c: hex(l.c), raw: true, metal: l.metal ?? 0, glow: l.glow ?? 0, tint: l.tint ?? 0, noise: l.noise ?? 0.1, stipple: !!l.stipple }))));
   return list;
 }
-/** Zeichnet einen Gegenstand im Rahmen des Baukastens (Waffe in der Hand, Rüstungsteil am Körper). Normalen, Hülle und Netzstufen entstehen dort wie bei jedem anderen Teil. */
-export function drawItem(s: Sculpt, skin: Skin, d: MeshData): void {
+/**
+ * Zeichnet einen Gegenstand im Rahmen des Baukastens (Waffe in der Hand, Rüstungsteil am Körper). Normalen, Hülle und Netzstufen entstehen dort wie bei jedem anderen Teil.
+ * `tones` sind die Farben des Stücks je Stoff: So tragen viele Stücke dieselbe Form in ihren eigenen Farben, und Seltenes leuchtet weiter.
+ */
+export function drawItem(s: Sculpt, skin: Skin, d: MeshData, tones?: Record<Tone, Paint>): void {
   s.later(() => {
-    const paint = paintsOf(d), list = d.lists[s.close ? 0 : 1], known = new Map<number, number>(), part = s.begin({ skin, noOcc: true, crease: 40 });
+    const own = paintsOf(d), paint = tones ? own.map((p, i) => { const t = d.looks[i]!.tone; return t ? tones[t] : p; }) : own, list = d.lists[s.close ? 0 : 1], known = new Map<number, number>(), part = s.begin({ skin, noOcc: true, crease: 40 });
     const at = (v: number) => {
       let i = known.get(v);
       if (i === undefined) {
@@ -147,16 +151,18 @@ export function drawItem(s: Sculpt, skin: Skin, d: MeshData): void {
 
 // ---------------------------------------------------------------- Requisiten
 
+/** Farben eines Bodenstücks je Stoff, linear */
+export type GroundTones = (tone: Tone) => { c: [number, number, number]; glow: number; surf: number };
 /** Punkte einer Datei in das Netz einer Requisite übernehmen; `place` setzt Lage und Größe (Bodenstücke) */
-function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, number]) => [number, number, number] = (p) => p): void {
+function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, number]) => [number, number, number] = (p) => p, tones?: GroundTones): void {
   const known = new Map<number, number>();
   for (const v of d.lists[level]) {
     let i = known.get(v);
     if (i === undefined) {
-      const look = d.looks[d.look[v]!]!, glow = look.glow ?? 0, p = place([d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!]);
+      const look = d.looks[d.look[v]!]!, own = look.tone && tones?.(look.tone), glow = own ? own.glow : look.glow ?? 0, surf = own ? own.surf : look.surf ?? SURF.plain, p = place([d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!]);
       known.set(v, (i = geo.pos.length / 3));
-      geo.pos.push(...p); geo.nor.push(d.normal[v * 3]!, d.normal[v * 3 + 1]!, d.normal[v * 3 + 2]!); geo.col.push(...look.c);
-      geo.tone.push(glow > 0.5 ? 1 : (d.shade[v]! / 255) * 1.4); geo.mat.push(glow, 0, look.surf ?? SURF.plain, look.surf === SURF.metal ? 0.6 : 0);
+      geo.pos.push(...p); geo.nor.push(d.normal[v * 3]!, d.normal[v * 3 + 1]!, d.normal[v * 3 + 2]!); geo.col.push(...(own ? own.c : look.c));
+      geo.tone.push(glow > 0.5 ? 1 : (d.shade[v]! / 255) * 1.4); geo.mat.push(glow, 0, surf, surf === SURF.metal ? 0.6 : 0);
       geo.mov.push(0, 0, 0, 0); geo.uv.push(d.hatch[v * 2]!, d.hatch[v * 2 + 1]!);
     }
     geo.idx.push(i);
@@ -170,8 +176,8 @@ export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z:
   return geo.build(false); // die Verdeckung steht schon in der Datei
 }
 /** Dasselbe Stück als Beute am Boden, auf `size` Meter gebracht und um seine Mitte gelegt */
-export function groundMesh(d: MeshData, seed: number, size: (width: number, height: number) => { k: number; slim: number }): THREE.BufferGeometry {
+export function groundMesh(d: MeshData, seed: number, size: (width: number, height: number) => { k: number; slim: number }, tones?: GroundTones): THREE.BufferGeometry {
   const box = new THREE.Box3().setFromArray(d.position), mid = box.getCenter(new THREE.Vector3()), span = box.getSize(new THREE.Vector3()), { k, slim } = size(span.x, span.y), geo = new Geo(seed);
-  pour(geo, d, 1, ([x, y, z]) => [(x - mid.x) * k * slim, (y - mid.y) * k, (z - mid.z) * k * slim]);
+  pour(geo, d, 1, ([x, y, z]) => [(x - mid.x) * k * slim, (y - mid.y) * k, (z - mid.z) * k * slim], tones);
   return geo.build(false);
 }

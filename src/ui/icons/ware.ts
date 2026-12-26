@@ -9,6 +9,7 @@ import { mark } from '../../data/items/looks/marks';
 import { FAMILIES } from '../../data/items/wardrobe';
 import { colorsOf, disc, type Palette, type P2, type Tone } from '../../data/items/looks/solids';
 import { INK } from './engraving';
+import { outlined, settled } from './outline';
 import { limits, trace, traceSolids, type Shape } from './trace';
 import { STUDIES, type Study } from './wareStudies';
 import { CORONA, PAPER, center, mix, shadeOf, star, type Patch } from './wareTools';
@@ -62,15 +63,15 @@ export function patches(b: ItemBase): Patch[] {
     for (const s of list) out.push(patchOf(s, to, c));
   };
   // Paare und Schwert samt Schild werden eigens angeordnet: Im Bauplan liegen sie für das Zeichen zu eng beieinander
-  if (look.side && look.item && PAIRS.has(b.weapon ?? '')) { add(traceSolids(look.side, -0.72, 2.1), 84, 48, 48); add(traceSolids(look.main, 0.72, 2.1), 84, 48, 48); }
-  else if (look.side && b.weapon === 'sword_shield') { add(traceSolids(look.main, 0.79, 2.3), 88, 50, 46); add(traceSolids(look.side, 0, 1), 64, 38, 57); }
-  else add(trace(look, study?.tilt ?? lean ?? (b.weapon === 'totem' ? 0.79 : undefined), 1.4).list, 86, 48, 48);
+  if (look.side && look.item && PAIRS.has(b.weapon ?? '')) { add(traceSolids(look.side, -0.72, 2.1, outlined(b.id, '#side')), 84, 48, 48); add(traceSolids(look.main, 0.72, 2.1, outlined(b.id)), 84, 48, 48); }
+  else if (look.side && b.weapon === 'sword_shield') { add(traceSolids(look.main, 0.79, 2.3, outlined(b.id)), 88, 50, 46); add(traceSolids(look.side, 0, 1, outlined(b.id, '#side')), 64, 38, 57); }
+  else add(trace(look, study?.tilt ?? lean ?? (b.weapon === 'totem' ? 0.79 : undefined), 1.4, outlined(b.id)).list, 86, 48, 48);
   flip = 1;
   if (sign && nth >= 0) { // Hände, Beine und Füße zeigen das Wappen ihrer Familie, sonst glichen sie einander zu sehr
     const x = sign[0] + (lean ? (turn === 2 ? -1 : 1) * (b.slot === 'gloves' ? -7 : 2) : 0); add([{ pts: disc(0.055, BADGE[nth % BADGE.length]!, 1, nth % 2 ? 0 : Math.PI / BADGE[nth % BADGE.length]!), m: nth % 2 ? 'trim' : 'dark', z: 1 }], sign[2] + 5, x, sign[1]); add(traceSolids([mark(FAMILIES[nth]!.mark, 0.05, [0, 0, 0], nth % 2 ? 'dark' : 'trim')], 0, 1), sign[2] - 1.5, x, sign[1]);
   }
   const done = [...(study?.under?.() ?? []), ...out.filter((p) => reach(p.pts).size > 3.4), ...(study?.over?.() ?? [])]; // Kleineres verschwimmt nur
-  const fit = inside(done); bases.set(b.id, fit); return fit;
+  const fit = inside(done); if (settled(b.id)) bases.set(b.id, fit); return fit;
 }
 /** Güte in Formen: ab Gegenstandslevel 10 ein Glanzstern und eine Koronakante, Einzelstücke und Sets ein größerer Stern, Mythisches eine kleine schwarze Sonne */
 export type Grade = 0 | 1 | 2 | 3;
@@ -94,5 +95,5 @@ export function wareArt(baseId: string, mythic = false): string | undefined {
   const grade = gradeOf(b, mythic); s = paint(patches(b), grade);
   for (const [x, y, r] of GLINTS[grade]) s += `<path d="${path(star(x, y, r)[0]!.pts)}" fill="${PAPER}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`;
   if (grade === 3) { s += `<path d="${Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2, r = i % 2 ? 10.5 : 13; return `M${num(14 + Math.cos(a - 0.2) * 7)} ${num(82 + Math.sin(a - 0.2) * 7)}L${num(14 + Math.cos(a) * r)} ${num(82 + Math.sin(a) * r)}L${num(14 + Math.cos(a + 0.2) * 7)} ${num(82 + Math.sin(a + 0.2) * 7)}Z`; }).join('')}" fill="${CORONA}" stroke="${INK}" stroke-width=".8"/><circle cx="14" cy="82" r="6.4" fill="${INK}" stroke="${CORONA}" stroke-width="1.5"/>`; }
-  cache.set(key, s); return s;
+  if (settled(baseId)) cache.set(key, s); return s;
 }

@@ -1,17 +1,20 @@
 /** Angaben je Modell (`angaben/<name>.json`). Alles außer `kind` und `id` ist freiwillig; Bedeutung und Beispiele: docs/NEUGESTALTUNG.md, „Ein Modell einbauen“. */
 import type { Flame } from '../../src/render/imported/format';
 import type { FigureLook } from '../../src/contracts/sim';
+import type { Tone } from '../../src/data/items/looks/solids';
 
 export type Vec3 = [number, number, number];
 export type Axis = '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
 export const SURFACES = ['plain', 'stone', 'wood', 'leaf', 'metal', 'cloth'] as const;
 export type Surface = (typeof SURFACES)[number];
+export const TONES: readonly Tone[] = ['steel', 'dark', 'trim', 'grip', 'wood', 'bone', 'cloth', 'stone', 'glow', 'edge'];
 
 /** Ein Bereich: alles in dieser Farbe und/oder in diesem Kasten (Metern im fertigen Modell) */
 export interface Area {
   color?: string; /** Farbabstand (Oklab), Standard 0,09 */ within?: number; box?: [Vec3, Vec3];
   /** neue Farbe; ohne Angabe bleibt die der Textur */ paint?: string; /** Zahl der Farbstufen in diesem Bereich, Standard 2 */ tones?: number;
   metal?: number; glow?: number; tint?: number; noise?: number; stipple?: boolean; /** Linienwinkel, 0 = längs */ angle?: number;
+  /** Stoff eines Gegenstands: Seine Farbe nimmt das Spiel aus der Farbtafel des Stücks, das die Form trägt */ tone?: Tone;
   surf?: Surface; /** kräftige Farbe behalten (Banner, Glas) */ vivid?: boolean;
   /** nur an diese Knochen binden; `cape*` meint alle, die so beginnen */ bones?: string[];
 }
@@ -34,6 +37,7 @@ export interface Settings {
   kind: 'figure' | 'item' | 'prop';
   /** Kennung im Spiel: Figur, Gegenstand oder Requisite (`art` oder `art/variante`) */ id: string;
   /** GLB, relativ zur Angabedatei */ source?: string;
+  /** Die GLB ist ein Satz nebeneinanderstehender Stücke: `[2, 4]` nimmt das zweite von vier, von vorn gesehen von links */ piece?: [nth: number, of: number];
   /** Aussehen der bisherigen Figur, an der Skelett und Größe gemessen werden (Helden) */ look?: Partial<FigureLook>;
   /** Blickrichtung und Oberseite in der GLB */ facing?: Axis; up?: Axis;
   /** weitere Drehung in Grad, danach */ rotate?: Vec3;
@@ -57,10 +61,10 @@ export interface Settings {
   flames?: Flame[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
-const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, bones: true };
+const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, bones: true, tone: true };
 const SKELETON_KEYS: Record<keyof SkeletonSettings, true> = { use: true, bones: true, own: true, fit: true, ownHead: true };
 const AXES: readonly Axis[] = ['+x', '-x', '+y', '-y', '+z', '-z'];
 
@@ -79,10 +83,12 @@ export function checkSettings(s: Settings, where = 'Angaben'): Settings {
     for (const k of Object.keys(wish)) if (k !== 'scale' && k !== 'tilt') fail(`shape.${part}: unbekannte Angabe \`${k}\``);
   }
   for (const axis of [s.facing, s.up]) if (axis && !AXES.includes(axis)) fail(`Richtung \`${axis}\``);
+  if (s.piece && (s.kind === 'figure' || !(s.piece[0] >= 1 && s.piece[0] <= s.piece[1]))) fail('`piece` braucht [Stück, Anzahl]; Figuren entstehen einzeln');
   if (s.triangles && !(s.triangles[0] >= s.triangles[1] && s.triangles[1] >= s.triangles[2])) fail('`triangles` muss abnehmen');
   for (const [i, area] of (s.areas ?? []).entries()) {
     for (const k of Object.keys(area)) if (!(k in AREA_KEYS)) fail(`Bereich ${i + 1}: unbekannte Angabe \`${k}\``);
     if (!area.color && !area.box) fail(`Bereich ${i + 1} braucht \`color\` oder \`box\``);
+    if (area.tone && (s.kind !== 'item' || !TONES.includes(area.tone))) fail(`Bereich ${i + 1}: Stoff \`${area.tone}\``);
     if (area.surf && !SURFACES.includes(area.surf)) fail(`Bereich ${i + 1}: Oberfläche \`${area.surf}\``);
   }
   return s;

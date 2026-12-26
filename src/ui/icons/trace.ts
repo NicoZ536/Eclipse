@@ -32,11 +32,11 @@ const TILT = (45 * Math.PI) / 180;
 export function limits(list: readonly Shape[]): [number, number, number, number] { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const s of list) for (const [x, y] of s.pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [a, b, c, d]; }
 /** Dreht im Uhrzeigersinn um `tilt` und verbreitert vorher um `fat` */
 function lay(list: Shape[], tilt: number, fat: number) { const s = Math.sin(tilt), c = Math.cos(tilt), turn = ([x, y]: P2): P2 => [x * fat * c + y * s, y * c - x * fat * s]; for (const e of list) { e.pts = e.pts.map(turn); if (e.hole) e.hole = e.hole.map(turn); if (e.halves) e.halves = [e.halves[0].map(turn), e.halves[1].map(turn)]; } }
-/** Ein Teil für sich, von hinten nach vorn */
-export function traceSolids(items: readonly Solid[], tilt: number, fat: number): Shape[] { const list: Shape[] = []; flatten(items, (p) => p, 1, list); lay(list, tilt, fat); return list.sort((a, b) => a.z - b.z); }
+/** Ein Teil für sich, von hinten nach vorn; `ready` sind die Flächen aus seiner Modelldatei */
+export function traceSolids(items: readonly Solid[], tilt: number, fat: number, ready?: Shape[]): Shape[] { const list: Shape[] = ready ?? []; if (!ready) flatten(items, (p) => p, 1, list); lay(list, tilt, fat); return list.sort((a, b) => a.z - b.z); }
 /** Alle Flächen eines Stücks in Vorderansicht, von hinten nach vorn, samt Grenzen */
-export function trace(look: ItemLook, tilt?: number, /** Schmales noch kräftiger */ stout = 1): { list: Shape[]; box: readonly [number, number, number, number] } {
-  const list: Shape[] = []; flatten([...standing(look), ...(look.side ?? [])], ([x, y, z]) => [x, squeezed(look, y), z], 1, list);
+export function trace(look: ItemLook, tilt?: number, /** Schmales noch kräftiger */ stout = 1, /** Flächen aus der Modelldatei */ ready?: Shape[]): { list: Shape[]; box: readonly [number, number, number, number] } {
+  const list: Shape[] = ready ?? []; if (!ready) flatten([...standing(look), ...(look.side ?? [])], ([x, y, z]) => [x, squeezed(look, y), z], 1, list);
   const [x0, x1, y0, y1] = limits(list), long = (y1 - y0) / (x1 - x0 || 1), fat = long > 7 ? 2 : long > 4 ? 1.6 : long > 2.6 ? 1.25 : 1;
   if (tilt !== undefined || (!look.item && (look.squeeze !== undefined || long > 2.3))) lay(list, tilt ?? TILT, long > 4 ? fat * stout : fat);
   return { list: list.sort((a, b) => a.z - b.z), box: limits(list) };

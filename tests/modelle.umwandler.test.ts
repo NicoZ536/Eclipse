@@ -46,6 +46,17 @@ describe('Umwandeln', () => {
     const lying = tubes([{ a: [0, 0, -4], b: [0, 0, 4], r: 0.3, swatch: 2 }]), { file } = await convert(lying, item({ up: '+z', facing: '+x', center: 'box' })), box = boxOf(read(file).position), old = boxOf(itemGeometry(SWORD).getAttribute('position').array);
     expect(box.min[1]).toBeCloseTo(old.min[1], 2); expect(box.max[1]).toBeCloseTo(old.max[1], 2); expect((box.min[0] + box.max[0]) / 2).toBeCloseTo((old.min[0] + old.max[0]) / 2, 2);
   });
+  it('`piece` holt ein Stück aus einem Satz, von vorn gesehen von links gezählt', async () => {
+    const post = (x: number, height: number) => ({ a: [x, 0, 0] as [number, number, number], b: [x, height, 0] as [number, number, number], r: 0.05, swatch: 0 }), row = tubes([post(-0.5, 0.4), post(0, 0.8), post(0.5, 1.2)]);
+    const tall = async (o: Partial<Settings>) => { const box = boxOf(read((await convert(row, item(o))).file).position); return box.max[1] - box.min[1]; };
+    expect(await tall({ piece: [1, 3] })).toBeCloseTo(0.4, 2); expect(await tall({ piece: [3, 3] })).toBeCloseTo(1.2, 2); expect(await tall({ piece: [1, 3], facing: '-z' })).toBeCloseTo(1.2, 2);
+    await expect(convert(row, item({ piece: [1, 4] }))).rejects.toThrow('gefunden: 3'); expect(() => checkSettings(item({ piece: [5, 4] }))).toThrow('piece');
+  });
+  it('Stoffzonen: Die Farbe geht vor, ein Kasten ohne Farbe nimmt den Rest', async () => {
+    const { file } = await convert(staff(), item({ areas: [{ box: [[-9, -9, -9], [9, 9, 9]], tone: 'steel', tones: 1 }, { color: '#c8aa50', tone: 'grip', tones: 1 }] })), d = read(file), high: Partial<Record<string, number>> = {};
+    d.look.forEach((l, v) => { const tone = d.looks[l]!.tone!; high[tone] = Math.max(high[tone] ?? 0, d.position[v * 3 + 1]!); });
+    expect(high.steel).toBeCloseTo(0.6, 1); expect(high.grip).toBeCloseTo(1.2, 2); expect(() => checkSettings({ kind: 'prop', id: 'well', areas: [{ color: '#ffffff', tone: 'steel' }] })).toThrow('Stoff');
+  });
   it('`drop` nimmt genau das Stück im Kasten weg, der Rest bleibt an seinem Platz', async () => {
     const whole = boxOf(read((await convert(staff(), item())).file).position), middle = (whole.min[1] + whole.max[1]) / 2;
     const { file } = await convert(staff(), item({ drop: [[[-9, middle, -9], [9, 9, 9]]] })), rest = boxOf(read(file).position);

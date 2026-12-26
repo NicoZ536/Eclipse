@@ -10,6 +10,10 @@ import { RiggedFigure } from '../src/render/figures/figure';
 import type { FigureModel } from '../src/render/figures/model';
 import { groundSize } from '../src/render/fx/lootGear';
 import { stagedGeometry, stagePlan } from '../src/render/geo/stages';
+import { OUTLINES } from '../src/data/items/looks/outlines';
+import { gearShapes } from '../src/ui/icons/outline';
+import { wareArt } from '../src/ui/icons/ware';
+import { allOutlines } from '../tools/modelle/umriss';
 import { groundMesh } from '../src/render/imported/build';
 import { decodeModel } from '../src/render/imported/format';
 import { IMPORTED, importedName } from '../src/render/imported/table';
@@ -20,6 +24,7 @@ import { convert } from '../tools/modelle/umwandler';
 import { man, read, tubes } from './modelle.kit';
 
 /** Einträge des Spiels, bevor die Tests ihre eigenen setzen und wieder löschen */
+const DRAWN = allOutlines();
 const ENTRIES = Object.values(IMPORTED).flatMap((list) => Object.values(list)).filter(Boolean);
 /** Dateien, die der nachgemachte Lader kennt; fehlt eine, scheitert er wie im Netz */
 const store = vi.hoisted(() => new Map<string, Uint8Array>());
@@ -94,6 +99,10 @@ describe('Gegenstände und Requisiten', () => {
 });
 
 describe('Tabelle', () => {
+  it('die Zeichen im Gepäck zeigen den Stand der Modelle (sonst: node tools/modelle/umrisse.mjs)', async () => {
+    expect(OUTLINES).toEqual(DRAWN); IMPORTED.items[SWORD] = SWORD; const plan = wareArt(SWORD); await gearShapes.whole(); expect(wareArt(SWORD)).toContain('<path'); expect(wareArt(SWORD)).not.toBe(plan);
+    for (const [name, list] of Object.entries(OUTLINES)) { expect(list.length, name).toBeGreaterThan(0); for (const o of list) expect(o.pts.length, name).toBeGreaterThanOrEqual(6); }
+  });
   it('jede eingetragene Datei liegt bei', () => {
     const files = Object.keys(import.meta.glob('../src/render/imported/data/*.bin', { query: '?url', eager: true }));
     expect(ENTRIES.length).toBeGreaterThan(130);

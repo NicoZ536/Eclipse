@@ -197,6 +197,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | Angabe | Bedeutung |
 |---|---|
 | `source` | GLB relativ zur Angabedatei, statt `--quelle` |
+| `piece` | Die GLB zeigt mehrere Gegenstände nebeneinander: `[2, 4]` nimmt den zweiten von vier, von vorn gesehen von links. Ein Satz kostet so viel wie ein einzelnes Stück |
 | `facing`, `up` | Blickrichtung und Oberseite in der GLB, z. B. `"-x"`, `"+z"` (Standard `+z`, `+y`) |
 | `rotate`, `height`, `offset` | Drehung in Grad, Höhe und Verschiebung in Metern. Ohne `height` gilt die Größe des bisherigen Modells |
 | `center` | `feet` (Figuren), `box` (alles andere), `none` = Lage der GLB behalten |
@@ -220,6 +221,10 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `look` | Heldenaussehen, an dem gemessen wird, z. B. `{ "armorTier": 3 }` |
 
 Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstand, Standard 0,09) und/oder `box` (zwei Ecken in Metern). Passen mehrere, gewinnt der ähnlichste. Er setzt `metal`, `glow`, `tint` (Spielerfarbe), `stipple`, `angle` (Linienwinkel, 0 = längs für Tuch und Haar), `surf`, `noise`, `paint` (neue Farbe), `tones` (Farbstufen), `vivid` (kräftig bleiben) oder `bones` (nur an diese Knochen binden, `cape*` meint alle mit diesem Anfang). Leuchten erkennt der Umwandler sonst nur an einer Leuchttextur, Metall nur an einer Metalltextur.
+
+**Stoffzonen bei Gegenständen.** `"tone"` (`steel`, `dark`, `trim`, `grip`, `wood`, `bone`, `cloth`, `stone`, `glow`, `edge`) ordnet einen Bereich einem Stoff zu. Seine Farbe kommt dann aus der Farbtafel des Stücks, das die Form trägt, samt Glanz und Leuchten der Seltenheit. So passen viele Stücke auf eine Form. Bei Gegenständen gehen Bereiche mit `color` vor; ein `box` ohne Farbe nimmt den Rest. Große Teile wie die Klinge als ein Bereich, sonst wird sie fleckig. In der Beschreibung ausdrücklich glatte, unbeschädigte Klingen verlangen: Risse der Vorlage werden zu Beulen.
+
+**Zeichen im Gepäck.** Nach jeder Umwandlung eines Gegenstands `node tools/modelle/umrisse.mjs` aufrufen: Es leitet die Umrisse je Stoff aus der Vorderansicht des Modells ab (`src/data/items/looks/outlines.json`), `src/ui/icons/ware.ts` zeichnet sie in den Farben des Stücks.
 
 **Farben ordnen.** Der Umwandler nennt nach dem Lauf alle Texturfarben (`--farben`). Jede gehört in einen Bereich, sonst bleiben Flecken. Verwandte Töne auf dieselbe Zielfarbe legen: Gleich aussehende Bereiche verschmelzen, und die Dreiecke, die sonst ihre Grenzen halten, kommen der Form zugute. Zwei bis drei Töne je Stoff genügen; bei Eis und Fell hilft zusätzlich ein größeres `specks`. Zeichen für zu viele Töne: Die Fernstufe erreicht ihr Ziel nicht oder Beine werden kantig.
 

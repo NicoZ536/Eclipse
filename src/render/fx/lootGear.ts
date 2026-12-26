@@ -1,12 +1,15 @@
 /** Bodenstücke aus Bauplänen: dieselben Körper wie an der Figur, auf einheitliche Größe gebracht. Edles nimmt die Farbe der Seltenheit an. */
 import type * as THREE from 'three';
 import { colorsOf, squeezed, standing, type ItemLook, type Palette, type Solid, type Tone } from '../../data/items/looks/solids';
-import { Geo, SURF, type Paint } from '../geo/Geo';
+import { Geo, SURF, washColor, type Paint } from '../geo/Geo';
 import { Part, lathe, tube, type V3 } from '../geo/Part';
 import { slab } from '../geo/slab';
+import type { GroundTones } from '../imported/build';
 
 const SURFACE: Record<Tone, number> = { steel: SURF.metal, dark: SURF.metal, trim: SURF.metal, edge: SURF.metal, grip: SURF.cloth, cloth: SURF.cloth, wood: SURF.wood, bone: SURF.plain, stone: SURF.stone, glow: SURF.plain };
 const paint = (c: Palette, m: Tone): Paint => (m === 'glow' ? { c: '#ffffff', glow: 0.6, edge: 0.6 } : { c: c[m], lo: '#1f1a2a', vary: 0.12, edge: 0.7, surf: SURFACE[m], gloss: SURFACE[m] === SURF.metal ? 0.75 : 0.2, vivid: m === 'trim' || m === 'cloth' });
+/** Dieselben Farben für Stücke, deren Form aus einer Datei kommt */
+export const groundTones = (look: ItemLook): GroundTones => { const c = colorsOf(look); return (m) => (m === 'glow' ? { c: [1, 1, 1], glow: 0.6, surf: SURF.plain } : { c: washColor(c[m], m === 'trim' || m === 'cloth'), glow: 0, surf: SURFACE[m] }); };
 const plate = (pts: readonly (readonly [number, number])[], d: number, z = 0): Part => { const g = slab(pts, d, z), p = new Part(); p.v = g.v.flat(); for (const { f } of g.faces) p.f.push(...f); return p; };
 /** Doppelspitze für Edelsteine */
 const jewel = (r: number, h: number): Part => { const p = new Part(), n = 5, a = p.vert(0, -h, 0), b = p.vert(0, h, 0), lo: number[] = [], hi: number[] = []; for (let i = 0; i < n; i++) { const w = (i / n) * Math.PI * 2; lo.push(p.vert(Math.sin(w) * r, -h * 0.1, Math.cos(w) * r)); hi.push(p.vert(Math.sin(w) * r * 0.92, h * 0.16, Math.cos(w) * r * 0.92)); } for (let i = 0; i < n; i++) { const m = (i + 1) % n; p.tri(a, lo[m]!, lo[i]!); p.quad(lo[i]!, lo[m]!, hi[m]!, hi[i]!); p.tri(hi[i]!, hi[m]!, b); } return p; };

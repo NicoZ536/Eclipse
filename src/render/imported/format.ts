@@ -2,6 +2,7 @@
  * Dateiformat der umgewandelten Modelle (`.bin`), geschrieben von tools/modelle/schreiben.ts. Aufbau: Kennung, Länge der Kopfdaten (JSON), Kopfdaten, dann je Feld Länge und Bytes.
  * Orte tragen Lage, Helligkeit, Dicke und Knochen; Punkte sind Orte mit einer Farbfläche samt Schraffur, denn an Kanten und Farbgrenzen teilen sich mehrere einen Ort. Dazu drei Dreieckslisten (nah, Spielansicht, fern). Orte und Punkte stehen in der Reihenfolge fern, Spielansicht, nah.
  */
+import type { Tone } from '../../data/items/looks/solids';
 import type { Fit } from './fit';
 
 export const MAGIC = 0x314d4452; // "RDM1"
@@ -25,6 +26,7 @@ export interface Look {
   metal?: number; glow?: number; /** Anteil der Spielerfarbe */ tint?: number; /** Fleckigkeit */ noise?: number;
   /** Linienwinkel der Schraffur (Figuren) */ angle?: number; /** Schatten punktiert (Figuren) */ stipple?: boolean; /** Feld der Schraffur und seine Seite, siehe `onChart` */ chart: number; back?: boolean;
   /** Oberflächenart nach `SURF` (Requisiten) */ surf?: number;
+  /** Stoff eines Gegenstands (`Tone`): Die Farbe kommt dann aus der Farbtafel des Stücks, `c` ist nur die der Vorlage. */ tone?: Tone;
 }
 /** Flamme an einer Requisite: Fußpunkt und Größe */
 export type Flame = [x: number, y: number, z: number, size: number];
