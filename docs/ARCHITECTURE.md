@@ -52,6 +52,7 @@ Reagieren nur auf `SimEvent` und Zustand. Geführt wird immer von der Simulation
 | `fx/recipes/etappenA.ts`, `etappenB.ts` | Angriffe zu `bossesF`: große Bosse; Hauptleute. Je Fähigkeit `windup` und `active` |
 | `fx/recipes/bossCraft.ts`, `bossScenes.ts` | Bausteine dazu: Schwung, Stoß, Schlag, Lauf, Sprung, Ringe beim Ausholen; Ankunft, Wandlung, Aufprall. Neue Bosse setzen sich hieraus zusammen, kein neuer Boss fällt auf die schwarze Sonne zurück (`tests/bosses.f.test.ts`) |
 | `fx/recipes/etappenFoes.ts` | Übrige Gegner der Etappen: eine Zeile Stoff je Gegner, gezeichnet an der wahren Trefferfläche, höchstens vier Angriffe je Fünftelsekunde |
+| `fx/aim.ts`, `aimShapes.ts` | Zielanzeige des eigenen Helden beim Ziehen am Telefon, an der wahren Trefferfläche. Neue Fähigkeiten ohne `hits` tragen ihre Maße in `aimShapes` ein (`tests/input.zielform.test.ts`) |
 | `dev/effektbogen.mjs`, `effektbogen.py` | Bilderbogen: je Zeile ein Angriff in sechs Augenblicken, auf Wunsch vorher gegen nachher |
 | `fx/recipes/hits.ts`, `casts.ts`, `named.ts`, `status.ts`, `moments.ts` | Treffer, Fähigkeiten, Zustände, besondere Augenblicke |
 | `fx/forms.ts`, `solids.ts`, `bossShapes.ts` | gezeichnete Körper aus festem Vorrat: große Formen, Brocken und Splitter |
@@ -106,6 +107,8 @@ Reagiert nur auf `SimEvent` und Zustand (`AudioApi`), verändert nie die Simulat
 
 ## Selbstaktualisierung
 **Nachgeladenes:** Was der Titel nicht braucht, kommt über `Late` (`src/core/late.ts`): Umgebung und Effekte (`render/world.ts`), Figuren in Paketen (`render/figures/packs.ts`), Filmkulissen. Eine neue Figur einer Etappe gehört in deren `models/pack_*.ts` und in die Liste `PACKS`. Tests, die Figuren bauen, laden zuerst `tests/packs.all.ts`. Am Stück Gebautes (`finishSteps`) wartet nie auf ein Paket. Mengen und Grenzen: `docs/befunde/laden-etappen.md`, `tests/laden.test.ts`.
+
+**Modelle aus dem 3D-Generator** (`render/imported`): Die Tabelle `table.ts` nennt je Kennung eine Datei; Lader und Aufbau kommen mit der ersten davon. Bau in Schritten wartet darauf, am Stück Gebautes zeigt erst das bisherige Modell und tauscht dann seine Netze (`refresh` in `figures/index.ts`). Knochen, Bewegungen, Waffe und Ausrüstung stammen immer aus dem Bauplan der Figur; hatte die GLB ein Skelett, bringt die Datei dessen Gewichte und Körpermaße mit (`imported/fit.ts`), und das Skelett der Figur nimmt sie an. Wer an Knochennamen etwas ändert, wandelt die Datei neu um. Anleitung: `NEUGESTALTUNG.md`.
 
 Der gebaute Client sieht alle 5 Minuten und beim Zurückkehren auf die Seite nach, ob eine neue Fassung veröffentlicht ist (`src/app/update.ts`; Kennung = Dateinamen von Programm und Gestaltung in `index.html`). Im Spiel, auch in der Basis, erscheint nur ein Hinweis am oberen Rand (`src/ui/updateSign.ts`). Heruntergeladen und nach dem Sichern neu geladen wird ausschließlich im Hauptmenü (`App.inMenu`: kein Fenster offen, kein Koop). Im Entwicklungsserver ist das aus. Prüfung: `tests/app.update.test.ts`, `node e2e/update.mjs <Wurzel mit Eclipse/> <Ordner der neuen Fassung> [Bilderordner]`.
 

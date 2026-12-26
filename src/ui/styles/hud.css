@@ -21,7 +21,7 @@
    Regel: `will-change` nie auf ein Element mit eigener Maske oder `clip-path`, sondern auf seine Hülle; sonst rechnet das Gerät die Maske je Bild nach. */
 :is(.vitals,.partner,.hud-party,.feed,.minimap,.hud-menu,.hud-ping,.objective,.bossbar,.linkbar,.dial-top,.wings,.stamina,.medals,.disc,.xpfoot,.hint,.zone,.levelup,.wt,.lb,.intro-band,.fps){will-change:transform;contain:layout style}
 /* Diese führt schon ihr `translate3d` auf eine eigene Ebene; `will-change` ließe ihre Schrift zwischen zwei Bildpunkten weich werden */
-:is(.downed,.prompt,.downmark,.beacon,.news-mark,.sl,.bark,.target-mark,.aim){contain:layout style}
+:is(.downed,.prompt,.downmark,.beacon,.news-mark,.sl,.bark,.target-mark){contain:layout style}
 
 /* ---- Balken im Verbund (Touch, Partner) */
 .vb{position:relative;overflow:hidden;background:var(--pl);clip-path:polygon(0 0,calc(100% - .4em) 0,100% 50%,calc(100% - .4em) 100%,0 100%)}
@@ -220,7 +220,7 @@
 
 /* ---- Über den Köpfen */
 .plates,.floaters,.barks,.beacons,.seals{position:absolute;inset:0}
-.seals{z-index:0}.target-mark,.aim{z-index:1}.plates{z-index:2}.floaters{z-index:3}.beacons,.downs{z-index:4}.barks{z-index:5}.prompt{z-index:6}
+.seals{z-index:0}.target-mark{z-index:1}.plates{z-index:2}.floaters{z-index:3}.beacons,.downs{z-index:4}.barks{z-index:5}.prompt{z-index:6}
 .plate{position:absolute;left:0;top:0;display:grid;justify-items:center;will-change:transform;contain:layout style;transition:opacity .15s}.plate.under{opacity:0}
 .pl-bar{position:relative;width:3.2rem;height:.34rem;background:var(--pl-2);outline:1px solid #0b0a10;overflow:hidden}.pl-bar .fill{background:var(--foe)}
 .pl-name,.pl-mods{display:none;white-space:nowrap}
@@ -278,7 +278,6 @@
 .pr-key{position:relative;display:grid;place-items:center;min-width:2.2rem;height:2.2rem}.pr-ring{position:absolute;inset:0;display:none;color:var(--gold)}.prompt.hold .pr-ring{display:block}
 .pr-k{position:relative;min-width:1.35em;padding:0 .3em;text-align:center;font:700 .95rem/1.4 var(--text);color:var(--ink);background:var(--gold)}
 .pr-t{font:700 1.1rem/1.1 var(--text)}
-.aim{position:absolute;left:0;top:0}.aim path{fill:currentColor;fill-opacity:.1;stroke:currentColor;stroke-width:1.8;fill-rule:evenodd;stroke-linejoin:round}.aim .reach{fill:none;stroke-width:1.2;stroke-dasharray:5 5;opacity:.6}.aim.cancel{color:var(--blood)}
 
 /* ---- Meldungsspalte */
 .feed{position:absolute;left:var(--left);bottom:8.6rem;/* über der Kampfleiste, die bei großer Schrift bis an den Rand reicht */display:flex;flex-direction:column;gap:.22rem;align-items:flex-start}
@@ -337,7 +336,7 @@
 @media(orientation:portrait){.rd-back{right:50%;transform:translateX(50%);bottom:calc(var(--sb) + 3.5rem)}.rd-hint{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 7.2rem);width:max-content;max-width:90vw}}
 /* Beim Streicheln gehört das Bild den Katern; Stick und Tasten bleiben bedienbar */
 :is(.hud,.touch-layer){transition:opacity .35s}#ui.petting :is(.hud,.touch-layer){opacity:0}
-.hud.dead :is(.dial-box,.aim,.prompt){visibility:hidden}.hud.dead .vitals{opacity:.45}.hud.cinema .wt{opacity:0}#ui.hud-dead .touch-layer{visibility:hidden}
+.hud.dead :is(.dial-box,.prompt){visibility:hidden}.hud.dead .vitals{opacity:.45}.hud.cinema .wt{opacity:0}#ui.hud-dead .touch-layer{visibility:hidden}
 .hud.turning .tab-key{visibility:hidden}
 .finale{position:absolute;inset:0;display:none;place-content:center;justify-items:center;text-align:center}
 .finale.on{display:grid;animation:soft-in .6s ease-out}

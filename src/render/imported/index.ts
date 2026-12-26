@@ -1,0 +1,43 @@
+/** Holt Modelldateien nach (Tabelle: table.ts). Hier liegt nur, was der Start braucht; Lesen und Aufbauen (`loader.ts`, `build.ts`) kommen mit dem ersten Modell. */
+import { Late } from '../../core/late';
+import { waitFor, type Steps } from '../figures/core/tables';
+import type { ImportedModel } from './loader';
+
+export type { ImportedModel };
+import { importedIds, importedName, type ImportedKind } from './table';
+export { importedName };
+/** So lange (ms) wartet ein Aufbau in Schritten auf seine Dateien, danach erscheint zunächst das bisherige Modell */
+const PATIENCE = 12_000;
+/** Abstand der Nachfragen, solange jemand auf eine Datei wartet */
+const POLL = 200;
+
+const files = new Map<string, Late<ImportedModel>>();
+function late(name: string): Late<ImportedModel> {
+  let l = files.get(name);
+  if (!l) files.set(name, (l = new Late(`Modell ${name}`, async () => (await import('./loader')).loadModel(name))));
+  return l;
+}
+
+/** Das Modell, sonst null; dann wird es geholt. */
+export const importedFile = (name: string): ImportedModel | null => late(name).fetch();
+/** Da oder mehrmals gescheitert: Warten bringt nichts mehr. */
+export function importedSettled(name: string): boolean {
+  const l = late(name);
+  return !!l.fetch() || l.failed;
+}
+/** Wartet in Schritten auf alle Dateien; am Stück Gebautes wartet nie. */
+export function* awaitImported(names: readonly string[]): Steps {
+  if (!names.length) return;
+  for (const n of names) importedFile(n);
+  yield* waitFor(() => names.every(importedSettled), PATIENCE);
+}
+/** Meldet sich einmal, sobald alle Dateien da oder gescheitert sind. */
+export function whenImported(names: readonly string[], then: () => void): void {
+  const look = () => (names.every(importedSettled) ? then() : void setTimeout(look, POLL));
+  look();
+}
+/** Alles aus der Tabelle, für Entwicklerseiten und Werkzeuge */
+export async function loadAllImported(): Promise<void> {
+  const names = (['figures', 'items', 'props'] satisfies ImportedKind[]).flatMap((kind) => importedIds(kind).map((id) => importedName(kind, id))).filter(Boolean);
+  await new Promise<void>((done) => whenImported(names, done));
+}

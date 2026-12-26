@@ -27,10 +27,14 @@ import './buildings';
 export const ExtraDefs: Record<string, PropDef> = {};
 export const findDef = (kind: string): PropDef | undefined => (PropDefs as Record<string, PropDef>)[kind] ?? ExtraDefs[kind];
 /** `Region/Art/Variante` → Modell; `ahead.ts` legt hier ab, was ein Helfer schon gebaut hat */ export const propCache = new Map<string, THREE.BufferGeometry>(); const cache = propCache;
+/** Modelle aus Dateien des Generators; setzt props/imported.ts, im Helfer bleibt es leer. `null`: bisheriges Modell */
+export const importedProps: { of: ((kind: string, variant: number, t: Theme) => { name: string; build(): THREE.BufferGeometry } | null) | null } = { of: null };
 /** Modellgeometrie je Region, Art und Variante; wird über Kartenwechsel hinweg behalten. */
 export function propGeometry(kind: string, variant: number, t: Theme): THREE.BufferGeometry {
   const d = findDef(kind); if (!d) throw new Error(`Unbekanntes Modell: ${kind}`);
-  const v = ((variant % d.n) + d.n) % d.n, thaw = variant >= THAWED && ICED.has(kind) /* Randgelände zählt seine Spielarten beliebig hoch */, dye = thaw ? Math.floor((variant - THAWED) / d.n) % DYES.length : -1, key = `${t.id}/${kind}/${v}${thaw ? `t${dye}` : ''}`; let g = cache.get(key);
+  const v = ((variant % d.n) + d.n) % d.n;
+  const file = importedProps.of?.(kind, v, t); if (file) { const at = `${t.id}/${kind}/${v}#${file.name}`; let made = cache.get(at); if (!made) cache.set(at, (made = file.build())); return made; }
+  const thaw = variant >= THAWED && ICED.has(kind) /* Randgelände zählt seine Spielarten beliebig hoch */, dye = thaw ? Math.floor((variant - THAWED) / d.n) % DYES.length : -1, key = `${t.id}/${kind}/${v}${thaw ? `t${dye}` : ''}`; let g = cache.get(key);
   if (!g) { const geo = new Geo(hashString(kind) % 997), kit = new Kit(geo, t, hashString(kind) + v * 101, v); kit.thaw = thaw; season.dry = thaw || t.id === 'undercity'; season.dye = thaw ? DYES[dye]! : null; d.build(kit, v); season.dry = false; season.dye = null; g = geo.build(); cache.set(key, g); }
   return g;
 }

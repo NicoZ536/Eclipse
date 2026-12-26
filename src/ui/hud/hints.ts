@@ -1,5 +1,5 @@
 /** Einführungshinweise: eine Zeile, je Gerät mit der wirklichen Taste, einmalig. */
-import type { ActionId } from '../../contracts/meta';
+import type { ActionId, SettingsSave } from '../../contracts/meta';
 import type { Interactable, SimEvent } from '../../contracts/sim';
 import { Abilities } from '../../sim/registry';
 import { nearestInteractable } from '../../sim/world/interactables';
@@ -14,6 +14,7 @@ import { TEXT, type Now } from './hinttext';
 
 const blank = (): HintSense => ({ foeNear: false, foeAttacking: false, abilityReady: false, lowLife: false, potions: 0, interact: false, hurt: 0, partnerDown: false, ult: false, items: 0, rooms: 0, kills: 0 });
 const needsHelp = (f: HudFrame) => nearestFallen(f.party.filter((m) => !f.mends.helped(m.actor)), f.me.x, f.me.z)?.actor;
+/** Frühere Bedienung mit Dauerangriff: Der schwere Angriff ist dort ein Wischen, dafür gibt es keinen Hinweis */ const wiped = (s: SettingsSave) => s.touch.attackAim === 'classic' && s.touch.attackHold === 'repeat';
 export class Hints implements HudPart {
   readonly el = h('div.hint', { role: 'status' }); private guide: HintGuide; private shown: HintId | null = null; private f: HudFrame | null = null; private x0 = 0; private z0 = 0; private potions = 0; private sense = blank(); private known: number; private thing: Interactable | null = null;
   private pending: string[] = []; private off: () => void; private wait = 0;
@@ -23,7 +24,7 @@ export class Hints implements HudPart {
   /** Erste Mission: Die Lage entscheidet, wann etwas zu sagen ist (sim/world/prolog); hier fällt nur weg, was es auf diesem Gerät nicht gibt oder längst offen steht. */
   private lesson(f: HudFrame, want: HintId | null): HintId | null {
     const { app, input, panel } = this.ui; if (panel === 'inventory' || panel === 'map') this.opened.add(panel); if (!want || app.settings.hints === false || f.stage || f.me.dead || f.me.downed || this.hold()) return null;
-    if (want === 'heavy' && f.touch && app.settings.touch.attackHold === 'repeat') return null; if (want === 'target' && (input.targetLocked || !f.touch)) return null; if ((want === 'inventory' || want === 'map') && this.opened.has(want)) return null; return want;
+    if (want === 'heavy' && f.touch && wiped(app.settings)) return null; if (want === 'target' && (input.targetLocked || !f.touch)) return null; if ((want === 'inventory' || want === 'map') && this.opened.has(want)) return null; return want;
   }
   private opened = new Set<HintId>();
   /** Gesehenes gebündelt speichern: in Pausen, beim Verlassen und gelegentlich zwischendurch. Nie im selben Bild, in dem ein Fenster aufgeht, und nie mitten im Kampf. */
@@ -40,14 +41,14 @@ export class Hints implements HudPart {
   private fallen() { const f = this.f; return f && f.party.length > 1 ? needsHelp(f)?.name ?? '' : ''; }
   private paint(id: HintId) {
     const { ui } = this, k = (a: ActionId) => setKey(h('kbd'), ui, a), pad = ui.input.device === 'gamepad', touch = ui.root.classList.contains('touch'), move = pad ? h('kbd', 'L') : h('span.keys', k('up'), k('left'), k('down'), k('right'));
-    const now: Now = { side: ui.app.settings.touch.mirrored ? 'rechts' : 'links', thing: this.thing?.prompt ?? '', hold: (this.thing?.hold ?? 0) > 0, near: !!this.f && !!reviveTarget(this.f), who: this.fallen(), shield: (this.f?.me.setup?.weapon ?? this.f?.me.look?.weapon) === 'sword_shield' }, t = TEXT[id][1], text = typeof t === 'string' ? t : t(now);
+    const now: Now = { side: ui.app.settings.touch.mirrored ? 'rechts' : 'links', thing: this.thing?.prompt ?? '', hold: (this.thing?.hold ?? 0) > 0, near: !!this.f && !!reviveTarget(this.f), who: this.fallen(), shield: (this.f?.me.setup?.weapon ?? this.f?.me.look?.weapon) === 'sword_shield', classic: ui.app.settings.touch.attackAim === 'classic', repeat: ui.app.settings.touch.attackHold === 'repeat' }, t = TEXT[id][1], text = typeof t === 'string' ? t : t(now);
     if (touch) { if (this.el.textContent !== text) this.el.replaceChildren(h('span', text)); } else this.el.replaceChildren(h('span', TEXT[id][0](k, move, now)));
   }
   slow(f: HudFrame) {
     const { app, panel } = this.ui, on = app.settings.hints !== false && !this.guide.finished, a = f.me, s = this.sense; if (panel === 'inventory') this.guide.done('inventory'); if (panel === 'map') this.guide.done('map');
     const p = f.s.state.run.prolog; if (p) { const id = this.lesson(f, p.hint as HintId | null); if (f.busy) return; this.f = f; const near = alive(a) ? nearestInteractable(f.s.state.interactables, a.x, a.z) : null; if (near) this.thing = near; if ((id === 'interact' && !near)) return this.show(null, f); return this.show(id, f); }
     if (f.busy) return; if (!this.f) { this.x0 = a.x; this.z0 = a.z; this.potions = a.potions; } this.f = f;
-    if (!on || f.stage || a.statuses.some((q) => q.id === 'aboard') /* an Bord gibt es nichts zu erklären, was die Tasten tun */ || a.dead || a.downed || this.hold()) { this.shown = null; this.light(false); return; } if (f.touch && app.settings.touch.attackHold === 'repeat') this.guide.done('heavy'); if (Math.hypot(a.x - this.x0, a.z - this.z0) > 2.5) this.guide.done('move');
+    if (!on || f.stage || a.statuses.some((q) => q.id === 'aboard') /* an Bord gibt es nichts zu erklären, was die Tasten tun */ || a.dead || a.downed || this.hold()) { this.shown = null; this.light(false); return; } if (f.touch && wiped(app.settings)) this.guide.done('heavy'); if (Math.hypot(a.x - this.x0, a.z - this.z0) > 2.5) this.guide.done('move');
     if (a.potions < this.potions) this.guide.done('potion'); this.potions = a.potions; if (a.guarding) this.guide.done('block'); if (f.touch && this.ui.input.targetLocked) this.guide.done('target');
     s.foeNear = s.foeAttacking = false; s.foes = 0; for (const e of f.s.state.actors) { if (e.team !== 'foes' || !alive(e) || e.defId === 'training_dummy') continue; const d = Math.hypot(e.x - a.x, e.z - a.z); if (d < 9) { s.foeNear = true; s.foes++; } if (d < 5 && e.action?.phase === 'windup' && Abilities.find(e.action.id)) s.foeAttacking = true; }
     s.abilityReady = f.kit.abilities.some((id) => { const d = Abilities.find(id); return d && !a.cooldowns[id] && a.energy >= (d.energy ?? 0); }); s.lowLife = alive(a) && a.hp / a.stats.maxHp < 0.45; s.potions = a.potions;

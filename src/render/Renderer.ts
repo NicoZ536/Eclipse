@@ -57,13 +57,13 @@ export class Renderer implements RenderApi {
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(canvas);
   }
   private tellLost: (lost: boolean) => void = () => {}; onLost(fn: (lost: boolean) => void) { this.tellLost = fn; }
-  seats?: RenderApi['seats'];
+  seats?: RenderApi['seats']; aiming?: RenderApi['aiming'];
   onStir(fn: (note: StirNote) => void) { listener.tell = fn; }
   get yaw() { return this.rig.yaw; }
   private get deps(): EnvDeps { return { scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, mats: this.mats }; }
   private makeFx(): Fx {
     if (!theWorld.now) return NO_FX; return theWorld.now.createFx({
-      scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, figure: (id) => this.stage.figs.get(id), heightAt: (x, z) => { const y = this.env?.field.heightAt(x, z) ?? 0; return this.map?.sea ? Math.max(-0.16, y) /* auf dem Spiegel (liquids, WATER_Y), nicht am Meeresgrund: Strudel, Licht und Einschläge */ : y; }, seats: () => this.seats?.() ?? [],
+      scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, figure: (id) => this.stage.figs.get(id), heightAt: (x, z) => { const y = this.env?.field.heightAt(x, z) ?? 0; return this.map?.sea ? Math.max(-0.16, y) /* auf dem Spiegel (liquids, WATER_Y), nicht am Meeresgrund: Strudel, Licht und Einschläge */ : y; }, seats: () => this.seats?.() ?? [], aiming: () => this.aiming?.() ?? null,
       shake: (x, z, p) => this.rig.shake(x, z, p), kick: (d, a) => this.rig.kick(d, a), hitstop: (ids, t) => this.stage.hitstop(ids, t),
       flash: (c, s, d) => this.post?.flash(c, this.rig.reduced ? Math.min(0.12, s * 0.3) : s, d),
       shock: (x, z, s) => { if (this.rig.reduced) return; const p = this.worldToScreen(x, 0.5, z); this.post?.shock(p.x / this.w, 1 - p.y / this.h, s); },

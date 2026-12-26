@@ -5,6 +5,18 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 64, date: '2026-12-26', lines: [
+    'Zielen am Smartphone: Angriffstaste ziehen, Richtung wählen, loslassen!',
+    'Der Boden zeigt euch dabei genau, wo der Angriff trifft. Fähigkeiten zielen genauso.',
+    'Kurz antippen greift weiter von selbst den nächsten Gegner an.',
+    'Lieber wie früher? Einstellungen, Touch, „Angriff: Tippen“.',
+    'Wölfe, Hunde und andere Vierbeiner haben jetzt auf beiden Seiten richtig geformte Beine.',
+  ] },
+  { nr: 63, date: '2026-12-26', lines: [
+    'Kuschel und Gizmo sind ganz neu modelliert: Körper, Köpfe, Fellzeichnung und Augen.',
+    'Beide bewegen sich natürlicher, vom Hinsetzen und Putzen bis zum Schwanz.',
+    'Wellen im flachen Wasser enden jetzt am Ufer und laufen nicht mehr aufs Land.',
+  ] },
   { nr: 62, date: '2026-12-25', lines: [
     'Am PC bleibt der Mauszeiger jetzt immer sichtbar, auch wenn ihr Tasten drückt.',
     'Die Worte der Bosse und die Sprechblase eures Begleiters verdecken sich nicht mehr.',

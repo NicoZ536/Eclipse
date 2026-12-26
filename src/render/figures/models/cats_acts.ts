@@ -10,11 +10,11 @@ const V = THREE.Vector3;
 /** Leckzüge, rad/s */ const TONGUE = 11.5;
 /** Weg der Pfote beim Wischen, im Raum des Kopfes auf seiner linken Seite, m: hinter dem Ohr, darüber, über das Auge, zur Schnauze; dazu wohin Zehen und Ballen zeigen */
 const WIPE = [
-  { at: new V(0.049, 0.058, 0.004), toe: new V(-0.2, 0.35, -0.9), sole: new V(-0.5, -0.85, -0.1) }, { at: new V(0.047, 0.057, 0.036), toe: new V(-0.25, 0.75, -0.6), sole: new V(-0.5, -0.45, -0.75) },
-  { at: new V(0.038, 0.036, 0.066), toe: new V(-0.35, 0.9, -0.2), sole: new V(-0.35, -0.1, -0.95) }, { at: new V(0.022, 0.008, 0.084), toe: new V(-0.55, 0.8, 0.1), sole: new V(-0.6, 0, -0.8) },
+  { at: new V(0.037, 0.044, 0.004), toe: new V(-0.2, 0.35, -0.9), sole: new V(-0.5, -0.85, -0.1) }, { at: new V(0.036, 0.047, 0.03), toe: new V(-0.25, 0.75, -0.6), sole: new V(-0.5, -0.45, -0.75) },
+  { at: new V(0.029, 0.03, 0.05), toe: new V(-0.35, 0.9, -0.2), sole: new V(-0.35, -0.1, -0.95) }, { at: new V(0.016, 0.004, 0.07), toe: new V(-0.55, 0.8, 0.1), sole: new V(-0.6, 0, -0.8) },
 ];
-/** Zurück hinters Ohr außen herum */ const BACK = new V(0.07, 0.03, 0.06);
-/** Pfote vor dem Maul */ const MOUTH = { at: new V(0.013, -0.014, 0.093), toe: new V(-0.75, 0.6, 0.1), sole: new V(-0.1, -0.2, -1) };
+/** Zurück hinters Ohr außen herum */ const BACK = new V(0.066, 0.03, 0.06);
+/** Pfote vor dem Maul */ const MOUTH = { at: new V(0.006, -0.013, 0.079), toe: new V(-0.75, 0.6, 0.1), sole: new V(-0.1, -0.2, -1) };
 
 export interface Wash { /** welche Pfote: +1 dieselbe Seite wie `side`, −1 die andere */ paw: 1 | -1; /** Pfote ist oben 0..1 */ up: number; lick: number; wipe: number; /** Leckzug −1..1 */ stroke: number; /** Wischen: 0 hinter dem Ohr … 1 an der Schnauze */ pull: number; at: THREE.Vector3; toe: THREE.Vector3; sole: THREE.Vector3 }
 const wash: Wash = { paw: 1, up: 0, lick: 0, wipe: 0, stroke: 0, pull: 0, at: new V(), toe: new V(), sole: new V() }, a = new V();

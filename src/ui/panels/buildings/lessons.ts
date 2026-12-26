@@ -10,7 +10,7 @@ export type Device = 'mouse' | 'touch' | 'gamepad';
 export interface Lesson { id: string; icon: string; element?: Element; title: string; /** wie es ausgelöst wird */ how: string; text: string }
 const TOUCH: Partial<Record<ActionId, string>> = { attack: 'Angriff', heavy: 'Angriff halten', guard: 'Blocken', dodge: 'Ausweichen', ultimate: 'Ultimative Fähigkeit' };
 const PAD: Partial<Record<ActionId, string>> = { attack: 'X oder □', heavy: 'Y oder △', guard: 'LT oder L2', dodge: 'A oder ×', ultimate: 'RB oder R1' };
-export const control = (a: ActionId, d: Device, s: Pick<SettingsSave, 'keys' | 'touch'>): string => (d === 'touch' ? (a === 'heavy' && s.touch.attackHold === 'repeat' ? 'Vom Angriff wegstreichen' : TOUCH[a]) : d === 'gamepad' ? PAD[a] : keyLabel(s.keys[a])) ?? keyLabel(s.keys[a]);
+export const control = (a: ActionId, d: Device, s: Pick<SettingsSave, 'keys' | 'touch'>): string => (d === 'touch' ? (s.touch.attackAim !== 'classic' ? (a === 'attack' ? 'Angriff ziehen oder tippen' : a === 'heavy' ? (s.touch.attackHold === 'repeat' ? 'Angriff weit hinausziehen und laden' : 'Angriff halten und loslassen') : TOUCH[a]) : a === 'heavy' && s.touch.attackHold === 'repeat' ? 'Vom Angriff wegstreichen' : TOUCH[a]) : d === 'gamepad' ? PAD[a] : keyLabel(s.keys[a])) ?? keyLabel(s.keys[a]);
 
 /** Schläge der leichten Kette, begrenzt gegen Ringschlüsse */
 export function chainLength(first: string): number { const seen = new Set<string>(); let id: string | undefined = first; while (id && !seen.has(id) && Abilities.find(id)) { seen.add(id); id = Abilities.find(id)!.next; } return seen.size; }

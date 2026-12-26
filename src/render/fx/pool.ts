@@ -18,7 +18,7 @@ const SPRITE_HULL = new Float32Array([
   /* Wirbel */ -0.95, -0.95, 0.95, 0.8, /* Heilkreuz */ -0.97, -0.97, 0.97, 0.97, /* Sonne */ -1, -1, 1, 1, /* Seele */ -0.49, -0.97, 0.49, 0.91,
 ]);
 export function fxUniforms(ctx: FxCtx, time: THREE.IUniform): FxUniforms {
-  return { uFxT: time, uAtlas: { value: ctx.tex.sprites.texture }, uDetail: { value: ctx.tex.detail.texture }, uLightMap: ctx.u.uLightMap, uMapInv: ctx.u.uMapInv, uMoonCol: ctx.u.uMoonCol, uMoon: ctx.u.uMoon, uInk: engraveUniforms.uInk, uResolution: engraveUniforms.uResolution, uHull: { value: SPRITE_HULL },
+  return { uFxT: time, uAtlas: { value: ctx.tex.sprites.texture }, uDetail: { value: ctx.tex.detail.texture }, uLightMap: ctx.u.uLightMap, uMapInv: ctx.u.uMapInv, uEdgeMap: ctx.u.uEdgeMap, uMoonCol: ctx.u.uMoonCol, uMoon: ctx.u.uMoon, uInk: engraveUniforms.uInk, uResolution: engraveUniforms.uResolution, uHull: { value: SPRITE_HULL },
     /* flache Felder: Listen von Vektoren packte Three.js bei jedem Programmwechsel neu um */ uFig: { value: Float32Array.from({ length: FIGS * 4 }, (_, i) => (i % 4 < 2 ? 1e4 : 0)) }, uDangA: { value: new Float32Array(DANGERS * 4).fill(1e4) }, uDangR: { value: new Float32Array(DANGERS) } };
 }
 

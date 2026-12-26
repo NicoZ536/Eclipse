@@ -1,0 +1,220 @@
+/**
+ * Dateiformat der umgewandelten Modelle (`.bin`), geschrieben von tools/modelle/schreiben.ts. Aufbau: Kennung, Länge der Kopfdaten (JSON), Kopfdaten, dann je Feld Länge und Bytes.
+ * Orte tragen Lage, Helligkeit, Dicke und Knochen; Punkte sind Orte mit einer Farbfläche samt Schraffur, denn an Kanten und Farbgrenzen teilen sich mehrere einen Ort. Dazu drei Dreieckslisten (nah, Spielansicht, fern). Orte und Punkte stehen in der Reihenfolge fern, Spielansicht, nah.
+ */
+import type { Fit } from './fit';
+
+export const MAGIC = 0x314d4452; // "RDM1"
+/** Feld der Schraffur: Zylinder (Halbmesser `r`) oder Ebene (`r` = 0) am Ursprung `o` mit den Achsen quer, längs und nach außen */
+export interface Chart { o: [number, number, number]; x: [number, number, number]; y: [number, number, number]; z: [number, number, number]; r: number }
+/** Winkel eines Orts um die Achse, −π..π */
+export function aroundChart(c: Chart, px: number, py: number, pz: number): number {
+  const x = px - c.o[0], y = py - c.o[1], z = pz - c.o[2];
+  return Math.atan2(x * c.z[0] + y * c.z[1] + z * c.z[2], x * c.x[0] + y * c.x[1] + z * c.x[2]);
+}
+/** Flächenkoordinaten eines Orts in Metern: quer und längs. `back`: Winkel von 0 bis 2π statt −π bis π, für Flächen auf der Naht */
+export function onChart(c: Chart, back: boolean, px: number, py: number, pz: number): [number, number] {
+  const x = px - c.o[0], y = py - c.o[1], z = pz - c.o[2], v = x * c.y[0] + y * c.y[1] + z * c.y[2];
+  if (!c.r) return [x * c.x[0] + y * c.x[1] + z * c.x[2], v];
+  const a = aroundChart(c, px, py, pz);
+  return [(back && a < 0 ? a + Math.PI * 2 : a) * c.r, v];
+}
+/** Aussehen einer Farbfläche. Farben sind linear 0..1 und fertig abgestimmt. */
+export interface Look {
+  c: [number, number, number];
+  metal?: number; glow?: number; /** Anteil der Spielerfarbe */ tint?: number; /** Fleckigkeit */ noise?: number;
+  /** Linienwinkel der Schraffur (Figuren) */ angle?: number; /** Schatten punktiert (Figuren) */ stipple?: boolean; /** Feld der Schraffur und seine Seite, siehe `onChart` */ chart: number; back?: boolean;
+  /** Oberflächenart nach `SURF` (Requisiten) */ surf?: number;
+}
+/** Flamme an einer Requisite: Fußpunkt und Größe */
+export type Flame = [x: number, y: number, z: number, size: number];
+export interface ModelHead {
+  kind: 'figure' | 'item' | 'prop';
+  /** Zahl der Punkte und der Orte */ n: number; places: number;
+  /** kleinste Ecke und Schrittweite der Lagen (m) */ origin: [number, number, number]; step: number;
+  /** Kosinus des Winkels, ab dem eine Kante hart bleibt */ crease: number;
+  looks: Look[]; charts: Chart[];
+  /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[]; /** eigene Körpermaße des Modells (Figuren mit Skelett aus dem Generator) */ fit?: Fit;
+  flames?: Flame[];
+}
+export const FIELDS = ['place', 'position', 'look', 'shade', 'thick', 'bones', 'far', 'mid', 'near'] as const;
+export type Field = (typeof FIELDS)[number];
+/** Schrittweite des halben Durchmessers an einer Stelle: ein halber Millimeter; 255 heißt 12,8 cm oder mehr */
+export const THICK_STEP = 0.0005;
+
+export interface MeshData extends ModelHead {
+  /** Ort je Punkt */ place: Uint32Array; position: Float32Array; normal: Float32Array; /** Nummer in `looks` */ look: Uint16Array;
+  /** Helligkeit aus Verdeckung und Falten, 0..255 = 0..1,4 */ shade: Uint8Array; /** halber Durchmesser in `THICK_STEP` */ thick: Uint8Array;
+  /** Flächenkoordinaten in Metern, u quer und v längs */ hatch: Float32Array;
+  /** je Punkt vier Nummern in `bones` und ihre Gewichte (Figuren) */ skinIndex: Uint8Array; skinWeight: Float32Array;
+  /** Dreieckslisten nah, Spielansicht, fern */ lists: [Uint32Array, Uint32Array, Uint32Array];
+}
+
+/** Liest ganze Zahlen veränderlicher Länge (je Byte sieben Bit, Vorzeichen im untersten Bit) */
+export class VarReader {
+  at = 0;
+  constructor(readonly bytes: Uint8Array) {}
+  byte(): number {
+    if (this.at >= this.bytes.length) throw new Error('Modelldatei: Feld zu kurz');
+    return this.bytes[this.at++]!;
+  }
+  unsigned(): number {
+    let value = 0, scale = 1;
+    for (;;) {
+      const b = this.byte();
+      value += (b & 127) * scale;
+      if (b < 128) return value;
+      scale *= 128;
+    }
+  }
+  signed(): number {
+    const z = this.unsigned();
+    return z % 2 ? -(z + 1) / 2 : z / 2;
+  }
+}
+
+/** Zuletzt gesehene Kanten und Punkte: Nachbardreiecke kosten so meist ein Byte. Schreiber und Leser führen dieselbe Liste. */
+export const EDGES = 15, RECENT = 14, EXPLICIT = 15;
+export class TriangleMemory {
+  private a = new Int32Array(EDGES).fill(-1); private b = new Int32Array(EDGES).fill(-1); private e = 0;
+  private v = new Int32Array(RECENT).fill(-1); private p = 0;
+  /** i-jüngste Kante, so gerichtet, wie das Nachbardreieck sie braucht */
+  edge(i: number): [number, number] { const k = (this.e - 1 - i + 2 * EDGES) % EDGES; return [this.a[k]!, this.b[k]!]; }
+  /** i-jüngster Punkt, i ab 1 */
+  recent(i: number): number { return this.v[(this.p - i + 2 * RECENT) % RECENT]!; }
+  remember(v: number) { this.v[this.p] = v; this.p = (this.p + 1) % RECENT; }
+  private keep(a: number, b: number) { this.a[this.e] = a; this.b[this.e] = b; this.e = (this.e + 1) % EDGES; }
+  add(a: number, b: number, c: number) { this.keep(b, a); this.keep(c, b); this.keep(a, c); }
+}
+
+/** `fresh`: so viele Punkte sind schon vorgekommen */
+function readTriangles(bytes: Uint8Array, fresh: { n: number }): Uint32Array {
+  const r = new VarReader(bytes), count = r.unsigned(), out = new Uint32Array(count * 3), memory = new TriangleMemory();
+  let last = 0;
+  const explicit = () => {
+    const k = r.unsigned();
+    const v = k === 0 ? fresh.n++ : last + (k % 2 ? -(k + 1) / 2 : k / 2 - 1);
+    memory.remember(v);
+    return (last = v);
+  };
+  for (let t = 0; t < count; t++) {
+    const code = r.byte(), edge = code >> 4, third = code & 15;
+    let a: number, b: number, c: number;
+    if (edge === EXPLICIT) { a = explicit(); b = explicit(); c = explicit(); }
+    else {
+      [a, b] = memory.edge(edge);
+      if (third === EXPLICIT) c = explicit();
+      else if (third === 0) { c = last = fresh.n++; memory.remember(c); }
+      else c = memory.recent(third);
+    }
+    memory.add(a, b, c);
+    out.set([a, b, c], t * 3);
+  }
+  return out;
+}
+
+/**
+ * Richtung je Punkt. Harte Kanten stehen in der Datei als getrennte Punkte am selben Ort; hier mittelt jeder Punkt die Flächen seines Orts, die von den eigenen höchstens um `crease` abknicken.
+ * Es zählt die feinste Liste, in der ein Punkt vorkommt, damit alle Stufen dieselben Richtungen haben.
+ */
+export function pointNormals(position: Float32Array, place: ArrayLike<number>, places: number, lists: readonly Uint32Array[], crease: number): Float32Array {
+  const n = place.length, out = new Float32Array(n * 3), own = new Float32Array(n * 3), done = new Uint8Array(n);
+  for (const list of lists) {
+    const face = new Float32Array(list.length), first = new Int32Array(places).fill(-1), next = new Int32Array(list.length), fresh = new Set<number>();
+    for (let t = 0; t < list.length; t += 3) {
+      const [a, b, c] = [list[t]! * 3, list[t + 1]! * 3, list[t + 2]! * 3] as const;
+      const ux = position[b]! - position[a]!, uy = position[b + 1]! - position[a + 1]!, uz = position[b + 2]! - position[a + 2]!, vx = position[c]! - position[a]!, vy = position[c + 1]! - position[a + 1]!, vz = position[c + 2]! - position[a + 2]!;
+      face[t] = uy * vz - uz * vy; face[t + 1] = uz * vx - ux * vz; face[t + 2] = ux * vy - uy * vx;
+      for (let e = t; e < t + 3; e++) {
+        const v = list[e]!, p = place[v]!;
+        next[e] = first[p]!; first[p] = e;
+        if (done[v]) continue;
+        fresh.add(v);
+        for (let k = 0; k < 3; k++) own[v * 3 + k]! += face[t + k]!;
+      }
+    }
+    for (const v of fresh) {
+      const o = v * 3, length = Math.hypot(own[o]!, own[o + 1]!, own[o + 2]!) || 1, sum = [0, 0, 0];
+      for (let e = first[place[v]!]!; e >= 0; e = next[e]!) {
+        const t = e - (e % 3), size = Math.hypot(face[t]!, face[t + 1]!, face[t + 2]!), dot = face[t]! * own[o]! + face[t + 1]! * own[o + 1]! + face[t + 2]! * own[o + 2]!;
+        if (size && dot / (size * length) >= crease) for (let k = 0; k < 3; k++) sum[k]! += face[t + k]!;
+      }
+      const l = Math.hypot(...sum), from = l ? sum : [own[o]!, own[o + 1]!, own[o + 2]!], by = l || length;
+      for (let k = 0; k < 3; k++) out[o + k] = from[k]! / by;
+      done[v] = 1;
+    }
+  }
+  return out;
+}
+/** Ort je Punkt: 0 = der nächste neue, sonst so viele zurück */
+function readPlaces(bytes: Uint8Array, n: number, places: number): Uint32Array {
+  const r = new VarReader(bytes), out = new Uint32Array(n);
+  let fresh = 0;
+  for (let i = 0; i < n; i++) {
+    const back = r.unsigned();
+    out[i] = back ? fresh - back : fresh++;
+    if (out[i]! >= places) throw new Error('Modelldatei: Punkt ohne Ort');
+  }
+  return out;
+}
+/** Werte je Ort auf die Punkte verteilen */
+function spread<T extends Float32Array | Uint8Array>(values: T, size: number, place: Uint32Array): T {
+  const out = new (values.constructor as new (n: number) => T)(place.length * size);
+  for (let i = 0; i < place.length; i++) for (let k = 0; k < size; k++) out[i * size + k] = values[place[i]! * size + k]!;
+  return out;
+}
+/** Unterschiede zum vorigen Eintrag, je Achse ein Durchgang */
+function readDeltas(bytes: Uint8Array, n: number, size: number, step: number, origin: readonly number[]): Float32Array {
+  const out = new Float32Array(n * size), r = new VarReader(bytes);
+  for (let axis = 0; axis < size; axis++) {
+    let value = 0;
+    for (let i = 0; i < n; i++) { value += r.signed(); out[i * size + axis] = (origin[axis] ?? 0) + value * step; }
+  }
+  return out;
+}
+function readBones(bytes: Uint8Array, n: number, bones: number): { skinIndex: Uint8Array; skinWeight: Float32Array } {
+  const skinIndex = new Uint8Array(n * 4), skinWeight = new Float32Array(n * 4), r = new VarReader(bytes);
+  for (let i = 0; i < n; i++) {
+    const count = r.byte();
+    if (count < 1 || count > 4) throw new Error('Modelldatei: Knochenzahl eines Punkts');
+    let rest = 255;
+    for (let k = 0; k < count; k++) {
+      const bone = r.byte(), weight = k < count - 1 ? r.byte() : rest;
+      if (bone >= bones) throw new Error('Modelldatei: unbekannter Knochen');
+      skinIndex[i * 4 + k] = bone; skinWeight[i * 4 + k] = weight / 255; rest -= weight;
+    }
+  }
+  return { skinIndex, skinWeight };
+}
+
+/** Liest eine Datei; wirft bei allem, was nicht stimmt, damit das bisherige Modell einspringt. */
+export function decodeModel(buffer: ArrayBuffer): MeshData {
+  const view = new DataView(buffer);
+  if (buffer.byteLength < 8 || view.getUint32(0, true) !== MAGIC) throw new Error('Modelldatei: unbekanntes Format');
+  const headBytes = view.getUint32(4, true);
+  let at = 8 + headBytes;
+  if (at > buffer.byteLength) throw new Error('Modelldatei: unvollständig');
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, headBytes))) as ModelHead, { n, places } = head;
+  const fields = {} as Record<Field, Uint8Array>;
+  for (const name of FIELDS) {
+    const size = view.getUint32(at, true);
+    if (at + 4 + size > buffer.byteLength) throw new Error('Modelldatei: unvollständig');
+    fields[name] = new Uint8Array(buffer, at + 4, size);
+    at += 4 + size;
+  }
+  for (const [name, size] of [['shade', places], ['thick', places]] as const) if (fields[name].length !== size) throw new Error(`Modelldatei: Feld ${name}`);
+  const fresh = { n: 0 }, far = readTriangles(fields.far, fresh), mid = readTriangles(fields.mid, fresh), near = readTriangles(fields.near, fresh);
+  for (const list of [far, mid, near]) for (const v of list) if (v >= n) throw new Error('Modelldatei: Dreieck ohne Punkt');
+  const place = readPlaces(fields.place, n, places), bound = head.bones ? readBones(fields.bones, places, head.bones.length) : null;
+  const position = spread(readDeltas(fields.position, places, 3, head.step, head.origin), 3, place), looks = new VarReader(fields.look), look = Uint16Array.from({ length: n }, () => looks.unsigned()), hatch = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const l = head.looks[look[i]!], chart = l && head.charts[l.chart];
+    if (!chart) throw new Error('Modelldatei: Punkt ohne Farbfläche');
+    hatch.set(onChart(chart, !!l.back, position[i * 3]!, position[i * 3 + 1]!, position[i * 3 + 2]!), i * 2);
+  }
+  return {
+    ...head, place, look, shade: spread(fields.shade, 1, place), thick: spread(fields.thick, 1, place), normal: pointNormals(position, place, places, [near, mid, far], head.crease),
+    position, hatch,
+    skinIndex: bound ? spread(bound.skinIndex, 4, place) : new Uint8Array(0), skinWeight: bound ? spread(bound.skinWeight, 4, place) : new Float32Array(0), lists: [near, mid, far],
+  };
+}

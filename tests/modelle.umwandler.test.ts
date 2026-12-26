@@ -1,0 +1,79 @@
+/** Umwandler: GLB lesen, ausrichten, vereinfachen, Farbflächen bilden (tools/modelle) */
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { checkSettings, type Settings } from '../tools/modelle/angaben';
+import { decodePng, encodePng } from '../tools/modelle/bild';
+import { styled } from '../tools/modelle/farben';
+import { readGlb } from '../tools/modelle/glb';
+import { boxOf } from '../tools/modelle/netz';
+import { convert } from '../tools/modelle/umwandler';
+import { itemGeometry } from '../tools/modelle/vorbild';
+import { packGlb, read, SWATCHES, tubes, volume } from './modelle.kit';
+
+const SWORD = 'w_greatsword_judge', item = (o: Partial<Settings> = {}): Settings => ({ kind: 'item', id: SWORD, center: 'none', ...o });
+/** Stab, dessen obere Hälfte anders gefärbt ist */
+const staff = () => tubes([{ a: [0, 0, 0], b: [0, 0.6, 0], r: 0.06, swatch: 0 }, { a: [0, 0.6, 0], b: [0, 1.2, 0], r: 0.06, swatch: 1 }], 20, 60);
+const hex = (c: readonly number[]) => new THREE.Color(...(c as [number, number, number])).getHexString();
+
+describe('Bilder', () => {
+  it('PNG hin und zurück bleibt gleich', () => {
+    const data = new Uint8Array(7 * 5 * 4).map((_, i) => (i % 4 === 3 ? 255 : (i * 37) % 256)), back = decodePng(encodePng({ width: 7, height: 5, data }));
+    expect([back.width, back.height]).toEqual([7, 5]); expect(back.data).toEqual(data);
+  });
+});
+
+describe('GLB lesen', () => {
+  it('liefert alle Dreiecke mit ihrer Farbe', async () => {
+    const s = await readGlb(staff()); expect(s.material.length).toBe(2 * 62 * 20 * 2); expect(s.materials[0]!.colorMap?.width).toBe(8 * SWATCHES.length);
+  });
+  it('Meshopt ergibt dieselben Lagen wie die offene Datei', async () => {
+    const open = await readGlb(staff()), packed = await readGlb(packGlb(staff())); expect(packed.position).toEqual(open.position); expect(packed.uv).toEqual(open.uv);
+  });
+  it('weist zurück, was es nicht lesen kann', async () => { await expect(readGlb(new Uint8Array(32))).rejects.toThrow('keine GLB'); });
+});
+
+describe('Angaben', () => {
+  it('nennt Tippfehler beim Namen', () => {
+    expect(() => checkSettings({ ...item(), hight: 2 } as never)).toThrow('hight'); expect(() => checkSettings(item({ areas: [{ metal: 1 }] }))).toThrow('color'); expect(() => checkSettings(item({ triangles: [100, 200, 50] }))).toThrow('abnehmen');
+  });
+});
+
+describe('Umwandeln', () => {
+  it('gleiche Eingabe, gleiche Bytes', async () => {
+    const a = await convert(staff(), item()), b = await convert(staff(), item()); expect(Buffer.from(a.file).equals(Buffer.from(b.file))).toBe(true);
+  });
+  it('dreht und setzt auf Größe und Platz des bisherigen Modells', async () => {
+    const lying = tubes([{ a: [0, 0, -4], b: [0, 0, 4], r: 0.3, swatch: 2 }]), { file } = await convert(lying, item({ up: '+z', facing: '+x', center: 'box' })), box = boxOf(read(file).position), old = boxOf(itemGeometry(SWORD).getAttribute('position').array);
+    expect(box.min[1]).toBeCloseTo(old.min[1], 2); expect(box.max[1]).toBeCloseTo(old.max[1], 2); expect((box.min[0] + box.max[0]) / 2).toBeCloseTo((old.min[0] + old.max[0]) / 2, 2);
+  });
+  it('drei Stufen werden kleiner, Umriss und Rauminhalt bleiben', async () => {
+    const { file, report } = await convert(staff(), item({ triangles: [600, 300, 120] })), d = read(file), [near, mid, far] = report.triangles;
+    expect(near).toBeLessThanOrEqual(600); expect(mid).toBeLessThanOrEqual(300); expect(far).toBeLessThanOrEqual(125); expect(far).toBeGreaterThan(20);
+    const whole = 2 * Math.PI * 0.06 ** 2 * 0.6; for (const level of [0, 1, 2] as const) expect(volume(d, level) / whole, `Stufe ${level}`).toBeGreaterThan(level === 2 ? 0.75 : 0.88);
+    const box = boxOf(d.position); expect(box.max[1]).toBeCloseTo(1.2, 2); expect(box.min[1]).toBeCloseTo(0, 2);
+  });
+  it('die Farbgrenze bleibt an ihrem Platz, in jeder Stufe', async () => {
+    const d = read((await convert(staff(), item({ triangles: [600, 300, 120] }))).file), gold = d.looks.findIndex((l) => l.c[0] > 2 * l.c[2]); expect(gold).toBeGreaterThanOrEqual(0);
+    const golden = (v: number) => d.looks[d.look[v]!]!.c[0] > 2 * d.looks[d.look[v]!]!.c[2];
+    for (const list of d.lists) for (const v of list) { const y = d.position[v * 3 + 1]!; if (golden(v)) expect(y).toBeGreaterThan(0.58); else expect(y).toBeLessThan(0.62); }
+  });
+  it('Bereiche setzen Metall, Leuchten, Spielerfarbe und Punktierung', async () => {
+    const d = read((await convert(staff(), item({ areas: [{ color: '#c8aa50', metal: 0.8, glow: 0.6 }, { color: '#5a6eaa', tint: 1, stipple: true }] }))).file);
+    const gold = d.looks.filter((l) => l.metal === 0.8), cloth = d.looks.filter((l) => l.tint === 1); expect(gold.every((l) => l.glow === 0.6)).toBe(true); expect(gold.length).toBeGreaterThan(0); expect(cloth.length).toBeGreaterThan(0); expect(cloth.every((l) => l.stipple)).toBe(true);
+    for (const l of cloth) { expect(Math.max(...l.c) - Math.min(...l.c), 'grauer Grundton').toBeLessThan(0.05); expect(l.c[1]).toBeGreaterThan(0.3); }
+  });
+  it('die Schraffur liegt ohne Sprung im Dreieck', async () => {
+    const d = read((await convert(staff(), item())).file), l = d.lists[0]; let worst = 0;
+    for (let t = 0; t < l.length; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) { const p = l[t + a]!, q = l[t + b]!, way = Math.hypot(...[0, 1, 2].map((k) => d.position[p * 3 + k]! - d.position[q * 3 + k]!)), lines = Math.hypot(d.hatch[p * 2]! - d.hatch[q * 2]!, d.hatch[p * 2 + 1]! - d.hatch[q * 2 + 1]!); worst = Math.max(worst, lines - way); }
+    expect(worst).toBeLessThan(0.02);
+  });
+});
+
+describe('Farbregeln', () => {
+  const o = { env: false, glow: false, vivid: false, wash: false }, hsl = (c: readonly number[]) => new THREE.Color(...(c as [number, number, number])).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace), of = (h: string) => new THREE.Color(h).toArray() as [number, number, number];
+  it('Figuren unter 65 %, Umgebung unter 25 % Sättigung, nie reines Schwarz oder Weiß', () => {
+    expect(hsl(styled(of('#1040ff'), o)).s).toBeLessThanOrEqual(0.651); expect(hsl(styled(of('#1040ff'), { ...o, env: true })).s).toBeLessThanOrEqual(0.251); expect(hsl(styled(of('#000000'), o)).l).toBeGreaterThan(0.04); expect(hsl(styled(of('#ffffff'), o)).l).toBeLessThan(0.96);
+  });
+  it('Rot gehört den Angriffen', () => { const red = hsl(styled(of('#ff2f14'), o)); expect(red.s).toBeLessThanOrEqual(0.421); expect(hsl(styled(of('#ff1408'), { ...o, glow: true })).h).toBeGreaterThan(0.05); });
+  it('Regelkonformes bleibt, wie es ist', () => { for (const c of ['#c5bba9', '#4a5f8a', '#6b5247']) expect(hex(styled(of(c), o))).toBe(c.slice(1)); });
+});

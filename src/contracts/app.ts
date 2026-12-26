@@ -152,12 +152,15 @@ export interface RenderApi {
   readonly perf: PerfInfo;
   /** Held als Standbild auf durchsichtigem Grund, einmal gezeichnet; `null`, wenn gerade nicht gezeichnet werden kann oder eine neuere Bestellung kam */ still?(classId: ClassId, look: FigureLook, w: number, h: number, /** Farbsatz (data/tints.ts) */ tint?: number): Promise<HTMLCanvasElement | null>;
   /** Plätze der Gruppe: Bodenringe folgen damit demselben Platz wie die Gruppenanzeige */ seats?: () => readonly LobbyPlayer[];
+  /** Zielanzeige des eigenen Spielers */ aiming?: () => Aiming | null | undefined;
   /** Irgendein Fenster, Gespräch oder eine Rückfrage ist offen: Die Qualitätsmessung ruht so lange und kurz danach */ calm?(on: boolean): void; /** Rechenzeit des ganzen letzten Bildes in ms (Simulation, Oberfläche, Bild) */ load?(ms: number): void;
   /** Bei jedem Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = diesen Takt auslassen. Fehlt die Funktion, wird jeder Takt gezeichnet. */ pace?(now: number): number;
   /** Bericht der letzten zehn Minuten als Text: Bildrate, Rechen- und Grafikzeit je Abschnitt. Ohne Namen, Konto oder Spielstand. */ report?(): string;
   /** Nur für das Messblatt (app/messen.ts): Rechenzeit nach Teilen mitschreiben und eigene Zähler in den Bericht geben */ probe?(extra: () => [string, string][]): Laps;
   /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
+/** Wohin der Daumen gerade zielt. `cancel`: Loslassen löst hier nichts aus (Knopfmitte oder am Ort nicht erlaubt) */
+export interface Aiming { ability: string; x: number; z: number; cancel: boolean; /** Weltrichtung und Abstand vom Helden */ dir: number; far: number; /** erfasster Gegner oder Verbündeter, 0 = keiner */ target: number }
 export type UiAction = 'inventory' | 'character' | 'map' | 'menu' | 'friends' | 'chat' | 'quickchat' | 'interact';
 export interface InputApi {
   /** Eingabe für diesen Frame, in Weltkoordinaten */ sample(session: GameSession, render: RenderApi): PlayerInput;
@@ -167,7 +170,7 @@ export interface InputApi {
   applySettings(s: SettingsSave): void;
   /** zuletzt benutztes Eingabegerät */ readonly device?: 'mouse' | 'touch' | 'gamepad';
   /** aktuelles Ziel des Zielsystems, 0 = keines */ readonly targetId?: number; /** Ziel vom Spieler festgelegt */ readonly targetLocked?: boolean;
-  /** laufendes Zielen mit einer Fähigkeit (Touch-Ziehen), für die Zielanzeige */ readonly aiming?: { ability: string; x: number; z: number; cancel: boolean } | null;
+  /** laufendes Zielen durch Ziehen (Touch), für die Zielanzeige am Boden; dasselbe Objekt in jedem Bild */ readonly aiming?: Aiming | null;
   /** ein kurzer Druck auf „Benutzen“, ausgelöst von der Oberfläche */ useOnce?(): void;
   /** nächste Taste für die freie Belegung abfangen; null = abgebrochen */ captureKey?(fn: (code: string | null) => void): void;
   /** Belegung der eigenen Figur; nötig, wo der übertragene Akteur kein `setup` trägt (Koop-Gast) */ setKit?(kit: { abilities: [string, string, string, string]; ultimate: string; special: string | null; weapon?: WeaponType } | null): void;

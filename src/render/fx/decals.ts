@@ -4,10 +4,10 @@ import { SPR } from './types';
 import { bandGeometry } from './zonesGl';
 import { Crowd, DANGERS, FX_LINE, FxPool, fxMaterial, glow, isGlut, lin, type FxUniforms } from './pool';
 
-const SEGS = 12;
+const SEGS = 12, /** Kennzahl im Feld `form`: Ring auf dem Wasser */ WAVE = -1;
 /** Das Netz ist kein Quadrat, sondern umschließt den gezeichneten Teil: Kreis, Reif (Ring, Rune), wandernder Bogenausschnitt (Schallfächer), Keil. Nur die Bahn bleibt ein Rechteck. */
 const VERT = /* glsl */`
-attribute vec4 a0,a1,a2,a3; uniform float uFxT; uniform vec4 uDangA[${DANGERS}]; uniform float uDangR[${DANGERS}]; varying vec2 vP; flat varying vec4 vC,vL; flat varying vec3 vM;
+attribute vec4 a0,a1,a2,a3; uniform float uFxT; uniform vec4 uDangA[${DANGERS}]; uniform float uDangR[${DANGERS}]; varying vec2 vP,vG; flat varying vec4 vC,vL; flat varying vec3 vM;
 void main(){ float t=uFxT-a0.w,u=t/a1.z; if(t<0.||u>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
  bool ring=a3.x>3.5&&a3.x<4.5,path=a3.x>15.5&&a3.x<16.5; float g=1.-pow(1.-min(1.,u*(ring?1.:2.6)),ring?2.6:3.),s=a1.x*mix(a1.w,1.,g); vec2 c; float id=floor(a3.x+.5),lo=0.,hi=1.,half_=3.14159265,m=1./s;
  if(ring) lo=.965-.62*m; else if(id==10.) lo=.32-.06*m; else if(id==17.){ float f=1.06*(1.-(1.-u)*(1.-u)); lo=max(.03-.12*m,f-.56-.14*m); hi=min(1.,f+.03+.2*m); half_=min(half_,max(a3.w,.05)*1.01); } else if(id==18.){ lo=.1; float o=1.-min(1.,u*4.); hi=min(1.,1.01-o*o); half_=min(half_,max(a3.w,.05)*1.01); }
@@ -16,9 +16,9 @@ void main(){ float t=uFxT-a0.w,u=t/a1.z; if(t<0.||u>=1.){ gl_Position=vec4(2.,2.
  float an=a1.y+(a3.x>9.5&&a3.x<10.5?t*.35:0.); vec2 e=path?c*vec2(a3.w,1.):c,q=vec2(e.x*cos(an)-e.y*sin(an),e.x*sin(an)+e.y*cos(an));
  // Liegt hier gerade eine Gegnerfläche, tritt der Abdruck zurück
  float calm=1.; for(int i=0;i<${DANGERS};i++){ vec2 A=uDangA[i].xy,B=uDangA[i].zw-A,w=a0.xz-A; float d=length(w-B*clamp(dot(w,B)/max(dot(B,B),1e-4),0.,1.)); if(d<uDangR[i]+a1.x*.92) calm=.35; }
- vP=c; vC=vec4(a2.rgb,a2.a*calm); vL=vec4(u,a3.x,s,fract(a0.x*3.17+a0.z*7.31+a0.w)); vM=a3.yzw; gl_Position=fxProject(viewMatrix*vec4(a0.x+q.x*s,a0.y,a0.z+q.y*s,1.),.5); }`;
+ vP=c; vG=a0.xz+q*s; vC=vec4(a2.rgb,a2.a*calm); vL=vec4(u,a3.x,s,fract(a0.x*3.17+a0.z*7.31+a0.w)); vM=a3.yzw; gl_Position=fxProject(viewMatrix*vec4(a0.x+q.x*s,a0.y,a0.z+q.y*s,1.),.5); }`;
 const FRAG = FX_LINE + /* glsl */`
-uniform sampler2D uAtlas,uDetail; varying vec2 vP; flat varying vec4 vC,vL; flat varying vec3 vM;
+uniform sampler2D uAtlas,uDetail,uEdgeMap; uniform vec2 uMapInv; varying vec2 vP,vG; flat varying vec4 vC,vL; flat varying vec3 vM;
 float seg(vec2 p,vec2 a,vec2 b){ vec2 q=p-a,e=b-a; return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.)); }
 /** Strahlenkranz: x = Deckung, Striche zwischen r0 und zufälliger Länge */
 float rays(float A,float n,float r,float r0,float r1,float w,float sd){ float j=A*n,i=floor(j),L=mix(r0,r1,.25+.75*fh(i+sd*57.)); float t=clamp((r-r0)/(L-r0),0.,2.); float d=abs(fract(j)-.5)*2.; float aa=fwidth(j)*2.+.02; if(aa>1.2) aa=1.2; return smoothstep(-aa,aa,w*(1.-t)-d)*step(t,1.)*step(0.,(r-r0)*sign(r1-r0)); }
@@ -42,11 +42,13 @@ void crater(float r,float A,float S,float sd,float u,float grain){ const float n
 void rift(float S,float sd,float u,float grain){ float W=S*vM.z,y=(vP.y+1.)*S,x=vP.x*W,L=2.*S,go=min(1.,u*11.+.15)*L; if(y>go||abs(vP.x)>1.) discard; float tp=pow(max(0.,1.-y/L),.55)*smoothstep(0.,.5,y+.12),hw=min(.36,W*.42),off=pl(y/1.05,sd)*W*.55; float hl=(hw*(.3+.95*(pl(y/.42,sd+3.)+.5))+pl(y/.13,sd+11.)*.13)*tp,hr=(hw*(.3+.95*(pl(y/.5+.3,sd+7.)+.5))+pl(y/.16,sd+13.)*.13)*tp,m=x-off; float d=max(-m-hl,m-hr);
  float hair=0.,pt=-1.; for(int k=0;k<3;k++){ float c=floor(y/.85)-float(k)+1.; if(c<0.) continue; float h=fh(c*2.3+sd*23.),y0=(c+.2+.5*h)*.85,sg=mod(c+floor(sd*7.),2.)<.5?1.:-1.; if(y0>L*.92) continue; vec2 q=vec2((x-pl(y0/1.05,sd)*W*.55)*sg,y-y0); float len=W*(.5+.5*h),kn=len*.45,cy=q.x<kn?q.x*(.25+.5*h):kn*(.25+.5*h)+(q.x-kn)*(h>.5?1.1:-.35); if(q.x>0.&&q.x<len) hair=max(hair,ln(q.y-cy,.03*(1.-q.x/len)+.004)*.9); float u2=q.x-hw; if(u2>0.&&u2<len*.6&&q.y>cy&&q.y<cy+.55*(1.-u2/len)) pt=h; }
  float ls=abs(fract((x*.7-y*.7)*6.)-.5)*2.,aa=fwidth(ls)+.02; float edge=(1.-smoothstep(.1,.42,d)); float plate=pt>.5?.75:pt>=0.?-smoothstep(-aa,aa,.36-ls)*.7:-smoothstep(-aa,aa,.3*edge-ls)*.6*step(m,0.); broken(d,m>0.?abs(m-hr-.024):9.,hair,plate,step(.02,tp),u,grain); }
+/** Liegt die Stelle im Wasser? Dieselbe Uferlinie, die der Boden zeichnet (ground.ts, wq), in Metern */
+float inWater(vec2 p){ return (texture2D(uEdgeMap,p*uMapInv).g-.5)*8.+.08+(texture2D(uDetail,p*.087+.3).a-.5)*.9+(texture2D(uDetail,p*.31).r-.5)*.2; }
 void main(){ float u=vL.x,sd=vL.w,S=vL.z,r=length(vP),A=atan(vP.y,vP.x)/6.2832+.5; int id=int(vL.y+.5); if(r>1.&&id!=16) discard;
  float a=0.,hot=0.,ink=0.,dim=1.; float px=fwidth(r)+1e-4; float grain=texture2D(uDetail,vP*S*.23+sd).a*.6+texture2D(uDetail,vP*S*.8+sd).r*.4;
  if(id==15){ crater(r,A,S,sd,u,grain); return; } if(id==16){ rift(S,sd,u,grain); return; }
  float out_=smoothstep(.55,1.,u);
- if(id==4){ /* Doppelring: zwei dünne Züge in Metern, dazwischen vereinzelte kurze Teilstriche; der Boden bleibt frei */ float m=1./S,w=.034*m*mix(1.,.55,u),n=clamp(floor(S*9.),10.,90.),j=A*n; float f=ln(r-.965,w),b=ln(r-.965+.17*m,w*.38); float k=step(.55,fh(floor(j)+sd*57.))*step(.1,vM.z)*step(r,.965-.17*m)*step(.965-(.24+.22*fh(floor(j)*1.7+sd))*m,r)*(1.-smoothstep(.10,.16,abs(fract(j)-.5))); a=max(f,max(b,k*(1.-u))); hot=f*.6; ink=ln(r-.965-w-.018*m,.016*m); a=max(a,ink*.8); }
+ if(id==4){ /* Doppelring: zwei dünne Züge in Metern, dazwischen vereinzelte kurze Teilstriche; der Boden bleibt frei */ float m=1./S,w=.034*m*mix(1.,.55,u),n=clamp(floor(S*9.),10.,90.),j=A*n; float f=ln(r-.965,w),b=ln(r-.965+.17*m,w*.38); float k=step(.55,fh(floor(j)+sd*57.))*step(.1,vM.z)*step(r,.965-.17*m)*step(.965-(.24+.22*fh(floor(j)*1.7+sd))*m,r)*(1.-smoothstep(.10,.16,abs(fract(j)-.5))); a=max(f,max(b,k*(1.-u))); hot=f*.6; ink=ln(r-.965-w-.018*m,.016*m); a=max(a,ink*.8); if(vM.z<0.) a*=smoothstep(.02,.12,inWater(vG)); /* Welle: endet am Ufer */ }
  else if(id==10){ /* Runenkreis: zeichnet sich ein; Haarlinien in Metern */ float m=1./S,rev=step(A,min(1.,u*7.)+.001),n=clamp(floor(S*4.),7.,18.),i=floor(A*n),h=clamp(.2*m,.05,.1); vec2 q=vec2((fract(A*n)-.5)*6.2832*.8/n,r-.8)/h; float a1=fh(i+sd*9.),a2=fh(i*1.7+3.+sd),a3=fh(i*2.3+5.); float gl=min(seg(q,vec2(-.3,-.9),vec2(-.3,.9)),min(seg(q,vec2(-.3,a1*1.8-.9),vec2(.45,a2*1.8-.9)),seg(q,vec2(.45,a2*1.8-.9),vec2(-.3,a3*1.8-.9))));
   float B=max(ln(r-.965,.026*m),max(ln(r-.965+.1*m,.01*m),ln(r-.8+h*1.5,.012*m))); float ro=u*.8+sd*6.; vec2 z=vec2(vP.x*cos(ro)-vP.y*sin(ro),vP.x*sin(ro)+vP.y*cos(ro)); float T1=max(-z.y,abs(z.x)*.866+z.y*.5)-.33,T2=max(z.y,abs(z.x)*.866-z.y*.5)-.33; float T=max(ln(T1,.012*m),ln(T2,.012*m)); a=max(max(B,inside(.15-gl)),T)*rev; hot=max(ln(r-.965,.012*m),inside(.07-gl))*rev; }
  else if(id==8||id==3){ /* Einschlagstern */ float n=id==3?8.:clamp(floor(S*12.),20.,64.); float b=rays(A,n,r,.1,1.,id==3?.5:.7,sd); a=max(b,smoothstep(.2,.14,r)); hot=smoothstep(.55,.1,r); float b2=rays(A,n,r,.04,1.06,id==3?.72:1.,sd); ink=(1.-b)*step(.2,r); a=max(a,b2*.85); }
@@ -65,7 +67,7 @@ export function createDecals(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform) {
       const now = time.value as number; if ((d.sprite === SPR.ring || d.sprite === SPR.rune) && !crowd.take(d.sprite, d.x, d.z, now, d.life, d.sprite === SPR.ring ? 2 : 1)) return;
       const life = low && d.life > 0.8 ? 0.8 + (d.life - 0.8) * 0.4 : d.life, o = pool.next(now + life), c = lin(d.color); // kleiner Vorrat: lange Spuren kürzen, statt frische zu verdrängen
       D[o] = d.x; D[o + 1] = ctx.heightAt(d.x, d.z) + 0.05; D[o + 2] = d.z; D[o + 3] = now; D[o + 4] = d.r; D[o + 5] = d.rot ?? Math.random() * 6.28; D[o + 6] = life; D[o + 7] = d.from ?? (d.sprite === SPR.ring ? 0.12 : 0.85);
-      D[o + 8] = c.r; D[o + 9] = c.g; D[o + 10] = c.b; D[o + 11] = d.alpha ?? 1; D[o + 12] = d.sprite; D[o + 13] = isGlut(c) ? 0 : d.add ?? 0; D[o + 14] = glow(c, d.hdr ?? 1); D[o + 15] = d.form ?? 0.2;
+      D[o + 8] = c.r; D[o + 9] = c.g; D[o + 10] = c.b; D[o + 11] = d.alpha ?? 1; D[o + 12] = d.sprite; D[o + 13] = isGlut(c) ? 0 : d.add ?? 0; D[o + 14] = glow(c, d.hdr ?? 1); D[o + 15] = d.wave ? WAVE : d.form ?? 0.2;
     },
     dispose() { pool.dispose(); base.dispose(); } };
 }
