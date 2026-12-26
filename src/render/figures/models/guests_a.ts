@@ -13,7 +13,7 @@ const bertil: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.236, hipW: 0.132, spine: 0.15, chest: 0.19, neckH: 0.2, neck: 0.055, head: 0.25, armU: 0.29, armL: 0.27, legU: 0.37, legL: 0.36 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, sh = rig.at('armR');
   const apron = { name: 'apron', y0: h + 0.06, y1: 0.26, r0: [0.29, 0.33] as [number, number], r1: [0.31, 0.35] as [number, number], n: 4, segs: 3, az: [-1.25, 1.25] as [number, number] }, ap = skirtChains(rig, { ...apron, stiff: 0.14 });
   const tail: V3[] = [[0.075, 1.0, -0.075], [0.11, 0.9, -0.1], [0.12, 0.78, -0.115], [0.12, 0.68, -0.12]], girl = kidBones(rig, body({ shW: 0.112, hipW: 0.062, spine: 0.085, chest: 0.11, neckH: 0.15, neck: 0.045, shH: 0.125, head: 0.2, armU: 0.175, armL: 0.16, legU: 0.24, legL: 0.23, ankle: 0.06, foot: 0.105 }), [0.45, 0, 0.13]);
-  for (const g of [1, -1]) rig.chain('zopf' + (g > 0 ? 'l' : 'r'), 'k_head', tail.map(([x, y, z]): V3 => [x * g + 0.45, y, z + 0.13]), { stiff: 0.05, gravity: 7, drag: 3, pad: 0.05, collide: false });
+  for (const g of [1, -1]) rig.chain('zopf' + (g > 0 ? 'l' : 'r'), 'k_head', tail.map(([x, y, z]): V3 => [x * g + 0.45, y, z + 0.13]), { hair: true, stiff: 0.05, gravity: 7, drag: 3, pad: 0.05, collide: false });
   rig.bone('x_mehl', 'hips', [-0.1, h + 0.12, 0.42]);
   const s = new Sculpt(rig, detail), form = { chest: 1.2, waist: 2, hip: 1.38, depth: 1.36, belly: 2 }, core = trunk(s, form);
   const face: FaceOpt = { tone: '#d3a98a', deep: '#9a715a', warm: '#cf9a80', iris: '#4a5a62', jaw: 1.3, cheek: 1.9, browRidge: 0.8, age: 0.6, nose: [1.35, 1.7, 0.1], brow: cloth('#c9bba0'), browW: 1.5, browTilt: -0.5, smile: 1.3, lids: 0.35, lips: '#b37f6c', lit: 1.4 };
@@ -81,7 +81,7 @@ const bertil: Builder = (_l, detail) => {
 const jorid: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.178, hipW: 0.088, spine: 0.14, chest: 0.18, neckH: 0.245, neck: 0.095, head: 0.224, armU: 0.3, armL: 0.29, legU: 0.48, legL: 0.48 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
   const coat = { name: 'coat', y0: h + 0.08, y1: 0.56, r0: [0.118, 0.1] as [number, number], r1: [0.235, 0.22] as [number, number], n: 7, segs: 2, az: [0.3, 2 * PI - 0.3] as [number, number] }, cc = skirtChains(rig, coat), tail: V3[] = [[0.03, c[1] + H * 0.6, c[2] - H * 0.52], [0.06, n[1] + 0.12, -0.2], [0.075, n[1] - 0.06, -0.25], [0.08, n[1] - 0.2, -0.25]];
-  rig.chain('schweif', 'head', tail, { stiff: 0.05, gravity: 7, drag: 3, pad: 0.1, radial: [0, 0, -1] });
+  rig.chain('schweif', 'head', tail, { hair: true, stiff: 0.05, gravity: 7, drag: 3, pad: 0.1, radial: [0, 0, -1] });
   const s = new Sculpt(rig, detail), form = { chest: 0.95, waist: 0.82, depth: 0.9, bust: 0.3, gaunt: 0.4 }, core = trunk(s, form);
   const face: FaceOpt = { tone: '#c69a7c', deep: '#875f4c', iris: '#5d7a4a', jaw: 0.88, cheek: 1.8, gaunt: 1.1, browRidge: 1, long: 1.06, nose: [1.15, 0.75, 0.6], brow: cloth('#4c4238'), browW: 1, browTilt: 0.9, smile: -0.2, lids: 0.4, age: 0.35, lips: '#a5705e', lit: 1.36 };
   const loden = cloth('#66654a', '#4a4a37', { noise: 0.3 }), hide = leather('#8c6c49', '#654c35'), dark = leather('#453a31', '#322a24'), wolf = cloth('#7f7263', '#574d44', { noise: 0.4 }), silver = cloth('#c3bfb6', '#85807a', { noise: 0.3 }), hair = cloth('#6b5a48', '#4c3f34', { noise: 0.3 }), pants = leather('#5d5344', '#453d33'), horn = wood('#a27c4d', '#76563a');

@@ -78,7 +78,7 @@ function crossbowman(detail: number): FigureModel {
 
 // ---------------------------------------------------------------- Trommlerin
 function drummer(detail: number): FigureModel {
-  const f = soldierRig({ shW: 0.178, hipW: 0.102, legU: 0.44, legL: 0.44 }, 0.46, 0.92), { rig, H, sh } = f; rig.chain('zopf', 'head', [[0, sh + 0.2, -0.13], [0, sh - 0.04, -0.21], [0, sh - 0.26, -0.23]], { stiff: 0.04, gravity: 12, drag: 3, pad: 0.04, radial: [0, 0, -1] });
+  const f = soldierRig({ shW: 0.178, hipW: 0.102, legU: 0.44, legL: 0.44 }, 0.46, 0.92), { rig, H, sh } = f; rig.chain('zopf', 'head', [[0, sh + 0.2, -0.13], [0, sh - 0.04, -0.21], [0, sh - 0.26, -0.23]], { hair: true, stiff: 0.04, gravity: 12, drag: 3, pad: 0.04, radial: [0, 0, -1] });
   const s = new Sculpt(rig, detail), { Y } = uniform(s, f, { pauldrons: [0.88, 0.72], bracers: [false, false], greaves: [false, false], sleeve: SOL.coat, sun: false });
   headed(s, 1.2, (P, h) => { deadFace(s, { slim: 0.94 }); cap(s, P, h, [[0.0, 0.42, 0.42, -0.1], [0.4, 0.45, 0.48, -0.08], [0.7, 0.43, 0.48, -0.06]], SOL.hair, { crease: 60, hatch: 0 });
     // Blechmütze: hohes, spitzes Stirnschild, dahinter der weiche Beutel

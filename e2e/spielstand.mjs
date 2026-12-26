@@ -1,6 +1,6 @@
 /**
  * Jedes neue Spiel ist ein eigener Spielstand: altes Konto mit zwei Wanderern laden, neues Spiel, Film, erste Mission, frische Zuflucht, zurück zum alten, neu laden, löschen.
- * Hochkant und quer zugleich, gegen den echten Dienst. node e2e/spielstand.mjs [--fertig: vorhandenen Bau benutzen] [--shots ordner]
+ * Zwei Geräte zugleich, gegen den echten Dienst. node e2e/spielstand.mjs [--fertig: vorhandenen Bau benutzen] [--shots ordner]
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -38,5 +38,5 @@ async function journey(tag, size) {
   await d.close(tag);
 }
 let code = 0;
-try { await Promise.all([journey('hoch', { width: 852, height: 393 }), journey('quer', { width: 852, height: 393 })]); assert.deepEqual(d.errors, []); assert.deepEqual(d.outside, []); }
+try { await Promise.all([journey('erstes', { width: 852, height: 393 }), journey('zweites', { width: 852, height: 393 })]); assert.deepEqual(d.errors, []); assert.deepEqual(d.outside, []); }
 catch (e) { code = 1; console.error('✗ nach:', s.last, '\n', e, d.errors); if (shots) for (const [n, p] of d.pages) await p.screenshot({ path: `${shots}/fehler-${n}.png` }).catch(() => {}); await d.report(); } finally { await browser.close(); await g.close(); process.exit(code); }

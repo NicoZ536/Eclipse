@@ -163,6 +163,17 @@ Klafft nach dem Lösen eine Lücke (Hals unter einem gehobenen Kopf), schließt 
 - **`s_`-Knochen** (Lamm des Hirten, abgestellte Dinge) behalten ihre Lage und folgen nicht den Maßen der Vorlage.
 - **Knochen im Bauplan verschoben?** Die Modelldatei nennt feste Ruhelagen (`fit`). Danach neu umwandeln, sonst bleibt alles, wie es war.
 
+### Nahstufe, Haare und Filmfiguren
+
+- **Nahstufe:** Fährt die Kamera nah heran (Gespräch, Kamerafahrt), wechselt die Figur weich auf ein feines Netz aus `src/render/imported/close/`. Es entsteht mit
+  `node tools/modelle/umwandeln.mjs <angaben> --quelle <glb> --nah` und hat dieselben Knochen und Lagen wie die Spielfassung in `data/`.
+- **Immer beide rechnen:** Wer Angaben, Knochen oder Ketten einer Figur mit Nahdatei ändert, rechnet beide Dateien neu. `tests/figures.close.test.ts` schlägt sonst an.
+- **Lange Haare:** Im Bauplan eine Kette mit `hair: true` anlegen und ihre Glieder unter `pose.joints` an das Haar des Modells setzen. Vorn in `areas` steht eine Regel mit
+  Haarfarbe, `box` und `"bones": ["head", "haar*"]`; sie bindet das Haar an die Kette. Ist sehr langes Haar mit dem Kleid verschmolzen, nur die Hälfte ab der Hüfte binden.
+- **Rechenzeit:** Es rechnen nur Ketten mit, an denen wirklich etwas hängt (`src/render/figures/anim/worn.ts`). Haar schwingt nah lebhafter, fern ruht es.
+- **Figuren, die nur im Film vorkommen** (`film_*`): im Umwandler unter `FILM` in `tools/modelle/vorbild.ts` anmelden, mit eigenem `triangles` umrechnen, die Datei allein nach
+  `close/` legen und im Bühnenbild mit `own(bauplan, 'film_name')` laden. Fehlt die Datei, gilt der Bauplan. Lider und Brauen (`x_*`) setzt man über `pose.joints` ans Gesicht.
+
 ### Kennungen
 
 | Art | Kennung |

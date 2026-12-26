@@ -11,6 +11,9 @@ import { drawSolids, paintsFor } from '../../src/render/figures/gear/forge';
 import type { FigureModel } from '../../src/render/figures/model';
 import { HERO_MODELS } from '../../src/render/figures/models';
 import { loadAllPacks } from '../../src/render/figures/packs';
+import { girl } from '../../src/render/film/cast/girl';
+import { karhaz } from '../../src/render/film/cast/karhaz';
+import { keeper } from '../../src/render/film/cast/keeper';
 import { propGeometry } from '../../src/render/props';
 import type { Settings, Vec3 } from './angaben';
 
@@ -20,6 +23,9 @@ const FIGURE_GOALS: Record<FigureKind, Vec3> = { hero: [8000, 5400, 3000], mate:
 /** Waffen und schwebende Foki der Helden: Sie wechseln mit der Ausrüstung */
 const HERO_WEAPONS = ['wpnR', 'wpnL', 'x_core', 'x_ring', 'x_bit*', 'x_book', 'x_orb', 'x_nock'];
 const WEAPON: Record<string, FigureLook['weapon']> = { guardian: 'sword_shield', shade: 'daggers', arcanist: 'staff', soulcaller: 'soulstaff', c_guardian: 'sword_shield', c_arcanist: 'staff', c_hunter: 'bow', c_healer: 'soulstaff' };
+
+/** Darsteller, die nur der Film kennt, mit ihrem Bauplan. Im Spiel stehen sie nicht im Vorrat der Figuren; ihre Datei liegt allein in imported/close. */
+export const FILM: Record<string, () => FigureModel> = { film_karhaz: () => karhaz(false, 1), film_linn: () => girl('linn', 1), film_keeper_b: () => keeper(false, 1), film_keeper_s: () => keeper(true, 1) };
 
 export const lookOf = (s: Pick<Settings, 'id' | 'look'>): FigureLook => ({ weapon: WEAPON[s.id.split('@')[0]!] ?? 'none', armorTier: 2, weaponTier: 2, tint: '#5a3fa0', ...s.look });
 /** Teil eines Gegenstands: `id`, `id#side`, `id#shoulder`, `id#back` */
@@ -31,6 +37,8 @@ export function itemGeometry(id: string): THREE.BufferGeometry {
 export async function templateOf(s: Settings): Promise<Template> {
   if (s.kind === 'item') return { geometry: itemGeometry(s.id), triangles: [1400, 800, 400], least: [0, 0], own: [] };
   if (s.kind === 'prop') { const [kind = '', variant = '0'] = s.id.split('/'); return { geometry: propGeometry(kind, +variant, THEMES.woods), triangles: [3000, 1500, 700], least: [0, 0], own: [] }; }
+  const actor = FILM[s.id]?.();
+  if (actor) { bakeNow(actor.geometry); return { geometry: actor.geometry, figure: actor, triangles: FIGURE_GOALS.boss, least: [0.0012, 0.006], own: [] }; }
   await loadAllPacks(); const id = s.id.split('@')[0]!, figure = figureModel(id, lookOf(s), 1), kind = kindOf(id);
   if (figure.key.startsWith('lost') && id !== 'lost') throw new Error(`Figur ${id} gibt es nicht`);
   return { geometry: figure.geometry, figure, triangles: FIGURE_GOALS[kind], least: kind === 'foe' ? [0.003, 0.012] : [0.0012, 0.006], own: id in HERO_MODELS ? HERO_WEAPONS : [] };

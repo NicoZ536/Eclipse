@@ -48,7 +48,7 @@ export function bannerBearer(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.53, legL: 0.51, ankle: 0.1, foot: 0.2, hipW: 0.13, spine: 0.18, chest: 0.24, shW: 0.255, shH: 0.22, neckH: 0.27, neck: 0.1, armU: 0.41, armL: 0.4, head: 0.27 })); rig.pos[4 * 3 + 2] = 0.03;
   const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, Y = (t: number) => H + (sh - H) * t, mid: V3 = [0, Y(0.5), 0], sk: Skin = ['chest', 'spine', 'hips'];
   const coat = { y0: Y(0.12), y1: 0.3, r0: [0.21, 0.19] as [number, number], r1: [0.47, 0.48] as [number, number], az: [0.32, 2 * PI - 0.32] as [number, number], n: 8, segs: 3, name: 'rock' }, cn = skirtChains(rig, { ...coat, stiff: 0.06, gravity: 7, drag: 3.2, pad: 0.05 });
-  const ZP: V3[] = [[0, hd[1] + 0.03, -0.15], [0, hd[1] - 0.2, -0.23], [0, hd[1] - 0.46, -0.26], [0.02, hd[1] - 0.74, -0.27], [0.03, hd[1] - 0.98, -0.28]]; rig.chain('zopf', 'head', ZP, { stiff: 0.03, gravity: 9, drag: 3, pad: 0.07, radial: [0, 0, -1] });
+  const ZP: V3[] = [[0, hd[1] + 0.03, -0.15], [0, hd[1] - 0.2, -0.23], [0, hd[1] - 0.46, -0.26], [0.02, hd[1] - 0.74, -0.27], [0.03, hd[1] - 0.98, -0.28]]; rig.chain('zopf', 'head', ZP, { hair: true, stiff: 0.03, gravity: 9, drag: 3, pad: 0.07, radial: [0, 0, -1] });
   const W = rig.at('wpnR'), pole = rig.bone('x_fahne', 'wpnR', W), blade = rig.bone('x_saebel', 'wpnR', W), helm = rig.bone('x_helm', 'head', [0, hd[1] + h * 0.5, hd[2]]), sheath = rig.bone('x_griff', 'hips', [0.2, H + 0.05, 0.1]), WL = rig.at('wpnL'), wimpel = rig.bone('x_wimpel', 'wpnL', WL), names = flagChains(rig, 'x_fahne', W);
   const s = new Sculpt(rig, detail);
 

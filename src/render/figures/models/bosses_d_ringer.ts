@@ -7,7 +7,7 @@ import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, noise3, type Skin } from '../core/sculpt';
 import { C } from '../anim/pose';
 import type { ExtraCtx, FigureModel } from '../model';
-import { boot, cloth, fist, glow, metal, torso } from '../parts/body';
+import { boot, cloth, fist, glow, lock, metal, torso } from '../parts/body';
 import { dye, fleshOf, hairOf, hairShell, live, person, tress, type Person } from '../parts/character';
 import { faceBones } from '../parts/fineface';
 import { skirtChains } from '../parts/gear';
@@ -45,6 +45,9 @@ export function fogRinger(detail: number): FigureModel {
   const robe = { y0: H + 0.08, y1: 0.1, r0: [0.15, 0.13] as [number, number], r1: [0.33, 0.33] as [number, number], n: 7, segs: 3 }, rc = skirtChains(rig, robe), cloak: MantleShape = { name: 'umhang', az: [0.92, 2 * PI - 0.62], y1: 0.24, cols: 6, segs: 3, flare: 1.75, grow: 0.05, deep: [0.17, 0.16], lift: 0.06, cut: (u) => 0.1 * Math.sin(u * 9) ** 2 }, mc = mantleChains(rig, cloak); faceBones(rig);
   const WL = rig.at('wpnL'), BELT: V3 = [0.19, H + 0.02, 0.1], glocke = rig.bone('x_glocke', 'hips', BELT), hand = rig.bone('x_handglocke', 'wpnL', WL), W = rig.at('wpnR'), klang = [0, 1, 2].map((i) => rig.bone('x_klang' + i, 'wpnR', [W[0], W[1], W[2] + CLAPPER])), blick = rig.bone('x_blick', 'head', [0, hd[1] + h * 0.485, hd[2] + h * 0.4]);
   const GROW: V3[] = [[0.24, sh + 0.05, -0.02], [-0.22, sh + 0.04, -0.03], [0.06, sh - 0.02, -0.2], [-0.12, sh - 0.2, -0.24]], neu = GROW.map((p, i) => rig.bone('x_salz' + i, 'chest', p)), gust = [0, 1, 2, 3].map((i) => rig.bone('x_straehne' + i, 'head', [(i - 1.5) * 0.09, hd[1] + h * 0.72, hd[2] - h * 0.2]));
+  // Das lange Haar liegt oben auf dem gebeugten Rücken; ab der Hüfte schwingt es an drei Ketten
+  const MANE = [-1, 0, 1].map((g): V3[] => [[g * 0.14, H + 0.06, -0.2], [g * 0.15, H - 0.16, -0.24], [g * 0.13, H - 0.36, -0.27], [g * 0.08, H - 0.55 - (g ? 0 : 0.08), -0.26]]);
+  MANE.forEach((p, i) => rig.chain('haar' + i, 'hips', p, { hair: true, stiff: 0.06, gravity: 7, drag: 3, pad: 0.05, radial: [0, 0, -1], ...(i ? { side: 'haar' + (i - 1) } : {}) }));
   const s = new Sculpt(rig, detail), form = { chest: 0.98, waist: 0.86, hip: 1.0, depth: 0.95, muscle: 0.3, gaunt: 0.4 }, core = trunk(s, form);
 
   // ---- Kleid: geflickter Rock, Mieder, darüber ein Wolltuch
@@ -71,6 +74,7 @@ export function fogRinger(detail: number): FigureModel {
   person(s, FACE); const hair = hairOf('#dcdbd0', '#f3f1e8'), dim = hairOf('#b9bbb0', '#dcdbd0'); hairShell(s, FACE, hair, { line: (a) => lerp(0.83, 0.32, Math.min(1, a / 1.3) ** 1.5) - 0.2 * Math.max(0, a - 1.7), grow: 0.07, n: 10, rib: 0.024, nu: 26, nv: 7 });
   for (const g of [1, -1]) for (const [a, y, l, r] of [[1.0, 0.8, 0.42, 0.085], [1.3, 0.66, 0.5, 0.12], [1.75, 0.6, 0.46, 0.12]] as const) { const L = l * (g > 0 ? 1 : 0.8), x = Math.sin(a) * g; tress(s, FACE, a > 1 ? hair : dim, [[a * 0.55 * g, 0.94, 0.05], [a * g, y, 0.1], [a * 1.05 * g, 0.36, 0.13]], r, { flat: 0.5, steps: 9, end: [[x * h * 0.52, hd[1] - L * 0.35, hd[2] + Math.cos(a) * h * 0.42 + 0.03], [x * h * 0.6 + 0.02 * g, hd[1] - L * 0.7, hd[2] + Math.cos(a) * h * 0.4 + 0.05], [x * h * 0.46, hd[1] - L, hd[2] + Math.cos(a) * h * 0.4 + 0.04]] }); }
   for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.062; tress(s, FACE, i % 2 ? dim : hair, [[PI + (i - 2) * 0.3, 0.9, 0.06], [PI + (i - 2) * 0.38, 0.55, 0.1]], 0.13, { flat: 0.55, steps: 8, end: [[x * 1.5, hd[1] - 0.02, hd[2] - h * 0.72], [x * 2, hd[1] - 0.24 - 0.04 * (i % 2), hd[2] - h * 0.95], [x * 2.2 + 0.03, hd[1] - 0.44 - 0.07 * (i % 3), hd[2] - h * 0.9]] }); }
+  MANE.forEach((p, i) => lock(s, i === 1 ? dim : hair, [[p[0]![0] * 0.6, hd[1] + h * 0.1, hd[2] - h * 0.7], [p[0]![0] * 0.9, hd[1] - 0.35, -0.2], ...p], 0.1, { skin: ['head', 'chest', `haar${i}0`, `haar${i}1`, `haar${i}2`], flat: 0.45, steps: 10 }));
   gaze(s, [h * 0.155, hd[1] + h * 0.487, hd[2] + h * 0.41], [0.026, 0.015, 0.016], 'x_blick', PALE);
 
   // ---- Klöppel und Klang

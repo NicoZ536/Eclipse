@@ -9,7 +9,7 @@ import { SAFE, SIZES } from '../src/ui/dev/scenes.mjs';
 import { SAID, stage, surge } from '../src/ui/dev/scenes/rush.mjs';
 import { fakeSocial } from '../src/ui/dev/socialplugin.mjs';
 
-const USUAL = ['ip', 'lang', 'se', 'tab', 'pc'], [want = 'alle', dir] = process.argv.slice(2), sizes = want === 'alle' ? USUAL : want.split(','), scales = process.env.SCALE ? [+process.env.SCALE] : [1, 1.3]; if (dir) mkdirSync(dir, { recursive: true });
+const USUAL = ['ip', 'ipmax', 'se', 'tab', 'pc'], [want = 'alle', dir] = process.argv.slice(2), sizes = want === 'alle' ? USUAL : want.split(','), scales = process.env.SCALE ? [+process.env.SCALE] : [1, 1.3]; if (dir) mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error', plugins: [fakeSocial(), { name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_q, r) => { r.statusCode = 503; r.end(); }); } }] }); await server.listen();
 const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
 for (const size of sizes) for (const scale of scales) {

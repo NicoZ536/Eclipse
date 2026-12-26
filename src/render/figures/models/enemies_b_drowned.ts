@@ -13,7 +13,7 @@ export function drowned(detail: number): FigureModel {
   const rig = bipedRig(body({ shW: 0.24, hipW: 0.13, neckH: 0.2, neck: 0.07, head: 0.27, armU: 0.31, armL: 0.31, legU: 0.4, legL: 0.39 })), hip = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head');
   // Tangsträhnen nur links und hinten: der kahle Schädel bleibt frei
   const weeds: V3[][] = [[[0.11, hd[1] + 0.2, -0.05], [0.2, hd[1] + 0.02, -0.08], [0.22, hd[1] - 0.2, -0.08], [0.21, hd[1] - 0.44, -0.07]], [[0.0, hd[1] + 0.2, -0.13], [-0.03, hd[1] - 0.02, -0.24], [-0.05, hd[1] - 0.26, -0.3], [-0.05, hd[1] - 0.56, -0.32]]];
-  weeds.forEach((p, i) => rig.chain('weed' + 'ab'[i], 'head', p, { stiff: 0.06, gravity: 6, drag: 4, pad: 0.03 }));
+  weeds.forEach((p, i) => rig.chain('weed' + 'ab'[i], 'head', p, { hair: true, stiff: 0.06, gravity: 6, drag: 4, pad: 0.03 }));
   const raw = { raw: true, noise: 0.35 }, s = new Sculpt(rig, detail), m: Pal = {
     flesh: leather('#83b0a4', '#527f86', raw), pale: leather('#e6ead4', '#b4c4b0', { raw: true, noise: 0.2 }), lime: stone('#e2d8b8', '#aea284', raw), shell: bone('#f2e2cc', '#c8a698', { raw: true, noise: 0.2 }), lip: bone('#fbf2de', undefined, { raw: true }), coral: stone('#e09c86', '#f6d2ba', raw),
     weed: cloth('#57743e', '#728e4a', raw), weedL: cloth('#8ba458', '#647f40', raw), verd: metal('#96603e', '#6c4636', { ...raw, metal: 0.35 }), verdL: metal('#cd9058', '#96603e', { ...raw, metal: 0.35 }), rags: cloth('#6e6a7e', '#4c4a60', raw), sea: glow('#3fb4e6', 0.8), mask: bone('#fbf2dc', '#dfd2b4', { raw: true, noise: 0.15 }) };

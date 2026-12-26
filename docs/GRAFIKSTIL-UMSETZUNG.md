@@ -80,7 +80,8 @@ Bausteine in `src/render/figures/parts`; neue Modelle setzen daraus zusammen, wa
 ## Miteinander (Oberfläche)
 - Alles Gemeinsame liegt in `src/ui/social`; einziger Zugang zum Dienst ist `SocialApi`. Fremde Texte und Namen werden nur als Text eingesetzt.
 - Türkiser Rand = jemand möchte etwas von dir (Einladung, „Kommst du mit?“, Taste an einer Figur). Koronagold bleibt die eine Haupthandlung.
-- Hinweise liegen hochkant oben unter den Menütasten, nie im Bereich der Daumen; Fristen zeigt der Ladering aus `core/ring.ts`.
+- Auf dem Smartphone gibt es das Spiel nur quer; hochkant steht allein der Hinweis zum Drehen (`src/ui/turn.ts`).
+- Hinweise liegen in schmalen Fenstern oben unter den Menütasten, nie im Bereich der Daumen; Fristen zeigt der Ladering aus `core/ring.ts`.
 - Sprechblasen sind helles Papier mit Tusche und einem Rand in der Farbe des Sprechers. Fremde Namen sind klein und gedämpft; Freunde tragen einen Punkt, die Gruppe Farbe und Raute. Sich deckende Namen weichen aus; findet einer keinen Platz, entfällt er, Fremde zuerst.
 - Schnellchat: am PC und Gamepad ein Rad, am Telefon eine Leiste über den Kampftasten. Felder mindestens 44 Punkte hoch und breit.
 - Ansehen ohne Dienst: `node src/ui/dev/social.mjs`, Bilder über `src/ui/dev/shots.mjs` (Szenen `soc_…`). Der Nachbau gelangt nicht in den Bau.

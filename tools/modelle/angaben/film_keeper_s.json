@@ -1,0 +1,24 @@
+{
+  "kind": "figure",
+  "id": "film_keeper_s",
+  "facing": "+x",
+  "height": 1.95,
+  "without": ["robe*", "cape*", "umhang*"],
+  "triangles": [16000, 1200, 600],
+  "areas": [
+    {"color": "#f4bc19", "within": 0.07, "paint": "#ffe2a0"},
+    {"color": "#edad12", "within": 0.07, "paint": "#ffe2a0"},
+    {"color": "#f3b712", "within": 0.07, "paint": "#ffe2a0"},
+    {"color": "#d28512", "within": 0.06, "paint": "#e0a850"},
+    {"color": "#f7d278", "within": 0.05, "paint": "#fbe2ac"},
+    {"color": "#f3c95a", "within": 0.05, "paint": "#fbe2ac"},
+    {"color": "#fae8b6", "within": 0.06, "paint": "#fff0cf"},
+    {"color": "#f7e7bd", "within": 0.06, "paint": "#fff0cf"},
+    {"color": "#f6ae74", "within": 0.06, "paint": "#fff3dc"},
+    {"color": "#eaa255", "within": 0.06, "paint": "#fff3dc"},
+    {"color": "#f0a161", "within": 0.06, "paint": "#fff3dc"},
+    {"color": "#be8557", "within": 0.05, "paint": "#ecc890"},
+    {"color": "#9b6237", "within": 0.06, "paint": "#b98848"},
+    {"color": "#6d3e1f", "within": 0.06, "paint": "#b98848"}
+  ]
+}

@@ -24,8 +24,8 @@ function paths(rig: Rig, o: HairShape) {
 const COLS = 4;
 export function hairChains(rig: Rig, o: HairShape) {
   const { side, rear } = paths(rig, o), fall = (p: V3[]) => Array.from({ length: o.over ? 5 : 4 }, (_, k, n = o.over ? 4 : 3) => curve(p, lerp(FREE, 1, k / n))), out = { L: ['haarvL'], R: ['haarvR'], B: [] as string[] };
-  for (const [n, g] of [['L', 1], ['R', -1]] as const) rig.chain('haarv' + n, 'head', fall(side(0.45, g)), { stiff: o.over ? 0.015 : 0.05, onto: 'chest', ...(o.over ? { sag: 0.7 } : {}), gravity: 7, drag: 2.6, pad: o.over ? 0.014 : 0.022, radial: [0.25 * g, 0, 1] });
-  for (let i = 0; i < COLS; i++) { const u = (i / (COLS - 1)) * 2 - 1, a = PI + u * -1.0, nm = 'haarh' + String.fromCharCode(97 + i); rig.chain(nm, 'head', fall(rear(u)), { stiff: 0.045, onto: 'chest', gravity: 7, drag: 2.6, pad: o.over ? 0.014 : 0.02, radial: [Math.sin(a), 0, Math.cos(a)], ...(i ? { side: out.B[i - 1]! } : {}) }); out.B.push(nm); }
+  for (const [n, g] of [['L', 1], ['R', -1]] as const) rig.chain('haarv' + n, 'head', fall(side(0.45, g)), { hair: true, stiff: o.over ? 0.015 : 0.05, onto: 'chest', ...(o.over ? { sag: 0.7 } : {}), gravity: 7, drag: 2.6, pad: o.over ? 0.014 : 0.022, radial: [0.25 * g, 0, 1] });
+  for (let i = 0; i < COLS; i++) { const u = (i / (COLS - 1)) * 2 - 1, a = PI + u * -1.0, nm = 'haarh' + String.fromCharCode(97 + i); rig.chain(nm, 'head', fall(rear(u)), { hair: true, stiff: 0.045, onto: 'chest', gravity: 7, drag: 2.6, pad: o.over ? 0.014 : 0.02, radial: [Math.sin(a), 0, Math.cos(a)], ...(i ? { side: out.B[i - 1]! } : {}) }); out.B.push(nm); }
   return out;
 }
 /** `p.c2` färbt die Spitzen */

@@ -7,7 +7,7 @@ import { C } from '../../figures/anim/pose';
 import type { Steps } from '../../figures/core/tables';
 import { act, breathe, tremble, type Hold } from '../act';
 import { karhaz } from '../cast/karhaz';
-import { blink, setLids } from '../cast/kit';
+import { blink, setBrows, setLids } from '../cast/kit';
 import { TOWER } from '../moods';
 import { acting, type Hands, type Puppet } from '../puppet';
 import type { FilmStage } from '../stage';
@@ -32,9 +32,9 @@ export class TowerSet extends SetBase {
     for (const [x, z, w, h] of [[-9, -13, 1.8, 15], [7, -11, 1.5, 9], [12, -18, 2.2, 20], [-15, -22, 2.4, 22], [1.5, -19, 1.8, 13]] as const) g.add(lathe([[w * 1.4, 0], [w, h * 0.3], [w * 0.85, h * 0.75], [w * 1.15, h * 0.8], [w * 0.6, h * 0.88], [0.04, h * 1.1]], 7).move(x, -8, z), k.stone({ c: '#5e4a64', lo: '#2e2238', topAmt: 0 })); s.st.mesh(g, s.group); yield;
     s.prop('brazier', 0, 3.4, 0, -2.4, 0, 1.15, T); s.prop('brazier', 1, -3.7, 0, -1.6, 0, 1.15, T); s.prop('banner', 0, 3.6, 0, -4, -0.5, 1.2, T); yield;
     s.links = new THREE.InstancedMesh(st.own(linkGeo(0.1).build()), st.mat, 60); s.links.frustumCulled = false; s.links.castShadow = true; s.group.add(s.links); st.own(s.links);
-    s.lord = s.puppet(yield* own(() => karhaz(true, 1)), { soft: 0.45, play: acting(PULL, (P, t) => { const load = smooth(0.4, 0.9, t) * smooth(1.35, 1.2, t) + smooth(1.7, 2.1, t); breathe(P, t, 0.8 + load, 0.7); tremble(P, t, 0.6 + 2.6 * load); P[C.head]! += 0.03 * load * Math.sin(t * 38); }),
+    s.lord = s.puppet(yield* own(() => karhaz(true, 1), 'film_karhaz'), { soft: 0.45, play: acting(PULL, (P, t) => { const load = smooth(0.4, 0.9, t) * smooth(1.35, 1.2, t) + smooth(1.7, 2.1, t); breathe(P, t, 0.8 + load, 0.7); tremble(P, t, 0.6 + 2.6 * load); P[C.head]! += 0.03 * load * Math.sin(t * 38); }),
       hands: (t: number, o: Hands) => { const a = slide(t); // rechte Hand zieht zuerst, die linke greift beim Umsetzen nach
-        const r = 0.98 - a + 0.62 * smooth(1.25, 1.55, t), l = 1.22 - a + 0.66 * smooth(1.35, 1.68, t); o.R = s.p.copy(FROM).addScaledVector(DIR, r); o.L = s.q.copy(FROM).addScaledVector(DIR, l); o.kR = 1 - 0.0 * a; }, after: (c, t) => setLids(c, blink(t, [], 0.35 * (smooth(0.7, 1, t) - smooth(1.25, 1.5, t) + smooth(1.9, 2.2, t)))) }); return s;
+        const r = 0.98 - a + 0.62 * smooth(1.25, 1.55, t), l = 1.22 - a + 0.66 * smooth(1.35, 1.68, t); o.R = s.p.copy(FROM).addScaledVector(DIR, r); o.L = s.q.copy(FROM).addScaledVector(DIR, l); o.kR = 1 - 0.0 * a; }, after: (c, t) => { setLids(c, blink(t, [], 0.35 * (smooth(0.7, 1, t) - smooth(1.25, 1.5, t) + smooth(1.9, 2.2, t)))); setBrows(c, -0.12); } }); return s;
   }
   enter() { this.lord.reset(); this.lord.at(0, 0, 0, 0); this.st.reach(0, 1, 0, 4.5); }
   update({ t, dt, live }: Shot) {

@@ -38,7 +38,7 @@ function rigOracle(lite: boolean): { rig: Rig; robe: string[]; tents: number } {
   const robe: string[] = [], tents = lite ? 2 : 4;
   for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI, n = 'robe' + String.fromCharCode(97 + i); rig.chain(n, 'hips', [0, 1, 2, 3, 4].map((k) => robeAt((k / 4) * ROBE_LEN[i]!, a)), { stiff: 0.08, gravity: 6, drag: 3.2, pad: 0.02, radial: [Math.sin(a), 0, Math.cos(a)], ...(i ? { side: robe[i - 1]! } : {}) }); robe.push(n); }
   for (let i = 0; i < tents; i++) rig.chain(`tent${i}_`, 'hips', REACH[i]!, { stiff: 0.07, gravity: 0.8, drag: 3.4, collide: false });
-  LOCKS.forEach((p, i) => rig.chain(`hair${i}_`, 'head', p, { stiff: 0.04, gravity: 5, drag: 3.4, collide: false }));
+  LOCKS.forEach((p, i) => rig.chain(`hair${i}_`, 'head', p, { hair: true, stiff: 0.04, gravity: 5, drag: 3.4, collide: false }));
   rig.chain('stole', 'hips', STOLE, { stiff: 0.06, gravity: 3, drag: 3, collide: false });
   for (const [S, m] of [['L', 1], ['R', -1]] as const) { const f = rig.at('fore' + S), h = rig.at('hand' + S), c: V3 = [(f[0] + h[0]) / 2, (f[1] + h[1]) / 2, 0]; rig.chain(`slv${S}`, 'fore' + S, [[c[0], c[1], -0.02], [c[0] + m * 0.03, c[1] + 0.02, -0.26], [c[0] + m * 0.03, c[1] + 0.05, -0.5], [c[0], c[1] + 0.08, -0.76]], { stiff: 0.012, gravity: 24, drag: 3, collide: false }); }
   haloBones(rig); if (!lite) for (let i = 0; i < FACETS; i++) rig.bone(`x_shard${i}`, 'chest', [0, 1.5, 0]); return { rig, robe, tents };

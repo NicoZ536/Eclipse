@@ -39,11 +39,11 @@ const THORNS: { n: string; at: V3; to: string }[] = [{ n: 'x_thornL', at: [0.2, 
 function rigStag(): Rig {
   const r = quadRig(SPEC), free = { gravity: 5, drag: 3.2, collide: false };
   for (const [S, m] of [['L', 1], ['R', -1]] as const) {
-    r.chain('drape' + S, 'chest', [[m * 0.37, 1.38, 0.38], [m * 0.44, 1.14, 0.38], [m * 0.46, 0.88, 0.34], [m * 0.45, 0.62, 0.28]], { stiff: 0.1, ...free });
-    r.chain('mane' + S, 'neck', [[m * 0.17, 1.56, 0.78], [m * 0.24, 1.36, 0.8], [m * 0.25, 1.14, 0.78], [m * 0.21, 0.92, 0.74]], { stiff: 0.1, ...free });
+    r.chain('drape' + S, 'chest', [[m * 0.37, 1.38, 0.38], [m * 0.44, 1.14, 0.38], [m * 0.46, 0.88, 0.34], [m * 0.45, 0.62, 0.28]], { hair: true, stiff: 0.1, ...free });
+    r.chain('mane' + S, 'neck', [[m * 0.17, 1.56, 0.78], [m * 0.24, 1.36, 0.8], [m * 0.25, 1.14, 0.78], [m * 0.21, 0.92, 0.74]], { hair: true, stiff: 0.1, ...free });
     r.chain('loin' + S, 'hips', [[m * 0.27, 1.22, -0.58], [m * 0.34, 1.02, -0.62], [m * 0.35, 0.8, -0.66]], { stiff: 0.12, ...free });
   }
-  r.chain('beard', 'neck2', [[0, 1.5, 0.98], [0.01, 1.3, 1.0], [0, 1.08, 0.97], [0.02, 0.84, 0.92]], { stiff: 0.09, ...free });
+  r.chain('beard', 'neck2', [[0, 1.5, 0.98], [0.01, 1.3, 1.0], [0, 1.08, 0.97], [0.02, 0.84, 0.92]], { hair: true, stiff: 0.09, ...free });
   for (const t of CURTAINS) r.chain(t.n, 'head', [0, 1, 2].map((k): V3 => add(HEAD, [t.p[0], t.p[1] - (t.l * k) / 2, t.p[2]])), { stiff: 0.02, gravity: 7, drag: 1.6, collide: false });
   RIBZ.forEach((z, i) => { for (const [S, m] of [['L', 1], ['R', -1]] as const) r.bone(`x_rib${S}${i}`, 'spine', [m * 0.06, 0.84, z]); });
   r.bone('x_core', 'spine', CORE); r.bone('x_blaze', 'head', HEAD); r.bone('x_rent', 'chest', [0, 1.26, 0.45]); r.bone('x_rentB', 'hips', [0, 1.1, -0.62]);

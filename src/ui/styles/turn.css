@@ -2,7 +2,7 @@
 .layer-turn{z-index:95;display:grid;place-items:center;padding:max(1.4rem,var(--st)) max(1.4rem,var(--sr)) max(1.4rem,var(--sb)) max(1.4rem,var(--sl));background:var(--void);text-align:center;pointer-events:auto}
 .layer-turn[hidden]{display:none}
 .turn-box{max-width:21rem}
-.turn-box svg{width:9.5rem;height:9.5rem;overflow:visible;fill:none;stroke:var(--gold);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.turn-box svg{width:12rem;height:12rem;overflow:visible;fill:none;stroke:var(--gold);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .turn-phone{transform-origin:60px 61px;animation:turn-over 3.2s cubic-bezier(.6,0,.25,1) infinite}
 .turn-arc{opacity:.55}
 .turn-box h2{margin:1.2rem 0 .6rem;font-size:1.7rem;line-height:1.15;color:var(--moon);text-wrap:balance}

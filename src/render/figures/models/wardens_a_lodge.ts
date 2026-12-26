@@ -45,7 +45,7 @@ export function lodgeWarden(detail: number): FigureModel {
   const wl = rig.at('wpnL'), throwT = rig.bone('x_wurf', 'wpnL', wl), throwJ = [rig.bone('x_wurfa', 'x_wurf', wl), rig.bone('x_wurfb', 'x_wurf', wl)], loop = rig.bone('x_schlinge', 'wpnR', rig.at('wpnR'));
   const nape: V3 = [0, hd[1] + 0.03, hd[2] - h * 0.42], cowl = rig.bone('x_haube', 'head', nape);
   const ROD: V3[] = [[0.17, Y(0.7), -0.36], [0.3, sh + 0.4, -0.44], [0.46, sh + 0.78, -0.3], [0.6, sh + 0.8, -0.02], [0.66, sh + 0.62, 0.2]], RE = ROD[4]!; const rod = rig.bone('x_rute', 'x_gestell', ROD[0]!); rig.chain('koeder', 'x_rute', [RE, [RE[0], RE[1] - 0.1, RE[2]], [RE[0], RE[1] - 0.44, RE[2]]], { stiff: 0.03, gravity: 11, drag: 1.8, pad: 0.05, collide: false });
-  const TAIL: V3[] = [[0.13, H + 0.02, -0.17], [0.19, H - 0.18, -0.27], [0.22, H - 0.44, -0.33]]; rig.chain('schweif', 'hips', TAIL, { stiff: 0.06, gravity: 6, drag: 2.6, pad: 0.08 });
+  const TAIL: V3[] = [[0.13, H + 0.02, -0.17], [0.19, H - 0.18, -0.27], [0.22, H - 0.44, -0.33]]; rig.chain('schweif', 'hips', TAIL, { hair: true, stiff: 0.06, gravity: 6, drag: 2.6, pad: 0.08 });
   const s = new Sculpt(rig, detail), sk: Skin = ['hips', 'spine', 'chest'];
 
   // ---- Leib: schmal, gegürtet; darüber der Mantel aus verschiedenen Fellen

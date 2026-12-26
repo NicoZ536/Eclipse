@@ -7,7 +7,7 @@ export const mustTurn = (o: { phone: boolean; portrait: boolean }): boolean => o
 const handheld = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 500;
 
 /** Telefon, das sich ins Querformat dreht, mit Pfeil */
-const PHONE = `<svg viewBox="0 0 120 120" aria-hidden="true"><path class="turn-arc" d="M22 62A38 38 0 0 1 60 22m0 0-9-7m9 7-8 9"/><g class="turn-phone"><rect x="42" y="28" width="36" height="66" rx="6"/><path d="M55 34h10"/><circle cx="60" cy="61" r="7"/></g></svg>`;
+const PHONE = `<svg viewBox="0 0 120 120" aria-hidden="true"><path class="turn-arc" d="M14 58A46 46 0 0 1 56 14m0 0-9-7m9 7-8 9"/><g class="turn-phone"><rect x="42" y="28" width="36" height="66" rx="6"/><path d="M55 34h10"/><circle cx="60" cy="61" r="7"/></g></svg>`;
 
 export class TurnSign {
   on = false;

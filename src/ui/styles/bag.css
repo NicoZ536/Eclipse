@@ -96,6 +96,7 @@ button.cell.it.sel{background:radial-gradient(circle at 42% 36%,color-mix(in srg
 .phone :where(.hv) .detail-head{padding-bottom:.4rem}.phone .detail-head .cell.big{width:68px;height:68px}.phone :where(.hv) .yield{min-height:44px;padding:.2rem .45rem!important}.phone .seal{width:34px;height:34px}.phone .seal .icon{width:17px;height:17px}
 /* Zuerst nur Urteil, Prägungen und Tasten; der Griff zieht die Werte auf */
 /* Zerlegen und Verkaufen: Zeichen über dem Wort, nie nur ein Bild; den Ertrag nennen das große Blatt und die Rückfrage */
+.phone.land .inv-detail .acts+.yields{grid-template-columns:auto auto;gap:.35rem}.phone.land .inv-detail .acts+.yields .yield{flex-direction:column;justify-content:center;gap:.15rem;min-width:62px;height:50px;padding:0 .3rem!important}.phone.land .inv-detail .acts+.yields .yield .icon{width:1.25rem;height:1.25rem}.phone.land .inv-detail .acts+.yields .yield b{font-size:12.5px;line-height:1}.phone.land .inv-detail .acts+.yields .res-row{display:none}
 /* quer: links die Figur oder das gewählte Stück, rechts das Gepäck */
 .phone.land .hv.inv .window-body{grid-template-columns:minmax(0,43fr) minmax(0,57fr);padding-top:.25rem}.phone.land .inv-doll,.phone.land .inv-detail{grid-area:1/1}.phone.land .inv-bag{grid-area:1/2}
 .phone.land :where(.hv) .inv-doll,.phone.land :where(.hv) .inv-detail{padding:0 .8rem 0 0}.phone.land :where(.hv) .inv-bag{padding:0 0 0 .8rem;border-right:0}

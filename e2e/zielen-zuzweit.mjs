@@ -18,7 +18,7 @@ try {
   // Was der andere vom Schlag sieht: jede neue Aktion mit Richtung und Ort
   const watch = (p, name) => p.evaluate((n) => { window.__acts = []; let was = ''; const o = window.__app.session.update.bind(window.__app.session); window.__app.session.update = (dt, i) => { o(dt, i); const a = window.__app.session.state.actors.find((x) => x.name === n), k = a?.action ? `${a.action.id}:${a.anim.seq}` : ''; if (k && k !== was) window.__acts.push({ id: a.action.id, aim: a.action.aim, far: Math.hypot(a.action.aimX - a.x, a.action.aimZ - a.z) }); was = k; }; }, name);
   await watch(A, 'Boreas'); await watch(B, 'Astra'); const acts = (p) => p.evaluate(() => window.__acts), clear = (p) => p.evaluate(() => { window.__acts = []; });
-  for (const [me, other, name, stick] of [[B, A, 'Gast hochkant', [80, 700]], [A, B, 'Gastgeber quer', [150, 290]]]) {
+  for (const [me, other, name, stick] of [[B, A, 'Gast', [150, 290]], [A, B, 'Gastgeber', [150, 290]]]) {
     const f = await fingers(me), [x, y] = await mid(me, '.t-attack'), yaw = await me.evaluate(() => window.__app.render.yaw); await clear(other);
     await f.put(1, ...stick); await f.put(1, stick[0], stick[1] - 30); await f.put(2, x, y); for (let i = 1; i <= 4; i++) await f.put(2, x - 13 * i, y - 6 * i); await wait(900);
     assert.ok(await me.evaluate(() => !!window.__app.input.aiming && !window.__app.input.aiming.cancel), 'Zielanzeige beim Zielenden'); assert.equal(await other.evaluate(() => window.__app.input.aiming ?? null), null, 'der andere sieht sie nicht'); assert.deepEqual((await acts(other)).filter((a) => /_[lh]\d?$/.test(a.id)), []); await f.up(2);

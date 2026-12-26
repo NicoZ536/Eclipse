@@ -7,6 +7,8 @@ import { THEMES, type Theme } from '../../environment/theme';
 import { figureModelSteps } from '../../figures';
 import { releaseModel } from '../../figures/core/release';
 import { bakeSteps } from '../../figures/core/sculpt';
+import { buildImported } from '../../figures/imported';
+import { awaitClose } from '../../imported';
 import type { Steps } from '../../figures/core/tables';
 import type { FigureModel } from '../../figures/model';
 import { Geo } from '../../geo/Geo';
@@ -28,8 +30,13 @@ export abstract class SetBase implements FilmSet {
   dispose() { for (const p of this.cast) p.dispose(); this.cast.length = 0; this.st.scene.remove(this.group); }
 }
 /** Modelle, die nur der Film kennt. Im Vorrat der Figuren stehen sie nicht, darum gehen sie mit der Bühne. */ const FILM_ONLY = new WeakSet<FigureModel>();
-/** eigenes Modell des Films in Schritten */
-export function* own(make: () => FigureModel): Steps<FigureModel> { yield; const m = make(); FILM_ONLY.add(m); yield; yield* bakeSteps(m.geometry); return m; }
+/** eigenes Modell des Films in Schritten; mit `file` kommt der Körper aus der feinen Modelldatei, ohne sie gilt der Bauplan */
+export function* own(make: () => FigureModel, file?: string): Steps<FigureModel> {
+  yield;
+  const body = file ? yield* awaitClose(file) : null, m = (body && (yield* buildImported(body, make, 1, WHOLE, WHOLE))) ?? make();
+  FILM_ONLY.add(m); yield; yield* bakeSteps(m.geometry); return m;
+}
+/** Der Film zeigt immer das volle Netz, gröbere Stufen entstehen nicht */ const WHOLE = { body: 0.09, keep: 0.5, drop: 0.006 };
 const LOOK: FigureLook = { weapon: 'none', armorTier: 1, weaponTier: 1, tint: '#5a3fa0' };
 export const named = (id: string, detail: number, look: FigureLook | null = LOOK): Steps<FigureModel> => figureModelSteps(id, look, detail);
 export const kit = (theme: Theme, seed: number): Kit => new Kit(new Geo(seed), theme, seed, 0);
