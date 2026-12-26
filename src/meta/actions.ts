@@ -5,6 +5,7 @@
  */
 import * as hub from './hub';
 import * as inv from './inventory';
+import * as path from './paths';
 import * as prog from './progress';
 import { withGoals } from './goals';
 
@@ -20,6 +21,9 @@ export const learnTalent = withGoals(prog.learnTalent), resetTalents = withGoals
 export const { setAbility, setUltimate, setSpecial } = prog;
 export const unlockAbility = withGoals(prog.unlockAbility);
 export { MAX_LEVEL, abilityCost, attributeResetCost, learnBlock, learnables, talentGate, talentResetCost, talentStatus, xpForLevel, type Learnable, type TalentState } from './progress';
+// Altar der vier Wege
+export const changePath = withGoals(path.changePath);
+export { PATH_PRICE, pathName, pathPreview, type PathPreview } from './paths';
 // Basis
 export const upgradeBuilding = withGoals(hub.upgradeBuilding), upgradeItem = withGoals(hub.upgradeItem), rerollAffix = withGoals(hub.rerollAffix), rerollTrait = withGoals(hub.rerollTrait), craftItem = withGoals(hub.craftItem), commissionPiece = withGoals(hub.commissionPiece);
 export const buyMarketItem = withGoals(hub.buyMarketItem), refreshMarket = withGoals(hub.refreshMarket), buySanctuary = withGoals(hub.buySanctuary), exchange = withGoals(hub.exchange);

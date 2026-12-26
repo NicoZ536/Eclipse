@@ -7,7 +7,7 @@ export const maera: NpcDef = {
     talk('talk_maera_start', {}, {
       a: { tone: 'happy', text: 'Willkommen. Ich bin Maera, die Priesterin. Wenn ihr einen Verlorenen besiegt, kommt seine Seele zu mir, und ich bete für sie, damit sie Ruhe findet.', options: [['Du siehst müde aus.', 'tired'], ['Kannst du uns auch helfen?', 'help']] },
       tired: { tone: 'laugh', text: 'Seelen kommen leider immer nachts, und seit hundert Jahren ist hier nur Nacht. Ihr könnt euch ausrechnen, wie viel ich schlafe.', options: [['Kannst du uns trotzdem helfen?', 'help']] },
-      help: { tone: 'neutral', text: 'Ja. Bringt mir Seelenessenz, die lassen besiegte Gegner zurück. Dafür bekommt ihr am Altar Verbesserungen, die für immer bleiben, zum Beispiel mehr Leben.', options: [['Können wir etwas für dich tun?', 'brother']] },
+      help: { tone: 'neutral', text: 'Ja. Bringt mir Seelenessenz, die lassen besiegte Gegner zurück. Dafür bekommt ihr hier im Heiligtum Verbesserungen, die für immer bleiben, zum Beispiel mehr Leben.', options: [['Können wir etwas für dich tun?', 'brother']] },
       brother: { tone: 'sad', text: 'Haltet bitte nach meinem Bruder Ausschau. Joren ist vor elf Jahren gestorben und läuft irgendwo als Verlorener herum. Er trägt einen roten Schal.', options: [['Wir achten darauf.']] },
     }),
     talk('talk_maera_after_stag', { needs: [B.stag, 'talk_maera_start'] }, {
@@ -46,7 +46,8 @@ export const maera: NpcDef = {
     }),
   ],
   idle: [
-    { tone: 'neutral', text: 'Bringt mir Seelenessenz. Am Altar tausche ich sie gegen Verbesserungen, die für immer bleiben.' },
+    { tone: 'neutral', text: 'Am Weiher steht der Altar der vier Wege. Werft Gold in seine Schale, und sein Feuer macht aus euch einen Wächter, Schattenläufer, Arkanisten oder Seelenrufer. Was ihr könnt und besitzt, geht dabei nicht verloren.' },
+    { tone: 'neutral', text: 'Bringt mir Seelenessenz. Im Heiligtum tausche ich sie gegen Verbesserungen, die für immer bleiben.' },
     { tone: 'laugh', text: 'Ich habe die Augen nicht zu, weil ich bete. Ich bin nur kurz eingeschlafen.' },
     { tone: 'neutral', text: 'Trefft ihr unterwegs eine verlorene Seele, dann bringt sie zu ihrem Grab. Sie bedankt sich mit einem Segen.' },
     { tone: 'sad', text: 'Mein Bruder Joren trägt einen roten Schal. Sagt mir bitte Bescheid, wenn ihr ihn seht.', until: [B.oracle, doneFlag('sanctum_brother')] },

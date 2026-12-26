@@ -384,6 +384,8 @@ In der Zuflucht handelt, schmiedet und lernt der Browser selbst; `MetaAction` si
 
 Der Server legt die Hülle bytegenau ab. Migriert und bereinigt wird nur im Speicher, wenn er rechnet.
 
+Ein Klassenwechsel am Altar ist für den Server ein gewöhnlicher neuer Stand: `characters[].classId` und die optionalen Felder `paths` und `gift` gehen durch dieselbe Prüfung (`src/meta/saving/repair.ts`). Eine ältere Fassung behält beide Felder unverändert. Karte und Gruppe ziehen über `Parties.reclass` und `Hubs.refresh` nach. Rüstet ein anderes Gerät noch in der alten Klasse um, landet das in deren Merkliste, nicht an der neuen Figur.
+
 ### 2.7 Was ein Spieler fälschen kann
 
 | Kann er | Kann er nicht |

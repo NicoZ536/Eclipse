@@ -187,7 +187,8 @@ export type InteractableKind =
   /** Ereignis ohne eigenes Modell: sichtbar ist die Requisite an gleicher Stelle; höchstens ein dezenter Hinweis nötig */ | 'event'
   /** Ziel eines Auftrags. `data`: { look: PropKind, lit?: leuchtet nach der Benutzung, npc?: Figur darin oder statt der Requisite, open?: Requisite weicht nach der Benutzung } */ | 'quest'
   /** Ding eines Ablaufs (docs/MISSIONEN.md). `data`: { beat: Nummer des Ziels, role: Aufgabe im Ablauf, k: laufende Nummer, look: PropKind, gate?: Tor } */ | 'beat'
-  /** Nebelmeer. Boot: data.hull 0..100, data.crew Zahl an Bord, data.at Anleger oder −1 · Anleger: data.isle, data.n · Signalfeuer: state 0 = bewacht, 1 = bereit, 2 = brennt */ | 'boat' | 'landing' | 'signal_fire' | /** Hafen am Alten Steg der Zuflucht: data.level = Ausbau des Boots */ 'harbor' | /** treibendes Strandgut, das Boot sammelt es ein */ 'flotsam';
+  /** Nebelmeer. Boot: data.hull 0..100, data.crew Zahl an Bord, data.at Anleger oder −1 · Anleger: data.isle, data.n · Signalfeuer: state 0 = bewacht, 1 = bereit, 2 = brennt */ | 'boat' | 'landing' | 'signal_fire' | /** Hafen am Alten Steg der Zuflucht: data.level = Ausbau des Boots */ 'harbor' | /** treibendes Strandgut, das Boot sammelt es ein */ 'flotsam'
+  /** Altar der vier Wege in der Zuflucht: data.path = Klasse dessen, dem die Zuflucht gehört, ihr Zeichen leuchtet; data.turn = gerade verwandelt sich jemand */ | 'path_altar';
 
 export interface Interactable {
   id: number; kind: InteractableKind; x: number; z: number; rot: number; radius: number;
@@ -349,7 +350,7 @@ export interface DialogSpec {
   options: DialogOption[];
 }
 
-export type PanelId = BuildingId | 'inventory' | 'character' | 'map' | 'board' | /** Hafen der Zuflucht */ 'harbor';
+export type PanelId = BuildingId | 'inventory' | 'character' | 'map' | 'board' | /** Hafen der Zuflucht */ 'harbor' | /** Altar der vier Wege */ 'altar';
 
 /** Von der Simulation ausgelöste Ereignisse für Effekte, Audio, UI und Netz. Müssen JSON-fähig und klein bleiben. */
 export type SimEvent =
@@ -390,7 +391,7 @@ export type SimEvent =
 
 /** Zuverlässig übertragene Spielerbefehle (nicht pro Tick). */
 export type GameCommand =
-  | { cmd: 'setup'; setup: PlayerSetup }
+  | { cmd: 'setup'; setup: PlayerSetup; /** Klassenwechsel am Altar: Die Figur tauscht erst im Leuchten (sim/world/pathAltar.ts) */ turn?: true }
   | { cmd: 'dialog'; dialogId: string; option: string }
   | { cmd: 'ping'; x: number; z: number }
   | { cmd: 'abandon' };

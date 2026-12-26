@@ -98,6 +98,7 @@ export interface AppApi {
   returnToHub(): void; abandonRun(): void; quitToTitle(): void;
   setCompanion(id: CompanionId): void;
   act(action: MetaAction): ActionResult;
+  /** Altar der vier Wege: Klasse wechseln, bezahlen und sofort sichern. Die Figur verwandelt sich danach in der Welt. */ changeClass?(id: ClassId): ActionResult; /** Warum das gerade niemand darf (unterwegs, Aufbruch der Gruppe); leer = geht */ readonly classBlock?: string;
   /** Fund der laufenden Reise anlegen. Allein sofort; im Raum entscheidet der Server, bis dahin zeigt die Figur ihn schon. Danach gehört er dem Charakter, auch nach einer Niederlage. */ wearFind(uid: string, slot?: EquipSlot): Promise<ActionResult>;
   /** Fund, dessen Anlegen gerade läuft */ readonly wearing: string | null;
   updateSettings(fn: (s: SettingsSave) => void, /** nur merken und sichern: für Einträge, an denen weder Bild noch Ton noch Eingabe hängt */ quiet?: boolean): void;

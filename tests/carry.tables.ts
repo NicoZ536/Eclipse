@@ -23,7 +23,7 @@ export const WORLD: Record<string, string> = {
   ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights doorRaid order bossCheckT bossDown bossKnown bossLock bossOrbs bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
   ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT wadeT watt huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
   ...all('gibt es nur zu mehreren, umgezogen wird ein Alleinlauf', 'meets choosing chooseT'),
-  ...all('nur in der Zuflucht: Dort beginnt kein Umzug, und die Kater setzen sich beim Aufstellen neu hin', 'cats'),
+  ...all('nur in der Zuflucht: Dort beginnt kein Umzug, und die Kater setzen sich beim Aufstellen neu hin', 'cats'), ...all('nur in der Zuflucht: Ruhe vor dem einmaligen Hinweis auf den Altar', 'paths'),
   ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
   ...all('Wüste: Kurbeln und Lenken beginnen drüben frei, der letzte Überfall beim Licht fangen zählt wie ein Bosskampf', 'crankPause pinned stand'),
   ...all('Wüste: Belohnungen und Lampen am Start folgen aus den Merkern der Spieler, sobald jemand ankommt', 'sandFor roadLamps'),
@@ -43,7 +43,7 @@ export const ACTOR: Record<string, string> = {
   ...all('nach dem Umzug kommt die Warnung höchstens einmal früher', 'burnTold'),
   ...all('Belohnungen der Wüste: sandPerks setzt sie aus den Merkern neu', 'perkHold glare coolRate'), ...all('trägt beamCarry: Der Trank aus dem Wasserschlauch ist schon ausgeteilt', 'sandFlask'),
   ...all('Belohnungen der Unterstadt: folgen aus den Merkern des Helden', 'hush'), ...all('Takt von Sekunden', 'hushT'), ...all('nur Gegner: Sekunden ohne ein Geräusch, Überraschung', 'lull calmT caught'),
-  ...all('nur Zonen', 'hit'), ...all('nur die erste Mission', 'prolog'),
+  ...all('nur in der Zuflucht: gut eine Sekunde Verwandlung am Altar', 'turn'), ...all('nur Zonen', 'hit'), ...all('nur die erste Mission', 'prolog'),
 };
 
 /** `mem` der Heldenfigur, wie der Kampf es anlegt: Sperren und Zähler von Sekunden. Umgezogen wird in Ruhe, dann beginnen sie neu. */
@@ -57,5 +57,5 @@ export const THINGS: Record<InteractableKind, string> = {
   firebowl: 'carry', crank: 'carry', stand_mirror: 'carry', wind_stone: 'carry', ice_door: 'carry', boat: 'carry', landing: 'carry', signal_fire: 'carry', sun_cloth: 'carry', sun_shutter: 'carry', chime: 'carry', tunnel: 'erst nach dem Boss',
   event: 'event', cursed_shrine: 'event', merchant: 'event', lost_soul: 'event', blood_altar: 'event',
   rune_plate: 'folgt aus Hebel oder Siegel', quest: 'stellt resumeQuest wieder her', beat: 'stellt resumeBeats wieder her', hold_ring: 'nur mitten in einem Kettenglied, dort zieht niemand um', exit_portal: 'erst nach dem Boss', npc: 'setzt die Regie wieder hin',
-  hunt_track: 'stellt die Jagd an denselben Orten wieder auf', hunt_camp: 'stellt die Jagd wieder auf', hunt_find: 'stellt der Auftrag an denselben Orten wieder hin', hunt_board: 'nur in der Zuflucht', cat: 'nur in der Zuflucht', keepsake: 'nur in der Zuflucht', building: 'nur in der Zuflucht', harbor: 'nur in der Zuflucht',
+  hunt_track: 'stellt die Jagd an denselben Orten wieder auf', hunt_camp: 'stellt die Jagd wieder auf', hunt_find: 'stellt der Auftrag an denselben Orten wieder hin', hunt_board: 'nur in der Zuflucht', path_altar: 'nur in der Zuflucht', cat: 'nur in der Zuflucht', keepsake: 'nur in der Zuflucht', building: 'nur in der Zuflucht', harbor: 'nur in der Zuflucht',
 };

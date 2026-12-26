@@ -2,10 +2,11 @@
  * Prüft einen Spielstand Feld für Feld. Brauchbares bleibt, Unmögliches wird begrenzt oder ersetzt, Unbekanntes (Felder späterer
  * Ergänzungen) bleibt unangetastet. Wirft nur, wenn die Daten gar kein Spielstand sind.
  */
+import type { ClassDef } from '../../contracts/defs';
 import type { ClassId, EquipSlot, Rarity } from '../../contracts/ids';
 import { BOSS_IDS, BUILDING_IDS, CLASS_IDS, CLASS_WEAPONS, COMPANION_IDS, DIFFICULTY_IDS, EQUIP_SLOTS, EXPEDITION_REGIONS, RARITIES, RESOURCE_IDS } from '../../contracts/ids';
 import { BURDENS, CHAIN, isDay } from '../../data/chain';
-import type { CharacterSave, ClimbSave, ItemInstance, OpenRun, ProfileSave, SettingsSave, WorldSave } from '../../contracts/meta';
+import type { CharacterSave, ClimbSave, ItemInstance, OpenRun, PathSave, ProfileSave, SettingsSave, WorldSave } from '../../contracts/meta';
 import { ATTRIBUTE_IDS, SAVE_VERSION } from '../../contracts/meta';
 import { isAffixStat, statUnit } from '../../data/affixes';
 import { ITEM_SLOT_TYPES, LEGENDARY_ROLL, MAX_ITEM_LEVEL, MAX_UPGRADE, SLOT_NAME, findBase } from '../../data/items';
@@ -53,7 +54,26 @@ export function repairItem(raw: unknown): ItemInstance | null {
     upgrade: int(raw.upgrade, 0, MAX_UPGRADE, 0), locked: raw.locked === true, isNew: raw.isNew === true,
   };
   const traits = repairTraits(raw.traits, out); if (traits.length) out.traits = traits; else delete out.traits;
-  if (weapon) out.weapon = weapon; else delete out.weapon; if (set) out.setId = set.id; else delete out.setId; if (raw.rerolls !== undefined) out.rerolls = int(raw.rerolls, 0, 1e6, 0); return out;
+  if (weapon) out.weapon = weapon; else delete out.weapon; if (set) out.setId = set.id; else delete out.setId; if (raw.rerolls !== undefined) out.rerolls = int(raw.rerolls, 0, 1e6, 0); if (raw.gift === true) out.gift = true; else delete out.gift; return out;
+}
+
+/** Attribute und Talente einer Klasse. Die Summe darf nie über dem Verdienten liegen, sonst gilt die Verteilung nicht. */
+function repairPoints(raw: Raw, cls: ClassDef, level: number, note: (t: string) => void): { attributes: CharacterSave['attributes']; spent: number; talents: Record<string, number>; ranks: number } {
+  const known = Talents.all().length > 0; let talents: Record<string, number> = {};
+  let attributes = Object.fromEntries(ATTRIBUTE_IDS.map((a) => [a, int(obj(raw.attributes)[a], cls.startAttributes[a], 9999, cls.startAttributes[a])])) as CharacterSave['attributes'];
+  let spent = ATTRIBUTE_IDS.reduce((s, a) => s + attributes[a] - cls.startAttributes[a], 0); if (spent > attributePointsAt(level)) { note('Attributpunkte zurückgesetzt.'); attributes = { ...cls.startAttributes }; spent = 0; }
+  for (const [k, v] of Object.entries(obj(raw.talents))) { const t = Talents.find(k), r = int(v, 0, t?.maxRank ?? 10, 0); if (r > 0 && (!known || t?.classId === cls.id)) talents[k] = r; }
+  let ranks = Object.values(talents).reduce((a, b) => a + b, 0); if (ranks > talentPointsAt(level)) { note('Talente zurückgesetzt.'); talents = {}; ranks = 0; } return { attributes, spent, talents, ranks };
+}
+/** Vom Altar gemerkte Klassen. Lücken füllt der Anfangsstand der Klasse; ob ein gemerktes Stück noch da ist, zeigt sich erst beim Wechsel. */
+function repairPaths(raw: unknown, own: ClassId, level: number): CharacterSave['paths'] {
+  const out: NonNullable<CharacterSave['paths']> = {};
+  for (const id of CLASS_IDS) {
+    const r = obj(raw)[id]; if (id === own || !isObj(r)) continue; const cls = Classes.get(id), { attributes, talents } = repairPoints(r, cls, level, () => {}), kinds = learnables({ classId: id } as CharacterSave), is = (a: unknown, kind: string) => kinds.some((l) => l.id === a && l.kind === kind);
+    const picked: string[] = [0, 1, 2, 3].map((i) => list(r.abilities)[i]).map((a, i, l) => (is(a, 'ability') && l.indexOf(a) === i ? a : '')), rest = cls.startAbilities.filter((a) => !picked.includes(a));
+    out[id] = { ...(r as PathSave), attributes, talents, abilities: picked.map((a) => a || rest.shift()!) as PathSave['abilities'], ultimate: is(r.ultimate, 'ultimate') ? r.ultimate : cls.ultimate, worn: Object.fromEntries(EQUIP_SLOTS.map((s) => [s, obj(r.worn)[s]]).filter(([, u]) => typeof u === 'string' && u.length > 0 && u.length < 200)) };
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 function repairCharacter(raw: unknown, issues: string[], ids: Set<string>, uidsIn: (world: string) => Set<string>): CharacterSave | null {
@@ -63,12 +83,8 @@ function repairCharacter(raw: unknown, issues: string[], ids: Set<string>, uidsI
   let id = typeof raw.id === 'string' && raw.id ? raw.id : newId(); if (ids.has(id)) id = newId(); ids.add(id);
   const level = int(raw.level, 1, MAX_LEVEL, 1), earned = attributePointsAt(level), st = obj(raw.stats), lo = obj(raw.loadout);
 
-  // Attribute und Talente: Summe darf nie über dem Verdienten liegen, Fehlendes kommt als freier Punkt zurück
-  let attributes = Object.fromEntries(ATTRIBUTE_IDS.map((a) => [a, int(obj(raw.attributes)[a], cls.startAttributes[a], 9999, cls.startAttributes[a])])) as CharacterSave['attributes'];
-  let spent = ATTRIBUTE_IDS.reduce((s, a) => s + attributes[a] - cls.startAttributes[a], 0); if (spent > earned) { note('Attributpunkte zurückgesetzt.'); attributes = { ...cls.startAttributes }; spent = 0; }
-  let talents: Record<string, number> = {}; const known = Talents.all().length > 0;
-  for (const [k, v] of Object.entries(obj(raw.talents))) { const t = Talents.find(k), r = int(v, 0, t?.maxRank ?? 10, 0); if (r > 0 && (!known || t?.classId === classId)) talents[k] = r; }
-  let ranks = Object.values(talents).reduce((a, b) => a + b, 0); if (ranks > talentPointsAt(level)) { note('Talente zurückgesetzt.'); talents = {}; ranks = 0; }
+  // Attribute und Talente: Fehlendes kommt als freier Punkt zurück
+  const { attributes, spent, talents, ranks } = repairPoints(raw, cls, level, note);
 
   // Gegenstände
   let dropped = 0; const accept = (r: unknown): ItemInstance | null => { const it = repairItem(r); if (!it) { dropped++; return null; } if (uids.has(it.uid)) it.uid = newId(); uids.add(it.uid); return it; };
@@ -89,7 +105,8 @@ function repairCharacter(raw: unknown, issues: string[], ids: Set<string>, uidsI
     tint: /^#[0-9a-f]{6}$/i.test(raw.tint) ? raw.tint : cls.color, stats: { ...st, kills: int(st.kills, 0, 1e9, 0), bosses: int(st.bosses, 0, 1e9, 0), runs: int(st.runs, 0, 1e9, 0), victories: int(st.victories, 0, 1e9, 0), deaths: int(st.deaths, 0, 1e9, 0) }, pity: int(raw.pity, 0, 1e6, 0),
   };
   if (!curveMark().xpCurve) delete out.xpCurve;
-  if (world) out.world = world; else delete out.world; if (raw.playedAt !== undefined) out.playedAt = num(raw.playedAt, 0, 1e15, 0); return out;
+  if (world) out.world = world; else delete out.world; if (raw.playedAt !== undefined) out.playedAt = num(raw.playedAt, 0, 1e15, 0);
+  const paths = repairPaths(raw.paths, classId, level); if (paths) out.paths = paths; else delete out.paths; return out;
 }
 
 /** Übernimmt vorhandene Einstellungen, deren Typ zum Standard passt; Unbekanntes bleibt erhalten. */
