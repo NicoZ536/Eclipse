@@ -1,7 +1,7 @@
 /**
  * Durchspielprüfung: ein Spielstand geht alle fünf Gebiete samt Bossen durch, mit echtem Bild und echten Tipps in allen Fenstern. Gelaufen und gekämpft wird mit dem Laufbot
  * über die Eingabe der App; der Held bekommt nur Ausrüstung passend zum Gebiet. Je Gebiet wechselt die Klasse.
- * node e2e/durchspielen.mjs <bildordner> [--size 393x852] [--maus] [--klassen guardian,arcanist] [--regionen woods,valtheris] [--tempo 16] [--quality low] [--voll] [--hilfe]
+ * node e2e/durchspielen.mjs <bildordner> [--size 852x393] [--maus] [--klassen guardian,arcanist] [--regionen woods,valtheris] [--tempo 16] [--quality low] [--voll] [--hilfe]
  * --hilfe: der Held ist unverwundbar (nach einer Niederlage gilt das ohnehin). --voll: besucht vor dem Boss jeden Raum. Gemeldet werden Hängenbleiben, unerreichbare Funde, verlorene Beute, Textfehler, Überstand, Überlappung und Seitenfehler, je mit Startwert.
  */
 import { chromium } from './browser.mjs';
@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { Thumbs, wait } from './solo/kit.mjs';
 import { inspect } from '../src/ui/dev/checks.mjs';
 
-const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0], size = opt('size', '393x852').split('x').map(Number), mouse = a.includes('--maus'), TEMPO = +opt('tempo', 16), full = a.includes('--voll');
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0], size = opt('size', '852x393').split('x').map(Number), mouse = a.includes('--maus'), TEMPO = +opt('tempo', 16), full = a.includes('--voll');
 const REGIONS = opt('regionen', 'woods,valtheris,sanctum,ashlands,citadel').split(','), CLASSES = opt('klassen', 'guardian,arcanist,shade,soulcaller').split(','), NAMES = { guardian: 'Torvald', arcanist: 'Elowen', shade: 'Nyxa', soulcaller: 'Morwen' }; mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

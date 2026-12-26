@@ -7,7 +7,7 @@ import { CAPTAIN_IDS } from '../src/contracts/ids';
 import { boardList } from '../src/meta/actions';
 import { mapFit, mapLeast } from '../src/ui/hud/logic';
 import { boardWord } from '../src/ui/panels/buildings/jorid';
-import { PLACES, TALL, WIDE } from '../src/ui/panels/buildings/realm';
+import { PLACES, WIDE } from '../src/ui/panels/buildings/realm';
 import { portraitUrl } from '../src/ui/panels/stations/portrait';
 import { hero } from './meta.helpers';
 
@@ -37,7 +37,7 @@ describe('Jagdbrett und Hafen auf der gemeinsamen Bühne', () => {
 });
 
 describe('Reisekarte', () => {
-  it('lässt unter dem südlichsten Ort Platz für Namen und Stufe, auch auf dem Tablet', () => { for (const l of [WIDE, TALL]) for (const r of PLACES) if (r !== 'hub') expect(l.h - l.places[r].y, `${r}, ${l.w}`).toBeGreaterThanOrEqual(l === WIDE ? 108 : 86); });
+  it('lässt unter dem südlichsten Ort Platz für Namen und Stufe, auch auf dem Tablet', () => { for (const l of [WIDE]) for (const r of PLACES) if (r !== 'hub') expect(l.h - l.places[r].y, `${r}, ${l.w}`).toBeGreaterThanOrEqual(l === WIDE ? 108 : 86); });
   it('setzt „Als Nächstes“ über den Namen, statt ihn auf den Nachbarn zu schieben', () => { expect(read('portal.css')).toMatch(/\.rm-tag em\{[^}]*position:absolute[^}]*bottom:calc\(100%/); });
   it('gibt der Schwierigkeit auf jedem Gerät 44 Punkte Höhe', () => { expect(read('portal.css')).toMatch(/\.rm-grades button\{[^}]*min-height:max\(44px/); });
   it('rückt den gewählten Ort samt Namen ins Bild', () => { expect(rule('portal.css', '.rm-spot')).toMatch(/scroll-margin:calc\(var\(--fit\)\*-\.1\) 3\.2rem/); });
@@ -65,7 +65,6 @@ describe('Große Schrift', () => {
   it('begrenzt auch Stufe und Lager auf der Reisekarte mit der Kartengröße', () => { for (const s of ['.rm-tag small', '.rm-home']) expect(rule('portal.css', s)).toContain('var(--fit)'); });
   it('lässt am Jagdbrett die Kettenglieder den Reitern weichen, die Zahl bleibt', () => { expect(css).toContain('@container kopf (max-width:72rem){#ui:not(.phone) .hb-links .bl-pips{display:none}}'); });
   it('bricht die Zeile unter dem Werkstück auf dem Tablet um', () => { expect(read('forge.css')).toContain('#ui:not(.phone) .fo-title p{white-space:normal}'); });
-  it('hält „Die Unterstadt von Valtheris“ hochkant im Kopf der Karte und die Arten der Ziele über 44 Punkte', () => { expect(rule('map.css', '.phone.port .map-window .window-title h2')).toContain('4.3vw'); expect(rule('panels.css', '.touch :where(.hv) .cats button')).toContain('min-height:44px'); });
+  it('hält die Arten der Ziele über 44 Punkte', () => { expect(rule('panels.css', '.touch :where(.hv) .cats button')).toContain('min-height:44px'); });
   it('setzt Swantjes Beruf unter ihren Namen, statt ihn in die Liste ragen zu lassen', () => { expect(rule('harbor.css', '#ui:not(.phone) .hf-one h3 small')).toContain('display:block'); });
-  it('hält „Trainingsplatz“ hochkant neben dem Vorrat', () => { expect(css).toMatch(/\.phone\.port \.st-training \.window-title h2\{font-size:min\(/); });
 });

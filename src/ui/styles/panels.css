@@ -81,8 +81,6 @@ button.cell.sel{border-color:var(--moon);border-style:solid;background:color-mix
 .phone :where(.hv) .detail-foot{padding-top:.4rem;gap:.35rem}.phone .shift{padding:.35rem .4rem .25rem}.phone .shift b{font-size:1.2rem}
 .phone .item-lines li{grid-template-columns:3.6rem 1fr auto}.phone .item-lines.base li b{font-size:1.02rem}.phone .item-lines small{display:none}
 
-.phone.port :where(.hv) .detail-empty{height:auto}
-
 /* Knopf mit Zeichen über dem Wort: Zerlegen und Verkaufen sind nie nur ein Bild; den Ertrag nennen das große Blatt und die Rückfrage */
 
 /* ==== Charakter ==== */
@@ -175,17 +173,9 @@ button.cell.sel{border-color:var(--moon);border-style:solid;background:color-mix
 .phone :where(.hv) .specbar button{min-width:0}.phone :where(.hv) .specbar button[aria-checked=true]{flex-shrink:0}.phone.land .sky-bar .points span{display:none}.phone :where(.hv) .specbar button{flex:0 1 auto;width:auto;padding:0 .55rem;gap:.35rem}.phone :where(.hv) .specbar button span{display:inline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:where(.hv) .specbar small{font:700 max(12px,.85rem) var(--text);color:var(--ember)}.phone .sky-bar .points{flex:none;font-size:max(12px,.9rem);gap:.3rem}.phone .sky-bar .points i{width:.5rem;height:.5rem}
 .phone :where(.hv) .skies{display:block;overflow:auto}.phone :where(.hv) .sky{height:100%}.phone :where(.hv) .detail-empty .t-legend{grid-template-columns:repeat(auto-fill,minmax(8.4rem,1fr));gap:.35rem .5rem}.phone :where(.hv) .t-legend .talent{width:1.8rem;height:1.8rem}.phone :where(.hv) .t-legend small{display:none}.phone :where(.hv) .t-legend li{gap:.5rem}
 .phone.land :where(.hv) .page-goals{grid-template-columns:14.5rem minmax(0,1fr)}.phone :where(.hv) .quests{grid-template-columns:repeat(auto-fill,minmax(min(16rem,100%),1fr));gap:0 1rem}.phone :where(.hv) .quest{padding:.5rem 0;gap:.6rem}.phone :where(.hv) .quest h4{font-size:max(12px,.94rem)}.phone :where(.hv) .quest p{font-size:max(12px,.88rem)}.phone :where(.hv) .goal-icon{width:2.4rem;height:2.4rem}.phone :where(.hv) .goal-icon .icon{width:1.6rem;height:1.6rem}.phone :where(.hv) .road li{min-height:2.9rem;flex:none}.phone :where(.hv) .road-mark{width:2rem;height:2rem;font-size:1rem}.phone :where(.hv) .road li+li::before{left:1rem}.phone :where(.hv) .road b{font-size:max(12px,.9rem)}.phone :where(.hv) .cats button{width:auto;flex:1 1 auto;padding:0 .4rem}.phone :where(.hv) .cats button span{display:inline}
-.phone.port :where(.hv) .hero-host{display:flex;flex-direction:column;position:relative}
-.phone.port :where(.hv) .ab-detail{display:none;position:absolute;inset:auto calc(-1*max(.9rem,var(--sr))) 0 calc(-1*max(.9rem,var(--sl)));max-height:62%;padding:.7rem max(.9rem,var(--sr)) .6rem max(.9rem,var(--sl));background:var(--night);border-top:3px double var(--edge-hi);z-index:2}.phone.port :where(.hv) .ab-detail.open{display:flex}
-
-.phone.port :where(.hv) .page-stats{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;display:block}.phone.port :where(.hv) .stat-col{overflow:visible;padding:1rem 0 0}
-.phone.port :where(.hv) .loadout{padding:0 0 .4rem;border-bottom:1px solid var(--edge)}.phone.port :where(.hv) .load-slots{flex-direction:row;justify-content:space-between;gap:0}.phone.port :where(.hv) .load-slot.weapon{border-left:1px solid var(--edge)!important}.phone.port :where(.hv) .ab-list{flex:1;padding:.4rem 0;border:0}.phone.port :where(.hv) .ab-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr))}
-.phone.port :where(.hv) .sky-col{flex:1;min-height:0}.phone.port :where(.hv) .sky-bar{flex-wrap:wrap;gap:0 .5rem}.phone.port :where(.hv) .specbar{flex:1 1 100%;order:2;border-bottom:1px solid var(--edge)}.phone.port :where(.hv) .specbar button{flex:1 1 0}.phone.port :where(.hv) .specbar button .icon{display:none}
-.phone.port :where(.hv) .page-goals .road-col{flex:none;padding:0 0 .6rem}.phone.port :where(.hv) .page-goals .road-col h3,.phone.port :where(.hv) .page-goals .mini-stats{display:none}.phone.port :where(.hv) .road{flex-direction:row;gap:.3rem}.phone.port :where(.hv) .road li{flex:1;flex-direction:column;align-items:center;text-align:center;gap:.3rem}.phone.port :where(.hv) .road b{display:none}.phone.port :where(.hv) .road small{font-size:max(12px,.74rem);line-height:1.1}.phone.port :where(.hv) .road li+li::before{top:1rem;bottom:auto;left:-50%;width:100%;border-left:0;border-top:1.5px dashed var(--edge)}.phone.port :where(.hv) .road .won+li::before{border-top:3px double var(--ember)}.phone.port :where(.hv) .goal-col{flex:1;padding:0;border:0}
 /* ---- Feinheiten schmaler Telefone */
 .phone :where(.hv) .ab-at{top:auto;bottom:-1px}.phone :where(.hv) .placed .ab-text{padding-right:0}:where(.hv) .cats small{line-height:1;margin-top:-.2em}
 .phone :where(.hv) .road li{padding-bottom:.35rem}
-.phone.port :where(.hv) .specbar button{font-size:max(12px,.78rem);padding:0 .3rem}
 /* Große Schrift in schmaler Spalte: Zeichen weichen den Zahlen, der Knopf den beiden Nebentasten */
 
 /* Sehr flach (Adressleiste sichtbar): Die zehn Plätze gehen vor. Zuerst rücken sie zusammen; erst wenn die Schrift dann noch nicht passt, weicht die Namenszeile. Sie steht auch im Charakterfenster. */

@@ -28,7 +28,6 @@ const place = (r: string | null) => (r ? Regions.get(r as 'woods').name : 'In je
 const RUNE = { parcel: 'bag', gather: 'shards', dry: 'potion', swift: 'haste', elites: 'skull', patrol: 'daggers', standing: 'shield', pages: 'scroll' } as const;
 export function boardPanel(ui: Ui, arg?: string): View {
   const { app } = ui, all = () => boardList(app.profile);
-  const round = <T>(l: readonly T[], id: (x: T) => string) => (by: 1 | -1) => { const i = l.findIndex((x) => id(x) === view.picked); view.pick(id(l[(i + by + l.length) % l.length]!)); };
 
   // ---- Hauptleute
   /** Der zwölfte Zettel hängt von Anfang an verdeckt da: Man sieht, dass nach den elf Hauptleuten noch etwas kommt. */
@@ -37,17 +36,17 @@ export function boardPanel(ui: Ui, arg?: string): View {
   const wall = () => ({ cls: 'hunts', list: h('div.hb-list', huntStand(app.profile), h('div.hb-wall.scroll', { 'data-keep': 'hunts' }, all().hunts.filter((x) => x.open).map((x) => h('button.hb-bill', { type: 'button', 'aria-pressed': 'false', 'data-pick': x.def.id, 'data-fk': x.def.id, class: [x.done ? 'done' : '', x.picked ? 'mine' : ''].join(' '), 'aria-label': `${x.def.name}${x.done ? ', besiegt' : ''}${x.picked ? ', angenommen' : ''}`, onclick: () => { ui.click(); view.pick(x.def.id); } },
     h('span.hb-face', { html: posterSvg(x.def.id) }), h('b', x.def.name.split(',')[0]!), x.done ? h('i.hb-seal', { 'aria-hidden': 'true' }, icon('check')) : x.picked ? h('i.hb-pin', { 'aria-hidden': 'true' }) : null)), lastBill())) });
   const hunt = (id: string | null): Sheet | null => {
-    const l = all(); if (id === LAST) return note(l); const cur = l.hunts.find((x) => x.def.id === id); if (!cur) return null; const d = cur.def, next = HUNT.tiers.find((n) => n > l.links), perk = HUNT_PERKS[d.id], step = round([...l.hunts.filter((x) => x.open).map((x) => x.def.id as string), LAST], (x) => x);
-    if (!cur.open) return { key: 'hunt-' + d.id, step, head: sheetHead(h('span.hb-face.big.blank', '?'), 'Hier hängt noch niemand'), brief: h('p', nbsp(app.profile.story.unlockedRegions.includes(d.region) ? `Jorid zeichnet weiter. ${next ? `Bringt Brannoc ${next === l.links + 1 ? 'noch ein Kettenglied' : `noch ${next - l.links} Kettenglieder`}, dann hängen neue Gesichter hier.` : ''}` : 'In dieses Gebiet könnt ihr noch nicht reisen.')) };
-    return { key: 'hunt-' + d.id, step, head: sheetHead(h('span.hb-face.big', { html: posterSvg(d.id) }), d.name, place(d.region), h('small', { class: cur.done ? 'good' : '' }, cur.done ? 'Das Kettenglied ist eingeschmolzen.' : `„${huntText(d.id).name}“`)),
+    const l = all(); if (id === LAST) return note(l); const cur = l.hunts.find((x) => x.def.id === id); if (!cur) return null; const d = cur.def, next = HUNT.tiers.find((n) => n > l.links), perk = HUNT_PERKS[d.id];
+    if (!cur.open) return { key: 'hunt-' + d.id, head: sheetHead(h('span.hb-face.big.blank', '?'), 'Hier hängt noch niemand'), brief: h('p', nbsp(app.profile.story.unlockedRegions.includes(d.region) ? `Jorid zeichnet weiter. ${next ? `Bringt Brannoc ${next === l.links + 1 ? 'noch ein Kettenglied' : `noch ${next - l.links} Kettenglieder`}, dann hängen neue Gesichter hier.` : ''}` : 'In dieses Gebiet könnt ihr noch nicht reisen.')) };
+    return { key: 'hunt-' + d.id, head: sheetHead(h('span.hb-face.big', { html: posterSvg(d.id) }), d.name, place(d.region), h('small', { class: cur.done ? 'good' : '' }, cur.done ? 'Das Kettenglied ist eingeschmolzen.' : `„${huntText(d.id).name}“`)),
       brief: h('section.hb-tip', h('h4', 'Jorids Rat'), h('p', nbsp(d.habit))),
       more: [h('p', nbsp(`„${d.about}“`)), h('section.hb-tip', h('h4', cur.done ? 'Euer Stück aus diesem Glied' : 'Daraus macht Brannoc'), h('p.hb-perk', icon(perk.icon), h('span', h('b', perk.name), ' ', nbsp(perk.text)))), h('section.hb-tip', h('h4', cur.done ? 'Lohn beim nächsten Mal' : 'Lohn'), yields(share(HUNT.link, cur.done)), h('p.dim', nbsp('Dazu eine prächtige Truhe und ein Segen für alle.')))],
       foot: actBar(ui, cur.picked ? { label: 'Jagd absagen', icon: 'close', note: `Geht durch das Portal. Ziel: ${place(d.region)}.`, run: () => ui.act(pickHunt(null)) } : { label: cur.done ? 'Noch einmal jagen' : 'Jagd annehmen', icon: 'mark', note: fellows(app).length > 1 ? 'In der Gruppe gilt die Jagd dessen, der ganz oben in der Liste steht.' : l.hunts.some((x) => x.picked) ? 'Ersetzt die Jagd, die gerade hängt.' : null, run: () => ui.act(pickHunt(d.id)) }) };
   };
   const note = (l: ReturnType<typeof all>): Sheet => {
-    const x = l.last, t = huntText('last_camp'), step = round([...l.hunts.filter((y) => y.open).map((y) => y.def.id as string), LAST], (y) => y), left = CAPTAIN_IDS.length - l.links;
-    if (!x.open) return { key: 'hunt-last', step, head: sheetHead(h('span.hb-face.big.blank', '?'), 'Ein umgedrehter Zettel'), brief: h('p', nbsp(`Den dreht Jorid erst um, wenn alle elf Kettenglieder eingeschmolzen sind. ${left === 1 ? 'Eins fehlt' : `${left} fehlen`} noch.`)) };
-    return { key: 'hunt-last', step, head: sheetHead(h('span.hb-face.big', face('npc_guest_lodge')), t.name, place(pickRegion('last_camp')), x.done ? h('small.good', 'Jorid war dort.') : null), brief: h('section.hb-tip', h('h4', 'Was zu tun ist'), h('p', nbsp('Begleitet Jorid an den Waldrand. Sie geht voraus und bleibt stehen, wenn ihr zu weit zurück seid.'))),
+    const x = l.last, t = huntText('last_camp'), left = CAPTAIN_IDS.length - l.links;
+    if (!x.open) return { key: 'hunt-last', head: sheetHead(h('span.hb-face.big.blank', '?'), 'Ein umgedrehter Zettel'), brief: h('p', nbsp(`Den dreht Jorid erst um, wenn alle elf Kettenglieder eingeschmolzen sind. ${left === 1 ? 'Eins fehlt' : `${left} fehlen`} noch.`)) };
+    return { key: 'hunt-last', head: sheetHead(h('span.hb-face.big', face('npc_guest_lodge')), t.name, place(pickRegion('last_camp')), x.done ? h('small.good', 'Jorid war dort.') : null), brief: h('section.hb-tip', h('h4', 'Was zu tun ist'), h('p', nbsp('Begleitet Jorid an den Waldrand. Sie geht voraus und bleibt stehen, wenn ihr zu weit zurück seid.'))),
       more: [h('p', nbsp(t.why)), h('section.hb-tip', h('h4', x.done ? 'Lohn beim nächsten Mal' : 'Lohn'), yields(x.done ? share(HUNT.link, true) : Object.fromEntries(Object.entries(HUNT.link).map(([k, v]) => [k, v * 2]))))],
       foot: actBar(ui, x.picked ? { label: 'Zettel zurückhängen', icon: 'close', note: `Geht durch das Portal. Ziel: ${place(pickRegion('last_camp'))}.`, run: () => ui.act(pickHunt(null)) } : { label: x.done ? 'Noch einmal hingehen' : 'Zettel abnehmen', icon: 'flag', note: l.hunts.some((y) => y.picked) ? 'Ersetzt die Jagd, die gerade hängt.' : null, run: () => ui.act(pickHunt('last_camp')) }) };
   };
@@ -60,7 +59,7 @@ export function boardPanel(ui: Ui, arg?: string): View {
   };
   const job = (id: string | null): Sheet | null => {
     const l = all(), cur = l.jobs.find((x) => x.def.id === id); if (!cur) return null; const d = cur.def, who = npcById(d.who)!;
-    return { key: 'job-' + d.id, step: round(l.jobs, (x) => x.def.id), head: sheetHead(h('span.rune.big', icon(RUNE[d.rule])), d.title, `${who.name}, ${who.role} · ${place(d.region)}`),
+    return { key: 'job-' + d.id, head: sheetHead(h('span.rune.big', icon(RUNE[d.rule])), d.title, `${who.name}, ${who.role} · ${place(d.region)}`),
       brief: h('section.hb-tip', h('h4', 'Was zu tun ist'), h('p', nbsp(RULE_TEXT[d.rule](d.n)))),
       more: [h('p', nbsp(`„${d.text}“`)), h('section.hb-tip', h('h4', cur.done ? 'Lohn beim nächsten Mal' : 'Lohn'), yields(share(jobPrice(d), cur.done)))],
       foot: actBar(ui, cur.picked ? { label: 'Zurückgeben', icon: 'close', note: d.region ? `Gilt, wenn ihr hierhin reist: ${place(d.region)}.` : 'Gilt auf eurer nächsten Expedition.', run: () => ui.act(pickJob(null)) } : { label: cur.done ? 'Noch einmal machen' : 'Auftrag annehmen', icon: 'scroll', note: fellows(app).length > 1 ? 'Die Regel gilt für alle, den Lohn bekommst du.' : l.jobs.some((x) => x.picked) ? 'Ersetzt den Auftrag, der gerade hängt.' : null, run: () => ui.act(pickJob(d.id)) }) };

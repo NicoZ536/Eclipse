@@ -32,7 +32,7 @@
 .phone .acc-veil{padding:0}
 .window.acc-sheet{width:min(100%,31rem);height:auto;max-height:100%}
 .phone .window.acc-sheet{width:100%;height:100%}
-.acc-sheet .window-title{min-width:0}/* Ein langer Titel bricht um, der Schließen-Knopf bleibt oben rechts. */.phone.port .acc-sheet .window-head:not(:has(.tabs)){flex-wrap:nowrap}.acc-sheet .window-title{flex:0 1 auto}.acc-sheet .window-title h2{white-space:normal}
+.acc-sheet .window-title{min-width:0}/* Ein langer Titel bricht um, der Schließen-Knopf bleibt oben rechts. */.acc-sheet .window-title{flex:0 1 auto}.acc-sheet .window-title h2{white-space:normal}
 .acc-form{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:1.1rem;padding:.2rem}
 .acc-fields{display:flex;flex-direction:column;gap:.9rem;flex:none;overflow:visible}
 .acc-side{display:flex;flex-direction:column;align-items:center;gap:.3rem;flex:none}
@@ -75,12 +75,9 @@
 .phone .acc-veil.tight .window{padding-top:max(.3rem,var(--st));padding-bottom:.3rem}
 .phone .acc-veil.typing .window{padding-bottom:.5rem}
 /* Fährt die Tastatur ein oder aus, blitzt darunter nicht die Seite dahinter auf. */.phone .acc-veil.typing::after{content:'';position:absolute;inset:100% 0 auto;height:100vh;background:var(--night)}
-.phone.port .acc-veil.low :is(.tabs,.acc-plain,.acc-why){display:none}.phone.port .acc-veil.low .acc-fields:has(>.acc-field:nth-child(3)) .acc-hint{display:none}
-/* Hochkant über der Tastatur rücken die Zeilen zusammen: Beide Felder und der Knopf bleiben zu sehen. */
-.phone.port .acc-veil.typing .acc-form{gap:.6rem}.phone.port .acc-veil.typing .acc-fields{gap:.45rem}.phone.port .acc-veil.typing .window-body{padding-top:.2rem}.phone.port .acc-veil.typing .acc-field label{margin-bottom:.1rem}
+/* Über der Tastatur rücken die Zeilen zusammen: Beide Felder und der Knopf bleiben zu sehen. */
 .phone.land .acc-veil.tight .window-body{padding-top:0}
 .phone.land .acc-veil.tight .acc-side{--first:calc(1.63rem + 1px)!important;justify-content:flex-start}
-.phone.port .acc-submit{width:100%}
 
 .window.acc-signin{width:min(100%,36rem)}
 
@@ -101,14 +98,12 @@
 .acc-check input:checked+.acc-tick{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 .acc-check input:focus-visible+.acc-tick{outline:2px solid var(--gold);outline-offset:3px}
 .phone.land .acc-code-body{gap:.55rem}.phone.land .acc-code{padding:.45rem 1.1rem;flex-wrap:nowrap}.phone.land .acc-code b{font-size:1.75rem}.phone.land .acc-keep{padding-top:.45rem}
-.phone.port .acc-code{display:grid;grid-template-columns:auto auto;gap:.6rem 1.4rem}.phone.port .acc-code i{display:none}.phone.port .acc-keep .btn{width:100%!important}
 
 /* ---- Konto löschen */
 .acc-fate{display:grid;grid-template-columns:1.3fr 1fr;gap:.4rem 1.6rem}
 .acc-fate h3{font-size:1.02rem;color:var(--line);margin-bottom:.25rem}
 .acc-fate li{position:relative;padding:.1rem 0 .1rem 1rem;color:var(--mist);line-height:1.3}
 .acc-fate li::before{content:'';position:absolute;left:.1rem;top:.62em;width:.36rem;height:.36rem;border:1px solid var(--edge-hi);transform:rotate(45deg)}
-.phone.port .acc-fate{grid-template-columns:1fr;gap:.9rem}
 .acc-veil.tight .acc-fate{display:none}
 
 /* ---- Entscheidung zwischen zwei Ständen */
@@ -131,8 +126,7 @@
 /* Quer zählt die Höhe: „Später“ rückt neben den Einleitungssatz. */
 .phone.land .acc-choose{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) auto;gap:.35rem 1rem;align-items:center}.phone.land .acc-choose>.acc-lead{grid-area:1/1;text-align:left;font-size:max(12px,.98rem);line-height:1.2}.phone.land .acc-foot{grid-area:1/2;margin:-.3rem 0}.phone.land .acc-foot .btn{padding:0 .8rem}.phone.land .acc-choose>.acc-note{grid-area:2/1/3/3;margin:0!important}
 .phone.land .acc-cards{grid-area:3/1/4/3;align-self:stretch;gap:.8rem}.phone.land .acc-card{padding:.4rem .8rem .5rem;gap:.25rem}.phone.land .acc-card h3{font-size:1.04rem}.phone.land .acc-card header p{margin:0;font-size:max(12px,.95rem);line-height:1.2}.phone.land .acc-sum{padding-top:.2rem;font-size:max(12px,.95rem);line-height:1.2}
-.phone.land .acc-heroes li{min-height:1.7rem}.phone.land .acc-heroes .icon{width:1.45rem;height:1.45rem}
-.phone.port .acc-cards{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(12.6rem,1fr)}/* Reicht die Höhe nicht für beide Karten, rollen sie als Ganzes. */.phone.port .acc-card{gap:.4rem;padding:.7rem .9rem .8rem}.phone.port .acc-card header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 .8rem}.phone.port .acc-card header p{margin:0}.phone.port .acc-cards.one{flex:0 1 auto;grid-auto-rows:minmax(0,auto)}
+.phone.land .acc-heroes li{min-height:1.7rem}.phone.land .acc-heroes .icon{width:1.45rem;height:1.45rem}/* Reicht die Höhe nicht für beide Karten, rollen sie als Ganzes. */
 
 /* ---- Einstellungen, Reiter Konto */
 .acc-away{display:flex;flex-direction:column;align-items:center;gap:.6rem;max-width:30rem;margin:2.2rem auto 0;text-align:center;color:var(--mist);text-wrap:pretty}

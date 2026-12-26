@@ -1,6 +1,6 @@
 /**
  * Das Ende des Nebelmeers als Bilder: die Fischer mit ihren Laternen, jeder Schritt des Gesprächs an Deck und danach die Heimkehr am Alten Steg.
- * VITE_ETAPPEN=6 node e2e/runa.mjs <ordner> [--size 393x852] [--start 1] [--nur deck|steg]
+ * VITE_ETAPPEN=6 node e2e/runa.mjs <ordner> [--size 852x393] [--start 1] [--nur deck|steg]
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';

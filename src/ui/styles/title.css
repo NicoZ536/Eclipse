@@ -17,13 +17,13 @@
 #ui{--t-in:max(2.2rem,calc(max(var(--sl),var(--sr)) + .6rem));--t-w:24rem;--t-top:max(1.4rem,var(--st));
   /* Tafeln (Zugang, Hinweis, neue Fassung): Grund, Rand innen, Spalte des Zeichens, Abstand zum Text */--t-panel:#0b0a10e6;--t-pad:.85rem;--t-ic:1.3rem;--t-gap:.65rem}
 #ui.phone{--t-in:max(1.2rem,calc(max(var(--sl),var(--sr)) + .5rem));--t-top:max(.6rem,var(--st))}
-#ui.phone.land{--t-w:min(18.8rem,43vw)}#ui.phone.port{--t-w:min(22rem,calc(100vw - 2*var(--t-in)));--t-top:max(.9rem,var(--st))}
+#ui.phone.land{--t-w:min(18.8rem,43vw)}
 .layer-screen .screen.title{padding:var(--t-top) var(--t-in) max(1.4rem,var(--sb)) calc(var(--t-in) + min(5vw,5rem))}
-.title-body{display:grid;width:min(100%,var(--t-w));height:100%;gap:1rem 0;grid-template:"access" minmax(min-content,1fr) "mark" auto "menu" auto "tip" minmax(min-content,1fr)/minmax(0,1fr)}
+.title-body{display:grid;width:min(100%,var(--t-w));height:100%;gap:1rem 0;grid-template:"access" minmax(min-content,1fr) "mark" auto "menu" auto "." minmax(min-content,1fr)/minmax(0,1fr)}
 /* Tusche hinter der Schrift; liegt über dem Bild und unter allem Übrigen */
 .title-body::before{content:'';position:absolute;inset:0 auto 0 0;width:47rem;background:linear-gradient(90deg,#0b0a10f2 55%,#0b0a10b8 72%,transparent)}
 .title-body>*{position:relative}
-.title-mark{grid-area:mark;margin-bottom:1.2rem}.menu{grid-area:menu}.title-slot{grid-area:tip;align-self:end;min-width:0}.title-slot:empty{visibility:hidden}
+.title-mark{grid-area:mark;margin-bottom:1.2rem}.menu{grid-area:menu}
 
 /* Wortmarke über die volle Breite des Menüs, darunter die schwarze Sonne auf der Goldlinie; quer am Telefon so breit wie ihr Wort */
 .wordmark{position:relative;font-family:var(--display);text-align:center}
@@ -66,7 +66,6 @@
 .phone.land .title-body::before{width:100%;background:linear-gradient(90deg,#0b0a10d9,#0b0a1070 26%,transparent 42% 56%,#0b0a10e6 68%,#0b0a10f2)}
 .phone.land .has-scene .title-body::before{background:linear-gradient(90deg,#0b0a10eb 22%,#0b0a10b3 34%,transparent 46% 56%,#0b0a10e6 68%,#0b0a10f2)}
 .phone.land .title-mark{margin:0}.phone.land .wordmark{width:max-content;max-width:100%}.phone.land .menu{align-self:center}
-.phone.land .title-tip{--f:max(12px,min(.92rem,1.64vw))}.phone.land .title-slot{max-width:min(24.8rem,44vw)}
 .phone.land .wm-main{font-size:min(4.5rem,8.2vw)}.phone.land .wm-top{font-size:min(1.38rem,2.5vw)}
 .phone.land .menu::before{content:'';position:absolute;z-index:-1;inset:-3rem calc(-1*var(--t-in)) -3rem -1.6rem;background:linear-gradient(90deg,transparent,#0b0a10e6 2.4rem);-webkit-mask:linear-gradient(transparent,#000 3rem calc(100% - 3rem),transparent);mask:linear-gradient(transparent,#000 3rem calc(100% - 3rem),transparent)}
 .phone .menu-entry{min-height:max(44px,3rem);padding-block:.2rem}
@@ -78,29 +77,21 @@
   .phone.land .wm-main{font-size:min(3.7rem,8vw)}.phone.land .wm-top{font-size:min(1.13rem,2.44vw)}.phone.land .menu-entry.main b{font-size:1.2rem}
 }
 /* Safari mit Adressleiste: Die Zierlinie rückt näher, damit der Hinweis darunter Platz hat */
-@media(max-height:350px){.phone.land .wm-rule{height:1.9rem}.phone.land .sun-mark{width:2.1rem;height:2.1rem;margin:-1.05rem 0 0 -1.05rem}
-  .phone.land .title-tip{row-gap:.1rem;padding-block:.2rem;line-height:1.18}}
+@media(max-height:350px){.phone.land .wm-rule{height:1.9rem}.phone.land .sun-mark{width:2.1rem;height:2.1rem;margin:-1.05rem 0 0 -1.05rem}}
 @media(max-height:335px){.phone.land .title-body{row-gap:.2rem}.phone.land .wm-rule{height:1.35rem}.phone.land .sun-mark{width:1.6rem;height:1.6rem;margin:-.8rem 0 0 -.8rem}}
 
-/* ---- Hochkant (Telefon und Tablet): Zugang und Hinweis oben, Wortmarke und Menü unten, die Sonne dazwischen */
+/* ---- Tablet hochkant: Zugang oben, Wortmarke und Menü unten, die Sonne dazwischen */
 .port .title-art{--sx:50%;--sy:29%;--art:56%}
 .port .layer-screen .screen.title{padding-left:var(--t-in)}
-.port .title-body{margin:0 auto;gap:.6rem 0;grid-template:"access" auto "tip" auto "." minmax(0,1fr) "mark" auto "menu" auto/minmax(0,1fr)}
+.port .title-body{margin:0 auto;gap:.6rem 0;grid-template:"access" auto "." minmax(0,1fr) "mark" auto "menu" auto/minmax(0,1fr)}
 /* Die Tusche beginnt über der Wortmarke, gleich wie hoch der Block darunter wird; Sonne und Wanderer bleiben frei */
 .port .title-body::before{display:none}.port .title-mark{z-index:0}
 .port .title-mark::before{content:'';position:absolute;z-index:-1;inset:-4.5rem -50vw -100vh;background:linear-gradient(transparent,#0b0a10d0 3.6rem,var(--void) 6rem)}
-.port .title-tip{--f:max(12px,min(.92rem,4.2vw))}
 .port .title-mark{margin-bottom:.6rem}
 .port .menu-entry.main b{font-size:1.36rem}.port .wm-main{font-size:calc(var(--t-w)/3.95)}.port .wm-top{font-size:calc(var(--t-w)/12.9)}
-/* Niedriges Blatt: Um so viel --k die gewählte Schriftgröße die übliche übertrifft, rückt alles zusammen; so passt auch der Hinweis mit Knopf darüber */
+/* Niedriges Blatt: Um so viel --k die gewählte Schriftgröße die übliche übertrifft, rückt alles zusammen */
 @media(max-height:700px){.port .title-body{--k:max(0px,1rem - 3.75vw);row-gap:calc(.6rem - var(--k))}
   .port .title-mark{margin-bottom:calc(.6rem - 2*var(--k))}.port .wm-main{font-size:calc(var(--t-w)/3.95 - 3*var(--k))}.port .wm-rule{height:calc(2.6rem - 4*var(--k))}.port .sun-mark{width:calc(2.6rem - 4*var(--k));height:calc(2.6rem - 4*var(--k));margin:calc(2*var(--k) - 1.3rem) 0 0 calc(2*var(--k) - 1.3rem)}
   .port .menu-entry{min-height:max(44px,3rem - var(--k));padding-block:calc(.2rem - var(--k)/2)}.port .menu-minor{margin-top:calc(.6rem - 2*var(--k))}.port .menu-minor .menu-entry{min-height:max(48px,3.2rem - 3*var(--k))}}
 /* Hohes Blatt: Unter dem Bild ist Platz, die Einträge stehen lockerer */
 @media(min-height:780px){.port .menu>.menu-entry{min-height:max(44px,3.35rem)}}
-
-/* ---- Einmaliger Hinweis: höchstens drei Zeilen, darunter gegebenenfalls ein Knopf neben dem Schließen */
-.title-tip{--f:max(12px,.92rem);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 var(--t-gap);min-height:calc(44px + 2px);padding:.3rem 0 .3rem var(--t-pad);background:var(--t-panel);border:1px solid var(--edge);color:var(--mist);font-size:var(--f);line-height:1.25;animation:fade-in .3s both}
-.title-tip>.icon{width:var(--t-ic);height:var(--t-ic);color:var(--edge-hi)}.title-tip p{text-wrap:pretty}.title-tip p>span{display:block}
-.title-tip .icon-btn{margin-block:-.3rem}
-.title-tip .icon-btn{width:44px;height:44px}

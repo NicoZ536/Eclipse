@@ -115,7 +115,7 @@
 .phone .soc-card{padding:.4rem .4rem .4rem .6rem}
 #ui:not(.in-game) .soc-notices{top:calc(var(--st) + 1rem)}#ui.busy .soc-notices{top:calc(var(--st) + 3.6rem)}
 /* Meldungen und Titel weichen den Karten */
-.phone.noted .hud :is(.titles,.hint){opacity:0!important}.phone.port.noted .hud .feed{opacity:0}
+.phone.noted .hud :is(.titles,.hint){opacity:0!important}
 
 /* ---- Schnellchat: Rad (Maus, Gamepad) */
 .layer-quick{z-index:6}.layer-quick>*{pointer-events:none}
@@ -149,10 +149,8 @@
 /* Taste zum Ansprechen */
 .soc-near{position:absolute;left:50%;bottom:9.5rem;transform:translateX(-50%);display:none!important;align-items:center;gap:.6rem;min-height:48px;max-width:min(17rem,70vw);padding:.3rem 1.2rem!important;pointer-events:auto;color:var(--moon);background:var(--night);border:1px solid var(--partner)!important;box-shadow:inset 0 0 0 2px var(--void)}
 .soc-near.on{display:flex!important}.soc-near .icon{width:1.5rem;height:1.5rem;flex:none;color:var(--partner)}.soc-near span:not(.icon){font:500 1.05rem/1.15 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* hochkant in der Lücke unter dem Helden; steht dort das Schild zum Aufheben, eine Zeile höher */
 .phone .soc-near{bottom:calc(var(--touch-h,340px) - 56px)}.phone.land .soc-near{bottom:max(1rem,var(--sb))}
-/* Telefon mit Tastatur oder Gamepad: Unten in der Mitte liegt die Kampfleiste, also darüber */ .phone.land:not(.touch) .hud .soc-near{bottom:9.5rem}
-.phone.port .hud.pilled .soc-near{bottom:calc(var(--touch-h,340px) + .6rem)}.phone.land .hud.pilled .soc-near{bottom:calc(max(1rem,var(--sb)) + 4rem)}.stripped .soc-near{visibility:hidden}
+/* Telefon mit Tastatur oder Gamepad: Unten in der Mitte liegt die Kampfleiste, also darüber */ .phone.land:not(.touch) .hud .soc-near{bottom:9.5rem}.phone.land .hud.pilled .soc-near{bottom:calc(max(1rem,var(--sb)) + 4rem)}.stripped .soc-near{visibility:hidden}
 /* Der Hinweis unten in der Mitte rückt über diese Taste */ #ui.phone.touch.land .meeting .hint{bottom:calc(max(1rem,var(--sb)) + 48px + .7rem)}#ui.phone.touch.land .pilled.meeting .hint{bottom:calc(max(1rem,var(--sb)) + 48px + 4.7rem)}
 /* Sprechtaste */
 .soc-key{position:absolute;display:none!important;place-items:center;width:52px;height:52px;border-radius:50%;pointer-events:auto;color:var(--moon);background:color-mix(in srgb,var(--void) 62%,transparent);box-shadow:inset 0 0 0 1.5px var(--line),inset 0 0 0 3.5px color-mix(in srgb,var(--void) 80%,transparent)}
@@ -164,6 +162,6 @@
 .soc-lines{position:absolute;left:var(--left,1.5rem);bottom:20.6rem;display:grid;gap:.18rem;justify-items:start;max-width:min(24rem,34vw)}
 .soc-heard{padding:.15rem .65rem .2rem;font-size:max(13.5px,1rem);line-height:1.25;color:var(--moon);background:linear-gradient(90deg,#0b0a10d9 70%,transparent);border-left:2px solid var(--c);overflow-wrap:anywhere;animation:soc-in .18s ease-out;transition:opacity .5s}.soc-heard.out{opacity:0}
 .soc-heard b{color:var(--c);font-weight:700}.soc-heard .icon{width:1em;height:1em;margin-right:.35em;vertical-align:-.12em;color:var(--c)}
-.phone .soc-lines{max-width:min(15rem,60vw);bottom:calc(var(--touch-h,340px) + 3.7rem)}/* hochkant unter den Füßen des Helden, neben der eigenen Taste */.phone.port .soc-lines{left:calc(max(.6rem,var(--sl)) + 60px);bottom:calc(var(--touch-h,340px) - 58px);max-width:calc(100vw - 76px)}.phone.port .hud.pilled .soc-lines{bottom:calc(var(--touch-h,340px) + .4rem)}/* quer unten in der Mitte zwischen den Daumen, über Hinweis und Aktionsschild */.phone.touch.land .soc-lines{left:calc(var(--sl) + var(--stick-w,150px) + 1rem);right:calc(var(--touch-w,280px) + .4rem);bottom:calc(var(--sb)*.6 + 10px);max-width:none;transition:bottom .18s,opacity .2s}.phone.touch.land .hinted .soc-lines{bottom:calc(var(--sb)*.6 + 58px)}.phone.touch.land .pilled .soc-lines{bottom:calc(var(--sb)*.6 + 68px)}.phone.touch.land .pilled.hinted .soc-lines{bottom:calc(var(--sb)*.6 + 116px)}.phone.touch.land.mirrored .soc-lines{left:calc(var(--touch-w,280px) + .4rem);right:calc(var(--sr) + var(--stick-w,150px) + 1rem)}
+.phone .soc-lines{max-width:min(15rem,60vw);bottom:calc(var(--touch-h,340px) + 3.7rem)}/* quer unten in der Mitte zwischen den Daumen, über Hinweis und Aktionsschild */.phone.touch.land .soc-lines{left:calc(var(--sl) + var(--stick-w,150px) + 1rem);right:calc(var(--touch-w,280px) + .4rem);bottom:calc(var(--sb)*.6 + 10px);max-width:none;transition:bottom .18s,opacity .2s}.phone.touch.land .hinted .soc-lines{bottom:calc(var(--sb)*.6 + 58px)}.phone.touch.land .pilled .soc-lines{bottom:calc(var(--sb)*.6 + 68px)}.phone.touch.land .pilled.hinted .soc-lines{bottom:calc(var(--sb)*.6 + 116px)}.phone.touch.land.mirrored .soc-lines{left:calc(var(--touch-w,280px) + .4rem);right:calc(var(--sr) + var(--stick-w,150px) + 1rem)}
 .phone .soc-heard{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding-block:0;margin-block:.1rem}.phone .soc-heard:last-child{-webkit-line-clamp:3}
 .stripped .soc-lines{visibility:hidden}

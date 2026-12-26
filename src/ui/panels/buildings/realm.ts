@@ -23,17 +23,6 @@ const WIDE_CORE: Core = {
   trees: [[78, 214, 24], [96, 292, 22], [300, 326, 20], [318, 336, 26], [334, 322, 18], [64, 380, 20], [86, 366, 22], [322, 118, 22], [340, 126, 26], [126, 128, 22], [146, 118, 28], [168, 122, 20], [268, 104, 24], [288, 110, 20]],
   compass: [56, 566], ship: [646, 602], river: [[388, 192], [400, 236], [380, 270], [394, 306]], isles: [[752, 60, 20], [786, 40, 11], [24, 150, 13], [522, 598, 15]], sun: [900, 522, 52],
 };
-/** Hochkant: der Weg steigt von der Letzten Glut unten bis zur Zitadelle oben */
-const TALL_CORE: Core = {
-  w: 600, h: 900,
-  coast: [[40, 812], [28, 700], [48, 590], [22, 470], [40, 360], [30, 262], [92, 208], [206, 190], [262, 132], [318, 62], [430, 34], [540, 58], [574, 170], [556, 300], [582, 430], [560, 560], [580, 690], [552, 800], [440, 840], [340, 822], [250, 866], [120, 862]],
-  places: { hub: { x: 142, y: 790, k: 0.98 }, woods: { x: 420, y: 742, k: 1 }, valtheris: { x: 170, y: 602, k: 1 }, sanctum: { x: 432, y: 482, k: 0.96 }, ashlands: { x: 172, y: 372, k: 0.98 }, citadel: { x: 418, y: 232, k: 1.02 } },
-  via: { woods: [[238, 806], [290, 756]], valtheris: [[318, 772], [296, 660]], sanctum: [[300, 632], [286, 530]], ashlands: [[330, 540], [300, 420]], citadel: [[306, 402], [274, 296]] },
-  lands: { woods: [424, 708, 142, 112], valtheris: [164, 566, 136, 104], sanctum: [438, 450, 134, 108], ashlands: [160, 330, 134, 110], citadel: [424, 184, 132, 122] },
-  hills: [[70, 706, 30], [98, 716, 38], [524, 576, 28], [548, 584, 22], [284, 214, 30], [312, 222, 24], [66, 452, 24]],
-  trees: [[322, 616, 22], [340, 624, 27], [548, 742, 24], [532, 752, 20], [300, 700, 20], [536, 632, 24], [518, 624, 19], [66, 762, 20], [226, 700, 18]],
-  compass: [544, 866], ship: [212, 74], river: [], isles: [[566, 24, 12], [22, 884, 13], [380, 874, 12], [34, 196, 10]], sun: [112, 92, 58],
-};
 /**
  * Neues Land am Rand für ein Nebengebiet. Alle Ortsangaben stehen im Maß des Kernblatts und dürfen darüber hinausragen; damit hängt kein Nebengebiet davon ab, welche anderen eingeschaltet sind.
  * `pad` = so viel Rand braucht es (links, oben, rechts, unten), `cut` = Küstenpunkte des Kerns, zwischen denen das Kap entsteht, `trim` = so viele Punkte des Kaps davor fallen dafür weg.
@@ -72,15 +61,6 @@ export const WIDE = sheet(WIDE_CORE, [
   ['skychain', { on: CHAIN_READY, pad: [0, 0, 150, 0], cut: [11, 12], cape: [[1002, 62], [1086, 66], [1126, 140], [1108, 238], [1034, 270]], at: { x: 1040, y: 222, k: 0.82 }, via: [[938, 238]], land: [1040, 188, 92, 92], hills: [[1078, 258, 22]] }],
   /* eigenes Wasser vor der Küste, die Küste bleibt */ ['mistsea', { on: SEA_READY, pad: [236, 0, 0, 0], at: { x: -98, y: 270, k: 0.9 }, via: [[36, 452], [10, 330]], isles: [[-196, 90, 11], [-150, 62, 15], [-206, 330, 12]], compass: [-170, 170] }],
   ['morningland', { on: MORNING_READY, pad: [0, 0, 224, 0], cut: [12, 13], cape: [[1012, 318], [1096, 298], [1172, 336], [1198, 430], [1166, 520], [1080, 548], [992, 500]], at: { x: 1096, y: 474, k: 0.88 }, via: [[936, 306], [996, 396]], land: [1098, 444, 98, 98], hills: [[1044, 350, 22], [1064, 360, 28]], trees: [[1166, 370, 20], [1178, 382, 24]], isles: [[1170, 590, 14], [1140, 606, 9]] }],
-]);
-/** Hochkant: Frostkrone und Kette im Norden, die Wüste im Süden */
-export const TALL = sheet(TALL_CORE, [
-  ['frostcrown', { on: FROST_READY, pad: [0, 130, 0, 0], cut: [9, 11], cape: [[212, 70], [206, -34], [262, -92], /* darüber das Land im Morgen */ ...(MORNING_READY ? [[210, -140], [142, -196], [130, -296], [212, -360], [330, -356], [402, -292], [392, -190]] as Pt[] : []), [380, -102], [470, -70], [540, 2]], at: { x: 338, y: 30, k: 0.84 }, via: [[540, 170], [506, 66]], land: [340, 0, 122, 88], hills: [[236, 46, 26], [254, 56, 32]], trees: [[452, -8, 20], [466, 2, 24]], ship: [84, -46] }],
-  ['undercity', { on: UNDERCITY_READY, pad: [0, 0, 0, 0], room: { from: 660, by: 124 }, at: { x: 158, y: 755, k: 0.62 }, via: [[76, 634], [70, 708]], land: [158, 732, 96, 50] }],
-  ['lightsands', { on: LIGHT_READY, pad: [0, 0, 0, 170], cut: [18, 20], cape: [[548, 860], [530, 980], [420, 1026], [300, 1010], [246, 930]], at: { x: 400, y: 974, k: 0.86 }, via: [[190, 870], [276, 960]], land: [402, 934, 122, 84], compass: [84, 980] }],
-  ['skychain', { on: CHAIN_READY, pad: [0, 260, 0, 0], cut: [11, 12], trim: 1, cape: [[424, -70], [418, -172], [470, -230], [556, -224], [588, -130], [580, 0]], at: { x: 500, y: -88, k: 0.78 }, via: [[566, 140], [574, 0]], land: [502, -118, 88, 92] }],
-  ['mistsea', { on: SEA_READY, pad: [0, 0, 0, 228], at: { x: 150, y: 1040, k: 0.95 }, via: [[96, 870], [110, 950]], isles: [[50, 1088, 13], [274, 1090, 10], [560, 1066, 12]], compass: [540, 1078] }],
-  ['morningland', { on: MORNING_READY, pad: [0, 384, 0, 0], at: { x: 268, y: -212, k: 0.84 }, via: [[278, 186], [232, 60], [236, -84]], land: [268, -244, 108, 88], trees: [[166, -292, 18], [176, -282, 22]], isles: [[70, -210, 14], [96, -240, 9]] }],
 ]);
 /** gealtertes Land im nächtlichen Meer; die Fläche hinter der Karte nimmt dieselbe Farbe an (`.rm-view`) */
 export const LAND = '#c4b48b', SEA = '#2b4050';

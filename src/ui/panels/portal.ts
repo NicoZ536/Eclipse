@@ -20,7 +20,7 @@ import { runOffer } from '../social/logic';
 import { runButton } from '../social/parts';
 import { placeText } from '../social/words';
 import { fellowRow, fellows, travelText } from './buildings/partner';
-import { BRANCH, PLACES, realmSvg, SHARDS, TALL, trailSvg, WIDE, type RealmLayout } from './buildings/realm';
+import { BRANCH, PLACES, realmSvg, SHARDS, trailSvg, WIDE, type RealmLayout } from './buildings/realm';
 import { difficultyNotes, judge, startRegion, twoLines } from './buildings/travel';
 import { doorChapter, doorList, doorPages, doorText, type DoorPage } from './chapters/doors';
 import { chosen, huntList, leadCard, milestones, openChapter, perkCard, questList, stageDots, stageLine } from './chapters/quests';
@@ -60,7 +60,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
       h('span.rm-tag', mark ? h('em', mark) : null, h('b.rm-name', twoLines(d.name).map((t, i) => [i ? h('br') : null, t])), h('small', open ? [won ? icon('crown') : null, `Level ${level}`] : [icon('lock'), 'Verschlossen'])));
   };
   const map = (): Child => {
-    const open = GOALS.filter(isOpen), n = SHARDS.filter((r) => beatenOn(r)).length, [sx, sy, sr] = (sheet = ui.phone && ui.portrait ? TALL : WIDE).sun, home = sheet.places.hub; march();
+    const open = GOALS.filter(isOpen), n = SHARDS.filter((r) => beatenOn(r)).length, [sx, sy, sr] = sheet.sun, home = sheet.places.hub; march();
     return h('div.rm-view', { 'data-keep': 'map' }, h('div.rm-map', { style: `--w:${sheet.w};--h:${sheet.h}` }, plateImg(`realm-${sheet.w}-${places.length}-${open.join()}`, () => realmSvg(sheet, open, places), 'rm-plate'), trail,
       h('span.rm-home', { style: `left:${((home.x / sheet.w) * 100).toFixed(2)}%;top:${((home.y / sheet.h) * 100).toFixed(2)}%` }, Regions.get('hub').name),
       h('span.rm-shards', { style: `left:${((sx / sheet.w) * 100).toFixed(2)}%;top:${(((sy + sr) / sheet.h) * 100).toFixed(2)}%` }, h('b', `${n} von ${SHARDS.length}`), ' Splittern'), GOALS.map(spot)));
@@ -86,17 +86,16 @@ export function portalPanel(ui: Ui, arg?: string): View {
   /** Blatt neben Gunnars Buch: die Aufträge des Kapitels oder, was zu einer Tür zu sagen ist */
   const doorSheet = (id: string | null): Sheet | null => {
     const v = doorChapter(app.profile), l = doorPages(app.profile), at = l.findIndex((d) => d.id === id), d = l[at]; if (!v || !d) return null;
-    const turn = (by: 1 | -1) => openDoor(l[(at + by + l.length) % l.length]!), own = app.character!.level, wait = !v.step?.due && d.state !== 'open' && d.state !== 'hidden' && !v.done;
-    if (d.state === 'open' || d.state === 'hidden' || (v.step?.due && d.state === 'later') || v.done) return { key: 'door-' + d.id, step: turn, head: sheetHead(null, d.name, d.where), brief: [doorText(d)], foot: v.offers.length ? h('footer.rm-foot', btn(ui, 'Zu den Aufträgen', () => openDoor(l.find((x) => x.state === 'choice') ?? l.find((x) => x.state === 'later') ?? d), { icon: 'map', fk: 'to-quests', sound: false })) : null };
-    return { key: 'doors-' + v.stage, step: turn, head: sheetHead(null, 'Vereiste Türen', stageLine(v), stageDots(v)), brief: [wait ? leadCard(v) : null, questList(v, own, doorQuest, (q) => { ui.audio.ui('ui_map_slip'); doorQuest = q; aim(); const t = l.find((x) => x.quest === q); view.pick(t?.id ?? d.id); })], more: [doorText(d)], foot: foot() };
+    const own = app.character!.level, wait = !v.step?.due && d.state !== 'open' && d.state !== 'hidden' && !v.done;
+    if (d.state === 'open' || d.state === 'hidden' || (v.step?.due && d.state === 'later') || v.done) return { key: 'door-' + d.id, head: sheetHead(null, d.name, d.where), brief: [doorText(d)], foot: v.offers.length ? h('footer.rm-foot', btn(ui, 'Zu den Aufträgen', () => openDoor(l.find((x) => x.state === 'choice') ?? l.find((x) => x.state === 'later') ?? d), { icon: 'map', fk: 'to-quests', sound: false })) : null };
+    return { key: 'doors-' + v.stage, head: sheetHead(null, 'Vereiste Türen', stageLine(v), stageDots(v)), brief: [wait ? leadCard(v) : null, questList(v, own, doorQuest, (q) => { ui.audio.ui('ui_map_slip'); doorQuest = q; aim(); const t = l.find((x) => x.quest === q); view.pick(t?.id ?? d.id); })], more: [doorText(d)], foot: foot() };
   };
   const openDoor = (d: DoorPage) => { ui.audio.ui('ui_map_slip'); if (d.state === 'choice') doorQuest = d.quest; view.pick(d.id); aim(); };
   /** Die Tür, die zum gewählten Auftrag gehört, sonst die erste wählbare oder noch vereiste */
   const firstDoor = (): string | null => { const l = doorPages(app.profile); return (l.find((d) => d.quest === doorQuest) ?? l.find((d) => d.state === 'choice') ?? l.find((d) => d.state === 'later') ?? l[0])?.id ?? null; };
-  const step = (r: Goal) => (by: 1 | -1) => choose(GOALS[(GOALS.indexOf(r) + by + GOALS.length) % GOALS.length]!);
   const shut = (r: Goal): Sheet => {
     const d = Regions.get(r), wait = waitingHere(app.profile)?.id === r;
-    return { key: 'shut-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('p.rm-lock', icon('lock'), entryHint(app.profile, r, 'wanderer')), h('p', wait ? 'Der Boss davor ist besiegt. Reesa öffnet dir das Portal, sobald du stark genug bist.' : BRANCH[r] ? d.rumor ?? d.desc : r === 'citadel' ? 'Mit vier Splittern der Sonne öffnet sich das Tor.' : 'Sein Splitter öffnet dir den Weg hierher.')], more: [h('ul.rm-facts', fact('empower', 'Empfohlen', h('b', `Level ${d.level}`)), fact(REGION_RESOURCE[r], 'Rohstoff', h('b', RESOURCE_NAME[REGION_RESOURCE[r]]), 'res-' + REGION_RESOURCE[r])), bossCard(r)], foot: h('footer.rm-foot', btn(ui, 'Zum offenen Gebiet', () => choose(ahead), { icon: 'map', fk: 'ahead', sound: false })) };
+    return { key: 'shut-' + r, head: sheetHead(null, d.name, d.subtitle), brief: [h('p.rm-lock', icon('lock'), entryHint(app.profile, r, 'wanderer')), h('p', wait ? 'Der Boss davor ist besiegt. Reesa öffnet dir das Portal, sobald du stark genug bist.' : BRANCH[r] ? d.rumor ?? d.desc : r === 'citadel' ? 'Mit vier Splittern der Sonne öffnet sich das Tor.' : 'Sein Splitter öffnet dir den Weg hierher.')], more: [h('ul.rm-facts', fact('empower', 'Empfohlen', h('b', `Level ${d.level}`)), fact(REGION_RESOURCE[r], 'Rohstoff', h('b', RESOURCE_NAME[REGION_RESOURCE[r]]), 'res-' + REGION_RESOURCE[r])), bossCard(r)], foot: h('footer.rm-foot', btn(ui, 'Zum offenen Gebiet', () => choose(ahead), { icon: 'map', fk: 'ahead', sound: false })) };
   };
   const foot = (): Child => {
     const c = app.character!, group = fellows(app), why = canEnter(app.profile, where(), grade()) ? null : entryHint(app.profile, where(), grade()), offer = runOffer(app.social.party), gone = offer.kind === 'join' || offer.kind === 'waits' ? app.social.party?.run : null, n = c.inventory.length;
@@ -114,15 +113,15 @@ export function portalPanel(ui: Ui, arg?: string): View {
   const land = (r: Goal): Sheet => {
     const hunt = huntSpec(app.profile, r), roam = roams.has(r); if (!hunt) return tour(r); const cards = huntList(hunt, app.character!.level, roam, (on) => { ui.audio.ui('ui_map_slip'); if (on) roams.add(r); else roams.delete(r); aim(); view.pick(r); });
     if (roam) { const s = tour(r); return { ...s, key: `roam-${s.key}`, brief: [cards, s.brief] }; }
-    const d = Regions.get(r); return { key: 'hunt-' + r, step: step(r), head: sheetHead(null, d.name, hunt.foe ? 'Hier versteckt sich ein Hauptmann' : 'Jorid kommt diesmal mit'), brief: [cards, fromBoard(r)], more: [DIFFICULTY_IDS.some((g) => g !== 'wanderer' && canEnter(app.profile, r, g)) ? grades(r) : null], foot: foot() };
+    const d = Regions.get(r); return { key: 'hunt-' + r, head: sheetHead(null, d.name, hunt.foe ? 'Hier versteckt sich ein Hauptmann' : 'Jorid kommt diesmal mit'), brief: [cards, fromBoard(r)], more: [DIFFICULTY_IDS.some((g) => g !== 'wanderer' && canEnter(app.profile, r, g)) ? grades(r) : null], foot: foot() };
   };
   const tour = (r: Goal): Sheet => {
     const p = app.profile, own = app.character!.level, d = Regions.get(r), v = chapter(), about = [perkCard(p, r), bossCard(r), h('p', d.desc), foes(r)];
     /** Solange nur Wanderer offen ist, gibt es im Kapitel nichts zu wählen */ const choice = !v || DIFFICULTY_IDS.some((g) => g !== 'wanderer' && canEnter(p, r, g)) ? grades(r) : null;
-    if (v) return { key: 'quest-' + r, step: step(r), head: sheetHead(null, d.name, stageLine(v), stageDots(v)), brief: [fromBoard(r), leadCard(v), questList(v, own, wanted[r], (id) => { ui.audio.ui('ui_map_slip'); wanted[r] = id; aim(); view.pick(r); })], more: [choice, about], foot: foot() };
-    if (r === 'skychain') { const a = ascent(), free = a === 'free'; if (!free) diff = 'wanderer'; const j = judge(own, d.level + DIFFICULTY[diff].level); return { key: `chain-${a}`, step: step(r), head: sheetHead(null, d.name, `Empfohlen: Level ${d.level + DIFFICULTY[diff].level}, ${j.text}`), brief: [ascentCards(p, a, Date.now(), (x) => { ui.audio.ui('ui_map_slip'); wanted.skychain = x; if (x !== 'free') diff = 'wanderer'; aim(); view.pick(r); }, climbOpen(p)), free ? grades(r) : null], more: [free ? null : ladderBox(ui, dayOf(Date.now())), h('p', d.desc), smithCards(p), foes(r)], foot: foot() }; }
+    if (v) return { key: 'quest-' + r, head: sheetHead(null, d.name, stageLine(v), stageDots(v)), brief: [fromBoard(r), leadCard(v), questList(v, own, wanted[r], (id) => { ui.audio.ui('ui_map_slip'); wanted[r] = id; aim(); view.pick(r); })], more: [choice, about], foot: foot() };
+    if (r === 'skychain') { const a = ascent(), free = a === 'free'; if (!free) diff = 'wanderer'; const j = judge(own, d.level + DIFFICULTY[diff].level); return { key: `chain-${a}`, head: sheetHead(null, d.name, `Empfohlen: Level ${d.level + DIFFICULTY[diff].level}, ${j.text}`), brief: [ascentCards(p, a, Date.now(), (x) => { ui.audio.ui('ui_map_slip'); wanted.skychain = x; if (x !== 'free') diff = 'wanderer'; aim(); view.pick(r); }, climbOpen(p)), free ? grades(r) : null], more: [free ? null : ladderBox(ui, dayOf(Date.now())), h('p', d.desc), smithCards(p), foes(r)], foot: foot() }; }
     const least = d.level + DIFFICULTY[diff].level, /* am Morgen wachsen die Gegner mit */ level = early(r) ? Math.max(least, own - MORNING.below) : least, j = judge(own, level), res = REGION_RESOURCE[r];
-    return { key: 'land-' + r, step: step(r), head: sheetHead(null, d.name, d.subtitle), brief: [h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, j.text)), fact(res, 'Rohstoff', h('b', RESOURCE_NAME[res]), 'res-' + res)), fromBoard(r), iceDoors(r), daytime(r), choice], more: about, foot: foot() };
+    return { key: 'land-' + r, head: sheetHead(null, d.name, d.subtitle), brief: [h('ul.rm-facts', fact('empower', `Empfohlen: Level ${level}`, h('b', { class: 'j-' + j.tone }, j.text)), fact(res, 'Rohstoff', h('b', RESOURCE_NAME[res]), 'res-' + res)), fromBoard(r), iceDoors(r), daytime(r), choice], more: about, foot: foot() };
   };
 
   const doors = doorChapter(app.profile), view: StageView = stationView(ui, 'portal', [{ id: 'map', label: 'Reisen', icon: 'map', eager: true, hint: 'Wähle auf der Karte ein Gebiet. „Aufbrechen“ bringt dich hin.', first: () => region, draw: () => ({ list: map() }), sheet: (id) => (!id ? null : isOpen(region) ? land(region) : shut(region)) }, ...(doors ? [{ id: 'doors', label: 'Vereiste Türen', short: 'Türen', icon: 'ice', eager: true, first: firstDoor, draw: () => ({ list: doorList(doorPages(app.profile), openDoor) }), sheet: doorSheet }] : [])], { start: arg ?? (doors && !doors.done && !called ? 'doors' : undefined), back: () => plateImg('gate', gateBack, 'gate') });

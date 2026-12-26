@@ -1,8 +1,8 @@
-/** Entwicklerwerkzeug: spielt den Film über die Adresse wirklich ab, misst Bildschritte und Ton, macht Bilder. node e2e/filmlauf.mjs <ordner> [--film laterne] [--size 393x852] [--skip 5] [--shots 5,10] [--q low] */
+/** Entwicklerwerkzeug: spielt den Film über die Adresse wirklich ab, misst Bildschritte und Ton, macht Bilder. node e2e/filmlauf.mjs <ordner> [--film laterne] [--size 852x393] [--skip 5] [--shots 5,10] [--q low] */
 import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
-const [width, height] = opt('size', '393x852').split('x').map(Number), shots = opt('shots', '').split(',').filter(Boolean).map(Number), film = opt('film', 'kette');
+const [width, height] = opt('size', '852x393').split('x').map(Number), shots = opt('shots', '').split(',').filter(Boolean).map(Number), film = opt('film', 'kette');
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width, height } }); page.setDefaultTimeout(200000); page.on('pageerror', (e) => console.log('Fehler:', e.message.slice(0, 400))); page.on('console', (m) => { if (/Film|Fehler|fehlt/i.test(m.text()) || m.type() === 'error') console.log(m.type(), m.text().slice(0, 400)); });

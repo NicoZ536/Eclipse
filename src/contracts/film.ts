@@ -28,7 +28,7 @@ export interface FilmApi {
 export interface FilmTone {
   /** Lädt und dekodiert vor */ prepare(id: FilmId): void; readonly ready: boolean;
   /** Die Stimme ist zu hören: Ton frei und jede Aufnahme geladen. Fehlt die Angabe, entscheidet `time()`. */ readonly audible?: boolean;
-  start(t?: number): void; /** hörbare Filmzeit in s; null = kein Ton, die Bilduhr läuft allein */ time(): number | null; /** an anderer Stelle neu ansetzen */ seek(t: number): void; stop(fade?: number): void;
+  start(t?: number): void; /** hörbare Filmzeit in s; null = kein Ton, die Bilduhr läuft allein */ time(): number | null; /** an anderer Stelle neu ansetzen */ seek(t: number): void; /** null hält an, eine Zeit setzt dort fort */ hold?(t: number | null): void; stop(fade?: number): void;
 }
 /** Platzhalter für Tests und Werkzeuge: jeder Film ist sofort zu Ende */
 export const idleFilm = (): FilmApi => ({ playing: null, prepare() {}, async play(_id, _cast, how) { await how?.next?.catch(() => {}); how?.handover?.(); return 'done'; }, stop() {} });

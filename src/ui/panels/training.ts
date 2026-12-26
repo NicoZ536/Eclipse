@@ -30,8 +30,8 @@ export function trainingPanel(ui: Ui, arg?: string): View {
       h('span.yard-body', portrait(c.id) ?? engraved(c.id)), h('span.yard-plate', h('b', c.name), h('small', c.role), own === c.id ? h('small.with', icon('check'), 'Dabei') : null))))] };
   };
   const mate = (id: string | null): Sheet | null => {
-    const c = Companions.all().find((x) => x.id === id); if (!c) return null; const own = app.settings.companion === c.id, kit = c.abilities.map((x) => Abilities.find(x)).filter((a) => !!a), ids = Companions.all().map((x) => x.id as string);
-    return { key: 'mate-' + c.id, step: (by) => view.pick(ids[(ids.indexOf(c.id) + by + ids.length) % ids.length]!), head: h('div.yard-intro', { style: `--c:${tintOf(c)}` }, h('span.yard-face', { style: `--fx:-${(FACE[c.id] ?? [50, 14])[0]}%;--fy:-${(FACE[c.id] ?? [50, 14])[1]}%` }, portrait(c.id) ?? engraved(c.id)), h('div', h('h3', c.name), h('p', c.role))), brief: h('p.lib-text', nbsp(c.desc)),
+    const c = Companions.all().find((x) => x.id === id); if (!c) return null; const own = app.settings.companion === c.id, kit = c.abilities.map((x) => Abilities.find(x)).filter((a) => !!a);
+    return { key: 'mate-' + c.id, head: h('div.yard-intro', { style: `--c:${tintOf(c)}` }, h('span.yard-face', { style: `--fx:-${(FACE[c.id] ?? [50, 14])[0]}%;--fy:-${(FACE[c.id] ?? [50, 14])[1]}%` }, portrait(c.id) ?? engraved(c.id)), h('div', h('h3', c.name), h('p', c.role))), brief: h('p.lib-text', nbsp(c.desc)),
       more: kit.length ? h('div', h('h4', 'Fähigkeiten'), h('ul.yard-kit', kit.map((a) => h('li', { style: `--e:${ELEMENT_COLOR[a.element]}` }, h('span.rune', engraved(a.icon || a.id, a.element)), h('span', h('b', a.name), a.desc ? h('small', nbsp(a.desc)) : null))))) : null,
       foot: actBar(ui, { label: own ? 'Begleitet dich' : 'Mitnehmen', icon: own ? 'check' : 'duo', settled: own, note: own ? 'Ist schon mit dir unterwegs.' : fellows(app).length ? restText : 'Kommt in der Zuflucht sofort zu dir.', run: () => { ui.audio.ui('ui_join'); ui.keepOpen(() => app.setCompanion(c.id)); ui.toast(`${c.name} begleitet dich.`, 'good'); } }) };
   };

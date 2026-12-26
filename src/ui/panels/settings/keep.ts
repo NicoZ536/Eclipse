@@ -11,17 +11,13 @@ export const KEEP = {
   expires: 'Safari kann deinen Spielstand löschen, wenn du das Spiel länger nicht öffnest. Sichere eine Kopie. Auf dem Home-Bildschirm hat das Spiel einen eigenen Speicher: Übertrage den Stand dorthin als Text.',
   tight: 'Dein Browser kann den Spielstand löschen, wenn der Speicherplatz knapp wird. Sichere ab und zu eine Kopie.',
   afterRun: 'Safari kann deinen Spielstand löschen, wenn du das Spiel länger nicht öffnest.',
-  turn: 'Im Querformat siehst du mehr vom Kampf.',
   mute: 'Hörst du nichts? Auf dem iPhone bleibt das Spiel stumm, solange der Lautlosmodus (Stummschalter) an ist.',
 } as const;
 
 // ---- einmalige Hinweise, gemerkt neben den Einführungshinweisen des Kampfes
-export type TipId = 'tip_turn' | 'tip_keep' | /** erster Besuch einer Station oder eines ihrer Bereiche */ `tip_at_${string}`;
+export type TipId = 'tip_keep' | /** erster Besuch einer Station oder eines ihrer Bereiche */ `tip_at_${string}`;
 export const tipSeen = (app: Pick<AppApi, 'settings'>, id: TipId) => !!app.settings.seenHints?.includes(id);
 export const markTip = (app: Pick<AppApi, 'settings' | 'updateSettings'>, id: TipId) => { if (!tipSeen(app, id)) app.updateSettings((s) => { s.seenHints = [...(s.seenHints ?? []), id]; }); };
-
-/** Hinweis auf dem Titel, höchstens einer: hochkant auf dem Telefon das Drehen. Den Weg zum Home-Bildschirm erklärt ein eigenes Fenster (panels/install.ts). */
-export const titleTip = (o: { tall: boolean; hints: boolean; seen: (id: TipId) => boolean }): 'tip_turn' | null => (o.hints && o.tall && !o.seen('tip_turn') ? 'tip_turn' : null);
 
 // ---- Aufbewahrung
 /** Fehlt die Auskunft (ältere Fassung, Fehler im Browser), bleibt es beim allgemeinen Text. */

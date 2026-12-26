@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { addEventListener?: unknown }).addEventListener ??= () => {}; });
 import '../src/sim/content';
 import type { AccountStatus } from '../src/contracts/app';
-import { KEEP, titleTip } from '../src/ui/panels/settings/keep';
+import { mustTurn } from '../src/ui/turn';
 import { menuEntries, type MenuState } from '../src/ui/screens/title';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { activate, startWorld } from '../src/meta/worlds';
@@ -42,9 +42,9 @@ describe('Spielstände in Worten', () => {
     const lone = newProfile(); lone.characters.push(a); expect(deleteText(lone, a)).not.toMatch(/bleiben/);
   });
 });
-describe('Hinweise auf dem Titel', () => {
-  const tip = (p: Partial<Parameters<typeof titleTip>[0]> = {}) => titleTip({ tall: true, hints: true, seen: () => false, ...p });
-  it('rät hochkant zum Drehen, sonst zu nichts; den Weg zum Home-Bildschirm erklärt das eigene Fenster (tests/ui.install.test.ts)', () => { expect(tip()).toBe('tip_turn'); expect(tip({ tall: false })).toBeNull(); expect(tip({ hints: false })).toBeNull(); expect(tip({ seen: () => true })).toBeNull(); });
-  it('bleibt kurz genug für eine Zeile auf dem Telefon', () => { expect(KEEP.turn.length).toBeLessThanOrEqual(58); });
+describe('Telefon hochkant', () => {
+  it('bittet ums Drehen, sobald die Oberfläche schmal und hoch ist; Tablet und Rechner spielen in jeder Lage', () => {
+    const at = (w: number, ht: number) => mustTurn({ phone: Math.min(w, ht) < 500, portrait: ht > w }); expect([at(393, 852), at(320, 568), at(852, 393), at(820, 1180), at(1280, 720)]).toEqual([true, true, false, false, false]);
+  });
 });
 it('Update-Hinweis steht nur, wo seine Ansage stimmt', () => { expect(signShown('loading', 'title')).toBe(true); expect(signShown('loading', 'select')).toBe(false); expect(signShown('available', 'game')).toBe(true); expect(signShown('available', 'title')).toBe(false); });

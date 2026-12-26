@@ -1,6 +1,6 @@
 /**
- * Bilderbogen aller Spielfenster: Gepäck, Charakter, Stationen, Karte, Pause in den drei Abnahmegrößen, mit gut gefülltem Spielstand und echten Gegenständen.
- *   node src/ui/dev/panels.mjs <zielordner> [auswahl|alle] [hoch,quer,pc]     auswahl: Namen mit Komma, `*` am Ende erlaubt (bag*,smithy)
+ * Bilderbogen aller Spielfenster: Gepäck, Charakter, Stationen, Karte, Pause in den Abnahmegrößen, mit gut gefülltem Spielstand und echten Gegenständen.
+ *   node src/ui/dev/panels.mjs <zielordner> [auswahl|alle] [quer,pc]     auswahl: Namen mit Komma, `*` am Ende erlaubt (bag*,smithy)
  * Umgebung: KAPITEL=1 zeigt die Welt mit eingeschalteten Kapiteln und zwei getroffenen Zwischengegnern · ITEMS=200 Stücke im Gepäck (sonst 60) · CLS=shade Klasse · DPR=2 · KONTRAST=1 · RUHE=1 weniger Bewegung · GROSS=1.3 Schrift · PRUEFEN=1 misst Tippflächen, Schrift, Überstand · MESSEN=1 nennt die Zeit zum Öffnen des Gepäcks und zum Wählen eines Stücks
  */
 import { chromium } from '../../../e2e/browser.mjs';
@@ -10,9 +10,9 @@ import { audit } from './menu/audit.mjs';
 process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
 
 import { into } from './scenes/util.mjs';
-const [dir, want = 'alle', sizes = 'hoch,quer,pc'] = process.argv.slice(2); if (!dir) { console.error('Aufruf: node src/ui/dev/panels.mjs <zielordner> [auswahl] [größen]'); process.exit(2); } mkdirSync(dir, { recursive: true });
+const [dir, want = 'alle', sizes = 'quer,pc'] = process.argv.slice(2); if (!dir) { console.error('Aufruf: node src/ui/dev/panels.mjs <zielordner> [auswahl] [größen]'); process.exit(2); } mkdirSync(dir, { recursive: true });
 /** Breite, Höhe, sicherer Bereich links/rechts/oben/unten */
-const SIZES = { hoch: [393, 660, 0, 0, 0, 0], ganz: [393, 852, 0, 0, 59, 34], quer: [852, 393, 59, 59, 0, 21], klein: [375, 553, 0, 0, 0, 0], flach: [667, 320, 0, 0, 0, 0], pc: [1440, 900], lap: [1280, 720], tab: [820, 1180] };
+const SIZES = { quer: [852, 393, 59, 59, 0, 21], flach: [667, 320, 0, 0, 0, 0], pc: [1440, 900], lap: [1280, 720], tab: [820, 1180] };
 const env = process.env, open = (n, arg) => (p) => p.evaluate(([a, b]) => { const u = window.__app; u.emit('panel', a); if (b) window.__tab = b; }, [n, arg]);
 /** Bilder zeigen den Bereich, nicht die Startseite; die Startseiten heißen `start-<haus>` */ const tap = async (p, sel, i = 0) => { if (!(await p.locator(sel).count()) && (await p.locator('.window.station').count())) await into(p, /tab-(\w+)/.exec(sel)?.[1]); const l = p.locator(sel); const n = await l.count(); if (!n) throw new Error('fehlt: ' + sel); await l.nth(Math.min(i, n - 1)).click({ timeout: 4000 }); await p.waitForTimeout(420); };
 const tab = (panel, id) => async (p) => { await open(panel)(p); await p.waitForTimeout(250); if (await p.locator('.window.station').count()) await into(p, id); else await tap(p, `[data-fk="tab-${id}"]`); };
@@ -49,7 +49,7 @@ const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: f
 const url = `http://127.0.0.1:${server.httpServer.address().port}/`, browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
 /** Ein Gerät mit gefülltem Spielstand in der Zuflucht */
 async function device(touch) {
-  const ctx = await browser.newContext({ viewport: touch ? { width: 393, height: 660 } : { width: 1440, height: 900 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: +(env.DPR ?? (touch ? 2 : 1)) }), p = await ctx.newPage(); p.errors = [];
+  const ctx = await browser.newContext({ viewport: touch ? { width: 852, height: 393 } : { width: 1440, height: 900 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: +(env.DPR ?? (touch ? 2 : 1)) }), p = await ctx.newPage(); p.errors = [];
   p.on('pageerror', (e) => p.errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/api/')) p.errors.push(m.text()); });
   await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const real = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...a) { if (window.__echt) real.apply(this, a); }; } });
   await p.goto(url); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });

@@ -1,14 +1,14 @@
 /**
  * Stationen der Zuflucht von Anfang bis Ende: schmieden, kaufen und anlegen, wiegen und verkaufen, lernen, lesen, entzünden, tauschen, Begleiter wählen, rasten, nachschlagen, Karte lesen, Ziel wählen und aufbrechen.
  * Dazu in jedem Reiter: alles mit Pfeiltasten erreichbar, nichts unter Rändern oder Aussparung, Öffnen ohne Ruckler.
- * node e2e/stationen.mjs [pc|hoch|quer]      ohne Angabe alle drei nebeneinander
+ * node e2e/stationen.mjs [pc|quer]      ohne Angabe beide nebeneinander
  */
 import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { audit } from '../src/ui/dev/menu/audit.mjs';
 const only = process.argv[2], kill = setTimeout(() => { console.error('✗ zu lange'); process.exit(1); }, 420_000); kill.unref();
-/** Breite, Höhe, sicherer Bereich links, rechts, oben, unten */ const SIZES = { pc: [1440, 900], hoch: [393, 852, 0, 0, 59, 34], quer: [852, 393, 59, 59, 0, 21] };
+/** Breite, Höhe, sicherer Bereich links, rechts, oben, unten */ const SIZES = { pc: [1440, 900], quer: [852, 393, 59, 59, 0, 21] };
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error', plugins: [{ name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_q, r) => { r.statusCode = 503; r.end(); }); } }] }); await server.listen();
 const url = `http://127.0.0.1:${server.httpServer.address().port}/`, browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const TABS = { smithy: ['forge', 'rework', 'craft', 'scrap'], market: ['buy', 'sell'], archive: ['teach', 'records', 'story', 'syn', 'beasts'], sanctuary: ['altar', 'barter'], training: ['mates', 'heroes', 'yard'], portal: ['map'] };
@@ -37,7 +37,7 @@ async function run(size) {
     await tab('scrap'); a = await S(); await hit('[data-fk="q-uncommon"]'); await hit('[data-fk="act"]'); await hit('.ask .btn', 1); b = await S(); assert.ok(b.bag < a.bag && b.essence >= a.essence, 'zerlegt'); assert.ok(await p.locator('[data-fk="act"]').isDisabled(), 'der Tiegel ist leer'); ok('Schmiede: verstärken, umschmieden, herstellen, anlegen, zerlegen');
     // ---- Händler
     await open('market'); await tab('buy'); a = await S(); await hit('[data-fk="ware1"]'); await hit('[data-fk="act"]'); b = await S(); assert.equal(b.bag, a.bag + 1, 'gekauft'); assert.ok(b.gold < a.gold); await p.waitForTimeout(500); await hit('[data-fk="wear"]'); assert.notEqual((await S()).worn, b.worn, 'gleich angelegt');
-    if (size === 'hoch') await hit('[data-fk="home"]'); /* Zurück schließt zuerst das Blatt */ a = await S(); await hit('[data-fk="refresh"]'); assert.ok((await S()).gold < a.gold, 'neue Ware'); await tab('sell'); a = await S(); await hit('.stall-cells .cell', 0); assert.match(await p.locator('.scale').getAttribute('aria-label'), /^1 Gegenst/); await hit('[data-fk="q-common"]'); await hit('[data-fk="act"]'); await p.waitForTimeout(300); await hit('.ask .btn', 1); b = await S(); assert.ok(b.bag < a.bag - 5 && b.gold > a.gold, 'verkauft'); ok('Händler: kaufen, anlegen, erneuern, wiegen, verkaufen');
+    a = await S(); await hit('[data-fk="refresh"]'); assert.ok((await S()).gold < a.gold, 'neue Ware'); await tab('sell'); a = await S(); await hit('.stall-cells .cell', 0); assert.match(await p.locator('.scale').getAttribute('aria-label'), /^1 Gegenst/); await hit('[data-fk="q-common"]'); await hit('[data-fk="act"]'); await p.waitForTimeout(300); await hit('.ask .btn', 1); b = await S(); assert.ok(b.bag < a.bag - 5 && b.gold > a.gold, 'verkauft'); ok('Händler: kaufen, anlegen, erneuern, wiegen, verkaufen');
     // ---- Archiv
     await open('archive'); await tab('teach'); a = await S(); await hit('.lib-book.ripe'); await hit('[data-fk="act"]'); assert.equal((await S()).skills, a.skills + 1, 'erlernt'); await tab('beasts'); await hit('.lib-beast.boss.unknown'); assert.match(await p.locator('.st-sheet').innerText(), /unbekannt/i); await hit('.lib-beast:not(.unknown)', 1); assert.ok((await p.locator('.st-sheet .st-portrait').count()) && !/unbekannt/i.test(await p.locator('.st-sheet').innerText()), 'Steckbrief mit Bild'); await tab('syn'); await hit('.lib-recipe', 2); await tab('story'); assert.equal(await p.locator('.lib-chapter').count(), 5); ok('Archiv: erlernen, Bestiarium, Synergien, Geschichte');
     // ---- Heiligtum

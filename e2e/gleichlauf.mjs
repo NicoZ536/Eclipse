@@ -10,7 +10,7 @@ const server = await preview({ build: { outDir: opt('dist', 'dist') }, preview: 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let failed = 0; const check = (ok, text) => { console.log(`${ok ? '✓' : '✗'} ${text}`); if (!ok) failed++; };
 try {
-  const page = await browser.newPage({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
+  const page = await browser.newPage({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true });
   await page.goto(`${server.resolvedUrls.local[0]}?debug`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60_000 });
   await page.evaluate(() => {
     const app = window.__app, r = app.render; app.updateSettings((s) => { s.quality = 'medium'; }); r.gov.frame = () => 'none'; r.resize();

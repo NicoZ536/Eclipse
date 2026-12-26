@@ -66,7 +66,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const wide = a.includes('--quer'), errors = []; let page, cdp;
 /** Das gemessene Telefon */
 async function phone(url, headers) {
-  const c = await browser.newContext({ viewport: wide ? { width: 852, height: 393 } : { width: 393, height: 800 }, hasTouch: true, isMobile: true, extraHTTPHeaders: headers }); page = await c.newPage(); cdp = await c.newCDPSession(page);
+  const c = await browser.newContext({ viewport: wide ? { width: 852, height: 393 } : { width: 800, height: 393 }, hasTouch: true, isMobile: true, extraHTTPHeaders: headers }); page = await c.newPage(); cdp = await c.newCDPSession(page);
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/40[14]/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(probe); await page.goto(url); await until(page, () => window.__app?.screen === 'title', null, 60000);
   await page.evaluate(() => { const r = window.__app.render; window.__app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); r.gov.frame = () => 'none'; r.gov.scale = 0.5; r.resize(); }); await page.mouse.click(5, 5); await page.evaluate((n) => window.__probe.arm(n), +opt('jedes', '6'));

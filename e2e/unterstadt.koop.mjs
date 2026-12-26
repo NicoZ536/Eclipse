@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { PASSWORD, buildAll, depart, devices, game, inside, launch, soon, steps, together, until, wait } from './spielserver.mjs';
 const args = process.argv.slice(2), shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null, four = args.includes('--vier'), s = steps(3000, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])), ok = s.ok; if (shots) mkdirSync(shots, { recursive: true });
 await buildAll(args.includes('--fertig')); const base = '/Eclipse/', g = await game(base); await g.start(); const browser = await launch(), d = devices(browser, g, base, shots), { errors, outside } = d;
-const SIZE = { hoch: { width: 393, height: 852, touch: true }, quer: { width: 852, height: 393, touch: true }, pc: { width: 1280, height: 720 } }; let shot = 0;
+const SIZE = { hoch: { width: 852, height: 393, touch: true }, quer: { width: 852, height: 393, touch: true }, pc: { width: 1280, height: 720 } }; let shot = 0;
 const all = (p, on) => p.evaluate((x) => { window.__alle = x; }, on), snap = async (p, name) => { if (!shots) return; await all(p, true); await wait(1200); await p.screenshot({ path: `${shots}/${String(++shot).padStart(2, '0')}-${name}.png`, timeout: 120_000 }); await all(p, false); };
 /** Eingriff in die Welt des Dienstes */ const js = async (code) => { const r = await g.act({ do: 'js', code }); return r.got; };
 const BOSSES = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart', 'frost_nurse', 'councilman'], OPEN = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'undercity'];

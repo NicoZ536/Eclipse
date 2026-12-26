@@ -1,4 +1,4 @@
-/** Schmiede im Kapiteltempo: ein fehlendes Set-Teil bestellen, am Rechner und auf dem Telefon hoch und quer. node e2e/bestellung.mjs [Bildordner] */
+/** Schmiede im Kapiteltempo: ein fehlendes Set-Teil bestellen, am Rechner und auf dem Telefon. node e2e/bestellung.mjs [Bildordner] */
 import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 const dir = process.argv[2]; if (dir) mkdirSync(dir, { recursive: true }); setTimeout(() => { console.error('✗ zu lange'); process.exit(1); }, 900_000).unref();
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error', plugins: [{ name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_q, r) => { r.statusCode = 503; r.end(); }); } }] }); await server.listen();
 const url = `http://127.0.0.1:${server.httpServer.address().port}/?kapitel`, browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let code = 0;
-for (const [name, width, height, touch] of [['pc', 1440, 900, false], ['hoch', 393, 852, true], ['quer', 852, 393, true]]) try {
+for (const [name, width, height, touch] of [['pc', 1440, 900, false], ['quer', 852, 393, true]]) try {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2 }), p = await ctx.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(url); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });
   await p.evaluate(async () => {

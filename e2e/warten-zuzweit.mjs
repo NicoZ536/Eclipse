@@ -14,7 +14,7 @@ const text = (p) => p.evaluate(() => document.body.innerText.replace(/\s+/g, ' '
 const KEY = `const key = w.map.rooms.find((r) => r.tags.includes('lock')) ?? w.map.rooms.filter((r) => r.type === 'combat').sort((a, b) => b.depth - a.depth)[0]; if (!key.tags.includes('lock')) { key.tags = ['lock']; delete w.mem.spawned[key.id]; } const by = (n) => w.players.find((p) => p.name === n); const put = (p, x, z) => { p.x = x; p.z = z; }; const shut = () => (w.mem.fights ?? []).some((f) => f.roomId === key.id);`;
 let code = 0;
 try {
-  const A = await make('Astra', 'guardian', { width: 852, height: 393, touch: true }), B = await make('Mira', 'arcanist', { width: 393, height: 852, touch: true }), all = [A, B];
+  const A = await make('Astra', 'guardian', { width: 852, height: 393, touch: true }), B = await make('Mira', 'arcanist', { width: 852, height: 393, touch: true }), all = [A, B];
   await together(all); await depart(all); for (const p of all) await until(p, () => !document.querySelector('.dialog-veil') && !window.__app.curtain?.up && !window.__app.session.cinematic); ok('Zu zweit im Wald');
   await js(`${KEY} for (const p of w.players) p.hp = p.stats.maxHp = 1e7; put(by('Astra'), key.x, key.z); return 1;`);
   await until(A, () => /Warte auf Mira/.test(document.body.innerText), null, 12_000); await until(B, () => /wartet auf dich/.test(document.body.innerText), null, 12_000);

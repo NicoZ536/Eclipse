@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 const dir = process.argv[2] ?? '.', only = (process.argv.find((a) => a.startsWith('nur=')) ?? '').slice(4), kill = setTimeout(() => { console.error('✗ zu lange'); process.exit(1); }, 400_000); kill.unref();
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const VIEWS = { quer: { viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, hoch: { viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, pc: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } };
+const VIEWS = { quer: { viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, hoch: { viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, pc: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } };
 const errors = [];
 async function start(view, mute) {
   const c = await browser.newContext(view), p = await c.newPage(); p.on('pageerror', (e) => errors.push(e.message)); if (mute) await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; });

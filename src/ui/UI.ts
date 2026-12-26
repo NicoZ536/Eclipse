@@ -15,6 +15,7 @@ import { initialFocus, installFocusNav, markFocus, restoreFocus, topLayer, type 
 import { PressGuard } from './core/guard';
 import { ScrollEdges } from './core/edges';
 import { worldRests } from './core/room';
+import { TurnSign, mustTurn } from './turn';
 import { warmFonts } from './core/fonts';
 import { titleScreen } from './screens/title';
 import { selectScreen } from './screens/select';
@@ -70,12 +71,13 @@ class UiShell implements Ui {
   /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen), samt Fokus darin */ private stack: { name: PanelName; arg?: string; focus: FocusMark | null }[] = [];
   /** Fokus unter dem Fenster, unter der Rückfrage und unter einer Störung */ private below: Record<'panel' | 'ask' | 'system' | 'load', FocusMark | null> = { panel: null, ask: null, system: null, load: null };
   /** Ladebild: liegt über dem Spiel und allen Fenstern, nur Störungen und Meldungen bleiben davor */ private loading = new LoadScreen((up) => this.veiled(up));
+  /** Telefon hochkant: Das Spiel wartet, bis es quer liegt */ private turn = new TurnSign();
   private guard: PressGuard; private hudFor: GameSession | null = null;
   /** Blätter rund ums Konto, über Fenstern und Dialogen */ private desk: Desk; /** Einladungen und Fragen der Gruppe, halten nichts an */ private notices: Notices; /** Schnellchat */ private wheel: QuickWheel;
   constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
     installEngraving(root); this.desk = new Desk(this, () => { this.guard?.cover(); this.syncInput(); }); this.wheel = new QuickWheel(this); this.notices = new Notices(this);
     root.append(this.hudLayer, this.wheel.layer, this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.notices.layer, this.askLayer, h('div.layer.layer-toast', this.toastBox), this.loading.el); app.curtain = this.loading;
-    this.system = new SystemLayer(this, () => this.disturbed()); this.system.el.addEventListener('focusin', (e) => { const from = e.relatedTarget; if (from instanceof HTMLElement && !this.system.el.contains(from)) this.below.system = markFocus(root, from); }); root.append(this.system.el); this.system.sync();
+    this.system = new SystemLayer(this, () => this.disturbed()); this.system.el.addEventListener('focusin', (e) => { const from = e.relatedTarget; if (from instanceof HTMLElement && !this.system.el.contains(from)) this.below.system = markFocus(root, from); }); root.append(this.system.el, this.turn.el); this.system.sync();
     this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); followNews(this); followInstall(this);
     const edges = new ScrollEdges(root); for (const l of [this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer]) edges.watch(l);
     // Beim Drehen meldet iOS die Größe in mehreren Schritten, teils zu früh. Maßgeblich ist, was die Oberfläche wirklich einnimmt.
@@ -88,7 +90,7 @@ class UiShell implements Ui {
     app.on('profile', () => { this.syncKit(); this.warm(); this.refresh(); }); app.on('paused', () => this.hush()); app.on('settings', () => { this.applySettings(); this.refresh(); }); this.groupSeen = this.groupKey(); app.social.on('change', () => { const k = this.groupKey(); if (k === this.groupSeen) return; this.groupSeen = k; this.refresh(); }); app.on('account', () => { this.refresh(); this.desk.sync(); });
     app.draft = baseSteps;
     app.uiBusy = () => (!!this.panel && this.panel !== 'pause') || !!this.dialog || !!this.asking || this.desk.open || !!this.system.window;
-    app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog && !this.asking && !this.desk.open && (app.alone || !this.system.window)) this.open('pause'); });
+    app.on('paused', (p) => { if (p && app.screen === 'game' && !this.panel && !this.dialog && !this.asking && !this.desk.open && (app.alone || !this.system.window) && !(this.turn.on && app.session?.state.run.phase === 'hub')) this.open('pause'); });
     app.on('sim', (e) => { if (e.type === 'dialogClose' && e.playerId === app.session?.localId && this.dialog?.id === e.id) { this.dropDialog(); this.uncover(); } if (e.type === 'runEnd') this.clear(); });
     // Geht der letzte Mitspieler, während ein Fenster offen ist, darf die Welt von da an ruhen. Gespräche regeln das selbst: Ihre Antwort braucht einen Schritt.
     app.on('frame', ({ dt }) => { this.syncDevice(); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && this.rests) app.setPaused(true); if (this.loading.up && this.loading.solid) this.hud?.prepare?.(); else this.hud?.frame?.(dt); /* Titel und Hinweise beginnen erst, wenn man sie sieht */ this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
@@ -181,8 +183,8 @@ class UiShell implements Ui {
   /** Solange etwas offen ist, ruht die Spielsteuerung. Anhalten darf nur eine Welt auf diesem Gerät ohne weitere Menschen; in Gesellschaft läuft sie weiter. */
   private syncInput() {
     const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), veil = this.loading.up, game = this.app.screen === 'game' || (this.app.screen === 'loading' && !!this.hud);
-    this.input.setEnabled(game && !busy && !veil); this.root.classList.toggle('busy', busy); this.root.classList.toggle('chatting', this.panel === 'chat' && !this.phone); if (busy || veil || !game) this.wheel?.close(); this.root.classList.toggle('in-game', game); this.root.classList.toggle('resting', this.panel === 'pause'); this.root.classList.toggle('asked', !!(this.asking || this.system.window)); document.body.classList.toggle('fight', game && !busy && !veil && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
-    if (this.app.screen === 'game') this.app.setPaused(busy && this.rests); this.hush();
+    this.input.setEnabled(game && !busy && !veil && !this.turn.on); this.root.classList.toggle('busy', busy); this.root.classList.toggle('chatting', this.panel === 'chat' && !this.phone); if (busy || veil || !game) this.wheel?.close(); this.root.classList.toggle('in-game', game); this.root.classList.toggle('resting', this.panel === 'pause'); this.root.classList.toggle('asked', !!(this.asking || this.system.window)); document.body.classList.toggle('fight', game && !busy && !veil && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
+    if (this.app.screen === 'game') this.app.setPaused((busy || this.turn.on) && this.rests); this.hush();
     this.render.calm?.(busy || veil); // auch in Gesellschaft, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
   }
   /** Welt und Musik treten hinter Fenstern zurück, nicht aber hinter Gesprächen und den Einstellungen: Dort will man hören, was man regelt. */
@@ -194,7 +196,7 @@ class UiShell implements Ui {
   }
   /** Was unter der obersten Ebene liegt, ist weder antippbar noch mit Tab erreichbar. Die Touch-Ebene legt src/input selbst an. */
   private seal() {
-    const lost = !!this.system?.window, top = lost ? 6 : this.loading.up && this.loading.solid ? 5 : this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
+    const lost = !!this.system?.window, top = this.turn.on ? 7 : lost ? 6 : this.loading.up && this.loading.solid ? 5 : this.asking || this.desk.open ? 4 : this.dialog ? 3 : this.panel ? 2 : 1, touch = this.root.querySelector<HTMLElement>(':scope>.touch-layer');
     const rule: [HTMLElement | null, boolean][] = [[touch, top > 1 || this.loading.up], [this.hudLayer, top > 1 || this.loading.up], [this.screenLayer, top > 1], [this.panelLayer, top > 2], [this.modalLayer, top > 3], [this.notices?.layer ?? null, top > 3], [this.wheel?.layer ?? null, top > 1], [this.desk.layer, top > 4 || !!this.asking], [this.askLayer, top > 4]]; for (const [el, off] of rule) if (el && el.inert !== off) el.inert = off;
   }
   /** Eine Störung kam oder ging. Danach steht der Fokus wieder dort, wo er vorher war; vom Finger bedient braucht es keinen. */
@@ -274,6 +276,7 @@ class UiShell implements Ui {
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
     this.phone = phone; this.portrait = portrait; document.documentElement.style.fontSize = `${Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)).toFixed(2)}px`;
     for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait]] as const) this.root.classList.toggle(c, on);
+    if (this.turn.show(mustTurn({ phone, portrait }), this.root) && this.guard) this.syncInput();
     this.ground(); if (was !== `${phone}${portrait}`) this.refresh();
   }
   /** `touch`/`mouse`/`gamepad` am Wurzelelement folgen dem zuletzt benutzten Gerät. */

@@ -12,7 +12,7 @@ import { actBar, costLine } from './buildings/shared';
 import { gauge, isBetter, NIL, verdictNotes } from './hero/better';
 import { dissolve, flight } from './hero/feel';
 import { rarityMark } from './hero/raritymark';
-import { compareVerdict, fillCell, itemBody, itemCell, itemCompare, itemHead, itemKind, itemTitle, rarityStyle, traitChips } from './itemview';
+import { compareVerdict, fillCell, itemBody, itemCell, itemCompare, itemHead, itemKind, itemTitle, rarityStyle } from './itemview';
 import { awning, hoard, scalesBeam, scalesPan, scalesPost, stallBack, stallFront } from './stations/art/stall';
 import { plateImg } from './stations/art/etch';
 import { stationView, whenSeen, type Sheet, type StageView } from './stations/stage';
@@ -38,11 +38,10 @@ export function marketPanel(ui: Ui, arg?: string): View {
   };
   /** Das Beste, das bezahlbar und stärker ist als das Getragene */
   const tip = (): number => { const p = app.profile, c = app.character!, l = offers().map((o, i) => ({ o, i, g: o.sold || o.price > p.resources.gold ? null : gauge(p, c, o.item) })).filter((x) => x.g?.verdict === 'up'); return l.sort((a, b) => b.g!.damage + b.g!.toughness - a.g!.damage - a.g!.toughness)[0]?.i ?? -1; };
-  const step = (by: 1 | -1) => { const n = offers().length; view.pick(String(((+(view.picked ?? 0) + by) % n + n) % n)); };
   const offer = (pick: string | null): Sheet | null => {
     const o = at(pick), c = app.character!; if (!o) return null; const it = o.item, cmp = o.sold ? null : compareItem(app.profile, c, it), cur = cmp?.current, notes = cmp ? verdictNotes(it, cmp) : [];
     const buy = () => { const cell = view.el.querySelector(`[data-fk="ware${pick}"] .stall-hook`), fly = flight(ui, cell); if (ui.act(buyMarketItem(+pick!), undefined, 'ui_coin_pay').ok) fly(view.el.querySelector('.bl-purse')); };
-    return { key: it.uid, head: itemHead(it), step, brief: [cmp ? h('div.versus', h('p', cur ? ['Statt ', h('b', { style: rarityStyle(cur) }, itemTitle(cur))] : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`), compareVerdict(cmp)) : null, notes.length ? h('p.quick-note', notes.join(' ')) : null, ui.phone && ui.portrait ? traitChips(ui, it) : null],
+    return { key: it.uid, head: itemHead(it), brief: [cmp ? h('div.versus', h('p', cur ? ['Statt ', h('b', { style: rarityStyle(cur) }, itemTitle(cur))] : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`), compareVerdict(cmp)) : null, notes.length ? h('p.quick-note', notes.join(' ')) : null],
       more: [itemBody(ui, it), cmp ? itemCompare(ui, it, { table: true }) : null],
       foot: o.sold && inBag(it.uid) ? h('footer.bl-act', h('p.bl-note', 'Liegt jetzt in deinem Gepäck.'), btn(ui, 'Anlegen', () => { if (ui.act(equip(it.uid), undefined, wearSound(it)).ok) view.redraw(); }, { tone: 'primary', icon: 'bag', fk: 'wear', sound: false }))
         : actBar(ui, { label: o.sold ? 'Verkauft' : 'Kaufen', icon: 'gold', cost: o.sold ? null : { gold: o.price }, block: o.sold ? (worn(it.uid) ? 'Du trägst ihn schon.' : 'Das ist schon verkauft.') : c.inventory.length >= INVENTORY_CAP ? 'Dein Gepäck ist voll.' : null, run: buy }) };

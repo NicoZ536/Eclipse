@@ -39,7 +39,7 @@ const watchBoth = (A, B, stop, seen) => soon('Lauf zu Ende', async () => { for (
 const over = (p) => until(p, () => window.__app.screen === 'result' && !!window.__app.summary, null, 300_000), sum = (p) => p.evaluate(() => ({ victory: window.__app.summary.victory, unlocked: window.__app.summary.unlocked })), screen = (p) => p.evaluate(() => window.__app.screen);
 try {
   // ---- Zuflucht: jeder mit seinem Stand
-  const A = await mk('Astra', 'guardian', { width: 852, height: 393, touch: true }, heroes[0]), B = await mk('Boreas', 'arcanist', { width: 393, height: 852, touch: true }, heroes[1]); await hub(A); await hub(B); await home(A); await home(B);
+  const A = await mk('Astra', 'guardian', { width: 852, height: 393, touch: true }, heroes[0]), B = await mk('Boreas', 'arcanist', { width: 852, height: 393, touch: true }, heroes[1]); await hub(A); await hub(B); await home(A); await home(B);
   const mit = new URL(await A.evaluate(() => window.__app.social.inviteLink())).searchParams.get('mit'); await B.evaluate((c) => window.__app.social.useLink(c), mit); for (const p of [A, B]) await until(p, () => window.__app.social.party?.members.length === 2); await wait(2500);
   const a0 = await stand(A), b0 = await stand(B); console.log('  Astra', JSON.stringify(a0), '\n  Boreas', JSON.stringify(b0)); assert.deepEqual([a0.open, a0.albrecht, a0.wendel], [true, null, false]); assert.deepEqual([b0.open, b0.albrecht, b0.wendel], [true, 'wanderer', true]); await snap(A, 'zuflucht-quer'); await snap(B, 'zuflucht-hoch');
   await speak(A, 'veyra'); await flag(A, 'talk_veyra_morningway'); assert.ok(!(await log(B)).some((l) => /^\[talk\] Reesa/.test(l))); ok('Jeder sieht seinen Stand; Reesa bittet nur Astra, Wendel wohnt nur bei Boreas');

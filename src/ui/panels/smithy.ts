@@ -32,7 +32,7 @@ const rank = (r: Rarity) => RARITIES.indexOf(r);
 /** Was der Hammer bewirkt, zeigt das Blatt selbst; ein Hinweis darüber (leerer Text) entfällt. */
 export function smithyPanel(ui: Ui, arg?: string): View {
   const { app } = ui, stage = forgeStage(ui), hero = () => app.character!, find = (uid: string | null) => (uid ? findItem(hero(), uid) : null), better = (i: ItemInstance) => isBetter(app.profile, hero(), i);
-  const worn = () => EQUIP_SLOTS.map((s) => hero().equipment[s]).filter((i): i is ItemInstance => !!i), upright = () => ui.phone && ui.portrait;
+  const worn = () => EQUIP_SLOTS.map((s) => hero().equipment[s]).filter((i): i is ItemInstance => !!i);
   let picked: string | null = null, line = 0, struck: { uid: string; old: string } | null = null, slot: ItemSlotType = 'weapon', weapon: WeaponType | null = null, rarity: Rarity | null = null, made: string | null = null, ordered: { set: string; slot: ItemSlotType } | null = null, chosen = new Set<string>();
   /** Blatt neu, die Liste bleibt stehen */ const refresh = () => view.pick(null);
   /** Erst nach dem Neuaufbau bewegen, sonst beendet er die Bewegung sofort */ const then = (move: () => void) => requestAnimationFrame(move);
@@ -63,8 +63,8 @@ export function smithyPanel(ui: Ui, arg?: string): View {
     const it = current(whole); mark((u) => u === picked); if (!it) return null;
     const p = app.profile, cost = itemUpgradeCost(p, it), cap = maxUpgrade(p), full = it.upgrade >= MAX_UPGRADE, g = full ? null : gain(p, hero(), it), rows = full ? [] : steps(it), row = (s: (typeof rows)[number]) => h('li', h('span', s.label), h('small', s.from), h('i', '→'), h('b', s.to));
     return { key: 'forge-' + it.uid, fixed: true, head: on({ ...titled(it), notches: { n: it.upgrade, cap, max: MAX_UPGRADE, next: !!cost } }),
-      brief: full ? h('p.fo-say', 'Besser wird dieses Stück nicht mehr.') : [h('p.fo-gain', h('b.fo-step', `+${it.upgrade}`, icon('arrow'), `+${it.upgrade + 1}`), h('span', promise(g))), h('ul.fo-steps', rows.slice(0, upright() ? 2 : 3).map(row))],
-      more: full || rows.length < 3 ? null : [h('ul.fo-steps', rows.slice(upright() ? 2 : 3).map(row)), describeItem(it).legendary ? h('p.fo-say', 'Legendäre Wirkungen und Set-Boni bleiben unverändert.') : null],
+      brief: full ? h('p.fo-say', 'Besser wird dieses Stück nicht mehr.') : [h('p.fo-gain', h('b.fo-step', `+${it.upgrade}`, icon('arrow'), `+${it.upgrade + 1}`), h('span', promise(g))), h('ul.fo-steps', rows.slice(0, 3).map(row))],
+      more: full || rows.length < 3 ? null : [h('ul.fo-steps', rows.slice(3).map(row)), describeItem(it).legendary ? h('p.fo-say', 'Legendäre Wirkungen und Set-Boni bleiben unverändert.') : null],
       foot: actBar(ui, { label: 'Verstärken', icon: 'hammer', cost, block: full ? 'Dieses Stück ist fertig verstärkt.' : cost ? null : `Mehr als +${cap} schafft diese Schmiede noch nicht.`, way: full ? null : more(`ab Schmiede Stufe ${app.profile.hub.buildings.smithy + 1}`), run: () => { /* jede Kerbe klingt eine Spur höher */ const n = it.upgrade + 1; if (ui.act(upgradeItem(it.uid), '', n >= MAX_UPGRADE ? 'ui_forge_full' : 'ui_enhance', n / MAX_UPGRADE).ok) { view.redraw(); then(stage.strike); } } }) };
   };
 
@@ -97,7 +97,7 @@ export function smithyPanel(ui: Ui, arg?: string): View {
   const craft = (): Sheet | null => {
     const { c, p, w, r } = plan(), fresh = find(made)?.item;
     if (fresh) {
-      const cmp = compareItem(p, c, fresh); return { key: 'made-' + fresh.uid, fixed: true, head: on(titled(fresh)), brief: cmp && cmp.current?.uid !== fresh.uid ? compareVerdict(cmp) : null, more: itemBody(ui, fresh, { compare: !upright() }),
+      const cmp = compareItem(p, c, fresh); return { key: 'made-' + fresh.uid, fixed: true, head: on(titled(fresh)), brief: cmp && cmp.current?.uid !== fresh.uid ? compareVerdict(cmp) : null, more: itemBody(ui, fresh, { compare: true }),
         // Unter dem Finger, der eben „Schmieden“ traf, liegt das Harmlose. Eigene Kennungen, damit auch der Fokus nicht auf „Anlegen“ springt.
         foot: h('footer.bl-act', canEquip(c, fresh) ? btn(ui, 'Anlegen', () => { if (ui.act(equip(fresh.uid), undefined, wearSound(fresh)).ok) { made = null; view.redraw(); } }, { tone: 'primary', icon: 'check', fk: 'made-equip', sound: false }) : h('span'), btn(ui, 'Weiter', () => { made = null; view.redraw(); }, { icon: 'smithy', fk: 'made-next' })) };
     }

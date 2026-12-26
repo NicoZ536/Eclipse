@@ -1,6 +1,6 @@
 /**
- * Entwicklerwerkzeug: jede Auftragsart mittendrin, hoch und quer. Ein Bot spielt im echten Spiel bis zur gesuchten Stelle, dann entsteht das Bild.
- * node e2e/auftragsarten.mjs <ordner> [--nur ash_sled,cit_gate] [--form hoch|quer] [--dichte 1]
+ * Entwicklerwerkzeug: jede Auftragsart mittendrin, auf dem Telefon (oder am Rechner). Ein Bot spielt im echten Spiel bis zur gesuchten Stelle, dann entsteht das Bild.
+ * node e2e/auftragsarten.mjs <ordner> [--nur ash_sled,cit_gate] [--form quer|pc] [--dichte 1]
  */
 import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
@@ -13,12 +13,12 @@ const CASES = {
   /* Unterstadt, nur mit VITE_ETAPPEN */ cellar_family: 'q.done >= 1 && w.mem.bell.dock < 0 && w.state.time - w.mem.bell.rang < 0.2 && w.actor(w.mem.bell.id) && d(w.actor(w.mem.bell.id)) < 6 && !me.action', cellar_walk: 'q.done === 1 && w.mem.bell.dock >= 0 && !w.mem.fights.some((f) => !f.done) && d(q.marks[w.mem.bell.dock]) < 6', cellar_knocks: 'q.marks.some((m) => !m.done && d(m) < 4)', cellar_crier: 'q.done === 1 && w.mem.fights.some((f) => f.active && f.locked && f.wave > 1)', cellar_oven: 'w.mem.hold?.wave >= 2 && d(q.marks[2]) < 5 && w.actor(w.mem.hold.id)?.hp > 0', cellar_bell: 'w.state.run.bossId && w.actor(w.state.run.bossId).hp < w.actor(w.state.run.bossId).stats.maxHp * 0.85', cellar_beams: 'w.state.run.bossId && w.actor(w.state.run.bossId).hp < w.actor(w.state.run.bossId).stats.maxHp * 0.85', cellar_bats: 'q.done >= 1 && w.mem.fights.some((f) => f.active && f.locked)', cellar_hinges: 'q.marks.some((m) => !m.done && d(m) < 4)', cellar_locks: 'w.mem.escort.task > 3 && d(q.marks[w.mem.escort.leg]) < 5', cellar_files: 'q.done === 1 && q.carrier && !me.action', cellar_seekers: 'q.done === 1 && q.marks.some((m) => !m.done && d(m) < 6)',
   woods_stag: 'w.state.run.bossId && w.actor(w.state.run.bossId).hp < w.actor(w.state.run.bossId).stats.maxHp * 0.7',
 };
-const a = process.argv.slice(2), dir = a[0], opt = (n, v) => { const i = a.indexOf('--' + n); return i < 0 ? v : a[i + 1]; }, ids = opt('nur', Object.keys(CASES).join(',')).split(','), forms = opt('form', 'hoch,quer').split(','), errors = []; mkdirSync(dir, { recursive: true });
+const a = process.argv.slice(2), dir = a[0], opt = (n, v) => { const i = a.indexOf('--' + n); return i < 0 ? v : a[i + 1]; }, ids = opt('nur', Object.keys(CASES).join(',')).split(','), forms = opt('form', 'quer').split(','), errors = []; mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir: process.env.CACHE ?? 'node_modules/.vite', logLevel: 'error', plugins: [{ name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_q, r) => { r.statusCode = 503; r.end(); }); } }] }); await server.listen();
 const { questText, CHAPTERS } = await server.ssrLoadModule('/src/data/chapters/index.ts'), { siteOf } = await server.ssrLoadModule('/src/sim/world/gen/sites.ts');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const id of ids) for (const form of forms) {
-  const [width, height] = form === 'hoch' ? [390, 844] : [844, 390], t = questText(id), region = siteOf(t.sites[0]).region, level = CHAPTERS[region].stages.find((s) => s.story === t)?.level ?? CHAPTERS[region].bossLevel;
+  const [width, height] = form === 'pc' ? [1280, 720] : [844, 390], t = questText(id), region = siteOf(t.sites[0]).region, level = CHAPTERS[region].stages.find((s) => s.story === t)?.level ?? CHAPTERS[region].bossLevel;
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +opt('dichte', '1'), hasTouch: true, isMobile: true }); page.on('pageerror', (e) => errors.push(`${id}: ${e.message}`));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?debug&kapitel`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90_000 });
   await page.evaluate(async ([region, quest]) => { const app = window.__app, { gainXp, xpForLevel } = await import('/src/meta/progress.ts'); app.updateSettings((s) => { s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; }); const c = app.createCharacter('Test', 'guardian'); while (c.level < Math.min(30, quest.level)) gainXp(app.profile, c, xpForLevel(c.level) - c.xp); app.profile.story.unlockedRegions = [...new Set(['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', region])]; app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [region, { id, kind: t.kind, step: 'free', stage: 0, level, site: t.sites[0], ...(t.foe ? { foe: t.foe } : {}) }]);

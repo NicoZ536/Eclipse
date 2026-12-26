@@ -96,9 +96,9 @@ describe('Wellen am Siegel', () => {
 });
 
 describe('Auftrag am Portal im Hochformat', () => {
-  it('blendet den Grund nirgends aus; auf kurzen Schirmen weicht der Ablauf', () => {
+  it('blendet Grund und Ablauf eines Auftrags nirgends aus', () => {
     const css = ['portal', 'chapters'].map((f) => readFileSync(new URL(`../src/ui/styles/${f}.css`, import.meta.url), 'utf8')).join('\n'), hidden = [...css.matchAll(/([^{}]+)\{[^{}]*display:none[^{}]*\}/g)].map((m) => m[1]!);
-    expect(hidden.filter((s) => s.includes('.rq-why'))).toEqual([]); expect(hidden.some((s) => s.includes('.rq-how'))).toBe(true);
+    expect(hidden.filter((s) => /\.rq-(why|how)/.test(s))).toEqual([]);
   });
   it('rollt die gewählte Karte ganz ins Blatt', () => {
     const read = { top: 100, bottom: 300 }; expect(unfoldBy(read, { top: 120, bottom: 220 }, true)).toBe(0); expect(unfoldBy(read, { top: 220, bottom: 340 }, false)).toBe(40); expect(unfoldBy(read, { top: 220, bottom: 340 }, true)).toBe(68);

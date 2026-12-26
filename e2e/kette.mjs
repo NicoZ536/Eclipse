@@ -1,6 +1,6 @@
 /**
  * Ein ganzer Aufstieg über die echte Touch-Oberfläche, mit laufenden Bildern: Portal, Wahl des Aufstiegs, Glieder, Bolzen, Schmiede, Rastplätze, Last, Heimkehr, Ergebnis.
- * node e2e/kette.mjs <ordner> [--size 393x852] [--dpr 2] [--cls guardian] [--quality medium] [--level 24] [--takt 6] [--ziel 10] [--tag] [--best 22 (Bestmarke, für die Höhenmarken)]
+ * node e2e/kette.mjs <ordner> [--size 852x393] [--dpr 2] [--cls guardian] [--quality medium] [--level 24] [--takt 6] [--ziel 10] [--tag] [--best 22 (Bestmarke, für die Höhenmarken)]
  * `--ziel`: Höhe, ab der am Rastplatz heimgekehrt wird; `--tag`: Kette des Tages. Kämpfe werden nach echten Angriffen verkürzt (solo/play.mjs).
  */
 import { mkdirSync } from 'node:fs';

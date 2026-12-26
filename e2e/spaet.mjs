@@ -1,6 +1,6 @@
 /**
  * Eine späte Etappe so, wie sie jemand erlebt, der alles davor gespielt hat: Gespräche im Hof, Portal, der ganze Lauf, Ergebnis, Heimkehr und wieder alle Gespräche samt Feuer.
- * node e2e/spaet.mjs <ordner> [--region undercity|morningland] [--size 393x852] [--klasse shade] [--level n] [--maus] [--hilfe]
+ * node e2e/spaet.mjs <ordner> [--region undercity|morningland] [--size 852x393] [--klasse shade] [--level n] [--maus] [--hilfe]
  * Menüs und Gespräche mit echten Berührungen (oder Maus und Tasten), gelaufen und gekämpft wird vom Laufbot über die Eingabe der App im Zeitraffer. `texte.txt` hält jeden Satz mit seiner Zeit fest.
  * Echtes Laufen und Kämpfen mit dem Daumen prüft `gebiet.mjs`.
  */

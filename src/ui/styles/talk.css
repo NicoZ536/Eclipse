@@ -89,7 +89,6 @@
 .phone .dlg-gifts{gap:.3rem}.phone .dlg-gifts h2{font-size:1.4rem}.phone .dlg-gifts header p{font-size:1rem;margin-top:0}
 .phone .gift{border-width:20px!important;border-image-width:20px!important;padding:0!important;row-gap:.15rem}.phone .gift::before{inset:-9px}.phone .gift>b{font-size:1.1rem}.phone .gift-desc{font-size:1rem;line-height:1.28;margin-top:.15rem}.phone .gift-marks{font-size:max(11.5px,.9rem)}.phone .gift-art{width:min(5.2rem,19vh);height:min(5.2rem,19vh)}
 .phone.land .gift-row{column-gap:.5rem;padding:.1rem}.phone.land .dlg-gifts{width:100%;max-width:58rem}
-.phone.port .gift-row{grid-template:none/minmax(0,1fr);gap:.5rem}.phone.port .gift{grid-row:auto;grid-template:auto auto 1fr/5.2rem minmax(0,1fr);column-gap:.8rem;justify-items:start;text-align:left}.phone.port .gift-art{width:5.2rem;height:5.2rem;grid-row:1/4;align-self:center}.phone.port .gift-marks{justify-content:flex-start}
 
 /* ==== Rast ==== */
 /* Alle Teile liegen in einem Raster; je nach Gerät ändern sich nur die Plätze */
@@ -116,8 +115,6 @@
 .phone .rest-go{width:auto;justify-self:stretch}.phone .rest-go .btn{min-height:48px;font-size:1.1rem}.phone .rest-end .rest-entry{min-height:44px;font-size:1rem;gap:.45rem;padding:.1rem .4rem!important}.phone .rest-list .rest-entry{min-height:64px;gap:.3rem;font-size:max(12px,.95rem)}.phone .rest-list .rest-entry .icon{width:1.6rem;height:1.6rem}
 .phone .rest-journal{padding:0;border:0}.phone .rest:not(.at-book) .rest-journal,.phone .at-book :is(.rest-list,.rest-end){display:none}.phone .camp-sign{left:.7rem;top:.7rem;padding:.4rem .65rem}.phone .camp-sign h3{font-size:1.15rem}.phone .camp-sign p{font-size:max(12px,.94rem)}.phone .rest-xp{gap:.5rem;margin-top:.25rem}
 .phone .rest-facts li{gap:0 .35rem;padding:.3rem .1rem}.phone .rest-facts .icon{display:none}.phone .rest-facts li{grid-template-columns:auto;justify-items:center}.phone .rest-facts b{font-size:1.1rem}
-.phone.port .rest .window-body{gap:.5rem;grid-template:'scene' minmax(9rem,1fr) 'list' auto 'note' auto 'end' auto 'foot' auto/minmax(0,1fr)}.phone.port .rest-end{grid-area:end;justify-self:stretch;justify-content:space-between}.phone.port .rest-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
-.phone.port .rest.at-book .window-body{grid-template:'book' minmax(0,1fr) 'note' auto 'foot' auto/minmax(0,1fr)}.phone.port .at-book .rest-scene{display:none}.phone.port .rest-scene{margin:0 calc(-1*max(.9rem,var(--sr))) 0 calc(-1*max(.9rem,var(--sl)))}.phone.port .camp{border-inline:0;outline:0}.phone.port .rest-facts{border-inline:0}
 .phone.land .rest .window-body{gap:.45rem .9rem;padding-top:.35rem;grid-template:'scene list' minmax(0,1fr) 'note end' auto 'foot end' auto/minmax(0,46fr) minmax(0,54fr)}.phone.land .rest-end{grid-area:end;justify-self:stretch;align-self:end;justify-content:space-between;padding-top:.3rem;border-top:1px solid var(--edge)}.phone.land .rest-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;align-content:stretch;grid-auto-rows:minmax(64px,1fr)}
 .phone.land .rest.at-book .window-body{grid-template:'scene book' minmax(0,1fr) 'note book' auto 'foot book' auto/minmax(0,46fr) minmax(0,54fr)}.phone.land .rest .window-title h2{display:none}.phone.land .camp-crew{height:68%}
 /* Tablet hochkant */
@@ -150,7 +147,6 @@
 .phone .guide-lands{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}.phone .guide-land .vig,.phone .guide-land>.icon{height:4.2rem}.phone .guide-land b{font-size:max(12px,.92rem)}.phone .guide-warn svg{height:3.6rem}.phone .guide-warn{padding:.35rem}
 .phone.land .guide .folio-nav{width:9.8rem;padding:.1rem 0;gap:.2rem}.phone.land .guide .folio-tab{min-height:44px;padding:.1rem .4rem .1rem 1.1rem!important;font-size:1rem}.phone.land .guide-grid,.phone.land .guide-grid.tight{grid-template-columns:1fr 1fr}.phone.land .guide-warns b{font-size:1rem}.phone.land .guide-lands{grid-template-columns:repeat(5,minmax(0,1fr))}
 .port .guide .folio-nav{width:auto;gap:.3rem;padding:0;background:none}.port .guide .folio-tab{margin:0;padding:.3rem .2rem!important;border:1px solid var(--edge);border-bottom:0;clip-path:none}.port .guide .folio-tab[aria-selected=true]{margin:0}
-.phone.port :is(.guide-steps,.guide-grid,.guide-grid.tight){grid-template-columns:1fr}.phone.port .guide-warns{grid-template-columns:1fr}.phone.port .guide-warns>div{grid-template-columns:6.4rem minmax(0,1fr);align-items:center;gap:.8rem}.phone.port .guide-rarity{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.phone.port .guide .folio-host{margin-inline:calc(-1*max(.4rem,var(--sl)))}
 
 /* ==== Ergebnis ==== */
 .result{display:grid;place-items:center;background:#0b0a10e6;overflow:hidden}
@@ -172,8 +168,7 @@
 .result-keep{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;padding:.35rem .7rem;border:1px solid var(--edge);border-left:3px solid var(--line);color:var(--mist)}.result-keep p{flex:1 1 12rem;min-width:0;line-height:1.25}.result-keep>.icon{color:var(--line)}
 .phone.land .result{padding:max(.4rem,var(--st)) max(.6rem,var(--sr)) max(.5rem,var(--sb)) max(.6rem,var(--sl))!important}
 .phone.land .result-box{display:grid;grid-template:minmax(0,1fr) auto/14.5rem minmax(0,1fr);gap:.4rem 1.5rem;width:100%;max-width:62rem;height:100%;padding:0}.phone.land .result-head h1{font-size:1.36rem;margin:1rem 0 .3rem}.phone.land .eclipse-emblem{width:6.6rem;height:6.6rem}.phone.land .result-body{grid-area:1/2/3/3;gap:.7rem;justify-content:safe center;padding-right:.5rem}.phone.land .result .actions{grid-area:2/1}
-.phone .result-facts{padding:.35rem 0;gap:.3rem 1rem}.phone .result-facts b{font-size:1.25rem}.phone .result-facts small{font-size:.92rem}.phone .result h3{font-size:1rem;margin-bottom:.35rem!important}.phone .result-level b{font-size:1.05rem}.phone.land .result-cols{grid-template-columns:.72fr 1fr;gap:.7rem 1.5rem}.phone.land .res-list{grid-template-columns:1fr}.phone.land .result-news ul{gap:.45rem 1.2rem}
-.phone.port .result-box{gap:.8rem;height:100%;width:100%;padding:0}.phone.port .eclipse-emblem{width:5rem;height:5rem}.phone.port .result-head{padding-top:.8rem}.phone.port .result-head h1{font-size:1.4rem;margin:.2rem 0 0}.phone.port .result-cols{grid-template-columns:1fr;gap:1rem}/* gleich breite Spalten: Auch bei fünfstelligem Schaden bleibt alles in einer Zeile */.phone.port .result-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(4.2rem,1fr));gap:.3rem .5rem;text-align:center}.phone.port .result-facts b{font-size:min(1.25rem,5.4vw);white-space:nowrap}.phone.port .result-facts:has(>:nth-child(5):last-child){grid-template-columns:repeat(6,1fr)}.phone.port .result-facts:has(>:nth-child(5):last-child)>div{grid-column:span 2}.phone.port .result-facts:has(>:nth-child(5):last-child)>div:nth-child(n+4){grid-column:span 3}.phone.port .res-list,.phone.port .result-news ul{grid-template-columns:1fr}.phone.port .result-body{flex:1}.phone.port .result .actions .btn{width:100%}
+.phone .result-facts{padding:.35rem 0;gap:.3rem 1rem}.phone .result-facts b{font-size:1.25rem}.phone .result-facts small{font-size:.92rem}.phone .result h3{font-size:1rem;margin-bottom:.35rem!important}.phone .result-level b{font-size:1.05rem}.phone.land .result-cols{grid-template-columns:.72fr 1fr;gap:.7rem 1.5rem}.phone.land .res-list{grid-template-columns:1fr}.phone.land .result-news ul{gap:.45rem 1.2rem}/* gleich breite Spalten: Auch bei fünfstelligem Schaden bleibt alles in einer Zeile */
 
 /* Wer dabei war: je Wanderer eine Zeile, Zeichen und Name in seiner Farbe */
 .result-party{flex:none;width:100%;border-collapse:collapse;text-align:right}
@@ -184,7 +179,7 @@
 .phone .result-party thead th:first-child{font-size:1rem}.phone .result-party :is(th,td){padding-block:.1rem}.phone .result-party .icon{width:1.3rem;height:1.3rem}
 /* Abrechnung noch unterwegs */
 .result-pending{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;min-height:9rem;text-align:center;font-size:1.2rem;line-height:1.3}.result-pending .icon{width:3rem;height:3rem;margin-bottom:.3rem;color:var(--line)}.result-pending .dim{font-size:1.08rem}
-.phone.land .result-pending{grid-area:1/2/3/3}.phone.port .result-pending{flex:1}
+.phone.land .result-pending{grid-area:1/2/3/3}
 .result .actions{min-height:2.6rem}.phone .result .actions{min-height:44px}
 /* Flach oder große Schrift: Kopf und Fuß teilen sich die linke Spalte, zuerst weicht die Sonne */
 .phone.land .result-head{container:rhead/size;align-self:stretch;display:flex;flex-direction:column;justify-content:safe center}

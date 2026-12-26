@@ -41,22 +41,15 @@
 .fo-say{color:var(--mist);line-height:1.3;font-size:max(12px,.96rem);text-wrap:pretty}.fo-say.warn{display:flex;gap:.45rem;align-items:center;color:var(--gold)}.fo-steps+.fo-say{margin-top:-.2rem}
 .fo-facts{display:flex;flex-wrap:wrap;gap:.3rem 1.3rem}.fo-facts li{display:flex;align-items:center;gap:.45rem;color:var(--mist);line-height:1.15}.fo-facts b{color:var(--moon)}.fo-facts .icon{color:var(--ember)}
 .fo-yield{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem 1rem}.fo-yield small{color:var(--mist)}.fo-yield ul{display:flex;flex-wrap:wrap;gap:.1rem 1.1rem}.fo-yield li{gap:.35rem}.fo-yield li b{min-width:0}
-/* ---- Telefon. Hochkant stehen Bild und Name nebeneinander, die Liste behält den Platz */
+/* ---- Telefon */
 .phone .fo-cells{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:.45rem}.phone .fo-title h3{font-size:1.1rem}.phone .fo-title p{font-size:max(12px,.92rem)}.phone .fo-names{columns:1}
 .phone .fo-forms{grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}.phone .fo-forms.wide{grid-template-columns:repeat(3,minmax(0,1fr))}.phone .fo-forms button{min-height:54px;padding:.25rem .1rem;font-size:max(12px,.82rem);gap:.15rem}.phone .fo-forms .icon{width:1.7rem;height:1.7rem}.phone .fo-forms.wide button{flex-direction:row;gap:.4rem;min-height:46px}
 .phone .fo-shelf>h4{margin:.1rem 0 .25rem;font-size:.92rem}.phone .fo-shelf>h4:not(:first-child){margin-top:.55rem}.phone .fo-grades{gap:.35rem}.phone .fo-grades .bl-chip{min-height:44px;padding:.1rem .6rem!important}
-.phone.port .st-smithy .st-head{flex:none;min-height:clamp(118px,19vh,160px);margin:-.35rem calc(-1*max(.9rem,var(--sr))) 0 calc(-1*max(.9rem,var(--sl)))}.phone.port .fo-stage{display:grid;height:auto;grid-template-columns:54% 46%;border-width:0 0 1px}.phone.port .fo-view{grid-area:1/1}.phone.port .fo-title{grid-area:1/2;align-self:center;padding:.4rem max(.9rem,var(--sr)) .4rem .3rem;border:0;background:none}
-.phone.port .fo-title :is(h3,p){white-space:normal;overflow-wrap:anywhere;hyphens:auto}.phone.port .fo-title p{margin-top:.25rem}.phone.port .st-smithy .st-read{flex:0 1 auto}.phone.port .st-smithy.st-full .st-read{flex:1}
 /* Der Griff liegt halb auf dem Bild; beim Herstellen passt so auch die Seltenheit ohne Rollen darüber */
-.phone.port .st-smithy .sheet-bar{margin-bottom:-.8rem;position:relative;z-index:3}.phone.port .at-craft .fo-shelf>h4:first-child{display:none}.phone.port .at-craft .fo-forms:not(.wide) button{min-height:50px}.phone.port .at-craft .fo-grades{gap:.3rem}.phone.port .at-craft .fo-grades .bl-chip{flex:1 1 auto;justify-content:center;gap:.25rem;padding:.1rem .3rem!important;font-size:max(12px,.84rem)}.phone.port .at-craft .fo-grades .icon{width:.8rem;height:.8rem}.phone.port .fo-shelf{padding-right:0}
 /* Umschmieden: Die Stücke liegen in einer Reihe, der Platz gehört den Eigenschaften */
-.phone.port .st-smithy.at-rework .st-main{flex:none}.phone.port .st-smithy.at-rework .st-sheet{flex:1;max-height:none;height:auto;min-height:0}.phone.port .st-smithy.at-rework .st-read{flex:1}
-.phone.port .at-rework .fo-shelf{display:flex;gap:.45rem;overflow:auto hidden;touch-action:pan-x;padding:0 0 .3rem}.phone.port .at-rework .fo-shelf h4{display:none}.phone.port .at-rework .fo-cells{display:flex;flex:none;padding-right:0}.phone.port .at-rework .fo-cells .cell{width:56px;height:56px}.phone.port .at-rework .fo-cells+h4+.fo-cells{border-left:1px solid var(--edge);padding-left:.45rem}
 .phone.land .st-smithy .st-head{flex:none;min-height:0;height:44%}.phone.land .st-smithy:is(.at-rework,.at-scrap) .st-head{height:36%}.phone.land .st-smithy .st-read{flex:1 1 0}.phone.land .fo-line{min-height:44px;gap:.5rem;padding-block:.25rem!important}.phone.land .fo-line .roll{width:2rem}.phone.land .fo-title h3{font-size:1rem;line-height:1.08;hyphens:manual}.phone.land .fo-title{padding:.2rem .6rem .25rem}.phone.land .st-smithy .st-close{display:none!important}
-@media(max-height:720px){.phone.port .st-smithy .st-head{min-height:104px}}
 /* Tablet hochkant: Die Liste braucht weniger Höhe als Schmied und Amboss */
 @media (max-width:1040px) and (min-height:760px){#ui:not(.phone) .station.st-smithy .window-body{grid-template-rows:minmax(0,54fr) minmax(0,46fr)}}
-@media(max-height:720px){.phone.port .fo-quick{flex-wrap:nowrap;overflow:auto hidden;touch-action:pan-x}.phone.port .fo-quick .bl-chip{flex:none}}
 .phone.land .st-smithy .bl-act{gap:.4rem}.phone.land .st-smithy .bl-act .btn{padding-inline:.8rem;font-size:.95rem;gap:.35rem;min-width:0}
 /* Fünf Reiter und der Vorrat teilen sich die Kopfzeile */
 .phone.land .st-smithy .tabs{gap:0}.phone.land .st-smithy .tab{padding-inline:.5rem;gap:.35rem}.phone.land .st-smithy .tab .icon{width:.95rem;height:.95rem}

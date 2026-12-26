@@ -95,7 +95,7 @@ export class ChatLog implements HudPart {
   constructor(private ui: Ui) { this.off = ui.app.social.on('line', (l) => { this.fresh.push(l); if (this.fresh.length > 8) this.fresh.shift(); }); }
   dispose() { this.off(); }
   slow(f: HudFrame) {
-    const { app } = this.ui, s = app.social, most = this.ui.phone ? (this.ui.portrait ? 1 : 2) : f.space.h < 45 * parseFloat(document.documentElement.style.fontSize || '16') ? 3 : 6; for (const n of this.notes) if (f.stage && this.ui.phone) { n.until += 0.1; n.since += 0.1; } // ein großer Titel verdeckt sie: Sie warten
+    const { app } = this.ui, s = app.social, most = this.ui.phone ? 2 : f.space.h < 45 * parseFloat(document.documentElement.style.fontSize || '16') ? 3 : 6; for (const n of this.notes) if (f.stage && this.ui.phone) { n.until += 0.1; n.since += 0.1; } // ein großer Titel verdeckt sie: Sie warten
     // Auf dem Telefon ist nur für wenige Platz: Die nächste kommt, sobald man die älteste lesen konnte
     while (this.fresh.length) {
       if (this.ui.phone && this.notes.length >= most && f.now - this.notes[0]!.since < 2.6) break; const l = this.fresh.shift()!;

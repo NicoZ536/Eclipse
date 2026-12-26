@@ -1,6 +1,6 @@
 /**
  * Bilder jeder Aufgabe auf den Kettengliedern und der Wahl am Rastplatz, wenige Sekunden nach Beginn.
- * VITE_ETAPPEN=5 node e2e/kettenaufgaben.mjs <ordner> [--size 393x852] [--nur cart,winch]
+ * VITE_ETAPPEN=5 node e2e/kettenaufgaben.mjs <ordner> [--size 852x393] [--nur cart,winch]
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from './browser.mjs';

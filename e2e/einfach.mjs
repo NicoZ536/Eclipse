@@ -1,14 +1,14 @@
 /**
- * Wie verständlich sind die Menüs? Öffnet jedes Fenster mit echten Tipps (hoch, quer) oder Tasten (pc) auf frischem, mittlerem und weitem Spielstand,
+ * Wie verständlich sind die Menüs? Öffnet jedes Fenster mit echten Tipps (quer) oder Tasten (pc) auf frischem, mittlerem und weitem Spielstand,
  * fotografiert es und zählt, was gleichzeitig zu sehen ist: Bedienelemente, Zahlen, Fachwörter, Wörter, Reiter, Tipps bis zur Haupthandlung.
- * node e2e/einfach.mjs <ordner> [hoch,quer,pc] [frisch,mittel,weit] [fenster,…]      schreibt <ordner>/zahlen-<größe>-<stand>.json und Bilder
+ * node e2e/einfach.mjs <ordner> [quer,pc] [frisch,mittel,weit] [fenster,…]      schreibt <ordner>/zahlen-<größe>-<stand>.json und Bilder
  * node e2e/einfach.mjs --tabelle <ordner> [ordner danach]                            Zahlen als Tabelle, auf Wunsch vorher → nachher
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 const args = process.argv.slice(2), STANDS = ['frisch', 'mittel', 'weit'];
-/** Breite, Höhe, sicherer Bereich links, rechts, oben, unten */ const SIZES = { hoch: [393, 852, 0, 0, 59, 34], quer: [852, 393, 59, 59, 0, 21], pc: [1440, 900] };
+/** Breite, Höhe, sicherer Bereich links, rechts, oben, unten */ const SIZES = { quer: [852, 393, 59, 59, 0, 21], pc: [1440, 900] };
 const ALL = Object.keys(SIZES).flatMap((s) => STANDS.map((t) => [s, t]));
 if (args[0] === '--tabelle') {
   const load = (dir) => Object.fromEntries(ALL.map(([s, t]) => [`${s}-${t}`, `${dir}/zahlen-${s}-${t}.json`]).filter(([, f]) => existsSync(f)).map(([k, f]) => [k, JSON.parse(readFileSync(f, 'utf8'))])), a = load(args[1]), b = args[2] ? load(args[2]) : null;
@@ -16,7 +16,7 @@ if (args[0] === '--tabelle') {
   for (const k of Object.keys(a)) { console.log(`\n**${k.replace('-', ', ')}**\n\n| Ansicht | ${keys.map(([, n]) => n).join(' | ')} |\n|---|${keys.map(() => '---').join('|')}|`); for (const n of new Set([...Object.keys(a[k]), ...Object.keys(b?.[k] ?? {})])) console.log(`| ${n} | ${keys.map(([f]) => (b ? `${val(a[k][n], f)} → ${val(b[k]?.[n], f)}` : val(a[k][n], f))).join(' | ')} |`); }
   process.exit(0);
 }
-const dir = args[0], sizes = (args[1] ?? 'hoch,quer,pc').split(','), stands = (args[2] ?? STANDS.join()).split(','), only = args[3]?.split(','); mkdirSync(dir, { recursive: true });
+const dir = args[0], sizes = (args[1] ?? 'quer,pc').split(','), stands = (args[2] ?? STANDS.join()).split(','), only = args[3]?.split(','); mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error', plugins: [{ name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_q, r) => { r.statusCode = 503; r.end(); }); } }] }); await server.listen();
 const url = `http://127.0.0.1:${server.httpServer.address().port}/`, browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 

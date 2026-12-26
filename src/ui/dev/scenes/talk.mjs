@@ -102,7 +102,6 @@ const SCENES = {
   /** Einladungslink: Titel → Charakterwahl oder Erschaffung */
   titleInvite: async (p) => { await char(p); await p.evaluate(() => { window.__app.invite = 'GLUT42'; }); await go(p, 'title'); }, titleInviteNew: async (p) => { await p.evaluate(() => { window.__app.invite = 'GLUT42'; }); await go(p, 'title'); },
   /** iPhone: einmalige Hinweise auf dem Titel, Start vom Home-Bildschirm mit leerem Speicher */
-  tipOnce: async (p) => { await p.evaluate(() => window.__app.updateSettings((s) => { s.seenHints = []; })); await go(p, 'title'); if (!(await p.locator('.title-tip').count())) return; /* nur hochkant auf dem Telefon */ await p.locator('.title-tip .icon-btn').click(); need(!(await p.locator('.title-tip').count()), 'Hinweis bleibt'); await go(p, 'select'); await go(p, 'title'); need(!(await p.locator('.title-tip').count()), 'Hinweis kommt wieder'); },
   titleApp: async (p) => { await iphone(p, true); await go(p, 'title'); await p.locator('.menu-entry', { hasText: 'Spielstand laden' }).click(); await p.locator('[data-panel=settings]').waitFor(); await p.keyboard.press('Escape'); },
   set_saveSafari: async (p) => { await panel(p, 'settings', { mayExpire: true, persistence: 'denied' }); await p.locator('[data-fk="page-save"]').click(); }, set_saveTight: async (p) => { await panel(p, 'settings', { mayExpire: false, persistence: 'denied' }); await p.locator('[data-fk="page-save"]').click(); },
   resultKeep: (p) => result(p, true, 5200, false, 0, true), resultFour: (p) => result(p, true, 5200, false, 4),

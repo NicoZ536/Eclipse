@@ -1,6 +1,6 @@
 /**
- * Entwicklerwerkzeug: jeder Ablauf mittendrin, hoch und quer. Ein Bot spielt im echten Spiel bis zur gesuchten Stelle, dann entsteht das Bild.
- * node e2e/ablaeufe.mjs <ordner> [--nur winch,nest] [--form hoch|quer] [--dichte 1]
+ * Entwicklerwerkzeug: jeder Ablauf mittendrin, auf dem Telefon (oder am Rechner). Ein Bot spielt im echten Spiel bis zur gesuchten Stelle, dann entsteht das Bild.
+ * node e2e/ablaeufe.mjs <ordner> [--nur winch,nest] [--form quer|pc] [--dichte 1]
  */
 import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
@@ -11,12 +11,12 @@ const CASES = {
   levers: ['citadel', 'b.step === 1 && d(b.room) < 9'], falling: ['ashlands', 'b.t > 7 && w.state.zones.some((z) => z.tags.includes("beat") && z.t > 0.8 && z.t < 1)'], nest: ['woods', 'b.t > 9 && w.state.actors.some((o) => o.defId === "beat_core" && !o.dead && d(o) < 5)'], ally: ['valtheris', 'b.t > 5 && b.mem.id && d(w.actor(b.mem.id) ?? { x: 0, z: 0 }) < 5'],
   duel: ['citadel', 'b.mem.go && b.t > 8'], lure: ['valtheris', 'b.t > 3 && w.state.zones.some((z) => z.look === "fire_burst" && z.t > 0.6)'], bridge: ['sanctum', 'b.mem.at !== undefined && way()', true], bridge2: ['ashlands', 'b.mem.at !== undefined && way()', true], bridge3: ['sanctum', 'b.mem.fell && way()', true],
 };
-const a = process.argv.slice(2), dir = a[0], opt = (n, v) => { const i = a.indexOf('--' + n); return i < 0 ? v : a[i + 1]; }, ids = opt('nur', Object.keys(CASES).join(',')).split(','), forms = opt('form', 'hoch,quer').split(','), errors = []; mkdirSync(dir, { recursive: true });
+const a = process.argv.slice(2), dir = a[0], opt = (n, v) => { const i = a.indexOf('--' + n); return i < 0 ? v : a[i + 1]; }, ids = opt('nur', Object.keys(CASES).join(',')).split(','), forms = opt('form', 'quer').split(','), errors = []; mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir: process.env.CACHE ?? 'node_modules/.vite', logLevel: 'error', plugins: [{ name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_q, r) => { r.statusCode = 503; r.end(); }); } }] }); await server.listen();
 const { CHAPTERS, questsOf } = await server.ssrLoadModule('/src/data/chapters/index.ts'), SITE = { woods: 'w_hoefe', valtheris: 'v_terrasse', sanctum: 's_becken', ashlands: 'a_haus', citadel: 'z_turm' };
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const id of ids) for (const form of forms) {
-  const [width, height] = form === 'hoch' ? [390, 844] : [844, 390], region = opt('gebiet', CASES[id][0]), t = questsOf(CHAPTERS[region]).find((q) => q.kind === 'traces') ?? questsOf(CHAPTERS.woods).find((q) => q.kind === 'traces'), level = CHAPTERS[region].stages[1].level, beat = id.replace(/\d/, '');
+  const [width, height] = form === 'pc' ? [1280, 720] : [844, 390], region = opt('gebiet', CASES[id][0]), t = questsOf(CHAPTERS[region]).find((q) => q.kind === 'traces') ?? questsOf(CHAPTERS.woods).find((q) => q.kind === 'traces'), level = CHAPTERS[region].stages[1].level, beat = id.replace(/\d/, '');
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +opt('dichte', '1'), hasTouch: true, isMobile: true }); page.on('pageerror', (e) => errors.push(`${id}: ${e.message}`));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?debug&kapitel`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90_000 });
   await page.evaluate(async ([region, quest]) => { const app = window.__app, { gainXp, xpForLevel } = await import('/src/meta/progress.ts'); app.updateSettings((s) => { s.seenHints = ['tip_turn', 'tip_keep']; }); const c = app.createCharacter('Test', 'guardian'); while (c.level < quest.level) gainXp(app.profile, c, xpForLevel(c.level) - c.xp); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [region, { id: t.id, kind: t.kind, step: 'free', stage: 0, level, site: SITE[region], beats: [beat, beat, beat] }]);

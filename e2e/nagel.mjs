@@ -1,6 +1,6 @@
 /**
  * Das Finale am großen Nagel als Bilder: Brannoc hängt das Zeichen auf, danach jeder Schritt des Schlussgesprächs.
- * VITE_ETAPPEN=5 node e2e/nagel.mjs <ordner> [--size 393x852] [--start 7]
+ * VITE_ETAPPEN=5 node e2e/nagel.mjs <ordner> [--size 852x393] [--start 7]
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from './browser.mjs';

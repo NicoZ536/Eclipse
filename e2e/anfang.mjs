@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { PASSWORD, buildAll, devices, game, inside, launch, soon, steps, until, wait } from './spielserver.mjs';
 const args = process.argv.slice(2), shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
 const s = steps(1700, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])), ok = s.ok; // nur eigene Kindprozesse
-await buildAll(args.includes('--fertig')); const g = await game('/'); await g.start(); const browser = await launch(), d = devices(browser, g, '/', shots), { reload, visit, errors, outside } = d, size = { width: 393, height: 660 };
+await buildAll(args.includes('--fertig')); const g = await game('/'); await g.start(); const browser = await launch(), d = devices(browser, g, '/', shots), { reload, visit, errors, outside } = d, size = { width: 852, height: 343 };
 const scene = () => { const a = window.__app; return a.prolog.filming ? 'film' : a.screen === 'game' && !a.curtain?.up ? a.session.map.scene ?? a.session.map.regionId : a.screen; };
 const at = async (p, want, ms = 150_000) => { for (const end = Date.now() + ms; ;) { const v = await p.evaluate(scene).catch(() => null); if (v === want) return; if (Date.now() > end) throw new Error(`erwartet ${want}, ist ${v}`); await wait(150); } };
 const shot = (p, n) => shots && p.screenshot({ path: `${shots}/${n}.png` }), news = (p) => p.locator('.news-window').count(), out = (p) => p.evaluate(() => window.__app.setOut());

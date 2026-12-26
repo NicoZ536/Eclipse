@@ -16,7 +16,7 @@ const mk = async (name, cls, stage, size) => {
 };
 const chapter = (p) => p.evaluate(() => { const st = window.__app.profile.story; return { stage: st.chapters.woods.stage, boss: st.bosses.hollow_stag ?? null, next: st.unlockedRegions.includes('valtheris') }; }), filming = (p) => until(p, () => window.__app.screen === 'film' && !!document.querySelector('.film-skip'));
 try {
-  const A = await mk('Astra', 'guardian', 4, { width: 393, height: 852, touch: true }), B = await mk('Boreas', 'shade', 1, { width: 960, height: 540 }), C = await mk('Cyra', 'arcanist', 4), all = [A, B, C], both = [A, C]; await together(all); await depart(all, 'woods');
+  const A = await mk('Astra', 'guardian', 4, { width: 852, height: 393, touch: true }), B = await mk('Boreas', 'shade', 1, { width: 960, height: 540 }), C = await mk('Cyra', 'arcanist', 4), all = [A, B, C], both = [A, C]; await together(all); await depart(all, 'woods');
   for (const p of all) assert.deepEqual(await p.evaluate(() => { const q = window.__app.session.state.run.quest; return [q.id, q.step]; }), ['woods_stag', 'boss']); ok('Zu dritt zum Boss, den einer noch nicht vor sich hat');
   await g.act({ do: 'calm' }); await g.act({ do: 'end', victory: true, boss: true }); for (const p of all) await until(p, () => window.__app.screen === 'result' && window.__app.summary?.victory); for (const p of all) await until(p, () => window.__app.account.state.sync === 'saved'); await wait(2500); await snap(A, 'ergebnis-hoch'); await snap(B, 'ergebnis-pc');
   for (const p of both) assert.deepEqual(await chapter(p), { stage: 4, boss: 'wanderer', next: true }); assert.deepEqual(await chapter(B), { stage: 1, boss: null, next: false }); ok('Zwei Kapitel sind zu Ende, das des Mitreisenden steht, wo es stand');

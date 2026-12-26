@@ -79,7 +79,7 @@ export function createHud(ui: Ui): View {
   /** Zu Beginn eines Bildes, ehe etwas geschrieben ist: Da steht der Umbruch des letzten Bildes noch, und Messen kostet fast nichts. */
   /** Der feste Platz der Ansagen folgt aus dem, was darüber und daneben steht. Meldungen aus Fenstern stehen an derselben Stelle. */
   const slot = () => {
-    const rem = parseFloat(document.documentElement.style.fontSize) || 16, r = top.getBoundingClientRect(), s = slotFor(space, Math.max(r.bottom + 6, ui.phone ? space.safe.t + 48 : rem * 6.4), ui.phone && ui.portrait ? rem * 3.6 : ui.phone ? 84 : rem * 5, ui.phone ? 0 : rem * 20), key = `${s.x}|${s.y}|${s.w}`; if (key === placed) return; placed = key;
+    const rem = parseFloat(document.documentElement.style.fontSize) || 16, r = top.getBoundingClientRect(), s = slotFor(space, Math.max(r.bottom + 6, ui.phone ? space.safe.t + 48 : rem * 6.4), ui.phone ? 84 : rem * 5, ui.phone ? 0 : rem * 20), key = `${s.x}|${s.y}|${s.w}`; if (key === placed) return; placed = key;
     for (const [k, v] of [['--say-x', s.x], ['--say-y', s.y], ['--say-w', s.w]] as const) ui.root.style.setProperty(k, `${v}px`);
   };
   let placed = '';

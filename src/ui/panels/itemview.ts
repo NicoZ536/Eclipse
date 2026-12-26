@@ -58,12 +58,6 @@ const affixLine = (l: ItemLine, brief?: boolean) => h('li', { class: l.idle ? 'i
 const seal = (t: TraitLine) => h('i.seal', { title: `${groupOf(t.id)?.label ?? 'Prägung'}, Stufe ${t.tier}` }, icon(groupOf(t.id)?.icon ?? 'star'), h('b', t.tier));
 /** Prägungen: eigener Abschnitt vor den Zahlen, jede mit Siegel und in der Farbe der Seltenheit. */
 const traitList = (list: TraitLine[], brief?: boolean) => h('div.item-traits', h('h4', list.length > 1 ? 'Prägungen' : 'Prägung'), h('ul', list.map((t) => h('li', seal(t), h('div', h('b', t.name, h('em', groupOf(t.id)?.label ?? '')), h('span', nbsp(t.text)), brief ? null : h('small', nbsp(`Möglich: ${t.range}. Von mehreren Stücken höchstens ${t.cap}.`)))))));
-/** Dieselben Prägungen nur mit Siegel und Namen, für das verkürzte Blatt auf dem Telefon. Ein Tipp nennt Art und Wirkung. */
-export function traitChips(ui: Ui, it: ItemInstance): HTMLElement | null {
-  const l = traitLines(it); if (!l.length) return null; const say = h('p.trait-say', { hidden: true, role: 'status' }); let open = '';
-  const chips = l.map((t) => h('button.trait-chip', { type: 'button', 'aria-expanded': 'false', 'data-fk': 'trait-' + t.id, onclick: () => { ui.click(); open = open === t.id ? '' : t.id; chips.forEach((c, i) => c.setAttribute('aria-expanded', String(l[i]!.id === open))); say.hidden = !open; say.replaceChildren(h('b', groupOf(t.id)?.label ?? 'Prägung'), ' ', nbsp(t.text)); } }, seal(t), h('span', t.name)));
-  return h('div.trait-brief', { style: rarityStyle(it) }, h('div.trait-chips', { role: 'group', 'aria-label': l.length > 1 ? 'Prägungen' : 'Prägung' }, chips), say);
-}
 /** Werte, legendäre Wirkung, Prägungen und Set. Mit `compare` folgt der Vergleich zum Getragenen. */
 export function itemBody(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLElement {
   const c = ui.app.character, d = describeItem(it, c), s = d.set;

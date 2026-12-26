@@ -8,7 +8,7 @@ import { newProfile } from '../src/meta/profile';
 import { canEnter, entryHint, updateUnlocks } from '../src/meta/run';
 import { recordStory } from '../src/meta/story';
 import { bestiary } from '../src/ui/panels/buildings/library';
-import { PLACES, TALL, WIDE, marchTo, realmSvg } from '../src/ui/panels/buildings/realm';
+import { PLACES, WIDE, marchTo, realmSvg } from '../src/ui/panels/buildings/realm';
 
 describe('Wüste eingeschaltet', () => {
   it('öffnet sich mit Merkern statt mit einem Boss und nennt die Bedingung in Klartext', () => {
@@ -17,7 +17,7 @@ describe('Wüste eingeschaltet', () => {
   });
   it('liegt zwei Level über der Frostkrone, steht auf der Karte und im Archiv', () => {
     expect(EXPEDITION_REGIONS).toContain('lightsands'); expect(Regions.get('lightsands').level - Regions.get('frostcrown').level).toBe(2); expect(PLACES).toContain('lightsands'); expect(marchTo('lightsands')).toEqual(['lightsands']);
-    for (const l of [WIDE, TALL]) expect(realmSvg(l, EXPEDITION_REGIONS)).not.toMatch(/NaN|undefined/);
+    for (const l of [WIDE]) expect(realmSvg(l, EXPEDITION_REGIONS)).not.toMatch(/NaN|undefined/);
     const p = newProfile(), here = () => bestiary(p, true).filter((b) => b.regions.includes('lightsands')).length; expect(here()).toBe(0); p.story.bosses.eclipse_heart = 'wanderer'; expect(here()).toBe(9); // vor dem Ende der Haupthandlung steht nichts davon da
     expect(GOALS.filter((g) => /^g_(keeper|keeper_dark|marshal|cool|cranks)$/.test(g.id))).toHaveLength(5);
   });

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { PASSWORD, buildAll, devices, game, inside, launch, soon, steer, steps, until, wait } from './spielserver.mjs';
 const args = process.argv.slice(2), arg = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null), shots = arg('--shots'), s = steps(3000, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])), ok = s.ok; // nur eigene Kindprozesse
 await buildAll(args.includes('--fertig'), 6); const base = '/Eclipse/', g = await game(base, {}, 6); await g.start();
-const { act } = g, browser = await launch(), d = devices(browser, g, base, shots), { errors, outside } = d, SIZE = { quer: { width: 852, height: 393, touch: true }, hoch: { width: 393, height: 852, touch: true } }; let shot = 0;
+const { act } = g, browser = await launch(), d = devices(browser, g, base, shots), { errors, outside } = d, SIZE = { quer: { width: 852, height: 393, touch: true }, hoch: { width: 852, height: 393, touch: true } }; let shot = 0;
 const snap = async (p, name) => { if (!shots) return; const all = (on) => p.evaluate((x) => { window.__alle = x; }, on); await all(true); await wait(1500); await p.screenshot({ path: `${shots}/${String(++shot).padStart(2, '0')}-${name}.png`, timeout: 120_000 }); await all(false); };
 const both = async (name) => { await snap(A, `${name}-quer`); await snap(B, `${name}-hoch`); };
 /** Konto und Held; `won` = besiegte Bosse */

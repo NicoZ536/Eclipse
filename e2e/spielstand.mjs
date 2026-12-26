@@ -38,5 +38,5 @@ async function journey(tag, size) {
   await d.close(tag);
 }
 let code = 0;
-try { await Promise.all([journey('hoch', { width: 393, height: 852 }), journey('quer', { width: 852, height: 393 })]); assert.deepEqual(d.errors, []); assert.deepEqual(d.outside, []); }
+try { await Promise.all([journey('hoch', { width: 852, height: 393 }), journey('quer', { width: 852, height: 393 })]); assert.deepEqual(d.errors, []); assert.deepEqual(d.outside, []); }
 catch (e) { code = 1; console.error('✗ nach:', s.last, '\n', e, d.errors); if (shots) for (const [n, p] of d.pages) await p.screenshot({ path: `${shots}/fehler-${n}.png` }).catch(() => {}); await d.report(); } finally { await browser.close(); await g.close(); process.exit(code); }

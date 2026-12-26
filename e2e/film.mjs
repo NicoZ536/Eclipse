@@ -1,6 +1,6 @@
 /**
  * Entwicklerwerkzeug: Standbilder des Films als Kontaktbogen.
- * node e2e/film.mjs <ziel.png> --t 1,2.5,4 [--film laterne|k_woods|…] [--size 393x852] [--dpr 1] [--q high] [--cls shade] [--gruppe 4] [--cols 5] [--tile 300] [--single]
+ * node e2e/film.mjs <ziel.png> --t 1,2.5,4 [--film laterne|k_woods|…] [--size 852x393] [--dpr 1] [--q high] [--cls shade] [--gruppe 4] [--cols 5] [--tile 300] [--single]
  */
 import { chromium } from './browser.mjs';
 import { createServer } from 'vite';

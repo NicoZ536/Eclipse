@@ -11,7 +11,7 @@ import { newCharacter, newProfile } from '../src/meta/profile';
 import { canEnter, updateUnlocks } from '../src/meta/run';
 import { World } from '../src/sim/World';
 import { bestiary, loreGroups, visions } from '../src/ui/panels/buildings/library';
-import { PLACES, TALL, WIDE } from '../src/ui/panels/buildings/realm';
+import { PLACES, WIDE } from '../src/ui/panels/buildings/realm';
 import { setupFor } from './helpers';
 
 const HINT = /Kette hinauf|Kette des Tages|Frauke|Arnulf|Rastplatz|Haltering|Bestmarke|Glieder der Kette/i, BUILD = { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 };
@@ -19,7 +19,7 @@ const done = () => { const p = newProfile(), c = newCharacter('Probe', 'guardian
 describe('Kette ausgeschaltet', () => {
   it('Portal, Karte und Freischaltung kennen sie nicht', () => {
     const { p, c } = done(); expect(EXPEDITION_REGIONS).not.toContain('skychain'); expect(PLACES).not.toContain('skychain'); expect(REGION_GATE.skychain).toBeUndefined(); expect(p.story.unlockedRegions).not.toContain('skychain'); expect(canEnter(p, 'skychain', 'wanderer')).toBe(false); expect(nextSteps(p, c).some((s) => HINT.test(s.title + s.text))).toBe(false);
-    for (const l of [WIDE, TALL]) expect(l.places.skychain).toEqual({ x: 0, y: 0, k: 1 }); // das Blatt bekommt keinen Platz dafür
+    for (const l of [WIDE]) expect(l.places.skychain).toEqual({ x: 0, y: 0, k: 1 }); // das Blatt bekommt keinen Platz dafür
   });
   it('Archiv, Ziele und Gespräche nennen sie nicht', () => {
     const { p } = done(); expect(bestiary(p, true).filter((b) => /^link_|^chain_(father|daughter)/.test(b.def.id) || HINT.test(b.def.name)).map((b) => b.def.id)).toEqual([]); expect(loreGroups(p).some((g) => g.region === 'skychain' || HINT.test(g.name))).toBe(false); expect(GOALS.filter((g) => HINT.test(`${g.name} ${g.desc}`)).map((g) => g.id)).toEqual([]); expect(visions(p).some((v) => HINT.test(v.title + v.text.join()))).toBe(false);

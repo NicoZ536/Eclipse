@@ -82,7 +82,6 @@ export const STATES = {
   einstellungen: async (p) => { await member(p); await entry(p, 'Einstellungen'); await p.locator('.window').waitFor(); },
   wegweiser: async (p) => { await member(p); await entry(p, 'Wegweiser'); await p.locator('.window').waitFor(); },
   // ---- Wechsel, während das Menü offen steht
-  hinweisZu: async (p) => { await p.open(); await guest(p); await wake(p, HERO); if (!(await p.locator('.title-tip').count())) return; /* nur hochkant auf dem Telefon */ await tap(p, '.title-tip .icon-btn'); await p.locator('.title-tip').waitFor({ state: 'detached' }); },
   serverZurueck: async (p) => {
     await STATES.serverAus(p); await p.unroute('**/api/**'); await sleep(5200); await app(p, () => window.__app.account.wake(true)); // frühestens fünf Sekunden nach dem letzten Versuch
     await until(p, () => window.__app.account.state.status === 'guest', null, 60_000); await sleep(300);

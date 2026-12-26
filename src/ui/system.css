@@ -4,7 +4,6 @@
 .sys-veil .ask{width:min(100%,36rem)}.phone.land .sys-veil .ask h3{font-size:1.35rem}.phone.land .sys-veil .row{margin-top:.8rem}
 .sys-choice{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin-top:.8rem!important;text-align:left}
 .sys-choice dt{font:700 1rem/1.35 var(--display);color:var(--ember)}.sys-choice dd{color:var(--moon)}
-.phone.port .sys-choice{grid-template-columns:1fr;gap:.1rem}.phone.port .sys-choice dd{margin-bottom:.5rem!important}
 .sys-gains{margin:.7rem 0!important;padding:.55rem .2rem!important;border:solid var(--edge);border-width:1px 0;color:var(--moon);font-weight:500}.sys-gains li{padding:.12rem 0}
 .sys-note{position:absolute;left:50%;top:calc(var(--st) + .4rem);transform:translateX(-50%);display:flex;align-items:center;gap:1rem;width:max-content;max-width:min(92vw,30rem);padding:.45rem 1.1rem;background:var(--night);border:1px solid var(--line);font-weight:500}
 .sys-sign{position:absolute;left:calc(var(--sl) + .8rem);bottom:calc(var(--sb) + .5rem);display:flex;align-items:center;gap:.5rem;min-width:44px;min-height:44px;padding:0 .8rem!important;color:var(--ember);background:#0b0a10d9!important;border:1px solid var(--edge)!important;font-weight:500}

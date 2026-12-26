@@ -1,6 +1,6 @@
 /**
  * Einzelne Aufträge ganz mit echten Berührungen: Laufen, Kämpfen, Aufheben, Nachlegen, Heimkehr. Kämpfe werden nach echten Angriffen verkürzt (solo/play.mjs).
- * node e2e/griff.mjs <ordner> --auftraege valtheris_market,sanctum_brother [--size 393x852] [--cls guardian] [--takt 5]
+ * node e2e/griff.mjs <ordner> --auftraege valtheris_market,sanctum_brother [--size 852x393] [--cls guardian] [--takt 5]
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from './browser.mjs';

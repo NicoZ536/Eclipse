@@ -13,7 +13,7 @@ const mid = async (p, q) => { const b = await p.locator(q).boundingBox(); return
 /** Weltrichtung eines Zugs auf dem Glas */ const want = (dx, dy, yaw) => Math.atan2(Math.sin(yaw) * -dy - Math.cos(yaw) * dx, Math.cos(yaw) * -dy + Math.sin(yaw) * dx), apart = (a, b) => Math.abs(((a - b + Math.PI * 5) % (Math.PI * 2)) - Math.PI);
 let code = 0;
 try {
-  const A = await mk('Astra', 'guardian', { width: 852, height: 393, touch: true }), B = await mk('Boreas', 'arcanist', { width: 393, height: 852, touch: true }), all = [A, B]; await together(all); await depart(all); ok('Zu zweit im Wald');
+  const A = await mk('Astra', 'guardian', { width: 852, height: 393, touch: true }), B = await mk('Boreas', 'arcanist', { width: 852, height: 393, touch: true }), all = [A, B]; await together(all); await depart(all); ok('Zu zweit im Wald');
   /* Dialoge und Karte stehen niemandem im Weg */ for (const p of all) await until(p, () => !document.querySelector('.dialog-veil') && !window.__app.curtain?.up && !window.__app.session.cinematic);
   // Was der andere vom Schlag sieht: jede neue Aktion mit Richtung und Ort
   const watch = (p, name) => p.evaluate((n) => { window.__acts = []; let was = ''; const o = window.__app.session.update.bind(window.__app.session); window.__app.session.update = (dt, i) => { o(dt, i); const a = window.__app.session.state.actors.find((x) => x.name === n), k = a?.action ? `${a.action.id}:${a.anim.seq}` : ''; if (k && k !== was) window.__acts.push({ id: a.action.id, aim: a.action.aim, far: Math.hypot(a.action.aimX - a.x, a.action.aimZ - a.z) }); was = k; }; }, name);

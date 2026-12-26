@@ -1,6 +1,6 @@
 /**
  * Ein ganzer Lauf durch ein Gebiet über die echte Touch-Oberfläche, mit laufenden Bildern: Portal, Weg, Kämpfe, Siegel, Boss, Heimkehr, Ergebnis.
- * node e2e/gebiet.mjs <ordner> [--region frostcrown] [--size 393x852] [--dpr 2] [--cls guardian] [--quality high] [--level 20] [--takt 6] [--seed 7] [--early] [--dauer 480 (Sekunden bis zum Boss)]
+ * node e2e/gebiet.mjs <ordner> [--region frostcrown] [--size 852x393] [--dpr 2] [--cls guardian] [--quality high] [--level 20] [--takt 6] [--seed 7] [--early] [--dauer 480 (Sekunden bis zum Boss)]
  * Der Spielstand ist so weit, dass das Gebiet offen steht; Kämpfe werden nach echten Angriffen verkürzt (siehe solo/play.mjs).
  */
 import { mkdirSync } from 'node:fs';

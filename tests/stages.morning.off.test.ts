@@ -11,13 +11,13 @@ import { VISIONS } from '../src/data/story/visions';
 import { newProfile } from '../src/meta/profile';
 import { updateUnlocks } from '../src/meta/run';
 import { bestiary, loreGroups, loreShelf } from '../src/ui/panels/buildings/library';
-import { BRANCH, PLACES, TALL, WIDE } from '../src/ui/panels/buildings/realm';
+import { BRANCH, PLACES, WIDE } from '../src/ui/panels/buildings/realm';
 import { run, world } from './helpers';
 
 const HINT = /Land im Morgen|Albrecht|Mechthild|Wendel|Sommerhaus|Leint(u|ü)ch|Morgenaufgabe|Am frühen Morgen/i, FOES = /veil_walker|shutter_guard|night_moth|candle_snuffer|bell_footman|scarecrow|house_steward|cloth_weaver/;
 describe('Land im Morgen ausgeschaltet', () => {
   it('Karte und Freischaltung kennen es nicht, und die Reisekarte behält ihr Maß', () => {
-    expect(EXPEDITION_REGIONS).not.toContain('morningland'); expect(REGION_GATE.morningland).toBeUndefined(); expect(PLACES).not.toContain('morningland'); expect(BRANCH.morningland).toBeUndefined(); for (const l of [WIDE, TALL]) expect(l.places.morningland).toEqual({ x: 0, y: 0, k: 1 }); // das Blatt bekommt keinen Platz dafür
+    expect(EXPEDITION_REGIONS).not.toContain('morningland'); expect(REGION_GATE.morningland).toBeUndefined(); expect(PLACES).not.toContain('morningland'); expect(BRANCH.morningland).toBeUndefined(); for (const l of [WIDE]) expect(l.places.morningland).toEqual({ x: 0, y: 0, k: 1 }); // das Blatt bekommt keinen Platz dafür
     const p = newProfile(); for (const b of [...STORY_BOSSES, 'frost_nurse'] as const) p.story.bosses[b] = 'eclipse'; expect(updateUnlocks(p, 40).join()).not.toMatch(HINT); expect(p.story.unlockedRegions).not.toContain('morningland');
   });
   it('das Archiv zeigt weder Gegner noch Aufzeichnungen, auch keine leeren Plätze dafür', () => {

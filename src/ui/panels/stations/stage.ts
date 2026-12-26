@@ -22,7 +22,7 @@ import { portrait } from './portrait';
 
 export interface Sheet {
   /** hält den Rollstand auseinander */ key: string; head: Child; /** das Wichtigste, immer zu sehen */ brief?: Child; /** Einzelheiten; hochkant erst auf Wunsch */ more?: Child; foot?: Child;
-  /** steht immer da und lässt sich nicht schließen (Waage) */ fixed?: boolean; /** nächstes oder voriges Stück der Liste */ step?(by: 1 | -1): void;
+  /** steht immer da und lässt sich nicht schließen (Waage) */ fixed?: boolean;
 }
 export interface StageTab {
   choice?(): Choice; /** richtet beim Weg über eine lohnende Karte das Naheliegende ein; ohne ihn gilt `first` */ take?(): void; /** Hinweis beim allerersten Öffnen, danach nie wieder */ hint?: string;
@@ -52,9 +52,9 @@ export const beforeAfter = (now: Child, then: Child | null, caps: [string, strin
 export function stationView(ui: Ui, place: BuildingId | Host, list: StageTab[], o: { start?: string; /** Bild hinter der Person */ back(): Child; /** davor: Tresen, Pult */ front?(): Child; dispose?(): void; /** Wofür das Haus da ist, ein Satz in Alltagssprache; ohne ihn gibt es keine Startseite, sondern Reiter */ purpose?: string; /** eigenes Bild statt der Person, auch auf der Startseite */ scene?(): Child }): StageView {
   const id = typeof place === 'string' ? place : null, host: Host = typeof place === 'string' ? { id: place, title: buildingInfo(ui.app.profile, place).name, icon: place, ...KEEPER[place], said: welcome(ui, place), face: 'npc_' + KEEPER[place].npc, purse: () => purse(ui) } : place;
   const head = h('div.st-tabs'), tools = h('div.st-tools'), scene = h('section.st-scene'), main = h('section.st-main'), sheetHost = h('aside.st-sheet', { 'aria-live': 'polite' });
-  let tab = list.some((t) => t.id === o.start) || o.start === WORKS ? o.start! : o.purpose ? HOME : list[0]!.id, full = false; const tips = new Set<TipId>(); const picks = new Map<string, string | null>();
+  let tab = list.some((t) => t.id === o.start) || o.start === WORKS ? o.start! : o.purpose ? HOME : list[0]!.id; const tips = new Set<TipId>(); const picks = new Map<string, string | null>();
   const el = frame(ui, { title: host.title, icon: host.icon, cls: `station st-${host.id}`, /* ohne Reiter steht hochkant „Schließen“ mittig in der Leiste */ tabs: o.purpose || id || list.length > 1 ? head : undefined, tools }, [scene, main, sheetHost]);
-  const upright = () => ui.phone && ui.portrait, cur = () => list.find((t) => t.id === tab), chosen = (): string | null => picks.get(tab) ?? (ui.phone && (picks.has(tab) || !cur()?.eager) ? null : cur()?.first?.() ?? null);
+  const cur = () => list.find((t) => t.id === tab), chosen = (): string | null => picks.get(tab) ?? (ui.phone && (picks.has(tab) || !cur()?.eager) ? null : cur()?.first?.() ?? null);
   const picture = () => h('div.st-picture', o.back(), portrait(host.face, 'st-who'), o.front?.()), speech = () => h('div.st-say', h('h3', host.name, h('small', host.role)), h('p', nbsp(`„${host.said}“`)));
   /** Hinweis zum ersten Besuch; er bleibt stehen, solange das Fenster offen ist. Der zur Startseite gilt für alle Häuser und kommt nur einmal. */
   const tip = (key: string, text: string | undefined): Child => { const t: TipId = key === HOME ? 'tip_at_home' : `tip_at_${host.id}_${key}`; if (!text || ui.app.settings.hints === false || (!tips.has(t) && tipSeen(ui.app, t))) return null; tips.add(t); return h('p.st-tip', { role: 'note' }, icon('eye'), nbsp(text)); };
@@ -68,17 +68,9 @@ export function stationView(ui: Ui, place: BuildingId | Host, list: StageTab[], 
     return h('div.st-home.scroll', { 'data-keep': HOME }, h('p.st-purpose', nbsp(o.purpose!)), tip(HOME, best ? 'Golden umrandet ist, was sich für dich gerade lohnt. Tippe darauf.' : 'Tippe auf das, was du tun willst.'), h('div.st-choices', big.map(card)), small.length ? h('div.st-minors', small.map(card)) : null,
       shut.length ? h('p.st-later', icon('lock'), h('span', 'Kommt später dazu: ', shut.map((c, i) => [i ? ', ' : '', h('b', c.label), ` (${c.shut})`]), '.')) : null);
   };
-  /** Griff des Blatts, hochkant: ziehen oder tippen zeigt alles */
-  const bar = (s: Sheet): Child => {
-    if (!upright() || (!s.more && !s.step)) return null; let y = 0, swiped = false; const turn = () => { full = !full; drawSheet(); };
-    const grip = h('button.sheet-grip', { type: 'button', 'aria-expanded': String(full), 'data-fk': 'grip', onclick: () => { if (swiped) { swiped = false; return; } ui.click(); turn(); } }, h('i'), h('span', full ? 'Weniger' : 'Mehr dazu'));
-    grip.addEventListener('pointerdown', (e) => { y = e.clientY; swiped = false; }); grip.addEventListener('pointerup', (e) => { const dy = e.clientY - y; if (Math.abs(dy) < 24) return; swiped = true; if (dy < 0 !== full) turn(); else if (dy > 0) pick(null); });
-    const page = (by: 1 | -1) => (s.step ? iconBtn(ui, 'arrow', by < 0 ? 'Voriges' : 'Nächstes', () => s.step!(by), by < 0 ? 'prev' : 'next') : h('i')); return h('div.sheet-bar', page(-1), s.more ? grip : h('i'), page(1));
-  };
   const drawSheet = () => {
-    const t = cur(), p = chosen(), s = t?.sheet?.(p) ?? null, idle = !s && !ui.phone ? t?.idle?.() : null; setClass(el, 'st-open', !!s && !s.fixed); setClass(el, 'st-fixed', !!s?.fixed); setClass(el, 'st-full', !!s && full && upright()); setClass(el, 'st-wide', !!t && !t.sheet && !t.idle);
-    const brief = upright() && !!s?.more && !full;
-    redraw(sheetHost, s ? [bar(s), h('header.st-head', s.head, s.fixed || o.purpose ? null : iconBtn(ui, 'close', 'Auswahl schließen', () => pick(null), 'st-close')), h('div.st-read.scroll', { 'data-keep': 'read-' + s.key }, s.brief, brief ? null : s.more), s.foot] : [idle]);
+    const t = cur(), p = chosen(), s = t?.sheet?.(p) ?? null, idle = !s && !ui.phone ? t?.idle?.() : null; setClass(el, 'st-open', !!s && !s.fixed); setClass(el, 'st-fixed', !!s?.fixed); setClass(el, 'st-wide', !!t && !t.sheet && !t.idle);
+    redraw(sheetHost, s ? [h('header.st-head', s.head, s.fixed || o.purpose ? null : iconBtn(ui, 'close', 'Auswahl schließen', () => pick(null), 'st-close')), h('div.st-read.scroll', { 'data-keep': 'read-' + s.key }, s.brief, s.more), s.foot] : [idle]);
     main.querySelectorAll<HTMLElement>('[data-pick]').forEach((e) => e.setAttribute('aria-pressed', String(e.dataset.pick === p)));
   };
   /** Der aufgeschlagene Auftrag soll ganz dastehen. Gerollt wird nur im Blatt, `scrollIntoView` verschöbe auf dem iPhone auch die Seite. */
@@ -87,7 +79,7 @@ export function stationView(ui: Ui, place: BuildingId | Host, list: StageTab[], 
     read.scrollTop += unfoldBy(read.getBoundingClientRect(), on.getBoundingClientRect(), !!on.nextElementSibling);
   };
   const reveal = () => main.querySelector<HTMLElement>('[data-pick][aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
-  const pick = (v: string | null) => { if (v === null) full = false; picks.set(tab, v); drawSheet(); requestAnimationFrame(() => { reveal(); unfold(); }); };
+  const pick = (v: string | null) => { picks.set(tab, v); drawSheet(); requestAnimationFrame(() => { reveal(); unfold(); }); };
   const draw = () => {
     const all = o.purpose ? [] : [...list.map((t) => ({ id: t.id, label: ui.phone && t.short ? t.short : t.label, icon: t.icon, badge: t.badge?.() })), ...(id ? [{ id: WORKS, label: 'Ausbauen', icon: 'hammerup', badge: undefined }] : [])]; if (tab !== HOME && tab !== WORKS && !cur()) tab = o.purpose ? HOME : list[0]!.id;
     const start = tab === HOME, t = cur(), d = t?.draw(); setClass(el, 'tabbed', !start && (!!o.purpose || all.length > 1)); el.querySelector('.window-title h2')!.textContent = !o.purpose || start ? host.title : t?.label ?? 'Ausbauen';
@@ -101,7 +93,7 @@ export function stationView(ui: Ui, place: BuildingId | Host, list: StageTab[], 
     if (!o.purpose || tab === HOME ) return false; const from = tab; show(HOME); if (el.contains(document.activeElement)) el.querySelector<HTMLElement>(`[data-fk="tab-${from}"]`)?.focus({ preventScroll: true }); return true;
   };
   /** `take`: Das Naheliegende ist auch auf dem Telefon schon gewählt */
-  const show = (v: string, take = false) => { const keys = el.contains(document.activeElement); tab = v; full = false; const t = cur(); if (ui.phone) picks.delete(v); if (take) { if (t?.take) t.take(); else if (t?.first) picks.set(v, t.first()); } draw(); if (keys && !el.contains(document.activeElement)) initialFocus(el)?.focus({ preventScroll: true }); };
+  const show = (v: string, take = false) => { const keys = el.contains(document.activeElement); tab = v; const t = cur(); if (ui.phone) picks.delete(v); if (take) { if (t?.take) t.take(); else if (t?.first) picks.set(v, t.first()); } draw(); if (keys && !el.contains(document.activeElement)) initialFocus(el)?.focus({ preventScroll: true }); };
   /** Der erste Aufbau folgt nach der Rückgabe, damit Reiter auf die Ansicht zugreifen können. */
   const view: StageView = { el, redraw: draw, update: draw, show: (v) => show(v), pick, dispose: () => { o.dispose?.(); if (tips.size) queueMicrotask(() => tips.forEach((t) => markTip(ui.app, t))); }, back: stepBack, get tab() { return tab; }, get picked() { return chosen(); } };
   queueMicrotask(draw); return view;

@@ -34,9 +34,9 @@ export class FilmSound implements FilmTone {
   private s: Script | null = null; private pieces: Piece[] = []; private cache: SoundCache | null = null; private desk: ToneDesk | null = null;
   /** Kontextzeit des Filmanfangs; NaN = läuft nicht */ private zero = NaN; private live = new Set<Voice>(); /** zählt Ansätze: Späteres verfällt */ private nr = 0; private loaded = 0; /** eine Aufnahme ließ sich nicht laden */ private lost = false; private piece = ''; private laid = 0;
   constructor(private open: () => ToneDesk | null) {}
-  /** Der Film führt gerade Musik und Betten */ get on() { return !!this.s && !Number.isNaN(this.zero); }
+  /** Der Film führt gerade Musik und Betten */ get on() { return !!this.s && !Number.isNaN(this.zero); } /** angehalten: Die Musik läuft weiter, sonst schweigt alles */ private held = false;
   /** Filmzeit, wie sie der Kontext zählt; ohne laufenden Kontext null */
-  private get at() { return this.on && this.desk!.ctx.state === 'running' ? this.desk!.ctx.currentTime - this.zero : null; }
+  private get at() { return this.on && !this.held && this.desk!.ctx.state === 'running' ? this.desk!.ctx.currentTime - this.zero : null; }
   /** Es spricht jemand: Musik und Geräusche weichen */ get speaking() { const t = this.at; return t !== null && this.s!.voice.some((v) => t > v.at - 0.15 && t < v.at + v.dur + 0.1); }
   prepare(id: FilmId) {
     if (this.s?.id !== id) { this.stop(0); this.s = SCRIPTS[id]; this.pieces = plan(this.s); this.loaded = 0; } const d = (this.desk = this.open()); if (!d || this.loaded || !this.s) return; this.cache ??= new SoundCache(d.base, d.ctx, Infinity, BYTES);
@@ -49,9 +49,10 @@ export class FilmSound implements FilmTone {
   time() { const t = this.at; if (t === null) return null; const c = this.desk!.ctx as AudioContext & { outputLatency?: number }; return t - Math.min(0.25, c.outputLatency || c.baseLatency || 0); }
   /** Neu ansetzen: Laufendes endet kurz ausgeblendet, das Übrige wird von `t` an geplant. */
   seek(t: number) {
-    if (!this.s || !this.desk) return; const { ctx } = this.desk; this.hush(0.08); this.zero = ctx.currentTime + LEAD - t; const nr = ++this.nr;
+    if (!this.s || !this.desk) return; const { ctx } = this.desk; this.held = false; this.hush(0.08); this.zero = ctx.currentTime + LEAD - t; const nr = ++this.nr;
     for (const p of this.pieces) { const b = this.cache?.get(p.file); if (b) this.place(p, b); else void this.cache?.load(p.file, p.rate, true).then((x) => { if (x && nr === this.nr && this.on) this.place(p, x); }); }
   }
+  hold(t: number | null) { if (t !== null) return this.seek(t); if (!this.on) return; this.held = true; this.nr++; this.hush(0.15); }
   private place(p: Piece, b: AudioBuffer) {
     const { ctx, voice, hall, input } = this.desk!, now = ctx.currentTime, lead = onset(b), len = p.dur ?? (b.duration - lead) / p.speed; let when = this.zero + p.at, skip = 0; if (when < now) { skip = now - when; when = now; } if (skip > len - 0.05 || (skip > 0.3 && !p.loop && p.bus !== 'voice' && len < 3)) return;
     const src = ctx.createBufferSource(), out = ctx.createGain(), g = out.gain, end = when + len - skip, v: Voice = { src, out, more: [] }; src.buffer = b; src.playbackRate.value = p.speed; src.connect(out); out.connect(p.bus === 'voice' ? voice : input.call(null, p.bus));
@@ -71,5 +72,5 @@ export class FilmSound implements FilmTone {
     const bed = s.beds.find((b) => t >= b.at && t < b.to && MANIFEST.ambience[b.snd.slice(4)] && b.snd.startsWith('bed_')); ambience?.want(bed ? MANIFEST.ambience[bed.snd.slice(4)] : undefined, true, bed ? dbToGain(LEVEL - (infoOf(bed.snd).lufs[0] ?? LEVEL)) * bed.gain : 1, dt, undefined, 2.4);
   }
   /** Ende: ausblenden und alles freigeben */
-  stop(fade = 0.4) { this.nr++; this.hush(fade); this.zero = NaN; this.s = null; this.pieces = []; this.loaded = 0; this.cache = null; this.piece = ''; }
+  stop(fade = 0.4) { this.nr++; this.held = false; this.hush(fade); this.zero = NaN; this.s = null; this.pieces = []; this.loaded = 0; this.cache = null; this.piece = ''; }
 }

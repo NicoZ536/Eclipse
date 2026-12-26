@@ -7,7 +7,6 @@ import { icon } from '../icons/icon';
 import { swell } from '../icons/engraving';
 import { Classes } from '../../sim/registry';
 import { here } from '../../app/install';
-import { KEEP, markTip, tipSeen, titleTip } from '../panels/settings/keep';
 import { accessArea } from '../account/access';
 import { followInvite } from '../social/link';
 import { presentFriends, socialBadge } from '../social/logic';
@@ -110,15 +109,11 @@ export function menuEntries(s: MenuState): { big: Entry[]; small: Entry[] } {
 
 /** Ab so vielen Zeichenaufrufen steht hinter dem Menü eine echte 3D-Szene; dann räumt das Titelkupfer die Bühne. */
 const SCENE_CALLS = 6;
-/** Von Hand weggetippt: Bis zum nächsten Start erscheint kein weiterer Hinweis. An derselben Stelle sähe er aus wie ein Kreuz ohne Wirkung. */
-let tipsClosed = false;
-/** Erst so lange sichtbar gilt der Hinweis beim Weitergehen als gelesen; beim Start führt der Weg oft sofort ins Spiel zurück. */
-const TIP_READ_MS = 1500;
 
-/** Zugang, Wortmarke und Hinweis behalten ihr Element; nur das Menü wird neu gezeichnet, und auch das nur, wenn sich etwas darin ändert. */
+/** Zugang und Wortmarke behalten ihr Element; nur das Menü wird neu gezeichnet, und auch das nur, wenn sich etwas darin ändert. */
 export function titleScreen(ui: Ui): View {
-  const { app } = ui, access = accessArea(ui), nav = h('nav.menu', { 'aria-label': 'Hauptmenü' }), slot = h('div.title-slot'), asApp = here().app;
-  const el = h('div.screen.title', titleArt(), h('div.title-body', access.el, h('div.title-mark', wordmark()), nav, slot)); let seen = 0;
+  const { app } = ui, access = accessArea(ui), nav = h('nav.menu', { 'aria-label': 'Hauptmenü' }), asApp = here().app;
+  const el = h('div.screen.title', titleArt(), h('div.title-body', access.el, h('div.title-mark', wordmark()), nav)); let seen = 0;
   ui.render.setBackdrop({ kind: 'title' }); if (!app.invite) app.prolog?.prepare(); // angefangener Wanderer: Der Film steht bereit, wenn er weiterspielt
   const act: Record<EntryId, () => void> = {
     /** Mit Einladung: Wer noch keinen Wanderer hat, erstellt erst einen; danach löst jene Ansicht den Link ein. */
@@ -127,22 +122,15 @@ export function titleScreen(ui: Ui): View {
   };
   const entry = (e: Entry) => h('button.menu-entry', { type: 'button', class: `${e.main ? 'main' : ''}${e.closed ? ' acc-locked' : ''}`, disabled: e.closed, 'data-autofocus': !!e.main, 'data-fk': e.label, onclick: () => { ui.click(); act[e.id](); } },
     icon(e.glyph), h('span', h('b', e.label), e.hero ? h('small.menu-hero', h('span', e.hero), h('span', `\u00a0· ${e.sub}`)) : e.sub ? h('small', e.sub) : null), e.count ? h('b.badge', { 'aria-label': `${e.count} neu` }, e.count > 99 ? '99' : e.count) : null);
-  // ---- Einmaliger Hinweis: Er gilt als gelesen, sobald er weggetippt oder das Titelblatt verlassen wird.
-  let tip: ReturnType<typeof titleTip> = null, gone = false, tipAt = 0;
-  const drawTip = () => {
-    const next = gone || tipsClosed ? null : titleTip({ tall: ui.phone && ui.portrait && ui.input.touch, hints: app.settings.hints !== false, seen: (id) => tipSeen(app, id) }); if (next === tip) return; const was = tip; tip = next; if (next) tipAt = performance.now();
-    if (was && !gone) markTip(app, was); // gedreht: erledigt
-    slot.replaceChildren(...(next ? [h('aside.title-tip', { class: next, role: 'note' }, icon('refresh'), h('p', h('span', KEEP.turn)), iconBtn(ui, 'close', 'Hinweis schließen', () => { tipsClosed = true; if (tip) markTip(app, tip); drawTip(); }))] : []));
-  };
   let drawn = '';
   const draw = () => {
-    drawTip(); const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, invite: app.invite, status: app.account.state.status, app: asApp, present: presentFriends(app.social.state.friends), waiting: socialBadge(app.social) }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
+    const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, invite: app.invite, status: app.account.state.status, app: asApp, present: presentFriends(app.social.state.friends), waiting: socialBadge(app.social) }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
     redraw(nav, [...m.big.map(entry), h('div.menu-minor', m.small.map(entry))]);
   };
   draw(); const offSocial = app.social.on('change', draw);
   return {
     el, update: () => { draw(); access.update(); }, back: () => true,
-    dispose: () => { gone = true; access.dispose(); offSocial(); if (tip && performance.now() - tipAt > TIP_READ_MS) markTip(app, tip); },
+    dispose: () => { access.dispose(); offSocial(); },
     frame: () => { if (seen < 0) return; seen = ui.render.perf.drawCalls >= SCENE_CALLS ? seen + 1 : 0; if (seen > 20) { seen = -1; el.classList.add('has-scene'); } },
   };
 }

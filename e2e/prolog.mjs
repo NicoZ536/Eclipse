@@ -1,6 +1,6 @@
 /**
  * Der ganze Anfang wie für einen neuen Spieler: Wanderer erstellen, „Die Kette“, „Die alte Straße“, „Die Laterne“, Zuflucht, dann Reesa, Talla, Brannoc und Portal.
- * node e2e/prolog.mjs [bildordner] [--cls shade] [--size 393x852] [--maus] [--schnell] [--ratlos] [--quality low]
+ * node e2e/prolog.mjs [bildordner] [--cls shade] [--size 852x393] [--maus] [--schnell] [--ratlos] [--quality low]
  * --maus: Tastatur und Maus statt Daumen · --schnell: überspringt die Kette durch Halten.
  * --ratlos: Der Spieler steht an jeder Stelle erst da, bis ein Hinweis kommt. Der muss erscheinen.
  * Bewegt wird mit dem Joystick, gekämpft über die Eingabe der App; sonst wird nur gelesen. Bilder je Stelle und bei jedem ersten Hinweis.
@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { Thumbs, wait } from './solo/kit.mjs';
 
-const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0] && !a[0].startsWith('--') ? a[0] : null, cls = opt('cls', 'shade'), size = opt('size', '393x852').split('x').map(Number), mouse = a.includes('--maus'), quick = a.includes('--schnell'), lost = a.includes('--ratlos'); if (dir) mkdirSync(dir, { recursive: true });
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0] && !a[0].startsWith('--') ? a[0] : null, cls = opt('cls', 'shade'), size = opt('size', '852x393').split('x').map(Number), mouse = a.includes('--maus'), quick = a.includes('--schnell'), lost = a.includes('--ratlos'); if (dir) mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen(); const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, ...(mouse ? {} : { hasTouch: true, isMobile: true }) }), page = await ctx.newPage(), errors = [], t0 = Date.now();

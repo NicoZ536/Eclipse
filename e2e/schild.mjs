@@ -10,7 +10,7 @@ import { chromium } from './browser.mjs';
 const dir = process.argv[2], wait = (ms) => new Promise((r) => setTimeout(r, ms)); if (dir) mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'silent' }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), faults = [];
-for (const [name, width, height, touch] of [['quer', 852, 393, true], ['hoch', 393, 852, true], ['maus', 1280, 720, false]]) {
+for (const [name, width, height, touch] of [['quer', 852, 393, true], ['maus', 1280, 720, false]]) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), has = (c, on = true) => page.waitForFunction(([k, v]) => document.querySelector('.reading')?.classList.contains(k) === v, [c, on], { timeout: 40_000 });
   const tap = (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)); page.on('pageerror', (e) => faults.push(`${name}: ${e.message}`));
   try {

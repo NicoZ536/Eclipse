@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { PASSWORD, buildAll, depart, game, launch, steps, together, until, wait } from './spielserver.mjs';
 
-const args = process.argv.slice(2), arg = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null), only = arg('--nur'), log = arg('--protokoll'), viewport = args.includes('--quer') ? { width: 852, height: 393 } : { width: 393, height: 800 }, out = {};
+const args = process.argv.slice(2), arg = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null), only = arg('--nur'), log = arg('--protokoll'), viewport = args.includes('--quer') ? { width: 852, height: 393 } : { width: 800, height: 393 }, out = {};
 const s = steps(900, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])); // nur eigene Kindprozesse
 const phone = (o) => {
   if (o.low) localStorage.setItem('rd-bildstufe', JSON.stringify({ t: 'low', at: Date.now() }));

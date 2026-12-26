@@ -19,7 +19,7 @@ import { setCover, updateLight } from '../src/sim/world/light';
 import { hasNews } from '../src/sim/world/talk';
 import { storyOf } from '../src/sim/world/api';
 import { bestiary, loreGroups } from '../src/ui/panels/buildings/library';
-import { legPoints, marchTo, realmSvg, TALL, WIDE } from '../src/ui/panels/buildings/realm';
+import { legPoints, marchTo, realmSvg, WIDE } from '../src/ui/panels/buildings/realm';
 import { glyphFor } from '../src/ui/icons/icon';
 import { GLYPHS } from '../src/ui/icons/glyphs';
 import { arenaWorld, hero as fighter } from './ai.bot';
@@ -107,7 +107,7 @@ describe('Ziele und Zähler', () => {
 describe('Karte und Archiv', () => {
   it('liegt am rechten Rand, und der Weg zweigt an der Zitadelle ab', () => {
     expect(marchTo('morningland')).toEqual(['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'morningland']);
-    for (const l of [WIDE, TALL]) { const at = l.places.morningland, leg = legPoints(l, 'morningland'), c = l.places.citadel; for (const r of EXPEDITION_REGIONS) if (r !== 'morningland' && l === WIDE) expect(at.x, r).toBeGreaterThan(l.places[r].x); expect(Math.hypot(leg[0]![0] - c.x, leg[0]![1] - c.y)).toBeLessThan(85); for (const [x, y] of leg) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(l.w); expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(l.h); } expect(realmSvg(l, EXPEDITION_REGIONS)).not.toMatch(/NaN|undefined/); }
+    for (const l of [WIDE]) { const at = l.places.morningland, leg = legPoints(l, 'morningland'), c = l.places.citadel; for (const r of EXPEDITION_REGIONS) if (r !== 'morningland' && l === WIDE) expect(at.x, r).toBeGreaterThan(l.places[r].x); expect(Math.hypot(leg[0]![0] - c.x, leg[0]![1] - c.y)).toBeLessThan(85); for (const [x, y] of leg) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(l.w); expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(l.h); } expect(realmSvg(l, EXPEDITION_REGIONS)).not.toMatch(/NaN|undefined/); }
   });
   it('Gegner, Bosse und Aufzeichnungen stehen im Archiv, bekannt erst nach dem Betreten', () => {
     const p = newProfile(), here = () => bestiary(p, true).filter((b) => b.regions.includes('morningland')); expect(here()).toEqual([]); p.story.bosses.eclipse_heart = 'wanderer'; expect(here().map((b) => b.def.id)).toEqual(expect.arrayContaining(['veil_walker', 'scarecrow', 'cloth_weaver', 'house_steward'])); expect(here().filter((b) => b.def.boss).every((b) => !b.known)).toBe(true); p.story.unlockedRegions.push('morningland'); p.story.bosses.house_steward = 'wanderer'; expect(here().find((b) => b.def.id === 'veil_walker')!.known).toBe(true); expect(here().find((b) => b.def.id === 'house_steward')!.known).toBe(true);
