@@ -5,6 +5,13 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 66, date: '2026-12-26', lines: [
+    'Alle Häuser der Zuflucht sind einfacher: Golden umrandet ist, was sich für euch gerade lohnt.',
+    'Zu mehreren bleibt euer eigener Held beim Spielen immer genau in der Mitte des Bildes.',
+    'Kämpfe hinter Siegeln, Bosse und das Portal warten kurz, bis alle da sind.',
+    'Wählt jemand noch einen Segen, warten die Gegner. Das Bild sagt euch, wer noch wählt.',
+    'Zusammenspielen läuft ruhiger: weniger Ruckler im Nahkampf, und Gefallene kommen zurück.',
+  ] },
   { nr: 65, date: '2026-12-26', lines: [
     'Gizmos Gesicht ist neu geformt: schmalerer Kopf, höhere Ohren, freundlicherer Blick.',
     'Das Fell beider Kater liegt an Hals, Brust und Beinen jetzt sauber, ohne Wirbel und Zacken.',
