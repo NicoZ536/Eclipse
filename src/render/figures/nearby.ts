@@ -19,6 +19,8 @@ export function offerClose(m: FigureModel, make: () => Steps<FigureModel>): void
     orders.set(m, { m, make, steps: null, at: performance.now(), failed: false });
   };
 }
+/** Ist die Nahstufe da? Auch ja, wenn es keine gibt oder sie nicht zu bauen war: Warten hülfe dann nicht. */
+export const closeReady = (m: FigureModel): boolean => !m.finer || !!m.close || !!orders.get(m)?.failed;
 /** Baut höchstens `ms` Millisekunden an der zuletzt verlangten Nahstufe weiter. */
 export function buildClose(ms: number): void {
   let next: Order | null = null;

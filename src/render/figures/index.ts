@@ -29,7 +29,7 @@ export interface Figure {
   /** Ruck eines schweren Treffers in Richtung dir (Welt) */ jolt?(dir: number, power?: number): void;
   /** Mehr Licht von vorn und feinere Schraffur (0..1), damit eine Fellzeichnung lesbar bleibt */ soften?(lamp: number, hatch: number): void;
   /** Wohin sie im Gespräch sieht (Weltwinkel); null = wie sonst */ face?(dir: number | null): void;
-  /** Die Kamera fährt vielleicht gleich heran: feinstes Netz vorbereiten */ prepare?(): void;
+  /** Die Kamera fährt vielleicht gleich heran: feinstes Netz vorbereiten; `now`: sie fährt schon. Liefert, ob es bereitsteht */ prepare?(now?: boolean): boolean;
   /** Handlung außerhalb des Kampfs: trinken, anlegen, jubeln, aufhelfen */ emote?(act: Act, delay?: number): void;
   /** Merker der Bühne: Nummer des Bildes, in dem die Figur zuletzt gebraucht wurde bzw. das Netz der Gruppe trug */ seenAt?: number; coarseAt?: number; /** … und wen sie darstellt */ who?: string;
   dispose(): void;
@@ -139,7 +139,7 @@ class Awaited implements Figure {
   tick(dt: number, a?: Partial<Actor>) { if (this.f || figureReady('npc_' + this.id)) (this.f ?? this.come()).tick(dt, a); }
   socket(name: Parameters<Figure['socket']>[0], out: THREE.Vector3) { return this.f ? this.f.socket(name, out) : this.root.getWorldPosition(out); }
   bone(name: string, out: THREE.Vector3) { return this.f?.bone?.(name, out) ?? null; }
-  prepare() { this.f?.prepare?.(); }
+  prepare(now?: boolean) { return this.f?.prepare?.(now) ?? true; }
   face(dir: number | null) { this.f?.face?.(dir); }
   dispose() { this.f?.dispose(); }
 }

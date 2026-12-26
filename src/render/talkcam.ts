@@ -10,6 +10,7 @@ import { angleDiff, clamp } from '../core/math';
 
 /** Abstand der Kamera (m), Höhe über dem Kopfgelenk, wie weit unter dem Kopf ihre Mitte liegt (Anteil der halben Bildhöhe: Unten steht die Gesprächstafel), und wie viel seitlich mindestens zu sehen ist (m) */
 export const TALK = { far: 2.3, up: 0.4, low: 0.42, half: 0.5 };
+/** Länger wartet die Kamera nicht auf das feinste Netz (s) */ export const HOLD = 0.8;
 /** Gewöhnliche Seite der Kamera: im Südosten (+x+z), so weit darf sie höchstens herumgehen */ const HOME = Math.PI / 4, SWING = 1.05;
 /** Weiter weg spricht niemand; so breit ist der eigene Held im Weg (m) */ const EAR = 9, BODY = 0.75;
 /** Kopfhöhe, solange die Figur noch nichts gemeldet hat (m) */ const HEAD = 1.5;
@@ -19,13 +20,13 @@ export const talk = {
   /** Wer spricht (DialogSpec.who) und in welchem Gespräch; leer = niemand */ who: '', id: '', /** sein Name in Kennungsform: Wer keine eigene Stimme hat, leiht sich eine, und dann steht er unter seinem Namen da (Berta, Greta, Albrecht) */ name: '',
   /** Gegenüber in der Welt */ with: null as Partner | null, /** sein Kopf */ head: new THREE.Vector3(),
   /** Richtung vom Gegenüber zur Kamera, 0 = +z */ side: HOME, /** 0..1: Die Kamera muss höher bleiben, weil ringsum Fels oder Wald steht */ rise: 0,
-  /** 0..1: Weg der Kamera */ k: 0, /** Kennung, falls das Gegenüber ein Akteur ist */ actor: 0,
+  /** 0..1: Weg der Kamera */ k: 0, /** Das Gegenüber trägt sein feinstes Netz; vorher fährt die Kamera nicht los (höchstens `HOLD`) */ ready: false, /** so lange wartet sie schon (s) */ held: 0, /** Kennung, falls das Gegenüber ein Akteur ist */ actor: 0,
 };
 export function hear(e: SimEvent, me: number) {
   if (e.type === 'dialog' && e.playerId === me) { talk.who = e.dialog.who ?? ''; talk.id = e.dialog.id; talk.name = (e.dialog.speaker ?? '').split(' ').at(-1)!.toLowerCase(); }
   else if (e.type === 'dialogClose' && e.playerId === me && e.id === talk.id) talk.who = '';
 }
-export const hush = () => { talk.who = ''; talk.with = null; talk.k = talk.actor = 0; };
+export const hush = () => { talk.who = ''; talk.with = null; talk.k = talk.actor = talk.held = 0; talk.ready = false; };
 
 const isActor = (p: Partner): p is Actor => 'hp' in p;
 const speaks = (i: Interactable, id: string) => !!id && (i.data.npc ?? (i.kind === 'merchant' ? i.kind : '')) === id;

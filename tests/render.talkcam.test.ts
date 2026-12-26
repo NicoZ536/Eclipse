@@ -5,7 +5,7 @@ import type { GameSession } from '../src/contracts/app';
 import type { Actor, DialogSpec } from '../src/contracts/sim';
 import { CameraRig } from '../src/render/camera';
 import { clearOf, closeUp } from '../src/render/closeup';
-import { faceFor, hear, hush, talk } from '../src/render/talkcam';
+import { HOLD, faceFor, hear, hush, talk } from '../src/render/talkcam';
 import { angleDiff } from '../src/core/math';
 import { run, world } from './helpers';
 
@@ -14,7 +14,7 @@ const spec = (who?: string): DialogSpec => ({ id: 'd1', title: 'Reesa', text: 'W
 function scene(w: number, h: number, angle = 0) {
   const { w: sim, p } = world({ region: 'hub' }); run(sim, 0.1); const i = sim.state.interactables.find((q) => q.data.npc === 'veyra')!, rig = new CameraRig(), s = { state: sim.state, map: sim.map, localId: p.id, alpha: 1 } as unknown as GameSession;
   p.x = p.px = i.x + Math.sin(angle) * 1.5; p.z = p.pz = i.z + Math.cos(angle) * 1.5; rig.resize(w, h); rig.snap(p.x, p.z); rig.update(s, 1 / 60);
-  return { rig, sim, p, i, s, say: (who?: string) => hear({ type: 'dialog', playerId: p.id, dialog: spec(who) }, p.id), end: () => hear({ type: 'dialogClose', playerId: p.id, id: 'd1' }, p.id), go: (sec: number) => { for (let n = 0; n < sec * 60; n++) rig.update(s, 1 / 60); } };
+  return { rig, sim, p, i, s, say: (who?: string) => hear({ type: 'dialog', playerId: p.id, dialog: spec(who) }, p.id), end: () => hear({ type: 'dialogClose', playerId: p.id, id: 'd1' }, p.id), /** Das Gegenüber meldet jedes Bild, ob sein feinstes Netz steht (sonst tut das die Umgebung) */ go: (sec: number, ready = true) => { for (let n = 0; n < sec * 60; n++) { talk.ready = ready; rig.update(s, 1 / 60); } } };
 }
 afterEach(() => { hush(); closeUp.k = closeUp.talk = 0; });
 
@@ -25,6 +25,13 @@ describe('Gesprächskamera', () => {
     const at = rig.cam.position; expect(Math.hypot(at.x - i.x, at.z - i.z)).toBeLessThan(3); expect(at.y, 'etwas über Augenhöhe').toBeGreaterThan(1.65); expect(at.y).toBeLessThan(2.4);
     const eyes = new THREE.Vector3(i.x, 1.6, i.z).project(rig.cam); expect(Math.abs(eyes.x)).toBeLessThan(0.1); expect(eyes.y).toBeGreaterThan(0.3); expect(eyes.y).toBeLessThan(0.75); expect(closeUp.talk).toBe(1);
     end(); go(3); expect(closeUp.k).toBe(0); expect(rig.cam.position.distanceTo(from)).toBeLessThan(0.05); expect(rig.cam.fov).toBeCloseTo(fov, 3);
+  });
+  it('fährt erst los, wenn das feinste Netz steht, wartet aber nicht ewig', () => {
+    const { rig, go, say, end } = scene(1280, 720); go(1, false); const home = rig.cam.position.clone(), way = () => rig.cam.position.distanceTo(home);
+    say('veyra'); go(0.5, false); expect(way(), 'steht noch').toBeLessThan(0.01); expect(talk.k, 'meldet das Gespräch schon').toBeGreaterThan(0);
+    go(0.5); expect(way(), 'fährt, sobald es da ist').toBeGreaterThan(1); end(); go(3);
+    say('veyra'); go(HOLD - 0.1, false); expect(way()).toBeLessThan(0.01); go(1.5, false); expect(way(), 'fährt auch ohne').toBeGreaterThan(5);
+    end(); go(3); say('veyra'); go(0.3, false); end(); go(0.1, false); expect(talk.k, 'abgebrochen, ehe es losging').toBe(0); expect(way()).toBeLessThan(0.01);
   });
   it('sieht am Helden vorbei, egal von wo er jemanden anspricht, und sein Gegenüber wendet sich ihm zu', () => {
     for (let a = 0; a < 6.2; a += 0.5) {
