@@ -19,7 +19,7 @@ async function run(kind) {
   /** Öffnet das Spiel. War es schon offen, wird der Browser ganz geschlossen und mit dem gespeicherten Stand neu gestartet: Ein Neuladen wartet ohne Grafikkarte minutenlang auf die alte Welt. */
   const fresh = async () => {
     const kept = browser ? await p.context().storageState({ indexedDB: true }) : undefined; await browser?.close(); browser = await launch();
-    const ctx = await browser.newContext({ viewport: touch ? { width: 852, height: 393 } : { width: 1280, height: 720 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1, storageState: kept }); if (touch) await ctx.addInitScript(() => { document.documentElement.style.setProperty('--sal', '59px'); });
+    const ctx = await browser.newContext({ viewport: touch ? { width: 852, height: 393 } : { width: 1280, height: 720 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1, storageState: kept });
     // Ohne Grafikkarte kostet jedes Bild rund eine halbe Sekunde: Gezeichnet wird nur für Aufnahmen und das Standbild der Figur, Welt und Oberfläche laufen immer
     await ctx.addInitScript((shots) => { window.__draw = 0; window.__shots = shots; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const real = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...a) { if (window.__draw > 0) real.apply(this, a); }; } }, !!dir);
     p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/api/')) errors.push(m.text()); }); await p.goto(url); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60_000 });

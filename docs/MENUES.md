@@ -39,6 +39,7 @@ Maßstab: Wer ein Haus zum ersten Mal betritt, sieht in wenigen Sekunden, was er
 9. **Hinweise beim ersten Besuch:** einmal für alle Häuser auf der ersten Startseite, dazu höchstens einer je Bereich (`hint`). Gemerkt in `settings.seenHints` als `tip_at_home` und `tip_at_<haus>_<bereich>`; „Hinweise anzeigen“ schaltet sie ab.
 
 Abweichung: Das Portal öffnet weiter gleich mit der Karte. Dort ist die Karte selbst die Auswahl, und Aufbrechen ist der häufigste Handgriff im Spiel.
+Zweite Abweichung: Der Altar der vier Wege öffnet ohne Startseite. Man kann dort nur eines tun, die vier Klassen sind selbst die Karten.
 
 | Einheitlich | statt |
 |---|---|
@@ -58,6 +59,7 @@ Abweichung: Das Portal öffnet weiter gleich mit der Karte. Dort ist die Karte s
 | **Archiv** | Ein Regal mit fünf Borden statt fünf gleicher Listen. Lehren sind Buchrücken, Bestien Tafeln eines Bestiariums, Schriften Blätter. Ein Tipp schlägt das Buch auf. |
 | **Heiligtum** | Ein Kirchenfenster: Jedes Seelenlicht ist eine Scheibe. Entzünden füllt sie mit Farbe, jeder Rang macht sie heller. Der Tausch wird zur Opferschale mit zwei Seiten. |
 | **Trainingsplatz** | Die Begleiter stehen als gestochene Figuren in einer Reihe. Wer mitkommt, tritt vor. Der Übungskampf zeigt die Puppe und die letzten Ergebnisse. |
+| **Altar der vier Wege** | Vier Karten mit den Gesichtern der Klassen. Ein Tipp zeigt den eigenen Helden sofort in der anderen Klasse. Daneben steht in ganzen Sätzen, was bleibt, was ins Gepäck wandert, was man danach trägt und welche Punkte frei sind; unten Preis und „Wechseln“. |
 | **Karte** | Volle Fläche. Auftrag und Legende liegen als Zettel am Rand und lassen sich wegklappen; am Telefon ist die Legende anfangs zu. Beim Öffnen liegt alles Bekannte samt Ziel neben oder unter dem Zettel. |
 | **Rast** | Ein Lagerfeuer in der Mitte, die Wege als große Tafeln darum, „Weiter“ am Daumen. Vorräte und Ziele rücken auf ein eigenes Blatt. |
 

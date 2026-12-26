@@ -195,6 +195,14 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 - **Figur:** `FigureStage` baut die Figur neu, sobald sich `look` ändert.
 - Prüfung: `tests/app.gear.test.ts`, `tests/meta.finds.test.ts`, `node e2e/inventar.mjs [Bildordner]` (Fingertipps, Überdeckung), `node e2e/funde.mjs` (zwei Browser, echter Dienst).
 
+## Klasse wechseln (Altar der vier Wege)
+- **Regeln** stehen allein in `src/meta/paths.ts`: `changePath(id)` rechnet auf einer Kopie und bezahlt erst danach, `pathPreview` zeigt dasselbe Ergebnis vorab. Es ist derselbe Charakter mit derselben `id`; Level, Erfahrung, Geschichte, Zuflucht, Vorräte und alle Gegenstände bleiben.
+- **Merkliste:** `CharacterSave.paths[klasse]` hält Attribute, Talente, Fähigkeiten und die `uid` der getragenen Stücke. Die gerade gespielte Klasse steht nie darin. Beim Zurückwechseln gilt sie wieder; seitdem verdiente Punkte sind frei. Das Feld ist optional, `saveVersion` und Datenbank sind unverändert.
+- **Ausrüstung:** zuerst das Gemerkte, dann alles Angelegte, das beide Klassen tragen können, dann für Waffe und Nebenhand das Beste aus dem Gepäck. Verdrängtes liegt im Gepäck, auch über `INVENTORY_CAP` hinaus.
+- **Gaben** (`ItemInstance.gift`): Fehlt Waffe oder Nebenhand, legt der Altar ein schlichtes Stück dazu, höchstens eines je Klasse und Hand. Es wächst beim nächsten Wechsel mit dem Level und bringt weder beim Verkaufen noch beim Zerlegen Gewinn.
+- **Sperren** (`App.classBlock`): nur in der Zuflucht, nicht in Mission, Aufbruch oder solange eine Abrechnung offen ist; `changePath` selbst lehnt bei `openRun` dieses Charakters ab. Bezahlt heißt gesichert: `App.changeClass` speichert sofort.
+- **Welt:** `src/sim/world/pathAltar.ts` (Verwandlung, einmaliger Hinweis), Aussehen in `props/pathAltar.ts` und `environment/objects/pathKinds.ts`, Fenster `panels/altar.ts` (nachgeladen). Bericht und Entscheidungen: `docs/befunde/altar.md`.
+
 ## Zwischengegner
 Fünf Einzelkämpfer zwischen Elite und Gebietsboss, je Gebiet einer: `raven_hunter`, `wall_captain`, `high_priest`, `chain_smith`, `chain_master` (`MIDBOSS_IDS`).
 - **Setzen:** `startMidboss(w, raum, 'raven_hunter', { onDone })` aus `src/sim/world/midboss.ts` schließt die Tore, stellt ihn in die Raummitte und meldet sein Ende; `midbossOf(gebiet)` nennt den passenden. Wer eigene Wellen führt, trägt die Kennung in `startFight` ein oder ruft `w.spawnEnemy`. Lohn (Inhalt einer Truhe der Stufe 3 je Spieler) und volle Erfahrung kommen in jedem Fall.
