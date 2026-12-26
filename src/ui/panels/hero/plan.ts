@@ -21,11 +21,11 @@ export async function askPlan(ui: Ui): Promise<Plan | null> {
   /** Herausgenommenes bleibt als Zeile stehen, damit ein zweiter Tipp es zurückholt */
   const left = new Map<string, Swap>(); let plan: Plan | null = first; const box = h('div.plan.scroll', { 'data-keep': 'plan' });
   const sum = (id: string, label: string, glyph: string) => { const a = total(ui, c, id), b = plan ? total(ui, plan.after, id) : a, v = a ? (b / a - 1) * 100 : 0; return h('div.plan-sum', icon(glyph), h('small', label), h('b', nbsp(`${num(a)} → ${num(b)}`)), h('em', { class: tone(v) }, nbsp(`${percent(v)} %`))); };
-  const row = (s: Swap, on: boolean) => h('li', { class: on ? '' : 'out' }, h('button.plan-row', { type: 'button', role: 'switch', 'aria-checked': String(on), 'data-fk': 'plan-' + s.next.uid, 'aria-label': `${itemTitle(s.next)} statt ${s.prev ? itemTitle(s.prev) : 'leerem Platz'}, Schaden ${percent(s.damage)} %, Zähigkeit ${percent(s.toughness)} %`,
+  const row = (s: Swap, on: boolean) => h('li', { class: on ? '' : 'out' }, h('button.plan-row', { type: 'button', role: 'switch', 'aria-checked': String(on), 'data-fk': 'plan-' + s.next.uid, 'aria-label': `${itemTitle(s.next)} statt ${s.prev ? itemTitle(s.prev) : 'leerem Platz'}, Schaden ${percent(s.damage)} %, Schutz ${percent(s.toughness)} %`,
     onclick: () => { ui.click(); if (on) { skip.add(s.next.uid); left.set(s.next.uid, s); } else { skip.delete(s.next.uid); left.delete(s.next.uid); } plan = planBest(p, c, skip); draw(); } },
     picture(s.prev, s), icon('arrow'), picture(s.next, s), h('span.plan-name', h('b', { style: rarityStyle(s.next) }, itemTitle(s.next)), h('small', s.prev ? `statt ${itemTitle(s.prev)}` : `${SLOT_NAME[s.slot]}, bisher leer`)),
     h('span.plan-gain', h('b', { class: tone(s.damage) }, icon('physical'), percent(s.damage)), h('b', { class: tone(s.toughness) }, icon('guardian'), percent(s.toughness))), h('i.plan-check', icon('check'))));
-  const draw = () => redraw(box, [h('div.plan-sums', sum('damage', 'Angriff', 'physical'), sum('toughness', 'Zähigkeit', 'guardian')),
+  const draw = () => redraw(box, [h('div.plan-sums', sum('damage', 'Angriff', 'physical'), sum('toughness', 'Schutz', 'guardian')),
     changes('Geht verloren oder wird schwächer', 'loses', plan?.lost ?? []), plan && !plan.lost.length ? h('p.dim', 'Keine Prägung, kein Set-Bonus und keine besondere Wirkung geht verloren.') : null,
     h('ul.plan-rows', plan?.swaps.map((s) => row(s, true)), [...left.values()].map((s) => row(s, false))),
     changes('Kommt dazu oder wird stärker', 'wins', plan?.won ?? [])]);

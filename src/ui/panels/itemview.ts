@@ -27,14 +27,14 @@ const traitMarks = (it: ItemInstance) => { const l = traitLines(it); return l.le
 /** Kurzer Betrag für den Fußstreifen: +8, −0,4, ±0, 99+ */
 const brief = (v: number) => { const a = Math.abs(v); return a < NIL ? '±0' : (v > 0 ? '+' : '−') + (a < 1 ? num1(a) : a >= 99.5 ? '99' : String(Math.round(a))); };
 const tone = (v: number) => (Math.abs(v) < NIL ? '' : v > 0 ? 'good' : 'bad');
-/** Fußstreifen: Schaden links, Zähigkeit rechts, in Prozent gegenüber dem Getragenen */
+/** Fußstreifen: Schaden links, Schutz rechts, in Prozent gegenüber dem Getragenen */
 const strip = (g: Gauge | null, usable: boolean) => h('span.c-gauge', { class: g?.verdict === 'up' ? 'up' : '' }, g ? ([['physical', g.damage], ['guardian', g.toughness]] as const).map(([glyph, v]) => h('b', { class: tone(v) }, icon(glyph), brief(v))) : h('b.none', usable ? 'angelegt' : 'andere Klasse'));
 /** Noch leere Zellen und was in sie gehört */ const waiting = new WeakMap<Element, () => void>();
 /** Füllt eine Zelle, die mit `later` entstand; sonst geschieht nichts */
 export const fillCell = (e: Element): void => { const f = waiting.get(e); if (f) { waiting.delete(e); f(); } };
 /** Gegenstandszelle mit Seltenheitsfarbe, Schmiedestufe und Marken. Kurzinfo bei Maus und Tastaturfokus. */
 export function itemCell(ui: Ui, it: ItemInstance, o: CellOpts = {}): HTMLButtonElement {
-  const c = ui.app.character, g = c && !o.equipped ? gauge(ui.app.profile, c, it) : null, verdict = g?.verdict ?? null, usable = !c || canEquip(c, it), label = [itemTitle(it), RARITY_NAME[it.rarity], SLOT_NAME[it.slot], o.equipped ? 'angelegt' : '', it.locked ? 'gesperrt' : '', it.isNew ? 'neu' : '', verdict === 'up' ? 'stärker als das, was du trägst' : verdict ? 'mit besonderer Wirkung' : '', o.gauged && g ? `Schaden ${percent(g.damage)}, Zähigkeit ${percent(g.toughness)}` : ''].filter(Boolean).join(', ');
+  const c = ui.app.character, g = c && !o.equipped ? gauge(ui.app.profile, c, it) : null, verdict = g?.verdict ?? null, usable = !c || canEquip(c, it), label = [itemTitle(it), RARITY_NAME[it.rarity], SLOT_NAME[it.slot], o.equipped ? 'angelegt' : '', it.locked ? 'gesperrt' : '', it.isNew ? 'neu' : '', verdict === 'up' ? 'stärker als das, was du trägst' : verdict ? 'mit besonderer Wirkung' : '', o.gauged && g ? `Schaden ${percent(g.damage)}, Schutz ${percent(g.toughness)}` : ''].filter(Boolean).join(', ');
   const cell = h<HTMLButtonElement>('button.cell.it', {
     type: 'button', style: rarityStyle(it), 'aria-label': label, 'data-fk': o.fk, onclick: o.onclick,
     class: ['q-' + it.rarity, o.gauged ? 'gauged' : '', o.selected ? 'sel' : '', o.equipped ? 'worn' : '', it.isNew ? 'new' : '', it.locked ? 'locked' : '', usable ? '' : 'off'].join(' '),
@@ -82,8 +82,8 @@ export function itemBody(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLElemen
 
 const percent = (v: number) => nbsp(`${Math.abs(v) < NIL ? '±0' : (v > 0 ? '+' : '−') + num1(Math.abs(v))} %`);
 const shift = (label: string, v: number, glyph: string) => h('div.shift', { class: Math.abs(v) < NIL ? '' : v > 0 ? 'good' : 'bad' }, icon(glyph), h('span', h('b', `${Math.abs(v) < NIL ? '±0' : (v > 0 ? '+' : '−') + num1(Math.abs(v))} %`), h('small', label)));
-/** Veränderung von Schaden und Zähigkeit in Prozent – die Kurzantwort auf „Lohnt es sich?“. */
-export const compareVerdict = (cmp: ItemCompare): HTMLElement => h('div.verdict', shift('Schaden', cmp.damage, 'physical'), shift('Zähigkeit', cmp.toughness, 'guardian'));
+/** Veränderung von Schaden und Schutz in Prozent – die Kurzantwort auf „Lohnt es sich?“. */
+export const compareVerdict = (cmp: ItemCompare): HTMLElement => h('div.verdict', shift('Schaden', cmp.damage, 'physical'), shift('Schutz', cmp.toughness, 'guardian'));
 /** Welche Prägungen kommen, gehen oder ihre Stärke ändern. Knapp: nur die Namen. */
 function traitDiff(cmp: ItemCompare, brief?: boolean): HTMLElement {
   const amount = (id: string, v: number) => (v ? traitAmount(findTrait(id)!, v) : '–'), row = (t: ItemCompare['traits'][number]) => h('li', { class: t.to > t.from ? 'good' : 'bad' }, h('span', t.name), brief ? null : h('small', `${amount(t.id, t.from)}  →  ${amount(t.id, t.to)}`), h('b', `${t.to > t.from ? '+' : '−'}${amount(t.id, Math.abs(t.to - t.from))}`));
@@ -99,7 +99,7 @@ export function itemCompare(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLEle
     o.table ? null : compareVerdict(cmp),
     kept.length ? null : h('p.dim', cmp.traits.length ? 'Gleiche Zahlenwerte.' : 'Gleiche Werte.'), rows.length ? h('ul.cmp-rows', rows.map(row)) : null,
     beside.length ? [h('p.cmp-cap.dim', 'Hilft zusätzlich, zählt oben nicht mit'), h('ul.cmp-rows', beside.map(row))] : null,
-    o.table && Math.abs(cmp.guard.weapons - cmp.guard.magic) >= 0.1 ? h('p.dim.cmp-guard', `Zähigkeit gegen Waffen ${percent(cmp.guard.weapons)}, gegen Magie ${percent(cmp.guard.magic)}`) : null,
+    o.table && Math.abs(cmp.guard.weapons - cmp.guard.magic) >= 0.1 ? h('p.dim.cmp-guard', `Schutz gegen Waffen ${percent(cmp.guard.weapons)}, gegen Magie ${percent(cmp.guard.magic)}`) : null,
     all.length > kept.length ? h('p.dim', `und ${all.length - kept.length} weitere Werte`) : null,
     cmp.traits.length ? traitDiff(cmp, o.brief) : null,
     lost ? h('p.cmp-lost', h('b', 'Verloren geht: '), lost) : cmp.effectChange && !it.legendary ? h('p.cmp-lost', 'Ein Set-Bonus ändert sich.') : null);

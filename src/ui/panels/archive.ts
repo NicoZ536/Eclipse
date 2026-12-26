@@ -10,14 +10,15 @@ import { asSubject, DIFFICULTY_NAME, nbsp, num1 } from '../core/format';
 import { ELEMENT_COLOR, ELEMENT_NAME, engraved, icon } from '../icons/icon';
 import { affinities, bestiary, familyOf, loreGroups, RANK_NAME, roleOf, synergyCues, traitsOf, visions, type Beast, type Cue, type Rank } from './buildings/library';
 import { fellows } from './buildings/partner';
-import { actBar, pips } from './buildings/shared';
+import { listed } from './buildings/lack';
+import { actBar, pips, toWorks } from './buildings/shared';
 import { vignetteSvg } from './buildings/vignettes';
 import { plateImg } from './stations/art/etch';
 import { libraryBack, libraryFront } from './stations/art/library';
 import { portrait, portraitUrl } from './stations/portrait';
 import { sheetHead, stationView, type Sheet, type StageView } from './stations/stage';
 
-const KIND: Record<Learnable['kind'], { many: string; one: string }> = { ability: { many: 'Fähigkeiten', one: 'Fähigkeit' }, ultimate: { many: 'Ultimative Fähigkeiten', one: 'Ultimative Fähigkeit' }, special: { many: 'Spezialgegenstände', one: 'Spezialgegenstand' } };
+const KIND: Record<Learnable['kind'], string> = { ability: 'Fähigkeit', ultimate: 'Ultimative Fähigkeit', special: 'Spezialgegenstand' };
 
 export function archivePanel(ui: Ui, arg?: string): View {
   const { app } = ui, choose = (id: string) => () => { ui.click(); view.pick(id); }, inTurn = (ids: readonly string[]) => (by: 1 | -1) => view.pick(ids[(ids.indexOf(view.picked ?? '') + by + ids.length) % ids.length]!);
@@ -28,12 +29,17 @@ export function archivePanel(ui: Ui, arg?: string): View {
   const el = (l: Learnable) => l.def?.element ?? 'physical', sp = (l: Learnable) => SPECIALS.find((s) => s.id === l.id), glyph = (l: Learnable) => l.def?.icon || sp(l)?.icon || l.id;
   const spine = (l: Learnable, i: number) => { const why = known(l) ? null : barred(l); return h('button.lib-book', { type: 'button', 'data-pick': l.id, 'data-fk': 'teach' + l.id, 'aria-pressed': 'false', class: [l.kind, known(l) ? 'known' : why ? 'shut' : 'ripe'].join(' '), style: `--e:${ELEMENT_COLOR[el(l)]};--tall:${[100, 93, 97, 90][(i * 7 + l.name.length) % 4]}%`, 'aria-label': `${l.name}, ${known(l) ? 'erlernt' : why ?? 'bereit zum Erlernen'}`, onclick: choose(l.id) },
     h('span.lib-seal', engraved(glyph(l), l.def?.element)), h('b', l.name), h('small', known(l) ? icon('check') : why ? [icon('lock'), /Level/.test(why) ? String(l.level) : `${'I'.repeat(l.archive)}`] : icon('plus'))); };
-  const shelves = () => { const all = books(), n = all.filter(known).length; return { cls: 'books', list: h('div.lib-shelves.scroll', { 'data-keep': 'teach' }, h('p.lib-count', h('b', n), ` von ${all.length} erlernt`), (['ability', 'ultimate', 'special'] as const).map((k) => { const of = all.filter((l) => l.kind === k); return of.length ? h('section', h('h4', KIND[k].many), h('div.lib-row', of.map(spine))) : null; })) }; };
+  /** Oben steht, was jetzt geht; Späteres erst auf Wunsch */ let ahead = false;
+  const shelves = () => {
+    const all = books(), late = all.filter((l) => !known(l) && barred(l)), row = (cap: string, of: Learnable[]): Child => (of.length ? h('section', h('h4', cap), h('div.lib-row', of.map(spine))) : null);
+    return { cls: 'books', list: h('div.lib-shelves.scroll', { 'data-keep': 'teach' }, row('Das kannst du jetzt lernen', all.filter((l) => !known(l) && !barred(l))) ?? h('p.lib-hint', 'Gerade gibt es nichts Neues zu lernen. Mit jedem Level und jedem Ausbau kommt etwas dazu.'), row('Das kannst du schon', all.filter(known)),
+      late.length ? h('button.lib-later', { type: 'button', 'aria-expanded': String(ahead), 'data-fk': 'later', onclick: () => { ui.click(); ahead = !ahead; view.redraw(); } }, icon('lock'), h('span', ahead ? 'Spätere wieder ausblenden' : `${late.length} weitere kommen später dazu`), icon('next')) : null, ahead ? row('Später', late) : null) };
+  };
   const lesson = (id: string | null): Sheet | null => {
     const l = books().find((x) => x.id === id); if (!l) return null; const d = l.def, done = known(l), fact = (glyph: string, k: string, v: string) => h('li', icon(glyph), h('small', k), h('b', v));
-    return { key: 'teach-' + l.id, step: inTurn(books().map((x) => x.id)), head: sheetHead(h('span.rune.big', { class: l.kind === 'ultimate' ? 'ult' : '', style: `--e:${ELEMENT_COLOR[el(l)]}` }, engraved(glyph(l), d?.element)), l.name, `${KIND[l.kind].one}${d ? ' · ' + ELEMENT_NAME[d.element] : ''}`),
+    return { key: 'teach-' + l.id, step: inTurn(books().map((x) => x.id)), head: sheetHead(h('span.rune.big', { class: l.kind === 'ultimate' ? 'ult' : '', style: `--e:${ELEMENT_COLOR[el(l)]}` }, engraved(glyph(l), d?.element)), l.name, `${KIND[l.kind]}${d ? ' · ' + ELEMENT_NAME[d.element] : ''}`),
       brief: [h('p.lib-text', nbsp(d?.desc || sp(l)?.desc || 'Dazu gibt es keine Beschreibung.')), d ? h('ul.lib-facts', l.kind === 'ultimate' ? fact('ultimate', 'Lädt auf', 'durch Treffer') : fact('refresh', 'Abklingzeit', d.cooldown ? `${num1(d.cooldown)} s` : 'keine'), d.energy ? fact('essence', 'Energie', num1(d.energy)) : null, d.stamina ? fact('dodge', 'Ausdauer', num1(d.stamina)) : null, fact('target', 'Reichweite', d.aim === 'self' ? 'um dich' : `${num1(d.range)} m`)) : null],
-      foot: done ? h('footer.bl-act', h('p.bl-note', icon('check'), 'Erlernt. Im Charakterfenster legst du sie auf einen Platz.')) : actBar(ui, { label: 'Erlernen', icon: 'archive', cost: abilityCost(app.profile, app.character!, l.id), block: barred(l), run: () => { ui.act(unlockAbility(l.id), undefined, 'ui_ability_learn'); } }) };
+      foot: done ? h('footer.bl-act', h('p.bl-note', icon('check'), 'Erlernt. Im Charakterfenster legst du sie auf einen Platz.')) : actBar(ui, { label: 'Lernen', icon: 'archive', cost: abilityCost(app.profile, app.character!, l.id), block: barred(l), way: toWorks(ui, barred(l), () => view), run: () => { ui.act(unlockAbility(l.id), undefined, 'ui_ability_learn'); } }) };
   };
 
   // ---- Aufzeichnungen: Blätter je Gebiet
@@ -83,11 +89,11 @@ export function archivePanel(ui: Ui, arg?: string): View {
   };
 
   const view: StageView = stationView(ui, 'archive', [
-    { id: 'teach', label: 'Lehren', icon: 'archive', draw: shelves, sheet: lesson, first: () => (books().find((l) => ripe(l)) ?? books().find((l) => !known(l)) ?? books()[0])?.id ?? null, badge: () => (app.character ? books().filter(ripe).length : 0) },
-    { id: 'records', label: 'Schriften', icon: 'scroll', draw: records, sheet: page, first: () => found()[0]?.id ?? null, idle: () => h('div.lib-none', icon('scroll'), h('p', '„Du hast mir noch keine Aufzeichnungen mitgebracht.“')) },
-    { id: 'story', label: 'Geschichte', icon: 'quill', draw: chronicle },
-    { id: 'syn', label: 'Synergien', icon: 'duo', draw: synergies, sheet: recipe, first: () => recipes()[0]?.id ?? null },
-    { id: 'beasts', label: 'Bestien', icon: 'skull', draw: menagerie, sheet: beast, first: () => beasts().find((b) => b.known)?.def.id ?? null },
-  ], { start: arg, back: () => plateImg('lib-back', libraryBack), front: () => plateImg('lib-front', libraryFront, 'front') });
+    { id: 'teach', label: 'Fähigkeiten', icon: 'archive', choice: () => { const r = books().filter(ripe), l = r[0]; return { label: 'Fähigkeit lernen', text: 'Neue Angriffe und Hilfen für den Kampf.', good: !!l, note: l ? `${l.name}: ${listed(abilityCost(app.profile, app.character!, l.id) ?? {})}` : null }; }, draw: shelves, sheet: lesson, first: () => (books().find((l) => ripe(l)) ?? books().find((l) => !known(l)) ?? books()[0])?.id ?? null, badge: () => (app.character ? books().filter(ripe).length : 0) },
+    { id: 'records', label: 'Fundstücke', icon: 'scroll', choice: () => ({ label: 'Fundstücke lesen', text: 'Blätter und Tafeln von unterwegs.', minor: true }), draw: records, sheet: page, first: () => found()[0]?.id ?? null, idle: () => h('div.lib-none', icon('scroll'), h('p', '„Du hast mir noch keine Aufzeichnungen mitgebracht.“')) },
+    { id: 'story', label: 'Geschichte', icon: 'quill', choice: () => ({ label: 'Was bisher geschah', text: 'Die Geschichte bis hierher.', minor: true }), draw: chronicle },
+    { id: 'syn', label: 'Synergien', icon: 'duo', choice: () => ({ label: 'Angriffe verbinden', text: 'Was zusammen stärker wirkt.', minor: true }), draw: synergies, sheet: recipe, first: () => recipes()[0]?.id ?? null },
+    { id: 'beasts', label: 'Gegner', icon: 'skull', choice: () => ({ label: 'Gegner nachschlagen', text: 'Wogegen sie schwach sind.', minor: true }), draw: menagerie, sheet: beast, first: () => beasts().find((b) => b.known)?.def.id ?? null },
+  ], { start: arg, purpose: 'Hier lernst du neue Fähigkeiten.', back: () => plateImg('lib-back', libraryBack), front: () => plateImg('lib-front', libraryFront, 'front') });
   return view;
 }

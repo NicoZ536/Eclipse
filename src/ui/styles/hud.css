@@ -258,7 +258,7 @@
 .beacon.ping:not(.edge)::before{content:'';position:absolute;left:-1.6rem;top:-1.3rem;width:3.2rem;height:2.6rem;border-radius:50%;border:2px solid var(--c);animation:ping 1.4s ease-out infinite}
 .beacon.ping:not(.edge) .bc-f{top:-2.6rem}
 @keyframes ping{from{transform:scale(.4)}to{transform:scale(1.3);opacity:0}}
-.news-mark{position:absolute;left:0;top:0;width:1.35rem;height:1.35rem;display:grid;place-items:center;border-radius:50%;font:700 max(12px,.95rem)/1 var(--text);color:var(--gold);background:#0b0a10;border:1.2px solid currentColor}
+.news-mark.build{color:var(--good)}.news-mark{position:absolute;left:0;top:0;width:1.35rem;height:1.35rem;display:grid;place-items:center;border-radius:50%;font:700 max(12px,.95rem)/1 var(--text);color:var(--gold);background:#0b0a10;border:1.2px solid currentColor}
 .downs{position:absolute;inset:0}
 .downmark{position:absolute;left:0;top:0;width:3.4rem;height:3.4rem;display:grid;place-items:center;color:var(--c,var(--partner))}
 .dm-ring{position:absolute;inset:0}.downmark .icon{width:1.2rem;height:1.2rem;margin-top:-1rem;position:relative}.downmark b{position:absolute;bottom:.5rem;font:700 1.05rem/1 var(--text);color:var(--moon)}

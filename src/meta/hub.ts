@@ -9,7 +9,7 @@ import { findTrait, rollTrait, traitPower, traitAmount, traitsOf } from '../data
 import { SETS, type SetDef } from '../data/legendaries';
 import { pace } from '../data/pace';
 import { SANCTUARY, findSanctuary, type SanctuaryDef } from '../data/sanctuary';
-import { type Cost, activeCharacter, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
+import { type Cost, activeCharacter, canAfford, costText, count, done, fail, findItem, grant, metaRng, newId, pay } from './common';
 import { INVENTORY_CAP, canEquip, rarityCost as tier, regionalFor, sellValue, upgradeStepCost } from './inventory';
 import { elementsOf, wantsOf } from './setup';
 
@@ -27,7 +27,7 @@ const BUILDING_COST: Record<BuildingId, [Cost, Cost, Cost]> = {
 };
 /** Wirkung jeder Stufe 0..3 in Worten. */
 export const BUILDING_EFFECT: Record<BuildingId, [string, string, string, string]> = {
-  smithy: ['Zerlegen, verstärken bis +3, Ungewöhnliches herstellen.', 'Verstärken bis +5, Eigenschaften umschmieden, Seltenes herstellen.', 'Verstärken bis +8, Episches herstellen.', 'Verstärken bis +10, Legendäres herstellen.'],
+  smithy: ['Zerlegen, verstärken bis +3, Ungewöhnliches herstellen.', 'Verstärken bis +5, Eigenschaften ersetzen, Seltenes herstellen.', 'Verstärken bis +8, Episches herstellen.', 'Verstärken bis +10, Legendäres herstellen.'],
   archive: ['Fähigkeiten bis Level 8 erlernen.', 'Fähigkeiten bis Level 14 und weitere ultimative Fähigkeiten, 10 % günstiger, +3 % Erfahrung.', 'Alle Fähigkeiten, 20 % günstiger, +6 % Erfahrung.', '30 % günstiger, +9 % Erfahrung.'],
   sanctuary: ['Erste Verbesserungen und Tausch mit hohem Verlust.', 'Weitere Ränge der Verbesserungen, besserer Tausch.', 'Höhere Ränge, Gelübde, besserer Tausch.', 'Alle Verbesserungen, bester Tausch.'],
   market: ['4 Angebote bis Selten.', '6 Angebote bis Episch.', '8 Angebote, 10 % günstiger.', '10 Angebote bis Legendär, 20 % günstiger.'],
@@ -37,6 +37,8 @@ export const BUILDING_EFFECT: Record<BuildingId, [string, string, string, string
 const paced = (c: Cost | undefined, i: number): Cost | null => { if (!c) return null; const out: Cost = {}; for (const k in c) { const r = k as ResourceId; out[r] = Math.round(c[r]! * pace().building[r === 'gold' ? 'gold' : 'goods'][i]!); } return out; };
 export const buildingCost = (p: ProfileSave, id: BuildingId): Cost | null => paced(BUILDING_COST[id][p.hub.buildings[id]], p.hub.buildings[id]);
 export const buildingInfo = (p: ProfileSave, id: BuildingId) => { const level = p.hub.buildings[id]; return { id, name: BUILDING_NAME[id], level, max: MAX_BUILDING, cost: buildingCost(p, id), current: BUILDING_EFFECT[id][level]!, next: BUILDING_EFFECT[id][level + 1] ?? null }; };
+/** Lässt sich das Gebäude gerade ausbauen? */
+export const canBuild = (p: ProfileSave, id: BuildingId): boolean => { const c = buildingCost(p, id); return !!c && canAfford(p, c); };
 export const upgradeBuilding = (id: BuildingId): MetaAction => (p, c) => {
   if (!BUILDING_IDS.includes(id)) return fail('Unbekanntes Gebäude'); const cost = buildingCost(p, id); if (!cost) return fail('Vollständig ausgebaut');
   const no = pay(p, cost); if (no) return no; p.hub.buildings[id]++; if (id === 'market') restockMarket(p, c); return done(`${BUILDING_NAME[id]} auf Stufe ${p.hub.buildings[id]} ausgebaut`);
@@ -61,14 +63,14 @@ export function rerollCost(p: ProfileSave, it: ItemInstance): Cost | null {
 /** Ersetzt ein Affix durch ein anderes, zufälliges. Jeder weitere Wurf am selben Gegenstand kostet mehr. */
 export const rerollAffix = (uid: string, index: number): MetaAction => (p, c) => {
   const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); const it = at.item; if (!it.affixes[index]) return fail('Keine Eigenschaft gewählt');
-  const cost = rerollCost(p, it); if (!cost) return fail('Benötigt Schmiede Stufe 1'); const no = pay(p, cost); if (no) return no;
+  const cost = rerollCost(p, it); if (!cost) return fail('Das geht erst ab Schmiede Stufe 1.'); const no = pay(p, cost); if (no) return no;
   const a = rollAffix(metaRng(), it.slot, it.itemLevel, it.rarity, it.classId ?? c.classId, it.affixes.map((x) => x.stat), elementsOf(c))!;
   it.affixes[index] = a; it.rerolls = (it.rerolls ?? 0) + 1; return done(`Neu: ${formatStat(a.stat, a.value)}`);
 };
 /** Ersetzt eine Prägung durch eine andere derselben Stufe. Preis und Zähler teilt sie sich mit den übrigen Eigenschaften. */
 export const rerollTrait = (uid: string, index: number): MetaAction => (p, c) => {
   const at = findItem(c, uid); if (!at) return fail('Gegenstand nicht gefunden'); const it = at.item, traits = traitsOf(it); if (!traits[index]) return fail('Keine Prägung gewählt');
-  const cost = rerollCost(p, it); if (!cost) return fail('Benötigt Schmiede Stufe 1'); const fresh = rollTrait(metaRng(), it.slot, it.rarity, { classId: it.classId ?? c.classId, elements: elementsOf(c) }, traits.map((t) => t.id));
+  const cost = rerollCost(p, it); if (!cost) return fail('Das geht erst ab Schmiede Stufe 1.'); const fresh = rollTrait(metaRng(), it.slot, it.rarity, { classId: it.classId ?? c.classId, elements: elementsOf(c) }, traits.map((t) => t.id));
   if (!fresh) return fail('Dafür gibt es keine andere Prägung'); const no = pay(p, cost); if (no) return no;
   it.traits = traits.map((t, i) => (i === index ? fresh : { ...t })); it.rerolls = (it.rerolls ?? 0) + 1; const def = findTrait(fresh.id)!; return done(`Neu: ${def.name}, ${traitAmount(def, fresh.value * traitPower(it.upgrade))}`);
 };
@@ -143,7 +145,7 @@ export interface SanctuaryEntry { def: SanctuaryDef; rank: number; cost: Cost | 
 export const sanctuaryList = (p: ProfileSave): SanctuaryEntry[] => SANCTUARY.map((def) => { const r = p.hub.sanctuary[def.id] ?? 0; return { def, rank: r, cost: sanctuaryCost(p, def.id), blocked: sanctuaryBlock(p, def), current: r ? def.desc(r) : null, next: r < def.maxRank ? def.desc(r + 1) : null }; });
 function sanctuaryBlock(p: ProfileSave, d: SanctuaryDef): string | null {
   const r = p.hub.sanctuary[d.id] ?? 0; if (r >= d.maxRank) return d.group ? 'Dieses Gelübde gilt schon' : 'Höchster Rang erreicht';
-  const need = d.building[r] ?? 0; return p.hub.buildings.sanctuary < need ? `Benötigt Heiligtum Stufe ${need}` : null;
+  const need = d.building[r] ?? 0; return p.hub.buildings.sanctuary < need ? `Das geht erst ab Heiligtum Stufe ${need}.` : null;
 }
 export const buySanctuary = (id: string): MetaAction => (p) => {
   const d = findSanctuary(id); if (!d) return fail('Unbekannte Verbesserung'); const block = sanctuaryBlock(p, d); if (block) return fail(block);

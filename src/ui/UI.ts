@@ -23,7 +23,7 @@ import { resultScreen } from './screens/result';
 import { Herald, quickSec, readSec, WAIT } from './hud/herald';
 import { createHud } from './hud/hud';
 import type { Say } from './hud/moments';
-import { createPanel } from './panels';
+import { createPanel, far, panelReady } from './panels';
 import { dialogView } from './panels/dialog';
 import type { DialogSpec } from '../contracts/sim';
 import { hideTip } from './core/tip';
@@ -129,12 +129,14 @@ class UiShell implements Ui {
   /** Wer mit wem spielt: Portal, Karte und Übungsplatz hängen daran. Besucher und Laufzeit ändern sich ständig und zählen hier nicht. */ private groupSeen = '';
   private groupKey() { const { party } = this.app.social; return JSON.stringify([party?.id, party?.you, party?.run, party?.members]); }
   /** In der Zuflucht ist Zeit: Die Bilder der eigenen Ausrüstung entstehen dort im Voraus. */
-  private warm() { const c = this.app.character; if (c && this.app.screen === 'game' && this.app.session?.map.regionId === 'hub') { warmWares([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)]); readyStill(this, c); } }
+  private warm() { const c = this.app.character; if (c && this.app.screen === 'game' && this.app.session?.map.regionId === 'hub') { far.fetch(); warmWares([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)]); readyStill(this, c); } }
   private refresh() { hideTip(); this.screen?.update?.(); this.panelView?.update?.(); this.hud?.update?.(); }
 
   // ---- Fenster
   open(name: PanelName, arg?: string) {
-    if (this.panel === name && !arg) return; const focus = markFocus(this.root); if (this.panel) this.stackUp(name, focus); else { this.below.panel = focus; this.audio.ui(OPENS[name] ?? 'open'); }
+    if (this.panel === name && !arg) return;
+    if (!panelReady(name)) { this.toast('Einen Moment …'); const { screen } = this.app; void far.whole().then(() => { if (this.app.screen === screen && !this.panel && !this.dialog) this.open(name, arg); }); return; }
+    const focus = markFocus(this.root); if (this.panel) this.stackUp(name, focus); else { this.below.panel = focus; this.audio.ui(OPENS[name] ?? 'open'); }
     this.mountPanel(name, arg);
   }
   /** Nachschlagen und Miteinander legen sich über das offene Fenster und führen dorthin zurück; alles andere ersetzt es. Kein Fenster steht zweimal im Stapel. */

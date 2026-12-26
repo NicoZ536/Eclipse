@@ -102,7 +102,7 @@ export function learnBlock(p: ProfileSave, c: CharacterSave, id: string): string
   if (c.unlockedAbilities.includes(id)) return 'Bereits erlernt';
   const boss = findSpecial(id)?.needs; if (boss && !p.story.bosses[boss]) return `Besiege zuerst: ${Enemies.get(boss).name}`;
   if (c.level < l.level) return `Ab Level ${l.level}`;
-  if (p.hub.buildings.archive < l.archive) return `Benötigt Archiv Stufe ${l.archive}`; return null;
+  if (p.hub.buildings.archive < l.archive) return `Das geht erst ab Archiv Stufe ${l.archive}.`; return null;
 }
 export const unlockAbility = (id: string): MetaAction => (p, c) => {
   const block = learnBlock(p, c, id); if (block) return fail(block);

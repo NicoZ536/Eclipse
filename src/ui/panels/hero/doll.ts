@@ -9,7 +9,7 @@ import { engraved, icon } from '../../icons/icon';
 import { itemCell } from '../itemview';
 import { heroStill } from './still';
 
-/** Angriff und Zähigkeit, wie sie die Figur zeigt: Aus zwei Ständen wird die Veränderung nach dem Umziehen. */
+/** Angriff und Schutz, wie sie die Figur zeigt: Aus zwei Ständen wird die Veränderung nach dem Umziehen. */
 export interface Marks { damage: number; toughness: number }
 const TOTAL = (t: string) => Number(t.replace(/\./g, ''));
 export function marksOf(ui: Ui): Marks { const rows = statSheet(ui.app.profile, ui.app.character!).flatMap((g) => g.rows), v = (id: string) => TOTAL(rows.find((r) => r.id === id)?.text ?? '0'); return { damage: v('damage'), toughness: v('toughness') }; }
@@ -28,5 +28,5 @@ export function doll(ui: Ui, active: EquipSlot | null, pick: (s: EquipSlot, e: M
   const stat = (id: string, label: string, glyph: string) => { const r = val(id); const by = o.was && r ? TOTAL(r.text) - o.was[id as keyof Marks] : 0; return r ? h('div.doll-stat', { class: 'at-' + id, title: r.hint }, icon(glyph), h('small', label), h('b', r.text), by ? h('i.moved', { class: by > 0 ? 'good' : 'bad' }, `${by > 0 ? '+' : '−'}${num(Math.abs(by))}`) : null) : null; };
   return h('div.doll', { style: `--c:${cls.color}` },
     h('p.doll-name', h('b', c.name), h('span', `Level ${c.level}`, h('i', ` · ${cls.name.replace(/^(Der|Die) /, '')}`)), blessed(ui) ? h('em', 'Werte ohne Segen') : null),
-    h('div.doll-slots', h('div.doll-figure', heroStill(ui, c)), EQUIP_SLOTS.map(place), stat('damage', 'Angriff', 'physical'), stat('toughness', 'Zähigkeit', 'guardian')));
+    h('div.doll-slots', h('div.doll-figure', heroStill(ui, c)), EQUIP_SLOTS.map(place), stat('damage', 'Angriff', 'physical'), stat('toughness', 'Schutz', 'guardian')));
 }
