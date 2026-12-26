@@ -16,10 +16,11 @@ import { onItsSide } from './namen';
 import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './netz';
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
+import { strays, withoutSplinters } from './splitter';
 import { stagesOf, type Stage } from './vereinfachen';
 import { templateOf, type Template } from './vorbild';
 
-export interface Report { bytes: number; points: number; /** nah, Spielansicht, fern */ triangles: Vec3; /** Dreiecke der Vorlage */ source: number; colors: string[]; /** dieselben Farben in der Textur, danach suchen `areas` und `skin` */ texture: string[]; bones: string[]; /** nur, wenn die GLB ein Skelett hat und es gilt */ skeleton?: SkeletonReport; seconds: number }
+export interface Report { bytes: number; points: number; /** nah, Spielansicht, fern */ triangles: Vec3; /** Dreiecke der Vorlage */ source: number; colors: string[]; /** dieselben Farben in der Textur, danach suchen `areas` und `skin` */ texture: string[]; bones: string[]; /** nur, wenn die GLB ein Skelett hat und es gilt */ skeleton?: SkeletonReport; /** frei schwebende Stücke einer Figur, als Kästen für `drop` */ strays: [Vec3, Vec3][]; seconds: number }
 
 const AXIS: Record<Axis, Vec3> = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] };
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -55,13 +56,15 @@ const HEAD_DETAIL = 5;
 export async function convert(glb: Uint8Array, settings: Settings): Promise<{ file: Uint8Array; report: Report }> {
   const started = performance.now(), s = checkSettings(settings), template = await templateOf(s);
   let soup: Soup = await readGlb(glb); const source = soup.material.length; align(soup.position, s, template, soup.skeleton?.pos);
+  if (s.drop) soup = trimmed(soup, s.drop);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);
   const joint = template.figure?.rig.names.indexOf('head') ?? -1, upright = joint >= 0 && template.figure!.rig.names.includes('armL'), faceFrom = upright ? template.figure!.rig.pos[joint * 3 + 1]! : Infinity;
   // Mund und Lidstriche sind nur wenige Millimeter breit
   if (upright && s.skin) soup = refine(soup, (q, f) => q.position[f * 9 + 1]! > faceFrom && subtle(q, f), tall * 0.0018, 3);
   if (s.mouth) { const m = s.mouth = mouthAt(s.mouth, soup.position, min[1]!, max[1]!), touches = (q: Soup, f: number) => [0, 1, 2].some((c) => onMouth(m, q.position[f * 9 + c * 3]!, q.position[f * 9 + c * 3 + 1]!, 0.008)); soup = refine(soup, touches, (m.height ?? 0.009) * 0.35, 4); }
-  const { keep, ...mesh } = weld(soup.position, tall * 2e-5), kept: Soup = { ...soup, position: pickCorners(soup.position, keep, 3), uv: pickCorners(soup.uv, keep, 2), tone: pickCorners(soup.tone, keep, 3), material: Uint16Array.from(keep, (f) => soup.material[f]!), ...(soup.skin ? { skin: { index: pickCorners(soup.skin.index, keep, SLOTS), weight: pickCorners(soup.skin.weight, keep, SLOTS) } } : {}) };
+  const { keep, ...mesh } = weld(soup.position, tall * 2e-5), kept: Soup = pickFaces(soup, keep);
+  const laid = mesh.P.slice();
   const painted = paint(kept, mesh, s, faceFrom); let figure = template.figure, skeleton: SkeletonReport | undefined, fit: Fit | null = null;
   // Figuren an das vorhandene Skelett binden und in dessen Ruhehaltung bringen
   let bound: (Weights & { solid?: Solid }) | null = null, thick = new Map<number, number>();
@@ -80,14 +83,27 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   if (s.shape) { if (!figure || !bound) throw new Error('`shape` gibt es nur für Figuren'); reshape(mesh.P, bound, figure.rig, fit, s.shape); }
   // Kopf und Gesicht vertragen weniger Vereinfachung als der übrige Körper
   const head = figure && bound ? new Set(figure.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' ? [i] : []))) : null, weights = bound, fine = (v: number) => (head && weights && head.has(weights.index[v * 4]!) ? HEAD_DETAIL : 0);
+  const legs = figure && bound && figure.rig.kind !== 'quad' ? ['legL', 'shinL', 'legR', 'shinR'].flatMap((b) => (figure!.rig.has(b) ? [figure!.rig.id(b)] : [])) : [];
+  const bend = { width: legs.length, of: (v: number) => legs.map((b) => [0, 1, 2, 3].reduce((sum, k) => sum + (weights!.index[v * 4 + k] === b ? weights!.weight[v * 4 + k]! : 0), 0)) };
   const glows = (l: number) => (painted.looks[l]!.glow ?? 0) > 0, dense: Stage = { T: mesh.T, label: painted.label }, size = Math.max(...boxOf(mesh.P).max.map((v, k) => v - boxOf(mesh.P).min[k]!));
-  const stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least }, glows, fine);
+  let stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least }, glows, { fine, bend });
+  if (figure) stages = [withoutSplinters(mesh, dense, stages[0]), withoutSplinters(mesh, dense, stages[1]), withoutSplinters(mesh, dense, stages[2])];
   const solid = bound?.solid && !s.pose && !s.shape ? bound.solid : new Solid(mesh, Math.max(figure ? 0.018 : 0.006, size / 120));
   const plain = finishMesh(mesh, stages, painted.looks, s, figure ? { ...template, figure } : template, weights, solid, thick, fit), file = encodeModel(plain);
   const used = plain.head.bones ?? [], count = (l: Uint32Array) => l.length / 3;
-  return { file, report: { bytes: file.length, points: decodeModel(file.slice().buffer).n, triangles: [count(plain.near), count(plain.mid), count(plain.far)], source, colors: painted.looks.map((l) => hex(l.c)), texture: painted.texture.map(hex), bones: used, ...(skeleton ? { skeleton } : {}), seconds: (performance.now() - started) / 1000 } };
+  return { file, report: { bytes: file.length, points: decodeModel(file.slice().buffer).n, triangles: [count(plain.near), count(plain.mid), count(plain.far)], source, colors: painted.looks.map((l) => hex(l.c)), texture: painted.texture.map(hex), bones: used, ...(skeleton ? { skeleton } : {}), strays: figure ? strays(mesh, stages[0], laid) : [], seconds: (performance.now() - started) / 1000 } };
 }
 const hex = (c: readonly number[]) => '#' + c.map((x) => Math.round(255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
+/** Nur die Dreiecke `keep` der Vorlage */
+function pickFaces(s: Soup, keep: Uint32Array): Soup {
+  return { ...s, position: pickCorners(s.position, keep, 3), uv: pickCorners(s.uv, keep, 2), tone: pickCorners(s.tone, keep, 3), material: Uint16Array.from(keep, (f) => s.material[f]!), ...(s.skin ? { skin: { index: pickCorners(s.skin.index, keep, SLOTS), weight: pickCorners(s.skin.weight, keep, SLOTS) } } : {}) };
+}
+/** Vorlage ohne die Dreiecke, deren Mitte in einem der Kästen liegt */
+function trimmed(s: Soup, boxes: readonly [Vec3, Vec3][]): Soup {
+  const middle = (f: number, k: number) => (s.position[f * 9 + k]! + s.position[f * 9 + 3 + k]! + s.position[f * 9 + 6 + k]!) / 3;
+  const inside = (f: number) => boxes.some(([low, high]) => [0, 1, 2].every((k) => middle(f, k) >= low[k]! && middle(f, k) <= high[k]!));
+  return pickFaces(s, Uint32Array.from(s.material.keys()).filter((f) => !inside(f)));
+}
 /** Werte je Ecke der Dreiecke `keep` */
 function pickCorners<T extends Float64Array | Float32Array | Uint16Array>(list: T, keep: Uint32Array, size: number): T {
   const step = size * 3, out = new (list.constructor as new (n: number) => T)(keep.length * step); keep.forEach((f, i) => out.set(list.subarray(f * step, (f + 1) * step), i * step)); return out;

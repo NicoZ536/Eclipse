@@ -46,6 +46,11 @@ describe('Umwandeln', () => {
     const lying = tubes([{ a: [0, 0, -4], b: [0, 0, 4], r: 0.3, swatch: 2 }]), { file } = await convert(lying, item({ up: '+z', facing: '+x', center: 'box' })), box = boxOf(read(file).position), old = boxOf(itemGeometry(SWORD).getAttribute('position').array);
     expect(box.min[1]).toBeCloseTo(old.min[1], 2); expect(box.max[1]).toBeCloseTo(old.max[1], 2); expect((box.min[0] + box.max[0]) / 2).toBeCloseTo((old.min[0] + old.max[0]) / 2, 2);
   });
+  it('`drop` nimmt genau das Stück im Kasten weg, der Rest bleibt an seinem Platz', async () => {
+    const whole = boxOf(read((await convert(staff(), item())).file).position), middle = (whole.min[1] + whole.max[1]) / 2;
+    const { file } = await convert(staff(), item({ drop: [[[-9, middle, -9], [9, 9, 9]]] })), rest = boxOf(read(file).position);
+    expect(rest.min[1]).toBeCloseTo(whole.min[1], 2); expect(Math.abs(rest.max[1] - middle)).toBeLessThan(0.04); expect(rest.max[0]).toBeCloseTo(whole.max[0], 2);
+  });
   it('drei Stufen werden kleiner, Umriss und Rauminhalt bleiben', async () => {
     const { file, report } = await convert(staff(), item({ triangles: [600, 300, 120] })), d = read(file), [near, mid, far] = report.triangles;
     expect(near).toBeLessThanOrEqual(600); expect(mid).toBeLessThanOrEqual(300); expect(far).toBeLessThanOrEqual(125); expect(far).toBeGreaterThan(20);

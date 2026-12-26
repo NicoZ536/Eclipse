@@ -1,0 +1,20 @@
+{
+  "kind": "figure",
+  "id": "sol_medic",
+  "facing": "+x",
+  "height": 1.9,
+  "without": ["wpn*", "cape*", "rock*", "kette*", "x_hieb", "zopf*"],
+  "shape": {"head": {"scale": 1.35, "tilt": 14}},
+  "colors": 10,
+  "areas": [
+    {"color": "#8d8f94", "within": 0.05, "paint": "#aeabb6", "metal": 0.5},
+    {"color": "#7b7c81", "within": 0.05, "paint": "#8a8795", "metal": 0.5},
+    {"color": "#5f5e64", "within": 0.05, "paint": "#6c6878", "metal": 0.5},
+    {"color": "#716a62", "within": 0.05, "paint": "#8a8795", "metal": 0.5},
+    {"color": "#eddda7", "within": 0.08, "paint": "#f6ebcf"},
+    {"color": "#c9af76", "within": 0.06, "paint": "#dccba4"},
+    {"color": "#1f0c33", "within": 0.08, "paint": "#706889"},
+    {"color": "#5a391e", "within": 0.07, "paint": "#7d5b45"},
+    {"color": "#1c0f0c", "within": 0.05, "paint": "#3f342f"}
+  ]
+}

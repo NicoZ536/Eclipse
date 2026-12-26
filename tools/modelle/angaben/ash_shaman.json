@@ -1,0 +1,25 @@
+{
+  "kind": "figure",
+  "id": "ash_shaman",
+  "facing": "+x",
+  "height": 1.95,
+  "without": ["wpn*", "cape*", "robe*"],
+  "shape": {"head": {"scale": 1.35, "tilt": 16}},
+  "areas": [
+    {"color": "#feb310", "within": 0.08, "paint": "#ffb52e", "glow": 0.9},
+    {"color": "#ed850c", "within": 0.06, "paint": "#ff941a", "glow": 0.9},
+    {"color": "#de610b", "within": 0.05, "box": [[-0.12, 1.4, 0.05], [0.12, 1.75, 1]], "paint": "#ff941a", "glow": 0.9},
+    {"color": "#c0500b", "within": 0.06, "paint": "#dc9444"},
+    {"color": "#b35a09", "within": 0.05, "paint": "#c99a5e"},
+    {"color": "#793e17", "within": 0.06, "paint": "#a87a50"},
+    {"color": "#efdfa6", "within": 0.08, "paint": "#fbf0d4"},
+    {"color": "#dfc289", "within": 0.05, "paint": "#ecdcb4"},
+    {"color": "#8e8d88", "within": 0.05, "paint": "#c0b4aa"},
+    {"color": "#54524f", "within": 0.05, "paint": "#948880"},
+    {"color": "#aa957d", "within": 0.05, "paint": "#c8b69a"},
+    {"color": "#ccb888", "within": 0.03, "paint": "#d8c8a2"},
+    {"color": "#24170f", "within": 0.06, "paint": "#5a4a42"},
+    {"color": "#6b4730", "within": 0.05, "paint": "#86664e"},
+    {"color": "#5e1110", "within": 0.09, "paint": "#7c5a5c"}
+  ]
+}

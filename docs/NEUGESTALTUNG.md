@@ -50,7 +50,7 @@ Gezählt am Stand von Fassung 61. Die Credits sind aus den Richtwerten des Anbie
 | Objekte | 178 | rund 5.300 bis 8.000 |
 | Karten | keine eigenen Modelle: neu gestaltet mit den neuen Objekten | 0 |
 
-Charaktere, Items mit vier Formen und Objekte ergeben zusammen rund 18.400 bis 26.200 Credits. Das obere Ende liegt über der Obergrenze: Nach den Probestücken wird mit dem gemessenen Verbrauch neu eingeteilt.
+Charaktere, Items mit vier Formen und Objekte ergeben zusammen rund 18.400 bis 26.200 Credits. Fest eingeteilt sind deshalb höchstens **25.000**: Charaktere bis 10.000 (60 je Figur, dazu Fehlversuche), Items bis 6.000, Objekte bis 6.800, der Rest bleibt Reserve. Ein Modell, das nach dem dritten Versuch nicht überzeugt, behält vorerst sein bisheriges Aussehen.
 
 Vor jedem Schritt entstehen zuerst wenige Probestücke. Erst wenn sie im Spiel überzeugen und der Umfang freigegeben ist, folgt der Rest.
 
@@ -165,6 +165,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `triangles` | Zieldreiecke nah, Spielansicht, fern |
 | `crease` | ab diesem Winkel bleibt eine Kante hart |
 | `without` | Knochen, an die nichts gebunden wird; `cape*` meint alle mit diesem Anfang |
+| `drop` | Kästen (zwei Ecken in Metern), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen |
 | `flames` | Flammen einer Requisite: `[x, y, z, Größe]`; sie bewegen sich wie bisher |
 | `look` | Heldenaussehen, an dem gemessen wird, z. B. `{ "armorTier": 3 }` |
 
@@ -181,6 +182,9 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 
 - **Körperbau:** ausdrücklich „about seven heads tall, long legs“ verlangen, sonst werden Figuren gedrungen. Schulterplatten klein, flach und unter Kinnhöhe, Hals sichtbar.
 - **Von oben lesbar:** Die Kamera steht steil. Erkannt werden Haar- oder Helmfarbe, Schultern und eine große Farbfläche am Rumpf; das Gesicht muss offen und hell sein. Fehlt nur wenig, hilft `shape`.
+- **Gewänder als eine geschlossene Schicht** verlangen („one single closed bell-shaped skirt“), nicht als offenen Mantel über einem Rock: Doppelte Lagen reißen beim Gehen auf. Was Stoff über einem Bein ist, bindet der Umwandler selbst an das Bein darunter.
+- **Leuchtende Merkmale** (Augen, Kristalle) ausdrücklich groß verlangen. Ein Bereich für Augen braucht einen engen `box`, sonst färbt er eine Kapuze in ähnlicher Farbe mit.
+- **Zubehör:** Waffen zeichnet weiter das Spiel, wenn `without` sie nennt (`wpn*`). Was am Körper hängt, aber dazugehört (Trommel, Kettenhaken), behält `Sculpt.keep` im Bauplan der Figur; alles andere muss die Vorlage mitbringen.
 - **Prüfbild:** Alt und Neu mit derselben Blickrichtung zur Kamera vergleichen, sonst täuscht ein weggedrehtes Gesicht.
 
 ### Grenzen
@@ -194,6 +198,8 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 - Farbsätze (`uDye`) greifen nur, wenn die Gewandfarben in ihrer Familie bleiben (`GRAFIKSTIL-UMSETZUNG.md`).
 
 ### Prüfmodelle
+
+Abnahme: `node tools/modelle/bogen.mjs <ordner mit .bin> <ziel.png> <figuren-id …>` legt bisheriges und neues Modell nebeneinander (Stand, Angriff, Spielansicht von oben), mit `--bewegung` das neue in Lauf, Angriffen, Treffer und Tod. Erst wenn beide Bögen fehlerfrei sind, kommt die Figur in `table.ts`.
 
 `node tools/modelle/pruefen.mjs [ordner] [name …]` gibt Wächter (als Einzelteile und als eine gegossene Haut), Verfluchten Ritter, Großschwert und Brunnen als dichte GLB aus, dazu mit Skelett den Schlittenhund (`hund`, `hund_luecken`, `hund_lang`), den Ritter (`ritter`, Arme 45°) und den Wächter in T-Pose mit anderen Proportionen (`held`), und schickt sie durch den Umwandler. `vergleich.mjs` stellt Alt und Neu nebeneinander, `spiel.mjs` zeigt sie im echten Spiel samt Lauf mit fehlenden Dateien.
 

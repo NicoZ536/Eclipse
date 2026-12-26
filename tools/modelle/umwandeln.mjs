@@ -36,6 +36,7 @@ await withTools(async (load) => {
         for (const note of skeleton.notes) console.log(`  Hinweis: ${note}`);
         if (listBones) for (const b of skeleton.table) console.log(`  ${b.name.padEnd(28)} ${b.at.map((v) => v.toFixed(2).padStart(6)).join(' ')}   ${b.to}`);
       } else if (settings.kind === 'figure') console.log('  Kein Skelett übernommen, alle Punkte bindet der Umwandler selbst');
+      for (const box of report.strays) console.log(`  Schwebt frei: "drop": [${JSON.stringify(box.map((corner) => corner.map((v) => Number(v.toFixed(2)))))}]`);
       if (settings.kind === 'figure' && file.length > 150_000) console.warn('  Mehr als 150 kB: `triangles` senken');
       if (!onlyColors) { mkdirSync(target, { recursive: true }); writeFileSync(join(target, `${name}.bin`), file); }
     } catch (e) { bad++; console.error(`${name}: ${e.message}`); if (process.env.DEBUG) console.error(e.stack); }

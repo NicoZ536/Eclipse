@@ -7,7 +7,10 @@ export type ImportedTable = Record<ImportedKind, Record<string, string>>;
 export const IMPORTED: ImportedTable = {
   /** Figuren-ID; `guardian@3` gilt ab Rüstungsstufe 3. Waffe und angelegte Ausrüstung eines Helden zeichnet weiter das Spiel. */
   figures: {
-    colossus: 'colossus', cursed_knight: 'cursed_knight', lost: 'lost', mist_witch: 'mist_witch', npc_frauke: 'npc_frauke', ruin_archer: 'ruin_archer', shadeling: 'shadeling', shadow_hunter: 'shadow_hunter',
+    ash_shaman: 'ash_shaman', colossus: 'colossus', cursed_knight: 'cursed_knight', drowned: 'drowned', eclipse_acolyte: 'eclipse_acolyte', ember_fiend: 'ember_fiend',
+    lost: 'lost', mist_witch: 'mist_witch', npc_frauke: 'npc_frauke', ruin_archer: 'ruin_archer', shadeling: 'shadeling', shadow_hunter: 'shadow_hunter',
+    sol_crossbow: 'sol_crossbow', sol_drum: 'sol_drum', sol_hook: 'sol_hook', sol_medic: 'sol_medic', sol_pike: 'sol_pike', sol_sapper: 'sol_sapper',
+    sol_shield: 'sol_shield', soul_eater: 'soul_eater', thorn_beast: 'thorn_beast', tide_priest: 'tide_priest',
   },
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
   items: { w_greatsword_judge: 'w_greatsword_judge' },

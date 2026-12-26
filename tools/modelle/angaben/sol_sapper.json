@@ -1,0 +1,18 @@
+{
+  "kind": "figure",
+  "id": "sol_sapper",
+  "facing": "+x",
+  "height": 1.95,
+  "without": ["wpn*", "cape*", "rock*", "kette*", "x_hieb", "zopf*"],
+  "shape": {"head": {"scale": 1.2, "tilt": 14}},
+  "areas": [
+    {"color": "#8d8f94", "within": 0.05, "paint": "#aeabb6", "metal": 0.5},
+    {"color": "#7b7c81", "within": 0.05, "paint": "#8a8795", "metal": 0.5},
+    {"color": "#5f5e64", "within": 0.05, "paint": "#6c6878", "metal": 0.5},
+    {"color": "#716a62", "within": 0.05, "paint": "#8a8795", "metal": 0.5},
+    {"color": "#f7e8c2", "within": 0.08, "paint": "#fbf0d6"},
+    {"color": "#2f163d", "within": 0.08, "paint": "#706889"},
+    {"color": "#64402a", "within": 0.07, "paint": "#8a6349"},
+    {"color": "#2a1816", "within": 0.05, "paint": "#4a3a34"}
+  ]
+}

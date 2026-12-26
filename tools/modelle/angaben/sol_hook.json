@@ -1,0 +1,21 @@
+{
+  "kind": "figure",
+  "id": "sol_hook",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "rock*", "kette*", "x_hieb", "zopf*"],
+  "shape": {"head": {"scale": 1.3, "tilt": 14}},
+  "areas": [
+    {"color": "#7b7c81", "within": 0.05, "paint": "#8a8795", "metal": 0.5},
+    {"color": "#5f5e64", "within": 0.05, "paint": "#6c6878", "metal": 0.5},
+    {"color": "#716a62", "within": 0.05, "paint": "#8a8795", "metal": 0.5},
+    {"color": "#908983", "within": 0.05, "paint": "#aeabb6", "metal": 0.5},
+    {"color": "#e4a313", "within": 0.09, "paint": "#d9b25e"},
+    {"color": "#bc751a", "within": 0.07, "paint": "#cdb27a"},
+    {"color": "#9e5b0e", "within": 0.07, "paint": "#b8995f"},
+    {"color": "#7a4f6c", "within": 0.07, "paint": "#706889"},
+    {"color": "#f7deb1", "within": 0.09, "paint": "#fbf0d6"},
+    {"color": "#351735", "within": 0.08, "paint": "#706889"},
+    {"color": "#4a2618", "within": 0.08, "paint": "#6e4f3e"},
+    {"color": "#1c0f0c", "within": 0.05, "paint": "#3f342f"}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "figure",
+  "id": "ember_fiend",
+  "facing": "+x",
+  "height": 1.55,
+  "without": ["wpn*", "cape*", "tail*", "x_*"],
+  "shape": {"head": {"scale": 1.15, "tilt": 14}},
+  "areas": [
+    {"color": "#feb813", "within": 0.11, "paint": "#ffb52e", "glow": 0.9},
+    {"color": "#fe5605", "within": 0.11, "paint": "#ff941a", "glow": 0.9},
+    {"color": "#fd8b0f", "within": 0.08, "paint": "#ff941a", "glow": 0.9},
+    {"color": "#f43b01", "within": 0.08, "paint": "#ff7a24", "glow": 0.9},
+    {"color": "#f8c76d", "within": 0.09, "paint": "#fbf0d4"},
+    {"color": "#d19a51", "within": 0.07, "paint": "#e4d3aa"},
+    {"color": "#491b0a", "within": 0.08, "paint": "#6a5a62"},
+    {"color": "#341106", "within": 0.06, "paint": "#483c48"},
+    {"color": "#8f3f15", "within": 0.08, "paint": "#a9713f"},
+    {"color": "#6a290d", "within": 0.06, "paint": "#7d5a52"}
+  ]
+}

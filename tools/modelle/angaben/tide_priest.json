@@ -1,0 +1,21 @@
+{
+  "kind": "figure",
+  "id": "tide_priest",
+  "facing": "+x",
+  "height": 2.25,
+  "without": ["wpn*", "cape*"],
+  "shape": {"head": {"scale": 1.2, "tilt": 32}},
+  "areas": [
+    {"color": "#0be1f1", "within": 0.13, "paint": "#3fb4e6", "glow": 0.9},
+    {"color": "#f4e198", "within": 0.09, "paint": "#fff2dc"},
+    {"color": "#e4ca7a", "within": 0.09, "paint": "#f0d6bc"},
+    {"color": "#d81b1b", "within": 0.12, "paint": "#e09c86"},
+    {"color": "#052a5e", "within": 0.1, "paint": "#557f9c"},
+    {"color": "#14577d", "within": 0.07, "paint": "#557f9c"},
+    {"color": "#0d1d32", "within": 0.06, "paint": "#334a64"},
+    {"color": "#134626", "within": 0.07, "paint": "#5e7058"},
+    {"color": "#49854e", "within": 0.08, "paint": "#7cc0a4"},
+    {"color": "#769b52", "within": 0.08, "paint": "#8c9e74"},
+    {"color": "#132316", "within": 0.06, "paint": "#46584a"}
+  ]
+}

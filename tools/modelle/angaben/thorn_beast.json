@@ -1,0 +1,20 @@
+{
+  "kind": "figure",
+  "id": "thorn_beast",
+  "facing": "+x",
+  "without": ["wpn*", "cape*"],
+  "skeleton": {"bones": {"tripo::1_Left_Limb_0": "backLU", "tripo::1_Left_Limb_1": "backLM", "tripo::1_Left_Limb_2": "backLM", "tripo::1_Left_Limb_3": "backLF"}},
+  "offset": [0.12, 0, 0],
+  "areas": [
+    {"color": "#c7670e", "within": 0.1, "paint": "#ffb04a", "glow": 0.9},
+    {"color": "#e6c786", "within": 0.09, "paint": "#f2e8d0"},
+    {"color": "#c09f68", "within": 0.06, "paint": "#dccba4"},
+    {"color": "#767715", "within": 0.09, "paint": "#8b9c45"},
+    {"color": "#635619", "within": 0.05, "paint": "#7a8440"},
+    {"color": "#a16929", "within": 0.06, "paint": "#c49a62", "angle": 0},
+    {"color": "#8e5721", "within": 0.05, "paint": "#b0844f"},
+    {"color": "#ab5b12", "within": 0.06, "paint": "#c49a62"},
+    {"color": "#4c2f1f", "within": 0.06, "paint": "#7b5f4e"},
+    {"color": "#2b160a", "within": 0.06, "paint": "#54403a"}
+  ]
+}

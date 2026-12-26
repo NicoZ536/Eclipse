@@ -1,0 +1,19 @@
+{
+  "kind": "figure",
+  "id": "sol_pike",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "rock*", "kette*", "x_hieb", "zopf*"],
+  "shape": {"head": {"scale": 1.3, "tilt": 14}},
+  "areas": [
+    {"color": "#7b7c81", "within": 0.05, "paint": "#8a8795", "metal": 0.5},
+    {"color": "#5f5e64", "within": 0.05, "paint": "#6c6878", "metal": 0.5},
+    {"color": "#716a62", "within": 0.05, "paint": "#8a8795", "metal": 0.5},
+    {"color": "#8c857d", "within": 0.04, "paint": "#aeabb6", "metal": 0.5},
+    {"color": "#e4a313", "within": 0.09, "paint": "#d9b25e"},
+    {"color": "#a1670b", "within": 0.08, "paint": "#cdb27a"},
+    {"color": "#f7deb1", "within": 0.09, "paint": "#fbf0d6"},
+    {"color": "#3a1640", "within": 0.1, "paint": "#706889"},
+    {"color": "#271422", "within": 0.05, "paint": "#524d63"},
+    {"color": "#1c0f0c", "within": 0.05, "paint": "#3f342f"}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "figure",
+  "id": "sol_crossbow",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "rock*", "kette*", "x_hieb", "zopf*"],
+  "shape": {"head": {"scale": 1.3, "tilt": 14}},
+  "areas": [
+    {"color": "#848c97", "within": 0.06, "paint": "#aeabb6", "metal": 0.5},
+    {"color": "#69707a", "within": 0.06, "paint": "#8a8795", "metal": 0.5},
+    {"color": "#e4a313", "within": 0.09, "paint": "#d9b25e"},
+    {"color": "#8c5b17", "within": 0.08, "paint": "#cdb27a"},
+    {"color": "#f7deb1", "within": 0.09, "paint": "#fbf0d6"},
+    {"color": "#2f0f63", "within": 0.1, "paint": "#706889"},
+    {"color": "#2c2f54", "within": 0.06, "paint": "#5d5876"},
+    {"color": "#8379b5", "within": 0.07, "paint": "#9088b4"},
+    {"color": "#4a2618", "within": 0.08, "paint": "#6e4f3e"},
+    {"color": "#1c0f0c", "within": 0.05, "paint": "#3f342f"}
+  ]
+}

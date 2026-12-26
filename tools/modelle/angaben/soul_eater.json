@@ -1,0 +1,22 @@
+{
+  "kind": "figure",
+  "id": "soul_eater",
+  "facing": "+x",
+  "height": 1.85,
+  "without": ["wpn*", "cape*", "x_*", "ta*", "tb*", "tc*", "td*", "lt*"],
+  "shape": {"head": {"scale": 0.92, "tilt": 22}},
+  "areas": [
+    {"color": "#09eed9", "within": 0.12, "paint": "#5fe3d0", "glow": 0.9},
+    {"color": "#19d5c4", "within": 0.07, "paint": "#5fe3d0", "glow": 0.9},
+    {"color": "#ead183", "within": 0.08, "paint": "#f6ebcf"},
+    {"color": "#d5bb76", "within": 0.05, "paint": "#f1e4c4"},
+    {"color": "#bfa66c", "within": 0.05, "paint": "#e6d8b4"},
+    {"color": "#a48f61", "within": 0.05, "paint": "#cfc09c"},
+    {"color": "#766446", "within": 0.05, "paint": "#a09070"},
+    {"color": "#4d275f", "within": 0.08, "paint": "#a08fc4", "stipple": true},
+    {"color": "#3c1c4d", "within": 0.05, "paint": "#8a78b2", "stipple": true},
+    {"color": "#2b5e62", "within": 0.06, "paint": "#5fa9a4", "stipple": true},
+    {"color": "#165859", "within": 0.05, "paint": "#4c8c8c", "stipple": true},
+    {"color": "#16817d", "within": 0.05, "paint": "#5fa9a4"}
+  ]
+}

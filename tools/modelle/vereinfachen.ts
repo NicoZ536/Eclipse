@@ -15,15 +15,21 @@ function split(mesh: Mesh, s: Stage) {
   const position = new Float32Array(point.length * 3); point.forEach((v, q) => { for (let k = 0; k < 3; k++) position[q * 3 + k] = mesh.P[v * 3 + k]!; });
   return { point, label, index, position };
 }
-/** `fine` = Punkte, an denen Abweichungen mehr zählen (Kopf) */
-async function reduce(mesh: Mesh, s: Stage, colors: Lab[], target: number, error: number, fine: (v: number) => number): Promise<Stage> {
+/** Was außer Lage und Farbe zählt */
+export interface Care { /** Punkte, an denen Abweichungen mehr zählen (Kopf) */ fine: (v: number) => number; /** Anteile je Beinknochen: Wo Stoff und Knie sich biegen, bleiben genug Punkte */ bend: { width: number; of: (v: number) => readonly number[] } }
+const CALM: Care = { fine: () => 0, bend: { width: 0, of: () => [] } };
+/** So viele Meter Abweichung zählt ein Punkt, der ganz am falschen Knochen hängt */
+const BEND = 0.25;
+async function reduce(mesh: Mesh, s: Stage, colors: Lab[], target: number, error: number, { fine, bend }: Care): Promise<Stage> {
   await MeshoptSimplifier.ready;
   if (s.T.length / 3 <= target && error <= 0) return s;
-  const { point, label, index, position } = split(mesh, s), extra = new Float32Array(point.length * 6);
+  const { point, label, index, position } = split(mesh, s), width = 6 + bend.width, extra = new Float32Array(point.length * width);
   // Farbe hält Farbkanten fest; die Lage am Kopf zählt ein zweites Mal
-  point.forEach((v, q) => { const c = colors[label[q]!]!, f = fine(v); for (let k = 0; k < 3; k++) { extra[q * 6 + k] = c[k]!; extra[q * 6 + 3 + k] = mesh.P[v * 3 + k]! * f; } });
-  const [out] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, extra, 6, [0.4, 0.4, 0.4, 1, 1, 1], null, Math.min(Math.max(1, target) * 3, index.length), error, ['ErrorAbsolute']);
-  return { T: Uint32Array.from(out, (q) => point[q]!), label: Uint16Array.from({ length: out.length / 3 }, (_, f) => label[out[f * 3]!]!) };
+  point.forEach((v, q) => { const c = colors[label[q]!]!, f = fine(v); for (let k = 0; k < 3; k++) { extra[q * width + k] = c[k]!; extra[q * width + 3 + k] = mesh.P[v * 3 + k]! * f; } if (bend.width) extra.set(bend.of(v), q * width + 6); });
+  const [out] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, extra, width, [0.4, 0.4, 0.4, 1, 1, 1, ...new Array<number>(bend.width).fill(BEND)], null, Math.min(Math.max(1, target) * 3, index.length), error, ['ErrorAbsolute']);
+  // Dreiecke ohne Fläche haben keine Richtung
+  const all = Uint32Array.from(out, (q) => point[q]!), size = areas(faceNormals({ P: mesh.P, T: all })), solid = [...size.keys()].filter((f) => size[f]! > 1e-10);
+  return { T: Uint32Array.from(solid.flatMap((f) => [all[f * 3]!, all[f * 3 + 1]!, all[f * 3 + 2]!])), label: Uint16Array.from(solid, (f) => label[out[f * 3]!]!) };
 }
 /** Winzige lose Teile unter `least` m² weglassen, sofern sie nicht leuchten */
 function drop(mesh: Mesh, s: Stage, least: number, glows: (l: number) => boolean): Stage {
@@ -34,9 +40,9 @@ function drop(mesh: Mesh, s: Stage, least: number, glows: (l: number) => boolean
 }
 
 export interface Goal { triangles: Vec3; /** Abweichung (m), die nah niemand sieht */ exact: number; /** lose Teile unter dieser Fläche (m²) entfallen in Spielansicht und Ferne */ least: [number, number] }
-export async function stagesOf(mesh: Mesh, dense: Stage, colors: Lab[], goal: Goal, glows: (l: number) => boolean, fine: (v: number) => number = () => 0): Promise<[Stage, Stage, Stage]> {
-  let near = await reduce(mesh, dense, colors, 1, goal.exact, fine);
-  if (near.T.length / 3 > goal.triangles[0]) near = await reduce(mesh, near, colors, goal.triangles[0], 10, fine);
-  const mid = await reduce(mesh, drop(mesh, near, goal.least[0], glows), colors, goal.triangles[1], 10, fine), far = await reduce(mesh, drop(mesh, mid, goal.least[1], glows), colors, goal.triangles[2], 10, fine);
+export async function stagesOf(mesh: Mesh, dense: Stage, colors: Lab[], goal: Goal, glows: (l: number) => boolean, care: Care = CALM): Promise<[Stage, Stage, Stage]> {
+  let near = await reduce(mesh, dense, colors, 1, goal.exact, care);
+  if (near.T.length / 3 > goal.triangles[0]) near = await reduce(mesh, near, colors, goal.triangles[0], 10, care);
+  const mid = await reduce(mesh, drop(mesh, near, goal.least[0], glows), colors, goal.triangles[1], 10, care), far = await reduce(mesh, drop(mesh, mid, goal.least[1], glows), colors, goal.triangles[2], 10, care);
   return [near, mid, far];
 }

@@ -134,12 +134,13 @@ export function pointNormals(position: Float32Array, place: ArrayLike<number>, p
       }
     }
     for (const v of fresh) {
-      const o = v * 3, length = Math.hypot(own[o]!, own[o + 1]!, own[o + 2]!) || 1, sum = [0, 0, 0];
+      const o = v * 3, known = Math.hypot(own[o]!, own[o + 1]!, own[o + 2]!), length = known || 1, sum = [0, 0, 0];
       for (let e = first[place[v]!]!; e >= 0; e = next[e]!) {
         const t = e - (e % 3), size = Math.hypot(face[t]!, face[t + 1]!, face[t + 2]!), dot = face[t]! * own[o]! + face[t + 1]! * own[o + 1]! + face[t + 2]! * own[o + 2]!;
-        if (size && dot / (size * length) >= crease) for (let k = 0; k < 3; k++) sum[k]! += face[t + k]!;
+        if (size && (!known || dot / (size * length) >= crease)) for (let k = 0; k < 3; k++) sum[k]! += face[t + k]!;
       }
-      const l = Math.hypot(...sum), from = l ? sum : [own[o]!, own[o + 1]!, own[o + 2]!], by = l || length;
+      // Durch das Runden der Orte kann ein schmales Dreieck seine Fläche verlieren: Dann zählen alle Nachbarn, zur Not zeigt der Punkt nach oben
+      const l = Math.hypot(...sum), from = l ? sum : known ? [own[o]!, own[o + 1]!, own[o + 2]!] : [0, 1, 0], by = l || length;
       for (let k = 0; k < 3; k++) out[o + k] = from[k]! / by;
       done[v] = 1;
     }

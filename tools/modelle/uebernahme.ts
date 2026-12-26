@@ -7,6 +7,7 @@ import { SLOTS, type Soup } from './glb';
 import { bind, capped, held, loose, matches, soften, stiffen, type Bone, type Skinned, type Weights } from './gewichte';
 import type { Joint } from './haltung';
 import { LIMBS, coreCount, limbBones, mirrored, sided, type Side } from './namen';
+import { followBelow } from './lagen';
 import { pointNormals, type Mesh } from './netz';
 import { assign, limbName, type Assignment } from './zuordnung';
 import type { Template } from './vorbild';
@@ -29,6 +30,7 @@ export function takeOver(mesh: Mesh, soup: Soup, s: Settings, t: Template, old: 
   const a = assign(sk, mass, rig, s.skeleton ?? {}), W = spread(mesh, soup, a, rig, [...t.own, ...(s.without ?? [])]), sure = Float64Array.from({ length: n }, (_, v) => { let sum = 0; for (let b = 0; b < m; b++) sum += W[v * m + b]!; return sum; });
   for (let v = 0; v < n; v++) for (let b = 0; b < m; b++) W[v * m + b]! /= sure[v]! || 1;
   dropStrays(W, rig, n); separate(mesh, W, a, rig); soften(mesh, W, m, 2);
+  const hipsAt = a.at.get('legL') ?? a.at.get('legR'); const shift = rig.kind !== 'quad' && hipsAt ? followBelow(mesh, W, m, coreCount(rig.kind), { low: hemOf(mesh, a), high: hipsAt[1] }) : null;
   const fitted = fitTo(rig, figure.quad?.spec, standingOf(figure), a, s.pose?.joints ?? {}, measure(mesh, W, rig, old), s.skeleton?.fit === false);
   // Eigene Bindung für alles, was die GLB nicht kennt; an ihrem Rand geht sie weich in die übernommenen Gewichte über
   const free = new Set(rig.names.flatMap((name, i) => (ownBone(name, i) ? [i] : []))), { allowed, asked } = rules(fitted.joints); let own = 0;
@@ -42,7 +44,7 @@ export function takeOver(mesh: Mesh, soup: Soup, s: Settings, t: Template, old: 
     }
   }
   stiffen(mesh, W, m); const bound = capped(W, n, rig.names.map((_, i) => i));
-  toStance(mesh.P, bound, fitted.joints, rig.kind === 'quad');
+  shift?.forEach((x, i) => { mesh.P[i]! += x; }); toStance(mesh.P, bound, fitted.joints, rig.kind === 'quad');
   return { rig: fitted.rig, bound, fitted, report: { bones: sk.names.length, gaps: gapsOf(a), notes: [...a.notes, ...warnings(fitted)], ratios: fitted.ratios, own: own / n, table: sk.names.map((name, i) => ({ name, at: [0, 1, 2].map((k) => sk.pos[i * 3 + k]!) as Vec3, to: a.shares[i]!.map(([b, x]) => (x > 0.99 ? b : `${b} ${Math.round(x * 100)} %`)).join(' + ') })) } };
 
   /** Bindet der Umwandler diesen Knochen selbst? */
