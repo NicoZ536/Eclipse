@@ -5,6 +5,12 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 68, date: '2026-12-26', lines: [
+    'Neues Kapitel „Das Land im Morgen“: der Schluss der Geschichte mit 16 Aufträgen und Film.',
+    'Albrecht hält das ganze Tal dunkel. Reißt die Tücher herunter und lasst die Sonne herein!',
+    'Neue Leute mit eigenen Gesichtern: Berta, Jost, Lore und ein Dachdecker ohne Namen.',
+    'Die Kamera findet im Gespräch jetzt immer den, der gerade spricht.',
+  ] },
   { nr: 67, date: '2026-12-26', lines: [
     'Fast alle Figuren sind neu: Helden, Begleiter, Bewohner, Gegner, Bosse und auch König Karhaz.',
     'Sprecht ihr mit jemandem, fährt die Kamera heran, und ihr seht euch ins Gesicht.',

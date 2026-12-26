@@ -8,6 +8,7 @@ import type { GameSession } from '../../../contracts/app';
 import type { V3 } from '../core/rig';
 import type { StyleId } from './clips';
 import { bakeMove } from './clips';
+import { talk } from '../../talkcam';
 import { g } from './gestures';
 import { GAIT, type Gait } from './locomotion';
 import { Spring, sin } from './motion';
@@ -122,7 +123,7 @@ export class Folk {
     }
     this.keep = Math.max(0, this.keep - dt); const scared = foe < NEAR.duck || (this.now === 'duck' && (foe < NEAR.duck + 1.4 || this.keep > 0)); if (scared) { if (this.now !== 'duck') this.keep = 1.4; return speed < 0.6 ? 'duck' : null; }
     if (foe < NEAR.wary + (this.now === 'wary' ? 1.5 : 0)) { if (speed > 0.6) return null; const busy = this.task(a, q); return busy && foe > NEAR.duck + 2 ? busy : 'wary'; }
-    if (speed > 0.6) return null; if (role === 'home' || q?.complete) return 'wave'; const t = role ? null : this.task(a, q); if (t) return t; return hero > NEAR.alone ? 'wait' : null;
+    if (speed > 0.6) return null; /* Gewinkt wird aus der Ferne: Wer angesprochen wird, nimmt den Arm herunter */ if (talk.k === 0 && (role === 'home' ? hero > (this.now === 'wave' ? NEAR.greet : NEAR.greet + 1) : q?.complete)) return 'wave'; const t = role ? null : this.task(a, q); if (t) return t; return hero > NEAR.alone ? 'wait' : null;
   }
   private task(a: Actor, q: QuestState | undefined): Manner | null { if (a.defId !== 'ward_guest' || !q) return null; for (const m of q.marks) if (!m.done && Math.abs(m.x - a.x) + Math.abs(m.z - a.z) < NEAR.task * 1.3 && (m.x - a.x) ** 2 + (m.z - a.z) ** 2 < NEAR.task ** 2) return TASK[this.name] ?? 'search'; return null; }
 

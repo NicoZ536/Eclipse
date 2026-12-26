@@ -44,6 +44,9 @@ describe('Menschen in Aufträgen', () => {
     expect(run(actor({ mem: { folk: 'caged' } }), world([hero(4)]), 1).now).toBe('caged'); expect(run(actor({ mem: { folk: 'caged' } }), world([hero(30)]), 1).now).toBe('slump');
     expect(run(actor({ dead: true }), world([foe(2)]), 1).now).toBe(null); expect(run(a, world([hero(3), foe(3)]), 1, { speed: 3 }).now, 'läuft weiter, statt sich zu ducken').toBe(null);
   });
+  it('winkt aus der Ferne und nimmt den Arm herunter, sobald jemand vor ihm steht', () => {
+    const home = actor({ mem: { folk: 'home' } }); expect(run(home, world([hero(8)]), 1).now).toBe('wave'); expect(run(home, world([hero(3.3)]), 1).now).toBe(null);
+  });
   it('erschrickt, wird getroffen, atmet auf und dankt', () => {
     const q = { marks: [], done: 0, complete: false }, a = actor({}), s = world([hero(3)], q), r = run(a, s, 1.5); expect(r.acts).toEqual([]);
     s.state.actors.push(foe(8)); run(a, s, 0.3, { folk: r.f }); expect(r.acts).toEqual(['startle']); a.hp = 80; run(a, s, 0.3, { folk: r.f }); expect(r.acts).toEqual(['startle', 'flinch']);

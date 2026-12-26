@@ -85,7 +85,7 @@ const folk = (n: number, trade?: Trade, pose: Pose = {}): Builder => (_l, detail
   if (pose.sit) Object.assign(stance, { hip: [0, -0.27, -0.2], hipR: [0, 0, 0], spine: [0.18, 0, 0], chest: [0.1, 0.05, 0], head: [0, 0.1 * (n - 1), 0.03], R: [-0.16, -0.46, 0.3], dR: [0, -0.3, 0.9], L: [0.17, -0.48, 0.28], dL: [0, -0.3, 0.9] });
   // Joren sitzt auf einer Stufe, die Unterarme auf den Knien, den Blick am Boden
   if (n === JOREN) Object.assign(stance, { hip: [0, -0.5, -0.16], hipR: [0, 0, 0], spine: [0.3, 0, 0], chest: [0.18, 0.05, 0], head: [0.22, 0.12, 0.05], R: [-0.17, -0.42, 0.34], dR: [0, -0.2, 0.9], L: [0.15, -0.44, 0.36], dL: [0, -0.2, 0.9] });
-  if (pose.as?.pin) Object.assign(stance, { R: [-0.2, -0.42, 0.3], dR: [0.1, 0.75, 0.6] });
+  if (pose.as?.pin) Object.assign(stance, { R: [-0.24, -0.46, 0.3], dR: [0.86, 0.12, 0.5] }); // quer vor dem Bauch: hochkant stünde es im Gespräch vor dem Gesicht
   return { key: pose.as ? pose.as.key : n === JOREN ? 'npc_joren' : `npc_${pose.kid ? 'kid' : 'woodcutter'}${trade ? '_' + trade : ''}${n || ''}${pose.sit ? '_sit' : ''}`, geometry: s.finish(), rig, dye: pose.as ? undefined : dyeOf(pose.kid ? KID_MADE : MADE[n]!, o), style: 'focus', height: 1.84 * kid, tip: [0, 0, 0.1], gait: { sway: 1.1, bob: 1.1, swing: 1, swingR: 1 }, opts: { wide: 0.02, toeOut: 0.2 }, ...poised(stance, { R: [-0.12, -0.15, 0.42], dR: [0, 0.7, 0.6], head: [-0.08, 0.05, 0.05] }, 2.4) };
 };
 /** Greta, die Bäckerin der Unterstadt: rundlich, weiße Schürze voll Mehl, Kopftuch, die Augenbinde sauber gebügelt */
