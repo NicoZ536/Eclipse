@@ -145,6 +145,8 @@ Das gemeinsame Muster steht in [../MENUES.md](../MENUES.md), „Ein Muster für 
 
 **Was unverändert blieb:** Gepäck und Charakter zeigen weiter viele Gegenstände und Zahlen auf einmal; dort wurden nur die Haupthandlung hervorgehoben, „Zähigkeit“ in „Schutz“ umbenannt und Ungelerntes eingeklappt. Das Portal ist bis auf den Ausbau und einen Hinweis gleich. „Prägung“ und „Synergie“ heißen weiter so, weil Gegenstände, Gespräche und Wegweiser sie verwenden.
 
+**Angesehen, aber nicht gezählt:** das Ergebnis einer Expedition (Sieg, Niederlage, viele Funde). Es hat eine einzige goldene Handlung und nennt, wie es weitergeht; dort war nichts umzubauen.
+
 ## Zahlen vorher → nachher
 Je Zelle: Bedienelemente / Zahlen / Fachwörter / Tipps. Kleine Abweichungen beim Händler kommen von der Ware, die jedes Mal neu gewürfelt wird. „Eigenschaft ersetzen“ gibt es auf frischem Stand nicht mehr als leere Ansicht, sondern nur als Zeile „Kommt später dazu“.
 
