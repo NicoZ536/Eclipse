@@ -59,7 +59,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);
   const joint = template.figure?.rig.names.indexOf('head') ?? -1, upright = joint >= 0 && template.figure!.rig.names.includes('armL'), faceFrom = upright ? template.figure!.rig.pos[joint * 3 + 1]! : Infinity;
   // Mund und Lidstriche sind nur wenige Millimeter breit
-  if (upright) soup = refine(soup, (q, f) => q.position[f * 9 + 1]! > faceFrom && subtle(q, f), tall * 0.0018, 3);
+  if (upright && s.skin) soup = refine(soup, (q, f) => q.position[f * 9 + 1]! > faceFrom && subtle(q, f), tall * 0.0018, 3);
   if (s.mouth) { const m = s.mouth = mouthAt(s.mouth, soup.position, min[1]!, max[1]!), touches = (q: Soup, f: number) => [0, 1, 2].some((c) => onMouth(m, q.position[f * 9 + c * 3]!, q.position[f * 9 + c * 3 + 1]!, 0.008)); soup = refine(soup, touches, (m.height ?? 0.009) * 0.35, 4); }
   const { keep, ...mesh } = weld(soup.position, tall * 2e-5), kept: Soup = { ...soup, position: pickCorners(soup.position, keep, 3), uv: pickCorners(soup.uv, keep, 2), tone: pickCorners(soup.tone, keep, 3), material: Uint16Array.from(keep, (f) => soup.material[f]!), ...(soup.skin ? { skin: { index: pickCorners(soup.skin.index, keep, SLOTS), weight: pickCorners(soup.skin.weight, keep, SLOTS) } } : {}) };
   const painted = paint(kept, mesh, s, faceFrom); let figure = template.figure, skeleton: SkeletonReport | undefined, fit: Fit | null = null;

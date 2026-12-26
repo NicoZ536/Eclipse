@@ -15,6 +15,8 @@ import { ROOT, withTools } from './start.mjs';
 const args = process.argv.slice(2), option = (name) => { const i = args.indexOf(`--${name}`); return i < 0 ? '' : args.splice(i, 2)[1]; }, flag = (name) => { const i = args.indexOf(`--${name}`); if (i >= 0) args.splice(i, 1); return i >= 0; };
 const source = option('quelle'), target = option('ziel') || join(ROOT, 'src/render/imported/data'), onlyColors = flag('farben'), listBones = flag('skelett');
 if (!args.length || (source && args.length > 1)) { console.error('Aufruf: node tools/modelle/umwandeln.mjs <angaben.json> […] [--quelle datei.glb] [--ziel ordner] [--farben] [--skelett]'); process.exit(1); }
+// Gemessen wird immer am Baukasten-Modell, auch wenn die Kennung schon in `table.ts` steht
+const previous = new Proxy({}, { get: () => '' }); globalThis.__imported = { figures: previous, items: previous, props: previous };
 let bad = 0;
 await withTools(async (load) => {
   const { convert } = await load('umwandler.ts');

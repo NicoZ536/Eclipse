@@ -137,6 +137,8 @@ const SKIN = 0.06, isSkin = (l: Lab, skin: Lab) => Math.hypot((l[0] - skin[0]) *
 const HUE = 1.7, heavy = ([L, a, b]: Lab, k: number): Lab => [L, a * k, b * k];
 /** Farben für Haut, Haar, Augen und Mund */
 const HEAD_COLORS = 14;
+/** Helme und Masken brauchen weniger, sonst zerfallen sie in Flecken, die sich nicht mehr vereinfachen lassen */
+const HELMET_COLORS = 10;
 
 /** Seitliche Lage der Nasenspitze: Mitte der vordersten Punkte knapp über dem Mund */
 export function noseAt(P: ArrayLike<number>, y: number): number {
@@ -159,7 +161,7 @@ export function paint(s: Soup, mesh: Mesh, o: Settings, faceFrom = Infinity): Pa
   const n = mesh.T.length / 3, size = areasOf(faceNormals(mesh)), probes = Array.from({ length: n }, (_, f) => probe(s, f)), labs = probes.map((p) => toLab(p.color)), rules: Area[] = [...(o.areas ?? []), ...(o.mouth ? [{ paint: o.mouth.paint, tones: 1, stipple: true, noise: 0.03 }] : [])], MOUTH = o.mouth ? rules.length - 1 : -1;
   const middle = (f: number): Vec3 => [0, 1, 2].map((k) => (mesh.P[mesh.T[f * 3]! * 3 + k]! + mesh.P[mesh.T[f * 3 + 1]! * 3 + k]! + mesh.P[mesh.T[f * 3 + 2]! * 3 + k]!) / 3) as Vec3;
   // 1. Wem gehört ein Dreieck: Bereich der Angaben, sonst leuchtend, metallisch oder gewöhnlich
-  const wanted = rules.map((r) => (r.color ? labOf(r.color) : null)), GLOW = rules.length, METAL = GLOW + 1, HEAD = GLOW + 2, REST = GLOW + 3, high = (f: number) => middle(f)[1] > faceFrom;
+  const wanted = rules.map((r) => (r.color ? labOf(r.color) : null)), GLOW = rules.length, METAL = GLOW + 1, HEAD = GLOW + 2, REST = GLOW + 3, high = (f: number) => middle(f)[1] > faceFrom, face = !!o.skin;
   // Der Mund sitzt auf der vordersten Fläche des Gesichts, nicht am Hinterkopf
   const lips = new Set<number>();
   if (o.mouth) {
@@ -179,13 +181,13 @@ export function paint(s: Soup, mesh: Mesh, o: Settings, faceFrom = Infinity): Pa
   const centers: { lab: Lab; group: number }[] = [], label = new Uint16Array(n);
   for (let g = 0; g <= REST; g++) {
     const faces: number[] = []; owner.forEach((w, f) => { if (w === g) faces.push(f); });
-    const source = g === GLOW ? probes.map((p) => heavy(toLab(p.emissive), HUE)) : weighed, first = centers.length, found = cluster(source, size, faces, g === REST ? o.colors ?? 16 : g === HEAD ? HEAD_COLORS : rules[g]?.tones ?? (g === METAL ? 4 : 2), g === HEAD ? 0.04 : 0.05);
+    const source = g === GLOW ? probes.map((p) => heavy(toLab(p.emissive), HUE)) : weighed, first = centers.length, found = cluster(source, size, faces, g === REST ? o.colors ?? 16 : g === HEAD ? (face ? HEAD_COLORS : HELMET_COLORS) : rules[g]?.tones ?? (g === METAL ? 4 : 2), g === HEAD ? 0.04 : 0.05);
     for (const lab of found) centers.push({ lab: heavy(lab, 1 / HUE), group: g });
     for (const f of faces) label[f] = first + nearest(found, source[f]!);
   }
   // 3. Flächen beruhigen. Leuchtendes ist oft klein und bleibt.
   const glowing = (l: number) => centers[l]!.group === GLOW || centers[l]!.group === MOUTH || (rules[centers[l]!.group]?.glow ?? 0) > 0;
-  calm(mesh, size, label, (f, l) => far(heavy(centers[l]!.lab, HUE), weighed[f]!), glowing, (f) => (o.specks ?? (o.kind === 'item' ? 0.8 : high(f) ? 0.25 : 12)) / 1e4, (f) => (high(f) ? CALM_HEAD : CALM));
+  calm(mesh, size, label, (f, l) => far(heavy(centers[l]!.lab, HUE), weighed[f]!), glowing, (f) => (o.specks ?? (o.kind === 'item' ? 0.8 : high(f) ? (face ? 0.25 : 0.6) : 12)) / 1e4, (f) => (face && high(f) ? CALM_HEAD : CALM));
   // 4. Töne nach den Regeln des Stils
   const skin = o.skin ? labOf(o.skin.color) : null, wish = o.skin?.paint ? labOf(o.skin.paint) : null, env = o.kind === 'prop', looks = centers.map(({ lab, group }) => {
     const bare = !!skin && group >= HEAD && isSkin(lab, skin), r: Area = rules[group] ?? (bare ? { stipple: true, noise: 0.05 } : {}), glow = r.glow ?? (group === GLOW ? 0.8 : 0), metal = r.metal ?? (group === METAL ? 0.4 : 0), surf = r.surf ?? (group === METAL ? 'metal' : o.surf ?? 'stone');
