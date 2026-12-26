@@ -30,7 +30,7 @@ Bisher sah, wer aufbrach, gar nichts: Der Server fragte nur die anderen, und nac
 | 11 | Jedes Dazukommen meldete sich zweimal, teils unter zwei Namen. | Dienst (Name des Wanderers) und Browser (Kontoname) meldeten beide. | Eine Meldung, überall der Kontoname, auch am Portal. | `party.pair` |
 | 12 | Nach dem Fall des Bosses bekam, wer wartete, zwei Absagen. | Der Wunsch blieb nach der ersten bestehen. | Er erlischt mit ihr. | `expeditions.line` |
 | 13 | Wer im Gespräch getroffen wurde oder zu Boden ging, sah nur das Gesicht seines Gegenübers. | Die Gesprächskamera kennt nur eine angehaltene Welt. | Zu mehreren kehrt sie nach einem Treffer für 3,5 s zum Helden zurück. Beim Sturz schließen freiwillige Gespräche und Fenster. | `render.talkcam`, `party.pair` |
-| 14 | Auf dem Telefon lag die Frage im Gespräch auf dem Gesicht des Gegenübers. | Fester Platz für alle Fenster. | Im Gespräch rückt sie an den Rand. | Regel nicht noch einmal im Bild geprüft |
+| 14 | Auf dem Telefon lag die Frage im Gespräch auf dem Gesicht des Gegenübers. | Fester Platz für alle Fenster. | Im Gespräch rückt sie an den Rand. | `e2e/aufbruch.mjs`, im Bild geprüft |
 
 ## 3. Was geprüft wurde
 - **Weltzustand:** 28 Missionen in fünf Gebieten mit zwei bis vier Spielern, gespielt vom Laufbot, mit Abrissen, neun Sekunden Stillstand (App im Hintergrund), Gehen und Wiederkommen. Alle fünf Sekunden wurden Figuren, Dinge, Tore, Zonen, Beute, Segen und Auftrag des Dienstes mit jedem Gerät verglichen. Bleibende Abweichungen: keine. Dieser Vergleich war ein Werkzeug dieses Durchgangs und liegt nicht bei.
