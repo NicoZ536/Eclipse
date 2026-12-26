@@ -385,7 +385,7 @@
 .phone.land .downed{grid-template-columns:auto auto;align-items:center;justify-items:start;text-align:left;gap:.7rem}.phone.land .downed p{max-width:min(13.5rem,29vw);line-height:1.15}
 .phone .dn-dial{width:4rem;height:4rem}.phone .dn-dial .icon{width:1.3rem;height:1.3rem;margin-top:-1.2rem}.phone .dn-dial b{bottom:.7rem;font-size:1.15rem}.phone .downed h2{font-size:1.3rem}.phone .downed p{font-size:1rem}
 .phone .wt{gap:.7rem;padding:.3rem .9rem .4rem;bottom:calc(var(--sb)*.6 + 10px)}.phone .wt-em{width:2.3rem;height:2.3rem}.phone .wt-em .icon{width:1.35rem;height:1.35rem}.phone .wt h2{font-size:1.1rem}.phone .wt p{font-size:.98rem}.phone.land .wt-text{display:grid;grid-template-columns:auto auto;column-gap:.7rem;align-items:baseline}.phone.land .wt-rest{grid-column:1/-1}
-.phone .hud-ping{top:calc(100% - 1px);right:6px;font-size:max(11.5px,.8rem)}
+.phone .hud-ping{top:calc(100% - 1px);right:6px;font-size:max(11.5px,.8rem)}/* hochkant steht unter den Tasten die Auftragszeile */.phone.port .hud-ping{top:calc(50% - .5em);right:calc(100% + 10px)}
 .phone .finale h2{font-size:1.6rem}.phone .finale .zone-rule{width:13rem}.phone.port .fin-sun{width:175vw}.phone.port .finale h2{font-size:1.35rem}.phone .finale p{font-size:1.1rem}.phone.port .finale p{max-width:62vw}
 .phone .pl-bar{width:2.6rem}.phone .plate.elite .pl-name{font-size:max(11.5px,.84rem)}.phone .plate.aimed:not(.elite) .pl-name{font-size:.92rem}.phone .plate.elite .pl-bar,.phone .plate.elite.aimed .pl-bar{width:5rem}
 .phone .bark{max-width:14rem;padding:.2rem .6rem .28rem;font-size:.95rem;line-height:1.15}.phone.port .bark.boss{max-width:calc(100vw - 2.4rem)}.phone .dmg.syn{font-size:1.2rem}
