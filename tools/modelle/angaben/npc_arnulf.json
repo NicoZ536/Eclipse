@@ -1,0 +1,32 @@
+{
+  "kind": "figure",
+  "id": "npc_arnulf",
+  "facing": "+x",
+  "height": 1.62,
+  "without": ["wpn*", "cape*", "schurz*", "bart*"],
+  "shape": {"head": {"scale": 1.02, "tilt": 14}},
+  "triangles": [6500, 3400, 1900],
+  "skin": {"color": "#f29565", "paint": "#e2b898"},
+  "areas": [
+    {"color": "#e6d6bd", "within": 0.04, "paint": "#efe8d8"},
+    {"color": "#e4d3bb", "within": 0.04, "paint": "#efe8d8"},
+    {"color": "#dbb89f", "within": 0.04, "paint": "#efe8d8"},
+    {"color": "#e6c2a5", "within": 0.04, "paint": "#e8d0b8"},
+    {"color": "#8a8379", "within": 0.05, "paint": "#a49ea6"},
+    {"color": "#928d83", "within": 0.05, "paint": "#a49ea6"},
+    {"color": "#79695d", "within": 0.05, "paint": "#857c86"},
+    {"color": "#be886c", "within": 0.05, "paint": "#b8927a"},
+    {"color": "#a17965", "within": 0.05, "paint": "#b8927a"},
+    {"color": "#673b22", "within": 0.05, "paint": "#8a6248"},
+    {"color": "#693619", "within": 0.05, "paint": "#8a6248"},
+    {"color": "#7c4b23", "within": 0.05, "paint": "#8a6248"},
+    {"color": "#562f19", "within": 0.05, "paint": "#8a6248"},
+    {"color": "#6e5646", "within": 0.05, "paint": "#86705e"},
+    {"color": "#3d1f13", "within": 0.05, "paint": "#54403c"},
+    {"color": "#261c16", "within": 0.05, "paint": "#54403c"},
+    {"color": "#120503", "within": 0.05, "paint": "#54403c"},
+    {"color": "#292c37", "within": 0.05, "paint": "#5a5c74"},
+    {"color": "#3a2c2a", "within": 0.05, "paint": "#5a5c74"},
+    {"color": "#956420", "within": 0.05, "paint": "#b8944e", "metal": 0.5}
+  ]
+}

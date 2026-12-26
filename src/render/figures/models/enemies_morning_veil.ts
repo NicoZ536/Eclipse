@@ -48,10 +48,12 @@ export function veilWalker(detail: number): FigureModel {
   const az = (u: number, v: number) => lerp(gap(v), 2 * PI - gap(v), u), tops = (_a: number, v: number): (string | number)[] => { const k = ease(v, 0.23, 0.33); return [...(k < 1 ? ['x_tuchk', 1 - k] : []), ...(k > 0 ? ['x_tuch', k] : [])]; };
   const sk = panelSkin(pn, tops, V0, V1, az);
   const sheet = (u: number, v: number): V3 => { const a = az(u, v), q = at(a, v), e = Math.min(u, 1 - u), w = 0.016 * Math.sin(v * 34 + (u < 0.5 ? 0 : 2)) * bump(e, 0, 0.05); return [q[0] + w, q[1], q[2] + 0.028 * bump(e, 0, 0.03) * bump(v, 0.2, 0.12)]; }, fold = (u: number, v: number) => Math.sin(az(u, v) * 7 + 1.3 * Math.sin(az(u, v) * 2));
-  s.cloth(sheet, M.sheet, { skin: sk, nu: 22, nv: 12, from: [0, sh - 0.2, 0], thick: 0.014, crease: 62, hatch: 0.06, wear: 0.09, inner: 0.5, edge: M.linenD, edgeW: 0.022, shade: (u, v) => 1.03 + 0.34 * fold(u, v) * ease(v, 0.28, 0.6) - 0.1 * v });
-  // Flicken, Stockflecken am Saum, eine gestickte Bordüre wie von einem Tafeltuch
-  for (const [u, v, w, d] of [[0.3, 0.62, 0.07, 0.09], [0.66, 0.5, 0.055, 0.075]] as const) s.cloth((a, b) => { const q = sheet(u + (a - 0.5) * w, v + (b - 0.5) * d), l = Math.hypot(q[0], q[2]) || 1; return [q[0] * (1 + 0.012 / l), q[1], q[2] * (1 + 0.012 / l)]; }, M.liveryL, { skin: (x, y, z, a, b) => (sk as (x: number, y: number, z: number, u: number, v: number) => (string | number)[])(x, y, z, u + (a - 0.5) * w, v + (b - 0.5) * d), nu: 3, nv: 3, from: [0, 0.7, 0], thick: 0.004, noOcc: true, line: false, hatch: 0.8 });
-  s.crack(sheet, Array.from({ length: 27 }, (_, i) => [0.03 + (i / 26) * 0.94, 0.9] as [number, number]), 0.017, M.liveryL, { skin: sk, from: [0, 0.7, 0], even: true, lift: 0.014 });
+  s.keep(() => {
+    s.cloth(sheet, M.sheet, { skin: sk, nu: 22, nv: 12, from: [0, sh - 0.2, 0], thick: 0.014, crease: 62, hatch: 0.06, wear: 0.09, inner: 0.5, edge: M.linenD, edgeW: 0.022, shade: (u, v) => 1.03 + 0.34 * fold(u, v) * ease(v, 0.28, 0.6) - 0.1 * v });
+    // Flicken, Stockflecken am Saum, eine gestickte Bordüre wie von einem Tafeltuch
+    for (const [u, v, w, d] of [[0.3, 0.62, 0.07, 0.09], [0.66, 0.5, 0.055, 0.075]] as const) s.cloth((a, b) => { const q = sheet(u + (a - 0.5) * w, v + (b - 0.5) * d), l = Math.hypot(q[0], q[2]) || 1; return [q[0] * (1 + 0.012 / l), q[1], q[2] * (1 + 0.012 / l)]; }, M.liveryL, { skin: (x, y, z, a, b) => (sk as (x: number, y: number, z: number, u: number, v: number) => (string | number)[])(x, y, z, u + (a - 0.5) * w, v + (b - 0.5) * d), nu: 3, nv: 3, from: [0, 0.7, 0], thick: 0.004, noOcc: true, line: false, hatch: 0.8 });
+    s.crack(sheet, Array.from({ length: 27 }, (_, i) => [0.03 + (i / 26) * 0.94, 0.9] as [number, number]), 0.017, M.liveryL, { skin: sk, from: [0, 0.7, 0], even: true, lift: 0.014 });
+  });
 
   const mem = new WeakMap<object, Veil>(), J: [number, number][] = [[B.foreL, 0.21], [B.foreR, 0.21], [B.shinL, 0.1], [B.shinR, 0.1], [B.armL, 0.08], [B.armR, 0.08]], Jup: [number, number][] = [...J, [B.handL, 0.06], [B.handR, 0.06]];
   const extra = (x: ExtraCtx) => {

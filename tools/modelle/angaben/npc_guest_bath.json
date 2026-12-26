@@ -1,0 +1,33 @@
+{
+  "kind": "figure",
+  "id": "npc_guest_bath",
+  "facing": "+x",
+  "height": 1.65,
+  "without": ["wpn*", "cape*", "robe*", "zipfel*"],
+  "shape": {"head": {"scale": 1.06, "tilt": 12}},
+  "triangles": [6500, 3400, 1900],
+  "skin": {"color": "#f09059", "paint": "#e4ba9c"},
+  "areas": [
+    {"color": "#107184", "within": 0.09, "paint": "#5f868e"},
+    {"color": "#427c82", "within": 0.09, "paint": "#5f868e"},
+    {"color": "#495d54", "within": 0.05, "paint": "#4e6c74"},
+    {"color": "#61665c", "within": 0.05, "paint": "#4e6c74"},
+    {"color": "#6ed8a7", "within": 0.08, "paint": "#9cccb8"},
+    {"color": "#6ad2a2", "within": 0.08, "paint": "#9cccb8"},
+    {"color": "#89c094", "within": 0.05, "paint": "#7cae9c"},
+    {"color": "#698f75", "within": 0.05, "paint": "#7cae9c"},
+    {"color": "#9fb8aa", "within": 0.05, "paint": "#7cae9c"},
+    {"color": "#709690", "within": 0.05, "paint": "#7cae9c"},
+    {"color": "#fae6b0", "within": 0.05, "paint": "#f0e8d0"},
+    {"color": "#f8f1d9", "within": 0.05, "paint": "#f0e8d0"},
+    {"color": "#f6e9b2", "within": 0.05, "paint": "#f0e8d0"},
+    {"color": "#f7d194", "within": 0.04, "paint": "#dcd2b6"},
+    {"color": "#cedbc6", "within": 0.04, "paint": "#dcd2b6"},
+    {"color": "#4d2616", "within": 0.05, "paint": "#745240"},
+    {"color": "#7f4425", "within": 0.05, "paint": "#745240"},
+    {"color": "#431f05", "within": 0.05, "paint": "#745240"},
+    {"color": "#230b04", "within": 0.05, "paint": "#4a3834"},
+    {"color": "#2d1906", "within": 0.05, "paint": "#4a3834"},
+    {"color": "#936649", "within": 0.04, "paint": "#a07c60"}
+  ]
+}

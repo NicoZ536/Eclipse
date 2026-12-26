@@ -105,11 +105,19 @@ function strangers(mesh: Mesh, W: Float64Array, rig: Rig, posed: readonly Bone[]
     return limbs.some((l) => !l.bones.includes(root) && l.bones.reduce((sum, b) => sum + W[v * m + b]!, 0) > 0.6 && (l.arm || mesh.P[v * 3 + 1]! < Math.max(hem, low.get(root) ?? -Infinity) - 0.05));
   };
 }
-/** Saum: So weit reicht der Stoff von der Hüfte hinunter. Zwischen nackten Beinen ist in der Mitte nichts, ein Rock oder Schurz geht dort durch. */
-function hemOf(mesh: Mesh, a: Assignment): number {
+/** Saum: So weit reicht der Stoff von der Hüfte hinunter. Ein Rock oder Schurz geht über die Mitte, nackte Beine nicht, auch wenn sie sich fast berühren. */
+export function hemOf(mesh: Mesh, a: Pick<Assignment, 'at' | 'kind' | 'mid'>): number {
   const hips = SIDES.map((s) => a.at.get(sided(LIMBS[a.kind].hind.bones[0], s))).filter((p) => p !== undefined); if (!hips.length) return -Infinity;
-  const strip = (hips.reduce((s, p) => s + Math.abs(p[0] - a.mid), 0) / hips.length) * 0.35, top = Math.min(...hips.map((p) => p[1])), band = 0.04, filled = new Set<number>();
-  for (let v = 0; v < mesh.P.length; v += 3) if (Math.abs(mesh.P[v]! - a.mid) < strip) filled.add(Math.floor((top - mesh.P[v + 1]!) / band));
+  const top = Math.min(...hips.map((p) => p[1])), band = 0.04, filled = new Set<number>(), { P, T } = mesh, bandAt = (y: number) => Math.floor((top - y) / band);
+  for (let t = 0; t < T.length; t += 3) {
+    let low = Infinity, high = -Infinity; // Höhen, in denen das Dreieck die Mitte überquert
+    for (let e = 0; e < 3; e++) {
+      const p = T[t + e]! * 3, q = T[t + ((e + 1) % 3)]! * 3, x = P[p]! - a.mid, z = P[q]! - a.mid; if (x * z > 0 || x === z) continue;
+      const y = P[p + 1]! + ((P[q + 1]! - P[p + 1]!) * x) / (x - z); low = Math.min(low, y); high = Math.max(high, y);
+    }
+    if (high < low) continue;
+    for (let k = bandAt(high); k <= bandAt(low); k++) filled.add(k);
+  }
   let k = 0; while (filled.has(k)) k++;
   return top - k * band;
 }

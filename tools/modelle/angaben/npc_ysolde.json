@@ -1,0 +1,31 @@
+{
+  "kind": "figure",
+  "id": "npc_ysolde",
+  "facing": "+x",
+  "height": 1.79,
+  "without": ["wpn*", "cape*", "robe*", "writ*"],
+  "shape": {"head": {"scale": 1.08, "tilt": 14}},
+  "triangles": [6500, 3400, 1900],
+  "skin": {"color": "#ed9d71", "paint": "#e6c8b0"},
+  "areas": [
+    {"color": "#0d2d48", "within": 0.08, "paint": "#4c5a7c"},
+    {"color": "#0b2c48", "within": 0.08, "paint": "#4c5a7c"},
+    {"color": "#282e33", "within": 0.04, "paint": "#434e6c"},
+    {"color": "#2f2b30", "within": 0.04, "paint": "#434e6c"},
+    {"color": "#faeed9", "within": 0.05, "paint": "#f4ead4"},
+    {"color": "#f4e7cf", "within": 0.05, "paint": "#f4ead4"},
+    {"color": "#d7c199", "within": 0.05, "paint": "#a39170"},
+    {"color": "#b49776", "within": 0.05, "paint": "#a39170"},
+    {"color": "#f0ccad", "within": 0.04, "paint": "#e8d0b4"},
+    {"color": "#948d8a", "within": 0.05, "paint": "#b4acb0"},
+    {"color": "#8c7d6a", "within": 0.05, "paint": "#8f7650"},
+    {"color": "#64503d", "within": 0.05, "paint": "#8f7650"},
+    {"color": "#7e5f43", "within": 0.05, "paint": "#8f7650"},
+    {"color": "#a4732d", "within": 0.05, "paint": "#a08a5e"},
+    {"color": "#a0734c", "within": 0.05, "paint": "#a08a5e"},
+    {"color": "#654a41", "within": 0.05, "paint": "#745240"},
+    {"color": "#37190a", "within": 0.05, "paint": "#745240"},
+    {"color": "#4d2b15", "within": 0.05, "paint": "#745240"},
+    {"color": "#443b34", "within": 0.05, "paint": "#745240"}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "figure",
+  "id": "npc_guest_chainforge",
+  "facing": "+x",
+  "height": 1.82,
+  "without": ["wpn*", "cape*", "apron*"],
+  "shape": {"head": {"scale": 1.0, "tilt": 12}},
+  "triangles": [6500, 3400, 1900],
+  "skin": {"color": "#ea895b", "paint": "#e0b494"},
+  "areas": [
+    {"color": "#f0b458", "within": 0.07, "paint": "#d8bd84"},
+    {"color": "#faca61", "within": 0.07, "paint": "#d8bd84"},
+    {"color": "#d1b887", "within": 0.05, "paint": "#c2ae88"},
+    {"color": "#ceb685", "within": 0.05, "paint": "#c2ae88"},
+    {"color": "#bca171", "within": 0.05, "paint": "#c2ae88"},
+    {"color": "#be8950", "within": 0.04, "paint": "#b49a72"},
+    {"color": "#cd8b5b", "within": 0.04, "paint": "#b49a72"},
+    {"color": "#812209", "within": 0.05, "paint": "#93584a"},
+    {"color": "#834922", "within": 0.05, "paint": "#93584a"},
+    {"color": "#995a29", "within": 0.04, "paint": "#a07c50"},
+    {"color": "#826648", "within": 0.04, "paint": "#a07c50"},
+    {"color": "#4d2f22", "within": 0.04, "paint": "#5c5058"},
+    {"color": "#55463d", "within": 0.04, "paint": "#5c5058"},
+    {"color": "#271b16", "within": 0.04, "paint": "#4a3f44"},
+    {"color": "#39231b", "within": 0.04, "paint": "#4a3f44"},
+    {"color": "#170503", "within": 0.04, "paint": "#4a3f44"},
+    {"color": "#31302d", "within": 0.04, "paint": "#5e6070"},
+    {"color": "#8a8e95", "within": 0.05, "paint": "#a8a4b2", "metal": 0.5},
+    {"color": "#6b6c70", "within": 0.05, "paint": "#a8a4b2", "metal": 0.5},
+    {"color": "#fcf9f5", "within": 0.04, "paint": "#f4ede0"}
+  ]
+}

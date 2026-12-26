@@ -1,0 +1,48 @@
+{
+  "kind": "figure",
+  "id": "chain_daughter",
+  "facing": "+x",
+  "without": ["wpn*"],
+  "triangles": [
+    9500,
+    5200,
+    2400
+  ],
+  "skin": {
+    "color": "#e9805c",
+    "paint": "#ecc5ac"
+  },
+  "shape": {
+    "head": {
+      "scale": 1.06,
+      "tilt": 8
+    }
+  },
+  "areas": [
+    {
+      "color": "#d82806",
+      "within": 0.09,
+      "box": [
+        [
+          -0.5,
+          1.2,
+          -0.5
+        ],
+        [
+          0.5,
+          2,
+          0.5
+        ]
+      ],
+      "paint": "#c4552f",
+      "vivid": true
+    }
+  ],
+  "mouth": {
+    "y": 0.8665,
+    "width": 0.06,
+    "height": 0.011,
+    "smile": 0.007,
+    "paint": "#a0503f"
+  }
+}

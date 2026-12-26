@@ -54,9 +54,11 @@ export function houndmaster(detail: number): FigureModel {
   s.loft([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => { const a = lerp(0.5, 2 * PI - 0.5, i / 12), b = 0.5 - 0.5 * Math.cos(a); return { p: [Math.sin(a) * 0.25, sh + 0.04 + 0.1 * b, Math.cos(a) * 0.19 - 0.005] as V3, r: 0.085 + 0.03 * b }; }), FURD, { skin: 'x_kragen', seg: 7, caps: true, crease: 70, hatch: 0.1 });
   pelt(s, FURD, FURL, { a0: 0.42, a1: 2 * PI - 0.42, r: [0.24, 0.19], y: sh + 0.11, rows: 3, n: 18, len: 0.26, w: 0.052, skin: 'x_kragen', step: [0.045, 0.07], rise: 0.12 });
   // Rückenfell mit Zotteln am Rand
-  { const fk = chainSkin(rig, ['fell0', 'fell1', 'fell2'], false, 0.02) as (x: number, y: number, z: number, u: number, v: number) => (string | number)[], f: Fn = (u, v) => { const x = u * 2 - 1, w = lerp(0.29, 0.2, v) * (1 + 0.14 * Math.sin(v * 11)), i = v * 3, y = sh + 0.02 - 1.16 * v; return [x * w, y, lerp(-0.22, -0.46, v ** 0.8) + 0.06 * x * x - 0.02 * Math.sin(i * 3)]; };
-    s.cloth(f, FURD, { skin: fk, nu: 7, nv: 9, side: 1, thick: 0.03, crease: 70, wear: 0.12, hatch: 0.05, shade: (u) => 0.9 + 0.3 * Math.exp(-(((u - 0.5) / 0.14) ** 2)) });
-    for (let j = 0; j < 6; j++) for (const [u, dx] of [[0.02, -1], [0.98, 1], [0.34, -0.3], [0.66, 0.3]] as const) { const v = 0.12 + j * 0.155, q = f(u, v), l = 0.17; lock(s, j % 2 ? FURL : FURD, [q, [q[0] + dx * l * 0.4, q[1] - l * 0.4, q[2] - 0.05], [q[0] + dx * l * 0.5, q[1] - l * 1.2, q[2] - 0.05]], 0.05, { skin: () => fk(0, 0, 0, u, v), steps: 3, flat: 0.5 }); } }
+  s.keep(() => {
+    { const fk = chainSkin(rig, ['fell0', 'fell1', 'fell2'], false, 0.02) as (x: number, y: number, z: number, u: number, v: number) => (string | number)[], f: Fn = (u, v) => { const x = u * 2 - 1, w = lerp(0.29, 0.2, v) * (1 + 0.14 * Math.sin(v * 11)), i = v * 3, y = sh + 0.02 - 1.16 * v; return [x * w, y, lerp(-0.22, -0.46, v ** 0.8) + 0.06 * x * x - 0.02 * Math.sin(i * 3)]; };
+      s.cloth(f, FURD, { skin: fk, nu: 7, nv: 9, side: 1, thick: 0.03, crease: 70, wear: 0.12, hatch: 0.05, shade: (u) => 0.9 + 0.3 * Math.exp(-(((u - 0.5) / 0.14) ** 2)) });
+      for (let j = 0; j < 6; j++) for (const [u, dx] of [[0.02, -1], [0.98, 1], [0.34, -0.3], [0.66, 0.3]] as const) { const v = 0.12 + j * 0.155, q = f(u, v), l = 0.17; lock(s, j % 2 ? FURL : FURD, [q, [q[0] + dx * l * 0.4, q[1] - l * 0.4, q[2] - 0.05], [q[0] + dx * l * 0.5, q[1] - l * 1.2, q[2] - 0.05]], 0.05, { skin: () => fk(0, 0, 0, u, v), steps: 3, flat: 0.5 }); } }
+  });
 
   // ---- Arme: rechts bloß mit Riemen, links der gestopfte Beißärmel
   s.both(() => { arm(s, SKIN, { r: 1.42, muscle: 1.2 }); }); s.both((sd) => fist(s, sd > 0 ? HIDE : SKIN, { size: 1.7 }));
@@ -70,19 +72,25 @@ export function houndmaster(detail: number): FigureModel {
 
   // ---- Kopf: geschorene Seiten, grauer Kamm bis in den Nacken, zwei Zöpfe, Narbe über das linke Auge
   visage(s, FACE); const cy = hd[1] + h * 0.46;
-  for (let i = 0; i < 9; i++) { const t = i / 8, a = lerp(0.95, -2.2, t), q = (r: number, x = 0): V3 => [x, cy + Math.cos(a - 0.0) * 0.55 * h * r, hd[2] + Math.sin(a) * 0.47 * h * r], l = 0.17 + 0.07 * Math.sin(t * PI); for (const m of [1, -1]) { const b = q(0.96, m * 0.03), e = q(1); lock(s, i % 3 ? HAIR : FURL, [b, [m * 0.05, e[1] + Math.cos(a) * l * 0.6, e[2] + Math.sin(a) * l * 0.5 - 0.03], [m * 0.035, e[1] + Math.cos(a) * l - 0.03 * t, e[2] + Math.sin(a) * l - 0.1]], 0.05, { steps: 4, flat: 0.7, root: 0.8 }); } }
+  s.keep(() => {
+    for (let i = 0; i < 9; i++) { const t = i / 8, a = lerp(0.95, -2.2, t), q = (r: number, x = 0): V3 => [x, cy + Math.cos(a - 0.0) * 0.55 * h * r, hd[2] + Math.sin(a) * 0.47 * h * r], l = 0.17 + 0.07 * Math.sin(t * PI); for (const m of [1, -1]) { const b = q(0.96, m * 0.03), e = q(1); lock(s, i % 3 ? HAIR : FURL, [b, [m * 0.05, e[1] + Math.cos(a) * l * 0.6, e[2] + Math.sin(a) * l * 0.5 - 0.03], [m * 0.035, e[1] + Math.cos(a) * l - 0.03 * t, e[2] + Math.sin(a) * l - 0.1]], 0.05, { steps: 4, flat: 0.7, root: 0.8 }); } }
+  });
   for (const m of [1, -1]) lock(s, HAIR, [[m * 0.05, cy - 0.12, hd[2] - 0.14], [m * 0.09, cy - 0.24, hd[2] - 0.24], [m * 0.12, cy - 0.46, hd[2] - 0.22]], 0.045, { steps: 5, flat: 0.8 });
   { const sp = shapeOf(FACE); faceLine(s, sp, [[0.62, 0.62], [0.42, 0.25], [0.36, -0.1], [0.5, -0.42]], 0.016, SCARS, 0.012); for (const x of [-0.3, 0, 0.3]) lock(s, HAIR, [[x * 0.1, hd[1] + h * 0.03, hd[2] + h * 0.42 - Math.abs(x) * 0.05], [x * 0.12, hd[1] - h * 0.18, hd[2] + h * 0.47], [x * 0.05, hd[1] - h * (0.42 - Math.abs(x) * 0.4), hd[2] + h * 0.44]], 0.035, { steps: 4, flat: 0.7 }); }
   s.both(() => ring(s, [h * 0.4, hd[1] + h * 0.34, hd[2] - 0.01], [[-0.018, 0.012], [0, 0.026], [0.018, 0.012]], STEEL, 'head', { seg: 6 }));
 
   // ---- Am Gürtel: das Halsband seines ersten Hundes und das Glied
-  { const k: Skin = 'band1', c: V3 = [BD[0] + 0.05, BD[1] - 0.2, BD[2] + 0.02]; s.tube([BD, [BD[0] + 0.03, BD[1] - 0.12, BD[2] + 0.02]], 0.02, HIDE, { skin: ['band0', 'band1'], seg: 5, steps: 2 }); s.at(c, [1.45, 0, 0.12], 1, () => collar(s, [0, 0, 0], 0.115, k, 7)); s.at([c[0] + 0.02, c[1] - 0.27, c[2] + 0.03], [0, 0.35, 0.05], 1, () => sunLink(s, 0.09, 0.17, 0.034, k)); }
-  // ---- Leinen
-  LN.forEach((p, i) => { const k = chainSkin(rig, ['leine' + i], false, 0.02); s.cloth((u, v) => { const f = v * 4, j = Math.min(3, Math.floor(f)), t = f - j, a = p[j]!, b = p[j + 1]!; return [lerp(a[0], b[0], t) + (u - 0.5) * 0.05, lerp(a[1], b[1], t), lerp(a[2], b[2], t) + 0.012 * Math.sin(v * 9)]; }, i === 1 ? HIDEL : HIDE, { skin: k, nu: 3, nv: 9, side: 1, thick: 0.016, crease: 50, hatch: 0.1, noOcc: true }); const e = p[4]!; s.at([e[0], e[1] - 0.1, e[2]], [1.2, i * 1.3, 0.2], 1, () => collar(s, [0, 0, 0], 0.1, `leine${i}3`, 6)); });
-  ring(s, [WL[0], WL[1], WL[2]], [[-0.06, 0.04], [-0.05, 0.062], [0.05, 0.062], [0.06, 0.04]], HIDEL, 'x_leinen', { seg: 7 });
+  s.keep(() => {
+    { const k: Skin = 'band1', c: V3 = [BD[0] + 0.05, BD[1] - 0.2, BD[2] + 0.02]; s.tube([BD, [BD[0] + 0.03, BD[1] - 0.12, BD[2] + 0.02]], 0.02, HIDE, { skin: ['band0', 'band1'], seg: 5, steps: 2 }); s.at(c, [1.45, 0, 0.12], 1, () => collar(s, [0, 0, 0], 0.115, k, 7)); s.at([c[0] + 0.02, c[1] - 0.27, c[2] + 0.03], [0, 0.35, 0.05], 1, () => sunLink(s, 0.09, 0.17, 0.034, k)); }
+    // ---- Leinen
+    LN.forEach((p, i) => { const k = chainSkin(rig, ['leine' + i], false, 0.02); s.cloth((u, v) => { const f = v * 4, j = Math.min(3, Math.floor(f)), t = f - j, a = p[j]!, b = p[j + 1]!; return [lerp(a[0], b[0], t) + (u - 0.5) * 0.05, lerp(a[1], b[1], t), lerp(a[2], b[2], t) + 0.012 * Math.sin(v * 9)]; }, i === 1 ? HIDEL : HIDE, { skin: k, nu: 3, nv: 9, side: 1, thick: 0.016, crease: 50, hatch: 0.1, noOcc: true }); const e = p[4]!; s.at([e[0], e[1] - 0.1, e[2]], [1.2, i * 1.3, 0.2], 1, () => collar(s, [0, 0, 0], 0.1, `leine${i}3`, 6)); });
+    ring(s, [WL[0], WL[1], WL[2]], [[-0.06, 0.04], [-0.05, 0.062], [0.05, 0.062], [0.06, 0.04]], HIDEL, 'x_leinen', { seg: 7 });
+  });
   // ---- Peitsche: beschlagener Stiel mit Eisendorn am Ende, schwere geflochtene Schnur
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.3, 0], [0, 0, 0], [0.004, HILT, 0]], (t) => 0.04 - 0.012 * t + 0.003 * Math.sin(t * 60), HIDE, { ...o, seg: 7, steps: 10, hatch: 1.2 }); for (const y of [-0.24, 0.14, 0.34, HILT - 0.03]) ring2(s, y, y < 0 ? 0.056 : 0.048, k); s.horn([[0, -0.28, 0], [0.02, -0.38, 0], [0.09, -0.46, 0]], 0.036, STEEL, { ...o, seg: 5, steps: 4, crease: 20 }); });
-  cord(s, lash.map((_, i) => 'x_schnur' + i), L0, GAP, 0.027, WOOD); s.horn([[L0[0], L0[1], L0[2] + GAP * (LASH - 1)], [0.02, L0[1], L0[2] + GAP * LASH + 0.02]], 0.03, STEEL, { skin: 'x_schnur' + (LASH - 1), seg: 5, steps: 1, taper: 1, crease: 20, noOcc: true });
+  s.keep(() => {
+    cord(s, lash.map((_, i) => 'x_schnur' + i), L0, GAP, 0.027, WOOD); s.horn([[L0[0], L0[1], L0[2] + GAP * (LASH - 1)], [0.02, L0[1], L0[2] + GAP * LASH + 0.02]], 0.03, STEEL, { skin: 'x_schnur' + (LASH - 1), seg: 5, steps: 1, taper: 1, crease: 20, noOcc: true });
+  });
 
   const strand = new Strand(lash, GAP, 0.03), z = new THREE.Vector3(), q = new THREE.Vector3(), P = strand.P, late = store(() => ({ on: false, p: [0, 1, 2, 3].map(() => new THREE.Vector3()) }));
   const extra = (c: ExtraCtx) => {

@@ -1,0 +1,31 @@
+{
+  "kind": "figure",
+  "id": "npc_guest_boathouse",
+  "facing": "+x",
+  "height": 1.8,
+  "without": ["wpn*", "cape*", "netz*"],
+  "shape": {"head": {"scale": 1.0, "tilt": 12}},
+  "triangles": [6500, 3400, 1900],
+  "skin": {"color": "#da734a", "paint": "#c8946e"},
+  "areas": [
+    {"color": "#275f94", "within": 0.1, "paint": "#5c7c8e"},
+    {"color": "#51586b", "within": 0.05, "paint": "#4c6474"},
+    {"color": "#dc8708", "within": 0.09, "box": [[-0.4, 1.655, -0.4], [0.4, 2, 0.4]], "paint": "#b08f5e"},
+    {"color": "#e99706", "within": 0.09, "box": [[-0.4, 1.655, -0.4], [0.4, 2, 0.4]], "paint": "#b08f5e"},
+    {"color": "#dc8708", "within": 0.09, "box": [[-1.2, 0, -0.6], [1.2, 1.655, 0.6]], "paint": "#c8946e", "stipple": true},
+    {"color": "#e99706", "within": 0.09, "box": [[-1.2, 0, -0.6], [1.2, 1.655, 0.6]], "paint": "#c8946e", "stipple": true},
+    {"color": "#845d08", "within": 0.05, "paint": "#827658"},
+    {"color": "#663f21", "within": 0.05, "paint": "#a39a90"},
+    {"color": "#efd0a2", "within": 0.05, "paint": "#e6d8b8"},
+    {"color": "#e7c994", "within": 0.05, "paint": "#e6d8b8"},
+    {"color": "#ccb692", "within": 0.04, "paint": "#d2b490"},
+    {"color": "#914827", "within": 0.05, "paint": "#a39a90"},
+    {"color": "#57250f", "within": 0.05, "paint": "#64483c"},
+    {"color": "#512a16", "within": 0.05, "paint": "#64483c"},
+    {"color": "#3f1e10", "within": 0.05, "paint": "#64483c"},
+    {"color": "#938373", "within": 0.05, "paint": "#8e8078"},
+    {"color": "#7d6154", "within": 0.05, "paint": "#8e8078"},
+    {"color": "#946e55", "within": 0.05, "paint": "#8e8078"},
+    {"color": "#393a48", "within": 0.05, "paint": "#4e4a5a"}
+  ]
+}

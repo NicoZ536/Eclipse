@@ -1,0 +1,33 @@
+{
+  "kind": "figure",
+  "id": "house_steward",
+  "facing": "+x",
+  "height": 2.16,
+  "without": ["wpn*", "cape*", "frack*", "x_*"],
+  "shape": {"head": {"scale": 1.22, "tilt": 12}},
+  "triangles": [7000, 3600, 2000],
+  "skin": {"color": "#f0a77f", "paint": "#e6cab4"},
+  "areas": [
+    {"color": "#37195c", "within": 0.07, "paint": "#5c5678"},
+    {"color": "#34195a", "within": 0.07, "paint": "#5c5678"},
+    {"color": "#281743", "within": 0.07, "paint": "#5c5678"},
+    {"color": "#1e0f33", "within": 0.05, "paint": "#4a4562"},
+    {"color": "#1a0f2c", "within": 0.05, "paint": "#4a4562"},
+    {"color": "#2b213c", "within": 0.05, "paint": "#4a4562"},
+    {"color": "#110c17", "within": 0.05, "paint": "#3a3546"},
+    {"color": "#0a0a0b", "within": 0.05, "paint": "#3a3546"},
+    {"color": "#2b2120", "within": 0.05, "paint": "#3a3546"},
+    {"color": "#4e433d", "within": 0.05, "paint": "#645f74"},
+    {"color": "#554346", "within": 0.05, "paint": "#645f74"},
+    {"color": "#eee5d5", "within": 0.05, "paint": "#f4ead4"},
+    {"color": "#f3ede0", "within": 0.05, "paint": "#f4ead4"},
+    {"color": "#bebbb5", "within": 0.05, "paint": "#cfc8c4"},
+    {"color": "#95928c", "within": 0.05, "paint": "#cfc8c4"},
+    {"color": "#b3998a", "within": 0.05, "paint": "#b09a8e"},
+    {"color": "#806d62", "within": 0.05, "paint": "#b09a8e"},
+    {"color": "#73645c", "within": 0.05, "paint": "#b09a8e"},
+    {"color": "#cfa85b", "within": 0.05, "paint": "#d2ae5a", "metal": 0.5},
+    {"color": "#b89661", "within": 0.05, "paint": "#d2ae5a", "metal": 0.5},
+    {"color": "#98785a", "within": 0.05, "paint": "#d2ae5a", "metal": 0.5}
+  ]
+}

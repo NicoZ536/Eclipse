@@ -70,22 +70,28 @@ export function bannerBearer(detail: number): FigureModel {
   // ---- Kopf: strenges Gesicht, straff zurückgenommenes Haar, dicker Zopf
   visage(s, FACE); hairCap(s, HAIR, { r: 1.09, front: 0.05 }); braid(s, HAIR, ZP, 0.075, ['head', 'zopf0', 'zopf1', 'zopf2', 'zopf3'], { n: 11, tie: HIDED, tail: 0.1 });
   for (const m of [1, -1]) lock(s, HAIR, [[m * h * 0.3, hd[1] + h * 0.78, hd[2] + h * 0.3], [m * h * 0.44, hd[1] + h * 0.5, hd[2] + h * 0.3], [m * h * 0.42, hd[1] + h * 0.08, hd[2] + h * 0.26]], 0.03, { steps: 4 });
-  // Helm: kantige Glocke mit Wangenstücken, davor der halbe Strahlenkranz, rechts abgebrochen
-  s.at([0, hd[1] + h * 0.5, hd[2]], [-0.06, 0, 0], 1, () => { const o = { skin: 'x_helm' } as const;
-    s.loft([[-0.08, 0.5, 0.56], [0.12, 0.52, 0.59], [0.34, 0.47, 0.54], [0.54, 0.32, 0.38], [0.66, 0.1, 0.12]].map(([y, x, z]) => ({ p: [0, y! * h, -0.02 * h] as V3, r: [x! * h, z! * h] as [number, number], n: 2.6 })), BLACK, { ...o, seg: 10, flat: true, caps: 'end', crease: 18 });
-    s.plate((u, v) => { const a = lerp(1.2, 2 * PI - 1.2, u), r = 1 + 0.35 * v; return [Math.sin(a) * 0.51 * h * r, (-0.06 - 0.42 * v) * h, Math.cos(a) * 0.56 * h * r - 0.02 * h]; }, BLACK, { ...o, trimPaint: BLACKL, nu: 8, nv: 2, trim: 0.1, from: [0, 0, 0], thick: 0.016, crease: 22 });
-    s.both(() => s.plate((u, v) => { const a = lerp(0.72, 1.3, u); return [Math.sin(a) * 0.53 * h * (1 - 0.12 * v), (-0.02 - 0.5 * v * (1 - 0.3 * (1 - u))) * h, Math.cos(a) * 0.6 * h]; }, BLACK, { ...o, trimPaint: BLACKL, nu: 2, nv: 2, trim: 0.16, from: [0, 0, 0], thick: 0.014, crease: 22 }));
-    s.plate((u, v) => { const a = lerp(-1.4, 1.4, u); return [Math.sin(a) * 0.55 * h, (0.14 - 0.17 * v - 0.05 * Math.cos(a * 1.1)) * h, Math.cos(a) * 0.63 * h - 0.02 * h]; }, OLDGOLD, { ...o, nu: 7, nv: 1, trim: 0.2, from: [0, 0, 0], thick: 0.02 });
-    for (let i = 0; i < 9; i++) { const a = lerp(-1.45, 1.45, i / 8), broken = i < 3, l = h * (i % 2 ? 0.62 : 0.95) * (broken ? [0.28, 0.5, 0.36][i]! : 1) * (1 - 0.12 * Math.abs(a)), x = Math.sin(a), y = Math.cos(a), r0 = 0.5 * h, c: V3 = [0, 0.16 * h, 0.12 * h - 0.05 * Math.abs(x)], w = 0.044;
-      s.at([c[0] + x * r0, c[1] + y * r0 * 0.86, c[2]], [0, 0, -a], 1, () => s.loft([[-0.03, w * 0.8], [l * 0.35, w * 1.15], [l * 0.8, w * 0.6], [l, broken ? w * 0.5 : 0.004]].map(([q, k]) => ({ p: [0, q!, -0.02 * (q! / l)] as V3, r: [k!, k! * 0.42] as [number, number] })), i % 2 ? BLACKL : OLDGOLD, { ...o, seg: 4, caps: true, crease: 10, noOcc: true })); } });
+  s.keep(() => {
+    // Helm: kantige Glocke mit Wangenstücken, davor der halbe Strahlenkranz, rechts abgebrochen
+    s.at([0, hd[1] + h * 0.5, hd[2]], [-0.06, 0, 0], 1, () => { const o = { skin: 'x_helm' } as const;
+      s.loft([[-0.08, 0.5, 0.56], [0.12, 0.52, 0.59], [0.34, 0.47, 0.54], [0.54, 0.32, 0.38], [0.66, 0.1, 0.12]].map(([y, x, z]) => ({ p: [0, y! * h, -0.02 * h] as V3, r: [x! * h, z! * h] as [number, number], n: 2.6 })), BLACK, { ...o, seg: 10, flat: true, caps: 'end', crease: 18 });
+      s.plate((u, v) => { const a = lerp(1.2, 2 * PI - 1.2, u), r = 1 + 0.35 * v; return [Math.sin(a) * 0.51 * h * r, (-0.06 - 0.42 * v) * h, Math.cos(a) * 0.56 * h * r - 0.02 * h]; }, BLACK, { ...o, trimPaint: BLACKL, nu: 8, nv: 2, trim: 0.1, from: [0, 0, 0], thick: 0.016, crease: 22 });
+      s.both(() => s.plate((u, v) => { const a = lerp(0.72, 1.3, u); return [Math.sin(a) * 0.53 * h * (1 - 0.12 * v), (-0.02 - 0.5 * v * (1 - 0.3 * (1 - u))) * h, Math.cos(a) * 0.6 * h]; }, BLACK, { ...o, trimPaint: BLACKL, nu: 2, nv: 2, trim: 0.16, from: [0, 0, 0], thick: 0.014, crease: 22 }));
+      s.plate((u, v) => { const a = lerp(-1.4, 1.4, u); return [Math.sin(a) * 0.55 * h, (0.14 - 0.17 * v - 0.05 * Math.cos(a * 1.1)) * h, Math.cos(a) * 0.63 * h - 0.02 * h]; }, OLDGOLD, { ...o, nu: 7, nv: 1, trim: 0.2, from: [0, 0, 0], thick: 0.02 });
+      for (let i = 0; i < 9; i++) { const a = lerp(-1.45, 1.45, i / 8), broken = i < 3, l = h * (i % 2 ? 0.62 : 0.95) * (broken ? [0.28, 0.5, 0.36][i]! : 1) * (1 - 0.12 * Math.abs(a)), x = Math.sin(a), y = Math.cos(a), r0 = 0.5 * h, c: V3 = [0, 0.16 * h, 0.12 * h - 0.05 * Math.abs(x)], w = 0.044;
+        s.at([c[0] + x * r0, c[1] + y * r0 * 0.86, c[2]], [0, 0, -a], 1, () => s.loft([[-0.03, w * 0.8], [l * 0.35, w * 1.15], [l * 0.8, w * 0.6], [l, broken ? w * 0.5 : 0.004]].map(([q, k]) => ({ p: [0, q!, -0.02 * (q! / l)] as V3, r: [k!, k! * 0.42] as [number, number] })), i % 2 ? BLACKL : OLDGOLD, { ...o, seg: 4, caps: true, crease: 10, noOcc: true })); } });
 
+  });
   // ---- Bündel Wimpel auf dem Rücken, Säbelscheide
-  s.at([0.02, Y(0.66), -0.27], [0, 0, 0.2], 1, () => { s.loft([[-0.26, 0.05], [-0.24, 0.085], [0.2, 0.095], [0.24, 0.075]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: [r!, r! * 0.8] as [number, number] })), HIDE, { skin: 'chest', seg: 8, caps: true, crease: 35, hatch: 1.2 }); for (const [i, a] of [[0, 0.5], [1, 0.1], [2, -0.32]] as const) s.at([i * 0.03 - 0.03, 0.28, -0.02 * i], [-0.12, 0.25, a], 1, () => pennant(s, 1.05, 'chest', i % 2 ? BONE : FLAG, i > 1 ? 1 : -1)); });
-  s.tube([[0.21, H + 0.06, 0.12], [0.27, H - 0.2, -0.06], [0.3, H - 0.5, -0.22], [0.3, H - 0.74, -0.42]], (t) => 0.034 - 0.01 * t, HIDED, { skin: 'hips', seg: 6, steps: 7, flat: 1.5, caps: true }); s.at([0.2, H + 0.09, 0.15], [0.9, 0, 0.1], 1, () => { hilt(s, 'x_griff'); });
+  s.keep(() => {
+    s.at([0.02, Y(0.66), -0.27], [0, 0, 0.2], 1, () => { s.loft([[-0.26, 0.05], [-0.24, 0.085], [0.2, 0.095], [0.24, 0.075]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: [r!, r! * 0.8] as [number, number] })), HIDE, { skin: 'chest', seg: 8, caps: true, crease: 35, hatch: 1.2 }); for (const [i, a] of [[0, 0.5], [1, 0.1], [2, -0.32]] as const) s.at([i * 0.03 - 0.03, 0.28, -0.02 * i], [-0.12, 0.25, a], 1, () => pennant(s, 1.05, 'chest', i % 2 ? BONE : FLAG, i > 1 ? 1 : -1)); });
+    s.tube([[0.21, H + 0.06, 0.12], [0.27, H - 0.2, -0.06], [0.3, H - 0.5, -0.22], [0.3, H - 0.74, -0.42]], (t) => 0.034 - 0.01 * t, HIDED, { skin: 'hips', seg: 6, steps: 7, flat: 1.5, caps: true }); s.at([0.2, H + 0.09, 0.15], [0.9, 0, 0.1], 1, () => { hilt(s, 'x_griff'); });
+  });
   // ---- Fahne, Säbel, Wurfwimpel
-  s.weapon('R', () => flagPole(s, 'x_fahne')); flagCloth(s, names, W);
+  s.weapon('R', () => flagPole(s, 'x_fahne')); s.keep(() => flagCloth(s, names, W));
   s.weapon('R', () => { hilt(s, 'x_saebel'); s.blade([[0.1, 0.045, 0], [0.4, 0.05, 0.012], [0.75, 0.052, 0.0], [1.05, 0.046, -0.05], [1.26, 0.03, -0.12], [1.38, 0.003, -0.18]].map(([y, w, x]) => ({ y: y!, w: w!, x: x!, t: 0.016 })), BLACKL, STEEL, { skin: 'x_saebel', noOcc: true }); });
-  s.at([WL[0], WL[1], WL[2] + 0.1], [PI / 2, 0, 0], 1, () => pennant(s, 1.0, 'x_wimpel', BONE));
+  s.keep(() => {
+    s.at([WL[0], WL[1], WL[2] + 0.1], [PI / 2, 0, 0], 1, () => pennant(s, 1.0, 'x_wimpel', BONE));
+  });
   function hilt(k: Sculpt, bone: string) { const o = { skin: bone, noOcc: true } as const; k.tube([[0, -0.1, 0], [0, 0.08, 0]], 0.026, HIDED, { ...o, seg: 6, steps: 2, hatch: 1.3 }); k.ball([0, -0.13, 0], 0.036, OLDGOLD, { ...o, seg: 6, rows: 4 }); k.loft([[0.07, 0.05], [0.08, 0.085], [0.1, 0.085], [0.11, 0.05]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: [r! * 1.25, r! * 0.7] as [number, number] })), OLDGOLD, { ...o, seg: 7, caps: true, crease: 25 }); k.tube([[0.1, 0.09, 0], [0.115, 0, 0], [0.03, -0.12, 0]], 0.014, OLDGOLD, { ...o, seg: 4, steps: 5 }); }
 
   const roll = rollWeapon(), was = store(() => ({ stands: 0 })), low = new THREE.Vector3();

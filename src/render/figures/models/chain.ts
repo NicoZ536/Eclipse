@@ -71,12 +71,14 @@ const FRAUKE: Person = { tone: '#b9a08e', deep: '#7a5c50', warm: '#a8685a', iris
   torso(s, shirt, form); s.both((g) => { trouser(s, dye('#4c5270', '#363a54'), { r: 1.02, baggy: 0.1 }); boot(s, dark, { sole: dye('#1c1517'), shaft: 0.6, size: 1.05, cuff: hide }); arm(s, fleshOf(FRAUKE), { r: 1.12, muscle: 1.25, from: 0.1 }); sleeve(s, shirt, { to: 0.26, r0: 0.09, r1: 0.082, puff: 0.12, folds: 1.4 }); armBand(s, shirt, 0.27, 0.092, 0.03); fist(s, hide, { size: 1.22 }); for (const d of g > 0 ? [0.72, 0.8, 0.88] : [0.84]) armBand(s, g > 0 ? IRON : dark, d, 0.062, 0.022); });
   apronOn(s, core, ap, shape, hide, dark, 0.86); belt(s, dark, { y: h + 0.1, r: [0.168, 0.158], h: 0.036, buckle: GOLD });
   // zwei Wurfhämmer im Gürtel, hinten
-  for (const g of [1, -1]) s.at([g * 0.13, h + 0.06, -0.15], [0.25, 0, g * 0.5], 1, () => { s.tube([[0, -0.16, 0], [0, 0.14, 0]], 0.014, dye('#96683c'), { skin: 'hips', seg: 5, steps: 2, noOcc: true }); box(s, [0, 0.16, 0], [0.066, 0.036, 0.036], IRON, 'hips'); });
+  s.keep(() => {
+    for (const g of [1, -1]) s.at([g * 0.13, h + 0.06, -0.15], [0.25, 0, g * 0.5], 1, () => { s.tube([[0, -0.16, 0], [0, 0.14, 0]], 0.014, dye('#96683c'), { skin: 'hips', seg: 5, steps: 2, noOcc: true }); box(s, [0, 0.16, 0], [0.066, 0.036, 0.036], IRON, 'hips'); });
+  });
   person(s, FRAUKE); const at = headPoint(s, FRAUKE), f = facePoint(s, FRAUKE);
   for (const g of [1, -1]) for (let i = 0; i < 7; i++) { const a = g * (0.25 + i * 0.42); tress(s, FRAUKE, hair, [[a * 0.8, 0.96 - i * 0.03, 0.03], [a, 0.76 - i * 0.02, 0.055], [a + 0.2 * g, 0.52, 0.045], [g * 2.95, 0.42, 0.05]], 0.12, { flat: 0.5 }); }
   plait(s, hair, (q) => curve(knot, q), 0.052, 'zopf0', { n: 6, tie: GOLD, tuft: 0.08 });
   s.tube([-1, -0.7, -0.35, 0, 0.35, 0.7, 1].map((k) => at(k * PI, 0.74 + 0.05 * Math.cos(k * PI), 0.05)), 0.026, dye('#c2563a', '#8a3a2a', { noise: 0.2 }), { skin: 'head', seg: 5, steps: 16, flat: 2.2, caps: false, noOcc: true }); // rotes Stirntuch
-  s.tube([f(0.3, 0.42, 0.004), f(0.42, 0.4, 0.004), f(0.52, 0.44, 0.004)], 0.012, SOOT, { skin: 'head', seg: 4, steps: 3, noOcc: true, line: false }); if (!free) { shackle(s, lb, lk); hammer(s, 0.82, 0.78); }
+  s.tube([f(0.3, 0.42, 0.004), f(0.42, 0.4, 0.004), f(0.52, 0.44, 0.004)], 0.012, SOOT, { skin: 'head', seg: 4, steps: 3, noOcc: true, line: false }); if (!free) { s.keep(() => shackle(s, lb, lk)); hammer(s, 0.82, 0.78); }
   if (free) return { key: 'npc_frauke', geometry: s.finish({ ao: 0.85 }), rig, style: 'focus', height: 1.85, extra: (x) => live(x, { seed: 5.3, smile: 0.35, beam: 0.5, lids: 0.08, brows: 0.1, gaze: 0.9 }), gait: { sway: 0.8, bob: 1, swing: 0.25, swingR: 0.25 } };
   return { key: 'chain_daughter', geometry: s.finish({ ao: 0.85 }), rig, style: 'great', height: 1.85, bound: 2.7, dissolve: '#ffb45a', capsules: CAPSULES, tip: [0, 0, 0.9], opts: { grip2: -0.24, reach: 0.95, wide: 0.05 }, extra: (x) => live(x, { seed: 5.3, smile: -0.1, beam: 0.4, lids: 0.1, brows: -0.5, gaze: 0.9 }), stance: { hip: [0, -0.07, 0], hipR: [0, -0.34, 0], spine: [0.08, 0.06, 0], chest: [0.04, 0.12, 0], head: [-0.04, 0.12, 0], R: [-0.2, -0.42, 0.5], dR: [0.3, 0.82, 0.4], two: 1, fR: [-0.08, 0, -0.18], fL: [0.08, 0, 0.18] }, gait: { sway: 0.8, bob: 1, swing: 0.2, swingR: 0.15 } };
 };
@@ -92,13 +94,17 @@ const ARNULF: Person = { tone: '#a8948a', deep: '#6a5650', warm: '#90605a', iris
   // Zeichen der Familie auf dem Latz: Hammer über einem Glied; es hängt auch über Brannocs Tür
   { const q = core(0, 0.66, 0.055); hoop(s, q, [0.055, 0.075], 0.012, GOLD, 'chest', { n: 12, seg: 5 }); s.at([q[0], q[1] + 0.01, q[2] + 0.012], [0, 0, 0], 1, () => { box(s, [0, 0.045, 0], [0.05, 0.02, 0.01], GOLD, 'chest'); box(s, [0, -0.02, 0], [0.011, 0.06, 0.009], GOLD, 'chest'); }); }
   // schwere Glieder über den Schultern: Er trägt die Kette, seit er hier oben ist
-  for (const g of [1, -1]) for (let i = 0; i < 5; i++) hoop(s, core(g * (0.55 + i * 0.6), 1.0 + 0.05 * Math.sin(i * 1.6), 0.1), [0.066, 0.1], 0.026, i % 2 ? RUST : IRON, 'chest', { rot: [i % 2 ? PI / 2 : 0.4, g * (0.55 + i * 0.6), 0.6 * g], n: 10, seg: 6 });
+  s.keep(() => {
+    for (const g of [1, -1]) for (let i = 0; i < 5; i++) hoop(s, core(g * (0.55 + i * 0.6), 1.0 + 0.05 * Math.sin(i * 1.6), 0.1), [0.066, 0.1], 0.026, i % 2 ? RUST : IRON, 'chest', { rot: [i % 2 ? PI / 2 : 0.4, g * (0.55 + i * 0.6), 0.6 * g], n: 10, seg: 6 });
+  });
   person(s, ARNULF); for (const g of [1, -1]) for (let i = 0; i < 6; i++) { const a = g * (1.5 + i * 0.33); tress(s, ARNULF, grey, [[a - 0.1 * g, 0.64, 0.01], [a, 0.48, 0.06], [a + 0.05 * g, 0.28, 0.06], [a + 0.1 * g, 0.08 + 0.03 * (i % 2), 0.05]], 0.11, { flat: 0.5 }); }
   fullBeard(s, ARNULF, grey, { len: 0.24, n: 11, r: 0.15, belly: 0.07, taper: 0.35, up: 0.42 }); moustache(s, ARNULF, rusty, { len: 1.8, r: 0.08, droop: 1.3 }); plait(s, grey, (q) => curve(bd, q), 0.066, 'bart0', { n: 6, tie: GOLD, tuft: 0.09 });
-  if (!free) { shackle(s, lb, lk); hammer(s, 1.28, 0.86); }
+  if (!free) { s.keep(() => shackle(s, lb, lk)); hammer(s, 1.28, 0.86); }
   else {
-    const st = plateOf('#74747f', '#4a4a57'), ed = plateOf('#c4c2c4', '#8e8b94'); s.tube([[-0.62, 0.2, 0.16], [-0.6, 1.2, 0.1]], 0.036, dye('#96683c', '#6a4628', { noise: 0.3 }), { skin: 'footR', seg: 7, steps: 5, noOcc: true });
-    box(s, [-0.62, 0.12, 0.16], [0.22, 0.12, 0.15], st, 'footR', { hatch: 1.4 }); for (const g of [1, -1]) { box(s, [-0.62 + g * 0.14, 0.12, 0.16], [0.026, 0.13, 0.166], GOLD, 'footR'); box(s, [-0.62 + g * 0.25, 0.12, 0.16], [0.05, 0.14, 0.18], ed, 'footR', { hatch: 0.3 }); }
+  s.keep(() => {
+      const st = plateOf('#74747f', '#4a4a57'), ed = plateOf('#c4c2c4', '#8e8b94'); s.tube([[-0.62, 0.2, 0.16], [-0.6, 1.2, 0.1]], 0.036, dye('#96683c', '#6a4628', { noise: 0.3 }), { skin: 'footR', seg: 7, steps: 5, noOcc: true });
+      box(s, [-0.62, 0.12, 0.16], [0.22, 0.12, 0.15], st, 'footR', { hatch: 1.4 }); for (const g of [1, -1]) { box(s, [-0.62 + g * 0.14, 0.12, 0.16], [0.026, 0.13, 0.166], GOLD, 'footR'); box(s, [-0.62 + g * 0.25, 0.12, 0.16], [0.05, 0.14, 0.18], ed, 'footR', { hatch: 0.3 }); }
+  });
     return { key: 'npc_arnulf', geometry: s.finish({ ao: 0.85 }), rig, style: 'focus', height: 1.9, extra: (x) => live(x, { seed: 2.2, smile: 0.25, beam: 0.4, lids: 0.25, brows: 0.2, gaze: 0.7 }), gait: { sway: 1.6, bob: 1.2, swing: 0.2, swingR: 0.2 } };
   }
   return { key: 'chain_father', geometry: s.finish({ ao: 0.85 }), rig, style: 'great', height: 1.9, bound: 3, dissolve: '#ffb45a', capsules: CAPSULES, tip: [0, 0, 1.0], opts: { grip2: -0.26, reach: 1.05, wide: 0.1, toeOut: 0.3 }, extra: (x) => live(x, { seed: 2.2, smile: -0.2, beam: 0.3, lids: 0.3, brows: -0.2, gaze: 0.6 }), stance: { hip: [0, -0.09, 0], hipR: [0.04, -0.26, 0], spine: [0.14, 0.04, 0], chest: [0.12, 0.1, 0], head: [-0.16, 0.1, 0], R: [-0.24, -0.5, 0.48], dR: [0.34, 0.76, 0.42], two: 1, fR: [-0.1, 0, -0.18], fL: [0.1, 0, 0.2] }, gait: { sway: 1.6, bob: 1.2, swing: 0.15, swingR: 0.1 } };

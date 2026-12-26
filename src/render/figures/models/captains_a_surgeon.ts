@@ -69,11 +69,15 @@ export function surgeon(detail: number): FigureModel {
   s.cloth((u, v) => { const a = lerp(-1.7, 1.7, u), r = lerp(0.4, 0.3, v) * h; return [Math.sin(a) * r * 1.05, hd[1] + h * (0.12 - 0.26 * v) + 0.02 * Math.cos(a), hd[2] + 0.02 + Math.cos(a) * r * 1.24]; }, LINEN, { skin: ['head', 'neck'], nu: 9, nv: 2, from: [0, hd[1], hd[2]], thick: 0.014, crease: 60, hatch: 0.8 });
 
   // ---- Gestell mit Flaschen
-  s.at(RK, [0, 0, 0], 1, () => { const k = 'x_gestell'; for (const y of [-0.22, 0.2]) { box(s, [0, y, -0.17], [0.4, 0.022, 0.15], WOOD, k, { hatch: 0 }); s.tube([[-0.4, y + 0.13, -0.33], [0.4, y + 0.13, -0.33]], 0.02, HIDE, { skin: k, seg: 5, steps: 1 }); } for (const m of [1, -1]) { for (const z of [-0.04, -0.31]) box(s, [m * 0.39, 0.06, z], [0.024, 0.4, 0.024], WOOD, k, { hatch: 0 }); s.tube([[m * 0.39, 0.46, -0.04], [m * 0.4, 0.5, -0.18], [m * 0.39, 0.46, -0.31]], 0.02, WOOD, { skin: k, seg: 5, steps: 4 }); box(s, [0, 0, -0.33], [0.42, 0.018, 0.012], WOOD, k, { rot: [0, 0, m * 0.72], hatch: 0 }); } });
-  FL.forEach(([x, y, r, l], i) => s.at([RK[0] + x, RK[1] + y - 0.2, RK[2] - 0.17], [0, i * 1.9 + PI, 0.05 * Math.sin(i * 2)], 1, () => flask(s, r, l, 'x_gestell', 'x_inhalt' + i, { label: i % 2 === 0 })));
+  s.keep(() => {
+    s.at(RK, [0, 0, 0], 1, () => { const k = 'x_gestell'; for (const y of [-0.22, 0.2]) { box(s, [0, y, -0.17], [0.4, 0.022, 0.15], WOOD, k, { hatch: 0 }); s.tube([[-0.4, y + 0.13, -0.33], [0.4, y + 0.13, -0.33]], 0.02, HIDE, { skin: k, seg: 5, steps: 1 }); } for (const m of [1, -1]) { for (const z of [-0.04, -0.31]) box(s, [m * 0.39, 0.06, z], [0.024, 0.4, 0.024], WOOD, k, { hatch: 0 }); s.tube([[m * 0.39, 0.46, -0.04], [m * 0.4, 0.5, -0.18], [m * 0.39, 0.46, -0.31]], 0.02, WOOD, { skin: k, seg: 5, steps: 4 }); box(s, [0, 0, -0.33], [0.42, 0.018, 0.012], WOOD, k, { rot: [0, 0, m * 0.72], hatch: 0 }); } });
+    FL.forEach(([x, y, r, l], i) => s.at([RK[0] + x, RK[1] + y - 0.2, RK[2] - 0.17], [0, i * 1.9 + PI, 0.05 * Math.sin(i * 2)], 1, () => flask(s, r, l, 'x_gestell', 'x_inhalt' + i, { label: i % 2 === 0 })));
+  });
 
   // ---- Arzttasche: bauchiges Leder, Bügel, das Glied als Schließe
-  s.at(BG, [0, PI / 2 - 0.25, 0], 1, () => { const k = 'x_tasche'; s.loft([[-0.42, 0.2, 0.1], [-0.4, 0.225, 0.125], [-0.2, 0.22, 0.13], [-0.08, 0.19, 0.075], [-0.04, 0.19, 0.045]].map(([y, x, z]) => ({ p: [0, y!, 0.13] as V3, r: [x!, z!] as [number, number], n: 3.2 })), HIDE, { skin: k, seg: 14, flat: true, caps: true, crease: 40, hatch: 0.2 }); s.tube([[-0.2, -0.05, 0.13], [0, -0.035, 0.13], [0.2, -0.05, 0.13]], 0.03, OLDGOLD, { skin: k, seg: 6, steps: 3, noOcc: true, crease: 25 }); s.tube([[-0.09, -0.04, 0.13], [-0.07, 0.07, 0.13], [0.07, 0.07, 0.13], [0.09, -0.04, 0.13]], 0.02, HIDED, { skin: k, seg: 5, steps: 6 }); s.at([0, -0.13, 0.27], [0.12, 0, 0], 1, () => sunLink(s, 0.075, 0.135, 0.028, k)); });
+  s.keep(() => {
+    s.at(BG, [0, PI / 2 - 0.25, 0], 1, () => { const k = 'x_tasche'; s.loft([[-0.42, 0.2, 0.1], [-0.4, 0.225, 0.125], [-0.2, 0.22, 0.13], [-0.08, 0.19, 0.075], [-0.04, 0.19, 0.045]].map(([y, x, z]) => ({ p: [0, y!, 0.13] as V3, r: [x!, z!] as [number, number], n: 3.2 })), HIDE, { skin: k, seg: 14, flat: true, caps: true, crease: 40, hatch: 0.2 }); s.tube([[-0.2, -0.05, 0.13], [0, -0.035, 0.13], [0.2, -0.05, 0.13]], 0.03, OLDGOLD, { skin: k, seg: 6, steps: 3, noOcc: true, crease: 25 }); s.tube([[-0.09, -0.04, 0.13], [-0.07, 0.07, 0.13], [0.07, 0.07, 0.13], [0.09, -0.04, 0.13]], 0.02, HIDED, { skin: k, seg: 5, steps: 6 }); s.at([0, -0.13, 0.27], [0.12, 0, 0], 1, () => sunLink(s, 0.075, 0.135, 0.028, k)); });
+  });
   s.tube([[0.28, H - 0.02, 0.08], [0.2, Y(0.5), 0.17], [0.0, Y(0.86), 0.2], [-0.16, Y(1.04), 0.04], [-0.12, Y(0.8), -0.2], [0.14, Y(0.3), -0.18], [0.28, H - 0.02, -0.06]], 0.02, HIDED, { skin: sk, seg: 5, steps: 16 });
 
   // ---- Knochensäge: schwerer Rücken, breites Blatt, grobe Zähne; Skalpell und Spritzen in der Linken
@@ -81,9 +85,11 @@ export function surgeon(detail: number): FigureModel {
     for (const side of [1, -1] as const) s.plate(leaf, STEEL, { ...o, side, nu: 5, nv: 1, trim: 0.08, thick: 0.016, raise: 0.001, crease: 20 });
     s.tube([[-0.055, 0.08, 0], [-0.05, S0, 0], [-0.02, S1, 0], [0.05, S1 + 0.05, 0]], 0.03, BLACKL, { ...o, seg: 5, steps: 8, crease: 20 }); for (let i = 0; i < 11; i++) { const t = (i + 0.5) / 11, y = lerp(S0 + 0.02, S1 - 0.02, t), x = 0.14 - 0.05 * t; s.loft([[0, 0.042], [0.062, 0.003]].map(([d, r]) => ({ p: [x + d!, y + d! * 0.4, 0] as V3, r: [r!, r! * 0.4] as [number, number] })), STEEL, { ...o, seg: 4, caps: true, crease: 10 }); } });
   s.weapon('L', () => { const o = { skin: 'x_skalpell', noOcc: true } as const; s.tube([[0, -0.14, 0], [0, 0.18, 0]], 0.022, STEEL, { ...o, seg: 6, steps: 2, crease: 25 }); s.blade([{ y: 0.17, w: 0.02, t: 0.014 }, { y: 0.26, w: 0.046, x: 0.012, t: 0.014 }, { y: 0.4, w: 0.045, x: 0.016, t: 0.01 }, { y: 0.52, w: 0.003, x: -0.02, t: 0.006 }], STEEL, MIRROR, o); for (const a of [-0.34, 0, 0.34]) s.at([Math.sin(a) * 0.1, 0.12, a * 0.03], [0, 0, -a], 1, () => syringe(s, 0.34, 'x_spritzen')); });
-  s.at([WL[0], WL[1] - 0.05, WL[2] + 0.02], [0, 0, 0], 1, () => flask(s, 0.1, 0.36, 'x_flasche', 'x_flasche'));
-  // ---- Spritzen der zweiten Phase, tief in Nacken und Schulter
-  STICK.forEach((q, i) => s.at(q.p, q.r, 1, () => s.at([0, -0.16, 0], [0, 0, 0], 1, () => syringe(s, 0.36, 'x_nadel' + i))));
+  s.keep(() => {
+    s.at([WL[0], WL[1] - 0.05, WL[2] + 0.02], [0, 0, 0], 1, () => flask(s, 0.1, 0.36, 'x_flasche', 'x_flasche'));
+    // ---- Spritzen der zweiten Phase, tief in Nacken und Schulter
+    STICK.forEach((q, i) => s.at(q.p, q.r, 1, () => s.at([0, -0.16, 0], [0, 0, 0], 1, () => syringe(s, 0.36, 'x_nadel' + i))));
+  });
 
   const hang = hanging(70, 5), v = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0);
   const extra = (c: ExtraCtx) => {
