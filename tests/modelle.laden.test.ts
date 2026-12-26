@@ -19,6 +19,8 @@ import '../src/render/props/imported';
 import { convert } from '../tools/modelle/umwandler';
 import { man, read, tubes } from './modelle.kit';
 
+/** Einträge des Spiels, bevor die Tests ihre eigenen setzen und wieder löschen */
+const ENTRIES = Object.values(IMPORTED).flatMap((list) => Object.values(list)).filter(Boolean);
 /** Dateien, die der nachgemachte Lader kennt; fehlt eine, scheitert er wie im Netz */
 const store = vi.hoisted(() => new Map<string, Uint8Array>());
 vi.mock('../src/render/imported/loader', async () => {
@@ -91,4 +93,10 @@ describe('Gegenstände und Requisiten', () => {
   });
 });
 
-describe('Tabelle', () => { it('jede eingetragene Datei liegt bei und ist lesbar', () => { const files = import.meta.glob<string>('../src/render/imported/data/*.bin', { query: '?url', eager: true }); for (const list of Object.values(IMPORTED)) for (const name of Object.values(list)) if (name) expect(Object.keys(files).some((f) => f.endsWith(`/${name}.bin`)), name).toBe(true); }); });
+describe('Tabelle', () => {
+  it('jede eingetragene Datei liegt bei', () => {
+    const files = Object.keys(import.meta.glob('../src/render/imported/data/*.bin', { query: '?url', eager: true }));
+    expect(ENTRIES.length).toBeGreaterThan(130);
+    expect(ENTRIES.filter((name) => !files.some((f) => f.endsWith(`/${name}.bin`)))).toEqual([]);
+  });
+});
