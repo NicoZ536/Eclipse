@@ -1,6 +1,7 @@
 /** Nichts bleibt liegen: Was je Umlauf entsteht, geht mit dem Umlauf. Gefunden mit e2e/umlauf.mjs. */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import './modelle.dateien';
 import '../src/sim/content';
 import type { FigureLook, GearSlot } from '../src/contracts/sim';
 import { ITEM_BASES as BASES } from '../src/data/items/bases';
