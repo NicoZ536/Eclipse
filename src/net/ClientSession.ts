@@ -4,15 +4,15 @@ import type { GameSession } from '../contracts/app';
 import type { Actor, GameCommand, MapSpec, PlayerInput, PlayerSetup, SimEvent, WorldState, LevelMap, RunPlayerLoot } from '../contracts/sim';
 import type { RegionId } from '../contracts/ids';
 import { TICK } from '../contracts/sim';
-import { World } from '../sim/World';
+import { World, emptyIntent } from '../sim/World';
 import { dodgeOf, playAnim, setAction } from '../sim/combat/actions';
 import { Abilities } from '../sim/registry';
 import { clamp, lerp, lerpAngle, hypot } from '../core/math';
 import { rideAlong } from '../sim/world/sea/boat';
-import type { Transport } from './transport';
+import { CLOGGED, type Transport } from './transport';
 import type { RoomClientMsg } from '../contracts/net';
 import { Writer, encodeInputs, type HostMsg } from './protocol';
-import { applyBars, applyFast, applyPatch, decodeSnapshot, emptyState, tickDerived, type Snapshot } from './replicate';
+import { applyBars, applyFast, applyPatch, decodeSnapshot, emptyState, fullEvent, tickDerived, type Snapshot } from './replicate';
 
 type Tick = Extract<HostMsg, { t: 'tick' }>; type End = Extract<HostMsg, { t: 'end' }>;
 /** Ereignisse, die nur gezeigt und gehört werden. Nach einer Lücke (Seite war verdeckt) spielten sie sich sonst alle auf einmal ab. */
@@ -21,6 +21,10 @@ const FLEETING = new Set<SimEvent['type']>(['hit', 'heal', 'miss', 'parry', 'cas
 const HOLD = 20;
 /** Sekunden ohne Schnappschuss, ab denen die eigene Figur ausläuft: Der Server hält sie dann auch an, sonst spränge sie danach um Meter zurück. */
 const FADE = 0.4;
+/** Rundung von Energie und Ausdauer im Schnappschuss (Anteil am Höchstwert); Kleineres ist keine Abweichung */ const GRAIN = 1.5 / 255;
+/** Gegner bis hierher (m) kennt die Vorhersage */ const AROUND = 12, REST = emptyIntent();
+/** Eigene Treffer zeigt der Browser, sobald sie eintreffen, statt sie wie das Bild der anderen zurückzuhalten. Kommen so viele Nachrichten ohne ein Bild dazwischen, stand die Seite: Dann gilt wieder die Reihe. */ const PROMPT = 10;
+/** Eingaben, die jedes Paket wiederholt, falls eines unterwegs entfällt */ const AGAIN = 2;
 
 /**
  * Welt eines Raums: Alles Fremde wird mit kleiner Verzögerung interpoliert, die eigene Figur sofort vorhergesagt.
@@ -28,16 +32,18 @@ const FADE = 0.4;
  */
 export class ClientSession implements GameSession {
   readonly role = 'client' as const; readonly state: WorldState; readonly map: LevelMap; reach?: RegionId[]; alpha = 1;
-  private pred: World; private me: Actor; private acc = 0; private seq = 0; private hist: { seq: number; x: number; z: number; cast: boolean }[] = []; private pendingInputs: PlayerInput[] = []; private ack = 0;
+  private pred: World; private me: Actor; private acc = 0; private seq = 0; private hist: { seq: number; x: number; z: number; energy: number; stamina: number }[] = []; private pendingInputs: PlayerInput[] = []; private ack = 0;
   private snaps: Snapshot[] = []; private msgs: (Tick | End)[] = []; private out: SimEvent[] = [];
   private clock = 0; private offset: number | null = null; private jitter = 0.01; private offX = 0; private offZ = 0; private lastStagger = 0; private final: End | null = null;
   /** vorhergesagte Einsätze und Ablehnungen, die der Server noch bestätigen muss */ private expect: { key: string; seq: number }[] = []; private refused: { reason: string; at: number }[] = [];
   /** Eingabe, mit der eine Abklingzeit lokal begann; bis zur Antwort des Servers gilt die Vorhersage */ private cdSeq = new Map<string, number>();
   private flags = new Set<string>(); private dialogs = new Set<string>(); private closed = new Set<string>();
-  private w = new Writer(); private lastSnapAt = 0; private entered = false; /** Der Spieler will hinein; die Meldung geht hinaus, sobald eine Leitung steht */ private wanted = false; private boons = '';
+  private w = new Writer(); private lastSnapAt = 0; private entered = false; /** Der Spieler will hinein; die Meldung geht hinaus, sobald eine Leitung steht */ private wanted = false; private boons = ''; /** Nachrichten seit dem letzten Bild */ private unseen = 0; /** letzte abgeschickte Eingabe */ private told = 0;
   constructor(readonly sessionNo: number, spec: MapSpec, readonly localId: number, setup: PlayerSetup, private transport: Transport | null, /** schon vorhandene Karte */ map?: LevelMap) {
     this.pred = new World(spec, map); this.map = this.pred.map; this.state = emptyState(spec);
     this.pred.state.interactables = []; this.me = this.pred.addPlayer(setup); this.pred.drain();
+    // Getroffen wird nur auf dem Server: Die Abbilder der Gegner geben Ziel und Hindernis, mehr nicht
+    const { status } = this.pred; this.pred.damage = () => 0; this.pred.status = (t, ...x) => { if (t === this.me) status.call(this.pred, t, ...x); };
   }
   attach(t: Transport) { this.transport = t; this.snaps = []; this.msgs = []; this.expect = []; this.refused = []; this.cdSeq.clear(); this.offset = null; this.entered = false; if (this.wanted) this.enter(); }
   detach() { this.transport = null; }
@@ -50,8 +56,11 @@ export class ClientSession implements GameSession {
 
   onServer(m: HostMsg) {
     // Beides läuft durch dieselbe Warteschlange: Der Abschluss gilt erst nach allen Ereignissen davor.
-    if ((m.t === 'tick' || m.t === 'end') && m.session === this.sessionNo) this.msgs.push(m);
+    if ((m.t !== 'tick' && m.t !== 'end') || m.session !== this.sessionNo) return; this.msgs.push(m); if (m.t === 'tick') for (const e of m.ev) fullEvent(e);
+    if (m.t === 'tick' && ++this.unseen <= PROMPT && this.ready && m.ev.some((e) => this.mine(e))) { const now: SimEvent[] = [], later: SimEvent[] = []; for (const e of m.ev) (this.mine(e) ? now : later).push(e); m.ev = later; for (const e of now) this.emit(e); }
   }
+  /** Treffer des eigenen Helden und an ihm */
+  private mine(e: SimEvent) { return e.type === 'hit' && !e.dot && (e.srcId === this.localId || e.dstId === this.localId); }
   /** Wendet den Abschluss des Servers sofort und endgültig an; spätere Ticks ändern Phase und Beute nicht mehr, nur ein neuerer Abschluss. */
   finish(m: End) {
     if (m.session !== this.sessionNo || (this.final && (m.tick ?? 0) < (this.final.tick ?? 0))) return; this.final = m; this.settle();
@@ -78,13 +87,15 @@ export class ClientSession implements GameSession {
     if (!h) { if (!this.hist.length || hypot(f.x - m.x, f.z - m.z) > 3) this.snapTo(f.x, f.z, f.f); return; }
     this.hist.splice(0, i); const ex = f.x - h.x, ez = f.z - h.z, e = hypot(ex, ez);
     if (e > 0.03) { for (const q of this.hist) { q.x += ex; q.z += ez; } m.x += ex; m.z += ez; m.px += ex; m.pz += ez; if (e < 3) { this.offX -= ex; this.offZ -= ez; } else this.offX = this.offZ = 0; }
-    if (!this.hist.some((q) => q.cast)) { m.energy = f.energy * m.stats.maxEnergy; m.stamina = f.stamina * m.stats.maxStamina; }
+    // Energie und Ausdauer wie der Ort: Verglichen wird mit dem, was zu dieser Eingabe vorhergesagt war. Der heutige Wert ist dem Schnappschuss um den ganzen Weg der Leitung voraus.
+    const de = f.energy * m.stats.maxEnergy - h.energy, ds = f.stamina * m.stats.maxStamina - h.stamina, el = Math.abs(de) > m.stats.maxEnergy * GRAIN, sl = Math.abs(ds) > m.stats.maxStamina * GRAIN;
+    if (el || sl) { for (const q of this.hist) { if (el) q.energy += de; if (sl) q.stamina += ds; } if (el) m.energy = clamp(m.energy + de, 0, m.stats.maxEnergy); if (sl) m.stamina = clamp(m.stamina + ds, 0, m.stats.maxStamina); }
   }
   private snapTo(x: number, z: number, f: number) { const m = this.me; for (const q of this.hist) { q.x = x; q.z = z; } // sonst wendet der nächste Abgleich dieselbe Korrektur erneut an
     m.x = m.px = x; m.z = m.pz = z; m.facing = m.pf = f; m.vx = m.vz = m.kx = m.kz = 0; this.offX = this.offZ = 0; }
 
   update(dt: number, input: PlayerInput) {
-    this.clock += dt; const s = this.state;
+    this.clock += dt; this.unseen = 0; const s = this.state;
     if (this.offset !== null) { const target = this.clock + this.offset - clamp(0.075 + this.jitter * 3, 0.08, 0.25); s.time = Math.abs(target - s.time) > 0.5 ? target : Math.max(s.time, lerp(s.time + dt, target, 0.1)); s.tick = Math.round(s.time / TICK); }
     // Ohne Schnappschüsse läuft keine Uhr: Dann darf der Abschluss nicht warten.
     const flush = this.offset === null && this.msgs.some((m) => m.t === 'end');
@@ -95,17 +106,28 @@ export class ClientSession implements GameSession {
     this.alpha = this.acc / TICK; const k = Math.exp(-12 * dt); this.offX *= k; this.offZ *= k; this.publish(); this.ride();
   }
   private predict(input: PlayerInput) {
-    const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), i = { ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }; this.pred.inputs.set(m.id, i); const before = m.action, cds = { ...m.cooldowns };
+    const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), i = { ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }; this.pred.inputs.set(m.id, i); const cds = { ...m.cooldowns };
     this.pred.state.time = this.clock + (this.offset ?? 0);
-    try { this.pred.stepPredicted(); } catch (e) { console.warn('Vorhersage übersprungen', e); }
-    const cast = m.action !== before && !!m.action; this.hist.push({ seq: i.seq, x: m.x, z: m.z, cast }); if (this.hist.length > 180) this.hist.shift();
+    try { this.pred.stepPredicted(this.bodies()); } catch (e) { console.warn('Vorhersage übersprungen', e); }
+    this.hist.push({ seq: i.seq, x: m.x, z: m.z, energy: m.energy, stamina: m.stamina }); if (this.hist.length > 180) this.hist.shift();
     for (const k in m.cooldowns) if (m.cooldowns[k]! > (cds[k] ?? 0) + 0.001) this.cdSeq.set(k, i.seq);
     for (const e of this.pred.drain()) {
       if (e.type === 'cast' || e.type === 'dodge') { this.expect.push({ key: keyOf(e), seq: i.seq }); if (this.expect.length > 40) this.expect.shift(); this.out.push({ ...e, actorId: this.localId }); }
       else if (e.type === 'denied') { this.refused.push({ reason: e.reason, at: this.clock }); if (this.refused.length > 20) this.refused.shift(); this.out.push({ ...e, playerId: this.localId }); }
     }
     this.pendingInputs.push(i); if (this.pendingInputs.length > 120) this.pendingInputs.shift();
-    if (this.seq % 2 === 0) this.transport?.sendFast(encodeInputs(this.w, this.sessionNo, this.seen, this.pendingInputs.slice(-8)));
+    // Die Leitung ist geordnet: Neues und eine kleine Wiederholung genügen. Staut sie sich, entfällt das Paket ganz; das nächste nimmt alles mit, was noch fehlt.
+    const t = this.transport; if (this.seq % 2 === 0 && t && (t.backlog ?? 0) < CLOGGED) { t.sendFast(encodeInputs(this.w, this.sessionNo, this.seen, this.pendingInputs.slice(-Math.min(32, Math.max(1, this.seq - this.told) + AGAIN)))); this.told = this.seq; }
+  }
+  private near: Actor[] = [];
+  /** Gegner ringsum, an ihrem neuesten bekannten Ort. Das Bild zeigt sie etwas später; ihr Tempo weiterzurechnen macht es schlechter, weil sie vor dem Helden stehen bleiben (gemessen). */
+  private bodies(): readonly Actor[] {
+    const l = this.near, s = this.snaps[this.snaps.length - 1], m = this.me; let n = 0; if (!s || m.dead || m.downed) return [];
+    for (const a of this.state.actors) {
+      if ((a.team !== 'foes' && !a.defId.startsWith('ward_')) || a.dead || a.downed) continue; const f = s.actors.get(a.id), x = f ? f.x : a.x, z = f ? f.z : a.z; if (hypot(x - m.x, z - m.z) > AROUND) continue;
+      const b = Object.assign((l[n] ??= {} as Actor), a, { x, z, px: x, pz: z, vx: 0, vz: 0, kx: 0, kz: 0, action: null, cooldowns: {}, mem: {}, intent: REST, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 } }); if (f) b.y = f.y; n++;
+    }
+    l.length = n; return l;
   }
   private apply(m: Tick) {
     if (this.final && m.patch) m.patch.loot = undefined; const all = m.all ?? null; let own = false;

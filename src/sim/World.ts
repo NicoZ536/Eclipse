@@ -99,13 +99,18 @@ export class World {
     this.cleanup(dt);
   }
 
-  /** Nur Steuerung, Aktionen und Bewegung – für die Vorhersage der eigenen Figur auf dem Client. */
-  stepPredicted(dt = TICK) {
+  /**
+   * Nur Steuerung, Aktionen und Bewegung – für die Vorhersage der eigenen Figur auf dem Client. `bodies`: Abbilder der Gegner ringsum. An ihnen richtet sich der Vorstoß aus, und Bosse
+   * versperren den Weg wie auf dem Server. Sie gelten nur für diesen Schritt; getroffen wird allein dort (ClientSession stellt `damage` stumm).
+   */
+  stepPredicted(bodies: readonly Actor[] = [], dt = TICK) {
     const s = this.state; s.tick++; s.time += dt;
     for (const a of s.actors) { a.px = a.x; a.pz = a.z; a.pf = a.facing; }
-    controlPlayers(this, dt); updateActions(this, dt); moveActors(this, dt);
-    s.projectiles.length = 0; s.zones.length = 0; s.pickups.length = 0;
-    if (s.actors.length > 1) { for (const a of s.actors.slice(1)) this.byId.delete(a.id); s.actors.length = 1; }
+    for (const b of bodies) { s.actors.push(b); this.byId.set(b.id, b); } this.grid.rebuild(s.actors);
+    try { controlPlayers(this, dt); updateActions(this, dt); moveActors(this, dt); } finally {
+      s.projectiles.length = 0; s.zones.length = 0; s.pickups.length = 0;
+      if (s.actors.length > 1) { for (const a of s.actors.slice(1)) this.byId.delete(a.id); s.actors.length = 1; }
+    }
   }
 
   private cleanup(dt: number) {

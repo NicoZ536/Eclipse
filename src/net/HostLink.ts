@@ -3,7 +3,7 @@ import { morningBrief } from './morning';
 import type { World } from '../sim/World';
 import type { Transport } from './transport';
 import { decodeInputs, type HostMsg } from './protocol';
-import { OwnDiff, stampAck } from './replicate';
+import { OwnDiff, eventJson, stampAck } from './replicate';
 import { sanitizeInput } from './validate';
 import { emptyInput } from '../sim/World';
 import { BTN } from '../contracts/sim';
@@ -73,7 +73,7 @@ export class HostLink {
   }
   /** Sendet den Stand dieses Schritts. `all`: gemeinsamer Teil als fertiges JSON, `ev`: gemeinsame Ereignisse, ebenso, ohne Klammern. `end`: Abschluss vollständig vergleichen. */
   send(all: string, ev: string, snapshot: () => Uint8Array, end: boolean) {
-    const t = this.transport; if (!t?.open) return; const s = this.world.state, patch = this.own.patch(s), mine = this.ev.map((e) => JSON.stringify(e)).join(','); this.ev = []; if (this.fresh) { this.fresh = false; this.seen = this.sent = s.tick; }
+    const t = this.transport; if (!t?.open) return; const s = this.world.state, patch = this.own.patch(s), mine = this.ev.map(eventJson).join(','); this.ev = []; if (this.fresh) { this.fresh = false; this.seen = this.sent = s.tick; }
     if (all !== 'null' || patch || ev || mine) t.sendReliable(`{"t":"tick","session":${this.session},"tick":${s.tick},"ack":${this.consumed},"all":${all},"patch":${patch ? JSON.stringify(patch) : 'null'},"ev":[${ev}${ev && mine ? ',' : ''}${mine}]}`);
     // 'end' immer hinter dem 'tick' mit den Ereignissen bis zu diesem Zeitpunkt; später Aufgesammeltes löst ein neues 'end' aus.
     if (this.over) this.sendEnd(end || !this.lastEnd);
