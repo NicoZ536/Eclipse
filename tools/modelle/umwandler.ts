@@ -44,13 +44,17 @@ function feet(P: ArrayLike<number>, low: number, high: number): [number, number]
   const b = boxOf(near); return [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
 }
 
+/** So viel mehr zählt eine Abweichung am Kopf als am Körper: Das Gesicht ist klein, aber dort sieht man hin */
+const HEAD_DETAIL = 5;
+
 export async function convert(glb: Uint8Array, settings: Settings): Promise<{ file: Uint8Array; report: Report }> {
   const started = performance.now(), s = checkSettings(settings), template = await templateOf(s);
   let soup: Soup = await readGlb(glb); const source = soup.material.length; align(soup.position, s, template, soup.skeleton?.pos);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);
   const { keep, ...mesh } = weld(soup.position, tall * 2e-5), kept: Soup = { ...soup, position: pickCorners(soup.position, keep, 3), uv: pickCorners(soup.uv, keep, 2), tone: pickCorners(soup.tone, keep, 3), material: Uint16Array.from(keep, (f) => soup.material[f]!), ...(soup.skin ? { skin: { index: pickCorners(soup.skin.index, keep, SLOTS), weight: pickCorners(soup.skin.weight, keep, SLOTS) } } : {}) };
-  const painted = paint(kept, mesh, s); let figure = template.figure, skeleton: SkeletonReport | undefined, fit: Fit | null = null;
+  const joint = template.figure?.rig.names.indexOf('head') ?? -1, upright = joint >= 0 && template.figure!.rig.names.includes('armL');
+  const painted = paint(kept, mesh, s, upright ? template.figure!.rig.pos[joint * 3 + 1]! : Infinity); let figure = template.figure, skeleton: SkeletonReport | undefined, fit: Fit | null = null;
   // Figuren an das vorhandene Skelett binden und in dessen Ruhehaltung bringen
   let bound: (Weights & { solid?: Solid }) | null = null, thick = new Map<number, number>();
   if (figure) {
@@ -66,7 +70,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
     }
   }
   // Kopf und Gesicht vertragen weniger Vereinfachung als der übrige Körper
-  const head = figure && bound ? new Set(figure.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' ? [i] : []))) : null, weights = bound, fine = (v: number) => (head && weights && head.has(weights.index[v * 4]!) ? 1.6 : 0);
+  const head = figure && bound ? new Set(figure.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' ? [i] : []))) : null, weights = bound, fine = (v: number) => (head && weights && head.has(weights.index[v * 4]!) ? HEAD_DETAIL : 0);
   const glows = (l: number) => (painted.looks[l]!.glow ?? 0) > 0, dense: Stage = { T: mesh.T, label: painted.label }, size = Math.max(...boxOf(mesh.P).max.map((v, k) => v - boxOf(mesh.P).min[k]!));
   const stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least }, glows, fine);
   const solid = bound?.solid && !s.pose ? bound.solid : new Solid(mesh, Math.max(figure ? 0.018 : 0.006, size / 120));

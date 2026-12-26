@@ -78,7 +78,7 @@ function nearest(centers: Lab[], c: Lab): number { let best = 0, d = Infinity; c
 /** So viel Farbabstand (Oklab) wiegt eine ganz andersfarbige Nachbarschaft auf */
 const CALM = 0.12;
 /** Zieht Flächen glatt: Ein Dreieck folgt seinen Nachbarn, wenn seine Farbe das zulässt; Reste unter `least` m² gehen in der Nachbarfläche auf. */
-function calm(mesh: Mesh, size: Float64Array, label: Uint16Array, cost: (f: number, l: number) => number, locked: (l: number) => boolean, least: number) {
+function calm(mesh: Mesh, size: Float64Array, label: Uint16Array, cost: (f: number, l: number) => number, locked: (l: number) => boolean, leastAt: (f: number) => number) {
   const near = neighbours(mesh), n = label.length;
   for (let round = 0; round < 12; round++) {
     let moved = 0;
@@ -97,7 +97,7 @@ function calm(mesh: Mesh, size: Float64Array, label: Uint16Array, cost: (f: numb
       if (seen[f]) continue;
       const patch = [f], own = label[f]!, border = new Map<number, number>(); let total = 0; seen[f] = 1;
       for (let i = 0; i < patch.length; i++) { const p = patch[i]!; total += size[p]!; for (const e of near[p]!) { if (label[e.to] !== own) border.set(label[e.to]!, (border.get(label[e.to]!) ?? 0) + e.length); else if (!seen[e.to]) { seen[e.to] = 1; patch.push(e.to); } } }
-      if (total >= least || locked(own) || !border.size) continue;
+      if (total >= leastAt(f) || locked(own) || !border.size) continue;
       const to = [...border].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0];
       if (locked(to)) continue;
       for (const p of patch) label[p] = to;
@@ -113,7 +113,7 @@ export function styled(c: Vec3, o: { env: boolean; glow: boolean; vivid: boolean
   color.getHSL(hsl, SRGBColorSpace);
   if (o.wash && !o.glow) {
     if (o.env) hsl.l = 0.46 + hsl.l * 0.42;
-    else if (hsl.l > 0.075) { hsl.s *= hsl.s > 0.5 ? 0.58 : 0.72; hsl.l = 0.25 + 0.66 * hsl.l; }
+    else if (hsl.l > 0.075) { hsl.s *= hsl.s > 0.5 ? 0.7 : 0.85; hsl.l **= 0.7; } // Dunkles Leder und Eisen bleiben dunkel, Mitten werden heller
   }
   const red = hsl.h < 0.035 || hsl.h > 0.965;
   if (o.glow) { if (red && hsl.s > 0.6) hsl.h = 0.065; } // Rot gehört den Angriffen: Glut statt Rot
@@ -127,34 +127,40 @@ export function styled(c: Vec3, o: { env: boolean; glow: boolean; vivid: boolean
 const lum = ([r, g, b]: readonly number[]) => 0.3 * r! + 0.6 * g! + 0.1 * b!;
 /** mittlere Helligkeit einer Fläche in Spielerfarbe: Der Shader macht daraus `Farbe × (Helligkeit × 1,9 + 0,12)` */
 const TINT_LUM = 0.42;
+/** So viel mehr als Helligkeit zählt der Farbton beim Zusammenfassen: Dunkelbraunes Leder und dunkelblaues Tuch bleiben getrennt */
+const HUE = 1.7, heavy = ([L, a, b]: Lab, k: number): Lab => [L, a * k, b * k];
+/** Farben für Haut, Haar, Augen und Mund */
+const HEAD_COLORS = 10;
 
-export function paint(s: Soup, mesh: Mesh, o: Settings): Painted {
+/** `faceFrom` = Höhe (m), ab der bei Zweibeinern der Kopf beginnt: Augen, Brauen und Mund sind klein und bekommen eigene, feinere Farben */
+export function paint(s: Soup, mesh: Mesh, o: Settings, faceFrom = Infinity): Painted {
   const n = mesh.T.length / 3, size = areasOf(faceNormals(mesh)), probes = Array.from({ length: n }, (_, f) => probe(s, f)), labs = probes.map((p) => toLab(p.color)), rules = o.areas ?? [];
   const middle = (f: number): Vec3 => [0, 1, 2].map((k) => (mesh.P[mesh.T[f * 3]! * 3 + k]! + mesh.P[mesh.T[f * 3 + 1]! * 3 + k]! + mesh.P[mesh.T[f * 3 + 2]! * 3 + k]!) / 3) as Vec3;
   // 1. Wem gehört ein Dreieck: Bereich der Angaben, sonst leuchtend, metallisch oder gewöhnlich
-  const wanted = rules.map((r) => (r.color ? labOf(r.color) : null)), GLOW = rules.length, METAL = GLOW + 1, REST = GLOW + 2;
+  const wanted = rules.map((r) => (r.color ? labOf(r.color) : null)), GLOW = rules.length, METAL = GLOW + 1, HEAD = GLOW + 2, REST = GLOW + 3, high = (f: number) => middle(f)[1] > faceFrom;
   const owner = probes.map((p, f) => {
     // Passen mehrere Bereiche, gewinnt der mit der ähnlichsten Farbe; ein Kasten ohne Farbe gilt immer
     let hit = -1, low = Infinity;
     rules.forEach((r, i) => { const d = wanted[i] ? far(wanted[i]!, labs[f]!) : 0; if (d <= (r.within ?? 0.09) && d < low && (!r.box || inside(r.box, middle(f)))) { hit = i; low = d; } });
-    return hit >= 0 ? hit : Math.max(...p.emissive) > 0.12 ? GLOW : p.metal > 0.55 ? METAL : REST;
+    return hit >= 0 ? hit : Math.max(...p.emissive) > 0.12 ? GLOW : p.metal > 0.55 ? METAL : high(f) ? HEAD : REST;
   });
   for (const [i, r] of rules.entries()) if (!owner.includes(i)) console.warn(`  Bereich ${i + 1} (${r.color ?? 'Kasten'}) trifft keine Fläche`);
   // 2. Farben je Gruppe
+  const weighed = labs.map((l) => heavy(l, HUE));
   const centers: { lab: Lab; group: number }[] = [], label = new Uint16Array(n);
   for (let g = 0; g <= REST; g++) {
     const faces: number[] = []; owner.forEach((w, f) => { if (w === g) faces.push(f); });
-    const source = g === GLOW ? probes.map((p) => toLab(p.emissive)) : labs, first = centers.length, found = cluster(source, size, faces, g === REST ? o.colors ?? 14 : rules[g]?.tones ?? (g === METAL ? 4 : 2), 0.05);
-    for (const lab of found) centers.push({ lab, group: g });
+    const source = g === GLOW ? probes.map((p) => heavy(toLab(p.emissive), HUE)) : weighed, first = centers.length, found = cluster(source, size, faces, g === REST ? o.colors ?? 16 : g === HEAD ? HEAD_COLORS : rules[g]?.tones ?? (g === METAL ? 4 : 2), g === HEAD ? 0.04 : 0.05);
+    for (const lab of found) centers.push({ lab: heavy(lab, 1 / HUE), group: g });
     for (const f of faces) label[f] = first + nearest(found, source[f]!);
   }
   // 3. Flächen beruhigen. Leuchtendes ist oft klein und bleibt.
   const glowing = (l: number) => centers[l]!.group === GLOW || (rules[centers[l]!.group]?.glow ?? 0) > 0;
-  calm(mesh, size, label, (f, l) => far(centers[l]!.lab, labs[f]!), glowing, (o.specks ?? (o.kind === 'item' ? 0.8 : 12)) / 1e4);
+  calm(mesh, size, label, (f, l) => far(heavy(centers[l]!.lab, HUE), weighed[f]!), glowing, (f) => (o.specks ?? (o.kind === 'item' ? 0.8 : high(f) ? 0.6 : 12)) / 1e4);
   // 4. Töne nach den Regeln des Stils
   const env = o.kind === 'prop', looks = centers.map(({ lab, group }) => {
     const r: Area = rules[group] ?? {}, glow = r.glow ?? (group === GLOW ? 0.8 : 0), metal = r.metal ?? (group === METAL ? 0.4 : 0), surf = r.surf ?? (group === METAL ? 'metal' : o.surf ?? 'stone');
-    const base = r.paint ? (new Color(r.paint).toArray() as Vec3) : fromLab(lab), c = r.tint || r.paint ? base : styled(base, { env, glow: glow > 0, vivid: !!r.vivid, wash: !!o.wash });
+    const base = r.paint ? (new Color(r.paint).toArray() as Vec3) : fromLab(lab), c = r.tint || r.paint ? base : styled(base, { env, glow: glow > 0, vivid: !!r.vivid, wash: o.wash ?? true });
     return { c, area: group < rules.length ? group : -1, noise: r.noise ?? o.noise ?? (glow ? 0 : 0.14), ...(metal ? { metal } : {}), ...(glow ? { glow } : {}), ...(r.tint ? { tint: r.tint } : {}), ...(r.stipple ?? o.stipple ? { stipple: true } : {}), ...(r.angle !== undefined ? { angle: r.angle } : {}), ...(env ? { surf: SURF[surf] } : {}) } satisfies Painted['looks'][number];
   });
   // Spielerfarbe: Der Grundton wird grau, seine Abstufung bleibt

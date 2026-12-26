@@ -33,7 +33,7 @@ export interface Settings {
   /** Haltung in der GLB: Winkel der Arme gegen das Lot (T-Pose 90, A-Pose 45) und einzelne Gelenke (m) */ pose?: { arms?: number; joints?: Record<string, Vec3> };
   /** Skelett der GLB: übernehmen (Standard, wenn sie eines hat), von Hand nachbessern oder übergehen */ skeleton?: SkeletonSettings;
   /** Zahl der Farben, Standard 14 */ colors?: number; /** Farbflecken unter dieser Größe (cm²) gehen in der Nachbarfläche auf */ specks?: number;
-  /** Farben wie im Baukasten aufhellen und entsättigen */ wash?: boolean;
+  /** Farben wie im Baukasten aufhellen und entsättigen (Standard ja: Die Texturen des Generators sind für das Licht im Spiel zu dunkel) */ wash?: boolean;
   /** ganzes Modell punktiert statt schraffiert (Fell, Stein) */ stipple?: boolean; /** Oberfläche der Requisite, Standard stone */ surf?: Surface; noise?: number;
   areas?: Area[];
   /** Knochen, an die nichts gebunden wird */ without?: string[];
