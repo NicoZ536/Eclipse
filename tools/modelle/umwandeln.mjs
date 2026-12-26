@@ -25,7 +25,7 @@ await withTools(async (load) => {
       if (!glb) throw new Error('keine GLB: `source` in den Angaben oder --quelle');
       const { file, report } = await convert(new Uint8Array(readFileSync(glb)), settings);
       console.log(`${name}: ${report.source} → ${report.triangles.join(' / ')} Dreiecke, ${report.points} Punkte, ${(file.length / 1000).toFixed(1)} kB (${(brotliCompressSync(file).length / 1000).toFixed(1)} kB übertragen), ${report.seconds.toFixed(1)} s`);
-      console.log(`  Farben: ${report.colors.join(' ')}`);
+      console.log(onlyColors ? `  Farben der Textur: ${report.texture.join(' ')}` : `  Farben: ${report.colors.join(' ')}`);
       if (report.bones.length) console.log(`  Knochen: ${report.bones.join(' ')}`);
       const { skeleton } = report;
       if (skeleton) {

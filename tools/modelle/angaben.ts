@@ -25,6 +25,8 @@ export interface SkeletonSettings {
 export const SHAPES = ['head', 'shoulders', 'hands'] as const;
 export type ShapePart = (typeof SHAPES)[number];
 export interface Shape { /** Größe um das Gelenk: überall gleich oder je Achse (x = Breite, y = Höhe, z = Tiefe) */ scale?: number | Vec3; /** Neigung in Grad, größer als 0 = blickt nach oben */ tilt?: number }
+/** Mund, den die Textur nur andeutet (m) */
+export interface Mouth { /** Höhe der Mundmitte als Anteil der Körpergröße, etwa 0,87 */ y: number; /** Mitte zur Seite, Standard: unter der Nasenspitze */ x?: number; /** Standard 0,05 */ width?: number; /** Standard 0,009 */ height?: number; /** So weit liegen die Winkel höher, Standard 0,006 */ smile?: number; paint: string }
 export interface Settings {
   kind: 'figure' | 'item' | 'prop';
   /** Kennung im Spiel: Figur, Gegenstand oder Requisite (`art` oder `art/variante`) */ id: string;
@@ -40,13 +42,16 @@ export interface Settings {
   /** Farben wie im Baukasten aufhellen und entsättigen (Standard ja: Die Texturen des Generators sind für das Licht im Spiel zu dunkel) */ wash?: boolean;
   /** ganzes Modell punktiert statt schraffiert (Fell, Stein) */ stipple?: boolean; /** Oberfläche der Requisite, Standard stone */ surf?: Surface; noise?: number;
   areas?: Area[];
+  /** Hautton in der Textur und, wenn er anders sein soll, im Spiel: Haut wird punktiert statt schraffiert */ skin?: { color: string; paint?: string };
+  mouth?: Mouth;
   /** Körperteile eines Zweibeiners nachformen, damit er aus der steilen Kamera lesbar ist */ shape?: Partial<Record<ShapePart, Shape>>;
   /** Knochen, an die nichts gebunden wird */ without?: string[];
   /** Zieldreiecke nah, Spielansicht, fern */ triangles?: Vec3; /** Kante ab diesem Winkel (Grad) */ crease?: number;
   flames?: Flame[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true };
+const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, bones: true };
 const SKELETON_KEYS: Record<keyof SkeletonSettings, true> = { use: true, bones: true, own: true, fit: true };
 const AXES: readonly Axis[] = ['+x', '-x', '+y', '-y', '+z', '-z'];
@@ -58,6 +63,7 @@ export function checkSettings(s: Settings, where = 'Angaben'): Settings {
   if (!s.id) fail('`id` fehlt');
   for (const k of Object.keys(s)) if (!(k in KEYS)) fail(`unbekannte Angabe \`${k}\``);
   for (const k of Object.keys(s.skeleton ?? {})) if (!(k in SKELETON_KEYS)) fail(`skeleton: unbekannte Angabe \`${k}\``);
+  for (const k of Object.keys(s.mouth ?? {})) if (!(k in MOUTH_KEYS)) fail(`mouth: unbekannte Angabe \`${k}\``);
   for (const [part, wish] of Object.entries(s.shape ?? {})) {
     if (!SHAPES.includes(part as ShapePart)) fail(`shape: unbekannter Körperteil \`${part}\``);
     for (const k of Object.keys(wish)) if (k !== 'scale' && k !== 'tilt') fail(`shape.${part}: unbekannte Angabe \`${k}\``);

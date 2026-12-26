@@ -156,6 +156,8 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `pose.arms` | Winkel der Arme gegen das Lot: T-Pose 90, A-Pose 45. Ohne Angabe gilt die Ruhehaltung des Spiels (18°) |
 | `pose.joints` | Lage einzelner Gelenke in Metern, z. B. `{ "handL": [0.7, 1.4, 0] }`, wenn die Proportionen abweichen |
 | `skeleton` | Skelett der GLB nachbessern: `bones`, `own`, `fit`, `use`; siehe „Unvollständiges Rigging nachbessern“ |
+| `skin` | `{ "color": …, "paint": … }`: Hautton, wie ihn `--farben` nennt, und gewünschter Hautton im Spiel (Schatten verschieben sich mit): Haut wird punktiert statt schraffiert, damit keine Striche im Gesicht liegen. Bei jeder Figur mit sichtbarer Haut angeben |
+| `mouth` | `{ "y": 0.87, "paint": "#a5574a" }`, dazu `x`, `width`, `height`, `smile` (m): Mund, den die Textur nur andeutet. `y` ist der Anteil der Körpergröße |
 | `shape` | Körperteile eines Zweibeiners nachformen: `head`, `shoulders`, `hands`, je mit `scale` (eine Zahl oder Breite, Höhe, Tiefe) und `tilt` (Grad, größer 0 = blickt nach oben), z. B. `{ "head": { "scale": 1.15, "tilt": 14 }, "shoulders": { "scale": 0.8 } }` |
 | `colors`, `specks` | Zahl der Farben (Standard 16; der Kopf eines Zweibeiners bekommt zehn eigene); Flecken unter dieser Größe in cm² gehen in der Nachbarfläche auf (Standard 12) |
 | `wash` | Farben wie im Baukasten aufhellen (Standard `true`, denn die Texturen des Generators sind für das Licht im Spiel zu dunkel); `false` lässt sie, wie sie sind |

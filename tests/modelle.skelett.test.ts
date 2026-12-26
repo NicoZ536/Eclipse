@@ -1,7 +1,7 @@
 /** Skelett aus der GLB: lesen, Glieder nach ihrer Lage finden, Maße übernehmen, Lücken selbst binden, Bewegungen laufen weiter (tools/modelle, src/render/imported/fit.ts) */
 import './packs.all';
 import '../src/data/items';
-import { Vector3 } from 'three';
+import { Color, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { FigureLook } from '../src/contracts/sim';
 import { IDLE_ACTOR, RiggedFigure } from '../src/render/figures/figure';
@@ -163,6 +163,18 @@ describe('Zweibeiner', () => {
     const base = { kind: 'figure', id: 'lost', height: 1.74 } as const;
     await expect(convert(man(), { ...base, shape: { kopf: {} } } as unknown as Settings)).rejects.toThrow('kopf');
     await expect(convert(man(), { ...base, skeleton: { use: false }, shape: { head: { scale: 1.1 } } })).rejects.toThrow('shape');
+  });
+  it('Haut wird punktiert und bekommt den gewünschten Ton, Stoff bleibt schraffiert', async () => {
+    const plain: Settings = { kind: 'figure', id: 'lost', height: 1.74 }, d = read((await convert(man(), { ...plain, skin: { color: '#d2c8af', paint: '#a86f50' } })).file);
+    const skins = d.looks.filter((l) => l.stipple); expect(skins.length).toBeGreaterThan(0); expect(skins.length).toBeLessThan(d.looks.length);
+    const want = new Color('#a86f50').toArray(); for (const l of skins) l.c.forEach((v, k) => expect(v).toBeCloseTo(want[k]!, 1));
+  });
+  it('der Mund sitzt vorn im Gesicht, mittig und auf seiner Höhe', async () => {
+    const mouth = { y: 0.92, width: 0.06, height: 0.014, paint: '#a0503f' }, d = read((await convert(man(), { kind: 'figure', id: 'lost', height: 1.74, mouth })).file), red = new Color('#a0503f').toArray();
+    const label = d.looks.map((l) => l.c.every((v, k) => Math.abs(v - red[k]!) < 0.01)), lips: number[] = []; for (let v = 0; v < d.n; v++) if (label[d.look[v]!]) lips.push(v);
+    expect(lips.length).toBeGreaterThan(5);
+    for (const v of lips) { expect(Math.abs(d.position[v * 3]!)).toBeLessThan(0.05); expect(d.position[v * 3 + 1]!).toBeGreaterThan(1.5); expect(d.position[v * 3 + 1]!).toBeLessThan(1.7); expect(d.position[v * 3 + 2]!).toBeGreaterThan(0.05); }
+    await expect(convert(man(), { kind: 'figure', id: 'lost', mouth: { ...mouth, breit: 1 } } as unknown as Settings)).rejects.toThrow('breit');
   });
   it('ein Schlag reicht so weit, wie die Arme länger sind', () => {
     const reach = (f: RiggedFigure) => { let far = 0; for (let i = 0; i < 30; i++) { f.tick(1 / 30, { anim: { clip: 'attack1', t: i / 30, dur: 0.95, seq: 3 } }); far = Math.max(far, joint(f, 'wpnR').distanceTo(joint(f, 'armR'))); } return far; };
