@@ -59,9 +59,9 @@ export function trainingPanel(ui: Ui, arg?: string): View {
       foot: h('footer.st-foot', h('p', h('b', 'Probier es aus!'), ' Die Puppen im Hof halten jeden Schlag aus.'), btn(ui, 'Zu den Puppen', () => ui.close(), { icon: 'training', cls: 'quiet', fk: 'dummies' })) };
   };
   const view: StageView = stationView(ui, 'training', [
-    { id: 'mates', label: 'Begleiter', icon: 'duo', draw: mates, sheet: mate, first: () => (Companions.find(app.settings.companion) ?? Companions.all()[0])?.id ?? null },
-    { id: 'heroes', label: 'Wanderer', icon: 'character', draw: heroes, sheet: hero, first: () => app.character?.id ?? null },
-    { id: 'yard', label: 'Übungsplatz', short: 'Übung', icon: 'training', draw: yard },
-  ], { start: arg, back: () => plateImg('yard-back', yardBack), front: () => plateImg('yard-front', yardFront, 'front') });
+    { id: 'mates', label: 'Begleiter', icon: 'duo', eager: true, hint: 'Tippe eine Figur an, dann siehst du, was sie kann.', choice: () => { const c = Companions.find(app.settings.companion); return { label: 'Begleiter wählen', text: 'Such dir aus, wer mit dir kämpft.', note: c ? `Gerade dabei: ${c.name}, ${c.role}` : null, good: !c }; }, draw: mates, sheet: mate, first: () => (Companions.find(app.settings.companion) ?? Companions.all()[0])?.id ?? null },
+    { id: 'yard', label: 'Kämpfen üben', icon: 'training', choice: () => ({ label: 'Kämpfen üben', text: 'Was deine Angriffe können und wie du dich schützt.' }), draw: yard },
+    { id: 'heroes', label: 'Wanderer', icon: 'character', choice: () => ({ label: 'Wanderer wechseln', text: 'Mit einer anderen Figur spielen.', minor: true }), draw: heroes, sheet: hero, first: () => app.character?.id ?? null },
+  ], { start: arg, purpose: 'Hier wählst du, wer mitkommt, und übst das Kämpfen.', back: () => plateImg('yard-back', yardBack), front: () => plateImg('yard-front', yardFront, 'front') });
   return view;
 }
