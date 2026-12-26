@@ -46,13 +46,14 @@ const LEAN: Partial<Record<ItemBase['slot'], number>> = { gloves: 0.42, boots: 0
 /** Ecken des Wappens */
 const BADGE = [8, 4, 6, 12, 5], SIGN_AT: Partial<Record<ItemBase['slot'], readonly [x: number, y: number, size: number]>> = { gloves: [48, 66, 21], legs: [48, 31, 21], boots: [40, 39, 20] };
 function patchOf(s: Shape, to: (p: P2) => P2, c: Palette): Patch {
-  const pts = s.pts.map(to), [light, shade] = tones(c, s.m); let dark: P2[];
+  const pts = s.pts.map(to), [light, shade] = s.c ? [mix(s.c, PAPER, 0.24), mix(s.c, INK, 0.34)] : tones(c, s.m); let dark: P2[];
   if (s.halves) { const [a, d] = s.halves.map((h) => h.map(to)) as [P2[], P2[]], [ax, ay] = center(a), [dx, dy] = center(d); dark = ax * 0.62 + ay * 0.78 > dx * 0.62 + dy * 0.78 ? a : d; } else { const [x, y] = center(pts); dark = shadeOf(pts, [x + 1, y + 1]); }
   return { pts, ...(s.hole ? { hole: s.hole.map(to) } : {}), light, shade, dark, tone: s.m };
 }
 /** Alle Flächen eines Bauplans, ins Feld eingepasst. Bei Einzelstücken und Set-Teilen kommt die Handarbeit aus wareStudies.ts dazu. */
 export function patches(b: ItemBase): Patch[] {
-  const study: Study | undefined = STUDIES[b.id];
+  /** Ein fertiges Modell zeigt schon alles, was die Handarbeit dem Bauplan hinzufügt */
+  const study: Study | undefined = outlined(b.id) ? undefined : STUDIES[b.id];
   const known = bases.get(b.id); if (known) return known;
   const look = b.look!(), c = colorsOf(look), out: Patch[] = [], zoom = study?.zoom ?? 1, [ox, oy] = study?.at ?? [0, 0], sign = SIGN_AT[b.slot], nth = b.id.startsWith('a_') ? FAMILIES.findIndex((f) => b.id.endsWith(`_${f.id}`)) : -1, turn = (nth + Math.floor(nth / 9)) % 3;
   /** Nachbarn aus demselben Gebiet zeigen in verschiedene Richtungen und tragen anderen Grundstoff */

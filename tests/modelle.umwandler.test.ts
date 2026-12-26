@@ -52,6 +52,12 @@ describe('Umwandeln', () => {
     expect(await tall({ piece: [1, 3] })).toBeCloseTo(0.4, 2); expect(await tall({ piece: [3, 3] })).toBeCloseTo(1.2, 2); expect(await tall({ piece: [1, 3], facing: '-z' })).toBeCloseTo(1.2, 2);
     await expect(convert(row, item({ piece: [1, 4] }))).rejects.toThrow('gefunden: 3'); expect(() => checkSettings(item({ piece: [5, 4] }))).toThrow('piece');
   });
+  it('trennt Nachbarn eines Satzes auch dann, wenn einer in den anderen ragt', async () => {
+    // Zwei Schwerter: Die Parierstange des linken reicht in die Breite des rechten, liegt aber höher und berührt es nicht
+    const sword = (x: number, height: number, guard: number) => [{ a: [x, 0, 0], b: [x, height, 0], r: 0.05, swatch: 0 }, { a: [x - 0.3, guard, 0], b: [x + 0.3, guard, 0], r: 0.04, swatch: 1 }] as Parameters<typeof tubes>[0];
+    const row = tubes([...sword(0, 1, 0.8), ...sword(0.5, 0.7, 0.2)]), tall = async (nth: number) => { const box = boxOf(read((await convert(row, item({ piece: [nth, 2] }))).file).position); return box.max[1] - box.min[1]; };
+    expect(await tall(1)).toBeCloseTo(1, 1); expect(await tall(2)).toBeCloseTo(0.7, 1);
+  });
   it('Stoffzonen: Die Farbe geht vor, ein Kasten ohne Farbe nimmt den Rest', async () => {
     const { file } = await convert(staff(), item({ areas: [{ box: [[-9, -9, -9], [9, 9, 9]], tone: 'steel', tones: 1 }, { color: '#c8aa50', tone: 'grip', tones: 1 }] })), d = read(file), high: Partial<Record<string, number>> = {};
     d.look.forEach((l, v) => { const tone = d.looks[l]!.tone!; high[tone] = Math.max(high[tone] ?? 0, d.position[v * 3 + 1]!); });

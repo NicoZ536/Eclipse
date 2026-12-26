@@ -1,5 +1,6 @@
 /** Umrisse eines Gegenstandsmodells für sein Zeichen im Gepäck: Vorderansicht als Raster, je Stoff eine Fläche samt Schattenhälfte. */
 import { readFileSync } from 'node:fs';
+import { Color } from 'three';
 import type { Outline } from '../../src/data/items/looks/outlines';
 import type { Tone } from '../../src/data/items/looks/solids';
 import { decodeModel, type MeshData } from '../../src/render/imported/format';
@@ -83,17 +84,19 @@ function thin(line: Point[]): Point[] {
   return most <= LOOSE ? [a, b] : [...thin(line.slice(0, at + 1)).slice(0, -1), ...thin(line.slice(at))];
 }
 
+/** Farbe einer Fläche ohne Stoff, wie sie im Zeichen steht */
+const hex = (c: readonly number[]): string => '#' + new Color(c[0]!, c[1]!, c[2]!).getHexString();
 /** Meter in ganze Millimeter, ohne −0 (JSON kennt sie nicht) */
 const whole = (v: number) => Math.round(v * 1000) || 0;
 /** Flächen von hinten nach vorn. Lagen in Millimetern, im selben Rahmen wie der Bauplan. */
 export function outlineOf(d: MeshData): Outline[] {
-  const tones: Tone[] = [...new Set(d.looks.map((l) => l.tone ?? 'steel'))], r = rasterOf(d, (look) => tones.indexOf(d.looks[look]!.tone ?? 'steel'));
+  const own = d.looks.map((l) => l.tone ?? hex(l.c)), kinds = [...new Set(own)], r = rasterOf(d, (look) => kinds.indexOf(own[look]!));
   const flat = (ring: readonly Point[]) => smooth(ring).flatMap(([x, y]) => r.at(x, y).map((v) => whole(v)));
-  return tones.flatMap((tone, k) => regions(r, (i) => r.tone[i] === k).map((cells): Outline => {
+  return kinds.flatMap((kind, k) => regions(r, (i) => r.tone[i] === k).map((cells): Outline => {
     const [outer, ...holes] = rings(r, cells), own = new Set(cells), hole = holes.find((h) => Math.abs(areaOf(h)) >= LEAST);
     // Beide Seiten eines Grats: Nur wenn jede einen nennenswerten Teil einnimmt, trägt eine davon Schatten
     const sides = [0, 1].map((side) => regions(r, (i) => own.has(i) && r.right[i] === side).sort((a, b) => b.length - a.length)[0]), ridge = sides.every((s) => s && s.length > cells.length * 0.18);
-    return { m: tone, z: whole(cells.reduce((sum, i) => sum + r.depth[i]!, 0) / cells.length), pts: flat(outer!), ...(hole ? { hole: flat(hole) } : {}), ...(ridge && !hole ? { halves: [flat(rings(r, sides[0]!)[0]!), flat(rings(r, sides[1]!)[0]!)] as [number[], number[]] } : {}) };
+    return { ...(kind.startsWith('#') ? { m: 'cloth' as const, c: kind } : { m: kind as Tone }), z: whole(cells.reduce((sum, i) => sum + r.depth[i]!, 0) / cells.length), pts: flat(outer!), ...(hole ? { hole: flat(hole) } : {}), ...(ridge && !hole ? { halves: [flat(rings(r, sides[0]!)[0]!), flat(rings(r, sides[1]!)[0]!)] as [number[], number[]] } : {}) };
   })).sort((a, b) => a.z - b.z);
 }
 

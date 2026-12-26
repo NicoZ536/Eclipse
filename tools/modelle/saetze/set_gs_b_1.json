@@ -1,0 +1,10 @@
+{
+  "source": "set_gs_b_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "w_greatsword_obsidianfang", "turn": 180, "tones": {"glow": "#f73406 #bc3719", "trim": "#bb5b40 #9d462f #853827 #572b26", "dark": "#625c66 #413f4e #26222e"}},
+    {"id": "w_greatsword_noonblade", "tones": {"glow": "#9205d2 #7a0c80 #8308ae"}},
+    {"id": "w_greatsword_sawback", "turn": 180},
+    {"id": "w_greatsword_doubletooth"}
+  ]
+}

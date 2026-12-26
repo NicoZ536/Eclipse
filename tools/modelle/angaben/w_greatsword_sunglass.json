@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "w_greatsword_sunglass",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#a8e6f3","within":0.09,"tone":"stone","tones":1},
+    {"color":"#67b6c1","within":0.09,"tone":"stone","tones":1},
+    {"color":"#528c98","within":0.09,"tone":"stone","tones":1},
+    {"color":"#84ccd8","within":0.09,"tone":"stone","tones":1},
+    {"color":"#5aa2ae","within":0.09,"tone":"stone","tones":1},
+    {"color":"#517278","within":0.09,"tone":"stone","tones":1},
+    {"color":"#e1e7d2","within":0.09,"tone":"stone","tones":1},
+    {"color":"#878c6f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#301c17","within":0.09,"tone":"dark","tones":1},
+    {"color":"#414941","within":0.09,"tone":"dark","tones":1},
+    {"color":"#dbaa3c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a17b31","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c29232","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5d4b2f","within":0.09,"paint":"#5f492e","tones":1},
+    {"color":"#452b27","within":0.09,"paint":"#5f492e","tones":1},
+    {"color":"#7b6534","within":0.09,"paint":"#5f492e","tones":1}
+  ]
+}

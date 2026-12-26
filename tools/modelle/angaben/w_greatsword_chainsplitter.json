@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "w_greatsword_chainsplitter",
+  "facing": "+x",
+  "piece": [4,4],
+  "rotate": [0,0,180],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#71737c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c7c8c9","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9a9a9e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5a5d6b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#84858d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#aeafb3","within":0.09,"tone":"steel","tones":1},
+    {"color":"#25181b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3c4152","within":0.09,"tone":"dark","tones":1},
+    {"color":"#352729","within":0.09,"tone":"dark","tones":1}
+  ]
+}

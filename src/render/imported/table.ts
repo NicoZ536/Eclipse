@@ -37,7 +37,15 @@ export const IMPORTED: ImportedTable = {
     wreck_sailor: 'wreck_sailor',
   },
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
-  items: { w_greatsword_judge: 'w_greatsword_judge' },
+  items: {
+    u_long_debt: 'u_long_debt', w_greatsword_briar: 'w_greatsword_briar',
+    w_greatsword_captainsaber: 'w_greatsword_captainsaber', w_greatsword_chainsplitter: 'w_greatsword_chainsplitter',
+    w_greatsword_doubletooth: 'w_greatsword_doubletooth', w_greatsword_judge: 'w_greatsword_judge', w_greatsword_kingguard: 'w_greatsword_kingguard',
+    w_greatsword_noonblade: 'w_greatsword_noonblade', w_greatsword_obsidianfang: 'w_greatsword_obsidianfang',
+    w_greatsword_sawback: 'w_greatsword_sawback', w_greatsword_sledgerunner: 'w_greatsword_sledgerunner',
+    w_greatsword_sunglass: 'w_greatsword_sunglass', w_greatsword_tideturner: 'w_greatsword_tideturner',
+    w_greatsword_warscythe: 'w_greatsword_warscythe',
+  },
   /** Art der Requisite; genauer geht `art/variante`, `gebiet/art` und `gebiet/art/variante` */
   props: { well: 'well' },
 };

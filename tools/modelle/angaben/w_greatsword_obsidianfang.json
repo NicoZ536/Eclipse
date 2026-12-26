@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "w_greatsword_obsidianfang",
+  "facing": "+x",
+  "piece": [1,4],
+  "rotate": [0,0,180],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#f73406","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bc3719","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bb5b40","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9d462f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#853827","within":0.09,"tone":"trim","tones":1},
+    {"color":"#572b26","within":0.09,"tone":"trim","tones":1},
+    {"color":"#625c66","within":0.09,"tone":"dark","tones":1},
+    {"color":"#413f4e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#26222e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#b7b6c3","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9393a4","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7e7f8f","within":0.09,"tone":"steel","tones":1}
+  ]
+}

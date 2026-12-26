@@ -2,7 +2,7 @@
 import { squeezed, standing, type ItemLook, type P2, type Solid, type Tone, type V3 } from '../../data/items/looks/solids';
 
 /** `halves`: die beiden Seiten eines Körpers, davon liegt eine im Schatten */
-export interface Shape { pts: P2[]; m: Tone; z: number; hole?: P2[]; halves?: [P2[], P2[]] }
+export interface Shape { pts: P2[]; m: Tone; /** eigene Farbe statt der des Stoffs */ c?: string; z: number; hole?: P2[]; halves?: [P2[], P2[]] }
 type Move = (p: V3) => V3;
 const turned = (r: V3 | undefined): Move => { if (!r) return (p) => p; const [sx, cx, sy, cy, sz, cz] = [Math.sin(r[0]), Math.cos(r[0]), Math.sin(r[1]), Math.cos(r[1]), Math.sin(r[2]), Math.cos(r[2])]; return ([x, y, z]) => { const a = x * cz - y * sz, b = x * sz + y * cz, c = b * cx - z * sx, d = b * sx + z * cx; return [a * cy + d * sy, c, d * cy - a * sy]; }; };
 /** Umriss eines Schlauchs in der Bildebene; zeigt die Achse zum Betrachter, bleibt ein Kreis. */
