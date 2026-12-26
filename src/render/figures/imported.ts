@@ -11,6 +11,8 @@ import { gearFiles } from './gear/wear';
 import type { FigureModel } from './model';
 import { HERO_MODELS } from './models';
 
+/** So viele Dreiecke hat eine Figur mit Ausrüstung in der Spielansicht höchstens */
+const MOST = 14_000, COARSER = [1, 1.18, 1.4, 1.7];
 const bodyName = (id: string, look: FigureLook): string => importedName('figures', ...(id in HERO_MODELS ? heroTiers(id, look.armorTier) : [id]));
 /** alle Dateien, die eine Figur in diesem Aussehen braucht */
 export const filesOfFigure = (id: string, look: FigureLook): string[] => {
@@ -50,7 +52,10 @@ export function* buildImported(file: ImportedModel, build: () => FigureModel, de
     if (detail === 1) { m.geometry = solid; for (const g of [body.mid, body.far]) g.dispose(); return m; }
     if (m.ghost) { m.geometry = solid; return m; }
     const hull = m.height / 24, thin = function* (o: Omit<ThinOpts, 'hull'>, hullCell: number) { return gear.index!.count ? yield* thinSteps(gear, { ...o, hull: hullCell }) : gear; };
-    m.geometry = make.joinMeshes(body.mid, yield* thin(near, hull)); yield;
+    // Schwere Trachten: lieber gröber gerastert als über dem Deckel
+    let worn = gear;
+    for (const k of COARSER) { worn = yield* thin({ ...near, body: near.body * k }, hull); if (((body.mid.userData.body as number) + (worn.userData.body as number)) / 3 <= MOST) break; }
+    m.geometry = make.joinMeshes(body.mid, worn); yield;
     m.far = make.joinMeshes(body.far, yield* thin(far, hull * 1.6));
     m.solid = solid; solid.userData.unseen = true;
     m.limits = limitsFor(near.body * (detail > 0.85 ? 0.75 : 1), far.body);

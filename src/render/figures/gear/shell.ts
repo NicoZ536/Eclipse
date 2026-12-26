@@ -18,40 +18,45 @@ export interface ShellSpec {
 export interface Spot { /** Halbmesser, bei Kuppeln im Maß von `axes` */ r: number; /** … über die weitere Umgebung gemittelt: für das, was weit absteht */ soft: number }
 
 const AROUND = 48, STEP = 0.015, ARCS = 18, GRAIN = 0.012, TAU = Math.PI * 2;
+/** Knochen je Zelle */
+const HELD = 5;
 const wrap = (i: number) => ((i % AROUND) + AROUND) % AROUND;
 
 export class Shell {
-  readonly o: V3; readonly bones: readonly string[];
+  readonly o: V3; readonly bones: readonly string[]; /** Nummern der Knochen, die zählen; nur ihnen folgt, was hier anliegt */ readonly own: ReadonlySet<number>;
   /** Halbachsen des Glieds: bei Kuppeln gemessen, sonst 1 */ axes: V3 = [1, 1, 1];
   private readonly sin: number; private readonly cos: number; private readonly rows: number;
-  /** unverändert gemessen (0 = nichts getroffen), anliegende Hülle und weiche Hülle */ private raw: Float32Array; private near: Float32Array; private soft: Float32Array; private weight: Float32Array;
+  /** unverändert gemessen (0 = nichts getroffen), anliegende Hülle und weiche Hülle */ private raw: Float32Array; private near: Float32Array; private soft: Float32Array; private weight: Float32Array; private readonly bone: Uint8Array; private readonly share: Float32Array; private readonly sum: Float32Array;
 
   constructor(private readonly d: MeshData, private readonly spec: ShellSpec, /** 1 links wie beschrieben, −1 gespiegelt */ readonly side: 1 | -1) {
     const bones = (this.bones = d.bones ?? []), at = bones.indexOf(this.name(spec.bone)) * 3, off = spec.off ?? [0, 0, 0], rest = d.rest ?? [];
     if (at < 0) throw new Error('Modelldatei: Knochen fehlt: ' + spec.bone);
+    this.own = new Set(spec.from.map((b) => bones.indexOf(this.name(b))));
     this.o = [rest[at]! * side + off[0], rest[at + 1]! + off[1], rest[at + 2]! + off[2]];
     this.sin = Math.sin(spec.tilt ?? 0); this.cos = Math.cos(spec.tilt ?? 0);
     this.rows = Math.ceil((spec.down + (spec.dome ? 0 : spec.up)) / STEP) + 1 + (spec.dome ? ARCS : 0);
-    const n = this.rows * AROUND; this.raw = this.near = this.soft = new Float32Array(n); this.weight = new Float32Array(n * bones.length);
+    const n = this.rows * AROUND; this.raw = this.near = this.soft = new Float32Array(n); this.weight = new Float32Array(n * bones.length); this.bone = new Uint8Array(n * HELD); this.share = new Float32Array(n * HELD); this.sum = new Float32Array(bones.length);
   }
   /** Vermisst das Glied in kleinen Schritten; danach gelten die Abfragen. */
   *measure(): Steps {
     const { spec, raw } = this, list: number[] = []; yield* this.gather(list);
     if (spec.dome) this.axes = this.halves(list);
-    yield* this.pick(list); this.fill(); yield;
+    yield* this.pick(list); this.fill(); this.pack(); yield;
     const wide = this.grow(raw); let g = spec.calm === -1 ? raw : wide; for (let k = 0; k < (spec.calm ?? 0); k++) g = this.blur(this.blur(this.grow(g)));
     this.near = this.blur(g); for (let i = 0; i < raw.length; i++) this.near[i] = Math.max(this.near[i]!, raw[i]!);
     let soft = wide; for (let k = 0; k < 20; k++) { if (k % 5 === 4) yield; soft = this.blur(soft); } this.soft = soft;
   }
-  private name(b: string) { return this.side < 0 ? b.replace(/L$/, 'R') : b; }
+  private name(b: string) { return this.side < 0 ? b.replace(/[LR]$/, (c) => (c === 'L' ? 'R' : 'L')) : b; }
 
   /** Rahmen des Glieds ↔ Ruhelage der Datei */
   toLocal(x: number, y: number, z: number): V3 { const a = x * this.side - this.o[0], b = y - this.o[1]; return [a * this.cos + b * this.sin, b * this.cos - a * this.sin, z - this.o[2]]; }
+  /** Richtung aus dem Rahmen in die Ruhelage, Länge 1 */
+  turn(x: number, y: number, z: number): V3 { const l = hypot3(x, y, z) || 1; return [((x * this.cos - y * this.sin) * this.side) / l, (x * this.sin + y * this.cos) / l, z / l]; }
   toRest([x, y, z]: V3): V3 { return [(x * this.cos - y * this.sin + this.o[0]) * this.side, x * this.sin + y * this.cos + this.o[1], z + this.o[2]]; }
 
   /** Dreiecke des Glieds aus dem nahen Netz und dem der Spielansicht, dicht mit Punkten belegt: x, y, z, Ecken und Anteile */
   private *gather(out: number[]): Steps {
-    const { d, spec } = this, P = d.position, own = new Set(spec.from.map((b) => this.bones.indexOf(this.name(b))));
+    const { d, spec, own } = this, P = d.position;
     const share = new Float32Array(d.n), L = new Float64Array(d.n * 3);
     for (let v = 0; v < d.n; v++) { for (let k = 0; k < 4; k++) if (own.has(d.skinIndex[v * 4 + k]!)) share[v]! += d.skinWeight[v * 4 + k]!; const p = this.toLocal(P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!); L[v * 3] = p[0]; L[v * 3 + 1] = p[1]; L[v * 3 + 2] = p[2]; if (v % 2000 === 1999) yield; }
     const top = spec.up + STEP, low = -spec.down - STEP, mid = -this.o[0]; let work = 0;
@@ -79,9 +84,9 @@ export class Shell {
     return [base + ((spec.dome ? 0 : spec.up) - y) / STEP, a, flat];
   }
   private *pick(list: number[]): Steps {
-    const { raw, weight, d } = this, nb = this.bones.length, best = new Int32Array(raw.length).fill(-1);
+    const { raw, weight, d, own } = this, nb = this.bones.length, best = new Int32Array(raw.length).fill(-1);
     for (let i = 0; i < list.length; i += 8) { if (i % 32000 === 31992) yield; const [row, a, r] = this.cell(list[i]!, list[i + 1]!, list[i + 2]!), j = Math.round(row); if (j < 0 || j >= this.rows) continue; const c = j * AROUND + wrap(Math.round(a)); if (r > raw[c]!) { raw[c] = r; best[c] = i; } }
-    for (let c = 0; c < raw.length; c++) { const i = best[c]!; if (i < 0) continue; const u = list[i + 6]!, v = list[i + 7]!; for (const [e, s] of [[3, u], [4, v], [5, 1 - u - v]] as const) for (let k = 0; k < 4; k++) weight[c * nb + d.skinIndex[list[i + e]! * 4 + k]!]! += d.skinWeight[list[i + e]! * 4 + k]! * s; }
+    for (let c = 0; c < raw.length; c++) { const i = best[c]!; if (i < 0) continue; const u = list[i + 6]!, v = list[i + 7]!; for (const [e, s] of [[3, u], [4, v], [5, 1 - u - v]] as const) for (let k = 0; k < 4; k++) { const b = d.skinIndex[list[i + e]! * 4 + k]!; if (own.has(b)) weight[c * nb + b]! += d.skinWeight[list[i + e]! * 4 + k]! * s; } }
   }
   /** Lücken schließen: erst in der Zeile zwischen den Nachbarn, dann von der nächsten Zeile her */
   private fill() {
@@ -92,6 +97,12 @@ export class Shell {
     }
     if (!full.length) { raw.fill(this.spec.bare ?? 0.05); for (let c = 0; c < raw.length; c++) weight[c * nb + this.bones.indexOf(this.name(this.spec.bone))] = 1; return; }
     for (let j = 0; j < rows; j++) if (!full.includes(j)) { const f = full.reduce((m, q) => (Math.abs(q - j) < Math.abs(m - j) ? q : m)); for (let i = 0; i < AROUND; i++) { raw[j * AROUND + i] = raw[f * AROUND + i]!; copy(f * AROUND + i, j * AROUND + i); } }
+  }
+  /** je Zelle nur die stärksten Knochen behalten */
+  private pack() {
+    const nb = this.bones.length, { weight, bone, share } = this;
+    for (let c = 0; c < this.raw.length; c++) for (let n = 0; n < HELD; n++) { let top = c * nb; for (let e = top; e < (c + 1) * nb; e++) if (weight[e]! > weight[top]!) top = e; if (!weight[top]) break; bone[c * HELD + n] = top - c * nb; share[c * HELD + n] = weight[top]!; weight[top] = 0; }
+    this.weight = new Float32Array(0);
   }
   /** größter Wert der acht Nachbarn: Zwischen zwei Punkten eines Stücks schaut so nichts hervor */
   private grow(g: Float32Array): Float32Array {
@@ -110,14 +121,18 @@ export class Shell {
   }
   /** Oberfläche in Richtung einer Stelle des Rahmens */
   spot(x: number, y: number, z: number): Spot { let r = 0, soft = 0; for (const [c, k] of this.corners(x, y, z)) { r += this.near[c]! * k; soft += this.soft[c]! * k; } return { r, soft }; }
-  /** gemessener Halbmesser ohne Zugabe (Prüfung) */
+  /** gemessene Entfernung von der Achse (m) in Richtung (x, z) auf dieser Höhe, bei Kuppeln vom Ursprung aus */
+  reach(x: number, y: number, z: number): number { const up = this.spec.dome && y > 0 ? y : 0, [ax, ay, az] = this.axes; return (this.exact(x, y, z) / (hypot3(x / ax, up / ay, z / az) || 1)) * hypot3(x, up, z); }
+  /** gemessener Halbmesser ohne Zugabe, im Maß von `axes` */
   exact(x: number, y: number, z: number): number { let r = 0; for (const [c, k] of this.corners(x, y, z)) r += this.raw[c]! * k; return r; }
-  private sum?: Float32Array;
-  /** Woran die Oberfläche dort hängt: höchstens vier Knochen und ihre Anteile, Summe 1 */
-  hold(x: number, y: number, z: number): [bone: string, share: number][] {
-    const nb = this.bones.length, sum = (this.sum ??= new Float32Array(nb)).fill(0); for (const [c, k] of this.corners(x, y, z)) for (let b = 0; b < nb; b++) sum[b]! += this.weight[c * nb + b]! * k;
-    const top = [...sum].map((v, b): [number, number] => [b, v]).filter(([, v]) => v > 0.02).sort((p, q) => q[1] - p[1]).slice(0, 4), all = top.reduce((s, [, v]) => s + v, 0);
-    return top.map(([b, v]) => [this.bones[b]!, v / all]);
+  /** Woran die Oberfläche dort hängt: abwechselnd Nummer des Knochens in der Datei und Anteil, höchstens vier, Summe 1; `only` (links benannt) lässt andere weg */
+  hold(x: number, y: number, z: number, only?: readonly string[]): number[] {
+    const nb = this.bones.length, sum = this.sum.fill(0), { bone, share } = this; for (const [c, k] of this.corners(x, y, z)) if (k > 0) for (let e = c * HELD, end = e + HELD; e < end && share[e]!; e++) sum[bone[e]!]! += share[e]! * k;
+    if (only) for (let b = 0; b < nb; b++) if (sum[b] && !only.includes(this.name(this.bones[b]!))) sum[b] = 0;
+    const out: number[] = []; let all = 0;
+    for (let n = 0; n < 4; n++) { let top = -1; for (let b = 0; b < nb; b++) if (sum[b]! > 0.02 && (top < 0 || sum[b]! > sum[top]!)) top = b; if (top < 0) break; out.push(top, sum[top]!); all += sum[top]!; sum[top] = 0; }
+    if (!all) return [this.bones.indexOf(this.name(this.spec.bone)), 1];
+    for (let e = 1; e < out.length; e += 2) out[e]! /= all; return out;
   }
 }
 const known = new WeakMap<MeshData, Map<string, Shell>>();

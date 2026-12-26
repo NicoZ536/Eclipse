@@ -31,12 +31,12 @@ export const BUILDS: Record<'guardian' | 'shade' | 'arcanist' | 'soulcaller', Bu
   guardian: { skull: { y: 0.12, z: -0.02 }, crest: 1.2, shoulder: 1.2, chest: 1.3, back: 1.1, chestY: 0.1, apron: 0.13, cloak: 0.08 },
   shade: { skull: { y: 0.03, z: -0.01, tilt: 0.28 }, crest: 1.2, shoulder: 1.06, chest: 1.05, back: 0.95, chestY: 0.04, cloak: 0.02 },
   arcanist: { skull: { y: 0.09, z: 0 }, crest: 1.05, shoulder: 1.05, chest: 0.9, back: 0.9, chestY: 0.08, skirt: { hem: 0.07, leg: 0.055 }, cloak: 0.08 },
-  soulcaller: { skull: { y: 0.15, z: -0.03 }, crest: 1.3, shoulder: 1.08, chest: 1, back: 0.85, chestY: 0.02, skirt: { hem: 0.27, leg: 0.085 }, apron: 0.1, cloak: 0 },
+  soulcaller: { skull: { y: 0.15, z: -0.03 }, crest: 1.3, shoulder: 1.08, chest: 1, back: 0.85, chestY: 0.02, skirt: { hem: 0.27, leg: 0.085 }, apron: 0.1, behind: 0.15, cloak: 0 },
 };
 /** Sitz am Körper aus der Datei; null am Bauplankörper, dann gelten dessen feste Ansätze */
 export function fitting(s: Sculpt, build: Build): BodyFit | null { return s.worn && new BodyFit(s.worn, s.rig, build); }
 /** Zeichnet ein Stück und legt es an */
-function fit(s: Sculpt, g: Fitted, items: readonly Solid[], b: BodyFit, at: Limb, side: 1 | -1, seat: () => Seat, wrap = true) { s.keep(() => s.mold(() => draw(s, 'hips', g, items), (points) => seat()(points), wrap ? (s.close ? 0.004 : 0.007) : 0, () => b.ready(at, side))); }
+function fit(s: Sculpt, g: Fitted, items: readonly Solid[], b: BodyFit, at: Limb, side: 1 | -1, seat: () => Seat, wrap = true) { s.keep(() => s.mold(() => draw(s, 'hips', g, items), (points) => seat()(points), wrap ? (s.close ? 0.005 : 0.008) : 0, () => b.ready(at, side))); }
 
 const SHOULDER: Skin = () => ['armL', 0.32, 'shL', 0.68];
 /** Helmzier; die Grundform der Klasse (Helm, Kapuze, Haar) zeichnet das Modell selbst */
