@@ -10,7 +10,7 @@ export const IMPORTED: ImportedTable = {
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
   items: { w_greatsword_judge: 'w_greatsword_judge' },
   /** Art der Requisite; genauer geht `art/variante`, `gebiet/art` und `gebiet/art/variante` */
-  props: {},
+  props: { well: 'well' },
 };
 
 /** Entwicklerseiten dürfen einzelne Einträge ergänzen oder mit '' abschalten (tools/modelle/vergleich.mjs). In der gebauten Seite gibt es das nicht. */
