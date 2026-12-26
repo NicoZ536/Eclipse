@@ -1,15 +1,14 @@
-/** Gemeinsame Bausteine der Gebäudefenster: Rahmen mit Hüter und Ausbau, Kosten, Vorräte, Liste mit Einzelheiten. */
+/** Gemeinsame Bausteine der Gebäudefenster: Vorräte, Preise, die Handlungsleiste und der Ausbau. */
 import { RESOURCE_IDS, RESOURCE_NAME, type BuildingId, type ResourceId } from '../../../contracts/ids';
 import type { ProfileSave } from '../../../contracts/meta';
-import { buildingInfo, canAfford, costText, exchangeable, missing, upgradeBuilding, type Cost } from '../../../meta/actions';
-import type { Ui, View } from '../../core/ctx';
-import { h, redraw, type Child } from '../../core/dom';
+import { buildingInfo, canAfford, costText, exchangeable, resourceText, upgradeBuilding, type Cost } from '../../../meta/actions';
+import type { Ui } from '../../core/ctx';
+import { h, type Child } from '../../core/dom';
 import { nbsp, num, short } from '../../core/format';
 import { attachTip } from '../../core/tip';
-import { btn, frame, tabs } from '../../core/widgets';
+import { btn } from '../../core/widgets';
 import { icon } from '../../icons/icon';
-import { cameo, KEEPER, welcome } from './keepers';
-import { fitStep } from './goods';
+import { lackHint, lackText } from './lack';
 
 // ---------------------------------------------------------------- Vorräte und Kosten
 /** Vorräte, die der Spieler kennt: Grundstoffe, bereiste Regionen oder ein Bestand. */
@@ -20,64 +19,33 @@ export function purse(ui: Ui, only?: ResourceId[]): HTMLElement {
   const p = ui.app.profile, list = only ?? ((ui.phone ? ['gold', 'essence'] : ['gold', 'essence', 'shards']) as ResourceId[]);
   const el = h('button.bl-purse', { type: 'button', 'aria-label': `Vorräte: ${costText(p.resources)}` }, list.map((r) => h('span', { class: 'res-' + r }, icon(r), short(p.resources[r])))); attachTip(ui, el, () => stockList(p)); return el;
 }
-/** Kosten mit Bestand; Fehlendes in Rot. */
+/** Preis in Worten: Zeichen, Menge, Name. Was nicht reicht, steht in Rot; wie viel fehlt und woher es kommt, sagt `lackText`. */
 export function costLine(ui: Ui, cost: Cost | null): HTMLElement | null {
   if (!cost) return null; const p = ui.app.profile, ids = RESOURCE_IDS.filter((r) => cost[r]); if (!ids.length) return h('ul.bl-cost', h('li.free', 'Kostenlos'));
-  const el = h('ul.bl-cost', { 'aria-label': 'Kosten: ' + costText(cost) }, ids.map((r) => h('li', { class: `res-${r}${p.resources[r] < cost[r]! ? ' lack' : ''}` }, icon(r), h('b', num(cost[r]!)), h('small', `/ ${short(p.resources[r])}`))));
-  attachTip(ui, el, () => h('div.bl-costtip', h('small.dim', 'Benötigt, dahinter dein Vorrat'), h('ul.bl-stock', ids.map((r) => h('li', { class: `res-${r}` }, icon(r), h('span', RESOURCE_NAME[r]), h('b', `${num(cost[r]!)} / ${num(p.resources[r])}`)))))); return el;
+  return h('ul.bl-cost', { 'aria-label': 'Kosten: ' + costText(cost) }, ids.map((r) => { const [n, ...name] = resourceText(r, cost[r]!).split(' '); return h('li', { class: `res-${r}${p.resources[r] < cost[r]! ? ' lack' : ''}` }, icon(r), h('b', n), h('span', name.join(' '))); }));
 }
 /** Ertrag als Liste */
 export const yields = (c: Cost): Child => h('ul.bl-yield', RESOURCE_IDS.filter((r) => c[r]).map((r) => h('li', { class: 'res-' + r }, icon(r), h('b', `+${num(c[r]!)}`), h('span', RESOURCE_NAME[r]))));
-/** Hinweis, was zum Bezahlen fehlt */
-export const lackText = (p: ProfileSave, cost: Cost | null): string | null => (cost && !canAfford(p, cost) ? `Es fehlt: ${costText(missing(p, cost))}` : null);
-
 // ---------------------------------------------------------------- Handlungsleiste
-export interface ActOpts { label: string; run(): void; cost?: Cost | null; /** Sperrgrund außer Kosten */ block?: string | null; icon?: string; fk?: string; danger?: boolean; note?: Child; /** bereits erledigt: Knopf ruht, Hinweis bleibt freundlich */ settled?: boolean }
-/** Fußzeile einer Einzelansicht: Kosten, Sperrgrund und Hauptknopf. */
+export interface ActOpts { label: string; run(): void; cost?: Cost | null; /** Sperrgrund außer Kosten */ block?: string | null; /** Ausweg aus der Sperre: ersetzt den ruhenden Knopf */ way?: { label: string; run(): void } | null; icon?: string; fk?: string; danger?: boolean; note?: Child; /** bereits erledigt: Knopf ruht, Hinweis bleibt freundlich */ settled?: boolean }
+/** Fehlt nur eine Ausbaustufe, führt der Knopf dorthin */
+export const toWorks = (ui: Ui, why: string | null, view: () => { show(tab: string): void }): ActOpts['way'] => (why && /ab \S+ Stufe \d/.test(why) ? { label: 'Zum Ausbau', run: () => { ui.audio.ui('ui_tab'); view().show('works'); } } : null);
+/** Fußzeile jeder Einzelansicht, überall gleich: links der Preis, rechts die eine Haupthandlung. Geht sie nicht, steht darüber, was fehlt und woher es kommt. */
 export function actBar(ui: Ui, o: ActOpts): HTMLElement {
-  const lack = lackText(ui.app.profile, o.cost ?? null), why = o.block ?? lack;
-  return h('footer.bl-act', h('div.bl-act-info', o.cost && !o.block ? costLine(ui, o.cost) : null, why ? h('p.bl-why', icon(o.block ? 'lock' : 'warn'), nbsp(why)) : o.note ? h('p.bl-note', o.note) : null), btn(ui, o.label, o.run, { tone: o.danger ? 'danger' : 'primary', icon: o.icon, disabled: !!why || o.settled, fk: o.fk ?? 'act', sound: false }));
+  const lack = o.block ? null : lackText(ui.app.profile, o.cost ?? null), why = o.block ?? lack, way = o.block ? o.way : null;
+  return h('footer.bl-act', why ? h('p.bl-why', icon(o.block ? 'lock' : 'warn'), nbsp(why)) : null, h('div.bl-act-info', o.cost && !o.block ? costLine(ui, o.cost) : null, !why && o.note ? h('p.bl-note', o.note) : null),
+    way ? btn(ui, way.label, way.run, { icon: 'hammerup', fk: 'way', sound: false }) : btn(ui, o.label, o.run, { tone: o.danger ? 'danger' : 'primary', icon: o.icon, disabled: !!why || o.settled, fk: o.fk ?? 'act', sound: false }));
 }
-/** Leere Einzelansicht mit der Stimme des Hüters */
-export const hush = (id: BuildingId, text: string, sub?: string) => h('div.bl-hush', h('span.bl-cameo', { html: cameo(id) }), h('p', `„${text}“`), sub ? h('small', sub) : null);
 export const pips = (n: number, max: number, cls = '') => h('span.bl-pips', { class: cls, 'aria-label': `${n} von ${max}` }, Array.from({ length: max }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
 
-// ---------------------------------------------------------------- Fenster
-export interface BuildingTab { id: string; label: string; /** Kurzform für das Telefon */ short?: string; icon: string; badge?(): number; draw(): Child }
-export interface BuildingView extends View { redraw(): void; show(tab: string): void; readonly tab: string }
-/** Ausbau: Stufe, jetzige und nächste Wirkung, Kosten. */
+// ---------------------------------------------------------------- Ausbau
+/** Lässt sich das Gebäude gerade ausbauen? */
+export const canBuild = (p: ProfileSave, id: BuildingId): boolean => { const c = buildingInfo(p, id).cost; return !!c && canAfford(p, c); };
+/** Ausbau: jetzige und nächste Wirkung untereinander, jeder Baustoff mit Vorrat, unten die Handlung. */
 export function works(ui: Ui, id: BuildingId): Child {
-  const b = buildingInfo(ui.app.profile, id), cost = b.cost, lack = lackText(ui.app.profile, cost);
-  return h('div.bl-works', h('div.bl-level', pips(b.level, b.max, 'big'), h('span', b.level ? `Stufe ${b.level} von ${b.max}` : 'Noch verfallen')),
-    h('dl.bl-steps.scroll', { 'data-keep': 'steps' }, h('dt', 'Jetzt'), h('dd', b.current), b.next ? [h('dt.next', `Stufe ${b.level + 1}`), h('dd.next', b.next)] : [h('dt.next', 'Fertig'), h('dd.next', 'Dieses Gebäude ist voll ausgebaut.')]),
-    b.next ? h('div.bl-build', costLine(ui, cost), btn(ui, 'Ausbauen', () => ui.act(upgradeBuilding(id), undefined, 'build_up'), { icon: 'hammerup', tone: ui.phone && !lack ? 'primary' : undefined, disabled: !!lack, fk: 'build', sound: false })) : null);
-}
-/**
- * Baut ein Gebäudefenster. Am Rechner steht der Hüter mit Ausbau als Spalte daneben,
- * auf dem Telefon wird daraus ein eigener Reiter. `keeper: 'none'` überlässt die Platzierung der Ansicht.
- */
-export function buildingView(ui: Ui, id: BuildingId, list: BuildingTab[], o: { start?: string; keeper?: 'side' | 'none'; cls?: string } = {}): BuildingView {
-  const k = KEEPER[id], said = welcome(ui, id); let tab = list.some((t) => t.id === o.start) || o.start === 'works' ? o.start! : list[0]!.id;
-  const head = h('div.bl-tabs'), tools = h('div.bl-tools'), side = h('aside.bl-keeper'), main = h('div.bl-main');
-  const el = frame(ui, { title: buildingInfo(ui.app.profile, id).name, icon: id, cls: `building b-${id} ${o.cls ?? ''}`, tabs: head, tools }, [side, main]);
-  const portrait = () => h('div.bl-who', h('span.bl-cameo', { html: cameo(id) }), h('div', h('h3', k.name), h('small', k.role), h('p', `„${said}“`)));
-  const ready = () => { const c = buildingInfo(ui.app.profile, id).cost; return c && canAfford(ui.app.profile, c) ? 1 : 0; };
-  const draw = () => {
-    const mobile = ui.phone, all = mobile ? [...list, { id: 'works', label: 'Ausbau', icon: 'hammerup', badge: undefined, short: undefined, draw: () => h('div.bl-worktab.scroll', { 'data-keep': 'works' }, portrait(), works(ui, id), stockList(ui.app.profile)) }] : list;
-    const cur = all.find((t) => t.id === tab) ?? all[0]!; tab = cur.id; side.hidden = mobile || o.keeper === 'none'; el.classList.toggle('solo', all.length < 2);
-    redraw(head, [all.length > 1 ? tabs(ui, all.map((t) => ({ id: t.id, label: mobile && t.short ? t.short : t.label, icon: t.icon, badge: t.badge?.() })), tab, show) : null]);
-    if (mobile) head.querySelector('[data-fk="tab-works"]')?.classList.toggle('ready', !!ready());
-    redraw(tools, [purse(ui)]); if (!side.hidden) redraw(side, [portrait(), works(ui, id)]); redraw(main, [cur.draw()]); fit();
-  };
-  /** Alle Reiter müssen ohne Wischen zu sehen sein: Bei Platzmangel weichen erst die Zeichen, dann Titel, Vorrat und Beschriftungen (`bl-fit1`–`4`). Gemessen statt aus der Fensterbreite geraten, denn Kerbe und Anzeigegröße zählen mit. */
-  const fit = () => {
-    const nav = head.querySelector<HTMLElement>('.tabs'), set = (n: number) => { for (let i = 1; i <= 4; i++) el.classList.toggle('bl-fit' + i, i <= n); }; if (!nav || !nav.isConnected || (ui.phone && ui.portrait)) return set(0); // hochkant liegen die Reiter als Leiste unten und teilen sich die Breite
-    fitStep(4, (n) => { set(n); return nav.scrollWidth <= nav.clientWidth + 1; }); const on = nav.querySelector<HTMLElement>('[aria-selected="true"]'); if (on && nav.scrollWidth > nav.clientWidth + 1) on.scrollIntoView({ block: 'nearest', inline: 'center' });
-  };
-  const watch = new ResizeObserver(fit); watch.observe(el);
-  /** Vorausgewähltes sichtbar machen */
-  const reveal = () => main.querySelector('.bl-list [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
-  const show = (t: string) => { tab = t; draw(); reveal(); };
-  // Der erste Aufbau folgt nach der Rückgabe, damit Reiter auf die Ansicht zugreifen können.
-  const view: BuildingView = { el, redraw: draw, update: draw, dispose: () => watch.disconnect(), show, get tab() { return tab; } }; queueMicrotask(draw); requestAnimationFrame(reveal); return view;
+  const p = ui.app.profile, b = buildingInfo(p, id), cost = b.cost, points = (t: string) => h('ul', t.replace(/\.$/, '').split(', ').map((x) => h('li', nbsp(x[0]!.toUpperCase() + x.slice(1)))));
+  return [h('div.bl-works.scroll', { 'data-keep': 'works' }, h('div.bl-level', pips(b.level, b.max, 'big'), h('span', b.level ? `Stufe ${b.level} von ${b.max}` : 'Noch nicht ausgebaut')),
+    h('div.bl-steps', { class: b.next ? '' : 'single' }, h('div', h('h4', 'Jetzt'), points(b.current)), b.next ? h('div.then', h('h4', `Danach, mit Stufe ${b.level + 1}`), points(b.next)) : null),
+    cost ? h('div.bl-need', h('h4', 'Das brauchst du'), h('ul', RESOURCE_IDS.filter((r) => cost[r]).map((r) => { const ok = p.resources[r] >= cost[r]!; return h('li', { class: `res-${r}${ok ? ' ok' : ' lack'}` }, icon(r), h('span', RESOURCE_NAME[r]), h('b', `${num(Math.min(p.resources[r], cost[r]!))} von ${num(cost[r]!)}`), ok ? icon('check') : h('i')); }))) : null),
+    cost ? actBar(ui, { label: 'Ausbauen', icon: 'hammerup', fk: 'build', block: lackHint(p, cost), note: 'Du hast alles, was du brauchst. Der Ausbau bleibt für immer.', run: () => ui.act(upgradeBuilding(id), undefined, 'build_up') }) : h('footer.bl-act', h('p.bl-note', icon('check'), 'Dieses Gebäude ist fertig ausgebaut.'))];
 }

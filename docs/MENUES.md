@@ -25,11 +25,32 @@ Grundlage: alle Fenster in 393 × 660, 852 × 393 und 1440 × 900 mit 60 Stücke
 - **Rückmeldung:** höchstens 0,4 s, nur Bewegung und Deckkraft, dazu ein vorhandener Klang. „Weniger Bewegung“ schaltet sie ab. Nichts läuft dauernd.
 - **Schutz:** Gesperrtes ist nie wählbar. Ab Selten, bei Stärkerem und bei mehreren Stücken wird gefragt, und die Frage nennt Ertrag und Wertvolles beim Namen.
 
+## Ein Muster für alle Häuser
+Maßstab: Wer ein Haus zum ersten Mal betritt, sieht in wenigen Sekunden, was er hier tun kann, was es bringt, was es kostet und was sich gerade lohnt. Bestandsaufnahme und Messwerte: [befunde/menues-intuitiv.md](befunde/menues-intuitiv.md), nachmessen mit `node e2e/einfach.mjs`.
+
+1. **Startseite statt Reiter** (`stations/stage.ts`, Reihenfolge und Empfehlung in `stations/home.ts`). Oben ein Satz in Alltagssprache (`purpose`), darunter große Karten: Tätigkeit, was sie bringt, was gerade ansteht. Nachschlagen (`minor`) liegt als kleine Karte darunter. Jede Karte behält ihren Platz.
+2. **Höchstens eine Empfehlung.** Golden umrandet und mit „Lohnt sich gerade“: ein bezahlbarer Ausbau, sonst die erste Karte, an der etwas bezahlbar oder besser ist (`good`). Die Karte nennt Sache und Preis, und wer ihr folgt, findet das Naheliegende schon gewählt (`take` oder `first`).
+3. **Eine Haupthandlung je Ansicht**, immer unten rechts im Blatt, mit Verb, der Preis links daneben in Worten (`actBar`).
+4. **Vorher → nachher** steht vor der Handlung, das Wichtigste als Satz („Du machst damit 1 % mehr Schaden“). Der Rest liegt unter „Mehr dazu“.
+5. **Geht etwas nicht, steht über dem Knopf, was fehlt und woher es kommt** (`buildings/lack.ts`): „Dir fehlen noch 2 Gezeitenperlen. Gezeitenperlen gibt es im Versunkenen Heiligtum.“ Fehlt eine Ausbaustufe, führt der Knopf selbst zum Ausbau (`way`).
+6. **Gesperrtes** steht gesammelt in einer Zeile („Kommt später dazu: …“), nicht als graue Liste.
+7. **Zurück** geht immer genau einen Schritt (hochkant unten, sonst oben links, dazu Escape und B), das Kreuz verlässt das Haus.
+8. **Ausbauen** ist überall eine Karte mit derselben Ansicht: jetzt, danach, was du brauchst.
+9. **Hinweise beim ersten Besuch:** einer auf der Startseite, höchstens einer je Bereich (`hint`). Gemerkt in `settings.seenHints` als `tip_at_<haus>_<bereich>`; „Hinweise anzeigen“ schaltet sie ab.
+
+Abweichung: Das Portal öffnet weiter gleich mit der Karte. Dort ist die Karte selbst die Auswahl, und Aufbrechen ist der häufigste Handgriff im Spiel.
+
+| Einheitlich | statt |
+|---|---|
+| Verstärken (Gegenstand, Segen des Heiligtums) · Ausbauen (Haus, Boot) | Entzünden, Einbauen, Verbessern |
+| Eigenschaft ersetzen | Umschmieden |
+| Schutz | Zähigkeit |
+
 ## Eine Bildidee je Fenster
 | Fenster | Bild und Bedienung |
 |---|---|
 | **Gepäck** | Der Held zwischen seinen zehn Plätzen, darunter Fächer je Platz. Obenauf liegt „Stärker als angelegt“ mit „Alles anlegen“. Stücke fliegen an ihren Platz, Zerlegtes zerfällt. |
-| **Schmiede** | Ein Amboss vor der Esse, darauf das gewählte Stück in groß. Je Schmiedestufe glüht eine Kerbe. Beim Verstärken fällt der Hammer, das Stück blitzt auf, die Werte springen um. Umschmieden legt nur die gewählte Eigenschaft ins Feuer, Zerlegen wirft die Auswahl in den Tiegel. |
+| **Schmiede** | Ein Amboss vor der Esse, darauf das gewählte Stück in groß. Je Schmiedestufe glüht eine Kerbe. Beim Verstärken fällt der Hammer, das Stück blitzt auf, die Werte springen um. Ersetzen legt nur die gewählte Eigenschaft ins Feuer, Zerlegen wirft die Auswahl in den Tiegel. |
 | **Charakter** | Werte als vier Säulen, die mit jedem Punkt wachsen; daneben steht vorher, was der Punkt bringt. |
 | **Talente** | Drei Sternbilder in Gestalt ihres Baums (Schild, Faust, Riss). Gelernte Sterne leuchten, Linien zeigen den Weg. Das Blatt nennt jetzige und nächste Wirkung nebeneinander. |
 | **Händler** | Corvins Auslage: Tuch, Haken und Borde, jedes Angebot hängt oder liegt als Ware da, mit Preisschild. Verkauft wird, indem Stücke in die Waagschale wandern; das Gold gegenüber wächst mit. |
@@ -67,9 +88,9 @@ Jede Grundform aus `src/data/items/bases.ts` heißt `<motiv>_<güte>`, zum Beisp
 Mehr ist nicht nötig: Zellen, Blatt, Schmiede und Händler finden das Bild über die `baseId`. Fehlt es, steht dort das gestochene Zeichen des Platzes in der Farbe der Seltenheit.
 
 ## Schmiede
-- `panels/smithy.ts` baut die vier Reiter auf der Bühne der Stationen. Das Blatt ist immer offen (`fixed`), sein Kopf ist die Szene aus `panels/forge/stage.ts`.
+- `panels/smithy.ts` baut die vier Bereiche auf der Bühne der Stationen. Das Blatt ist immer offen (`fixed`), sein Kopf ist die Szene aus `panels/forge/stage.ts`.
 - `forge/scene.ts` zeichnet Esse, Amboss und Tiegel als Grafik, `forge/stage.ts` legt Stück, Kerben und Funken darüber. `strike`, `blaze` und `melt` laufen erst nach dem Neuaufbau, sonst wären sie sofort zu Ende. Mit „Weniger Bewegung“ bleiben sie aus.
-- `forge/gain.ts` sagt vorher, was danach gilt: Werte der nächsten Stufe, mögliche Ergebnisse beim Umschmieden, mögliche Formen beim Herstellen. Es nutzt dieselben Listen, aus denen gewürfelt wird (`basePool`, `affixRange`, `traitRange`); `tests/ui.forge.test.ts` hält beides zusammen.
+- `forge/gain.ts` sagt vorher, was danach gilt: Werte der nächsten Stufe, mögliche Ergebnisse beim Ersetzen, mögliche Formen beim Herstellen. Es nutzt dieselben Listen, aus denen gewürfelt wird (`basePool`, `affixRange`, `traitRange`); `tests/ui.forge.test.ts` hält beides zusammen.
 
 ## Charakter und Talente
 - **Werte** (`panels/hero/attributes.ts`, `pillars.ts`, `styles/hero.css`): Je Attribut eine Säule, gemessen an der höchsten. Der Stein ist das Eigene, der bronzene Aufsatz kommt aus der Ausrüstung. `pointGain` rechnet die Werteliste einmal mit den gewählten Punkten und nennt nur, was sich ändert.

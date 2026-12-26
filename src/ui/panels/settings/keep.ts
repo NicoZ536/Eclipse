@@ -16,7 +16,7 @@ export const KEEP = {
 } as const;
 
 // ---- einmalige Hinweise, gemerkt neben den Einführungshinweisen des Kampfes
-export type TipId = 'tip_turn' | 'tip_keep';
+export type TipId = 'tip_turn' | 'tip_keep' | /** erster Besuch einer Station oder eines ihrer Bereiche */ `tip_at_${string}`;
 export const tipSeen = (app: Pick<AppApi, 'settings'>, id: TipId) => !!app.settings.seenHints?.includes(id);
 export const markTip = (app: Pick<AppApi, 'settings' | 'updateSettings'>, id: TipId) => { if (!tipSeen(app, id)) app.updateSettings((s) => { s.seenHints = [...(s.seenHints ?? []), id]; }); };
 
