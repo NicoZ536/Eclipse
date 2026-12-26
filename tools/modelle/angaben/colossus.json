@@ -1,0 +1,17 @@
+{
+  "kind": "figure",
+  "id": "colossus",
+  "facing": "+x",
+  "height": 2.02,
+  "without": ["wpn*", "cape*"],
+  "stipple": true,
+  "shape": {"head": {"scale": 1.25, "tilt": 14}},
+  "areas": [
+    {"color": "#f7b50d", "within": 0.12, "paint": "#ffb04a", "glow": 0.9},
+    {"color": "#534b68", "within": 0.08, "paint": "#8d88a0"},
+    {"color": "#2c2838", "within": 0.07, "paint": "#5c5674"},
+    {"color": "#9d8e86", "within": 0.08, "paint": "#e6d9bf"},
+    {"color": "#746c75", "within": 0.05, "paint": "#b9ae9f"},
+    {"color": "#6b7942", "within": 0.08, "paint": "#8b9c45"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "figure",
+  "id": "lost",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "rock*"],
+  "shape": {"head": {"scale": 1.5, "tilt": 14}},
+  "areas": [
+    {"color": "#59365e", "within": 0.09, "paint": "#8c80a6", "stipple": true},
+    {"color": "#7b27a9", "within": 0.13, "paint": "#6b5c9a"},
+    {"color": "#91591a", "within": 0.09, "paint": "#b0935f"},
+    {"color": "#f9d294", "within": 0.1, "paint": "#f6ebd0"},
+    {"color": "#6d452a", "within": 0.07, "paint": "#9c7f58"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "figure",
+  "id": "shadow_hunter",
+  "facing": "+x",
+  "without": ["wpn*", "cape*", "tail*"],
+  "shape": {"head": {"scale": 1.3, "tilt": 14}},
+  "areas": [
+    {"color": "#a804da", "within": 0.09, "paint": "#c07dff", "glow": 0.9},
+    {"color": "#28084d", "within": 0.1, "paint": "#7a6ea4", "stipple": true},
+    {"color": "#b389e9", "within": 0.1, "paint": "#bdb3d2", "metal": 0.4},
+    {"color": "#6c03c3", "within": 0.1, "paint": "#a99ec6", "metal": 0.4},
+    {"color": "#f4eac4", "within": 0.1, "paint": "#f2e8d0"}
+  ]
+}

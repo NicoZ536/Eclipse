@@ -6,7 +6,9 @@ export type ImportedKind = 'figures' | 'items' | 'props';
 export type ImportedTable = Record<ImportedKind, Record<string, string>>;
 export const IMPORTED: ImportedTable = {
   /** Figuren-ID; `guardian@3` gilt ab Rüstungsstufe 3. Waffe und angelegte Ausrüstung eines Helden zeichnet weiter das Spiel. */
-  figures: { cursed_knight: 'cursed_knight', npc_frauke: 'npc_frauke' },
+  figures: {
+    colossus: 'colossus', cursed_knight: 'cursed_knight', lost: 'lost', mist_witch: 'mist_witch', npc_frauke: 'npc_frauke', ruin_archer: 'ruin_archer', shadeling: 'shadeling', shadow_hunter: 'shadow_hunter',
+  },
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
   items: { w_greatsword_judge: 'w_greatsword_judge' },
   /** Art der Requisite; genauer geht `art/variante`, `gebiet/art` und `gebiet/art/variante` */

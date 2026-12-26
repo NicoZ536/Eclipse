@@ -1,0 +1,14 @@
+{
+  "kind": "figure",
+  "id": "shadeling",
+  "facing": "+x",
+  "without": ["wpn*", "cape*"],
+  "height": 1.14,
+  "shape": {"head": {"scale": 1.35, "tilt": 32}},
+  "areas": [
+    {"color": "#30163f", "within": 0.13, "box": [[-0.26, 0.4, 0.02], [0.26, 0.68, 1]], "paint": "#c9a2ff", "glow": 0.9},
+    {"color": "#59019b", "within": 0.1, "paint": "#7563b4", "stipple": true},
+    {"color": "#3f1863", "within": 0.08, "paint": "#655596", "stipple": true},
+    {"color": "#d6c0a4", "within": 0.12, "paint": "#f4ead2"}
+  ]
+}
