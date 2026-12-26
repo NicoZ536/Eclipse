@@ -26,6 +26,7 @@ export interface Expedition {
 export type MissionMsg = Extract<RoomClientMsg, { t: 'entered' | 'cmd' | 'ping' | 'wear' | 'leave' | 'abandon' }>;
 export interface ExpeditionEvents {
   /** `door`, Mitglieder oder Wartende haben sich geändert */ changed(e: Expedition): void;
+  /** Wer wartete, kommt nicht mehr hinein und weiß es schon */ turned?(e: Expedition, accountIds: string[]): void;
   /** Zu Ende und abgerechnet, oder abgestürzt; danach gibt es sie nicht mehr */ ended(e: Expedition): void;
 }
 export interface Expeditions {

@@ -36,7 +36,7 @@ export class Notices {
   /** Wer kam, wer ging, wer fehlt: als Meldung und Klang; ein Klang je Änderung. */
   private crew() {
     const s = this.ui.app.social, events = crewEvents(this.was, s.party); absence.watch(s.party, performance.now() / 1000, s.status !== 'online'); this.was = s.party; if (!events.length) return;
-    for (const e of events) this.ui.toast(crewText(e), ARRIVES.includes(e.kind) ? 'good' : 'info'); const cue = crewCue(events); if (cue) this.ui.audio.ui(cue);
+    for (const e of events) if (e.kind !== 'entered') /* das sagt schon die Mission selbst */ this.ui.toast(crewText(e), ARRIVES.includes(e.kind) ? 'good' : 'info'); const cue = crewCue(events); if (cue) this.ui.audio.ui(cue);
   }
   /** Neue Anfrage oder neuer Freund. Was beim Verbinden schon daliegt, meldet sich nicht. */
   private friends() {

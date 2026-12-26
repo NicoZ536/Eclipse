@@ -48,7 +48,7 @@ export class Rooms {
   constructor(private backend: RoomBackend, store: SocialStore, missions: (env: ExpeditionEnv) => Expeditions, o: Partial<RoomsOptions> = {}) {
     this.o = { build: '', maxRooms: 4, perAddress: 2, page: '/', now: () => performance.now(), date: Date.now, log: (t, e) => console.error(t, e ?? ''), ...o }; this.clock = new Clock(() => this.step(), () => this.care()); const self = this, { now, log } = this.o;
     this.society = new Society({ backend, store, now, date: this.o.date, log, page: this.o.page, expeditions: () => this.expeditions, closed: (p) => this.closed(p) });
-    this.expeditions = missions({ backend, now, log, max: this.o.maxRooms, get draining() { return self.draining || self.halted; }, events: { changed: (e) => this.society.changed(e), ended: (e) => { this.society.ended(e); this.checkDrain(); } } });
+    this.expeditions = missions({ backend, now, log, max: this.o.maxRooms, get draining() { return self.draining || self.halted; }, events: { changed: (e) => this.society.changed(e), turned: (e, who) => this.society.turned(e, who), ended: (e) => { this.society.ended(e); this.checkDrain(); } } });
   }
   get stats() { return { rooms: this.expeditions.count, max: this.o.maxRooms, players: this.links.size, runs: this.expeditions.count, hubs: this.society.hubs.list.length, parties: this.society.parties.all.size, load: this.load }; }
   private get load() { return this.o.load?.() ?? this.clock.load; }

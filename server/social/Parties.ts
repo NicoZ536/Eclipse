@@ -238,6 +238,8 @@ export class Parties implements Tickets {
     for (const x of this.all) if (x.members.some((m) => m.wish && 'expedition' in m.wish && m.wish.expedition === e)) this.changed(x);
     if (host?.party?.going?.mission === e) this.post(host.party);
   }
+  /** Sie kommen nicht mehr hinein und wissen es schon: Der Wunsch erlischt still. */
+  turned(e: Expedition, who: string[]) { for (const x of this.all) for (const m of x.members) if (m.wish && 'expedition' in m.wish && m.wish.expedition === e && who.includes(m.p.id)) { m.wish = null; this.changed(x); } }
   /** Die Mission gibt es nicht mehr */
   over(e: Expedition) { this.origins.delete(e); for (const x of this.all) for (const m of x.members) if (m.wish && 'expedition' in m.wish && m.wish.expedition === e) { m.wish = null; m.p.notice('Die Mission ist zu Ende, bevor du dazukommen konntest.'); this.changed(x); } }
   /** Er hat gemeldet, wo er ist: Endete seine eigene Mission, wartet niemand mehr auf sie. */

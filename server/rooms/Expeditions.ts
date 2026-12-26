@@ -30,7 +30,7 @@ export class MissionList implements Expeditions {
   of(accountId: string): Mission | null { for (const m of this.list) if (m.seatOf(accountId)) return m; return null; }
 
   private async build<T>(who: Traveler[], work: () => Promise<T>): Promise<T | string> {
-    if (this.env.draining) return SORRY.draining; if (this.count >= this.max) return SORRY.full; const ids = who.map((t) => t.account.id), taken = who.find((t) => this.busy.has(t.account.id) || this.of(t.account.id)); if (taken) return `${taken.hero.setup.name} ist noch auf einer Mission.`;
+    if (this.env.draining) return SORRY.draining; if (this.count >= this.max) return SORRY.full; const ids = who.map((t) => t.account.id), taken = who.find((t) => this.busy.has(t.account.id) || this.of(t.account.id)); if (taken) return `${taken.account.name} ist noch auf einer Mission.`;
     this.building++; for (const id of ids) this.busy.add(id); try { return await work(); } finally { this.building--; for (const id of ids) this.busy.delete(id); }
   }
   private async world(spec: MapSpec): Promise<RoomWorld> { const { map, nav, land } = await this.env.backend.map(spec); if (nav) adoptNav(map, nav); if (land) adoptTerrain(map, land); return new RoomWorld((this.session = (this.session + 1) % 2 ** 31), spec, map, this.offset++); }
@@ -41,7 +41,7 @@ export class MissionList implements Expeditions {
   /** Aufträge, die für ihn anstehen; höhere Grade sind freie Expeditionen */ private quests = ({ hero }: Pick<Traveler, 'hero'>, region: RegionId, difficulty: DifficultyId) => tasks(hero, region, difficulty);
   open(leader: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId, quest?: string): Promise<Expedition | string> {
     const who = [leader, ...others], { base } = leader.hero; if (!base.regions.includes(region) || !base.difficulties.includes(difficulty)) return Promise.resolve('Dieses Gebiet ist für dich noch versiegelt.');
-    const full = who.find((t) => t.hero.gear.all.length - t.hero.gear.worn.length >= BAG_FULL); if (full) return Promise.resolve(`${full.hero.setup.name} muss erst Platz im Gepäck schaffen.`);
+    const full = who.find((t) => t.hero.gear.all.length - t.hero.gear.worn.length >= BAG_FULL); if (full) return Promise.resolve(`${full.account.name} muss erst Platz im Gepäck schaffen.`);
     return this.build(who, async () => {
       const day = asksDay(region, quest) ? dayOf(Date.now()) : null; if (day) difficulty = 'wanderer'; const open = this.quests(leader, region, difficulty), task = taskOf(open, quest); // es zählt das Kapitel dessen, der aufbricht
       const id = randomUUID(), seed = day ? daySeed(day) : randomInt(2 ** 31 - 1), spec: MapSpec = { regionId: region, seed, difficulty, buildings: { ...base.buildings }, ...(task ? { quest: task } : atDawn(leader.hero, region, quest) ? { early: true as const } : {}), ...(day ? { climb: { day } } : {}), ...doorFor([leader, ...others].map((t) => t.hero.setup.story ?? []), region, seed, !!task) }; let opened = false;
@@ -55,7 +55,7 @@ export class MissionList implements Expeditions {
   /** Durch den Gang: Der erste Lauf ist verbucht, dieselben Leute stehen gleich im zweiten Gebiet. Geht das nicht, zeigt jeder Browser die Auswertung. */
   private async travel({ region, from, difficulty, who }: Onward) {
     const full = who.find(({ who: { hero } }) => hero.gear.all.length - hero.gear.worn.length >= BAG_FULL)?.who, list = who.map((x) => x.who);
-    const r = full ? `${full.hero.setup.name} hat kein Gepäck mehr frei. Ihr kehrt erst einmal heim.` : await this.build(list, async () => {
+    const r = full ? `${full.account.name} hat kein Gepäck mehr frei. Ihr kehrt erst einmal heim.` : await this.build(list, async () => {
       const id = randomUUID(), spec: MapSpec = { regionId: region, seed: randomInt(2 ** 31 - 1), difficulty, buildings: { ...list[0]!.hero.base.buildings }, tunnel: { from } }; let opened = false;
       try {
         const w = await this.world(spec); if (this.env.draining) return SORRY.draining;

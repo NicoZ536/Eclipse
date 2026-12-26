@@ -28,12 +28,16 @@ export function updateDialogs(w: World) {
   const here = presentPlayers(w), many = here.length > 1; if (w.players.length > 1 && w.state.tick % 15 === 0) nameWaiting(w, here);
   for (const p of w.players) {
     const l = w.mem.dialogLines?.[p.id] as Line | undefined; if (!l) continue;
+    // Zu mehreren geht der Kampf weiter: Wer beim Reden zu Boden geht, muss sehen, was mit ihm geschieht
+    if ((p.downed || p.dead) && l.open && !l.open.must && !answered(w, p.id, l.open.spec.id)) { delete w.mem.dialogs[`${p.id}:${l.open.spec.id}`]; w.emit({ type: 'dialogClose', playerId: p.id, id: l.open.spec.id }); l.open = null; }
     const slow = many && !p.mem.absent && !p.dead; if (l.open?.must && w.state.time - l.open.since > (slow ? WAITED : PATIENCE)) {
       if (slow) w.toast(p.id, l.open.spec.kind === 'boon' ? 'Die anderen warten. Du bekommst den ersten Segen.' : 'Die anderen warten. Es geht weiter.', 'info'); w.command(p.id, { cmd: 'dialog', dialogId: l.open.spec.id, option: 'close' });
     }
     if (l.open && answered(w, p.id, l.open.spec.id)) l.open = null; if (!l.open && l.queue.length && l.queue[0]!.at <= w.state.time) send(w, p.id, l, l.queue.shift()!);
   }
 }
+/** So heißt er für die anderen: Zu mehreren kennt man sich unter dem Kontonamen, den der Server mitgibt. */
+export const calledName = (p: Actor): string => (p.mem.called as string | undefined) || p.name;
 /** Offenen Dialog erneut senden, z. B. nach einer Wiederverbindung. */
 export function resendDialog(w: World, playerId: number) { const l = w.mem.dialogLines?.[playerId] as Line | undefined; if (l?.open && !answered(w, playerId, l.open.spec.id)) w.emit({ type: 'dialog', playerId, dialog: l.open.spec }); }
 /** Liest oder wählt dieser Spieler noch? Ein Getrennter hält niemanden auf. */
@@ -44,7 +48,7 @@ export const choosing = (w: World, l: Actor[]) => l.filter((p) => busy(w, p)).ma
 export const pendingDialogs = (w: World) => presentPlayers(w).some((p) => busy(w, p));
 /** Das Portal sagt, auf wen es wartet, statt stumm zu bleiben. Ist es selbst noch gesperrt (leere Aufschrift, etwa beim Halten), redet ihm niemand hinein. */
 function nameWaiting(w: World, here: Actor[]) {
-  const l = here.filter((p) => busy(w, p)).map((p) => p.name); for (const i of w.state.interactables) {
+  const l = here.filter((p) => busy(w, p)).map(calledName); for (const i of w.state.interactables) {
     if (i.kind !== 'exit_portal' || i.state !== 0) continue; const was = i.data.waits as string | undefined;
     if (l.length && (was || i.prompt)) { i.data.waits = was ?? i.prompt; i.prompt = `Warte auf ${l.join(' und ')}`; } else if (was) { i.prompt = was; delete i.data.waits; }
   }

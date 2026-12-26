@@ -22,7 +22,11 @@ describe('Zu zweit: Wer wartet auf wen', () => {
   });
   it('das Portal nennt den, auf den es wartet, und danach wieder seinen Zweck', () => {
     const { w, p, q } = pair(), i = w.addInteractable({ kind: 'exit_portal', x: p.x + 3, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId: 0, data: {} }); run(w, 0.5); expect(i.prompt).toBe('Heimkehren');
-    showDialog(w, q.id, { id: 'x', kind: 'talk', title: 'T', text: 'T', options: [{ id: 'close', label: 'Weiter' }] } as Parameters<typeof showDialog>[2], 'boon', { list: [] }, true); run(w, 0.5); expect(i.prompt).toBe('Warte auf Mira'); q.mem.absent = true; run(w, 0.5); expect(i.prompt).toBe('Heimkehren');
+    showDialog(w, q.id, { id: 'x', kind: 'talk', title: 'T', text: 'T', options: [{ id: 'close', label: 'Weiter' }] } as Parameters<typeof showDialog>[2], 'boon', { list: [] }, true); run(w, 0.5); expect(i.prompt).toBe('Warte auf Mira'); q.mem.called = 'Nordlicht'; q.mem.absent = true; run(w, 0.5); expect(i.prompt).toBe('Heimkehren'); q.mem.absent = false; run(w, 0.5); expect(i.prompt, 'derselbe Name wie in der Gruppe').toBe('Warte auf Nordlicht');
+  });
+  it('wer beim Reden zu Boden geht, sieht es: Freiwilliges schließt sich, eine Segenswahl bleibt', () => {
+    const { w, q } = pair(), talk = { id: 'x', kind: 'talk', title: 'T', text: 'T', options: [{ id: 'close', label: 'Weiter' }] } as Parameters<typeof showDialog>[2]; const shut = () => w.drain().filter((e) => e.type === 'dialogClose' && e.playerId === q.id).length;
+    showDialog(w, q.id, talk, 'boon', { list: [] }); run(w, 0.2); expect(shut()).toBe(0); q.downed = true; q.bleedout = 40; run(w, 0.2); expect(shut()).toBe(1); offerBoons(w, q.id); run(w, 0.5); expect([shut(), pendingDialogs(w)]).toEqual([0, true]);
   });
 });
 

@@ -47,8 +47,8 @@ export class Mission implements Expedition {
   /** Stellt jemanden in die Welt; sein Laufeintrag muss schon offen sein. `beside`: mitten in der Mission neben dieses Mitglied */
   place(who: Traveler, entry: string, link: HostLink): Seat {
     const now = this.env.now(), { account, hero, companion, slot, tint } = who, line = who.line?.t.open ? who.line : null, was = this.crew.get(account.id), id = link.player.id;
-    const seat: Seat = { account: { id: account.id, name: account.name }, hero, companion, slot, tint, line, link, entry, open: true, lostAt: now, outAt: now, activeAt: 0, gear: new Set(hero.gear.all), from: { cleared: 0, secrets: 0, bells: 0 }, last: null };
-    this.seats.push(seat); this.crew.set(account.id, { slot, name: account.name || hero.setup.name, classId: hero.setup.classId, ...(tint ? { tint } : {}), ids: [...(was?.ids ?? []), id] }); return seat;
+    const seat: Seat = { account: { id: account.id, name: account.name || hero.setup.name }, hero, companion, slot, tint, line, link, entry, open: true, lostAt: now, outAt: now, activeAt: 0, gear: new Set(hero.gear.all), from: { cleared: 0, secrets: 0, bells: 0 }, last: null };
+    link.player.mem.called = seat.account.name; this.seats.push(seat); this.crew.set(account.id, { slot, name: account.name || hero.setup.name, classId: hero.setup.classId, ...(tint ? { tint } : {}), ids: [...(was?.ids ?? []), id] }); return seat;
   }
   /** Nach dem Aufstellen aller: Begleiter für einen Einzelnen, dann bekommt jeder seine Welt gezeigt. */
   begin() { this.balance(); for (const s of this.seats) this.show(s); this.tell(); }
@@ -74,7 +74,7 @@ export class Mission implements Expedition {
   private admit() {
     for (const g of this.guests) if (g.state === 'ready' && !g.who.line?.t.open) { this.cancel(g.entry, g.who.account.id); g.state = 'new'; } // Leitung weg: Der Eintrag wartet nicht mit
     const ready = (g: Guest) => !!g.who.line?.t.open && (g.state !== 'new' || this.env.now() >= g.after) && !this.o.elsewhere?.(g.who.account.id), /** Wer noch nicht kann, hält die anderen nicht auf */ here = this.guests.filter(ready); if (!here.length || this.settling || this.world.over) return;
-    if (joinClosed(this.world.world)) { for (const g of [...this.guests]) { g.who.line?.send({ t: 'notice', text: 'Der Boss ist gefallen. Diese Mission ist gleich zu Ende.', tone: 'info' }); this.drop(g); } return this.tell(); }
+    if (joinClosed(this.world.world)) { const late = this.guests.map((g) => g.who.account.id); for (const g of [...this.guests]) { g.who.line?.send({ t: 'notice', text: 'Der Boss ist gefallen. Diese Mission ist gleich zu Ende.', tone: 'info' }); this.drop(g); } this.env.events.turned?.(this, late); return this.tell(); }
     if (!this.quiet) return; for (const g of here) if (g.state === 'new') this.entryOf(g); if (here.some((g) => g.state !== 'ready')) return;
     this.guests = this.guests.filter((g) => !here.includes(g)); this.enter(here.map((g) => ({ who: g.who, beside: g.beside, entry: g.entry })));
   }
@@ -86,7 +86,7 @@ export class Mission implements Expedition {
     const now = this.env.now();
     for (const { who, beside, entry } of list) {
       const again = this.guests.find((g) => g.who.account.id === who.account.id); if (again) this.drop(again); // Beim Umzug reiht ihn die Gruppe schon ein, während die Welt entsteht: Er darf nicht zweimal darin stehen.
-      const host = this.seatOf(beside), by = host?.line ? host : this.seats.find((s) => s.line) ?? host ?? this.seats[0]; const s = this.place(who, entry, this.world.add(who.hero.setup, { tint: who.tint, beside: by?.link.player.id ?? 0 })); const { run } = this.world.state; s.from = { cleared: run.cleared.length, secrets: run.secrets, ...(run.climb ? { climb: run.climb.height } : {}), bells: run.bells ?? 0 }; this.show(s); this.notice(`${who.hero.setup.name} ist jetzt dabei.`, 'good', s);
+      const host = this.seatOf(beside), by = host?.line ? host : this.seats.find((s) => s.line) ?? host ?? this.seats[0]; const s = this.place(who, entry, this.world.add(who.hero.setup, { tint: who.tint, beside: by?.link.player.id ?? 0 })); const { run } = this.world.state; s.from = { cleared: run.cleared.length, secrets: run.secrets, ...(run.climb ? { climb: run.climb.height } : {}), bells: run.bells ?? 0 }; this.show(s); this.notice(`${who.account.name || who.hero.setup.name} ist jetzt dabei.`, 'good', s);
     }
     this.activeAt = now; this.save(); this.tell();
   }
@@ -110,7 +110,7 @@ export class Mission implements Expedition {
   private remove(s: Seat, why: 'left' | 'timeout') {
     const line = s.line; void this.book(s, this.share(s, why === 'left' ? 'failed' : 'lost')).then((r) => { if (r) line?.send({ t: 'booked', receipt: r }); }); line?.send({ t: 'left', reason: why satisfies LeaveReason, message: LEFT[why] });
     this.seats = this.seats.filter((x) => x !== s); s.line = null; this.world.remove(s.link); if (!this.seats.length) return this.finish(); this.balance();
-    this.notice(`${s.hero.setup.name} ${why === 'timeout' ? 'ist nicht zurückgekehrt' : 'hat die Mission verlassen'}.`); this.tell();
+    this.notice(`${s.account.name || s.hero.setup.name} ${why === 'timeout' ? 'ist nicht zurückgekehrt' : 'hat die Mission verlassen'}.`); this.tell();
   }
 
   // ------------------------------------------------------------ Wünsche der Spieler

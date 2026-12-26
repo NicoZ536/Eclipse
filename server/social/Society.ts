@@ -80,6 +80,7 @@ export class Society implements ExpeditionEvents {
 
   // ------------------------------------------------------------ Meldungen der Mission
   changed(e: Expedition) { const in_ = new Set(e.members); for (const p of [...this.people.all.values()]) if (p.mission === e && !in_.has(p.id)) this.home(p); this.parties.arrived(e); }
+  turned(e: Expedition, who: string[]) { this.parties.turned(e, who); }
   ended(e: Expedition) { for (const p of [...this.people.all.values()]) if (p.mission === e) this.home(p); this.parties.over(e); }
   /** Nach der Mission steht jeder wieder in seiner eigenen Zuflucht; die Gruppe bleibt. */
   private home(p: Person) { const was = p.kept?.classId; p.mission = null; p.missionLine = null; p.kept = null; if (was && p.hero && p.hero.setup.classId !== was) this.parties.reclass(p); p.where = 'menu'; const l = p.later; p.later = null; const m = p.member; if (m && !p.online) m.lostAt = this.d.now(); if (l) this.place(p, l); this.touched(p); this.parties.changed(p.party); }

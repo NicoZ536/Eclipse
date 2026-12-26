@@ -13,7 +13,7 @@ import { damp, dist } from '../../../core/math';
 import { DialogHandlers } from '../../registry';
 import { raiseFallen } from '../../combat/downed';
 import { giveXp, healOrb, offerBoons, runEffect, spawnChest } from '../api';
-import { showDialog } from '../dialogs';
+import { calledName, showDialog } from '../dialogs';
 import { gatherHeroes, inRoom, setRoomGates, startFight, waveBudget, compose, type Spawn } from '../encounters';
 import { dropLink, linkAim, linkBeat, openLink, runLink, seeOff } from './links';
 import { highest, hasMark } from './perks';
@@ -145,7 +145,7 @@ function ask(w: World) {
   const options: DialogOption[] = l.map((o, k) => { const b = o.burden && burdenOf(o.burden); return { id: `way_${k}`, label: b ? `${o.route.name}, mit Last` : o.route.name, desc: `${o.route.text} Dort: ${tasksOf(o)}. Lohn: ${PRIZES[o.route.prize]}.${b ? ` Last bis zum Ende: ${b.name}. ${b.text} Dafür gibt es ${pct} % mehr Gold, Vorräte und Erfahrung.` : ''}`, tone: b ? 'bad' as const : 'neutral' as const }; });
   showDialog(w, p.id, { id: `burden_${m.rests}`, kind: 'choice', title: 'Der Weg teilt sich', text: `${c.smiths === 1 ? 'Am nächsten Amboss steht Arnulf, der zweite Schmied. ' : ''}Welche Strecke nehmt ihr? Nach der Wahl könnt ihr immer noch durch das Portal heimkehren und alles behalten.${mark ? ` Deine nächste Höhenmarke liegt bei ${mark.at} Gliedern: ${mark.name}.` : ''}`, options }, 'burden', { rest: m.rests }, true);
   // Die anderen wählen nicht, sollen aber mitreden können: Sie lesen dieselben Strecken
-  for (const o of w.players) if (o !== p) { w.toast(o.id, `${p.name} wählt die nächste Strecke.`, 'info'); for (const q of l) w.toast(o.id, `Zur Wahl: ${q.route.name}${q.burden ? ` mit der Last ${burdenOf(q.burden).name}` : ''}. Lohn: ${PRIZES[q.route.prize]}.`, 'info'); }
+  for (const o of w.players) if (o !== p) { w.toast(o.id, `${calledName(p)} wählt die nächste Strecke.`, 'info'); for (const q of l) w.toast(o.id, `Zur Wahl: ${q.route.name}${q.burden ? ` mit der Last ${burdenOf(q.burden).name}` : ''}. Lohn: ${PRIZES[q.route.prize]}.`, 'info'); }
 }
 DialogHandlers.add('burden', (w, _pid, option, data) => { const m = mem(w); if (!m?.asking || data.rest !== m.rests || !m.offers) return; const o = m.offers[Number(/^way_(\d)$/.exec(option)?.[1] ?? 0)] ?? m.offers[0]!; m.asking = false; if (o.burden) take(w, o.burden); follow(w, o); });
 /** Ab hier gilt diese Strecke */
