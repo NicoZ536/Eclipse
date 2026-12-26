@@ -1,26 +1,29 @@
-import type { GameSession, InputApi, RenderApi, UiAction } from '../contracts/app';
+import type { Aiming, GameSession, InputApi, RenderApi, UiAction } from '../contracts/app';
 import type { SettingsSave } from '../contracts/meta';
+import type { AbilityDef } from '../contracts/defs';
 import { BTN, type Actor, type PlayerInput } from '../contracts/sim';
 import { toWorld, type Deck, type Device, type MenuAction } from './deck';
 import { KeyMouse, type Capture } from './keyboard';
 import { ButtonLatch } from './latch';
-import { abilityIn, kitOf, type Kit } from './kit';
+import { ChainWatch, abilityIn, farDef, kitOf, type Kit } from './kit';
+import { handsAt, wouldHit } from '../sim/world/peace';
 import { PadReader, currentPad } from './gamepad';
 import { guardPage } from './pageguard';
-import { aimAhead, autoAim, dragAim, nearestToPoint, tapTarget, type AimPoint, type TargetQuery } from './targeting';
+import { aimAhead, alongDrag, autoAim, dragAim, nearestToPoint, tapTarget, type AimPoint, type TargetQuery } from './targeting';
 import { TargetTracker } from './tracker';
 import { TouchControls, type TouchAim } from './touch/controls';
 export { GAMEPAD_HELP } from './gamepad';
 
-/** So lange gilt der Zielpunkt einer ausgelösten Fähigkeit weiter, falls die Simulation sie noch puffert. */ const AIM_MEMORY = 300;
+/** So lange gilt der Zielpunkt einer ausgelösten Fähigkeit weiter, falls die Simulation sie noch puffert. */ const AIM_MEMORY = 300, /** … und der einer gezogenen: Hinter einem Schlag wartet sie dort bis zu 0,75 s */ DRAG_MEMORY = 800;
+/** Springt in Laufrichtung, solange der Held läuft: Wer die Richtung zieht, meint aber die */ const STEERED = 'phase_step', STEER_MS = 130;
 
 /** Führt alle Geräte zusammen und erzeugt je Bild eine `PlayerInput`. */
 class GameInput implements InputApi, Deck {
   settings: SettingsSave | null = null; enabled = false; device: Device; touch: boolean;
-  aiming: InputApi['aiming'] = null;
+  aiming: Aiming | null = null; private readonly shown: Aiming = { ability: '', x: 0, z: 0, cancel: false, dir: 0, far: 0, target: 0 }; private chain = new ChainWatch();
   private subs: ((a: UiAction, down?: boolean) => void)[] = []; private latch = new ButtonLatch(); private keys: KeyMouse; private pad: PadReader; private touchUi: TouchControls; private tracker = new TargetTracker();
   private guardOn = false; private sprintOn = false; private still = 0; private seq = 0; private last = 0; private prevBits = 0; private pings: ([number, number] | null)[] = []; private session: GameSession | null = null;
-  private memory: { point: AimPoint; ability: string; until: number } | null = null; private polling = 0; private reported: Kit | null = null; private kit: Kit | null = null;
+  /** `along`: Es gilt die Richtung vom Helden aus, nicht der Ort am Boden; er läuft ja weiter */ private memory: { point: AimPoint; ability: string; until: number; along: { x: number; z: number } | null; /** bis dahin läuft der Held in die gezogene Richtung, 0 = gar nicht */ steer: number } | null = null; private polling = 0; private reported: Kit | null = null; private kit: Kit | null = null;
 
   constructor(canvas: HTMLCanvasElement, private ui: HTMLElement) {
     this.touch = matchMedia('(pointer: coarse)').matches; this.device = this.touch ? 'touch' : 'mouse';
@@ -87,9 +90,10 @@ class GameInput implements InputApi, Deck {
     // Ziel und Zielpunkt
     const steer = this.pad.aim.len ? toWorld(this.pad.aim.x, this.pad.aim.y, r.yaw) : mv, q = this.query(g, me, steer); this.taps(g, me, r); const aim = this.aim(g, me, r, q, now);
     // Autoziel bzw. gezogene Richtung einer Fähigkeit gilt genau für diesen Einsatz
-    const drag = this.touchUi.aiming; this.aiming = drag ? this.preview(drag, me, r, q) : null; this.touchUi.frame(g, me, this.kit, now);
+    const drag = this.touchUi.aiming; this.chain.next(me, this.kit, now / 1000); this.aiming = drag && !me.dead && !me.downed ? this.preview(drag, g, me, r, q, now) : null; const live = drag?.firing && !drag.cancel ? this.dragged(drag, this.chain.next(me, this.kit, now / 1000), me, r, q) : null; this.touchUi.frame(g, me, this.kit, now);
     const bits = this.enabled ? this.latch.sample(now) : 0, fresh = bits & ~this.prevBits; this.prevBits = bits; if (fresh) this.remember(fresh, me, r, q, now);
-    const mem = this.memory; if (mem && (now > mem.until || me.action?.id === mem.ability)) this.memory = null; const p = this.memory?.point ?? aim;
+    const mem = this.memory; if (mem && (now > mem.until || (me.action?.id === mem.ability && !(mem.steer && me.action.phase === 'windup')))) this.memory = null; else if (mem?.along) { mem.point.x = me.x + mem.along.x; mem.point.z = me.z + mem.along.z; }
+    const p = live ?? this.memory?.point ?? aim; if (this.memory?.along && (now < this.memory.steer || (this.memory.steer && me.action?.id === STEERED))) { const { x, z } = this.memory.along, l = Math.hypot(x, z) || 1; mv.x = x / l; mv.z = z / l; }
     this.sendPings(g, r, p);
     idle.mx = mv.x; idle.mz = mv.z; idle.aimX = p.x; idle.aimZ = p.z; idle.buttons = bits; idle.targetId = p.targetId; return idle;
   }
@@ -112,20 +116,32 @@ class GameInput implements InputApi, Deck {
     t.update(q, now); const a = t.target; if (a && (t.lockedId || this.settings?.autoAim !== false || !this.pad.aim.len)) return { x: a.x, z: a.z, targetId: a.id };
     return aimAhead(me, q.dirX, q.dirZ);
   }
-  private preview(d: TouchAim, me: Actor, r: RenderApi, q: TargetQuery): InputApi['aiming'] {
-    const def = abilityIn(this.kit, d.slot); if (!def) return null; const v = toWorld(d.x, d.y, r.yaw), p = dragAim(def, me, v.x, v.z, d.k, q); return { ability: def.id, x: p.x, z: p.z, cancel: d.cancel };
+  private defOf(slot: TouchAim['slot'], me: Actor, now: number): AbilityDef | undefined { return slot === 'attack' ? this.chain.next(me, this.kit, now / 1000) : farDef(me, abilityIn(this.kit, slot)); }
+  /** Zielpunkt einer gezogenen Richtung */
+  private dragged(d: TouchAim, def: AbilityDef | undefined, me: Actor, r: RenderApi, q: TargetQuery): AimPoint {
+    const v = toWorld(d.x, d.y, r.yaw), p = dragAim(def, me, v.x, v.z, d.k, q); if (def && (d.slot === 'attack' || d.slot === 'heavy') && def.aim !== 'point') p.targetId = alongDrag(def, v.x, v.z, q); return p;
+  }
+  private preview(d: TouchAim, g: GameSession, me: Actor, r: RenderApi, q: TargetQuery, now: number): Aiming | null {
+    const def = d.firing ? this.chain.next(me, this.kit, now / 1000, true) : this.defOf(d.slot, me, now); if (!def) return null; const p = this.dragged(d, def, me, r, q), a = this.shown, home = handsAt(g.state, me.x, me.z);
+    a.ability = def.id; a.x = p.x; a.z = p.z; a.target = p.targetId; a.far = Math.hypot(p.x - me.x, p.z - me.z); if (a.far > 0.05) a.dir = Math.atan2(p.x - me.x, p.z - me.z);
+    // Was die Zuflucht hier nicht erlaubt, sieht aus wie ein Abbruch: Loslassen bewirkt nichts
+    a.cancel = d.cancel || home === 'dodge' || (home === 'weapon' && d.slot !== 'attack' && d.slot !== 'heavy') || (g.state.run.phase === 'hub' && wouldHit(g.state, me.x, me.z, def, a.dir, a.far)); return a;
   }
   /** Neu gedrückte Fähigkeit: Zielpunkt festhalten, bis die Simulation sie ausführt. */
   private remember(fresh: number, me: Actor, r: RenderApi, q: TargetQuery, now: number) {
     // Reihenfolge wie in der Simulation, falls zwei Tasten im selben Bild fallen
     const slot = fresh & BTN.ult ? 'ult' : fresh & BTN.a1 ? 'a1' : fresh & BTN.a2 ? 'a2' : fresh & BTN.a3 ? 'a3' : fresh & BTN.a4 ? 'a4' : fresh & BTN.special ? 'special' : null;
-    if (!slot) { if (fresh & (BTN.attack | BTN.heavy)) this.memory = null; return; }
-    const def = abilityIn(this.kit, slot), fired = this.touchUi.fired?.slot === slot ? this.touchUi.fired : null; if (fired) this.touchUi.fired = null; if (!def && !fired) return;
-    let point: AimPoint; if (fired) { const v = toWorld(fired.x, fired.y, r.yaw); point = dragAim(def, me, v.x, v.z, fired.k, q); }
-    else if (this.device === 'mouse' && this.keys.seen) return; // Mauszeiger bleibt maßgeblich
-    else if (this.pad.aim.len && !this.tracker.lockedId) point = this.tracker.target ? autoAim(def, me, this.tracker.target, false, q) : aimAhead(me, q.dirX, q.dirZ, def!.range);
+    const strike = slot ?? (fresh & BTN.heavy ? 'heavy' : fresh & BTN.attack ? 'attack' : null); if (!strike) return;
+    const def = this.defOf(strike, me, now), fired = this.touchUi.fired[strike]; delete this.touchUi.fired[strike];
+    if (fired) {
+      const point = this.dragged(fired, def, me, r, q), along = def?.aim === 'point' || (slot && point.targetId) ? null : { x: point.x - me.x, z: point.z - me.z };
+      this.memory = { point, ability: slot ? def?.id ?? '' : '', until: now + (slot ? DRAG_MEMORY : AIM_MEMORY), along, steer: def?.id === STEERED && !me.cooldowns[STEERED] && me.energy >= (def.energy ?? 0) ? now + STEER_MS : 0 }; return;
+    }
+    if (!slot) { this.memory = null; return; } if (!def) return; let point: AimPoint;
+    if (this.device === 'mouse' && this.keys.seen) return; // Mauszeiger bleibt maßgeblich
+    else if (this.pad.aim.len && !this.tracker.lockedId) point = this.tracker.target ? autoAim(def, me, this.tracker.target, false, q) : aimAhead(me, q.dirX, q.dirZ, def.range);
     else point = autoAim(def, me, this.tracker.target, this.targetLocked, q);
-    this.memory = { point, ability: def?.id ?? '', until: now + AIM_MEMORY };
+    this.memory = { point, ability: def.id, until: now + AIM_MEMORY, along: null, steer: 0 };
   }
 
   /** Antippen eines Gegners legt ihn als Ziel fest; erneutes Antippen oder ein Tipp ins Leere löst ihn. Verbündete zählen dabei nicht. */

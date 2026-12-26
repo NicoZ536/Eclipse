@@ -89,7 +89,7 @@ export interface SettingsSave {
   /** Stand der Standardbelegung, aus dem `keys` stammt; fehlt = vor dem Tausch von Blocken und schwerem Angriff */ keySet?: number;
   targetMode: TargetMode; autoAim: boolean;
   shake: number; damageNumbers: boolean; cameraZoom: number; cameraYaw: number;
-  touch: { scale: number; opacity: number; mirrored: boolean; floatingStick: boolean; /** Halten der Angriffstaste: schwerer Angriff oder Dauerangriff */ attackHold?: 'heavy' | 'repeat'; /** Verschiebung der Tastengruppe vom Rand in px */ offsetX?: number; offsetY?: number };
+  touch: { scale: number; opacity: number; mirrored: boolean; floatingStick: boolean; /** Halten der Angriffstaste: schwerer Angriff oder Dauerangriff */ attackHold?: 'heavy' | 'repeat'; /** Angriffstaste: ziehen zielt, loslassen greift an (Standard) oder wie früher sofort beim Auflegen */ attackAim?: 'drag' | 'classic'; /** Verschiebung der Tastengruppe vom Rand in px */ offsetX?: number; offsetY?: number };
   reducedMotion: boolean; /** Untertitel in Filmszenen; fehlt = an */ subtitles?: boolean;
   companion: CompanionId;
   /** @deprecated entfällt mit dem Spielserver; bleibt in alten Ständen erhalten */ signalingUrl: string;

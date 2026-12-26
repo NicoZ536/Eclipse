@@ -119,6 +119,8 @@ export function autoAim(def: AimDef | undefined, me: Actor, target: Actor | null
   if (target) return { x: target.x, z: target.z, targetId: target.id };
   return aimAhead(me, q.dirX, q.dirZ, def?.aim === 'point' ? Math.min(AHEAD, def.range * 0.7) : AHEAD);
 }
+/** Gegner in Zielrichtung für einen gezogenen Angriff: Nahkampfhilfe und suchende Geschosse sollen den meinen, auf den der Daumen zeigt, nicht den nächstbesten daneben. */
+export const alongDrag = (def: AimDef & Pick<AbilityDef, 'lunge'>, dx: number, dz: number, q: TargetQuery): number => pickTarget({ ...q, mode: 'facing', dirX: dx, dirZ: dz, cone: 0.35, range: def.range + (def.lunge ?? 0) + 1, current: 0 })?.id ?? 0;
 /** Von Hand gezielt: Richtung (Einheitsvektor, Welt) und Auslenkung 0..1. */
 export function dragAim(def: AimDef | undefined, me: Actor, dx: number, dz: number, k: number, q: TargetQuery): AimPoint {
   const range = def?.range ?? 8;
