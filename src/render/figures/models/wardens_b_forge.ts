@@ -84,7 +84,8 @@ export function forgeWarden(detail: number): FigureModel {
     // Bahn der Kette: erster Stützpunkt in Griffrichtung, die übrigen aus der Tafel des Clips; ohne Clip schleift sie am Boden nach
     const k = whipAt(c.clip, c.act, c.u, out), P = whip.P, grip = whipGrip(c.clip, c.u); P[0]!.copy(root); P[1]!.copy(root).addScaledVector(z, grip); P[2]!.set(out[0]!, out[1]!, out[2]!); P[3]!.set(out[3]!, out[4]!, out[5]!);
     if (k < 1) { const w = Math.min(1, c.speed * 2.5), sw = 0.05 * Math.sin(c.t * 1.3); still.set(lerp(STILL[0], -0.75, w) + sw, 0.05, lerp(STILL[2], -0.5, w)); P[2]!.lerp(still, 1 - k); still.set(lerp(STILL[3], -0.62, w) + sw, 0.05, lerp(STILL[5], -1.7, w)); P[3]!.lerp(still, 1 - k); P[1]!.y -= 0.3 * (1 - k); }
-    const fast = c.clip === '' ? 0 : c.clip === 'spin' ? 1 : k; whip.lay(S, false, c.t < 0.05 ? undefined : (i) => i < 1 ? 1 : 1 - Math.exp(-c.dt * lerp(70, lerp(9, 60, fast), i / LINKS)));
+    // Im Schlag fast ohne Verzug: Die Spitze muss im Bild des Treffers am Ziel sein
+    const fast = c.clip === '' ? 0 : c.clip === 'spin' ? 1 : k; whip.lay(S, false, c.t < 0.05 ? undefined : (i) => i < 1 ? 1 : 1 - Math.exp(-c.dt * lerp(240, lerp(9, 240, fast), i / LINKS)));
     // Hitze läuft vom Griff zur Spitze
     const T = c.act === 'phase' ? c.at : c.pt; m.heat = c.phase < 2 ? 0 : dead ? 1 - ramp(c.u, 0.2, 0.7) : ramp(T, 1.7, 2.5); for (let i = 0; i < hot.length; i++) { const on = m.heat * (LINKS + 2) > i + 1.5; S.p[hot[i]!]!.copy(S.p[cold[i]!]!); S.q[hot[i]!]!.copy(S.q[cold[i]!]!); S.s[hot[i]!] = on ? 1.0 + 0.03 * Math.sin(c.t * 9 - i) : 0.001; S.s[cold[i]!] = on ? 0.001 : 1; if (on) S.p[cold[i]!]!.copy(S.p[B.chest]!); else S.p[hot[i]!]!.copy(S.p[B.chest]!); }
     S.s[cold[LINKS - 1]!] = 1 + 0.12 * m.heat + 0.05 * Math.sin(c.t * 5);

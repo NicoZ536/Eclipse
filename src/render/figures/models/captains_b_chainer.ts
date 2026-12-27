@@ -86,7 +86,7 @@ export function capChainer(detail: number): FigureModel {
       const P = st.P, root = P[0]!.copy(S.p[w]!), k = chainAt(i ? 'L' : 'R', c.clip, c.act, c.u, c.at, out); z.set(0, 0, 1).applyQuaternion(S.q[w]!); root.addScaledVector(z, 0.02);
       const rest = i ? REST_L : REST_R; P[1]!.copy(root); P[1]!.y -= 0.36; P[1]!.z += 0.02 - 0.12 * walk; const sw = 0.05 * Math.sin(c.t * 1.2 + i * 2);
       P[2]!.set(rest[0] + root.x * 0.5 + sw, 0.07, lerp(rest[2], root.z - 0.7, walk)); P[3]!.set(rest[3] + root.x * 0.5 + sw * 1.5, 0.07, lerp(rest[5], root.z - 1.75, walk)); if (k > 0) { P[1]!.lerp(v.set(out[0]!, out[1]!, out[2]!), k); P[2]!.lerp(v.set(out[3]!, out[4]!, out[5]!), k); P[3]!.lerp(v.set(out[6]!, out[7]!, out[8]!), k); }
-      const n = st.ids.length, fast = c.clip ? Math.max(0.35, k) : 0; st.lay(S, false, c.t < 0.05 ? undefined : (j) => (j < 1 ? 1 : 1 - Math.exp(-c.dt * lerp(80, lerp(lerp(10, 46, walk), 70, fast), j / n))));
+      const n = st.ids.length, fast = c.clip ? Math.max(0.35, k) : 0; st.lay(S, false, c.t < 0.05 ? undefined : (j) => (j < 1 ? 1 : 1 - Math.exp(-c.dt * lerp(80, lerp(lerp(10, 46, walk), 240, fast), j / n))));
     }
     // Joch: bricht in der Mitte, beide Hälften fliegen zur Seite
     const t = c.phase < 2 ? 0 : (c.act === 'phase' ? c.at : c.pt + 1.05) - 1.05; for (let i = 0; i < 2; i++) { const id = joch[i]!, sg = i ? -1 : 1; if (!shed(S, id, t, [sg * 2.3, 1.7, -1.1], [-1.1, sg * 0.9, -sg * 2.2], 0.14, 1.7)) tuck(S, id, B.chest); }

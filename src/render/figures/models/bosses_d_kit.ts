@@ -1,8 +1,9 @@
 /** Werkzeug der vier Bosse des Nebelmeers: Farben (nasses Holz, Schiefergrün, Tau, Salz), Salzkristalle, Tang, Netz, Laterne, Nebelfahnen, leuchtender Blick und das gemeinsame Taumeln und Sterben. */
 import * as THREE from 'three';
-import type { Rig, V3 } from '../core/rig';
+import { B, type Rig, type V3 } from '../core/rig';
 import { curve, type Paint, type Ring, type Sculpt, type Skin } from '../core/sculpt';
 import type { BoneState } from '../anim/biped';
+import type { Capsule } from '../anim/chains';
 import type { Key } from '../anim/pose';
 import type { ClipSet } from '../anim/clips';
 import { cloth, glow, leather, metal } from '../parts/body';
@@ -78,9 +79,11 @@ export function backOf(d: THREE.Vector3, flat: boolean, out: V3) { if (flat) { o
 export const gaze = (s: Sculpt, at: V3, r: V3, skin: Skin, p: Paint = GAZE) => { for (const g of [1, -1]) s.ball([at[0] * g, at[1], at[2]], r, p, { skin, seg: 7, rows: 4, noOcc: true, line: false }); };
 
 // ---------------------------------------------------------------- Bewegung
+/** Körper unter einem langen Mantel: Knie, Waden und Stiefel dicker, damit der Rücken ihnen ausweicht, bevor sie hindurchstoßen */
+export const coatCaps = (rig: Rig, leg = 0.15): Capsule[] => { const k = rig.body.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, ...([[B.legL, B.shinL, B.footL, B.toeL], [B.legR, B.shinR, B.footR, B.toeR]] as const).flatMap(([a, b, c, d]) => [{ a, b, r: leg }, { a: b, b: c, r: leg }, { a: c, b: d, r: leg * 0.8 }])]; };
 /** Taumeln (auf ein Knie, mit Versuchen hochzukommen) und Sterben aus einer knienden Haltung */
-export function knelt(KNEEL: Omit<Key, 'u'>, o: { fling?: V3; dFling?: V3; L?: V3; stagger?: number; death?: number } = {}): Pick<ClipSet, 'stagger' | 'death'> {
-  const back: Key = { u: 0.1, hip: [0.05, -0.08, -0.22], hipR: [-0.28, 0.2, 0.05], spine: [-0.22, 0.14, 0.06], chest: [-0.26, 0.18, 0.1], head: [0.42, -0.2, 0.1], R: o.fling ?? [-0.72, 0.05, 0.32], dR: o.dFling ?? [-0.4, 0.6, 0.6], L: [0.86, 0.12, 0.12], two: 0, fR: [-0.1, 0, -0.44, 0.3], fL: [0.12, 0.08, 0.16, -0.28] }, hip = KNEEL.hip!;
+export function knelt(KNEEL: Omit<Key, 'u'>, o: { fling?: V3; dFling?: V3; L?: V3; stagger?: number; death?: number; /** so weit tritt der rechte Fuß zurück; unter langen Mänteln weniger, sonst stößt er hindurch */ step?: number } = {}): Pick<ClipSet, 'stagger' | 'death'> {
+  const back: Key = { u: 0.1, hip: [0.05, -0.08, -0.22], hipR: [-0.28, 0.2, 0.05], spine: [-0.22, 0.14, 0.06], chest: [-0.26, 0.18, 0.1], head: [0.42, -0.2, 0.1], R: o.fling ?? [-0.72, 0.05, 0.32], dR: o.dFling ?? [-0.4, 0.6, 0.6], L: [0.86, 0.12, 0.12], two: 0, fR: [-0.1, 0, o.step ?? -0.44, 0.3], fL: [0.12, 0.08, 0.16, -0.28] }, hip = KNEEL.hip!;
   return {
     stagger: { o: { phased: false, dur: o.stagger ?? 1.2, fix: true, hold: true, fullBody: true, blend: 0.06, add: (p, t) => { pant(p, t, Math.min(1, Math.max(0, t - 0.7) * 1.6)); for (const s of [1.8, 3.2]) { const j = (t - s) / 0.95; if (j > 0 && j < 1) { const k = Math.sin(j * PI) ** 1.4; p[1]! += 0.2 * k; p[12]! -= 0.36 * k; p[9]! += Math.sin(t * 41) * 0.025 * k; p[22]! += 0.2 * k; } } } }, k: seen([back, { ...KNEEL, u: 0.42, hip: [hip[0], hip[1] * 0.62, hip[2]], two: 0, L: [0.34, -0.2, 0.6] }, { ...KNEEL, u: 0.74, hip: [hip[0], hip[1] - 0.05, hip[2]] }, { ...KNEEL, u: 1 }]) },
     death: { o: { phased: false, dur: o.death ?? 3.3, fix: true, hold: true, fullBody: true, blend: 0.08, add: (p, t) => pant(p, t * 0.7, Math.max(0, 1 - t / 2.4)) }, k: seen([{ ...back, u: 0.06 }, { ...KNEEL, u: 0.25 }, { ...KNEEL, u: 0.42, spine: [0.2, 0, 0.02], chest: [0.1, 0, 0.04], head: [-0.16, 0.5, 0.04], L: o.L ?? [0.46, -0.8, 0.3] }, { ...KNEEL, u: 0.62, spine: [0.2, 0, 0.02], chest: [0.1, 0, 0.04], head: [-0.18, 0.55, 0.04], L: o.L ?? [0.46, -0.82, 0.3] }, { ...KNEEL, u: 0.86, hip: [hip[0], hip[1] - 0.06, hip[2]], spine: [0.4, 0, 0.05], chest: [0.4, 0, 0.09], head: [0.58, 0.12, 0.16], L: o.L ?? [0.44, -0.82, 0.3] }, { ...KNEEL, u: 1, hip: [hip[0], hip[1] - 0.07, hip[2]], spine: [0.42, 0, 0.05], chest: [0.43, 0, 0.1], head: [0.66, 0.12, 0.18], L: o.L ?? [0.44, -0.82, 0.3] }]) },

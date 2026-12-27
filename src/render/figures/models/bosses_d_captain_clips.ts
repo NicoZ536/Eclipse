@@ -59,13 +59,13 @@ const FOGSTEP: Key[] = [
   { u: 2.5, two: 0, hip: [0, -0.06, 0], spine: [0.04, 0, 0], chest: [0, 0, 0], head: [0, 0, 0], R: [-0.28, -0.7, 0.4], dR: [-0.06, -0.5, 0.86], L: [0.26, -0.68, 0.2], fR: [-0.03, 0, -0.14], fL: [0.03, 0, 0.14] },
 ];
 /** kniet wie beim Ritterschlag: Säbel senkrecht aufgesetzt, Rücken gerade */
-const KNEEL: Omit<Key, 'u'> = { hip: [0, -0.5, 0], hipR: [0.08, 0.04, 0], spine: [0.14, 0, 0.02], chest: [0.1, 0, 0.03], head: [0.24, 0, 0.03], R: [-0.24, -0.06, 0.66], dR: [0.02, -0.97, 0.2], two: 0, L: [0.18, -0.6, 0.44], dL: [-0.3, -0.3, 0.8], fR: [-0.08, 0.02, -0.46, 1.35], fL: [0.1, 0, 0.26] };
+const KNEEL: Omit<Key, 'u'> = { hip: [0, -0.5, 0], hipR: [0.08, 0.04, 0], spine: [0.14, 0, 0.02], chest: [0.1, 0, 0.03], head: [0.24, 0, 0.03], R: [-0.24, -0.06, 0.66], dR: [0.02, -0.97, 0.2], two: 0, L: [0.18, -0.6, 0.44], dL: [-0.3, -0.3, 0.8], fR: [-0.08, 0.01, -0.2, 0.7], fL: [0.1, 0, 0.26] };
 
 const cut = { k: seen(CUT), o: { ...HIT, heft: 0.4 } }, lunge = { k: seen(LUNGE), o: { ...HIT, heft: 0.4 } }, step = { k: seen(FOGSTEP), o: { ...HIT, heft: 0.8, add: jar(0.045) } }, shout = { k: seen(SALVO), o: { fullBody: true, blend: 0.18 } };
 export const CAPTAIN_CLIPS: ClipSet = {
   ...heavyClips({ roarR: [-0.5, 0.6, 0.4], roarD: [-0.2, 0.96, 0.1], roarL: [0.6, 0.2, 0.4] }), sweep: cut, attack1: cut, attack2: cut, thrust: lunge, attack3: lunge, slam: step, heavy: step, castGround: step, shout, castUp: shout, cast: shout,
   summon: { k: seen(CREW), o: { fullBody: true, blend: 0.2, add: (p, t, u) => { const k = bell(u, 0.5, 0.9, 2, 2.4); p[C.L + 1]! += 0.02 * Math.sin(t * 3) * k; } } }, channel: { k: seen(CREW), o: { fullBody: true, blend: 0.2 } },
-  roar: { k: seen(TILT), o: { fullBody: true, blend: 0.18, add: (p, t, u) => { const k = bell(u, 1.0, 1.06, 1.9, 2.4); p[C.hip]! += 0.03 * Math.sin(t * 2.6) * k; p[C.hipR + 2]! += 0.03 * Math.sin(t * 2.6) * k; } } }, ...knelt(KNEEL, { fling: [-0.66, -0.2, 0.3], dFling: [-0.6, 0.3, 0.7], L: [-0.06, -0.24, 0.42], stagger: 1.1, death: 3.6 }),
+  roar: { k: seen(TILT), o: { fullBody: true, blend: 0.18, add: (p, t, u) => { const k = bell(u, 1.0, 1.06, 1.9, 2.4); p[C.hip]! += 0.03 * Math.sin(t * 2.6) * k; p[C.hipR + 2]! += 0.03 * Math.sin(t * 2.6) * k; } } }, ...knelt(KNEEL, { fling: [-0.66, -0.2, 0.3], dFling: [-0.6, 0.3, 0.7], L: [-0.06, -0.24, 0.42], stagger: 1.1, death: 3.6, step: -0.16 }),
 };
 export const CAPTAIN_MOVES: MoveSet = {
   // Auftritt (2,6 s): späht durchs Fernrohr übers Wasser, setzt es ab, wendet sich um und zieht zum Gruß den Säbel hoch

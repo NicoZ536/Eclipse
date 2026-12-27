@@ -17,6 +17,10 @@ export class BoneState {
   readonly p: THREE.Vector3[]; readonly q: THREE.Quaternion[]; readonly s: Float32Array; readonly rest: THREE.Vector3[]; readonly n: number; /** Ruhelage relativ zum Elternknochen */ private rel: Float64Array;
   /** Waffenrichtung im letzten Bild, dazu dessen Dauer */ readonly edgeR = new Heading(); readonly edgeL = new Heading(); readonly gripR = new Grip(); readonly gripL = new Grip(); /** so weit gibt das Handgelenk gerade nach */ readonly giveR = new THREE.Quaternion(); readonly giveL = new THREE.Quaternion(); /** so liegt die zweite Hand um den Schaft (Richtung quer zu ihm) */ readonly wrap = Float64Array.of(0, 1); /** Handgelenk bis Faustmitte */ readonly palm: number; /** Waffe am Boden */ readonly gripW = new Grip(); /** Richtung von der Schulter zur Hand */ readonly reachR = new Heading(ARM_TURN); readonly reachL = new Heading(ARM_TURN); /** so weit hat die zweite Hand den Schaft losgelassen 0..1 */ loose = 0; dt = 1 / 60;
   constructor(readonly rig: Rig) { this.n = rig.names.length; this.rest = Array.from({ length: this.n }, (_, i) => new V(rig.pos[i * 3]!, rig.pos[i * 3 + 1]!, rig.pos[i * 3 + 2]!)); this.p = this.rest.map((v) => v.clone()); this.q = this.rest.map(() => new Q()); this.s = new Float32Array(this.n).fill(1); this.palm = rig.names[B.wpnL] === 'wpnL' ? this.rest[B.wpnL]!.distanceTo(this.rest[B.handL]!) : 0.07; this.rel = Float64Array.from(rig.pos, (v, k) => { const a = rig.parent[(k / 3) | 0]!; return a < 0 ? v : v - rig.pos[a * 3 + (k % 3)]!; }); }
+  /** Alles, was an der Waffe rechts hängt, auch über mehrere Knochen */ private held?: readonly number[];
+  get atWeapon(): readonly number[] { if (this.held) return this.held; const l: number[] = [], on = new Set<number>([B.wpnR]); for (let i = B.COUNT; i < this.n; i++) if (on.has(this.rig.parent[i]!)) { on.add(i); l.push(i); } return (this.held = l); }
+  /** Dreht die Waffe rechts um ihren Griff, samt allem, was an ihr hängt */
+  turnWeapon(by: THREE.Quaternion) { const p = this.p[B.wpnR]!; this.q[B.wpnR]!.premultiply(by); for (const i of this.atWeapon) { this.p[i]!.sub(p).applyQuaternion(by).add(p); this.q[i]!.premultiply(by); } }
   /** starre Weitergabe vom Elternknochen */
   follow(i: number) {
     const a = this.rig.parent[i]!; if (a < 0) return; const q = this.q[a]!, p = this.p[a]!, s = this.s[a]!, r = this.rel, j = i * 3, x = r[j]! * s, y = r[j + 1]! * s, z = r[j + 2]! * s, qx = q.x, qy = q.y, qz = q.z, qw = q.w;
@@ -78,11 +82,11 @@ function liftTip(d: THREE.Vector3, y: number, len: number) { const lim = clampY(
 const clampY = (v: number) => Math.min(0.98, Math.max(-0.98, v));
 /** Dasselbe nach der Gesamtdrehung (Sturz): dreht den Waffenknochen um den Griff. */
 export function groundWeapon(S: BoneState, reach: number, tail = 0, lie = 0) {
-  const q = S.q[B.wpnR]!, p = S.p[B.wpnR]!; if (p.y < 0.06) { const up = 0.06 - p.y; p.y += up; S.p[B.handR]!.y += up; for (let i = B.COUNT; i < S.n; i++) if (S.rig.parent[i] === B.wpnR) S.p[i]!.y += up; }
+  const q = S.q[B.wpnR]!, p = S.p[B.wpnR]!; if (p.y < 0.06) { const up = 0.06 - p.y; p.y += up; S.p[B.handR]!.y += up; for (const i of S.atWeapon) S.p[i]!.y += up; }
   q2.copy(q); if (p.y + 2 * (q.y * q.z - q.x * q.w) * reach <= 0.02 + lie) { v1.set(0, 0, 1).applyQuaternion(q); v2.copy(v1); liftTip(v2, p.y - lie, reach); q2.premultiply(q1.setFromUnitVectors(v1, v2)); }
   if (tail > 0.1) { v1.set(0, 0, -1).applyQuaternion(q2); if (p.y + v1.y * tail < 0.02) { v2.copy(v1); liftTip(v2, p.y, tail); q2.premultiply(q1.setFromUnitVectors(v1, v2)); } } // liegt die Waffe, liegt auch ihr hinteres Ende
   S.gripW.step(q2, S.dt); if (Math.abs(q2.dot(q)) > 1 - 1e-12) return; // Zeigt die Waffe steil nach unten, kippte sie am Boden sonst in einem Bild zur anderen Seite
-  q1.copy(q).invert().premultiply(q2); q.copy(q2); for (let i = B.COUNT; i < S.n; i++) if (S.rig.parent[i] === B.wpnR) { S.p[i]!.sub(p).applyQuaternion(q1).add(p); S.q[i]!.premultiply(q1); }
+  S.turnWeapon(q1.copy(q).invert().premultiply(q2)); q.copy(q2);
 }
 
 /** Brustsystem als Matrix: Je Arm drehen sich darin fünf Richtungen */ const M = new Float64Array(9);

@@ -94,6 +94,6 @@ export function restHead(c: ExtraCtx, pts: readonly V3[], press = 0) {
   rootQ.setFromEuler(ee.set(P[o + 1]!, P[o]!, P[o + 2]!)).invert(); up.set(0, 1, 0).applyQuaternion(rootQ); const high = (v: THREE.Vector3) => up.dot(v) - up.y * py + py + P[o + 3]! * LL;
   for (let i = 0; i < 3; i++) {
     let low = press > 0 ? 9 : 0, k = -1; pts.forEach((a, j) => { const y = high(pt.set(...a).applyQuaternion(q).add(p)); if (y < low) { low = y; k = j; } }); if (k < 0) return;
-    arm.set(...pts[k]!).applyQuaternion(q); axis.crossVectors(arm, up); const r = axis.length(); if (r < 0.05) return; q.premultiply(lift.setFromAxisAngle(axis.divideScalar(r), Math.max(-0.4, Math.min(0.5, (low > 0 ? press : 1) * (0.004 - low) / r))));
+    arm.set(...pts[k]!).applyQuaternion(q); axis.crossVectors(arm, up); const r = axis.length(); if (r < 0.05) return; S.turnWeapon(lift.setFromAxisAngle(axis.divideScalar(r), Math.max(-0.4, Math.min(0.5, (low > 0 ? press : 1) * (0.004 - low) / r))));
   }
 }

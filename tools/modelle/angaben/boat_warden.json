@@ -3,7 +3,7 @@
   "id": "boat_warden",
   "facing": "+x",
   "height": 2.1,
-  "without": ["wpn*", "cape*", "schoss*", "netz*", "x_*"],
+  "without": ["wpn*", "cape*", "netz*", "x_*"],
   "shape": {"head": {"scale": 1.35, "tilt": 18}},
   "triangles": [7000, 3600, 2000],
   "skin": {"color": "#cc8363", "paint": "#ecbe9e"},

@@ -28,21 +28,21 @@ Kürzel in der Spalte „Behebung“:
 | npc_frauke | wie chain_daughter; geknickte Hände | Schürze ebenso; Hand gerade | Knitterstelle am Schürzensaum |
 | councilman | Hände wie gebrochen; Schlüsselbund und Schloss schweben | Faust, Hand gerade; Bund liegt an der linken Seite; Anbau; Haut | – |
 | npc_osric | wie councilman; Saum hing an den Zehen | Hand gerade; Bund an der Seite, Schloss nur noch beim Boss; Saum gelöst | – |
-| chain_marshal | Hände offen neben Stab und Kette | Faust beidseitig; Haut | beim Gehen fällt die Kette zu einem engen Knäuel zusammen |
+| chain_marshal | Hände offen neben Stab und Kette; Kette fällt beim Gehen zu einem Knäuel zusammen | Faust beidseitig; Haut; Kette zieht wirklich nach und liegt im Gehen hinter ihm | – |
 | chain_master | Hände offen neben den Ketten | Faust beidseitig | – |
 | sol_sapper | unsaubere Farbflecken; offene Hand am Hammer | Farbregeln; Faust beidseitig | – |
 | ash_tyrant | dunkler Dorn an der Hüfte | Farbregeln, mehr Dreiecke | – |
 | eclipse_heart | kein Fund | nur Hautgewichte neu entspannt | – |
 | cap_shield | Knie und Füße ragen beim Gehen durch das Tor | Tor rückt vor und kippt unten nach vorn; Haut | in der tiefen Hocke des Torschlags ist kurz ein Knie zu sehen |
-| cap_chainer | Schellen schweben neben dem Körper | Schellen am Gürtel, Anbau; Haut | – |
-| fleet_captain | Hand neben dem Säbel | Faust, Hand gerade; Haut; loser Splitter an der linken Hand entfernt | **im Taumeln stößt hinten ein Stiefel durch den Mantel** |
+| cap_chainer | Schellen schweben neben dem Körper; Ketten zogen nicht nach | Schellen am Gürtel, Anbau; Haut; Ketten ziehen nach | – |
+| fleet_captain | Hand neben dem Säbel; Beine stoßen hinten durch den Mantel | Faust, Hand gerade; Haut; loser Splitter an der linken Hand entfernt; Mantel hängt an seinen Tuchketten und weicht den Beinen aus, Kniebeuge und Rückschritt kürzer | beim vollen Lauf ist hinten am Saum noch kurz ein Stiefel zu sehen |
 | fog_ringer | Hand neben dem Klöppel; Seil steht ab; Salzkristalle neben der Schulter | Faust, Hand gerade; Seil als Knoten; Kristalle an der Schulter; Haut | – |
 | light_keeper | Hand neben dem Stab | Faust, Hand gerade; Haut | – |
 | net_master | Laterne neben ihrem Haken; Hand offen | Anbau; Faust, Hand gerade; Haut | – |
 | wreck_bosun | Hände neben der Axt | Faust beidseitig; Haut | – |
 | drowned_oracle | Augenkranz neben dem Gestell | Anbau | – |
 | high_priest | Gewand in Taumeln und Sturz unruhig | Gewand nicht mehr an die Rockketten gebunden; rechts gezeichnete Faust (`parts/grip.ts`), weil `haende.mjs` diese Hand nicht schließen kann | – |
-| boat_warden | Hände neben der Harpune | Faust beidseitig; Haut | **beim Wurf stößt hinten die Hose durch den Mantel** |
+| boat_warden | Hände neben der Harpune; Hose stößt beim Wurf durch den Mantel | Faust beidseitig; Haut; Mantel ebenso, Ausholen weniger tief und verdreht | beim Ausholen zwei kleine Hosenflecken im Mantelrücken |
 | hollow_stag | Leuchtrisse liegen neben dem Leib | Risse enger, mehr Dreiecke | – |
 | frost_nurse | Hand neben dem Laternenstab | Faust | – |
 | snow_warden | Eiszapfen und Laterne versetzt; Flecken; Hände offen | Anbau; Farbregeln; Faust beidseitig | – |
@@ -54,26 +54,28 @@ Kürzel in der Spalte „Behebung“:
 | house_steward | Vorhangstange und Bund versetzt; geknickte Hände | Anbau; Hand gerade | – |
 | npc_albrecht | geknickte Hände | Hand gerade (gemeinsamer Bauplan mit house_steward) | – |
 | town_crier | Hände neben Stab und Blatt | Faust beidseitig; Haut | – |
-| cloth_weaver | Webrahmen versetzt; Hand offen | Anbau; Faust, Hand gerade; Haut | spitze Falte an der linken Schulter; im Taumeln von hinten Stiefel im Rock |
+| cloth_weaver | Webrahmen versetzt; Hand offen; Stiefel stoßen im Taumeln durch den Rock | Anbau; Faust, Hand gerade; Haut; Füße bleiben im Sitzen unter dem Rock | spitze Falte an der linken Schulter |
 | twin_image, cap_twins | Hände offen; Maske steht ab; Flecken an den Stiefeln | Faust beidseitig; Maske enger; Farbregeln | – |
 | archive_warden | überlange Ärmel ragen quer durch den Körper; Splitter | Ärmel gekürzt, Splitter entfernt; Faust, Hand gerade | – |
 | cap_surgeon | Traggestell und Tasche versetzt; Hände offen | Anbau; Faust beidseitig; Haut | – |
 | belfry_warden | Glocke versetzt; Hand offen | Anbau; Faust; Haut | – |
 | mill_warden | Hand neben der Kette | Faust; Haut | – |
 | kiln_warden | Kesseldeckel und Flammen versetzt; Hand offen | Anbau; Faust, Hand gerade; Haut | – |
-| forge_warden | Hände neben Kette und Hammer | Faust beidseitig; Haut | – |
+| forge_warden | Hände neben Kette und Hammer; Kette zog nicht nach | Faust beidseitig; Haut; Kette zieht nach | – |
 | cap_banner | Hand neben der Fahnenstange | Faust | – |
 | cap_drummer | Schellenbaum versetzt; Hände offen | Anbau; Faust beidseitig | – |
 | cap_powder | Lunten versetzt; Phase 2: Brille nicht auf den Augen | Anbau; Brille auf den Augen; Faust, Hand gerade | – |
 | cap_watcher | Hände neben der Armbrust | Faust beidseitig; Farbregeln | – |
 
-## Fehler in gemeinsamem Code (nicht angefasst)
+## Gemeinsamer Code
 
-Das Senden an die koordinierende Sitzung wurde abgelehnt, diese Punkte sind dort also **nicht angekommen**. Geknickte Handgelenke und offene Hände hat die Leitung inzwischen selbst zentral gelöst.
+Auf Bitte der Leitung zentral behoben:
 
-1. **Schwebende Anbauteile** – `tools/modelle/anpassung.ts`, etwa Zeile 120: Der Abstand verschachtelter Knochen (`x_…` unter `x_…`, Ketten daran) wird mit dem Rumpfmaß skaliert, die gezeichnete Form aber nur verschoben. Laternen, Glocken und Schlüssel liegen dadurch bis zu 49 cm daneben. Hier 14 Figuren, je Figur über `pose.joints` umgangen; andere Figuren vermutlich auch betroffen.
-2. **Kinder der Waffe am Boden** – Wird eine Waffe über den Boden gehoben, folgen Zusatzknochen an ihr nicht (Glut des Kettenschmieds). Abhilfe je Figur: `S.follow(knochen)` am Anfang von `extra`.
-3. **`haende.mjs` beim Oberpriester** – die rechte Hand gilt als „so dick wie breit“ und bleibt flach; andere Figuren mit Schwimmhäuten oder Klauen könnten ebenso herausfallen.
+1. **Schwebende Anbauteile** (`tools/modelle/anpassung.ts`): Teile an bewegten Teilen (`x_…` unter `x_…`, Ketten daran) behalten jetzt ihren Abstand aus dem Bauplan, statt mit dem Rumpf zu wachsen. Test in `tests/modelle.skelett.test.ts`. Das wirkt erst bei einer **neuen Umwandlung**: Figuren anderer Sitzungen mit schwebenden Teilen müssen neu umgewandelt werden. Meine `pose.joints` bleiben, sie ergeben dasselbe Bild.
+2. **Teile an der Waffe** (`anim/biped.ts`, `restHead` in `bosses_b_parts.ts`): Wird die Waffe am Boden angehoben oder gedreht, gehen alle Knochen an ihr mit, auch über mehrere Stufen. Test: `tests/figures.waffe.boden.test.ts`.
+3. **Nachziehende Ketten** (`Strand` in `wardens_b_kit.ts`): Die Glieder standen zu Beginn jedes Bildes wieder in Ruhelage, das Nachziehen begann also immer von vorn. Der Strang merkt sich seine Lage jetzt selbst. Betrifft Kettenführer, Schmiedewächterin und Kettner.
+
+Offen: `haende.mjs` kann die rechte Hand des Oberpriesters nicht schließen („so dick wie breit“). Nur er behält darum die gezeichnete Faust aus `parts/grip.ts` samt `drop`-Kasten.
 
 Auf Hinweis der Leitung sind Knochen gezeichneter Gegenstände in elf Angaben unter `without` aufgenommen (Puppen, Trommel, Joch, Kiepe, Brille, Helm, Fell, Maske, Visier, Fernrohr, Lampe). Der Körper hängt nicht mehr an ihnen.
 
@@ -91,7 +93,7 @@ Auf Hinweis der Leitung sind Knochen gezeichneter Gegenstände in elf Angaben un
 Im Bild angesehen, nach der letzten Änderung der jeweiligen Modelldatei:
 
 - alle 46 nah von drei Seiten und einmal schräg von oben (etwa 55°);
-- alle 46: Gehen, Laufen, Treffer, Taumeln, Tod von vorn; Gehen, erster Angriff, Taumeln, Tod von hinten;
+- alle 46: Gehen, Laufen, Treffer, Taumeln, Tod von vorn (die Beinarbeit von hinten beim Laufen nur bei fleet_captain und boat_warden); Gehen, erster Angriff, Taumeln, Tod von hinten;
 - die ersten sechs Angriffe jeder Figur in Phase 2, bei den fünf Bossen mit dritter Phase auch die letzten sechs in Phase 3.
 
 Je Bewegung sechs Einzelbilder, überwiegend verkleinert. Kleine oder sehr kurze Fehler können übersehen sein.
@@ -105,4 +107,6 @@ Je Bewegung sechs Einzelbilder, überwiegend verkleinert. Kleine oder sehr kurze
 
 ## Tests
 
-`npx tsc --noEmit` ohne Fehler, `tests/figures*` und `tests/modelle` grün, darunter der neue Händetest. Der Stand davor (385bc36) war in der CI vollständig grün; dort ist der vorhandene Fix 0bdf178 für `tests/render.leaks.test.ts` übernommen, der schon auf dem Ausgangsstand rot war.
+- `npx tsc --noEmit` ohne Fehler.
+- `tests/figures*`, `tests/modelle*` und `tests/render.leaks.test.ts` im letzten vollen Lauf: 1269 von 1270 grün.
+- **Wackelig, nicht aus diesem Zweig:** `tests/figures.guests.test.ts` („Finn hält die Hand seiner Großmutter“) hängt vom Zufall ab. Auf dem Stand der Leitung b12aff72 war er in 5 von 8 Läufen rot, hier in 1 von 8. Erlaubt sind 9 cm Abstand, gemessen bis 11,6 cm. Vermutlich hat sich mit den zentral geschlossenen Händen die Handmitte verschoben. Die Figur gehört einer anderen Sitzung, darum hier nicht geändert.

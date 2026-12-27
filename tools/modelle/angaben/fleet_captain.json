@@ -4,7 +4,7 @@
   "facing": "+x",
   "specks": 30,
   "height": 2.15,
-  "without": ["wpn*", "cape*", "schoss*", "segel*", "kette*", "x_stern*", "x_blick", "zopf*", "x_rohr", "x_strahl*"],
+  "without": ["wpn*", "cape*", "segel*", "kette*", "x_stern*", "x_blick", "zopf*", "x_rohr", "x_strahl*"],
   "shape": {"head": {"scale": 1.25, "tilt": 12}},
   "triangles": [7000, 3600, 2000],
   "skin": {"color": "#f5b07b", "paint": "#f0d0b8"},
