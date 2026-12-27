@@ -2,6 +2,7 @@
   "kind": "figure",
   "id": "bell_bearer",
   "facing": "+x",
+  "triangles": [4770, 2600, 1700],
   "height": 2.02,
   "without": ["wpn*", "cape*", "rock*"],
   "shape": {"head": {"scale": 1.12, "tilt": 14}},

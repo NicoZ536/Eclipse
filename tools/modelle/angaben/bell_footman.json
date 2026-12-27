@@ -2,6 +2,7 @@
   "kind": "figure",
   "id": "bell_footman",
   "facing": "+x",
+  "triangles": [3820, 2600, 1700],
   "height": 1.58,
   "without": ["wpn*", "cape*", "x_brett", "x_glocke*"],
   "shape": {"head": {"scale": 0.7, "tilt": 14}},
