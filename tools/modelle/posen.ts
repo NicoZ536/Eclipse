@@ -3,14 +3,14 @@ import { readFile } from 'node:fs/promises';
 import type { Actor, FigureLook } from '../../src/contracts/sim';
 import type { AnimClip } from '../../src/contracts/ids';
 import { CLASS_WEAPONS, type ClassId } from '../../src/contracts/ids';
-import { createFigure } from '../../src/render/figures';
+import { createFigure, figureModel } from '../../src/render/figures';
 import { IDLE_ACTOR, RiggedFigure } from '../../src/render/figures/figure';
 import { bakeNow } from '../../src/render/figures/core/sculpt';
 import { HERO_MODELS, MODELS } from '../../src/render/figures/models';
 import { loadAllPacks } from '../../src/render/figures/packs';
 import { loadAllImported } from '../../src/render/imported';
 import { importedIds, importedName, heroTiers } from '../../src/render/imported/table';
-import type { ModelHead } from '../../src/render/imported/format';
+import type { Grip, ModelHead } from '../../src/render/imported/format';
 import { qualityFor } from '../../src/render/quality';
 import type { Pose } from './spannung';
 import { FILM } from './vorbild';
@@ -67,4 +67,19 @@ export function posesOf(file: string, head: Pick<ModelHead, 'bones'>, /** nur di
     }
   } finally { Math.random = chance; }
   return { poses, rig };
+}
+
+/** Was die Hände einer Figur halten: Faust um einen Stiel, sonst locker. Beidhändige Stile greifen mit beiden. */
+export function gripsOf(file: string): { grip: Record<'L' | 'R', Grip | 'flat'>; at: (bone: string) => [number, number, number] } | null {
+  const grip: Record<'L' | 'R', Grip | 'flat'> = { L: 'soft', R: 'soft' }; let at: ((bone: string) => [number, number, number]) | null = null;
+  for (const { id, look } of wearers(file)) {
+    const m = id in FILM ? actorOf(id) : figureModel(id, look, 1); if (m.rig.kind !== 'biped') return null; bakeNow(m.geometry); at ??= (bone) => m.rig.at(bone);
+    if (m.style === 'great' || m.style === 'maul') grip.L = grip.R = 'fist'; const P = m.geometry.getAttribute('position'), J = m.geometry.getAttribute('skinIndex');
+    for (const side of ['L', 'R'] as const) { // ein Stiel: Fläche dicht um die Achse des Waffenknochens, vor und hinter der Hand
+      const b = m.rig.id('wpn' + side), [x, y, z] = m.rig.at('wpn' + side); let front = 0, back = 0;
+      for (let i = 0; i < P.count; i++) if (J.getX(i) === b && Math.hypot(P.getX(i) - x, P.getY(i) - y) < 0.05) { const d = P.getZ(i) - z; if (d > 0.04 && d < 0.6) front++; if (d < -0.015 && d > -1.2) back++; }
+      if (front && back) grip[side] = 'fist'; else if (m.style === 'claw') grip[side] = 'flat'; // Klauen bleiben gespreizt
+    }
+  }
+  return at && { grip, at };
 }

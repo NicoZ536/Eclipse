@@ -1,5 +1,5 @@
 /** Löst den Posenvektor in Knochenlagen auf: Rumpfkette vorwärts, Arme und Beine über Zweigelenk-IK. */
-import type { Bulk } from './bulk';
+import type { Bulk, Empty } from './bulk';
 import * as THREE from 'three';
 import { clamp01, smoothstep } from '../../../core/math';
 import { ARM_OUT, B, type Body, type Rig } from '../core/rig';
@@ -7,7 +7,7 @@ import { C, type Pose } from './pose';
 import { Grip, Heading, cos, sin, type Spring } from './motion';
 
 const V = THREE.Vector3, Q = THREE.Quaternion;
-const q1 = new Q(), q2 = new Q(), v1 = new V(), v2 = new V(), v3 = new V(), pole = new V(), tgt = new V(), dir = new V(), qRoot = new Q(), pivot = new V();
+const q1 = new Q(), q2 = new Q(), q3 = new Q(), v1 = new V(), v2 = new V(), v3 = new V(), pole = new V(), tgt = new V(), dir = new V(), qRoot = new Q(), pivot = new V();
 
 /** keine Drehung */ export const I = new Q();
 
@@ -69,7 +69,7 @@ export function twoBone(S: BoneState, a: number, b: number, c: number, target: T
 }
 
 export type HandMode = 'grip' | 'up';
-export interface BipedOpts { handR: HandMode; handL: HandMode; /** Griffabstand der linken Hand entlang der Waffe */ grip2: number; /** Füße nach außen */ toeOut: number; /** Standbreite */ wide: number; /** Beine nach hinten geknickt */ digi: boolean; /** Kniet oder sitzt mit angezogenen Beinen (Film): Füße dürfen bis an die Hüfte */ tuck?: boolean; /** Kopf und Waffenende, denen die Arme ausweichen */ bulk?: Bulk; hover: number; /** Länge der Waffe rechts, verhindert Eintauchen in den Boden */ reach: number }
+export interface BipedOpts { handR: HandMode; handL: HandMode; /** Griffabstand der linken Hand entlang der Waffe */ grip2: number; /** Füße nach außen */ toeOut: number; /** Standbreite */ wide: number; /** Beine nach hinten geknickt */ digi: boolean; /** Kniet oder sitzt mit angezogenen Beinen (Film): Füße dürfen bis an die Hüfte */ tuck?: boolean; /** Kopf und Waffenende, denen die Arme ausweichen */ bulk?: Bulk; /** Hände, die nichts halten: Sie hängen locker am Unterarm, statt wie um einen Griff abzuknicken */ empty?: Empty; hover: number; /** Länge der Waffe rechts, verhindert Eintauchen in den Boden */ reach: number }
 const armRest = { L: new Q(), R: new Q() };
 for (const [k, s] of [['L', 1], ['R', -1]] as const) armRest[k].setFromAxisAngle(new V(0, 0, 1), s * ARM_OUT).invert();
 
@@ -136,11 +136,25 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   }
   // Hand: Waffenachse +Z entlang d, Knöchel (-Y) in Unterarmrichtung
   const mode = right ? o.handR : o.handL, hand = o0 + 3, wpn = o0 + 4; turned(P[od]!, P[od + 1]!, P[od + 2]!, dir).normalize(); if (!Number.isFinite(dir.x)) dir.set(0, 0, 1); if (right && o.reach) liftTip(dir, S.p[hand]!.y, o.reach); (right ? S.edgeR : S.edgeL).step(dir, S.dt);
+  if (mode === 'grip' && (right ? o.empty?.R : o.empty?.L) && two < 0.001) { looseHand(S, o0); (right ? S.gripR : S.gripL).step(q2, S.dt); S.q[hand]!.copy(q2).multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2); return; }
   if (mode === 'grip') { // Knöchel zeigen in Unterarmrichtung, leicht nach unten
     if (two >= 0.999) q2.copy(S.q[B.wpnR]!); else { const h = S.p[hand]!, e = S.p[o0 + 2]!, x = h.x - e.x, y = h.y - e.y, z = h.z - e.z, l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); UP[0] = 0.35 * M[1]! - x * l; UP[1] = 0.35 * M[4]! - y * l; UP[2] = 0.35 * M[7]! - z * l; UP[3] = 0; UP[4] = 1; hold(q2); if (two > 0) q2.slerp(S.q[B.wpnR]!, two); }
     (right ? S.gripR : S.gripL).step(q2, S.dt, !right && S.loose > 0);
-    S.q[hand]!.copy(q2).multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2);
+    S.q[hand]!.copy(q2); easeWrist(S, o0); S.q[hand]!.multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2);
   } else { S.q[hand]!.copy(S.q[o0 + 2]!); S.follow(wpn); UP[0] = 0.5 * M[1]!; UP[1] = 0.5 * M[4]! + 0.5; UP[2] = 0.5 * M[7]!; UP[3] = -1; UP[4] = 0; hold(S.q[wpn]!); if (two > 0) { const k = smoothstep(two), w = S.q[B.wpnR]!; S.q[hand]!.slerp(q1.copy(w).multiply(armRest.L), k); S.q[wpn]!.slerp(w, k); } /* die offene Hand schließt sich stetig um den Schaft */ (right ? S.gripR : S.gripL).step(S.q[wpn]!, S.dt); }
+}
+/** Richtung des Unterarms nach `v1` */
+function forearm(S: BoneState, o0: number) { return v1.copy(S.p[o0 + 3]!).sub(S.p[o0 + 2]!).normalize(); }
+/** Leere Hand: Die Finger verlängern den Unterarm und hängen eine Spur nach unten; `dir` dreht nur den Daumen dorthin, wohin die Handlung ihn wünscht. */
+function looseHand(S: BoneState, o0: number) {
+  forearm(S, o0); v1.y -= 0.16; v1.normalize(); v2.set(0, 0, 1).applyQuaternion(S.q[o0 + 2]!).multiplyScalar(0.7); v3.copy(dir).addScaledVector(v1, -dir.dot(v1)); v2.add(v3); v2.addScaledVector(v1, -v2.dot(v1)); if (v2.lengthSq() < 1e-4) v2.set(M[2]!, M[5]!, M[8]!);
+  dir.copy(v2).normalize(); UP[0] = -v1.x; UP[1] = -v1.y; UP[2] = -v1.z; UP[3] = 0; UP[4] = 1; hold(q2);
+}
+/** Weiter als ein Gelenk mag knickt die Hand sonst um den Griff ab: Ein Schaft liegt auch schräg in der Faust, darum gibt sie nach und die Waffe behält ihre Richtung. */
+const BEND = 0.3, TILT = 0.75;
+function easeWrist(S: BoneState, o0: number) {
+  const q = S.q[o0 + 3]!; forearm(S, o0); v2.set(0, -1, 0).applyQuaternion(q); const bend = v2.angleTo(v1); if (bend <= BEND) return;
+  q1.setFromUnitVectors(v2, v1); q3.identity().slerp(q1, Math.min(TILT, (bend - BEND) * 0.8) / bend); q.premultiply(q3);
 }
 /** Lage einer Waffe: +Z entlang `dir`, +Y so nah wie möglich an (x, y, z); liegt beides aufeinander, gilt (0, ey, ez). Alles in `UP`: x, y, z, ez, ey */
 function hold(out: THREE.Quaternion) {

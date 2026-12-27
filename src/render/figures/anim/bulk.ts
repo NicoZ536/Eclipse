@@ -14,3 +14,13 @@ export function bulkOf(m: FigureModel): Bulk {
   const [x, y, z] = ax.map((l) => { l.sort((a, b) => a - b); const lo = l[Math.floor(n * 0.1)]!, hi = l[Math.floor(n * 0.9)]!; return [(lo + hi) / 2, (hi - lo) / 2] as const; }); // Hörner und Zacken zählen nicht
   o.x = x![0]; o.y = y![0]; o.z = z![0]; o.r = (x![1] + y![1] + z![1]) / 3 + 0.04 * (m.rig.body.armU + m.rig.body.armL) / 0.56; return o;
 }
+
+/** Welche Hand nichts hält: Am Waffenknochen dieser Seite hängt keine Fläche. */
+export interface Empty { R: boolean; L: boolean }
+const bare = new WeakMap<object, Empty>();
+export function emptyHands(m: FigureModel): Empty {
+  const g = m.geometry; let o = bare.get(g); if (o) return o; bare.set(g, (o = { R: true, L: true })); const J = g.getAttribute('skinIndex'); if (!J || m.rig.kind === 'quad') return o;
+  const right = new Set<number>([B.wpnR]), left = new Set<number>([B.wpnL]); m.rig.parent.forEach((p, i) => { if (right.has(p)) right.add(i); if (left.has(p)) left.add(i); }); // was am Waffenknochen hängt, zählt mit (Sehne, schwebende Kugel)
+  for (let i = 0; i < J.count && (o.R || o.L); i++) { const b = J.getX(i); if (right.has(b)) o.R = false; else if (left.has(b)) o.L = false; }
+  return o;
+}

@@ -3,7 +3,7 @@
   "id": "npc_corvin",
   "facing": "+x",
   "height": 1.85,
-  "without": ["wpn*", "cape*", "coat*", "half*"],
+  "without": ["wpn*", "cape*", "coat*", "half*", "x_coin*"],
   "shape": {"head": {"scale": 1.2, "tilt": 14}},
   "triangles": [6500, 3400, 1900],
   "skin": {"color": "#ed955c", "paint": "#e2ba9a"},
