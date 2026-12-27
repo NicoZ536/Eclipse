@@ -3,10 +3,10 @@
   "id": "npc_osric",
   "facing": "+x",
   "height": 1.98,
-  "without": ["wpn*", "cape*", "rock*", "aermel*", "x_bund", "x_schluessel*", "x_kette*"],
+  "without": ["toe*", "wpn*", "cape*", "rock*", "aermel*", "x_bund", "x_schluessel*", "x_kette*"],
   "shape": {"head": {"scale": 1.15, "tilt": 14}},
   "skin": {"color": "#f49f6f", "paint": "#dcc0a4"},
-  "pose": {"joints": {"x_bund": [0.33, 1.02, 0.08]}},
+  "pose": {"joints": {"x_bund": [0.33, 1.02, 0.08], "x_schluessel0": [0.331, 0.832, 0.08], "x_schluessel1": [0.331, 0.832, 0.08], "x_schluessel2": [0.331, 0.832, 0.08], "x_schluessel3": [0.331, 0.832, 0.08], "x_schluessel4": [0.331, 0.832, 0.08]}},
   "triangles": [7000, 3600, 2000],
   "areas": [
     {"color": "#030303", "within": 0.03, "paint": "#2a2024"},
