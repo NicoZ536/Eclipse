@@ -4,7 +4,7 @@
   "facing": "+x",
   "height": 1.3,
   "without": ["wpn*", "cape*", "kette*"],
-  "triangles": [7000, 3600, 2000],
+  "triangles": [6730, 2600, 2000],
   "specks": 10,
   "areas": [
     {"box": [[-0.166, 1.096, 0.673], [-0.134, 1.128, 0.813]], "paint": "#ffb04a", "glow": 0.9},

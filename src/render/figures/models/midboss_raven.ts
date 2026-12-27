@@ -96,7 +96,7 @@ export function ravenHunter(detail: number): FigureModel {
   return {
     key: 'raven_hunter', geometry: s.finish(), rig, style: 'staff', height: 2.0, size: 1.02, bound: 2.3, dissolve: '#7f8cc0', tip: [0, 0, tip], extra, life, wind: 1.2, decay: DECAY, clips: CLIPS, opts: { grip2: 0.4, wide: 0.06 }, gait: { swing: 0.3, swingR: 0.2, lean: 1.3 },
     veil: (act, u) => (act === 'rh_flock' ? 1 - clamp01((u - 0.7) * 3.2) + clamp01((u - 1.9) * 2) : 1),
-    stance: { hip: [0, -0.12, 0], hipR: [0.06, -0.2, 0], spine: [0.24, 0.06, 0], chest: [0.18, 0.08, 0], head: [-0.38, 0, 0], R: [-0.3, -0.62, 0.3], dR: [0.3, 0.5, 0.82], L: [0.1, -0.4, 0.6], dL: [0, 0.2, 1], two: 1, fR: [-0.04, 0, -0.2], fL: [0.04, 0, 0.2] },
+    stance: { hip: [0, -0.12, 0], hipR: [0.06, -0.2, 0], spine: [0.24, 0.06, 0], chest: [0.18, 0.08, 0], head: [-0.38, 0, 0], R: [0.29, -0.5, 0.28], dR: [0.32, 0.51, 0.79], L: [0.1, -0.4, 0.6], dL: [0, 0.2, 1], two: 1, fR: [-0.04, 0, -0.2], fL: [0.04, 0, 0.2] },
     moves: weighted(MOVES, { rh_thrust: { heft: 0.6, swing: 0.09, alts: [[{ u: 0.6, R: [-0.5, -0.1, -0.2], dR: [0.8, -0.08, 0.6] }, { u: 0.92, R: [-0.5, 0, -0.3], dR: [0.86, -0.1, 0.5] }]] }, rh_hook: { heft: 0.8, mirror: false }, rh_snares: { heft: 0.4 }, rh_ravens: { heft: 0.5 } }),
   };
 }

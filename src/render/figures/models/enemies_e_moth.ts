@@ -9,6 +9,7 @@ import { cloth, leather } from '../parts/body';
 import { tuft } from './enemies_c_bits';
 import { PI, VOID, W, bump, deed, has, hide, lerp, ramp, raw, scene, soft, store, type Surf } from './desert_kit';
 
+/** Pelz im Ton der Modelldatei */ const NAP: Paint = { c: '#b8925c', raw: true, noise: 0.05 };
 const FURL = cloth('#efe2c2', '#cdb78c', { raw: true, noise: 0.3, stipple: true }), FUR = cloth('#c2a578', '#8d7150', { raw: true, noise: 0.35, stipple: true }), FURD = cloth('#5b463c', '#40312e', { raw: true, noise: 0.3, stipple: true }), WING: Paint = { c: '#d9c394', c2: '#a98a5e', raw: true, noise: 0.35 }, WINGL: Paint = { c: '#f0e3bf', raw: true, noise: 0.25 }, BAND: Paint = { c: '#6a5040', c2: '#4d3a34', raw: true, noise: 0.25 }, RING: Paint = { c: '#33262b', raw: true, noise: 0.05 }, DUSK: Paint = { c: '#3c6d72', raw: true, noise: 0.1 }, LEG = leather('#4b3a34', '#382b29', raw);
 /** Vorderflügel (links): u von der Wurzel zur Spitze, v von der Vorderkante zum Saum; Oberseite zeigt nach −Z */
 const fore: Surf = (u, v) => { const top = 0.03 + 0.42 * Math.sin(u * 1.75) + 0.05 * u, low = -0.05 - 0.13 * Math.sin(Math.min(1, u * 1.25) * PI * 0.62) + 0.16 * Math.max(0, u - 0.55), w = v > 0.9 ? 0.022 * Math.cos(u * PI * 11) : 0; return [0.05 + 1.08 * u - 0.12 * v * u * u - 0.02 * v, lerp(top, low + w, v), 0.03 * Math.sin(u * PI) + 0.05 * v * u]; };
@@ -40,7 +41,9 @@ export function lampMoth(detail: number): FigureModel {
     s.ball([0, ch[1] + 0.03, -0.01], [0.17, 0.19, 0.16], FUR, { skin: ['chest', 'spine'], seg: 10, rows: 7 }); s.ball([0, H + 0.02, -0.03], [0.12, 0.13, 0.12], FURD, { skin: ['hips', 'spine'], seg: 9, rows: 5 });
   });
   // Halskrause: schließt am Modell aus der Datei die Lücke, wenn der Kopf sich hebt
-  s.plug(() => s.ball([0, 0.79, 0.07], [0.15, 0.115, 0.115], FUR, { skin: ['chest', 'neck'], seg: 10, rows: 7 }));
+  s.plug(() => s.ball([0, 0.79, 0.07], [0.15, 0.115, 0.115], NAP, { skin: ['chest', 'neck'], seg: 10, rows: 7 }));
+  // Innenpelz: füllt die Schnitte, an denen Flügel und Kopf vom Rumpf getrennt sind
+  s.plug(() => s.loft([[0.34, 0.1, 0.07], [0.5, 0.145, 0.095], [0.68, 0.165, 0.115], [0.84, 0.16, 0.11], [0.94, 0.1, 0.07]].map(([y, x, z]) => ({ p: [0, y!, 0.08] as V3, r: [x!, z!] as [number, number] })), NAP, { skin: 'chest', seg: 10, caps: true, crease: 60 }));
   for (const [y, r, l, n, up, p, q] of [[0.17, 0.115, 0.17, 10, 0.5, FURL, WINGL], [0.08, 0.15, 0.16, 11, 0.1, FURL, FUR], [-0.02, 0.155, 0.15, 11, -0.35, FUR, FURD], [-0.12, 0.13, 0.13, 9, -0.6, FURD, FUR]] as const) for (let i = 0; i < n; i++) { const a = ((i + (y > 0.1 ? 0 : 0.5)) / n) * 2 * PI, x = Math.sin(a), z = Math.cos(a), b: V3 = [x * r * 0.85, ch[1] + y, z * r * 0.85 - 0.01], w = l * (0.85 + 0.3 * Math.abs(Math.sin(i * 2.7))); tuft(s, i % 3 === 1 ? q : p, [b, [b[0] + x * w * 0.62, b[1] + up * w * 0.5, b[2] + z * w * 0.62], [b[0] + x * w * 0.85, b[1] + (up - 0.7) * w * 0.8, b[2] + z * w * 0.85]], 0.055, ['chest', 'spine']); }
   // Hinterleib in Ringen, am Ende ein Pinsel
   const LB: Skin = ['hips', 'leib0', 'leib1', 'leib2']; for (let i = 0; i < 6; i++) { const t = i / 6, c = curve(AB, t), d = curve(AB, t + 0.13), r = [0.1, 0.118, 0.115, 0.1, 0.078, 0.05][i]!; s.loft([{ p: c, r: r * 0.8 }, { p: [lerp(c[0], d[0], 0.3), lerp(c[1], d[1], 0.3), lerp(c[2], d[2], 0.3)], r }, { p: d, r: r * 0.86 }], i % 2 ? FURL : FURD, { skin: LB, seg: 9, caps: true, crease: 46 }); } for (let i = 0; i < 5; i++) { const a = i * 1.26, e = AB[3]!; tuft(s, i % 2 ? FUR : FURL, [[e[0], e[1] + 0.04, e[2]], [e[0] + Math.sin(a) * 0.06, e[1] - 0.05, e[2] + Math.cos(a) * 0.05], [e[0] + Math.sin(a) * 0.04, e[1] - 0.14, e[2] + Math.cos(a) * 0.03]], 0.034, 'leib2'); }
