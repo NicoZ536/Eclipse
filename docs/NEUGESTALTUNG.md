@@ -188,6 +188,8 @@ Klafft nach dem Lösen eine Lücke (Hals unter einem gehobenen Kopf), schließt 
 
 Bei **Helden** enthält die Datei nur den Körper. Waffe und angelegte Ausrüstung zeichnet weiter das Spiel, sie bleiben also austauschbar. Bei Gegnern und Bewohnern gehört die Waffe ins Modell.
 
+**Rüstungsteile** werden im Nennmaß gebaut, also so groß und so gelegen wie der Bauplan desselben Platzes (Kopf von `src/data/items/looks/armor.ts`). An die vier Körper legt das Spiel sie von selbst an; eigene Fassungen je Held sind nicht nötig. Ob ein Stück sitzt, zeigt `node tools/bilder/tracht.mjs <ordner> --stueck <id>`.
+
 Eine Datei genügt für alle Rüstungsstufen: Was eine Stufe unterscheidet (Umhang, Kragen, Strahlenkranz, Schulterstücke, Schwebeteile), steht im Bauplan in `s.keep(…)`, die Töne je Stufe in `dye` (Ton der Datei → Ton der Stufe). Teile, die nur der neue Körper braucht, etwa Helmflügel oder die Umhangfibeln des Wächters, stehen in `s.plug(…)`. Stoff in Spielerfarbe bekommt im Bereich `tint` und ein helles Grau als `paint`. Liegt eine Bahn über einem Rock aus der Datei, braucht ihre Kette mehr `pad`, sonst sticht der Rock beim Laufen durch.
 
 ### Angaben
@@ -256,6 +258,8 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 - Angelegte Rüstung eines Helden rückt mit den Gelenken, wird aber nicht größer. Bei deutlich anderen Proportionen meldet es der Umwandler; der Schaden im Kampf hängt nie am Bild.
 - Verschmelzen Tuch, Riemen oder Schwanz in der Vorlage mit einem Bein, zieht sich dort Haut, auch mit Skelett des Generators.
 - **Ansehen:** `node tools/modelle/bewegung.mjs <ordner> <id …>` stellt je Figur einen Bogen mit allen Bewegungen her (drei Figuren zugleich, rund 20 s je Figur).
+- **Hände schließen (Pflicht vor dem Entspannen):** Tripos Hände sind flach ausgestreckt. `node tools/modelle/haende.mjs <name …>` krümmt sie in Spiel- und Nahdatei zugleich: Faust um einen Stiel, sonst locker; Klauen bleiben gespreizt. Der Waffenknochen sitzt danach in der Faust (`fit`), im Dateikopf steht `hands`. Also immer erst beide Dateien umwandeln, dann schließen, dann entspannen. Ansehen: `figures.html?focus=handR,handL&ids=<a,b>&yaws=0.3,1.5,3.2,4.8&h=0.5`.
+- **Knochen von Gegenständen ausschließen:** Zeichnet der Bauplan einen Gegenstand mit eigenen Knochen (Schaf, Bücherstapel, Trommel), gehören diese in `without`. Sonst bindet der Umwandler nahe Körperflächen daran, und sie werden in Bewegung langgezogen.
 - **Entspannen (Pflicht nach jeder Umwandlung einer Figur):** `node tools/modelle/entspannen.mjs <name …>` stellt die Figur in alle Bewegungen des Spiels, misst, welche Kanten sich dabei zu weit dehnen, und gleicht dort die Hautgewichte aus (`data/` und `close/`, auch Filmfiguren). Röcke, Mäntel, Schürzen und Anbauteile reißen und ziehen sich sonst zwischen den Beinen oder an den Armen lang. `--messen` misst nur. `tests/modelle.spannung.test.ts` schlägt an, wenn es vergessen wurde.
 - Krabbenbeine, Lachen und andere Teile, die am Boden kleben, rechnen mit den bisherigen Maßen; solche Figuren mit `skeleton.fit: false` umwandeln.
 - Farbverläufe werden zu Stufen. Tücher und Pflanzen an Requisiten wehen nicht, nur Flammen bewegen sich.

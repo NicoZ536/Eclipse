@@ -3,7 +3,7 @@
   "id": "npc_guest_shepherd",
   "facing": "+x",
   "height": 1.86,
-  "without": ["wpn*", "cape*"],
+  "without": ["wpn*", "cape*", "s_*"],
   "shape": {"head": {"scale": 1.0, "tilt": 12}, "shoulders": {"scale": 0.86}},
   "triangles": [6500, 3400, 1900],
   "skin": {"color": "#d67545", "paint": "#dcb090"},

@@ -3,7 +3,7 @@
  * Bewegungen: &act=at_hammer,at_hammer:1,intro&at=-0.5,-0.1,0,0.1,0.4 – Zeilen = Aktion samt Nummer der Fassung mit ihren wirklichen Zeiten, Spalten = Sekunden ab dem Auslösen (ohne `at` gleichmäßig verteilt)
  * Gesten in denselben Zeilen: &act=calm:0,alert:1,talk:0,drink,wear:1,cheer,help,trade (anim/stir.ts, folk.ts, trades.ts), mit `ids=guardian,shade` je Zeile eine andere Figur
  * `h=auto` nimmt die Höhe des Modells
- * Bilderbogen (auch ~0,~1,~2 für eigene Ruhegesten): &sheet=<clip,clip,…>&n=<Bilder je Clip> · Aufstellung: &lineup=id,id,… · &status=burn,freeze&elite=volatile&phase=2&bg=light|none (none = freigestellt) · Farbsätze reihum: &dye=0,1,2,3
+ * Bilderbogen (auch ~0,~1,~2 für eigene Ruhegesten): &sheet=<clip,clip,…>&n=<Bilder je Clip>[&yaws=0.4,1.8,3.4: Blickwinkel je Spalte] · Aufstellung: &lineup=id,id,… · &status=burn,freeze&elite=volatile&phase=2&bg=light|none (none = freigestellt) · Farbsätze reihum: &dye=0,1,2,3
  * Eigene Bewegungen: @<Fähigkeit> statt eines Clips, z. B. &id=chain_smith&sheet=@intro,@cs_hammer,@stagger,death
  * Ausrüstung: &gear=helm:a_helm_bark,… · nebeneinander: &kits=klasse;waffe;stufe;platz:kennung,…|…
  */
@@ -68,7 +68,19 @@ function place(id: string, x: number, z: number, yaw: number, clip = 'idle', o: 
   { const all = get('mood', '').split(';'), m = all[units.length % all.length]; if (m && id.startsWith('npc_cat')) setMood(a, m); } // mood=pose:sit,pet:1;pose:loaf je Kater
   const n: Unit = { f, a, x, z, yaw, clip }; setClip(a, clip); units.push(n); return n; }
 const settle = (n: Unit) => { if (!treadmill) return; const p = n.f.root.position; n.f.root.parent!.position.set(n.x - p.x, 0, n.z - p.z); };
-const acts = list('act'), sheet = list('sheet'), lineup = list('lineup'), id = get('id', 'guardian'), view = get('view', 'close'), cx = new THREE.Vector3(0, 0.95, 0); let radius = 3.6;
+/** Trachten für tools/bilder/tracht.mjs: je Zeile eine Ausrüstung, je Spalte eine Ansicht [Drehung, Höhe der Kamera (Winkel), Ausschnitt (m), Mitte (m), Netzstufe]. Ein Aufruf malt die ganze Fläche. */
+type WornView = [yaw: number, el: number, size: number, cy: number, net: 'solid' | 'near' | 'far']; type WornRow = { cls: string; look: Partial<FigureLook>; clip: string; t: number };
+export function wornSheet(rows: WornRow[], views: WornView[]) {
+  for (const u of units.splice(0)) { scene.remove(u.f.root.parent!); u.f.dispose(); } floor.visible = warm.visible = false; scene.background = new THREE.Color('#cbbd9c');
+  const w = innerWidth / views.length, h = innerHeight / rows.length; gl.setScissorTest(true); cam.aspect = w / h; cam.updateProjectionMatrix();
+  rows.forEach((row, r) => { const u = place(row.cls, 0, 0, 0, 'idle', { look: { ...makeActor(row.cls).look!, ...row.look } }), m = (u.f as RiggedFigure).model, mesh = (u.f as RiggedFigure).mesh;
+    for (let i = 0; i < 30; i++) advance(u, 1 / 60); u.clip = row.clip; setClip(u.a, row.clip); for (let t = 0; t < row.t; t += 1 / 60) advance(u, 1 / 60);
+    views.forEach(([yaw, el, size, cy, net], c) => { u.f.root.parent!.rotation.y = yaw; const p = u.f.root.position; u.f.root.parent!.position.set(-p.x * Math.cos(yaw) - p.z * Math.sin(yaw), 0, p.x * Math.sin(yaw) - p.z * Math.cos(yaw)); mesh.geometry = net === 'solid' ? m.solid ?? m.geometry : net === 'far' ? m.far ?? m.geometry : m.geometry;
+      const d = (size / 2 / Math.tan((35 * Math.PI) / 360)); cam.position.set(0, cy + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, cy, 0); gl.setViewport(c * w, innerHeight - (r + 1) * h, w, h); gl.setScissor(c * w, innerHeight - (r + 1) * h, w, h); gl.render(scene, cam); });
+    scene.remove(u.f.root.parent!); u.f.dispose(); units.length = 0; });
+}
+if (get('worn', '')) { await (await import('../imported')).loadAllImported(); Object.assign(window, { __worn: wornSheet, __bases: (await import('../../data/items')).ITEM_BASES, __ready: true }); await new Promise(() => {}); }
+const acts = list('act'), sheet = list('sheet'), turns = list('yaws').map(Number), lineup = list('lineup'), id = get('id', 'guardian'), view = get('view', 'close'), cx = new THREE.Vector3(0, 0.95, 0); let radius = 3.6;
 const YAW: Record<string, number> = { front: 0, close: 0.6, side: Math.PI / 2, back: Math.PI - 0.5, left: -Math.PI / 2, game: 0.7, top: 0 };
 function frameCam(w: number, h: number, zoom: number) { const el = view === 'game' ? 0.96 : view === 'top' ? 1.35 : +get('el', '0.22'); const fov = (35 * Math.PI) / 360, d = view === 'game' && !sheet.length && !Q.get('fit') ? 26 : Math.max(h / 2 / Math.tan(fov), w / 2 / Math.tan(fov) / cam.aspect) * 1.12 * zoom; cam.position.set(cx.x, cx.y + Math.sin(el) * d, cx.z + Math.cos(el) * d); cam.lookAt(cx); }
 const H = get('h', '') === 'auto' ? figureModel(id, id in HERO_MODELS ? makeActor(id).look : null, 1).height * 1.12 : +get('h', '2.1'), zoom = +get('zoom', '1'), face = +get('yaw', String(YAW[view] ?? 0.6));
@@ -86,9 +98,17 @@ if (acts.length) {
       const p = f.root.position; f.root.parent!.position.set(u.x - p.x, -r * rowH * upY, -r * rowH * upZ - p.z);
     } });
   gl.render(scene, eye); Object.assign(window, { __ready: true });
+} else if (list('focus').length) { // Nahansicht einzelner Knochen: Zeilen = Figur und Knochen, Spalten = Blickwinkel (&focus=handR,handL&ids=…&yaws=0.4,1.8&h=0.5)
+  const ids = list('ids').length ? list('ids') : [id], bones = list('focus'), yaws = turns.length ? turns : [face], rows = ids.flatMap((who) => bones.map((bone) => ({ who, bone }))), w = innerWidth / yaws.length, h = innerHeight / rows.length, size = +get('h', '0.5'), el = +get('el', '0.25'), eye = new THREE.OrthographicCamera((-size * w) / h / 2, (size * w) / h / 2, size / 2, -size / 2, 0.1, 40), at = new THREE.Vector3(), world = new THREE.Matrix4();
+  floor.visible = warm.visible = false; scene.background = new THREE.Color('#cbbd9c'); gl.setScissorTest(true); const made = new Map<string, Unit>();
+  for (const who of ids) { const u = place(who, 0, 0, 0, get('clip', 'idle')); for (let t = 0; t < +get('t', '1.2'); t += 1 / 60) advance(u, 1 / 60); u.f.root.parent!.visible = false; made.set(who, u); }
+  rows.forEach(({ who, bone }, r) => { const u = made.get(who)!, f = u.f as RiggedFigure, b = f.model.rig.names.indexOf(bone), M = (f as unknown as { skel: { boneMatrices: Float32Array } }).skel.boneMatrices, o = b * 12, R = f.model.rig.pos, x = R[b * 3]!, y = R[b * 3 + 1]!, z = R[b * 3 + 2]!; u.f.root.parent!.visible = true; f.root.updateWorldMatrix(true, true);
+    at.set(M[o]! * x + M[o + 1]! * y + M[o + 2]! * z + M[o + 3]!, M[o + 4]! * x + M[o + 5]! * y + M[o + 6]! * z + M[o + 7]!, M[o + 8]! * x + M[o + 9]! * y + M[o + 10]! * z + M[o + 11]!).applyMatrix4(world.copy(f.root.matrixWorld));
+    yaws.forEach((yaw, i) => { eye.position.set(at.x - Math.sin(yaw) * Math.cos(el) * 8, at.y + Math.sin(el) * 8, at.z + Math.cos(yaw) * Math.cos(el) * 8); eye.lookAt(at); gl.setViewport(i * w, innerHeight - (r + 1) * h, w, h); gl.setScissor(i * w, innerHeight - (r + 1) * h, w - 2, h - 2); gl.render(scene, eye); }); u.f.root.parent!.visible = false; });
+  Object.assign(window, { __ready: true });
 } else if (sheet.length) { // Zeilen = Clips, Spalten = Zeitpunkte
   const n = +get('n', '8'), sp = +get('gap', String(H * 0.8)), rowH = H * 1.18; cx.set(((n - 1) * sp) / 2, (-(sheet.length - 1) * rowH) / 2 + H * 0.48, 0); floor.visible = false; warm.visible = false; scene.background = new THREE.Color('#cbbd9c');
-  sheet.forEach((c, r) => { const L = restOf(id, c)?.o?.dur ?? clipLength(c); for (let i = 0; i < n; i++) { const u = place(id, i * sp, 0, face, 'idle'); u.f.root.parent!.position.y = -r * rowH; for (let k = 0; k < 20; k++) advance(u, 1 / 60); u.clip = c; startRest(u, c); const loop = c in SPEED; setClip(u.a, c); const T = loop ? 1.2 + (i / n) * L : (L * (i + 0.5)) / n; if (loop) (u.f as unknown as { loco: { phase: number } }).loco && ((u.f as unknown as { loco: { phase: number } }).loco.phase = 0); for (let t = 0; t < T; t += 1 / 60) advance(u, 1 / 60); const p = u.f.root.position; u.f.root.parent!.position.set(u.x - p.x, -r * rowH - u.a.y, -p.z); } });
+  sheet.forEach((c, r) => { const L = restOf(id, c)?.o?.dur ?? clipLength(c); for (let i = 0; i < n; i++) { const u = place(id, i * sp, 0, turns.length ? turns[i % turns.length]! : face, 'idle'); u.f.root.parent!.position.y = -r * rowH; for (let k = 0; k < 20; k++) advance(u, 1 / 60); u.clip = c; startRest(u, c); const loop = c in SPEED; setClip(u.a, c); const T = loop ? 1.2 + (i / n) * L : (L * (i + 0.5)) / n; if (loop) (u.f as unknown as { loco: { phase: number } }).loco && ((u.f as unknown as { loco: { phase: number } }).loco.phase = 0); for (let t = 0; t < T; t += 1 / 60) advance(u, 1 / 60); const p = u.f.root.position; u.f.root.parent!.position.set(u.x - p.x, -r * rowH - u.a.y, -p.z); } });
   frameCam(n * sp + 0.3, sheet.length * rowH, zoom); Object.assign(window, { __ready: true }); gl.render(scene, cam);
 } else {
   const kits = get('kits', '').split('|').filter(Boolean).map((e) => { const [cls, weapon, tier, gear] = e.split(';') as [string, FigureLook['weapon'], string, string]; return { cls, look: { ...makeActor(cls).look!, weapon, armorTier: +tier, weaponTier: +tier, gear: Object.fromEntries((gear ?? '').split(',').filter(Boolean).map((q) => q.split(':'))) } }; });

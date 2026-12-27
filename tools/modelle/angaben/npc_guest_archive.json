@@ -3,7 +3,7 @@
   "id": "npc_guest_archive",
   "facing": "+x",
   "height": 1.56,
-  "without": ["wpn*", "cape*", "robe*"],
+  "without": ["wpn*", "cape*", "robe*", "x_*"],
   "shape": {"head": {"scale": 1.0, "tilt": 12}},
   "triangles": [6500, 3400, 1900],
   "skin": {"color": "#f4a07c", "paint": "#e6c4aa"},
