@@ -37,7 +37,9 @@ export interface Figure {
 const DEFAULT_LOOK: FigureLook = { weapon: 'none', armorTier: 1, weaponTier: 1, tint: '#5a3fa0' };
 /** Rasterweiten und Flächenanteile je Figurenart in Modellmetern; Bosse stehen etwa doppelt so groß da, gewöhnliche Gegner sind im Spielbild nur 60–90 Bildpunkte hoch. */
 const NEAR = { hero: { body: 0.04, keep: 0.68, drop: 0.0014, swell: 0.006 }, mate: { body: 0.046, keep: 0.7, drop: 0.0015 }, ally: { body: 0.06, keep: 0.64 }, foe: { body: 0.104, keep: 0.5, drop: 0.003, swell: 0.016 }, giant: { body: 0.063, keep: 0.36, drop: 0.006, swell: 0.008 }, boss: { body: 0.045, keep: 0.6, swell: 0.007 } };
-export const FAR = { hero: { body: 0.096, keep: 0.5, drop: 0.007, swell: 0.012 }, mate: { body: 0.095, keep: 0.54, drop: 0.006 }, ally: { body: 0.095, keep: 0.52, drop: 0.006 }, foe: { body: 0.155, keep: 0.36, drop: 0.014, swell: 0.018 }, giant: { body: 0.085, keep: 0.4, drop: 0.008, swell: 0.009 }, boss: { body: 0.077, keep: 0.52, drop: 0.007, swell: 0.008 } };
+/** Strähnen, Schnüre und andere kurze Kleinteile werden in der Ferne höchstens so fein gerastert (Anteil der Rasterweite). Ganz weglassen darf man sie nicht: Pfeile und Quasten fehlen sonst sichtbar. */
+const LEAST = 0.38;
+export const FAR = { hero: { body: 0.096, keep: 0.5, drop: 0.007, swell: 0.012, least: LEAST }, mate: { body: 0.095, keep: 0.54, drop: 0.006, least: LEAST }, ally: { body: 0.095, keep: 0.52, drop: 0.006, least: LEAST }, foe: { body: 0.155, keep: 0.36, drop: 0.014, swell: 0.018, least: LEAST }, giant: { body: 0.085, keep: 0.4, drop: 0.008, swell: 0.009, least: LEAST }, boss: { body: 0.077, keep: 0.52, drop: 0.007, swell: 0.008, least: LEAST } };
 const BARE = 0.05;
 /** dasselbe für die Ferne und die Netze der Gruppe */
 export const BARE_FAR = BARE * 1.7;
