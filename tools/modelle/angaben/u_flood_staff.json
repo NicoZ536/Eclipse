@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "u_flood_staff",
+  "facing": "+x",
+  "piece": [5,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#46f6fe","within":0.09,"tone":"glow","tones":1},
+    {"color":"#45d1ef","within":0.09,"tone":"glow","tones":1},
+    {"color":"#41b3d8","within":0.09,"tone":"glow","tones":1},
+    {"color":"#3b6991","within":0.09,"paint":"#4e7089","tones":1},
+    {"color":"#397ea8","within":0.09,"paint":"#4e7089","tones":1},
+    {"color":"#103255","within":0.09,"paint":"#253240","tones":1},
+    {"color":"#3b98c1","within":0.09,"paint":"#5c8ba0","tones":1},
+    {"color":"#28537b","within":0.09,"paint":"#3b5268","tones":1}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "w_soulstaff_wreath",
+  "facing": "+x",
+  "piece": [2,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#47be95","within":0.09,"tone":"glow","tones":1},
+    {"color":"#67a584","within":0.09,"tone":"glow","tones":1},
+    {"color":"#614229","within":0.09,"paint":"#5c3b28","tones":1},
+    {"color":"#602c13","within":0.09,"paint":"#5c3b28","tones":1},
+    {"color":"#72391d","within":0.09,"paint":"#5c3b28","tones":1},
+    {"color":"#666348","within":0.09,"tone":"dark","tones":1},
+    {"color":"#70886a","within":0.09,"tone":"steel","tones":1}
+  ]
+}

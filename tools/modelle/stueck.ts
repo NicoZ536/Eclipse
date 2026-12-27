@@ -55,7 +55,8 @@ export function cutInRow(P: ArrayLike<number>, of: number, facing: Axis = '+z', 
   const BINS = 40 * of, bins = new Array<number>(BINS).fill(0), bin = (x: number) => Math.min(BINS - 1, Math.floor(((x - from) / (to - from)) * BINS)); for (const x of mid) bins[bin(x)]!++;
   const cuts: number[] = [];
   for (let i = 1; i < of; i++) { let best = i * 40; for (let b = i * 40 - 14; b <= i * 40 + 14; b++) if (bins[b]! < bins[best]!) best = b; if (bins[best]! > (count / BINS) * 0.5) return null; cuts.push(best); }
-  const rows: number[][] = Array.from({ length: of }, () => []); mid.forEach((x, f) => rows[cuts.filter((c) => bin(x) > c).length]!.push(f)); return rows;
+  const rows: number[][] = Array.from({ length: of }, () => []); mid.forEach((x, f) => rows[cuts.filter((c) => bin(x) > c).length]!.push(f));
+  return rows.every((r) => r.length > (count / of) * 0.2) ? rows : null;
 }
 /** Dreiecke des n-ten Stücks von links, `[n, von]`, gezählt ab 1. Stimmt die Zahl der Stücke nicht, sind welche verwachsen, und der Satz muss neu erzeugt werden. */
 export function pieceFaces(P: ArrayLike<number>, [nth, of]: [number, number], facing?: Axis, up?: Axis): number[] {

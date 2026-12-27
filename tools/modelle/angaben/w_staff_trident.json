@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "w_staff_trident",
+  "facing": "+x",
+  "piece": [5,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#326c61","within":0.09,"paint":"#406f66","tones":1},
+    {"color":"#3f7f73","within":0.09,"paint":"#406f66","tones":1},
+    {"color":"#0e2a25","within":0.09,"paint":"#203834","tones":1},
+    {"color":"#20554c","within":0.09,"paint":"#203834","tones":1},
+    {"color":"#17443c","within":0.09,"paint":"#203834","tones":1},
+    {"color":"#83a499","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5c776e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#41412f","within":0.09,"tone":"dark","tones":1}
+  ]
+}

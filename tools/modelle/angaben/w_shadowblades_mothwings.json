@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "w_shadowblades_mothwings",
+  "facing": "+x",
+  "piece": [3,4],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#534d4e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#1e1b1d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#37353c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3c464f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#ebd196","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a3a29c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#938b81","within":0.09,"tone":"steel","tones":1},
+    {"color":"#666160","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7e4423","within":0.09,"paint":"#714830","tones":1},
+    {"color":"#2c625d","within":0.09,"paint":"#345a57","tones":1},
+    {"color":"#c7b58c","within":0.09,"paint":"#c7b58c","tones":1},
+    {"color":"#452b21","within":0.09,"paint":"#4e3122","tones":1},
+    {"color":"#633317","within":0.09,"paint":"#4e3122","tones":1}
+  ]
+}

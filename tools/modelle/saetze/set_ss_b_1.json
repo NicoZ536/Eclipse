@@ -2,9 +2,9 @@
   "source": "set_ss_b_1",
   "facing": "+x",
   "pieces": [
-    {"id": "w_shortsword_sirenblade"},
-    {"id": "w_shortsword_linkcutter"},
-    {"id": "w_shortsword_nightnoon"},
-    {"id": "w_shortsword_duelist"}
+    {"id": "w_shortsword_sirenblade", "hold": 0.14},
+    {"id": "w_shortsword_linkcutter", "hold": 0.13},
+    {"id": "w_shortsword_nightnoon", "hold": 0.11},
+    {"id": "w_shortsword_duelist", "hold": 0.08}
   ]
 }

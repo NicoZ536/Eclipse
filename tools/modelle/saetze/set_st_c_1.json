@@ -1,0 +1,12 @@
+{
+  "source": "set_st_c_1",
+  "facing": "+x",
+  "all": {"shaft": {"to": 0.58, "width": 0.075}},
+  "pieces": [
+    {"id": "w_staff_lenshook", "tones": {"glow": "#4df4fe #82dbe1 #85b8aa"}},
+    {"id": "w_staff_lighthouse", "tones": {"glow": "#f49721 #fce511 #f3c725 #f1aa1f"}},
+    {"id": "w_staff_candelabra", "tones": {"glow": "#fd8d0b #fbac23", "#efe2c6": "#fddd8d #fdcd60 #e1bd74"}},
+    {"id": "u_kindled_crown", "tones": {"glow": "#fedc05 #fdbc06 #fe9606 #fd4101 #fc6a06 #d75513"}},
+    {"id": "u_flood_staff", "tones": {"glow": "#46f6fe #45d1ef #41b3d8"}}
+  ]
+}

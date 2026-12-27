@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "w_soulstaff_kingskull",
+  "facing": "+x",
+  "piece": [4,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#f6e897","within":0.09,"tone":"bone","tones":1},
+    {"color":"#f2d56c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e2cd91","within":0.09,"tone":"bone","tones":1},
+    {"color":"#756230","within":0.09,"paint":"#736131","tones":1},
+    {"color":"#f4b30a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bfa456","within":0.09,"tone":"trim","tones":1},
+    {"color":"#998549","within":0.09,"paint":"#998549","tones":1},
+    {"color":"#241705","within":0.09,"paint":"#312715","tones":1},
+    {"color":"#3a2809","within":0.09,"paint":"#312715","tones":1},
+    {"color":"#513f17","within":0.09,"paint":"#312715","tones":1}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "w_daggers_forks",
+  "facing": "+x",
+  "piece": [2,4],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#d48455","within":0.09,"paint":"#bf896a","tones":1},
+    {"color":"#221c1e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3a363a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#89878c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#625f63","within":0.09,"tone":"steel","tones":1},
+    {"color":"#757376","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7e4732","within":0.09,"paint":"#7b4835","tones":1},
+    {"color":"#9a6249","within":0.09,"paint":"#a76648","tones":1},
+    {"color":"#b76842","within":0.09,"paint":"#a76648","tones":1},
+    {"color":"#341912","within":0.09,"paint":"#44231d","tones":1},
+    {"color":"#5d261e","within":0.09,"paint":"#44231d","tones":1}
+  ]
+}

@@ -3,6 +3,7 @@
   "id": "w_hammer_emberkiln",
   "facing": "+x",
   "piece": [2,4],
+  "hold": true,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],
@@ -17,9 +18,9 @@
     {"color":"#c05520","within":0.09,"tone":"glow","tones":1},
     {"color":"#4d3a3b","within":0.09,"tone":"dark","tones":1},
     {"color":"#3d2c34","within":0.09,"tone":"dark","tones":1},
-    {"color":"#9d4a2a","within":0.09,"paint":"#743c2b","tones":1},
-    {"color":"#81402a","within":0.09,"paint":"#743c2b","tones":1},
-    {"color":"#643930","within":0.09,"paint":"#743c2b","tones":1},
-    {"color":"#4d2b29","within":0.09,"paint":"#743c2b","tones":1}
+    {"color":"#9d4a2a","within":0.09,"paint":"#6f3f30","tones":1},
+    {"color":"#81402a","within":0.09,"paint":"#6f3f30","tones":1},
+    {"color":"#643930","within":0.09,"paint":"#6f3f30","tones":1},
+    {"color":"#4d2b29","within":0.09,"paint":"#6f3f30","tones":1}
   ]
 }

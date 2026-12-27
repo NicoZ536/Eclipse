@@ -64,7 +64,7 @@ await withTools(async (load) => {
   const { convert } = await load('umwandler.ts');
   for (const [i, piece] of set.pieces.entries()) {
     const { id, turn, tones, areas = [], ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
-    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: 'item', id, facing: set.facing ?? '+z', piece: [i + 1, set.pieces.length], ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), crease: 28, specks: 1.5, triangles: [1800, 900, 400], ...set.all, ...rest };
+    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: 'item', id, facing: set.facing ?? '+z', piece: [i + 1, set.pieces.length], ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: [1800, 900, 400], ...set.all, ...rest };
     if (turn || rest.rotate) settings.rotate = [rx, ry, rz + (turn ?? 0)];
     try {
       const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones)];

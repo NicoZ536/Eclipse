@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "w_daggers_ringknives",
+  "facing": "+x",
+  "piece": [1,4],
+  "hold": 0.2,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#9e5b24","within":0.09,"paint":"#8b5f3b","tones":1},
+    {"color":"#816148","within":0.09,"paint":"#8b5f3b","tones":1},
+    {"color":"#d3a45d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b78042","within":0.09,"tone":"trim","tones":1},
+    {"color":"#919092","within":0.09,"tone":"steel","tones":1},
+    {"color":"#726f71","within":0.09,"tone":"steel","tones":1},
+    {"color":"#ababaa","within":0.09,"tone":"steel","tones":1},
+    {"color":"#817f7f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a38b7c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#463f3e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#56504e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2c1712","within":0.09,"paint":"#472a1f","tones":1},
+    {"color":"#542115","within":0.09,"paint":"#472a1f","tones":1},
+    {"color":"#6b3e22","within":0.09,"paint":"#472a1f","tones":1}
+  ]
+}

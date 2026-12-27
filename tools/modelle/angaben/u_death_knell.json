@@ -3,6 +3,7 @@
   "id": "u_death_knell",
   "facing": "+x",
   "piece": [1,4],
+  "hold": true,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],
@@ -16,10 +17,10 @@
     {"color":"#8f6332","within":0.09,"tone":"trim","tones":1},
     {"color":"#3a3842","within":0.09,"tone":"dark","tones":1},
     {"color":"#544e55","within":0.09,"tone":"dark","tones":1},
-    {"color":"#ab4f27","within":0.09,"paint":"#865034","tones":1},
-    {"color":"#654c40","within":0.09,"paint":"#865034","tones":1},
-    {"color":"#7d6245","within":0.09,"paint":"#865034","tones":1},
-    {"color":"#91482e","within":0.09,"paint":"#865034","tones":1},
-    {"color":"#7e4c29","within":0.09,"paint":"#865034","tones":1}
+    {"color":"#ab4f27","within":0.09,"paint":"#825138","tones":1},
+    {"color":"#654c40","within":0.09,"paint":"#825138","tones":1},
+    {"color":"#7d6245","within":0.09,"paint":"#825138","tones":1},
+    {"color":"#91482e","within":0.09,"paint":"#825138","tones":1},
+    {"color":"#7e4c29","within":0.09,"paint":"#825138","tones":1}
   ]
 }

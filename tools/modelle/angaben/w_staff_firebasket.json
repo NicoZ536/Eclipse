@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "w_staff_firebasket",
+  "facing": "+x",
+  "piece": [2,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#f32601","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f75e07","within":0.09,"tone":"glow","tones":1},
+    {"color":"#dd1801","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fbb00a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f5850a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#52221d","within":0.09,"paint":"#6f4130","tones":1},
+    {"color":"#984213","within":0.09,"paint":"#6f4130","tones":1},
+    {"color":"#7e1f14","within":0.09,"paint":"#6f4130","tones":1},
+    {"color":"#b61104","within":0.09,"paint":"#6f4130","tones":1},
+    {"color":"#673d19","within":0.09,"paint":"#6f4130","tones":1},
+    {"color":"#bc6419","within":0.09,"paint":"#6f4130","tones":1},
+    {"color":"#262327","within":0.09,"tone":"dark","tones":1},
+    {"color":"#351f1f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3c3b42","within":0.09,"tone":"dark","tones":1},
+    {"color":"#cf9925","within":0.09,"tone":"trim","tones":1}
+  ]
+}

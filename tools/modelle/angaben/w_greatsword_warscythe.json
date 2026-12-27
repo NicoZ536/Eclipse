@@ -3,14 +3,12 @@
   "id": "w_greatsword_warscythe",
   "facing": "+x",
   "piece": [4,4],
+  "hold": true,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],
   "areas": [
-    {"color":"#49382e","within":0.09,"paint":"#5d3c27","tones":1},
-    {"color":"#4e2c17","within":0.09,"paint":"#5d3c27","tones":1},
-    {"color":"#785034","within":0.09,"paint":"#5d3c27","tones":1},
-    {"color":"#633d23","within":0.09,"paint":"#5d3c27","tones":1},
+    {"color":"#785034","within":0.09,"paint":"#785034","tones":1},
     {"color":"#9fa3ab","within":0.09,"tone":"steel","tones":1},
     {"color":"#85858b","within":0.09,"tone":"steel","tones":1},
     {"color":"#79706c","within":0.09,"tone":"steel","tones":1},
@@ -18,6 +16,9 @@
     {"color":"#231b18","within":0.09,"tone":"dark","tones":1},
     {"color":"#3d3d42","within":0.09,"tone":"dark","tones":1},
     {"color":"#352b29","within":0.09,"tone":"dark","tones":1},
-    {"color":"#976e42","within":0.09,"paint":"#976e42","tones":1}
+    {"color":"#976e42","within":0.09,"paint":"#976e42","tones":1},
+    {"color":"#4e2c17","within":0.09,"paint":"#533623","tones":1},
+    {"color":"#49382e","within":0.09,"paint":"#533623","tones":1},
+    {"color":"#633d23","within":0.09,"paint":"#533623","tones":1}
   ]
 }

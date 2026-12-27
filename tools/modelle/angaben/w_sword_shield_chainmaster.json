@@ -3,6 +3,7 @@
   "id": "w_sword_shield_chainmaster",
   "facing": "+x",
   "piece": [1,4],
+  "hold": true,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],

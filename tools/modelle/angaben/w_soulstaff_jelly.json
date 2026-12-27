@@ -1,0 +1,16 @@
+{
+  "kind": "item",
+  "id": "w_soulstaff_jelly",
+  "facing": "+x",
+  "piece": [5,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#a1deb9","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f5ea9b","within":0.09,"paint":"#e6dac0","tones":1},
+    {"color":"#6ee7e0","within":0.09,"paint":"#94c1bf","tones":1}
+  ]
+}

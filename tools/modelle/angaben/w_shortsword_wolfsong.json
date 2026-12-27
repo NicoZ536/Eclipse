@@ -3,6 +3,7 @@
   "id": "w_shortsword_wolfsong",
   "facing": "+x",
   "piece": [1,4],
+  "hold": 0.14,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],

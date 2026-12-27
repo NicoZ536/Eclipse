@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "w_shadowblades_fans",
+  "facing": "+x",
+  "piece": [4,4],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#cbb693","within":0.09,"paint":"#cbb693","tones":1},
+    {"color":"#6d3a1b","within":0.09,"paint":"#5f3d29","tones":1},
+    {"color":"#dc9932","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a7743c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c98424","within":0.09,"tone":"trim","tones":1},
+    {"color":"#94867b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#89725e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b59e83","within":0.09,"paint":"#b59e83","tones":1}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "item",
+  "id": "w_soulstaff_crow",
+  "facing": "+x",
+  "piece": [1,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#2f241e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#131312","within":0.09,"tone":"dark","tones":1}
+  ]
+}

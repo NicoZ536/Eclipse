@@ -2,9 +2,9 @@
   "source": "set_ss_a_1",
   "facing": "+x",
   "pieces": [
-    {"id": "w_shortsword_wolfsong"},
-    {"id": "w_shortsword_herald"},
-    {"id": "w_shortsword_oathbreaker"},
+    {"id": "w_shortsword_wolfsong", "hold": 0.14},
+    {"id": "w_shortsword_herald", "hold": 0.13},
+    {"id": "w_shortsword_oathbreaker", "hold": 0.13},
     {"id": "w_shortsword_eelspine"}
   ]
 }

@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "w_staff_staghead",
+  "facing": "+x",
+  "piece": [2,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#91f2d5","within":0.09,"tone":"glow","tones":1},
+    {"color":"#73514b","within":0.09,"paint":"#73514b","tones":1},
+    {"color":"#64a989","within":0.09,"paint":"#66a789","tones":1},
+    {"color":"#3b4e3d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#302f24","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4a6c57","within":0.09,"tone":"dark","tones":1},
+    {"color":"#75c6a5","within":0.09,"paint":"#8dbdab","tones":1},
+    {"color":"#7edabb","within":0.09,"paint":"#8dbdab","tones":1},
+    {"color":"#280e0c","within":0.09,"paint":"#432420","tones":1},
+    {"color":"#391916","within":0.09,"paint":"#432420","tones":1},
+    {"color":"#4d2c27","within":0.09,"paint":"#432420","tones":1},
+    {"color":"#5f3d35","within":0.09,"paint":"#432420","tones":1},
+    {"color":"#578b71","within":0.09,"paint":"#578b71","tones":1}
+  ]
+}

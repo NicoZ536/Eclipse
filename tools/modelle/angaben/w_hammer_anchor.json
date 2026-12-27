@@ -4,6 +4,7 @@
   "facing": "+x",
   "piece": [4,4],
   "rotate": [0,0,180],
+  "hold": true,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],

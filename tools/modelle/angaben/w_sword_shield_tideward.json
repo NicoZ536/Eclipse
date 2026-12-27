@@ -3,6 +3,7 @@
   "id": "w_sword_shield_tideward",
   "facing": "+x",
   "piece": [4,4],
+  "hold": 0.12,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],

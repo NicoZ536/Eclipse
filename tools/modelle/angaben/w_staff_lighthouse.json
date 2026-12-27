@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "w_staff_lighthouse",
+  "facing": "+x",
+  "piece": [2,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#f49721","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fce511","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f3c725","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f1aa1f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#4e505d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2c2e3b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3c3c47","within":0.09,"tone":"dark","tones":1},
+    {"color":"#23212a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#f0ece7","within":0.09,"paint":"#f0ece7","tones":1},
+    {"color":"#4a1a0c","within":0.09,"paint":"#46291e","tones":1},
+    {"color":"#5e2c15","within":0.09,"paint":"#46291e","tones":1},
+    {"color":"#b2b1b2","within":0.09,"tone":"steel","tones":1},
+    {"color":"#78787e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#ddd9d6","within":0.09,"tone":"steel","tones":1},
+    {"color":"#bd7a20","within":0.09,"tone":"trim","tones":1},
+    {"color":"#834d19","within":0.09,"tone":"trim","tones":1}
+  ]
+}

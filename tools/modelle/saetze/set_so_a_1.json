@@ -1,0 +1,12 @@
+{
+  "source": "set_so_a_1",
+  "facing": "+x",
+  "all": {"shaft": {"to": 0.58, "width": 0.075}},
+  "pieces": [
+    {"id": "w_soulstaff_crow"},
+    {"id": "w_soulstaff_wreath", "tones": {"glow": "#47be95 #67a584"}},
+    {"id": "w_soulstaff_yoke"},
+    {"id": "w_soulstaff_kingskull", "tones": {"bone": "#f6e897 #f2d56c #e2cd91"}},
+    {"id": "w_soulstaff_jelly", "tones": {"glow": "#6ee7e0 #a1deb9", "#e6dac0": "#f5ea9b"}}
+  ]
+}

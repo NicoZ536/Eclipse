@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "w_shadowblades_moonsickles",
+  "facing": "+x",
+  "piece": [1,5],
+  "hold": 0.37,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 1,
+  "drop": [[[-1,-1,-1],[1,-0.17,1]]],
+  "areas": [
+    {"color":"#3d402b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5b5e4b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#434845","within":0.09,"tone":"dark","tones":1},
+    {"color":"#67412e","within":0.09,"paint":"#67412e","tones":1}
+  ]
+}

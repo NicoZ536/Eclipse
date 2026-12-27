@@ -3,21 +3,22 @@
   "id": "w_hammer_skullram",
   "facing": "+x",
   "piece": [1,4],
+  "hold": true,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],
   "areas": [
-    {"color":"#9c834f","within":0.09,"paint":"#ae9661","tones":1},
-    {"color":"#bfaa72","within":0.09,"paint":"#ae9661","tones":1},
+    {"color":"#bfaa72","within":0.09,"paint":"#bfaa72","tones":1},
     {"color":"#efd683","within":0.09,"tone":"trim","tones":1},
     {"color":"#d7c07e","within":0.09,"tone":"trim","tones":1},
     {"color":"#bd994c","within":0.09,"tone":"trim","tones":1},
     {"color":"#45393a","within":0.09,"tone":"dark","tones":1},
     {"color":"#5c4b49","within":0.09,"tone":"dark","tones":1},
     {"color":"#3f2e1c","within":0.09,"tone":"dark","tones":1},
-    {"color":"#8e5b33","within":0.09,"paint":"#755432","tones":1},
-    {"color":"#5e4825","within":0.09,"paint":"#755432","tones":1},
-    {"color":"#74593d","within":0.09,"paint":"#755432","tones":1},
-    {"color":"#c5caa6","within":0.09,"paint":"#c5caa6","tones":1}
+    {"color":"#74593d","within":0.09,"paint":"#815a38","tones":1},
+    {"color":"#8e5b33","within":0.09,"paint":"#815a38","tones":1},
+    {"color":"#c5caa6","within":0.09,"paint":"#c5caa6","tones":1},
+    {"color":"#9c834f","within":0.09,"paint":"#9c834f","tones":1},
+    {"color":"#5e4825","within":0.09,"paint":"#5c4727","tones":1}
   ]
 }

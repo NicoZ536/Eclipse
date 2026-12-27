@@ -3,6 +3,7 @@
   "id": "u_anvil_song",
   "facing": "+x",
   "piece": [2,4],
+  "hold": true,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],
@@ -18,9 +19,9 @@
     {"color":"#38343d","within":0.09,"tone":"dark","tones":1},
     {"color":"#7b7476","within":0.09,"tone":"steel","tones":1},
     {"color":"#645d62","within":0.09,"tone":"steel","tones":1},
-    {"color":"#9b4025","within":0.09,"paint":"#784536","tones":1},
-    {"color":"#7c3e36","within":0.09,"paint":"#784536","tones":1},
-    {"color":"#725b45","within":0.09,"paint":"#784536","tones":1},
-    {"color":"#563938","within":0.09,"paint":"#784536","tones":1}
+    {"color":"#7c3e36","within":0.09,"paint":"#814937","tones":1},
+    {"color":"#725b45","within":0.09,"paint":"#814937","tones":1},
+    {"color":"#9b4025","within":0.09,"paint":"#814937","tones":1},
+    {"color":"#563938","within":0.09,"paint":"#563938","tones":1}
   ]
 }

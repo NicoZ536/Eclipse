@@ -3,15 +3,16 @@
   "id": "w_hammer_piledriver",
   "facing": "+x",
   "piece": [4,4],
+  "hold": true,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],
   "areas": [
-    {"color":"#723a21","within":0.09,"paint":"#75452d","tones":1},
-    {"color":"#91562d","within":0.09,"paint":"#75452d","tones":1},
-    {"color":"#5b4039","within":0.09,"paint":"#75452d","tones":1},
+    {"color":"#91562d","within":0.09,"paint":"#855839","tones":1},
     {"color":"#808085","within":0.09,"tone":"steel","tones":1},
     {"color":"#63646d","within":0.09,"tone":"steel","tones":1},
-    {"color":"#484a53","within":0.09,"tone":"dark","tones":1}
+    {"color":"#484a53","within":0.09,"tone":"dark","tones":1},
+    {"color":"#723a21","within":0.09,"paint":"#673d2d","tones":1},
+    {"color":"#5b4039","within":0.09,"paint":"#673d2d","tones":1}
   ]
 }

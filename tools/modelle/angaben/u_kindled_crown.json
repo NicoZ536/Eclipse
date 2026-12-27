@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "u_kindled_crown",
+  "facing": "+x",
+  "piece": [4,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#fedc05","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fdbc06","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fe9606","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fd4101","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fc6a06","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d75513","within":0.09,"tone":"glow","tones":1},
+    {"color":"#b46021","within":0.09,"paint":"#956440","tones":1},
+    {"color":"#181b27","within":0.09,"tone":"dark","tones":1},
+    {"color":"#303645","within":0.09,"tone":"dark","tones":1},
+    {"color":"#372423","within":0.09,"tone":"dark","tones":1},
+    {"color":"#404554","within":0.09,"tone":"dark","tones":1},
+    {"color":"#d38a14","within":0.09,"tone":"trim","tones":1},
+    {"color":"#535968","within":0.09,"tone":"steel","tones":1},
+    {"color":"#68331d","within":0.09,"paint":"#6c422e","tones":1},
+    {"color":"#93441a","within":0.09,"paint":"#6c422e","tones":1}
+  ]
+}

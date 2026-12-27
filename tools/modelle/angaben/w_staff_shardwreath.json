@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "w_staff_shardwreath",
+  "facing": "+x",
+  "piece": [4,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#ac86cd","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ba98d9","within":0.09,"tone":"glow","tones":1},
+    {"color":"#cbade7","within":0.09,"tone":"glow","tones":1},
+    {"color":"#796b84","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6b5c79","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a67a82","within":0.09,"tone":"steel","tones":1},
+    {"color":"#e4a91c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bf7c14","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a66921","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d19215","within":0.09,"tone":"trim","tones":1},
+    {"color":"#514464","within":0.09,"tone":"dark","tones":1},
+    {"color":"#7a589e","within":0.09,"paint":"#8462a5","tones":1},
+    {"color":"#8d68b0","within":0.09,"paint":"#8462a5","tones":1},
+    {"color":"#6f4e42","within":0.09,"paint":"#6f4e42","tones":1}
+  ]
+}

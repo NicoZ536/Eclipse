@@ -3,6 +3,7 @@
   "id": "w_shortsword_linkcutter",
   "facing": "+x",
   "piece": [2,4],
+  "hold": 0.13,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],

@@ -3,8 +3,8 @@
   "facing": "+x",
   "pieces": [
     {"id": "w_sword_shield_chainmaster"},
-    {"id": "w_sword_shield_coronaedge"},
-    {"id": "w_sword_shield_journeyman"},
+    {"id": "w_sword_shield_coronaedge", "hold": 0.13},
+    {"id": "w_sword_shield_journeyman", "hold": 0.14},
     {"id": "w_sword_shield_caravaner"}
   ]
 }

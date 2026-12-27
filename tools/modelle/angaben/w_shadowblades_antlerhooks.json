@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "w_shadowblades_antlerhooks",
+  "facing": "+x",
+  "piece": [2,5],
+  "hold": 0.37,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 1,
+  "drop": [[[-1,-1,-1],[1,-0.17,1]]],
+  "areas": [
+    {"color":"#b67849","within":0.09,"paint":"#b88d59","tones":1},
+    {"color":"#af8d59","within":0.09,"paint":"#b88d59","tones":1},
+    {"color":"#c3a26a","within":0.09,"paint":"#b88d59","tones":1},
+    {"color":"#a1442d","within":0.09,"paint":"#904e3e","tones":1},
+    {"color":"#f4d794","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e5c585","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d4b477","within":0.09,"tone":"trim","tones":1},
+    {"color":"#926f45","within":0.09,"paint":"#926f45","tones":1},
+    {"color":"#512710","within":0.09,"paint":"#5c3e27","tones":1},
+    {"color":"#574129","within":0.09,"paint":"#5c3e27","tones":1},
+    {"color":"#6d3516","within":0.09,"paint":"#5c3e27","tones":1},
+    {"color":"#6d5639","within":0.09,"paint":"#5c3e27","tones":1}
+  ]
+}

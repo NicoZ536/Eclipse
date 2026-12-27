@@ -3,6 +3,7 @@
   "id": "w_shortsword_khopesh",
   "facing": "+x",
   "piece": [3,5],
+  "hold": true,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],

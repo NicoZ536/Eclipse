@@ -4,8 +4,8 @@
   "pieces": [
     {"id": "-"},
     {"id": "-"},
-    {"id": "w_shadowblades_mourners"},
+    {"id": "w_shadowblades_mourners", "hold": 0.17},
     {"id": "w_shadowblades_undertow"},
-    {"id": "w_shadowblades_cinderwings"}
+    {"id": "w_shadowblades_cinderwings", "hold": 0.14}
   ]
 }

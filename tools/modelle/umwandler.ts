@@ -40,7 +40,29 @@ export function align(P: Float64Array, s: Settings, t: Template, along?: Float64
     if (center === 'feet' && figure) { from = [...feet(P, b.min[1], b.max[1]), 0]; from = [from[0]!, b.min[1], from[1]!]; const f = feet(own, floor, old.max[1]); to = [f[0], floor, f[1]]; }
     map((p) => [p[0] - from[0]! + to[0]!, p[1] - from[1]! + to[1]!, p[2] - from[2]! + to[2]!]);
   }
+  if (s.shaft) shaft(P, s.shaft);
+  if (s.hold !== undefined) {
+    const b = boxOf(P), up = s.hold === true ? 0 : b.min[1] + (b.max[1] - b.min[1]) * s.hold, lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+    for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i + 1]! - up) < 0.05) [P[i]!, P[i + 2]!].forEach((v, k) => { lo[k] = Math.min(lo[k]!, v); hi[k] = Math.max(hi[k]!, v); });
+    if (hi[0]! < lo[0]!) throw new Error('`hold`: Dort ist kein Griff'); map((p) => [p[0] - (lo[0]! + hi[0]!) / 2, p[1] - up, p[2] - (lo[1]! + hi[1]!) / 2]);
+  }
   const [ox, oy, oz] = s.offset ?? [0, 0, 0]; map((p) => [p[0] + ox, p[1] + oy, p[2] + oz]);
+}
+/** Stellt einen Stab senkrecht und macht seinen Schaft handlich: gemessen in Scheiben, von denen jede um ihre eigene Mitte schmaler wird, sodass Krümmungen bleiben */
+function shaft(P: Float64Array, { to, width }: NonNullable<Settings['shaft']>) {
+  const SLICES = 24, b = boxOf(P), low = b.min[1], top = low + (b.max[1] - low) * to, high = (top - low) / SLICES;
+  const slices = Array.from({ length: SLICES }, () => ({ min: [Infinity, Infinity], max: [-Infinity, -Infinity] }));
+  for (let i = 0; i < P.length; i += 3) { const slice = slices[Math.floor((P[i + 1]! - low) / high)]; if (slice) [P[i]!, P[i + 2]!].forEach((v, k) => { slice.min[k] = Math.min(slice.min[k]!, v); slice.max[k] = Math.max(slice.max[k]!, v); }); }
+  const seen = slices.flatMap((sl, i) => (sl.max[0]! > sl.min[0]! ? [{ y: low + (i + 0.5) * high, mid: [0, 1].map((k) => (sl.min[k]! + sl.max[k]!) / 2), wide: Math.max(sl.max[0]! - sl.min[0]!, sl.max[1]! - sl.min[1]!) }] : []));
+  if (seen.length < 4) throw new Error('`shaft`: Dort ist kein Schaft');
+  // Neigung: Ausgleichsgerade durch die Mitten
+  const mean = (list: number[]) => list.reduce((sum, v) => sum + v, 0) / list.length, my = mean(seen.map((e) => e.y)), spread = mean(seen.map((e) => (e.y - my) ** 2)), lean = [0, 1].map((k) => mean(seen.map((e) => (e.y - my) * e.mid[k]!)) / spread);
+  const wide = seen.map((e) => e.wide).sort((a, c) => a - c)[seen.length >> 1]!, scale = Math.min(1, width / wide);
+  const middle = (y: number, k: number) => { let i = seen.findIndex((e) => e.y > y); if (i < 0) i = seen.length; const a = seen[Math.max(0, i - 1)]!, c = seen[Math.min(seen.length - 1, i)]!, t = c.y > a.y ? (y - a.y) / (c.y - a.y) : 0; return a.mid[k]! + (c.mid[k]! - a.mid[k]!) * t; };
+  for (let i = 0; i < P.length; i += 3) {
+    const y = P[i + 1]!, t = Math.min(1, Math.max(0, (top - y) / (high * 3))), size = 1 + (scale - 1) * t * t * (3 - 2 * t);
+    for (const k of [0, 1]) { const at = i + k * 2, mid = middle(y, k); P[at] = mid + (P[at]! - mid) * size - lean[k]! * (y - my); }
+  }
 }
 /** Punkte des bisherigen Modells, auf denen es steht: Bei Zweibeinern zählt nicht, was an Oberkörper, Armen oder Waffe hängt, auch wenn es den Boden berührt. */
 function standing({ geometry, rig }: NonNullable<Template['figure']>): ArrayLike<number> {

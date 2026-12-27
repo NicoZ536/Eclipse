@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "w_staff_starfinder",
+  "facing": "+x",
+  "piece": [3,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#fc4802","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f67409","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fb5f07","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bd8819","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d7a425","within":0.09,"tone":"trim","tones":1},
+    {"color":"#da7e0e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a16215","within":0.09,"tone":"trim","tones":1},
+    {"color":"#fa930b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#783a13","within":0.09,"paint":"#613f2a","tones":1},
+    {"color":"#602506","within":0.09,"paint":"#472d1f","tones":1}
+  ]
+}

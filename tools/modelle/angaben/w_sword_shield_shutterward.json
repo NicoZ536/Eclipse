@@ -3,6 +3,7 @@
   "id": "w_sword_shield_shutterward",
   "facing": "+x",
   "piece": [4,5],
+  "hold": 0.14,
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],
