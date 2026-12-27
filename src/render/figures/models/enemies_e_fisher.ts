@@ -12,7 +12,6 @@ import { profile, surface } from './enemies_a_util';
 import { tuck } from './bosses_b_parts';
 import { Strand, cord, seen } from './wardens_b_kit';
 import { DARK, PI, SEA, bow, bump, hawser, kelp, lean, lerp, pallid, ramp } from './enemies_e_bits';
-import { grip } from './grip';
 
 const RAW = { raw: true, noise: 0.3 }, T: Skin = ['hips', 'spine', 'chest'], BENT = 0.92, up = (x: number, y: number, z: number) => lean(BENT, x, y, z);
 const SCALE = leather('#5f766a', '#8a9c82', RAW), SCALED = leather('#3c4d4b', '#526560', RAW), PALE = leather('#c3c5a9', '#a5ad93', RAW), FIN = leather('#8a9a7c', '#5c7064', RAW), WICKER = leather('#a98f66', '#8a7250', { ...RAW, noise: 0.45 }), SMOCK = cloth('#858770', '#6c705f', RAW), FISH = leather('#9fb0b3', '#d3d8cf', RAW);
@@ -33,7 +32,6 @@ export function lureFisher(detail: number): FigureModel {
   skirt(s, cn, SMOCK, { ...coat, hem: SEA.oilL, hemRows: 2, wear: 0.26, folds: 1.1, foldN: 5, nu: 12, nv: 4, bulge: 0.04 });
   hawser(s, Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * 2 * PI; return [Math.sin(a) * 0.2, H + 0.05 + 0.02 * Math.sin(a), Math.cos(a) * 0.185]; }), 0.024, SEA.rope, ['hips', 'spine'], 10, 5); for (const [a, l] of [[0.9, 0.2], [1.25, 0.24], [-0.7, 0.18]] as const) fish(s, [Math.sin(a) * 0.21, H + 0.02, Math.cos(a) * 0.2], l, 'hips');
   limbs(s); s.keep(() => basket(s, H, sh)); pelt(s, sh);
-  grip(s, 'R', '#8fb8a4', { size: 1.15, wrist: 0.045, bare: true });
   s.weapon('R', () => rod(s)); // alles hängt an der Waffenhand: Stößt die Rute auf den Boden, hebt sich das Ganze
   s.keep(() => {
     cord(s, ids.map((_, i) => 'x_leine' + i), L0, LG, 0.0075, SEA.cream); lantern(s, A);

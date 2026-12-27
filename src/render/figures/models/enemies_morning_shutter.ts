@@ -10,7 +10,6 @@ import { belt, skirt, skirtChains } from '../parts/gear';
 import { PI, VOID, lerp, type Surf } from './enemies_a_util';
 import { MORNING as M, mask, slow } from './morning_kit';
 import { armBand, box, hoop, trouser, trunk, wrap } from './npcs_parts';
-import { grip } from './grip';
 
 const hold = { L: [-0.1, -0.36, 0.7] as V3, dL: [0.05, 0.03, 1] as V3 };
 const CLIPS: ClipSet = {
@@ -68,7 +67,6 @@ export function shutterGuard(detail: number): FigureModel {
     s.tube([[-0.36, -0.1, z + 0.04], [-0.4, -0.06, z + 0.09], [-0.36, 0.02, z + 0.1], [-0.31, 0.02, z + 0.05]], 0.014, M.ironL, { ...so, seg: 5, steps: 5 }); s.tube([[-0.16, -0.02, z - 0.02], [-0.05, 0, -0.02], [0.05, 0, -0.02], [0.16, -0.02, z - 0.02]], 0.022, M.hide, { ...so, seg: 5, steps: 5 }); plank(0, -0.2, 0.055, 0.66, M.woodD, z - 0.045, 0.018, [0, 0, 0.5]);
   });
   // ---- Riegelstange mit Haken
-  for (const side of ['R', 'L'] as const) grip(s, side, '#a79bab', { size: 1.35, wrist: 0.046, bare: true });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.36, 0], [0.005, 0.2, 0], [0, 0.78, 0]], 0.021, M.iron, { ...o, seg: 6, steps: 3, hatch: 0 }); s.tube([[0, 0.74, 0], [0, 0.86, 0], [0.07, 0.92, 0], [0.14, 0.86, 0], [0.13, 0.76, 0]], (t) => 0.026 * (1 - 0.45 * t), M.ironL, { ...o, seg: 6, steps: 7 }); s.ball([0, -0.38, 0], 0.036, M.ironL, { ...o, seg: 6, rows: 4 }); s.tube([[0, -0.1, 0], [0, 0.1, 0]], 0.029, M.hide, { ...o, seg: 6, steps: 1 }); });
 
   // Im Licht sinkt der Laden: Er hängt seitlich am langen Arm, das Gesicht ist abgewandt

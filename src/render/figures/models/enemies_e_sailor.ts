@@ -5,7 +5,6 @@ import type { FigureModel } from '../model';
 import type { Key } from '../anim/pose';
 import { armFrame, foreFrame } from '../parts/body';
 import { skirt, skirtChains } from '../parts/gear';
-import { grip } from './grip';
 import { hand } from './enemies_b_bits';
 import { profile, surface } from './enemies_a_util';
 import { tuck } from './bosses_b_parts';
@@ -72,7 +71,6 @@ function arms(s: Sculpt) {
   // Ärmel geringelt; rechts bis zum Ellbogen aufgekrempelt, links endet er am Tauverband
   s.both((sd) => armFrame(s, () => { const y1 = sd > 0 ? U + L * 0.2 : U + L * 0.12, n = 5, r = (t: number) => lerp(0.084, 0.062, t); for (let i = 0; i < n; i++) { const a = (i / n) * y1 - 0.02, b = ((i + 1) / n) * y1 - 0.02; s.loft([{ p: [0, -a, 0], r: [r(i / n), r(i / n) * 1.08] }, { p: [0, -b, 0], r: [r((i + 1) / n), r((i + 1) / n) * 1.08] }], i % 2 ? SEA.cream : SEA.wool, { skin: ['shL', 'armL', 'foreL'], seg: 7, crease: 60, caps: i === n - 1 ? 'end' : i ? false : 'start', hatch: 0.1 }); } }));
   s.right(() => { armFrame(s, () => s.loft([{ p: [0, -U - 0.02, 0], r: 0.05 }, { p: [0, -U - L * 0.4, 0], r: [0.05, 0.054] }, { p: [0, -all, 0], r: [0.034, 0.04] }], SEA.flesh, { skin: ['armL', 'foreL'], seg: 7 })); hand(s, SEA.flesh, { k: 1.15, fat: 1.3 }); });
-  grip(s, 'R', '#8fb8a4', { size: 1.1, wrist: 0.034, bare: true });
   s.weapon('R', (k) => {
     const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.12, 0], [0, 0.09, 0]], 0.024, SEA.hide, { ...o, seg: 6, steps: 2 }); s.ball([0, -0.13, 0], 0.034, SEA.brass, { ...o, seg: 6, rows: 4 });
     s.blade([{ y: 0.08, w: 0.045, t: 0.018 }, { y: 0.28, w: 0.062, x: 0.006, t: 0.018 }, { y: 0.5, w: 0.08, x: 0.03, t: 0.016 }, { y: 0.6, w: 0.06, x: 0.055, t: 0.013 }, { y: 0.7, w: 0.008, x: 0.1, t: 0.006 }], SEA.iron, SEA.ironL, o);

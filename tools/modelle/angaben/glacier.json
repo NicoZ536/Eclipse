@@ -5,7 +5,7 @@
   "height": 2.25,
   "without": ["wpn*", "cape*", "x_*"],
   "shape": {"head": {"scale": 1.2, "tilt": 14}},
-  "triangles": [7000, 3600, 2000],
+  "triangles": [5800, 3600, 2000],
   "specks": 60,
   "areas": [
     {"color": "#245373", "within": 0.05, "box": [[-0.5, 1.3, -0.9], [0.5, 1.66, -0.05]], "paint": "#4e5e84"},

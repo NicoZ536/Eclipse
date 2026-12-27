@@ -9,7 +9,6 @@ import { arm, fist, leg, neck, torso } from '../parts/body';
 import { PI, VOID, lerp } from './enemies_a_util';
 import { MORNING as M, ease, mask } from './morning_kit';
 import { box, lathe, trunk, wrap } from './npcs_parts';
-import { grip as fists } from './grip';
 
 const N = 6, RING: ReadonlySet<string> = new Set(['channel', 'castUp', 'cast', 'summon', 'shout', 'roar']);
 const grip = { R: [-0.34, -0.4, 0.68] as V3, dR: [0, 0.6, 0.8] as V3, L: [0.34, -0.4, 0.68] as V3, dL: [0, 0.6, 0.8] as V3 };
@@ -54,7 +53,6 @@ export function bellFootman(detail: number): FigureModel {
   s.horn([[0, c[1] + h * 0.34, c[2] - h * 0.58], [0, c[1] + h * 0.02, c[2] - h * 0.68], [0.02, c[1] - h * 0.3, c[2] - h * 0.62]], 0.04, M.linen, { skin: 'head', seg: 6, steps: 4, taper: 2.4 });
 
   // ---- Klingelbrett: Bohle mit Messingrand, sechs Schildchen, Federn, Glocken
-  for (const side of ['R', 'L'] as const) fists(s, side, '#faf2e2', { size: 1.15, wrist: 0.052 }); // die Finger stachen sonst durch das Schellenbrett
   const bk = 'x_brett', so = { skin: bk, noOcc: true } as const; s.keep(() => { box(s, [0, BY, BZ], [0.52, 0.105, 0.022], M.wood, bk, { hatch: PI / 2 }); for (const g of [1, -1]) { box(s, [0, BY + g * 0.105, BZ + 0.004], [0.54, 0.018, 0.032], M.woodL, bk, { hatch: PI / 2 }); box(s, [g * 0.53, BY, BZ + 0.004], [0.018, 0.12, 0.032], M.woodL, bk); s.tube([[g * 0.4, BY + 0.05, BZ - 0.02], [g * 0.4, BY + 0.04, BZ - 0.116], [g * 0.4, BY - 0.04, BZ - 0.116], [g * 0.4, BY - 0.05, BZ - 0.02]], 0.016, M.hide, { ...so, seg: 5, steps: 4 }); } });
   s.keep(() => { bells.forEach((_, i) => {
     const q = hang(i), r = 0.064 - 0.004 * Math.abs(i - 2.5), k = 'x_glocke' + i; box(s, [q[0], BY - 0.03, BZ + 0.026], [0.05, 0.03, 0.006], M.linen, bk, { hatch: 0 }); box(s, [q[0], BY - 0.03, BZ + 0.034], [0.032, 0.005, 0.003], M.wick, bk, { line: false });

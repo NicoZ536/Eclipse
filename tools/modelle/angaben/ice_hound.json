@@ -3,7 +3,7 @@
   "id": "ice_hound",
   "facing": "+z",
   "height": 1.15,
-  "without": ["wpn*", "cape*", "trace*"],
+  "without": ["wpn*", "cape*", "trace*", "x_bell"],
   "triangles": [6100, 2600, 1700],
   "skeleton": {"own": ["frontR*"]},
   "specks": 10,

@@ -2,7 +2,7 @@
   "kind": "figure",
   "id": "shadeling",
   "facing": "+x",
-  "without": ["wpn*", "cape*"],
+  "without": ["wpn*", "cape*", "x_qualm", "sm*"],
   "height": 1.14,
   "shape": {"head": {"scale": 1.35, "tilt": 32}},
   "areas": [

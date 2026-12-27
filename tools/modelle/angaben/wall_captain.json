@@ -4,7 +4,7 @@
   "facing": "+x",
   "without": ["wpn*", "cape*"],
   "shape": {"head": {"scale": 1.1, "tilt": 10}},
-  "triangles": [7000, 3600, 2000],
+  "triangles": [5480, 3600, 2000],
   "areas": [
     {"color": "#9f0cda", "within": 0.1, "paint": "#c9a2ff", "glow": 0.9},
     {"color": "#e4a721", "within": 0.09, "paint": "#eec25e", "metal": 0.5},

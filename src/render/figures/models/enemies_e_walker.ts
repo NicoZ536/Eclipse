@@ -14,7 +14,6 @@ import { profile, surface, tatter } from './enemies_a_util';
 import { hat, lathe } from './npcs_parts';
 import { hanging } from './wardens_b_kit';
 import { LAST, PI, VOID, W, armWraps, bind, blendTo, blow, bump, dryFace, has, legWraps, lerp, scene, soft, tail, type Surf } from './desert_kit';
-import { grip } from './grip';
 
 /** Stab vor und hinter der Faust */ const TOP = 0.98, BUTT = -0.82;
 /** Waagerechter Hieb mit beiden Händen; g = −1: Rückhand */
@@ -73,7 +72,6 @@ export function duneWalker(detail: number): FigureModel {
     s.crack((u, v) => { const a = lerp(-0.9, 0.9, u), y = lerp(-0.08, -0.26, v); return [0.03 + Math.sin(a) * 0.112, y, Math.cos(a) * 0.112]; }, [[0.3, 0.1], [0.42, 0.34], [0.36, 0.55], [0.52, 0.8]], 0.011, VOID, { ...o, from: [0.03, -0.17, 0], lift: 0.006 });
     s.loft([{ p: [0.03, -0.24, 0.1], r: 0.008 }, { p: [0.03, -0.3, 0.125], r: 0.012 }, { p: [0.03, -0.5, 0.13], r: 0.007 }], W.sand, { skin: 'x_rinnsal', seg: 4, caps: true, noOcc: true, line: false }); });
   // Stab: krumm, oben gegabelt, mit Stofffetzen und Schelle
-  grip(s, 'R', '#62483e', { size: 1.4, wrist: 0.04 });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0.01, BUTT, 0], [-0.02, -0.4, 0.012], [0.015, 0, 0], [-0.01, 0.44, -0.012], [0.02, 0.74, 0]], (t) => 0.024 + 0.006 * Math.sin(t * 17), W.wood, { ...o, seg: 6, steps: 9, hatch: 0 }); s.horn([[0.02, 0.72, 0], [0.09, 0.84, 0.01], [0.075, TOP, 0]], 0.03, W.wood, { ...o, seg: 5, steps: 4, taper: 2, tip: 0.35 }); s.horn([[0.015, 0.72, 0], [-0.07, 0.8, 0], [-0.13, 0.86, 0.01]], 0.026, W.wood, { ...o, seg: 5, steps: 3, taper: 2, tip: 0.3 });
     for (const y of [-0.05, 0.05, 0.63]) s.loft([[-0.03, 0.028], [-0.02, 0.04], [0.02, 0.04], [0.03, 0.028]].map(([d, r]) => ({ p: [0.006, y + d!, 0] as V3, r: r! })), y > 0.5 ? W.dye : W.linenD, { ...o, seg: 6, crease: 30 }); tail(s, [[0.01, 0.64, 0.03], [0.05, 0.55, 0.07], [0.06, 0.42, 0.06]], 0.04, W.dye, k); lathe(s, [-0.12, 0.78, 0.01], [[0.008, 0.07], [0.02, 0.05], [0.032, 0.012], [0.04, 0]], W.brassL, k, { seg: 7 }); });
   const swing = hanging(70, 3), at = new THREE.Vector3(), rel = new THREE.Vector3(...KP).sub(new THREE.Vector3(...rig.at('hips'))), k = soft();

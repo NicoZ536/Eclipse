@@ -10,7 +10,6 @@ import { skirt, skirtChains } from '../parts/gear';
 import { hand } from './enemies_b_bits';
 import { profile, surface } from './enemies_a_util';
 import { LAST, PI, W, armWraps, bind, blow, bump, deed, dryFace, hide, lerp, raw, scene, soft, tail, tower, type Surf } from './desert_kit';
-import { grip } from './grip';
 
 /** Spitze und Ende des Kurzspeers */ const TIP = 0.92, END = -0.46;
 /** Halbe Höhe des Spiegels, halbe Breite */ const HH = 0.86, WW = 0.43;
@@ -78,7 +77,6 @@ export function mirrorBearer(detail: number): FigureModel {
     surface(s, (u, v) => face(0.9, 0.03)(u, lerp(0.05, 0.95, v)), W.hot, { skin: 'x_glanz', noOcc: true, line: false, nu: 4, nv: 4, from, crease: 60 }); for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI + 0.2, L = i % 2 ? 0.75 : 1.15; s.loft([{ p: [Math.sin(a) * 0.2, Math.cos(a) * 0.35, 0.18], r: [0.07, 0.02] }, { p: [Math.sin(a) * L * 0.75, Math.cos(a) * L * 1.05, 0.2], r: 0.006 }], W.hot, { skin: 'x_glanz', seg: 4, caps: true, noOcc: true, line: false }); }
   });
   // Kurzspeer
-  grip(s, 'R', '#8a644c', { size: 1.2, wrist: 0.045 });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, END, 0], [0, 0.1, 0], [0, TIP - 0.3, 0]], 0.024, W.wood, { ...o, seg: 6, steps: 3, hatch: 0 }); for (const y of [-0.06, 0.02, TIP - 0.34]) s.loft([[-0.03, 0.026], [-0.02, 0.038], [0.02, 0.038], [0.03, 0.026]].map(([d, r]) => ({ p: [0, y + d!, 0] as V3, r: r! })), y > 0.3 ? W.brass : W.strapD, { ...o, seg: 6, crease: 30 }); s.blade([{ y: TIP - 0.3, w: 0.03, t: 0.026 }, { y: TIP - 0.2, w: 0.09, t: 0.028 }, { y: TIP - 0.05, w: 0.05, t: 0.02 }, { y: TIP + 0.06, w: 0.004, t: 0.005 }], W.brass, W.brassL, o); s.ball([0, END, 0], 0.036, W.brassD, { ...o, seg: 6, rows: 3 }); tail(s, [[0.03, TIP - 0.32, 0], [0.1, TIP - 0.42, 0.02], [0.13, TIP - 0.58, 0.01]], 0.035, W.dye, k); });
   const K = soft();
   return {

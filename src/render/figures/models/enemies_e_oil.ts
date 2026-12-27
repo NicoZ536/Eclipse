@@ -13,7 +13,6 @@ import { profile, surface } from './enemies_a_util';
 import { hoop, lathe } from './npcs_parts';
 import { hanging } from './wardens_b_kit';
 import { LAST, PI, VOID, W, armWraps, bind, blendTo, blow, bump, deed, dryFace, has, hide, lerp, ramp, scene, soft, tail, type Surf } from './desert_kit';
-import { grip } from './grip';
 
 /** Kelle: Länge bis zur Schale */ const DIP = 0.72;
 /** linke Hand am Joch */ const HOLD = { L: [0.5, 0.34, 0.04] as V3, dL: [-0.9, 0.1, 0.4] as V3 };
@@ -68,7 +67,6 @@ export function oilCarrier(detail: number): FigureModel {
       else { s.loft([{ p: [0.13, top + 0.05, 0.02], r: [0.05, 0.03] }, { p: [0.17, top - 0.06, 0.03], r: [0.044, 0.026] }, { p: [0.21, top - 0.2, 0.03], r: [0.02, 0.012] }], W.oil, { ...o, seg: 6, caps: true, line: false }); } })); // übergelaufen
   });
   // Schöpfkelle
-  grip(s, 'R', '#80604a', { size: 1.35, wrist: 0.06 });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.3, 0], [0.01, 0.1, 0], [0, DIP - 0.1, 0]], 0.021, W.wood, { ...o, seg: 6, steps: 3, hatch: 0 }); s.horn([[0, -0.28, 0], [0.05, -0.36, 0], [0.09, -0.31, 0]], 0.02, W.brassD, { ...o, seg: 5, steps: 3 }); s.loft([[-0.04, 0.03], [0, 0.04], [0.04, 0.03]].map(([d, r]) => ({ p: [0, DIP - 0.13 + d!, 0] as V3, r: r! })), W.brass, { ...o, seg: 7, crease: 30 }); s.at([0, DIP + 0.02, 0.01], [-PI / 2, 0, 0], 1, () => { s.loft([[-0.1, 0.03], [-0.085, 0.08], [-0.03, 0.115], [0.03, 0.122], [0.035, 0.105], [-0.02, 0.098]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: [r!, r! * 1.12] as [number, number] })), W.brass, { ...o, seg: 11, caps: true, flat: true, crease: 34 }); s.loft([[-0.02, 0.07], [0.02, 0.1], [0.045, 0.05]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: r! })), W.oil, { skin: 'x_oel', seg: 9, caps: true, noOcc: true, line: false }); }); });
   const swing = [hanging(46, 2.2), hanging(40, 2)], at = new THREE.Vector3(), ch = new THREE.Vector3(...rig.at('chest')), K = soft(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   return {

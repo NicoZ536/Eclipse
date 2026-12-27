@@ -8,7 +8,6 @@ import { skirt, skirtChains } from '../parts/gear';
 import { PI, VOID, lerp } from './enemies_a_util';
 import { pose, tuck } from './bosses_b_parts';
 import { MORNING as M, drips, ease, flame, mask } from './morning_kit';
-import { grip } from './grip';
 import { lathe, trunk, wrap } from './npcs_parts';
 
 /** Abstand der Hütchenöffnung von der Faust */ const TIP = 1.72;
@@ -64,7 +63,6 @@ export function candleSnuffer(detail: number): FigureModel {
   drips(s, (t, y) => { const v = y, q = f(t, v); return [q[0], q[1] + (v < 0.1 ? 0.02 : 0), q[2] + 0.02]; }, [[0.14, 0.04, 0.72], [0.32, 0.02, 0.4], [0.9, 0.05, 0.6]], 0.021, 'head'); s.ball((() => { const q = f(0.28, 0.43); return [q[0], q[1], q[2] + 0.02] as V3; })(), [0.056, 0.05, 0.026], M.wax, { skin: 'head', seg: 7, rows: 4, noOcc: true });
 
   // ---- Stange: Löschhütchen aus Messing, darunter der Haken mit dem Anzünddocht
-  grip(s, 'R', '#f6ecd0', { size: 1.35, wrist: 0.058 });
   s.weapon('R', (k) => {
     const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.95, 0], [0.012, -0.3, 0.006], [-0.01, 0.4, 0], [0, 1.3, 0], [0, 1.44, 0]], (t) => 0.024 - 0.005 * t, M.woodL, { ...o, seg: 6, steps: 6, hatch: 0 });
     lathe(s, [0, 1.4, 0], [[0.03, -0.04], [0.045, -0.02], [0.03, 0], [0.034, 0.02], [0.075, 0.12], [0.13, 0.29], [0.155, 0.32], [0.13, 0.325], [0.085, 0.2], [0.03, 0.14]], M.brass, k, { seg: 10, caps: false, crease: 40 }); s.loft([{ p: [0, 1.6, 0], r: 0.085 }, { p: [0, 1.665, 0], r: 0.112 }, { p: [0, 1.67, 0], r: 0.1 }], VOID, { ...o, seg: 10, caps: 'end', line: false }); s.loft([1.71, 1.735].map((y, i) => ({ p: [0, y, 0] as V3, r: [0.152, 0.146][i]! })), M.brass, { ...o, seg: 10, crease: 30 });

@@ -7,7 +7,6 @@ import type { FigureModel } from '../model';
 import { armFrame, bone, boot, cloth, foreFrame, glow, leather, metal, stone } from '../parts/body';
 import { belt, cape, capeChains, sash, strap } from '../parts/gear';
 import { PI, boneRod, bump, hand, leaf, lerp, skull } from './enemies_b_bits';
-import { grip } from './grip';
 
 const TIP = 0.93, STRING = -0.19;
 /** Mittellinie des Bogens im Waffenrahmen: +Y Wurfarm, +X vom Schützen weg. */
@@ -99,7 +98,6 @@ function quiver(s: Sculpt, m: Record<'lth' | 'trim' | 'wood' | 'fletch' | 'edge'
   });
 }
 function longbow(s: Sculpt, m: Record<'wood' | 'horn' | 'lth' | 'str' | 'trim' | 'soul', Paint>) {
-  grip(s, 'L', '#f1e8d0', { size: 1.4, wrist: 0.028 });
   s.weapon('L', (k) => {
     for (const sg of [1, -1]) {
       s.tube([0, 0.12, 0.3, 0.5, 0.7, 0.86].map((t) => limb(t, sg)), (t) => 0.066 - 0.024 * t, m.wood, { skin: k, seg: 6, steps: 7, flat: 1.3, noOcc: true });

@@ -10,7 +10,6 @@ import { belt, cape, capeChains, chainSkin, pauldron, skirt, skirtChains } from 
 import { hand } from './enemies_b_bits';
 import { rift } from './enemies_a_util';
 import { DARK, FROST, PI, bump, icicles, lean, lerp, shard } from './enemies_c_bits';
-import { grip } from './grip';
 
 const RAW = { raw: true, noise: 0.3 }, T: Skin = ['hips', 'spine', 'chest'];
 const PAD = leather('#474c5b', '#3a3f4c', RAW), LEATHER = leather('#6d6052', '#51483f', RAW), CAPE = cloth('#4b5f80', '#a9c4d6', { ...RAW, noise: 0.22 }), BLUE = FROST.blue, WOOD = leather('#7b6f60', '#5f564b', RAW), CROWN = metal('#a9cadd', '#eaf4f8', { ...RAW, metal: 0.25 }), CORD = cloth('#e2dcc8', undefined, RAW);
@@ -115,8 +114,6 @@ function helm(s: Sculpt) {
 }
 /** Armbrust im Waffenrahmen: +Y Lauf, −X oben, Z quer. Stahlbogen mit Eiskruste, Bügel vorn, darunter der Dorn */
 function crossbow(s: Sculpt, bolt: V3) {
-  grip(s, 'R', '#54688e', { size: 1.3, wrist: 0.067 });
-  grip(s, 'L', '#54688e', { size: 1.3, wrist: 0.067 });
   s.weapon('R', (k) => {
     const o = { skin: k, noOcc: true } as const;
     s.loft([[-0.36, 0.05, 0.022, 0.03], [-0.3, 0.056, 0.026, 0.026], [-0.16, 0.03, 0.024, 0.01], [0.0, 0.032, 0.026, 0], [0.1, 0.044, 0.034, -0.006], [0.36, 0.036, 0.03, -0.008], [0.56, 0.034, 0.028, -0.01], [0.58, 0.02, 0.018, -0.01]].map(([y, x, z, dx]) => ({ p: [dx!, y!, 0] as V3, r: [x!, z!] as [number, number], n: 4 })), WOOD, { ...o, seg: 8, flat: true, caps: true, crease: 30, hatch: 0.1 });

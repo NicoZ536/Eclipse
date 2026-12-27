@@ -7,7 +7,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { armFrame, bone, cloth, foreFrame, glow, metal, skin } from '../parts/body';
 import { chainSkin } from '../parts/gear';
 import { PI, VOID, about, bump, clamp01, lerp, profile, rift, surface, tatter } from './enemies_a_util';
-import { grip } from './grip';
 
 /** Taumeln: beide Klingen bleiben erhoben, statt wie Krücken im Boden zu stecken. */
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), q0 = new THREE.Quaternion(), qi = new THREE.Quaternion();
@@ -55,8 +54,6 @@ export function shadowHunter(detail: number): FigureModel {
   });
 
   // Sichelklingen: Bein am Ansatz, heller Stahl, violette Schneide
-  grip(s, 'R', '#7a6ea4', { size: 1.5, wrist: 0.05, bare: true });
-  grip(s, 'L', '#7a6ea4', { size: 1.5, wrist: 0.05, bare: true });
   for (const hand of ['R', 'L'] as const) s.weapon(hand, (k) => {
     const L = hand === 'R' ? 0.98 : 0.86, st = [0, 0.08, 0.2, 0.36, 0.54, 0.72, 0.88, 1].map((v) => ({ y: -0.06 + v * L, x: 0.03 - 0.13 * Math.sin(v * 2.2) + 0.34 * v ** 2.6, w: 0.001, t: 0.05 * (1 - v * 0.6) }));
     st.forEach((q, i) => { q.w = [0.036, 0.062, 0.09, 0.1, 0.094, 0.076, 0.045, 0.001][i]!; }); s.blade(st, metal('#dcd9e8', '#f6f3f4', { raw: true }), glow('#b06bff', 0.7), { skin: k, noOcc: true, fuller: metal('#aaa3c4', undefined, { raw: true }) });

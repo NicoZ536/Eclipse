@@ -8,7 +8,6 @@ import type { Builder } from './index';
 import { pose } from './bosses_b_parts';
 import { PI, VOID, bump, clawHand, lerp, profile, surface, type Surf } from './enemies_a_util';
 import { CAPSULES, cap, headed } from './soldiers_kit';
-import { grip } from './grip';
 
 const raw = { raw: true, noise: 0.24 };
 export const UND = {
@@ -71,7 +70,6 @@ function listener(detail: number): FigureModel {
     s.cloth((u, v) => { const a = lerp(-2.5, 2.5, u), k = 1 + 0.07 * v; return P(Math.sin(a) * 0.45 * k * Math.sin(lerp(0.12, 1.72, v)), lerp(1.03, 0.42 - 0.34 * Math.abs(a / 2.5) ** 2, v), Math.cos(a) * 0.52 * k * Math.sin(lerp(0.12, 1.72, v)) - 0.02); }, UND.wool, { skin: 'head', nu: 16, nv: 5, side: 1, from: P(0, 0.5, 0), thick: 0.02, hem: UND.red, hemW: 0.12 }); s.ball(P(0, 0.06, -0.42), 0.09 * h, UND.wool, { skin: 'head', seg: 7, rows: 5 });
     s.both(() => s.cloth((u, v) => P(0.04 + u * 0.13 + 0.12 * v, 0.06 - v * 0.42, -0.44 - 0.06 * v), UND.wool, { skin: 'head', nu: 1, nv: 3, side: -1, thick: 0.012, noOcc: true })); });
   shawl(s, Y, UND.felt, { r: 0.225, drop: 0.26 });
-  grip(s, 'L', '#dccab2', { size: 1.0, wrist: 0.03 });
   s.held('L', (k) => s.at([0, 0, 0], [PI / 2, 0, 0], 1, () => { const o = { skin: k, noOcc: true } as const; // Blechtrichter: das Ohr, mit dem sie hört; die Öffnung zeigt vom Arm weg
     s.loft([[-0.12, 0.018], [0, 0.026], [0.12, 0.05], [0.24, 0.1], [0.32, 0.17], [0.335, 0.18]].map(([y, r]) => ({ p: [0, y!, 0.02] as V3, r: r! })), UND.tin, { ...o, seg: 12, crease: 30 }); s.loft([[0.33, 0.172], [0.24, 0.092], [0.12, 0.044]].map(([y, r]) => ({ p: [0, y!, 0.02] as V3, r: r! })), UND.dark, { ...o, seg: 12, line: false }); s.loft([[0.322, 0.178], [0.345, 0.188], [0.348, 0.172]].map(([y, r]) => ({ p: [0, y!, 0.02] as V3, r: r! })), UND.brass, { ...o, seg: 12 }); }));
   s.keep(() => { s.at([-0.16, Y(-0.1), 0.05], [0, 0, 0.1], 1, () => { for (let i = 0; i < 3; i++) s.loft([[-0.02, 0.05], [0.015, 0.062]].map(([y, r]) => ({ p: [0, y! - i * 0.045, 0] as V3, r: r! - i * 0.006 })), UND.tin, { skin: 'hips', seg: 8, caps: 'start', noOcc: true }); }); }); // Blechnäpfe am Gürtel
@@ -86,10 +84,8 @@ function digger(detail: number): FigureModel {
   strap(s, UND.ragD, [0.19, Y(1.0), 0.1], [-0.18, Y(0.1), 0.14], { w: 0.034, bulge: 0.05 }); s.both(() => s.ball([0.23, Y(0.98), -0.02], [0.1, 0.075, 0.1], UND.soil, { skin: ['armL', 'chest'], seg: 9, rows: 6 }));
   // Rückenkorb voll Erde
   s.keep(() => { s.at([0, Y(0.52), -0.27], [0.12, 0, 0], 1, () => { const o = { skin: 'chest', noOcc: true } as const; s.loft([[-0.24, 0.12], [-0.05, 0.16], [0.2, 0.19]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: [r!, r! * 0.72] as [number, number], n: 3 })), UND.wood, { ...o, seg: 12, caps: 'start', hatch: 1 }); for (const y of [-0.16, 0.03, 0.19]) s.loft([{ p: [0, y - 0.016, 0], r: [0.158 + y * 0.17, 0.115 + y * 0.12], n: 3 }, { p: [0, y + 0.016, 0], r: [0.164 + y * 0.17, 0.12 + y * 0.12], n: 3 }], UND.woodD, { ...o, seg: 12 }); s.ball([0, 0.2, 0], [0.17, 0.1, 0.12], UND.soil, { ...o, seg: 10, rows: 6 }); }); });
-  grip(s, 'R', '#5a524c', { size: 1.35, wrist: 0.09 });
-  grip(s, 'L', '#5a524c', { size: 1.35, wrist: 0.09 });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.42, 0], [0.012, 0.1, 0], [0, 0.56, 0]], 0.024, UND.wood, { ...o, seg: 6, steps: 4 }); s.loft([[-0.05, 0.036], [0.05, 0.036]].map(([z, r]) => ({ p: [0, 0.52, z!] as V3, r: r! })), UND.iron, { ...o, seg: 6, caps: true }); s.horn([[0, 0.53, 0.02], [0, 0.55, 0.2], [0, 0.44, 0.4]], 0.042, UND.iron, { ...o, seg: 5, steps: 5 }); s.horn([[0, 0.53, -0.02], [0, 0.55, -0.18], [0, 0.47, -0.33]], 0.042, UND.edge, { ...o, seg: 5, steps: 5, flat: 2 }); });
-  return { ...FIX, key: 'tunnel_digger', geometry: s.finish(), rig: f.rig, style: 'great', bound: 2.6, tip: [0, -0.4, 0.44], opts: { grip2: 0.24, reach: 0.7, wide: 0.06 }, stance: { hip: [0, -0.1, -0.02], hipR: [0.1, -0.2, 0], spine: [0.26, 0.06, 0], chest: [0.24, 0.1, 0], head: [-0.3, 0.1, 0.12], R: [0.5, -0.52, 0.55], dR: [0.54, 0.74, 0.4], two: 1 }, gait: { sway: 1.1, bob: 1.1, lift: 0.8, swing: 0.1, swingR: 0.1 } };
+  return { ...FIX, key: 'tunnel_digger', geometry: s.finish(), rig: f.rig, style: 'great', bound: 2.6, tip: [0, -0.4, 0.44], opts: { grip2: 0.24, reach: 0.7, wide: 0.06 }, stance: { hip: [0, -0.1, -0.02], hipR: [0.1, -0.2, 0], spine: [0.26, 0.06, 0], chest: [0.24, 0.1, 0], head: [-0.3, 0.1, 0.12], R: [0.5, -0.52, 0.55], dR: [0.54, 0.74, 0.4], L: [0.05, -0.14, 0.73], dL: [0.54, 0.74, 0.4] }, gait: { sway: 1.1, bob: 1.1, lift: 0.8, swing: 0.1, swingR: 0.1 } };
 }
 // ---------------------------------------------------------------- Schellenträger
 function bellman(detail: number): FigureModel {
@@ -101,7 +97,6 @@ function bellman(detail: number): FigureModel {
   // Joch quer über den Schultern, daran vier Glocken
   const yk = (t: number): V3 => [t * 0.7, sh + 0.13 - 0.05 * t * t, -0.05 + 0.04 * Math.abs(t)]; s.keep(() => { s.tube([-1, -0.6, -0.25, 0, 0.25, 0.6, 1].map(yk), (t) => 0.036 - 0.012 * Math.abs(t * 2 - 1), UND.wood, { skin: 'chest', seg: 7, steps: 12 }); s.ball([0, sh + 0.08, -0.08], [0.15, 0.05, 0.09], UND.felt, { skin: 'chest', seg: 9, rows: 5 }); for (const m of [-1, 1]) s.loft([{ p: [m * 0.66, sh + 0.085, -0.015], r: 0.03 }, { p: [m * 0.7, sh + 0.08, -0.012], r: 0.034 }, { p: [m * 0.72, sh + 0.078, -0.012], r: 0.02 }], UND.brass, { skin: 'chest', seg: 7, caps: true }); });
   s.keep(() => { for (const [i, x] of xs.entries()) for (const [S, m] of [['L', 1], ['R', -1]] as const) { const k = `x_bell${i}${S}`, y = sh + 0.1 - i * 0.02; s.tube([[m * x, y, -0.03], [m * x, y - 0.14 - i * 0.05, -0.03]], 0.008, UND.hide, { skin: k, seg: 4, steps: 2, noOcc: true }); bell(s, [m * x, y - 0.16 - i * 0.05, -0.03], i ? 1.25 : 0.95, k); } });
-  grip(s, 'R', '#dcc8b0', { size: 1.1, wrist: 0.034 });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.1, 0], [0, 0.3, 0]], 0.018, UND.wood, { ...o, seg: 6, steps: 2 }); s.ball([0, 0.34, 0], 0.05, UND.felt, { ...o, seg: 8, rows: 6 }); });
   const ids = xs.flatMap((_, i) => (['L', 'R'] as const).map((S) => rig.id(`x_bell${i}${S}`)));
   return { ...FIX, key: 'bell_bearer', geometry: s.finish(), rig, style: 'staff', bound: 2.5, tip: [0, 0, 0.36], opts: { wide: 0.02 }, stance: { hip: [0, -0.04, 0], hipR: [0, -0.1, 0], spine: [0.08, 0.04, 0], chest: [0.06, 0.05, 0], head: [-0.04, 0.1, 0.08], R: [-0.34, -0.36, 0.36], dR: [-0.1, 0.9, 0.35], L: [0.38, 0.0, 0.1] }, gait: { sway: 0.6, bob: 0.7, swing: 0.1, swingR: 0.2 },
