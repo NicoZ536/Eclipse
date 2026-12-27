@@ -1,6 +1,7 @@
 {
   "kind": "figure",
   "id": "house_steward",
+  "pose": {"joints": {"x_stange": [0, 1.93, -0.17], "x_bund": [0.185, 1.17, 0.11], "x_raffu": [0.328, 1.504, 0.002]}},
   "facing": "+x",
   "height": 2.16,
   "without": ["wpn*", "cape*", "frack*", "x_*"],

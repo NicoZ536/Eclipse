@@ -7,6 +7,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, glow, hairCap, leather, lock, metal } from '../parts/body';
 import { shapeOf, visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains } from '../parts/gear';
+import { coatCaps } from './bosses_d_kit';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pose, tuck, type Fn } from './bosses_b_parts';
 import { beard, sleeve, trouser } from './npcs_parts';
@@ -124,7 +125,7 @@ export function boatWarden(detail: number): FigureModel {
     else { P[C.head + 1]! += 0.75 * Math.sin(g.u * PI * 2) * q; P[C.head]! -= 0.12 * q; P[C.hip + 1]! -= 0.05 * q; P[C.chest + 1]! += 0.2 * Math.sin(g.u * PI * 2) * q; }
   };
   return {
-    key: 'boat_warden', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.1, bound: 3, tip: [0, 0, TIP], extra, life, sense: (a, w) => (w.state.zones.some((q) => q.look === 'warden_sunk' && q.ownerId === a.id) ? 1 : 0), clips: BOAT_CLIPS, moves: BOAT_MOVES, dissolve: '#a8e0e0', wind: 1.2, opts: { grip2: -0.42, wide: 0.06, toeOut: 0.22 },
+    key: 'boat_warden', geometry: s.finish(), rig, capsules: coatCaps(rig, 0.2), style: 'maul', height: 2.2, size: 1.1, bound: 3, tip: [0, 0, TIP], extra, life, sense: (a, w) => (w.state.zones.some((q) => q.look === 'warden_sunk' && q.ownerId === a.id) ? 1 : 0), clips: BOAT_CLIPS, moves: BOAT_MOVES, dissolve: '#a8e0e0', wind: 1.2, opts: { grip2: -0.42, wide: 0.06, toeOut: 0.22 },
     stance: { hip: [0, -0.1, 0], hipR: [0.06, -0.22, 0.02], spine: [0.14, 0.04, 0], chest: [0.1, 0.08, 0.02], head: [-0.2, 0.1, 0], R: [-0.42, -0.42, 0.42], dR: [0.3, 0.26, 0.92], L: [0.36, -0.5, 0.54], dL: [0, 0.1, 1], two: 0, fR: [-0.04, 0, -0.2], fL: [0.05, 0, 0.2] },
     gait: { swing: 0.18, swingR: 0.06, sway: 1.2, bob: 1.1, stride: 1.05, lean: 1.1 },
   };

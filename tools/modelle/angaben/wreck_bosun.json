@@ -6,9 +6,8 @@
   "without": ["wpn*", "cape*", "schurz*", "zopf*", "x_lampe", "x_planke*", "x_spant*", "x_kiel", "x_blick"],
   "shape": {"head": {"scale": 1.25, "tilt": 18}, "shoulders": {"scale": 0.9}},
   "triangles": [7000, 3600, 2000],
+  "skin": {"color": "#e98a59", "paint": "#e2c4ac"},
   "areas": [
-    {"color": "#e98a59", "within": 0.08, "paint": "#e2c4ac"},
-    {"color": "#f08756", "within": 0.08, "paint": "#e2c4ac"},
     {"color": "#e8cb90", "within": 0.06, "paint": "#f6eacc"},
     {"color": "#e5c78b", "within": 0.06, "paint": "#f6eacc"},
     {"color": "#dbba7e", "within": 0.06, "paint": "#f6eacc"},

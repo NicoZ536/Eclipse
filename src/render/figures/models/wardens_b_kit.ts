@@ -64,15 +64,17 @@ export const size = (S: BoneState, id: number, k: number, host: number) => { if 
 export class Strand {
   private a = new THREE.Vector3(); private b = new THREE.Vector3(); private t = new THREE.Vector3(); private x = new THREE.Vector3(); private y = new THREE.Vector3(); private m = new THREE.Matrix4();
   readonly P = [0, 1, 2, 3].map(() => new THREE.Vector3());
+  /** Lage im letzten Bild je Figur: Die Knochen selbst stehen zu Beginn jedes Bildes wieder in Ruhe */ private last = new WeakMap<BoneState, THREE.Vector3[]>();
   constructor(readonly ids: readonly number[], readonly gap: number, readonly floor = 0.035) {}
   private at(t: number, o: THREE.Vector3) { const [a, b, c, d] = this.P as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3], u = 1 - t; return o.set(0, 0, 0).addScaledVector(a, u * u * u).addScaledVector(b, 3 * u * u * t).addScaledVector(c, 3 * u * t * t).addScaledVector(d, t * t * t); }
   /** Legt die Punkte auf die Kurve `P`. `even`: gleichmäßig verteilt (Leine), sonst mit festem Abstand und über das Ende hinaus geradeaus (Kette). `ease` je Glied: Anteil des Wegs in diesem Bild */
   lay(S: BoneState, even: boolean, ease?: (i: number) => number) {
-    const n = this.ids.length, { a, b } = this; a.copy(this.P[0]!); let len = 0; if (even) { for (let i = 1; i <= 24; i++) { this.at(i / 24, b); len += b.distanceTo(a); a.copy(b); } a.copy(this.P[0]!); }
+    const n = this.ids.length, { a, b } = this, seen = ease && this.last.get(S); if (seen) this.ids.forEach((id, j) => S.p[id]!.copy(seen[j]!)); else ease = undefined; a.copy(this.P[0]!); let len = 0; if (even) { for (let i = 1; i <= 24; i++) { this.at(i / 24, b); len += b.distanceTo(a); a.copy(b); } a.copy(this.P[0]!); }
     const gap = even ? len / (n - 1) : this.gap; let k = 0, run = 0, step = 0, i = 0; b.copy(a);
     const put = (o: THREE.Vector3) => { const p = S.p[this.ids[i]!]!, f = ease ? ease(i) : 1; if (f >= 1 || !Number.isFinite(p.x)) p.copy(o); else p.lerp(o, f); if (p.y < this.floor) p.y = this.floor; i++; };
     put(a); while (i < n) { if (k < 48) { a.copy(b); this.at(++k / 48, b); step = b.distanceTo(a); if (step < 1e-6) continue; while (i < n && run + step >= gap * i - 1e-6) { v.copy(a).lerp(b, Math.min(1, Math.max(0, (gap * i - run) / step))); put(v); } run += step; if (k === 48) this.t.copy(this.P[3]!).sub(this.P[2]!).normalize(); } else { v.copy(this.P[3]!).addScaledVector(this.t, Math.max(0, gap * i - run)); put(v); } }
     if (!even && ease) for (let j = 1; j < n; j++) { const p = S.p[this.ids[j]!]!, o = S.p[this.ids[j - 1]!]!; v.copy(p).sub(o); const l = v.length() || 1; p.copy(o).addScaledVector(v, gap / l); if (p.y < this.floor) p.y = this.floor; }
+    let kept = this.last.get(S); if (!kept) this.last.set(S, (kept = this.ids.map(() => new THREE.Vector3()))); this.ids.forEach((id, j) => kept[j]!.copy(S.p[id]!));
     // Ausrichtung: Tangente, Querachse wird mitgeführt
     this.x.set(1, 0, 0); for (let j = 0; j < n; j++) { const p = S.p[this.ids[j]!]!, t = this.t.copy(S.p[this.ids[Math.min(n - 1, j + 1)]!]!).sub(S.p[this.ids[Math.max(0, j - 1)]!]!); if (t.lengthSq() < 1e-8) t.set(0, 0, 1); t.normalize(); this.x.addScaledVector(t, -this.x.dot(t)); if (this.x.lengthSq() < 1e-4) this.x.set(0, 1, 0).addScaledVector(t, -t.y); this.x.normalize(); this.y.crossVectors(t, this.x); S.q[this.ids[j]!]!.setFromRotationMatrix(this.m.makeBasis(this.x, this.y, t)); S.s[this.ids[j]!] = 1; void p; }
   }

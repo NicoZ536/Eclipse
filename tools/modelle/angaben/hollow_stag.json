@@ -4,7 +4,7 @@
   "facing": "+x",
   "height": 2.3,
   "without": ["wpn*", "cape*", "drape*", "mane*", "loin*", "beard*", "moss*", "tail*"],
-  "triangles": [7600, 3800, 2100],
+  "triangles": [6900, 3600, 2000],
   "rotate": [0, -29.4, 0],
   "skeleton": {"bones": {"bone_17": "head", "bone_18": "head", "bone_20": "head", "bone_21": "head", "bone_22": "head", "bone_23": "head", "bone_24": "head", "bone_25": "head", "bone_26": "head", "bone_27": "head", "tripo::1_Left_Limb_0": "backRU", "bone_43": "backRU", "bone_42": "backRU", "tripo::1_Right_Limb_0": "backRU"}, "own": ["frontR*", "backR*"]},
   "pose": {"joints": {"frontRU": [-0.16, 1.2, 0.6], "frontRM": [-0.205, 0.57, 0.46], "frontRF": [-0.215, 0.18, 0.46], "backRU": [-0.17, 1.15, -0.42], "backRM": [-0.145, 0.66, -0.69], "backRF": [-0.16, 0.24, -0.81]}},

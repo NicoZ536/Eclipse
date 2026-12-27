@@ -107,7 +107,7 @@ export function belfryWarden(detail: number): FigureModel {
   };
   return {
     key: 'belfry_warden', geometry: s.finish(), rig, style: 'maul', height: 2.35, size: 1.04, bound: 3.2, tip: [0, 0, CLAPPER_TIP - 0.1], extra, life, clips: BELFRY_CLIPS, moves: BELFRY_MOVES, dissolve: '#ffe0a0', wind: 0.9, opts: { grip2: 0.32, wide: 0.12, toeOut: 0.3 },
-    stance: { hip: [0, -0.07, 0], hipR: [0.02, -0.06, 0], spine: [0.05, 0.02, 0], chest: [0.05, 0.03, 0.02], head: [-0.04, 0.03, 0], R: [-0.44, -0.62, 0.46], dR: [-0.3, -0.78, 0.6], L: [0.42, -0.74, 0.26], dL: [-0.2, 0, 1], two: 0, fR: [-0.05, 0, -0.08], fL: [0.05, 0, 0.12] },
+    stance: { hip: [0, -0.07, 0], hipR: [0.02, -0.06, 0], spine: [0.05, 0.02, 0], chest: [0.05, 0.03, 0.02], head: [-0.04, 0.03, 0], R: [-0.44, -0.62, 0.46], dR: [-0.3, -0.78, 0.6], L: [0.42, -0.74, 0.26], dL: [-0.1, 0.55, 0.83], two: 0, fR: [-0.05, 0, -0.08], fL: [0.05, 0, 0.12] },
     gait: { swing: 0.14, swingR: 0.05, sway: 1.5, bob: 1.4, stride: 0.84, lean: 0.7, lift: 0.95 },
   };
 }

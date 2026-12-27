@@ -1,9 +1,10 @@
 {
   "kind": "figure",
   "id": "cap_drummer",
+  "pose": {"joints": {"x_schellen": [0, 1.232, -0.31], "x_glocke0": [-0.435, 2.1, -0.35], "x_glocke1": [-0.225, 1.95, -0.35], "x_glocke2": [0.195, 1.95, -0.35], "x_glocke3": [0.405, 2.1, -0.35]}},
   "facing": "+x",
   "height": 1.76,
-  "without": ["wpn*", "cape*", "schoss*"],
+  "without": ["wpn*", "cape*", "schoss*", "x_trommel"],
   "shape": {"head": {"scale": 1.0, "tilt": 12}},
   "triangles": [7000, 3600, 2000],
   "skin": {"color": "#d96a46", "paint": "#e0b89c"},

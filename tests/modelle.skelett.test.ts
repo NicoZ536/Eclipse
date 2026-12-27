@@ -150,6 +150,11 @@ describe('Zweibeiner', () => {
     const f = dressed('lost', d); for (let i = 0; i < 40; i++) f.tick(1 / 30); expect(Math.abs(lowest(f))).toBeLessThan(0.05);
     const low: number[] = []; running(f, 3.5, () => { low.push(lowest(f)); for (const s of ['L', 'R']) expect(joint(f, 'hand' + s).distanceTo(joint(f, 'wpn' + s))).toBeLessThan(0.14); }); expect(Math.min(...low)).toBeGreaterThan(-0.08); expect(low.filter((y) => y < 0.05).length).toBeGreaterThan(low.length * 0.3);
   });
+  it('Teile an bewegten Teilen behalten ihren Abstand aus dem Bauplan, auch an einem größeren Körper', async () => {
+    const m: FigureModel = MODELS.net_master!(LOOK, 0.5), rig = m.rig, own = rig.names.map((n, i) => (n.startsWith('x_') && rig.names[rig.parent[i]!]!.startsWith('x_') ? i : -1)).filter((i) => i >= 0), gap = (i: number) => new Vector3(...rig.at(rig.names[i]!)).sub(new Vector3(...rig.at(rig.names[rig.parent[i]!]!)));
+    const before = own.map(gap), d = read((await convert(man(), { kind: 'figure', id: 'net_master', height: 3.2 })).file); expect(own.length).toBeGreaterThan(0); fitModel(m, d.fit!);
+    own.forEach((i, k) => expect(gap(i).distanceTo(before[k]!), rig.names[i]!).toBeLessThan(1e-3));
+  }, 60_000);
   it('steht auf seinem Platz, auch wenn die Waffe des alten Modells weit vor ihm den Boden berührt', async () => {
     const { position: P } = read((await convert(man(), { kind: 'figure', id: 'tomb_guard', height: 2.2 })).file); let back = Infinity, front = -Infinity;
     for (let i = 0; i < P.length; i += 3) if (P[i + 1]! < 0.1) { back = Math.min(back, P[i + 2]!); front = Math.max(front, P[i + 2]!); }

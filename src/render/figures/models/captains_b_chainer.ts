@@ -53,7 +53,7 @@ export function capChainer(detail: number): FigureModel {
   for (let i = 0; i < 8; i++) { const a0 = i * PI / 4 + 0.08 + 0.3, a1 = a0 + 0.64, y1 = 0.5 + 0.09 * Math.sin(i * 2.3), f = strip(a0, a1, y1); s.cloth(f, i % 3 === 1 ? HIDE : HIDED, { skin: (x, y, z, u, v) => rk(x, y, z, ((lerp(a0, a1, u) / (2 * PI)) % 1 + 1) % 1, v), nu: 3, nv: 4, from: [0, 0.8, 0], thick: 0.03, crease: 55, hatch: 0.1, hem: DUTYL, hemW: 0.1 }); }
   duty(s, (u, v) => { const q = strip(-0.38, 0.38, 0.5)(u, v * (1 - 0.28 * Math.abs(u * 2 - 1))); return [q[0] * 1.05, q[1], q[2] * 1.06 + 0.02]; }, (x, y, z, u, v) => rk(x, y, z, (lerp(-0.38, 0.38, u) / (2 * PI) + 1) % 1, v), [0, 0.8, 0], { nu: 5, nv: 4, r: [0.24, 0.2], c: [0.5, 0.42], thick: 0.026 });
   s.keep(() => {
-    for (const [a, r] of [[1.25, 0.1], [1.75, 0.085], [-1.5, 0.095]] as const) s.at([Math.sin(a) * 0.42, Y(-0.02), 0.02 + Math.cos(a) * 0.37], [0, a, 0.12], 1, () => shackle(s, [0, -0.06, 0], r, 0.032, IRONL, 'hips')); // Schellen für andere
+    for (const [a, r] of [[1.25, 0.1], [1.75, 0.085], [-1.5, 0.095]] as const) s.at([Math.sin(a) * 0.375, Y(-0.02), Math.cos(a) * 0.3], [PI / 2 - 0.12, a, 0], 1, () => shackle(s, [0, 0, r + 0.03], r, 0.032, IRONL, 'hips')); // Schellen für andere
   });
 
   // ---- Beine
@@ -86,7 +86,7 @@ export function capChainer(detail: number): FigureModel {
       const P = st.P, root = P[0]!.copy(S.p[w]!), k = chainAt(i ? 'L' : 'R', c.clip, c.act, c.u, c.at, out); z.set(0, 0, 1).applyQuaternion(S.q[w]!); root.addScaledVector(z, 0.02);
       const rest = i ? REST_L : REST_R; P[1]!.copy(root); P[1]!.y -= 0.36; P[1]!.z += 0.02 - 0.12 * walk; const sw = 0.05 * Math.sin(c.t * 1.2 + i * 2);
       P[2]!.set(rest[0] + root.x * 0.5 + sw, 0.07, lerp(rest[2], root.z - 0.7, walk)); P[3]!.set(rest[3] + root.x * 0.5 + sw * 1.5, 0.07, lerp(rest[5], root.z - 1.75, walk)); if (k > 0) { P[1]!.lerp(v.set(out[0]!, out[1]!, out[2]!), k); P[2]!.lerp(v.set(out[3]!, out[4]!, out[5]!), k); P[3]!.lerp(v.set(out[6]!, out[7]!, out[8]!), k); }
-      const n = st.ids.length, fast = c.clip ? Math.max(0.35, k) : 0; st.lay(S, false, c.t < 0.05 ? undefined : (j) => (j < 1 ? 1 : 1 - Math.exp(-c.dt * lerp(80, lerp(lerp(10, 46, walk), 70, fast), j / n))));
+      const n = st.ids.length, fast = c.clip ? Math.max(0.35, k) : 0; st.lay(S, false, c.t < 0.05 ? undefined : (j) => (j < 1 ? 1 : 1 - Math.exp(-c.dt * lerp(80, lerp(lerp(10, 46, walk), 240, fast), j / n))));
     }
     // Joch: bricht in der Mitte, beide Hälften fliegen zur Seite
     const t = c.phase < 2 ? 0 : (c.act === 'phase' ? c.at : c.pt + 1.05) - 1.05; for (let i = 0; i < 2; i++) { const id = joch[i]!, sg = i ? -1 : 1; if (!shed(S, id, t, [sg * 2.3, 1.7, -1.1], [-1.1, sg * 0.9, -sg * 2.2], 0.14, 1.7)) tuck(S, id, B.chest); }

@@ -1,9 +1,10 @@
 {
   "kind": "figure",
   "id": "cap_banner",
+  "drop": [[[-0.188, 0.47, -0.01], [0.188, 0.93, 0.18]]],
   "facing": "+x",
   "height": 2.1,
-  "without": ["wpn*", "cape*", "rock*"],
+  "without": ["wpn*", "cape*", "rock*", "x_helm", "x_griff"],
   "shape": {"head": {"scale": 1.12, "tilt": 14}},
   "triangles": [7000, 3600, 2000],
   "skin": {"color": "#e28865", "paint": "#e0c4aa"},

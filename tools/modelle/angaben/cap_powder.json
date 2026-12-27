@@ -1,9 +1,10 @@
 {
   "kind": "figure",
   "id": "cap_powder",
+  "pose": {"joints": {"x_funke0": [0.44, 1.309, -0.42], "x_funke1": [-0.5, 1.189, -0.38], "x_funke2": [0.16, 1.909, -0.34]}},
   "facing": "+x",
   "height": 1.66,
-  "without": ["wpn*", "cape*", "schoss*"],
+  "without": ["wpn*", "cape*", "schoss*", "x_kiepe", "x_brille", "x_blick"],
   "shape": {"head": {"scale": 1.0, "tilt": 14}},
   "triangles": [7000, 3600, 2000],
   "skin": {"color": "#f28c5f", "paint": "#dcb092"},

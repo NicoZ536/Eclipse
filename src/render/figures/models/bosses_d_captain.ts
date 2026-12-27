@@ -15,7 +15,7 @@ import { gesture } from './bosses_gesture';
 import { PI, lerp, phases, type Fn } from './bosses_b_parts';
 import { hat, hoop, lathe, links, mantleChains, mantleCloth, sleeve, trouser, trunk, wrap, type MantleShape } from './npcs_parts';
 import { change, hanging, ramp, ring, rollWeapon, size } from './wardens_b_kit';
-import { BRASS, CANVAS, GAZE, HIDE, HIDED, LINEN, ROPE, SLATE, SLATED, STEEL, STEELD, backOf, coatTails, drift, gaze, lit, mist, raw, rope, type Tails } from './bosses_d_kit';
+import { BRASS, CANVAS, GAZE, HIDE, HIDED, LINEN, ROPE, SLATE, SLATED, STEEL, STEELD, backOf, coatCaps, coatTails, drift, gaze, lit, mist, raw, rope, type Tails } from './bosses_d_kit';
 import { CAPTAIN_CLIPS, CAPTAIN_MOVES, glass } from './bosses_d_captain_clips';
 
 const SAIL = cloth('#d9d2ba', '#b3ad95', { raw: true, noise: 0.28 }), SEAM = cloth('#8f8a75', undefined, { raw: true, noise: 0.1 }), PATCH = cloth('#b7b79f', '#9a9a84', raw), VEST = cloth('#5f8076', '#496960', raw), GOLD = metal('#d9b45c', '#a98238', { raw: true, metal: 0.5, noise: 0.12, glow: 0.22 }), LIGHT = glow('#ffd98c', 1, '#fff0c6');
@@ -111,7 +111,7 @@ export function fleetCaptain(detail: number): FigureModel {
     const g = gesture(c, 6, 3), k = g.k; if (g.n % 2) { P[C.L]! -= 0.32 * k; P[C.L + 1]! += 0.44 * k; P[C.L + 2]! += 0.34 * k; P[C.dL]! -= 0.7 * k; P[C.dL + 1]! += 0.5 * k; P[C.head]! += 0.2 * k; } else { P[C.L]! -= 0.12 * k; P[C.L + 1]! += 1.12 * k; P[C.L + 2]! += 0.3 * k; P[C.dL + 1]! += 0.6 * k; P[C.head]! += 0.1 * Math.sin(g.u * PI * 2) * k; P[C.head + 1]! -= 0.22 * k; }
   };
   return {
-    key: 'fleet_captain', geometry: s.finish(), rig, style: 'sword', height: 2.35, size: 1.02, bound: 3.2, tip: [0, 0.14, TIP], extra, life, clips: CAPTAIN_CLIPS, moves: CAPTAIN_MOVES, dissolve: '#ffe0a0', wind: 1.5, opts: { grip2: -0.1, wide: 0.02, toeOut: 0.22 },
+    key: 'fleet_captain', geometry: s.finish(), rig, capsules: coatCaps(rig, 0.23), style: 'sword', height: 2.35, size: 1.02, bound: 3.2, tip: [0, 0.14, TIP], extra, life, clips: CAPTAIN_CLIPS, moves: CAPTAIN_MOVES, dissolve: '#ffe0a0', wind: 1.5, opts: { grip2: -0.1, wide: 0.02, toeOut: 0.22 },
     stance: { hip: [0.012, -0.02, 0], hipR: [-0.01, -0.2, 0.01], spine: [0, 0.05, 0], chest: [-0.05, 0.09, 0], head: [0.03, 0.06, 0], R: [-0.34, -0.8, 0.26], dR: [-0.16, -0.62, 0.76], L: [0.24, -0.72, 0.1], dL: [-0.5, -0.1, 0.6], two: 0, fR: [-0.02, 0, -0.08], fL: [0.02, 0, 0.12] },
     gait: { swing: 0.16, swingR: 0.1, sway: 0.7, bob: 0.7, stride: 1.02, lean: 0.4 },
   };

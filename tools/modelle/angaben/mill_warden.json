@@ -6,10 +6,9 @@
   "without": ["wpn*", "cape*", "schoss*", "sack*"],
   "shape": {"head": {"scale": 1.05, "tilt": 28}, "shoulders": {"scale": 0.85}},
   "triangles": [7000, 3600, 2000],
+  "skin": {"color": "#ee744d", "paint": "#e6b092"},
   "areas": [
     {"color": "#5fd4de", "within": 0.09, "paint": "#7fdcee", "glow": 0.9},
-    {"color": "#ee744d", "within": 0.09, "paint": "#e6b092"},
-    {"color": "#dc6d39", "within": 0.07, "paint": "#d09a78"},
     {"color": "#e9ce91", "within": 0.08, "paint": "#f8eacc"},
     {"color": "#bc965f", "within": 0.06, "paint": "#cfae80"},
     {"color": "#bc8923", "within": 0.08, "paint": "#e4b856", "metal": 0.5},

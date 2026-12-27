@@ -90,7 +90,8 @@ export function capPowder(detail: number): FigureModel {
     // Kraxe schwankt nach: Pendel nur als kleiner Zusatz zur Lage am Rücken
     base.copy(S.q[kiepe]!); at.copy(S.p[kiepe]!); wob(c, kiepe, at); const lean = S.q[kiepe]!; lean.slerp(I, 0.82); lean.multiply(base);
     // Brille: Stirn → Augen
-    const down = change(c, 0.55, 0.22) + 0; m.down += (down - m.down) * (1 - Math.exp(-14 * c.dt)); const d = c.act === 'phase' ? down : m.down; pose(S, brille, 0, h * 0.02 * (1 - d), 0, -0.86 * (1 - d) + 0.12 * Math.sin(Math.min(1, d * 1.2) * PI) * (d < 1 ? 1 : 0)); S.follow(blick); size(S, blick, dead ? 1 - ramp(c.u, 0.2, 0.4) : ramp(d, 0.8, 1), B.head);
+    // Die Augen der Modelldatei sitzen höher als am gezeichneten Kopf: heruntergeklappt liegt die Brille auf ihnen
+    const down = change(c, 0.55, 0.22) + 0; m.down += (down - m.down) * (1 - Math.exp(-14 * c.dt)); const d = c.act === 'phase' ? down : m.down; pose(S, brille, 0, h * (0.02 * (1 - d) + 0.5 * d), h * 0.06 * d,  -0.86 * (1 - d) + 0.12 * Math.sin(Math.min(1, d * 1.2) * PI) * (d < 1 ? 1 : 0)); S.follow(blick); size(S, blick, dead ? 1 - ramp(c.u, 0.2, 0.4) : ramp(d, 0.8, 1), B.head);
     // Lunten: in der zweiten Phase brennen alle drei, der Reihe nach entzündet
     const fz = (i: number, k: number) => k * (0.85 + 0.2 * Math.sin(c.t * 23 + i * 2) + 0.12 * Math.sin(c.t * 41 + i));
     for (let i = 0; i < 3; i++) { S.follow(funke[i]!); const lit = c.phase < 2 ? 0 : change(c, 1.35 + i * 0.28, 0.12) * (dead ? 1 - ramp(c.u, 0.12 + 0.1 * i, 0.3 + 0.1 * i) : 1); size(S, funke[i]!, fz(i, lit * 1.25), kiepe); if (lit > 0.03) S.q[funke[i]!]!.identity(); }

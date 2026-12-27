@@ -113,11 +113,12 @@ export function fitTo(rig: Rig, spec: QuadSpec | undefined, standing: Standing |
   function above(i: number): Vector3 { const p = rig.parent[i]!; return (posed[p] ??= above(p).add(offset(p).multiplyScalar(trunk))).clone(); }
   /** Kiefer, Waffen, Tuch, Haare, bewegte Teile: gehen mit ihrem Elternknochen, im Maßstab des Körperteils */
   function hang() {
+    const loose = rig.names.map(() => false); // hängt an einem bewegten Teil des Bauplans: Dessen Form wird verschoben, nicht vergrößert, also gilt für alles daran der Abstand aus dem Bauplan
     for (let i = 0; i < n; i++) {
       const name = rig.names[i]!, p = rig.parent[i]!, weapon = name.startsWith('wpn'); if (i < core && !weapon && name !== 'jaw') continue;
       if (name.startsWith('tail') && a.at.has('tail0')) { rest[i] = keep ? old[i]! : posed[i]!.clone().sub(posed[0]!).applyQuaternion(turn[0]!.clone().invert()).add(rest[0]!); turn[i] = turn[0]!; continue; }
       if (name.startsWith('s_')) { rest[i] = old[i]!; posed[i] = old[i]!.clone(); turn[i] = turn[p]!; size[i] = 1; continue; } // eigenes Tier neben der Figur: bleibt, wo es steht
-      const k = keep || weapon || /^(hand|wpn)/.test(rig.names[p]!) ? 1 : rig.names[p] === 'head' ? skull : size[p]!, by = offset(i).multiplyScalar(k); size[i] = weapon ? 1 : k;
+      loose[i] = p >= core && (loose[p]! || rig.names[p]!.startsWith('x_')); const k = keep || weapon || loose[i] || /^(hand|wpn)/.test(rig.names[p]!) ? 1 : rig.names[p] === 'head' ? skull : size[p]!, by = offset(i).multiplyScalar(k); size[i] = weapon ? 1 : k;
       if (weapon && !keep) palm(i, p, by);
       if (!weapon && given[name]) by.copy(v3(given[name]!)).sub(posed[p]!).applyQuaternion(turn[p]!.clone().invert()); // von Hand gesetzt, etwa Lider auf die Augen oder Haarketten in das Haar des Modells
       turn[i] = turn[p]!; if (keep) rest[i] = old[i]!; else rest[i] = rest[p]!.clone().add(by);

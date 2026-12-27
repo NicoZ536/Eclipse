@@ -7,6 +7,7 @@
   "shape": {"head": {"scale": 1.15, "tilt": 16}},
   "triangles": [7000, 3600, 2000],
   "pose": {"joints": {"haar00": [-0.17, 1.0, -0.2], "haar01": [-0.17, 0.78, -0.24], "haar02": [-0.15, 0.58, -0.26], "haar10": [0.0, 1.0, -0.2], "haar11": [0.0, 0.78, -0.24], "haar12": [0.0, 0.58, -0.26], "haar20": [0.17, 1.0, -0.2], "haar21": [0.17, 0.78, -0.24], "haar22": [0.15, 0.58, -0.26]}},
+  "skin": {"color": "#f7b587", "paint": "#ecd6c6"},
   "areas": [
     {"color": "#e9e4a1", "within": 0.06, "box": [[-0.36, 0.27, -0.5], [0.36, 0.98, -0.08]], "paint": "#fbf6ea", "bones": ["hips", "haar*"]},
     {"color": "#e5e6a1", "within": 0.06, "box": [[-0.36, 0.27, -0.5], [0.36, 0.98, -0.08]], "paint": "#fbf6ea", "bones": ["hips", "haar*"]},
@@ -14,10 +15,6 @@
     {"color": "#d1d18f", "within": 0.05, "box": [[-0.36, 0.27, -0.5], [0.36, 0.98, -0.08]], "paint": "#dcd6c4", "bones": ["hips", "haar*"]},
     {"color": "#c2ab79", "within": 0.05, "box": [[-0.36, 0.27, -0.5], [0.36, 0.98, -0.08]], "paint": "#dcd6c4", "bones": ["hips", "haar*"]},
     {"color": "#73dabd", "within": 0.09, "paint": "#c4fff4", "glow": 0.9},
-    {"color": "#eea57c", "within": 0.06, "paint": "#ecd6c6"},
-    {"color": "#f7b587", "within": 0.06, "paint": "#ecd6c6"},
-    {"color": "#f7af80", "within": 0.06, "paint": "#ecd6c6"},
-    {"color": "#cc8a62", "within": 0.05, "paint": "#c8ac9c"},
     {"color": "#e9e4a1", "within": 0.06, "paint": "#fbf6ea"},
     {"color": "#e5e6a1", "within": 0.06, "paint": "#fbf6ea"},
     {"color": "#d4cc8e", "within": 0.05, "paint": "#dcd6c4"},

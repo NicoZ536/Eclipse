@@ -83,8 +83,8 @@ export function bannerBearer(detail: number): FigureModel {
   });
   // ---- Bündel Wimpel auf dem Rücken, Säbelscheide
   s.keep(() => {
-    s.at([0.02, Y(0.66), -0.27], [0, 0, 0.2], 1, () => { s.loft([[-0.26, 0.05], [-0.24, 0.085], [0.2, 0.095], [0.24, 0.075]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: [r!, r! * 0.8] as [number, number] })), HIDE, { skin: 'chest', seg: 8, caps: true, crease: 35, hatch: 1.2 }); for (const [i, a] of [[0, 0.5], [1, 0.1], [2, -0.32]] as const) s.at([i * 0.03 - 0.03, 0.28, -0.02 * i], [-0.12, 0.25, a], 1, () => pennant(s, 1.05, 'chest', i % 2 ? BONE : FLAG, i > 1 ? 1 : -1)); });
-    s.tube([[0.21, H + 0.06, 0.12], [0.27, H - 0.2, -0.06], [0.3, H - 0.5, -0.22], [0.3, H - 0.74, -0.42]], (t) => 0.034 - 0.01 * t, HIDED, { skin: 'hips', seg: 6, steps: 7, flat: 1.5, caps: true }); s.at([0.2, H + 0.09, 0.15], [0.9, 0, 0.1], 1, () => { hilt(s, 'x_griff'); });
+    s.at([0.02, Y(0.66), -0.2], [0, 0, 0.2], 1, () => { s.loft([[-0.26, 0.05], [-0.24, 0.085], [0.2, 0.095], [0.24, 0.075]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: [r!, r! * 0.8] as [number, number] })), HIDE, { skin: 'chest', seg: 8, caps: true, crease: 35, hatch: 1.2 }); for (const [i, a] of [[0, 0.5], [1, 0.1], [2, -0.32]] as const) s.at([i * 0.03 - 0.03, 0.28, -0.02 * i], [-0.12, 0.25, a], 1, () => pennant(s, 1.05, 'chest', i % 2 ? BONE : FLAG, i > 1 ? 1 : -1)); });
+    s.tube([[0.2, H + 0.06, 0.12], [0.235, H - 0.14, 0.02], [0.27, H - 0.34, -0.1], [0.305, H - 0.55, -0.24]], (t) => 0.034 - 0.01 * t, HIDED, { skin: 'hips', seg: 6, steps: 7, flat: 1.5, caps: true }); s.at([0.2, H + 0.09, 0.15], [0.9, 0, 0.1], 1, () => { hilt(s, 'x_griff'); });
   });
   // ---- Fahne, Säbel, Wurfwimpel
   s.weapon('R', () => flagPole(s, 'x_fahne')); s.keep(() => flagCloth(s, names, W));
@@ -106,7 +106,7 @@ export function bannerBearer(detail: number): FigureModel {
   const life = (c: ExtraCtx) => { if (c.clip) return; const p = c.P, t = c.t, w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.5), up = change(c, 1.4, 0.5); p[C.chest]! -= 0.025 * b; p[C.R + 1]! += 0.012 * b; p[C.head]! -= 0.02 * b; p[C.spine]! += 0.06 * w + 0.05 * up; p[C.dR + 2]! += 0.16 * w; const g = gesture(c, 5.2, 1.8), k = g.k; if (!k) return; if (g.n % 2) { const a = Math.max(0, Math.sin(g.u * PI * 4)); p[C.R + 1]! += 0.16 * a * k; p[C.head]! -= 0.12 * k; p[C.chest]! -= 0.08 * k; } else { p[C.head + 1]! += 0.8 * Math.sin(g.u * PI * 2) * k; p[C.head + 2]! += 0.12 * k; p[C.L]! += 0.1 * k; p[C.L + 1]! += 0.12 * k; } };
   return {
     key: 'cap_banner', geometry: s.finish(), rig, style: 'staff', height: 2.35, size: 1.08, bound: 3.6, tip: [0, 0, TIP], extra, life, sense: (a: Actor, w: GameSession) => (w.state.actors.some((b) => b.defId === 'war_banner' && b.ownerId === a.id && !b.dead) ? 1 : 0), clips: BANNER_CLIPS, moves: BANNER_MOVES, dissolve: '#ffd58a', wind: 1.5, opts: { grip2: -0.55, reach: 0, wide: 0.04, toeOut: 0.18 },
-    stance: { hip: [0, -0.05, 0], hipR: [0, -0.2, 0], spine: [0.0, 0.04, 0], chest: [-0.05, 0.1, 0], head: [-0.02, 0.06, 0], R: [-0.68, -0.34, 0.24], dR: [-0.2, 0.97, -0.1], L: [0.3, -0.66, 0.34], dL: [0.05, 0.1, 1], fR: [-0.04, 0, -0.16], fL: [0.04, 0, 0.18] },
+    stance: { hip: [0, -0.05, 0], hipR: [0, -0.2, 0], spine: [0.0, 0.04, 0], chest: [-0.05, 0.1, 0], head: [-0.02, 0.06, 0], R: [-0.68, -0.34, 0.24], dR: [-0.2, 0.97, -0.1], L: [0.3, -0.66, 0.34], dL: [0.05, 0.7, 0.7], fR: [-0.04, 0, -0.16], fL: [0.04, 0, 0.18] },
     gait: { swing: 0.35, swingR: 0.05, stride: 1.08, bob: 0.8, lean: 0.6 },
   };
 }

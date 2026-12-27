@@ -121,7 +121,7 @@ export function millWarden(detail: number): FigureModel {
   };
   return {
     key: 'mill_warden', geometry: s.finish(), rig, style: 'maul', height: 2, size: 1.08, bound: 3.2, tip: [0, 0, REACH + 0.12], extra, life, clips: MILL_CLIPS, moves: MILL_MOVES, sense: stoneAway, dissolve: '#efe6cf', wind: 1, opts: { grip2: -0.24, wide: 0.12, toeOut: 0.42 },
-    stance: { hip: [0, -0.06, 0.02], hipR: [-0.04, -0.06, 0.01], spine: [-0.05, 0.02, 0], chest: [0.0, 0.03, 0.02], head: [0.04, 0.03, -0.03], R: [-0.42, -0.6, 0.44], dR: [-0.42, -0.72, 0.56], L: [0.24, -0.74, 0.26], dL: [-0.6, 0, 0.6], two: 0, fR: [-0.05, 0, -0.06], fL: [0.05, 0, 0.08] },
+    stance: { hip: [0, -0.06, 0.02], hipR: [-0.04, -0.06, 0.01], spine: [-0.05, 0.02, 0], chest: [0.0, 0.03, 0.02], head: [0.04, 0.03, -0.03], R: [-0.42, -0.6, 0.44], dR: [-0.42, -0.72, 0.56], L: [0.24, -0.74, 0.26], dL: [-0.3, 0.4, 0.86], two: 0, fR: [-0.05, 0, -0.06], fL: [0.05, 0, 0.08] },
     gait: { swing: 0.16, swingR: 0.06, sway: 1.9, bob: 1.4, stride: 0.74, lean: 0.5, lift: 0.9 },
   };
 }

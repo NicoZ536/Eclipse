@@ -90,11 +90,15 @@ export function chainMarshal(detail: number): FigureModel {
   });
 
   const st = new Strand(CL, GAP, 0.055), out = Array.from({ length: 9 }, () => 0), v = new THREE.Vector3(), z = new THREE.Vector3(), at = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), swing = hanging(70, 3.2), K = soft(), Xa = new THREE.Vector3(1, 0, 0);
+  /** Punkt der liegenden Kette: im Stehen vorn, im Gehen hinter ihm. Dazwischen wandert er außen herum; auf dem geraden Weg fiele die Kette neben ihm auf einen Haufen */
+  const swept = (o: THREE.Vector3, root: THREE.Vector3, x: number, ahead: number, behind: number, walk: number) => {
+    const dx = x - root.x, dz = ahead - root.z, a = lerp(Math.atan2(dx, dz), PI - 0.22, walk), l = lerp(Math.hypot(dx, dz), Math.hypot(behind, behind * 0.22), walk); o.set(root.x + Math.sin(a) * l, 0.055, root.z + Math.cos(a) * l);
+  };
   const extra = (c: ExtraCtx) => {
     const S = c.S, u = c.u, clip = c.clip, walk = Math.min(1, c.speed * 2.5), dead = clip === 'death' ? u : 0;
     // Kette: an der Faust, im Gehen geschleift, im Schlag auf ihrer Bahn
-    { const Q = st.P, root = Q[0]!.copy(S.p[B.wpnL]!), k = linkAt(clip, c.act, u, out); z.set(0, 0, 1).applyQuaternion(S.q[B.wpnL]!); root.addScaledVector(z, 0.03); const sw = 0.05 * Math.sin(c.t * 1.1); Q[1]!.copy(root); Q[1]!.y -= 0.4; Q[1]!.z += 0.02 - 0.14 * walk; Q[2]!.set(LAID[0]! + root.x * 0.35 + sw, 0.055, lerp(LAID[2]!, root.z - 0.7, walk)); Q[3]!.set(LAID[3]! + root.x * 0.2 + sw * 1.6, 0.055, lerp(LAID[5]!, root.z - 1.9, walk)); if (k > 0) { Q[1]!.lerp(v.set(out[0]!, out[1]!, out[2]!), k); Q[2]!.lerp(v.set(out[3]!, out[4]!, out[5]!), k); Q[3]!.lerp(v.set(out[6]!, out[7]!, out[8]!), k); }
-      const n = st.ids.length, fast = clip ? Math.max(0.35, k) : 0; st.lay(S, false, c.t < 0.05 ? undefined : (j) => (j < 1 ? 1 : 1 - Math.exp(-c.dt * lerp(80, lerp(lerp(10, 46, walk), 74, fast), j / n))));
+    { const Q = st.P, root = Q[0]!.copy(S.p[B.wpnL]!), k = linkAt(clip, c.act, u, out); z.set(0, 0, 1).applyQuaternion(S.q[B.wpnL]!); root.addScaledVector(z, 0.03); const sw = 0.05 * Math.sin(c.t * 1.1); Q[1]!.copy(root); Q[1]!.y -= 0.4; Q[1]!.z += 0.02 - 0.14 * walk; swept(Q[2]!, root, LAID[0]! + root.x * 0.35 + sw, LAID[2]!, 0.7, walk); swept(Q[3]!, root, LAID[3]! + root.x * 0.2 + sw * 1.6, LAID[5]!, 1.9, walk); if (k > 0) { Q[1]!.lerp(v.set(out[0]!, out[1]!, out[2]!), k); Q[2]!.lerp(v.set(out[3]!, out[4]!, out[5]!), k); Q[3]!.lerp(v.set(out[6]!, out[7]!, out[8]!), k); }
+      const n = st.ids.length, fast = clip ? Math.max(0.35, k) : 0; st.lay(S, false, c.t < 0.05 ? undefined : (j) => (j < 1 ? 1 : 1 - Math.exp(-c.dt * lerp(80, lerp(lerp(10, 46, walk), 240, fast), j / n))));
       if (clip === 'throw' && u > 1.02 && u < 1.75) for (let j = 4; j < n; j++) { S.p[CL[j]!]!.copy(S.p[CL[4]!]!); S.s[CL[j]!] = 0.001; } } // das Glied fliegt: die Kette dahinter zeichnet der Effekt
     // Gefäß: hängt im Lot, zeigt beim Strahl nach vorn, zittert, je voller es ist
     const gone = change(c, 1.05, 0.05) > 0.5, fill = Number.isFinite(c.sig) ? c.sig : 0.55, empty = gone || fill < 0, f = empty ? 0 : fill, aim = clip === 'channel' ? ramp3(u, 0.6, 1.0, 2.0, 2.3) : 0, up = clip === 'phase' || c.act === 'phase' ? Math.min(1, c.at) : 0;

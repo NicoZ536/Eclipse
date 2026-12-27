@@ -5,8 +5,11 @@
   "height": 2.45,
   "without": ["wpn*", "cape*", "x_*", "kette*"],
   "shape": {"head": {"scale": 1.35, "tilt": 20}, "shoulders": {"scale": 0.85}},
-  "triangles": [8200, 3900, 2200],
+  "triangles": [7700, 3800, 2100],
   "areas": [
+    {"color": "#5d4a2b", "within": 0.035, "box": [[-0.5, 0.5, -0.5], [0.5, 1.05, 0.6]], "paint": "#8f5e44"},
+    {"color": "#564227", "within": 0.035, "box": [[-0.5, 0.5, -0.5], [0.5, 1.05, 0.6]], "paint": "#8f5e44"},
+    {"color": "#6e5421", "within": 0.035, "box": [[-0.5, 0.5, -0.5], [0.5, 1.05, 0.6]], "paint": "#8f5e44"},
     {"color": "#fa9110", "within": 0.12, "paint": "#ff9a34", "glow": 0.9},
     {"color": "#fdec1c", "within": 0.13, "paint": "#ffd25a", "glow": 0.9},
     {"color": "#dbac70", "within": 0.07, "paint": "#ecd8b8"},
