@@ -1,0 +1,16 @@
+{
+  "kind": "item",
+  "id": "w_sword_shield_journeyman#side",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#6e6c6d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#838083","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5e5b5c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#473834","within":0.09,"tone":"dark","tones":1},
+    {"color":"#534947","within":0.09,"tone":"dark","tones":1}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "source": "set_sh_b_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "-"},
+    {"id": "w_sword_shield_coronaedge#side"},
+    {"id": "w_sword_shield_journeyman#side"},
+    {"id": "w_sword_shield_caravaner#side"}
+  ]
+}

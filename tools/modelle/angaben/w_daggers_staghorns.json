@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "w_daggers_staghorns",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#c4a167","within":0.09,"paint":"#c0a06b","tones":1},
+    {"color":"#643417","within":0.09,"paint":"#61412a","tones":1},
+    {"color":"#7b471f","within":0.09,"paint":"#61412a","tones":1},
+    {"color":"#e1c283","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c58214","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9c6117","within":0.09,"tone":"trim","tones":1},
+    {"color":"#795a2d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#3aa584","within":0.09,"paint":"#518e7b","tones":1},
+    {"color":"#265f3d","within":0.09,"paint":"#285d3d","tones":1},
+    {"color":"#887e7f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#22805c","within":0.09,"paint":"#3b6756","tones":1},
+    {"color":"#424425","within":0.09,"paint":"#424425","tones":1},
+    {"color":"#665049","within":0.09,"tone":"dark","tones":1},
+    {"color":"#451b07","within":0.09,"paint":"#352117","tones":1}
+  ]
+}

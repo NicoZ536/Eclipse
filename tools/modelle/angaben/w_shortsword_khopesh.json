@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "w_shortsword_khopesh",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#784610","within":0.09,"paint":"#a8895a","tones":1},
+    {"color":"#5b3314","within":0.09,"paint":"#a8895a","tones":1},
+    {"color":"#d18b0d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#986b30","within":0.09,"tone":"trim","tones":1},
+    {"color":"#af7420","within":0.09,"tone":"trim","tones":1},
+    {"color":"#4d1f06","within":0.09,"paint":"#3a2519","tones":1},
+    {"color":"#135547","within":0.09,"paint":"#213a34","tones":1},
+    {"color":"#0e4135","within":0.09,"paint":"#213a34","tones":1},
+    {"color":"#7c706a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#1f190e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#635244","within":0.09,"tone":"dark","tones":1},
+    {"color":"#645a20","within":0.09,"paint":"#5c5528","tones":1}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "u_oak_oath",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#5d4e4c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#9a9da3","within":0.09,"tone":"steel","tones":1},
+    {"color":"#868489","within":0.09,"tone":"steel","tones":1},
+    {"color":"#69686c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c28316","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d19662","within":0.09,"tone":"trim","tones":1},
+    {"color":"#97642c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d4941f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#441f10","within":0.09,"paint":"#503222","tones":1},
+    {"color":"#5a2f1a","within":0.09,"paint":"#503222","tones":1},
+    {"color":"#6b3f25","within":0.09,"paint":"#503222","tones":1},
+    {"color":"#667527","within":0.09,"paint":"#616d2f","tones":1},
+    {"color":"#57601a","within":0.09,"paint":"#4f5525","tones":1}
+  ]
+}

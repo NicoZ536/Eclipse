@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "w_sword_shield_chainmaster",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#885448","within":0.09,"paint":"#703d30","tones":1},
+    {"color":"#551c12","within":0.09,"paint":"#703d30","tones":1},
+    {"color":"#873b24","within":0.09,"paint":"#703d30","tones":1},
+    {"color":"#4b342f","within":0.09,"paint":"#703d30","tones":1},
+    {"color":"#722b1c","within":0.09,"paint":"#703d30","tones":1},
+    {"color":"#994524","within":0.09,"paint":"#703d30","tones":1},
+    {"color":"#724c45","within":0.09,"paint":"#703d30","tones":1},
+    {"color":"#b15c34","within":0.09,"paint":"#a06245","tones":1},
+    {"color":"#827d80","within":0.09,"tone":"steel","tones":1},
+    {"color":"#665f61","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5c423e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2c1e1c","within":0.09,"tone":"dark","tones":1}
+  ]
+}

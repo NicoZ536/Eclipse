@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "w_sword_shield_coronaedge",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#baa182","within":0.09,"paint":"#baa182","tones":1},
+    {"color":"#221524","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3c2228","within":0.09,"tone":"dark","tones":1},
+    {"color":"#35203b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#534844","within":0.09,"tone":"dark","tones":1},
+    {"color":"#e79c11","within":0.09,"tone":"trim","tones":1},
+    {"color":"#864f1e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c67c16","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ce9945","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a66617","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cbcccf","within":0.09,"tone":"steel","tones":1},
+    {"color":"#827973","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b6b6b9","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5a301a","within":0.09,"paint":"#513323","tones":1}
+  ]
+}

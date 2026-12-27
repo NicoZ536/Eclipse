@@ -1,0 +1,10 @@
+{
+  "source": "set_ss_b_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "w_shortsword_sirenblade"},
+    {"id": "w_shortsword_linkcutter"},
+    {"id": "w_shortsword_nightnoon"},
+    {"id": "w_shortsword_duelist"}
+  ]
+}

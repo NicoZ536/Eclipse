@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "w_shortsword_duelist",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#9f7336","within":0.09,"tone":"trim","tones":1},
+    {"color":"#efbb24","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dd9b1b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8d5a1e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cb881a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bc7817","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6c230f","within":0.09,"paint":"#593726","tones":1},
+    {"color":"#703d13","within":0.09,"paint":"#593726","tones":1},
+    {"color":"#bcbbc4","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7e7b7f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a09fa5","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6d5e52","within":0.09,"tone":"steel","tones":1},
+    {"color":"#918f94","within":0.09,"tone":"steel","tones":1}
+  ]
+}

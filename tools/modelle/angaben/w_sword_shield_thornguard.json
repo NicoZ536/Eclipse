@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "w_sword_shield_thornguard",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#686451","within":0.09,"tone":"steel","tones":1},
+    {"color":"#adadaa","within":0.09,"tone":"steel","tones":1},
+    {"color":"#959491","within":0.09,"tone":"steel","tones":1},
+    {"color":"#797669","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6c4431","within":0.09,"paint":"#6c4431","tones":1},
+    {"color":"#534d29","within":0.09,"paint":"#5a552d","tones":1},
+    {"color":"#615c31","within":0.09,"paint":"#5a552d","tones":1},
+    {"color":"#3a311e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#493f25","within":0.09,"paint":"#4c3725","tones":1},
+    {"color":"#4f2f24","within":0.09,"paint":"#4c3725","tones":1}
+  ]
+}

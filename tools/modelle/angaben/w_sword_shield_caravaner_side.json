@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "w_sword_shield_caravaner#side",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#8d4d24","within":0.09,"paint":"#7c5135","tones":1},
+    {"color":"#e0a543","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bb8237","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a66c31","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ce9139","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7a7169","within":0.09,"tone":"steel","tones":1},
+    {"color":"#544743","within":0.09,"tone":"dark","tones":1},
+    {"color":"#987c5a","within":0.09,"paint":"#987c5a","tones":1},
+    {"color":"#482e25","within":0.09,"paint":"#553425","tones":1},
+    {"color":"#733412","within":0.09,"paint":"#553425","tones":1}
+  ]
+}

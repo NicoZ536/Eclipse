@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "w_daggers_eelteeth",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#615e5a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7c766d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9bbcba","within":0.09,"tone":"steel","tones":1},
+    {"color":"#d7c8a5","within":0.09,"paint":"#d7c8a5","tones":1},
+    {"color":"#1d2024","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4d4540","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2f3134","within":0.09,"tone":"dark","tones":1},
+    {"color":"#80b4b9","within":0.09,"paint":"#86b4ba","tones":1},
+    {"color":"#73c8d3","within":0.09,"paint":"#86b4ba","tones":1},
+    {"color":"#cbae82","within":0.09,"paint":"#caae83","tones":1},
+    {"color":"#836645","within":0.09,"paint":"#836645","tones":1},
+    {"color":"#266c66","within":0.09,"paint":"#325857","tones":1},
+    {"color":"#325053","within":0.09,"paint":"#325857","tones":1},
+    {"color":"#2e8077","within":0.09,"paint":"#487d77","tones":1},
+    {"color":"#41998e","within":0.09,"paint":"#487d77","tones":1},
+    {"color":"#b5915b","within":0.09,"paint":"#b5915b","tones":1}
+  ]
+}

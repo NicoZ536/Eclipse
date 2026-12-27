@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "w_sword_shield_tideward#side",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#74988c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#807e67","within":0.09,"tone":"steel","tones":1},
+    {"color":"#566859","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8cb4a8","within":0.09,"paint":"#8cb4a8","tones":1},
+    {"color":"#206364","within":0.09,"paint":"#305354","tones":1},
+    {"color":"#968454","within":0.09,"paint":"#968454","tones":1},
+    {"color":"#35716a","within":0.09,"paint":"#498079","tones":1},
+    {"color":"#45938d","within":0.09,"paint":"#498079","tones":1},
+    {"color":"#57857e","within":0.09,"paint":"#498079","tones":1}
+  ]
+}

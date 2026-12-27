@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "w_sword_shield_cryptblade",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#727378","within":0.09,"tone":"steel","tones":1},
+    {"color":"#afa595","within":0.09,"tone":"steel","tones":1},
+    {"color":"#636266","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8e8f91","within":0.09,"tone":"steel","tones":1},
+    {"color":"#261620","within":0.09,"tone":"dark","tones":1},
+    {"color":"#463344","within":0.09,"tone":"dark","tones":1},
+    {"color":"#e5d3b1","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d2c2a6","within":0.09,"paint":"#d2c2a6","tones":1}
+  ]
+}
