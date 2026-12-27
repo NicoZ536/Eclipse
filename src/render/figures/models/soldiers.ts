@@ -11,6 +11,7 @@ import { links } from './enemies_b_bits';
 import { NUT, PULL, SLACK, TOP } from './enemies_c_archer';
 import { CAPSULES, PI, SOL, T, UPRIGHT, VOID, cap, deadFace, headed, lerp, scraped, soldierRig, surface, uniform, type Surf } from './soldiers_kit';
 import { BOLT, COCK, DRUM, HAMMER, HOOK, MEND, PIKE, PIKE_MOVES, SHIELD } from './soldiers_clips';
+import { grip } from './grip';
 
 const FIX = { height: 1.95, bound: 2.3, dissolve: '#b9a0e6', wind: 0.6, capsules: CAPSULES } as const;
 /** Zylinder mit Bändern quer zur Achse a → b */
@@ -25,6 +26,8 @@ function pike(detail: number): FigureModel {
     cap(s, P, h, [[0.52, 0.47, 0.54, -0.02], [0.74, 0.46, 0.53, -0.03], [0.98, 0.34, 0.42, -0.05], [1.14, 0.12, 0.2, -0.06], [1.16, 0.02, 0.05, -0.06]], SOL.plate);
     s.cloth((u, v) => { const a = u * 2 * PI, c = Math.cos(a), r = 1 + 0.42 * v * (0.55 + 0.75 * c * c); return P(Math.sin(a) * 0.47 * r, 0.56 - 0.05 * v + 0.26 * v * v * c * c * c * c, c * 0.54 * r - 0.02); }, SOL.plate, { skin: 'head', nu: 14, nv: 2, from: P(0, 1.2, 0), side: 1, thick: 0.022, hem: SOL.edge, hemW: 0.28, crease: 30, hatch: 1.2 });
     s.loft([[0.5, 0.76, 0.03], [0.4, 0.98, 0.13], [0.12, 1.16, 0.2], [-0.2, 1.18, 0.21], [-0.48, 0.98, 0.14], [-0.57, 0.76, 0.03]].map(([z, y, q]) => ({ p: P(0, y!, z! - 0.02), r: [0.03 * h, q! * h] as [number, number] })), SOL.edge, { skin: 'head', seg: 4, crease: 20, noOcc: true }); });
+  grip(s, 'R', '#6a6280', { size: 1.4, wrist: 0.07 });
+  grip(s, 'L', '#6a6280', { size: 1.4, wrist: 0.07 });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, PB, 0], [0, 0.5, 0], [0, PT - 0.42, 0]], 0.03, SOL.wood, { ...o, seg: 6, steps: 3, hatch: 0 }); bands(s, [[0, -0.02, 0], [0, 0.36, 0]], 0.043, 0.09, SOL.hideD, k); bands(s, [[0, PT - 0.46, 0], [0, PB + 0.05, 0]], 0.05, 0.06, SOL.edge, k);
     s.blade([{ y: PT - 0.42, w: 0.035, t: 0.03 }, { y: PT - 0.27, w: 0.115, t: 0.036 }, { y: PT - 0.04, w: 0.07, t: 0.026 }, { y: PT + 0.12, w: 0.004, t: 0.006 }], SOL.edge, SOL.steel, o); for (const m of [1, -1]) s.horn([[m * 0.02, PT - 0.44, 0], [m * 0.13, PT - 0.42, 0], [m * 0.17, PT - 0.3, 0]], 0.03, SOL.steel, { ...o, seg: 4, steps: 3, flat: 0.6 });
     // Fähnchen der Rotte, ausgeblichen
@@ -46,6 +49,7 @@ function shieldman(detail: number): FigureModel {
     s.plate(fn, SOL.plateD, { ...so, trimPaint: SOL.edge, nu: 4, nv: 3, trim: 0.075, side: -1, thick: 0.022, raise: 0.018, crease: 12, hatch: 0.05 }); surface(s, (u, v) => { const q = fn(u, v); return [q[0], q[1], q[2] - 0.004]; }, SOL.wood, { skin: k, nu: 4, nv: 2, from: [0, 0, 1], noOcc: true, hatch: 0 });
     scraped(s, fn, [0.5, 0.42], [0.42, 0.235], { skin: k, lift: 0.03, k: 2.2, side: -1, from: [0, 0, -1] }); for (const y of [0.16, -0.24]) s.tube([[-W * 0.86, y, 0.03], [0, y, 0.09], [W * 0.86, y, 0.03]], 0.022, SOL.hide, { skin: k, seg: 4, steps: 3, caps: false, noOcc: true });
     for (const [u, v] of [[0.12, 0.1], [0.88, 0.1], [0.12, 0.9], [0.88, 0.9]] as const) { const q = fn(u, v); s.ball([q[0], q[1], q[2] + 0.04], 0.026, SOL.brass, { skin: k, seg: 5, rows: 3, noOcc: true }); } });
+  grip(s, 'R', '#6e4f3e', { size: 1.8, wrist: 0.1 });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.12, 0], [0, 0.1, 0]], 0.022, SOL.hide, { ...o, seg: 6, steps: 1 }); s.ball([0, -0.14, 0], 0.036, SOL.brass, { ...o, seg: 6, rows: 3 }); s.loft([{ p: [-0.12, 0.11, 0], r: 0.02 }, { p: [0.12, 0.11, 0], r: 0.02 }], SOL.brass, { ...o, seg: 4, caps: true }); s.blade([{ y: 0.12, w: 0.06, t: 0.02 }, { y: 0.52, w: 0.066, t: 0.018 }, { y: 0.72, w: 0.004, t: 0.006 }], SOL.edge, SOL.steel, o); });
   return { ...FIX, key: 'sol_shield', geometry: s.finish(), rig: f.rig, style: 'shield', tip: [0, 0, 0.72], opts: { handL: 'up', wide: 0.05, reach: 0.72 }, clips: SHIELD, stance: { ...UPRIGHT, hip: [0, -0.08, 0], hipR: [0.03, -0.24, 0], spine: [0.05, 0.08, 0], chest: [0.04, 0.12, 0], head: [-0.06, 0.04, 0], R: [-0.46, -0.6, 0.16], dR: [-0.1, 0.62, 0.78], L: [-0.02, -0.5, 0.66], dL: [0.12, 0.04, 1] }, gait: { swingR: 0.3, swing: 0.1, sway: 0.8, bob: 1.1, lift: 0.8 } };
 }
@@ -61,6 +65,8 @@ function crossbowman(detail: number): FigureModel {
   // Köcher am Rücken, Bolzen mit hellen Federn
   strap(s, SOL.hide, [0.17, Y(1.0), 0.13], [-0.16, Y(0.2), 0.15], { w: 0.026, bulge: 0.045 });
   s.at([-0.05, Y(0.62), -0.23], [0.06, 0, -0.42], 1, () => { const o = { skin: 'chest', noOcc: true } as const; s.loft([[-0.27, 0.05], [-0.25, 0.075], [0.16, 0.095], [0.2, 0.1], [0.2, 0.07]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: [r!, r! * 0.75] as [number, number], n: 3 })), SOL.hide, { ...o, seg: 8, crease: 25, caps: 'start' }); bands(s, [[0, -0.16, 0], [0, 0.15, 0]], 0.104, 0.024, SOL.brass, 'chest'); for (const [x, z, l] of [[-0.05, 0.02, 0.16], [0.02, 0.03, 0.22], [0.055, -0.01, 0.15], [-0.015, -0.035, 0.2]] as const) { s.tube([[x, 0.1, z], [x * 1.2, 0.18 + l * 0.6, z]], 0.012, SOL.wood, { ...o, seg: 4, steps: 1 }); s.loft([{ p: [x * 1.2, 0.16 + l * 0.4, z], r: [0.012, 0.012] }, { p: [x * 1.2, 0.2 + l * 0.5, z], r: [0.036, 0.012] }, { p: [x * 1.25, 0.22 + l, z], r: [0.03, 0.01] }], SOL.linen, { ...o, seg: 4, caps: true, crease: 20 }); } });
+  grip(s, 'R', '#3f342f', { size: 1.1, wrist: 0.06 });
+  grip(s, 'L', '#3f342f', { size: 1.1, wrist: 0.06 });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; // Maße wie bei der Zinnenwache, damit Spannen und Schuss passen
     s.loft([[-0.36, 0.05, 0.022, 0.03], [-0.3, 0.056, 0.028, 0.026], [-0.16, 0.03, 0.024, 0.01], [0.0, 0.034, 0.028, 0], [0.1, 0.046, 0.036, -0.006], [0.56, 0.036, 0.03, -0.01], [0.58, 0.02, 0.018, -0.01]].map(([y, x, z, dx]) => ({ p: [dx!, y!, 0] as V3, r: [x!, z!] as [number, number], n: 4 })), SOL.wood, { ...o, seg: 8, flat: true, caps: true, crease: 30, hatch: 0.1 });
     bands(s, [[-0.006, NUT + 0.03, 0], [-0.006, 0.47, 0]], 0.052, 0.024, SOL.edge, k); s.tube([[0.03, 0.05, 0], [0.09, 0.02, 0], [0.1, -0.09, 0]], 0.01, SOL.edge, { ...o, seg: 4, steps: 3 });
@@ -90,6 +96,8 @@ function drummer(detail: number): FigureModel {
     s.loft([[-D, R * 0.97], [D, R * 0.97]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: r! })), SOL.coat, { ...o, seg: 14, flat: true, hatch: 0 }); s.loft([[D - 0.012, R * 0.9], [D + 0.008, R * 0.9]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: r! })), SOL.linen, { ...o, seg: 14, flat: true, caps: 'end', hatch: 0.3 }); for (const y of [D - 0.03, -D + 0.02]) s.loft([[-0.034, 0.98], [-0.03, 1.09], [0.03, 1.09], [0.036, 0.92]].map(([d, r]) => ({ p: [0, y + d!, 0] as V3, r: r! * R })), SOL.plate, { ...o, seg: 14, flat: true, crease: 30, hatch: 1.4 });
     for (let i = 0; i < 12; i++) s.tube([z(i, i % 2 ? D - 0.05 : -D + 0.04), z(i + 1, i % 2 ? -D + 0.04 : D - 0.05)], 0.011, SOL.linen, { ...o, seg: 3, steps: 1 }); }));
   strap(s, SOL.hide, [-0.13, Y(1.02), 0.1], [0.12, Y(0.12), 0.17], { w: 0.03, bulge: 0.08 }); strap(s, SOL.hide, [-0.12, Y(1.02), -0.12], [0.14, Y(0.14), -0.12], { w: 0.03, bulge: 0.05 });
+  grip(s, 'R', '#524d63', { size: 1.25, wrist: 0.064 });
+  grip(s, 'L', '#524d63', { size: 1.25, wrist: 0.064 });
   const stick = (k: string) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.1, 0], [0, 0.36, 0]], (t) => 0.02 - 0.005 * t, SOL.wood, { ...o, seg: 5, steps: 1 }); s.ball([0, 0.4, 0], [0.042, 0.055, 0.042], SOL.linen, { ...o, seg: 6, rows: 4 }); }; s.weapon('R', stick); s.weapon('L', stick);
   /** Wirbel: beide Schlägel im Wechsel, im Stehen leise, beim Antreiben mit dem ganzen Arm */
   const loud = new WeakMap<object, number>(), life = (c: ExtraCtx) => { const P = c.P, busy = c.clip === 'channel' || c.clip === 'shout' || c.clip === 'roar' || c.clip === 'castUp', quiet = !c.clip || c.clip === 'idle', want = busy ? (c.u > 0.4 && c.u < 2.5 ? 1 : 0.3) : quiet ? 0.26 : 0, k = (loud.get(c.S) ?? 0) + (want - (loud.get(c.S) ?? 0)) * Math.min(1, 9 * c.dt); loud.set(c.S, k); if (k < 0.01) return;
@@ -112,6 +120,8 @@ function medic(detail: number): FigureModel {
   strap(s, SOL.hide, [-0.15, Y(1.0), 0.12], [0.18, Y(0.05), 0.12], { w: 0.028, bulge: 0.09 });
   // Tasche: aufgeklappt, Rollen von Verbandszeug
   s.at([0.27, H - 0.1, 0.03], [0, 1.35, 0], 1, () => { const o = { skin: 'tasche0', noOcc: true } as const; s.loft([[-0.14, 0.13, 0.06], [-0.11, 0.155, 0.08], [0.08, 0.15, 0.078], [0.1, 0.13, 0.06]].map(([y, x, z]) => ({ p: [0, y!, 0] as V3, r: [x!, z!] as [number, number], n: 4 })), SOL.hide, { ...o, seg: 8, flat: true, caps: true, crease: 25 }); for (const [x, y, r] of [[-0.07, 0.13, 0.05], [0.06, 0.135, 0.056], [0, 0.17, 0.045]] as const) s.loft([{ p: [x, y, -0.06], r }, { p: [x, y, 0.07], r }], SOL.linen, { ...o, seg: 7, caps: true, crease: 30, hatch: 1.4 }); s.plate((u, v) => [(u - 0.5) * 0.3, 0.06 - v * 0.15, 0.09], SOL.hideD, { ...o, nu: 2, nv: 1, trim: 0.14, trimPaint: SOL.brass, side: -1, thick: 0.014 }); });
+  grip(s, 'R', '#3f342f', { size: 1.2, wrist: 0.05 });
+  grip(s, 'L', '#3f342f', { size: 1.2, wrist: 0.05 });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.1, 0], [0, 0.1, 0]], 0.024, SOL.pale, { ...o, seg: 5, steps: 1 }); s.tube([[-0.01, 0.1, 0], [-0.08, 0.16, 0], [-0.09, 0.36, 0], [-0.04, 0.52, 0], [0.03, 0.54, 0]], 0.016, SOL.edge, { ...o, seg: 4, steps: 6 }); s.loft([[0.1, 0.016], [0.13, 0.045], [0.5, 0.04], [0.54, 0.02]].map(([y, r]) => ({ p: [0.03, y!, 0] as V3, r: [r!, 0.006] as [number, number] })), SOL.steel, { ...o, seg: 4, caps: true, crease: 10 }); }); // Knochensäge
   s.held('L', (k) => { const o = { skin: k, noOcc: true } as const; s.loft([{ p: [-0.07, 0, 0], r: 0.05 }, { p: [0.07, 0, 0], r: 0.05 }], SOL.linen, { ...o, seg: 8, caps: true, crease: 30, hatch: 1.4 }); s.cloth((u, v) => [(u - 0.5) * 0.11, -0.02 - v * 0.26, 0.05 + 0.03 * Math.sin(v * 5)], SOL.linen, { ...o, nu: 1, nv: 4, side: 1, thick: 0.008, wear: 0.15 }); });
   return { ...FIX, key: 'sol_medic', geometry: s.finish(), rig, style: 'sword', tip: [0, 0, 0.52], opts: { reach: 0.55 }, clips: MEND, stance: { ...UPRIGHT, R: [-0.3, -0.7, 0.3], dR: [0.05, -0.1, 1], L: [0.12, -0.42, 0.52], dL: [-0.2, 0.3, 0.9] }, gait: { swing: 0.25, sway: 0.7 } };
@@ -131,6 +141,8 @@ function hooker(detail: number): FigureModel {
   /** Kette mit Haken, vom Ursprung nach unten; ein zweites Mal gestreckt für den Hieb */
   const lead = (l: number, n: number, skin: (t: number) => Skin) => { links(s, Array.from({ length: KN + 1 }, (_, i): V3 => [0, (-l * i) / KN, 0]), n, 0.07, SOL.edge, (t: number): Skin => skin(t), { thick: 0.02 }); const o = { skin: skin(0.99), noOcc: true } as const; s.loft([[0.03, 0.03], [-0.04, 0.045], [-0.1, 0.036]].map(([y, r]) => ({ p: [0, y! - l, 0] as V3, r: r! })), SOL.plate, { ...o, seg: 6, caps: true, crease: 20 }); for (const [m, k] of [[1, 1], [-1, 0.62]] as const) s.horn([[0, -l - 0.05, 0], [0, -l - 0.27 * k, m * 0.04], [0, -l - 0.33 * k, m * 0.2 * k], [0, -l - 0.16 * k, m * 0.32 * k], [0, -l + 0.02, m * 0.28 * k]], 0.058, SOL.steel, { ...o, seg: 5, steps: 6, taper: 2 }); };
   s.keep(() => { s.at(w, [0, 0, 0], 1, () => lead(KL, 7, (t) => 'kette' + Math.min(KN - 1, Math.floor(t * KN)))); s.at(w, [-PI / 2, 0, 0], 1, () => lead(1.0, 7, () => 'x_hieb')); });
+  grip(s, 'R', '#706889', { size: 1.25, wrist: 0.062 });
+  grip(s, 'L', '#706889', { size: 1.25, wrist: 0.062 });
   s.held('L', (k) => { for (const [r, z, y] of [[0.13, 0.03, -0.12], [0.15, -0.01, -0.15]] as const) links(s, Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * 2 * PI; return [Math.sin(a) * r * 0.5, y + Math.cos(a) * r, z + Math.sin(a) * r * 0.8]; }), 8, 0.06, SOL.edge, k, { thick: 0.019 }); }); void H;
   const iW = rig.id('wpnR'), iX = rig.id('x_hieb'), life = (c: ExtraCtx) => { if (c.clip || c.speed > 0.3) return; const t = c.t * 2.3; c.P[C.R]! += 0.045 * Math.sin(t); c.P[C.R + 2]! += 0.05 * Math.cos(t); };
   // Fliegt der Haken, ist die Hand leer
