@@ -5,6 +5,7 @@
   "height": 1.15,
   "without": ["wpn*", "cape*", "trace*"],
   "triangles": [6100, 2600, 1700],
+  "skeleton": {"own": ["frontR*"]},
   "specks": 10,
   "areas": [
     {"color": "#2ab8e5", "within": 0.12, "box": [[-0.07, 0.865, 0.55], [0.19, 0.965, 0.9]], "paint": "#8fdcff", "glow": 0.8},
