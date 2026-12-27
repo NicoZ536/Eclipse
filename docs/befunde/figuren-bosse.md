@@ -101,3 +101,8 @@ Je Bewegung sechs Einzelbilder, überwiegend verkleinert. Kleine oder sehr kurze
 - die Nahstufen (`imported/close`) im Bild;
 - Bosse mit mehr als sechs Angriffen: die übrigen Angriffe in Phase 2, bei Dreiphasen-Bossen die nicht genannten in Phase 3;
 - Angriffe von hinten außer dem ersten, Phase 2 und 3 von hinten.
+
+## Tests
+
+- `npx tsc --noEmit` ohne Fehler, `tests/figures` 973/973, `tests/modelle` 228/228.
+- CI auf b11070b: alles grün bis auf `tests/render.leaks.test.ts` („Beute am Boden“). Derselbe Test war schon auf dem Ausgangsstand 47d0911 rot. Der vorhandene Fix 0bdf178 (lädt die Modelldateien vorab) ist unverändert übernommen.
