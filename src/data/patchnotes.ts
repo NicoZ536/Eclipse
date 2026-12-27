@@ -5,6 +5,12 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 70, date: '2026-12-27', lines: [
+    'Über 140 Waffen und Schilde sind neu geformt, in der Hand, am Boden und im Gepäck.',
+    'Fast alle Gegner und Bosse sind überarbeitet: sauberes Gesicht, saubere Farben, fester Griff.',
+    'Waffen fallen mit ihrem Träger zu Boden, Ketten schwingen nach, Mäntel weichen den Beinen aus.',
+    'Finn hält jetzt wirklich die Hand seiner Großmutter.',
+  ] },
   { nr: 69, date: '2026-12-27', lines: [
     'Ausrüstung sitzt an allen vier Helden wieder richtig, auch in Bewegung.',
     'Hände greifen richtig zu, nichts wird mehr lang gezogen, und nah ist sofort alles scharf.',
