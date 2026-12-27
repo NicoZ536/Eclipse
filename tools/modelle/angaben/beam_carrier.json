@@ -6,7 +6,7 @@
   "without": ["wpn*", "cape*", "rock*"],
   "shape": {"head": {"scale": 1.05, "tilt": 14}},
   "specks": 40,
-  "triangles": [6800, 2600, 1700],
+  "triangles": [6500, 2600, 1700],
   "areas": [
     {"color": "#f79966", "within": 0.06, "paint": "#dcc6ae"},
     {"color": "#f59665", "within": 0.06, "paint": "#dcc6ae"},
