@@ -68,6 +68,18 @@ function place(id: string, x: number, z: number, yaw: number, clip = 'idle', o: 
   { const all = get('mood', '').split(';'), m = all[units.length % all.length]; if (m && id.startsWith('npc_cat')) setMood(a, m); } // mood=pose:sit,pet:1;pose:loaf je Kater
   const n: Unit = { f, a, x, z, yaw, clip }; setClip(a, clip); units.push(n); return n; }
 const settle = (n: Unit) => { if (!treadmill) return; const p = n.f.root.position; n.f.root.parent!.position.set(n.x - p.x, 0, n.z - p.z); };
+/** Trachten für tools/bilder/tracht.mjs: je Zeile eine Ausrüstung, je Spalte eine Ansicht [Drehung, Höhe der Kamera (Winkel), Ausschnitt (m), Mitte (m), Netzstufe]. Ein Aufruf malt die ganze Fläche. */
+type WornView = [yaw: number, el: number, size: number, cy: number, net: 'solid' | 'near' | 'far']; type WornRow = { cls: string; look: Partial<FigureLook>; clip: string; t: number };
+export function wornSheet(rows: WornRow[], views: WornView[]) {
+  for (const u of units.splice(0)) { scene.remove(u.f.root.parent!); u.f.dispose(); } floor.visible = warm.visible = false; scene.background = new THREE.Color('#cbbd9c');
+  const w = innerWidth / views.length, h = innerHeight / rows.length; gl.setScissorTest(true); cam.aspect = w / h; cam.updateProjectionMatrix();
+  rows.forEach((row, r) => { const u = place(row.cls, 0, 0, 0, 'idle', { look: { ...makeActor(row.cls).look!, ...row.look } }), m = (u.f as RiggedFigure).model, mesh = (u.f as RiggedFigure).mesh;
+    for (let i = 0; i < 30; i++) advance(u, 1 / 60); u.clip = row.clip; setClip(u.a, row.clip); for (let t = 0; t < row.t; t += 1 / 60) advance(u, 1 / 60);
+    views.forEach(([yaw, el, size, cy, net], c) => { u.f.root.parent!.rotation.y = yaw; const p = u.f.root.position; u.f.root.parent!.position.set(-p.x * Math.cos(yaw) - p.z * Math.sin(yaw), 0, p.x * Math.sin(yaw) - p.z * Math.cos(yaw)); mesh.geometry = net === 'solid' ? m.solid ?? m.geometry : net === 'far' ? m.far ?? m.geometry : m.geometry;
+      const d = (size / 2 / Math.tan((35 * Math.PI) / 360)); cam.position.set(0, cy + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, cy, 0); gl.setViewport(c * w, innerHeight - (r + 1) * h, w, h); gl.setScissor(c * w, innerHeight - (r + 1) * h, w, h); gl.render(scene, cam); });
+    scene.remove(u.f.root.parent!); u.f.dispose(); units.length = 0; });
+}
+if (get('worn', '')) { await (await import('../imported')).loadAllImported(); Object.assign(window, { __worn: wornSheet, __bases: (await import('../../data/items')).ITEM_BASES, __ready: true }); await new Promise(() => {}); }
 const acts = list('act'), sheet = list('sheet'), turns = list('yaws').map(Number), lineup = list('lineup'), id = get('id', 'guardian'), view = get('view', 'close'), cx = new THREE.Vector3(0, 0.95, 0); let radius = 3.6;
 const YAW: Record<string, number> = { front: 0, close: 0.6, side: Math.PI / 2, back: Math.PI - 0.5, left: -Math.PI / 2, game: 0.7, top: 0 };
 function frameCam(w: number, h: number, zoom: number) { const el = view === 'game' ? 0.96 : view === 'top' ? 1.35 : +get('el', '0.22'); const fov = (35 * Math.PI) / 360, d = view === 'game' && !sheet.length && !Q.get('fit') ? 26 : Math.max(h / 2 / Math.tan(fov), w / 2 / Math.tan(fov) / cam.aspect) * 1.12 * zoom; cam.position.set(cx.x, cx.y + Math.sin(el) * d, cx.z + Math.cos(el) * d); cam.lookAt(cx); }
