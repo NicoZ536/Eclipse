@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "w_sword_shield_chainmaster#side",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "stretch": [2.3,1,1],
+  "areas": [
+    {"color":"#70311f","within":0.09,"paint":"#6f3c30","tones":1},
+    {"color":"#a2462e","within":0.09,"paint":"#6f3c30","tones":1},
+    {"color":"#8c3925","within":0.09,"paint":"#6f3c30","tones":1},
+    {"color":"#4b2823","within":0.09,"paint":"#6f3c30","tones":1},
+    {"color":"#d06e4b","within":0.09,"paint":"#bb7860","tones":1},
+    {"color":"#373437","within":0.09,"tone":"dark","tones":1},
+    {"color":"#b9593c","within":0.09,"paint":"#ab604a","tones":1}
+  ]
+}

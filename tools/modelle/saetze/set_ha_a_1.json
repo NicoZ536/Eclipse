@@ -1,0 +1,10 @@
+{
+  "source": "set_ha_a_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "-"},
+    {"id": "w_hammer_antlermaul"},
+    {"id": "w_hammer_wallbreaker"},
+    {"id": "w_hammer_anchor", "turn": 180, "drop": [[[-1, -1.2, -1], [1, -0.12, 1]]], "height": 2.05, "offset": [0, -0.32, 0]}
+  ]
+}

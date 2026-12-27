@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "w_shortsword_herald",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#9e886b","within":0.09,"paint":"#9e886b","tones":1},
+    {"color":"#111733","within":0.09,"paint":"#191c2b","tones":1},
+    {"color":"#e8a626","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c47e18","within":0.09,"tone":"trim","tones":1},
+    {"color":"#815a29","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dc951e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ba8e49","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a76110","within":0.09,"tone":"trim","tones":1},
+    {"color":"#4c3015","within":0.09,"paint":"#44301d","tones":1},
+    {"color":"#9d9ea2","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6b6d76","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7e7f87","within":0.09,"tone":"steel","tones":1},
+    {"color":"#1a1419","within":0.09,"tone":"dark","tones":1}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "source": "set_da_a_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "w_daggers_barkthorns"},
+    {"id": "w_daggers_staghorns"},
+    {"id": "w_daggers_courtpins"},
+    {"id": "w_daggers_eelteeth"},
+    {"id": "w_daggers_slagfangs"}
+  ]
+}

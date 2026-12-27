@@ -1,0 +1,11 @@
+{
+  "source": "set_ss_c_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "-"},
+    {"id": "w_shortsword_icesaw"},
+    {"id": "w_shortsword_khopesh", "tones": {"#a8895a": "#784610 #5b3314"}},
+    {"id": "-"},
+    {"id": "u_last_word"}
+  ]
+}

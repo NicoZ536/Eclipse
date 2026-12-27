@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "w_sword_shield_antlerward#side",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "stretch": [1.76,0.75,0.9],
+  "areas": [
+    {"color":"#8e6344","within":0.09,"paint":"#8e6344","tones":1},
+    {"color":"#e1c18f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b88f67","within":0.09,"paint":"#c29970","tones":1},
+    {"color":"#cba276","within":0.09,"paint":"#c29970","tones":1},
+    {"color":"#501b0c","within":0.09,"paint":"#5e3a28","tones":1},
+    {"color":"#643119","within":0.09,"paint":"#5e3a28","tones":1},
+    {"color":"#773c1d","within":0.09,"paint":"#5e3a28","tones":1},
+    {"color":"#874c27","within":0.09,"paint":"#5e3a28","tones":1}
+  ]
+}

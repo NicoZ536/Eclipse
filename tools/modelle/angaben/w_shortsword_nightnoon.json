@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "w_shortsword_nightnoon",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#a56bdb","within":0.09,"paint":"#ab93c1","tones":1},
+    {"color":"#b37ce4","within":0.09,"paint":"#ab93c1","tones":1},
+    {"color":"#ecb622","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a87931","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d9b477","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e1a11d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e5d2b3","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c58f33","within":0.09,"tone":"trim","tones":1},
+    {"color":"#21121b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#f8f5ee","within":0.09,"paint":"#f8f5ee","tones":1},
+    {"color":"#603f1b","within":0.09,"paint":"#563f25","tones":1},
+    {"color":"#a47770","within":0.09,"paint":"#a47770","tones":1},
+    {"color":"#93508e","within":0.09,"paint":"#90538c","tones":1},
+    {"color":"#8c30c6","within":0.09,"paint":"#8660a3","tones":1},
+    {"color":"#8a4fbf","within":0.09,"paint":"#8660a3","tones":1}
+  ]
+}

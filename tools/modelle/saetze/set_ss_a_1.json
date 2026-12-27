@@ -1,0 +1,10 @@
+{
+  "source": "set_ss_a_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "w_shortsword_wolfsong"},
+    {"id": "w_shortsword_herald"},
+    {"id": "w_shortsword_oathbreaker"},
+    {"id": "w_shortsword_eelspine"}
+  ]
+}

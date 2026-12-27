@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "w_sword_shield_gatewatch#side",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#876641","within":0.09,"paint":"#876641","tones":1},
+    {"color":"#bc994c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#433a3d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#554e53","within":0.09,"tone":"dark","tones":1},
+    {"color":"#58423c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#9c7a46","within":0.09,"paint":"#9c7a46","tones":1},
+    {"color":"#827f7a","within":0.09,"tone":"steel","tones":1}
+  ]
+}

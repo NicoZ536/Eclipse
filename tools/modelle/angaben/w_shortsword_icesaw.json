@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "w_shortsword_icesaw",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#7f6340","within":0.09,"paint":"#7f6340","tones":1},
+    {"color":"#67ecfd","within":0.09,"paint":"#90b6bf","tones":1},
+    {"color":"#61c8eb","within":0.09,"paint":"#90b6bf","tones":1},
+    {"color":"#75afc7","within":0.09,"paint":"#90b6bf","tones":1},
+    {"color":"#df9a0d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#af6907","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c98008","within":0.09,"tone":"trim","tones":1},
+    {"color":"#955607","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6692ac","within":0.09,"paint":"#6991a9","tones":1},
+    {"color":"#9e9d9b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#655e5b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7d7976","within":0.09,"tone":"steel","tones":1},
+    {"color":"#451a07","within":0.09,"paint":"#462e1e","tones":1},
+    {"color":"#552b13","within":0.09,"paint":"#462e1e","tones":1},
+    {"color":"#6f3a0a","within":0.09,"paint":"#462e1e","tones":1}
+  ]
+}

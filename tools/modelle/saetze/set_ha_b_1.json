@@ -1,0 +1,10 @@
+{
+  "source": "set_ha_b_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "w_hammer_conch"},
+    {"id": "w_hammer_emberkiln", "tones": {"glow": "#fccf09 #f5990f #c27421 #f9b50c #ef7e12 #d8601c #f06d17 #c05520"}},
+    {"id": "w_hammer_anvil", "tones": {"glow": "#e7702c #b66233"}},
+    {"id": "w_hammer_prismram", "tones": {"glow": "#9248c7 #793ea7 #a269ce #6c4a90"}}
+  ]
+}

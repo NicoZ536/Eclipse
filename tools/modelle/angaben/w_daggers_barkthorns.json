@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "w_daggers_barkthorns",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#623c20","within":0.09,"paint":"#734e33","tones":1},
+    {"color":"#744f33","within":0.09,"paint":"#734e33","tones":1},
+    {"color":"#826045","within":0.09,"paint":"#734e33","tones":1},
+    {"color":"#929499","within":0.09,"tone":"steel","tones":1},
+    {"color":"#75777d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5a5a60","within":0.09,"tone":"steel","tones":1},
+    {"color":"#987f6a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#707016","within":0.09,"paint":"#545524","tones":1},
+    {"color":"#5c5e0e","within":0.09,"paint":"#545524","tones":1},
+    {"color":"#483f3b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#48250f","within":0.09,"paint":"#3d281a","tones":1}
+  ]
+}

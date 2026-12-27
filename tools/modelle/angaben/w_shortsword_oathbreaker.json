@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "w_shortsword_oathbreaker",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#725632","within":0.09,"paint":"#816337","tones":1},
+    {"color":"#926f39","within":0.09,"paint":"#816337","tones":1},
+    {"color":"#c5c7c9","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a4a7ad","within":0.09,"tone":"steel","tones":1},
+    {"color":"#818288","within":0.09,"tone":"steel","tones":1},
+    {"color":"#141626","within":0.09,"tone":"dark","tones":1},
+    {"color":"#514f55","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4c4137","within":0.09,"tone":"dark","tones":1},
+    {"color":"#ecaf32","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d48714","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d09f43","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b1863e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#391e0d","within":0.09,"paint":"#312015","tones":1}
+  ]
+}

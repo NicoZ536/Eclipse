@@ -1,0 +1,11 @@
+{
+  "source": "set_sb_c_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "-"},
+    {"id": "w_shadowblades_boathooks"},
+    {"id": "w_shadowblades_hedgeshears"},
+    {"id": "-"},
+    {"id": "u_shuttle"}
+  ]
+}

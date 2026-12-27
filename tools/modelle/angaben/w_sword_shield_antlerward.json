@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "w_sword_shield_antlerward",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#888681","within":0.09,"tone":"steel","tones":1},
+    {"color":"#acaba8","within":0.09,"tone":"steel","tones":1},
+    {"color":"#999995","within":0.09,"tone":"steel","tones":1},
+    {"color":"#706b59","within":0.09,"tone":"steel","tones":1},
+    {"color":"#141419","within":0.09,"tone":"dark","tones":1},
+    {"color":"#412d1f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#dbc393","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a65a15","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b16e25","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f521a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5d382b","within":0.09,"paint":"#5d382b","tones":1},
+    {"color":"#2a8a6c","within":0.09,"paint":"#427263","tones":1},
+    {"color":"#5e5930","within":0.09,"paint":"#544e2c","tones":1},
+    {"color":"#494327","within":0.09,"paint":"#544e2c","tones":1},
+    {"color":"#c9af86","within":0.09,"paint":"#c9af86","tones":1},
+    {"color":"#406c4b","within":0.09,"paint":"#406c4b","tones":1}
+  ]
+}

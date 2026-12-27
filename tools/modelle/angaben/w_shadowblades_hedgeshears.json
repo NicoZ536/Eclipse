@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "w_shadowblades_hedgeshears",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#cfc0a7","within":0.09,"paint":"#d4c8b3","tones":1},
+    {"color":"#d9d0bf","within":0.09,"paint":"#d4c8b3","tones":1},
+    {"color":"#8f512b","within":0.09,"paint":"#825438","tones":1},
+    {"color":"#e1aa21","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b77a19","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d69a1f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9c621f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9e9689","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b8ad9a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a3704c","within":0.09,"paint":"#b37e54","tones":1},
+    {"color":"#c48c5c","within":0.09,"paint":"#b37e54","tones":1},
+    {"color":"#773711","within":0.09,"paint":"#5f3d29","tones":1}
+  ]
+}

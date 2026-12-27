@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "w_daggers_courtpins",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#6c4b27","within":0.09,"paint":"#503622","tones":1},
+    {"color":"#864708","within":0.09,"paint":"#503622","tones":1},
+    {"color":"#50270e","within":0.09,"paint":"#503622","tones":1},
+    {"color":"#6f3606","within":0.09,"paint":"#503622","tones":1},
+    {"color":"#331010","within":0.09,"paint":"#503622","tones":1},
+    {"color":"#d69615","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b06e0f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9b5c0c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c4800c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#270b1a","within":0.09,"paint":"#2a1220","tones":1},
+    {"color":"#341028","within":0.09,"paint":"#2a1220","tones":1},
+    {"color":"#a19d9f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7e797f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4e4349","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5a545c","within":0.09,"tone":"dark","tones":1}
+  ]
+}

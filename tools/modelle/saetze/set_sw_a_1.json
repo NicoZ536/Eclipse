@@ -1,0 +1,10 @@
+{
+  "source": "set_sw_a_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "w_sword_shield_thornguard"},
+    {"id": "w_sword_shield_antlerward"},
+    {"id": "w_sword_shield_gatewatch"},
+    {"id": "w_sword_shield_tideward"}
+  ]
+}

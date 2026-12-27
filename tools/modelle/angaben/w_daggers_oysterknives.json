@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "w_daggers_oysterknives",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#725850","within":0.09,"tone":"steel","tones":1},
+    {"color":"#878c83","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6b7162","within":0.09,"tone":"steel","tones":1},
+    {"color":"#f4cb7c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e0a966","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bb7e46","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9a5f32","within":0.09,"paint":"#8f613d","tones":1},
+    {"color":"#5c6155","within":0.09,"tone":"dark","tones":1},
+    {"color":"#ab9266","within":0.09,"paint":"#ab9266","tones":1},
+    {"color":"#4f240e","within":0.09,"paint":"#4c3021","tones":1},
+    {"color":"#623419","within":0.09,"paint":"#4c3021","tones":1}
+  ]
+}

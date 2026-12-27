@@ -44,9 +44,23 @@ export function piecesInRow(P: ArrayLike<number>, of: number, facing: Axis = '+z
   for (const c of crumbs) { let to = 0; spans.forEach((g, i) => { if (overlap(g, c) > overlap(spans[to]!, c)) to = i; }); spans[to]?.faces.push(...c.faces); }
   return spans.filter((g) => g.faces.length >= least).sort((a, b) => a.from + a.to - b.from - b.to).map((g) => g.faces);
 }
+/**
+ * Sind Nachbarn nur an den Spitzen verwachsen, etwa zwei Parierstangen, wird dort geschnitten, wo rund um die erwartete Lücke am wenigsten Netz liegt.
+ * `null`, wenn es keine solche Engstelle gibt: Dann muss der Satz neu erzeugt werden.
+ */
+export function cutInRow(P: ArrayLike<number>, of: number, facing: Axis = '+z', up: Axis = '+y'): number[][] | null {
+  const z = UNIT[facing], y = UNIT[up], right: Vec3 = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]], count = P.length / 9;
+  const mid = Array.from({ length: count }, (_, f) => [0, 1, 2].reduce((sum, c) => sum + right[0] * P[f * 9 + c * 3]! + right[1] * P[f * 9 + c * 3 + 1]! + right[2] * P[f * 9 + c * 3 + 2]!, 0) / 3);
+  let from = Infinity, to = -Infinity; for (const x of mid) { from = Math.min(from, x); to = Math.max(to, x); }
+  const BINS = 40 * of, bins = new Array<number>(BINS).fill(0), bin = (x: number) => Math.min(BINS - 1, Math.floor(((x - from) / (to - from)) * BINS)); for (const x of mid) bins[bin(x)]!++;
+  const cuts: number[] = [];
+  for (let i = 1; i < of; i++) { let best = i * 40; for (let b = i * 40 - 14; b <= i * 40 + 14; b++) if (bins[b]! < bins[best]!) best = b; if (bins[best]! > (count / BINS) * 0.5) return null; cuts.push(best); }
+  const rows: number[][] = Array.from({ length: of }, () => []); mid.forEach((x, f) => rows[cuts.filter((c) => bin(x) > c).length]!.push(f)); return rows;
+}
 /** Dreiecke des n-ten Stücks von links, `[n, von]`, gezählt ab 1. Stimmt die Zahl der Stücke nicht, sind welche verwachsen, und der Satz muss neu erzeugt werden. */
 export function pieceFaces(P: ArrayLike<number>, [nth, of]: [number, number], facing?: Axis, up?: Axis): number[] {
-  const rows = piecesInRow(P, of, facing, up);
+  let rows = piecesInRow(P, of, facing, up);
+  if (rows.length < of) rows = cutInRow(P, of, facing, up) ?? rows;
   if (rows.length !== of) throw new Error(`Satz mit ${of} Stücken erwartet, gefunden: ${rows.length}`);
   return rows[nth - 1]!;
 }

@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "w_shadowblades_mourners",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#504761","within":0.09,"tone":"dark","tones":1},
+    {"color":"#1d203c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#413033","within":0.09,"tone":"dark","tones":1},
+    {"color":"#dd9213","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b26b10","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cb8114","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9f7539","within":0.09,"tone":"trim","tones":1},
+    {"color":"#0c7f2c","within":0.09,"paint":"#295f33","tones":1},
+    {"color":"#186b1f","within":0.09,"paint":"#295f33","tones":1},
+    {"color":"#322c4f","within":0.09,"paint":"#332d4e","tones":1},
+    {"color":"#643211","within":0.09,"paint":"#64452b","tones":1},
+    {"color":"#735031","within":0.09,"paint":"#64452b","tones":1},
+    {"color":"#86490e","within":0.09,"paint":"#64452b","tones":1},
+    {"color":"#3c5609","within":0.09,"paint":"#36431d","tones":1}
+  ]
+}
