@@ -1,6 +1,7 @@
 {
   "kind": "figure",
   "id": "cap_powder",
+  "drop": [[[-0.8, 0.63, -0.16], [-0.53, 0.95, 0.13]]],
   "facing": "+x",
   "height": 1.66,
   "without": ["wpn*", "cape*", "schoss*"],

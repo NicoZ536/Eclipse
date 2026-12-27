@@ -10,6 +10,7 @@ import { armFrame, boot, cloth, fist, leather, metal } from '../parts/body';
 import { limbPaint, shapeOf, visage, type FaceOpt } from '../parts/face';
 import { sunMark } from '../parts/gear';
 import { tufts } from '../parts/pelt';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pelt, tuck, type Fn } from './bosses_b_parts';
 import { beard, sleeve, trouser } from './npcs_parts';
@@ -34,7 +35,7 @@ const PARTS = ['b', 'h', 'aL', 'aR', 'fL', 'fR', 'k'] as const, HOST = ['chest',
 
 export function capQuarter(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.37, legL: 0.35, ankle: 0.11, foot: 0.21, hipW: 0.17, spine: 0.22, chest: 0.3, shW: 0.35, shH: 0.22, neckH: 0.24, neck: 0.04, armU: 0.37, armL: 0.35, head: 0.31 })); rig.pos[3 * 3 + 2] = 0.05; rig.pos[4 * 3 + 2] = 0.1;
-  const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, LA = rig.body.armU + rig.body.armL, Y = (t: number) => H + (sh - H) * t, HC: V3 = [0, hd[1] + h * 0.5, hd[2]];
+  const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, LA = rig.body.armU + rig.body.armL, Y = (t: number) => H + (sh - H) * t, HC: V3 = [0, hd[1] + h * 0.5, hd[2]], HUT: V3 = [0, HC[1] + h * 0.3, HC[2] - 0.04]; // Die Augen der Modelldatei sitzen höher als am gezeichneten Kopf
   const L = [0, 1, 2].map((i) => PARTS.map((n, j) => rig.bone(`x_p${i}_${n}`, HOST[j]!, rig.at(HOST[j]!)))), eis = [0, 1, 2].map((i) => rig.bone('x_eis' + i, `x_p${i}_b`, [0, sh, 0])), eisB = rig.bone('x_eisbart', 'head', [0, hd[1], hd[2] + 0.15]);
   const W = rig.at('wpnR'), RP: V3 = [W[0], W[1], W[2] + 0.17], bund = rig.bone('x_bund', 'wpnR', W), keys = KEYS.map((_, i) => rig.bone('x_key' + i, 'x_bund', [RP[0] + (i - 2) * 0.03, RP[1], RP[2] + 0.12]));
   const s = new Sculpt(rig, detail), mid: V3 = [0, Y(0.4), 0];
@@ -66,13 +67,13 @@ export function capQuarter(detail: number): FigureModel {
     { const f = coatOf(2, 0.045, (v) => lerp(0.3, 0.2, v), Y(-0.05), 0.05); fur(2, f, { rows: 3, cols: 14, len: 0.24, lift: 0.022, nu: 18, nv: 5 }); arms(2, 0.165, 0.128, 0.62, 0.05); pelt(s, FUR[2]!.base, FUR[2]!.tips, { a0: 0.4, a1: 2 * PI - 0.4, r: [0.17, 0.15], y: sh + 0.1, z: 0.03, rows: 2, n: 9, len: 0.15, w: 0.05, skin: 'x_p2_b', step: [0.05, 0.035] });
       for (const [u, v, k] of [[0.12, 0.5, 1], [0.34, 0.42, 1.25], [0.5, 0.62, 1.5], [0.66, 0.42, 1.25], [0.88, 0.5, 1]] as const) { sunMark(s, f, [u, v], [0.034 * k, 0.085 * k], SIGN, { n: 6, star: true, ray: 1.9, from: mid, lift: 0.036 }); } // eingenähte Zeichen
       for (const t of [0.6, 0.36]) { const a = trunk(0.3, t, 0.09), b = trunk(-0.3, t, 0.09); s.tube([[a[0], a[1], a[2]], [0, a[1] - 0.012, a[2] + 0.035], [b[0], b[1], b[2]]], 0.02, HIDED, { skin: 'x_p2_b', seg: 5, steps: 3, noOcc: true }); s.ball([0.02, a[1] - 0.01, a[2] + 0.045], [0.04, 0.02, 0.02], WOOD, { skin: 'x_p2_b', seg: 6, rows: 3, noOcc: true }); }
-      cap(s, 'x_p2_k', HC, h, 1.13, 0.3, FUR[2]!, { flaps: true }); s.horn([[0, HC[1] + h * 0.3, HC[2] - h * 0.5], [0.09, HC[1] + 0.02, HC[2] - h * 0.95], [0.17, sh - 0.04, HC[2] - h * 1.15], [0.2, sh - 0.24, HC[2] - h * 1.0]], 0.09, FUR[2]!.tones[0]!, { skin: 'x_p2_k', seg: 7, steps: 7, taper: 3.4 }); s.horn([[0.18, sh - 0.12, HC[2] - h * 1.12], [0.21, sh - 0.27, HC[2] - h * 0.98]], 0.075, FUR[2]!.tips, { skin: 'x_p2_k', seg: 7, steps: 3, taper: 1.4 }); } // Fuchsschwanz an der Mütze
+      cap(s, 'x_p2_k', HUT, h, 1.13, 0.3, FUR[2]!, { flaps: true }); s.horn([[0, HC[1] + h * 0.3, HC[2] - h * 0.5], [0.09, HC[1] + 0.02, HC[2] - h * 0.95], [0.17, sh - 0.04, HC[2] - h * 1.15], [0.2, sh - 0.24, HC[2] - h * 1.0]], 0.09, FUR[2]!.tones[0]!, { skin: 'x_p2_k', seg: 7, steps: 7, taper: 3.4 }); s.horn([[0.18, sh - 0.12, HC[2] - h * 1.12], [0.21, sh - 0.27, HC[2] - h * 0.98]], 0.075, FUR[2]!.tips, { skin: 'x_p2_k', seg: 7, steps: 3, taper: 1.4 }); } // Fuchsschwanz an der Mütze
   });
   // Hasenmantel: glatt und dicht, mit dunklen Schwanzspitzen wie Hermelin
   s.keep(() => {
     { const f = coatOf(1, 0.12, (v) => lerp(0.5, 0.4, v), 0.42, 0.12); fur(1, f, { rows: 0, cols: 17, len: 0.18, lift: 0.024, nu: 20, nv: 7 }); arms(1, 0.198, 0.158, 0.8, 0.055);
       for (const [u, v] of [[0.13, 0.36], [0.27, 0.52], [0.4, 0.36], [0.56, 0.52], [0.7, 0.36], [0.86, 0.52], [0.2, 0.76], [0.48, 0.78], [0.78, 0.76]] as const) s.patch(f.fn, [u, v], [[u - 0.018, v - 0.05], [u + 0.018, v - 0.05], [u + 0.012, v + 0.03], [u, v + 0.075], [u - 0.012, v + 0.03]], SPOT, { skin: f.skin, from: mid, lift: 0.014 });
-      pelt(s, FUR[1]!.base, FUR[1]!.tips, { a0: 0.6, a1: 2 * PI - 0.6, r: [0.23, 0.2], y: sh + 0.13, z: 0.02, rows: 2, n: 12, len: 0.17, w: 0.06, skin: 'x_p1_b', step: [0.06, 0.045] }); cap(s, 'x_p1_k', HC, h, 1.3, 0.62, FUR[1]!, { tall: true }); }
+      pelt(s, FUR[1]!.base, FUR[1]!.tips, { a0: 0.6, a1: 2 * PI - 0.6, r: [0.23, 0.2], y: sh + 0.13, z: 0.02, rows: 2, n: 12, len: 0.17, w: 0.06, skin: 'x_p1_b', step: [0.06, 0.045] }); cap(s, 'x_p1_k', HUT, h, 1.3, 0.62, FUR[1]!, { tall: true }); }
   });
   // Ochsenpelz: bis zum Boden, über den Armen wie ein Umhang, Kapuze mit Hörnerstummeln
   s.keep(() => {
@@ -122,6 +123,7 @@ export function capQuarter(detail: number): FigureModel {
     else if (g.n % 3 === 1) { P[C.L]! -= 0.3 * q1; P[C.L + 1]! += 0.5 * q1; P[C.L + 2]! -= 0.02 * q1; P[C.dL]! -= 0.5 * q1; P[C.dL + 1]! += 0.4 * q1; P[C.dL + 2]! -= 1.1 * q1; P[C.head]! += 0.16 * q1 + 0.1 * Math.sin(g.u * 26) * q1; } // kostet aus der Kelle
     else { P[C.chest]! += 0.14 * q1; P[C.head]! += 0.3 * q1; P[C.L]! -= 0.2 * q1; P[C.L + 1]! += 0.05 * q1; P[C.hip + 1]! += 0.02 * Math.sin(g.u * 24) * q1; P[C.chest + 2]! += 0.1 * Math.sin(g.u * 12) * q1; } // schüttelt sich die Pelze zurecht
   };
+  gripHand(s, 'R', { c: '#e0bc9c', stipple: true, noise: 0.05 }, 1.4); gripHand(s, 'L', { c: '#e0bc9c', stipple: true, noise: 0.05 }, 1.4); // Töne der Modelldatei
   return {
     key: 'cap_quarter', geometry: s.finish(), rig, style: 'maul', height: 1.95, size: 1.06, bound: 3, tip: [0, 0, TIP], extra, life, sense: layersOf, clips: QUARTER_CLIPS, moves: QUARTER_MOVES, dissolve: '#cfe3f2', wind: 0.5, opts: { grip2: -0.3, wide: 0.12, toeOut: 0.36 },
     stance: { hip: [0, -0.06, 0], hipR: [0.0, 0.08, 0.02], spine: [0.02, 0, 0], chest: [0.02, -0.04, -0.02], head: [-0.06, 0, 0.03], R: [-0.6, -0.5, 0.5], dR: [-0.2, -0.1, 0.96], L: [0.62, -0.46, 0.5], dL: [0.1, 0.75, 0.62], two: 0, fR: [-0.08, 0, -0.04], fL: [0.08, 0, 0.1] },

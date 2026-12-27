@@ -137,7 +137,8 @@ function wounds(s: Sculpt) {
   for (const [d, l, o] of [[[0.7, 0.8, -0.3], 0.5, [0.2, 0.05, 0]], [[-0.1, 1, -0.6], 0.42, [0.08, 0.06, -0.14]], [[-0.85, 0.35, -0.4], 0.4, [-0.14, -0.04, -0.06]]] as [V3, number, V3][]) spike('x_thornB', add(THORNS[2]!.at, o), d, l, 0.05);
   // Risse: gezackte Glutbänder, in Ruhe unter der Haut (Knochen verkleinert)
   const rent = (sk: string, p: V3[], w: number) => s.tube(p, (t) => w * Math.sin(Math.min(1, t * 1.1 + 0.04) * PI) + 0.003, SOUL, { skin: sk, seg: 4, steps: 8, flat: 0.6, noOcc: true });
-  s.both((sd) => { rent('x_rent', [hull(FORE, 0.24, 0.9, 1.06), hull(FORE, 0.36, 0.55, 1.16), hull(FORE, 0.4, 0.2, 1.1), hull(FORE, 0.54, -0.1, 1.17), hull(FORE, 0.58, -0.45, 1.1)], 0.07); rent('x_rentB', [hull(HIND, -0.44, 0.95, 1.1), hull(HIND, -0.54, 0.6, 1.2), hull(HIND, -0.56, 0.3, 1.14), hull(HIND, -0.7, 0.05, 1.2)], 0.062 + 0.006 * sd); });
+  const SLIM = 0.75; // Der Leib der Modelldatei ist schmaler als der gezeichnete: Die Risse liegen sonst daneben in der Luft
+  s.both((sd) => { rent('x_rent', [hull(FORE, 0.24, 0.9, SLIM * 1.06), hull(FORE, 0.36, 0.55, SLIM * 1.16), hull(FORE, 0.4, 0.2, SLIM * 1.1), hull(FORE, 0.54, -0.1, SLIM * 1.17), hull(FORE, 0.58, -0.45, SLIM * 1.1)], 0.07); rent('x_rentB', [hull(HIND, -0.44, 0.95, SLIM * 1.1), hull(HIND, -0.54, 0.6, SLIM * 1.2), hull(HIND, -0.56, 0.3, SLIM * 1.14), hull(HIND, -0.7, 0.05, SLIM * 1.2)], 0.062 + 0.006 * sd); });
   MISTS.forEach((b, i) => { for (let j = 0; j < (i ? 2 : 1); j++) { const sd = i === 0 ? 0.6 : i % 2 ? 1 : -1, x = sd * (0.12 + 0.07 * j), l = 0.5 + 0.11 * ((i * 2 + j) % 3); vapor(s, [add(b, [sd * 0.02, -0.08, 0.05]), add(b, [x * 0.7, 0.16, -l * 0.15]), add(b, [x * 1.7, 0.26 + 0.05 * j, -l * 0.5]), add(b, [x * 1.2, 0.42, -l * 0.7]), add(b, [x * 1.9, 0.56 + 0.07 * j, -l * 0.95])], 0.085, MIST, `x_mist${i}`, { steps: 9, seg: 5, flat: 0.6, peak: 0.25, line: true }); } });
 }
 

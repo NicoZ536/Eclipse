@@ -1,13 +1,15 @@
 {
   "kind": "figure",
   "id": "net_master",
+  "drop": [[[-1.06, 1.04, -0.21], [-0.74, 1.4, 0.1]]],
   "facing": "+x",
   "height": 2.0,
   "without": ["wpn*", "cape*", "schoss*", "x_neu*", "x_blick"],
   "shape": {"head": {"scale": 1.25, "tilt": 18}, "shoulders": {"scale": 0.9}},
   "triangles": [7000, 3600, 2000],
+  "skin": {"color": "#f39161", "paint": "#e6cab4"},
   "areas": [
-    {"color": "#f39161", "within": 0.09, "paint": "#e6cab4"},
+    {"color": "#f39161", "within": 0.06, "paint": "#e6cab4", "stipple": true},
     {"color": "#bc8c5b", "within": 0.05, "paint": "#c4a894"},
     {"color": "#efd497", "within": 0.06, "paint": "#f8efd6"},
     {"color": "#f2e6db", "within": 0.06, "paint": "#f8efd6"},

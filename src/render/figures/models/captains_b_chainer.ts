@@ -53,7 +53,7 @@ export function capChainer(detail: number): FigureModel {
   for (let i = 0; i < 8; i++) { const a0 = i * PI / 4 + 0.08 + 0.3, a1 = a0 + 0.64, y1 = 0.5 + 0.09 * Math.sin(i * 2.3), f = strip(a0, a1, y1); s.cloth(f, i % 3 === 1 ? HIDE : HIDED, { skin: (x, y, z, u, v) => rk(x, y, z, ((lerp(a0, a1, u) / (2 * PI)) % 1 + 1) % 1, v), nu: 3, nv: 4, from: [0, 0.8, 0], thick: 0.03, crease: 55, hatch: 0.1, hem: DUTYL, hemW: 0.1 }); }
   duty(s, (u, v) => { const q = strip(-0.38, 0.38, 0.5)(u, v * (1 - 0.28 * Math.abs(u * 2 - 1))); return [q[0] * 1.05, q[1], q[2] * 1.06 + 0.02]; }, (x, y, z, u, v) => rk(x, y, z, (lerp(-0.38, 0.38, u) / (2 * PI) + 1) % 1, v), [0, 0.8, 0], { nu: 5, nv: 4, r: [0.24, 0.2], c: [0.5, 0.42], thick: 0.026 });
   s.keep(() => {
-    for (const [a, r] of [[1.25, 0.1], [1.75, 0.085], [-1.5, 0.095]] as const) s.at([Math.sin(a) * 0.42, Y(-0.02), 0.02 + Math.cos(a) * 0.37], [0, a, 0.12], 1, () => shackle(s, [0, -0.06, 0], r, 0.032, IRONL, 'hips')); // Schellen für andere
+    for (const [a, r] of [[1.25, 0.1], [1.75, 0.085], [-1.5, 0.095]] as const) s.at([Math.sin(a) * 0.375, Y(-0.02), Math.cos(a) * 0.3], [PI / 2 - 0.12, a, 0], 1, () => shackle(s, [0, 0, r + 0.03], r, 0.032, IRONL, 'hips')); // Schellen für andere
   });
 
   // ---- Beine

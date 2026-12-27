@@ -7,6 +7,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, armFrame, boot, cloth, fist, foreFrame, lock } from '../parts/body';
 import { limbPaint, shapeOf, visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pelt, type Fn } from './bosses_b_parts';
 import { faceLine, trouser } from './npcs_parts';
@@ -73,7 +74,7 @@ export function houndmaster(detail: number): FigureModel {
   // ---- Kopf: geschorene Seiten, grauer Kamm bis in den Nacken, zwei Zöpfe, Narbe über das linke Auge
   visage(s, FACE); const cy = hd[1] + h * 0.46;
   s.keep(() => {
-    for (let i = 0; i < 9; i++) { const t = i / 8, a = lerp(0.95, -2.2, t), q = (r: number, x = 0): V3 => [x, cy + Math.cos(a - 0.0) * 0.55 * h * r, hd[2] + Math.sin(a) * 0.47 * h * r], l = 0.17 + 0.07 * Math.sin(t * PI); for (const m of [1, -1]) { const b = q(0.96, m * 0.03), e = q(1); lock(s, i % 3 ? HAIR : FURL, [b, [m * 0.05, e[1] + Math.cos(a) * l * 0.6, e[2] + Math.sin(a) * l * 0.5 - 0.03], [m * 0.035, e[1] + Math.cos(a) * l - 0.03 * t, e[2] + Math.sin(a) * l - 0.1]], 0.05, { steps: 4, flat: 0.7, root: 0.8 }); } }
+    for (let i = 0; i < 9; i++) { const t = i / 8, a = lerp(0.95, -2.2, t), q = (r: number, x = 0): V3 => [x, cy + Math.cos(a) * 0.44 * h * r, hd[2] + Math.sin(a) * 0.4 * h * r], l = 0.17 + 0.07 * Math.sin(t * PI); for (const m of [1, -1]) { const b = q(0.96, m * 0.03), e = q(1); lock(s, i % 3 ? HAIR : FURL, [b, [m * 0.05, e[1] + Math.cos(a) * l * 0.6, e[2] + Math.sin(a) * l * 0.5 - 0.03], [m * 0.035, e[1] + Math.cos(a) * l - 0.03 * t, e[2] + Math.sin(a) * l - 0.1]], 0.05, { steps: 4, flat: 0.7, root: 0.8 }); } }
   });
   for (const m of [1, -1]) lock(s, HAIR, [[m * 0.05, cy - 0.12, hd[2] - 0.14], [m * 0.09, cy - 0.24, hd[2] - 0.24], [m * 0.12, cy - 0.46, hd[2] - 0.22]], 0.045, { steps: 5, flat: 0.8 });
   { const sp = shapeOf(FACE); faceLine(s, sp, [[0.62, 0.62], [0.42, 0.25], [0.36, -0.1], [0.5, -0.42]], 0.016, SCARS, 0.012); for (const x of [-0.3, 0, 0.3]) lock(s, HAIR, [[x * 0.1, hd[1] + h * 0.03, hd[2] + h * 0.42 - Math.abs(x) * 0.05], [x * 0.12, hd[1] - h * 0.18, hd[2] + h * 0.47], [x * 0.05, hd[1] - h * (0.42 - Math.abs(x) * 0.4), hd[2] + h * 0.44]], 0.035, { steps: 4, flat: 0.7 }); }
@@ -106,6 +107,7 @@ export function houndmaster(detail: number): FigureModel {
   // Ruhe: Schultern zucken, er lauscht wie ein Hund; ruckt an den Leinen oder hält die Pfeife an die Lippen
   const life = (c: ExtraCtx) => { if (c.clip) return; const p = c.P, t = c.t, w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.9); p[C.chest]! -= 0.03 * b; p[C.R + 1]! += 0.014 * b; p[C.L + 1]! += 0.02 * b; p[C.spine]! += 0.08 * w; const g = gesture(c, 4.6, 1.9), k = g.k; if (!k) return;
     if (g.n % 2) { const a = Math.sin(g.u * 26) * (1 - g.u); p[C.L + 1]! += (0.2 + 0.1 * a) * k; p[C.L + 2]! += (0.12 - 0.12 * a) * k; p[C.head + 2]! += 0.28 * k; p[C.head + 1]! += 0.4 * k; p[C.chest + 1]! += 0.12 * k; } else { p[C.head]! -= 0.24 * k; p[C.head + 1]! += 0.6 * Math.sin(g.u * PI * 2) * k; p[C.head + 2]! += 0.12 * Math.sin(g.u * 19) * k; p[C.hip + 1]! -= 0.05 * k; } };
+  gripHand(s, 'R', { c: '#e2c2a8', stipple: true, noise: 0.05 }, 1.27); gripHand(s, 'L', { c: '#e2c2a8', stipple: true, noise: 0.05 }, 1.27); // Töne der Modelldatei
   return {
     key: 'cap_houndmaster', geometry: s.finish(), rig, style: 'sword', height: 2.25, size: 1.08, bound: 3.4, tip: [0, 0, HILT + GAP * (LASH - 1)], extra, life, clips: HOUND_CLIPS, moves: HOUND_MOVES, dissolve: '#ffd58a', wind: 1, opts: { reach: HILT, wide: 0.05, toeOut: 0.2 },
     stance: { hip: [0, -0.13, 0], hipR: [0.1, -0.26, 0], spine: [0.2, 0.06, 0], chest: [0.12, 0.1, 0], head: [-0.3, 0.1, 0], R: [-0.46, -0.5, 0.36], dR: [-0.16, -0.12, 0.98], L: [0.34, -0.38, 0.56], dL: [0.1, 0.15, 1], fR: [-0.05, 0, -0.24], fL: [0.05, 0, 0.22] },

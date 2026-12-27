@@ -7,6 +7,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, boot, cloth, fist, foreFrame, glow, hairCap, leather, leg, lock, metal } from '../parts/body';
 import { limbPaint, visage, type FaceOpt } from '../parts/face';
 import { chainSkin, sash, skirtChains } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, tuck, type Fn } from './bosses_b_parts';
 import { armBand, hoop, sleeve } from './npcs_parts';
@@ -130,6 +131,7 @@ export function bathWarden(detail: number): FigureModel {
     const g = gesture(c, 5.5, 2.2), q = g.k; if (g.n % 2) { P[C.head + 1]! += 0.5 * q; P[C.head]! += 0.25 * q; P[C.L]! += 0.2 * q; P[C.L + 1]! += (0.34 + 0.05 * Math.sin(g.u * 26)) * q; P[C.chest + 2]! += 0.08 * q; } // schüttelt den Eimer und prüft das Wasser
     else { P[C.R + 1]! += (0.12 + 0.12 * Math.abs(Math.sin(g.u * 10))) * q; P[C.chest]! -= 0.06 * q; P[C.head + 1]! -= 0.4 * q; P[C.hip + 1]! += 0.02 * Math.sin(g.u * 20) * q; } // klopft mit der Kelle den Takt
   };
+  gripHand(s, 'R', { c: '#ecbe9e', stipple: true, noise: 0.05 }, 1.27); gripHand(s, 'L', { c: '#ecbe9e', stipple: true, noise: 0.05 }, 1.27); // Töne der Modelldatei
   return {
     key: 'bath_warden', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.05, bound: 3, tip: [0, 0, TIP + R * 0.8], extra, life, clips: BATH_CLIPS, moves: BATH_MOVES, dissolve: '#bfe6f2', wind: 0.9, opts: { grip2: -0.38, wide: 0.08, toeOut: 0.28 },
     stance: { hip: [0, -0.06, 0], hipR: [0.02, 0.1, 0.03], spine: [0.05, -0.04, -0.02], chest: [0.04, -0.06, -0.03], head: [-0.04, 0, 0.03], R: [-0.42, -0.5, 0.52], dR: [-0.12, 0.02, 0.98], L: [0.42, -0.72, 0.36], dL: [0, 0.2, 1], two: 0, fR: [-0.04, 0, -0.08], fL: [0.05, 0, 0.14] },

@@ -1,11 +1,13 @@
 {
   "kind": "figure",
   "id": "light_keeper",
+  "drop": [[[-1.04, 1.61, -0.25], [-0.81, 1.83, -0.02]]],
   "facing": "+x",
   "height": 2.2,
   "without": ["wpn*", "cape*", "kleid*", "mantel*", "tuch*", "haar*", "x_tuch", "x_haar", "x_binde", "x_bindglut", "x_loseBinde"],
   "shape": {"head": {"scale": 1.25, "tilt": 14}},
   "triangles": [7000, 3600, 2000],
+  "skin": {"color": "#dc7e3c", "paint": "#d8b294"},
   "areas": [
     {"color": "#24191b", "within": 0.08, "box": [[-0.35, 1.68, -1], [0.35, 2.3, 1]], "paint": "#e0dcd2"},
     {"color": "#282d2f", "within": 0.08, "box": [[-0.35, 1.68, -1], [0.35, 2.3, 1]], "paint": "#e0dcd2"},
@@ -14,7 +16,6 @@
     {"color": "#583919", "within": 0.05, "box": [[-0.35, 1.68, -1], [0.35, 2.3, 1]], "paint": "#c8c2b8"},
     {"color": "#32dee1", "within": 0.09, "paint": "#8ff0f0", "glow": 0.9},
     {"color": "#e79e46", "within": 0.07, "paint": "#d8b294"},
-    {"color": "#dc7e3c", "within": 0.07, "paint": "#d8b294"},
     {"color": "#f2e0ba", "within": 0.06, "paint": "#fbf4e0"},
     {"color": "#f2e0bb", "within": 0.06, "paint": "#fbf4e0"},
     {"color": "#efce96", "within": 0.06, "paint": "#fbf4e0"},

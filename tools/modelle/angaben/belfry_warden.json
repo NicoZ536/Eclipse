@@ -1,13 +1,13 @@
 {
   "kind": "figure",
   "id": "belfry_warden",
+  "drop": [[[-1.13, 1.22, 0.12], [-0.87, 1.6, 0.4]]],
   "facing": "+x",
   "without": ["wpn*", "cape*", "rock*", "latz*", "x_*"],
   "shape": {"head": {"scale": 1.2, "tilt": 18}, "shoulders": {"scale": 0.85}},
   "triangles": [7000, 3600, 2000],
+  "skin": {"color": "#e87564", "paint": "#e6b092"},
   "areas": [
-    {"color": "#e87564", "within": 0.09, "paint": "#e6b092"},
-    {"color": "#bb6d63", "within": 0.06, "paint": "#cc9880"},
     {"color": "#edd2a0", "within": 0.08, "paint": "#f6e6c4"},
     {"color": "#d1a341", "within": 0.08, "paint": "#ecc460", "metal": 0.5},
     {"color": "#8f7142", "within": 0.06, "paint": "#c8a45c", "metal": 0.5},

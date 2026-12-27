@@ -7,6 +7,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { cloth, fist, glow } from '../parts/body';
 import { visage, type FaceOpt } from '../parts/face';
 import { capeChains, cape, sash, skirt, skirtChains } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, hash, lerp, phases, pose, tuck } from './bosses_b_parts';
 import { icicle, sway } from './enemies_d_glacier';
@@ -98,8 +99,9 @@ export function archiveWarden(detail: number): FigureModel {
     const g = gesture(c, 6.5, 3), q = g.k; if (g.n % 2) { P[C.head + 1]! += 0.9 * Math.sin(g.u * PI * 1.5) * q; P[C.chest + 1]! += 0.2 * Math.sin(g.u * PI * 1.5) * q; P[C.head + 2]! += 0.16 * q; }
     else { P[C.L]! += 0.26 * q; P[C.L + 1]! += (0.98 + 0.03 * Math.sin(g.u * 40)) * q; P[C.L + 2]! -= 0.28 * q; P[C.head + 1]! += 0.5 * q; P[C.head + 2]! += 0.1 * q; P[C.head]! -= 0.1 * q; }
   };
+  gripHand(s, 'R', { c: '#33364a', noise: 0.05 }, 1.27); // Töne der Modelldatei
   return {
-    key: 'archive_warden', geometry: s.finish(), rig, style: 'staff', height: 2.35, size: 1.02, bound: 3.2, tip: [0, 0, STAFF_TIP], extra, life, clips: ARCHIVE_CLIPS, moves: ARCHIVE_MOVES, dissolve: '#8f7fd0', wind: 1.5, opts: { grip2: 0.4, wide: 0.02, toeOut: 0.1, reach: STAFF_TIP },
+    key: 'archive_warden', geometry: s.finish(), rig, style: 'staff', height: 2.35, size: 1.02, bound: 3.2, tip: [0, 0, STAFF_TIP], extra, life, clips: ARCHIVE_CLIPS, moves: ARCHIVE_MOVES, dissolve: '#8f7fd0', wind: 1.5, opts: { handL: 'up', grip2: 0.4, wide: 0.02, toeOut: 0.1, reach: STAFF_TIP },
     veil: (act, u) => (act === 'sm_glide' ? (u < 1 ? 1 - ramp(u, 0.55, 0.96) : ramp(u, 1.05, 2.3)) : 1),
     stance: { hip: [0, -0.02, 0], hipR: [0, -0.1, 0], spine: [0.05, 0.03, 0], chest: [0.05, 0.05, 0], head: [0.06, 0.02, 0.02], R: [-0.44, -0.34, 0.5], dR: [-0.06, 0.99, -0.04], L: [0.18, -0.56, 0.42], dL: [-0.6, 0.3, 0.7], two: 0, fR: [0, 0, -0.04], fL: [0, 0, 0.06] },
     gait: { swing: 0.06, swingR: 0.03, sway: 0.25, bob: 0.15, stride: 0.55, lean: 1.4, lift: 0.3 },

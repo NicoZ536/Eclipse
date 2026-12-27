@@ -7,6 +7,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, foreFrame, hairCap, leather, lock, metal } from '../parts/body';
 import { limbPaint, visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pose, tuck, type Fn } from './bosses_b_parts';
 import { sleeve, trouser } from './npcs_parts';
@@ -58,7 +59,7 @@ export function capTwins(detail: number): FigureModel {
   for (const m of [1, -1]) lock(s, HAIR, [[m * 0.06 * h, HC[1] - h * 0.2, HC[2] + h * 0.53], [m * 0.2 * h, HC[1] - h * 0.2, HC[2] + h * 0.52], [m * 0.34 * h, HC[1] - h * 0.08, HC[2] + h * 0.48]], 0.018, { steps: 4, root: 0.8 }); s.horn([[0, HC[1] - h * 0.4, HC[2] + h * 0.46], [0, HC[1] - h * 0.56, HC[2] + h * 0.5], [0, HC[1] - h * 0.72, HC[2] + h * 0.5]], 0.026, HAIR, { skin: 'head', seg: 5, steps: 3, noOcc: true });
   { const pts: V3[] = [[0, HC[1] - h * 0.3, HC[2] - h * 0.46], [0.015, sh + 0.1, -0.15], [-0.01, sh - 0.14, -0.2]]; for (const x of [-0.02, 0.02]) lock(s, HAIR, pts.map((q, i) => [q[0] + x * (1 + i), q[1], q[2]] as V3), 0.034, { steps: 5, skin: ['head', 'chest'] }); for (const m of [1, -1]) s.horn([[0, sh + 0.13, -0.16], [m * 0.06, sh + 0.16, -0.2], [m * 0.1, sh + 0.08, -0.2]], 0.036, LILA, { skin: ['head', 'chest'], seg: 5, steps: 4, taper: 3, flat: 0.5 }); }
   s.keep(() => {
-    const mask: Fn = (u, v) => { const x = lerp(-0.03, 1, u), y = lerp(0.46, -0.44, v), w = v > 0.55 ? 1 - 0.5 * ((v - 0.55) / 0.45) ** 1.5 : 1, a = x * 1.28 * w; return [Math.sin(a) * h * 0.46, HC[1] + y * h, HC[2] + Math.cos(a) * h * (0.545 + 0.055 * Math.exp(-((x / 0.18) ** 2)) * Math.sin(v * PI)) + 0.014]; };
+    const mask: Fn = (u, v) => { const x = lerp(-0.03, 1, u), y = lerp(0.46, -0.44, v), w = v > 0.55 ? 1 - 0.5 * ((v - 0.55) / 0.45) ** 1.5 : 1, a = x * 1.28 * w; return [Math.sin(a) * h * 0.415, HC[1] + y * h, HC[2] + Math.cos(a) * h * (0.45 + 0.08 * Math.exp(-((x / 0.18) ** 2)) * Math.sin(v * PI)) + 0.014]; };
     s.plate(mask, GLASS, { skin: 'head', trimPaint: SILVER, nu: 6, nv: 7, trim: 0.08, from: HC, thick: 0.02, noOcc: true, inner: true, crease: 24 }); s.tube([0.36, 0.5, 0.64, 0.78].map((u, i): V3 => { const q = mask(u, 0.43 + 0.02 * Math.sin(i * PI / 3) * -1); return [q[0] * 1.02, q[1], q[2] + 0.018]; }), 0.0155, CRACK, { skin: 'head', seg: 5, steps: 5, noOcc: true, line: false });
     for (const l of [[[0.1, 0.1], [0.32, 0.22], [0.4, 0.4], [0.62, 0.55], [0.7, 0.92]], [[0.4, 0.4], [0.2, 0.56], [0.24, 0.8]], [[0.32, 0.22], [0.62, 0.2], [0.94, 0.3]]] as [number, number][][]) s.crack(mask, l, 0.013, CRACK, { skin: 'x_riss', from: HC, lift: 0.03, even: true });
   });
@@ -100,6 +101,7 @@ export function capTwins(detail: number): FigureModel {
     else if (g.n % 3 === 1) { const a = g.u * PI * 4; P[C.dR]! += 0.5 * Math.sin(a) * q; P[C.dR + 1]! += 0.5 * Math.cos(a) * q; P[C.R + 1]! += 0.14 * q; } // malt mit der Degenspitze zwei Kreise
     else { P[C.L]! -= 0.02 * q; P[C.L + 1]! += 0.86 * q; P[C.L + 2]! -= 0.1 * q; P[C.head]! += 0.24 * q; P[C.spine]! += 0.12 * q; P[C.chest]! += 0.08 * q; } // tippt an den Hut
   };
+  gripHand(s, 'R', { c: '#5d5b94', noise: 0.05 }, 1.21); gripHand(s, 'L', { c: '#aab2c8', noise: 0.05 }, 1.21); // Töne der Modelldatei
   return {
     key: 'cap_twins', geometry: s.finish(), rig, style: 'sword', height: 2.2, size: 1.04, bound: 3, tip: [0, 0, TIP], extra, life, clips: TWINS_CLIPS, moves: TWINS_MOVES, dissolve: '#cfe0f2', wind: 1.1, opts: { grip2: -0.2, wide: 0.02, toeOut: 0.3 },
     stance: { hip: [0, -0.05, -0.02], hipR: [0.0, 0.26, 0], spine: [-0.02, 0.08, 0.02], chest: [-0.05, 0.05, 0.02], head: [0.04, -0.28, -0.05], R: [0.02, -0.4, 0.66], dR: [-0.26, 0.24, 0.92], L: [0.6, -0.34, 0.0], dL: [0.1, 0.35, 0.93], two: 0, fR: [0.0, 0, 0.2, 0, 0.35], fL: [0.0, 0, -0.16, 0, 0.85] },

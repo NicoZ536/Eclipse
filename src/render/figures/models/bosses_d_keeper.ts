@@ -11,6 +11,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, leather, torso } from '../parts/body';
 import { limbPaint, visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { hoop, lathe, sleeve, trunk } from './npcs_parts';
 import { change, raw, ring, store } from './wardens_b_kit';
@@ -113,8 +114,9 @@ export function lightKeeper(detail: number): FigureModel {
     else if (g.n % 3 === 1) { p[C.L]! -= 0.2 * k; p[C.L + 1]! += 0.12 * k; p[C.L + 2]! += 0.14 * k; p[C.head]! += 0.16 * k; p[C.chest]! += 0.05 * k; p[C.L]! += 0.08 * Math.sin(g.u * 12) * k; } // streicht mit dem Daumen über einen aufgenähten Spiegel
     else { p[C.R + 1]! += 0.2 * k; p[C.head]! -= 0.24 * k; p[C.chest]! -= 0.08 * k; p[C.dR]! += 0.16 * Math.sin(g.u * PI * 2) * k; } // prüft mit dem Haken den Stand des Lichts
   };
+  gripHand(s, 'R', { c: '#d8b294', stipple: true, noise: 0.05 }, 1.15); // Töne der Modelldatei
   return {
-    key: 'light_keeper', geometry: s.finish(), rig, style: 'staff', height: 2.4, size: 1.06, bound: 3.4, tip: [0, 0, TOP + 0.1], extra, life, clips: KEEPER_CLIPS, moves: KEEPER_MOVES, dissolve: '#ffe6b0', decay: [30, 3], wind: 1, opts: { grip2: -0.42, toeOut: 0.12 },
+    key: 'light_keeper', geometry: s.finish(), rig, style: 'staff', height: 2.4, size: 1.06, bound: 3.4, tip: [0, 0, TOP + 0.1], extra, life, clips: KEEPER_CLIPS, moves: KEEPER_MOVES, dissolve: '#ffe6b0', decay: [30, 3], wind: 1, opts: { handL: 'up', grip2: -0.42, toeOut: 0.12 },
     stance: { hip: [0, -0.03, 0], hipR: [0, 0.04, 0], spine: [0, 0.01, 0], chest: [-0.01, 0.01, 0], head: [-0.02, 0, 0.04], R: [-0.42, -0.4, 0.46], dR: [-0.02, 1, 0.03], L: [0.14, -0.52, 0.46], dL: [-0.5, 0.2, 0.8], fR: [-0.02, 0, -0.05], fL: [0.03, 0, 0.06] }, gait: { swing: 0.05, swingR: 0.03, lean: 0.4, sway: 0.5 },
   };
 }

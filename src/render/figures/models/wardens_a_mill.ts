@@ -9,6 +9,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { armFrame, boot, cloth, fist, foreFrame, stone } from '../parts/body';
 import { visage, type FaceOpt } from '../parts/face';
 import { pauldron, skirt, skirtChains } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, hash, lerp, phases, tuck } from './bosses_b_parts';
 import { surface } from './enemies_a_util';
@@ -119,9 +120,10 @@ export function millWarden(detail: number): FigureModel {
     const g = gesture(c, 6, 2.6), q = g.k; if (g.n % 2) { P[C.L]! += -0.05 * q; P[C.L + 1]! += (0.2 + 0.09 * Math.sin(g.u * 26)) * q; P[C.L + 2]! += 0.42 * q; P[C.dL + 1]! += 0.8 * q; P[C.head]! += 0.3 * q; P[C.head + 1]! += 0.42 * q; P[C.chest + 1]! += 0.1 * q; }
     else { P[C.L]! += -0.42 * q; P[C.L + 1]! += (0.86 + 0.02 * Math.sin(g.u * 34)) * q; P[C.L + 2]! += 0.44 * q; P[C.head]! -= 0.12 * q; P[C.head + 1]! -= 0.2 * q; P[C.head + 2]! += 0.1 * q; }
   };
+  gripHand(s, 'R', { c: '#5e453c', noise: 0.05 }, 1.58); // Töne der Modelldatei
   return {
     key: 'mill_warden', geometry: s.finish(), rig, style: 'maul', height: 2, size: 1.08, bound: 3.2, tip: [0, 0, REACH + 0.12], extra, life, clips: MILL_CLIPS, moves: MILL_MOVES, sense: stoneAway, dissolve: '#efe6cf', wind: 1, opts: { grip2: -0.24, wide: 0.12, toeOut: 0.42 },
-    stance: { hip: [0, -0.06, 0.02], hipR: [-0.04, -0.06, 0.01], spine: [-0.05, 0.02, 0], chest: [0.0, 0.03, 0.02], head: [0.04, 0.03, -0.03], R: [-0.42, -0.6, 0.44], dR: [-0.42, -0.72, 0.56], L: [0.24, -0.74, 0.26], dL: [-0.6, 0, 0.6], two: 0, fR: [-0.05, 0, -0.06], fL: [0.05, 0, 0.08] },
+    stance: { hip: [0, -0.06, 0.02], hipR: [-0.04, -0.06, 0.01], spine: [-0.05, 0.02, 0], chest: [0.0, 0.03, 0.02], head: [0.04, 0.03, -0.03], R: [-0.42, -0.6, 0.44], dR: [-0.42, -0.72, 0.56], L: [0.24, -0.74, 0.26], dL: [-0.3, 0.4, 0.86], two: 0, fR: [-0.05, 0, -0.06], fL: [0.05, 0, 0.08] },
     gait: { swing: 0.16, swingR: 0.06, sway: 1.9, bob: 1.4, stride: 0.74, lean: 0.5, lift: 0.9 },
   };
 }

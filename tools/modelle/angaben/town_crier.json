@@ -1,14 +1,16 @@
 {
   "kind": "figure",
   "id": "town_crier",
+  "drop": [[[0.7, 1.37, -0.19], [0.93, 1.58, 0.1]], [[-0.96, 1.39, -0.19], [-0.69, 1.62, 0.1]]],
   "facing": "+x",
   "height": 2.02,
   "without": ["wpn*", "cape*", "rock*", "mantel*"],
   "shape": {"head": {"scale": 1.12, "tilt": 14}},
   "triangles": [7000, 3600, 2000],
+  "skin": {"color": "#ef9f68", "paint": "#e2c8ae"},
   "areas": [
-    {"color": "#ef9f68", "within": 0.06, "paint": "#e2c8ae"},
-    {"color": "#ee9c64", "within": 0.06, "paint": "#e2c8ae"},
+    {"color": "#ef9f68", "within": 0.06, "paint": "#e2c8ae", "stipple": true},
+    {"color": "#ee9c64", "within": 0.06, "paint": "#e2c8ae", "stipple": true},
     {"color": "#cc9a7a", "within": 0.05, "paint": "#ccaa90"},
     {"color": "#f0ddb7", "within": 0.06, "paint": "#f4e8cc"},
     {"color": "#f39f04", "within": 0.07, "paint": "#c69c50"},

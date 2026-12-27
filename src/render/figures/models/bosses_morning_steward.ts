@@ -115,7 +115,7 @@ export function houseSteward(detail: number, free = false): FigureModel {
     // Goldenes Licht: bricht in Phase 3 durch und bleibt, wenn er in der Sonne sitzt
     const gl = tear(x, Math.max(three, ease(dead, 0.25, 0.5))); if (gl < 0.05) { tuck(S, heart, B.chest); tuck(S, tears, B.head); } else { S.s[heart] = gl; S.s[tears] = gl * (0.97 + 0.03 * Math.sin(t * 5)); }
   };
-  if (free) return { key: 'npc_albrecht', geometry: s.finish(), rig, style: 'focus', height: 2.3, size: 1.06, bound: 3.4, extra, stance: { ...STANCE, spine: [0.1, 0, 0], chest: [0.08, 0, 0], head: [-0.06, 0.05, 0], R: [-0.24, -0.78, 0.12], dR: [-0.05, -0.8, 0.4], L: [0.27, -0.36, 0.3], dL: [-0.45, 0.1, 0.9] }, gait: { sway: 0.5, bob: 0.4, lift: 0.5, swing: 0.3, swingR: 0.3 } };
+  if (free) return { key: 'npc_albrecht', geometry: s.finish(), rig, style: 'focus', opts: { handR: 'up', handL: 'up' }, height: 2.3, size: 1.06, bound: 3.4, extra, stance: { ...STANCE, spine: [0.1, 0, 0], chest: [0.08, 0, 0], head: [-0.06, 0.05, 0], R: [-0.24, -0.78, 0.12], dR: [-0.05, -0.8, 0.4], L: [0.27, -0.36, 0.3], dL: [-0.45, 0.1, 0.9] }, gait: { sway: 0.5, bob: 0.4, lift: 0.5, swing: 0.3, swingR: 0.3 } };
   return {
     key: 'house_steward', geometry: s.finish(), rig, style: 'staff', height: 2.3, size: 1.06, bound: 3.4, tip: [0, 0, TOP + 0.2], extra, life: stewardLife, clips: STEWARD_CLIPS, moves: STEWARD_MOVES, dissolve: '#ffe0a0', wind: 0.8, opts: { grip2: -0.42, reach: TOP + 0.2, toeOut: 0.2, handL: 'grip' }, stance: STANCE,
     gait: { swing: 0.1, swingR: 0.05, sway: 0.5, bob: 0.5, lean: 0.3, stride: 0.95, lift: 0.8 },

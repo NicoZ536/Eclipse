@@ -10,6 +10,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, boot, cloth, fist, leather } from '../parts/body';
 import { limbPaint, visage, type FaceOpt } from '../parts/face';
 import { skirt, skirtChains } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, hash, lerp, restHead, type Fn } from './bosses_b_parts';
 import { armBand, box, sleeve, trouser } from './npcs_parts';
@@ -115,6 +116,7 @@ export function wreckBosun(detail: number): FigureModel {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.5); P[C.chest]! += -0.045 * b; P[C.spine]! += 0.014 * b + 0.06 * w; P[C.R + 1]! += 0.016 * b; P[C.L + 1]! += 0.012 * b; P[C.head]! += 0.025 * Math.sin(t * 1.5 - 0.8);
     const g = gesture(c, 5.5, 2.6), k = g.k; if (g.n % 2) { P[C.R]! += 0.18 * k; P[C.R + 1]! += 0.22 * k; P[C.R + 2]! += 0.14 * k; P[C.dR]! += 0.5 * k; P[C.dR + 1]! += 0.9 * k; P[C.L]! -= 0.3 * k; P[C.L + 1]! += (0.5 + 0.05 * Math.sin(g.u * 24)) * k; P[C.L + 2]! += 0.18 * k; P[C.head]! += 0.24 * k; } else { P[C.head + 1]! += 0.8 * Math.sin(g.u * PI * 2) * k; P[C.chest + 1]! += 0.2 * Math.sin(g.u * PI * 2) * k; P[C.head]! += 0.1 * k; }
   };
+  gripHand(s, 'R', { c: '#e2c4ac', stipple: true, noise: 0.05 }, 1.4); gripHand(s, 'L', { c: '#e2c4ac', stipple: true, noise: 0.05 }, 1.4); // Töne der Modelldatei
   return {
     key: 'wreck_bosun', geometry: s.finish(), rig, style: 'maul', height: 2.25, size: 1.06, bound: 3.4, tip: [0, -0.4, HEAD], extra, life, clips: BOSUN_CLIPS, moves: BOSUN_MOVES, dissolve: '#ffd89a', wind: 0.9, opts: { grip2: -0.28, wide: 0.1, toeOut: 0.3 },
     stance: { hip: [0, -0.09, 0], hipR: [0.03, -0.14, 0.02], spine: [0.1, 0.03, 0], chest: [0.08, 0.06, 0.02], head: [-0.12, 0.06, 0], R: [-0.5, -0.6, 0.4], dR: [0.2, -0.3, 0.94], L: [0.44, -0.72, 0.24], dL: [-0.2, 0, 1], two: 0, fR: [-0.05, 0, -0.12], fL: [0.06, 0, 0.16] },

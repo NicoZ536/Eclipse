@@ -1,6 +1,7 @@
 {
   "kind": "figure",
   "id": "chain_father",
+  "drop": [[[0.61,1.07,-0.02],[0.85,1.35,0.23]], [[-0.81,1.07,-0.05],[-0.6,1.36,0.2]]],
   "facing": "+x",
   "height": 1.62,
   "without": ["wpn*", "cape*", "schurz*", "bart*"],

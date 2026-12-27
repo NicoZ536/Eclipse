@@ -10,6 +10,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, hairCap } from '../parts/body';
 import { shapeOf, visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, type Fn } from './bosses_b_parts';
 import { beard, sleeve, trouser } from './npcs_parts';
@@ -112,8 +113,9 @@ export function netMaster(detail: number): FigureModel {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.4); P[C.chest]! += -0.045 * b; P[C.spine]! += 0.012 * b + 0.07 * w; P[C.R + 1]! += 0.014 * b; P[C.head]! += 0.025 * Math.sin(t * 1.4 - 0.8); P[C.hip]! += 0.02 * Math.sin(t * 0.7) * (1 - w);
     const g = gesture(c, 5.5, 2.6), k = g.k; if (g.n % 2) { P[C.L]! -= 0.34 * k; P[C.L + 1]! += (0.62 + 0.05 * Math.sin(g.u * 30)) * k; P[C.L + 2]! += 0.02 * k; P[C.head + 2]! -= 0.12 * k; P[C.hip + 1]! -= 0.05 * k; P[C.chest + 2]! += 0.06 * Math.sin(g.u * 30) * k; } else { P[C.head]! -= 0.24 * k; P[C.head + 1]! += 0.75 * k; P[C.chest + 1]! += 0.18 * k; P[C.L]! -= 0.1 * k; P[C.L + 1]! += 0.95 * k; P[C.L + 2]! += 0.12 * k; } // Hand über die Augen
   };
+  gripHand(s, 'R', { c: '#80604a', noise: 0.05 }, 1.52); // Töne der Modelldatei
   return {
-    key: 'net_master', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.06, bound: 3.2, tip: [0, 0, TIP], extra, life, clips: NET_CLIPS, moves: NET_MOVES, dissolve: '#ffd89a', wind: 1, opts: { grip2: -0.4, wide: 0.09, toeOut: 0.26 },
+    key: 'net_master', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.06, bound: 3.2, tip: [0, 0, TIP], extra, life, clips: NET_CLIPS, moves: NET_MOVES, dissolve: '#ffd89a', wind: 1, opts: { handL: 'up', grip2: -0.4, wide: 0.09, toeOut: 0.26 },
     stance: { hip: [0, -0.09, 0], hipR: [0.05, -0.16, 0.03], spine: [0.13, 0.03, 0.02], chest: [0.1, 0.06, 0.04], head: [-0.16, 0.06, -0.05], R: [-0.5, -0.3, 0.46], dR: [-0.34, 0.92, 0.2], L: [0.3, -0.62, 0.42], dL: [-0.1, 0.1, 1], two: 0, fR: [-0.05, 0, -0.14], fL: [0.06, 0, 0.16] },
     gait: { swing: 0.12, swingR: 0.05, sway: 1.6, bob: 1.3, stride: 0.9, lean: 0.9, lift: 0.95 },
   };

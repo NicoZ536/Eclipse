@@ -7,6 +7,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, foreFrame, glow, hairCap, leather, lock, metal } from '../parts/body';
 import { visage, type FaceOpt } from '../parts/face';
 import { chainSkin, sunMark, skirtChains } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pose, tuck, type Fn } from './bosses_b_parts';
 import { braid, sleeve, trouser } from './npcs_parts';
@@ -110,6 +111,7 @@ export function capWatcher(detail: number): FigureModel {
     else if (g.n % 3 === 1) { P[C.head + 1]! += 0.9 * Math.sin(g.u * PI * 2) * q; P[C.chest + 1]! += 0.2 * Math.sin(g.u * PI * 2) * q; P[C.head]! -= 0.12 * q; } // späht nach beiden Seiten
     else { P[C.dR]! += 0.2 * q; P[C.dR + 1]! += 0.5 * q; P[C.head]! += 0.36 * q; P[C.two]! = Math.max(0, P[C.two]! - 0); P[C.R + 1]! += 0.14 * q; P[C.hipR + 1]! += 0.08 * q; } // prüft Sehne und Bolzen
   };
+  gripHand(s, 'R', { c: '#6a4c44', noise: 0.05 }, 1.21); gripHand(s, 'L', { c: '#6a4c44', noise: 0.05 }, 1.21); // Töne der Modelldatei
   return {
     key: 'cap_watcher', geometry: s.finish(), rig, style: 'great', height: 2.15, size: 1.02, bound: 3, tip: [0, 0, TIP], extra, life, clips: WATCHER_CLIPS, moves: WATCHER_MOVES, dissolve: '#9fe0ff', wind: 1.1, opts: { grip2: 0.36, wide: 0.05, toeOut: 0.2 },
     stance: { hip: [0, -0.04, 0], hipR: [0.02, -0.26, 0], spine: [0.04, 0.05, 0], chest: [0.02, 0.07, 0], head: [-0.02, 0.12, 0], R: [-0.14, -0.62, 0.46], dR: [0.42, 0.3, 0.86], L: [0.2, -0.5, 0.5], dL: [0, 0.2, 1], two: 1, fR: [-0.03, 0, -0.14], fL: [0.03, 0, 0.14] },

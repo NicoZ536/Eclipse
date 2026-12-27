@@ -11,6 +11,7 @@ import { armFrame, boot, cloth, fist, glow, metal, torso } from '../parts/body';
 import { fleshOf, hairOf, hairShell, live, person, plait, tress, type Person } from '../parts/character';
 import { faceBones } from '../parts/fineface';
 import { chainSkin, skirtChains } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, phases, type Fn } from './bosses_b_parts';
 import { hat, hoop, lathe, links, mantleChains, mantleCloth, sleeve, trouser, trunk, wrap, type MantleShape } from './npcs_parts';
@@ -110,8 +111,9 @@ export function fleetCaptain(detail: number): FigureModel {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.3); P[C.chest]! += -0.022 * b; P[C.R + 1]! += 0.01 * b; P[C.head]! += 0.014 * Math.sin(t * 1.3 - 0.8); P[C.head + 1]! += 0.12 * Math.sin(t * 0.41) * (1 - w); P[C.hip]! += 0.014 * Math.sin(t * 0.7) * (1 - w); P[C.hipR + 2]! += 0.014 * Math.sin(t * 0.7) * (1 - w);
     const g = gesture(c, 6, 3), k = g.k; if (g.n % 2) { P[C.L]! -= 0.32 * k; P[C.L + 1]! += 0.44 * k; P[C.L + 2]! += 0.34 * k; P[C.dL]! -= 0.7 * k; P[C.dL + 1]! += 0.5 * k; P[C.head]! += 0.2 * k; } else { P[C.L]! -= 0.12 * k; P[C.L + 1]! += 1.12 * k; P[C.L + 2]! += 0.3 * k; P[C.dL + 1]! += 0.6 * k; P[C.head]! += 0.1 * Math.sin(g.u * PI * 2) * k; P[C.head + 1]! -= 0.22 * k; }
   };
+  gripHand(s, 'R', { c: '#f0d0b8', stipple: true, noise: 0.05 }, 1.15); // Töne der Modelldatei
   return {
-    key: 'fleet_captain', geometry: s.finish(), rig, style: 'sword', height: 2.35, size: 1.02, bound: 3.2, tip: [0, 0.14, TIP], extra, life, clips: CAPTAIN_CLIPS, moves: CAPTAIN_MOVES, dissolve: '#ffe0a0', wind: 1.5, opts: { grip2: -0.1, wide: 0.02, toeOut: 0.22 },
+    key: 'fleet_captain', geometry: s.finish(), rig, style: 'sword', height: 2.35, size: 1.02, bound: 3.2, tip: [0, 0.14, TIP], extra, life, clips: CAPTAIN_CLIPS, moves: CAPTAIN_MOVES, dissolve: '#ffe0a0', wind: 1.5, opts: { handL: 'up', grip2: -0.1, wide: 0.02, toeOut: 0.22 },
     stance: { hip: [0.012, -0.02, 0], hipR: [-0.01, -0.2, 0.01], spine: [0, 0.05, 0], chest: [-0.05, 0.09, 0], head: [0.03, 0.06, 0], R: [-0.34, -0.8, 0.26], dR: [-0.16, -0.62, 0.76], L: [0.24, -0.72, 0.1], dL: [-0.5, -0.1, 0.6], two: 0, fR: [-0.02, 0, -0.08], fL: [0.02, 0, 0.12] },
     gait: { swing: 0.16, swingR: 0.1, sway: 0.7, bob: 0.7, stride: 1.02, lean: 0.4 },
   };

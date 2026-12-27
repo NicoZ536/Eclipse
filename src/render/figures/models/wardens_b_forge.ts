@@ -7,6 +7,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, foreFrame, glow, hairCap, leather, lock, metal } from '../parts/body';
 import { visage, type FaceOpt } from '../parts/face';
 import { chainSkin, pauldron, skirtChains } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pose, tuck, type Fn } from './bosses_b_parts';
 import { braid, sleeve, trouser } from './npcs_parts';
@@ -98,6 +99,7 @@ export function forgeWarden(detail: number): FigureModel {
     const g = gesture(c, 5.5, 2.4), q = g.k; if (g.n % 2) { P[C.R]! -= 0.12 * q; P[C.R + 1]! += (0.1 + 0.1 * Math.sin(g.u * 12)) * q; P[C.dR + 1]! += 0.5 * Math.sin(g.u * 12) * q; P[C.head + 1]! -= 0.35 * q; } // lässt die Kette über den Boden zucken
     else { P[C.L]! += 0.12 * q; P[C.L + 1]! += 0.42 * q; P[C.dL + 1]! += 0.9 * q; P[C.head + 1]! += 0.7 * Math.sin(g.u * PI * 1.6) * q; P[C.head]! -= 0.1 * q; } // zeigt mit dem Stock und zählt nach
   };
+  gripHand(s, 'R', { c: '#8e6a50', noise: 0.05 }, 1.45); gripHand(s, 'L', { c: '#8e6a50', noise: 0.05 }, 1.45); // Töne der Modelldatei
   return {
     key: 'forge_warden', geometry: s.finish(), rig, style: 'sword', height: 2.35, size: 1.05, bound: 3.4, tip: [0, 0, 2.2], extra, life, clips: FORGE_CLIPS, moves: FORGE_MOVES, dissolve: '#ffb060', wind: 1.1, opts: { wide: 0.05, toeOut: 0.2, reach: 0.34 },
     stance: { hip: [0.02, -0.04, 0], hipR: [0, -0.16, 0.03], spine: [0.0, 0.05, -0.02], chest: [-0.02, 0.07, -0.03], head: [0.02, 0.06, 0], R: [-0.5, -0.66, 0.24], dR: [-0.3, -0.45, 0.84], L: [0.34, -0.5, 0.56], dL: [-0.2, 0.5, 0.84], two: 0, fR: [-0.04, 0, -0.14], fL: [0.05, 0, 0.16] },

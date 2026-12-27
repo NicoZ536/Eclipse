@@ -1,8 +1,9 @@
 {
   "kind": "figure",
   "id": "high_priest",
+  "drop": [[[-1.4, 1.5, -0.15], [-0.81, 1.98, 0.36]]],
   "facing": "+x",
-  "without": ["wpn*", "cape*", "x_*"],
+  "without": ["wpn*", "cape*", "robe*", "x_*"],
   "shape": {"head": {"scale": 1.15, "tilt": 24}},
   "triangles": [7000, 3600, 2000],
   "areas": [

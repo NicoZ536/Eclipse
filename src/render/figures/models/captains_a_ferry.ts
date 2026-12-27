@@ -7,6 +7,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, boot, cloth, fist, hairCap, leg, lock, stone } from '../parts/body';
 import { limbPaint, visage, type FaceOpt } from '../parts/face';
 import { chainSkin } from '../parts/gear';
+import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, hash, lerp, tuck, type Fn } from './bosses_b_parts';
 import { scallop } from './enemies_b_bits';
@@ -83,6 +84,7 @@ export function ferrywoman(detail: number): FigureModel {
   // Ruhe: steht wie auf schwankendem Floß; lässt den Anker pendeln oder wringt sich die Zöpfe aus
   const life = (c: ExtraCtx) => { if (c.clip) return; const p = c.P, t = c.t, w = Math.min(1, c.speed * 3), r = Math.sin(t * 1.05) * (1 - w), b = Math.sin(t * 1.6); p[C.hip]! += 0.045 * r; p[C.hipR + 2]! += 0.05 * r; p[C.chest + 2]! -= 0.06 * r; p[C.head + 2]! -= 0.03 * r; p[C.chest]! -= 0.03 * b; p[C.R + 1]! += 0.02 * r; p[C.spine]! += 0.06 * w; const g = gesture(c, 5.2, 2.1), k = g.k; if (!k) return;
     if (g.n % 2) { p[C.L]! += 0.12 * k; p[C.L + 1]! += (0.1 + 0.06 * Math.sin(g.u * 14)) * k; p[C.L + 2]! += 0.16 * Math.sin(g.u * 9) * k; p[C.head]! += 0.14 * k; p[C.head + 1]! += 0.3 * k; } else { p[C.head + 1]! += 0.75 * Math.sin(g.u * PI * 2) * k; p[C.head]! -= 0.1 * k; p[C.hip + 1]! -= 0.04 * k; } };
+  gripHand(s, 'R', { c: '#cfa988', stipple: true, noise: 0.05 }, 1.27); gripHand(s, 'L', { c: '#cfa988', stipple: true, noise: 0.05 }, 1.27); // Töne der Modelldatei
   return {
     key: 'cap_ferryman', geometry: s.finish(), rig, style: 'staff', height: 2.15, size: 1.1, bound: 3.4, tip: [0, 0, TIP], extra, life, clips: FERRY_CLIPS, moves: FERRY_MOVES, dissolve: '#ffd58a', wind: 0.9, opts: { grip2: -0.55, wide: 0.08, toeOut: 0.26 },
     stance: { hip: [0, -0.12, 0], hipR: [0.06, -0.22, 0], spine: [0.1, 0.05, 0], chest: [0.06, 0.08, 0], head: [-0.16, 0.1, 0], R: [-0.62, -0.32, 0.38], dR: [-0.1, 0.9, 0.36], L: [0.5, -0.42, 0.44], dL: [0.1, 0.1, 1], fR: [-0.07, 0, -0.18], fL: [0.07, 0, 0.18] },
