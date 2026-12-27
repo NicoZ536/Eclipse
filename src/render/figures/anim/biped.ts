@@ -7,7 +7,7 @@ import { C, type Pose } from './pose';
 import { Grip, Heading, cos, sin, type Spring } from './motion';
 
 const V = THREE.Vector3, Q = THREE.Quaternion;
-const q1 = new Q(), q2 = new Q(), q3 = new Q(), v1 = new V(), v2 = new V(), v3 = new V(), pole = new V(), tgt = new V(), dir = new V(), qRoot = new Q(), pivot = new V();
+const q1 = new Q(), q2 = new Q(), q3 = new Q(), shaft = new Q(), v1 = new V(), v2 = new V(), v3 = new V(), pole = new V(), tgt = new V(), dir = new V(), qRoot = new Q(), pivot = new V();
 
 /** keine Drehung */ export const I = new Q();
 
@@ -15,8 +15,8 @@ const q1 = new Q(), q2 = new Q(), q3 = new Q(), v1 = new V(), v2 = new V(), v3 =
 /** Knochenlagen im Modellraum einer Figur. */
 export class BoneState {
   readonly p: THREE.Vector3[]; readonly q: THREE.Quaternion[]; readonly s: Float32Array; readonly rest: THREE.Vector3[]; readonly n: number; /** Ruhelage relativ zum Elternknochen */ private rel: Float64Array;
-  /** Waffenrichtung im letzten Bild, dazu dessen Dauer */ readonly edgeR = new Heading(); readonly edgeL = new Heading(); readonly gripR = new Grip(); readonly gripL = new Grip(); /** so weit gibt das Handgelenk gerade nach */ readonly giveR = new THREE.Quaternion(); readonly giveL = new THREE.Quaternion(); /** Waffe am Boden */ readonly gripW = new Grip(); /** Richtung von der Schulter zur Hand */ readonly reachR = new Heading(ARM_TURN); readonly reachL = new Heading(ARM_TURN); /** so weit hat die zweite Hand den Schaft losgelassen 0..1 */ loose = 0; dt = 1 / 60;
-  constructor(readonly rig: Rig) { this.n = rig.names.length; this.rest = Array.from({ length: this.n }, (_, i) => new V(rig.pos[i * 3]!, rig.pos[i * 3 + 1]!, rig.pos[i * 3 + 2]!)); this.p = this.rest.map((v) => v.clone()); this.q = this.rest.map(() => new Q()); this.s = new Float32Array(this.n).fill(1); this.rel = Float64Array.from(rig.pos, (v, k) => { const a = rig.parent[(k / 3) | 0]!; return a < 0 ? v : v - rig.pos[a * 3 + (k % 3)]!; }); }
+  /** Waffenrichtung im letzten Bild, dazu dessen Dauer */ readonly edgeR = new Heading(); readonly edgeL = new Heading(); readonly gripR = new Grip(); readonly gripL = new Grip(); /** so weit gibt das Handgelenk gerade nach */ readonly giveR = new THREE.Quaternion(); readonly giveL = new THREE.Quaternion(); /** so liegt die zweite Hand um den Schaft (Richtung quer zu ihm) */ readonly wrap = Float64Array.of(0, 1); /** Handgelenk bis Faustmitte */ readonly palm: number; /** Waffe am Boden */ readonly gripW = new Grip(); /** Richtung von der Schulter zur Hand */ readonly reachR = new Heading(ARM_TURN); readonly reachL = new Heading(ARM_TURN); /** so weit hat die zweite Hand den Schaft losgelassen 0..1 */ loose = 0; dt = 1 / 60;
+  constructor(readonly rig: Rig) { this.n = rig.names.length; this.rest = Array.from({ length: this.n }, (_, i) => new V(rig.pos[i * 3]!, rig.pos[i * 3 + 1]!, rig.pos[i * 3 + 2]!)); this.p = this.rest.map((v) => v.clone()); this.q = this.rest.map(() => new Q()); this.s = new Float32Array(this.n).fill(1); this.palm = rig.names[B.wpnL] === 'wpnL' ? this.rest[B.wpnL]!.distanceTo(this.rest[B.handL]!) : 0.07; this.rel = Float64Array.from(rig.pos, (v, k) => { const a = rig.parent[(k / 3) | 0]!; return a < 0 ? v : v - rig.pos[a * 3 + (k % 3)]!; }); }
   /** starre Weitergabe vom Elternknochen */
   follow(i: number) {
     const a = this.rig.parent[i]!; if (a < 0) return; const q = this.q[a]!, p = this.p[a]!, s = this.s[a]!, r = this.rel, j = i * 3, x = r[j]! * s, y = r[j + 1]! * s, z = r[j + 2]! * s, qx = q.x, qy = q.y, qz = q.z, qw = q.w;
@@ -109,7 +109,7 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   const k0 = arm / 0.56, sh = S.p[o0 + 1]!; sh.add(turned(hx * 0.035 * k0, Math.max(0, hy + 0.35) * 0.07 * k0, hz * 0.06 * k0, v1)); turn(-hz * 0.12, -sg * hz * 0.18, sg * Math.max(0, hy + 0.3) * 0.28, q1); S.q[o0]!.multiply(q1);
   turned(hx * arm, hy * arm, hz * arm, tgt).add(sh);
   if (two > 0.001) { // Griffpunkt an der Waffe
-    v2.set(0, 0, o.grip2).applyQuaternion(S.q[B.wpnR]!).add(S.p[B.wpnR]!); v3.set(0, 0.07, 0).applyQuaternion(S.q[B.wpnR]!); v2.add(v3);
+    v2.set(0, 0, o.grip2).applyQuaternion(S.q[B.wpnR]!).add(S.p[B.wpnR]!); wrapShaft(S, sh, b);
     if (o.bulk && o.bulk.r > 0) { // Liegt der eigene Kopf auf dem Weg zum Schaft (Schwung über das Haupt), lässt die Hand los, hebt sich offen neben die Schulter und fasst beim Schlag wieder zu
       const k = o.bulk; v3.set(k.x, k.y, k.z).applyQuaternion(S.q[B.head]!).add(S.p[B.head]!); const x = v2.x - sh.x, y = v2.y - sh.y, z = v2.z - sh.z, t = clamp01(((v3.x - sh.x) * x + (v3.y - sh.y) * y + (v3.z - sh.z) * z) / Math.max(1e-6, x * x + y * y + z * z)), d = Math.hypot(sh.x + x * t - v3.x, sh.y + y * t - v3.y, sh.z + z * t - v3.z), goal = clamp01((1.3 * k.r - d) / (0.55 * k.r)), step = S.dt / 0.13; S.loose += Math.min(step, Math.max(-step, goal - S.loose)); const off = smoothstep(S.loose);
       if (off > 0) { tgt.lerp(turned(0.62 * arm, 0.3 * arm, 0.5 * arm, v1).add(sh), off * two); two *= 1 - off; }
@@ -139,9 +139,9 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   const empty = mode === 'grip' && (right ? o.empty?.R : o.empty?.L);
   if (empty && two < 0.001) { looseHand(S, o0); (right ? S.gripR : S.gripL).step(q2, S.dt, !right && S.loose > 0); (right ? S.giveR : S.giveL).identity(); S.q[hand]!.copy(q2).multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2); return; }
   if (mode === 'grip') { // Knöchel zeigen in Unterarmrichtung, leicht nach unten
-    if (two >= 0.999) q2.copy(S.q[B.wpnR]!); else { const h = S.p[hand]!, e = S.p[o0 + 2]!, x = h.x - e.x, y = h.y - e.y, z = h.z - e.z, l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); UP[0] = 0.35 * M[1]! - x * l; UP[1] = 0.35 * M[4]! - y * l; UP[2] = 0.35 * M[7]! - z * l; UP[3] = 0; UP[4] = 1; hold(q2); if (two > 0) { if (empty) looseHand(S, o0); q2.slerp(S.q[B.wpnR]!, two); } }
+    if (two >= 0.999) q2.copy(shaft); else { const h = S.p[hand]!, e = S.p[o0 + 2]!, x = h.x - e.x, y = h.y - e.y, z = h.z - e.z, l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); UP[0] = 0.35 * M[1]! - x * l; UP[1] = 0.35 * M[4]! - y * l; UP[2] = 0.35 * M[7]! - z * l; UP[3] = 0; UP[4] = 1; hold(q2); if (two > 0) { if (empty) looseHand(S, o0); q2.slerp(shaft, two); } }
     (right ? S.gripR : S.gripL).step(q2, S.dt, !right && S.loose > 0);
-    S.q[hand]!.copy(q2); easeWrist(S, o0, right); S.q[hand]!.multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2);
+    S.q[hand]!.copy(q2); easeWrist(S, o0, right, two); S.q[hand]!.multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2);
   } else { S.q[hand]!.copy(S.q[o0 + 2]!); S.follow(wpn); UP[0] = 0.5 * M[1]!; UP[1] = 0.5 * M[4]! + 0.5; UP[2] = 0.5 * M[7]!; UP[3] = -1; UP[4] = 0; hold(S.q[wpn]!); if (two > 0) { const k = smoothstep(two), w = S.q[B.wpnR]!; S.q[hand]!.slerp(q1.copy(w).multiply(armRest.L), k); S.q[wpn]!.slerp(w, k); } /* die offene Hand schließt sich stetig um den Schaft */ (right ? S.gripR : S.gripL).step(S.q[wpn]!, S.dt); }
 }
 /** Richtung des Unterarms nach `v1` */
@@ -153,10 +153,15 @@ function looseHand(S: BoneState, o0: number) {
 }
 /** Weiter als ein Gelenk mag knickt die Hand sonst um den Griff ab: Ein Schaft liegt auch schräg in der Faust, darum gibt sie nach und die Waffe behält ihre Richtung. Fast umgeklappt wäre die Drehachse unbestimmt, dort gibt sie nicht nach. */
 const BEND = 0.3, TILT = 0.75, GIVE = 0.05;
-function easeWrist(S: BoneState, o0: number, right: boolean) {
+function easeWrist(S: BoneState, o0: number, right: boolean, two: number) {
   const q = S.q[o0 + 3]!, give = right ? S.giveR : S.giveL; forearm(S, o0); v2.set(0, -1, 0).applyQuaternion(q); const bend = v2.angleTo(v1); q3.identity();
-  if (bend > BEND) { q1.setFromUnitVectors(v2, v1); q3.slerp(q1, (Math.min(TILT, (bend - BEND) * 0.8) * clamp01((2.6 - bend) / 0.9)) / bend); }
+  if (bend > BEND) { q1.setFromUnitVectors(v2, v1); q3.slerp(q1, (Math.min(TILT * (1 - 0.4 * two), (bend - BEND) * 0.8) * clamp01((2.6 - bend) / 0.9)) / bend); }
   give.slerp(q3, 1 - Math.exp(-S.dt / GIVE)); q.premultiply(give); // stetig: Bei schnellen Schwüngen folgt sie eine Spur später
+}
+/** Zweite Hand am Schaft: Sie dreht sich um ihn, bis die Knöchel vom Körper weg zeigen. Setzt `shaft` (Lage der Faust) und `v2` (Handgelenk dazu); `v2` ist beim Aufruf der Griffpunkt. */
+function wrapShaft(S: BoneState, sh: THREE.Vector3, b: Body) {
+  const w = S.q[B.wpnR]!; v3.set(sh.x - v2.x, sh.y - 0.6 * b.armU - v2.y, sh.z - v2.z).normalize().applyQuaternion(q1.copy(w).invert()); // vom Schaft zum Ellbogen, in der Lage der Waffe
+  const x = v3.x, y = v3.y + 0.2, k = 1 - Math.exp(-S.dt / GIVE), r = S.wrap; r[0] = r[0]! + (x - r[0]!) * k; r[1] = r[1]! + (y - r[1]!) * k; const a = Math.atan2(-r[0]!, r[1]!) / 2; shaft.set(0, 0, Math.sin(a), Math.cos(a)).premultiply(w); v2.add(v3.set(0, S.palm, 0).applyQuaternion(shaft));
 }
 /** Lage einer Waffe: +Z entlang `dir`, +Y so nah wie möglich an (x, y, z); liegt beides aufeinander, gilt (0, ey, ez). Alles in `UP`: x, y, z, ez, ey */
 function hold(out: THREE.Quaternion) {

@@ -26,13 +26,12 @@ describe('Hände', () => {
     for (const n of files('data')) { if (!close.has(n)) continue; const a = head('data', n), b = head('close', n); expect(a.hands, n).toEqual(b.hands); }
     expect(folk.filter((n) => !head('data', n).hands)).toEqual([]);
   });
-  // Talla stützt sich mit beiden Händen auf den Knauf ihres Schwerts
   it('kein Handgelenk knickt ab', () => {
     const off: string[] = [];
     for (const n of folk) {
       const f: any = new RiggedFigure(figureModel(n, null, 1), qualityFor('high')), worst = { L: 0, R: 0 };
       for (let i = 0; i < 180; i++) { f.tick(1 / 60); if (i > 60) for (const s of ['L', 'R'] as const) worst[s] = Math.max(worst[s], bend(f, s)); }
-      for (const s of ['L', 'R'] as const) if (worst[s] > (n === 'npc_talla' ? 65 : 50)) off.push(`${n} ${s} ${worst[s].toFixed(0)}°`); f.dispose();
+      for (const s of ['L', 'R'] as const) if (worst[s] > 50) off.push(`${n} ${s} ${worst[s].toFixed(0)}°`); f.dispose();
     }
     expect(off).toEqual([]);
   });
