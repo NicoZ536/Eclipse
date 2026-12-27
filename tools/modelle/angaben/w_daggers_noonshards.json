@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "w_daggers_noonshards",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#b662bd","within":0.09,"paint":"#bfa1c9","tones":1},
+    {"color":"#ba5be9","within":0.09,"paint":"#bfa1c9","tones":1},
+    {"color":"#d385f4","within":0.09,"paint":"#bfa1c9","tones":1},
+    {"color":"#de9bf5","within":0.09,"paint":"#bfa1c9","tones":1},
+    {"color":"#e6b1f3","within":0.09,"paint":"#bfa1c9","tones":1},
+    {"color":"#e4a12e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d58c21","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c571f2","within":0.09,"paint":"#b89dc6","tones":1},
+    {"color":"#db9471","within":0.09,"paint":"#ca9a82","tones":1},
+    {"color":"#cf85a5","within":0.09,"paint":"#cc88a5","tones":1},
+    {"color":"#912ea2","within":0.09,"paint":"#7c4c84","tones":1},
+    {"color":"#9629cd","within":0.09,"paint":"#865a9c","tones":1},
+    {"color":"#b25e6b","within":0.09,"paint":"#ba6b5e","tones":1},
+    {"color":"#c3754e","within":0.09,"paint":"#ba6b5e","tones":1},
+    {"color":"#9d417e","within":0.09,"paint":"#9b437d","tones":1}
+  ]
+}

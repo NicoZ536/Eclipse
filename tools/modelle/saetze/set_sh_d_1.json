@@ -1,0 +1,10 @@
+{
+  "source": "set_sh_d_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "w_sword_shield_antlerward#side", "stretch": [1.76, 0.75, 0.9]},
+    {"id": "w_sword_shield_chainmaster#side", "stretch": [2.3, 1, 1]},
+    {"id": "w_sword_shield_mirrorguard#side", "stretch": [2.35, 1, 1]},
+    {"id": "-"}
+  ]
+}

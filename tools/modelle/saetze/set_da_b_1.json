@@ -1,0 +1,11 @@
+{
+  "source": "set_da_b_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "w_daggers_noonshards"},
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "w_daggers_graverobbers"},
+    {"id": "w_daggers_iciclepair"}
+  ]
+}

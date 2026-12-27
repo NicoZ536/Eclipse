@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "w_shadowblades_voidpair",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#61364d","within":0.09,"paint":"#61364d","tones":1},
+    {"color":"#db9330","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ae6b26","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c17824","within":0.09,"tone":"trim","tones":1},
+    {"color":"#2b1e25","within":0.09,"tone":"dark","tones":1},
+    {"color":"#6e4b7c","within":0.09,"paint":"#6e4b7c","tones":1},
+    {"color":"#7f4c42","within":0.09,"paint":"#88543a","tones":1},
+    {"color":"#935b30","within":0.09,"paint":"#88543a","tones":1},
+    {"color":"#30163a","within":0.09,"paint":"#2d1d33","tones":1},
+    {"color":"#b6714b","within":0.09,"paint":"#b3724e","tones":1},
+    {"color":"#583568","within":0.09,"paint":"#563964","tones":1},
+    {"color":"#472621","within":0.09,"paint":"#563125","tones":1},
+    {"color":"#663b26","within":0.09,"paint":"#563125","tones":1}
+  ]
+}

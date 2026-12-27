@@ -1,0 +1,11 @@
+{
+  "source": "set_sb_a_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "w_shadowblades_mourners"},
+    {"id": "w_shadowblades_undertow"},
+    {"id": "w_shadowblades_cinderwings"}
+  ]
+}

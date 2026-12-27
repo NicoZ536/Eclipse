@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "w_daggers_jackalteeth",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#946b24","within":0.09,"tone":"trim","tones":1},
+    {"color":"#f3d28d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c78f1b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b5801c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#0e0d0c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#28231d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#fafaf8","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c8c6c0","within":0.09,"tone":"steel","tones":1},
+    {"color":"#958d7d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#686155","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6c4d1e","within":0.09,"paint":"#614b29","tones":1},
+    {"color":"#bd9c63","within":0.09,"paint":"#bc9c64","tones":1},
+    {"color":"#46331a","within":0.09,"paint":"#43331d","tones":1}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "source": "set_da_c_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "w_daggers_jackalteeth"},
+    {"id": "w_daggers_oysterknives"},
+    {"id": "w_daggers_clothespegs"},
+    {"id": "u_needle_thread"}
+  ]
+}

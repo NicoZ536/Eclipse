@@ -80,6 +80,11 @@ function squash(list: { [i: number]: number; length: number }, above: number, sc
     if (y > above) list[i] = above + (y - above) * scale;
   }
 }
+/** Zieht das Stück um seine Mitte in jede Richtung um ein eigenes Maß */
+function stretch(P: { [i: number]: number; length: number }, by: readonly number[]) {
+  const { min, max } = boxOf(P as Float32Array);
+  for (let i = 0; i < P.length; i++) { const k = i % 3, mid = (min[k]! + max[k]!) / 2; P[i] = mid + (P[i]! - mid) * by[k]!; }
+}
 /** So viel mehr zählt eine Abweichung am Kopf als am Körper: Das Gesicht ist klein, aber dort sieht man hin */
 const HEAD_DETAIL = 5;
 
@@ -90,6 +95,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   align(soup.position, s, template, soup.skeleton?.pos);
   if (s.drop) soup = trimmed(soup, s.drop);
   if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash.above, s.squash.scale);
+  if (s.stretch) stretch(soup.position, s.stretch);
   if (s.slim) slim(soup.position, s.slim);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);

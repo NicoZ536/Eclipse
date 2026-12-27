@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "w_daggers_clothespegs",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#8a4e22","within":0.09,"paint":"#66432c","tones":1},
+    {"color":"#793f18","within":0.09,"paint":"#66432c","tones":1},
+    {"color":"#5d432e","within":0.09,"paint":"#66432c","tones":1},
+    {"color":"#673515","within":0.09,"paint":"#66432c","tones":1},
+    {"color":"#858b8e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6f7253","within":0.09,"tone":"steel","tones":1},
+    {"color":"#73797b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5f6363","within":0.09,"tone":"steel","tones":1},
+    {"color":"#31342a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4c4f4e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#606347","within":0.09,"tone":"dark","tones":1},
+    {"color":"#40423a","within":0.09,"tone":"dark","tones":1}
+  ]
+}
