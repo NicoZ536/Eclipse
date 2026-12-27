@@ -1,0 +1,12 @@
+{
+  "kind": "item",
+  "id": "w_crystal_icicle",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#28c8fe","within":0.09,"tone":"glow","tones":1}
+  ]
+}

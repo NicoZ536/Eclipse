@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "w_crystal_lampglass",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#fdda12","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fda820","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f7802a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#73afc6","within":0.09,"paint":"#9cc0ca","tones":1},
+    {"color":"#95adb7","within":0.09,"paint":"#9cc0ca","tones":1},
+    {"color":"#47778a","within":0.09,"paint":"#5d8794","tones":1},
+    {"color":"#5397ad","within":0.09,"paint":"#5d8794","tones":1},
+    {"color":"#7d501e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#633b18","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d9946e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#883e3b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a53e31","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e7d180","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6f636c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b5a89f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4f4d46","within":0.09,"tone":"dark","tones":1}
+  ]
+}

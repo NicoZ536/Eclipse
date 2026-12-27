@@ -10,9 +10,9 @@
   "shaft": {"to":0.58,"width":0.075},
   "areas": [
     {"color":"#f2d376","within":0.09,"tone":"bone","tones":1},
-    {"color":"#b08030","within":0.09,"tone":"trim","tones":1},
-    {"color":"#c0933d","within":0.09,"paint":"#bca164","tones":1},
-    {"color":"#d0aa51","within":0.09,"paint":"#bca164","tones":1},
-    {"color":"#dfbc62","within":0.09,"paint":"#bca164","tones":1}
+    {"color":"#dfbc62","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d0aa51","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c0933d","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b08030","within":0.09,"tone":"trim","tones":1}
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "kind": "item",
+  "id": "w_crystal_pearl",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#dde2d4","within":0.09,"tone":"glow","tones":1},
+    {"color":"#98b1a7","within":0.09,"paint":"#8fa89e","tones":1},
+    {"color":"#859791","within":0.09,"paint":"#8fa89e","tones":1}
+  ]
+}

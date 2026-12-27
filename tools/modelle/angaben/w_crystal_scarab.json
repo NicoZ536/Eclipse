@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "w_crystal_scarab",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#24aa96","within":0.09,"tone":"glow","tones":1},
+    {"color":"#279488","within":0.09,"tone":"glow","tones":1},
+    {"color":"#15625f","within":0.09,"paint":"#2f5f5a","tones":1},
+    {"color":"#184741","within":0.09,"paint":"#2f5f5a","tones":1},
+    {"color":"#1a827b","within":0.09,"paint":"#2f5f5a","tones":1},
+    {"color":"#7f6c1d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e2ae06","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c5900b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a87d10","within":0.09,"tone":"trim","tones":1},
+    {"color":"#231b11","within":0.09,"tone":"dark","tones":1},
+    {"color":"#675112","within":0.09,"paint":"#554824","tones":1},
+    {"color":"#435834","within":0.09,"paint":"#435834","tones":1},
+    {"color":"#473009","within":0.09,"paint":"#392318","tones":1},
+    {"color":"#4e0903","within":0.09,"paint":"#392318","tones":1}
+  ]
+}

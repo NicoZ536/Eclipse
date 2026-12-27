@@ -40,6 +40,8 @@ function calmed(hex) {
   const a = most * Math.min(l, 1 - l), part = (n) => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
   return '#' + [0, 8, 4].map((n) => Math.round(part(n) * 255).toString(16).padStart(2, '0')).join('');
 }
+/** Stoffe der Farbtafel (`Tone`) */
+const STUFF = ['steel', 'dark', 'trim', 'grip', 'wood', 'bone', 'cloth', 'stone', 'glow', 'edge'];
 /** Bereiche für alle Texturfarben: erst die Vorgaben, der Rest nach Farbfamilien */
 function sorted(texture, tones = {}) {
   const families = new Map(), given = new Set();
@@ -47,12 +49,12 @@ function sorted(texture, tones = {}) {
   for (const c of texture) if (!given.has(c)) { const kind = kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
   // Ein Wappen im selben Holz wie sein Schild hebt sich nur durch die Helligkeit ab: Klafft dort eine Lücke, werden es zwei Farben
   for (const [kind, list] of [...families]) {
-    if (list.length < 2 || kind.startsWith('#') || ['steel', 'dark', 'trim'].includes(kind)) continue;
+    if (list.length < 2 || kind.startsWith('#') || STUFF.includes(kind)) continue;
     const by = [...list].sort((a, b) => hsl(a).l - hsl(b).l), gaps = by.slice(1).map((c, i) => hsl(c).l - hsl(by[i]).l), wide = Math.max(...gaps), at = gaps.indexOf(wide) + 1;
     if (wide > 0.07) { families.set(kind, by.slice(at)); families.set(`${kind}low`, by.slice(0, at)); }
   }
   return [...families].flatMap(([kind, list]) => {
-    const look = ['steel', 'dark', 'trim', 'grip', 'wood', 'bone', 'cloth', 'stone', 'glow', 'edge'].includes(kind) ? { tone: kind } : { paint: kind.startsWith('#') ? kind : calmed(average(list)) };
+    const look = STUFF.includes(kind) ? { tone: kind } : { paint: kind.startsWith('#') ? kind : calmed(average(list)) };
     return list.map((color) => ({ color, within: 0.09, ...look, tones: 1 }));
   });
 }

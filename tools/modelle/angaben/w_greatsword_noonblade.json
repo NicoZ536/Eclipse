@@ -8,8 +8,9 @@
   "specks": 1.5,
   "triangles": [1800,900,400],
   "areas": [
-    {"color":"#8308ae","within":0.09,"tone":"glow","tones":1},
     {"color":"#9205d2","within":0.09,"tone":"glow","tones":1},
+    {"color":"#7a0c80","within":0.09,"tone":"glow","tones":1},
+    {"color":"#8308ae","within":0.09,"tone":"glow","tones":1},
     {"color":"#8e795e","within":0.09,"paint":"#8e795e","tones":1},
     {"color":"#261c2b","within":0.09,"tone":"dark","tones":1},
     {"color":"#ababba","within":0.09,"tone":"steel","tones":1},
@@ -21,7 +22,6 @@
     {"color":"#955e21","within":0.09,"tone":"trim","tones":1},
     {"color":"#863332","within":0.09,"paint":"#813837","tones":1},
     {"color":"#76184e","within":0.09,"paint":"#632b4b","tones":1},
-    {"color":"#7a0c80","within":0.09,"paint":"#573359","tones":1},
     {"color":"#51341e","within":0.09,"paint":"#4e3421","tones":1}
   ]
 }

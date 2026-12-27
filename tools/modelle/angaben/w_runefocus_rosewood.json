@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "w_runefocus_rosewood",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "level": [2,2],
+  "areas": [
+    {"color":"#22b57b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#27c889","within":0.09,"tone":"glow","tones":1},
+    {"color":"#208e5f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#853513","within":0.09,"paint":"#7b4a35","tones":1},
+    {"color":"#9c4f2a","within":0.09,"paint":"#7b4a35","tones":1},
+    {"color":"#24492e","within":0.09,"paint":"#24492e","tones":1},
+    {"color":"#1f2c15","within":0.09,"tone":"dark","tones":1},
+    {"color":"#306f4c","within":0.09,"paint":"#306f4c","tones":1},
+    {"color":"#2c1303","within":0.09,"paint":"#331d16","tones":1},
+    {"color":"#490f02","within":0.09,"paint":"#331d16","tones":1},
+    {"color":"#5e1905","within":0.09,"paint":"#331d16","tones":1}
+  ]
+}

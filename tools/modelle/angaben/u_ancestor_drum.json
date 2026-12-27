@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "u_ancestor_drum",
+  "facing": "+x",
+  "piece": [4,4],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#edc887","within":0.09,"tone":"bone","tones":1},
+    {"color":"#dea96d","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e5a61d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d29120","within":0.09,"tone":"glow","tones":1},
+    {"color":"#965434","within":0.09,"paint":"#6b3f2e","tones":1},
+    {"color":"#74241b","within":0.09,"paint":"#6b3f2e","tones":1},
+    {"color":"#85311f","within":0.09,"paint":"#6b3f2e","tones":1},
+    {"color":"#5c402a","within":0.09,"paint":"#6b3f2e","tones":1},
+    {"color":"#6d331f","within":0.09,"paint":"#6b3f2e","tones":1},
+    {"color":"#53271b","within":0.09,"paint":"#6b3f2e","tones":1},
+    {"color":"#7c5839","within":0.09,"paint":"#6b3f2e","tones":1},
+    {"color":"#d3975d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#352926","within":0.09,"tone":"dark","tones":1},
+    {"color":"#957c55","within":0.09,"paint":"#957c55","tones":1}
+  ]
+}

@@ -10,13 +10,13 @@
   "shaft": {"to":0.58,"width":0.075},
   "areas": [
     {"color":"#81eecd","within":0.09,"tone":"glow","tones":1},
+    {"color":"#73c7ab","within":0.09,"tone":"glow","tones":1},
     {"color":"#54302a","within":0.09,"paint":"#54302a","tones":1},
     {"color":"#648372","within":0.09,"tone":"steel","tones":1},
     {"color":"#725f56","within":0.09,"tone":"steel","tones":1},
     {"color":"#6ba48e","within":0.09,"paint":"#6ba48e","tones":1},
     {"color":"#1c1e16","within":0.09,"tone":"dark","tones":1},
     {"color":"#2f4034","within":0.09,"tone":"dark","tones":1},
-    {"color":"#73c7ab","within":0.09,"paint":"#83b7a6","tones":1},
     {"color":"#311411","within":0.09,"paint":"#2e1614","tones":1},
     {"color":"#406253","within":0.09,"paint":"#406253","tones":1}
   ]

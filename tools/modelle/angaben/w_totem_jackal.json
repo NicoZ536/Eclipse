@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "w_totem_jackal",
+  "facing": "+x",
+  "piece": [1,4],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#b38b34","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9a7b32","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a49262","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7d7651","within":0.09,"tone":"trim","tones":1},
+    {"color":"#0d0d0d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#5a4d45","within":0.09,"tone":"dark","tones":1},
+    {"color":"#243734","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3d443e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#a95727","within":0.09,"paint":"#925d3e","tones":1},
+    {"color":"#3a584a","within":0.09,"paint":"#3a584a","tones":1},
+    {"color":"#6d635a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#615e36","within":0.09,"paint":"#615e36","tones":1},
+    {"color":"#663e31","within":0.09,"paint":"#663e31","tones":1}
+  ]
+}

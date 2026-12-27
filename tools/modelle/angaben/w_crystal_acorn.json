@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "w_crystal_acorn",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#30e96b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#6acf66","within":0.09,"tone":"glow","tones":1},
+    {"color":"#75b958","within":0.09,"tone":"glow","tones":1},
+    {"color":"#8faf59","within":0.09,"tone":"glow","tones":1},
+    {"color":"#799b43","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a74d0b","within":0.09,"tone":"wood","tones":1},
+    {"color":"#7e5e19","within":0.09,"tone":"wood","tones":1},
+    {"color":"#874d0e","within":0.09,"tone":"wood","tones":1},
+    {"color":"#bc702c","within":0.09,"tone":"wood","tones":1},
+    {"color":"#7d7227","within":0.09,"tone":"wood","tones":1},
+    {"color":"#828a3a","within":0.09,"tone":"wood","tones":1}
+  ]
+}

@@ -176,8 +176,8 @@ export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z:
   return geo.build(false); // die Verdeckung steht schon in der Datei
 }
 /** Dasselbe Stück als Beute am Boden, auf `size` Meter gebracht und um seine Mitte gelegt */
-export function groundMesh(d: MeshData, seed: number, size: (width: number, height: number) => { k: number; slim: number }, tones?: GroundTones): THREE.BufferGeometry {
-  const box = new THREE.Box3().setFromArray(d.position), mid = box.getCenter(new THREE.Vector3()), span = box.getSize(new THREE.Vector3()), { k, slim } = size(span.x, span.y), geo = new Geo(seed);
-  pour(geo, d, 1, ([x, y, z]) => [(x - mid.x) * k * slim, (y - mid.y) * k, (z - mid.z) * k * slim], tones);
+export function groundMesh(d: MeshData, seed: number, size: (width: number, height: number) => { k: number; slim: number }, tones?: GroundTones, /** staucht den Stiel, wie im Bauplan */ shrink: (y: number) => number = (y) => y): THREE.BufferGeometry {
+  const box = new THREE.Box3().setFromArray(d.position); box.min.y = shrink(box.min.y); box.max.y = shrink(box.max.y); const mid = box.getCenter(new THREE.Vector3()), span = box.getSize(new THREE.Vector3()), { k, slim } = size(span.x, span.y), geo = new Geo(seed);
+  pour(geo, d, 1, ([x, y, z]) => [(x - mid.x) * k * slim, (shrink(y) - mid.y) * k, (z - mid.z) * k * slim], tones);
   return geo.build(false);
 }

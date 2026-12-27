@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "w_crystal_geode",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#a425e1","within":0.09,"tone":"glow","tones":1},
+    {"color":"#7e0ebf","within":0.09,"tone":"glow","tones":1},
+    {"color":"#803caf","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9166b3","within":0.09,"tone":"glow","tones":1},
+    {"color":"#89719f","within":0.09,"tone":"stone","tones":1},
+    {"color":"#9a969e","within":0.09,"tone":"stone","tones":1},
+    {"color":"#817e86","within":0.09,"tone":"stone","tones":1},
+    {"color":"#9285a2","within":0.09,"tone":"stone","tones":1},
+    {"color":"#6f6e74","within":0.09,"tone":"stone","tones":1},
+    {"color":"#704291","within":0.09,"paint":"#6e4d86","tones":1},
+    {"color":"#515359","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5c118c","within":0.09,"paint":"#533964","tones":1}
+  ]
+}

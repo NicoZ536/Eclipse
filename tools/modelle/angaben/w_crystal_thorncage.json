@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "w_crystal_thorncage",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#b439d4","within":0.09,"tone":"glow","tones":1},
+    {"color":"#be35f1","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ac3fb7","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a4409c","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9e4386","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bc908e","within":0.09,"tone":"wood","tones":1},
+    {"color":"#994471","within":0.09,"tone":"wood","tones":1},
+    {"color":"#914d54","within":0.09,"tone":"wood","tones":1},
+    {"color":"#a5676a","within":0.09,"tone":"wood","tones":1}
+  ]
+}

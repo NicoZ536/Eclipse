@@ -92,12 +92,14 @@ const whole = (v: number) => Math.round(v * 1000) || 0;
 export function outlineOf(d: MeshData): Outline[] {
   const own = d.looks.map((l) => l.tone ?? hex(l.c)), kinds = [...new Set(own)], r = rasterOf(d, (look) => kinds.indexOf(own[look]!));
   const flat = (ring: readonly Point[]) => smooth(ring).flatMap(([x, y]) => r.at(x, y).map((v) => whole(v)));
+  /** Schmale Streifen fallen beim Ausdünnen zu einer Linie zusammen und haben keine Fläche mehr */
+  const solid = (pts: readonly number[] | undefined) => !!pts && pts.length >= 6;
   return kinds.flatMap((kind, k) => regions(r, (i) => r.tone[i] === k).map((cells): Outline => {
     const [outer, ...holes] = rings(r, cells), own = new Set(cells), hole = holes.find((h) => Math.abs(areaOf(h)) >= LEAST);
     // Beide Seiten eines Grats: Nur wenn jede einen nennenswerten Teil einnimmt, trägt eine davon Schatten
     const sides = [0, 1].map((side) => regions(r, (i) => own.has(i) && r.right[i] === side).sort((a, b) => b.length - a.length)[0]), ridge = sides.every((s) => s && s.length > cells.length * 0.18);
     return { ...(kind.startsWith('#') ? { m: 'cloth' as const, c: kind } : { m: kind as Tone }), z: whole(cells.reduce((sum, i) => sum + r.depth[i]!, 0) / cells.length), pts: flat(outer!), ...(hole ? { hole: flat(hole) } : {}), ...(ridge && !hole ? { halves: [flat(rings(r, sides[0]!)[0]!), flat(rings(r, sides[1]!)[0]!)] as [number[], number[]] } : {}) };
-  })).sort((a, b) => a.z - b.z);
+  })).filter((o) => solid(o.pts)).map(({ hole, halves, ...o }): Outline => ({ ...o, ...(solid(hole) ? { hole } : {}), ...(halves?.every(solid) ? { halves } : {}) })).sort((a, b) => a.z - b.z);
 }
 
 /** Umrisse jeder Datei, die ein Gegenstand benutzt */

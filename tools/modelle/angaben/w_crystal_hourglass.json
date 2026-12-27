@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "w_crystal_hourglass",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#6e23b4","within":0.09,"tone":"glow","tones":1},
+    {"color":"#8125cd","within":0.09,"tone":"glow","tones":1},
+    {"color":"#854ccb","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9249a9","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a685eb","within":0.09,"tone":"edge","tones":1},
+    {"color":"#b19bf0","within":0.09,"tone":"edge","tones":1},
+    {"color":"#b9abf3","within":0.09,"tone":"edge","tones":1},
+    {"color":"#b184be","within":0.09,"tone":"edge","tones":1},
+    {"color":"#e08c03","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cf946b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c97263","within":0.09,"tone":"trim","tones":1},
+    {"color":"#caa2ae","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ac5d89","within":0.09,"tone":"trim","tones":1}
+  ]
+}

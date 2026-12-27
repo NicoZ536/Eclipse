@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "w_runefocus_lens",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#14e5fe","within":0.09,"tone":"glow","tones":1},
+    {"color":"#03abf0","within":0.09,"tone":"glow","tones":1},
+    {"color":"#13c9fd","within":0.09,"tone":"glow","tones":1},
+    {"color":"#056ebd","within":0.09,"tone":"glow","tones":1},
+    {"color":"#b78e88","within":0.09,"tone":"trim","tones":1},
+    {"color":"#986756","within":0.09,"tone":"trim","tones":1},
+    {"color":"#97595c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a97960","within":0.09,"tone":"trim","tones":1},
+    {"color":"#865649","within":0.09,"tone":"trim","tones":1},
+    {"color":"#874a51","within":0.09,"tone":"trim","tones":1},
+    {"color":"#703a5b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#673d42","within":0.09,"tone":"trim","tones":1},
+    {"color":"#0a2e80","within":0.09,"tone":"dark","tones":1},
+    {"color":"#1e3573","within":0.09,"tone":"dark","tones":1},
+    {"color":"#03409e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3a2a54","within":0.09,"tone":"dark","tones":1}
+  ]
+}

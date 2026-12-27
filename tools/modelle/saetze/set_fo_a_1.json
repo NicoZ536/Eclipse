@@ -1,0 +1,12 @@
+{
+  "source": "set_fo_a_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "w_runefocus_rosewood", "level": [2, 2], "tones": {"glow": "#22b57b #27c889 #208e5f"}},
+    {"id": "w_runefocus_gate", "level": [1, 2], "tones": {"glow": "#f08320 #f99b2e #e06012 #c16525"}},
+    {"id": "w_runefocus_seal", "level": [2, 2]},
+    {"id": "-"},
+    {"id": "w_runefocus_cog", "level": [2, 2], "tones": {"glow": "#e28122 #fcb51e #f29d33 #db650f #b36325"}}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "w_runefocus_sundial",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#ecad74","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d9905e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bf7954","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c77187","within":0.09,"paint":"#a8694c","tones":1},
+    {"color":"#d88693","within":0.09,"paint":"#a8694c","tones":1},
+    {"color":"#af5664","within":0.09,"paint":"#a8694c","tones":1},
+    {"color":"#6e293c","within":0.09,"paint":"#6b3d30","tones":1},
+    {"color":"#8a4342","within":0.09,"paint":"#6b3d30","tones":1},
+    {"color":"#913c5b","within":0.09,"paint":"#6b3d30","tones":1},
+    {"color":"#a25a47","within":0.09,"paint":"#6b3d30","tones":1}
+  ]
+}

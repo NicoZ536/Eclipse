@@ -37,6 +37,9 @@ export function traceSolids(items: readonly Solid[], tilt: number, fat: number, 
 /** Alle Flächen eines Stücks in Vorderansicht, von hinten nach vorn, samt Grenzen */
 export function trace(look: ItemLook, tilt?: number, /** Schmales noch kräftiger */ stout = 1, /** Flächen aus der Modelldatei */ ready?: Shape[]): { list: Shape[]; box: readonly [number, number, number, number] } {
   const list: Shape[] = ready ?? []; if (!ready) flatten([...standing(look), ...(look.side ?? [])], ([x, y, z]) => [x, squeezed(look, y), z], 1, list);
+  else if (look.squeeze !== undefined) { const shrink = ([x, y]: P2): P2 => [x, squeezed(look, y)]; for (const e of list) { e.pts = e.pts.map(shrink); if (e.hole) e.hole = e.hole.map(shrink); if (e.halves) e.halves = [e.halves[0].map(shrink), e.halves[1].map(shrink)]; } }
+  // Was der Bauplan frei um das Stück kreisen lässt, steckt nicht in der Datei
+  if (ready && look.item && look.main.every((q) => look.item!.includes(q))) flatten(look.item.filter((q) => !look.main.includes(q)), (p) => p, 1, list);
   const [x0, x1, y0, y1] = limits(list), long = (y1 - y0) / (x1 - x0 || 1), fat = long > 7 ? 2 : long > 4 ? 1.6 : long > 2.6 ? 1.25 : 1;
   if (tilt !== undefined || (!look.item && (look.squeeze !== undefined || long > 2.3))) lay(list, tilt ?? TILT, long > 4 ? fat * stout : fat);
   return { list: list.sort((a, b) => a.z - b.z), box: limits(list) };

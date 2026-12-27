@@ -1,0 +1,11 @@
+{
+  "source": "set_kr_c_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "w_crystal_lampglass", "tones": {"glow": "#fdda12 #fda820 #f7802a", "#9cc0ca": "#73afc6 #95adb7", "#5d8794": "#47778a #5397ad", "trim": "#7d501e #633b18 #d9946e #883e3b #a53e31"}},
+    {"id": "w_crystal_scarab", "tones": {"glow": "#24aa96 #279488", "#2f5f5a": "#15625f #184741 #1a827b"}},
+    {"id": "w_crystal_amberdrop", "tones": {"glow": "#eb4d0b #d63107 #e96513", "trim": "#f9a420 #f27f14"}},
+    {"id": "u_hollow_star", "tones": {"glow": "#86509f #703694", "dark": "#551483 #39154c"}}
+  ]
+}

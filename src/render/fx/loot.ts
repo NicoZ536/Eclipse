@@ -6,7 +6,7 @@ import { lerp } from '../../core/math';
 import { drawMaterial, InstMesh, PULL_GLSL, SolidBatch, unitQuad, zoneUniforms } from './zonesGl';
 import { actorOf } from './pool';
 import { findBase, localBases } from '../../data/items';
-import type { ItemLook } from '../../data/items/looks/solids';
+import { squeezed, type ItemLook } from '../../data/items/looks/solids';
 import type { GameSession } from '../../contracts/app';
 import { sourcesOf } from '../../sim/loot';
 import { DOORS_READY, doorsOf } from '../../data/doors';
@@ -67,7 +67,7 @@ export function createLoot(kit: FxKit): FxModule {
   /** Form eines Stücks am Boden, aus seiner Datei oder aus dem Bauplan */
   function pieceOf(e: { id: string; look: ItemLook }, seed: number): THREE.BufferGeometry {
     const name = importedName('items', e.id), file = name ? importedFile(name) : null;
-    return file ? file.make.groundMesh(file.data, seed, groundSize, groundTones(e.look)) : gearGeometry(e.look, seed);
+    return file ? file.make.groundMesh(file.data, seed, groundSize, groundTones(e.look), (y) => squeezed(e.look, y)) : gearGeometry(e.look, seed);
   }
   const body = (l: Look, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color) => { const k = gear && l.base ? slots.get(l.base) : undefined; if (k === undefined) solids.put(LOOT[l.model], x, y, z, ry, rx, rz, s, tint); else gear!.put(k, x, y, z, ry, rx, rz, s * 1.08, tint); };
   const live = new Map<number, Vis>(); let tick = 0;

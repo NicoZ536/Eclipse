@@ -10,6 +10,7 @@
   "triangles": [1800,900,400],
   "areas": [
     {"color":"#56a05e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#4e6b31","within":0.09,"tone":"glow","tones":1},
     {"color":"#7f7d83","within":0.09,"tone":"steel","tones":1},
     {"color":"#b9b8ba","within":0.09,"tone":"steel","tones":1},
     {"color":"#a0a1a8","within":0.09,"tone":"steel","tones":1},
@@ -23,7 +24,6 @@
     {"color":"#985b0f","within":0.09,"tone":"trim","tones":1},
     {"color":"#cc880e","within":0.09,"tone":"trim","tones":1},
     {"color":"#937718","within":0.09,"tone":"trim","tones":1},
-    {"color":"#535660","within":0.09,"tone":"dark","tones":1},
-    {"color":"#4e6b31","within":0.09,"paint":"#4e6b31","tones":1}
+    {"color":"#535660","within":0.09,"tone":"dark","tones":1}
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "source": "set_kr_a_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "w_crystal_acorn", "tones": {"glow": "#30e96b #6acf66 #75b958 #8faf59 #799b43", "wood": "#a74d0b #7e5e19 #874d0e #bc702c #7d7227 #828a3a"}},
+    {"id": "w_crystal_thorncage", "tones": {"glow": "#b439d4 #be35f1 #ac3fb7 #a4409c #9e4386", "wood": "#bc908e #994471 #914d54 #a5676a"}},
+    {"id": "w_crystal_crownjewel", "tones": {"glow": "#2adae2 #1be3fe #73dfc0 #70d899 #8ed87e", "trim": "#ebb107 #f2c60a #c8d444 #acd860 #b4db82"}},
+    {"id": "w_crystal_keystone", "tones": {"stone": "#aeaaa1 #b5a2ab #b64dc4 #b68cb5 #b06ab8", "glow": "#f3bb09 #edaa14 #d0af73"}},
+    {"id": "w_crystal_pearl", "tones": {"glow": "#dde2d4", "#8fa89e": "#98b1a7 #859791"}}
+  ]
+}

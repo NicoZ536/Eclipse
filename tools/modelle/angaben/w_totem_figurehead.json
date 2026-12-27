@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "w_totem_figurehead",
+  "facing": "+x",
+  "piece": [2,4],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#c7742c","within":0.09,"paint":"#aa7649","tones":1},
+    {"color":"#734023","within":0.09,"paint":"#7b4f35","tones":1},
+    {"color":"#984513","within":0.09,"paint":"#7b4f35","tones":1},
+    {"color":"#ac5a20","within":0.09,"paint":"#7b4f35","tones":1},
+    {"color":"#f0b011","within":0.09,"tone":"trim","tones":1},
+    {"color":"#0e0603","within":0.09,"paint":"#1b110b","tones":1},
+    {"color":"#321a09","within":0.09,"paint":"#1b110b","tones":1}
+  ]
+}

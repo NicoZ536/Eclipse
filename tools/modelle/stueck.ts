@@ -65,3 +65,9 @@ export function pieceFaces(P: ArrayLike<number>, [nth, of]: [number, number], fa
   if (rows.length !== of) throw new Error(`Satz mit ${of} Stücken erwartet, gefunden: ${rows.length}`);
   return rows[nth - 1]!;
 }
+/** Dreiecke des n-ten Stücks von unten, wenn mehrere übereinanderstehen */
+export function levelFaces(P: ArrayLike<number>, level: [number, number], facing: Axis = '+z', up: Axis = '+y'): number[] {
+  const z = UNIT[facing], y = UNIT[up], side = [z[1] * y[2] - z[2] * y[1], z[2] * y[0] - z[0] * y[2], z[0] * y[1] - z[1] * y[0]].join(), turned = (Object.keys(UNIT) as Axis[]).find((axis) => UNIT[axis].map((v) => v + 0).join() === side.replace(/-0/g, '0'));
+  if (!turned) throw new Error('`level`: `facing` und `up` stehen nicht senkrecht aufeinander'); // auf die Seite gelegt, ist eine Säule eine Reihe
+  return pieceFaces(P, level, facing, turned);
+}

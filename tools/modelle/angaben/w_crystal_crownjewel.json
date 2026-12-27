@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "w_crystal_crownjewel",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#2adae2","within":0.09,"tone":"glow","tones":1},
+    {"color":"#1be3fe","within":0.09,"tone":"glow","tones":1},
+    {"color":"#73dfc0","within":0.09,"tone":"glow","tones":1},
+    {"color":"#70d899","within":0.09,"tone":"glow","tones":1},
+    {"color":"#8ed87e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ebb107","within":0.09,"tone":"trim","tones":1},
+    {"color":"#f2c60a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c8d444","within":0.09,"tone":"trim","tones":1},
+    {"color":"#acd860","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b4db82","within":0.09,"tone":"trim","tones":1}
+  ]
+}

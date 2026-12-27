@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "w_totem_strawman",
+  "facing": "+x",
+  "piece": [3,4],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#0b0602","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c28324","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a3611d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d7972b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a17725","within":0.09,"tone":"trim","tones":1},
+    {"color":"#615b25","within":0.09,"paint":"#5e5828","tones":1},
+    {"color":"#909b53","within":0.09,"paint":"#a19c51","tones":1},
+    {"color":"#b19d4f","within":0.09,"paint":"#a19c51","tones":1},
+    {"color":"#7b3c11","within":0.09,"paint":"#62412a","tones":1},
+    {"color":"#79823d","within":0.09,"paint":"#79823d","tones":1},
+    {"color":"#3b2e0d","within":0.09,"paint":"#322a16","tones":1}
+  ]
+}
