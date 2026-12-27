@@ -77,7 +77,7 @@ Der Weg ist für Figuren, Gegenstände und Requisiten derselbe: GLB aus dem Gene
    ```
 3. Farben der Textur ansehen: `node tools/modelle/umwandeln.mjs tools/modelle/angaben/guardian.json --quelle ~/guardian.glb --farben`
 4. `areas` ergänzen und ohne `--farben` umwandeln. Ausgegeben werden Dreiecke je Stufe, Größe, Farben, benutzte Knochen und was am Skelett fehlt.
-5. In `table.ts` eintragen: `figures: { guardian: 'guardian' }`. **Zurück zum alten Modell:** Eintrag löschen.
+5. In `table.ts` eintragen: `figures: { guardian: 'guardian' }`. **Zurück zum alten Modell:** Eintrag löschen. Gegenstände stehen dort kurz nach Familien (`FAMILIES`): `w_hammer_: 'anvil …'`, mit `=` am Ende, wenn beide Hände dasselbe Stück führen.
 6. Im Spiel ansehen, erst dann abnehmen: `figures.html?id=guardian&view=game&q=medium&outline=depth`, dazu `sheet=run,attack1,attack2,hit,death` für die Bewegungen und ein Bild aus dem laufenden Spiel bei 852 × 393 mit dreifacher Pixeldichte.
 7. `npx vitest run tests/modelle tests/laden.test.ts`, dann ein Commit je Modell mit Angaben, `.bin` und Tabelleneintrag.
 

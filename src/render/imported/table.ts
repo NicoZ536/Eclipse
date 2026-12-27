@@ -4,6 +4,36 @@
  */
 export type ImportedKind = 'figures' | 'items' | 'props';
 export type ImportedTable = Record<ImportedKind, Record<string, string>>;
+/**
+ * Gegenstände nach Vorsatz der Kennung, kurz gehalten, weil die Liste schon mit dem Titel lädt. Die Datei heißt wie die Kennung (`#` wird `_`).
+ * `=` am Ende: Beide Hände führen dasselbe Stück, `id#side` zeigt auf dieselbe Datei. Eintrag löschen heißt: zurück zum alten Modell.
+ */
+const FAMILIES: Record<string, string> = {
+  u_: 'ancestor_drum anvil_song clockwork death_knell ferryman flood_staff hollow_star kindled_crown last_word long_debt needle_thread= oak_oath oak_oath#side second_moon= shuttle= snow_shovel',
+  w_crystal_: 'acorn amberdrop crownjewel emberheart geode hourglass icicle keystone lampglass pearl scarab thorncage',
+  w_daggers_: 'barkthorns= clothespegs= courtpins= eelteeth= forks= graverobbers= iciclepair= jackalteeth= noonshards= oysterknives= ringknives= slagfangs= staghorns=',
+  w_greatsword_: 'briar captainsaber chainsplitter doubletooth judge kingguard noonblade obsidianfang sawback sledgerunner sunglass tideturner warscythe',
+  w_hammer_: 'anchor antlermaul anvil conch emberkiln glacierram piledriver prismram skullram tombram wallbreaker',
+  w_runefocus_: 'cog gate lens rosewood seal shipwheel sundial',
+  w_shadowblades_: 'antlerhooks= boathooks= cinderwings= fans= gravewhisper= hedgeshears= jinglesickles= moonsickles= mothwings= mourners= tyrantclaws= undertow= voidpair=',
+  w_shortsword_: 'duelist eelspine herald icesaw khopesh linkcutter nightnoon oathbreaker sirenblade wolfsong',
+  w_soulstaff_: 'beeskep bellbuoy crow fan jelly jinglering kingskull moon spine sunsail urn wreath yoke',
+  w_staff_: 'candelabra firebasket lenshook lighthouse nightwatch sceptre shardwreath snowstar staghead starfinder trident wavecrook wispfork',
+  w_sword_shield_: 'antlerward antlerward#side caravaner caravaner#side chainmaster chainmaster#side coronaedge coronaedge#side cryptblade cryptblade#side floeward floeward#side gatewatch gatewatch#side journeyman journeyman#side mirrorguard mirrorguard#side shutterward thornguard thornguard#side tideward tideward#side',
+  w_totem_: 'bark bust drum figurehead fish furnace hands idol jackal spiral stag strawman winterdoll',
+};
+function pieces(): Record<string, string> {
+  const all: Record<string, string> = {};
+  for (const [family, list] of Object.entries(FAMILIES)) {
+    for (const entry of list.split(' ')) {
+      const id = family + entry.replace('=', '');
+      all[id] = id.replace('#', '_');
+      if (entry.endsWith('=')) all[id + '#side'] = id;
+    }
+  }
+  return all;
+}
+
 export const IMPORTED: ImportedTable = {
   /** Figuren-ID; `guardian@3` gilt ab Rüstungsstufe 3. Waffe und angelegte Ausrüstung eines Helden zeichnet weiter das Spiel. */
   figures: {
@@ -37,72 +67,7 @@ export const IMPORTED: ImportedTable = {
     wreck_sailor: 'wreck_sailor',
   },
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
-  items: {
-    u_ancestor_drum: 'u_ancestor_drum', u_anvil_song: 'u_anvil_song', u_clockwork: 'u_clockwork', u_death_knell: 'u_death_knell', u_ferryman: 'u_ferryman',
-    u_flood_staff: 'u_flood_staff', u_hollow_star: 'u_hollow_star', u_kindled_crown: 'u_kindled_crown', u_last_word: 'u_last_word', u_long_debt: 'u_long_debt',
-    u_needle_thread: 'u_needle_thread', 'u_needle_thread#side': 'u_needle_thread', u_oak_oath: 'u_oak_oath', 'u_oak_oath#side': 'u_oak_oath_side',
-    u_second_moon: 'u_second_moon', 'u_second_moon#side': 'u_second_moon', u_shuttle: 'u_shuttle', 'u_shuttle#side': 'u_shuttle', u_snow_shovel: 'u_snow_shovel',
-    w_crystal_acorn: 'w_crystal_acorn', w_crystal_amberdrop: 'w_crystal_amberdrop', w_crystal_crownjewel: 'w_crystal_crownjewel',
-    w_crystal_emberheart: 'w_crystal_emberheart', w_crystal_geode: 'w_crystal_geode', w_crystal_hourglass: 'w_crystal_hourglass',
-    w_crystal_icicle: 'w_crystal_icicle', w_crystal_keystone: 'w_crystal_keystone', w_crystal_lampglass: 'w_crystal_lampglass', w_crystal_pearl: 'w_crystal_pearl',
-    w_crystal_scarab: 'w_crystal_scarab', w_crystal_thorncage: 'w_crystal_thorncage', w_daggers_barkthorns: 'w_daggers_barkthorns',
-    'w_daggers_barkthorns#side': 'w_daggers_barkthorns', w_daggers_clothespegs: 'w_daggers_clothespegs', 'w_daggers_clothespegs#side': 'w_daggers_clothespegs',
-    w_daggers_courtpins: 'w_daggers_courtpins', 'w_daggers_courtpins#side': 'w_daggers_courtpins', w_daggers_eelteeth: 'w_daggers_eelteeth',
-    'w_daggers_eelteeth#side': 'w_daggers_eelteeth', w_daggers_forks: 'w_daggers_forks', 'w_daggers_forks#side': 'w_daggers_forks',
-    w_daggers_graverobbers: 'w_daggers_graverobbers', 'w_daggers_graverobbers#side': 'w_daggers_graverobbers', w_daggers_iciclepair: 'w_daggers_iciclepair',
-    'w_daggers_iciclepair#side': 'w_daggers_iciclepair', w_daggers_jackalteeth: 'w_daggers_jackalteeth', 'w_daggers_jackalteeth#side': 'w_daggers_jackalteeth',
-    w_daggers_noonshards: 'w_daggers_noonshards', 'w_daggers_noonshards#side': 'w_daggers_noonshards', w_daggers_oysterknives: 'w_daggers_oysterknives',
-    'w_daggers_oysterknives#side': 'w_daggers_oysterknives', w_daggers_ringknives: 'w_daggers_ringknives', 'w_daggers_ringknives#side': 'w_daggers_ringknives',
-    w_daggers_slagfangs: 'w_daggers_slagfangs', 'w_daggers_slagfangs#side': 'w_daggers_slagfangs', w_daggers_staghorns: 'w_daggers_staghorns',
-    'w_daggers_staghorns#side': 'w_daggers_staghorns', w_greatsword_briar: 'w_greatsword_briar', w_greatsword_captainsaber: 'w_greatsword_captainsaber',
-    w_greatsword_chainsplitter: 'w_greatsword_chainsplitter', w_greatsword_doubletooth: 'w_greatsword_doubletooth', w_greatsword_judge: 'w_greatsword_judge',
-    w_greatsword_kingguard: 'w_greatsword_kingguard', w_greatsword_noonblade: 'w_greatsword_noonblade', w_greatsword_obsidianfang: 'w_greatsword_obsidianfang',
-    w_greatsword_sawback: 'w_greatsword_sawback', w_greatsword_sledgerunner: 'w_greatsword_sledgerunner', w_greatsword_sunglass: 'w_greatsword_sunglass',
-    w_greatsword_tideturner: 'w_greatsword_tideturner', w_greatsword_warscythe: 'w_greatsword_warscythe', w_hammer_anchor: 'w_hammer_anchor',
-    w_hammer_antlermaul: 'w_hammer_antlermaul', w_hammer_anvil: 'w_hammer_anvil', w_hammer_conch: 'w_hammer_conch', w_hammer_emberkiln: 'w_hammer_emberkiln',
-    w_hammer_glacierram: 'w_hammer_glacierram', w_hammer_piledriver: 'w_hammer_piledriver', w_hammer_prismram: 'w_hammer_prismram',
-    w_hammer_skullram: 'w_hammer_skullram', w_hammer_tombram: 'w_hammer_tombram', w_hammer_wallbreaker: 'w_hammer_wallbreaker', w_runefocus_cog: 'w_runefocus_cog',
-    w_runefocus_gate: 'w_runefocus_gate', w_runefocus_lens: 'w_runefocus_lens', w_runefocus_rosewood: 'w_runefocus_rosewood', w_runefocus_seal: 'w_runefocus_seal',
-    w_runefocus_shipwheel: 'w_runefocus_shipwheel', w_runefocus_sundial: 'w_runefocus_sundial', w_shadowblades_antlerhooks: 'w_shadowblades_antlerhooks',
-    'w_shadowblades_antlerhooks#side': 'w_shadowblades_antlerhooks', w_shadowblades_boathooks: 'w_shadowblades_boathooks',
-    'w_shadowblades_boathooks#side': 'w_shadowblades_boathooks', w_shadowblades_cinderwings: 'w_shadowblades_cinderwings',
-    'w_shadowblades_cinderwings#side': 'w_shadowblades_cinderwings', w_shadowblades_fans: 'w_shadowblades_fans', 'w_shadowblades_fans#side': 'w_shadowblades_fans',
-    w_shadowblades_gravewhisper: 'w_shadowblades_gravewhisper', 'w_shadowblades_gravewhisper#side': 'w_shadowblades_gravewhisper',
-    w_shadowblades_hedgeshears: 'w_shadowblades_hedgeshears', 'w_shadowblades_hedgeshears#side': 'w_shadowblades_hedgeshears',
-    w_shadowblades_jinglesickles: 'w_shadowblades_jinglesickles', 'w_shadowblades_jinglesickles#side': 'w_shadowblades_jinglesickles',
-    w_shadowblades_moonsickles: 'w_shadowblades_moonsickles', 'w_shadowblades_moonsickles#side': 'w_shadowblades_moonsickles',
-    w_shadowblades_mothwings: 'w_shadowblades_mothwings', 'w_shadowblades_mothwings#side': 'w_shadowblades_mothwings',
-    w_shadowblades_mourners: 'w_shadowblades_mourners', 'w_shadowblades_mourners#side': 'w_shadowblades_mourners',
-    w_shadowblades_tyrantclaws: 'w_shadowblades_tyrantclaws', 'w_shadowblades_tyrantclaws#side': 'w_shadowblades_tyrantclaws',
-    w_shadowblades_undertow: 'w_shadowblades_undertow', 'w_shadowblades_undertow#side': 'w_shadowblades_undertow',
-    w_shadowblades_voidpair: 'w_shadowblades_voidpair', 'w_shadowblades_voidpair#side': 'w_shadowblades_voidpair', w_shortsword_duelist: 'w_shortsword_duelist',
-    w_shortsword_eelspine: 'w_shortsword_eelspine', w_shortsword_herald: 'w_shortsword_herald', w_shortsword_icesaw: 'w_shortsword_icesaw',
-    w_shortsword_khopesh: 'w_shortsword_khopesh', w_shortsword_linkcutter: 'w_shortsword_linkcutter', w_shortsword_nightnoon: 'w_shortsword_nightnoon',
-    w_shortsword_oathbreaker: 'w_shortsword_oathbreaker', w_shortsword_sirenblade: 'w_shortsword_sirenblade', w_shortsword_wolfsong: 'w_shortsword_wolfsong',
-    w_soulstaff_beeskep: 'w_soulstaff_beeskep', w_soulstaff_bellbuoy: 'w_soulstaff_bellbuoy', w_soulstaff_crow: 'w_soulstaff_crow',
-    w_soulstaff_fan: 'w_soulstaff_fan', w_soulstaff_jelly: 'w_soulstaff_jelly', w_soulstaff_jinglering: 'w_soulstaff_jinglering',
-    w_soulstaff_kingskull: 'w_soulstaff_kingskull', w_soulstaff_moon: 'w_soulstaff_moon', w_soulstaff_spine: 'w_soulstaff_spine',
-    w_soulstaff_sunsail: 'w_soulstaff_sunsail', w_soulstaff_urn: 'w_soulstaff_urn', w_soulstaff_wreath: 'w_soulstaff_wreath', w_soulstaff_yoke: 'w_soulstaff_yoke',
-    w_staff_candelabra: 'w_staff_candelabra', w_staff_firebasket: 'w_staff_firebasket', w_staff_lenshook: 'w_staff_lenshook',
-    w_staff_lighthouse: 'w_staff_lighthouse', w_staff_nightwatch: 'w_staff_nightwatch', w_staff_sceptre: 'w_staff_sceptre',
-    w_staff_shardwreath: 'w_staff_shardwreath', w_staff_snowstar: 'w_staff_snowstar', w_staff_staghead: 'w_staff_staghead', w_staff_starfinder: 'w_staff_starfinder',
-    w_staff_trident: 'w_staff_trident', w_staff_wavecrook: 'w_staff_wavecrook', w_staff_wispfork: 'w_staff_wispfork',
-    w_sword_shield_antlerward: 'w_sword_shield_antlerward', 'w_sword_shield_antlerward#side': 'w_sword_shield_antlerward_side',
-    w_sword_shield_caravaner: 'w_sword_shield_caravaner', 'w_sword_shield_caravaner#side': 'w_sword_shield_caravaner_side',
-    w_sword_shield_chainmaster: 'w_sword_shield_chainmaster', 'w_sword_shield_chainmaster#side': 'w_sword_shield_chainmaster_side',
-    w_sword_shield_coronaedge: 'w_sword_shield_coronaedge', 'w_sword_shield_coronaedge#side': 'w_sword_shield_coronaedge_side',
-    w_sword_shield_cryptblade: 'w_sword_shield_cryptblade', 'w_sword_shield_cryptblade#side': 'w_sword_shield_cryptblade_side',
-    w_sword_shield_floeward: 'w_sword_shield_floeward', 'w_sword_shield_floeward#side': 'w_sword_shield_floeward_side',
-    w_sword_shield_gatewatch: 'w_sword_shield_gatewatch', 'w_sword_shield_gatewatch#side': 'w_sword_shield_gatewatch_side',
-    w_sword_shield_journeyman: 'w_sword_shield_journeyman', 'w_sword_shield_journeyman#side': 'w_sword_shield_journeyman_side',
-    w_sword_shield_mirrorguard: 'w_sword_shield_mirrorguard', 'w_sword_shield_mirrorguard#side': 'w_sword_shield_mirrorguard_side',
-    w_sword_shield_shutterward: 'w_sword_shield_shutterward', w_sword_shield_thornguard: 'w_sword_shield_thornguard',
-    'w_sword_shield_thornguard#side': 'w_sword_shield_thornguard_side', w_sword_shield_tideward: 'w_sword_shield_tideward',
-    'w_sword_shield_tideward#side': 'w_sword_shield_tideward_side', w_totem_bark: 'w_totem_bark', w_totem_bust: 'w_totem_bust', w_totem_drum: 'w_totem_drum',
-    w_totem_figurehead: 'w_totem_figurehead', w_totem_fish: 'w_totem_fish', w_totem_furnace: 'w_totem_furnace', w_totem_hands: 'w_totem_hands',
-    w_totem_idol: 'w_totem_idol', w_totem_jackal: 'w_totem_jackal', w_totem_spiral: 'w_totem_spiral', w_totem_stag: 'w_totem_stag',
-    w_totem_strawman: 'w_totem_strawman', w_totem_winterdoll: 'w_totem_winterdoll',
-  },
+  items: pieces(),
   /** Art der Requisite; genauer geht `art/variante`, `gebiet/art` und `gebiet/art/variante` */
   props: { well: 'well' },
 };

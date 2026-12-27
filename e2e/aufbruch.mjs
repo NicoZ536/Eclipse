@@ -9,8 +9,8 @@ const at = process.argv.indexOf('--bilder'), dir = at > 0 ? process.argv[at + 1]
 await buildAll(process.argv.includes('--fertig')); const g = await game('/'); await g.start(); const browser = await launch(), d = devices(browser, g, '/', dir || null);
 const make = async (name, cls, view) => { const p = await d.device(name, '', view), r = await p.evaluate(([n, w]) => window.__app.account.register(n, w), [name, PASSWORD]); assert.ok(r.ok, r.message); await p.evaluate(([n, k]) => window.__app.createCharacter(n, k), [name, cls]); return p; };
 const shot = async (p, name) => { if (!dir) return; await p.evaluate(() => { window.__alle = true; }); await wait(700); await p.screenshot({ path: `${dir}/${name}.png` }); await p.evaluate(() => { window.__alle = false; }); };
-/** Ein Finger, am PC die Maus. Frische Karten nehmen einen Augenblick lang nichts an. */
-const press = async (p, sel) => { await p.locator(sel).first().waitFor({ timeout: 30_000 }); await wait(700); const l = p.locator(sel).first(); if (p === D) await l.click({ timeout: 10_000 }); else await l.tap({ timeout: 10_000 }); };
+/** Ein Finger, am PC die Maus. Frische Karten nehmen einen Augenblick lang nichts an. Lädt nebenan ein Gerät seine Karte, bestätigt der Browser ohne Grafikkarte einen Tipp erst nach vielen Sekunden. */
+const press = async (p, sel) => { await p.locator(sel).first().waitFor({ timeout: 30_000 }); await wait(700); const l = p.locator(sel).first(); if (p === D) await l.click({ timeout: 30_000 }); else await l.tap({ timeout: 30_000 }); };
 const board = (p, want) => until(p, (w) => new RegExp(w).test((document.querySelector('.muster')?.innerText ?? '').replace(/\s+/g, ' ')), want, 30_000), gone = (p) => until(p, () => !document.querySelector('.muster'), null, 60_000), YES = '.soc-card .btn.primary';
 const go = (p) => p.evaluate(() => { const r = window.__app.startExpedition('woods', 'wanderer'); if (!r.ok) throw new Error(r.message); });
 let code = 0, D;
