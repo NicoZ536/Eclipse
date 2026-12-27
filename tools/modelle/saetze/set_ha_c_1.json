@@ -1,0 +1,10 @@
+{
+  "source": "set_ha_c_1",
+  "facing": "+x",
+  "pieces": [
+    {"id": "w_hammer_skullram"},
+    {"id": "w_hammer_glacierram", "tones": {"#5b8ea8": "#3998ce #2679af", "#a3cbd8": "#70dcfe #50c0f5 #a5e8fa"}},
+    {"id": "w_hammer_tombram", "tones": {"#8f7350": "#977841 #b0904f", "trim": "#984f14"}},
+    {"id": "w_hammer_piledriver"}
+  ]
+}

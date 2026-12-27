@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "w_hammer_conch",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#b29365","within":0.09,"paint":"#bd8859","tones":1},
+    {"color":"#d48f53","within":0.09,"paint":"#bd8859","tones":1},
+    {"color":"#b27754","within":0.09,"paint":"#bd8859","tones":1},
+    {"color":"#727051","within":0.09,"tone":"steel","tones":1},
+    {"color":"#f9d691","within":0.09,"tone":"trim","tones":1},
+    {"color":"#eebb7d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dca76c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#914538","within":0.09,"paint":"#914538","tones":1}
+  ]
+}

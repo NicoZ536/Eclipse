@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "w_hammer_glacierram",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#3998ce","within":0.09,"paint":"#5b8ea8","tones":1},
+    {"color":"#2679af","within":0.09,"paint":"#5b8ea8","tones":1},
+    {"color":"#70dcfe","within":0.09,"paint":"#a3cbd8","tones":1},
+    {"color":"#50c0f5","within":0.09,"paint":"#a3cbd8","tones":1},
+    {"color":"#a5e8fa","within":0.09,"paint":"#a3cbd8","tones":1},
+    {"color":"#767c85","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8092a1","within":0.09,"tone":"steel","tones":1},
+    {"color":"#656d77","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4d5a68","within":0.09,"tone":"dark","tones":1}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "w_hammer_prismram",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#9248c7","within":0.09,"tone":"glow","tones":1},
+    {"color":"#793ea7","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a269ce","within":0.09,"tone":"glow","tones":1},
+    {"color":"#6c4a90","within":0.09,"tone":"glow","tones":1},
+    {"color":"#6a5b84","within":0.09,"tone":"steel","tones":1},
+    {"color":"#787888","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5b5965","within":0.09,"tone":"steel","tones":1}
+  ]
+}

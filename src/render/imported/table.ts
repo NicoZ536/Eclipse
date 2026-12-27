@@ -38,13 +38,15 @@ export const IMPORTED: ImportedTable = {
   },
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
   items: {
-    u_long_debt: 'u_long_debt', w_greatsword_briar: 'w_greatsword_briar',
-    w_greatsword_captainsaber: 'w_greatsword_captainsaber', w_greatsword_chainsplitter: 'w_greatsword_chainsplitter',
+    u_anvil_song: 'u_anvil_song', u_death_knell: 'u_death_knell', u_long_debt: 'u_long_debt', u_snow_shovel: 'u_snow_shovel',
+    w_greatsword_briar: 'w_greatsword_briar', w_greatsword_captainsaber: 'w_greatsword_captainsaber', w_greatsword_chainsplitter: 'w_greatsword_chainsplitter',
     w_greatsword_doubletooth: 'w_greatsword_doubletooth', w_greatsword_judge: 'w_greatsword_judge', w_greatsword_kingguard: 'w_greatsword_kingguard',
-    w_greatsword_noonblade: 'w_greatsword_noonblade', w_greatsword_obsidianfang: 'w_greatsword_obsidianfang',
-    w_greatsword_sawback: 'w_greatsword_sawback', w_greatsword_sledgerunner: 'w_greatsword_sledgerunner',
-    w_greatsword_sunglass: 'w_greatsword_sunglass', w_greatsword_tideturner: 'w_greatsword_tideturner',
-    w_greatsword_warscythe: 'w_greatsword_warscythe',
+    w_greatsword_noonblade: 'w_greatsword_noonblade', w_greatsword_obsidianfang: 'w_greatsword_obsidianfang', w_greatsword_sawback: 'w_greatsword_sawback',
+    w_greatsword_sledgerunner: 'w_greatsword_sledgerunner', w_greatsword_sunglass: 'w_greatsword_sunglass', w_greatsword_tideturner: 'w_greatsword_tideturner',
+    w_greatsword_warscythe: 'w_greatsword_warscythe', w_hammer_anchor: 'w_hammer_anchor', w_hammer_antlermaul: 'w_hammer_antlermaul',
+    w_hammer_anvil: 'w_hammer_anvil', w_hammer_conch: 'w_hammer_conch', w_hammer_emberkiln: 'w_hammer_emberkiln', w_hammer_glacierram: 'w_hammer_glacierram',
+    w_hammer_piledriver: 'w_hammer_piledriver', w_hammer_prismram: 'w_hammer_prismram', w_hammer_skullram: 'w_hammer_skullram', w_hammer_tombram: 'w_hammer_tombram',
+    w_hammer_wallbreaker: 'w_hammer_wallbreaker',
   },
   /** Art der Requisite; genauer geht `art/variante`, `gebiet/art` und `gebiet/art/variante` */
   props: { well: 'well' },

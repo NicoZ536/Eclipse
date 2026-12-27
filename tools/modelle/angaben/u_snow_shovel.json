@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "u_snow_shovel",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#e9ebe7","within":0.09,"paint":"#e9e6ee","tones":1},
+    {"color":"#d4d5d2","within":0.09,"paint":"#e9e6ee","tones":1},
+    {"color":"#797579","within":0.09,"tone":"steel","tones":1},
+    {"color":"#aeadad","within":0.09,"tone":"steel","tones":1},
+    {"color":"#2e2e38","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5b565e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4a464e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#c08c68","within":0.09,"paint":"#c08c68","tones":1}
+  ]
+}

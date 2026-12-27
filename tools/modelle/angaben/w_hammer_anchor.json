@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "w_hammer_anchor",
+  "facing": "+x",
+  "piece": [4,4],
+  "rotate": [0,0,180],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "drop": [[[-1,-1.2,-1],[1,-0.12,1]]],
+  "height": 2.05,
+  "offset": [0,-0.32,0],
+  "areas": [
+    {"color":"#515852","within":0.09,"tone":"dark","tones":1},
+    {"color":"#39433f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#636861","within":0.09,"tone":"steel","tones":1}
+  ]
+}

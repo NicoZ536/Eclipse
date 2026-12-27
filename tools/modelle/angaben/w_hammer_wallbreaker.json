@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "w_hammer_wallbreaker",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#656267","within":0.09,"tone":"steel","tones":1},
+    {"color":"#828286","within":0.09,"tone":"steel","tones":1},
+    {"color":"#747275","within":0.09,"tone":"steel","tones":1},
+    {"color":"#ce9a2c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a87727","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dfb147","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c09d55","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bc8724","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f672f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#212023","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4d4b53","within":0.09,"tone":"dark","tones":1},
+    {"color":"#363438","within":0.09,"tone":"dark","tones":1},
+    {"color":"#785830","within":0.09,"paint":"#634a32","tones":1},
+    {"color":"#4e3c32","within":0.09,"paint":"#634a32","tones":1},
+    {"color":"#624b34","within":0.09,"paint":"#634a32","tones":1}
+  ]
+}
