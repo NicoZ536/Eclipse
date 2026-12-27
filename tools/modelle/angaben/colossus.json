@@ -6,12 +6,31 @@
   "without": ["wpn*", "cape*"],
   "stipple": true,
   "shape": {"head": {"scale": 1.25, "tilt": 14}},
+  "triangles": [6800, 2600, 1700],
   "areas": [
+    {"color": "#6b7942", "within": 0.12, "box": [[-0.2, 1.1, 0.1], [0.24, 1.6, 0.6]], "paint": "#ffb04a", "glow": 0.9},
+    {"color": "#d97c0a", "within": 0.06, "box": [[-0.2, 1.1, 0.1], [0.24, 1.6, 0.6]], "paint": "#ffb04a", "glow": 0.9},
+    {"color": "#fbeb0e", "within": 0.06, "box": [[-0.2, 1.1, 0.1], [0.24, 1.6, 0.6]], "paint": "#ffb04a", "glow": 0.9},
+    {"color": "#da7f0e", "within": 0.06, "box": [[-0.2, 1.1, 0.1], [0.24, 1.6, 0.6]], "paint": "#ffb04a", "glow": 0.9},
+    {"color": "#9d8e86", "within": 0.09, "box": [[-0.5, 0.95, -0.5], [0.5, 1.72, 0.5]], "paint": "#8d88a0"},
+    {"color": "#746c75", "within": 0.09, "box": [[-0.5, 0.95, -0.5], [0.5, 1.72, 0.5]], "paint": "#8d88a0"},
+    {"color": "#bbada0", "within": 0.09, "box": [[-0.5, 0.95, -0.5], [0.5, 1.72, 0.5]], "paint": "#8d88a0"},
+    {"color": "#6b5c53", "within": 0.09, "box": [[-0.5, 0.95, -0.5], [0.5, 1.72, 0.5]], "paint": "#8d88a0"},
+    {"color": "#bbada0", "within": 0.04, "paint": "#e6d9bf"},
+    {"color": "#613331", "within": 0.06, "paint": "#6d5560"},
+    {"color": "#4b353d", "within": 0.05, "paint": "#5c5674"},
+    {"color": "#6b5c53", "within": 0.04, "paint": "#b9ae9f"},
+    {"color": "#745b53", "within": 0.04, "paint": "#b9ae9f"},
     {"color": "#f7b50d", "within": 0.12, "paint": "#ffb04a", "glow": 0.9},
     {"color": "#534b68", "within": 0.08, "paint": "#8d88a0"},
     {"color": "#2c2838", "within": 0.07, "paint": "#5c5674"},
     {"color": "#9d8e86", "within": 0.08, "paint": "#e6d9bf"},
     {"color": "#746c75", "within": 0.05, "paint": "#b9ae9f"},
-    {"color": "#6b7942", "within": 0.08, "paint": "#8b9c45"}
+    {"color": "#6b7942", "within": 0.08, "paint": "#8b9c45"},
+    {"color": "#4b353d", "within": 0.03, "paint": "#5c5674"},
+    {"color": "#7d7794", "within": 0.03, "paint": "#8d88a0"},
+    {"color": "#453b3f", "within": 0.03, "paint": "#5c5674"},
+    {"color": "#bca798", "within": 0.03, "paint": "#b9ae9f"},
+    {"color": "#c68e47", "within": 0.03, "paint": "#b9ae9f"}
   ]
 }

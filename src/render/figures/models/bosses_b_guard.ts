@@ -8,6 +8,7 @@ import { PI, eclipseRing, hash, jag, lerp, pelt, phases, pose, relic, swell, tat
 import { heavyClips } from './bosses_b_clips';
 import { GUARD_DEATH, GUARD_MOVES, guardLife } from './bosses_b_guard_moves';
 import { BRASS, DARK, EDGE, EMBER, FIRE, HORN, KEEN, STEEL, VOID, brokenHelm, ruinBlade, wedgeShoulder } from './bosses_b_guard_parts';
+import { grip } from './grip';
 
 /** matte Kanten der unteren Rüstung, damit die Schultern vorn bleiben */
 const DULL = metal('#9aa8c2', '#6f7f9f', { raw: true, noise: 0.25 });
@@ -80,6 +81,7 @@ export function fallenGuardian(detail: number): FigureModel {
   const sheet: Fn = (u, v) => { const x = u * 2 - 1; return [x * lerp(capeS.w0, capeS.w1, v), lerp(capeS.y0, capeS.y1, v), lerp(capeS.z0, capeS.z1, v ** 0.8) + Math.abs(x) ** 2.4 * 0.2 * (1 - v * 0.5)]; }, mark: Paint = { c: '#ecd9a4', raw: true, noise: 0.5, ao: false }, em = (r: number, a: number): [number, number] => [0.5 + Math.sin(a) * r * 1.35, 0.42 + Math.cos(a) * r], hang = chainSkin(rig, cn) as (x: number, y: number, z: number, u: number, v: number) => (string | number)[], cs: Skin = (x, y, z) => { const v = Math.min(1, Math.max(0, (capeS.y0 - y) / (capeS.y0 - capeS.y1))); return hang(x, y, z, Math.min(1, Math.max(0, x / lerp(capeS.w0, capeS.w1, v) / 2 + 0.5)), v); };
   for (const [a, b] of [[-0.4, 1.9], [2.3, 5.2]] as const) s.crack(sheet, [0, 1, 2, 3, 4, 5, 6, 7].map((i) => em(0.12, lerp(a, b, i / 7))), 0.032, mark, { skin: cs, side: 1, lift: 0.05 });
   for (let i = 0; i < 9; i++) if (i !== 6) s.crack(sheet, [em(0.15, i * 0.7), em(0.175, i * 0.7), em(i % 2 ? 0.2 : 0.235, i * 0.7 + 0.06)], 0.036, mark, { skin: cs, side: 1, lift: 0.05 });
+  grip(s, 'R', '#444c68', { size: 2.2, wrist: 0.108 });
   let tip = 0; s.weapon('R', (k) => { tip = ruinBlade(s, k); });
 
   // ---- ab Phase 2: Panzersplitter schweben um die Schultern

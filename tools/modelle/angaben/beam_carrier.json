@@ -6,6 +6,7 @@
   "without": ["wpn*", "cape*", "rock*"],
   "shape": {"head": {"scale": 1.05, "tilt": 14}},
   "specks": 40,
+  "triangles": [6800, 2600, 1700],
   "areas": [
     {"color": "#f79966", "within": 0.06, "paint": "#dcc6ae"},
     {"color": "#f59665", "within": 0.06, "paint": "#dcc6ae"},
@@ -26,6 +27,8 @@
     {"color": "#4c2409", "within": 0.05, "paint": "#64503e"},
     {"color": "#632e0b", "within": 0.05, "paint": "#64503e"},
     {"color": "#452309", "within": 0.05, "paint": "#64503e"},
-    {"color": "#623e21", "within": 0.05, "paint": "#64503e"}
+    {"color": "#623e21", "within": 0.05, "paint": "#64503e"},
+    {"color": "#b37f3b", "within": 0.03, "paint": "#c4aa92"},
+    {"color": "#dcbb85", "within": 0.03, "paint": "#dcc6ae"}
   ]
 }
