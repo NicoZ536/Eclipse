@@ -9,6 +9,7 @@ import { arm, fist, leg, neck, torso } from '../parts/body';
 import { PI, VOID, lerp } from './enemies_a_util';
 import { MORNING as M, ease, mask } from './morning_kit';
 import { box, lathe, trunk, wrap } from './npcs_parts';
+import { grip as fists } from './grip';
 
 const N = 6, RING: ReadonlySet<string> = new Set(['channel', 'castUp', 'cast', 'summon', 'shout', 'roar']);
 const grip = { R: [-0.34, -0.4, 0.68] as V3, dR: [0, 0.6, 0.8] as V3, L: [0.34, -0.4, 0.68] as V3, dL: [0, 0.6, 0.8] as V3 };
@@ -35,7 +36,7 @@ interface Bells { a: Float32Array; v: Float32Array; px: number; py: number }
 
 export function bellFootman(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.33, legL: 0.32, ankle: 0.07, foot: 0.13, hipW: 0.08, spine: 0.12, chest: 0.16, shW: 0.165, shH: 0.17, neckH: 0.2, neck: 0.06, armU: 0.25, armL: 0.24, head: 0.26 })); rig.pos[4 * 3 + 2] = 0.03;
-  const H = rig.body.hipH, sh = rig.at('armL')[1], c = rig.at('head'), h = rig.body.head, BY = sh - 0.12, BZ = 0.34, brett = rig.bone('x_brett', 'chest', [0, BY, BZ]);
+  const H = rig.body.hipH, sh = rig.at('armL')[1], c = rig.at('head'), h = rig.body.head, BY = sh - 0.12, BZ = 0.48, brett = rig.bone('x_brett', 'chest', [0, BY, BZ]);
   const hang = (i: number): V3 => [(i - (N - 1) / 2) * 0.172, BY + 0.215 + 0.02 * ((i * 7) % 3), BZ + 0.13], bells = Array.from({ length: N }, (_, i) => rig.bone('x_glocke' + i, 'x_brett', hang(i)));
   const s = new Sculpt(rig, detail), form = { chest: 1, waist: 1.02, hip: 1.05, depth: 0.95 }, core = trunk(s, form), T = ['hips', 'spine', 'chest'];
   // ---- Leib: kurzer Rock, Kniehose, weiße Strümpfe
@@ -53,6 +54,7 @@ export function bellFootman(detail: number): FigureModel {
   s.horn([[0, c[1] + h * 0.34, c[2] - h * 0.58], [0, c[1] + h * 0.02, c[2] - h * 0.68], [0.02, c[1] - h * 0.3, c[2] - h * 0.62]], 0.04, M.linen, { skin: 'head', seg: 6, steps: 4, taper: 2.4 });
 
   // ---- Klingelbrett: Bohle mit Messingrand, sechs Schildchen, Federn, Glocken
+  for (const side of ['R', 'L'] as const) fists(s, side, '#faf2e2', { size: 1.15, wrist: 0.052 }); // die Finger stachen sonst durch das Schellenbrett
   const bk = 'x_brett', so = { skin: bk, noOcc: true } as const; s.keep(() => { box(s, [0, BY, BZ], [0.52, 0.105, 0.022], M.wood, bk, { hatch: PI / 2 }); for (const g of [1, -1]) { box(s, [0, BY + g * 0.105, BZ + 0.004], [0.54, 0.018, 0.032], M.woodL, bk, { hatch: PI / 2 }); box(s, [g * 0.53, BY, BZ + 0.004], [0.018, 0.12, 0.032], M.woodL, bk); s.tube([[g * 0.4, BY + 0.05, BZ - 0.02], [g * 0.4, BY + 0.04, BZ - 0.075], [g * 0.4, BY - 0.04, BZ - 0.075], [g * 0.4, BY - 0.05, BZ - 0.02]], 0.016, M.hide, { ...so, seg: 5, steps: 4 }); } });
   s.keep(() => { bells.forEach((_, i) => {
     const q = hang(i), r = 0.064 - 0.004 * Math.abs(i - 2.5), k = 'x_glocke' + i; box(s, [q[0], BY - 0.03, BZ + 0.026], [0.05, 0.03, 0.006], M.linen, bk, { hatch: 0 }); box(s, [q[0], BY - 0.03, BZ + 0.034], [0.032, 0.005, 0.003], M.wick, bk, { line: false });

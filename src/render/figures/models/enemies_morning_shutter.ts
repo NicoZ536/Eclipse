@@ -10,6 +10,7 @@ import { belt, skirt, skirtChains } from '../parts/gear';
 import { PI, VOID, lerp, type Surf } from './enemies_a_util';
 import { MORNING as M, mask, slow } from './morning_kit';
 import { armBand, box, hoop, trouser, trunk, wrap } from './npcs_parts';
+import { grip } from './grip';
 
 const hold = { L: [-0.1, -0.36, 0.7] as V3, dL: [0.05, 0.03, 1] as V3 };
 const CLIPS: ClipSet = {
@@ -56,7 +57,7 @@ export function shutterGuard(detail: number): FigureModel {
 
   // ---- Fensterladen: zwei Lamellenfelder, darüber das Brett mit dem Herz; links stehen die Angeln über
   s.held('L', (k) => {
-    const W2 = 0.43, y1 = 0.5, y0 = -0.92, so = { skin: k, noOcc: true } as const, z = 0.09, plank = (x: number, y: number, w: number, hh: number, p = M.sage, zz = z, t = 0.024, rot?: V3) => box(s, [x, y, zz], [w, hh, t], p, k, { hatch: w > hh ? PI / 2 : 0, ...(rot ? { rot } : {}) });
+    const W2 = 0.43, y1 = 0.5, y0 = -0.92, so = { skin: k, noOcc: true } as const, z = 0.15, plank = (x: number, y: number, w: number, hh: number, p = M.sage, zz = z, t = 0.024, rot?: V3) => box(s, [x, y, zz], [w, hh, t], p, k, { hatch: w > hh ? PI / 2 : 0, ...(rot ? { rot } : {}) });
     for (const g of [1, -1]) plank(g * (W2 - 0.045), (y0 + y1) / 2, 0.05, (y1 - y0) / 2, M.sageL, z, 0.032); for (const [y, e] of [[y1 - 0.045, 0.05], [0.09, 0.04], [-0.42, 0.045], [y0 + 0.055, 0.06]] as const) plank(0, y, W2 - 0.09, e, M.sageL, z, 0.03);
     plank(0, 0.27, W2 - 0.09, 0.15, M.sage, z - 0.006, 0.016);
     for (const [a, b, n] of [[0.04, -0.37, 5], [-0.47, -0.84, 4]] as const) for (let i = 0; i < n; i++) plank(0, lerp(a, b, (i + 0.5) / n), W2 - 0.095, 0.043, i % 2 ? M.sage : M.sageL, z, 0.012, [0.5, 0, i === 3 && a < 0 ? 0.09 : 0]);
@@ -67,6 +68,7 @@ export function shutterGuard(detail: number): FigureModel {
     s.tube([[-0.36, -0.1, z + 0.04], [-0.4, -0.06, z + 0.09], [-0.36, 0.02, z + 0.1], [-0.31, 0.02, z + 0.05]], 0.014, M.ironL, { ...so, seg: 5, steps: 5 }); s.tube([[-0.16, -0.02, z - 0.02], [-0.05, 0, -0.02], [0.05, 0, -0.02], [0.16, -0.02, z - 0.02]], 0.022, M.hide, { ...so, seg: 5, steps: 5 }); plank(0, -0.2, 0.055, 0.66, M.woodD, z - 0.045, 0.018, [0, 0, 0.5]);
   });
   // ---- Riegelstange mit Haken
+  for (const side of ['R', 'L'] as const) grip(s, side, '#a79bab', { size: 1.35, wrist: 0.046, bare: true });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.36, 0], [0.005, 0.2, 0], [0, 0.78, 0]], 0.021, M.iron, { ...o, seg: 6, steps: 3, hatch: 0 }); s.tube([[0, 0.74, 0], [0, 0.86, 0], [0.07, 0.92, 0], [0.14, 0.86, 0], [0.13, 0.76, 0]], (t) => 0.026 * (1 - 0.45 * t), M.ironL, { ...o, seg: 6, steps: 7 }); s.ball([0, -0.38, 0], 0.036, M.ironL, { ...o, seg: 6, rows: 4 }); s.tube([[0, -0.1, 0], [0, 0.1, 0]], 0.029, M.hide, { ...o, seg: 6, steps: 1 }); });
 
   // Im Licht sinkt der Laden: Er hängt seitlich am langen Arm, das Gesicht ist abgewandt
