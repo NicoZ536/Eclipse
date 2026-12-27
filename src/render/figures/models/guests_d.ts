@@ -52,7 +52,7 @@ const ragna: Builder = (_l, detail) => {
 const bruna: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.178, hipW: 0.116, spine: 0.115, chest: 0.15, neckH: 0.185, neck: 0.04, head: 0.236, armU: 0.255, armL: 0.24, legU: 0.33, legL: 0.32 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head;
   const robe = { y0: h + 0.06, y1: 0.06, r0: [0.17, 0.155] as [number, number], r1: [0.29, 0.29] as [number, number], n: 7, segs: 3 }, rc = skirtChains(rig, robe), apron = { name: 'apron', y0: h + 0.08, y1: 0.14, r0: [0.205, 0.2] as [number, number], r1: [0.35, 0.36] as [number, number], n: 4, segs: 3, az: [-1.3, 1.3] as [number, number] }, ac = skirtChains(rig, apron);
-  const boy = kidBones(rig, body({ shW: 0.094, hipW: 0.054, spine: 0.07, chest: 0.09, neckH: 0.125, neck: 0.03, shH: 0.105, head: 0.19, armU: 0.14, armL: 0.13, legU: 0.17, legL: 0.165, ankle: 0.05, foot: 0.09 }), [0.47, 0, 0.12]);
+  const boy = kidBones(rig, body({ shW: 0.094, hipW: 0.054, spine: 0.07, chest: 0.09, neckH: 0.125, neck: 0.03, shH: 0.105, head: 0.19, armU: 0.14, armL: 0.13, legU: 0.17, legL: 0.165, ankle: 0.05, foot: 0.09 }), [0.54, 0, 0.12]);
   const s = new Sculpt(rig, detail), form = { chest: 1.02, waist: 1.35, hip: 1.15, bust: 0.9, depth: 1.12 }, core = trunk(s, form);
   const face: FaceOpt = { tone: '#b98e72', deep: '#785846', warm: '#b27c62', iris: '#4c5a3c', jaw: 1.0, cheek: 1.8, age: 1, browRidge: 0.8, nose: [1.15, 1.35, 0.3], brow: cloth('#8d877e'), browW: 1.1, browTilt: -0.35, lids: 0.35, smile: 0.9, lips: '#9c6a58', lit: 1.38, stubble: 0 };
   const umber = cloth('#7a5f4c', '#574236', { noise: 0.3 }), smoke = cloth('#b8ae9c', '#8b8173', { noise: 0.4 }), plumbago = cloth('#5b5a62', '#434249', { noise: 0.25 }), grey = cloth('#c4beb2', '#96908a', { noise: 0.3 }), lth = leather('#5a4738', '#3e3129'), wick = wood('#b08b57', '#7d5f3b'), wickD = wood('#8d6c44', '#654b30'), coal = stone('#4a4753', '#34313c', { raw: true, noise: 0.35 }), moss = cloth('#7f8a55', '#5d673d', { noise: 0.25 }), ochre = cloth('#c49a4c', '#94713a', { noise: 0.25 });
@@ -71,7 +71,8 @@ const bruna: Builder = (_l, detail) => {
       s.ball([0, Hb - 0.02, 0], [0.225, 0.1, 0.19], coal, { skin: 'chest', seg: 10, rows: 5, line: false }); for (let i = 0; i < 13; i++) { const a = i * 2.4, r = 0.19 * Math.sqrt((i + 0.4) / 13), z = 0.053 + 0.025 * Math.abs(Math.sin(i * 3.1)), y = Hb + 0.085 * (1 - (r / 0.2) ** 2) + 0.012; s.at([Math.sin(a) * r, y, Math.cos(a) * r * 0.85], [i * 1.7, i * 2.3, i * 0.9], 1, () => s.loft([{ p: [0, -z, 0], r: z * 0.5 }, { p: [0, -z * 0.5, 0], r: [z * 0.95, z * 0.8] }, { p: [0, z * 0.5, 0], r: [z * 0.8, z * 0.95] }, { p: [0, z * 0.9, 0], r: z * 0.45 }], coal, { skin: 'chest', seg: 5, crease: 12, caps: true, noOcc: true })); }
       thaw(s, [0.35, 0.7, 1.05, 1.3].map((a) => [Math.sin(-a - 1.2) * 0.25, Hb - 0.012, Math.cos(-a - 1.2) * 0.212]), 0.09, 0.015, 'chest');
     });
-    for (const g of [1, -1]) s.tube([core(g * 1.9, 0.98, 0.04), core(g * 0.7, 1.08, 0.065), core(g * 0.62, 0.75, 0.055), core(g * 1.1, 0.35, 0.05), core(g * 2.2, 0.2, 0.05)], 0.02, lth, { skin: ['chest', 'spine'], seg: 5, steps: 10, flat: 2 });
+    // Tragriemen: vom Korb über die Schulter und unter dem Arm zurück, dicht an der Jacke des Modells
+    for (const g of [1, -1]) s.tube(([[0.11, 1.0, -0.15], [0.115, 1.12, -0.12], [0.12, 1.185, -0.045], [0.125, 1.13, 0.06], [0.13, 1.03, 0.095], [0.135, 0.93, 0.1], [0.155, 0.84, 0.09], [0.195, 0.77, 0.01], [0.15, 0.76, -0.15]] as const).map(([x, y, z]): V3 => [x * g, y, z]), 0.02, lth, { skin: ['chest', 'spine'], seg: 5, steps: 20, flat: 2 });
   });
   // Kopf: Knoten im Nacken, Strähnen, Stirnband, Rußnase
   s.keep(() => {
