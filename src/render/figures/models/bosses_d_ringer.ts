@@ -67,7 +67,7 @@ export function fogRinger(detail: number): FigureModel {
   for (let i = 0; i < 9; i++) { const u = 0.05 + i * 0.112, top = 0.5 + 0.16 * noise3(i * 1.7, 2, 5), w = 0.026 + 0.014 * noise3(i, 7, 1); s.patch(mt.fn, [u, 0.78], [[u - w, 0.86], [u - w * 0.7, 0.72], [u - w * 0.45, lerp(top, 0.7, 0.4)], [u + w * 0.1, top], [u + w * 0.4, lerp(top, 0.7, 0.5)], [u + w, 0.76], [u + w * 0.9, 0.86]], SALT, { skin: sk, from: [0, H, 0], lift: 0.013 }); }
   for (const [u, v, k] of [[0.1, 0.8, 0.1], [0.3, 0.82, 0.14], [0.63, 0.8, 0.15], [0.86, 0.8, 0.11]] as const) { const p = mt.fn(u, v), l = Math.hypot(p[0], p[2]); salt(s, p, [p[0] / l, 0.35, p[2] / l], k, (() => { const w = sk(0, 0, 0, u, v); return () => w; })(), 3, u * 20); }
   s.keep(() => {
-    for (const [x, z, k, y] of [[0.24, 0.03, 0.15, 0.07], [0.17, -0.1, 0.12, 0.08], [-0.23, -0.02, 0.1, 0.06]] as const) salt(s, [x, sh + y, z], [x * 1.6, 0.9, z], k, 'chest', 4, x * 30);
+    for (const [x, z, k, y] of [[0.19, 0.03, 0.15, 0.035], [0.14, -0.08, 0.12, 0.05], [-0.23, -0.02, 0.1, 0.06]] as const) salt(s, [x, sh + y, z], [x * 1.6, 0.9, z], k, 'chest', 4, x * 30);
   });
   { const n = rig.at('neck'); s.cloth((u, v) => { const a = lerp(0.55, 2 * PI - 0.55, u), b = 0.5 - 0.5 * Math.cos(a), r = lerp(0.105, 0.185, v ** 0.8); return [Math.sin(a) * r * 1.1, n[1] - 0.03 + v * (0.06 + 0.11 * b), 0.02 + Math.cos(a) * r - 0.05 * b * v + 0.012 * Math.sin(a * 9) * v]; }, CLOAK, { skin: ['chest', 'neck'], nu: 18, nv: 3, from: [0, n[1], 0.02], thick: 0.018, hem: SALT, hemW: 0.2, crease: 60, wear: 0.08 }); rope(s, [[-0.17, n[1] - 0.03, 0.11], [-0.05, n[1] - 0.1, 0.17], [0.07, n[1] - 0.1, 0.165], [0.16, n[1] - 0.04, 0.12]], 0.016, 'chest', ROPE, 9); }
 

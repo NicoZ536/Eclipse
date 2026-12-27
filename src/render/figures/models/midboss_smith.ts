@@ -83,6 +83,7 @@ export function chainSmith(detail: number): FigureModel {
   const extra = (c: ExtraCtx) => {
     restHead(c, HEAD, 0);
     const S = c.S, up = c.phase > 1 ? (c.act === 'turn' ? clamp01((c.at - 0.6) * 2.4) : 1) : c.act === 'cs_mend' ? 0.5 : 0, dead = c.clip === 'death' ? clamp01(1 - c.u * 1.8) : 1, h = lerp(heats.get(S) ?? 0, up * dead, 1 - Math.exp(-6 * c.dt)); heats.set(S, h);
+    S.follow(heat); // Am Boden wird der Hammer angehoben, die Glut muss mit
     S.s[heat] = h < 0.03 ? 0.001 : (0.9 + 0.13 * h) * (1 + 0.015 * swell(c.t, 11)); if (h < 0.03) S.p[heat]!.copy(S.p[rig.id('handR')]!); pose(S, brand, 0, 0.01 * swell(c.t, 5), 0, 0, 0, 0, (0.95 + 0.07 * swell(c.t, 7) + 0.12 * h) * (0.3 + 0.7 * dead));
   };
   const life = (c: ExtraCtx) => { if (c.clip) { if (c.clip !== 'death' && c.clip !== 'stagger') c.P[C.chest]! += 0.03 * Math.sin(c.t * 2.4); return; } const P = c.P, g = gesture(c, 5, 1.8), b = Math.sin(c.t * 1.9); P[C.chest]! -= 0.05 * b; P[C.R + 1]! += 0.03 * b; P[C.L + 1]! += 0.03 * b; P[C.hip]! += 0.03 * Math.sin(c.t * 0.9); if (g.n % 2) { P[C.R]! += 0.2 * g.k; P[C.R + 1]! += 0.3 * g.k; P[C.head]! += 0.3 * g.k; P[C.head + 1]! -= 0.3 * g.k; } else P[C.head + 2]! += 0.36 * Math.sin(g.u * PI * 2) * g.k; };

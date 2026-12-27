@@ -70,9 +70,19 @@ export function shieldLord(detail: number): FigureModel {
   s.held('L', () => gate(s, 'x_tor', ['x_brett0', 'x_brett1'])); s.held('R', () => { const j = jag(4, 0.12, 3), q = jag(11, 0.14, 3); s.plate((u, v) => [(u - 0.5) * 0.2, lerp(0.42 - j(u), -0.42 + q(u), v), 0.03], OAK, { skin: 'x_wurfbrett', side: -1, nu: 2, nv: 3, trim: 0.06, thick: 0.05, inner: true, hatch: 0, crease: 25, noOcc: true }); for (const y of [0.18, -0.2]) s.ball([0, y, 0.09], [0.03, 0.03, 0.03], STEEL, { skin: 'x_wurfbrett', seg: 5, rows: 3, noOcc: true }); });
 
   const z = new THREE.Vector3(), up = new THREE.Vector3(), low = new THREE.Vector3(), chest = new THREE.Vector3();
+  // Knie und Fußspitzen bleiben hinter dem Tor: Reichen sie hindurch, rückt es bis zu 34 cm vor, erst danach schwingt seine Unterkante nach vorn
+  const legs = (['shinL', 'shinR', 'toeL', 'toeR'] as const).map((n) => [rig.id(n), n[0] === 's' ? 0.2 : 0.16] as const), to = new THREE.Vector3(), down = new THREE.Vector3();
+  const clearLegs = (S: ExtraCtx['S'], out: THREE.Vector3) => {
+    const upright = 1 - ramp(-out.y, 0.3, 0.6); if (upright <= 0) return 0; down.set(0, -1, 0).addScaledVector(out, out.y).normalize(); let shift = 0, tilt = 0;
+    for (const pass of [0, 1]) for (const [b, room] of legs) {
+      to.copy(S.p[b]!).sub(S.p[B.wpnL]!); const below = to.dot(down), over = to.dot(out) + room - 0.1 - shift, near = ramp(below, 0, 0.3); if (over <= 0) continue;
+      if (pass) tilt = Math.max(tilt, Math.atan2(over, Math.max(below, 0.35)) * near); else shift = Math.max(shift, Math.min(0.34, over + shift) * near);
+    }
+    tilt = Math.min(tilt, 0.4) * upright; out.multiplyScalar(Math.cos(tilt)).addScaledVector(down, -Math.sin(tilt)).normalize(); return shift * upright;
+  };
   const extra = (c: ExtraCtx) => {
     const S = c.S, q = S.q[tor]!, p = S.p[tor]!, t = c.act === 'phase' ? c.at : c.pt; // Das Tor weist mit der Außenseite in Waffenrichtung; seine Oberkante zeigt nach oben, umgelegt nach vorn
-    z.set(0, 0, 1).applyQuaternion(S.q[B.wpnL]!).normalize(); chest.set(0, 0, 1).applyQuaternion(S.q[B.chest]!); up.set(0, 1, 0.62); aimQ(z, up, q); p.copy(S.p[B.wpnL]!).addScaledVector(z, 0.1); const flat = ramp(-z.y, 0.45, 0.95); p.z += 0.5 * flat; // umgelegt reicht es vor seine Füße
+    z.set(0, 0, 1).applyQuaternion(S.q[B.wpnL]!).normalize(); chest.set(0, 0, 1).applyQuaternion(S.q[B.chest]!); up.set(0, 1, 0.62); const ahead = 0.1 + clearLegs(S, z); aimQ(z, up, q); p.copy(S.p[B.wpnL]!).addScaledVector(z, ahead); const flat = ramp(-z.y, 0.45, 0.95); p.z += 0.5 * flat; // umgelegt reicht es vor seine Füße
     // Es steht auf dem Boden oder schleift darüber, nie darin
     let y = 9; for (const [x, d] of [[-GW, LOW], [GW, LOW], [-GW, HIGH - 0.3], [GW, HIGH - 0.4], [0, HIGH]] as const) { low.set(x, d, 0.05).applyQuaternion(q); y = Math.min(y, p.y + low.y); } if (y < 0.03) p.y += 0.03 - y; else p.y -= (y - 0.03) * flat;
     for (const [i, d, at] of [[0, [1.1, 1.3, 0.9], 0.95], [1, [-1.2, 0.8, 1.1], 1.1]] as const) { const b = bits[i]!; S.follow(b); shed(S, b, B.wpnL, c.phase, t, at, d as unknown as V3, 4); } shed(S, plate, B.chest, c.phase, t, 1.25, [1.4, 1.1, -0.3], 5);
