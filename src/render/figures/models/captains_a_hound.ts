@@ -7,7 +7,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, armFrame, boot, cloth, fist, foreFrame, lock } from '../parts/body';
 import { limbPaint, shapeOf, visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pelt, type Fn } from './bosses_b_parts';
 import { faceLine, trouser } from './npcs_parts';
@@ -107,7 +106,6 @@ export function houndmaster(detail: number): FigureModel {
   // Ruhe: Schultern zucken, er lauscht wie ein Hund; ruckt an den Leinen oder hält die Pfeife an die Lippen
   const life = (c: ExtraCtx) => { if (c.clip) return; const p = c.P, t = c.t, w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.9); p[C.chest]! -= 0.03 * b; p[C.R + 1]! += 0.014 * b; p[C.L + 1]! += 0.02 * b; p[C.spine]! += 0.08 * w; const g = gesture(c, 4.6, 1.9), k = g.k; if (!k) return;
     if (g.n % 2) { const a = Math.sin(g.u * 26) * (1 - g.u); p[C.L + 1]! += (0.2 + 0.1 * a) * k; p[C.L + 2]! += (0.12 - 0.12 * a) * k; p[C.head + 2]! += 0.28 * k; p[C.head + 1]! += 0.4 * k; p[C.chest + 1]! += 0.12 * k; } else { p[C.head]! -= 0.24 * k; p[C.head + 1]! += 0.6 * Math.sin(g.u * PI * 2) * k; p[C.head + 2]! += 0.12 * Math.sin(g.u * 19) * k; p[C.hip + 1]! -= 0.05 * k; } };
-  gripHand(s, 'R', { c: '#e2c2a8', stipple: true, noise: 0.05 }, 1.27); gripHand(s, 'L', { c: '#e2c2a8', stipple: true, noise: 0.05 }, 1.27); // Töne der Modelldatei
   return {
     key: 'cap_houndmaster', geometry: s.finish(), rig, style: 'sword', height: 2.25, size: 1.08, bound: 3.4, tip: [0, 0, HILT + GAP * (LASH - 1)], extra, life, clips: HOUND_CLIPS, moves: HOUND_MOVES, dissolve: '#ffd58a', wind: 1, opts: { reach: HILT, wide: 0.05, toeOut: 0.2 },
     stance: { hip: [0, -0.13, 0], hipR: [0.1, -0.26, 0], spine: [0.2, 0.06, 0], chest: [0.12, 0.1, 0], head: [-0.3, 0.1, 0], R: [-0.46, -0.5, 0.36], dR: [-0.16, -0.12, 0.98], L: [0.34, -0.38, 0.56], dL: [0.1, 0.15, 1], fR: [-0.05, 0, -0.24], fL: [0.05, 0, 0.22] },

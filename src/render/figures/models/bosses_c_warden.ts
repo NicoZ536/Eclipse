@@ -8,7 +8,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { armFrame, boot, cloth, fist, foreFrame, glow, leather, metal } from '../parts/body';
 import { visage, type FaceOpt, shapeOf } from '../parts/face';
 import { chainSkin, pauldron, sash, skirtChains } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, hash, lerp, pelt, phases, pose, tuck, type Fn } from './bosses_b_parts';
 import { beard, lantern, sleeve, trouser } from './npcs_parts';
@@ -146,7 +145,6 @@ export function snowWarden(detail: number): FigureModel {
       P[C.hip + 1]! -= 0.05 * q; P[C.hip + 2]! += 0.07 * q; P[C.spine]! += 0.14 * q; P[C.head]! -= 0.3 * q; P[C.head + 1]! += (0.75 + 0.12 * Math.sin(g.u * 9)) * q; P[C.chest + 1]! += 0.16 * q; P[C.hipR + 2]! += 0.05 * q; P[C.R + 1]! -= 0.04 * q; }
     else { P[C.two]! *= 1 - q; P[C.L]! += -0.3 * q; P[C.L + 1]! += (0.42 + 0.05 * Math.sin(g.u * 20)) * q; P[C.L + 2]! -= 0.1 * q; P[C.head]! += 0.16 * q; P[C.head + 2]! += 0.14 * q; P[C.chest]! += 0.05 * q; } // streicht sich Reif aus dem Bart
   };
-  gripHand(s, 'R', { c: '#74543e', noise: 0.05 }, 1.7); gripHand(s, 'L', { c: '#74543e', noise: 0.05 }, 1.7); // Töne der Modelldatei
   return {
     key: 'snow_warden', geometry: s.finish(), rig, style: 'maul', height: 2.25, size: 1.04, bound: 3, tip: [0, 0, TIP], extra, life, clips: WARDEN_CLIPS, moves: WARDEN_MOVES, dissolve: '#cfe6f4', wind: 1.1, opts: { grip2: -0.3, wide: 0.1, toeOut: 0.3 },
     stance: { hip: [0, -0.07, 0], hipR: [0.02, -0.08, 0.02], spine: [0.08, 0.02, 0], chest: [0.08, 0.03, 0.03], head: [-0.08, 0.04, -0.04], R: [-0.28, -0.5, 0.6], dR: [0.04, -0.86, 0.5], L: [0.2, -0.3, 0.6], dL: [0, 0, 1], two: 1, fR: [-0.05, 0, -0.1], fL: [0.05, 0, 0.14] },

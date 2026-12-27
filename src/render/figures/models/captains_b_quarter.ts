@@ -10,7 +10,6 @@ import { armFrame, boot, cloth, fist, leather, metal } from '../parts/body';
 import { limbPaint, shapeOf, visage, type FaceOpt } from '../parts/face';
 import { sunMark } from '../parts/gear';
 import { tufts } from '../parts/pelt';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pelt, tuck, type Fn } from './bosses_b_parts';
 import { beard, sleeve, trouser } from './npcs_parts';
@@ -123,7 +122,6 @@ export function capQuarter(detail: number): FigureModel {
     else if (g.n % 3 === 1) { P[C.L]! -= 0.3 * q1; P[C.L + 1]! += 0.5 * q1; P[C.L + 2]! -= 0.02 * q1; P[C.dL]! -= 0.5 * q1; P[C.dL + 1]! += 0.4 * q1; P[C.dL + 2]! -= 1.1 * q1; P[C.head]! += 0.16 * q1 + 0.1 * Math.sin(g.u * 26) * q1; } // kostet aus der Kelle
     else { P[C.chest]! += 0.14 * q1; P[C.head]! += 0.3 * q1; P[C.L]! -= 0.2 * q1; P[C.L + 1]! += 0.05 * q1; P[C.hip + 1]! += 0.02 * Math.sin(g.u * 24) * q1; P[C.chest + 2]! += 0.1 * Math.sin(g.u * 12) * q1; } // schüttelt sich die Pelze zurecht
   };
-  gripHand(s, 'R', { c: '#e0bc9c', stipple: true, noise: 0.05 }, 1.4); gripHand(s, 'L', { c: '#e0bc9c', stipple: true, noise: 0.05 }, 1.4); // Töne der Modelldatei
   return {
     key: 'cap_quarter', geometry: s.finish(), rig, style: 'maul', height: 1.95, size: 1.06, bound: 3, tip: [0, 0, TIP], extra, life, sense: layersOf, clips: QUARTER_CLIPS, moves: QUARTER_MOVES, dissolve: '#cfe3f2', wind: 0.5, opts: { grip2: -0.3, wide: 0.12, toeOut: 0.36 },
     stance: { hip: [0, -0.06, 0], hipR: [0.0, 0.08, 0.02], spine: [0.02, 0, 0], chest: [0.02, -0.04, -0.02], head: [-0.06, 0, 0.03], R: [-0.6, -0.5, 0.5], dR: [-0.2, -0.1, 0.96], L: [0.62, -0.46, 0.5], dL: [0.1, 0.75, 0.62], two: 0, fR: [-0.08, 0, -0.04], fL: [0.08, 0, 0.1] },

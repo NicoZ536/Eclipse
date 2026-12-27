@@ -7,7 +7,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, foreFrame, hairCap, leather, lock, metal } from '../parts/body';
 import { limbPaint, visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pose, tuck, type Fn } from './bosses_b_parts';
 import { sleeve, trouser } from './npcs_parts';
@@ -101,7 +100,6 @@ export function capTwins(detail: number): FigureModel {
     else if (g.n % 3 === 1) { const a = g.u * PI * 4; P[C.dR]! += 0.5 * Math.sin(a) * q; P[C.dR + 1]! += 0.5 * Math.cos(a) * q; P[C.R + 1]! += 0.14 * q; } // malt mit der Degenspitze zwei Kreise
     else { P[C.L]! -= 0.02 * q; P[C.L + 1]! += 0.86 * q; P[C.L + 2]! -= 0.1 * q; P[C.head]! += 0.24 * q; P[C.spine]! += 0.12 * q; P[C.chest]! += 0.08 * q; } // tippt an den Hut
   };
-  gripHand(s, 'R', { c: '#5d5b94', noise: 0.05 }, 1.21); gripHand(s, 'L', { c: '#aab2c8', noise: 0.05 }, 1.21); // Töne der Modelldatei
   return {
     key: 'cap_twins', geometry: s.finish(), rig, style: 'sword', height: 2.2, size: 1.04, bound: 3, tip: [0, 0, TIP], extra, life, clips: TWINS_CLIPS, moves: TWINS_MOVES, dissolve: '#cfe0f2', wind: 1.1, opts: { grip2: -0.2, wide: 0.02, toeOut: 0.3 },
     stance: { hip: [0, -0.05, -0.02], hipR: [0.0, 0.26, 0], spine: [-0.02, 0.08, 0.02], chest: [-0.05, 0.05, 0.02], head: [0.04, -0.28, -0.05], R: [0.02, -0.4, 0.66], dR: [-0.26, 0.24, 0.92], L: [0.6, -0.34, 0.0], dL: [0.1, 0.35, 0.93], two: 0, fR: [0.0, 0, 0.2, 0, 0.35], fL: [0.0, 0, -0.16, 0, 0.85] },

@@ -6,7 +6,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, foreFrame, glow, metal } from '../parts/body';
 import { visage, type FaceOpt } from '../parts/face';
 import { gauntlet, greave, pauldron, sash, skirtChains, tassets, vambrace } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, hash, lerp, phases, pose, restHead, tuck, type Fn } from './bosses_b_parts';
 import { surface } from './enemies_a_util';
@@ -106,7 +105,6 @@ export function belfryWarden(detail: number): FigureModel {
     const g = gesture(c, 6, 2.4), q = g.k; if (g.n % 2) { P[C.L]! += -0.04 * q; P[C.L + 1]! += (0.86 + 0.03 * Math.sin(g.u * 44)) * q; P[C.L + 2]! += 0.12 * q; P[C.head + 2]! += 0.24 * q; P[C.head]! += 0.08 * q; P[C.head + 1]! += 0.2 * q; }
     else { P[C.L]! += 0.1 * q; P[C.L + 1]! += 1.05 * q; P[C.L + 2]! -= 0.3 * q; P[C.head + 1]! += 0.8 * q; P[C.chest + 1]! += (0.24 + 0.05 * Math.sin(g.u * 38)) * q; }
   };
-  gripHand(s, 'R', { c: '#7a5c46', noise: 0.05 }, 1.6); // Töne der Modelldatei
   return {
     key: 'belfry_warden', geometry: s.finish(), rig, style: 'maul', height: 2.35, size: 1.04, bound: 3.2, tip: [0, 0, CLAPPER_TIP - 0.1], extra, life, clips: BELFRY_CLIPS, moves: BELFRY_MOVES, dissolve: '#ffe0a0', wind: 0.9, opts: { grip2: 0.32, wide: 0.12, toeOut: 0.3 },
     stance: { hip: [0, -0.07, 0], hipR: [0.02, -0.06, 0], spine: [0.05, 0.02, 0], chest: [0.05, 0.03, 0.02], head: [-0.04, 0.03, 0], R: [-0.44, -0.62, 0.46], dR: [-0.3, -0.78, 0.6], L: [0.42, -0.74, 0.26], dL: [-0.1, 0.55, 0.83], two: 0, fR: [-0.05, 0, -0.08], fL: [0.05, 0, 0.12] },

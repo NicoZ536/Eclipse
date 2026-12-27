@@ -11,7 +11,6 @@ import { boot, cloth, fist, glow, lock, metal, torso } from '../parts/body';
 import { dye, fleshOf, hairOf, hairShell, live, person, tress, type Person } from '../parts/character';
 import { faceBones } from '../parts/fineface';
 import { skirtChains } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, phases, restHead, type Fn } from './bosses_b_parts';
 import { surface } from './enemies_a_util';
@@ -100,9 +99,8 @@ export function fogRinger(detail: number): FigureModel {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.7); P[C.chest]! += -0.03 * b; P[C.R + 1]! += 0.012 * b + 0.08 * w; P[C.head]! += 0.03 * Math.sin(t * 1.7 - 0.9); P[C.head + 1]! += 0.1 * Math.sin(t * 0.5) * (1 - w); P[C.hip]! -= 0.02 * Math.sin(t * 0.8) * (1 - w); P[C.spine]! += 0.05 * w; P[C.dR + 1]! += 0.2 * w;
     const g = gesture(c, 5, 2.8), k = g.k; if (g.n % 2) { P[C.L]! -= 0.06 * k; P[C.L + 1]! += 0.86 * k; P[C.L + 2]! -= 0.06 * k; P[C.dL + 1]! += 0.8 * k; P[C.head + 1]! += 0.45 * k; P[C.head + 2]! += 0.26 * k; P[C.head]! -= 0.1 * k; } else { P[C.L]! -= 0.12 * k; P[C.L + 1]! -= (0.18 + 0.06 * Math.sin(g.u * 26)) * k; P[C.L + 2]! -= 0.2 * k; P[C.head]! += 0.24 * k; P[C.head + 1]! += 0.4 * k; }
   };
-  gripHand(s, 'R', { c: '#ecd6c6', stipple: true, noise: 0.05 }, 1.15); // Töne der Modelldatei
   return {
-    key: 'fog_ringer', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.1, bound: 3.2, tip: [0, 0, CLAPPER + 0.1], extra, life, clips: RINGER_CLIPS, moves: RINGER_MOVES, dissolve: '#d5efe8', wind: 1.4, opts: { handL: 'up', grip2: 0.26, wide: 0.02, toeOut: 0.2 },
+    key: 'fog_ringer', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.1, bound: 3.2, tip: [0, 0, CLAPPER + 0.1], extra, life, clips: RINGER_CLIPS, moves: RINGER_MOVES, dissolve: '#d5efe8', wind: 1.4, opts: { grip2: 0.26, wide: 0.02, toeOut: 0.2 },
     stance: { hip: [0.03, -0.09, 0], hipR: [0.1, -0.12, 0.05], spine: [0.26, 0.04, 0.02], chest: [0.22, 0.06, -0.06], head: [-0.56, 0.06, 0.04], R: [-0.36, -0.68, 0.42], dR: [-0.24, -0.72, 0.66], L: [0.26, -0.44, 0.46], dL: [-0.4, 0.3, 0.8], two: 0, fR: [-0.03, 0, -0.12], fL: [0.03, 0, 0.14] },
     gait: { swing: 0.12, swingR: 0.04, sway: 1.3, bob: 1, stride: 0.86, lean: 0.9, limp: 0.25 },
   };

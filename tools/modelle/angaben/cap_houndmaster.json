@@ -1,10 +1,9 @@
 {
   "kind": "figure",
   "id": "cap_houndmaster",
-  "drop": [[[0.78, 1.37, -0.08], [1.05, 1.67, 0.21]], [[-1.04, 1.39, -0.05], [-0.75, 1.68, 0.25]]],
   "facing": "+x",
   "height": 2.08,
-  "without": ["wpn*", "cape*", "schoss*", "x_*"],
+  "without": ["wpn*", "cape*", "schoss*", "x_*", "fell*", "band*"],
   "shape": {"head": {"scale": 1.1, "tilt": 14}},
   "triangles": [7000, 3600, 2000],
   "skin": {"color": "#f09370", "paint": "#e2c2a8"},

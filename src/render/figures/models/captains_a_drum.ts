@@ -9,7 +9,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, metal } from '../parts/body';
 import { shapeOf, visage, type FaceOpt } from '../parts/face';
 import { skirt, skirtChains } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pose, tuck, type Fn } from './bosses_b_parts';
 import { onHead, sleeve, trouser } from './npcs_parts';
@@ -90,7 +89,6 @@ export function drummer(detail: number): FigureModel {
     if (c.clip) return; const p = c.P, b = beat(c), w = Math.min(1, c.speed * 3), down = (k: number) => bell(k, 0.72, 0.985, 1.02, 1.16), k0 = b.k, near = Math.max(down(k0), down(k0 + 1)), lift = bell(k0, 0.3, 0.7, 0.78, 0.98), next = k0 > 0.2 ? (b.n + 1) % 4 : b.n, big = next === 0, rt = big || next % 2 === 1, lt = big || next % 2 === 0, A = big ? 1.5 : 0.8;
     for (const [on, o, d] of [[rt, C.R, C.dR], [lt, C.L, C.dL]] as const) if (on) { p[o + 1]! += (0.2 * lift * A - 0.13 * near); p[d + 1]! += 0.7 * lift * A - 0.5 * near; } p[C.chest]! += -0.05 * lift * A + 0.05 * near * A; p[C.head]! += 0.07 * near * A - 0.04 * lift; p[C.hip + 1]! -= 0.02 * near * A; p[C.head + 2]! += 0.06 * Math.sin(((b.n + b.k) / 4) * 2 * PI); p[C.spine]! -= 0.05 * w;
     const g = gesture(c, 6, 2), k = g.k; if (!k) return; p[C.head + 1]! += 0.6 * Math.sin(g.u * PI * 2) * k; if (g.n % 2) p[C.head]! -= 0.2 * k; };
-  gripHand(s, 'R', { c: '#e7bd9f', stipple: true, noise: 0.05 }, 1.4); gripHand(s, 'L', { c: '#e7bd9f', stipple: true, noise: 0.05 }, 1.4); // Töne der Modelldatei
   return {
     key: 'cap_drummer', geometry: s.finish(), rig, style: 'dual', height: 2.2, size: 1.1, bound: 3, tip: [0, 0, MAL], extra, life, sense: (a: Actor, w: GameSession) => { for (const z of w.state.zones) if (z.look === 'kettle_count' && z.ownerId === a.id) return Math.round((z.progress ?? 0) * 4); return Infinity; }, clips: DRUM_CLIPS, moves: DRUM_MOVES, dissolve: '#ffd58a', wind: 0.6, opts: { wide: 0.09, toeOut: 0.34, reach: 0 },
     stance: { hip: [0, -0.06, -0.04], hipR: [-0.06, 0, 0], spine: [-0.08, 0, 0], chest: [-0.02, 0, 0], head: [0.02, 0, 0], R: [-0.02, -0.2, 0.7], dR: [0.46, -0.14, 0.86], L: [0.02, -0.2, 0.7], dL: [-0.46, -0.14, 0.86], fR: [-0.03, 0, -0.05], fL: [0.03, 0, 0.08] },

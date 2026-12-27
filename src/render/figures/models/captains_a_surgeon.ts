@@ -7,7 +7,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, glow, leather, lock } from '../parts/body';
 import { visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, tuck, type Fn } from './bosses_b_parts';
 import { box, sleeve, trouser } from './npcs_parts';
@@ -103,7 +102,6 @@ export function surgeon(detail: number): FigureModel {
   // Ruhe: wiegt sich vor und zurück, rückt die Brille zurecht oder prüft die Säge mit dem Daumen; nach der Medizin zuckt er
   const life = (c: ExtraCtx) => { if (c.clip) return; const p = c.P, t = c.t, w = Math.min(1, c.speed * 3), mad = change(c, 1.6, 0.6), b = Math.sin(t * 1.4); p[C.spine]! += 0.03 * b + 0.05 * w; p[C.chest]! -= 0.02 * b; p[C.R + 1]! += 0.02 * b; p[C.head + 2]! += 0.07 * Math.sin(t * 0.8); p[C.head + 1]! += 0.1 * Math.sin(t * 9) * Math.max(0, Math.sin(t * 1.3) - 0.8) * 5 * mad; p[C.chest + 2]! += 0.05 * Math.sin(t * 13) * mad * Math.max(0, Math.sin(t * 0.9)) ** 6; const g = gesture(c, 4.8, 1.9), k = g.k; if (!k) return;
     if (g.n % 2) { p[C.L]! -= 0.3 * k; p[C.L + 1]! += 0.56 * k; p[C.L + 2]! -= 0.12 * k; p[C.dL + 1]! += 0.8 * k; p[C.head]! += (0.16 - 0.2 * Math.max(0, 1 - Math.abs(g.u - 0.5) * 8)) * k; } else { p[C.R]! += 0.26 * k; p[C.R + 1]! += 0.2 * k; p[C.dR]! += 0.7 * k; p[C.dR + 1]! += 0.5 * k; p[C.head]! += 0.12 * k; p[C.head + 1]! -= 0.15 * k; p[C.L]! -= 0.24 * k; p[C.L + 1]! += 0.14 * k; p[C.L + 2]! += 0.12 * Math.sin(g.u * 20) * k; } };
-  gripHand(s, 'R', { c: '#4a3e5a', noise: 0.05 }, 1.27); gripHand(s, 'L', { c: '#4a3e5a', noise: 0.05 }, 1.27); // Töne der Modelldatei
   return {
     key: 'cap_surgeon', geometry: s.finish(), rig, style: 'dual', height: 2.4, size: 1.06, bound: 3, tip: [0, 0, S1], extra, life, clips: SURGEON_CLIPS, moves: SURGEON_MOVES, dissolve: '#ffd58a', wind: 0.9, opts: { grip2: -0.14, wide: 0.03, toeOut: 0.2 },
     stance: { hip: [0, -0.1, 0], hipR: [0.08, -0.18, 0], spine: [0.24, 0.04, 0], chest: [0.22, 0.06, 0], head: [-0.4, 0.06, 0.06], R: [-0.4, -0.66, 0.34], dR: [0.2, -0.3, 0.94], L: [0.2, -0.36, 0.58], dL: [-0.5, 0.5, 0.7], fR: [-0.03, 0, -0.2], fL: [0.03, 0, 0.2] },

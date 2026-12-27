@@ -7,7 +7,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, armFrame, boot, cloth, fist, leather, metal } from '../parts/body';
 import { limbPaint, visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains, sunMark } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, type Fn } from './bosses_b_parts';
 import { feather, hoop, lathe, sleeve, trouser } from './npcs_parts';
@@ -112,7 +111,6 @@ export function chainMarshal(detail: number): FigureModel {
     else if (g.n % 3 === 1) { P0[C.R + 1]! += 0.16 * Math.abs(Math.sin(g.u * PI * 2)) * k; P0[C.head + 1]! += 0.5 * Math.sin(g.u * PI * 2) * k; P0[C.chest + 1]! += 0.1 * Math.sin(g.u * PI * 2) * k; } // stößt den Stab auf und mustert die Reihe
     else { P0[C.chest]! -= 0.12 * k; P0[C.head]! -= 0.14 * k; P0[C.L]! += 0.2 * k; P0[C.L + 1]! += 0.12 * Math.sin(g.u * 20) * k; } // schüttelt die Kette
   };
-  gripHand(s, 'R', { c: '#d8b888', noise: 0.05 }, 1.21); gripHand(s, 'L', { c: '#d8b888', noise: 0.05 }, 1.21); // Töne der Modelldatei
   return {
     key: 'chain_marshal', geometry: s.finish(), rig, style: 'staff', height: 2.3, size: 1.06, bound: 4, tip: [0, 0, ROD + 0.3], extra, life, clips: MARSHAL_CLIPS, moves: MARSHAL_MOVES, dissolve: '#ffd58a', wind: 0.9, opts: { grip2: 0.3, wide: 0.05, toeOut: 0.26, reach: 0 },
     sense: (a, w) => { for (const y of w.state.zones) if (y.look === 'jar_glow' && y.followId === a.id) return Math.max(0, y.progress ?? 0); return -1; },

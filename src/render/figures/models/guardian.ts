@@ -9,7 +9,7 @@ import { arm, boot, cloth, fist, glow, leather, leg, metal, tinted, torso } from
 import { belt, cape, capeChains, cowl, cuirass, gauntlet, greave, pauldron, sabaton, sash, strap, sunMark, tassets, vambrace } from '../parts/gear';
 import { helm, wing } from '../parts/helms';
 import { TIER_GLOW, greatsword, hammer, shield, sunRelief, sword } from '../parts/weapons';
-import { isShield, outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
+import { BUILDS, fitting, isShield, outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
 
 /** Platte und Zier je Rüstungsstufe: stumpfer Stahl → gebleichtes Elfenbein, Messing → Gold */
 const IVORY: [string, string][] = [['#a0968a', '#7a7066'], ['#c0b5a2', '#8f8574'], ['#d8ccb4', '#a4977f'], ['#ebdfc6', '#b5a78c'], ['#f6ecd4', '#c4b392'], ['#fff6e0', '#cfbd98']];
@@ -32,8 +32,8 @@ const SUN: V3 = [0.03, 1.67, -0.3], tilt = new THREE.Quaternion(), euler = new T
 export function guardian(look: FigureLook, detail: number): FigureModel {
   const g = outfit(look), t = look.armorTier, wt = look.weaponTier, w = look.weapon, rig = bipedRig(body({ shW: 0.238, hipW: 0.114, neckH: 0.225, neck: 0.1, head: 0.226, armU: 0.3, legU: 0.46, legL: 0.45 }));
   const capeShape = { y1: t >= 3 ? 0.2 : 0.42, w0: 0.24, w1: t >= 3 ? 0.47 : 0.41, z0: -0.185, z1: -0.36, cols: 3, segs: 4 }, cn = capeChains(rig, capeShape), hip = rig.body.hipH;
-  const front: V3[] = [[0, hip + 0.03, 0.155], [0, hip - 0.16, 0.21], [0, hip - 0.32, 0.215], [0, hip - 0.5, 0.215]]; rig.bone('x_sun', 'chest', SUN); rig.chain('tab', 'hips', front, { stiff: 0.08, gravity: 6, drag: 4, pad: 0.05 });
-  const s = new Sculpt(rig, detail * 0.86), st: Paint = metal(IVORY[t]![0], IVORY[t]![1], { metal: 0.42, noise: 0.1 }), tr: Paint = metal(GOLD[t]!, undefined, { metal: 0.8 }), gl = glow(t >= 3 ? '#ffd58a' : TIER_GLOW[t]!, 0.8), mail = metal('#5c6474', '#424856', { rough: 0.7, noise: 0.5, metal: 0.3 }), quilt = cloth('#5a4a3c', '#43362c'), lth = leather('#3b2a21', '#271b16'), tab = tinted('#bcbcc8', '#7c7c8a'), rune = t >= 3 ? gl : undefined, plate = t ? st : lth;
+  const out = g.legs ? 0.035 : 0, front: V3[] = [[0, hip + 0.03, 0.155 + out], [0, hip - 0.16, 0.21 + out], [0, hip - 0.32, 0.215 + out], [0, hip - 0.5, 0.215 + out]]; /* Beinschutz liegt unter der Bahn */ rig.bone('x_sun', 'chest', SUN); rig.chain('tab', 'hips', front, { stiff: 0.08, gravity: 6, drag: 4, pad: 0.05 + out });
+  const s = new Sculpt(rig, detail * 0.86), fitted = fitting(s, BUILDS.guardian), st: Paint = metal(IVORY[t]![0], IVORY[t]![1], { metal: 0.42, noise: 0.1 }), tr: Paint = metal(GOLD[t]!, undefined, { metal: 0.8 }), gl = glow(t >= 3 ? '#ffd58a' : TIER_GLOW[t]!, 0.8), mail = metal('#5c6474', '#424856', { rough: 0.7, noise: 0.5, metal: 0.3 }), quilt = cloth('#5a4a3c', '#43362c'), lth = leather('#3b2a21', '#271b16'), tab = tinted('#bcbcc8', '#7c7c8a'), rune = t >= 3 ? gl : undefined, plate = t ? st : lth;
   // Grundkörper: Gambeson an den Beinen, Kette am Rumpf und an den Armen
   torso(s, mail, { chest: 1.02, waist: 1.0, depth: 1.05 });
   s.both(() => {
@@ -44,12 +44,12 @@ export function guardian(look: FigureLook, detail: number): FigureModel {
   cuirass(s, st, { trim: tr, k: 1.03, depth: 1.08, belly: t >= 1, lame: t >= 1 ? st : lth, ...(t >= 1 ? { panel: tab } : {}) }); if (!g.legs) tassets(s, plate, { trim: tr, len: 0.24 + t * 0.008, k: 1.12 }); belt(s, lth, { buckle: tr, pouch: leather('#54402f', '#3a2b21'), pouches: t < 3 ? 2 : 1, r: [0.166, 0.13] });
   oath(s, [-0.115, hip + 0.02, 0.17], -0.5, { c: '#7a3b33', noise: 0.1 });
   // ungleiche Schultern: die Schildseite trägt die größere Platte
-  const big = { trim: tr, size: 1.38 + t * 0.045, layers: t >= 2 ? 4 : 3, cap: tinted('#b4b4c0', '#8c8c98', 0.9), flare: 0.28 + t * 0.03, ...(t >= 4 ? { spike: 0.8 } : {}), ...(t >= 3 ? { glow: gl } : {}) }; if (g.chest) wearShoulders(s, g.chest, 1.22); else pauldron(s, st, big); if (!g.chest) s.right(() => pauldron(s, st, { ...big, cap: st, size: 1.12 + t * 0.035, layers: 3 }));
+  const big = { trim: tr, size: 1.38 + t * 0.045, layers: t >= 2 ? 4 : 3, cap: tinted('#b4b4c0', '#8c8c98', 0.9), flare: 0.28 + t * 0.03, ...(t >= 4 ? { spike: 0.8 } : {}), ...(t >= 3 ? { glow: gl } : {}) }; if (g.chest) wearShoulders(s, g.chest, fitted, 1.22); else pauldron(s, st, big); if (!g.chest) s.right(() => pauldron(s, st, { ...big, cap: st, size: 1.12 + t * 0.035, layers: 3 }));
   helm(s, st, { trim: tr, eyes: glow('#ffd58a', 0.8), k: 1.24, crest: g.helm ? 'none' : 'wings', keel: true, hornLen: 0.95 + t * 0.1, crestPaint: t >= 4 ? { ...tr, c2: '#ffe2a0' } : { ...st, c2: '#efe6d2' } });
   // Der Helm aus der Datei kommt ohne Zier: Flügel zeichnet der Bauplan, solange kein eigenes Helmstück getragen wird
   if (!g.helm) s.plug(() => s.both(() => wing(s, [0.15, rig.at('head')[1] + 0.15, rig.at('head')[2] - 0.02], 0.28 * (0.95 + t * 0.1), t >= 4 ? { ...tr, c2: '#ffe2a0' } : { ...st, c2: '#efe6d2' }, tr)));
   // Kamm in Spielerfarbe über den Scheitel
-  if (g.helm) wearCrest(s, g.helm, { k: 1.18, y: 0.012 });
+  if (g.helm) wearCrest(s, g.helm, fitted, { k: 1.18, y: 0.012 });
   const hy = rig.at('head')[1]; if (!g.helm) s.plate((u, v) => { const a = -0.95 + u * 2.6, r = 0.166 + 0.018 * Math.sin(u * Math.PI), w = (v - 0.5) * 0.045; return [w, hy + 0.13 + Math.cos(a) * r, 0.004 - Math.sin(a) * r * 0.98]; }, tinted('#c4c4d0', '#9a9aa8'), { skin: 'head', nu: 7, nv: 1, trim: 0.14, from: [0, hy + 0.1, 0], trimPaint: tr, thick: 0.014 });
   s.keep(() => sunWheel(s, SUN, t, tr));
   const gold = { c: GOLD[t]!, rough: 0.6 }; if (t >= 2) cowl(s, tab, { w: 0.68, drop: 0.12, h: 0.06, edge: gold }); // Umhangkragen
@@ -65,9 +65,9 @@ export function guardian(look: FigureLook, detail: number): FigureModel {
   const f = sash(s, 'tab', tab, { pts: front, w0: 0.105, w1: 0.12, point: 0.16, edge: gold, hem: gold, wear: t < 2 ? 0.08 : 0, emblem: (fn, skin) => { if (t >= 2) sunMark(s, { fn, skin }, [0.5, 0.48], [0.28, 0.1], gold, { n: 8, from: [0, hip - 0.25, 0], ray: 1.7, star: true }); } }); void f;
   });
   if (t < 2) strap(s, lth, [-0.17, 1.43, 0.12], [0.12, 1.09, 0.12], { w: 0.022, bulge: 0.095, buckle: tr, at: 0.32 });
-  if (g.chest) wearChest(s, g.chest, { y: 0.09, z: 0.205, k: 1.05 });
-  if (g.gloves) wearGloves(s, g.gloves, 1.2); if (g.legs) wearLegs(s, g.legs, 1.12); if (g.boots) wearBoots(s, g.boots, 1.18);
-  if (g.offhand && !(isShield(g.offhand) && w === 'sword_shield')) stow(s, g.offhand, { hip: [0.26, hip + 0.02, 0.02], back: -0.24 });
+  if (g.chest) wearChest(s, g.chest, fitted, { y: 0.09, z: 0.205, k: 1.05 });
+  if (g.gloves) wearGloves(s, g.gloves, fitted, 1.2); if (g.legs) wearLegs(s, g.legs, fitted, 1.12); if (g.boots) wearBoots(s, g.boots, fitted, 1.18);
+  if (g.offhand && !(isShield(g.offhand) && w === 'sword_shield')) stow(s, g.offhand, fitted, { hip: [0.26, hip + 0.02, 0.02], back: -0.24 });
   if (t >= 1 && !g.chest) s.keep(() => s.at([0, rig.at('chest')[1] + 0.105, 0.198], [-0.1, 0, 0], 1, () => sunRelief(s, 'chest', 0.62 + t * 0.03, tr, t >= 2 ? gl : tr, 8))); // Brustzeichen
   // Klinge leicht um die Längsachse gedreht: Die Kamera sieht ihre Fläche, nicht nur die Schneide
   const rolled = (draw: () => void) => s.at([0, 0, 0], [0, ROLL, 0], 1, draw);

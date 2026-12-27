@@ -1,5 +1,6 @@
 /** Geometrie-Baukasten: Loft-Körper, Schalenplatten mit Kantenband, Tuch, Klingen, Hörner. Farben, Material und Gewichte liegen je Vertex. */
 import * as THREE from 'three';
+import type { MeshData } from '../../imported/format';
 import type { Rig, V3 } from './rig';
 import { occlusionSteps } from './occlusion';
 import { COAT, HAIR, HULL, PELT, STIPPLE } from './material';
@@ -19,6 +20,8 @@ export interface Ring {
   /** Radiusfaktor je Winkel (0 = +x, π/2 = +z) */ f?: (a: number) => number; /** Verlauf 0..1, Standard Ringfortschritt */ v?: number;
 }
 
+/** Zehntelmillimeter */
+const r5 = (x: number) => Math.round(x * 1e4) + 65536;
 const fract = (x: number) => x - Math.floor(x);
 const h3 = (x: number, y: number, z: number) => fract(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453);
 const mixHash = (h: number) => { h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -67,6 +70,8 @@ export type BladeOpt = PartOpt & { fuller?: Paint };
 export type BallOpt = PartOpt & { seg?: number; rows?: number };
 export type TubeOpt = PartOpt & { seg?: number; steps?: number; caps?: boolean; flat?: number };
 export type CrackOpt = PartOpt & { side?: 1 | -1; from?: V3; lift?: number; /** gleichmäßig breites Band mit stumpfen Enden (Stickerei, Reif) statt eines auslaufenden Risses */ even?: boolean };
+/** Von `mold` gesetzter Punkt: Lage im Bauplan, dazu abwechselnd Knochennummer im Skelett und Anteil; an gewölbten Flächen die Richtung nach außen und ob er dicht auf der Haut liegt */
+export interface Placed { p: V3; hold: number[]; out?: V3; low?: boolean }
 interface Part { v0: number; v1: number; f0: number; f1: number; crease: number; occ: boolean; line: boolean; /** Teile mit gleicher Gruppe teilen sich eine Hülle */ group: number }
 /** Knochen einer Gewichtsliste samt Segment Anfang → Ende */
 interface Limb { id: number; ax: number; ay: number; az: number; dx: number; dy: number; dz: number; dd: number }
@@ -88,9 +93,9 @@ const mirror = new Map<string, string>();
 function mirrored(n: string): string { let r = mirror.get(n); if (r === undefined) mirror.set(n, (r = n.replace(/L(\d*|[UMF])$/, 'R$1'))); return r; }
 
 /** Der Körper kommt aus einer Datei: Der Bauplan zeichnet dann nur noch, was in `keep` steht (Waffe, angelegte Ausrüstung). */
-let bodyless: { brought: ReadonlySet<'R' | 'L'> } | null = null;
-/** `brought`: Hände, deren Waffe die Datei selbst mitbringt */
-export function withoutBody<T>(brought: ReadonlySet<'R' | 'L'>, build: () => T): T { const was = bodyless; bodyless = { brought }; try { return build(); } finally { bodyless = was; } }
+let bodyless: { brought: ReadonlySet<'R' | 'L'>; body: MeshData } | null = null;
+/** `brought`: Hände, deren Waffe die Datei selbst mitbringt; `body`: der Körper, an den sich Getragenes anlegt */
+export function withoutBody<T>(brought: ReadonlySet<'R' | 'L'>, body: MeshData, build: () => T): T { const was = bodyless; bodyless = { brought, body }; try { return build(); } finally { bodyless = was; } }
 
 export class Sculpt {
   /** nur Behaltenes zeichnen, und wie tief wir gerade in `keep` stecken */ private readonly only = bodyless; private kept = 0;
@@ -99,6 +104,7 @@ export class Sculpt {
   /** Nur an Figuren, deren Körper aus einer Datei kommt: schließt Lücken, die dort an bewegten Gelenken klaffen. */
   plug(fn: () => void) { if (this.only) this.keep(fn); }
   private hold(hand: 'R' | 'L', fn: (skin: string) => void) { const draw = () => fn('wpn' + hand); if (this.only?.brought.has(hand)) draw(); else this.keep(draw); }
+  /** Körper aus der Datei, falls die Figur einen hat */ get worn(): MeshData | null { return this.only?.body ?? null; }
   private get dropped() { return this.only && !this.kept && !this.slot; }
   private cap = 2048; private count = 0; private pos = new Float64Array(this.cap * 3); private hat = new Float32Array(this.cap * 3); private shade = new Float64Array(this.cap); private uv = new Float64Array(this.cap * 2); private runs: Run[] = []; private run: Run | null = null;
   private fcap = 8192; private fcount = 0; private faces = new Int32Array(this.fcap);
@@ -146,6 +152,48 @@ export class Sculpt {
     if (this.slot) { const r = fn(); if (r) finishSteps(r); return; } const slot: Part[] = [], m = this.m.clone(), { flip, swap } = this; this.slots.push(slot);
     this.plan.push(() => { this.slot = slot; this.m = m; this.flip = flip; this.swap = swap; return fn(); });
   }
+  /**
+   * Zeichnet `draw` in seinem eigenen Rahmen und setzt danach jeden Punkt einzeln an die Figur. `fit` sieht alle gezeichneten Punkte und liefert die Zuordnung: Lage im Bauplan und Knochen samt Anteilen.
+   * Kanten, die mehr als `sag` unter eine Wölbung schnitten, werden geteilt (0 = nie); Flächen, die auf der Haut aufliegen und nach innen zeigen, entfallen.
+   */
+  mold(draw: () => void, fit: (points: readonly V3[]) => (p: V3) => Placed, sag = 0, /** Vermessen des Körpers, falls noch nötig */ ready?: () => Steps) {
+    this.later(() => this.molded(draw, fit, sag, ready));
+  }
+  private *molded(draw: () => void, fit: (points: readonly V3[]) => (p: V3) => Placed, sag: number, ready?: () => Steps): Steps {
+    if (ready) yield* ready(); const was = this.m, v0 = this.count, p0 = this.slot!.length; this.m = new THREE.Matrix4(); draw(); this.m = was; yield; yield* this.settle(v0, p0, fit, sag);
+  }
+  private *settle(v0: number, p0: number, fit: (points: readonly V3[]) => (p: V3) => Placed, sag: number): Steps {
+    const own: V3[] = []; for (let v = v0; v < this.count; v++) own.push([this.pos[v * 3]!, this.pos[v * 3 + 1]!, this.pos[v * 3 + 2]!]);
+    const place = fit(own), at: Placed[] = [], paints: { paint: Paint; skin: Skin }[] = [], set = (v: number, p: V3, q: Placed) => { own[v - v0] = p; at[v - v0] = q; this.bound.set(v, q.hold); this.pos.set(q.p, v * 3); };
+    for (let r = this.runs.length - 1, end = this.count; r >= 0 && end > v0; r--) { const run = this.runs[r]!; for (let v = Math.max(v0, run.v0); v < end; v++) paints[v - v0] = run; end = run.v0; }
+    // Nähte und harte Kanten tragen viele Punkte am selben Ort
+    const known = new Map<number, Placed>(); for (let v = v0, n = this.count; v < n; v++) { const p = own[v - v0]!, k = (r5(p[0]) * 131072 + r5(p[1])) * 131072 + r5(p[2]); let q = known.get(k); if (!q) known.set(k, (q = place(p))); set(v, p, q); if (v % 200 === 199) yield; } yield;
+    if (!sag) return;
+    const parts = this.slot!.slice(p0), faces = this.faces.slice(parts[0]?.f0 ?? 0, this.fcount), base = parts[0]?.f0 ?? 0, mids = new Map<number, number>(); this.fcount = base;
+    const mid = (a: number, b: number): number => { // −1 = Kante bleibt
+      const lo = Math.min(a, b), hi = Math.max(a, b), key = lo * 0x200000 + hi; let m = mids.get(key); if (m !== undefined) return m; m = -1;
+      const P = own[lo - v0]!, Q = own[hi - v0]!, A = at[lo - v0]!.p, B = at[hi - v0]!.p, long = sub(A, B);
+      if (long[0] * long[0] + long[1] * long[1] + long[2] * long[2] > 0.03 ** 2) {
+        const p = mix3(P, Q, 0.5), want = place(p), d = sub(want.p, mix3(A, B, 0.5)), o = want.out;
+        if (o ? d[0] * o[0] + d[1] * o[1] + d[2] * o[2] > sag : len(d) > sag) {
+          const { hat, uv, shade } = this, h: V3 = [(hat[lo * 3]! + hat[hi * 3]!) / 2, (hat[lo * 3 + 1]! + hat[hi * 3 + 1]!) / 2, hat[lo * 3 + 2]!], { paint, skin } = paints[lo - v0]!, u = (uv[lo * 2]! + uv[hi * 2]!) / 2, v = (uv[lo * 2 + 1]! + uv[hi * 2 + 1]!) / 2, tone = (shade[lo]! + shade[hi]!) / 2;
+          m = this.vert(p, paint, skin, u, v, tone); this.hat.set(h, m * 3); paints[m - v0] = { paint, skin }; set(m, p, want);
+        }
+      }
+      mids.set(key, m); return m;
+    };
+    /** liegt auf der Haut und zeigt zu ihr hin: sieht niemand */
+    const hidden = (a: number, b: number, c: number): boolean => { const A = at[a - v0]!, B = at[b - v0]!, C = at[c - v0]!, o = A.out; if (!o || !A.low || !B.low || !C.low) return false; const n = cross(sub(B.p, A.p), sub(C.p, A.p)), l = len(n); return n[0] * o[0] + n[1] * o[1] + n[2] * o[2] < -0.35 * l; };
+    const put = (a: number, b: number, c: number, deep: number) => { // Umlaufsinn steht schon fest: am Wenden von `tri` vorbei
+      const x = deep ? mid(a, b) : -1, y = deep ? mid(b, c) : -1, z = deep ? mid(c, a) : -1, n = +(x >= 0) + +(y >= 0) + +(z >= 0), d = deep - 1;
+      if (!n) { const i = this.fcount; if (i + 3 > this.fcap) this.faces = grown(this.faces, (this.fcap *= 2)); this.faces[i] = a; this.faces[i + 1] = b; this.faces[i + 2] = c; this.fcount = i + 3; }
+      else if (n === 3) { put(a, x, z, d); put(x, b, y, d); put(z, y, c, d); put(x, y, z, d); }
+      else if (n === 1) { if (x >= 0) { put(a, x, c, d); put(x, b, c, d); } else if (y >= 0) { put(a, b, y, d); put(a, y, c, d); } else { put(a, b, z, d); put(z, b, c, d); } }
+      else if (x < 0) { put(z, y, c, d); put(a, b, y, d); put(a, y, z, d); } else if (y < 0) { put(a, x, z, d); put(x, b, c, d); put(x, c, z, d); } else { put(x, b, y, d); put(a, x, y, d); put(a, y, c, d); }
+    };
+    for (const part of parts) { const from = part.f0 - base, to = part.f1 - base; part.f0 = this.fcount; for (let i = from; i < to; i += 3) { if (i % 300 === 297) yield; if (!hidden(faces[i]!, faces[i + 1]!, faces[i + 2]!)) put(faces[i]!, faces[i + 1]!, faces[i + 2]!, 2); } part.f1 = this.fcount; part.v1 = this.count; }
+  }
+  /** Punkte aus `mold`: ihre Knochen und Anteile stehen fest */ private bound = new Map<number, Placed['hold']>();
   begin(o: PartOpt): Part { return { v0: this.count, v1: 0, f0: this.fcount, f1: 0, crease: Math.cos(((o.crease ?? 40) * Math.PI) / 180), occ: !o.noOcc, line: o.line !== false, group: this.group || -++this.made }; }
   end(p: Part) { if (this.dropped) return; p.v1 = this.count; p.f1 = this.fcount; if (p.v1 > p.v0) { if (this.slot) this.slot.push(p); else this.slots.push([p]); } }
 
@@ -357,8 +405,10 @@ export class Sculpt {
       const x = pos[i * 3]!, y = pos[i * 3 + 1]!, z = pos[i * 3 + 2]!, u = uv[i * 2]!, v = uv[i * 2 + 1]!, k = 1 + n * (noise3(x * 7 + 7, y * 7, z * 7) - 0.5) * 0.8; let R = a.r, G = a.g, B = a.b;
       if (b) { const t = Math.min(1, Math.max(0, v)) * 0.85; R += (b.r - R) * t; G += (b.g - G) * t; B += (b.b - B) * t; }
       col[i * 3] = R * k; col[i * 3 + 1] = G * k; col[i * 3 + 2] = B * k; mat[i * 4] = metal; mat[i * 4 + 2] = glow; mat[i * 4 + 3] = tint; out.ao[i] = ao; let m = 0;
-      if (typeof skin === 'string') { bi[i * 4] = limbs[0]!.id; bw[i * 4] = 1; continue; }
-      if (typeof skin === 'function') { const l = skin(x, y, z, u, v); for (let e = 0; e < l.length; e += 2) { const q = l[e]!; m = insert(id, w, m, typeof q === 'string' ? this.boneId(q, r.swap) : q, l[e + 1] as number); } }
+      const own = this.bound.get(i); if (own) out.ao[i] = 0; // wie der Körper darunter: Der Umhang verschattet beide nicht
+      if (typeof skin === 'string' && !own) { bi[i * 4] = limbs[0]!.id; bw[i * 4] = 1; continue; }
+      if (own) for (let e = 0; e < own.length; e += 2) m = insert(id, w, m, own[e]!, own[e + 1]!);
+      else if (typeof skin === 'function') { const l = skin(x, y, z, u, v); for (let e = 0; e < l.length; e += 2) { const q = l[e]!; m = insert(id, w, m, typeof q === 'string' ? this.boneId(q, r.swap) : q, l[e + 1] as number); } }
       else for (let e = 0; e < limbs.length; e++) { // Abstand zu den Knochensegmenten → weicher Übergang am Gelenk
         const L = limbs[e]!, t = Math.min(1, Math.max(0, ((x - L.ax) * L.dx + (y - L.ay) * L.dy + (z - L.az) * L.dz) / L.dd)), d = hypot3(x - L.ax - L.dx * t, y - L.ay - L.dy * t, z - L.az - L.dz * t) + 0.004; m = insert(id, w, m, L.id, 1 / d ** 7);
       }

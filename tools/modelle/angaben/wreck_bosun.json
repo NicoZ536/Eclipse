@@ -1,7 +1,6 @@
 {
   "kind": "figure",
   "id": "wreck_bosun",
-  "drop": [[[0.57,0.82,-0.3],[0.92,1.11,0.07]], [[-0.92,0.81,0.14],[-0.52,1.1,0.46]]],
   "facing": "+x",
   "height": 2.0,
   "without": ["wpn*", "cape*", "schurz*", "zopf*", "x_lampe", "x_planke*", "x_spant*", "x_kiel", "x_blick"],

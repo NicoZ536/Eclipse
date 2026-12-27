@@ -9,7 +9,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, hairCap, lock } from '../parts/body';
 import { visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains, sunMark } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, tatters, tuck, type Fn } from './bosses_b_parts';
 import { braid, sleeve, trouser } from './npcs_parts';
@@ -105,7 +104,6 @@ export function bannerBearer(detail: number): FigureModel {
   };
   // Ruhe: steht wie bei der Parade, stößt die Stange auf oder wirft den Zopf zurück
   const life = (c: ExtraCtx) => { if (c.clip) return; const p = c.P, t = c.t, w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.5), up = change(c, 1.4, 0.5); p[C.chest]! -= 0.025 * b; p[C.R + 1]! += 0.012 * b; p[C.head]! -= 0.02 * b; p[C.spine]! += 0.06 * w + 0.05 * up; p[C.dR + 2]! += 0.16 * w; const g = gesture(c, 5.2, 1.8), k = g.k; if (!k) return; if (g.n % 2) { const a = Math.max(0, Math.sin(g.u * PI * 4)); p[C.R + 1]! += 0.16 * a * k; p[C.head]! -= 0.12 * k; p[C.chest]! -= 0.08 * k; } else { p[C.head + 1]! += 0.8 * Math.sin(g.u * PI * 2) * k; p[C.head + 2]! += 0.12 * k; p[C.L]! += 0.1 * k; p[C.L + 1]! += 0.12 * k; } };
-  gripHand(s, 'R', { c: '#3a3444', noise: 0.05 }, 1.15); // Töne der Modelldatei
   return {
     key: 'cap_banner', geometry: s.finish(), rig, style: 'staff', height: 2.35, size: 1.08, bound: 3.6, tip: [0, 0, TIP], extra, life, sense: (a: Actor, w: GameSession) => (w.state.actors.some((b) => b.defId === 'war_banner' && b.ownerId === a.id && !b.dead) ? 1 : 0), clips: BANNER_CLIPS, moves: BANNER_MOVES, dissolve: '#ffd58a', wind: 1.5, opts: { grip2: -0.55, reach: 0, wide: 0.04, toeOut: 0.18 },
     stance: { hip: [0, -0.05, 0], hipR: [0, -0.2, 0], spine: [0.0, 0.04, 0], chest: [-0.05, 0.1, 0], head: [-0.02, 0.06, 0], R: [-0.68, -0.34, 0.24], dR: [-0.2, 0.97, -0.1], L: [0.3, -0.66, 0.34], dL: [0.05, 0.7, 0.7], fR: [-0.04, 0, -0.16], fL: [0.04, 0, 0.18] },

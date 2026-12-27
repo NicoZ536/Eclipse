@@ -1,10 +1,9 @@
 {
   "kind": "figure",
   "id": "cap_watcher",
-  "drop": [[[0.67, 1.47, -0.04], [0.91, 1.69, 0.25]], [[-0.9, 1.47, -0.04], [-0.62, 1.69, 0.25]]],
   "facing": "+x",
   "height": 2.3,
-  "without": ["wpn*", "cape*", "rock*", "mantel*"],
+  "without": ["wpn*", "cape*", "rock*", "mantel*", "x_visier"],
   "shape": {"head": {"scale": 1.05, "tilt": 14}},
   "triangles": [7000, 3600, 2000],
   "skin": {"color": "#ea947e", "paint": "#e0c0aa"},

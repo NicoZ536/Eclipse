@@ -1,7 +1,6 @@
 {
   "kind": "figure",
   "id": "councilman",
-  "drop": [[[-1.03,1.38,-0.13],[-0.75,1.63,0.21]]],
   "facing": "+x",
   "height": 1.98,
   "without": ["wpn*", "cape*", "rock*", "aermel*", "x_bund", "x_schluessel*", "x_kette*"],

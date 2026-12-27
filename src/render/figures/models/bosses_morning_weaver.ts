@@ -10,7 +10,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, glow, hairCap, leather, torso } from '../parts/body';
 import { limbPaint, visage, type FaceOpt } from '../parts/face';
 import { chainSkin, sash, skirtChains } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { phases, pose, tuck } from './bosses_b_parts';
 import { sway } from './enemies_d_glacier';
@@ -126,9 +125,8 @@ export function clothWeaver(detail: number): FigureModel {
     else { P[C.head + 1]! += (g.n % 4 ? 0.8 : -0.8) * q; P[C.head]! -= 0.1 * q; P[C.chest + 1]! += (g.n % 4 ? 0.24 : -0.24) * q; P[C.L + 1]! += 0.14 * q; } // sieht über die Schulter nach ihrem Tuch
   };
   const p0 = 0.46;
-  gripHand(s, 'R', { c: '#ecd6c2', stipple: true, noise: 0.05 }, 1.64); // Töne der Modelldatei
   return {
-    key: 'cloth_weaver', geometry: s.finish(), rig, style: 'focus', height: 2.2, size: 1.06, bound: 3.2, tip: [0, 0, TIP], extra, life, clips: WEAVER_CLIPS, moves: WEAVER_MOVES, dissolve: '#ffdf9e', wind: 0.9, opts: { handL: 'up', toeOut: 0.14, reach: TIP },
+    key: 'cloth_weaver', geometry: s.finish(), rig, style: 'focus', height: 2.2, size: 1.06, bound: 3.2, tip: [0, 0, TIP], extra, life, clips: WEAVER_CLIPS, moves: WEAVER_MOVES, dissolve: '#ffdf9e', wind: 0.9, opts: { toeOut: 0.14, reach: TIP },
     stance: { hip: [0, -0.05, 0], hipR: [0.06, -0.06, 0], spine: [0.24, 0, 0.02], chest: [0.2, 0.02, 0.03], head: [-0.42, 0.06, 0.08], R: W0(p0, -0.4, -0.6, 0.42), dR: [-0.1, 0.4, 0.9], L: W0(p0, 0.24, -0.42, 0.56), dL: [-0.3, 0.4, 0.8], fR: [0, 0, -0.06], fL: [0.01, 0, 0.1] },
     gait: { swing: 0.06, swingR: 0.05, lean: 0.4, sway: 0.8, bob: 0.4, stride: 0.6, lift: 0.4 },
   };

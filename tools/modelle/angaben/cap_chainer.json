@@ -4,7 +4,7 @@
   "pose": {"joints": {"jl0": [0.836, 1.843, -0.243], "jl1": [0.846, 1.663, -0.243], "jr0": [-0.836, 1.843, -0.243], "jr1": [-0.846, 1.663, -0.243]}},
   "facing": "+x",
   "height": 2.08,
-  "without": ["wpn*", "cape*", "schurz*"],
+  "without": ["wpn*", "cape*", "schurz*", "x_joch*"],
   "shape": {"head": {"scale": 1.1, "tilt": 14}},
   "triangles": [6400, 3400, 2000],
   "skin": {"color": "#ed8353", "paint": "#c49c7c"},

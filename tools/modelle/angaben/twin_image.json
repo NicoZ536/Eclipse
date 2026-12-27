@@ -3,7 +3,7 @@
   "id": "twin_image",
   "facing": "+x",
   "height": 2.06,
-  "without": ["wpn*", "cape*", "schoss*"],
+  "without": ["wpn*", "cape*", "schoss*", "x_riss*", "x_kragen"],
   "shape": {"head": {"scale": 1.22, "tilt": 14}},
   "triangles": [7000, 3600, 2000],
   "skin": {"color": "#ed9d78", "paint": "#e6c6ae"},

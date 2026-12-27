@@ -7,7 +7,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { armFrame, boot, cloth, fist, foreFrame, glow, hairCap, lock, metal, strands } from '../parts/body';
 import { visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains, strap } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, hash, lerp, pelt, phases, pose, tuck, type Fn } from './bosses_b_parts';
 import { icicle, sway } from './enemies_d_glacier';
@@ -111,9 +110,8 @@ export function lodgeWarden(detail: number): FigureModel {
     const g = gesture(c, 5, 2.2), q = g.k, snap = (x: number) => Math.tanh(Math.sin(x) * 5); if (g.n % 2) { P[C.head]! -= 0.22 * q; P[C.head + 1]! += (0.5 * snap(g.u * 9)) * q; P[C.head + 2]! += 0.12 * snap(g.u * 9 + 1) * q; P[C.hip + 1]! -= 0.05 * q; P[C.chest + 1]! += 0.12 * snap(g.u * 9) * q; }
     else { P[C.L]! += -0.34 * q; P[C.L + 1]! += (0.36 + 0.03 * Math.sin(g.u * 30)) * q; P[C.L + 2]! += 0.1 * q; P[C.head]! += 0.2 * q; P[C.head + 1]! += 0.2 * q; P[C.head + 2]! += 0.2 * q; P[C.spine]! += 0.06 * q; }
   };
-  gripHand(s, 'R', { c: '#6a4e3c', noise: 0.05 }, 1.15); // Töne der Modelldatei
   return {
-    key: 'lodge_warden', geometry: s.finish(), rig, style: 'staff', height: 2.15, size: 1.06, bound: 3.4, tip: [0, 0, POLE_TIP], extra, life, clips: LODGE_CLIPS, moves: LODGE_MOVES, dissolve: '#d9c8a4', wind: 1.2, opts: { handL: 'up', grip2: 0.42, wide: 0.07, toeOut: 0.24, reach: POLE_TIP },
+    key: 'lodge_warden', geometry: s.finish(), rig, style: 'staff', height: 2.15, size: 1.06, bound: 3.4, tip: [0, 0, POLE_TIP], extra, life, clips: LODGE_CLIPS, moves: LODGE_MOVES, dissolve: '#d9c8a4', wind: 1.2, opts: { grip2: 0.42, wide: 0.07, toeOut: 0.24, reach: POLE_TIP },
     stance: { hip: [0, -0.12, 0.02], hipR: [0.08, -0.26, 0.02], spine: [0.24, 0.06, 0], chest: [0.24, 0.08, 0.03], head: [-0.42, 0.1, 0.06], R: [-0.36, -0.34, 0.62], dR: [-0.3, 0.86, -0.42], L: [0.2, -0.36, 0.56], dL: [-0.5, 0.3, 0.8], two: 0, fR: [-0.06, 0, -0.2, 0.15], fL: [0.05, 0, 0.2] },
     gait: { swing: 0.35, swingR: 0.05, sway: 0.7, bob: 0.7, stride: 1.1, lean: 1.2, lift: 1.1 },
   };

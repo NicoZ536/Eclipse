@@ -5,7 +5,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, boot, cloth, fist, glow, leather, leg, metal, torso } from '../parts/body';
 import { belt, cape, capeChains, cuirass, gauntlet, pauldron, skirt, skirtChains, vambrace } from '../parts/gear';
 import { gorget } from '../parts/helms';
-import { gripHand } from '../parts/grip';
 import { weighted } from '../anim/weight';
 import { gesture } from './bosses_gesture';
 import { pose } from './bosses_b_parts';
@@ -73,7 +72,6 @@ export function chainMaster(detail: number): FigureModel {
     pose(S, core, 0, 0, 0, 0, 0, 0, (1 + 0.03 * Math.sin(c.t * 2.6) + 0.12 * hot + 0.14 * cast) * Math.max(0.4, dead));
   };
   const life = (c: ExtraCtx) => { if (c.clip) return; const P = c.P, g = gesture(c, 5.2, 1.7); P[C.chest]! += 0.018 * Math.sin(c.t * 1.5); if (g.n % 2) { P[C.L]! -= 0.3 * g.k; P[C.L + 1]! += 0.5 * g.k; P[C.L + 2]! += 0.2 * g.k; P[C.head]! += 0.26 * g.k; P[C.head + 1]! += 0.2 * Math.sin(g.u * PI * 6) * g.k; } else P[C.head + 2]! += 0.22 * g.k; };
-  gripHand(s, 'R', { c: '#4a4b70', noise: 0.05 }, 1.33); gripHand(s, 'L', { c: '#4a4b70', noise: 0.05 }, 1.33); // Töne der Modelldatei
   return {
     key: 'chain_master', geometry: s.finish(), rig, style: 'sword', height: 2.4, size: 1.0, bound: 2.6, dissolve: '#b06bff', tip: [0, 0, 0.5], extra, life, wind: 0.7, decay: DECAY, clips: CLIPS, opts: { wide: 0.03, toeOut: 0.2, reach: 0 }, gait: { swing: 0.24, swingR: 0.2, sway: 0.6, bob: 0.6, stride: 0.9, lift: 0.7 },
     stance: { hip: [0, -0.04, 0], hipR: [0, -0.12, 0], spine: [0.02, 0.04, 0], chest: [0, 0.05, 0], head: [-0.02, 0, 0], R: [-0.42, -0.56, 0.44], dR: [-0.05, -0.1, 1], L: [0.4, -0.5, 0.46], dL: [0.05, -0.1, 1], fR: [-0.02, 0, -0.1], fL: [0.02, 0, 0.12] },

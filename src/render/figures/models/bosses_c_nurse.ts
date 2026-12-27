@@ -5,7 +5,6 @@ import { Sculpt } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
 import { boot, fist, hairCap, torso } from '../parts/body';
 import { limbPaint, visage } from '../parts/face';
-import { gripHand } from '../parts/grip';
 import { CLIPS, MOVES, STANCE1, ease, mood, nurseLife } from './bosses_c_nurse_moves';
 import { BODICE, BUTT, COLS, CROOK, FACE, FLAMES, FALL, FROST, HAIR, LAMP, LINEN, LOCKS, SHOE, SEGS, blanket, blanketChains, bonnet, bundle, frost, frostBones, gown, gownChains, hair, hairBones, lamp, lampBones, lids, lightUp, parting, shawl, staff } from './bosses_c_nurse_parts';
 import { sleeve } from './npcs_parts';
@@ -65,6 +64,5 @@ export function frostNurse(detail: number): FigureModel {
   shawl(s); visage(s, FACE); hairCap(s, HAIR, { r: 1.07, front: 0.02, back: 0.95 }); parting(s); lids(s, 'x_lider'); bonnet(s, 'x_haube'); hair(s); staff(s); s.keep(() => { blanket(s); bundle(s, 'x_buendel'); lamp(s); frost(s); });
   const ids: Ids = { wpn: rig.id('wpnR'), lamp: rig.id('x_lampe'), roof: rig.id('x_dach'), grid: rig.id('x_gitter'), burst: rig.id('x_bruch'), core: rig.id('x_kern'), flame: rig.id('x_zunge0'), cap: rig.id('x_haube'), hair: rig.id('x_haar0_0'), head: rig.id('head'), lids: rig.id('x_lider'), bundle: rig.id('x_buendel'), foreL: rig.id('foreL'), handL: rig.id('handL'), ice: rig.id('x_eis0'), tail: Array.from({ length: COLS }, (_, i) => rig.id(cols[i]! + (SEGS - 1))), rock: Array.from({ length: COLS }, (_, i) => rig.id('x_rock' + i)) };
   const glowAt: V3 = [-0.42, 1.62, 0.95];
-  gripHand(s, 'R', { c: '#cdb0a4', noise: 0.05 }, 1.3); // Ton der Modelldatei
   return { key: 'frost_nurse', geometry: s.finish({ then: (g) => lightUp(g, rig, glowAt) }), rig, style: 'staff', height: 2.25, size: 1.08, bound: 3, tip: [0, 0, LAMP], extra: (c) => live(c, ids), life: nurseLife, clips: CLIPS, moves: MOVES, stance: STANCE1, dissolve: '#ffb45e', wind: 1.1, gait: { swing: 0.05, swingR: 0.03, lean: 0.5, sway: 0.7 }, opts: { toeOut: 0.12, handL: 'up' } };
 }

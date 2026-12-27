@@ -7,7 +7,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { boot, cloth, fist, foreFrame, glow, handFrame, hairCap, leather, lock, metal } from '../parts/body';
 import { visage, type FaceOpt } from '../parts/face';
 import { chainSkin, skirtChains } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pose, tuck, type Fn } from './bosses_b_parts';
 import { hoop, sleeve, trouser } from './npcs_parts';
@@ -108,9 +107,8 @@ export function capPowder(detail: number): FigureModel {
     else if (g.n % 3 === 1) { P[C.head + 1]! += 0.95 * q; P[C.chest + 1]! += 0.4 * q; P[C.spine + 1]! += 0.16 * q; P[C.head]! -= 0.2 * q; P[C.hipR + 2]! += 0.05 * Math.sin(g.u * 19) * q; } // schielt über die Schulter nach den Fässern und rüttelt daran
     else { P[C.L]! -= 0.14 * q; P[C.L + 1]! += 0.42 * q; P[C.L + 2]! += 0.1 * q; P[C.head]! += 0.1 * q; P[C.head + 1]! += 0.25 * q; P[C.head + 2]! += 0.2 * Math.sin(g.u * 14) * q; } // hält den Ring ans Licht
   };
-  gripHand(s, 'R', { c: '#4a4044', noise: 0.05 }, 1.27); // Töne der Modelldatei
   return {
-    key: 'cap_powder', geometry: s.finish(), rig, style: 'staff', height: 1.75, size: 1.05, bound: 2.6, tip: [0, 0, TIP], extra, life, clips: POWDER_CLIPS, moves: POWDER_MOVES, dissolve: '#ffb04a', wind: 0.7, opts: { handL: 'up', grip2: -0.3, wide: 0.08, toeOut: 0.3 },
+    key: 'cap_powder', geometry: s.finish(), rig, style: 'staff', height: 1.75, size: 1.05, bound: 2.6, tip: [0, 0, TIP], extra, life, clips: POWDER_CLIPS, moves: POWDER_MOVES, dissolve: '#ffb04a', wind: 0.7, opts: { grip2: -0.3, wide: 0.08, toeOut: 0.3 },
     stance: { hip: [0, -0.07, 0.01], hipR: [0.06, -0.08, 0.02], spine: [0.14, 0.02, 0], chest: [0.08, 0.04, -0.02], head: [-0.16, 0.04, 0.05], R: [-0.4, -0.42, 0.5], dR: [-0.16, 0.72, 0.68], L: [0.36, -0.62, 0.42], dL: [0, 0.2, 1], two: 0, fR: [-0.05, 0, -0.1], fL: [0.05, 0, 0.14] },
     gait: { swing: 0.22, swingR: 0.1, sway: 1.2, bob: 1.2, stride: 0.8, lean: 1, lift: 1.05 },
   };

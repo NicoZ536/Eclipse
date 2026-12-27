@@ -1,7 +1,6 @@
 {
   "kind": "figure",
   "id": "mill_warden",
-  "drop": [[[-1.1, 0.75, -0.1], [-0.84, 1.11, 0.27]]],
   "facing": "+x",
   "height": 2.15,
   "without": ["wpn*", "cape*", "schoss*", "sack*"],

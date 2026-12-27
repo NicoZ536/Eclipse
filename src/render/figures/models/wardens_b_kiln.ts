@@ -7,7 +7,6 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { bone, boot, cloth, fist, foreFrame, glow, leather, metal } from '../parts/body';
 import { shapeOf, visage, type FaceOpt } from '../parts/face';
 import { chainSkin, hood, skirtChains } from '../parts/gear';
-import { gripHand } from '../parts/grip';
 import { gesture } from './bosses_gesture';
 import { PI, lerp, pose, tuck, type Fn } from './bosses_b_parts';
 import { beard, sleeve, trouser } from './npcs_parts';
@@ -130,9 +129,8 @@ export function kilnWarden(detail: number): FigureModel {
     const g = gesture(c, 5, 2.2), k = g.k; if (g.n % 2) { P[C.L]! -= 0.18 * k; P[C.L + 1]! += 0.62 * k; P[C.L + 2]! -= 0.16 * k; P[C.hip + 1]! += (0.05 * Math.abs(Math.sin(g.u * 9)) - 0.03) * k; P[C.chest]! -= 0.1 * k; P[C.chest + 2]! += 0.1 * Math.sin(g.u * 9) * k; } // schultert den Kessel neu
     else { P[C.dR + 1]! -= 0.35 * k; P[C.R + 2]! += (0.1 + 0.09 * Math.sin(g.u * 18)) * k; P[C.dR]! += 0.2 * Math.sin(g.u * 12) * k; P[C.head]! += 0.16 * k; }
   };
-  gripHand(s, 'R', { c: '#b47e44', noise: 0.05 }, 1.64); // Töne der Modelldatei
   return {
-    key: 'kiln_warden', geometry: s.finish(), rig, style: 'maul', height: 2.05, size: 1.08, bound: 3.2, tip: [0, 0, TIP], extra, life, sense: (x) => (x.statuses.some((y) => y.id === 'vulnerable') ? 1 : 0), clips: KILN_CLIPS, moves: KILN_MOVES, dissolve: '#ffb060', wind: 0.8, opts: { handL: 'up', grip2: -0.4, wide: 0.1, toeOut: 0.28 },
+    key: 'kiln_warden', geometry: s.finish(), rig, style: 'maul', height: 2.05, size: 1.08, bound: 3.2, tip: [0, 0, TIP], extra, life, sense: (x) => (x.statuses.some((y) => y.id === 'vulnerable') ? 1 : 0), clips: KILN_CLIPS, moves: KILN_MOVES, dissolve: '#ffb060', wind: 0.8, opts: { grip2: -0.4, wide: 0.1, toeOut: 0.28 },
     stance: { hip: [0, -0.12, -0.04], hipR: [0.12, -0.14, 0.03], spine: [0.26, 0.04, 0.02], chest: [0.24, 0.06, 0.03], head: [-0.36, 0.05, -0.04], R: [-0.34, -0.5, 0.5], dR: [0.16, 0.1, 0.96], L: [0.34, -0.5, 0.5], dL: [0, 0.2, 1], two: 0, fR: [-0.05, 0, -0.14], fL: [0.06, 0, 0.16] },
     gait: { swing: 0.16, swingR: 0.05, sway: 1.5, bob: 1.3, stride: 0.82, lean: 0.7, lift: 0.9 },
   };

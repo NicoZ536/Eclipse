@@ -1,7 +1,6 @@
 {
   "kind": "figure",
   "id": "light_keeper",
-  "drop": [[[-1.04, 1.61, -0.25], [-0.81, 1.83, -0.02]]],
   "facing": "+x",
   "height": 2.2,
   "without": ["wpn*", "cape*", "kleid*", "mantel*", "tuch*", "haar*", "x_tuch", "x_haar", "x_binde", "x_bindglut", "x_loseBinde"],

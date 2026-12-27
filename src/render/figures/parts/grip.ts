@@ -1,4 +1,4 @@
-/** Greifende Hand für Figuren mit Modelldatei: Deren Hände sind offen erzeugt. Wo die Figur etwas hält, fällt die Hand der Vorlage weg (`drop` in den Angaben) und diese Faust schließt sich um den Griff. */
+/** Greifende Hand für Figuren, deren Modellhand sich nicht schließen lässt (`haende.mjs` meldet „flach“): Sie fällt weg (`drop` in den Angaben), und diese Faust schließt sich um den Griff. Sonst schließt `haende.mjs` die Hände. */
 import type { Paint, Sculpt } from '../core/sculpt';
 import { fist } from './body';
 

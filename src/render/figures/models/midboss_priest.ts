@@ -81,7 +81,7 @@ export function highPriest(detail: number): FigureModel {
   const life = (c: ExtraCtx) => { if (c.clip) return; const P = c.P, g = gesture(c, 5.5, 2); P[C.chest]! += 0.02 * Math.sin(c.t * 1.4); P[C.L + 1]! += 0.03 * Math.sin(c.t * 1.4 + 1); if (g.n % 2) { P[C.L]! -= 0.3 * g.k; P[C.L + 1]! += 0.5 * g.k; P[C.head]! += 0.2 * g.k; } else P[C.head + 2]! += 0.2 * Math.sin(g.u * PI * 2) * g.k; };
   gripHand(s, 'R', { c: '#365a68', noise: 0.05 }, 1.33); // Töne der Modelldatei
   return {
-    key: 'high_priest', geometry: s.finish(), rig, style: 'staff', height: 2.35, size: 1.0, bound: 2.4, dissolve: '#4fb0cc', tip: [-0.24, 0, 0.98], extra, life, wind: 0.8, decay: DECAY, clips: CLIPS, opts: { handL: 'up', wide: 0.02, grip2: -0.3 }, gait: { swing: 0.2, swingR: 0.1, sway: 0.6, bob: 0.4, stride: 0.74, lift: 0.55 },
+    key: 'high_priest', geometry: s.finish(), rig, style: 'staff', height: 2.35, size: 1.0, bound: 2.4, dissolve: '#4fb0cc', tip: [-0.24, 0, 0.98], extra, life, wind: 0.8, decay: DECAY, clips: CLIPS, opts: { wide: 0.02, grip2: -0.3 }, gait: { swing: 0.2, swingR: 0.1, sway: 0.6, bob: 0.4, stride: 0.74, lift: 0.55 },
     stance: { hip: [0, -0.04, 0], hipR: [0.02, -0.1, 0], spine: [0.04, 0.03, 0], chest: [0.02, 0.05, 0], head: [-0.06, 0, 0], R: [-0.44, -0.26, 0.5], dR: up, L: [0.22, -0.34, 0.56], dL: [-0.2, 0.3, 0.9] },
     moves: weighted(MOVES, { hp_lances: { heft: 0.4 }, hp_staff: { heft: 0.7 }, hp_basins: { heft: 0.4 }, hp_surge: { heft: 0.8 }, hp_tide: { heft: 0.5, hit: 1.08 }, hp_guard: { even: true } }),
   };

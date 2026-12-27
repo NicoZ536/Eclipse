@@ -28,6 +28,8 @@ export interface Look {
   /** Oberflächenart nach `SURF` (Requisiten) */ surf?: number;
   /** Stoff eines Gegenstands (`Tone`): Die Farbe kommt dann aus der Farbtafel des Stücks, `c` ist nur die der Vorlage. */ tone?: Tone;
 }
+/** Geschlossene Hand: um einen Griff oder locker gekrümmt */
+export type Grip = 'fist' | 'soft';
 /** Flamme an einer Requisite: Fußpunkt und Größe */
 export type Flame = [x: number, y: number, z: number, size: number];
 export interface ModelHead {
@@ -36,7 +38,7 @@ export interface ModelHead {
   /** kleinste Ecke und Schrittweite der Lagen (m) */ origin: [number, number, number]; step: number;
   /** Kosinus des Winkels, ab dem eine Kante hart bleibt */ crease: number;
   looks: Look[]; charts: Chart[];
-  /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[]; /** eigene Körpermaße des Modells (Figuren mit Skelett aus dem Generator) */ fit?: Fit;
+  /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[]; /** eigene Körpermaße des Modells (Figuren mit Skelett aus dem Generator) */ fit?: Fit; /** so sind die Hände schon geschlossen (tools/modelle/haende.ts); 'flat' = absichtlich oder notgedrungen gelassen */ hands?: Partial<Record<'L' | 'R', Grip | 'flat'>>;
   flames?: Flame[];
 }
 export const FIELDS = ['place', 'position', 'look', 'shade', 'thick', 'bones', 'far', 'mid', 'near'] as const;
