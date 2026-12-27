@@ -113,6 +113,7 @@ Gemessen mit Ausrüstung und Fäusten in voller Auflösung (`geometry.userData.b
 ## Geprüft und nicht geprüft
 
 - Tests `tests/modelle*` und `tests/figures*`: 1201 bestanden. `npx tsc --noEmit` ohne Fehler.
+- CI: `check (2)` ist **rot** durch `tests/render.leaks.test.ts` („Beute am Boden“, erwartet 9, erhalten 0). Derselbe Test scheitert schon auf dem Ausgangsstand 47d0911 und gehört zur Beute, nicht zu den Figuren; nicht angefasst. Alle übrigen Prüfungen sind grün.
 - Bewegungen: sechs Bilder je Fähigkeit, nur von vorn. **Ungeprüft:** Bewegungen von hinten und der Ablauf als Film.
 - `fallen_guardian` hat zehn Fähigkeiten, vier davon sind **ungeprüft**. Bei allen anderen sind alle geprüft.
 - Spielkamera: ein Laufbild je Figur in der Vorschau. Im laufenden Spiel **ungeprüft**.
