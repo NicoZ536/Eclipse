@@ -6,6 +6,7 @@ import { arm, bone, cloth, fist, glow, leather, metal, torso } from '../parts/bo
 import { skirtChains } from '../parts/gear';
 import { about, DARK, PI, boneRod, bump, lerp, links, ribbon, robePanel, sleeve } from './enemies_b_bits';
 import { SHAMAN_MOVES } from './enemies_b_moves';
+import { grip } from './grip';
 
 type Pal = Record<'robe' | 'rag' | 'ragD' | 'ochre' | 'pelt' | 'peltD' | 'b' | 'bd' | 'ember' | 'iron' | 'lth' | 'crown', Paint>;
 
@@ -69,6 +70,7 @@ function yoke(s: Sculpt, m: Pal, yL: V3, yR: V3, l: number) {
 }
 /** Stab aus einer Wirbelsäule; zwischen zwei Kieferknochen glimmt eine Kohle. */
 function boneStaff(s: Sculpt, m: Pal): number {
+  grip(s, 'R', '#6b5654', { size: 1.4, wrist: 0.045 });
   s.weapon('R', (k) => {
     const o = { skin: k, noOcc: true } as const;
     s.tube([[0, -0.86, 0], [0.018, -0.35, 0.008], [-0.012, 0.25, 0], [0, 0.64, 0]], (t) => 0.04 + 0.005 * Math.sin(t * 31), m.bd, { ...o, seg: 6, steps: 9, hatch: 0.1 }); s.tube([[0.008, -0.12, 0.004], [0, 0.12, 0]], 0.05, m.lth, { ...o, seg: 6, steps: 2 });

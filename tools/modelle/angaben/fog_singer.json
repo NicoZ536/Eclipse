@@ -5,6 +5,7 @@
   "height": 2.05,
   "without": ["wpn*", "cape*", "kleid*", "schleier*"],
   "shape": {"head": {"scale": 0.88, "tilt": 12}},
+  "triangles": [6200, 2600, 1700],
   "areas": [
     {"color": "#070909", "within": 0.05, "box": [[-0.2, 1.5, -1], [0.2, 2.1, 1]], "paint": "#8ff0e4", "glow": 0.9},
     {"color": "#f4f1e7", "within": 0.05, "paint": "#fffaf0"},

@@ -9,6 +9,7 @@ import { pose } from './bosses_b_parts';
 import { gesture } from './bosses_gesture';
 import { C } from '../anim/pose';
 import { DECAY, PI, blow, clamp01, death, feather, lerp, lunge, shake, state, wide, type Mv, reel } from './midbosses_kit';
+import { grip } from './grip';
 
 const raw = { raw: true, noise: 0.28 };
 const COAT = cloth('#6f7a5c', '#4c5442', raw), HIDE = leather('#8a6a4a', '#5f4734', raw), PLUME: Paint = { c: '#6c7284', c2: '#a9b0c2', raw: true, noise: 0.2 }, DARKP: Paint = { c: '#474a5e', c2: '#777d94', raw: true, noise: 0.2 }, BONE = bone('#f6ecd0', '#d8c8a0', raw), IRON = metal('#a4a8b4', '#6c707e', { raw: true, metal: 0.5 }), EDGE = metal('#e4e8f0', '#b8bfcc', { raw: true, metal: 0.4 }), WOOD = leather('#7c5c3e', '#5a4330', raw), AMBER = glow('#ffb648', 0.85), VOID: Paint = { c: '#0c0b12', noise: 0, ao: false };
@@ -72,6 +73,8 @@ export function ravenHunter(detail: number): FigureModel {
     for (let i = 0; i < 5; i++) feather(s, Q((i - 2) * 0.1, 0.86, -0.2), [(i - 2) * 0.28, 0.75, -0.8], 0.2 - Math.abs(i - 2) * 0.02, 0.034, i % 2 ? PLUME : DARKP, 'head', 0.2);
   });
   // ---- Saufeder: Eschenschaft, Knebel, breites Blatt, darunter ein Federbüschel
+  grip(s, 'R', '#6e5548', { size: 2.0, wrist: 0.125 });
+  grip(s, 'L', '#6e5548', { size: 2.0, wrist: 0.125 });
   let tip = 0; s.weapon('R', (k) => { s.tube([[0, -0.72, 0], [0, 1.05, 0]], 0.024, WOOD, { skin: k, seg: 6, steps: 2 }); s.tube([[0, -0.76, 0], [0, -0.66, 0]], 0.032, IRON, { skin: k, seg: 6, steps: 1 }); s.horn([[-0.02, 1.02, 0], [0.1, 1.03, 0], [0.19, 1.12, 0]], 0.026, IRON, { skin: k, seg: 5 }); s.horn([[0.02, 1.02, 0], [-0.1, 1.03, 0], [-0.19, 1.12, 0]], 0.026, IRON, { skin: k, seg: 5 }); s.blade([{ y: 1.04, w: 0.035 }, { y: 1.16, w: 0.085 }, { y: 1.3, w: 0.075 }, { y: 1.52, w: 0.004 }], IRON, EDGE, { skin: k }); for (const [x, z] of [[0.05, 0.02], [-0.05, 0.02], [0, -0.05]] as const) feather(s, [x * 0.4, 0.96, z * 0.4], [x * 5, -1, z * 5], 0.24, 0.036, PLUME, k, 0.1); tip = 1.52; });
   // ---- Fangeisen am Gürtel, hinten rechts und links
   for (const [x, z] of [[0.19, 0.05], [-0.18, -0.1]] as const) s.at([x, hip - 0.1, z], [0, x > 0 ? 1.3 : -1.9, 0], 1, () => { const o = { skin: ['hips', x > 0 ? 'legL' : 'legR'] }; s.tube(Array.from({ length: 13 }, (_, i): V3 => [Math.sin((i / 12) * 2 * PI) * 0.095, Math.cos((i / 12) * 2 * PI) * 0.095, 0]), 0.014, IRON, { ...o, seg: 5, steps: 12, caps: false }); for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI; s.horn([[Math.sin(a) * 0.09, Math.cos(a) * 0.09, 0], [Math.sin(a) * 0.07, Math.cos(a) * 0.07, 0.03], [Math.sin(a) * 0.045, Math.cos(a) * 0.045, 0.045]], 0.014, EDGE, { ...o, seg: 4, steps: 2 }); } });

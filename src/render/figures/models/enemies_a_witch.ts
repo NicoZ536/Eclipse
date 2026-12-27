@@ -6,6 +6,7 @@ import type { FigureModel } from '../model';
 import { arm, bone, cloth, foreFrame, glow, leather, neck, skin } from '../parts/body';
 import { chainSkin, skirtChains } from '../parts/gear';
 import { about, PI, VOID, bump, clamp01, clawHand, lerp, profile, rift, ropeRing, surface, tatter, type Surf } from './enemies_a_util';
+import { grip } from './grip';
 
 type SkinFn = (x: number, y: number, z: number, u: number, v: number) => (string | number)[];
 /** Knorriger Ast mit Seitentrieben; jede Gabel wird dünner. */
@@ -79,6 +80,7 @@ export function mistWitch(detail: number): FigureModel {
   tatter(s, moss, (u, v) => { const a = lerp(-1.5, PI + 1.5, u), q = P(a, sh + 0.05 - 0.02 * v, 0); return [q[0] * lerp(0.75, 1.35, v), sh + 0.1 - 0.2 * v - 0.05 * Math.abs(Math.sin(a)) * v, q[2] * lerp(0.8, 1.45, v)]; }, { skin: ['chest', 'shL', 'shR'], n: 7, nv: 3, from: [0, sh - 0.1, 0], seed: 3, min: 0.65 });
 
   // Rute: gekrümmter Ast, im Haken schwebt fahles Licht
+  grip(s, 'R', '#b4bfae', { size: 1.07, wrist: 0.026, bare: true });
   s.weapon('R', (k) => {
     branch(s, [[0.02, -1.06, 0], [-0.03, -0.45, 0.015], [0.0, 0, 0], [0.04, 0.4, -0.01], [-0.05, 0.7, 0], [0.04, 0.92, 0], [0.2, 0.93, 0], [0.25, 0.77, 0], [0.17, 0.68, 0]], 0.046, bark, k, [[0.44, [-0.1, 0.13, 0.05], 0.6], [0.56, [-0.13, 0.2, 0.02], 0.7], [0.66, [-0.05, 0.2, -0.04], 0.5]]);
     s.gem([0.1, 0.78, 0], 0.105, 0.15, fahl, { skin: k, seg: 6, noOcc: true, waist: 0.25 });
