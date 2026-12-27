@@ -11,7 +11,7 @@ type Fn = (e: unknown) => void;
 /** Kleinster Ersatz für ein Element mit Zuhörern; Einfangphase zuerst. */
 const target = () => { const l: { t: string; f: Fn; c: boolean }[] = []; return { l, addEventListener: (t: string, f: Fn, o?: boolean | { capture?: boolean }) => { l.push({ t, f, c: o === true || (typeof o === 'object' && !!o.capture) }); }, removeEventListener: (t: string, f: Fn) => { const i = l.findIndex((x) => x.t === t && x.f === f); if (i >= 0) l.splice(i, 1); },
   fire(t: string, e: Record<string, unknown> = {}) { let halt = false; const ev = { target: null, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, stopImmediatePropagation() { halt = true; }, ...e }; for (const x of [...l].sort((a, b) => +b.c - +a.c)) if (x.t === t && !halt) x.f(ev); return ev; } }; };
-const deckOf = (o: Partial<Deck> = {}) => ({ enabled: true, settings: defaultSettings(), used: vi.fn(), button: vi.fn(), menu: vi.fn(), lock: vi.fn(), ping: vi.fn(), ...o }) as unknown as Deck & { menu: ReturnType<typeof vi.fn>; button: ReturnType<typeof vi.fn> };
+const deckOf = (o: Partial<Deck> = {}) => ({ enabled: true, device: 'mouse', settings: defaultSettings(), used: vi.fn(), button: vi.fn(), menu: vi.fn(), lock: vi.fn(), ping: vi.fn(), ...o }) as unknown as Deck & { menu: ReturnType<typeof vi.fn>; button: ReturnType<typeof vi.fn> };
 
 describe('Freie Belegung', () => {
   let win: ReturnType<typeof target>, keys: KeyMouse, deck: ReturnType<typeof deckOf>, classes: Set<string>, panel: string | null;
@@ -26,6 +26,12 @@ describe('Freie Belegung', () => {
     for (const c of ['MetaLeft', 'MetaRight', 'F5', 'F11', 'F12', 'ContextMenu', 'BrowserBack', 'AudioVolumeUp', 'MediaPlayPause', 'PrintScreen']) expect(reservedKey(c), c).toBe(true);
     for (const c of ['F1', 'F4', 'KeyF', 'Delete', 'Space', 'ShiftLeft', 'Tab', 'NumpadEnter', 'Mouse3']) expect(reservedKey(c), c).toBe(false);
   });
+  it('ein ruhender Mauszeiger beim Laden macht aus dem Smartphone keinen PC, eine bewegte Maus schon', () => {
+    const still = { pointerType: 'mouse', movementX: 0, movementY: 0, clientX: 0, clientY: 0, buttons: 0 };
+    Object.assign(deck, { device: 'touch' }); win.fire('pointermove', still); expect(deck.used).not.toHaveBeenCalled(); expect(keys.seen).toBe(false);
+    win.fire('pointermove', { ...still, movementX: 3, clientX: 40 }); expect(deck.used).toHaveBeenCalledWith('mouse'); expect(keys.x).toBe(40);
+  });
+  it('am PC gilt schon die ruhende Maus, damit der Held in ihre Richtung schaut', () => { win.fire('pointermove', { pointerType: 'mouse', movementX: 0, movementY: 0, clientX: 90, clientY: 30, buttons: 0 }); expect(keys.seen).toBe(true); expect(keys.x).toBe(90); });
   it('nimmt eine freie Taste an und meldet eine reservierte als abgelehnt', () => {
     const got = vi.fn(); keys.captureKey(got); win.fire('keydown', { code: 'F5' }); expect(got).toHaveBeenLastCalledWith(null, 'F5'); expect(keys.capturing).toBe(false);
     keys.captureKey(got); win.fire('keydown', { code: 'Delete' }); expect(got).toHaveBeenLastCalledWith('Delete', undefined); keys.captureKey(got); win.fire('keydown', { code: 'Escape' }); expect(got).toHaveBeenLastCalledWith(null, undefined);

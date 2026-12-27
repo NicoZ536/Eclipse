@@ -15,7 +15,8 @@ export const ACTION_BIT: Partial<Record<ActionId, number>> = {
 /** Gemeinsame Anlaufstelle: Geräte melden hier, was der Spieler tut. */
 export interface Deck {
   readonly enabled: boolean; readonly settings: SettingsSave | null;
-  /** zuletzt benutztes Gerät */ used(d: Device): void;
+  /** gerade geltendes Gerät */ readonly device: Device;
+  /** Dieses Gerät wurde eben benutzt */ used(d: Device): void;
   /** Kampftaste gedrückt/gelöst; berücksichtigt „Umschalten statt Halten“ */ button(bit: number, source: string, down: boolean): void;
   menu(a: MenuAction): void;
   /** Schnellchat: Das Rad steht, solange die Taste gehalten wird */ quick(down: boolean): void;

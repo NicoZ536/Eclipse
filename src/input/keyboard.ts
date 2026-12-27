@@ -19,7 +19,12 @@ export class KeyMouse {
     addEventListener('blur', () => { this.clear(); this.finishCapture(null); }); document.addEventListener('visibilitychange', () => { if (document.hidden) this.clear(); });
     // Mausereignisse statt Zeigerereignissen: nur sie melden jede Taste einzeln, auch wenn schon eine gehalten wird.
     canvas.addEventListener('mousedown', this.mouseDown); addEventListener('mouseup', this.mouseUp);
-    addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; if (e.movementX || e.movementY || !this.seen) this.touchedMouse(); this.moveTo(e); });
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return; const moved = !!(e.movementX || e.movementY);
+      // Beim Laden meldet der Browser auch am Smartphone einen ruhenden Mauszeiger bei 0,0. Zählte er, wären die Tippflächen fort.
+      if (!moved && !this.seen && this.deck.device === 'touch') return;
+      if (moved || !this.seen) this.touchedMouse(); this.moveTo(e);
+    });
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (this.deck.enabled) this.zoom += Math.max(-0.12, Math.min(0.12, e.deltaY * (e.deltaMode ? 0.03 : 0.0009))); }, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault()); canvas.addEventListener('auxclick', (e) => e.preventDefault());
   }
