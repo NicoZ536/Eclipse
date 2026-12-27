@@ -25,7 +25,8 @@ for (const [name, width, height, touch] of [['quer', 852, 393, true], ['maus', 1
       await tap(20, height / 2); await has('held', false).catch(() => { throw new Error(`Bild ${i + 1} hängt nicht zurück`); });
     }
     await has('ready'); await tap(20, height / 2); await has('on', false).catch(() => { throw new Error('Tippen daneben beendet das Lesen nicht'); }); console.log(`✓ ${name}: alle sechs Bilder abgenommen und zurückgehängt`);
-  } catch (e) { faults.push(`${name}: ${e.message.split('\n')[0]}`); }
+  } catch (e) { faults.push(`${name}: ${e.message.split('\n')[0]}`); // was gerade offen ist und ob das Bild noch läuft
+    console.log(await page.evaluate(() => { const a = window.__app; return JSON.stringify({ ui: document.querySelector('#ui')?.className, lesen: document.querySelector('.reading')?.className, bild: a.system.lost ? 'verloren' : 'da', pause: a.paused, zeit: a.session?.world?.state.time, fenster: [...document.querySelectorAll('#ui [role=dialog]')].map((d) => d.innerText.replace(/\s+/g, ' ').slice(0, 90)) }); }).catch((x) => x.message)); }
   await page.close();
 }
 await browser.close(); await server.close(); for (const f of faults) console.log('✗', f); process.exit(faults.length ? 1 : 0);
