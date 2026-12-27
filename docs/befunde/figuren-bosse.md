@@ -14,8 +14,8 @@ Vorher/nachher je Gruppe:
 
 Kürzel in der Spalte „Behebung“:
 
-- **Faust**: offene Hand der Vorlage entfernt, dafür eine geschlossene Faust am Griff (`gripHand` in `src/render/figures/parts/grip.ts`).
-- **Hand gerade**: die leere Hand folgt dem Unterarm, statt nach der Waffenachse abzuknicken.
+- **Faust**: Hand der Vorlage um den Griff geschlossen (`tools/modelle/haende.mjs` der Leitung). Meine eigenen gezeichneten Fäuste sind dafür zurückgebaut.
+- **Hand gerade**: die leere Hand folgt dem Unterarm, statt nach der Waffenachse abzuknicken (zentral in `anim/biped.ts`, von der Leitung).
 - **Haut**: ein Hautton statt vieler Farbregeln, dadurch bleiben mehr Flächen für das Gesicht.
 - **Anbau**: Zusatzknochen an die Stelle gesetzt, an der das Teil gezeichnet ist.
 
@@ -24,24 +24,24 @@ Kürzel in der Spalte „Behebung“:
 | chain_smith | heller Fleck neben der Schürze; Splitter an der Hakenspitze; Phase 2: Glut löst sich beim Schlag auf den Boden vom Hammerkopf | Farbregeln und Splittergrenze; Hakenspitze neu; Glut folgt dem Hammer | – |
 | chain_father | Hände neben dem Stiel; Hammer verdeckt das Gesicht | Faust; Hammerhaltung | in einzelnen Schlägen geht der Hammer kurz vor dem Gesicht vorbei |
 | npc_arnulf | geknickte Hände | Hand gerade | – |
-| chain_daughter | helle Fetzen an der Schürze; Hammer vor dem Gesicht | Schürze an Hüfte und Beine gebunden (siehe „Nicht wiederholbar“); Hammerhaltung | Knitterstelle am Schürzensaum; Handschuhe der Vorlage sind offen, Rohmodell fehlt |
+| chain_daughter | helle Fetzen an der Schürze; Hammer vor dem Gesicht | Schürze an Hüfte und Beine gebunden (siehe „Nicht wiederholbar“); Hammerhaltung | Knitterstelle am Schürzensaum; Rohmodell fehlt |
 | npc_frauke | wie chain_daughter; geknickte Hände | Schürze ebenso; Hand gerade | Knitterstelle am Schürzensaum |
 | councilman | Hände wie gebrochen; Schlüsselbund und Schloss schweben | Faust, Hand gerade; Bund liegt an der linken Seite; Anbau; Haut | – |
 | npc_osric | wie councilman; Saum hing an den Zehen | Hand gerade; Bund an der Seite, Schloss nur noch beim Boss; Saum gelöst | – |
 | chain_marshal | Hände offen neben Stab und Kette | Faust beidseitig; Haut | beim Gehen fällt die Kette zu einem engen Knäuel zusammen |
 | chain_master | Hände offen neben den Ketten | Faust beidseitig | – |
-| sol_sapper | unsaubere Farbflecken | Farbregeln | hält den Hammer mit der offenen Hand der Vorlage |
+| sol_sapper | unsaubere Farbflecken; offene Hand am Hammer | Farbregeln; Faust beidseitig | – |
 | ash_tyrant | dunkler Dorn an der Hüfte | Farbregeln, mehr Dreiecke | – |
-| eclipse_heart | kein Fund | nicht geändert | – |
-| cap_shield | Knie und Füße ragen beim Gehen durch das Tor | Tor rückt vor und kippt unten nach vorn; Haut | in der tiefen Hocke des Torschlags ist kurz ein Knie zu sehen; rechte Hand offen, sie trägt dort nichts |
+| eclipse_heart | kein Fund | nur Hautgewichte neu entspannt | – |
+| cap_shield | Knie und Füße ragen beim Gehen durch das Tor | Tor rückt vor und kippt unten nach vorn; Haut | in der tiefen Hocke des Torschlags ist kurz ein Knie zu sehen |
 | cap_chainer | Schellen schweben neben dem Körper | Schellen am Gürtel, Anbau; Haut | – |
-| fleet_captain | Hand neben dem Säbel | Faust, Hand gerade; Haut | **im Taumeln stößt hinten ein Stiefel durch den Mantel** |
+| fleet_captain | Hand neben dem Säbel | Faust, Hand gerade; Haut; loser Splitter an der linken Hand entfernt | **im Taumeln stößt hinten ein Stiefel durch den Mantel** |
 | fog_ringer | Hand neben dem Klöppel; Seil steht ab; Salzkristalle neben der Schulter | Faust, Hand gerade; Seil als Knoten; Kristalle an der Schulter; Haut | – |
 | light_keeper | Hand neben dem Stab | Faust, Hand gerade; Haut | – |
 | net_master | Laterne neben ihrem Haken; Hand offen | Anbau; Faust, Hand gerade; Haut | – |
 | wreck_bosun | Hände neben der Axt | Faust beidseitig; Haut | – |
 | drowned_oracle | Augenkranz neben dem Gestell | Anbau | – |
-| high_priest | Gewand in Taumeln und Sturz unruhig | Gewand nicht mehr an die Rockketten gebunden; Faust, Hand gerade | – |
+| high_priest | Gewand in Taumeln und Sturz unruhig | Gewand nicht mehr an die Rockketten gebunden; rechts gezeichnete Faust (`parts/grip.ts`), weil `haende.mjs` diese Hand nicht schließen kann | – |
 | boat_warden | Hände neben der Harpune | Faust beidseitig; Haut | **beim Wurf stößt hinten die Hose durch den Mantel** |
 | hollow_stag | Leuchtrisse liegen neben dem Leib | Risse enger, mehr Dreiecke | – |
 | frost_nurse | Hand neben dem Laternenstab | Faust | – |
@@ -69,16 +69,17 @@ Kürzel in der Spalte „Behebung“:
 
 ## Fehler in gemeinsamem Code (nicht angefasst)
 
-Diese Punkte sollten sofort an die koordinierende Sitzung gehen. Das Senden wurde abgelehnt, sie sind dort also **nicht angekommen**.
+Das Senden an die koordinierende Sitzung wurde abgelehnt, diese Punkte sind dort also **nicht angekommen**. Geknickte Handgelenke und offene Hände hat die Leitung inzwischen selbst zentral gelöst.
 
-1. **Geknickte Handgelenke** – `src/render/figures/anim/biped.ts`, `solveArm`, Zweig `mode === 'grip'`: Die Hand richtet sich nur nach der Waffenachse und knickt bis 90° gegen den Unterarm ab. Vorschlag (nicht erprobt): Handdrehung weich auf 50–60° begrenzen, Waffendrehung unverändert lassen. Ohne gemeinsamen Code hilft je Figur `opts.handL/handR: 'up'` für leere Hände. In Verbindung mit beidhändigem Griff springt die Hand damit; dann bei `grip` bleiben und `dL` anpassen.
-2. **Schwebende Anbauteile** – `tools/modelle/anpassung.ts`, etwa Zeile 120: Der Abstand verschachtelter Knochen (`x_…` unter `x_…`, Ketten daran) wird mit dem Rumpfmaß skaliert, die gezeichnete Form aber nur verschoben. Laternen, Glocken und Schlüssel liegen dadurch bis zu 49 cm daneben. Hier 14 Figuren, je Figur über `pose.joints` umgangen; andere Figuren vermutlich auch betroffen.
-3. **Offene Hände der Modelle** – Waffen stecken neben gestreckten Fingern. `gripHand` lässt sich für andere Figuren übernehmen.
-4. **Kinder der Waffe am Boden** – Wird eine Waffe über den Boden gehoben, folgen Zusatzknochen an ihr nicht (Glut des Kettenschmieds). Abhilfe je Figur: `S.follow(knochen)` am Anfang von `extra`.
+1. **Schwebende Anbauteile** – `tools/modelle/anpassung.ts`, etwa Zeile 120: Der Abstand verschachtelter Knochen (`x_…` unter `x_…`, Ketten daran) wird mit dem Rumpfmaß skaliert, die gezeichnete Form aber nur verschoben. Laternen, Glocken und Schlüssel liegen dadurch bis zu 49 cm daneben. Hier 14 Figuren, je Figur über `pose.joints` umgangen; andere Figuren vermutlich auch betroffen.
+2. **Kinder der Waffe am Boden** – Wird eine Waffe über den Boden gehoben, folgen Zusatzknochen an ihr nicht (Glut des Kettenschmieds). Abhilfe je Figur: `S.follow(knochen)` am Anfang von `extra`.
+3. **`haende.mjs` beim Oberpriester** – die rechte Hand gilt als „so dick wie breit“ und bleibt flach; andere Figuren mit Schwimmhäuten oder Klauen könnten ebenso herausfallen.
+
+Auf Hinweis der Leitung sind Knochen gezeichneter Gegenstände in elf Angaben unter `without` aufgenommen (Puppen, Trommel, Joch, Kiepe, Brille, Helm, Fell, Maske, Visier, Fernrohr, Lampe). Der Körper hängt nicht mehr an ihnen.
 
 ## Rohmodelle
 
-- Abweichende Nummern gegenüber dem Auftrag; mit diesen Dateien entsteht der bisherige Stand bytegleich: `cap_drummer_3`, `cap_powder_2`, `cap_quarter_2`, `cap_twins_2` (auch twin_image), `cap_watcher_2`.
+- Abweichende Nummern gegenüber dem Auftrag; mit diesen Dateien entsteht der Stand vor dieser Arbeit bytegleich: `cap_drummer_3`, `cap_powder_2`, `cap_quarter_2`, `cap_twins_2` (auch twin_image), `cap_watcher_2`.
 - chain_father und npc_arnulf aus `npc_arnulf_1`: 26 bis 124 Bytes Unterschied zum bisherigen Stand, im Bild gleich.
 - npc_osric und cap_chainer: Herkunft nicht bytegleich nachgewiesen.
 - **chain_daughter / npc_frauke:** Die passende Datei fehlt im Briefkasten; `chain_daughter_1` ist ein anderes Modell (Kopftuch).
@@ -104,5 +105,4 @@ Je Bewegung sechs Einzelbilder, überwiegend verkleinert. Kleine oder sehr kurze
 
 ## Tests
 
-- `npx tsc --noEmit` ohne Fehler, `tests/figures` 973/973, `tests/modelle` 228/228.
-- CI auf b11070b: alles grün bis auf `tests/render.leaks.test.ts` („Beute am Boden“). Derselbe Test war schon auf dem Ausgangsstand 47d0911 rot. Der vorhandene Fix 0bdf178 (lädt die Modelldateien vorab) ist unverändert übernommen.
+`npx tsc --noEmit` ohne Fehler, `tests/figures*` und `tests/modelle` grün, darunter der neue Händetest. Der Stand davor (385bc36) war in der CI vollständig grün; dort ist der vorhandene Fix 0bdf178 für `tests/render.leaks.test.ts` übernommen, der schon auf dem Ausgangsstand rot war.
