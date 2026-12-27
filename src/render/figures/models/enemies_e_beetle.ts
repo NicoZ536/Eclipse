@@ -78,6 +78,9 @@ export function glassBeetle(detail: number): FigureModel {
       s.loft([[0, 0.036], [0.12, 0.046], [0.7, 0.026], [0.95, 0.016], [1.0, 0.004]].map(([t, r]) => ({ p: [B[0], B[1] - t! * l.low, B[2]] as V3, r: r! * w })), CHIT, { skin: kb, seg: 6, caps: true, crease: 30, hatch: 0.1 }); for (const t of [0.35, 0.55, 0.74]) s.horn([[B[0], B[1] - t * l.low, B[2]], [B[0], B[1] - (t + 0.07) * l.low, B[2] - 0.085]], 0.02, W.brassD, { skin: kb, seg: 4, steps: 1, noOcc: true }); }
   });
 
+  // Bauchschale: schließt die Ansätze der Beine, die am Modell aus der Datei wegfallen
+  s.plug(() => s.loft([[-0.42, 0.2, 0.05], [-0.25, 0.31, 0.1], [0, 0.32, 0.12], [0.2, 0.25, 0.11], [0.3, 0.14, 0.07]].map(([z, x, y]) => ({ p: [0, 0.33, z!] as V3, r: [x!, y!] as [number, number] })), CHIT, { skin: ['spine', 'chest', 'hips'], seg: 12, caps: true, crease: 50 }));
+
   const K = soft(), mem = store(() => legs.map((l) => ({ x: NaN, z: 0, y: 0, fx: 0, fz: 0, t: 1, d: 0.16, g: l.group }))), hip = new THREE.Vector3(), foot = new THREE.Vector3(), knee = new THREE.Vector3(), out = new THREE.Vector3(), dir = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), seen = store(() => ({ x: NaN, z: 0, vx: 0, vz: 0 }));
   const step = (c: ExtraCtx) => {
     const S = c.S, r = c.root!, m = mem(c.S), k = r.scale.x || 1, sn = Math.sin(r.rotation.y), cs = Math.cos(r.rotation.y), v = seen(S), px = r.position.x, pz = r.position.z, dt = Math.max(1e-4, c.dt); if (Number.isNaN(v.x) || Math.hypot(px - v.x, pz - v.z) > 3) { v.x = px; v.z = pz; for (const f of m) f.x = NaN; } const wx = (px - v.x) / dt / k, wz = (pz - v.z) / dt / k, a = 1 - Math.exp(-14 * dt); v.x = px; v.z = pz; v.vx += (wx * cs - wz * sn - v.vx) * a; v.vz += (wx * sn + wz * cs - v.vz) * a; const sp = Math.min(6, Math.hypot(v.vx, v.vz));

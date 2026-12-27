@@ -6,6 +6,7 @@
   "without": ["wpn*", "cape*", "x_*"],
   "shape": {"head": {"scale": 1.1, "tilt": 12}},
   "triangles": [8200, 3900, 2200],
+  "specks": 25,
   "areas": [
     {"color": "#b935ed", "within": 0.12, "paint": "#c98cff", "glow": 0.9},
     {"color": "#e88cfd", "within": 0.12, "paint": "#e0b8ff", "glow": 0.9},
@@ -19,6 +20,13 @@
     {"color": "#543b53", "within": 0.06, "paint": "#9a7a9c"},
     {"color": "#340f57", "within": 0.07, "paint": "#6e5a94"},
     {"color": "#bc8b4a", "within": 0.08, "paint": "#e0b458", "metal": 0.5},
-    {"color": "#442b1d", "within": 0.06, "paint": "#765842"}
+    {"color": "#442b1d", "within": 0.06, "paint": "#765842"},
+    {"color": "#747783", "within": 0.03, "paint": "#99a0bc", "metal": 0.5},
+    {"color": "#282d3d", "within": 0.03, "paint": "#444c68"},
+    {"color": "#252a3a", "within": 0.03, "paint": "#444c68"},
+    {"color": "#495062", "within": 0.03, "paint": "#7480a2", "metal": 0.5},
+    {"color": "#727684", "within": 0.03, "paint": "#99a0bc", "metal": 0.5},
+    {"color": "#d1c193", "within": 0.03, "paint": "#e2d6ba"},
+    {"color": "#b3b0bb", "within": 0.03, "paint": "#cfd2e0", "metal": 0.5}
   ]
 }

@@ -4,7 +4,10 @@
   "facing": "+x",
   "without": ["wpn*", "cape*", "rock*", "kette*", "x_hieb", "zopf*"],
   "shape": {"head": {"scale": 1.3, "tilt": 14}},
+  "triangles": [5200, 2600, 1700],
   "areas": [
+    {"box": [[-0.062, 1.6, 0.188], [-0.022, 1.64, 0.288]], "paint": "#b98cff", "glow": 0.8},
+    {"box": [[0.062, 1.6, 0.186], [0.102, 1.64, 0.286]], "paint": "#b98cff", "glow": 0.8},
     {"color": "#7b7c81", "within": 0.05, "paint": "#8a8795", "metal": 0.5},
     {"color": "#5f5e64", "within": 0.05, "paint": "#6c6878", "metal": 0.5},
     {"color": "#716a62", "within": 0.05, "paint": "#8a8795", "metal": 0.5},
@@ -14,6 +17,11 @@
     {"color": "#f7deb1", "within": 0.09, "paint": "#fbf0d6"},
     {"color": "#3a1640", "within": 0.1, "paint": "#706889"},
     {"color": "#271422", "within": 0.05, "paint": "#524d63"},
-    {"color": "#1c0f0c", "within": 0.05, "paint": "#3f342f"}
+    {"color": "#1c0f0c", "within": 0.05, "paint": "#3f342f"},
+    {"color": "#331b0a", "within": 0.03, "paint": "#3f342f"},
+    {"color": "#9a9389", "within": 0.03, "paint": "#aeabb6", "metal": 0.5},
+    {"color": "#bf8518", "within": 0.03, "paint": "#d9b25e"},
+    {"color": "#554c48", "within": 0.03, "paint": "#6c6878", "metal": 0.5},
+    {"color": "#4d423b", "within": 0.03, "paint": "#6c6878", "metal": 0.5}
   ]
 }

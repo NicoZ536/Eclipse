@@ -41,7 +41,7 @@ export function crownArcher(detail: number): FigureModel {
   const iS = rig.id('x_string'), iB = rig.id('x_bolt'), iW = rig.id('wpnR'), iL = rig.id('wpnL'), ax = new THREE.Vector3(), d = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3(), turn = new THREE.Matrix4();
   return {
     key: 'crown_archer', geometry: s.finish(), rig, style: 'bow', height: 2.0, size: 1, bound: 1.9, dissolve: '#a9d8f0', tip: [0, 0, TIP], opts: { grip2: 0.3, wide: 0.03, reach: TIP }, gait: { swing: 0.15, swingR: 0.15, bob: 0.9, sway: 0.7, lean: 0.8 }, wind: 0.5,
-    stance: { hip: [0, -0.05, 0], hipR: [0.01, -0.3, 0], spine: [0.05, 0.1, 0.02], chest: [0.04, 0.16, 0], head: [-0.24, 0.04, 0.03], R: [-0.24, -0.62, 0.36], dR: [0.5, 0.1, 0.86], L: [0.2, -0.5, 0.6], two: 1, fR: [-0.05, 0, -0.18], fL: [0.04, 0, 0.16] },
+    stance: { hip: [0, -0.05, 0], hipR: [0.01, -0.3, 0], spine: [0.05, 0.1, 0.02], chest: [0.04, 0.16, 0], head: [-0.24, 0.04, 0.03], R: [-0.02, -0.5, 0.36], dR: [0.7, 0.24, 0.67], L: [0.2, -0.5, 0.6], two: 1, fR: [-0.05, 0, -0.18], fL: [0.04, 0, 0.16] },
     clips: { bow: { k: shoot, o: { strike: true, heft: 0.35, blend: 0.18 } }, attack1: { k: shoot, o: { strike: true, heft: 0.35, blend: 0.18 } }, thrust: butt },
     // Sehne liegt gespannt auf der Nuss, schnellt beim Schuss vor und folgt beim Spannen dem Haken der linken Hand
     extra: (c) => {

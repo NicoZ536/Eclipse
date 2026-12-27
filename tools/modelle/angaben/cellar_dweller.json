@@ -6,6 +6,8 @@
   "without": ["wpn*", "cape*", "rock*"],
   "shape": {"head": {"scale": 1.1, "tilt": 16}},
   "specks": 40,
+  "triangles": [6800, 2600, 1700],
+  "mouth": {"y": 0.819, "width": 0.055, "height": 0.012, "smile": 0, "paint": "#80685a"},
   "areas": [
     {"color": "#8b8b88", "within": 0.05, "paint": "#8f8b98"},
     {"color": "#5f5c50", "within": 0.04, "box": [[-0.3, 1.5, -1], [0.3, 2, 1]], "paint": "#77738a"},

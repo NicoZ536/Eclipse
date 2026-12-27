@@ -28,6 +28,11 @@
     {"color": "#655725", "within": 0.05, "paint": "#94804e"},
     {"color": "#456c67", "within": 0.05, "paint": "#7f9aa4"},
     {"color": "#587467", "within": 0.05, "paint": "#8ea6a8"},
-    {"color": "#372e26", "within": 0.05, "paint": "#5e5046"}
+    {"color": "#372e26", "within": 0.05, "paint": "#5e5046"},
+    {"color": "#88a5bc", "within": 0.03, "paint": "#aebbd2"},
+    {"color": "#364c62", "within": 0.03, "paint": "#64728e"},
+    {"color": "#5a7085", "within": 0.03, "paint": "#7c8cac"},
+    {"color": "#56abd2", "within": 0.03, "paint": "#92bcd8"},
+    {"color": "#3082aa", "within": 0.03, "paint": "#7098bc"}
   ]
 }

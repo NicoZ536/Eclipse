@@ -5,7 +5,10 @@
   "height": 2.12,
   "without": ["wpn*", "cape*", "mantel*", "x_*"],
   "shape": {"head": {"scale": 0.78, "tilt": 26}},
+  "triangles": [6200, 2600, 1700],
+  "mouth": {"y": 0.66, "x": 0.045, "width": 0.19, "height": 0.014, "smile": 0, "paint": "#241e2c"},
   "areas": [
+    {"color": "#1a1b87", "within": 0.1, "paint": "#75627e"},
     {"color": "#060401", "within": 0.05, "paint": "#241e2c"},
     {"color": "#1d1910", "within": 0.05, "paint": "#241e2c"},
     {"color": "#191710", "within": 0.05, "paint": "#241e2c"},

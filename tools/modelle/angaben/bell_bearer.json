@@ -2,11 +2,13 @@
   "kind": "figure",
   "id": "bell_bearer",
   "facing": "+x",
+  "triangles": [5400, 2600, 1700],
   "height": 2.02,
   "without": ["wpn*", "cape*", "rock*"],
   "shape": {"head": {"scale": 1.12, "tilt": 14}},
   "specks": 40,
   "areas": [
+    {"color": "#ffffff", "within": 0.12, "box": [[-0.03, 1.44, -0.1], [0.04, 1.566, 0.6]], "paint": "#dcc8b0"},
     {"color": "#f4f0e9", "within": 0.05, "paint": "#f6ecd6"},
     {"color": "#f8f5f2", "within": 0.05, "paint": "#f6ecd6"},
     {"color": "#ead3bd", "within": 0.06, "paint": "#dcc8b0"},

@@ -25,6 +25,7 @@
     {"color": "#402308", "within": 0.05, "paint": "#6e5c4e"},
     {"color": "#251a10", "within": 0.05, "paint": "#54463e"},
     {"color": "#36291d", "within": 0.05, "paint": "#54463e"},
-    {"color": "#2f1906", "within": 0.05, "paint": "#54463e"}
+    {"color": "#2f1906", "within": 0.05, "paint": "#54463e"},
+    {"color": "#512f10", "within": 0.03, "paint": "#74463e"}
   ]
 }

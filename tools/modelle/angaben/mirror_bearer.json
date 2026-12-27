@@ -2,6 +2,7 @@
   "kind": "figure",
   "id": "mirror_bearer",
   "facing": "+x",
+  "triangles": [5300, 2600, 1700],
   "without": ["wpn*", "cape*", "rock*", "x_*"],
   "shape": {"head": {"scale": 1.2, "tilt": 14}},
   "areas": [

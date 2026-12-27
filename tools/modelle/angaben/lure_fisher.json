@@ -2,6 +2,7 @@
   "kind": "figure",
   "id": "lure_fisher",
   "facing": "+x",
+  "triangles": [5000, 2600, 1700],
   "height": 1.85,
   "without": ["wpn*", "cape*", "kittel*"],
   "shape": {"head": {"scale": 1.15, "tilt": 18}},

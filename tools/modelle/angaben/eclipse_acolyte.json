@@ -6,7 +6,11 @@
   "without": ["wpn*", "cape*", "x_*"],
   "shape": {"head": {"scale": 1.3, "tilt": 14}},
   "colors": 6,
+  "triangles": [6800, 2600, 1700],
   "areas": [
+    {"color": "#a86d92", "within": 0.14, "box": [[0.06, 1.56, 0.0], [0.3, 1.9, 0.6]], "paint": "#fff8ec"},
+    {"color": "#d9a5c8", "within": 0.14, "box": [[0.06, 1.56, 0.0], [0.3, 1.9, 0.6]], "paint": "#fff8ec"},
+    {"color": "#8a4a72", "within": 0.14, "box": [[0.06, 1.56, 0.0], [0.3, 1.9, 0.6]], "paint": "#fff8ec"},
     {"color": "#dc1aa7", "within": 0.16, "paint": "#e04fd6", "glow": 0.9},
     {"color": "#aa1a7d", "within": 0.12, "paint": "#e04fd6", "glow": 0.9},
     {"color": "#621c52", "within": 0.08, "paint": "#8a3f9a"},
@@ -18,6 +22,7 @@
     {"color": "#816a87", "within": 0.1, "paint": "#a99abf"},
     {"color": "#604a67", "within": 0.08, "paint": "#8d7aa8"},
     {"color": "#301438", "within": 0.1, "paint": "#6e5290"},
-    {"color": "#160d1e", "within": 0.08, "paint": "#4a366a"}
+    {"color": "#160d1e", "within": 0.08, "paint": "#4a366a"},
+    {"color": "#eb9ac2", "within": 0.03, "paint": "#cfc2dc"}
   ]
 }

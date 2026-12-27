@@ -2,6 +2,7 @@
   "kind": "figure",
   "id": "anchor_hauler",
   "facing": "+x",
+  "triangles": [4880, 2600, 1700],
   "height": 1.8,
   "without": ["wpn*", "cape*", "schurz*", "tang*"],
   "shape": {"head": {"scale": 1.2, "tilt": 16}, "shoulders": {"scale": 0.9}},
@@ -30,6 +31,7 @@
     {"color": "#503420", "within": 0.05, "paint": "#8a6444"},
     {"color": "#685437", "within": 0.05, "paint": "#8a6444"},
     {"color": "#332420", "within": 0.05, "paint": "#54484c"},
-    {"color": "#090905", "within": 0.05, "paint": "#54484c"}
+    {"color": "#090905", "within": 0.05, "paint": "#54484c"},
+    {"color": "#374844", "within": 0.03, "paint": "#5a7088"}
   ]
 }

@@ -33,6 +33,7 @@
     {"color": "#030303", "within": 0.05, "paint": "#4a3e4a"},
     {"color": "#0f0e08", "within": 0.05, "paint": "#4a3e4a"},
     {"color": "#201d13", "within": 0.05, "paint": "#4a3e4a"},
-    {"color": "#161515", "within": 0.05, "paint": "#4a3e4a"}
+    {"color": "#161515", "within": 0.05, "paint": "#4a3e4a"},
+    {"color": "#1c293f", "within": 0.03, "paint": "#4a3e4a"}
   ]
 }

@@ -2,6 +2,7 @@
   "kind": "figure",
   "id": "bell_footman",
   "facing": "+x",
+  "triangles": [5000, 2600, 1700],
   "height": 1.58,
   "without": ["wpn*", "cape*", "x_brett", "x_glocke*"],
   "shape": {"head": {"scale": 0.7, "tilt": 14}},
@@ -25,6 +26,8 @@
     {"color": "#685459", "within": 0.06, "paint": "#73618a"},
     {"color": "#0e0b06", "within": 0.05, "paint": "#443a44"},
     {"color": "#1b1c21", "within": 0.05, "paint": "#443a44"},
-    {"color": "#3c373c", "within": 0.05, "paint": "#443a44"}
+    {"color": "#3c373c", "within": 0.05, "paint": "#443a44"},
+    {"color": "#dccdaf", "within": 0.03, "paint": "#e6dccb"},
+    {"color": "#f7f6f5", "within": 0.03, "paint": "#faf2e2"}
   ]
 }

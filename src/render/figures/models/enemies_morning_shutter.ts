@@ -56,7 +56,7 @@ export function shutterGuard(detail: number): FigureModel {
 
   // ---- Fensterladen: zwei Lamellenfelder, darüber das Brett mit dem Herz; links stehen die Angeln über
   s.held('L', (k) => {
-    const W2 = 0.43, y1 = 0.5, y0 = -0.92, so = { skin: k, noOcc: true } as const, z = 0.09, plank = (x: number, y: number, w: number, hh: number, p = M.sage, zz = z, t = 0.024, rot?: V3) => box(s, [x, y, zz], [w, hh, t], p, k, { hatch: w > hh ? PI / 2 : 0, ...(rot ? { rot } : {}) });
+    const W2 = 0.43, y1 = 0.5, y0 = -0.92, so = { skin: k, noOcc: true } as const, z = 0.15, plank = (x: number, y: number, w: number, hh: number, p = M.sage, zz = z, t = 0.024, rot?: V3) => box(s, [x, y, zz], [w, hh, t], p, k, { hatch: w > hh ? PI / 2 : 0, ...(rot ? { rot } : {}) });
     for (const g of [1, -1]) plank(g * (W2 - 0.045), (y0 + y1) / 2, 0.05, (y1 - y0) / 2, M.sageL, z, 0.032); for (const [y, e] of [[y1 - 0.045, 0.05], [0.09, 0.04], [-0.42, 0.045], [y0 + 0.055, 0.06]] as const) plank(0, y, W2 - 0.09, e, M.sageL, z, 0.03);
     plank(0, 0.27, W2 - 0.09, 0.15, M.sage, z - 0.006, 0.016);
     for (const [a, b, n] of [[0.04, -0.37, 5], [-0.47, -0.84, 4]] as const) for (let i = 0; i < n; i++) plank(0, lerp(a, b, (i + 0.5) / n), W2 - 0.095, 0.043, i % 2 ? M.sage : M.sageL, z, 0.012, [0.5, 0, i === 3 && a < 0 ? 0.09 : 0]);

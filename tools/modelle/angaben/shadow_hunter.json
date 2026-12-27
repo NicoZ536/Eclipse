@@ -9,6 +9,13 @@
     {"color": "#28084d", "within": 0.1, "paint": "#7a6ea4", "stipple": true},
     {"color": "#b389e9", "within": 0.1, "paint": "#bdb3d2", "metal": 0.4},
     {"color": "#6c03c3", "within": 0.1, "paint": "#a99ec6", "metal": 0.4},
-    {"color": "#f4eac4", "within": 0.1, "paint": "#f2e8d0"}
+    {"color": "#f4eac4", "within": 0.1, "paint": "#f2e8d0"},
+    {"color": "#5a4a68", "within": 0.03, "paint": "#7a6ea4", "stipple": true},
+    {"color": "#b5a598", "within": 0.03, "paint": "#bdb3d2", "metal": 0.4},
+    {"color": "#857982", "within": 0.03, "paint": "#a99ec6", "metal": 0.4},
+    {"color": "#ada399", "within": 0.03, "paint": "#bdb3d2", "metal": 0.4},
+    {"color": "#a6958b", "within": 0.03, "paint": "#bdb3d2", "metal": 0.4},
+    {"color": "#544062", "within": 0.03, "paint": "#7a6ea4", "stipple": true},
+    {"color": "#604e67", "within": 0.03, "paint": "#7a6ea4", "stipple": true}
   ]
 }

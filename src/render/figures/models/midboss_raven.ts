@@ -72,6 +72,8 @@ export function ravenHunter(detail: number): FigureModel {
     for (let i = 0; i < 5; i++) feather(s, Q((i - 2) * 0.1, 0.86, -0.2), [(i - 2) * 0.28, 0.75, -0.8], 0.2 - Math.abs(i - 2) * 0.02, 0.034, i % 2 ? PLUME : DARKP, 'head', 0.2);
   });
   // ---- Saufeder: Eschenschaft, Knebel, breites Blatt, darunter ein Federbüschel
+  // Lederwicklung in der linken Hand: Daran erkennt tools/modelle/haende.mjs, dass sie etwas umfasst und sich zur Faust schließt
+  s.plug(() => { const w = rig.at('wpnL'); s.tube([[w[0], w[1], w[2] - 0.05], [w[0], w[1], w[2] + 0.06]], 0.03, { c: '#5b4638', raw: true, noise: 0.1 }, { skin: 'wpnL', seg: 6, steps: 1, noOcc: true }); });
   let tip = 0; s.weapon('R', (k) => { s.tube([[0, -0.72, 0], [0, 1.05, 0]], 0.024, WOOD, { skin: k, seg: 6, steps: 2 }); s.tube([[0, -0.76, 0], [0, -0.66, 0]], 0.032, IRON, { skin: k, seg: 6, steps: 1 }); s.horn([[-0.02, 1.02, 0], [0.1, 1.03, 0], [0.19, 1.12, 0]], 0.026, IRON, { skin: k, seg: 5 }); s.horn([[0.02, 1.02, 0], [-0.1, 1.03, 0], [-0.19, 1.12, 0]], 0.026, IRON, { skin: k, seg: 5 }); s.blade([{ y: 1.04, w: 0.035 }, { y: 1.16, w: 0.085 }, { y: 1.3, w: 0.075 }, { y: 1.52, w: 0.004 }], IRON, EDGE, { skin: k }); for (const [x, z] of [[0.05, 0.02], [-0.05, 0.02], [0, -0.05]] as const) feather(s, [x * 0.4, 0.96, z * 0.4], [x * 5, -1, z * 5], 0.24, 0.036, PLUME, k, 0.1); tip = 1.52; });
   // ---- Fangeisen am Gürtel, hinten rechts und links
   for (const [x, z] of [[0.19, 0.05], [-0.18, -0.1]] as const) s.at([x, hip - 0.1, z], [0, x > 0 ? 1.3 : -1.9, 0], 1, () => { const o = { skin: ['hips', x > 0 ? 'legL' : 'legR'] }; s.tube(Array.from({ length: 13 }, (_, i): V3 => [Math.sin((i / 12) * 2 * PI) * 0.095, Math.cos((i / 12) * 2 * PI) * 0.095, 0]), 0.014, IRON, { ...o, seg: 5, steps: 12, caps: false }); for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI; s.horn([[Math.sin(a) * 0.09, Math.cos(a) * 0.09, 0], [Math.sin(a) * 0.07, Math.cos(a) * 0.07, 0.03], [Math.sin(a) * 0.045, Math.cos(a) * 0.045, 0.045]], 0.014, EDGE, { ...o, seg: 4, steps: 2 }); } });
@@ -93,7 +95,7 @@ export function ravenHunter(detail: number): FigureModel {
   return {
     key: 'raven_hunter', geometry: s.finish(), rig, style: 'staff', height: 2.0, size: 1.02, bound: 2.3, dissolve: '#7f8cc0', tip: [0, 0, tip], extra, life, wind: 1.2, decay: DECAY, clips: CLIPS, opts: { grip2: 0.4, wide: 0.06 }, gait: { swing: 0.3, swingR: 0.2, lean: 1.3 },
     veil: (act, u) => (act === 'rh_flock' ? 1 - clamp01((u - 0.7) * 3.2) + clamp01((u - 1.9) * 2) : 1),
-    stance: { hip: [0, -0.12, 0], hipR: [0.06, -0.2, 0], spine: [0.24, 0.06, 0], chest: [0.18, 0.08, 0], head: [-0.38, 0, 0], R: [-0.3, -0.62, 0.3], dR: [0.3, 0.5, 0.82], L: [0.1, -0.4, 0.6], dL: [0, 0.2, 1], two: 1, fR: [-0.04, 0, -0.2], fL: [0.04, 0, 0.2] },
+    stance: { hip: [0, -0.12, 0], hipR: [0.06, -0.2, 0], spine: [0.24, 0.06, 0], chest: [0.18, 0.08, 0], head: [-0.38, 0, 0], R: [0.29, -0.5, 0.28], dR: [0.32, 0.51, 0.79], L: [-0.25, -0.4, 0.48], dL: [0.32, 0.51, 0.79], fR: [-0.04, 0, -0.2], fL: [0.04, 0, 0.2] },
     moves: weighted(MOVES, { rh_thrust: { heft: 0.6, swing: 0.09, alts: [[{ u: 0.6, R: [-0.5, -0.1, -0.2], dR: [0.8, -0.08, 0.6] }, { u: 0.92, R: [-0.5, 0, -0.3], dR: [0.86, -0.1, 0.5] }]] }, rh_hook: { heft: 0.8, mirror: false }, rh_snares: { heft: 0.4 }, rh_ravens: { heft: 0.5 } }),
   };
 }
