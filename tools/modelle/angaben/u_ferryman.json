@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "u_ferryman",
+  "facing": "+x",
+  "piece": [4,4],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#fed109","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fcc00a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f8a80d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#3f3841","within":0.09,"tone":"dark","tones":1},
+    {"color":"#241924","within":0.09,"tone":"dark","tones":1},
+    {"color":"#332533","within":0.09,"tone":"dark","tones":1},
+    {"color":"#1f2143","within":0.09,"tone":"dark","tones":1},
+    {"color":"#504d53","within":0.09,"tone":"dark","tones":1},
+    {"color":"#543d3d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#1157ba","within":0.09,"paint":"#445877","tones":1},
+    {"color":"#10439c","within":0.09,"paint":"#445877","tones":1},
+    {"color":"#b1701b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e79214","within":0.09,"tone":"trim","tones":1},
+    {"color":"#132d70","within":0.09,"paint":"#303a53","tones":1},
+    {"color":"#7b4922","within":0.09,"paint":"#6e4b2f","tones":1}
+  ]
+}

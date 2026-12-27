@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "w_totem_stag",
+  "facing": "+x",
+  "piece": [1,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#fcdf9e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#9d752e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f6332","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c4a462","within":0.09,"tone":"trim","tones":1},
+    {"color":"#492b24","within":0.09,"paint":"#5c3928","tones":1},
+    {"color":"#643b33","within":0.09,"paint":"#5c3928","tones":1},
+    {"color":"#724215","within":0.09,"paint":"#5c3928","tones":1},
+    {"color":"#b28d4a","within":0.09,"paint":"#b08d4c","tones":1},
+    {"color":"#d5b572","within":0.09,"paint":"#ceb88c","tones":1},
+    {"color":"#e6c784","within":0.09,"paint":"#ceb88c","tones":1}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "w_soulstaff_moon",
+  "facing": "+x",
+  "piece": [4,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#a304cf","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a59c91","within":0.09,"tone":"steel","tones":1},
+    {"color":"#857c70","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6f655a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#958c81","within":0.09,"tone":"steel","tones":1},
+    {"color":"#51463d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#e5cea1","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c6b08c","within":0.09,"paint":"#c6b08c","tones":1}
+  ]
+}

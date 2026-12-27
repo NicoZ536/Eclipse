@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "w_soulstaff_urn",
+  "facing": "+x",
+  "piece": [2,5],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#d26718","within":0.09,"tone":"glow","tones":1},
+    {"color":"#b4581d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#532c21","within":0.09,"paint":"#613c2a","tones":1},
+    {"color":"#6e3312","within":0.09,"paint":"#613c2a","tones":1},
+    {"color":"#91471a","within":0.09,"paint":"#613c2a","tones":1},
+    {"color":"#191715","within":0.09,"tone":"dark","tones":1},
+    {"color":"#361b11","within":0.09,"paint":"#321d15","tones":1}
+  ]
+}

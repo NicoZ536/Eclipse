@@ -1,0 +1,12 @@
+{
+  "source": "set_to_b_1",
+  "facing": "+x",
+  "all": {"shaft": {"to": 0.36, "width": 0.06}, "height": 0.68, "hold": 0.2},
+  "pieces": [
+    {"id": "w_totem_spiral"},
+    {"id": "w_totem_furnace", "tones": {"glow": "#f6af05 #ec9e09 #fd8c06 #fa7607 #f76108 #ca4309"}},
+    {"id": "w_totem_drum", "tones": {"glow": "#efb807 #e3a50f"}},
+    {"id": "w_totem_idol", "tones": {"glow": "#9f2ff4 #ac47e7 #a152cb #db7df7 #b565da #7b65d2 #7255e3"}},
+    {"id": "w_totem_winterdoll"}
+  ]
+}

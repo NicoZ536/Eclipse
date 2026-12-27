@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "w_totem_drum",
+  "facing": "+x",
+  "piece": [3,5],
+  "hold": 0.2,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.36,"width":0.06},
+  "height": 0.68,
+  "areas": [
+    {"color":"#efb807","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e3a50f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#82401d","within":0.09,"paint":"#724731","tones":1},
+    {"color":"#632519","within":0.09,"paint":"#724731","tones":1},
+    {"color":"#a64c1c","within":0.09,"paint":"#724731","tones":1},
+    {"color":"#c05512","within":0.09,"paint":"#724731","tones":1},
+    {"color":"#995a2f","within":0.09,"paint":"#724731","tones":1},
+    {"color":"#442115","within":0.09,"paint":"#724731","tones":1},
+    {"color":"#d6600d","within":0.09,"paint":"#a26c45","tones":1},
+    {"color":"#ad6e3d","within":0.09,"paint":"#a26c45","tones":1},
+    {"color":"#2a1713","within":0.09,"tone":"dark","tones":1},
+    {"color":"#d29554","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cd8b15","within":0.09,"tone":"trim","tones":1}
+  ]
+}

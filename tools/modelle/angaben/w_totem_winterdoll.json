@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "w_totem_winterdoll",
+  "facing": "+x",
+  "piece": [5,5],
+  "hold": 0.2,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.36,"width":0.06},
+  "height": 0.68,
+  "areas": [
+    {"color":"#b1b69f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#80816c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#111718","within":0.09,"tone":"dark","tones":1},
+    {"color":"#713e23","within":0.09,"paint":"#68412c","tones":1},
+    {"color":"#f1ddb2","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e0c79d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#578c86","within":0.09,"paint":"#578c86","tones":1},
+    {"color":"#ce9666","within":0.09,"paint":"#c69d7b","tones":1},
+    {"color":"#e99f63","within":0.09,"paint":"#c69d7b","tones":1},
+    {"color":"#2d4542","within":0.09,"paint":"#2d4542","tones":1},
+    {"color":"#1d0e09","within":0.09,"paint":"#2b1a12","tones":1},
+    {"color":"#3f2314","within":0.09,"paint":"#2b1a12","tones":1},
+    {"color":"#aa6f40","within":0.09,"paint":"#a47046","tones":1}
+  ]
+}

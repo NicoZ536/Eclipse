@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "w_soulstaff_sunsail",
+  "facing": "+x",
+  "piece": [1,4],
+  "hold": true,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "shaft": {"to":0.58,"width":0.075},
+  "areas": [
+    {"color":"#9f8739","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e8b953","within":0.09,"tone":"trim","tones":1},
+    {"color":"#985508","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d49725","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bc7509","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c7ae53","within":0.09,"tone":"trim","tones":1},
+    {"color":"#846a2d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#355351","within":0.09,"paint":"#355351","tones":1},
+    {"color":"#5d9178","within":0.09,"paint":"#5d9178","tones":1},
+    {"color":"#a9a360","within":0.09,"paint":"#a9a360","tones":1},
+    {"color":"#678263","within":0.09,"tone":"steel","tones":1},
+    {"color":"#839468","within":0.09,"tone":"steel","tones":1},
+    {"color":"#525946","within":0.09,"tone":"dark","tones":1},
+    {"color":"#497a69","within":0.09,"paint":"#497a69","tones":1}
+  ]
+}

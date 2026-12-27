@@ -1,0 +1,12 @@
+{
+  "source": "set_so_b_1",
+  "facing": "+x",
+  "all": {"shaft": {"to": 0.58, "width": 0.075}},
+  "pieces": [
+    {"id": "w_soulstaff_fan"},
+    {"id": "w_soulstaff_urn", "tones": {"glow": "#d26718 #b4581d"}},
+    {"id": "w_soulstaff_spine", "tones": {"bone": "#f2d376 #dfbc62 #d0aa51 #c0933d"}},
+    {"id": "w_soulstaff_moon", "tones": {"glow": "#a304cf"}},
+    {"id": "w_soulstaff_jinglering", "tones": {"glow": "#71cde5 #65e0fc #92f0df #90cfc3 #73a3aa"}}
+  ]
+}
