@@ -5,6 +5,7 @@ import type { FigureModel } from '../model';
 import { arm, bone, cloth, glow, leather, metal, stone, torso } from '../parts/body';
 import { cape, capeChains, skirtChains } from '../parts/gear';
 import { about, bump, DARK, hand, lerp, PI, ribbon, rift, robePanel, sleeve } from './enemies_b_bits';
+import { grip } from './grip';
 
 type Pal = Record<'deep' | 'deepD' | 'kelp' | 'kelpL' | 'lime' | 'limeL' | 'verd' | 'coral' | 'flesh' | 'rib' | 'sea', Paint>;
 
@@ -79,6 +80,7 @@ function fan(s: Sculpt, m: Pal) {
 }
 /** Stab aus einer Walrippe; an der gebogenen Spitze pendelt die Laterne mit gefangener Flut. */
 function staff(s: Sculpt, m: Pal, lan: V3[]) {
+  grip(s, 'R', '#f0d6bc', { size: 1.4, wrist: 0.04 });
   s.weapon('R', (k) => {
     const o = { skin: k, noOcc: true } as const;
     s.tube([[0.02, -0.95, 0], [-0.015, -0.5, 0.01], [0, 0, 0], [-0.02, 0.5, -0.03], [0, 0.86, -0.02], [0.01, 1.09, 0.09], [0, 1.1, 0.24], [0, 0.98, 0.33]], (t) => 0.04 + 0.014 * bump(t, 0.72, 0.2) - 0.012 * Math.max(0, t - 0.85) * 5, m.rib, { ...o, seg: 6, steps: 16, hatch: 0.1 });
