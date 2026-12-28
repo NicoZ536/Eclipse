@@ -21,6 +21,9 @@ Zweig `claude/objekte-natur`, Obergrenze 1200 Credits (30 Erzeugungen).
 | 13 | set_na_e_1 | 40 | 520 | coral, giant_clam, shells | verwachsen, Muscheln hochkant; nicht verwendbar |
 | 14 | na_log_1 | 40 | 560 | log/0+1 | eingebaut |
 | 15 | na_palm_1 | 40 | 600 | bd_palm | bei 640 Dreiecken schlechter als der Bauplan, nicht eingebaut |
+| 16 | set_na_i_1 | 40 | 640 | coral/0–2 | bestellt |
+| 17 | na_clam_1 | 40 | 680 | giant_clam/0+1 | bestellt |
+| 18 | na_roots_1 | 40 | 720 | roots/0–2 | bestellt |
 
 Ohne neue Credits aus vorhandenen Vorlagen: tree_pine/1+2 (tree_pine_1), tree_twisted/2 (tree_twisted_1).
 
@@ -32,7 +35,11 @@ Geliefert und verarbeitet: Bestellung 1 und 2 (set_na_a_1, na_broad_1, na_pine_1
 
 Bestellung 3 (set_na_c_1, na_apple_2, set_na_d_1, set_na_e_1, na_log_1, na_palm_1) ist geliefert und verarbeitet.
 
-Offen (Bestellung 4): siehe unten im Zug.
+Offen (Bestellung 4):
+
+- set_na_i_1.glb = 01a2bd39-3eef-78f2-b21d-742fd4474879
+- na_clam_1.glb = 01a2bd3b-607c-7129-a642-54a90e8b7ef7
+- na_roots_1.glb = 01a2bd3c-d541-7dcf-bc78-69ce8976fbb6
 
 ## Änderungen an gemeinsamen Dateien
 
