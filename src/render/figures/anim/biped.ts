@@ -80,7 +80,8 @@ export function twoBone(S: BoneState, a: number, b: number, c: number, target: T
   const t = poleDir.x * dx + poleDir.y * dy + poleDir.z * dz; let nx = poleDir.x - dx * t, ny = poleDir.y - dy * t, nz = poleDir.z - dz * t, l = nx * nx + ny * ny + nz * nz; if (l < 1e-6) { nx = ny = 0; nz = l = 1; } l = 1 / Math.sqrt(l); nx *= l; ny *= l; nz *= l;
   const x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x)), ux = dx * x + nx * h, uy = dy * x + ny * h, uz = dz * x + nz * h, vx1 = dx * d - ux, vy1 = dy * d - uy, vz1 = dz * d - uz, iu = 1 / Math.sqrt(ux * ux + uy * uy + uz * uz), iv = 1 / Math.sqrt(vx1 * vx1 + vy1 * vy1 + vz1 * vz1);
   S.p[b]!.set(ax + ux, ay + uy, az + uz); S.p[c]!.set(ax + dx * d, ay + dy * d, az + dz * d);
-  LQ[0] = ux * iu; LQ[1] = uy * iu; LQ[2] = uz * iu; LQ[3] = nx; LQ[4] = ny; LQ[5] = nz; limbQuat(bendSign, restA, S.q[a]!); LQ[0] = vx1 * iv; LQ[1] = vy1 * iv; LQ[2] = vz1 * iv; limbQuat(bendSign, restA, S.q[b]!);
+  // Normale der Beugung je Knochen in der Ebene mitgedreht: Bei ungleich langen Gliedern kippte sie sonst um, sobald ein Knochen quer zur Linie steht
+  LQ[0] = ux * iu; LQ[1] = uy * iu; LQ[2] = uz * iu; LQ[3] = nx * x - dx * h; LQ[4] = ny * x - dy * h; LQ[5] = nz * x - dz * h; limbQuat(bendSign, restA, S.q[a]!); LQ[0] = vx1 * iv; LQ[1] = vy1 * iv; LQ[2] = vz1 * iv; LQ[3] = nx * (d - x) + dx * h; LQ[4] = ny * (d - x) + dy * h; LQ[5] = nz * (d - x) + dz * h; limbQuat(bendSign, restA, S.q[b]!);
 }
 
 export type HandMode = 'grip' | 'up';
@@ -101,8 +102,8 @@ export function groundWeapon(S: BoneState, reach: number, tail = 0, lie = 0) {
 }
 
 /** Zweite Klinge: Auch sie taucht nicht in den Boden */
-export function groundLeft(S: BoneState, reach: number) {
-  const q = S.q[B.wpnL]!, p = S.p[B.wpnL]!; v1.set(0, 0, 1).applyQuaternion(q); if (p.y + v1.y * reach > 0.02) return; v2.copy(v1); liftTip(v2, p.y, reach); q.premultiply(q1.setFromUnitVectors(v1, v2));
+export function groundLeft(S: BoneState, reach: number, /** Ende hinter der Hand (Bogen) */ tail: number) {
+  const q = S.q[B.wpnL]!, p = S.p[B.wpnL]!; v1.set(0, 0, 1).applyQuaternion(q); const back = p.y - v1.y * tail < p.y + v1.y * reach; if (back) v1.negate(); const len = back ? tail : reach; if (len < 0.2 || p.y + v1.y * len > 0.02) return; v2.copy(v1); liftTip(v2, p.y, len); q.premultiply(q1.setFromUnitVectors(v1, v2));
 }
 
 /** Brustsystem als Matrix: Je Arm drehen sich darin fünf Richtungen */ const M = new Float64Array(9);
