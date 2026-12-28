@@ -18,20 +18,11 @@ Auftrag: Zierden aller Helme mit eigenem Aussehen sowie Schulter- und Rückentei
 | set_he_i_1 | u_white_antlers, u_ashen_wreath, u_flood_crown, u_open_eye, u_deep_voice, s_kings_gate_helm | 40 | 400 | erzeugt, wartet auf Ablage |
 | set_he_j_1 | s_half_dark_helm, s_white_trail_helm, s_drowned_prayers_helm, s_back_to_back_helm, s_lampwrights_chest#shoulder, a_chest_drover#shoulder | 40 | 440 | erzeugt, wartet auf Ablage |
 | set_ru_a_1 | Rücken: a_chest_stag, a_chest_fernwitch, a_chest_banner, a_chest_coral, a_chest_court, a_chest_kiln | 40 | 480 | erzeugt, wartet auf Ablage |
+| set_sr_b_1 | Schultern: a_chest_rampart, a_chest_mercenary, a_chest_courier, a_chest_banner, a_chest_smith | 40 | 520 | erzeugt, wartet auf Ablage |
 
 ## Ausfuhren, die im Briefkasten 2 fehlen
 
-- `set_he_b_1.glb = 01a2bc7d-d8e1-7689-a98c-cbb77600ca5d`
-- `set_he_c_1.glb = 01a2bc7f-cc34-7946-b1b9-9b9ad5b23f46`
-- `set_sr_a_1.glb = 01a2bc81-b18a-7792-87fb-21fed04d5b69`
-- `set_he_d_1.glb = 01a2bc85-11ff-76c0-835b-e443c50aa7d0`
-- `set_he_e_1.glb = 01a2bc8d-0dcc-78b0-8fac-a8ae395f2ab0`
-- `set_he_f_1.glb = 01a2bc8d-33f2-7c67-b009-ea00f84468a6`
-- `set_he_g_1.glb = 01a2bc8d-5a23-763c-a326-18d6bbd7a6a3`
-- `set_he_h_1.glb = 01a2bc8d-8034-7f08-a11c-f3015fc20224`
-- `set_he_i_1.glb = 01a2bc8d-a665-78d0-875c-ba708cd308cf`
-- `set_he_j_1.glb = 01a2bc8d-cca4-7e0f-a367-fa59f0c9e9e2`
-- `set_ru_a_1.glb = 01a2bc8d-f383-734b-9d19-fbcee4152606`
+- `set_sr_b_1.glb = 01a2bc9d-3060-735d-ad0a-87041d9fb7e6` (Schultern, fünf Stücke)
 
 ## Sitzt ein eingelesenes Teil wie der Bauplan?
 
@@ -53,3 +44,9 @@ Der Probesatz bestätigt es mit echten Netzen. `tests/figures.sitz.*` sind damit
 - **Zusammenhängend:** Am Boden erscheint nur die Datei, ohne Kopf. Geweih und Hörner sitzen deshalb auf einem Reif.
 - **Zeichen im Gepäck:** Kopf und Kapuze ergänzt `trace` aus dem Bauplan, die Datei darf nur die Zierde enthalten.
 - **Kein Kopf in der Vorlage:** „empty and hollow, nobody wears it“ verlangen, „head, face, mannequin“ ausschließen.
+
+## Befund: höchstens fünf Stücke je Satz
+
+Alle Sätze mit sechs Stücken sind verunglückt. Der Generator stapelt sie in zwei oder drei Reihen, wiederholt Stücke und lässt andere weg, oder er zieht Reife zu hohen Ovalen und lässt Nachbarn verwachsen. Der Probesatz mit fünf Stücken hatte nichts davon. Ab hier gilt wieder: fünf Stücke, „one single straight row“, und jeder Satz wird angesehen, bevor der nächste entsteht.
+
+Die meisten Stücke sind trotzdem brauchbar, weil der Umwandler sie zuschneidet: `drop` schneidet Nachbarn und den unteren Teil des Reifs ab, die neue Angabe `least` wirft lose Reste weg, `level` wählt die Reihe.
