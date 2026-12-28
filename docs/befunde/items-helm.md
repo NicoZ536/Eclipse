@@ -18,15 +18,20 @@ Auftrag: Zierden aller Helme mit eigenem Aussehen sowie Schulter- und Rückentei
 | set_he_i_1 | u_white_antlers, u_ashen_wreath, u_flood_crown, u_open_eye, u_deep_voice, s_kings_gate_helm | 40 | 400 | zugeschnitten und eingebaut, Ausnahmen unten |
 | set_he_j_1 | s_half_dark_helm, s_white_trail_helm, s_drowned_prayers_helm, s_back_to_back_helm, s_lampwrights_chest#shoulder, a_chest_drover#shoulder | 40 | 440 | zugeschnitten und eingebaut, Ausnahmen unten |
 | set_ru_a_1 | Rücken: a_chest_stag, a_chest_fernwitch, a_chest_banner, a_chest_coral, a_chest_court, a_chest_kiln | 40 | 480 | zugeschnitten und eingebaut, Ausnahmen unten |
-| set_sr_b_1 | Schultern: a_chest_rampart, a_chest_mercenary, a_chest_courier, a_chest_banner, a_chest_smith | 40 | 520 | erzeugt, wartet auf Ablage |
-| set_he_k_1 | Neu: a_helm_eel, a_helm_vigil, a_helm_goad, a_helm_tyrant, a_helm_raven | 40 | 560 | erzeugt, wartet auf Ablage |
-| set_ru_b_1 | Rücken: a_chest_coral, a_chest_court, a_chest_crescent, a_chest_dunes, a_chest_shutter | 40 | 600 | erzeugt, wartet auf Ablage |
+| set_sr_b_1 | Schultern: a_chest_rampart, a_chest_mercenary, a_chest_courier, a_chest_banner, a_chest_smith | 40 | 520 | verworfen, Bauplan bleibt (Befund unten) |
+| set_he_k_1 | Neu: a_helm_eel, a_helm_vigil, a_helm_goad, a_helm_tyrant, a_helm_raven | 40 | 560 | nur a_helm_raven eingebaut, Rest beim Bauplan |
+| set_ru_b_1 | Rücken: a_chest_coral, a_chest_court, a_chest_crescent, a_chest_dunes, a_chest_shutter | 40 | 600 | a_chest_court und a_chest_dunes eingebaut, Rest beim Bauplan |
+| set_sr_c_1 | Schultern: a_chest_shell, a_chest_eel, a_chest_coral, a_chest_kiln, a_chest_goad | 40 | 640 | erzeugt, noch nicht angesehen, wartet auf Ablage |
+| set_ru_c_1 | Rücken: a_chest_fernwitch, a_chest_banner, a_chest_iceweave, a_chest_hull, a_chest_sailcloth | 40 | 680 | erzeugt, noch nicht angesehen, wartet auf Ablage |
+| set_ru_d_1 | Rücken: s_sledge_ride_chest, s_lampwrights_chest, s_summer_garden_chest, u_captains_coat, u_smoke_kettle | 40 | 720 | erzeugt, noch nicht angesehen, wartet auf Ablage |
 
 ## Ausfuhren, die im Briefkasten 2 fehlen
 
-- `set_sr_b_1.glb = 01a2bc9d-3060-735d-ad0a-87041d9fb7e6`
-- `set_he_k_1.glb = 01a2bcaa-4c77-7457-89b9-bf17dc2b083a`
-- `set_ru_b_1.glb = 01a2bcab-f404-7b9f-afae-e32e40129f4d`
+- `set_sr_c_1.glb = 01a2bcbd-7bd6-777d-b3d0-babf7c0654f4`
+- `set_ru_c_1.glb = 01a2bcc0-9184-74a5-af4d-682e1fa80f22`
+- `set_ru_d_1.glb = 01a2bcc2-ec3d-78cd-8978-8e0f887c312a`
+
+Die Vorschaubilder des Generators sind von hier gesperrt. Ein Satz lässt sich deshalb erst nach der Ablage ansehen.
 
 ## Sitzt ein eingelesenes Teil wie der Bauplan?
 
@@ -56,10 +61,22 @@ Alle Sätze mit sechs Stücken sind verunglückt. Der Generator stapelt sie in z
 
 Die meisten Stücke sind trotzdem brauchbar, weil der Umwandler sie zuschneidet: `drop` schneidet Nachbarn und den unteren Teil des Reifs ab, die neue Angabe `least` wirft lose Reste weg, `level` wählt die Reihe.
 
+## Befund: Vergleich der letzten drei Sätze mit dem Bauplan
+
+Am Schatten nebeneinander angesehen, Kopf und Rücken groß und in der Spielkamera. Das Rohmodell sieht jeweils gut aus, entscheidend ist aber die Größe im Spiel mit rund 700 Dreiecken.
+
+- **Reife mit Zierde** (Flossenhaube, Augenreif, Fürstenhelm): Der Reif steht als breites Band um Helm oder Kapuze, die Zierde daran wird klein. Der Bauplan setzt Flossen, Augen und Hörner frei an und liest sich besser.
+- **Widderhörner:** ohne Reif freigeschnitten, danach wirkt die Schnecke wie eine Scheibe. Bauplan bleibt.
+- **Schultern aus Stahl (set_sr_b):** Die Schalen sind hohe, hinten offene Schilde. Gedreht und gekappt klafft außen ein Loch, der Körper sticht durch.
+- **Korallenfächer, Kristallflügel, Garbe:** Äste, Splitter und Ähren verschmelzen zu Klumpen. Der Bauplan zeigt sie einzeln.
+- **Besser oder gleich gut:** Rabenkopf (volles Gefieder, klarer Schnabel), Buch mit Schnallen, Krug.
+
+Die Schultern in set_sr_c sind deshalb als „umgedrehte Suppenschüssel, ringsum geschlossen“ beschrieben, ohne das Wort „pauldron“.
+
 ## Stand der Stücke
 
-- **Helme eingebaut (39):** fünf aus dem Probesatz, 34 aus den Sätzen B bis J. Im Stand an allen vier Helden angesehen, im Lauf an Wächter und Schatten.
-- **Neu erzeugt, noch einzubauen:** Flossenhaube, Augenreif, Widderhaube, Fürstenhelm, Rabenhaube.
-- **Beim Bauplan:** Blätterkapuze, Schutzbrille, Trauerschleier, Tanghaube, Eisschleier, Kopftuch, Augentuch, Apfelblütenkranz, Flutkrone, Südwester (Loch in der Krone am Wächter), Dienerperücke, Hauben von „Weiße Spur“ und „Rücken an Rücken“.
+- **Helme eingebaut (40):** fünf aus dem Probesatz, 34 aus den Sätzen B bis J, dazu die Rabenhaube (Satz K, nur im Stand angesehen). Im Stand an allen vier Helden angesehen, im Lauf an Wächter und Schatten.
+- **Beim Bauplan:** Flossenhaube, Augenreif, Widderhaube, Fürstenhelm, Blätterkapuze, Schutzbrille, Trauerschleier, Tanghaube, Eisschleier, Kopftuch, Augentuch, Apfelblütenkranz, Flutkrone, Südwester (Loch in der Krone am Wächter), Dienerperücke, Hauben von „Weiße Spur“ und „Rücken an Rücken“.
 - **Schultern eingebaut (6):** Wurzelharnisch, Hirschlederwams, Nebelgewand, Laubmantel, Sommergarten, Schlittenfahrt.
-- **Rücken eingebaut (2):** Köcher, Schlote. Am Seelenrufer verschwinden sie fast ganz im Umhang, beim Bauplan ist es genauso.
+- **Schultern und Rücken beim Bauplan:** Schultern aus set_sr_b; Korallenfächer, Kristallflügel und Garbe am Rücken.
+- **Rücken eingebaut (4):** Köcher, Schlote, Buch, Krug. Am Seelenrufer verschwinden sie fast ganz im Umhang, beim Bauplan ist es genauso.

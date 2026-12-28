@@ -137,3 +137,10 @@ Rahmen: „… six completely different fantasy backpieces … each one free-sta
 4. u_captains_coat#back: a short cream sailcloth cape with ragged lower edge, a golden stripe and one dark patch
 5. u_smoke_kettle#back: a round dark iron kettle with two copper bands, a glowing orange front hatch and a bent stove pipe
 6. s_lampwrights_chest#shoulder: a domed teal cloth cap with three round pale mirrors with brass rims (Rahmen wie bei den Schultern)
+
+# Fünfersätze
+
+Die Zuordnung steht im Buch (`items-helm.md`).
+
+- **Schultern (set_sr_c_1):** „… five completely different small round fantasy caps … Each one is a low round half-sphere dome, like an upturned soup bowl lying flat on a table, wider than tall, closed all around and closed on top, only open at the flat bottom.“ Ausschluss zusätzlich „helmet, shield, visor, face opening, tall“.
+- **Rücken (set_ru_b_1 bis set_ru_d_1):** „… five completely different fantasy props side by side in one single straight row, all the same height, fronts facing the viewer, wide empty gaps between them, not touching each other, each one free-standing in empty air.“
