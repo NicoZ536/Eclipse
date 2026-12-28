@@ -1,4 +1,4 @@
-/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { from, to, box, keep, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { clear, box } für eingebackene Schatten, { draw, flush } für Gesichtszüge. Alle Maße in der Grundhaltung (m). */
+/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { cut: true, box } für Reste an einem größeren Stück, { from, to, box, keep, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { clear, box } für eingebackene Schatten, { draw, flush } für Gesichtszüge. Alle Maße in der Grundhaltung (m). */
 import { brow, eye, eyes, light, lips, mouth, shut, slit, sockets } from './gesicht.mjs';
 import { BOSS_FACES } from './gesichter-bosse.mjs';
 
@@ -29,7 +29,7 @@ export const FIXES = {
   npc_talla: [{ from: 'a0583e', to: '8a6248' }, { box: [[0.13, 0.19], [1.23, 1.33], [0.12, 0.22]], loose: 90, to: { chest: 1 } }, { fill: true, box: [[-0.05, 0.12], [1.47, 1.5], [-0.1, 0.1]], tone: 'dcb192' }, { fill: true, box: up(1.1, 1.6) }],
   npc_maera: [{ fill: true, box: up(1.25, 1.6) }],
   npc_merchant: [{ drop: 8, box: up(1.3, 1.45) }, { fill: true, box: up(1.25, 1.6) }],
-  c_hunter: [{ fill: true, box: up(1.5, 1.8) }, { from: '8b9343', to: '6c8052' }, { from: ['94603c', '896c28'], to: '6c8052', box: [[0.05, 0.4], [1.45, 1.63], [-0.3, 0.05]] }],
+  c_hunter: [{ cut: true, box: [[-0.08, 0.08], [1.63, 1.67], [0.085, 0.2]] }, { fill: true, box: up(1.5, 1.8) }, { from: '8b9343', to: '6c8052' }, { from: ['94603c', '896c28'], to: '6c8052', box: [[0.05, 0.4], [1.45, 1.63], [-0.3, 0.05]] }],
   npc_guest_bath: [{ fill: true, box: up(1.3, 1.5) }],
   npc_guest_kiln: [{ fill: true, box: up(1.1, 1.3) }],
   npc_guest_lodge: [{ fill: true, box: up(1.5, 1.8) }],

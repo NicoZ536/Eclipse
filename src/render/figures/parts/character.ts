@@ -10,7 +10,7 @@ import { blend, INK, throat } from './face';
 import { blinkAt, faceBones, fineFace, setMien, skull, type FineFace } from './fineface';
 
 const PI = Math.PI, clamp = (x: number) => Math.min(1, Math.max(0, x)), lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export interface Person extends FineFace { /** Falten 0..1 */ age?: number; /** Bartschatten 0..1 */ stubble?: number; /** Ohren zeichnen (Standard ja) */ ears?: boolean; /** Halsdicke */ throat?: number }
+export interface Person extends FineFace { /** Falten 0..1 */ age?: number; /** Ohren zeichnen (Standard ja) */ ears?: boolean; /** Halsdicke */ throat?: number }
 
 /** Unterteilung einer Figur um `k` gröber, ohne ihr Nieten, Nähte und Lider der Nahstufe zu nehmen */
 export const eased = (detail: number, k: number) => (detail > 0.85 ? Math.max(0.86, detail * k) : detail * k);
@@ -36,9 +36,6 @@ export function person(s: Sculpt, o: Person) {
   const crease = (pts: [number, number][], w: number, k: number) => s.both(() => s.tube(pts.map(([x, y]) => at(x, y, 0.004)), (t) => H * w * Math.max(0.15, Math.sin(PI * (0.08 + t * 0.84))), line(k), { skin: 'head', seg: 4, steps: Math.max(2, pts.length + 1), noOcc: true, line: false }));
   if (age > 0.2) { crease([[0.072, 0.31], [0.118, 0.265], [0.142, 0.205]], 0.007 * age, 0.3); s.fine(() => { crease([[0.1, 0.425], [0.17, 0.405], [0.235, 0.43]], 0.005 * age, 0.15); crease([[0.262, 0.49], [0.292, 0.505]], 0.005 * age, 0.2); crease([[0.262, 0.47], [0.29, 0.455]], 0.005 * age, 0.2); }); }
   if (age > 0.5) { crease([[0.02, 0.57], [0.024, 0.615]], 0.006 * age, 0.35); for (const y of [0.69, 0.75]) s.tube([-0.17, -0.06, 0.05, 0.16].map((x, i) => at(x, y + (i % 2 ? 0.008 : 0), 0.003)), (t) => H * 0.006 * age * Math.max(0.15, Math.sin(PI * t)), line(0.2), { skin: 'head', seg: 4, steps: 5, noOcc: true, line: false }); }
-  if (o.stubble) s.later(() => { // Bartschatten: getönte Fläche knapp über Kinn und Kiefer
-    const pa: Paint = { c: blend(o.tone, o.brow, 0.42 * o.stubble!), raw: true, noise: 0.3, stipple: true, ao: false, glow: 0.4 }, part = s.begin({ skin: 'x_jaw', noOcc: true, line: false, crease: 80 }), n = 10, m = 4, id: number[][] = [];
-    for (let j = 0; j <= m; j++) id.push(Array.from({ length: n + 1 }, (_, i) => { const x = (i / n) * 2 - 1, y = lerp(0.03 + 0.12 * Math.abs(x) ** 2, 0.155 + 0.16 * Math.abs(x) ** 1.5, j / m), w = skull(o.child ?? 0, o.build).wide(y) * 0.93; return s.vert(at(x * w, y, 0.004), pa, 'x_jaw', i / n, j / m); })); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) s.quad(id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!); s.end(part); });
   if (o.ears !== false) s.both(() => { const ear: Paint = { ...fleshOf(o, 0.45), c: blend(o.tone, o.warm, 0.45) };
     s.loft([{ p: P(W * 0.97, 0.3, -0.02), r: [0.02 * H, 0.03 * H] }, { p: P(W * 1.05, 0.37, -0.03), r: [0.03 * H, 0.054 * H] }, { p: P(W * 1.13, 0.47, -0.06), r: [0.026 * H, 0.07 * H] }, { p: P(W * 1.14, 0.55, -0.08), r: [0.02 * H, 0.055 * H] }, { p: P(W * 1.07, 0.59, -0.07), r: [0.01 * H, 0.02 * H] }], ear, { skin: 'head', seg: 8, caps: true, noOcc: true, crease: 70 });
     s.fine(() => s.tube([P(W * 1.09, 0.35, 0.012), P(W * 1.165, 0.44, 0.0), P(W * 1.165, 0.54, -0.045), P(W * 1.12, 0.52, -0.02), P(W * 1.12, 0.42, -0.005)], 0.007 * H, line(0.3), { skin: 'head', seg: 4, steps: 7, noOcc: true, line: false })); });

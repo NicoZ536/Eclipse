@@ -98,6 +98,13 @@ function drop(d, { drop: most, box }) {
   return done;
 }
 
+/** Reste, die an einem größeren Stück hängen (alter Kinnrand unter einem gezeichneten Kopf): jedes Dreieck, dessen Mitte im Kasten liegt, fällt weg */
+function cutOut(d, { box }) {
+  let done = 0; const P = d.position;
+  d.lists = d.lists.map((T) => T.filter((_, i, all) => { const t = i - (i % 3), gone = inBox([0, 1, 2].map((k) => (P[all[t] * 3 + k] + P[all[t + 1] * 3 + k] + P[all[t + 2] * 3 + k]) / 3), box); if (gone) done++; return !gone; }));
+  return done / 3;
+}
+
 /** Überstand an einer Hülse um die Hochachse (Beinschutz, Ärmel): Orte im Kasten rücken bis auf den Halbmesser `shorten` heran */
 function shorten(d, { shorten: r, box }) {
   let done = 0; const P = d.position;
@@ -278,7 +285,7 @@ await withTools(async (load) => {
   }; let loaded;
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
     const path = `src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) continue; const d = read(path), notes = []; let sum = 0;
-    for (const f of FIXES[name] ?? []) { const n = f.slim ? (dir === 'data' ? await slim(d, f) : 0) : f.ease ? ease(d, f) : f.level ? level(d, f) : f.clear ? clearUp(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
+    for (const f of FIXES[name] ?? []) { const n = f.slim ? (dir === 'data' ? await slim(d, f) : 0) : f.ease ? ease(d, f) : f.level ? level(d, f) : f.clear ? clearUp(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.cut ? cutOut(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
     if (!sum) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
     tidy(d);
     const { n, places, origin, step, place, position, normal, look, shade, thick, hatch, skinIndex, skinWeight, lists, ...head } = d;
