@@ -25,7 +25,7 @@ export function shard(s: Sculpt, p: V3, d: V3, len: number, r: [number, number],
 }
 /** Schneepolster auf einer nach oben zeigenden Fläche: dick, mit hängendem Rand */
 export function snowPad(s: Sculpt, p: V3, r: [number, number], rot: V3, skin: Skin, paint: Paint, o: { seed?: number; h?: number; nu?: number } = {}) {
-  const sd = o.seed ?? 1, h = o.h ?? 0.07; s.at(p, rot, 1, () => surface(s, (u, v) => { const a = u * 2 * PI, q = v * (0.8 + 0.4 * noise3(Math.cos(a) * 1.6 + sd, Math.sin(a) * 1.6, sd)); return [Math.cos(a) * r[0] * q, h * (1 - v ** 3) * (0.8 + 0.4 * noise3(a, v * 2, sd)) - h * 1.6 * clamp01(v - 0.72), Math.sin(a) * r[1] * q]; }, paint, { skin, nu: o.nu ?? 11, nv: 4 / Math.min(1, s.detail), from: [0, -0.4, 0], crease: 60, hatch: 0.6, noOcc: true, shade: (_u, v) => 1.12 - 0.2 * v ** 3 }));
+  const sd = o.seed ?? 1, h = o.h ?? 0.07; s.at(p, rot, 1, () => surface(s, (u, v) => { const a = u * 2 * PI, q = v * (0.8 + 0.4 * noise3(Math.cos(a) * 1.6 + sd, Math.sin(a) * 1.6, sd)); return [Math.cos(a) * r[0] * q, h * (1 - v ** 3) * (0.8 + 0.4 * noise3(a, v * 2, sd)) - h * 1.6 * clamp01(v - 0.72), Math.sin(a) * r[1] * q]; }, paint, { skin, nu: o.nu ?? 11, nv: 4 / Math.min(1, s.detail), from: [0, -0.4, 0], crease: 60, hatch: 0.6, noOcc: true, shade: (_u, v) => 1.12 - 0.2 * v ** 3, inner: true }));
 }
 /** Schneeweiß mit blauem Schatten, nie reines Weiß */
 export const SNOW: Paint = stone('#e2eaf0', '#c4d3e0', { raw: true, noise: 0.08 });

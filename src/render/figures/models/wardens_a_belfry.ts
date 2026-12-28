@@ -29,7 +29,7 @@ function clapper(s: Sculpt, k: string) {
 }
 /** Glocke, hängt mit der Krone im Ursprung */
 function bell(s: Sculpt, k: string, r: number, hgt: number) {
-  const prof: [number, number][] = [[0, 0.16], [-0.05, 0.38], [-0.13, 0.49], [-0.34, 0.53], [-0.58, 0.59], [-0.76, 0.7], [-0.9, 0.89], [-1, 1.12], [-1.02, 1.08]]; s.loft(prof.map(([y, q]) => ({ p: [0, y * hgt, 0] as V3, r: r * q })), BRONZE, { skin: k, seg: 18, flat: true, caps: 'start', crease: 30, noOcc: true, hatch: 1.3 }); s.loft([[-1.018, 0.98], [-0.7, 0.62], [-0.2, 0.44]].map(([y, q]) => ({ p: [0, y! * hgt, 0] as V3, r: r * q! })), DARKB, { skin: k, seg: 14, flat: true, caps: 'end', noOcc: true, line: false });
+  const prof: [number, number][] = [[0, 0.16], [-0.05, 0.38], [-0.13, 0.49], [-0.34, 0.53], [-0.58, 0.59], [-0.76, 0.7], [-0.9, 0.89], [-1, 1.12], [-1.02, 1.08]]; s.loft(prof.map(([y, q]) => ({ p: [0, y * hgt, 0] as V3, r: r * q })), BRONZE, { skin: k, seg: 18, flat: true, caps: 'start', crease: 30, noOcc: true, hatch: 1.3 }); s.loft([[-1.018, 1.07], [-0.7, 0.62], [-0.2, 0.44]].map(([y, q]) => ({ p: [0, y! * hgt, 0] as V3, r: r * q! })), DARKB, { skin: k, seg: 18, flat: true, inner: 'only', caps: 'end', noOcc: true, line: false });
   for (const [y, q] of [[-0.2, 0.515], [-0.7, 0.67]] as const) band(s, [0, y * hgt, 0], [[-0.018, r * q, r * q], [-0.01, r * q + 0.014, r * q + 0.014], [0.01, r * q + 0.012, r * q + 0.012], [0.018, r * q - 0.004, r * q - 0.004]], PATINA, k, 18);
 }
 

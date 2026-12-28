@@ -21,7 +21,7 @@ const CELL = 0.01;
 /** Zählt je Dreieck, wie viele Bildpunkte seiner Rückseite in auffälligen Stellen offen liegen */
 function openTriangles(P: ArrayLike<number>, I: ArrayLike<number>, end: number, moving: boolean, votes: Map<number, number>): void {
   const size = moving ? (MOVING.cell / CELL) ** 2 : 1;
-  scan(P, I, end, (patch) => { for (const [t, n] of patch.votes) votes.set(t, (votes.get(t) ?? 0) + n * size); }, moving ? { ...MOVING, least: LEAST_MOVING } : { cell: CELL, yaws: 16, least: LEAST });
+  scan(P, I, end, (patch) => { for (const [t, n] of patch.votes) votes.set(t, (votes.get(t) ?? 0) + n * size); }, moving ? { ...MOVING, least: LEAST_MOVING } : { cell: CELL, yaws: 20, least: LEAST });
 }
 /** Welche der ersten `count` Dreiecke eine Innenseite brauchen und wie viele Bildpunkte dort offen liegen; Dreiecke dahinter (Waffe, Zubehör) verdecken nur */
 export function openBacks(g: BufferGeometry, count: number, stand: Stand): Map<number, number> {
@@ -35,6 +35,10 @@ export async function slimmed(file: Uint8Array, goal: readonly number[]): Promis
   const d = decodeModel(file.slice().buffer); if (d.lists.every((l, k) => l.length / 3 <= goal[k]!)) return file;
   await MeshoptSimplifier.ready;
   return written(d, { lists: d.lists.map((l, k) => (l.length / 3 <= goal[k]! ? l : MeshoptSimplifier.simplify(l, d.position, 3, goal[k]! * 3, 0.05)[0])) });
+}
+/** Dasselbe für einen Gegenstand allein, je Stufe; getragen hängt er etwa aufrecht. Was am Körper anliegt, lässt der Baukasten beim Anziehen wieder weg (Sculpt.mold). */
+export function openItem(d: MeshData, /** Waffen und Schilde schwingen in jede Lage */ swung: boolean): Map<number, number>[] {
+  return d.lists.map((l) => { const votes = new Map<number, number>(); scan(d.position, l, l.length, (patch) => { for (const [t, n] of patch.votes) votes.set(t, (votes.get(t) ?? 0) + n); }, { cell: 0.005, yaws: 16, heights: swung ? [-0.5, 0.05, 0.5, 0.96] : [0.05, 0.5, 0.96], least: 8 }); return votes; });
 }
 /** Einzelne Bildpunkte am Rand einer Stelle sind Rundung */
 export const LEAST_VOTES = 4;

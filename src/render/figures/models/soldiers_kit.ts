@@ -29,7 +29,7 @@ export interface Uniform { /** Schürze oder Rock in anderer Farbe */ coat?: Pai
 export function uniform(s: Sculpt, f: Frame, o: Uniform = {}) {
   const { H, sh, wide: w } = f, Y = (t: number) => H + (sh - H) * t, by = o.belly ?? 0, sleeve = o.sleeve ?? SOL.pad;
   const P = profile([[Y(-0.2), 0.12 * w, 0.1, 0.11, 0], [Y(0), 0.155 * w, 0.125 + by * 0.6, 0.13, 0], [Y(0.25), 0.142 * w, 0.118 + by, 0.115, 0], [Y(0.55), 0.176 * w, 0.148 + by * 0.6, 0.135, 0], [Y(0.8), 0.196 * w, 0.146, 0.138, -0.005], [Y(1), 0.17 * w, 0.1, 0.12, -0.014], [Y(1.14), 0.08, 0.07, 0.078, -0.012]], 2.6), mid: V3 = [0, Y(0.5), 0];
-  surface(s, (u, v) => P(u * 2 * PI + PI, lerp(Y(-0.2), Y(1.14), v)), o.bare ? (o.coat ?? SOL.coat) : SOL.pad, { skin: T, nu: 10, nv: 6, from: mid, hatch: 0.1 });
+  surface(s, (u, v) => P(u * 2 * PI + PI, lerp(Y(-0.2), Y(1.14), v)), o.bare ? (o.coat ?? SOL.coat) : SOL.pad, { skin: T, nu: 10, nv: 6, from: mid, hatch: 0.1, inner: true });
   skirt(s, f.coat, o.coat ?? SOL.coat, { ...coatShape(H, f.y1, w), hem: o.hem ?? SOL.coatD, wear: 0.14, folds: 0.9, foldN: 6, nu: 15, nv: 4 });
   if (!o.bare) {
     // Zwei Bleche mit scharfem Grat; der Kragen steht gerade, die Achseln sind eckig ausgeschnitten
@@ -60,7 +60,7 @@ export function shoulder(s: Sculpt, k: number, n = 3, p: Paint = SOL.plate) {
 }
 export function bracer(s: Sculpt, k = 1) { const L = s.rig.body.armL; foreFrame(s, () => s.plate((u, v) => { const a = lerp(-2.6, 2.6, u), r = lerp(0.074, 0.052, v) * k; return [Math.cos(a) * r, 0.01 - v * L * 0.92 + 0.035 * Math.cos(a) * (1 - v), Math.sin(a) * r * 1.05]; }, SOL.plate, { skin: 'foreL', trimPaint: SOL.edge, nu: 5, nv: 1, trim: 0.13, from: [0, -L * 0.5, 0], thick: 0.012, crease: 14, inner: true })); }
 function greave(s: Sculpt) { const k = s.rig.at('shinL'); s.plate((u, v) => { const a = lerp(-1.9, 1.9, u), r = lerp(0.08, 0.057, v), g = bump(a, 0, 0.5) * 0.018; return [k[0] + Math.sin(a) * r, k[1] + 0.07 - v * 0.4 - 0.03 * Math.abs(a) * (1 - v), Math.cos(a) * r * 1.12 + g]; }, SOL.plate, { skin: 'shinL', trimPaint: SOL.edge, nu: 4, nv: 2, trim: 0.11, from: [k[0], k[1] - 0.2, 0], thick: 0.013, crease: 14, inner: true }); }
-function boot(s: Sculpt) { const f = s.rig.at('footL'); s.loft([{ p: [f[0], f[1] + 0.17, -0.006], r: [0.056, 0.062] }, { p: [f[0], f[1], 0], r: [0.056, 0.072] }, { p: [f[0], 0.052, 0.045], r: [0.06, 0.118] }, { p: [f[0] + 0.004, 0.02, 0.07], r: [0.065, 0.158], n: 2.6 }, { p: [f[0] + 0.004, 0, 0.07], r: [0.062, 0.15], n: 2.6 }], SOL.hideD, { skin: ['shinL', 'footL', 'toeL'], seg: 8, flat: true, crease: 40, hatch: 1.3 }); }
+function boot(s: Sculpt) { const f = s.rig.at('footL'); s.loft([{ p: [f[0], f[1] + 0.17, -0.006], r: [0.056, 0.062] }, { p: [f[0], f[1], 0], r: [0.056, 0.072] }, { p: [f[0], 0.052, 0.045], r: [0.06, 0.118] }, { p: [f[0] + 0.004, 0.02, 0.07], r: [0.065, 0.158], n: 2.6 }, { p: [f[0] + 0.004, 0, 0.07], r: [0.062, 0.15], n: 2.6 }], SOL.hideD, { skin: ['shinL', 'footL', 'toeL'], seg: 8, flat: true, caps: 'end', crease: 40, hatch: 1.3 }); }
 
 /** Mitte des Schädels */ export const skullOf = (s: Sculpt): V3 => { const c = s.rig.at('head'), h = s.rig.body.head; return [0, c[1] + h * 0.46, c[2]]; };
 /** Kopf und alles, was darauf sitzt, etwas größer als natürlich: bleibt aus Spielhöhe lesbar */

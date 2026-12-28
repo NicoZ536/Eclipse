@@ -40,13 +40,13 @@ export const wares = (): Subject[] => ITEM_BASES.filter((b) => b.look).map((b) =
 
 /** Netz der Nahstufe, wie nearby.ts es baut; ohne eigene Nahdatei entsteht es aus der Spieldatei */
 function closeModel({ id, look }: Subject, read: ReadClose): FigureModel | null {
-  const film = FILM[id]; if (film && !read(id)) { const m = film(); bakeNow(m.geometry); return m; }
+  const film = FILM[id] as (() => FigureModel) | undefined; if (film && !read(id)) { const m = film(); bakeNow(m.geometry); return m; }
   const body = film ? null : bodyFile(id, look!), name = film ? id : body?.name; if (!name) return null;
   const file = read(name), data = file ? decodeModel(file.slice().buffer) : body!.data, plan = film ?? (() => (HERO_MODELS[id] ?? MODELS[id]!)(look!, 1)), o = FAR[film ? 'boss' : kindOf(id)];
   return finishSteps(buildImported({ name, data, make }, plan, 1, o, o));
 }
-export function* stagesOf(s: Subject, read: ReadClose, detail = s.look ? 0.78 : 0.65): Generator<[StageName, BufferGeometry, FigureModel, /** so viele Dreiecke stammen aus der Modelldatei */ number]> {
-  const c = closeModel(s, read), fine = read(s.id in FILM ? s.id : bodyFile(s.id, s.look!)?.name ?? ''), data = s.id in FILM ? undefined : bodyFile(s.id, s.look!)?.data, size = (d: MeshData | undefined, k: 0 | 1 | 2) => (d ? (d.lists[k].length + (d.lining?.[k].length ?? 0)) / 3 : 0);
+export function* stagesOf(s: Subject, /** `null`: ohne die Nahstufe */ read: ReadClose | null, detail = s.look ? 0.78 : 0.65): Generator<[StageName, BufferGeometry, FigureModel, /** so viele Dreiecke stammen aus der Modelldatei */ number]> {
+  const c = read && closeModel(s, read), fine = read?.(s.id in FILM ? s.id : bodyFile(s.id, s.look!)?.name ?? ''), data = s.id in FILM ? undefined : bodyFile(s.id, s.look!)?.data, size = (d: MeshData | undefined, k: 0 | 1 | 2) => (d ? (d.lists[k].length + (d.lining?.[k].length ?? 0)) / 3 : 0);
   if (c) yield ['close', c.geometry, c, size(fine ? decodeModel(fine.slice().buffer) : data, 0)];
   if (s.id in FILM) return;
   const m = figureModel(s.id, s.look, detail);
@@ -61,7 +61,7 @@ const SETTLED = 40;
 export interface Stand { /** wie die Figur im Spiel dasteht: Die Ruhelage des Netzes zeigt niemand, dort liegt manches Teil lose daneben */ idle: Pose; moves: Pose[] }
 /** Haltungen des ganzen Skeletts aus dem laufenden Spielcode */
 export function standOf({ id, look }: Subject, /** nur im Stand */ still = false): Stand {
-  const boss = !look && !id.startsWith('npc_') && !(id in FILM), film = FILM[id], chance = Math.random; let seed = 7, seq = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const boss = !look && !id.startsWith('npc_') && !(id in FILM), film = FILM[id] as (() => FigureModel) | undefined, chance = Math.random; let seed = 7, seq = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const a = { ...IDLE_ACTOR, kind: look ? 'player' : 'enemy', defId: id, look, stats: { maxHp: 100 }, hp: 100, boss: boss ? { id, phase: 1, phases: 3, transition: 0 } : null } as unknown as Actor;
   try {
     const filmed = film?.(); if (filmed) bakeNow(filmed.geometry);
@@ -92,12 +92,15 @@ export function posed(g: BufferGeometry, M: Pose): Float32Array {
 /** Blicke in Bewegung: weniger und gröber, dort fällt nur Großes auf */
 export const MOVING = { cell: 0.014, yaws: 7, heights: [0.1, 0.9] };
 
+/** In der Ferne ist ein Bildpunkt 2,5 cm groß */
+const FAR_SLACK = 0.025;
 export interface Found extends Gap { name: string; stage: StageName; /** größte offene Stelle in Bewegung, cm² */ moving: number; /** Dreiecke des Körpers */ tris: number; /** woran die Stelle hängt */ bone: string; /** Körper aus der Modelldatei; sonst vom Bauplan gezeichnet */ file: boolean; color: string }
-export function measure(s: Subject, read: ReadClose, still = false): Found[] {
+export function measure(s: Subject, read: ReadClose, /** nur im Stand */ still = false, /** diese Stufe auslassen */ skip?: StageName): Found[] {
   const out: Found[] = [], stand = standOf(s, still);
-  for (const [stage, g, m, own] of stagesOf(s, read)) {
-    const I = g.index!.array, end = (g.userData.body as number | undefined) ?? I.length, gap = gapOf(posed(g, stand.idle), I, end), v = gap.tri < 0 ? 0 : I[gap.tri * 3]!, c = g.getAttribute('color');
-    let moving = 0; for (const M of stand.moves) scan(posed(g, M), I, end, (p) => { moving = Math.max(moving, p.area); }, MOVING);
+  for (const [stage, g, m, own] of stagesOf(s, skip === 'close' ? null : read)) {
+    if (stage === skip) continue;
+    const slack = stage === 'far' ? FAR_SLACK : undefined, I = g.index!.array, end = (g.userData.body as number | undefined) ?? I.length, gap = gapOf(posed(g, stand.idle), I, end, undefined, undefined, slack), v = gap.tri < 0 ? 0 : I[gap.tri * 3]!, c = g.getAttribute('color');
+    let moving = 0; for (const M of stand.moves) scan(posed(g, M), I, end, (p) => { moving = Math.max(moving, p.area); }, { ...MOVING, ...(slack ? { slack } : {}) });
     out.push({ ...gap, moving, name: s.name, stage, tris: end / 3, file: gap.tri >= 0 && gap.tri < own, bone: m.rig.names[g.getAttribute('skinIndex').getX(v)] ?? '', color: [c.getX(v), c.getY(v), c.getZ(v)].map((x) => Math.round(Math.min(1, Math.max(0, x)) ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('') });
   }
   return out;

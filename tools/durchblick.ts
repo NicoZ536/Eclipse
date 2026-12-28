@@ -6,13 +6,13 @@ export interface Gap { /** Größte zusammenhängende offene Fläche in cm² */ 
 
 /** Blickhöhen: Gespräch, halb, Spielansicht */ export const HEIGHTS = [0.05, 0.5, 0.96];
 /** Blickrichtungen ringsum und Bildpunkte je Seite */
-const YAWS = 10, MOST = 420;
+const YAWS = 10, MOST = 420, SLACK = 0.01;
 
 /** Zusammenhängende offene Stelle eines Blicks */
 export interface Patch extends Gap { /** Bildpunkte je Dreieck */ votes: Map<number, number> }
 
 /** `end`: Ende des Bereichs der Dreiecksliste (ohne Umrisshülle). `cell`: Kantenlänge eines Bildpunkts in Metern. Meldet jede offene Stelle; Stellen unter `least` cm² entfallen. */
-export function scan(P: ArrayLike<number>, I: ArrayLike<number>, end: number, visit: (p: Patch) => void, { cell = 0.008, heights = HEIGHTS, yaws = YAWS, least = 0, most = MOST }: { cell?: number; heights?: readonly number[]; yaws?: number; least?: number; most?: number } = {}): void {
+export function scan(P: ArrayLike<number>, I: ArrayLike<number>, end: number, visit: (p: Patch) => void, { cell = 0.008, heights = HEIGHTS, yaws = YAWS, least = 0, most = MOST, slack = SLACK }: { cell?: number; heights?: readonly number[]; yaws?: number; least?: number; most?: number; /** Liegt so dicht (m) hinter der Rückseite eine Vorderseite, sieht man diese und kein Loch: Das Spiel lässt Rückseiten einfach weg */ slack?: number } = {}): void {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let t = 0; t < end; t++) for (let k = 0; k < 3; k++) { const v = P[I[t]! * 3 + k]!; lo[k] = Math.min(lo[k]!, v); hi[k] = Math.max(hi[k]!, v); }
   const mid = lo.map((v, k) => (v + hi[k]!) / 2), R = Math.hypot(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!) / 2 + cell, c = Math.max(cell, (2 * R) / most), W = Math.ceil((2 * R) / c) + 1;
@@ -27,7 +27,7 @@ export function scan(P: ArrayLike<number>, I: ArrayLike<number>, end: number, vi
       const mark = A > 0 ? t / 3 + 1 : -(t / 3 + 1), X1 = Math.min(W - 1, Math.floor(Math.max(x0, x1, x2) - 0.5)), Y1 = Math.min(W - 1, Math.floor(Math.max(y0, y1, y2) - 0.5));
       for (let py = Math.max(0, Math.ceil(Math.min(y0, y1, y2) - 0.5)); py <= Y1; py++) for (let px = Math.max(0, Math.ceil(Math.min(x0, x1, x2) - 0.5)); px <= X1; px++) {
         const fx = px + 0.5, fy = py + 0.5, a = ((x1 - fx) * (y2 - fy) - (x2 - fx) * (y1 - fy)) / A, b = ((x2 - fx) * (y0 - fy) - (x0 - fx) * (y2 - fy)) / A, g = 1 - a - b; if (a < 0 || b < 0 || g < 0) continue;
-        const z = a * D[i]! + b * D[j]! + g * D[k]! + (mark > 0 ? 0.002 : 0) /* Vorn liegt vorn; bei fast gleicher Tiefe gewinnt die Vorderseite */, q = py * W + px; if (z > depth[q]!) { depth[q] = z; who[q] = mark; }
+        const z = a * D[i]! + b * D[j]! + g * D[k]! + (mark > 0 ? slack : 0), q = py * W + px; if (z > depth[q]!) { depth[q] = z; who[q] = mark; }
       }
     }
     for (let q = 0; q < who.length; q++) if (who[q]! < 0) {
@@ -43,8 +43,8 @@ export function scan(P: ArrayLike<number>, I: ArrayLike<number>, end: number, vi
   }
 }
 /** Größte offene Stelle über alle Blicke */
-export function gapOf(P: ArrayLike<number>, I: ArrayLike<number>, end: number, cell = 0.008, heights: readonly number[] = HEIGHTS): Gap {
+export function gapOf(P: ArrayLike<number>, I: ArrayLike<number>, end: number, cell = 0.008, heights: readonly number[] = HEIGHTS, slack = SLACK): Gap {
   let best: Gap = { area: 0, yaw: 0, el: 0, at: [0, 0, 0], tri: -1 };
-  scan(P, I, end, ({ votes: _, ...gap }) => { if (gap.area > best.area) best = gap; }, { cell, heights });
+  scan(P, I, end, ({ votes: _, ...gap }) => { if (gap.area > best.area) best = gap; }, { cell, heights, slack });
   return best;
 }

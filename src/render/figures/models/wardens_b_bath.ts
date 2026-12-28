@@ -38,7 +38,7 @@ function bucket(s: Sculpt, p: V3, k: string) {
   s.at(p, [0, 0, 0], 1, () => { const o = { skin: k, noOcc: true } as const, r = (y: number) => lerp(0.15, 0.205, (y + 0.56) / 0.34);
     s.tube(Array.from({ length: 9 }, (_, i): V3 => { const a = lerp(-PI / 2, PI / 2, i / 8); return [Math.sin(a) * 0.205, -0.24 + Math.cos(a) * 0.24, 0]; }), 0.014, IRON, { ...o, seg: 5, steps: 10 });
     s.loft([-0.56, -0.54, -0.4, -0.24, -0.22].map((y) => ({ p: [0, y, 0] as V3, r: r(y), f: (a: number) => 1 + 0.02 * Math.cos(a * 12) })), WOOD, { ...o, seg: 12, flat: true, caps: 'start', crease: 40, hatch: 0, shade: (a) => 0.92 + 0.16 * Math.cos(a * 12) });
-    s.loft([[-0.22, 1.02], [-0.23, 0.86], [-0.3, 0.84]].map(([y, q]) => ({ p: [0, y!, 0] as V3, r: 0.2 * q! })), HIDED, { ...o, seg: 12, flat: true, inner: 'only', line: false });
+    s.loft([[-0.22, 1.02], [-0.23, 0.86], [-0.3, 0.84]].map(([y, q]) => ({ p: [0, y!, 0] as V3, r: 0.2 * q! })), HIDED, { ...o, seg: 12, flat: true, inner: 'only', caps: 'end', line: false });
     for (const y of [-0.49, -0.3]) ring(s, [0, y, 0], [[-0.024, r(y) - 0.01], [-0.02, r(y) + 0.014], [0.02, r(y) + 0.018], [0.024, r(y) - 0.008]], COPPER, k, { seg: 12 });
     for (const m of [1, -1]) s.ball([m * 0.205, -0.25, 0], [0.026, 0.036, 0.036], COPPERD, { ...o, seg: 6, rows: 4 }); });
 }

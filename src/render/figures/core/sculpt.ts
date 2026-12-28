@@ -13,7 +13,7 @@ export interface Paint extends Mat {
   /** Fleckigkeit 0..1 */ noise?: number; /** Verschattung backen (Standard ja) */ ao?: boolean; /** Farbton unverändert übernehmen statt für den Stich aufzuhellen */ raw?: boolean; /** Schatten punktiert statt schraffiert (Haut, Fell, Stein, Moos) */ stipple?: boolean; /** feine Borsten: ohne Tuschekontur */ hair?: boolean; /** Fell mit eigener Zeichnung: punktiert, ohne Goldkante */ face?: boolean; /** dazu Fell zweier Farben: `metal` ist der Weißanteil, `c` die gemischte Farbe */ pelt?: boolean;
 }
 export type Skin = string | string[] | ((x: number, y: number, z: number, u: number, v: number) => (string | number)[]);
-export interface PartOpt { skin: Skin; /** Knickwinkel in Grad, darunter wird geglättet */ crease?: number; /** wirft keine gebackene Verschattung */ noOcc?: boolean; /** Linienwinkel der Schraffur in Flächenkoordinaten: 0 = Linien längs (Stofffall), π/2 = quer (um den Körper) */ hatch?: number; /** Tuscherand (Standard ja) */ line?: boolean }
+export interface PartOpt { skin: Skin; /** Knickwinkel in Grad, darunter wird geglättet */ crease?: number; /** wirft keine gebackene Verschattung */ noOcc?: boolean; /** Linienwinkel der Schraffur in Flächenkoordinaten: 0 = Linien längs (Stofffall), π/2 = quer (um den Körper) */ hatch?: number; /** Tuscherand (Standard ja) */ line?: boolean; /** Lage eines Tuchs, dessen Gegenlage am selben Ort liegt: Ihre Hülle rückt um `AIRY` nach außen, also hinter die andere */ sheet?: boolean }
 export interface Ring {
   p: V3; /** Halbachsen quer (x) und vorn/hinten (z) im Ringsystem */ r: [number, number] | number;
   /** Halbachse nach hinten, falls abweichend */ back?: number; /** Superellipsen-Exponent, 2 = Ellipse, größer = kantiger */ n?: number;
@@ -72,7 +72,7 @@ export type TubeOpt = PartOpt & { seg?: number; steps?: number; caps?: boolean; 
 export type CrackOpt = PartOpt & { side?: 1 | -1; from?: V3; lift?: number; /** gleichmäßig breites Band mit stumpfen Enden (Stickerei, Reif) statt eines auslaufenden Risses */ even?: boolean; /** auch von hinten zu sehen (Netz, Band ohne Untergrund) */ both?: boolean };
 /** Von `mold` gesetzter Punkt: Lage im Bauplan, dazu abwechselnd Knochennummer im Skelett und Anteil; an gewölbten Flächen die Richtung nach außen und ob er dicht auf der Haut liegt */
 export interface Placed { p: V3; hold: number[]; out?: V3; low?: boolean }
-interface Part { v0: number; v1: number; f0: number; f1: number; crease: number; occ: boolean; line: boolean; /** Teile mit gleicher Gruppe teilen sich eine Hülle */ group: number }
+interface Part { v0: number; v1: number; f0: number; f1: number; crease: number; occ: boolean; line: boolean; sheet: boolean; /** Teile mit gleicher Gruppe teilen sich eine Hülle */ group: number }
 /** Knochen einer Gewichtsliste samt Segment Anfang → Ende */
 interface Limb { id: number; ax: number; ay: number; az: number; dx: number; dy: number; dz: number; dd: number }
 /** Aufeinanderfolgende Punkte gleicher Farbe und Bindung; beides wird erst beim Backen je Punkt ausgerechnet. */
@@ -99,6 +99,8 @@ export function withoutBody<T>(brought: ReadonlySet<'R' | 'L'>, body: MeshData, 
 
 /** Abstand der Innenseite eines Tuchs (m): fast null, denn je Seite zeichnet das Spiel nur eine der beiden Lagen. Mit Abstand stießen sie in engen Falten durcheinander, und von der Kante her blickte man dazwischen; `thick` der Baupläne bleibt darum ohne Wirkung. */
 const BACK = 1e-4;
+/** Luft zwischen Tuch und Umrisshülle der Gegenlage (m): Im groben Raster stieße die Hülle sonst dunkel durch die Falten */
+const AIRY = 0.018;
 
 export class Sculpt {
   /** nur Behaltenes zeichnen, und wie tief wir gerade in `keep` stecken */ private readonly only = bodyless; private kept = 0;
@@ -197,7 +199,7 @@ export class Sculpt {
     for (const part of parts) { const from = part.f0 - base, to = part.f1 - base; part.f0 = this.fcount; for (let i = from; i < to; i += 3) { if (i % 300 === 297) yield; if (!hidden(faces[i]!, faces[i + 1]!, faces[i + 2]!)) put(faces[i]!, faces[i + 1]!, faces[i + 2]!, 2); } part.f1 = this.fcount; part.v1 = this.count; }
   }
   /** Punkte aus `mold`: ihre Knochen und Anteile stehen fest */ private bound = new Map<number, Placed['hold']>();
-  begin(o: PartOpt): Part { return { v0: this.count, v1: 0, f0: this.fcount, f1: 0, crease: Math.cos(((o.crease ?? 40) * Math.PI) / 180), occ: !o.noOcc, line: o.line !== false, group: this.group || -++this.made }; }
+  begin(o: PartOpt): Part { return { v0: this.count, v1: 0, f0: this.fcount, f1: 0, crease: Math.cos(((o.crease ?? 40) * Math.PI) / 180), occ: !o.noOcc, line: o.line !== false, sheet: !!o.sheet, group: this.group || -++this.made }; }
   end(p: Part) { if (this.dropped) return; p.v1 = this.count; p.f1 = this.fcount; if (p.v1 > p.v0) { if (this.slot) this.slot.push(p); else this.slots.push([p]); } }
 
   /** Einzelner Vertex in lokalen Koordinaten; liefert den Index. */
@@ -239,6 +241,8 @@ export class Sculpt {
     if (!o.inner || only) return;
     const inn = this.begin({ ...o, noOcc: true, line: false }), id = flat2.map((f2, i) => f2.map(([q], k) => this.vert(q, paint, o.skin, k / n, rings[i]!.v ?? (total ? L[i]! / total : 0), 0.35, [(k / n) * Math.PI * 2 * rm, L[i]!, hAng])));
     for (let i = 0; i + 1 < id.length; i++) for (let k = 0; k < n; k++) this.quad(id[i]![k]!, id[i]![k + 1]!, id[i + 1]![k + 1]!, id[i + 1]![k]!);
+    // Boden des Gefäßes von innen
+    if (o.caps === 'start' || o.caps === 'end') { const end = o.caps === 'end', at = end ? rings.length - 1 : 0, row = id[at]!, c = this.vert(rings[at]!.p, paint, o.skin, 0, end ? 1 : 0, 0.35, [0, 0, 0.8]); for (let k = 0; k < n; k++) { if (end) this.tri(row[k + 1]!, c, row[k]!); else this.tri(row[k]!, c, row[k + 1]!); } }
     this.end(inn);
   }
 
@@ -290,7 +294,7 @@ export class Sculpt {
   /** Beidseitiges Tuch über einer Flächenfunktion; `hem` färbt die unteren Reihen, `wear` schneidet Zacken in den Saum. */
   cloth(fn: (u: number, v: number) => V3, paint: Paint, o: ClothOpt) { this.later(() => this.clothNow(fn, paint, o)); }
   private *clothNow(fn: (u: number, v: number) => V3, paint: Paint, o: ClothOpt): Steps {
-    const part = this.begin({ ...o, crease: o.crease ?? 60 }), nu = this.seg(o.nu, 3), nv = this.seg(o.nv, 3), sd = o.side ?? (o.from ? facing(fn, o.from) : 1), hw = o.hem ? (o.hemW ?? 0.055) * (o.hemRows ?? 1) : 0, ew = o.edge ? (o.edgeW ?? 0.06) : 0;
+    const part = this.begin({ ...o, sheet: true, crease: o.crease ?? 60 }), nu = this.seg(o.nu, 3), nv = this.seg(o.nv, 3), sd = o.side ?? (o.from ? facing(fn, o.from) : 1), hw = o.hem ? (o.hemW ?? 0.055) * (o.hemRows ?? 1) : 0, ew = o.edge ? (o.edgeW ?? 0.06) : 0;
     const [SU, SV] = span(fn), hAng = o.hatch ?? 0.1;
     const cut = (i: number, u: number) => (o.wear ? o.wear * (0.15 + 0.85 * h3(Math.round(u * nu) * 1.7, 3.1, 9.2)) * (i % 2 ? 1 : 0.25) : 0);
     // Saum und Borte sind eigene Felder mit harter Farbkante
@@ -300,7 +304,7 @@ export class Sculpt {
       const seen = new Int32Array(P * Q * 3).fill(-1), get = (i: number, j: number, pa: Paint, tag: number) => { const k = (j * P + i) * 3 + tag; let id = seen[k]!; if (id >= 0) return id; const u = us[i]!, v = vs[j]! * (1 - cut(i, u)); let p = (spots[j * P + i] ??= fn(u, v)); if (back) { const e = 0.03, a = sub(fn(Math.min(1, u + e), v), fn(Math.max(0, u - e), v)), b = sub(fn(u, Math.min(1, v + e)), fn(u, Math.max(0, v - e))), n = norm(cross(a, b)); p = [p[0] - n[0] * back * sd, p[1] - n[1] * back * sd, p[2] - n[2] * back * sd]; } id = this.vert(p, pa, o.skin, u, v, (o.shade ? o.shade(u, v) : 1) * (back ? (o.inner ?? 0.42) : 1), [u * SU, v * SV, hAng]); seen[k] = id; return id; };
       for (let j = 0; j < Q - 1; j++) { if (j % 4 === 3) yield; for (let i = 0; i < P - 1; i++) { const h = hw && j === Q - 2, g = ew && (i === 0 || i === P - 2), pa = h ? o.hem! : g ? o.edge! : paint, t = h ? 1 : g ? 2 : 0, a = get(i, j, pa, t), b = get(i + 1, j, pa, t), c = get(i + 1, j + 1, pa, t), d = get(i, j + 1, pa, t); if (sd > 0 !== back > 0) this.quad(a, b, c, d); else this.quad(a, d, c, b); } }
     }.bind(this);
-    yield* surf(0); this.end(part); yield; const p2 = this.begin({ ...o, crease: 60, noOcc: true }); yield* surf(BACK); this.end(p2);
+    yield* surf(0); this.end(part); yield; const p2 = this.begin({ ...o, sheet: true, crease: 60, noOcc: true }); yield* surf(BACK); this.end(p2);
   }
 
   /** Gebogenes, spitz zulaufendes Horn / Stachel / Kralle / Haarsträhne entlang einer Kurve. */
@@ -397,7 +401,7 @@ export class Sculpt {
     for (let r = 0, v = 0; r < runs.length; r++) for (const end = runs[r + 1]?.v0 ?? nv; v < end; ) { const to = Math.min(end, v + 100); this.dress(runs[r]!, v, to, look); if ((work += to - v) >= 100) { work = 0; yield; } v = to; }
     const n = b.nb + b.nh, src = b.src.subarray(0, n), pos = new Float32Array(n * 3), aoOn = new Uint8Array(n), normal = b.nrm.slice(0, n * 3); yield; const color = pickPoints(look.col, 3, src, n), hat = pickPoints(this.hat, 3, src, n); yield;
     const mat = pickPoints(look.mat, 4, src, n), si = pickPoints(look.bi, 4, src, n), sw = pickPoints(look.bw, 4, src, n); yield;
-    for (let i = 0; i < n; i++) { const v = src[i]!; pos[i * 3] = P[v * 3]!; pos[i * 3 + 1] = P[v * 3 + 1]!; pos[i * 3 + 2] = P[v * 3 + 2]!; if (i < b.nb) aoOn[i] = look.ao[v]!; else hat[i * 3 + 2] = HULL; } yield;
+    for (let i = 0; i < n; i++) { const v = src[i]!; pos[i * 3] = P[v * 3]!; pos[i * 3 + 1] = P[v * 3 + 1]!; pos[i * 3 + 2] = P[v * 3 + 2]!; if (i < b.nb) aoOn[i] = look.ao[v]!; else { hat[i * 3 + 2] = HULL; if (b.airy[i - b.nb]) for (let k = 0; k < 3; k++) pos[i * 3 + k]! += normal[i * 3 + k]! * AIRY; } } yield;
     // Verschattung wirkt auf das Licht (Schraffur), nicht auf die Farbe
     const amt = o.ao ?? 1, ao = new Float32Array(n).fill(1), occ = new Int32Array(F.length); let no = 0; for (const p of parts) if (p.occ) { occ.set(F.subarray(p.f0, p.f1), no); no += p.f1 - p.f0; } yield;
     if (amt > 0) yield* occlusionSteps(P, occ.subarray(0, no), pos, normal, aoOn, o.aoReach ?? 0.4, o.ground ?? 1, ao);
@@ -468,14 +472,15 @@ class Baker {
     }
     this.ni = ni; this.nb = nb;
   }
-  beginHull() { this.mark.fill(0); this.hn = new Float64Array(this.nv * 3); }
+  /** je Hüllpunkt: gehört zu einer Tuchlage */ airy!: Uint8Array;
+  beginHull() { this.airy = new Uint8Array(this.nv * 2); this.mark.fill(0); this.hn = new Float64Array(this.nv * 3); }
   /** Netzpunkt der Hülle zu Punkt v; Teile einer Gruppe teilen sich die Orte */
-  private shell(v: number): number { const { mark, spot, tag } = this; if (mark[v] === tag) return spot[v]!; mark[v] = tag; const q = this.first + this.table.id(spotKey(this.P, v, 400)); if (q === this.nh) this.src[this.nb + this.nh++] = v; return (spot[v] = q); }
+  private shell(v: number, sheet: boolean): number { const { mark, spot, tag } = this; if (mark[v] === tag) return spot[v]!; mark[v] = tag; const q = this.first + this.table.id(spotKey(this.P, v, 400)); if (q === this.nh) { this.airy[this.nh] = sheet ? 1 : 0; this.src[this.nb + this.nh++] = v; } return (spot[v] = q); }
   /** Hülle eines Teils: verschweißte Punkte mit geglätteter Normale, Dreiecke umgedreht */
   hull(part: Part) {
     const { F, fn, fl, out, hn, nb } = this; let ni = this.ni; if (part.group !== this.group) { this.table.clear(); this.first = this.nh; this.tag++; this.group = part.group; }
     for (let i = part.f0; i < part.f1; i += 3) {
-      if (fl[i / 3]! < 1e-10) continue; const x = fn[i]!, y = fn[i + 1]!, z = fn[i + 2]!, a = this.shell(F[i]!), b = this.shell(F[i + 1]!), c = this.shell(F[i + 2]!);
+      if (fl[i / 3]! < 1e-10) continue; const x = fn[i]!, y = fn[i + 1]!, z = fn[i + 2]!, a = this.shell(F[i]!, part.sheet), b = this.shell(F[i + 1]!, part.sheet), c = this.shell(F[i + 2]!, part.sheet);
       hn[a * 3]! += x; hn[a * 3 + 1]! += y; hn[a * 3 + 2]! += z; hn[b * 3]! += x; hn[b * 3 + 1]! += y; hn[b * 3 + 2]! += z; hn[c * 3]! += x; hn[c * 3 + 1]! += y; hn[c * 3 + 2]! += z; out[ni] = nb + a; out[ni + 1] = nb + c; out[ni + 2] = nb + b; ni += 3;
     } this.ni = ni;
   }

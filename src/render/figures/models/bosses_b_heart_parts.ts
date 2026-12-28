@@ -22,7 +22,7 @@ export function blackSun(s: Sculpt, c: V3, R: number, cuts: number[], bones: str
   bones.forEach((skin, q) => {
     const a0 = cuts[q]!, a1 = cuts[q + 1]!, m = Math.max(3, s.seg(Math.round((a1 - a0) * 4.2))), rad = [HOLE, 0.42, 0.6, 0.8, 0.97].map((k, i) => (i > 0 && i < 4 ? k + 0.09 * (hash(q * 4 + i) - 0.5) : k)), wob = (e: number, k: number) => (hash(e * 5.3 + k * 9) - 0.5) * (0.12 / Math.max(0.2, k)) * (k > 0.1 && k < 0.9 ? 1 : 0), at = (t: number, k: number) => lerp(a0 + wob(q, k), a1 + wob((q + 1) % bones.length, k), t), ang = (i: number, k: number) => at(i / m, k);
     for (const sd of [1, -1] as const) s.later(() => {
-      const bed = s.begin({ skin, crease: 20 }), id = [rad[0]!, 0.97].map((k) => Array.from({ length: m + 1 }, (_, i) => s.vert(pt(ang(i, k), k, sd * 0.012), VOID, skin, 0, 0)));
+      const bed = s.begin({ skin, crease: 20 }), id = [rad[0]!, 0.97].map((k) => Array.from({ length: m + 1 }, (_, i) => s.vert(pt(ang(i, k), k, sd * 1e-4), VOID, skin, 0, 0)));
       for (let i = 0; i < m; i++) { const [a, b, d, e] = [id[0]![i]!, id[0]![i + 1]!, id[1]![i + 1]!, id[1]![i]!]; if (sd > 0) s.quad(a, b, d, e); else s.quad(a, e, d, b); } s.end(bed);
       // Schollen: je Ring anders geteilt, jede mit eigener Höhe und Linienrichtung (Strahl oder Bogen)
       for (let j = 0; j + 1 < rad.length; j++) {
@@ -41,7 +41,7 @@ export function blackSun(s: Sculpt, c: V3, R: number, cuts: number[], bones: str
     });
     // zerbrochener Goldrand der Öffnung
     s.loft(Array.from({ length: 5 }, (_, i) => ({ p: pt(at(lerp(0.03, 0.97, i / 4), HOLE), HOLE - 0.01, -0.02), r: [0.02 * (0.7 + 0.6 * hash(i + q)), 0.05] as [number, number], n: 3 })), GOLD, { skin, seg: 4, crease: 20, caps: true, noOcc: true });
-    const wall = s.begin({ skin, noOcc: true, line: false, crease: 5 }); for (const i of [0, m]) for (let j = 0; j + 1 < rad.length; j++) { const v = [[j, 1], [j + 1, 1], [j + 1, -1], [j, -1]].map(([r, z]) => s.vert(pt(ang(i, rad[r!]!), rad[r!]!, z! * 0.05), SEAM, skin)); if (i) s.quad(v[0]!, v[1]!, v[2]!, v[3]!); else s.quad(v[3]!, v[2]!, v[1]!, v[0]!); } s.end(wall); // Bruchflächen glimmen
+    const wall = s.begin({ skin, noOcc: true, line: false, crease: 5 }); for (const i of [0, m]) for (const back of [false, true]) for (let j = 0; j + 1 < rad.length; j++) { const v = [[j, 1], [j + 1, 1], [j + 1, -1], [j, -1]].map(([r, z]) => s.vert(pt(ang(i, rad[r!]!), rad[r!]!, z! * 0.05), SEAM, skin)); if (!!i !== back) s.quad(v[3]!, v[2]!, v[1]!, v[0]!); else s.quad(v[0]!, v[1]!, v[2]!, v[3]!); } s.end(wall); // Bruchflächen glimmen; sie ragen über die Schollen, beide Seiten sind zu sehen
     for (const sd of [1, -1]) s.tube(rad.map((k) => pt(ang(0, k), k, sd * 0.056)), (v) => 0.026 * (1 - 0.35 * v), SEAM, { skin, seg: 4, steps: 5, noOcc: true, line: false }); // Goldnaht im Sprung
     const arc = (k: number, w: number, z: number, p: Paint) => s.loft(Array.from({ length: m + 1 }, (_, i) => ({ p: pt(ang(i, 1) + (i ? 0 : 0.012) - (i === m ? 0.012 : 0), k, z), r: [w * 0.8, w] as [number, number], n: 3 })), p, { skin, seg: 5, crease: 30, caps: true, noOcc: true });
     arc(1, 0.056, 0, GOLD); for (const z of [0.05, -0.05]) arc(0.975, 0.012, z, EDGE);

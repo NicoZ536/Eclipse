@@ -1,6 +1,7 @@
 /**
  * Gibt offenen Schalen eine Innenseite (innenseiten.ts), in Spiel- und Nahdatei und in allen Netzstufen. Letzter Schritt nach umwandeln, haende, entspannen, bedecken und nachbessern:
  *   node tools/modelle/rueckseiten.mjs [name …] [--messen]     ohne Namen: alle Figuren (rund 90 s auf vier Kernen); --messen: nur rechnen, nichts schreiben
+ *   node tools/modelle/rueckseiten.mjs --beute <kennung …>      Gegenstände; welche es brauchen, sagt durchblick.mjs --beute
  */
 import { fork } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,7 +15,8 @@ const LATER = { npc_mule: 40 };
 /** Größe einer Spieldatei (Bytes) */
 const MOST = 150_000;
 
-const args = process.argv.slice(2), dry = args.includes('--messen'), at = args.indexOf('--teil'), part = at < 0 ? -1 : +args.splice(at, 2)[1], PARTS = 4, names = args.filter((a) => !a.startsWith('--'));
+const args = process.argv.slice(2), dry = args.includes('--messen'), goods = args.includes('--beute'), at = args.indexOf('--teil'), part = at < 0 ? -1 : +args.splice(at, 2)[1], PARTS = 4, names = args.filter((a) => !a.startsWith('--'));
+if (goods && !names.length) { console.error('Kennungen der Gegenstände angeben'); process.exit(1); }
 process.chdir(ROOT);
 if (part < 0) {
   const codes = await Promise.all(Array.from({ length: PARTS }, (_, i) => new Promise((done) => fork(fileURLToPath(import.meta.url), [...args, '--teil', `${i}`]).on('exit', done))));
@@ -23,9 +25,13 @@ if (part < 0) {
 const path = (dir, name) => `src/render/imported/${dir}/${name}.bin`, read = (p) => (existsSync(p) ? new Uint8Array(readFileSync(p)) : null);
 await withTools(async (load) => {
   const { loadFigures, figureFiles, wearers } = await load('posen.ts'); await loadFigures();
-  const { stagesOf, standOf } = await load('durchsicht.ts'), { openBacks, lined, fitted, slimmed } = await load('innenseiten.ts'), { decodeModel } = await load('/../../src/render/imported/format.ts'), { importedFile } = await load('/../../src/render/imported/index.ts');
+  const { stagesOf, standOf } = await load('durchsicht.ts'), { openBacks, openItem, lined, fitted, slimmed } = await load('innenseiten.ts'), { decodeModel } = await load('/../../src/render/imported/format.ts'), { importedFile } = await load('/../../src/render/imported/index.ts');
   const list = (names.length ? names : figureFiles()).filter((_, i) => i % PARTS === part);
   for (const name of list) {
+    if (goods) {
+      const was = lined(read(path('data', name)), []), d = decodeModel(was.slice().buffer), { file: now, added } = fitted(was, openItem(d, /^w_|^o_shield|^o_knives/.test(name)), MOST); if (!dry) writeFileSync(path('data', name), now);
+      console.log(`${name}: ${added.map((n, k) => `+${n} von ${d.lists[k].length / 3}`).join(' / ')}, ${was.length} → ${now.length} Bytes`); continue;
+    }
     // Alte Innenseiten ablegen: Gemessen wird das bloße Netz, sonst fielen sie beim zweiten Durchgang weg
     const bare = (was) => was && lined(was, []), before = bare(read(path('data', name))), file = SLIM[name] ? await slimmed(before, SLIM[name]) : before, fine = bare(read(path('close', name))), data = file && decodeModel(file.slice().buffer);
     if (data) importedFile(name).data = data;
