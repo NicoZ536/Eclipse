@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "u_nesrin_lens",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#57ceb9","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#43958e","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#4db2a4","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#386464","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#b07526","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6d4a24","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dca135","within":0.09,"tone":"trim","tones":1},
+    {"color":"#4c3927","within":0.09,"tone":"trim","tones":1},
+    {"color":"#656346","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8e6b34","within":0.09,"tone":"trim","tones":1},
+    {"color":"#35333a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#58565e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#69676f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#43444c","within":0.09,"tone":"steel","tones":1}
+  ]
+}

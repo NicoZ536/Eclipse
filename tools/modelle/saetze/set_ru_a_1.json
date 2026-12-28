@@ -1,0 +1,9 @@
+{
+  "source": "set_ru_a_1",
+  "facing": "+x",
+  "loose": true,
+  "all": {"triangles": [700, 350, 160]},
+  "pieces": [
+    {"id": "a_chest_stag#back", "piece": null, "center": "none", "height": 1, "offset": [-0.4784, -0.4132, -0.0485], "stretch": [0.6203, 0.5444, 0.4357], "least": 0.1, "drop": [[[-9.4784, -9.4132, -9.0485], [-0.1663, 8.5868, 8.9515]]], "rotate": [0, 180, 0], "tones": {"grip": "#683c2c #7f512c #856742 #9b7c51 #412e1f #542418", "cloth": "#6b6c3c #515025"}}
+  ]
+}

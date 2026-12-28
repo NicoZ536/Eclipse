@@ -200,6 +200,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 |---|---|
 | `source` | GLB relativ zur Angabedatei, statt `--quelle` |
 | `piece` | Die GLB zeigt mehrere Gegenstände nebeneinander: `[2, 4]` nimmt den zweiten von vier, von vorn gesehen von links. Ein Satz kostet so viel wie ein einzelnes Stück |
+| `window` | `[links, rechts, unten, oben]` als Anteile, von vorn gesehen, nach `piece` und `level`: trennt verwachsene Nachbarn (mit `"piece": [1, 1]`) und schneidet Überstehendes ab, bevor die Größe gemessen wird |
 | `crop` | Kasten der GLB (zwei Ecken, Anteile 0 bis 1 je Achse der GLB): nur zusammenhängende Teile, deren Mitte darin liegt. Für Sätze, die der Generator in zwei Reihen gestellt hat |
 | `facing`, `up` | Blickrichtung und Oberseite in der GLB, z. B. `"-x"`, `"+z"` (Standard `+z`, `+y`) |
 | `rotate`, `height`, `offset` | Drehung in Grad, Höhe und Verschiebung in Metern. Ohne `height` gilt die Größe des bisherigen Modells |
@@ -217,10 +218,17 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `crease` | ab diesem Winkel bleibt eine Kante hart |
 | `without` | Knochen, an die nichts gebunden wird; `cape*` meint alle mit diesem Anfang |
 | `drop` | Kästen (zwei Ecken in Metern), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen |
-| `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast |
+| `least` | nach `drop`: Lose Teile mit weniger als diesem Anteil am größten entfallen; räumt Reste der Nachbarn weg, wenn ein verwachsenes Stück mit `drop` herausgeschnitten wird |
+| `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast; mit `below` ebenso alles darunter |
+| `grow` | `[{ "box": […], "scale": 1.8, "at": [0.5, 2.3, 0] }]`: vergrößert Teile um einen festen Punkt, etwa zu kleine Laternen um ihren Haken |
+| `twin` | Tiefe in Metern, meist 0: Alles dahinter fällt weg, die Vorderseite steht gespiegelt dahinter (Schnittebene auf z = 0). Für Steine mit Zeichen, die im Spiel von beiden Seiten zu sehen sind |
+| `panel` | `{ "x": [-0.4, 0.4], "y": [0.3, 1.7], "z": 0.31, "slope": 0.085 }`: setzt vorn und hinten eine glatte Tafel in die Ebene, auf der die Runen des Bauplans liegen (`live: ["shine"]`). Erzeugte Runen fransen beim Vereinfachen aus und kosten zu viele Dreiecke |
 | `slim` | `{ "above": 1.1, "depth": 0.76, "wide": 0.2 }`: macht Brust und Kragen flacher, die Arme bleiben |
+| `band` | Ring: `{ "to": 0.6, "width": 0.5 }` macht den Reif (alles bis zu diesem Anteil der Höhe) schmaler, damit das Loch im Zeichen zu sehen ist; der Aufsatz bleibt |
 | `parts` | Teile einzeln an Spielknochen setzen, siehe „Tiere aus Teilen“ |
 | `flames` | Flammen einer Requisite: `[x, y, z, Größe]`; sie bewegen sich wie bisher |
+| `live` | Was eine Requisite vom Bauplan behält, nach Bewegungsart aus `core/move.ts`: `["flame", "smoke", "spark"]` für Feuer, `hang` für Pendelndes, `hover` für Schwebendes, `glow` für alles Leuchtende. Lage und Größe bleiben genau dieselben. Zählt `height` mit Flammen, `height` auf den Körper setzen |
+| `motions` | Bewegt Teile der Modelldatei: `[{ "kind": "hang", "box": […], "y": 2.4, "a": 0.1 }]` pendelt um die Höhe `y`, `hover` schwebt um `a` Meter, `shine` lässt Licht auf Leuchtendem wandern |
 | `look` | Heldenaussehen, an dem gemessen wird, z. B. `{ "armorTier": 3 }` |
 
 Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstand, Standard 0,09) und/oder `box` (zwei Ecken in Metern). Passen mehrere, gewinnt der ähnlichste. Er setzt `metal`, `glow`, `tint` (Spielerfarbe), `stipple`, `angle` (Linienwinkel, 0 = längs für Tuch und Haar), `surf`, `noise`, `paint` (neue Farbe), `tones` (Farbstufen), `vivid` (kräftig bleiben) oder `bones` (nur an diese Knochen binden, `cape*` meint alle mit diesem Anfang). Leuchten erkennt der Umwandler sonst nur an einer Leuchttextur, Metall nur an einer Metalltextur.
@@ -229,7 +237,7 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 
 **Sätze.** Gegenstände entstehen im Generator zu viert bis sechst in einer Reihe. `tools/modelle/saetze/<satz>.json` nennt die Stücke von links nach rechts, `node tools/modelle/satz.mjs <satz.json> <ordner mit GLB> [kennung …]` schreibt daraus alle Angaben und wandelt sie um. Stahl, Beschlag und Leuchtendes ordnet es von selbst der Farbtafel des Stücks zu (so wirkt die Seltenheit weiter), alles Übrige behält die Farbe der Vorlage. Das Protokoll nennt die Zuordnung je Farbe; wo sie danebenliegt, hilft `tones`. Steht ein Stück auf dem Kopf, `"turn": 180`. Ragt eine Parierstange über das Nachbarstück, trennt der Zusammenhang des Netzes; nur verwachsene Stücke müssen neu erzeugt werden.
 
-**Zeichen im Gepäck.** Nach jeder Umwandlung eines Gegenstands `node tools/modelle/umrisse.mjs` aufrufen: Es leitet die Umrisse je Stoff aus der Vorderansicht des Modells ab (je Art eine Datei unter `src/data/items/looks/outlines/`: Waffen, Nebenhand, Rüstung, Schmuck), `src/ui/icons/ware.ts` zeichnet sie in den Farben des Stücks.
+**Zeichen im Gepäck.** Nach jeder Umwandlung eines Gegenstands `node tools/modelle/umrisse.mjs` aufrufen: Es leitet die Umrisse je Stoff aus der Vorderansicht des Modells ab (je Art eine Datei unter `src/data/items/looks/outlines/`: Waffen, Nebenhand, Rüstung, Schmuck), `src/ui/icons/ware.ts` zeichnet sie in den Farben des Stücks. Eine Fläche behält ihr größtes Loch (`hole`) und weitere größere Durchbrüche (`more`), etwa zwischen Speichen.
 
 **Objekte der Welt.** `node tools/modelle/objekt.mjs liste [art …]` nennt Spielarten, Maße und Dreiecke, `… bild <ziel.png> <art[/spielart] …> [--gebiet woods] [--nah]` zeigt jedes Objekt aus der Spielkamera (mit Held daneben), von vorn, von der Seite und von hinten. `… tabelle` trägt alle umgerechneten Objekte in die Schalttafel ein.
 
@@ -251,6 +259,7 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 - Dünne Anhänger verwachsen oder kommen zweireihig: „free-standing in empty air“, „one single straight row“, dazu „wall, board, plank, background panel, two rows“ ausschließen.
 - Schilde und Bücher kommen zu schmal (→ `stretch`), Griffe zu lang (→ `height`, `hold`, `drop`), Holz und Kupfer oft magenta (→ `tones`). Bücher weit offen verlangen, geschlossen zeigen sie den Schnitt.
 - Dunkle Töne unter `#404040` saufen ab: in `tones` heller zuordnen. Leuchtendes immer `glow`, Papier und Knochen `bone`.
+- Jede Änderung an `window`, `drop`, `stretch` oder `squash` verschiebt die Texturfarben: danach das Protokoll ohne `tones` neu lesen und neu zuordnen, sonst springen Flächen auf falsche Stoffe.
 - Sätze blicken fast immer nach `+x`. Was in der Hand auf der Spielkamera (steil von oben) nicht zu erkennen ist, zählt nicht als gelungen.
 
 **Augen in der Ferne.** Kleine, stark abgesetzte Flächen am Kopf (Augen, Mundstriche) hält der Umwandler in der Spielansicht fest. Fehlen Augen schon in der Nahstufe, ist der Bereich in `areas` falsch: Texturfarbe mit `--farben` ablesen, einen engen `box` darum legen, als erste Regel eintragen; `specks` nie über 0,25 setzen. Dünne Kennzeichen am Kopf (Brille, Reif) zerbrechen in der Spielansicht: `"keep": true` am Bereich hält ihre Form fest. Spiel- und Nahdatei immer zusammen neu umwandeln, sonst überspringt `haende.mjs` die neue.

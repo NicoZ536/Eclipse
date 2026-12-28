@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "u_kings_promise",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 1.02,
+  "stretch": [1.4,1,1],
+  "areas": [
+    {"color":"#da972b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b9751e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c98422","within":0.09,"tone":"trim","tones":1},
+    {"color":"#865e3c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9e7244","within":0.09,"tone":"trim","tones":1},
+    {"color":"#694835","within":0.09,"tone":"trim","tones":1},
+    {"color":"#1a2d6c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#2c3056","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#174d9d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#14398a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#444663","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4d3d43","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#969eae","within":0.09,"tone":"steel","tones":1},
+    {"color":"#586281","within":0.09,"tone":"steel","tones":1},
+    {"color":"#69636b","within":0.09,"tone":"steel","tones":1}
+  ]
+}

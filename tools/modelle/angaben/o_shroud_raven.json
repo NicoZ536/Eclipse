@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "o_shroud_raven",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.87,
+  "stretch": [1.85,1,0.5],
+  "areas": [
+    {"color":"#6d6558","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#9d904c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#797044","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#111114","within":0.09,"tone":"dark","tones":1},
+    {"color":"#272829","within":0.09,"tone":"dark","tones":1},
+    {"color":"#595449","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3d3c34","within":0.09,"tone":"dark","tones":1},
+    {"color":"#e8d564","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c5b354","within":0.09,"tone":"trim","tones":1}
+  ]
+}

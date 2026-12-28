@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "o_knives_thorn",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.62,
+  "stretch": [1.6,1,1],
+  "areas": [
+    {"color":"#6a592f","within":0.09,"tone":"grip","tones":1},
+    {"color":"#4a381c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#5b4722","within":0.09,"tone":"grip","tones":1},
+    {"color":"#77683a","within":0.09,"tone":"grip","tones":1},
+    {"color":"#ebc783","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c69f5f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#dcaf65","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a08350","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a49f95","within":0.09,"tone":"steel","tones":1},
+    {"color":"#bab7b3","within":0.09,"tone":"steel","tones":1},
+    {"color":"#857b6a","within":0.09,"tone":"steel","tones":1}
+  ]
+}

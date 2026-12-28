@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "s_summer_garden_amulet",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 50,
+  "specks": 4,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#e67a50","within":0.09,"paint":"#e0a17e","tones":1},
+    {"color":"#eb655d","within":0.09,"paint":"#e0a17e","tones":1},
+    {"color":"#ba744a","within":0.09,"paint":"#e0a17e","tones":1},
+    {"color":"#f7b678","within":0.09,"paint":"#c98a70","tones":1},
+    {"color":"#cd8236","within":0.09,"paint":"#c98a70","tones":1},
+    {"color":"#6f9b41","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#788645","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#9b7e49","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#8b3d15","within":0.09,"tone":"wood","tones":1},
+    {"color":"#773312","within":0.09,"tone":"wood","tones":1},
+    {"color":"#403b3e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#645659","within":0.09,"tone":"steel","tones":1},
+    {"color":"#56474d","within":0.09,"tone":"steel","tones":1}
+  ]
+}

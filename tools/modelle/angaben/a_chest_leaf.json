@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "a_chest_leaf",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,500,220],
+  "level": [1,2],
+  "height": 0.245,
+  "stretch": [1.42,1,1],
+  "offset": [0,-0.02,0],
+  "areas": [
+    {"color":"#75671a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#82541a","within":0.09,"tone":"wood","tones":1},
+    {"color":"#98671f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#ac701e","within":0.09,"tone":"wood","tones":1},
+    {"color":"#cd8127","within":0.09,"tone":"wood","tones":1},
+    {"color":"#69351c","within":0.09,"tone":"wood","tones":1},
+    {"color":"#83551a","within":0.09,"tone":"wood","tones":1},
+    {"color":"#66331c","within":0.09,"tone":"wood","tones":1},
+    {"color":"#7e787b","within":0.09,"tone":"wood","tones":1},
+    {"color":"#411518","within":0.09,"tone":"bone","tones":1},
+    {"color":"#452011","within":0.09,"tone":"bone","tones":1},
+    {"color":"#1d0c06","within":0.09,"tone":"bone","tones":1},
+    {"color":"#472311","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b3aeb2","within":0.09,"tone":"steel","tones":1}
+  ]
+}

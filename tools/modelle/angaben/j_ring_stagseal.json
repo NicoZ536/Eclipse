@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "j_ring_stagseal",
+  "facing": "+x",
+  "piece": [4,5],
+  "rotate": [0,38,0],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#dda82b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b37e26","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ca9429","within":0.09,"tone":"trim","tones":1},
+    {"color":"#956624","within":0.09,"tone":"trim","tones":1},
+    {"color":"#818080","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6f6f6f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#373231","within":0.09,"tone":"dark","tones":1},
+    {"color":"#49474b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5c5b5d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#81401a","within":0.09,"paint":"#8c5638","tones":1},
+    {"color":"#664128","within":0.09,"paint":"#8c5638","tones":1}
+  ]
+}

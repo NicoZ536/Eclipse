@@ -4,6 +4,7 @@ import '../src/data/items';
 import * as THREE from 'three';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FigureLook } from '../src/contracts/sim';
+import { MOVE } from '../src/render/core/move';
 import { THEMES } from '../src/render/environment/theme';
 import { figureModel, figureModelSteps } from '../src/render/figures';
 import { RiggedFigure } from '../src/render/figures/figure';
@@ -21,6 +22,7 @@ import { IMPORTED, importedName } from '../src/render/imported/table';
 import { qualityFor } from '../src/render/quality';
 import { propGeometry } from '../src/render/props';
 import '../src/render/props/imported';
+import type { Settings } from '../tools/modelle/angaben';
 import { convert } from '../tools/modelle/umwandler';
 import { man, read, tubes } from './modelle.kit';
 
@@ -102,6 +104,13 @@ describe('Gegenstände und Requisiten', () => {
     const old = propGeometry('crate', 0, THEMES.woods); store.set('t_crate', prop); IMPORTED.props.crate = 't_crate'; expect(propGeometry('crate', 0, THEMES.woods), 'solange sie unterwegs ist').toBe(old);
     await vi.waitFor(() => expect(propGeometry('crate', 0, THEMES.woods)).not.toBe(old)); const g = propGeometry('crate', 0, THEMES.woods); expect(Object.keys(g.attributes).sort()).toEqual(Object.keys(old.attributes).sort()); expect(g.boundingBox!.max.y).toBeCloseTo(old.boundingBox!.max.y, 1);
     expect(stagedGeometry(g, stagePlan('medium')).userData.stages.count.length).toBe(3); delete IMPORTED.props.crate; expect(propGeometry('crate', 0, THEMES.woods), 'zurückgeholt').toBe(old);
+  });
+  it('`live`: Flammen, Rauch und Funken des Bauplans bleiben an ihrem Platz, alles Übrige kommt aus der Datei', async () => {
+    const old = propGeometry('fire_bowl', 0, THEMES.woods), head = { kind: 'prop', id: 'fire_bowl/0', live: ['flame', 'smoke', 'spark'] } as Settings;
+    store.set('t_bowl', (await convert(tubes([{ a: [0, 0, 0], b: [0, 1, 0], r: 0.3, swatch: 2 }]), head)).file); IMPORTED.props['fire_bowl/0'] = 't_bowl'; propGeometry('fire_bowl', 0, THEMES.woods);
+    await vi.waitFor(() => expect(propGeometry('fire_bowl', 0, THEMES.woods)).not.toBe(old)); const g = propGeometry('fire_bowl', 0, THEMES.woods); delete IMPORTED.props['fire_bowl/0'];
+    const moving = (q: THREE.BufferGeometry) => { const m = q.getAttribute('aMove').array, p = q.getAttribute('position'), out: string[] = []; for (let i = 0; i < p.count; i++) if ([MOVE.flame, MOVE.smoke, MOVE.spark].includes(m[i * 4] as 1)) out.push([p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join()); return out; };
+    expect(moving(old).length).toBeGreaterThan(100); expect(moving(g)).toEqual(moving(old)); expect(g.getAttribute('position').count).toBeGreaterThan(moving(g).length);
   });
 });
 

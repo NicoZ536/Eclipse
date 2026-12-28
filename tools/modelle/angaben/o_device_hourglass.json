@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "o_device_hourglass",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.54,
+  "areas": [
+    {"color":"#793b25","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5e2d27","within":0.09,"tone":"wood","tones":1},
+    {"color":"#976a56","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f77c1c","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ed9a57","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c3a290","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f2c399","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e8dccb","within":0.09,"tone":"edge","tones":1},
+    {"color":"#cfcfca","within":0.09,"tone":"edge","tones":1}
+  ]
+}

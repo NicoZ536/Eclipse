@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "a_helm_raven",
+  "facing": "+x",
+  "piece": [2,2],
+  "rotate": [-28,0,0],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "level": [1,3],
+  "center": "none",
+  "height": 1,
+  "offset": [-0.9661,-0.4339,0.1923],
+  "stretch": [0.2455,0.3576,0.2071],
+  "drop": [[[-9.9661,-9.4339,-8.8077],[8.0339,-0.1349,9.1923]]],
+  "areas": [
+    {"color":"#353741","within":0.09,"tone":"dark","tones":1},
+    {"color":"#22242a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#986e35","within":0.09,"tone":"dark","tones":1},
+    {"color":"#958d7d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#64605a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#6c5436","within":0.09,"tone":"dark","tones":1},
+    {"color":"#cc9a2a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b17f2e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#baad95","within":0.09,"tone":"bone","tones":1}
+  ]
+}

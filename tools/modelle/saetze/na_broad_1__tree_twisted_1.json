@@ -1,0 +1,18 @@
+{
+  "source": "na_broad_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {
+      "id": "tree_twisted/1",
+      "sway": 0.012,
+      "base": "bark",
+      "crease": 60,
+      "triangles": [
+        2350,
+        1200,
+        460
+      ]
+    }
+  ]
+}

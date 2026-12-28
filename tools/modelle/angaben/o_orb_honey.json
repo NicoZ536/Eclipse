@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "o_orb_honey",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.52,
+  "window": [0,0.47,0,1],
+  "areas": [
+    {"color":"#cfac29","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f89607","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fcca52","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f7b006","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bc742b","within":0.09,"tone":"wood","tones":1},
+    {"color":"#9f7b38","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5d2c28","within":0.09,"tone":"wood","tones":1},
+    {"color":"#ead18c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e2d9c9","within":0.09,"tone":"bone","tones":1},
+    {"color":"#5c8c5f","within":0.09,"paint":"#7f9a78","tones":1},
+    {"color":"#6f823c","within":0.09,"paint":"#7f9a78","tones":1},
+    {"color":"#9b922a","within":0.09,"paint":"#7f9a78","tones":1},
+    {"color":"#193d62","within":0.09,"paint":"#7f9a78","tones":1}
+  ]
+}
