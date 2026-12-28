@@ -134,6 +134,20 @@ Gespielt gegen den Hauptzweig (mit den neuen Gegnerplätzen). Zu viert (Startwer
 
 Lehre daraus: Entscheidend ist, wo die Zielmarke steht. Rückt sie zu nah an die Mitte, fehlt dem Helden hinter dem Ziel der Platz zum Ausweichen.
 
+### Zweiter Durchgang: Räume mit offener Mitte
+Hinweis des Leads nach der ersten Abnahme: mutiger formen, Tiefe in die Mitte. 41 Räume haben jetzt ein tiefes Becken oder einen Abgrund in der Mitte, fast immer mit einem eigenen großen Wahrzeichen darin. Der Weg führt außen herum. Liste in `karten-wasser-raeume.md`, Kurzschrift: Form `c`, z. B. `Bc 0 0 3 2.8` (setzt auch `core`).
+
+Die Figur im Becken stellt nur das Kamerawerkzeug dorthin. Gang der Seepocken, Oberer Ring, Großer Prospekt, Beinhaus, Terrasse der Wartenden, Feld der Blaslöcher, Die nassen Stufen, Die Netzflicker:
+![Offene Mitte, vorher und nachher](karten-wasser-mitte.jpg)
+
+Gespielt auf den 41 Karten gegen den Hauptzweig d4042dc6: allein (Startwerte 1 und 2) 80 → 78 von 82 Siegen bei Ø 5,4 min vorher und nachher; zu viert 41 von 41 Siegen. Verloren gingen nachher `doors_boathouse` (zweimal), `cit_divers` und `sea_nephews` (je einmal), vorher `ash_corals` und `ash_netman`.
+
+In 17 dieser Räume liegt der Zielpunkt genau in der Raummitte. Dort sitzt das Becken gut 2 m weiter hinten, damit der Punkt erreichbar bleibt (Umrissregel 2). Danach nochmals gespielt: allein 31 von 32, zu viert 16 von 16 Siegen auf den 16 betroffenen Karten.
+
+`sea_nephews` und `cit_divers` zusätzlich mit den Startwerten 1 und 3–6: 8 von 10 Siegen, vorher 9 von 10, gleiche Zeit.
+
+Nicht möglich war die offene Mitte, wo das Boot mitten im Raum anlegt (`Das erste Wachboot`, `Die Insel der Möwennester`, `Die alte Landungsstelle`) und in zwei zu engen Räumen (`Insel der Vergessenen`, `Mitteldeck`): Dort räumt die Endprüfung des Kartenbaus sonst die Einrichtung ab.
+
 ### Zeichenlast Nebelmeer (alle 87 Räume, 852 × 393, `high`)
 Zeichenaufrufe Ø 31 → 32, höchstens 42 → 42. Dreiecke Ø 106.000 → 109.000, höchstens 163.000 → 161.000. Im Schnitt also rund 2 % mehr, der schwerste Raum ist etwas leichter als vorher. Im Heiligtum fehlt ein vollständiger Vergleich, die dort zuletzt gemessenen Räume lagen bei höchstens 38 Aufrufen und 200.000 Dreiecken (PC-Ansicht).
 
@@ -141,16 +155,16 @@ Zeichenaufrufe Ø 31 → 32, höchstens 42 → 42. Dreiecke Ø 106.000 → 109.0
 `tsc`, `world.overlap` samt `quests.a–c`, `world.colliders`, `world.paths`, `world.ways`, `world.boxes`, `world.same`, `world.sea`, `world.generator`, `world.quests`, `world.quests.dress`, `core.exact`, `render.environment`, `render.visible`, `laden`, `missions.shape`, `missions.sanctum`, `chapter.sea.legs`: grün. `karten-gleich.mjs --start 7`: 314 Karten, 0 verschieden.
 
 ## Prüfungen des Endstands (mit eingearbeitetem Hauptzweig)
-Dieselbe Liste wie in Etappe 1, zusammen 892 Tests, dazu die neuen `world.spawns.a–c` und `world.lore`: grün. `karten-gleich.mjs --start 7`: 314 Karten, 0 verschieden. Alle Räume im Handyformat angesehen, die PC-Ansicht (1600 × 900) nur in Stichproben (Schleusentreppe, Salzgärten, Rosenrondell, Fischmarkt, überfluteter Steg).
+Dieselbe Liste wie in Etappe 1, dazu `world.spawns.a–c`, `world.spawns.live` und `world.lore`: alles grün bis auf die eine Größengrenze unten. `karten-gleich.mjs --start 7`: 314 Karten, 0 verschieden. Alle Räume im Handyformat angesehen, die PC-Ansicht (1600 × 900) nur in Stichproben (Schleusentreppe, Salzgärten, Rosenrondell, Fischmarkt, überfluteter Steg).
 
 ## Entscheidungen
-- Tiefes Wasser in Kampfräumen weicht den Laufwegen und der Mitte immer aus (`block` achtet auf die Wege), Wege werden also nicht länger.
+- Tiefes Wasser weicht den Laufwegen aus (`block` achtet auf die Wege). Nur in den Räumen mit offener Mitte führt der Weg außen herum, das sind je Raum wenige Meter mehr.
 - Das Orakelbecken und Runas Deck sind unverändert: Sie waren schon klar gebaut und sind auf den Bosskampf abgestimmt.
 - Tiefe Becken im Nebelmeer tragen keine festen Dinge aus Treibholz, damit das Boot-Modul sie nicht für Klippen im Fahrwasser hält.
 - Die Kanten gelten vorerst nur in meinen Gebieten. Schalter: `BUILT` in `borders/quay.ts`; andere Gebiete mit Kais oder Stegen können sich dort eintragen.
 
 ## Wünsche und Hinweise an den Lead
-- **Größengrenzen:** `worldParts` stand vor meiner Arbeit bei 378,1 von 380 kB, der Kartenhelfer bei 412,3 von 430 kB. Jetzt sind es mit dem Hauptzweig zusammen 379,9 und 421,5 kB, `props.worker` 729,9 von 730 kB. **In `worldParts` und `props.worker` passt nichts mehr hinein; die nächste Session, die dort etwas ergänzt, stößt an.** Alle Kartentexte stecken in beiden Helfern. Weil die Türen `props.worker` auf 730,2 kB gebracht hatten, entfernt `workerPlain` (`tools/bau.ts`) jetzt die übrig gebliebenen Bauhinweise `@__PURE__` aus den fertigen Helfern (−0,3 kB, ohne Wirkung zur Laufzeit). Vorschlag: GLSL-Kommentare beim Bauen entfernen und im Helfer weglassen, was Karten nicht brauchen.
+- **Größengrenzen:** `worldParts` stand vor meiner Arbeit bei 378,1 von 380 kB, der Kartenhelfer bei 412,3 von 430 kB. Jetzt sind es mit dem Hauptzweig zusammen 379,9 und 422,7 kB, `props.worker` 731,0 von 730 kB. **Damit ist `laden` › „Helfer: Karten und Requisiten“ derzeit rot.** Der Lead lässt das vorübergehend zu, bis `claude/karten-nachladen` die Helfer je Gebiet teilt; die Grenze ist unverändert. Alle Kartentexte stecken in beiden Helfern. Weil die Türen `props.worker` auf 730,2 kB gebracht hatten, entfernt `workerPlain` (`tools/bau.ts`) jetzt die übrig gebliebenen Bauhinweise `@__PURE__` aus den fertigen Helfern (−0,3 kB, ohne Wirkung zur Laufzeit). Vorschlag: GLSL-Kommentare beim Bauen entfernen und im Helfer weglassen, was Karten nicht brauchen.
 - **Wahrzeichen (nicht erzeugt):** ein echtes Schleusentor (zwei hohe Flügel aus Holz und Eisen in Steinpfosten, 8 m breit), bisher aus Rädern und Kettenpfeilern gebaut.
 - **Nachrichten an den Lead** kann diese Session nicht zustellen (Sperre: Gerät nicht als vertraut bestätigt). Stand und Prüfungen stehen deshalb hier.
 

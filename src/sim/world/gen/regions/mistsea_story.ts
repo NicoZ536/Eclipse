@@ -30,12 +30,12 @@ export const STORY: Record<string, SeaLook> = {
     rooms: {
       S: spot('Der Steg mit den Willkommenslaternen', 'W 0 0 12 12|B 8 0 2.7 3.4', 'lantern -4 4.4|lantern 4 4.4|bunting 0 6.6|@cargo -6 3|~boat 8 0 .15 1.1|mooring 4.8 2|mooring 4.8 -2|nets -7 -1 .8|barrel -5.4 6'),
       // Reusen über Reusen, seit Jahren ist keine mehr ausgelegt worden
-      A: spot('Der Platz der leeren Reusen', 'Do 0 0 7 5|So 6.6 -3 4 2.6|W -5 6 4 2', '~stilt_hut -4 8 0 .95|@fish 5 6.4|net_rack -7.4 2 .7 1.1|buoy -6 -1 0 .8|nets 7.6 2 -.7|barrel -4 4.4|kelp 7 -3', [0, 4.8]),
+      A: spot('Der Platz der leeren Reusen', 'Do 0 0 7 5|So 6.6 -3 4 2.6|W -5 6 4 2|Bc 0 2.1 3.4 3', '~boat_wreck 0 2.1 .4 1.4|~stilt_hut -4 8 0 .95|@fish 5 6.4|net_rack -7.4 2 .7 1.1|buoy -6 -1 0 .8|nets 7.6 2 -.7|kelp 7 -3', [0, 4.8]),
       B: spot('Die Gasse der Räucheröfen', 'Po 0 0 5 4|D -5 5.6 3 1.8|D 5 5.6 3 1.8', 'smoke_hut -5 6.6 .1 .95|smoke_hut 5 6.6 -.1 .95|fish_rack -1.6 6 0|fish_rack 1.8 6.2 0|firewood -7 2.4 .7|firewood 7 2.4 -.7|barrel -5.6 0'),
       K: spot('Ein Tisch für zwei Söhne', 'Wo 0 0 5 4', 'table 0 4.6|stump -1.6 4|stump 1.6 4|candles 0 6|candles -3 5|candles 3 5|anchor -5.4 1 .4|shells 5 1'),
       // Stand neben Stand, und unter den Brettern hört man das Meer
       C: spot('Der Fischmarkt auf Pfählen', 'W 0 0 14 14|B -8.6 -1 2.8 3', '~stilt_hut 0 9.6 0 1|@camp -5 6|table 3.4 6 -.1|fish_rack 6 5.4 -.2|table 8 3 -.6|fish_rack 8.4 .4 -.8|barrel 6.4 2|~boat -8.6 -1 .2|laundry -8 3.4 .7|lamp_line 1 4.6|@cargo 7 -4', [-1, 4.6]),
-      D: spot('Die Netze quer im Hafen', 'So 0 0 9 7|Wo 0 0 4 3.4|B 8 0 2.7 3', 'net_rack -5 5.6 .3 1.4|net_rack 0 7 0 1.4|net_rack 5 5.6 -.3 1.4|~buoy 8 0|mooring -5 -1|mooring 4.6 -2.4|kelp -6 1 0 1.3'),
+      D: spot('Die Netze quer im Hafen', 'Wo 0 0 4 3.4|B 8 0 2.7 3|Bc 0 0 3.2 3', '~mast 0 0 .1 1.5|net_rack -5 5.6 .3 1.4|net_rack 0 7 0 1.4|net_rack 5 5.6 -.3 1.4|~buoy 8 0|mooring -5 -1|mooring 4.6 -2.4|kelp -6 1 0 1.3'),
       // Hundert Netze, damit niemand mehr hinausfährt
       E: spot('Sönkes Netzhof', 'Do 0 0 11 9|Bo -8.6 -2 3 3.4|So 8 -3 3.4 3|W 0 7.6 6 2', 'net_rack -4 7.4 .1 1.6|net_rack 1 8.4 0 1.6|net_rack 6 7.4 -.2 1.6|nets -8.4 3 .6|nets 8.6 2 -.7|@altar -7 6|~boat -8.6 -2 .2 1.1|anchor 7 -3 .4 1.2|~stilt_hut 10 8 -.3 .9|candles -2 5.4', [1.4, 5.4]),
     },
@@ -56,7 +56,7 @@ export const STORY: Record<string, SeaLook> = {
       D: spot('Das Feld der gestrandeten Kiele', 'So 0 -1 9 6|Do 0 0 3 3', 'ship_rib -6 5 .2 1.1|ship_rib -4.4 5.6 .2|ship_rib -2.8 6.2 .2 .9|ship_rib 4 5.6 -.2 1.1|ship_rib 5.6 5 -.2|@wreck 6 0|driftwood -6 -1 .8|barrel -7.4 1'),
       // Der Turm, der alle gerettet hat und nun alle ruft
       E: spot('Gesches Glockenturm', 'To 0 0 11 9|Pr 0 0 7.6 6.4|Vo -10 -2 2.8 3', 'bell_tower -1 10 0 1.2|@bell 7 6.4|bell_frame -8 5 .4|sea_stack 11 2 0 1.2|lantern -4 6|lantern 4 6|@altar 9.6 -1|~chain_pillar -10 2 0 1.1|rune_stone -6 7|bell_rope 3.4 7.6', [0, 6]),
-      X: spot('Das Nordtor im Riff', 'Do 0 0 6 5|To 0 6 4 2|Bo 7.6 -1 2.7 3', 'arch_broken 0 7.6 0 1.5|@graves -6 4|candles 3 5|candles -2.6 5|~kelp 7.6 -1|@reef 6 4'),
+      X: spot('Das Nordtor im Riff', 'Do 0 0 6 5|To 0 6 4 2|Bo 7.6 -1 2.7 3|Bc 0 2.3 3.8 3.2', '~arch_broken 0 2.3 0 1.5|arch_broken 0 7.6 0 1.5|@graves -6 4|~kelp 7.6 -1|@reef 6 4'),
     },
     wayside(s, _l, i, side, half) { if (i % 3 === 0) s.put('rock', side * (half + 0.4), 0, i, { inSolid: true }); else if (i % 4 === 1 && side > 0) s.put('lantern', half + 0.2, 0); },
     rims: [[SOLID.cliff, ['rock', 'coral', 'kelp'], 0.24]], crumbs: grey, finish(c, p) { flats(c, p, 'CD', 3.6); },
@@ -74,7 +74,7 @@ export const STORY: Record<string, SeaLook> = {
       C: spot('Der Kran über der Kielgrube', 'Do 0 0 9 7|B 7.6 -1 3 3', 'crane 5 5.6 -.4 1.15|~ship_rib 7 -2 .3 .9|~ship_rib 8.6 -1 .3 .9|woodpile -5 6 .2|woodpile -7 4 .4|anchor -7.4 0 .5 1.3|@arms -1 7.6|chain_link -6 -4 .5', [-1.4, 5]),
       D: spot('Der Friedhof der Masten', 'So 6 -3 3.4 2.6|Do 0 0 4 3', 'mast -5 6 .2 1.3|mast 1 7.4 0 1.1|mast 5 5.4 -.2 1.2|driftwood 7 1 .5|sail_tent -7.4 1.4 .7|kelp 6 -3'),
       E: spot('Das Lager der Zimmerleute', 'Do 0 0 8 6|W -5 5.6 3.4 2', '@camp -5 5.8|woodpile 5 6 -.2|woodpile 7 4 -.5|@arms 1.6 7|stump 6 1|stump 7.6 0|anvil -7 1 .5|boat 7 -3 .5|table -7 -2 .6', [.4, 5]),
-      X: spot('Harms Abwrackplatz', 'Do 0 0 11 9|S 9 -4 3 3|Wo 0 7 6 2.4', '~ship_stern -3 11 .1 1.1|crane 7 6.4 -.4 1.2|woodpile -8 4 .4|woodpile -9 1.4 .7|ship_rib 10 2 -.4 1.1|@cargo 2.6 7.6|anchor -8 -4 .4 1.3|weapon_rack -5 7|chain_link 9 -1 .5'),
+      X: spot('Harms Abwrackplatz', 'Do 0 0 11 9|S 9 -4 3 3|Wo 0 7 6 2.4|Bc 0 2.5 4.2 3.4', '~ship_rib 0 2.5 0 2|~ship_stern -3 11 .1 1.1|crane 7 6.4 -.4 1.2|woodpile -8 4 .4|woodpile -9 1.4 .7|ship_rib 10 2 -.4 1.1|anchor -8 -4 .4 1.3|weapon_rack -5 7|chain_link 9 -1 .5'),
     },
     wayside(s, _l, i, side, half) { if (i % 3 === 0) s.put('driftwood', side * (half + 0.4), 0, i, { inSolid: true, scale: 0.9 }); else if (i % 3 === 1 && side > 0) s.put('ship_rib', half + 0.6, 0, 0.2, { inSolid: true, scale: 0.8 }); },
     rims: [[SOLID.ruin, ['driftwood', 'rock', 'shells'], 0.22]], crumbs: [[['shells', 'driftwood', 'kelp'], 0.24, [0.4, 0.8], [G.sand, G.shallow]]],
@@ -88,7 +88,7 @@ export const STORY: Record<string, SeaLook> = {
     rooms: {
       S: spot('Die Bucht unter dem Berg', 'So 7 -1 3.4 3|Eo -5 3 3 2', 'boat 7 -.6 .5 1.1|mooring 4.6 3|@cargo -5 5|driftwood -7 0 .8|lantern 0 6|rock_large 5 6 0 .8'),
       A: spot('Der Stapelplatz am Weg', 'Eo 0 0 7 5|D -5 5.4 3.4 2', '@camp 5 6|woodpile -4 6 .2|woodpile -6.4 5 .3|woodpile -8 2.6 .6|stump -5 2.6|cart 8 1 -.6|@cargo 7 -2', [0, 5]),
-      B: spot('Der Wachtstein', 'To 0 0 5 4|Eo 6 -2 3 3', 'monolith 0 8 0 1.4|rune_stone -4 6 .2|rune_stone 4 6 -.2|garden_bench -6 2 .7|@ruin 6.6 3|candles 0 5.4'),
+      B: spot('Der Wachtstein', 'To 0 0 5 4|Eo 6 -2 3 3|Bc 0 0 3 2.8', '~monolith 0 0 0 1.7|monolith 0 8 0 1.4|rune_stone -4 6 .2|rune_stone 4 6 -.2|garden_bench -6 2 .7|@ruin 6.6 3|candles 0 5.4'),
       K: spot('Das Grab des letzten Feuerwärters', 'Eo 0 0 6 5', '@graves -1 5.4|lantern -4.6 4|firewood 5 3 -.5|flower_bed 1.4 4.4'),
       C: spot('Die Mulde, in der der Nebel schläft', 'Po 0 0 7 5|So -7 -2 3 2.6|Vo 8 -1 2.8 3', 'sea_stack -4 7 0 1.2|@ruin 5 6|woodpile -7.4 3 .5|~chain_pillar 8 3 0 1|reeds -7 -2|@gems 9 4.4', [.4, 5]),
       // Von hier oben sah man früher jedes Schiff

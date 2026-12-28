@@ -2,7 +2,7 @@
 import { exact } from '../../../../core/exact';
 import { sdBox, sdCircle } from '../canvas';
 import type { Stage } from '../stage';
-import { ground, off, things } from './wasser_kit';
+import { coreOf, ground, off, things } from './wasser_kit';
 import { CAM, F, G, between, fillAll, hall, hem, hull, join, lay, line, linkOf, mass, moat, oct, oval, rect, round, wreath, yard, yonder, type Place, type Shape } from './sanctum_own';
 
 const HALF = Math.PI / 2, FLAT = { collide: 0 } as const;
@@ -13,7 +13,7 @@ const pearls: Place = {
   land(c) { fillAll(c, () => F.cliff); for (const [x, z, r] of [[62, 82, 13], [104, 126, 11], [16, 28, 12], [110, 20, 9]] as const) mass(c, sdCircle(x, z, r), { x, z }, r + 4, F.water, 3); },
   rooms: {
     S: grotto('Eingang der Perlengrotte', oval(11.5, 9.6, 0.3), 'So 8 1 3.4 3.6|Wo -6 2 3 3', '@fish -5.4 5.4|boat 8 1.6 .4|lantern -3 2.4|@reef 4 7|anchor -8.4 -2 .4'),
-    A: grotto('Gang der Seepocken', oval(11.4, 9, -0.4), 'So -5.6 -2.4 4.4 2.2|Po 0 0 2.6', '@reef -4 5.4|anchor 5.6 4.4 .4|driftwood 6.6 -2 .8|shells -6 -2|mushroom_glow 3 6.2'),
+    A: grotto('Gang der Seepocken', oval(11.4, 9, -0.4), 'Po 0 0 2.6|Bc 0 0 3 2.8', '~anchor 0 0 .4 2.4|@reef -4 5.4|anchor 5.6 4.4 .4|driftwood 6.6 -2 .8|shells -6 -2|mushroom_glow 3 6.2'),
     // Jede Muschel hier ist so groß wie ein Bett, und alle stehen offen
     B: grotto('Erste Muschelkammer', join(oval(13, 10, 0.7), oval(8, 7, 0, -5, -5)), 'Bo 8.4 0 3 3.2|So -6 -2 3.6 2.6|Po 0 0 3.4', '@clams -5.4 6|@clams 5.4 6.6|giant_clam -8.6 -.6 .5 1.4|~kelp 8.4 0 0 1.3|crystal_blue -9.4 4 0 1.4|crystal_blue 1.6 8.4 1 1.2', [1.6, 4.8]),
     C: grotto('Zweite Muschelkammer', join(oval(10, 13, 0.3), oval(8, 7, 0, 5, -5)), 'Bo -8 -1 3 3.6|So 5.6 -4 3.6 2.4|Po 0 0 3.4', '@clams 5.4 5.4|ship_rib -5.4 6 .4|ship_rib -3 7 .4 .9|giant_clam 8.4 .4 -.5 1.3|~kelp -8 -1 0 1.4|crystal_blue -8.8 4.4 0 1.5|shells 6 -4', [0.6, 5]),
@@ -31,7 +31,7 @@ const water: Place = {
   land(c) { fillAll(c, (x, z) => { const d = exact.hypot(x - 64, z - 62), a = exact.atan2(z - 62, x - 64) / (Math.PI * 2), t = (((d / 15 + a) % 1) + 1) % 1; return d > 58 + c.noise(x, z, 9, 45) * 5 ? F.water : t < 0.22 ? F.wall : t < 0.3 ? F.ruin : F.wall; }); },
   rooms: {
     S: tank('Einstieg der Zisterne', 11, 'Do 0 0 7 6|To 0 0 3.4', 'stairs -4 6 0 1.1|lantern -1 7|@pumps 5 5.6|bridge_rail -7.4 2 .8|urn 7.6 -1|urn 8.2 0'),
-    A: tank('Oberer Ring', 11, 'Do 0 0 8 6|To 0 0 3.6|So 6.6 -3 1.8 1.4', '@pumps -2 7|barrel 6.4 4|urn 7.4 3|chain_pillar -7.6 2|rubble 7 0 .4'),
+    A: tank('Oberer Ring', 11, 'Do 0 0 8 6|To 0 0 3.6|So 6.6 -3 1.8 1.4|Bc 0 0 3.4 3', '~gearwork 0 0 .2 1.3|@pumps -2 7|barrel 6.4 4|urn 7.4 3|chain_pillar -7.6 2|rubble 7 0 .4'),
     // Der Schlamm ist noch feucht. Wer hier schlief, wollte als Erster am Wasser sein
     B: tank('Becken der Schläfer', 12.4, 'Do 0 0 10 8|To 0 0 4|W -6 5 4 2.4|So 7.4 -3 2.4 2', '@beds -5.4 5.4|bunk -8.8 .6 .9|coffin 8.4 2.4 -.6|@pumps 5.6 7|candles -3.4 2.8|urn 7 -3', [1.2, 5]),
     C: tank('Mittlerer Ring', 11, 'Do 0 0 8 6|To 0 0 3.6', 'gearwork -3 7.2 0 1.15|pipes 1 7.8|chain_pillar 6 5|chain_link 7.4 1 .4 .8|urn -7.4 1|rubble -7 -2'),
@@ -44,7 +44,7 @@ const water: Place = {
 
 // ---------------------------------------------------------------- Das gesunkene Schiff: vom Strand über die Planke ins Heck, quer durch den Rumpf und am Bug wieder hinaus
 const HALFSHIP = 11.5, SHIP = { x: 60, z: 77 }, deck = (z0: number, z1: number, cz: number): Shape => (o) => { const f = hull(45, HALFSHIP, Math.PI)(SHIP), lo = z0 + o.z - cz, hi = z1 + o.z - cz; return (x, z) => Math.max(f(x, z), lo - z, z - hi); };
-const cargo = (name: string, z0: number, z1: number, cz: number, mark: [number, number] | undefined, soil: string, list: string, stern = false) => hall(name, deck(z0, z1, cz), G.wood, { rough: 0, mark: mark && off(...mark), shape: (x) => { ground(x, soil); if (stern) x.c.prop('ship_stern', x.room.x, x.room.z + 16.4, { rot: CAM + Math.PI * 0.75, scale: 1.5, inSolid: true, tall: true }); }, dress: (x) => { things(x, list); hem(x, 1.1, 3, ['barrel', 'crate', null, 'driftwood', 'kelp', 'sacks'], { keep: 0.6 }); } });
+const cargo = (name: string, z0: number, z1: number, cz: number, mark: [number, number] | undefined, soil: string, list: string, stern = false) => hall(name, deck(z0, z1, cz), G.wood, { ...coreOf(soil), rough: 0, mark: mark && off(...mark), shape: (x) => { ground(x, soil); if (stern) x.c.prop('ship_stern', x.room.x, x.room.z + 16.4, { rot: CAM + Math.PI * 0.75, scale: 1.5, inSolid: true, tall: true }); }, dress: (x) => { things(x, list); hem(x, 1.1, 3, ['barrel', 'crate', null, 'driftwood', 'kelp', 'sacks'], { keep: 0.6 }); } });
 const beach = (name: string, form: Shape, mark: [number, number] | undefined, soil: string, list: string) => yard(name, form, G.dirt, soil, list, { rough: 1.3, mark, dress: (x) => { hem(x, 1, 3.4, ['driftwood', 'reeds', 'shells', 'rock', 'reeds', 'kelp'], { keep: 0.7 }); } });
 const fishers: Place = {
   green: 0.4, way: { main: G.wood, half: 3, rough: 0, halves: { 'B-C': 9, 'C-D': 9, 'S-A': 4.4 } },
@@ -76,13 +76,13 @@ const pilgrims: Place = {
     C: shrineIsle('Insel der Zweiten Bitte', 12.5, 'Mr 0 0 10 7|To 0 0 4|B 0 8.4 4 2.7', '~statue 0 8.6 0 1.6|@green -7 4.6|@altar 7.4 4|candles -3.6 5.4|candles 3.6 5.4|flower_bed -8.4 0 .8|flower_bed 8.4 -.4 -.8', [3.2, 4.4], true),
     D: shrineIsle('Rastplatz im Wind', 9, 'T 0 0 3 3', '@camp -2 6|garden_bench 5 4 -.4|laundry 5 1 -.9|barrel -6.4 1'),
     E: shrineIsle('Insel der Dritten Bitte', 12.5, 'To 0 0 5|Sr 0 0 9.4 7.2|P 0 -8 3 3|P 0 8 6 2.4', '~statue_giant 0 11 0 1|candle_wall -4 7.4|candle_wall 4 7.4|@altar 8 3|statue_broken -8.6 1.6 .3 1.3', [-1.4, 5], true),
-    F: shrineIsle('Ende des Pilgerstegs', 11, 'To 0 0 6.4|Bo 7.6 -.4 2.7 2.7', 'sun_gate 0 7 0 1|brazier -4.4 5.4|brazier 4.4 5.4|~coral 7.6 -.4|statue -7.6 1.4 .3 1.2|urn -6 -4', undefined, true),
+    F: shrineIsle('Ende des Pilgerstegs', 11, 'To 0 0 6.4|Bo 7.6 -.4 2.7 2.7|Bc 0 0 3 2.8', '~statue_giant 0 0 0 .8|sun_gate 0 7 0 1|brazier -4.4 5.4|brazier 4.4 5.4|~coral 7.6 -.4|statue -7.6 1.4 .3 1.2|urn -6 -4', undefined, true),
   },
   end(c) { yonder(c, [['statue_giant', 28, 40, 0.3, 1.3], ['statue_giant', 104, 90, -0.2, 1.2], ['coral', 34, 44, 0, 1.6, FLAT], ['coral', 98, 94, 0, 1.6, FLAT], ['pillar', 72, 118], ['pillar_broken', 80, 114], ['pillar', 88, 118], ['arch', 126, 112, 0.4, 1.4], ['pillar_broken', 20, 78], ['pillar', 14, 70], ['arch_broken', 52, 24, 0.2, 1.4], ['buoy', 132, 84, 0, 1.2]]); },
 };
 
 // ---------------------------------------------------------------- Die Bildergalerie: lange Gänge im rechten Winkel, an der hinteren Wand Bild neben Bild
-const gallery = (name: string, hw: number, hd: number, mark: [number, number] | undefined, soil: string, list: string) => hall(name, rect(hw, hd), G.tile, { rough: 0, rim: { fill: F.wall, w: 2.6, gaps: 0, all: true }, mark: mark && off(...mark), shape: (x) => { lay(x, rect(hw - 1.6, hd - 1.6), G.wood, 0); lay(x, rect(hw - 5, hd - 5), G.tile, 0); ground(x, soil); }, dress: (x) => { line(x, -hw + 3, -hd + 0.9, hw - 3, -hd + 1.1, 3.3, ['easel', 'chalk_wall', 'easel', 'candles'], { scale: 1.5 }); line(x, -hw + 0.9, -hd + 4, -hw + 0.9, hd - 3, 3.6, ['easel', 'chalk_wall', 'easel'], { face: HALF, scale: 1.5 }); things(x, list); } });
+const gallery = (name: string, hw: number, hd: number, mark: [number, number] | undefined, soil: string, list: string) => hall(name, rect(hw, hd), G.tile, { ...coreOf(soil), rough: 0, rim: { fill: F.wall, w: 2.6, gaps: 0, all: true }, mark: mark && off(...mark), shape: (x) => { lay(x, rect(hw - 1.6, hd - 1.6), G.wood, 0); lay(x, rect(hw - 5, hd - 5), G.tile, 0); ground(x, soil); }, dress: (x) => { line(x, -hw + 3, -hd + 0.9, hw - 3, -hd + 1.1, 3.3, ['easel', 'chalk_wall', 'easel', 'candles'], { scale: 1.5 }); line(x, -hw + 0.9, -hd + 4, -hw + 0.9, hd - 3, 3.6, ['easel', 'chalk_wall', 'easel'], { face: HALF, scale: 1.5 }); things(x, list); } });
 const painters: Place = {
   green: 0, way: { main: G.wood, inner: G.tile, half: 5, rough: 0 },
   land(c) { fillAll(c, (x, z) => (Math.min(x, z, c.w - x, c.h - z) < 5 + c.noise(x, z, 8, 47) * 5 ? F.water : F.wall)); for (const [x, z, w, d] of [[53, 70, 16, 24], [106, 26, 9, 9], [60, 112, 24, 4]] as const) mass(c, sdBox(x, z, w, d), { x, z }, 40, F.ruin, 1); },
@@ -94,7 +94,7 @@ const painters: Place = {
     // Rüstungen neben den Bildern ihrer Träger
     C: gallery('Saal der Ritter', 11, 14, [-1.6, 5], 'C 7.4 1 2 2.6', '@arms 4.4 7|statue 7.4 2.4 -.3 1.6|statue -7.4 2.4 .3 1.6|weapon_rack 7.6 -1.4 -.8|easel -6 6 .3 1.4|banner -4.4 7.4'),
     D: gallery('Saal der Letzten Sonne', 14, 12, [2, 5], 'To 0 0 4', 'sundial 0 8 0 1.6|@paint -7 5.6|@paint 7.6 5.4|table 9.4 .6 -.6|crate -9 1 .4|garden_bench -7.4 -2.4 .9'),
-    E: gallery('Ausgang der Galerie', 11, 12, undefined, 'Bo 7.4 .4 2.7 2.7', '@ruin -5 6|brazier 4.6 6|brazier -7 1.4|statue_broken 1 7.4 0 1.4|~reeds 7.4 .4'),
+    E: gallery('Ausgang der Galerie', 11, 12, undefined, 'Bo 7.4 .4 2.7 2.7|Bc 0 1.9 3 2.8', '~statue_broken 0 1.9 .3 2.4|@ruin -5 6|brazier 4.6 6|brazier -7 1.4|statue_broken 1 7.4 0 1.4|~reeds 7.4 .4'),
   },
   end(c, p) { // Bilder und Läufer auch in den Gängen
     for (const [a, b] of [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['S', 'A']] as const) { const way = between(c, linkOf(p, a, b)); for (let i = 1; i < way.length - 1; i += 3) { const u = way[i - 1]!, v = way[i + 1]!, rot = exact.atan2(v.x - u.x, v.z - u.z), nx = exact.cos(rot), nz = -exact.sin(rot), k = nx + nz < 0 ? 1 : -1; c.prop(i % 2 ? 'easel' : 'chalk_wall', way[i]!.x + nx * 4 * k, way[i]!.z + nz * 4 * k, { rot: exact.atan2(-nx * k, -nz * k), scale: 1.45 }); } }
@@ -102,13 +102,13 @@ const painters: Place = {
 };
 
 // ---------------------------------------------------------------- Die Unterkirche: ein Kleeblatt aus drei runden Grabkapellen um den Beinhauskern
-const apsis = (name: string, r: number, mark: [number, number], soil: string, list: string, turn: number) => hall(name, round(r), G.stone, { rough: 0.2, rim: { fill: F.wall, w: 3.2, gaps: 0.02, all: true }, mark: off(...mark), shape: (x) => { lay(x, round(r * 0.46), G.corrupted, 0.8); lay(x, round(2.6), G.tile, 0); ground(x, soil); }, dress: (x) => { things(x, list); wreath(x, r - 1.9, 14, ['coffin', 'candles', 'coffin', 'pillar'], { off: turn, gap: 0.45, inward: true }); } });
+const apsis = (name: string, r: number, mark: [number, number], soil: string, list: string, turn: number) => hall(name, round(r), G.stone, { ...coreOf(soil), rough: 0.2, rim: { fill: F.wall, w: 3.2, gaps: 0.02, all: true }, mark: off(...mark), shape: (x) => { lay(x, round(r * 0.46), G.corrupted, 0.8); lay(x, round(2.6), G.tile, 0); ground(x, soil); }, dress: (x) => { things(x, list); wreath(x, r - 1.9, 14, ['coffin', 'candles', 'coffin', 'pillar'], { off: turn, gap: 0.45, inward: true }); } });
 const altars: Place = {
   green: 0.2, way: { main: G.stone, inner: G.tile, half: 3.6, side: G.stone, rough: 0.2, edge: (s, _l, i, side, half) => { s.put(i % 2 ? 'candles' : 'gravestone', side * (half - 0.4), 0, -side * HALF); } },
   land(c, p) { fillAll(c, (x, z) => (c.noise(x, z, 16, 48) > 0.5 ? F.cliff : F.ruin)); moat(c, p, 5, F.wall); },
   rooms: {
     S: yard('Treppe zur Unterkirche', oct(11), G.stone, 'T 0 0 3 8|Mo -7 0 2.6 4', 'stairs -4.4 6.4 0 1.2|@graves -7 1.6|lantern 3.4 7|@ruin 6.4 4|gravestone 7.6 -1|vines 8 1', { rim: { fill: F.wall, w: 2, gaps: 0.2 } }),
-    A: yard('Beinhaus', rect(12, 10.4), G.stone, 'T 0 0 3.4 9|C -7.4 1 2.4 3|C 7.4 1 2.4 3', 'skull_pile -5.4 6 0 1.3|skull_pile -8 2.4 0 1.4|skull_pile -7 -1 1 1.2|skull_pile 5.4 6 0 1.3|skull_pile 8 2 0 1.4|bones 7 -1|coffin -2.6 7.4 .3|coffin 2.6 7.4 -.3|candles -4.4 3.4|candles 4.4 3.4', { rim: { fill: F.wall, w: 2.4, gaps: 0.05, all: true } }),
+    A: yard('Beinhaus', rect(12, 10.4), G.stone, 'T 0 0 3.4 9|C -7.4 1 2.4 3|C 7.4 1 2.4 3|Vc 0 0 3 3', '~chain_pillar 0 0 0 1.6|skull_pile -5.4 6 0 1.3|skull_pile -8 2.4 0 1.4|skull_pile -7 -1 1 1.2|skull_pile 5.4 6 0 1.3|skull_pile 8 2 0 1.4|bones 7 -1|coffin -2.6 7.4 .3|coffin 2.6 7.4 -.3|candles -4.4 3.4|candles 4.4 3.4', { rim: { fill: F.wall, w: 2.4, gaps: 0.05, all: true } }),
     B: apsis('Kapelle der Brut', 14, [-1, 5.4], 'Bo -8.6 -1 2.8 3.4|Bo 8.6 1 2.8 3', '~coral -8.6 -.6 0 2|~coral 8.6 1.4 1 1.8|statue 3.6 7.6 0 1.6|@reef -5 6.6', 0.2),
     C: apsis('Kapelle der Schlafenden', 15, [1.4, 6], 'Bo 9 0 3 3.2|W -7.4 4 3 2.4', '~statue_giant -4 13 0 1|@beds -7.4 4.4|~coral 9 .4 0 1.8|coffin 5.4 5.4 -.4|candles -4 3', 0.5),
     D: apsis('Kapelle des Strudels', 14, [-2, 5], 'Sr 0 0 8.4 5.6|T 0 -6 2 3|T 0 6 2 3', '@altar 4.4 7.4|statue -6 7 0 1.5|anchor 8.6 2 -.4 1.2|coral -9 1 0 1.5', 0.35),

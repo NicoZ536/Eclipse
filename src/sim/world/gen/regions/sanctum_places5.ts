@@ -3,7 +3,7 @@ import { exact } from '../../../../core/exact';
 import { TAU } from '../../../../core/math';
 import { sdBox, sdCircle, sdEllipse } from '../canvas';
 import type { RoomCtx } from '../stage';
-import { ground, off, things } from './wasser_kit';
+import { coreOf, ground, off, things } from './wasser_kit';
 import { F, G, between, bits, fillAll, hall, hem, join, lay, linkOf, mass, minus, moat, oct, oval, rect, round, row, steps, yard, yonder, type Place, type Shape } from './sanctum_own';
 
 const FLAT = { collide: 0 } as const;
@@ -15,7 +15,7 @@ const wedding: Place = {
   land(c, p) { fillAll(c, (x, z) => (c.noise(x, z, 13, 61) > 0.36 ? F.forest : F.ruin)); mass(c, sdEllipse(74, 91, 21, 17), { x: 74, z: 91 }, 28, F.water, 1.6); mass(c, sdCircle(74, 20, 12), { x: 74, z: 20 }, 16, F.water, 3); moat(c, p, 1.5, F.forest); },
   rooms: {
     S: bower('Gartenpforte', oct(11), undefined, 'T 0 0 3 9', 'arch 0 6.6 0 1.4|@green -6 3.4|@green 6.4 3|lantern -3 4.6|cart 7 -1 -.6 .9|bunting -3 7.6'),
-    A: bower('Laubengang der Gäste', oval(12.4, 11, 0.5), undefined, 'To 0 0 5|Bo 7 0 2.7 2.7', 'cloth_line 0 7|garden_bench -4.4 5.4 .3|garden_bench 4.4 5.6 -.3|~reeds 7 0|flower_bed -7 2 .7|@green -6.4 -1|urn 7 3.6'),
+    A: bower('Laubengang der Gäste', oval(12.4, 11, 0.5), undefined, 'To 0 0 5|Bo 7 0 2.7 2.7|Bc 0 0 3.2 3', '~statue 0 0 0 2|cloth_line 0 7|garden_bench -4.4 5.4 .3|garden_bench 4.4 5.6 -.3|~reeds 7 0|flower_bed -7 2 .7|@green -6.4 -1|urn 7 3.6'),
     // Rosen im Kreis, in der Mitte der trockene Platz zum Tanzen
     B: bower('Rosenrondell', round(13), [0, 5.4], 'To 0 0 4|Pr 0 0 8.4 6.6', 'flower_bed -4 5 .5|flower_bed -6.4 2 .9|flower_bed 4.4 5 -.5|flower_bed 6.4 2 -.9|statue 0 8.4 0 1.4|garden_bench -9.4 1 .9|garden_bench 9.4 1 -.9|flower_bed 5.4 -3.4 .8|flower_bed -5.4 -3.4 -.8|bunting 4 7.6'),
     C: bower('Baum der Versprechen', round(11.4), undefined, 'Po 0 0 3|Do 0 5.6 3 2', 'apple_tree 0 6 0 1.5|lamp_line -4 6|garden_bench -5 3 .5|garden_bench 5 3 -.5|sundial 6.6 -.4|flower_bed 3.4 6.4'),
@@ -29,7 +29,7 @@ const wedding: Place = {
 // ---------------------------------------------------------------- Der Saal der Wasserorgel: Kammer hinter Kammer, jede höher und breiter; an der Rückwand wachsen die Pfeifen mit
 /** Reihe aus Orgelpfeifen: niedrig, hoch, niedrig wie an einem Prospekt */
 const pipework = (x: RoomCtx, half: number, back: number, size: number) => { const n = Math.max(5, Math.round((half * 2) / 2.2)); for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * 2 - 1, k = 1 - Math.abs(t); if (x.exits.some((e) => exact.cos(e - Math.PI) > 0.93) && Math.abs(t) < 0.45) continue; bits(x, [['pillar', t * (half - 1.4), -back + 1.1, 0, size * (0.62 + 0.5 * k)]]); } };
-const chest = (name: string, hw: number, hd: number, size: number, mark: [number, number] | undefined, soil: string, list: string) => hall(name, rect(hw, hd, 0, 2), G.tile, { rough: 0, rim: { fill: F.wall, w: 2.6, gaps: 0.02, all: true }, mark: mark && off(...mark),
+const chest = (name: string, hw: number, hd: number, size: number, mark: [number, number] | undefined, soil: string, list: string) => hall(name, rect(hw, hd, 0, 2), G.tile, { ...coreOf(soil), rough: 0, rim: { fill: F.wall, w: 2.6, gaps: 0.02, all: true }, mark: mark && off(...mark),
   shape: (x) => { lay(x, rect(hw, 2.2, 0, 0, 0, hd - 2.4), G.shallow, 0); lay(x, rect(hw - 2.4, hd - 5.4), G.wood, 0); lay(x, rect(hw, 2.4), G.tile, 0); ground(x, soil); }, dress: (x) => { pipework(x, hw, hd, size); things(x, list); } });
 const organ: Place = {
   green: 0, way: { main: G.tile, half: 4.2, side: G.wood, rough: 0 },
@@ -41,7 +41,7 @@ const organ: Place = {
     C: chest('Kammer der tiefen Töne', 13, 13.4, 1.35, [-1, 5], 'Bo 7.4 0 2.8 2.8', 'pipes 5 6 -.2 1.2|~pipes 7.4 .4 -.4 1.2|chain_pillar -7.4 3|bellows -6 5 .4|lantern 2.6 5.4|@pumps -7 -1'),
     // Zwei Bänke Tasten, und jede drückt das Wasser woandershin
     D: chest('Spieltisch der Orgel', 11.6, 14.6, 1.55, undefined, 'C 0 5.6 4.4 2', 'long_table 0 6.4 0|garden_bench 0 4.4 3.14|candle_wall -4.4 6|candle_wall 4.4 6|book_pile 6.4 4|lectern -6.6 3.4 .4|bellows 7 0 -.8|bellows -7 0 .8'),
-    E: chest('Der große Prospekt', 13, 16.4, 1.9, undefined, 'Bo -7.6 -1 2.8 3|Bo 7.6 -1 2.8 3|To 0 0 4.4', '@kings 0 7.4|pipes -5.4 5 .2 1.3|pipes 5.4 5 -.2 1.3|~coral -7.6 -1 0 1.4|~coral 7.6 -1 1 1.4|chain_pillar -8.4 3.4|chain_pillar 8.4 3.4'),
+    E: chest('Der große Prospekt', 13, 16.4, 1.9, undefined, 'Bo -7.6 -1 2.8 3|Bo 7.6 -1 2.8 3|To 0 0 4.4|Bc 0 2.1 3.6 3', '~pipes 0 2.1 0 2.2|pipes -5.4 5 .2 1.3|pipes 5.4 5 -.2 1.3|~coral -7.6 -1 0 1.4|~coral 7.6 -1 1 1.4|chain_pillar -8.4 3.4|chain_pillar 8.4 3.4'),
     G: yard('Bank der Balgtreter', rect(9, 8), G.wood, 'T 0 0 3 3', 'bellows -3.4 5 .2|bellows 0 6 0|bellows 3.4 5 -.2|garden_bench 5.6 2 -.7|barrel -6 1|sacks -5.4 -1', { rough: 0, rim: { fill: F.wall, w: 2, gaps: 0.05 } }),
     H: yard('Notenkammer', rect(9, 8), G.wood, 'T 0 0 3 3', '@books 0 6|lectern -5 2 .5|table 5.4 2 -.6|book_pile -5.6 -.6|candles 5 -1', { rough: 0, rim: { fill: F.wall, w: 2, gaps: 0.05 } }),
   },
@@ -60,7 +60,7 @@ const blankets: Place = {
     // Bett an Bett, und unter jedem Kissen liegt ein Brief
     C: lodge('Schlafsaal der Pilger', 13, 12, [1, 4.6], 'T 0 0 3.4 9', '@beds -6 6|@beds 6 6.4|bunk -8.4 1.4 .7|bunk 8.4 1.4 -.7|bunk -8 -2 .7|child_bed 7.6 -2 -.7|candles -3 4.4|laundry 0 8.4'),
     D: lodge('Waschküche', 12, 12, [-1, 5], 'P 0 0 8 6|Bo 7.4 -1 2.7 2.7|S -7 -2 2.4 2', '@bath 4.6 6|@pumps -5 6.4|bath_stove -7.6 2 .5|~reeds 7.4 -1|barrel 7.6 3|bath_tub -7 -2'),
-    E: yard('Trockenplatz', join(rect(14, 12.4, 0, 3), rect(8, 14)), G.moss, 'Po 0 0 6 4|So 8 -2 2.6 2', 'cloth_line -5 5.6 .1 1.1|cloth_line 0 7.6 0 1.1|cloth_line 5 5.6 -.1 1.1|laundry -8 1.4 .8|laundry 8 2 -.8|bath_tub 5.6 -4|@green -7 -3|cloth_line 0 4.6 0 1', { rough: 0.6, dress: (x) => hem(x, 1, 3.6, ['fern', 'reeds', null, 'bush', 'urn'], { keep: 0.6 }) }),
+    E: yard('Trockenplatz', join(rect(14, 12.4, 0, 3), rect(8, 14)), G.moss, 'Po 0 0 6 4|So 8 -2 2.6 2|Bc 0 2.1 3.4 3', '~coral 0 2.1 0 3.4|cloth_line -5 5.6 .1 1.1|cloth_line 0 7.6 0 1.1|cloth_line 5 5.6 -.1 1.1|laundry -8 1.4 .8|laundry 8 2 -.8|bath_tub 5.6 -4|@green -7 -3', { rough: 0.6, dress: (x) => hem(x, 1, 3.6, ['fern', 'reeds', null, 'bush', 'urn'], { keep: 0.6 }) }),
     G: lodge('Kammer der Wanderer', 9.4, 8.6, undefined, 'T 0 0 3 3', '@beds 0 6|table 5.4 2 -.5|sacks -5.4 2'), H: lodge('Kammer der Familien', 9.4, 8.6, undefined, 'T 0 0 3 3', 'bunk -3.4 5.4 .2|bunk 0 6.4|child_bed 3 5.6|child_bed 5 4 -.4|table -5.6 1.4 .6|fur_rug 4 0'), K: lodge('Kammer der Schnarcher', 9, 8.4, undefined, 'T 0 0 3 3', 'bunk -2.4 6 .1|bunk 1.6 6|barrel 4.4 4.6|crate -5.4 3 .3|table 5.4 1 -.6'),
   },
   end(c) { yonder(c, [['cloth_line', 30, 128, 0, 1.2], ['tree_giant', 26, 34, 0, 1.1], ['statue_giant', 62, 30, 0.1, 1.1], ['boat', 96, 34, 0.4, 1.2], ['chimney', 52, 92, 0, 0.9], ['house_ruin', 70, 128], ['house_ruin', 124, 130]]); },
@@ -73,7 +73,7 @@ const wells: Place = {
   land(c, p) { fillAll(c, (x, z) => (c.noise(x, z, 15, 64) > 0.56 ? F.cliff : c.noise(x, z, 9, 65) > 0.55 ? F.forest : F.water)); moat(c, p, 2.4, F.water); },
   rooms: {
     S: basin('Tor zum Brunnengarten', 11, undefined, 'To 0 0 4.4|Bo 7 0 2.7 2.7', 'arch 0 7 0 1.4|rune_stone -5 5 .2 1.2|~coral 7 0|@green -6.4 1.4|lantern 3.6 4.6'),
-    A: basin('Terrasse der Wartenden', 11.4, undefined, 'Mo 0 0 8 6|To 0 0 4', 'garden_bench -5 5 .3|garden_bench 0 7 0|garden_bench 5 5 -.3|flower_bed -2.4 6|flower_bed 2.4 6|garden_bench -7.4 1 .8|sundial 7.4 1'),
+    A: basin('Terrasse der Wartenden', 11.4, undefined, 'Mo 0 0 8 6|To 0 0 4|Bc 0 0 3 2.8', '~well 0 0 0 2.2|garden_bench -5 5 .3|garden_bench 0 7 0|garden_bench 5 5 -.3|flower_bed -2.4 6|flower_bed 2.4 6|garden_bench -7.4 1 .8|sundial 7.4 1'),
     // Gesundheit wünscht sich jeder: Hier liegen die meisten Münzen
     B: basin('Brunnen der Gesundheit', 13, [-1, 5], 'To 0 0 5|Bo 8.4 4 2.8 2.8', '~statue 8.4 4.4 0 1.6|candles 5 5.4|candles 6 .6|@green -6.4 5.6|banner_torn -9 2|@altar 2.4 9'),
     C: basin('Terrasse der Vergesslichen', 11.4, undefined, 'Mo 0 0 8 6|To 0 0 4', 'statue_broken -4.4 6 .2 1.5|@ruin 4 6.4|sundial -7 1.4|garden_bench 7 1 -.8|urn -6 -2'),
@@ -96,7 +96,7 @@ const cook: Place = {
     S: yard('Lieferanteneingang', oct(11), G.stone, 'T 0 0 3 8|D -6.6 1 3 3', 'cart -6 3 .5|@cargo 5 5.4|lantern -2.6 6.6|sacks -7 -1.4|haystack 7.4 .4 0 .8|barrel -4 6', { rough: 0.2, rim: { fill: F.wall, w: 2, gaps: 0.3 } }),
     // Zwei lange Tafeln, gedeckt seit hundert Jahren
     A: galley('Speisesaal der Priester', 14, 11.6, [0, 5.4], 'W -7 1 2.4 5|W 7 1 2.4 5', 'long_table -7 3 .5|long_table 7 3 -.5|garden_bench -8.6 1 .5|garden_bench 8.6 1 -.5|feast -6.6 -.6 .5|banner -4 7|banner 4 7|candle_wall -2 8|barrel 7 -1.4'),
-    B: galley('Spülküche', 12, 10.4, undefined, 'S 5.6 3 3.4 2.4|W 0 0 4 3', '@bath 4.6 5|@pumps -4.6 6|table -7 1.4 .6|bath_tub 7.4 1.4|laundry -7 -1.4 .8'),
+    B: galley('Spülküche', 12, 10.4, undefined, 'W 0 0 4 3|Bc 0 0 3 2.8', '~pipes 0 0 0 1.8|@bath 4.6 5|@pumps -4.6 6|table -7 1.4 .6|bath_tub 7.4 1.4|laundry -7 -1.4 .8'),
     C: galley('Backstube', 13, 12.6, [1.4, 5], 'W 0 0 5 4|P -5 6 3.4 1.8', 'hearth -6 6.4 .1 1.2|hearth -3 7.4 0 1.2|flour_sacks 5 6 -.2|flour_sacks 7.4 4 -.5|long_table 7.4 0 -.6|firewood -8.4 2 .6|table -7.4 -1.4 .5|sacks 4 7.4'),
     D: galley('Die große Küche', 16, 14.4, [0, 5.6], 'W 0 0 6 5|Bo 9 -1 2.8 2.8', 'hearth -4.6 7.6 .1 1.3|hearth 4.6 7.6 -.1 1.3|long_table -8 3 .5|long_table 8.4 3 -.5|cask -9 -1 .8|bath_stove 0 9 0 1.2|~barrel 9 -1|@cargo -7 -4|fish_rack 7 -5 .4|table 2.4 7'),
     G: galley('Vorratskeller', 9.4, 8.4, undefined, 'W 0 0 4 3', 'cask -3.4 5.4 .2|cask 0 6.4 0|flour_sacks 3.6 5 -.2|@cargo 5.4 1|barrel -5.6 2'),
@@ -129,13 +129,13 @@ const salt: Place = {
 
 // ---------------------------------------------------------------- Die Sternenkuppel: ein Umgang um den großen Himmelsglobus, die Wände voller gemalter Sterne
 const DOME = { x: 66, z: 60 };
-const vaulted = (name: string, r: number, mark: [number, number] | undefined, soil: string, list: string) => hall(name, round(r), G.tile, { rough: 0.1, mark: mark && off(...mark), rim: { fill: F.wall, w: 3, gaps: 0.05 }, shape: (x) => { lay(x, round(r - 1.6), G.corrupted, 0); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; lay(x, rect(0.75, r * 0.3, a, 0, exact.sin(a) * r * 0.36, exact.cos(a) * r * 0.36), G.tile, 0); } lay(x, round(r * 0.24), G.tile, 0); ground(x, soil); }, dress: (x) => { things(x, list); hem(x, 1.1, 4.6, ['candles', 'pillar', null, 'rune_stone', 'pillar_broken'], { keep: 0.65 }); } });
+const vaulted = (name: string, r: number, mark: [number, number] | undefined, soil: string, list: string) => hall(name, round(r), G.tile, { ...coreOf(soil), rough: 0.1, mark: mark && off(...mark), rim: { fill: F.wall, w: 3, gaps: 0.05 }, shape: (x) => { lay(x, round(r - 1.6), G.corrupted, 0); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; lay(x, rect(0.75, r * 0.3, a, 0, exact.sin(a) * r * 0.36, exact.cos(a) * r * 0.36), G.tile, 0); } lay(x, round(r * 0.24), G.tile, 0); ground(x, soil); }, dress: (x) => { things(x, list); hem(x, 1.1, 4.6, ['candles', 'pillar', null, 'rune_stone', 'pillar_broken'], { keep: 0.65 }); } });
 const stars: Place = {
   green: 0, way: { main: G.tile, inner: G.stone, half: 3.8, rough: 0, edge: (s, _l, i, side, half) => { if (i % 2) s.put(i % 4 === 1 ? 'pillar' : 'candles', side * (half - 0.1), 0, 0, { inSolid: true }); } },
   land(c, p) { fillAll(c, (x, z) => (exact.hypot(x - DOME.x, z - DOME.z) < 56 ? F.wall : c.noise(x, z, 14, 68) > 0.5 ? F.water : F.ruin)); mass(c, sdCircle(DOME.x, DOME.z, 24), DOME, 30, F.void, 0.6); moat(c, p, 2, F.wall); mass(c, sdCircle(DOME.x, DOME.z, 17), DOME, 24, F.void, 0.4); },
   rooms: {
     S: vaulted('Tür zur Sternenkuppel', 11, undefined, 'P 0 6.4 5 1.8', '~arch 0 7.6 0 1.3|drafting_table -5 4.4 .4|book_pile -6.6 2|lantern 3.4 5|@books 6 3.4'),
-    A: vaulted('Saal der Sternscheiben', 13, [-1, 5], 'Vo 8 -1 2.8 3', 'telescope 5.6 6 -.4 1.2|sundial -5 5 0 1.5|sundial -8 2 0 1.3|drafting_table -7.4 -1 .7|obelisk 2.4 8.4 0 1.2|~glass_orbs 8 -1 0 1.4|candles 4 3.6'),
+    A: vaulted('Saal der Sternscheiben', 13, [-1, 5], 'Vo 8 -1 2.8 3|Bc 0 0 3.4 3', '~monolith 0 0 0 1.6|telescope 5.6 6 -.4 1.2|sundial -5 5 0 1.5|sundial -8 2 0 1.3|drafting_table -7.4 -1 .7|obelisk 2.4 8.4 0 1.2|~glass_orbs 8 -1 0 1.4|candles 4 3.6'),
     B: vaulted('Nische des Nordsterns', 10, undefined, 'Po 0 6 3 2', 'statue 0 6.4 0 1.5|candles -2 5.4|candles 2 5.4|lectern -5 3 .4|garden_bench 5.4 2 -.7'),
     // Hundert Kugeln aus Glas, in jeder ein Licht, das noch nicht ausging
     C: vaulted('Saal der Glaskugeln', 13, [2, 5], 'Vo -8 0 2.8 3', '~glass_orbs -8 0 0 1.6|glass_orbs -4.6 6.4 1 1.3|glass_orbs 6 5.4 2 1.3|@books 8 1.4|statue -1.6 8 0 1.4|crystal_blue -6 3.4 0 1|candles 4 4'),
@@ -158,7 +158,7 @@ const seamarks: Place = {
     C: skerry('Untiefe des zweiten Feuers', join(round(13), oval(8, 7, 0, 5, 4)), [2, 5], 'Bo -8 1 3 3.4|Wo 7 -2 3.4 3', '~ship_rib -8.4 3 .2 1.1|~ship_rib -7 1 .2|~ship_rib -8 -1 .2 .9|mast -2.4 7.4 0 .9|@cargo 7 1|firewood 6 5 -.4|lantern 8.4 -3'),
     E: skerry('Lager des Strandräubers', oval(14, 13, -0.2), [-1.4, 5], 'Do 0 0 8 6|Wo 6 5 4 2', '@camp 5 6.4|@cargo 8.4 2|@arms -6 6|anchor -8.4 1 .4 1.2|cage -7 -2|figurehead 8 -2 -.4 1.2|campfire 4 2.4'),
     // Der letzte Steg vor der offenen See, und am Ende hängt die Glocke
-    F: skerry('Anleger der Heimkehrer', rect(12.4, 11.6, 0, 4), undefined, 'W 0 0 9 4|Mo -4 7 3 1.4', '@bell -3 6.6|garden_bench 3.6 6.4 -.1|lantern 6 5|cart 8 2 -.5 .9|mooring -8 1|mooring 8.6 -2|~arch 0 9 0 1.4'),
+    F: skerry('Anleger der Heimkehrer', rect(12.4, 11.6, 0, 4), undefined, 'W 0 0 9 4|Mo -4 7 3 1.4|Bc 0 2.1 3.2 3', '~bell_frame 0 2.1 0 1.7|garden_bench 3.6 6.4 -.1|lantern 6 5|cart 8 2 -.5 .9|mooring -8 1|mooring 8.6 -2|~arch 0 9 0 1.4'),
     G: skerry('Hütte der Netzflicker', round(9.6), undefined, 'Wo 0 1 5 4', '@fish -2 6|table 3.6 5 -.2|candles 5 4|nets -6 1.4 .7|stump 5.4 0'),
   },
   end(c) { yonder(c, [['sea_stack', 44, 88, 0, 1.3], ['sea_stack', 104, 104, 0, 1.4], ['sea_stack', 92, 22, 0, 1.2], ['sea_stack', 18, 28, 0, 1.5], ['buoy', 106, 46, 0, 1.2], ['buoy', 48, 72, 0, 1.1], ['boat', 146, 52, 0.5, 1.3], ['bell_tower', 142, 104, 0, 0.8]]); },

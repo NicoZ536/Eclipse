@@ -440,3 +440,50 @@ Gehört zu `karten-wasser.md`. Raumnamen wie im Spiel. Die Einrichtung steht in 
 - Das Bett im Boot: Decke, Kerzen, Muscheln.
 - Reihe der fünf Gesichter: Fünf Galionsfiguren im Halbkreis.
 - Die alte Werft: Kran, Boot und Rippen.
+
+## Zweiter Durchgang: Räume mit offener Mitte
+Der Weg führt hier um die Mitte herum. Wo oben ein anderer Satz steht, gilt für die Mitte diese Tabelle.
+
+| Raum | Mitte | Wahrzeichen darin |
+|---|---|---|
+| Mittlerer Absatz | Becken | ein steinerner König |
+| Hof der Wachablösung | Becken | eine Brunnenfigur |
+| Hof der Karren | Becken | ein Obelisk |
+| Gang der Seepocken | Becken | ein riesiger Anker |
+| Oberer Ring | Becken | ein Räderwerk |
+| Ende des Pilgerstegs | Becken | ein steinerner König |
+| Ausgang der Galerie | Becken | eine gestürzte Figur |
+| Beinhaus | Abgrund | ein Kettenpfeiler |
+| Kammer der Zapfen | Becken | ein großer Kristall |
+| Wartehalle der Reisenden | Becken | ein Boot |
+| Gruft des falschen Priesters | Becken | eine Brunnenfigur |
+| Priel der Krebse | Becken | eine Riesenmuschel |
+| Stunde der Heimkehr | Becken | ein gebrochener Bogen |
+| Rampe hinter dem Tempel | Becken | eine gestürzte Figur |
+| Laubengang der Gäste | Becken | eine Brunnenfigur |
+| Der große Prospekt | Becken | das große Rohrwerk |
+| Trockenplatz | Becken | eine große Koralle |
+| Terrasse der Wartenden | Becken | der größte Brunnen |
+| Anleger der Heimkehrer | Becken | die alte Glocke |
+| Spülküche | Becken | das große Rohrwerk |
+| Saal der Sternscheiben | Becken | ein Monolith |
+| Erste Barrikade: Jonna | Abgrund | eine Turmruine |
+| Beet der Roten Äste | Becken | eine große Koralle |
+| Fischmarkt auf Pfählen | Becken | ein Boot |
+| Die große Taucherglocke | Becken | die alte Glocke |
+| Das kalte Tauchbecken | Becken | eine gestürzte Figur |
+| Die Netzflicker | Becken | eine Eisnadel |
+| Das Echoloch | Abgrund | offen, nur die Tiefe |
+| Der Platz der leeren Reusen | Becken | ein Bootswrack |
+| Die Netze quer im Hafen | Becken | ein Schiffsmast |
+| Das Nordtor im Riff | Becken | ein gebrochener Bogen |
+| Harms Abwrackplatz | Becken | Schiffsrippen |
+| Der Wachtstein | Becken | ein Monolith |
+| Der Ausgang zum Strand | Becken | eine Felsnadel |
+| Onnos Sommerküche | Becken | ein Boot |
+| Der große Muschelhügel | Becken | eine Riesenmuschel |
+| Das Feld der Blaslöcher | Abgrund | offen, nur die Tiefe |
+| Das Haus mit dem Licht im Fenster | Becken | der größte Brunnen |
+| Der alte Verladesteg | Becken | ein Kran |
+| Die nassen Stufen | Becken | ein großer Kristall |
+| Der Strand der Holzfrauen | Becken | eine Galionsfigur |

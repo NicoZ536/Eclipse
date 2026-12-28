@@ -59,7 +59,7 @@ const brother: Place = {
     A: yard('Erster Absatz', rect(13, 10), G.stone, 'T 0 0 5 4|Bo 7.6 3.6 3.2 2.4|S -8.4 -1 2.6 2', '~statue 7.6 4.4 0 1.6|@ruin -6.6 5.6|statue_broken 1 7 .5 1.5|blocks 3.6 7.4 .4|candles 4.2 1.8|reeds -8.4 -1.4|urn 10.6 .6', { rim: RIM }),
     // Der Blinde König blickt über eine Münzgrube, in die alle etwas geworfen haben
     B: yard('Kehre des Blinden Königs', join(round(12.5), rect(8, 6, 0, 0, 5, 0)), G.stone, 'To 0 0 5.6|Bo 8.8 1.4 3 2.8', '~statue_giant 10.6 6.4 -.2 1.05|candles 5.6 2.4|candles 7 -2.2|~coral 9.4 1.2|@arms -2.4 8.4|banner_torn 4.4 7.4|skull_pile 4.6 -5.6|chain_pillar -8 4', { rim: RIM, mark: [2.4, 5] }),
-    C: yard('Mittlerer Absatz', rect(13, 10), G.stone, 'T 0 0 5 4|M -7 4 3.4 2.6|S 8.4 -1.6 2.6 2.2', '@graves -6.4 5.6|@ruin 5.4 6.4|pillar -11 1.4 0 1.2|coffin 9 2.4 .5|reeds 8.6 -2|skull_pile -9.6 -1.6', { rim: RIM }),
+    C: yard('Mittlerer Absatz', rect(13, 10), G.stone, 'T 0 0 5 4|M -7 4 3.4 2.6|S 8.4 -1.6 2.6 2.2|Bc 0 0 3 2.8', '~statue_giant 0 0 0 .8|@graves -6.4 5.6|@ruin 5.4 6.4|pillar -11 1.4 0 1.2|coffin 9 2.4 .5|reeds 8.6 -2|skull_pile -9.6 -1.6', { rim: RIM }),
     // Wer hier schläft, liegt auf Pritschen rund um ein stilles Becken
     D: yard('Kehre der Schlafenden', join(round(12.5), rect(8, 6, 0, 0, -5, 0)), G.stone, 'To 0 0 5.6|Bo -8.8 -2.4 3 2.8|W 0 7.4 6.4 1.8', '@beds -2 7.4|bunk 4 7.4|~statue_giant -10.8 3.8 .2 1|candles -6 1.4|coffin 7 4 -.4|urn -5 -5.4|~coral -9 -2.6', { rim: RIM, mark: [1.6, 4.8] }),
     E: yard('Unterer Absatz', rect(13, 10), G.stone, 'T 0 0 5 4|B -7.8 1.4 2.8 2.2|B 7.8 1.4 2.8 2.2', '@altar 0 7.4|statue -4.4 7.6 0 1.3|statue 4.4 7.6 0 1.3|~coral -7.8 1.6|~coral 7.6 1.8 1|lantern -4.8 3.4|lantern 4.8 3.4', { rim: RIM }),
@@ -85,7 +85,7 @@ const priest: Place = {
   rooms: {
     S: yard('Vorplatz des Säulensaals', oct(11.5), G.stone, 'B -8.6 1 2.2 4|B 8.6 1 2.2 4|T 0 3 2.6 9', '@kings 0 7.8|~coral -8.8 0|~reeds 8.8 2.4|banner -5.4 5|banner 5.4 5|pillar_broken -5 -6|urn 5.4 -5.4', { rim: wall(1.6, 0.5) }),
     // Hier übte die Wache: Matten, Ständer, ein Brunnen zum Waschen
-    A: yard('Hof der Wachablösung', rect(13, 12), G.stone, 'M 0 0 9 6|T 0 0 5 5|Bo 8.4 2 2.6 2.2', '@arms -6.8 5.4|@arms 4 7.4|~statue 8.4 2.4 0 1.3|tent -9.6 -.6 .5|table 8 -3.4 -.5|crate -8 -4 .3|barrel -9.2 -4.4|statue -1 9 0 1.3', { rim: wall(2.4, 0.2) }),
+    A: yard('Hof der Wachablösung', rect(13, 12), G.stone, 'M 0 0 9 6|T 0 0 5 5|Bo 8.4 2 2.6 2.2|Bc 0 0 3.2 3', '~statue 0 0 0 2|@arms -6.8 5.4|@arms 4 7.4|~statue 8.4 2.4 0 1.3|tent -9.6 -.6 .5|table 8 -3.4 -.5|crate -8 -4 .3|barrel -9.2 -4.4|statue -1 9 0 1.3', { rim: wall(2.4, 0.2) }),
     // Bänke in zwei Reihen, alle blicken auf den König, der nicht mehr antwortet
     E: yard('Vorhalle der Büßer', rect(13, 12), G.stone, 'T 0 0 4.6 9|So -9.6 -4 2 1.6', '~statue_giant 0 10.6 0 1|garden_bench -7 4 .3|garden_bench -7 1.4 .3|garden_bench -7 -1.2 .3|garden_bench 7 4 -.3|garden_bench 7 1.4 -.3|garden_bench 7 -1.2 -.3|brazier -4.4 7|brazier 4.4 7|pillar -10 5 0 1.35|pillar 10 5 0 1.35|candles -2.6 7.6|candles 2.4 7.8|urn 9.4 -4', { rim: { fill: F.wall, w: 3, gaps: 0.05, all: true }, rough: 0 }),
     B: hall('Langhaus, erstes Joch', rect(15, 10.5), G.stone, { rim: { fill: F.wall, w: 3, gaps: 0.04, all: true }, rough: 0, mark: [-5, -7.8], shape: (x) => ground(x, 'Tx 0 0 17 3|Sx 0 4.1 13 .9|Sx 0 -4.1 13 .9'), dress: (x) => { nave(x, 6, -14, 12); bits(x, [['statue', 3, -9, 0, 1.3], ['brazier', 7.6, -8.8], ['banner', -11, -9.4], ['banner', 11, -9.4]]); } }),
@@ -116,7 +116,7 @@ const notebooks: Place = {
     D: yard('Ecke der Zeichner', rect(12, 12), G.stone, 'To 0 0 5.2|Mo -8 0 2.4 3|Bo 8.4 -1 2 2.6', '@paint -5 6.4|@paint 5.4 6.2|statue -8.4 1 .4 1.2|crate 7.6 3 .3|~reeds 8.4 -1', { rim: wall(2.6, 0.06) }),
     // Elins Kammer: Bett, Tafel, Pult, alles voller Zeichnungen
     E: yard('Elins Kammer', rect(11.5, 14), G.wood, 'To 0 0 5', 'bunk -5.6 7.4 .3|chalk_wall 0 8.4|chalk_wall 3.6 8 -.1|bookshelf -9.4 3.6 .8|lectern 7.4 5.4 -.4|book_pile 8.6 3.4|candles 6 6.8|table -8.6 -1.6 .8|easel 9.4 .4 -.7|book_pile -6.6 -3.6 1|garden_bench 8.4 -3 -.9', { rim: wall(2.6, 0.06), mark: [4.4, 4] }),
-    F: yard('Hof der Karren', rect(13.5, 12.5, 0, 3), G.stone, 'Mo -7 -2 4 3|T 0 0 5 5|Bo 9 -1.4 2 2.6', '@cook 3.4 8|@cargo -7 5.6|haystack -9 .4|cart 8.6 4 -.4|~reeds 9 -1.4|barrel -6.4 -4', { rim: wall(2.6, 0.06) }),
+    F: yard('Hof der Karren', rect(13.5, 12.5, 0, 3), G.stone, 'Mo -7 -2 4 3|T 0 0 5 5|Bo 9 -1.4 2 2.6|Bc 0 2.1 3.4 3', '~obelisk 0 2.1 0 1.6|@cook 3.4 8|@cargo -7 5.6|haystack -9 .4|cart 8.6 4 -.4|~reeds 9 -1.4|barrel -6.4 -4', { rim: wall(2.6, 0.06) }),
     G: yard('Garten der Schüler', round(10), G.moss, 'Bo 0 6 4.4 1.8|To 0 -1 3', '@green -6.4 3.4|sundial 5.4 1.6|garden_bench 7 4 -.5|flower_bed 7.4 -1|bush -7.4 -2|~reeds -2 6|~reeds 2.4 6.4', { rough: 1.2 }),
   },
   end(c, p) {

@@ -9,7 +9,7 @@ import { BACK, GROUND as G, ICED, SOLID, THAWED, sdBox, sdCircle, sdEllipse, typ
 import type { GenLink, GenRoom, Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
 import type { RoomModule } from './types';
-import { ground, off, things } from './wasser_kit';
+import { coreOf, ground, off, things } from './wasser_kit';
 
 /** Drehung, mit der ein Modell in die Kamera blickt */ export const CAM = BACK + Math.PI;
 /** Umriss, von der Raummitte aus beschrieben */ export type Shape = (at: Pt) => Sdf;
@@ -112,6 +112,6 @@ export function hall(name: string, form: Shape, floor: number, o: { rim?: Rim; r
 }
 /** Raum in Kurzschrift (wasser_kit): Boden und Dinge als je eine Zeile in Bildmaßen, `mark` = Platz des Ziels, ebenso */
 export function yard(name: string, form: Shape, floor: number, soil: string, list: string, o: { rim?: Rim; rough?: number; mark?: [number, number]; dress?: (x: RoomCtx) => void } = {}): OwnRoom {
-  return hall(name, form, floor, { rim: o.rim, rough: o.rough ?? 0.1, mark: o.mark && off(...o.mark), shape: (x) => ground(x, soil), dress: (x) => { things(x, list); o.dress?.(x); } });
+  return hall(name, form, floor, { rim: o.rim, rough: o.rough ?? 0.1, ...coreOf(soil), mark: o.mark && off(...o.mark), shape: (x) => ground(x, soil), dress: (x) => { things(x, list); o.dress?.(x); } });
 }
 export { G, SOLID as F, BACK };

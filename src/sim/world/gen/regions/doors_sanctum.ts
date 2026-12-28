@@ -16,7 +16,7 @@ const bath: Place = {
     B: basin('Der Dampfgang', rect(9.6, 9, 0, 2), undefined, 'So -4 0 2.6 4|So 5 -1 2.6 4', '@pumps 0 6.4|pipes 6 4.4 -.5|bath_tub -6 4 .5|barrel 7.4 1.4'),
     // Jedes Rohr der Stadt endet hier, und nur eines davon ist noch warm
     C: basin('Saal der tausend Rohre', join(round(12), rect(8, 13)), [-1, 5.4], 'To 0 0 5|Bo 7.4 0 2.8 3', 'pipes -6 6.4 .4 1.2|pipes 2.6 7.4 0 1.3|pipes 6 5.4 -.4 1.2|gearwork -8 2 .6 .9|~pipes 7.4 .4 -.5 1.1|chain_link -7 -2 .4|urn 4.4 4'),
-    D: basin('Das kalte Tauchbecken', rect(10, 10.6, 0.3, 3), undefined, 'Bo -6.6 1 3 3|So 6 -2 3 2.4', '~statue_broken -6.6 1.4 .2 1.3|bath_tub 1.6 6 .1|bath_tub 4.6 5 -.3|laundry -2 6.6|rubble 7 2'),
+    D: basin('Das kalte Tauchbecken', rect(10, 10.6, 0.3, 3), undefined, 'Bc 0 0 3.2 3', '~statue_broken 0 0 .2 2.2|~statue_broken -6.6 1.4 .2 1.3|bath_tub 1.6 6 .1|bath_tub 4.6 5 -.3|laundry -2 6.6|rubble 7 2'),
     // Der Ofen des Bades: Holz bis unter die Decke, und trotzdem kalt
     E: basin('Die Heizstube', oct(13.4), [-1, 5.2], 'P 0 0 6 5|Bo 8 -1 3 3', 'bath_stove 4 6.4 -.2 1.4|firewood 0 7.6|firewood -4 6.6 .2|woodpile -7 5 .5|pipes 7.4 4.4 -.5|barrel -8.4 1.4|coal_heap -8 -2 .4|~pipes 8 -.6 -.4'),
     X: yard('Vor dem Badehaus', rect(13.6, 12, 0, 3), G.tile, 'So -8.4 -3 2.6 3|So 8.4 -3 2.6 3', 'garden_bench -8 1.6 .6|garden_bench 8 1.6 -.6|laundry 9.6 -1 -.9|urn -9.6 0|bath_tub 0 -7 .2', { rim: { fill: F.wall, w: 2.6, all: true } }),
@@ -36,7 +36,7 @@ const boathouse: Place = {
     B: floe('Der Räucherplatz', rect(10, 9.4, 0.4, 3), undefined, 'W 0 1 8 5|D -4 5 3 2', 'smoke_hut -4 6.6 .1 .9|fish_rack 0 6.6|fish_rack 3 6 -.2|firewood -7 4 .5|barrel 6 4|barrel 7 2.6|table 7 -1 -.6'),
     // Fünf Boote liegen im Eis fest, wie sie am letzten Abend lagen
     C: floe('Zwischen den Booten', join(oval(13, 10.6, -0.4), round(8, -3, 5)), [-1, 7], '', 'boat -6 7.4 .5 1.2|boat 3 8.4 -.2 1.1|boat 7 7 -.6|boat_wreck -10 2 .6|boat 10 .6 .2 1.1|ice_spire -9 5 0 1.3|ice_spire 10 4.4 1 1.4'),
-    D: floe('Die Netzflicker', rect(10.6, 9.6, -0.3, 3), undefined, 'W 0 1 9 4.6|Bo -7.4 -2 2.7 2.7', 'net_rack -4 6.4 .3|net_rack 0 7|stilt_hut 5 6 -.3 .8|nets -6.4 3.4|table 6.6 1.4 -.4|stump 7.6 -.4|~buoy -7.4 -2'),
+    D: floe('Die Netzflicker', rect(10.6, 9.6, -0.3, 3), undefined, 'W 0 1 9 4.6|Bo -7.4 -2 2.7 2.7|Bc 0 0 3 2.8', '~ice_spire 0 0 0 2.6|net_rack -4 6.4 .3|net_rack 0 7|stilt_hut 5 6 -.3 .8|nets -6.4 3.4|table 6.6 1.4 -.4|stump 7.6 -.4|~buoy -7.4 -2'),
     // Das Räderwerk der Brücke ist eingefroren, die Kette hängt noch im Wasser
     E: floe('An der Zugbrücke', oval(13, 12), [-1.4, 6.4], 'W 0 0 7 6|Bo 9.4 1 2.8 2.8', 'gearwork 3.4 8 -.1 1.2|mast -6 8 0 1.2|chain_link 7 5.4 -.4|~chain_pillar 9.4 1.4 0 1.2|boat -9.6 2 .8|anchor -9.4 -3 .4 1.2'),
     X: yard('Vor dem Bootshaus', oct(13.6), G.ice, 'W 0 7 11 4', 'boat -9 1 .7 1.1|net_rack 9.4 1 -.8|mooring -6.4 3|mooring 6.4 3|barrel 10 -1.6|snow_drift -4 -7 .2|snow_drift 6 -6 .4', { rough: 0.6, rim: { fill: F.cliff, w: 2.6, all: true } }),
@@ -71,7 +71,7 @@ const couriers: Place = {
     S: cave('Eingang der Höhlen', oval(10.4, 9.4), undefined, 'So 7 -1 2.6 2.4|Do -4 4 3.4 2.4', '@camp -4 5.4|obelisk 3.6 6.4 0 1.2|crate -7 1.4 .4|~kelp 7 -1 0 1.2|shells 5 3'),
     A: cave('Halle am Strudel', oval(14, 11.6, 0.2), [1.6, 6.4], 'So 0 -1 8 5|Po 0 -1 3', 'obelisk -5 7 0 1.4|obelisk 7 6 0 1.2|@clams -7.6 3.4|coral 9 2 0 1.5|crystal_blue 4 7.4 0 1.2'),
     // Wer hier ruft, dem antwortet die Tiefe, eine Silbe zu spät
-    B: cave('Das Echoloch', oval(9.4, 10, -0.4), undefined, 'Vo -6 0 2.8 3|So 5 -2 3 2.4', 'obelisk -2 6.6 0 1.2|obelisk 3 6 0 .9|bones 5.4 3|bell_rope 0 6.4|rock_large 7 2 0 .7'),
+    B: cave('Das Echoloch', oval(9.4, 10, -0.4), undefined, 'Vc 0 0 2.7 2.7', 'obelisk -2 6.6 0 1.2|obelisk 3 6 0 .9|bones 5.4 3|bell_rope 0 6.4|rock_large 7 2 0 .7'),
     C: cave('Halle der langen Zapfen', join(oval(12, 13), round(7, 6, -5)), [-1, 5.4], 'Po 0 0 5|So -7.6 0 3 3.4|Bo 8 -1 3 3', 'obelisk -6 6 0 1.6|obelisk -3.6 7.4 .4 1.2|obelisk 3 7.4 0 1.5|obelisk 6 5.6 .3 1.1|crystal_blue 8 3.6 0 1.5|~obelisk 8 -1 0 1.3|~kelp -7.6 0 0 1.4|drop_hammer -8.4 4 .4 .9'),
     // Glocke, Wasser, Muschel: Zusammen ergibt es fast ein Lied
     E: cave('Die singende Grotte', round(13), [-2, 5.2], 'Bo 7.6 1 3.4 3.4|So -7 -3 3.4 2.6', '@bell 2.4 7|~giant_clam 7.6 1 -.3 1.7|@gems -6.6 6|coral 7 5.4 0 1.5|obelisk -9 2 0 1.1|coral -7 -3 1 1.2'),

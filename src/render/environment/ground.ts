@@ -23,13 +23,14 @@ GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac,float edge){ vec4 lo=uLo[k],hi=u
  GS s; s.c=mix(lo.rgb,hi.rgb,smoothstep(.1,.8,t.b+(mac-.5)*.35)); s.n=(t.rg*12.-6.)*r; s.t=t.b; s.g=vec3(0.);
  if(gp.w>0.){ float crack=smoothstep(-2.8,-1.,edge); s.c=mix(s.c,mix(lo.rgb*.8,gp.rgb,crack),t.a*.4); s.g=uGapRaw[k]*(gp.w*t.a*1.5*crack); } else if(gp.w<-2.5) s.c=mix(s.c,gp.rgb,smoothstep(.4,.56,t.a*.5+(mac-.6)*4.2+.04)*.85); /* Sand sammelt sich in großen Wehen, dazwischen liegen die Platten frei */ else s.c=mix(s.c,gp.rgb,(gp.w<0.?smoothstep(.38,.62,t.a)*(gp.w<-1.5?smoothstep(.52,.6,mac):1.2):t.a)*.7); return s; }
 `.replaceAll('KINDS', String(Object.keys(GROUND).length));
+/* Nachbarn ohne Gewicht werden im Shader nicht gelesen: Im Kern einer Zelle liegt nur ihre eigene Art */
 const FRAG = /* glsl */`
  vec2 P=vWPos.xz, dx=dFdx(P), dy=dFdy(P); vec4 nA=textureLod(uDetail,P*.021,0.), /* so weit gestreckt, dass nie eine Verkleinerungsstufe zählt */ nB=texture2D(uDetail,P*.087+.3), nC=texture2D(uDetail,P*.31);
  vec4 E=textureLod(uEdge,P*uMapInv,0.); float edge=(E.r-.5)*16., wd=(E.g-.5)*8., crisp=E.a>.999?0.:smoothstep(.02,.14,E.a); ivec2 top=ivec2(1./uMapInv+.5)-1; GS S;
  if(E.a>.999) S=layer(int(texelFetch(uKind,clamp(ivec2(floor(P)),ivec2(0),top)+1,0).r*255.+.5),P,dx,dy,nA.a,edge); /* ringsum nur eine Bodenart: kein Rand zu verwerfen, nichts zu mischen */
  else { vec2 q=P+((vec2(nB.a,textureGrad(uDetail,P*.087+.77,dx*.087,dy*.087).a)-.5)*2.6+(vec2(nC.r,nC.b)-.5)*.5)*(1.-crisp)-.5; ivec2 b=clamp(ivec2(floor(q)),ivec2(-1),top)+1; vec2 f=smoothstep(.12,.88,fract(q));
   ivec4 kk=ivec4(texelFetch(uKind,b,0)*255.+.5); /* die vier Bodenarten um diese Stelle liegen fertig beisammen */
-  vec4 w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); if(crisp>.5){ vec4 on=vec4(equal(kk,ivec4(${GROUND.wood}))); if(E.a<.4706) on=1.-on; vec4 v=(w+.004)*on; float sum=dot(v,vec4(1.)); if(sum>0.) w=v/sum; } w*=step(.001,w); int k0=w.x>0.?kk.x:w.y>0.?kk.y:w.z>0.?kk.z:kk.w,k1=w.y>0.?kk.y:k0,k2=w.z>0.?kk.z:k0,k3=w.w>0.?kk.w:k0; /* ohne Gewicht nicht lesen: im Kern einer Zelle liegt nur ihre eigene Art */
+  vec4 w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); if(crisp>.5){ vec4 on=vec4(equal(kk,ivec4(${GROUND.wood}))); if(E.a<.4706) on=1.-on; vec4 v=(w+.004)*on; float sum=dot(v,vec4(1.)); if(sum>0.) w=v/sum; } w*=step(.001,w); int k0=w.x>0.?kk.x:w.y>0.?kk.y:w.z>0.?kk.z:kk.w,k1=w.y>0.?kk.y:k0,k2=w.z>0.?kk.z:k0,k3=w.w>0.?kk.w:k0;
   /* jede vorkommende Art nur einmal lesen; meist genügt ein Durchgang */
   GS A,B,C; int k=k0,q1=k1!=k0?k1:-1,q2=k2!=k0&&k2!=k1?k2:-1,q3=k3!=k0&&k3!=k1&&k3!=k2?k3:-1;
   for(int i=0;i<4;i++){ GS s=layer(k,P,dx,dy,nA.a,edge); if(k==k0) S=s; if(k==k1) A=s; if(k==k2) B=s; if(k==k3) C=s; if(q1>=0){ k=q1; q1=-1; } else if(q2>=0){ k=q2; q2=-1; } else { k=q3; q3=-1; } if(k<0) break; }
