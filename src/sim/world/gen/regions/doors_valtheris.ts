@@ -18,7 +18,7 @@ export const LOOKS_DOORS: Record<string, Look> = {
       C: { name: 'Der Laternenplatz', foot: round(13), mark: [6, -6.2], plan: 'disc tile 0 0 6; ring grass 0 0 8 10', props: '*statue_giant -6.5 -6.5 45 0.9; row lantern 8 5 5 8 2 0 1.4; row garden_bench -10 3 -7 8 2 120; row pillar 9 -8 12 -3 2 0 1.2; lectern 10 1 -90; book_pile -4 10; urn 1 11; row book_pile 2 -11 4 -11 2' },
       D: { name: 'Treppe der Lehrlinge', foot: facing(9.8, 10, 6.8), plan: 'line tile 2.5 0 10 0 0 -5 -5', props: '*stairs -5.5 -5.5 45 1.1; row pillar 2 -9 8 -9 2; row book_pile -8 1 -7 5 3; statue 8 -3 -75; crate 7 6 15; rubble -4 8; lantern 6 -7' },
       E: { name: 'Ysoldes Barrikade', foot: facing(12.4, 12.4, 7.2), mark: [2.4, -7], plan: 'ring wood 0 0 5 8; disc tile 0 0 4', props: '*archive_shelf -5.5 -5.5 45 1.4; row table -9 1 -7 6 2 75; row table 5 -8 9 -5 2 -45; row book_pile 6 5 9 2 3 15; row bookshelf -5 9 0 10 2 165; row crate -3 -9 -9 -3 2 15; lectern 11 -9 -45; candles -8 8; candles 10 -3; rubble 6 9 0 1.2' },
-      X: { name: 'Vor der schwarzen Tür', foot: box(13, 12, 2), floor: { base: G.stone, rim: G.tile, built: true }, props: 'row pillar -11 7 -11 11 2; book_pile 11 6; book_pile 11 2 60; urn -11 0; rubble 7 10' },
+      X: { name: 'Vor der schwarzen Tür', foot: box(13, 12, 2), floor: { base: G.stone, rim: G.tile, built: true }, plan: 'ring moss 0 0 7 11; rect wood 0 0 3 12; disc stone 0 0 4', props: 'row pillar -11 1 -11 9 3 0 1.3; row pillar 11 1 11 9 3 0 1.3; row book_pile 8 4 9 8 3; row lectern -8 5 -8 8 2 90; archive_shelf 6 10 180; row crate -5 10 -3 10 2; urn -11 -3; candles 8 -4; candles -8 -3' },
     },
   },
   // Am Hang aufwärts, eine Treppe nach der anderen, an jedem Hof ein Turm
@@ -35,7 +35,7 @@ export const LOOKS_DOORS: Record<string, Look> = {
       C: { name: 'Hof des Wachturms', foot: cross(13, 8), mark: [2.4, -8.4], plan: 'rect tile 0 0 13 2.5; rect tile 0 0 2.5 13; disc wood 0 0 4', props: '*tower_ruin -5.5 -9 35; weapon_rack 5 -12; row banner -12 -5 -12 5 2 90 1.4; row brazier -6 6 6 6 2 0 1.2; straw_mat -5 10 0 0.7; row crate 5 9 7 11 2; anvil 7 -5' },
       D: { name: 'Die hohe Brücke', foot: box(9.6, 11, 2), plan: 'rect tile 0 0 2.5 11; disc #void -8 6 3; disc #void 8 -6 3', props: 'row bridge_rail 5 -9 5 -3 2 90; row bridge_rail -5 3 -5 9 2 90; statue_broken -7 -7 30 1.2; candles -6 -4; rubble 5 9; lantern 5 2' },
       E: { name: 'Hof der großen Glocke', foot: round(14), mark: [6.2, -6.6], plan: 'disc tile 0 0 7; ring stone 0 0 2.5 4; disc wood -5 -5 3', props: '*bell_tower -7 -7 45 1.4; bell_frame 2 -11 15; row statue -10 6 -7 10 2 135 1.2; paar brazier -10 -3; urn 1 12; ~bell_rope -5 -3 45' },
-      X: { name: 'Vor dem stillen Turm', foot: box(12.6, 12, 4), floor: { base: G.stone, rim: G.moss, built: true }, props: 'straw_mat -9 6; straw_mat 9 4; row pillar_broken -11 2 -11 8 2; blocks 11 -3; urn -6 11' },
+      X: { name: 'Vor dem stillen Turm', foot: box(12.6, 12, 4), floor: { base: G.stone, rim: G.moss, built: true }, plan: 'ring tile 0 0 4 7; disc stone 0 0 4; disc wood 9 6 4', props: 'straw_mat -9 6; straw_mat 9 4; row pillar_broken -11 0 -11 8 3 0 1.2; bell_frame 9 8 -135 0.9; row crate 11 -4 11 -1 2 -90; row brazier -8 -5 8 -5 2 0 1.2; urn -6 11; blocks -2 11 165' },
     },
   },
   // Säle hintereinander, wie man sie verlassen hat; der letzte Teil unter freiem Himmel
@@ -50,7 +50,7 @@ export const LOOKS_DOORS: Record<string, Look> = {
       B: { name: 'Die Bindestube', foot: box(10.6, 9.6, 1), on: G.wood, plan: 'disc tile 0 0 4; rect stone 7 -6 3 3', props: 'loom -8 -7 45 1.2; table 7 -7 -30; row book_pile -9 0 -9 4 3; row crate -6 7 -4 8 2; candles 5 -5' },
       C: { name: 'Der Kochbuchsaal', foot: facing(12, 13, 7), on: G.wood, mark: [4.6, -7], plan: 'rect tile -4 -4 2.5 4 45; disc tile 0 0 4', props: '*hearth -5.5 -5.5 45 1.4; row !archive_shelf 2 -12 10 -12 4; row !archive_shelf -11 2 -11 11 4 90; sacks -9 1 90; cask -7 7 135 0.6; fur_rug -3 -3 45; candles 6 -8; urn -4 11; feast 9 -3 -75 0.6' },
       E: { name: 'Halle ohne Dach', foot: facing(13, 12.6, 7.6, 0.4), floor: { base: G.tile, rim: G.moss, built: true }, mark: [2.4, -7.2], plan: 'disc grass 6 7 4; disc grass -8 5 3; disc stone 0 0 4', props: '*archive_shelf -6 -6 45 1.4; row pillar_broken -11 1 -8 7 2 0 1.3; row pillar 6 -10 11 -9 2 0 1.4; row bookshelf 9 -5 11 -2 2 -60; rubble 2 -11 0 1.3; row book_pile 5 6 -5 6 2; blocks -5 10 150; vines 7 -8; rubble 1 11' },
-      X: { name: 'Der Ladehof', foot: box(12.6, 12.6, 5), floor: { base: G.stone, rim: G.dirt, built: true }, props: '!house_ruin -8 -12 15; crate 5 -11; crate 7 -10 30; barrel 11 -6; blocks 11 5 90; row fence -10 12 -3 12 2; haystack -11 6' },
+      X: { name: 'Der Ladehof', foot: box(12.6, 12.6, 5), floor: { base: G.stone, rim: G.dirt, built: true }, plan: 'rect tile 0 2 13 2.5; disc wood 7 -8 4', props: '!house_ruin -8 -12 15; cart -8 6 120; row lantern -4 -5 4 -5 2 0 1.2; row book_pile 9 7 6 10 2; crate 5 -11; crate 7 -10 30; barrel 11 -6; blocks 11 5 90; row fence -10 12 -3 12 2; haystack -11 6' },
     },
   },
   // Bunte Bottiche, Tuchbahnen über der Straße, in der Mitte der Brunnen, aus dem es dunkel steigt

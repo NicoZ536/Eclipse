@@ -7,7 +7,7 @@ export const STORY: Record<string, CellarLook> = {
     base: SOLID.wall, land(c) { lake(c, { x: 64, z: 56 }, 13, SOLID.cliff, 1.4); lake(c, { x: 98, z: 54 }, 12, SOLID.cliff, 1.4); },
     along: '^arch 40 29 90 1; ^arch 82 26 90 1; ^arch 116 36 30 1; ^arch 116 72 0 1; ^arch 79 86 90 1; ~laundry 84 27 90; ~laundry 112 78 60',
     rooms: {
-      S: spot('Unter dem Haus der Weber', facing(10, 10, 8), 'disc moss 0 0 5; rect stone 0 0 10 2.5', '*stairs -6 -6 45 1.1; row barrel 6 -8 8 -7 2; crate -8 4 15; row sacks 4 7 7 6 2 -30; loom -4 7 135 0.8'),
+      S: spot('Unter dem Haus der Weber', facing(10, 10, 8), 'rect stone 0 0 10 2.5; rect wood -5 -5 3 4 45', '*stairs -6 -6 45 1.1; row barrel 6 -8 8 -7 2; crate -8 4 15; row sacks 4 7 7 6 2 -30; loom -4 7 135 0.8'),
       A: spot('Die vier Waschkeller', facing(13, 12, 7.4), 'rect tile 0 0 13 12; rect shallow -8 5 3 3; rect shallow 8 -7 3 3; disc stone 0 0 4', '*bath_stove -5.5 -5.5 45 1.5; row bath_tub:0 -10 2 -10 7 3 90; row bath_tub:0 6 -10 10 -10 2; ~laundry -6 4 90; ~laundry 7 -7; barrel 9 6; barrel 10 7'),
       B: spot('Gasse der geschlossenen Läden', box(10, 8), 'rect path 0 0 10 2.5', 'row barrel -4 -7 -3 -6 2; crate 4 -7; row candle_wall -10 -3 -10 3 2 90; sacks -6 6 30; garden_bench 0 7 180; lantern 3 -6; urn -8 7', { quiet: G.dirt }),
       C: spot('Der Schlafkeller am Rohr', facing(13, 12, 7.2), 'rect wood 0 0 13 12; disc tile 0 0 3', '*bunk -5.5 -5.5 45 1.5; row bunk 2 -11 10 -11 4; row bunk -12 2 -12 9 3 90; row bunk 7 -7 11 -7 2; row bunk -8 4 -8 8 2 90; row candles 5 -6 -6 4 2; row crate 7 7 9 6 2 15; fur_rug -3 -3 45; urn 3 10', { quiet: G.dirt, soft: 6, bells: 1 }),
@@ -21,7 +21,7 @@ export const STORY: Record<string, CellarLook> = {
     base: SOLID.cliff, mini: 'E', land(c) { lake(c, { x: 82, z: 108 }, 17, SOLID.wall, 1.6); lake(c, { x: 26, z: 96 }, 15, SOLID.void, 2); },
     along: '^banner_torn 40 146 0; ^arch 80 144 90 1.1; ^arch 112 122 20 1.1; ^arch 113 80 -20 1.1; ^arch 83 66 90 1.1; ^arch 46 53 40 1.1',
     rooms: {
-      S: spot('Der erste Aushang im Dunkeln', facing(10, 10, 8), 'disc moss 0 0 5', '*stairs -6 -6 45 1.1; row banner 0 -9 5 -9 2 0 1.2; row banner_torn -9 1 -9 5 2 90 1.2; book_pile 8 -3; crate 6 6 30; rock -5 7'),
+      S: spot('Der erste Aushang im Dunkeln', facing(10, 10, 8), 'line moss 1.6 -5 -5 0 0 3 10', '*stairs -6 -6 45 1.1; row banner 0 -9 5 -9 2 0 1.2; row banner_torn -9 1 -9 5 2 90 1.2; book_pile 8 -3; crate 6 6 30; rock -5 7'),
       A: spot('Der Platz der Neuigkeiten', facing(13, 13, 7.8), 'disc tile 0 0 9; disc wood 0 0 4; rect wood -5 -5 2.5 5 45', '*gearwork -6 -6 45 1.5; row lectern 6 -7 10 -4 2 -45; row book_pile 8 -8 11 -6 2; row garden_bench -9 4 -6 8 2 135; garden_bench 7 5 -135; pillar -9 9 0 1.2; chain_pillar 1 -11; candles 4 -10; crate -2 11 15'),
       B: spot('Die Druckerei der Aushänge', box(10.6, 8.6), 'rect wood 0 -5 10 3; rect stone 0 3 10 3', '*drop_hammer -5 -6 20 0.9; ~cloth_line 5 -5; row book_pile 7 -7 10 -4 3 15; row crate -9 1 -9 4 2 90; row banner_torn -5 8 0 8 2 180; candles 6 5; barrel -8 7; urn 10 1', { quiet: G.dirt }),
       C: spot('Der Saal der Zuhörer', round(13), 'disc wood 0 0 10; disc tile 0 0 4; ring stone 0 0 6 7', '*statue -6 -6 45 2; row garden_bench -10 -1 -9 6 3 105; row garden_bench -1 -10 6 -9 3 -15; row garden_bench -8 1 -7 4 2 105; pillar 9 -7 0 1.3; pillar -7 9 0 1.3; paar banner -10 -4 1.5; brazier 7 -5; crate 1 11 15'),
@@ -36,7 +36,7 @@ export const STORY: Record<string, CellarLook> = {
     base: SOLID.wall, floor: G.tile, land(c) { lake(c, { x: 98, z: 62 }, 21, SOLID.cliff, 2); },
     along: '^arch 147 57 15 1.1; ^arch 125 88 60 1.1; ^arch 87 104 80 1.1; ^arch 48 97 -70 1.1; ^arch 42 66 30 1.1',
     rooms: {
-      S: spot('Die Garderobe der Speisekeller', facing(10, 10, 8), 'disc moss 0 0 5; rect wood 6 -6 3 3', '*pelt_rack -6 -6 45 1.4; row crate -9 1 -9 4 3 90; row barrel 8 4 6 6 2; garden_bench 9 -2 -90; lantern 2 -8; stump 7 -6'),
+      S: spot('Die Garderobe der Speisekeller', facing(10, 10, 8), 'rect wood 4 -4 5 5; disc dirt -5 5 3', '*pelt_rack -6 -6 45 1.4; row crate -9 1 -9 4 3 90; row barrel 8 4 6 6 2; garden_bench 9 -2 -90; lantern 2 -8; stump 7 -6'),
       A: spot('Der Tisch der Handwerker', facing(13, 12, 7.4), 'rect tile 0 0 13 12; disc wood 0 0 6; rect wood 9 -8 4 4', '*bell_frame -6 -6 45 1.1; long_table 9 -8; row stump 7 -9 11 -9 3; row stump 7 -6 11 -6 3; row stump -11 4 -11 7 2; row stump -8 4 -8 7 2; weapon_rack 12 -2 -90; candles 9 -4; row barrel -4 11 -1 11 3', { soft: 6.4, bells: 1 }),
       B: spot('Die Spülküche', facing(10.6, 9.6, 6.6), 'rect stone 0 0 10 9; rect shallow 5 -6 4 2; rect shallow -7 4 2 3', '*bath_stove -5 -5 45 1.1; row bath_tub:0 3 -8 8 -8 3; row bath_tub:0 -9 2 -9 5 2 90; row urn 7 5 9 3 3; crate -5 7 15; barrel 3 8; ~laundry 5 -6; candles 1 -9'),
       C: spot('Der Weinkeller der Weber', facing(13, 12, 7.4), 'rect stone 0 0 13 12; disc tile 0 0 4; disc corrupted 8 6 2.5', '*cask -6 -6 45 1.7; row cask -11 4 -11 9 2 90; row barrel 12 -6 12 0 5; row barrel 7 7 9 4 3; paar pillar -10 0; row crate -5 9 -2 11 2 15; torch -8 6'),
@@ -50,7 +50,7 @@ export const STORY: Record<string, CellarLook> = {
     base: SOLID.wall, land(c) { lake(c, { x: 58, z: 52 }, 17, SOLID.cliff, 1.6); },
     along: '^arch 21 40 0 1; ^arch 37 78 0 1; ^arch 73 96 90 1; ^arch 104 81 0 1; ^arch 97 50 90 1; flour_sacks 24.4 41 90',
     rooms: {
-      S: spot('Der Lieferanteneingang', facing(10, 10, 8), 'disc moss 0 0 5; rect wood 6 -6 3 3', '*stairs -6 -6 45 1.1; row crate 4 -8 8 -8 2; cart 7 -4 60 0.8; row sacks -9 2 -9 5 2 90; barrel -4 8; torch -2 -8; lantern 9 1'),
+      S: spot('Der Lieferanteneingang', facing(10, 10, 8), 'rect wood 0 0 10 2.5; disc dirt -6 6 3', '*stairs -6 -6 45 1.1; row crate 4 -8 8 -8 2; cart 7 -4 60 0.8; row sacks -9 2 -9 5 2 90; barrel -4 8; torch -2 -8; lantern 9 1'),
       A: spot('Unter der ersten Luke', facing(12, 11.6, 6.8), 'rect stone 0 0 12 11; disc wood 0 0 5; disc field -4 -4 4', '*haystack -5.5 -5.5 45 1.5; row flour_sacks 3 -10 9 -10 2; row bookshelf -11 2 -11 7 3 90; row crate 9 -5 11 -2 2 15 1.2; stairs 10 1 -90 0.7; row barrel -2 10 1 11 3; lantern 5 -7; candles -8 1', { quiet: G.dirt }),
       B: spot('Die Mehlgasse', box(10, 9), 'rect tile 0 0 10 9; rect wood -5 -6 5 2.5', 'row table -7 -6 -3 -6 2; row flour_sacks 4 -7 8 -7 2; row pillar -5 5 5 5 2; row sacks -9 0 -9 3 2 90; urn 0 -8; row crate 7 6 9 4 2 15; candles -5 -5'),
       K: spot('Das Mauseloch', round(8.2), 'disc wood 0 0 5', '*bookshelf -4.5 -4.5 45 1.1; row crate -7 1 -6 4 2 75; urn 6 -2; barrel 5 4; candles 2 -5; straw_mat -2 5 0 0.6'),
@@ -65,7 +65,7 @@ export const STORY: Record<string, CellarLook> = {
     base: SOLID.cliff, land(c) { lake(c, { x: 78, z: 84 }, 17, SOLID.water, 1.6); lake(c, { x: 124, z: 20 }, 11, SOLID.void, 1.6); },
     along: '^prop_beam 27 89 30 1.4; ^prop_beam 52 55 60 1.4; ^prop_beam 90 51 75 1.4; ^prop_beam 127 48 65 1.4; ^arch 147 62 0 1.1; ^arch 127 98 60 1.2',
     rooms: {
-      S: spot('Der Sammelplatz am Abstieg', round(10.4, 0.8), 'disc moss 0 0 5', '*stairs -6.5 -6.5 45 1.1; row sacks -9 1 -8 4 2 75; row crate 6 -6 8 -4 2 -30; lantern 4 -7; lantern -5 7; urn 9 1'),
+      S: spot('Der Sammelplatz am Abstieg', round(10.4, 0.8), 'disc dirt 0 0 7; line stone 1.6 -6 -6 0 0 8 0', '*stairs -6.5 -6.5 45 1.1; row sacks -9 1 -8 4 2 75; row crate 6 -6 8 -4 2 -30; lantern 4 -7; lantern -5 7; urn 9 1'),
       A: spot('Der große Schlafsaal', facing(13, 12.6, 7.4), 'rect stone 0 0 13 12; rect wood -10 4 3 8; rect wood 5 -10 8 3; disc wood 0 0 5', '*bunk -6 -6 45 1.6; row bunk 1 -11 11 -11 5; row bunk 4 -8 10 -8 3; row bunk -12 1 -12 10 4 90; row bunk -8 4 -8 10 3 90; row candles 7 -9 -10 6 2; fur_rug 5 6 45; row crate 7 8 10 7 2 30', { quiet: G.dirt, soft: 6.4, bells: 1 }),
       B: spot('Die Brücke über den Abwasserkanal', box(11, 8.6), 'rect stone 0 0 11 9; rect #water -7 -5 3 3; rect #water 7 -5 3 3; rect #water -7 5 3 3; rect #water 7 5 3 3; rect wood 0 0 3 9', 'row bridge_rail -4 -6 -4 6 2 90; *arch 0 -8 0 1.1; crate 10 1'),
       C: spot('Die verschüttete Gasse', round(13, 1.8), 'disc dirt 0 0 11; disc stone 4 4 5', '*rock_large -6 -6 0 2; *rock_large -11 0 40 1.3; *rock_large 1 -11 80 1.3; wall_ruin 9 -6 -45; row prop_beam -8 5 -5 9 2 135 1.3; paar dug_earth 4 -9 1.2; ore_cart 9 1 -75; weapon_rack 11 3 -90; rubble -2 10 0 1.3; lantern 5 -7; roots -9 8', { quiet: G.dirt }),
@@ -81,7 +81,7 @@ export const STORY: Record<string, CellarLook> = {
     shape: { _: court(1, 0.94, 0.14), S: square(1, 0.96, 0.2), C: blob(0.8), K: square(0.96, 0.96, 0.1) },
     along: '^sun_gate 104 142 85 1.2; ^sun_gate 64 133 80 1.2; ^arch 39 106 20 1.1; ^sun_gate 54 68 -50 1.2',
     rooms: {
-      S: spot('Das Vorzimmer des Rats', facing(10, 10, 8), 'disc moss 0 0 4; rect tile 0 -5 3 5', '*statue -6 -6 45 1.7; row garden_bench 2 -9 7 -9 2; row banner -9 1 -9 6 2 90 1.3; garden_bench -6 6 120; lectern 7 -5 -45; pillar -2 -8; book_pile 3 8'),
+      S: spot('Das Vorzimmer des Rats', facing(10, 10, 8), 'rect tile 0 -5 3 5; ring stone 0 0 3 5', '*statue -6 -6 45 1.7; row garden_bench 2 -9 7 -9 2; row banner -9 1 -9 6 2 90 1.3; garden_bench -6 6 120; lectern 7 -5 -45; pillar -2 -8; book_pile 3 8'),
       A: spot('Die Stube der drei Unterschriften', facing(12, 11.4, 6.8), 'rect tile 0 0 12 11; disc wood 0 0 5; rect wood -9 6 3 4', '*archive_shelf -5.5 -5.5 45 1.3; row !archive_shelf 2 -11 10 -11 3; row drafting_table 9 -6 10 -1 2 -75; drafting_table -8 6 105; row book_pile 5 6 9 4 3 15; candles 8 -8; candles -6 5; garden_bench 1 10 180; lectern 7 -3 -60; crate -4 10 15'),
       B: spot('Der Saal der zwei Glocken', round(12), 'disc stone 0 0 9; disc tile 0 0 3; ring wood 0 0 7 9', '*bell_frame -6 -6 45 1.2; paar banner -10 -2 1.5; row chain_pillar 7 -8 10 -3 2 -45; row garden_bench -9 4 -6 8 2 135; candles -8 -1', { bells: 2 }),
       K: spot('Osrics Kleiderkammer', facing(8, 8, 6), 'rect wood 0 0 8 8; disc tile 0 0 2.5', '*pelt_rack -4.5 -4.5 45 1.2; pelt_rack 3 -7; blind_mirror 6 -3 -75; row crate -7 2 -7 4 2 90; fur_rug -3 3 15; candles 5 -5; urn 5 5; garden_bench 0 7 180'),

@@ -7,7 +7,7 @@ export const FREE: Record<string, CellarLook> = {
     floor: G.dirt, land(c) { lake(c, { x: 58, z: 72 }, 8, SOLID.water, 1.4); lake(c, { x: 118, z: 84 }, 18, SOLID.void, 2); },
     along: '^prop_beam 40 93 75 1.5; ^prop_beam 72 84 45 1.5; ^prop_beam 86 50 5 1.5; ^prop_beam 105 29 90 1.5; ^prop_beam 140 45 40 1.5',
     rooms: {
-      S: spot('Das Zelt der drei Schatzsucher', round(10.4, 1.2), 'disc moss 0 0 5; disc dirt 5 -5 3', '*tent -6 -6 45 1.1; row log 8 2 3 8 2 45 0.7; table 7 -5 -45; dug_earth -4 8; crate 9 -2 15'),
+      S: spot('Das Zelt der drei Schatzsucher', round(10.4, 1.2), 'disc dirt 0 0 6; disc stone 6 -5 3', '*tent -6 -6 45 1.1; row log 8 2 3 8 2 45 0.7; table 7 -5 -45; dug_earth -4 8; crate 9 -2 15'),
       A: spot('Der Stollen „Hier graben“', round(12, 1.6), 'disc stone 0 0 5; disc dirt -5 -5 5; disc #void 9 6 2.5', '*rock_large -6 -6 0 1.8; *prop_beam -2.5 -8.5 20 1.3; *prop_beam -8.5 -2.5 70 1.3; row dug_earth 4 -9 8 -6 2 -30 1.2; row dug_earth -7 5 -4 8 2 135 1.2; ore_cart 10 -2 -75; row ~rail_track 6 -10 9 -3 2 15; weapon_rack 9 2 -90; rock 4 9', { quiet: G.moss }),
       K: spot('Die geplünderte Truhenkammer', round(8.2, 0.8), 'disc dirt 0 0 6; disc #void 4 4 2', '*crate -4.5 -4.5 45 1.6; row dug_earth 1 -6 5 -5 2 -15; table -6 2 75; book_pile -4 4; lantern 6 0; rock -1 7'),
       B: spot('Der Gang mit den falschen Pfeilen', round(10.4, 1.4), 'disc stone 0 0 5; disc dirt -5 4 4', '*chalk_wall -5 -5 45 1.4; chalk_wall 2 -8; chalk_wall -9 2 90; prop_beam 8 -4 -60 1.2; ore_cart 0 8 165; torch 5 -7; rock 9 1'),
@@ -23,7 +23,7 @@ export const FREE: Record<string, CellarLook> = {
     land(c) { lake(c, { x: 82, z: 104 }, 22, SOLID.cliff, 1.8); lake(c, { x: 22, z: 34 }, 16, SOLID.cliff, 1.6); },
     along: '^arch 20 94 0 1.1; ^arch 38 73 90 1.1; ^arch 57 50 0 1.1; ^arch 79 30 90 1.1; ^arch 103 52 0 1.1; book_pile 24 96; book_pile 60 53; book_pile 82 33',
     rooms: {
-      S: spot('Der Schalter für Anfragen', facing(10, 10, 8), 'disc moss 0 0 4; rect tile 0 -5 3 5', '*archive_shelf -6 -6 45 1.2; row drafting_table 3 -8 7 -8 2; row garden_bench -9 1 -9 5 2 90; row book_pile 8 -4 9 0 2; candles 5 -9; urn -5 8'),
+      S: spot('Der Schalter für Anfragen', facing(10, 10, 8), 'rect tile 0 0 10 2.5; rect wood -5 -5 3 5 45', '*archive_shelf -6 -6 45 1.2; row drafting_table 3 -8 7 -8 2; row garden_bench -9 1 -9 5 2 90; row book_pile 8 -4 9 0 2; candles 5 -9; urn -5 8'),
       A: spot('Die Abteilung Beschwerden', facing(12, 11.6, 6.8), 'rect wood 0 0 12 11; rect tile 0 0 12 2; rect tile 0 0 2 11', '*archive_shelf -5.5 -5.5 45 1.3; row archive_shelf 4 -11 11 -11 3; row archive_shelf 4 -7 8 -7 2; row archive_shelf 6 -4 11 -4 2; row archive_shelf -11 4 -11 9 3 90; row archive_shelf -7 4 -7 9 2 90; candles 10 -9; book_pile -3 10', { quiet: G.dirt }),
       B: spot('Der Flur der Laufburschen', box(10.4, 9), 'rect tile 0 0 10 2.5', 'row archive_shelf -8 -8 8 -8 5; row book_pile -5 -6 5 -6 2; row archive_shelf -8 7 -3 7 2 180; row crate 5 6 8 5 3 15; candles 9 -5'),
       C: spot('Der Lesesaal voller Nester', facing(13, 12, 7.2), 'rect wood 0 0 13 12; disc tile 0 0 5; disc moss 8 -8 3', '*bookshelf -5.5 -5.5 45 1.5; row !bookshelf 2 -11 12 -11 5; row !bookshelf -12 2 -12 10 4 90; row bookshelf 6 -7 11 -4 2 -45; haystack 8 -9 0 0.7; row table 6 5 10 5 2 180; row book_pile -4 10 -1 11 3 15; candles 8 7; haystack -9 9 0 0.6; lectern 3 -9 -15', { quiet: G.dirt }),
@@ -38,7 +38,7 @@ export const FREE: Record<string, CellarLook> = {
     land(c) { lake(c, { x: 66, z: 72 }, 18, SOLID.water, 1.4); },
     along: '^arch 48 31 60 1.1; ^arch 27 62 0 1.1; ^arch 40 96 45 1.1; ^arch 76 118 80 1.1; ^arch 105 104 20 1.1',
     rooms: {
-      S: spot('Der Laden für Türklinken', round(10.4, 0.6), 'disc moss 0 0 5; rect wood -4 -4 3 3 45', '*cellar_door -6 -6 45 1.3; weapon_rack 3 -8; table 7 -5 -45; crate -6 6 45; urn 9 1'),
+      S: spot('Der Laden für Türklinken', round(10.4, 0.6), 'rect wood -4 -4 3 5 45; disc tile 3 3 4', '*cellar_door -6 -6 45 1.3; weapon_rack 3 -8; table 7 -5 -45; crate -6 6 45; urn 9 1'),
       A: spot('Vor der dicken Eichentür', facing(12, 11.6, 6.8), 'rect tile 0 0 12 11; disc wood 0 0 4; rect stone -4 -4 2.5 4 45', '*cellar_door -5 -5 45 1.7; row urn 2 -10 8 -10 5 0 1.2; row barrel 11 -7 11 -3 3; row garden_bench -10 4 -7 8 2 120; fur_rug -3 -3 45'),
       B: spot('Der Hinterhof der Glaser', box(10.4, 9), 'rect stone 0 0 10 2.5; rect moss -6 -5 4 3', 'row blind_mirror 9 -5 10 -1 2 -75; table 6 6 -150; row crate -9 0 -9 3 2 90; urn 8 6; candles 5 -7', { quiet: G.dirt }),
       C: spot('Unter dem Riss in der Decke', facing(13, 12.6, 7.4), 'rect stone 0 0 13 12; disc dirt -5 -5 5; disc moss 7 6 4', '*rock_large -6 -6 0 1.7; row prop_beam 7 -8 10 -4 2 -45 1.2; row rubble -8 4 -6 7 2 0 1.4; row urn 11 3 11 5 2; roots -2 -8; pillar 5 -11 0 1.2; crate -1 11 15; candles 9 -10', { quiet: G.moss }),
@@ -53,7 +53,7 @@ export const FREE: Record<string, CellarLook> = {
     land(c) { lake(c, { x: 76, z: 86 }, 15, SOLID.void, 2); lake(c, { x: 104, z: 22 }, 12, SOLID.water, 1.6); },
     along: '^prop_beam 32 49 40 1.7; ^prop_beam 62 53 -45 1.7; ^prop_beam 92 53 45 1.7; ^prop_beam 121 56 -45 1.7; ^prop_beam 143 60 30 1.7',
     rooms: {
-      S: spot('Das Schild „Nicht anlehnen“', round(10.4, 1.2), 'disc moss 0 0 5; rect wood 5 -5 3 2 -45', '*prop_beam -5.5 -5.5 45 2; row log 1 -9 5 -8 2 -15; row log -9 1 -8 5 2 105; woodpile 7 -4 -60; rock 6 6; crate -4 7 30; barrel 9 1'),
+      S: spot('Das Schild „Nicht anlehnen“', round(10.4, 1.2), 'line wood 1.6 -6 -6 7 7; disc dirt 6 -5 3', '*prop_beam -5.5 -5.5 45 2; row log 1 -9 5 -8 2 -15; row log -9 1 -8 5 2 105; woodpile 7 -4 -60; rock 6 6; crate -4 7 30; barrel 9 1'),
       A: spot('Die Halle ohne Stützen', round(13, 1.8), 'disc dirt 0 0 9; disc stone 4 4 5; disc #void 9 5 2', '*rock_large -6 -6 0 2; *rock_large 1 -11.5 30 1.4; row rubble -10 0 -8 6 3 0 1.6; row rubble 5 -9 10 -4 3 0 1.5; prop_beam -5 8 135 1.4; stump 9 1; roots 3 9; crate 1 11', { quiet: G.dirt }),
       B: spot('Das Holzlager der Gräber', round(10.4, 1.2), 'disc wood 0 0 7; rect dirt 0 0 11 2', '*woodpile -5 -5 45 1.9; woodpile 4 -8 -15 1.3; row log -9 1 -8 5 3 90; row log 6 5 8 2 2 -45; barrel 1 9; lantern 1 -7', { quiet: G.dirt }),
       C: spot('Der Stollen hinter der Bretterwand', round(13, 1.6), 'disc dirt 0 0 8; disc stone -4 -4 5', '*crane -6 -6 45 1.3; row fence 6 -8 10 -4 2 -45; row prop_beam -10 3 -6 8 2 120 1.4; row dug_earth 9 4 5 9 2 -135 1.2; ore_cart 10 0 -75; ~rail_track 11 -4 15; weapon_rack -2 11 165; lantern 2 -8; rock -10 0; skull_pile -2 -8', { quiet: G.moss }),
@@ -67,7 +67,7 @@ export const FREE: Record<string, CellarLook> = {
     land(c) { lake(c, { x: 58, z: 66 }, 16, SOLID.void, 1.6); },
     along: '^arch 41 100 -60 1.1; ^arch 23 68 0 1.1; ^arch 41 35 60 1.1; ^arch 77 45 45 1.1; ^arch 78 89 -40 1.1',
     rooms: {
-      S: spot('Die letzte brennende Kerze', round(10.4, 0.6), 'disc moss 0 0 5; disc stone -5 -5 3', '*statue -6 -6 45 1.6; row candles -6 -3 -3 -6 3; garden_bench 3 -8; garden_bench -8 3 90; candle_wall 8 -5 -45; gravestone 8 3 -105; urn -4 7'),
+      S: spot('Die letzte brennende Kerze', round(10.4, 0.6), 'disc ash 0 0 4; disc stone -5 -5 3', '*statue -6 -6 45 1.6; row candles -6 -3 -3 -6 3; garden_bench 3 -8; garden_bench -8 3 90; candle_wall 8 -5 -45; gravestone 8 3 -105; urn -4 7'),
       A: spot('Die Gruft der Kerzenzieher', round(12), 'disc corrupted 0 0 6; ring stone 0 0 6 8', '*coffin -5.5 -5.5 45 1.6; paar candle_wall -10 -2; row coffin -9 3 -7 8 2 120; row coffin 4 -9 9 -6 2 -30; row gravestone 5 7 8 4 2 -135; urn 9 6', { quiet: G.dirt }),
       B: spot('Der Gang der Namen', box(8.8, 10.4), 'rect stone 0 0 9 10; rect dirt -6 0 2.5 10', 'row candle_wall -8 -8 -8 8 4 90; row candle_wall 8 -8 8 8 4 -90; *statue_broken 0 -9.5 0 1.2; row gravestone -6 -6 -6 6 3 90; candles 4 -8; urn -4 -9', { quiet: G.dirt }),
       C: spot('Der Riss unter dem Altar', round(13), 'disc corrupted -3 -3 8; disc stone 0 0 4; ring tile 0 0 9 11', '*statue_broken -5.5 -5.5 45 1.7; paar candle_wall -10 -2 1.2; row pillar_broken -10 3 -6 9 2 0 1.2; row pillar 4 -11 9 -7 2 0 1.3; paar candles -7 -3; row gravestone 10 -2 10 3 3 -90; crystal_violet -4 -9; urn 5 -8; skull_pile -3 9'),
@@ -82,7 +82,7 @@ export const FREE: Record<string, CellarLook> = {
     land(c) { lake(c, { x: 66, z: 102 }, 14, SOLID.cliff, 1.4); lake(c, { x: 34, z: 34 }, 20, SOLID.cliff, 1.8); },
     along: '^arch 85 139 90 1.1; ^arch 48 125 60 1.1; ^arch 37 96 0 1.1; ^arch 65 73 90 1.1; ^arch 91 49 0 1.1; ~laundry 38 100 0; ~laundry 69 73 90',
     rooms: {
-      S: spot('Die Fußmatte der Lindners', facing(10, 10, 8), 'disc moss 0 0 4; rect tile 0 -5 3 5', '*cellar_door -6 -6 45 1.5; fur_rug -4 -4 45; row urn -8 -2 -2 -8 2 0 1.2; garden_bench 5 -8; row flower_bed -9 2 -9 5 2 90; hen 5 5; hen 4 7; crate 8 -3; lantern 8 -6; barrel -4 8'),
+      S: spot('Die Fußmatte der Lindners', facing(10, 10, 8), 'rect tile 0 -5 3 5; disc stone 0 0 4; disc moss -6 6 3', '*cellar_door -6 -6 45 1.5; fur_rug -4 -4 45; row urn -8 -2 -2 -8 2 0 1.2; garden_bench 5 -8; row flower_bed -9 2 -9 5 2 90; hen 5 5; hen 4 7; crate 8 -3; lantern 8 -6; barrel -4 8'),
       A: spot('Der Flur der Tanten', facing(12, 11, 6.8), 'rect wood 0 0 12 11; rect tile 0 0 12 2', '*bookshelf -5 -5 45 1.5; row garden_bench 2 -9 10 -9 3; row garden_bench -11 3 -11 8 2 90; table 8 -6 -15; row stump 6 -6 10 -6 2 0 0.8; fur_rug 6 5 -45; row urn 11 4 11 6 2; easel -5 7 135; candles 8 -8', { quiet: G.dirt }),
       B: spot('Die Speisekammer', box(10.4, 9), 'rect tile 0 0 10 9; rect wood 0 -6 10 2.5', 'row bookshelf -8 -8 8 -8 4; row barrel -9 -4 -9 -1 3; row sacks -8 4 -5 6 2 30; row crate 8 7 9 6 2; ~bunting 0 -6; candles -3 -6; cask -2 7 165 0.6'),
       C: spot('Großvaters Stube', facing(13, 12.4, 7.2), 'rect wood 0 0 13 12; rect tile -4 -4 2.5 4 45; disc tile 7 6 3', '*hearth -5.5 -5.5 45 1.5; fur_rug -3 -3 45; bunk 9 -10 -15; row bookshelf -12 2 -12 8 3 90; easel 11 -5 -75; candles 7 -9', { quiet: G.moss }),
@@ -95,7 +95,7 @@ export const FREE: Record<string, CellarLook> = {
   cellar_bats: {
     along: '^arch 91 129 90 1.2; ^arch 49 119 65 1.2; ^arch 27 89 0 1.2; ^arch 44 57 -60 1.2; ^arch 83 40 75 1.2',
     rooms: {
-      S: spot('Der Seilboden des Glöckners', round(10.4), 'disc moss 0 0 5; disc wood -5 -5 3', '*bell_frame -5.5 -5.5 45; row bell_rope 1 -8 5 -7 2 -15; row bell_rope -8 1 -7 5 2 105; row crate 8 -4 9 0 2 15; barrel -4 8; straw_mat 4 7 0 0.6'),
+      S: spot('Der Seilboden des Glöckners', round(10.4), 'ring wood 0 0 3 6; disc moss 6 6 3', '*bell_frame -5.5 -5.5 45; row bell_rope 1 -8 5 -7 2 -15; row bell_rope -8 1 -7 5 2 105; row crate 8 -4 9 0 2 15; barrel -4 8; straw_mat 4 7 0 0.6'),
       A: spot('Die Glocke für die Nacht', round(13), 'ring stone 0 0 0 9; disc tile 0 0 5; ring wood 0 0 8 10', '*bell_frame -6 -6 45 1.5; paar bones 8 5; row pillar 9 -7 12 -1 2 0 1.3; row pillar -7 9 -1 12 2 0 1.3; table -10 3 75; rubble 10 3 0 1.2; chain_link 5 -8 -15 0.8; crate -5 7 30; torch -4 -10', { quiet: G.dirt }),
       C: spot('Die Glocke für den Sturm', round(13), 'disc stone 0 0 9; disc moss -5 -5 4; disc shallow 7 6 2.5', '*tower_ruin -6.5 -6.5 45 1.1; paar prop_beam -11 0 1.4; bell_frame 9 -6 -45; row rubble 6 -10 -7 6 2 0 1.5; row bones 10 0 10 4 2; row pillar_broken -9 5 -5 10 2 0 1.2; row reeds 6 7 8 5 2; straw_mat -2 8 0 0.7; crate 2 -11', { quiet: G.moss }),
       D: spot('Die eingefallene Wendeltreppe', round(10.4, 0.8), 'ring stone 0 0 0 7; disc #void 6 5 2.5', '*stairs -5.5 -5.5 45 1.3; stairs 3 -8; stairs -8 3 90; pillar_broken 8 -4 -45; rubble -4 7 0 1.3; bones 1 8; torch 5 -7; rock -7 6', { quiet: G.dirt }),
@@ -109,7 +109,7 @@ export const FREE: Record<string, CellarLook> = {
     land(c) { lake(c, { x: 56, z: 34 }, 14, SOLID.cliff, 1.6); lake(c, { x: 110, z: 84 }, 13, SOLID.cliff, 1.6); },
     along: '^arch 23 51 0 1.1; ^arch 47 77 90 1.1; ^arch 80 62 45 1.1; ^arch 112 36 90 1.1; ^arch 141 49 20 1.1; gearwork 82 60 -45 0.6',
     rooms: {
-      S: spot('Das Schaufenster der Schlosserei', facing(10, 10, 8), 'disc moss 0 0 4; rect wood -4 -4 3 4 45', '*gearwork -6 -6 45 1.3; chain_pillar 3 -8; drafting_table 7 -5 -45; anvil -8 2 75; crate -5 7 30; lantern -1 -8; row urn 0 9 2 9 2'),
+      S: spot('Das Schaufenster der Schlosserei', facing(10, 10, 8), 'rect wood -3 -3 3 6 45; disc dirt 6 6 3', '*gearwork -6 -6 45 1.3; chain_pillar 3 -8; drafting_table 7 -5 -45; anvil -8 2 75; crate -5 7 30; lantern -1 -8; row urn 0 9 2 9 2'),
       A: spot('Das Schloss mit drei Riegeln', facing(12, 11.6, 6.8), 'rect tile 0 0 12 11; ring wood 0 0 0 4; rect stone -4 -4 2.5 5 45', '*gearwork -5 -5 45 1.7; row crate 9 -7 11 -4 2 15 1.2; row chain_link -9 4 -6 8 2 60; row crate 9 4 10 6 2 45; candles 4 -7; barrel -2 10; barrel -1 10', { quiet: G.dirt }),
       B: spot('Der Gang der Probeschlüssel', box(10.4, 9), 'rect stone 0 0 10 2.5; rect wood 0 -6 10 2.5', 'row weapon_rack -7 -8 7 -8 4; row table -5 -6 5 -6 2; row chain_pillar -9 -4 9 -4 2; anvil -6 5 45; candles 0 -7; book_pile -3 7'),
       C: spot('Das Schloss an der Seitentür', facing(13, 12.4, 7.4), 'rect stone 0 0 13 12; disc tile 0 0 4; disc moss 8 7 3', '*cellar_door -5.5 -5.5 45 1.8; row barrel 6 -10 10 -9 4; row crate 11 -6 11 -2 3; row stump -7 4 -7 6 2 0 0.8; paar pillar 6 -5; row urn -4 10 -1 11 3', { quiet: G.moss }),
