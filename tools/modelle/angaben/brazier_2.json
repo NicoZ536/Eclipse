@@ -1,0 +1,24 @@
+{
+  "kind": "prop",
+  "id": "brazier/2",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 22,
+  "triangles": [1700,850,400],
+  "live": ["flame","spark","shine"],
+  "crop": [[0.8,-3.257,0.385],[1,6.515,0.643]],
+  "piece": [1,1],
+  "height": 1.25,
+  "areas": [
+    {"color":"#615e65","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#343034","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#4a464c","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#5c3a2b","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#cc793d","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#9a542c","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#b46431","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#e59854","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#47352f","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#814527","within":0.09,"stuff":"bark","tones":2}
+  ]
+}

@@ -91,7 +91,7 @@ describe('Umwandeln', () => {
     for (let i = 0; i < at.count; i++) expect(move[i * 4]).toBe(at.getY(i) >= 0.6 ? MOVE.hang : 0);
   });
   it('`twin` spiegelt die Vorderseite nach hinten, `least` lässt lose Stücke weg', async () => {
-    const row = tubes([{ a: [0, 0, 0.1], b: [0, 1.2, 0.1], r: 0.2, swatch: 0 }, { a: [1, 0, 0], b: [1, 0.2, 0], r: 0.05, swatch: 1 }]), prop = (o: Partial<Settings>) => ({ kind: 'prop', id: 'crate/0', center: 'none', stretch: [1, 1, 1], ...o }) as Settings;
+    const row = tubes([{ a: [0, 0, 0.1], b: [0, 1.2, 0.1], r: 0.2, swatch: 0 }, { a: [1, 0, 0], b: [1, 0.2, 0], r: 0.05, swatch: 1 }]), prop = (o: Partial<Settings>) => ({ kind: 'prop', id: 'crate/0', center: 'none', stretch: [1, 1, 1], drop: [[[0.8, 0.1, -9], [9, 9, 9]]] /* das zweite Stück ist ein Rest */, ...o }) as Settings;
     expect(boxOf(read((await convert(row, prop({}))).file).position).max[0]).toBeGreaterThan(0.9); expect(boxOf(read((await convert(row, prop({ least: 1 }))).file).position).max[0]).toBeLessThan(0.25);
     const twin = boxOf(read((await convert(row, prop({ least: 1, twin: 0.1 }))).file).position); expect(twin.max[2]).toBeCloseTo(0.2, 1); expect(twin.min[2]).toBeCloseTo(-twin.max[2], 3);
   });

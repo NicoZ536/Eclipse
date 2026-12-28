@@ -1,0 +1,28 @@
+{
+  "kind": "prop",
+  "id": "anchor/0",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 8,
+  "triangles": [1400,700,350],
+  "crop": [[-3.071,-1.692,0.1],[7.643,3.384,0.26]],
+  "piece": [1,1],
+  "stretch": [1.55,1,1.4],
+  "areas": [
+    {"color":"#49424b","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#2c282d","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#39353a","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#583a29","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#49434b","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#2c292d","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#38353a","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#666663","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#666664","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#7e9825","within":0.09,"stuff":"moss","tones":2},
+    {"color":"#60702a","within":0.09,"stuff":"moss","tones":2},
+    {"color":"#6d8224","within":0.09,"stuff":"moss","tones":2},
+    {"color":"#555b3f","within":0.09,"stuff":"moss","tones":2},
+    {"color":"#606f2a","within":0.09,"stuff":"moss","tones":2},
+    {"color":"#565b3f","within":0.09,"stuff":"moss","tones":2}
+  ]
+}

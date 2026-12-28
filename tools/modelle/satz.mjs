@@ -4,7 +4,7 @@
  * Der Satz nennt `source`, `facing` und `pieces` von links nach rechts; `near` (0,1 bis 0,2) ordnet Texturfarben ohne Vorgabe der ähnlichsten in `tones` zu, denn nach jeder Änderung der Größe fallen sie etwas anders aus. Je Stück:
  *   `id`      Kennung wie in table.ts, "-" = auslassen
  *   `turn`    Drehung in der Bildebene in Grad, 180 = steht auf dem Kopf
- *   `tones`   Stoff → Texturfarben, wo die Automatik danebenliegt; `"#rrggbb"` als Stoff malt die Farben genau so
+ *   `tones`   Stoff → Texturfarben, wo die Automatik danebenliegt; `"#rrggbb"` als Stoff malt die Farben genau so (fertige Bildfarbe, ohne Aufhellen), `"#rrggbb·metal"` mit Metalloberfläche
  *   `base`    Requisiten: Stoff, aus dem das Stück im Wesentlichen besteht; er nimmt alles Graue, Braune und Helle
  *   `crop`    Kasten der GLB (Anteile 0 bis 1 je Achse) statt der Stelle in der Reihe, für Sätze in zwei Reihen
  *   `reach`   Requisiten: bis zu diesem Farbabstand gehört eine nicht genannte Farbe zur nächsten in `tones` (Standard 0,035)
@@ -75,7 +75,7 @@ function sorted(texture, tones = {}, { sway = 0, base, nearest = false, reach = 
     if (wide > 0.07) { families.set(kind, by.slice(at)); families.set(`${kind}low`, by.slice(0, at)); }
   }
   return [...families].flatMap(([kind, list]) => {
-    const look = STUFF.includes(kind) ? (prop ? { stuff: kind, ...(sway && SWAYS.includes(kind) ? { sway } : {}) } : { tone: kind }) : { paint: kind.startsWith('#') ? kind : calmed(average(list)) };
+    const look = STUFF.includes(kind) ? (prop ? { stuff: kind, ...(sway && SWAYS.includes(kind) ? { sway } : {}) } : { tone: kind }) : { paint: kind.startsWith('#') ? kind.slice(0, 7) : calmed(average(list)), ...(/^#.{6} metal$/.test(kind.replace('·', ' ')) ? { surf: 'metal' } : {}) };
     return list.map((color) => ({ color, within: 0.09, ...look, tones: prop ? 2 : 1 }));
   });
 }

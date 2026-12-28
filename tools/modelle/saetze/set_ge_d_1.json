@@ -1,9 +1,164 @@
 {
- "source": "set_ge_d_1", "kind": "prop", "facing": "+x",
+ "source": "set_ge_d_1",
+ "kind": "prop",
+ "facing": "+x",
  "pieces": [
-  {"id": "chain_pillar/0", "base": "stone", "triangles": [3200, 1400, 480]},
-  {"id": "chain_pillar/1", "base": "stone", "triangles": [2800, 1200, 460]},
-  {"id": "chain_pillar/2", "base": "stone", "triangles": [3000, 1300, 480]},
-  {"id": "monolith/2", "base": "stone", "live": ["shine", "hover"], "triangles": [1500, 750, 350]}
+  {
+   "id": "chain_pillar/0",
+   "base": "stone",
+   "triangles": [
+    2600,
+    1200,
+    460
+   ],
+   "crop": [
+    [
+     -3.598,
+     -1.486,
+     0.72
+    ],
+    [
+     8.697,
+     2.972,
+     0.95
+    ]
+   ],
+   "piece": [
+    1,
+    1
+   ],
+   "live": [
+    "hang"
+   ],
+   "keep": [
+    {
+     "box": [
+      [
+       0.9,
+       -0.1,
+       0.65
+      ],
+      [
+       1.45,
+       0.5,
+       1.2
+      ]
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.35,
+       -0.1,
+       -1.8
+      ],
+      [
+       0.2,
+       0.5,
+       -1.2
+      ]
+     ]
+    }
+   ],
+   "stretch": [
+    1.15,
+    1,
+    1.15
+   ],
+   "height": 4.32,
+   "offset": [
+    -0.29,
+    0,
+    0.27
+   ]
+  },
+  {
+   "id": "chain_pillar/1",
+   "base": "stone",
+   "triangles": [
+    2300,
+    1100,
+    450
+   ],
+   "crop": [
+    [
+     -0.73,
+     -1.486,
+     0.42
+    ],
+    [
+     0.705,
+     2.972,
+     0.71
+    ]
+   ],
+   "piece": [
+    1,
+    1
+   ],
+   "stretch": [
+    1.55,
+    1,
+    1.45
+   ],
+   "offset": [
+    -0.05,
+    0,
+    0
+   ],
+   "least": 0.02
+  },
+  {
+   "id": "monolith/2",
+   "base": "stone",
+   "live": [
+    "shine",
+    "hover"
+   ],
+   "triangles": [
+    1200,
+    650,
+    320
+   ],
+   "crop": [
+    [
+     -3.598,
+     -1.486,
+     0.05
+    ],
+    [
+     8.697,
+     2.972,
+     0.15
+    ]
+   ],
+   "piece": [
+    1,
+    1
+   ],
+   "offset": [
+    0,
+    0,
+    0.23
+   ],
+   "height": 4.54,
+   "stretch": [
+    1.3,
+    1,
+    1.2
+   ],
+   "panel": {
+    "x": [
+     -0.46,
+     0.46
+    ],
+    "y": [
+     0.5,
+     3.85
+    ],
+    "z": 0.475,
+    "slope": 0.054
+   }
+  }
  ]
 }

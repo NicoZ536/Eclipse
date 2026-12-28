@@ -1,7 +1,0 @@
-{
- "source": "set_ge_c_1", "kind": "prop", "facing": "+x",
- "pieces": [
-  {"id": "-"}, {"id": "-"}, {"id": "-"}, {"id": "-"},
-  {"id": "fire_bowl/1", "base": "stone", "triangles": [1200, 540, 300]}
- ]
-}

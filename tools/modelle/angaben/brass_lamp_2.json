@@ -1,0 +1,27 @@
+{
+  "kind": "prop",
+  "id": "brass_lamp/2",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [2000,950,420],
+  "crop": [[-0.971,-1.499,0.7],[3.441,2.999,0.8]],
+  "piece": [1,1],
+  "stretch": [1.5,1,1.4],
+  "areas": [
+    {"box":[[-2,-1,-2],[2,0.13,2]],"stuff":"rock","tones":2},
+    {"color":"#503315","within":0.09,"paint":"#cda762","surf":"metal","tones":2},
+    {"color":"#744a14","within":0.09,"paint":"#cda762","surf":"metal","tones":2},
+    {"color":"#865813","within":0.09,"paint":"#cda762","surf":"metal","tones":2},
+    {"color":"#3c2412","within":0.09,"paint":"#cda762","surf":"metal","tones":2},
+    {"color":"#3c3226","within":0.09,"paint":"#cda762","surf":"metal","tones":2},
+    {"color":"#9b6d47","within":0.09,"paint":"#cda762","surf":"metal","tones":2},
+    {"color":"#a9864a","within":0.09,"paint":"#cda762","surf":"metal","tones":2},
+    {"color":"#a8854a","within":0.09,"paint":"#cda762","surf":"metal","tones":2},
+    {"color":"#3d3226","within":0.09,"paint":"#cda762","surf":"metal","tones":2},
+    {"color":"#3c2411","within":0.09,"paint":"#cda762","surf":"metal","tones":2},
+    {"color":"#8c5c40","within":0.09,"stuff":"rock","tones":2},
+    {"color":"#e4c178","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#d4b16d","within":0.09,"stuff":"warm","tones":2}
+  ]
+}
