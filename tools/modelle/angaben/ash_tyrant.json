@@ -1,4 +1,5 @@
 {
+  "modular": true,
   "kind": "figure",
   "id": "ash_tyrant",
   "facing": "+x",

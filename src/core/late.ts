@@ -12,6 +12,8 @@ export class Late<T> {
     this.load().then((x) => { this.now = x; this.tries = 0; for (const f of this.done.splice(0)) f(); }, (e) => { console.warn('Programmteil fehlt:', this.name, e); this.from = performance.now() + Math.min(AGAIN_MOST, AGAIN * 2 ** this.tries++); }).finally(() => { this.busy = false; });
     return null;
   }
+  /** Sobald er da ist; scheitert der laufende Abruf, kommt nichts */
+  next(): Promise<void> { return this.now ? Promise.resolve() : new Promise((ok) => { this.done.push(ok); }); }
   /** Wartet, bis er da ist; für Werkzeuge und Tests */
   async whole(): Promise<T> { while (!this.now) { this.fetch(); await new Promise<void>((ok) => { this.done.push(ok); setTimeout(ok, 100); }); } return this.now; }
 }

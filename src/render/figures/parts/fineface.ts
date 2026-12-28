@@ -1,9 +1,9 @@
 /**
  * Feines Gesicht mit Mimik für Figuren, die im Film und im Gespräch ganz nah zu sehen sind.
  * Der Kopf ist eine Höhenfläche `front(x, y)` in Kopfmaßen (1 = Kopfhöhe, Ursprung Schädelbasis); Augen, Lider, Brauen, Lippen und Zähne sind dünne Auflagen darauf.
- * Lid, Blick, Brauen, Mundwinkel und Kiefer hängen an eigenen Knochen und werden nur verschoben: `faceBones` vor dem Zeichnen, `setMien` je Bild.
+ * Lid, Blick, Brauen, Mundwinkel und Kiefer hängen an eigenen Knochen; der Blick dreht sich, alles andere wird verschoben: `faceBones` vor dem Zeichnen, `setMien` je Bild.
  */
-import { Quaternion } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import type { Rig, V3 } from '../core/rig';
 import type { Paint, Sculpt, Skin } from '../core/sculpt';
 import type { ExtraCtx } from '../model';
@@ -115,16 +115,20 @@ export const onFace = (s: Sculpt, child = 0, b?: FaceBuild) => { const f = skull
 
 /** Ausdruck eines Bildes, alle Werte 0..1, Blick und Brauen −1..1 */
 export interface Mien { lids?: number; smile?: number; /** ein Mundwinkel höher */ smirk?: number; /** Mund offen */ talk?: number; look?: [number, number]; brows?: number; /** innere Brauenenden: 1 = hoch (sanft, bang), −1 = tief */ tilt?: number; /** nur eine Braue */ arch?: number }
-const TILT = new Quaternion();
-/** Mimik über die Knochen aus `faceBones`; in `extra` des Modells aufrufen */
+const TILT = new Quaternion(), TURN = new Quaternion(), ARM = new Vector3();
+/** Drehpunkt des Blicks in Kopfmaßen (Höhe, Tiefe): So folgt die Iris der Rundung beider Augen, siehe tests/figures.blick.test.ts */ const PIVOT = [0.53, 0.1] as const;
+/** Mimik über die Knochen aus `faceBones`; in `extra` des Modells aufrufen. Knochen, die es nicht gibt, bleiben aus (parts/eyes.ts hat nur Lid und Blick). */
 export function setMien(c: ExtraCtx, m: Mien) {
-  const { S, rig } = c, H = rig.body.head, q = S.q[rig.id('head')]!, sm = m.smile ?? 0, tk = m.talk ?? 0, k = clamp((m.lids ?? 0) + 0.15 * soft(sm)), [lx, ly] = m.look ?? [0, 0], br = m.brows ?? 0;
-  const put = (n: string, x: number, y: number, z: number) => { const p = S.p[rig.id(n)]!, X = x * H, Y = y * H, Z = z * H, tx = 2 * (q.y * Z - q.z * Y), ty = 2 * (q.z * X - q.x * Z), tz = 2 * (q.x * Y - q.y * X); p.x += X + q.w * tx + q.y * tz - q.z * ty; p.y += Y + q.w * ty + q.z * tx - q.x * tz; p.z += Z + q.w * tz + q.x * ty - q.y * tx; };
-  put('x_lid', 0, -OPEN * (k + 0.1 * ly * -1 * (1 - k)), 0.012 * k); put('x_gaze', 0.016 * lx, 0.012 * ly, 0); put('x_squint', 0, 0.014 * sm + 0.004 * k, 0.003 * sm);
+  const { S, rig } = c, H = rig.body.head, q = S.q[rig.id('head')]!, sm = m.smile ?? 0, tk = m.talk ?? 0, k = clamp((m.lids ?? 0) + 0.15 * soft(sm)), rest = 1 - k * k /* hinter dem Lid kehrt der Blick zur Mitte zurück */, lx = (m.look?.[0] ?? 0) * rest, ly = (m.look?.[1] ?? 0) * rest, br = m.brows ?? 0;
+  const put = (n: string, x: number, y: number, z: number) => { if (!rig.has(n)) return; const p = S.p[rig.id(n)]!, X = x * H, Y = y * H, Z = z * H, tx = 2 * (q.y * Z - q.z * Y), ty = 2 * (q.z * X - q.x * Z), tz = 2 * (q.x * Y - q.y * X); p.x += X + q.w * tx + q.y * tz - q.z * ty; p.y += Y + q.w * ty + q.z * tx - q.x * tz; p.z += Z + q.w * tz + q.x * ty - q.y * tx; };
+  put('x_lid', 0, -OPEN * (k + 0.1 * ly * -1 * (1 - k)), 0.012 * k); put('x_squint', 0, 0.014 * sm + 0.004 * k, 0.003 * sm);
+  if (rig.has('x_gaze')) { // Der Blick dreht sich um einen Punkt im Kopf: Gerade verschoben tauchte die Iris seitlich unter das gewölbte Weiß
+    TURN.set(-0.02 * ly, 0.0267 * lx, 0, 1).normalize(); ARM.set(0, 0.5 - PIVOT[0], 0.4 - PIVOT[1]); const y = ARM.y, z = ARM.z; ARM.applyQuaternion(TURN); put('x_gaze', ARM.x, ARM.y - y, ARM.z - z); S.q[rig.id('x_gaze')]!.multiply(TURN);
+  }
   const wide = sm * (1 - 0.35 * tk), up = m.smirk ?? 0; put('x_mouthL', 0.042 * wide - 0.012 * tk, 0.04 * wide + 0.014 * up, -0.008 * wide); put('x_mouthR', -0.042 * wide + 0.012 * tk, 0.04 * wide - 0.004 * up, -0.008 * wide);
   const grin = 0.015 * soft((sm - 0.4) / 0.6); put('x_jaw', 0, -grin - 0.045 * tk, -0.006 * tk); put('x_teeth', 0, -Math.min(0.026, grin + 0.03 * tk), 0); // höchstens ein schmaler Streifen Zähne
   put('x_browL', 0, 0.016 * br + 0.022 * (m.arch ?? 0) + 0.004 * sm, 0); put('x_browR', 0, 0.016 * br + 0.004 * sm, 0);
-  if (m.tilt) for (const [n, g] of [['x_browL', -1], ['x_browR', 1]] as const) S.q[rig.id(n)]!.multiply(TILT.set(0, 0, Math.sin(0.12 * m.tilt * g), Math.cos(0.12 * m.tilt)));
+  if (m.tilt && rig.has('x_browL')) for (const [n, g] of [['x_browL', -1], ['x_browR', 1]] as const) S.q[rig.id(n)]!.multiply(TILT.set(0, 0, Math.sin(0.12 * m.tilt * g), Math.cos(0.12 * m.tilt)));
 }
 /** Unregelmäßiger Lidschlag aus der Zeit, ohne Zustand: alle 2,4 bis 5,5 s, manchmal doppelt */
 export function blinkAt(t: number, seed = 0): number {

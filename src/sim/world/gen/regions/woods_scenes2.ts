@@ -86,12 +86,12 @@ const PAVE: Record<Track, number> = { cart: G.path, hollow: G.path, procession: 
 /** Radius, den der Weg in einem Raum umgeht statt durchquert */
 const hubOf = (r: GenRoom) => (r.slot === 'boss' ? 5.6 : r.core ? r.core + 2.2 : r.slot === 'camp' ? 3 : 0);
 /** Pflaster führt sichtbar von Ausgang zu Ausgang: quer durch die Lichtung oder um ihr Wahrzeichen herum. Moos frisst Lücken hinein. */
-export function paving(c: MapCanvas, p: Plan, tracks: Map<GenLink, Track>) {
+export function paving(c: MapCanvas, p: Plan, tracks: Map<GenLink, Track>, /** Auftragsorte: Der Weg ist immer heller als der Rand */ light = false) {
   const before = c.ground.slice(), free = (g: number) => g === G.grass || g === G.moss || g === G.dirt || g === G.path || g === G.field || g === G.ash;
   for (const l of [...p.links].reverse()) {
     if (l.kind === 'secret') { c.paintPath(l.trail, 0.4, G.moss, 1); continue; } // der Geheimpfad verrät sich nicht
     const t = tracks.get(l)!, main = l.kind === 'main', a = hubOf(l.a), b = hubOf(l.b), run = l.pts.filter((q) => dist(q.x, q.z, l.a.x, l.a.z) >= a && dist(q.x, q.z, l.b.x, l.b.z) >= b);
-    c.paintPath(run, main ? 1.6 : 1, t === 'hollow' && !main ? G.dirt : PAVE[t], 0.9);
+    c.paintPath(run, main ? 1.6 : 1, t === 'hollow' && !main ? G.dirt : light && (t === 'moss' || t === 'earth') ? G.path : PAVE[t], 0.9);
   }
   for (const r of p.rooms) {
     const h = hubOf(r), main = p.links.filter((l) => l.kind !== 'secret' && (l.a === r || l.b === r)); if (!h || r.slot === 'boss' || main.length < 2) continue;

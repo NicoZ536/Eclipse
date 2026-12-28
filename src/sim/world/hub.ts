@@ -22,6 +22,7 @@ import { hasNews, openTalk, tellHome } from './talk';
 import { placeCats, updateCats } from './cats';
 import { shyShots } from './peace';
 import { tendPaths } from './pathAltar';
+import { GUEST_SPOTS, SHEPHERD_SPOT, TARIK_SPOT } from './gen/hub_sites';
 import { placeKeepsake, updateKeepsake } from './keepsake';
 
 /** Plätze der Puppen, Versatz zur Mitte des Sandplatzes; mit höherem Ausbau kommen weitere hinzu. */
@@ -93,17 +94,13 @@ function pointTheWay(w: World) {
   if (!to) run.goal = null; else if (run.goal?.x !== to.x || run.goal.z !== to.z) run.goal = { x: to.x, z: to.z };
 }
 
-/** Plätze der Geretteten, Versatz zum Feuer: in Sichtweite, aber nie auf den Wegen. Reihenfolge wie DOOR_IDS. */
-const GUEST_SPOTS = [[5.6, -4], [-8.6, 0.4], [-15, -1.8], [4, 8.4], [-3.4, 8.4], [5.2, 20.2], [7, -16], [9.6, 4]] as const;
-/** Tarik, der Lampenmacher, nach dem Sieg über Nesrin */ const TARIK_SPOT = [8.8, 8.4] as const;
-/** Schäferin aus dem Land im Morgen */ const SHEPHERD_SPOT = [-13.4, 13.6] as const;
 /** Wen einer der Spieler befreit hat, der wohnt jetzt hier. */
 function seatGuests(w: World) {
   DOOR_IDS.forEach((d, k) => { seat(w, `guest_${d}`, [`door_${d}`], GUEST_SPOTS[k]!); settle(w, d, GUEST_SPOTS[k]!); }); if (LIGHT_READY) seat(w, 'tarik', [BOSS_FLAG.keeper], TARIK_SPOT); if (MORNING_READY) seat(w, 'guest_shepherd', [BOSS_FLAG.heart, BOSS_FLAG.steward], SHEPHERD_SPOT);
 }
 /** Was sich jeder Gerettete neben seinem Platz eingerichtet hat: [Requisit, Versatz zum Platz, Drehung, Größe] */
 const CORNER: Record<DoorId, readonly [PropKind, number, number, number, number]> = {
-  mill: ['flour_sacks', 2.12, -1.12, 0.4, 0.9], lodge: ['pelt_rack', -2.04, -1.27, 0.5, 0.9], archive: ['book_pile', -2.02, -1.3, 0.3, 1], belfry: ['straw_mat', 2.23, 0.89, 0.2, 0.9],
+  mill: ['flour_sacks', 2.12, -1.12, 0.4, 0.9], lodge: ['pelt_rack', -2.04, -1.27, 0.5, 0.9], archive: ['book_pile', -2.02, -1.3, 0.3, 1], belfry: ['straw_mat', 2.23, 0.89, 0.2, 0.5],
   bath: ['bath_tub', -2.22, 0.91, 0.8, 0.9], boathouse: ['boat', 2.3, 0.69, 0.9, 0.9], chainforge: ['anvil', -2.21, 0.95, 0.6, 0.9], kiln: ['firewood', 2.25, -0.84, 0.4, 0.9],
 };
 /** Stellt die Ecke eines Geretteten auf, sobald er da ist. Nur Zierde: nichts zum Benutzen, kein Körper. */

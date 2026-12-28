@@ -7,7 +7,7 @@ import { exact } from '../../../core/exact';
 import type { LevelMap, MapRoom, MapSpec } from '../../../contracts/sim';
 import { Rng } from '../../../core/rng';
 import { BACK, GROUND as G, MapCanvas, SOLID, sdCircle, sdEllipse, type Pt } from './canvas';
-import { dress, nature } from './prolog_dress';
+import { PLACED, dress, nature } from './prolog_dress';
 import { BARS, LINKS, PLACES, RIVER, ROAD, SHORE, SIDE, SIZE, START, at, placeId, type Bar } from './prolog_sites';
 import { endKey, type Site } from './sites';
 import { Stage } from './stage';
@@ -23,7 +23,7 @@ export function generateProlog(spec: MapSpec): LevelMap {
   const c = new MapCanvas(SIZE, SIZE, new Rng(SEED), SOLID.forest, G.grass), rooms = PLACES.map((p, id): MapRoom => ({ id, type: p.type, ...at(p.u, p.v), r: p.r, name: p.name, links: LINKS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])), depth: id / PLACES.length, tags: [p.id] }));
   c.stages = rooms;
   land(c); things(c); dress(c); nature(c); settle(c); sink(c);
-  const spawn = at(START.u, START.v); seal(c, spawn); bars(c); makeRoom(c, c); makeWay(c, unstick(c, spawn)); c.tone('#ffb35c', '#44e6cf');
+  const spawn = at(START.u, START.v); seal(c, spawn); bars(c); makeRoom(c, c, { keep: (p) => PLACED.test(p.kind) }); makeWay(c, unstick(c, spawn)); c.tone('#ffb35c', '#44e6cf');
   return { regionId: 'woods', scene: 'prolog', seed: spec.seed, w: SIZE, h: SIZE, solid: c.solid, fill: c.fill, ground: c.ground, rooms, props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates, spawn: { ...spawn, facing: BACK }, arena: null };
 }
 
@@ -42,7 +42,7 @@ export function generateRoad(spec: MapSpec, site: Site): LevelMap {
   marks.forEach((r, n) => { const p = beside(c, r); placeMark(quest, new Stage(c, c.rng, p.x, p.z, exact.atan2(r.x - p.x, r.z - p.z), r.id), n); });
   dress(c); nature(c); openView(c); settle(c); sink(c);
   const s = rooms[start]!, next = rooms[s.links[0]!]!; seal(c, s); c.tone('#ffb35c', '#44e6cf');
-  for (const id of locks) { rooms[id]!.tags.push('lock'); for (const b of ROOM_BARS[PLACES[id]!.id] ?? []) c.gates.push({ ...bar(c, { ...BARS.find((o) => o.id === b)!, closed: false, look: 'thorns' }), roomId: id }); } makeRoom(c, c); makeWay(c, unstick(c, s));
+  for (const id of locks) { rooms[id]!.tags.push('lock'); for (const b of ROOM_BARS[PLACES[id]!.id] ?? []) c.gates.push({ ...bar(c, { ...BARS.find((o) => o.id === b)!, closed: false, look: 'thorns' }), roomId: id }); } makeRoom(c, c, { keep: (p) => PLACED.test(p.kind) }); makeWay(c, unstick(c, s));
   return { regionId: 'woods', seed: spec.seed, w: SIZE, h: SIZE, solid: c.solid, fill: c.fill, ground: c.ground, rooms, props: c.props, lights: c.lights, interactables: c.interactables, gates: c.gates, spawn: { x: s.x, z: s.z, facing: exact.atan2(next.x - s.x, next.z - s.z) }, arena: null };
 }
 /** Sperren, die einen Ort an beiden Enden schließen */
@@ -67,7 +67,20 @@ function land(c: MapCanvas) {
   // Laufwege und freie Kampfflächen
   for (const part of ROAD) c.keepPath(line(part.pts), Math.min(1.9, part.half - 0.4)); for (const part of SIDE) c.keepPath(line(part), 1.3);
   c.keep(sdCircle(shore.x, shore.z, SHORE.r * 0.6), shore, SHORE.r); for (const p of PLACES) c.keep(sdCircle(at(p.u, p.v).x, at(p.u, p.v).z, p.r * (p.open ?? 0.5)), at(p.u, p.v), p.r + 2);
+  for (const [u, v, ru, rv, fill] of BITES) { const p = at(u, v), sd = sdEllipse(p.x, p.z, rv, ru, Math.PI / 4), reach = Math.max(ru, rv) + 4; c.block(sd, p, reach, fill, 1); c.tint(sd, p, reach, fill, 1); if (fill === SOLID.water) c.paint(sdEllipse(p.x, p.z, rv + 1.5, ru + 1.5, Math.PI / 4), p, reach + 2, G.shallow, 0.8); if (fill === SOLID.void) c.paint(sdEllipse(p.x, p.z, rv + 1, ru + 1, Math.PI / 4), p, reach + 2, G.dirt, 0.9); }
 }
+/** Was in die Orte einschneidet: [u, v, halbe Tiefe, halbe Breite, Füllung]. Straße und Kampfflächen bleiben frei. */
+const BITES: readonly (readonly [number, number, number, number, number])[] = [
+  [-1.6, -8.4, 3.4, 3, SOLID.water], // Tümpel vor dem Tor
+  [36.4, -6.4, 6, 2.8, SOLID.water], // der Graben, in den das Gepäck gerutscht ist
+  [55.4, -11.6, 3.6, 2.6, SOLID.void], [49.6, 3.4, 3, 2.6, SOLID.cliff], // Hohlgasse: links bricht der Weg ab, rechts drängt der Fels
+  [75.4, -9.6, 5, 3.8, SOLID.water], [73.6, 10.6, 4.4, 3.6, SOLID.water], // die Senke steht unter Wasser, nur ein Damm führt hindurch
+  [144.6, -8.6, 2.6, 2.8, SOLID.void], // eingestürzter Keller im Hof
+  [165.4, 2.2, 3.2, 2.6, SOLID.water], // Spiegelteich am Schrein
+  [186.6, 9.4, 3, 3, SOLID.water], [181.8, -8.6, 3, 3, SOLID.cliff], // Loch, wo der Riese stand
+  [200.8, -6.8, 3.2, 3.8, SOLID.water], // Weiher an der Wegscheide, um den der Trampelpfad herumführt
+  [229, -10.4, 4, 3.6, SOLID.void], [231, 12, 4, 3, SOLID.cliff], // vor der Sperre ist die Straße weggebrochen
+];
 
 // ---------------------------------------------------------------- Objekte
 function things(c: MapCanvas, quest = false) {

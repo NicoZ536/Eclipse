@@ -1,4 +1,5 @@
 {
+  "modular": {"shoulder": {"pull": 0.25}},
   "kind": "figure",
   "id": "sol_hook",
   "facing": "+x",

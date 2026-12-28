@@ -2,6 +2,38 @@
 
 Zweig `claude/objekte-ruinen`, Obergrenze 1240 Credits, je Satz 40.
 
+## Stand nach dem Direktvergleich (28.12.2026)
+
+Von den 56 eingebauten Stücken bleiben **fünf** als Modell, 51 gehen zurück auf den Bauplan. Grundlage: jedes Stück an derselben Stelle im Spiel, Bauplan | sparsame Fassung (höchstens 1,1- bis 1,45-fache Dreiecke) | bisherige Fassung, iPhone quer in hoher Qualität; Grenzfälle zusätzlich in 1600 × 900.
+
+| Bleibt | Bauplan | bisher | jetzt | Warum |
+|---|---|---|---|---|
+| urn/2 | 336 | 1600 | 436 | offene Mündung von oben erkennbar |
+| urn/3 | 312 | 1599 | 401 | Scherben und Ton klar lesbar statt grauer Splitter |
+| bones/2 | 580 | 2400 | 754 | Stierschädel mit dunklen Hörnern |
+| statue/2 | 1814 | 3596 | 2348 | Speer und Schild bilden eine klare Silhouette |
+| altar/0 | 1332 | 3039 | 1737 | Tuch in Gebietsfarbe, Schale als Blickfang |
+
+- **Bauplan klar besser:** crate/1+2, barrel/2+3, bridge_rail/1, rubble/0+1+3, pillar_broken/1–3, coffin/0, statue/1, statue_broken/0–2, stairs/0+1, table/0–2, feast/0, cart/0, woodpile/0, cask/0, bones/0, bones/1, statue_giant/0+1.
+- **Gleichwertig, Modell teurer:** crate/0+3, bridge_rail/0, rubble/2, gravestone/1–4, pillar/1+2, coffin/1, well/1, arch/0+1, bookshelf/0+1, altar/1, urn/1, skull_pile/0, candles/0–2.
+- Sparsame und bisherige Fassung sind in der Spielansicht nicht zu unterscheiden.
+- `well` heißt jetzt `well/0`: Der Eintrag galt sonst auch für well/1, das wieder den eingefallenen Bauplan zeigt.
+- Mein früheres Urteil stützte sich vor allem auf die vergrößerte Vorschau und auf die mittlere Dreieckszahl, die das Spiel bei Requisiten nicht benutzt.
+
+Bilder: `objekte-ruinen-vergleich-1.jpg`, `objekte-ruinen-vergleich-2.jpg` (iPhone), `objekte-ruinen-vergleich-pc.jpg`, `objekte-ruinen-bleiben.jpg` (Endstand). Für crate, barrel und bridge_rail gilt das PC-Bild; urn, bones, skull_pile und candles stehen dort nur in Auswahl.
+
+**Zeichenlast** (`rand.mjs`, vier Stellen, vorher = alle 56 Modelle in bisheriger Fassung):
+
+| Karte | Dreiecke vorher | nachher | | Aufrufe vorher | nachher |
+|---|---|---|---|---|---|
+| Zuflucht | 899.191 | 721.158 | −20 % | 226 | 228 |
+| Wald | 722.467 | 685.207 | −5 % | 181 | 182 |
+| Valtheris | 672.998 | 579.513 | −14 % | 131 | 130 |
+
+Tests: Typprüfung sauber, 285 Tests grün (tests/modelle, laden, render.leaks). Beim Messen lief ein Start von Valtheris in die Zeitgrenze, während zwei Läufe gleichzeitig rechneten; drei weitere Starts derselben Fassung luden normal.
+
+Die folgenden Abschnitte beschreiben den Weg bis zum Einbau; „eingebaut“ meint dort den damaligen Stand.
+
 ## Credits
 
 | Satz | Inhalt | Credits | Stand |
@@ -42,7 +74,7 @@ Keine offen. 240 Credits bleiben als Rest unverbraucht.
 
 - Der Generator stellt die Stücke gern in zwei Reihen hintereinander oder übereinander. Dafür gibt es im Umwandler `crop` (Kasten der GLB in Anteilen).
 - In einer Reihe wird alles so hoch wie möglich: Breites und Niedriges wird dabei zum Turm. Solche Stücke „in two rows of two“ oder „one below the other“ bestellen und „tower, vertical shape“ ausschließen.
-- Kantiges aus Brettern und Quadern wird mit wenigen Farben klar: `colors` 4–5, `specks` 60–300, `crease` 40, nah 2400–3400 Dreiecke. Die Spielansicht bleibt bei der Zahl des Bauplans.
+- Kantiges aus Brettern und Quadern wird mit wenigen Farben klar: `colors` 4–5, `specks` 60–300, `crease` 40, nah 2400–3400 Dreiecke. (Überholt: Das Spiel nutzt bei Requisiten die nahe Stufe.)
 - Fassreifen kommen farblich zu nah am Holz: als Kasten mit `metal` festlegen.
 - Kerzenwachs: `paint` in warmem Creme mit `surf: plain`, sonst wirkt es wie Stein.
 - Wie breit Stücke werden, hängt von der Zahl der Reihen ab: zwei Reihen etwa 2:1, drei etwa 3,5:1, vier etwa 6:1.

@@ -22,21 +22,21 @@ function area2(Q: Float32Array | Float64Array, a: number, b: number, c: number):
 /** Vorlage und entstehendes Netz */
 class Thinner {
   readonly src: Uint16Array; readonly P: Float32Array; readonly N: Float32Array; readonly C: Float32Array; readonly H: Float32Array; readonly M: Uint8Array; readonly B: Uint8Array; readonly nv: number;
-  /** je neuem Punkt seine Vorlage und Lage; je Punkt der Vorlage sein neuer Punkt */ readonly from: Int32Array; readonly pos: Float32Array; readonly idOf: Int32Array; readonly index: Int32Array; n = 0; ni = 0; /** Zelle je neuem Punkt */ readonly cell: Int32Array;
+  /** je neuem Punkt seine Vorlage und Lage; je Punkt der Vorlage sein neuer Punkt */ readonly from: Int32Array; readonly pos: Float32Array; readonly idOf: Int32Array; readonly index: Int32Array; n = 0; ni = 0; /** Zelle je neuem Punkt */ readonly cell: Int32Array; /** Gewichte der Vorlage; Vorlage für die Knochenbindung je neuem Punkt */ readonly W: Float32Array; readonly tie: Int32Array;
   constructor(readonly g: THREE.BufferGeometry) {
     const arr = <T>(n: string) => g.getAttribute(n).array as unknown as T; this.src = g.index!.array as Uint16Array; this.P = arr('position'); this.N = arr('normal'); this.C = arr('color'); this.H = arr('hatchDir'); this.M = arr('aMat'); this.B = arr('skinIndex');
-    const nv = (this.nv = this.P.length / 3); this.from = new Int32Array(nv); this.pos = new Float32Array(nv * 3); this.idOf = new Int32Array(nv).fill(-1); this.index = new Int32Array(this.src.length); this.cell = new Int32Array(nv);
+    const nv = (this.nv = this.P.length / 3); this.from = new Int32Array(nv); this.pos = new Float32Array(nv * 3); this.idOf = new Int32Array(nv).fill(-1); this.index = new Int32Array(this.src.length); this.cell = new Int32Array(nv); this.W = arr('skinWeight'); this.tie = new Int32Array(nv);
   }
   result(body: number): THREE.BufferGeometry {
-    const { n, from } = this, out = new THREE.BufferGeometry(), ix = this.index.subarray(0, this.ni); out.setAttribute('position', new THREE.BufferAttribute(this.pos.slice(0, n * 3), 3));
-    for (const name of COPY) out.setAttribute(name, pick(this.g.getAttribute(name) as THREE.BufferAttribute, from, n)); out.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(ix) : new Uint16Array(ix), 1)); out.userData.body = body; return out;
+    const { n, from, tie } = this, out = new THREE.BufferGeometry(), ix = this.index.subarray(0, this.ni); out.setAttribute('position', new THREE.BufferAttribute(this.pos.slice(0, n * 3), 3));
+    for (const name of COPY) out.setAttribute(name, pick(this.g.getAttribute(name) as THREE.BufferAttribute, name.startsWith('skin') ? tie : from, n)); out.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(ix) : new Uint16Array(ix), 1)); out.userData.body = body; return out;
   }
 }
 /** Ein Abschnitt a..b des Index (Körper oder Hülle) mit eigener Rasterweite */
 class Section {
   /** je Dreiecksecke und je Punkt der Ort; je Ort ein Punkt und ob er leuchtet */ private corner: Int32Array; private spotOf: Int32Array; private first: Int32Array; private glow: Uint8Array; private ns = 0;
   /** Einzelteile: Orte und Dreiecke von Teil p stehen in list[start[p]..start[p + 1]) */ pieces = 0; spotStart!: Int32Array; private spotList!: Int32Array; private triStart!: Int32Array; private triList!: Int32Array;
-  /** Zelle je Ort (-1 = entfallen), Mittelpunkt und Zahl der Orte je Zelle */ private cellOf!: Int32Array; private mid!: Float64Array; private hits!: Int32Array; private cells = 0; /** Auftrag je Zelle */ private lift!: Float32Array; private table: KeyTable;
+  /** Zelle je Ort (-1 = entfallen), Mittelpunkt und Zahl der Orte je Zelle */ private cellOf!: Int32Array; private mid!: Float64Array; private hits!: Int32Array; private cells = 0; /** Auftrag je Zelle */ private lift!: Float32Array; private table: KeyTable; /** je Zelle der Punkt der Vorlage, dessen Knochenbindung sie trägt */ private tie!: Int32Array;
   constructor(private t: Thinner, private a: number, readonly nc: number, private cell: number, private keep: number, private drop: number, private fine: Set<number> | undefined, private swell: number, private bare = 0, private least = 0) { const m = Math.min(t.nv, nc); this.table = borrowTable(m); this.corner = new Int32Array(nc); this.spotOf = new Int32Array(t.nv).fill(-1); this.first = new Int32Array(m); this.glow = new Uint8Array(m); }
   /** 1. Punkte am selben Ort und Hauptknochen verschweißen (getrennt bewegte Teile können in der Ruhelage aufeinanderliegen) */
   weld(from: number, to: number) {
@@ -88,6 +88,11 @@ class Section {
     const { triList, corner, cellOf, mid, whole, keep } = this, left = this.left.fill(0); let sum = 0; for (let j = t0; j < t1; j++) { const i = triList[j]!, A = area2(mid, cellOf[corner[i]!]! * 3, cellOf[corner[i + 1]!]! * 3, cellOf[corner[i + 2]!]! * 3); sum += A; left[this.binOf(j, axis)]! += A; }
     if (sum < full * keep) return false; for (let b = 1; b < SPANS - 1; b++) if (left[b]! < whole[b]! * (1 - SPAN_LOSS)) return false; return true;
   }
+  /** Jede Zelle trägt eine Knochenbindung: die ihres Ortes mit dem weichsten Übergang (kleinster Anteil des Hauptknochens). Behielte jeder Punkt seine eigene, klafften Farb- und Kantennähte in Bewegung. */
+  private bind() {
+    const { t: { W }, first, cellOf, ns } = this, tie = (this.tie = new Int32Array(this.cells).fill(-1));
+    for (let s = 0; s < ns; s++) { const q = cellOf[s]!, v = first[s]!; if (q >= 0 && (tie[q]! < 0 || W[v * 4]! < W[tie[q]! * 4]!)) tie[q] = v; }
+  }
   private seen!: KeyTable; private base = 0;
   /** 4. Punkte zusammenlegen, wenn auch Knochen, Richtung, Farbe und Schraffurlage zueinander passen (sonst verschmieren Kanten und Nähte) */
   merge(from: number, to: number) {
@@ -105,7 +110,7 @@ class Section {
       const h = Math.imul(r(H[a]! * w), 73856093) ^ Math.imul(r(H[a + 1]! * w), 19349663) ^ Math.imul(r(H[a + 2]! * 1.5), 83492791) ^ Math.imul(B[b]! + 1, 1640531527);
       k = ((q * 3 + r(N[a]! * 1.3) + 1) * 3 + r(N[a + 1]! * 1.3) + 1) * 3 + r(N[a + 2]! * 1.3) + 1; k = ((k * 16 + c16(C[a]!)) * 16 + c16(C[a + 1]!)) * 16 + c16(C[a + 2]!); k = (k * 4 + r(M[b]! * 0.01)) * 524288 + ((h >>> 13) & 524287);
     }
-    const id = this.base + this.table.id(k); if (id === t.n) { t.from[id] = v; pos[id * 3] = mid[q * 3]!; pos[id * 3 + 1] = mid[q * 3 + 1]!; pos[id * 3 + 2] = mid[q * 3 + 2]!; t.cell[id] = q; t.n++; } return (t.idOf[v] = id);
+    const id = this.base + this.table.id(k); if (id === t.n) { t.from[id] = v; pos[id * 3] = mid[q * 3]!; pos[id * 3 + 1] = mid[q * 3 + 1]!; pos[id * 3 + 2] = mid[q * 3 + 2]!; t.cell[id] = q; t.tie[id] = this.tie[q]!; t.n++; } return (t.idOf[v] = id);
   }
   /** 5. Auftrag: jede Zelle rückt längs der Summe ihrer Flächennormalen, alle Punkte der Zelle gemeinsam, darum ohne Risse */
   grow(i0: number) {
@@ -119,6 +124,7 @@ class Section {
   *steps(): Steps {
     const i0 = this.t.ni;
     yield; for (let i = 0; i < this.nc; i += 1500) { this.weld(i, Math.min(this.nc, i + 1500)); yield; } this.ground(); this.split(); yield; let work = 0; for (let p = 0; p < this.pieces; p++) { this.gather(p); if ((work += this.spotStart[p + 1]! - this.spotStart[p]!) > 200) { work = 0; yield; } }
+    this.bind(); yield;
     for (let i = 0; i < this.nc; i += 900) { this.merge(i, Math.min(this.nc, i + 900)); yield; }
     if (this.swell) { this.grow(i0); yield; } returnTable(this.table); returnTable(this.seen);
   }

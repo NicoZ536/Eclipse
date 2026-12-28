@@ -27,7 +27,7 @@ Gefunden wurden sechs Arten:
 
 - Gemessen wird in der **Standhaltung des Spiels**, nicht in der Ruhelage der Datei. Dazu zehn Haltungen in Bewegung: Lauf, Angriff, schwerer Schlag, Zauber, Taumeln, Tod.
 - Liegt höchstens 1 cm (Fernstufe: 2,5 cm, ein Bildpunkt) hinter der offenen Stelle eine Vorderseite, zählt sie nicht: Dort ist kein Loch zu sehen. Am Bild geprüft.
-- Vorher und nachher sind mit demselben Gerät gemessen.
+- Vorher und nachher sind mit demselben Gerät gemessen: Fassung 75 gegen Fassung 76 mit geschlossenen Rückseiten. Der Mehraufwand an Dreiecken stammt aus dem Vergleich ohne die übrigen Änderungen der Fassung 76.
 
 ## Ergebnis
 
@@ -38,12 +38,12 @@ Gefunden wurden sechs Arten:
 | Figuren mit offener Stelle ab 300 cm², Stand | 42 | 0 |
 | ab 200 cm² | 68 | 0 |
 | ab 100 cm² | 107 | 0 |
-| ab 60 cm² | 132 | 5 (alle Fernstufe, höchstens 66) |
+| ab 60 cm² | 132 | 6 (alle Fernstufe, höchstens 66) |
 | größte Stelle, Stand | 887 cm² | 66 cm² |
-| Mittel je Figur, Stand | 151 cm² | 18 cm² |
+| Mittel je Figur, Stand | 151 cm² | 17 cm² |
 | ab 300 cm², in Bewegung | 62 | 0 |
 | größte Stelle, in Bewegung | 1809 cm² | 139 cm² |
-| Mittel je Figur, in Bewegung | 225 cm² | 36 cm² |
+| Mittel je Figur, in Bewegung | 225 cm² | 35 cm² |
 
 Die größten Funde im Stand (cm²):
 
@@ -56,7 +56,7 @@ Die größten Funde im Stand (cm²):
 | `fallen_guardian` | fern | 582 | 19 |
 | Arkanistin, Stufe 5 | fern | 569 | 56 |
 | Prielaal `creek_eel` | Spielbild | 538 | 30 |
-| `sol_shield` | fern | 508 | 58 |
+| `sol_shield` | fern | 508 | 62 |
 | `cloth_weaver` | fern | 471 | 28 |
 | Seelenrufer mit Fluchbuch, Stufe 0 | fern | 399 | 59 |
 | Wächter mit Großschwert, Stufe 5 | fern | 371 | 15 |
@@ -67,7 +67,7 @@ Die größten Funde im Stand (cm²):
 
 ## Was der Schritt für Modelldateien tut
 
-`node tools/modelle/rueckseiten.mjs [name …]` legt vorhandene Innenseiten ab, misst das bloße Netz und gibt nur den wirklich von außen sichtbaren Dreiecken eine Innenseite: dieselben Orte und Hautgewichte, umgekehrter Drehsinn und umgekehrte Normalen, Farbe des Nachbarn, dunkler beleuchtet. Diese Dreiecke stehen in der Datei getrennt (`lining`), bekommen keine Tuschehülle und zählen nicht als Außenhaut. Der Schritt ist beliebig oft wiederholbar und kommt **zuletzt**, nach Umwandeln, Händen, Entspannen, Bedecken und Nachbessern.
+`node tools/modelle/rueckseiten.mjs [name …]` legt vorhandene Innenseiten ab, misst das bloße Netz und gibt nur den wirklich von außen sichtbaren Dreiecken eine Innenseite: dieselben Orte und Hautgewichte, umgekehrter Drehsinn und umgekehrte Normalen, Farbe des Nachbarn, dunkler beleuchtet. Diese Dreiecke stehen in der Datei getrennt (`lining`), bekommen keine Tuschehülle und zählen nicht als Außenhaut. Der Schritt ist beliebig oft wiederholbar und kommt **zuletzt**, nach Umwandeln, Händen, Entspannen, Bedecken, Nachbessern und Zerlegen.
 
 - `creek_eel` besteht aus losen Blättern. Damit er unter seinem Deckel bleibt, wurde sein Netz zugleich etwas gröber (`SLIM`).
 - Beim Maultier zählen Stellen erst ab 40 Bildpunkten (`LATER`): Sie liegen unter den Hufen, und Innenseiten dort rissen die Beinprüfung.

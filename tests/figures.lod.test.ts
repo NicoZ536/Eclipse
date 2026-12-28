@@ -28,6 +28,15 @@ describe('Vereinfachte Figurennetze', () => {
       const bones = (g: BufferGeometry) => { const b = g.getAttribute('skinIndex'), s = new Set<number>(); for (let i = 0; i < b.count; i++) s.add(b.getX(i)); return s.size; }; expect(bones(m.geometry), id).toBe(bones(m.solid!));
     }
   });
+  it('Punkte am selben Ort hängen an denselben Knochen, sonst reißt der Stoff in Bewegung auf', () => {
+    for (const id of ['house_steward', 'cap_watcher', 'cap_quarter', 'fleet_captain', 'guardian']) {
+      const m = figureModel(id, null, 0.78); for (const [name, g] of [['nah', m.geometry], ['fern', m.far!]] as const) {
+        const p = g.getAttribute('position'), b = g.getAttribute('skinIndex'), w = g.getAttribute('skinWeight'), x = g.index!, tied = new Map<string, string>(); let torn = 0;
+        for (let i = 0; i < body(g); i++) { const v = x.getX(i), at = [p.getX(v), p.getY(v), p.getZ(v), b.getX(v)].join(), bind = [0, 1, 2, 3].map((k) => `${b.getComponent(v, k)}:${w.getComponent(v, k)}`).join(), was = tied.get(at); if (was === undefined) tied.set(at, bind); else if (was !== bind) torn++; }
+        expect(torn, `${id} ${name}: verschieden gebundene Nahtpunkte`).toBe(0);
+      }
+    }
+  });
   it('hohe Stufe und Menüvorschau behalten das volle Netz', () => { const m = figureModel('lost', null, 1); expect(m.far).toBeUndefined(); expect(m.solid).toBeUndefined(); });
 });
 

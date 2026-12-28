@@ -5,7 +5,7 @@
   "piece": [6,6],
   "crease": 40,
   "specks": 10,
-  "triangles": [1600,440,240],
+  "triangles": [403,324,202],
   "colors": 8,
   "areas": [
     {"color":"#864427","within":0.09,"paint":"#9c7359","tones":2},

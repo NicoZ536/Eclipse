@@ -1,5 +1,5 @@
 /**
- * Gibt offenen Schalen eine Innenseite (innenseiten.ts), in Spiel- und Nahdatei und in allen Netzstufen. Letzter Schritt nach umwandeln, haende, entspannen, bedecken und nachbessern:
+ * Gibt offenen Schalen eine Innenseite (innenseiten.ts), in Spiel- und Nahdatei und in allen Netzstufen. Letzter Schritt nach umwandeln, haende, entspannen, bedecken, nachbessern und zerlegen:
  *   node tools/modelle/rueckseiten.mjs [name …] [--messen]     ohne Namen: alle Figuren (rund 90 s auf vier Kernen); --messen: nur rechnen, nichts schreiben
  *   node tools/modelle/rueckseiten.mjs --beute <kennung …>      Gegenstände; welche es brauchen, sagt durchblick.mjs --beute
  */

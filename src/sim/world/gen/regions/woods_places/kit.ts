@@ -5,9 +5,9 @@
 import { exact } from '../../../../../core/exact';
 import type { PropKind } from '../../../../../contracts/ids';
 import { dist, hypot, wrapAngle } from '../../../../../core/math';
-import { BACK, COLLIDE, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../../canvas';
+import { BACK, COLLIDE, GROUND, ICED, SOLID, THAWED, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../../plan';
-import type { RoomCtx, Stage } from '../../stage';
+import { Stage, type RoomCtx } from '../../stage';
 import { landmark, lining, place, wall } from '../shared';
 import type { RoomModule } from '../types';
 import type { Track } from '../woods_scenes';
@@ -27,7 +27,7 @@ export interface Place {
   /** ferne Orte zwischen den Stämmen wie in freien Expeditionen */ wild?: boolean;
   courses?: Course[]; /** Verlauf eines Wegs über feste Punkte: 'A-B' */ via?: Record<string, Spot[]>;
   /** Belag aller Wege; je Verbindung überschreibbar */ track: Track; tracks?: Record<string, Track>;
-  /** Breite der Hauptwege in m */ wide?: number; /** Ausweitungen neben den Wegen */ glades?: boolean;
+  /** Breite der Hauptwege in m */ wide?: number; /** Ausweitungen neben den Wegen mit je einer kleinen Begebenheit; üblich überall, wo Wald den Weg säumt */ glades?: boolean;
   forms?: Record<string, Form>; rooms: Record<string, RoomModule>;
   /** Wegrand statt der üblichen Begleiter */ side?(s: Stage, l: GenLink, i: number, side: number, half: number): void;
   /** Bewuchs am Rand: Arten und Dichte, sonst wie überall im Wald */ rim?: { kinds: PropKind[]; chance: number; step?: number; scale?: [number, number] };
@@ -103,23 +103,87 @@ const SPAN: Record<Span, Lay> = {
 
 // ------------------------------------------------------------ Szenen als Listen
 
+/** Festes, das anderswo nur außer Reichweite steht und darum keinen Körper hat: Hier läuft man daran vorbei */
+const FIRM: Partial<Record<PropKind, number>> = { woodpile: 0.75, sacks: 0.5, boat: 0.6 };
+const firm = (kind: PropKind, scale: number): { collide?: number } => { const r = FIRM[kind] ?? (kind === 'mushroom_glow' && scale >= 2 ? 0.28 : 0); return r ? { collide: r * scale } : {}; };
 /** [Art, rechts, vorn, Drehung, Größe, Spielart]; ein „!“ vor der Art höhlt für Großes eine Nische in die Wand, „~“ steht im Gelände dahinter */
 export type Item = [kind: PropKind | `!${PropKind}` | `~${PropKind}`, x: number, z: number, rot?: number, scale?: number, variant?: number];
 export type Scene = ((s: Stage) => void) & { /** ihr Wahrzeichen */ main?: Item };
-export const scene = (floor: [ground: number, r: number] | null, items: Item[]): Scene => Object.assign((s: Stage) => {
+export const scene = (floor: [ground: number, r: number] | null, items: Item[], /** Schnee und Eis bleiben liegen */ winter = false): Scene => Object.assign((s: Stage) => {
   if (floor) s.paint(floor[1], floor[0], 1.2);
-  for (const [k, x, z, rot = 0, scale = 1, variant] of items) {
-    if (k[0] === '!') { const kind = k.slice(1) as PropKind; landmark(s, kind, z, COLLIDE[kind] ?? 1, { lx: x, rot, scale, ground: floor?.[0] ?? GROUND.grass }); }
-    else s.put((k[0] === '~' ? k.slice(1) : k) as PropKind, x, z, rot, { scale, ...(k[0] === '~' ? { inSolid: true } : {}), ...(variant === undefined ? {} : { variant }) });
+  for (const [k, x, z, rot = 0, scale = 1, look] of items) {
+    const kind = (/^[!~]/.test(k) ? k.slice(1) : k) as PropKind, variant = !winter && ICED.has(kind) && (look ?? 0) < THAWED ? THAWED + (look ?? s.rng.int(0, 3)) : look;
+    if (k[0] === '!') landmark(s, kind, z, COLLIDE[kind] ?? FIRM[kind] ?? 1, { lx: x, rot, scale, ground: floor?.[0] ?? GROUND.grass, ...firm(kind, scale), ...(variant === undefined ? {} : { variant }) });
+    else s.put(kind, x, z, rot, { scale, ...(k[0] === '~' ? { inSolid: true } : {}), ...(variant === undefined ? {} : { variant }), ...(kind === 'stairs' ? { collide: 1.3 * scale } : firm(kind, scale)) });
   }
 }, { main: items.find(([k]) => k[0] === '!') });
-/** Szenen an die Wand, dazu eine Reihe am Rand; `null` lässt eine Stelle frei */
-export const lay = (margin: number, scenes: Scene[], line?: [n: number, margin: number, kinds: (PropKind | null)[], scale?: number]) => (x: RoomCtx) => {
-  const main = scenes[0]?.main, kind = main?.[0].slice(1) as PropKind | undefined, n = x.c.props.length; place(x, margin, ...scenes);
-  // Das Wahrzeichen der ersten Szene steht immer: Passt es dort nicht, sucht es sich eine andere Stelle an der Wand, hinten zuerst
-  if (kind && !x.c.props.slice(n).some((p) => p.kind === kind)) for (let i = 0; i < 24; i++) { const a = BACK + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * 0.2; if (x.exits.some((e) => Math.abs(wrapAngle(e - a)) < 0.45)) continue; if (landmark(x.at(a, wall(x, a) - 1.2), kind, -1, COLLIDE[kind] ?? 1, { scale: main![4] ?? 1 })) break; }
-  if (line) lining(x, line[0], line[1], (s, i) => { const k = line[2][i % line[2].length]; if (k) s.put(k, 0, 0, 0, { scale: line[3] ?? 1 }); });
+/** Dasselbe im Winter: Requisiten behalten ihren Schnee */
+export const frosty = (floor: [ground: number, r: number] | null, items: Item[]): Scene => scene(floor, items, true);
+const D = Math.SQRT1_2;
+/** Bildmaße -> Welt: `v` = Meter nach rechts im Bild, `u` = Meter nach oben. Die Kamera dreht sich nie. */
+export const inView = (r: Pt, v: number, u: number): Pt => ({ x: r.x + (v - u) * D, z: r.z - (v + u) * D });
+/** Raum mit eigenem Wahrzeichen: Der allgemeine Blickfang entfällt */
+export const SEEN = 'sight';
+/** Wahrzeichen einer Karte: Vor ihnen steht am Ende kein Baum */
+const sights = new WeakMap<MapCanvas, Pt[]>();
+const seals = new WeakMap<MapCanvas, Uint8Array>();
+/** Zellen, die das Gelände eines Raums bewusst verschließt: Szenen graben dort keine Nische */
+export const sealed = (c: MapCanvas): Uint8Array => { let s = seals.get(c); if (!s) seals.set(c, (s = new Uint8Array(c.w * c.h))); return s; };
+/** Platz für eine Szene nahe der gewünschten Bildstelle: weg von Laufwegen, Wasser und schon Gebautem. Fels und Wald dahinter dürfen weichen, fremde Räume nie. */
+function berth(x: RoomCtx, v0: number, u0: number, r: number, reach = 6, /** Fuß des Wahrzeichens in der Szene: [rechts, vorn, Halbmesser]; er darf nie auf einem Laufweg liegen */ foot?: [number, number, number]): (Pt & { v: number }) | null {
+  const { c, room } = x, id = room.id + 1, shut = sealed(c); let best: (Pt & { v: number }) | null = null, least = r * r * 0.9;
+  for (let du = -Math.min(reach, 4); du <= (foot ? 2 : reach); du++) for (let dv = -reach; dv <= reach; dv++) {
+    const u = u0 + du, v = v0 + dv, q = inView(room, v, u); if (!c.inside(q.x, q.z, r + 3)) continue; let cost = dv * dv * 0.07 + du * du * (du > 0 ? 0.3 : 0.12);
+    for (let a = -r; a <= r && cost < least; a++) for (let b = -r; b <= r; b++) {
+      const d2 = a * a + b * b; if (d2 > r * r) continue; const k = c.idx(q.x + a, q.z + b), f = c.fill[k];
+      if (!c.solid[k]) cost += c.owner[k] !== id ? 2 : c.lane[k] ? (d2 < r * r * 0.3 ? 1.3 : a + b > 0 ? 0.25 : 0.6) : 0; else cost += shut[k] ? 1.4 : f === SOLID.water || f === SOLID.void || f === SOLID.lava ? 1.4 : 0.12;
+    }
+    for (const p of c.props) if (p.collide > 0 && cost < least) { const e = r + p.collide - hypot(p.x - q.x, p.z - q.z); if (e > 0) cost += e * 2.5; }
+    if (foot && cost < least) { const f = inView(q, foot[0], -foot[1]), n = foot[2]; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (a * a + b * b <= n * n + 0.5) { const k = c.idx(f.x + a, f.z + b); if (c.lane[k] || (!c.solid[k] && c.owner[k] !== id)) cost += 4; } }
+    if (cost < least) { least = cost; best = { ...q, v }; }
+  }
+  return best;
+}
+/** Macht unter einer Szene Platz, ohne in fremde Wege durchzubrechen */
+function level(x: RoomCtx, q: Pt, r: number) {
+  const { c, room } = x, id = room.id + 1; let shut = true; c.each(sdCircle(q.x, q.z, r + 1.8), q, r + 3, 0, (i) => { if ((!c.solid[i] && c.owner[i] !== id) || sealed(c)[i]) shut = false; if (c.solid[i] && (c.fill[i] === SOLID.water || c.fill[i] === SOLID.void)) shut = false; }); if (!shut) return;
+  const near = c.ground[c.idx(room.x, room.z)]!; c.each(sdCircle(q.x, q.z, r), q, r + 2, 0.7, (i) => { if (c.solid[i]) { c.solid[i] = 0; c.fill[i] = SOLID.none; c.ground[i] = near; c.owner[i] = id; } });
+}
+/** Eine Szene mit gewünschter Stelle im Bild, als Anteil des Raumradius: rechts, oben; `size` = Halbmesser der Szene in m */
+export type Seat = [scene: Scene, v: number, u: number, size?: number];
+/** Baut einen Raum als Bild: Szenen blicken zur Kamera. Die erste ist das Wahrzeichen und steht so nah hinter der Mitte, dass man sie von dort aus sieht. */
+export const compose = (seats: Seat[], line?: [n: number, margin: number, kinds: (PropKind | null)[], scale?: number], /** alles nur Nebenszenen */ aside = false) => (x: RoomCtx) => {
+  const { c, room: r } = x; seats.forEach(([s, v, u, size], k) => {
+    const n = aside ? k + 1 : k;
+    // Das Wahrzeichen steht dicht hinter der freien Mitte: Weiter hinten läge es außerhalb des Bildes
+    const m = s.main, lx = m?.[1] ?? 0, lz = m?.[2] ?? -1, foot = m ? Math.min(3, (COLLIDE[m[0].slice(1) as PropKind] ?? 1) * (m[4] ?? 1)) + 0.4 : 1.6, reach = size ?? 3.4, at = n ? u * r.r : Math.min(u * r.r, Math.max(6, r.r * 0.4 + foot + 0.4)) + lz;
+    const q = berth(x, v * r.r, at, reach, n ? 5 : 9, n ? undefined : [lx, lz, foot]) ?? (n ? null : berth(x, v * r.r, at, 2.4, 9)); if (!q) return;
+    const had = c.props.length; level(x, q, reach * 0.85); s(new Stage(c, x.rng, q.x, q.z, BACK + Math.PI, r.id)); if (!n) { const l = sights.get(c); if (l) l.push(q); else sights.set(c, [q]); }
+    if (!n && m) { const kind = m[0].slice(1), f = inView(q, lx, -lz); for (let i = c.props.length; i-- > had;) { const p = c.props[i]!; if (p.kind === kind && hypot(p.x - f.x, p.z - f.z) < 3.4) { (c.held ??= new Set()).add(p); r.tags.includes(SEEN) || r.tags.push(SEEN); break; } } }
+  });
+  if (line) lining(x, line[0], line[1], (s, i) => { const k = line[2][i % line[2].length]; if (k) s.put(k, 0, 0, 0, { scale: line[3] ?? 1, ...firm(k, line[3] ?? 1) }); });
 };
+/** Niedriges vorn im Bild: Es rahmt den Raum, ohne jemanden zu verdecken */
+const LOW: Scene[] = [
+  scene(null, [['log', 0, 0, 0.5, 0.9, 0], ['fern', -1.6, 0.6], ['fern', 1.4, -0.8], ['mushroom_glow', 0.8, 0.9, 0, 0.9]]),
+  scene([GROUND.moss, 1.8], [['rock', -0.8, 0, 0, 1.2], ['rock', 0.9, 0.4, 1, 0.8], ['fern', 0, -1], ['bush', 2, 0.2]]),
+  scene([GROUND.dirt, 1.8], [['stump', 0, 0, 0.4, 1.1, 0], ['fern', -1.4, 0.2], ['fern', 1.2, 0.8], ['bones', 1.4, -0.6]]),
+  scene([GROUND.moss, 2], [['roots', 0, 0, 0.8, 1.4], ['fern', 1.6, 0.4], ['stump', -1.6, 0.2, 0, 0.8, 1]]),
+];
+/** Übliche Anordnung: Wahrzeichen hinten, die zweite Szene rechts, die dritte links, eine vierte vorn */
+const SEATS: [number, number][] = [[0.1, 0.66], [0.74, 0.12], [-0.76, 0.05], [0.4, -0.66], [-0.5, -0.6]];
+export const lay = (_margin: number, scenes: Scene[], line?: [n: number, margin: number, kinds: (PropKind | null)[], scale?: number]) => (x: RoomCtx) => {
+  const seats = scenes.map((s, i): Seat => [s, ...SEATS[i % SEATS.length]!]); if (x.room.r > 9.5) for (let i = Math.max(3, seats.length); i < 5; i++) seats.push([LOW[x.rng.int(0, LOW.length - 1)]!, ...SEATS[i]!, 2]);
+  compose(seats, line)(x);
+};
+/** Gibt den Blick auf die Wahrzeichen frei: Bäume zwischen ihnen und der Kamera werden zu Farn */
+export function clearSights(c: MapCanvas) {
+  const l = sights.get(c); if (!l) return; const wood = new Set<PropKind>(['tree_pine', 'tree_dead', 'tree_twisted', 'bush']);
+  c.removeProps((p) => wood.has(p.kind) && l.some((q) => { const dx = p.x - q.x, dz = p.z - q.z, along = (dx + dz) * D, side = Math.abs(dx - dz) * D; return along > 1.8 && along < 8 && side < 3.6; }));
+}
+const used = new WeakMap<RoomCtx, number>();
+/** Wie `place`, aber als Bild: für die Räume freier Expeditionen. Mehrere Aufrufe je Raum besetzen die nächsten Plätze. */
+export function pose(x: RoomCtx, _margin: number, ...list: Scene[]) { for (const s of list) { const i = used.get(x) ?? 0; used.set(x, i + 1); if (i < SEATS.length) compose([[s, ...SEATS[i]!]], undefined, i > 0)(x); } }
 /** Bodenfleck in der Raummitte */
 export const floor = (ground: number, r: number, rough = 2) => (x: RoomCtx) => x.mid().paint(r, ground, rough);
 /** Fernes im Umland: steht außerhalb jeder begehbaren Stelle und wird nie im Weg sein */
@@ -131,7 +195,7 @@ export function strew(c: MapCanvas, p: Plan, o: NonNullable<Place['strew']>) {
     if (r.slot !== 'fight' && r.slot !== 'key') continue; const n = Math.ceil((r.r * 1.3) / o.gap);
     for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
       const jig = o.rows ? 0.12 : 0.38, x = r.x + (i + c.rng.range(-jig, jig)) * o.gap, z = r.z + (j + c.rng.range(-jig, jig)) * o.gap, hit = c.rng.chance(o.chance), kind = c.rng.pick(o.kinds), scale = c.rng.range(lo, hi);
-      if (!hit || !c.open(x, z) || c.owner[c.idx(x, z)] !== r.id + 1 || dist(x, z, r.x, r.z) < r.r * 0.46) continue; const body = (COLLIDE[kind] ?? 0) * scale; if (body && !c.clear(x, z, body + (body > 1 ? 0.3 : 1))) continue; c.prop(kind, x, z, { scale });
+      if (!hit || !c.open(x, z) || c.owner[c.idx(x, z)] !== r.id + 1 || dist(x, z, r.x, r.z) < r.r * 0.46) continue; const body = firm(kind, scale).collide ?? (COLLIDE[kind] ?? 0) * scale; if (body && !c.clear(x, z, body + (body > 1 ? 0.3 : 1))) continue; c.prop(kind, x, z, { scale, ...firm(kind, scale), ...(ICED.has(kind) ? { variant: THAWED + c.rng.int(0, 3) } : {}) });
     }
   }
 }

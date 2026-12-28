@@ -53,6 +53,18 @@ Alle vier Helden nah rundum: Kopf, Gürtel mit Händen und Stiefel in Ruhe, Ober
 | Wächter | Bei Hammer und Großschwert ließ die zweite Hand los, sobald die Waffe über den Kopf ging, beim Hammer auch im Lauf: bis 96 cm neben dem Schaft | Der Ellbogen geht um den Kopf herum, und die Waffe kommt der zweiten Hand stetig entgegen. Eigene beidhändige Rufgeste. Der Test misst jetzt den Abstand zur Schaftachse in jedem beidhändigen Moment (`zweite_los`, höchstens 6 cm) |
 | Arkanistin | Vordere Enden des Flügelkragens standen als Goldstäbe ab | Der Kragen läuft flach auf dem Mantel aus |
 
+### Vierter Durchgang: Filme, Schattenläufer und Seelenrufer in Bewegung
+
+Alle zwölf Filme im Abstand von zwei bis vier Sekunden, mit voller Gruppe und wechselnden Helden. Schattenläufer und Seelenrufer nah in acht Winkeln: stehend, laufend, im Schlag, mit allen Waffenarten.
+
+| Wo | Gefunden | Behoben |
+|---|---|---|
+| Film `f_sands` | Der Seelenrufer verdeckte Nesrin mit seinen Hörnern | Die Gruppe steht neben ihr, quer und hoch geprüft |
+| Seelenrufer | Hose und Schaft stachen im Lauf hell durch die Robe, Anhänger steckten im Stoff, Splitter auf der Maske | Beine in Robenfarbe, Anhänger weiter außen, Splitter umgefärbt |
+| Schattenläufer | Dunkle Beinflächen stachen durch die Lederschöße | Schöße mit vier statt zwei Gliedern und mehr Abstand |
+| Arkanistin | Fokus und Kristall steckten im Knien und Hocken bis 15,6 cm im Gewand | Volle Hände bleiben über dem Knie |
+| Wächter | Hammerschaft ging beim Ausholen durch den Strahlenkranz | Er hebt ihn steil vor dem Kopf |
+
 `tools/modelle/nachbessern.mjs` kann dafür Gesichtszüge aufs Netz legen (`draw`, Formen in `gesicht.mjs`) und Überstände zurücknehmen (`shorten`, `flat`).
 
 Die Prüfung hielt das Innere des weiten Rocks der Archivarin für ihren Unterarm (31 cm „Tiefe“). Was weiter als 16 cm von der Armachse liegt, zählt jetzt zum Rumpf.
@@ -99,7 +111,5 @@ Die Prüfung hielt das Innere des weiten Rocks der Archivarin für ihren Unterar
 
 ## Offen
 
-- Die Filme wurden in mindestens fünf Standbildern je Film angesehen, nicht durchgehend.
-- Runenfokus und Kristall liegen im Knien bis 15,6 cm im Gewand über dem Schienbein. Im Bild fällt es nicht auf.
 - Rechenzeit gegen Fassung 73, je Figur und Bild: Helden rund 4 µs mehr, Gegner bis 5 µs weniger. Zwei engere Vorprüfungen der Waffen lieferten dieselben Haltungen, brachten aber keine messbare Zeit.
 - Jorids rechte Hand schreibt auf der Tafel, Ysoldes im Buch: Diese Berührung ist gewollt und wird nicht gezählt.
