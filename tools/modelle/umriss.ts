@@ -97,16 +97,16 @@ export function outlineOf(d: MeshData): Outline[] {
   const flat = (ring: readonly Point[]) => smooth(ring).flatMap(([x, y]) => r.at(x, y).map((v) => whole(v)));
   /** Schmale Streifen fallen beim Ausdünnen zu einer Linie zusammen und haben keine Fläche mehr */
   const solid = (pts: readonly number[] | undefined) => !!pts && pts.length >= 6;
-  const spared = new Set<number>();
+  const rim = (i: number) => i % r.width === 0 || i % r.width === r.width - 1 || i < r.width || i >= r.tone.length - r.width;
+  // Durchblicke: Am liebsten bleiben sie offen; deckt eine Fläche sie zu, weil sie schon ein größeres Loch ausspart, erscheinen sie als dunkler Grund
+  const openings = regions(r, (i) => r.tone[i] === -1).filter((cells) => cells.length >= LEAST * 2 && !cells.some(rim)).map((cells) => ({ ring: rings(r, cells)[0]!, inside: r.at(cells[0]! % r.width, (cells[0]! / r.width) | 0).map(whole) })), empty = new Set(openings.map(({ ring }) => Math.abs(areaOf(ring))));
   const faces = kinds.flatMap((kind, k) => regions(r, (i) => r.tone[i] === k).map((cells): Outline => {
-    const [outer, ...holes] = rings(r, cells), own = new Set(cells), hole = holes.find((h) => Math.abs(areaOf(h)) >= LEAST);
-    if (hole) spared.add(Math.abs(areaOf(hole)));
+    const [outer, ...holes] = rings(r, cells), own = new Set(cells), big = holes.filter((h) => Math.abs(areaOf(h)) >= LEAST), hole = big.find((h) => empty.has(Math.abs(areaOf(h)))) ?? big[0];
     // Beide Seiten eines Grats: Nur wenn jede einen nennenswerten Teil einnimmt, trägt eine davon Schatten
     const sides = [0, 1].map((side) => regions(r, (i) => own.has(i) && r.right[i] === side).sort((a, b) => b.length - a.length)[0]), ridge = sides.every((s) => s && s.length > cells.length * 0.18);
     return { ...(kind.startsWith('#') ? { m: 'cloth' as const, c: kind } : { m: kind as Tone }), z: whole(cells.reduce((sum, i) => sum + r.depth[i]!, 0) / cells.length), pts: flat(outer!), ...(hole ? { hole: flat(hole) } : {}), ...(ridge && !hole ? { halves: [flat(rings(r, sides[0]!)[0]!), flat(rings(r, sides[1]!)[0]!)] as [number[], number[]] } : {}) };
   }));
-  const rim = (i: number) => i % r.width === 0 || i % r.width === r.width - 1 || i < r.width || i >= r.tone.length - r.width;
-  const gaps = regions(r, (i) => r.tone[i] === -1).filter((cells) => cells.length >= LEAST * 2 && !cells.some(rim)).flatMap((cells): Outline[] => { const outer = rings(r, cells)[0]!; return spared.has(Math.abs(areaOf(outer))) ? [] : [{ m: 'cloth', c: GAP, z: -9999, pts: flat(outer) }]; });
+  const gaps = openings.filter(({ inside }) => faces.some((f) => around(f.pts, inside) && !(f.hole && around(f.hole, inside)))).map(({ ring }): Outline => ({ m: 'cloth', c: GAP, z: -9999, pts: flat(ring) }));
   return ordered([...faces, ...gaps].filter((o) => solid(o.pts)).map(({ hole, halves, ...o }): Outline => ({ ...o, ...(solid(hole) ? { hole } : {}), ...(halves?.every(solid) ? { halves } : {}) })));
 }
 /** Ist der erste Punkt von `inner` von `outer` umschlossen? */

@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "o_orb_wave",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.49,
+  "window": [0,0.485,0,1],
+  "areas": [
+    {"color":"#488db1","within":0.09,"tone":"glow","tones":1},
+    {"color":"#31b0fc","within":0.09,"tone":"glow","tones":1},
+    {"color":"#6582af","within":0.09,"tone":"glow","tones":1},
+    {"color":"#389be0","within":0.09,"tone":"glow","tones":1},
+    {"color":"#5c7667","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7f6f86","within":0.09,"tone":"steel","tones":1},
+    {"color":"#517c80","within":0.09,"tone":"steel","tones":1},
+    {"color":"#be3009","within":0.09,"tone":"steel","tones":1},
+    {"color":"#ac3f28","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8f5757","within":0.09,"tone":"steel","tones":1},
+    {"color":"#389de0","within":0.09,"paint":"#6d92ab","tones":1}
+  ]
+}

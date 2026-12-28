@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "o_shroud_pelt",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.9,
+  "stretch": [1.25,1,0.38],
+  "areas": [
+    {"color":"#d8d4c9","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b5b6b2","within":0.09,"tone":"bone","tones":1},
+    {"color":"#bea984","within":0.09,"tone":"bone","tones":1},
+    {"color":"#464a55","within":0.09,"tone":"dark","tones":1},
+    {"color":"#373b39","within":0.09,"tone":"dark","tones":1},
+    {"color":"#383c3a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#9b7323","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9b7223","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5d6b76","within":0.09,"paint":"#6f8496","tones":1},
+    {"color":"#878d8f","within":0.09,"paint":"#6f8496","tones":1},
+    {"color":"#62707a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#aeb0ad","within":0.09,"tone":"steel","tones":1},
+    {"color":"#ddd8cc","within":0.09,"paint":"#ddd8cc","tones":1},
+    {"color":"#bfab86","within":0.09,"paint":"#bfab86","tones":1}
+  ]
+}

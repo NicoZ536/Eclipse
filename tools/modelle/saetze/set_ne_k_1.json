@@ -3,8 +3,8 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_shroud_pelt", "height": 0.90},
-    {"id": "o_shroud_net", "height": 0.83},
-    {"id": "o_shroud_sheet", "height": 0.75}
+    {"id": "o_shroud_pelt", "height": 0.9, "stretch": [1.25, 1, 0.38], "tones": {"bone": "#d8d4c9 #b5b6b2 #bea984", "dark": "#464a55 #373b39", "trim": "#9b7323", "#6f8496": "#5d6b76 #878d8f"}},
+    {"id": "-"},
+    {"id": "o_shroud_sheet", "height": 0.75, "stretch": [1.45, 1, 0.4], "tones": {"bone": "#c3b7ad #b2a49d #efe7d5", "dark": "#595a4c #988c86 #746d5f", "wood": "#946837", "#c08d97": "#f4abb6"}}
   ]
 }

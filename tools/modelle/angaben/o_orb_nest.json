@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "o_orb_nest",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.41,
+  "window": [0,0.54,0,1],
+  "areas": [
+    {"color":"#42b91c","within":0.09,"tone":"glow","tones":1},
+    {"color":"#399e17","within":0.09,"tone":"glow","tones":1},
+    {"color":"#47840f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#507511","within":0.09,"tone":"glow","tones":1},
+    {"color":"#636514","within":0.09,"tone":"wood","tones":1},
+    {"color":"#675311","within":0.09,"tone":"wood","tones":1},
+    {"color":"#f2cf42","within":0.09,"tone":"wood","tones":1},
+    {"color":"#81561c","within":0.09,"tone":"wood","tones":1},
+    {"color":"#783714","within":0.09,"tone":"wood","tones":1},
+    {"color":"#8c4a21","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6e4211","within":0.09,"tone":"wood","tones":1},
+    {"color":"#64260b","within":0.09,"tone":"wood","tones":1}
+  ]
+}
