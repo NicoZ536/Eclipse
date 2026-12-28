@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { measure, subjects, wares, type StageName } from '../tools/modelle/durchsicht';
 
 const read = (name: string): Uint8Array | null => { const file = new URL(`../src/render/imported/close/${name}.bin`, import.meta.url); return existsSync(file) ? new Uint8Array(readFileSync(file)) : null; };
-/** Größte offene Stelle in cm², im Stand und in Bewegung. Die Fernstufe ist nur 60 bis 100 Bildpunkte hoch: Dort sind 90 cm² ein Strich von einem Bildpunkt Breite. */
-const LIMIT: Record<StageName, number> = { close: 60, near: 60, mid: 60, far: 90 }, MOVING = 150;
+/** Größte offene Stelle in cm², im Stand und in Bewegung. Die Fernstufe ist nur 60 bis 100 Bildpunkte hoch: Dort sind 75 cm² ein Strich von einem Bildpunkt Breite. */
+const LIMIT: Record<StageName, number> = { close: 60, near: 60, mid: 60, far: 75 }, MOVING = 150;
 /** Begründete Ausnahmen: Name, im Stand, in Bewegung */
 const KNOWN: Record<string, { still?: number; moving?: number }> = {};
 /** Die Kater tragen Fell statt Kleidern und werden von Hand gepflegt; gemeldet in docs/befunde/durchblick.md */
