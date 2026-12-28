@@ -8,6 +8,7 @@ import { belt, strap } from '../parts/gear';
 import { limbPaint, shapeOf, visage, type FaceOpt } from '../parts/face';
 import { tufts } from '../parts/pelt';
 import { gest, pulse, stay } from './guests_kit';
+import { tempered } from '../parts/character';
 import type { Builder } from './index';
 import { PI, add, armBand, beard, box, hat, hoop, lerp, poised, sleeve, trouser, trunk, wood, wrap } from './npcs_parts';
 
@@ -82,4 +83,4 @@ const wendel: Builder = (_l, detail) => {
     ],
     ...poised({ hip: [-0.02, -0.03, 0], hipR: [0, 0.04, 0.02], spine: [0.03, 0, -0.02], chest: [0.01, 0.03, 0.01], head: [-0.04, 0.06, 0.05], R: [-0.34, -0.26, 0.54], dR: [-0.04, 1, 0.05], L: [0.36, -0.68, 0.3], dL: [0.2, 0.1, 1], fR: [-0.02, 0, -0.04], fL: [0.03, 0, 0.06] }, { L: [0.34, -0.22, 0.62], dL: [0.2, 0.5, 0.8], head: [-0.08, 0, -0.03], chest: [-0.02, 0.08, 0] }, 3.2, { L: [0.5, -0.14, 0.52], head: [0.03, 0.02, 0.08] }) };
 };
-export const SHEPHERD: Record<string, Builder> = { npc_guest_shepherd: wendel };
+export const SHEPHERD: Record<string, Builder> = { npc_guest_shepherd: tempered(wendel, { seed: 15.2, lean: 0.04, smile: 0.35, beam: 0.85, lids: 0.1, brows: 0.15, gaze: 0.9 }) };

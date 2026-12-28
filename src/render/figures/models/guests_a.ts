@@ -4,6 +4,7 @@ import { Sculpt, noise3, type Paint, type Ring } from '../core/sculpt';
 import { arm, boot, cloth, fist, hairCap, leather, strands, torso } from '../parts/body';
 import { belt, skirt, skirtChains } from '../parts/gear';
 import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from '../parts/face';
+import { tempered } from '../parts/character';
 import type { Builder } from './index';
 import { PI, add, armBand, box, braid, bronze, faceLine, feather, hoop, iron, lathe, lerp, onHead, poised, sleeve, trouser, trunk, wood, wrap } from './npcs_parts';
 import { FLOUR, LINEN, SOLE, SOOT, blot, gest, inKid, kidBones, kidLife, kidSculpt, pulse, stay, thaw } from './guests_kit';
@@ -126,4 +127,4 @@ const jorid: Builder = (_l, detail) => {
     ...poised({ hip: [-0.03, -0.025, 0], hipR: [0.02, -0.16, -0.03], spine: [0.02, 0.02, -0.02], chest: [0.02, 0.06, 0.02], head: [0.0, 0.1, -0.02], R: [0.02, -0.46, 0.56], dR: [0.2, 0.1, 1], L: D, dL: [0, 0, 1], fR: [-0.02, 0, -0.1], fL: [0.02, 0, 0.11] }, { L: [0.12, -0.3, 0.76], R: [0.2, -0.24, 0.74], dR: [0.3, -0.6, 0.6], head: [-0.05, 0, 0.03] }, 3.4, { head: [0.24, 0.1, 0], L: [0.12, -0.36, 0.76], R: [0.12, -0.28, 0.74] }) };
 };
 type Key2 = import('../anim/pose').Key;
-export const GUESTS_WOODS: Record<string, Builder> = { npc_guest_mill: bertil, npc_guest_lodge: jorid };
+export const GUESTS_WOODS: Record<string, Builder> = { npc_guest_mill: tempered(bertil, { seed: 2.3, lean: 0.36, smile: 0.4, beam: 0.95, lids: 0.08, brows: 0.2, gaze: 0.9 }), npc_guest_lodge: jorid };

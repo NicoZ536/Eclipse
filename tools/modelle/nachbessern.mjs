@@ -120,6 +120,27 @@ function ease(d, { ease: rounds, box }) {
   for (let v = 0; v < d.n; v++) { const q = d.place[v]; if (!pull.has(q)) continue; P.set(at.get(q), v * 3); const top = [...weights.get(q)].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((s, [, x]) => s + x, 0); for (let k = 0; k < 4; k++) { d.skinIndex[v * 4 + k] = top[k]?.[0] ?? 0; d.skinWeight[v * 4 + k] = (top[k]?.[1] ?? 0) / sum; } }
   return inner.length;
 }
+/**
+ * Knopfauge der Vorlage einebnen: Orte in der Ellipse `level` [x, y, Halbmesser x, y] nehmen die Tiefe an, die der Umring vorgibt, plus eine sanfte Wölbung `dome`. Was mehr als `most` davor liegt (Nase, Braue), bleibt; vom Umring zählt, was höchstens `rim` von seiner Mitte abweicht (Brillenrand).
+ * Ein zweiter Lauf ändert nichts mehr (Merker `eased`).
+ */
+function level(d, { level: [cx, cy, rx, ry], dome = 0.002, most = 0.014, rim = most }) {
+  const mark = `level ${[cx, cy, rx, ry].join()}`; if (d.eased?.includes(mark)) return 0; d.eased = [...(d.eased ?? []), mark];
+  const P = d.position, T = d.lists[0], front = (x, y) => {
+    let best = -Infinity; for (let t = 0; t < T.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => T[t + k] * 3), D = (P[b + 1] - P[c + 1]) * (P[a] - P[c]) + (P[c] - P[b]) * (P[a + 1] - P[c + 1]); if (Math.abs(D) < 1e-12) continue;
+      const u = ((P[b + 1] - P[c + 1]) * (x - P[c]) + (P[c] - P[b]) * (y - P[c + 1])) / D, v = ((P[c + 1] - P[a + 1]) * (x - P[c]) + (P[a] - P[c]) * (y - P[c + 1])) / D; if (u > -1e-6 && v > -1e-6 && u + v < 1 + 1e-6) best = Math.max(best, u * P[a + 2] + v * P[b + 2] + (1 - u - v) * P[c + 2]);
+    }
+    return best;
+  };
+  const all = Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2).map((a) => [cx + Math.cos(a) * rx * 1.12, cy + Math.sin(a) * ry * 1.12]).map(([x, y]) => [x, y, front(x, y)]).filter((q) => q[2] > -Infinity), mid = all.map((q) => q[2]).sort((a, b) => a - b)[all.length >> 1], ring = all.filter((q) => Math.abs(q[2] - mid) < rim);
+  let done = 0;
+  for (let v = 0; v < d.n; v++) {
+    const [x, y, z] = [0, 1, 2].map((k) => P[v * 3 + k]), rho = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (rho >= 1) continue;
+    let sum = 0, part = 0; for (const [a, b, c] of ring) { const w = 1 / (((x - a) / rx) ** 2 + ((y - b) / ry) ** 2); sum += w * c; part += w; } const to = sum / part + dome * (1 - rho); if (z - to > most || to - z > 0.03) continue; P[v * 3 + 2] = to; done++;
+  }
+  return done;
+}
 /** Die Haut selbst ruht: Mimikknochen, die ihr beim Umwandeln zufielen, gehen an den Kopf. Augen und Mund aus `draw` bewegen sich darüber. */
 function still(d) { const head = d.bones.indexOf('head'); d.skinIndex.forEach((b, i) => { if (/^x_(lid|gaze|squint|mouth|jaw|teeth|brow)/.test(d.bones[b])) d.skinIndex[i] = head; }); }
 /**
@@ -128,9 +149,15 @@ function still(d) { const head = d.bones.indexOf('head'); d.skinIndex.forEach((b
  */
 function draw(d, { draw: shapes, bone = 'head' }, skeleton) {
   const P = d.position, near = d.lists[0]; if (!d.bones.includes(bone)) throw new Error(`Knochen ${bone} fehlt`);
+  // Raster in x/y: Beim Zeichnen ändert sich nur die Tiefe, darum genügen je Abfrage die Dreiecke des Fachs
+  const CELL = 0.01, cells = new Map(), cellAt = (x, y) => Math.floor(x / CELL) * 4096 + Math.floor(y / CELL), EDGE = 1e-4;
+  for (let t = 0; t < near.length; t += 3) {
+    const [xs, ys] = [0, 1].map((k) => [0, 1, 2].map((c) => P[near[t + c] * 3 + k])), [x0, x1, y0, y1] = [Math.min(...xs) - EDGE, Math.max(...xs) + EDGE, Math.min(...ys) - EDGE, Math.max(...ys) + EDGE].map((v) => Math.floor(v / CELL));
+    for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const key = i * 4096 + j; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(t); }
+  }
   const frontAt = (x, y) => { // vorderster Punkt des Netzes und die Ecken seines Dreiecks
     let best = -Infinity, at = [];
-    for (let t = 0; t < near.length; t += 3) {
+    for (const t of cells.get(cellAt(x, y)) ?? []) {
       const [a, b, c] = [0, 1, 2].map((k) => near[t + k] * 3), D = (P[b + 1] - P[c + 1]) * (P[a] - P[c]) + (P[c] - P[b]) * (P[a + 1] - P[c + 1]); if (Math.abs(D) < 1e-12) continue;
       const u = ((P[b + 1] - P[c + 1]) * (x - P[c]) + (P[c] - P[b]) * (y - P[c + 1])) / D, v = ((P[c + 1] - P[a + 1]) * (x - P[c]) + (P[a] - P[c]) * (y - P[c + 1])) / D;
       if (u > -1e-6 && v > -1e-6 && u + v < 1 + 1e-6) { const z = u * P[a + 2] + v * P[b + 2] + (1 - u - v) * P[c + 2]; if (z > best) { best = z; at = [[a / 3, u], [b / 3, v], [c / 3, 1 - u - v]]; } }
@@ -146,12 +173,13 @@ function draw(d, { draw: shapes, bone = 'head' }, skeleton) {
     }
   };
   // Je Gruppe (Auge, Mund) eine glatte Grundfläche zweiter Ordnung (`plane`: eben), die alle Buckel des Netzes darunter knapp überragt: So schneiden sich die Lagen nicht
-  const smooth = (points, plane, inside) => {
+  const smooth = (points, plane, inside, steep) => {
     const [xs, ys] = [0, 1].map((k) => points.map((p) => p[k])), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, base = (x, y) => { const u = (x - cx) / rx, v = (y - cy) / ry; return plane ? [1, u, v] : [1, u, v, u * u, u * v, v * v]; }, m = plane ? 3 : 6;
     const grid = []; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 30; j++) { const x = x0 + ((x1 - x0) * i) / 60, y = y0 + ((y1 - y0) * j) / 30; if (!inside || inside(x, y)) grid.push([base(x, y), front(x, y), x, y]); }
+    if (inside) { const mid = grid.map((q) => q[1]).sort((a, b) => a - b)[grid.length >> 1], calm = grid.filter((q) => q[1] < mid + 0.03); grid.splice(0, grid.length, ...calm); } // eine Nase, die in das Auge ragt, verdeckt es, statt es vor das Gesicht zu heben
     const A = Array.from({ length: m }, (_, r) => Array.from({ length: m + 1 }, (_, c) => grid.reduce((n, [b, z]) => n + b[r] * (c < m ? b[c] : z), 0)));
     for (let i = 0; i < m; i++) { let top = i; for (let r = i + 1; r < m; r++) if (Math.abs(A[r][i]) > Math.abs(A[top][i])) top = r; [A[i], A[top]] = [A[top], A[i]]; for (let r = 0; r < m; r++) { if (r === i) continue; const f = A[r][i] / A[i][i]; for (let c = i; c <= m; c++) A[r][c] -= f * A[i][c]; } }
-    const k = A.map((row, i) => row[m] / row[i]), at = (x, y) => base(x, y).reduce((n, b, i) => n + b * k[i], 0); const rise = inside ? Math.min(0.0025, Math.max(0, ...grid.map(([, z, x, y]) => z - at(x, y)))) : 0; /* kleine Buckel überragt die Fläche, nur größere weichen */ if (inside) carve(grid.map(([, , x, y]) => [x, y, at(x, y) + rise - 0.0008])); const up = Math.max(0, ...grid.map(([b, z, x, y]) => (inside ? front(x, y) : z) - b.reduce((n, q, i) => n + q * k[i], 0))); const near = (x, a, b) => Math.min(b + 0.1 * (b - a), Math.max(a - 0.1 * (b - a), x)); return (x, y) => at(near(x, x0, x1), near(y, y0, y1)) + up + 0.0004;
+    const k = A.map((row, i) => row[m] / row[i]); if (steep !== undefined) { k[2] = Math.max(k[2], -steep * ry); k[5] = Math.min(k[5], 0); } const at = (x, y) => base(x, y).reduce((n, b, i) => n + b * k[i], 0); const rise = inside ? Math.min(0.0025, Math.max(0, ...grid.map(([, z, x, y]) => z - at(x, y)))) : 0; /* kleine Buckel überragt die Fläche, nur größere weichen */ if (inside) carve(grid.map(([, , x, y]) => [x, y, at(x, y) + rise - 0.0008])); const up = Math.max(0, ...grid.map(([b, z, x, y]) => (inside ? front(x, y) : z) - b.reduce((n, q, i) => n + q * k[i], 0))); const near = (x, a, b) => Math.min(b + 0.1 * (b - a), Math.max(a - 0.1 * (b - a), x)); return (x, y) => at(near(x, x0, x1), near(y, y0, y1)) + up + 0.0004;
   };
   const tones = new Set(d.looks.map((l) => hex(l.c))); shapes = shapes.filter((s) => !tones.has(s.tone)); if (!shapes.length) return 0;
   const place = Array.from(d.place), position = Array.from(d.position), look = Array.from(d.look), looks = d.looks.map((l) => ({ ...l })), lists = d.lists.map((l) => Array.from(l)), added = []; let next = place.reduce((m, q) => Math.max(m, q), 0) + 1;
@@ -177,7 +205,7 @@ function draw(d, { draw: shapes, bone = 'head' }, skeleton) {
     });
   };
   if (shapes.some((s) => s.live)) { still(d); skeleton.seat(d); }
-  const grounds = new Map([...new Set(shapes.map((s) => s.group))].map((g) => { const own = shapes.filter((s) => s.group === g), live = own.some((s) => s.live), all = live ? own.flatMap(rings) : null; return [g, smooth(live ? all.flat() : own.flatMap(outline), own.some((s) => s.plane), live && within(all))]; }));
+  const grounds = new Map([...new Set(shapes.map((s) => s.group))].map((g) => { const own = shapes.filter((s) => s.group === g), live = own.some((s) => s.live), all = live ? own.flatMap(rings) : null; return [g, smooth(live ? all.flat() : own.flatMap(outline), own.some((s) => s.plane), live && within(all), own.find((s) => s.steep !== undefined)?.steep)]; })); // `steep`: Unter dem Mund weicht ein vorspringender Bart zurück, sonst tauchte die sprechende Unterlippe hinein
   P.forEach((x, i) => { position[i] = x; }); // samt zurückgewichener Haut
   const planned = shapes.map(({ pts, rows, lift, group, bind, us }) => {
     const ground = grounds.get(group);
@@ -211,7 +239,7 @@ await withTools(async (load) => {
     return;
   }
   /** Kopf des Skeletts, an dem die Datei hängt, und wohin jede Miene einen Punkt schiebt */
-  const headOf = async (name) => {
+  const heads = new Map(), headOf = async (name) => { if (!heads.has(name)) heads.set(name, await makeHead(name)); return heads.get(name); }, makeHead = async (name) => { // einmal je Figur: Nach dem Schreiben der ersten Datei lädt Vite neu
     const posen = await load('posen.ts'), { setMien } = await load('/../../src/render/figures/parts/fineface.ts'); await (loaded ??= posen.loadFigures()); const rig = posen.rigOf(name); if (!rig?.has('x_lid')) throw new Error(`${name}: Der Bauplan hat keine Mimikknochen, \`lively\` (parts/character.ts) fehlt`);
     const c = rig.at('head'), rest = rig.names.map((n) => new Vector3(...rig.at(n))), miens = [...[0.25, 0.5, 0.75, 1].flatMap((lids) => [-0.6, 0, 0.6].map((x) => ({ lids, look: [x, 0] }))), ...[-1, -0.5, 0.5, 1].flatMap((x) => [-0.6, 0, 0.6].map((y) => ({ look: [x, y] }))), ...[0, 0.35, 0.7, 1].flatMap((smile) => [0, 0.5, 1].map((talk) => ({ smile, talk, smirk: 0.5 }))), { brows: 1, tilt: 1 }, { brows: -1, tilt: -1 }];
     const poses = miens.map((mien) => { const p = rest.map((v) => v.clone()), q = rest.map(() => new Quaternion()), v = new Vector3(); setMien({ S: { p, q }, rig }, mien); return Object.assign((bone, x, y, z) => { if (!rig.has(bone)) return [x, y, z]; const i = rig.id(bone), o = d0.offset; v.set(x + o[0], y + o[1], z + o[2]).sub(rest[i]).applyQuaternion(q[i]).add(p[i]); return [v.x - o[0], v.y - o[1], v.z - o[2]]; }, { shut: mien.lids > 0.2, speaks: mien.smile > 0 || mien.talk > 0 }); });
@@ -219,7 +247,7 @@ await withTools(async (load) => {
   }; let loaded;
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
     const path = `src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) continue; const d = read(path), notes = []; let sum = 0;
-    for (const f of FIXES[name] ?? []) { const n = f.ease ? ease(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
+    for (const f of FIXES[name] ?? []) { const n = f.ease ? ease(d, f) : f.level ? level(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
     if (!sum) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
     const { n, places, origin, step, place, position, normal, look, shade, thick, hatch, skinIndex, skinWeight, lists, ...head } = d;
     const file = encodeModel({ head, ...(FIXES[name].some((f) => f.draw) ? { step: 0.0003 } : {}), place, position: Float64Array.from(position), look, shade: Float64Array.from(shade, (x) => (x / 255) * 1.4), thick: Float64Array.from(thick, (x) => x * THICK_STEP), skinIndex, skinWeight, near: lists[0], mid: lists[1], far: lists[2] });

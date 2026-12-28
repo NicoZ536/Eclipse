@@ -5,6 +5,7 @@ import { Sculpt, type Paint, type Ring } from '../core/sculpt';
 import { boot, cloth, fist, hairCap, leather, lock, metal, strands, torso } from '../parts/body';
 import { belt, cowl, skirt, skirtChains } from '../parts/gear';
 import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from '../parts/face';
+import { tempered } from '../parts/character';
 import type { Builder } from './index';
 import { PI, add, armBand, book, box, bronze, faceLine, feather, gold, hoop, lathe, lerp, onHead, poised, scroll, sleeve, trouser, trunk, wood, wrap } from './npcs_parts';
 import { robeSkirt } from './npcs_robe';
@@ -103,4 +104,4 @@ const anselm: Builder = (_l, detail) => {
 };
 type Key2 = import('../anim/pose').Key;
 const Q = new Quaternion(), Z = new Vector3(0, 0, 1);
-export const GUESTS_VALTHERIS: Record<string, Builder> = { npc_guest_archive: henrike, npc_guest_belfry: anselm };
+export const GUESTS_VALTHERIS: Record<string, Builder> = { npc_guest_archive: tempered(henrike, { seed: 7.1, lean: 0.32, smile: 0.2, beam: 0.6, lids: 0.06, brows: 0.2, tilt: 0.1, gaze: 1.3 }), npc_guest_belfry: tempered(anselm, { seed: 10.4, smile: 0.3, beam: 0.9, lids: 0.08, brows: 0.3, gaze: 0.8 }) };

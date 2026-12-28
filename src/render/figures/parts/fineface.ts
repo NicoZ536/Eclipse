@@ -121,7 +121,7 @@ const TILT = new Quaternion(), TURN = new Quaternion(), ARM = new Vector3();
 export function setMien(c: ExtraCtx, m: Mien) {
   const { S, rig } = c, H = rig.body.head, q = S.q[rig.id('head')]!, sm = m.smile ?? 0, tk = m.talk ?? 0, k = clamp((m.lids ?? 0) + 0.15 * soft(sm)), rest = 1 - k * k /* hinter dem Lid kehrt der Blick zur Mitte zurück */, lx = (m.look?.[0] ?? 0) * rest, ly = (m.look?.[1] ?? 0) * rest, br = m.brows ?? 0;
   const put = (n: string, x: number, y: number, z: number) => { if (!rig.has(n)) return; const p = S.p[rig.id(n)]!, X = x * H, Y = y * H, Z = z * H, tx = 2 * (q.y * Z - q.z * Y), ty = 2 * (q.z * X - q.x * Z), tz = 2 * (q.x * Y - q.y * X); p.x += X + q.w * tx + q.y * tz - q.z * ty; p.y += Y + q.w * ty + q.z * tx - q.x * tz; p.z += Z + q.w * tz + q.x * ty - q.y * tx; };
-  put('x_lid', 0, -OPEN * (k + 0.1 * ly * -1 * (1 - k)), 0.012 * k); put('x_squint', 0, 0.014 * sm + 0.004 * k, 0.003 * sm);
+  const drop = OPEN * (k + 0.1 * ly * -1 * (1 - k)); put('x_lid', 0, -drop, 0.012 * k + (rig.lidLean ?? 0) * drop); put('x_squint', 0, 0.014 * sm + 0.004 * k, 0.003 * sm);
   if (rig.has('x_gaze')) { // Der Blick dreht sich um einen Punkt im Kopf: Gerade verschoben tauchte die Iris seitlich unter das gewölbte Weiß
     TURN.set(-0.02 * ly, 0.0267 * lx, 0, 1).normalize(); ARM.set(0, 0.5 - PIVOT[0], 0.4 - PIVOT[1]); const y = ARM.y, z = ARM.z; ARM.applyQuaternion(TURN); put('x_gaze', ARM.x, ARM.y - y, ARM.z - z); S.q[rig.id('x_gaze')]!.multiply(TURN);
   }
