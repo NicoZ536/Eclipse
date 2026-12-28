@@ -28,7 +28,7 @@ function pike(detail: number): FigureModel {
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, PB, 0], [0, 0.5, 0], [0, PT - 0.42, 0]], 0.03, SOL.wood, { ...o, seg: 6, steps: 3, hatch: 0 }); bands(s, [[0, -0.02, 0], [0, 0.36, 0]], 0.043, 0.09, SOL.hideD, k); bands(s, [[0, PT - 0.46, 0], [0, PB + 0.05, 0]], 0.05, 0.06, SOL.edge, k);
     s.blade([{ y: PT - 0.42, w: 0.035, t: 0.03 }, { y: PT - 0.27, w: 0.115, t: 0.036 }, { y: PT - 0.04, w: 0.07, t: 0.026 }, { y: PT + 0.12, w: 0.004, t: 0.006 }], SOL.edge, SOL.steel, o); for (const m of [1, -1]) s.horn([[m * 0.02, PT - 0.44, 0], [m * 0.13, PT - 0.42, 0], [m * 0.17, PT - 0.3, 0]], 0.03, SOL.steel, { ...o, seg: 4, steps: 3, flat: 0.6 });
     // Fähnchen der Rotte, ausgeblichen
-    s.cloth((u, v) => [0.03 + v * 0.44, PT - 0.6 - u * 0.34 * (1 - v * 0.55) - 0.03 * v, 0.03 * Math.sin(v * 6) + 0.012], SOL.coat, { skin: k, nu: 2, nv: 4, side: 1, thick: 0.012, wear: 0.2, noOcc: true, hem: SOL.coatD, hemW: 0.12 }); });
+    s.cloth((u, v) => [0.03 + v * 0.4, PT - 0.6 - u * 0.34 * (1 - v * 0.55) - 0.03 * v, 0.03 * Math.sin(v * 6) + 0.012], SOL.coat, { skin: k, nu: 2, nv: 4, side: 1, thick: 0.012, wear: 0.2, noOcc: true, hem: SOL.coatD, hemW: 0.12 }); });
   return { ...FIX, key: 'sol_pike', geometry: s.finish(), rig: f.rig, style: 'great', bound: 3, tip: [0, 0, PT + 0.1], opts: { grip2: 0.36, reach: PT + 0.1, wide: 0.02 }, clips: PIKE, moves: PIKE_MOVES, stance: { ...UPRIGHT, hipR: [0, -0.3, 0], R: [0.06, -0.52, 0.42], dR: [0.08, 0.94, 0.3], two: 1, fR: [-0.03, 0, -0.15], fL: [0.02, 0, 0.16] }, gait: { swing: 0.12, swingR: 0.12, sway: 0.5, bob: 0.8 } };
 }
 

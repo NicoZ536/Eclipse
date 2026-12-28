@@ -122,7 +122,7 @@ export const UNDER_LIFE: Record<string, Life> = {
   cave_bat: { tense: 0, wind: { leap: flit(1.2), attack1: flit(0.7) } },
   town_crier: {
     usual: 0.9, wind: { castUp: also(cast(0.6, 1.5), peal(0.7)), sweep: also(swing(1), tow(0.8, 7)), thrust: draw(1), wz_shout: inhale(1.2), wz_gather: inhale(1), wz_plaster: () => {} },
-    clips: { stagger: stumble(false, 0.2), death: WENZEL_DEATH }, moves: { intro: WENZEL_INTRO, phase: WENZEL_PHASE, wz_proclaim: { o: { add: speak } }, wz_shout: { o: { add: shout } }, wz_gather: { o: { add: speak } }, wz_plaster: { k: PLASTER, o: { ...flat, heft: 0.4 } } }, stagger: reelAs('dizzy', 0.9), fall: 0.9,
+    clips: { stagger: stumble(true, 0.2), death: WENZEL_DEATH }, moves: { intro: WENZEL_INTRO, phase: WENZEL_PHASE, wz_proclaim: { o: { add: speak } }, wz_shout: { o: { add: shout } }, wz_gather: { o: { add: speak } }, wz_plaster: { k: PLASTER, o: { ...flat, heft: 0.4 } } }, stagger: reelAs('dizzy', 0.9), fall: 0.9,
   },
   // Osric fürchtet sich: Er holt weit aus und zögert, jeder Schlag erschreckt ihn selbst
   councilman: {
