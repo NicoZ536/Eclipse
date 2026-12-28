@@ -24,7 +24,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 /** Alle Bewegungen eines Stands auf einer Seite; jede Zeile ist `height` hoch */
 async function sheet(id, base) {
   const tall = height * clips.length, page = await browser.newPage({ viewport: { width, height: tall } }); page.on('pageerror', (e) => console.log(id, 'Fehler', e.message.slice(0, 200))); page.on('console', (m) => { if (/fehlt|passt nicht|Modelldatei/.test(m.text())) console.log(id, m.text().slice(0, 200)); });
-  await page.goto(`${base}figures.html?id=${id}&sheet=${clips.join(',')}&n=${n}&h=auto&el=${el}&yaw=${yaw}&zoom=${zoom}${more ? `&${more}` : ''}`); await page.waitForFunction(() => window.__ready, null, { timeout: 200_000 }); await page.waitForTimeout(120);
+  await page.goto(`${base}figures.html?id=${id}&sheet=${clips.join(',')}&n=${n}&h=auto&seed=7&el=${el}&yaw=${yaw}&zoom=${zoom}${more ? `&${more}` : ''}`); await page.waitForFunction(() => window.__ready, null, { timeout: 200_000 }); await page.waitForTimeout(120);
   await page.evaluate(() => { for (const x of ['bar', 'info']) document.getElementById(x)?.style.setProperty('display', 'none'); }); const png = await page.screenshot(); await page.close(); return `data:image/png;base64,${png.toString('base64')}`;
 }
 const todo = [...ids];

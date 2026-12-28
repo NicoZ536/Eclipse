@@ -4,18 +4,27 @@
  * was zu welchem Teil gehört, dazwischen sucht sie den kürzesten Weg durch Kehlen und Farbkanten. Beide Schnittflächen schließt eine Kappe, gewölbt um den Drehpunkt (Kugelgelenk), die im Nachbarteil verschwindet.
  * Gelenke, die `soft` bleiben, werden nicht geschnitten: Dort gelten die bisherigen weichen Gewichte weiter.
  */
-import { Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { THICK_STEP, type Look, type MeshData } from '../../src/render/imported/format';
 import type { Joint } from './gelenke';
 import { encodeModel } from './schreiben';
+import type { Pose } from './spannung';
 
 const V = (P: ArrayLike<number>, i: number) => new Vector3(P[i * 3]!, P[i * 3 + 1]!, P[i * 3 + 2]!);
 /** Farbkante und Kehle machen eine Kante billig für den Schnitt, ein Grat teuer */
 const HUE = 0.45, GROOVE = 0.25, RIDGE = 1.3;
+/** Grundpreis je Kante (m): Wenige lange Kanten geben einen ruhigen Rand und kleine Kappen */
+const EACH = 0.008;
+/** So viele Dreiecke dürfen die Kappen einer Netzstufe zusammen kosten, als Anteil */
+const BUDGET = 0.095;
+/** Geprüfte Drehungen je Gelenk */
+const TURNS = 22;
+/** So tief (m) liegt jede Kappe in der Ruhehaltung mindestens unter der Haut */
+const DEEP = 0.004;
 /** Bis zu diesem Abstand (m) vom Wunschort weicht der Schnitt für eine gute Kante aus */
 const ROAM = 0.05;
 
-interface Net { faces: Uint32Array; /** Ort je Ecke, Orte an derselben Stelle zusammengefasst */ at: Uint32Array; middle: Float64Array; normal: Float64Array; area: Float64Array; /** Nachbarn: Dreieck, Dreieck, Länge, Preis */ next: { to: number; length: number; price: number }[][] }
+interface Net { faces: Uint32Array; /** Ort je Ecke, Orte an derselben Stelle zusammengefasst */ at: Uint32Array; middle: Float64Array; normal: Float64Array; area: Float64Array; /** Nachbarn: Dreieck, Dreieck, Länge, Preis */ next: { to: number; length: number; price: number }[][]; /** Kanten, die schon die Vorlage offen lässt */ open: Set<string> }
 function netOf(d: MeshData, list: Uint32Array, home: Uint32Array): Net {
   const n = list.length / 3, at = Uint32Array.from(list, (v) => home[d.place[v]!]!), middle = new Float64Array(n * 3), normal = new Float64Array(n * 3), area = new Float64Array(n), next: Net['next'] = Array.from({ length: n }, () => []), edges = new Map<string, number[]>();
   for (let f = 0; f < n; f++) {
@@ -23,13 +32,14 @@ function netOf(d: MeshData, list: Uint32Array, home: Uint32Array): Net {
     m.toArray(middle, f * 3); q.divideScalar(l || 1).toArray(normal, f * 3); area[f] = l / 2;
     for (let k = 0; k < 3; k++) { const p = at[f * 3 + k]!, r = at[f * 3 + ((k + 1) % 3)]!; if (p === r) continue; const key = p < r ? `${p},${r}` : `${r},${p}`, had = edges.get(key); if (had) had.push(f * 3 + k); else edges.set(key, [f * 3 + k]); }
   }
+  const open = new Set<string>(); for (const [key, l] of edges) if (l.length === 1) open.add(key);
   for (const l of edges.values()) for (const x of l) for (const y of l) {
     const f = (x / 3) | 0, g = (y / 3) | 0; if (f === g) continue;
     const p = V(d.position, list[x]!), r = V(d.position, list[f * 3 + ((x + 1) % 3)]!), length = p.distanceTo(r), turn = Math.acos(Math.min(1, Math.max(-1, V(normal, f).dot(V(normal, g))))), hollow = V(middle, g).sub(V(middle, f)).dot(V(normal, f)) > 0;
-    const hue = colour(d, list[f * 3]!) !== colour(d, list[g * 3]!) ? HUE : 1, bend = Math.min(1, turn / 0.9), price = length * hue * (hollow ? 1 + (GROOVE - 1) * bend : 1 + (RIDGE - 1) * bend);
+    const hue = colour(d, list[f * 3]!) !== colour(d, list[g * 3]!) ? HUE : 1, bend = Math.min(1, turn / 0.9), price = EACH + length * hue * (hollow ? 1 + (GROOVE - 1) * bend : 1 + (RIDGE - 1) * bend);
     next[f]!.push({ to: g, length, price });
   }
-  return { faces: list, at, middle, normal, area, next };
+  return { faces: list, at, middle, normal, area, next, open };
 }
 const colour = (d: MeshData, v: number) => d.looks[d.look[v]!]!.c.join();
 
@@ -64,7 +74,7 @@ function groups(net: Net, of: readonly number[], also: (f: number, g: number) =>
 export interface CutReport { joint: string; /** Dreiecke der Kappen und Länge der Schnittlinie (m) je Netzstufe nah, Spielansicht, fern */ caps: number[]; rim: number[]; loops: number[] }
 export interface Taken { file: Uint8Array; joints: CutReport[]; /** Dreiecke je Stufe vorher und nachher */ before: number[]; after: number[] }
 /** Zerlegt eine Datei. `parentOf`: Elternknochen im Skelett des Spiels, auch für Ketten */
-export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone: string) => string | null): Taken {
+export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone: string) => string | null, /** Haltungen aus dem Spiel (posen.ts): Keine Kappe stößt darin durch die Haut des Nachbarteils */ poses: readonly Pose[] = []): Taken {
   if (d.cuts) throw new Error('schon zerlegt: erst neu umwandeln'); if (!d.bones || !d.rest) throw new Error('keine Figur');
   const bones = d.bones, known = joints.filter((j) => bones.includes(j.bone)), m = bones.length;
   const placeAt = new Float64Array(d.places * 3), W = new Float64Array(d.places * m); { const seen = new Uint8Array(d.places); for (let v = 0; v < d.n; v++) { const p = d.place[v]!; if (seen[p]) continue; seen[p] = 1; for (let k = 0; k < 3; k++) placeAt[p * 3 + k] = d.position[v * 3 + k]!; for (let k = 0; k < 4; k++) W[p * m + d.skinIndex[v * 4 + k]!]! += d.skinWeight[v * 4 + k]!; } }
@@ -77,20 +87,30 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
   /** Richtung des Glieds hinter dem Gelenk: zum nächsten Gelenk, sonst weg vom Elternknochen */
   const along = known.map((j, i) => { const child = bones.find((b) => parentOf(b) === j.bone && !b.startsWith('x_') && !b.startsWith('wpn')), dir = child ? restOf(child).sub(pivots[i]!) : new Vector3(); if (dir.length() < 0.02) { const p = parentOf(j.bone); if (p && bones.includes(p)) dir.copy(pivots[i]!).sub(restOf(p)); } return dir.normalize(); });
 
+  /** Drehungen des Teils hinter dem Gelenk gegen das davor, die im Spiel vorkommen: Ruhe und die am weitesten auseinanderliegenden */
+  const turns = known.map((j) => {
+    const near = parentOf(j.bone), a = bones.indexOf(j.bone), b = near ? bones.indexOf(near) : -1, all = [new Quaternion()], picked = [new Quaternion()]; if (b < 0) return picked;
+    const spin = (M: Pose, k: number) => { const o = k * 12; return new Quaternion().setFromRotationMatrix(new Matrix4().set(M[o]!, M[o + 1]!, M[o + 2]!, 0, M[o + 4]!, M[o + 5]!, M[o + 6]!, 0, M[o + 8]!, M[o + 9]!, M[o + 10]!, 0, 0, 0, 0, 1)); };
+    for (const M of poses) all.push(spin(M, b).invert().multiply(spin(M, a)));
+    const far = all.map((q) => q.angleTo(picked[0]!)); while (picked.length < TURNS) { let k = 0; far.forEach((x, i) => { if (x > far[k]!) k = i; }); if (far[k]! < 0.15) break; const q = all[k]!; picked.push(q); all.forEach((x, i) => { far[i] = Math.min(far[i]!, x.angleTo(q)); }); }
+    return picked;
+  });
+
   // Ausgabe: Punkte und Orte entstehen je Teil neu
   const place: number[] = [], position: number[] = [], look: number[] = [], shade: number[] = [], thick: number[] = [], skinIndex: number[] = [], skinWeight: number[] = [], looks: Look[] = d.looks.map((l) => ({ ...l })), spots = new Map<string, number>(), points = new Map<string, number>();
   const skins = new Map<string, [number, number][]>();
   const skinOf = (p: number, part: number) => { const key = `${p},${part}`; let l = skins.get(key); if (l) return l; l = []; for (let b = 0; b < m; b++) if (belongs[b] === part && W[p * m + b]! > 0) l.push([b, W[p * m + b]!]); const sum = l.reduce((s, e) => s + e[1], 0); l = sum > 0.02 ? l.map(([b, w]): [number, number] => [b, w / sum]).sort((a, b) => b[1] - a[1]).slice(0, 4) : [[part < 0 ? nearestTrunk(p) : bones.indexOf(known[part]!.bone), 1]]; skins.set(key, l); return l; };
   const nearestTrunk = (p: number) => { let best = 0, low = Infinity; bones.forEach((_, b) => { if (belongs[b] !== -1) return; const l = V(d.rest!, b).distanceTo(V(placeAt, p)); if (l < low) { low = l; best = b; } }); return best; };
+  /** Ort der Vorlage je neuem Ort */ const source = new Map<number, number>();
   const spot = (key: string) => { let i = spots.get(key); if (i === undefined) spots.set(key, (i = spots.size)); return i; };
   const put = (pl: number, p: Vector3 | null, l: number, sh: number, th: number, skin: readonly [number, number][], from?: number) => { const i = place.length; place.push(pl); if (p) position.push(p.x, p.y, p.z); else position.push(d.position[from! * 3]!, d.position[from! * 3 + 1]!, d.position[from! * 3 + 2]!); look.push(l); shade.push(sh); thick.push(th); for (let k = 0; k < 4; k++) { skinIndex.push(skin[k]?.[0] ?? 0); skinWeight.push(skin[k]?.[1] ?? 0); } return i; };
-  const copy = (v: number, part: number) => { const key = `${v},${part}`; let i = points.get(key); if (i === undefined) points.set(key, (i = put(spot(`${d.place[v]},${part}`), null, d.look[v]!, d.shade[v]!, d.thick[v]!, skinOf(d.place[v]!, part), v))); return i; };
+  const copy = (v: number, part: number) => { const key = `${v},${part}`; let i = points.get(key); if (i === undefined) points.set(key, (i = put(spot(`${d.place[v]},${part}`), null, d.look[v]!, d.shade[v]!, d.thick[v]!, skinOf(d.place[v]!, part), v))); source.set(place[i]!, home[d.place[v]!]!); return i; };
   /** Farbfläche einer Kappe: Kopie der Nachbarfarbe mit Vermerk, denn sie zählt nicht für die Richtungen am Rand */
   const capLooks = new Map<number, number>(), capLook = (l: number) => { let i = capLooks.get(l); if (i === undefined) { capLooks.set(l, (i = looks.length)); looks.push({ ...d.looks[l]!, cap: true }); } return i; };
 
   const report: CutReport[] = known.map((j) => ({ joint: j.name, caps: [], rim: [], loops: [] }));
   const lists = d.lists.map((list, level) => {
-    const net = netOf(d, list, home), count = list.length / 3, part = new Int32Array(count).fill(-1), out: number[] = [];
+    const around = new Map<string, number[]>(), net = netOf(d, list, home), count = list.length / 3, part = new Int32Array(count).fill(-1), out: number[] = [];
     known.forEach((j, i) => {
       const mine = [...part.keys()].filter((f) => part[f] === up[i]); if (!mine.length) return; const slot = new Map(mine.map((f, k) => [f, k])), pull = j.cut.pull ?? 1, shift = j.cut.shift ?? 0;
       // Anteil hinter dem Gelenk, 0 bis 1; die Verschiebung wirkt längs des Glieds
@@ -106,13 +126,29 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
       behind = mine.filter((f) => inside.has(f)); before = mine.filter((f) => !inside.has(f)); if (!behind.length || !before.length) return; for (const f of behind) part[f] = i;
     });
     for (let f = 0; f < count; f++) for (let k = 0; k < 3; k++) out.push(copy(list[f * 3 + k]!, part[f]!));
+    const rims = known.map((_, i) => rimsOf(d, net, part, i, up[i]!)), edges = rims.reduce((s, r) => s + r.loops.reduce((q, l) => q + l.length, 0), 0) || 1;
+    /** Punkte des Zwischenrings je Randpunkt: so viele, wie der Rest des Kontingents hergibt, höchstens aber, was die Rundung braucht */
+    const dense = Math.min(0.6, Math.max(0, (count * BUDGET - edges * 2) / 2 / edges));
     known.forEach((j, i) => {
-      const { loops, length } = rimsOf(d, net, part, i, up[i]!); let made = 0;
+      const { loops, length } = rims[i]!; let made = 0;
       for (const loop of loops) for (const outer of [true, false]) made += close(loop, j, i, outer);
       report[i]!.caps.push(made); report[i]!.rim.push(length); report[i]!.loops.push(loops.length);
     });
+    seal();
     return Uint32Array.from(out);
 
+    /** Was danach noch offen steht, wo sich drei Teile treffen oder zwei ohne gemeinsames Gelenk, wird flach geschlossen */
+    function seal() {
+      const seen = new Map<string, number>(), at = new Map<number, number>(), twin = new Map<number, number>();
+      for (let t = 0; t < out.length; t += 3) for (let k = 0; k < 3; k++) { const a = out[t + k]!, b = out[t + ((k + 1) % 3)]!; at.set(place[a]!, a); const key = `${place[a]},${place[b]}`; seen.set(key, (seen.get(key) ?? 0) + 1); }
+      const next = new Map<number, number[]>();
+      for (const [key, times] of seen) { const [a, b] = key.split(',').map(Number) as [number, number], x = source.get(a), y = source.get(b); if (a === b || (x !== undefined && y !== undefined && net.open.has(x < y ? `${x},${y}` : `${y},${x}`))) continue; for (let k = seen.get(`${b},${a}`) ?? 0; k < times; k++) { const l = next.get(b); if (l) l.push(a); else next.set(b, [a]); } }
+      const corner = (p: number) => { let i = twin.get(p); if (i === undefined) { const v = at.get(p)!, l = look[v]!; twin.set(p, (i = put(p, new Vector3().fromArray(position, v * 3), l < d.looks.length ? capLook(l) : l, shade[v]!, thick[v]!, [0, 1, 2, 3].map((k): [number, number] => [skinIndex[v * 4 + k]!, skinWeight[v * 4 + k]!]).filter((e) => e[1] > 0)))); } return i; };
+      const fan = (l: number[]) => { for (let k = 1; k + 1 < l.length; k++) out.push(corner(l[0]!), corner(l[k]!), corner(l[k + 1]!)); };
+      for (const start of [...next.keys()]) while (next.get(start)?.length) { const ring: number[] = []; let q = start; for (;;) { const i = ring.indexOf(q); if (i >= 0) { fan(ring.slice(i)); ring.length = i; } const to = next.get(q)?.pop(); if (to === undefined) break; ring.push(q); q = to; } if (ring.length >= 2) fan([...ring, q]); }
+    }
+    /** Dreiecke eines Teils in Reichweite des Gelenks */
+    function near(of: number, i: number, ball: boolean): readonly number[] { const key = `${of},${i},${ball}`; let l = around.get(key); if (!l) { l = []; for (let f = 0; f < count; f++) if (part[f] === of && (!ball || V(net.middle, f).distanceTo(pivots[i]!) < 0.45)) l.push(f); around.set(key, l); } return l; }
     /** Schließt einen Rand: `outer` = das Teil hinter dem Gelenk, seine Kappe wölbt sich in das davor */
     function close(ring: readonly Rim[], j: Joint, i: number, outer: boolean): number {
       const loop = outer ? ring : [...ring].reverse(), own = outer ? i : up[i]!, other = outer ? up[i]! : i, n = loop.length, J = pivots[i]!, pts = loop.map((r) => V(d.position, r.v)), first = out.length;
@@ -122,18 +158,36 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
       const wide = [...votes].sort((a, b) => b[1] - a[1])[0]![0], tone = capLook(j.cut.paint ? nearestLook(d, j.cut.paint, wide) : wide), dim = loop.reduce((s, r) => s + d.shade[r.v]!, 0) / n * 0.86, th = Math.round(loop.reduce((s, r) => s + d.thick[r.v]!, 0) / n);
       // Kappe eines Rands, der den Drehpunkt umschließt, ist ein Stück Kugel um ihn; andere Ränder schließt eine flache Kuppe
       const radius = pts.reduce((s, p) => s + p.distanceTo(mid), 0) / n, aside = mid.clone().sub(J), off = aside.clone().addScaledVector(axis, -aside.dot(axis)).length(), ball = off < radius * 0.75, center = ball ? J : mid.clone().addScaledVector(axis, -radius * 0.9);
-      const fill = j.cut.fill ?? 0.92, reach = (dir: Vector3) => hit(d.position, net, part, other, center, dir), flat = pts.map((p) => p.distanceTo(center)).sort((a, b) => a - b), small = flat[Math.floor(n * 0.25)]!;
+      const fill = j.cut.fill ?? 0.92, reach = (dir: Vector3) => { let low = Infinity; for (const q of ball ? turns[i]! : [turns[i]![0]!]) low = Math.min(low, hit(d.position, net, near(other, i, ball), center, dir.clone().applyQuaternion(outer ? q : q.clone().invert()))); return low; }, flat = pts.map((p) => p.distanceTo(center)).sort((a, b) => a - b), small = flat[Math.floor(n * 0.25)]!;
       const bow = (dir: Vector3, r: number) => center.clone().addScaledVector(dir, Math.min(r, reach(dir) * fill)), skin: [number, number][] = skinAt(own, loop, center);
       const capPoint = (key: string, p: Vector3) => put(spot(`cap,${level},${i},${outer},${ring[0]!.v},${key}`), p, tone, dim, th, skin);
-      const rim = loop.map((r) => rimPoint(r.v, own, tone)), rings = outer ? [[0.36, 0.6], [0.45, 0.5], []][level]! : [];
+      const rim = loop.map((r) => rimPoint(r.v, own, tone));
       let last = rim, lastAt = loop.map((_, k) => k / n);
-      if (rings.length) {
-        const [t, part2] = rings as [number, number], c = Math.max(4, Math.min(n, Math.round(n * part2)));
-        if (n > 4) { const next: number[] = [], nextAt: number[] = []; for (let k = 0; k < c; k++) { const x = (k / c) * n, a = pts[Math.floor(x) % n]!, b = pts[(Math.floor(x) + 1) % n]!, p = a.clone().lerp(b, x % 1).sub(center), r = p.length(), dir = p.divideScalar(r || 1).lerp(axis, t); if (dir.length() < 1e-3) dir.copy(axis); dir.normalize(); next.push(capPoint(`${k}`, bow(dir, r + (small * 0.98 - r) * 0.6))); nextAt.push(k / c); }
-          band(last, lastAt, next, nextAt); last = next; lastAt = nextAt; }
+      const c = Math.floor(n * dense);
+      if (outer && n > 4 && c >= 3) {
+        const next: number[] = [], nextAt: number[] = [];
+        for (let k = 0; k < c; k++) { const x = (k / c) * n, a = pts[Math.floor(x) % n]!, b = pts[(Math.floor(x) + 1) % n]!, p = a.clone().lerp(b, x % 1).sub(center), r = p.length(), dir = p.divideScalar(r || 1).lerp(axis, 0.4); if (dir.length() < 1e-3) dir.copy(axis); dir.normalize(); next.push(capPoint(`${k}`, bow(dir, r + (small * 0.98 - r) * 0.6))); nextAt.push(k / c); }
+        band(last, lastAt, next, nextAt); last = next; lastAt = nextAt;
       }
+      if (!outer && edges * 2 > count * BUDGET) { for (let k = 1; k + 1 < n; k++) out.push(rim[0]!, rim[k]!, rim[k + 1]!); return n - 2; } // verdeckte Seite, wo jedes Dreieck zählt
       const top = capPoint('top', outer ? bow(axis, small * 0.96) : center.clone().addScaledVector(axis, Math.min(small * 0.55, reach(axis) * fill * 0.7))); for (let k = 0; k < last.length; k++) out.push(last[k]!, last[(k + 1) % last.length]!, top);
+      sink(first, new Set(rim), ball ? J : mid.clone().addScaledVector(axis, -radius * 0.3), ball ? reach : null, fill);
       return (out.length - first) / 3;
+    }
+    /** Zieht die Kappe nach innen, bis sie überall unter der Haut des ganzen Körpers liegt */
+    function sink(first: number, fixed: ReadonlySet<number>, to: Vector3, reach: ((dir: Vector3) => number) | null, fill: number) {
+      const at = (v: number) => new Vector3(position[v * 3]!, position[v * 3 + 1]!, position[v * 3 + 2]!);
+      for (let round = 0; round < 9; round++) {
+        const pull = new Set<number>();
+        for (let t = first; t < out.length; t += 3) {
+          const tri = out.slice(t, t + 3), free = tri.filter((v) => !fixed.has(v)), P = tri.map(at); if (!free.length) continue;
+          for (const w of free.length === 3 ? [[1, 1, 1], [1, 0, 0], [0, 1, 0], [0, 0, 1]] : [tri.map((v) => (fixed.has(v) ? 1 : 1.4)), tri.map((v) => (fixed.has(v) ? 0.25 : 1))]) {
+            const sum = w[0]! + w[1]! + w[2]!, q = new Vector3().addScaledVector(P[0]!, w[0]! / sum).addScaledVector(P[1]!, w[1]! / sum).addScaledVector(P[2]!, w[2]! / sum), dir = q.clone().sub(to), far = dir.length(); dir.normalize(); q.addScaledVector(dir, DEEP);
+            if (inner(d.position, list, q) < 0.5 || (reach && far > reach(dir) * (fill + 0.05))) { for (const v of free) pull.add(v); break; }
+          }
+        }
+        if (!pull.size) return; for (const v of pull) at(v).lerp(to, 0.16).toArray(position, v * 3);
+      }
     }
     /** Streifen zwischen zwei Ringen mit verschieden vielen Punkten */
     function band(a: number[], at: number[], b: number[], bt: number[]) {
@@ -168,17 +222,27 @@ function rimsOf(d: MeshData, net: Net, part: Int32Array, own: number, before: nu
   return { loops, length };
 }
 const has = (net: Net, f: number, p: number) => net.at[f * 3] === p || net.at[f * 3 + 1] === p || net.at[f * 3 + 2] === p;
-/** Abstand der Haut des Teils `of` von `from` in Richtung `dir` (m) */
-function hit(P: Float32Array, { faces }: Net, part: Int32Array, of: number, o: Vector3, dir: Vector3): number {
+/** Abstand der Dreiecke `among` von `o` in Richtung `dir` (m) */
+function hit(P: Float32Array, { faces }: Net, among: readonly number[], o: Vector3, dir: Vector3): number {
   let best = 0.6;
-  for (let f = 0; f < part.length; f++) {
-    if (part[f] !== of) continue; const a = faces[f * 3]! * 3, b = faces[f * 3 + 1]! * 3, c = faces[f * 3 + 2]! * 3, e1x = P[b]! - P[a]!, e1y = P[b + 1]! - P[a + 1]!, e1z = P[b + 2]! - P[a + 2]!, e2x = P[c]! - P[a]!, e2y = P[c + 1]! - P[a + 1]!, e2z = P[c + 2]! - P[a + 2]!;
+  for (const f of among) {
+    const a = faces[f * 3]! * 3, b = faces[f * 3 + 1]! * 3, c = faces[f * 3 + 2]! * 3, e1x = P[b]! - P[a]!, e1y = P[b + 1]! - P[a + 1]!, e1z = P[b + 2]! - P[a + 2]!, e2x = P[c]! - P[a]!, e2y = P[c + 1]! - P[a + 1]!, e2z = P[c + 2]! - P[a + 2]!;
     const px = dir.y * e2z - dir.z * e2y, py = dir.z * e2x - dir.x * e2z, pz = dir.x * e2y - dir.y * e2x, det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-12) continue;
     const tx = o.x - P[a]!, ty = o.y - P[a + 1]!, tz = o.z - P[a + 2]!, u = (tx * px + ty * py + tz * pz) / det; if (u < 0 || u > 1) continue;
     const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (dir.x * qx + dir.y * qy + dir.z * qz) / det; if (v < 0 || u + v > 1) continue;
     const t = (e2x * qx + e2y * qy + e2z * qz) / det; if (t > 0.004 && t < best) best = t;
   }
   return best;
+}
+/** Umlaufzahl: 1 im Körper, 0 davor, auch wenn das Netz kleine Löcher hat */
+export function inner(P: ArrayLike<number>, list: ArrayLike<number>, o: Vector3): number {
+  let sum = 0;
+  for (let t = 0; t < list.length; t += 3) {
+    const a = list[t]! * 3, b = list[t + 1]! * 3, c = list[t + 2]! * 3, ax = P[a]! - o.x, ay = P[a + 1]! - o.y, az = P[a + 2]! - o.z, bx = P[b]! - o.x, by = P[b + 1]! - o.y, bz = P[b + 2]! - o.z, cx = P[c]! - o.x, cy = P[c + 1]! - o.y, cz = P[c + 2]! - o.z;
+    const la = Math.sqrt(ax * ax + ay * ay + az * az), lb = Math.sqrt(bx * bx + by * by + bz * bz), lc = Math.sqrt(cx * cx + cy * cy + cz * cz);
+    sum += Math.atan2(ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx), la * lb * lc + (ax * bx + ay * by + az * bz) * lc + (bx * cx + by * cy + bz * cz) * la + (cx * ax + cy * ay + cz * az) * lb);
+  }
+  return sum / (2 * Math.PI);
 }
 const lin = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
 /** Farbfläche, die einer Farbe am nächsten kommt; Feld der Schraffur wie am Rand, wenn möglich */
