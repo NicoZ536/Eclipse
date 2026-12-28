@@ -13,10 +13,10 @@ const nameOf = (kind: string, own: number, theme: string) => { const variant = b
 /** nicht lesbare Dateien: Das bisherige Modell bleibt */
 const broken = new Set<string>();
 
-function build(file: ImportedModel, kind: string, variant: number, t: Theme, plan: () => Geo) {
-  const seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed + variant * 101, variant), blend = blends[kind], kept = keptOf(file.data);
+function build(file: ImportedModel, kind: string, variant: number, theme: Theme, plan: () => Geo) {
+  const blend = blends[kind], t = blend?.dye ? { ...theme, ...blend.dye(theme, variant) } : theme, seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed + variant * 101, variant), kept = keptOf(file.data);
   if (kept.length) keepParts(plan(), kept, geo);
-  return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), blend?.dye ? { ...t, ...blend.dye(t, variant) } : t, () => blend?.extra?.(kit, variant));
+  return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), t, () => blend?.extra?.(kit, variant));
 }
 importedProps.of = (kind, variant, t) => {
   const name = nameOf(kind, variant, t.id), file = name && !broken.has(name) ? importedFile(name) : null;

@@ -178,7 +178,6 @@ add('i_cage', 2, (k, v) => {
 
 // ---- Was der Bauplan zu den Modellen aus dem Generator beisteuert
 blends.r_emberglass = { extra(k) { k.sparks(5, 0, 0.35, 0, { r: 0.4, h: 1.2, c: '#ffb548' }); } };
-blends.r_wintersilver = { extra(k) {
-  for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.5; shard(k, k.rnd(0.3, 0.52), 0.12, ICE, { x: Math.sin(a) * 0.46, y: 0.1, z: Math.cos(a) * 0.46, tilt: 0.42, dir: a, sides: 5, sh: 0.5 }); }
-  k.add(mound(0.46, 0.14, 0.42, 6).move(0, 0.34, 0), snow());
-} };
+/** Wurzeln zur rechten Seite: Dort stand im Generator das Nachbarstück */
+export const sideRoots = (k: Kit) => { const b = k.bark({ topAmt: 0.25 }); for (const [i, a] of [0.75, 1.5, 2.2].entries()) k.add(tube([pol(a, 0.3, 0.3), pol(a + 0.08, 0.56, 0.1), pol(a + 0.2, 0.92, -0.07)], [0.15, 0.1, 0.03], 6, 0.2, i), b); };
+blends.r_moonwood = { dye: () => ({ bark: '#9aa6b8', barkLo: '#2b3345' }), extra: sideRoots };
