@@ -90,6 +90,7 @@ Der Blick voraus (`scoutIn`) blieb nach dem ersten Mal knapp unter null stehen, 
 - **Karten bitgleich:** 877 Karten (alle Gebiete, Türen, früher Morgen, Zuflucht, Anfang, jeder Auftrag; Startwerte 7, 11, 23) haben vorher und nachher dieselbe Prüfsumme. `node e2e/karten-gleich.mjs`: 878 Karten, 0 verschieden. Der gebaute Helfer liefert jede Auftragskarte wie der Spielserver, je Gebiet auch als frisch gestarteter (`tests/laden.test.ts`).
 - **`tests/world.parts.test.ts`:** `partsOf` nennt für jede Karte genau, was ihr Bau anfasst.
 - **Tests:** `world.*`, `laden`, `app.charts*`, `app.workers`, `render.ahead`, `core.exact`: 1.839 bestanden, 4 übersprungen (schon vorher so angelegt).
+- **Weitere Tests** (App, Leitung, Umzug, Etappen, Darstellung, Dienst): 1.484 bestanden, 3 übersprungen, einer schlägt fehl. Die übrige Sammlung lief nicht.
 - **Schon vorher rot:** `tests/stages.carry.test.ts`, „Halb gespielter Lauf, valtheris“ (`mem.freedX` fehlt in `carry.ts`). Der Test scheitert im Ausgangsstand genauso und ist hier nicht angefasst.
 - **Im Browser, gebaute Fassung, solo:** Wälder, Valtheris, Heiligtum, Zitadelle, Frostkrone, Land im Morgen, Nebelmeer (frei und Auftrag), Anfang, Zuflucht und die Wälder mit einem Ort hinter der Tür, je mit leerem und gefülltem Zwischenspeicher, ohne Fehler auf der Seite.
 - **Störungen:** Reißt jeder Teil achtmal ab, kommt die erste Mission nach 17 statt 11 s. Fehlt der Helfer, baut die Seite selbst und holt dafür 55 bis 65 kB. Kommt gar nichts, steht nach gut einer Minute wieder der Titel mit der Meldung da.
