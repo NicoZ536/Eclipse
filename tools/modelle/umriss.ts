@@ -103,6 +103,10 @@ export function outlineOf(d: MeshData): Outline[] {
   })).filter((o) => solid(o.pts)).map(({ hole, halves, ...o }): Outline => ({ ...o, ...(solid(hole) ? { hole } : {}), ...(halves?.every(solid) ? { halves } : {}) })).sort((a, b) => a.z - b.z);
 }
 
+/** Dreht ein Stück um die Hochachse, ehe es gezeichnet wird */
+const turned = (d: MeshData, angle: number): MeshData => { const position = new Float32Array(d.position), c = Math.cos(angle), s = Math.sin(angle); for (let i = 0; i < position.length; i += 3) { position[i] = d.position[i]! * c + d.position[i + 2]! * s; position[i + 2] = d.position[i + 2]! * c - d.position[i]! * s; } return { ...d, position }; };
+/** Stiefel stehen im Gepäck schräg wie im Bauplan (looks/armor.ts), von vorn sähe man nur die Spitze */
+const BOOT_TURN = 1.05;
 /** Fassung für die Datei: Schritte statt Lagen */
 export const packed = (list: readonly Outline[]): Outline[] => list.map((o) => ({ ...o, pts: stepped(o.pts), ...(o.hole ? { hole: stepped(o.hole) } : {}), ...(o.halves ? { halves: [stepped(o.halves[0]), stepped(o.halves[1])] as [number[], number[]] } : {}) }));
 
@@ -111,7 +115,8 @@ export function allOutlines(): Record<OutlineKind, Outlines> {
   const out = Object.fromEntries(OUTLINE_KINDS.map((k) => [k, {}])) as Record<OutlineKind, Outlines>;
   for (const [id, name] of Object.entries(IMPORTED.items).sort(([, a], [, b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const base = findBase(id.split('#')[0]!); if (!base) throw new Error(`Unbekannter Gegenstand: ${id}`);
-    out[outlineKind(base.slot)][name] ??= outlineOf(decodeModel(new Uint8Array(readFileSync(`src/render/imported/data/${name}.bin`)).buffer));
+    const known = out[outlineKind(base.slot)]; if (known[name]) continue;
+    const d = decodeModel(new Uint8Array(readFileSync(`src/render/imported/data/${name}.bin`)).buffer); known[name] = outlineOf(base.slot === 'boots' ? turned(d, BOOT_TURN) : d);
   }
   return out;
 }

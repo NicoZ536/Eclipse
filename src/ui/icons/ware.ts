@@ -7,7 +7,7 @@ import { findBase } from '../../data/items';
 import { LEGENDARIES } from '../../data/legendaryIds';
 import { mark } from '../../data/items/looks/marks';
 import { FAMILIES } from '../../data/items/wardrobe';
-import { colorsOf, disc, type Palette, type P2, type Tone } from '../../data/items/looks/solids';
+import { colorsOf, disc, mirror, type ItemLook, type Palette, type P2, type Solid, type Tone } from '../../data/items/looks/solids';
 import { INK } from './engraving';
 import { outlined, settled } from './outline';
 import { limits, trace, traceSolids, type Shape } from './trace';
@@ -50,6 +50,12 @@ function patchOf(s: Shape, to: (p: P2) => P2, c: Palette): Patch {
   if (s.halves) { const [a, d] = s.halves.map((h) => h.map(to)) as [P2[], P2[]], [ax, ay] = center(a), [dx, dy] = center(d); dark = ax * 0.62 + ay * 0.78 > dx * 0.62 + dy * 0.78 ? a : d; } else { const [x, y] = center(pts); dark = shadeOf(pts, [x + 1, y + 1]); }
   return { pts, ...(s.hole ? { hole: s.hole.map(to) } : {}), light, shade, dark, tone: s.m };
 }
+/** Die Datei eines Beinteils zeigt nur das linke Bein; im Gepäck sitzt es zweimal an der Hose mit Gürtel, die der Bauplan mitbringt */
+function trousers(look: ItemLook, one: Shape[]): Shape[] {
+  const [left, , ...belt] = look.item!, bare = (s: Solid): Solid => (s.k === 'group' ? { ...s, items: s.items.filter((q) => !look.main.includes(q)) } : s), shift = left!.k === 'group' ? left!.at[0] : 0;
+  const leg = bare(left!), at = (side: 1 | -1) => { const to = (l: P2[]): P2[] => l.map(([x, y]) => [(x + shift) * side, y]); return one.map((s): Shape => ({ ...s, pts: to(s.pts), ...(s.hole ? { hole: to(s.hole) } : {}), ...(s.halves ? { halves: [to(s.halves[0]), to(s.halves[1])] as [P2[], P2[]] } : {}) })); };
+  return [...traceSolids([leg, mirror(leg)], 0, 1), ...at(1), ...at(-1), ...traceSolids(belt, 0, 1)];
+}
 /** Alle Flächen eines Bauplans, ins Feld eingepasst. Bei Einzelstücken und Set-Teilen kommt die Handarbeit aus wareStudies.ts dazu. */
 export function patches(b: ItemBase): Patch[] {
   /** Ein fertiges Modell zeigt schon alles, was die Handarbeit dem Bauplan hinzufügt */
@@ -66,6 +72,7 @@ export function patches(b: ItemBase): Patch[] {
   // Paare und Schwert samt Schild werden eigens angeordnet: Im Bauplan liegen sie für das Zeichen zu eng beieinander
   if (look.side && look.item && PAIRS.has(b.weapon ?? '')) { add(traceSolids(look.side, -0.72, 2.1, outlined(b.id, '#side')), 84, 48, 48); add(traceSolids(look.main, 0.72, 2.1, outlined(b.id)), 84, 48, 48); }
   else if (look.side && b.weapon === 'sword_shield') { add(traceSolids(look.main, 0.79, 2.3, outlined(b.id)), 88, 50, 46); add(traceSolids(look.side, 0, 1, outlined(b.id, '#side')), 64, 38, 57); }
+  else if (b.slot === 'legs' && look.item && outlined(b.id)) add(trousers(look, outlined(b.id)!), 86, 48, 48);
   else add(trace(look, study?.tilt ?? lean ?? (b.weapon === 'totem' ? 0.79 : undefined), 1.4, outlined(b.id)).list, 86, 48, 48);
   flip = 1;
   if (sign && nth >= 0) { // Hände, Beine und Füße zeigen das Wappen ihrer Familie, sonst glichen sie einander zu sehr
