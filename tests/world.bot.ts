@@ -38,9 +38,13 @@ export function playRun(o: { /** vereiste Tür dieser Karte, siehe MapSpec */ do
       if (e.type === 'dialog') { const d = e.dialog; w.command(e.playerId, { cmd: 'dialog', dialogId: d.id, option: d.kind === 'boon' ? d.options[0]!.id : (o.bot?.stages || w.state.run.quest?.kind === 'door') && d.id.startsWith('door_') && !d.options[0]!.disabled ? 'enter' : 'close' }); }
     }
     // Festhängen erkennen
-    if (i % 600 === 0) { const foes = w.state.actors.some((a) => a.team === 'foes' && !a.dead && a.mem.alert); if (!foes && dist(lx, lz, p.x, p.z) < 1.5 && !p.downed) { if (++still > 2) { stuck = `${p.x.toFixed(1)},${p.z.toFixed(1)} Ziel ${JSON.stringify(w.state.run.goal)} ${w.state.run.objective}`; break; } } else still = 0; lx = p.x; lz = p.z; }
+    if (i % 600 === 0) { const foes = w.state.actors.some((a) => a.team === 'foes' && !a.dead && (a.mem.alert || a.mem.split /* Hanno versteckt sich zwischen seinen Bildern und gilt so lange als ahnungslos */)); if (!foes && dist(lx, lz, p.x, p.z) < 1.5 && !p.downed) { if (++still > 2) { stuck = `${p.x.toFixed(1)},${p.z.toFixed(1)} Ziel ${JSON.stringify(w.state.run.goal)} ${w.state.run.objective}`; break; } } else still = 0; lx = p.x; lz = p.z; }
   }
   const l = w.lootOf(p.id), r = w.state.run; return { region: o.region, phase: r.phase, minutes: +(r.time / 60).toFixed(1), bossAt: +(bossAt / 60).toFixed(1), kills: l.kills, downs, rooms: `${r.discovered.length}/${w.map.rooms.length}`, xp: l.xp, items: l.items.length, boons, fights, stuck, deaths, most, xps: heroes.map((h) => w.lootOf(h.id).xp), tick: cpu / 1000 / ticks, w };
+}
+/** Für Prüfungen, die nicht die Härte messen, sondern ob ein Auftrag aufgeht: Der Bot darf fallen, aber nicht jedes Mal. Hängen bleiben darf er nie. `fresh` leert vor jedem Anlauf, was `watch` gesammelt hat. */
+export function playWon(o: Parameters<typeof playRun>[0], fresh?: () => void, tries = 3): RunReport {
+  for (let k = 0; ; k++) { fresh?.(); const r = playRun({ ...o, seed: o.seed + k }); if (r.phase === 'victory' || r.stuck || k + 1 >= tries) return r; }
 }
 /** Nebelmeer: Feuer anzünden, einsteigen, zur nächsten offenen Insel rudern und anlegen. Den Weg an Land geht der Laufbot selbst. */
 function sail(w: World, heroes: Actor[]) {

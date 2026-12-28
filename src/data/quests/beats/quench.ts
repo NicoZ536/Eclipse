@@ -16,7 +16,7 @@ const memo = (b: Beat): { t: number; fill: Record<number, number> } => (b.mem.q 
 addBeat('quench', {
   place(p) { for (const [k, at] of spots(p, p.opts.count ?? 3, { from: 0.45, to: 0.72, gap: 6, mark: 5 }).entries()) beatThing(p, 'water', at, { look: p.opts.look ?? 'well', k, prompt: p.opts.prompt ?? PROMPT, hold: 0.7, body: true, scale: p.opts.look ? 1 : 0.75 }); },
   call: 'Es glüht noch. Gießt Wasser darauf!',
-  start(w, b) { battle(w, b, troops(w, b, 0.65, 0.6, 0.6)); },
+  start(w, b) { battle(w, b, troops(w, b, 0.6, 0.5, 0.45)); },
   can: (_w, b, i) => i.state === 0 && i.data.role === 'water' && b.step < COLD,
   use(w, b, i) {
     const m = memo(b), t = targetOf(w, b) ?? b.room; i.state = 1; i.prompt = ''; m.fill[i.id] = REFILL; m.t = 0; b.step++; fx(w, i, 'bucket_throw', 'ice', 2.2); fx(w, t, 'bw_bucket', 'ice', STEAM); w.emit({ type: 'shake', x: t.x, z: t.z, power: 0.4 });
