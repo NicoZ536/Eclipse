@@ -1,11 +1,11 @@
 /**
- * Bringt eine Röhre aus dem Generator (Beinschutz, Stiefel) auf das Nennmaß ihres Glieds, für das render/figures/gear/frames.ts rechnet. Die Vorlagen sind zu schmal, oval und laufen spitz zu.
+ * Bringt eine Röhre aus dem Generator (Beinschutz, Stiefel, Stulpe) auf das Nennmaß ihres Glieds, für das render/figures/gear/frames.ts rechnet. Die Vorlagen sind zu schmal, oval und laufen spitz zu.
  * Je Höhe wird die Grundfläche unter Riemen und Zier gemessen und auf die Haut gelegt; was darauf sitzt, behält seinen Abstand im Maßstab des Stücks.
  */
 import type { Vec3 } from './angaben';
 
 export interface Sleeve {
-  limb: 'thigh' | 'shin';
+  limb: 'thigh' | 'shin' | 'fore';
   /** so viel der Vorlage bleibt, als Anteile ihrer Höhe von unten: schneidet lange Spitzen ab */ cut?: [number, number];
   /** Höhen im Rahmen des Glieds, auf die unterstes und oberstes Ende kommen (m) */ y: [number, number];
   /** Halbschale: Die Vorlage ist hinten offen und legt sich nur vorn um das Bein; so weit reicht sie nach jeder Seite (Grad) */ half?: number;
@@ -13,11 +13,11 @@ export interface Sleeve {
   /** Maßstab der Zier gegenüber der Röhre, Standard 1 */ relief?: number;
 }
 /** Haut im Nennmaß je Höhe unter dem Gelenk, dieselben Werte wie SKIN in frames.ts */
-const SKIN = { thigh: (y: number) => 0.101 + 0.06 * Math.min(0.02, y), shin: (y: number) => (y > -0.34 ? 0.0655 + 0.045 * Math.min(0, y) : 0.0502 + (-0.34 - y) * 0.09) };
+const SKIN = { fore: (y: number) => 0.056 + 0.036 * Math.min(0.03, y), thigh: (y: number) => 0.101 + 0.06 * Math.min(0.02, y), shin: (y: number) => (y > -0.34 ? 0.0655 + 0.045 * Math.min(0, y) : 0.0502 + (-0.34 - y) * 0.09) };
 /** Schuh im Nennmaß, dieselben Werte wie FOOT in frames.ts */
 const FOOT = { x: 0.064, z0: -0.08, z1: 0.205, top: -0.43, blend: 0.05 };
 /** So hoch liegt die Röhre über der Haut (m) */
-const OVER = 0.02;
+const OVER = { fore: 0.012, thigh: 0.02, shin: 0.02 };
 const ROWS = 48, TURN = 32;
 const ease = (v: number) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
 const middle = (l: number[], k: number) => [...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * k)]!;
@@ -52,7 +52,7 @@ export function sleeve(P: { [i: number]: number; length: number }, s: Sleeve): U
   const around = (l: number[], i: number, n: number) => l.slice(Math.max(0, i - n), i + n + 1).filter((v) => v > 0);
   const filled = raw.map((_, i) => { for (let n = near; ; n++) { const l = around(raw, i, n); if (l.length) return Math.min(...l); if (n > ROWS) throw new Error('`sleeve`: Röhre ohne Fläche'); } }), base = filled.map((_, i) => { const l = around(filled, i, near); return l.reduce((a, b) => a + b, 0) / l.length; });
   const baseAt = (y: number) => { const t = Math.min(ROWS - 1, Math.max(0, (y - bottom) / step - 0.5)), i = Math.floor(t), j = Math.min(ROWS - 1, i + 1); return base[i]! + (base[j]! - base[i]!) * (t - i); };
-  const skin = SKIN[s.limb], grow = middle(base.map((b, i) => (skin(at(i)) + OVER) / b), 0.5) * (s.relief ?? 1);
+  const skin = SKIN[s.limb], grow = middle(base.map((b, i) => (skin(at(i)) + OVER[s.limb]) / b), 0.5) * (s.relief ?? 1);
   // Sporn, Ring und Schnalle stehen über den Schuh hinaus und zählen nicht zu seinen Maßen
   const low3 = shin ? Array.from({ length: P.length / 3 }, (_, e) => e * 3).filter((e) => P[e + 1]! < FOOT.top - 0.02) : [], span = (e: 0 | 2, a: number, b: number) => { const l = low3.map((q) => P[q + e]!).sort((p, q) => p - q); return [l[Math.floor((l.length - 1) * a)] ?? 0, l[Math.floor((l.length - 1) * b)] ?? 1] as const; }, foot = [...span(0, 0.03, 0.97), ...span(2, 0.04, 0.998)];
   const keep = Uint32Array.from({ length: faces }, (_, f) => f).filter((f) => {
@@ -64,7 +64,7 @@ export function sleeve(P: { [i: number]: number; length: number }, s: Sleeve): U
   });
   for (let i = 0; i < P.length; i += 3) {
     if (P[i + 1]! >= top) { P[i] = (P[i]! - cx(top)) * grow; P[i + 2] = (P[i + 2]! - cz(top)) * grow + s.crown![1]; continue; } // starr, sonst bläht es sich zur Röhre auf
-    const y = P[i + 1]!, dx = P[i]! - cx(y), dz = (P[i + 2]! - cz(y)) * flat, r = Math.hypot(dx, dz) || 1e-9, b = baseAt(y), over = r - b, far = Math.max(0.01, skin(y) + OVER + over * grow), t = shin ? ease((FOOT.top + FOOT.blend - y) / FOOT.blend) : 0;
+    const y = P[i + 1]!, dx = P[i]! - cx(y), dz = (P[i + 2]! - cz(y)) * flat, r = Math.hypot(dx, dz) || 1e-9, b = baseAt(y), over = r - b, far = Math.max(0.01, skin(y) + OVER[s.limb] + over * grow), t = shin ? ease((FOOT.top + FOOT.blend - y) / FOOT.blend) : 0;
     const x = (dx / r) * far, z = (dz / r) * far; if (!t) { P[i] = x; P[i + 2] = z; continue; }
     const fx = ((P[i]! - foot[0]!) / (foot[1]! - foot[0]!) - 0.5) * 2 * FOOT.x, fz = FOOT.z0 + ((P[i + 2]! - foot[2]!) / (foot[3]! - foot[2]!)) * (FOOT.z1 - FOOT.z0); P[i] = x + (fx - x) * t; P[i + 2] = z + (fz - z) * t;
   }

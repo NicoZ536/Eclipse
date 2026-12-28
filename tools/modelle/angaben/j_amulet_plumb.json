@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "j_amulet_plumb",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#e3661b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#6a6460","within":0.09,"tone":"steel","tones":1},
+    {"color":"#888681","within":0.09,"tone":"steel","tones":1},
+    {"color":"#bc7e1d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6a5030","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cc8e26","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9e6618","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8b6539","within":0.09,"tone":"trim","tones":1}
+  ]
+}

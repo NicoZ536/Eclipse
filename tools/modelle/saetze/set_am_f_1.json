@@ -1,0 +1,14 @@
+{
+  "source": "set_am_f_1",
+  "facing": "+x",
+  "loose": true,
+  "near": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_amulet_compass", "stretch": [1.4, 1, 1], "specks": 2, "triangles": [1000, 420, 180], "tones": {"steel": "#5f5e6d #7c7c8c #6b6d7f", "#5b6f9e": "#162558 #454a61 #313d6a", "trim": "#d3a95f #967352 #b68a51 #b19071 #726158 #9a826f", "#6f4a34": "#85382d"}},
+    {"id": "j_amulet_scent", "tones": {"glow": "#bc5515 #de5a08 #a24d16", "trim": "#606277 #cf9439 #73441b #bf8125 #99621b #77564f #86501e"}},
+    {"id": "j_amulet_fairlady", "stretch": [1.3, 1, 1], "specks": 1.5, "triangles": [1100, 480, 200], "tones": {"bone": "#eac190 #daaf7c #c39967", "#4c5c88": "#1d263c #4a382e", "trim": "#a46a29 #8c5420 #b47c38 #6e4526 #e05a07 #c74b08", "#7a5a48": "#785047 #7d615b"}},
+    {"id": "j_amulet_collier", "drop": [[[-1, -1, -1], [1, 0.24, -0.0]], [[-1, -1, -1], [1, 0.1, 1]]], "tones": {"glow": "#c34e09 #a4400b #d65d0b", "trim": "#bf822b #955b1c #a06d59 #ac701f", "steel": "#454457 #83787c #36354a"}},
+    {"id": "u_empty_locket", "tones": {"trim": "#cc943a #b17626 #7c5b3b #714721 #a06620 #a17a47 #503a2c", "dark": "#323042 #484557"}}
+  ]
+}

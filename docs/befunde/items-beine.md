@@ -1,6 +1,6 @@
 # Beinteile und Stiefel aus dem Generator
 
-Obergrenze 1000 Tripo-Credits. Ein Satz (HD v3.5, 2K-Textur) = 40, auch Fehlversuche zählen. Verbraucht: **520**.
+Obergrenze 1000 Tripo-Credits. Ein Satz (HD v3.5, 2K-Textur) = 40, auch Fehlversuche zählen. Verbraucht: **840**.
 
 ## Kreditbuch
 
@@ -18,7 +18,15 @@ Obergrenze 1000 Tripo-Credits. Ein Satz (HD v3.5, 2K-Textur) = 40, auch Fehlvers
 | 10 | set_sf_h_1 | 1 | endless_road, felt_soles, fernwitch, leaf, court | 40 | 400 | vier eingebaut, felt_soles beim Bauplan |
 | 11 | set_sf_i_1 | 1 | kelp, tinder, cinder, prism, vigil | 40 | 440 | alle fünf eingebaut |
 | 12 | set_sf_j_1 | 1 | merchant, patchwork, iceweave, sailcloth, star_steps, quietfolk | 40 | 480 | fünf eingebaut, sailcloth verfehlt |
-| 13 | set_be_c_1 | 1 | Raster 3 × 2: oben tyrant, noon, hull; unten shutter, smith, delver | 40 | 520 | Datei fehlt |
+| 13 | set_be_c_1 | 1 | Raster 3 × 2: oben tyrant, noon, hull; unten shutter, smith, delver | 40 | 520 | alle sechs eingebaut |
+| 14 | set_be_d_1 | 1 | oben banner, shell, kiln; unten court, crypt, rimeguard | 40 | 560 | Datei fehlt |
+| 15 | set_be_e_1 | 1 | oben mercenary, ember_apron, ash_chain; unten gravediggers, stag, courier | 40 | 600 | Datei fehlt |
+| 16 | set_be_f_1 | 1 | oben goad, crescent, drover; unten apprentice, raven, dunes | 40 | 640 | Datei fehlt |
+| 17 | set_be_g_1 | 1 | oben livery, long_march, white_trail; unten endless_road, sledge_ride, fernwitch | 40 | 680 | Datei fehlt |
+| 18 | set_be_h_1 | 1 | oben leaf, mourner, coral; unten kelp, tinder, cinder | 40 | 720 | Datei fehlt |
+| 19 | set_be_i_1 | 1 | oben prism, vigil, merchant; unten patchwork, iceweave, sailcloth | 40 | 760 | Datei fehlt |
+| 20 | set_be_j_1 | 1 | Raster 2 × 2: oben drowned_train, ladle; unten back_to_back, quietfolk | 40 | 800 | Datei fehlt |
+| 21 | set_sf_k_1 | 1 | zweiter Anlauf für Stiefel, Raster 3 × 2: oben bark, delver, sledge_runners; unten sailcloth, felt_soles, gravewalker | 40 | 840 | Datei fehlt |
 
 ## Für den Modell-Briefkasten 2 (Ordner modelle/)
 
@@ -35,12 +43,20 @@ Obergrenze 1000 Tripo-Credits. Ein Satz (HD v3.5, 2K-Textur) = 40, auch Fehlvers
 | set_sf_i_1.glb | 01a2bc93-1909-704d-98e9-d821c4405aab |
 | set_sf_j_1.glb | 01a2bc94-e9b5-7cc0-9c4e-bd1fcf87b36f |
 | set_be_c_1.glb | 01a2bc9e-4a64-7ec3-84ea-b48f7f210bd5 |
+| set_be_d_1.glb | 01a2bcbc-bb98-7392-8385-734445c2866e |
+| set_be_e_1.glb | 01a2bcbe-a694-725a-927c-708e7c185e5b |
+| set_be_f_1.glb | 01a2bcc0-b068-7194-b27c-8ecf1b4d7032 |
+| set_be_g_1.glb | 01a2bcc2-6dac-7927-98fb-73c7da6f5c88 |
+| set_be_h_1.glb | 01a2bcc4-6583-7ef9-85be-61b262fa0f92 |
+| set_be_i_1.glb | 01a2bcc6-e099-7d3b-be03-4ed3e8ae9bcf |
+| set_be_j_1.glb | 01a2bcc8-fd6d-76ec-8417-da301c06fa26 |
+| set_sf_k_1.glb | 01a2bcca-c35d-7742-bcac-b4a9d970533f |
 
-Bis auf set_be_c_1 sind alle eingetroffen.
+Bis set_be_c_1 sind alle eingetroffen, ab set_be_d_1 fehlen sie.
 
 ## Eingebaut
 
-- **Beine (3):** Stammschienen, Quaderschienen, Aalhauthosen.
+- **Beine (9):** Stammschienen, Quaderschienen, Aalhauthosen und aus set_be_c_1 tyrant, noon, hull, shutter, smith, delver.
 - **Stiefel (43 von 51):** alle außer den unten genannten.
 
 Beim Bauplan:
@@ -58,11 +74,12 @@ Beim Bauplan:
 ## Taugt der Weg?
 
 - **Stiefel: ja.** Der ganze Schuh gehört zum Stück, vorher blieb der des Körpers sichtbar. Die Zeichen im Gepäck gewinnen deutlich.
-- **Beinteile: offen.** Fünf Stücke in einer Reihe füllen ein quadratisches Bild, darum wird jedes lang und schmal, egal was der Text verlangt. set_be_c_1 stellt sechs Stücke in zwei Reihen zu je drei; der Umwandler trennt sie mit `piece` und `level`. Überzeugt er, folgen die übrigen Beinteile so (40 Stücke, sieben Sätze, 280 Credits). Sonst bleiben die Beinteile bei den Bauplänen.
+- **Beinteile: ja, im Raster 3 × 2.** Fünf Stücke in einer Reihe füllen ein quadratisches Bild, darum wird jedes lang und schmal, egal was der Text verlangt. In zwei Reihen zu je drei kommen kurze, weite Ringe heraus; der Umwandler trennt sie mit `piece` und `level`. Die sechs aus set_be_c_1 sitzen an allen vier Helden.
 
 ## Geprüft
 
 - `tests/figures.sitz.datei.test.ts` misst alle eingetragenen Dateien an allen vier Helden, seit heute in beiden Netzstufen. Die gröbere (mittlere und niedrige Qualität) zeigte an neun Stiefeln Körperstellen, die feine nicht; die neun haben jetzt mehr Dreiecke (700/440/180).
+- set_be_c_1: alle sechs im Stand an allen vier Helden, vier davon im Lauf an Schatten und Wächter.
 - Verlangte Tests und Typprüfung grün, mit im Arbeitsordner erzeugter Tabelle und Umrissen.
 - Bilder im Stand: Schatten und Wächter mit allen Stiefeln, Seelenrufer mit acht. Danach sind einzelne Stücke noch einmal umgewandelt und nur teilweise neu angesehen worden.
 - Bilder im Lauf: Schatten mit acht Stiefeln, Seelenrufer mit vier. Ausweichen und Knien mit Quaderschienen und Torstiefeln an allen vier Helden.

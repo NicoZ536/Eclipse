@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "a_chest_tinder",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,500,220],
+  "level": [1,2],
+  "height": 0.255,
+  "stretch": [1.2,1,1],
+  "offset": [0,-0.01,0.011],
+  "areas": [
+    {"color":"#93460f","within":0.12,"box":[[-0.06,0.055,0],[0.06,0.14,0.2]],"tone":"trim","tones":1},
+    {"color":"#93460f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#753308","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#93460e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#f89b03","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e5850c","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bc660e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bc650d","within":0.09,"tone":"glow","tones":1}
+  ]
+}

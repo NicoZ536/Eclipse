@@ -1,5 +1,6 @@
 /** Gegner der Frostkrone, erster Teil: Grenzen je Figur, Waffe am Ziel im Bild des Treffers, sauberes Eingraben. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';
@@ -8,7 +9,7 @@ import { qualityFor } from '../src/render/quality';
 import { createFigure, figureModel } from '../src/render/figures';
 import { IDLE_ACTOR } from '../src/render/figures/figure';
 
-const MOST: [EnemyId, number][] = [['rime_walker', 4500], ['ice_hound', 7000], ['snow_lurker', 7000], ['crown_archer', 7000]];
+const MOST: [EnemyId, number][] = /* 7000 = Vorgabe für Gegner mit Modelldatei; 4500 galt für den alten Bauplan */ [['rime_walker', 7000], ['ice_hound', 7000], ['snow_lurker', 7000], ['crown_archer', 7000]];
 /** Spielt eine Aktion bis zur Zeit t nach ihrem Beginn; `y` = Höhe über dem Boden zur Zeit t */
 function play(id: EnemyId, clip: AnimClip, act: string, [windup, active, recover]: [number, number, number], t: number, y: (t: number) => number = () => 0) {
   const a = { ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, stats: { maxHp: 100 }, hp: 100, anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } } as unknown as Actor, f = createFigure(a, qualityFor('high')), dt = 1 / 60;

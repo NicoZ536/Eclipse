@@ -28,22 +28,25 @@ Die 18 ersten Stücke haben keinen Bauplan (`look`), also auch keine Farbtafel; 
 | set_ri_c_1 | 1 | 40 | eel, drowned, oracle, link, ember | 01a2bc8a-1d96-78dd-95ad-1ab4d7cf445a | eingebaut |
 | set_am_d_1 | 1 | 40 | emberglass, chainlink, coalheart, princeseal, u_tyrants_chain | 01a2bc8b-67b3-7235-99b0-21b8f2d33985 | eingebaut |
 | set_ri_d_1 | 1 | 40 | slag, tyrant, corona, umbra, prism | 01a2bc8c-a4bc-7108-af7e-ef1af8ea4bcb | eingebaut |
-| set_am_e_1 | 1 | 40 | noonstar, darkmoon, prismcage, heartshard, s_back_to_back | 01a2bc90-2306-7543-a8c5-bdfc5ed65b17 | wartet auf die Datei |
-| set_ri_e_1 | 1 | 40 | vigil, trader, dancer, gambler, envoy | 01a2bc91-a4a3-73ab-82a5-ed47233dab3a | wartet auf die Datei |
-| set_am_f_1 | 1 | 40 | compass, scent, fairlady, collier, u_empty_locket | 01a2bc92-fd7a-7ab6-9e8c-128693551ddf | wartet auf die Datei |
-| set_ri_f_1 | 1 | 40 | rivet, weld, bone, thief, gravedigger | 01a2bc94-e9ab-7e3a-905c-01c981d9b389 | wartet auf die Datei |
-| set_am_g_1 | 1 | 40 | nail, plumb, skullcharm, ravenclaw, gravecoin | 01a2bc96-5212-7475-9545-194de15b6164 | wartet auf die Datei |
-| set_ri_g_1 | 1 | 40 | rime, lamplight, burnglass, knot, fleet | 01a2bc97-df78-7973-b893-5d246ec6c789 | wartet auf die Datei |
-| set_am_h_1 | 1 | 40 | snowdrop, windkey, scarab, amber, whistle | 01a2bc99-4868-7c76-8aca-eae56fb9ba82 | wartet auf die Datei |
-| set_ri_h_1 | 1 | 40 | wheat, button, digger, toll, u_wager | 01a2bc9b-4948-7e70-8bac-818f5483ee4b | wartet auf die Datei |
-| set_am_i_1 | 1 | 40 | appleblossom, pocketwatch, u_lullaby, cellarkey, lastcandle | 01a2bc9c-b662-7014-acf5-9ea46a1c2138 | wartet auf die Datei |
-| set_ri_i_1 | 1 | 40 | u_last_coal, u_two_shadows, u_hammer_beat, u_coast_fires, u_key_bunch | 01a2bc9e-2265-7d29-9700-d3674393db94 | wartet auf die Datei |
-| set_am_j_1 | 1 | 40 | u_clapper, u_harpoon, u_nesrin_lens, u_key_ring | 01a2bc9f-66a4-7914-98b7-a0714a18c549 | wartet auf die Datei |
-| set_ri_j_1 | 1 | 40 | s_kings_gate, s_drowned_prayers, s_half_dark, s_endless_road, s_lampwrights | 01a2bca1-00db-7a9f-91c0-046a89ea7f45 | wartet auf die Datei |
-| set_am_k_1 | 1 | 40 | s_ash_chain, s_endless_road, s_sledge_ride, s_summer_garden | 01a2bca2-489a-7bf6-bbdb-f592303063fb | wartet auf die Datei |
-| set_ri_k_1 | 1 | 40 | j_ring_oracle, j_ring_slag, j_amulet_chainlink, s_drowned_prayers_amulet (Nachbesserung) | 01a2bca9-97c6-7877-be04-5f37a735469e | wartet auf die Datei |
+| set_am_e_1 | 1 | 40 | noonstar, darkmoon, prismcage, heartshard, s_back_to_back | 01a2bc90-2306-7543-a8c5-bdfc5ed65b17 | eingebaut |
+| set_ri_e_1 | 1 | 40 | vigil, trader, dancer, gambler, envoy | 01a2bc91-a4a3-73ab-82a5-ed47233dab3a | eingebaut |
+| set_am_f_1 | 1 | 40 | compass, scent, fairlady, collier, u_empty_locket | 01a2bc92-fd7a-7ab6-9e8c-128693551ddf | eingebaut |
+| set_ri_f_1 | 1 | 40 | rivet, weld, bone, thief, gravedigger | 01a2bc94-e9ab-7e3a-905c-01c981d9b389 | misslungen: Scheiden statt Ringe |
+| set_am_g_1 | 1 | 40 | nail, plumb, skullcharm, ravenclaw, gravecoin | 01a2bc96-5212-7475-9545-194de15b6164 | eingebaut |
+| set_ri_g_1 | 1 | 40 | rime, lamplight, burnglass, knot, fleet | 01a2bc97-df78-7973-b893-5d246ec6c789 | eingebaut |
+| set_am_h_1 | 1 | 40 | snowdrop, windkey, scarab, amber, whistle | 01a2bc99-4868-7c76-8aca-eae56fb9ba82 | eingebaut |
+| set_ri_h_1 | 1 | 40 | wheat, button, digger, toll, u_wager | 01a2bc9b-4948-7e70-8bac-818f5483ee4b | eingebaut |
+| set_am_i_1 | 1 | 40 | appleblossom, pocketwatch, u_lullaby, cellarkey, lastcandle | 01a2bc9c-b662-7014-acf5-9ea46a1c2138 | eingebaut |
+| set_ri_i_1 | 1 | 40 | u_last_coal, u_two_shadows, u_hammer_beat, u_coast_fires, u_key_bunch | 01a2bc9e-2265-7d29-9700-d3674393db94 | eingebaut |
+| set_am_j_1 | 1 | 40 | u_clapper, u_harpoon, u_nesrin_lens, u_key_ring | 01a2bc9f-66a4-7914-98b7-a0714a18c549 | eingebaut |
+| set_ri_j_1 | 1 | 40 | s_kings_gate, s_drowned_prayers, s_half_dark, s_endless_road, s_lampwrights | 01a2bca1-00db-7a9f-91c0-046a89ea7f45 | eingebaut |
+| set_am_k_1 | 1 | 40 | s_ash_chain, s_endless_road, s_sledge_ride, s_summer_garden | 01a2bca2-489a-7bf6-bbdb-f592303063fb | eingebaut |
+| set_ri_k_1 | 1 | 40 | j_ring_oracle, j_ring_slag, j_amulet_chainlink, s_drowned_prayers_amulet (Nachbesserung) | 01a2bca9-97c6-7877-be04-5f37a735469e | nur Kette und Herz brauchbar |
+| set_am_l_1 | 1 | 40 | nail, windkey, u_clapper, cellarkey, whistle (Nachbesserung) | 01a2bcbf-2feb-7d1d-8739-04978e3d3826 | wartet auf die Datei |
+| set_ri_l_1 | 1 | 40 | oracle, slag, vigil, rivet (Nachbesserung) | 01a2bcc1-8118-79f6-b75a-eb59888d34d3 | wartet auf die Datei |
+| set_ri_m_1 | 1 | 40 | weld, bone, thief, gravedigger (Nachbesserung) | 01a2bcc4-bf8f-7bb1-9e10-e8311145ed0f | wartet auf die Datei |
 
-Verbraucht: 880 von 1050.
+Verbraucht: 1000 von 1050.
 
 ## Ergebnis der Probesätze
 
@@ -58,29 +61,18 @@ Besser als der Bauplan, auch in kleiner Zelle, in der Gegenstandsansicht und am 
 
 Im laufenden Spiel geprüft (852×393): Sätze a bis d im Gepäck, Stichproben in der Gegenstandsansicht und am Boden (Wald, Valtheris).
 
-## Nachzubessern
+## Stand: 84 von 103 mit Modell, 19 beim Bauplan
 
-- Orakelring und Schlackenring kamen ohne Fingerloch und stehen noch beim Bauplan.
-- Das Kettenglied wurde eine ganze Kette, die Hände der Ertrunkenen sind klein kaum zu erkennen. Beide sind eingebaut, bis `set_ri_k_1` da ist.
+- **Warten auf Dateien (13):** Glücksnagel, Aufziehschlüssel, Bootsmannspfeife, Kellerschlüssel, Klöppel der Stadtglocke; Orakel-, Schlacken-, Nieten-, Schweiß-, Knochen-, Diebes-, Totengräberring, Ring der Nachtwache. Die ersten Vorlagen zeigten ein anderes Ding (Hufeisen statt Nagel, Glocke statt Klöppel) oder keinen Ring.
+- **Bauplan klarer (6):** Laternen-, Knoten-, Glocken-, Gesandten-, Tänzer- und Reifring. Ihre Aufsätze verschwimmen in kleiner Zelle, die Laterne sah aus wie ein Gesicht.
+
+In Beschreibungen „ring“ nie mit „finger“ verbinden: Der Generator macht daraus Finger mit Loch oder Scheiden. Bewährt: „jewelry ring, thick round hoop standing upright like a letter O“.
 
 ## Für den Briefkasten
 
-Bitte in „Modell-Briefkasten 2“, Ordner `modelle/`:
-
-- `set_am_e_1.glb = 01a2bc90-2306-7543-a8c5-bdfc5ed65b17`
-- `set_ri_e_1.glb = 01a2bc91-a4a3-73ab-82a5-ed47233dab3a`
-- `set_am_f_1.glb = 01a2bc92-fd7a-7ab6-9e8c-128693551ddf`
-- `set_ri_f_1.glb = 01a2bc94-e9ab-7e3a-905c-01c981d9b389`
-- `set_am_g_1.glb = 01a2bc96-5212-7475-9545-194de15b6164`
-- `set_ri_g_1.glb = 01a2bc97-df78-7973-b893-5d246ec6c789`
-- `set_am_h_1.glb = 01a2bc99-4868-7c76-8aca-eae56fb9ba82`
-- `set_ri_h_1.glb = 01a2bc9b-4948-7e70-8bac-818f5483ee4b`
-- `set_am_i_1.glb = 01a2bc9c-b662-7014-acf5-9ea46a1c2138`
-- `set_ri_i_1.glb = 01a2bc9e-2265-7d29-9700-d3674393db94`
-- `set_am_j_1.glb = 01a2bc9f-66a4-7914-98b7-a0714a18c549`
-- `set_ri_j_1.glb = 01a2bca1-00db-7a9f-91c0-046a89ea7f45`
-- `set_am_k_1.glb = 01a2bca2-489a-7bf6-bbdb-f592303063fb`
-- `set_ri_k_1.glb = 01a2bca9-97c6-7877-be04-5f37a735469e`
+- `set_am_l_1.glb = 01a2bcbf-2feb-7d1d-8739-04978e3d3826`
+- `set_ri_l_1.glb = 01a2bcc1-8118-79f6-b75a-eb59888d34d3`
+- `set_ri_m_1.glb = 01a2bcc4-bf8f-7bb1-9e10-e8311145ed0f`
 
 ## Schwebende Beigaben
 

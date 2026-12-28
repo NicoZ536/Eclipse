@@ -7,26 +7,31 @@ Auftrag: Zierden aller Helme mit eigenem Aussehen sowie Schulter- und Rückentei
 | Satz | Stücke von links nach rechts | Credits | Summe | Stand |
 |---|---|---|---|---|
 | set_he_a_1 (Probesatz) | a_helm_stag, a_helm_rampart, a_helm_drover, a_helm_shell, a_helm_cinder | 40 | 40 | eingebaut, an allen vier Helden geprüft (Stand, Lauf, Spielkamera) |
-| set_he_b_1 | a_helm_bark, a_helm_banner, a_helm_coral, a_helm_rimeguard, a_helm_prism, a_helm_fernwitch | 40 | 80 | zugeschnitten und eingebaut, Ausnahmen unten |
-| set_he_c_1 | a_helm_kiln, a_helm_goad, a_helm_tyrant, a_helm_crypt, a_helm_raven, a_helm_crescent | 40 | 120 | zugeschnitten und eingebaut, Ausnahmen unten |
-| set_sr_a_1 | Schultern: a_chest_bark, a_chest_stag, a_chest_fernwitch, a_chest_leaf, s_summer_garden_chest, s_sledge_ride_chest | 40 | 160 | zugeschnitten und eingebaut, Ausnahmen unten |
-| set_he_d_1 | a_helm_courier, a_helm_mercenary, a_helm_eel, a_helm_noon, a_helm_vigil, a_helm_tinder | 40 | 200 | zugeschnitten und eingebaut, Ausnahmen unten |
-| set_he_e_1 | a_helm_dunes, a_helm_sailcloth, u_straw_hat, u_crier_hat, a_helm_delver, a_helm_merchant | 40 | 240 | zugeschnitten und eingebaut, Ausnahmen unten |
-| set_he_f_1 | a_helm_court, a_helm_smith, a_helm_hull, a_helm_shutter, a_helm_livery, u_snuffer | 40 | 280 | zugeschnitten und eingebaut, Ausnahmen unten |
+| set_he_b_1 | a_helm_bark, a_helm_banner, a_helm_coral, a_helm_rimeguard, a_helm_prism, a_helm_fernwitch | 40 | 80 | zugeschnitten, was geblieben ist, steht unter „Stand der Stücke“ |
+| set_he_c_1 | a_helm_kiln, a_helm_goad, a_helm_tyrant, a_helm_crypt, a_helm_raven, a_helm_crescent | 40 | 120 | zugeschnitten, was geblieben ist, steht unter „Stand der Stücke“ |
+| set_sr_a_1 | Schultern: a_chest_bark, a_chest_stag, a_chest_fernwitch, a_chest_leaf, s_summer_garden_chest, s_sledge_ride_chest | 40 | 160 | zugeschnitten, was geblieben ist, steht unter „Stand der Stücke“ |
+| set_he_d_1 | a_helm_courier, a_helm_mercenary, a_helm_eel, a_helm_noon, a_helm_vigil, a_helm_tinder | 40 | 200 | zugeschnitten, was geblieben ist, steht unter „Stand der Stücke“ |
+| set_he_e_1 | a_helm_dunes, a_helm_sailcloth, u_straw_hat, u_crier_hat, a_helm_delver, a_helm_merchant | 40 | 240 | zugeschnitten, was geblieben ist, steht unter „Stand der Stücke“ |
+| set_he_f_1 | a_helm_court, a_helm_smith, a_helm_hull, a_helm_shutter, a_helm_livery, u_snuffer | 40 | 280 | zugeschnitten, was geblieben ist, steht unter „Stand der Stücke“ |
 | set_he_g_1 | a_helm_mourner, a_helm_leaf, a_helm_kelp, a_helm_iceweave, a_helm_apprentice, a_helm_patchwork | 40 | 320 | verworfen, Bauplan bleibt |
-| set_he_h_1 | a_helm_quietfolk, s_sledge_ride_helm, s_summer_garden_helm, s_lampwrights_helm, u_last_daylight, u_judges_hood | 40 | 360 | zugeschnitten und eingebaut, Ausnahmen unten |
-| set_he_i_1 | u_white_antlers, u_ashen_wreath, u_flood_crown, u_open_eye, u_deep_voice, s_kings_gate_helm | 40 | 400 | zugeschnitten und eingebaut, Ausnahmen unten |
-| set_he_j_1 | s_half_dark_helm, s_white_trail_helm, s_drowned_prayers_helm, s_back_to_back_helm, s_lampwrights_chest#shoulder, a_chest_drover#shoulder | 40 | 440 | zugeschnitten und eingebaut, Ausnahmen unten |
-| set_ru_a_1 | Rücken: a_chest_stag, a_chest_fernwitch, a_chest_banner, a_chest_coral, a_chest_court, a_chest_kiln | 40 | 480 | zugeschnitten und eingebaut, Ausnahmen unten |
-| set_sr_b_1 | Schultern: a_chest_rampart, a_chest_mercenary, a_chest_courier, a_chest_banner, a_chest_smith | 40 | 520 | erzeugt, wartet auf Ablage |
-| set_he_k_1 | Neu: a_helm_eel, a_helm_vigil, a_helm_goad, a_helm_tyrant, a_helm_raven | 40 | 560 | erzeugt, wartet auf Ablage |
-| set_ru_b_1 | Rücken: a_chest_coral, a_chest_court, a_chest_crescent, a_chest_dunes, a_chest_shutter | 40 | 600 | erzeugt, wartet auf Ablage |
+| set_he_h_1 | a_helm_quietfolk, s_sledge_ride_helm, s_summer_garden_helm, s_lampwrights_helm, u_last_daylight, u_judges_hood | 40 | 360 | zugeschnitten, was geblieben ist, steht unter „Stand der Stücke“ |
+| set_he_i_1 | u_white_antlers, u_ashen_wreath, u_flood_crown, u_open_eye, u_deep_voice, s_kings_gate_helm | 40 | 400 | zugeschnitten, was geblieben ist, steht unter „Stand der Stücke“ |
+| set_he_j_1 | s_half_dark_helm, s_white_trail_helm, s_drowned_prayers_helm, s_back_to_back_helm, s_lampwrights_chest#shoulder, a_chest_drover#shoulder | 40 | 440 | zugeschnitten, was geblieben ist, steht unter „Stand der Stücke“ |
+| set_ru_a_1 | Rücken: a_chest_stag, a_chest_fernwitch, a_chest_banner, a_chest_coral, a_chest_court, a_chest_kiln | 40 | 480 | zugeschnitten, was geblieben ist, steht unter „Stand der Stücke“ |
+| set_sr_b_1 | Schultern: a_chest_rampart, a_chest_mercenary, a_chest_courier, a_chest_banner, a_chest_smith | 40 | 520 | verworfen, Bauplan bleibt (Befund unten) |
+| set_he_k_1 | Neu: a_helm_eel, a_helm_vigil, a_helm_goad, a_helm_tyrant, a_helm_raven | 40 | 560 | nur a_helm_raven eingebaut, Rest beim Bauplan |
+| set_ru_b_1 | Rücken: a_chest_coral, a_chest_court, a_chest_crescent, a_chest_dunes, a_chest_shutter | 40 | 600 | a_chest_court und a_chest_dunes eingebaut, Rest beim Bauplan |
+| set_sr_c_1 | Schultern: a_chest_shell, a_chest_eel, a_chest_coral, a_chest_kiln, a_chest_goad | 40 | 640 | erzeugt, noch nicht angesehen, wartet auf Ablage |
+| set_ru_c_1 | Rücken: a_chest_fernwitch, a_chest_banner, a_chest_iceweave, a_chest_hull, a_chest_sailcloth | 40 | 680 | erzeugt, noch nicht angesehen, wartet auf Ablage |
+| set_ru_d_1 | Rücken: s_sledge_ride_chest, s_lampwrights_chest, s_summer_garden_chest, u_captains_coat, u_smoke_kettle | 40 | 720 | erzeugt, noch nicht angesehen, wartet auf Ablage |
 
 ## Ausfuhren, die im Briefkasten 2 fehlen
 
-- `set_sr_b_1.glb = 01a2bc9d-3060-735d-ad0a-87041d9fb7e6`
-- `set_he_k_1.glb = 01a2bcaa-4c77-7457-89b9-bf17dc2b083a`
-- `set_ru_b_1.glb = 01a2bcab-f404-7b9f-afae-e32e40129f4d`
+- `set_sr_c_1.glb = 01a2bcbd-7bd6-777d-b3d0-babf7c0654f4`
+- `set_ru_c_1.glb = 01a2bcc0-9184-74a5-af4d-682e1fa80f22`
+- `set_ru_d_1.glb = 01a2bcc2-ec3d-78cd-8978-8e0f887c312a`
+
+Die Vorschaubilder des Generators sind von hier gesperrt. Ein Satz lässt sich deshalb erst nach der Ablage ansehen.
 
 ## Sitzt ein eingelesenes Teil wie der Bauplan?
 
@@ -56,10 +61,30 @@ Alle Sätze mit sechs Stücken sind verunglückt. Der Generator stapelt sie in z
 
 Die meisten Stücke sind trotzdem brauchbar, weil der Umwandler sie zuschneidet: `drop` schneidet Nachbarn und den unteren Teil des Reifs ab, die neue Angabe `least` wirft lose Reste weg, `level` wählt die Reihe.
 
+## Befund: Vergleich der letzten drei Sätze mit dem Bauplan
+
+Am Schatten nebeneinander angesehen, Kopf und Rücken groß und in der Spielkamera. Das Rohmodell sieht jeweils gut aus, entscheidend ist aber die Größe im Spiel mit rund 700 Dreiecken.
+
+- **Reife mit Zierde** (Flossenhaube, Augenreif, Fürstenhelm): Der Reif steht als breites Band um Helm oder Kapuze, die Zierde daran wird klein. Der Bauplan setzt Flossen, Augen und Hörner frei an und liest sich besser.
+- **Widderhörner:** ohne Reif freigeschnitten, danach wirkt die Schnecke wie eine Scheibe. Bauplan bleibt.
+- **Schultern aus Stahl (set_sr_b):** Die Schalen sind hohe, hinten offene Schilde. Gedreht und gekappt klafft außen ein Loch, der Körper sticht durch.
+- **Korallenfächer, Kristallflügel, Garbe:** Äste, Splitter und Ähren verschmelzen zu Klumpen. Der Bauplan zeigt sie einzeln.
+- **Besser oder gleich gut:** Rabenkopf (volles Gefieder, klarer Schnabel), Buch mit Schnallen, Krug.
+
+Die Schultern in set_sr_c sind deshalb als „umgedrehte Suppenschüssel, ringsum geschlossen“ beschrieben, ohne das Wort „pauldron“.
+
+## Befund: Gegenprobe aller eingebauten Stücke
+
+Anlass waren zwei Funde des Leads: Der Kamm des Botenhelms war von vorn nur ein Dorn, das Fell des Laubmantels am Wächter eine glatte Kuppel. Vorher waren die Stücke nur für sich angesehen worden. Jetzt standen alle neben ihrem Bauplan: Helme am Schatten, die strittigen dazu an der Arkanistin, Schultern an Wächter und Schatten, Rücken am Schatten, jeweils Stufe 3, groß und in der Spielkamera. 29 Stücke waren schlechter und sind zurückgenommen.
+
+- **Schultern, alle sechs:** Fell, Laub und Moos werden zu glatten Kuppeln, Geweih und Ähren zu Stummeln.
+- **Feine Einzelteile verschmelzen:** Kronen, Kristallreif, Astkranz, Glutkranz, weißes Geweih, Knochenhelm.
+- **Kennzeichen fehlen:** Edelsteine und Streifen der Mitra, Stirnreif und Spiegel, die große Feder des Ausruferhuts, Schiffsform mit Mast.
+
+Ein Modell lohnt sich, wo die Form im Ganzen zählt: Hüte, Turm, Mitra, Turban, Rabenkopf, Hahn, Geweih, Buch, Krug.
+
 ## Stand der Stücke
 
-- **Helme eingebaut (39):** fünf aus dem Probesatz, 34 aus den Sätzen B bis J. Im Stand an allen vier Helden angesehen, im Lauf an Wächter und Schatten.
-- **Neu erzeugt, noch einzubauen:** Flossenhaube, Augenreif, Widderhaube, Fürstenhelm, Rabenhaube.
-- **Beim Bauplan:** Blätterkapuze, Schutzbrille, Trauerschleier, Tanghaube, Eisschleier, Kopftuch, Augentuch, Apfelblütenkranz, Flutkrone, Südwester (Loch in der Krone am Wächter), Dienerperücke, Hauben von „Weiße Spur“ und „Rücken an Rücken“.
-- **Schultern eingebaut (6):** Wurzelharnisch, Hirschlederwams, Nebelgewand, Laubmantel, Sommergarten, Schlittenfahrt.
-- **Rücken eingebaut (2):** Köcher, Schlote. Am Seelenrufer verschwinden sie fast ganz im Umhang, beim Bauplan ist es genauso.
+- **Helme eingebaut (18):** a_helm_stag, a_helm_shell, a_helm_rampart, a_helm_court, a_helm_tinder, a_helm_cinder, a_helm_noon, a_helm_crescent, a_helm_mercenary, a_helm_drover, a_helm_merchant, a_helm_raven, a_helm_dunes, a_helm_shutter, a_helm_delver, a_helm_kiln, u_open_eye, u_snuffer.
+- **Rücken eingebaut (3):** a_chest_stag, a_chest_court, a_chest_dunes. Am Seelenrufer verschwinden sie fast ganz im Umhang, beim Bauplan ist es genauso.
+- **Beim Bauplan:** alle übrigen Helme, alle Schultern und die übrigen Rücken. Die drei Sätze unter „Ausfuhren“ stehen noch aus.

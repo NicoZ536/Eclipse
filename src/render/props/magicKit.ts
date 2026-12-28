@@ -72,7 +72,7 @@ export function arc(c: Carving, x: number, y: number, r: number, a0: number, a1:
 }
 /** Gravur mit gemeinsamer Verformung auf den Stein bringen; both = auch gespiegelt auf die Rückseite */
 export function applyCarving(k: Kit, c: Carving, glow: string, fn: (p: Part) => Part, both = true) {
-  for (const back of both ? [false, true] : [false]) { const L = c.lit.clone(), D = c.cut.clone(); if (back) { L.rotY(Math.PI); D.rotY(Math.PI); } k.add(fn(D), { c: '#2a2636', lo: '#0c0a14', vivid: true, vary: 0, edge: 0, noAo: true }); k.add(fn(L), k.glow(glow, 1, { move: rise(0.5) })); }
+  for (const back of both ? [false, true] : [false]) { const L = c.lit.clone(), D = c.cut.clone(); if (back) { L.rotY(Math.PI); D.rotY(Math.PI); } k.add(fn(D), { c: '#2a2636', lo: '#0c0a14', vivid: true, vary: 0, edge: 0, noAo: true, move: { kind: 'shine', a: 0 } /* gehört zur Schrift, siehe props/imported.ts */ }); k.add(fn(L), k.glow(glow, 1, { move: rise(0.5) })); }
 }
 
 /** schwere Kette mit gut lesbaren Gliedern entlang eines Pfads */

@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "u_key_ring",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#da9342","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ac602d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c2753b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#804522","within":0.09,"tone":"trim","tones":1},
+    {"color":"#956944","within":0.09,"tone":"trim","tones":1},
+    {"color":"#995224","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5e402d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5d4947","within":0.09,"tone":"steel","tones":1},
+    {"color":"#302b2f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7a767a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4d3b3a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#54525b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6a5f61","within":0.09,"tone":"steel","tones":1}
+  ]
+}

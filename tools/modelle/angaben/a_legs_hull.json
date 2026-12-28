@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "a_legs_hull",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 30,
+  "triangles": [800,420,180],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.45,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#674532","within":0.09,"tone":"wood","tones":1},
+    {"color":"#8e5435","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5a3b29","within":0.09,"tone":"wood","tones":1},
+    {"color":"#905535","within":0.09,"tone":"wood","tones":1},
+    {"color":"#b18754","within":0.09,"tone":"grip","tones":1},
+    {"color":"#946d3f","within":0.09,"tone":"grip","tones":1},
+    {"color":"#7e5b39","within":0.09,"tone":"grip","tones":1},
+    {"color":"#785136","within":0.09,"tone":"grip","tones":1},
+    {"color":"#af8652","within":0.09,"tone":"grip","tones":1},
+    {"color":"#8a653c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#4e4c34","within":0.09,"tone":"stone","tones":1},
+    {"color":"#5f614b","within":0.09,"tone":"stone","tones":1},
+    {"color":"#615d4a","within":0.09,"tone":"stone","tones":1}
+  ]
+}
