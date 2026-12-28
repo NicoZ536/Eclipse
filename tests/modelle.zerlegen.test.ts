@@ -18,7 +18,7 @@ const openEdges = (d: MeshData) => d.lists.map((T) => {
 const isCap = (d: MeshData, v: number) => !!d.looks[d.look[v]!]!.cap;
 
 describe('Zerlegen', () => {
-  const name = 'wall_captain', old = read(`data/${name}`), taken = takeApart(old, jointsOf(true), skeletonOf(name)!, posesOf(name, old, ['attack1', 'heavy']).poses), d = decodeModel(taken.file.slice().buffer);
+  const name = 'wall_captain', old = read(`data/${name}`), ARMS = jointsOf({ elbow: 'cut', wrist: 'cut' }), taken = takeApart(old, ARMS, skeletonOf(name)!, posesOf(name, old, ['attack1', 'heavy']).poses), d = decodeModel(taken.file.slice().buffer);
   it('reißt kein Loch und bleibt im Kontingent an Dreiecken', () => {
     expect(old.cuts).toBeUndefined(); expect(d.cuts).toEqual(['shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'wristL', 'wristR']);
     openEdges(d).forEach((n, i) => expect(n).toBeLessThanOrEqual(openEdges(old)[i]!));
@@ -39,7 +39,7 @@ describe('Zerlegen', () => {
   it('prüft die Angabe und nimmt sie je Seite', () => {
     const s = (modular: unknown) => () => checkSettings({ kind: 'figure', id: 'colossus', modular } as Settings);
     expect(s({ elbowL: 'cut', knee: { shift: 0.02 } })).not.toThrow(); expect(s({ neckL: 'cut' })).toThrow('neckL'); expect(s({ elbow: { tiefe: 1 } })).toThrow('tiefe'); expect(s({ elbow: 'hart' })).toThrow('elbow');
-    expect(jointsOf({ shoulder: 'soft', elbowR: 'soft', wrist: 'soft', kneeL: 'cut' }).map((j) => j.name)).toEqual(['elbowL', 'kneeL']);
+    expect(jointsOf({ shoulderR: 'soft', elbow: 'cut', elbowR: 'soft', kneeL: 'cut' }).map((j) => j.name)).toEqual(['shoulderL', 'elbowL', 'kneeL']); expect(jointsOf(true).map((j) => j.name)).toEqual(['shoulderL', 'shoulderR']);
   });
   it.each(['data/guardian', 'close/guardian', 'data/colossus', 'data/tomb_guard'])('%s ist zerlegt und geschlossen', (path) => { const m = read(path); expect(m.cuts?.length).toBeGreaterThan(1); for (const n of openEdges(m)) expect(n).toBeLessThanOrEqual(3); });
 });

@@ -10,7 +10,7 @@ export interface Cut {
   /** Farbe der Kappe (nächste vorhandene), Standard: die Farbe am Rand */ paint?: string;
   /** Zug der Gewichte gegen die Länge der Schnittlinie, Standard 1, an der Schulter 0,1; kleiner = der Schnitt sucht weiter nach einer Kehle. An dünnen Gliedern rutscht er dann vom Gelenk */ pull?: number;
 }
-/** Je Gelenk, wahlweise nur einer Seite (`elbowL`): `soft` = nicht schneiden, sonst Feinangaben. Ohne Angabe werden nur die Arme geschnitten: Beine klaffen beim Beugen vorn am Knie auf, Taille, Hals und Schlüsselbein tragen Stoff und Kragen. */
+/** Je Gelenk, wahlweise nur einer Seite (`elbowL`): `soft` = nicht schneiden, sonst Feinangaben. Ohne Angabe werden nur die Schultern geschnitten: Dort dreht der Arm bis 150° und zieht Platten und Brust mit. An Ellbogen und Handgelenk sieht weich so gut oder besser aus, Knie klaffen zerlegt vorn auf, Hüfte, Taille und Hals tragen Stoff. */
 export type Modular = Partial<Record<JointName | `${JointName}${'L' | 'R'}`, 'soft' | 'cut' | Cut>> & { /** Obergrenze der feinsten Stufe der Spieldatei samt Kappen: So viel, wie zu viel ist, gibt sie vorher auf glatten Flächen ab */ most?: number };
 const CUT_KEYS: Record<keyof Cut, true> = { shift: true, fill: true, paint: true, pull: true };
 export function checkModular(m: Modular | true, fail: (text: string) => never): void {
@@ -22,7 +22,7 @@ export function checkModular(m: Modular | true, fail: (text: string) => never): 
     if (typeof wish === 'object') { for (const k of Object.keys(wish)) if (!(k in CUT_KEYS)) fail(`modular.${name}: unbekannte Angabe ${k}`); } else if (wish !== 'soft' && wish !== 'cut') fail(`modular.${name}: soft, cut oder Feinangaben`);
   }
 }
-const SOFT_BY_NATURE: readonly JointName[] = ['waist', 'neck', 'collar', 'hip', 'knee', 'ankle'];
+const SOFT_BY_NATURE: readonly JointName[] = ['waist', 'neck', 'collar', 'elbow', 'wrist', 'hip', 'knee', 'ankle'];
 /** An der Schulter ist eine Kehle ein paar Zentimeter weiter der bessere Schnitt als eine Linie quer durch Schulterplatte oder Steinblock */
 const BROAD = 0.1;
 export interface Joint { name: string; bone: string; cut: Cut }

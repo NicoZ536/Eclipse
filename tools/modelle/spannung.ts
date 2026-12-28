@@ -85,8 +85,12 @@ export function opened(file: Uint8Array, rig: ArrayLike<number>) {
   for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) W0[i * m + k]! /= count[i]!;
   return { d, m, net, W0 };
 }
-/** Dehnung einer Modelldatei, ohne etwas zu ändern */
-export function measure(file: Uint8Array, rig: ArrayLike<number>, poses: readonly Pose[]): Strain { const { net, W0, m } = opened(file, rig); return strainOf(net, stretch(net, W0, m, poses)); }
+/** Dehnung einer Modelldatei, ohne etwas zu ändern; `among` wählt Kanten nach den Gewichten ihrer beiden Enden */
+export function measure(file: Uint8Array, rig: ArrayLike<number>, poses: readonly Pose[], among?: (a: Float32Array, b: Float32Array) => boolean): Strain {
+  const { net, W0, m } = opened(file, rig), gain = stretch(net, W0, m, poses), row = (i: number) => W0.subarray(i * m, i * m + m);
+  if (among) gain.forEach((_, e) => { if (!among(row(net.edges.a[e]!), row(net.edges.b[e]!))) gain[e] = 0; });
+  return strainOf(net, gain);
+}
 /** Entspannt eine Modelldatei. `rig`: Lage der Knochen der Datei im Skelett des Spiels; `poses`: Haltungen, siehe posen.ts */
 export function relax(file: Uint8Array, rig: ArrayLike<number>, poses: readonly Pose[]): Relaxed {
   const { d, m, net, W0 } = opened(file, rig), { n, edges } = net; if (d.cuts) throw new Error('Zerlegte Figuren werden vorher entspannt (zerlegen.mjs ist der letzte Schritt)');

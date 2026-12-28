@@ -163,6 +163,8 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
       const fan = (l: number[]) => { for (let k = 1; k + 1 < l.length; k++) out.push(corner(l[0]!), corner(l[k]!), corner(l[k + 1]!)); };
       for (const start of [...next.keys()]) while (next.get(start)?.length) { const ring: number[] = []; let q = start; for (;;) { const i = ring.indexOf(q); if (i >= 0) { fan(ring.slice(i)); ring.length = i; } const to = next.get(q)?.pop(); if (to === undefined) break; ring.push(q); q = to; } if (ring.length >= 2) fan([...ring, q]); }
     }
+    /** Mittlere Helligkeit eines Teils: Ein Rand tief in der Kehle ist fast schwarz, eine aufgedeckte Kappe wäre es sonst auch */
+    function bright(of: number): number { let sum = 0, all = 0; for (let f = 0; f < count; f++) if (part[f] === of) { sum += d.shade[list[f * 3]!]! * net.area[f]!; all += net.area[f]!; } return all ? sum / all : 0; }
     /** Dreiecke eines Teils in Reichweite des Gelenks */
     function near(of: number, i: number, ball: boolean): readonly number[] { const key = `${of},${i},${ball}`; let l = around.get(key); if (!l) { l = []; for (let f = 0; f < count; f++) if (part[f] === of && (!ball || V(net.middle, f).distanceTo(pivots[i]!) < 0.45)) l.push(f); around.set(key, l); } return l; }
     /** Schließt einen Rand: `outer` = das Teil hinter dem Gelenk, seine Kappe wölbt sich in das davor */
@@ -171,7 +173,7 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
       const mid = pts.reduce((s, p) => s.add(p), new Vector3()).divideScalar(n), axis = new Vector3(); pts.forEach((p, k) => axis.add(p.clone().sub(mid).cross(pts[(k + 1) % n]!.clone().sub(mid)))); if (axis.length() < 1e-9) axis.copy(along[i]!).multiplyScalar(outer ? -1 : 1); axis.normalize();
       // Farbe: die häufigste am eigenen Rand
       const votes = new Map<number, number>(); loop.forEach((r, k) => { const l = outer ? r.out : r.in; votes.set(l, (votes.get(l) ?? 0) + pts[k]!.distanceTo(pts[(k + 1) % n]!)); });
-      const wide = [...votes].sort((a, b) => b[1] - a[1])[0]![0], tone = capLook(j.cut.paint ? nearestLook(d, j.cut.paint, wide) : wide), dim = loop.reduce((s, r) => s + d.shade[r.v]!, 0) / n * 0.86, th = Math.round(loop.reduce((s, r) => s + d.thick[r.v]!, 0) / n);
+      const wide = [...votes].sort((a, b) => b[1] - a[1])[0]![0], tone = capLook(j.cut.paint ? nearestLook(d, j.cut.paint, wide) : wide), dim = Math.max((loop.reduce((s, r) => s + d.shade[r.v]!, 0) / n) * 0.86, bright(own) * 0.74), th = Math.round(loop.reduce((s, r) => s + d.thick[r.v]!, 0) / n);
       // Kappe eines Rands, der den Drehpunkt umschließt, ist ein Stück Kugel um ihn; andere Ränder schließt eine flache Kuppe
       const radius = pts.reduce((s, p) => s + p.distanceTo(mid), 0) / n, aside = mid.clone().sub(J), off = aside.clone().addScaledVector(axis, -aside.dot(axis)).length(), ball = off < radius * 0.75, center = ball ? J : mid.clone().addScaledVector(axis, -radius * 0.9);
       const fill = j.cut.fill ?? 0.92, reach = (dir: Vector3) => { let low = Infinity; for (const q of ball ? turns[i]! : [turns[i]![0]!]) low = Math.min(low, hit(d.position, net, near(other, i, ball), center, dir.clone().applyQuaternion(outer ? q : q.clone().invert()))); return low; }, flat = pts.map((p) => p.distanceTo(center)).sort((a, b) => a - b), small = flat[Math.floor(n * 0.25)]!;
