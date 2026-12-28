@@ -10,9 +10,10 @@ import { posesOf, skeletonOf } from '../tools/modelle/posen';
 import { minCut, takeApart } from '../tools/modelle/zerlegung';
 
 const read = (path: string) => decodeModel(new Uint8Array(readFileSync(new URL(`../src/render/imported/${path}.bin`, import.meta.url))).slice().buffer);
-/** Kanten ohne Gegenstück je Netzstufe */
-const openEdges = (d: MeshData) => d.lists.map((T) => {
-  const edges = new Map<string, number>(); for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const a = d.place[T[t + k]!]!, b = d.place[T[t + ((k + 1) % 3)]!]!; if (a !== b) { const key = a < b ? `${a},${b}` : `${b},${a}`; edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1)); } }
+/** Kanten ohne Gegenstück je Netzstufe, wahlweise nur unterhalb einer Höhe (m) */
+const openEdges = (d: MeshData, below = Infinity) => d.lists.map((T) => {
+  const height = new Map<number, number>(); for (const v of T) height.set(d.place[v]!, d.position[v * 3 + 1]!);
+  const edges = new Map<string, number>(); for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const a = d.place[T[t + k]!]!, b = d.place[T[t + ((k + 1) % 3)]!]!; if (a !== b && Math.min(height.get(a)!, height.get(b)!) < below) { const key = a < b ? `${a},${b}` : `${b},${a}`; edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1)); } }
   return [...edges.values()].filter(Boolean).length;
 });
 const isCap = (d: MeshData, v: number) => !!d.looks[d.look[v]!]!.cap;
@@ -47,5 +48,5 @@ describe('Zerlegen', () => {
     expect(CUT.length).toBeGreaterThan(3);
     for (const dir of ['data', 'close']) for (const f of readdirSync(DRESS)) { const id = f.slice(0, -5); if (!existsSync(new URL(`../src/render/imported/${dir}/${id}.bin`, import.meta.url))) continue; expect(read(`${dir}/${id}`).cuts?.length ?? 0, `${dir}/${id}`).toBe(CUT.includes(id) ? 2 : 0); }
   });
-  it.each(['data/guardian', 'close/guardian', 'data/colossus', 'data/tomb_guard', 'data/fallen_guardian', 'data/wall_captain', 'data/cursed_knight'])('%s ist zerlegt und geschlossen', (path) => { const m = read(path); expect(m.cuts?.length).toBe(2); for (const n of openEdges(m)) expect(n).toBeLessThanOrEqual(3); });
+  it.each(['data/guardian', 'close/guardian', 'data/colossus', 'data/tomb_guard', 'data/fallen_guardian', 'data/wall_captain', 'data/cursed_knight'])('%s ist zerlegt und geschlossen', (path) => { const m = read(path); expect(m.cuts?.length).toBe(2); for (const n of openEdges(m, path.endsWith('/guardian') ? 1.7 /* darüber: Sehschlitze des Helms */ : Infinity)) expect(n).toBeLessThanOrEqual(3); });
 });
