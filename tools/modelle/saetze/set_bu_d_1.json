@@ -1,0 +1,11 @@
+{
+  "source": "set_bu_d_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "w_cursedbook_bark", "height": 0.4},
+    {"id": "w_cursedbook_hide", "height": 0.38},
+    {"id": "w_cursedbook_ledger", "height": 0.4},
+    {"id": "w_cursedbook_shellbook", "height": 0.4}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "source": "set_ne_g_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_relic_gable", "height": 0.65},
+    {"id": "o_relic_dome", "height": 0.65},
+    {"id": "o_lamp_antler", "height": 0.68},
+    {"id": "o_lamp_crown", "height": 0.68},
+    {"id": "o_lamp_shell", "height": 0.68}
+  ]
+}

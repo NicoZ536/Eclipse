@@ -1,0 +1,11 @@
+{
+  "source": "set_ne_m_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_tool_grapple", "height": 0.59},
+    {"id": "o_tool_claws", "height": 0.53},
+    {"id": "o_tool_whip", "height": 0.51},
+    {"id": "o_tool_crampons", "height": 0.74}
+  ]
+}

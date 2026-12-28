@@ -1,0 +1,11 @@
+{
+  "source": "set_ne_a_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_shield_barkface", "height": 0.81},
+    {"id": "o_shield_antler", "height": 0.84},
+    {"id": "o_shield_gate", "height": 0.84},
+    {"id": "o_shield_king", "height": 0.78}
+  ]
+}

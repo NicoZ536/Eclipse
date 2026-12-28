@@ -1,0 +1,11 @@
+{
+  "source": "set_ne_o_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_codex_moss", "height": 0.60},
+    {"id": "o_codex_law", "height": 0.58},
+    {"id": "o_codex_tide", "height": 0.58},
+    {"id": "o_codex_cinder", "height": 0.60}
+  ]
+}

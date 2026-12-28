@@ -1,0 +1,10 @@
+{
+  "source": "set_ne_k_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_shroud_pelt", "height": 0.90},
+    {"id": "o_shroud_net", "height": 0.83},
+    {"id": "o_shroud_sheet", "height": 0.75}
+  ]
+}

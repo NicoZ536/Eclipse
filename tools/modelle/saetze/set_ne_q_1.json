@@ -1,0 +1,11 @@
+{
+  "source": "set_ne_q_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_wardstone_menhir", "height": 0.65},
+    {"id": "o_wardstone_ring", "height": 0.52},
+    {"id": "o_wardstone_cross", "height": 0.66},
+    {"id": "o_wardstone_tile", "height": 0.44}
+  ]
+}

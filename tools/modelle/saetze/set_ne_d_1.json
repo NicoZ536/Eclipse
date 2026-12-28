@@ -1,0 +1,11 @@
+{
+  "source": "set_ne_d_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "u_half_gate", "height": 0.94},
+    {"id": "u_living_bark", "height": 0.81},
+    {"id": "u_smoke_mirror", "height": 0.61},
+    {"id": "u_kings_promise", "height": 1.02}
+  ]
+}

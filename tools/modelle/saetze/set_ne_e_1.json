@@ -1,0 +1,11 @@
+{
+  "source": "set_ne_e_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_warhorn_stag", "height": 0.58},
+    {"id": "o_warhorn_ram", "height": 0.43},
+    {"id": "o_warhorn_conch", "height": 0.47},
+    {"id": "o_warhorn_ice", "height": 0.50}
+  ]
+}

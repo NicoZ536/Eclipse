@@ -1,0 +1,11 @@
+{
+  "source": "set_ne_p_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_codex_eye", "height": 0.58},
+    {"id": "o_codex_herbal", "height": 0.54},
+    {"id": "u_venom_ledger", "height": 0.60},
+    {"id": "o_urn_canopic", "height": 0.65}
+  ]
+}
