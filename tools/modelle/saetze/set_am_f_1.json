@@ -2,7 +2,7 @@
   "source": "set_am_f_1",
   "facing": "+x",
   "loose": true,
-  "near": true,
+  "nearest": true,
   "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
   "pieces": [
     {"id": "j_amulet_compass", "stretch": [1.4, 1, 1], "specks": 2, "triangles": [1000, 420, 180], "tones": {"steel": "#5f5e6d #7c7c8c #6b6d7f", "#5b6f9e": "#162558 #454a61 #313d6a", "trim": "#d3a95f #967352 #b68a51 #b19071 #726158 #9a826f", "#6f4a34": "#85382d"}},

@@ -3,7 +3,7 @@
   "id": "j_ring_umbra",
   "facing": "+x",
   "piece": [4,5],
-  "rotate": [0,54,0],
+  "rotate": [0,64,0],
   "crease": 50,
   "specks": 8,
   "triangles": [700,350,160],

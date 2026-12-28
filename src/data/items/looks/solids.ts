@@ -55,6 +55,8 @@ export function mirror(s: Solid): Solid {
     case 'group': { const rot = turn(s.rot); return { ...s, at: x(s.at), ...(rot ? { rot } : {}), items: s.items.map(mirror) }; }
   }
 }
+/** Spiegelbild einer Gruppe unter ihren Nachbarn: das zweite Bein, der andere Fuß */
+export function twinOf(s: Solid, among: readonly Solid[]): Solid | undefined { const k = JSON.stringify(mirror(s)); return among.find((q) => q !== s && q.k === s.k && JSON.stringify(q) === k); }
 export const both = (...l: Solid[]): Solid[] => [...l, ...l.map(mirror)];
 /** n-mal im Kreis um die Hochachse (Blick von oben) */
 export const around = (n: number, f: (i: number, a: number) => Solid[], a0 = 0): Solid[] => Array.from({ length: n }, (_, i) => { const a = a0 + (i / n) * Math.PI * 2; return group([0, 0, 0], f(i, a), [0, a, 0]); });

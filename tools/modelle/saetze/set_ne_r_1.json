@@ -3,10 +3,10 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_orb_nest", "height": 0.41},
-    {"id": "o_orb_claw", "height": 0.48},
-    {"id": "o_orb_wave", "height": 0.49},
-    {"id": "o_orb_chain", "height": 0.51},
-    {"id": "o_orb_rings", "height": 0.54}
+    {"id": "o_orb_nest", "height": 0.41, "piece": [1, 3], "window": [0, 0.54, 0, 1], "tones": {"glow": "#42b91c #399e17 #47840f #507511", "wood": "#636514 #675311 #f2cf42 #81561c #783714 #8c4a21 #6e4211 #64260b"}},
+    {"id": "o_orb_claw", "height": 0.48, "piece": [1, 3], "window": [0.535, 1, 0, 1], "tones": {"glow": "#f3d148 #eab107 #c58a30", "trim": "#9c581c #7e3e18"}, "areas": [{"color": "#f3d148", "within": 0.09, "box": [[-1, -1, -1], [1, -0.175, 1]], "tone": "trim", "tones": 1}, {"color": "#eab107", "within": 0.09, "box": [[-1, -1, -1], [1, -0.175, 1]], "tone": "trim", "tones": 1}, {"color": "#c58a30", "within": 0.09, "box": [[-1, -1, -1], [1, -0.175, 1]], "tone": "trim", "tones": 1}]},
+    {"id": "o_orb_wave", "height": 0.49, "piece": [2, 3], "window": [0, 0.485, 0, 1], "tones": {"glow": "#488db1 #31b0fc #6582af #389be0", "steel": "#5c7667 #7f6f86 #517c80 #be3009 #ac3f28 #8f5757"}},
+    {"id": "o_orb_chain", "height": 0.44, "piece": [2, 3], "window": [0.495, 1, 0, 1], "tones": {"glow": "#e93202 #c1330b #94493e", "trim": "#6d667c"}, "areas": [{"color": "#e93202", "within": 0.09, "box": [[-1, 0.234, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#c1330b", "within": 0.09, "box": [[-1, 0.234, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#94493e", "within": 0.09, "box": [[-1, 0.234, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#e93202", "within": 0.09, "box": [[-1, 0.05, -1], [1, 0.12, 1]], "tone": "trim", "tones": 1}, {"color": "#c1330b", "within": 0.09, "box": [[-1, 0.05, -1], [1, 0.12, 1]], "tone": "trim", "tones": 1}, {"color": "#94493e", "within": 0.09, "box": [[-1, 0.05, -1], [1, 0.12, 1]], "tone": "trim", "tones": 1}]},
+    {"id": "o_orb_rings", "height": 0.54, "piece": [3, 3], "tones": {"glow": "#b525e7 #a528b1 #9f1ac6 #ab359e #bd4e95 #c35c85 #de8666 #d4727a", "trim": "#e1a109 #e49744"}}
   ]
 }

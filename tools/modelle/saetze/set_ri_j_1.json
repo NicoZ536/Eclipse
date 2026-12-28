@@ -2,7 +2,7 @@
   "source": "set_ri_j_1",
   "facing": "+x",
   "loose": true,
-  "near": true,
+  "nearest": true,
   "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
   "pieces": [
     {"id": "s_kings_gate_ring", "rotate": [0, -26, 0], "band": {"to": 0.6, "width": 0.7}, "specks": 3, "triangles": [1000, 420, 180], "tones": {"trim": "#ad8c38 #e7aa06 #808247 #d9960d #856546", "steel": "#8c8a92 #6e6d75 #527e5d", "#4a5080": "#2d245e #1e2550 #1a8584 #483d4d #227172"}},

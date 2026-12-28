@@ -200,6 +200,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 |---|---|
 | `source` | GLB relativ zur Angabedatei, statt `--quelle` |
 | `piece` | Die GLB zeigt mehrere Gegenstände nebeneinander: `[2, 4]` nimmt den zweiten von vier, von vorn gesehen von links. Ein Satz kostet so viel wie ein einzelnes Stück |
+| `window` | `[links, rechts, unten, oben]` als Anteile, von vorn gesehen, nach `piece` und `level`: trennt verwachsene Nachbarn (mit `"piece": [1, 1]`) und schneidet Überstehendes ab, bevor die Größe gemessen wird |
 | `facing`, `up` | Blickrichtung und Oberseite in der GLB, z. B. `"-x"`, `"+z"` (Standard `+z`, `+y`) |
 | `rotate`, `height`, `offset` | Drehung in Grad, Höhe und Verschiebung in Metern. Ohne `height` gilt die Größe des bisherigen Modells |
 | `center` | `feet` (Figuren), `box` (alles andere), `none` = Lage der GLB behalten |
@@ -216,7 +217,8 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `crease` | ab diesem Winkel bleibt eine Kante hart |
 | `without` | Knochen, an die nichts gebunden wird; `cape*` meint alle mit diesem Anfang |
 | `drop` | Kästen (zwei Ecken in Metern), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen |
-| `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast |
+| `least` | nach `drop`: Lose Teile mit weniger als diesem Anteil am größten entfallen; räumt Reste der Nachbarn weg, wenn ein verwachsenes Stück mit `drop` herausgeschnitten wird |
+| `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast; mit `below` ebenso alles darunter |
 | `slim` | `{ "above": 1.1, "depth": 0.76, "wide": 0.2 }`: macht Brust und Kragen flacher, die Arme bleiben |
 | `band` | Ring: `{ "to": 0.6, "width": 0.5 }` macht den Reif (alles bis zu diesem Anteil der Höhe) schmaler, damit das Loch im Zeichen zu sehen ist; der Aufsatz bleibt |
 | `parts` | Teile einzeln an Spielknochen setzen, siehe „Tiere aus Teilen“ |
@@ -251,6 +253,7 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 - Dünne Anhänger verwachsen oder kommen zweireihig: „free-standing in empty air“, „one single straight row“, dazu „wall, board, plank, background panel, two rows“ ausschließen.
 - Schilde und Bücher kommen zu schmal (→ `stretch`), Griffe zu lang (→ `height`, `hold`, `drop`), Holz und Kupfer oft magenta (→ `tones`). Bücher weit offen verlangen, geschlossen zeigen sie den Schnitt.
 - Dunkle Töne unter `#404040` saufen ab: in `tones` heller zuordnen. Leuchtendes immer `glow`, Papier und Knochen `bone`.
+- Jede Änderung an `window`, `drop`, `stretch` oder `squash` verschiebt die Texturfarben: danach das Protokoll ohne `tones` neu lesen und neu zuordnen, sonst springen Flächen auf falsche Stoffe.
 - Sätze blicken fast immer nach `+x`. Was in der Hand auf der Spielkamera (steil von oben) nicht zu erkennen ist, zählt nicht als gelungen.
 
 **Augen in der Ferne.** Kleine, stark abgesetzte Flächen am Kopf (Augen, Mundstriche) hält der Umwandler in der Spielansicht fest. Fehlen Augen schon in der Nahstufe, ist der Bereich in `areas` falsch: Texturfarbe mit `--farben` ablesen, einen engen `box` darum legen, als erste Regel eintragen; `specks` nie über 0,25 setzen. Dünne Kennzeichen am Kopf (Brille, Reif) zerbrechen in der Spielansicht: `"keep": true` am Bereich hält ihre Form fest. Spiel- und Nahdatei immer zusammen neu umwandeln, sonst überspringt `haende.mjs` die neue.

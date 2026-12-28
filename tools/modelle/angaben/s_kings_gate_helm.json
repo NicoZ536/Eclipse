@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "s_kings_gate_helm",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [-0.6878,-0.4744,0.0026],
+  "stretch": [1.1773,0.5441,0.9247],
+  "least": 0.1,
+  "drop": [[[-9.6878,-9.4744,-8.9974],[-0.1352,8.5256,9.0026]]],
+  "areas": [
+    {"color":"#b77e3e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#dcbd87","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9e6939","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c99349","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7c6f1d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#3b2721","within":0.09,"tone":"steel","tones":1},
+    {"color":"#e5aa0a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c88110","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d89509","within":0.09,"tone":"trim","tones":1},
+    {"color":"#805231","within":0.09,"tone":"grip","tones":1},
+    {"color":"#57331e","within":0.09,"tone":"grip","tones":1}
+  ]
+}

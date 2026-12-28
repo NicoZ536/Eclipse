@@ -2,7 +2,7 @@
   "source": "set_am_g_1",
   "facing": "+x",
   "loose": true,
-  "near": true,
+  "nearest": true,
   "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
   "pieces": [
     {"id": "-"},

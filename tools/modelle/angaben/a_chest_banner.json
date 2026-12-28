@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "a_chest_banner",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,500,220],
+  "level": [1,2],
+  "height": 0.19,
+  "stretch": [1,1,0.8],
+  "areas": [
+    {"color":"#352d26","within":0.09,"tone":"dark","tones":1},
+    {"color":"#403d3d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#6f5536","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d29b31","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ad7e32","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7c5721","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c38b2c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#956a29","within":0.09,"tone":"trim","tones":1},
+    {"color":"#50381c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#63451d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7b5725","within":0.09,"tone":"trim","tones":1},
+    {"color":"#644721","within":0.09,"tone":"trim","tones":1}
+  ]
+}

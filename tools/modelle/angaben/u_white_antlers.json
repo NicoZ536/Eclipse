@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "u_white_antlers",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [0.6906,-0.3632,-0.0282],
+  "stretch": [1.7705,0.8442,1.3776],
+  "least": 0.1,
+  "drop": [[[0.145,-9.3632,-9.0282],[9.6906,8.6368,8.9718]],[[0.1167,0.197,-9.0282],[0.1583,0.3968,8.9718]]],
+  "areas": [
+    {"color":"#b29561","within":0.09,"tone":"bone","tones":1},
+    {"color":"#caae7a","within":0.09,"tone":"bone","tones":1},
+    {"color":"#edd59f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#dbbf88","within":0.09,"tone":"bone","tones":1},
+    {"color":"#cdb256","within":0.09,"tone":"bone","tones":1},
+    {"color":"#95764b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#5c3922","within":0.09,"tone":"grip","tones":1},
+    {"color":"#442d22","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6c472e","within":0.09,"tone":"grip","tones":1},
+    {"color":"#22b845","within":0.09,"tone":"stone","tones":1},
+    {"color":"#397d30","within":0.09,"tone":"stone","tones":1},
+    {"color":"#479637","within":0.09,"tone":"stone","tones":1},
+    {"color":"#a29f43","within":0.09,"tone":"stone","tones":1},
+    {"color":"#748033","within":0.09,"tone":"stone","tones":1}
+  ]
+}

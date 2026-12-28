@@ -1,6 +1,7 @@
 /** Umrisse der Gegenstände kommen nach Art getrennt und erst auf Verlangen; Zeichen, die darauf warten, erscheinen von selbst. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Outlines } from '../src/data/items/looks/outlines';
+import { allOutlines } from '../tools/modelle/umriss';
 
 const SWORD = 'w_greatsword_judge', RING = 'j_ring', SHAPE: Outlines = { [SWORD]: [{ m: 'steel', z: 0, pts: [0, 0, 100, 0, 0, 900] }] };
 /** Frischer Stand je Test: Einmal Geladenes bleibt sonst liegen */
@@ -45,5 +46,10 @@ describe('Umrisse der Gegenstände', () => {
     const shape = (more?: number[][]) => { m.gearShapes.jewels.now = { [RING]: [{ m: 'trim' as const, z: 0, pts: [0, 0, 900, 0, 0, 300, -900, 0], hole: square(100), ...(more ? { more } : {}) }] }; return m.outlined(m.ring)![0]!; };
     expect(shape().more).toBeUndefined(); expect(shape([square(400), square(700)]).more!.map((h) => h[0]![0])).toEqual([0.4, 0.7]);
     const drawn = patches(findBase(m.ring)!); expect(drawn).toHaveLength(1); expect(drawn[0]!.more).toHaveLength(2); const first = /<path d="([^"]*)" fill="#/.exec(wareArt(m.ring)!)![1]!; expect(first.match(/M/g), 'Umriss und drei Löcher').toHaveLength(4);
+  });
+  it('ein offenes Ringloch bekommt keinen dunklen Grund', () => {
+    const rings = Object.entries(allOutlines().jewels).filter(([name]) => name.startsWith('j_ring_')); expect(rings.length).toBeGreaterThan(20);
+    const covered = rings.filter(([, list]) => { const band = [...list].sort((a, b) => (b.hole?.length ?? 0) - (a.hole?.length ?? 0))[0]!, wide = (l: number[]) => { const x = l.filter((_, i) => i % 2 === 0); return Math.max(...x) - Math.min(...x); }; return !!band.hole && list.some((o) => o.c === '#2a2436' && wide(o.pts) > wide(band.hole!) * 0.7); });
+    expect(covered.map(([name]) => name)).toEqual([]);
   });
 });

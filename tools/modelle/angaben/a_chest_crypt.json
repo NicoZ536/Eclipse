@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "a_chest_crypt",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,500,220],
+  "level": [2,2],
+  "height": 0.23,
+  "stretch": [1.15,1,0.8],
+  "offset": [0,-0.015,0],
+  "areas": [
+    {"color":"#736c5b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#9a9079","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e5d3aa","within":0.09,"tone":"bone","tones":1},
+    {"color":"#beb193","within":0.09,"tone":"bone","tones":1},
+    {"color":"#29282a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#534d41","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3a3630","within":0.09,"tone":"dark","tones":1}
+  ]
+}

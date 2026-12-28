@@ -2,7 +2,7 @@
   "source": "set_ri_b_1",
   "facing": "+x",
   "loose": true,
-  "near": true,
+  "nearest": true,
   "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
   "pieces": [
     {"id": "j_ring_citizen", "rotate": [0, 45, 0], "band": {"to": 0.45, "width": 0.38}, "tones": {"trim": "#b8875f #e9a95d #d8863c #d09f76 #d69658", "dark": "#974129 #9b6554 #a88e84 #97796d", "steel": "#54586e #747688 #a4a1aa #8f8a95 #736865"}},

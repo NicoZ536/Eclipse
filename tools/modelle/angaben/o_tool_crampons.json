@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "o_tool_crampons",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.74,
+  "stretch": [1.4,1,1],
+  "areas": [
+    {"color":"#797f8c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#99a1ad","within":0.09,"tone":"steel","tones":1},
+    {"color":"#646c7a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b2b9c3","within":0.09,"tone":"steel","tones":1},
+    {"color":"#505867","within":0.09,"tone":"steel","tones":1},
+    {"color":"#3a4150","within":0.09,"tone":"steel","tones":1},
+    {"color":"#2b2f3b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#673321","within":0.09,"tone":"grip","tones":1},
+    {"color":"#7e4732","within":0.09,"tone":"grip","tones":1},
+    {"color":"#3e1f1a","within":0.09,"tone":"grip","tones":1},
+    {"color":"#4f4040","within":0.09,"tone":"grip","tones":1},
+    {"color":"#2e2124","within":0.09,"tone":"grip","tones":1},
+    {"color":"#85cee4","within":0.09,"tone":"edge","tones":1},
+    {"color":"#7cbbd0","within":0.09,"tone":"edge","tones":1}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "o_urn_canopic",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.65,
+  "stretch": [1.1,1,1],
+  "areas": [
+    {"color":"#625545","within":0.09,"tone":"stone","tones":1},
+    {"color":"#342c18","within":0.09,"tone":"stone","tones":1},
+    {"color":"#775d3d","within":0.09,"tone":"stone","tones":1},
+    {"color":"#93703c","within":0.09,"tone":"stone","tones":1},
+    {"color":"#4e3d34","within":0.09,"tone":"stone","tones":1},
+    {"color":"#d8bd82","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c0996a","within":0.09,"tone":"bone","tones":1},
+    {"color":"#bf8e2e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ad8033","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ad6b48","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9b8863","within":0.09,"tone":"trim","tones":1},
+    {"color":"#1c1a0b","within":0.09,"tone":"dark","tones":1}
+  ]
+}

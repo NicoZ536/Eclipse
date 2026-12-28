@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "j_ring_thief",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 50,
+  "specks": 3,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#121214","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3a3028","within":0.09,"tone":"dark","tones":1},
+    {"color":"#572b16","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6f4723","within":0.09,"tone":"wood","tones":1},
+    {"color":"#db7611","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a95b19","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d39a2f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ad7726","within":0.09,"tone":"trim","tones":1},
+    {"color":"#886134","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9a7c50","within":0.09,"tone":"trim","tones":1},
+    {"color":"#655a47","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d3af7b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b89258","within":0.09,"tone":"bone","tones":1}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "source": "set_ri_m_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_ring_weld", "specks": 4, "tones": {"steel": "#494646 #7a7873 #696664 #5b5856", "trim": "#cba336 #9b7d36 #b59136 #876c36 #ac9664 #917f58", "#c08a66": "#c98d66 #ac795a #886952 #715d43 #5f4a3f"}},
+    {"id": "j_ring_bone", "tones": {"glow": "#d15a08 #f1850b #99541f", "bone": "#c6a274 #e4c88f #d6b482 #917252 #735741", "dark": "#3d2b26 #75645e #4f3a32 #60493d"}},
+    {"id": "j_ring_thief", "specks": 3, "tones": {"dark": "#121214 #3a3028", "wood": "#572b16 #6f4723", "glow": "#db7611 #a95b19", "trim": "#d39a2f #ad7726 #886134 #9a7c50 #655a47", "bone": "#d3af7b #b89258"}},
+    {"id": "j_ring_gravedigger", "specks": 3, "tones": {"bone": "#e0c382 #caac6e", "trim": "#a07531 #86571a", "dark": "#65370f #391806 #50290a"}}
+  ]
+}

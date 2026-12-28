@@ -2,7 +2,7 @@
   "source": "set_ri_c_1",
   "facing": "+x",
   "loose": true,
-  "near": true,
+  "nearest": true,
   "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
   "pieces": [
     {"id": "j_ring_eel", "rotate": [0, -40, 0], "tones": {"dark": "#34423b #23322e #475249", "steel": "#556b64 #937e5e", "glow": "#21dfe1 #21a19e #1b706d #20c9c8"}},

@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "j_ring_gravedigger",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 50,
+  "specks": 3,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#e0c382","within":0.09,"tone":"bone","tones":1},
+    {"color":"#caac6e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a07531","within":0.09,"tone":"trim","tones":1},
+    {"color":"#86571a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#65370f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#391806","within":0.09,"tone":"dark","tones":1},
+    {"color":"#50290a","within":0.09,"tone":"dark","tones":1}
+  ]
+}

@@ -3,9 +3,9 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_mask_fox", "height": 0.66},
-    {"id": "o_mask_moon", "height": 0.58},
-    {"id": "o_mask_smile", "height": 0.56},
-    {"id": "o_mask_moth", "height": 0.57}
+    {"id": "o_mask_fox", "height": 0.66, "level": [2, 2], "stretch": [1.15, 1, 1], "tones": {"bone": "#f8e5b6 #ebd09a #b4997e #897e6d", "trim": "#e2b673 #c08957", "dark": "#1d1b36 #3d3636 #252424 #63594e", "cloth": "#9a5830 #5c281a #873514"}},
+    {"id": "o_mask_moon", "height": 0.58, "piece": [1, 1], "window": [0.248, 0.504, 0.55, 1], "tones": {"bone": "#ccc1c3 #e8dde3 #f2efea #ac9dab #a8706f #897f80", "trim": "#f0d694 #d6a97f #e5c071", "cloth": "#816188 #5f2d75 #6e3b78", "dark": "#0f0f34 #3c3a4d #5e5964"}},
+    {"id": "o_mask_smile", "height": 0.56, "level": [2, 2], "tones": {"bone": "#f7e7ba #edc9a1 #efe2cd #d4c1ab #bead9c #96867f #a8998e #7f7577", "dark": "#0e0c34 #494654 #262034 #69605f #5e576a", "cloth": "#2a274d"}},
+    {"id": "o_mask_moth", "height": 0.57, "level": [2, 2], "tones": {"bone": "#f7e0ac #e5d18f #f4c49d", "trim": "#d5b56c #be9839 #8c6a2a #563708", "dark": "#311700", "#8fa06a": "#a2ac5d", "#b57a78": "#e4717a #dc817a #eb9b7c"}}
   ]
 }
