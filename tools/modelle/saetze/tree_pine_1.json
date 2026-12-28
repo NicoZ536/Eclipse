@@ -1,8 +1,0 @@
-{
-  "source": "tree_pine_1",
-  "kind": "prop",
-  "facing": "+x",
-  "pieces": [
-    {"id": "tree_pine/0", "sway": 0.035, "tones": {"leafA": "#2f2922", "leafB": "#464830 #555932"}, "base": "bark", "triangles": [2600, 1150, 460]}
-  ]
-}

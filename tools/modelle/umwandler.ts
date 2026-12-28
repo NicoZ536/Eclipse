@@ -1,11 +1,11 @@
 /** Der ganze Weg von der GLB zur Modelldatei. Aufruf: node tools/modelle/umwandeln.mjs angaben/<name>.json */
-import { Vector3, type BufferGeometry } from 'three';
+import { Euler, Vector3, type BufferGeometry } from 'three';
 import type { Rig } from '../../src/render/figures/core/rig';
 import { occlusionSteps } from '../../src/render/figures/core/occlusion';
 import { finishSteps } from '../../src/render/figures/core/tables';
 import type { Fit } from '../../src/render/imported/fit';
 import { decodeModel, type Look, type Panel } from '../../src/render/imported/format';
-import { checkSettings, type Mouth, type Axis, type Settings, type Vec3 } from './angaben';
+import { checkSettings, type Mouth, type Axis, type Settings, type Shift, type Vec3 } from './angaben';
 import { mixed, noseAt, onMouth, paint, subtle, toLab, type Painted } from './farben';
 import { readGlb, SLOTS, type Soup } from './glb';
 import { bind, bonesOf, held, loose, looseParts, matches, wholePieces, Solid, type Skinned, type Weights } from './gewichte';
@@ -114,6 +114,14 @@ function squash(list: { [i: number]: number; length: number }, { above = Infinit
     else if (y < below) list[i] = below + (y - below) * scale;
   }
 }
+/** Rückt ein Teil: Dreiecke mit der Mitte im Kasten drehen sich um dessen Mitte und verschieben sich danach */
+function shift(P: { [i: number]: number; length: number }, { box: [low, high], by = [0, 0, 0], turn = [0, 0, 0] }: Shift) {
+  const mid = new Vector3(...low).add(new Vector3(...high)).multiplyScalar(0.5), turned = new Euler(...(turn.map((v) => (v * Math.PI) / 180) as Vec3)), v = new Vector3();
+  for (let f = 0; f < P.length; f += 9) {
+    if (![0, 1, 2].every((k) => { const c = (P[f + k]! + P[f + 3 + k]! + P[f + 6 + k]!) / 3; return c >= low[k]! && c <= high[k]!; })) continue;
+    for (let c = f; c < f + 9; c += 3) { v.set(P[c]!, P[c + 1]!, P[c + 2]!).sub(mid).applyEuler(turned).add(mid); P[c] = v.x + by[0]; P[c + 1] = v.y + by[1]; P[c + 2] = v.z + by[2]; }
+  }
+}
 /** Zieht das Stück um seine Mitte in jede Richtung um ein eigenes Maß */
 function stretch(P: { [i: number]: number; length: number }, by: readonly number[]) {
   const { min, max } = boxOf(P as Float32Array);
@@ -134,6 +142,7 @@ export async function convert(glb: Uint8Array, settings: Settings, /** weitere V
   if (s.window) soup = pickFaces(soup, Uint32Array.from(windowFaces(soup.position, s.window, s.facing, s.up)));
   if (s.build) soup = await assemble(soup, s, others); else align(soup.position, s, template, soup.skeleton?.pos);
   if (s.drop) soup = trimmed(soup, s.drop);
+  for (const move of s.shift ?? []) shift(soup.position, move);
   if (s.least) soup = pickFaces(soup, Uint32Array.from(largestFaces(soup.position, s.least)));
   if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash);
   if (s.twin !== undefined) soup = twinned(soup, s.twin);
@@ -322,7 +331,7 @@ function finishMesh(mesh: Mesh, [near, mid, far]: [Stage, Stage, Stage], looks: 
   const lightest = new Map<number, number>(); point.forEach((v, i) => lightest.set(v, Math.max(lightest.get(v) ?? 0, tone[i]!))); point.forEach((v, i) => { tone[i] = lightest.get(v)!; });
   const ids = w ? [...new Set(point.flatMap((v) => [0, 1, 2, 3].filter((k) => w.weight[v * 4 + k]! > 0).map((k) => w.index[v * 4 + k]!)))].sort((a, b) => a - b) : [], slot = new Map(ids.map((id, i) => [id, i]));
   return {
-    head: { kind: s.kind, looks: styles, crease: Math.round(crease * 1e4) / 1e4, charts: hatching.charts, ...(figure ? { bones: ids.map((id) => figure.rig.names[id]!), rest: ids.flatMap((id) => [0, 1, 2].map((k) => figure.rig.pos[id * 3 + k]!)) } : {}), ...(fit ? { fit } : {}), ...(s.flames ? { flames: s.flames } : {}), ...(s.keep ? { keep: s.keep } : {}), ...(s.light ? { light: s.light } : {}), ...(s.live ? { live: s.live } : {}), ...(s.motions ? { motions: s.motions } : {}), ...(s.panel ? { panel: s.panel } : {}) },
+    head: { kind: s.kind, looks: styles, crease: Math.round(crease * 1e4) / 1e4, charts: hatching.charts, ...(figure ? { bones: ids.map((id) => figure.rig.names[id]!), rest: ids.flatMap((id) => [0, 1, 2].map((k) => figure.rig.pos[id * 3 + k]!)) } : {}), ...(fit ? { fit } : {}), ...(s.flames ? { flames: s.flames } : {}), ...(s.keep ? { keep: s.keep } : {}), ...(s.light ? { light: s.light } : {}), ...(s.snow ? { snow: s.snow } : {}), ...(s.live ? { live: s.live } : {}), ...(s.motions ? { motions: s.motions } : {}), ...(s.panel ? { panel: s.panel } : {}) },
     place: point, position: P, look: Uint16Array.from(look), shade: tone, thick: radius, near: nearList, mid: midList, far: farList,
     ...(w ? { skinIndex: Uint8Array.from(point.flatMap((v) => [0, 1, 2, 3].map((k) => slot.get(w.index[v * 4 + k]!) ?? 0))), skinWeight: Float32Array.from(point.flatMap((v) => [0, 1, 2, 3].map((k) => w.weight[v * 4 + k]!))) } : {}),
   };

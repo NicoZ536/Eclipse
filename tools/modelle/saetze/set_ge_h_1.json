@@ -4,7 +4,7 @@
  "facing": "+x",
  "pieces": [
   {
-   "id": "firewood/1",
+   "id": "-",
    "base": "wood",
    "triangles": [
     1400,
@@ -36,7 +36,7 @@
    }
   },
   {
-   "id": "firewood/2",
+   "id": "-",
    "base": "wood",
    "triangles": [
     1900,

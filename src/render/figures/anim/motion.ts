@@ -16,6 +16,8 @@ function factors(w: number, z: number, dt: number) {
   F[0] = w; F[1] = z; F[2] = dt; F[3] = decay(z * w * dt); if (z >= 0.999) return; const d = w * Math.sqrt(1 - z * z), p = d * dt, q = p * p; if (p < 0.8) { F[4] = 1 - q * (0.5 - q * (0.041666667 - q * (0.0013888889 - q * 0.0000248))); F[5] = dt * (1 - q * (0.16666667 - q * (0.0083333333 - q * 0.0001984127))); } else { F[4] = Math.cos(p); F[5] = Math.sin(p) / d; }
 }
 /** Gedämpfte Feder auf ein bewegtes Ziel. `w` = Kreisfrequenz, `z` = Dämpfung (1 = kein Überschwingen). Zwischen zwei Bildern gilt der Mittelwert des Ziels. */
+/** Kappung ohne Knick: bis 60 % der Grenze unverändert, danach weich gegen sie. Ein harter Anschlag änderte das Tempo in einem Bild, sobald der Wert ihn verlässt. */
+export const soft = (x: number, lo: number, hi: number) => { const h = x < 0 ? -lo : hi, a = x < 0 ? -x : x; if (a <= 0.6 * h) return x; const t = (a - 0.6 * h) / (0.4 * h), y = h * (0.6 + (0.4 * t) / (1 + t)); return x < 0 ? -y : y; };
 export class Spring {
   x = 0; v = 0; private was = NaN;
   step(goal: number, w: number, z: number, dt: number): number {

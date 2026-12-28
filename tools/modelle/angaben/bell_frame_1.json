@@ -7,6 +7,7 @@
   "triangles": [1300,840,350],
   "light": [1.4,0.1],
   "build": [{"window":[0.32,0.58,0,1],"least":0.5,"size":[2,1.98,1.9],"at":[-0.05,-0.11,-0.06]}],
+  "snow": 0.92,
   "areas": [
     {"color":"#4b3f34","within":0.09,"paint":"#4d4038","tones":2},
     {"color":"#87583b","within":0.09,"stuff":"wood","tones":2},

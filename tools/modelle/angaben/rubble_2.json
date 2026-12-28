@@ -7,10 +7,9 @@
   "triangles": [2000,600,300],
   "colors": 5,
   "crop": [[0,0,0.75],[1,1,1]],
-  "squash": {"above":0.5,"scale":0.75},
+  "shift": [{"box":[[-3,0.6,-3],[3,3,3]],"by":[0,-0.17,0]}],
   "areas": [
     {"color":"#6a5749","within":0.09,"stuff":"wood","tones":2},
-    {"color":"#6a5849","within":0.09,"stuff":"wood","tones":2},
     {"color":"#786e5e","within":0.09,"stuff":"stone","tones":2},
     {"color":"#9f9680","within":0.09,"stuff":"stone","tones":2},
     {"color":"#89806d","within":0.09,"stuff":"stone","tones":2},
