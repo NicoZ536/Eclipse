@@ -3,7 +3,7 @@
   "id": "arcanist",
   "facing": "+x",
   "height": 1.9,
-  "without": ["wpn*", "cape*", "x_*", "robe*", "fp*", "sl*", "hb*", "hl*"],
+  "without": ["wpn*", "cape*", "x_*", "robe*", "fp*", "sl*", "hb*", "lock*"],
   "shape": {"head": {"scale": 1.22, "tilt": 4}},
   "skin": {"color": "#f1a886", "paint": "#f0d9c8"},
   "triangles": [7000, 3800, 2100],
