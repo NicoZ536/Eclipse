@@ -1,16 +1,16 @@
 # Nebenhände aus dem 3D-Generator
 
-Stand: 28.12.2026. 91 von 103 Nebenhänden haben ein Modell, 12 zeigen weiter den Bauplan. Satzdateien: `tools/modelle/saetze/set_ne_*.json`.
+Stand: 28.12.2026, nach den Ersatzsätzen. 94 von 103 Nebenhänden haben ein Modell, 9 zeigen weiter den Bauplan. Satzdateien: `tools/modelle/saetze/set_ne_*.json`.
 
-## Ersatzsätze: erzeugt und exportiert, noch nicht angesehen
+**Beim Zusammenführen:** `buckler` (`o_shield_`), `tide` (`o_codex_`) und `conch` (`o_warhorn_`) von Hand aus `FAMILIES` in `table.ts` streichen, erst danach `gegenstand.mjs tabelle` und `umrisse.mjs`. Ihre Modelldateien gibt es nicht mehr, und `tabelle` streicht nichts von selbst.
 
-| Datei | Export-Auftrag | Belegung von links nach rechts |
-|---|---|---|
-| `set_ne_j_2.glb` | `01a2bc91-f4f6-7ac0-ae37-2b8c159b582a` | `o_shroud_leaf`, `o_shroud_torn`, `o_shroud_scales`, `o_shroud_raven` |
-| `set_ne_x_1.glb` | `01a2bc95-da4d-7b75-9f63-16f5a267be7d` | `o_tool_grapple`, `o_warhorn_ice`, `o_banner_caravan`, `o_poison_oil`, `o_bell_sleigh` |
-| `set_ne_y_1.glb` | `01a2bc98-e2da-7e81-80c1-39f714a25f33` | `o_shield_barkface`, `o_shield_corona`, `o_shroud_net`, `o_urn_ash` |
+## Ersatzsätze
 
-`o_shield_corona` hat schon ein Modell; der neue Versuch zählt nur, wenn der Strahlenkranz besser zu erkennen ist.
+| Datei | Export-Auftrag | Übernommen | Nicht übernommen |
+|---|---|---|---|
+| `set_ne_j_2.glb` | `01a2bc91-f4f6-7ac0-ae37-2b8c159b582a` | `o_shroud_torn`, `o_shroud_raven` | `o_shroud_leaf`, `o_shroud_scales` |
+| `set_ne_x_1.glb` | `01a2bc95-da4d-7b75-9f63-16f5a267be7d` | `o_tool_grapple`, `o_warhorn_ice` | `o_banner_caravan`, `o_poison_oil`, `o_bell_sleigh` |
+| `set_ne_y_1.glb` | `01a2bc98-e2da-7e81-80c1-39f714a25f33` | `o_shield_corona` (jetzt mit Strahlen), `o_shroud_net`, `o_urn_ash` | `o_shield_barkface` |
 
 ## Credit-Buch
 
@@ -28,21 +28,21 @@ Frei: 80. Jeder Satz wurde einmal erzeugt; Kosten für die drei Ausgaben als GLB
 
 | Stück | Grund |
 |---|---|
-| `o_shroud_leaf`, `torn`, `scales`, `raven` | vorn bis zum Kragen geschlitzt, wirken wie Hosen |
-| `o_shroud_net` | das feine Netz braucht über 5.000 Dreiecke in jeder Stufe |
-| `o_shield_barkface` | der Baum hebt sich in der Textur nicht vom Holz ab |
-| `o_warhorn_ice` | als Wesen mit Gesicht geraten |
-| `o_banner_caravan` | Wimpel zu klein |
-| `o_poison_oil` | ein Krug mit dem Joch verwachsen, sieht aus wie eine Keule |
-| `o_tool_grapple` | Karabiner statt Haken |
-| `o_bell_sleigh` | Schellen und Riemen verschmelzen, wirkt wie ein Stiefel |
-| `o_urn_ash` | mit der Nachbarurne verwachsen, der Schnitt geht durch den Bauch |
+| `o_shroud_leaf`, `o_shroud_scales` | Laub und Schuppen heben sich nicht ab, im Zeichen bleibt eine glatte Fläche |
+| `o_shield_barkface` | erst Baum in der Holzfarbe, im zweiten Versuch sieht er aus wie ein Besen |
+| `o_shield_buckler` | unten spitz und eiförmig, Strecken macht ihn nicht rund |
+| `o_warhorn_conch` | wirkt im Zeichen wie ein Schädel, auch mit dunkleren Rippen |
+| `o_banner_caravan` | Wimpel schmal und ineinander, die Laterne fehlt |
+| `o_poison_oil`, `o_bell_sleigh` | in beiden Versuchen mit dem Nachbarn verwachsen |
+| `o_codex_tide` | Farben jetzt sauber, die Welle bleibt ein Fleck |
 | sieben Bücher aus `set_bu_d_1`, `set_bu_e_1` | im Gepäck ohne Schrift und eigenen Umriss, Bauplan klar besser lesbar |
+
+Nachgebessert: `o_relic_dome` mit Kupferdach und Kupfersockel, damit sich Kuppel, Gehäuse und Fuß trennen.
 
 ## Geprüft
 
 - Zeichen im Gepäck: alle Stücke. Am Helden: fast alle. Im Lauf und von hinten: eine Auswahl, nicht jedes Stück von vier Seiten.
-- Bodenform: alle Netze in einer Prüfansicht. Im laufenden Spiel erschien nur das Ersatzstück der Art; ob die eigenen Formen dort erscheinen, ist offen.
+- Bodenform: alle Netze des ersten Durchgangs in einer Prüfansicht. Im laufenden Spiel erscheinen die eigenen Formen, geprüft in Valtheris (Wächter) und im Wald (Seelenrufer). Zuerst liegt das Ersatzstück der Art: Das Spiel baut die Stücke der eigenen Klasse nacheinander, etwa eines je Bild (91 in Valtheris), im langsamen Prüfbrowser rund 30 s, bei 60 Bildern je Sekunde rechnerisch 1,5 s. Stücke fremder Klassen zeigen immer das Ersatzstück.
 - `tsc` sowie `tests/modelle`, `tests/figures.sitz`, `tests/items`, `tests/laden.test.ts` ohne Fehler, mit frisch erzeugter Tabelle und Umrissen.
 
 ## Erfahrungen
