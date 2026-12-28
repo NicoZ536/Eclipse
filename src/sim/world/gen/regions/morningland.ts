@@ -182,4 +182,4 @@ export const morningland: RegionGen = {
 };
 // Je Auftrag ein eigenes Stück des Tals (gen/sections/morningland)
 const prepare: Prepare = (c, p, water, ways) => { memo.set(c, { plan: p, water, ways, lit: new Set(), nook: c.rng.int(0, 5) }); };
-morningland.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE }).map(([id, l]) => [`q_${id}`, vale({ ...l, rooms: geformt(l.rooms, FORMEN[id]) }, morningland, prepare)]));
+morningland.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE }).map(([id, l]) => [`q_${id}`, vale({ ...l, rooms: geformt(l.rooms, FORMEN[id], ['reeds', 'reeds', 'rock']) }, morningland, prepare)]));

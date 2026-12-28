@@ -5,6 +5,7 @@
  */
 import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
+import type { PropPlacement } from '../../../../contracts/sim';
 import { dist } from '../../../../core/math';
 import { COLLIDE, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt } from '../canvas';
 import type { GenRoom, Plan } from '../plan';
@@ -48,19 +49,30 @@ function cut(x: RoomCtx, riss: readonly Patch[], wet: boolean) {
   for (const m of riss) {
     if ((m[0] === SOLID.water) !== wet) continue;
     const { p, sd } = sdf(stageOf(x), m), reach = m[3] + m[4] + 5;
-    if (wet) c.paint((a, b) => sd(a, b) - 1.2, p, reach, GROUND.shallow, 0.4); else { c.keep(sd, p, reach, 0); c.block(sd, p, reach, m[0], m[5] ?? 0.25); }
+    // Das Ufer weicht vor Tüchern, Zielen und anderem Benutzbaren zurück
+    const dry = c.interactables.filter((i) => i.kind !== 'breakable' && dist(i.x, i.z, p.x, p.z) < reach + 2);
+    if (wet) c.paint((a, b) => dry.reduce((d, i) => Math.max(d, 1.9 - dist(a, b, i.x, i.z)), sd(a, b) - 1.2), p, reach, GROUND.shallow, 0.4); else { c.keep(sd, p, reach, 0); c.block(sd, p, reach, m[0], m[5] ?? 0.25); }
   }
 }
 /** Durchbrüche eines Raums, den sonst der Bausatz seines Gebiets einrichtet */
 export interface Figur { riss: Patch[]; /** nötig, wenn ein Durchbruch über die Mitte reicht */ core?: number }
 /** Raum mit Figur; `figur` ruft ein Bausatz, der den Raum nach `shape` noch einmal öffnet (Höfe im Land im Morgen) */
 export interface Geformt extends RoomModule { figur?(x: RoomCtx): void }
+/** Ufer eines Teichs: Kisten und anderes Kleinzeug, das die Einrichtung ins Wasser gestellt hat, entfällt; `ufer` steht am Rand */
+function shore(x: RoomCtx, riss: readonly Patch[], before: ReadonlySet<PropPlacement>, ufer: readonly PropKind[]) {
+  const s = stageOf(x);
+  for (const m of riss) {
+    if (m[0] !== SOLID.water) continue;
+    const { sd } = sdf(s, m); x.c.removeProps((q) => !before.has(q) && q.collide < 0.9 && sd(q.x, q.z) < 0.6);
+    for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; s.put(ufer[i % ufer.length]!, m[1] + exact.cos(a) * (m[3] + 1.1), m[2] + exact.sin(a) * (m[4] + 1.1), a, { scale: 0.7 + (i % 3) * 0.15 }); }
+  }
+}
 /** Gibt vorhandenen Räumen eine Figur: Gelände vor allen Dingen, Teiche erst über dem fertigen Belag */
-export function geformt<R extends RoomModule>(rooms: Record<string, R>, figuren: Record<string, Figur> = {}): Record<string, R> {
+export function geformt<R extends RoomModule>(rooms: Record<string, R>, figuren: Record<string, Figur> = {}, ufer: readonly PropKind[] = ['rock']): Record<string, R> {
   const made = (m: R, f: Figur): R & Geformt => ({
     ...m, ...(f.core ? { core: f.core } : {}), figur(x) { cut(x, f.riss, false); },
     shape(x) { cut(x, f.riss, false); m.shape?.(x); },
-    dress(x) { cut(x, f.riss, true); m.dress(x); },
+    dress(x) { cut(x, f.riss, true); const before = new Set(x.c.props); m.dress(x); shore(x, f.riss, before, ufer); },
   });
   return Object.fromEntries(Object.entries(rooms).map(([k, m]) => [k, figuren[k] ? made(m, figuren[k]!) : m]));
 }

@@ -378,7 +378,7 @@ export const CALLER: Look = {
       set: [['brazier', -7, 1, 0, 1.4], ['brazier', -1.6, -7, 0, 1.4], ['brazier', 7, 1.4, 0, 1.4], ['brazier', 5, 6, 0, 1.4], ['skull_pile', -5.6, -6.4], ['skull_pile', 7.8, -1.6], ['banner_torn', 3.4, 7.8, 0.2], ['bones', 5.6, 3.6], ['obsidian', -5.6, 5, 0, 1.2]],
     }),
     B: ort('Die Schwarze Klippe', {
-      riss: [[SOLID.lava, -5.4, -0.4, 2.2, 3.4, 0.35, 0, 'rund']],
+      riss: [[SOLID.lava, -5.6, -0.8, 2.4, 3.2, 0.35, 0, 'rund'], [SOLID.lava, 2.4, 6.6, 3.2, 1.4, 0.35, 0, 'rund']],
       floor: [[G.stone, 0, 0, 5, 5, 1, 0, 'rund']],
       tall: [['obsidian', -5.2, -3.4, 0.4, 2.4, 0], ['obsidian', -5.8, 1, 1, 1.9, 1]],
       set: [['obsidian', -4, 5, 0, 1.3], ['obsidian', 4.6, -4.4, 0, 1.2], ['bones', 2, 5.6], ['skull_pile', 5, 4]],

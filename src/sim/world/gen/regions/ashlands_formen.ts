@@ -47,7 +47,7 @@ export const FORMEN: Record<string, Record<string, Figur>> = {
   },
   ash_bricks: {
     A: { riss: [[SOLID.void, 6, 4.6, 3.4, 2.2, 0.35, 0, 'rund']] },
-    B: { riss: [[SOLID.water, -5.6, 1, 2.6, 3.4, 0.35, 0, 'rund']] },
+    B: { riss: [[SOLID.water, -7, 1, 2.2, 3.4, 0.35, 0, 'rund']] },
     C: { riss: [[SOLID.lava, -1.5, 6.2, 4.6, 1.5, 0.35, 0, 'rund']] },
     D: { riss: [[SOLID.lava, 0, 6.4, 3.6, 1.5, 0.35, 0, 'rund']] },
     X: { riss: [[SOLID.void, -2, 7.4, 5, 2.2, 0.35, 0, 'rund']] },
@@ -61,7 +61,7 @@ export const FORMEN: Record<string, Record<string, Figur>> = {
   },
   cit_beast: {
     A: { riss: [[SOLID.void, -2, 6.6, 5, 2, 0.35, 0, 'rund']] },
-    B: { riss: [[SOLID.lava, -7.6, 6, 4, 2.8, 0.35, 0, 'rund'], [SOLID.cliff, 7.4, -2, 2, 1.6, 0.35, 0, 'rund']] },
+    B: { riss: [[SOLID.lava, -1, 8, 4.6, 1.9, 0.35, 0, 'rund'], [SOLID.cliff, 7.4, -2, 2, 1.6, 0.35, 0, 'rund']] },
     C: { riss: [[SOLID.void, 5.6, -2.4, 2.4, 3.4, 0.35, 0, 'rund']] },
     D: { riss: [[SOLID.cliff, -9, 4.6, 2.4, 1.8, 0.35, 0, 'rund'], [SOLID.void, 10.6, 8, 5, 3.2, 0.35, 0, 'rund']] },
   },

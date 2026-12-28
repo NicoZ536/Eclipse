@@ -145,7 +145,7 @@ export const SIGNAL: Look = {
     }),
     // Hier fielen Bäume, bevor das Feuer kam: Stämme liegen gestapelt, die Axt steckt noch
     A: ort('Der Holzschlag', {
-      riss: [[SOLID.void, 5.4, -5.4, 4.6, 2, 0.35, 0.78, 'rund']],
+      riss: [[SOLID.void, 8, -0.8, 2.4, 2.2, 0.35, 0, 'rund']],
       mark: [4.4, -4.4],
       floor: [[G.ash, 5, -5, 5, 4, 1.2, 0, 'rund'], [G.wood, 6.6, 0.4, 2, 1.6, 0.6, -0.4]],
       tall: [['charred_tree', 0.6, -8.2, 0.2, 1.7, 1], ['charred_tree', 9, -5, 1, 1.8, 0], ['charred_tree', -9.4, -2, 2, 1.6, 2]],
@@ -209,7 +209,7 @@ export const PAY: Look = {
     }),
     // Der Schalter steht offen, die Lohntüten liegen noch in der Reihe
     B: ort('Das Lohnbüro', {
-      riss: [[SOLID.void, -2.4, 7.4, 6, 2.6, 0.35, 0, 'rund']],
+      riss: [[SOLID.void, -7.6, 6.6, 3.2, 2.6, 0.35, 0, 'rund']],
       mark: [0, 5.4],
       floor: [[G.tile, 0, -5.4, 6, 3, 0.2], [G.stone, 0, 4.4, 6, 3, 0.8, 0, 'rund']],
       tall: [['house_ruin', -2.8, -8.8, 0, 0.95, 0], ['bookshelf', 3.8, -7.6, 0, 1, 0], ['bookshelf', 6, -7.2, -0.2, 1, 1]],
@@ -224,7 +224,7 @@ export const PAY: Look = {
     }),
     // Hier wurde der Berg aufgebrochen. Was übrig blieb, liegt ordentlich in Fässern
     D: ort('Der Sprengplatz', {
-      riss: [[SOLID.void, -3.4, 6.4, 4.2, 2.2, 0.35, 0, 'rund']],
+      riss: [[SOLID.void, 4.4, 6.8, 4, 2.2, 0.35, 0, 'rund']],
       mark: [-1.6, 6],
       floor: [[G.ember, 3, -5.8, 3, 2, 1, 0, 'rund'], [G.ash, 0, -3, 9, 4, 1.6, 0, 'rund']],
       mass: [[SOLID.cliff, 1.2, -8.6, 3.4, 1.6, 0.8, 0, 'rund']],

@@ -99,7 +99,7 @@ export const FREE3: Record<string, Look> = {
     rooms: {
       S: room('Die Kellertreppe', (x) => { hero(x, 'cellar_door', 1.7); scenes(x, 2.4, barrels); line(x, 8, 1.1, ['torch', 'crate', null]); }),
       A: room('Gewölbe der jungen Weine', (x) => { for (const l of [0.4, -0.4]) hero(x, 'cask', 1.6, { variant: 0, scale: 1.05, lean: l }); scenes(x, 3.2, barrels, cask); line(x, 10, 1, ['candles', 'barrel', null, 'pillar']); }),
-      B: room('Der Presskeller', (x) => { x.mid().paint(4, G.shallow, 0.8); scenes(x, 2.8, press); line(x, 9, 1, ['barrel', 'torch', null]); }),
+      B: room('Der Presskeller', (x) => { x.mid().paint(4, G.tile, 0.8); scenes(x, 2.8, press); line(x, 9, 1, ['barrel', 'torch', null]); }),
       C: room('Der Fassaufzug', (x) => { hero(x, 'crane', 1.4, { variant: 0, scale: 0.9 }); hero(x, 'cask', 1.6, { variant: 0, scale: 1.05 }); hero(x, 'cask', 1.6, { variant: 1, scale: 1 }); scenes(x, 3.2, barrels); line(x, 10, 1, ['pillar', 'barrel', null, 'candles']); }),
       D: room('Die Schatzkammer des Kellermeisters', (x) => { x.mid().paint(5, G.tile, 0.2); scenes(x, 3.2, cask, set([G.wood, 2.8], ['table', 0, -1.2], ['bookshelf', -2.2, -1.8, 0.2], ['candle_wall', 2.2, -1.9], ['urn', 1.4, 0]), barrels); line(x, 10, 1, ['candles', 'crate', null, 'barrel']); }),
       X: room('Der Saal der Riesenfässer', (x) => { for (const l of [0, 0.5, -0.5]) hero(x, 'cask', 1.6, { variant: 0, scale: 1.45, lean: l }); scenes(x, 3.2, cask, barrels); line(x, 9, 1.1, ['pillar', 'torch', null]); }),
