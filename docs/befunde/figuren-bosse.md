@@ -164,10 +164,17 @@ Zentral behoben und bei allen Figuren wirksam: Die zweite Hand liegt am Schaft, 
 | `twin_image` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
 | `wreck_bosun` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
 
+### Fähigkeiten in Phase 2 und 3
+
+Nachgeholt: alle Fähigkeiten in Phase 2 und, bei `ash_tyrant`, `drowned_oracle`, `eclipse_heart`, `hollow_stag`, `fallen_guardian` und `frost_nurse`, auch in Phase 3, je vier Bilder aus vier Richtungen. Behoben:
+
+- `house_steward`: feine Risse im Vorhang. Ursache war die Vereinfachung der Netze (`core/lod.ts`): Punkte einer Zelle lagen am selben Ort, hingen aber an verschiedenen Knochen. Betraf auch andere Figuren; geprüft in `tests/figures.lod.test.ts`.
+- `cap_quarter`: In Phase 2 stach die Fuchsjacke hinten durch den Ochsenpelz; er sitzt jetzt weiter.
+- `cap_watcher`: Beim Kolbenstoß ging der linke Arm durch den Umhang; die Hand bleibt jetzt vor dem Leib.
+
 ### Offen
 
 - `chain_daughter`: Knitterstelle am Schürzensaum. Das passende Rohmodell fehlt, die Datei darf nicht neu umgewandelt werden.
 - `chain_father`: In einzelnen Schlägen geht der Hammer kurz vor dem Gesicht vorbei. Das gehört zum Überkopfschlag und bleibt.
 - `high_priest`: behält rechts die gezeichnete Faust (`parts/grip.ts`); sie umschließt den Stab.
-- Fähigkeiten sind in Phase 2 und 3 von der Prüfung gemessen, im Bild nur in Phase 1 vollständig angesehen.
 - Das laufende Spiel im Kampf ist nicht geprüft; alle Bilder stammen aus der Prüfseite.
