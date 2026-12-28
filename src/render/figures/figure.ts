@@ -14,7 +14,7 @@ import { figureView, pickStage, seeFrom, sizeAt, type Stage } from './core/stage
 import { createFigureMaterial, type FigureMaterial } from './core/material';
 import { wearTint } from './core/dye';
 import { tintColor } from './core/sculpt';
-import { BoneState, applyRoot, clearFloor, groundWeapon, settleHips, solveBiped, type BipedOpts } from './anim/biped';
+import { BoneState, applyRoot, clearFloor, groundWeapon, settleHips, solveBiped, tuckFeet, type BipedOpts } from './anim/biped';
 import { BodyDynamics } from './anim/body';
 import { ChainSim, type Capsule } from './anim/chains';
 import { wornChains } from './anim/worn';
@@ -116,7 +116,7 @@ export class RiggedFigure implements Figure {
     const far = lodDistance(a, s), skip = far > 30 || (this.drawn >= 0 && this.frame - this.drawn > 12) ? 4 : far > 20 || (far > lodNear && !a.boss && !a.midboss && a.kind !== 'player' && dt < 0.0115) ? 2 : 1; /* bei 120 Bildern genügen der hinteren Reihe 60 */ if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.restage(far, a.kind === 'player' || !!a.boss || !!a.midboss || !!this.model.shadeless); this.near = far; this.effects(a, dt, s); if (this.twin) this.mix(dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     if (this.phase !== this.wasPhase) { this.phaseT = this.wasPhase ? 0 : 99; this.wasPhase = this.phase; } else this.phaseT += dt;
     this.motion(a, dt); this.animate(a, dt, s); const S = this.S, m = this.model;
-    if (this.quad) solveQuad(S, this.P, m.quad!); else { S.dt = dt; if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
+    if (this.quad) solveQuad(S, this.P, m.quad!); else { S.dt = dt; if (this.clipName === 'dodge') tuckFeet(S, this.P, this.LL); if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
     for (const i of this.stiff) S.follow(i); // Zusatzknochen starr; Ketten setzen ihre Knochen danach selbst
     if (this.feet && !this.quad) this.shoulder(S, dt);
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }

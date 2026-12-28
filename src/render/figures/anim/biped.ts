@@ -194,6 +194,11 @@ export function settleHips(S: BoneState, P: Pose, b: Body, o: BipedOpts, sag: Sp
   for (let i = 0; i < 2; i++) { const R = i === 0, f = R ? C.fR : C.fL, l = R ? B.legR : B.legL, y = P[f + 1]!; if (y > 0.2) continue; const jx = r[l]!.x, p = Math.max(0, P[f + 3]!), dx = r[l + 2]!.x + ((R ? -o.wide : o.wide) + P[f]! - P[C.hip]!) * LL - jx * cy, dz = r[l + 2]!.z + (P[f + 2]! - P[C.hip + 2]!) * LL + jx * sy, d = dx * dx + dz * dz; max = Math.min(max, r[l + 2]!.y + y * LL + sin(p) * b.foot * 0.75 + Math.sqrt(Math.max(top * top * 0.16, top * top - d)) + y * LL * 2); }
   const now = r[0]!.y + P[C.hip + 1]! * LL, over = Math.min(0.5, now - max + 0.02), sink = sag.step(over <= 0 ? 0 : (over > 0.04 ? over - 0.02 : (over * over) / 0.08) / LL, 48, 1, dt); if (sink > 0) P[C.hip + 1]! -= sink; // gefedert: Das Becken fällt nicht in einem Bild
 }
+/** Kippt der Leib in die Rolle, zieht die Figur den vorderen Fuß an: Sonst drückte ihn die Drehung in den Boden, und `clearFloor` schleifte ihn unter ihr mit */
+export function tuckFeet(S: BoneState, P: Pose, LL: number) {
+  const p = P[C.root + 1]!; if (p <= 0 || p > 1.4) return; const sn = sin(p), cs = Math.max(0.35, cos(p)), pivot = P[C.root + 4]! * LL, up = P[C.root + 3]! * LL, near = smoothstep(p / 0.25);
+  for (let i = 0; i < 2; i++) { const f = i ? C.fL : C.fR, toe = S.rest[i ? B.toeL : B.toeR]!, y = pivot + up + (toe.y + P[f + 1]! * LL - pivot) * cs - (toe.z + P[f + 2]! * LL) * sn, low = toe.y + 0.05 - y; if (low > 0) P[f + 1]! += Math.min(0.4, (low * near) / cs / LL); }
+}
 /** Hebt eine gedrehte Figur (Rolle, Sturz) so weit an, dass kein Körperteil im Boden steckt. */
 export function clearFloor(S: BoneState, P: Pose, size: number) {
   if (Math.abs(P[C.root + 1]!) + Math.abs(P[C.root + 2]!) < 0.02) return; let up = 0; for (let k = 0; k < SOLID.length; k += 2) up = Math.max(up, SOLID[k + 1]! * size - S.p[SOLID[k]!]!.y); if (up > 0) for (let i = 0; i < S.n; i++) S.p[i]!.y += up;
