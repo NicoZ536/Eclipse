@@ -15,6 +15,7 @@ import { girl } from '../../src/render/film/cast/girl';
 import { karhaz } from '../../src/render/film/cast/karhaz';
 import { keeper } from '../../src/render/film/cast/keeper';
 import { propGeometry } from '../../src/render/props';
+/* Randkulissen (bt_…, bw_… usw.) melden sich dort an */ import '../../src/render/environment/borders';
 import type { Settings, Vec3 } from './angaben';
 
 export interface Template { geometry: THREE.BufferGeometry; /** nur Figuren */ figure?: FigureModel; triangles: Vec3; least: [number, number]; /** Knochen, die das Spiel weiter selbst zeichnet */ own: string[] }
