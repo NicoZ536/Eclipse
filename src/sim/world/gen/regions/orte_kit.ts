@@ -42,6 +42,28 @@ export function pin(s: Stage, plan: Plan, [kind, r, f, rot = 0, scale = 1, varia
   const q = s.w(r, f); if (!o.inSolid && !(o.core && exact.hypot(r, f) < o.core) && offWay(plan, q) < Math.max(2.5, 1.7 + (COLLIDE[kind] ?? 0) * scale)) { skipped.log?.push({ kind, ...q }); return null; }
   return s.put(kind, r, f, rot, { scale, onLane: true, ...(o.tall ? { tall: true } : {}), ...(o.inSolid ? { inSolid: true } : {}), ...(variant === undefined ? {} : { variant }) });
 }
+/** Gelände durchbrechen (`wet` falsch) oder seichte Teiche malen: Kleine tiefe Becken sähen aus wie Löcher, darum ist Wasser im Raum begehbar */
+function cut(x: RoomCtx, riss: readonly Patch[], wet: boolean) {
+  const { c } = x;
+  for (const m of riss) {
+    if ((m[0] === SOLID.water) !== wet) continue;
+    const { p, sd } = sdf(stageOf(x), m), reach = m[3] + m[4] + 5;
+    if (wet) c.paint((a, b) => sd(a, b) - 1.2, p, reach, GROUND.shallow, 0.4); else { c.keep(sd, p, reach, 0); c.block(sd, p, reach, m[0], m[5] ?? 0.25); }
+  }
+}
+/** Durchbrüche eines Raums, den sonst der Bausatz seines Gebiets einrichtet */
+export interface Figur { riss: Patch[]; /** nötig, wenn ein Durchbruch über die Mitte reicht */ core?: number }
+/** Raum mit Figur; `figur` ruft ein Bausatz, der den Raum nach `shape` noch einmal öffnet (Höfe im Land im Morgen) */
+export interface Geformt extends RoomModule { figur?(x: RoomCtx): void }
+/** Gibt vorhandenen Räumen eine Figur: Gelände vor allen Dingen, Teiche erst über dem fertigen Belag */
+export function geformt<R extends RoomModule>(rooms: Record<string, R>, figuren: Record<string, Figur> = {}): Record<string, R> {
+  const made = (m: R, f: Figur): R & Geformt => ({
+    ...m, ...(f.core ? { core: f.core } : {}), figur(x) { cut(x, f.riss, false); },
+    shape(x) { cut(x, f.riss, false); m.shape?.(x); },
+    dress(x) { cut(x, f.riss, true); m.dress(x); },
+  });
+  return Object.fromEntries(Object.entries(rooms).map(([k, m]) => [k, figuren[k] ? made(m, figuren[k]!) : m]));
+}
 /** Groß genug, um den Ort auszumachen */ const grand = ([kind, , , , scale = 1]: Piece) => (COLLIDE[kind] ?? 0) * scale >= 0.85;
 export function ort(name: string, o: Place): Ort {
   const mark = o.mark;
@@ -55,10 +77,9 @@ export function ort(name: string, o: Place): Ort {
       // Großes höhlt sich seine Nische in Fels und Mauer; fremde Wege und Räume bleiben zu
       for (const [kind, r, f, , scale = 1] of o.tall ?? []) { const q = s.w(r, f), reach = (COLLIDE[kind] ?? 0.5) * scale * 1.2 + 1.3; c.carve(sdCircle(q.x, q.z, reach), q, reach + 2, c.open(x.room.x, x.room.z) ? c.ground[c.idx(x.room.x, x.room.z)]! : GROUND.dirt, 0, x.room.id + 1); }
       for (const m of o.mass ?? []) { const { p, sd } = sdf(s, m); c.block(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0); }
-      for (const m of o.riss ?? []) if (m[0] !== SOLID.water) { const { p, sd } = sdf(stageOf(x), m), reach = m[3] + m[4] + 3; c.keep(sd, p, reach, 0); c.block(sd, p, reach, m[0], m[5] ?? 0.25); }
+      cut(x, o.riss ?? [], false);
       for (const m of o.floor ?? []) { const { p, sd } = sdf(s, m); c.paint(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0.4); }
-      // Wasser im Raum ist seicht und begehbar: Kleine tiefe Becken sähen aus wie Löcher
-      for (const m of o.riss ?? []) if (m[0] === SOLID.water) { const { p, sd } = sdf(stageOf(x), m); c.paint((a, b) => sd(a, b) - 1.2, p, m[3] + m[4] + 5, GROUND.shallow, 0.4); }
+      cut(x, o.riss ?? [], true);
       // Wahrzeichen stehen vor allem anderen: Ziele und Abläufe suchen sich ihren Platz daneben
       for (const p of o.tall ?? []) if (grand(p)) pin(s, x.plan, p, { tall: true, ...(o.core ? { core: o.core } : {}) });
     },

@@ -1,5 +1,7 @@
 /** Jagden in den Aschelanden: Almas gesprengter Berg und Bodos Zugstrecke. */
 import { G, SOLID, band, blob, bowl, court, fwd, hero, lake, line, rails, room, row, scenes, set, type HuntLook } from './kit';
+import { FORMEN } from '../ashlands_formen';
+import { geformt } from '../orte_kit';
 
 const powder = set([G.dirt, 2.8], ['barrel', -1.6, -1.6], ['barrel', -0.6, -2], ['barrel', 0.6, -1.7, 0, 0.9], ['crate', 2, -1.4, 0.4], ['lantern', 3, 0, 0, 0.9]);
 const blast = set([G.ash, 3], ['rubble', -1.6, -1.2, 0.4], ['rock_large', 1.2, -1.8, 1, 0.9], ['charred_tree', 3, -0.6], ['rock', -3, 0.2]);
@@ -45,3 +47,4 @@ export const ASHLANDS: Record<string, HuntLook> = {
     finish(c, p) { for (const l of p.links.slice(0, 2)) rails(c, l.pts.slice(4, -4), 0.25); },
   },
 };
+for (const id of ['powder', 'chainer']) ASHLANDS[id]!.rooms = geformt(ASHLANDS[id]!.rooms, FORMEN[`hunt_${id}`]);

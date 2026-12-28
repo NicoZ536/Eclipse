@@ -11,6 +11,8 @@ import { sands } from './lightsands_kit';
 import { STORY } from './lightsands_story';
 import { focus, lining, lowFront, place, scatter, type Focus } from './shared';
 import type { RegionGen, RoomModule } from './types';
+import { FORMEN } from './lightsands_formen';
+import { geformt } from './orte_kit';
 
 const G = GROUND;
 export const { stones, crank, towerOf: tower } = L;
@@ -202,4 +204,4 @@ export const lightsands: RegionGen = {
   },
 };
 // Je Auftrag ein eigenes Stück der Wüste (gen/sections/lightsands)
-lightsands.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE }).map(([id, l]) => [`q_${id}`, sands(l, lightsands)]));
+lightsands.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE }).map(([id, l]) => [`q_${id}`, sands({ ...l, rooms: geformt(l.rooms, FORMEN[id]) }, lightsands)]));

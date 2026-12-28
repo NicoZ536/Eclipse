@@ -15,6 +15,8 @@ import { STORY } from './morningland_story';
 import { edge, focus, landmass, lining, lowFront, place, scatter, type Focus } from './shared';
 import type { RegionGen, RoomModule } from './types';
 import { brook, crossings, pool } from './woods_scenes';
+import { FORMEN } from './morningland_formen';
+import { geformt } from './orte_kit';
 
 const G = GROUND, HEDGE = SOLID.forest;
 /** Was `land` festlegt und spätere Schritte brauchen */
@@ -180,4 +182,4 @@ export const morningland: RegionGen = {
 };
 // Je Auftrag ein eigenes Stück des Tals (gen/sections/morningland)
 const prepare: Prepare = (c, p, water, ways) => { memo.set(c, { plan: p, water, ways, lit: new Set(), nook: c.rng.int(0, 5) }); };
-morningland.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE }).map(([id, l]) => [`q_${id}`, vale(l, morningland, prepare)]));
+morningland.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE }).map(([id, l]) => [`q_${id}`, vale({ ...l, rooms: geformt(l.rooms, FORMEN[id]) }, morningland, prepare)]));
