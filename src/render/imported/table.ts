@@ -48,7 +48,7 @@ const FAMILIES: Record<string, string> = {
   w_totem_: 'bark bust drum figurehead fish furnace hands idol jackal spiral stag strawman winterdoll',
 };
 /** Objekte der Welt: Art, genauer `art/spielart`, `gebiet/art`, `gebiet/art/spielart`; die Datei heißt wie die Kennung (`/` wird `_`). Schreibt tools/modelle/objekt.mjs tabelle. */
-const OBJECTS = 'barrel/0 barrel/1 barrel/2 barrel/3 bridge_rail/0 bridge_rail/1 bt_pine/1 bt_pine/3 crate/0 crate/1 crate/3 gravestone/0 i_break/0 i_break_x/0 lantern/0 lantern/1 lantern/2 monolith/0 monolith/1 pillar/0 pillar_broken/0 rock_large/0 rock_large/1 rock_large/3 rune_stone/0 rune_stone/1 rune_stone/2 sacks/0 statue/0 torch/1 torch/2 tree_pine/0 tree_pine/1 tree_pine/2 tree_twisted/0 tree_twisted/1 tree_twisted/2 urn/0 well';
+const OBJECTS = 'barrel/0 barrel/1 barrel/2 barrel/3 bridge_rail/0 bridge_rail/1 bt_pine/1 bt_pine/3 crate/0 crate/1 crate/3 gravestone/0 i_break/0 i_break_x/0 lantern/0 lantern/1 lantern/2 monolith/0 pillar/0 pillar_broken/0 rock_large/0 rock_large/1 rock_large/3 sacks/0 statue/0 torch/1 torch/2 tree_pine/0 tree_pine/1 tree_pine/2 tree_twisted/0 urn/0 well';
 const objects = (): Record<string, string> => Object.fromEntries(OBJECTS.split(' ').map((id) => [id, id.replaceAll('/', '_')]));
 function pieces(): Record<string, string> {
   const all: Record<string, string> = {};
