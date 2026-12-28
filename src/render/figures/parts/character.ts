@@ -85,7 +85,7 @@ export function plait(s: Sculpt, p: Paint, at: (t: number) => V3, r: number, sk:
   for (const x of [-0.5, 0, 0.5]) lock(s, p, [b, [b[0] + x * r * 0.9, b[1] - (o.tuft ?? 0.06) * 0.5, b[2]], [b[0] + x * r * 0.5, b[1] - (o.tuft ?? 0.06), b[2]]], r * 0.5, { skin: sk, steps: 3 });
 }
 
-export interface Temper { /** Zeitversatz, damit nicht alle zugleich blinzeln */ seed: number; /** Grundlächeln und wie weit es aufhellt */ smile?: number; beam?: number; lids?: number; brows?: number; tilt?: number; /** Lebhaftigkeit des Blicks */ gaze?: number; /** ein Mundwinkel höher, 0,2 = wie bisher */ smirk?: number }
+export interface Temper { /** Zeitversatz, damit nicht alle zugleich blinzeln */ seed: number; /** Grundlächeln und wie weit es aufhellt */ smile?: number; beam?: number; lids?: number; brows?: number; tilt?: number; /** Lebhaftigkeit des Blicks */ gaze?: number; /** ein Mundwinkel höher, 0,2 = wie bisher */ smirk?: number; /** So viel rückt das Lid je Meter Weg nach vorn, wo das Gesicht nach unten vortritt; nur für `lively` */ lean?: number }
 const wave = (x: number) => 0.5 + 0.5 * Math.sin(x * PI * 2);
 /** Lebendige Miene ohne eigenen Zustand: Lidschlag, wandernder Blick, Sprechen im Gespräch. In `extra` aufrufen. */
 export function live(c: ExtraCtx, m: Temper) {
@@ -96,7 +96,9 @@ export function live(c: ExtraCtx, m: Temper) {
 }
 /** Gibt einer fertigen Figur Mimikknochen und eine lebendige Miene, für Gesichter, die in der Modelldatei gezeichnet sind (tools/modelle/gesicht.mjs). Hat sie schon eine, bleibt alles, wie es ist. */
 export function lively(m: FigureModel, o: Temper): FigureModel {
-  if (m.rig.has('x_lid')) return m; faceBones(m.rig); const own = m.extra; m.extra = (c) => { own?.(c); live(c, o); }; return m;
+  if (m.rig.has('x_lid')) return m; faceBones(m.rig); if (o.lean) m.rig.lidLean = o.lean; const own = m.extra; m.extra = (c) => { own?.(c); live(c, o); }; return m;
 }
+/** `lively` für einen ganzen Bauplan */
+export const tempered = <A extends unknown[]>(build: (...a: A) => FigureModel, o: Temper) => (...a: A): FigureModel => lively(build(...a), o);
 /** wird je Bild überschrieben, damit nichts angelegt wird */
 const NOW = { smirk: 0.2, lids: 0, smile: 0, talk: 0, brows: 0, tilt: 0, look: [0, 0] as [number, number] };

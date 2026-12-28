@@ -51,10 +51,11 @@ function eyesOf(m: FigureModel) {
 
 const people: [string, () => FigureModel][] = [...Object.keys({ ...MODELS, ...HERO_MODELS }).map((id): [string, () => FigureModel] => [id, () => figureModel(id, null, 1)]), ...Object.entries(FILM).map(([id, make]): [string, () => FigureModel] => [id, make])];
 describe('Blick und Lidschlag', () => {
-  it.each(people)('%s', (_id, make) => {
+  it.each(people)('%s', (id, make) => {
     const m = make(); if (!m.rig.has('x_gaze')) return; const eyes = eyesOf(m); if (!eyes.iris) return;
     const looks = [-1, -0.55, 0, 0.55, 1].flatMap((x) => [-0.6, 0, 0.6].map((y): Mien => ({ look: [x, y] }))), blinks = [0.25, 0.5, 0.75, 1].flatMap((lids) => [-0.55, 0, 0.55].map((x): Mien => ({ lids, look: [x, 0] })));
+    /** Binde vor den Augen (Unterstadt): Sie deckt Weiß und Iris zu, ihr heller Stoff ist kein Augenweiß */ const blind = id.endsWith('_cellar') || /_cellar\d$/.test(id);
     const white = eyes.least(looks, ([x, y, z], at) => { const w = eyes.front('white', at, x, y); return w === -Infinity ? Infinity : z - w; }), shut = eyes.least(blinks, ([x, y, z], at) => { const l = eyes.front('lid', at, x, y); return l === -Infinity ? Infinity : l - z; });
-    expect(white.low, `Weiß vor der Iris bei ${white.name}`).toBeGreaterThan(-SLACK); expect(shut.low, `Iris vor dem Lid bei ${shut.name}`).toBeGreaterThan(-SLACK);
+    if (!blind) expect(white.low, `Weiß vor der Iris bei ${white.name}`).toBeGreaterThan(-SLACK); expect(shut.low, `Iris vor dem Lid bei ${shut.name}`).toBeGreaterThan(-SLACK);
   }, 60000);
 });
