@@ -163,7 +163,7 @@ function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, n
   for (const v of d.lists[level]) {
     let i = known.get(v);
     if (i === undefined) {
-      const look = d.looks[d.look[v]!]!, own = look.tone && tones?.(look.tone), leafy = look.stuff === 'leafA' || look.stuff === 'leafB', glow = own ? own.glow : look.glow ?? (leafy ? LEAF_GLOW : 0), surf = own ? own.surf : look.surf ?? SURF.plain, p = place([d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!]);
+      const look = d.looks[d.look[v]!]!, own = look.tone && tones?.(look.tone), leafy = look.stuff === 'leafA' || look.stuff === 'leafB', glow = own ? own.glow : look.glow ?? (leafy ? LEAF_GLOW : 0), surf = own ? own.surf : leafy ? SURF.foliage : look.surf ?? SURF.plain, p = place([d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!]);
       known.set(v, (i = geo.pos.length / 3));
       geo.pos.push(...p); geo.nor.push(d.normal[v * 3]!, d.normal[v * 3 + 1]!, d.normal[v * 3 + 2]!); geo.col.push(...(own ? own.c : look.c));
       const tone = (d.shade[v]! / 255) * 1.4; geo.tone.push(glow > 0.5 ? 1 : leafy ? LEAF_FLOOR + (1 - LEAF_FLOOR * 0.8) * tone : tone); geo.mat.push(glow, look.sway ? Math.min(1, look.sway * Math.max(0, p[1]) * 0.5) : 0, surf, surf === SURF.metal ? 0.6 : look.stuff === 'warm' ? 1 /* flackert mit dem Feuerschein */ : 0);

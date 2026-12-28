@@ -48,6 +48,10 @@ Offen (Bestellung 3):
 - `tools/modelle/laubsaum.ts` (neu), Angabe `fringe` in `angaben.ts` und `umwandler.ts`: hängende Blattspitzen an den Flanken des Laubs, je ein Dreieck. Beispiel: `"triangles": [1500, 900, 440], "fringe": {"size": 0.45, "count": 520, "gap": 0.5}`.
 - `src/render/imported/build.ts`: `leafA` hellt nach oben zu `leafB` auf, wie im Bauplan. Kronen darum als `leafA` angeben, nicht als `leafB`, sonst wird das Laub gelblich und der Schatten graubraun.
 
+- Laub zeichnet das Weltmaterial jetzt eigens (`SURF.foliage` in `geo/Geo.ts`, `leafInk` in `core/world.ts`): kurze, gebogene Tuschestriche in Büscheln statt Strichlage, zwei Laubtöne in Gruppen, grüne statt violettgraue Schattenlasur. Fest am Objekt, keine weiteren Zeichenaufrufe. Gilt für `Kit.leaf` und für `leafA`/`leafB` aus Modelldateien; Schnee, Sand, Fell und Mehl bleiben `SURF.leaf`.
+- `tools/modelle/laubsaum.ts`: Blattspitzen höchstens 0,36 m lang (`LONGEST`), gleich wie groß der Baum ist.
+- `tools/modelle/splitter.ts`, `withoutLooseTwigs`: Kleine Inseln aus Holz, Rinde oder Laub, die beim Vereinfachen frei schweben würden, fallen bei Bäumen weg (bei tree_dead waren es Zweigstücke bis 0,56 m neben dem Baum).
+
 ## Erkenntnisse
 
 - Laub nur in der Spielansicht abnehmen (`szene.mjs`, `rand.mjs`), neben dem Bauplan. In der Vorschau sahen Kronen ohne Spitzen gut aus, im Spiel wie Felsen.

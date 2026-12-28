@@ -2,11 +2,10 @@
   "kind": "prop",
   "id": "tree_twisted/1",
   "facing": "+x",
-  "piece": [1,1],
   "crease": 100,
   "specks": 1.5,
   "triangles": [1400,900,440],
-  "fringe": {"size":0.45,"count":540,"gap":0.5},
+  "fringe": {"size":0.3,"count":850,"gap":0.65},
   "areas": [
     {"color":"#5d5e2d","within":0.09,"stuff":"leafA","sway":0.012,"tones":2},
     {"color":"#6c6d32","within":0.09,"stuff":"leafA","sway":0.012,"tones":2},
