@@ -21,7 +21,7 @@ export interface FaceOpt extends Pick<HeadOpt, 'jaw' | 'cheek' | 'browRidge' | '
   brow: Paint; /** Dicke der Braue */ browW?: number; /** + = außen hoch, − = besorgt */ browTilt?: number;
   lips?: string; /** Mundwinkel: + = lächelnd */ smile?: number; /** halb gesenkte Lider 0..1 */ lids?: number;
   /** Falten an Mund, Stirn, Auge 0..1 */ age?: number; /** Bartschatten, Ruß 0..1 */ stubble?: number;
-  /** Helligkeit der Gesichtsfläche: > 1 hält Schatten flach */ lit?: number; /** Hautton unverändert übernehmen (dunkle Haut) */ raw?: boolean;
+  /** Helligkeit der Gesichtsfläche: > 1 hält Schatten flach */ lit?: number; /** Hautton unverändert übernehmen (dunkle Haut) */ raw?: boolean; /** ohne Augen und Mund: Die zeichnet parts/livevisage.ts beweglich */ bare?: boolean;
 }
 /** Kurzangaben für `head`; `look` verfeinert einzelne Züge */
 export interface HeadOpt { look?: Partial<FaceOpt>; eyes?: Paint; brow?: Paint; jaw?: number; cheek?: number; nose?: number; browRidge?: number; age?: number; neck?: Paint; gaunt?: number; lips?: string; long?: number; ears?: boolean; earPoint?: number }
@@ -66,28 +66,32 @@ export function visage(s: Sculpt, o: FaceOpt) {
     s.ball(P(0.044 * nw, 0.305, z0 + 0.012), [0.03 * nw * H, 0.027 * H, 0.036 * H], flesh(o, blend(o.tone, warm, 0.5)), { skin: sk, seg: 6, rows: 4, noOcc: true, line: false });
     s.tube([P(0.02 * nw, 0.276, z0 + 0.04 * nl), P(0.056 * nw, 0.284, z0 + 0.012)], 0.0085 * H, INK, { skin: sk, seg: 4, steps: 1, noOcc: true, line: false });
     // Auge: Augapfel, Iris, Lidstrich, Oberlid, Tränensack
+    if (!o.bare) {
     s.ball(P(x, ey, ez), [0.07 * H, 0.05 * H, 0.05 * H], { c: '#d8d2c2', noise: 0, ao: false }, { skin: sk, seg: 8, rows: 5, noOcc: true, line: false });
     s.ball(P(x - 0.006, ey - 0.004, ez + 0.036), [0.036 * H, 0.04 * H, 0.018 * H], o.irisGlow ? { c: o.iris, glow: o.irisGlow, noise: 0, ao: false } : { c: o.iris, noise: 0, ao: false, raw: true }, { skin: sk, seg: 7, rows: 4, noOcc: true, line: false });
     const y = ey + 0.036 - lid * 0.03, arc: V3[] = [P(x - 0.082, ey - 0.012, ez + 0.03), P(x - 0.03, y, ez + 0.058), P(x + 0.035, y - 0.002, ez + 0.046), P(x + 0.088, ey - 0.012, ez - 0.004)];
     s.tube(arc, (t) => H * (0.0085 + 0.006 * Math.sin(t * PI)), INK, { skin: sk, seg: 4, steps: 6, noOcc: true, line: false });
     s.tube(arc.map((q): V3 => [q[0], q[1] + H * (0.022 + lid * 0.012), q[2] - H * 0.002]), H * (0.02 + lid * 0.01), flesh(o, blend(o.tone, o.deep, 0.45)), { skin: sk, seg: 5, steps: 6, noOcc: true, line: false });
+    }
     s.fine(() => {
+      if (!o.bare) {
       if (!o.irisGlow) s.ball(P(x - 0.006, ey - 0.004, ez + 0.051), [0.017 * H, 0.02 * H, 0.008 * H], { ...INK, c: '#120d18' }, { skin: sk, seg: 6, rows: 3, noOcc: true, line: false });
       s.ball(P(x + 0.008, ey + 0.012, ez + 0.056), [0.008 * H, 0.009 * H, 0.005 * H], { c: '#fff6e4', noise: 0, ao: false, raw: true }, { skin: sk, seg: 4, rows: 3, noOcc: true, line: false });
-      s.tube([P(x - 0.07, ey - 0.03, ez + 0.034), P(x + 0.005, ey - 0.05, ez + 0.05), P(x + 0.075, ey - 0.03, ez + 0.012)], 0.005 * H, { ...INK, c: blend(o.deep, INK.c as string, 0.5) }, { skin: sk, seg: 4, steps: 5, noOcc: true, line: false });
+      if (!o.bare) s.tube([P(x - 0.07, ey - 0.03, ez + 0.034), P(x + 0.005, ey - 0.05, ez + 0.05), P(x + 0.075, ey - 0.03, ez + 0.012)], 0.005 * H, { ...INK, c: blend(o.deep, INK.c as string, 0.5) }, { skin: sk, seg: 4, steps: 5, noOcc: true, line: false });
+      }
       if (o.ears !== false && !o.earPoint) s.tube([P(0.4, 0.39, 0.03), P(0.425, 0.47, 0.025), P(0.42, 0.54, -0.02), P(0.415, 0.5, -0.05)], 0.0065 * H, { ...INK, c: blend(o.deep, INK.c as string, 0.45) }, { skin: sk, seg: 4, steps: 5, noOcc: true, line: false });
     });
     if ((o.age ?? 0) > 0.3) s.tube([P(x - 0.06, ey - 0.066, ez + 0.052), P(x + 0.01, ey - 0.082, ez + 0.048), P(x + 0.07, ey - 0.062, ez + 0.016)], H * 0.007, { ...INK, c: blend(o.deep, INK.c as string, 0.35) }, { skin: sk, seg: 4, steps: 4, noOcc: true, line: false });
     s.horn([P(x - 0.092, 0.578 - tilt * 0.03, 0.448), P(x - 0.02, 0.606, 0.452), P(x + 0.055, 0.6 + tilt * 0.02, 0.412), P(x + 0.115, 0.566 + tilt * 0.035, 0.345)], H * 0.026 * (o.browW ?? 1), o.brow, { skin: sk, seg: 5, steps: 5, taper: 2.4, flat: 0.8, noOcc: true, line: false });
     // Mundfalte, Stirnfalten, Ohr
-    if (o.age) s.tube([P(0.1 * nw + 0.01, 0.3, 0.425), P(0.15, 0.22, 0.4), P(0.16, 0.14, 0.375)], (t) => H * 0.0075 * o.age! * Math.sin((t * 0.8 + 0.1) * PI), { ...INK, c: blend(o.deep, INK.c as string, 0.45) }, { skin: sk, seg: 4, steps: 5, noOcc: true, line: false });
+    if (o.age) s.tube([P(0.1 * nw + 0.01, 0.3, 0.425), P(0.15, 0.22, 0.4), P(0.16, 0.14, 0.375)], (t) => H * 0.0075 * o.age! * Math.sin((t * 0.8 + 0.1) * PI), { ...INK, c: blend(o.deep, INK.c as string, 0.45) }, { skin: o.bare ? 'x_mouthL' : sk, seg: 4, steps: 5, noOcc: true, line: false }); // bewegliche Züge: Die Falte weicht dem Lächeln aus
     if (o.ears !== false) { const pt = o.earPoint ?? 0; s.loft([{ p: P(0.345, 0.35, 0), r: [0.02 * H, 0.032 * H] }, { p: P(0.385, 0.42, -0.02), r: [0.03 * H, 0.055 * H] }, { p: P(0.405 + pt * 0.1, 0.52 + pt * 0.12, -0.05 - pt * 0.07), r: [0.024 * H, 0.05 * H] }, { p: P(0.385 + pt * 0.12, 0.575 + pt * 0.2, -0.05 - pt * 0.1), r: [0.012 * H, 0.02 * H] }], flesh(o, blend(o.tone, warm, 0.5)), { skin: sk, seg: 7, caps: true, noOcc: true }); }
   });
   if ((o.age ?? 0) > 0.6) for (const y of [0.735, 0.79]) s.tube([P(-0.13, y, 0.375), P(0, y + 0.012, 0.42 - (y - 0.735)), P(0.12, y - 0.006, 0.38)], (t) => H * 0.005 * Math.sin(t * PI), { ...INK, c: blend(o.deep, INK.c as string, 0.3) }, { skin: sk, seg: 4, steps: 5, noOcc: true, line: false });
   // Mund: Strich mit Lippen darüber und darunter
   const sm = o.smile ?? 0, mz = 0.4 + 0.02 * (o.jaw ?? 1), my = 0.192, w = 0.105 + 0.02 * Math.abs(sm), mouth: V3[] = [P(-w, my + 0.03 * sm, mz - 0.045), P(-w * 0.45, my - 0.006 * sm, mz + 0.012), P(0, my - 0.012 * sm + 0.004, mz + 0.026), P(w * 0.45, my - 0.006 * sm, mz + 0.012), P(w, my + 0.036 * sm, mz - 0.045)];
-  if (o.lips) for (const [dy, r] of [[0.017, 0.013], [-0.02, 0.018]] as const) s.tube(mouth.map(([x, y, z]): V3 => [x * 0.82, y + dy * H, z - 0.002]), (t) => H * r * Math.max(0.12, Math.sin(t * PI)), { c: o.lips, noise: 0, ao: false, stipple: true, ...(o.raw ? { raw: true } : {}) }, { skin: sk, seg: 5, steps: 6, noOcc: true, line: false });
-  s.tube(mouth, (t) => H * (0.0045 + 0.0055 * Math.sin(t * PI)), INK, { skin: sk, seg: 4, steps: 8, noOcc: true, line: false });
+  if (o.lips && !o.bare) for (const [dy, r] of [[0.017, 0.013], [-0.02, 0.018]] as const) s.tube(mouth.map(([x, y, z]): V3 => [x * 0.82, y + dy * H, z - 0.002]), (t) => H * r * Math.max(0.12, Math.sin(t * PI)), { c: o.lips, noise: 0, ao: false, stipple: true, ...(o.raw ? { raw: true } : {}) }, { skin: sk, seg: 5, steps: 6, noOcc: true, line: false });
+  if (!o.bare) s.tube(mouth, (t) => H * (0.0045 + 0.0055 * Math.sin(t * PI)), INK, { skin: sk, seg: 4, steps: 8, noOcc: true, line: false });
   throat(s, flesh(o, blend(o.tone, o.deep, 0.35)));
 }
 /** Kopf aus Kurzangaben: dieselbe Machart wie `visage`, Fehlendes ergibt sich aus der Hautfarbe. */

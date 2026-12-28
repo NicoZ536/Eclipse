@@ -95,10 +95,12 @@ export function live(c: ExtraCtx, m: Temper) {
   face.look[0] = Math.sign(g) * Math.max(0, Math.abs(g) - 0.22) * 1.8 * (m.gaze ?? 1); face.look[1] = 0.15 * Math.sin(t * 0.7); face.brows = (m.brows ?? 0) + (talk ? 0.5 * Math.sin(t * 3.1) : 0.2 * Math.sin(t * 0.6)) - strain; face.tilt = (m.tilt ?? 0) - strain; setMien(c, face);
 }
 /** Gibt einer fertigen Figur Mimikknochen und eine lebendige Miene, für Gesichter, die in der Modelldatei gezeichnet sind (tools/modelle/gesicht.mjs). Hat sie schon eine, bleibt alles, wie es ist. */
-export function lively(m: FigureModel, o: Temper): FigureModel {
-  if (m.rig.has('x_lid')) return m; faceBones(m.rig); if (o.lean) m.rig.lidLean = o.lean; const own = m.extra; m.extra = (c) => { own?.(c); live(c, o); }; return m;
+export const lively = (m: FigureModel, o: Temper): FigureModel => (m.rig.has('x_lid') ? m : enliven(m, o));
+/** Hängt die Miene an, auch wenn der Kopf seine Mimikknochen beim Zeichnen schon bekam (parts/livevisage.ts) */
+function enliven(m: FigureModel, o: Temper): FigureModel {
+  if (!m.rig.has('x_lid')) faceBones(m.rig); if (o.lean) m.rig.lidLean = o.lean; const own = m.extra; m.extra = (c) => { own?.(c); live(c, o); }; return m;
 }
-/** `lively` für einen ganzen Bauplan */
-export const tempered = <A extends unknown[]>(build: (...a: A) => FigureModel, o: Temper) => (...a: A): FigureModel => lively(build(...a), o);
+/** Ganzer Bauplan mit Miene */
+export const tempered = <A extends unknown[]>(build: (...a: A) => FigureModel, o: Temper) => (...a: A): FigureModel => enliven(build(...a), o);
 /** wird je Bild überschrieben, damit nichts angelegt wird */
 const NOW = { smirk: 0.2, lids: 0, smile: 0, talk: 0, brows: 0, tilt: 0, look: [0, 0] as [number, number] };

@@ -4,6 +4,8 @@ import { Sculpt, type Paint, type Ring } from '../core/sculpt';
 import { arm, boot, cloth, fist, hairCap, leather, lock, metal, stone, strands, torso } from '../parts/body';
 import { belt, skirt, skirtChains } from '../parts/gear';
 import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from '../parts/face';
+import { livingVisage } from '../parts/livevisage';
+import { tempered } from '../parts/character';
 import type { Builder } from './index';
 import { PI, add, armBand, box, bronze, faceLine, hoop, iron, lathe, lerp, onHead, poised, sleeve, trouser, trunk, wood, wrap } from './npcs_parts';
 import { robeSkirt } from './npcs_robe';
@@ -32,7 +34,7 @@ const ragna: Builder = (_l, detail) => {
   });
   // Kopf: Seiten kurz, oben dicker Schopf nach links geworfen; Rußspur über dem Jochbein
   s.keep(() => {
-    visage(s, face); const fs = shapeOf(face), at = onHead(s, fs, 0); hairCap(s, hair, { r: 1.03, front: 0.16, back: 0.8 }); for (let i = 0; i < 12; i++) { const r = Math.floor(i / 3), k = (i % 3) - 1, z = c[2] + H * (0.36 - r * 0.24 + k * 0.05), y = c[1] + H * (0.9 + 0.09 * [0, 1, 0.7, -0.6][r]!), x = H * (-0.2 + 0.1 * k); lock(s, hair, [[x, y - 0.02, z], [x + 0.03, y + 0.05 - r * 0.006, z + 0.016 - r * 0.012], [x + 0.095, y + 0.045, z + 0.018 - r * 0.02], [x + 0.135, y - 0.015 - 0.012 * (i % 2), z + 0.014 - r * 0.03]], 0.033, { flat: 0.7 }); }
+    livingVisage(s, face, { w: 0.083, h: 0.045, slant: 0.05, peak: 0.1, round: 2.9, droop: 0.1, bag: 0.3 }, { w: 0.112, smile: 0.006, skew: 0.006, up: 0.019, low: 0.028, bow: 0.25, lip: '#976656', lipLow: '#ae7b66' }); const fs = shapeOf(face), at = onHead(s, fs, 0); hairCap(s, hair, { r: 1.03, front: 0.16, back: 0.8 }); for (let i = 0; i < 12; i++) { const r = Math.floor(i / 3), k = (i % 3) - 1, z = c[2] + H * (0.36 - r * 0.24 + k * 0.05), y = c[1] + H * (0.9 + 0.09 * [0, 1, 0.7, -0.6][r]!), x = H * (-0.2 + 0.1 * k); lock(s, hair, [[x, y - 0.02, z], [x + 0.03, y + 0.05 - r * 0.006, z + 0.016 - r * 0.012], [x + 0.095, y + 0.045, z + 0.018 - r * 0.02], [x + 0.135, y - 0.015 - 0.012 * (i % 2), z + 0.014 - r * 0.03]], 0.033, { flat: 0.7 }); }
     s.both(() => strands(s, hair, [0, 1, 2].map((i) => { const q = at(1.35 + i * 0.5, 0.18); return { pts: [[q[0] * 1.02, q[1] + 0.04, q[2]], [q[0] * 1.07, q[1] - 0.01, q[2] - 0.004], [q[0] * 1.02, q[1] - 0.055, q[2] - 0.006]] as V3[], r: 0.021 }; }))); faceLine(s, fs, [[-0.8, -0.02], [-0.55, -0.1], [-0.3, -0.08]], 0.014, { c: '#5b463d', noise: 0.4 }, 0.004); faceLine(s, fs, [[0.3, 0.5], [0.5, 0.52], [0.66, 0.46]], 0.01, { c: '#5b463d', noise: 0.4 }, 0.004); for (const g of [1, -1]) hoop(s, [g * H * 0.38, c[1] + H * 0.27, c[2]], 0.014, 0.005, steel, 'head', { rot: [0, 0.9, 0], n: 7 });
   });
   // Kettenglied, so lang wie ihr Unterarm: oben gesprengt, blanke Bruchflächen, im Riss noch Eis
@@ -76,7 +78,7 @@ const bruna: Builder = (_l, detail) => {
   });
   // Kopf: Knoten im Nacken, Strähnen, Stirnband, Rußnase
   s.keep(() => {
-    visage(s, face); const fs = shapeOf(face), at = onHead(s, fs, 0); hairCap(s, grey, { r: 1.07, front: 0.02, back: 0.8 }); s.ball([0, c[1] + H * 0.62, c[2] - H * 0.56], [0.062, 0.056, 0.05], grey, { skin: 'head', seg: 9, rows: 5 }); hoop(s, [0, c[1] + H * 0.74, c[2] - H * 0.02], [H * 0.415, H * 0.485], 0.0125, ochre, 'head', { rot: [PI / 2 - 0.12, 0, 0], n: 16, seg: 5, flat: 1.5 }); s.both((g) => { for (let i = 0; i < 4; i++) lock(s, grey, [[0.004, c[1] + H * (1.03 - i * 0.012), c[2] + H * (0.3 - i * 0.2)], [H * 0.22, c[1] + H * (1.0 + 0.02 * (i % 2)), c[2] + H * (0.26 - i * 0.22)], [H * 0.4, c[1] + H * (0.78 - 0.03 * i), c[2] + H * (0.16 - i * 0.2)], [H * (0.44 + 0.05 * ((i + (g > 0 ? 1 : 0)) % 2)), c[1] + H * 0.62, c[2] + H * (0.1 - i * 0.19)]], 0.03, { flat: 0.55 }); }); strands(s, grey, [1, -1, 1.5, -1.6].map((g) => ({ pts: [at(g * 0.6, 0.72), at(g * 0.98, 0.4), at(g * 1.1, -0.1), at(g * 1.02, g > 0 ? -0.5 : -0.3)].map((q): V3 => [q[0] * 1.1, q[1], q[2] * 1.06]), r: 0.018 })));
+    livingVisage(s, face, { w: 0.082, h: 0.049, slant: -0.12, peak: -0.1, round: 2.1, droop: 0.16, bag: 1, lash: '#3f302e' }, { w: 0.108, smile: 0.022, up: 0.016, low: 0.026, bow: 0.15, lip: '#96675a', lipLow: '#aa7a69' }); const fs = shapeOf(face), at = onHead(s, fs, 0); hairCap(s, grey, { r: 1.07, front: 0.02, back: 0.8 }); s.ball([0, c[1] + H * 0.62, c[2] - H * 0.56], [0.062, 0.056, 0.05], grey, { skin: 'head', seg: 9, rows: 5 }); hoop(s, [0, c[1] + H * 0.74, c[2] - H * 0.02], [H * 0.415, H * 0.485], 0.0125, ochre, 'head', { rot: [PI / 2 - 0.12, 0, 0], n: 16, seg: 5, flat: 1.5 }); s.both((g) => { for (let i = 0; i < 4; i++) lock(s, grey, [[0.004, c[1] + H * (1.03 - i * 0.012), c[2] + H * (0.3 - i * 0.2)], [H * 0.22, c[1] + H * (1.0 + 0.02 * (i % 2)), c[2] + H * (0.26 - i * 0.22)], [H * 0.4, c[1] + H * (0.78 - 0.03 * i), c[2] + H * (0.16 - i * 0.2)], [H * (0.44 + 0.05 * ((i + (g > 0 ? 1 : 0)) % 2)), c[1] + H * 0.62, c[2] + H * (0.1 - i * 0.19)]], 0.03, { flat: 0.55 }); }); strands(s, grey, [1, -1, 1.5, -1.6].map((g) => ({ pts: [at(g * 0.6, 0.72), at(g * 0.98, 0.4), at(g * 1.1, -0.1), at(g * 1.02, g > 0 ? -0.5 : -0.3)].map((q): V3 => [q[0] * 1.1, q[1], q[2] * 1.06]), r: 0.018 })));
     faceLine(s, fs, [[-0.1, -0.08], [0.04, -0.12], [0.2, -0.02], [0.5, -0.08]], 0.016, SOOT, 0.005); faceLine(s, fs, [[-0.75, -0.2], [-0.55, -0.3], [-0.36, -0.28]], 0.02, SOOT, 0.005);
   });
   // ---- Finn: moosgrüner Kittel, Mütze bis auf die Ohren, in der Faust ein Stück Kohle
@@ -105,4 +107,4 @@ const bruna: Builder = (_l, detail) => {
     ],
     ...poised({ hip: [-0.01, -0.05, -0.04], hipR: [0.05, 0.05, 0], spine: [0.16, 0, 0.01], chest: [0.09, 0.02, 0.01], head: [-0.24, 0.08, 0.04], R: [0.02, -0.34, 0.5], dR: [0.5, 0.7, 0.4], L: [0.36, -0.74, 0.18], dL: [0, 0.2, 1], fR: [-0.02, 0, -0.02], fL: [0.02, 0, 0.05] }, { R: [-0.3, -0.24, 0.66], dR: [-0.2, 0.7, 0.7], head: [-0.3, 0.02, -0.03], chest: [0.06, -0.04, 0] }, 3.2, { R: [-0.38, -0.32, 0.6], head: [-0.16, -0.04, 0.05] }) };
 };
-export const GUESTS_ASH: Record<string, Builder> = { npc_guest_chainforge: ragna, npc_guest_kiln: bruna };
+export const GUESTS_ASH: Record<string, Builder> = { npc_guest_chainforge: tempered(ragna, { seed: 16.7, smile: 0.12, beam: 0.55, lids: 0.08, brows: -0.1, gaze: 0.7 }), npc_guest_kiln: tempered(bruna, { seed: 18.4, smile: 0.4, beam: 0.95, lids: 0.12, brows: 0.2, tilt: 0.2 }) };
