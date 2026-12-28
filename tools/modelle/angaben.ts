@@ -1,5 +1,5 @@
 /** Angaben je Modell (`angaben/<name>.json`). Alles außer `kind` und `id` ist freiwillig; Bedeutung und Beispiele: docs/NEUGESTALTUNG.md, „Ein Modell einbauen“. */
-import { STUFFS, type Flame, type Stuff } from '../../src/render/imported/format';
+import { STUFFS, type Flame, type Keep, type Stuff } from '../../src/render/imported/format';
 import type { FigureLook } from '../../src/contracts/sim';
 import type { Tone } from '../../src/data/items/looks/solids';
 
@@ -65,9 +65,10 @@ export interface Settings {
   /** Kästen (m), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen */ drop?: [Vec3, Vec3][];
   /** Zieldreiecke nah, Spielansicht, fern */ triangles?: Vec3; /** Kante ab diesem Winkel (Grad) */ crease?: number;
   flames?: Flame[];
+  /** Requisiten: Teile des Bauplans, die neben dem neuen Modell bleiben (Feuer, Rauch, Wirbel, Sinnbild). Größe und Grundfläche richten sich dann nur nach dem Rest. */ keep?: Keep[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, keep: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };
@@ -88,6 +89,8 @@ export function checkSettings(s: Settings, where = 'Angaben'): Settings {
     if (!SHAPES.includes(part as ShapePart)) fail(`shape: unbekannter Körperteil \`${part}\``);
     for (const k of Object.keys(wish)) if (k !== 'scale' && k !== 'tilt') fail(`shape.${part}: unbekannte Angabe \`${k}\``);
   }
+  if (s.keep && s.kind !== 'prop') fail('`keep` gilt nur für Requisiten');
+  for (const [i, k] of (s.keep ?? []).entries()) if (Object.keys(k).some((q) => !['what', 'box', 'shift'].includes(q)) || (k.what && k.what !== 'glow' && k.what !== 'move')) fail(`keep ${i + 1}: nur \`what\` (glow, move), \`box\` und \`shift\``);
   for (const axis of [s.facing, s.up]) if (axis && !AXES.includes(axis)) fail(`Richtung \`${axis}\``);
   if (s.piece && (s.kind === 'figure' || !(s.piece[0] >= 1 && s.piece[0] <= s.piece[1]))) fail('`piece` braucht [Stück, Anzahl]; Figuren entstehen einzeln');
   if (s.triangles && !(s.triangles[0] >= s.triangles[1] && s.triangles[1] >= s.triangles[2])) fail('`triangles` muss abnehmen');

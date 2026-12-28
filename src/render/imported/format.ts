@@ -39,6 +39,8 @@ export interface Look {
 export type Grip = 'fist' | 'soft';
 /** Flamme an einer Requisite: Fußpunkt und Größe */
 export type Flame = [x: number, y: number, z: number, size: number];
+/** Teil des Bauplans, der neben dem neuen Modell stehen bleibt (`keep.ts`): alles, was leuchtet oder sich bewegt, oder alles im Kasten; `shift` rückt ihn an das neue Modell. */
+export interface Keep { what?: 'glow' | 'move'; box?: [[number, number, number], [number, number, number]]; shift?: [number, number, number] }
 export interface ModelHead {
   kind: 'figure' | 'item' | 'prop';
   /** Zahl der Punkte und der Orte */ n: number; places: number;
@@ -47,6 +49,7 @@ export interface ModelHead {
   looks: Look[]; charts: Chart[];
   /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[]; /** eigene Körpermaße des Modells (Figuren mit Skelett aus dem Generator) */ fit?: Fit; /** so sind die Hände schon geschlossen (tools/modelle/haende.ts); 'flat' = absichtlich oder notgedrungen gelassen */ hands?: Partial<Record<'L' | 'R', Grip | 'flat'>>;
   flames?: Flame[];
+  /** aus dem Bauplan übernommene Teile (Requisiten) */ keep?: Keep[];
 }
 export const FIELDS = ['place', 'position', 'look', 'shade', 'thick', 'bones', 'far', 'mid', 'near'] as const;
 export type Field = (typeof FIELDS)[number];

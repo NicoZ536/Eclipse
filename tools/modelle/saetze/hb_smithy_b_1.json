@@ -1,0 +1,9 @@
+{
+  "source": "hb_smithy_b_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {"id": "b_smithy/2", "triangles": [5200, 3600, 500], "keep": [{"what": "move"}, {"what": "glow"}, {"box": [[-3, -1, 2.55], [3, 0.12, 5]]}]},
+    {"id": "b_smithy/3", "triangles": [6500, 4600, 500], "keep": [{"what": "move"}, {"what": "glow"}, {"box": [[-3, -1, 2.55], [3, 0.12, 5]]}]}
+  ]
+}

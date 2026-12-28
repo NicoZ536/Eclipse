@@ -3,6 +3,7 @@ import { hashString } from '../../core/rng';
 import type { Theme } from '../environment/theme';
 import type { Steps } from '../figures/core/tables';
 import { awaitImported, importedFile, importedName, type ImportedModel } from '../imported';
+import { keepParts } from '../imported/keep';
 import { Geo } from '../geo/Geo';
 import { importedIds } from '../imported/table';
 import { findDef, importedProps } from './index';
@@ -12,15 +13,16 @@ const nameOf = (kind: string, variant: number, theme: string) => importedName('p
 /** nicht lesbare Dateien: Das bisherige Modell bleibt */
 const broken = new Set<string>();
 
-function build(file: ImportedModel, kind: string, t: Theme) {
+function build(file: ImportedModel, kind: string, t: Theme, plan: () => Geo) {
   const seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed, 0);
+  if (file.data.keep) keepParts(plan(), file.data.keep, geo);
   return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), t);
 }
 importedProps.of = (kind, variant, t) => {
   const name = nameOf(kind, variant, t.id), file = name && !broken.has(name) ? importedFile(name) : null;
   if (!file) return null;
   if (file.data.kind === 'figure') { broken.add(name); console.warn(`Modelldatei ${name} ist keine Requisite`); return null; }
-  return { name, build: () => build(file, kind, t) };
+  return { name, keeps: !!file.data.keep, build: (plan) => build(file, kind, t, plan) };
 };
 /** wie in propGeometry: Randgelände zählt seine Spielarten beliebig hoch */
 const variantOf = (kind: string, variant: number) => { const n = findDef(kind)?.n ?? 1; return ((variant % n) + n) % n; };
