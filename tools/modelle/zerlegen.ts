@@ -41,6 +41,15 @@ function netOf(d: MeshData, list: Uint32Array, home: Uint32Array): Net {
   }
   return { faces: list, at, middle, normal, area, next, open };
 }
+/** Dreieck in `to`, das dem Dreieck `f` in `from` am nächsten liegt und in dieselbe Richtung zeigt */
+function alike(to: Net, from: Net, f: number): number {
+  const x = from.middle[f * 3]!, y = from.middle[f * 3 + 1]!, z = from.middle[f * 3 + 2]!, u = from.normal[f * 3]!, v = from.normal[f * 3 + 1]!, w = from.normal[f * 3 + 2]!; let best = 0, low = Infinity;
+  for (let g = 0; g < to.area.length; g++) {
+    const o = g * 3, far = (to.middle[o]! - x) ** 2 + (to.middle[o + 1]! - y) ** 2 + (to.middle[o + 2]! - z) ** 2, turn = 1 - (to.normal[o]! * u + to.normal[o + 1]! * v + to.normal[o + 2]! * w), cost = far + turn * 0.0006;
+    if (cost < low) { low = cost; best = g; }
+  }
+  return best;
+}
 const colour = (d: MeshData, v: number) => d.looks[d.look[v]!]!.c.join();
 
 /** Kleinster Schnitt (Dinic) zwischen „gehört hinter das Gelenk“ und „davor“. `wish` je Dreieck: Preis dafür, davor (+) oder dahinter (−) zu landen */
@@ -71,7 +80,7 @@ function groups(net: Net, of: readonly number[], also: (f: number, g: number) =>
   const size = (l: number[]) => l.reduce((s, f) => s + net.area[f]!, 0); return out.map((l) => [l, size(l)] as const).sort((a, b) => b[1] - a[1]).map(([l]) => l);
 }
 
-export interface CutReport { joint: string; /** Dreiecke der Kappen und Länge der Schnittlinie (m) je Netzstufe nah, Spielansicht, fern */ caps: number[]; rim: number[]; loops: number[] }
+export interface CutReport { joint: string; /** Dreiecke der Kappen und Länge der Schnittlinie (m) je Netzstufe nah, Spielansicht, fern */ caps: number[]; rim: number[]; loops: number[]; /** Haut (m²), die eindeutig zur einen Seite gehört und auf der anderen landet, je Netzstufe: Dann liegt der Schnitt falsch */ astray: number[] }
 export interface Taken { file: Uint8Array; joints: CutReport[]; /** Dreiecke je Stufe vorher und nachher */ before: number[]; after: number[] }
 /** Zerlegt eine Datei. `parentOf`: Elternknochen im Skelett des Spiels, auch für Ketten */
 export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone: string) => string | null, /** Haltungen aus dem Spiel (posen.ts): Keine Kappe stößt darin durch die Haut des Nachbarteils */ poses: readonly Pose[] = []): Taken {
@@ -108,14 +117,17 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
   /** Farbfläche einer Kappe: Kopie der Nachbarfarbe mit Vermerk, denn sie zählt nicht für die Richtungen am Rand */
   const capLooks = new Map<number, number>(), capLook = (l: number) => { let i = capLooks.get(l); if (i === undefined) { capLooks.set(l, (i = looks.length)); looks.push({ ...d.looks[l]!, cap: true }); } return i; };
 
-  const report: CutReport[] = known.map((j) => ({ joint: j.name, caps: [], rim: [], loops: [] }));
+  const report: CutReport[] = known.map((j) => ({ joint: j.name, caps: [], rim: [], loops: [], astray: [] }));
+  /** Teile der feinsten Stufe: Die gröberen schneiden an derselben Stelle, sonst bewegte sich die Figur je nach Entfernung anders */
+  let finest: { net: Net; part: Int32Array } | null = null;
   const lists = d.lists.map((list, level) => {
     const around = new Map<string, number[]>(), net = netOf(d, list, home), count = list.length / 3, part = new Int32Array(count).fill(-1), out: number[] = [];
+    const like = finest && Int32Array.from({ length: count }, (_, f) => alike(finest!.net, net, f)), inPart = (p: number, i: number) => { for (let q = p; q >= 0; q = up[q]!) if (q === i) return true; return false; };
     known.forEach((j, i) => {
-      const mine = [...part.keys()].filter((f) => part[f] === up[i]); if (!mine.length) return; const slot = new Map(mine.map((f, k) => [f, k])), pull = j.cut.pull ?? 1, shift = j.cut.shift ?? 0;
+      const mine = [...part.keys()].filter((f) => part[f] === up[i]); if (!mine.length) return; const slot = new Map(mine.map((f, k) => [f, k])), pull = like ? 1 : j.cut.pull ?? 1, shift = like ? 0 : j.cut.shift ?? 0;
       // Anteil hinter dem Gelenk, 0 bis 1; die Verschiebung wirkt längs des Glieds
-      const share = (f: number) => { let s = 0; for (let k = 0; k < 3; k++) { const p = d.place[list[f * 3 + k]!]!; for (let b = 0; b < m; b++) if (under[i]![b]) s += W[p * m + b]!; } return s / 3; };
-      const wish = Float64Array.from(mine, (f) => { let s = share(f) * 2 - 1; if (shift && Math.abs(s) < 0.999) { const t = V(net.middle, f).sub(pivots[i]!).dot(along[i]!); s = Math.max(-1, Math.min(1, (t - shift) / 0.04)); } else if (shift) { const t = V(net.middle, f).sub(pivots[i]!).dot(along[i]!); if (s > 0 && t < shift) s = -0.5; else if (s < 0 && t > shift && t < 0) s = 0.5; } return (s * net.area[f]! * pull) / ROAM * (Math.abs(s) > 0.94 ? 8 : 1); });
+      const share = (f: number) => { if (like) return inPart(finest!.part[like[f]!]!, i) ? 1 : 0; let s = 0; for (let k = 0; k < 3; k++) { const p = d.place[list[f * 3 + k]!]!; for (let b = 0; b < m; b++) if (under[i]![b]) s += W[p * m + b]!; } return s / 3; };
+      const wish = Float64Array.from(mine, (f) => { let s = share(f) * 2 - 1; if (shift && Math.abs(s) < 0.999) { const t = V(net.middle, f).sub(pivots[i]!).dot(along[i]!); s = Math.max(-1, Math.min(1, (t - shift) / 0.04)); } else if (shift) { const t = V(net.middle, f).sub(pivots[i]!).dot(along[i]!); if (s > 0 && t < shift) s = -0.5; else if (s < 0 && t > shift && t < 0) s = 0.5; } return (s * net.area[f]! * pull) / ROAM * (Math.abs(s) > 0.94 && !like ? 8 : 1); });
       const links = mine.flatMap((f, k) => net.next[f]!.flatMap(({ to, price }) => { const g = slot.get(to); return g !== undefined && g > k ? [[k, g, price] as const] : []; }));
       const side = minCut(wish, links); let behind = mine.filter((_, k) => side[k]), before = mine.filter((_, k) => !side[k]);
       // Getrennte Stücke (Schnallen, lose Platten) gehen ganz zu einer Seite; Inseln, die der Schnitt hinterlässt, zurück zum Nachbarn
@@ -124,7 +136,9 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
         for (const g of groups(net, own).slice(1)) if (size(g) < size(own) * 0.12) for (const f of g) inside.delete(f);
         const rest = shell.filter((f) => !inside.has(f)); for (const g of groups(net, rest).slice(1)) if (size(g) < size(rest) * 0.05) for (const f of g) inside.add(f); }
       behind = mine.filter((f) => inside.has(f)); before = mine.filter((f) => !inside.has(f)); if (!behind.length || !before.length) return; for (const f of behind) part[f] = i;
+      report[i]!.astray.push(mine.reduce((sum, f) => { const x = like ? 0.5 : share(f); return sum + ((inside.has(f) ? x < 0.03 : x > 0.97) ? net.area[f]! : 0); }, 0));
     });
+    finest ??= { net, part };
     for (let f = 0; f < count; f++) for (let k = 0; k < 3; k++) out.push(copy(list[f * 3 + k]!, part[f]!));
     const rims = known.map((_, i) => rimsOf(d, net, part, i, up[i]!)), edges = rims.reduce((s, r) => s + r.loops.reduce((q, l) => q + l.length, 0), 0) || 1;
     /** Punkte des Zwischenrings je Randpunkt: so viele, wie der Rest des Kontingents hergibt, höchstens aber, was die Rundung braucht */

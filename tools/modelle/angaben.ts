@@ -73,7 +73,7 @@ export interface Settings {
   /** Requisite mit Zeichen des Bauplans (`live: ["shine"]`): setzt vorn und hinten in dieses Feld (m) eine glatte Tafel in der Ebene `z − slope · y`, auf der sie liegen */ panel?: Panel;
   /** macht einen zu dick geratenen Oberkörper flacher: ab `above` (m, weich über 14 cm) schrumpft die Tiefe auf `depth`; was weiter als `wide` (m) von der Mitte liegt, also die Arme, bleibt */ slim?: { above: number; depth: number; wide: number };
   /** Teile, die einzeln an Knochen des Spiels kommen; dazu gehört `skeleton.use` = false */ parts?: Part[];
-  /** Zweibeiner in starre Einzelteile zerlegen (zerlegen.mjs, letzter Schritt): `true` schneidet an Schulter, Ellbogen, Handgelenk, Hüfte, Knie und Knöchel; sonst je Gelenk `soft`, `cut` oder Feinangaben, auch für eine Seite (`elbowL`) */ modular?: true | Modular;
+  /** Zweibeiner in starre Einzelteile zerlegen (zerlegen.mjs, letzter Schritt): `true` schneidet die Arme an Schulter, Ellbogen und Handgelenk; sonst je Gelenk `soft`, `cut` oder Feinangaben, auch für eine Seite (`elbowL`) */ modular?: true | Modular;
   /** Knochen, an die nichts gebunden wird */ without?: string[];
   /** Kästen (m), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen */ drop?: [Vec3, Vec3][];
   /** Zieldreiecke nah, Spielansicht, fern */ triangles?: Vec3; /** Kante ab diesem Winkel (Grad) */ crease?: number;

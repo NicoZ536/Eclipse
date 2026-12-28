@@ -10,6 +10,7 @@ import { ROOT, withTools } from './start.mjs';
 const args = process.argv.slice(2), option = (name, other) => { const i = args.indexOf(`--${name}`); return i < 0 ? other : args.splice(i, 2)[1]; };
 const home = `${ROOT}src/render/imported`, source = resolve(option('quelle', home)), target = resolve(option('ziel', source)), wish = option('angabe', '');
 if (!args.length) { console.error('Aufruf: node tools/modelle/zerlegen.mjs <name …>'); process.exit(1); }
+/** So viel Haut (m²) darf ein Schnitt der Kehle zuliebe auf die andere Seite legen */ const ASTRAY = 0.006;
 let bad = 0;
 await withTools(async (load) => {
   const { checkSettings } = await load('angaben.ts'), { loadFigures, skeletonOf, posesOf } = await load('posen.ts'), { takeApart } = await load('zerlegen.ts'), { jointsOf } = await load('gelenke.ts'), { decodeModel } = await load('/../../src/render/imported/format.ts');
@@ -23,7 +24,7 @@ await withTools(async (load) => {
       if (d.cuts) { console.log(`${dir}/${name}: schon zerlegt`); continue; }
       const { file, joints, before, after } = takeApart(d, jointsOf(settings.modular), parentOf, posesOf(name, d).poses), more = after.map((n, i) => `${before[i]} → ${n} (+${((n / before[i] - 1) * 100).toFixed(1)} %)`);
       console.log(`${dir}/${name}: ${more.join(', ')} Dreiecke, ${(file.length / 1000).toFixed(1)} kB`);
-      for (const j of joints) console.log(`  ${j.joint.padEnd(10)} Ränder ${j.loops.join('/')}, Schnittlinie ${j.rim.map((x) => `${(x * 100).toFixed(0)} cm`).join('/')}, Kappen ${j.caps.join('/')} Dreiecke`);
+      for (const j of joints) console.log(`  ${j.joint.padEnd(10)} Ränder ${j.loops.join('/')}, Schnittlinie ${j.rim.map((x) => `${(x * 100).toFixed(0)} cm`).join('/')}, Kappen ${j.caps.join('/')} Dreiecke${Math.max(0, ...j.astray) > ASTRAY ? `  ACHTUNG: Schnitt neben dem Gelenk, ${j.astray.map((x) => `${(x * 1e4).toFixed(0)} cm²`).join('/')} auf der falschen Seite` : ''}`);
       if (dir === 'data' && file.length > 150_000) { bad++; console.error(`  ${file.length} Bytes, mehr als 150 kB`); continue; }
       mkdirSync(`${target}/${dir}`, { recursive: true }); writeFileSync(`${target}/${dir}/${name}.bin`, file);
     }
