@@ -22,7 +22,7 @@ export const PLACES: Place[] = [
     { kind: 'breakable', u: 27.5, v: 2.6, data: { stack: true } }, { kind: 'breakable', u: 27.4, v: 3.7, data: { stack: true } }, { kind: 'breakable', u: 27.7, v: 4.8, data: { stack: true } }, { kind: 'breakable', u: 28.6, v: 3.1, data: { stack: true } }, { kind: 'breakable', u: 28.7, v: 4.2, data: { stack: true } },
     { kind: 'breakable', u: 34, v: 9.6, data: { look: 'barrel' } }, { kind: 'breakable', u: 35.2, v: 10.2, data: { look: 'barrel' } }] },
   { id: 'gorge', name: 'Die Hohlgasse', type: 'combat', u: 57, v: -5, r: 7.5 },
-  { id: 'hollow', name: 'Die Senke am Wegkreuz', type: 'combat', u: 78, v: 1, r: 10.5, open: 0.68 },
+  { id: 'hollow', name: 'Die Senke am Wegkreuz', type: 'combat', u: 78, v: 1, r: 10.5, open: 0.6 },
   { id: 'bridge', name: 'Die Brücke am Totenbach', type: 'combat', u: 99, v: 3, r: 8 },
   { id: 'inn', name: 'Das alte Rasthaus', type: 'camp', u: 127, v: 0, r: 9.4, wide: 1.2, open: 0.42, things: [
     /* vor der Hauswand, nicht darin */ { kind: 'chest', u: 129.1, v: -5.6, prompt: 'Truhe öffnen', hold: 0.6, data: { tier: 2, event: 'prolog_chest' } },
@@ -32,7 +32,7 @@ export const PLACES: Place[] = [
   { id: 'shrine', name: 'Der alte Sonnenschrein', type: 'shrine', u: 168, v: -6, r: 7.5, things: [{ kind: 'shrine', u: 171.6, v: -8.4, radius: 1, prompt: 'Den Schrein berühren', hold: 0.8, data: { event: 'prolog_shrine' } }] },
   { id: 'windfall', name: 'Der Windbruch', type: 'combat', u: 188, v: 1, r: 8.5, open: 0.6 },
   { id: 'cross', name: 'Die Wegkreuzung', type: 'event', u: 207, v: 2, r: 7, open: 0.6, things: [{ kind: 'campfire', u: 206.4, v: 6, radius: 1.1, prompt: 'Am Feuer rasten', hold: 1, data: { prop: true, event: 'prolog_fire' } }] },
-  { id: 'block', name: 'Die Straßensperre', type: 'boss', u: 236, v: 1, r: 13.5, open: 0.74 },
+  { id: 'block', name: 'Die Straßensperre', type: 'boss', u: 236, v: 1, r: 13.5, open: 0.62 },
   { id: 'cache', name: 'Das Versteck am Hang', type: 'treasure', u: 210, v: -17.5, r: 5.4, things: [
     { kind: 'chest', u: 212.6, v: -19.2, prompt: 'Truhe öffnen', hold: 0.6, data: { tier: 1, event: 'prolog_cache' } }, { kind: 'resource', u: 209.2, v: -21, prompt: 'Abbauen', hold: 1, data: { resource: 'moonwood', amount: 4 } }] },
 ];

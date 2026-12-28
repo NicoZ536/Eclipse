@@ -10,7 +10,8 @@ import type { RegionGen, RoomModule } from './types';
 import * as W from './woods_scenes';
 import * as T from './woods_scenes2';
 import { PLACES } from './woods_places';
-import { chart, cutCourses, outline, spanCourses, strew, type Cut, type Place } from './woods_places/kit';
+import { reliefOf } from './woods_places/relief';
+import { SEEN, chart, clearSights, cutCourses, outline, pose, spanCourses, strew, type Cut, type Place } from './woods_places/kit';
 
 const G = GROUND;
 /** Was `land` und `link` festlegen und spätere Schritte brauchen */
@@ -30,18 +31,18 @@ const fights: RoomModule[] = [
     name: 'Der Nebelweiher', shape: (x) => { const a = x.spots[0]!; T.precinct(x, a, 0.6); W.pool(x, a, 5, 0.6); },
     dress: (x) => {
       const m = x.at(x.spot()!, x.room.r - 0.8), wet = { inSolid: true, collide: 0 }; m.put('tree_twisted', -0.8, -0.6, 0, { inSolid: true, scale: 1.8 }); m.ring('roots', 4, 1.7, wet); m.put('pillar', 2.8, 0.4, 0.1, wet); m.put('pillar_broken', 3.6, -1.8, 0.4, wet); m.put('statue_broken', -3.4, 0.6, 0.3, wet); m.put('cart', 1, 2.6, 0.9, { ...wet, scale: 0.8 });
-      m.ring('reeds', 9, 5, { ...wet, from: -1.9, to: 1.7 }); m.ring('mushroom_glow', 3, 6.3, { from: -1, to: 0.8 }); place(x, 2.6, W.shelter, S.hunterBlind, S.rocks);
+      m.ring('reeds', 9, 5, { ...wet, from: -1.9, to: 1.7 }); m.ring('mushroom_glow', 3, 6.3, { from: -1, to: 0.8 }); pose(x, 2.6, W.shelter, S.hunterBlind, S.rocks);
     },
   },
   {
     // Drei Höfe um einen Anger; der Karrenweg führt noch hindurch.
     name: 'Verfallener Weiler', shape: (x) => x.mid().paint(5.4, G.dirt, 2.2),
-    dress: (x) => { place(x, 3.6, W.homestead, W.homestead, S.well, S.wreck); lining(x, 8, 1.2, (s, i) => s.put(i % 3 ? 'fence' : 'tree_dead', 0, 0)); },
+    dress: (x) => { pose(x, 3.6, W.homestead, W.homestead, S.well, S.wreck); lining(x, 8, 1.2, (s, i) => s.put(i % 3 ? 'fence' : 'tree_dead', 0, 0)); },
   },
   {
     // Unter der Rodung kam eine Säulenreihe zum Vorschein. Danach wollte keiner mehr fällen.
     name: 'Holzfällerschlag', shape: (x) => { if (x.spots[1] !== undefined) T.precinct(x, x.spots[1], 0.6); },
-    dress: (x) => { place(x, 3.8, W.timberYard); place(x, 2.6, T.colonnade); place(x, 3.8, W.stumps, W.stumps); lining(x, 8, 1.2, (s, i) => s.put('stump', 0, 0, 0, { scale: i % 2 ? 0.8 : 1.05 })); },
+    dress: (x) => { pose(x, 3.8, W.timberYard); pose(x, 2.6, T.colonnade); pose(x, 3.8, W.stumps, W.stumps); lining(x, 8, 1.2, (s, i) => s.put('stump', 0, 0, 0, { scale: i % 2 ? 0.8 : 1.05 })); },
   },
   {
     name: 'Der Steinkreis', core: 2.2, shape: (x) => { x.mid().paint(6.4, G.moss, 1.4); x.mid().paint(2.8, G.stone, 0.9); },
@@ -53,17 +54,17 @@ const fights: RoomModule[] = [
   },
   {
     name: 'Wurzelmulde', shape: (x) => { if (x.spots[1] !== undefined) W.pool(x, x.spots[1], 2.8); },
-    dress: (x) => { place(x, 3, W.elderTree); const p = x.at(x.spot() ?? 0, x.room.r - 3.6); place(x, 2.6, W.fallenGiant, S.deadfall); p.ring('reeds', 5, 2.6, { from: -1.8, to: 1.8 }); lining(x, 8, 1.6, (s, i) => s.put(i % 2 ? 'roots' : 'fern', 0, 0)); },
+    dress: (x) => { pose(x, 3, W.elderTree); const p = x.at(x.spot() ?? 0, x.room.r - 3.6); pose(x, 2.6, W.fallenGiant, S.deadfall); p.ring('reeds', 5, 2.6, { from: -1.8, to: 1.8 }); lining(x, 8, 1.6, (s, i) => s.put(i % 2 ? 'roots' : 'fern', 0, 0)); },
   },
   {
     // Zwei Schanzen, dazwischen das Feld, das niemand gewann.
     name: 'Schlachtfeld der Namenlosen', shape: (x) => x.mid().paint(6.4, G.dirt, 2.6),
-    dress: (x) => { place(x, 2.8, W.lastStand); place(x, 3.4, W.palisade, S.battlefield, W.palisade); lining(x, 9, 2.4, (s, i) => s.put(i % 3 ? 'bones' : 'skull_pile', 0, 0)); lining(x, 7, 1.2, (s, i) => s.put(i % 2 ? 'tree_dead' : 'banner_torn', 0, 0)); },
+    dress: (x) => { pose(x, 2.8, W.lastStand); pose(x, 3.4, W.palisade, S.battlefield, W.palisade); lining(x, 9, 2.4, (s, i) => s.put(i % 3 ? 'bones' : 'skull_pile', 0, 0)); lining(x, 7, 1.2, (s, i) => s.put(i % 2 ? 'tree_dead' : 'banner_torn', 0, 0)); },
   },
   {
     // Der Weiher treibt das Rad schon lange nicht mehr.
     name: 'Mühle am Totenbach', shape: (x) => { W.pool(x, x.spots[0]! + 0.75, 3.2); x.mid().paint(4.4, G.dirt, 2); },
-    dress: (x) => { place(x, 3.4, W.mill); x.at(x.spots[0]! + 0.75, x.room.r - 3.8).ring('reeds', 7, 2.4, { from: -1.8, to: 1.8 }); place(x, 3.2, S.wreck, S.garrison); lining(x, 7, 1.2, (s, i) => s.put(i % 2 ? 'fence' : 'tree_pine', 0, 0)); },
+    dress: (x) => { pose(x, 3.4, W.mill); x.at(x.spots[0]! + 0.75, x.room.r - 3.8).ring('reeds', 7, 2.4, { from: -1.8, to: 1.8 }); pose(x, 3.2, S.wreck, S.garrison); lining(x, 7, 1.2, (s, i) => s.put(i % 2 ? 'fence' : 'tree_pine', 0, 0)); },
   },
   {
     // Vom Kirchenschiff stehen nur noch die Pfeiler; der Wald ist die Gemeinde.
@@ -73,22 +74,22 @@ const fights: RoomModule[] = [
   },
   {
     name: 'Opferhügel des Hirsches', shape: (x) => x.mid().paint(6, G.moss, 2.2),
-    dress: (x) => { place(x, 2.8, W.antlerShrine, S.graves, T.sidePortal); lining(x, 9, 1.3, (s, i) => { if (i % 4) s.put('tree_dead', 0, 0, 0, { scale: 1.2 }); else s.put('skull_pile', 0, 0); }); },
+    dress: (x) => { pose(x, 2.8, W.antlerShrine, S.graves, T.sidePortal); lining(x, 9, 1.3, (s, i) => { if (i % 4) s.put('tree_dead', 0, 0, 0, { scale: 1.2 }); else s.put('skull_pile', 0, 0); }); },
   },
   {
     // Das Tor steht noch. Wohin es führte, weiß nur der Wald.
     name: 'Tempel unter Wurzeln', shape: (x) => { T.precinct(x, x.spots[0]!, 1); x.mid().paint(5, G.moss, 2); },
-    dress: (x) => { place(x, 2.6, T.templeFront, T.faceTree, T.colonnade); lining(x, 8, 1.3, (s, i) => s.put(i % 3 ? 'tree_twisted' : 'pillar_broken', 0, 0)); },
+    dress: (x) => { pose(x, 2.6, T.templeFront, T.faceTree, T.colonnade); lining(x, 8, 1.3, (s, i) => s.put(i % 3 ? 'tree_twisted' : 'pillar_broken', 0, 0)); },
   },
   {
     name: 'Vorhof der Vergessenen', shape: (x) => { T.precinct(x, x.spots[0]!, 0.9); if (x.spots[1] !== undefined) T.precinct(x, x.spots[1], 0.5); x.mid().paint(5, G.stone, 2.6); },
-    dress: (x) => { place(x, 3, T.mossIdol); place(x, 2.4, T.colonnade, T.sidePortal, S.rocks); lining(x, 8, 1.3, (s, i) => s.put(i % 3 ? 'roots' : 'pillar_broken', 0, 0)); },
+    dress: (x) => { pose(x, 3, T.mossIdol); pose(x, 2.4, T.colonnade, T.sidePortal, S.rocks); lining(x, 8, 1.3, (s, i) => s.put(i % 3 ? 'roots' : 'pillar_broken', 0, 0)); },
   },
 ];
 const keys: RoomModule[] = [
   {
     name: 'Hain der Erhängten', shape: (x) => x.mid().paint(5.4, G.moss, 2),
-    dress: (x) => { place(x, 3, T.hangTree, T.sidePortal, S.graves, S.rocks); lining(x, 9, 1.3, (s) => s.put(W.depthOf(s) > -0.2 ? 'tree_twisted' : 'roots', 0, 0)); },
+    dress: (x) => { pose(x, 3, T.hangTree, T.sidePortal, S.graves, S.rocks); lining(x, 9, 1.3, (s) => s.put(W.depthOf(s) > -0.2 ? 'tree_twisted' : 'roots', 0, 0)); },
   },
   {
     // Eine Dornenhecke, die nur dort nachgibt, wo Blut geflossen ist.
@@ -97,13 +98,13 @@ const keys: RoomModule[] = [
   },
   {
     name: 'Das Schweigende Dorf', core: 1.4, shape: (x) => { x.mid().paint(6.4, G.dirt, 2.4); x.mid().paint(3.4, G.stone, 1); },
-    dress: (x) => { x.mid().put('well', 0, 0); x.rim(5, 5.8, (s, i) => s.put(i % 2 ? 'fence' : 'lantern', 0, 0), 0.5); place(x, 3.2, W.homestead, W.homestead, S.graves, T.sidePortal); lining(x, 7, 1.2, (s) => s.put('tree_dead', 0, 0)); },
+    dress: (x) => { x.mid().put('well', 0, 0); x.rim(5, 5.8, (s, i) => s.put(i % 2 ? 'fence' : 'lantern', 0, 0), 0.5); pose(x, 3.2, W.homestead, W.homestead, S.graves, T.sidePortal); lining(x, 7, 1.2, (s) => s.put('tree_dead', 0, 0)); },
   },
   {
     // Das letzte Feuer der Grenzwacht. Oben brennt etwas, das kein Feuer ist.
     name: 'Der Rabenturm', shape: (x) => { T.precinct(x, x.spots[0]!, 0.9); const s = x.at(x.spots[0]!, 5.4); x.c.paint(sdCircle(s.x, s.z, 5), s, 9, G.stone, 2); },
     dress: (x) => {
-      place(x, 3.2, (s) => { landmark(s, 'tower_ruin', -0.8, 2.6, { ground: G.stone }); s.c.light(s.x, s.z, '#b06bff', 20, 14, 5, 0.2); s.put('stairs', 0, 3, 0, { collide: 1, scale: 0.8 }); s.put('banner_torn', -3.2, 0.8, 0.2); s.put('banner_torn', 3, 1.2, -0.2); s.put('rubble', 3.6, -0.4); s.put('wall_ruin', -4.3, -1, 0.3, { inSolid: true }); s.put('brazier', -2, 2.6); }, W.palisade, S.garrison, S.cages);
+      pose(x, 3.2, (s) => { landmark(s, 'tower_ruin', -0.8, 2.6, { ground: G.stone }); s.c.light(s.x, s.z, '#b06bff', 20, 14, 5, 0.2); s.put('stairs', 0, 3, 0, { collide: 1, scale: 0.8 }); s.put('banner_torn', -3.2, 0.8, 0.2); s.put('banner_torn', 3, 1.2, -0.2); s.put('rubble', 3.6, -0.4); s.put('wall_ruin', -4.3, -1, 0.3, { inSolid: true }); s.put('brazier', -2, 2.6); }, W.palisade, S.garrison, S.cages);
       lining(x, 12, 1.2, (s, i) => s.put(i % 4 ? 'fence' : 'tree_dead', 0, 0));
     },
   },
@@ -113,7 +114,10 @@ export const woods: RegionGen = {
   glow: ['#ffb35c', '#44e6cf'],
   route: 'organic', base: SOLID.forest, ground: G.grass, gate: 'thorns', fights, keys,
   chart(p) { const o = PLACES[p.layout]; if (!o) return; if (o.via) chart(p, o.via); if (o.wide) for (const l of p.links) if (l.kind === 'main') l.width = o.wide; },
-  module: (p, r) => PLACES[p.layout]?.rooms[keyOf(p, r)],
+  module: (p, r) => {
+    const key = keyOf(p, r), m = PLACES[p.layout]?.rooms[key], relief = m && reliefOf(p.layout, key); if (!m || !relief) return m;
+    return { ...m, shape: (x) => { relief.land(x); m.shape?.(x); }, dress: (x) => { m.dress(x); relief.low?.(x); } };
+  },
   land(c, p) {
     const place = PLACES[p.layout]; if (place) { // Ort eines Auftrags: kein Zufall im Großen
       if (place.fill !== undefined) c.fill.fill(place.fill); place.land?.(c, p); if (place.wild) W.deepWood(c, p); const cuts = cutCourses(c, place.courses ?? []);
@@ -132,7 +136,7 @@ export const woods: RegionGen = {
   },
   link(c, l) {
     const m = memo.get(c)!, { plan: p } = m, main = l.kind === 'main', o = m.place, soil = o?.soil ?? G.grass, track: W.Track = o ? trackOf(o, p, l) : l.kind === 'secret' ? 'moss' : c.rng.pick(main ? ['cart', 'temple', 'procession', 'hollow'] : ['moss', 'moss', 'hollow', 'temple']); m.track.set(l, track);
-    const g = l.kind === 'secret' || (o && !o.glades) ? null : W.gladeSpot(p, l, 1) ?? W.gladeSpot(p, l, -1);
+    const g = l.kind === 'secret' || (o && !(o.glades ?? (o.fill === undefined || o.fill === SOLID.forest))) ? null : W.gladeSpot(p, l, 1) ?? W.gladeSpot(p, l, -1);
     if (track === 'hollow' && !o) for (const q of l.trail) c.tint(sdCircle(q.x, q.z, l.width / 2 + 4), q, l.width / 2 + 6, SOLID.cliff, 1.4);
     if (track === 'temple' && !o) T.flankRuins(c, l);
     c.carvePath(l.pts, l.width / 2 + 0.7, soil, o?.fill === SOLID.void ? 0.6 : 1.5); c.keepPath(l.pts, main ? 2.2 : l.kind === 'side' ? 2 : 1.2); // vier Meter bleiben auch an engen Eingängen frei
@@ -202,11 +206,11 @@ export const woods: RegionGen = {
 function finishPlace(c: MapCanvas, p: Plan, o: Place, tracks: Map<GenLink, W.Track>) {
   const calm = (x: number, z: number) => p.rooms.every((r) => (x - r.x) ** 2 + (z - r.z) ** 2 > (r.r * (r.slot === 'boss' ? 0.68 : 0.5)) ** 2), soil = o.soil ?? G.grass;
   if (soil === G.grass) { c.speckle(G.grass, G.moss, 9, 0.62, 21); c.speckle(G.grass, G.dirt, 6, 0.8, 22); }
-  (o.mottle ?? (soil === G.dirt ? [[G.grass, 7, 0.6], [G.moss, 5, 0.72]] as const : [])).forEach(([g, size, t], i) => c.speckle(soil, g, size, t, 71 + i)); T.paving(c, p, tracks);
-  focus(c, p, soil, () => o.sight ?? { kind: 'tree_twisted', size: 0.55, scale: 1.8 });
+  (o.mottle ?? (soil === G.dirt ? [[G.grass, 7, 0.6], [G.moss, 5, 0.72]] as const : [])).forEach(([g, size, t], i) => c.speckle(soil, g, size, t, 71 + i)); T.paving(c, p, tracks, true);
+  focus(c, p, soil, () => o.sight ?? { kind: 'tree_twisted', size: 0.55, scale: 1.8 }, (r) => r.tags.includes(SEEN)); for (const r of p.rooms) r.tags = r.tags.filter((t) => t !== SEEN);
   if (o.strew) strew(c, p, o.strew);
   const rim = o.rim ?? { kinds: ['tree_pine', 'tree_dead', 'tree_pine', 'tree_twisted', 'bush'] as const, chance: 0.36 };
   edge(c, rim.step ?? 3, rim.chance, [...rim.kinds], { fill: [SOLID.forest, SOLID.ruin], scale: rim.scale ?? [0.85, 1.3] }); edge(c, 3, 0.35, ['rock', 'rock_large', 'rock'], { fill: [SOLID.cliff] }); edge(c, 2.4, 0.4, ['reeds'], { fill: [SOLID.water] });
   const litter = o.litter ?? { kinds: ['fern', 'fern', 'bush', 'fern'] as const, chance: 0.34 }; scatter(c, litter.step ?? 2.4, litter.chance, 8, 23, [...litter.kinds], (g, x, z) => (g === soil || g === G.moss || g === G.grass) && calm(x, z));
-  o.finish?.(c, p); lowFront(c); T.lowNear(c); T.dim(c, 118);
+  o.finish?.(c, p); clearSights(c); lowFront(c); T.lowNear(c); T.dim(c, 118);
 }

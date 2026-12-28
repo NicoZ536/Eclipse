@@ -88,7 +88,7 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
     const out = p.rooms.find((o) => o !== r && o.slot !== 'secret' && reached(seen, c.w, o.x, o.z, 1));
     if (gates.every((g) => g) && !out) c.gates.push(...all); else { r.lock = false; r.tags.push('leaky'); }
   }
-  const shown = shownOn(c), { moved } = makeRoom(c, c); // Jetzt stehen auch die Tore, und die Region hat letzte Hand angelegt: Was ineinandersteckt, rückt auseinander
+  const shown = shownOn(c), { moved } = makeRoom(c, c, c.held ? { keep: (q) => c.held!.has(q) } : {}); // Jetzt stehen auch die Tore, und die Region hat letzte Hand angelegt: Was ineinandersteckt, rückt auseinander
   // Alle Räume und Objekte müssen erreichbar sein: einmal mit offenen Toren, einmal ohne den Umweg durch Boss- und Geheimtore; notfalls weichen Hindernisse.
   const goal = (i: { x: number; z: number; radius: number }) => ({ x: i.x, z: i.z, d: i.radius + 0.9 }), room = (r: GenRoom) => ({ x: r.x, z: r.z, d: r.core + 3 }), early = new Set(['rune_plate', 'secret_wall', 'sealed_gate']);
   const passes = [{ gates: [] as MapCanvas['gates'], goals: [...p.rooms.map(room), ...c.interactables.map(goal)] }, { gates: c.gates.filter((g) => g.closed), goals: [...p.rooms.filter((r) => r.slot !== 'boss' && r.slot !== 'secret').map(room), ...c.interactables.filter((i) => early.has(i.kind)).map(goal)] }];
