@@ -62,7 +62,7 @@ export interface Settings {
   /** Körperteile eines Zweibeiners nachformen, damit er aus der steilen Kamera lesbar ist */ shape?: Partial<Record<ShapePart, Shape>>;
   /** nach `drop`: Lose Teile mit weniger als diesem Anteil am größten entfallen (0,05 = ein Zwanzigstel) */ least?: number;
   /** zieht um die eigene Mitte breiter, höher oder tiefer, etwa einen zu schmal geratenen runden Schild */ stretch?: Vec3;
-  /** Beinschutz und Stiefel: bringt die Röhre auf das Nennmaß des Glieds; ersetzt `height`, `hold` und `offset` */ sleeve?: Sleeve;
+  /** Beinschutz, Stiefel und Stulpen: bringt die Röhre auf das Nennmaß des Glieds; ersetzt `height`, `hold` und `offset` */ sleeve?: Sleeve;
   /** drückt alles oberhalb von `above` und unterhalb von `below` (m) in der Höhe zusammen, etwa eine zu hohe Schneelast oder die Enden eines zu langen Buchs */ squash?: { above?: number; below?: number; scale: number };
   /** macht einen zu dick geratenen Oberkörper flacher: ab `above` (m, weich über 14 cm) schrumpft die Tiefe auf `depth`; was weiter als `wide` (m) von der Mitte liegt, also die Arme, bleibt */ slim?: { above: number; depth: number; wide: number };
   /** Teile, die einzeln an Knochen des Spiels kommen; dazu gehört `skeleton.use` = false */ parts?: Part[];
