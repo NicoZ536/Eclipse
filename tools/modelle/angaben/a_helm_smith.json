@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "a_helm_smith",
+  "facing": "+x",
+  "piece": [2,4],
+  "rotate": [-50,0,0],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "level": [2,2],
+  "center": "none",
+  "height": 1,
+  "offset": [0.4452,-1.3563,1.5998],
+  "stretch": [0.3756,0.3005,0.2995],
+  "areas": [
+    {"color":"#3b393a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2b292d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#524f50","within":0.09,"tone":"dark","tones":1},
+    {"color":"#626061","within":0.09,"tone":"dark","tones":1},
+    {"color":"#ada79e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#716f6e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#f4710d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#6f4524","within":0.09,"tone":"grip","tones":1},
+    {"color":"#522217","within":0.09,"tone":"grip","tones":1},
+    {"color":"#553726","within":0.09,"tone":"grip","tones":1},
+    {"color":"#805924","within":0.09,"tone":"grip","tones":1},
+    {"color":"#996a2b","within":0.09,"tone":"trim","tones":1}
+  ]
+}

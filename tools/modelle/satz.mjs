@@ -60,7 +60,8 @@ function sorted(texture, tones = {}, sway = 0, base) {
   // Ändern sich Maße oder Ausschnitt, verschieben sich die Texturfarben um ein, zwei Stufen: Die Vorgabe gilt weiter für die nächstliegende
   const named = [...given], close = (a, b) => Math.max(...rgb(a).map((v, k) => Math.abs(v - rgb(b)[k])));
   if (prop) for (const c of texture) { if (given.has(c) || !named.length) continue; const n = named.reduce((a, b) => (close(c, b) < close(c, a) ? b : a)); if (close(c, n) > 0.035) continue; for (const list of families.values()) if (list.includes(n)) list.push(c); given.add(c); }
-  for (const c of texture) if (!given.has(c)) { const kind = (prop && propStuff(c, base, sway)) || kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
+  const known = (c) => given.has(c) || (!prop && named.some((g) => close(c, g) < 0.02));
+  for (const c of texture) if (!known(c)) { const kind = (prop && propStuff(c, base, sway)) || kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
   // Ein Wappen im selben Holz wie sein Schild hebt sich nur durch die Helligkeit ab: Klafft dort eine Lücke, werden es zwei Farben
   for (const [kind, list] of [...families]) {
     if (list.length < 2 || kind.startsWith('#') || STUFF.includes(kind)) continue;

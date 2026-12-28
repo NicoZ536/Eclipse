@@ -17,7 +17,7 @@ import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './net
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
 import { strays, withoutSplinters } from './splitter';
-import { levelFaces, pieceFaces, windowFaces } from './stueck';
+import { largestFaces, levelFaces, pieceFaces, windowFaces } from './stueck';
 import { bindParts, separate } from './teile';
 import { stagesOf, type Stage } from './vereinfachen';
 import { templateOf, type Template } from './vorbild';
@@ -121,6 +121,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   if (s.window) soup = pickFaces(soup, Uint32Array.from(windowFaces(soup.position, s.window, s.facing, s.up)));
   align(soup.position, s, template, soup.skeleton?.pos);
   if (s.drop) soup = trimmed(soup, s.drop);
+  if (s.least) soup = pickFaces(soup, Uint32Array.from(largestFaces(soup.position, s.least)));
   if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash);
   if (s.stretch) stretch(soup.position, s.stretch);
   else if (s.kind === 'prop') { // Die Stoßkörper der Karte bleiben: Die Grundfläche richtet sich, soweit es die Form verträgt, nach dem bisherigen Modell

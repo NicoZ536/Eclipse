@@ -20,10 +20,10 @@ export interface Fit { /** Helmzier: Maßstab und Lage zur Schädelmitte */ cres
 /** Dateien aus dem Generator, die dieses Aussehen braucht */
 export const gearFiles = (look: FigureLook): string[] => Object.values(look.gear ?? {}).flatMap((id) => (id ? ['', '#side', '#shoulder', '#back'].map((part) => importedName('items', id + part)) : [])).filter(Boolean);
 /** Zeichnet ein Stück: aus seiner Datei, sonst aus dem Bauplan. Es bleibt auch an Figuren, deren Körper aus einer Datei kommt. */
-export function draw(s: Sculpt, sk: Skin, g: Fitted, items: readonly Solid[]) {
+export function draw(s: Sculpt, sk: Skin, g: Fitted, items: readonly Solid[], /** mit Umrisshülle, gilt nur für Dateien */ line = true) {
   const { side, spots } = g.look, part = items === side ? '#side' : items === spots?.shoulder ? '#shoulder' : items === spots?.back ? '#back' : '';
   const name = importedName('items', g.id + part), file = name ? importedFile(name) : null;
-  s.keep(() => (file ? file.make.drawItem(s, sk, file.data, g.P) : drawSolids(s, sk, items, g.P)));
+  s.keep(() => (file ? file.make.drawItem(s, sk, file.data, g.P, line) : drawSolids(s, sk, items, g.P)));
 }
 
 /** Körpermaße der Helden mit Modelldatei */
@@ -35,8 +35,8 @@ export const BUILDS: Record<'guardian' | 'shade' | 'arcanist' | 'soulcaller', Bu
 };
 /** Sitz am Körper aus der Datei; null am Bauplankörper, dann gelten dessen feste Ansätze */
 export function fitting(s: Sculpt, build: Build): BodyFit | null { return s.worn && new BodyFit(s.worn, s.rig, build); }
-/** Zeichnet ein Stück und legt es an */
-function fit(s: Sculpt, g: Fitted, items: readonly Solid[], b: BodyFit, at: Limb, side: 1 | -1, seat: () => Seat, wrap = true) { s.keep(() => s.mold(() => draw(s, 'hips', g, items), (points) => seat()(points), wrap ? (s.close ? 0.005 : 0.008) : 0, () => b.ready(at, side))); }
+/** Zeichnet ein Stück und legt es an. Zierden aus einer Datei sind ein einziges Netz; ihre grobe Umrisshülle stünde in der Spielansicht schwarz neben Zinken und Zacken. Den Tuscherand zieht dort die Nachbearbeitung. */
+function fit(s: Sculpt, g: Fitted, items: readonly Solid[], b: BodyFit, at: Limb, side: 1 | -1, seat: () => Seat, wrap = true) { s.keep(() => s.mold(() => draw(s, 'hips', g, items, wrap && at !== 'head' && at !== 'shoulder'), (points) => seat()(points), wrap ? (s.close ? 0.005 : 0.008) : 0, () => b.ready(at, side))); }
 
 const SHOULDER: Skin = () => ['armL', 0.32, 'shL', 0.68];
 /** Helmzier; die Grundform der Klasse (Helm, Kapuze, Haar) zeichnet das Modell selbst */
