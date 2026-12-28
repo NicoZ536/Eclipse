@@ -1,5 +1,6 @@
 /** Figuren im Land im Morgen: Grenzen, alle Clips, Tuch und Laden, Trefferbild, Phasen der Bosse, Wendel und sein Schaf. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';
@@ -17,7 +18,7 @@ import { ENEMIES_MORNING } from '../src/render/figures/models/enemies_morning';
 import { qualityFor } from '../src/render/quality';
 import { testModels } from './figures.helper';
 
-const FOES = Object.keys(ENEMIES_MORNING), BOSSES = Object.keys(BOSSES_MORNING), WENDEL = 'npc_guest_shepherd', MOST: Record<string, number> = { veil_walker: 4500, night_moth: 4500, cloth_weaver: 22000, house_steward: 22000 };
+const FOES = Object.keys(ENEMIES_MORNING), BOSSES = Object.keys(BOSSES_MORNING), WENDEL = 'npc_guest_shepherd', MOST: Record<string, number> = { /* alle übrigen: 7000, die Vorgabe für Gegner mit Modelldatei */ cloth_weaver: 22000, house_steward: 22000 };
 const tris = (id: string) => (figureModel(id, null, 1).geometry.userData.body as number) / 3;
 type Fig = RiggedFigure & { S: { p: THREE.Vector3[]; s: Float32Array } };
 const actor = (id: string, o: object = {}) => ({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, stats: { maxHp: 100 }, hp: 100, statuses: [], elite: [], shield: 0, anim: { clip: 'idle', t: 0, dur: 0, seq: 1 }, ...o }) as unknown as Actor;
@@ -58,7 +59,7 @@ describe('Tuch, Laden und Falter', () => {
   });
   it('die Klingeln läuten beim Läuten, das Brett bleibt in den Händen', () => { const swing = (f: Fig, a: Actor) => { let m = 0; for (let i = 0; i < 40; i++) { run(f, a, 1 / 61); const q = (f as unknown as { S: { q: THREE.Quaternion[] } }).S.q, r = f.model.rig; m = Math.max(m, q[r.id('x_glocke2')]!.angleTo(q[r.id('x_brett')]!)); } return m; }, still = make('bell_footman'); run(still.f, still.a, 1); const quiet = swing(still.f, still.a), q = make('bell_footman'); q.a.anim = { clip: 'channel', t: 0, dur: 2.4, seq: 2 }; q.a.action = { id: 't', phase: 'windup', t: 0, windup: 0.4, active: 1.6, recover: 0.4, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } as unknown as Actor['action']; run(q.f, q.a, 0.8); expect(swing(q.f, q.a)).toBeGreaterThan(quiet + 0.2); const b = at(q.f, 'x_brett'), l = at(q.f, 'wpnL'), r = at(q.f, 'wpnR'); expect(b.distanceTo(l.add(r).multiplyScalar(0.5))).toBeLessThan(0.12); });
   it('die Vogelscheuche hängt still am Kreuz, bis sie jemanden sieht', () => {
-    const { a, f } = make('scarecrow'), s = { state: { actors: [a], time: 0, tick: 0, mood: { danger: 0 } }, localId: 9 } as never, wait = (sec: number) => { for (let t = 0; t < sec; t += 1 / 60) f.update(a, 1 / 60, s); }, span = () => at(f, 'handL').x - at(f, 'handR').x; wait(1.5); const cross = span(); expect(cross).toBeGreaterThan(1.5); a.intent = { ...a.intent, targetId: 4, aimX: 0, aimZ: 5 } as never; wait(1.5); expect(span()).toBeLessThan(cross - 0.25);
+    const { a, f } = make('scarecrow'), s = { state: { actors: [a], time: 0, tick: 0, mood: { danger: 0 } }, localId: 9 } as never, wait = (sec: number) => { for (let t = 0; t < sec; t += 1 / 60) f.update(a, 1 / 60, s); }, span = () => at(f, 'handL').x - at(f, 'handR').x; wait(1.5); const cross = span(), b = f.model.rig.body; expect(cross).toBeGreaterThan(0.8 * 2 * (b.armU + b.armL + b.shW)); /* die Arme liegen auf dem Querbalken: gemessen an ihrer eigenen Länge; beim alten Bauplan waren das die 1,5 m */ a.intent = { ...a.intent, targetId: 4, aimX: 0, aimZ: 5 } as never; wait(1.5); expect(span()).toBeLessThan(cross - 0.25);
   });
 });
 

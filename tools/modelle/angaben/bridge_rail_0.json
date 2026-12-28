@@ -1,0 +1,15 @@
+{
+  "kind": "prop",
+  "id": "bridge_rail/0",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 80,
+  "triangles": [3400,1170,480],
+  "colors": 4,
+  "crop": [[0,0.5,0],[1,1,1]],
+  "areas": [
+    {"color":"#7e7c73","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#636258","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#908b7f","within":0.09,"stuff":"stone","tones":2}
+  ]
+}

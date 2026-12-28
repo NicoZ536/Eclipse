@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "u_empty_locket",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#cc943a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b17626","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7c5b3b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#714721","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a06620","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a17a47","within":0.09,"tone":"trim","tones":1},
+    {"color":"#503a2c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#323042","within":0.09,"tone":"dark","tones":1},
+    {"color":"#484557","within":0.09,"tone":"dark","tones":1}
+  ]
+}

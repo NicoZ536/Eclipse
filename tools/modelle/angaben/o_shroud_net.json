@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "o_shroud_net",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.83,
+  "stretch": [1.8,1,0.5],
+  "areas": [
+    {"color":"#1d3014","within":0.09,"tone":"dark","tones":1},
+    {"color":"#957940","within":0.09,"tone":"wood","tones":1},
+    {"color":"#7c6a37","within":0.09,"tone":"wood","tones":1},
+    {"color":"#a88748","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5f5a2c","within":0.09,"tone":"wood","tones":1},
+    {"color":"#cf981b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c2830c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#424a1e","within":0.09,"paint":"#6d8a5c","tones":1},
+    {"color":"#294920","within":0.09,"paint":"#6d8a5c","tones":1}
+  ]
+}

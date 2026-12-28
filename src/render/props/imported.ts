@@ -3,6 +3,7 @@ import { hashString } from '../../core/rng';
 import type { Theme } from '../environment/theme';
 import type { Steps } from '../figures/core/tables';
 import { awaitImported, importedFile, importedName, type ImportedModel } from '../imported';
+import { keepParts, keptOf } from '../imported/keep';
 import { Geo } from '../geo/Geo';
 import { importedIds } from '../imported/table';
 import { blends, findDef, importedProps } from './index';
@@ -12,15 +13,16 @@ const nameOf = (kind: string, own: number, theme: string) => { const variant = b
 /** nicht lesbare Dateien: Das bisherige Modell bleibt */
 const broken = new Set<string>();
 
-function build(file: ImportedModel, kind: string, variant: number, theme: Theme) {
-  const blend = blends[kind], t = blend?.dye ? { ...theme, ...blend.dye(theme, variant) } : theme, seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed + variant * 101, variant);
+function build(file: ImportedModel, kind: string, variant: number, theme: Theme, plan: () => Geo) {
+  const blend = blends[kind], t = blend?.dye ? { ...theme, ...blend.dye(theme, variant) } : theme, seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed + variant * 101, variant), kept = keptOf(file.data);
+  if (kept.length) keepParts(plan(), kept, geo);
   return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), t, () => blend?.extra?.(kit, variant));
 }
 importedProps.of = (kind, variant, t) => {
   const name = nameOf(kind, variant, t.id), file = name && !broken.has(name) ? importedFile(name) : null;
   if (!file) return null;
   if (file.data.kind === 'figure') { broken.add(name); console.warn(`Modelldatei ${name} ist keine Requisite`); return null; }
-  return { name, build: () => build(file, kind, variant, t) };
+  return { name, keeps: keptOf(file.data).length > 0, build: (plan) => build(file, kind, variant, t, plan) };
 };
 /** wie in propGeometry: Randgelände zählt seine Spielarten beliebig hoch */
 const variantOf = (kind: string, variant: number) => { const n = findDef(kind)?.n ?? 1; return ((variant % n) + n) % n; };

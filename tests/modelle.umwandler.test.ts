@@ -7,6 +7,7 @@ import { styled, toLab } from '../tools/modelle/farben';
 import { readGlb } from '../tools/modelle/glb';
 import { boxOf } from '../tools/modelle/netz';
 import { marked, stagesOf } from '../tools/modelle/vereinfachen';
+import { MOVE } from '../src/render/core/move';
 import { THEMES } from '../src/render/environment/theme';
 import { Geo } from '../src/render/geo/Geo';
 import { propMesh } from '../src/render/imported/build';
@@ -18,6 +19,14 @@ const SWORD = 'w_greatsword_judge', item = (o: Partial<Settings> = {}): Settings
 /** Stab, dessen obere Hälfte anders gefärbt ist */
 const staff = () => tubes([{ a: [0, 0, 0], b: [0, 0.6, 0], r: 0.06, swatch: 0 }, { a: [0, 0.6, 0], b: [0, 1.2, 0], r: 0.06, swatch: 1 }], 20, 60);
 const hex = (c: readonly number[]) => new THREE.Color(...(c as [number, number, number])).getHexString();
+
+describe('Ringe', () => {
+  it('`band` macht nur den Reif schmal, der Aufsatz behält seine Breite', async () => {
+    const wide = async (o: Partial<Settings>) => { const p = read((await convert(staff(), item(o))).file).position, span = (from: number, to: number) => { let lo = Infinity, hi = -Infinity; for (let i = 0; i < p.length; i += 3) if (p[i + 1]! >= from && p[i + 1]! <= to) { lo = Math.min(lo, p[i]!); hi = Math.max(hi, p[i]!); } return hi - lo; }; return [span(-0.1, 0.1), span(1.1, 1.3)] as const; };
+    const [reif, top] = await wide({}), [slim, same] = await wide({ band: { to: 0.5, width: 0.4 } }); expect(slim / reif).toBeCloseTo(0.4, 1); expect(same / top).toBeCloseTo(1, 1);
+    expect(() => checkSettings({ ...item(), bend: 1 } as never)).toThrow('bend');
+  });
+});
 
 describe('Bilder', () => {
   it('PNG hin und zurück bleibt gleich', () => {
@@ -75,6 +84,11 @@ describe('Umwandeln', () => {
     expect(Math.hypot(...mean(woods).map((v, i) => v - mean(ash)[i]!))).toBeGreaterThan(0.02);
     const mat = woods.getAttribute('aMat'), sway = Array.from({ length: mat.count }, (_, i) => mat.getY(i)); expect(Math.max(...sway)).toBeGreaterThan(0); expect(Math.min(...sway)).toBe(0);
     expect(() => checkSettings({ kind: 'item', id: 'w', areas: [{ color: '#ffffff', stuff: 'stone' }] })).toThrow('Stoff');
+  });
+  it('`motions`: Nur was im Kasten liegt, bewegt sich, und Licht wandert nur auf Leuchtendem', async () => {
+    const prop = { kind: 'prop', id: 'crate/0', areas: [{ box: [[-9, -9, -9], [9, 9, 9]], stuff: 'stone' }], motions: [{ kind: 'hang', box: [[-9, 0.6, -9], [9, 9, 9]], y: 9, a: 0.1 }, { kind: 'shine', a: 0.5 }] } as Settings;
+    const g = propMesh(read((await convert(staff(), prop)).file), new Geo(1), () => {}, THEMES.woods), at = g.getAttribute('position'), move = g.getAttribute('aMove').array;
+    for (let i = 0; i < at.count; i++) expect(move[i * 4]).toBe(at.getY(i) >= 0.6 ? MOVE.hang : 0);
   });
   it('`drop` nimmt genau das Stück im Kasten weg, der Rest bleibt an seinem Platz', async () => {
     const whole = boxOf(read((await convert(staff(), item())).file).position), middle = (whole.min[1] + whole.max[1]) / 2;

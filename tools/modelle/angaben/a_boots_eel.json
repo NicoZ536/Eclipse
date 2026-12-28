@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "a_boots_eel",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02]},
+  "areas": [
+    {"color":"#819b96","within":0.09,"tone":"steel","tones":1},
+    {"color":"#728783","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5d716e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#757353","within":0.09,"tone":"steel","tones":1},
+    {"color":"#809a95","within":0.09,"tone":"steel","tones":1},
+    {"color":"#566967","within":0.09,"tone":"steel","tones":1},
+    {"color":"#708581","within":0.09,"tone":"steel","tones":1},
+    {"color":"#448282","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#438282","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#262b29","within":0.09,"tone":"dark","tones":1},
+    {"color":"#435754","within":0.09,"tone":"dark","tones":1}
+  ]
+}

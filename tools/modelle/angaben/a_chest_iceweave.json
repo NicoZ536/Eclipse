@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "a_chest_iceweave",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,500,220],
+  "level": [1,2],
+  "height": 0.245,
+  "stretch": [1.36,1,1],
+  "offset": [0,0,0.019],
+  "areas": [
+    {"color":"#2478c9","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#388ac7","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6a99b9","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#3283c3","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#507a9d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#479ad2","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6cc2f0","within":0.09,"tone":"stone","tones":1},
+    {"color":"#7cd8fd","within":0.09,"tone":"stone","tones":1},
+    {"color":"#6fc6f3","within":0.09,"tone":"stone","tones":1},
+    {"color":"#7cd9fd","within":0.09,"tone":"stone","tones":1},
+    {"color":"#5db1e3","within":0.09,"tone":"stone","tones":1},
+    {"color":"#9fe2fe","within":0.09,"tone":"edge","tones":1},
+    {"color":"#a0e2fe","within":0.09,"tone":"edge","tones":1}
+  ]
+}

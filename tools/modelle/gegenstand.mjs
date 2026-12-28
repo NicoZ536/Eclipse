@@ -6,7 +6,7 @@
  *   … farben <glb> <kennung,kennung,-,…>                          Texturfarben je Stück eines Satzes, von links nach rechts; `-` = auslassen
  *   … zeichen <ziel.png> <kennung …>                              Zeichen im Gepäck, groß und in echter Größe (ohne Modelldatei: der Bauplan)
  *   … hand <ziel.png> <held;waffenart;stufe> <platz> <kennung …>  Helden nebeneinander mit je einem Stück am Platz (weapon, offhand, helm, chest …). Umgebung: ABFRAGE (figures.html), W, H
- *   … tabelle                                                     trägt alle Satzdateien in src/render/imported/table.ts ein; Gestrichenes vorher dort von Hand löschen
+ *   … tabelle                                                     trägt alle Satzdateien in src/render/imported/table.ts ein; was keine Datei mehr hat, fällt heraus
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -70,12 +70,12 @@ async function worn() {
 /** Waffenarten, die in beiden Händen dasselbe Stück führen; dazu Einzelstücke dieser Arten */
 const PAIRED = /^w_(daggers|shadowblades)_/, PAIRED_SINGLES = new Set(['u_needle_thread', 'u_shuttle', 'u_second_moon']);
 function register() {
-  const path = join(ROOT, 'src/render/imported/table.ts'), text = readFileSync(path, 'utf8'), block = /(const FAMILIES[^{]*\{\n)([\s\S]*?)(\n\};)/, files = new Map(), folder = join(ROOT, 'tools/modelle/saetze');
+  const path = join(ROOT, 'src/render/imported/table.ts'), text = readFileSync(path, 'utf8'), block = /(const FAMILIES[^{]*\{\n)([\s\S]*?)(\n\};)/, files = new Map(), folder = join(ROOT, 'tools/modelle/saetze'), there = (id) => existsSync(join(ROOT, 'src/render/imported/data', `${id.replace('#', '_')}.bin`));
   for (const [, family, names] of text.match(block)[2].matchAll(/^ {2}(\w+): '([^']*)',$/gm)) for (const word of names.split(' ')) {
-    const name = family + word.replace(/=$/, ''); files.set(name, name.replace('#', '_')); if (word.endsWith('=')) files.set(`${name}#side`, name);
+    const name = family + word.replace(/=$/, ''); if (!there(name)) continue; files.set(name, name.replace('#', '_')); if (word.endsWith('=')) files.set(`${name}#side`, name);
   }
   for (const set of readdirSync(folder)) for (const { id } of JSON.parse(readFileSync(join(folder, set), 'utf8')).pieces) {
-    if (!existsSync(join(ROOT, 'src/render/imported/data', `${id.replace('#', '_')}.bin`))) continue;
+    if (!there(id)) continue;
     files.set(id, id.replace('#', '_')); if ((PAIRED.test(id) || PAIRED_SINGLES.has(id)) && !files.has(`${id}#side`)) files.set(`${id}#side`, id);
   }
   const families = new Map();

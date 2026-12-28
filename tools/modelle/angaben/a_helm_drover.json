@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "a_helm_drover",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "height": 0.26,
+  "stretch": [1.7,1,1.8],
+  "offset": [0,0.01,0],
+  "areas": [
+    {"color":"#4f260e","within":0.09,"tone":"grip","tones":1},
+    {"color":"#3b1909","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6f3e0e","within":0.09,"tone":"grip","tones":1},
+    {"color":"#c38110","within":0.09,"tone":"trim","tones":1},
+    {"color":"#975f15","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ac9e92","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6c625e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#92857c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#5d514d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#463b38","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#322723","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#736964","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#655955","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

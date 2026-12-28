@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "a_boots_goad",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,0.1],"crown":[0.82,0.09]},
+  "areas": [
+    {"color":"#393a1f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3a3b1f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#76613c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#76623d","within":0.09,"tone":"grip","tones":1},
+    {"color":"#875b30","within":0.09,"tone":"grip","tones":1},
+    {"color":"#5f4929","within":0.09,"tone":"grip","tones":1},
+    {"color":"#b97c3f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a16b39","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bb7e40","within":0.09,"tone":"trim","tones":1},
+    {"color":"#996e41","within":0.09,"tone":"trim","tones":1}
+  ]
+}

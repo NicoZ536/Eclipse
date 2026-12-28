@@ -31,4 +31,19 @@ describe('Umrisse der Gegenstände', () => {
     const states: boolean[] = []; m.whenSettled(SWORD, () => states.push(m.settled(SWORD))); await vi.advanceTimersByTimeAsync(8000); expect(states).toEqual([false]);
     await vi.advanceTimersByTimeAsync(60_000); expect([states, n]).toEqual([[false, true], 5]);
   });
+  it('mit Modelldatei bleibt am Zeichen, was um das Stück schwebt; die Arbeit am Stück selbst entfällt', async () => {
+    const m = await fresh(), { IMPORTED } = await import('../src/render/imported/table'), { findBase } = await import('../src/data/items'), { patches } = await import('../src/ui/icons/ware'), { STUDIES } = await import('../src/ui/icons/wareStudies');
+    const ids = ['u_tyrants_chain', 'u_lullaby', 'u_empty_locket']; for (const id of ids) IMPORTED.items[id] = id;
+    m.gearShapes.jewels.now = Object.fromEntries(ids.map((id) => [id, [{ m: 'trim' as const, z: 0, pts: [0, 0, 300, 0, 0, 300] }]]));
+    for (const id of ids) {
+      const { over, work } = STUDIES[id]!, floats = over?.() ?? [], drawn = patches(findBase(id)!), has = (p: { light: string }) => drawn.some((q) => q.light === p.light);
+      expect(drawn, id).toHaveLength(1 + floats.length); expect(floats.every(has), id).toBe(true); if (work) expect(work().some((p) => has(p) && !floats.some((f) => f.light === p.light)), id).toBe(false);
+    }
+  });
+  it('mehrere Durchbrüche bleiben offen, etwa zwischen den Speichen eines Rads', async () => {
+    const m = await fresh(), { patches, wareArt } = await import('../src/ui/icons/ware'), { findBase } = await import('../src/data/items'), square = (x: number) => [x, 100, 100, 0, 0, 100, -100, 0];
+    const shape = (more?: number[][]) => { m.gearShapes.jewels.now = { [RING]: [{ m: 'trim' as const, z: 0, pts: [0, 0, 900, 0, 0, 300, -900, 0], hole: square(100), ...(more ? { more } : {}) }] }; return m.outlined(m.ring)![0]!; };
+    expect(shape().more).toBeUndefined(); expect(shape([square(400), square(700)]).more!.map((h) => h[0]![0])).toEqual([0.4, 0.7]);
+    const drawn = patches(findBase(m.ring)!); expect(drawn).toHaveLength(1); expect(drawn[0]!.more).toHaveLength(2); const first = /<path d="([^"]*)" fill="#/.exec(wareArt(m.ring)!)![1]!; expect(first.match(/M/g), 'Umriss und drei Löcher').toHaveLength(4);
+  });
 });

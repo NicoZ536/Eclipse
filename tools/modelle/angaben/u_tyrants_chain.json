@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "u_tyrants_chain",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#4d2b1b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#874d34","within":0.09,"tone":"trim","tones":1},
+    {"color":"#3a180c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#743a23","within":0.09,"tone":"trim","tones":1},
+    {"color":"#464547","within":0.09,"tone":"steel","tones":1},
+    {"color":"#23201f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#2f2e2f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#575557","within":0.09,"tone":"steel","tones":1}
+  ]
+}

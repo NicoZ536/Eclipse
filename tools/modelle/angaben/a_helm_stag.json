@@ -1,0 +1,33 @@
+{
+  "kind": "item",
+  "id": "a_helm_stag",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,560,260],
+  "height": 0.46,
+  "stretch": [1.12,1,1],
+  "offset": [0,-0.06,-0.045],
+  "areas": [
+    {"color":"#cbae7a","within":0.05,"box":[[-0.2,0,-0.2],[0.2,0.12,0.2]],"tone":"grip","tones":1},
+    {"color":"#b0946b","within":0.05,"box":[[-0.2,0,-0.2],[0.2,0.12,0.2]],"tone":"grip","tones":1},
+    {"color":"#977c5a","within":0.05,"box":[[-0.2,0,-0.2],[0.2,0.12,0.2]],"tone":"grip","tones":1},
+    {"color":"#88653e","within":0.05,"box":[[-0.2,0,-0.2],[0.2,0.12,0.2]],"tone":"grip","tones":1},
+    {"color":"#be851f","within":0.05,"box":[[-0.2,0,-0.2],[0.2,0.12,0.2]],"tone":"grip","tones":1},
+    {"color":"#945e19","within":0.05,"box":[[-0.2,0,-0.2],[0.2,0.12,0.2]],"tone":"grip","tones":1},
+    {"color":"#ab7825","within":0.05,"box":[[-0.2,0,-0.2],[0.2,0.12,0.2]],"tone":"grip","tones":1},
+    {"color":"#977c5a","within":0.09,"tone":"bone","tones":1},
+    {"color":"#cbae7a","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b0946b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#88653e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#46160a","within":0.09,"tone":"grip","tones":1},
+    {"color":"#5e2f14","within":0.09,"tone":"grip","tones":1},
+    {"color":"#724927","within":0.09,"tone":"grip","tones":1},
+    {"color":"#be851f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#945e19","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ab7825","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bf8316","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b48f49","within":0.09,"paint":"#b18e4c","tones":1}
+  ]
+}

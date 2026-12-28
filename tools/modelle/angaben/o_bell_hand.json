@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "o_bell_hand",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.59,
+  "stretch": [1.15,1,1],
+  "areas": [
+    {"color":"#be7c10","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e59f05","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d48305","within":0.09,"tone":"trim","tones":1},
+    {"color":"#935d17","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6f3515","within":0.09,"tone":"grip","tones":1},
+    {"color":"#4e2710","within":0.09,"tone":"grip","tones":1}
+  ]
+}

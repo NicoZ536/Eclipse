@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "a_boots_court",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02]},
+  "areas": [
+    {"color":"#464745","within":0.09,"tone":"dark","tones":1},
+    {"color":"#30302e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#464845","within":0.09,"tone":"dark","tones":1},
+    {"color":"#30302d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#d28d1b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9f6d27","within":0.09,"tone":"trim","tones":1},
+    {"color":"#685030","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d18d1b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9e6d28","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c17e1b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6c522f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#f86207","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e87b10","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f66508","within":0.09,"tone":"glow","tones":1}
+  ]
+}

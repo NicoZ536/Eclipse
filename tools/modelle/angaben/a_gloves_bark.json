@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "a_gloves_bark",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#7a4624","within":0.09,"tone":"wood","tones":1},
+    {"color":"#60371f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#824e29","within":0.09,"tone":"wood","tones":1},
+    {"color":"#63371e","within":0.09,"tone":"wood","tones":1},
+    {"color":"#627b1f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6e6921","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6d6921","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

@@ -1,5 +1,6 @@
 /** Erweiterte Beute: Jedes Stück ist vollständig, einmalig und fair, und der alte Bestand bleibt, wie er war. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import { hero } from './meta.helpers';
 import { world } from './helpers';
@@ -151,10 +152,10 @@ describe('Aussehen am Helden', () => {
     const { p, c } = hero({ cls: 'guardian', level: 30 }); c.equipment.weapon = plain(findBase('w_hammer_emberkiln')!); c.equipment.helm = plain(findBase('a_helm_kiln')!); const look = buildSetup(p, c).look; expect(look.gear).toEqual({ weapon: 'w_hammer_emberkiln', helm: 'a_helm_kiln' });
     for (const s of GEAR_SLOTS) expect(typeof s).toBe('string'); expect(visibleGear((s) => ({ weapon: 'gibt es nicht', helm: 'w_hammer_emberkiln' })[s as 'weapon'], 'guardian', 'hammer')).toBeUndefined();
   });
-  /** Höchstzahl der Spielansicht wie in figures.stages: Neue Kleider kosten nicht mehr als die alten */
-  const BUDGET = { guardian: 8615, shade: 7733, arcanist: 7590, soulcaller: 7720 }, near = (g: { userData: Record<string, unknown>; index: { count: number } | null }) => ((g.userData.body as number | undefined) ?? g.index!.count) / 3;
+  /** Höchstzahl der Spielansicht mit voller Ausrüstung am Körper der Modelldatei (`MOST` in figures/imported.ts); die alten Grenzen galten den Bauplänen */
+  const BUDGET = 14_000, near = (g: { userData: Record<string, unknown>; index: { count: number } | null }) => ((g.userData.body as number | undefined) ?? g.index!.count) / 3;
   it.each([0, 1, 2])('volle Familien und Waffen halten die Dreieckszahl ein (Teil %i)', (part) => {
     const jobs = [...FAMILIES.map((f, i) => { const c: ClassId = f.favors ?? (f.weight === 'heavy' ? 'guardian' : f.weight === 'light' ? 'shade' : i % 2 ? 'arcanist' : 'soulcaller'); return { id: f.id, c, w: CLASS_WEAPONS[c][0]!, gear: Object.fromEntries(['helm', 'chest', 'gloves', 'legs', 'boots'].map((s) => [s, `a_${s}_${f.id}`])) }; }), ...added.filter((b, i) => b.weapon && i % 4 === 0).map((b) => ({ id: b.id, c: b.classId!, w: b.weapon!, gear: { weapon: b.id } }))].filter((_, i) => i % 3 === part);
-    for (const j of jobs) { const m = figureModel(j.c, { weapon: j.w, armorTier: 5, weaponTier: 5, tint: '#5a3fa0', gear: j.gear }, 0.78); expect(near(m.geometry), j.id).toBeLessThan(BUDGET[j.c]); expect(near(m.far!), j.id).toBeLessThan(near(m.geometry)); }
+    for (const j of jobs) { const m = figureModel(j.c, { weapon: j.w, armorTier: 5, weaponTier: 5, tint: '#5a3fa0', gear: j.gear }, 0.78); expect(near(m.geometry), j.id).toBeLessThanOrEqual(BUDGET); expect(near(m.far!), j.id).toBeLessThan(near(m.geometry)); }
   }, 60_000);
 });

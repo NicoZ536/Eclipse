@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "o_shield_tray",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.78,
+  "stretch": [2.1,1,1],
+  "areas": [
+    {"color":"#825b40","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5b3a32","within":0.09,"tone":"trim","tones":1},
+    {"color":"#956c41","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6e4b38","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ac814f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b2adae","within":0.09,"tone":"steel","tones":1},
+    {"color":"#878087","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6b636f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9a9498","within":0.09,"tone":"steel","tones":1},
+    {"color":"#574b57","within":0.09,"tone":"steel","tones":1}
+  ]
+}
