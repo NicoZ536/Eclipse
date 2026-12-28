@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { MeshData } from '../../imported/format';
 import type { Rig, V3 } from './rig';
 import { occlusionSteps } from './occlusion';
-import { COAT, HAIR, HULL, PELT, STIPPLE } from './material';
+import { AIRY, COAT, HAIR, HULL, PELT, STIPPLE } from './material';
 import { borrowTable, finishSteps, hypot3, pickPoints, returnTable, type KeyTable, type Steps } from './tables';
 
 /** Oberflächenwerte: Metall (harte Glanzbänder), Rauheit (ohne Wirkung im Stich), Leuchten, Anteil der Spielerfarbe. */
@@ -13,7 +13,7 @@ export interface Paint extends Mat {
   /** Fleckigkeit 0..1 */ noise?: number; /** Verschattung backen (Standard ja) */ ao?: boolean; /** Farbton unverändert übernehmen statt für den Stich aufzuhellen */ raw?: boolean; /** Schatten punktiert statt schraffiert (Haut, Fell, Stein, Moos) */ stipple?: boolean; /** feine Borsten: ohne Tuschekontur */ hair?: boolean; /** Fell mit eigener Zeichnung: punktiert, ohne Goldkante */ face?: boolean; /** dazu Fell zweier Farben: `metal` ist der Weißanteil, `c` die gemischte Farbe */ pelt?: boolean;
 }
 export type Skin = string | string[] | ((x: number, y: number, z: number, u: number, v: number) => (string | number)[]);
-export interface PartOpt { skin: Skin; /** Knickwinkel in Grad, darunter wird geglättet */ crease?: number; /** wirft keine gebackene Verschattung */ noOcc?: boolean; /** Linienwinkel der Schraffur in Flächenkoordinaten: 0 = Linien längs (Stofffall), π/2 = quer (um den Körper) */ hatch?: number; /** Tuscherand (Standard ja) */ line?: boolean; /** Lage eines Tuchs, dessen Gegenlage am selben Ort liegt: Ihre Hülle rückt um `AIRY` nach außen, also hinter die andere */ sheet?: boolean }
+export interface PartOpt { skin: Skin; /** Knickwinkel in Grad, darunter wird geglättet */ crease?: number; /** wirft keine gebackene Verschattung */ noOcc?: boolean; /** Linienwinkel der Schraffur in Flächenkoordinaten: 0 = Linien längs (Stofffall), π/2 = quer (um den Körper) */ hatch?: number; /** Tuscherand (Standard ja) */ line?: boolean; /** Lage eines Tuchs, dessen Gegenlage am selben Ort liegt: Ihre Hülle liegt eine Spur tiefer im Bild (`AIRY`) */ sheet?: boolean }
 export interface Ring {
   p: V3; /** Halbachsen quer (x) und vorn/hinten (z) im Ringsystem */ r: [number, number] | number;
   /** Halbachse nach hinten, falls abweichend */ back?: number; /** Superellipsen-Exponent, 2 = Ellipse, größer = kantiger */ n?: number;
@@ -99,8 +99,6 @@ export function withoutBody<T>(brought: ReadonlySet<'R' | 'L'>, body: MeshData, 
 
 /** Abstand der Innenseite eines Tuchs (m): fast null, denn je Seite zeichnet das Spiel nur eine der beiden Lagen. Mit Abstand stießen sie in engen Falten durcheinander, und von der Kante her blickte man dazwischen; `thick` der Baupläne bleibt darum ohne Wirkung. */
 const BACK = 1e-4;
-/** Luft zwischen Tuch und Umrisshülle der Gegenlage (m): Im groben Raster stieße die Hülle sonst dunkel durch die Falten */
-const AIRY = 0.018;
 
 export class Sculpt {
   /** nur Behaltenes zeichnen, und wie tief wir gerade in `keep` stecken */ private readonly only = bodyless; private kept = 0;
@@ -401,7 +399,7 @@ export class Sculpt {
     for (let r = 0, v = 0; r < runs.length; r++) for (const end = runs[r + 1]?.v0 ?? nv; v < end; ) { const to = Math.min(end, v + 100); this.dress(runs[r]!, v, to, look); if ((work += to - v) >= 100) { work = 0; yield; } v = to; }
     const n = b.nb + b.nh, src = b.src.subarray(0, n), pos = new Float32Array(n * 3), aoOn = new Uint8Array(n), normal = b.nrm.slice(0, n * 3); yield; const color = pickPoints(look.col, 3, src, n), hat = pickPoints(this.hat, 3, src, n); yield;
     const mat = pickPoints(look.mat, 4, src, n), si = pickPoints(look.bi, 4, src, n), sw = pickPoints(look.bw, 4, src, n); yield;
-    for (let i = 0; i < n; i++) { const v = src[i]!; pos[i * 3] = P[v * 3]!; pos[i * 3 + 1] = P[v * 3 + 1]!; pos[i * 3 + 2] = P[v * 3 + 2]!; if (i < b.nb) aoOn[i] = look.ao[v]!; else { hat[i * 3 + 2] = HULL; if (b.airy[i - b.nb]) for (let k = 0; k < 3; k++) pos[i * 3 + k]! += normal[i * 3 + k]! * AIRY; } } yield;
+    for (let i = 0; i < n; i++) { const v = src[i]!; pos[i * 3] = P[v * 3]!; pos[i * 3 + 1] = P[v * 3 + 1]!; pos[i * 3 + 2] = P[v * 3 + 2]!; if (i < b.nb) aoOn[i] = look.ao[v]!; else hat[i * 3 + 2] = b.airy[i - b.nb] ? AIRY : HULL; } yield;
     // Verschattung wirkt auf das Licht (Schraffur), nicht auf die Farbe
     const amt = o.ao ?? 1, ao = new Float32Array(n).fill(1), occ = new Int32Array(F.length); let no = 0; for (const p of parts) if (p.occ) { occ.set(F.subarray(p.f0, p.f1), no); no += p.f1 - p.f0; } yield;
     if (amt > 0) yield* occlusionSteps(P, occ.subarray(0, no), pos, normal, aoOn, o.aoReach ?? 0.4, o.ground ?? 1, ao);
