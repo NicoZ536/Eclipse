@@ -6,9 +6,8 @@ Auftrag: Zierden aller Helme mit eigenem Aussehen sowie Schulter- und Rückentei
 
 | Satz | Stücke von links nach rechts | Credits | Summe | Stand |
 |---|---|---|---|---|
-| set_he_a_1 (Probesatz) | a_helm_stag, a_helm_rampart, a_helm_drover, a_helm_shell, a_helm_cinder | 40 | 40 | erzeugt und exportiert, Datei noch nicht abgelegt; Aussehen ungeprüft |
-
-Ausfuhr, die im Briefkasten fehlt: `set_he_a_1.glb = 01a2bc5f-df5d-793d-b329-92a81b2c56a5` (Modell `01a2bc5f-31dc-78e5-8bb9-195098b7841b`).
+| set_he_a_1 (Probesatz) | a_helm_stag, a_helm_rampart, a_helm_drover, a_helm_shell, a_helm_cinder | 40 | 40 | eingebaut, an allen vier Helden geprüft (Stand, Lauf, Spielkamera) |
+| set_he_b_1 | a_helm_bark, a_helm_banner, a_helm_coral, a_helm_rimeguard, a_helm_prism, a_helm_fernwitch | 40 | 80 | in Auftrag |
 
 ## Sitzt ein eingelesenes Teil wie der Bauplan?
 
@@ -16,9 +15,13 @@ Ja, bei gleicher Form. Jede eigene Form von Helm, Schulter (linke Seite) und Rü
 
 - Kein Teil steht lose ab, nirgends schaut der Körper unter Umschließendem hervor (Grenzen wie in `tests/figures.sitz`).
 - Der Kasten des angelegten Teils weicht höchstens 1,5 cm von dem des Bauplans ab.
-- Änderungen an `wear.ts`, `shell.ts` oder `frames.ts` sind dafür nicht nötig.
 
-Nicht geprüft: Netze aus dem Generator selbst (dichter, andere Maße), Bewegung und Aussehen. Das zeigt erst der Probesatz.
+Der Probesatz bestätigt es mit echten Netzen. `tests/figures.sitz.*` sind damit grün.
+
+## Änderungen an gemeinsamen Dateien
+
+- **`gear/wear.ts`, `imported/build.ts`:** Zierden an Kopf und Schulter aus einer Datei zeichnen keine eigene Umrisshülle mehr. Eine Datei ist ein einziges Netz; ihre grobe Hülle stand in der Spielansicht schwarz neben Zinken und Zacken (vor allem am Wächter). Beim Bauplan fiel sie weg, weil dort jeder Zacken ein eigenes dünnes Teil ist. Brust, Hand, Bein und Fuß sind unverändert; zeigt sich dort dasselbe, genügt die Bedingung in `fit`.
+- **`tools/modelle/satz.mjs`:** Vorgaben in `tones` gelten auch für Texturfarben, die nach einer Größenänderung um ein, zwei Stufen abweichen. Vorher gewann dann still die Automatik.
 
 ## Was die Modelle einhalten müssen
 

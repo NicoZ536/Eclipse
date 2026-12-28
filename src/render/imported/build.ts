@@ -133,9 +133,9 @@ function paintsOf(d: MeshData): Paint[] {
  * Zeichnet einen Gegenstand im Rahmen des Baukastens (Waffe in der Hand, Rüstungsteil am Körper). Normalen, Hülle und Netzstufen entstehen dort wie bei jedem anderen Teil.
  * `tones` sind die Farben des Stücks je Stoff: So tragen viele Stücke dieselbe Form in ihren eigenen Farben, und Seltenes leuchtet weiter.
  */
-export function drawItem(s: Sculpt, skin: Skin, d: MeshData, tones?: Record<Tone, Paint>): void {
+export function drawItem(s: Sculpt, skin: Skin, d: MeshData, tones?: Record<Tone, Paint>, /** mit Umrisshülle */ line = true): void {
   s.later(() => {
-    const own = paintsOf(d), paint = tones ? own.map((p, i) => { const t = d.looks[i]!.tone; return t ? tones[t] : p; }) : own, list = d.lists[s.close ? 0 : 1], known = new Map<number, number>(), part = s.begin({ skin, noOcc: true, crease: 40 });
+    const own = paintsOf(d), paint = tones ? own.map((p, i) => { const t = d.looks[i]!.tone; return t ? tones[t] : p; }) : own, list = d.lists[s.close ? 0 : 1], known = new Map<number, number>(), part = s.begin({ skin, noOcc: true, crease: 40, line });
     const at = (v: number) => {
       let i = known.get(v);
       if (i === undefined) {

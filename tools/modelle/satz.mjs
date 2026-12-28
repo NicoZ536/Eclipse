@@ -46,7 +46,9 @@ const STUFF = ['steel', 'dark', 'trim', 'grip', 'wood', 'bone', 'cloth', 'stone'
 function sorted(texture, tones = {}) {
   const families = new Map(), given = new Set();
   for (const [kind, list] of Object.entries(tones)) for (const c of list.split(' ')) { given.add(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
-  for (const c of texture) if (!given.has(c)) { const kind = kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
+  /** Dieselbe Farbe schwankt um ein, zwei Stufen, sobald sich Größe oder Streckung ändern */
+  const known = (c) => [...given].some((g) => rgb(g).every((v, k) => Math.abs(v - rgb(c)[k]) < 0.02));
+  for (const c of texture) if (!known(c)) { const kind = kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
   // Ein Wappen im selben Holz wie sein Schild hebt sich nur durch die Helligkeit ab: Klafft dort eine Lücke, werden es zwei Farben
   for (const [kind, list] of [...families]) {
     if (list.length < 2 || kind.startsWith('#') || STUFF.includes(kind)) continue;
