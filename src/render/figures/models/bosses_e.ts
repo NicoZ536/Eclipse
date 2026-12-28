@@ -11,6 +11,7 @@ import { CRIER_MOVES, OSRIC_MOVES } from './bosses_e_moves';
 import { PI, lerp } from './enemies_a_util';
 import { CORE, UND, bell, folkRig, rags } from './enemies_u';
 import { CAPSULES, cap, headed } from './soldiers_kit';
+import { coatCaps } from './bosses_d_kit';
 
 const raw = { raw: true, noise: 0.24 };
 const ROBE = cloth('#6a3844', '#4a2832', raw), ROBED = cloth('#4b2c34', '#341f28', raw), PELT = cloth('#cdbfa2', '#a8987a', { raw: true, noise: 0.35, stipple: true }), SPOT = cloth('#4a3c34', undefined, raw), GOLD = UND.brass, PAPER = bone('#efe2bf', '#d2be90', { raw: true, noise: 0.1, glow: 0.15 }), SEAL = cloth('#a33a32', '#7a2a28', raw);
@@ -79,7 +80,7 @@ export function wenzel(detail: number): FigureModel {
   // Ausruferstab: oben das Joch mit der großen Glocke
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.72, 0], [0, 0.2, 0], [0, 0.98, 0]], 0.026, UND.wood, { ...o, seg: 7, steps: 4 }); s.ball([0, -0.74, 0], 0.036, GOLD, { ...o, seg: 7, rows: 5 }); for (const y of [0.34, 0.9]) s.loft([[y - 0.03, 0.03], [y - 0.02, 0.04], [y + 0.02, 0.04], [y + 0.03, 0.03]].map(([q, r]) => ({ p: [0, q!, 0] as V3, r: r! })), GOLD, { ...o, seg: 8, crease: 30 }); s.tube([[0, 0.94, 0], [0.02, 1.12, 0], [0, 1.24, 0], [0, 1.2, 0.16], [0, 1.1, 0.22]], 0.02, UND.iron, { ...o, seg: 6, steps: 10 }); });
   s.weapon('R', () => bell(s, [0, 1.08, 0.22], 1.5, 'x_glocke'));
-  return { key: 'town_crier', geometry: s.finish(), rig, style: 'staff', height: 1.95, bound: 3, dissolve: '#e0cf9c', wind: 0.6, capsules: CAPSULES, decay: [1.6, 1.4], tip: [0, -0.22, 1.0], opts: { grip2: -0.4, reach: 1.1, wide: 0.05 }, moves: CRIER_MOVES,
+  return { key: 'town_crier', geometry: s.finish(), rig, style: 'staff', height: 1.95, bound: 3, dissolve: '#e0cf9c', wind: 0.6, capsules: coatCaps(rig, 0.19), decay: [1.6, 1.4], tip: [0, -0.22, 1.0], opts: { grip2: -0.4, reach: 1.1, wide: 0.05 }, moves: CRIER_MOVES,
     stance: { hip: [0, -0.04, 0], hipR: [-0.02, -0.12, 0], spine: [-0.02, 0.04, 0], chest: [-0.04, 0.06, 0], head: [-0.06, 0.08, 0], R: [-0.34, -0.34, 0.36], dR: [-0.05, 0.98, 0.15], two: 0, L: [0.2, -0.26, 0.42], dL: [-0.55, 0.1, 0.8] }, gait: { sway: 1.1, bob: 1, lift: 1, swing: 0.1, swingR: 0.1 },
     extra: (c: ExtraCtx) => { phases(c); void swing; void Y0; } };
 }
