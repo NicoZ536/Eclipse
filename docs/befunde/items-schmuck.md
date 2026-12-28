@@ -76,7 +76,7 @@ Alle Zeichen lagen am Ende klein nebeneinander (42 Punkte, doppelte Auflösung w
 | Knoten-, Gesandten-, Tänzer-, Reifring | Aufsatz verschwimmt |
 | Bootsmannspfeife | Vorlagen zeigen eine Trillerpfeife |
 
-**Noch zu streichen:** `ring_judge`, `ring_fleet` und `ring_digger` aus der Zeile `j_` in `src/render/imported/table.ts`, danach ihre Dateien in `src/render/imported/data/` und `tools/modelle/angaben/` löschen. In den Satzdateien stehen sie schon als ausgelassen.
+**Noch zu streichen:** `ring_judge`, `ring_fleet`, `ring_digger` und `ring_trader` aus der Zeile `j_` in `src/render/imported/table.ts`, danach ihre Dateien in `src/render/imported/data/` und `tools/modelle/angaben/` löschen. In den Satzdateien stehen sie schon als ausgelassen.
 
 Zum Schluss nachgezogen: Aal-, Glieder-, Perl-, Umbra-, Korona-, Fürsten-, Prismenring, Ring der Nachtwache, Hammertakt, Rabenkralle (Winkel, schmalerer Reif, hellere Töne).
 
