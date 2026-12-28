@@ -12,7 +12,7 @@ import { lean as W } from './enemies_c_bits';
 import { ease } from './morning_kit';
 
 const PI2 = Math.PI * 2, strike = (heft: number, o: ClipOpt = {}): ClipOpt => ({ strike: true, heft, gaze: 0.6, blend: 0.18, follow: 0.18, swing: 0.11, ...o }), hold = (dur: number, o: ClipOpt = {}): ClipOpt => ({ phased: false, dur, blend: 0.24, ...o });
-export const STANCE: StanceOverride = { hip: [0, 0, 0], hipR: [0, -0.08, 0], spine: [0.02, 0.02, 0], chest: [-0.02, 0.03, 0], head: [-0.02, 0.04, 0.02], R: [-0.66, -0.4, 0.4], dR: [-0.16, 1, 0.04], L: [-0.3, -0.42, 0.46], dL: [-1, 0.1, 0.2], fR: [0, 0, -0.02], fL: [0, 0, 0.06] };
+export const STANCE: StanceOverride = { hip: [0, 0, 0], hipR: [0, -0.08, 0], spine: [0.02, 0.02, 0], chest: [-0.02, 0.03, 0], head: [-0.02, 0.04, 0.02], R: [-0.66, -0.4, 0.4], dR: [-0.16, 1, 0.04], L: [-0.3, -0.58, 0.42], dL: [-1, 0.1, 0.2], fR: [0, 0, -0.02], fL: [0, 0, 0.06] };
 /** Leuchter waagerecht durch den Raum, beide Hände am Schaft */
 const SWEEP: Key[] = [
   { u: 0.45, R: [-0.5, -0.2, 0.36], dR: [-0.7, 0.6, 0.2], two: 1, hip: [0, -0.04, -0.04], hipR: [0, -0.3, 0], spine: [0.02, -0.2, 0], chest: [0, -0.28, 0], head: [-0.05, 0.5, 0] },

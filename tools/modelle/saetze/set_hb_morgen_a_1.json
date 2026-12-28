@@ -1,0 +1,12 @@
+{
+  "source": "set_hb_morgen_a_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {"id": "haystack/0", "triangles": [900, 360, 200], "base": "wood"},
+    {"id": "haystack/1", "triangles": [1200, 780, 300], "base": "wood"},
+    {"id": "haystack/2", "triangles": [900, 420, 200], "base": "wood"},
+    {"id": "beehive/0", "base": "wood"},
+    {"id": "beehive/1", "base": "wood"}
+  ]
+}

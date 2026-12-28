@@ -1,0 +1,17 @@
+{
+  "kind": "prop",
+  "id": "torch/2",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1300,600,300],
+  "height": 1.92,
+  "stretch": [1.5,1,1.5],
+  "live": ["flame","spark","shine"],
+  "areas": [
+    {"color":"#322f40","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#524d56","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6a656a","within":0.09,"stuff":"stone","tones":2}
+  ]
+}

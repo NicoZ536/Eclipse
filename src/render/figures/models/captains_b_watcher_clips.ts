@@ -5,7 +5,7 @@ import { heavyClips } from './bosses_b_clips';
 import { HIT, bell, jar, pant, ramp, seen, tremble } from './captains_b_kit';
 
 /** kniend im Anschlag; der Schaft liegt an der rechten Schulter */
-const AIMED: Omit<Key, 'u'> = { two: 1, hip: [0, -0.46, 0], hipR: [0.06, -0.34, 0], spine: [0.1, 0.06, 0], chest: [0.06, 0.02, 0], head: [-0.06, 0.24, -0.2], R: [0.12, -0.22, 0.56], dR: [0.27, -0.01, 0.96], fR: [-0.06, 0.03, -0.52, 1.35], fL: [0.1, 0, 0.34] };
+const AIMED: Omit<Key, 'u'> = { two: 1, hip: [0, -0.46, 0], hipR: [0.06, -0.34, 0], spine: [0.1, 0.06, 0], chest: [0.06, 0.02, 0], head: [-0.06, 0.24, -0.2], R: [0.06, -0.22, 0.56], dR: [0.16, -0.01, 0.98], fR: [-0.06, 0.03, -0.52, 1.35], fL: [0.1, 0, 0.34] };
 const AIM: Key[] = [
   { u: 0.12, two: 1, hip: [0, -0.1, 0], R: [-0.1, -0.4, 0.54], dR: [0.2, 0.1, 0.97], fR: [-0.04, 0.02, -0.3, 0.4], fL: [0.06, 0, 0.26] }, { u: 0.3, ...AIMED, hip: [0, -0.5, 0.02] }, { u: 0.42, ...AIMED }, { u: 0.86, ...AIMED, head: [-0.02, 0.24, -0.24] },
   { u: 1.04, ...AIMED }, { u: 1.06, ...AIMED }, { u: 1.36, ...AIMED, hip: [0, -0.44, -0.1], spine: [-0.02, 0, 0], chest: [-0.1, -0.06, 0], head: [0.1, 0.3, 0], R: [0.06, -0.14, 0.4], dR: [0.35, 0.2, 0.92] }, { u: 1.8, ...AIMED, head: [-0.2, 0.3, 0] }, { u: 2.3, ...AIMED, head: [-0.24, 0.3, 0] }, { u: 2.75, two: 1, hip: [0, -0.16, 0], R: [-0.12, -0.5, 0.5], dR: [0.3, 0.2, 0.92] },

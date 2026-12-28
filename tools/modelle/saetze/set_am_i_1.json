@@ -1,0 +1,14 @@
+{
+  "source": "set_am_i_1",
+  "facing": "+x",
+  "loose": true,
+  "near": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_amulet_appleblossom", "specks": 4, "tones": {"edge": "#d2b76e #f5e59e", "cloth": "#79864c", "trim": "#f0a82d #f6c454 #957434 #af8f48", "wood": "#642f0d #775a27", "steel": "#777572 #6d5f56"}},
+    {"id": "j_amulet_pocketwatch", "specks": 3, "triangles": [900, 420, 180], "drop": [[[-1, -0.5, -1], [1, -0.115, 1]]], "tones": {"edge": "#f7e3a1 #f4d37c #d4b87e #ecc05f", "trim": "#b87a25 #9f601c #c38d2e #96825a #6c4d2c", "dark": "#100c04 #453039 #533e40 #352d17"}},
+    {"id": "u_lullaby", "specks": 3, "triangles": [1000, 420, 180], "tones": {"dark": "#353c4e #1c2131 #262d41 #070a11 #362d32", "#e0b45c": "#f3ca67 #c6750d #e7a52d #815a31 #a87938 #dc8e1a #5c4532 #948469 #d3bd90", "steel": "#acb2bb #777d88"}},
+    {"id": "-"},
+    {"id": "j_amulet_lastcandle", "tones": {"bone": "#f3dc8c #e7c36f", "glow": "#f59b0b #e95a02 #f37707 #a33705", "trim": "#a56d22 #7d410e #975818 #c2903f", "dark": "#3d1e28"}}
+  ]
+}

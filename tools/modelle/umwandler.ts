@@ -4,7 +4,7 @@ import type { Rig } from '../../src/render/figures/core/rig';
 import { occlusionSteps } from '../../src/render/figures/core/occlusion';
 import { finishSteps } from '../../src/render/figures/core/tables';
 import type { Fit } from '../../src/render/imported/fit';
-import { decodeModel, type Look } from '../../src/render/imported/format';
+import { decodeModel, type Look, type Panel } from '../../src/render/imported/format';
 import { checkSettings, type Mouth, type Axis, type Settings, type Vec3 } from './angaben';
 import { mixed, noseAt, onMouth, paint, subtle, toLab, type Painted } from './farben';
 import { readGlb, SLOTS, type Soup } from './glb';
@@ -18,7 +18,7 @@ import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
 import { strays, withoutSplinters } from './splitter';
 import { sleeve } from './huelse';
-import { largestFaces, levelFaces, pieceFaces, windowFaces } from './stueck';
+import { cropFaces, largestFaces, levelFaces, pieceFaces, windowFaces } from './stueck';
 import { bindParts, separate } from './teile';
 import { stagesOf, type Stage } from './vereinfachen';
 import { templateOf, type Template } from './vorbild';
@@ -125,6 +125,8 @@ const HEAD_DETAIL = 5;
 export async function convert(glb: Uint8Array, settings: Settings): Promise<{ file: Uint8Array; report: Report }> {
   const started = performance.now(), s = checkSettings(settings), template = await templateOf(s);
   let soup: Soup = await readGlb(glb); const source = soup.material.length;
+  if (s.crop) soup = pickFaces(soup, Uint32Array.from(cropFaces(soup.position, s.crop)));
+  if (s.row) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.row, s.facing, s.up)));
   if (s.piece) soup = pickFaces(soup, Uint32Array.from(pieceFaces(soup.position, s.piece, s.facing, s.up)));
   if (s.level) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.level, s.facing, s.up)));
   if (s.window) soup = pickFaces(soup, Uint32Array.from(windowFaces(soup.position, s.window, s.facing, s.up)));
@@ -132,12 +134,15 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   if (s.drop) soup = trimmed(soup, s.drop);
   if (s.least) soup = pickFaces(soup, Uint32Array.from(largestFaces(soup.position, s.least)));
   if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash);
+  if (s.twin !== undefined) soup = twinned(soup, s.twin);
   if (s.stretch) stretch(soup.position, s.stretch);
   else if (s.kind === 'prop') { // Die Stoßkörper der Karte bleiben: Die Grundfläche richtet sich, soweit es die Form verträgt, nach dem bisherigen Modell
     const had = boxOf(template.geometry.getAttribute('position').array), has = boxOf(soup.position), by = (k: number) => Math.min(WIDER, Math.max(1 / WIDER, (had.max[k]! - had.min[k]!) / (has.max[k]! - has.min[k]!)));
     stretch(soup.position, [by(0), 1, by(2)]);
   }
   if (s.sleeve) soup = pickFaces(soup, sleeve(soup.position, s.sleeve));
+  for (const g of s.grow ?? []) enlarge(soup.position, g);
+  if (s.panel) soup = tabled(soup, s.panel);
   if (s.slim) slim(soup.position, s.slim);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);
@@ -164,11 +169,11 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   }
   if (figure && bound && figure.rig.kind !== 'quad' && !partOf) unstick(mesh, painted, bound, figure.rig);
   if (s.shape) { if (!figure || !bound) throw new Error('`shape` gibt es nur für Figuren'); reshape(mesh.P, bound, figure.rig, fit, s.shape); }
+  const glows = (l: number) => (painted.looks[l]!.glow ?? 0) > 0, dense: Stage = { T: mesh.T, label: painted.label }, size = Math.max(...boxOf(mesh.P).max.map((v, k) => v - boxOf(mesh.P).min[k]!));
   // Kopf und Gesicht vertragen weniger Vereinfachung als der übrige Körper
   const head = figure && bound ? new Set(figure.rig.names.flatMap((n, i) => (n === 'head' || n === 'k_head' ? [i] : []))) : null, weights = bound, fine = (v: number) => (head && weights && head.has(weights.index[v * 4]!) ? HEAD_DETAIL : 0);
   const legs = figure && bound && figure.rig.kind !== 'quad' ? ['legL', 'shinL', 'legR', 'shinR'].flatMap((b) => (figure!.rig.has(b) ? [figure!.rig.id(b)] : [])) : [];
   const bend = { width: legs.length, of: (v: number) => legs.map((b) => [0, 1, 2, 3].reduce((sum, k) => sum + (weights!.index[v * 4 + k] === b ? weights!.weight[v * 4 + k]! : 0), 0)) };
-  const glows = (l: number) => (painted.looks[l]!.glow ?? 0) > 0, dense: Stage = { T: mesh.T, label: painted.label }, size = Math.max(...boxOf(mesh.P).max.map((v, k) => v - boxOf(mesh.P).min[k]!));
   let stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least, ...(s.kind === 'prop' ? { calm: [size * size * 0.001, size * size * 0.012] as [number, number] } : {}) }, glows, { fine, bend, kept: (l) => !!s.areas?.[painted.looks[l]!.area]?.keep });
   if (figure) stages = [withoutSplinters(mesh, dense, stages[0]), withoutSplinters(mesh, dense, stages[1]), withoutSplinters(mesh, dense, stages[2])];
   const solid = bound?.solid && !s.pose && !s.shape ? bound.solid : new Solid(mesh, Math.max(figure ? 0.018 : 0.006, size / 120));
@@ -197,6 +202,41 @@ function trimmed(s: Soup, boxes: readonly [Vec3, Vec3][]): Soup {
   const middle = (f: number, k: number) => (s.position[f * 9 + k]! + s.position[f * 9 + 3 + k]! + s.position[f * 9 + 6 + k]!) / 3;
   const inside = (f: number) => boxes.some(([low, high]) => [0, 1, 2].every((k) => middle(f, k) >= low[k]! && middle(f, k) <= high[k]!));
   return pickFaces(s, Uint32Array.from(s.material.keys()).filter((f) => !inside(f)));
+}
+/** Vergrößert die Punkte in einem Kasten um einen festen Punkt */
+function enlarge(P: Float64Array, { box: [low, high], scale, at }: NonNullable<Settings['grow']>[number]) {
+  const by = typeof scale === 'number' ? [scale, scale, scale] : scale;
+  for (let i = 0; i < P.length; i += 3) if ([0, 1, 2].every((k) => P[i + k]! >= low[k]! && P[i + k]! <= high[k]!)) for (let k = 0; k < 3; k++) P[i + k] = at[k]! + (P[i + k]! - at[k]!) * by[k]!;
+}
+/** So weit (m) endet der Stein hinter der Schautafel */
+const TABLE = 0.004;
+/** Platz für die Schautafel, die das Spiel vorn und hinten einsetzt: Was in ihrem Feld liegt, fällt weg oder weicht hinter sie */
+function tabled(s: Soup, { x, y, z, slope }: Panel): Soup {
+  const P = s.position, plane = (h: number) => z - slope * h, inside = (i: number) => P[i]! > x[0] && P[i]! < x[1] && P[i + 1]! > y[0] && P[i + 1]! < y[1] && Math.abs(P[i + 2]!) > plane(P[i + 1]!) * 0.4;
+  const kept = Uint32Array.from(s.material.keys()).filter((f) => ![0, 3, 6].every((c) => inside(f * 9 + c)));
+  for (let i = 0; i < P.length; i += 3) if (inside(i)) P[i + 2] = Math.sign(P[i + 2]!) * (plane(P[i + 1]!) - TABLE);
+  return pickFaces(s, kept);
+}
+/** Vorderseite (z über `depth`), an der Ebene glatt abgeschnitten, und ihr Spiegelbild dahinter; die Schnittebene kommt auf die Null */
+function twinned(s: Soup, depth: number): Soup {
+  type Corner = number[]; // Lage, Bildlage, Farbfaktor
+  const corner = (i: number): Corner => [...s.position.subarray(i * 3, i * 3 + 3), ...s.uv.subarray(i * 2, i * 2 + 2), ...s.tone.subarray(i * 3, i * 3 + 3)];
+  const before = (a: Corner, b: Corner) => a[0]! - b[0]! || a[1]! - b[1]! || a[2]! - b[2]!;
+  // Beide Nachbarn einer Kante rechnen von derselben Seite aus und treffen sich im selben Punkt
+  const cut = (a: Corner, b: Corner): Corner => { const [p, q] = before(a, b) < 0 ? [a, b] : [b, a], t = (depth - p[2]!) / (q[2]! - p[2]!), out = p.map((v, k) => v + (q[k]! - v) * t); out[2] = depth; return out; };
+  const position: number[] = [], uv: number[] = [], tone: number[] = [], material: number[] = [];
+  const put = (c: Corner, z: number) => { position.push(c[0]!, c[1]!, z); uv.push(c[3]!, c[4]!); tone.push(c[5]!, c[6]!, c[7]!); };
+  for (let f = 0; f < s.material.length; f++) {
+    const tri = [corner(f * 3), corner(f * 3 + 1), corner(f * 3 + 2)], shape: Corner[] = [];
+    tri.forEach((a, k) => { const b = tri[(k + 1) % 3]!, inA = a[2]! > depth, inB = b[2]! > depth; if (inA) shape.push(a); if (inA !== inB) shape.push(cut(a, b)); });
+    for (let k = 1; k + 1 < shape.length; k++) {
+      const [a, b, c] = [shape[0]!, shape[k]!, shape[k + 1]!];
+      for (const q of [a, b, c]) put(q, q[2]! - depth);
+      for (const q of [a, c, b]) put(q, depth - q[2]!); // andersherum, damit auch das Spiegelbild nach außen zeigt
+      material.push(s.material[f]!, s.material[f]!);
+    }
+  }
+  return { ...s, position: Float64Array.from(position), uv: Float32Array.from(uv), tone: Float32Array.from(tone), material: Uint16Array.from(material) };
 }
 /** Werte je Ecke der Dreiecke `keep` */
 function pickCorners<T extends Float64Array | Float32Array | Uint16Array>(list: T, keep: Uint32Array, size: number): T {
@@ -274,7 +314,7 @@ function finishMesh(mesh: Mesh, [near, mid, far]: [Stage, Stage, Stage], looks: 
   const lightest = new Map<number, number>(); point.forEach((v, i) => lightest.set(v, Math.max(lightest.get(v) ?? 0, tone[i]!))); point.forEach((v, i) => { tone[i] = lightest.get(v)!; });
   const ids = w ? [...new Set(point.flatMap((v) => [0, 1, 2, 3].filter((k) => w.weight[v * 4 + k]! > 0).map((k) => w.index[v * 4 + k]!)))].sort((a, b) => a - b) : [], slot = new Map(ids.map((id, i) => [id, i]));
   return {
-    head: { kind: s.kind, looks: styles, crease: Math.round(crease * 1e4) / 1e4, charts: hatching.charts, ...(figure ? { bones: ids.map((id) => figure.rig.names[id]!), rest: ids.flatMap((id) => [0, 1, 2].map((k) => figure.rig.pos[id * 3 + k]!)) } : {}), ...(fit ? { fit } : {}), ...(s.flames ? { flames: s.flames } : {}) },
+    head: { kind: s.kind, looks: styles, crease: Math.round(crease * 1e4) / 1e4, charts: hatching.charts, ...(figure ? { bones: ids.map((id) => figure.rig.names[id]!), rest: ids.flatMap((id) => [0, 1, 2].map((k) => figure.rig.pos[id * 3 + k]!)) } : {}), ...(fit ? { fit } : {}), ...(s.flames ? { flames: s.flames } : {}), ...(s.keep ? { keep: s.keep } : {}), ...(s.live ? { live: s.live } : {}), ...(s.motions ? { motions: s.motions } : {}), ...(s.panel ? { panel: s.panel } : {}) },
     place: point, position: P, look: Uint16Array.from(look), shade: tone, thick: radius, near: nearList, mid: midList, far: farList,
     ...(w ? { skinIndex: Uint8Array.from(point.flatMap((v) => [0, 1, 2, 3].map((k) => slot.get(w.index[v * 4 + k]!) ?? 0))), skinWeight: Float32Array.from(point.flatMap((v) => [0, 1, 2, 3].map((k) => w.weight[v * 4 + k]!))) } : {}),
   };

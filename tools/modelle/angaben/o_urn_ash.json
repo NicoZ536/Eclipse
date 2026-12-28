@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "o_urn_ash",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.58,
+  "stretch": [1.9,1,1],
+  "areas": [
+    {"color":"#232029","within":0.09,"tone":"dark","tones":1},
+    {"color":"#352323","within":0.09,"tone":"dark","tones":1},
+    {"color":"#462c25","within":0.09,"tone":"dark","tones":1},
+    {"color":"#592818","within":0.09,"tone":"dark","tones":1},
+    {"color":"#a25433","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bc6c3e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#75402a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#f76406","within":0.09,"tone":"glow","tones":1},
+    {"color":"#cf520e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#8f3b14","within":0.09,"tone":"glow","tones":1}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "u_last_coal",
+  "facing": "+x",
+  "piece": [1,5],
+  "rotate": [0,22,0],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#764230","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b96346","within":0.09,"tone":"trim","tones":1},
+    {"color":"#994c32","within":0.09,"tone":"trim","tones":1},
+    {"color":"#fb4303","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c72e0a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#841504","within":0.09,"tone":"glow","tones":1},
+    {"color":"#151415","within":0.09,"tone":"dark","tones":1},
+    {"color":"#361714","within":0.09,"tone":"dark","tones":1},
+    {"color":"#56160e","within":0.09,"tone":"dark","tones":1}
+  ]
+}

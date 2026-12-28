@@ -1,0 +1,27 @@
+{
+  "kind": "prop",
+  "id": "torch/1",
+  "facing": "+x",
+  "piece": [4,5],
+  "rotate": [0,0,-3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1300,650,300],
+  "height": 1.7,
+  "stretch": [1.8,1,1.8],
+  "live": ["flame","spark"],
+  "offset": [0.03,0,0],
+  "areas": [
+    {"color":"#dfb15d","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#c1934d","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#f89a12","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#9d6d38","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#c4964e","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#f29817","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#a2733a","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#89582e","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#594c4e","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#4b2f2f","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#68412b","within":0.09,"stuff":"wood","tones":2}
+  ]
+}

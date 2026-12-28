@@ -40,4 +40,10 @@ describe('Umrisse der Gegenstände', () => {
       expect(drawn, id).toHaveLength(1 + floats.length); expect(floats.every(has), id).toBe(true); if (work) expect(work().some((p) => has(p) && !floats.some((f) => f.light === p.light)), id).toBe(false);
     }
   });
+  it('mehrere Durchbrüche bleiben offen, etwa zwischen den Speichen eines Rads', async () => {
+    const m = await fresh(), { patches, wareArt } = await import('../src/ui/icons/ware'), { findBase } = await import('../src/data/items'), square = (x: number) => [x, 100, 100, 0, 0, 100, -100, 0];
+    const shape = (more?: number[][]) => { m.gearShapes.jewels.now = { [RING]: [{ m: 'trim' as const, z: 0, pts: [0, 0, 900, 0, 0, 300, -900, 0], hole: square(100), ...(more ? { more } : {}) }] }; return m.outlined(m.ring)![0]!; };
+    expect(shape().more).toBeUndefined(); expect(shape([square(400), square(700)]).more!.map((h) => h[0]![0])).toEqual([0.4, 0.7]);
+    const drawn = patches(findBase(m.ring)!); expect(drawn).toHaveLength(1); expect(drawn[0]!.more).toHaveLength(2); const first = /<path d="([^"]*)" fill="#/.exec(wareArt(m.ring)!)![1]!; expect(first.match(/M/g), 'Umriss und drei Löcher').toHaveLength(4);
+  });
 });
