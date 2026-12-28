@@ -147,8 +147,8 @@ add('i_portal_ring', 1, (k) => { const st = k.stone({ topAmt: 0 }), n = 11, R = 
 
 // ---- Was der Bauplan zu den Modellen aus dem Generator beisteuert
 blends.i_shrine = { extra(k) {
-  moonRunes(k, 0.4, 0.84, 0.26); // die Hörner laufen in Spitzen aus
-  const st = k.stone(); for (const s of [-1, 1]) k.add(horn([s * 0.46, 2.24, 0], [s * 0.3, 2.42, 0], [s * 0.1, 2.5, 0], 0.13, 6), st);
+  moonRunes(k, 0.365, 0.84, 0.26); // die Hörner laufen in Spitzen aus
+  const st = k.stone(); for (const s of [-1, 1]) k.add(horn([s * 0.46, 2.03, 0], [s * 0.3, 2.2, 0], [s * 0.1, 2.27, 0], 0.13, 6), st);
 } };
 blends.i_cursed = { extra(k) { moonRunes(k, 0.21, 1.0, 0.28, CURSE, [-1.35, -0.68, 0, 0.68, 1.35]); } };
 blends.i_lore_base = { extra(k) { loreRays(k, 0.71); } };
