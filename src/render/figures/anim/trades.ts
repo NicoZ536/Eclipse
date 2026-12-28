@@ -16,19 +16,37 @@ export interface Trade { k: Move; /** so lange am Stück und Pause dazwischen (s
  * Brannoc am Amboss, den die Zuflucht vor ihn stellt (sim/world/gen/hub_sites.ts, ANVIL): Die Linke hält das glühende Stück am dunklen Ende, der Hammer trifft es flach. tests/world.hub.anvil.test.ts misst beides nach.
  * Bewegungen werden in 48 Bilder gebacken: Die Aufschläge liegen genau auf solchen (0,89 / 1,46 / 2,03 s), sonst träfe jeder Schlag eine andere Stelle.
  */
-const SMITH = 3.9, F = SMITH / 48, ANVIL: Partial<Key> = { hip: [0.05, -0.14, 0.03], hipR: [0.06, 0.14, 0], fR: [-0.07, 0, -0.1, 0, -0.1], fL: [0.08, 0, 0.18] };
-/** Aufschlag n im Bild `at`: Der Leib schwingt sich ein, darum hat jeder Schlag seine eigene Hand. `up`: Ausgleich in den Ruhegesten, dort liegt der Leib etwas tiefer */
-const hit = (at: number, n: 0 | 1 | 2, up = 0): Key => ({ u: at * F, R: [[-0.164, 0.021, 0.693] as V3, [-0.179, -0.05, 0.646] as V3, [-0.187, -0.09, 0.631] as V3].map((r): V3 => [r[0], r[1] + up, r[2]])[n], dR: ([[0.41, 0.33, 0.81], [0.4, 0.33, 0.82], [0.39, 0.35, 0.81]] as V3[])[n], L: ([[-0.22, -0.35, 0.75], [-0.27, -0.4, 0.71], [-0.29, -0.41, 0.7]] as V3[])[n], hip: [0.05, -0.15, 0.08], spine: [0.2, 0.08, 0], chest: [0.18, 0.16, 0], head: [0.1, 0.05, 0] });
-/** ausholen, treffen, abprallen */
-const blow = (at: number, n: 0 | 1 | 2, up = 0): Key[] => [{ u: (at - 2) * F, R: [-0.4, 0.5, 0.22], dR: [-0.1, 0.6, -0.8], L: [0.12, -0.72, 0.45], hip: [0.02, -0.04, -0.04], spine: [0, -0.08, 0], chest: [-0.14, -0.2, 0], head: [0.3, 0.16, 0] }, hit(at, n, up), { u: (at + 2) * F, R: [-0.16, 0.06, 0.66], dR: [0.3, 0.56, 0.78], L: [-0.12, -0.47, 0.71], hip: [0.04, -0.15, 0.04], spine: [0.16, 0.04, 0], chest: [0.1, 0, 0] }];
-/** drei Schläge, dann beugt er sich über das Stück, wendet es in der Faust und prüft es */
-const smithing = (up = 0): Key[] => [...blow(11, 0, up), ...blow(18, 1, up), ...blow(25, 2, up),
-  { u: 31 * F, L: [-0.17, -0.32, 0.7], dL: [-0.1, 0.8, 0.6], R: [-0.4, -0.5, 0.4], dR: [-0.1, 0.8, 0.5], hip: [0.06, -0.2, 0.06], spine: [0.26, 0, 0], chest: [0.16, 0.05, 0], head: [0.16, 0, 0.18] }, { u: 38 * F, L: [-0.19, -0.26, 0.74], dL: [-0.6, 0.6, 0.5], hip: [0.03, -0.18, 0.06], spine: [0.24, 0, 0], chest: [0.18, 0.1, 0], head: [0.14, 0.02, -0.14] }, { u: 43 * F, L: [-0.12, -0.41, 0.74], dL: [-0.4, 0.7, 0.6], spine: [0.16, 0, 0], chest: [0.1, 0, 0], hip: [0.05, -0.14, 0.03], head: [0.24, 0.08, 0] }];
-/** Dieselbe Arbeit als kurze Ruhegesten (anim/people.ts): ein Durchgang, und zwei leichte Klopfer aus dem Handgelenk */
-export const SMITH_CALM: Move[] = [around(ANVIL, { u: 4 * F, L: [0, -0.5, 0.7], dL: [-0.4, 0.7, 0.6], R: [-0.4, 0.1, 0.45], dR: [-0.1, 0.96, 0.1] }, ...smithing(0.055)), around(ANVIL, { u: 5 * F, R: [-0.2, 0.14, 0.62], dR: [0.2, 0.7, 0.66], L: [-0.08, -0.45, 0.72], dL: [-0.4, 0.7, 0.6], head: [0.24, 0, 0] }, hit(9, 0, -0.07), { u: 12 * F, R: [-0.18, 0.08, 0.64], dR: [0.28, 0.6, 0.75] }, hit(15, 1), { u: 18 * F, R: [-0.2, 0.1, 0.62], dR: [0.2, 0.7, 0.66] }, { u: 26 * F, L: [-0.17, -0.32, 0.7], R: [-0.36, -0.3, 0.46], dR: [-0.1, 0.9, 0.4], head: [0.16, 0, 0.16] }, { u: 32 * F, head: [0.12, 0.05, -0.1] })].map((m) => ({ k: [...m.map((q) => ({ ...q, u: q.u / SMITH })), { u: 1 }], o: { phased: false, dur: SMITH } }));
+const SMITH = 3.9, F = SMITH / 48, ANVIL: Partial<Key> = { hip: [0.05, -0.17, 0.26], hipR: [0.1, 0.06, 0], fR: [-0.07, 0, 0.04, 0, -0.1], fL: [0.08, 0, 0.36] };
+/** Eingemessene Haltung am Körper der Modelldatei, je Schlüssel: Hammerhand mit Stielrichtung (nur Aufschläge) und die Linke, die das Werkstück hält */
+interface Fitted { hit: [V3, V3][]; left: V3[] }
+/** Rumpf im Aufschlag */ const STRUCK: Partial<Key> = { hip: [0.08, -0.14, 0.32], spine: [0.24, 0.08, 0], chest: [0.2, 0.14, 0], head: [0.1, 0.05, 0] };
+/** drei Schläge (ausholen, treffen, abprallen), dann beugt er sich über das Stück, wendet es in der Faust und prüft es */
+const smithing = (f: Fitted): Key[] => {
+  const blow = (at: number, n: number): Key[] => [{ u: (at - 2) * F, R: [-0.4, 0.5, 0.22], dR: [-0.1, 0.6, -0.8], hip: [0.05, -0.13, 0.27], spine: [0.16, -0.08, 0], chest: [0.08, -0.16, 0], head: [0.16, 0.16, 0] }, { u: at * F, R: f.hit[n]![0], dR: f.hit[n]![1], ...STRUCK }, { u: (at + 2) * F, R: [-0.16, 0.06, 0.66], dR: [0.3, 0.56, 0.78], hip: [0.06, -0.17, 0.3], spine: [0.2, 0.04, 0], chest: [0.14, 0.04, 0] }];
+  return [...blow(11, 0), ...blow(18, 1), ...blow(25, 2),
+    { u: 31 * F, dL: [-0.1, 0.8, 0.6], R: [-0.56, -0.42, 0.36], dR: [-0.72, 0.4, 0.58], hip: [0.07, -0.21, 0.3], spine: [0.26, 0, 0], chest: [0.16, 0.05, 0], head: [0.16, 0, 0.18] }, { u: 38 * F, dL: [-0.6, 0.6, 0.5], hip: [0.05, -0.2, 0.3], spine: [0.24, 0, 0], chest: [0.18, 0.1, 0], head: [0.14, 0.02, -0.14] }, { u: 43 * F, dL: [-0.4, 0.7, 0.6], spine: [0.2, 0, 0], chest: [0.14, 0, 0], hip: [0.05, -0.17, 0.27], head: [0.24, 0.08, 0] }];
+};
+const held = (keys: Key[], f: Fitted): Key[] => keys.map((k, i) => ({ ...k, L: f.left[i] ?? k.L! }));
+/** Schmieden, dieselbe Arbeit als kurze Ruhegeste (ein Durchgang) und zwei leichte Klopfer aus dem Handgelenk (anim/people.ts) */
+function forge(work: Fitted, calm: Fitted, tap: Fitted): { trade: Move; calm: Move[] } {
+  const once = (k: Key[]): Move => ({ k: [...k.map((q) => ({ ...q, u: q.u / SMITH })), { u: 1 }], o: { phased: false, dur: SMITH } }), touch = (at: number, n: number): Key => ({ u: at * F, R: tap.hit[n]![0], dR: tap.hit[n]![1], ...STRUCK });
+  return {
+    trade: loop(SMITH, ...around(ANVIL, ...held([{ u: 0, dL: [-0.4, 0.7, 0.6], R: [-0.4, -0.1, 0.5], dR: [-0.1, 0.96, 0.1], spine: [0.2, 0, 0], chest: [0.14, 0, 0], head: [0.24, 0.08, 0] }, ...smithing(work)], work))),
+    calm: [
+      once(around(ANVIL, ...held([{ u: 5 * F, dL: [-0.4, 0.7, 0.6], R: [-0.4, 0.1, 0.45], dR: [-0.1, 0.96, 0.1], spine: [0.2, 0, 0], chest: [0.14, 0, 0] }, ...smithing(calm)], calm))),
+      once(around(ANVIL, ...held([{ u: 5 * F, R: [-0.2, 0.14, 0.62], dR: [0.2, 0.7, 0.66], dL: [-0.4, 0.7, 0.6], spine: [0.2, 0, 0], chest: [0.14, 0, 0], head: [0.24, 0, 0] }, touch(9, 0), { u: 12 * F, hip: [0.07, -0.16, 0.3], R: [-0.18, 0.08, 0.64], dR: [0.28, 0.6, 0.75] }, touch(15, 1), { u: 18 * F, spine: [0.24, 0.04, 0], chest: [0.18, 0.06, 0], R: [-0.2, 0.1, 0.62], dR: [0.2, 0.7, 0.66] }, { u: 26 * F, spine: [0.24, 0, 0], chest: [0.16, 0, 0], R: [-0.54, -0.4, 0.4], dR: [-0.7, 0.4, 0.6], head: [0.16, 0, 0.16] }, { u: 32 * F, spine: [0.2, 0, 0], chest: [0.14, 0, 0], head: [0.12, 0.05, -0.1] }], tap))),
+    ],
+  };
+}
+/** Mit der Modelldatei eingemessen: Nach Änderungen an Körper oder Haltung laufen Hammer und Linke sonst neben das Stück */
+const WORK: Fitted = { hit: [[[-0.139, -0.401, 0.699], [0.423, 0.623, 0.658]], [[-0.139, -0.473, 0.641], [0.356, 0.634, 0.686]], [[-0.132, -0.507, 0.635], [0.332, 0.648, 0.685]]], left: [[0.211, -0.671, 1.05], [0.473, -1, 1.05], [-0.054, -0.623, 1.05], [0.071, -0.626, 0.923], [0.35, -0.908, 0.908], [-0.113, -0.589, 0.926], [0.018, -0.597, 0.817], [0.254, -0.753, 0.765], [-0.142, -0.594, 0.93], [0.001, -0.593, 0.831], [0.037, -0.501, 0.769], [0.039, -0.453, 0.814], [0.094, -0.501, 0.855]] };
+const CALM: Fitted = { hit: [[[-0.143, -0.361, 0.73], [0.448, 0.623, 0.641]], [[-0.137, -0.371, 0.718], [0.448, 0.614, 0.65]], [[-0.116, -0.415, 0.701], [0.45, 0.594, 0.667]]], left: [[0.214, -0.689, 1.05], [0.452, -1, 1.05], [-0.039, -0.594, 1.05], [0.128, -0.68, 1.05], [0.487, -1, 1.05], [-0.032, -0.613, 1.05], [0.112, -0.688, 1.013], [0.449, -1, 0.982], [-0.049, -0.666, 1.05], [0.086, -0.656, 0.901], [0.12, -0.55, 0.758], [0.106, -0.525, 0.823], [0.204, -0.727, 1.05]] };
+const TAP: Fitted = { hit: [[[-0.127, -0.403, 0.73], [0.435, 0.577, 0.692]], [[-0.123, -0.394, 0.726], [0.44, 0.581, 0.685]]], left: [[0.216, -0.692, 1.05], [-0.056, -0.597, 1.05], [-0.018, -0.535, 1.05], [-0.027, -0.595, 1.05], [0.11, -0.55, 1.05], [0.163, -0.551, 0.827], [0.185, -0.762, 1.05]] };
+const BENCH = forge(WORK, CALM, TAP);
+export const SMITH_CALM: Move[] = BENCH.calm;
 export const TRADES: Record<string, Trade> = {
   // schmiedet; Aufschläge wie in der ersten Ruhegeste, deren Klang dazugehört
-  npc_brannoc: { tell: 0, work: [19, 28], rest: [6, 10], k: loop(SMITH, ...around(ANVIL, { u: 0, L: [-0.03, -0.43, 0.74], dL: [-0.4, 0.7, 0.6], R: [-0.4, -0.1, 0.5], dR: [-0.1, 0.96, 0.1], spine: [0.16, 0, 0], chest: [0.1, 0, 0], head: [0.24, 0.08, 0] }, ...smithing())) },
+  npc_brannoc: { tell: 0, work: [19, 28], rest: [6, 10], k: BENCH.trade },
   // liest Zeile für Zeile, blättert um, schreibt eine Notiz, sieht den Gedanken nach
   npc_ysolde: { work: [18, 30], rest: [6, 10], k: loop(11, ...around({ hip: [0.03, -0.05, 0.02], fR: [-0.03, 0, -0.06], fL: [0.03, 0, 0.1] }, { u: 0, L: [-0.04, -0.3, 0.58], R: [-0.16, -0.4, 0.5], dR: [-0.3, 0.8, 0.3], spine: [0.2, 0, 0], chest: [0.16, 0, 0], head: [0.24, 0.26, 0.05] }, { u: 1, head: [0.26, 0, 0.05] }, { u: 1.25, head: [0.27, 0.24, 0.05] }, { u: 2.2, head: [0.3, -0.02, 0.05] }, { u: 2.45, head: [0.3, 0.22, 0.05] },
     { u: 3, R: [0.22, -0.3, 0.6], dR: [0.3, 0.7, 0.6], head: [0.28, 0.2, 0] }, { u: 3.35, R: [0.06, -0.06, 0.62], dR: [-0.2, 0.96, 0.2], head: [0.14, 0.1, 0] }, { u: 3.7, R: [-0.18, -0.34, 0.58], dR: [-0.7, 0.4, 0.5], head: [0.26, 0.24, 0] },
