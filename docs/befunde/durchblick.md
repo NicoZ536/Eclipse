@@ -61,7 +61,7 @@ Die größten Funde im Stand (cm²):
 | Seelenrufer mit Fluchbuch, Stufe 0 | fern | 399 | 59 |
 | Wächter mit Großschwert, Stufe 5 | fern | 371 | 15 |
 
-**Gegenstände:** Von 763 Einträgen haben 640 eine eigene Gestalt; alle wurden getragen gemessen. Auffällig waren Schädelurne (355, jetzt 58 cm²) und Honigkugel (221, jetzt unter 60), dazu kleinere Stellen an Mittagshelm, Spieluhr, Schlittenschild und Ankerhammer. Jetzt liegt im Spielbild keiner über 60 cm². Am Boden zeichnet `lootGear.ts` beide Seiten, dort ist nichts offen.
+**Gegenstände:** Von 763 Einträgen haben 640 eine eigene Gestalt; alle wurden getragen gemessen. Auffällig waren Schädelurne (355, jetzt 58 cm²) und Honigkugel (221, jetzt 52), dazu kleinere Stellen an Mittagshelm, Spieluhr, Schlittenschild und Ankerhammer. Honigkugel, Spieluhr, Schlittenschild und Ankerhammer trägt Fassung 76 wieder nach Bauplan, der ist geschlossen. Jetzt liegt im Spielbild keiner über 60 cm². Am Boden zeichnet `lootGear.ts` beide Seiten, dort ist nichts offen.
 
 **Kosten:** im Mittel 0,5 % mehr Dreiecke je Figur (nah 0,4, Spielbild 0,6, mittel 0,5, fern 0,4). Keine zusätzlichen Zeichenaufrufe, kein neuer Stoff, kein `discard`, kein beidseitiges Zeichnen. Einzelne liegen über 3 %, weil sie fast ganz aus Tuch oder Schalen bestehen: das kleine `war_banner` 16 %, `npc_ysolde`, `cap_banner`, `bell_bearer`, `creek_eel`, `cap_drummer`, `film_keeper_s` und `mist_witch` 6 bis 8 %, sieben weitere bis 4,4 %. Alle bestehenden Obergrenzen halten.
 

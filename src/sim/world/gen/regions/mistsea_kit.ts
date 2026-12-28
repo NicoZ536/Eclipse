@@ -10,7 +10,8 @@ import { launch, type Course } from '../sea/launch';
 import { sample, type Plan } from '../plan';
 import type { RoomCtx } from '../stage';
 import { trek, type HuntLook } from './hunts/kit';
-import type { RegionGen } from './types';
+import type { RegionGen, RoomModule } from './types';
+import { coreOf, ground, off, things } from './wasser_kit';
 
 export interface SeaLook extends HuntLook { isle: IsleId; /** Fahrwasser je Bootsstrecke, in der Reihenfolge des Grundrisses */ courses?: Course[] }
 
@@ -35,6 +36,8 @@ export const floor = (r: number, ground: number, rough = 1.2) => (x: RoomCtx) =>
 /** mehrere Bodenflächen nacheinander */
 export const lay = (...f: ((x: RoomCtx) => void)[]) => ({ shape: (x: RoomCtx) => { for (const q of f) q(x); } });
 export const rim = (x: RoomCtx, n: number, kinds: readonly (PropKind | null)[], scale = 1) => line(x, n, 0.8, kinds, scale);
+/** Raum in Kurzschrift (wasser_kit): Boden und Dinge in Bildmaßen, `mark` = Platz des Ziels. `S` ist Watt und steht bei Flut unter Wasser, `B` bleibt immer tief */
+export const spot = (name: string, soil: string, list: string, mark?: [number, number]): RoomModule => ({ name, ...coreOf(soil), shape: (x) => ground(x, soil), dress: (x) => things(x, list), ...(mark ? { mark: off(...mark) } : {}) });
 import { line } from './ashlands_kit';
 export { SOLID, G };
 export { arch, blob, bowl, court, fwd, hero, hole, lake, line, out, posts, room, row, scenes, set, square, type Shape } from './ashlands_kit';

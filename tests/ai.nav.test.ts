@@ -4,7 +4,7 @@ import { arenaWorld, hero } from './ai.bot';
 import { budget, cpuMs, run, world } from './helpers';
 import { heading, Nav, navOf } from '../src/sim/ai/nav';
 import { dist } from '../src/core/math';
-import { integrate } from '../src/sim/movement';
+import { integrate, resolveAt } from '../src/sim/movement';
 import type { Actor } from '../src/contracts/sim';
 import type { World } from '../src/sim/World';
 
@@ -66,10 +66,26 @@ describe('KI: Wegfindung', () => {
     expect(stuck).toEqual([]);
   });
   // Stellen, an denen das Zellnetz mehr verspricht, als der Körper kann: Dort pendelten Gegner, ohne je anzukommen
-  it.each([['citadel', 9002, 0.5, 178.4, 35.7, 182.5, 28.9], ['woods', 9005, 0.6, 110.1, 21.7, 110.5, 18.5], ['valtheris', 9007, 0.6, 83.1, 89.2, 87.7, 90.7], ['ashlands', 9009, 0.5, 120.3, 132.8, 114, 142], ['ashlands', 9010, 0.6, 18.5, 28.8, 17.4, 21.4]] as const)('pendelt nicht an engen Stellen: %s, Startwert %i', (region, seed, radius, x, z, tx, tz) => {
+  it.each([['citadel', 9002, 0.5, 178.4, 35.7, 182.5, 28.9], ['citadel', 9010, 0.5, 60.5, 94.3, 61, 100] /* Nische, deren Anschluss ans Netz drei Zellen weit weg liegt */, ['valtheris', 9007, 0.6, 83.1, 89.2, 87.7, 90.7], ['ashlands', 9009, 0.5, 120.3, 132.8, 114, 142], ['ashlands', 9010, 0.6, 18.5, 28.8, 17.4, 21.4]] as const)('pendelt nicht an engen Stellen: %s, Startwert %i', (region, seed, radius, x, z, tx, tz) => {
     const { w } = world({ region, seed, empty: true }), a = { id: 3, x, z, vx: 0, vz: 0, kx: 0, kz: 0, radius, mem: {} } as unknown as Actor; for (const g of w.state.gates) g.closed = false; let t = 0;
     for (; t < 60 * 20 && dist(a.x, a.z, tx, tz) > 1.4; t++) { w.state.tick++; const h = heading(w, a, tx, tz); if (typeof h === 'number') { a.vx = Math.sin(h) * 4; a.vz = Math.cos(h) * 4; } integrate(w.map, w.state.gates, a, 1 / 60); }
     expect(dist(a.x, a.z, tx, tz), `nach ${(t / 60).toFixed(1)} s`).toBeLessThan(1.5);
+  });
+  // Alle Lücken einer Karte, durch die der Körper laut genauer Probe im 10-cm-Raster passt. Sackgassen zählen nicht.
+  it.each([['woods', 9011], ['valtheris', 9009], ['sanctum', 9001], ['citadel', 9010], ['ashlands', 9004]] as const)('kommt durch jede Lücke, die breit genug ist: %s, Startwert %i', (region, seed) => {
+    const { w } = world({ region, seed, empty: true }), n = navOf(w), hung: string[] = []; let tried = 0; for (const g of w.state.gates) g.closed = false;
+    for (const radius of [0.5, 0.6]) {
+      const off = (x: number, z: number) => { const p = resolveAt(w.map, w.state.gates, x, z, radius); return dist(p.x, p.z, x, z); }, free = (x: number, z: number) => off(x, z) < 0.01;
+      const fits = (ax: number, az: number, bx: number, bz: number) => { const step = 0.1, N = 120, W = 2 * N + 1, seen = new Uint8Array(W * W), todo = [N * W + N]; seen[todo[0]!] = 1; for (const k of todo) { const i = k % W, x = ax + (i - N) * step, z = az + (((k / W) | 0) - N) * step; if (dist(x, z, bx, bz) < 1.3) return true; for (const j of [k + 1, k - 1, k + W, k - W]) { if (j < 0 || j >= W * W || seen[j] || Math.abs((j % W) - i) > 1) continue; seen[j] = 1; if (off(ax + ((j % W) - N) * step, az + (((j / W) | 0) - N) * step) < 0.02) todo.push(j); } } return false; };
+      for (let z = 2; z < w.map.h - 2; z++) for (let x = 2; x < w.map.w - 2; x++) {
+        if (!free(x, z)) continue; const ew = !free(x - 0.9, z) && !free(x + 0.9, z); if (!ew && (free(x, z - 0.9) || free(x, z + 0.9))) continue;
+        const ax = ew ? x : x - 3, az = ew ? z - 3 : z, bx = ew ? x : x + 3, bz = ew ? z + 3 : z; if (!free(ax, az) || !free(bx, bz) || n.pathLength(ax, az, bx, bz, radius) > 14) continue; tried++;
+        const a = { id: 3, x: ax, z: az, vx: 0, vz: 0, kx: 0, kz: 0, radius, mem: {} } as unknown as Actor; let t = 0;
+        for (; t < 60 * 20 && dist(a.x, a.z, bx, bz) > 1.8 /* Schlagweite */; t++) { w.state.tick++; const h = heading(w, a, bx, bz); if (typeof h === 'number') { a.vx = Math.sin(h) * 4; a.vz = Math.cos(h) * 4; } integrate(w.map, w.state.gates, a, 1 / 60); }
+        if (t === 60 * 20 && fits(ax, az, bx, bz)) hung.push(`Radius ${radius}: ${ax},${az} → ${bx},${bz} hängt bei ${a.x.toFixed(1)},${a.z.toFixed(1)}`);
+      }
+    }
+    expect(tried).toBeGreaterThan(20); expect(hung).toEqual([]);
   });
   it('bleibt mit 40 Akteuren unter 3 ms je Tick', () => {
     const w = arenaWorld({ r: 20 }), p = hero(w, 'guardian', 1); for (let i = 0; i < 38; i++) w.spawnEnemy((['lost', 'shadow_hunter', 'mist_witch', 'ruin_archer', 'cursed_knight'] as const)[i % 5]!, 30 + (i % 8) * 2.4, 26 + Math.floor(i / 8) * 3).mem.alert = true; w.addCompanion(p.id, 'c_arcanist', 1);

@@ -3,8 +3,8 @@
   "facing": "+x",
   "pieces": [
     {"id": "w_totem_jackal", "tones": {"trim": "#b38b34 #9a7b32 #a49262 #7d7651", "glow": "#0d0d0d"}},
-    {"id": "w_totem_figurehead"},
-    {"id": "w_totem_strawman", "tones": {"glow": "#0b0602"}},
+    {"id": "-"},
+    {"id": "-"},
     {"id": "u_ancestor_drum", "tones": {"bone": "#edc887 #dea96d", "glow": "#e5a61d #d29120"}}
   ]
 }

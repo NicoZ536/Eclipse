@@ -6,7 +6,8 @@ import { questText } from '../src/data/chapters';
 import { InteractableHandlers } from '../src/sim/registry';
 import { World } from '../src/sim/World';
 import { setBowl } from '../src/sim/world/cold';
-import { FREE } from '../src/sim/world/gen/regions/frostcrown_free';
+import { KEEP } from '../src/sim/world/gen/regions/frostcrown_keep';
+import { SLOPE } from '../src/sim/world/gen/regions/frostcrown_slope';
 import { markRooms } from '../src/sim/world/quests';
 import { beatAt, targetOf, thingsOf } from '../src/sim/world/quests/beats';
 import { Moments } from '../src/sim/world/quests/moments';
@@ -22,7 +23,7 @@ const slay = (w: World) => { for (const e of w.state.actors) if (e.team === 'foe
 
 describe('Frostkrone: freie Aufträge', () => {
   it('jeder hat eigene Räume und einen Höhepunkt, und kein Raumname kommt zweimal vor', () => {
-    const names: string[] = []; for (const id of IDS) { expect(questText(id)!.sites).toEqual([`q_${id}`]); expect(FREE[id], id).toBeDefined(); expect(Moments.find(id), id).toBeDefined(); names.push(...start(id).w.map.rooms.map((r) => r.name)); }
+    const names: string[] = []; for (const id of IDS) { expect(questText(id)!.sites).toEqual([`q_${id}`]); expect({ ...SLOPE, ...KEEP }[id], id).toBeDefined(); expect(Moments.find(id), id).toBeDefined(); names.push(...start(id).w.map.rooms.map((r) => r.name)); }
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
   }, 60000);
 });

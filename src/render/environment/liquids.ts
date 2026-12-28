@@ -8,6 +8,7 @@ import type { GameSession } from '../../contracts/app';
 import { WARN } from '../../sim/world/sea/clock';
 import type { Field } from './field';
 import { finishSteps, type Steps } from '../figures/core/tables';
+import { reachOf } from './borders/quay';
 import { TileSheet, type Tile } from './tileSheet';
 import { ORDER, type EnvCtx, type EnvModule } from './types';
 
@@ -136,7 +137,8 @@ export const TIDE_Y = { low: -0.62, high: 0.1 };
 function tideSheet(c: EnvCtx, m: THREE.ShaderMaterial) {
   const { w, h } = c.map, bar = c.map.sea!.bar, shore = shoreOf(c, SOLID.water, bar)!, REACH = 6, pos: number[] = [], as: number[] = [], idx: number[] = [], seen = new Map<number, number>(), near = new Uint8Array(w * h);
   for (let i = 0; i < bar.length; i++) if (bar[i]) { const x = i % w, z = (i / w) | 0; for (let dz = -REACH; dz <= REACH; dz++) for (let dx = -REACH; dx <= REACH; dx++) if (dx * dx + dz * dz <= REACH * REACH) { const X = x + dx, Z = z + dz; if (X >= 0 && Z >= 0 && X < w && Z < h) near[Z * w + X] = 1; } }
-  const size = (x: number, z: number) => Math.max(...[[0, 0], [-1, 0], [0, -1], [-1, -1]].map(([a, b]) => shore.size[Math.max(0, z + b!) * w + Math.max(0, x + a!)]!)), v = (x: number, z: number) => { const k = z * (w + 1) + x; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = as.length / 2)); pos.push(x, 0, z); as.push(shore.at(x, z), Math.max(9, size(x, z))); } return i; };
+/** Zum Rand hin taucht die Platte sanft ins Meer, sonst zöge sich die Zellkante als Treppe durchs Wasser */ const far = reachOf(w, h, (i) => !!bar[i]), dip = (x: number, z: number) => { const at = (a: number, b: number) => far[Math.min(h - 1, Math.max(0, b)) * w + Math.min(w - 1, Math.max(0, a))]!, d = Math.max(at(x, z), at(x - 1, z), at(x, z - 1), at(x - 1, z - 1)), t = Math.min(1, Math.max(0, (d - 2.5) / 3)); return -0.36 * t * t * (3 - 2 * t); };
+  const size = (x: number, z: number) => Math.max(...[[0, 0], [-1, 0], [0, -1], [-1, -1]].map(([a, b]) => shore.size[Math.max(0, z + b!) * w + Math.max(0, x + a!)]!)), v = (x: number, z: number) => { const k = z * (w + 1) + x; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = as.length / 2)); pos.push(x, dip(x, z), z); as.push(shore.at(x, z), Math.max(9, size(x, z))); } return i; };
   for (let i = 0; i < near.length; i++) { const x = i % w, z = (i / w) | 0; if (!near[i] || shore.at(x + 0.5, z + 0.5) < -0.9) continue; const a = v(x, z), b = v(x + 1, z), d = v(x + 1, z + 1), e = v(x, z + 1); idx.push(a, e, b, b, e, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSd', new THREE.Float32BufferAttribute(as, 2)); g.setIndex(idx); const mesh = new THREE.Mesh(g, m); mesh.renderOrder = ORDER.liquid + 0.1; mesh.position.y = TIDE_Y.high; c.root.add(mesh); let k = 1;
   return {

@@ -12,7 +12,8 @@ import * as V from './valtheris_scenes';
 import { Court, QUARTER, REAR, VIOLET } from './valtheris_scenes';
 import * as W from './valtheris_scenes2';
 import { bends, built, grown, octDist, street, ways } from './valtheris_scenes2';
-import { LOOK_OF, carveRoom, carveWay, layLook, moduleOf } from './valtheris_draw';
+import { LOOK_OF, carveRoom, drawAt, carveWay, layLook, moduleOf } from './valtheris_draw';
+import { brush, pave } from './valtheris_plan';
 import { lookOf } from './valtheris_looks';
 
 const G = GROUND;
@@ -369,9 +370,10 @@ export const valtheris: RegionGen = {
     if (front) s.put((['barrel', 'urn', 'fence', 'crate'] as const)[(i * 3 + l.a.id) % 4]!, q, 0, face); else if (i % 3 === 0) s.put('torch', q, z, face); else s.put(i % 3 === 1 ? 'banner_torn' : 'barrel', q, z, face);
   },
   finish(c, p) {
+    const look = LOOK_OF.get(c); if (look?.worldProps) drawAt(c, c.rng, { x: 0, z: 0, id: -1 }, look.worldProps);
     seep(c, p);
     // Bewuchs zwischen den Platten; Siegel und Höfe mit `tile` bleiben klar
-    for (let i = 0; i < c.ground.length; i++) { if (c.solid[i] || c.owner[i] === p.boss.id + 1) continue; if (c.ground[i] === G.stone) { if (W.grain(c, i, 7, 21) > 0.76) c.ground[i] = G.moss; } else if (c.ground[i] === G.tile && !c.owner[i] && W.grain(c, i, 5, 23) > 0.8) c.ground[i] = G.stone; }
+    for (let i = 0; i < c.ground.length; i++) { if (c.solid[i] || c.owner[i] === p.boss.id + 1 || (look && c.owner[i])) continue; /* gezeichnete Räume haben ihr Bodenbild: In einer Bibliothek wächst kein Gras */ if (c.ground[i] === G.stone) { if (W.grain(c, i, 7, 21) > 0.76) c.ground[i] = G.moss; } else if (c.ground[i] === G.tile && !c.owner[i] && W.grain(c, i, 5, 23) > 0.8) c.ground[i] = G.stone; }
     c.speckle(G.path, G.dirt, 5, 0.76, 25); c.speckle(G.dirt, G.grass, 9, 0.74, 26);
     focus(c, p, G.stone, () => { const kind = LOOK_OF.get(c)?.accent ?? 'statue'; return { kind, size: COLLIDE[kind] ?? 0.8, scale: kind === 'statue' ? 1.5 : 1 }; }); facades(c); ramparts(c); lowFront(c);
     // Raummitten bleiben ruhig: dort nur vereinzelt kleiner Farn, Büsche erst am Rand

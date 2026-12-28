@@ -3,9 +3,9 @@
   "facing": "+x",
   "all": {"shaft": {"to": 0.58, "width": 0.075}},
   "pieces": [
-    {"id": "w_soulstaff_sunsail"},
-    {"id": "w_soulstaff_bellbuoy"},
-    {"id": "w_soulstaff_beeskep"},
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "-"},
     {"id": "u_ferryman", "tones": {"glow": "#fed109 #fcc00a #f8a80d"}}
   ]
 }

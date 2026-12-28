@@ -3,9 +3,9 @@
   "facing": "+x",
   "pieces": [
     {"id": "w_totem_stag", "tones": {"bone": "#fcdf9e #e6c784 #d5b572"}},
-    {"id": "w_totem_bark", "tones": {"glow": "#e9a205"}},
+    {"id": "-"},
     {"id": "w_totem_bust"},
-    {"id": "w_totem_hands", "tones": {"glow": "#eaa606"}},
+    {"id": "-"},
     {"id": "w_totem_fish"}
   ]
 }

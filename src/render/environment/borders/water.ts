@@ -29,10 +29,10 @@ ExtraDefs.bs_sunken = { n: 4, tall: true, build(k, v) {
   else { k.block(1.7, 1.5, 1.7, 0, -1.2, 0, st(), { bevel: 0.1, rough: 0.03 }); k.add(lathe([[0.5, 0], [0.42, 0.4], [0.56, 1], [0.7, 1.3], [0.36, 1.5], [0.24, 1.62], [0.3, 1.8], [0.27, 2.05], [0.05, 2.2]], 9, 0.06).rough(0.03, 3, 2).rotZ(0.09).move(0, 0.26, 0), st(0.14)); k.add(tube([[0.45, 1.5, 0], [0.85, 1.2, 0.25], [0.8, 0.75, 0.6]], [0.17, 0.14, 0.1], 6), st(0.14)); hang(k, -0.5, 1.5, 0.35, 1.2); }
 } };
 
-export function buildWaterEdge(b: BorderKit, lines: Contour[]) {
+export function buildWaterEdge(b: BorderKit, lines: Contour[], /** Hier steht schon eine gebaute Kante */ quay: (x: number, z: number) => boolean = () => false) {
   const { c, r } = b, F = SOLID.water, q = c.q.detail, id = c.theme.id, sp = new Spacing(3), reeds = id === 'ashlands' || id === 'citadel' || id === 'frostcrown' ? 0.1 : 0.55;
   for (const line of lines) for (const run of runsOf(c, line, F)) for (const p of along(run, () => 1.9)) {
-    const g = fbm2(p.x * 0.14, p.z * 0.14, 2, 61), [nx, nz] = b.grad(p.x, p.z), x = p.x + nx * 0.5, z = p.z + nz * 0.5; if (!b.keep.free(x, z, 0.4)) continue;
+    const g = fbm2(p.x * 0.14, p.z * 0.14, 2, 61), [nx, nz] = b.grad(p.x, p.z), x = p.x + nx * 0.5, z = p.z + nz * 0.5; if (quay(p.x, p.z) || !b.keep.free(x, z, 0.4)) continue;
     if (g > -0.1) { b.place('bs_shore', x, z, { rot: Math.atan2(nx, nz) + r.range(-0.3, 0.3), y: r.range(-0.12, -0.02), scale: r.range(0.75, 1.05) }); sp.add(x, z, 0.6); } else if (r.chance(reeds)) for (let i = 0; i < 2; i++) b.place('reeds', x + nx * r.range(0, 0.7) + nz * r.range(-0.7, 0.7), z + nz * r.range(0, 0.7) - nx * r.range(-0.7, 0.7), { y: -0.3, scale: r.range(0.75, 1.15) });
   }
   // Uferlinie an Mauern, Felsen und Trümmern: Bänke, Geröll und Schilf auf der tatsächlichen Schnittkante

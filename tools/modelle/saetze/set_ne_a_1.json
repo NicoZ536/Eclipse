@@ -5,7 +5,7 @@
   "pieces": [
     {"id": "-"},
     {"id": "o_shield_antler", "height": 0.84, "stretch": [1.3, 1, 1], "tones": {"wood": "#82574c #512624 #5e2d36 #6e3f3a", "bone": "#b8947c #c8a68a #d7b99a #b07324 #9b7464"}},
-    {"id": "o_shield_gate", "height": 0.84, "stretch": [1.2, 1, 1], "tones": {"steel": "#5d5c63 #7f7d82 #6f6c72", "dark": "#292932 #45444e #36363f", "trim": "#cc8e2e #ab6d1b #8c5f29 #6c4a28 #564334 #997752"}},
+    {"id": "-"},
     {"id": "o_shield_king", "height": 0.78, "stretch": [1.35, 1, 1], "tones": {"trim": "#d09231 #b17321 #9d6c2e #674d33 #815d33 #47382f", "cloth": "#1f3b60 #333d4e"}}
   ]
 }

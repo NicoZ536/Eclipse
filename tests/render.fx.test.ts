@@ -120,8 +120,9 @@ describe('Schritte im Flachwasser', () => {
   it('Spritzer gibt es nur, wo das Wasser auch gezeichnet ist', () => { expect(walk(200).drops).toHaveLength(1); expect(walk(100).drops).toHaveLength(0); });
   it('der Boden und die Welle lesen dieselbe Uferlinie', () => {
     const line = (f: string, re: RegExp) => { const m = readFileSync(f, 'utf8').match(re); expect(m, f).toBeTruthy(); return m!.slice(1); };
-    expect(line('src/render/fx/decals.ts', /uMapInv\)\.g-\.5\)\*8\.\+(\.\d+)\+\(texture2D\(uDetail,p\*(\.\d+)\+\.3\)\.a-\.5\)\*(\.\d+)\+\(texture2D\(uDetail,p\*(\.\d+)\)\.r-\.5\)\*(\.\d+)/)).toEqual(['.08', '.087', '.9', '.31', '.2']);
-    expect(line('src/render/environment/ground.ts', /wq=wd\+(\.\d+)\+\(nB\.a-\.5\)\*(\.\d+)\+\(nC\.r-\.5\)\*(\.\d+)/)).toEqual(['.08', '.9', '.2']);
+    expect(line('src/render/fx/decals.ts', /\(E\.g-\.5\)\*8\.\+(\.\d+)\+\(\(texture2D\(uDetail,p\*(\.\d+)\+\.3\)\.a-\.5\)\*(\.\d+)\+\(texture2D\(uDetail,p\*(\.\d+)\)\.r-\.5\)\*(\.\d+)\)\*\(1\.-(\.\d+)\*crisp\)/)).toEqual(['.08', '.087', '.9', '.31', '.2', '.9']);
+    expect(line('src/render/environment/ground.ts', /wq=wd\+(\.\d+)\+\(\(nB\.a-\.5\)\*(\.\d+)\+\(nC\.r-\.5\)\*(\.\d+)\)\*\(1\.-(\.\d+)\*crisp\)/)).toEqual(['.08', '.9', '.2', '.9']);
+    const built = /crisp=(E\.a>\.999\?0\.:smoothstep\([^)]*\))/; expect(line('src/render/fx/decals.ts', built)).toEqual(line('src/render/environment/ground.ts', built)); // gemauerte Ufer: beide gleich glatt
     expect(line('src/render/environment/ground.ts', /nB=texture2D\(uDetail,P\*(\.\d+)\+\.3\), nC=texture2D\(uDetail,P\*(\.\d+)\)/)).toEqual(['.087', '.31']);
   });
 });

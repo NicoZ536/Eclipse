@@ -43,7 +43,7 @@ void rift(float S,float sd,float u,float grain){ float W=S*vM.z,y=(vP.y+1.)*S,x=
  float hair=0.,pt=-1.; for(int k=0;k<3;k++){ float c=floor(y/.85)-float(k)+1.; if(c<0.) continue; float h=fh(c*2.3+sd*23.),y0=(c+.2+.5*h)*.85,sg=mod(c+floor(sd*7.),2.)<.5?1.:-1.; if(y0>L*.92) continue; vec2 q=vec2((x-pl(y0/1.05,sd)*W*.55)*sg,y-y0); float len=W*(.5+.5*h),kn=len*.45,cy=q.x<kn?q.x*(.25+.5*h):kn*(.25+.5*h)+(q.x-kn)*(h>.5?1.1:-.35); if(q.x>0.&&q.x<len) hair=max(hair,ln(q.y-cy,.03*(1.-q.x/len)+.004)*.9); float u2=q.x-hw; if(u2>0.&&u2<len*.6&&q.y>cy&&q.y<cy+.55*(1.-u2/len)) pt=h; }
  float ls=abs(fract((x*.7-y*.7)*6.)-.5)*2.,aa=fwidth(ls)+.02; float edge=(1.-smoothstep(.1,.42,d)); float plate=pt>.5?.75:pt>=0.?-smoothstep(-aa,aa,.36-ls)*.7:-smoothstep(-aa,aa,.3*edge-ls)*.6*step(m,0.); broken(d,m>0.?abs(m-hr-.024):9.,hair,plate,step(.02,tp),u,grain); }
 /** Liegt die Stelle im Wasser? Dieselbe Uferlinie, die der Boden zeichnet (ground.ts, wq), in Metern */
-float inWater(vec2 p){ return (texture2D(uEdgeMap,p*uMapInv).g-.5)*8.+.08+(texture2D(uDetail,p*.087+.3).a-.5)*.9+(texture2D(uDetail,p*.31).r-.5)*.2; }
+float inWater(vec2 p){ vec4 E=texture2D(uEdgeMap,p*uMapInv); float crisp=E.a>.999?0.:smoothstep(.02,.14,E.a); /* gemauertes Ufer: fast ohne Verwerfung */ return (E.g-.5)*8.+.08+((texture2D(uDetail,p*.087+.3).a-.5)*.9+(texture2D(uDetail,p*.31).r-.5)*.2)*(1.-.9*crisp); }
 void main(){ float u=vL.x,sd=vL.w,S=vL.z,r=length(vP),A=atan(vP.y,vP.x)/6.2832+.5; int id=int(vL.y+.5); if(r>1.&&id!=16) discard;
  float a=0.,hot=0.,ink=0.,dim=1.; float px=fwidth(r)+1e-4; float grain=texture2D(uDetail,vP*S*.23+sd).a*.6+texture2D(uDetail,vP*S*.8+sd).r*.4;
  if(id==15){ crater(r,A,S,sd,u,grain); return; } if(id==16){ rift(S,sd,u,grain); return; }

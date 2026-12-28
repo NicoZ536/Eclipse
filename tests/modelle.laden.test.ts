@@ -36,7 +36,7 @@ vi.mock('../src/render/imported/loader', async () => {
   return { loadModel: async (name: string) => { const f = store.get(name); if (!f) throw new Error('fehlt'); return { name, data: decode(f.slice().buffer), make }; } };
 });
 
-const HERO: FigureLook = { weapon: 'greatsword', armorTier: 2, weaponTier: 2, tint: '#2f5fb0' }, SWORD = 'w_greatsword_judge';
+const HERO: FigureLook = { weapon: 'greatsword', armorTier: 2, weaponTier: 2, tint: '#2f5fb0' }, SWORD = 'w_greatsword_briar';
 /** grober Mensch: Rumpf, Kopf, Arme, Beine */
 const doll = () => tubes([{ a: [0, 0.85, 0], b: [0, 1.5, 0], r: 0.15, swatch: 0 }, { a: [0, 1.5, 0], b: [0, 1.9, 0], r: 0.1, swatch: 2 }, ...[1, -1].flatMap((m) => [{ a: [m * 0.24, 1.43, 0] as [number, number, number], b: [m * 0.45, 0.85, 0] as [number, number, number], r: 0.05, swatch: 1 }, { a: [m * 0.11, 0.92, 0] as [number, number, number], b: [m * 0.11, 0, 0] as [number, number, number], r: 0.07, swatch: 3 }])]);
 let hero: Uint8Array, item: Uint8Array, prop: Uint8Array;

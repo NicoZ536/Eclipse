@@ -5,7 +5,7 @@
     {"id": "w_shadowblades_moonsickles", "height": 1.0, "hold": 0.37, "drop": [[[-1, -1, -1], [1, -0.17, 1]]]},
     {"id": "w_shadowblades_antlerhooks", "height": 1.0, "hold": 0.37, "drop": [[[-1, -1, -1], [1, -0.17, 1]]]},
     {"id": "w_shadowblades_tyrantclaws", "height": 1.0, "hold": 0.37, "drop": [[[-1, -1, -1], [1, -0.17, 1]]]},
-    {"id": "w_shadowblades_jinglesickles", "height": 1.0, "hold": 0.37, "drop": [[[-1, -1, -1], [1, -0.17, 1]]]},
+    {"id": "-"},
     {"id": "u_second_moon", "height": 1.0, "hold": 0.37, "drop": [[[-1, -1, -1], [1, -0.17, 1]]]}
   ]
 }

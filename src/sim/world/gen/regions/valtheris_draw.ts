@@ -4,11 +4,14 @@
  */
 import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
-import { GROUND, ICED, SOLID, THAWED, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
+import { COLLIDE, GROUND, ICED, SOLID, THAWED, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
+import { propSpot } from '../outline';
+import { LANDMARKS, inWall } from '../room';
 import { RoomCtx, Stage } from '../stage';
 import type { RoomModule } from './types';
 import { built, grown, plaza } from './valtheris_scenes2';
+import { brush, pave } from './valtheris_plan';
 
 // ------------------------------------------------------------ Formen der Räume
 export interface Foot { sd(x: number, z: number): Sdf; /** größte halbe Ausdehnung */ reach: number; /** Unruhe des Rands: 0 gebaut, 1.5 gewachsen */ rough: number }
@@ -39,13 +42,14 @@ export class Land {
 // ------------------------------------------------------------ Räume und Wege
 /** Bodenbild: Grund, Rand, Tiefe des Rands; `built` = Belag statt gewachsenem Boden; `plaza` = runder Platz in der Mitte */
 export interface Floor { base: number; rim: number; depth?: number; built?: boolean; plaza?: [radius: number, ground: number] }
-export interface Room { foot: Foot; /** vorhandener Baustein … */ mod?: string; /** … oder hier gezeichnet */ name?: string; floor?: Floor; /** Requisiten in Raumkoordinaten, siehe `draw` */ props?: string; shape?(x: RoomCtx): void; core?: number }
+export interface Room { foot: Foot; /** vorhandener Baustein … */ mod?: string; /** … oder hier gezeichnet */ name?: string; floor?: Floor; /** schlichter Boden aus einem Stoff statt `floor`; ohne beides Pflaster */ on?: number; /** Requisiten in Raumkoordinaten, siehe `draw` */ props?: string; shape?(x: RoomCtx): void; /** Halbmesser eines Wahrzeichens in der Mitte, um das man herumgeht */ core?: number; /** Bodenbild, Innenmauern und Becken, siehe `pave` */ plan?: string; /** fester Platz des Auftragsziels, ab der Raummitte */ mark?: [number, number] }
 export interface Look {
   land(d: Land): void; rooms: Record<string, Room>;
   /** Verlauf: rechtwinklige Gasse, gerader Weg oder weicher Pfad */ way?: 'gasse' | 'gerade' | 'pfad'; /** halbe Breite des Hauptwegs, Standard 4 */ half?: number; /** Zwischenpunkte je Verbindung, z. B. 'A-B' */ via?: Record<string, [number, number][]>;
   /** Belag in der Mitte und am Rand der Wege */ road?: [mid: number, edge: number]; /** Mauerring um Räume und Wege, Breite in Metern (Standard 2, 0 = keiner) */ masonry?: number;
   /** Wegbegleiter; ohne Angabe die Häuserzeilen der Stadt */ side?(s: Stage, i: number, side: number, half: number): void;
   /** was hinten steht, wenn ein Raum sonst kein Wahrzeichen hat */ accent?: PropKind;
+  /** Orte unterwegs, in Kartenkoordinaten: Boden und Gelände wie `Room.plan`, Requisiten wie `Room.props` */ worldPlan?: string; worldProps?: string;
 }
 const RAD = Math.PI / 180;
 /** Stellt eine Requisite so auf, wie sie in Valtheris aussieht */
@@ -54,28 +58,51 @@ export const cityVariant = (kind: PropKind, n: number): { variant: number } | nu
 const BODY: Partial<Record<PropKind, number>> = { blocks: 0.8, woodpile: 0.9, sacks: 0.6, boat: 1.1 };
 /** Wie `Stage.put`, für Wegbegleiter: in der Spielart, die zur Stadt passt */
 export const stand = (s: Stage, kind: PropKind, lx: number, lz: number, rot = 0, o: PropOpts = {}) => s.put(kind, lx, lz, rot, { ...cityVariant(kind, 0), ...o });
+/** Zierde am Weg: ohne Körper, und ohne eigenes Licht */
+const SOFT = new Set(['candles', 'wheat', 'cloth_line']), DIM = new Set(['candles', 'lantern']);
+/** Wegbegleiter reihum, durch Leerzeichen getrennt: `-` = nichts, `a/b` = links a, rechts b (`/b` nur rechts). `inset` = Abstand vom Wegrand nach innen, `wall` = darf in der Mauer stehen */
+export const trail = (text: string, inset = 0.6, scale = 0.9, wall = false) => {
+  const l = text.split(' ').map((w) => w.split('/'));
+  const at = (s: Stage, i: number, side: number, half: number) => { const w = l[i % l.length]!, kind = w[side > 0 ? w.length - 1 : 0]!; if (kind && kind !== '-') stand(s, kind as PropKind, side * (half - inset), 0, -side * Math.PI / 2, { scale, ...(wall ? { inSolid: true } : {}), ...(SOFT.has(kind) ? { collide: 0 } : {}), ...(DIM.has(kind) ? { light: false } : {}) }); };
+  return (s: Stage, ...a: [i: number, side: number, half: number] | [l: GenLink, i: number, side: number, half: number]) => { const [i, side, half] = a.slice(-3) as [number, number, number]; at(s, i, side, half); };
+};
 /**
  * Setzt Requisiten aus einer Zeichnung: `art u v [Grad] [Größe]`, getrennt durch `;`. 0° blickt nach vorn links (+z), 90° nach vorn rechts (+x).
  * `bath_tub:2` füllt den Bottich mit Farbe (0 Wasser, 1 Indigo, 2 Purpur, 3 Ocker).
- * `!art` darf in der Mauer stehen, `~art` hat keinen Körper, `row art u0 v0 u1 v1 n [Grad] [Größe]` stellt eine Reihe.
+ * `!art` darf in der Mauer stehen, `~art` hat keinen Körper, `^art` überspannt einen Laufweg (Bögen, Leinen), `*art` ist das Wahrzeichen: Es kommt vor Zielen und Truhen an seinen Platz und darf in der Mauer stehen, `row art u0 v0 u1 v1 n [Grad] [Größe]` stellt eine Reihe,
+ * `paar art u v [Größe]` zwei Stücke zu beiden Seiten der Blickachse (u v und v u), der Kamera zugewandt.
  */
-export function draw(x: RoomCtx, text: string) {
-  const { c, rng, room: r } = x, put = (word: string, u: number, v: number, deg: number, scale: number) => { const solid = word[0] === '!', soft = word[0] === '~', [name, dye] = (solid || soft ? word.slice(1) : word).split(':'), kind = name as PropKind; new Stage(c, rng, r.x + u, r.z + v, deg * RAD, r.id).put(kind, 0, 0, 0, { scale, ...cityVariant(kind, dye ? Number(dye) * 2 : rng.int(0, 1)), ...(solid ? { inSolid: true } : {}), ...(soft ? { collide: 0 } : BODY[kind] ? { collide: BODY[kind]! * scale } : {}) }); };
+export function draw(x: RoomCtx, text: string) { drawAt(x.c, x.rng, x.room, text, { ways: x.plan.links.filter((l) => l.a === x.room || l.b === x.room).flatMap((l) => l.pts), free: x.room.slot === 'start' ? 7 : 4 }); }
+export function drawAt(c: MapCanvas, rng: RoomCtx['rng'], r: Pt & { id: number }, text: string, /** Wege des Raums und der Kreis um die Mitte, den auch ein Wahrzeichen frei lässt */ hall?: { ways: Pt[]; free: number }) {
+  const put = (word: string, u: number, v: number, deg: number, scale: number) => {
+    const mark = word[0]!, solid = mark === '!' || mark === '*', [name, dye] = ('!*~^'.includes(mark) ? word.slice(1) : word).split(':'), kind = name as PropKind, variant = cityVariant(kind, dye ? Number(dye) * 2 : rng.int(0, 1));
+    const set = (back: number, size: number, turn = 0) => {
+      const k = 1 + back / (exact.hypot(u, v) || 1), cs = exact.cos(turn), sn = exact.sin(turn), s = new Stage(c, rng, r.x + (u * cs + v * sn) * k, r.z + (v * cs - u * sn) * k, deg * RAD + turn, r.id), o = { scale: scale * size, ...variant };
+      if (mark === '*') { const spot = propSpot({ kind, x: s.x, z: s.z, rot: s.rot, scale: o.scale, variant: variant?.variant ?? 0 }); if (!c.solid[c.idx(s.x, s.z)] && spot && inWall(c, spot)) return null; /* ganz im Raum oder ganz in der Mauer, nie halb */
+        const wide = (COLLIDE[kind] ?? 0) * o.scale; if (hall && exact.hypot(s.x - r.x, s.z - r.z) - wide >= hall.free && hall.ways.every((q) => near(q, s) > wide + 1.8)) return s.put(kind, 0, 0, 0, { ...o, inSolid: true, onLane: true }); /* näher an der Kampfmitte als alles andere, damit es im Bild steht */ }
+      return s.put(kind, 0, 0, 0, { ...o, ...(solid ? { inSolid: true } : {}), ...(mark === '^' ? { onLane: true } : {}), ...(mark === '~' ? { collide: 0 } : BODY[kind] ? { collide: BODY[kind]! * o.scale } : {}) });
+    };
+    if (mark !== '*') { set(0, 1); return; }
+    // Ein Wahrzeichen entfällt nie: Ragt es in die freie Mitte oder den Weg, rückt es nach hinten; führt dort ein Weg hinaus, weicht es zur Seite, notfalls etwas kleiner
+    for (const size of [1, 0.8]) for (const turn of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) for (let back = -1.6; back <= 2.8; back += 0.4) { const p = set(back, size, turn); if (p) { LANDMARKS.add(p); return; } }
+  };
   for (const part of text.split(';')) {
-    const w = part.trim().split(/\s+/); if (!w[0]) continue; const n = w.slice(w[0] === 'row' ? 2 : 1).map(Number);
+    const w = part.trim().split(/\s+/); if (!w[0]) continue; const n = w.slice(w[0] === 'row' || w[0] === 'paar' ? 2 : 1).map(Number); if (w[0] === 'paar') { put(w[1]!, n[0]!, n[1]!, 45, n[2] ?? 1); put(w[1]!, n[1]!, n[0]!, 45, n[2] ?? 1); continue; }
     if (w[0] !== 'row') { put(w[0], n[0]!, n[1]!, n[2] ?? 0, n[3] ?? 1); continue; }
     const [u0, v0, u1, v1, count, deg = 0, scale = 1] = n as [number, number, number, number, number, number?, number?]; for (let i = 0; i < count; i++) { const t = count > 1 ? i / (count - 1) : 0.5; put(w[1]!, u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, deg, scale); }
   }
 }
+/** Trennt die Wahrzeichen (`*art`) vom Rest der Zeichnung */
+export const marks = (text = '', first: boolean) => text.split(';').filter((p) => (p.trim()[0] === '*') === first).join(';');
 /** Alle Arten, die eine Zeichnung nennt (für die Prüfung) */
-export const drawn = (text: string): string[] => text.split(';').map((p) => p.trim().split(/\s+/)).filter((w) => w[0]).map((w) => (w[0] === 'row' ? w[1]! : w[0]!).replace(/^[!~]|:\d$/g, ''));
+export const drawn = (text: string): string[] => text.split(';').map((p) => p.trim().split(/\s+/)).filter((w) => w[0]).map((w) => (w[0] === 'row' || w[0] === 'paar' ? w[1]! : w[0]!).replace(/^[!~^*]|:\d$/g, ''));
 
 export function moduleOf(look: Look, key: string, known: (name: string) => RoomModule | undefined): RoomModule {
   const o = look.rooms[key]!; if (o.mod) { const m = known(o.mod); if (!m) throw new Error(`Unbekannter Raumbaustein: ${o.mod}`); return m; }
-  const f = o.floor; return {
-    name: o.name!, core: o.core,
-    shape: (x) => { if (f) (f.built ? built : grown)(f.base, f.rim, f.depth ?? 3)(x); if (f?.plaza) plaza(x, f.plaza[0], f.plaza[1]); o.shape?.(x); },
-    dress: (x) => draw(x, o.props ?? ''),
+  const f = o.floor ?? { base: o.on ?? GROUND.stone, rim: o.on ?? GROUND.stone }; return {
+    name: o.name!, core: o.core, ...(o.mark ? { mark: o.mark } : {}),
+    shape: (x) => { if (look.worldPlan && !x.room.id) pave(look.worldPlan, 0, 0, brush(x.c, 0)); /* einmal je Karte, sobald die Laufwege feststehen */ (f.built ? built : grown)(f.base, f.rim, f.depth ?? 3)(x); if (f.plaza) plaza(x, f.plaza[0], f.plaza[1]); if (o.plan) pave(o.plan, x.room.x, x.room.z, brush(x.c, x.room.id + 1)); o.shape?.(x); draw(x, marks(o.props, true)); },
+    dress: (x) => draw(x, marks(o.props, false)),
   };
 }
 const HALF = { side: 3, secret: 2 } as const;
