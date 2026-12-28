@@ -38,7 +38,7 @@ function apart(a: Body, b: Body): number { let d = Infinity; for (let i = 0; i <
 /** Ein gezeichneter Raum: halbe Breite `w` (x), halbe Tiefe `d` (z). */
 export class Hall {
   readonly s: Stage;
-  constructor(readonly x: RoomCtx, readonly w: number, readonly d: number) { this.s = x.mid(0); }
+  constructor(readonly x: RoomCtx, readonly w: number, readonly d: number, /** Drehung der eigenen Achsen, siehe heights_kit */ readonly rot = 0) { this.s = x.mid(rot); }
   /** Stellt etwas auf. Ist der Platz belegt, weil dort ein Weg oder ein Fund liegt, rückt es bis zu zwei Meter zur Seite. */
   put(kind: PropKind, lx: number, lz: number, rot = 0, o: PropOpts = {}, fixed = false) {
     const first = this.fit(kind, lx, lz, rot, o); if (first || fixed) return first;
@@ -61,14 +61,14 @@ export class Hall {
     for (let i = 0; i < n; i++) { const a = (o.off ?? 0) + (i / n) * TAU, k = typeof kind === 'function' ? kind(i) : kind; if (k) this.put(k, (o.lx ?? 0) + exact.sin(a) * r, (o.lz ?? 0) + exact.cos(a) * r, a + (o.face ?? Math.PI), { variant: i % 3, ...o }, true); }
   }
   /** Boden einer Form in eigenen Koordinaten umfärben */
-  rug(ground: number, w: number, d: number, lx = 0, lz = 0, rough = 0, cut = 0) { tone(this.x, sdBox(this.x.room.x + lx, this.x.room.z + lz, w, d, 0, cut), ground, rough); }
-  disc(ground: number, r: number, lx = 0, lz = 0, rough = 0) { tone(this.x, sdCircle(this.x.room.x + lx, this.x.room.z + lz, r), ground, rough); }
-  hoop(ground: number, r: number, half: number, lx = 0, lz = 0) { const x0 = this.x.room.x + lx, z0 = this.x.room.z + lz; tone(this.x, (x, z) => Math.abs(hypot(x - x0, z - z0) - r) - half, ground); }
+  rug(ground: number, w: number, d: number, lx = 0, lz = 0, rough = 0, cut = 0) { const p = this.s.w(lx, lz); tone(this.x, sdBox(p.x, p.z, w, d, this.rot, cut), ground, rough); }
+  disc(ground: number, r: number, lx = 0, lz = 0, rough = 0) { const p = this.s.w(lx, lz); tone(this.x, sdCircle(p.x, p.z, r), ground, rough); }
+  hoop(ground: number, r: number, half: number, lx = 0, lz = 0) { const { x: x0, z: z0 } = this.s.w(lx, lz); tone(this.x, (x, z) => Math.abs(hypot(x - x0, z - z0) - r) - half, ground); }
   /** Streifen im Wechsel, z. B. Dielen oder Beete; `along` = Richtung der Streifen */
   stripes(ground: number, along: 'x' | 'z', step: number, half: number, off = 0) { const o = along === 'x' ? this.x.room.z : this.x.room.x; tone(this.x, (x, z) => { const v = (along === 'x' ? z : x) - o - off, k = v - Math.round(v / step) * step; return Math.abs(k) - half; }, ground); }
   /** Schließt eine Form im Raum: Becken, Schacht, Mauerblock. Laufwege bleiben frei. */
   pit(fill: number, sd: (x: number, z: number) => number, reach = 16, rough = 0) { const r = this.x.room; this.x.c.block((x, z) => sd(x - r.x, z - r.z), r, reach, fill, rough); }
-  light(lx: number, lz: number, color = '#ffd58a', power = 14, range = 11, y = 2) { this.x.c.light(this.x.room.x + lx, this.x.room.z + lz, color, power, range, y, 0.06); }
+  light(lx: number, lz: number, color = '#ffd58a', power = 14, range = 11, y = 2) { const p = this.s.w(lx, lz); this.x.c.light(p.x, p.z, color, power, range, y, 0.06); }
 }
 
 interface Spec {
