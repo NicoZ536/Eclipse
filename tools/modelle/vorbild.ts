@@ -17,6 +17,12 @@ import { keeper } from '../../src/render/film/cast/keeper';
 import '../../src/render/environment/objects/kinds'; // Modelle der benutzbaren Dinge
 import { propGeometry } from '../../src/render/props';
 /* Randkulissen (bt_…, bw_… usw.) melden sich dort an */ import '../../src/render/environment/borders';
+import { hashString } from '../../src/core/rng';
+import { Geo } from '../../src/render/geo/Geo';
+import type { Keep } from '../../src/render/imported/format';
+import { replacedPoints } from '../../src/render/imported/keep';
+import { findDef } from '../../src/render/props';
+import { Kit } from '../../src/render/props/kit';
 import type { Settings, Vec3 } from './angaben';
 
 export interface Template { geometry: THREE.BufferGeometry; /** nur Figuren */ figure?: FigureModel; triangles: Vec3; least: [number, number]; /** Knochen, die das Spiel weiter selbst zeichnet */ own: string[] }
@@ -36,9 +42,14 @@ export function itemGeometry(id: string): THREE.BufferGeometry {
   const items = part === 'side' ? look.side : part === 'shoulder' ? look.spots?.shoulder : part === 'back' ? look.spots?.back : look.main; if (!items) throw new Error(`Gegenstand ${base} hat kein Teil ${part}`);
   const s = new Sculpt(bipedRig(body({})), 1), g = s.finish({ ao: 0 }); drawSolids(s, 'chest', items, paintsFor(look, 2)); bakeNow(g); return g;
 }
+/** Bauplan einer Requisite ohne die Teile, die neben dem neuen Modell bleiben */
+function remaining(kind: string, variant: number, keep: Keep[]): THREE.BufferGeometry {
+  const geo = new Geo(hashString(kind) % 997); findDef(kind)!.build(new Kit(geo, THEMES.woods, hashString(kind) + variant * 101, variant), variant);
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(replacedPoints(geo, keep), 3));
+}
 export async function templateOf(s: Settings): Promise<Template> {
   if (s.kind === 'item') return { geometry: itemGeometry(s.id), triangles: [1400, 800, 400], least: [0, 0], own: [] };
-  if (s.kind === 'prop') { const [kind = '', variant = '0'] = s.id.split('/'); return { geometry: propGeometry(kind, +variant, THEMES.woods), triangles: [3000, 1500, 700], least: [0, 0], own: [] }; }
+  if (s.kind === 'prop') { const [kind = '', variant = '0'] = s.id.split('/'); return { geometry: s.keep ? remaining(kind, +variant, s.keep) : propGeometry(kind, +variant, THEMES.woods), triangles: [3000, 1500, 700], least: [0, 0], own: [] }; }
   const actor = FILM[s.id]?.();
   if (actor) { bakeNow(actor.geometry); return { geometry: actor.geometry, figure: actor, triangles: FIGURE_GOALS.boss, least: [0.0012, 0.006], own: [] }; }
   await loadAllPacks(); const id = s.id.split('@')[0]!, figure = figureModel(id, lookOf(s), 1), kind = kindOf(id);

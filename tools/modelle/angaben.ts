@@ -1,5 +1,6 @@
 /** Angaben je Modell (`angaben/<name>.json`). Alles außer `kind` und `id` ist freiwillig; Bedeutung und Beispiele: docs/NEUGESTALTUNG.md, „Ein Modell einbauen“. */
-import { STUFFS, type Flame, type Live, type Motion, type Panel, type Stuff } from '../../src/render/imported/format';
+import { STUFFS, type Flame, type Keep, type Live, type Motion, type Panel, type Stuff } from '../../src/render/imported/format';
+import { MOVE } from '../../src/render/core/move';
 import type { FigureLook } from '../../src/contracts/sim';
 import type { Sleeve } from './huelse';
 import type { Tone } from '../../src/data/items/looks/solids';
@@ -74,9 +75,10 @@ export interface Settings {
   /** Kästen (m), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen */ drop?: [Vec3, Vec3][];
   /** Zieldreiecke nah, Spielansicht, fern */ triangles?: Vec3; /** Kante ab diesem Winkel (Grad) */ crease?: number;
   flames?: Flame[]; /** Requisite: Das behält sie vom Bauplan, etwa `["flame", "smoke", "spark"]`; alles Übrige kommt aus der Datei */ live?: Live[]; /** Requisite: Bewegung von Teilen der Datei (pendelnde Laterne, schwebender Splitter, wanderndes Licht) */ motions?: Motion[];
+  /** Requisiten: Teile des Bauplans, die neben dem neuen Modell bleiben (Feuer, Rauch, Wirbel, Sinnbild). Größe und Grundfläche richten sich dann nur nach dem Rest. */ keep?: Keep[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, row: true, crop: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, live: true, motions: true, grow: true, twin: true, panel: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, row: true, crop: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, keep: true, live: true, motions: true, grow: true, twin: true, panel: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };
@@ -97,6 +99,8 @@ export function checkSettings(s: Settings, where = 'Angaben'): Settings {
     if (!SHAPES.includes(part as ShapePart)) fail(`shape: unbekannter Körperteil \`${part}\``);
     for (const k of Object.keys(wish)) if (k !== 'scale' && k !== 'tilt') fail(`shape.${part}: unbekannte Angabe \`${k}\``);
   }
+  if (s.keep && s.kind !== 'prop') fail('`keep` gilt nur für Requisiten');
+  for (const [i, k] of (s.keep ?? []).entries()) if (Object.keys(k).some((q) => !['what', 'box', 'shift'].includes(q)) || (k.what && k.what !== 'glow' && k.what !== 'move' && !(k.what in MOVE))) fail(`keep ${i + 1}: nur \`what\` (glow, move oder eine Bewegungsart), \`box\` und \`shift\``);
   for (const axis of [s.facing, s.up]) if (axis && !AXES.includes(axis)) fail(`Richtung \`${axis}\``);
   if (s.piece && (s.kind === 'figure' || !(s.piece[0] >= 1 && s.piece[0] <= s.piece[1]))) fail('`piece` braucht [Stück, Anzahl]; Figuren entstehen einzeln');
   if (s.window && (s.kind === 'figure' || s.window.length !== 4 || !(s.window[0] < s.window[1] && s.window[2] < s.window[3]))) fail('`window` braucht [links, rechts, unten, oben] als Anteile; Figuren entstehen einzeln');
