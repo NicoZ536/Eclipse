@@ -40,7 +40,7 @@ const LINES: readonly (readonly [Life, PropKind, XZ, number])[] = [
   [5, 'bunting', [3.6, -11], 0.25], [5, 'bunting', [-10.6, 4.4], 1.9], [5, 'bunting', [12.2, -4.6], 1.45], [5, 'bunting', [-9.6, -9.6], 0.79], [5, 'bunting', [13.7, 10.1], 0.1],
 ];
 /** Auf dem Wasser und in unzugänglichem Gelände */
-const AFAR: readonly (readonly [0 | Life, PropKind, XZ, number, number?])[] = [[0, 'rock', [-4.5, -14.4], 0.4, 0.9], [3, 'barrel', [-15.8, 4.95], 0, 0.85], [3, 'boat', [3.6, 31], 0.9], [3, 'boat', [-4.4, 29.5], -0.5, 0.9], [1, 'woodpile', [15.5, -27.2], -0.3], [2, 'blocks', [27.5, -14.6], 0.4]];
+const AFAR: readonly (readonly [0 | Life, PropKind, XZ, number, number?])[] = [[0, 'rock', [-5.7, -14.9], 0.4, 0.8], [3, 'barrel', [-15.8, 4.95], 0, 0.85], [3, 'boat', [3.6, 31], 0.9], [3, 'boat', [-4.4, 29.5], -0.5, 0.9], [1, 'woodpile', [15.5, -27.2], -0.3], [2, 'blocks', [27.5, -14.6], 0.4]];
 /** Leute: [ab, bis, Modell, Ort, Blick als Winkel oder zum Feuer]. Sie sitzen auf Stämmen oder stehen auf belegten Plätzen. */
 const FOLK: readonly (readonly [Life, Life, string, XZ, number?])[] = [
   [1, 5, 'woodcutter_sit', [4.37, -2.22]], [1, 5, 'woodcutter2', [14, 7.4], 0.4], [1, 5, 'woodcutter_trader', [-9.06, 5.88], 1.6],

@@ -18,7 +18,7 @@ Aufgenommen mit dem neuen Werkzeug `e2e/zuflucht.mjs` in der echten Spielansicht
 | Rund um das Feuer | Wohnzimmer der Zuflucht: Hier sitzt, isst und wartet man | das große Feuer |
 | Küche (vorn links) | Kessel über dem Kochfeuer, später eine lange gedeckte Tafel | Kessel und weiße Tafel |
 | Sitzrunde (vorn rechts) | wo man sitzt und dem Feuer zusieht: erst Stämme, dann Bänke mit Kissen vor Blumenbeeten | Bänke |
-| Brunnen (hinten) | Rest der alten Hofmauer mit Wasserstelle und Bank | Mauer und Brunnen |
+| Brunnen (hinten) | Rest der alten Hofmauer mit Wasserstelle | Mauer und Brunnen |
 | Standbild (links) | stilles Gedenken zwischen Platz und Archiv, mit Steinbank und Blumen | Statue |
 | Weg der Aufbrechenden | feierlicher Säulengang zum Portal | Portal |
 | Schmiedehof | rußiger Arbeitshof, immer mit Glut | Esse |
@@ -43,6 +43,7 @@ Aufgenommen mit dem neuen Werkzeug `e2e/zuflucht.mjs` in der echten Spielansicht
 | 3 | Mehr Beete, Steinlaternen am Rand, der ganze Platz ist gepflastert |
 
 Dazu:
+- **Der Brunnen war nie da.** Er stand im Bauplan, passte aber um wenige Zentimeter nicht zwischen Wand und Weg und fiel ohne Meldung weg, ebenso zwei Zelte. Jetzt stehen der Brunnen und ein rundes Zelt auf jeder Stufe.
 - Der Karren steht nicht mehr mitten auf der Uferwiese, sondern an ihrem Rand.
 - Die Laternenleine aus Kapitel 4 hängt jetzt zwischen Zeltwiese und Gasse und lässt den Vordergrund frei.
 - Die Strohmatte des Glöckners war mit fast 4 m die größte Fläche im Bild. Sie ist jetzt gut 2 m groß.
@@ -55,3 +56,18 @@ Dazu:
 - **Der Innenkreis bleibt leer.** Bis 8 m um das Feuer kommt nichts dazu, dort stehen bis zu 16 Spieler.
 - **Felle am Feuer verworfen.** Sie hoben sich vom Boden nicht ab.
 - **Platz der Kater und Schild unverändert.** Ein neuer Test hält für alle 24 Stände fest, dass dort kein Ding dazukommt, kein neues Licht hinfällt, der Boden gleich bleibt und kein hoher Schatten darauf liegt. Das Kochfeuer leuchtet deshalb nur 6,5 m weit.
+
+## Leistung
+
+Ausbau 2, Kapitel 3, 852×393, Stufe `high`, gleiche Standorte. Teils kommt der Gewinn aus sparsameren Objekten, die ich mit dem gemeinsamen Zweig übernommen habe.
+
+| Ort | vorher | nachher |
+|---|---|---|
+| Startpunkt | 56 Aufrufe, 162.888 Dreiecke | 56 Aufrufe, 147.499 Dreiecke |
+| Hinter dem Feuer | 49 Aufrufe, 251.873 Dreiecke | 53 Aufrufe, 249.929 Dreiecke |
+
+Über 250.000 Dreiecken liegt weiterhin der Endstand mit allen Geretteten (bis 306.000 hinter dem Feuer). Dort zählen vor allem die Figuren; der Vorher-Wert dafür fehlt.
+
+## Gemeinsame Dateien
+
+Keine geändert. Alles liegt in `src/sim/world/gen/hub_*.ts` und `src/sim/world/hub.ts`; neu ist `e2e/zuflucht.mjs`.

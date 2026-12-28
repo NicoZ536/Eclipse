@@ -22,10 +22,10 @@ const dress = (s: Stage, level: number, rows: readonly Row[]) => { for (const [a
 const PLAZA: Row[] = [
   // Bänke aus Stämmen am Feuer, hinten und seitlich; nach vorn bleibt der Kreis offen. Den hinteren Sitzstamm bringt das Feuer selbst mit.
   [0, 3, 'log', -24, 4.9, 0.1], [1, 3, 'log', -68, 4.8, -0.08], [0, 3, 'log', 117, 4.9, -0.1], [2, 3, 'log', 148, 5.1, 0.12], [0, 3, 'stump', -107, 4.7], [0, 3, 'crate', -91, 4.6, 0.3, 0.8],
-  // Rechts: Zelte der Heimkehrer mit Vorräten
-  [0, 3, 'tent', 125, 11.2, 0.15, 1, 0], [0, 3, 'tent', 147.5, 12.6, -0.2, 1, 2], [0, 3, 'crate', 138.5, 9.9, 0.4], [1, 3, 'lantern', 150.5, 10], [0, 0, 'bones', 133, 9.4],
+  // Rechts: Zelt der Wache mit Vorräten
+  [0, 3, 'tent', 130.5, 13.2, 0.1, 0.85], [0, 3, 'crate', 138.5, 9.9, 0.4], [1, 3, 'lantern', 150.5, 10], [0, 0, 'bones', 133, 9.4],
   // Hinten rechts: Brunnen vor der alten Hofmauer
-  [0, 3, 'well', 188.5, 11], [1, 3, 'barrel', 198.5, 11.1], [2, 3, 'crate', 178, 11.3, 0.5], [0, 1, 'fern', 198, 9.9],
+  [0, 3, 'well', 187.8, 10.75], [1, 3, 'barrel', 198.5, 11.1], [2, 3, 'crate', 178, 11.3, 0.5], [0, 1, 'fern', 198, 9.9],
   // Hinten links: Standbild
   [0, 1, 'statue_broken', 250.5, 14.3], [2, 3, 'statue', 250.5, 14.3], [2, 3, 'candles', 248.5, 13], [1, 3, 'candles', 253.5, 13.1], [0, 1, 'roots', 255, 14.4],
   // Links: Vorratswagen und ein drittes Zelt
@@ -45,8 +45,6 @@ const HOME: Row[] = [
   [3, 3, 'lantern', -0.7, 11.9],
   // Sitzrunde: Beete hinter den Bänken
   [2, 3, 'flower_bed', 12.9, 1, 1.48, 0.8, 2], [3, 3, 'flower_bed', 10.8, 7.3, 0.95, 0.8, 0], [1, 1, 'fern', 12.4, 3.6],
-  // Brunnen: vor der alten Mauer eine Bank zum Verschnaufen
-  [2, 3, 'garden_bench', -0.5, -9.7, 0.05, 0.95, 0],
   // Standbild: Steinbank und Blumen der Hinterbliebenen
   [2, 3, 'garden_bench', -11.8, -6.4, 0.9, 0.95, 1], [2, 3, 'flower_bed', -13.4, -3.1, 1.3, 0.75, 1], [3, 3, 'flower_bed', -12.2, -4.4, 1.3, 0.7, 2],
   // Steinlaternen am Rand des Platzes, zuletzt: dazwischen bleiben alle Wege offen

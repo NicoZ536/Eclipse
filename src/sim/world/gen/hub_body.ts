@@ -26,7 +26,7 @@ export interface Shared { /** nach ihrer ursprünglichen Lage in hub_dress */ bo
 type Poor = readonly [PropKind, number, number, number, number, number];
 const POOR: Partial<Record<PropKind, readonly Poor[]>> = {
   campfire: [['stump', 0, 0, 0, 0.9, 0]], garden_bench: [['log', 0, 0, 0.05, 0.62, 0]], long_table: [['log', -0.1, -0.35, 0.04, 0.94, 0], ['log', -0.15, 0.62, -0.05, 0.86, 1]],
-  crate: [['rubble', 0, 0.05, 0.4, 0.85, 1]], brazier: [['stump', 0, 0, 0, 0.9, 0]],
+  crate: [['rubble', 0, 0.05, 0.4, 0.85, 1]], brazier: [['rock', 0, 0, 0, 0.7, 1]],
   tent: [['rubble', -0.75, -1.05, 1, 1, 1], ['rubble', 0.75, -1, 2.2, 1, 2], ['rubble', 0, 0.1, 0, 1.1, 3], ['rubble', -0.75, 1.1, 3, 1, 1], ['rubble', 0.75, 1.1, 4.4, 1.15, 2]],
   crystal_blue: [['rock', 0, 0, 0, 0.7, 0]], crystal_violet: [['rock', 0, 0, 1, 0.65, 1]], eclipse_shard: [['rock', 0, 0, 0, 0.95, 0]],
   statue: [['statue_broken', 0, 0, 0, 1, 0]], pillar: [['pillar_broken', 0, 0, 0, 0.7, 3]],
