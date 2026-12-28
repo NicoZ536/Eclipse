@@ -61,6 +61,12 @@ export function livingVisage(s: Sculpt, o: FaceOpt, eye: LiveEye, m: LiveMouth) 
     s.fine(() => { for (let i = 0; i < lashes; i++) { const t = (i + 1) / lashes, u0 = 0.45 + 0.55 * t, l = 0.35 + 0.45 * t; sheet([-1, 1], 1, (e, r) => on(u0 + e * 0.07 * (1 - r) + (r * l * h * (0.5 + 0.7 * t)) / w, top(u0) + 0.1 + r * l * 0.75, 0.0245 + r * 0.008), solid(lash, 0.05), () => lidded(u0), flip); } });
   }
 
+  // Mundfalte dicht auf der Haut; sie weicht dem Lächeln aus
+  if (o.age) for (const g of [1, -1] as const) {
+    const nw = o.nose?.[1] ?? 1, line0: [number, number][] = [[0.1 * nw + 0.01, 0.3], [0.142, 0.26], [0.15, 0.22], [0.157, 0.18], [0.16, 0.14]];
+    s.tube(line0.map(([x, y]): V3 => [c[0] + g * x * H, c[1] + y * H, c[2] + (front(x, y) + 0.002) * H]), (t) => H * 0.0075 * o.age! * Math.sin((t * 0.8 + 0.1) * PI), { ...INK, c: blend(o.deep, INK.c as string, 0.45) }, { skin: g > 0 ? 'x_mouthL' : 'x_mouthR', seg: 4, steps: 7, noOcc: true, line: false });
+  }
+
   // Mund: Höhle, Zähne, Lippen und Fuge gleiten über die Haut. Die Grundfläche fällt senkrecht, damit die Unterlippe beim Sprechen nicht im Kinn verschwindet
   const { x: mx = 0, y: my = 0.196, w: mw, smile = 0, skew = 0, up, low: under, bow = 0.5, lip, lipLow } = m, cols = steps(s.seg(14, 8)), arc = (u: number) => Math.sqrt(Math.max(0, 1 - u * u)), mid = (u: number) => my + smile * u * u + skew * u;
   const curtain = new Map<number, number>(), wall = (x: number) => { const k = Math.round(Math.abs(x) * 500); let z = curtain.get(k); if (z === undefined) { z = Math.max(...steps(9, my - 0.085, my + 0.04).map((y) => front(Math.abs(x), y))); curtain.set(k, z); } return z; };

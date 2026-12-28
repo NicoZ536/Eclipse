@@ -8,6 +8,7 @@ import { C, newPose, sampleClip, type Key, type Pose } from '../anim/pose';
 import type { Move } from '../anim/strikes';
 import type { ExtraCtx } from '../model';
 import { cloth, leather, stone } from '../parts/body';
+import { blend, headShape, shapeOf, type FaceOpt } from '../parts/face';
 import { PI, add } from './npcs_parts';
 import { shard } from './enemies_c_bits';
 
@@ -17,6 +18,11 @@ export const SOLE = leather('#2a211d'), LINEN = cloth('#d9ccae', '#b5a687'), SOO
 
 /** Eiskruste an einem Saum: wenige kurze Zapfen unter einem flachen Rand */
 export function thaw(s: Sculpt, at: V3[], len: number, r: number, skin: Skin) { at.forEach((p, i) => { const l = len * [1, 0.55, 0.8, 0.45, 0.7][i % 5]!; shard(s, THAW, [p[0], p[1] + r * 0.8, p[2]], [p[0] + r * 0.2, p[1] - l, p[2]], r * (0.8 + 0.3 * ((i * 7) % 3) * 0.5), skin, { at: 0.28, root: 0.55, seg: 4, noOcc: true }); }); }
+/** Rußwischer auf dem Gesicht: weicher Fleck mit dunklerem Kern. `az`, `y` = Mitte wie bei onHead, `ra`, `ry` = halbe Breite (Winkel) und Höhe */
+export function smut(s: Sculpt, face: FaceOpt, az: number, y: number, ra: number, ry: number) {
+  const fn = headShape(s, shapeOf(face)), c = s.rig.at('head'), from: V3 = [c[0], c[1] + s.rig.body.head * 0.46, c[2]], at: [number, number] = [(az + PI) / (2 * PI), Math.asin(y) / PI + 0.5];
+  for (const [k, mix, lift] of [[1, 0.42, 0.0025], [0.62, 0.7, 0.0035]] as const) blot(s, fn, [at[0] + (1 - k) * 0.012, at[1]], [(ra / (2 * PI)) * k, (ry / 2) * k], { c: blend(face.tone, SOOT.c as string, mix), noise: 0.2, raw: true, stipple: true, ao: false, glow: 0.12 }, 'head', from, lift);
+}
 /** Fleck auf einer Fläche (Tinte, Ruß, Mehl): flacher Klecks mit ungleichem Rand */
 export function blot(s: Sculpt, fn: (u: number, v: number) => V3, c: [number, number], r: [number, number], p: Paint, skin: Skin, from: V3, lift = 0.006) {
   s.later(() => {
