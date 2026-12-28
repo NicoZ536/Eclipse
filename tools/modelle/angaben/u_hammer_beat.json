@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "u_hammer_beat",
+  "facing": "+x",
+  "piece": [3,5],
+  "rotate": [0,22,0],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#9a9b9d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#89888a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#787271","within":0.09,"tone":"steel","tones":1},
+    {"color":"#3f3f46","within":0.09,"tone":"dark","tones":1},
+    {"color":"#25262f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#605f62","within":0.09,"tone":"dark","tones":1},
+    {"color":"#8f5635","within":0.09,"tone":"wood","tones":1},
+    {"color":"#473532","within":0.09,"tone":"wood","tones":1},
+    {"color":"#694132","within":0.09,"tone":"wood","tones":1}
+  ]
+}

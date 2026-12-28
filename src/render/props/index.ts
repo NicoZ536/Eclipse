@@ -30,6 +30,12 @@ export const findDef = (kind: string): PropDef | undefined => (PropDefs as Recor
 /** `Region/Art/Variante` → Modell; `ahead.ts` legt hier ab, was ein Helfer schon gebaut hat */ export const propCache = new Map<string, THREE.BufferGeometry>(); const cache = propCache;
 /** Modelle aus Dateien des Generators; setzt props/imported.ts, im Helfer bleibt es leer. `null`: bisheriges Modell */
 export const importedProps: { of: ((kind: string, variant: number, t: Theme) => { name: string; /** übernimmt Teile des Bauplans */ keeps: boolean; build(plan: () => Geo): THREE.BufferGeometry } | null) | null } = { of: null };
+/**
+ * Was der Bauplan zu einem Modell aus dem Generator beisteuert, je Art: `as` = Spielart, deren Datei gilt; `dye` = eigene Stofffarben dieser Spielart (Seltenheit);
+ * `extra` = Teile des Baukastens, die leuchten, funkeln, rauchen oder ihre Farbe vom Zustand haben. Der Helfer braucht es nicht.
+ */
+export interface Blend { as?(v: number): number; dye?(t: Theme, v: number): Partial<Theme>; extra?(k: Kit, v: number): void }
+export const blends: Record<string, Blend> = {};
 /** Modellgeometrie je Region, Art und Variante; wird über Kartenwechsel hinweg behalten. */
 export function propGeometry(kind: string, variant: number, t: Theme): THREE.BufferGeometry {
   const d = findDef(kind); if (!d) throw new Error(`Unbekanntes Modell: ${kind}`);

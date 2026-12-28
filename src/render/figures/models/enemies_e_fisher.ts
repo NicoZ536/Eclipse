@@ -54,7 +54,7 @@ export function lureFisher(detail: number): FigureModel {
     for (const [i, d] of [[lure, 0], [haken, 0.3]] as const) { S.p[i]!.copy(m.x).addScaledVector(z, d); S.q[i]!.copy(q); S.s[i] = 1; } if (dead) S.p[lure]!.y = Math.max(S.p[lure]!.y, 0.16); if (show) tuck(S, lure, B.chest); if (show && !whip) tuck(S, haken, B.chest);
   };
   return {
-    key: 'lure_fisher', geometry: s.finish(), rig, style: 'sword', height: 1.6, bound: 3, dissolve: '#ffd9a0', tip: [0, 0, TOP - 0.06], extra, opts: { toeOut: 0.3, wide: 0.05, reach: TOP + 0.08 }, gait: { swing: 0.3, swingR: 0.05, lean: 0.7, sway: 1.2, stride: 0.8, bob: 1.2 },
+    key: 'lure_fisher', geometry: s.finish(), rig, style: 'sword', height: 1.6, bound: 3, dissolve: '#ffd9a0', tip: [0, 0, TOP - 0.06], extra, opts: { toeOut: 0.3, wide: 0.05, reach: TOP + 0.08, hang: ['x_koeder', 'x_haken'] }, gait: { swing: 0.3, swingR: 0.05, lean: 0.7, sway: 1.2, stride: 0.8, bob: 1.2 },
     // Entfernung zum eigenen Köder; ohne Köder unendlich. Die Gegendrehung hält den Blick beim Wegrutschen auf dem Ziel
     sense: (a, w) => {
       let t = turned.get(a); if (!t) turned.set(a, (t = { from: a.facing, t: 9, yaw: 0 })); const slip = a.action?.id === 'lf_slip', now = w.state.time; if (slip) { if (a.action!.t < 0.04 || now - t.t > 2) t.from = a.pf ?? a.facing; t.t = now; } const d = now - t.t; t.yaw = slip || d < 0.5 ? angleDiff(a.facing, t.from) * (1 - ramp(d, 0.05, 0.5)) : 0; seenAt.yaw = t.yaw;

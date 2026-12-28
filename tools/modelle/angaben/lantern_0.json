@@ -1,0 +1,31 @@
+{
+  "kind": "prop",
+  "id": "lantern/0",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 4,
+  "triangles": [1500,680,350],
+  "stretch": [1.7,1,1.6],
+  "grow": [{"box":[[0.33,1.5,-1],[2,2.2,1]],"scale":1.35,"at":[0.54,2.22,0]}],
+  "motions": [{"kind":"hang","box":[[0.3,1.2,-1],[2,2.2,1]],"y":2.2,"a":0.1}],
+  "areas": [
+    {"color":"#cca75e","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#b99457","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#a88553","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#907453","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#c8a35c","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#b08c54","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#676369","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#57545d","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#2f2b3e","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#666268","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#302b3e","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#524e59","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#604141","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#9d7e55","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#49272c","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#79624b","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#4c3e44","within":0.09,"stuff":"wood","tones":2}
+  ]
+}

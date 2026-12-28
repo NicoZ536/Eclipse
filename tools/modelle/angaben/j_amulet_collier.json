@@ -1,0 +1,32 @@
+{
+  "kind": "item",
+  "id": "j_amulet_collier",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "drop": [[[-1,-1,-1],[1,0.24,0]],[[-1,-1,-1],[1,0.1,1]]],
+  "areas": [
+    {"color":"#c34e09","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a4400b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d65d0b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c74f08","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a13f0a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bf822b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#955b1c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a06d59","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ac701f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bb7f27","within":0.09,"tone":"trim","tones":1},
+    {"color":"#975e1c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d09333","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9c705f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ab6e1e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b35e1c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cf7d22","within":0.09,"tone":"trim","tones":1},
+    {"color":"#454457","within":0.09,"tone":"steel","tones":1},
+    {"color":"#83787c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#36354a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#80797f","within":0.09,"tone":"steel","tones":1}
+  ]
+}

@@ -2,15 +2,26 @@
   "kind": "item",
   "id": "j_amulet_chainlink",
   "facing": "+x",
-  "piece": [2,5],
+  "piece": [3,4],
   "crease": 50,
   "specks": 8,
   "triangles": [700,350,160],
+  "drop": [[[-1,-1,-1],[1,0.06,1]]],
   "areas": [
-    {"color":"#512a19","within":0.09,"tone":"trim","tones":1},
-    {"color":"#6f3d27","within":0.09,"tone":"trim","tones":1},
-    {"color":"#2b1f1b","within":0.09,"tone":"steel","tones":1},
-    {"color":"#363535","within":0.09,"tone":"steel","tones":1},
-    {"color":"#444345","within":0.09,"tone":"steel","tones":1}
+    {"color":"#8a4e36","within":0.09,"tone":"trim","tones":1},
+    {"color":"#532f24","within":0.09,"tone":"trim","tones":1},
+    {"color":"#683a2a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#58423b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8c5037","within":0.09,"tone":"trim","tones":1},
+    {"color":"#522f24","within":0.09,"tone":"trim","tones":1},
+    {"color":"#673a2a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#686867","within":0.09,"tone":"steel","tones":1},
+    {"color":"#2f2d2a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#3b3a39","within":0.09,"tone":"steel","tones":1},
+    {"color":"#494848","within":0.09,"tone":"steel","tones":1},
+    {"color":"#696968","within":0.09,"tone":"steel","tones":1},
+    {"color":"#302d2a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#3c3b39","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4a4949","within":0.09,"tone":"steel","tones":1}
   ]
 }

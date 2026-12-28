@@ -1,14 +1,18 @@
 /** Teile des Bauplans, die eine Requisite aus dem Generator behält: Feuer, Rauch, Wirbel, Sinnbilder. So bleiben Bewegung und Leuchten genau, wo das Spiel sie erwartet. */
 import type { Geo } from '../geo/Geo';
-import type { Keep } from './format';
+import { MOVE } from '../core/move';
+import type { Keep, ModelHead } from './format';
+
+/** Alles, was eine Modelldatei vom Bauplan behält; `live` ist die Kurzform für ganze Bewegungsarten */
+export const keptOf = (d: Pick<ModelHead, 'keep' | 'live'>): readonly Keep[] => [...(d.keep ?? []), ...(d.live ?? []).map((what): Keep => ({ what }))];
 
 /** Welche Dreiecke des Bauplans bleiben; je Dreieck die Nummer der ersten passenden Angabe oder −1 */
 function chosen(plan: Geo, keep: readonly Keep[]): Int16Array {
   const { pos, mat, mov, idx } = plan, out = new Int16Array(idx.length / 3).fill(-1);
   for (let f = 0; f < out.length; f++) {
     const tri = [idx[f * 3]!, idx[f * 3 + 1]!, idx[f * 3 + 2]!], mid = [0, 1, 2].map((k) => tri.reduce((sum, v) => sum + pos[v * 3 + k]!, 0) / 3);
-    const glows = mat[tri[0]! * 4]! > 0.5, moves = mov[tri[0]! * 4]! > 0;
-    out[f] = keep.findIndex(({ what, box }) => (what === 'glow' ? glows : what === 'move' ? moves : true) && (!box || mid.every((m, k) => m >= box[0][k]! && m <= box[1][k]!)));
+    const glows = mat[tri[0]! * 4]! > 0.5, kind = Math.round(mov[tri[0]! * 4]! * 255);
+    out[f] = keep.findIndex(({ what, box }) => (what === 'glow' ? glows : what === 'move' ? kind > 0 : !what || kind === MOVE[what]) && (!box || mid.every((m, k) => m >= box[0][k]! && m <= box[1][k]!)));
   }
   return out;
 }

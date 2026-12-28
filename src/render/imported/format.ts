@@ -3,6 +3,7 @@
  * Orte tragen Lage, Helligkeit, Dicke und Knochen; Punkte sind Orte mit einer Farbfläche samt Schraffur, denn an Kanten und Farbgrenzen teilen sich mehrere einen Ort. Dazu drei Dreieckslisten (nah, Spielansicht, fern). Orte und Punkte stehen in der Reihenfolge fern, Spielansicht, nah.
  */
 import type { Tone } from '../../data/items/looks/solids';
+import type { MoveKind } from '../core/move';
 import type { Fit } from './fit';
 
 export const MAGIC = 0x314d4452; // "RDM1"
@@ -39,8 +40,14 @@ export interface Look {
 export type Grip = 'fist' | 'soft';
 /** Flamme an einer Requisite: Fußpunkt und Größe */
 export type Flame = [x: number, y: number, z: number, size: number];
-/** Teil des Bauplans, der neben dem neuen Modell stehen bleibt (`keep.ts`): alles, was leuchtet oder sich bewegt, oder alles im Kasten; `shift` rückt ihn an das neue Modell. */
-export interface Keep { what?: 'glow' | 'move'; box?: [[number, number, number], [number, number, number]]; shift?: [number, number, number] }
+/** Was eine Requisite vom Bauplan behält: Teile mit dieser Bewegung (`MoveKind`, z. B. `flame`, `smoke`, `spark`, `hang`, `hover`) oder mit eigenem Licht (`glow`) */
+export type Live = MoveKind | 'glow';
+/** Bewegung eines Teils der Modelldatei: `hang` pendelt um die Höhe `y` mit `a` im Bogenmaß, `hover` schwebt um `a` Meter, `shine` lässt Licht mit der Stärke `a` aufsteigen */
+export interface Motion { kind: 'hang' | 'hover' | 'shine'; /** Kasten (m), Standard: das ganze Modell */ box?: [[number, number, number], [number, number, number]]; a: number; y?: number; /** Phase in Umläufen */ ph?: number; /** Tempo 0..2 */ d?: number }
+/** Glatte Tafel aus Stein vorn und hinten (m) in der Ebene `z − slope · y`; darauf liegen die Runen des Bauplans */
+export interface Panel { x: [number, number]; y: [number, number]; z: number; slope: number }
+/** Teil des Bauplans, der neben dem neuen Modell stehen bleibt (`keep.ts`): alles, was leuchtet, sich bewegt oder sich auf eine Art bewegt, oder alles im Kasten; `shift` rückt ihn an das neue Modell. */
+export interface Keep { what?: Live | 'move'; box?: [[number, number, number], [number, number, number]]; shift?: [number, number, number] }
 export interface ModelHead {
   kind: 'figure' | 'item' | 'prop';
   /** Zahl der Punkte und der Orte */ n: number; places: number;
@@ -48,7 +55,7 @@ export interface ModelHead {
   /** Kosinus des Winkels, ab dem eine Kante hart bleibt */ crease: number;
   looks: Look[]; charts: Chart[];
   /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[]; /** eigene Körpermaße des Modells (Figuren mit Skelett aus dem Generator) */ fit?: Fit; /** so sind die Hände schon geschlossen (tools/modelle/haende.ts); 'flat' = absichtlich oder notgedrungen gelassen */ hands?: Partial<Record<'L' | 'R', Grip | 'flat'>>;
-  flames?: Flame[];
+  flames?: Flame[]; live?: Live[]; motions?: Motion[]; panel?: Panel;
   /** aus dem Bauplan übernommene Teile (Requisiten) */ keep?: Keep[];
   /** Seitenflächen aufhellen (Faktor wie `relight` im Baukasten) und Hauch Eigenlicht (wie `soften`): Morgenland, Frost und Keller zeichnen ihre Dinge heller */ light?: [side: number, soft: number];
 }

@@ -1,5 +1,6 @@
 /** Angaben je Modell (`angaben/<name>.json`). Alles außer `kind` und `id` ist freiwillig; Bedeutung und Beispiele: docs/NEUGESTALTUNG.md, „Ein Modell einbauen“. */
-import { STUFFS, type Flame, type Keep, type Stuff } from '../../src/render/imported/format';
+import { STUFFS, type Flame, type Keep, type Live, type Motion, type Panel, type Stuff } from '../../src/render/imported/format';
+import { MOVE } from '../../src/render/core/move';
 import type { FigureLook } from '../../src/contracts/sim';
 import type { Sleeve } from './huelse';
 import type { Tone } from '../../src/data/items/looks/solids';
@@ -41,8 +42,9 @@ export interface Settings {
   /** Kennung im Spiel: Figur, Gegenstand oder Requisite (`art` oder `art/variante`) */ id: string;
   /** GLB, relativ zur Angabedatei */ source?: string;
   /** Die GLB ist ein Satz nebeneinanderstehender Stücke: `[2, 4]` nimmt das zweite von vier, von vorn gesehen von links */ piece?: [nth: number, of: number];
-  /** Der Satz hat mehrere Reihen übereinander: `[1, 2]` nimmt die untere von zweien */ level?: [nth: number, of: number];
+  /** Der Satz hat mehrere Reihen übereinander: `[1, 2]` nimmt die untere von zweien */ level?: [nth: number, of: number]; /** wie `level`, aber vor `piece`: Die Reihen haben verschieden viele Stücke */ row?: [nth: number, of: number];
   /** Ausschnitt von vorn gesehen, als Anteile `[links, rechts, unten, oben]` von dem, was `piece` und `level` übrig lassen: trennt verwachsene Nachbarn (mit `piece` [1, 1]) und schneidet Überstehendes ab, bevor die Größe gemessen wird */ window?: [left: number, right: number, bottom: number, top: number];
+  /** Nur zusammenhängende Teile, deren Mitte in diesem Kasten der GLB liegt (Anteile 0 bis 1 je Achse der GLB), vor `piece` und `level`: für Sätze in zwei Reihen hintereinander */ crop?: [Vec3, Vec3];
   /** Aussehen der bisherigen Figur, an der Skelett und Größe gemessen werden (Helden) */ look?: Partial<FigureLook>;
   /** Blickrichtung und Oberseite in der GLB */ facing?: Axis; up?: Axis;
   /** weitere Drehung in Grad, danach */ rotate?: Vec3;
@@ -62,14 +64,17 @@ export interface Settings {
   /** Körperteile eines Zweibeiners nachformen, damit er aus der steilen Kamera lesbar ist */ shape?: Partial<Record<ShapePart, Shape>>;
   /** nach `drop`: Lose Teile mit weniger als diesem Anteil am größten entfallen (0,05 = ein Zwanzigstel) */ least?: number;
   /** zieht um die eigene Mitte breiter, höher oder tiefer, etwa einen zu schmal geratenen runden Schild */ stretch?: Vec3;
-  /** Beinschutz und Stiefel: bringt die Röhre auf das Nennmaß des Glieds; ersetzt `height`, `hold` und `offset` */ sleeve?: Sleeve;
+  /** Beinschutz, Stiefel und Stulpen: bringt die Röhre auf das Nennmaß des Glieds; ersetzt `height`, `hold` und `offset` */ sleeve?: Sleeve;
   /** drückt alles oberhalb von `above` und unterhalb von `below` (m) in der Höhe zusammen, etwa eine zu hohe Schneelast oder die Enden eines zu langen Buchs */ squash?: { above?: number; below?: number; scale: number };
+  /** vergrößert Teile in Kästen (m) um einen festen Punkt, etwa eine zu kleine Laterne um ihren Haken */ grow?: { box: [Vec3, Vec3]; scale: number | Vec3; at: Vec3 }[];
+  /** Requisite, deren Schauseite nur vorn ist: Alles hinter dieser Tiefe (m) fällt weg, die Vorderseite steht gespiegelt dahinter, die Schnittebene liegt auf z = 0 */ twin?: number;
+  /** Requisite mit Zeichen des Bauplans (`live: ["shine"]`): setzt vorn und hinten in dieses Feld (m) eine glatte Tafel in der Ebene `z − slope · y`, auf der sie liegen */ panel?: Panel;
   /** macht einen zu dick geratenen Oberkörper flacher: ab `above` (m, weich über 14 cm) schrumpft die Tiefe auf `depth`; was weiter als `wide` (m) von der Mitte liegt, also die Arme, bleibt */ slim?: { above: number; depth: number; wide: number };
   /** Teile, die einzeln an Knochen des Spiels kommen; dazu gehört `skeleton.use` = false */ parts?: Part[];
   /** Knochen, an die nichts gebunden wird */ without?: string[];
   /** Kästen (m), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen */ drop?: [Vec3, Vec3][];
   /** Zieldreiecke nah, Spielansicht, fern */ triangles?: Vec3; /** Kante ab diesem Winkel (Grad) */ crease?: number;
-  flames?: Flame[];
+  flames?: Flame[]; /** Requisite: Das behält sie vom Bauplan, etwa `["flame", "smoke", "spark"]`; alles Übrige kommt aus der Datei */ live?: Live[]; /** Requisite: Bewegung von Teilen der Datei (pendelnde Laterne, schwebender Splitter, wanderndes Licht) */ motions?: Motion[];
   /** Requisiten: Teile des Bauplans, die neben dem neuen Modell bleiben (Feuer, Rauch, Wirbel, Sinnbild). Größe und Grundfläche richten sich dann nur nach dem Rest. */ keep?: Keep[];
   /** Requisiten: `[1.5, 0.1]` hellt Seitenflächen auf und gibt einen Hauch Eigenlicht, wie es die Baupläne in Morgenland, Frost und Kellern tun */ light?: [number, number];
   /** Requisiten: setzt das Modell aus mehreren Teilen einer oder mehrerer Vorlagen zusammen, etwa ein Haus aus Esse und Schuppen. Ersetzt `piece`, `window` und die Anpassung an das bisherige Modell. */ build?: Block[];
@@ -83,7 +88,7 @@ export interface Block {
   /** Kästen im fertigen Modell, in denen von diesem Teil nichts bleibt */ drop?: [Vec3, Vec3][];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, keep: true, build: true, light: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, row: true, crop: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, keep: true, build: true, light: true, live: true, motions: true, grow: true, twin: true, panel: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };
@@ -105,7 +110,7 @@ export function checkSettings(s: Settings, where = 'Angaben'): Settings {
     for (const k of Object.keys(wish)) if (k !== 'scale' && k !== 'tilt') fail(`shape.${part}: unbekannte Angabe \`${k}\``);
   }
   if (s.keep && s.kind !== 'prop') fail('`keep` gilt nur für Requisiten');
-  for (const [i, k] of (s.keep ?? []).entries()) if (Object.keys(k).some((q) => !['what', 'box', 'shift'].includes(q)) || (k.what && k.what !== 'glow' && k.what !== 'move')) fail(`keep ${i + 1}: nur \`what\` (glow, move), \`box\` und \`shift\``);
+  for (const [i, k] of (s.keep ?? []).entries()) if (Object.keys(k).some((q) => !['what', 'box', 'shift'].includes(q)) || (k.what && k.what !== 'glow' && k.what !== 'move' && !(k.what in MOVE))) fail(`keep ${i + 1}: nur \`what\` (glow, move oder eine Bewegungsart), \`box\` und \`shift\``);
   if (s.build && (s.kind !== 'prop' || !s.build.length)) fail('`build` gilt nur für Requisiten und braucht Teile');
   for (const [i, b] of (s.build ?? []).entries()) { for (const k of Object.keys(b)) if (!['from', 'piece', 'window', 'least', 'size', 'at', 'rotate', 'lean', 'drop'].includes(k)) fail(`build ${i + 1}: unbekannte Angabe \`${k}\``); if (b.size?.length !== 3 || !(b.size[1] > 0) || b.at?.length !== 3) fail(`build ${i + 1} braucht \`size\` und \`at\``); }
   for (const axis of [s.facing, s.up]) if (axis && !AXES.includes(axis)) fail(`Richtung \`${axis}\``);

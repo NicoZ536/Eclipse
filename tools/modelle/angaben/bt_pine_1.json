@@ -1,0 +1,17 @@
+{
+  "kind": "prop",
+  "id": "bt_pine/1",
+  "facing": "+x",
+  "piece": [1,1],
+  "rotate": [0,160,0],
+  "crease": 80,
+  "specks": 1.5,
+  "triangles": [630,440,280],
+  "areas": [
+    {"color":"#2f2922","within":0.09,"stuff":"leafA","sway":0.014,"tones":2},
+    {"color":"#2e2822","within":0.09,"stuff":"leafA","sway":0.014,"tones":2},
+    {"color":"#464830","within":0.09,"stuff":"leafB","sway":0.014,"tones":2},
+    {"color":"#555932","within":0.09,"stuff":"leafB","sway":0.014,"tones":2},
+    {"color":"#684833","within":0.09,"stuff":"bark","tones":2}
+  ]
+}

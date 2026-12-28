@@ -14,11 +14,14 @@ import { loadAllPacks } from '../../src/render/figures/packs';
 import { girl } from '../../src/render/film/cast/girl';
 import { karhaz } from '../../src/render/film/cast/karhaz';
 import { keeper } from '../../src/render/film/cast/keeper';
+import '../../src/render/environment/objects/kinds'; // Modelle der benutzbaren Dinge
+import { propGeometry } from '../../src/render/props';
+/* Randkulissen (bt_…, bw_… usw.) melden sich dort an */ import '../../src/render/environment/borders';
 import { hashString } from '../../src/core/rng';
 import { Geo } from '../../src/render/geo/Geo';
 import type { Keep } from '../../src/render/imported/format';
 import { replacedPoints } from '../../src/render/imported/keep';
-import { findDef, propGeometry } from '../../src/render/props';
+import { findDef } from '../../src/render/props';
 import { Kit } from '../../src/render/props/kit';
 import type { Settings, Vec3 } from './angaben';
 

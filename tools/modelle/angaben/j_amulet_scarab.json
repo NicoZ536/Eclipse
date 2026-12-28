@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "j_amulet_scarab",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#309d8b","within":0.09,"paint":"#86cdbb","tones":1},
+    {"color":"#34bba3","within":0.09,"paint":"#86cdbb","tones":1},
+    {"color":"#265d4f","within":0.09,"paint":"#86cdbb","tones":1},
+    {"color":"#277e6c","within":0.09,"paint":"#86cdbb","tones":1},
+    {"color":"#dc930e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#824b0f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a6640f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#726c59","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5c4823","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c87d0c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#0f3129","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3d301f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#484644","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a7a6b1","within":0.09,"tone":"steel","tones":1},
+    {"color":"#958f8f","within":0.09,"tone":"steel","tones":1}
+  ]
+}

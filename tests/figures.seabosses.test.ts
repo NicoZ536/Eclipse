@@ -1,5 +1,6 @@
 /** Bosse des Nebelmeers: Grenzen, eigene Bewegung je Fähigkeit, Waffe im Bild des Treffers am Ziel, sichtbare Verwandlung je Phase, Eigenheiten. */
 import './packs.all';
+import './modelle.dateien';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

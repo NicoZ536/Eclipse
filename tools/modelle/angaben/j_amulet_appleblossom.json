@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "j_amulet_appleblossom",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 50,
+  "specks": 4,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#d2b76e","within":0.09,"tone":"edge","tones":1},
+    {"color":"#f5e59e","within":0.09,"tone":"edge","tones":1},
+    {"color":"#79864c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#f0a82d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#f6c454","within":0.09,"tone":"trim","tones":1},
+    {"color":"#957434","within":0.09,"tone":"trim","tones":1},
+    {"color":"#af8f48","within":0.09,"tone":"trim","tones":1},
+    {"color":"#642f0d","within":0.09,"tone":"wood","tones":1},
+    {"color":"#775a27","within":0.09,"tone":"wood","tones":1},
+    {"color":"#777572","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6d5f56","within":0.09,"tone":"steel","tones":1}
+  ]
+}
