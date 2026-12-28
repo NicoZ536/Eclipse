@@ -1,0 +1,23 @@
+{
+  "kind": "prop",
+  "id": "firewood/2",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 10,
+  "triangles": [1900,950,420],
+  "crop": [[-1.549,0.449,0.15],[4.598,0.577,0.3]],
+  "piece": [1,1],
+  "areas": [
+    {"color":"#693c28","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#2c2a34","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#53291f","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#3f2d2b","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#574035","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#7a4d32","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#8e6141","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#ebb17b","within":0.09,"paint":"#d4b17f","tones":2},
+    {"color":"#a1734e","within":0.09,"paint":"#d4b17f","tones":2},
+    {"color":"#c09161","within":0.09,"paint":"#d4b17f","tones":2},
+    {"color":"#d69d6d","within":0.09,"paint":"#d4b17f","tones":2}
+  ]
+}

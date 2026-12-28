@@ -1,0 +1,26 @@
+{
+  "kind": "prop",
+  "id": "buoy/0",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 8,
+  "triangles": [1100,520,300],
+  "crop": [[-2.972,-3.802,0.45],[7.444,7.605,0.55]],
+  "piece": [1,1],
+  "areas": [
+    {"color":"#c68c0c","within":0.09,"paint":"#d2a057","tones":2},
+    {"color":"#d4bf83","within":0.09,"paint":"#d2c49d","tones":2},
+    {"color":"#c1af77","within":0.09,"paint":"#d2c49d","tones":2},
+    {"color":"#663c17","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#483522","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#5b4a36","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#6f5330","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#89653b","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#9f713c","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#25383c","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#3c5759","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#322f26","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#45413a","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#85866a","within":0.09,"stuff":"metal","tones":2}
+  ]
+}

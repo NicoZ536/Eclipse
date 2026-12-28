@@ -1,0 +1,21 @@
+{
+  "kind": "prop",
+  "id": "torch/0",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1300,650,300],
+  "live": ["flame","spark","shine"],
+  "crop": [[0.24,-3.257,0.07],[0.4,6.515,0.213]],
+  "piece": [1,1],
+  "height": 2.04,
+  "offset": [0.085,0,-0.03],
+  "areas": [
+    {"color":"#3d393c","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#5b565b","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#2d2a2d","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#4a4549","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#7b462e","within":0.09,"paint":"#bb9e72","surf":"metal","tones":2},
+    {"color":"#5e3c31","within":0.09,"paint":"#bb9e72","surf":"metal","tones":2}
+  ]
+}

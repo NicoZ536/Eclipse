@@ -1,0 +1,18 @@
+{
+  "kind": "prop",
+  "id": "coal_heap/1",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,520,300],
+  "live": ["smoke","glow"],
+  "crop": [[-1.549,0,0.15],[4.598,0.192,0.25]],
+  "piece": [1,1],
+  "height": 2.34,
+  "areas": [
+    {"color":"#633224","within":0.09,"stuff":"rock","tones":2},
+    {"color":"#3c1c1a","within":0.09,"stuff":"rock","tones":2},
+    {"color":"#3c1b1a","within":0.09,"stuff":"rock","tones":2},
+    {"color":"#6f4127","within":0.09,"stuff":"wood","tones":2}
+  ]
+}
