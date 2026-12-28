@@ -47,8 +47,10 @@ const HOME: Row[] = [
   [2, 3, 'flower_bed', 12.9, 1, 1.48, 0.8, 2], [3, 3, 'flower_bed', 10.8, 7.3, 0.95, 0.8, 0], [1, 1, 'fern', 12.4, 3.6],
   // Standbild: Steinbank und Blumen der Hinterbliebenen
   [2, 3, 'garden_bench', -11.8, -6.4, 0.9, 0.95, 1], [2, 3, 'flower_bed', -13.4, -3.1, 1.3, 0.75, 1], [3, 3, 'flower_bed', -12.2, -4.4, 1.3, 0.7, 2],
+  // Ein Heuhaufen für die Zugtiere, Bienenkörbe an der Wiese
+  [1, 3, 'haystack', -5, 18.6, 0.4, 0.7, 2], [3, 3, 'beehive', 27.4, 9.6, 0.6, 1, 0],
   // Steinlaternen am Rand des Platzes, zuletzt: dazwischen bleiben alle Wege offen
-  [3, 3, 'lantern', 11.7, 5.4, 0, 1, 1], [3, 3, 'lantern', 4.6, -9.9, 0, 1, 1], [3, 3, 'lantern', -2.2, -9.4, 0, 1, 1],
+  [3, 3, 'lantern', 4.6, -9.9, 0, 1, 1], [3, 3, 'lantern', -2.2, -9.4, 0, 1, 1],
 ];
 /** Zeltwiese vorn rechts: Wer von einer Expedition kommt, schläft hier. */
 const TENTS: Row[] = [

@@ -66,6 +66,19 @@ Dazu:
 
 Weg der Aufbrechenden, Sandplatz und Alter Steg habe ich angesehen und so gelassen: Sie lesen sich schon als eigene Orte, und die Sichtachse zum Portal und die Übungsfläche sollen frei bleiben.
 
+## Etappe 3: Boden und bewohnte Rückseiten
+
+Nach dem Hinweis des Leads aus der ersten Abnahme. Links Etappe 2, rechts Etappe 3.
+
+![Links Etappe 2, rechts Etappe 3](karten-zuflucht-3.jpg)
+
+- **Wege:** Auf den Nebenwegen und neu vom Platz zum Steg liegen Plattenstücke mit Lücken auf festgetretener Erde. Das Pflaster des Platzes greift in Zungen zu Küche, Bänken, Brunnen und Zelt aus, dazwischen bleibt Wiese.
+- **Höfe:** Bohlenboden an den Waffenständern der Schmiede und vor den Regalen, Asche um den Amboss, eine ausgetretene Bahn an den Übungspuppen.
+- **Rückseiten:** Mit den Kapiteln 2, 3 und 4 stehen hinter Gasse, Markt und Halle Häuser der Zugezogenen, unerreichbar und ohne Körper.
+- **Kleines:** Heuhaufen für die Zugtiere, Bienenkorb an der Wiese.
+- **Verworfen:** eine Wäscheleine zwischen Bänken und Zelten, sie verdeckte am Start ein Beet.
+- **Nicht umgesetzt:** Geländestufen. Sie würden die Laufflächen ändern, die für alle Spieler gleich bleiben müssen, und gehören deshalb vorher abgesprochen. Vordächer bräuchten neue Objekte.
+
 ## Entscheidungen
 
 - **Vier Orte statt Streuung.** Was keinem Ort diente, ist entfallen: vier Fässer, zwei Kisten, ein Waffenständer. Das deckt auch den Aufwand für das Neue.
@@ -101,6 +114,8 @@ Keine geändert. Alles liegt in `src/sim/world/gen/hub_*.ts` und `src/sim/world/
 | `core.exact`, `world.same`, `world.overlap`, `world.colliders`, `world.paths`, `world.ways`, `world.boxes`, `laden`, alle Tests der Zuflucht | 186 bestanden, 3 übersprungen (Vollmessungen, die nur auf Anforderung laufen) | 187 bestanden, 3 übersprungen |
 | `node e2e/karten-gleich.mjs` | 878 Karten, 0 verschieden | 878 Karten, 0 verschieden |
 | `node e2e/stationen.mjs pc` | alle Stationen in Ordnung; danach bricht der Rundgang durch alle Reiter ab, siehe unten | alle Stationen in Ordnung, derselbe Abbruch danach (`smithy/works`) |
+
+Etappe 3: `tsc`, dieselben Tests (187 bestanden, 3 übersprungen) und `karten-gleich` (878 Karten, 0 verschieden) in Ordnung. `stationen.mjs pc`: alle Stationen in Ordnung, danach derselbe Abbruch.
 
 Dazu angesehen:
 - **Gespräche:** Alle sechs Bewohner in der Nahansicht (Ausbau 3, Kapitel 4, 852×393). Jedes Gesicht ist frei, der Hintergrund ist jeweils der eigene Ort.

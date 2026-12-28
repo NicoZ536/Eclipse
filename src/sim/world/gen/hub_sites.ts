@@ -43,6 +43,8 @@ export const TRAILS: Pt[][] = [
   curve([-9, 17.4], [-4, 20.4], [1, 21], [9, 21]), // Heiligtum – Steg – Sandplatz
   curve([29.4, -5], [30.3, 1.2], [29.2, 7.5], [24.5, 14.2]), // Krämergasse – Linde – Sandplatz
 ];
+/** Trittsteine vom Platz zum Steg, nur gemalt */
+export const PIER_STEPS: Pt[] = curve([5.4, 9.2], [6.6, 13.6], [6.4, 17.4], [2.6, 20.6]);
 /** Stille Orte am Rand. `near`: angrenzende Gebäudeorte */
 export const NOOKS: { name: string; pos: XZ; r: number; near: BuildingId[]; lore: XZ }[] = [
   { name: 'Acker der Fortgegangenen', pos: [-5, -20.5], r: 5, near: ['smithy', 'portal'], lore: [0.2, 0.7] },
