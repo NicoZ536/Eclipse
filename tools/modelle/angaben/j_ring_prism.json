@@ -3,11 +3,11 @@
   "id": "j_ring_prism",
   "facing": "+x",
   "piece": [5,5],
-  "rotate": [0,58,0],
+  "rotate": [0,68,0],
   "crease": 50,
   "specks": 8,
   "triangles": [700,350,160],
-  "band": {"to":0.5,"width":0.36},
+  "band": {"to":0.5,"width":0.28},
   "areas": [
     {"color":"#8306d8","within":0.09,"tone":"glow","tones":1},
     {"color":"#881e85","within":0.09,"tone":"glow","tones":1},
@@ -26,7 +26,7 @@
     {"color":"#db7611","within":0.09,"tone":"trim","tones":1},
     {"color":"#d0622e","within":0.09,"tone":"trim","tones":1},
     {"color":"#d38308","within":0.09,"tone":"trim","tones":1},
-    {"color":"#b1822a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b18229","within":0.09,"tone":"trim","tones":1},
     {"color":"#dd7412","within":0.09,"tone":"trim","tones":1},
     {"color":"#d0632d","within":0.09,"tone":"trim","tones":1}
   ]

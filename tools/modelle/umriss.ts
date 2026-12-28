@@ -87,12 +87,18 @@ function thin(line: Point[]): Point[] {
   return most <= LOOSE ? [a, b] : [...thin(line.slice(0, at + 1)).slice(0, -1), ...thin(line.slice(at))];
 }
 
-/** Blick durch eine weitere Öffnung (Gitter, Laterne): Eine Fläche spart nur ihr größtes Loch aus, die übrigen erscheinen als dunkler Grund */
+/** Blick durch eine kleine Öffnung (Gitter, Laterne): Eine Fläche spart nur ihr größtes Loch und weitere ab `OPENING` aus, die übrigen erscheinen als dunkler Grund */
 const GAP = '#2a2436';
 /** Farbe einer Fläche ohne Stoff, wie sie im Zeichen steht */
 const hex = (c: readonly number[]): string => '#' + new Color(c[0]!, c[1]!, c[2]!).getHexString();
 /** Meter in ganze Millimeter, ohne −0 (JSON kennt sie nicht) */
 const whole = (v: number) => Math.round(v * 1000) || 0;
+/** Punkt aus der Mitte eines Felds: Es schrumpft vom Rand her, bis nichts bliebe. Ein Randpunkt läge nach dem Glätten womöglich schon außerhalb seines Umrisses. */
+function heart(r: Raster, cells: readonly number[]): Point {
+  let left = new Set(cells);
+  for (;;) { const next = new Set([...left].filter((i) => left.has(i - 1) && left.has(i + 1) && left.has(i - r.width) && left.has(i + r.width))); if (!next.size) break; left = next; }
+  const [first] = left; return r.at(first! % r.width, (first! / r.width) | 0);
+}
 /** Flächen von hinten nach vorn. Lagen in Millimetern, im selben Rahmen wie der Bauplan. */
 export function outlineOf(d: MeshData): Outline[] {
   const own = d.looks.map((l) => l.tone ?? hex(l.c)), kinds = [...new Set(own)], r = rasterOf(d, (look) => kinds.indexOf(own[look]!));
@@ -100,8 +106,8 @@ export function outlineOf(d: MeshData): Outline[] {
   /** Schmale Streifen fallen beim Ausdünnen zu einer Linie zusammen und haben keine Fläche mehr */
   const solid = (pts: readonly number[] | undefined) => !!pts && pts.length >= 6;
   const rim = (i: number) => i % r.width === 0 || i % r.width === r.width - 1 || i < r.width || i >= r.tone.length - r.width;
-  // Durchblicke: Am liebsten bleiben sie offen; deckt eine Fläche sie zu, weil sie schon ein größeres Loch ausspart, erscheinen sie als dunkler Grund
-  const openings = regions(r, (i) => r.tone[i] === -1).filter((cells) => cells.length >= LEAST * 2 && !cells.some(rim)).map((cells) => ({ ring: rings(r, cells)[0]!, inside: r.at(cells[0]! % r.width, (cells[0]! / r.width) | 0).map(whole) })), empty = new Set(openings.map(({ ring }) => Math.abs(areaOf(ring))));
+  // Durchblicke: Am liebsten bleiben sie offen; deckt eine Fläche sie zu, weil sie zu klein zum Aussparen sind, erscheinen sie als dunkler Grund
+  const openings = regions(r, (i) => r.tone[i] === -1).filter((cells) => cells.length >= LEAST * 2 && !cells.some(rim)).map((cells) => ({ ring: rings(r, cells)[0]!, inside: heart(r, cells).map(whole) })), empty = new Set(openings.map(({ ring }) => Math.abs(areaOf(ring))));
   const faces = kinds.flatMap((kind, k) => regions(r, (i) => r.tone[i] === k).map((cells): Outline => {
     const [outer, ...holes] = rings(r, cells), own = new Set(cells), big = holes.filter((h) => Math.abs(areaOf(h)) >= LEAST), hole = big.find((h) => empty.has(Math.abs(areaOf(h)))) ?? big[0], more = big.filter((h) => h !== hole && Math.abs(areaOf(h)) >= OPENING);
     // Beide Seiten eines Grats: Nur wenn jede einen nennenswerten Teil einnimmt, trägt eine davon Schatten

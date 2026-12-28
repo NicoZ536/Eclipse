@@ -2,7 +2,7 @@
   "source": "set_am_i_1",
   "facing": "+x",
   "loose": true,
-  "near": true,
+  "nearest": true,
   "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
   "pieces": [
     {"id": "j_amulet_appleblossom", "specks": 4, "tones": {"edge": "#d2b76e #f5e59e", "cloth": "#79864c", "trim": "#f0a82d #f6c454 #957434 #af8f48", "wood": "#642f0d #775a27", "steel": "#777572 #6d5f56"}},

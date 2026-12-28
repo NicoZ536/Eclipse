@@ -2,7 +2,7 @@
   "source": "set_am_d_1",
   "facing": "+x",
   "loose": true,
-  "near": true,
+  "nearest": true,
   "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
   "pieces": [
     {"id": "j_amulet_emberglass", "tones": {"glow": "#fcc106 #e24f11 #f96c0e #faa10e #ba5a30", "trim": "#4d2415 #764935 #ca8e3f #a87749 #673725", "#9fb5ae": "#96866b #70adaa #638282 #a8a38f #6c9594 #7e715d"}},

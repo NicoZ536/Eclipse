@@ -2,13 +2,13 @@
   "source": "set_ri_g_1",
   "facing": "+x",
   "loose": true,
-  "near": true,
+  "nearest": true,
   "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
   "pieces": [
     {"id": "-"},
     {"id": "-"},
-    {"id": "j_ring_burnglass", "rotate": [0, 46, 0], "band": {"to": 0.4, "width": 0.42}, "specks": 3, "triangles": [1000, 420, 180], "tones": {"#a8e0d2": "#38e9ed #3aacb6 #37c1c8 #548081 #42939d #31d3d3 #7b9f83", "trim": "#b18937 #7f5d28 #cca546 #916d2d #5f6855 #7d825c"}},
     {"id": "-"},
-    {"id": "j_ring_fleet", "rotate": [0, 34, 0], "band": {"to": 0.42, "width": 0.42}, "specks": 3, "triangles": [1000, 420, 180], "tones": {"steel": "#97928d #7c7366 #8a8177 #5c5857", "#4d5f86": "#314157 #3f3e43", "trim": "#8f6d33 #d1a946 #57483e #b9903b #7e6034 #a67f38 #927d5a #6b5033"}}
+    {"id": "-"},
+    {"id": "-"}
   ]
 }

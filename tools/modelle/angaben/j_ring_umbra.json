@@ -3,11 +3,11 @@
   "id": "j_ring_umbra",
   "facing": "+x",
   "piece": [4,5],
-  "rotate": [0,54,0],
+  "rotate": [0,68,0],
   "crease": 50,
   "specks": 8,
   "triangles": [700,350,160],
-  "band": {"to":0.42,"width":0.36},
+  "band": {"to":0.42,"width":0.28},
   "areas": [
     {"color":"#7a47a6","within":0.09,"tone":"glow","tones":1},
     {"color":"#c684f6","within":0.09,"tone":"glow","tones":1},
@@ -26,6 +26,6 @@
     {"color":"#4b273c","within":0.09,"tone":"dark","tones":1},
     {"color":"#3e1e4a","within":0.09,"tone":"dark","tones":1},
     {"color":"#512f2f","within":0.09,"tone":"dark","tones":1},
-    {"color":"#572781","within":0.09,"tone":"dark","tones":1}
+    {"color":"#572782","within":0.09,"tone":"dark","tones":1}
   ]
 }

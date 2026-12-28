@@ -2,7 +2,7 @@
   "source": "set_am_b_1",
   "facing": "+x",
   "loose": true,
-  "near": true,
+  "nearest": true,
   "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
   "pieces": [
     {"id": "j_amulet_citykey", "tones": {"glow": "#ec8406 #f7a407 #c9710b", "trim": "#b57e0c #9f6d0d #77503b"}},

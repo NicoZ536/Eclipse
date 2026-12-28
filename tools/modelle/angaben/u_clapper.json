@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "u_clapper",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#545258","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8e8e93","within":0.09,"tone":"steel","tones":1},
+    {"color":"#3d3b43","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6e6c71","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4f566c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#28282d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#ab8131","within":0.09,"tone":"trim","tones":1},
+    {"color":"#896827","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5b4a30","within":0.09,"tone":"trim","tones":1},
+    {"color":"#725727","within":0.09,"tone":"trim","tones":1}
+  ]
+}

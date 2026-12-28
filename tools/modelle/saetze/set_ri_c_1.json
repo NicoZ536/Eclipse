@@ -2,13 +2,13 @@
   "source": "set_ri_c_1",
   "facing": "+x",
   "loose": true,
-  "near": true,
+  "nearest": true,
   "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
   "pieces": [
-    {"id": "j_ring_eel", "rotate": [0, -40, 0], "tones": {"dark": "#34423b #23322e #475249", "steel": "#556b64 #937e5e", "glow": "#21dfe1 #21a19e #1b706d #20c9c8"}},
+    {"id": "j_ring_eel", "rotate": [0, -44, 0], "specks": 8, "tones": {"steel": "#34423b #23322e #475249", "glow": "#21dfe1 #21a19e #1b706d #20c9c8", "bone": "#556b64 #937e5e"}},
     {"id": "j_ring_drowned", "rotate": [0, 55, 0], "specks": 16, "band": {"to": 0.55, "width": 0.6}, "tones": {"bone": "#a8a38d #cbb996 #948163 #747465 #a39071", "glow": "#0194f3 #0ecbfe #0370be #028dd9 #03abf9", "dark": "#445f5f #376482 #115795"}},
     {"id": "-"},
-    {"id": "j_ring_link", "rotate": [0, 56, 0], "band": {"to": 0.5, "width": 0.65}, "tones": {"trim": "#712d1c #944224 #56271f", "glow": "#fc9807 #fd3e01 #fe6c08 #ed7e18 #fe5806 #ca360e", "steel": "#2c222b #3c3139"}},
+    {"id": "j_ring_link", "rotate": [0, 62, 0], "band": {"to": 0.5, "width": 0.4}, "specks": 14, "tones": {"trim": "#712d1c #944224 #56271f #2c222b #3c3139", "glow": "#fc9807 #fd3e01 #fe6c08 #ed7e18 #fe5806 #ca360e"}},
     {"id": "j_ring_ember", "rotate": [0, 56, 0], "band": {"to": 0.5, "width": 0.55}, "tones": {"steel": "#4a373b #2d2229 #323333", "glow": "#f8cc06 #fc3c01 #fc9507 #fb7408 #fbb507 #c75b1a", "trim": "#803d26 #6b3221"}}
   ]
 }

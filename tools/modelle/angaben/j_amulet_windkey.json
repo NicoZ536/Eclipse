@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "j_amulet_windkey",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 50,
+  "specks": 4,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#989eab","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b4bac1","within":0.09,"tone":"steel","tones":1},
+    {"color":"#828694","within":0.09,"tone":"steel","tones":1},
+    {"color":"#63a6c1","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5e92a5","within":0.09,"tone":"steel","tones":1},
+    {"color":"#39d6e5","within":0.09,"tone":"glow","tones":1},
+    {"color":"#41bbc9","within":0.09,"tone":"glow","tones":1}
+  ]
+}

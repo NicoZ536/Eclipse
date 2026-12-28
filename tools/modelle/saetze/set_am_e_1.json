@@ -2,7 +2,7 @@
   "source": "set_am_e_1",
   "facing": "+x",
   "loose": true,
-  "near": true,
+  "nearest": true,
   "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
   "pieces": [
     {"id": "j_amulet_noonstar", "tones": {"glow": "#840cc9 #cc5ff5 #8a2892 #7818af #9707dd #8f1bb1 #a24484", "trim": "#c6892d #db9f36 #bb647f #9a4e67 #bc7367 #843372 #cb885a"}},

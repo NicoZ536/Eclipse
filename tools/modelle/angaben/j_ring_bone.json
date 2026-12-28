@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "j_ring_bone",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#d15a08","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f1850b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#99541f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c6a274","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e4c88f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d6b482","within":0.09,"tone":"bone","tones":1},
+    {"color":"#917252","within":0.09,"tone":"bone","tones":1},
+    {"color":"#735741","within":0.09,"tone":"bone","tones":1},
+    {"color":"#3d2b26","within":0.09,"tone":"dark","tones":1},
+    {"color":"#75645e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4f3a32","within":0.09,"tone":"dark","tones":1},
+    {"color":"#60493d","within":0.09,"tone":"dark","tones":1}
+  ]
+}
