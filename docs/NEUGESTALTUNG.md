@@ -201,6 +201,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `source` | GLB relativ zur Angabedatei, statt `--quelle` |
 | `piece` | Die GLB zeigt mehrere Gegenstände nebeneinander: `[2, 4]` nimmt den zweiten von vier, von vorn gesehen von links. Ein Satz kostet so viel wie ein einzelnes Stück |
 | `window` | `[links, rechts, unten, oben]` als Anteile, von vorn gesehen, nach `piece` und `level`: trennt verwachsene Nachbarn (mit `"piece": [1, 1]`) und schneidet Überstehendes ab, bevor die Größe gemessen wird |
+| `crop` | Kasten der GLB (zwei Ecken, Anteile 0 bis 1 je Achse der GLB): nur zusammenhängende Teile, deren Mitte darin liegt. Für Sätze, die der Generator in zwei Reihen gestellt hat |
 | `facing`, `up` | Blickrichtung und Oberseite in der GLB, z. B. `"-x"`, `"+z"` (Standard `+z`, `+y`) |
 | `rotate`, `height`, `offset` | Drehung in Grad, Höhe und Verschiebung in Metern. Ohne `height` gilt die Größe des bisherigen Modells |
 | `center` | `feet` (Figuren), `box` (alles andere), `none` = Lage der GLB behalten |

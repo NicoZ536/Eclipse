@@ -1,0 +1,17 @@
+{
+  "kind": "prop",
+  "id": "crate/3",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 60,
+  "triangles": [2800,810,380],
+  "colors": 4,
+  "crop": [[0,0,0.55],[0.35,1,0.8]],
+  "stretch": [1.1,1,1.1],
+  "offset": [0.05,0,-0.15],
+  "areas": [
+    {"color":"#69554e","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#8b7466","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#584740","within":0.09,"stuff":"wood","tones":2}
+  ]
+}
