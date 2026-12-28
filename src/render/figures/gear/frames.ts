@@ -94,7 +94,7 @@ export class BodyFit {
       if (under && y + shell.o[1] > under.hem) { far = Math.min(far, Math.max(0.02, under.long ? cloth * 0.55 : cloth - 0.025)); } // Unter dem Rock kommt nichts durch den Stoff
       const k = r > 1e-5 ? far / r : 0, leg: V3 = [Math.max(half, p[0] * k), y, p[2] * k], t = foot ? ease((FOOT.top + FOOT.blend - p[1]) / (2 * FOOT.blend)) : 0, hold = (under && under.long ? outer : shell).hold(leg[0], y, leg[2]);
       if (!t) return this.home(shell.toRest(leg), hold, shell.turn(p[0], 0, p[2]), gap < THIN);
-      const own = foot!(p, long), shoe = shod ? this.over(side, own) : own, blend = leg.map((v, e) => v + (shoe[e]! - v) * t) as V3, mixed = shod ? this.over(side, blend) : blend; mixed[1] = Math.max(0.003 - shell.o[1], mixed[1]);
+      const own = foot!(p, long), shoe = shod ? this.over(side, own) : own, blend = leg.map((v, e) => v + (shoe[e]! - v) * t) as V3, mixed = shod ? this.over(side, blend) : blend; mixed[1] = shod && p[1] < FOOT.sole + 0.012 ? -0.005 - shell.o[1] /* unter der Sohle des Körpers, von unten sieht man sie bei der Rolle */ : Math.max(0.003 - shell.o[1], mixed[1]);
       if (under && mixed[1] + shell.o[1] > under.hem - 0.012) { const wide = hypot3(mixed[0], mixed[2], 0), k = Math.min(1, Math.max(0.02, outer.exact(mixed[0], mixed[1] + 0.02, mixed[2]) - 0.02) / (wide || 1)); mixed[0] *= k; mixed[2] *= k; }
       const toe = ease((mixed[2] - 0.07) / 0.06); return this.home(shell.toRest(mixed), t <= 0.5 ? hold : under && under.long ? this.shoeHold(side) : [feet[0]!, 1 - toe, feet[1]!, toe]);
     };
