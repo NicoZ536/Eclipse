@@ -6,15 +6,45 @@ Zweig `claude/objekte-natur`, Obergrenze 1200 Credits (30 Erzeugungen).
 
 | Nr. | Name | Credits | Summe | Inhalt | Stand |
 |---|---|---|---|---|---|
-| 1 | set_na_a_1 | 40 | 40 | Probesatz Fels: rock_large/1–3, bl_stack, bc_crag | erzeugt |
-| 2 | na_broad_1 | 40 | 80 | Probebaum Laubbaum: bt_broad, bf_broad | erzeugt |
+| 1 | set_na_a_1 | 40 | 40 | Probesatz Fels | zu hoch und schmal; verbreitert für rock_large/1 und /3 eingebaut |
+| 2 | na_broad_1 | 40 | 80 | Laubbaum | als tree_twisted/1 eingebaut; für bt_broad (790 Dreiecke) zu glatt |
+| 3 | na_pine_1 | 40 | 120 | Tanne mit fünf großen Stufen: bt_pine/0+2 | bestellt |
+| 4 | na_broad_2 | 40 | 160 | Laubbaum mit gezacktem Saum: bt_broad | bestellt |
+| 5 | set_na_b_1 | 40 | 200 | niedrige Felsen: rock/0–3, rock_large/2 | bestellt |
+| 6 | na_dead_1 | 40 | 240 | toter Baum: tree_dead, bt_bare, charred_tree | bestellt |
+| 7 | na_giant_1 | 40 | 280 | Riesenbaum: tree_giant | bestellt |
+| 8 | na_apple_1 | 40 | 320 | Apfelbaum: apple_tree | bestellt |
+| 9 | set_na_h_1 | 40 | 360 | stump, roots | bestellt |
+
+Ohne neue Credits aus vorhandenen Vorlagen: tree_pine/1+2, bt_pine/1+3 (tree_pine_1), tree_twisted/2 (tree_twisted_1).
 
 ## Bestellungen
 
-Offen (Probesätze):
+Geliefert und verarbeitet: set_na_a_1, na_broad_1.
 
-- set_na_a_1.glb = 01a2bcb8-81c3-7e91-9bab-0f1177aa15c2
-- na_broad_1.glb = 01a2bcba-ef24-7d45-8c3f-d447e4fc9898
+Offen (Bestellung 2):
+
+- na_pine_1.glb = 01a2bccb-e4e0-7efa-bda8-e00596146a9f
+- na_broad_2.glb = 01a2bccd-e3b2-76b0-8a03-ca4259d1117e
+- set_na_b_1.glb = 01a2bccf-20a7-7f0e-8ccd-36606d1df32f
+- na_dead_1.glb = 01a2bcd0-7899-7c07-ac1a-f3c57a512305
+- na_giant_1.glb = 01a2bcd2-74c3-7bcb-b7a6-6ad783eb0019
+- na_apple_1.glb = 01a2bcd4-41a9-7dc6-86f7-f1f2df29b3c8
+- set_na_h_1.glb = 01a2bcd5-80e9-70c4-b432-a987690da2e9
+
+## Änderungen an gemeinsamen Dateien
+
+- `src/render/imported/build.ts`: Laub (`leafA`, `leafB`) bekommt dieselbe Aufhellung und denselben dunkelsten Tonwert wie im Bauplan der Bäume. Ohne das standen Tannen im Schatten fast schwarz da. Wirkt auch auf tree_pine/0 und tree_twisted/0.
+- `tools/modelle/vorbild.ts`: Der Umwandler kennt jetzt auch die Randkulissen (`bt_…`, `bw_…`).
+- `tools/modelle/rand.mjs` (neu): Spielbilder dicht vor den Kartenrändern, mit Zeichenlast.
+
+## Erkenntnisse
+
+- Requisiten zeichnet das Spiel aus der **nahen** Liste der Datei und vergröbert sie selbst (`geo/stages.ts`). Für die Last zählt darum die erste Zahl in `triangles`; sie soll beim bisherigen Modell liegen.
+- Felsen: ein einziger Bereich `rock` über alles, `specks` 400. Farbflecken halten sonst Punkte fest (1609 statt 458 Dreiecke), Moos legt das Spiel selbst auf.
+- Laub unter 800 Dreiecken braucht in der Vorlage grobe Zacken am Saum, glatte Kissen sehen in der Spielansicht wie Steine aus.
+- Im Satz werden Felsen zu Säulen: „twice as wide as tall“ verlangen.
+- bc_* und bt_pine haben je Gebiet eigene Fassungen (Basalt, Schneelast, Sand); bc_* bleibt beim Bauplan. bf_* bleibt wegen der Dunstfarbe.
 
 ## Beobachtungen vor Beginn
 
