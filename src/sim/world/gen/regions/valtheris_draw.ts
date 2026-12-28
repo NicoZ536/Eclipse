@@ -6,6 +6,7 @@ import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { GROUND, ICED, SOLID, THAWED, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
+import { LANDMARKS } from '../room';
 import { RoomCtx, Stage } from '../stage';
 import type { RoomModule } from './types';
 import { built, grown, plaza } from './valtheris_scenes2';
@@ -63,7 +64,13 @@ export const stand = (s: Stage, kind: PropKind, lx: number, lz: number, rot = 0,
  */
 export function draw(x: RoomCtx, text: string) { drawAt(x.c, x.rng, x.room, text); }
 export function drawAt(c: MapCanvas, rng: RoomCtx['rng'], r: Pt & { id: number }, text: string) {
-  const put = (word: string, u: number, v: number, deg: number, scale: number) => { const solid = word[0] === '!' || word[0] === '*', over = word[0] === '^', soft = word[0] === '~', [name, dye] = (solid || soft || over ? word.slice(1) : word).split(':'), kind = name as PropKind; new Stage(c, rng, r.x + u, r.z + v, deg * RAD, r.id).put(kind, 0, 0, 0, { scale, ...cityVariant(kind, dye ? Number(dye) * 2 : rng.int(0, 1)), ...(solid ? { inSolid: true } : {}), ...(over ? { onLane: true } : {}), ...(soft ? { collide: 0 } : BODY[kind] ? { collide: BODY[kind]! * scale } : {}) }); };
+  const put = (word: string, u: number, v: number, deg: number, scale: number) => {
+    const mark = word[0]!, solid = mark === '!' || mark === '*', [name, dye] = ('!*~^'.includes(mark) ? word.slice(1) : word).split(':'), kind = name as PropKind, variant = cityVariant(kind, dye ? Number(dye) * 2 : rng.int(0, 1));
+    const set = (back: number, size: number, turn = 0) => { const k = 1 + back / (exact.hypot(u, v) || 1), cs = exact.cos(turn), sn = exact.sin(turn); return new Stage(c, rng, r.x + (u * cs + v * sn) * k, r.z + (v * cs - u * sn) * k, deg * RAD + turn, r.id).put(kind, 0, 0, 0, { scale: scale * size, ...variant, ...(solid ? { inSolid: true } : {}), ...(mark === '^' ? { onLane: true } : {}), ...(mark === '~' ? { collide: 0 } : BODY[kind] ? { collide: BODY[kind]! * scale * size } : {}) }); };
+    if (mark !== '*') { set(0, 1); return; }
+    // Ein Wahrzeichen entfällt nie: Ragt es in die freie Mitte oder den Weg, rückt es nach hinten; führt dort ein Weg hinaus, weicht es zur Seite, notfalls etwas kleiner
+    for (const size of [1, 0.8]) for (const turn of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) for (let back = 0; back <= 2.8; back += 0.4) { const p = set(back, size, turn); if (p) { LANDMARKS.add(p); return; } }
+  };
   for (const part of text.split(';')) {
     const w = part.trim().split(/\s+/); if (!w[0]) continue; const n = w.slice(w[0] === 'row' ? 2 : 1).map(Number);
     if (w[0] !== 'row') { put(w[0], n[0]!, n[1]!, n[2] ?? 0, n[3] ?? 1); continue; }
@@ -71,7 +78,7 @@ export function drawAt(c: MapCanvas, rng: RoomCtx['rng'], r: Pt & { id: number }
   }
 }
 /** Trennt die Wahrzeichen (`*art`) vom Rest der Zeichnung */
-const split = (text = '', first: boolean) => text.split(';').filter((p) => (p.trim()[0] === '*') === first).join(';');
+export const marks = (text = '', first: boolean) => text.split(';').filter((p) => (p.trim()[0] === '*') === first).join(';');
 /** Alle Arten, die eine Zeichnung nennt (für die Prüfung) */
 export const drawn = (text: string): string[] => text.split(';').map((p) => p.trim().split(/\s+/)).filter((w) => w[0]).map((w) => (w[0] === 'row' ? w[1]! : w[0]!).replace(/^[!~^*]|:\d$/g, ''));
 
@@ -79,8 +86,8 @@ export function moduleOf(look: Look, key: string, known: (name: string) => RoomM
   const o = look.rooms[key]!; if (o.mod) { const m = known(o.mod); if (!m) throw new Error(`Unbekannter Raumbaustein: ${o.mod}`); return m; }
   const f = o.floor; return {
     name: o.name!, core: o.core, ...(o.mark ? { mark: o.mark } : {}),
-    shape: (x) => { if (look.worldPlan && !x.room.id) pave(look.worldPlan, 0, 0, brush(x.c, 0)); /* einmal je Karte, sobald die Laufwege feststehen */ if (f) (f.built ? built : grown)(f.base, f.rim, f.depth ?? 3)(x); if (f?.plaza) plaza(x, f.plaza[0], f.plaza[1]); if (o.plan) pave(o.plan, x.room.x, x.room.z, brush(x.c, x.room.id + 1)); o.shape?.(x); draw(x, split(o.props, true)); },
-    dress: (x) => draw(x, split(o.props, false)),
+    shape: (x) => { if (look.worldPlan && !x.room.id) pave(look.worldPlan, 0, 0, brush(x.c, 0)); /* einmal je Karte, sobald die Laufwege feststehen */ if (f) (f.built ? built : grown)(f.base, f.rim, f.depth ?? 3)(x); if (f?.plaza) plaza(x, f.plaza[0], f.plaza[1]); if (o.plan) pave(o.plan, x.room.x, x.room.z, brush(x.c, x.room.id + 1)); o.shape?.(x); draw(x, marks(o.props, true)); },
+    dress: (x) => draw(x, marks(o.props, false)),
   };
 }
 const HALF = { side: 3, secret: 2 } as const;
