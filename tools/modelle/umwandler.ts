@@ -18,6 +18,7 @@ import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './net
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
 import { strays, withoutSplinters } from './splitter';
+import { assemble } from './bausteine';
 import { sleeve } from './huelse';
 import { cropFaces, largestFaces, levelFaces, pieceFaces, windowFaces } from './stueck';
 import { bindParts, separate } from './teile';
@@ -26,8 +27,8 @@ import { templateOf, type Template } from './vorbild';
 
 export interface Report { bytes: number; points: number; /** nah, Spielansicht, fern */ triangles: Vec3; /** Dreiecke der Vorlage */ source: number; colors: string[]; /** dieselben Farben in der Textur, danach suchen `areas` und `skin` */ texture: string[]; bones: string[]; /** nur, wenn die GLB ein Skelett hat und es gilt */ skeleton?: SkeletonReport; /** frei schwebende Stücke einer Figur, als Kästen für `drop` */ strays: [Vec3, Vec3][]; seconds: number }
 
-const AXIS: Record<Axis, Vec3> = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] };
-const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const AXIS: Record<Axis, Vec3> = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] };
+export const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** Dreht auf Blick +Z, bringt auf Größe und stellt auf den Boden; `along` (Gelenke) geht jeden Schritt mit */
 export function align(P: Float64Array, s: Settings, t: Template, along?: Float64Array): void {
@@ -123,7 +124,7 @@ const WIDER = 1.25;
 /** So viel mehr zählt eine Abweichung am Kopf als am Körper: Das Gesicht ist klein, aber dort sieht man hin */
 const HEAD_DETAIL = 5;
 
-export async function convert(glb: Uint8Array, settings: Settings): Promise<{ file: Uint8Array; report: Report }> {
+export async function convert(glb: Uint8Array, settings: Settings, /** weitere Vorlagen für `build` */ others: Record<string, Uint8Array> = {}): Promise<{ file: Uint8Array; report: Report }> {
   const started = performance.now(), s = checkSettings(settings), template = await templateOf(s);
   let soup: Soup = await readGlb(glb); const source = soup.material.length;
   if (s.crop) soup = pickFaces(soup, Uint32Array.from(cropFaces(soup.position, s.crop)));
@@ -131,13 +132,13 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   if (s.piece) soup = pickFaces(soup, Uint32Array.from(pieceFaces(soup.position, s.piece, s.facing, s.up)));
   if (s.level) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.level, s.facing, s.up)));
   if (s.window) soup = pickFaces(soup, Uint32Array.from(windowFaces(soup.position, s.window, s.facing, s.up)));
-  align(soup.position, s, template, soup.skeleton?.pos);
+  if (s.build) soup = await assemble(soup, s, others); else align(soup.position, s, template, soup.skeleton?.pos);
   if (s.drop) soup = trimmed(soup, s.drop);
   if (s.least) soup = pickFaces(soup, Uint32Array.from(largestFaces(soup.position, s.least)));
   if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash);
   if (s.twin !== undefined) soup = twinned(soup, s.twin);
   if (s.stretch) stretch(soup.position, s.stretch);
-  else if (s.kind === 'prop') { // Die Stoßkörper der Karte bleiben: Die Grundfläche richtet sich, soweit es die Form verträgt, nach dem bisherigen Modell
+  else if (s.kind === 'prop' && !s.build) { // Die Stoßkörper der Karte bleiben: Die Grundfläche richtet sich, soweit es die Form verträgt, nach dem bisherigen Modell
     const had = boxOf(template.geometry.getAttribute('position').array), has = boxOf(soup.position), by = (k: number) => Math.min(WIDER, Math.max(1 / WIDER, (had.max[k]! - had.min[k]!) / (has.max[k]! - has.min[k]!)));
     stretch(soup.position, [by(0), 1, by(2)]);
   }
@@ -185,7 +186,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
 }
 const hex = (c: readonly number[]) => '#' + c.map((x) => Math.round(255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
 /** Nur die Dreiecke `keep` der Vorlage */
-function pickFaces(s: Soup, keep: Uint32Array): Soup {
+export function pickFaces(s: Soup, keep: Uint32Array): Soup {
   return { ...s, position: pickCorners(s.position, keep, 3), uv: pickCorners(s.uv, keep, 2), tone: pickCorners(s.tone, keep, 3), material: Uint16Array.from(keep, (f) => s.material[f]!), ...(s.skin ? { skin: { index: pickCorners(s.skin.index, keep, SLOTS), weight: pickCorners(s.skin.weight, keep, SLOTS) } } : {}) };
 }
 /**
@@ -200,7 +201,7 @@ export function unstick(mesh: Mesh, painted: Pick<Painted, 'label'>, w: Weights,
   painted.label = Uint16Array.from(faces, (f) => label[f]!);
 }
 /** Vorlage ohne die Dreiecke, deren Mitte in einem der Kästen liegt */
-function trimmed(s: Soup, boxes: readonly [Vec3, Vec3][]): Soup {
+export function trimmed(s: Soup, boxes: readonly [Vec3, Vec3][]): Soup {
   const middle = (f: number, k: number) => (s.position[f * 9 + k]! + s.position[f * 9 + 3 + k]! + s.position[f * 9 + 6 + k]!) / 3;
   const inside = (f: number) => boxes.some(([low, high]) => [0, 1, 2].every((k) => middle(f, k) >= low[k]! && middle(f, k) <= high[k]!));
   return pickFaces(s, Uint32Array.from(s.material.keys()).filter((f) => !inside(f)));
@@ -318,7 +319,7 @@ function finishMesh(mesh: Mesh, [near, mid, far]: [Stage, Stage, Stage], looks: 
   const lightest = new Map<number, number>(); point.forEach((v, i) => lightest.set(v, Math.max(lightest.get(v) ?? 0, tone[i]!))); point.forEach((v, i) => { tone[i] = lightest.get(v)!; });
   const ids = w ? [...new Set(point.flatMap((v) => [0, 1, 2, 3].filter((k) => w.weight[v * 4 + k]! > 0).map((k) => w.index[v * 4 + k]!)))].sort((a, b) => a - b) : [], slot = new Map(ids.map((id, i) => [id, i]));
   return {
-    head: { kind: s.kind, looks: styles, crease: Math.round(crease * 1e4) / 1e4, charts: hatching.charts, ...(figure ? { bones: ids.map((id) => figure.rig.names[id]!), rest: ids.flatMap((id) => [0, 1, 2].map((k) => figure.rig.pos[id * 3 + k]!)) } : {}), ...(fit ? { fit } : {}), ...(s.flames ? { flames: s.flames } : {}), ...(s.keep ? { keep: s.keep } : {}), ...(s.live ? { live: s.live } : {}), ...(s.motions ? { motions: s.motions } : {}), ...(s.panel ? { panel: s.panel } : {}) },
+    head: { kind: s.kind, looks: styles, crease: Math.round(crease * 1e4) / 1e4, charts: hatching.charts, ...(figure ? { bones: ids.map((id) => figure.rig.names[id]!), rest: ids.flatMap((id) => [0, 1, 2].map((k) => figure.rig.pos[id * 3 + k]!)) } : {}), ...(fit ? { fit } : {}), ...(s.flames ? { flames: s.flames } : {}), ...(s.keep ? { keep: s.keep } : {}), ...(s.light ? { light: s.light } : {}), ...(s.live ? { live: s.live } : {}), ...(s.motions ? { motions: s.motions } : {}), ...(s.panel ? { panel: s.panel } : {}) },
     place: point, position: P, look: Uint16Array.from(look), shade: tone, thick: radius, near: nearList, mid: midList, far: farList,
     ...(w ? { skinIndex: Uint8Array.from(point.flatMap((v) => [0, 1, 2, 3].map((k) => slot.get(w.index[v * 4 + k]!) ?? 0))), skinWeight: Float32Array.from(point.flatMap((v) => [0, 1, 2, 3].map((k) => w.weight[v * 4 + k]!))) } : {}),
   };

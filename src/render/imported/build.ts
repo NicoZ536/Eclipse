@@ -217,9 +217,10 @@ function animate(geo: Geo, m: Motion) {
   }
 }
 /** Netz einer Requisite; `flame` zeichnet die Flammen des Baukastens dazu, damit Feuer sich weiter bewegt. */
-export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z: number, size: number) => void, /** Farben des Gebiets, in dem sie steht */ region?: StuffColours, /** Teile, die der Bauplan beisteuert */ extra?: () => void): THREE.BufferGeometry {
+export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z: number, size: number) => void, /** Farben des Gebiets, in dem sie steht */ region?: StuffColours, /** Teile, die der Bauplan beisteuert */ extra?: () => void, /** letzter Schliff an den Punkten der Datei */ finish?: () => void): THREE.BufferGeometry {
   if (d.kind === 'figure') throw new Error('Modelldatei: Figur statt Requisite');
   pour(geo, d, 0, undefined, undefined, region && regional(geo, d, d.looks, region));
+  finish?.();
   for (const m of d.motions ?? []) animate(geo, m);
   if (d.panel && region) table(geo, d.panel, washColor(region.stone));
   for (const f of d.flames ?? []) flame(...f);

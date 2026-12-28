@@ -7,16 +7,18 @@ import { keepParts, keptOf } from '../imported/keep';
 import { Geo } from '../geo/Geo';
 import { importedIds } from '../imported/table';
 import { blends, findDef, importedProps } from './index';
+import { soften } from './frost';
 import { Kit } from './kit';
+import { relight } from './stonework';
 
 const nameOf = (kind: string, own: number, theme: string) => { const variant = blends[kind]?.as?.(own) ?? own; return importedName('props', `${theme}/${kind}/${variant}`, `${theme}/${kind}`, `${kind}/${variant}`, kind); };
 /** nicht lesbare Dateien: Das bisherige Modell bleibt */
 const broken = new Set<string>();
 
 function build(file: ImportedModel, kind: string, variant: number, theme: Theme, plan: () => Geo) {
-  const blend = blends[kind], t = blend?.dye ? { ...theme, ...blend.dye(theme, variant) } : theme, seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed + variant * 101, variant), kept = keptOf(file.data);
+  const blend = blends[kind], t = blend?.dye ? { ...theme, ...blend.dye(theme, variant) } : theme, seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed + variant * 101, variant), kept = keptOf(file.data), { light } = file.data;
   if (kept.length) keepParts(plan(), kept, geo);
-  return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), t, () => blend?.extra?.(kit, variant));
+  return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), t, () => blend?.extra?.(kit, variant), () => { if (light) { relight(kit, light[0]); soften(kit, light[1]); } });
 }
 importedProps.of = (kind, variant, t) => {
   const name = nameOf(kind, variant, t.id), file = name && !broken.has(name) ? importedFile(name) : null;

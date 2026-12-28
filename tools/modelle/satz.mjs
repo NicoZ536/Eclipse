@@ -10,6 +10,7 @@
  *   `reach`   Requisiten: bis zu diesem Farbabstand gehört eine nicht genannte Farbe zur nächsten in `tones` (Standard 0,035)
  *   `sway`    Windbewegung der Stoffe Laub und Tuch (Requisiten)
  *   `near`    wie `nearest` (siehe unten), nur für dieses Stück; eine Zahl statt true = höchstens dieser Farbabstand
+ *   `build`   setzt das Stück aus mehreren Teilen zusammen (siehe `Block` in angaben.ts); es zählt dann nicht als Platz in der Reihe
  *   alles andere (`triangles`, `areas`, `drop`, `height`, `rotate` …) geht unverändert in die Angaben
  * Steht im Satz `"nearest": true`, folgen alle übrigen Texturfarben dem Stoff der ähnlichsten genannten Farbe: `tones` darf dann knapp sein und hält, auch wenn sich die Farbliste nach einem Zuschnitt verschiebt.
  * Was nicht zugeordnet ist, verteilt `sorted`: Stahl, Beschlag und Leuchtendes folgen der Farbtafel des Stücks (und damit der Seltenheit), alles Übrige behält die Farbe der Vorlage.
@@ -22,7 +23,7 @@ import { ROOT, withTools } from './start.mjs';
 
 const [path, folder, ...only] = process.argv.slice(2);
 if (!path || !folder) { console.error('Aufruf: node tools/modelle/satz.mjs <satz.json> <ordner mit GLB> [kennung …]'); process.exit(1); }
-const set = JSON.parse(readFileSync(path, 'utf8')), glb = new Uint8Array(readFileSync(join(folder, `${set.source}.glb`)));
+const set = JSON.parse(readFileSync(path, 'utf8')), load = (name) => new Uint8Array(readFileSync(join(folder, `${name}.glb`))), glb = load(set.source);
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 function hsl(hex) {
@@ -82,16 +83,17 @@ function sorted(texture, tones = {}, { sway = 0, base, nearest = false, reach = 
 const text = (o) => `{\n${Object.entries(o).map(([k, v]) => `  ${JSON.stringify(k)}: ${k === 'areas' ? `[\n${v.map((a) => `    ${JSON.stringify(a)}`).join(',\n')}\n  ]` : JSON.stringify(v)}`).join(',\n')}\n}\n`;
 
 const previous = new Proxy({}, { get: () => '' }); globalThis.__imported = { figures: previous, items: previous, props: previous };
-let bad = 0;
+const others = Object.fromEntries([...new Set(set.pieces.flatMap((p) => (p.build ?? []).flatMap((b) => b.from ?? [])))].map((name) => [name, load(name)]));
+const row = set.pieces.filter((p) => !p.build); let bad = 0;
 await withTools(async (load) => {
   const { convert } = await load('umwandler.ts');
-  for (const [i, piece] of set.pieces.entries()) {
+  for (const piece of set.pieces) {
     const { id, turn, tones, sway, base, reach, near = set.near ?? set.nearest, areas = [], ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
-    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: prop ? 'prop' : 'item', id, facing: set.facing ?? '+z', ...(piece.crop || set.pieces.length === 1 ? {} : { piece: [i + 1, set.pieces.length] }), ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(prop || set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: prop ? [2000, 950, 400] : [1800, 900, 400], ...set.all, ...rest };
+    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: prop ? 'prop' : 'item', id, facing: set.facing ?? '+z', ...(rest.build || piece.crop || row.length === 1 ? {} : { piece: [row.indexOf(piece) + 1, row.length] }), ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(prop || set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: prop ? [2000, 950, 400] : [1800, 900, 400], ...set.all, ...rest };
     if (turn || rest.rotate) settings.rotate = [rx, ry, rz + (turn ?? 0)];
     try {
-      const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones, { sway, base, nearest: near, reach })];
-      const { file, report } = await convert(glb, settings), name = id.replace(/[#/]/g, '_');
+      const { report: { texture } } = await convert(glb, settings, others); settings.areas = [...areas, ...sorted(texture, tones, { sway, base, nearest: near, reach })];
+      const { file, report } = await convert(glb, settings, others), name = id.replace(/[#/]/g, '_');
       writeFileSync(join(ROOT, 'tools/modelle/angaben', `${name}.json`), text(settings)); writeFileSync(join(ROOT, 'src/render/imported/data', `${name}.bin`), file);
       console.log(`${id}: ${report.triangles.join('/')} Dreiecke, ${(file.length / 1000).toFixed(1)} kB`);
       const kinds = {}; for (const a of settings.areas) if (a.color) (kinds[a.tone ?? a.stuff ?? a.paint] ??= []).push(a.color); for (const [k, l] of Object.entries(kinds)) console.log(`  ${k}: ${l.join(' ')}`);

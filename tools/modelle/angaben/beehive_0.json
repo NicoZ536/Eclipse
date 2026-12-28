@@ -1,0 +1,22 @@
+{
+  "kind": "prop",
+  "id": "beehive/0",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1500,800,350],
+  "surf": "wood",
+  "light": [1.3,0.12],
+  "build": [{"window":[0.603,0.8,0,1],"least":0.05,"size":[0.94,1.21,1],"at":[0,0,0.03]}],
+  "areas": [
+    {"color":"#e5b212","within":0.09,"paint":"#e8c47c","tones":2},
+    {"color":"#d69a0f","within":0.09,"paint":"#e8c47c","tones":2},
+    {"color":"#aa9c0a","within":0.09,"paint":"#e8c47c","tones":2},
+    {"color":"#849407","within":0.09,"paint":"#e8c47c","tones":2},
+    {"color":"#bb7b14","within":0.09,"paint":"#c39c58","tones":2},
+    {"color":"#884523","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#975428","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#663e12","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#503712","within":0.09,"paint":"#54402f","tones":2}
+  ]
+}
