@@ -15,17 +15,19 @@ Alle 54 Auftragskarten sind in jedem Raum aufgenommen (`e2e/station.mjs`, je 852
 - **Räume werden in Bildachsen gezeichnet** (rechts, unten), damit Hauptgruppe und Durchblick wirklich im Bild sind.
 - **Durchbrüche statt Hindernisse:** Der Kampf läuft um eine Öffnung herum. Wege bleiben mindestens 4 m breit, das prüft der Wegenachweis.
 
-- **Löcher gehören an den Rand der Kampffläche.** Gemessen an `frost_heralds`: Mit Löchern mitten im Raum gewann der Roboter allein nur 2 von 5 Läufen, weil Fernkämpfer darüber hinwegschießen und der Held nicht herankommt. Mit Löchern am Rand 4 von 4 (alte Fassung 5 von 5).
+- **Löcher gehören an den Rand der Kampffläche.** Gemessen an `frost_heralds`: Mit Löchern mitten im Raum gewann der Roboter allein nur 2 von 5 Läufen, weil Fernkämpfer darüber hinwegschießen und der Held nicht herankommt. Mit Löchern am Rand 5 von 5, wie die alte Fassung.
 - **Leitidee Frostkrone:** Berg hinten, Tal vorn. Die Burg ist zur Talseite aufgebrochen wie ein Puppenhaus.
 - **Leitidee Zitadelle:** Dem Palast ist die Vorderseite weggebrochen, hinten stehen noch Mauern und Möbel. Alles gibt es zweimal, einmal heil und einmal zerbrochen (am deutlichsten in `cit_mirrors` und `cit_gate`).
 - **Bodenmuster ab 1,5 m Breite:** Schmalere Linien verschwimmen im Bodennetz zu Flecken.
+
+- **Weitere Startwerte** gegen Zufall, allein mit Begleiterin, gewonnene Läufe alt / neu: `cit_clocks` (1 bis 4) 2 / 4, `cit_diary` (1 bis 4) 3 / 4, `frost_giant` (1 bis 5) 3 / 3.
 
 ## Gemeinsame Dateien (nur ergänzt)
 | Datei | Was |
 |---|---|
 | `render/environment/borders/heights.ts` (neu) | Eisen- und Bohlenrand, große Kette unter den Stegen, Wolkenbänke, winziges Tal |
 | `render/environment/borders/abyss.ts` | ruft das für `skychain` und `frostcrown` auf; andere Gebiete unverändert |
-| `render/environment/field.ts` | Abgrund fällt sofort steil ab, nur `skychain`, `frostcrown`, `citadel`: Sonst sehen Löcher wie flache Mulden aus |
+| `render/environment/field.ts` | Abgrund fällt sofort steil ab, nur `skychain`, `frostcrown`, `citadel`: Sonst sehen Löcher wie flache Mulden aus. Liegende Ketten (`chain_link`, Spielart 1) bleiben über Löchern auf Bodenhöhe |
 | `render/environment/theme.ts` | Kette: Eisenboden kühler, Pflaster weniger gelb. Zitadelle: `moss` pflaumenfarben (Teppich), `path` golden (Einlegearbeit) |
 | `render/environment/cover.ts`, `gen/mingle.ts` | neue Randstücke zählen als Boden |
 | `gen/regions/heights_kit.ts` (neu) | Räume in Bildachsen, Durchbrüche, Formen; für alle Karten-Sessions nutzbar |
@@ -100,6 +102,8 @@ Auf Menschenzeit umgerechnet: 7,1 bis 12,5 Minuten.
 | chain_worm | 5,0 → 5,3 | 2,3 → 2,2 |
 | chain_lanterns | 8,7 → 6,4 | 3,9 → 4,4 |
 
+Zeichenlast 852×393 auf `high`, 80 Räume gemessen: höchstens 62 Aufrufe und 189.889 Dreiecke (Grenze 150 / 250.000).
+
 `chain_home`
 ![chain_home](karten-hoehe-chain_home.jpg)
 
@@ -148,13 +152,191 @@ Auf Menschenzeit umgerechnet: 7,9 bis 13,3 Minuten.
 | frost_sled | 7,0 → 8,6 | 4,4 → 4,1 |
 | frost_soup | 6,6 → 6,7 | 3,4 → 3,4 |
 | frost_edda | 7,0 → 6,9 | 5,0 → 5,4 |
-| frost_heralds | 6,3 → 6,9 (verloren) | 3,7 → 3,9 |
+| frost_heralds | 6,3 → 5,8 | 3,7 → 4,0 |
 | frost_shovels | 7,7 → 9,1 | 3,8 → 3,4 |
-| frost_ice | 7,6 → 5,7 (verloren) | 4,3 → 3,7 |
+| frost_ice | 7,6 → 6,9 | 4,3 → 3,8 |
 | frost_bells | 6,4 → 6,0 | 3,7 → 3,0 |
-| frost_giant | 5,5 → 5,9 (verloren) | 2,5 → 2,5 |
+| frost_giant | 5,5 → 5,4 | 2,5 → 2,5 |
 | frost_dark | 6,3 → 7,1 | 3,0 → 2,8 |
 | frost_guestbook | 5,1 → 4,7 | 3,4 → 2,8 |
+
+Zeichenlast 852×393 auf `high`, 94 Räume gemessen: höchstens 80 Aufrufe und 215.692 Dreiecke (Grenze 150 / 250.000).
+
+`frost_flags`
+![frost_flags](karten-hoehe-frost_flags.jpg)
+
+`frost_pass`
+![frost_pass](karten-hoehe-frost_pass.jpg)
+
+`frost_gate`
+![frost_gate](karten-hoehe-frost_gate.jpg)
+
+`frost_things`
+![frost_things](karten-hoehe-frost_things.jpg)
+
+`frost_sled`
+![frost_sled](karten-hoehe-frost_sled.jpg)
+
+`frost_soup`
+![frost_soup](karten-hoehe-frost_soup.jpg)
+
+`frost_edda`
+![frost_edda](karten-hoehe-frost_edda.jpg)
+
+`frost_heralds`
+![frost_heralds](karten-hoehe-frost_heralds.jpg)
+
+`frost_shovels`
+![frost_shovels](karten-hoehe-frost_shovels.jpg)
+
+`frost_ice`
+![frost_ice](karten-hoehe-frost_ice.jpg)
+
+`frost_bells`
+![frost_bells](karten-hoehe-frost_bells.jpg)
+
+`frost_giant`
+![frost_giant](karten-hoehe-frost_giant.jpg)
+
+`frost_dark`
+![frost_dark](karten-hoehe-frost_dark.jpg)
+
+`frost_guestbook`
+![frost_guestbook](karten-hoehe-frost_guestbook.jpg)
+
+### Zitadelle (28 von 28)
+Auf Menschenzeit umgerechnet: 7,9 bis 24,2 Minuten.
+
+| Karte | allein | zu viert |
+|---|---|---|
+| cit_gate | 17,5 → 14,5 | 4,5 → 4,2 |
+| cit_diary | 7,6 → 8,4 (verloren) | 2,9 → 2,9 |
+| cit_master | 4,5 → 5,5 | 2,3 → 2,3 |
+| cit_tower | 12,8 → 10,5 | 4,2 → 4,4 |
+| cit_anchors | 9,9 → 11,0 | 3,5 → 3,3 |
+| cit_heart | 7,9 → 14,1 | 4,8 → 5,2 |
+| cit_seeds | 14,8 → 14,4 | 3,9 → 3,5 |
+| cit_iron | 7,3 (verloren) → 8,9 | 3,8 → 3,1 |
+| cit_clocks | 12,5 → 10,4 (verloren) | 3,6 → 4,0 |
+| cit_heralds | 7,2 → 6,3 | 3,3 → 3,0 |
+| cit_band | 5,0 → 7,8 | 2,9 → 2,8 |
+| cit_beacon | 13,2 → 13,9 | 3,6 → 3,1 |
+| cit_dark | 25,0 (verloren) → 17,9 | 4,2 → 4,0 |
+| cit_crystals | 9,0 → 9,8 | 3,3 → 2,9 |
+| cit_poison | 10,8 → 11,2 | 2,9 → 3,0 |
+| cit_altars | 10,0 → 9,1 | 3,4 → 3,4 |
+| cit_knight | 5,6 → 5,2 | 2,0 → 2,1 |
+| cit_preacher | 7,1 → 6,3 | 2,1 → 2,1 |
+| cit_prowler | 6,2 → 6,6 | 2,4 → 2,4 |
+| cit_lanterns | 10,2 → 8,3 | 3,2 → 3,1 |
+| cit_blankets | 12,6 → 9,3 | 3,8 → 3,7 |
+| cit_bread | 9,2 → 8,8 | 2,7 → 2,7 |
+| cit_treasure | 5,1 (verloren) → 8,4 (verloren) | 3,1 → 3,0 |
+| cit_bride | 8,6 → 10,4 | 3,4 → 3,6 |
+| cit_telescope | 9,1 → 11,2 | 3,4 → 3,9 |
+| cit_novices | 6,7 → 6,9 | 3,6 → 3,2 |
+| cit_puppets | 6,4 → 7,2 | 2,5 → 2,7 |
+| cit_mirrors | 16,5 → 13,0 | 2,8 → 3,1 |
+
+Zeichenlast 852×393 auf `high`, 175 Räume gemessen: höchstens 80 Aufrufe und 216.690 Dreiecke (Grenze 150 / 250.000).
+
+`cit_gate`
+![cit_gate](karten-hoehe-cit_gate.jpg)
+
+`cit_diary`
+![cit_diary](karten-hoehe-cit_diary.jpg)
+
+`cit_master`
+![cit_master](karten-hoehe-cit_master.jpg)
+
+`cit_tower`
+![cit_tower](karten-hoehe-cit_tower.jpg)
+
+`cit_anchors`
+![cit_anchors](karten-hoehe-cit_anchors.jpg)
+
+`cit_heart`
+![cit_heart](karten-hoehe-cit_heart.jpg)
+
+`cit_seeds`
+![cit_seeds](karten-hoehe-cit_seeds.jpg)
+
+`cit_iron`
+![cit_iron](karten-hoehe-cit_iron.jpg)
+
+`cit_clocks`
+![cit_clocks](karten-hoehe-cit_clocks.jpg)
+
+`cit_heralds`
+![cit_heralds](karten-hoehe-cit_heralds.jpg)
+
+`cit_band`
+![cit_band](karten-hoehe-cit_band.jpg)
+
+`cit_beacon`
+![cit_beacon](karten-hoehe-cit_beacon.jpg)
+
+`cit_dark`
+![cit_dark](karten-hoehe-cit_dark.jpg)
+
+`cit_crystals`
+![cit_crystals](karten-hoehe-cit_crystals.jpg)
+
+`cit_poison`
+![cit_poison](karten-hoehe-cit_poison.jpg)
+
+`cit_altars`
+![cit_altars](karten-hoehe-cit_altars.jpg)
+
+`cit_knight`
+![cit_knight](karten-hoehe-cit_knight.jpg)
+
+`cit_preacher`
+![cit_preacher](karten-hoehe-cit_preacher.jpg)
+
+`cit_prowler`
+![cit_prowler](karten-hoehe-cit_prowler.jpg)
+
+`cit_lanterns`
+![cit_lanterns](karten-hoehe-cit_lanterns.jpg)
+
+`cit_blankets`
+![cit_blankets](karten-hoehe-cit_blankets.jpg)
+
+`cit_bread`
+![cit_bread](karten-hoehe-cit_bread.jpg)
+
+`cit_treasure`
+![cit_treasure](karten-hoehe-cit_treasure.jpg)
+
+`cit_bride`
+![cit_bride](karten-hoehe-cit_bride.jpg)
+
+`cit_telescope`
+![cit_telescope](karten-hoehe-cit_telescope.jpg)
+
+`cit_novices`
+![cit_novices](karten-hoehe-cit_novices.jpg)
+
+`cit_puppets`
+![cit_puppets](karten-hoehe-cit_puppets.jpg)
+
+`cit_mirrors`
+![cit_mirrors](karten-hoehe-cit_mirrors.jpg)
+
+### Jagden (3 von 3)
+`hunt_watcher` und `hunt_twins` in der Zitadelle, `hunt_quarter` in der Frostkrone. Gespielt über `tests/world.hunts.play.test.ts`, ohne Zeitvergleich alt/neu.
+
+Zeichenlast 852×393 auf `high`, 19 Räume gemessen: höchstens 58 Aufrufe und 188.827 Dreiecke. Ottmars Stube lag zuerst bei 256.710 Dreiecken und ist darum schlanker eingerichtet.
+
+`hunt_watcher`
+![hunt_watcher](karten-hoehe-hunt_watcher.jpg)
+
+`hunt_twins`
+![hunt_twins](karten-hoehe-hunt_twins.jpg)
+
+`hunt_quarter`
+![hunt_quarter](karten-hoehe-hunt_quarter.jpg)
 
 **Der endlose Aufstieg** (freie Kettenkarte) hat Eisenrand, Tiefe und Kette unter den Stegen bekommen, aber keine neuen Durchbrüche: Mit Schlitzen fehlte Platz für Karren, Bolzen und Halteringe (`tests/world.climb*` schlug an). Die Funktion geht vor.
 
