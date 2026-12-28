@@ -1,9 +1,13 @@
 /**
  * Patchnotes: jede veröffentlichte Fassung in wenigen kurzen Sätzen, die neueste zuerst.
  * Mit jeder neuen Fassung kommt hier oben ein Eintrag dazu; er erscheint nach dem Update einmal als Fenster und bleibt in den Einstellungen nachlesbar.
+ * Hier stehen nur die letzten Fassungen, denn sie laden mit dem Titelbild; alles davor liegt in patchnotesOlder.ts. Wird die Liste länger als acht, wandert das untere Ende dorthin.
  */
+import { Late } from '../core/late';
+
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
+/** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
   { nr: 72, date: '2026-12-28', lines: [
     'Über 200 Ausrüstungsteile sind neu geformt: Nebenhände, Helme, Schultern, Stiefel, Schmuck.',
@@ -32,204 +36,8 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Beim gemeinsamen Aufbruch seht ihr, auf wen noch gewartet wird.',
     'Viele Fehler im Zusammenspiel sind behoben.',
   ] },
-  { nr: 68, date: '2026-12-26', lines: [
-    'Neues Kapitel „Das Land im Morgen“: der Schluss der Geschichte mit 16 Aufträgen und Film.',
-    'Albrecht hält das ganze Tal dunkel. Reißt die Tücher herunter und lasst die Sonne herein!',
-    'Neue Leute mit eigenen Gesichtern: Berta, Jost, Lore und ein Dachdecker ohne Namen.',
-    'Die Kamera findet im Gespräch jetzt immer den, der gerade spricht.',
-  ] },
-  { nr: 67, date: '2026-12-26', lines: [
-    'Fast alle Figuren sind neu: Helden, Begleiter, Bewohner, Gegner, Bosse und auch König Karhaz.',
-    'Sprecht ihr mit jemandem, fährt die Kamera heran, und ihr seht euch ins Gesicht.',
-    'Aus der Nähe zeigen Figuren jetzt ihr volles Detail. Reesas Gesicht und Haare sind neu.',
-    'Lange Haare bewegen sich weich mit, beim Laufen und im Wind.',
-    'Am Smartphone wird jetzt quer gespielt. Ein Hinweis zeigt, wann ihr drehen solltet.',
-  ] },
-  { nr: 66, date: '2026-12-26', lines: [
-    'Alle Häuser der Zuflucht sind einfacher: Golden umrandet ist, was sich für euch gerade lohnt.',
-    'Zu mehreren bleibt euer eigener Held beim Spielen immer genau in der Mitte des Bildes.',
-    'Kämpfe hinter Siegeln, Bosse und das Portal warten kurz, bis alle da sind.',
-    'Wählt jemand noch einen Segen, warten die Gegner. Das Bild sagt euch, wer noch wählt.',
-    'Zusammenspielen läuft ruhiger: weniger Ruckler im Nahkampf, und Gefallene kommen zurück.',
-  ] },
-  { nr: 65, date: '2026-12-26', lines: [
-    'Gizmos Gesicht ist neu geformt: schmalerer Kopf, höhere Ohren, freundlicherer Blick.',
-    'Das Fell beider Kater liegt an Hals, Brust und Beinen jetzt sauber, ohne Wirbel und Zacken.',
-    'Alle Pfoten stehen jetzt richtig auf dem Boden, auch beim Sitzen.',
-  ] },
-  { nr: 64, date: '2026-12-26', lines: [
-    'Zielen am Smartphone: Angriffstaste ziehen, Richtung wählen, loslassen!',
-    'Der Boden zeigt euch dabei genau, wo der Angriff trifft. Fähigkeiten zielen genauso.',
-    'Kurz antippen greift weiter von selbst den nächsten Gegner an.',
-    'Lieber wie früher? Einstellungen, Touch, „Angriff: Tippen“.',
-    'Wölfe, Hunde und andere Vierbeiner haben jetzt auf beiden Seiten richtig geformte Beine.',
-  ] },
-  { nr: 63, date: '2026-12-26', lines: [
-    'Kuschel und Gizmo sind ganz neu modelliert: Körper, Köpfe, Fellzeichnung und Augen.',
-    'Beide bewegen sich natürlicher, vom Hinsetzen und Putzen bis zum Schwanz.',
-    'Wellen im flachen Wasser enden jetzt am Ufer und laufen nicht mehr aufs Land.',
-  ] },
-  { nr: 62, date: '2026-12-25', lines: [
-    'Am PC bleibt der Mauszeiger jetzt immer sichtbar, auch wenn ihr Tasten drückt.',
-    'Die Worte der Bosse und die Sprechblase eures Begleiters verdecken sich nicht mehr.',
-  ] },
-  { nr: 61, date: '2026-12-25', lines: [
-    'Unter Valtheris klopft es: Steigt hinab und findet heraus, wer dort seit hundert Jahren wartet!',
-    'Ein ganzes Kapitel mit 16 neuen Aufträgen, jeder auf seiner eigenen Karte.',
-    'Hier zählt Stille: Wer schleicht, trifft überraschte Gegner beim ersten Schlag doppelt.',
-    'Besiegt den Ratsherrn Osric, dann stehen euch geheime Gänge durchs ganze Land offen.',
-    'Kuschel und Gizmo sehen sich selbst viel ähnlicher: Ohren, Gesichter, Fell und Haltung.',
-  ] },
-  { nr: 60, date: '2026-12-25', lines: [
-    'Die Bilder am Holzschild lassen sich jetzt wirklich antippen, abnehmen und zurückhängen.',
-  ] },
-  { nr: 59, date: '2026-12-25', lines: [
-    'Neues Kapitel: Das Nebelmeer. Im Nebel leuchten Lichter, und dort leben noch Menschen!',
-    'Rudert von Insel zu Insel, nutzt Ebbe und Flut und öffnet am Ende den Hafen.',
-    'Hochkant ist das Bild jetzt so fein gezeichnet wie quer, und ihr seht mehr von der Umgebung.',
-    'Kuschel und Gizmo sind näher an ihren Vorbildern und bewegen sich natürlicher. Es geht weiter!',
-    'Am Holzschild könnt ihr jedes Bild abnehmen, ansehen und wieder zurückhängen.',
-  ] },
-  { nr: 58, date: '2026-12-25', lines: [
-    'Beim Öffnen zeigt dir das Spiel jetzt, wie du es als App auf dein Gerät bekommst.',
-    'Die Anleitung passt zu deinem Browser und steht auch in den Einstellungen unter „Als App“.',
-    'Kuschel und Gizmo miauen etwas lauter, und beim Streicheln wird alles andere noch leiser.',
-    'Beim Streicheln im Hochformat steht nichts mehr zwischen euch und den beiden.',
-  ] },
-  { nr: 57, date: '2026-12-25', lines: [
-    'Neben Kuschel und Gizmo steht ein kleines Holzschild. Tippt auf „Lesen“ und bleibt kurz stehen.',
-    'Beim Streicheln steigen Herzen auf, und alles andere wird leiser, damit ihr sie gut hört.',
-    'Die beiden schnurren nur noch, wenn ihr sie wirklich streichelt.',
-    'Beide schauen jetzt geradeaus, und die Zeichnung auf Gizmos Stirn stimmt.',
-    'Fähigkeiten übt ihr jetzt nur noch auf dem Trainingsplatz, und bei den Katern ruhen die Waffen.',
-  ] },
-  { nr: 56, date: '2026-12-25', lines: [
-    'Kuschel und Gizmo haben jetzt ihre eigenen Stimmen: Sie begrüßen euch und antworten.',
-    'Beim Streicheln schnurren beide, Kuschel kräftig und Gizmo ganz leise.',
-    'Ihre Köpfe sind neu geformt, und beim Miauen bewegen sie das Maul richtig.',
-    'Wenn die beiden blinzeln, sind ihre Augen jetzt wirklich zu.',
-  ] },
-  { nr: 55, date: '2026-12-25', lines: [
-    'Bei Kuschel und Gizmo ruhen jetzt Waffen und Fähigkeiten, gestreichelt wird weiterhin.',
-    'Gizmos Schwanz sitzt fest am Körper, und beide sitzen auf ihrer Decke statt darin.',
-    'Die beiden bewegen ihre Beine ruhiger, nichts zuckt mehr beim Kratzen und Gähnen.',
-    'Die Jagdkarten nennen eure Beute jetzt richtig, auch wenn es eine Hauptfrau ist.',
-  ] },
-  { nr: 54, date: '2026-12-25', lines: [
-    'Neues Kapitel: Die Kette hinauf. Jede Nacht flickt jemand die Kette der Sonne.',
-    'Findet heraus, wer oben hämmert, und bringt Brannocs Familie wieder zusammen.',
-    'Danach steigt ihr, so hoch ihr wollt, und wählt an jedem Rastplatz eure Strecke.',
-    'Höhenmarken belohnen euch dauerhaft, die erste gibt es nach zehn Gliedern.',
-    'Die Kette des Tages ist für alle gleich, und wer einen Tag auslässt, verliert nichts.',
-  ] },
-  { nr: 53, date: '2026-12-25', lines: [
-    'Neues Kapitel: die Wüste am Leuchtturm mit 15 Aufträgen, jeder an einem eigenen Ort!',
-    'Kasimir, der letzte Hauptmann, will das letzte Sonnenlicht stehlen. Haltet ihn auf!',
-    'Fangt das Licht vom Turm mit Spiegeln ein und bleibt im wandernden Schatten.',
-    'Nach jedem Abschnitt gibt es etwas für die Wüste, zum Beispiel Kopftücher gegen die Hitze.',
-    'Nesrin schenkt euch einen Handspiegel. Damit blendet ihr Gegner, wo immer ihr seid.',
-  ] },
-  { nr: 52, date: '2026-12-25', lines: [
-    'Neues Kapitel: Das Jagdbrett. Jorid hängt elf Hauptleute des Fürsten Karhaz aus.',
-    'Jede Jagd ist ein eigener Auftrag: Spuren lesen, Lager stürmen, Flucht und letzter Kampf.',
-    'Wer alle elf stellt, erfährt, wohin die Letzten geflohen sind.',
-    'Das Brett hängt in der Zuflucht, sobald Jorid aus dem Jägerhaus befreit ist.',
-    'Behoben: doppelte Ansagen, und ein zweites Gerät im Menü unterbricht euer Zusammenspiel nicht.',
-  ] },
-  { nr: 51, date: '2026-12-25', lines: [
-    'Neues Kapitel: Vereiste Türen. Mit Linns Laterne taut ihr acht Häuser auf.',
-    'Dahinter schlafen ganze Familien. Welche ihr als Nächste befreit, bestimmt ihr selbst.',
-    '16 neue Aufträge, jeder mit eigener Karte und eigenem Höhepunkt.',
-    'Wer befreit ist, zieht in die Zuflucht und hilft euch bei den nächsten Türen.',
-    'Das Kapitel beginnt, sobald ihr die Frostkrone geschafft habt.',
-  ] },
-  { nr: 50, date: '2026-12-25', lines: [
-    '32 neue Aufträge ab Valtheris, jeder mit eigener Karte und eigenem Höhepunkt.',
-    'Bis zum Finale sind es jetzt rund 30 Stunden, und kein Auftrag wird zweimal verlangt.',
-    'Liegen gebliebene Aufträge früherer Kapitel könnt ihr später nachholen.',
-    'Dunkle Stunde: Am letzten Riss öffnet sich ein Portal, ihr müsst nicht mehr zurücklaufen.',
-    'Euer Fortschritt bleibt. Angefangene Etappen werden nicht länger.',
-  ] },
-  { nr: 49, date: '2026-12-25', lines: [
-    'Nah an der Kamera ist alles feiner gezeichnet, weit weg einfacher. Sehen sollt ihr das nicht.',
-    'Beim Zoomen verändern Figuren ihr Aussehen nicht mehr sprunghaft.',
-    'Pflanzen, Wurzeln und Pilze sind jetzt schärfer gezeichnet, gerade auf dem Handy.',
-  ] },
-  { nr: 48, date: '2026-12-25', lines: [
-    'Neues Kapitel: Die Frostkrone. Es öffnet sich, wenn ihr das Herz der Eclipse besiegt habt.',
-    'Dort oben ist es bitterkalt: Ihr zieht von Feuer zu Feuer, sonst friert ihr.',
-    'Ein neues Gebiet mit 14 Aufträgen, neuen Gegnern und einem neuen Boss.',
-    'Dazu kommen neue Waffen, Rüstungen und Leute, die Hilfe brauchen.',
-    'Alte Gebiete bringen nach dem Herz weniger Erfahrung, das neue dafür mehr.',
-  ] },
-  { nr: 47, date: '2026-12-24', lines: [
-    'Zwei Kater sind in die Zuflucht eingezogen: Kuschel und Gizmo.',
-    'Sie wohnen am Feuer, laufen euch entgegen und lassen sich streicheln.',
-    'Beim Streicheln geht die Kamera zu ihnen hinunter.',
-  ] },
-  { nr: 46, date: '2026-12-24', lines: [
-    'Zu zweit bis viert: Alle Geräte zeigen jetzt genau dieselbe Karte.',
-    'Unsichtbare Hindernisse in gemeinsamen Missionen sind damit weg.',
-    'Rufe eures Begleiters gehen nicht mehr verloren, wenn er dicht vor euch steht.',
-    'Liegt eine Sprechblase über eurem Helden, scheint er durch.',
-  ] },
-  { nr: 45, date: '2026-12-24', lines: [
-    'Alle 117 Aufträge sind neu gestaltet: kurze Wege, und unterwegs passiert immer etwas.',
-    'Jeder Auftrag hat seine eigene Karte, einen anderen Abschnitt des Gebiets.',
-    'Bei Bergungen fährt der Karren mit: Kisten tragt ihr nur noch ein paar Schritte.',
-    'Bäume, Felsen, Mauern und Kisten stecken nicht mehr ineinander.',
-    'Ein angefangener Lauf wird beim Update abgerechnet, eure Funde behaltet ihr.',
-  ] },
-  { nr: 44, date: '2026-12-24', lines: [
-    'Springt ein Gegner, bleibt die rote Fläche am Boden liegen: genau dort trifft er.',
-    'Sprechblasen der Begleiter stehen ruhig und springen beim Laufen nicht mehr hin und her.',
-    'Brannoc hat jetzt einen Amboss an seiner Schmiede.',
-    'In der ersten Mission steckt keine Kiste mehr in der Wand.',
-  ] },
-  { nr: 43, date: '2026-12-24', lines: ['Das Spiel startet schneller und lädt nach Updates viel weniger neu.', 'Lange Sitzungen bleiben flüssiger: Das Spiel gibt mehr Speicher wieder frei.', 'Meldungen, Funde und Ansagen überdecken sich am Telefon nicht mehr.', 'Die Musik setzt nach einer Unterbrechung sauber wieder ein.'] },
-  { nr: 42, date: '2026-12-24', lines: ['Die Geschichte läuft jetzt in fünf Kapiteln mit eigenen Aufträgen und Etappen.', 'Neue Filme zwischen den Kapiteln, erzählt von Reesa.', 'Der Weg bis zum Herzen der Eclipse ist viel länger; dein Fortschritt bleibt dir erhalten.', 'Brannoc schmiedet dir auf Bestellung fehlende Teile eines Sets.', 'Dazukommen klappt auch dann, wenn die Verbindung kurz stockt.'] },
-  { nr: 41, date: '2026-12-24', lines: ['In allen Gebieten gibt es wieder Händler und besondere Ereignisse.', 'Kommt ein Freund mitten in der Mission dazu, seht ihr beide genau dieselbe Karte.'] },
-  { nr: 40, date: '2026-12-24', lines: ['Spiel einfach los und lade Freunde ein, auch mitten in einer Mission.', 'In der Zuflucht triffst du jetzt andere Spieler, bis zu 16 zugleich.', 'Freundesliste, Chat und Schnellnachrichten: Verabredet euch direkt im Spiel.', 'Ihr dürft alle dieselbe Klasse spielen. Jeder trägt dann seine eigene Farbe.', 'Jeder sieht in der Zuflucht seinen eigenen Fortschritt, auch wenn Freunde weiter sind.'] },
-  { nr: 39, date: '2026-12-24', lines: ['Der Charakterbogen ist neu: deine Werte auf einen Blick, mit klaren Erklärungen.', 'Talente wachsen jetzt als Sternbilder, die du nach und nach zum Leuchten bringst.', 'Jede Waffe hat eigene Schläge, von der Sichel bis zum Zauberbuch.', 'Zwischengegner und viele Gegner bewegen sich lebendiger und mit mehr Gewicht.', 'Kein Gegner heilt sich mehr endlos.'] },
-  { nr: 38, date: '2026-12-23', lines: ['Das Portal zeigt jetzt eine große Reisekarte mit allen Gebieten und Aufträgen.', 'Die Karte füllt den ganzen Bildschirm; Auftrag und Legende lassen sich wegklappen.', 'In den Aschelanden versperren Riesenrippen nicht mehr die Hauptstraße.', 'Lange Namen von Funden sind auch auf dem Handy ganz zu lesen.', 'Einzelstücke und Sets sind besser aufeinander abgestimmt.'] },
-  { nr: 37, date: '2026-12-23', lines: ['Die Schmiede ist völlig neu: Du siehst vor dem Hammerschlag, was er bringt.', 'Treffer, Block, Heilung und Aufstieg haben neue, gezeichnete Kampfeffekte.', 'Über 60 stumme Stellen klingen jetzt: Bosse, Fundstücke, Talente, Portal und Gepäck.', 'Jeder Stoff klingt beim Anlegen anders, und die Kampfmusik ist etwas kräftiger.', 'Das Gepäck öffnet schneller, und der Anfangsfilm lädt ruhiger.'] },
-  { nr: 36, date: '2026-12-23', lines: ['Händler, Archiv, Heiligtum, Training und Rast sind völlig neu gestaltet.', 'Im Archiv gibt es jetzt ein Verzeichnis aller Gegner mit Bildern.', 'Das Gepäck zeigt deinen Helden so, wie er gerade ausgerüstet ist, und öffnet schneller.', 'Beim Laden bleibt das Bild nicht mehr stehen.', 'Der Wegweiser ist jetzt ein Buch zum Blättern.'] },
-  { nr: 35, date: '2026-12-23', lines: ['Viermal so viel Beute: über 470 neue Waffen, Rüstungen, Schmuckstücke und Einzelstücke.', 'Jedes angelegte Teil ist an deinem Helden zu sehen.', 'Jedes Gebiet und jeder Boss hat eigene Funde.', 'Bosse zerfallen erst, dann öffnet sich das Portal nach Hause.', 'Hochkant legt ein Doppeltipp im Gepäck wieder jedes Stück an.'] },
-  { nr: 34, date: '2026-12-23', lines: ['Neues Gepäck: übersichtlicher, mit deinem Helden, Vergleichen und „Alles anlegen“.', 'Alle Begleiter und Bewohner haben neue Modelle mit eigenen Gesichtern.', 'Neue Bewegungen für Helden, Gegner und Bosse, dazu Gesten in Gesprächen.', 'Lange Sitzungen und große Kämpfe belasten das Gerät weniger.', 'Der Anfangsfilm fällt auf langsamen Geräten nicht mehr aus.'] },
-  { nr: 33, date: '2026-12-23', lines: ['„Neues Spiel“ beginnt wirklich neu: eigener Spielstand, Anfangsfilm und erste Mission.', 'Bisherige Wanderer behalten ihren gemeinsamen Spielstand.', 'Gegner und Bosse haben neue, detailliertere Modelle, Helden sind verfeinert.', 'Figuren zeigen aus der Nähe mehr Details und kosten aus der Ferne weniger Leistung.'] },
-  { nr: 32, date: '2026-12-23', lines: ['Neu: ein Film mit Sprecherin erzählt, wie die Sonne verschwand.', 'Neu: eine erste Mission, die dich Schritt für Schritt ins Spiel führt.', 'Aus Veyra wird Reesa, mit neuem Aussehen und neuer Stimme.', 'Alle Gespräche und Texte sind neu geschrieben.', 'Personen und Bosse geben kurze Laute von sich, statt ganze Sätze zu sprechen.'] },
-  { nr: 31, date: '2026-12-23', lines: ['Bosse schlagen mit mehr Gewicht und wechseln zwischen mehreren Bewegungen.', 'Sechs Gegner haben neue Angriffe und taumeln in Stoßrichtung.', 'Ausweichen aus dem Stand: Salto rückwärts oder Rad zur Seite.', 'Füße rutschen deutlich weniger über den Boden.'] },
-  { nr: 30, date: '2026-12-23', lines: ['Neu: Patchnotes. Sie erscheinen nach jedem Update und stehen in den Einstellungen.', 'iPhone: Das Bild füllt den Bildschirm gleich beim Start, ohne leeren Streifen unten.'] },
-  { nr: 29, date: '2026-12-23', lines: ['Neu: Prägungen. Gegenstände ab „Ungewöhnlich“ haben besondere Eigenschaften.', 'Neue, flüssigere Animationen für Helden und Gegner.', 'Umhänge bewegen sich bei 60 und 120 Bildern gleich.'] },
-  { nr: 28, date: '2026-12-23', lines: ['Ausgebaute Gebäude bleiben sichtbar.'] },
-  { nr: 27, date: '2026-12-23', lines: ['Viele kleine Fehler in Kampf, Koop und Konto behoben.'] },
-  { nr: 26, date: '2026-12-23', lines: ['Alle Helden haben neue, detailliertere Modelle.'] },
-  { nr: 25, date: '2026-12-23', lines: ['Die Segenswahl wartet, bis der letzte Gegner gefallen ist.', 'Ladeanzeigen zeigen, dass das Spiel arbeitet.'] },
-  { nr: 24, date: '2026-12-23', lines: ['Umhänge und Haare schwingen wieder so frei wie am Anfang.'] },
-  { nr: 23, date: '2026-12-23', lines: ['Umhänge, Haare und Roben sind nicht mehr steif.'] },
-  { nr: 22, date: '2026-12-23', lines: ['Die Bildrate erholt sich nach großen Kämpfen wieder.', 'Neu: Einstellung „Bildrate“.'] },
-  { nr: 21, date: '2026-12-23', lines: ['Das Spiel läuft in Kämpfen und beim Laden flüssiger.'] },
-  { nr: 20, date: '2026-12-23', lines: ['Große Optimierung: weniger Ruckler bei gleicher Grafik.'] },
-  { nr: 19, date: '2026-12-23', lines: ['Neue Klänge für die Bosse, bessere Abmischung.'] },
-  { nr: 18, date: '2026-12-23', lines: ['Neues Klangsystem mit neuen Klängen und neuer Musik.'] },
-  { nr: 17, date: '2026-12-23', lines: ['43 Sprachzeilen klingen lebendiger.'] },
-  { nr: 16, date: '2026-12-23', lines: ['Neue Stimmen und bessere deutsche Texte.'] },
-  { nr: 15, date: '2026-12-23', lines: ['Neue Animationen und Effekte für die Bosse.', 'Stoff rutscht nicht mehr durch die Figuren.'] },
-  { nr: 14, date: '2026-12-22', lines: ['Stoff verhält sich bei hoher Bildrate nicht mehr verrückt.'] },
-  { nr: 13, date: '2026-12-22', lines: ['Weniger Ruckler in den ersten Sekunden und im Kampf.'] },
-  { nr: 12, date: '2026-12-22', lines: ['Funde lassen sich unterwegs vergleichen und sofort anlegen.', 'Neue Ausrüstung ist sofort an der Figur zu sehen.'] },
-  { nr: 11, date: '2026-12-22', lines: ['Aufgeräumte Menüs im Hochformat.'] },
-  { nr: 10, date: '2026-12-22', lines: ['Feuer, Rauch, Stoffe, Ketten und Kristalle bewegen sich.'] },
-  { nr: 9, date: '2026-12-22', lines: ['Texte in Menüs, Fähigkeiten und Handbuch neu geschrieben.'] },
-  { nr: 8, date: '2026-12-22', lines: ['PC: eigener Mauszeiger, Blocken mit der rechten Maustaste.', 'Das Bild bleibt auch in Menüs scharf.'] },
-  { nr: 7, date: '2026-12-22', lines: ['Schatten und Minikarte hinken nicht mehr hinterher.'] },
-  { nr: 6, date: '2026-12-22', lines: ['Die Lautstärke der Effekte passt zueinander.'] },
-  { nr: 5, date: '2026-12-22', lines: ['Das Bild bleibt nach der Segenswahl scharf.', 'Musik ist so laut wie die Effekte.'] },
-  { nr: 4, date: '2026-12-22', lines: ['Hauptmenü neu geordnet.', 'Ruhigere Kamera zu viert.'] },
-  { nr: 3, date: '2026-12-22', lines: ['Keine unsichtbaren Hindernisse mehr.', 'Neue Anzeige für bis zu vier Spieler.'] },
-  { nr: 2, date: '2026-12-22', lines: ['Bosse und Gegnerwellen sind auf Gruppen abgestimmt.'] },
-  { nr: 1, date: '2026-12-22', lines: ['Das Spiel läuft auf einem eigenen Server, mit Konten und Koop für bis zu vier Spieler.'] },
 ];
+export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
 export const LATEST_NOTE = PATCH_NOTES[0]!.nr;
 /** Was seit dem letzten Lesen dazukam. Ein Stand von vor den Patchnotes bekommt nur die neueste, nicht die ganze Geschichte. */
-export const unreadNotes = (seen: number | undefined): readonly PatchNote[] => (seen === undefined ? PATCH_NOTES.slice(0, 1) : PATCH_NOTES.filter((n) => n.nr > seen));
+export const unreadNotes = (seen: number | undefined, notes: readonly PatchNote[] = PATCH_NOTES): readonly PatchNote[] => (seen === undefined ? notes.filter((n) => n.nr === LATEST_NOTE) : notes.filter((n) => n.nr > seen));
