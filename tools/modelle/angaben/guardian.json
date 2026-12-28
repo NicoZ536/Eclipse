@@ -4,6 +4,7 @@
   "facing": "+x",
   "height": 1.9,
   "without": ["wpn*", "cape*", "tab*", "x_sun"],
+  "modular": {"shoulder": {"pull": 0.25}},
   "shape": {"head": {"scale": 1.45, "tilt": 14}, "shoulders": {"scale": 0.92}},
   "triangles": [7000, 3800, 2100],
   "crease": 40,
@@ -36,9 +37,9 @@
     {"color": "#595456", "within": 0.05, "paint": "#555c6c", "metal": 0.3},
     {"color": "#403d44", "within": 0.05, "paint": "#555c6c", "metal": 0.3},
     {"color": "#333048", "within": 0.05, "paint": "#555c6c", "metal": 0.3},
-    {"color": "#241e27", "within": 0.05, "paint": "#3a3a48"},
-    {"color": "#22202c", "within": 0.05, "paint": "#3a3a48"},
-    {"color": "#322f3f", "within": 0.05, "paint": "#3a3a48"},
+    {"color": "#241e27", "within": 0.05},
+    {"color": "#22202c", "within": 0.05},
+    {"color": "#322f3f", "within": 0.05},
     {"color": "#5c2415", "within": 0.06, "paint": "#5a3f30"}
   ]
 }

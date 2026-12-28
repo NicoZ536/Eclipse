@@ -1,4 +1,5 @@
 {
+  "modular": true,
   "kind": "figure",
   "id": "mill_warden",
   "facing": "+x",
