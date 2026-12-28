@@ -74,8 +74,9 @@ export function livingVisage(s: Sculpt, o: FaceOpt, eye: LiveEye, m: LiveMouth) 
   const list = (e: Record<string, number>): Weights => Object.entries(e).filter(([, k]) => k > 0.004).flat(), side = (u: number) => (u < 0 ? 'x_mouthR' : 'x_mouthL'), other = (u: number) => (u < 0 ? 'x_mouthL' : 'x_mouthR');
   const above = (u: number) => list({ [side(u)]: corner(u) + (1 - corner(u)) / 2, [other(u)]: (1 - corner(u)) / 2 }), hung = (bone: string) => (u: number) => list({ [side(u)]: corner(u), [bone]: 1 - corner(u) });
   const lay = (rows: ((u: number) => number)[], lift: number[], paint: Paint, bind: ((u: number) => Weights)[], reach = 1) => sheet(cols, rows.length - 1, (u, r) => { const x = mx + u * reach * mw; return [x, rows[r]!(u), wall(x) + 0.003 + lift[r]!]; }, paint, (u, r) => bind[r]!(u));
-  lay([(u) => mid(u) - under * 0.4 * arc(u), mid], [0, 0], solid('#4d1f24', 0.12), [hung('x_jaw'), above]);
-  lay([(u) => mid(u) - under * 0.3 * arc(u), mid], [0.004, 0.004], solid('#f0e8da', 0.4), [hung('x_teeth'), above]);
+  // Höhle und Zähne sind in Ruhe schmal: In der groben Netzstufe schienen sie sonst unter der Unterlippe hervor
+  lay([(u) => mid(u) - under * 0.12 * arc(u), mid], [0, 0], solid('#4d1f24', 0.12), [hung('x_jaw'), above]);
+  lay([(u) => mid(u) - under * 0.06 * arc(u), mid], [0.004, 0.004], solid('#f0e8da', 0.4), [hung('x_teeth'), above]);
   lay([(u) => mid(u) - under * arc(u) ** 0.8, (u) => mid(u) - under * 0.5 * arc(u), mid], [0.003, 0.013, 0.009], solid(lipLow, 0.36), [hung('x_jaw'), hung('x_jaw'), hung('x_jaw')]);
   lay([mid, (u) => mid(u) + crown(u) * 0.5, (u) => mid(u) + crown(u)], [0.009, 0.012, 0.003], solid(lip, 0.32), [above, above, above]);
   lay([(u) => mid(u) - 0.0045 * (0.4 + 0.6 * arc(u)), (u) => mid(u) + 0.0035 * (0.4 + 0.6 * arc(u))], [0.0145, 0.0145], solid(blend(lip, INK.c as string, 0.6), 0.16), [above, above], 1.05);
