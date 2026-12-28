@@ -21,6 +21,8 @@ const TRIES = [[0, TIGHT], [1, TIGHT_MID], [2]];
 const MID_BODY = 0.69;
 /** Abstand der freiesten Stelle von der Zellmitte; bleibt klar innerhalb der Zelle */
 const SPOT = 0.35;
+/** So viele Zellen weit sucht jemand den Anschluss ans Netz, der in eine Nische geraten ist */
+const ASTRAY = 4;
 /** so weit prüft die genaue Kollisionsprobe eine Gerade */
 const SIGHT = 7;
 /** Eindringtiefe, die unterwegs zwischen Standpunkten geduldet wird. Das Netz selbst verlangt die Hälfte: Was es verspricht, muss auch leicht versetzt noch gehen. */
@@ -212,18 +214,19 @@ export class Nav {
     const w = this.w, by = (c: number) => Math.max(Math.abs((c % w) - f.gx), Math.abs(((c / w) | 0) - f.gz)) <= 1; return f.cls === 1 && by(i) && by(j);
   }
   private jamFor(cls: number) { return cls >= TIGHT ? null : cls === 1 ? this.jamMid : this.jam; }
-  /** Weglänge in Metern oder Infinity */
-  pathLength(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): number {
-    const r = this.route(ax, az, bx, bz, radius, key); return r ? r.f.cost[r.i]! / 10 : Infinity;
+  /** Weglänge in Metern oder Infinity; `astray` siehe `route` */
+  pathLength(ax: number, az: number, bx: number, bz: number, radius: number, key = 0, astray = false): number {
+    const r = this.route(ax, az, bx, bz, radius, key, astray); return r ? r.f.cost[r.i]! / 10 : Infinity;
   }
   /** Hängt diese Stelle selbst am Wegenetz zu b? Anders als `pathLength`, das von einer Nische aus auch die nächste offene Zelle nimmt: Dort kommt man heraus, aber nicht wieder hinein. */
   reachable(x: number, z: number, bx: number, bz: number, radius: number): boolean {
     const own = Math.floor(z) * this.w + Math.floor(x); for (const c of TRIES[sizeClass(radius)]!) { const f = this.field(bx, bz, c, 0); if (!f) return false; if (f.cost[own]! < INF) return true; } return false;
   }
-  /** Feld und Startzelle; kleine und mittlere Akteure dürfen sich notfalls durch Engstellen zwängen. */
-  private route(ax: number, az: number, bx: number, bz: number, radius: number, key: number): { f: Field; i: number } | null | undefined {
+  /** Feld und Startzelle; kleine und mittlere Akteure dürfen sich notfalls durch Engstellen zwängen. `astray`: Wer in eine Nische abseits des Netzes geraten ist, sucht den Anschluss weiter weg, statt für immer stehen zu bleiben. */
+  private route(ax: number, az: number, bx: number, bz: number, radius: number, key: number, astray = false): { f: Field; i: number } | null | undefined {
     const cls = sizeClass(radius);
     for (const c of TRIES[cls]!) { const f = this.field(bx, bz, c, key); if (!f) return f; const i = this.start(f, ax, az, radius); if (i >= 0) return { f, i }; }
+    if (astray) for (const c of TRIES[cls]!) { const f = this.field(bx, bz, c, key); if (!f) return f; const i = this.start(f, ax, az, radius, ASTRAY); if (i >= 0) return { f, i }; }
     return null;
   }
   /** Liegt zwischen zwei nahen Punkten weder Wand noch geschlossenes Tor? */
@@ -234,10 +237,10 @@ export class Nav {
     for (const g of this.gates) if (g.closed) { const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z; if (Math.abs(dx * ux + dz * uz) < g.len / 2 + 0.3 && Math.abs(dx * uz - dz * ux) < 0.25) return true; } return false;
   }
   /** Beste Startzelle: die eigene oder die günstigste in der Nähe. Zellen hinter einer Requisite zählen nur, wenn keine andere erreichbar ist; sonst drückt der Akteur dagegen. */
-  private start(f: Field, x: number, z: number, radius: number): number {
+  private start(f: Field, x: number, z: number, radius: number, within = 2): number {
     const cx = Math.floor(x), cz = Math.floor(z), own = cz * this.w + cx; if (cx >= 0 && cz >= 0 && cx < this.w && cz < this.h && f.cost[own]! < INF) return own;
     let best = -1, bc = Infinity, behind = -1, hc = Infinity;
-    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+    for (let dz = -within; dz <= within; dz++) for (let dx = -within; dx <= within; dx++) {
       const nx = cx + dx, nz = cz + dz; if (nx < 0 || nz < 0 || nx >= this.w || nz >= this.h) continue;
       const j = nz * this.w + nx, c = f.cost[j]!; if (c === INF || this.map.solid[j] === 1 || !this.touches(x, z, nx + 0.5, nz + 0.5)) continue; const v = c + hypot(dx, dz) * 20;
       const p = this.stand(nx, nz, f.cls); if (v < bc && this.sweep(x, z, p.x, p.z, radius)) { bc = v; best = j; } else if (v < hc) { hc = v; behind = j; }
@@ -257,7 +260,7 @@ export class Nav {
    */
   waypoint(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): { x: number; z: number } | null | undefined {
     if (this.walkable(ax, az, bx, bz, radius) && this.sweep(ax, az, bx, bz, radius)) return { x: bx, z: bz };
-    const r = this.route(ax, az, bx, bz, radius, key); if (!r) return r; const f = r.f, { w, h } = this, cost = f.cost; if (cost[r.i] === 0) return { x: bx, z: bz };
+    const r = this.route(ax, az, bx, bz, radius, key, true); if (!r) return r; const f = r.f, { w, h } = this, cost = f.cost; if (cost[r.i] === 0) return { x: bx, z: bz };
     this.near = 0; this.here = Infinity;
     // Der Weg selbst, so weit man sieht
     let i = r.i, has = false, fx = 0, fz = 0;
@@ -294,7 +297,7 @@ export class Nav {
    * wirklich näher ist, und liefert die Ecken des Weges dorthin. Kostet einige Millisekunden, deshalb nur nach langem Stillstand und höchstens zehnmal je Sekunde.
    */
   detour(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): number[] | null {
-    if (this.tick - this.searched < 6) return null; const r = this.route(ax, az, bx, bz, radius, key); if (!r) return null; this.searched = this.tick;
+    if (this.tick - this.searched < 6) return null; const r = this.route(ax, az, bx, bz, radius, key, true); if (!r) return null; this.searched = this.tick;
     const step = 0.2, N = 34, S = N * 2 + 1, cost = r.f.cost, close = cost[r.i]! <= 10, goal = Math.max(10, cost[r.i]! - 15), from = new Int16Array(S * S).fill(-1), walk = new Uint16Array(S * S), todo = [N * S + N], at = (k: number) => ({ x: ax + ((k % S) - N) * step, z: az + (((k / S) | 0) - N) * step });
     from[todo[0]!] = todo[0]!; let best = -1, bv = Infinity;
     for (const k of todo) {
@@ -355,7 +358,7 @@ export function heading(w: World, a: Actor, tx: number, tz: number, key = 0): nu
     else {
       m.navOk = !!p; if (p) { m.navX = p.x; m.navZ = p.z; } m.navTx = tx; m.navTz = tz; m.navUntil = now + 7 + (a.id % 4);
       // Wer pendelt, bewegt sich: Es zählt, ob der Restweg sinkt. Bleibt er zwei Sekunden gleich, hilft nur ein genau geprüfter Umweg.
-      const rest = !p ? 0 : p.x === tx && p.z === tz ? hypot(tx - a.x, tz - a.z) - 1 : n.pathLength(a.x, a.z, tx, tz, a.radius, key);
+      const rest = !p ? 0 : p.x === tx && p.z === tz ? hypot(tx - a.x, tz - a.z) - 1 : n.pathLength(a.x, a.z, tx, tz, a.radius, key, true);
       if (rest < 0.5 || m.restX === undefined || hypot(tx - m.restX, tz - m.restZ) > 1.2 || now - m.restSeen > 45 || rest < m.rest - 0.4) { m.rest = rest; m.restAt = now; m.restX = tx; m.restZ = tz; }
       else if (now - m.restAt >= STALL && rest < Infinity) { m.restAt = now; const way = n.detour(a.x, a.z, tx, tz, a.radius, key); if (way) { m.way = way; m.wayUntil = now + 360; } }
       m.restSeen = now;
