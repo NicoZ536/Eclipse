@@ -8,31 +8,36 @@ Zweig `claude/objekte-natur`, Obergrenze 1200 Credits (30 Erzeugungen).
 |---|---|---|---|---|---|
 | 1 | set_na_a_1 | 40 | 40 | Probesatz Fels | zu hoch und schmal; verbreitert für rock_large/1 und /3 eingebaut |
 | 2 | na_broad_1 | 40 | 80 | Laubbaum | als tree_twisted/1 eingebaut; für bt_broad (790 Dreiecke) zu glatt |
-| 3 | na_pine_1 | 40 | 120 | Tanne mit fünf großen Stufen: bt_pine/0+2 | bestellt |
-| 4 | na_broad_2 | 40 | 160 | Laubbaum mit gezacktem Saum: bt_broad | bestellt |
-| 5 | set_na_b_1 | 40 | 200 | niedrige Felsen: rock/0–3, rock_large/2 | bestellt |
-| 6 | na_dead_1 | 40 | 240 | toter Baum: tree_dead, bt_bare, charred_tree | bestellt |
-| 7 | na_giant_1 | 40 | 280 | Riesenbaum: tree_giant | bestellt |
-| 8 | na_apple_1 | 40 | 320 | Apfelbaum: apple_tree | bestellt |
-| 9 | set_na_h_1 | 40 | 360 | stump, roots | bestellt |
+| 3 | na_pine_1 | 40 | 120 | Tanne: bt_pine | bei 550–620 Dreiecken schlechter als der Bauplan, nicht eingebaut |
+| 4 | na_broad_2 | 40 | 160 | Laubbaum: bt_broad | nicht gebraucht, bt_broad ist im Bauplan verbessert |
+| 5 | set_na_b_1 | 40 | 200 | niedrige Felsen: rock/0–3, rock_large/2 | eingebaut |
+| 6 | na_dead_1 | 40 | 240 | toter Baum: tree_dead/0–2 | eingebaut |
+| 7 | na_giant_1 | 40 | 280 | Riesenbaum: tree_giant/0+1 | eingebaut |
+| 8 | na_apple_1 | 40 | 320 | Apfelbaum | flach wie eine Kulisse, verworfen |
+| 9 | set_na_h_1 | 40 | 360 | stump/0+1 eingebaut; roots/0 zerfällt, driftwood/2 wirkt wie ein Holzstapel | teilweise eingebaut |
+| 10 | set_na_c_1 | 40 | 400 | Wüstentürme: bd_needle/0–3 | bestellt |
+| 11 | na_apple_2 | 40 | 440 | Apfelbaum, rundum: apple_tree | bestellt |
+| 12 | set_na_d_1 | 40 | 480 | Tempelreste: bh_column/0, 1, 3, bh_heap | bestellt |
+| 13 | set_na_e_1 | 40 | 520 | coral/0–2, giant_clam/0, shells/0 | bestellt |
+| 14 | na_log_1 | 40 | 560 | log/0+1 | bestellt |
+| 15 | na_palm_1 | 40 | 600 | bd_palm | bestellt |
 
 Ohne neue Credits aus vorhandenen Vorlagen: tree_pine/1+2 (tree_pine_1), tree_twisted/2 (tree_twisted_1).
 
-Vorerst beim Bauplan, weil er in der Spielansicht gleich gut oder besser ist: bt_pine (warten auf na_pine_1), bt_broad (warten auf na_broad_2).
+Im Bauplan verbessert statt ersetzt (`borders/forest.ts`): bt_broad und bf_broad haben jetzt kleinere, klar abgesetzte Laubballen, oben hell und unten dunkel; bf_pine und bf_broad mischen einen Dunst ein, der zur Hälfte aus dem Laubton des Gebiets kommt, statt reinem Violettgrau. bt_pine bleibt unverändert beim Bauplan.
 
 ## Bestellungen
 
-Geliefert und verarbeitet: set_na_a_1, na_broad_1.
+Geliefert und verarbeitet: Bestellung 1 und 2 (set_na_a_1, na_broad_1, na_pine_1, na_broad_2, set_na_b_1, na_dead_1, na_giant_1, na_apple_1, set_na_h_1).
 
-Offen (Bestellung 2):
+Offen (Bestellung 3):
 
-- na_pine_1.glb = 01a2bccb-e4e0-7efa-bda8-e00596146a9f
-- na_broad_2.glb = 01a2bccd-e3b2-76b0-8a03-ca4259d1117e
-- set_na_b_1.glb = 01a2bccf-20a7-7f0e-8ccd-36606d1df32f
-- na_dead_1.glb = 01a2bcd0-7899-7c07-ac1a-f3c57a512305
-- na_giant_1.glb = 01a2bcd2-74c3-7bcb-b7a6-6ad783eb0019
-- na_apple_1.glb = 01a2bcd4-41a9-7dc6-86f7-f1f2df29b3c8
-- set_na_h_1.glb = 01a2bcd5-80e9-70c4-b432-a987690da2e9
+- set_na_c_1.glb = 01a2bcfa-fbee-7e51-91f6-6170b7f4215b
+- na_apple_2.glb = 01a2bcfb-b29a-78fd-86dc-f3bd76302e41
+- set_na_d_1.glb = 01a2bcfd-54c3-72c8-b5b9-9fa763fc4555
+- set_na_e_1.glb = 01a2bcfe-c185-7076-bdc2-97227b520635
+- na_log_1.glb = 01a2bcff-d45d-7523-8a17-c4c21e01f0e4
+- na_palm_1.glb = 01a2bd02-8abb-75cc-af7d-c789944858fe
 
 ## Änderungen an gemeinsamen Dateien
 
