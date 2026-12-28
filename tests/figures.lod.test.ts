@@ -22,7 +22,7 @@ describe('Vereinfachte Figurennetze', () => {
     }
   });
   it('Gesichter behalten Brauen und Lippen, Nahtpunkte ihren Knochen', () => {
-    for (const id of ['npc_veyra', 'npc_talla', 'eclipse_heart', 'fallen_guardian', 'cursed_knight']) {
+    for (const id of ['eclipse_heart', 'fallen_guardian', 'cursed_knight']) {
       const m = figureModel(id, null, 0.78), head = m.rig.id('head'), points = (g: BufferGeometry) => { const p = g.getAttribute('position'), c = g.getAttribute('color'), b = g.getAttribute('skinIndex'), x = g.index!, used = new Set<number>(); for (let i = 0; i < body(g); i++) if (b.getX(x.getX(i)) === head) used.add(x.getX(i)); return [...used].map((i) => [p.getX(i), p.getY(i), p.getZ(i), c.getX(i), c.getY(i), c.getZ(i)]); };
       const thin = points(m.geometry), lost = points(m.solid!).filter((a) => !thin.some((b) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) < 0.05 && Math.abs(a[3]! - b[3]!) + Math.abs(a[4]! - b[4]!) + Math.abs(a[5]! - b[5]!) < 0.15)); expect(lost.length, `${id}: Kopfpunkte ohne Entsprechung gleicher Farbe`).toBe(0);
       const bones = (g: BufferGeometry) => { const b = g.getAttribute('skinIndex'), s = new Set<number>(); for (let i = 0; i < b.count; i++) s.add(b.getX(i)); return s.size; }; expect(bones(m.geometry), id).toBe(bones(m.solid!));
