@@ -20,10 +20,12 @@ interface Edges { a: Int32Array; b: Int32Array; length: Float32Array }
 interface Net { /** Knoten je Ort: Orte an derselben Stelle teilen sich einen */ node: Int32Array; n: number; P: Float32Array; edges: Edges; /** Berührungen getrennter Stücke */ touch: [number, number][] }
 
 function netOf(d: MeshData, shift: (v: number) => [number, number, number]): Net {
+  // Zerlegte Figuren: Zwei Teile treffen sich an derselben Stelle, hängen aber nicht zusammen
+  const skin = (v: number) => `|${[0, 1, 2, 3].map((k) => `${d.skinWeight[v * 4 + k] ? d.skinIndex[v * 4 + k] : ''}:${d.skinWeight[v * 4 + k]}`).join()}`;
   const { n: points, place, position, places } = d, node = new Int32Array(places).fill(-1), known = new Map<string, number>(), P: number[] = [];
   for (let v = 0; v < points; v++) {
     const o = place[v]!; if (node[o]! >= 0) continue;
-    const key = [0, 1, 2].map((k) => Math.round(position[v * 3 + k]! / 0.0009)).join(); let i = known.get(key);
+    const key = [0, 1, 2].map((k) => Math.round(position[v * 3 + k]! / 0.0009)).join() + (d.cuts ? skin(v) : ''); let i = known.get(key);
     if (i === undefined) { known.set(key, (i = P.length / 3)); const s = shift(v); P.push(position[v * 3]! + s[0], position[v * 3 + 1]! + s[1], position[v * 3 + 2]! + s[2]); }
     node[o] = i;
   }
@@ -87,7 +89,7 @@ export function opened(file: Uint8Array, rig: ArrayLike<number>) {
 export function measure(file: Uint8Array, rig: ArrayLike<number>, poses: readonly Pose[]): Strain { const { net, W0, m } = opened(file, rig); return strainOf(net, stretch(net, W0, m, poses)); }
 /** Entspannt eine Modelldatei. `rig`: Lage der Knochen der Datei im Skelett des Spiels; `poses`: Haltungen, siehe posen.ts */
 export function relax(file: Uint8Array, rig: ArrayLike<number>, poses: readonly Pose[]): Relaxed {
-  const { d, m, net, W0 } = opened(file, rig), { n, edges } = net;
+  const { d, m, net, W0 } = opened(file, rig), { n, edges } = net; if (d.cuts) throw new Error('Zerlegte Figuren werden vorher entspannt (zerlegen.mjs ist der letzte Schritt)');
   // Nachbarn je Knoten: Kante (oder −1 für Berührungen) und Gegenüber
   const near: number[][] = Array.from({ length: n }, () => []); edges.a.forEach((a, e) => { const b = edges.b[e]!; near[a]!.push(b, e); near[b]!.push(a, e); }); for (const [a, b] of net.touch) { near[a]!.push(b, -1); near[b]!.push(a, -1); }
   let gain = stretch(net, W0, m, poses); const before = strainOf(net, gain); if (!before.bad) return { file, before, after: before, changed: 0 };

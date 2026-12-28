@@ -1,0 +1,185 @@
+/**
+ * Zerlegt eine fertige Figurendatei in Einzelteile: Jedes Teil sitzt starr an seinem Knochen, statt dass sich Platten über ein Gelenk ziehen. Aufruf: node tools/modelle/zerlegen.mjs, Angabe `modular`.
+ * Geschnitten wird je Netzstufe entlang vorhandener Kanten, zuletzt, nach Händen und Entspannen: In der Ruhehaltung liegt jeder Punkt, wo er lag. Die Schnittlinie ist ein kleinster Schnitt: Die Gewichte sagen,
+ * was zu welchem Teil gehört, dazwischen sucht sie den kürzesten Weg durch Kehlen und Farbkanten. Beide Schnittflächen schließt eine Kappe, gewölbt um den Drehpunkt (Kugelgelenk), die im Nachbarteil verschwindet.
+ * Gelenke, die `soft` bleiben, werden nicht geschnitten: Dort gelten die bisherigen weichen Gewichte weiter.
+ */
+import { Vector3 } from 'three';
+import { THICK_STEP, type Look, type MeshData } from '../../src/render/imported/format';
+import type { Joint } from './gelenke';
+import { encodeModel } from './schreiben';
+
+const V = (P: ArrayLike<number>, i: number) => new Vector3(P[i * 3]!, P[i * 3 + 1]!, P[i * 3 + 2]!);
+/** Farbkante und Kehle machen eine Kante billig für den Schnitt, ein Grat teuer */
+const HUE = 0.45, GROOVE = 0.25, RIDGE = 1.3;
+/** Bis zu diesem Abstand (m) vom Wunschort weicht der Schnitt für eine gute Kante aus */
+const ROAM = 0.05;
+
+interface Net { faces: Uint32Array; /** Ort je Ecke, Orte an derselben Stelle zusammengefasst */ at: Uint32Array; middle: Float64Array; normal: Float64Array; area: Float64Array; /** Nachbarn: Dreieck, Dreieck, Länge, Preis */ next: { to: number; length: number; price: number }[][] }
+function netOf(d: MeshData, list: Uint32Array, home: Uint32Array): Net {
+  const n = list.length / 3, at = Uint32Array.from(list, (v) => home[d.place[v]!]!), middle = new Float64Array(n * 3), normal = new Float64Array(n * 3), area = new Float64Array(n), next: Net['next'] = Array.from({ length: n }, () => []), edges = new Map<string, number[]>();
+  for (let f = 0; f < n; f++) {
+    const [a, b, c] = [0, 1, 2].map((k) => V(d.position, list[f * 3 + k]!)) as [Vector3, Vector3, Vector3], m = a.clone().add(b).add(c).divideScalar(3), q = b.clone().sub(a).cross(c.clone().sub(a)), l = q.length();
+    m.toArray(middle, f * 3); q.divideScalar(l || 1).toArray(normal, f * 3); area[f] = l / 2;
+    for (let k = 0; k < 3; k++) { const p = at[f * 3 + k]!, r = at[f * 3 + ((k + 1) % 3)]!; if (p === r) continue; const key = p < r ? `${p},${r}` : `${r},${p}`, had = edges.get(key); if (had) had.push(f * 3 + k); else edges.set(key, [f * 3 + k]); }
+  }
+  for (const l of edges.values()) for (const x of l) for (const y of l) {
+    const f = (x / 3) | 0, g = (y / 3) | 0; if (f === g) continue;
+    const p = V(d.position, list[x]!), r = V(d.position, list[f * 3 + ((x + 1) % 3)]!), length = p.distanceTo(r), turn = Math.acos(Math.min(1, Math.max(-1, V(normal, f).dot(V(normal, g))))), hollow = V(middle, g).sub(V(middle, f)).dot(V(normal, f)) > 0;
+    const hue = colour(d, list[f * 3]!) !== colour(d, list[g * 3]!) ? HUE : 1, bend = Math.min(1, turn / 0.9), price = length * hue * (hollow ? 1 + (GROOVE - 1) * bend : 1 + (RIDGE - 1) * bend);
+    next[f]!.push({ to: g, length, price });
+  }
+  return { faces: list, at, middle, normal, area, next };
+}
+const colour = (d: MeshData, v: number) => d.looks[d.look[v]!]!.c.join();
+
+/** Kleinster Schnitt (Dinic) zwischen „gehört hinter das Gelenk“ und „davor“. `wish` je Dreieck: Preis dafür, davor (+) oder dahinter (−) zu landen */
+export function minCut(wish: Float64Array, links: readonly (readonly [number, number, number])[]): Uint8Array {
+  const n = wish.length, S = n, T = n + 1, head = new Int32Array(n + 2).fill(-1), to: number[] = [], cap: number[] = [], next: number[] = [];
+  const add = (a: number, b: number, x: number, y: number) => { to.push(b); cap.push(x); next.push(head[a]!); head[a] = to.length - 1; to.push(a); cap.push(y); next.push(head[b]!); head[b] = to.length - 1; };
+  wish.forEach((w, i) => { if (w > 0) add(S, i, w, 0); else if (w < 0) add(i, T, -w, 0); }); for (const [a, b, w] of links) add(a, b, w, w);
+  const level = new Int32Array(n + 2), at = new Int32Array(n + 2), EPS = 1e-9;
+  const flood = () => { level.fill(-1); level[S] = 0; const q = [S]; for (let i = 0; i < q.length; i++) for (let e = head[q[i]!]!; e >= 0; e = next[e]!) if (cap[e]! > EPS && level[to[e]!]! < 0) { level[to[e]!] = level[q[i]!]! + 1; q.push(to[e]!); } return level[T]! >= 0; };
+  while (flood()) {
+    at.set(head);
+    for (;;) { // ein Weg nach dem anderen, ohne Rekursion
+      const path: number[] = []; let v = S;
+      while (v !== T) {
+        let e = at[v]!; while (e >= 0 && !(cap[e]! > EPS && level[to[e]!]! === level[v]! + 1)) e = next[e]!; at[v] = e;
+        if (e >= 0) { path.push(e); v = to[e]!; } else { if (!path.length) break; level[v] = -1; const back = path.pop()!; v = to[back ^ 1]!; }
+      }
+      if (v !== T) break; let flow = Infinity; for (const e of path) flow = Math.min(flow, cap[e]!); for (const e of path) { cap[e]! -= flow; cap[e ^ 1]! += flow; }
+    }
+  }
+  return Uint8Array.from({ length: n }, (_, i) => (level[i]! >= 0 ? 1 : 0));
+}
+
+/** zusammenhängende Gruppen unter den Dreiecken `of`, größte zuerst */
+function groups(net: Net, of: readonly number[], also: (f: number, g: number) => boolean = () => true): number[][] {
+  const left = new Set(of), out: number[][] = [];
+  for (const f of of) { if (!left.delete(f)) continue; const l = [f]; for (let i = 0; i < l.length; i++) for (const { to } of net.next[l[i]!]!) if (left.has(to) && also(l[i]!, to)) { left.delete(to); l.push(to); } out.push(l); }
+  const size = (l: number[]) => l.reduce((s, f) => s + net.area[f]!, 0); return out.map((l) => [l, size(l)] as const).sort((a, b) => b[1] - a[1]).map(([l]) => l);
+}
+
+export interface CutReport { joint: string; /** Dreiecke der Kappen und Länge der Schnittlinie (m) je Netzstufe nah, Spielansicht, fern */ caps: number[]; rim: number[]; loops: number[] }
+export interface Taken { file: Uint8Array; joints: CutReport[]; /** Dreiecke je Stufe vorher und nachher */ before: number[]; after: number[] }
+/** Zerlegt eine Datei. `parentOf`: Elternknochen im Skelett des Spiels, auch für Ketten */
+export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone: string) => string | null): Taken {
+  if (d.cuts) throw new Error('schon zerlegt: erst neu umwandeln'); if (!d.bones || !d.rest) throw new Error('keine Figur');
+  const bones = d.bones, known = joints.filter((j) => bones.includes(j.bone)), m = bones.length;
+  const placeAt = new Float64Array(d.places * 3), W = new Float64Array(d.places * m); { const seen = new Uint8Array(d.places); for (let v = 0; v < d.n; v++) { const p = d.place[v]!; if (seen[p]) continue; seen[p] = 1; for (let k = 0; k < 3; k++) placeAt[p * 3 + k] = d.position[v * 3 + k]!; for (let k = 0; k < 4; k++) W[p * m + d.skinIndex[v * 4 + k]!]! += d.skinWeight[v * 4 + k]!; } }
+  const home = new Uint32Array(d.places); { const spots = new Map<string, number>(); for (let p = 0; p < d.places; p++) { const key = `${placeAt[p * 3]},${placeAt[p * 3 + 1]},${placeAt[p * 3 + 2]}`, had = spots.get(key); if (had === undefined) spots.set(key, p); home[p] = had ?? p; } }
+  /** Teil eines Knochens: der nächste geschnittene darüber, −1 = Rumpf */
+  const partOf = (bone: string): number => { for (let b: string | null = bone; b; b = parentOf(b)) { const i = known.findIndex((j) => j.bone === b); if (i >= 0) return i; } return -1; };
+  const belongs = bones.map(partOf), up = known.map((j) => { const p = parentOf(j.bone); return p ? partOf(p) : -1; });
+  const under = known.map((j) => bones.map((b) => { for (let q: string | null = b; q; q = parentOf(q)) if (q === j.bone) return true; return false; }));
+  const restOf = (bone: string) => V(d.rest!, bones.indexOf(bone)), pivots = known.map((j) => restOf(j.bone));
+  /** Richtung des Glieds hinter dem Gelenk: zum nächsten Gelenk, sonst weg vom Elternknochen */
+  const along = known.map((j, i) => { const child = bones.find((b) => parentOf(b) === j.bone && !b.startsWith('x_') && !b.startsWith('wpn')), dir = child ? restOf(child).sub(pivots[i]!) : new Vector3(); if (dir.length() < 0.02) { const p = parentOf(j.bone); if (p && bones.includes(p)) dir.copy(pivots[i]!).sub(restOf(p)); } return dir.normalize(); });
+
+  // Ausgabe: Punkte und Orte entstehen je Teil neu
+  const place: number[] = [], position: number[] = [], look: number[] = [], shade: number[] = [], thick: number[] = [], skinIndex: number[] = [], skinWeight: number[] = [], looks: Look[] = d.looks.map((l) => ({ ...l })), spots = new Map<string, number>(), points = new Map<string, number>();
+  const skins = new Map<string, [number, number][]>();
+  const skinOf = (p: number, part: number) => { const key = `${p},${part}`; let l = skins.get(key); if (l) return l; l = []; for (let b = 0; b < m; b++) if (belongs[b] === part && W[p * m + b]! > 0) l.push([b, W[p * m + b]!]); const sum = l.reduce((s, e) => s + e[1], 0); l = sum > 0.02 ? l.map(([b, w]): [number, number] => [b, w / sum]).sort((a, b) => b[1] - a[1]).slice(0, 4) : [[part < 0 ? nearestTrunk(p) : bones.indexOf(known[part]!.bone), 1]]; skins.set(key, l); return l; };
+  const nearestTrunk = (p: number) => { let best = 0, low = Infinity; bones.forEach((_, b) => { if (belongs[b] !== -1) return; const l = V(d.rest!, b).distanceTo(V(placeAt, p)); if (l < low) { low = l; best = b; } }); return best; };
+  const spot = (key: string) => { let i = spots.get(key); if (i === undefined) spots.set(key, (i = spots.size)); return i; };
+  const put = (pl: number, p: Vector3 | null, l: number, sh: number, th: number, skin: readonly [number, number][], from?: number) => { const i = place.length; place.push(pl); if (p) position.push(p.x, p.y, p.z); else position.push(d.position[from! * 3]!, d.position[from! * 3 + 1]!, d.position[from! * 3 + 2]!); look.push(l); shade.push(sh); thick.push(th); for (let k = 0; k < 4; k++) { skinIndex.push(skin[k]?.[0] ?? 0); skinWeight.push(skin[k]?.[1] ?? 0); } return i; };
+  const copy = (v: number, part: number) => { const key = `${v},${part}`; let i = points.get(key); if (i === undefined) points.set(key, (i = put(spot(`${d.place[v]},${part}`), null, d.look[v]!, d.shade[v]!, d.thick[v]!, skinOf(d.place[v]!, part), v))); return i; };
+  /** Farbfläche einer Kappe: Kopie der Nachbarfarbe mit Vermerk, denn sie zählt nicht für die Richtungen am Rand */
+  const capLooks = new Map<number, number>(), capLook = (l: number) => { let i = capLooks.get(l); if (i === undefined) { capLooks.set(l, (i = looks.length)); looks.push({ ...d.looks[l]!, cap: true }); } return i; };
+
+  const report: CutReport[] = known.map((j) => ({ joint: j.name, caps: [], rim: [], loops: [] }));
+  const lists = d.lists.map((list, level) => {
+    const net = netOf(d, list, home), count = list.length / 3, part = new Int32Array(count).fill(-1), out: number[] = [];
+    known.forEach((j, i) => {
+      const mine = [...part.keys()].filter((f) => part[f] === up[i]); if (!mine.length) return; const slot = new Map(mine.map((f, k) => [f, k])), pull = j.cut.pull ?? 1, shift = j.cut.shift ?? 0;
+      // Anteil hinter dem Gelenk, 0 bis 1; die Verschiebung wirkt längs des Glieds
+      const share = (f: number) => { let s = 0; for (let k = 0; k < 3; k++) { const p = d.place[list[f * 3 + k]!]!; for (let b = 0; b < m; b++) if (under[i]![b]) s += W[p * m + b]!; } return s / 3; };
+      const wish = Float64Array.from(mine, (f) => { let s = share(f) * 2 - 1; if (shift && Math.abs(s) < 0.999) { const t = V(net.middle, f).sub(pivots[i]!).dot(along[i]!); s = Math.max(-1, Math.min(1, (t - shift) / 0.04)); } else if (shift) { const t = V(net.middle, f).sub(pivots[i]!).dot(along[i]!); if (s > 0 && t < shift) s = -0.5; else if (s < 0 && t > shift && t < 0) s = 0.5; } return (s * net.area[f]! * pull) / ROAM * (Math.abs(s) > 0.94 ? 8 : 1); });
+      const links = mine.flatMap((f, k) => net.next[f]!.flatMap(({ to, price }) => { const g = slot.get(to); return g !== undefined && g > k ? [[k, g, price] as const] : []; }));
+      const side = minCut(wish, links); let behind = mine.filter((_, k) => side[k]), before = mine.filter((_, k) => !side[k]);
+      // Getrennte Stücke (Schnallen, lose Platten) gehen ganz zu einer Seite; Inseln, die der Schnitt hinterlässt, zurück zum Nachbarn
+      const inside = new Set(behind);
+      for (const shell of groups(net, mine)) { const own = shell.filter((f) => inside.has(f)); if (!own.length || own.length === shell.length) continue; const size = (l: number[]) => l.reduce((s, f) => s + net.area[f]!, 0); if (size(shell) < 0.012) { const all = size(own) > size(shell) / 2; for (const f of shell) if (all) inside.add(f); else inside.delete(f); continue; }
+        for (const g of groups(net, own).slice(1)) if (size(g) < size(own) * 0.12) for (const f of g) inside.delete(f);
+        const rest = shell.filter((f) => !inside.has(f)); for (const g of groups(net, rest).slice(1)) if (size(g) < size(rest) * 0.05) for (const f of g) inside.add(f); }
+      behind = mine.filter((f) => inside.has(f)); before = mine.filter((f) => !inside.has(f)); if (!behind.length || !before.length) return; for (const f of behind) part[f] = i;
+    });
+    for (let f = 0; f < count; f++) for (let k = 0; k < 3; k++) out.push(copy(list[f * 3 + k]!, part[f]!));
+    known.forEach((j, i) => {
+      const { loops, length } = rimsOf(d, net, part, i, up[i]!); let made = 0;
+      for (const loop of loops) for (const outer of [true, false]) made += close(loop, j, i, outer);
+      report[i]!.caps.push(made); report[i]!.rim.push(length); report[i]!.loops.push(loops.length);
+    });
+    return Uint32Array.from(out);
+
+    /** Schließt einen Rand: `outer` = das Teil hinter dem Gelenk, seine Kappe wölbt sich in das davor */
+    function close(ring: readonly Rim[], j: Joint, i: number, outer: boolean): number {
+      const loop = outer ? ring : [...ring].reverse(), own = outer ? i : up[i]!, other = outer ? up[i]! : i, n = loop.length, J = pivots[i]!, pts = loop.map((r) => V(d.position, r.v)), first = out.length;
+      const mid = pts.reduce((s, p) => s.add(p), new Vector3()).divideScalar(n), axis = new Vector3(); pts.forEach((p, k) => axis.add(p.clone().sub(mid).cross(pts[(k + 1) % n]!.clone().sub(mid)))); if (axis.length() < 1e-9) axis.copy(along[i]!).multiplyScalar(outer ? -1 : 1); axis.normalize();
+      // Farbe: die häufigste am eigenen Rand
+      const votes = new Map<number, number>(); loop.forEach((r, k) => { const l = outer ? r.out : r.in; votes.set(l, (votes.get(l) ?? 0) + pts[k]!.distanceTo(pts[(k + 1) % n]!)); });
+      const wide = [...votes].sort((a, b) => b[1] - a[1])[0]![0], tone = capLook(j.cut.paint ? nearestLook(d, j.cut.paint, wide) : wide), dim = loop.reduce((s, r) => s + d.shade[r.v]!, 0) / n * 0.86, th = Math.round(loop.reduce((s, r) => s + d.thick[r.v]!, 0) / n);
+      // Kappe eines Rands, der den Drehpunkt umschließt, ist ein Stück Kugel um ihn; andere Ränder schließt eine flache Kuppe
+      const radius = pts.reduce((s, p) => s + p.distanceTo(mid), 0) / n, aside = mid.clone().sub(J), off = aside.clone().addScaledVector(axis, -aside.dot(axis)).length(), ball = off < radius * 0.75, center = ball ? J : mid.clone().addScaledVector(axis, -radius * 0.9);
+      const fill = j.cut.fill ?? 0.92, reach = (dir: Vector3) => hit(d.position, net, part, other, center, dir), flat = pts.map((p) => p.distanceTo(center)).sort((a, b) => a - b), small = flat[Math.floor(n * 0.25)]!;
+      const bow = (dir: Vector3, r: number) => center.clone().addScaledVector(dir, Math.min(r, reach(dir) * fill)), skin: [number, number][] = skinAt(own, loop, center);
+      const capPoint = (key: string, p: Vector3) => put(spot(`cap,${level},${i},${outer},${ring[0]!.v},${key}`), p, tone, dim, th, skin);
+      const rim = loop.map((r) => rimPoint(r.v, own, tone)), rings = outer ? [[0.36, 0.6], [0.45, 0.5], []][level]! : [];
+      let last = rim, lastAt = loop.map((_, k) => k / n);
+      if (rings.length) {
+        const [t, part2] = rings as [number, number], c = Math.max(4, Math.min(n, Math.round(n * part2)));
+        if (n > 4) { const next: number[] = [], nextAt: number[] = []; for (let k = 0; k < c; k++) { const x = (k / c) * n, a = pts[Math.floor(x) % n]!, b = pts[(Math.floor(x) + 1) % n]!, p = a.clone().lerp(b, x % 1).sub(center), r = p.length(), dir = p.divideScalar(r || 1).lerp(axis, t); if (dir.length() < 1e-3) dir.copy(axis); dir.normalize(); next.push(capPoint(`${k}`, bow(dir, r + (small * 0.98 - r) * 0.6))); nextAt.push(k / c); }
+          band(last, lastAt, next, nextAt); last = next; lastAt = nextAt; }
+      }
+      const top = capPoint('top', outer ? bow(axis, small * 0.96) : center.clone().addScaledVector(axis, Math.min(small * 0.55, reach(axis) * fill * 0.7))); for (let k = 0; k < last.length; k++) out.push(last[k]!, last[(k + 1) % last.length]!, top);
+      return (out.length - first) / 3;
+    }
+    /** Streifen zwischen zwei Ringen mit verschieden vielen Punkten */
+    function band(a: number[], at: number[], b: number[], bt: number[]) {
+      let i = 0, k = 0; while (i < a.length || k < b.length) { const na = i < a.length ? at[i + 1] ?? 1 : Infinity, nb = k < b.length ? bt[k + 1] ?? 1 : Infinity; if (na <= nb) { out.push(a[i]!, a[(i + 1) % a.length]!, b[k % b.length]!); i++; } else { out.push(a[i % a.length]!, b[(k + 1) % b.length]!, b[k]!); k++; } }
+    }
+    function rimPoint(v: number, own: number, tone: number) { const key = `rim,${d.place[v]},${own},${tone}`; let q = points.get(key); if (q === undefined) points.set(key, (q = put(spot(`${d.place[v]},${own}`), null, tone, d.shade[v]!, d.thick[v]!, skinOf(d.place[v]!, own), v))); return q; }
+    /** Die Kappe folgt dem Mittel ihres Rands: Am weichen Rumpf geht sie so mit der Kante mit */
+    function skinAt(own: number, loop: readonly Rim[], _c: Vector3): [number, number][] { const sum = new Map<number, number>(); for (const r of loop) for (const [b, w] of skinOf(d.place[r.v]!, own)) sum.set(b, (sum.get(b) ?? 0) + w / loop.length); const l = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4), all = l.reduce((s, e) => s + e[1], 0); return l.map(([b, w]) => [b, w / all]); }
+  }) as unknown as [Uint32Array, Uint32Array, Uint32Array];
+
+  const { n: _n, places: _p, origin: _o, step: _s, place: _pl, position: _po, normal: _no, look: _lo, shade: _sh, thick: _th, hatch: _ha, skinIndex: _si, skinWeight: _sw, lists: _li, ...head } = d;
+  const file = encodeModel({ head: { ...head, looks, cuts: known.map((j) => j.name) }, place, position: Float64Array.from(position), look: Uint16Array.from(look), shade: Float64Array.from(shade, (x) => (x / 255) * 1.4), thick: Float64Array.from(thick, (x) => x * THICK_STEP), skinIndex: Uint8Array.from(skinIndex), skinWeight: Float32Array.from(skinWeight), near: lists[0], mid: lists[1], far: lists[2] });
+  return { file, joints: report, before: d.lists.map((l) => l.length / 3), after: lists.map((l) => l.length / 3) };
+}
+
+interface Rim { /** Punkt am Rand */ v: number; /** Farbfläche der Kante zum nächsten Randpunkt: hinter und vor dem Gelenk */ out: number; in: number }
+/** Ränder zwischen Teil `own` und dem davor, gegen den Umlauf der eigenen Dreiecke: So herum zeigt die Kappe des Teils nach außen */
+function rimsOf(d: MeshData, net: Net, part: Int32Array, own: number, before: number): { loops: Rim[][]; length: number } {
+  const next = new Map<number, { to: number; v: number; out: number; in: number }[]>(); let length = 0;
+  for (let f = 0; f < part.length; f++) if (part[f] === own) for (let k = 0; k < 3; k++) {
+    const a = net.at[f * 3 + k]!, b = net.at[f * 3 + ((k + 1) % 3)]!, g = net.next[f]!.find(({ to }) => part[to] === before && has(net, to, a) && has(net, to, b)); if (a === b || !g) continue;
+    if (net.next[f]!.some(({ to }) => part[to] === own && has(net, to, a) && has(net, to, b))) continue;
+    const va = net.faces[f * 3 + k]!, vb = net.faces[f * 3 + ((k + 1) % 3)]!; length += V(d.position, va).distanceTo(V(d.position, vb));
+    const l = next.get(b), e = { to: a, v: vb, out: d.look[va]!, in: d.look[net.faces[g.to * 3]!]! }; if (l) l.push(e); else next.set(b, [e]);
+  }
+  const loops: Rim[][] = [];
+  for (const start of [...next.keys()]) while (next.get(start)?.length) {
+    const ring: Rim[] = [], seen = new Map<number, number>(); let q = start;
+    for (;;) { if (seen.has(q)) { const i = seen.get(q)!; if (ring.length - i >= 3) loops.push(ring.slice(i)); ring.length = i; for (const [key, at] of [...seen]) if (at >= i) seen.delete(key); } const e = next.get(q)?.pop(); if (!e) break; seen.set(q, ring.length); ring.push({ v: e.v, out: e.out, in: e.in }); q = e.to; }
+    if (ring.length >= 3) loops.push(ring); // offener Rand der Vorlage: der Bogen schließt sich über die Sehne
+  }
+  return { loops, length };
+}
+const has = (net: Net, f: number, p: number) => net.at[f * 3] === p || net.at[f * 3 + 1] === p || net.at[f * 3 + 2] === p;
+/** Abstand der Haut des Teils `of` von `from` in Richtung `dir` (m) */
+function hit(P: Float32Array, { faces }: Net, part: Int32Array, of: number, o: Vector3, dir: Vector3): number {
+  let best = 0.6;
+  for (let f = 0; f < part.length; f++) {
+    if (part[f] !== of) continue; const a = faces[f * 3]! * 3, b = faces[f * 3 + 1]! * 3, c = faces[f * 3 + 2]! * 3, e1x = P[b]! - P[a]!, e1y = P[b + 1]! - P[a + 1]!, e1z = P[b + 2]! - P[a + 2]!, e2x = P[c]! - P[a]!, e2y = P[c + 1]! - P[a + 1]!, e2z = P[c + 2]! - P[a + 2]!;
+    const px = dir.y * e2z - dir.z * e2y, py = dir.z * e2x - dir.x * e2z, pz = dir.x * e2y - dir.y * e2x, det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-12) continue;
+    const tx = o.x - P[a]!, ty = o.y - P[a + 1]!, tz = o.z - P[a + 2]!, u = (tx * px + ty * py + tz * pz) / det; if (u < 0 || u > 1) continue;
+    const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (dir.x * qx + dir.y * qy + dir.z * qz) / det; if (v < 0 || u + v > 1) continue;
+    const t = (e2x * qx + e2y * qy + e2z * qz) / det; if (t > 0.004 && t < best) best = t;
+  }
+  return best;
+}
+const lin = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+/** Farbfläche, die einer Farbe am nächsten kommt; Feld der Schraffur wie am Rand, wenn möglich */
+function nearestLook(d: MeshData, hex: string, near: number): number { const c = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255)); let best = 0, low = Infinity; d.looks.forEach((l, i) => { const e = Math.hypot(...l.c.map((x, k) => Math.sqrt(x) - Math.sqrt(c[k]!))) + (l.chart === d.looks[near]!.chart ? 0 : 0.002); if (e < low) { low = e; best = i; } }); return best; }

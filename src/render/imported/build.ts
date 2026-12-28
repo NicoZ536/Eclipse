@@ -9,7 +9,7 @@ import { Geo, SURF, washColor } from '../geo/Geo';
 import type { Tone } from '../../data/items/looks/solids';
 import { fitModel, shiftMesh } from './fit';
 import { packMove, rise, swing, type Move } from '../core/move';
-import { THICK_STEP, type Look, type MeshData, type Motion, type Panel, type Stuff, type StuffColours } from './format';
+import { THICK_STEP, sharedPlaces, type Look, type MeshData, type Motion, type Panel, type Stuff, type StuffColours } from './format';
 
 export { fitModel, shiftMesh };
 /** Netzstufe: 0 = nah, 1 = Spielansicht, 2 = fern */
@@ -48,13 +48,17 @@ function dress(d: MeshData, rig: Rig): Dressed {
 
 /** Über alle Punkte eines Orts gemittelte Richtung nach außen, aus den Flächen der Liste */
 function outward(list: Uint32Array, d: MeshData, a: Dressed): Float32Array {
-  const out = new Float32Array(d.places * 3), P = a.position;
+  const out = new Float32Array(d.places * 3), P = a.position, cap = (v: number) => !!d.looks[d.look[v]!]!.cap, home = d.cuts ? sharedPlaces(d.position, d.place) : d.place;
+  // Am Rand einer Kappe zählt nur die Haut: Der Umriss läuft dann über den Schnitt hinweg
+  let rim: Uint8Array | null = null; if (d.cuts) { const skin = new Uint8Array(d.places); for (let v = 0; v < d.n; v++) if (!cap(v)) skin[home[v]!] = 1; rim = Uint8Array.from({ length: d.n }, (_, v) => skin[home[v]!]!); }
   for (let t = 0; t < list.length; t += 3) {
+    const own = cap(list[t]!) ? 1 : 0;
     const i = list[t]! * 3, j = list[t + 1]! * 3, k = list[t + 2]! * 3;
     const ux = P[j]! - P[i]!, uy = P[j + 1]! - P[i + 1]!, uz = P[j + 2]! - P[i + 2]!, vx = P[k]! - P[i]!, vy = P[k + 1]! - P[i + 1]!, vz = P[k + 2]! - P[i + 2]!;
     const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
-    for (let e = 0; e < 3; e++) { const s = d.place[list[t + e]!]! * 3; out[s]! += x; out[s + 1]! += y; out[s + 2]! += z; }
+    for (let e = 0; e < 3; e++) { const v = list[t + e]!; if (own && rim![v]) continue; const s = home[v]! * 3; out[s]! += x; out[s + 1]! += y; out[s + 2]! += z; }
   }
+  if (d.cuts) for (let v = 0; v < d.n; v++) if (home[v] !== d.place[v]) for (let k = 0; k < 3; k++) out[d.place[v]! * 3 + k] = out[home[v]! * 3 + k]!;
   for (let s = 0; s < out.length; s += 3) { const l = Math.hypot(out[s]!, out[s + 1]!, out[s + 2]!) || 1; out[s]! /= l; out[s + 1]! /= l; out[s + 2]! /= l; }
   return out;
 }

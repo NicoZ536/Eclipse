@@ -4,6 +4,7 @@ import { MOVE } from '../../src/render/core/move';
 import type { Fringe } from './laubsaum';
 import type { FigureLook } from '../../src/contracts/sim';
 import type { Sleeve } from './huelse';
+import { checkModular, type Modular } from './gelenke';
 import type { Tone } from '../../src/data/items/looks/solids';
 
 export type Vec3 = [number, number, number];
@@ -72,6 +73,7 @@ export interface Settings {
   /** Requisite mit Zeichen des Bauplans (`live: ["shine"]`): setzt vorn und hinten in dieses Feld (m) eine glatte Tafel in der Ebene `z − slope · y`, auf der sie liegen */ panel?: Panel;
   /** macht einen zu dick geratenen Oberkörper flacher: ab `above` (m, weich über 14 cm) schrumpft die Tiefe auf `depth`; was weiter als `wide` (m) von der Mitte liegt, also die Arme, bleibt */ slim?: { above: number; depth: number; wide: number };
   /** Teile, die einzeln an Knochen des Spiels kommen; dazu gehört `skeleton.use` = false */ parts?: Part[];
+  /** Zweibeiner in starre Einzelteile zerlegen (zerlegen.mjs, letzter Schritt): `true` schneidet an Schulter, Ellbogen, Handgelenk, Hüfte, Knie und Knöchel; sonst je Gelenk `soft`, `cut` oder Feinangaben, auch für eine Seite (`elbowL`) */ modular?: true | Modular;
   /** Knochen, an die nichts gebunden wird */ without?: string[];
   /** Kästen (m), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen */ drop?: [Vec3, Vec3][];
   /** Zieldreiecke nah, Spielansicht, fern */ triangles?: Vec3; /** Kante ab diesem Winkel (Grad) */ crease?: number;
@@ -90,7 +92,7 @@ export interface Block {
   /** Kästen im fertigen Modell, in denen von diesem Teil nichts bleibt */ drop?: [Vec3, Vec3][];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, row: true, crop: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, fringe: true, build: true, light: true, keep: true, live: true, motions: true, grow: true, twin: true, panel: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, row: true, crop: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, fringe: true, build: true, light: true, keep: true, live: true, motions: true, grow: true, twin: true, panel: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true, modular: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };
@@ -111,6 +113,8 @@ export function checkSettings(s: Settings, where = 'Angaben'): Settings {
     if (!SHAPES.includes(part as ShapePart)) fail(`shape: unbekannter Körperteil \`${part}\``);
     for (const k of Object.keys(wish)) if (k !== 'scale' && k !== 'tilt') fail(`shape.${part}: unbekannte Angabe \`${k}\``);
   }
+  if (s.modular && s.kind !== 'figure') fail('`modular` gilt nur für Figuren');
+  if (s.modular) checkModular(s.modular, fail);
   if (s.keep && s.kind !== 'prop') fail('`keep` gilt nur für Requisiten');
   for (const [i, k] of (s.keep ?? []).entries()) if (Object.keys(k).some((q) => !['what', 'box', 'shift'].includes(q)) || (k.what && k.what !== 'glow' && k.what !== 'move' && !(k.what in MOVE))) fail(`keep ${i + 1}: nur \`what\` (glow, move oder eine Bewegungsart), \`box\` und \`shift\``);
   if (s.build && (s.kind !== 'prop' || !s.build.length)) fail('`build` gilt nur für Requisiten und braucht Teile');
