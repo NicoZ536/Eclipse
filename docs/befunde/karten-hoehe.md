@@ -15,16 +15,22 @@ Alle 54 Auftragskarten sind in jedem Raum aufgenommen (`e2e/station.mjs`, je 852
 - **Räume werden in Bildachsen gezeichnet** (rechts, unten), damit Hauptgruppe und Durchblick wirklich im Bild sind.
 - **Durchbrüche statt Hindernisse:** Der Kampf läuft um eine Öffnung herum. Wege bleiben mindestens 4 m breit, das prüft der Wegenachweis.
 
+- **Löcher gehören an den Rand der Kampffläche.** Gemessen an `frost_heralds`: Mit Löchern mitten im Raum gewann der Roboter allein nur 2 von 5 Läufen, weil Fernkämpfer darüber hinwegschießen und der Held nicht herankommt. Mit Löchern am Rand 4 von 4 (alte Fassung 5 von 5).
+- **Leitidee Frostkrone:** Berg hinten, Tal vorn. Die Burg ist zur Talseite aufgebrochen wie ein Puppenhaus.
+- **Leitidee Zitadelle:** Dem Palast ist die Vorderseite weggebrochen, hinten stehen noch Mauern und Möbel. Alles gibt es zweimal, einmal heil und einmal zerbrochen (am deutlichsten in `cit_mirrors` und `cit_gate`).
+- **Bodenmuster ab 1,5 m Breite:** Schmalere Linien verschwimmen im Bodennetz zu Flecken.
+
 ## Gemeinsame Dateien (nur ergänzt)
 | Datei | Was |
 |---|---|
 | `render/environment/borders/heights.ts` (neu) | Eisen- und Bohlenrand, große Kette unter den Stegen, Wolkenbänke, winziges Tal |
 | `render/environment/borders/abyss.ts` | ruft das für `skychain` und `frostcrown` auf; andere Gebiete unverändert |
-| `render/environment/field.ts` | Abgrund der Kette fällt sofort steil ab (dünne Platten), nur `skychain` |
-| `render/environment/theme.ts` | Kette: Eisenboden kühler, Pflaster weniger gelb |
+| `render/environment/field.ts` | Abgrund fällt sofort steil ab, nur `skychain`, `frostcrown`, `citadel`: Sonst sehen Löcher wie flache Mulden aus |
+| `render/environment/theme.ts` | Kette: Eisenboden kühler, Pflaster weniger gelb. Zitadelle: `moss` pflaumenfarben (Teppich), `path` golden (Einlegearbeit) |
 | `render/environment/cover.ts`, `gen/mingle.ts` | neue Randstücke zählen als Boden |
 | `gen/regions/heights_kit.ts` (neu) | Räume in Bildachsen, Durchbrüche, Formen; für alle Karten-Sessions nutzbar |
 | `gen/regions/citadel_halls.ts` | `Hall` kann gedreht werden; ohne Angabe wie bisher |
+| `tools/bau.ts` | Der Requisitenhelfer lädt keine Shader-Bausteine von three mehr: 733 → 704 kB (Grenze 730, unverändert). Sechs Gebiete vor und nach der Änderung im gebauten Helfer verglichen, gleiche Ausgabe |
 | `e2e/station.mjs`, `e2e/ansicht.mjs`, `tests/karten.pruefen.ts` (neu) | Bildstation und Schnellprüfung je Auftrag |
 
 ## Raumplan
@@ -74,23 +80,25 @@ Je Raum: was der Ort ist, und was den Kampf dort besonders macht. **Fett** = Wah
 - **cit_treasure** Gewölbe mit Gittern, D **Ringkammer**. · **cit_bride** Heckengänge, E **Traualtar**. · **cit_telescope** Sternplattformen, D **großes Fernrohr**. · **cit_novices** Eishöhlen mit Wasserlöchern, C **Eisbruch**. · **cit_puppets** Hinterbühne, X **Bühne mit Versenkung**. · **cit_mirrors** Spiegelreihen, E **Saal der zwei Hälften**.
 
 ## Fertige Karten
-### Kette (12 von 12)
-Alle mit Startwert 5 bis zum Sieg gespielt, allein mit Begleiterin und zu viert (Wächter, Schatten, Arkanist, Seelenrufer). Bot-Minuten; auf Menschenzeit umgerechnet liegen alle zwischen 7 und 13 Minuten. Der Weg im Grundriss ist unverändert, darum auch die Lauflänge. Vergleichswerte vorher nur bei `chain_home` gemessen.
+Gespielt mit dem Spielroboter (`tests/karten.pruefen.ts`, Startwert 5): allein mit Begleiterin und zu viert, je alte → neue Fassung, Angaben in Bot-Minuten. Die Grundrisse sind unverändert, darum bleibt die Lauflänge gleich. Einzelne Läufe schwanken um ein bis zwei Minuten.
 
-| Karte | allein (min) | zu viert (min) |
+### Kette (12 von 12)
+Auf Menschenzeit umgerechnet: 7,1 bis 12,5 Minuten.
+
+| Karte | allein | zu viert |
 |---|---|---|
 | chain_home | 4,4 → 4,9 | 3,6 → 3,1 |
-| chain_tracks | 6,7 | 3,6 |
-| chain_frauke | 7,0 | 4,7 |
-| chain_foreman | 6,6 | 3,0 |
-| chain_letters | 6,8 | 4,1 |
-| chain_nail | 5,0 | 2,2 |
-| chain_break | 6,1 | 3,1 |
-| chain_crew | 8,1 | 3,7 |
-| chain_night | 6,8 | 2,7 |
-| chain_rivets | 7,1 | 3,4 |
-| chain_worm | 6,4 | 4,4 |
-| chain_lanterns | 5,3 | 4,2 |
+| chain_tracks | 6,6 → 6,7 | 3,7 → 3,6 |
+| chain_frauke | 5,9 → 7,1 | 4,2 → 4,7 |
+| chain_foreman | 5,7 → 6,8 | 3,0 → 3,0 |
+| chain_letters | 6,6 → 6,8 | 3,6 → 4,1 |
+| chain_nail | 5,1 → 5,0 | 4,0 → 4,2 |
+| chain_break | 6,4 → 6,1 | 3,1 → 3,1 |
+| chain_crew | 5,5 → 6,6 | 3,4 → 3,7 |
+| chain_night | 5,9 → 8,1 | 4,0 → 2,7 |
+| chain_rivets | 7,1 → 7,0 | 3,6 → 3,4 |
+| chain_worm | 5,0 → 5,3 | 2,3 → 2,2 |
+| chain_lanterns | 8,7 → 6,4 | 3,9 → 4,4 |
 
 `chain_home`
 ![chain_home](karten-hoehe-chain_home.jpg)
@@ -128,7 +136,25 @@ Alle mit Startwert 5 bis zum Sieg gespielt, allein mit Begleiterin und zu viert 
 `chain_lanterns`
 ![chain_lanterns](karten-hoehe-chain_lanterns.jpg)
 
-Zeichenlast in allen Räumen 852×393 auf `high`: höchstens 49 Aufrufe und 145.000 Dreiecke (Grenze 150 / 250.000).
+### Frostkrone (14 von 14)
+Auf Menschenzeit umgerechnet: 7,9 bis 13,3 Minuten.
+
+| Karte | allein | zu viert |
+|---|---|---|
+| frost_flags | 10,7 → 8,8 | 4,0 → 3,9 |
+| frost_pass | 7,1 → 7,2 | 4,5 → 4,1 |
+| frost_gate | 8,2 → 7,3 | 2,8 → 3,3 |
+| frost_things | 8,5 → 7,9 | 4,3 → 3,8 |
+| frost_sled | 7,0 → 8,6 | 4,4 → 4,1 |
+| frost_soup | 6,6 → 6,7 | 3,4 → 3,4 |
+| frost_edda | 7,0 → 6,9 | 5,0 → 5,4 |
+| frost_heralds | 6,3 → 6,9 (verloren) | 3,7 → 3,9 |
+| frost_shovels | 7,7 → 9,1 | 3,8 → 3,4 |
+| frost_ice | 7,6 → 5,7 (verloren) | 4,3 → 3,7 |
+| frost_bells | 6,4 → 6,0 | 3,7 → 3,0 |
+| frost_giant | 5,5 → 5,9 (verloren) | 2,5 → 2,5 |
+| frost_dark | 6,3 → 7,1 | 3,0 → 2,8 |
+| frost_guestbook | 5,1 → 4,7 | 3,4 → 2,8 |
 
 **Der endlose Aufstieg** (freie Kettenkarte) hat Eisenrand, Tiefe und Kette unter den Stegen bekommen, aber keine neuen Durchbrüche: Mit Schlitzen fehlte Platz für Karren, Bolzen und Halteringe (`tests/world.climb*` schlug an). Die Funktion geht vor.
 
