@@ -115,13 +115,13 @@ Keine geändert. Alles liegt in `src/sim/world/gen/hub_*.ts` und `src/sim/world/
 | `node e2e/karten-gleich.mjs` | 878 Karten, 0 verschieden | 878 Karten, 0 verschieden |
 | `node e2e/stationen.mjs pc` | alle Stationen in Ordnung; danach bricht der Rundgang durch alle Reiter ab, siehe unten | alle Stationen in Ordnung, derselbe Abbruch danach (`smithy/works`) |
 
-Etappe 3: `tsc`, dieselben Tests (187 bestanden, 3 übersprungen) und `karten-gleich` (878 Karten, 0 verschieden) in Ordnung. `stationen.mjs pc`: alle Stationen in Ordnung, danach derselbe Abbruch.
+Etappe 3: `tsc`, dieselben Tests (187 bestanden, 3 übersprungen) und `karten-gleich` (878 Karten, 0 verschieden) in Ordnung. `stationen.mjs pc` lief diesmal vollständig durch, samt Reitern, Öffnungszeiten und Aufbruch.
 
 Dazu angesehen:
 - **Gespräche:** Alle sechs Bewohner in der Nahansicht (Ausbau 3, Kapitel 4, 852×393). Jedes Gesicht ist frei, der Hintergrund ist jeweils der eigene Ort.
 - **Ausbau:** Schmiede im laufenden Spiel von 0 auf 1 gebaut. Sie stand nach dem kurzen Neuaufbau da, hier ohne Grafikkarte nach knapp 5 s, und der Held blieb an seinem Platz.
 
-**Offen, nicht aus diesem Umbau:** `stationen.mjs pc` wartet im Rundgang durch alle Reiter vergeblich darauf, dass ein Reiter stillsteht. Es trifft jedes Mal einen anderen (`sanctuary/works`, `archive/records`) und ebenso den unveränderten Stand des gemeinsamen Zweigs (`archive/works`). Der Teil „jeder Reiter, Öffnungszeit, Aufbruch“ ist deshalb hier ungeprüft.
+**Wackelt:** `stationen.mjs pc` brach in Etappe 1 und 2 im Rundgang durch die Reiter ab, jedes Mal an einer anderen Stelle (`sanctuary/works`, `archive/records`, `smithy/works`) und ebenso auf dem gemeinsamen Zweig ohne meinen Umbau (`archive/works`). In Etappe 3, nach dessen neuem Stand und ohne andere Last, lief es durch. Die Ursache habe ich nicht untersucht.
 
 **Weitere Grenzen:**
 - Auf dem PC-Format (1600×900) habe ich nur den Startpunkt verglichen, die übrigen Orte nur im iPhone-Format. Auf einem echten Gerät wurde nicht gespielt.
