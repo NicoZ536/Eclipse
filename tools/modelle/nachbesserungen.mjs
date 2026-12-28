@@ -1,5 +1,5 @@
-/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { from, to, box, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { draw } für Gesichtszüge. Alle Maße in der Grundhaltung (m). */
-import { brow, eye, eyes, light, lips, mouth, slit } from './gesicht.mjs';
+/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { from, to, box, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { draw, flush } für Gesichtszüge. Alle Maße in der Grundhaltung (m). */
+import { brow, eyes, light, lips, mouth, shut, slit } from './gesicht.mjs';
 
 const up = (lo, hi) => [[-0.6, 0.6], [lo, hi], [-0.6, 0.6]];
 export const FIXES = {
@@ -25,6 +25,32 @@ export const FIXES = {
     { from: ['f6eedc', 'f2e9df', 'e8d7c9', 'beb2a1', 'dec4a7', 'd1af93', 'e5bc9b', 'b88e74', 'd3bcab', 'dcc89a', 'a18574'], to: '46363c', box: [[-0.08, 0.055], [1.59, 1.672], [0.14, 0.24]] },
     { draw: [...eyes(-0.012, 1.742, 0.048, { w: 0.0195, h: 0.0115, slant: 0.08, droop: 0.12, iris: '8a6428', lash: '2c2024', white: 'f3ebe0', skin: 'cf9d80' }), ...lips(-0.012, 1.647, { w: 0.037, smile: 0.004, skew: 0.002, open: 0.004, up: 0.003, low: 0.005, lip: '8f4f49', lipLow: 'b87a68', rim: '5b2c33', teeth: 'fffaf4' })] },
   ],
+  // Aldric, alter Ritter: brummig und treu. Kleine stahlblaue Augen unter schwerem Lid, tiefe Tränensäcke, schmaler Mund im Bart
+  c_guardian: [
+    { from: ['241f2b', '4c3a34'], to: 'd09d82', box: [[-0.07, 0.06], [1.675, 1.709], [0.04, 0.2]] }, { ease: 10, box: [[-0.075, 0.062], [1.665, 1.712], [0.03, 0.11]] },
+    { from: ['4a4552', '5c4238'], to: 'b09b8c', box: [[-0.055, 0.045], [1.565, 1.615], [0.09, 0.2]] }, { from: ['d09d82', 'b09b8c', 'c3a192', '8f8a8c', 'a58c80'], to: 'cbc8c6', box: [[-0.06, 0.05], [1.545, 1.585], [0.09, 0.2]] }, // Hautzipfel im Bart
+    { draw: [...eyes(-0.0065, 1.6905, 0.0405, { w: 0.0182, h: 0.0092, slant: -0.13, peak: -0.05, round: 2.1, droop: 0.3, bag: 1, big: 0.98, line: 0.7, iris: '4d7ba3', lash: '4b3530', white: 'ece2d6', skin: 'd09a80' }), ...lips(-0.007, 1.5955, { w: 0.021, smile: -0.003, up: 0.0025, low: 0.0055, bow: 0.1, lip: 'a4665a', lipLow: 'b87c6c', rim: '5b322e', teeth: '4b2726' /* unter dem Schnurrbart bleibt der Mund dunkel */ })] },
+  ],
+  // Fürst Karhaz, der um seine Tochter trauert: tiefliegende graublaue Augen, außen gesenkt, dunkle Ringe, Mundwinkel unten
+  film_karhaz: [
+    { from: ['46607a', 'b099a0', 'efdcd6', 'f0e7e8', 'e2cec9', '47376d', '8a7a6c', 'a57c3c', '6f6157'], to: 'd8b296', box: [[-0.075, 0.056], [1.795, 1.829], [0.06, 0.2]] }, { ease: 10, box: [[-0.07, 0.052], [1.79, 1.826], [0.06, 0.15]] },
+    { from: 'a5695c', to: '4a372e', box: [[-0.05, 0.04], [1.72, 1.745], [0.1, 0.2]] },
+    { flush: true, draw: [...eyes(-0.006, 1.8125, 0.0375, { w: 0.0188, h: 0.0098, slant: -0.12, peak: -0.15, round: 2.4, droop: 0.22, bag: 0.9, big: 0.95, line: 1.1, cover: 1.32 /* der Film sieht ihn von unten */, iris: '6b8696', lash: '2c1f1e', white: 'efe8e0', skin: 'c9a18a' }), ...lips(-0.008, 1.731, { w: 0.028, smile: -0.003, up: 0.0042, low: 0.0065, bow: 0.4, lip: '9c5c51', lipLow: 'b57464', rim: '54292a' })] },
+  ],
+  // Sonnenhüter, Gestalten aus Licht: der Bruder streng und gerade, die Schwester mild mit großen, gesenkten Augen; beide mit glühender Iris
+  film_keeper_b: [
+    { from: ['d8ac70', 'b98848'], to: 'f6deb4', box: [[-0.068, 0.052], [1.69, 1.7085], [0.03, 0.2]] },
+    { draw: [...eyes(-0.007, 1.7, 0.0395, { w: 0.0185, h: 0.0088, slant: 0.12, peak: 0.1, round: 2.8, line: 1.3, iris: 'dd8a1c', glow: 0.5, pupil: '6a3c10', lash: '7c4c1a', white: 'fffaee', skin: 'f1d8a6' }), ...lips(-0.007, 1.63, { w: 0.025, smile: -0.001, up: 0.004, low: 0.006, bow: 0.2, lip: 'cf9450', lipLow: 'e0ae6c', rim: '7e4e1c' })] },
+  ],
+  film_keeper_s: [
+    { from: ['b98848', 'ecc890', 'b79880'], to: 'fff3dc', box: [[-0.066, 0.053], [1.638, 1.6645], [0.05, 0.2]] },
+    { draw: [...eyes(-0.006, 1.6505, 0.036, { w: 0.0192, h: 0.0122, slant: -0.08, round: 2, droop: 0.1, lashes: 3, iris: 'f2a634', glow: 0.5, pupil: '7a4814', lash: '8c5c26', white: 'fffcf4', skin: 'f9e6c0' }), ...lips(-0.0095, 1.582, { w: 0.021, smile: 0.003, up: 0.0056, low: 0.0076, bow: 0.8, lip: 'dda05e', lipLow: 'ebba80', rim: '8e5e28' })] },
+  ],
+  // Linn, erfroren: geschlossene Lider mit feinen Wimpern, blasse, bläuliche Lippen; vorher ausgefranste Goldstriche
+  film_linn: [
+    { from: ['b0925a', '8d7a68', 'ba9984', 'b68a6a', '986645', 'd9c08a', '874e23', 'cd9c85'], to: 'dccbc4', box: [[-0.09, 0.085], [1.56, 1.592], [0.1, 0.3]] }, { from: ['b0925a', 'cd9c85'], to: 'dccbc4', box: [[-0.05, 0.04], [1.48, 1.5], [0.1, 0.3]] },
+    { draw: [1, -1].flatMap((g) => shut(g, -0.005 + g * 0.054, 1.5785, { w: 0.0225, sag: 0.0055, r: 0.0012, lash: '7d6650', skin: 'bba6a6', lashes: 4 })).concat(mouth(-0.004, 1.4925, { w: 0.0265, h: 0.0095, smile: 0.02, upper: 'b59ca8', lower: 'c3aeb6', seam: '84707e' })) },
+  ],
   // Farbflecken aus dem Bild der Vorlage
   // Köchin: runde, warme Augen mit Lachfältchen, kleine Tränensäcke, breiter herzlicher Mund
   npc_berta: [
@@ -47,7 +73,8 @@ export const FIXES = {
   arcanist: [
     { from: ['9a86e8', 'a4a0ba', '9c6a49', 'd8ac52', 'a98448', 'f6e6d6', 'cf9c96', 'b4664a'], to: 'f0d9c8', box: [[-0.075, 0.085], [1.68, 1.818], [0.1, 0.2]] },
     { from: ['d8ac52', 'a98448', 'f0d9c8', 'dcbfae', 'f6e6d6'], to: 'c0aedd', box: [[-0.27, 0.27], [1.2, 1.6], [-0.3, 0.03]] }, // hinterer Saum des Schulterkragens: zackiges Gold mit Hautsplittern, jetzt wie die Kante vorn
-    { draw: [1, -1].flatMap((g) => [...eye(g, 0.007 + g * 0.047, 1.785, { w: 0.019, h: 0.009, iris: '7d5fe0', glow: 0.5, lash: '2b1f45', white: 'f4eef4' }), brow(g, 0.007 + g * 0.047, 1.807, { w: 0.023, r: 0.0032, tone: '8d88a6' })]).concat(mouth(0.006, 1.697, { w: 0.022, h: 0.0085, upper: 'b26f7c', lower: 'c78590', seam: '6d3d4c' })) },
+    // ruhig und überlegen: große, leicht ansteigende Mandelaugen mit leuchtend violetter Iris, schmaler voller Mund
+    { flush: true, draw: [...eyes(0.007, 1.7845, 0.047, { w: 0.0205, h: 0.0099, slant: 0.17, peak: 0.24, round: 2.3, droop: 0.12, big: 1.02, line: 0.9, cover: 1.25, iris: '7f60e2', glow: 0.45, pupil: '1c1134', lash: '2c2046', white: 'f3edf5', spark: 'fcfaff', skin: 'e8cabd' }), ...[1, -1].flatMap((g) => brow(g, 0.007 + g * 0.047, 1.807, { w: 0.023, r: 0.0032, tone: '8d88a6' })), ...lips(0.006, 1.697, { w: 0.0235, smile: 0.0015, up: 0.0052, low: 0.0078, bow: 0.75, lip: 'b56f7e', lipLow: 'c98693', rim: '6e3e4d' })] },
   ],
   // Reste des Helmbuschs auf der Kuppel: blaue Flecken und ein schwarzer Schlitz; ringsum ist sie Stahl
   guardian: [{ from: ['c4c4d0', '130e11', '3a3a48', '555c6c', '6b7284', 'b5a78c'], to: 'ebdfc6', box: [[-0.2, 0.2], [1.8, 2.1], [-0.3, 0.14]] }, { from: ['c4c4d0', '130e11', '3a3a48', '555c6c', '6b7284'], to: 'ebdfc6', box: [[-0.2, 0.2], [1.87, 2.1], [0.1, 0.3]] },

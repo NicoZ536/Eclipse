@@ -5,6 +5,7 @@ import type { FigureModel } from '../../figures/model';
 import { arm, cloth, fist, hairCap, leg, lock, metal, skin, torso } from '../../figures/parts/body';
 import { cape, capeChains, pauldron, skirt, skirtChains } from '../../figures/parts/gear';
 import { shapeOf, throat, visage, type FaceOpt } from '../../figures/parts/face';
+import { lively } from '../../figures/parts/character';
 import { onHead } from '../../figures/models/npcs_parts';
 
 export function keeper(sister: boolean, detail: number): FigureModel {
@@ -17,6 +18,6 @@ export function keeper(sister: boolean, detail: number): FigureModel {
   locks.forEach((p, i) => { for (const d of [0, 0.05, -0.05]) lock(s, sun, [at(0, 0.95), ...p.map((q, k): V3 => [q[0] + d * k * 0.5, q[1], q[2] + Math.abs(d) * k * 0.4])], 0.055, { skin: ['head', `haar${i}0`, `haar${i}1`, `haar${i}2`], flat: 0.4, steps: 9 }); });
   // Strahlenkranz hinter dem Haupt
   const k = sister ? 13 : 9; for (let i = 0; i < k; i++) { const a = (i / (k - 1) - 0.5) * (sister ? 4.6 : 3.4), l = (i % 2 ? 0.2 : 0.32) * (sister ? 1 : 1.25), r0 = H * 0.62, y = c[1] + H * 0.5; s.horn([[Math.sin(a) * r0, y + Math.cos(a) * r0, -0.05], [Math.sin(a) * (r0 + l * 0.5), y + Math.cos(a) * (r0 + l * 0.5), -0.06], [Math.sin(a) * (r0 + l), y + Math.cos(a) * (r0 + l), -0.07]], 0.02, sun, { skin: 'head', seg: 4, steps: 2, flat: 0.5, taper: 1.2, noOcc: true }); }
-  return { key: 'film_keeper' + (sister ? '_s' : '_b'), geometry: s.finish(), rig, style: 'focus', height: 1.95, bound: 3, ghost: true, spirit: '#ffd27a', opts: { handL: 'grip', handR: 'grip', hover: 0 }, wind: 2 };
+  return lively({ key: 'film_keeper' + (sister ? '_s' : '_b'), geometry: s.finish(), rig, style: 'focus', height: 1.95, bound: 3, ghost: true, spirit: '#ffd27a', opts: { handL: 'grip', handR: 'grip', hover: 0 }, wind: 2 }, sister ? { seed: 2.4, smile: 0.3, beam: 0.6, lids: 0.12 } : { seed: 1.1, smile: 0.1, beam: 0.35, lids: 0.05 });
 }
 const PI = Math.PI;

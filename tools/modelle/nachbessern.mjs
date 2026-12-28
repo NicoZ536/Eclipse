@@ -124,13 +124,21 @@ function ease(d, { ease: rounds, box }) {
 function still(d) { const head = d.bones.indexOf('head'); d.skinIndex.forEach((b, i) => { if (/^x_(lid|gaze|squint|mouth|jaw|teeth|brow)/.test(d.bones[b])) d.skinIndex[i] = head; }); }
 /**
  * Gesichtszüge als saubere Flächen: Jede Fläche aus `draw` ({ pts, tone, lift, glow, group }, Vieleck in x/y des Modells) legt sich von vorn auf das Netz der feinsten Stufe, `lift` Meter davor, und hängt am Knochen `bone`.
+ * Alle lebendigen Züge einer Figur gehören in ein `draw`: Ein zweites löste die Mimikknochen des ersten wieder.
+ * `flush`: Die Haut weicht auch bei kleinen Buckeln, damit nichts seitlich absteht.
  * Sie kommt in alle Netzstufen (`fine`: nicht in die fernste); was schon gezeichnet ist, bleibt. `rows`: Band aus mehreren Linien statt eines Vielecks. `live`: gleitet bei Mimik über das Gesicht. `bind` nennt je Punkt die Anteile weiterer Knochen, abhängig von der Kopfhöhe des Skeletts.
  */
-function draw(d, { draw: shapes, bone = 'head' }, skeleton) {
+function draw(d, { draw: shapes, bone = 'head', flush = false }, skeleton) {
   const P = d.position, near = d.lists[0]; if (!d.bones.includes(bone)) throw new Error(`Knochen ${bone} fehlt`);
+  // Dreiecke nach Feldern von 5 mm in x/y; beim Zeichnen ändert sich nur die Tiefe, darum gilt die Einteilung bis zuletzt
+  const CELL = 0.005, cells = new Map(), field = (v) => Math.floor(v / CELL);
+  for (let t = 0; t < near.length; t += 3) {
+    const [x0, x1, y0, y1] = [0, 1].flatMap((k) => { const v = [0, 1, 2].map((c) => P[near[t + c] * 3 + k]); return [field(Math.min(...v) - 1e-5), field(Math.max(...v) + 1e-5)]; });
+    for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const k = i * 100003 + j, c = cells.get(k); if (c) c.push(t); else cells.set(k, [t]); }
+  }
   const frontAt = (x, y) => { // vorderster Punkt des Netzes und die Ecken seines Dreiecks
     let best = -Infinity, at = [];
-    for (let t = 0; t < near.length; t += 3) {
+    for (const t of cells.get(field(x) * 100003 + field(y)) ?? []) {
       const [a, b, c] = [0, 1, 2].map((k) => near[t + k] * 3), D = (P[b + 1] - P[c + 1]) * (P[a] - P[c]) + (P[c] - P[b]) * (P[a + 1] - P[c + 1]); if (Math.abs(D) < 1e-12) continue;
       const u = ((P[b + 1] - P[c + 1]) * (x - P[c]) + (P[c] - P[b]) * (y - P[c + 1])) / D, v = ((P[c + 1] - P[a + 1]) * (x - P[c]) + (P[a] - P[c]) * (y - P[c + 1])) / D;
       if (u > -1e-6 && v > -1e-6 && u + v < 1 + 1e-6) { const z = u * P[a + 2] + v * P[b + 2] + (1 - u - v) * P[c + 2]; if (z > best) { best = z; at = [[a / 3, u], [b / 3, v], [c / 3, 1 - u - v]]; } }
@@ -151,7 +159,7 @@ function draw(d, { draw: shapes, bone = 'head' }, skeleton) {
     const grid = []; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 30; j++) { const x = x0 + ((x1 - x0) * i) / 60, y = y0 + ((y1 - y0) * j) / 30; if (!inside || inside(x, y)) grid.push([base(x, y), front(x, y), x, y]); }
     const A = Array.from({ length: m }, (_, r) => Array.from({ length: m + 1 }, (_, c) => grid.reduce((n, [b, z]) => n + b[r] * (c < m ? b[c] : z), 0)));
     for (let i = 0; i < m; i++) { let top = i; for (let r = i + 1; r < m; r++) if (Math.abs(A[r][i]) > Math.abs(A[top][i])) top = r; [A[i], A[top]] = [A[top], A[i]]; for (let r = 0; r < m; r++) { if (r === i) continue; const f = A[r][i] / A[i][i]; for (let c = i; c <= m; c++) A[r][c] -= f * A[i][c]; } }
-    const k = A.map((row, i) => row[m] / row[i]), at = (x, y) => base(x, y).reduce((n, b, i) => n + b * k[i], 0); const rise = inside ? Math.min(0.0025, Math.max(0, ...grid.map(([, z, x, y]) => z - at(x, y)))) : 0; /* kleine Buckel überragt die Fläche, nur größere weichen */ if (inside) carve(grid.map(([, , x, y]) => [x, y, at(x, y) + rise - 0.0008])); const up = Math.max(0, ...grid.map(([b, z, x, y]) => (inside ? front(x, y) : z) - b.reduce((n, q, i) => n + q * k[i], 0))); const near = (x, a, b) => Math.min(b + 0.1 * (b - a), Math.max(a - 0.1 * (b - a), x)); return (x, y) => at(near(x, x0, x1), near(y, y0, y1)) + up + 0.0004;
+    const k = A.map((row, i) => row[m] / row[i]), at = (x, y) => base(x, y).reduce((n, b, i) => n + b * k[i], 0); const rise = inside ? Math.min(flush ? 0 : 0.0025, Math.max(0, ...grid.map(([, z, x, y]) => z - at(x, y)))) : 0; /* kleine Buckel überragt die Fläche, nur größere weichen */ if (inside) carve(grid.map(([, , x, y]) => [x, y, at(x, y) + rise - 0.0008])); const up = Math.max(0, ...grid.map(([b, z, x, y]) => (inside ? front(x, y) : z) - b.reduce((n, q, i) => n + q * k[i], 0))); const near = (x, a, b) => Math.min(b + 0.1 * (b - a), Math.max(a - 0.1 * (b - a), x)); return (x, y) => at(near(x, x0, x1), near(y, y0, y1)) + up + 0.0004;
   };
   const tones = new Set(d.looks.map((l) => hex(l.c))); shapes = shapes.filter((s) => !tones.has(s.tone)); if (!shapes.length) return 0;
   const place = Array.from(d.place), position = Array.from(d.position), look = Array.from(d.look), looks = d.looks.map((l) => ({ ...l })), lists = d.lists.map((l) => Array.from(l)), added = []; let next = place.reduce((m, q) => Math.max(m, q), 0) + 1;
