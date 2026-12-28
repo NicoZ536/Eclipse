@@ -111,7 +111,16 @@ export function withoutRules(): Plugin {
  * Schichten des Programms. Der Name jeder Datei hängt an ihrem Inhalt, auch an den Namen der Dateien darunter: Was sich oft ändert, darf darum nie unter dem liegen, was selten wechselt.
  * `three` ändert sich nur mit der Bibliothek, `grund` (Figurenbau, Formen, Stoffe) selten; die Figurenpakete brauchen nur diese beiden. Ein Update an Regeln, Texten oder Oberfläche lässt sie alle im Zwischenspeicher gültig.
  */
+interface Graph { getModuleInfo(id: string): { importedIds: readonly string[] } | null }
+/** Alles, was die Startseite fest einbindet. Ohne diese Schicht zerfiele es in ein Dutzend kleiner Dateien, je nachdem, welche nachgeladenen Teile es mitbenutzen: mehr Abrufe und schlechter gepackt.
+ * `regeln` (Simulation und Inhalte) bleibt für sich: Ändern sich nur Oberfläche oder Patchnotes, gilt es im Zwischenspeicher weiter. */
+const titles = new WeakMap<Graph['getModuleInfo'], Set<string>>();
+function titleOf(id: string, g: Graph): string | null {
+  let l = titles.get(g.getModuleInfo); if (!l) { l = new Set(); titles.set(g.getModuleInfo, l); const todo = [join(process.cwd(), 'src/main.ts').replaceAll('\\', '/')]; for (let q = todo.pop(); q; q = todo.pop()) if (!l.has(q)) { l.add(q); todo.push(...(g.getModuleInfo(q)?.importedIds ?? [])); } }
+  return !l.has(id) ? null : /\/src\/(sim|contracts|data\/(?!patchnotes))/.test(id) ? 'regeln' : 'spiel';
+}
 export const layers = [
+  { name: titleOf, priority: 0 },
   { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 2 },
   { name: 'grund', test: /[\\/]src[\\/](core[\\/]|render[\\/](geo|core|style)[\\/]|render[\\/]figures[\\/](core[\\/]|parts[\\/]|anim[\\/]|twin\.ts|models[\\/](enemies_a_util|enemies_b_bits|npcs_parts|npcs_robe)\.ts)|contracts[\\/]ids\.ts|data[\\/](stages|pace|tints|keepsake)\.ts)/, priority: 1 },
 ];

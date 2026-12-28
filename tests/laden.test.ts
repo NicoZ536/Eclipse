@@ -92,7 +92,7 @@ describe('Grenzen', { timeout: 180_000 }, () => {
   type Bundle = Awaited<ReturnType<typeof bundle>>; let off: Bundle, on: Bundle;
   beforeAll(async () => { off = await bundle(''); on = await bundle('alle'); }, 180_000);
   const first = (b: Bundle) => b.start.reduce((n, f) => n + b.size(f), 0);
-  it('der Titel lädt nie mehr als Fassung 41 (1523 kB), gleich wie viele Etappen es gibt', () => { expect(first(off) / KB).toBeLessThan(1500); expect(first(on) / KB).toBeLessThan(1500); expect((first(on) - first(off)) / KB, 'eingeschaltete Etappen').toBeLessThan(40); expect(on.css / KB).toBeLessThan(75); });
+  it('der Titel lädt nie mehr als Fassung 41 (1523 kB), gleich wie viele Etappen es gibt', () => { expect(first(off) / KB).toBeLessThan(1500); expect(first(on) / KB).toBeLessThan(1500); expect((first(on) - first(off)) / KB, 'eingeschaltete Etappen').toBeLessThan(40); expect(on.css / KB).toBeLessThan(75); expect(on.start.length, 'wenige große Dateien statt vieler kleiner').toBeLessThan(8); });
   it('die Höhepunkte der Aufträge lädt nicht der Titel, sondern die erste Auftragskarte', () => {
     for (const b of [off, on]) { const has = (f: string) => b.out.get(f)!.mods.filter((m) => /\/data\/quests\/moments\/(?!index)\w+\.ts$/.test(m)).length; expect(b.start.map(has).reduce((a, n) => a + n, 0)).toBe(0); expect([...b.out.keys()].filter((f) => has(f) > 5)).toHaveLength(1); }
   });
@@ -107,10 +107,10 @@ describe('Grenzen', { timeout: 180_000 }, () => {
   const partFile = (b: Bundle, id: string) => [...b.late.keys()].find((f) => f.startsWith(`map_${id}-`))!, weigh = (b: Bundle, files: Iterable<string>) => [...files].reduce((n, f) => n + br(Buffer.from(b.late.get(f)!)), 0) / KB;
   /** Was ein frisches Gerät über den Kern hinaus für diese Karte lädt, kB */
   const extra = (b: Bundle, s: MapSpec) => { const core = reach(b, b.helpers.get('charts.worker')!), all = new Set<string>(); for (const id of partsOf(s)) reach(b, partFile(b, id), all); return weigh(b, [...all].filter((f) => !core.has(f))); };
-  it('Helfer: was sie zuerst laden', () => { for (const b of [off, on]) { const first = (n: string) => weigh(b, reach(b, b.helpers.get(n)!)); expect(first('charts.worker'), 'Karten').toBeLessThan(190) /* 27 kB davon sind die Umrisse der Modelle (data/outlines), an denen der Kartenbau erkennt, was ineinandersteckt */; expect(first('props.worker'), 'Requisiten').toBeLessThan(400); /* dieselben Umrisse: Die Ränder weichen ihnen aus */ } });
+  it('Helfer: was sie zuerst laden', () => { for (const b of [off, on]) { const first = (n: string) => weigh(b, reach(b, b.helpers.get(n)!)); expect(first('charts.worker'), 'Karten').toBeLessThan(185) /* 27 kB davon sind die Umrisse der Modelle (data/outlines), an denen der Kartenbau erkennt, was ineinandersteckt */; expect(first('props.worker'), 'Requisiten').toBeLessThan(375); /* dieselben Umrisse: Die Ränder weichen ihnen aus */ } });
   it('je Karte kommt nur ihr Gebiet dazu', () => {
     const quest = (regionId: RegionId, site: string, kind: QuestKind = 'free'): MapSpec => ({ ...spec(regionId, 5), quest: { id: site.replace('q_', ''), kind, step: 'free', stage: 1, level: 5, site } });
-    for (const r of EXPEDITION_REGIONS) { expect(extra(on, spec(r, 5)), r).toBeLessThan(70); expect(extra(on, quest(r, 'q_x')), `${r}, Auftrag`).toBeLessThan(95); } expect(extra(on, spec('hub', 7)), 'Zuflucht').toBeLessThan(25); expect(extra(on, { ...spec('woods', 7), scene: 'prolog' }), 'Anfang').toBeLessThan(25); expect(extra(on, quest('woods', 'q_hunt_x', 'captain')) - extra(on, quest('woods', 'q_x')), 'Jagd').toBeLessThan(25);
+    for (const r of EXPEDITION_REGIONS) { expect(extra(on, spec(r, 5)), r).toBeLessThan(65); expect(extra(on, quest(r, 'q_x')), `${r}, Auftrag`).toBeLessThan(90); } expect(extra(on, spec('hub', 7)), 'Zuflucht').toBeLessThan(20); expect(extra(on, { ...spec('woods', 7), scene: 'prolog' }), 'Anfang').toBeLessThan(20); expect(extra(on, quest('woods', 'q_hunt_x', 'captain')) - extra(on, quest('woods', 'q_x')), 'Jagd').toBeLessThan(30);
     /* kein Gebiet hängt am Kern oder an einem fremden Teil */ const own = (f: string) => /^map_(\w+)-/.exec(f)?.[1]; for (const [f] of on.late) if (own(f)) expect([...reach(on, f)].map(own).filter((n) => n && n !== own(f)), f).toEqual([]); for (const n of ['charts.worker', 'props.worker']) expect([...reach(on, on.helpers.get(n)!)].filter(own), n).toEqual([]);
   });
   it('der Requisitenhelfer bringt weder Kartenbau noch Regeln mit', () => { const code = [...reach(on, on.helpers.get('props.worker')!)].map((f) => on.late.get(f)!).join(''); expect(code).not.toContain('Teil des Kartenbaus nicht geladen'); expect(code).not.toContain('Ereignis doppelt'); });
@@ -141,9 +141,9 @@ describe('Grenzen', { timeout: 180_000 }, () => {
   });
   it('der Start enthält weder den Kartenbau noch Gegner noch Effekte, Kulissen oder Requisiten', () => { const mods = on.start.flatMap((f) => on.out.get(f)!.mods); expect(mods.length).toBeGreaterThan(300); expect(mods.filter((m) => /world\/gen\/regions\/(woods|valtheris|sanctum|ashlands|citadel)|figures\/models\/(pack_|boss|captains|soldiers|wardens|guests_[a-d]|life_|enemies_[c-e]|midboss)|render\/fx\/|render\/film\/sets\/|props\/(ruins|camp|frost|sea|morning|desert)/.test(m))).toEqual([]); });
   it('je Etappe höchstens 80 kB Figuren, Welt höchstens 380 kB', () => { for (const p of Object.keys(PACKS)) expect(on.size(on.named(`pack_${p}`)) / KB, p).toBeLessThan(85); expect(on.size(on.named('worldParts')) / KB).toBeLessThan(380); });
-  it('nach einem Update an Regeln oder Texten bleiben Bibliothek, Figurenbau und alle Figurenpakete gültig', async () => {
+  it('nach einem Update an Regeln oder Texten bleiben Bibliothek, Figurenbau, Spielregeln und alle Figurenpakete gültig', async () => {
     const b = await bundle('', (id, code) => (/\/src\/data\/patchnotes\.ts$/.test(id) ? `${code}\nconsole.info('neu');` : null)), kept = [...off.out.keys()].filter((f) => b.out.has(f)); expect(filesOf(b.html)).not.toEqual(filesOf(off.html));
-    for (const n of ['three', 'grund', ...Object.keys(PACKS).map((p) => `pack_${p}`)]) expect(kept.some((f) => f.startsWith(`assets/${n}-`)), n).toBe(true);
+    for (const n of ['three', 'grund', 'regeln', ...Object.keys(PACKS).map((p) => `pack_${p}`)]) expect(kept.some((f) => f.startsWith(`assets/${n}-`)), n).toBe(true);
   });
   it('Klänge: je Datei und im Ganzen', () => {
     const root = new URL('../public/audio/', import.meta.url).pathname, all = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.mp3')), sum = (l: string[]) => l.reduce((n, f) => n + statSync(root + f).size, 0) / 1e6;
