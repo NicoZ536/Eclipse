@@ -56,6 +56,7 @@ export const WELLS: Look = {
     }),
     // Das alte Herz der Stadt: ein gefliester Platz unter dem Standbild, das alle Brunnen stiftete
     E: ort('Der Brunnenplatz', {
+      core: 2.6,
       riss: [[SOLID.water, 0, 0, 3.2, 2.4, 0.35, 0, 'rund']],
       mark: [5.4, 4],
       floor: [[G.tile, 0, 0, 10, 10, 0.6], [G.stone, 0, 0, 5, 5, 0.3, 0, 'rund']],
@@ -282,7 +283,7 @@ export const GLAZIERS: Look = {
     }),
     // Räder, Bänke, Ausschuss: Hier bekam das Glas seinen Schliff
     C: ort('Die Schleiferei', {
-      riss: [[SOLID.water, 1.5, 7, 3.4, 1.7, 0.35, 0, 'rund']],
+      riss: [[SOLID.water, -1, 7.4, 2.8, 1.5, 0.35, 0, 'rund']],
       mark: [-3, 5],
       floor: [[G.wood, -4.6, -3.6, 5, 2.6, 0.2, 0.3], [G.stone, 0, 4.4, 6, 3, 0.8, 0, 'rund']],
       tall: [['house_ruin', -9, -5.6, 0.8, 0.85, 0], ['millstone', -0.6, -6.8, 0, 0.9, 1020]],

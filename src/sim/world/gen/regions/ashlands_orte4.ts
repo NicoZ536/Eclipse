@@ -37,6 +37,7 @@ export const BLESSING: Look = {
     }),
     // Drei Gräber sehen gleich aus. Nur eines hat keinen Namen
     C: ort('Mittlere Terrasse', {
+      core: 2.6,
       riss: [[SOLID.water, 0, 0, 3, 1.7, 0.35, 0, 'rund']],
       mark: [0, -6],
       floor: [[G.dirt, 0, -6.2, 7, 2, 0.6, 0, 'rund'], [G.moss, 0, 6, 6, 2.4, 0.8, 0, 'rund']],
@@ -107,7 +108,7 @@ export const DARK: Look = {
     }),
     // Ein Splitter der Finsternis steckt im Rand. Zwei Ketten halten ihn
     E: ort('Riss am Abgrund', {
-      riss: [[SOLID.void, 0, 6.8, 7, 2, 0.35, 0, 'rund']],
+      riss: [[SOLID.void, -7, 5.2, 3, 2.1, 0.35, 0, 'rund']],
       mark: [0.4, 5.6],
       floor: [[G.corrupted, 0, 3, 7, 6, 1.4, 0, 'rund'], [G.tile, 0, 4.6, 4, 3.4, 0.5, 0, 'rund']],
       tall: [['eclipse_shard', 0, -7, 0.3, 1.9, 0], ['chain_pillar', -3.4, -6.4, 0.6, 1.1], ['chain_pillar', 3.4, -6.4, -0.6, 1.1]],
@@ -218,7 +219,7 @@ export const VENTS: Look = {
     }),
     // Zwei Schlote aus einem Fuß; dazwischen stapelte jemand seine Fässer
     C: ort('Der Doppelschlot', {
-      riss: [[SOLID.void, -3.8, 5.6, 2.6, 1.7, 0.35, 0, 'rund'], [SOLID.void, 4.4, 4.6, 3, 1.9, 0.35, 0, 'rund']],
+      riss: [[SOLID.void, -4.4, 5.4, 3.2, 2.1, 0.35, 0, 'rund']],
       mark: [3.4, 5.4],
       floor: [[G.ember, 6, -3.4, 3.4, 3, 0.8, 0, 'rund'], [G.stone, 0, 4, 6, 4, 1, 0, 'rund']],
       tall: [['chimney', 5, -6.4, -0.3, 1.2, 0], ['chimney', 9, -2.4, -0.8, 1.05, 0]],
@@ -260,7 +261,7 @@ export const URNS: Look = {
     }),
     // Vom Boden bis zur Decke Urnen. Aus einer flüstert es
     A: ort('Kammer der tausend Urnen', {
-      riss: [[SOLID.water, -5.2, 3.6, 3, 1.7, 0.35, 0, 'rund']],
+      riss: [[SOLID.water, 0, 6.8, 3.2, 1.6, 0.35, 0, 'rund']],
       mark: [-5.4, 2.6],
       floor: [[G.corrupted, 0, 0, 6, 5.4, 1.2, 0, 'rund'], [G.stone, 0, 0, 3.4, 3, 0.6, 0, 'rund']],
       tall: [['monolith', 5.4, -5.4, -0.5, 1, 1]],
@@ -288,7 +289,7 @@ export const URNS: Look = {
     }),
     // Käfige für die Lebenden, Urnen für die Toten, und in der Mitte der Stein, der beide festhält
     E: ort('Das Seelengefängnis', {
-      riss: [[SOLID.void, 6.4, 1, 2.4, 4, 0.35, 0, 'rund']],
+      riss: [[SOLID.void, -6.8, 1.6, 2.3, 3, 0.35, 0, 'rund']],
       mark: [4.8, 1.4],
       floor: [[G.corrupted, 0, 0, 7, 6, 1.2, 0, 'rund']],
       tall: [['monolith', 3, -6.6, -0.2, 1.4, 0], ['chain_pillar', 6.6, -4.6, -0.6, 1], ['chain_pillar', -0.6, -7.2, 0.3, 1]],

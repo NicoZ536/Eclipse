@@ -117,15 +117,14 @@ export const FORMEN: Record<string, Record<string, Figur>> = {
   hunt_powder: {
     A: { riss: [[SOLID.void, -6.4, 4.6, 3.6, 2.8, 0.35, 0, 'rund']] },
     B: { riss: [[SOLID.void, -4.6, 4.4, 3.4, 2.6, 0.35, 0, 'rund']] },
-    C: { riss: [[SOLID.void, 0, 7.4, 6, 2, 0.35, 0, 'rund']] },
     D: { riss: [[SOLID.void, 6.4, 3, 3, 3.6, 0.35, 0, 'rund']] },
-    E: { riss: [[SOLID.void, -9, 5.6, 4.4, 3.4, 0.35, 0, 'rund'], [SOLID.void, 9.4, 7, 4, 2.6, 0.35, 0, 'rund']] },
+    E: { riss: [[SOLID.void, -9, 5.6, 4.4, 3.4, 0.35, 0, 'rund']] },
   },
   hunt_chainer: {
     A: { riss: [[SOLID.lava, -6.6, 3, 3, 3.4, 0.35, 0, 'rund']] },
     B: { riss: [[SOLID.void, -6, -1, 2.4, 3.4, 0.35, 0, 'rund']] },
     C: { riss: [[SOLID.lava, -4, 6.6, 4.6, 1.8, 0.35, 0, 'rund']] },
     D: { riss: [[SOLID.void, -4.8, 4.8, 3.6, 1.7, 0.35, 0.78, 'rund']] },
-    E: { riss: [[SOLID.lava, 9.4, 5.6, 3.6, 3.6, 0.35, 0, 'rund'], [SOLID.lava, -9, 6.4, 4, 2.6, 0.35, 0, 'rund']] },
+    E: { riss: [[SOLID.lava, 9.4, 5.6, 3.6, 3.6, 0.35, 0, 'rund']] },
   },
 };

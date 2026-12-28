@@ -112,7 +112,6 @@ export const SLED: Look = {
     }),
     // Im Laufen erstarrt: Sie kamen vom Haus, nur bis zum Tor hat es keiner geschafft
     A: ort('Allee der Erstarrten', {
-      riss: [[SOLID.water, 0, 0, 4.8, 1.2, 0.35, -0.72, 'rund']],
       view: 'weg',
       floor: [[G.tile, 0, 0, 2.6, 13, 0.4], [G.dirt, 6.4, 0, 2.2, 12, 0.8], [G.dirt, -6.4, 0, 2.2, 12, 0.8]],
       tall: [['tree_dead', 7.6, -7.4, 0.2, 1.2, 0], ['tree_dead', 7.8, 0, 1.4, 1.3, 2], ['tree_dead', 7.6, 7.4, 2.2, 1.2, 1], ...[[4.4, -9, 0.2, 0], [3.6, -5, -0.2, 2], [5, -3, 0.3, 0], [4, 1.8, 0, 2], [5.2, 3.6, -0.3, 0], [3.8, 6.6, 0.2, 1], [-3.6, -7, 0.1, 2], [-4.8, -2, -0.2, 0], [-3.8, 0.6, 0.3, 0], [-5, 4.6, 0, 2], [-3.6, 8.4, 0.2, 0]].map(([r, f, a, v]): Piece => ['statue', r!, f!, Math.PI + a!, 0.66, v!])],
@@ -120,6 +119,7 @@ export const SLED: Look = {
     }),
     // Vor der Freitreppe steht das Gepäck der Abreise, noch gestapelt
     B: ort('Der Vorhof', {
+      core: 2.8,
       riss: [[SOLID.water, 0, 0, 3.2, 2.3, 0.35, 0, 'rund']],
       mark: [-3.4, 6.4],
       floor: [[G.tile, 0, 0, 9, 7, 0.4, 0, 'rund'], [G.moss, -8, 2.6, 3, 2.6, 0.8, 0, 'rund'], [G.moss, 6, -1, 2.4, 2, 0.8, 0, 'rund'], [G.stone, 0.4, -6.4, 7, 2.6, 0.3]],
@@ -135,6 +135,7 @@ export const SLED: Look = {
     }),
     // Glaswände auf beiden Seiten, in der Mitte Beete, in denen nur noch Asche wächst. Außen bleibt eine Runde frei: Dort rennt der Dieb
     D: ort('Der Wintergarten', {
+      core: 2.6,
       riss: [[SOLID.water, 0.4, 0.4, 3, 1.9, 0.35, 0.3, 'rund']],
       mark: [5, 3.4],
       floor: [[G.tile, 0, 0, 10, 8.4, 0.2], [G.dirt, -2.6, -4, 2.8, 1.2, 0.2], [G.dirt, 3.8, -1, 1.2, 1.8, 0.2], [G.dirt, -0.4, 5, 2.8, 1, 0.2]],
@@ -194,6 +195,7 @@ export const SMITH: Look = {
     }),
     // Eine Wasserrinne quer durch den Gang: Hier zischte jedes Werkstück
     B: ort('Der Löschgang', {
+      core: 2.2,
       riss: [[SOLID.water, 0, 0, 4.2, 1.7, 0.35, 0.785]],
       view: 'karte',
       floor: [[G.tile, 0, 0, 9, 9, 0.1], [G.shallow, -5.4, 0, 2, 8.6, 0.2], [G.shallow, 6, -4, 1.6, 4, 0.2]],
