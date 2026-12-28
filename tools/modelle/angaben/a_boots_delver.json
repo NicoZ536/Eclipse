@@ -1,0 +1,30 @@
+{
+  "kind": "item",
+  "id": "a_boots_delver",
+  "facing": "+x",
+  "piece": [2,3],
+  "rotate": [0,62,0],
+  "crease": 28,
+  "specks": 8,
+  "triangles": [700,440,180],
+  "level": [2,2],
+  "sleeve": {"limb":"shin","relief":0.6,"y":[-0.54,0]},
+  "areas": [
+    {"color":"#838380","within":0.09,"tone":"steel","tones":1},
+    {"color":"#63635f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#484844","within":0.09,"tone":"steel","tones":1},
+    {"color":"#555451","within":0.09,"tone":"steel","tones":1},
+    {"color":"#777671","within":0.09,"tone":"steel","tones":1},
+    {"color":"#928f87","within":0.09,"tone":"steel","tones":1},
+    {"color":"#ebd397","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c5b388","within":0.09,"tone":"bone","tones":1},
+    {"color":"#ead397","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c6b488","within":0.09,"tone":"bone","tones":1},
+    {"color":"#1a1918","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2c2c2a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#1c1b1a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2d2d2b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3b2313","within":0.09,"tone":"wood","tones":1},
+    {"color":"#573217","within":0.09,"tone":"wood","tones":1}
+  ]
+}

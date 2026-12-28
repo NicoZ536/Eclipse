@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "s_ash_chain_legs",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 14,
+  "triangles": [950,600,240],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.6,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#39241b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4e2b1d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#38231b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#502c1e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#7f442e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a25939","within":0.09,"tone":"trim","tones":1},
+    {"color":"#693927","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b3633d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#884930","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9d5637","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6e3c29","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cc6f3d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#cb6f3e","within":0.09,"tone":"glow","tones":1}
+  ]
+}

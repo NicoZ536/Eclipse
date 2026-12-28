@@ -1,0 +1,15 @@
+{
+  "source": "set_be_e_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 340, 150], "specks": 5},
+  "pieces": [
+    {"id": "a_legs_mercenary", "piece": [1, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.5, "y": [-0.37, 0.02]}, "tones": {"grip": "#42301f #5f371c", "steel": "#72797c #5c6467 #4e5559", "trim": "#957425 #735625", "dark": "#23221f"}},
+    {"id": "u_ember_apron", "piece": [2, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.5, "y": [-0.37, 0.02]}, "tones": {"dark": "#35322a", "glow": "#fc8208 #e9610e #fe9707 #c25c1c", "trim": "#7c4e30 #623e29 #8e6b29 #a24a16 #7f3b13 #91573b"}},
+    {"id": "s_ash_chain_legs", "piece": [3, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.6, "y": [-0.37, 0.02]}, "specks": 14, "triangles": [950, 600, 240], "tones": {"dark": "#39241b #4e2b1d", "trim": "#7f442e #a25939 #693927", "glow": "#cc6f3d"}},
+    {"id": "s_gravediggers_legs", "piece": [1, 3], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.6, "y": [-0.37, 0.02]}, "specks": 2, "triangles": [900, 500, 190], "tones": {"grip": "#4e2e17 #654c27 #37281f", "bone": "#dbc180 #cbb076 #8f7242", "dark": "#1e1309 #59220a", "cloth": "#553d20", "trim": "#b29662"}},
+    {"id": "a_legs_stag", "piece": [2, 3], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.5, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"grip": "#795519 #8f6824 #ad8949 #615233", "bone": "#dfc584", "wood": "#2e2d29 #51452f #3c2010 #857057 #40382d #4e2e13"}},
+    {"id": "a_legs_courier", "piece": [3, 3], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.5, "y": [-0.37, 0.02]}, "tones": {"dark": "#303433", "steel": "#7e7d75", "cloth": "#4d5456"}}
+  ]
+}

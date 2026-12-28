@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "a_legs_fernwitch",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [800,460,180],
+  "level": [1,2],
+  "sleeve": {"limb":"thigh","relief":0.6,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#979d54","within":0.09,"tone":"grip","tones":1},
+    {"color":"#979e55","within":0.09,"tone":"grip","tones":1},
+    {"color":"#5f4433","within":0.09,"tone":"wood","tones":1},
+    {"color":"#65563a","within":0.09,"tone":"wood","tones":1},
+    {"color":"#937a44","within":0.09,"tone":"wood","tones":1},
+    {"color":"#604433","within":0.09,"tone":"wood","tones":1},
+    {"color":"#937843","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6c6840","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#787c49","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6b6740","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#777b49","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

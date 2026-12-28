@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "a_boots_bark",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 8,
+  "triangles": [700,440,180],
+  "level": [2,2],
+  "sleeve": {"limb":"shin","relief":0.6,"y":[-0.54,-0.02]},
+  "areas": [
+    {"color":"#593821","within":0.09,"tone":"wood","tones":1},
+    {"color":"#3b2312","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5b3922","within":0.09,"tone":"wood","tones":1},
+    {"color":"#3f2715","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5b6f24","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4b581b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#596b23","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4b591c","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

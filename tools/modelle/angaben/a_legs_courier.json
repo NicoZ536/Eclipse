@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "a_legs_courier",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,340,150],
+  "level": [1,2],
+  "sleeve": {"limb":"thigh","relief":0.5,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#303433","within":0.09,"tone":"dark","tones":1},
+    {"color":"#373c3e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2a2c29","within":0.09,"tone":"dark","tones":1},
+    {"color":"#7e7d75","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7f7e76","within":0.09,"tone":"steel","tones":1},
+    {"color":"#686962","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4d5456","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#485054","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

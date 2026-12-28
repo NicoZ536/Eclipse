@@ -1,0 +1,15 @@
+{
+  "source": "set_be_g_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 340, 150], "specks": 5},
+  "pieces": [
+    {"id": "a_legs_livery", "piece": [1, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.4, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"cloth": "#6c9677 #626c66 #93ab88", "trim": "#eab939 #ac9748 #847750 #c7ae4e", "bone": "#bfc8a2 #e9d384 #80905d"}},
+    {"id": "u_long_march", "piece": [2, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.6, "y": [-0.37, 0.02]}, "tones": {"grip": "#655a62 #6b5d51", "dark": "#443d47", "glow": "#e4c75e #a28f5f #c1aa67 #82714f"}},
+    {"id": "s_white_trail_legs", "piece": [3, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.6, "y": [-0.37, 0.02]}, "tones": {"grip": "#54392e #5d4730", "cloth": "#a5ae66 #898c50 #7b7b44 #6a5a39", "wood": "#826440"}},
+    {"id": "s_endless_road_legs", "piece": [1, 3], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.45, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"steel": "#ad6937 #995b33 #bf783f #cf8845 #805d46", "dark": "#38282e #2c1811", "wood": "#79472f #56362d", "bone": "#dcbc91 #c7a883"}},
+    {"id": "s_sledge_ride_legs", "piece": [2, 3], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.4, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"cloth": "#6e445a #754f4b #825c41 #60515f", "#b9d7ea": "#7e7f94 #786a79 #a57976"}},
+    {"id": "a_legs_fernwitch", "piece": [3, 3], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.6, "y": [-0.37, 0.02]}, "triangles": [800, 460, 180], "tones": {"grip": "#979d54", "wood": "#5f4433 #65563a #937a44", "cloth": "#6c6840 #787c49"}}
+  ]
+}

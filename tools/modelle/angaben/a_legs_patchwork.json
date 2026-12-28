@@ -1,0 +1,32 @@
+{
+  "kind": "item",
+  "id": "a_legs_patchwork",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,340,150],
+  "level": [1,2],
+  "sleeve": {"limb":"thigh","relief":0.45,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#b15e61","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#ad546e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b6766e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#853c39","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#aa5175","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b77b6d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#bf6a6c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#e1ab98","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d18e85","within":0.09,"tone":"bone","tones":1},
+    {"color":"#cb7e7c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#dfa796","within":0.09,"tone":"bone","tones":1},
+    {"color":"#882a98","within":0.09,"tone":"dark","tones":1},
+    {"color":"#993b83","within":0.09,"tone":"dark","tones":1},
+    {"color":"#8d3197","within":0.09,"tone":"dark","tones":1},
+    {"color":"#953788","within":0.09,"tone":"dark","tones":1},
+    {"color":"#a0544e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a66757","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a86b59","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a0554e","within":0.09,"tone":"trim","tones":1}
+  ]
+}

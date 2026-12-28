@@ -1,0 +1,15 @@
+{
+  "source": "set_be_h_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 340, 150], "specks": 5},
+  "pieces": [
+    {"id": "a_legs_leaf", "piece": [1, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.4, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"cloth": "#535418 #42441d", "trim": "#d1b275 #97733d #a88448 #6c593c"}},
+    {"id": "a_legs_mourner", "piece": [2, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.5, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"grip": "#756756 #908268", "bone": "#ecd48f #c2ae7f", "cloth": "#2c4c54 #456874 #454b45", "trim": "#b08823 #9e8036", "dark": "#5d3a1f #735031"}},
+    {"id": "a_legs_coral", "piece": [3, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.5, "y": [-0.37, 0.02]}, "specks": 8, "triangles": [900, 500, 190], "tones": {"grip": "#35584b #254038 #4b6856", "bone": "#d4d392", "steel": "#718067 #a3af7e #92a178"}},
+    {"id": "-"},
+    {"id": "a_legs_tinder", "piece": [2, 3], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.4, "y": [-0.37, 0.02]}, "tones": {"cloth": "#5d4028 #70441b", "trim": "#955225"}},
+    {"id": "a_legs_cinder", "piece": [3, 3], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.5, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"grip": "#6f5340 #957c57", "bone": "#ddc07f #b69b6c", "dark": "#3e3028", "trim": "#b6773a #9e6939"}}
+  ]
+}
