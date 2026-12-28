@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "a_helm_delver",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [-0.3259,-0.1008,-0.0034],
+  "stretch": [0.7479,0.6944,0.7123],
+  "least": 0.1,
+  "drop": [[[-9.3259,-9.1008,-9.0034],[-0.2911,8.8992,8.9966]],[[0.2948,-9.1008,-9.0034],[8.6741,8.8992,8.9966]],[[-9.3259,-9.1008,-9.0034],[8.6741,-0.0508,8.9966]],[[-9.3259,0.3792,-9.0034],[8.6741,8.8992,8.9966]]],
+  "areas": [
+    {"color":"#4d2a32","within":0.09,"tone":"grip","tones":1},
+    {"color":"#934c1c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6c3f2a","within":0.09,"tone":"grip","tones":1},
+    {"color":"#1f1a1a","within":0.09,"tone":"grip","tones":1},
+    {"color":"#32292c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#fde081","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b48931","within":0.09,"tone":"bone","tones":1},
+    {"color":"#f99e32","within":0.09,"tone":"bone","tones":1},
+    {"color":"#fdc553","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d3b368","within":0.09,"tone":"bone","tones":1},
+    {"color":"#9f712b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#f75808","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d15a1a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ef6b12","within":0.09,"tone":"glow","tones":1}
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "j_ring_umbra",
+  "facing": "+x",
+  "piece": [4,5],
+  "rotate": [0,54,0],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "band": {"to":0.42,"width":0.36},
+  "areas": [
+    {"color":"#7a47a6","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c684f6","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9f65cf","within":0.09,"tone":"glow","tones":1},
+    {"color":"#7b48a8","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a066d1","within":0.09,"tone":"glow","tones":1},
+    {"color":"#372b30","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3e1462","within":0.09,"tone":"dark","tones":1},
+    {"color":"#693729","within":0.09,"tone":"dark","tones":1},
+    {"color":"#482441","within":0.09,"tone":"dark","tones":1},
+    {"color":"#502b36","within":0.09,"tone":"dark","tones":1},
+    {"color":"#562680","within":0.09,"tone":"dark","tones":1},
+    {"color":"#392b2f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3e1463","within":0.09,"tone":"dark","tones":1},
+    {"color":"#66362a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4b273c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3e1e4a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#512f2f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#572781","within":0.09,"tone":"dark","tones":1}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "o_codex_tide",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.987,
+  "squash": {"above":0.224,"below":-0.221,"scale":0.25},
+  "stretch": [1.6,1,1],
+  "offset": [0,-0.197,0],
+  "areas": [
+    {"color":"#446d52","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dcac7b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dbad7c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#7b906d","within":0.09,"paint":"#a9bda0","tones":1},
+    {"color":"#9bac80","within":0.09,"paint":"#a9bda0","tones":1},
+    {"color":"#718a67","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9d946e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4b765a","within":0.09,"paint":"#4b765a","tones":1},
+    {"color":"#9cac80","within":0.09,"paint":"#9cac80","tones":1},
+    {"color":"#c5aa7e","within":0.09,"paint":"#c5aa7e","tones":1},
+    {"color":"#396148","within":0.09,"paint":"#396148","tones":1}
+  ]
+}

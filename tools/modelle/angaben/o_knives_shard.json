@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "o_knives_shard",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.6,
+  "stretch": [1.7,1,1],
+  "areas": [
+    {"color":"#8828b6","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a61fe5","within":0.09,"tone":"glow","tones":1},
+    {"color":"#6a2979","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9c5877","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d39844","within":0.09,"tone":"trim","tones":1},
+    {"color":"#be8745","within":0.09,"tone":"trim","tones":1},
+    {"color":"#976b3e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#aa8d6c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5a4346","within":0.09,"tone":"grip","tones":1},
+    {"color":"#492340","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6b472b","within":0.09,"tone":"grip","tones":1},
+    {"color":"#422b1e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#b6aba0","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c68278","within":0.09,"tone":"steel","tones":1}
+  ]
+}

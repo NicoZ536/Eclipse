@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "o_mask_moth",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.57,
+  "level": [2,2],
+  "areas": [
+    {"color":"#f7e0ac","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e5d18f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#f4c49d","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d5b56c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#be9839","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8c6a2a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#563708","within":0.09,"tone":"trim","tones":1},
+    {"color":"#311700","within":0.09,"tone":"dark","tones":1},
+    {"color":"#a2ac5d","within":0.09,"paint":"#8fa06a","tones":1},
+    {"color":"#e4717a","within":0.09,"paint":"#b57a78","tones":1},
+    {"color":"#dc817a","within":0.09,"paint":"#b57a78","tones":1},
+    {"color":"#eb9b7c","within":0.09,"paint":"#b57a78","tones":1}
+  ]
+}

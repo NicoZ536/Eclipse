@@ -17,7 +17,8 @@ import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './net
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
 import { strays, withoutSplinters } from './splitter';
-import { levelFaces, pieceFaces } from './stueck';
+import { sleeve } from './huelse';
+import { largestFaces, levelFaces, pieceFaces, windowFaces } from './stueck';
 import { bindParts, separate } from './teile';
 import { stagesOf, type Stage } from './vereinfachen';
 import { templateOf, type Template } from './vorbild';
@@ -32,6 +33,7 @@ export function align(P: Float64Array, s: Settings, t: Template, along?: Float64
   const z = AXIS[s.facing ?? '+z'], y = AXIS[s.up ?? '+y'], x = cross(y, z); if (!Math.hypot(...x)) throw new Error('`facing` und `up` liegen auf derselben Achse');
   const map = (fn: (p: Vec3) => Vec3) => { for (const L of along ? [P, along] : [P]) for (let i = 0; i < L.length; i += 3) L.set(fn([L[i]!, L[i + 1]!, L[i + 2]!]), i); };
   const dot = (p: Vec3, a: Vec3) => p[0] * a[0] + p[1] * a[1] + p[2] * a[2]; map((p) => [dot(p, x), dot(p, y), dot(p, z)]);
+  if (s.band) slimBand(P, s.band);
   (s.rotate ?? []).forEach((deg, axis) => { const c = Math.cos((deg * Math.PI) / 180), n = Math.sin((deg * Math.PI) / 180), a = (axis + 1) % 3, b = (axis + 2) % 3; if (deg) map((p) => { const q = [...p] as Vec3; q[a] = p[a]! * c - p[b]! * n; q[b] = p[a]! * n + p[b]! * c; return q; }); });
   const old = boxOf(t.geometry.getAttribute('position').array), center = s.center ?? (s.kind === 'figure' ? 'feet' : 'box'), figure = t.figure, own = figure ? standing(figure) : [], floor = figure ? hover(own, old.max[1]) : old.min[1];
   if (center !== 'none' || s.height) { const b = boxOf(P), k = (s.height ?? old.max[1] - floor) / (b.max[1] - b.min[1]); map((p) => [p[0] * k, p[1] * k, p[2] * k]); }
@@ -47,6 +49,13 @@ export function align(P: Float64Array, s: Settings, t: Template, along?: Float64
     if (hi[0]! < lo[0]!) throw new Error('`hold`: Dort ist kein Griff'); map((p) => [p[0] - (lo[0]! + hi[0]!) / 2, p[1] - up, p[2] - (lo[1]! + hi[1]!) / 2]);
   }
   const [ox, oy, oz] = s.offset ?? [0, 0, 0]; map((p) => [p[0] + ox, p[1] + oy, p[2] + oz]);
+}
+/** Macht den Reif eines Rings schmal; über ein Achtel der Höhe geht er in den Aufsatz über */
+function slimBand(P: Float64Array, { to, width }: NonNullable<Settings['band']>) {
+  const b = boxOf(P), tall = b.max[1] - b.min[1], top = b.min[1] + tall * to, soft = tall / 8; let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < P.length; i += 3) if (P[i + 1]! < top) { lo = Math.min(lo, P[i]!); hi = Math.max(hi, P[i]!); }
+  const mid = (lo + hi) / 2;
+  for (let i = 0; i < P.length; i += 3) { const t = Math.min(1, Math.max(0, (top - P[i + 1]!) / soft)), k = 1 + (width - 1) * t * t * (3 - 2 * t); P[i] = mid + (P[i]! - mid) * k; }
 }
 /** Stellt einen Stab senkrecht und macht seinen Schaft handlich: gemessen in Scheiben, von denen jede um ihre eigene Mitte schmaler wird, sodass Krümmungen bleiben */
 function shaft(P: Float64Array, { to, width }: NonNullable<Settings['shaft']>) {
@@ -95,11 +104,12 @@ function slim(P: { [i: number]: number; length: number }, o: { above: number; de
     P[i + 2] = P[i + 2]! * (1 + (o.depth - 1) * share);
   }
 }
-/** Drückt alles oberhalb von `above` in der Höhe zusammen */
-function squash(list: { [i: number]: number; length: number }, above: number, scale: number) {
+/** Drückt alles oberhalb von `above` und unterhalb von `below` in der Höhe zusammen */
+function squash(list: { [i: number]: number; length: number }, { above = Infinity, below = -Infinity, scale }: NonNullable<Settings['squash']>) {
   for (let i = 1; i < list.length; i += 3) {
     const y = list[i]!;
     if (y > above) list[i] = above + (y - above) * scale;
+    else if (y < below) list[i] = below + (y - below) * scale;
   }
 }
 /** Zieht das Stück um seine Mitte in jede Richtung um ein eigenes Maß */
@@ -117,14 +127,17 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   let soup: Soup = await readGlb(glb); const source = soup.material.length;
   if (s.piece) soup = pickFaces(soup, Uint32Array.from(pieceFaces(soup.position, s.piece, s.facing, s.up)));
   if (s.level) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.level, s.facing, s.up)));
+  if (s.window) soup = pickFaces(soup, Uint32Array.from(windowFaces(soup.position, s.window, s.facing, s.up)));
   align(soup.position, s, template, soup.skeleton?.pos);
   if (s.drop) soup = trimmed(soup, s.drop);
-  if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash.above, s.squash.scale);
+  if (s.least) soup = pickFaces(soup, Uint32Array.from(largestFaces(soup.position, s.least)));
+  if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash);
   if (s.stretch) stretch(soup.position, s.stretch);
   else if (s.kind === 'prop') { // Die Stoßkörper der Karte bleiben: Die Grundfläche richtet sich, soweit es die Form verträgt, nach dem bisherigen Modell
     const had = boxOf(template.geometry.getAttribute('position').array), has = boxOf(soup.position), by = (k: number) => Math.min(WIDER, Math.max(1 / WIDER, (had.max[k]! - had.min[k]!) / (has.max[k]! - has.min[k]!)));
     stretch(soup.position, [by(0), 1, by(2)]);
   }
+  if (s.sleeve) soup = pickFaces(soup, sleeve(soup.position, s.sleeve));
   if (s.slim) slim(soup.position, s.slim);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);

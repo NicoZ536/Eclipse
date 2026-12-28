@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "u_hare_leap",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 8,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,0.14],"crown":[0.74,0.09]},
+  "areas": [
+    {"color":"#713409","within":0.09,"tone":"wood","tones":1},
+    {"color":"#481f08","within":0.09,"tone":"wood","tones":1},
+    {"color":"#9a6226","within":0.09,"tone":"wood","tones":1},
+    {"color":"#481e08","within":0.09,"tone":"wood","tones":1},
+    {"color":"#733509","within":0.09,"tone":"wood","tones":1},
+    {"color":"#945b21","within":0.09,"tone":"wood","tones":1},
+    {"color":"#c8ab63","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c08b43","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b37a33","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c9ac64","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#cd8a23","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c2924f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#f9e5c6","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e9ceaa","within":0.09,"tone":"bone","tones":1},
+    {"color":"#f9e6c7","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e1c9a3","within":0.09,"tone":"bone","tones":1},
+    {"color":"#fa9780","within":0.09,"paint":"#c58f84","tones":1},
+    {"color":"#f1ac92","within":0.09,"paint":"#c58f84","tones":1},
+    {"color":"#f99780","within":0.09,"paint":"#c58f84","tones":1}
+  ]
+}

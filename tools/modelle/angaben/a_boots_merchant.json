@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "a_boots_merchant",
+  "facing": "+x",
+  "piece": [1,6],
+  "crease": 28,
+  "specks": 8,
+  "triangles": [700,440,180],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02]},
+  "areas": [
+    {"color":"#a1713e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#a0713f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c78b34","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b57b30","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c68a34","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b57b31","within":0.09,"tone":"trim","tones":1}
+  ]
+}

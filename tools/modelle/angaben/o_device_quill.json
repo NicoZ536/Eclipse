@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "o_device_quill",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.69,
+  "stretch": [1.25,1,1],
+  "areas": [
+    {"color":"#e5b78b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d1a379","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c18755","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8b6245","within":0.09,"tone":"bone","tones":1},
+    {"color":"#1f1032","within":0.09,"tone":"dark","tones":1},
+    {"color":"#401d1f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#30182a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#58291c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#70361d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8b441c","within":0.09,"tone":"trim","tones":1}
+  ]
+}

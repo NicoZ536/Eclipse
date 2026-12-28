@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "j_amulet_oathcoin",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#807a74","within":0.09,"tone":"steel","tones":1},
+    {"color":"#999289","within":0.09,"tone":"steel","tones":1},
+    {"color":"#636365","within":0.09,"tone":"steel","tones":1},
+    {"color":"#d4a221","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a47215","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ae8a3d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#947f60","within":0.09,"tone":"trim","tones":1}
+  ]
+}

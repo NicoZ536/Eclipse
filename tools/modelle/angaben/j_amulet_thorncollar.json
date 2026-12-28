@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "j_amulet_thorncollar",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#57f8fa","within":0.09,"tone":"glow","tones":1},
+    {"color":"#42b1aa","within":0.09,"tone":"glow","tones":1},
+    {"color":"#4accc4","within":0.09,"tone":"glow","tones":1},
+    {"color":"#567a75","within":0.09,"tone":"glow","tones":1},
+    {"color":"#b88344","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9f6038","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6d2e2c","within":0.09,"paint":"#74493c","tones":1},
+    {"color":"#41202f","within":0.09,"paint":"#74493c","tones":1},
+    {"color":"#582127","within":0.09,"paint":"#74493c","tones":1},
+    {"color":"#864531","within":0.09,"paint":"#74493c","tones":1},
+    {"color":"#6c3c3d","within":0.09,"paint":"#74493c","tones":1},
+    {"color":"#5c5654","within":0.09,"paint":"#74493c","tones":1}
+  ]
+}

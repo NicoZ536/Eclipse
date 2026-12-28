@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "o_mask_smile",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.56,
+  "level": [2,2],
+  "areas": [
+    {"color":"#f7e7ba","within":0.09,"tone":"bone","tones":1},
+    {"color":"#edc9a1","within":0.09,"tone":"bone","tones":1},
+    {"color":"#efe2cd","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d4c1ab","within":0.09,"tone":"bone","tones":1},
+    {"color":"#bead9c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#96867f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a8998e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#7f7577","within":0.09,"tone":"bone","tones":1},
+    {"color":"#0e0c34","within":0.09,"tone":"dark","tones":1},
+    {"color":"#494654","within":0.09,"tone":"dark","tones":1},
+    {"color":"#262034","within":0.09,"tone":"dark","tones":1},
+    {"color":"#69605f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5e576a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2a274d","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

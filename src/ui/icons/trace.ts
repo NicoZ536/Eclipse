@@ -1,5 +1,5 @@
 /** Baupläne als Flächen in der Bildebene: gemeinsame Grundlage der einfarbigen Zeichen (gear.ts) und der kolorierten Motive (ware.ts). */
-import { squeezed, standing, type ItemLook, type P2, type Solid, type Tone, type V3 } from '../../data/items/looks/solids';
+import { squeezed, standing, twinOf, type ItemLook, type P2, type Solid, type Tone, type V3 } from '../../data/items/looks/solids';
 
 /** `halves`: die beiden Seiten eines Körpers, davon liegt eine im Schatten */
 export interface Shape { pts: P2[]; m: Tone; /** eigene Farbe statt der des Stoffs */ c?: string; z: number; hole?: P2[]; halves?: [P2[], P2[]] }
@@ -43,7 +43,9 @@ function inBody(items: readonly Solid[], main: readonly Solid[], ready: readonly
   }
   for (const s of items) {
     if (s.k !== 'group') continue; const m = turned(s.rot), q = s.s ?? 1, inner: Move = (p) => { const [a, b, c] = m([p[0] * q, p[1] * q, p[2] * q]); return at([a + s.at[0], b + s.at[1], c + s.at[2]]); }, found = inBody(s.items, main, ready, inner, k * q, true);
-    if (found) { flatten(items.filter((e) => e !== s), at, k, found); return found; }
+    if (!found) continue;
+    const twin = twinOf(s, items), other = twin && inBody([s], main, ready, ([x, y, z]) => at([-x, y, z]), k); if (other) found.push(...other);
+    flatten(items.filter((e) => e !== s && e !== twin), at, k, found); return found;
   }
   return null;
 }

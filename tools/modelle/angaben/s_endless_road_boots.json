@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "s_endless_road_boots",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 8,
+  "triangles": [700,440,180],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,0.14],"crown":[0.66,0.12]},
+  "areas": [
+    {"color":"#60391f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#89542a","within":0.09,"tone":"wood","tones":1},
+    {"color":"#7b5336","within":0.09,"tone":"wood","tones":1},
+    {"color":"#945b28","within":0.09,"tone":"wood","tones":1},
+    {"color":"#623a1f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#32231a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#c97d2d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d5954a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ad6b26","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b87228","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d08b3f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e0bc93","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c1a07e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#aa8d71","within":0.09,"tone":"bone","tones":1},
+    {"color":"#937a63","within":0.09,"tone":"bone","tones":1},
+    {"color":"#786250","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e3be92","within":0.09,"tone":"bone","tones":1},
+    {"color":"#be9d7b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#957c64","within":0.09,"tone":"bone","tones":1}
+  ]
+}

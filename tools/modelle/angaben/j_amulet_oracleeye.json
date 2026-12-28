@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "j_amulet_oracleeye",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#535052","within":0.09,"tone":"dark","tones":1},
+    {"color":"#787677","within":0.09,"tone":"dark","tones":1},
+    {"color":"#432a21","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3d3c3e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#393e2e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#264e4c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#f3dcb4","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b1ded1","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c58b28","within":0.09,"tone":"trim","tones":1},
+    {"color":"#795e30","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d3aa63","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b17823","within":0.09,"tone":"trim","tones":1},
+    {"color":"#3e9393","within":0.09,"tone":"glow","tones":1},
+    {"color":"#2d7b7d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#96b1a2","within":0.09,"tone":"glow","tones":1}
+  ]
+}

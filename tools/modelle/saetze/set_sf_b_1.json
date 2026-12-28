@@ -1,0 +1,14 @@
+{
+  "source": "set_sf_b_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 300, 140], "specks": 5},
+  "pieces": [
+    {"id": "a_boots_kiln", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"dark": "#474449 #242229 #484b64 #3a272d", "glow": "#fbaa0d #e77e0f #c25614", "trim": "#824230 #9e4e34 #b37a3d #86cedf #5d3d34"}},
+    {"id": "a_boots_banner", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"dark": "#414f5c #414045 #5b6b85 #70729c", "grip": "#2c2e32", "trim": "#da9422 #c78522 #9f671f #7c4b0c #805f36", "cloth": "#1d6389"}},
+    {"id": "a_boots_shell", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.05], "crown": [0.84, 0.09]}, "tones": {"steel": "#91a19d #727d7a #878e87 #536267 #8d846a", "dark": "#283136 #3f4c54", "glow": "#35add5 #1e648c #3387ae #349cc4", "cloth": "#249d9c #30b8bf #2c8285"}},
+    {"id": "a_boots_tyrant", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.1], "crown": [0.77, 0.09]}, "tones": {"dark": "#58332c #341d1b #462a25 #793f35 #7e6258", "trim": "#cf5520 #a54522", "glow": "#e85a13"}},
+    {"id": "a_boots_noon", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.12], "crown": [0.76, 0.09]}, "tones": {"steel": "#a793b9 #8a6ca0 #976c6f", "glow": "#7a26c3 #8e4dca #642597 #6b1bad", "trim": "#bc8242 #a76f3b #7f533c #c79e81", "dark": "#262429 #413d47"}}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "a_chest_fernwitch#shoulder",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [0.0598,-0.1288,0.0377],
+  "stretch": [0.9221,1.0093,1.0204],
+  "least": 0.1,
+  "drop": [[[-8.9402,-9.1288,-8.9623],[-0.1497,8.8712,9.0377]],[[0.1642,-9.1288,-8.9623],[9.0598,8.8712,9.0377]],[[-8.9402,0.141,-8.9623],[9.0598,8.8712,9.0377]]],
+  "areas": [
+    {"color":"#3e3c1d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4a5220","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#301617","within":0.09,"tone":"wood","tones":1},
+    {"color":"#3e2e1d","within":0.09,"tone":"wood","tones":1},
+    {"color":"#a39790","within":0.09,"tone":"wood","tones":1},
+    {"color":"#8e7a74","within":0.09,"tone":"wood","tones":1},
+    {"color":"#735952","within":0.09,"tone":"wood","tones":1},
+    {"color":"#8a5931","within":0.09,"tone":"wood","tones":1},
+    {"color":"#4b2721","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5d3221","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6f3f25","within":0.09,"tone":"wood","tones":1}
+  ]
+}

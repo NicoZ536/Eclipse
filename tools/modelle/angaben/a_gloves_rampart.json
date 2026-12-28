@@ -1,0 +1,30 @@
+{
+  "kind": "item",
+  "id": "a_gloves_rampart",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "height": 0.25,
+  "level": [1,2],
+  "stretch": [0.95,1,0.95],
+  "areas": [
+    {"color":"#727478","within":0.09,"tone":"steel","tones":1},
+    {"color":"#939391","within":0.09,"tone":"steel","tones":1},
+    {"color":"#56647a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#1c4281","within":0.09,"tone":"steel","tones":1},
+    {"color":"#334e76","within":0.09,"tone":"steel","tones":1},
+    {"color":"#2c292d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#474348","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3a2c1d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#d09d34","within":0.09,"tone":"trim","tones":1},
+    {"color":"#99763a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bd8f3a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#674d26","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d09e34","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9b773a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#674e26","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bd8f39","within":0.09,"tone":"trim","tones":1}
+  ]
+}

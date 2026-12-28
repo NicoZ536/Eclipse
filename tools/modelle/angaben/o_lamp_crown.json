@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "o_lamp_crown",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.68,
+  "areas": [
+    {"color":"#7c4653","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8b4d39","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b26f5d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d38a66","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c98a81","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a06374","within":0.09,"tone":"trim","tones":1},
+    {"color":"#60314c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a05b44","within":0.09,"tone":"trim","tones":1},
+    {"color":"#f7b34e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#eca261","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fac55b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#2a1359","within":0.09,"tone":"dark","tones":1},
+    {"color":"#391a57","within":0.09,"tone":"dark","tones":1},
+    {"color":"#482250","within":0.09,"tone":"dark","tones":1},
+    {"color":"#592f5f","within":0.09,"tone":"dark","tones":1}
+  ]
+}

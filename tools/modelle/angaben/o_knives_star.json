@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "o_knives_star",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.5,
+  "stretch": [1.7,1,1],
+  "areas": [
+    {"color":"#99a4ac","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7f7873","within":0.09,"tone":"steel","tones":1},
+    {"color":"#888a8c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6d625b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b5c4ce","within":0.09,"tone":"steel","tones":1},
+    {"color":"#723b19","within":0.09,"tone":"grip","tones":1},
+    {"color":"#5d4433","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6e5342","within":0.09,"tone":"grip","tones":1},
+    {"color":"#4b2c18","within":0.09,"tone":"grip","tones":1},
+    {"color":"#292117","within":0.09,"tone":"dark","tones":1}
+  ]
+}
