@@ -8,21 +8,42 @@ Zweig `claude/objekte-interaktion`, Obergrenze 700 Credits.
 |---|---|---|---|
 | `set_ia_a_1` | 40 | Truhenkästen und Deckel einzeln | verworfen: zu würfelig, schief, Deckel als ganze Kiste |
 | `set_ia_b_1` | 40 | Krug, Kiste, Fass, Scherben, Bretterhaufen | Krug und Scherben eingebaut |
-| `set_ia_a_2` | 40 | zwei lange, geschlossene Truhen zum Teilen am Gurt | bestellt |
-| `set_ia_c_1` | 40 | Sockel und Teile der Rohstoffe | bestellt |
-| `set_ia_e_1` | 40 | drei Schreine | bestellt |
-| `set_ia_f_1` | 40 | Feuerschale, Sockel, Spiegelständer, Glutring, Wintersilberfels | bestellt |
-| `set_ia_g_1` | 40 | Pferd, Frosch, Eicheln, Äpfel | bestellt |
+| `set_ia_a_2` | 40 | zwei lange, geschlossene Truhen | geteilt und geprüft, nicht übernommen: Goldbänder und Rand des Bauplans sind im Spiel klarer |
+| `set_ia_c_1` | 40 | Sockel und Teile der Rohstoffe | Baumstumpf für Mondholz und Morgenbernstein; Muschel zu hoch, Krallen zu schmal, Glocke mit Gesicht |
+| `set_ia_e_1` | 40 | drei Schreine | Mondschrein und verfluchter Schrein; Altar siehe `set_ia_h_1` |
+| `set_ia_f_1` | 40 | Feuerschale, Sockel, Spiegelständer, Glutring, Wintersilberfels | Schale, Sockel, Glutring |
+| `set_ia_g_1` | 40 | Pferd, Frosch, Eicheln, Äpfel | alle vier |
+| `set_ia_h_1` | 40 | Muschel, Krallennest, Opferaltar, Glocke neu | bestellt |
+| `set_ia_j_1` | 40 | Lagerfeuer, Signalfeuer, Kohle, Tunneleingang | bestellt |
 
-Summe: 280 von 700.
+Summe: 360 von 700.
 
 ## Eingebaut
 
-`i_break/0` (Krug), `i_break_x/0` (Scherben).
+| Kennung | Dreiecke nah/Spiel/fern (bisher) | kB | vom Bauplan dazu |
+|---|---|---|---|
+| `i_break/0` | 899/460/240 (466) | 9,9 | |
+| `i_break_x/0` | 700/348/200 (354) | 8,5 | |
+| `i_shrine` | 1700/999/420 (710) | 27,9 | acht Mondrunen, Hornspitzen |
+| `i_cursed` | 2600/1400/480 (1400) | 32,5 | fünf Runen |
+| `i_lore_base` | 599/300/180 (189) | 9,3 | Leuchtstrahlen |
+| `i_firebowl` | 2200/1500/480 (1819) | 27,8 | Schnee an den Füßen |
+| `i_horse` | 4661/1258/480 (1262) | 53,0 | |
+| `i_frog` | 900/520/260 (520) | 12,2 | |
+| `i_apples` | 1098/796/356 (828) | 16,1 | |
+| `h_find/0` | 1498/1100/398 (1150) | 21,6 | |
+| `r_emberglass` | 1099/680/320 (686) | 16,3 | Funken |
+| `r_moonwood` | 899/450/239 (266) | 14,4 | Seitenwurzeln |
+| `r_dawnamber` | 999/559/279 (718) | 16,3 | Bernstein, Steine, Seitenwurzeln |
+
+Mondschrein, Schriftsockel und Mondholz liegen in der Spielansicht über dem bisherigen Modell, weil sie sonst zerfallen; auf einer Karte steht davon höchstens eine Handvoll. Das Pferd ist wegen der Mähne größer als 35 kB; es kommt nur im Land im Morgen vor.
 
 ## Beim Bauplan geblieben, mit Grund
 
 - `i_break/1`, `i_break/2` und ihre Trümmer: Kiste und Fass aus dem Generator verlieren bei gleicher Dreieckszahl Fugen, Leisten und Reifen und sind in der Spielansicht schlechter zu erkennen.
+- `i_chest*`: Die sechs Seltenheiten erkennt man an Bändern, Rand und Horn; das Generatormodell ist dort matter.
+- `i_stand_mirror`: Der Bogen aus dem Generator ist so dick, dass die Scheibe hindurchstieße.
+- `r_wintersilver`: abgebaut nicht mehr als Rohstoffrest zu erkennen.
 - `s_boat` samt Rudern, Leck und Laterne: vier Ausbaustufen, Dollen, Bänke und Wasserstand hängen auf den Zentimeter zusammen.
 - `i_stall`: Dachbahn weht, Flaschen und Laterne leuchten, Kisten- und Bretterformen gewinnen nichts.
 - `i_portal`, `i_portal_ring`, `i_plate*`, `i_seal_*`: Runen und Leuchtfugen tragen das Bild und wandern im Takt des Zustands.
@@ -35,10 +56,11 @@ Summe: 280 von 700.
 - `src/render/props/imported.ts`: Auch `r_`, `h_`, `s_`, `u_`, `k_` werden vor dem Aufstellen geladen, aber nur, was im Gebiet vorkommt.
 - `tools/modelle/vorbild.ts` kennt die benutzbaren Dinge; `row` in den Angaben trennt Sätze mit zwei Reihen.
 
+## Prüfungen
+
+Bilder im Wald, in Frostkrone, Aschelanden und im Land im Morgen, dazu jeder Zustand (frisch, benutzt, abgebaut) im Spiel neben dem Bauplan. `tsc`, `tests/modelle*`, `tests/laden.test.ts` und `tests/render.leaks.test.ts` mit erzeugter Tabelle: alle bestanden.
+
 ## Bestellungen
 
-- set_ia_a_2.glb = 01a2bcbf-821b-7b40-8bd2-dea03ac28035
-- set_ia_c_1.glb = 01a2bcc4-1814-7bab-a4cb-6f64651a4018
-- set_ia_e_1.glb = 01a2bcc5-a123-7b17-9390-8672d5e66ba3
-- set_ia_f_1.glb = 01a2bcc7-74fc-7421-b99e-c2c63e0bd9c9
-- set_ia_g_1.glb = 01a2bcc8-4fc7-7c17-ba01-b8b930469a1e
+- set_ia_h_1.glb = 01a2bcf1-ebd9-7cf6-afa2-5bbecae84def
+- set_ia_j_1.glb = 01a2bcf2-6b6d-7415-902e-c904ae822683
