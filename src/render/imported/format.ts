@@ -44,6 +44,8 @@ export type Flame = [x: number, y: number, z: number, size: number];
 export type Live = MoveKind | 'glow';
 /** Bewegung eines Teils der Modelldatei: `hang` pendelt um die Höhe `y` mit `a` im Bogenmaß, `hover` schwebt um `a` Meter, `shine` lässt Licht mit der Stärke `a` aufsteigen */
 export interface Motion { kind: 'hang' | 'hover' | 'shine'; /** Kasten (m), Standard: das ganze Modell */ box?: [[number, number, number], [number, number, number]]; a: number; y?: number; /** Phase in Umläufen */ ph?: number; /** Tempo 0..2 */ d?: number }
+/** Glatte Tafel aus Stein vorn und hinten (m) in der Ebene `z − slope · y`; darauf liegen die Runen des Bauplans */
+export interface Panel { x: [number, number]; y: [number, number]; z: number; slope: number }
 export interface ModelHead {
   kind: 'figure' | 'item' | 'prop';
   /** Zahl der Punkte und der Orte */ n: number; places: number;
@@ -51,7 +53,7 @@ export interface ModelHead {
   /** Kosinus des Winkels, ab dem eine Kante hart bleibt */ crease: number;
   looks: Look[]; charts: Chart[];
   /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[]; /** eigene Körpermaße des Modells (Figuren mit Skelett aus dem Generator) */ fit?: Fit; /** so sind die Hände schon geschlossen (tools/modelle/haende.ts); 'flat' = absichtlich oder notgedrungen gelassen */ hands?: Partial<Record<'L' | 'R', Grip | 'flat'>>;
-  flames?: Flame[]; live?: Live[]; motions?: Motion[];
+  flames?: Flame[]; live?: Live[]; motions?: Motion[]; panel?: Panel;
 }
 export const FIELDS = ['place', 'position', 'look', 'shade', 'thick', 'bones', 'far', 'mid', 'near'] as const;
 export type Field = (typeof FIELDS)[number];

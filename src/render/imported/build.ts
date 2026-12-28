@@ -9,7 +9,7 @@ import { Geo, SURF, washColor } from '../geo/Geo';
 import type { Tone } from '../../data/items/looks/solids';
 import { fitModel, shiftMesh } from './fit';
 import { packMove, rise, swing, type Move } from '../core/move';
-import { THICK_STEP, type Look, type MeshData, type Motion, type Stuff, type StuffColours } from './format';
+import { THICK_STEP, type Look, type MeshData, type Motion, type Panel, type Stuff, type StuffColours } from './format';
 
 export { fitModel, shiftMesh };
 /** Netzstufe: 0 = nah, 1 = Spielansicht, 2 = fern */
@@ -181,6 +181,19 @@ function regional(geo: Geo, d: MeshData, looks: Look[], t: StuffColours) {
     for (let i = 0; i < 3; i++) geo.col[at * 3 + i] = c[i]! * light + (moss[i]! - c[i]! * light) * over;
   };
 }
+/** Helligkeit der Schautafel: ruhig und etwas heller als der raue Stein */
+const TABLE_TONE = 0.98;
+/** Schautafel vorn und hinten, die Vorderseite nach +z */
+function table(geo: Geo, { x, y, z, slope }: Panel, c: [number, number, number]) {
+  for (const side of [1, -1]) {
+    const from = geo.pos.length / 3, long = Math.hypot(1, slope);
+    for (const [px, py] of [[x[0], y[0]], [x[1], y[0]], [x[1], y[1]], [x[0], y[1]]] as const) {
+      geo.pos.push(px * side, py, side * (z - slope * py)); geo.nor.push(0, slope / long, side / long); geo.col.push(...c); geo.tone.push(TABLE_TONE);
+      geo.mat.push(0, 0, SURF.stone, 0); geo.mov.push(0, 0, 0, 0); geo.uv.push(px, py);
+    }
+    geo.idx.push(from, from + 1, from + 2, from, from + 2, from + 3);
+  }
+}
 /** Bewegt einen Teil des Netzes im Vertexschritt, siehe core/move.ts */
 function animate(geo: Geo, m: Motion) {
   const move: Move = m.kind === 'hang' ? swing(m.y ?? 0, m.a, m.ph ?? 0, m.d) : m.kind === 'shine' ? rise(m.a, m.d, undefined, m.ph) : { kind: 'hover', a: m.a, ph: m.ph ?? 0, d: m.d ?? 0.8 };
@@ -197,6 +210,7 @@ export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z:
   if (d.kind === 'figure') throw new Error('Modelldatei: Figur statt Requisite');
   pour(geo, d, 0, undefined, undefined, region && regional(geo, d, d.looks, region));
   for (const m of d.motions ?? []) animate(geo, m);
+  if (d.panel && region) table(geo, d.panel, washColor(region.stone));
   for (const f of d.flames ?? []) flame(...f);
   return geo.build(false); // die Verdeckung steht schon in der Datei
 }
