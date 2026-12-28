@@ -79,6 +79,8 @@ export class Geo {
       const k = 1 - 0.82 * Math.min(1, (occ / Math.max(1, tot)) * 1.35); this.tone[i]! *= k;
     }
   }
+  /** backt die Umgebungsverdeckung, ohne ein Netz zu bauen */
+  shaded(): this { this.bakeAO(); return this; }
   get tris() { return this.idx.length / 3; }
   build(ao = true): THREE.BufferGeometry {
     if (ao) this.bakeAO(); const n = this.pos.length / 3, g = new THREE.BufferGeometry(), nr = new Int8Array(n * 4), c = new Uint8Array(n * 4), m = new Uint8Array(n * 4), mv = new Uint8Array(n * 4), smoky = this.smoky(), uv = new Int16Array(n * 2);

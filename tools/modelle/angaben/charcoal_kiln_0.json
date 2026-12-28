@@ -1,0 +1,22 @@
+{
+  "kind": "prop",
+  "id": "charcoal_kiln/0",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1500,930,400],
+  "light": [1.4,0.1],
+  "build": [{"window":[0,0.27,0,1],"size":[3.84,2.36,3.8],"at":[0,-0.12,0.04]}],
+  "live": ["smoke"],
+  "areas": [
+    {"color":"#673526","within":0.09,"paint":"#a08c78","tones":2},
+    {"color":"#844d3a","within":0.09,"paint":"#a08c78","tones":2},
+    {"color":"#5d423a","within":0.09,"paint":"#a08c78","tones":2},
+    {"color":"#472013","within":0.09,"paint":"#685648","tones":2},
+    {"color":"#382926","within":0.09,"paint":"#4a3a34","tones":2},
+    {"color":"#483b38","within":0.09,"paint":"#4a3a34","tones":2},
+    {"color":"#807973","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6f6662","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#5f5754","within":0.09,"stuff":"stone","tones":2}
+  ]
+}
