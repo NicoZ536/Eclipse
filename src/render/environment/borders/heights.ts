@@ -42,12 +42,14 @@ ExtraDefs.be_cloud = { n: 3, tall: true, build(k, v) {
   k.g.motion = { kind: 'hover', a: 0.22, d: 0.16 }; const P: Paint = { c: '#a9b2da', lo: '#5d69a0', vary: 0.05, edge: 0.1, noAo: true, smooth: true };
   for (let i = 0; i < 6; i++) { const x = (i - 2.5) * (1.15 + v * 0.12), r = [0.8, 1.35, 1.75, 1.5, 1.15, 0.7][(i + v) % 6]!; k.add(floe(r, r * 0.72, r * 0.34, r * 0.16, r * 0.22, i + v * 9, 9).move(x, 0, Math.sin(i * 2 + v) * 0.5), P); }
 } };
-/** Land im Tal, winzig: 0 und 1 Wald, 2 Weiler mit Licht in den Fenstern, 3 kahler Hügel */
+/** Land im Tal, winzig: 0 bis 2 Wipfel eines Tannenwalds, 3 Weiler mit Licht in den Fenstern */
 ExtraDefs.be_vale = { n: 4, tall: true, build(k, v) {
-  const snowy = k.t.id === 'frostcrown', soil: Paint = snowy ? { ...snowPaint(k), c: '#93a4c6', lo: '#51608c' } : { ...k.rock({ c: '#4d5880', lo: '#262d52', topAmt: 0 }) }; k.add(floe(2.3, 1.9, 0.12, 0.3, 1.4, v * 3 + 60, 12), soil);
-  const fir = (x: number, z: number, h: number) => { k.add(lathe([[h * 0.3, 0], [h * 0.16, h * 0.4], [h * 0.22, h * 0.42], [0.01, h]], 5).move(x, 0.08, z), snowy ? { c: '#7f94ae', lo: '#33446c', vary: 0.12, edge: 0.4, noAo: true } : { c: '#44587a', lo: '#232c50', vary: 0.12, edge: 0.4, noAo: true }); };
-  for (let i = 0; i < (v < 2 ? 15 : v === 2 ? 5 : 3); i++) { const a = i * 2.4 + v, d = v === 2 ? 1.5 : 0.35 + Math.sqrt(i / 15) * 1.5; fir(Math.sin(a) * d, Math.cos(a) * d * 0.8, k.rnd(0.42, 0.72)); }
-  if (v === 2) for (const [x, z, r] of [[-0.55, 0.1, 0.4], [0.35, -0.45, -0.3], [0.5, 0.5, 1.1]] as const) { k.add(box(0.5, 0.26, 0.36, 0.02).rotY(r).move(x, 0.1, z), k.wood({ c: snowy ? '#5c5a70' : '#4a4c6c' })); k.add(box(0.4, 0.4, 0.4, 0.02).rotX(0.785).scale(1.35, 0.72, 0.9).rotY(r).move(x, 0.3, z), snowy ? { ...snowPaint(k), c: '#b6c4de' } : k.wood({ c: '#3c4064' })); k.add(box(0.1, 0.12, 0.42, 0.01).rotY(r).move(x, 0.16, z), k.glow('#ffb648', 1)); }
+  const fir = (x: number, z: number, h: number, light: number) => {
+    k.add(lathe([[h * 0.34, 0], [h * 0.17, h * 0.3], [h * 0.27, h * 0.28], [h * 0.12, h * 0.58], [h * 0.19, h * 0.56], [0.01, h * 0.96]], 6, 0.1).move(x, 0, z), { c: light > 0.5 ? '#7fae9c' : '#5f8f88', lo: '#2c4a5e', vary: 0.1, edge: 0.25, noAo: true, glow: 0.22 });
+    k.add(lathe([[h * 0.13, h * 0.62], [0.01, h * 1.02]], 5).move(x, 0, z), { ...snowPaint(k), glow: 0.4 });
+  };
+  for (let i = 0; i < (v < 3 ? 11 : 6); i++) { const a = i * 2.4 + v, d = v === 3 ? 1.8 + (i % 3) * 0.2 : 0.3 + Math.sqrt(i / 11) * 2; fir(Math.sin(a) * d, Math.cos(a) * d, k.rnd(1.1, 1.75), k.rnd(0, 1)); }
+  if (v === 3) for (const [x, z, r] of [[-0.75, 0.1, 0.4], [0.45, -0.6, -0.3], [0.6, 0.7, 1.1]] as const) { k.add(box(0.7, 0.36, 0.5, 0.02).rotY(r).move(x, 0, z), k.wood({ c: '#6a6884', glow: 0.2 })); k.add(box(0.55, 0.55, 0.55, 0.02).rotX(0.785).scale(1.4, 0.72, 0.92).rotY(r).move(x, 0.28, z), { ...snowPaint(k), c: '#ccd8ee', glow: 0.35 }); k.add(box(0.14, 0.16, 0.58, 0.01).rotY(r).move(x, 0.1, z), k.glow('#ffb648', 1)); }
 } };
 
 /** Kante der Kette: Eisen unter Stein und Platten, Balken unter Holz */
@@ -71,5 +73,5 @@ export function chainBelow(b: BorderKit, sp: Spacing) {
 export function valley(b: BorderKit, sp: Spacing, clouds: boolean) {
   const { r } = b;
   if (clouds) b.scatter(b.cells(SOLID.void, 4.5, 15), sp, () => 3.1, 0.3, (x, z) => { if (fbm2(x * 0.05, z * 0.05, 2, 91) < -0.12) return false; b.place('be_cloud', x, z, { y: -4.3 - r.next() * 1.1, rot: r.range(-0.35, 0.35) + Math.PI / 4, scale: r.range(0.85, 1.35) }); return true; });
-  else b.scatter(b.cells(SOLID.void, 2.4, 13), new Spacing(4), () => 1.75, 0.8, (x, z) => { b.place('be_vale', x, z, { variant: r.weighted([{ w: 5, v: 0 }, { w: 5, v: 1 }, { w: 1, v: 2 }, { w: 2, v: 3 }]), y: -5.6 - r.next() * 0.5, scale: r.range(0.85, 1.2) }); return true; });
+  else b.scatter(b.cells(SOLID.void, 2.4, 13), new Spacing(4), () => 1.7, 0.7, (x, z) => { if (fbm2(x * 0.07, z * 0.07, 2, 92) < -0.18) return false; b.place('be_vale', x, z, { variant: r.weighted([{ w: 4, v: 0 }, { w: 4, v: 1 }, { w: 4, v: 2 }, { w: 1, v: 3 }]), y: -5.2 - r.next() * 0.5, scale: r.range(0.85, 1.2) }); return true; });
 }

@@ -6,7 +6,8 @@
 import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { TAU, hypot, wrapAngle } from '../../../../core/math';
-import { BACK, GROUND as G, SOLID, sdCircle, type PropOpts, type Sdf } from '../canvas';
+import { BACK, GROUND as G, SOLID, sdCircle, type MapCanvas, type PropOpts, type Sdf } from '../canvas';
+import { sample, type Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
 import type { Shape } from './ashlands_kit';
 import { Hall } from './citadel_halls';
@@ -62,6 +63,16 @@ export const pill = (long: number, wide: number, rot = 0, lx = 0, lz = 0): Sdf =
 export const disc = (r: number, lx = 0, lz = 0): Sdf => (x, z) => hypot(x - lx, z - lz) - r;
 /** Ringstück um die Mitte: Radien, Mittelwinkel (0 unten, π oben) und halber Winkel */
 export const wedge = (r0: number, r1: number, mid: number, half: number, lx = 0, lz = 0): Sdf => (x, z) => { const dx = x - lx, dz = z - lz, d = hypot(dx, dz), a = Math.abs(wrapAngle(exact.atan2(dx, dz) - mid)); return Math.max(r0 - d, d - r1, half >= Math.PI ? -9 : (a - half) * d); };
+/**
+ * Umland am Hang: Wo man vom Weg aus nach oben im Bild schaut, steht `back` (Fels, Mauer, Wald), nach unten hin fällt es ab. So liegt die Tiefe immer vor der Kamera und nie hinter einer Wand.
+ */
+export function hang(c: MapCanvas, p: Plan, back: number = SOLID.cliff, front: number = SOLID.void, shift = 0) {
+  const spots: { x: number; z: number; r: number }[] = [...p.rooms.map((r) => ({ x: r.x, z: r.z, r: r.r }))]; for (const l of p.links) for (const q of sample(l.pts, 4)) spots.push({ x: q.x, z: q.z, r: l.width / 2 });
+  for (let i = 0; i < c.fill.length; i++) {
+    const x = i % c.w, z = (i / c.w) | 0; let low = Infinity, q = spots[0]!; for (const o of spots) { const d = hypot(o.x - x, o.z - z) - o.r; if (d < low) { low = d; q = o; } }
+    c.fill[i] = ((x - q.x) + (z - q.z)) * 0.7071 + (c.noise(x, z, 9, 87) - 0.5) * 6 > shift ? front : back;
+  }
+}
 /** Alle Winkel im Kreis */ export { TAU, CAM as FACE };
 export { box, join, minus, ngon, oval, star, at } from './citadel_halls';
 export { G, SOLID };
