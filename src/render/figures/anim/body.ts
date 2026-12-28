@@ -4,7 +4,7 @@
  */
 import { angleDiff, clamp, wrapAngle } from '../../../core/math';
 import { C, type Pose } from './pose';
-import { Shocks, Spring, cos, decay, sin } from './motion';
+import { Shocks, Spring, cos, decay, sin, soft } from './motion';
 
 /** Eigenheiten eines Körpers, siehe `BODY` in gaits.ts */
 export interface BodyTraits { /** Trägheit: 1 = Held, mehr = schwerer */ mass: number; /** Neigung beim Anlaufen, Bremsen und in Kurven */ lean: number; /** Tiefe des Atems */ breath: number; /** Wippen in Kampfbereitschaft */ bounce: number; /** Schwanken im Stand */ sway: number }
@@ -39,11 +39,11 @@ export class BodyDynamics {
   /** Schreibt die Trägheit in die Pose. `up` = Anteil des Oberkörpers, `plant` = wie fest die Figur steht. */
   apply(P: Pose, dt: number, up: number, grounded: number) {
     const { traits: T } = this, l = T.lean * grounded, fz = this.fz * l, fx = this.fx * l, brake = Math.max(0, -this.fz) * l;
-    P[C.hip + 2]! += clamp(fz * 0.02, -0.11, 0.13); P[C.hip]! += clamp(fx * 0.017, -0.1, 0.1); P[C.hip + 1]! -= Math.min(0.16, brake * 0.017 + Math.sqrt(fx * fx + (fz > 0 ? fz * fz : 0)) * 0.009);
-    P[C.hipR]! += clamp(fz * 0.042, -0.26, 0.3); P[C.hipR + 2]! -= clamp(fx * 0.042, -0.26, 0.26); P[C.spine]! += up * clamp(fz * 0.034, -0.2, 0.2); P[C.spine + 2]! -= up * clamp(fx * 0.012, -0.08, 0.08); P[C.chest]! += up * clamp(fz * 0.024, -0.14, 0.14);
-    P[C.head]! -= up * clamp(fz * 0.062, -0.3, 0.38); P[C.head + 2]! += up * clamp(fx * 0.036, -0.2, 0.2); P[C.L]! += up * Math.min(0.12, brake * 0.02); P[C.R]! -= up * Math.min(0.1, brake * 0.016); P[C.L + 1]! += up * Math.min(0.14, brake * 0.024);
+    P[C.hip + 2]! += soft(fz * 0.02, -0.11, 0.13); P[C.hip]! += soft(fx * 0.017, -0.1, 0.1); P[C.hip + 1]! -= Math.min(0.16, brake * 0.017 + Math.sqrt(fx * fx + (fz > 0 ? fz * fz : 0)) * 0.009);
+    P[C.hipR]! += soft(fz * 0.042, -0.26, 0.3); P[C.hipR + 2]! -= soft(fx * 0.042, -0.26, 0.26); P[C.spine]! += up * soft(fz * 0.034, -0.2, 0.2); P[C.spine + 2]! -= up * soft(fx * 0.012, -0.08, 0.08); P[C.chest]! += up * soft(fz * 0.024, -0.14, 0.14);
+    P[C.head]! -= up * soft(fz * 0.062, -0.3, 0.38); P[C.head + 2]! += up * soft(fx * 0.036, -0.2, 0.2); P[C.L]! += up * Math.min(0.12, brake * 0.02); P[C.R]! -= up * Math.min(0.1, brake * 0.016); P[C.L + 1]! += up * Math.min(0.14, brake * 0.024);
     // Drehfolge: Hüfte zuletzt, Brust früher, Kopf zuerst
-    const lag = (this.lead = this.ahead.step(clamp(this.lag - this.hold, -1.5, 1.5), 40, 1, dt)); P[C.hipR + 1]! += this.lag; P[C.spine + 1]! -= lag * 0.12; P[C.chest + 1]! -= lag * 0.2; P[C.head + 1]! -= clamp(lag * 0.62, -0.8, 0.8); P[C.hipR + 2]! += clamp(this.lagV * 0.006, -0.06, 0.06);
+    const lag = (this.lead = this.ahead.step(soft(this.lag - this.hold, -1.5, 1.5), 40, 1, dt)); P[C.hipR + 1]! += this.lag; P[C.spine + 1]! -= lag * 0.12; P[C.chest + 1]! -= lag * 0.2; P[C.head + 1]! -= soft(lag * 0.62, -0.8, 0.8); P[C.hipR + 2]! += soft(this.lagV * 0.006, -0.06, 0.06);
     if (!this.struck) return; if (!this.shock.step(dt)) { this.struck = false; return; } const x = this.shock.x, pr = x[K.press]!;
     if (pr) { P[C.L + 2]! -= pr; P[C.R + 2]! -= pr * 0.7; P[C.L + 1]! += pr * 0.35; P[C.R + 1]! += pr * 0.25; P[C.head]! += pr * 0.5; }
     this.shake(P, x);

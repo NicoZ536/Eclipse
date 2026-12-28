@@ -27,6 +27,19 @@ Stand 28.12. Grundlage sind die echten Modelle aus `src/render/imported`.
 | Arkanist | Haar stand nach gebückten Zaubern senkrecht über dem Kopf; Fokus und Kristall blieben beim Streicheln in der Hand; im Liegen zitterte der Stoff. Die hellen „Risse“ am Saum sind das goldene Kantenlicht auf Falten: Ohne diesen Umriss sind sie weg, das Netz ist dort geschlossen | Haar wird von der Brust statt vom Hinterkopf abgedrängt; Fokus und Kristall schweben hinter der Schulter; Saum rutscht langsam nach |
 | Seelenrufer | Totem durch den Kopf, Buch beim Taumeln im Leib, Buch blieb beim Streicheln in der Hand | Totem einhändig und neben dem Kopf, eigene Haltung beim Taumeln, Buch schwebt hinter der Schulter |
 
+### Zweiter Durchgang (nach Fassung 74)
+
+Alle zwölf Waffenarten von Auge: sämtliche Fähigkeiten, Rolle, Sterben und Betäubung aus vier Blickrichtungen; die Gürtelgeräte je Held mit einer Waffe. Dazu die Arkanistin mit Rückenteil in Ruhe, Lauf und gebückt.
+
+| Held | Gefunden | Behoben |
+|---|---|---|
+| Seelenrufer | Der hintere Stiefel stieß im Lauf durch den Umhang, der Gürtel ebenso; mit dem Fluchbuch auch die rechte Hand | Die Stiefel zählen als Körper, der Umhang hält mehr Abstand, die Hand bleibt davor. Geprüft an zwölf Trachten zu drei Zeitpunkten |
+| Wächter | Hammerstiel streifte beim Ausholen und Aufprall den Harnisch, bei zwei Stücken bis 15 cm | Der Stiel läuft an der rechten Seite vorbei; die Ausnahme im Test ist gestrichen |
+| Wächter | Horn der Beinplatten `a_legs_goad` ragte durch die Frontbahn | am Stück gekürzt |
+| Arkanistin | Langes Haar stieg bei Bodenzaubern senkrecht auf und fiel langsam | Es steigt kaum über die Waagerechte und fällt schneller |
+
+Die Prüfung hielt das Innere des weiten Rocks der Archivarin für ihren Unterarm (31 cm „Tiefe“). Was weiter als 16 cm von der Armachse liegt, zählt jetzt zum Rumpf.
+
 ## Begleiter
 
 | Figur | Gefunden | Behoben |
@@ -70,9 +83,6 @@ Stand 28.12. Grundlage sind die echten Modelle aus `src/render/imported`.
 ## Offen
 
 - Die Filme wurden in mindestens fünf Standbildern je Film angesehen, nicht durchgehend.
-- Von Auge wurde je Held eine Auswahl der Fähigkeiten betrachtet; die übrigen sind nur gemessen.
 - Runenfokus und Kristall liegen im Knien bis 15,6 cm im Gewand über dem Schienbein. Im Bild fällt es nicht auf.
-- Die übergroßen Hämmer `w_hammer_wallbreaker` und `u_snow_shovel` streifen beim Aufprall des schweren Hiebs für eine Zehntelsekunde den Harnisch (15 cm). Der Test nennt beide als Ausnahme.
-- Bei den Beinplatten `a_legs_goad` reicht ein Horn der Platte noch über den Rand der blauen Bahn; Banner- und Reifplatten liegen frei darunter.
-- Rechenzeit gegen Fassung 73, je Figur und Bild: Helden rund 4 µs mehr, Gegner bis 5 µs weniger.
+- Rechenzeit gegen Fassung 73, je Figur und Bild: Helden rund 4 µs mehr, Gegner bis 5 µs weniger. Zwei engere Vorprüfungen der Waffen lieferten dieselben Haltungen, brachten aber keine messbare Zeit.
 - Jorids rechte Hand schreibt auf der Tafel, Ysoldes im Buch: Diese Berührung ist gewollt und wird nicht gezählt.

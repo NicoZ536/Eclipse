@@ -27,19 +27,16 @@ Zweig `claude/objekte-ruinen`, Obergrenze 1240 Credits, je Satz 40.
 | set_ru_o16_1 | altar/0, altar/1, stairs/0, stairs/1 | 40 | eingebaut |
 | set_ru_o17_1 | cart/0 (cart/1 und Schlitten verworfen) | 40 | eingebaut |
 | set_ru_o18_1 | crate/2 (Zelte verworfen: hinten offen, durchsichtig) | 40 | eingebaut |
-| set_ru_o19_1 | house_ruin/0, house_ruin/1 | 40 | bestellt |
-| set_ru_o20_1 | tower_ruin/0, tower_ruin/1 | 40 | bestellt |
-| set_ru_o21_1 | well/1, anvil, woodpile/0, cask/0 | 40 | bestellt |
-| set_ru_o22_1 | arch_broken/0, arch_broken/1, statue_broken/1, statue_broken/2 | 40 | bestellt |
+| set_ru_o19_1 | house_ruin/0, house_ruin/1 | 40 | verworfen: Dach im Spiel struppig, Bauplan klarer |
+| set_ru_o20_1 | tower_ruin/0, tower_ruin/1 | 40 | verworfen: kaum Ruine, Steine verschwimmen |
+| set_ru_o21_1 | well/1, woodpile/0, cask/0 (anvil verworfen: glühendes Eisen fehlt) | 40 | eingebaut |
+| set_ru_o22_1 | statue_broken/1, statue_broken/2 (Bruchbögen verworfen: Steine in der Durchfahrt) | 40 | eingebaut |
 
 Verbraucht: 1000 von 1240.
 
 ## Bestellungen
 
-set_ru_o19_1.glb = 01a2bd28-1f49-79f0-a3c7-5eebee2ce3ec
-set_ru_o20_1.glb = 01a2bd2a-6002-723d-824a-607634694dc0
-set_ru_o21_1.glb = 01a2bd2c-5867-774e-a463-16fad37f5138
-set_ru_o22_1.glb = 01a2bd2e-2d3e-776f-9dcc-ee63c2db5641
+Keine offen. 240 Credits bleiben als Rest unverbraucht.
 
 ## Erfahrungen
 
@@ -51,6 +48,8 @@ set_ru_o22_1.glb = 01a2bd2e-2d3e-776f-9dcc-ee63c2db5641
 - Wie breit Stücke werden, hängt von der Zahl der Reihen ab: zwei Reihen etwa 2:1, drei etwa 3,5:1, vier etwa 6:1.
 - Kerzen: Höhe ohne Flamme angeben (`height`), Flammen auf die gemessenen Spitzen setzen.
 - Zu schmale Bögen vertragen `stretch` bis 1,95: Pfeiler und Rundung bekommen dadurch erst die Maße des Bauplans.
+- `shift` (neu im Umwandler) setzt ein Teil einzeln um, etwa einen schwebenden Balken (rubble/2).
+- Große Gebäude lohnen sich nicht: In der Vorschau schön, aus der Spielkamera ist der Bauplan mit einzelnen Brettern und Quadern klarer.
 - `squash` knapp über dem Hals macht aus einer ganzen Statue eine kopflose ohne Loch (statue_giant/1).
 
 ## Beim Bauplan
@@ -59,15 +58,16 @@ set_ru_o22_1.glb = 01a2bd2e-2d3e-776f-9dcc-ee63c2db5641
 - wall_ruin/0–3: zwei Fehlversuche, der Bauplan ist klar und billig.
 - tent/0–2: Die neuen sind hinten offen und wehen nicht.
 - coffin/2, bookshelf/2, cart/1, sled/0+1: Zustand (offen, umgekippt, leer/beladen) im neuen Stück nicht erkennbar oder nicht zusammenpassend.
-- statue_broken/1: bisher nicht zu erkennen, neuer Versuch in set_ru_o22.
+- house_ruin/0+1, tower_ruin/0+1: Bretter und Quader großer Bauten gehen bei der erlaubten Dreieckszahl verloren.
+- arch_broken/0+1: Die Durchfahrt muss frei bleiben.
+- anvil/0–3: Das glühende Eisen gehört zur Schmiede.
+- woodpile/1, cask/1, skull_pile/1, gatehouse, fence, hen, easel, boat, blocks, weapon_rack: nicht erzeugt.
 - banner, banner_torn, campfire, cage, lamp_line, bunting, laundry, nets, path_sign: Bewegung, Feuer oder dünne Stäbe hängen daran.
 
 ## Offen
 
 - feast/0 trägt keine Kerzen mehr (bisher zwei kleine Flammen).
-- `well/1` (Brunnen mit eingefallenem Rand) sieht wie `well/0` aus, weil der Eintrag `well` für beide gilt.
-- Noch nicht erzeugt: gatehouse, fence, hen, easel, boat, blocks, weapon_rack, skull_pile/1.
 
 ## Prüfung
 
-Vorschau von allen vier Seiten in Wald, Frostkrone und Aschelande. Spielansicht (`szene.mjs`) in Wald, Valtheris, Heiligtum, Zitadelle und Zuflucht für alles, was dort auf der Karte stand; noch nicht im Spiel gesehen: Altar, Sarkophag, Treppen, Königsstatuen. Typprüfung sauber, 260 Tests grün (tests/modelle, laden, render.leaks) mit erzeugter Tabelle.
+Insgesamt 56 Stücke eingebaut, alle in der Vorschau von vier Seiten in Wald, Frostkrone und Aschelande. In der Spielansicht (`szene.mjs`, dazu Karten mit vorgegebenem Startwert in Valtheris) gesehen: Stücke aus allen eingebauten Sätzen, darunter Altäre, Sarkophage, Treppen, Königsstatuen, Brunnen und zerbrochene Statuen. Nicht im Spiel gesehen: woodpile/0, cask/0, feast/0. Typprüfung sauber, 260 Tests grün (tests/modelle, laden, render.leaks) mit erzeugter Tabelle.

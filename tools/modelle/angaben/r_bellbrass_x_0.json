@@ -6,7 +6,7 @@
   "rotate": [0,0,-32],
   "crease": 28,
   "specks": 1.5,
-  "triangles": [1100,620,280],
+  "triangles": [560,440,240],
   "live": ["spark"],
   "areas": [
     {"color":"#775e19","within":0.09,"paint":"#e0b050","tones":1,"metal":0.85,"surf":"metal","vivid":true},

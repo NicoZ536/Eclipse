@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import type { BoneState } from './biped';
-import { B, type ChainDef } from '../core/rig';
+import { B, type ChainDef, type Rig } from '../core/rig';
 
 interface Sim {
   def: ChainDef; n: number; len: Float64Array;
@@ -22,6 +22,8 @@ interface Sim {
 }
 /** Kollisionskörper: Kapsel zwischen zwei Knochen */
 export interface Capsule { a: number; b: number; r: number }
+/** Rumpf und Beine eines Zweibeiners; `boot`: Halbmesser der Stiefel, wenn ein Umhang bis in die Bahn der Füße reicht */
+export const bipedCaps = (rig: Rig, boot = 0): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.1 }, { a: B.legR, b: B.shinR, r: 0.1 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }, ...(boot ? [{ a: B.footL, b: B.toeL, r: boot }, { a: B.footR, b: B.toeR, r: boot }] : [])]; };
 
 const inv = new THREE.Matrix4(), AIM = new THREE.Vector3(), LID = new Float64Array(3);
 /** Querlage und Tiefe der Punkte einer Kette, siehe `press` */ const BEHIND = new Float64Array(3), FLAT = new Float64Array(96), DEEP = new Float64Array(96);

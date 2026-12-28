@@ -219,6 +219,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `without` | Knochen, an die nichts gebunden wird; `cape*` meint alle mit diesem Anfang |
 | `drop` | Kästen (zwei Ecken in Metern), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen |
 | `least` | nach `drop`: Lose Teile mit weniger als diesem Anteil am größten entfallen; räumt Reste der Nachbarn weg, wenn ein verwachsenes Stück mit `drop` herausgeschnitten wird |
+| `shift` | `[{ "box": …, "by": [0, -0.1, 0], "turn": [0, 0, 9] }]`: verschiebt und dreht nur die Dreiecke, deren Mitte im Kasten liegt, etwa einen Balken, der über dem Schutt schwebt |
 | `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast; mit `below` ebenso alles darunter |
 | `grow` | `[{ "box": […], "scale": 1.8, "at": [0.5, 2.3, 0] }]`: vergrößert Teile um einen festen Punkt, etwa zu kleine Laternen um ihren Haken |
 | `twin` | Tiefe in Metern, meist 0: Alles dahinter fällt weg, die Vorderseite steht gespiegelt dahinter (Schnittebene auf z = 0). Für Steine mit Zeichen, die im Spiel von beiden Seiten zu sehen sind |
@@ -229,6 +230,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `flames` | Flammen einer Requisite: `[x, y, z, Größe]`; sie bewegen sich wie bisher |
 | `keep` | Requisiten: Teile des Bauplans, die neben dem neuen Modell bleiben, z. B. `[{ "what": "move", "box": [[-3, 3, -3], [3, 12, 3]] }]`; `what` = `glow`, `move` oder eine Bewegungsart, ohne `what` alles im Kasten; `shift` rückt es. Größe und Grundfläche richten sich dann nur nach dem Rest |
 | `light` | Requisiten: `[1.3, 0.12]` hellt Seitenflächen auf und gibt einen Hauch Eigenlicht. Nötig, wo der Bauplan `relight`, `lift`, `soften` oder `finish` aufruft (Morgenland, Frost, Keller, Wüste), sonst steht das neue Modell im Spiel viel zu dunkel; die Vorschau zeigt das nicht |
+| `snow` | Requisiten, die an vereisten Orten stehen (`ICED` in `sim/world/gen/canvas.ts`): `0.92` legt dort Schnee auf alles, was nach oben zeigt; aufgetaute Spielarten und die Keller der Unterstadt bleiben frei, in der Wüste liegt Sand |
 | `build` | Requisiten: setzt das Modell aus Teilen zusammen, je Teil Ausschnitt (`piece`, `window`, `least`, `from` = andere GLB im Ordner), `size` und `at` in Metern, dazu `rotate`, `lean`, `drop`. Auch für einzelne Stücke, die weit vom Verhältnis des Bauplans abweichen: `size` streckt ohne Grenze |
 | `live` | Was eine Requisite vom Bauplan behält, nach Bewegungsart aus `core/move.ts`: `["flame", "smoke", "spark"]` für Feuer, `hang` für Pendelndes, `hover` für Schwebendes, `glow` für alles Leuchtende. Lage und Größe bleiben genau dieselben. Zählt `height` mit Flammen, `height` auf den Körper setzen |
 | `motions` | Bewegt Teile der Modelldatei: `[{ "kind": "hang", "box": […], "y": 2.4, "a": 0.1 }]` pendelt um die Höhe `y`, `hover` schwebt um `a` Meter, `shine` lässt Licht auf Leuchtendem wandern |

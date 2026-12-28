@@ -6,7 +6,7 @@
   "pieces": [
     {"id": "rubble/0", "base": "stone", "triangles": [1600, 428, 240], "crop": [[0, 0, 0], [1, 1, 0.2]]},
     {"id": "rubble/1", "base": "stone", "triangles": [2000, 690, 330], "crop": [[0, 0, 0.3], [0.4, 1, 0.6]]},
-    {"id": "rubble/2", "base": "stone", "triangles": [2000, 600, 300], "crop": [[0, 0, 0.75], [1, 1, 1]], "tones": {"wood": "#6a5749"}, "squash": {"above": 0.5, "scale": 0.75}},
+    {"id": "rubble/2", "base": "stone", "triangles": [2000, 600, 300], "crop": [[0, 0, 0.75], [1, 1, 1]], "tones": {"wood": "#6a5749"}, "shift": [{"box": [[-3, 0.6, -3], [3, 3, 3]], "by": [0, -0.17, 0]}]},
     {"id": "rubble/3", "base": "stone", "triangles": [2400, 760, 350], "crop": [[0.68, 0, 0.4], [1, 1, 0.75]]}
   ]
 }

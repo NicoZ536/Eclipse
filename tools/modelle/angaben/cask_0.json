@@ -1,0 +1,20 @@
+{
+  "kind": "prop",
+  "id": "cask/0",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 60,
+  "triangles": [2800,1140,500],
+  "colors": 9,
+  "crop": [[0.7,0,0.3],[1,0.6,0.65]],
+  "areas": [
+    {"color":"#a69a8e","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#8a7d75","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#c19339","within":0.09,"paint":"#a48b58","tones":2},
+    {"color":"#9d742d","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#8f5f41","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#6b3f29","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#a6714b","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#58492e","within":0.09,"stuff":"wood","tones":2}
+  ]
+}

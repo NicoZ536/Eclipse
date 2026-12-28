@@ -2,7 +2,7 @@ name: Serverpaket
 # Baut das Paket auf macOS und Linux, vergleicht den Inhalt und erprobt es unter Linux mit echtem systemd und Apache. Nur Prüfung, nichts wird ausgeliefert.
 on:
   push:
-    branches: ['claude/**', '!claude/items-**', '!claude/objekte-**', '!claude/figuren-**', main]
+    branches: ['claude/**', '!claude/items-**', '!claude/objekte-**', '!claude/figuren-**', '!claude/karten-**', main]
     paths: ['server/**', 'src/**', 'public/**', 'index.html', 'package*.json', 'vite*.config.ts', '.github/workflows/serverpaket.yml']
   workflow_dispatch:
 permissions: { contents: read }

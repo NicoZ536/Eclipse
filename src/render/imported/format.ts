@@ -60,6 +60,7 @@ export interface ModelHead {
   flames?: Flame[]; live?: Live[]; motions?: Motion[]; panel?: Panel;
   /** aus dem Bauplan übernommene Teile (Requisiten) */ keep?: Keep[];
   /** Seitenflächen aufhellen (Faktor wie `relight` im Baukasten) und Hauch Eigenlicht (wie `soften`): Morgenland, Frost und Keller zeichnen ihre Dinge heller */ light?: [side: number, soft: number];
+  /** Deckung des Schnees auf allem, was nach oben zeigt (0..1): nur an vereisten Orten, in der Wüste liegt dort Sand, aufgetaute Spielarten bleiben frei */ snow?: number;
 }
 export const FIELDS = ['place', 'position', 'look', 'shade', 'thick', 'bones', 'far', 'mid', 'near'] as const;
 export type Field = (typeof FIELDS)[number];
