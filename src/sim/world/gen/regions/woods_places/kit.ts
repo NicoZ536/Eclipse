@@ -27,7 +27,7 @@ export interface Place {
   /** ferne Orte zwischen den Stämmen wie in freien Expeditionen */ wild?: boolean;
   courses?: Course[]; /** Verlauf eines Wegs über feste Punkte: 'A-B' */ via?: Record<string, Spot[]>;
   /** Belag aller Wege; je Verbindung überschreibbar */ track: Track; tracks?: Record<string, Track>;
-  /** Breite der Hauptwege in m */ wide?: number; /** Ausweitungen neben den Wegen */ glades?: boolean;
+  /** Breite der Hauptwege in m */ wide?: number; /** Ausweitungen neben den Wegen mit je einer kleinen Begebenheit; üblich überall, wo Wald den Weg säumt */ glades?: boolean;
   forms?: Record<string, Form>; rooms: Record<string, RoomModule>;
   /** Wegrand statt der üblichen Begleiter */ side?(s: Stage, l: GenLink, i: number, side: number, half: number): void;
   /** Bewuchs am Rand: Arten und Dichte, sonst wie überall im Wald */ rim?: { kinds: PropKind[]; chance: number; step?: number; scale?: [number, number] };

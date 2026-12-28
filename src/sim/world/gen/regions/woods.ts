@@ -132,7 +132,7 @@ export const woods: RegionGen = {
   },
   link(c, l) {
     const m = memo.get(c)!, { plan: p } = m, main = l.kind === 'main', o = m.place, soil = o?.soil ?? G.grass, track: W.Track = o ? trackOf(o, p, l) : l.kind === 'secret' ? 'moss' : c.rng.pick(main ? ['cart', 'temple', 'procession', 'hollow'] : ['moss', 'moss', 'hollow', 'temple']); m.track.set(l, track);
-    const g = l.kind === 'secret' || (o && !o.glades) ? null : W.gladeSpot(p, l, 1) ?? W.gladeSpot(p, l, -1);
+    const g = l.kind === 'secret' || (o && !(o.glades ?? (o.fill === undefined || o.fill === SOLID.forest))) ? null : W.gladeSpot(p, l, 1) ?? W.gladeSpot(p, l, -1);
     if (track === 'hollow' && !o) for (const q of l.trail) c.tint(sdCircle(q.x, q.z, l.width / 2 + 4), q, l.width / 2 + 6, SOLID.cliff, 1.4);
     if (track === 'temple' && !o) T.flankRuins(c, l);
     c.carvePath(l.pts, l.width / 2 + 0.7, soil, o?.fill === SOLID.void ? 0.6 : 1.5); c.keepPath(l.pts, main ? 2.2 : l.kind === 'side' ? 2 : 1.2); // vier Meter bleiben auch an engen Eingängen frei

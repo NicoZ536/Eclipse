@@ -84,6 +84,10 @@ Die Wege zu Mühle, Jägerhaus, Vorratskeller und Holzlager sind neu gebaut (`wo
 
 Die Kampf- und Siegelräume nutzen dieselbe Anordnung (`pose`): Szenen blicken zur Kamera und stehen im Bild. Grundrisse, Bach, Boss- und Nebenräume sind unverändert.
 
+## 5. Unterwegs
+
+An den Wegen zwischen den Räumen liegt jetzt in allen Aufträgen, in denen Wald den Weg säumt, je Strecke eine kleine Station: liegengebliebener Wagen, Brunnen, Säulenrest, Pilzring, Käfige oder Grabsteine. Vorher gab es das nur bei den Wegsteinen. Geprüft als Bilderreihe alle 18 m am Kahlschlag und auf den Weiden. In Aufträgen mit Wasser, Klippen, Ruinen oder Abgrund ringsum bleiben die Wege wie bisher.
+
 ## Entscheidungen
 
 - **Grundrisse, Wege, Raumkennungen und Marken bleiben.** Alle Laufwege sind so lang wie zuvor, alte Spielstände laufen weiter.
@@ -91,9 +95,12 @@ Die Kampf- und Siegelräume nutzen dieselbe Anordnung (`pose`): Szenen blicken z
 - **Der Kampfplatz des Hohlen Hirsches** bleibt beim Alten: Er hatte schon ein klares Bild.
 - **Die alte Fassung blieb**, wo die neue Anordnung nichts brachte: Kreuzgang, Grabhügel, das große Floß.
 
+## Prüfung
+
+Alle `world.*`-Tests ohne die Spielläufe von Jagd und Kette, dazu `missions`, `pace`, `prolog`, `laden`: 2334 bestanden. Danach kamen die Zusammenführung mit dem Hauptzweig und die Stationen am Weg; der zweite Lauf mit 676 Tests hatte zwei Ausfälle, `world.quests.kinds` (Portal statt Feuer, Valtheris) und `world.quests.late` (`ash_links`, Aschelande). Beide fallen auf dem Hauptzweig (13b7e4e) ohne diese Änderungen genauso aus. Kartenvergleich Browser und Dienst: 314 Karten, 0 verschieden. Höchstlast in den fotografierten Ansichten 43 Aufrufe und rund 233.000 Dreiecke. Im Telefonformat wurde jeder Raum angesehen, auf dem PC (1600×900) die alte Straße und zwölf Räume aus sechs Aufträgen. Gespielt haben die Spielroboter der Tests, kein Mensch.
+
 ## Noch offen
 
-- Die langen Wege zwischen den Räumen haben nur Wegrand-Schmuck, keine eigenen kleinen Orte.
 - Das Torhaus in der Straßensperre ist auf dem Telefon nur aus der Nähe zu sehen (siehe Wunsch 2).
 
 ## Wünsche an den Generator (Zuteilung durch den Lead)
