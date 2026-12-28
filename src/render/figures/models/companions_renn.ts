@@ -16,7 +16,8 @@ import { bandolier, jerkin, softCap } from './shade_gear';
 import { lathe, sleeve } from './npcs_parts';
 
 const FACE: Person = { tone: '#d8a37c', deep: '#96604a', warm: '#d0705a', iris: '#7d9a52', rim: '#2e3d22', brow: '#7a3f1f', lips: '#b06a58', lipLow: '#c07c68', scalp: '#6b371c', own: 0.52, stubble: 0.7, age: 0.35,
-  build: { wide: -0.02, jaw: 0.02, chin: 0.35, nose: [1.25, 1.0, 0.45], ridge: 0.4, cheek: 0.7, gaunt: 0.45, browW: 1.15, browTilt: 0.15, browUp: 0.008 } };
+  build: { wide: -0.02, jaw: 0.02, chin: 0.35, nose: [1.25, 1.0, 0.45], ridge: 0.4, cheek: 0.7, gaunt: 0.45, open: 0.92, browW: 1.3, browTilt: 0.05, browUp: 0.002,
+    /* Schalk: schmale Männeraugen ohne Wimpern, von unten hochgezogen, Bernstein in Grün; breiter schiefer Mund */ eye: { w: 0.96, gap: 0.002, up: 0.8, low: 0.72, peak: 1.12, arc: 0.85, slant: 0.006, hood: 0.25, fold: 0.75, bag: 0.35, line: 0.5, lash: 0, ink: '#3a2016', iris: 0.84, core: '#d08a35', coreMix: 0.75, ring: 0.8 }, brow: { arch: 1.5, end: 0.7, blunt: 0.6 }, mouth: { w: 1.14, up: 0.6, low: 0.75, bow: 0.6, smile: 0.004, skew: 0.005 } } };
 
 export const renn: Builder = (look, detail) => {
   const t = look.armorTier, wt = look.weaponTier, rig = bipedRig(body({ shW: 0.192, hipW: 0.1, neck: 0.05, head: 0.238, armU: 0.292, armL: 0.27, legU: 0.46, legL: 0.45 })), hip = rig.body.hipH, c = rig.at('head'), H = rig.body.head, nk = rig.at('neck');
@@ -57,7 +58,7 @@ export const renn: Builder = (look, detail) => {
   // Pfeil in der Zughand: nur beim Spannen sichtbar
   s.at(rig.at('x_arrow'), [PI / 2, 0, 0], 1, () => { const o = { skin: 'x_arrow', noOcc: true }; s.tube([[0, 0, 0], [0, 0.72, 0]], 0.009, bone('#dcc79a', undefined, { raw: true }), { ...o, seg: 4, steps: 1 }); s.blade([{ y: 0.7, w: 0.004 }, { y: 0.72, w: 0.028 }, { y: 0.84, w: 0.001 }], plateOf('#9aa4b4'), wt >= 2 ? glow(TIER_GLOW[wt]!, 0.7) : plateOf('#dfe6f2'), o); s.both2(() => s.blade([{ y: 0.02, w: 0.004, x: 0.004 }, { y: 0.05, w: 0.018, x: 0.018 }, { y: 0.14, w: 0.003, x: 0.004 }], f1, f1, { ...o, line: false })); });
   const nock = rig.id('x_nock'), arrow = rig.id('x_arrow');
-  return { key: keyOf('c_hunter', look), geometry: s.finish({ ao: 0.85 }), rig, style: 'bow', tint: '#74854a', height: 1.95, gait: { swing: 0.25, swingR: 0.9, sway: 0.9, bob: 1 }, stance: { spine: [0.08, 0.1, 0], head: [-0.08, 0, 0], L: [0.42, -0.6, 0.42], dL: [0.2, 0.9, 0.36] }, opts: { wide: 0.02 }, extra: (x) => { drawBow(x, nock, arrow); live(x, { seed: 1.6, smile: 0.45, beam: 0.8, lids: 0.08, brows: 0.3, gaze: 1.3 }); } };
+  return { key: keyOf('c_hunter', look), geometry: s.finish({ ao: 0.85 }), rig, style: 'bow', tint: '#74854a', height: 1.95, gait: { swing: 0.25, swingR: 0.9, sway: 0.9, bob: 1 }, stance: { spine: [0.08, 0.1, 0], head: [-0.08, 0, 0], L: [0.42, -0.6, 0.42], dL: [0.2, 0.9, 0.36] }, opts: { wide: 0.02 }, extra: (x) => { drawBow(x, nock, arrow); live(x, { seed: 1.6, smile: 0.45, beam: 0.8, lids: 0.08, brows: 0.3, gaze: 1.3, smirk: 0.75 }); } };
 };
 /** Bartsträhne am Kinn */
 function tress2(s: Sculpt, p: Paint, pts: V3[], r: number) { s.horn(pts, r, p, { skin: 'x_jaw', seg: 6, steps: 4, flat: 0.7, taper: 1.8, noOcc: true }); }

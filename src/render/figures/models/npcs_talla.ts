@@ -9,8 +9,9 @@ import { gorget } from '../parts/helms';
 import type { Builder } from './index';
 import { PI, armBand, box, lathe, lerp, links, mantleChains, mantleCloth, poised, sleeve, trouser, trunk, wrap, type MantleShape } from './npcs_parts';
 
-const FACE: Person = { tone: '#d6a07c', deep: '#8a5641', warm: '#cc6d55', iris: '#5d8a64', rim: '#23372a', brow: '#a47a3e', lips: '#b0665a', lipLow: '#c07a6c', scalp: '#8a6a38', age: 0.3, own: 0.5, throat: 1.1,
-  build: { wide: 0.05, jaw: 0.14, chin: 0.35, nose: [0.95, 1.1, 0.35], ridge: 0.5, cheek: 0.8, open: 0.92, browW: 1.15, browTilt: 0.25, lip: 1.05 } };
+const FACE: Person = { tone: '#d6a07c', deep: '#8a5641', warm: '#cc6d55', iris: '#8aa08a', rim: '#3d5148', brow: '#a47a3e', lips: '#b0665a', lipLow: '#c07a6c', scalp: '#8a6a38', age: 0.3, own: 0.5, throat: 1.1,
+  build: { wide: 0.05, jaw: 0.14, chin: 0.35, nose: [0.95, 1.1, 0.35], ridge: 0.5, cheek: 0.8, open: 0.92, browW: 1.35, browTilt: 0.1, browUp: -0.012, lip: 1.05,
+    /* lacht mit den Augen: schmal, von unten hochgeschoben, helle kurze Wimpern, breiter Mund */ eye: { w: 0.98, up: 0.84, low: 0.7, slant: 0.004, arc: 0.85, fold: 0.7, line: 0.6, lash: 0.5, ink: '#4a2f1c', iris: 0.86, core: '#d0b25c', coreMix: 0.55, ring: 0.78, pupil: 0.95 }, brow: { arch: 0.45, end: 0.6, to: -0.006, blunt: 0.7 }, mouth: { w: 1.2, up: 0.72, low: 0.9, bow: 0.5, smile: 0.008, skew: 0.002 } } };
 
 export const talla: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.226, hipW: 0.12, spine: 0.13, chest: 0.175, neckH: 0.235, neck: 0.05, head: 0.242, armU: 0.29, armL: 0.27, legU: 0.46, legL: 0.45 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');

@@ -9,8 +9,9 @@ import type { Builder } from './index';
 import { PI, book, feather, hoop, lathe, lerp, openBook, poised, scroll, sleeve, trunk, wrap, writ } from './npcs_parts';
 import { robeSkirt } from './npcs_robe';
 
-const FACE: Person = { tone: '#dcb296', deep: '#8f6150', warm: '#cf7f6e', iris: '#5b86ad', rim: '#1f3550', brow: '#d9d4c8', lips: '#ab6f62', lipLow: '#b97f70', age: 1, own: 0.52, throat: 0.86,
-  build: { wide: -0.06, jaw: -0.12, chin: 0.7, nose: [1.35, 0.82, 1.1], cheek: 1.1, gaunt: 0.9, open: 0.9, browW: 0.85, browTilt: -0.35, browUp: 0.014, lip: 0.7 } };
+const FACE: Person = { tone: '#dcb296', deep: '#8f6150', warm: '#cf7f6e', iris: '#8fb2c9', rim: '#3a566e', brow: '#d9d4c8', lips: '#ab6f62', lipLow: '#b97f70', age: 1, own: 0.52, throat: 0.86,
+  build: { wide: -0.06, jaw: -0.12, chin: 0.7, nose: [1.35, 0.82, 1.1], cheek: 1.1, gaunt: 0.9, open: 0.9, browW: 0.8, browTilt: -0.55, browUp: 0.022, lip: 0.7,
+    /* hellwach hinter der Brille: klein, rund und eng, blasse Iris, tiefe Säcke, gespitzter schmaler Mund */ eye: { w: 0.84, gap: -0.004, up: 1.06, low: 1.12, peak: 0.88, arc: 1.15, slant: -0.008, hood: 0.3, fold: 1.25, bag: 1, line: 0.5, lash: 0.35, ink: '#5a4a48', iris: 0.86, pupil: 0.8, core: '#dfe6e2', coreMix: 0.5, ring: 0.76 }, brow: { arch: 2, end: 1.5, from: 0.008 }, mouth: { w: 0.8, up: 0.55, low: 0.8, bow: 0.4, smile: -0.006, skew: 0.003, round: 1.3 } } };
 const page: Paint = dye('#f0e4c4', '#d6c294', { noise: 0.12 }), ink: Paint = { c: '#2f2b48', noise: 0, raw: true, ao: false };
 
 /** Kragen aus beschriebenen Blättern: zwei versetzte Kränze, jedes Blatt leicht gewellt, mit wenigen Schriftzeilen. */

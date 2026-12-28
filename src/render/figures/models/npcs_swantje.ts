@@ -13,7 +13,7 @@ import { gest, stay } from './guests_kit';
 import { PI, add, armBand, box, hoop, lathe, lerp, poised, sleeve, trouser, trunk, wrap } from './npcs_parts';
 import { coil } from './wardens_b_kit';
 
-const FACE: Person = { tone: '#cf9c78', deep: '#8a583f', warm: '#cb7a5c', iris: '#6f7f4e', rim: '#2f3620', brow: '#5a3b26', lips: '#aa6656', lipLow: '#b97868', scalp: '#4a3020', age: 0.18, own: 0.5, throat: 1.1, build: { wide: 0.03, jaw: 0.1, chin: 0.3, nose: [1.05, 1.15, 0.3], ridge: 0.45, cheek: 0.9, open: 0.92, browW: 1.05, browTilt: -0.12, lip: 1.05 } };
+const FACE: Person = { tone: '#cf9c78', deep: '#8a583f', warm: '#cb7a5c', iris: '#93978a', rim: '#3a413c', brow: '#5a3b26', lips: '#aa6656', lipLow: '#b97868', scalp: '#4a3020', age: 0.18, own: 0.5, throat: 1.1, build: { wide: 0.03, jaw: 0.1, chin: 0.3, nose: [1.05, 1.15, 0.3], ridge: 0.45, cheek: 0.9, open: 0.92, browW: 1.2, browTilt: 0.05, browUp: -0.006, lip: 1.05, /* in den Wind gekniffen: weit auseinander, Schlupflid, seegraue Iris; gerader Mund mit einem hohen Winkel */ eye: { w: 1.06, gap: 0.007, up: 0.88, low: 0.85, peak: 1.1, arc: 0.8, hood: 0.6, slant: -0.004, fold: 0.55, line: 0.7, lash: 0.6, iris: 0.92, core: '#c2a878', coreMix: 0.25, ring: 0.74 }, brow: { arch: 0.8, end: 1.2, from: -0.006, to: 0.01, blunt: 0.4 }, mouth: { w: 1.1, up: 0.62, low: 1.2, bow: 1.2, smile: -0.004, skew: 0.005 } } };
 
 export const swantje: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.222, hipW: 0.118, spine: 0.125, chest: 0.17, neckH: 0.225, neck: 0.045, head: 0.24, armU: 0.285, armL: 0.265, legU: 0.43, legL: 0.42 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head;

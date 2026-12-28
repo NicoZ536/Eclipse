@@ -85,11 +85,11 @@ export function plait(s: Sculpt, p: Paint, at: (t: number) => V3, r: number, sk:
   for (const x of [-0.5, 0, 0.5]) lock(s, p, [b, [b[0] + x * r * 0.9, b[1] - (o.tuft ?? 0.06) * 0.5, b[2]], [b[0] + x * r * 0.5, b[1] - (o.tuft ?? 0.06), b[2]]], r * 0.5, { skin: sk, steps: 3 });
 }
 
-export interface Temper { /** Zeitversatz, damit nicht alle zugleich blinzeln */ seed: number; /** Grundlächeln und wie weit es aufhellt */ smile?: number; beam?: number; lids?: number; brows?: number; tilt?: number; /** Lebhaftigkeit des Blicks */ gaze?: number }
+export interface Temper { /** Zeitversatz, damit nicht alle zugleich blinzeln */ seed: number; /** Grundlächeln und wie weit es aufhellt */ smile?: number; beam?: number; lids?: number; brows?: number; tilt?: number; /** Lebhaftigkeit des Blicks */ gaze?: number; /** ein Mundwinkel höher, 0,2 = wie bisher */ smirk?: number }
 const wave = (x: number) => 0.5 + 0.5 * Math.sin(x * PI * 2);
 /** Lebendige Miene ohne eigenen Zustand: Lidschlag, wandernder Blick, Sprechen im Gespräch. In `extra` aufrufen. */
 export function live(c: ExtraCtx, m: Temper) {
-  if (c.mien) { setMien(c, c.mien); return; } const t = c.t + m.seed * 3.7, talk = c.clip === 'interact', dead = c.clip === 'death' || c.clip === 'downed', g = wave(t * 0.27 + m.seed) - 0.5, joy = c.clip === 'victory' ? 1 : wave(t * 0.19 + m.seed * 0.3) ** 4, face = NOW;
+  if (c.mien) { setMien(c, c.mien); return; } const t = c.t + m.seed * 3.7, talk = c.clip === 'interact', dead = c.clip === 'death' || c.clip === 'downed', g = wave(t * 0.27 + m.seed) - 0.5, joy = c.clip === 'victory' ? 1 : wave(t * 0.19 + m.seed * 0.3) ** 4, face = NOW; face.smirk = m.smirk ?? 0.2;
   if (dead) { face.lids = 1; face.smile = face.talk = face.brows = face.tilt = face.look[0] = face.look[1] = 0; setMien(c, face); return; } const strain = c.act ? 0.5 : 0;
   face.lids = Math.max(m.lids ?? 0.07, blinkAt(t, 1.3 + m.seed)); face.smile = clamp(talk ? (m.smile ?? 0.2) + 0.2 : lerp(m.smile ?? 0.2, m.beam ?? 0.6, joy) - strain); face.talk = talk ? Math.max(0, Math.sin(t * 13) * 0.5 + Math.sin(t * 8.3 + 1) * 0.5) * (0.5 + 0.5 * Math.sin(t * 2.1)) : 0;
   face.look[0] = Math.sign(g) * Math.max(0, Math.abs(g) - 0.22) * 1.8 * (m.gaze ?? 1); face.look[1] = 0.15 * Math.sin(t * 0.7); face.brows = (m.brows ?? 0) + (talk ? 0.5 * Math.sin(t * 3.1) : 0.2 * Math.sin(t * 0.6)) - strain; face.tilt = (m.tilt ?? 0) - strain; setMien(c, face);
