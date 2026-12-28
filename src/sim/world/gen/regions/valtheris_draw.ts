@@ -6,7 +6,8 @@ import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { GROUND, ICED, SOLID, THAWED, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
-import { LANDMARKS } from '../room';
+import { propSpot } from '../outline';
+import { LANDMARKS, inWall } from '../room';
 import { RoomCtx, Stage } from '../stage';
 import type { RoomModule } from './types';
 import { built, grown, plaza } from './valtheris_scenes2';
@@ -41,7 +42,7 @@ export class Land {
 // ------------------------------------------------------------ Räume und Wege
 /** Bodenbild: Grund, Rand, Tiefe des Rands; `built` = Belag statt gewachsenem Boden; `plaza` = runder Platz in der Mitte */
 export interface Floor { base: number; rim: number; depth?: number; built?: boolean; plaza?: [radius: number, ground: number] }
-export interface Room { foot: Foot; /** vorhandener Baustein … */ mod?: string; /** … oder hier gezeichnet */ name?: string; floor?: Floor; /** Requisiten in Raumkoordinaten, siehe `draw` */ props?: string; shape?(x: RoomCtx): void; /** Halbmesser eines Wahrzeichens in der Mitte, um das man herumgeht */ core?: number; /** Bodenbild, Innenmauern und Becken, siehe `pave` */ plan?: string; /** fester Platz des Auftragsziels, ab der Raummitte */ mark?: [number, number] }
+export interface Room { foot: Foot; /** vorhandener Baustein … */ mod?: string; /** … oder hier gezeichnet */ name?: string; floor?: Floor; /** schlichter Boden aus einem Stoff statt `floor`; ohne beides Pflaster */ on?: number; /** Requisiten in Raumkoordinaten, siehe `draw` */ props?: string; shape?(x: RoomCtx): void; /** Halbmesser eines Wahrzeichens in der Mitte, um das man herumgeht */ core?: number; /** Bodenbild, Innenmauern und Becken, siehe `pave` */ plan?: string; /** fester Platz des Auftragsziels, ab der Raummitte */ mark?: [number, number] }
 export interface Look {
   land(d: Land): void; rooms: Record<string, Room>;
   /** Verlauf: rechtwinklige Gasse, gerader Weg oder weicher Pfad */ way?: 'gasse' | 'gerade' | 'pfad'; /** halbe Breite des Hauptwegs, Standard 4 */ half?: number; /** Zwischenpunkte je Verbindung, z. B. 'A-B' */ via?: Record<string, [number, number][]>;
@@ -66,7 +67,11 @@ export function draw(x: RoomCtx, text: string) { drawAt(x.c, x.rng, x.room, text
 export function drawAt(c: MapCanvas, rng: RoomCtx['rng'], r: Pt & { id: number }, text: string) {
   const put = (word: string, u: number, v: number, deg: number, scale: number) => {
     const mark = word[0]!, solid = mark === '!' || mark === '*', [name, dye] = ('!*~^'.includes(mark) ? word.slice(1) : word).split(':'), kind = name as PropKind, variant = cityVariant(kind, dye ? Number(dye) * 2 : rng.int(0, 1));
-    const set = (back: number, size: number, turn = 0) => { const k = 1 + back / (exact.hypot(u, v) || 1), cs = exact.cos(turn), sn = exact.sin(turn); return new Stage(c, rng, r.x + (u * cs + v * sn) * k, r.z + (v * cs - u * sn) * k, deg * RAD + turn, r.id).put(kind, 0, 0, 0, { scale: scale * size, ...variant, ...(solid ? { inSolid: true } : {}), ...(mark === '^' ? { onLane: true } : {}), ...(mark === '~' ? { collide: 0 } : BODY[kind] ? { collide: BODY[kind]! * scale * size } : {}) }); };
+    const set = (back: number, size: number, turn = 0) => {
+      const k = 1 + back / (exact.hypot(u, v) || 1), cs = exact.cos(turn), sn = exact.sin(turn), s = new Stage(c, rng, r.x + (u * cs + v * sn) * k, r.z + (v * cs - u * sn) * k, deg * RAD + turn, r.id), o = { scale: scale * size, ...variant };
+      if (mark === '*') { const spot = propSpot({ kind, x: s.x, z: s.z, rot: s.rot, scale: o.scale, variant: variant?.variant ?? 0 }); if (!c.solid[c.idx(s.x, s.z)] && spot && inWall(c, spot)) return null; /* ganz im Raum oder ganz in der Mauer, nie halb */ }
+      return s.put(kind, 0, 0, 0, { ...o, ...(solid ? { inSolid: true } : {}), ...(mark === '^' ? { onLane: true } : {}), ...(mark === '~' ? { collide: 0 } : BODY[kind] ? { collide: BODY[kind]! * o.scale } : {}) });
+    };
     if (mark !== '*') { set(0, 1); return; }
     // Ein Wahrzeichen entfällt nie: Ragt es in die freie Mitte oder den Weg, rückt es nach hinten; führt dort ein Weg hinaus, weicht es zur Seite, notfalls etwas kleiner
     for (const size of [1, 0.8]) for (const turn of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) for (let back = 0; back <= 2.8; back += 0.4) { const p = set(back, size, turn); if (p) { LANDMARKS.add(p); return; } }
@@ -84,9 +89,9 @@ export const drawn = (text: string): string[] => text.split(';').map((p) => p.tr
 
 export function moduleOf(look: Look, key: string, known: (name: string) => RoomModule | undefined): RoomModule {
   const o = look.rooms[key]!; if (o.mod) { const m = known(o.mod); if (!m) throw new Error(`Unbekannter Raumbaustein: ${o.mod}`); return m; }
-  const f = o.floor; return {
+  const f = o.floor ?? { base: o.on ?? GROUND.stone, rim: o.on ?? GROUND.stone }; return {
     name: o.name!, core: o.core, ...(o.mark ? { mark: o.mark } : {}),
-    shape: (x) => { if (look.worldPlan && !x.room.id) pave(look.worldPlan, 0, 0, brush(x.c, 0)); /* einmal je Karte, sobald die Laufwege feststehen */ if (f) (f.built ? built : grown)(f.base, f.rim, f.depth ?? 3)(x); if (f?.plaza) plaza(x, f.plaza[0], f.plaza[1]); if (o.plan) pave(o.plan, x.room.x, x.room.z, brush(x.c, x.room.id + 1)); o.shape?.(x); draw(x, marks(o.props, true)); },
+    shape: (x) => { if (look.worldPlan && !x.room.id) pave(look.worldPlan, 0, 0, brush(x.c, 0)); /* einmal je Karte, sobald die Laufwege feststehen */ (f.built ? built : grown)(f.base, f.rim, f.depth ?? 3)(x); if (f.plaza) plaza(x, f.plaza[0], f.plaza[1]); if (o.plan) pave(o.plan, x.room.x, x.room.z, brush(x.c, x.room.id + 1)); o.shape?.(x); draw(x, marks(o.props, true)); },
     dress: (x) => draw(x, marks(o.props, false)),
   };
 }
