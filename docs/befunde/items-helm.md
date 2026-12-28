@@ -7,7 +7,12 @@ Auftrag: Zierden aller Helme mit eigenem Aussehen sowie Schulter- und Rückentei
 | Satz | Stücke von links nach rechts | Credits | Summe | Stand |
 |---|---|---|---|---|
 | set_he_a_1 (Probesatz) | a_helm_stag, a_helm_rampart, a_helm_drover, a_helm_shell, a_helm_cinder | 40 | 40 | eingebaut, an allen vier Helden geprüft (Stand, Lauf, Spielkamera) |
-| set_he_b_1 | a_helm_bark, a_helm_banner, a_helm_coral, a_helm_rimeguard, a_helm_prism, a_helm_fernwitch | 40 | 80 | in Auftrag |
+| set_he_b_1 | a_helm_bark, a_helm_banner, a_helm_coral, a_helm_rimeguard, a_helm_prism, a_helm_fernwitch | 40 | 80 | erzeugt, wartet auf Ablage |
+| set_he_c_1 | a_helm_kiln, a_helm_goad, a_helm_tyrant, a_helm_crypt, a_helm_raven, a_helm_crescent | 40 | 120 | in Auftrag |
+
+## Ausfuhren, die im Briefkasten 2 fehlen
+
+- `set_he_b_1.glb = 01a2bc7d-d8e1-7689-a98c-cbb77600ca5d`
 
 ## Sitzt ein eingelesenes Teil wie der Bauplan?
 
