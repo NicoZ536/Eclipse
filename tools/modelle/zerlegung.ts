@@ -18,7 +18,9 @@ const HUE = 0.45, GROOVE = 0.25, RIDGE = 1.3;
 /** Grundpreis je Kante (m): Wenige lange Kanten geben einen ruhigen Rand und kleine Kappen */
 const EACH = 0.008;
 /** So viele Dreiecke dürfen die Kappen einer Netzstufe zusammen kosten, als Anteil */
-const BUDGET = 0.095;
+const BUDGET = 0.045;
+/** Farbstreifen am Schnitt, die im Mittel schmaler sind (m) oder kleiner (m²), gehen in der Nachbarfarbe desselben Teils auf: Sonst zerfiele eine Zierkante in Splitter auf beiden Seiten */
+const SLIVER = 0.02, CRUMB = 0.0006;
 /** Geprüfte Drehungen je Gelenk */
 const TURNS = 22;
 /** So tief (m) liegt jede Kappe in der Ruhehaltung mindestens unter der Haut */
@@ -115,7 +117,7 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
   /** Ort der Vorlage je neuem Ort */ const source = new Map<number, number>();
   const spot = (key: string) => { let i = spots.get(key); if (i === undefined) spots.set(key, (i = spots.size)); return i; };
   const put = (pl: number, p: Vector3 | null, l: number, sh: number, th: number, skin: readonly [number, number][], from?: number) => { const i = place.length; place.push(pl); if (p) position.push(p.x, p.y, p.z); else position.push(d.position[from! * 3]!, d.position[from! * 3 + 1]!, d.position[from! * 3 + 2]!); look.push(l); shade.push(sh); thick.push(th); for (let k = 0; k < 4; k++) { skinIndex.push(skin[k]?.[0] ?? 0); skinWeight.push(skin[k]?.[1] ?? 0); } return i; };
-  const copy = (v: number, part: number) => { const key = `${v},${part}`; let i = points.get(key); if (i === undefined) points.set(key, (i = put(spot(`${d.place[v]},${part}`), null, d.look[v]!, d.shade[v]!, d.thick[v]!, skinOf(d.place[v]!, part), v))); source.set(place[i]!, home[d.place[v]!]!); return i; };
+  const copy = (v: number, part: number, l = d.look[v]!) => { const key = `${v},${part},${l}`; let i = points.get(key); if (i === undefined) points.set(key, (i = put(spot(`${d.place[v]},${part}`), null, l, d.shade[v]!, d.thick[v]!, skinOf(d.place[v]!, part), v))); source.set(place[i]!, home[d.place[v]!]!); return i; };
   /** Farbfläche einer Kappe: Kopie der Nachbarfarbe mit Vermerk, denn sie zählt nicht für die Richtungen am Rand */
   const capLooks = new Map<number, number>(), capLook = (l: number) => { let i = capLooks.get(l); if (i === undefined) { capLooks.set(l, (i = looks.length)); looks.push({ ...d.looks[l]!, cap: true }); } return i; };
 
@@ -141,10 +143,11 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
       report[i]!.astray.push(mine.reduce((sum, f) => { const x = like ? 0.5 : share(f); return sum + ((inside.has(f) ? x < 0.2 : x > 0.8) ? net.area[f]! : 0); }, 0));
     });
     finest ??= { net, part };
-    for (let f = 0; f < count; f++) for (let k = 0; k < 3; k++) out.push(copy(list[f * 3 + k]!, part[f]!));
+    const dye = tidy(d, net, part);
+    for (let f = 0; f < count; f++) for (let k = 0; k < 3; k++) out.push(copy(list[f * 3 + k]!, part[f]!, dye[f]));
     const rims = known.map((_, i) => rimsOf(d, net, part, i, up[i]!)), edges = rims.reduce((s, r) => s + r.loops.reduce((q, l) => q + l.length, 0), 0) || 1;
     /** Punkte des Zwischenrings je Randpunkt: so viele, wie der Rest des Kontingents hergibt, höchstens aber, was die Rundung braucht */
-    const dense = Math.min(0.6, Math.max(0, (count * BUDGET - edges * 2) / 2 / edges));
+    const dense = Math.min(0.6, Math.max(0, (count * BUDGET - edges * 2) / 4 / edges));
     known.forEach((j, i) => {
       const { loops, length } = rims[i]!; let made = 0;
       for (const loop of loops) for (const outer of [true, false]) made += close(loop, j, i, outer);
@@ -171,9 +174,11 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
     function close(ring: readonly Rim[], j: Joint, i: number, outer: boolean): number {
       const loop = outer ? ring : [...ring].reverse(), own = outer ? i : up[i]!, other = outer ? up[i]! : i, n = loop.length, J = pivots[i]!, pts = loop.map((r) => V(d.position, r.v)), first = out.length;
       const mid = pts.reduce((s, p) => s.add(p), new Vector3()).divideScalar(n), axis = new Vector3(); pts.forEach((p, k) => axis.add(p.clone().sub(mid).cross(pts[(k + 1) % n]!.clone().sub(mid)))); if (axis.length() < 1e-9) axis.copy(along[i]!).multiplyScalar(outer ? -1 : 1); axis.normalize();
-      // Farbe: die häufigste am eigenen Rand
-      const votes = new Map<number, number>(); loop.forEach((r, k) => { const l = outer ? r.out : r.in; votes.set(l, (votes.get(l) ?? 0) + pts[k]!.distanceTo(pts[(k + 1) % n]!)); });
-      const wide = [...votes].sort((a, b) => b[1] - a[1])[0]![0], tone = capLook(j.cut.paint ? nearestLook(d, j.cut.paint, wide) : wide), dim = Math.max((loop.reduce((s, r) => s + d.shade[r.v]!, 0) / n) * 0.86, bright(own) * 0.74), th = Math.round(loop.reduce((s, r) => s + d.thick[r.v]!, 0) / n);
+      // Farbe und Helligkeit: die der Haut ringsum. Am Rand selbst liegt der dunkle Ton der Kehle, eine Kappe darin sähe aus wie ein Loch
+      const size = Math.max(...pts.map((p) => p.distanceTo(mid))), votes = new Map<number, number>(); let light = 0, all = 0;
+      for (let f = 0; f < count; f++) { if (part[f] !== own || V(net.middle, f).distanceTo(mid) > size * 1.5) continue; votes.set(dye[f]!, (votes.get(dye[f]!) ?? 0) + net.area[f]!); light += d.shade[list[f * 3]!]! * net.area[f]!; all += net.area[f]!; }
+      const hues = new Map<string, number>(); for (const [l, x] of votes) { const c = d.looks[l]!.c.join(); hues.set(c, (hues.get(c) ?? 0) + x); }
+      const hue = [...hues].sort((a, b) => b[1] - a[1])[0]?.[0], wide = [...votes].filter(([l]) => d.looks[l]!.c.join() === hue).sort((a, b) => b[1] - a[1])[0]?.[0] ?? (outer ? ring[0]!.out : ring[0]!.in), tone = capLook(j.cut.paint ? nearestLook(d, j.cut.paint, wide) : wide), dim = Math.max(all ? light / all : 0, bright(own) * 0.92), stone = !!d.looks[wide]!.stipple, th = Math.round(loop.reduce((s, r) => s + d.thick[r.v]!, 0) / n);
       // Kappe eines Rands, der den Drehpunkt umschließt, ist ein Stück Kugel um ihn; andere Ränder schließt eine flache Kuppe
       const radius = pts.reduce((s, p) => s + p.distanceTo(mid), 0) / n, aside = mid.clone().sub(J), off = aside.clone().addScaledVector(axis, -aside.dot(axis)).length(), ball = off < radius * 0.75, center = ball ? J : mid.clone().addScaledVector(axis, -radius * 0.9);
       const fill = j.cut.fill ?? 0.92, reach = (dir: Vector3) => { let low = Infinity; for (const q of ball ? turns[i]! : [turns[i]![0]!]) low = Math.min(low, hit(d.position, net, near(other, i, ball), center, dir.clone().applyQuaternion(outer ? q : q.clone().invert()))); return low; }, flat = pts.map((p) => p.distanceTo(center)).sort((a, b) => a - b), small = flat[Math.floor(n * 0.25)]!;
@@ -181,10 +186,10 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
       const capPoint = (key: string, p: Vector3) => put(spot(`cap,${level},${i},${outer},${ring[0]!.v},${key}`), p, tone, dim, th, skin);
       const rim = loop.map((r) => rimPoint(r.v, own, tone));
       let last = rim, lastAt = loop.map((_, k) => k / n);
-      const c = Math.floor(n * dense);
-      if (outer && n > 4 && c >= 3) {
+      const c = Math.max(stone && level < 2 ? 4 : 0, Math.floor(n * dense));
+      if (n >= 4 && c >= 3) {
         const next: number[] = [], nextAt: number[] = [];
-        for (let k = 0; k < c; k++) { const x = (k / c) * n, a = pts[Math.floor(x) % n]!, b = pts[(Math.floor(x) + 1) % n]!, p = a.clone().lerp(b, x % 1).sub(center), r = p.length(), dir = p.divideScalar(r || 1).lerp(axis, 0.4); if (dir.length() < 1e-3) dir.copy(axis); dir.normalize(); next.push(capPoint(`${k}`, bow(dir, r + (small * 0.98 - r) * 0.6))); nextAt.push(k / c); }
+        for (let k = 0; k < c; k++) { const x = (k / c) * n, a = pts[Math.floor(x) % n]!, b = pts[(Math.floor(x) + 1) % n]!, p = a.clone().lerp(b, x % 1).sub(center), r = p.length(), dir = p.divideScalar(r || 1).lerp(axis, 0.4); if (dir.length() < 1e-3) dir.copy(axis); dir.normalize(); const rough = stone ? 0.84 + 0.16 * (((k * 7 + ring[0]!.v) % 5) / 4) : 1; /* Stein bricht in Flächen */ next.push(capPoint(`${k}`, bow(dir, (r + (small * 0.98 - r) * 0.6) * (outer ? 1 : 0.8) * rough))); nextAt.push(k / c); }
         band(last, lastAt, next, nextAt); last = next; lastAt = nextAt;
       }
       if (!outer && edges * 2 > count * BUDGET) { for (let k = 1; k + 1 < n; k++) out.push(rim[0]!, rim[k]!, rim[k + 1]!); return n - 2; } // verdeckte Seite, wo jedes Dreieck zählt
@@ -227,6 +232,22 @@ export async function slimmed(d: MeshData, target: number): Promise<MeshData> {
   const width = 6, extra = new Float32Array(d.n * width); for (let v = 0; v < d.n; v++) { extra.set(d.normal.subarray(v * 3, v * 3 + 3), v * width); extra.set(d.looks[d.look[v]!]!.c, v * width + 3); }
   const [out] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(list), d.position, 3, extra, width, [0.3, 0.3, 0.3, 0.4, 0.4, 0.4], null, target * 3, 10, ['ErrorAbsolute']);
   return { ...d, lists: [Uint32Array.from(out), d.lists[1], d.lists[2]] };
+}
+/** Farbfläche je Dreieck, nachdem schmale Streifen und Krümel am Schnitt in ihrem größten Nachbarn auf derselben Seite aufgegangen sind */
+function tidy(d: MeshData, net: Net, part: Int32Array): Uint16Array {
+  const { faces } = net, out = Uint16Array.from({ length: part.length }, (_, f) => d.look[faces[f * 3]!]!), hue = (f: number) => d.looks[out[f]!]!.c.join(), glows = (f: number) => (d.looks[out[f]!]!.glow ?? 0) > 0;
+  for (let round = 0; round < 3; round++) {
+    const seen = new Uint8Array(part.length); let changed = false;
+    for (let start = 0; start < part.length; start++) {
+      if (seen[start] || !net.next[start]!.some(({ to }) => part[to] !== part[start])) continue;
+      const own = hue(start), patch = [start], beside = new Map<number, number>(); let area = 0, rim = 0; seen[start] = 1;
+      for (let i = 0; i < patch.length; i++) { const f = patch[i]!; area += net.area[f]!; for (const { to, length } of net.next[f]!) { if (part[to] !== part[f]) rim += length; else if (hue(to) !== own) beside.set(out[to]!, (beside.get(out[to]!) ?? 0) + length); else if (!seen[to]) { seen[to] = 1; patch.push(to); } } }
+      if (!beside.size || glows(start) || (area >= CRUMB && area / (rim || 1e-6) >= SLIVER / 2)) continue;
+      const to = [...beside].sort((a, b) => b[1] - a[1])[0]![0]; for (const f of patch) out[f] = to; changed = true;
+    }
+    if (!changed) break;
+  }
+  return out;
 }
 interface Rim { /** Punkt am Rand */ v: number; /** Farbfläche der Kante zum nächsten Randpunkt: hinter und vor dem Gelenk */ out: number; in: number }
 /** Ränder zwischen Teil `own` und dem davor, gegen den Umlauf der eigenen Dreiecke: So herum zeigt die Kappe des Teils nach außen */

@@ -28,11 +28,11 @@ function islands(d) {
 }
 const inBox = (p, b) => !b || b.every(([lo, hi], k) => p[k] >= lo && p[k] <= hi);
 
-/** Farbflecken: Dreiecke der Farbe `from` im Kasten `box` nehmen die Farbe `to` an (höchstens Inseln von `most` m²) */
-function recolour(d, { from, to, box, most = Infinity, near = 14 }) {
+/** Farbflecken: Dreiecke der Farbe `from` im Kasten `box` nehmen die Farbe `to` an (höchstens Inseln von `most` m²), mit `dots` auch deren Punktierung oder Schraffur */
+function recolour(d, { from, to, box, most = Infinity, near = 14, dots = false }) {
   let done = 0; const place = Array.from(d.place), position = Array.from(d.position), look = Array.from(d.look), looks = d.looks.map((l) => ({ ...l })), T = d.lists.map((l) => Uint32Array.from(l)), tone = looks.map((l) => hex(l.c)), copy = new Map(), P = d.position, froms = [from].flat();
   const hit = (c) => froms.some((f) => far(c, f) <= near), target = looks[tone.map((c, i) => [far(c, to), i]).sort((a, b) => a[0] - b[0])[0][1]], own = new Map();
-  const twin = (l) => { let i = own.get(l); if (i === undefined) { own.set(l, (i = looks.length)); looks.push({ ...looks[l], c: target.c, metal: target.metal, glow: target.glow, noise: target.noise }); for (const k of ['metal', 'glow', 'noise']) if (looks[i][k] === undefined) delete looks[i][k]; } return i; };
+  const twin = (l) => { let i = own.get(l); if (i === undefined) { own.set(l, (i = looks.length)); looks.push({ ...looks[l], c: target.c, metal: target.metal, glow: target.glow, noise: target.noise }); for (const k of ['metal', 'glow', 'noise']) if (looks[i][k] === undefined) delete looks[i][k]; if (dots) { if (target.stipple) looks[i].stipple = true; else delete looks[i].stipple; } } return i; };
   const small = new Set(); if (most < Infinity) for (const g of islands(d)) if (g.area <= most) for (const t of g.tris) small.add([0, 1, 2].map((k) => d.lists[0][t * 3 + k]).join());
   const spots = small.size ? new Set([...small].flatMap((k) => k.split(',').map((v) => d.place[+v]))) : null;
   for (const l of T) for (let t = 0; t < l.length; t += 3) {
