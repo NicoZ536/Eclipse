@@ -5,13 +5,14 @@ Zweig `claude/objekte-gebiete`, Obergrenze 1200 Credits. Auftrag: `objekte-auftr
 ## Bestellungen
 
 - set_ge_a_1.glb = 01a2bcb7-6719-7481-9f51-838220b04565
+- set_ge_b_1.glb = 01a2bcb9-424c-706b-bf0a-3e253ef182a8
 
 ## Kassenbuch
 
 | Satz | Inhalt | Credits | Stand |
 |---|---|---|---|
 | set_ge_a_1 | lantern/0, lantern/2, lantern/1, torch/1, torch/2 | 40 | erzeugt, bestellt |
-| set_ge_b_1 | rune_stone/0–2, monolith/0, monolith/1 | 40 | in Arbeit |
+| set_ge_b_1 | rune_stone/0–2, monolith/0, monolith/1 | 40 | erzeugt, bestellt |
 
 Summe: 80 von 1200.
 
