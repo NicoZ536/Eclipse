@@ -10,9 +10,17 @@ Stand: Erster Probesatz an allen vier Helden geprüft. Der Sitz taugt, die Forme
 |---|---|---|---|---|
 | `set_br_a_1` | a_chest_bark, a_chest_rampart, a_chest_crypt, a_chest_stag, a_chest_kiln | 40 | `01a2bc5f-e6e0-7486-9e17-3edd5eaf3253` | geprüft, verworfen: zu schmal |
 | `set_hs_a_1` | a_gloves_bark, a_gloves_court, a_gloves_goad, a_gloves_courier, a_gloves_prism | 40 | `01a2bc61-3a3f-7921-bdcb-691ca66b58f3` | geprüft, verworfen: zu schmal |
-| `set_br_a_2` | oben: a_chest_bark, a_chest_rampart, a_chest_crypt · unten: a_chest_stag, a_chest_kiln, a_chest_banner | 40 | `01a2bc7a-0242-7c8f-b1bc-c115cc3534c1` | ausgegeben, Datei fehlt |
-| `set_hs_a_2` | oben: a_gloves_bark, a_gloves_court, a_gloves_goad · unten: a_gloves_courier, a_gloves_prism, a_gloves_rampart | 40 | `01a2bc7b-b5f4-7eb5-b2c4-c50263a5b758` | ausgegeben, Datei fehlt |
-| **Summe** | | **160 von 1100** (nach dem Richtwert 40 je Satz, nicht am Konto abgelesen) | | |
+| `set_br_a_2` | oben: a_chest_bark, a_chest_rampart, a_chest_crypt · unten: a_chest_stag, a_chest_kiln, a_chest_banner | 40 | `01a2bc7a-0242-7c8f-b1bc-c115cc3534c1` | **eingebaut** |
+| `set_hs_a_2` | oben: a_gloves_bark, a_gloves_court, a_gloves_goad · unten: a_gloves_courier, a_gloves_prism, a_gloves_rampart | 40 | `01a2bc7b-b5f4-7eb5-b2c4-c50263a5b758` | **eingebaut** |
+| `set_br_b_1` | oben: a_chest_shell, a_chest_tyrant, a_chest_mercenary · unten: a_chest_hull, a_chest_noon, a_chest_smith | 40 | `01a2bc9e-7e24-76f9-9dd4-88d272b514b0` | ausgegeben, Datei fehlt |
+| `set_br_c_1` | oben: a_chest_rimeguard, a_chest_shutter, a_chest_delver · unten: u_bramble_mail, u_oven_heart, u_smoke_kettle | 40 | `01a2bc9f-ea57-7b52-8d68-88fdd40f760f` | ausgegeben, Datei fehlt |
+| `set_br_d_1` | oben: s_kings_gate_chest, s_gravediggers_chest, a_chest_courier · unten: a_chest_eel, a_chest_goad, a_chest_crescent | 40 | `01a2bca1-3ad8-7b05-8a96-adac25a578a3` | ausgegeben, Datei fehlt |
+| `set_br_e_1` | oben: a_chest_drover, a_chest_apprentice, a_chest_raven · unten: a_chest_dunes, a_chest_livery, u_mended_sky | 40 | `01a2bca2-8033-79f8-a055-f0d382095fd1` | ausgegeben, Datei fehlt |
+| `set_br_f_1` | oben: u_white_heart, u_captains_coat, s_white_trail_chest · unten: s_sledge_ride_chest, a_chest_fernwitch, a_chest_leaf | 40 | `01a2bca3-c40e-7d94-ad76-1ea6012f05fa` | ausgegeben, Datei fehlt |
+| `set_br_g_1` | oben: a_chest_court, a_chest_mourner, a_chest_coral · unten: a_chest_kelp, a_chest_tinder, a_chest_cinder | 40 | `01a2bca5-060f-718a-955c-b5e8530139da` | ausgegeben, Datei fehlt |
+| `set_br_h_1` | oben: a_chest_prism, a_chest_vigil, a_chest_merchant · unten: a_chest_patchwork, a_chest_iceweave, a_chest_sailcloth | 40 | `01a2bca6-489f-76b6-969b-44c1dcd93f2a` | ausgegeben, Datei fehlt |
+| `set_br_i_1` | oben: u_quiet_robe, u_pearl_coat, s_drowned_prayers_chest · unten: s_back_to_back_chest, s_lampwrights_chest, s_summer_garden_chest | 40 | `01a2bca7-8e30-7a80-9af1-e491ae673b95` | ausgegeben, Datei fehlt |
+| **Summe** | | **480 von 1100** (nach dem Richtwert 40 je Satz, nicht am Konto abgelesen) | | |
 
 ## Was der Code vorgibt
 
