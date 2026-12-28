@@ -15,8 +15,9 @@ const arenaOf = (w: World) => w.map.rooms.filter((r) => r.type !== 'start' && r.
 /** Stellt die Helden in den Raum und den Gegner dazu. Was dort sonst wartet, verschwindet. */
 export function stageMidboss(w: World, id: MidbossId, turn = false, onDone?: () => void) {
   const r = arenaOf(w), heroes = w.state.actors.filter((a) => a.team === 'heroes'); for (const a of [...w.state.actors]) if (a.team === 'foes') w.removeActor(a.id);
-  heroes.forEach((a, i) => { const at = w.freeSpot(r.x + i * 1.4, r.z + Math.min(r.r - 2, 8), a.radius); a.x = a.px = at.x; a.z = a.pz = at.z; });
-  startMidboss(w, r.id, id, { onSpawn: (_w, a) => { if (turn) a.hp = a.stats.maxHp * 0.55; }, onDone });
+  // Acht Meter vor ihm: Steht etwas in der Raummitte, erscheint er daneben.
+  const face = (b: { x: number; z: number }) => heroes.forEach((a, i) => { const at = w.freeSpot(b.x + i * 1.4, Math.min(b.z + 8, r.z + r.r - 2), a.radius); a.x = a.px = at.x; a.z = a.pz = at.z; });
+  face(r); startMidboss(w, r.id, id, { onSpawn: (_w, a) => { face(a); if (turn) a.hp = a.stats.maxHp * 0.55; }, onDone });
 }
 export function previewMidboss(app: App, search = location.search) {
   const q = new URLSearchParams(search), id = q.get('midboss') as MidbossId; if (!q.has('debug') || !MIDBOSS_IDS.includes(id)) return;
