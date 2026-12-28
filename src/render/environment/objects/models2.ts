@@ -2,7 +2,7 @@ import { rise, spread, type Move } from '../../core/move';
 import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Part';
 import { noise3 } from '../../core/noise';
-import { ExtraDefs } from '../../props';
+import { blends, ExtraDefs } from '../../props';
 import { heap } from '../../props/desertKit';
 import { frostFern, ICE, mound, snow, snowy } from '../../props/frost';
 import { relight } from '../../props/stonework';
@@ -175,3 +175,10 @@ add('i_cage', 2, (k, v) => {
   else { for (let i = 0; i < 3; i++) k.add(tube([[-0.3 + i * 0.28, 0.05, r + 0.25], [-0.42 + i * 0.3, 0.05, r + 1.05]], [0.024], 4), M); for (const z of [0.4, 0.85]) k.add(box(0.8, 0.05, 0.05, 0.01).move(-0.06, 0.06, r + z), M); k.chain([0.6, 0.7, 0.5], [1, 0.05, 0.95], 0.05, M); }
   relight(k, 2.2);
 });
+
+// ---- Was der Bauplan zu den Modellen aus dem Generator beisteuert
+blends.r_emberglass = { extra(k) { k.sparks(5, 0, 0.35, 0, { r: 0.4, h: 1.2, c: '#ffb548' }); } };
+blends.r_wintersilver = { extra(k) {
+  for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.5; shard(k, k.rnd(0.3, 0.52), 0.12, ICE, { x: Math.sin(a) * 0.46, y: 0.1, z: Math.cos(a) * 0.46, tilt: 0.42, dir: a, sides: 5, sh: 0.5 }); }
+  k.add(mound(0.46, 0.14, 0.42, 6).move(0, 0.34, 0), snow());
+} };

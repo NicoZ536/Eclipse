@@ -2,7 +2,6 @@ import { rise, spread } from '../../core/move';
 import { RARITIES, RARITY_COLOR } from '../../../contracts/ids';
 import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Part';
-import type { Theme } from '../theme';
 import { blends, ExtraDefs } from '../../props';
 import { frostRim, icicles, mound, snow, snowy } from '../../props/frost';
 import type { Kit, PropDef } from '../../props/kit';
@@ -22,19 +21,14 @@ function barrel(w: number, d: number, h: number, seg = 6, grow = 0): Part {
   const n = seg + 2; for (let i = 0; i < seg; i++) { p.quad(i, i + 1, n + i + 1, n + i); p.tri(i + 1, i, n - 1); p.tri(n + i, n + i + 1, 2 * n - 1); } return p.autoUV();
 }
 const CW = 1.24, CD = 0.8, CH = 0.52;
-/** Schatz: Münzhügel mit leuchtendem Grund in der Farbe der Seltenheit */
-const treasure = (k: Kit, v: number) => {
-  const glow = RARITY_COLOR[RARITIES[v]!];
-  k.add(lathe([[0.62, 0], [0.4, 0.07], [0, 0.11]], 10).scale(0.82, 1, 0.5).move(0, CH + 0.02, 0), k.glow(glow, 0.72)); for (let i = 0; i < 10; i++) { const a = i * 2.4, d = 0.1 + (i % 4) * 0.1; k.add(lathe([[0.075, 0], [0.075, 0.03]], 6).rotX(k.rnd(-0.7, 0.7)).rotZ(k.rnd(-0.7, 0.7)).move(Math.sin(a) * d * 1.2, CH + 0.08, Math.cos(a) * d * 0.7), gold(k)); } if (v >= 2) shard(k, 0.26, 0.07, gem('#ffffff', glow, glow), { y: CH + 0.05, tilt: 0.5, dir: 1 });
-};
-const PANELS = ['', '', '#4d5f86', '#5b4080', '#7a4a2a', '#b0a48c'];
 add('i_chest', 6, (k, v) => {
   const rich = v >= 2, wood = k.wood(rich ? { c: ['', '', '#4d5f86', '#5b4080', '#7a4a2a', '#b0a48c'][v]!, vivid: true } : {}), trim = v >= 3 ? gold(k) : iron(k), glow = RARITY_COLOR[RARITIES[v]!];
   k.add(box(CW - 0.06, CH, CD - 0.06, 0.03).taper(0, CH, 0.93, 1).move(0, 0.06, 0), wood); for (let i = 0; i < 5; i++) k.block(CW / 5 - 0.03, CH - 0.02, CD, (i - 2) * (CW / 5 - 0.012), 0.07, 0, wood, { bevel: 0.025 });
   for (const s of [-1, 1]) { k.add(box(0.13, CH + 0.05, CD + 0.08, 0.03).move(s * (CW / 2 - 0.05), 0.05, 0), trim); k.block(0.2, 0.12, 0.2, s * (CW / 2 - 0.06), 0, CD / 2 - 0.06, trim).block(0.2, 0.12, 0.2, s * (CW / 2 - 0.06), 0, -CD / 2 + 0.06, trim); k.add(box(0.09, CH + 0.03, CD + 0.05, 0.02).move(s * 0.27, 0.06, 0), trim); }
   for (const [w, d, x, z] of [[CW, 0.07, 0, CD / 2 - 0.03], [CW, 0.07, 0, -CD / 2 + 0.03], [0.07, CD, CW / 2 - 0.03, 0], [0.07, CD, -CW / 2 + 0.03, 0]] as const) k.block(w, 0.09, d, x, CH + 0.03, z, trim, { bevel: 0.02 });
   k.add(plate([[-0.13, 0], [0.13, 0], [0.16, 0.15], [0, 0.26], [-0.16, 0.15]], 0.06, 0.02).move(0, 0.28, CD / 2 + 0.05), trim); k.add(ico(0.05, 0).move(0, 0.42, CD / 2 + 0.09), k.glow(glow, 0.9, { move: { kind: 'shine', a: 0.7, d: 0.55 } }));
-  treasure(k, v);
+  // Schatz: Münzhügel mit leuchtendem Grund
+  k.add(lathe([[0.62, 0], [0.4, 0.07], [0, 0.11]], 10).scale(0.82, 1, 0.5).move(0, CH + 0.02, 0), k.glow(glow, 0.72)); for (let i = 0; i < 10; i++) { const a = i * 2.4, d = 0.1 + (i % 4) * 0.1; k.add(lathe([[0.075, 0], [0.075, 0.03]], 6).rotX(k.rnd(-0.7, 0.7)).rotZ(k.rnd(-0.7, 0.7)).move(Math.sin(a) * d * 1.2, CH + 0.08, Math.cos(a) * d * 0.7), gold(k)); } if (v >= 2) shard(k, 0.26, 0.07, gem('#ffffff', glow, glow), { y: CH + 0.05, tilt: 0.5, dir: 1 });
 });
 add('i_chest_lid', 6, (k, v) => {
   const wood = k.wood(v >= 2 ? { c: ['', '', '#4d5f86', '#5b4080', '#7a4a2a', '#b0a48c'][v]!, vivid: true } : {}), trim = v >= 3 ? gold(k) : iron(k), glow = RARITY_COLOR[RARITIES[v]!], H = 0.34;
@@ -43,24 +37,16 @@ add('i_chest_lid', 6, (k, v) => {
   if (v >= 2) for (const s of [-1, 1]) k.add(horn([s * 0.5, H * 0.7, CD * 0.3], [s * 0.78, H + 0.06, CD * 0.3], [s * 0.72, H + 0.36, CD * 0.42], 0.055), trim); if (v >= 1) { k.add(lathe([[0.15, 0], [0.12, 0.05], [0.07, 0.06]], 8).move(0, H + 0.005, CD / 2), trim); shard(k, 0.12, 0.075, gem('#ffffff', glow, glow, 1.2), { y: H + 0.05, z: CD / 2, sides: 6, sh: 0.35 }); }
 });
 
-/** Zwei Formen aus dem Generator: schlicht (Datei 0) und edel (Datei 3). Täfelung, Beschlag, Schatz und Edelsteine richten sich nach der Seltenheit */
-const chestForm = (v: number) => (v < 2 ? 0 : 3), chestDye = (t: Theme, v: number): Partial<Theme> => (v < 2 ? { metal: '#6d7382' } : { cloth: PANELS[v]!, metal: v === 2 ? '#6d7382' : '#d8a648' });
-blends.i_chest = { as: chestForm, dye: chestDye, extra(k, v) {
-  const rim = v >= 3 ? gold(k) : iron(k); k.add(box(CW - 0.12, 0.05, CD - 0.1, 0).move(0, CH - 0.03, 0), k.wood({ c: '#4e3a2a' }));
-  for (const [w, d, x, z] of [[CW, 0.08, 0, CD / 2 - 0.02], [CW, 0.08, 0, -CD / 2 + 0.02], [0.08, CD, CW / 2 - 0.03, 0], [0.08, CD, -CW / 2 + 0.03, 0]] as const) k.block(w, 0.09, d, x, CH + 0.02, z, rim, { bevel: 0.02 });
-  treasure(k, v); k.add(ico(0.05, 0).move(0, 0.4, CD / 2 + 0.09), k.glow(RARITY_COLOR[RARITIES[v]!], 0.9, { move: { kind: 'shine', a: 0.7, d: 0.55 } }));
-} };
-blends.i_chest_lid = { as: chestForm, dye: chestDye, extra(k, v) {
-  if (v < 1) return; const glow = RARITY_COLOR[RARITIES[v]!], y = 0.36;
-  k.add(lathe([[0.15, 0], [0.12, 0.05], [0.07, 0.06]], 8).move(0, y, CD / 2), v >= 3 ? gold(k) : iron(k)); shard(k, 0.12, 0.075, gem('#ffffff', glow, glow, 1.2), { y: y + 0.045, z: CD / 2, sides: 6, sh: 0.35 });
-} };
-
 // ---- Schreine
 const dais = (k: Kit, r: number, st: Paint, n = 8) => { k.add(lathe([[r, -0.05], [r, 0.14], [r * 0.94, 0.18]], n).rough(0.02, 3, 2), st); k.add(lathe([[r * 0.76, 0.16], [r * 0.76, 0.3], [r * 0.7, 0.34]], n).rotY(0.2).rough(0.015, 3, 5), st); };
+/** leuchtende Runen im Kreis auf einer Stufe, ohne Angabe acht ringsum */
+const moonRunes = (k: Kit, y: number, r: number, size: number, glow = MOON, at = Array.from({ length: 8 }, (_, i) => (i / 8) * 6.283 + 0.39)) => {
+  for (const [i, a] of at.entries()) { const q = carving(); rune(q, i, 0, 0, size, 0, size * 0.225); for (const [p, m] of [[q.cut, { c: '#2a2636', lo: '#0c0a14', vivid: true, vary: 0, edge: 0, noAo: true } as Paint], [q.lit, k.glow(glow, 0.9, { move: { kind: 'shine', a: 0.6, d: 0.6, ph: i / at.length } })]] as const) k.add(p.rotX(-1.571).rotY(a).move(Math.sin(a) * r, y + (p === q.cut ? 0 : 0.012), Math.cos(a) * r), m); }
+};
 add('i_shrine', 1, (k) => {
   const st = k.stone({ topAmt: k.t.mossAmt * 0.35 }), c = carving(); dais(k, 1.12, st); k.add(lathe([[0.46, 0.32], [0.34, 0.42], [0.27, 0.72], [0.3, 0.96], [0.46, 1.08], [0.52, 1.18], [0.42, 1.2], [0.36, 1.12], [0, 1.1]], 8), st);
   for (const s of [-1, 1]) { k.add(tube([[s * 0.72, 0.28, 0], [s * 0.94, 0.85, 0], [s * 1.0, 1.45, 0], [s * 0.86, 2.05, 0], [s * 0.52, 2.46, 0], [s * 0.2, 2.56, 0]], [0.2, 0.17, 0.15, 0.13, 0.09, 0.02], 6, 0.06, 2), st); k.block(0.4, 0.3, 0.44, s * 0.74, 0.2, 0, st, { rough: 0.02 }); k.add(lathe([[0.17, 0], [0.21, 0.02], [0.21, 0.1], [0.17, 0.12]], 7).move(s * 0.98, 1.3, 0), gold(k)); }
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283 + 0.39; const q = carving(); rune(q, i, 0, 0, 0.2, 0, 0.045); for (const [p, m] of [[q.cut, { c: '#2a2636', lo: '#0c0a14', vivid: true, vary: 0, edge: 0, noAo: true } as Paint], [q.lit, k.glow(MOON, 0.9, { move: { kind: 'shine', a: 0.6, d: 0.6, ph: i / 8 } })]] as const) k.add(p.rotX(-1.571).rotY(a).move(Math.sin(a) * 1.02, p === q.cut ? 0.2 : 0.212, Math.cos(a) * 1.02), m); }
+  moonRunes(k, 0.2, 1.02, 0.2);
   k.add(lathe([[0.36, 1.13], [0, 1.15]], 8), k.glow('#4fa4f0', 0.56, { move: spread(0.4, 0.7, 0, 0, 1.6) })); arc(c, 0, 0.62, 0.12, 0, 6.283, 0.3, 0.05, 8); applyCarving(k, c, MOON, (p) => p);
 });
 /** Mondscheibe mit Sichel: schwebt im Bogen des Schreins */
@@ -115,7 +101,8 @@ add('i_lore', 3, (k, v) => {
   else if (v === 1) { k.add(plate([[-0.34, 0.32], [-0.3, -0.36], [0.02, -0.46], [0.33, -0.3], [0.36, 0.24], [0.16, 0.42], [-0.12, 0.36]], 0.14, 0.035), k.stone({ topAmt: 0 })); const c = carving(); for (let i = 0; i < 2; i++) { rune(c, i * 3 + 1, -0.15, 0.02 - i * 0.33, 0.25, 0.08, 0.045); rune(c, i * 2 + 4, 0.14, 0.02 - i * 0.33, 0.25, 0.08, 0.045); } applyCarving(k, c, '#ffb648', (p) => p); }
   else { for (const s of [-1, 1]) { k.add(box(0.44, 0.05, 0.62, 0.015).move(s * 0.225, 0, 0).rotZ(s * 0.22), { ...k.cloth({ c: '#3c4668' }) }); k.add(box(0.39, 0.09, 0.55, 0.02).move(s * 0.205, 0.04, 0).rotZ(s * 0.22), { c: '#f0dfb4', lo: '#a98a55' }); const l = new Part(); for (let i = 0; i < 4; i++) stroke(l, s * 0.2 - 0.12, i * 0.11 - 0.17, s * 0.2 + 0.12, i * 0.11 - 0.17, 0.035, 0); k.add(l.rotX(-1.571).move(0, 0.14, 0).rotZ(s * 0.22), k.glow('#ffb648', 0.6)); } }
 });
-add('i_lore_base', 1, (k) => { const st = k.stone(); k.add(lathe([[0.42, -0.05], [0.42, 0.1], [0.3, 0.16], [0.2, 0.24], [0.17, 0.5], [0.24, 0.6], [0.3, 0.66], [0.24, 0.7]], 7).rough(0.012, 4, 3), st); for (let i = 0; i < 7; i++) k.add(box(0.05, 0.03, 0.12, 0).rotY((i / 7) * 6.283).move(...pol((i / 7) * 6.283, 0.2, 0.69)), k.glow('#ffb648', 0.7, { move: { kind: 'shine', a: 0.6, d: 0.6, ph: i / 7 } })); });
+const loreRays = (k: Kit, y: number) => { for (let i = 0; i < 7; i++) k.add(box(0.05, 0.03, 0.12, 0).rotY((i / 7) * 6.283).move(...pol((i / 7) * 6.283, 0.2, y)), k.glow('#ffb648', 0.7, { move: { kind: 'shine', a: 0.6, d: 0.6, ph: i / 7 } })); };
+add('i_lore_base', 1, (k) => { const st = k.stone(); k.add(lathe([[0.42, -0.05], [0.42, 0.1], [0.3, 0.16], [0.2, 0.24], [0.17, 0.5], [0.24, 0.6], [0.3, 0.66], [0.24, 0.7]], 7).rough(0.012, 4, 3), st); loreRays(k, 0.69); });
 add('i_fire', 1, (k) => { k.sparks(6, 0, 0.6, 0, { r: 0.26, h: 1.7 }); k.smoke(0.02, 1.1, 0, 2.3); for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283; k.add(rock(0.24, 0.2, 0.2, i + 2, 1).rotY(a).move(...pol(a, 0.78, 0.05)), k.rock()); } coals(k, 0, 0.02, 0, 0.5, 8); const w = k.bark({ c: '#5a4638', lo: '#120c09', topAmt: 0 }); for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.3; k.add(tube([pol(a, 0.56, 0.05), pol(a, 0.3, 0.3), pol(a + 0.25, 0.05, 0.56)], [0.085, 0.08, 0.055], 6, 0.2, i), w); } for (const [a, r] of [[0.9, 1.55], [3.6, 1.6]] as const) k.add(tube([[Math.sin(a) * r - Math.cos(a) * 0.65, 0.17, Math.cos(a) * r + Math.sin(a) * 0.65], [Math.sin(a) * r + Math.cos(a) * 0.65, 0.18, Math.cos(a) * r - Math.sin(a) * 0.65]], [0.2, 0.18], 8, 0.1, 4), k.bark()); });
 
 // ---- Feuerschale der Frostkrone: Eisenschale mit Zackenkrone auf geschwungenem Dreibein. Holz, Reif und Funken sind eigene Teile
@@ -157,3 +144,12 @@ add('i_portal', 1, (k) => {
   for (let i = 0; i < 7; i++) { const a = -1.05 + i * 0.35, c = carving(); rune(c, i, 0, -0.12, 0.24, 0, 0.05); k.add(c.lit.rotX(-1.571).rotY(a).move(Math.sin(a) * 1.76, 0.185, Math.cos(a) * 1.26), k.glow(MOON, 0.9, { move: { kind: 'shine', a: 0.6, d: 0.7, ph: i / 7 } })); }
 });
 add('i_portal_ring', 1, (k) => { const st = k.stone({ topAmt: 0 }), n = 11, R = 1.34; for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * 6.283, g = i % 3 === 1; const p = plate([[-0.32, -0.15], [0.32, -0.15], [0.4, 0.17], [-0.4, 0.17]], g ? 0.44 : 0.36, 0.045).rough(0.015, 4, i); k.add(p.move(0, R + (i % 2) * 0.05, 0).rotZ(-a), g ? gold(k) : st); const c = carving(); if (!g) { rune(c, i, 0, R - 0.1, 0.2, 0.195, 0.045); for (const b of [0, 1]) { const L = c.lit.clone().rotZ(-a); if (b) L.scale(1, 1, -1); k.add(L, k.glow(i % 2 ? CURSE : MOON, 0.9, { move: { kind: 'shine', a: 0.6, d: 0.7, ph: i / n } })); } } } for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3; k.add(floe(0.09 + (i % 3) * 0.025, i).rotX(i).move(Math.sin(a) * 1.82, Math.cos(a) * 1.82, (i % 2) * 0.2 - 0.1), k.rock({ topAmt: 0 })); } });
+
+// ---- Was der Bauplan zu den Modellen aus dem Generator beisteuert
+blends.i_shrine = { extra(k) {
+  moonRunes(k, 0.4, 0.84, 0.26); // die Hörner laufen in Spitzen aus
+  const st = k.stone(); for (const s of [-1, 1]) k.add(horn([s * 0.46, 2.24, 0], [s * 0.3, 2.42, 0], [s * 0.1, 2.5, 0], 0.13, 6), st);
+} };
+blends.i_cursed = { extra(k) { moonRunes(k, 0.21, 1.0, 0.28, CURSE, [-1.35, -0.68, 0, 0.68, 1.35]); } };
+blends.i_lore_base = { extra(k) { loreRays(k, 0.71); } };
+blends.i_firebowl = { extra(k) { k.add(mound(0.5, 0.07, 0.44, 5), snow()); for (let i = 0; i < 3; i++) k.add(mound(0.22, 0.13, 0.2, i + 2, { sides: 9 }).move(...pol(i * 2.094 + 0.35, 0.62, 0)), snow()); } };
