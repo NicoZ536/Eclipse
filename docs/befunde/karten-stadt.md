@@ -76,11 +76,11 @@ Vorher gegen nachher, gleiche Kartennummern, in Menschenminuten umgerechnet.
 | Zu viert, verlorene Läufe davon | 2 (`doors_archive`, `cellar_hatches`) | 3 (dieselben und `hunt_drummer`) |
 | `doors_archive` zu viert, 7 Läufe | 2 Siege | 3 Siege |
 | `cellar_hatches` zu viert, 7 Läufe | 5 Siege | 5 Siege |
-| `hunt_drummer` zu viert | 11 von 13 gewonnen | 6 von 9 gewonnen |
+| `hunt_drummer` zu viert, 60 Läufe | 44 Siege | 40 Siege |
 | `hunt_shield` allein | 15,6 min (6 Läufe) | 17,3 min (6 Läufe) |
 | 7 Keller allein, je 3 Läufe | alle gewonnen | 20 von 21 gewonnen |
 
-- **`hunt_drummer` beobachten:** Zu viert gehen etwas mehr Läufe verloren als vorher. Bei so wenigen Läufen kann das Zufall sein. Bänke und Säulen auf der Bühne habe ich schon ausgedünnt.
+- **`hunt_drummer`:** Der erste Verdacht (6 von 9 gegen 11 von 13) hat sich mit 60 Startwerten nicht bestätigt. Dauer (12,6 gegen 12,8 min) und Stürze (3,4 gegen 3,1) liegen dicht beieinander, verloren wird auf beiden Ständen meist auf der Bühne. Die Karte bleibt.
 - **`hunt_shield`:** Die Kämpfe je Raum dauern ähnlich lang. Der Roboter kämpft die Mauerstraße jetzt häufiger aus, statt an ihr vorbeizulaufen.
 - **`doors_archive`** geht zu viert auch auf dem alten Stand meist verloren. Das liegt nicht an der Karte und gehört in die Balance.
 - Die Tabelle stammt von kurz vor dem letzten Feinschliff. Die 17 Karten mit neuen Einschnitten liefen danach noch einmal: zu viert alle 17 gewonnen, allein 16 von 17. Verloren ging `cellar_hinges`; 6 weitere Läufe allein ergaben 6 Siege.
@@ -94,7 +94,7 @@ Auf `high` am Handy 20 bis 44 Zeichenaufrufe und 67.000 bis 209.000 Dreiecke je 
 
 `tests/laden.test.ts` erlaubt dem Requisiten-Helfer (`props.worker`) 730 kB. Er enthält den ganzen Kartengenerator, also auch die Zeichnungen aller sechs Karten-Sessions. Dieser Zweig steht mit der eingemischten Fassung bei **729,9 kB** (Kartenhelfer rund 424 von 430). Gespart habe ich schon: Wegbegleiter in einen Baustein (`trail`), kaum sichtbare Kleinteile am vorderen Rand gestrichen.
 
-**Sobald eine weitere Karten-Session dazukommt, reißt die Grenze.** Vorschläge: die Zeichnungen je Gebiet nachladen, oder dem Requisiten-Helfer die fertige Karte schicken, statt sie dort ein zweites Mal zu erzeugen. Die Grenze selbst habe ich nicht verändert.
+**Stand nach dem Einmischen von d4042dc6: 730,7 kB, also 0,7 kB über der Grenze.** Der Lead weiß Bescheid; das Nachladen je Gebiet entsteht auf `claude/karten-nachladen`. Bis dahin schlägt `laden.test.ts` auf diesem Zweig an dieser einen Stelle fehl. Die Grenze habe ich nicht verändert.
 
 ## Wünsche nach neuen Wahrzeichen
 
