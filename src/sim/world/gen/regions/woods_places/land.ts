@@ -4,7 +4,7 @@ import * as S from '../../scenes';
 import { lining, place } from '../shared';
 import * as T from '../woods_scenes2';
 import * as W from '../woods_scenes';
-import { band, far, floor, lay, patch, room, scene, type Place, type Spot } from './kit';
+import { band, far, inView, floor, lay, patch, room, scene, type Place, type Spot } from './kit';
 import * as K from './sets';
 
 // ------------------------------------------------------------ Im alten Klostergarten
@@ -181,7 +181,7 @@ export const giant: Place = {
     C: room('Drei tropfende Wurzeln', lay(2.6, [W.fallenGiant, K.mushroomLog, resin], [10, 1.2, ['roots', 'roots', 'fern'], 1.4])),
     E: room('Der Spalt in der Rinde', lay(2.6, [K.springTree, T.colonnade], [9, 1.2, ['roots', 'mushroom_glow'], 1.4])),
     // Innen: Holz statt Moos, ringsum die Wand des Stamms
-    D: room('Im Stamm des Riesen', (x) => { lining(x, 20, 0.7, (s, i) => s.put(i % 4 ? 'roots' : 'mushroom_glow', 0, 0, 0, { scale: 1.7 })); place(x, 2.4, scene([G.wood, 3], [['candles', -1.6, 0], ['candles', 1.6, 0], ['skull_pile', 0, -1], ['urn', 2.6, -0.6]])); }, (x) => { x.mid().paint(15, G.wood, 0.4); x.mid().paint(4, G.moss, 1.4); for (const [a, d] of [[-1.1, 17], [-0.55, 18], [0, 18.5], [0.55, 18], [1.1, 17]] as const) x.at(BACK + a, d).put('tree_giant', 0, 0, 0, { inSolid: true, tall: true, scale: 1.7 }); }),
+    D: room('Im Stamm des Riesen', (x) => { /* Harz glimmt in den Wänden: Unter dem Laubdach wäre es sonst stockfinster */ for (const k of [-1, 1]) { const q = inView(x.room, k * 5.5, 4); x.c.light(q.x, q.z, '#ffb35c', 16, 12, 2.6, 0.05); } lining(x, 20, 0.7, (s, i) => s.put(i % 4 ? 'roots' : 'mushroom_glow', 0, 0, 0, { scale: 1.7 })); place(x, 2.4, scene([G.wood, 3], [['candles', -1.6, 0], ['candles', 1.6, 0], ['skull_pile', 0, -1], ['urn', 2.6, -0.6]])); }, (x) => { x.mid().paint(15, G.wood, 0.4); x.mid().paint(4, G.moss, 1.4); for (const [a, d] of [[-1.1, 17], [-0.55, 18], [0, 18.5], [0.55, 18], [1.1, 17]] as const) x.at(BACK + a, d).put('tree_giant', 0, 0, 0, { inSolid: true, tall: true, scale: 1.7 }); }),
   },
   rim: { kinds: ['roots', 'roots', 'tree_twisted', 'fern'], chance: 0.5, scale: [1.2, 1.8] },
 };

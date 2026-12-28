@@ -57,5 +57,52 @@ Das Pflaster läuft jetzt über alle Plätze durch und führt so ohne Pfeil. Vor
 
 ![Aufträge im Wald, vorher und nachher](karten-wald-auftraege.jpg)
 
+### Spätere Kapitel und Rückwege im Wald
+
+| Auftrag | Räume |
+|---|---|
+| Floßplatz | Kran am Ufer, Schleuse mit Rad, großes Floß im See, Bootshaus |
+| Obsthof | Bienengarten unterm Apfelbaum, Mosterei mit Riesenfass, Heuwiese, Blumenwiese mit Sonnenuhr, Imkerhof |
+| Straße der Neuen | Räuberlager, Meilenstein mit Schlagbaum, Fässerhof, Felssturz, Steintor |
+| Klamm | Felssturz mit Wagen, Turmruine am Sims, Räuberlager, Kutsche am Kran über der Tiefe |
+| Wolfshöhlen | Fallenhof, Schädelhöhle, Gerippe am Wasser, Käfigbaum, Wohnhöhle mit Herd |
+| Hohler Riese | Harzbaum, Wurzelbögen, Pilzstamm, Quelle im Spalt; im Stamm glimmt jetzt Harz |
+| Pilzgrund | Käfigbaum, Pilzthron, Schlafmulde, Laternenbaum, einzelne Kiefer am Rand |
+| Köhlerplatz | Köhlerhütte, Meilerreihe, der große Meiler, ausgebranntes Haus: vier Räume, die vorher alle gleich aussahen |
+| Wo der Wald zerbricht | Splitter im Boden, Tempel auf der Scholle, zerrissenes Haus, Torhaus in Dornen, Hof auf festem Boden |
+| Windbruch am Harzhang | Felssturz, Sturmschneise, Siederhütte, angezapfte Bäume, der große Harzbaum |
+| Hang des Drechslers, Froschmoos, Wilde Rosen | je Raum ein eigenes Wahrzeichen aus demselben Baukasten: Sägegrube mit Kran, Beerenkarren, tote Weiden, Rosenfigur, Rosenmauer |
+
+
+![Spätere Kapitel, Türen und Rückwege, vorher und nachher](karten-wald-spaeter.jpg)
+
+## 3. Türen im Wald
+
+Die Wege zu Mühle, Jägerhaus, Vorratskeller und Holzlager sind neu gebaut (`woods_places/doors.ts`): Schrottplatz mit großem Zahnrad, Gunnars Pfandlager im Zelt, Dreschplatz vor der Scheune, Ulfs Fallenlager, Fuchsbau unter dem Wurzelbaum, Möbelberge der Sammlerin. Hier bleibt der Schnee liegen. Im letzten Raum vor einer Tür stehen die Szenen nur rechts und links: Hinten sitzt die Tür. **Die Orte hinter den Türen** (Mühle und Jägerhaus) sind Kampfräume mit festen Regeln und Punkten und bleiben, wie sie sind.
+
+## 4. Freie Expeditionen
+
+Die Kampf- und Siegelräume nutzen dieselbe Anordnung (`pose`): Szenen blicken zur Kamera und stehen im Bild. Grundrisse, Bach, Boss- und Nebenräume sind unverändert.
+
+## Entscheidungen
+
+- **Grundrisse, Wege, Raumkennungen und Marken bleiben.** Alle Laufwege sind so lang wie zuvor, alte Spielstände laufen weiter.
+- **Holzstapel, Säcke, Boote und Riesenpilze** hatten keinen Körper, man lief hindurch. In den Waldorten stößt man jetzt an.
+- **Der Kampfplatz des Hohlen Hirsches** bleibt beim Alten: Er hatte schon ein klares Bild.
+- **Die alte Fassung blieb**, wo die neue Anordnung nichts brachte: Kreuzgang, Grabhügel, das große Floß.
+
+## Noch offen
+
+- Die langen Wege zwischen den Räumen haben nur Wegrand-Schmuck, keine eigenen kleinen Orte.
+- Das Torhaus in der Straßensperre ist auf dem Telefon nur aus der Nähe zu sehen (siehe Wunsch 2).
+
+## Wünsche an den Generator (Zuteilung durch den Lead)
+
+1. **Riesenbaum, liegend, mit Wurzelteller** (12 m): Heute bilden ihn zwei vergrößerte Stämme und Wurzeln. Er kommt in fünf Aufträgen und im Windbruch vor.
+2. **Straßentor mit Wagenburg** (10 m breit, 4 m hoch): Endkampf der Anfangsmission. Das hohe Torhaus dahinter passt auf dem Telefon nicht ganz ins Bild.
+3. **Wassermühle mit Rad am Haus** (7 m): Mühlhof und Türen-Kapitel; heute Haus und Zahnrad getrennt.
+4. **Biberdamm** (6 m) für den Postsack.
+5. **Holzkran mit hängendem Stamm oder Käfig** (5 m, breite Form): Der jetzige Kran ist von oben sehr schmal.
+
 ## Gemeinsame Dateien
 Geändert nur additiv: `src/render/dev/main.ts` (Entwicklungsseite), `gen/canvas.ts` (`held`: Wahrzeichen, die beim Aufräumen stehen bleiben), `gen/validate.ts` (reicht `held` durch), `gen/regions/shared.ts` (`landmark` kennt die Spielart, `focus` kann Räume auslassen). Ohne `held` ändert sich für andere Gebiete nichts.

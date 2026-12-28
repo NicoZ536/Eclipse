@@ -103,6 +103,9 @@ const SPAN: Record<Span, Lay> = {
 
 // ------------------------------------------------------------ Szenen als Listen
 
+/** Festes, das anderswo nur außer Reichweite steht und darum keinen Körper hat: Hier läuft man daran vorbei */
+const FIRM: Partial<Record<PropKind, number>> = { woodpile: 0.75, sacks: 0.5, boat: 0.6 };
+const firm = (kind: PropKind, scale: number): { collide?: number } => { const r = FIRM[kind] ?? (kind === 'mushroom_glow' && scale >= 2 ? 0.28 : 0); return r ? { collide: r * scale } : {}; };
 /** [Art, rechts, vorn, Drehung, Größe, Spielart]; ein „!“ vor der Art höhlt für Großes eine Nische in die Wand, „~“ steht im Gelände dahinter */
 export type Item = [kind: PropKind | `!${PropKind}` | `~${PropKind}`, x: number, z: number, rot?: number, scale?: number, variant?: number];
 export type Scene = ((s: Stage) => void) & { /** ihr Wahrzeichen */ main?: Item };
@@ -110,8 +113,8 @@ export const scene = (floor: [ground: number, r: number] | null, items: Item[], 
   if (floor) s.paint(floor[1], floor[0], 1.2);
   for (const [k, x, z, rot = 0, scale = 1, look] of items) {
     const kind = (/^[!~]/.test(k) ? k.slice(1) : k) as PropKind, variant = !winter && ICED.has(kind) && (look ?? 0) < THAWED ? THAWED + (look ?? s.rng.int(0, 3)) : look;
-    if (k[0] === '!') landmark(s, kind, z, COLLIDE[kind] ?? 1, { lx: x, rot, scale, ground: floor?.[0] ?? GROUND.grass, ...(variant === undefined ? {} : { variant }) });
-    else s.put(kind, x, z, rot, { scale, ...(k[0] === '~' ? { inSolid: true } : {}), ...(variant === undefined ? {} : { variant }), ...(kind === 'stairs' ? { collide: 1.3 * scale } : {}) });
+    if (k[0] === '!') landmark(s, kind, z, COLLIDE[kind] ?? FIRM[kind] ?? 1, { lx: x, rot, scale, ground: floor?.[0] ?? GROUND.grass, ...firm(kind, scale), ...(variant === undefined ? {} : { variant }) });
+    else s.put(kind, x, z, rot, { scale, ...(k[0] === '~' ? { inSolid: true } : {}), ...(variant === undefined ? {} : { variant }), ...(kind === 'stairs' ? { collide: 1.3 * scale } : firm(kind, scale)) });
   }
 }, { main: items.find(([k]) => k[0] === '!') });
 /** Dasselbe im Winter: Requisiten behalten ihren Schnee */
@@ -126,7 +129,7 @@ const sights = new WeakMap<MapCanvas, Pt[]>();
 /** Platz für eine Szene nahe der gewünschten Bildstelle: weg von Laufwegen, Wasser und schon Gebautem. Fels und Wald dahinter dürfen weichen, fremde Räume nie. */
 function berth(x: RoomCtx, v0: number, u0: number, r: number, reach = 6, /** Fuß des Wahrzeichens in der Szene: [rechts, vorn, Halbmesser]; er darf nie auf einem Laufweg liegen */ foot?: [number, number, number]): (Pt & { v: number }) | null {
   const { c, room } = x, id = room.id + 1; let best: (Pt & { v: number }) | null = null, least = r * r * 0.9;
-  for (let du = -reach; du <= reach; du++) for (let dv = -reach; dv <= reach; dv++) {
+  for (let du = -Math.min(reach, 4); du <= (foot ? 2 : reach); du++) for (let dv = -reach; dv <= reach; dv++) {
     const u = u0 + du, v = v0 + dv, q = inView(room, v, u); if (!c.inside(q.x, q.z, r + 3)) continue; let cost = dv * dv * 0.07 + du * du * (du > 0 ? 0.3 : 0.12);
     for (let a = -r; a <= r && cost < least; a++) for (let b = -r; b <= r; b++) {
       const d2 = a * a + b * b; if (d2 > r * r) continue; const k = c.idx(q.x + a, q.z + b), f = c.fill[k];
@@ -146,15 +149,16 @@ function level(x: RoomCtx, q: Pt, r: number) {
 /** Eine Szene mit gewünschter Stelle im Bild, als Anteil des Raumradius: rechts, oben; `size` = Halbmesser der Szene in m */
 export type Seat = [scene: Scene, v: number, u: number, size?: number];
 /** Baut einen Raum als Bild: Szenen blicken zur Kamera. Die erste ist das Wahrzeichen und steht so nah hinter der Mitte, dass man sie von dort aus sieht. */
-export const compose = (seats: Seat[], line?: [n: number, margin: number, kinds: (PropKind | null)[], scale?: number]) => (x: RoomCtx) => {
-  const { c, room: r } = x; seats.forEach(([s, v, u, size], n) => {
+export const compose = (seats: Seat[], line?: [n: number, margin: number, kinds: (PropKind | null)[], scale?: number], /** alles nur Nebenszenen */ aside = false) => (x: RoomCtx) => {
+  const { c, room: r } = x; seats.forEach(([s, v, u, size], k) => {
+    const n = aside ? k + 1 : k;
     // Das Wahrzeichen steht dicht hinter der freien Mitte: Weiter hinten läge es außerhalb des Bildes
     const m = s.main, lx = m?.[1] ?? 0, lz = m?.[2] ?? -1, foot = m ? Math.min(3, (COLLIDE[m[0].slice(1) as PropKind] ?? 1) * (m[4] ?? 1)) + 0.4 : 1.6, reach = size ?? 3.4, at = n ? u * r.r : Math.min(u * r.r, Math.max(6, r.r * 0.4 + foot + 0.4)) + lz;
-    const q = berth(x, v * r.r, at, reach, n ? 5 : 7, n ? undefined : [lx, lz, foot]) ?? (n ? null : berth(x, v * r.r, at, 2.4, 9)); if (!q) return;
+    const q = berth(x, v * r.r, at, reach, n ? 5 : 9, n ? undefined : [lx, lz, foot]) ?? (n ? null : berth(x, v * r.r, at, 2.4, 9)); if (!q) return;
     const had = c.props.length; level(x, q, reach * 0.85); s(new Stage(c, x.rng, q.x, q.z, BACK + Math.PI, r.id)); if (!n) { const l = sights.get(c); if (l) l.push(q); else sights.set(c, [q]); }
     if (!n && m) { const kind = m[0].slice(1), f = inView(q, lx, -lz); for (let i = c.props.length; i-- > had;) { const p = c.props[i]!; if (p.kind === kind && hypot(p.x - f.x, p.z - f.z) < 3.4) { (c.held ??= new Set()).add(p); r.tags.includes(SEEN) || r.tags.push(SEEN); break; } } }
   });
-  if (line) lining(x, line[0], line[1], (s, i) => { const k = line[2][i % line[2].length]; if (k) s.put(k, 0, 0, 0, { scale: line[3] ?? 1 }); });
+  if (line) lining(x, line[0], line[1], (s, i) => { const k = line[2][i % line[2].length]; if (k) s.put(k, 0, 0, 0, { scale: line[3] ?? 1, ...firm(k, line[3] ?? 1) }); });
 };
 /** Niedriges vorn im Bild: Es rahmt den Raum, ohne jemanden zu verdecken */
 const LOW: Scene[] = [
@@ -174,6 +178,9 @@ export function clearSights(c: MapCanvas) {
   const l = sights.get(c); if (!l) return; const wood = new Set<PropKind>(['tree_pine', 'tree_dead', 'tree_twisted', 'bush']);
   c.removeProps((p) => wood.has(p.kind) && l.some((q) => { const dx = p.x - q.x, dz = p.z - q.z, along = (dx + dz) * D, side = Math.abs(dx - dz) * D; return along > 1.8 && along < 8 && side < 3.6; }));
 }
+const used = new WeakMap<RoomCtx, number>();
+/** Wie `place`, aber als Bild: für die Räume freier Expeditionen. Mehrere Aufrufe je Raum besetzen die nächsten Plätze. */
+export function pose(x: RoomCtx, _margin: number, ...list: Scene[]) { for (const s of list) { const i = used.get(x) ?? 0; used.set(x, i + 1); if (i < SEATS.length) compose([[s, ...SEATS[i]!]], undefined, i > 0)(x); } }
 /** Bodenfleck in der Raummitte */
 export const floor = (ground: number, r: number, rough = 2) => (x: RoomCtx) => x.mid().paint(r, ground, rough);
 /** Fernes im Umland: steht außerhalb jeder begehbaren Stelle und wird nie im Weg sein */
@@ -185,7 +192,7 @@ export function strew(c: MapCanvas, p: Plan, o: NonNullable<Place['strew']>) {
     if (r.slot !== 'fight' && r.slot !== 'key') continue; const n = Math.ceil((r.r * 1.3) / o.gap);
     for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
       const jig = o.rows ? 0.12 : 0.38, x = r.x + (i + c.rng.range(-jig, jig)) * o.gap, z = r.z + (j + c.rng.range(-jig, jig)) * o.gap, hit = c.rng.chance(o.chance), kind = c.rng.pick(o.kinds), scale = c.rng.range(lo, hi);
-      if (!hit || !c.open(x, z) || c.owner[c.idx(x, z)] !== r.id + 1 || dist(x, z, r.x, r.z) < r.r * 0.46) continue; const body = (COLLIDE[kind] ?? 0) * scale; if (body && !c.clear(x, z, body + (body > 1 ? 0.3 : 1))) continue; c.prop(kind, x, z, { scale, ...(ICED.has(kind) ? { variant: THAWED + c.rng.int(0, 3) } : {}) });
+      if (!hit || !c.open(x, z) || c.owner[c.idx(x, z)] !== r.id + 1 || dist(x, z, r.x, r.z) < r.r * 0.46) continue; const body = firm(kind, scale).collide ?? (COLLIDE[kind] ?? 0) * scale; if (body && !c.clear(x, z, body + (body > 1 ? 0.3 : 1))) continue; c.prop(kind, x, z, { scale, ...firm(kind, scale), ...(ICED.has(kind) ? { variant: THAWED + c.rng.int(0, 3) } : {}) });
     }
   }
 }

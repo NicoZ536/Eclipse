@@ -21,7 +21,7 @@ export const letters: Place = {
     A: room('Die erste Kiesbank', lay(2.6, [K.fisherHut, driftBank, K.wreckedBoat], [10, 1.2, ['reeds', 'rock', 'tree_twisted']]), floor(G.dirt, 6.5, 2.4)),
     B: room('Der Biberdamm', lay(2.6, [K.beaverDam, driftBank, W.stumps], [9, 1.2, ['reeds', 'log', 'rock']]), floor(G.dirt, 6, 2.4)),
     C: room('Lager auf der Sandbank', lay(2.6, [S.deadCamp, W.shelter], [9, 1.2, ['reeds', 'driftwood', 'rock']]), floor(G.dirt, 7, 2.2)),
-    E: room('Die Stromschnelle', lay(2.4, [S.rocks, driftBank], [9, 1.2, ['rock', 'rock', 'reeds']]), floor(G.dirt, 5, 2.4)),
+    E: room('Die Stromschnelle', lay(2.4, [K.wreckedBoat, S.rocks, driftBank], [9, 1.2, ['rock', 'rock', 'reeds']]), floor(G.dirt, 5, 2.4)),
     D: room('Der alte Fischplatz', lay(3, [scene([G.wood, 3.6], [['!stilt_hut', 0, -1.4], ['fish_rack', -4, 0.8, 0.6], ['net_rack', 4, 0.6, -0.5], ['boat', -2.4, 2.6, 1.4], ['lantern', 2, 2.2]]), driftBank], [10, 1.2, ['reeds', 'rock']]), floor(G.dirt, 7.5, 2.2)),
   },
   rim: { kinds: ['reeds', 'rock', 'bush', 'tree_twisted'], chance: 0.35 }, litter: { kinds: ['reeds', 'fern'], chance: 0.14 },
@@ -106,7 +106,7 @@ export const bog: Place = {
 
 // ------------------------------------------------------------ Am Floßplatz
 const LAKE: Spot[] = [[164, 146], [130, 128], [104, 104], [120, 70], [150, 50], [164, 40]];
-const beams = scene([G.wood, 3.4], [['woodpile', -2.4, -1.2, 0.1, 1.3], ['woodpile', 0, -1.6, 0, 1.3], ['woodpile', 2.4, -1.2, -0.1, 1.3], ['long_table', -0.6, 0.8, 0.2], ['log', 3.8, 0.8, 1.4, 1, 1]]);
+const beams = scene([G.wood, 3.4], [['woodpile', -2.6, -1.2, 0.1, 1.1], ['woodpile', 0, -1.6, 0, 1.1], ['woodpile', 2.6, -1.2, -0.1, 1.1], ['table', -0.6, 0.8, 0.2], ['log', 3.8, 0.8, 1.4, 1, 1]]);
 const dockCrane = scene([G.wood, 3.6], [['!drop_hammer', 0, -0.8, 0, 1.3], ['mooring', -3, 0.8], ['mooring', 3, 0.8], ['woodpile', -4, -0.8, 0.4], ['chain_pillar', 3.8, -0.6, -0.3, 0.7]]);
 export const raft: Place = {
   track: 'earth', wide: 7, tracks: { 'B-C': 'boards', 'C-E': 'boards' }, via: { 'S-A': [[38, 28]], 'A-B': [[52, 68]], 'B-C': [[84, 100]], 'C-E': [[122, 88]] },

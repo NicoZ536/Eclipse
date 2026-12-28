@@ -39,7 +39,7 @@ export const cutters: Place = {
   strew: { kinds: ['stump', 'stump', 'stump', 'log'], gap: 3.2, chance: 0.66 }, mottle: [[G.grass, 7, 0.5], [G.moss, 5, 0.68], [G.path, 6, 0.74]],
   rooms: {
     S: room('Der Holzfällerweg', lay(2, [K.timberGate, W.stumps], [7, 1.1, ['stump', 'tree_pine']])),
-    A: room('Der erste Schlag', lay(3.2, [K.giantStump, W.stumps, S.hunterBlind], [10, 1.2, ['stump', 'stump', 'log'], 0.95])),
+    A: room('Der erste Schlag', lay(3.2, [K.giantStump, S.hunterBlind, W.stumps], [10, 1.2, ['stump', 'stump', 'log'], 0.95])),
     B: room('Das Lager der Wächter', lay(3.2, [K.lumberCamp, S.garrison, W.stumps], [9, 1.2, ['stump', 'fence', null]])),
     C: room('Der Stapelplatz', lay(3.6, [stack, W.timberYard, K.brokenHaul], [9, 1.2, ['stump', null, 'log']])),
     E: room('Am Holzkran', lay(3.4, [K.logCrane, stack, S.wreck], [9, 1.2, ['stump', 'woodpile', null]])),

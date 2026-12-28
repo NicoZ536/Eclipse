@@ -7,7 +7,7 @@ import { scene } from './kit';
 
 // ------------------------------------------------------------ Holz
 /** Der Riese, für den sie einen ganzen Winter brauchten: ein Stumpf so breit wie ein Haus */
-export const giantStump = scene([G.dirt, 4], [['!stump', 0, -1, 0.3, 3.2, 0], ['log', -3.6, 1.8, 0.5, 1, 1], ['weapon_rack', 3.4, 1, -0.5, 1, 2], ['woodpile', 4.4, -0.8, -0.4, 1, 0], ['lantern', -2.6, 0.6]]);
+export const giantStump = scene([G.dirt, 4], [['!stump', 0, -1, 0.3, 2.9, 0], ['log', -4.6, 1.8, 0.5, 1, 1], ['weapon_rack', 3.4, 1, -0.5, 1, 2], ['woodpile', 4.4, -0.8, -0.4, 1, 0], ['lantern', -2.6, 0.6]]);
 /** Verladekran mit hängender Last und fertigen Stapeln */
 export const logCrane = scene([G.dirt, 4.2], [['!crane', 0, -1.2, 0.2, 1.5, 0], ['log', -3.4, -1.8, 0.04, 1.15, 1], ['log', -3.5, -0.6, -0.03, 1.15, 1], ['log', -3.3, 0.6, 0.05, 1.1, 1], ['cart', 3.4, 0.6, 0.5, 1.1, 1], ['barrel', 2, -1.8], ['torch', 1.7, 1.6]]);
 export const sawmill = scene([G.wood, 4], [['!farmhouse', 0, -2, 0, 1], ['log', -4, 1.8, 0.1, 1.1, 1], ['log', -4, 0.7, 0.04, 1, 1], ['woodpile', 3.8, 1.2, -0.2, 1.1, 1], ['long_table', 0.4, 2, 0.1, 0.9, 1], ['lantern', -1.6, 1.6], ['barrel', 2.2, 1.4]]);
@@ -90,7 +90,7 @@ export const burntHouse = scene([G.ash, 4.2], [['!house_ruin', 0, -1.6, 0, 1, 1]
 export const colliersHut = scene([G.dirt, 4], [['!smoke_hut', 0, -1.6, 0, 1.25, 1], ['coal_heap', -3.6, 0, 0, 0.8], ['cart', 3.4, 0.4, 0.5, 1.1, 0], ['sacks', -1.6, 1.4], ['lantern', 1.4, 1], ['woodpile', 3.8, -1.6, -0.2, 1, 1]]);
 export const crystalWound = scene([G.corrupted, 4], [['!eclipse_shard', 0, -1.4, 0, 1.6], ['crystal_violet', -2.6, -0.4, 0.4, 1.4], ['crystal_violet', 2.6, -0.6, 1.4, 1.6], ['crystal_violet', -1.4, 1.2, 1, 0.8], ['rubble', 1.6, 1, 0, 1.2], ['roots', -3.8, 0.8, 0.6, 1.5]]);
 export const splitHouse = scene([G.corrupted, 4], [['!house_ruin', 0, -1.6, 0.1, 1, 0], ['crystal_violet', 3.8, 0.4, 0.4, 1.4], ['crystal_violet', -3.8, 0.6, 1, 1.1], ['fence', -2, 2, 0.4, 1, 2], ['bones', 1, 2]]);
-export const boilery = scene([G.dirt, 4], [['!house_ruin', 0, -1.8, 0, 0.95, 0], ['barrel', -3.8, 0], ['barrel', -3.2, 0.9], ['brazier', 0, 1.6, 0, 1.2], ['cask', 3.8, 0.2, -0.3, 0.8, 0], ['log', 2.4, 1.8, 0.3, 0.8, 1]]);
+export const boilery = scene([G.dirt, 4], [['!smoke_hut', 0, -1.6, 0, 1.25, 1], ['barrel', -3.8, 0], ['barrel', -3.2, 0.9], ['brazier', 0, 1.6, 0, 1.2], ['cask', 3.8, 0.2, -0.3, 0.8, 0], ['log', 2.4, 1.8, 0.3, 0.8, 1]]);
 export const stormFall = scene([G.dirt, 4.2], [['!log', -0.6, -2, 0.3, 1.9, 1], ['log', 2, -0.4, 0.35, 1.3, 1], ['log', -2.4, 0.4, 0.28, 1.2, 1], ['roots', -4.4, -1, 0, 1.9], ['stump', 3.8, 1, 1, 1.2, 1], ['stump', -3.8, 1.6, 0, 1, 1]]);
 /** Wohnhöhle: Herd, Felle, Bett. Er hat hier wirklich gelebt */
 export const wildererHome = scene([G.wood, 4], [['!hearth', 0, -1.4, 0, 1.3, 0], ['pelt_rack', -3, -1, 0.3, 1, 1], ['pelt_rack', 3, -1, -0.3, 1, 2], ['fur_rug', 0, 1, 0, 1.4], ['table', -2.4, 1.2, 0.4], ['weapon_rack', 4.4, 0.6, -0.7], ['crate', 2.2, 1.4, 0.4], ['candles', -1.2, 0.4]]);

@@ -60,14 +60,14 @@ export function bestAxis(x: RoomCtx, pts: [number, number, number][], solid = fa
   return best;
 }
 /** Großes Wahrzeichen: höhlt sich eine Nische in die Wand und rückt nach hinten, bis der Laufweg frei bleibt. */
-export function landmark(s: Stage, kind: PropKind, lz: number, size: number, o: { lx?: number; rot?: number; scale?: number; ground?: number; variant?: number } = {}): boolean {
+export function landmark(s: Stage, kind: PropKind, lz: number, size: number, o: { lx?: number; rot?: number; scale?: number; ground?: number; variant?: number; collide?: number } = {}): boolean {
   const c = s.c, id = s.roomId + 1;
   for (const scale of [o.scale ?? 1, (o.scale ?? 1) * 0.85, (o.scale ?? 1) * 0.7]) for (const back of [0, 0.8, 1.6, 2.4]) {
     const r = size * scale, p = s.w(o.lx ?? 0, lz - back), reach = r + 0.8; if (!c.inside(p.x, p.z, reach + 3)) continue;
     // Nische nur in massives Gestein: nie in fremde Wege oder Kammern durchbrechen
     let ok = true; c.each(sdCircle(p.x, p.z, reach + 1.6), p, reach + 2, 0, (i) => { if (!c.solid[i] && c.owner[i] !== id) ok = false; });
     if (ok) { const near = sdCircle(p.x, p.z, reach); c.each(near, p, reach + 1, 0, (i) => { if (c.solid[i]) { c.solid[i] = 0; c.fill[i] = SOLID.none; c.ground[i] = o.ground ?? GROUND.ash; c.owner[i] = id; } }); }
-    if (s.put(kind, o.lx ?? 0, lz - back, o.rot ?? 0, { scale, ...(o.variant === undefined ? {} : { variant: o.variant }) })) return true;
+    if (s.put(kind, o.lx ?? 0, lz - back, o.rot ?? 0, { scale, ...(o.variant === undefined ? {} : { variant: o.variant }), ...(o.collide === undefined ? {} : { collide: (o.collide * scale) / (o.scale ?? 1) }) })) return true;
   }
   return false;
 }
