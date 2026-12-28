@@ -136,7 +136,7 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
       const side = minCut(wish, links); let behind = mine.filter((_, k) => side[k]), before = mine.filter((_, k) => !side[k]);
       // Getrennte Stücke (Schnallen, lose Platten) gehen ganz zu einer Seite; Inseln, die der Schnitt hinterlässt, zurück zum Nachbarn
       const inside = new Set(behind);
-      for (const shell of groups(net, mine)) { const own = shell.filter((f) => inside.has(f)); if (!own.length || own.length === shell.length) continue; const size = (l: number[]) => l.reduce((s, f) => s + net.area[f]!, 0); if (size(shell) < 0.012) { const all = size(own) > size(shell) / 2; for (const f of shell) if (all) inside.add(f); else inside.delete(f); continue; }
+      for (const shell of groups(net, mine)) { const own = shell.filter((f) => inside.has(f)); const tiny = shell.length <= 24; if (!tiny && (!own.length || own.length === shell.length)) continue; const size = (l: number[]) => l.reduce((s, f) => s + net.area[f]!, 0); if (size(shell) < 0.012) { const beside = touching(shell).filter((f) => slot.has(f)), all = beside.length ? beside.filter((f) => inside.has(f)).length * 2 > beside.length : size(own) > size(shell) / 2; for (const f of shell) if (all) inside.add(f); else inside.delete(f); continue; }
         for (const g of groups(net, own).slice(1)) if (size(g) < size(own) * 0.12) for (const f of g) inside.delete(f);
         const rest = shell.filter((f) => !inside.has(f)); for (const g of groups(net, rest).slice(1)) if (size(g) < size(rest) * 0.05) for (const f of g) inside.add(f); }
       behind = mine.filter((f) => inside.has(f)); before = mine.filter((f) => !inside.has(f)); if (!behind.length || !before.length) return; for (const f of behind) part[f] = i;
@@ -145,6 +145,8 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
     finest ??= { net, part };
     const dye = tidy(d, net, part);
     for (let f = 0; f < count; f++) for (let k = 0; k < 3; k++) out.push(copy(list[f * 3 + k]!, part[f]!, dye[f]));
+    /** Dreiecke, die ein Stück an einem Eckpunkt berühren, ohne eine Kante mit ihm zu teilen */
+    function touching(shell: readonly number[]): number[] { const own = new Set(shell), spots = new Set(shell.flatMap((f) => [0, 1, 2].map((k) => net.at[f * 3 + k]!))), out: number[] = []; for (let f = 0; f < count; f++) if (!own.has(f) && [0, 1, 2].some((k) => spots.has(net.at[f * 3 + k]!))) out.push(f); return out; }
     const rims = known.map((_, i) => rimsOf(d, net, part, i, up[i]!)), edges = rims.reduce((s, r) => s + r.loops.reduce((q, l) => q + l.length, 0), 0) || 1;
     /** Punkte des Zwischenrings je Randpunkt: so viele, wie der Rest des Kontingents hergibt, höchstens aber, was die Rundung braucht */
     const dense = Math.min(0.6, Math.max(0, (count * BUDGET - edges * 2) / 4 / edges));
