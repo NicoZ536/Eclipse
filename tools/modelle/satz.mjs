@@ -82,12 +82,12 @@ const text = (o) => `{\n${Object.entries(o).map(([k, v]) => `  ${JSON.stringify(
 
 const previous = new Proxy({}, { get: () => '' }); globalThis.__imported = { figures: previous, items: previous, props: previous };
 const others = Object.fromEntries([...new Set(set.pieces.flatMap((p) => (p.build ?? []).flatMap((b) => b.from ?? [])))].map((name) => [name, load(name)]));
-let bad = 0;
+const row = set.pieces.filter((p) => !p.build); let bad = 0;
 await withTools(async (load) => {
   const { convert } = await load('umwandler.ts');
   for (const [i, piece] of set.pieces.entries()) {
     const { id, turn, tones, sway, base, near = set.near ?? set.nearest, areas = [], ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
-    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: prop ? 'prop' : 'item', id, facing: set.facing ?? '+z', ...(rest.build ? {} : { piece: [i + 1, set.pieces.length] }), ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(prop || set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: prop ? [2000, 950, 400] : [1800, 900, 400], ...set.all, ...rest };
+    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: prop ? 'prop' : 'item', id, facing: set.facing ?? '+z', ...(rest.build ? {} : { piece: [row.indexOf(piece) + 1, row.length] }), ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(prop || set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: prop ? [2000, 950, 400] : [1800, 900, 400], ...set.all, ...rest };
     if (turn || rest.rotate) settings.rotate = [rx, ry, rz + (turn ?? 0)];
     try {
       const { report: { texture } } = await convert(glb, settings, others); settings.areas = [...areas, ...sorted(texture, tones, { sway, base, nearest: near })];

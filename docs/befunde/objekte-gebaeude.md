@@ -10,8 +10,8 @@ Zweig `claude/objekte-gebaeude`. Auftrag: `docs/befunde/objekte-auftrag.md`.
 
 | Nr. | Name | Inhalt | Credits | Ergebnis |
 |---|---|---|---|---|
-| 1 | `hb_smithy_b_1` | Schmiede, Stufen 2 und 3 (Probe: zwei Stufen je Modell) | 40 | erzeugt, noch nicht angesehen |
-| 2 | `set_hb_morgen_a_1` | `haystack/0–2`, `beehive/0–1` (Probe: Satz) | 40 | erzeugt, noch nicht angesehen |
+| 1 | `hb_smithy_b_1` | Schmiede, Stufen 2 und 3 (Probe: zwei Stufen je Modell) | 40 | verworfen: zerfiel in Esse, Schuppen und Haus; zusammengesetzt im Spiel klar schlechter als der Bauplan |
+| 2 | `set_hb_morgen_a_1` | `haystack/0–2`, `beehive/0–1` (Probe: Satz) | 40 | `beehive/0–1`, `haystack/2` übernommen; `haystack/0–1` bleiben Bauplan |
 
 Summe: 80.
 

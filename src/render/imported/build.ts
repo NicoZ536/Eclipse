@@ -181,9 +181,10 @@ function regional(geo: Geo, d: MeshData, looks: Look[], t: StuffColours) {
   };
 }
 /** Netz einer Requisite; `flame` zeichnet die Flammen des Baukastens dazu, damit Feuer sich weiter bewegt. */
-export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z: number, size: number) => void, /** Farben des Gebiets, in dem sie steht */ region?: StuffColours): THREE.BufferGeometry {
+export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z: number, size: number) => void, /** Farben des Gebiets, in dem sie steht */ region?: StuffColours, /** letzter Schliff an den Punkten, bevor das Netz entsteht */ finish?: () => void): THREE.BufferGeometry {
   if (d.kind === 'figure') throw new Error('Modelldatei: Figur statt Requisite');
   pour(geo, d, 0, undefined, undefined, region && regional(geo, d, d.looks, region));
+  finish?.();
   for (const f of d.flames ?? []) flame(...f);
   return geo.build(false); // die Verdeckung steht schon in der Datei
 }

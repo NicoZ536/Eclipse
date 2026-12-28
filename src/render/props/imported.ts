@@ -7,7 +7,9 @@ import { keepParts } from '../imported/keep';
 import { Geo } from '../geo/Geo';
 import { importedIds } from '../imported/table';
 import { findDef, importedProps } from './index';
+import { soften } from './frost';
 import { Kit } from './kit';
+import { relight } from './stonework';
 
 const nameOf = (kind: string, variant: number, theme: string) => importedName('props', `${theme}/${kind}/${variant}`, `${theme}/${kind}`, `${kind}/${variant}`, kind);
 /** nicht lesbare Dateien: Das bisherige Modell bleibt */
@@ -15,8 +17,11 @@ const broken = new Set<string>();
 
 function build(file: ImportedModel, kind: string, t: Theme, plan: () => Geo) {
   const seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed, 0);
-  if (file.data.keep) keepParts(plan(), file.data.keep, geo);
-  return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), t);
+  const { keep, light } = file.data, finish = () => {
+    if (light) { relight(kit, light[0]); soften(kit, light[1]); }
+    if (keep) keepParts(plan(), keep, geo);
+  };
+  return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), t, finish);
 }
 importedProps.of = (kind, variant, t) => {
   const name = nameOf(kind, variant, t.id), file = name && !broken.has(name) ? importedFile(name) : null;

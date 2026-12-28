@@ -223,6 +223,9 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `band` | Ring: `{ "to": 0.6, "width": 0.5 }` macht den Reif (alles bis zu diesem Anteil der Höhe) schmaler, damit das Loch im Zeichen zu sehen ist; der Aufsatz bleibt |
 | `parts` | Teile einzeln an Spielknochen setzen, siehe „Tiere aus Teilen“ |
 | `flames` | Flammen einer Requisite: `[x, y, z, Größe]`; sie bewegen sich wie bisher |
+| `keep` | Requisiten: Teile des Bauplans, die neben dem neuen Modell bleiben, z. B. `[{ "what": "move", "box": [[-3, 3, -3], [3, 12, 3]] }]`; `what` = `glow` oder `move`, ohne `what` alles im Kasten; `shift` rückt es. Größe und Grundfläche richten sich dann nur nach dem Rest |
+| `light` | Requisiten: `[1.3, 0.12]` hellt Seitenflächen auf und gibt einen Hauch Eigenlicht. Nötig, wo der Bauplan `relight`, `lift`, `soften` oder `finish` aufruft (Morgenland, Frost, Keller, Wüste), sonst steht das neue Modell im Spiel viel zu dunkel; die Vorschau zeigt das nicht |
+| `build` | Requisiten: setzt das Modell aus Teilen zusammen, je Teil Ausschnitt (`piece`, `window`, `least`, `from` = andere GLB im Ordner), `size` und `at` in Metern, dazu `rotate`, `lean`, `drop`. Auch für einzelne Stücke, die weit vom Verhältnis des Bauplans abweichen: `size` streckt ohne Grenze |
 | `look` | Heldenaussehen, an dem gemessen wird, z. B. `{ "armorTier": 3 }` |
 
 Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstand, Standard 0,09) und/oder `box` (zwei Ecken in Metern). Passen mehrere, gewinnt der ähnlichste. Er setzt `metal`, `glow`, `tint` (Spielerfarbe), `stipple`, `angle` (Linienwinkel, 0 = längs für Tuch und Haar), `surf`, `noise`, `paint` (neue Farbe), `tones` (Farbstufen), `vivid` (kräftig bleiben) oder `bones` (nur an diese Knochen binden, `cape*` meint alle mit diesem Anfang). Leuchten erkennt der Umwandler sonst nur an einer Leuchttextur, Metall nur an einer Metalltextur.

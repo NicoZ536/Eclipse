@@ -50,6 +50,7 @@ export interface ModelHead {
   /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[]; /** eigene Körpermaße des Modells (Figuren mit Skelett aus dem Generator) */ fit?: Fit; /** so sind die Hände schon geschlossen (tools/modelle/haende.ts); 'flat' = absichtlich oder notgedrungen gelassen */ hands?: Partial<Record<'L' | 'R', Grip | 'flat'>>;
   flames?: Flame[];
   /** aus dem Bauplan übernommene Teile (Requisiten) */ keep?: Keep[];
+  /** Seitenflächen aufhellen (Faktor wie `relight` im Baukasten) und Hauch Eigenlicht (wie `soften`): Morgenland, Frost und Keller zeichnen ihre Dinge heller */ light?: [side: number, soft: number];
 }
 export const FIELDS = ['place', 'position', 'look', 'shade', 'thick', 'bones', 'far', 'mid', 'near'] as const;
 export type Field = (typeof FIELDS)[number];

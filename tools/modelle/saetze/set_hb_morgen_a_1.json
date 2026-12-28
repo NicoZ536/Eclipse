@@ -3,10 +3,10 @@
   "kind": "prop",
   "facing": "+x",
   "pieces": [
-    {"id": "haystack/0", "triangles": [900, 360, 200], "base": "wood"},
-    {"id": "haystack/1", "triangles": [1200, 780, 300], "base": "wood"},
-    {"id": "haystack/2", "triangles": [900, 420, 200], "base": "wood"},
-    {"id": "beehive/0", "base": "wood"},
-    {"id": "beehive/1", "base": "wood"}
-  ]
+    {"id": "haystack/2", "triangles": [1100, 420, 250], "build": [{"window": [0.36, 0.603, 0, 1], "least": 0.05, "size": [2.75, 2.2, 2.7], "at": [0.13, -0.13, 0.07]}], "tones": {"#e8c47c": "#f0a007 #d27f08", "#c39c58": "#bf6b08 #a7570c", "wood": "#8c674c #978258", "metal": "#737c7e #898b89"}, "areas": [{"box": [[-0.85, 0.45, 1.0], [-0.42, 3, 2]], "stuff": "wood", "tones": 1}]},
+    {"id": "beehive/0", "triangles": [1500, 800, 350], "build": [{"window": [0.603, 0.8, 0, 1], "least": 0.05, "size": [0.94, 1.21, 1.0], "at": [0, 0, 0.03]}], "tones": {"#e8c47c": "#e5b212 #d69a0f #aa9c0a #849407", "#c39c58": "#bb7b14", "wood": "#884523 #975428 #663e12", "#54402f": "#503712"}},
+    {"id": "beehive/1", "triangles": [1500, 800, 350], "build": [{"window": [0.8, 1, 0, 1], "least": 0.05, "size": [0.94, 1.43, 1.0], "at": [0, 0, 0.03]}], "tones": {"#e2bd74": "#aeaa06", "#c09752": "#907a14", "#cf9f7c": "#ae572c", "wood": "#924f29", "#54402f": "#503a10"}}
+  ],
+  "near": 0.12,
+  "all": {"surf": "wood", "light": [1.3, 0.12]}
 }
