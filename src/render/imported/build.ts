@@ -181,18 +181,24 @@ function regional(geo: Geo, d: MeshData, looks: Look[], t: StuffColours) {
     for (let i = 0; i < 3; i++) geo.col[at * 3 + i] = c[i]! * light + (moss[i]! - c[i]! * light) * over;
   };
 }
+type Point = [number, number, number];
 /** Helligkeit der Schautafel: ruhig und etwas heller als der raue Stein */
 const TABLE_TONE = 0.98;
-/** Schautafel vorn und hinten, die Vorderseite nach +z */
+/** Behauener Block im Stein: Vorder- und Rückseite sind die Schautafeln, vier Seitenflächen verbinden sie, damit nirgends ein Spalt offen steht */
 function table(geo: Geo, { x, y, z, slope }: Panel, c: [number, number, number]) {
-  for (const side of [1, -1]) {
-    const from = geo.pos.length / 3, long = Math.hypot(1, slope);
-    for (const [px, py] of [[x[0], y[0]], [x[1], y[0]], [x[1], y[1]], [x[0], y[1]]] as const) {
-      geo.pos.push(px * side, py, side * (z - slope * py)); geo.nor.push(0, slope / long, side / long); geo.col.push(...c); geo.tone.push(TABLE_TONE);
-      geo.mat.push(0, 0, SURF.stone, 0); geo.mov.push(0, 0, 0, 0); geo.uv.push(px, py);
-    }
+  const depth = (h: number) => z - slope * h, long = Math.hypot(1, slope), low = depth(y[0]), high = depth(y[1]);
+  const face = (normal: Point, corners: readonly (readonly [Point, number, number])[]) => {
+    const from = geo.pos.length / 3;
+    for (const [p, u, v] of corners) { geo.pos.push(...p); geo.nor.push(...normal); geo.col.push(...c); geo.tone.push(TABLE_TONE); geo.mat.push(0, 0, SURF.stone, 0); geo.mov.push(0, 0, 0, 0); geo.uv.push(u, v); }
     geo.idx.push(from, from + 1, from + 2, from, from + 2, from + 3);
+  };
+  for (const side of [1, -1]) {
+    const [left, right] = side > 0 ? x : [x[1], x[0]]; // von vorn auf die jeweilige Seite gesehen
+    face([0, slope / long, side / long], [[[left, y[0], side * low], x[0], y[0]], [[right, y[0], side * low], x[1], y[0]], [[right, y[1], side * high], x[1], y[1]], [[left, y[1], side * high], x[0], y[1]]]);
+    const edge = side > 0 ? x[1] : x[0];
+    face([side, 0, 0], [[[edge, y[0], side * low], -low, y[0]], [[edge, y[0], -side * low], low, y[0]], [[edge, y[1], -side * high], high, y[1]], [[edge, y[1], side * high], -high, y[1]]]);
   }
+  face([0, 1, 0], [[[x[0], y[1], high], x[0], -high], [[x[1], y[1], high], x[1], -high], [[x[1], y[1], -high], x[1], high], [[x[0], y[1], -high], x[0], high]]);
 }
 /** Bewegt einen Teil des Netzes im Vertexschritt, siehe core/move.ts */
 function animate(geo: Geo, m: Motion) {

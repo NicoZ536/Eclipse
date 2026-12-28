@@ -13,7 +13,7 @@ import { poseOf, toRest, type Joint } from './haltung';
 import { reshape } from './form';
 import { boxHatching, figureHatching } from './linien';
 import { onItsSide } from './namen';
-import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './netz';
+import { boxOf, faceNormals, pieces, pointNormals, refine, weld, type Mesh } from './netz';
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
 import { strays, withoutSplinters } from './splitter';
@@ -120,6 +120,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   align(soup.position, s, template, soup.skeleton?.pos);
   if (s.drop) soup = trimmed(soup, s.drop);
   if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash.above, s.squash.scale);
+  if (s.solo) soup = largest(soup);
   if (s.twin !== undefined) soup = twinned(soup, s.twin);
   if (s.stretch) stretch(soup.position, s.stretch);
   else if (s.kind === 'prop') { // Die Stoßkörper der Karte bleiben: Die Grundfläche richtet sich, soweit es die Form verträgt, nach dem bisherigen Modell
@@ -188,18 +189,27 @@ function trimmed(s: Soup, boxes: readonly [Vec3, Vec3][]): Soup {
   const inside = (f: number) => boxes.some(([low, high]) => [0, 1, 2].every((k) => middle(f, k) >= low[k]! && middle(f, k) <= high[k]!));
   return pickFaces(s, Uint32Array.from(s.material.keys()).filter((f) => !inside(f)));
 }
+/** Nur das größte zusammenhängende Stück */
+function largest(s: Soup): Soup {
+  const { keep, ...mesh } = weld(s.position, 1e-4), { of, count } = pieces(mesh), size = new Array<number>(count).fill(0), at = (i: number) => of[mesh.T[i * 3]!]!;
+  keep.forEach((_, i) => { size[at(i)]!++; });
+  const main = size.indexOf(Math.max(...size));
+  return pickFaces(s, keep.filter((_, i) => at(i) === main));
+}
 /** Vergrößert die Punkte in einem Kasten um einen festen Punkt */
 function enlarge(P: Float64Array, { box: [low, high], scale, at }: NonNullable<Settings['grow']>[number]) {
   const by = typeof scale === 'number' ? [scale, scale, scale] : scale;
   for (let i = 0; i < P.length; i += 3) if ([0, 1, 2].every((k) => P[i + k]! >= low[k]! && P[i + k]! <= high[k]!)) for (let k = 0; k < 3; k++) P[i + k] = at[k]! + (P[i + k]! - at[k]!) * by[k]!;
 }
 /** So weit (m) endet der Stein hinter der Schautafel */
-const TABLE = 0.004;
+const TABLE = 0.004, /** und so weit (m) ringsum glättet sie ihn */ RIM = 0.16;
 /** Platz für die Schautafel, die das Spiel vorn und hinten einsetzt: Was in ihrem Feld liegt, fällt weg oder weicht hinter sie */
 function tabled(s: Soup, { x, y, z, slope }: Panel): Soup {
   const P = s.position, plane = (h: number) => z - slope * h, inside = (i: number) => P[i]! > x[0] && P[i]! < x[1] && P[i + 1]! > y[0] && P[i + 1]! < y[1] && Math.abs(P[i + 2]!) > plane(P[i + 1]!) * 0.4;
   const kept = Uint32Array.from(s.material.keys()).filter((f) => ![0, 3, 6].every((c) => inside(f * 9 + c)));
-  for (let i = 0; i < P.length; i += 3) if (inside(i)) P[i + 2] = Math.sign(P[i + 2]!) * (plane(P[i + 1]!) - TABLE);
+  // Rund um das Feld steht nichts über: Reste erzeugter Zeichen ragten sonst als Dornen heraus
+  const near = (i: number) => P[i]! > x[0] - RIM && P[i]! < x[1] + RIM && P[i + 1]! > y[0] - RIM && P[i + 1]! < y[1] + RIM;
+  for (let i = 0; i < P.length; i += 3) if (near(i)) { const most = plane(P[i + 1]!) - TABLE; if (inside(i) || Math.abs(P[i + 2]!) > most) P[i + 2] = Math.sign(P[i + 2]!) * most; }
   return pickFaces(s, kept);
 }
 /** Vorderseite (z über `depth`), an der Ebene glatt abgeschnitten, und ihr Spiegelbild dahinter; die Schnittebene kommt auf die Null */

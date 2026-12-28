@@ -9,20 +9,19 @@
   "triangles": [1100,600,300],
   "stretch": [1.9,1,1.7],
   "twin": -0.04,
-  "drop": [[[-3,-1,-3],[-0.4,0.32,3]],[[0.3,-1,-3],[3,0.32,3]],[[-3,-1,0.17],[3,0.32,3]],[[-3,-1,-3],[3,0.02,3]]],
-  "panel": {"x":[-0.42,0.42],"y":[0.36,1.66],"z":0.31,"slope":0.2737},
+  "panel": {"x":[-0.46,0.42],"y":[-0.15,1.66],"z":0.31,"slope":0.0848},
   "live": ["shine"],
   "offset": [0.05,0,0],
+  "solo": true,
+  "drop": [[[-3,-1,-3],[-0.3,0.45,3]],[[0.22,-1,-3],[3,0.45,3]],[[-3,-1,-3],[3,0.05,3]]],
   "areas": [
     {"box":[[-3,-1,-3],[3,6,3]],"stuff":"stone","tones":1},
-    {"color":"#555757","within":0.09,"stuff":"stone","tones":2},
-    {"color":"#737473","within":0.09,"stuff":"stone","tones":2},
-    {"color":"#414342","within":0.09,"stuff":"stone","tones":2},
-    {"color":"#1fa1b1","within":0.09,"paint":"#569196","tones":2},
-    {"color":"#1dc1d0","within":0.09,"paint":"#569196","tones":2},
-    {"color":"#12e8f4","within":0.09,"paint":"#569196","tones":2},
-    {"color":"#1d6a7a","within":0.09,"paint":"#35555d","tones":2},
-    {"color":"#2b5662","within":0.09,"paint":"#35555d","tones":2},
-    {"color":"#178393","within":0.09,"paint":"#3e666c","tones":2}
+    {"color":"#4c4d4e","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#666666","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#18dbe5","within":0.09,"paint":"#5c9da1","tones":2},
+    {"color":"#216373","within":0.09,"paint":"#36555d","tones":2},
+    {"color":"#305661","within":0.09,"paint":"#36555d","tones":2},
+    {"color":"#157a8a","within":0.09,"paint":"#426d73","tones":2},
+    {"color":"#18a4b4","within":0.09,"paint":"#426d73","tones":2}
   ]
 }

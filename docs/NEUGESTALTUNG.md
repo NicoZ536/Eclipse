@@ -218,6 +218,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `drop` | Kästen (zwei Ecken in Metern), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen |
 | `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast |
 | `grow` | `[{ "box": […], "scale": 1.8, "at": [0.5, 2.3, 0] }]`: vergrößert Teile um einen festen Punkt, etwa zu kleine Laternen um ihren Haken |
+| `solo` | Nach `drop` bleibt nur das größte zusammenhängende Stück: entfernt Splitter, die neben dem Fuß liegen bleiben |
 | `twin` | Tiefe in Metern, meist 0: Alles dahinter fällt weg, die Vorderseite steht gespiegelt dahinter (Schnittebene auf z = 0). Für Steine mit Zeichen, die im Spiel von beiden Seiten zu sehen sind |
 | `panel` | `{ "x": [-0.4, 0.4], "y": [0.3, 1.7], "z": 0.31, "slope": 0.085 }`: setzt vorn und hinten eine glatte Tafel in die Ebene, auf der die Runen des Bauplans liegen (`live: ["shine"]`). Erzeugte Runen fransen beim Vereinfachen aus und kosten zu viele Dreiecke |
 | `slim` | `{ "above": 1.1, "depth": 0.76, "wide": 0.2 }`: macht Brust und Kragen flacher, die Arme bleiben |
