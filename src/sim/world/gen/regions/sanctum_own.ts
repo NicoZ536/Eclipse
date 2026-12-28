@@ -9,6 +9,7 @@ import { BACK, GROUND as G, ICED, SOLID, THAWED, sdBox, sdCircle, sdEllipse, typ
 import type { GenLink, GenRoom, Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
 import type { RoomModule } from './types';
+import { ground, off, things } from './wasser_kit';
 
 /** Drehung, mit der ein Modell in die Kamera blickt */ export const CAM = BACK + Math.PI;
 /** Umriss, von der Raummitte aus beschrieben */ export type Shape = (at: Pt) => Sdf;
@@ -74,8 +75,7 @@ export const linkOf = (p: Plan, a: string, b: string): GenLink => p.links.find((
 export const between = (c: MapCanvas, l: GenLink): Pt[] => l.pts.filter((q) => !c.owner[c.idx(q.x, q.z)]);
 
 // ---------------------------------------------------------------- Bildmaße: `rt` Meter nach rechts, `up` Meter nach hinten im Bild. Das Handy zeigt quer etwa 13 m nach jeder Seite, 9 m nach hinten, 7 m nach vorn
-const D = Math.SQRT1_2;
-/** Stelle im Bild als Versatz von der Raummitte */ export const off = (rt: number, up: number): [number, number] => [(rt - up) * D, (-rt - up) * D];
+export { off };
 /** Rechteck, im Bild gerade */ export const pane = (hw: number, hd: number, rt = 0, up = 0, cut = 0): Shape => { const [x, z] = off(rt, up); return rect(hw, hd, Math.PI / 4, cut, x, z); };
 export const disc = (r: number, rt = 0, up = 0): Shape => { const [x, z] = off(rt, up); return round(r, x, z); };
 export const oval2 = (rx: number, ry: number, rt = 0, up = 0): Shape => { const [x, z] = off(rt, up); return oval(rx, ry, Math.PI / 4, x, z); };
@@ -109,5 +109,9 @@ export function hem(x: RoomCtx, margin: number, every: number, kinds: (PropKind 
 /** Raum mit Umriss, Boden und Einrichtung */
 export function hall(name: string, form: Shape, floor: number, o: { rim?: Rim; rough?: number; core?: number; mark?: [number, number]; shape?: (x: RoomCtx) => void; dress?: (x: RoomCtx) => void; tags?: string[] } = {}): OwnRoom {
   return { name, look: { form, floor, rim: o.rim, rough: o.rough }, ...(o.core ? { core: o.core } : {}), ...(o.mark ? { mark: o.mark } : {}), ...(o.tags ? { tags: o.tags } : {}), ...(o.shape ? { shape: o.shape } : {}), dress: (x) => o.dress?.(x) };
+}
+/** Raum in Kurzschrift (wasser_kit): Boden und Dinge als je eine Zeile in Bildmaßen, `mark` = Platz des Ziels, ebenso */
+export function yard(name: string, form: Shape, floor: number, soil: string, list: string, o: { rim?: Rim; rough?: number; mark?: [number, number]; dress?: (x: RoomCtx) => void } = {}): OwnRoom {
+  return hall(name, form, floor, { rim: o.rim, rough: o.rough ?? 0.1, mark: o.mark && off(...o.mark), shape: (x) => ground(x, soil), dress: (x) => { things(x, list); o.dress?.(x); } });
 }
 export { G, SOLID as F, BACK };

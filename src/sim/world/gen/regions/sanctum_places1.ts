@@ -3,9 +3,10 @@ import { exact } from '../../../../core/exact';
 import { sdBox, sdCircle, sdEllipse } from '../canvas';
 import type { RoomCtx, Stage } from '../stage';
 import type { RoomModule } from './types';
-import { CAM, F, G, basin, between, bits, disc, off, pane, view, fillAll, hall, hem, join, lay, line, linkOf, mass, minus, moat, mossy, oct, oval, rect, round, row, steps, wreath, yonder, type Bit, type Place } from './sanctum_own';
+import { ground } from './wasser_kit';
+import { CAM, F, G, basin, between, bits, disc, off, pane, view, fillAll, hall, hem, join, lay, line, linkOf, mass, moat, mossy, oct, oval, rect, round, row, steps, wreath, yard, yonder, type Bit, type Place } from './sanctum_own';
 
-const Q = Math.PI / 4, HALF = Math.PI / 2;
+const HALF = Math.PI / 2;
 const wall = (w = 2.6, gaps = 0.2) => ({ fill: F.wall, w, gaps });
 /** Joren sitzt auf einem angeschwemmten Balken und blickt in die Kamera */
 const joren = (x: RoomCtx, dx: number, dz: number) => { const px = x.room.x + dx, pz = x.room.z + dz; x.c.prop('log', px - 0.18, pz - 0.18, { rot: CAM, scale: 0.7, variant: 0, collide: 0, onLane: true }); x.c.thing('npc', px, pz, { rot: CAM, radius: 0.5, roomId: x.room.id, data: { npc: 'joren' } }); };
@@ -48,22 +49,23 @@ const sluices: Place = {
 };
 
 // ---------------------------------------------------------------- Die große Treppe: vier Läufe im Zickzack den Fels hinunter, an jeder Kehre blickt ein König auf die Stufen
-const stairHead = (name: string, form: Parameters<typeof hall>[1], mark: [number, number] | undefined, list: Bit[], king?: [number, number, number]) => hall(name, form, G.stone, { rim: { fill: F.wall, w: 2, gaps: 0.35 }, rough: 0.25, mark,
-  shape: (x) => lay(x, round(x.room.r * 0.62), G.tile, 0.6), dress: (x) => { if (king) bits(x, [['statue_giant', king[0], king[1], 0, king[2], { inSolid: true }]]); bits(x, list); hem(x, 1, 4.2, ['pillar', 'vines', 'urn', null, 'pillar_broken', 'candles'], { keep: 0.7 }); } });
+const RIM = { fill: F.wall, w: 2, gaps: 0.35 };
 const brother: Place = {
   green: 0.3, way: { main: G.stone, half: 5, side: G.moss, rough: 0 },
   land(c, p) { fillAll(c, () => F.cliff); for (const l of p.links) if (l.kind === 'main') for (let i = 0; i < l.pts.length; i++) mass(c, sdCircle(l.pts[i]!.x, l.pts[i]!.z, 8), l.pts[i]!, 9, F.wall); mass(c, sdBox(128, 100, 20, 14, 0.2), { x: 128, z: 100 }, 40, F.water, 3); mass(c, sdEllipse(52, 146, 24, 11), { x: 52, z: 146 }, 30, F.water, 3); },
   rooms: {
-    S: stairHead('Oberes Treppentor', oct(10), undefined, [['lantern', -4, -7.6], ['lantern', 4.6, -7.4], ['banner_torn', 0, -8.4]]),
-    A: stairHead('Erster Absatz', rect(12, 9), undefined, [['statue', -7, -7, 0, 1.2], ['statue_broken', 0, -7.4, 0, 1.1], ['statue', 7, -7, 0, 1.2], ['rubble', 8, 5]]),
-    B: stairHead('Kehre des Blinden Königs', join(round(12), rect(8, 6, 0, 0, 5, 0)), [3.4, -5.4], [['coral', 10, -4.6], ['log', 6.8, -8, 1.2, 0.8, { variant: 0 }], ['bones', -6, 6]], [9.6, -9.6, 1.05]),
-    C: stairHead('Mittlerer Absatz', rect(12, 9), undefined, [['pillar', -8, -7, 0, 1.2], ['pillar_broken', -3, -7.4], ['pillar', 3, -7.2, 0, 1.2], ['coffin', 8, -6, 0.4], ['skull_pile', 9, 5]]),
-    D: stairHead('Kehre der Schlafenden', join(round(12), rect(8, 6, 0, 0, -5, 0)), [-6, -4.4], [['bunk', -10.4, -1, 0.6], ['coffin', -2, -9.6, 0.1], ['coffin', 2.2, -9.4, -0.2], ['candles', 5, -8]], [-8.6, -9.8, 1]),
-    E: stairHead('Unterer Absatz', rect(12, 9), undefined, [['altar', 0, -7, 0, 1.1], ['candles', -2.2, -6.6], ['candles', 2.4, -6.4], ['statue_broken', -7.6, -6.8, 0.2], ['statue', 7.6, -6.8, -0.2, 1.2]]),
-    F: hall('Fuß der großen Treppe', join(round(14), rect(11, 8, 0, 0, 3, 4)), G.stone, { rim: { fill: F.wall, w: 2.4, gaps: 0.3 }, rough: 0.4, mark: [-3.4, -6.4],
-      shape: (x) => { lay(x, oval(10, 6.6, 0.4, 5, 7), G.shallow, 1); lay(x, round(5.6), G.tile); },
-      dress: (x) => { joren(x, 5, -2.8); bits(x, [['statue', -9.4, -7.4, 0.2, 1.4], ['statue', 4.4, -11.4, -0.1, 1.4], ['candles', 6.6, -4], ['candles', 3.4, -5, 0, 1, { light: false }], ['boat', 10.4, 5, 1.2], ['driftwood', 8.8, 9, 0.4], ['reeds', 12, 8]]); hem(x, 1, 4, ['pillar', 'vines', null, 'urn', 'reeds'], { keep: 0.7 }); } }),
-    G: hall('Kammer der Boten', round(8.5), G.moss, { rim: { fill: F.wall, w: 1.8, gaps: 0.4 }, dress: (x) => { bits(x, [['table', -4.6, -4, 0.4], ['weapon_rack', 1, -6.4], ['lantern', 4.6, -4.6]]); hem(x, 1, 3.6, ['reeds', 'urn', 'vines', 'rubble']); } }),
+    S: yard('Oberes Treppentor', oct(11.5), G.stone, 'To 0 0 6.5|B -8.6 1.5 2.2 3.4|B 8.6 3.4 2.2 2.6', '@kings 0 7.6|~reeds -8.6 .4|~coral 8.8 4|lantern -5.6 5.4|lantern 5.8 5.2|urn -6 -3.4', { rim: RIM }),
+    // Ein gestürzter König liegt über dem Absatz, sein Becken läuft noch voll
+    A: yard('Erster Absatz', rect(13, 10), G.stone, 'T 0 0 5 4|Bo 7.6 3.6 3.2 2.4|S -8.4 -1 2.6 2', '~statue 7.6 4.4 0 1.6|@ruin -6.6 5.6|statue_broken 1 7 .5 1.5|blocks 3.6 7.4 .4|candles 4.2 1.8|reeds -8.4 -1.4|urn 10.6 .6', { rim: RIM }),
+    // Der Blinde König blickt über eine Münzgrube, in die alle etwas geworfen haben
+    B: yard('Kehre des Blinden Königs', join(round(12.5), rect(8, 6, 0, 0, 5, 0)), G.stone, 'To 0 0 5.6|Bo 8.8 1.4 3 2.8', '~statue_giant 10.6 6.4 -.2 1.05|candles 5.6 2.4|candles 7 -2.2|~coral 9.4 1.2|@arms -2.4 8.4|banner_torn 4.4 7.4|skull_pile 4.6 -5.6|chain_pillar -8 4', { rim: RIM, mark: [2.4, 5] }),
+    C: yard('Mittlerer Absatz', rect(13, 10), G.stone, 'T 0 0 5 4|M -7 4 3.4 2.6|S 8.4 -1.6 2.6 2.2', '@graves -6.4 5.6|@ruin 5.4 6.4|pillar -11 1.4 0 1.2|coffin 9 2.4 .5|reeds 8.6 -2|skull_pile -9.6 -1.6', { rim: RIM }),
+    // Wer hier schläft, liegt auf Pritschen rund um ein stilles Becken
+    D: yard('Kehre der Schlafenden', join(round(12.5), rect(8, 6, 0, 0, -5, 0)), G.stone, 'To 0 0 5.6|Bo -8.8 -2.4 3 2.8|W 0 7.4 6.4 1.8', '@beds -2 7.4|bunk 4 7.4|~statue_giant -10.8 3.8 .2 1|candles -6 1.4|coffin 7 4 -.4|urn -5 -5.4|~coral -9 -2.6', { rim: RIM, mark: [1.6, 4.8] }),
+    E: yard('Unterer Absatz', rect(13, 10), G.stone, 'T 0 0 5 4|B -7.8 1.4 2.8 2.2|B 7.8 1.4 2.8 2.2', '@altar 0 7.4|statue -4.4 7.6 0 1.3|statue 4.4 7.6 0 1.3|~coral -7.8 1.6|~coral 7.6 1.8 1|lantern -4.8 3.4|lantern 4.8 3.4', { rim: RIM }),
+    // Hier endet die Treppe im Wasser. Joren sitzt auf dem letzten trockenen Balken
+    F: yard('Fuß der großen Treppe', join(round(14), rect(11, 8, 0, 0, 3, 4)), G.stone, 'To 0 0 5.6|S -2 -8.4 9 2.6|B -9.4 -2 2.6 4|W 8.6 -1 2.6 4', '@kings -3 8.4|~boat -9.6 -1.6 .1 1.1|mooring -6.2 .4|mooring -6.2 -3.6|driftwood 9.6 -4 .4|barrel 10.4 1.4|reeds -4 -9|reeds 3 -9.4|statue 9 6 0 1.4', { rim: RIM, mark: [3, 6.4], dress: (x) => joren(x, 5, -2.8) }),
+    G: yard('Kammer der Boten', round(9.5), G.moss, 'W 0 5 4.6 2.6|Do 0 -2 4 3|Bo -7 -1.6 1.8 2.4', '@arms -2.4 6|table 3 5 .2|lantern 5.4 4|@cargo 6 -.4|urn -4.8 2.6|~kelp -7 -1.6', { rim: { fill: F.wall, w: 1.8, gaps: 0.4 } }),
   },
   end(c, p) {
     for (const [a, b] of [['S', 'A'], ['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['E', 'F']] as const) {
@@ -81,15 +83,17 @@ const priest: Place = {
   green: 0.15, way: { main: G.tile, half: 8, side: G.stone, rough: 0 },
   land(c, p) { fillAll(c, (x, z) => (c.noise(x, z, 22, 41) > 0.62 ? F.ruin : F.water)); moat(c, p, 5, F.wall); mass(c, sdBox(146, 116, 17, 30), { x: 146, z: 116 }, 48, F.ruin, 2); },
   rooms: {
-    S: hall('Vorplatz des Säulensaals', oct(10), G.stone, { rim: wall(1.6, 0.5), dress: (x) => { bits(x, [['brazier', -5, -6], ['brazier', 5, -6], ['banner', -7.4, -3], ['banner', 7.4, -3]]); hem(x, 1, 5, ['pillar_broken', 'vines', 'rubble']); } }),
-    A: hall('Hof der Wachablösung', rect(13, 12), G.stone, { rim: wall(2.4, 0.2), shape: (x) => { lay(x, rect(9, 8), G.moss, 0.8); lay(x, rect(3.4, 12), G.tile, 0.3); }, dress: (x) => { bits(x, [['weapon_rack', -10.8, -4, 0.8], ['weapon_rack', -10.8, 0, 0.8], ['tent', 9, -7.6, -0.2], ['table', 9, 2, 0.5], ['statue', -9.6, -9.6, 0, 1.2], ['crate', 10, 6], ['barrel', 8.6, 7]]); } }),
-    E: hall('Vorhalle der Büßer', rect(12, 11), G.stone, { rim: { fill: F.wall, w: 3, gaps: 0.05, all: true }, rough: 0, shape: (x) => { lay(x, rect(8, 7.6), G.tile, 0.1); }, dress: (x) => bits(x, [['statue_giant', 7.4, -10.4, 0, 0.9, { inSolid: true }], ['pillar', -8, -8, 0, 1.35], ['pillar', 0, -8.4, 0, 1.35], ['garden_bench', -5, -7.4], ['garden_bench', 4, -7.2], ['brazier', 10, -4], ['pillar_broken', 8.6, 8], ['urn', 9.8, 3]]) }),
-    B: hall('Langhaus, erstes Joch', rect(15, 10.5), G.stone, { rim: { fill: F.wall, w: 3, gaps: 0.04, all: true }, rough: 0, mark: [-5, -7.8], shape: (x) => { lay(x, rect(17, 3), G.tile, 0.2); }, dress: (x) => { nave(x, 6, -14, 12); bits(x, [['statue', 3, -9, 0, 1.3], ['brazier', 7.6, -8.8], ['banner', -11, -9.4], ['banner', 11, -9.4]]); } }),
-    C: hall('Vierung der Tempelwache', join(rect(14, 10.5), rect(8, 18)), G.stone, { rim: { fill: F.wall, w: 3, gaps: 0.04, all: true }, rough: 0, mark: [9.4, -7.6], shape: (x) => { for (const k of [-1, 1]) lay(x, rect(5.4, 2, 0, 0, 0, k * 13.6), G.shallow, 0.2); lay(x, rect(12, 8), G.tile, 0.1); lay(x, round(3.4), G.moss, 0.3); }, dress: (x) => { for (const a of [-1, 1]) for (const b of [-1, 1]) bits(x, [['pillar', a * 8, b * 9.6, 0, 1.6], ['chain_pillar', a * 6.4, b * 15, 0, 1.1]]); bits(x, [['brazier', -11, -8.4], ['brazier', -11, 8.4], ['banner', -4.8, -16.6], ['banner', 4.8, -16.6]]); } }),
-    D: hall('Apsis des Oberpriesters', join(rect(11, 10.5, 0, 0, 5, 0), round(13.4, -2, 0)), G.stone, { rim: { fill: F.wall, w: 3.4, gaps: 0.03, all: true }, rough: 0, mark: [-9.4, 0], shape: (x) => { lay(x, round(12.6, -2, 0), G.shallow, 0.2); lay(x, round(9.4, -2, 0), G.tile, 0.2); lay(x, rect(13, 6, 0, 0, 5, 0), G.tile, 0.2); },
-      dress: (x) => { bits(x, [['statue_giant', -12.4, -4.4, 0.1, 1.05, { inSolid: true }], ['statue', -8.6, -9.4, 0, 1.4], ['statue', -2.4, -12.2, 0, 1.4], ['statue', 4, -9.4, 0, 1.3], ['brazier', -5.4, -10.6], ['brazier', 1, -10.8], ['statue', -10, 8, 0.4, 1.3], ['candles', -7, 6.4], ['statue', 4, 9.4, 0.3, 1.3]]); } }),
-    U: hall('Südliche Seitenkapelle', rect(8.5, 7.5, 0, 3), G.stone, { rim: wall(2.4, 0.1), dress: (x) => { bits(x, [['weapon_rack', -6.4, -4.8, 0.6], ['candles', 6, -5]]); hem(x, 1.1, 4.4, ['pillar_broken', 'urn', 'banner_torn']); } }),
-    T: hall('Nördliche Seitenkapelle', rect(8.5, 7.5, 0, 3), G.stone, { rim: wall(2.4, 0.1), dress: (x) => { bits(x, [['bookshelf', -4, -5.8, 0], ['bookshelf', 4, -5.8, 0], ['candles', 6.4, -2]]); hem(x, 1.1, 4.4, ['pillar', 'urn', 'vines']); } }),
+    S: yard('Vorplatz des Säulensaals', oct(11.5), G.stone, 'B -8.6 1 2.2 4|B 8.6 1 2.2 4|T 0 3 2.6 9', '@kings 0 7.8|~coral -8.8 0|~reeds 8.8 2.4|banner -5.4 5|banner 5.4 5|pillar_broken -5 -6|urn 5.4 -5.4', { rim: wall(1.6, 0.5) }),
+    // Hier übte die Wache: Matten, Ständer, ein Brunnen zum Waschen
+    A: yard('Hof der Wachablösung', rect(13, 12), G.stone, 'M 0 0 9 6|T 0 0 5 5|Bo 8.4 2 2.6 2.2', '@arms -6.8 5.4|@arms 4 7.4|~statue 8.4 2.4 0 1.3|tent -9.6 -.6 .5|table 8 -3.4 -.5|crate -8 -4 .3|barrel -9.2 -4.4|statue -1 9 0 1.3', { rim: wall(2.4, 0.2) }),
+    // Bänke in zwei Reihen, alle blicken auf den König, der nicht mehr antwortet
+    E: yard('Vorhalle der Büßer', rect(13, 12), G.stone, 'T 0 0 4.6 9|So -9.6 -4 2 1.6', '~statue_giant 0 10.6 0 1|garden_bench -7 4 .3|garden_bench -7 1.4 .3|garden_bench -7 -1.2 .3|garden_bench 7 4 -.3|garden_bench 7 1.4 -.3|garden_bench 7 -1.2 -.3|brazier -4.4 7|brazier 4.4 7|pillar -10 5 0 1.35|pillar 10 5 0 1.35|candles -2.6 7.6|candles 2.4 7.8|urn 9.4 -4', { rim: { fill: F.wall, w: 3, gaps: 0.05, all: true }, rough: 0 }),
+    B: hall('Langhaus, erstes Joch', rect(15, 10.5), G.stone, { rim: { fill: F.wall, w: 3, gaps: 0.04, all: true }, rough: 0, mark: [-5, -7.8], shape: (x) => ground(x, 'Tx 0 0 17 3|Sx 0 4.1 13 .9|Sx 0 -4.1 13 .9'), dress: (x) => { nave(x, 6, -14, 12); bits(x, [['statue', 3, -9, 0, 1.3], ['brazier', 7.6, -8.8], ['banner', -11, -9.4], ['banner', 11, -9.4]]); } }),
+    C: hall('Vierung der Tempelwache', join(rect(14, 10.5), rect(8, 18)), G.stone, { rim: { fill: F.wall, w: 3, gaps: 0.04, all: true }, rough: 0, mark: [9.4, -7.6], shape: (x) => ground(x, 'Tx 0 0 12 8|Sr 0 0 7.8 5.4|Pr 0 0 3.4 2.4|Sx 0 13.4 5 2|Sx 0 -13.4 5 2|Tx 0 0 14 1.5|Tx 0 0 1.5 18'), dress: (x) => { for (const a of [-1, 1]) for (const b of [-1, 1]) bits(x, [['pillar', a * 8, b * 9.6, 0, 1.6], ['chain_pillar', a * 6.4, b * 16.4, 0, 1]]); bits(x, [['brazier', -11, -8.4], ['brazier', -11, 8.4], ['banner', -4.8, -16.8], ['banner', 4.8, -16.8]]); } }),
+    // Der Thron steht im Halbrund, dahinter steht das Wasser
+    D: yard('Apsis des Oberpriesters', join(rect(11, 10.5, 0, 0, 5, 0), round(14, -2, 0)), G.stone, 'Trx -2 0 9.6 0|Tx 5 0 13 6|Brx -2 0 13 10.4|Prx -2 0 7.4 6.4', '~statue_giant -6.2 11.4 0 1.05|~statue 1.4 12.6 0 1.4|~statue -11.4 4 .2 1.4|~brazier -3.4 7.2|~brazier -8 4.6|statue 7 7.4 0 1.3|statue -7 -7.6 .3 1.3|banner 4.8 8.6|candles -5.6 5.6', { rim: { fill: F.wall, w: 3.4, gaps: 0.03, all: true }, rough: 0, mark: [-4.6, 4.2] }),
+    U: yard('Südliche Seitenkapelle', rect(9, 8, 0, 3), G.stone, 'T 0 0 4 3|Bo -6 -.6 1.8 2.4', '@altar 1 5.8|@arms 6.4 1.4|~coral -6 -.6|pillar_broken -5 4.6|banner_torn -2.6 6.6', { rim: wall(2.4, 0.1) }),
+    T: yard('Nördliche Seitenkapelle', rect(9, 8, 0, 3), G.stone, 'W 0 4.6 5 2.4|T 0 -1.6 4 3', '@books -1 5.8|garden_bench 6.4 1 -.7|candles -5.6 2|urn 5.6 4|vines -6.4 -1', { rim: wall(2.4, 0.1) }),
   },
   end(c, p) {
     // Zwischen den Jochen laufen Säulen und Läufer durch, damit es ein einziger Saal bleibt
@@ -99,19 +103,21 @@ const priest: Place = {
 };
 
 // ---------------------------------------------------------------- Der Kreuzgang: drei Seiten eines Hofs mit offenen Bögen, innen der verwilderte Garten mit dem alten Baum
-const cell = (name: string, form: Parameters<typeof hall>[1], mark: [number, number] | undefined, list: Bit[], floor: number = G.stone) => hall(name, form, floor, { rim: wall(2.6, 0.06), rough: 0.1, mark, shape: (x) => lay(x, round(x.room.r * 0.56), G.tile, 0.3), dress: (x) => { bits(x, list); hem(x, 1, 5.4, ['vines', 'candles', null, 'urn', 'book_pile'], { keep: 0.6 }); } });
 const notebooks: Place = {
   green: 0.4, way: { main: G.tile, half: 4.2, side: G.moss, rough: 0 },
   land(c) { fillAll(c, (x, z) => { const in1 = x > 40 && x < 112 && z > 42, n = c.noise(x, z, 6, 42); return in1 ? (n > 0.42 ? F.forest : F.water) : Math.min(x, z, c.w - x) < 6 + n * 4 ? F.water : F.wall; }); },
   rooms: {
-    S: cell('Pforte der Schüler', oct(10), undefined, [['lantern', -4, -7], ['lantern', 4, -7], ['bell_frame', -7, 0, 0.6, 0.8]]),
-    A: cell('Schlafsaal der Schüler', rect(10, 14), [-6, -3], [['bunk', -7.4, -10.4, 0.8], ['bunk', -2.6, -11.6, 0.1], ['bunk', 2.8, -11.6, 0.1], ['bunk', -7.6, 4.4, 0.8], ['bunk', -7.6, 9, 0.8], ['table', 7, -7, 0.4]]),
-    B: cell('Ecke der Handschriften', rect(12, 12), undefined, [['bookshelf', -9.6, -6, 0.6], ['bookshelf', -6, -9.8, 0.1], ['bookshelf', -2.4, -9.8, 0], ['lectern', 4, -8], ['book_pile', 5.6, -8.4]]),
-    C: cell('Schreibstube der Schüler', rect(15, 11), [-4.4, -6.4], [['archive_shelf', -11, -8.6, 0], ['archive_shelf', -8, -9, 0], ['archive_shelf', 3, -9, 0], ['archive_shelf', 6.4, -9, 0], ['table', 9, -4, 0.2], ['table', -10, 2, 0.4], ['lectern', 11.6, 2, -0.4], ['book_pile', 10.6, -5]], G.wood),
-    D: cell('Ecke der Zeichner', rect(12, 12), undefined, [['easel', 3, -8.4, 0], ['easel', 6.4, -7.4, -0.3], ['table', -4, -8.8, 0], ['statue', -8.4, -8.4, 0, 1.2], ['crate', 9.6, 4]]),
-    E: cell('Elins Kammer', rect(11, 14), [5, -6], [['bunk', 0, -12, 0], ['bookshelf', -6.6, -11.8, 0], ['chalk_wall', 8, -11, -0.2], ['lectern', 8.4, -3], ['candles', 8.6, -4.8], ['book_pile', 7.4, -1.8], ['table', -7.4, 6, 0.6]]),
-    F: cell('Hof der Karren', rect(13, 12, 0, 3), undefined, [['hearth', -4, -9.6, 0], ['barrel', 9, -7], ['crate', 10, -5.6, 0.4], ['weapon_rack', 5, -9.6], ['haystack', 9.4, 4.4]]),
-    G: hall('Garten der Schüler', round(9), G.moss, { rough: 1.2, dress: (x) => { bits(x, [['garden_bench', 6, -3.4, -0.4], ['sundial', 3.8, 3.6]]); hem(x, 0.8, 3, ['bush', 'fern', 'flower_bed', 'reeds']); } }),
+    S: yard('Pforte der Schüler', oct(11), G.stone, 'T 0 2 3 8|Mo -7.4 -1 2.6 3|Bo 8 0 1.8 2.6', 'bell_frame -6 5.6 .2|bell_rope -3.2 6|lantern 3.4 7|@cargo 6 5.4|~kelp 8 0|garden_bench -8 -.6 .9', { rim: wall(2.6, 0.06) }),
+    // Zwei Reihen Pritschen, dazwischen ein Läufer
+    A: yard('Schlafsaal der Schüler', rect(11, 14), G.wood, 'T 0 0 3 12', '@beds -6.6 7|@beds 5.4 6.4|bunk -8 -.6 .9|bunk -7.6 -3.8 .9|bunk 8.6 1.4 -.9|table 7.8 -2.6 -.6|candles -4.6 5.2|laundry -1 9.4', { rim: wall(2.6, 0.06), mark: [-4.6, 2.4] }),
+    B: yard('Ecke der Handschriften', rect(12, 12), G.stone, 'W 0 6 8 3.4|T 0 -1 5 4', '@books -4.4 7.4|@books 4.6 7|lectern -8.6 1 .7|table 8.4 .6 -.7|book_pile 6.6 -2.4|candles -7 -1.4', { rim: wall(2.6, 0.06) }),
+    // Tische in Reihen, an der Rückwand die ganze Bücherei
+    C: yard('Schreibstube der Schüler', rect(15, 11.5), G.wood, 'T 0 0 5 4', '@books -4 7.6|@books 6.6 7|table -8.4 1.6 .2|table -9.4 -1.4 .2|table 8.6 1.2 -.2|table 9.4 -2 -.2|book_pile -6 -.4|candles 6.4 2.6|chalk_wall -11 4.6 .7', { rim: wall(2.6, 0.06), mark: [1.4, 5] }),
+    D: yard('Ecke der Zeichner', rect(12, 12), G.stone, 'To 0 0 5.2|Mo -8 0 2.4 3|Bo 8.4 -1 2 2.6', '@paint -5 6.4|@paint 5.4 6.2|statue -8.4 1 .4 1.2|crate 7.6 3 .3|~reeds 8.4 -1', { rim: wall(2.6, 0.06) }),
+    // Elins Kammer: Bett, Tafel, Pult, alles voller Zeichnungen
+    E: yard('Elins Kammer', rect(11.5, 14), G.wood, 'To 0 0 5', 'bunk -5.6 7.4 .3|chalk_wall 0 8.4|chalk_wall 3.6 8 -.1|bookshelf -9.4 3.6 .8|lectern 7.4 5.4 -.4|book_pile 8.6 3.4|candles 6 6.8|table -8.6 -1.6 .8|easel 9.4 .4 -.7|book_pile -6.6 -3.6 1|garden_bench 8.4 -3 -.9', { rim: wall(2.6, 0.06), mark: [4.4, 4] }),
+    F: yard('Hof der Karren', rect(13.5, 12.5, 0, 3), G.stone, 'Mo -7 -2 4 3|T 0 0 5 5|Bo 9 -1.4 2 2.6', '@cook 3.4 8|@cargo -7 5.6|haystack -9 .4|cart 8.6 4 -.4|~reeds 9 -1.4|barrel -6.4 -4', { rim: wall(2.6, 0.06) }),
+    G: yard('Garten der Schüler', round(10), G.moss, 'Bo 0 6 4.4 1.8|To 0 -1 3', '@green -6.4 3.4|sundial 5.4 1.6|garden_bench 7 4 -.5|flower_bed 7.4 -1|bush -7.4 -2|~reeds -2 6|~reeds 2.4 6.4', { rough: 1.2 }),
   },
   end(c, p) {
     // Der Baum im Garten, dahinter der Teich
@@ -122,18 +128,20 @@ const notebooks: Place = {
 };
 
 // ---------------------------------------------------------------- Der Glockenturm im See: ein Bogen aus Inseln um den großen Turm in der Mitte
-const islet = (name: string, r: number, mark: [number, number] | undefined, list: Bit[], ring: (number | null) = G.tile) => hall(name, round(r), G.stone, { rough: 0.3, mark, shape: (x) => { lay(x, minus(round(r), round(r - 1.8)), G.shallow, 0.2); if (ring !== null) lay(x, minus(round(r * 0.72), round(r * 0.72 - 1.2)), ring, 0.1); lay(x, round(3), G.tile, 0.2); }, dress: (x) => { bits(x, list); hem(x, 0.9, 4.4, ['reeds', 'pillar_broken', 'candles', 'urn', null], { keep: 0.65 }); } });
 const bells: Place = {
   green: 0.3, way: { main: G.stone, inner: G.tile, half: 3.2, rough: 0.1, edge: (s: Stage, _l, i, side, half) => { s.put(i % 3 ? 'bridge_rail' : 'lantern', side * (half - 0.1), 0, HALF, { inSolid: true, ...(i % 3 ? {} : { light: i % 2 ? '#4aa8ff' : undefined }) }); } },
   land(c) { fillAll(c, (x, z) => (Math.min(x, z, c.w - x, c.h - z) < 4 + c.noise(x, z, 14, 43) * 8 ? F.cliff : F.water)); mass(c, sdCircle(83, 117, 8), { x: 83, z: 117 }, 12, F.cliff, 1.4); },
   rooms: {
-    S: islet('Anleger der Glöckner', 10, undefined, [['boat', 6.4, -3.6, 1.2], ['mooring', 7.4, -0.8], ['bell_rope', -5, -6.4], ['crate', -7, -2.4]], null),
-    A: islet('Insel der Hellen Glocke', 13, [-4.4, -7.4], [['bell_frame', 3.4, -9.6, 0, 1.3], ['bell_rope', 6.6, -7.8], ['chain_pillar', -9.4, -4.4], ['candles', -1, -9.8]]),
-    B: islet('Kleine Glöcknerinsel', 10.5, undefined, [['statue', -6.4, -5.6, 0, 1.3], ['bones', 5, 5], ['rubble', 6.6, 3]], null),
-    C: islet('Insel der Rauen Glocke', 13, [-6.8, -5], [['bell_frame', 0.6, -10, 0, 1.3], ['bell_rope', 4, -9], ['skull_pile', 8.4, -3], ['coral', 9.6, 1], ['coral', 8, 5]]),
-    D: islet('Insel der Vergessenen', 10.5, undefined, [['gravestone', -5, -6.4], ['gravestone', -2.6, -7.4], ['gravestone', 0, -7.8], ['coffin', 5.4, -5.4, -0.5], ['candles', 2.6, -7]], null),
-    E: islet('Insel der Tiefen Glocke', 13, [2.6, -7.6], [['bell_frame', -5.6, -8.4, 0.2, 1.5], ['bell_rope', -9.4, -4], ['rubble', 8, -5.6], ['rubble', 9, -3.6, 1], ['pillar_broken', -10, 2]]),
-    F: islet('Tor der Glocken', 11, undefined, [['chain_pillar', -7.4, -4], ['chain_pillar', 0, -8.4], ['brazier', -4.4, -7.2], ['banner', 5.6, -5.8]], G.moss),
+    S: yard('Anleger der Glöckner', round(11), G.stone, 'W 7.4 -1 3 4|T 0 0 4 5|M -7 0 2.6 4', '@bell -5 6|boat 9 1.6 .3|mooring 10.4 -2|@cargo 5.4 5.6|pillar_broken -9 -1|lantern 4.6 -4.6'),
+    // Unter dem Bogen hängt die helle Glocke, ringsum Säulenstümpfe
+    A: yard('Insel der Hellen Glocke', round(13), G.stone, 'Tr 0 0 10.4 9|To 0 0 4|Bo -8 -2.6 2 2.6|Bo 8.4 -1 1.8 2.4', '@bell -7 5.4|chain_pillar -10.4 1.4|pillar 6.4 7 0 1.1|pillar_broken 9.4 3.6|urn 4.6 7.6|candles -4.6 7.8', { mark: [1, 6.4] }),
+    B: yard('Kleine Glöcknerinsel', round(11), G.stone, 'Mo 0 0 6 5|To 0 0 3|Bo 7.4 2 1.8 2.4', 'statue -4.6 6.4 0 1.4|@ruin 3 7|bones -7 -1|rubble 6.6 -3|~coral 7.4 2.2'),
+    // Hier ist Korallen das Läuten lästig geworden: Sie wachsen am Glockenstuhl hoch
+    C: yard('Insel der Rauen Glocke', round(13), G.stone, 'Tr 0 0 10.4 9|To 0 0 4|S 8 -2 2.6 3.4', '@bell 6 7|@reef -7.4 5|@reef 8.4 1.4|skull_pile -9.6 0|coral 7.8 -3.6 0 1.3|kelp 9.4 -1.6', { mark: [-1.4, 6.4] }),
+    D: yard('Insel der Vergessenen', round(11), G.stone, 'Mo 0 4 8 5|To 0 0 3.4', '@graves -3 6.6|coffin 7 3.4 -.6|gravestone 6.4 6|gravestone 8.6 1|candles 4.6 5|bones -8 .6'),
+    // Der Stuhl der tiefen Glocke ist gebrochen, seine Balken liegen quer
+    E: yard('Insel der Tiefen Glocke', round(13), G.stone, 'Tr 0 0 10.4 9|To 0 0 4|V -8.6 -1.4 2 2.4', 'bell_frame -5.4 7 .1 1.5|prop_beam 4.6 7 -.3 1.2|rubble 7.4 5.4 0 1.2|rubble 9.4 2 1|pillar_broken -9.4 3.4 0 1.2|bell_rope -8.6 5|blocks 7 -4 .5', { mark: [1.4, 5.4] }),
+    F: yard('Tor der Glocken', round(11.5), G.stone, 'T 0 2 3 8|Mo -7 -1 2.6 4|Mo 7 -1 2.6 4', '~arch 0 8.6 0 1.6|@kings 0 5.6|chain_pillar -7.4 4.4|chain_pillar 7.4 4.4|bell_frame -8.4 -.4 .8|banner 8.6 0'),
   },
   end(c) {
     yonder(c, [['bell_tower', 83, 117, 0, 1.75], ['rock_large', 76, 117, 0, 1.1], ['rock_large', 89, 112, 1, 1], ['coral', 88, 125, 0, 1.6, { collide: 0 }], ['coral', 76, 124, 0, 1.3, { collide: 0 }], ['bell_tower', 118, 40, 0.3, 1.2]]);
@@ -144,15 +152,15 @@ const bells: Place = {
 };
 
 // ---------------------------------------------------------------- Die Allee der Stimmen: ein gerader Damm, links und rechts Bögen im Wasser, am Ende das runde Becken
-const voice = (name: string, list: Bit[]) => hall(name, round(12), G.stone, { rough: 0.3, rim: { fill: F.wall, w: 1.8, gaps: 0.4 }, shape: (x) => { lay(x, round(9), G.moss, 0.8); lay(x, round(6.4), G.tile, 0.2); }, dress: (x) => { bits(x, list); wreath(x, 10.6, 12, ['statue', 'candles', 'pillar'], { gap: 0.4, scale: 1.05 }); } });
+const voice = (name: string, list: string) => yard(name, round(13), G.stone, 'Tr 0 0 9.4 0|Pr 0 0 6.6 5.8|Br 0 0 11.6 9.6', list, { rough: 0.3, rim: { fill: F.wall, w: 1.8, gaps: 0.4 }, dress: (x) => wreath(x, 8.4, 10, ['statue', 'candles', 'pillar_broken'], { gap: 0.5, scale: 1.05 }) });
 const oracleRooms = (boss: RoomModule): Place => ({
   green: 0.3, way: { main: G.tile, half: 4.4, side: G.stone, rough: 0, edge: (s, l, i, side, half) => { if (l.kind === 'main') s.put(i % 2 ? 'brazier' : 'statue', side * (half - 0.3), 0, -side * HALF, { inSolid: true, scale: i % 2 ? 0.9 : 1.05 }); else s.put(i % 2 ? 'candles' : 'pillar_broken', side * (half + 0.5), 0, 0, { inSolid: true }); } },
   land(c) { fillAll(c, (x, z) => { const n = c.noise(x, z, 18, 44); return Math.min(x, z, c.w - x, c.h - z) < 3 + n * 6 ? (n > 0.5 ? F.cliff : F.ruin) : F.water; }); },
   rooms: {
     S: hall('Steg der Letzten Frage', oct(10), G.shallow, { rim: wall(1.6, 0.6), shape: (x) => lay(x, rect(4.4, 10), G.tile, 0.2), dress: (x) => { bits(x, [['altar', -6, -4.6, 0.3], ['candles', -4.4, -6.4], ['urn', -7.6, -2.2], ['statue', 6, -5.8, -0.2, 1.3]]); hem(x, 1, 4, ['reeds', 'coral', 'pillar_broken']); } }),
-    A: voice('Rund der Masken', [['rune_stone', -5.8, -6.6], ['rune_stone', 5.8, -6.6]]), B: voice('Rund der Warnungen', [['skull_pile', -6, -6.4], ['chain_pillar', 6.4, -6.4]]),
-    L: hall('Zelle der Vorleserin', oval(9, 8), G.shallow, { rim: wall(2, 0.2), dress: (x) => { bits(x, [['lectern', -4.6, -4.4, 0.2], ['candles', -2.6, -6]]); hem(x, 1, 3.6, ['pillar', 'urn', 'vines', 'book_pile']); } }),
-    R: hall('Zelle der Taucherin', oval(9, 8), G.shallow, { rim: wall(2, 0.2), dress: (x) => { bits(x, [['anchor', 5, -4.4, -0.3], ['kelp', 2.6, -6]]); hem(x, 1, 3.6, ['coral', 'urn', 'reeds', 'pillar_broken']); } }),
+    A: voice('Rund der Masken', 'rune_stone -3.4 6.4|rune_stone 3.4 6.4|~coral -10.4 2 0 1.3|~coral 10.4 1 1 1.3'), B: voice('Rund der Warnungen', 'skull_pile -4 6|chain_pillar 4 6.4|~chain_pillar -10.4 1.4 0 1.1|~chain_pillar 10.4 1.4 0 1.1'),
+    L: yard('Zelle der Vorleserin', oval(10, 9), G.stone, 'W 0 5 5 2.4|T 0 -1 4 3|Bo -7 0 1.6 2.4', '@books -1 6|garden_bench 5.6 1 -.6|candles 4.4 3.6|~kelp -7 0|vines 6 -2', { rim: wall(2, 0.2) }),
+    R: yard('Zelle der Taucherin', oval(10, 9), G.stone, 'Bo 5.6 3 3 2.4|S -4 -1 3 3', '~anchor 5.6 3 -.3|@reef -4.4 5|barrel 1 6.6|nets 3 6.8|coral -6 0 1|urn 7 -1.4', { rim: wall(2, 0.2) }),
     X: { ...boss, look: { form: round(17), floor: G.moss, rough: 0.7, rim: { fill: F.wall, w: 3, gaps: 0.15 } } },
   },
   end(c) { // Bogenreihen laufen neben der Allee her und verlieren sich im Wasser

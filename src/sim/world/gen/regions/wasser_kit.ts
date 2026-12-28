@@ -40,9 +40,10 @@ const shapeOf = (at: Pt, form: string, w: number, h: number): { f: Sdf; reach: n
   : { f: (form.includes('o') ? sdEllipse : sdBox)(at.x, at.z, w, h, form.includes('x') ? 0 : Math.PI / 4), reach: Math.max(w, h) * 1.5 + 2 };
 /** Boden eines Raums */
 export function ground(x: RoomCtx, text: string) {
+  /* Am Start hält der Kartenbau 7 m frei; vier Helden genügen 4,8 m, dazu die Wege hinaus */ if (x.room.slot === 'start') { const { c, room: r } = x; c.keep(sdCircle(r.x, r.z, r.r), r, r.r, 0); c.keep(sdCircle(r.x, r.z, 4.8), r, 6); for (const l of x.plan.links) if (l.a === r || l.b === r) c.keepPath(l.pts, 1.6); }
   for (const [k, ...n] of parts(text)) {
-    const [rt, up, w, h = w] = n.map(Number) as [number, number, number, number?], form = k!.slice(1), o = form.includes('x') ? [rt, up] as const : off(rt, up), at = { x: x.room.x + o[0], z: x.room.z + o[1] }, { f, reach } = shapeOf(at, form, w, h!), hole = HOLE[k![0]!], g = FLOOR[k![0]!];
-    if (hole !== undefined) x.c.block(f, at, reach, hole, 0); else x.c.each(f, at, reach, k![0] === 'M' || k![0] === 'D' ? 1.2 : 0, (i) => { if (!x.c.solid[i] && x.c.owner[i] === x.room.id + 1) x.c.ground[i] = g!; });
+    const [rt, up, w, h = w] = n.map(Number) as [number, number, number, number?], form = k!.slice(1), o = form.includes('x') ? [rt, up] as const : off(rt, up), at = { x: x.room.x + o[0], z: x.room.z + o[1] }, hole = HOLE[k![0]!], g = FLOOR[k![0]!], /* schmaler verschwände das Wasser unter seiner eigenen Kante */ min = hole === F.water && !form.includes('r') ? 2.7 : 0, { f, reach } = shapeOf(at, form, Math.max(min, w), Math.max(min, h!));
+    if (hole !== undefined) { /* Bleibt zwischen den Laufwegen nur ein Rest übrig, wäre es kein Becken mehr, sondern ein Rinnsal */ let all = 0, free = 0; x.c.each(f, at, reach, 0, (i) => { all++; if (!x.c.lane[i] && !x.c.solid[i]) free++; }); if (free > 14 && free > all * 0.4) x.c.block(f, at, reach, hole, 0); } else x.c.each(f, at, reach, k![0] === 'M' || k![0] === 'D' ? 1.2 : 0, (i) => { if (!x.c.solid[i] && x.c.owner[i] === x.room.id + 1) x.c.ground[i] = g!; });
   }
 }
 /** Dinge eines Raums; Gruppen drehen sich nicht mit, sie blicken immer in die Kamera */

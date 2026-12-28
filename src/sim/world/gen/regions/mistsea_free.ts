@@ -1,30 +1,6 @@
 /** Räume der freien Aufträge im Nebelmeer. Grundrisse unter denselben Kennungen und Raumzeichen in gen/sections/mistsea. */
-import { G, S, SOLID, blob, bowl, court, flats, floor, hero, lay, pool, rim, ridge, room, scenes, set, shore, square, type SeaLook } from './mistsea_kit';
+import { G, SOLID, blob, bowl, court, flats, ridge, shore, spot, square, type SeaLook } from './mistsea_kit';
 
-// Höhlen
-const drip = set([G.stone, 2.8], ['crystal_blue', -1.4, -1.8, 0.2], ['rock_large', 1.6, -2.4, 0.6, 0.9], ['coral', 0, -0.8], ['shells', 2.6, -0.4]);
-const muscles = set([G.dirt, 3], ['giant_clam', -1.6, -1.6, 0.3], ['shells', 0.4, -1.2, 0, 1.4], ['sacks', 2, -1.8, 0.3], ['crate', 3, -0.6, 0.5, 0.8]);
-const jailers = set([G.stone, 3], ['cage', -1.8, -1.8, 0.2], ['weapon_rack', 1.2, -2], ['barrel', 2.8, -1.2]);
-// Flaschen
-const bottles = set([G.sand, 3], ['urn', -1.2, -1.2], ['urn', -0.4, -1.8, 0, 0.8], ['urn', 0.6, -1.3, 0, 0.9], ['driftwood', 2.4, -1.4, 0.5], ['kelp', -2.4, -0.4]);
-const reader = set([G.wood, 2.8], ['lectern', 0, -1.4], ['book_pile', 1.8, -1.6, 0.3], ['candles', -1.6, -1]);
-// Schilf
-const eelTraps = set([G.dirt, 3], ['net_rack', -1.6, -1.8, 0.1], ['barrel', 1.2, -1.6], ['reeds', 2.6, -1], ['reeds', -3, -0.6]);
-const punt = set([G.shallow, 3], ['boat', 0, -1.4, 0.8], ['reeds', -2.8, -1.2], ['reeds', 2.8, -1.4], ['mooring', 2.2, 0]);
-// Muscheln
-const shellHill = set([G.sand, 3.2], ['giant_clam', 0, -2, 0.2, 1.2], ['shells', -2.2, -1, 0.4, 1.5], ['shells', 2.2, -1.2, 0.9, 1.3], ['bones', 0.4, -0.2, 0.4, 0.8]);
-const potYard = set([G.sand, 3], ['fish_rack', -1.6, -1.8], ['crate', 1, -1.8, 0.2], ['crate', 1.6, -0.9, 0.6, 0.8], ['buoy', 3, -1.6]);
-// Umzug
-const packed = set([G.wood, 3], ['crate', -1.8, -1.8, 0.2], ['crate', -0.7, -2.1, -0.3], ['sacks', 0.8, -1.7, 0.3], ['barrel', 2.2, -1.6], ['cage', 3.2, -0.6, 0.4, 0.6]);
-const garden = set([G.dirt, 3], ['fence', -1.8, -2], ['fence', 0, -2.1], ['fence', 1.8, -2], ['bush', -1, -1], ['barrel', 2.8, -0.6]);
-// Falsche Lichter
-const falseLight = set([G.stone, 2.6], ['lantern', -1.4, -1.6], ['lantern', 1.2, -1.8], ['driftwood', 0, -0.8, 0.4], ['bones', 2.6, -0.8]);
-const wreckedBoat = set([G.dirt, 3], ['boat_wreck', 0, -1.8, 0.5], ['driftwood', -2.8, -0.8, 0.9], ['crate', 2.6, -1, 0.3]);
-// Bernstein
-const digSite = set([G.sand, 3], ['crystal_blue', -1.6, -1.8, 0.3, 0.7], ['crate', 0.4, -1.8, 0.2], ['weapon_rack', 2.2, -1.6, -0.3], ['sand_drift', -3, -0.6, 0.4]);
-// Holzfrauen
-const ladies = set([G.wood, 3.2], ['figurehead', -2, -1.8, 0.3], ['figurehead', 0.2, -2.4], ['candles', -0.8, -0.8], ['candles', 1.4, -0.9]);
-const yard = set([G.wood, 3.2], ['boat', 0, -1.8, 1.4], ['woodpile', -3, -1.2, 0.4], ['crate', 3, -1.2, 0.2]);
 
 const beach: SeaLook['crumbs'] = [[['shells', 'driftwood', 'kelp'], 0.22, [0.4, 0.8], [G.sand, G.dirt, G.shallow]]];
 const lamps = (every: number): SeaLook['wayside'] => (s, _l, i, side, half) => { if (i % every === 0) s.put('lantern', side * (half + 0.2), 0); else if (i % 3 === 1) s.put(s.rng.pick(['rock', 'driftwood', 'reeds']), side * (half + 0.4), 0, i, { inSolid: true, scale: 0.8 }); };
@@ -36,12 +12,13 @@ export const FREE: Record<string, SeaLook> = {
     land(c, p) { shore(c, p, 'SABCEX', SOLID.cliff, 5, 2.4); ridge(c, SOLID.cliff, 2.4, [40, 72, 16], [96, 104, 12]); },
     shape: { A: bowl(SOLID.cliff, 3), B: blob(2.2), C: bowl(SOLID.cliff, 3), E: blob(1.6) },
     rooms: {
-      S: room('Der Eingang der Brandungshöhle', (x) => { hero(x, 'arch_broken', 1, { scale: 1.3 }); scenes(x, 2.6, drip); rim(x, 9, ['rock', 'kelp', null, 'rock_large']); }),
-      A: room('Die Kammer mit dem Deckenloch', (x) => { hero(x, 'crane', 1.4); scenes(x, 3, jailers, drip); rim(x, 12, ['rock_large', 'coral', null, 'rock']); }, lay(floor(7, G.dirt), pool(-4, 5, 4, 3))),
-      B: room('Die blaue Kammer', (x) => { hero(x, 'crystal_blue', 0.5, { scale: 2 }); scenes(x, 2.8, drip, muscles); rim(x, 11, ['crystal_blue', null, 'rock_large', 'coral']); }, lay(pool(0, 0, 8, 7))),
-      C: room('Der Vorratskeller der Ertrunkenen', (x) => { hero(x, 'rock_large', 1.4, { scale: 1.8 }); scenes(x, 3, jailers, S.cargo); rim(x, 12, ['barrel', 'rock', null, 'crate']); }, lay(floor(7, G.dirt))),
-      E: room('Die Muschelkammer', (x) => { hero(x, 'giant_clam', 1, { scale: 1.6 }); scenes(x, 3, muscles, muscles); rim(x, 12, ['shells', 'coral', null, 'rock_large']); }, lay(pool(4, -4, 4.4, 3.4))),
-      X: room('Der Ausgang zum Strand', (x) => { scenes(x, 3, S.survivorCamp, S.slipway); rim(x, 13, ['rock', 'driftwood', null, 'kelp']); }, lay(floor(9, G.sand))),
+      S: spot('Der Eingang der Brandungshöhle', 'So -6.6 0 3 3|Do 0 0 4 3', '~arch_broken 0 7.4 0 1.4|@gems 6 4.4|kelp -6.6 0 0 1.3|lantern 3 5|rock_large -6 5 0 .8|@reef 7 -1'),
+      // Licht fällt nur durch das Loch in der Decke, genau auf die Käfige
+      A: spot('Die Kammer mit dem Deckenloch', 'Do 0 0 8 6|Eo 0 0 3 2.6|Bo -8 -1 2.8 3', 'crane 5 6 -.3 1.1|cage -4.6 6 .2|cage -6.6 4.4 .4|@arms 8 2|~kelp -8 -1 0 1.4|@reef 7 -3|rock_large -9 4 0 .9', [0, 5]),
+      B: spot('Die blaue Kammer', 'So 0 0 8 6|Po 0 0 3.4 3', 'crystal_blue -5 6 0 2.6|crystal_blue 0 7.6 1 2|crystal_blue 5.4 5.6 2 2.4|crystal_blue -8 1 0 1.5|crystal_blue 8 0 1 1.6|giant_clam 5 -3 -.3 1.2'),
+      C: spot('Der Vorratskeller der Ertrunkenen', 'Do 0 0 8 6|W -5 5.4 3.4 2', '@cargo -5 5.6|cask 5 6 -.2|cask 7.6 4 -.5|cage -8 1.4 .6|@arms 1 7.6|barrel 8 0|barrel 8.6 1.2|bones -6 -3|table 7 -3 -.6', [0, 5]),
+      E: spot('Die Muschelkammer', 'Bo 8 -1 3 3.4|So -7 -2 3 2.6', '@clams -4.4 6|@clams 5 6.6|~giant_clam 8 -1 -.3 1.7|shells -7 -2 0 1.4|@reef -8 2.4|crystal_blue 1 7.4 0 1.3', [0, 4.8]),
+      X: spot('Der Ausgang zum Strand', 'Ho 0 0 10 8|So 7.6 -2 3.4 3', '~arch_broken 0 9 0 1.5|@camp -6 5|boat 7.4 -1.6 .5 1.1|@cargo 6 5|driftwood -7 -2 .7|campfire -3 4'),
     },
     wayside: lamps(4), rims: [[SOLID.cliff, ['rock', 'coral'], 0.26]], crumbs: beach, finish(c, p) { flats(c, p, 'AB BC', 3.4); },
   },
@@ -51,11 +28,12 @@ export const FREE: Record<string, SeaLook> = {
     land(c, p) { shore(c, p, 'S', SOLID.forest, 3); shore(c, p, 'A', SOLID.forest, 1); shore(c, p, 'C', SOLID.ruin, 1.2); shore(c, p, 'EK', SOLID.forest, 1.6); },
     shape: { A: blob(1.4, 1.1, 0.92), C: blob(1.8), E: blob(1.4) },
     rooms: {
-      S: room('Ysoldes Schreibtisch am Steg', (x) => { scenes(x, 2.6, reader); rim(x, 9, ['mooring', null, 'lantern', 'reeds']); }, lay(floor(6, G.wood, 0.4))),
-      A: room('Der Strand der hundert Flaschen', (x) => { hero(x, 'mast', 0.6, { scale: 1.1 }); scenes(x, 2.8, bottles, bottles); rim(x, 11, ['shells', 'driftwood', null, 'kelp']); }, lay(pool(5, 4, 4, 3))),
-      C: room('Das Deck der halben „Nordlicht“', (x) => { hero(x, 'ship_stern', 3, { scale: 0.95 }); scenes(x, 2.8, S.cargo); rim(x, 11, ['crate', null, 'barrel', 'mooring']); }, lay(floor(10.4, G.wood, 0.2))),
-      E: room('Die Insel der Möwennester', (x) => { hero(x, 'sea_stack', 1.5, { scale: 1.6 }); scenes(x, 3, S.nests, bottles, S.driftCross); rim(x, 13, ['rock', 'bones', null, 'driftwood']); }, lay(floor(8, G.grass), pool(-6, 5, 4, 3))),
-      K: room('Die Hütte des Briefeschreibers', (x) => { hero(x, 'stilt_hut', 2.6, { scale: 0.8 }); scenes(x, 2.4, reader); rim(x, 8, ['fence', null, 'barrel']); }),
+      S: spot('Ysoldes Schreibtisch am Steg', 'W 0 0 8 5|So 7.6 -1 2.4 3', 'lectern -2 5.4|table 1 5.6|book_pile 3.6 5 .3|candles -4 4.6|lantern 5 4|bookshelf -6 4 .5|~boat 7.6 -1 .2|mooring 5 1'),
+      // Jede Welle bringt eine Flasche, und in jeder steckt ein Brief
+      A: spot('Der Strand der hundert Flaschen', 'So 6 -2 4 3|So -7 1 3 2.6', 'mast 4 7 -.1 1.1|urn -4 5.6 0 .9|urn -3.2 6.2 0 .8|urn -5 6.2|urn -4.4 4.6 1 .7|urn 6 -1.6 0 .9|urn 7 -2.4|urn -7 1 0 .8|urn -6.2 .4|@cargo 7 4|kelp 5 -3|driftwood -5 -4 .6', [0, 5]),
+      C: spot('Das Deck der halben „Nordlicht“', 'Wo 0 0 10 8|B -8 -2 2.8 2.8', '~ship_stern 0 9.6 0 1|@cargo 6 5|table -6 5 .3|chain_link 7.4 0 .5 .8|~driftwood -8 -2 .4|lantern -4 6|bookshelf 8 3 -.7', [.6, 5]),
+      E: spot('Die Insel der Möwennester', 'Eo 0 0 8 6|Bo -8 -2 3 3|Ho 7 -3 3.4 3', 'sea_stack -5 7 0 1.5|sea_stack 6 7 0 1.1|bones -7 2|bones 7.4 2|driftwood 7 -3 .5|@cargo 3 8|urn 8 -2|urn 7 -4 0 .8|shells 2 6', [0, 5]),
+      K: spot('Die Hütte des Briefeschreibers', 'Wo 0 1 5 4', '~stilt_hut -1 7 0 .8|table 4 4 -.4|book_pile 5.4 2.6|candles 3 5.4|laundry -5.4 2 .7|barrel 6 .4'),
     },
     wayside: lamps(3), rims: [[SOLID.forest, ['reeds', 'bush'], 0.3]], crumbs: beach, finish(c, p) { flats(c, p, 'EK', 3); },
   },
@@ -65,12 +43,13 @@ export const FREE: Record<string, SeaLook> = {
     land(c, p) { shore(c, p, 'SABCEX', SOLID.forest, 4, 2.6); ridge(c, SOLID.forest, 2.4, [70, 108, 15], [30, 100, 9]); },
     shape: { A: blob(1.8), C: blob(2), E: blob(1.6) },
     rooms: {
-      S: room('Der Wäscheplatz am Schilf', (x) => { scenes(x, 2.6, punt); rim(x, 9, ['reeds', 'reeds', null, 'fence']); }),
-      A: room('Das erste Dillbeet', (x) => { hero(x, 'smoke_hut', 1.8, { scale: 0.9 }); scenes(x, 3, garden, eelTraps); rim(x, 13, ['reeds', 'bush', null, 'reeds']); }, lay(floor(5, G.dirt))),
-      B: room('Der überflutete Steg', (x) => { scenes(x, 2.8, punt, eelTraps); rim(x, 11, ['reeds', null, 'mooring', 'reeds']); }, lay(pool(0, 0, 8, 7), floor(3.4, G.wood, 0.2))),
-      C: room('Die Aalreusen im Schilf', (x) => { scenes(x, 3, eelTraps, punt, eelTraps); rim(x, 13, ['reeds', 'reeds', null, 'driftwood']); }, lay(pool(4, 4, 5, 4))),
-      E: room('Das verwilderte Kräuterfeld', (x) => { hero(x, 'stilt_hut', 2.6, { scale: 0.95 }); scenes(x, 3, garden, garden); rim(x, 12, ['fence', 'bush', null, 'reeds']); }, lay(floor(7, G.dirt))),
-      X: room('Onnos Sommerküche', (x) => { hero(x, 'hearth', 1.2, { scale: 1.2 }); scenes(x, 3, S.kitchen, S.smokehouse); rim(x, 12, ['barrel', 'firewood', null, 'reeds']); }, lay(floor(7, G.wood, 0.3))),
+      S: spot('Der Wäscheplatz am Schilf', 'So 6.6 0 3 3.4|W 2 3 2 2', 'laundry -4 5.6 .1|laundry 0 6.8 0|boat 6.8 0 .3|bath_tub -6 2|barrel 4 5|reeds 8 2|reeds 8 -2|reeds -8 -1'),
+      A: spot('Das erste Dillbeet', 'Do 0 0 6 4|D -5 5.4 3 1.8', '~smoke_hut 5 7 -.1 .95|flower_bed -5.4 5.4|flower_bed -3.2 5.8|flower_bed -7.4 4 .4|fence -4 7.4|@fish 8 3|garden_bench 7 -1 -.8|reeds -9 1', [0, 4.6]),
+      B: spot('Der überflutete Steg', 'So 0 0 8 6|W 0 0 9 1.8', 'boat -5 5 1.2|boat 6 4.4 -.5|reeds -7 3|reeds -3 6.4|reeds 3 6|reeds 8 1|mooring -4 2.6|mooring 4 2.6|net_rack 0 7.4'),
+      C: spot('Die Aalreusen im Schilf', 'So 6.6 -2 4 3|W -5 4 3 2|Bo -8 -2 2.8 2.8', '@fish -4 5.6|net_rack 5 6 -.2 1.1|barrel 7.4 4|barrel 8.2 3|boat 7 -2 .5|reeds 5 -4|reeds 9 0|~reeds -8 -2', [0, 5]),
+      // Die Beete sind längst davongewachsen, das Haus gleich mit
+      E: spot('Das verwilderte Kräuterfeld', 'Do 0 0 7 5|D 6 4 3 2', '~stilt_hut -3 8.4 0 .95|flower_bed 4 5|flower_bed 6.4 4.4|flower_bed 5 3|bush -6 5|bush 8 1|fence -7.4 2.4 .8|beehive 8 5.6|beehive 9 4|@green -7 -2', [1, 4.8]),
+      X: spot('Onnos Sommerküche', 'Wo 0 0 8 6|So 8 -3 2.6 2', '@cook -2 6.8|long_table 5 5 -.3|feast 7.6 2.6 -.6|smoke_hut -7.4 4 .4 .9|lamp_line 3 6.6|firewood -7 0 .7|barrel 6 7'),
     },
     wayside(s, _l, i, side, half) { if (i % 2 === 0) s.put('reeds', side * (half + 0.5), 0, 0, { inSolid: true, scale: 1.2 }); else if (i % 5 === 1 && side > 0) s.put('lantern', half, 0); },
     rims: [[SOLID.forest, ['reeds', 'reeds', 'bush'], 0.55], [SOLID.water, ['reeds'], 0.3]], crumbs: [[['reeds', 'shells'], 0.2, [0.5, 0.9], [G.grass, G.dirt]]], finish(c, p) { flats(c, p, 'BC', 3); },
@@ -81,12 +60,13 @@ export const FREE: Record<string, SeaLook> = {
     land(c, p) { shore(c, p, 'SK', SOLID.forest, 2); shore(c, p, 'E', SOLID.cliff, 2.6, 2); ridge(c, SOLID.cliff, 2, [70, 78, 8], [132, 66, 7]); },
     shape: { A: blob(1.4, 1.1, 1), C: blob(1.4, 1.1, 1), D: blob(2), E: blob(1.6) },
     rooms: {
-      S: room('Der Reusenschuppen', (x) => { scenes(x, 2.6, potYard); rim(x, 9, ['mooring', 'reeds', null, 'fish_rack']); }, lay(floor(12, G.sand))),
-      A: room('Der große Muschelhügel', (x) => { hero(x, 'giant_clam', 1, { scale: 1.7 }); scenes(x, 3, shellHill, potYard); rim(x, 12, ['shells', 'driftwood', null, 'kelp']); }, lay(floor(8, G.sand, 1.6))),
-      K: room('Die leer gefressenen Körbe', (x) => { scenes(x, 2.6, potYard); rim(x, 8, ['bones', null, 'crate']); }, lay(floor(10, G.sand))),
-      C: room('Das Feld der Blaslöcher', (x) => { hero(x, 'sea_stack', 1.5, { scale: 1.3 }); scenes(x, 3, S.tidepool, shellHill); rim(x, 12, ['rock', 'coral', null, 'kelp']); }, lay(floor(7, G.stone, 1.4))),
-      D: room('Die Rinne der Krebse', (x) => { scenes(x, 2.8, S.stacks, S.driftCross); rim(x, 11, ['rock', null, 'coral', 'kelp']); }, lay(floor(4, G.sand))),
-      E: room('Zwickers Vorratskammer', (x) => { hero(x, 'boat_wreck', 1.4, { scale: 1.4 }); scenes(x, 3.2, shellHill, wreckedBoat, potYard); rim(x, 15, ['bones', null, 'shells', null, 'rock']); }, lay(floor(11, G.sand, 1.4))),
+      S: spot('Der Reusenschuppen', 'Ho 0 0 10 8|W -3 5.6 4 1.8', '@fish -3 6|@cargo 5 5|buoy 7 2|buoy 7.8 1 1 .8|nets -7 1 .8|boat 7 -2 .4'),
+      // Schalen über Schalen: Hier frisst jemand seit sehr langer Zeit
+      A: spot('Der große Muschelhügel', 'Ho 0 0 9 7', '@clams -4 6.4|@clams 5 6|giant_clam -8 2 .4 1.4|shells -6 0 0 1.6|shells 7 1 0 1.6|shells 0 7.4 0 1.6|bones 8 -2|fish_rack 8.4 3 -.6', [.4, 4.6]),
+      K: spot('Die leer gefressenen Körbe', 'Ho 0 0 8 6', 'crate -3 5 .2|crate -1 5.8 1 .8|barrel 1.6 5.4|fish_rack 4 4.4 -.4|bones -5 1|skull_pile 5 0'),
+      C: spot('Das Feld der Blaslöcher', 'Po 0 0 8 6|Bo -7.6 0 2.8 2.8|Bo 7.6 1 2.8 2.8', 'sea_stack 0 8.4 0 1.3|@reef -5 6|@reef 6 6|~kelp -7.6 0|~kelp 7.6 1|shells -5 -4|rock_large 6 -4 0 .8', [0, 5]),
+      D: spot('Die Rinne der Krebse', 'Ho 0 0 5 4', 'sea_stack -6 5.4 0 1.1|sea_stack 6 5 0 1.2|driftwood 0 6 .2|giant_clam 7 0 -.4 1.2|coral -7 0 0 1.5|skull_pile 3 5'),
+      E: spot('Zwickers Vorratskammer', 'Ho 0 0 11 9|So 9 -3 3 3|Bo -9.6 -2 3 3', 'boat_wreck -4 8 .4 1.4|@wreck 6 7|@clams -9 4|@cargo 9 3|cage 2 8.6 .2|bones -6 5|skull_pile 7 1|~kelp -9.6 -2 0 1.4|giant_clam 9 -3 0 1.4|shells -7 -5 0 1.4', [0, 5.6]),
     },
     wayside(s, _l, i, side, half) { if (i % 3 === 0) s.put('kelp', side * (half + 0.2), 0, i, { collide: 0 }); else if (i % 3 === 1) s.put('shells', side * (half - 0.4), 0, i, { collide: 0 }); },
     rims: [[SOLID.water, ['kelp', 'rock'], 0.12], [SOLID.cliff, ['rock', 'coral'], 0.24]], crumbs: beach,
@@ -97,11 +77,12 @@ export const FREE: Record<string, SeaLook> = {
     land(c, p) { for (const k of 'SACE') shore(c, p, k, SOLID.forest, 1.4); shore(c, p, 'X', SOLID.forest, 5, 2.2); },
     shape: { A: blob(1.4), C: square(1, 1, 0.4), E: blob(1.6), X: blob(1.4) },
     rooms: {
-      S: room('Swantjes Bootsschuppen', (x) => { hero(x, 'stilt_hut', 2.6, { scale: 0.75 }); scenes(x, 2.4, yard); rim(x, 9, ['mooring', 'crate', null]); }, lay(floor(6, G.wood, 0.3))),
-      A: room('Der Hof mit den gepackten Kisten', (x) => { hero(x, 'stilt_hut', 2.6, { scale: 0.9 }); scenes(x, 2.8, packed, garden); rim(x, 11, ['fence', 'bush', null, 'barrel']); }, lay(floor(6, G.path))),
-      C: room('Der Hühnerhof', (x) => { hero(x, 'smoke_hut', 1.8, { scale: 0.9 }); scenes(x, 2.8, garden, packed); rim(x, 11, ['fence', 'fence', null, 'reeds']); }, lay(floor(7, G.dirt))),
-      E: room('Großmutters Haus', (x) => { hero(x, 'stilt_hut', 2.6, { scale: 1 }); scenes(x, 2.8, garden, S.kitchen); rim(x, 11, ['bush', 'fence', null, 'lantern']); }, lay(floor(5, G.wood, 0.4), pool(6, 3, 4, 3))),
-      X: room('Die alte Landungsstelle', (x) => { hero(x, 'gatehouse', 2.2, { scale: 0.8 }); scenes(x, 3, S.slipway, packed, S.memorial); rim(x, 13, ['mooring', 'reeds', null, 'rock']); }, lay(floor(9, G.sand), floor(5, G.wood, 0.5), pool(-6, 5, 5, 4))),
+      S: spot('Swantjes Bootsschuppen', 'W 0 0 8 5|B 7.6 0 2.7 3', '~stilt_hut -4 7.4 .1 .8|~boat 7.6 0 .15 1.1|woodpile 3 5.6 -.1|@arms -7 2|mooring 4.6 1.4|crate 5 4 .3|anvil -6 -1 .4'),
+      // Alles steht gepackt vor der Tür, nur der Mut fehlt noch
+      A: spot('Der Hof mit den gepackten Kisten', 'Po 0 0 6 4|D -6 4.6 3 1.8', '~stilt_hut 0 8.8 0 .95|@cargo -5 5|@cargo 6 4.6|laundry -8 1 .8|cart 8 0 -.6|hen -3 3|hen 6 -1|flower_bed 7.6 2.4|crate -6 -2 .3', [0, 4.6]),
+      C: spot('Der Hühnerhof', 'Do 0 0 7 5', '~smoke_hut -5 7.4 .1 .9|hen 3 4|hen 5 3|hen -4 2.6|hen 6.4 0|hen -6 -1|haystack 5.6 6 0 .9|fence 0 7.4|fence 2 7.4|sacks 8 2|barrel -7.6 2|cage 7.6 4 -.5 .8', [0, 4.6]),
+      E: spot('Großmutters Haus', 'Wo 0 0 5 4|So 8 -1 2.8 3|E -7 0 3 3', '~stilt_hut -1 8.6 0 1.05|garden_bench 4 5.4 -.2|flower_bed -5 5|flower_bed -7 3.4 .4|laundry 7 3.4 -.6|@green -7 -1|table 6 5.4 -.3|lantern 2 5.6', [0, 4.4]),
+      X: spot('Die alte Landungsstelle', 'Ho 0 0 10 8|Wo 0 0 6 5|Bo -8 -2 3 3.4', '~gatehouse 0 11 0 .85|~boat -8 -2 .1 1.1|@cargo 6 5.6|@graves -6 5|lamp_line 1 6.6|mooring -5 1.4|cart 8 1 -.6|bunting 4 7.4'),
     },
     rims: [[SOLID.forest, ['reeds', 'bush'], 0.34]], crumbs: [[['shells', 'reeds'], 0.2, [0.5, 0.9], [G.grass, G.sand]]],
   },
@@ -111,11 +92,12 @@ export const FREE: Record<string, SeaLook> = {
     land(c, p) { shore(c, p, 'S', SOLID.forest, 2.4); shore(c, p, 'AC', SOLID.cliff, 1.4); shore(c, p, 'E', SOLID.ruin, 3, 2); shore(c, p, 'X', SOLID.forest, 4, 2); ridge(c, SOLID.forest, 2, [102, 32, 10]); },
     shape: { A: blob(2), C: bowl(SOLID.cliff, 1.6), E: blob(1.6) },
     rooms: {
-      S: room('Der Steg mit dem echten Licht', (x) => { scenes(x, 2.6, falseLight); rim(x, 9, ['mooring', null, 'lantern']); }, lay(floor(6, G.wood, 0.4))),
-      A: room('Das Riff der vier Laternen', (x) => { hero(x, 'boat_wreck', 1.4, { scale: 1.2 }); scenes(x, 2.8, wreckedBoat, S.stacks); rim(x, 11, ['rock', 'bones', null, 'driftwood']); }, lay(floor(6, G.dirt))),
-      C: room('Wo der Nebel wohnt', (x) => { hero(x, 'sea_stack', 1.5, { scale: 1.8 }); scenes(x, 2.8, falseLight, S.cave); rim(x, 11, ['rock_large', null, 'kelp', 'rock']); }, lay(floor(7, G.tile, 0.6))),
-      E: room('Das Lager der Irrlichtfischer', (x) => { hero(x, 'sail_tent', 1.4, { scale: 1.3 }); scenes(x, 3, falseLight, wreckedBoat, S.survivorCamp); rim(x, 13, ['lantern', null, 'bones', 'driftwood']); }, lay(floor(8, G.sand), pool(5, 5, 4, 3))),
-      X: room('Das Haus mit dem Licht im Fenster', (x) => { hero(x, 'stilt_hut', 2.6, { scale: 1.1 }); scenes(x, 3, garden, S.kitchen); rim(x, 12, ['fence', 'reeds', null, 'barrel']); }, lay(floor(7, G.grass))),
+      S: spot('Der Steg mit dem echten Licht', 'W 0 0 8 5|B -7.6 0 2.7 3', 'brass_lamp 0 6 0 1.3|lantern 4 5|@cargo 6 3|~boat -7.6 0 .15|mooring -4.6 2|garden_bench 3 6.6'),
+      A: spot('Das Riff der vier Laternen', 'Do 0 0 6 5|Bo 8 -1 2.8 3', '@wreck -4 6|lantern 3 5.4|lantern 5.4 4|lantern -7 2|bones 4 7|skull_pile 7 3|~driftwood 8 -1 .4|sea_stack 1 8.6 0 1.1', [0, 4.8]),
+      C: spot('Wo der Nebel wohnt', 'To 0 0 7 5|Vo -8 -1 2.8 3|So 7 -3 3 2', 'sea_stack -5 7 0 1.6|sea_stack 6 6.6 0 1.3|monolith 1 8.4 0 1.1|~chain_pillar -8 2.4 0 1|lantern 8 1|kelp 7 -3 0 1.3|candles 3 5', [-.4, 5]),
+      // Ein Lager voller Laternen, und keine davon meint es gut
+      E: spot('Das Lager der Irrlichtfischer', 'Ho 0 0 9 7|So 7.6 -3 3 2.4', 'sail_tent -4 6.4 .2 1.3|sail_tent 5 7 -.2 1.1|lantern -1 6|lantern 2.4 6.4|lantern -7 3|lantern 7.6 3.4|lamp_line 1 7.6|net_rack -8 0 .8|bones 6 1|@cargo -7 -3', [.4, 4.8]),
+      X: spot('Das Haus mit dem Licht im Fenster', 'Eo 0 0 9 7|Wo 0 6 5 2', '~stilt_hut 0 9.6 0 1.15|@green -6 4.6|flower_bed 5 5.4|flower_bed 7 4 -.4|garden_bench 4 7 -.1|well 8 0 0 .9|fence -8 1 .9|laundry -7 -2 .9'),
     },
     wayside: lamps(3), rims: [[SOLID.cliff, ['rock', 'kelp'], 0.24], [SOLID.forest, ['reeds', 'bush'], 0.4], [SOLID.ruin, ['driftwood', 'rock'], 0.22]], crumbs: beach,
   },
@@ -125,12 +107,13 @@ export const FREE: Record<string, SeaLook> = {
     land(c, p) { shore(c, p, 'SABCEX', SOLID.forest, 2.6, 2); ridge(c, SOLID.forest, 2.2, [76, 76, 14], [88, 10, 7]); },
     shape: { A: blob(1.4), C: blob(1.8), E: blob(1.4), X: court(1, 1, 0.4) },
     rooms: {
-      S: room('Corvins Preisschilder', (x) => { scenes(x, 2.6, S.market); rim(x, 9, ['crate', null, 'barrel', 'lantern']); }),
-      A: room('Die erste Fundstelle', (x) => { hero(x, 'sail_tent', 1.4); scenes(x, 3, digSite, digSite); rim(x, 12, ['driftwood', 'reeds', null, 'shells']); }, lay(pool(-4, 6, 5, 3))),
-      B: room('Das ausgewaschene Ufer', (x) => { scenes(x, 2.8, digSite, S.driftCross); rim(x, 11, ['shells', null, 'kelp', 'driftwood']); }, lay(pool(0, 2, 8, 6))),
-      C: room('Der Fassplatz der Schmuggler', (x) => { hero(x, 'boat_wreck', 1.4, { scale: 1.2 }); scenes(x, 3, S.cargo, S.powderStore); rim(x, 12, ['barrel', 'crate', null, 'reeds']); }, lay(floor(6, G.dirt))),
-      E: room('Das Nest im Bernstein', (x) => { hero(x, 'sea_stack', 1.5, { scale: 1.4 }); scenes(x, 3, digSite, muscles); rim(x, 12, ['rock', 'shells', null, 'coral']); }, lay(pool(5, 4, 4, 3.4))),
-      X: room('Der alte Verladesteg', (x) => { hero(x, 'crane', 1.4, { scale: 1.1 }); scenes(x, 3.2, S.cargo, S.slipway); rim(x, 14, ['mooring', null, 'crate', null, 'barrel']); }, lay(floor(10, G.wood, 0.3))),
+      S: spot('Corvins Preisschilder', 'Wo 0 0 6 4', 'sail_tent -3 6 .1 1.1|table 1.4 5.4|table 4.4 4.8 -.3|crate 6.6 3 .3|crate -6 3 .4|banner 3 6.6|lantern -5.4 4.6|sacks 7 1|urn 6 -1'),
+      // Im Sand glimmt es, wo gegraben wurde, und niemand hat das Loch zugeschüttet
+      A: spot('Die erste Fundstelle', 'So -7 -1 3 3|Do 5 4 3.4 2', 'crystal_blue 5 5.6 0 1.3|crystal_blue 7 4 1 1|@arms 2 7|@camp -5 6|crate 8 1.4 .3|sand_drift -7 2|woodpile 8 -2 -.8|urn 6 2.6', [-.6, 4.8]),
+      B: spot('Das ausgewaschene Ufer', 'So 0 -1 8 5|Do 0 1 3 2.4', 'driftwood -4 5.4 .3|@wreck 4 6|crystal_blue -6 4 0 1.2|crystal_blue -7 1 1 .9|shells 7 1 0 1.4|kelp 6 -3'),
+      C: spot('Der Fassplatz der Schmuggler', 'Do 0 0 7 5|Bo 8 -2 2.8 3', 'boat_wreck -5 6.4 .3 1.2|cask 4 6.6 -.1|cask 7 5 -.4|barrel 2 6|barrel 5 4|barrel 6 4.4|barrel -7.6 2|barrel -8.4 1|~boat 8 -2 .3 .9|@cargo -7 -3', [0, 4.8]),
+      E: spot('Das Nest im Bernstein', 'Bo 7.6 0 3 3|Do -4 5 3.4 2', 'sea_stack -6 7 0 1.3|crystal_blue -3 5.8 0 1.5|crystal_blue 3 6.6 1 1.6|~crystal_blue 7.6 .4 0 1.8|bones -7 2|skull_pile 6 4.6|@clams -7 -3|coral 9 4 0 1.4', [.2, 4.8]),
+      X: spot('Der alte Verladesteg', 'Wo 0 0 11 8|B 9 -2 3 3.4', 'crane 5 6.6 -.3 1.2|@cargo -4 7|@cargo 8.4 3.4|cart -8 3 .6|~boat 9 -2 .15 1.2|cask -8.6 0 .8|mooring 5.4 -1|mooring 5.4 -4|lamp_line -1 5.6'),
     },
     wayside: lamps(4), rims: [[SOLID.forest, ['reeds', 'bush', 'driftwood'], 0.34]], crumbs: beach, finish(c, p) { flats(c, p, 'SA AB BC CE EX', 2.4); },
   },
@@ -140,12 +123,13 @@ export const FREE: Record<string, SeaLook> = {
     land(c, p) { shore(c, p, 'SABCDE', SOLID.cliff, 3, 2.2); ridge(c, SOLID.cliff, 2, [70, 78, 26]); ridge(c, SOLID.void, 1.2, [74, 78, 17]); },
     shape: { A: blob(1.8), C: bowl(SOLID.cliff, 2.4), E: blob(1.6) },
     rooms: {
-      S: room('Der Platz vor dem Loch', (x) => { scenes(x, 2.6, S.memorial); rim(x, 9, ['rock', 'candles', null]); }),
-      A: room('Die Brut im Korallengarten', (x) => { hero(x, 'coral', 0.6, { scale: 2 }); scenes(x, 2.8, S.tidepool, drip); rim(x, 11, ['coral', 'rock', null, 'kelp']); }, lay(pool(-4, 4, 4, 3))),
-      B: room('Der Steg am Abgrund', (x) => { scenes(x, 2.8, S.ropes, S.stacks); rim(x, 11, ['rock', null, 'mooring']); }, lay(floor(5, G.wood, 0.3))),
-      C: room('Der Kessel ohne Sterne', (x) => { hero(x, 'monolith', 1.1, { scale: 1.5 }); scenes(x, 3, falseLight, S.cave); rim(x, 12, ['rock_large', null, 'rock', 'candles']); }, lay(floor(7, G.tile, 0.6))),
-      D: room('Die nassen Stufen', (x) => { scenes(x, 2.8, S.signalStones, drip); rim(x, 11, ['rock', 'crystal_blue', null]); }, lay(pool(2, -2, 5, 4))),
-      E: { ...room('Der Rand, der abbricht', (x) => { hero(x, 'sea_stack', 1.5, { scale: 1.7 }); scenes(x, 3, S.stacks, S.driftCross); rim(x, 13, ['rock_large', null, 'rock', 'kelp']); }, lay(floor(7, G.dirt))), /* der letzte Riss mitten im Raum: So bleibt der Heimweg kurz */ mark: [0, -2] },
+      S: spot('Der Platz vor dem Loch', 'To 0 0 5 4|Vo 7.4 0 2.6 3', '@graves -3 6|candles 2 5.4|@altar 4 6.8|~chain_pillar 7.4 3.4|rock_large -7 1 0 .8'),
+      A: spot('Die Brut im Korallengarten', 'So -7 -1 3 3|Do 0 0 5 4', 'coral -4 6 0 2.6|coral 4 6 1 2.2|coral 0 7.6 2 2|coral 7.6 2 0 1.8|coral -7 -1 1 1.6|kelp 6 -2 0 1.3|shells 5 4', [0, 4.6]),
+      B: spot('Der Steg am Abgrund', 'W 0 0 5 4|Vo 7.4 0 2.8 3.4|Vo -7.4 0 2.8 3.4', 'mooring -3.6 3.6|mooring 3.6 3.6|~chain_pillar -7.4 3.6 0 1.1|~chain_pillar 7.4 3.6 0 1.1|@cargo 0 6.6|lantern -2.4 5|chain_link 3 6.6 .3 .8'),
+      // Hier scheint kein Stern. Nur der Stein leuchtet, und niemand weiß, für wen
+      C: spot('Der Kessel ohne Sterne', 'To 0 0 7 5|C 0 7 4 2', 'monolith 0 8.6 0 1.6|rune_stone -4 6.6 .2 1.2|rune_stone 4 6.6 -.2 1.2|candles -2 5.4|candles 2 5.4|rock_large -8 2 0 1|rock_large 8 2 0 1|skull_pile -7 -1|crystal_blue 7.6 -2 0 1.2', [-.2, 5]),
+      D: spot('Die nassen Stufen', 'So 6 -2 3.4 3|P 0 0 4 3', 'stairs 0 7 0 1.3|@gems -6 5|crystal_blue 5.4 5.4 1 1.4|~coral 6 -2 0 1.5|rune_stone 3 6'),
+      E: spot('Der Rand, der abbricht', 'Do 0 0 8 6|Vo -9 -1 3 4|Vo 9 1 3 3.4', 'sea_stack -5 8 0 1.5|sea_stack 6 7.4 0 1.3|~rubble -8 3 0 1.2|~rubble 7.4 4.4 1 1.2|driftwood 3 6.4 .4|prop_beam -2 7.4 .2|bones 6 -3', [0, 1.6]),
     },
     wayside: lamps(4), rims: [[SOLID.cliff, ['rock', 'coral'], 0.24]], crumbs: beach, finish(c, p) { flats(c, p, 'AB CD', 2.8); },
   },
@@ -155,12 +139,13 @@ export const FREE: Record<string, SeaLook> = {
     land(c, p) { shore(c, p, 'SABCEK', SOLID.ruin, 2.8, 2); ridge(c, SOLID.forest, 2, [72, 66, 14], [128, 72, 12]); },
     shape: { A: blob(1.4), C: blob(1.6), E: square(1, 1, 0.4) },
     rooms: {
-      S: room('Elskes erster Bauplatz', (x) => { scenes(x, 2.6, yard); rim(x, 9, ['stump', null, 'driftwood', 'woodpile']); }),
-      A: room('Das kippende Deck der „Annegret“', (x) => { hero(x, 'ship_stern', 3, { scale: 1 }); scenes(x, 3, S.cargo, ladies); rim(x, 12, ['barrel', 'crate', null, 'driftwood']); }, lay(floor(10.6, G.wood, 0.3))),
-      B: room('Der Strand der Holzfrauen', (x) => { hero(x, 'figurehead', 0.8, { scale: 1.5 }); scenes(x, 2.8, ladies, ladies); rim(x, 11, ['driftwood', null, 'shells', 'candles']); }, lay(pool(3, 4, 5, 3.4))),
-      K: room('Das Bett im Boot', (x) => { scenes(x, 2.4, yard); rim(x, 8, ['shells', null, 'lantern']); }),
-      C: room('Die Reihe der fünf Gesichter', (x) => { hero(x, 'mast', 0.6, { scale: 1.2 }); scenes(x, 3, S.fallenMast, S.memorial); rim(x, 12, ['driftwood', 'rock', null, 'shells']); }, lay(floor(6, G.dirt))),
-      E: room('Die alte Werft', (x) => { hero(x, 'crane', 1.4, { scale: 1.2 }); scenes(x, 3.2, yard, S.boatShed, S.breakers); rim(x, 14, ['woodpile', null, 'mooring', 'stump']); }, lay(floor(10, G.wood, 0.3))),
+      S: spot('Elskes erster Bauplatz', 'Wo 0 0 5 4', 'boat 0 6 1.3 1.1|woodpile -5 4.6 .3|woodpile 5 4.4 -.3|stump -6 2|@arms 6 1|driftwood -5 -2 .5'),
+      A: spot('Das kippende Deck der „Annegret“', 'Wo 0 0 9.6 7.4|S 8 -3 3 2.4', '~ship_stern -1 9.6 0 1.05|figurehead 5.6 6 -.2 1.2|candles 4 5|@cargo -6 5|chain_link 7.6 1 .5 .8|barrel -8 1|mast -7.6 -2 .3', [1, 5]),
+      // Holzfrauen in einer Reihe, alle blicken aufs Meer hinaus
+      B: spot('Der Strand der Holzfrauen', 'So 0 -4 7 2.4|D 0 5 6 1.8', 'figurehead -5 5.4 0 1.4|figurehead -2 6.4 0 1.4|figurehead 1.2 6.4 0 1.4|figurehead 4.4 5.4 0 1.4|candles -3.6 4.4|candles 3 4.4|shells 6.4 0 0 1.4|driftwood -7 1 .6'),
+      K: spot('Das Bett im Boot', 'So 0 5 3 1.8', '~boat 0 5 1.4 1.1|lantern -3 5.4|candles 3 4.6|shells -4.6 1|fur_rug 2 3.6'),
+      C: spot('Die Reihe der fünf Gesichter', 'Do 0 0 7 5|So 7 -3 3 2.4', 'figurehead -6 5 .3 1.2|figurehead -3 6.6 .1 1.2|figurehead 0 7.4 0 1.2|figurehead 3 6.6 -.1 1.2|figurehead 6 5 -.3 1.2|mast -8 1 .3 1.1|@graves 7 1.4|driftwood -6 -3 .6', [0, 4.6]),
+      E: spot('Die alte Werft', 'Wo 0 0 10 8|B 8.4 -1 3 3.6|D -7 5 3 2', 'crane 5 6.6 -.4 1.2|~boat 8.4 -1 .1 1.3|~ship_rib 8 3.6 .1|figurehead -4 7.4 .1 1.5|woodpile -7 5 .3|woodpile -8.6 2.6 .6|@arms 0 8.4|anvil -7 0 .6|table -6 -3 .5|mooring 5 1|mooring 5 -3.4', [.4, 5.2]),
     },
     wayside: lamps(3), rims: [[SOLID.ruin, ['driftwood', 'rock'], 0.22], [SOLID.forest, ['reeds', 'bush'], 0.3]], crumbs: beach, finish(c, p) { flats(c, p, 'BC', 3); },
   },
