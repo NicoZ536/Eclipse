@@ -48,7 +48,7 @@ import { clearOf } from '../closeup';
 /** gemeinsames Material der Schattennetze (beidseitig, da Rückseiten entfallen) */
 const SHADOW_MAT = shadowOnly(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })), /** eigenes Tiefenmaterial: Teilten Figuren, Stapel und Netze eines, suchte Three.js bei jedem Wechsel das Programm neu */ SHADOW_DEPTH = new THREE.MeshDepthMaterial();
 /** Richtung zur Kamera aus dem letzten Bild (Weltraum) */
-const camDir = new THREE.Vector3(0, 0.82, 0.57), sling = new THREE.Vector3(), slope = new THREE.Vector3(), slingQ = new THREE.Quaternion(), FWD = new THREE.Vector3(0, 0, 1), BACK = new THREE.Vector3(0, 0.12, -1).normalize();
+const camDir = new THREE.Vector3(0, 0.82, 0.57), sling = new THREE.Vector3(), slope = new THREE.Vector3(), slingQ = new THREE.Quaternion(), slungP = new THREE.Vector3(), slungQ = new THREE.Quaternion(), FWD = new THREE.Vector3(0, 0, 1), BACK = new THREE.Vector3(0, 0.12, -1).normalize();
 const TAU = Math.PI * 2;
 const BIPED_CAPS = (rig: Rig): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.1 }, { a: B.legR, b: B.shinR, r: 0.1 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }]; };
 
@@ -259,11 +259,15 @@ export class RiggedFigure implements Figure {
   emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act, this.held()); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay, act }; }
   /** letzte Handlung */ private doing: Act | undefined;
   /** Zum Streicheln wandern Waffe und Schild auf den Rücken: Beide Hände sind frei */ private slung = new Spring();
+  /** Was an einem Waffenknochen hängt (schwebender Kern, Splitter, Buch) */ private carried = new Map<number, number[]>(); private carriedOf: unknown;
+  private riders(i: number): number[] { const r = this.model.rig; if (this.carriedOf !== r) { this.carriedOf = r; this.carried.clear(); } let l = this.carried.get(i); if (!l) { const on = new Set([i]); l = []; for (let b = 0; b < r.parent.length; b++) if (on.has(r.parent[b]!)) { on.add(b); l.push(b); } this.carried.set(i, l); } return l; }
   private shoulder(S: BoneState, dt: number) {
     const pets = !!this.gesture && this.kind === 'act' && this.doing === 'pet' && this.gestT < this.gesture.dur - 0.35, w = clamp01(this.slung.step(pets ? 1 : 0, 9, 1, dt)); if (w < 0.004) return;
     const p = S.p[B.chest]!, q = S.q[B.chest]!, k = w * w * (3 - 2 * w), style = this.model.style; for (const [i, side] of [[B.wpnR, -1], [B.wpnL, 1]] as const) {
-      const board = i === B.wpnL && style === 'shield'; S.p[i]!.lerp(sling.set(board ? 0 : side * 0.16, board ? 0 : 0.2, board ? -0.36 : -0.27).applyQuaternion(q).add(p), k);
-      S.q[i]!.slerp(slingQ.setFromUnitVectors(FWD, board ? BACK : slope.set(-side * 0.5, -0.86, -0.06).normalize()).premultiply(q), k);
+      const board = i === B.wpnL && style === 'shield', floats = i === B.wpnL && style === 'focus', at = S.p[i]!, turn = S.q[i]!; slungP.copy(at); slungQ.copy(turn).invert();
+      at.lerp((floats ? sling.set(0.34, 0.02, -0.34) : sling.set(board ? 0 : side * 0.16, board ? 0 : 0.2, board ? -0.36 : -0.27)).applyQuaternion(q).add(p), k); // Fokus, Kristall und Buch schweben derweil hinter der Schulter
+      if (!floats) turn.slerp(slingQ.setFromUnitVectors(FWD, board ? BACK : slope.set(-side * 0.5, -0.86, -0.06).normalize()).premultiply(q), k);
+      slungQ.premultiply(turn); for (const c of this.riders(i)) { S.p[c]!.sub(slungP).applyQuaternion(slungQ).add(at); S.q[c]!.premultiply(slungQ); }
     }
   }
   /** Meldet die begonnene Geste, damit man sie an der Figur hört */
