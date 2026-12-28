@@ -221,7 +221,7 @@ Auf Menschenzeit umgerechnet: 7,9 bis 24,2 Minuten.
 | cit_heralds | 7,2 → 6,3 | 3,3 → 3,0 |
 | cit_band | 5,0 → 7,8 | 2,9 → 2,8 |
 | cit_beacon | 13,2 → 13,9 | 3,6 → 3,1 |
-| cit_dark | 25,0 (verloren) → 17,9 | 4,2 → 4,0 |
+| cit_dark | 25,0 (abgebrochen) → 17,9 | 4,2 → 4,0 |
 | cit_crystals | 9,0 → 9,8 | 3,3 → 2,9 |
 | cit_poison | 10,8 → 11,2 | 2,9 → 3,0 |
 | cit_altars | 10,0 → 9,1 | 3,4 → 3,4 |
@@ -342,3 +342,11 @@ Zeichenlast 852×393 auf `high`, 19 Räume gemessen: höchstens 58 Aufrufe und 1
 
 ## Wünsche nach Wahrzeichen (nicht erzeugt)
 - **Der große Nagel** (`chain_home`, `chain_nail`): geschmiedeter Vierkantnagel, 6 m dick, mindestens 12 m hoch sichtbar, darum gewickelt drei Kettenwindungen, am Schaft Hammerspuren und das Zeichen Hammer und Sonne. Zurzeit steht dort ein Obelisk auf einem Mauersockel.
+- **Das große Fernrohr** (`cit_telescope`): Messingrohr auf drehbarem Gestell, 5 m lang, Linse gesprungen. Zurzeit steht dort ein Mast zwischen zwei Räderwerken.
+- **Bühnenvorhang** (`cit_puppets`): gerafftes Tuch in Pflaume und Gold, 6 m breit, mit Zugseil und Balken. Zurzeit hängen dort Banner dicht an dicht.
+
+## Offen
+- `cit_treasure`: Der Roboter verliert allein in der alten wie in der neuen Fassung, zu viert gewinnt er. Die Ursache ist nicht untersucht.
+- `cit_dark`: Allein braucht der Roboter 17,9 Minuten (alte Fassung: nach 25 Minuten abgebrochen), zu viert 4,0. Warum allein so lange, ist nicht untersucht.
+- Die freien Expeditionen in Zitadelle und Frostkrone haben nur den steilen Abgrund (Zitadelle auch die Bodenfarben) bekommen. Je ein Startwert ist Raum für Raum angesehen und in Ordnung; umgebaut sind sie nicht.
+- 1600×900 ist nur als Stichprobe angesehen: `cit_gate`, `cit_mirrors`, `frost_gate`, `hunt_watcher`.
