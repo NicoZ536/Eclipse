@@ -1,0 +1,15 @@
+{
+  "source": "set_br_c_1",
+  "facing": "+x",
+  "loose": true,
+  "near": 0.5,
+  "all": {"triangles": [1000, 500, 220]},
+  "pieces": [
+    {"id": "a_chest_rimeguard", "piece": [1, 3], "level": [2, 2], "height": 0.255, "stretch": [1.23, 1, 0.49], "offset": [-0.0, -0.02, 0.002], "tones": {"steel": "#7d9ba7 #94b5bd #636a62 #b2d0d5", "edge": "#daf3f7"}},
+    {"id": "a_chest_shutter", "piece": [2, 3], "level": [2, 2], "height": 0.245, "stretch": [1.16, 1, 0.26], "offset": [-0.0, 0.0, -0.003], "tones": {"cloth": "#606c5c #494c46", "wood": "#af7554 #996548 #887352", "glow": "#fdda52 #f1bd61 #d5a059 #c28a54", "dark": "#272624"}},
+    {"id": "a_chest_delver", "piece": [3, 3], "level": [2, 2], "height": 0.245, "stretch": [1.11, 1, 0.8], "offset": [-0.0, 0.0, 0.002], "tones": {"trim": "#62451b", "grip": "#583320", "bone": "#fbedc3 #cab08f", "steel": "#826b62"}},
+    {"id": "u_bramble_mail", "piece": [1, 3], "level": [1, 2], "height": 0.245, "stretch": [1.42, 1, 0.51], "offset": [-0.0, -0.02, 0.003], "tones": {"cloth": "#4b562c #66724a", "steel": "#737b70 #5d6558", "wood": "#603624 #59482f", "#6f4a8c": "#8001b9 #70069e #5f1381 #4b2359 #60546c"}},
+    {"id": "u_oven_heart", "piece": [2, 3], "level": [1, 2], "height": 0.25, "stretch": [1.22, 1, 0.27], "offset": [-0.0, -0.01, 0.007], "tones": {"dark": "#1d1d1c #352a1e", "wood": "#513211 #6e350b", "glow": "#fde90c #fb820b #fcb909 #fed407 #fb9c09 #d16e1a #9e4c0e"}},
+    {"id": "u_smoke_kettle", "piece": [3, 3], "level": [1, 2], "height": 0.26, "stretch": [1.11, 1, 0.31], "offset": [-0.0, -0.01, 0.012], "tones": {"dark": "#3b363a #4e544e #633f34", "glow": "#fedc09 #f9830d #fcb40a #fc980a #d16b1a", "trim": "#a66444 #8f583f #963e0c #6d2f12"}}
+  ]
+}
