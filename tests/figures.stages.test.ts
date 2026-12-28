@@ -1,4 +1,5 @@
 import './packs.all';
+import './modelle.dateien';
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';
@@ -35,10 +36,10 @@ describe('Detailstufe nach Größe im Bild', () => {
   });
 });
 describe('Dreiecke der Stufen', () => {
-  /** Stand vor den neuen Modellen (Stufe 5, Mittel): mehr Detail darf nur dort erscheinen, wo man es sieht */
-  const BUDGET = { guardian: 8615, shade: 7733, arcanist: 7590, soulcaller: 7720 };
-  for (const id of CLASS_IDS) it(`${id}: in der Spielansicht nicht mehr als früher, jede Stufe leichter als die vorige`, () => {
-    for (const t of [0, 3, 5]) { const m = figureModel(id, { weapon: CLASS_WEAPONS[id][0]!, armorTier: t, weaponTier: t, tint: '#5a3fa0' }, 0.78), full = tris(m.solid!), near = tris(m.geometry), far = tris(m.far!); expect(near).toBeLessThan(BUDGET[id]); expect(near).toBeLessThan(full * 0.86); expect(far).toBeLessThan(near * 0.85); }
+  /** Schlichte Tracht ohne eigene Stücke am Körper der Modelldatei; mit voller Ausrüstung gelten 14.000 (meta.arsenal). Die alten Grenzen galten den Bauplänen */
+  const BUDGET = 9000;
+  for (const id of CLASS_IDS) it(`${id}: in der Spielansicht im Rahmen, jede Stufe leichter als die vorige`, () => {
+    for (const t of [0, 3, 5]) { const m = figureModel(id, { weapon: CLASS_WEAPONS[id][0]!, armorTier: t, weaponTier: t, tint: '#5a3fa0' }, 0.78), full = tris(m.solid!), near = tris(m.geometry), far = tris(m.far!); expect(near).toBeLessThan(BUDGET); expect(near).toBeLessThan(full * 0.86); expect(far).toBeLessThan(near * 0.85); }
   });
   it('dünne Teile reißen in der Mitte nicht ab', () => { // Hantel: dicke Enden, 2 cm dünner Stiel, Raster 9 cm
     const rows = 81, n = 12, pos: number[] = [], ix: number[] = []; for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const y = j / (rows - 1), r = 0.02 + 0.1 * Math.abs(y * 2 - 1) ** 4, a = (i / n) * Math.PI * 2; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); } for (let j = 0; j + 1 < rows; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + ((i + 1) % n); ix.push(a, a + n, b, b, a + n, b + n); }

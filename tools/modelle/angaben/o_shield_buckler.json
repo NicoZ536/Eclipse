@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "o_shield_buckler",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.44,
+  "stretch": [1.47,1,1],
+  "areas": [
+    {"color":"#86878a","within":0.09,"box":[[-0.1,-0.1,0.112],[0.1,0.1,1]],"tone":"dark","tones":1},
+    {"color":"#6d6e70","within":0.09,"box":[[-0.1,-0.1,0.112],[0.1,0.1,1]],"tone":"dark","tones":1},
+    {"color":"#9d9ea1","within":0.09,"box":[[-0.1,-0.1,0.112],[0.1,0.1,1]],"tone":"dark","tones":1},
+    {"color":"#86878a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6d6e70","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9d9ea1","within":0.09,"tone":"steel","tones":1}
+  ]
+}

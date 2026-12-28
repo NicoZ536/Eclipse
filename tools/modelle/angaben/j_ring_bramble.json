@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "j_ring_bramble",
+  "facing": "+x",
+  "piece": [2,5],
+  "rotate": [0,50,0],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#2b7460","within":0.09,"tone":"glow","tones":1},
+    {"color":"#3cbe8e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#2c9d77","within":0.09,"tone":"glow","tones":1},
+    {"color":"#288c6d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#5c2c37","within":0.09,"paint":"#6b4450","tones":1},
+    {"color":"#8e674e","within":0.09,"paint":"#6b4450","tones":1},
+    {"color":"#46222a","within":0.09,"paint":"#6b4450","tones":1},
+    {"color":"#6e3d3f","within":0.09,"paint":"#6b4450","tones":1},
+    {"color":"#374640","within":0.09,"paint":"#6b4450","tones":1}
+  ]
+}

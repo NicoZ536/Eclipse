@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "o_shield_king",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.78,
+  "stretch": [1.35,1,1],
+  "areas": [
+    {"color":"#d09231","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b17321","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9d6c2e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#674d33","within":0.09,"tone":"trim","tones":1},
+    {"color":"#815d33","within":0.09,"tone":"trim","tones":1},
+    {"color":"#47382f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#1f3b60","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#333d4e","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

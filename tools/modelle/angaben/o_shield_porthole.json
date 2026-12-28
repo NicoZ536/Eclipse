@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "o_shield_porthole",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.68,
+  "stretch": [1.7,1,1],
+  "areas": [
+    {"color":"#616c6b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4f5b58","within":0.09,"tone":"steel","tones":1},
+    {"color":"#996f39","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b08446","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6f603a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ce6322","within":0.09,"tone":"glow","tones":1},
+    {"color":"#88380f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ae4b15","within":0.09,"tone":"glow","tones":1},
+    {"color":"#3a5b43","within":0.09,"paint":"#5c7a5e","tones":1},
+    {"color":"#2f403c","within":0.09,"paint":"#5c7a5e","tones":1}
+  ]
+}

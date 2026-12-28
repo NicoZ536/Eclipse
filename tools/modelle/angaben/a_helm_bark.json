@@ -1,0 +1,30 @@
+{
+  "kind": "item",
+  "id": "a_helm_bark",
+  "facing": "+x",
+  "piece": null,
+  "rotate": [90,0,-10],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [1.3914,-0.1713,-0.8786],
+  "stretch": [0.5633,0.1627,0.2277],
+  "least": 0.1,
+  "drop": [[[0.2966,-9.1713,-9.8786],[10.3914,8.8287,8.1214]]],
+  "areas": [
+    {"color":"#733a1a","within":0.09,"tone":"wood","tones":1},
+    {"color":"#7d5c49","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6b4934","within":0.09,"tone":"wood","tones":1},
+    {"color":"#905229","within":0.09,"tone":"wood","tones":1},
+    {"color":"#e4a00f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#a66828","within":0.09,"tone":"wood","tones":1},
+    {"color":"#cc891c","within":0.09,"tone":"wood","tones":1},
+    {"color":"#b28451","within":0.09,"tone":"wood","tones":1},
+    {"color":"#9f6438","within":0.09,"paint":"#976541","tones":1},
+    {"color":"#6d5d54","within":0.09,"tone":"steel","tones":1},
+    {"color":"#734d37","within":0.09,"paint":"#734d37","tones":1},
+    {"color":"#5f3e26","within":0.09,"paint":"#5d3e28","tones":1}
+  ]
+}

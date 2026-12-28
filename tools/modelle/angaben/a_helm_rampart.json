@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "a_helm_rampart",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "height": 0.2,
+  "stretch": [1,1,1.1],
+  "offset": [0,-0.01,0],
+  "areas": [
+    {"color":"#40434c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5f6168","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6e7076","within":0.09,"tone":"steel","tones":1},
+    {"color":"#35363e","within":0.09,"tone":"dark","tones":1}
+  ]
+}

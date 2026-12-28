@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "s_sledge_ride_helm",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [0.3791,-0.4445,0.0115],
+  "stretch": [1.3614,0.8212,1.4388],
+  "least": 0.1,
+  "drop": [[[-8.6209,-9.4445,-8.9885],[-0.1234,8.5555,9.0115]],[[0.1241,-9.4445,-8.9885],[9.3791,8.5555,9.0115]],[[-8.6209,-9.4445,-8.9885],[9.3791,-0.3044,9.0115]],[[-8.6209,0.3656,-8.9885],[9.3791,8.5555,9.0115]]],
+  "areas": [
+    {"color":"#c59f73","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c5927e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#79373d","within":0.09,"tone":"bone","tones":1},
+    {"color":"#836431","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8f544a","within":0.09,"tone":"bone","tones":1},
+    {"color":"#9a6457","within":0.09,"tone":"bone","tones":1},
+    {"color":"#aa7567","within":0.09,"tone":"bone","tones":1},
+    {"color":"#492b15","within":0.09,"tone":"bone","tones":1},
+    {"color":"#634920","within":0.09,"tone":"bone","tones":1},
+    {"color":"#6f2138","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#341511","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#a47f33","within":0.09,"tone":"trim","tones":1}
+  ]
+}

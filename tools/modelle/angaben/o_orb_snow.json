@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "o_orb_snow",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.54,
+  "areas": [
+    {"color":"#589ab5","within":0.09,"paint":"#8fb4c0","tones":1},
+    {"color":"#41d2fe","within":0.09,"paint":"#8fb4c0","tones":1},
+    {"color":"#6ac0dd","within":0.09,"paint":"#8fb4c0","tones":1},
+    {"color":"#4f768a","within":0.09,"paint":"#8fb4c0","tones":1},
+    {"color":"#909a9f","within":0.09,"tone":"edge","tones":1},
+    {"color":"#5f5f63","within":0.09,"tone":"edge","tones":1},
+    {"color":"#88dffb","within":0.09,"tone":"edge","tones":1},
+    {"color":"#bcd1d9","within":0.09,"tone":"edge","tones":1},
+    {"color":"#cff4fe","within":0.09,"tone":"edge","tones":1},
+    {"color":"#acdcc3","within":0.09,"tone":"edge","tones":1},
+    {"color":"#663026","within":0.09,"tone":"wood","tones":1},
+    {"color":"#c29273","within":0.09,"tone":"wood","tones":1},
+    {"color":"#4b3a3d","within":0.09,"tone":"wood","tones":1},
+    {"color":"#d7da6f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d17033","within":0.09,"tone":"glow","tones":1}
+  ]
+}

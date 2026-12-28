@@ -57,9 +57,9 @@ function basis(out: THREE.Quaternion) {
   if (yy > zz) { const s = 2 * Math.sqrt(1 + yy - xx - zz); return out.set((yx + xy) / s, 0.25 * s, (zy + yz) / s, (zx - xz) / s); }
   const s = 2 * Math.sqrt(1 + zz - xx - yy); return out.set((zx + xz) / s, (zy + yz) / s, 0.25 * s, (xy - yx) / s);
 }
-/** Knochen entlang `d` (-Y), Beugeebene mit Normalrichtung `n`, beide in `LQ` und von Länge 1; `k` = Seite der Beugung */
+/** Knochen entlang `d` (-Y), Richtung quer dazu in der Beugeebene, beide in `LQ`, `d` von Länge 1; `k` = Seite der Beugung */
 function limbQuat(k: number, restA: THREE.Quaternion, out: THREE.Quaternion) {
-  const yx = -LQ[0]!, yy = -LQ[1]!, yz = -LQ[2]!; let zx = -LQ[3]! * k, zy = -LQ[4]! * k, zz = -LQ[5]! * k, t = zx * yx + zy * yy + zz * yz; zx -= yx * t; zy -= yy * t; zz -= yz * t; let l = zx * zx + zy * zy + zz * zz; if (l < 1e-6) { zx = -yx * yz; zy = -yy * yz; zz = 1 - yz * yz; l = zx * zx + zy * zy + zz * zz || 1; }
+  const yx = -LQ[0]!, yy = -LQ[1]!, yz = -LQ[2]!; let zx = -LQ[3]! * k, zy = -LQ[4]! * k, zz = -LQ[5]! * k, t = zx * yx + zy * yy + zz * yz; zx -= yx * t; zy -= yy * t; zz -= yz * t; let l = zx * zx + zy * zy + zz * zz; if (l < 1e-9) { zx = -yx * yz; zy = -yy * yz; zz = 1 - yz * yz; l = zx * zx + zy * zy + zz * zz || 1; }
   t = 1 / Math.sqrt(l); zx *= t; zy *= t; zz *= t; AX[0] = yy * zz - yz * zy; AX[1] = yz * zx - yx * zz; AX[2] = yx * zy - yy * zx; AX[3] = yx; AX[4] = yy; AX[5] = yz; AX[6] = zx; AX[7] = zy; AX[8] = zz; basis(out); if (restA !== I) out.multiply(restA);
 }
 /** Zweigelenk-IK. `pole` zeigt in Richtung des Gelenks. Schreibt Lage von a, b, c. Vorher in `LIMB`: beide Längen und der Anteil, auf dem die Streckung ausläuft. */
@@ -69,7 +69,8 @@ export function twoBone(S: BoneState, a: number, b: number, c: number, target: T
   const t = poleDir.x * dx + poleDir.y * dy + poleDir.z * dz; let nx = poleDir.x - dx * t, ny = poleDir.y - dy * t, nz = poleDir.z - dz * t, l = nx * nx + ny * ny + nz * nz; if (l < 1e-6) { nx = ny = 0; nz = l = 1; } l = 1 / Math.sqrt(l); nx *= l; ny *= l; nz *= l;
   const x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x)), ux = dx * x + nx * h, uy = dy * x + ny * h, uz = dz * x + nz * h, vx1 = dx * d - ux, vy1 = dy * d - uy, vz1 = dz * d - uz, iu = 1 / Math.sqrt(ux * ux + uy * uy + uz * uz), iv = 1 / Math.sqrt(vx1 * vx1 + vy1 * vy1 + vz1 * vz1);
   S.p[b]!.set(ax + ux, ay + uy, az + uz); S.p[c]!.set(ax + dx * d, ay + dy * d, az + dz * d);
-  LQ[0] = ux * iu; LQ[1] = uy * iu; LQ[2] = uz * iu; LQ[3] = nx; LQ[4] = ny; LQ[5] = nz; limbQuat(bendSign, restA, S.q[a]!); LQ[0] = vx1 * iv; LQ[1] = vy1 * iv; LQ[2] = vz1 * iv; limbQuat(bendSign, restA, S.q[b]!);
+  // Quer zum Glied in der Beugeebene: Aus der Polrichtung allein gerechnet kehrte sie sich um, sobald ein kürzeres Glied im gefalteten Bein über die Senkrechte kippt, und das Glied drehte sich in einem Bild um 180°
+  const y = d - x; LQ[0] = ux * iu; LQ[1] = uy * iu; LQ[2] = uz * iu; LQ[3] = nx * x - dx * h; LQ[4] = ny * x - dy * h; LQ[5] = nz * x - dz * h; limbQuat(bendSign, restA, S.q[a]!); LQ[0] = vx1 * iv; LQ[1] = vy1 * iv; LQ[2] = vz1 * iv; LQ[3] = nx * y + dx * h; LQ[4] = ny * y + dy * h; LQ[5] = nz * y + dz * h; limbQuat(bendSign, restA, S.q[b]!);
 }
 
 export type HandMode = 'grip' | 'up';
@@ -192,6 +193,11 @@ export function settleHips(S: BoneState, P: Pose, b: Body, o: BipedOpts, sag: Sp
   const LL = b.legU + b.legL, r = S.rest, yaw = P[C.hipR + 1]!, cy = cos(yaw), sy = sin(yaw), top = LL * 0.965; let max = Infinity;
   for (let i = 0; i < 2; i++) { const R = i === 0, f = R ? C.fR : C.fL, l = R ? B.legR : B.legL, y = P[f + 1]!; if (y > 0.2) continue; const jx = r[l]!.x, p = Math.max(0, P[f + 3]!), dx = r[l + 2]!.x + ((R ? -o.wide : o.wide) + P[f]! - P[C.hip]!) * LL - jx * cy, dz = r[l + 2]!.z + (P[f + 2]! - P[C.hip + 2]!) * LL + jx * sy, d = dx * dx + dz * dz; max = Math.min(max, r[l + 2]!.y + y * LL + sin(p) * b.foot * 0.75 + Math.sqrt(Math.max(top * top * 0.16, top * top - d)) + y * LL * 2); }
   const now = r[0]!.y + P[C.hip + 1]! * LL, over = Math.min(0.5, now - max + 0.02), sink = sag.step(over <= 0 ? 0 : (over > 0.04 ? over - 0.02 : (over * over) / 0.08) / LL, 48, 1, dt); if (sink > 0) P[C.hip + 1]! -= sink; // gefedert: Das Becken fällt nicht in einem Bild
+}
+/** Kippt der Leib in die Rolle, zieht die Figur den vorderen Fuß an: Sonst drückte ihn die Drehung in den Boden, und `clearFloor` schleifte ihn unter ihr mit */
+export function tuckFeet(S: BoneState, P: Pose, LL: number) {
+  const p = P[C.root + 1]!; if (p <= 0 || p > 1.4) return; const sn = sin(p), cs = Math.max(0.35, cos(p)), pivot = P[C.root + 4]! * LL, up = P[C.root + 3]! * LL, near = smoothstep(p / 0.25);
+  for (let i = 0; i < 2; i++) { const f = i ? C.fL : C.fR, toe = S.rest[i ? B.toeL : B.toeR]!, y = pivot + up + (toe.y + P[f + 1]! * LL - pivot) * cs - (toe.z + P[f + 2]! * LL) * sn, low = toe.y + 0.05 - y; if (low > 0) P[f + 1]! += Math.min(0.4, (low * near) / cs / LL); }
 }
 /** Hebt eine gedrehte Figur (Rolle, Sturz) so weit an, dass kein Körperteil im Boden steckt. */
 export function clearFloor(S: BoneState, P: Pose, size: number) {

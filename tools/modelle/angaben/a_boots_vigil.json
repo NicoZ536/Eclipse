@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "a_boots_vigil",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02],"cut":[0,0.92]},
+  "areas": [
+    {"color":"#dfccc6","within":0.09,"tone":"edge","tones":1},
+    {"color":"#bba3c1","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c5b3c4","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8b7995","within":0.09,"tone":"steel","tones":1},
+    {"color":"#bba5c0","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8e7b96","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a37dbd","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6e527b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#e1a22c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#af6929","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d59c5e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f4c1c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#966348","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dea12c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f4d1d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ca9b84","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a56739","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d78e20","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d49b5e","within":0.09,"tone":"trim","tones":1}
+  ]
+}

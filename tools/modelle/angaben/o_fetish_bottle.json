@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "o_fetish_bottle",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.67,
+  "stretch": [1.3,1,1],
+  "areas": [
+    {"color":"#f8d479","within":0.09,"tone":"bone","tones":1},
+    {"color":"#dfbe68","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b46814","within":0.09,"tone":"grip","tones":1},
+    {"color":"#844b15","within":0.09,"tone":"grip","tones":1},
+    {"color":"#572c0b","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6e340c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#c6a241","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9e8638","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e3b11e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#55581e","within":0.09,"paint":"#57775a","tones":1},
+    {"color":"#152e0d","within":0.09,"paint":"#57775a","tones":1},
+    {"color":"#1b3f0f","within":0.09,"paint":"#57775a","tones":1},
+    {"color":"#7d7331","within":0.09,"paint":"#57775a","tones":1},
+    {"color":"#363f0e","within":0.09,"paint":"#57775a","tones":1}
+  ]
+}

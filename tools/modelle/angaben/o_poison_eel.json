@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "o_poison_eel",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.64,
+  "stretch": [1.9,1,1],
+  "areas": [
+    {"color":"#5fd3e9","within":0.09,"tone":"glow","tones":1},
+    {"color":"#2f9aaf","within":0.09,"tone":"glow","tones":1},
+    {"color":"#46a3a5","within":0.09,"tone":"glow","tones":1},
+    {"color":"#46b8d1","within":0.09,"tone":"glow","tones":1},
+    {"color":"#acc194","within":0.09,"tone":"glow","tones":1},
+    {"color":"#2f3518","within":0.09,"tone":"grip","tones":1},
+    {"color":"#4d4923","within":0.09,"tone":"grip","tones":1},
+    {"color":"#666535","within":0.09,"tone":"grip","tones":1},
+    {"color":"#449074","within":0.09,"tone":"trim","tones":1},
+    {"color":"#3c6646","within":0.09,"tone":"trim","tones":1}
+  ]
+}

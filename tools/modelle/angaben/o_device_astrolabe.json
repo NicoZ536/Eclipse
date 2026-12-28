@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "o_device_astrolabe",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.53,
+  "stretch": [1.6,1,1],
+  "areas": [
+    {"color":"#8c5711","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a6771f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#df8e17","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9d4f12","within":0.09,"tone":"wood","tones":1},
+    {"color":"#80623d","within":0.09,"tone":"wood","tones":1},
+    {"color":"#b36216","within":0.09,"tone":"wood","tones":1},
+    {"color":"#c87517","within":0.09,"tone":"wood","tones":1},
+    {"color":"#763711","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5a432f","within":0.09,"tone":"dark","tones":1}
+  ]
+}

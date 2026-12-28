@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "u_judges_hood",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [-0.7789,-0.4065,-0.0045],
+  "stretch": [1.4881,0.6927,2.7574],
+  "least": 0.1,
+  "drop": [[[-9.7789,-9.4065,-9.0045],[-0.1263,8.5935,8.9955]]],
+  "areas": [
+    {"color":"#50433b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#615241","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bc9955","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8a724f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9f804f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7c6c5d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#212942","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#373443","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

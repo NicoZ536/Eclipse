@@ -1,0 +1,14 @@
+{
+  "source": "set_sf_g_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 300, 140], "specks": 5},
+  "pieces": [
+    {"id": "a_boots_livery", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"edge": "#f0dec2 #d8c8b5 #baab9c #998a7f", "dark": "#161314 #2c131f #3d2c25 #3e1b15 #51250a #564841 #76675e", "trim": "#d79937 #ae7834 #7f4e1f"}},
+    {"id": "u_hare_leap", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.14], "crown": [0.74, 0.09]}, "specks": 8, "tones": {"wood": "#713409 #481f08 #9a6226", "cloth": "#c8ab63 #c08b43", "bone": "#f9e5c6 #e9ceaa", "#c58f84": "#fa9780 #f1ac92"}},
+    {"id": "-"},
+    {"id": "s_white_trail_boots", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "specks": 9, "tones": {"grip": "#512307 #2a160c #7e5733 #110f0f", "bone": "#f1d5b0 #e4c2a0 #cfac8f #b79473 #d2c086 #987554", "cloth": "#abb44a #596b15 #7f9126 #697c1d #a39b54"}},
+    {"id": "s_half_dark_boots", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"steel": "#401e34 #4b2724", "trim": "#dea12d #9d651d #be842d #8a561b #633d20", "dark": "#2a2622 #3d3731"}}
+  ]
+}

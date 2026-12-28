@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "o_warhorn_ram",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.52,
+  "stretch": [1.2,1,1],
+  "areas": [
+    {"color":"#403741","within":0.09,"tone":"dark","tones":1},
+    {"color":"#302833","within":0.09,"tone":"dark","tones":1},
+    {"color":"#a04b2d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#723c34","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f5241","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f3d27","within":0.09,"tone":"trim","tones":1},
+    {"color":"#513337","within":0.09,"tone":"trim","tones":1},
+    {"color":"#967864","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b58b78","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cca996","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dfc282","within":0.09,"tone":"edge","tones":1},
+    {"color":"#f7ede0","within":0.09,"tone":"edge","tones":1},
+    {"color":"#dfcab8","within":0.09,"tone":"edge","tones":1}
+  ]
+}

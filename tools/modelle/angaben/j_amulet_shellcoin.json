@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "j_amulet_shellcoin",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 50,
+  "specks": 2,
+  "triangles": [900,420,180],
+  "areas": [
+    {"color":"#6b7970","within":0.09,"tone":"steel","tones":1},
+    {"color":"#829281","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8b7d63","within":0.09,"tone":"steel","tones":1},
+    {"color":"#60584f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6b6a64","within":0.09,"tone":"steel","tones":1},
+    {"color":"#edb005","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e49d05","within":0.09,"tone":"bone","tones":1},
+    {"color":"#cd8d0c","within":0.09,"paint":"#a8946c","tones":1},
+    {"color":"#a68636","within":0.09,"paint":"#a8946c","tones":1},
+    {"color":"#c99f2b","within":0.09,"paint":"#a8946c","tones":1},
+    {"color":"#6b2c1c","within":0.09,"paint":"#6b4a3a","tones":1},
+    {"color":"#63493d","within":0.09,"paint":"#6b4a3a","tones":1}
+  ]
+}
