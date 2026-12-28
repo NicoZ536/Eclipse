@@ -17,7 +17,7 @@ export const VALTHERIS: Site[] = [
     nodes: { S: ['start', 22, 128, 10], A: ['fight', 58, 128, 12], B: ['fight', 96, 128, 10], C: ['fight', 136, 128, 12], D: ['fight', 136, 88, 10], E: ['fight', 136, 44, 14], F: ['side', 96, 92, 8.5] },
     links: 'S-A A-B B-C C-D D-E B~F' }),
   q('valtheris_market', { place: 'Am Marktplatz', w: 142, h: 142, start: 'S', marks: 'A C E', end: 'E',
-    nodes: { S: ['start', 20, 24, 10], A: ['fight', 58, 24, 12], B: ['fight', 100, 32, 11], C: ['fight', 114, 72, 12], D: ['side', 28, 76, 8.5], E: ['fight', 70, 108, 18] },
+    nodes: { S: ['start', 20, 24, 10], A: ['fight', 58, 24, 12], B: ['fight', 100, 32, 11], C: ['fight', 114, 72, 12], D: ['side', 28, 76, 8.5], E: ['fight', 70, 108, 16] },
     links: 'S-A A-B B-C C-E D~E' }),
   q('valtheris_seals', { place: 'Vor dem Königstor', w: 122, h: 172, start: 'S', marks: 'A B C', end: 'E',
     nodes: { S: ['start', 20, 150, 10], A: ['fight', 60, 150, 13], B: ['fight', 60, 111, 13], C: ['fight', 60, 71, 13], E: ['fight', 60, 28, 14], G: ['side', 24, 111, 8.5], H: ['side', 97, 71, 8.5] },

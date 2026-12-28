@@ -1,10 +1,12 @@
 /** Unterstadt: Glocken, leise Wege und die Szenen der Keller. Vorn (+z) liegt immer die Raummitte. */
 import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
+import type { PropPlacement } from '../../../../contracts/sim';
 import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
 import { bodiesOf, bodyDist } from '../../../colliders';
 import { BACK, GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { GenLink, GenRoom } from '../plan';
+import { LANDMARKS } from '../room';
 import type { RoomCtx, Stage } from '../stage';
 import { landmark, lining, place, wall } from './shared';
 
@@ -18,11 +20,11 @@ const hang = (c: MapCanvas, p: Pt, roomId: number, data = {}) => { c.thing('chim
 const isChime = (i: { kind: string }) => i.kind === 'chime';
 /** Hängt `n` Glocken neben Laufwege und Kampffläche. Zwei hängen weit auseinander, damit man die Gegner von einer zur anderen locken kann. */
 export function chimes(x: RoomCtx, n: number) {
-  const { c, room: r } = x, ways = mouths(x), set: number[] = [], least = r.core ? r.core + 2.6 : r.slot === 'start' ? 5 : r.r * 0.4 + 1;
+  const { c, room: r } = x, ways = mouths(x), marks = c.props.filter((m) => LANDMARKS.has(m)), set: number[] = [], least = r.core ? r.core + 2.6 : r.slot === 'start' ? 5 : r.r * 0.4 + 1;
   for (let k = 0; k < n; k++) {
     let best = null as (Pt & { a: number }) | null, top = -Infinity;
     for (let i = 0; i < 40; i++) for (const f of [0.58, 0.68, 0.76]) {
-      const a = (i / 40) * TAU, d = Math.max(least, r.r * f), p = around(r, a, d), way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z))); if (way < 2.6 || !c.clear(p.x, p.z, 1.4, { lane: true })) continue;
+      const a = (i / 40) * TAU, d = Math.max(least, r.r * f), p = around(r, a, d), way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z))); if (way < 2.6 || !c.clear(p.x, p.z, 1.4, { lane: true }) || marks.some((m) => blocks(m, p))) continue;
       const s = exact.cos(a - FRONT) * (k ? 0.2 : 1) + Math.min(way, 6) * 0.12 + (k ? Math.min(...set.map((o) => apart(o, a))) * 1.6 : 0); if (s > top) { top = s; best = { ...p, a }; }
     }
     if (best) { set.push(best.a); hang(c, best, r.id); }
@@ -33,12 +35,16 @@ export function arenaChimes(x: RoomCtx) {
   let rot = 0, most = -1; for (let i = 0; i < 24; i++) { const t = (i / 24) * (TAU / 4), gap = Math.min(...[0, 1, 2, 3].flatMap((k) => x.exits.map((e) => apart(e, t + (k * TAU) / 4)))); if (gap > most + 0.01) { most = gap; rot = t; } }
   for (let k = 0; k < 4; k++) hang(x.c, around(x.room, rot + (k * TAU) / 4, x.room.r * 0.62), x.room.id, { arena: true });
 }
+/** Steht `p` in der Glocke oder zwischen ihr und der Kamera? */
+function blocks(p: PropPlacement, i: Pt): boolean {
+  if (dist(i.x, i.z, p.x, p.z) > 9) return false; const low = p.kind === 'rubble' || p.kind === 'urn' || p.kind === 'rock' || p.kind === 'dug_earth', dx = p.x - i.x, dz = p.z - i.z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071;
+  return (!low && along > -0.3 && along < 4.2 && side < p.collide + 1) || bodiesOf(p).some((b) => bodyDist(b, i.x, i.z) < 1.25);
+}
 /** Zum Schluss: Nichts steht in einer Glocke oder zwischen ihr und der Kamera. */
 export function clearChimes(c: MapCanvas) {
   const list = c.interactables.filter(isChime), kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant');
   c.removeProps((p) => {
-    if (p.collide <= 0 || kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3)) return false; const low = p.kind === 'rubble' || p.kind === 'urn' || p.kind === 'rock' || p.kind === 'dug_earth';
-    return list.some((i) => { if (dist(i.x, i.z, p.x, p.z) > 9) return false; const dx = p.x - i.x, dz = p.z - i.z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071; return (!low && along > -0.3 && along < 4.2 && side < p.collide + 1) || bodiesOf(p).some((b) => bodyDist(b, i.x, i.z) < 1.25); });
+    if (p.collide <= 0 || kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3)) return false; return list.some((i) => blocks(p, i));
   });
 }
 
