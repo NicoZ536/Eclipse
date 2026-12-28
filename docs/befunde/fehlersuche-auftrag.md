@@ -56,6 +56,7 @@ Der Platz am Schild in der Zuflucht wird nur vom Lead geprüft.
 - Eigene Klänge fehlen für Türen, Wüste, Unterstadt, Morgenland, Nebelmeer (`docs/INHALTE.md`, Abschnitt 6).
 - Niedrige Stufe, gebautes Spiel im Prüfbrowser (`e2e/altar.mjs quer`): Boden aus großen glatten Kacheln statt Pflaster; dieselbe Stufe in `szene.mjs` zeichnet Pflaster. Klären, ob Geräte das je zu sehen bekommen.
 - Firefox und Edge ungetestet; Zielschwellen am Gerät ungeprüft.
+- Gesichter (nur in starker Vergrößerung zu sehen): Arkanistin, äußeres Brauenende steht im Halbprofil am abgewandten Auge ab; Kettenmarschall, linke Braue mit hautfarbenem Stück und ausgefranstem Rand; Mühlenwärter, grünlicher Fleck im Schnurrbart; Kind, rechter Mundwinkel; Hirte, Punkt über dem linken Auge und helle Splitter an der Nase. Berichte `docs/befunde/gesichter-1.md` bis `-4.md`, Abschnitt „Offen“.
 - Offene Punkte am Ende von `docs/befunde/figuren-gegner.md`, `figuren-leute.md`, `figuren-bosse.md` und in den Berichten der Objekte und Karten.
 
 ## Bekannt vor dem Start: Arkanistin zu schwach in vier Aufträgen
