@@ -1,0 +1,14 @@
+{
+  "source": "set_sf_c_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 300, 140], "specks": 5},
+  "pieces": [
+    {"id": "a_boots_mercenary", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.05]}, "tones": {"steel": "#65656e #50515f #9a999c #848285 #3c3c46", "dark": "#27272c", "grip": "#573221 #46261c #544037", "trim": "#a77b43 #be904a #7c5a38"}, "triangles": [700, 440, 180], "specks": 8},
+    {"id": "a_boots_smith", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"steel": "#9b918b #80736d #6c5c55", "trim": "#8e5138 #7b442e", "dark": "#392e2f #4c3d3c #311c1b #51312a #5e4941"}, "triangles": [700, 440, 180], "specks": 8},
+    {"id": "a_boots_crypt", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.08]}, "tones": {"dark": "#3e3639 #242125 #554a48 #6b5e58 #796e68", "grip": "#513b31 #674938", "trim": "#b18845 #daad42 #906d3f #debe6e", "bone": "#f6db7c"}},
+    {"id": "a_boots_rimeguard", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0]}, "tones": {"steel": "#6e8793 #516a76 #5c7986 #435865", "edge": "#d2e0e5 #b9c8cf", "stone": "#a9e8fc #91cce5", "trim": "#929ba4 #e2b84b #cba44f #968860", "dark": "#34424f"}, "triangles": [700, 440, 180], "specks": 8},
+    {"id": "a_boots_hull", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0]}, "tones": {"stone": "#454e46 #373b34", "cloth": "#bc965d #a87f47 #c8aa70", "grip": "#8f7247 #7f5c32", "dark": "#3d291e #5b4127 #675f48"}}
+  ]
+}

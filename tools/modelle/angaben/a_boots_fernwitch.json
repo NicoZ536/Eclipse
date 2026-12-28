@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "a_boots_fernwitch",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02],"cut":[0,0.73]},
+  "areas": [
+    {"color":"#959653","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#778741","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#69722a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#8b8249","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#959652","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#72792e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#525d15","within":0.09,"tone":"stone","tones":1},
+    {"color":"#3b2c22","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5d371c","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6d562d","within":0.09,"tone":"wood","tones":1},
+    {"color":"#7d6d3c","within":0.09,"tone":"wood","tones":1},
+    {"color":"#7a6b3a","within":0.09,"tone":"wood","tones":1},
+    {"color":"#3c2d23","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5d3e1e","within":0.09,"tone":"wood","tones":1},
+    {"color":"#675128","within":0.09,"tone":"wood","tones":1}
+  ]
+}

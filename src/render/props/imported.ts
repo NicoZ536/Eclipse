@@ -14,7 +14,7 @@ const broken = new Set<string>();
 
 function build(file: ImportedModel, kind: string, t: Theme) {
   const seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed, 0);
-  return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size));
+  return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), t);
 }
 importedProps.of = (kind, variant, t) => {
   const name = nameOf(kind, variant, t.id), file = name && !broken.has(name) ? importedFile(name) : null;

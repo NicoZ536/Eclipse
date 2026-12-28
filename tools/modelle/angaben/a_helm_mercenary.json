@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "a_helm_mercenary",
+  "facing": "+x",
+  "piece": null,
+  "rotate": [0,90,0],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [0.0178,-0.4622,-0.5272],
+  "stretch": [1.5288,0.6012,0.9165],
+  "least": 0.1,
+  "drop": [[[-8.9822,-9.4622,-9.5272],[9.0178,0.0428,8.4728]],[[-8.9822,-9.4622,-9.5272],[9.0178,8.5378,-0.3006]],[[-8.9822,-9.4622,0.1176],[9.0178,8.5378,8.4728]],[[-8.9822,-9.4622,-9.5272],[9.0178,0.2578,-0.2601]]],
+  "areas": [
+    {"color":"#4f200b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#634235","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#5a3121","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c3afa7","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#856e63","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#a1918a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#70554c","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "prop",
+  "id": "rock_large/0",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1400,700,300],
+  "areas": [
+    {"color":"#857960","within":0.09,"stuff":"rock","tones":2},
+    {"color":"#423725","within":0.09,"stuff":"rock","tones":2},
+    {"color":"#b8ac86","within":0.09,"stuff":"rock","tones":2},
+    {"color":"#685b43","within":0.09,"stuff":"rock","tones":2},
+    {"color":"#564a30","within":0.09,"stuff":"rock","tones":2},
+    {"color":"#a69a7d","within":0.09,"stuff":"rock","tones":2},
+    {"color":"#767318","within":0.09,"stuff":"moss","tones":2},
+    {"color":"#8f8844","within":0.09,"stuff":"moss","tones":2},
+    {"color":"#615b1f","within":0.09,"stuff":"moss","tones":2}
+  ]
+}

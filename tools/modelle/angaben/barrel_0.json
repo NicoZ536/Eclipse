@@ -1,0 +1,17 @@
+{
+  "kind": "prop",
+  "id": "barrel/0",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [2000,950,400],
+  "areas": [
+    {"color":"#424243","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#5a5857","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#5a5757","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#614530","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#785943","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#40342c","within":0.09,"stuff":"wood","tones":2}
+  ]
+}

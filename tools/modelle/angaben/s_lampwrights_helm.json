@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "s_lampwrights_helm",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [-0.2401,-0.4033,-0.1017],
+  "stretch": [1.6938,0.7449,1.5957],
+  "least": 0.1,
+  "drop": [[[-9.2401,-9.4033,-9.1017],[-0.1453,8.5967,8.8983]],[[0.1524,-9.4033,-9.1017],[8.7599,8.5967,8.8983]],[[-9.2401,-9.4033,-9.1017],[8.7599,-0.2032,8.8983]],[[-9.2401,0.4968,-9.1017],[8.7599,8.5967,8.8983]],[[-0.079,0.0068,-9.1017],[0.0735,0.2068,8.8983]]],
+  "areas": [
+    {"color":"#b1a383","within":0.09,"tone":"edge","tones":1},
+    {"color":"#c4cdc7","within":0.09,"tone":"edge","tones":1},
+    {"color":"#b6b9b1","within":0.09,"tone":"edge","tones":1},
+    {"color":"#c9dee4","within":0.09,"tone":"edge","tones":1},
+    {"color":"#a0864f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b39659","within":0.09,"tone":"trim","tones":1}
+  ]
+}

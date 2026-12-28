@@ -1,5 +1,6 @@
 /** Gegner des Nebelmeers: Grenzen je Figur, Waffe am Ziel im Bild des Treffers, Anker, Haken und Köder verlassen die Hand und kommen zurück, Möwe fliegt und landet, Aal taucht. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

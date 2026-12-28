@@ -217,8 +217,10 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `crease` | ab diesem Winkel bleibt eine Kante hart |
 | `without` | Knochen, an die nichts gebunden wird; `cape*` meint alle mit diesem Anfang |
 | `drop` | Kästen (zwei Ecken in Metern), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen |
+| `least` | nach `drop`: Lose Teile mit weniger als diesem Anteil am größten entfallen; räumt Reste der Nachbarn weg, wenn ein verwachsenes Stück mit `drop` herausgeschnitten wird |
 | `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast; mit `below` ebenso alles darunter |
 | `slim` | `{ "above": 1.1, "depth": 0.76, "wide": 0.2 }`: macht Brust und Kragen flacher, die Arme bleiben |
+| `band` | Ring: `{ "to": 0.6, "width": 0.5 }` macht den Reif (alles bis zu diesem Anteil der Höhe) schmaler, damit das Loch im Zeichen zu sehen ist; der Aufsatz bleibt |
 | `parts` | Teile einzeln an Spielknochen setzen, siehe „Tiere aus Teilen“ |
 | `flames` | Flammen einer Requisite: `[x, y, z, Größe]`; sie bewegen sich wie bisher |
 | `look` | Heldenaussehen, an dem gemessen wird, z. B. `{ "armorTier": 3 }` |
@@ -230,6 +232,18 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 **Sätze.** Gegenstände entstehen im Generator zu viert bis sechst in einer Reihe. `tools/modelle/saetze/<satz>.json` nennt die Stücke von links nach rechts, `node tools/modelle/satz.mjs <satz.json> <ordner mit GLB> [kennung …]` schreibt daraus alle Angaben und wandelt sie um. Stahl, Beschlag und Leuchtendes ordnet es von selbst der Farbtafel des Stücks zu (so wirkt die Seltenheit weiter), alles Übrige behält die Farbe der Vorlage. Das Protokoll nennt die Zuordnung je Farbe; wo sie danebenliegt, hilft `tones`. Steht ein Stück auf dem Kopf, `"turn": 180`. Ragt eine Parierstange über das Nachbarstück, trennt der Zusammenhang des Netzes; nur verwachsene Stücke müssen neu erzeugt werden.
 
 **Zeichen im Gepäck.** Nach jeder Umwandlung eines Gegenstands `node tools/modelle/umrisse.mjs` aufrufen: Es leitet die Umrisse je Stoff aus der Vorderansicht des Modells ab (je Art eine Datei unter `src/data/items/looks/outlines/`: Waffen, Nebenhand, Rüstung, Schmuck), `src/ui/icons/ware.ts` zeichnet sie in den Farben des Stücks.
+
+**Objekte der Welt.** `node tools/modelle/objekt.mjs liste [art …]` nennt Spielarten, Maße und Dreiecke, `… bild <ziel.png> <art[/spielart] …> [--gebiet woods] [--nah]` zeigt jedes Objekt aus der Spielkamera (mit Held daneben), von vorn, von der Seite und von hinten. `… tabelle` trägt alle umgerechneten Objekte in die Schalttafel ein.
+
+- **Farben des Gebiets.** Ein Objekt steht in vielen Gebieten. Darum nennt jeder Bereich einen Stoff statt einer Farbe: `"stuff"` = `stone`, `rock`, `wood`, `bark`, `metal`, `cloth`, `clothB`, `leafA`, `leafB`, `moss`, `bone`, `glow`, `warm`. Die Farbe kommt dann aus `THEMES`, der Helligkeitsunterschied der Vorlage bleibt, und auf `stone`, `rock` und `bark` legt sich oben, was im Gebiet liegt: Moos, Asche oder Schnee. `paint` nur für das, was überall gleich aussieht (Wasser, Früchte, Wappen).
+- **Wind.** `"sway": 0.035` an Laub und Gras, rund 0,06 an Tuch. Die Bewegung wächst mit der Höhe über dem Boden.
+- **Kästen ohne Farbe** gelten bei Objekten immer, auch vor passenden Farben (Wasserfläche im Brunnen). Soll ein Kasten nur den Rest nehmen, bekommt er ein großes `within`.
+- **Sätze** wie bei Gegenständen, mit `"kind": "prop"` und Kennungen wie `crate/0`. `"base": "stone"` je Stück sagt, woraus es besteht: Alles Graue, Braune und Helle wird dieser Stoff, sonst zerfällt ein Stein in Stein-, Holz- und Knochenflecken. Grünes wird `moss`, an Stücken mit `sway` Laub. Was sich absetzen soll, steht in `tones` (`"metal": "#575757 #414141"`). `cloth` und `clothB` sind die kräftigen Gebietsfarben (Violett, Blau): für Banner und Zelte, nicht für Säcke; ungefärbtes Leinen als feste Farbe `#b7a27a`.
+- **Dreiecke:** Vorgabe 2000/950/400. Maßgeblich ist die mittlere Zahl (Spielansicht); sie soll nicht über dem bisherigen Modell liegen, die Fernstufe höchstens bei 500. Nur große Einzelstücke bekommen nah mehr.
+- **Was ein Satz trägt:** Fässer, Säulen, Statuen, Steine, Grabmale gelingen zu fünft. Bäume, Gebäude und alles Breite einzeln erzeugen: Im Satz werden sie schmal und wachsen ineinander. Bäume als „very broad“, mit „solid closed foliage volumes“, sonst entstehen dünne Nadeln und einzelne Blätter. Grundfläche in der Beschreibung nennen („as wide as tall“).
+- **Reste des Nachbarn** (Splitter neben dem Stück) mit einem Kasten in `drop` entfernen; immer auch von der Seite und von hinten ansehen.
+- **Grundfläche und Höhe** übernimmt der Umwandler vom bisherigen Modell; die Stoßkörper bleiben. Breite und Tiefe zieht er dafür bis zum 1,25-Fachen; weicht die Form stärker ab, war die Beschreibung falsch. `liste` vor und nach dem Umrechnen vergleichen: Mehr als 10 % Abweichung fällt beim Anstoßen auf.
+- **Abnahme** in mindestens drei Gebieten (Wald, Frostkrone, Aschelande) sowie dort, wo das Objekt wirklich steht: `node tools/modelle/szene.mjs <gebiet> <ordner> [art/spielart,…]` macht Spielbilder daneben und nennt die Zeichenlast.
 
 **Werkzeug für Gegenstände.** `node tools/modelle/gegenstand.mjs` (Kopfkommentar nennt alle Aufrufe): `liste` (Arten und Kennungen), `soll` (Kasten des Bauplans; danach richten sich `height`, `stretch`, `drop`), `farben` (Texturfarben je Stück eines Satzes), `mass`, `zeichen` (Gepäck), `hand` (am Helden), `tabelle` (Schalttafel neu schreiben). Reihenfolge je Satz: Baupläne und Zeichen ansehen → Beschreibung → erzeugen → Rohansicht mit `zeigen.mjs` → `farben` → Satzdatei → `satz.mjs` → `tabelle` → `umrisse.mjs` → `zeichen` und `hand` ansehen → nachbessern.
 

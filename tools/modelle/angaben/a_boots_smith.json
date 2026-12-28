@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "a_boots_smith",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 8,
+  "triangles": [700,440,180],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02]},
+  "areas": [
+    {"color":"#9b918b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#80736d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6c5c55","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6d5e58","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9c928d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#81756f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8e5138","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7b442e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f5138","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6a3e2c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#99644b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7b5242","within":0.09,"tone":"trim","tones":1},
+    {"color":"#392e2f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4c3d3c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#311c1b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#51312a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5e4941","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3e3131","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5b4943","within":0.09,"tone":"dark","tones":1}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "a_boots_patchwork",
+  "facing": "+x",
+  "piece": [2,6],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02]},
+  "areas": [
+    {"color":"#8c4c45","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#733733","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#af7461","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#8c4d45","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#733632","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b07462","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#d29b7d","within":0.09,"tone":"bone","tones":1}
+  ]
+}

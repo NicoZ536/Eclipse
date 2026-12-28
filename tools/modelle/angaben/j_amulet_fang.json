@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "j_amulet_fang",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#26af6f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#269f65","within":0.09,"tone":"glow","tones":1},
+    {"color":"#4b9155","within":0.09,"tone":"glow","tones":1},
+    {"color":"#718747","within":0.09,"tone":"glow","tones":1},
+    {"color":"#cc7c2c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ae5b17","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b18041","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7c6b31","within":0.09,"tone":"trim","tones":1},
+    {"color":"#eab892","within":0.09,"tone":"bone","tones":1},
+    {"color":"#dba480","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8c4111","within":0.09,"paint":"#6f4a34","tones":1}
+  ]
+}

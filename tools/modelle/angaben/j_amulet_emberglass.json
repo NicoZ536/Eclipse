@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "j_amulet_emberglass",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#fcc106","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e24f11","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f96c0e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#faa10e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ba5a30","within":0.09,"tone":"glow","tones":1},
+    {"color":"#4d2415","within":0.09,"tone":"trim","tones":1},
+    {"color":"#764935","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ca8e3f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a87749","within":0.09,"tone":"trim","tones":1},
+    {"color":"#673725","within":0.09,"tone":"trim","tones":1},
+    {"color":"#96866b","within":0.09,"paint":"#9fb5ae","tones":1},
+    {"color":"#70adaa","within":0.09,"paint":"#9fb5ae","tones":1},
+    {"color":"#638282","within":0.09,"paint":"#9fb5ae","tones":1},
+    {"color":"#a8a38f","within":0.09,"paint":"#9fb5ae","tones":1},
+    {"color":"#6c9594","within":0.09,"paint":"#9fb5ae","tones":1},
+    {"color":"#7e715d","within":0.09,"paint":"#9fb5ae","tones":1}
+  ]
+}

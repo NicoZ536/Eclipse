@@ -1,0 +1,8 @@
+{
+  "source": "tree_twisted_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {"id": "tree_twisted/0", "sway": 0.035, "base": "bark", "triangles": [2600, 1150, 460]}
+  ]
+}

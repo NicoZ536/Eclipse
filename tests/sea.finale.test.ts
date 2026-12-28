@@ -1,6 +1,7 @@
 /** Runas Wacht: Die Fischer leuchten im Nebel, und wer im Schlussgespräch redet, ist auch zu sehen, allein wie zu viert (data/quests/moments/mistsea_end). */
 import { describe, expect, it } from 'vitest';
 import './packs.all';
+import './modelle.dateien';
 import type { ClassId } from '../src/contracts/ids';
 import '../src/data/quests/moments';
 import { dist } from '../src/core/math';
