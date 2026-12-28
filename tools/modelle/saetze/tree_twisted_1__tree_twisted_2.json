@@ -5,18 +5,27 @@
   "pieces": [
     {
       "id": "tree_twisted/2",
-      "sway": 0.035,
+      "sway": 0.012,
       "base": "bark",
-      "triangles": [
-        2350,
-        1200,
-        460
-      ],
+      "crease": 100,
+      "tones": {
+        "leafA": "#636c23 #605d29"
+      },
       "rotate": [
         0,
         140,
         0
-      ]
+      ],
+      "triangles": [
+        1500,
+        900,
+        440
+      ],
+      "fringe": {
+        "size": 0.45,
+        "count": 520,
+        "gap": 0.5
+      }
     }
   ]
 }

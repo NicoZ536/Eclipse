@@ -3,12 +3,13 @@
   "id": "tree_twisted/1",
   "facing": "+x",
   "piece": [1,1],
-  "crease": 60,
+  "crease": 100,
   "specks": 1.5,
-  "triangles": [2350,1200,460],
+  "triangles": [1500,900,440],
+  "fringe": {"size":0.45,"count":520,"gap":0.5},
   "areas": [
-    {"color":"#5d5e2d","within":0.09,"stuff":"leafB","sway":0.012,"tones":2},
-    {"color":"#6c6d32","within":0.09,"stuff":"leafB","sway":0.012,"tones":2},
+    {"color":"#5d5e2d","within":0.09,"stuff":"leafA","sway":0.012,"tones":2},
+    {"color":"#6c6d32","within":0.09,"stuff":"leafA","sway":0.012,"tones":2},
     {"color":"#4e3e2d","within":0.09,"stuff":"bark","tones":2},
     {"color":"#5e4c38","within":0.09,"stuff":"bark","tones":2}
   ]

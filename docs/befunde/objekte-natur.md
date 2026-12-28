@@ -16,7 +16,9 @@ Zweig `claude/objekte-natur`, Obergrenze 1200 Credits (30 Erzeugungen).
 | 8 | na_apple_1 | 40 | 320 | Apfelbaum: apple_tree | bestellt |
 | 9 | set_na_h_1 | 40 | 360 | stump, roots | bestellt |
 
-Ohne neue Credits aus vorhandenen Vorlagen: tree_pine/1+2, bt_pine/1+3 (tree_pine_1), tree_twisted/2 (tree_twisted_1).
+Ohne neue Credits aus vorhandenen Vorlagen: tree_pine/1+2 (tree_pine_1), tree_twisted/2 (tree_twisted_1).
+
+Vorerst beim Bauplan, weil er in der Spielansicht gleich gut oder besser ist: bt_pine (warten auf na_pine_1), bt_broad (warten auf na_broad_2).
 
 ## Bestellungen
 
@@ -38,7 +40,13 @@ Offen (Bestellung 2):
 - `tools/modelle/vorbild.ts`: Der Umwandler kennt jetzt auch die Randkulissen (`bt_…`, `bw_…`).
 - `tools/modelle/rand.mjs` (neu): Spielbilder dicht vor den Kartenrändern, mit Zeichenlast.
 
+- `tools/modelle/laubsaum.ts` (neu), Angabe `fringe` in `angaben.ts` und `umwandler.ts`: hängende Blattspitzen an den Flanken des Laubs, je ein Dreieck. Beispiel: `"triangles": [1500, 900, 440], "fringe": {"size": 0.45, "count": 520, "gap": 0.5}`.
+- `src/render/imported/build.ts`: `leafA` hellt nach oben zu `leafB` auf, wie im Bauplan. Kronen darum als `leafA` angeben, nicht als `leafB`, sonst wird das Laub gelblich und der Schatten graubraun.
+
 ## Erkenntnisse
+
+- Laub nur in der Spielansicht abnehmen (`szene.mjs`, `rand.mjs`), neben dem Bauplan. In der Vorschau sahen Kronen ohne Spitzen gut aus, im Spiel wie Felsen.
+- Unter rund 1200 Dreiecken schlägt der Bauplan bei Bäumen bisher jedes Modell aus einer fein gegliederten Vorlage.
 
 - Requisiten zeichnet das Spiel aus der **nahen** Liste der Datei und vergröbert sie selbst (`geo/stages.ts`). Für die Last zählt darum die erste Zahl in `triangles`; sie soll beim bisherigen Modell liegen.
 - Felsen: ein einziger Bereich `rock` über alles, `specks` 400. Farbflecken halten sonst Punkte fest (1609 statt 458 Dreiecke), Moos legt das Spiel selbst auf.

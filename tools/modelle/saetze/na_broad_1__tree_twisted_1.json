@@ -7,12 +7,20 @@
       "id": "tree_twisted/1",
       "sway": 0.012,
       "base": "bark",
-      "crease": 60,
+      "crease": 100,
+      "tones": {
+        "leafA": "#5d5e2d #6c6d32"
+      },
       "triangles": [
-        2350,
-        1200,
-        460
-      ]
+        1500,
+        900,
+        440
+      ],
+      "fringe": {
+        "size": 0.45,
+        "count": 520,
+        "gap": 0.5
+      }
     }
   ]
 }
