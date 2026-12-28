@@ -1,0 +1,14 @@
+{
+  "source": "set_ri_e_1",
+  "facing": "+x",
+  "loose": true,
+  "near": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "-"},
+    {"id": "j_ring_trader", "rotate": [0, 50, 0], "band": {"to": 0.48, "width": 0.5}, "tones": {"glow": "#f0a506 #ce6408 #e38a07", "trim": "#b88928 #9e721c"}},
+    {"id": "-"},
+    {"id": "j_ring_gambler", "rotate": [0, 50, 0], "band": {"to": 0.5, "width": 0.5}, "tones": {"glow": "#f4d304 #dc8f07 #e2ba3c #c0a049 #957e3e #e2a209", "dark": "#3b3d46 #585d69 #6e5b41 #564d43 #6e7584", "steel": "#b3bac3 #818a98 #9da5b0"}},
+    {"id": "-"}
+  ]
+}

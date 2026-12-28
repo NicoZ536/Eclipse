@@ -1,0 +1,32 @@
+{
+  "kind": "item",
+  "id": "a_legs_delver",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,340,150],
+  "level": [1,2],
+  "sleeve": {"limb":"thigh","relief":0.5,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#847e7b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#675e5d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#665d5b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#87827e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#76706f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#536258","within":0.09,"tone":"dark","tones":1},
+    {"color":"#d9b688","within":0.09,"tone":"bone","tones":1},
+    {"color":"#bca080","within":0.09,"tone":"bone","tones":1},
+    {"color":"#5a3d35","within":0.09,"tone":"grip","tones":1},
+    {"color":"#543832","within":0.09,"tone":"grip","tones":1},
+    {"color":"#b16148","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c57456","within":0.09,"tone":"trim","tones":1},
+    {"color":"#aa7564","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8d4e3f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b6654c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9a5243","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f675d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c87859","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ab7564","within":0.09,"tone":"trim","tones":1}
+  ]
+}

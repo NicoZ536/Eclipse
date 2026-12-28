@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "a_boots_cinder",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02],"cut":[0,0.92]},
+  "areas": [
+    {"color":"#655150","within":0.09,"tone":"stone","tones":1},
+    {"color":"#675251","within":0.09,"tone":"stone","tones":1},
+    {"color":"#35292d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#34282c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#bf7a5a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9b482d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#78483a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bf7b5a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9b492e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7c493b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5f3830","within":0.09,"tone":"trim","tones":1}
+  ]
+}

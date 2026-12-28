@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "o_fetish_stag",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.75,
+  "stretch": [1.3,1,1],
+  "areas": [
+    {"color":"#87613d","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6e3a24","within":0.09,"tone":"wood","tones":1},
+    {"color":"#81462b","within":0.09,"tone":"wood","tones":1},
+    {"color":"#533129","within":0.09,"tone":"wood","tones":1},
+    {"color":"#ecd496","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d0b07c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#ad8a5e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#2c2430","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4b474c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#223836","within":0.09,"tone":"dark","tones":1},
+    {"color":"#6a9724","within":0.09,"paint":"#7f9658","tones":1},
+    {"color":"#5c8226","within":0.09,"paint":"#7f9658","tones":1},
+    {"color":"#496e24","within":0.09,"paint":"#7f9658","tones":1},
+    {"color":"#2e6a41","within":0.09,"paint":"#5f8560","tones":1},
+    {"color":"#438651","within":0.09,"paint":"#5f8560","tones":1},
+    {"color":"#1f4f30","within":0.09,"paint":"#5f8560","tones":1}
+  ]
+}

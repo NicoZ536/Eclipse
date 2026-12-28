@@ -1,19 +1,18 @@
-/** Bosse und Bewohner des Nebelmeers: Grenzen, eigene Bewegung je Fähigkeit, Waffe im Bild des Treffers am Ziel, sichtbare Verwandlung je Phase, Eigenheiten. */
+/** Bosse des Nebelmeers: Grenzen, eigene Bewegung je Fähigkeit, Waffe im Bild des Treffers am Ziel, sichtbare Verwandlung je Phase, Eigenheiten. */
 import './packs.all';
+import './modelle.dateien';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';
 import { SEA_BOSS_IDS, type AnimClip, type BossId } from '../src/contracts/ids';
 import { qualityFor } from '../src/render/quality';
-import { createFigure, createNpcFigure, figureModel } from '../src/render/figures';
-import { B } from '../src/render/figures/core/rig';
-import { IDLE_ACTOR, type RiggedFigure } from '../src/render/figures/figure';
-import { npcFigure } from '../src/render/environment/objects/npc';
+import { createFigure, figureModel } from '../src/render/figures';
+import { IDLE_ACTOR } from '../src/render/figures/figure';
 import '../src/sim/content';
 import { Abilities, Enemies } from '../src/sim/registry';
 import '../src/render/environment'; // trägt die Figuren ein
 
-const IDS = [...SEA_BOSS_IDS, 'fleet_captain'] as const satisfies readonly BossId[], FOLK = ['swantje', 'onno'] as const, V = () => new THREE.Vector3(), tris = (id: string) => (figureModel(id, null, 1).geometry.userData.body as number) / 3;
+const IDS = [...SEA_BOSS_IDS, 'fleet_captain'] as const satisfies readonly BossId[], V = () => new THREE.Vector3(), tris = (id: string) => (figureModel(id, null, 1).geometry.userData.body as number) / 3;
 type Fig = ReturnType<typeof createFigure>;
 interface Play { clip: AnimClip; act: string; time: [number, number, number]; t: number; phase?: number; to?: number; dead?: boolean; each?: (f: Fig, t: number) => void }
 /** Spielt eine Aktion bis zur Zeit t nach ihrem Beginn; `to` = Phase, in die sie dabei wechselt */
@@ -48,13 +47,4 @@ describe('Bosse des Nebelmeers', () => {
   });
   it('Runa trägt den Nebelmantel erst in Phase 3', () => { const k = (phase: number, to: number) => scale(play('fleet_captain', { clip: 'roar', act: 'phase', time: [0, 0, 3.2], t: 3.1, phase, to }), 'fleet_captain', 'x_schwade2'); expect(k(1, 2)).toBeLessThan(0.1); expect(k(2, 3)).toBeGreaterThan(0.8); });
   it.each(IDS)('%s sinkt im Taumeln und im Tod zusammen und bleibt über dem Boden', (id) => { const stand = at(ability(id, Enemies.get(id).abilities[0]!, { t: 0 }), 'head').y; for (const dead of [false, true]) { const f = play(id, { clip: dead ? 'death' : 'stagger', act: 'stagger', time: [0, 0, 4], t: dead ? 3.7 : 1.6, dead }), h = at(f, 'head'); expect(h.y).toBeGreaterThan(0.5); expect(h.y).toBeLessThan(stand - 0.3); for (const b of ['handL', 'handR', 'hips', 'wpnR']) expect(at(f, b).y, b).toBeGreaterThan(-0.02); } });
-});
-
-describe('Bewohner der Inseln', () => {
-  const live = (id: string) => { const f = createNpcFigure(id, qualityFor('high')); f.tick(1 / 60); return f as unknown as Pick<RiggedFigure, 'tick' | 'dispose'> & { S: { p: THREE.Vector3[] }; gesture: unknown; gestAt: number; time: number }; };
-  it.each(FOLK)('%s: die Kennung findet die Figur, Umfang wie die übrigen Bewohner', (id) => { expect(npcFigure(id, qualityFor('low'))).not.toBeNull(); expect(figureModel('npc_' + id, null, 1).key).toBe('npc_' + id); expect(tris('npc_' + id)).toBeLessThan(tris('npc_brannoc')); expect(tris('npc_' + id)).toBeGreaterThan(4000); expect(figureModel('npc_' + id, null, 1).rig.names.length).toBeLessThan(128); });
-  it.each(FOLK)('%s hat drei eigene Ruhegesten, sie laufen im Stand ab und führen zurück', (id) => {
-    const rest = figureModel('npc_' + id, null, 1).rest!; expect(rest.length).toBeGreaterThanOrEqual(3); for (const m of rest) { expect(m.o!.dur!).toBeGreaterThan(2); expect(m.k.every((k) => k.u >= 0 && k.u <= 1)).toBe(true); }
-    const f = live(id); f.gestAt = f.time; let n = 0; const low = V().setScalar(1e9), high = V().setScalar(-1e9); for (let i = 0; i < 500; i++) { f.tick(1 / 60); if (f.gesture) n++; for (const b of [B.head, B.handL, B.handR]) { const q = f.S.p[b]!; expect(Number.isFinite(q.x + q.y + q.z)).toBe(true); low.min(q); high.max(q); } } expect(n).toBeGreaterThan(60); f.dispose();
-  });
 });

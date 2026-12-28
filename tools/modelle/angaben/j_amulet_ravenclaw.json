@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "j_amulet_ravenclaw",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#3d3a3f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#27282c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3d2e21","within":0.09,"tone":"dark","tones":1},
+    {"color":"#575054","within":0.09,"paint":"#6d5a68","tones":1},
+    {"color":"#d39432","within":0.09,"tone":"trim","tones":1},
+    {"color":"#93662e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b97d25","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5a3f25","within":0.09,"tone":"trim","tones":1},
+    {"color":"#77532a","within":0.09,"tone":"trim","tones":1}
+  ]
+}

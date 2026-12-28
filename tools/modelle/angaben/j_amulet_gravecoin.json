@@ -1,0 +1,17 @@
+{
+  "kind": "item",
+  "id": "j_amulet_gravecoin",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 50,
+  "specks": 2,
+  "triangles": [1000,420,180],
+  "areas": [
+    {"color":"#9a9897","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7a787a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#605e61","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4a454a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#353237","within":0.09,"tone":"dark","tones":1},
+    {"color":"#1f2235","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

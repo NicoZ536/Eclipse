@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "s_endless_road_amulet",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 50,
+  "specks": 3,
+  "triangles": [1000,420,180],
+  "areas": [
+    {"color":"#a6701e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#653a1e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#954317","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c28b30","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7f3815","within":0.09,"tone":"trim","tones":1},
+    {"color":"#854e21","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ae8460","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8c694c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d5c5b4","within":0.09,"tone":"edge","tones":1},
+    {"color":"#beaea1","within":0.09,"tone":"edge","tones":1},
+    {"color":"#82716d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#92837f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#675754","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4c3d3c","within":0.09,"tone":"steel","tones":1}
+  ]
+}

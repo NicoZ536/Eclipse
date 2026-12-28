@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "o_bell_twin",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.43,
+  "stretch": [1.2,1,1],
+  "areas": [
+    {"color":"#a96e15","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cb9522","within":0.09,"tone":"trim","tones":1},
+    {"color":"#af8230","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dba511","within":0.09,"tone":"trim","tones":1},
+    {"color":"#693214","within":0.09,"tone":"wood","tones":1}
+  ]
+}

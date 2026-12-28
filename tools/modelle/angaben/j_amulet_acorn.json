@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "j_amulet_acorn",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#43f2c2","within":0.09,"tone":"glow","tones":1},
+    {"color":"#50c9aa","within":0.09,"tone":"glow","tones":1},
+    {"color":"#4e9f87","within":0.09,"tone":"glow","tones":1},
+    {"color":"#53dab4","within":0.09,"tone":"glow","tones":1},
+    {"color":"#648a6c","within":0.09,"tone":"glow","tones":1},
+    {"color":"#73a880","within":0.09,"tone":"glow","tones":1},
+    {"color":"#4fb79d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bb6c25","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8e602a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7d794e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#726238","within":0.09,"tone":"trim","tones":1},
+    {"color":"#964411","within":0.09,"paint":"#6f4a34","tones":1},
+    {"color":"#843312","within":0.09,"paint":"#6f4a34","tones":1}
+  ]
+}

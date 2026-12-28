@@ -1,0 +1,30 @@
+{
+  "kind": "item",
+  "id": "a_chest_smith",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,500,220],
+  "level": [1,2],
+  "height": 0.245,
+  "stretch": [1.42,1,0.62],
+  "offset": [0,-0.01,0.003],
+  "areas": [
+    {"color":"#7e7e7d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6f6f6d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5c5a55","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4a433d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7f7f7d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4a423d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9d5232","within":0.09,"tone":"trim","tones":1},
+    {"color":"#824025","within":0.09,"tone":"trim","tones":1},
+    {"color":"#672f19","within":0.09,"tone":"trim","tones":1},
+    {"color":"#4b2312","within":0.09,"tone":"trim","tones":1},
+    {"color":"#351e13","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9e5333","within":0.09,"tone":"trim","tones":1},
+    {"color":"#683019","within":0.09,"tone":"trim","tones":1},
+    {"color":"#844125","within":0.09,"tone":"trim","tones":1},
+    {"color":"#4c2312","within":0.09,"tone":"trim","tones":1}
+  ]
+}

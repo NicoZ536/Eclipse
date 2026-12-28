@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "j_amulet_snowdrop",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#f4e9d4","within":0.09,"tone":"edge","tones":1},
+    {"color":"#c7ccc1","within":0.09,"tone":"edge","tones":1},
+    {"color":"#89a4ab","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#5c7a86","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6a8d99","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#676654","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#945d1c","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

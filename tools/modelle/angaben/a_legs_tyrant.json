@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "a_legs_tyrant",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,340,150],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.65,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#7f7a79","within":0.09,"tone":"steel","tones":1},
+    {"color":"#706a6a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6b6666","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7e7977","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b05e4a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c47056","within":0.09,"tone":"trim","tones":1},
+    {"color":"#95675d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7d5553","within":0.09,"tone":"trim","tones":1},
+    {"color":"#593c37","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5a3d35","within":0.09,"tone":"trim","tones":1},
+    {"color":"#aa5b4a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#be6b52","within":0.09,"tone":"trim","tones":1},
+    {"color":"#915b53","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e76217","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e86217","within":0.09,"tone":"glow","tones":1},
+    {"color":"#633446","within":0.09,"tone":"dark","tones":1},
+    {"color":"#732854","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5d3a48","within":0.09,"tone":"dark","tones":1}
+  ]
+}

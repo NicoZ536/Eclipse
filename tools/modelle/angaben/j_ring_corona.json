@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "j_ring_corona",
+  "facing": "+x",
+  "piece": [3,5],
+  "rotate": [0,48,0],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "band": {"to":0.4,"width":0.36},
+  "areas": [
+    {"color":"#5c687b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c7ced7","within":0.09,"tone":"steel","tones":1},
+    {"color":"#828c9c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#acb3bc","within":0.09,"tone":"steel","tones":1},
+    {"color":"#d3c09a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5c697b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c9d0d9","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8792a0","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b1b8c1","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8a14d2","within":0.09,"tone":"glow","tones":1},
+    {"color":"#861db6","within":0.09,"tone":"glow","tones":1},
+    {"color":"#8a2990","within":0.09,"tone":"glow","tones":1},
+    {"color":"#8c356d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9f4e57","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e39707","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d1a64d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d2873a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b96b4c","within":0.09,"tone":"trim","tones":1}
+  ]
+}

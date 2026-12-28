@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "s_gravediggers_boots",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02]},
+  "areas": [
+    {"color":"#7c7a7f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8b8b8f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6c6463","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7c7b7f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#e9d5b3","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c7baa5","within":0.09,"tone":"bone","tones":1},
+    {"color":"#bdb3a2","within":0.09,"tone":"bone","tones":1},
+    {"color":"#573e2f","within":0.09,"tone":"grip","tones":1},
+    {"color":"#573e2e","within":0.09,"tone":"grip","tones":1},
+    {"color":"#ba8348","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a07e5d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a27e5c","within":0.09,"tone":"trim","tones":1}
+  ]
+}

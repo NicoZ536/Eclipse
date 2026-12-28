@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "j_amulet_darkmoon",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#acacae","within":0.09,"tone":"edge","tones":1},
+    {"color":"#c9cac8","within":0.09,"tone":"edge","tones":1},
+    {"color":"#8b8f9b","within":0.09,"tone":"edge","tones":1},
+    {"color":"#636574","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7e7e9e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#767885","within":0.09,"tone":"steel","tones":1},
+    {"color":"#28136f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#502c8b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#3e1b82","within":0.09,"tone":"glow","tones":1},
+    {"color":"#443e71","within":0.09,"tone":"glow","tones":1},
+    {"color":"#281c61","within":0.09,"tone":"glow","tones":1},
+    {"color":"#5f5b87","within":0.09,"tone":"glow","tones":1}
+  ]
+}

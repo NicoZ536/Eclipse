@@ -20,6 +20,14 @@ const SWORD = 'w_greatsword_judge', item = (o: Partial<Settings> = {}): Settings
 const staff = () => tubes([{ a: [0, 0, 0], b: [0, 0.6, 0], r: 0.06, swatch: 0 }, { a: [0, 0.6, 0], b: [0, 1.2, 0], r: 0.06, swatch: 1 }], 20, 60);
 const hex = (c: readonly number[]) => new THREE.Color(...(c as [number, number, number])).getHexString();
 
+describe('Ringe', () => {
+  it('`band` macht nur den Reif schmal, der Aufsatz behält seine Breite', async () => {
+    const wide = async (o: Partial<Settings>) => { const p = read((await convert(staff(), item(o))).file).position, span = (from: number, to: number) => { let lo = Infinity, hi = -Infinity; for (let i = 0; i < p.length; i += 3) if (p[i + 1]! >= from && p[i + 1]! <= to) { lo = Math.min(lo, p[i]!); hi = Math.max(hi, p[i]!); } return hi - lo; }; return [span(-0.1, 0.1), span(1.1, 1.3)] as const; };
+    const [reif, top] = await wide({}), [slim, same] = await wide({ band: { to: 0.5, width: 0.4 } }); expect(slim / reif).toBeCloseTo(0.4, 1); expect(same / top).toBeCloseTo(1, 1);
+    expect(() => checkSettings({ ...item(), bend: 1 } as never)).toThrow('bend');
+  });
+});
+
 describe('Bilder', () => {
   it('PNG hin und zurück bleibt gleich', () => {
     const data = new Uint8Array(7 * 5 * 4).map((_, i) => (i % 4 === 3 ? 255 : (i * 37) % 256)), back = decodePng(encodePng({ width: 7, height: 5, data }));
@@ -82,10 +90,10 @@ describe('Umwandeln', () => {
     const g = propMesh(read((await convert(staff(), prop)).file), new Geo(1), () => {}, THEMES.woods), at = g.getAttribute('position'), move = g.getAttribute('aMove').array;
     for (let i = 0; i < at.count; i++) expect(move[i * 4]).toBe(at.getY(i) >= 0.6 ? MOVE.hang : 0);
   });
-  it('`twin` spiegelt die Vorderseite nach hinten, `solo` lässt lose Stücke weg', async () => {
+  it('`twin` spiegelt die Vorderseite nach hinten, `least` lässt lose Stücke weg', async () => {
     const row = tubes([{ a: [0, 0, 0.1], b: [0, 1.2, 0.1], r: 0.2, swatch: 0 }, { a: [1, 0, 0], b: [1, 0.2, 0], r: 0.05, swatch: 1 }]), prop = (o: Partial<Settings>) => ({ kind: 'prop', id: 'crate/0', center: 'none', stretch: [1, 1, 1], ...o }) as Settings;
-    expect(boxOf(read((await convert(row, prop({}))).file).position).max[0]).toBeGreaterThan(0.9); expect(boxOf(read((await convert(row, prop({ solo: true }))).file).position).max[0]).toBeLessThan(0.25);
-    const twin = boxOf(read((await convert(row, prop({ solo: true, twin: 0.1 }))).file).position); expect(twin.max[2]).toBeCloseTo(0.2, 1); expect(twin.min[2]).toBeCloseTo(-twin.max[2], 3);
+    expect(boxOf(read((await convert(row, prop({}))).file).position).max[0]).toBeGreaterThan(0.9); expect(boxOf(read((await convert(row, prop({ least: 1 }))).file).position).max[0]).toBeLessThan(0.25);
+    const twin = boxOf(read((await convert(row, prop({ least: 1, twin: 0.1 }))).file).position); expect(twin.max[2]).toBeCloseTo(0.2, 1); expect(twin.min[2]).toBeCloseTo(-twin.max[2], 3);
   });
   it('`panel` setzt einen geschlossenen Block ein: Jede seiner Kanten gehört zu zwei Flächen, nur unten steht er im Boden', async () => {
     const bare = { kind: 'prop', id: 'crate/0', areas: [] } as unknown as Settings, d = read((await convert(staff(), bare)).file), build = (panel?: object) => propMesh({ ...d, ...(panel ? { panel } : {}) } as typeof d, new Geo(1), () => {}, THEMES.woods);

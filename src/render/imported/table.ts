@@ -9,7 +9,31 @@ export type ImportedTable = Record<ImportedKind, Record<string, string>>;
  * `=` am Ende: Beide Hände führen dasselbe Stück, `id#side` zeigt auf dieselbe Datei. Eintrag löschen heißt: zurück zum alten Modell.
  */
 const FAMILIES: Record<string, string> = {
-  u_: 'ancestor_drum anvil_song clockwork death_knell ferryman flood_staff hollow_star kindled_crown last_word long_debt needle_thread= oak_oath oak_oath#side second_moon= shuttle= snow_shovel unwritten_name',
+  a_boots_: 'apprentice banner cinder coral courier court crescent crypt drover dunes eel fernwitch goad hull iceweave kelp kiln leaf livery mercenary merchant mourner noon patchwork prism quietfolk rampart raven rimeguard shell shutter smith stag tinder tyrant vigil',
+  a_chest_: 'apprentice banner bark cinder coral courier court court#back crescent crypt delver drover dunes dunes#back eel fernwitch goad hull iceweave kelp kiln leaf livery mercenary merchant mourner noon patchwork prism rampart raven rimeguard sailcloth shell shutter smith stag stag#back tinder tyrant vigil',
+  a_gloves_: 'bark courier court goad prism rampart',
+  a_helm_: 'cinder court crescent delver drover dunes kiln mercenary merchant noon rampart raven shell shutter stag tinder',
+  a_legs_: 'bark delver eel hull noon rampart shutter smith tyrant',
+  j_: 'amulet_acorn amulet_amber amulet_appleblossom amulet_chainlink amulet_citykey amulet_coalheart amulet_collier amulet_compass amulet_darkmoon amulet_emberglass amulet_fairlady amulet_fang amulet_firefly amulet_gravecoin amulet_guardorder amulet_heartshard amulet_lastcandle amulet_mourning amulet_noonstar amulet_oathcoin amulet_oracleeye amulet_pearlstring amulet_plumb amulet_pocketwatch amulet_princeseal amulet_prismcage amulet_ravenclaw amulet_scarab amulet_scent amulet_shellcoin amulet_skullcharm amulet_snowdrop amulet_stagheart amulet_thorncollar amulet_tidetear ring_bramble ring_burnglass ring_button ring_citizen ring_corona ring_dew ring_digger ring_drowned ring_eel ring_ember ring_fleet ring_gambler ring_hunter ring_judge ring_kings ring_link ring_pearl ring_prism ring_root ring_stagseal ring_trader ring_tyrant ring_umbra ring_wheat ring_widow',
+  o_banner_: 'dusk sheet tails torn',
+  o_bell_: 'cage desk hand shell twin',
+  o_codex_: 'cinder eye herbal law moss',
+  o_device_: 'astrolabe hourglass mirror musicbox quill sextant spyglass',
+  o_fetish_: 'bottle bundle corn eye jaw stag star',
+  o_knives_: 'leaf shard star thorn',
+  o_lamp_: 'antler crown miner shell sledge spire tower',
+  o_mask_: 'fox moon moth smile',
+  o_orb_: 'chain claw honey nest rings snow wave',
+  o_poison_: 'courtly eel ember spore',
+  o_relic_: 'dome gable',
+  o_shield_: 'antler coffin corona gate king masterwork porthole shell slag sledge tray',
+  o_shroud_: 'net pelt raven sheet torn',
+  o_tool_: 'claws crampons grapple whip',
+  o_urn_: 'ash canopic skull tall',
+  o_wardstone_: 'cross menhir ring tile',
+  o_warhorn_: 'ice ram stag',
+  s_: 'ash_chain_amulet ash_chain_boots back_to_back_amulet back_to_back_chest drowned_prayers_amulet drowned_prayers_chest drowned_prayers_ring endless_road_amulet endless_road_boots endless_road_ring gravediggers_boots gravediggers_chest half_dark_boots half_dark_ring kings_gate_chest kings_gate_ring lampwrights_chest lampwrights_ring sledge_ride_amulet sledge_ride_chest summer_garden_amulet summer_garden_chest white_trail_boots white_trail_chest',
+  u_: 'ancestor_drum anvil_song borrowed_hour bramble_mail captains_coat clockwork coast_fires death_knell empty_locket ferryman flood_staff frozen_tear half_gate hammer_beat hare_leap harpoon hollow_star key_bunch key_ring kindled_crown kings_promise last_coal last_word living_bark long_debt lullaby mended_sky name_lantern needle_thread= nesrin_lens oak_oath oak_oath#side open_eye oven_heart pearl_coat quiet_robe second_moon= shuttle= smoke_kettle smoke_mirror snow_shovel snuffer star_steps two_shadows tyrants_chain unwritten_name venom_ledger wager white_heart',
   w_crystal_: 'acorn amberdrop crownjewel emberheart geode hourglass icicle keystone lampglass pearl scarab thorncage',
   w_cursedbook_: 'chainplan household scroll tablets',
   w_daggers_: 'barkthorns= clothespegs= courtpins= eelteeth= forks= graverobbers= iciclepair= jackalteeth= noonshards= oysterknives= ringknives= slagfangs= staghorns=',
@@ -24,7 +48,7 @@ const FAMILIES: Record<string, string> = {
   w_totem_: 'bark bust drum figurehead fish furnace hands idol jackal spiral stag strawman winterdoll',
 };
 /** Objekte der Welt: Art, genauer `art/spielart`, `gebiet/art`, `gebiet/art/spielart`; die Datei heißt wie die Kennung (`/` wird `_`). Schreibt tools/modelle/objekt.mjs tabelle. */
-const OBJECTS = 'barrel/0 barrel/1 gravestone/0 pillar/0 pillar_broken/0 rock_large/0 sacks/0 statue/0 tree_pine/0 tree_twisted/0 urn/0 well';
+const OBJECTS = 'barrel/0 barrel/1 barrel/2 barrel/3 bridge_rail/0 bridge_rail/1 bt_pine/1 bt_pine/3 crate/0 crate/1 crate/3 gravestone/0 i_break/0 i_break_x/0 lantern/0 lantern/1 lantern/2 monolith/0 pillar/0 pillar_broken/0 rock_large/0 rock_large/1 rock_large/3 sacks/0 statue/0 torch/1 torch/2 tree_pine/0 tree_pine/1 tree_pine/2 tree_twisted/0 urn/0 well';
 const objects = (): Record<string, string> => Object.fromEntries(OBJECTS.split(' ').map((id) => [id, id.replaceAll('/', '_')]));
 function pieces(): Record<string, string> {
   const all: Record<string, string> = {};

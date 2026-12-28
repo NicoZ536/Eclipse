@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "o_urn_skull",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.48,
+  "window": [0.67,1,0,0.265],
+  "areas": [
+    {"color":"#ebcb85","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b08e4e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#deaa51","within":0.09,"tone":"trim","tones":1},
+    {"color":"#906423","within":0.09,"tone":"dark","tones":1},
+    {"color":"#563718","within":0.09,"tone":"dark","tones":1},
+    {"color":"#674820","within":0.09,"tone":"dark","tones":1}
+  ]
+}

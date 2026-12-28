@@ -1,0 +1,17 @@
+{
+  "kind": "item",
+  "id": "o_shroud_torn",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.84,
+  "stretch": [1.9,1,0.5],
+  "areas": [
+    {"color":"#607772","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#7e826c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#aa9361","within":0.09,"paint":"#b8a27c","tones":1},
+    {"color":"#373b38","within":0.09,"tone":"dark","tones":1}
+  ]
+}

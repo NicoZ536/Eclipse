@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "u_borrowed_hour",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.65,
+  "areas": [
+    {"color":"#864528","within":0.09,"tone":"trim","tones":1},
+    {"color":"#623128","within":0.09,"tone":"trim","tones":1},
+    {"color":"#be9f89","within":0.09,"tone":"trim","tones":1},
+    {"color":"#443139","within":0.09,"tone":"dark","tones":1},
+    {"color":"#88665a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bd6f35","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e67c28","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bf8358","within":0.09,"tone":"glow","tones":1}
+  ]
+}

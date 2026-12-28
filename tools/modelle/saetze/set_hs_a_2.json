@@ -1,0 +1,15 @@
+{
+  "source": "set_hs_a_2",
+  "facing": "+x",
+  "loose": true,
+  "near": 0.5,
+  "all": {"triangles": [900, 450, 200]},
+  "pieces": [
+    {"id": "a_gloves_bark", "piece": [1, 3], "level": [2, 2], "tones": {"wood": "#7a4624 #60371f", "cloth": "#627b1f #6e6921"}, "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}},
+    {"id": "a_gloves_court", "piece": [2, 3], "level": [2, 2], "tones": {"cloth": "#546a7c #707262 #426c96 #3c5e7f", "glow": "#fa3d01 #dd761d #eb5d0d", "trim": "#d2a027 #cc862f #b29044 #948255"}, "sleeve": {"limb": "fore", "y": [-0.21, 0.035]}},
+    {"id": "a_gloves_goad", "piece": [3, 3], "level": [2, 2], "rotate": [0, 180, 0], "tones": {"dark": "#332d32 #524439 #685338 #7f6850 #412826 #8a6031 #a2773b", "trim": "#d86f4a #c25d3e #ae5138 #984733"}, "specks": 6, "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}},
+    {"id": "a_gloves_courier", "piece": [1, 3], "level": [1, 2], "tones": {"grip": "#8f533d #5a3238 #703426", "cloth": "#11398a #293971 #3f3656", "trim": "#daa526 #ab7526 #c89423 #875118"}, "sleeve": {"limb": "fore", "y": [-0.21, 0.085]}},
+    {"id": "a_gloves_prism", "piece": [2, 3], "level": [1, 2], "tones": {"steel": "#bdb5a2 #d0d0ce #beb081", "glow": "#ad80d4 #b393cc #ccbadc #7302c8 #8449b6", "trim": "#c99723"}, "sleeve": {"limb": "fore", "y": [-0.23, 0.01]}},
+    {"id": "a_gloves_rampart", "piece": [3, 3], "level": [1, 2], "tones": {"steel": "#727478 #939391 #56647a #1c4281 #334e76", "dark": "#2c292d #474348 #3a2c1d", "trim": "#d09d34 #99763a #bd8f3a #674d26"}, "sleeve": {"limb": "fore", "y": [-0.24, 0.015]}}
+  ]
+}

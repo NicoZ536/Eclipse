@@ -61,7 +61,6 @@
     0,
     0
    ],
-   "solo": true,
    "drop": [
     [
      [
@@ -99,7 +98,8 @@
       3
      ]
     ]
-   ]
+   ],
+   "least": 1
   },
   {
    "id": "rune_stone/1",
@@ -180,7 +180,7 @@
     0,
     0
    ],
-   "solo": true
+   "least": 1
   },
   {
    "id": "rune_stone/2",
@@ -235,12 +235,12 @@
     0,
     0
    ],
-   "solo": true,
    "height": 3.05,
    "squash": {
     "above": 2.05,
     "scale": 0.35
-   }
+   },
+   "least": 1
   },
   {
    "id": "monolith/0",
@@ -295,7 +295,7 @@
     0,
     0
    ],
-   "solo": true
+   "least": 1
   },
   {
    "id": "monolith/1",
@@ -350,7 +350,6 @@
     0,
     0
    ],
-   "solo": true,
    "drop": [
     [
      [
@@ -364,7 +363,8 @@
       3
      ]
     ]
-   ]
+   ],
+   "least": 1
   }
  ]
 }

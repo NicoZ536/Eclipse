@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "a_chest_court#back",
+  "facing": "+x",
+  "piece": [2,5],
+  "rotate": [0,190,-50],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [-0.7825,0.2051,0.0445],
+  "stretch": [0.3868,0.431,0.2267],
+  "areas": [
+    {"color":"#47413c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#242d40","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#342c31","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#e8bd82","within":0.09,"tone":"bone","tones":1},
+    {"color":"#df921c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a8692a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cd8321","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7a3b26","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5b342a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#944e2c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#c29f78","within":0.09,"tone":"dark","tones":1},
+    {"color":"#6f5d4a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#9b7f62","within":0.09,"tone":"dark","tones":1}
+  ]
+}

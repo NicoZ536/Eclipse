@@ -1,0 +1,15 @@
+{
+  "source": "set_sf_j_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 300, 140], "specks": 5},
+  "pieces": [
+    {"id": "a_boots_merchant", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"cloth": "#a1713e", "trim": "#c78b34 #b57b30"}, "triangles": [700, 440, 180], "specks": 8},
+    {"id": "a_boots_patchwork", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"cloth": "#8c4c45 #733733 #af7461", "bone": "#d29b7d"}},
+    {"id": "a_boots_iceweave", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "specks": 9, "tones": {"cloth": "#2c4160 #515a6a", "bone": "#e3c496", "trim": "#989592 #7a7d80", "dark": "#2e2b2f #594c5b"}},
+    {"id": "-"},
+    {"id": "u_star_steps", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.1], "crown": [0.78, 0.09]}, "tones": {"steel": "#c0bfbc #8e8c8c #7c7d7f", "glow": "#853bb4 #9d55ca #7a3f97 #ac82c3 #ae94bd #b6a5bf #84648d"}},
+    {"id": "a_boots_quietfolk", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.03], "crown": [0.85, 0.09]}, "tones": {"cloth": "#676a6c #98928a", "bone": "#e5c28d #bbaf9c #b99571", "wood": "#7e401d #503026 #6c3520 #816e61 #614c48 #6f5d56", "trim": "#b37633 #a3582a"}, "triangles": [700, 440, 180], "specks": 8}
+  ]
+}

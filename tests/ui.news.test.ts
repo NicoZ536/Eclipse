@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { addEventListener?: unknown }).addEventListener ??= () => {}; });
 import '../src/sim/content';
-import { LATEST_NOTE, PATCH_NOTES, unreadNotes } from '../src/data/patchnotes';
+import { LATEST_NOTE, PATCH_NOTES as RECENT, olderNotes, unreadNotes } from '../src/data/patchnotes';
 import { trueHeight, type Glass } from '../src/input/viewport';
 import { defaultSettings, newProfile } from '../src/meta/profile';
 import { newsDue, noteDate } from '../src/ui/panels/news';
+
+const PATCH_NOTES = [...RECENT, ...(await olderNotes.whole())];
 
 describe('Patchnotes', () => {
   it('stehen lückenlos mit der neuesten zuerst und bleiben kurz', () => {
@@ -12,10 +14,11 @@ describe('Patchnotes', () => {
       expect(n.nr).toBe(PATCH_NOTES.length - i); expect(n.date).toMatch(/^\d{4}-\d\d-\d\d$/); if (i) expect(n.date <= PATCH_NOTES[i - 1]!.date).toBe(true);
       expect(n.lines.length).toBeGreaterThan(0); expect(n.lines.length).toBeLessThanOrEqual(5); for (const l of n.lines) { expect(l.length).toBeLessThanOrEqual(95); expect(l).toMatch(/[.!?]$/); }
     });
-    expect(noteDate('2026-03-05')).toBe('5. März 2026');
+    expect(RECENT.length).toBeLessThanOrEqual(8); /* der Rest lädt nicht mit dem Titel */ expect(noteDate('2026-03-05')).toBe('5. März 2026');
   });
   it('zeigen nach einem Update nur, was dazukam', () => {
     expect(unreadNotes(LATEST_NOTE)).toEqual([]); expect(unreadNotes(LATEST_NOTE - 2).map((n) => n.nr)).toEqual([LATEST_NOTE, LATEST_NOTE - 1]);
+    const long = LATEST_NOTE - RECENT.length - 2; expect([...unreadNotes(long), ...unreadNotes(long, olderNotes.now!)].map((n) => n.nr).at(-1)).toBe(long + 1); expect(unreadNotes(undefined, olderNotes.now!)).toEqual([]);
     expect(unreadNotes(undefined).map((n) => n.nr)).toEqual([LATEST_NOTE]); expect(newProfile().settings.notesSeen).toBe(LATEST_NOTE); expect(defaultSettings().notesSeen).toBeUndefined();
   });
   it('gehen nur auf dem ruhigen Titelbild von selbst auf', () => {

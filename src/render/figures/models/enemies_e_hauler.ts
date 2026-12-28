@@ -98,7 +98,7 @@ export function anchorHauler(detail: number): FigureModel {
     key: 'anchor_hauler', geometry: s.finish(), rig, style: 'claw', height: 2.05, clips: CLIPS, moves: { ah_drag: DRAG }, dissolve: '#9fc9b8', bound: 4.2, tip: [0, 0, SHANK - 0.05], extra,
     sense: (a, w) => { const f = w.state.zones.find((k) => k.look === 'anchor_fall' && k.ownerId === a.id); return f ? Math.hypot(f.x - a.x, f.z - a.z) / (a.scale || 1) : Infinity; },
     stance: { hip: [0, -0.07, -0.02], hipR: [0.04, 0.08, 0.02], spine: [0.1, 0.03, 0.03], chest: [0.1, 0, 0.04], head: [-0.16, 0.02, -0.06], R: [-0.4, -0.2, 0.5], dR: REST, L: [0.3, -0.74, 0.36], dL: [-0.2, 0, 1], fR: [-0.06, 0, -0.08], fL: [0.05, 0, 0.12] },
-    gait: { swing: 0.35, swingR: 0.06, sway: 2, bob: 1.7, stride: 0.88, lift: 0.85, lean: 0.6 }, opts: { wide: 0.06, toeOut: 0.24, reach: 0 },
+    gait: { swing: 0.35, swingR: 0.06, sway: 2, bob: 1.7, stride: 0.88, lift: 0.85, lean: 0.6 }, opts: { wide: 0.06, toeOut: 0.24, reach: 0, hang: ['x_anker'] },
   };
 }
 /** Stockanker im Waffenrahmen: Ring hinter der Faust, Stock quer, unten die beiden Flunken */
