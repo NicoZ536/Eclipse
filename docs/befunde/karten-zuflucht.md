@@ -71,3 +71,14 @@ Ausbau 2, Kapitel 3, 852×393, Stufe `high`, gleiche Standorte. Teils kommt der 
 ## Gemeinsame Dateien
 
 Keine geändert. Alles liegt in `src/sim/world/gen/hub_*.ts` und `src/sim/world/hub.ts`; neu ist `e2e/zuflucht.mjs`.
+
+## Geprüft
+
+| Prüfung | Etappe 1 |
+|---|---|
+| `npx tsc --noEmit` | in Ordnung |
+| `core.exact`, `world.same`, `world.overlap`, `world.colliders`, `world.paths`, `world.ways`, `world.boxes`, `laden`, alle Tests der Zuflucht | 186 bestanden, 3 übersprungen (Vollmessungen, die nur auf Anforderung laufen) |
+| `node e2e/karten-gleich.mjs` | 878 Karten, 0 verschieden |
+| `node e2e/stationen.mjs pc` | alle Stationen in Ordnung; danach bricht der Rundgang durch alle Reiter ab, siehe unten |
+
+**Offen, nicht aus diesem Umbau:** `stationen.mjs pc` wartet im Rundgang durch alle Reiter vergeblich darauf, dass ein Reiter stillsteht. Es trifft jedes Mal einen anderen (`sanctuary/works`, `archive/records`) und ebenso den unveränderten Stand des gemeinsamen Zweigs (`archive/works`). Der Teil „jeder Reiter, Öffnungszeit, Aufbruch“ ist deshalb hier ungeprüft.
