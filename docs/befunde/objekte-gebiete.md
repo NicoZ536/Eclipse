@@ -13,6 +13,10 @@ Geliefert: set_ge_a_1 bis set_ge_l_1. Offen:
 - set_ge_q_1.glb = 01a2bd0e-1723-7752-9fee-51f40fcd557f
 - ge_ship_stern_1.glb = 01a2bd10-8bcc-7d9e-ac03-625a59a84b95
 - set_ge_t_1.glb = 01a2bd12-e227-7459-9a26-fcc03924a465
+- set_ge_u_1.glb = 01a2bd23-8923-7aea-9fef-33135e097934
+- ge_forge_ruin_1.glb = 01a2bd25-d4dd-7dc8-937c-fff256d51107
+- set_ge_x_1.glb = 01a2bd28-42e9-7dd5-9f14-596a321e9de5
+- set_ge_y_1.glb = 01a2bd29-cd65-772d-902b-836e18c095bf
 
 ## Kassenbuch
 
@@ -35,8 +39,12 @@ Geliefert: set_ge_a_1 bis set_ge_l_1. Offen:
 | set_ge_q_1 | bestellt: chimney/0+1, glass_kiln/0+1 | | 40 |
 | ge_ship_stern_1 | bestellt: ship_stern/0+1 | | 40 |
 | set_ge_t_1 | bestellt: dune_tent, sail_tent, smoke_hut | | 40 |
+| set_ge_u_1 | bestellt: giant_skull, roof_buried, buried_colossus/0+1 | | 40 |
+| ge_forge_ruin_1 | bestellt: forge_ruin/0+1 | | 40 |
+| set_ge_x_1 | bestellt: sledge, child_bed, frozen_fountain | | 40 |
+| set_ge_y_1 | bestellt: crane, telescope, trip_hammer, drafting_table | | 40 |
 
-Summe: 680 von 1200.
+Summe: 840 von 1200.
 
 ## Änderungen an gemeinsamen Dateien
 
@@ -47,4 +55,4 @@ Summe: 680 von 1200.
 
 ## Noch zu erzeugen (Auswahl nach Größe im Bild)
 
-giant_ribs samt giant_skull, lighthouse, forge_ruin, roof_buried, buried_colossus, frozen_fountain, sledge mit child_bed, crane mit trip_hammer und telescope, mast mit ship_rib, bell_tower, lava_vent, drafting_table.
+lighthouse, bell_tower, giant_ribs, mast mit ship_rib, lava_vent.
