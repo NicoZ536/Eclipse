@@ -1,7 +1,7 @@
 /**
  * Übernimmt einen Satz: eine GLB mit mehreren Gegenständen nebeneinander. Schreibt je Stück die Angaben nach tools/modelle/angaben und wandelt es um.
  *   node tools/modelle/satz.mjs tools/modelle/saetze/<satz>.json <ordner mit den GLB-Dateien> [kennung …]
- * Der Satz nennt `source`, `facing` und `pieces` von links nach rechts. Je Stück:
+ * Der Satz nennt `source`, `facing` und `pieces` von links nach rechts; `near` (0,1 bis 0,2) ordnet Texturfarben ohne Vorgabe der ähnlichsten in `tones` zu, denn nach jeder Änderung der Größe fallen sie etwas anders aus. Je Stück:
  *   `id`      Kennung wie in table.ts, "-" = auslassen
  *   `turn`    Drehung in der Bildebene in Grad, 180 = steht auf dem Kopf
  *   `tones`   Stoff → Texturfarben, wo die Automatik danebenliegt; `"#rrggbb"` als Stoff malt die Farben genau so
@@ -43,10 +43,11 @@ function calmed(hex) {
 /** Stoffe der Farbtafel (`Tone`) */
 const STUFF = ['steel', 'dark', 'trim', 'grip', 'wood', 'bone', 'cloth', 'stone', 'glow', 'edge'];
 /** Bereiche für alle Texturfarben: erst die Vorgaben, der Rest nach Farbfamilien */
-function sorted(texture, tones = {}) {
+function sorted(texture, tones = {}, near = 0) {
   const families = new Map(), given = new Set();
   for (const [kind, list] of Object.entries(tones)) for (const c of list.split(' ')) { given.add(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
-  for (const c of texture) if (!given.has(c)) { const kind = kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
+  const known = Object.entries(tones).flatMap(([kind, list]) => list.split(' ').map((c) => [kind, rgb(c)])), alike = (c) => { const [r, g, b] = rgb(c); let best = near, kind = null; for (const [k, [x, y, z]] of known) { const d = Math.hypot(r - x, g - y, b - z); if (d < best) { best = d; kind = k; } } return kind; };
+  for (const c of texture) if (!given.has(c)) { const kind = alike(c) ?? kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
   // Ein Wappen im selben Holz wie sein Schild hebt sich nur durch die Helligkeit ab: Klafft dort eine Lücke, werden es zwei Farben
   for (const [kind, list] of [...families]) {
     if (list.length < 2 || kind.startsWith('#') || STUFF.includes(kind)) continue;
@@ -69,7 +70,7 @@ await withTools(async (load) => {
     const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: 'item', id, facing: set.facing ?? '+z', piece: [i + 1, set.pieces.length], ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: [1800, 900, 400], ...set.all, ...rest };
     if (turn || rest.rotate) settings.rotate = [rx, ry, rz + (turn ?? 0)];
     try {
-      const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones)];
+      const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones, set.near)];
       const { file, report } = await convert(glb, settings), name = id.replace('#', '_');
       writeFileSync(join(ROOT, 'tools/modelle/angaben', `${name}.json`), text(settings)); writeFileSync(join(ROOT, 'src/render/imported/data', `${name}.bin`), file);
       console.log(`${id}: ${report.triangles.join('/')} Dreiecke, ${(file.length / 1000).toFixed(1)} kB`);
