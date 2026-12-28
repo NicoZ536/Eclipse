@@ -20,10 +20,19 @@ Die 18 ersten Stücke haben keinen Bauplan (`look`), also auch keine Farbtafel; 
 
 | Satz | Versuch | Credits | Stücke von links nach rechts | Export | Stand |
 |---|---|---|---|---|---|
-| set_am_a_1 | 1 | 40 | acorn, thorncollar, fang, stagheart, firefly | 01a2bc63-d426-7cf1-8e1e-dbb90a53f6a0 | wartet auf die Datei |
-| set_ri_a_1 | 1 | 40 | root, bramble, hunter, stagseal, dew | 01a2bc66-0b78-7801-957e-bbe58f3446f3 | wartet auf die Datei |
+| set_am_a_1 | 1 | 40 | acorn, thorncollar, fang, stagheart, firefly | 01a2bc63-d426-7cf1-8e1e-dbb90a53f6a0 | eingebaut, geprüft |
+| set_ri_a_1 | 1 | 40 | root, bramble, hunter, stagseal, dew | 01a2bc66-0b78-7801-957e-bbe58f3446f3 | eingebaut, geprüft |
 
 Verbraucht: 80 von 1050.
+
+## Ergebnis der Probesätze
+
+Besser als der Bauplan, auch in kleiner Zelle, in der Gegenstandsansicht und am Boden; Amulette wie Ringe. Was dabei zu lernen war:
+
+- Ringe kommen mit dem Aufsatz nach vorn und dem Loch zur Seite. `rotate: [0, 38…60, 0]` je Ring zeigt Reif und Aufsatz zugleich; flache Siegel um 38°, Kristalle um 50°, Perlen um 60°.
+- `specks: 8` für allen Schmuck: Sonst halten die vielen Farbkanten einer Kordel alle Dreiecke fest, und der Aufsatz verschwindet beim Vereinfachen.
+- Holz als eigene Farbe (`"#8a5c3c"` statt `wood`): In der Farbtafel des Waldes sehen Holz und Messing gleich aus.
+- Kein Kettenbogen: Die dicke Öse genügt, und der Anhänger füllt das Zeichen.
 
 ## Für den Briefkasten
 

@@ -1,0 +1,32 @@
+{
+  "kind": "item",
+  "id": "j_ring_dew",
+  "facing": "+x",
+  "piece": [5,5],
+  "rotate": [0,60,0],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#d6a435","box":[[-1,0.045,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#a87e36","box":[[-1,0.045,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#c29741","box":[[-1,0.045,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#7f5a2b","box":[[-1,0.045,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#61401e","box":[[-1,0.045,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#eadfc9","within":0.09,"tone":"edge","tones":1},
+    {"color":"#a78f69","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6f655b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b6aa99","within":0.09,"tone":"steel","tones":1},
+    {"color":"#897f75","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8d734c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a1978a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#bda26d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#d6a435","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a87e36","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c29741","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7f5a2b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#61401e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#412a18","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5b4e41","within":0.09,"tone":"steel","tones":1}
+  ]
+}
