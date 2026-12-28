@@ -71,3 +71,17 @@ export function levelFaces(P: ArrayLike<number>, level: [number, number], facing
   if (!turned) throw new Error('`level`: `facing` und `up` stehen nicht senkrecht aufeinander'); // auf die Seite gelegt, ist eine Säule eine Reihe
   return pieceFaces(P, level, facing, turned);
 }
+/** So viele Dreiecke eines zusammenhängenden Teils dürfen auf der falschen Seite liegen, ohne dass es zerschnitten wird */
+const STRAY = 0.03;
+/** Dreiecke in einem Ausschnitt von vorn gesehen, Anteile `[links, rechts, unten, oben]`. Teile, die fast ganz darin liegen, bleiben heil; Verwachsenes wird am Rand geschnitten. */
+export function windowFaces(P: ArrayLike<number>, [left, right, bottom, top]: [number, number, number, number], facing: Axis = '+z', up: Axis = '+y'): number[] {
+  const z = UNIT[facing], y = UNIT[up], side: Vec3 = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]];
+  const along = (axis: Vec3) => (corner: number) => axis[0] * P[corner * 3]! + axis[1] * P[corner * 3 + 1]! + axis[2] * P[corner * 3 + 2]!, x = along(side), h = along(y);
+  const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+  for (let c = 0; c < P.length / 3; c++) for (const [k, v] of [x(c), h(c)].entries()) { lo[k] = Math.min(lo[k]!, v); hi[k] = Math.max(hi[k]!, v); }
+  const part = (at: (corner: number) => number, f: number, k: number) => ((at(f * 3) + at(f * 3 + 1) + at(f * 3 + 2)) / 3 - lo[k]!) / (hi[k]! - lo[k]! || 1);
+  const within = (f: number) => { const u = part(x, f, 0), v = part(h, f, 1); return u >= left && u <= right && v >= bottom && v <= top; };
+  const kept = islands(P, x).flatMap(({ faces }) => { const inside = faces.filter(within); return inside.length >= faces.length * (1 - STRAY) ? faces : inside.length <= faces.length * STRAY ? [] : inside; });
+  if (!kept.length) throw new Error('`window`: Dort liegt nichts');
+  return kept.sort((a, b) => a - b);
+}

@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "o_tool_whip",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.56,
+  "stretch": [1.5,1,1],
+  "areas": [
+    {"color":"#794532","within":0.09,"tone":"grip","tones":1},
+    {"color":"#87533d","within":0.09,"tone":"grip","tones":1},
+    {"color":"#602f21","within":0.09,"tone":"grip","tones":1},
+    {"color":"#321616","within":0.09,"tone":"grip","tones":1},
+    {"color":"#5f565a","within":0.09,"tone":"grip","tones":1},
+    {"color":"#4e3938","within":0.09,"tone":"grip","tones":1},
+    {"color":"#3b2523","within":0.09,"tone":"grip","tones":1},
+    {"color":"#98644b","within":0.09,"tone":"wood","tones":1},
+    {"color":"#a57960","within":0.09,"tone":"wood","tones":1},
+    {"color":"#b3b7bd","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8d9098","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9ea1a8","within":0.09,"tone":"steel","tones":1},
+    {"color":"#75747a","within":0.09,"tone":"steel","tones":1}
+  ]
+}

@@ -41,6 +41,7 @@ export interface Settings {
   /** GLB, relativ zur Angabedatei */ source?: string;
   /** Die GLB ist ein Satz nebeneinanderstehender Stücke: `[2, 4]` nimmt das zweite von vier, von vorn gesehen von links */ piece?: [nth: number, of: number];
   /** Der Satz hat mehrere Reihen übereinander: `[1, 2]` nimmt die untere von zweien */ level?: [nth: number, of: number];
+  /** Ausschnitt von vorn gesehen, als Anteile `[links, rechts, unten, oben]` von dem, was `piece` und `level` übrig lassen: trennt verwachsene Nachbarn (mit `piece` [1, 1]) und schneidet Überstehendes ab, bevor die Größe gemessen wird */ window?: [left: number, right: number, bottom: number, top: number];
   /** Aussehen der bisherigen Figur, an der Skelett und Größe gemessen werden (Helden) */ look?: Partial<FigureLook>;
   /** Blickrichtung und Oberseite in der GLB */ facing?: Axis; up?: Axis;
   /** weitere Drehung in Grad, danach */ rotate?: Vec3;
@@ -58,7 +59,7 @@ export interface Settings {
   mouth?: Mouth;
   /** Körperteile eines Zweibeiners nachformen, damit er aus der steilen Kamera lesbar ist */ shape?: Partial<Record<ShapePart, Shape>>;
   /** zieht um die eigene Mitte breiter, höher oder tiefer, etwa einen zu schmal geratenen runden Schild */ stretch?: Vec3;
-  /** drückt alles oberhalb von `above` (m) in der Höhe zusammen, etwa eine zu hohe Schneelast */ squash?: { above: number; scale: number };
+  /** drückt alles oberhalb von `above` und unterhalb von `below` (m) in der Höhe zusammen, etwa eine zu hohe Schneelast oder die Enden eines zu langen Buchs */ squash?: { above?: number; below?: number; scale: number };
   /** macht einen zu dick geratenen Oberkörper flacher: ab `above` (m, weich über 14 cm) schrumpft die Tiefe auf `depth`; was weiter als `wide` (m) von der Mitte liegt, also die Arme, bleibt */ slim?: { above: number; depth: number; wide: number };
   /** Teile, die einzeln an Knochen des Spiels kommen; dazu gehört `skeleton.use` = false */ parts?: Part[];
   /** Knochen, an die nichts gebunden wird */ without?: string[];
@@ -67,7 +68,7 @@ export interface Settings {
   flames?: Flame[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, window: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };
@@ -90,6 +91,7 @@ export function checkSettings(s: Settings, where = 'Angaben'): Settings {
   }
   for (const axis of [s.facing, s.up]) if (axis && !AXES.includes(axis)) fail(`Richtung \`${axis}\``);
   if (s.piece && (s.kind === 'figure' || !(s.piece[0] >= 1 && s.piece[0] <= s.piece[1]))) fail('`piece` braucht [Stück, Anzahl]; Figuren entstehen einzeln');
+  if (s.window && (s.kind === 'figure' || s.window.length !== 4 || !(s.window[0] < s.window[1] && s.window[2] < s.window[3]))) fail('`window` braucht [links, rechts, unten, oben] als Anteile; Figuren entstehen einzeln');
   if (s.triangles && !(s.triangles[0] >= s.triangles[1] && s.triangles[1] >= s.triangles[2])) fail('`triangles` muss abnehmen');
   for (const [i, area] of (s.areas ?? []).entries()) {
     for (const k of Object.keys(area)) if (!(k in AREA_KEYS)) fail(`Bereich ${i + 1}: unbekannte Angabe \`${k}\``);

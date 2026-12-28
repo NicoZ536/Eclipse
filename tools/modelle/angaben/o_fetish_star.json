@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "o_fetish_star",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.68,
+  "stretch": [1.3,1,1],
+  "areas": [
+    {"color":"#b27e36","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e3b151","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d49318","within":0.09,"tone":"trim","tones":1},
+    {"color":"#91602c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7b4127","within":0.09,"tone":"grip","tones":1},
+    {"color":"#512d26","within":0.09,"tone":"grip","tones":1},
+    {"color":"#645b58","within":0.09,"tone":"steel","tones":1}
+  ]
+}

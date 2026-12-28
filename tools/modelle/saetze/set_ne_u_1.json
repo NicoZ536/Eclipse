@@ -3,10 +3,10 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_fetish_jaw", "height": 0.68},
-    {"id": "o_fetish_stag", "height": 0.75},
-    {"id": "o_fetish_bundle", "height": 0.72},
-    {"id": "o_fetish_eye", "height": 0.68},
-    {"id": "o_fetish_star", "height": 0.68}
+    {"id": "o_fetish_jaw", "height": 0.68, "stretch": [1.25, 1, 1], "tones": {"bone": "#e6cd8b #ad8430 #d4b770 #97702f #c09b4c #ab9667 #736854", "dark": "#2f2c34 #5a5554 #434044"}},
+    {"id": "o_fetish_stag", "height": 0.75, "stretch": [1.3, 1, 1], "tones": {"wood": "#87613d #6e3a24 #81462b #533129", "bone": "#ecd496 #d0b07c #ad8a5e", "dark": "#2c2430 #4b474c #223836", "#7f9658": "#6a9724 #5c8226 #496e24", "#5f8560": "#2e6a41 #438651 #1f4f30"}},
+    {"id": "o_fetish_bundle", "height": 0.72, "stretch": [1.3, 1, 1], "tones": {"bone": "#e8d6b2 #c2b19b #8c7c68", "cloth": "#6e6256 #5e524a", "grip": "#482a2a #5a3633 #30222d"}},
+    {"id": "o_fetish_eye", "height": 0.68, "stretch": [1.3, 1, 1], "tones": {"glow": "#5c8792 #4da1a8 #426773", "dark": "#292530 #555552", "bone": "#ccc4b4 #aca49a", "stone": "#87847b #75756b #65655d", "steel": "#8c99a3"}},
+    {"id": "o_fetish_star", "height": 0.68, "stretch": [1.3, 1, 1], "tones": {"trim": "#b27e36 #e3b151 #d49318 #91602c", "grip": "#7b4127 #512d26", "steel": "#645b58"}}
   ]
 }
