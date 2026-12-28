@@ -20,12 +20,14 @@ Zweig `claude/objekte-gebaeude`. Auftrag: `docs/befunde/objekte-auftrag.md`.
 | 8 | `hb_heilig_b_1` | Heiligtum, Stufe 2 (einzelnes Gebäude) | 40 | Statue in `b_sanctuary/1–3` übernommen, das Bauwerk bleibt Bauplan |
 | 9 | `set_hb_garten_a_1` | `garden_bench/0–2`, `sundial/0–1` | 40 | verworfen: Bänke ohne Lehne, Sonnenuhren zu schmal |
 | 10 | `set_hb_innen_a_1` | `dug_earth/0–2`, `book_pile/0`, `book_pile/2` | 40 | bestellt |
+| 11 | `set_hb_innen_b_1` | `bath_tub/0`, `millstone/0`, `bell_frame/0`, `bellows` | 40 | bestellt |
 
-Summe: 400.
+Summe: 440.
 
 ## Bestellungen
 
 - set_hb_innen_a_1.glb = 01a2bd2f-72b6-7637-8599-eb3fb40eb133
+- set_hb_innen_b_1.glb = 01a2bd31-776f-7287-92f7-d335c0d6e914
 
 ## Erkenntnisse aus den Probesätzen
 
