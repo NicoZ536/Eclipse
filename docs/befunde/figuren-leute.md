@@ -34,7 +34,7 @@ Alle zwölf Waffenarten von Auge: sämtliche Fähigkeiten, Rolle, Sterben und Be
 | Held | Gefunden | Behoben |
 |---|---|---|
 | Seelenrufer | Der hintere Stiefel stieß im Lauf durch den Umhang, der Gürtel ebenso; mit dem Fluchbuch auch die rechte Hand | Die Stiefel zählen als Körper, der Umhang hält mehr Abstand, die Hand bleibt davor. Geprüft an zwölf Trachten zu drei Zeitpunkten |
-| Wächter | Hammerstiel streifte beim Ausholen und Aufprall den Harnisch, bei zwei Stücken bis 15 cm | Die Waffenhand holt seitlich an der Hüfte aus; die Ausnahme im Test ist gestrichen |
+| Wächter | Hammerstiel streifte beim Ausholen und Aufprall den Harnisch, bei zwei Stücken bis 15 cm | Der Stiel läuft an der rechten Seite vorbei; die Ausnahme im Test ist gestrichen |
 | Wächter | Horn der Beinplatten `a_legs_goad` ragte durch die Frontbahn | am Stück gekürzt |
 | Arkanistin | Langes Haar stieg bei Bodenzaubern senkrecht auf und fiel langsam | Es steigt kaum über die Waagerechte und fällt schneller |
 
@@ -53,7 +53,7 @@ Alle vier Helden nah rundum: Kopf, Gürtel mit Händen und Stiefel in Ruhe, Ober
 
 `tools/modelle/nachbessern.mjs` kann dafür Gesichtszüge aufs Netz legen (`draw`, Formen in `gesicht.mjs`) und Überstände zurücknehmen (`shorten`, `flat`).
 
-Die Prüfung hielt das Innere des weiten Rocks der Archivarin für ihren Unterarm (31 cm „Tiefe“). Was weiter als 13 cm von der Armachse liegt, zählt jetzt zum Rumpf.
+Die Prüfung hielt das Innere des weiten Rocks der Archivarin für ihren Unterarm (31 cm „Tiefe“). Was weiter als 16 cm von der Armachse liegt, zählt jetzt zum Rumpf.
 
 ## Begleiter
 
