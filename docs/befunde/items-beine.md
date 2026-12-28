@@ -35,8 +35,8 @@ Vorerst beim Bauplan: Gruftschienen (Knochen verzerrt) und Amtsrock (Satz verfeh
 
 - `tests/figures.sitz.datei.test.ts`: alle sieben Stücke an allen vier Helden ohne Befund. Dazu die verlangten Tests und die Typprüfung, mit im Arbeitsordner erzeugter Tabelle und Umrissen.
 - Bilder von allen vier Helden im Stand, fünf Ansichten samt Spielkamera. Beim jeweils ersten Bogen von Wächter, Arkanistin und Seelenrufer fehlte die oberste Zeile (nur vier Trachten).
-- Lauf: Bögen von Schatten und Seelenrufer zu den Zeiten 0,15 und 0,45 erzeugt, angesehen wurden Schatten 0,15 und Seelenrufer 0,45. Wächter und Arkanistin im Lauf sind offen.
-- Offen: Beim Seelenrufer bleiben an der Rückseite des Schienbeins einzelne kleine Stellen des Körperschuhs sichtbar, und das hintere Bein kommt im Lauf wenig durch den Umhang. Beim Wächter schneidet breiter Beinschutz weiter die blaue Bahn an (war schon so).
+- Lauf: Bögen von Schatten und Seelenrufer zu den Zeiten 0,15 und 0,45 erzeugt, angesehen wurden Schatten 0,15 und Seelenrufer 0,45, dazu Wächter und Arkanistin zur Zeit 0,3. Rock und Stiefel der Arkanistin gehen sauber mit.
+- Offen: Beim Seelenrufer bleiben an der Rückseite des Schienbeins einzelne kleine Stellen des Körperschuhs sichtbar, und das hintere Bein kommt im Lauf wenig durch den Umhang. Beim Wächter schneidet breiter Beinschutz die blaue Bahn an, im Lauf deutlich; die Schwäche ist von den Bauplänen bekannt (`ausruestung-sitz.md`), ein Vergleichsbild alt gegen neu im Lauf fehlt. An seiner Sohle schaut hinten ein kleines Stück des Körperschuhs hervor.
 
 ## Änderungen an gemeinsamen Dateien
 
