@@ -16,7 +16,7 @@ function split(mesh: Mesh, s: Stage) {
   return { point, label, index, position };
 }
 /** Was außer Lage und Farbe zählt */
-export interface Care { /** Punkte, an denen Abweichungen mehr zählen (Kopf) */ fine: (v: number) => number; /** Anteile je Beinknochen: Wo Stoff und Knie sich biegen, bleiben genug Punkte */ bend: { width: number; of: (v: number) => readonly number[] } }
+export interface Care { /** Punkte, an denen Abweichungen mehr zählen (Kopf) */ fine: (v: number) => number; /** Anteile je Beinknochen: Wo Stoff und Knie sich biegen, bleiben genug Punkte */ bend: { width: number; of: (v: number) => readonly number[] }; /** Farben, deren Form die Spielansicht unverändert behält (`keep`) */ kept?: (label: number) => boolean }
 const CALM: Care = { fine: () => 0, bend: { width: 0, of: () => [] } };
 /** So viele Meter Abweichung zählt ein Punkt, der ganz am falschen Knochen hängt */
 const BEND = 0.25;
@@ -63,6 +63,7 @@ export async function stagesOf(mesh: Mesh, dense: Stage, colors: Lab[], goal: Go
   let near = await reduce(mesh, dense, colors, 1, goal.exact, care);
   if (near.T.length / 3 > goal.triangles[0]) near = await reduce(mesh, near, colors, goal.triangles[0], 10, care);
   const hold = marked(mesh, near, colors, care.fine);
+  if (care.kept) near.label.forEach((l, f) => { if (care.kept!(l)) for (let c = 0; c < 3; c++) hold.add(near.T[f * 3 + c]!); });
   const mid = await reduce(mesh, drop(mesh, near, goal.least[0], glows), colors, goal.triangles[1], 10, care, hold), far = await reduce(mesh, drop(mesh, mid, goal.least[1], glows), colors, goal.triangles[2], 10, care);
   return [near, mid, far];
 }

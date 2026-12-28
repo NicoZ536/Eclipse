@@ -240,7 +240,7 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 - Dunkle Töne unter `#404040` saufen ab: in `tones` heller zuordnen. Leuchtendes immer `glow`, Papier und Knochen `bone`.
 - Sätze blicken fast immer nach `+x`. Was in der Hand auf der Spielkamera (steil von oben) nicht zu erkennen ist, zählt nicht als gelungen.
 
-**Augen in der Ferne.** Kleine, stark abgesetzte Flächen am Kopf (Augen, Mundstriche) hält der Umwandler in der Spielansicht fest. Fehlen Augen schon in der Nahstufe, ist der Bereich in `areas` falsch: Texturfarbe mit `--farben` ablesen, einen engen `box` darum legen, als erste Regel eintragen; `specks` nie über 0,25 setzen.
+**Augen in der Ferne.** Kleine, stark abgesetzte Flächen am Kopf (Augen, Mundstriche) hält der Umwandler in der Spielansicht fest. Fehlen Augen schon in der Nahstufe, ist der Bereich in `areas` falsch: Texturfarbe mit `--farben` ablesen, einen engen `box` darum legen, als erste Regel eintragen; `specks` nie über 0,25 setzen. Dünne Kennzeichen am Kopf (Brille, Reif) zerbrechen in der Spielansicht: `"keep": true` am Bereich hält ihre Form fest. Spiel- und Nahdatei immer zusammen neu umwandeln, sonst überspringt `haende.mjs` die neue.
 
 **Farben ordnen.** Der Umwandler nennt nach dem Lauf alle Texturfarben (`--farben`). Jede gehört in einen Bereich, sonst bleiben Flecken. Verwandte Töne auf dieselbe Zielfarbe legen: Gleich aussehende Bereiche verschmelzen, und die Dreiecke, die sonst ihre Grenzen halten, kommen der Form zugute. Zwei bis drei Töne je Stoff genügen; bei Eis und Fell hilft zusätzlich ein größeres `specks`. Zeichen für zu viele Töne: Die Fernstufe erreicht ihr Ziel nicht oder Beine werden kantig.
 

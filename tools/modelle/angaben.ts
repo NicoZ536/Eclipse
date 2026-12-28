@@ -16,6 +16,7 @@ export interface Area {
   metal?: number; glow?: number; tint?: number; noise?: number; stipple?: boolean; /** Linienwinkel, 0 = längs */ angle?: number;
   /** Stoff eines Gegenstands: Seine Farbe nimmt das Spiel aus der Farbtafel des Stücks, das die Form trägt */ tone?: Tone;
   surf?: Surface; /** kräftige Farbe behalten (Banner, Glas) */ vivid?: boolean;
+  /** dünnes Kennzeichen am Kopf (Brille, Reif): Die Spielansicht behält seine Form der Nahansicht */ keep?: boolean;
   /** nur an diese Knochen binden; `cape*` meint alle, die so beginnen */ bones?: string[];
 }
 export interface SkeletonSettings {
@@ -68,7 +69,7 @@ export interface Settings {
 const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
-const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, bones: true, tone: true };
+const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true };
 const SKELETON_KEYS: Record<keyof SkeletonSettings, true> = { use: true, bones: true, own: true, fit: true, ownHead: true };
 const AXES: readonly Axis[] = ['+x', '-x', '+y', '-y', '+z', '-z'];
 

@@ -150,7 +150,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   const legs = figure && bound && figure.rig.kind !== 'quad' ? ['legL', 'shinL', 'legR', 'shinR'].flatMap((b) => (figure!.rig.has(b) ? [figure!.rig.id(b)] : [])) : [];
   const bend = { width: legs.length, of: (v: number) => legs.map((b) => [0, 1, 2, 3].reduce((sum, k) => sum + (weights!.index[v * 4 + k] === b ? weights!.weight[v * 4 + k]! : 0), 0)) };
   const glows = (l: number) => (painted.looks[l]!.glow ?? 0) > 0, dense: Stage = { T: mesh.T, label: painted.label }, size = Math.max(...boxOf(mesh.P).max.map((v, k) => v - boxOf(mesh.P).min[k]!));
-  let stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least }, glows, { fine, bend });
+  let stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least }, glows, { fine, bend, kept: (l) => !!s.areas?.[painted.looks[l]!.area]?.keep });
   if (figure) stages = [withoutSplinters(mesh, dense, stages[0]), withoutSplinters(mesh, dense, stages[1]), withoutSplinters(mesh, dense, stages[2])];
   const solid = bound?.solid && !s.pose && !s.shape ? bound.solid : new Solid(mesh, Math.max(figure ? 0.018 : 0.006, size / 120));
   const plain = finishMesh(mesh, stages, painted.looks, s, figure ? { ...template, figure } : template, weights, solid, thick, fit), file = encodeModel(plain);

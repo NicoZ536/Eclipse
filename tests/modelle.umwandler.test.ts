@@ -88,6 +88,10 @@ describe('Umwandeln', () => {
     const held = marked(mesh, { T, label }, colors, () => 1); expect(held.size).toBeGreaterThan(10); for (const v of held) expect(P[v * 3 + 1]!).toBeGreaterThan(0); expect(marked(mesh, { T, label }, colors, () => 0).size).toBe(0);
     const [near, mid] = await stagesOf(mesh, { T, label }, colors, { triangles: [900, 120, 40], exact: 0.0005, least: [0, 0] }, () => false, head), eyes = (l: Uint16Array) => l.filter((v) => v === 1).length;
     expect(eyes(near.label)).toBeGreaterThan(1); expect(eyes(mid.label)).toBeGreaterThan(1); expect(mid.label.length).toBeLessThan(near.label.length);
+    // `keep`: Auch die kaum abgesetzte Falte behält dann jeden Punkt ihrer Nahansicht
+    const goal = { triangles: [900, 120, 40] as [number, number, number], exact: 0.0005, least: [0, 0] as [number, number] }, [full, kept] = await stagesOf(mesh, { T, label }, colors, goal, () => false, { ...head, kept: (l) => l === 2 });
+    const points = (t: { T: Uint32Array; label: Uint16Array }) => new Set([...t.label.keys()].filter((f) => t.label[f] === 2).flatMap((f) => [...t.T.slice(f * 3, f * 3 + 3)]));
+    expect(points(full).size).toBeGreaterThan(3); expect([...points(kept)].sort()).toEqual([...points(full)].sort());
   });
   it('Bereiche setzen Metall, Leuchten, Spielerfarbe und Punktierung', async () => {
     const d = read((await convert(staff(), item({ areas: [{ color: '#c8aa50', metal: 0.8, glow: 0.6 }, { color: '#5a6eaa', tint: 1, stipple: true }] }))).file);
