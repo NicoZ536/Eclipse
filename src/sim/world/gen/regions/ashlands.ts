@@ -13,6 +13,8 @@ import { FREE2 } from './ashlands_look3';
 import { FREE3 } from './ashlands_look4';
 import { DOOR_LOOKS } from './doors_ashlands';
 import { MORNING_LOOK } from './ashlands_look_morning';
+import { FORMEN } from './ashlands_formen';
+import { geformt } from './orte_kit';
 import { edge, focus, landmark, lowFront, scatter, type Focus } from './shared';
 import type { RegionGen, RoomModule } from './types';
 
@@ -224,4 +226,4 @@ export const ashlands: RegionGen = {
 };
 
 // Je Auftrag ein eigenes Stück der Aschelande (gen/sections/ashlands)
-ashlands.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE1, ...FREE2, ...FREE3, ...DOOR_LOOKS, ...MORNING_LOOK }).map(([id, l]) => [`q_${id}`, build(l, ashlands)]));
+ashlands.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE1, ...FREE2, ...FREE3, ...DOOR_LOOKS, ...MORNING_LOOK }).map(([id, l]) => [`q_${id}`, build({ ...l, rooms: geformt(l.rooms, FORMEN[id]) }, ashlands)]));
