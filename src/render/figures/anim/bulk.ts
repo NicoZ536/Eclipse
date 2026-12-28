@@ -2,14 +2,14 @@
 import type { FigureModel } from '../model';
 import { B } from '../core/rig';
 
-export interface Bulk { /** Mitte des Kopfs im Raum seines Knochens */ x: number; y: number; z: number; /** Halbmesser samt halber Armdicke; 0 = kein Kopf */ r: number; /** was eine große Hand über den Arm hinausragt */ fist: number; /** so weit ragt die rechte Waffe hinter die Hand (m) */ tail: number; /** halbe Breite ihres Kopfs: so hoch ruht sie liegend auf */ wide: number;
+export interface Bulk { /** umhüllende Kapsel dessen, was jede Hand hält: Anfang, Ende und Halbmesser entlang +Z (m) */ spanR?: Float64Array; spanL?: Float64Array; /** Held, Begleiter oder Bewohner: Rüstung und Röcke zählen voll, und ihr Gerät liegt mit seiner ganzen Breite auf dem Boden */ folk?: boolean; /** Mitte des Kopfs im Raum seines Knochens */ x: number; y: number; z: number; /** Halbmesser samt halber Armdicke; 0 = kein Kopf */ r: number; /** was eine große Hand über den Arm hinausragt */ fist: number; /** so weit ragt die rechte Waffe hinter die Hand (m) */ tail: number; /** halbe Breite ihres Kopfs: so hoch ruht sie liegend auf */ wide: number;
   /** Leib als Kapseln (erster und letzter Knochen, Halbmesser), damit weder Hand noch Waffe hindurchgehen; fehlt bei Helden, Begleitern und Bewohnern */ body?: Float64Array;
   /** äußerste Punkte dessen, was die Hand hält, gemessen vom Griff (x, y, z) */ ends: { R: Float64Array; L: Float64Array } }
 const known = new WeakMap<object, Bulk>();
 export function bulkOf(m: FigureModel): Bulk {
   const g = m.geometry; let o = known.get(g); if (o) return o; o = { x: 0, y: 0, z: 0, r: 0, fist: 0, tail: 0, wide: 0, ends: { R: new Float64Array(0), L: new Float64Array(0) } }; known.set(g, o);
   const P = g.getAttribute('position')?.array, J = g.getAttribute('skinIndex')?.array, w = g.getAttribute('skinIndex')?.itemSize ?? 1, rest = m.rig.pos; if (!P || !J || m.rig.kind === 'quad') return o;
-  o.ends = { R: endsOf(P, J, w, m, B.wpnR), L: endsOf(P, J, w, m, B.wpnL) }; if (!/^(npc_|c_|film_|guardian|shade\b|shade\||arcanist|soulcaller)/.test(m.key)) o.body = capsulesOf(P, J, w, rest);
+  o.ends = { R: endsOf(P, J, w, m, B.wpnR), L: endsOf(P, J, w, m, B.wpnL) }; o.spanR = spanOf(o.ends.R); o.spanL = spanOf(o.ends.L); if (!m.key.startsWith('film_')) { o.folk = /^(npc_|c_|guardian|shade\b|shade\||arcanist|soulcaller)/.test(m.key); o.body = capsulesOf(P, J, w, rest, m.opts?.skirt ?? 0, o.folk, m.key.startsWith('npc_') ? 0.75 : 0.6); }
   const ax: number[][] = [[], [], []], side: number[] = [], hand: number[] = []; let back = 0;
   for (let i = 0, n = P.length / 3; i < n; i++) { const b = J[i * w]!; if (b === B.head) for (let k = 0; k < 3; k++) ax[k]!.push(P[i * 3 + k]! - rest[b * 3 + k]!); else if (b === B.handL) hand.push(Math.hypot(P[i * 3]! - rest[b * 3]!, P[i * 3 + 1]! - rest[b * 3 + 1]!, P[i * 3 + 2]! - rest[b * 3 + 2]!)); else if (b === B.wpnR) { const z = P[i * 3 + 2]! - rest[b * 3 + 2]!; back = Math.min(back, z); if (z > 0.2) side.push(Math.max(Math.abs(P[i * 3]! - rest[b * 3]!), Math.abs(P[i * 3 + 1]! - rest[b * 3 + 1]!))); } }
   if (hand.length) { hand.sort((a, b) => a - b); o.fist = Math.max(0, hand[Math.floor(hand.length * 0.7)]! * 0.7 - (0.04 * (m.rig.body.armU + m.rig.body.armL)) / 0.56); }
@@ -33,15 +33,17 @@ export function hanging(m: FigureModel): Hanging[] {
   return (m.opts?.hang ?? []).flatMap((name) => { const bone = m.rig.names.indexOf(name); return bone < 0 ? [] : [{ bone, points: endsOf(P, J, w, m, bone, true) }]; });
 }
 /** Glieder und Rumpf: Halbmesser = mittlerer Abstand der Haut vom Knochen */
-function capsulesOf(P: ArrayLike<number>, J: ArrayLike<number>, w: number, rest: readonly number[]): Float64Array {
+function capsulesOf(P: ArrayLike<number>, J: ArrayLike<number>, w: number, rest: readonly number[], /** Halbmesser eines weiten Rocks an den Unterschenkeln */ skirt: number, /** Leute tragen dicke Röcke und Harnische: Ihre Maße gelten voll */ full: boolean, share: number): Float64Array {
   const out: number[] = [];
   for (const [a, b, of] of [[B.legL, B.shinL, [B.legL]], [B.legR, B.shinR, [B.legR]], [B.shinL, B.footL, [B.shinL]], [B.shinR, B.footR, [B.shinR]], [B.hips, B.neck, [B.hips, B.spine, B.chest]]] as const) {
     const A = [0, 1, 2].map((k) => rest[a * 3 + k]!), D = [0, 1, 2].map((k) => rest[b * 3 + k]! - A[k]!), l2 = D[0]! ** 2 + D[1]! ** 2 + D[2]! ** 2, far: number[] = [];
     for (let i = 0, n = P.length / 3; i < n; i++) { if (!(of as readonly number[]).includes(J[i * w]!)) continue; const x = P[i * 3]! - A[0]!, y = P[i * 3 + 1]! - A[1]!, z = P[i * 3 + 2]! - A[2]!, t = (x * D[0]! + y * D[1]! + z * D[2]!) / l2; if (t < 0 || t > 1) continue; far.push(Math.hypot(x - D[0]! * t, y - D[1]! * t, z - D[2]! * t)); }
-    if (far.length < 6) continue; far.sort((x, y) => x - y); out.push(a, b, far[Math.floor(far.length * 0.4)]! * 0.9);
+    if (far.length < 6) { if (!skirt || a === B.hips) continue; far.push(0); } far.sort((x, y) => x - y); out.push(a, b, Math.max((full ? far[Math.floor(far.length * share)]! : far[Math.floor(far.length * 0.4)]! * 0.9), a === B.shinL || a === B.shinR ? skirt : a === B.hips ? 0 : 0.6 * skirt));
   }
   return Float64Array.from(out);
 }
+
+function spanOf(E: Float64Array): Float64Array { let lo = 0, hi = 0, wide = 0; for (let i = 0; i < E.length; i += 3) { lo = Math.min(lo, E[i + 2]!); hi = Math.max(hi, E[i + 2]!); wide = Math.max(wide, Math.hypot(E[i]!, E[i + 1]!)); } return Float64Array.of(lo, hi, wide); }
 
 /** Welche Hand nichts hält: Am Waffenknochen dieser Seite hängt keine Fläche. */
 export interface Empty { R: boolean; L: boolean }

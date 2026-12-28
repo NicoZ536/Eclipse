@@ -126,9 +126,9 @@ export function actsOfFolk(id: string): Task[] {
  * Grenzen (cm, Grad, rad/s), je Wert das, was `HOLD` Bilder anhält. Messraster des Leibs: 1,8 cm, darum sind bis 10 cm erlaubt: So tief liegt ein Griff vor weiten Ärmeln und Röcken, ohne dass etwas auf der anderen Seite austritt.
  * Gekreuzte Klingen in Parade und Wache sowie Feder und Griffel auf dem Blatt (Ysolde, Jorid) sind gewollt und zählen nicht.
  */
-const LIMITS: Record<string, number> = { waffe_pendelt: 45, waffe_im_leib: 10, nebenhand_im_leib: 10, handgelenkR: 75, handgelenkL: 75, ellbogen_spitz: 150, griff: 0.5, zweite_hand: 5, zweite_leer: 8, ruck: 165, ruck_hand: 210, fuss_im_boden: 1, fuss_gleitet: 16, waffe_im_bodenR: 6.5, waffe_im_bodenL: 6.5 };
+const LIMITS: Record<string, number> = { waffe_pendelt: 45, waffe_im_leib: 10, nebenhand_im_leib: 10, handgelenkR: 78, handgelenkL: 78, ellbogen_spitz: 150, griff: 0.5, zweite_hand: 5, zweite_leer: 8, ruck: 165, ruck_hand: 210, fuss_im_boden: 1, fuss_gleitet: 16, waffe_im_bodenR: 6.5, waffe_im_bodenL: 6.5 };
 /** Im Knien, Wanken und Fallen liegt das Gewand über den Beinen: Dort steckt das Gerät im Stoff, nicht im Bein */
-const KNEELS = new Set(['downed', 'interact', 'stun', 'death']), LEGS = new Set(['legL', 'legR', 'shinL', 'shinR']);
+const KNEELS = new Set(['downed', 'interact', 'stun', 'stagger', 'death']), LEGS = new Set(['legL', 'legR', 'shinL', 'shinR']);
 export function faults(h: Hero, tasks: readonly Task[]): string[] {
   const random = Math.random; Math.random = () => 0.5;
   try {

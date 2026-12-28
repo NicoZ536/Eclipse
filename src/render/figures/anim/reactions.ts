@@ -119,8 +119,8 @@ const hold = (k: Omit<Key, 'u'>, dur: number, add?: Clip['add'], blend = 0.2): M
 const S = Math.sin;
 export const STATES: Partial<Record<AnimClip, Move[]>> = {
   stun: [
-    { ...hold({ hip: [0, -0.15, -0.02], hipR: [0.12, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [0.42, 0, 0], R: [-0.44, -0.86, 0.2], dR: [-0.5, -0.5, 0.7], L: [0.3, -0.9, 0.16], two: 0, fR: [-0.08, 0, -0.1], fL: [0.08, 0, 0.1] }, 1.6) }, // benommen: der Kopf kreist, der Körper folgt spät
-    { ...hold({ hip: [0, -0.2, 0.02], hipR: [0.24, 0, 0], spine: [0.34, 0, 0], chest: [0.24, 0.05, 0], head: [0.3, 0, 0], R: [-0.42, -0.8, 0.32], dR: [-0.45, -0.46, 0.76], L: [-0.1, 0.12, 0.5], dL: [0, 0.6, -0.6], two: 0, fR: [-0.09, 0, -0.14], fL: [0.09, 0, 0.14] }, 1.6) }, // hält sich den Kopf
+    { ...hold({ hip: [0, -0.15, -0.02], hipR: [0.12, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [0.42, 0, 0], R: [-0.3, -0.9, 0.16], dR: [-0.1, -0.7, 0.7], L: [0.3, -0.9, 0.16], two: 0, fR: [-0.08, 0, -0.1], fL: [0.08, 0, 0.1] }, 1.6) }, // benommen: der Kopf kreist, der Körper folgt spät
+    { ...hold({ hip: [0, -0.2, 0.02], hipR: [0.24, 0, 0], spine: [0.34, 0, 0], chest: [0.24, 0.05, 0], head: [0.3, 0, 0], R: [-0.26, -0.84, 0.3], dR: [-0.1, -0.6, 0.8], L: [-0.1, 0.12, 0.5], dL: [0, 0.6, -0.6], two: 0, fR: [-0.09, 0, -0.14], fL: [0.09, 0, 0.14] }, 1.6) }, // hält sich den Kopf
   ].map((m) => ({ ...m, o: { ...m.o, fullBody: true, blend: 0.16, add: (p, t) => { p[C.hip]! += S(t * 2.1) * 0.045; p[C.hip + 2]! += Math.cos(t * 2.1) * 0.02; p[C.hipR + 2]! -= S(t * 2.1 - 0.2) * 0.05; p[C.spine + 2]! += S(t * 2.1 - 0.5) * 0.07; p[C.chest + 2]! += S(t * 2.1 - 0.9) * 0.09; p[C.head + 2]! += S(t * 2.1 - 1.5) * 0.2; p[C.head]! += Math.cos(t * 2.1 - 1.5) * 0.12; p[C.R]! += S(t * 2.1 - 1.2) * 0.06; p[C.L]! += S(t * 2.1 - 1.3) * 0.06; } } })),
   downed: ([ // auf einem Knie, eine Hand am Boden oder an der Wunde; der Atem geht schwer
     [[0, -0.62, 0.34], [0.36, 0.05, 0]], [[-0.02, -0.4, 0.4], [0.28, -0.05, 0]],

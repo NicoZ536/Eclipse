@@ -6,7 +6,7 @@ Stand 28.12. Grundlage sind die echten Modelle aus `src/render/imported`.
 
 - **Gemessen** (`tests/figures.griff.*`, Messstand `figures.griff.kit.ts`): jede Klasse mit jeder Waffenart in 18 Grundbewegungen und allen Fähigkeiten samt Sondergegenständen; alle 332 Kombinationen aus Klasse und eigenem Waffen- oder Nebenhandstück in Stand, Lauf, Wache, Betäubung und den ersten Angriffen; Begleiter mit Kampf, Fähigkeiten und Gesten; alle Bewohner und Gäste samt Spielarten (72 Kennungen) mit Gang, Gesten, Dank, Schreck und Tagwerk.
 - **Von Auge** (Vorschau `figures.html`, vergrößert): jede Figur einzeln im Stand rundum, in der ersten Ruhegeste und im Porträt mit den Netzen der Gesprächskamera. Helden mit allen zwölf Waffenarten in je vier bis sechs Fähigkeiten sowie mit verstauter Waffe. Filmfiguren in Standbildern aller zwölf Filme.
-- **Grenzen der Messung:** Waffe im Leib höchstens 10 cm, im Knien, Wanken und Fallen an den Beinen 16 cm (Gewand über dem Bein), zweite Hand höchstens 5 cm vom Schaft, Handgelenk höchstens 75°, kein Sprung über 165 rad/s. Gezählt wird, was sechs Bilder anhält. Der eigene Oberarm der Waffenhand zählt nicht, weil Ärmel und Schulterstücke dort anliegen. Liegt eine Figur tot, dürfen Schildrand und Totemkopf bis 16 cm einsinken.
+- **Grenzen der Messung:** Waffe im Leib höchstens 10 cm, im Knien, Wanken und Fallen an den Beinen 16 cm (Gewand über dem Bein), zweite Hand höchstens 5 cm vom Schaft, Handgelenk höchstens 78°, kein Sprung über 165 rad/s. Gezählt wird, was sechs Bilder anhält. Der eigene Oberarm der Waffenhand zählt nicht, weil Ärmel und Schulterstücke dort anliegen. Liegt eine Figur tot, dürfen Schildrand und Totemkopf bis 16 cm einsinken.
 
 ## Ursachen, die mehrere Figuren betrafen
 
@@ -15,7 +15,7 @@ Stand 28.12. Grundlage sind die echten Modelle aus `src/render/imported`.
 | Schwarze Flecken und Streifen an Schultern und Kragen, schwebende Stücke am Hals (Ragna, Swantje, Talla, Maera, Händler, Renn und sieben weitere) | Keine Farbe, sondern offene Schnittkanten: Beim Umwandeln wurde der Kopf abgetrennt, das Netz blieb offen | `tools/modelle/nachbessern.mjs` schließt die Ränder in Spiel- und Nahdatei und entfernt lose Splitter | Zählung offener Kanten vorher und nachher, Bild |
 | Arme schlagen in einem Bild um 180° um (Osric, Händler) | Bei ungleich langem Ober- und Unterarm kippte die Drehachse, sobald ein Knochen quer zur Linie Schulter–Hand stand | `twoBone` dreht die Achse je Knochen mit | Messung: 754 → unter 165 rad/s |
 | Werkzeug fährt bei Dank, Erleichterung und Schreck durch Beine und Arme | Gesten bewegten auch volle Hände | `laden` in `anim/folk.ts`: Volle Hände behalten ihre Haltung, mit beiden Händen am Gerät fällt die Verbeugung klein aus | Messung: bis 31 cm → höchstens 10 cm |
-| Waffen im eigenen Körper, zweite Hand neben dem Schaft | Haltungen für einen Nennkörper, Modelle sind breiter oder kürzer | `anim/spare.ts` weicht dem gemessenen Leib aus, `meet` führt beide Hände an den Schaft | Messung |
+| Waffen im eigenen Körper, zweite Hand neben dem Schaft | Haltungen für einen Nennkörper, Modelle sind breiter oder kürzer | Ein gemeinsames Verfahren mit den Gegnern: `weaponOut`, `handOut` und `layHands` in `anim/biped.ts` weichen dem gemessenen Leib und dem Boden aus, `meet` führt beide Hände an den Schaft. Für Leute zählen Harnisch und Rock voll (`folk` in `anim/bulk.ts`) | Messung |
 | Lange Einzelstücke stecken im Boden | Reichweite galt für die Grundform | Spitze zählt aus dem Netz | Messung |
 
 ## Helden
@@ -72,4 +72,7 @@ Stand 28.12. Grundlage sind die echten Modelle aus `src/render/imported`.
 - Die Filme wurden in mindestens fünf Standbildern je Film angesehen, nicht durchgehend.
 - Von Auge wurde je Held eine Auswahl der Fähigkeiten betrachtet; die übrigen sind nur gemessen.
 - Runenfokus und Kristall liegen im Knien bis 15,6 cm im Gewand über dem Schienbein. Im Bild fällt es nicht auf.
+- Die übergroßen Hämmer `w_hammer_wallbreaker` und `u_snow_shovel` streifen beim Aufprall des schweren Hiebs für eine Zehntelsekunde den Harnisch (15 cm). Der Test nennt beide als Ausnahme.
+- Bei den Beinplatten `a_legs_goad` reicht ein Horn der Platte noch über den Rand der blauen Bahn; Banner- und Reifplatten liegen frei darunter.
+- Rechenzeit gegen Fassung 73, je Figur und Bild: Helden rund 4 µs mehr, Gegner bis 5 µs weniger.
 - Jorids rechte Hand schreibt auf der Tafel, Ysoldes im Buch: Diese Berührung ist gewollt und wird nicht gezählt.

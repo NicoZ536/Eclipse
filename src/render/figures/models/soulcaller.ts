@@ -9,6 +9,7 @@ import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
 import type { ClipSet, StanceOverride, StyleId } from '../anim/clips';
+import { STATES } from '../anim/reactions';
 import { arm, bone, boot, cloth, fist, glow, leather, leg, neck, tinted, torso } from '../parts/body';
 import { belt, cape, capeChains, cowl, skirtChains } from '../parts/gear';
 import { BUILDS, fitting, outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
@@ -33,6 +34,8 @@ const PULLED: ClipSet = {
     { u: 2.6, root: [0, 0, 0, 0, 0] } ] },
 };
 PULLED.castUp = PULLED.summon!;
+/** Auf dem Knie stützt er sich auf sein Gerät und hält es neben der Kapuze, statt es quer davor zu legen */
+{ const m = STATES.downed![0]!; PULLED.downed = { ...m, k: m.k.map((q) => (q.R ? { ...q, R: [-0.56, -0.56, 0.4] as V3, dR: [-0.22, 0.95, 0.12] as V3 } : q)) }; }
 
 function soulcaller(look: FigureLook, detail: number): FigureModel {
   const g = outfit(look), t = look.armorTier, wt = look.weaponTier, w = look.weapon;

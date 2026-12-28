@@ -75,7 +75,7 @@ function capped(W: Float32Array, n: number, m: number): Float32Array {
 
 export interface Relaxed { file: Uint8Array; before: Strain; after: Strain; /** Anteil der Orte mit spürbar geänderten Gewichten */ changed: number }
 /** Datei als verschweißtes Netz mit Gewichten je Knoten (`n` × `m` Knochen) */
-function opened(file: Uint8Array, rig: ArrayLike<number>) {
+export function opened(file: Uint8Array, rig: ArrayLike<number>) {
   const d = decodeModel(file.slice().buffer), m = d.bones!.length, rest = d.rest ?? [];
   const net = netOf(d, (v) => [0, 1, 2].map((k) => [0, 1, 2, 3].reduce((s, j) => { const b = d.skinIndex[v * 4 + j]!; return s + d.skinWeight[v * 4 + j]! * (rig[b * 3 + k]! - (rest[b * 3 + k] ?? rig[b * 3 + k]!)); }, 0)) as [number, number, number]);
   const { n } = net, W0 = new Float32Array(n * m), count = new Float32Array(n), placed = new Uint8Array(d.places);
