@@ -38,7 +38,7 @@ export function hullOf(m: FigureModel): Hull {
   }
   for (const [a, b] of [[B.legL, B.shinL], [B.shinL, B.footL], [B.legR, B.shinR], [B.shinR, B.footR]] as const) {
     const ax = rest[a * 3]!, ay = rest[a * 3 + 1]!, az = rest[a * 3 + 2]!, ux = rest[b * 3]! - ax, uy = rest[b * 3 + 1]! - ay, uz = rest[b * 3 + 2]! - az, il = 1 / (ux * ux + uy * uy + uz * uz), l = (by.get(a) ?? []).map((i) => { const x = P[i * 3]! - ax, y = P[i * 3 + 1]! - ay, z = P[i * 3 + 2]! - az, t = Math.min(1, Math.max(0, (x * ux + y * uy + z * uz) * il)); return Math.hypot(x - ux * t, y - uy * t, z - uz * t); }).sort((p, q) => p - q);
-    if (l.length > 6) h.parts.push({ a, b, z: 0, r: Math.min(0.16, at(l, 0.7)), w: 0 });
+    if (l.length > 6) h.parts.push({ a, b, z: 0, r: Math.min(m.key.startsWith('npc_') ? 0.24 : 0.16, at(l, 0.7)), w: 0 });
   }
   for (const a of [B.armR, B.armL]) { // Schulterstück
     const l = (by.get(a) ?? []).map((i) => Math.hypot(P[i * 3]! - rest[a * 3]!, P[i * 3 + 1]! - rest[a * 3 + 1]!, P[i * 3 + 2]! - rest[a * 3 + 2]!)).filter((d) => d < 0.18).sort((p, q) => p - q); if (l.length > 8) h.parts.push({ a, b: a, z: 0, r: at(l, 0.6), w: 0 });

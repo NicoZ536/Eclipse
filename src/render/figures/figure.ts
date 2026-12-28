@@ -20,7 +20,7 @@ import { ChainSim, type Capsule } from './anim/chains';
 import { wornChains } from './anim/worn';
 import { bakeMove, fan, getClip, stancePose, variants } from './anim/clips';
 import { CARRY, RELAXED } from './anim/gestures';
-import { Folk } from './anim/folk';
+import { Folk , type Held } from './anim/folk';
 import { SIGNATURE } from './anim/people';
 import { bulkOf, emptyHands } from './anim/bulk';
 import { hullOf, type Hull } from './anim/spare';
@@ -123,7 +123,7 @@ export class RiggedFigure implements Figure {
     for (const i of this.stiff) S.follow(i); // Zusatzknochen starr; Ketten setzen ihre Knochen danach selbst
     if (this.feet && !this.quad) this.shoulder(S, dt);
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
-    applyRoot(S, this.P, this.LL, S.n); if (!this.quad) clearFloor(S, this.P, this.LL / 0.89); if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed || this.opts.hull ? this.opts.bulk?.wide : 0); if (this.opts.hull && this.opts.hull.tipL > 0.2 && !this.opts.empty?.L) groundLeft(S, this.opts.hull.tipL); this.root.updateWorldMatrix(true, false); this.chains.view(sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x)); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
+    applyRoot(S, this.P, this.LL, S.n); if (!this.quad) clearFloor(S, this.P, this.LL / 0.89); if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed || this.opts.hull ? this.opts.bulk?.wide : 0); if (this.opts.hull && this.opts.hull.tipL > 0.2 && !this.opts.empty?.L) groundLeft(S, this.opts.hull.tipL, this.opts.hull.tailL); this.root.updateWorldMatrix(true, false); this.chains.view(sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x)); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
   }
   /** 0..1: weiches Erscheinen und Verschwinden, gesetzt von der Bühne */ presence = 1; /** wurde seit dem letzten Zurücksetzen gezeichnet */ shown = true;
   /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }
@@ -238,7 +238,7 @@ export class RiggedFigure implements Figure {
   }
   /** Schützling, Befreiter oder Träger: Haltung nach der Lage (folk.ts) */ private role: Folk | null = null;
   private act(P: Pose, dt: number, rest: number, still: number, speed: number, a: Actor, s: GameSession | null) {
-    if (this.quad || !this.feet) return; if (!this.role) { if (!Folk.wants(a, s, nameOf(this.model.key))) return; this.role = new Folk(this.stance, this.model.style, nameOf(this.model.key), (k, d) => this.emote(k, d)); }
+    if (this.quad || !this.feet) return; if (!this.role) { if (!Folk.wants(a, s, nameOf(this.model.key))) return; this.role = new Folk(this.stance, this.model.style, nameOf(this.model.key), (k, d) => this.emote(k, d), this.held()); }
     this.role.apply(P, dt, rest, still, speed, a, s); if (!this.role.busy && !Folk.wants(a, s, nameOf(this.model.key))) this.role = null;
   }
   private fought = -9; /** Clipebene steht in der Haltung, nichts zu tun */ private resting = false; private calm = false; private gesture: Clip | null = null; private gestT = 0; private gestW = new Spring(); private gestAt = this.time + 5 + Math.random() * 6; private lastGesture: Move | null = null; private carry: Pose | null; private ease: Pose | null; private G = newPose();
@@ -254,7 +254,8 @@ export class RiggedFigure implements Figure {
   /** Handlung außerhalb des Kampfs, in `delay` Sekunden; verfällt, wenn die Figur bis dahin nicht dazu kommt */
   /** Blickrichtung im Gespräch (Welt), null = frei */ face(dir: number | null) { this.gaze = dir; } private gaze: number | null = null;
   soften(lamp: number, hatch: number) { this.mat.u.uLamp.value = lamp; const e = this.mat.material.userData.engrave as { uEngHatch?: THREE.IUniform<number> } | undefined; if (e?.uEngHatch) e.uEngHatch.value = hatch; }
-  emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay, act }; }
+  /** volle Hände */ private held(): Held { const e = emptyHands(this.model), both = this.stance[C.two]! > 0.5; return { R: both || !e.R, L: both || !e.L }; }
+  emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act, this.held()); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay, act }; }
   /** letzte Handlung */ private doing: Act | undefined;
   /** Zum Streicheln wandern Waffe und Schild auf den Rücken: Beide Hände sind frei */ private slung = new Spring();
   private shoulder(S: BoneState, dt: number) {
