@@ -41,5 +41,5 @@ export function whenSettled(id: string, draw: () => void): void {
 const points = (steps: readonly number[]): P2[] => { const flat = unstepped(steps); return Array.from({ length: flat.length / 2 }, (_, i): P2 => [flat[i * 2]! / 1000, flat[i * 2 + 1]! / 1000]); };
 export function outlined(id: string, part: '' | '#side' = ''): Shape[] | undefined {
   const list = shapesFor(id)?.now?.[IMPORTED.items[id + part] ?? ''];
-  return list?.map((o) => ({ pts: points(o.pts), m: o.m, z: o.z / 1000, ...(o.c ? { c: o.c } : {}), ...(o.hole ? { hole: points(o.hole) } : {}), ...(o.halves ? { halves: [points(o.halves[0]), points(o.halves[1])] as [P2[], P2[]] } : {}) }));
+  return list?.map((o) => ({ pts: points(o.pts), m: o.m, z: o.z / 1000, ...(o.c ? { c: o.c } : {}), ...(o.hole ? { hole: points(o.hole) } : {}), ...(o.more ? { more: o.more.map(points) } : {}), ...(o.halves ? { halves: [points(o.halves[0]), points(o.halves[1])] as [P2[], P2[]] } : {}) }));
 }

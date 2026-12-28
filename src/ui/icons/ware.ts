@@ -23,12 +23,18 @@ const HATCH = 3.8;
 const num = (v: number) => String(+v.toFixed(1));
 export const path = (l: readonly P2[]): string => `M${l.map(([x, y]) => `${num(x)} ${num(y)}`).join('L')}Z`;
 const reach = (l: readonly P2[]) => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const [x, y] of l) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return { a, b, c, d, size: Math.max(b - a, d - c) }; };
+/** Nimmt aus den Strecken `cut` (Anfang, Ende, Anfang …) alles heraus, was in einem der Durchbrüche liegt */
+function without(cut: readonly number[], gaps: readonly (readonly number[])[]): number[] {
+  let list: [number, number][] = []; for (let i = 0; i + 1 < cut.length; i += 2) list.push([cut[i]!, cut[i + 1]!]);
+  for (const gap of gaps) for (let i = 0; i + 1 < gap.length; i += 2) { const [from, to] = [gap[i]!, gap[i + 1]!]; list = list.flatMap(([a, b]): [number, number][] => (to <= a || from >= b ? [[a, b]] : [...(from > a ? [[a, from] as [number, number]] : []), ...(to < b ? [[to, b] as [number, number]] : [])])); }
+  return list.flat();
+}
 /** Stichellinien quer durch eine Fläche: Schnitt der Linienschar x − y = const mit dem Umriss */
-function hatch(l: readonly P2[], step: number, hole?: readonly P2[]): string {
+function hatch(l: readonly P2[], step: number, hole?: readonly P2[], more?: readonly (readonly P2[])[]): string {
   let lo = Infinity, hi = -Infinity, d = ''; for (const [x, y] of l) { lo = Math.min(lo, x + y); hi = Math.max(hi, x + y); }
   for (let c = Math.ceil(lo / step) * step; c < hi; c += step) {
     const across = (ring: readonly P2[]) => { const o: number[] = []; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]!, a = p[0] + p[1] - c, b = q[0] + q[1] - c; if (a < 0 !== b < 0) o.push(p[0] + ((q[0] - p[0]) * a) / (a - b)); }); return o.sort((a, b) => a - b); };
-    let cut = across(l); const gap = hole ? across(hole) : []; if (gap.length > 1 && cut.length > 1) { const [g0, g1] = [gap[0]!, gap[gap.length - 1]!]; cut = [cut[0]!, Math.min(cut[cut.length - 1]!, Math.max(cut[0]!, g0)), Math.max(cut[0]!, Math.min(cut[cut.length - 1]!, g1)), cut[cut.length - 1]!]; }
+    let cut = across(l); const gap = hole && !more ? across(hole) : []; if (hole && more) cut = without(cut, [hole, ...more].map(across)); else if (gap.length > 1 && cut.length > 1) { const [g0, g1] = [gap[0]!, gap[gap.length - 1]!]; cut = [cut[0]!, Math.min(cut[cut.length - 1]!, Math.max(cut[0]!, g0)), Math.max(cut[0]!, Math.min(cut[cut.length - 1]!, g1)), cut[cut.length - 1]!]; }
     for (let i = 0; i + 1 < cut.length; i += 2) if (cut[i + 1]! - cut[i]! > 1) d += `M${num(cut[i]!)} ${num(c - cut[i]!)}L${num(cut[i + 1]!)} ${num(c - cut[i + 1]!)}`;
   } return d;
 }
@@ -38,7 +44,7 @@ const tones = (c: Palette, m: Tone): [light: string, shade: string] => (m === 'g
 function inside(l: Patch[]): Patch[] {
   const { a, b, c, d } = reach(l.flatMap((p) => p.pts)), M = 2, W = WARE_BOX - M; if (a >= M && c >= M && b <= W && d <= W) return l;
   const k = Math.min(1, (W - M) / (b - a), (W - M) / (d - c)), slide = (lo: number, hi: number) => Math.min(Math.max(48 - 48 * k, M - lo * k), W - hi * k), dx = slide(a, b), dy = slide(c, d), to = (q: P2[]): P2[] => q.map(([x, y]) => [x * k + dx, y * k + dy]);
-  return l.map((p) => ({ ...p, pts: to(p.pts), dark: to(p.dark), ...(p.hole ? { hole: to(p.hole) } : {}) }));
+  return l.map((p) => ({ ...p, pts: to(p.pts), dark: to(p.dark), ...(p.hole ? { hole: to(p.hole) } : {}), ...(p.more ? { more: p.more.map(to) } : {}) }));
 }
 const bases = new Map<string, Patch[]>(), PAIRS = new Set(['daggers', 'shadowblades']);
 /** Neigung der Teile, damit Nachbarfamilien verschieden dastehen */
@@ -48,12 +54,12 @@ const BADGE = [8, 4, 6, 12, 5], SIGN_AT: Partial<Record<ItemBase['slot'], readon
 function patchOf(s: Shape, to: (p: P2) => P2, c: Palette): Patch {
   const pts = s.pts.map(to), [light, shade] = s.c ? [mix(s.c, PAPER, 0.24), mix(s.c, INK, 0.34)] : tones(c, s.m); let dark: P2[];
   if (s.halves) { const [a, d] = s.halves.map((h) => h.map(to)) as [P2[], P2[]], [ax, ay] = center(a), [dx, dy] = center(d); dark = ax * 0.62 + ay * 0.78 > dx * 0.62 + dy * 0.78 ? a : d; } else { const [x, y] = center(pts); dark = shadeOf(pts, [x + 1, y + 1]); }
-  return { pts, ...(s.hole ? { hole: s.hole.map(to) } : {}), light, shade, dark, tone: s.m };
+  return { pts, ...(s.hole ? { hole: s.hole.map(to) } : {}), ...(s.more ? { more: s.more.map((h) => h.map(to)) } : {}), light, shade, dark, tone: s.m };
 }
 /** Die Datei eines Beinteils zeigt nur das linke Bein; im Gepäck sitzt es zweimal an der Hose mit Gürtel, die der Bauplan mitbringt */
 function trousers(look: ItemLook, one: Shape[]): Shape[] {
   const [left, , ...belt] = look.item!, bare = (s: Solid): Solid => (s.k === 'group' ? { ...s, items: s.items.filter((q) => !look.main.includes(q)) } : s), shift = left!.k === 'group' ? left!.at[0] : 0;
-  const leg = bare(left!), at = (side: 1 | -1) => { const to = (l: P2[]): P2[] => l.map(([x, y]) => [(x + shift) * side, y]); return one.map((s): Shape => ({ ...s, pts: to(s.pts), ...(s.hole ? { hole: to(s.hole) } : {}), ...(s.halves ? { halves: [to(s.halves[0]), to(s.halves[1])] as [P2[], P2[]] } : {}) })); };
+  const leg = bare(left!), at = (side: 1 | -1) => { const to = (l: P2[]): P2[] => l.map(([x, y]) => [(x + shift) * side, y]); return one.map((s): Shape => ({ ...s, pts: to(s.pts), ...(s.hole ? { hole: to(s.hole) } : {}), ...(s.more ? { more: s.more.map(to) } : {}), ...(s.halves ? { halves: [to(s.halves[0]), to(s.halves[1])] as [P2[], P2[]] } : {}) })); };
   return [...traceSolids([leg, mirror(leg)], 0, 1), ...at(1), ...at(-1), ...traceSolids(belt, 0, 1)];
 }
 /** Alle Flächen eines Bauplans, ins Feld eingepasst. Bei Einzelstücken und Set-Teilen kommt die Handarbeit aus wareStudies.ts dazu. */
@@ -88,9 +94,9 @@ export const gradeOf = (b: ItemBase, mythic = false): Grade => (mythic ? 3 : b.u
 function paint(l: readonly Patch[], grade: Grade): string {
   const whole = l.map((p) => path(p.pts)).join(''); let s = `<path d="${whole}" fill="none" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`; if (grade) s += `<path d="${whole}" fill="none" stroke="${CORONA}" stroke-width="1.3" stroke-linejoin="round" transform="translate(-1.5 -1.7)"/>`;
   for (const p of l) {
-    const hole = p.hole ? path(p.hole) : '', size = reach(p.pts).size;
+    const hole = p.hole ? [p.hole, ...(p.more ?? [])].map(path).join('') : '', size = reach(p.pts).size;
     s += `<path d="${path(p.pts)}${hole}" fill="${p.light}" fill-rule="evenodd" stroke="${INK}" stroke-width="${size > 14 ? 1.7 : 1.2}" stroke-linejoin="round"/>`;
-    if (p.hole) { s += `<path d="${hatch(p.dark, HATCH, p.hole)}" stroke="${INK}" stroke-width="1" fill="none" opacity=".55"/>`; continue; }
+    if (p.hole) { s += `<path d="${hatch(p.dark, HATCH, p.hole, p.more)}" stroke="${INK}" stroke-width="1" fill="none" opacity=".55"/>`; continue; }
     if (p.dark.length > 2) { s += `<path d="${path(p.dark)}" fill="${p.shade}"/>`; if (p.tone !== 'glow' && size > 9) { const h = hatch(p.dark, HATCH); if (h) s += `<path d="${h}" stroke="${INK}" stroke-width=".9" fill="none" opacity=".6"/>`; } }
   }
   return s;

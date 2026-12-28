@@ -1,0 +1,33 @@
+{
+  "kind": "item",
+  "id": "s_kings_gate_ring",
+  "facing": "+x",
+  "piece": [1,5],
+  "rotate": [0,-26,0],
+  "crease": 50,
+  "specks": 3,
+  "triangles": [1000,420,180],
+  "band": {"to":0.6,"width":0.7},
+  "areas": [
+    {"color":"#ad8c38","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e7aa06","within":0.09,"tone":"trim","tones":1},
+    {"color":"#808247","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d9960d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#856546","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b08c38","within":0.09,"tone":"trim","tones":1},
+    {"color":"#858048","within":0.09,"tone":"trim","tones":1},
+    {"color":"#76543e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8c8a92","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6e6d75","within":0.09,"tone":"steel","tones":1},
+    {"color":"#527e5d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6f6e76","within":0.09,"tone":"steel","tones":1},
+    {"color":"#537d5c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#2d245e","within":0.09,"paint":"#4a5080","tones":1},
+    {"color":"#1e2550","within":0.09,"paint":"#4a5080","tones":1},
+    {"color":"#1a8584","within":0.09,"paint":"#4a5080","tones":1},
+    {"color":"#483d4d","within":0.09,"paint":"#4a5080","tones":1},
+    {"color":"#227172","within":0.09,"paint":"#4a5080","tones":1},
+    {"color":"#433b50","within":0.09,"paint":"#4a5080","tones":1},
+    {"color":"#237071","within":0.09,"paint":"#4a5080","tones":1}
+  ]
+}

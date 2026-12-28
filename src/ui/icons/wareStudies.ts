@@ -124,7 +124,7 @@ export const STUDIES: Record<string, Study> = {
   u_smoke_kettle: { zoom: 0.86, at: [-2, 8], under: () => [...strand([[76, 34], [88, 24], [74, 14], [88, 4]], 15, SMOKE, { taper: true }), ...strand([[62, 30], [70, 20], [60, 12]], 11, '#aaa4ac', { taper: true })], work: () => [...orb(48, 70, 11, '#3a3230'), ...hoop(48, 70, 11, 3, BRASS), ...flame(48, 78, 15)], over: () => [...orb(85, 48, 2, EMBER, true), ...orb(12, 34, 2, EMBER, true)] },
   // ---------------------------------------------------------------- Nebelmeer
   u_cast_net: { zoom: 0.94, at: [-2, 0], over: () => [...bar(42, 90, 74, 48, 3.2, '#c9a878'), ...spike(40, 92, 13, 10, 217, STEEL), ...feather(72, 51, 13, 60, SNOW), ...feather(70, 53, 13, 15, SNOW)] },
-  u_coast_fires: { zoom: 0.92, at: [0, 7], over: () => [...flame(23, 24, 21), ...flame(73, 24, 21), ...strand([[31, 20], [48, 14], [65, 20]], 3.4, '#ffe6b0', { lit: true }), ...wave(48, 90, 14, TIDE)] },
+  u_coast_fires: { zoom: 0.92, at: [0, 7], work: () => [...flame(23, 24, 21), ...flame(73, 24, 21), ...strand([[31, 20], [48, 14], [65, 20]], 3.4, '#ffe6b0', { lit: true })], over: () => [...wave(48, 90, 14, TIDE)] },
   u_captains_coat: { zoom: 0.9, at: [0, -3], over: () => [...wave(26, 91, 19, TIDE), ...wave(64, 92, 17, '#d6f1f4'), ...drop(86, 72, 4, TIDE), ...orb(12, 66, 2.6, TIDE, true)] },
   // ---------------------------------------------------------------- Unterstadt: leise Sohlen auf Moos, die Glocke des Ausrufers, Schlüssel am Ring
   u_felt_soles: { zoom: 0.92, at: [0, -3], under: () => [...orb(48, 88, 9, MOSS), ...orb(26, 90, 8, MOSS), ...orb(70, 90, 8, MOSS)], over: () => [...leaf(14, 90, 13, -40, '#8fc06a'), ...leaf(82, 90, 13, 40, '#8fc06a')] },

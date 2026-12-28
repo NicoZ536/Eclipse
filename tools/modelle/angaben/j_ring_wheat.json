@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "j_ring_wheat",
+  "facing": "+x",
+  "piece": [1,5],
+  "rotate": [0,-26,0],
+  "crease": 50,
+  "specks": 3,
+  "triangles": [1000,420,180],
+  "band": {"to":0.55,"width":0.6},
+  "areas": [
+    {"color":"#eaa937","within":0.09,"tone":"trim","tones":1},
+    {"color":"#804a10","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ae9077","within":0.09,"tone":"trim","tones":1},
+    {"color":"#aa6828","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e9a936","within":0.09,"tone":"trim","tones":1},
+    {"color":"#da840c","within":0.09,"tone":"glow","tones":1}
+  ]
+}

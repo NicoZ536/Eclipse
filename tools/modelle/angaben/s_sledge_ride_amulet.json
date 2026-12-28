@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "s_sledge_ride_amulet",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#7a00a9","within":0.09,"paint":"#8a5a9a","tones":1},
+    {"color":"#701381","within":0.09,"paint":"#8a5a9a","tones":1},
+    {"color":"#7e355d","within":0.09,"paint":"#8a5a9a","tones":1},
+    {"color":"#c89231","within":0.09,"tone":"trim","tones":1},
+    {"color":"#946015","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b67f29","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9d5745","within":0.09,"tone":"trim","tones":1},
+    {"color":"#594134","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9f958f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#927f6f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#675850","within":0.09,"tone":"steel","tones":1},
+    {"color":"#46565b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#383c41","within":0.09,"tone":"steel","tones":1},
+    {"color":"#3b2f29","within":0.09,"tone":"dark","tones":1}
+  ]
+}

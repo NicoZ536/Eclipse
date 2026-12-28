@@ -2,7 +2,7 @@
 import { squeezed, standing, type ItemLook, type P2, type Solid, type Tone, type V3 } from '../../data/items/looks/solids';
 
 /** `halves`: die beiden Seiten eines Körpers, davon liegt eine im Schatten */
-export interface Shape { pts: P2[]; m: Tone; /** eigene Farbe statt der des Stoffs */ c?: string; z: number; hole?: P2[]; halves?: [P2[], P2[]] }
+export interface Shape { pts: P2[]; m: Tone; /** eigene Farbe statt der des Stoffs */ c?: string; z: number; hole?: P2[]; /** weitere Durchbrüche */ more?: P2[][]; halves?: [P2[], P2[]] }
 type Move = (p: V3) => V3;
 const turned = (r: V3 | undefined): Move => { if (!r) return (p) => p; const [sx, cx, sy, cy, sz, cz] = [Math.sin(r[0]), Math.cos(r[0]), Math.sin(r[1]), Math.cos(r[1]), Math.sin(r[2]), Math.cos(r[2])]; return ([x, y, z]) => { const a = x * cz - y * sz, b = x * sz + y * cz, c = b * cx - z * sx, d = b * sx + z * cx; return [a * cy + d * sy, c, d * cy - a * sy]; }; };
 /** Umriss eines Schlauchs in der Bildebene; zeigt die Achse zum Betrachter, bleibt ein Kreis. */
@@ -31,14 +31,14 @@ const TILT = (45 * Math.PI) / 180;
 /** Grenzen einer Flächenliste: x von/bis, y von/bis */
 export function limits(list: readonly Shape[]): [number, number, number, number] { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const s of list) for (const [x, y] of s.pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [a, b, c, d]; }
 /** Dreht im Uhrzeigersinn um `tilt` und verbreitert vorher um `fat` */
-function lay(list: Shape[], tilt: number, fat: number) { const s = Math.sin(tilt), c = Math.cos(tilt), turn = ([x, y]: P2): P2 => [x * fat * c + y * s, y * c - x * fat * s]; for (const e of list) { e.pts = e.pts.map(turn); if (e.hole) e.hole = e.hole.map(turn); if (e.halves) e.halves = [e.halves[0].map(turn), e.halves[1].map(turn)]; } }
+function lay(list: Shape[], tilt: number, fat: number) { const s = Math.sin(tilt), c = Math.cos(tilt), turn = ([x, y]: P2): P2 => [x * fat * c + y * s, y * c - x * fat * s]; for (const e of list) { e.pts = e.pts.map(turn); if (e.hole) e.hole = e.hole.map(turn); if (e.more) e.more = e.more.map((h) => h.map(turn)); if (e.halves) e.halves = [e.halves[0].map(turn), e.halves[1].map(turn)]; } }
 /** Ein Teil für sich, von hinten nach vorn; `ready` sind die Flächen aus seiner Modelldatei */
 export function traceSolids(items: readonly Solid[], tilt: number, fat: number, ready?: Shape[]): Shape[] { const list: Shape[] = ready ?? []; if (!ready) flatten(items, (p) => p, 1, list); lay(list, tilt, fat); return list.sort((a, b) => a.z - b.z); }
 /** Getragenes zeigt sein Zeichen samt Rumpf oder Hand aus dem Bauplan: Die Flächen der Modelldatei kommen dorthin, wo in `items` der Bauplan `main` steckt. `null`, wenn er nicht in einer Gruppe steckt. */
 function inBody(items: readonly Solid[], main: readonly Solid[], ready: readonly Shape[], at: Move = (p) => p, k = 1, deep = false): Shape[] | null {
   if (items.some((q) => main.includes(q))) {
     if (!deep) return null;
-    const out = ready.map((e): Shape => { const to = ([x, y]: P2): P2 => { const q = at([x, y, e.z]); return [q[0], q[1]]; }; return { ...e, pts: e.pts.map(to), z: at([0, 0, e.z])[2], ...(e.hole ? { hole: e.hole.map(to) } : {}), ...(e.halves ? { halves: [e.halves[0].map(to), e.halves[1].map(to)] as [P2[], P2[]] } : {}) }; });
+    const out = ready.map((e): Shape => { const to = ([x, y]: P2): P2 => { const q = at([x, y, e.z]); return [q[0], q[1]]; }; return { ...e, pts: e.pts.map(to), z: at([0, 0, e.z])[2], ...(e.hole ? { hole: e.hole.map(to) } : {}), ...(e.more ? { more: e.more.map((h) => h.map(to)) } : {}), ...(e.halves ? { halves: [e.halves[0].map(to), e.halves[1].map(to)] as [P2[], P2[]] } : {}) }; });
     flatten(items.filter((q) => !main.includes(q)), at, k, out); return out;
   }
   for (const s of items) {
@@ -50,7 +50,7 @@ function inBody(items: readonly Solid[], main: readonly Solid[], ready: readonly
 /** Alle Flächen eines Stücks in Vorderansicht, von hinten nach vorn, samt Grenzen */
 export function trace(look: ItemLook, tilt?: number, /** Schmales noch kräftiger */ stout = 1, /** Flächen aus der Modelldatei */ ready?: Shape[]): { list: Shape[]; box: readonly [number, number, number, number] } {
   const list: Shape[] = ready ?? [], whole = ready && look.item && inBody(look.item, look.main, ready); if (whole) list.splice(0, Infinity, ...whole); else if (!ready) flatten([...standing(look), ...(look.side ?? [])], ([x, y, z]) => [x, squeezed(look, y), z], 1, list);
-  else if (look.squeeze !== undefined) { const shrink = ([x, y]: P2): P2 => [x, squeezed(look, y)]; for (const e of list) { e.pts = e.pts.map(shrink); if (e.hole) e.hole = e.hole.map(shrink); if (e.halves) e.halves = [e.halves[0].map(shrink), e.halves[1].map(shrink)]; } }
+  else if (look.squeeze !== undefined) { const shrink = ([x, y]: P2): P2 => [x, squeezed(look, y)]; for (const e of list) { e.pts = e.pts.map(shrink); if (e.hole) e.hole = e.hole.map(shrink); if (e.more) e.more = e.more.map((h) => h.map(shrink)); if (e.halves) e.halves = [e.halves[0].map(shrink), e.halves[1].map(shrink)]; } }
   // Was der Bauplan frei um das Stück kreisen lässt, steckt nicht in der Datei
   if (ready && look.item && look.main.every((q) => look.item!.includes(q))) flatten(look.item.filter((q) => !look.main.includes(q)), (p) => p, 1, list);
   const [x0, x1, y0, y1] = limits(list), long = (y1 - y0) / (x1 - x0 || 1), fat = long > 7 ? 2 : long > 4 ? 1.6 : long > 2.6 ? 1.25 : 1;
