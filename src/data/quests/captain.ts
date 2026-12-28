@@ -26,6 +26,7 @@ import { CAPTAINS, linkFlag, linksOf, type CaptainDef } from '../hunts/captains'
 import { FLIGHTS } from '../hunts/flights';
 import { HUNT_PERKS } from '../hunts/perks';
 import { GUARD_FLOOR, HUNT } from '../stages';
+import { footing } from '../../sim/world/footing';
 
 /** s nach dem Übergang bei halbem Leben, bis er losrennt */ const LEAVE = 0.6; /** m/s auf der Flucht */ const PACE = 6.3; /** So weit läuft er höchstens voraus, dann wartet er und dreht sich um */ const LEAD = 15;
 /** Näher als so viele Meter läuft er immer weiter: Sonst bliebe er stehen, wenn ihn jemand von hinten um die Ecke beschießt */ const NEAR = 11;
@@ -118,7 +119,7 @@ function tough(w: World, a: Actor, readTracks: number) {
 function stage(w: World, m: Hunt, r: MapRoom) {
   const def = defOf(w); if (!m.told && m.tip === null) m.tip = MET; w.mem.huntSpawn = true;
   m.fight = startFight(w, r.id, { kind: 'arena', lock: true, waves: [[{ id: def.id }, ...squad(w, def.camp)]], onSpawn: (w2, a) => {
-    if (a.defId !== def.id) return; m.captain = a.id; const p = w2.freeSpot(r.x, r.z, a.radius, r); a.x = a.px = p.x; a.z = a.pz = p.z; tough(w2, a, stateOf(w2).read); const b = beatAt(w2, 1); if (b && b.id !== 'bridge') startBeat(w2, b, a.id); // die Sperre bricht erst mit der Flucht
+    if (a.defId !== def.id) return; m.captain = a.id; const p = footing(w2, r.x, r.z, a.radius, { from: r, roomId: r.id }); a.x = a.px = p.x; a.z = a.pz = p.z; tough(w2, a, stateOf(w2).read); const b = beatAt(w2, 1); if (b && b.id !== 'bridge') startBeat(w2, b, a.id); // die Sperre bricht erst mit der Flucht
   } }); w.mem.huntSpawn = false;
 }
 /** Nach dem Übergang bei halbem Leben rennt er los. Seine Leute im Lager kämpfen weiter, die Tore gehen auf. */

@@ -13,7 +13,7 @@ import { QUEST_USE } from '../src/sim/world/quests/use';
 import { usePace } from '../src/data/pace';
 import { run, setupFor, spec } from './helpers';
 import { PROBES, probeSpec } from './quests.probe';
-import { playRun } from './world.bot';
+import { playRun, playWon } from './world.bot';
 
 usePace(true);
 const put = (a: Actor, p: { x: number; z: number }) => { a.x = a.px = p.x; a.z = a.pz = p.z; };
@@ -61,12 +61,12 @@ describe('Der Wagen', () => {
 });
 describe('Der Wagen und die Abläufe', () => {
   it.each([['clues,levers,falling', 'valtheris'], ['sleepers,runner,winch', 'woods'], ['nest,ally,duel', 'sanctum'], ['lure,bridge,runner', 'citadel']] as const)('%s: jede Last kommt auf den Wagen', (beats, region) => {
-    const r = playRun({ region, seed: 101, cls: 'guardian', level: probeSpec('salvage', region).level + 3, maxMin: 20, quest: probeSpec('salvage', region, { beats: beats.split(',') }) }); expect(r.stuck).toBe(''); expect(r.w.state.run.quest!.done).toBe(3); expect(r.phase).toBe('victory');
+    const r = playWon({ region, seed: 101, cls: 'guardian', level: probeSpec('salvage', region).level + 3, maxMin: 20, quest: probeSpec('salvage', region, { beats: beats.split(',') }) }); expect(r.stuck).toBe(''); expect(r.w.state.run.quest!.done).toBe(3); expect(r.phase).toBe('victory');
   }, 60000);
 });
 describe('Das Ende liegt vorn', () => {
   it.each(['salvage', 'escort', 'free', 'hold'] as const)('%s: Das Portal geht im letzten Raum auf, und der Pfeil schickt niemanden zurück', (kind) => {
-    let back = 0, most = 0, where = ''; const [region] = PROBES[kind === 'free' ? 3 : 0]!, r = playRun({ region, seed: 101, cls: 'arcanist', level: probeSpec(kind, region).level + 3 /* wie die übrigen Läufe hier: Geprüft wird der Ort des Portals, nicht die Härte */, maxMin: 20, quest: probeSpec(kind, region), watch: (w) => { const l = laneOf(w); if (!l) return; const q = questOf(w); most = l.stops[q.done] ?? 0; /* bis hierher ist alles erledigt */ const g = w.state.run.goal; if (g && w.state.tick % 10 === 0 && most - nearestOn(l, g) > back) { back = most - nearestOn(l, g); where = `${Math.round(w.state.time)} s, erledigt bis ${Math.round(most)} m: ${w.state.run.objective}`; } } });
+    let back = 0, most = 0, where = ''; const [region] = PROBES[kind === 'free' ? 3 : 0]!, r = playWon({ region, seed: 101, cls: 'arcanist', level: probeSpec(kind, region).level + 3 /* wie die übrigen Läufe hier: Geprüft wird der Ort des Portals, nicht die Härte */, maxMin: 20, quest: probeSpec(kind, region), watch: (w) => { const l = laneOf(w); if (!l) return; const q = questOf(w); most = l.stops[q.done] ?? 0; /* bis hierher ist alles erledigt */ const g = w.state.run.goal; if (g && w.state.tick % 10 === 0 && most - nearestOn(l, g) > back) { back = most - nearestOn(l, g); where = `${Math.round(w.state.time)} s, erledigt bis ${Math.round(most)} m: ${w.state.run.objective}`; } } }, () => { back = most = 0; where = ''; });
     expect(r.phase, r.stuck).toBe('victory'); const end = endRoom(r.w), gate = r.w.state.interactables.find((i) => i.kind === 'exit_portal')!; expect(dist(gate.x, gate.z, end.x, end.z)).toBeLessThan(end.r + 3); expect(back, where).toBeLessThan(28); expect(markRooms(r.w).every((o) => r.w.state.run.cleared.includes(o.id))).toBe(true);
   });
   it('Befreite bleiben bei den Helden, werfen mit Steinen und stehen am Ende am Ausgang', () => {

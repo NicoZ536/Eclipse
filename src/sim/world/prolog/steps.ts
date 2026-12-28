@@ -14,6 +14,7 @@ import { nearestInteractable } from '../interactables';
 import { order } from '../orders';
 import { alive, bar, clearFoes, fetchStrays, isShut, say, spawn, speak, type Ctx, type Lesson } from './flow';
 import { FIRST_BOONS, restore } from './things';
+import { footing } from '../footing';
 
 export interface Step {
   id: string; place: PlaceId; /** hier steht man nach einem Sturz oder Neustart wieder auf */ back: [number, number]; /** Wegweiser */ goal: [number, number];
@@ -164,7 +165,7 @@ export const STEPS: Step[] = [
     tick(c) {
       const { w, f, p, mate, dt } = c; if (f.s.end !== undefined) return ending(c); if (f.t < 2.6) return false; if (start(c)) { say(c, 'many'); w.state.mood.arena = 1; }
       const n = alive(c).length, cap = Math.min(16, 9 + f.on / 5);
-      if ((f.s.next = (f.s.next ?? 0) - dt) <= 0 && n < cap) for (let k = 0; k < 2; k++) { f.s.next = 0.35; const an = w.rng.range(0, Math.PI * 2), r = w.rng.range(5.5, 9.5), q = at(236, 1), a = spawn(c, 'horde', 0, 0), s = w.freeSpot(q.x + exact.sin(an) * r, q.z + exact.cos(an) * r, a.radius); a.x = a.px = s.x; a.z = a.pz = s.z; a.mem.homeX = s.x; a.mem.homeZ = s.z; a.stats.power *= 1 + f.on / 20; a.mem.freeSlots = f.on > 20; }
+      if ((f.s.next = (f.s.next ?? 0) - dt) <= 0 && n < cap) for (let k = 0; k < 2; k++) { f.s.next = 0.35; const an = w.rng.range(0, Math.PI * 2), r = w.rng.range(5.5, 9.5), q = at(236, 1), a = spawn(c, 'horde', 0, 0), s = footing(w, q.x + exact.sin(an) * r, q.z + exact.cos(an) * r, a.radius); a.x = a.px = s.x; a.z = a.pz = s.z; a.mem.homeX = s.x; a.mem.homeZ = s.z; a.stats.power *= 1 + f.on / 20; a.mem.freeSlots = f.on > 20; }
       if (mate && !mate.downed && f.on > 34) { knockDown(w, mate); say(c, 'manyDown', 0.2); } if (mate?.downed) mate.bleedout = 45;
       if (f.on > 65 && (f.s.drain = (f.s.drain ?? 0) - dt) <= 0) { f.s.drain = 0.7; w.damage(null, p, { amount: p.stats.maxHp * (0.05 + (f.on - 65) * 0.004), flat: true, element: 'shadow', unblockable: true, secondary: true }); }
       if (f.on > 105 && !p.downed) knockDown(w, p); if (p.downed) f.s.end = 0; return false;
