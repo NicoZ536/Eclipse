@@ -7,6 +7,8 @@ import { Abilities, InteractableHandlers, type InteractableHandler } from '../re
 import { raiseFallen, reviveActor } from '../combat/downed';
 import { isGroup, presentPlayers } from '../party';
 import { calm, dropForAll, giveXp, healOrb, openChest, runEffect, type RunEffectId } from './api';
+import { clearLore } from './lore';
+import { takenBy } from './taken';
 import { pendingDialogs } from './dialogs';
 import { easeRunEffects } from './effects';
 import { eventDef } from './events/registry';
@@ -65,8 +67,9 @@ on('campfire', {
 });
 
 on('lore', {
-  canUse: (w, i, by) => !w.mem.loreRead?.[i.id]?.includes(by.id),
-  use(w, i, by) { const l = ((w.mem.loreRead ??= {})[i.id] ??= []) as number[]; l.push(by.id); if (presentPlayers(w).every((p) => l.includes(p.id))) i.state = 2; if (readLore(w, by.id, i.data.region)) giveXp(w, by.id, 15); },
+  canUse: (_w, i, by) => !takenBy(i, by.id),
+  use(w, i, by) { (((w.mem.loreRead ??= {})[i.id] ??= []) as number[]).push(by.id); if (readLore(w, by.id, i.data.region)) giveXp(w, by.id, 15); clearLore(w); },
+  tick(w, i) { if ((!i.data.gone || w.state.tick % 30 === 0) && w.state.interactables.find((o) => o.kind === 'lore') === i) clearLore(w); },
 });
 on('resource', { canUse: (w, i) => i.state === 0 && calm(w, i.roomId), use(w, i) { i.state = 2; dropForAll(w, i.data.resource, i.data.amount, i.x, i.z); w.emit({ type: 'fx', fx: 'harvest', x: i.x, z: i.z, r: 1, element: 'arcane' }); } });
 on('secret_wall', {

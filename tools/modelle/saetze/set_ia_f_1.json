@@ -3,10 +3,10 @@
   "kind": "prop",
   "facing": "+x",
   "pieces": [
-    {"id": "i_firebowl/0", "tones": {"metal": "#304564 #24354f #4a5d78"}, "base": "metal", "stretch": [1.13, 1, 1.1], "triangles": [2200, 1500, 480]},
-    {"id": "i_lore_base/0", "base": "stone", "triangles": [600, 300, 180]},
+    {"id": "i_firebowl/0", "tones": {"metal": "#304564 #24354f #4a5d78"}, "base": "metal", "stretch": [1.13, 1, 1.1], "triangles": [1350, 1000, 420]},
     {"id": "-"},
-    {"id": "r_emberglass/0", "base": "rock", "tones": {"rock": "#1f212c #333743 #341c1c"}, "areas": [{"color": "#f64c07", "within": 0.09, "paint": "#ff7a2a", "tones": 1, "glow": 0.62, "vivid": true}, {"color": "#ca4509", "within": 0.09, "paint": "#ff7a2a", "tones": 1, "glow": 0.62, "vivid": true}, {"color": "#9c3d1c", "within": 0.09, "paint": "#ff7a2a", "tones": 1, "glow": 0.62, "vivid": true}, {"color": "#80331b", "within": 0.09, "paint": "#ff7a2a", "tones": 1, "glow": 0.62, "vivid": true}, {"color": "#58261c", "within": 0.09, "paint": "#ff7a2a", "tones": 1, "glow": 0.62, "vivid": true}], "triangles": [1100, 680, 320]},
+    {"id": "-"},
+    {"id": "-"},
     {"id": "-"}
   ]
 }

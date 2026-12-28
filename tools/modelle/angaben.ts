@@ -82,6 +82,7 @@ export interface Settings {
   /** Requisiten: Teile des Bauplans, die neben dem neuen Modell bleiben (Feuer, Rauch, Wirbel, Sinnbild). Größe und Grundfläche richten sich dann nur nach dem Rest. */ keep?: Keep[];
   /** Requisiten: hängende Blattspitzen auf den Flanken des Laubs (Bereiche mit `stuff` leafA/leafB), je ein Dreieck: `size` = Länge (m), `count` = höchstens so viele, `gap` = Abstand als Vielfaches der Länge */ fringe?: Fringe;
   /** Requisiten: `[1.5, 0.1]` hellt Seitenflächen auf und gibt einen Hauch Eigenlicht, wie es die Baupläne in Morgenland, Frost und Kellern tun */ light?: [number, number];
+  /** Requisiten aus vereisten Orten (`ICED`): so dicht liegt dort Schnee auf allem, was nach oben zeigt */ snow?: number;
   /** Requisiten: setzt das Modell aus mehreren Teilen einer oder mehrerer Vorlagen zusammen, etwa ein Haus aus Esse und Schuppen. Ersetzt `piece`, `window` und die Anpassung an das bisherige Modell. */ build?: Block[];
 }
 /** Baustein: Ausschnitt einer Vorlage, auf `size` Meter gebracht und mit der Mitte seiner Unterseite nach `at` gestellt */
@@ -93,7 +94,7 @@ export interface Block {
   /** Kästen im fertigen Modell, in denen von diesem Teil nichts bleibt */ drop?: [Vec3, Vec3][];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, row: true, crop: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, fringe: true, build: true, light: true, keep: true, live: true, motions: true, grow: true, twin: true, panel: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true, shift: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, row: true, crop: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, fringe: true, build: true, light: true, keep: true, live: true, motions: true, grow: true, twin: true, panel: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true, shift: true, snow: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };

@@ -84,7 +84,7 @@ export class NearButton implements HudPart {
   refresh() { setText(this.key, keyFor(this.ui, 'interact')); }
   slow(f: HudFrame) {
     const v = this.ui.app.settings.showOthers === false || f.s.state.run.phase !== 'hub' || !alive(f.me) ? null : this.ui.app.social.nearby; setFlag(this.el, 'on', !!v); this.id = v?.id ?? ''; if (!v) return;
-    setText(this.text, v.name); this.el.setAttribute('aria-label', `${v.name} ansprechen`); setStyle(this.key, 'display', f.touch || nearestInteractable(f.s.state.interactables, f.me.x, f.me.z) ? 'none' : '');
+    setText(this.text, v.name); this.el.setAttribute('aria-label', `${v.name} ansprechen`); setStyle(this.key, 'display', f.touch || nearestInteractable(f.s.state.interactables, f.me.x, f.me.z, f.me.id) ? 'none' : '');
   }
 }
 

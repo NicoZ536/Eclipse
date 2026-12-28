@@ -7,6 +7,6 @@
     {"id": "pillar_broken/0", "base": "stone", "drop": [[[-3, -1, -3], [-0.31, 0.2, 3]]]},
     {"id": "statue/0", "base": "stone", "triangles": [3600, 1300, 480], "drop": [[[-3, 0.45, -3], [-0.5, 1.0, 3]]]},
     {"id": "gravestone/0", "base": "stone"},
-    {"id": "rock_large/0", "base": "rock", "triangles": [1400, 700, 300]}
+    {"id": "-"}
   ]
 }
