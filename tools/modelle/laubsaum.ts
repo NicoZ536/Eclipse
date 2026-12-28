@@ -10,9 +10,11 @@ export interface Fringe { /** Länge einer Spitze (m) */ size: number; /** höch
 /** Neigung der Flächen (Anteil nach oben), auf denen Spitzen sitzen: Scheitel und Unterseite bleiben ruhig */
 const LOW = -0.6, HIGH = 0.85;
 
+/** Länger wird keine Spitze (m), gleich wie groß der Baum ist: Größere lesen sich als Splitter, nicht als Blätter */
+const LONGEST = 0.36;
 /** Hängt die Spitzen an alle drei Stufen; `leafy` nennt die Farben, die Laub sind. */
-export function addFringe(mesh: Mesh, stages: [Stage, Stage, Stage], leafy: (label: number) => boolean, f: Fringe): { mesh: Mesh; stages: [Stage, Stage, Stage] } {
-  const [near] = stages, P = Array.from(mesh.P), corner = (t: number, c: number): Vec3 => { const v = near.T[t * 3 + c]!; return [mesh.P[v * 3]!, mesh.P[v * 3 + 1]!, mesh.P[v * 3 + 2]!]; };
+export function addFringe(mesh: Mesh, stages: [Stage, Stage, Stage], leafy: (label: number) => boolean, wish: Fringe): { mesh: Mesh; stages: [Stage, Stage, Stage] } {
+  const f = { ...wish, size: Math.min(LONGEST, wish.size) }, [near] = stages, P = Array.from(mesh.P), corner = (t: number, c: number): Vec3 => { const v = near.T[t * 3 + c]!; return [mesh.P[v * 3]!, mesh.P[v * 3 + 1]!, mesh.P[v * 3 + 2]!]; };
   let seed = 7; const next = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const spots: { p: Vec3; n: Vec3; label: number; rank: number }[] = [];
   for (let t = 0; t < near.label.length; t++) {

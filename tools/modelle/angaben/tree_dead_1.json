@@ -2,7 +2,6 @@
   "kind": "prop",
   "id": "tree_dead/1",
   "facing": "+x",
-  "piece": [1,1],
   "rotate": [0,100,0],
   "crease": 28,
   "specks": 200,

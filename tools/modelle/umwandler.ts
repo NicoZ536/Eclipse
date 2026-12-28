@@ -17,7 +17,7 @@ import { onItsSide } from './namen';
 import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './netz';
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
-import { strays, withoutSplinters } from './splitter';
+import { strays, withoutLooseTwigs, withoutSplinters } from './splitter';
 import { assemble } from './bausteine';
 import { sleeve } from './huelse';
 import { cropFaces, largestFaces, levelFaces, pieceFaces, windowFaces } from './stueck';
@@ -179,7 +179,10 @@ export async function convert(glb: Uint8Array, settings: Settings, /** weitere V
   let stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least, ...(s.kind === 'prop' ? { calm: [size * size * 0.001, size * size * 0.012] as [number, number] } : {}) }, glows, { fine, bend, kept: (l) => !!s.areas?.[painted.looks[l]!.area]?.keep });
   if (figure) stages = [withoutSplinters(mesh, dense, stages[0]), withoutSplinters(mesh, dense, stages[1]), withoutSplinters(mesh, dense, stages[2])];
   const solid = bound?.solid && !s.pose && !s.shape ? bound.solid : new Solid(mesh, Math.max(figure ? 0.018 : 0.006, size / 120));
-  if (s.fringe) { const grown = addFringe(mesh, stages, (l) => /^leaf/.test(painted.looks[l]!.stuff ?? ''), s.fringe); mesh.P = grown.mesh.P; stages = grown.stages; }
+  // Bäume: Restfarben ohne Stoff zählen mit, wenn das Stück überwiegend aus Holz, Rinde oder Laub besteht
+  const grown = (l: number) => /^(bark|wood|leaf)/.test(painted.looks[l]!.stuff ?? ''), tree = s.kind === 'prop' && stages[0].label.filter(grown).length > stages[0].label.length / 2;
+  if (tree) { const woody = (l: number) => grown(l) || (!painted.looks[l]!.stuff && !glows(l)); stages = [withoutLooseTwigs(mesh, stages[0], woody), withoutLooseTwigs(mesh, stages[1], woody), withoutLooseTwigs(mesh, stages[2], woody)]; }
+  if (s.fringe) { const leafed = addFringe(mesh, stages, (l) => /^leaf/.test(painted.looks[l]!.stuff ?? ''), s.fringe); mesh.P = leafed.mesh.P; stages = leafed.stages; }
   const plain = finishMesh(mesh, stages, painted.looks, s, figure ? { ...template, figure } : template, weights, solid, thick, fit), file = encodeModel(plain);
   const used = plain.head.bones ?? [], count = (l: Uint32Array) => l.length / 3;
   return { file, report: { bytes: file.length, points: decodeModel(file.slice().buffer).n, triangles: [count(plain.near), count(plain.mid), count(plain.far)], source, colors: painted.looks.map((l) => hex(l.c)), texture: painted.texture.map(hex), bones: used, ...(skeleton ? { skeleton } : {}), strays: figure ? strays(mesh, stages[0], laid) : [], seconds: (performance.now() - started) / 1000 } };

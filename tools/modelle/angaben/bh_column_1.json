@@ -1,0 +1,16 @@
+{
+  "kind": "prop",
+  "id": "bh_column/1",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 400,
+  "triangles": [700,480,280],
+  "colors": 4,
+  "areas": [
+    {"box":[[-9,-9,-9],[9,9,9]],"stuff":"stone","tones":1},
+    {"color":"#b2a58c","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#988b72","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#c4b79d","within":0.09,"stuff":"wood","tones":2}
+  ]
+}

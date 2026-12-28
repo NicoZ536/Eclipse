@@ -2,7 +2,6 @@
   "kind": "prop",
   "id": "tree_pine/0",
   "facing": "+x",
-  "piece": [1,1],
   "crease": 28,
   "specks": 1.5,
   "triangles": [2600,1150,460],
