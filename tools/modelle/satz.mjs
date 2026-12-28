@@ -6,6 +6,8 @@
  *   `turn`    Drehung in der Bildebene in Grad, 180 = steht auf dem Kopf
  *   `tones`   Stoff → Texturfarben, wo die Automatik danebenliegt; `"#rrggbb"` als Stoff malt die Farben genau so
  *   `base`    Requisiten: Stoff, aus dem das Stück im Wesentlichen besteht; er nimmt alles Graue, Braune und Helle
+ *   `crop`    Kasten der GLB (Anteile 0 bis 1 je Achse) statt der Stelle in der Reihe, für Sätze in zwei Reihen
+ *   `reach`   Requisiten: bis zu diesem Farbabstand gehört eine nicht genannte Farbe zur nächsten in `tones` (Standard 0,035)
  *   `sway`    Windbewegung der Stoffe Laub und Tuch (Requisiten)
  *   `near`    wie `nearest` (siehe unten), nur für dieses Stück; eine Zahl statt true = höchstens dieser Farbabstand
  *   alles andere (`triangles`, `areas`, `drop`, `height`, `rotate` …) geht unverändert in die Angaben
@@ -56,14 +58,14 @@ function propStuff(hex, base, sway) {
   return base ?? USUAL[kindOf(hex)] ?? 'wood';
 }
 /** Bereiche für alle Texturfarben: erst die Vorgaben, der Rest nach Farbfamilien */
-function sorted(texture, tones = {}, { sway = 0, base, nearest = false } = {}) {
+function sorted(texture, tones = {}, { sway = 0, base, nearest = false, reach = 0.035 } = {}) {
   const families = new Map(), given = new Set();
   for (const [kind, list] of Object.entries(tones)) for (const c of list.split(' ')) { given.add(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
   // Ändern sich Maße oder Ausschnitt, verschieben sich die Texturfarben um ein, zwei Stufen: Die Vorgabe gilt weiter für die nächstliegende
   const named = [...given], close = (a, b) => Math.max(...rgb(a).map((v, k) => Math.abs(v - rgb(b)[k])));
   const dist = (a, b) => rgb(a).reduce((sum, v, k) => sum + (v - rgb(b)[k]) ** 2, 0);
   if (nearest && named.length) for (const c of texture) { if (given.has(c)) continue; const n = named.reduce((a, b) => (dist(b, c) < dist(a, c) ? b : a)); if (nearest !== true && Math.sqrt(dist(n, c)) >= nearest) continue; for (const list of families.values()) if (list.includes(n)) { list.push(c); break; } given.add(c); }
-  if (prop) for (const c of texture) { if (given.has(c) || !named.length) continue; const n = named.reduce((a, b) => (close(c, b) < close(c, a) ? b : a)); if (close(c, n) > 0.035) continue; for (const list of families.values()) if (list.includes(n)) list.push(c); given.add(c); }
+  if (prop) for (const c of texture) { if (given.has(c) || !named.length) continue; const n = named.reduce((a, b) => (close(c, b) < close(c, a) ? b : a)); if (close(c, n) > reach) continue; for (const list of families.values()) if (list.includes(n)) list.push(c); given.add(c); }
   const known = (c) => given.has(c) || (!prop && named.some((g) => close(c, g) < 0.02));
   for (const c of texture) if (!known(c)) { const kind = (prop && propStuff(c, base, sway)) || kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
   // Ein Wappen im selben Holz wie sein Schild hebt sich nur durch die Helligkeit ab: Klafft dort eine Lücke, werden es zwei Farben
@@ -84,11 +86,11 @@ let bad = 0;
 await withTools(async (load) => {
   const { convert } = await load('umwandler.ts');
   for (const [i, piece] of set.pieces.entries()) {
-    const { id, turn, tones, sway, base, near = set.near ?? set.nearest, areas = [], ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
-    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: prop ? 'prop' : 'item', id, facing: set.facing ?? '+z', piece: [i + 1, set.pieces.length], ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(prop || set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: prop ? [2000, 950, 400] : [1800, 900, 400], ...set.all, ...rest };
+    const { id, turn, tones, sway, base, reach, near = set.near ?? set.nearest, areas = [], ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
+    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: prop ? 'prop' : 'item', id, facing: set.facing ?? '+z', ...(piece.crop || set.pieces.length === 1 ? {} : { piece: [i + 1, set.pieces.length] }), ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(prop || set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: prop ? [2000, 950, 400] : [1800, 900, 400], ...set.all, ...rest };
     if (turn || rest.rotate) settings.rotate = [rx, ry, rz + (turn ?? 0)];
     try {
-      const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones, { sway, base, nearest: near })];
+      const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones, { sway, base, nearest: near, reach })];
       const { file, report } = await convert(glb, settings), name = id.replace(/[#/]/g, '_');
       writeFileSync(join(ROOT, 'tools/modelle/angaben', `${name}.json`), text(settings)); writeFileSync(join(ROOT, 'src/render/imported/data', `${name}.bin`), file);
       console.log(`${id}: ${report.triangles.join('/')} Dreiecke, ${(file.length / 1000).toFixed(1)} kB`);

@@ -5,7 +5,7 @@
   "pieces": [
     {"id": "o_warhorn_stag", "height": 0.66, "stretch": [1.2, 1, 1], "tones": {"bone": "#ceaf71 #ead4a3 #dac393 #a0803b #b79855", "grip": "#5e461c", "trim": "#d99e23", "dark": "#272521 #3b353f", "cloth": "#35552d #2f402a #2e3328"}},
     {"id": "o_warhorn_ram", "height": 0.52, "stretch": [1.2, 1, 1], "tones": {"dark": "#403741 #302833", "trim": "#a04b2d #723c34 #8f5241 #8f3d27 #513337 #967864 #b58b78 #cca996", "edge": "#dfc282 #f7ede0 #dfcab8"}},
-    {"id": "o_warhorn_conch", "height": 0.54, "stretch": [1.3, 1, 1], "tones": {"bone": "#e7b771 #f4cd85 #ce8b4c #dda45e #c8c4a4", "glow": "#a1e0f5 #2ab6ee #7cc0d3", "grip": "#c27334 #a5773f"}},
+    {"id": "-"},
     {"id": "-"}
   ]
 }

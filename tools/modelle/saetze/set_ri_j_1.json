@@ -1,0 +1,14 @@
+{
+  "source": "set_ri_j_1",
+  "facing": "+x",
+  "loose": true,
+  "near": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "s_kings_gate_ring", "rotate": [0, -26, 0], "band": {"to": 0.6, "width": 0.7}, "specks": 3, "triangles": [1000, 420, 180], "tones": {"trim": "#ad8c38 #e7aa06 #808247 #d9960d #856546", "steel": "#8c8a92 #6e6d75 #527e5d", "#4a5080": "#2d245e #1e2550 #1a8584 #483d4d #227172"}},
+    {"id": "s_drowned_prayers_ring", "rotate": [0, -36, 0], "band": {"to": 0.6, "width": 0.7}, "tones": {"trim": "#74a18c #188585 #21b9ab #1c9b94 #407867 #80824b #ac822e #ce8d17", "edge": "#eee6d6 #cdc7bd", "bone": "#f0a17c #eebfa2 #c1a187", "dark": "#3c3b4f #555059 #897e7b"}},
+    {"id": "s_half_dark_ring", "rotate": [0, -36, 0], "band": {"to": 0.6, "width": 0.7}, "tones": {"#ffd27a": "#f1b604 #eaa50b #d09024", "dark": "#3f2c47 #4f4350 #5e453f #512b45", "cloth": "#66187e #6101ac #8b267b #751298 #55265b #9e3f66 #af5840 #795730 #a5762a"}},
+    {"id": "s_endless_road_ring", "rotate": [0, -36, 0], "band": {"to": 0.6, "width": 0.7}, "tones": {"trim": "#eeb207 #a9742a #886e2f #c79524 #71603c", "cloth": "#1e3d63 #3d484d #2c3f55", "wood": "#b4531d #553e43 #7c4834 #a96221 #46463a #5d523a"}},
+    {"id": "s_lampwrights_ring", "rotate": [0, -22, 0], "band": {"to": 0.6, "width": 0.7}, "specks": 3, "triangles": [1000, 420, 180], "tones": {"#a8e0d2": "#35f5e1 #58eac7 #81d69a", "trim": "#b69246 #e7a704 #977731 #baa93a #9abe6b #d89709"}}
+  ]
+}

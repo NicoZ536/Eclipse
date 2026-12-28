@@ -1,0 +1,32 @@
+{
+  "kind": "item",
+  "id": "j_amulet_compass",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 50,
+  "specks": 2,
+  "triangles": [1000,420,180],
+  "stretch": [1.4,1,1],
+  "areas": [
+    {"color":"#5f5e6d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7c7c8c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6b6d7f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6e7082","within":0.09,"tone":"steel","tones":1},
+    {"color":"#162558","within":0.09,"paint":"#5b6f9e","tones":1},
+    {"color":"#454a61","within":0.09,"paint":"#5b6f9e","tones":1},
+    {"color":"#313d6a","within":0.09,"paint":"#5b6f9e","tones":1},
+    {"color":"#474b61","within":0.09,"paint":"#5b6f9e","tones":1},
+    {"color":"#d3a95f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#967352","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b68a51","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b19071","within":0.09,"tone":"trim","tones":1},
+    {"color":"#726158","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9a826f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#957352","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b78a51","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b19072","within":0.09,"tone":"trim","tones":1},
+    {"color":"#716159","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9b8270","within":0.09,"tone":"trim","tones":1},
+    {"color":"#85382d","within":0.09,"paint":"#6f4a34","tones":1}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "source": "set_am_e_1",
+  "facing": "+x",
+  "loose": true,
+  "near": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_amulet_noonstar", "tones": {"glow": "#840cc9 #cc5ff5 #8a2892 #7818af #9707dd #8f1bb1 #a24484", "trim": "#c6892d #db9f36 #bb647f #9a4e67 #bc7367 #843372 #cb885a"}},
+    {"id": "j_amulet_darkmoon", "tones": {"edge": "#acacae #c9cac8 #8b8f9b", "steel": "#636574 #7e7e9e #767885", "glow": "#28136f #502c8b #3e1b82 #443e71 #281c61 #5f5b87"}},
+    {"id": "j_amulet_prismcage", "specks": 3, "triangles": [1000, 420, 180], "tones": {"glow": "#7506b3 #631c83 #541fa5 #4a0c7f #690f9a #8505cb #622b68 #42224f #7c4556 #613647", "trim": "#b07a34 #cd9743 #93612c #87543f"}},
+    {"id": "j_amulet_heartshard", "tones": {"glow": "#7f2b7c #7b04d0 #5a1385 #7b24b3 #9127d5 #692898 #66226c #6507ad", "trim": "#ca9140 #ac742c #79385e #9c642e #8d4f4f"}},
+    {"id": "s_back_to_back_amulet", "specks": 5, "tones": {"trim": "#dba350 #b27a48 #c18849 #523834 #775440", "glow": "#731aad #693093 #7937a6", "dark": "#443e53 #2e2846 #3b235e #362737"}}
+  ]
+}

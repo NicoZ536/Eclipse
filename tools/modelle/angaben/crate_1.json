@@ -1,0 +1,26 @@
+{
+  "kind": "prop",
+  "id": "crate/1",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 60,
+  "triangles": [3000,980,430],
+  "colors": 7,
+  "crop": [[0.75,0,0.25],[1,1,0.6]],
+  "stretch": [1.05,1,1],
+  "offset": [0,0,-0.23],
+  "areas": [
+    {"color":"#b7b835","within":0.09,"paint":"#79854a","tones":2},
+    {"color":"#9e9d2e","within":0.09,"paint":"#79854a","tones":2},
+    {"color":"#8d8126","within":0.09,"paint":"#79854a","tones":2},
+    {"color":"#7f6d26","within":0.09,"paint":"#79854a","tones":2},
+    {"color":"#b2b033","within":0.09,"paint":"#79854a","tones":2},
+    {"color":"#7e6a26","within":0.09,"paint":"#79854a","tones":2},
+    {"color":"#bd9a28","within":0.09,"paint":"#a5823f","tones":2},
+    {"color":"#a47a1d","within":0.09,"paint":"#a5823f","tones":2},
+    {"color":"#725f59","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#514137","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#9c8825","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#826e66","within":0.09,"stuff":"wood","tones":2}
+  ]
+}
