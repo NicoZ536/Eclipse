@@ -25,9 +25,11 @@ Die erste Fassung war ein neuer Rand um dieselbe Fläche. Jetzt haben fast alle 
 
 ### Prüfungen
 
-@@PRUEF@@
+Stand `946e49e5`, Lead `95ed299f` eingemischt: `tsc` ohne Fehler; 1.143 Tests bestanden, 4 übersprungen, keiner fehlgeschlagen (core.exact, world.same/overlap/colliders/paths/ways/boxes/spawns, laden, missions.shape, missions.four, ash.missions, dazu die Tests zu Licht, Morgen, Jagden und Türen); `karten-gleich` mit Startwert 7: 314 Karten, 0 verschieden.
 
-**Spielroboter**, Wächter allein mit Grundausrüstung, alle 67 Karten mit Startwert 1 und 2, alter und neuer Stand:
+Zusätzlich alle 67 Karten mit den Startwerten 1, 2 und 7 geprüft: nichts steckt ineinander, kein Ziel steht über Abgrund oder Lava.
+
+**Spielroboter**, Wächter allein mit Grundausrüstung, alle 67 Karten mit Startwert 1 und 2, alter und neuer Stand (gemessen vor den letzten Korrekturen an neun Karten der Wüste und der Aschelande):
 
 | | Siege von 134 | Minuten im Mittel | Laufweg im Mittel |
 |---|---|---|---|
