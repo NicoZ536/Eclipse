@@ -1,6 +1,6 @@
 # Beinteile und Stiefel aus dem Generator
 
-Obergrenze 1000 Tripo-Credits. Ein Satz (HD v3.5, 2K-Textur) = 40, auch Fehlversuche zählen. Verbraucht: **480**.
+Obergrenze 1000 Tripo-Credits. Ein Satz (HD v3.5, 2K-Textur) = 40, auch Fehlversuche zählen. Verbraucht: **520**.
 
 ## Kreditbuch
 
@@ -18,6 +18,7 @@ Obergrenze 1000 Tripo-Credits. Ein Satz (HD v3.5, 2K-Textur) = 40, auch Fehlvers
 | 10 | set_sf_h_1 | 1 | endless_road, felt_soles, fernwitch, leaf, court | 40 | 400 | Datei fehlt |
 | 11 | set_sf_i_1 | 1 | kelp, tinder, cinder, prism, vigil | 40 | 440 | Datei fehlt |
 | 12 | set_sf_j_1 | 1 | merchant, patchwork, iceweave, sailcloth, star_steps, quietfolk | 40 | 480 | Datei fehlt |
+| 13 | set_be_c_1 | 1 | Raster 3 × 2: oben tyrant, noon, hull; unten shutter, smith, delver | 40 | 520 | Datei fehlt |
 
 ## Für den Modell-Briefkasten 2 (Ordner modelle/)
 
@@ -33,6 +34,9 @@ Obergrenze 1000 Tripo-Credits. Ein Satz (HD v3.5, 2K-Textur) = 40, auch Fehlvers
 | set_sf_h_1.glb | 01a2bc91-6fc3-7b13-b314-9204a681e145 |
 | set_sf_i_1.glb | 01a2bc93-1909-704d-98e9-d821c4405aab |
 | set_sf_j_1.glb | 01a2bc94-e9b5-7cc0-9c4e-bd1fcf87b36f |
+| set_be_c_1.glb | 01a2bc9e-4a64-7ec3-84ea-b48f7f210bd5 |
+
+Bis auf set_be_c_1 sind alle eingetroffen.
 
 ## Eingebaut
 
