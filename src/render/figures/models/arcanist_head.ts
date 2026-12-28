@@ -29,7 +29,7 @@ export interface Hair { back: Panel; left: Panel }
 /** Schwungketten (Rückenhaar am aufrechten Hilfsknochen x_crown): Haarbahn liegt am Hinterkopf an und fällt bis über die Hüfte, links eine lange Strähne vor der Schulter. */
 export function hairChains(rig: Rig, len: number, /** ein Rückenteil liegt auf dem Haar */ lid?: Lid): Hair {
   const H = rig.body.head, h = rig.at('head'), n = rig.at('neck')[1], cy = h[1] + 0.46 * H, col = (x: number): V3[] => [[x * 0.95, cy + 0.14 * H, h[2] - 0.45 * H], [x * 1.2, n + 0.05, h[2] - 0.135], [x * 1.3, n - 0.22, -0.21], [x * 1.7 + 0.03, n - 0.22 - 0.24 * len, -0.26], [x * 1.9 + 0.07, n - 0.22 - 0.5 * len, -0.29]];
-  const o = { hair: true, out: [0, 0, -1] as V3, stiff: 0.028, gravity: 5, drag: 3, pad: 0.065, onto: 'chest', guard: true }, side: V3[] = [[0.42 * H, cy + 0.02 * H, h[2] - 0.14 * H], [0.128, n + 0.02, -0.005], [0.166, n - 0.12, 0.13], [0.172, n - 0.27, 0.155], [0.19, n - 0.42, 0.155]];
+  const o = { hair: true, out: [0, 0, -1] as V3, stiff: 0.028, gravity: 6, drag: 3, pad: 0.065, lift: 1.9, onto: 'chest', guard: true }, side: V3[] = [[0.42 * H, cy + 0.02 * H, h[2] - 0.14 * H], [0.128, n + 0.02, -0.005], [0.166, n - 0.12, 0.13], [0.172, n - 0.27, 0.155], [0.19, n - 0.42, 0.155]];
   rig.bone('x_crown', 'head', [0, cy + 0.14 * H, h[2] - 0.45 * H]);
   return { back: panelChains(rig, 'hb', 'x_crown', [col(0.085), col(0), col(-0.085)], 5, { ...o, ...(lid ? { lid } : {}) }), left: panelChains(rig, 'hl', 'head', [side], 4, { hair: true, out: [0, 0, 1], stiff: 0.12, pad: 0.055 }) };
 }
