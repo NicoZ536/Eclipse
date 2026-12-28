@@ -1,26 +1,38 @@
 # Brustteile und Handschuhe aus dem Generator
 
-Stand: Probesätze erzeugt und ausgegeben, **noch nicht eingebaut**: Die GLB-Dateien fehlen in „Modell-Briefkasten 2“. Bis die Probe an allen vier Helden sitzt, entsteht kein weiterer Satz.
+Stand: Erster Probesatz an allen vier Helden geprüft. Der Sitz taugt, die Formen nicht (zu schmal bestellt). Zweiter Versuch im Raster 3 × 2 ist erzeugt, die Dateien fehlen noch im Briefkasten.
 
-55 Brustteile und 53 Handschuhe haben eine eigene Gestalt; die drei Grundformen je Gewicht (`_1` bis `_3`) haben keine und bleiben außen vor. Das sind 22 Sätze zu 40 Credits, zusammen 880. Obergrenze 1100, also fünf Fehlversuche.
+55 Brustteile und 53 Handschuhe haben eine eigene Gestalt; die drei Grundformen je Gewicht (`_1` bis `_3`) haben keine und bleiben außen vor. Im Raster zu sechst sind das 18 Sätze (720 Credits). Mit den beiden verworfenen Proben 800 von höchstens 1100, also sieben weitere Fehlversuche.
 
 ## Buch
 
 | Satz | Stücke von links nach rechts (bestellt) | Credits | Export-Kennung | Stand |
 |---|---|---|---|---|
-| `set_br_a_1` | a_chest_bark, a_chest_rampart, a_chest_crypt, a_chest_stag, a_chest_kiln | 40 | `01a2bc5f-e6e0-7486-9e17-3edd5eaf3253` | ausgegeben, Datei fehlt |
-| `set_hs_a_1` | a_gloves_bark, a_gloves_court, a_gloves_goad, a_gloves_courier, a_gloves_prism | 40 | `01a2bc61-3a3f-7921-bdcb-691ca66b58f3` | ausgegeben, Datei fehlt |
-| **Summe** | | **80 von 1100** (nach dem Richtwert 40 je Satz, nicht am Konto abgelesen) | | |
+| `set_br_a_1` | a_chest_bark, a_chest_rampart, a_chest_crypt, a_chest_stag, a_chest_kiln | 40 | `01a2bc5f-e6e0-7486-9e17-3edd5eaf3253` | geprüft, verworfen: zu schmal |
+| `set_hs_a_1` | a_gloves_bark, a_gloves_court, a_gloves_goad, a_gloves_courier, a_gloves_prism | 40 | `01a2bc61-3a3f-7921-bdcb-691ca66b58f3` | geprüft, verworfen: zu schmal |
+| `set_br_a_2` | oben: a_chest_bark, a_chest_rampart, a_chest_crypt · unten: a_chest_stag, a_chest_kiln, a_chest_banner | 40 | `01a2bc7a-0242-7c8f-b1bc-c115cc3534c1` | ausgegeben, Datei fehlt |
+| `set_hs_a_2` | oben: a_gloves_bark, a_gloves_court, a_gloves_goad · unten: a_gloves_courier, a_gloves_prism, a_gloves_rampart | 40 | `01a2bc7b-b5f4-7eb5-b2c4-c50263a5b758` | ausgegeben, Datei fehlt |
+| **Summe** | | **160 von 1100** (nach dem Richtwert 40 je Satz, nicht am Konto abgelesen) | | |
 
 ## Was der Code vorgibt
 
 - **Brust** (`BodyFit.front`): Die Bildebene legt sich um den Rumpf, `z` > 0 trägt auf, `z` < 0 wird auf 30 % gestaucht. Bestellt sind deshalb flache Reliefs mit ebener Rückseite; zu tiefe Stücke macht `stretch` flacher.
 - **Hand** (`BodyFit.tube`): offenes Rohr, Ellbogen oben, Zier nach außen (+x, im Bild rechts).
 - **Zeichen im Gepäck:** Mit Modelldatei verschwanden bisher Rumpf und Hand, übrig blieb nur das Bruststück oder das Rohr. `trace.ts` setzt die Flächen der Datei jetzt an die Stelle des Bauplans (`tests/items.zeichen.test.ts`). Gilt auch für Beine und Stiefel, dort bleibt das gespiegelte zweite Bein vorerst Bauplan.
-- **Beute am Boden** (`groundMesh`) zeigt weiter nur die Datei, also ohne Rumpf oder Hand. Nicht geändert.
+- **Beute am Boden:** Getragenes liegt jetzt auch mit Modelldatei an Rumpf, Hand, Fuß oder beiden Beinen des Bauplans (`gearGeometry` mit Datei in `lootGear.ts`, Aufruf in `loot.ts`). Dasselbe gilt für das Zeichen: Das zweite, gespiegelte Bein trägt die Datei mit (`twinOf` in `solids.ts`).
 - Einzelstücke und Set-Teile verlieren mit Modelldatei die Handarbeit aus `wareStudies.ts`. Was sie erzählt (Tor, Herz, Perlen …), muss das Modell selbst zeigen; die Beschreibungen unten berücksichtigen das.
 
+## Ergebnis der ersten Probe
+
+- **Sitz:** `mold` und `fit` behandeln Dateien wie Baupläne. In den Nahansichten vorn, schräg, seitlich, hinten und von oben dringt an keinem der vier Helden etwas durch, nichts steht ab. Im Lauf noch nicht geprüft.
+- **Zu schmal:** Fünf Stücke in einer Reihe presst der Generator in einen Würfel. Sie kamen drei- bis fünfmal so hoch wie breit und mussten bis 3,5-fach gestreckt werden. Rippen, Hirsch, Baum und Federn wurden dabei unlesbar. Gut waren nur Ofentür und Schlüsselbanner. Deshalb jetzt „as wide as it is tall“ und zwei Reihen zu drei; im Satz `piece` [Spalte, 3] und `level` [Reihe von unten, 2].
+- **Höhe:** Oberkante der Brust höchstens 0,13, sonst klafft am Wächter ein schwarzer Spalt unter dem Helm.
+- **Röhren:** Der Kasten des Bauplans zählt Dornen mit, die Achse liegt dann daneben. Mitte und Halbmesser (0,064) nach einem Kreis durch die Röhre setzen (`offset`, `stretch`).
+- **Farben:** Maserung und Kratzer der Textur werden im Spiel zu Flecken. Einfarbige Teile verlangen, alle Töne eines Teils auf denselben Stoff legen.
+
 ## Vorbereitete Beschreibungen
+
+Die Zeilen gelten weiter; je sechs werden zu einem Raster „three in the upper row and three in the lower row“, die Satzbuchstaben unten sind nur noch die Reihenfolge.
 
 Rahmen Brust: „A game asset sheet of five completely different fantasy chest armour front pieces side by side in one straight row, all the same height, fronts facing the viewer, wide empty gaps between them, not touching each other. Each is only a shallow, slightly curved front plate like a thick relief badge with a flat back, no torso, no shoulders, no sleeves, no neck. First: … Stylized hand-painted look with chunky simplified shapes, large clean flat colour areas and a strong readable silhouette, like a hand-coloured old engraving.“
 
@@ -133,5 +145,3 @@ Rahmen Hand: „… fantasy forearm guards … Each is an empty hollow round tub
 | k | s_lampwrights_gloves | cream tube with a big round turquoise glass lens in a brass ring on the right side, brass bands |
 | k | s_summer_garden_gloves | flared cream linen cuff with sage green rim, one peach coloured patch and a big green leaf on the right |
 | k | a_gloves_quietfolk | grey-blue felt tube with a thick cream fur rim and two wax candle stubs strapped to the front |
-
-Vor dem Bestellen nach dem Ergebnis der Probesätze anpassen (Tiefe, Breite, Seite der Zier).
