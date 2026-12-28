@@ -13,8 +13,11 @@ Zweig `claude/karten-wasser`. Auftrag: `karten-auftrag.md`. Maßstab ist die Spi
 |---|---|
 | Kaimauer am tiefen Wasser, Deckbalken mit Pfählen an Holz, flache Schwelle um Becken im Pflaster, Randbohle an Holz auf Land | neu: `render/environment/borders/quay.ts`, eingehängt in `borders.ts`, `borders/water.ts` |
 | Wasserlinie und Holzkante ohne Verwerfung | `render/environment/ground.ts` (`builtEdges`, `crisp`) |
-| Rand der Flutplatte taucht unter | `render/environment/liquids.ts` (`tideSheet`) |
+| Rand der Flutplatte taucht über 3 m sanft ab, die goldene Zickzacklinie ist weg | `render/environment/liquids.ts` (`tideSheet`) |
 | Bildmaße, gemauerte Becken, Moos in Fugen | `gen/regions/sanctum_own.ts` (`view`, `pane`, `basin`, `mossy`) |
+| Kurzschrift für Räume: Böden, Becken und Dinge als kurze Texte in Bildmaßen (rechts, hinten) | neu: `gen/regions/wasser_kit.ts` (`ground`, `things`), `yard` in `sanctum_own.ts`, `spot` in `mistsea_kit.ts` |
+
+`ground` sorgt selbst dafür, dass tiefes Wasser Laufwegen und der Mitte ausweicht und nie kleiner als 2,7 m halb wird. Bleibt zu wenig davon übrig, entfällt das Becken.
 
 Alle Stücke liegen auf der Linie, an der man ohnehin anstößt; die Schwellen im Raum sind höchstens 8 cm hoch. Keine neuen Materialien.
 
@@ -37,13 +40,104 @@ Vom Hafenbecken Kammer um Kammer den Hang hinauf, immer geradeaus im Bild; zwisc
 
 Bot allein, vorher → nachher (Startwerte 1 und 2): 7,4 → 6,9 min und 4,7 → 4,3 min; längste Strecke ohne Ereignis 66 → 33 m und 54 → 46 m. Je Spielansicht 27–35 Zeichenaufrufe und höchstens 171.000 Dreiecke (vorher 26–32 und 140.000).
 
+### Alle übrigen Auftragskarten: 33 im Heiligtum, 15 im Nebelmeer
+Jeder Raum in einem Satz: [`karten-wasser-raeume.md`](karten-wasser-raeume.md). Jeder Raum hat jetzt eine Sache, die ihn erklärt, und sie steht dort, wo das Handy sie zeigt: hinten in der Mitte oder seitlich bis 9 m.
+
+**Heiligtum** (links vorher, rechts nachher): Kehre des Blinden Königs, Hof der Wachablösung, Insel der Hellen Glocke, Gang der Seepocken, Becken der Schläfer, Laderaum
+![Heiligtum, erster Bogen](karten-wasser-heiligtum1.jpg)
+Saal der Seestücke, Anleger der Fähre, Große Salzpfanne, Rosenrondell, Speisesaal der Priester, Kammer der Gefrorenen
+![Heiligtum, zweiter Bogen](karten-wasser-heiligtum2.jpg)
+**Nebelmeer**: Die blaue Kammer, Kran über der Kielgrube, Feuerstelle über dem Meer, Das erste Dillbeet, Der große Muschelhügel, Die Reihe der fünf Gesichter
+![Nebelmeer](karten-wasser-nebelmeer.jpg)
+
+### Spielen mit den Robotern (Minuten, Startwert 1; ✗ = verloren)
+Im Schnitt über alle 49 Karten: allein 5,5 → 5,4 min, zu viert 3,1 → 3,2 min. Je Lauf spielt der Bot ohne Unterbrechung durch, hängen geblieben ist keiner.
+
+<details><summary>Alle Karten</summary>
+
+| Karte | allein vorher | nachher | zu viert vorher | nachher |
+|---|---|---|---|---|
+| `ash_corals` | 6,9 | 8,1 | 2,6 | 2,4 |
+| `ash_netman` | 5,2 | 5,3 | 2,2 | 2,0 |
+| `cit_divers` | 4,6 | 4,8 | 3,4 | 3,2 |
+| `sanctum_altars` | 5,1 | 4,3 | 2,2 | 2,4 |
+| `sanctum_bells` | 4,7 | 4,6 | 2,4 ✗ | 2,8 |
+| `sanctum_blackwater` | 6,7 | 7,8 | 2,2 | 2,2 |
+| `sanctum_blankets` | 7,4 | 6,9 | 3,1 | 3,1 |
+| `sanctum_boat` | 5,4 | 7,7 | 2,7 | 2,9 |
+| `sanctum_brother` | 4,3 | 3,5 | 3,1 | 3,0 |
+| `sanctum_cook` | 2,2 | 2,4 | 1,3 | 1,8 |
+| `sanctum_copper` | 6,2 | 6,1 | 3,7 | 3,7 |
+| `sanctum_crystals` | 4,5 | 3,8 | 2,8 | 2,9 |
+| `sanctum_ferryman` | 2,1 | 2,3 | 1,9 | 1,7 |
+| `sanctum_fishers` | 3,0 | 3,2 | 2,4 | 2,5 |
+| `sanctum_liar` | 4,9 | 7,0 | 1,8 | 1,7 |
+| `sanctum_notebooks` | 7,7 | 8,8 | 3,4 | 3,7 |
+| `sanctum_oracle` | 4,3 | 4,1 | 3,8 | 4,2 |
+| `sanctum_organ` | 2,0 | 3,4 | 2,3 | 2,5 |
+| `sanctum_painters` | 5,5 | 5,1 | 2,8 | 2,8 |
+| `sanctum_pearls` | 7,0 | 6,9 | 2,9 | 2,6 |
+| `sanctum_pilgrims` | 4,1 | 4,0 | 3,5 | 2,9 |
+| `sanctum_priest` | 4,2 | 2,7 | 2,4 | 1,9 |
+| `sanctum_salt` | 6,3 | 6,1 | 2,6 | 2,8 |
+| `sanctum_seamarks` | 3,8 | 3,6 | 2,7 | 2,6 |
+| `sanctum_shell` | 3,6 | 3,1 | 1,6 | 1,8 |
+| `sanctum_sluices` | 5,1 | 5,0 | 3,4 | 3,6 |
+| `sanctum_stars` | 5,7 | 5,3 | 2,2 | 2,4 |
+| `sanctum_talla` | 5,1 | 4,3 | 2,9 | 2,6 |
+| `sanctum_visit` | 3,6 | 3,8 | 2,8 | 2,9 |
+| `sanctum_water` | 7,6 | 8,0 | 3,1 | 3,8 |
+| `sanctum_wedding` | 3,0 | 3,0 | 2,3 | 2,3 |
+| `sanctum_wells` | 6,5 | 7,6 | 2,7 | 3,3 |
+| `sands_polishing` | 9,3 | 8,5 | 4,0 | 3,9 |
+| `sea_amber` | 11,0 | 8,7 | 4,2 | 3,5 |
+| `sea_beacon` | 8,0 | 8,0 | 4,1 | 4,2 |
+| `sea_bells` | 5,7 | 5,2 | 4,5 | 4,6 |
+| `sea_bottles` | 3,4 | 3,1 | 2,9 | 2,8 |
+| `sea_charts` | 5,0 | 5,5 ✗ | 4,6 | 4,8 |
+| `sea_crab` | 5,3 | 4,6 | 2,4 | 2,7 |
+| `sea_dark` | 7,9 | 8,0 | 3,7 | 4,5 |
+| `sea_dill` | 9,5 | 8,5 | 3,6 | 3,6 |
+| `sea_families` | 2,9 | 3,1 | 2,9 | 2,9 |
+| `sea_hearts` | 7,2 | 5,9 | 4,2 | 4,2 |
+| `sea_keel` | 5,3 | 5,5 | 5,5 | 6,0 |
+| `sea_lures` | 3,8 | 3,5 | 3,5 | 3,3 |
+| `sea_nephews` | 3,7 | 3,8 | 3,4 | 3,5 |
+| `sea_net` | 8,8 | 8,1 | 3,9 | 4,0 |
+| `sea_pilot` | 6,9 | 6,8 | 4,4 | 4,7 |
+| `sea_runa` | 7,6 | 7,4 | 5,8 | 5,8 |
+
+</details>
+
+Ein einzelner Lauf schwankt stark. Auffällige Karten habe ich deshalb allein mit weiteren Startwerten gespielt und nachgebessert, wo es wirklich schwerer geworden war:
+| Karte | Startwerte | Befund | Maßnahme |
+|---|---|---|---|
+| `sands_polishing` | 1–6 | 2 Niederlagen, vorher keine | Riff und Muscheln an den Rand, tiefes Becken am Ende flach: 6 von 6 Siegen, Ø 7,7 min (vorher 7,5) |
+| `sea_dark` | 1–6 | 1 Niederlage, vorher keine | je ein Abgrund weniger in zwei Kampfräumen: 6 von 6 Siegen, Ø 6,7 min wie vorher |
+| `sanctum_wells` | 1–6 | 1 Niederlage, vorher keine | Brunnenbecken an den Rand: 6 von 6 Siegen, Ø 5,0 min (vorher 4,4) |
+| `sea_charts` | 1–6 | 2 Niederlagen wie vorher | keine, der Schlusskampf ist allein schon immer knapp |
+| `sanctum_boat`, `sanctum_liar`, `sanctum_organ` | 1–4 | Zeiten mal kürzer, mal länger, alles gewonnen | keine |
+
+### Zeichenlast Nebelmeer (alle 87 Räume, 852 × 393, `high`)
+Zeichenaufrufe Ø 31 → 32, höchstens 42 → 42. Dreiecke Ø 106.000 → 109.000, höchstens 163.000 → 161.000. Im Schnitt also rund 2 % mehr, der schwerste Raum ist etwas leichter als vorher. Im Heiligtum fehlt ein vollständiger Vergleich, die dort zuletzt gemessenen Räume lagen bei höchstens 38 Aufrufen und 200.000 Dreiecken (PC-Ansicht).
+
 ## Prüfungen der Etappe 1
 `tsc`, `world.overlap` samt `quests.a–c`, `world.colliders`, `world.paths`, `world.ways`, `world.boxes`, `world.same`, `world.sea`, `world.generator`, `world.quests`, `world.quests.dress`, `core.exact`, `render.environment`, `render.visible`, `laden`, `missions.shape`, `missions.sanctum`, `chapter.sea.legs`: grün. `karten-gleich.mjs --start 7`: 314 Karten, 0 verschieden.
 
+## Prüfungen des Endstands (mit eingearbeitetem Hauptzweig)
+Dieselbe Liste wie in Etappe 1, zusammen 892 Tests: grün. `karten-gleich.mjs --start 7`: 314 Karten, 0 verschieden. Alle Räume im Handyformat angesehen, die PC-Ansicht (1600 × 900) nur in Stichproben (Schleusentreppe, Salzgärten, Rosenrondell, Fischmarkt, überfluteter Steg).
+
 ## Entscheidungen
 - Tiefes Wasser in Kampfräumen weicht den Laufwegen und der Mitte immer aus (`block` achtet auf die Wege), Wege werden also nicht länger.
+- Das Orakelbecken und Runas Deck sind unverändert: Sie waren schon klar gebaut und sind auf den Bosskampf abgestimmt.
+- Tiefe Becken im Nebelmeer tragen keine festen Dinge aus Treibholz, damit das Boot-Modul sie nicht für Klippen im Fahrwasser hält.
 - Die Kanten gelten vorerst nur in meinen Gebieten. Schalter: `BUILT` in `borders/quay.ts`; andere Gebiete mit Kais oder Stegen können sich dort eintragen.
 
 ## Wünsche und Hinweise an den Lead
-- **Größengrenzen:** `worldParts` stand vor meiner Arbeit bei 378,1 von 380 kB, der Kartenhelfer bei 412,3 von 430 kB. Sechs Sessions teilen sich also 18 kB. Vorschlag: GLSL-Kommentare beim Bauen entfernen und im Helfer weglassen, was Karten nicht brauchen.
+- **Größengrenzen:** `worldParts` stand vor meiner Arbeit bei 378,1 von 380 kB, der Kartenhelfer bei 412,3 von 430 kB. Jetzt sind es mit dem Hauptzweig zusammen 379,8 und 420,0 kB, `props.worker` 728,0 von 730 kB. In `worldParts` und `props.worker` passt damit kaum noch etwas hinein. Vorschlag: GLSL-Kommentare beim Bauen entfernen und im Helfer weglassen, was Karten nicht brauchen.
 - **Wahrzeichen (nicht erzeugt):** ein echtes Schleusentor (zwei hohe Flügel aus Holz und Eisen in Steinpfosten, 8 m breit), bisher aus Rädern und Kettenpfeilern gebaut.
+- **Nachrichten an den Lead** kann diese Session nicht zustellen (Sperre: Gerät nicht als vertraut bestätigt). Stand und Prüfungen stehen deshalb hier.
+
+## Offen
+- Freie Expeditionen im Heiligtum (`LAYOUTS` in `sanctum.ts`) und die große Seekarte (`gen/sea`): Dort wirken bisher nur die neuen Wasser- und Holzkanten, die Räume selbst sind nicht umgebaut.
+- Vereiste Türen im Heiligtum (`doors_sanctum.ts`: Bad, Bootshaus, Ofen, Boten).

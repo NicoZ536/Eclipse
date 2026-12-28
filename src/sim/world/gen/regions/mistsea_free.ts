@@ -125,11 +125,11 @@ export const FREE: Record<string, SeaLook> = {
     rooms: {
       S: spot('Der Platz vor dem Loch', 'To 0 0 5 4|Vo 7.4 0 2.6 3', '@graves -3 6|candles 2 5.4|@altar 4 6.8|~chain_pillar 7.4 3.4|rock_large -7 1 0 .8'),
       A: spot('Die Brut im Korallengarten', 'So -7 -1 3 3|Do 0 0 5 4', 'coral -4 6 0 2.6|coral 4 6 1 2.2|coral 0 7.6 2 2|coral 7.6 2 0 1.8|coral -7 -1 1 1.6|kelp 6 -2 0 1.3|shells 5 4', [0, 4.6]),
-      B: spot('Der Steg am Abgrund', 'W 0 0 5 4|Vo 7.4 0 2.8 3.4|Vo -7.4 0 2.8 3.4', 'mooring -3.6 3.6|mooring 3.6 3.6|~chain_pillar -7.4 3.6 0 1.1|~chain_pillar 7.4 3.6 0 1.1|@cargo 0 6.6|lantern -2.4 5|chain_link 3 6.6 .3 .8'),
+      B: spot('Der Steg am Abgrund', 'W 0 0 5 4|Vo -7.4 0 2.8 3.4', 'mooring -3.6 3.6|mooring 3.6 3.6|~chain_pillar -7.4 3.6 0 1.1|chain_pillar 7.4 3.6 0 1.1|@cargo 0 6.6|lantern -2.4 5|chain_link 3 6.6 .3 .8'),
       // Hier scheint kein Stern. Nur der Stein leuchtet, und niemand weiß, für wen
       C: spot('Der Kessel ohne Sterne', 'To 0 0 7 5|C 0 7 4 2', 'monolith 0 8.6 0 1.6|rune_stone -4 6.6 .2 1.2|rune_stone 4 6.6 -.2 1.2|candles -2 5.4|candles 2 5.4|rock_large -8 2 0 1|rock_large 8 2 0 1|skull_pile -7 -1|crystal_blue 7.6 -2 0 1.2', [-.2, 5]),
       D: spot('Die nassen Stufen', 'So 6 -2 3.4 3|P 0 0 4 3', 'stairs 0 7 0 1.3|@gems -6 5|crystal_blue 5.4 5.4 1 1.4|~coral 6 -2 0 1.5|rune_stone 3 6'),
-      E: spot('Der Rand, der abbricht', 'Do 0 0 8 6|Vo -9 -1 3 4|Vo 9 1 3 3.4', 'sea_stack -5 8 0 1.5|sea_stack 6 7.4 0 1.3|~rubble -8 3 0 1.2|~rubble 7.4 4.4 1 1.2|driftwood 3 6.4 .4|prop_beam -2 7.4 .2|bones 6 -3', [0, 1.6]),
+      E: spot('Der Rand, der abbricht', 'Do 0 0 8 6|Vo 9 1 3 3.4', 'sea_stack -5 8 0 1.5|sea_stack 6 7.4 0 1.3|rubble -8 3 0 1.2|~rubble 7.4 4.4 1 1.2|driftwood 3 6.4 .4|prop_beam -2 7.4 .2|bones 6 -3', [0, 1.6]),
     },
     wayside: lamps(4), rims: [[SOLID.cliff, ['rock', 'coral'], 0.24]], crumbs: beach, finish(c, p) { flats(c, p, 'AB CD', 2.8); },
   },

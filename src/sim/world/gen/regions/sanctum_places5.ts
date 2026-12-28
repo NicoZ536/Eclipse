@@ -75,9 +75,9 @@ const wells: Place = {
     S: basin('Tor zum Brunnengarten', 11, undefined, 'To 0 0 4.4|Bo 7 0 2.7 2.7', 'arch 0 7 0 1.4|rune_stone -5 5 .2 1.2|~coral 7 0|@green -6.4 1.4|lantern 3.6 4.6'),
     A: basin('Terrasse der Wartenden', 11.4, undefined, 'Mo 0 0 8 6|To 0 0 4', 'garden_bench -5 5 .3|garden_bench 0 7 0|garden_bench 5 5 -.3|flower_bed -2.4 6|flower_bed 2.4 6|garden_bench -7.4 1 .8|sundial 7.4 1'),
     // Gesundheit wünscht sich jeder: Hier liegen die meisten Münzen
-    B: basin('Brunnen der Gesundheit', 13, [-1, 5], 'To 0 0 5|Bo 7.4 2 3 3', '~statue 7.4 2.4 0 1.6|candles 4.6 4|candles 4.4 -.4|@green -6 5|banner_torn -8.4 2|@altar 2.4 8'),
+    B: basin('Brunnen der Gesundheit', 13, [-1, 5], 'To 0 0 5|Bo 8.4 4 2.8 2.8', '~statue 8.4 4.4 0 1.6|candles 5 5.4|candles 6 .6|@green -6.4 5.6|banner_torn -9 2|@altar 2.4 9'),
     C: basin('Terrasse der Vergesslichen', 11.4, undefined, 'Mo 0 0 8 6|To 0 0 4', 'statue_broken -4.4 6 .2 1.5|@ruin 4 6.4|sundial -7 1.4|garden_bench 7 1 -.8|urn -6 -2'),
-    D: basin('Überlaufender Brunnen', 13, [2, 5], 'Bo -7.4 2 3 3|S -5 -3.6 4 2|To 0 0 5', '~statue -7.4 2.4 0 1.6|@reef -4 -4|coral -8.6 -2 1 1.4|@ruin 6 6|flower_bed 7.6 1 -.8|lantern -4.4 5'),
+    D: basin('Überlaufender Brunnen', 13, [2, 5], 'Bo -8.4 3 2.8 2.8|S -5 -3.6 4 2|To 0 0 5', '~statue -8.4 3.4 0 1.6|@reef -5 -4.4|coral -9 -2 1 1.4|@ruin 6 6|flower_bed 7.6 1 -.8|lantern -4.4 5'),
     E: basin('Brunnen der Heimkehr', 13, [-2.4, 4.6], 'Bo 0 8 3.6 2.7|To 0 0 5', '~statue 0 8.4 0 1.7|garden_bench 6 5 -.4|garden_bench -7 3.6 .5|candles 4 6|@cargo 7.4 .4|boat -8 -1 .3 .9'),
     F: basin('Gartentor', 12, undefined, 'T 0 2 3 8|Mo -7 0 2.4 3|Mo 7 0 2.4 3', 'arch 0 7.6 0 1.5|brazier -4 5.4|brazier 4 5.4|cart 7.4 1 -.6 .9|@green -7 1.4|well 7 -3 0 .9'),
   },

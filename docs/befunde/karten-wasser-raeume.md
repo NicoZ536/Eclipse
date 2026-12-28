@@ -173,7 +173,7 @@ Gehört zu `karten-wasser.md`. Raumnamen wie im Spiel. Die Einrichtung steht in 
 - Graben: Ein liegen gebliebener Karren zwischen Wasser und Grube.
 - Letzte Barrikade, Oda: Das Torhaus hinter der letzten Linie.
 
-**`sanctum_corals`**
+**`ash_corals`**
 - Pforte des Korallengartens: Gartentor zwischen Beeten.
 - Beet der Roten Äste: Korallen um den alten Brunnen.
 - Teich der Quallen: Bänke am stillen Teich.
@@ -181,7 +181,7 @@ Gehört zu `karten-wasser.md`. Raumnamen wie im Spiel. Die Einrichtung steht in 
 - Beet der Heilkoralle: Sie leuchtet mitten im Beet.
 - Knospe im Süden: Junge Korallen im Flachen.
 
-**`sanctum_netman`**
+**`ash_netman`**
 - Rand des Pfahldorfs: Erstes Haus mit Anleger.
 - Haus der Korbflechter: Säcke und Reusen vor der Tür.
 - Platz der Hängenden Netze: Netze wie Segel, der ganze Platz ist eine Werkstatt.
@@ -190,7 +190,7 @@ Gehört zu `karten-wasser.md`. Raumnamen wie im Spiel. Die Einrichtung steht in 
 - Bootsschuppen: Boote auf Böcken.
 - Haus des Netzfischers: Unter dem größten Netz geht man hindurch.
 
-**`sanctum_divers`**
+**`cit_divers`**
 - Obere Taucherkammer: Glocke, Pumpe und Umkleidebänke.
 - Luftkammer mit Bänken: Hier wurde Luft geholt.
 - Pumpenkammer: Pumpen im Kreis, in der Mitte bleibt man trocken.

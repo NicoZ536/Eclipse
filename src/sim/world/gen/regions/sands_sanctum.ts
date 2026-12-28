@@ -9,11 +9,11 @@ export const polishing: Place = {
   land(c) { fillAll(c, (x, z) => (c.noise(x, z, 15, 71) > 0.6 ? F.cliff : F.water)); mass(c, sdEllipse(112, 78, 26, 13, -0.2), { x: 112, z: 78 }, 32, F.water, 2); mass(c, sdCircle(22, 14, 16), { x: 22, z: 14 }, 20, F.cliff, 2); },
   rooms: {
     S: yard('Die Muschelsammler am Ufer', oval(11, 10), G.sand, 'So 7 -1 3 3|Wo -4 5 3 1.8', '@camp -4 5.6|net_rack 4 6 -.2|@clams 7 2.4|shells -7 0 .4 1.2|sacks -6.4 2|boat 7 -1.4 .5', { rough: 1.2 }),
-    A: bank('Die Bank der steigenden Flut', oval(14, 12, 0.2), [-1, 5], 'So 6 -3 5 3|So -8 1 3 2', '@clams 5 6|shells -7 5 .4 1.4|@wreck 8 0|~reeds -8 1|driftwood -5 -4 .6|giant_clam 5 -4 0 1.2'),
+    A: bank('Die Bank der steigenden Flut', oval(14, 12, 0.2), [1, 6.4], 'So 6 -3 5 3|So -8 1 3 2', '@clams 6 6.6|shells -7 5 .4 1.4|@wreck 10 1|~reeds -8 1|driftwood -7.4 -4 .6'),
     K: bank('Das Nest der Krebse', round(9), undefined, 'So 0 -3 3 2', 'shells -3 5 .2 1.4|driftwood 3 5.4 .4|giant_clam 5.4 2 -.3 1.1|rock_large -6 1 0 .7'),
     B: bank('Der Weg aus Schalen', rect(11, 9.6, 0.3, 4), undefined, 'So -6 -1 3 2.4', '@clams -4 6|shells 3 6 .8 1.4|shells 5.4 4.6 0 1.6|mast 7 2 0 .9|@reef -7 1.4|sacks 6 -1'),
     C: bank('Der Strudel im Sand', join(oval(12, 13), round(7, 6, -4)), [2, 5], 'Sr 0 0 8.4 5.4', '@clams -5 6|obelisk 6.4 6 0 1.1|coral -8.4 1 0 1.5|shells 7 1 .4 1.3|@reef 8 -3'),
-    E: bank('Die letzte volle Muschelbank', oval(13.6, 12.4, -0.3), [-2, 5], 'Bo 7.4 0 3 3|So -7 -2 3 2.4', '@clams 3.4 7|giant_clam -7 5 .3 1.5|~giant_clam 7.4 0 -.3 1.6|shells -6 1 .3 1.6|boat -7 -2 .9|shells 5 4 .9 1.4'),
+    E: bank('Die letzte volle Muschelbank', oval(13.6, 12.4, -0.3), [0, 6], 'So 7.4 0 3 3|So -8.6 -4.4 3 2.4', '@clams 5 7|giant_clam -7 5 .3 1.5|~giant_clam 7.4 0 -.3 1.6|shells -6 1 .3 1.6|boat -8.6 -4.4 .9|shells 5 4 .9 1.4'),
   },
   end(c) { yonder(c, [['giant_clam', 104, 74, 0, 1.6], ['mast', 122, 80, 0, 1.5], ['ship_rib', 112, 82, 0.6, 1.2], ['obelisk', 24, 18, 0, 1.6]]); thaw(c); },
 };
