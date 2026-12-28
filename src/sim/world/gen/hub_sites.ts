@@ -67,3 +67,7 @@ export const ANVIL = { left: 0.32, ahead: 1.12, turn: -1.05 };
 export const anvilSpot = (s: Site): Pt & { rot: number } => { const h = host(s), a = gaze(s), sn = exact.sin(a), cs = exact.cos(a); return { x: h.x + cs * ANVIL.left + sn * ANVIL.ahead, z: h.z - sn * ANVIL.left + cs * ANVIL.ahead, rot: a + ANVIL.turn }; };
 /** Richtung, in der ein Weg den Platz verlässt */
 export const mouth = (s: Site) => { const p = s.way.find((q) => hypot(q.x - F.x, q.z - F.z) > PLAZA_R) ?? s.way[s.way.length - 1]!; return exact.atan2(p.x - F.x, p.z - F.z); };
+/** Plätze der Geretteten, Versatz zum Feuer: in Sichtweite, aber nie auf den Wegen. Reihenfolge wie DOOR_IDS. */
+export const GUEST_SPOTS = [[5.6, -4], [-8.6, 0.4], [-15, -1.8], [4, 8.4], [-3.4, 8.4], [5.2, 20.2], [7, -16], [9.6, 4]] as const;
+/** Tarik, der Lampenmacher, nach dem Sieg über Nesrin */ export const TARIK_SPOT = [8.8, 8.4] as const;
+/** Schäferin aus dem Land im Morgen */ export const SHEPHERD_SPOT = [-13.4, 13.6] as const;

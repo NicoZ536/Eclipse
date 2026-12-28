@@ -3,7 +3,7 @@ import { exact } from '../../../core/exact';
 import type { BuildingId } from '../../../contracts/ids';
 import { clamp, hypot } from '../../../core/math';
 import { GROUND as G, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from './canvas';
-import { CAMP, F, HALL, PLAZA_R, POND, Q, SAND, SHORE, SITES, TRAILS, at, entry, host } from './hub_sites';
+import { CAMP, F, GUEST_SPOTS, HALL, PLAZA_R, POND, Q, SAND, SHEPHERD_SPOT, SHORE, SITES, TARIK_SPOT, TRAILS, at, entry, host } from './hub_sites';
 import { edge, scatter } from './regions/shared';
 
 interface Shape { sd: Sdf; o: Pt; reach: number; rough: number; /** Wiese: Bewuchs darf hinein */ wild?: boolean }
@@ -102,8 +102,9 @@ function roundPlaza(c: MapCanvas, l: number, worn: (sd: Sdf, o: Pt, reach: numbe
   });
 }
 const PLANT = /^(fern|bush|vines)$/, FIRE = /^(candles|torch|brazier|lantern|campfire)$/;
+/** Wer erst im Lauf der Geschichte einzieht, steht auch nicht im Farn */ const later = [...GUEST_SPOTS, SHEPHERD_SPOT, TARIK_SPOT].map(([x, z]) => at(x, z));
 /** Lichtet Bewuchs, der in Requisiten, Feuern oder Objekten steckt. */
 export function tidy(c: MapCanvas) {
   const things = c.props.filter((p) => !PLANT.test(p.kind) && (p.collide > 0 || FIRE.test(p.kind)));
-  c.removeProps((p) => PLANT.test(p.kind) && (things.some((q) => hypot(q.x - p.x, q.z - p.z) < Math.max(q.collide, 0.3) + (p.kind === 'bush' ? 1.15 : 0.85) * p.scale) || c.interactables.some((q) => hypot(q.x - p.x, q.z - p.z) < 1.4)));
+  c.removeProps((p) => PLANT.test(p.kind) && (things.some((q) => hypot(q.x - p.x, q.z - p.z) < Math.max(q.collide, 0.3) + (p.kind === 'bush' ? 1.15 : 0.85) * p.scale) || c.interactables.some((q) => hypot(q.x - p.x, q.z - p.z) < 1.4) || later.some((q) => hypot(q.x - p.x, q.z - p.z) < 1.4)));
 }

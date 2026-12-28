@@ -32,10 +32,11 @@ const PLAZA: Row[] = [
   [0, 3, 'tent', -72, 11.6, -0.15, 1, 0], [0, 3, 'cart', -45, 11.2, 1.2], [1, 3, 'crate', -57, 10.8, 0.2], [1, 3, 'lantern', -52.5, 9.6], [0, 0, 'rubble', -57, 10.8, 0, 0.8],
   // Vorn links und rechts: niedrig – Tisch, Säcke und Sitze mit Blick zum Feuer: erst Stämme (hub_body), später Bänke
   [1, 3, 'table', -6, 10.8, 0.15], [2, 3, 'garden_bench', 12, 11.2, 0.1], [1, 3, 'urn', 1.5, 10.2], [0, 0, 'pillar_broken', -5, 11],
-  [2, 3, 'garden_bench', 57, 11.4, 0.08], [2, 3, 'garden_bench', 68, 11.3, -0.06], [2, 3, 'garden_bench', 80.5, 11.5, -0.12], [0, 3, 'crate', 92, 11, 0.3], [1, 3, 'crate', 94, 12.2, 0.8], [2, 3, 'lantern', 87, 10.3], [0, 0, 'rubble', 74, 11.2, 0, 0.7],
+  [2, 3, 'garden_bench', 57, 11.4, 0.08], [2, 3, 'garden_bench', 80.5, 11.5, -0.12], [0, 3, 'crate', 92, 11, 0.3], [1, 3, 'crate', 94, 12.2, 0.8], [2, 3, 'lantern', 87, 10.3], [0, 0, 'rubble', 74, 11.2, 0, 0.7],
 ];
 /**
  * Rund um das Feuer, in Metern vom Feuer aus. Vier Orte statt verstreuter Einzelstücke: Küche vorn links, Sitzrunde vorn rechts, Brunnen hinten, Standbild links.
+ * Die Plätze der Geretteten, von Tarik und der Glocke (world/hub.ts) bleiben frei: Sie kommen erst im Lauf der Geschichte dazu.
  * Der Platz der beiden Kater mit dem Schild bleibt, wie er ist: Dort steht und liegt nichts davon.
  */
 const HOME: Row[] = [
@@ -43,13 +44,13 @@ const HOME: Row[] = [
   [0, 3, 'firewood', -0.5, 14.9, 0.5, 0.75, 2], [2, 3, 'long_table', -2.4, 13.1, 0.35, 0.9, 1], [1, 1, 'candles', -1.4, 12.2], [2, 3, 'flower_bed', -4.2, 14.9, 0.5, 0.75, 0], [3, 3, 'flower_bed', 4.1, 12.7, 0.2, 0.7, 1],
   [3, 3, 'lantern', -0.7, 11.9],
   // Sitzrunde: Beete hinter den Bänken
-  [2, 3, 'flower_bed', 12.7, 4.1, 1.2, 0.85, 2], [3, 3, 'flower_bed', 8.9, 8.1, 0.8, 0.8, 0], [3, 3, 'flower_bed', 11, 6.6, 1, 0.75, 1], [1, 1, 'fern', 12.4, 3.6],
-  // Brunnen: eine Bank zum Verschnaufen, Beete am Rand
-  [1, 3, 'garden_bench', -4.6, -11.6, 0.5, 0.95, 2], [2, 3, 'flower_bed', -3.5, -9.3, 0.15, 0.7, 1], [3, 3, 'flower_bed', 0.2, -12.9, 0.1, 0.8, 0],
+  [2, 3, 'flower_bed', 12.9, 1, 1.48, 0.8, 2], [3, 3, 'flower_bed', 10.8, 7.3, 0.95, 0.8, 0], [1, 1, 'fern', 12.4, 3.6],
+  // Brunnen: vor der alten Mauer eine Bank zum Verschnaufen
+  [2, 3, 'garden_bench', -0.5, -9.7, 0.05, 0.95, 0],
   // Standbild: Steinbank und Blumen der Hinterbliebenen
   [2, 3, 'garden_bench', -11.8, -6.4, 0.9, 0.95, 1], [2, 3, 'flower_bed', -13.4, -3.1, 1.3, 0.75, 1], [3, 3, 'flower_bed', -12.2, -4.4, 1.3, 0.7, 2],
   // Steinlaternen am Rand des Platzes, zuletzt: dazwischen bleiben alle Wege offen
-  [3, 3, 'lantern', -4.6, 9.6, 0, 1, 1], [3, 3, 'lantern', 9.3, 8.6, 0, 1, 1], [3, 3, 'lantern', 4.6, -9.9, 0, 1, 1], [3, 3, 'lantern', -1.6, -9, 0, 1, 1],
+  [3, 3, 'lantern', 11.7, 5.4, 0, 1, 1], [3, 3, 'lantern', 4.6, -9.9, 0, 1, 1], [3, 3, 'lantern', -2.2, -9.4, 0, 1, 1],
 ];
 /** Zeltwiese vorn rechts: Wer von einer Expedition kommt, schläft hier. */
 const TENTS: Row[] = [
