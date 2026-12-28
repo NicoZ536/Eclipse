@@ -9,7 +9,9 @@ import { calm } from './ashlands_scenes';
 import * as W from './ashlands_scenes2';
 import * as C from './frostcrown_scenes';
 import * as P from './frostcrown_scenes2';
+import { cast, crown, denOf, isFree, isWhole, lamps, lead, slope } from './free_kit';
 import { frost } from './frostcrown_kit';
+import { FROST_POOL } from './frostcrown_pool';
 import { KEEP } from './frostcrown_keep';
 import { SLOPE } from './frostcrown_slope';
 import { focus, landmark, landmass, lining, lowFront, place, scatter, type Focus } from './shared';
@@ -101,24 +103,34 @@ const keys: RoomModule[] = [
 
 /** Was hinter einem Raum aufragt, dessen Szenen keinen Blickfang haben */
 const LOOM: Record<string, Focus> = { 'Eddas Holzplatz': { kind: 'tree_pine', size: 0.6, scale: 1.9 }, 'Der gefrorene Mühlteich': { kind: 'house_ruin', size: 2.8, scale: 0.95 }, 'Spalte unter dem Gletscher': { kind: 'ice_spire', size: 0.7, scale: 2.6 }, 'Lager der Eingeschlafenen': { kind: 'statue', size: 0.8, scale: 1.6 }, 'Garten der Eisrosen': { kind: 'statue', size: 0.8, scale: 1.6 }, 'Linns Kinderzimmer': { kind: 'bookshelf', size: 0.8, scale: 0.9 }, 'Eiskeller unter der Treppe': { kind: 'ice_spire', size: 0.7, scale: 2.2 }, 'Bildstock am Pass': { kind: 'statue', size: 0.8, scale: 1.5 }, 'Halvars Pass': { kind: 'ice_spire', size: 0.7, scale: 2.4 } };
-const strung = new WeakSet<GenLink>();
+const strung = new WeakSet<GenLink>(), hung = new WeakSet<MapCanvas>(), isHung = (c: MapCanvas) => hung.has(c);
 
+/** Orte der freien Expeditionen: Den Umriss legt der gezogene Ort selbst, dazu kommen die Feuerschalen und die helle Spur des Hauptwegs */
+const CROWNS = [['statue', 1.7], ['tree_pine', 1.8], ['ice_spire', 2.1], ['tower_ruin', 0.85], ['pillar', 1.7]] as const, opened = new WeakMap<RoomModule, RoomModule>();
+const free = (m: RoomModule): RoomModule => { let o = opened.get(m); if (!o) opened.set(m, (o = { ...m, shape(x) { m.shape?.(x); const s = x.room.slot; if (s !== 'secret') lead(x.c, x.plan, x.room, G.stone, G.stone, [G.snow, G.dirt], 1.7, 0.9); if (s === 'start') C.bowls(x, 1, 1); else if (s === 'fight' || s === 'key') C.bowls(x, s === 'key' ? 2 : 1); } })); return o; };
 export const frostcrown: RegionGen = {
+  module: (p, r) => { const m = isWhole(p) ? cast(p, FROST_POOL).get(r) : undefined; return m && free(m); },
   glow: ['#ffb04a', '#8fd8ff'],
   route: 'organic', base: SOLID.cliff, ground: G.snow, gate: 'portcullis', fights, keys,
   land(c, p) {
     // Unten Wald, zur Burg hin nackter Fels und Nebengebäude; eine Schlucht, zwei Mauerringe
-    landmass(c, SOLID.forest, 30, 0.55, 41); const b = p.boss;
+    const b = p.boss; if (isWhole(p)) { hung.add(c); // Berg hinten, Tal vorn: Jeder Ort hat vor sich eine Kante, hinter sich Fels oder Wald
+      slope(c, p, SOLID.cliff, SOLID.forest);
+      c.tint(sdCircle(b.x, b.z, b.r + 12), b, b.r + 18, SOLID.cliff, 3); W.curtain(c, p); calm(c); return;
+    }
+    landmass(c, SOLID.forest, 30, 0.55, 41);
     c.tint(sdCircle(b.x, b.z, b.r + 34), b, b.r + 40, SOLID.cliff, 3);
     C.gorge(c, p); W.curtain(c, p); calm(c);
     P.tarns(c, p, (at, r) => C.bay(c, at, r, G.ice, 0));
   },
   room(c, r, x) {
     if (r.slot === 'boss') { c.tint(sdCircle(r.x, r.z, r.r + 9), r, r.r + 12, SOLID.cliff, 1.6); c.tint(sdCircle(r.x, r.z, r.r + 3.6), r, r.r + 5, SOLID.wall); c.carve(sdCircle(r.x, r.z, r.r), r, r.r + 1, G.snow, 0, r.id + 1); return; }
+    if (isWhole(x.plan) && r !== denOf(x.plan)) return c.carve(sdCircle(r.x, r.z, 4), r, 6, G.snow, 0, r.id + 1);
     if (r.slot === 'secret') { C.court(x, G.wood, 0.2); return; }
     c.carve(sdEllipse(r.x, r.z, r.r * 1.05, r.r * c.rng.range(0.92, 1), c.rng.range(0, 3)), r, r.r + 4, G.snow, r.r > 9 ? 1.6 : 1, r.id + 1);
   },
   link(c, l) {
+    /* freie Expedition: Der Weg läuft am Hang entlang, eine Schlucht gibt es dort nicht */ if (isHung(c)) { c.carvePath(l.pts, l.width / 2 + 0.6, G.snow, 0.8); c.keepPath(l.pts.filter((q) => dist(q.x, q.z, l.a.x, l.a.z) > l.a.r * 0.75 && dist(q.x, q.z, l.b.x, l.b.z) > l.b.r * 0.75), 2.3); c.paintPath(l.trail, l.kind === 'main' ? 1.7 : 1.1, l.kind === 'main' ? G.stone : G.dirt, 0.8); return; }
     // Über der Schlucht wird der Weg zur schmalen Steinbrücke
     const deep = l.pts.map((q) => { const i = c.idx(q.x, q.z); return !!c.solid[i] && c.fill[i] === SOLID.void; }), wide = l.width / 2 + 0.6;
     for (let i = 1, from = 0; i < l.pts.length; i++) {
@@ -161,10 +173,10 @@ export const frostcrown: RegionGen = {
     puzzle: [{ name: 'Hof der stillen Glocken', shape: (x) => { C.court(x, G.stone, 0.5); }, dress: (x) => { place(x, 2.9, C.kings, S.shrineNook); lining(x, 13, 0.5, (s, i) => C.row(s, ['pillar', 'snow_drift', 'rune_stone'], i)); } }],
   },
   wayside(s: Stage, l, i, side, half) {
-    const { c } = s; if (!strung.has(l)) { strung.add(l); C.wayBowl(c, l); }
+    const { c } = s; if (!strung.has(l)) { strung.add(l); C.wayBowl(c, l, isFree(l.a) || isFree(l.b)); }
     const q = s.w(side * (half + 1.6), 0), j = c.idx(q.x, q.z), drop = !!c.solid[j] && c.fill[j] === SOLID.void, walled = !!c.solid[j] && c.fill[j] === SOLID.wall;
     if (l.kind === 'secret') { if (side > 0 === (i % 2 === 0)) s.put('candles', side * (half + 0.1), 0, 0, { collide: 0, light: i % 4 ? false : '#ffb04a' }); return; }
-    if (drop) { for (const z of [-1.55, 1.55]) s.put('bridge_rail', side * 2.7, z, Math.PI / 2, { inSolid: true }); if (i % 2 && side > 0) s.put('lantern', 2.5, 1); return; }
+    if (drop) { const edge = isFree(l.a) || isFree(l.b) ? half + 0.7 : 2.7; for (const z of [-1.55, 1.55]) s.put('bridge_rail', side * edge, z, Math.PI / 2, { inSolid: true }); if (i % 2 && side > 0) s.put('lantern', edge - 0.2, 1); return; }
     // Die Auffahrt ist auf ganzer Länge beleuchtet
     if (l.a.slot === 'start' || l.b.slot === 'start') { s.put(i % 2 ? 'snow_drift' : 'torch', side * half, 0, -side * 1.57, { inSolid: !!(i % 2) }); return; }
     if (walled) { s.put((['banner', 'snow_drift', 'pillar_broken', 'snow_drift'] as const)[i % 4]!, side * (half + 0.1), 0, -side * 1.57); return; }
@@ -172,11 +184,11 @@ export const frostcrown: RegionGen = {
     else if (i % 4 === 1) s.put(side > 0 ? 'fence' : 'lantern', side * half, 0, -side * 1.57); else if (i % 4 === 3) s.put('tree_pine', side * (half + 0.2), 0, 0, { scale: 1.15 }); else if (i % 4 === 2 && side > 0) s.put('snow_drift', half + 0.3, 0, 0, { inSolid: true });
   },
   finish(c: MapCanvas, p) {
-    P.hardy(c); P.roads(c, p); P.snowfall(c, p); W.towers(c); focus(c, p, G.snow, (r) => LOOM[r.name] ?? { kind: 'tower_ruin', size: 2.6, scale: 1 }); lowFront(c);
+    P.hardy(c); P.roads(c, p); P.snowfall(c, p); W.towers(c); if (isWhole(p)) { lamps(c, p, 'torch'); crown(c, p, CROWNS); } focus(c, p, G.snow, (r) => LOOM[r.name] ?? { kind: 'tower_ruin', size: 2.6, scale: 1 }); lowFront(c);
     P.verge(c);
     // Steinchen und kleine Wehen am Rand, die Mitte bleibt ruhig
     const calmly = (x: number, z: number) => p.rooms.some((r) => dist(x, z, r.x, r.z) < r.r * (r === p.boss ? 1.1 : 0.6)); scatter(c, 3.4, 0.3, 9, 23, ['rock', 'snow_drift', 'rock'], (g, x, z) => g === G.snow && !calmly(x, z), [0.22, 0.4]);
-    P.hardy(c); C.clearBowls(c);
+    P.hardy(c); C.clearBowls(c, isHung(c) ? 0.8 : 0);
   },
 };
 // Je Auftrag ein eigenes Stück der Frostkrone (gen/sections/frostcrown)

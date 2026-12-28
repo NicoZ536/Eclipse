@@ -1,0 +1,96 @@
+/**
+ * Freie Expeditionen aus fertigen Orten: Jedes Gebiet hält einen großen Vorrat an gezeichneten Räumen bereit, der Startwert mischt ihn.
+ * `cast` verteilt sie: Nie zwei Orte derselben Bauart hintereinander, und ein Ort kommt dorthin, wo sein Wahrzeichen nicht in einem Ausgang stünde. Dafür darf er auch spiegelverkehrt gebaut werden.
+ * Aufträge haben eigene Karten und gehen hier nicht durch.
+ */
+import type { PropKind } from '../../../../contracts/ids';
+import type { RoomType } from '../../../../contracts/sim';
+import { exact } from '../../../../core/exact';
+import { hash2, Rng } from '../../../../core/rng';
+import { BACK, GROUND, SOLID, type MapCanvas, type Pt, type Sdf } from '../canvas';
+import type { GenRoom, Plan } from '../plan';
+import type { RoomModule } from './types';
+
+/** Ein Ort im Vorrat. `hero`: Stellen im Bild [rechts, hinten], an denen sein Wahrzeichen steht; ohne Angabe hinten in der Mitte */
+export interface Piece { m: RoomModule; /** Bauart: steht nie zweimal hintereinander */ kin: string; hero?: readonly (readonly [number, number])[] }
+export interface Pool { start: Piece[]; fight: Piece[]; key: Piece[]; camp: Piece[]; secret: Piece[]; boss?: Piece[]; sides: Partial<Record<RoomType, Piece[]>> }
+
+const FREE = new WeakSet<GenRoom>(), FLIPPED = new WeakSet<GenRoom>(), CASTS = new WeakMap<Plan, Map<GenRoom, RoomModule>>();
+/** Raum einer freien Expedition: Ausgänge liegen, wo der Grundriss sie braucht, nicht wo der Ort sie erwartet */ export const isFree = (r: GenRoom) => FREE.has(r);
+/** Spiegelverkehrt gebaut (rechts und links im Bild vertauscht) */ export const isFlipped = (r: GenRoom) => FLIPPED.has(r);
+/** Ganze Karte mit Boss am Ende; Ausschnitte für alte Aufträge enden an einem Siegelraum */
+export const isWhole = (p: Plan) => p.boss.slot === 'boss' && p.start.slot === 'start';
+/** Form auf der Karte, im Bild links-rechts gespiegelt um `at`: Auf der Karte tauschen x und z die Rollen */
+export const flipped = (at: Pt, f: Sdf): Sdf => (x, z) => f(at.x + z - at.z, at.z + x - at.x);
+
+const HERO: Piece['hero'] = [[0, 7.4], [-5, 6], [5, 6]], D = Math.SQRT1_2;
+/** Wie sehr stören die Wege das Wahrzeichen? */
+function clash(p: Plan, r: GenRoom, hero: NonNullable<Piece['hero']>, side: number): number {
+  let sum = 0; for (const [rt, up] of hero) {
+    const x = r.x + (rt * side - up) * D, z = r.z + (-rt * side - up) * D; let near = Infinity;
+    for (const l of p.links) if (l.a === r || l.b === r) for (const q of l.pts) near = Math.min(near, (q.x - x) ** 2 + (q.z - z) ** 2);
+    sum += near < 4 ? 1 : near < 10 ? 0.5 : near < 18 ? 0.15 : 0;
+  }
+  return sum / hero.length;
+}
+/** Siegelraum des Zwischenbosses: der tiefere von beiden (dieselbe Regel wie im Kartenbau) */ export const denOf = (p: Plan) => p.rooms.filter((r) => r.slot === 'key').reduce((a, b) => (b.depth > a.depth ? b : a));
+/** Verteilt die Orte auf einen Grundriss. Reiner Zufall aus der Lage der Räume, die der Startwert schon verschoben hat. */
+export function cast(p: Plan, pool: Pool): Map<GenRoom, RoomModule> {
+  const known = CASTS.get(p); if (known) return known; const out = new Map<GenRoom, RoomModule>(), kin = new Map<GenRoom, string>(), rng = new Rng(p.rooms.reduce((h, r) => hash2(h, r.x * 1024 + r.z), 0x0f4e)); CASTS.set(p, out);
+  const decks = new Map<Piece[], Piece[]>(), listOf = (r: GenRoom): Piece[] => (r.slot === 'side' ? pool.sides[r.type] ?? pool.sides.treasure! : pool[r.slot] ?? []);
+  for (const r of [...p.rooms].sort((a, b) => a.depth - b.depth || a.id - b.id)) {
+    if (r.tags.some((t) => t.startsWith('mini:'))) continue; // Der Zwischenboss hat seinen eigenen Raum
+    const list = listOf(r); if (!list.length) continue; let deck = decks.get(list); if (!deck?.length) decks.set(list, (deck = rng.shuffle([...list])));
+    const next = new Set(r.links.map((id) => kin.get(p.rooms[id]!))); let best = 0, low = Infinity, turn = 1;
+    // Die vordersten Karten des Stapels: So passt der Ort zum Platz, und die Reihenfolge bleibt trotzdem Zufall
+    for (let i = 0; i < Math.min(6, deck.length); i++) { const q = deck[i]!, first = rng.chance(0.5) ? 1 : -1; for (const side of [first, -first]) { const v = clash(p, r, q.hero ?? HERO!, side) + (next.has(q.kin) ? 0.8 : 0) + i * 0.03; if (v < low - 1e-6) { low = v; best = i; turn = side; } } }
+    const q = deck.splice(best, 1)[0]!; kin.set(r, q.kin); FREE.add(r); if (turn < 0) FLIPPED.add(r); out.set(r, q.m);
+  }
+  return out;
+}
+/** Helle Spur vom Ausgang bis kurz vor die Raummitte: Der Hauptweg läuft sichtbar durch jeden Ort. */
+export function lead(c: MapCanvas, p: Plan, r: GenRoom, main: number, side: number, /** nur auf diesen Belägen, gebaute Böden bleiben ganz */ over: readonly number[], half = 1.5, rough = 0.6, stop = 0.34) {
+  const before = c.ground.slice();
+  for (const l of p.links) if (l.kind !== 'secret' && (l.a === r || l.b === r)) c.paintPath(l.pts.filter((q) => { const d = Math.sqrt((q.x - r.x) ** 2 + (q.z - r.z) ** 2); return d < r.r * 1.6 && d > Math.max(r.core + 0.6, r.r * stop); }), l.kind === 'main' ? half : half * 0.7, l.kind === 'main' ? main : side, rough);
+  for (let i = 0; i < before.length; i++) if (c.ground[i] !== before[i] && !over.includes(before[i]!)) c.ground[i] = before[i]!;
+}
+
+/** Was einen Ort trägt: Art und kleinste Größe, ab der es auf dem Telefon mindestens ein Fünftel des Bildes hoch ist */
+const TALL: Partial<Record<PropKind, number>> = {
+  statue: 1.4, statue_broken: 1.6, statue_giant: 0.7, obelisk: 1, monolith: 1.1, arch: 0.8, arch_broken: 1, pillar: 1.5, chain_pillar: 1.3, house_ruin: 0.7, tower_ruin: 0.7, gatehouse: 0.6, giant_ribs: 0.9, eclipse_shard: 1.3, rift: 1.2, tent: 0.9, sail_tent: 0.9, crane: 0.9, gearwork: 1, stilt_hut: 0.7, smoke_hut: 0.8,
+  bell_frame: 1.1, bell_tower: 0.6, crystal_blue: 2, crystal_violet: 2, coral: 2.4, giant_clam: 1.9, mast: 0.9, ship_stern: 0.8, ship_rib: 0.9, sea_stack: 1, apple_tree: 1, tree_pine: 1.5, tree_dead: 1.3, tree_giant: 0.6, ice_spire: 1.7, frozen_fountain: 0.8, telescope: 1, hearth: 1.1, sun_gate: 0.8, boat: 1.4, anchor: 2, pipes: 1.3, bookshelf: 1.1, archive_shelf: 1,
+  candle_wall: 1.2, cask: 1.2, giant_skull: 0.8, stairs: 1, well: 1.2, cage: 1.2, haystack: 1, chimney: 0.8, forge_ruin: 0.7, prop_beam: 1.2, drop_hammer: 0.9, figurehead: 1.2, buoy: 1.5, cold_forge: 0.9, greenhouse_wall: 0.9, loom: 1, net_rack: 1.2,
+};
+const SPOTS: readonly (readonly [number, number])[] = [[-7, 4.4], [7, 4.4], [-4.8, 5.8], [4.8, 5.8], [-8.8, 2], [8.8, 2], [-9.6, -0.6], [9.6, -0.6], [-6, 7.2], [6, 7.2], [0, 6.4]];
+/** Stünde hier etwas Hohes zwischen der Kamera und einem Ding zum Benutzen? */
+const veils = (c: MapCanvas, x: number, z: number) => c.interactables.some((i) => { if (i.kind === 'breakable') return false; const dx = x - i.x, dz = z - i.z, along = (dx + dz) * D; return along > -0.5 && along < 5 && Math.abs(dx - dz) * D < 2.4; });
+/** Jeder Ort braucht etwas, woran man ihn erkennt. Stand sein Wahrzeichen einem Ausgang im Weg, kommt eines aus `kinds` an die nächste gute Stelle im Bild. */
+export function crown(c: MapCanvas, p: Plan, kinds: readonly (readonly [PropKind, number])[]) {
+  for (const r of p.rooms) {
+    if (!FREE.has(r)) continue; const seen = c.props.some((q) => { const min = TALL[q.kind]; if (min === undefined || q.scale < min - 0.01) return false; const dx = q.x - r.x, dz = q.z - r.z, rt = (dx - dz) * D, up = (-dx - dz) * D; return Math.abs(rt) < 11 && up > -3 && up < 8.2; }); if (seen) continue;
+    let k = (r.id * 5 + (r.x & 7)) % kinds.length; const first = r.x & 1;
+    spot: for (let i = 0; i < SPOTS.length; i++) { const [rt, up] = SPOTS[i ^ (i < 10 ? first : 0)]!, x = r.x + (rt - up) * D, z = r.z + (-rt - up) * D; for (let n = 0; n < kinds.length; n++) { const [kind, scale] = kinds[(k + n) % kinds.length]!; if (veils(c, x, z)) continue; if (c.prop(kind, x, z, { rot: BACK + Math.PI - Math.sign(rt) * 0.25, scale, tall: true, inSolid: true })) { k++; break spot; } } }
+  }
+}
+/** Flachwasser, das nach dem Malen der Wege nur noch ein schmaler Streifen ist, wird wieder Boden: Sonst sähe es aus wie ein Riss */
+export function tidy(c: MapCanvas) {
+  const wet = (i: number) => c.ground[i] === GROUND.shallow && !c.solid[i], keep = new Uint8Array(c.w * c.h);
+  for (let z = 2; z < c.h - 4; z++) for (let x = 2; x < c.w - 4; x++) { let all = true; for (let b = 0; b < 3 && all; b++) for (let a = 0; a < 3 && all; a++) all = wet((z + b) * c.w + x + a); if (all) for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) keep[(z + b) * c.w + x + a] = 1; }
+  for (let i = 0; i < keep.length; i++) if (wet(i) && !keep[i] && c.owner[i]) c.ground[i] = GROUND.stone;
+}
+/** Licht an jeder Mündung eines Hauptwegs, auf der hinteren Seite: So zeigt schon der Blick aus der Raummitte, wo es weitergeht. */
+export function lamps(c: MapCanvas, p: Plan, kind: PropKind) {
+  for (const l of p.links) if (l.kind === 'main') for (const r of [l.a, l.b]) {
+    if (!FREE.has(r)) continue; const pts = l.a === r ? l.pts : [...l.pts].reverse(), i = pts.findIndex((q) => (q.x - r.x) ** 2 + (q.z - r.z) ** 2 > (r.r * 0.92) ** 2); if (i < 1) continue;
+    const q = pts[i]!, o = pts[i - 1]!, h = exact.atan2(q.x - o.x, q.z - o.z), nx = exact.cos(h), nz = -exact.sin(h), rear = nx + nz < 0 ? 1 : -1;
+    for (const [side, off] of [[rear, 2.2], [rear, 3], [-rear, 2.2], [-rear, 3]] as const) if (c.prop(kind, q.x + nx * side * off, q.z + nz * side * off, { rot: BACK + Math.PI })) break;
+  }
+}
+/** Umland am Hang wie `hang` (heights_kit), nur grob gerechnet: Bei siebzehn Orten auf einer Karte dauert es sonst zu lang. */
+export function slope(c: MapCanvas, p: Plan, back: number, wood: number) {
+  const spots: { x: number; z: number; r: number }[] = p.rooms.map((r) => ({ x: r.x, z: r.z, r: r.r })), B = 4; for (const l of p.links) for (let i = 0; i < l.pts.length; i += 2) spots.push({ x: l.pts[i]!.x, z: l.pts[i]!.z, r: l.width / 2 });
+  for (let bz = 0; bz < c.h; bz += B) for (let bx = 0; bx < c.w; bx += B) {
+    let low = Infinity, q = spots[0]!; for (const o of spots) { const d = Math.sqrt((o.x - bx - 2) ** 2 + (o.z - bz - 2) ** 2) - o.r; if (d < low) { low = d; q = o; } }
+    for (let z = bz; z < Math.min(c.h, bz + B); z++) for (let x = bx; x < Math.min(c.w, bx + B); x++) c.fill[z * c.w + x] = (x - q.x + z - q.z) * D + (c.noise(x, z, 9, 87) - 0.5) * 6 > 0 ? SOLID.void : c.noise(x, z, 26, 41) > 0.52 ? wood : back;
+  }
+}

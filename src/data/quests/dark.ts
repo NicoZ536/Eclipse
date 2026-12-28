@@ -7,14 +7,14 @@ import type { World } from '../../sim/World';
 import { giveXp, healOrb, spawnChest, startFight } from '../../sim/world/api';
 import { roomById } from '../../sim/world/encounters';
 import { addQuest, finishQuest, gift, markDone, openExit, questOf, seekAim, tell, textOf } from '../../sim/world/quests';
-import { beatAt } from '../../sim/world/quests/beats';
+import { beatAt, beatHere } from '../../sim/world/quests/beats';
 import { putMark } from '../../sim/world/quests/mark';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { aid } from '../../sim/party';
 import { crew } from './crew';
 import { banish, everyone, fx, stalk } from '../events/kit';
 
-/** Sekunden je Gefahrenstufe, höchste Stufe */ const RISE = 75, MOST = 7;
+/** Sekunden je Gefahrenstufe, höchste Stufe */ const RISE = 75, MOST = 7; /** Atempause nach einem besiegten Rudel, s */ const BREATH = 12;
 interface Dark { t: number; pack: number; ids: number[]; busy: boolean; shut?: boolean }
 const memo = (w: World): Dark => (w.mem.dark ??= { t: 0, pack: 25, ids: [], busy: false });
 const danger = (w: World) => questOf(w).danger ?? 1;
@@ -24,11 +24,13 @@ addQuest('dark', {
   setup(w) { const s = w.map.spawn, r = w.map.rooms.find((o) => o.type === 'start')!; openExit(w, s.x - 3, s.z + 2, r.id).prompt = 'Auftrag aufgeben'; questOf(w).danger = 1; },
   more: (w) => questOf(w).done < questOf(w).need,
   update(w, dt) {
-    const q = questOf(w), m = memo(w); if (q.done >= q.need || !w.players.length) return; m.t += dt; const d = Math.min(MOST, 1 + Math.floor(m.t / RISE) + q.done);
+    const q = questOf(w), m = memo(w); if (q.done >= q.need || !w.players.length) return; /* Zu dritt und mehr läuft die Uhr immer. Allein und zu zweit bleibt sie im Kampf um einen Riss fast stehen: Dort kann man nicht schneller machen, und wer wenig Schaden macht, stünde sonst beim ersten Riss schon in der höchsten Gefahr */ const few = w.players.length < 3; m.t += dt * (few && (m.busy || beatHere(w)) ? 0.25 : 1); const d = Math.min(MOST, 1 + Math.floor(m.t / RISE) + q.done);
     if (d > danger(w) && m.shut) q.danger = d; /* ein Riss ist gerade zugegangen, dazu steht schon genug da */ else if (d > danger(w)) { q.danger = d; tell(w, d >= MOST ? 'Finsterer wird es nicht mehr. Holt, was ihr könnt, oder geht!' : d === 2 ? 'Es wird dunkler, und die Gegner werden stärker. Gefahr 2.' : `Es wird dunkler. Gefahr ${d}.`, 'bad'); w.emit({ type: 'shake', x: w.players[0]!.x, z: w.players[0]!.z, power: 0.3 }); }
+    /* Allein und zu zweit gibt es nach jedem Rudel eine Atempause, sobald der Letzte liegt: Wo die Gegner viel aushalten (Zitadelle), kam sonst das nächste, bevor das alte besiegt war, und niemand kam mehr bis zum nächsten Riss */
+    if (few && !m.busy && m.ids.some((id) => { const a = w.actor(id); return !!a && !a.dead; })) m.pack = Math.max(m.pack, BREATH);
     m.shut = false; w.state.mood.eclipse = Math.max(w.state.mood.eclipse, d * 0.1); if (m.busy || (m.pack -= dt) > 0) return;
     m.pack = Math.max(15, 27 - 2 * d) / aid(w); m.ids = m.ids.filter((id) => { const a = w.actor(id); return !!a && !a.dead; }); const up = w.players.filter((p) => w.isAlive(p) && !p.mem.absent), p = up.length ? w.rng.pick(up) : null; if (!p || m.ids.length > w.players.length) return; // Erst wer die letzten fast los ist, bekommt neue: Sonst käme man allein nie bis zum nächsten Riss
-    const pool = Regions.get(w.state.spec.regionId).enemies.filter((e) => e.w > 0 && !['support', 'bruiser'].includes(Enemies.get(e.id).role) /* Heiler und Kolosse kommen nur mit den Trupps am Riss: Sonst sammeln sie sich */); m.ids.push(...stalk(w, p, w.rng.chance(0.5) ? 'shadeling' : w.rng.weighted(pool.map((e) => ({ w: e.w, v: e.id }))), Math.min(5, 1 + Math.floor(d / 3) + Math.floor(w.players.length / 2)), 9));
+    const pool = Regions.get(w.state.spec.regionId).enemies.filter((e) => e.w > 0 && !['support', 'bruiser', ...(few ? ['tank'] : [])].includes(Enemies.get(e.id).role) /* Heiler und Kolosse kommen nur mit den Trupps am Riss, für einen oder zwei Helden auch Schildträger: Sonst sammeln sie sich */); m.ids.push(...stalk(w, p, w.rng.chance(0.5) ? 'shadeling' : w.rng.weighted(pool.map((e) => ({ w: e.w, v: e.id }))), Math.min(5, 1 + Math.floor(d / 3) + Math.floor(w.players.length / 2)), 9));
   },
   // Umzug: Es wird nicht wieder hell.
   note: (w) => Math.min(99, Math.floor(memo(w).t / 5)),
