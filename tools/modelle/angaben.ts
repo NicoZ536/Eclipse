@@ -1,5 +1,5 @@
 /** Angaben je Modell (`angaben/<name>.json`). Alles außer `kind` und `id` ist freiwillig; Bedeutung und Beispiele: docs/NEUGESTALTUNG.md, „Ein Modell einbauen“. */
-import { STUFFS, type Flame, type Stuff } from '../../src/render/imported/format';
+import { STUFFS, type Flame, type Live, type Motion, type Stuff } from '../../src/render/imported/format';
 import type { FigureLook } from '../../src/contracts/sim';
 import type { Tone } from '../../src/data/items/looks/solids';
 
@@ -64,10 +64,10 @@ export interface Settings {
   /** Knochen, an die nichts gebunden wird */ without?: string[];
   /** Kästen (m), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen */ drop?: [Vec3, Vec3][];
   /** Zieldreiecke nah, Spielansicht, fern */ triangles?: Vec3; /** Kante ab diesem Winkel (Grad) */ crease?: number;
-  flames?: Flame[];
+  flames?: Flame[]; /** Requisite: Das behält sie vom Bauplan, etwa `["flame", "smoke", "spark"]`; alles Übrige kommt aus der Datei */ live?: Live[]; /** Requisite: Bewegung von Teilen der Datei (pendelnde Laterne, schwebender Splitter, wanderndes Licht) */ motions?: Motion[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, live: true, motions: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };

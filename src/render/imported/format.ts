@@ -3,6 +3,7 @@
  * Orte tragen Lage, Helligkeit, Dicke und Knochen; Punkte sind Orte mit einer Farbfläche samt Schraffur, denn an Kanten und Farbgrenzen teilen sich mehrere einen Ort. Dazu drei Dreieckslisten (nah, Spielansicht, fern). Orte und Punkte stehen in der Reihenfolge fern, Spielansicht, nah.
  */
 import type { Tone } from '../../data/items/looks/solids';
+import type { MoveKind } from '../core/move';
 import type { Fit } from './fit';
 
 export const MAGIC = 0x314d4452; // "RDM1"
@@ -39,6 +40,10 @@ export interface Look {
 export type Grip = 'fist' | 'soft';
 /** Flamme an einer Requisite: Fußpunkt und Größe */
 export type Flame = [x: number, y: number, z: number, size: number];
+/** Was eine Requisite vom Bauplan behält: Teile mit dieser Bewegung (`MoveKind`, z. B. `flame`, `smoke`, `spark`, `hang`, `hover`) oder mit eigenem Licht (`glow`) */
+export type Live = MoveKind | 'glow';
+/** Bewegung eines Teils der Modelldatei: `hang` pendelt um die Höhe `y` mit `a` im Bogenmaß, `hover` schwebt um `a` Meter, `shine` lässt Licht mit der Stärke `a` aufsteigen */
+export interface Motion { kind: 'hang' | 'hover' | 'shine'; /** Kasten (m), Standard: das ganze Modell */ box?: [[number, number, number], [number, number, number]]; a: number; y?: number; /** Phase in Umläufen */ ph?: number; /** Tempo 0..2 */ d?: number }
 export interface ModelHead {
   kind: 'figure' | 'item' | 'prop';
   /** Zahl der Punkte und der Orte */ n: number; places: number;
@@ -46,7 +51,7 @@ export interface ModelHead {
   /** Kosinus des Winkels, ab dem eine Kante hart bleibt */ crease: number;
   looks: Look[]; charts: Chart[];
   /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[]; /** eigene Körpermaße des Modells (Figuren mit Skelett aus dem Generator) */ fit?: Fit; /** so sind die Hände schon geschlossen (tools/modelle/haende.ts); 'flat' = absichtlich oder notgedrungen gelassen */ hands?: Partial<Record<'L' | 'R', Grip | 'flat'>>;
-  flames?: Flame[];
+  flames?: Flame[]; live?: Live[]; motions?: Motion[];
 }
 export const FIELDS = ['place', 'position', 'look', 'shade', 'thick', 'bones', 'far', 'mid', 'near'] as const;
 export type Field = (typeof FIELDS)[number];

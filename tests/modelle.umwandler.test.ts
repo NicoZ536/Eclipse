@@ -7,6 +7,7 @@ import { styled, toLab } from '../tools/modelle/farben';
 import { readGlb } from '../tools/modelle/glb';
 import { boxOf } from '../tools/modelle/netz';
 import { marked, stagesOf } from '../tools/modelle/vereinfachen';
+import { MOVE } from '../src/render/core/move';
 import { THEMES } from '../src/render/environment/theme';
 import { Geo } from '../src/render/geo/Geo';
 import { propMesh } from '../src/render/imported/build';
@@ -75,6 +76,11 @@ describe('Umwandeln', () => {
     expect(Math.hypot(...mean(woods).map((v, i) => v - mean(ash)[i]!))).toBeGreaterThan(0.02);
     const mat = woods.getAttribute('aMat'), sway = Array.from({ length: mat.count }, (_, i) => mat.getY(i)); expect(Math.max(...sway)).toBeGreaterThan(0); expect(Math.min(...sway)).toBe(0);
     expect(() => checkSettings({ kind: 'item', id: 'w', areas: [{ color: '#ffffff', stuff: 'stone' }] })).toThrow('Stoff');
+  });
+  it('`motions`: Nur was im Kasten liegt, bewegt sich, und Licht wandert nur auf Leuchtendem', async () => {
+    const prop = { kind: 'prop', id: 'crate/0', areas: [{ box: [[-9, -9, -9], [9, 9, 9]], stuff: 'stone' }], motions: [{ kind: 'hang', box: [[-9, 0.6, -9], [9, 9, 9]], y: 9, a: 0.1 }, { kind: 'shine', a: 0.5 }] } as Settings;
+    const g = propMesh(read((await convert(staff(), prop)).file), new Geo(1), () => {}, THEMES.woods), at = g.getAttribute('position'), move = g.getAttribute('aMove').array;
+    for (let i = 0; i < at.count; i++) expect(move[i * 4]).toBe(at.getY(i) >= 0.6 ? MOVE.hang : 0);
   });
   it('`drop` nimmt genau das Stück im Kasten weg, der Rest bleibt an seinem Platz', async () => {
     const whole = boxOf(read((await convert(staff(), item())).file).position), middle = (whole.min[1] + whole.max[1]) / 2;

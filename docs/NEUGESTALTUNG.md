@@ -220,6 +220,8 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `slim` | `{ "above": 1.1, "depth": 0.76, "wide": 0.2 }`: macht Brust und Kragen flacher, die Arme bleiben |
 | `parts` | Teile einzeln an Spielknochen setzen, siehe „Tiere aus Teilen“ |
 | `flames` | Flammen einer Requisite: `[x, y, z, Größe]`; sie bewegen sich wie bisher |
+| `live` | Was eine Requisite vom Bauplan behält, nach Bewegungsart aus `core/move.ts`: `["flame", "smoke", "spark"]` für Feuer, `hang` für Pendelndes, `hover` für Schwebendes, `glow` für alles Leuchtende. Lage und Größe bleiben genau dieselben. Zählt `height` mit Flammen, `height` auf den Körper setzen |
+| `motions` | Bewegt Teile der Modelldatei: `[{ "kind": "hang", "box": […], "y": 2.4, "a": 0.1 }]` pendelt um die Höhe `y`, `hover` schwebt um `a` Meter, `shine` lässt Licht auf Leuchtendem wandern |
 | `look` | Heldenaussehen, an dem gemessen wird, z. B. `{ "armorTier": 3 }` |
 
 Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstand, Standard 0,09) und/oder `box` (zwei Ecken in Metern). Passen mehrere, gewinnt der ähnlichste. Er setzt `metal`, `glow`, `tint` (Spielerfarbe), `stipple`, `angle` (Linienwinkel, 0 = längs für Tuch und Haar), `surf`, `noise`, `paint` (neue Farbe), `tones` (Farbstufen), `vivid` (kräftig bleiben) oder `bones` (nur an diese Knochen binden, `cape*` meint alle mit diesem Anfang). Leuchten erkennt der Umwandler sonst nur an einer Leuchttextur, Metall nur an einer Metalltextur.
