@@ -17,7 +17,7 @@ import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './net
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
 import { strays, withoutSplinters } from './splitter';
-import { levelFaces, pieceFaces } from './stueck';
+import { cropFaces, levelFaces, pieceFaces } from './stueck';
 import { bindParts, separate } from './teile';
 import { stagesOf, type Stage } from './vereinfachen';
 import { templateOf, type Template } from './vorbild';
@@ -115,6 +115,7 @@ const HEAD_DETAIL = 5;
 export async function convert(glb: Uint8Array, settings: Settings): Promise<{ file: Uint8Array; report: Report }> {
   const started = performance.now(), s = checkSettings(settings), template = await templateOf(s);
   let soup: Soup = await readGlb(glb); const source = soup.material.length;
+  if (s.crop) soup = pickFaces(soup, Uint32Array.from(cropFaces(soup.position, s.crop)));
   if (s.piece) soup = pickFaces(soup, Uint32Array.from(pieceFaces(soup.position, s.piece, s.facing, s.up)));
   if (s.level) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.level, s.facing, s.up)));
   align(soup.position, s, template, soup.skeleton?.pos);

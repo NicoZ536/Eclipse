@@ -2,8 +2,9 @@
   "source": "set_ru_o02_1",
   "kind": "prop",
   "facing": "+x",
+  "all": {"crease": 40, "specks": 80, "colors": 4},
   "pieces": [
-    {"id": "bridge_rail/0", "base": "stone", "triangles": [2200, 1100, 480]},
-    {"id": "bridge_rail/1", "base": "stone", "triangles": [2200, 1150, 480]}
+    {"id": "bridge_rail/0", "crop": [[0, 0.5, 0], [1, 1, 1]], "base": "stone", "triangles": [3400, 1170, 480]},
+    {"id": "bridge_rail/1", "crop": [[0, 0, 0], [1, 0.5, 1]], "base": "stone", "triangles": [3300, 1190, 480]}
   ]
 }

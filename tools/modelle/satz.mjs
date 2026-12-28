@@ -6,6 +6,7 @@
  *   `turn`    Drehung in der Bildebene in Grad, 180 = steht auf dem Kopf
  *   `tones`   Stoff → Texturfarben, wo die Automatik danebenliegt; `"#rrggbb"` als Stoff malt die Farben genau so
  *   `base`    Requisiten: Stoff, aus dem das Stück im Wesentlichen besteht; er nimmt alles Graue, Braune und Helle
+ *   `crop`    Kasten der GLB (Anteile 0 bis 1 je Achse) statt der Stelle in der Reihe, für Sätze in zwei Reihen
  *   `sway`    Windbewegung der Stoffe Laub und Tuch (Requisiten)
  *   alles andere (`triangles`, `areas`, `drop`, `height`, `rotate` …) geht unverändert in die Angaben
  * Was nicht zugeordnet ist, verteilt `sorted`: Stahl, Beschlag und Leuchtendes folgen der Farbtafel des Stücks (und damit der Seltenheit), alles Übrige behält die Farbe der Vorlage.
@@ -80,7 +81,7 @@ await withTools(async (load) => {
   const { convert } = await load('umwandler.ts');
   for (const [i, piece] of set.pieces.entries()) {
     const { id, turn, tones, sway, base, areas = [], ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
-    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: prop ? 'prop' : 'item', id, facing: set.facing ?? '+z', piece: [i + 1, set.pieces.length], ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(prop || set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: prop ? [2000, 950, 400] : [1800, 900, 400], ...set.all, ...rest };
+    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: prop ? 'prop' : 'item', id, facing: set.facing ?? '+z', ...(piece.crop || set.pieces.length === 1 ? {} : { piece: [i + 1, set.pieces.length] }), ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(prop || set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: prop ? [2000, 950, 400] : [1800, 900, 400], ...set.all, ...rest };
     if (turn || rest.rotate) settings.rotate = [rx, ry, rz + (turn ?? 0)];
     try {
       const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones, sway, base)];

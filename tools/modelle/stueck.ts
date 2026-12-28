@@ -71,3 +71,18 @@ export function levelFaces(P: ArrayLike<number>, level: [number, number], facing
   if (!turned) throw new Error('`level`: `facing` und `up` stehen nicht senkrecht aufeinander'); // auf die Seite gelegt, ist eine Säule eine Reihe
   return pieceFaces(P, level, facing, turned);
 }
+/**
+ * Dreiecke aller zusammenhängenden Teile, deren Mitte im Kasten `crop` liegt (Anteile 0 bis 1 der ganzen GLB, in ihren eigenen Achsen).
+ * Für Sätze, die der Generator in zwei Reihen hintereinander gestellt hat.
+ */
+export function cropFaces(P: ArrayLike<number>, [low, high]: [Vec3, Vec3]): number[] {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < P.length; i++) { min[i % 3] = Math.min(min[i % 3]!, P[i]!); max[i % 3] = Math.max(max[i % 3]!, P[i]!); }
+  const inside = (g: Group) => [0, 1, 2].every((k) => {
+    let from = Infinity, to = -Infinity; for (const f of g.faces) for (let c = 0; c < 3; c++) { const v = P[f * 9 + c * 3 + k]!; from = Math.min(from, v); to = Math.max(to, v); }
+    const at = ((from + to) / 2 - min[k]!) / (max[k]! - min[k]!); return at >= low[k]! && at <= high[k]!;
+  });
+  const faces = islands(P, (corner) => P[corner * 3]!).filter(inside).flatMap((g) => g.faces);
+  if (!faces.length) throw new Error('`crop`: In diesem Kasten liegt kein Teil');
+  return faces;
+}
