@@ -1,6 +1,7 @@
 /** Runde Minimap: vorgezeichnete Karte, Nebel, Markierungen. Oben im Kreis ist oben im Bild. */
 import type { Actor, Interactable, LevelMap, SimEvent } from '../../contracts/sim';
 import { lerpAngle } from '../../core/math';
+import { takenBy } from '../../sim/world/taken';
 import { h, setStyle } from '../core/dom';
 import type { Ui } from '../core/ctx';
 import { memberOf } from '../core/party';
@@ -65,7 +66,7 @@ export class Minimap implements HudPart {
   /** Was sich selten ändert: Größe, Nebel und die Liste der ortsfesten Zeichen */
   slow(f: HudFrame) {
     this.prepare(f); if (!this.size) { this.size = this.cv.clientWidth; this.last = NaN; if (this.size) this.cv.width = this.cv.height = Math.round(this.size * Math.min(2.5, devicePixelRatio || 1)); }
-    const fog = fogOf(f.s.map); let n = 0; for (const i of f.s.state.interactables) if (i.state !== 2 && i.prompt && i.kind !== 'breakable' && i.kind !== 'secret_wall' && fog.seen(i.x, i.z)) this.things[n++] = i; this.things.length = n;
+    const fog = fogOf(f.s.map); let n = 0; for (const i of f.s.state.interactables) if (i.state !== 2 && i.prompt && !takenBy(i, f.me.id) && i.kind !== 'breakable' && i.kind !== 'secret_wall' && fog.seen(i.x, i.z)) this.things[n++] = i; this.things.length = n;
   }
   /** Kamera dieses Bildes: Mitte in der Welt, Drehung, Maßstab und Halbmesser in Leinwandpunkten */ private mx = 0; private mz = 0; private sin = 0; private cos = 1; private k = 1; private R = 1; /** zuletzt gesetzter Punkt */ private x = 0; private y = 0; private a = 0; private out = false;
   /** Setzt einen Weltpunkt auf die Karte. Am Rand gehalten wird nur mit `edge`; sonst false, wenn er außerhalb liegt. */

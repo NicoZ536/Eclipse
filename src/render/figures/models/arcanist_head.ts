@@ -27,11 +27,13 @@ export function wingCollar(s: Sculpt, outer: Paint, inner: Paint, trim: Paint, o
 
 export interface Hair { back: Panel; left: Panel }
 /** Schwungketten (Rückenhaar am aufrechten Hilfsknochen x_crown): Haarbahn liegt am Hinterkopf an und fällt bis über die Hüfte, links eine lange Strähne vor der Schulter. */
-export function hairChains(rig: Rig, len: number, /** ein Rückenteil liegt auf dem Haar */ lid?: Lid): Hair {
+export function hairChains(rig: Rig, len: number, /** ein Rückenteil liegt auf dem Haar */ lid?: Lid, /** so weit trägt eine Brustrüstung vorn auf (m) */ armor = 0): Hair {
   const H = rig.body.head, h = rig.at('head'), n = rig.at('neck')[1], cy = h[1] + 0.46 * H, col = (x: number): V3[] => [[x * 0.95, cy + 0.14 * H, h[2] - 0.45 * H], [x * 1.2, n + 0.05, h[2] - 0.135], [x * 1.3, n - 0.22, -0.21], [x * 1.7 + 0.03, n - 0.22 - 0.24 * len, -0.26], [x * 1.9 + 0.07, n - 0.22 - 0.5 * len, -0.29]];
-  const o = { hair: true, out: [0, 0, -1] as V3, stiff: 0.028, gravity: 6, drag: 3, pad: 0.065, lift: 1.9, onto: 'chest', guard: true }, side: V3[] = [[0.42 * H, cy + 0.02 * H, h[2] - 0.14 * H], [0.128, n + 0.02, -0.005], [0.166, n - 0.12, 0.13], [0.172, n - 0.27, 0.155], [0.19, n - 0.42, 0.155]];
+  const o = { hair: true, out: [0, 0, -1] as V3, stiff: 0.028, gravity: 6, drag: 3, pad: 0.065, lift: 1.9, onto: 'chest', guard: true };
+  // Vordere Strähne, vom Kopfknochen aus gemessen: setzt an der Schläfe an, fällt an der Wange entlang und liegt auf Kragen und Brust. Eigener Name, denn `hl*` schöbe die Modelldatei auf ihre alten, zu weiten Maße
+  const side = ([[0.084, 0.118, 0.045], [0.098, 0.05, 0.066], [0.097, -0.02, 0.068], [0.095, -0.09, 0.074], [0.1, -0.17, 0.092], [0.108, -0.3, 0.118], [0.115, -0.44, 0.115], [0.12, -0.56, 0.1]] as V3[]).map(([x, y, z]): V3 => [x, h[1] + y, h[2] + z + armor * Math.min(1, Math.max(0, 0.02 - y) / 0.12)]);
   rig.bone('x_crown', 'head', [0, cy + 0.14 * H, h[2] - 0.45 * H]);
-  return { back: panelChains(rig, 'hb', 'x_crown', [col(0.085), col(0), col(-0.085)], 5, { ...o, ...(lid ? { lid } : {}) }), left: panelChains(rig, 'hl', 'head', [side], 4, { hair: true, out: [0, 0, 1], stiff: 0.12, pad: 0.055 }) };
+  return { back: panelChains(rig, 'hb', 'x_crown', [col(0.085), col(0), col(-0.085)], 5, { ...o, ...(lid ? { lid } : {}) }), left: panelChains(rig, 'lock', 'head', [side], 7, { hair: true, out: [0, 0, 1], stiff: 0.12, pad: 0.012 + armor, onto: 'chest' }) };
 }
 /** Strähne entlang einer Kurve, an beiden Enden spitz. */
 function lock(s: Sculpt, p: Paint, pts: V3[], r: number, skin: Skin = 'head', steps = 7, flat = 0.7) {
@@ -57,7 +59,7 @@ export function moonHead(s: Sculpt, hair: Hair, o: { skin: Paint; hair: Paint; e
   // je eine breite Schläfensträhne rahmt das Gesicht und fällt hinter die Wange zurück
   s.both(() => lock(s, o.hair, [[0.12 * H, cy + 0.5 * H, z + 0.3 * H], [0.4 * H, cy + 0.34 * H, z + 0.04 * H], [0.46 * H, cy - 0.02 * H, z - 0.16 * H], [0.43 * H, cy - 0.55 * H, z - 0.24 * H]], 0.036, 'head', 7, 0.8));
   s.keep(() => {
-  const front = hair.left.cols[0]!, fsk = chainSkin(s.rig, hair.left.names, false, 0.04); lock(s, o.hair, front, 0.036, fsk, 8, 0.55); lock(s, o.hair, front.map((q, i): V3 => [q[0] + 0.026 * Math.sin(i * 1.5 + 0.6), q[1] + 0.03 * i, q[2] + 0.012]), 0.022, fsk, 7, 0.7);
+  const front = hair.left.cols[0]!, fsk = chainSkin(s.rig, hair.left.names, false, 0.04); lock(s, o.hair, front, 0.027, fsk, 14, 0.5); lock(s, o.hair, front.map((q, i): V3 => [q[0] + 0.012 * Math.sin(i * 0.9 + 0.6), q[1] + 0.012 * i, q[2] + 0.009]), 0.017, fsk, 12, 0.65);
   if (t >= 1) s.gem(curve(front, 0.8), 0.03, 0.02, o.circlet, { skin: fsk, noOcc: true, seg: 6, waist: 0.5 });
   if (o.bare) return;
   // Stirnreif, ab Stufe 2 mit aufrechter Mondsichel, ab Stufe 4 mit Zinken

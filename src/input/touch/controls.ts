@@ -190,7 +190,7 @@ export class TouchControls {
     const up = !me.dead && !me.downed, party = readParty(g.state.actors, me.id, null, this.party), ally = up ? fallenInReach(party, me, this.fallen, this.pillPointer !== -1) : null; this.fallen = ally?.actor.id ?? 0;
     // In größeren Gruppen sagt das Klassenzeichen, wem geholfen wird.
     if (ally) return this.pill.show(party.length > 1 ? ally.glyph : 'life_return', 'Aufrichten', ally.actor.name + ' · halten', ally.actor.revive, true, party.length > 1);
-    const i = !up ? null : nearestInteractable(g.state.interactables, me.x, me.z);
+    const i = !up ? null : nearestInteractable(g.state.interactables, me.x, me.z, me.id);
     setClass(this.pill.el, 'high', i?.kind === 'cat'); // hochkant läge das Schild sonst genau auf dem Kater, den es meint
     if (i) this.pill.show(i.kind === 'chest' ? 'chestbox' : i.kind, i.prompt, waitsForPeace(i, g.state.actors, g.map.rooms) ? 'Erst nach dem Kampf' : i.hold > 0 ? 'Halten' : 'Antippen', i.progress, false); else { this.releasePill(); this.pill.hide(); }
   }

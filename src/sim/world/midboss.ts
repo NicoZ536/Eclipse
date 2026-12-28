@@ -11,6 +11,7 @@ import { rollChest } from '../loot';
 import { Enemies } from '../registry';
 import { healOrb } from './api';
 import { roomById, startFight, type Fight, type Spawn } from './encounters';
+import { footing } from './footing';
 
 /** Der Zwischengegner eines Gebiets */
 export const midbossOf = (region: RegionId): MidbossId | null => MIDBOSS_IDS.find((id) => Enemies.get(id).midboss!.region === region) ?? null;
@@ -20,7 +21,7 @@ export function startMidboss(w: World, roomId: number, id: MidbossId, o: Midboss
   return startFight(w, roomId, {
     kind: 'arena', lock: o.lock ?? true, waves: [[{ id }, ...(o.escort ?? [])]],
     onSpawn: (_w, a) => {
-      if (a.defId !== id) return; const r = roomById(w, roomId)!, at = w.freeSpot(r.x, r.z, a.radius); a.x = a.px = at.x; a.z = a.pz = at.z; // er erwartet die Helden in der Mitte
+      if (a.defId !== id) return; const r = roomById(w, roomId)!, at = footing(w, r.x, r.z, a.radius, { roomId }); a.x = a.px = at.x; a.z = a.pz = at.z; // er erwartet die Helden in der Mitte
       o.onSpawn?.(w, a);
     },
     onDone: () => { const r = roomById(w, roomId)!; raiseFallen(w, r); healOrb(w, r.x, r.z, 0.3); o.onDone?.(w); },
