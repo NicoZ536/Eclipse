@@ -7,7 +7,7 @@
   "pieces": [
     {"id": "j_ring_wheat", "rotate": [0, -26, 0], "band": {"to": 0.55, "width": 0.6}, "specks": 3, "triangles": [1000, 420, 180], "tones": {"trim": "#eaa937 #804a10 #ae9077 #aa6828", "glow": "#da840c"}},
     {"id": "-"},
-    {"id": "j_ring_digger", "rotate": [0, -30, 0], "band": {"to": 0.5, "width": 0.6}, "tones": {"steel": "#a2a4a4 #747576 #929394 #464241", "wood": "#8b4e25 #70371d #5a3629", "#6b4a3c": "#64473b #592515 #645651 #4a2922 #3b2f30"}},
+    {"id": "-"},
     {"id": "-"},
     {"id": "u_wager", "rotate": [0, -32, 0], "band": {"to": 0.5, "width": 0.6}, "specks": 2, "tones": {"bone": "#eeca8b #bb9c75 #e2b782 #866e50", "steel": "#524b4a #363335", "dark": "#24190f #3c2b1a"}}
   ]

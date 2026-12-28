@@ -9,6 +9,6 @@
     {"id": "j_amulet_windkey", "specks": 4, "tones": {"steel": "#989eab #b4bac1 #828694 #63a6c1 #5e92a5", "glow": "#39d6e5 #41bbc9"}},
     {"id": "u_clapper", "tones": {"steel": "#545258 #8e8e93 #3d3b43 #6e6c71 #4f566c", "dark": "#28282d", "trim": "#ab8131 #896827 #5b4a30 #725727"}},
     {"id": "j_amulet_cellarkey", "tones": {"#8d6a58": "#543131 #7a6b67 #6a494a"}},
-    {"id": "j_amulet_whistle", "specks": 3, "tones": {"trim": "#c38f2f #e7ab28 #a67320 #786c58 #7b521a #8b8477", "dark": "#553410 #2f1e11 #5c4b33", "#4d5f8c": "#1a1d37 #22264e #1a191d", "steel": "#999a99 #37343a"}}
+    {"id": "-"}
   ]
 }

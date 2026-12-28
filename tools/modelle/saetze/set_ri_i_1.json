@@ -7,7 +7,7 @@
   "pieces": [
     {"id": "u_last_coal", "rotate": [0, 0, 0], "band": {"to": 0.62, "width": 0.7}, "tones": {"trim": "#764230 #b96346 #994c32", "glow": "#fb4303 #c72e0a #841504", "dark": "#151415 #361714 #56160e"}},
     {"id": "u_two_shadows", "rotate": [0, 22, 0], "tones": {"glow": "#7901de #9d67ce #6a0ebf #b88ede #8038c2 #3d0779 #c7afdd", "dark": "#201f32 #28124f", "steel": "#af9ac5 #bebfbe #abadae #999d9d"}},
-    {"id": "u_hammer_beat", "rotate": [0, 22, 0], "tones": {"steel": "#9a9b9d #89888a #787271", "dark": "#3f3f46 #25262f #605f62", "wood": "#8f5635 #473532 #694132"}},
+    {"id": "u_hammer_beat", "rotate": [0, 0, 0], "specks": 10, "tones": {"steel": "#9a9b9d #89888a #787271 #3f3f46 #25262f #605f62", "wood": "#8f5635 #473532 #694132"}},
     {"id": "u_coast_fires", "rotate": [0, 22, 0], "tones": {"glow": "#fe5304 #ffb405 #c95018 #fe7e06 #fe9a06", "trim": "#b18421 #ce9f34 #a26445 #7a6847", "stone": "#545857 #7d7973 #656764 #434749"}},
     {"id": "u_key_bunch", "tones": {"trim": "#cb9c35 #aa8231 #8f6d2c #9e8860 #6f5324 #786b51", "steel": "#33353b #a1a6a7 #7b7f81 #5c6267 #44474b", "dark": "#544329 #40311f"}}
   ]

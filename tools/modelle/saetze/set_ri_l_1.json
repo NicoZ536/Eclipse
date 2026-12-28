@@ -7,7 +7,7 @@
   "pieces": [
     {"id": "j_ring_oracle", "rotate": [0, 48, 0], "band": {"to": 0.62, "width": 0.7}, "tones": {"dark": "#546e47 #277259 #796824", "trim": "#b78a1c #946e12 #86a46c", "glow": "#07bad3 #0f92a8 #0ba4bb", "steel": "#18ab9e #147473 #19958d #168481"}},
     {"id": "j_ring_slag", "rotate": [0, 50, 0], "band": {"to": 0.62, "width": 0.7}, "tones": {"stone": "#464f5b #192237 #295b67 #66757d #3a2730 #95989a", "glow": "#faaa09 #fe5c05 #fe8404 #a84523 #672c22 #e4541a"}},
-    {"id": "j_ring_vigil", "rotate": [0, 38, 0], "band": {"to": 0.62, "width": 0.65}, "specks": 3, "tones": {"glow": "#49137d #5f0e95 #753a9c #9462ad", "edge": "#e0cfcd #dab6dc", "steel": "#949395 #bab2b3", "dark": "#98869a #72677c #ae86be #4a3f62 #5e526f #23262e"}},
+    {"id": "j_ring_vigil", "rotate": [0, 30, 0], "band": {"to": 0.62, "width": 0.65}, "specks": 3, "tones": {"glow": "#49137d #5f0e95 #753a9c #9462ad", "edge": "#e0cfcd #dab6dc", "steel": "#949395 #bab2b3", "dark": "#98869a #72677c #ae86be #4a3f62 #5e526f #23262e"}},
     {"id": "j_ring_rivet", "rotate": [0, 45, 0], "band": {"to": 0.7, "width": 0.7}, "specks": 4, "tones": {"trim": "#9b771d #c4a33b #b38c2a #ad8e53 #a88e73 #615135 #806836 #9e8d96", "dark": "#3d3c44 #54545b #65666c #4c433a"}}
   ]
 }

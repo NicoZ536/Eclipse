@@ -61,7 +61,7 @@ export function createLoot(kit: FxKit): FxModule {
   function stock(s: GameSession) {
     const region = s.state.spec.regionId, me = s.state.actors.find((a) => a.id === s.localId), cls = me?.setup?.classId; if (!cls) return; const key = `${region}|${cls}`;
     if (key !== place) { place = key; clearGear(); todo = localBases(stocked(region), cls).map((b) => ({ id: b.id, look: b.look!() })); }
-    if (coming) { if (!coming.lay()) { gear = coming; coming = null; gear.begin(); } return; } if (!todo.length) return; for (const e of todo) { const name = importedName('items', e.id); if (name && !importedSettled(name)) return; } const t = performance.now(); do { const e = todo.pop()!; slots.set(e.id, done.push(fine(pieceOf(e, done.length + 40))) - 1); } while (todo.length && performance.now() - t < STOCK_MS);
+    if (coming) { if (!coming.lay()) { gear = coming; coming = null; gear.begin(); } return; } if (!todo.length) return; if (todo.map((e) => importedName('items', e.id)).filter((name) => name && !importedSettled(name)).length) return; /* fragt alle zugleich an, nicht eine nach der anderen */ const t = performance.now(); do { const e = todo.pop()!; slots.set(e.id, done.push(fine(pieceOf(e, done.length + 40))) - 1); } while (todo.length && performance.now() - t < STOCK_MS);
     if (!todo.length) { coming = new SolidBatch(ctx, done, GEAR_CAP, ctx.q.tier === 'high'); done = []; }
   }
   /** Form eines Stücks am Boden, aus seiner Datei oder aus dem Bauplan */

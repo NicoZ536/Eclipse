@@ -45,7 +45,7 @@ Die 18 ersten Stücke haben keinen Bauplan (`look`), also auch keine Farbtafel; 
 | set_am_l_1 | 1 | 40 | nail, windkey, u_clapper, cellarkey, whistle (Nachbesserung) | 01a2bcbf-2feb-7d1d-8739-04978e3d3826 | eingebaut |
 | set_ri_l_1 | 1 | 40 | oracle, slag, vigil, rivet (Nachbesserung) | 01a2bcc1-8118-79f6-b75a-eb59888d34d3 | eingebaut |
 | set_ri_m_1 | 1 | 40 | weld, bone, thief, gravedigger (Nachbesserung) | 01a2bcc4-bf8f-7bb1-9e10-e8311145ed0f | eingebaut |
-| set_ri_n_1 | 1 | 40 | burnglass, trader, button, lamplight, toll (Nachbesserung) | 01a2bce1-3f1b-75a2-87e4-a79bb5ae2040 | wartet auf die Datei |
+| set_ri_n_1 | 1 | 40 | burnglass, trader, button, lamplight, toll (Nachbesserung) | 01a2bce1-3f1b-75a2-87e4-a79bb5ae2040 | drei eingebaut |
 
 Verbraucht: 1040 von 1050.
 
@@ -62,16 +62,27 @@ Besser als der Bauplan, auch in kleiner Zelle, in der Gegenstandsansicht und am 
 
 Im laufenden Spiel geprüft (852×393): Sätze a bis d im Gepäck, Stichproben in der Gegenstandsansicht und am Boden (Wald, Valtheris).
 
-## Stand: 94 von 103 mit Modell, 9 Ringe beim Bauplan
+## Ergebnis: 92 von 103 mit Modell, 11 beim Bauplan
 
-- **Warten auf `set_ri_n_1` (5):** Linsen-, Händler-, Laternen-, Glockenring, Livreeknopf. Bei den ersten Vorlagen waren im kleinen Zeichen Reif, Loch oder Aufsatz nicht zu erkennen.
-- **Bauplan bleibt (4):** Knoten-, Gesandten-, Tänzer- und Reifring. Ihre Aufsätze verschwimmen in kleiner Zelle, und die Credits sind verbraucht.
+Alle Zeichen lagen am Ende klein nebeneinander (42 Punkte, doppelte Auflösung wie am Handy). Beim Bauplan bleibt, was dort klarer ist: Reif, Loch und Aufsatz müssen sofort zu erkennen sein.
 
-Ringe beschreiben: nie „finger“ schreiben, der Generator macht daraus Finger mit Loch oder Scheiden. Am besten wurde „jewelry ring, thick round circular hoop standing upright like a big letter O, its large empty round hole facing the viewer, one oversized ornament on top“ (Satz m): Reif, Loch und Aufsatz stehen dann ohne Drehen richtig.
+| Stück | Warum der Bauplan |
+|---|---|
+| Richterring | Auge weggedreht, Loch winzig |
+| Diebesring | Maske verliert klein ihre Augen |
+| Händlerring | Münzen werden ein Klumpen |
+| Glockenring | Glocke steht in der Vorlage auf dem Kopf |
+| Flottenring, Gräberring | Anker und Werkzeuge verdecken das Loch |
+| Knoten-, Gesandten-, Tänzer-, Reifring | Aufsatz verschwimmt |
+| Bootsmannspfeife | Vorlagen zeigen eine Trillerpfeife |
 
-## Für den Briefkasten
+**Noch zu streichen:** `ring_judge`, `ring_fleet` und `ring_digger` aus der Zeile `j_` in `src/render/imported/table.ts`, danach ihre Dateien in `src/render/imported/data/` und `tools/modelle/angaben/` löschen. In den Satzdateien stehen sie schon als ausgelassen.
 
-- `set_ri_n_1.glb = 01a2bce1-3f1b-75a2-87e4-a79bb5ae2040`
+Zum Schluss nachgezogen: Aal-, Glieder-, Perl-, Umbra-, Korona-, Fürsten-, Prismenring, Ring der Nachtwache, Hammertakt, Rabenkralle (Winkel, schmalerer Reif, hellere Töne).
+
+Nebenbei behoben: Umrisse vergaßen weitere Löcher und malten offene zu (`umriss.ts`); Bodenstücke forderten ihre Dateien einzeln nacheinander an, Ersatzformen lagen dadurch lange (`fx/loot.ts`).
+
+Ringe beschreiben: nie „finger“ schreiben, der Generator macht daraus Finger mit Loch oder Scheiden. Am besten wurde „jewelry ring, thick round circular hoop standing upright like a big letter O, its large empty round hole facing the viewer, one oversized ornament on top“ (Sätze m und n): Reif, Loch und Aufsatz stehen dann ohne Drehen richtig.
 
 ## Schwebende Beigaben
 

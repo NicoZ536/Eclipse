@@ -3,7 +3,7 @@
   "id": "j_ring_vigil",
   "facing": "+x",
   "piece": [3,4],
-  "rotate": [0,38,0],
+  "rotate": [0,30,0],
   "crease": 50,
   "specks": 3,
   "triangles": [700,350,160],
