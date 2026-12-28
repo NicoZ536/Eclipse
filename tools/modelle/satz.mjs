@@ -5,6 +5,7 @@
  *   `id`      Kennung wie in table.ts, "-" = auslassen
  *   `turn`    Drehung in der Bildebene in Grad, 180 = steht auf dem Kopf
  *   `tones`   Stoff → Texturfarben, wo die Automatik danebenliegt; `"#rrggbb"` als Stoff malt die Farben genau so
+ *   `near`    true = Texturfarben, die `tones` nicht nennt, folgen der ähnlichsten genannten statt der Automatik (die Farben schwanken mit Drehung und `specks`)
  *   alles andere (`triangles`, `areas`, `drop`, `height`, `rotate` …) geht unverändert in die Angaben
  * Was nicht zugeordnet ist, verteilt `sorted`: Stahl, Beschlag und Leuchtendes folgen der Farbtafel des Stücks (und damit der Seltenheit), alles Übrige behält die Farbe der Vorlage.
  * Danach: Kennungen in src/render/imported/table.ts eintragen, `node tools/modelle/umrisse.mjs` aufrufen, Bilder ansehen.
@@ -43,10 +44,11 @@ function calmed(hex) {
 /** Stoffe der Farbtafel (`Tone`) */
 const STUFF = ['steel', 'dark', 'trim', 'grip', 'wood', 'bone', 'cloth', 'stone', 'glow', 'edge'];
 /** Bereiche für alle Texturfarben: erst die Vorgaben, der Rest nach Farbfamilien */
-function sorted(texture, tones = {}) {
+function sorted(texture, tones = {}, near = false) {
   const families = new Map(), given = new Set();
   for (const [kind, list] of Object.entries(tones)) for (const c of list.split(' ')) { given.add(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
-  for (const c of texture) if (!given.has(c)) { const kind = kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
+  const apart = (a, b) => Math.hypot(...rgb(a).map((v, k) => v - rgb(b)[k])), alike = (c) => [...families].flatMap(([kind, list]) => list.map((o) => [apart(c, o), kind])).sort((a, b) => a[0] - b[0])[0][1];
+  for (const c of texture) if (!given.has(c)) { const kind = near && given.size ? alike(c) : kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
   // Ein Wappen im selben Holz wie sein Schild hebt sich nur durch die Helligkeit ab: Klafft dort eine Lücke, werden es zwei Farben
   for (const [kind, list] of [...families]) {
     if (list.length < 2 || kind.startsWith('#') || STUFF.includes(kind)) continue;
@@ -65,11 +67,11 @@ let bad = 0;
 await withTools(async (load) => {
   const { convert } = await load('umwandler.ts');
   for (const [i, piece] of set.pieces.entries()) {
-    const { id, turn, tones, areas = [], ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
+    const { id, turn, tones, areas = [], near = set.near, ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
     const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: 'item', id, facing: set.facing ?? '+z', piece: [i + 1, set.pieces.length], ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: [1800, 900, 400], ...set.all, ...rest };
     if (turn || rest.rotate) settings.rotate = [rx, ry, rz + (turn ?? 0)];
     try {
-      const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones)];
+      const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones, near)];
       const { file, report } = await convert(glb, settings), name = id.replace('#', '_');
       writeFileSync(join(ROOT, 'tools/modelle/angaben', `${name}.json`), text(settings)); writeFileSync(join(ROOT, 'src/render/imported/data', `${name}.bin`), file);
       console.log(`${id}: ${report.triangles.join('/')} Dreiecke, ${(file.length / 1000).toFixed(1)} kB`);

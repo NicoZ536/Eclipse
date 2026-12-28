@@ -45,6 +45,7 @@ export interface Settings {
   /** weitere Drehung in Grad, danach */ rotate?: Vec3;
   /** Höhe in Metern, Standard: wie das bisherige Modell */ height?: number; /** Verschiebung nach dem Ausrichten (m) */ offset?: Vec3;
   /** Stab: Der Schaft bis zu diesem Anteil der Höhe steht danach senkrecht und ist etwa `width` (m) dick, damit ihn die Faust umschließt. Der Kopf behält seine Form. */ shaft?: { to: number; width: number };
+  /** Ring: macht den Reif, also alles bis zu diesem Anteil der Höhe, auf `width` seiner Breite schmal, damit das Loch zu sehen bleibt. Der Aufsatz behält seine Form. Gilt vor `rotate`, von vorn gesehen. */ band?: { to: number; width: number };
   /** Waffe: Auf diesem Anteil der Höhe (0 unten, 1 oben) liegt die Hand. Das Stück rückt dort mit der Griffmitte in den Ursprung. `true`: Die Höhe bleibt, nur die Mitte rückt. */ hold?: number | true;
   /** Mitte: `feet` = Füße unter dem Becken, `box` = Mitte wie beim bisherigen Modell, `none` = Ursprung der GLB */ center?: 'feet' | 'box' | 'none';
   /** Haltung in der GLB: Winkel der Arme gegen das Lot (T-Pose 90, A-Pose 45) und einzelne Gelenke (m) */ pose?: { arms?: number; joints?: Record<string, Vec3> };
@@ -66,7 +67,7 @@ export interface Settings {
   flames?: Flame[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true };

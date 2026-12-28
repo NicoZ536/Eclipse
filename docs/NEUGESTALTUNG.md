@@ -218,6 +218,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `drop` | Kästen (zwei Ecken in Metern), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen |
 | `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast |
 | `slim` | `{ "above": 1.1, "depth": 0.76, "wide": 0.2 }`: macht Brust und Kragen flacher, die Arme bleiben |
+| `band` | Ring: `{ "to": 0.6, "width": 0.5 }` macht den Reif (alles bis zu diesem Anteil der Höhe) schmaler, damit das Loch im Zeichen zu sehen ist; der Aufsatz bleibt |
 | `parts` | Teile einzeln an Spielknochen setzen, siehe „Tiere aus Teilen“ |
 | `flames` | Flammen einer Requisite: `[x, y, z, Größe]`; sie bewegen sich wie bisher |
 | `look` | Heldenaussehen, an dem gemessen wird, z. B. `{ "armorTier": 3 }` |

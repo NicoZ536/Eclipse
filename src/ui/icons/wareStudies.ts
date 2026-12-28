@@ -64,7 +64,7 @@ export const STUDIES: Record<string, Study> = {
   u_black_sun: { zoom: 0.96, work: () => [...rays(40, 36, 15, 28, 14, GOLD), ...orb(40, 36, 16, '#0c0618'), ...hoop(40, 36, 16, 2.6, '#ffd58a')] },
   // ---------------------------------------------------------------- Schmuck
   u_empty_locket: { zoom: 0.96, work: () => [...orb(48, 74, 9, '#120c1e'), ...strand([[70, 86], [80, 90], [90, 84]], 2.4, '#8d88a4')] },
-  u_frozen_tear: { zoom: 0.94, over: () => [...shard(22, 70, 22, 24, '#c8f2ff'), ...shard(74, 70, 22, -24, '#c8f2ff'), ...shard(13, 86, 12, 40, '#c8f2ff'), ...shard(83, 86, 12, -40, '#c8f2ff')] },
+  u_frozen_tear: { zoom: 0.94, tilt: 0, over: () => [...shard(22, 70, 22, 24, '#c8f2ff'), ...shard(74, 70, 22, -24, '#c8f2ff'), ...shard(13, 86, 12, 40, '#c8f2ff'), ...shard(83, 86, 12, -40, '#c8f2ff')] },
   u_tyrants_chain: { zoom: 0.94, work: () => [...crown(48, 53, 26, BRASS)], over: () => [...chain(8, 92, 30, 74, 4, ASH, 5), ...chain(88, 92, 66, 74, 4, ASH, 5)] },
   u_wager: { zoom: 0.96, over: () => [...plank([[20, 78], [34, 74], [38, 88], [24, 92]], '#7d2f8a'), ...orb(29, 83, 2, '#ffffff', true)] },
   u_last_coal: { zoom: 0.94, at: [0, 4], over: () => [...flame(48, 22, 20), ...orb(30, 14, 2.4, EMBER, true), ...orb(68, 10, 2.4, EMBER, true)] },
