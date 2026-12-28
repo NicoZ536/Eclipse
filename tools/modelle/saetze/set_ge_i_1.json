@@ -4,7 +4,7 @@
  "facing": "+x",
  "pieces": [
   {
-   "id": "brass_lamp/0",
+   "id": "-",
    "triangles": [
     1500,
     750,
@@ -74,7 +74,7 @@
    ]
   },
   {
-   "id": "brass_lamp/1",
+   "id": "-",
    "live": [
     "cloth"
    ],
@@ -147,7 +147,7 @@
    ]
   },
   {
-   "id": "brass_lamp/2",
+   "id": "-",
    "triangles": [
     2000,
     950,
@@ -200,7 +200,7 @@
    ]
   },
   {
-   "id": "blind_mirror/0",
+   "id": "-",
    "triangles": [
     1700,
     850,
@@ -249,7 +249,7 @@
    ]
   },
   {
-   "id": "blind_mirror/1",
+   "id": "-",
    "triangles": [
     1900,
     900,
@@ -300,7 +300,7 @@
    ]
   },
   {
-   "id": "blind_mirror/2",
+   "id": "-",
    "triangles": [
     1500,
     750,

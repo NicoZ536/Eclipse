@@ -2,11 +2,10 @@
 import { swing } from '../../core/move';
 import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Part';
-import { blends, ExtraDefs } from '../../props';
+import { ExtraDefs } from '../../props';
 import { noise3 } from '../../core/noise';
 import type { Kit, PropDef } from '../../props/kit';
 import { gem, shard } from '../../props/magicKit';
-import { sideRoots } from './models2';
 import { finish, gilt, ironSun, linen, weave, wrought } from '../../props/morning';
 import { beam, creeper, rope, timber } from '../../props/stonework';
 
@@ -63,13 +62,9 @@ add('i_shutter_light', 1, (k) => { const [hx, y0] = HINGE, p = new Part(); for (
 
 /** Morgenbernstein: Harz, das am alten Stumpf in der Sonne ausgetreten und hart geworden ist */
 const AMBER = gem('#fff0be', '#f2b344', '#a86a22', 0.95);
-/** Bernstein, der aus der Rinde quillt, und lose Steine */
-const amberLumps = (k: Kit) => {
-  for (const [a, y] of [[0.5, 0.5], [1.4, 0.44], [5.4, 0.48]] as const) k.add(tube([pol(a, 0.38, y), pol(a, 0.47, y - 0.16), pol(a + 0.08, 0.56, y - 0.34)], [0.06, 0.075, 0.03], 6), { ...AMBER[1], smooth: true }); for (let i = 0; i < 4; i++) k.add(rock(0.13, 0.1, 0.12, i + 3, 1).move(...pol(i * 1.7, 0.85, 0)), k.rock());
-};
 add('r_dawnamber', 1, (k) => {
   const B = k.bark({ c: '#8a705c', lo: '#3e3034', topAmt: 0.3 }); k.add(lathe([[0.62, -0.06], [0.5, 0.14], [0.42, 0.4], [0.44, 0.56], [0.3, 0.5], [0.001, 0.44]], 11, 0.1).map((x, y, z) => [x, y > 0.35 ? y + noise3(x * 5, 1, z * 5, 3) * 0.24 : y, z]), B); for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; k.add(tube([pol(a, 0.38, 0.28), pol(a + 0.1, 0.68, 0.08), pol(a + 0.25, 1.05, -0.08)], [0.14, 0.1, 0.03], 5, 0.2, i), B); }
-  amberLumps(k);
+  for (const [a, y] of [[0.5, 0.5], [1.4, 0.44], [5.4, 0.48]] as const) k.add(tube([pol(a, 0.38, y), pol(a, 0.47, y - 0.16), pol(a + 0.08, 0.56, y - 0.34)], [0.06, 0.075, 0.03], 6), { ...AMBER[1], smooth: true }); for (let i = 0; i < 4; i++) k.add(rock(0.13, 0.1, 0.12, i + 3, 1).move(...pol(i * 1.7, 0.85, 0)), k.rock());
 });
 add('r_dawnamber_x', 1, (k) => {
   for (const [h, r, x, z, t, d] of [[1.3, 0.24, 0, -0.03, 0.05, 0.6], [0.92, 0.19, 0.2, 0.05, 0.36, 1.4], [0.8, 0.17, -0.18, 0.08, 0.38, -1.1], [0.56, 0.14, 0.04, 0.22, 0.52, 0.2]] as const) shard(k, h, r, AMBER, { x, y: 0.36, z, tilt: t, dir: d, sides: 7, sh: 0.72, foot: 0.9 }); k.add(ico(0.045, 0).scale(1.6, 0.6, 1).move(0.02, 0.92, 0.17), { c: '#6a4626', lo: '#3a2618', vivid: true, noAo: true }); k.sparks(3, 0, 1.0, 0, { r: 0.45, h: 0.9, c: '#ffe2a0', slow: true });
@@ -93,4 +88,3 @@ add('i_apples', 1, (k) => {
   const red: Paint = { c: '#c8453a', lo: '#7c2a30' }, gold: Paint = { c: '#e0b04a', lo: '#94702c' }, stalk: Paint = { c: '#5a4630', lo: '#3a2c20' };
   for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? 0.16 + 0.055 * i : 0, y = i < 4 ? 0.3 - 0.03 * i : 0.13, [x, , z] = pol(a, r, 0); k.add(rock(0.15, 0.14, 0.15, i + 2, 1).move(x, y, z), i % 3 === 1 ? gold : red); k.add(tube([[x, y + 0.12, z], [x + 0.03, y + 0.2, z + 0.02]], [0.014, 0.01], 4), stalk); }
 });
-blends.r_dawnamber = { dye: () => ({ bark: '#8a705c', barkLo: '#3e3034' }), extra(k) { amberLumps(k); sideRoots(k); } };

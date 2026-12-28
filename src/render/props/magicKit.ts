@@ -2,6 +2,7 @@ import { lick, rise, spread, swing, taut, type Move } from '../core/move';
 import { SURF, type Paint } from '../geo/Geo';
 import { box, ico, lathe, Part, tube, type V3 } from '../geo/Part';
 import type { Kit } from './kit';
+import { stud } from './wear';
 
 /** Bausteine für Licht- und Magiemodelle: Kristallsplitter, Flammenzungen, Runen, schwere Ketten, Schmiedeteile. */
 
@@ -91,7 +92,9 @@ function lanternParts(k: Kit, x: number, y: number, z: number, s: number, glow: 
   const m = k.metal({ c: '#6e7482' }), H = 0.36 * s, W = 0.15 * s;
   k.add(lathe([[W * 1.25, 0], [W * 1.3, 0.05 * s], [W * 0.9, 0.07 * s]], 6).move(x, y - H - 0.24 * s, z), m); k.add(lathe([[W * 0.82, 0], [W, H * 0.35], [W * 0.86, H]], 6).move(x, y - H - 0.18 * s, z), k.glow(glow, 1, { flicker: true }));
   for (let i = 0; i < 6; i += 1) { const a = (i / 6) * 6.283; k.add(tube([[x + Math.sin(a) * W * 1.08, y - H - 0.2 * s, z + Math.cos(a) * W * 1.08], [x + Math.sin(a) * W * 1.08, y - 0.17 * s, z + Math.cos(a) * W * 1.08]], [0.022 * s], 3), m); }
-  k.add(lathe([[W * 1.55, 0], [W * 1.45, 0.04 * s], [W * 0.75, 0.12 * s], [W * 0.35, 0.16 * s], [W * 0.4, 0.2 * s], [0, 0.24 * s]], 6).move(x, y - 0.2 * s, z), m);
+  // zweistufiges Blechdach mit Lüfterhaube, Zapfen an den Traufecken
+  const drops = new Part(); k.add(lathe([[W * 1.62, -0.01 * s], [W * 1.48, 0.035 * s], [W * 0.72, 0.105 * s]], 6, 0, false).move(x, y - 0.2 * s, z), m); k.add(lathe([[W * 0.62, 0.085 * s], [W * 1.02, 0.1 * s], [W * 0.98, 0.13 * s], [W * 0.3, 0.19 * s], [W * 0.36, 0.215 * s], [0, 0.25 * s]], 6, 0, false).rotY(0.524).move(x, y - 0.2 * s, z), k.metal({ c: '#8b909c' }));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; stud(drops, [x + Math.sin(a) * W * 1.5, y - 0.19 * s, z + Math.cos(a) * W * 1.5], [Math.sin(a), -0.7, Math.cos(a)], 0.034 * s, 0.075 * s); } k.add(drops, m);
 }
 /** gebogene, spitz zulaufende Zinke/Kralle */
 export const horn = (a: V3, b: V3, c: V3, r: number, sides = 5): Part => { const pts: V3[] = []; for (let i = 0; i <= 5; i++) { const t = i / 5, u = 1 - t; pts.push([0, 1, 2].map((q) => a[q]! * u * u + 2 * b[q]! * u * t + c[q]! * t * t) as V3); } return tube(pts, [r, r * 0.92, r * 0.78, r * 0.6, r * 0.38, r * 0.06], sides); };

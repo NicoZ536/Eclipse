@@ -4,10 +4,11 @@ import type { Theme } from '../environment/theme';
 import type { Steps } from '../figures/core/tables';
 import { awaitImported, importedFile, importedName, type ImportedModel } from '../imported';
 import { keepParts, keptOf } from '../imported/keep';
-import { Geo } from '../geo/Geo';
+import { noise3 } from '../core/noise';
+import { Geo, SURF, washColor } from '../geo/Geo';
 import { importedIds } from '../imported/table';
 import { blends, findDef, importedProps } from './index';
-import { soften } from './frost';
+import { SNOW, soften } from './frost';
 import { Kit } from './kit';
 import { relight } from './stonework';
 
@@ -15,16 +16,28 @@ const nameOf = (kind: string, own: number, theme: string) => { const variant = b
 /** nicht lesbare Dateien: Das bisherige Modell bleibt */
 const broken = new Set<string>();
 
-function build(file: ImportedModel, kind: string, variant: number, theme: Theme, plan: () => Geo) {
-  const blend = blends[kind], t = blend?.dye ? { ...theme, ...blend.dye(theme, variant) } : theme, seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed + variant * 101, variant), kept = keptOf(file.data), { light } = file.data;
-  const extra = () => { if (kept.length) keepParts(kept.some((k) => !k.what) ? plan().shaded() : plan() /* Leuchtendes und Bewegtes braucht keine Verdeckung */, kept, geo); blend?.extra?.(kit, variant); }, finish = () => { if (light) { relight(kit, light[0]); soften(kit, light[1]); } }; // was der Bauplan beisteuert, ist schon aufgehellt
+function build(file: ImportedModel, kind: string, variant: number, theme: Theme, plan: () => Geo, cold: boolean) {
+  const blend = blends[kind], t = blend?.dye ? { ...theme, ...blend.dye(theme, variant) } : theme, seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed + variant * 101, variant), kept = keptOf(file.data), { light, snow } = file.data;
+  const extra = () => { if (kept.length) keepParts(kept.some((k) => !k.what) ? plan().shaded() : plan() /* Leuchtendes und Bewegtes braucht keine Verdeckung */, kept, geo); blend?.extra?.(kit, variant); }, finish = () => { if (light) { relight(kit, light[0]); soften(kit, light[1]); } if (snow && cold) snowed(geo, snow, t.id === 'lightsands' ? SAND : SNOW); }; // was der Bauplan beisteuert, ist schon aufgehellt
   return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), t, extra, finish);
 }
-importedProps.of = (kind, variant, t) => {
+/** Sand der Wüste, wie in Kit.add */
+const SAND = '#dab77a';
+/** Legt Schnee auf alles, was nach oben zeigt, mit unruhigem Rand; wie `snowy` im Baukasten */
+function snowed(geo: Geo, amount: number, colour: string) {
+  const c = washColor(colour);
+  for (let i = 0; i < geo.pos.length; i += 3) {
+    const at = (i / 3) * 4, spot = noise3(geo.pos[i]! * 2.1, geo.pos[i + 1]! * 2.1, geo.pos[i + 2]! * 2.1, geo.seed) - 0.5, over = amount * Math.min(1, Math.max(0, (geo.nor[i + 1]! - 0.45 + spot * 0.5) * 4));
+    if (geo.mat[at]! > 0.5 || !over) continue;
+    for (let k = 0; k < 3; k++) geo.col[i + k] = geo.col[i + k]! + (c[k]! - geo.col[i + k]!) * over;
+    if (over > 0.5) geo.mat[at + 2] = SURF.leaf; // Schnee ohne Maserung und Quaderfugen
+  }
+}
+importedProps.of = (kind, variant, t, cold) => {
   const name = nameOf(kind, variant, t.id), file = name && !broken.has(name) ? importedFile(name) : null;
   if (!file) return null;
   if (file.data.kind === 'figure') { broken.add(name); console.warn(`Modelldatei ${name} ist keine Requisite`); return null; }
-  return { name, keeps: keptOf(file.data).length > 0, build: (plan) => build(file, kind, variant, t, plan) };
+  return { name, keeps: keptOf(file.data).length > 0 || !!file.data.snow, build: (plan) => build(file, kind, variant, t, plan, cold) };
 };
 /** wie in propGeometry: Randgelände zählt seine Spielarten beliebig hoch */
 const variantOf = (kind: string, variant: number) => { const n = findDef(kind)?.n ?? 1; return ((variant % n) + n) % n; };

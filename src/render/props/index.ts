@@ -29,7 +29,7 @@ export const ExtraDefs: Record<string, PropDef> = {};
 export const findDef = (kind: string): PropDef | undefined => (PropDefs as Record<string, PropDef>)[kind] ?? ExtraDefs[kind];
 /** `Region/Art/Variante` → Modell; `ahead.ts` legt hier ab, was ein Helfer schon gebaut hat */ export const propCache = new Map<string, THREE.BufferGeometry>(); const cache = propCache;
 /** Modelle aus Dateien des Generators; setzt props/imported.ts, im Helfer bleibt es leer. `null`: bisheriges Modell */
-export const importedProps: { of: ((kind: string, variant: number, t: Theme) => { name: string; /** übernimmt Teile des Bauplans */ keeps: boolean; build(plan: () => Geo): THREE.BufferGeometry } | null) | null } = { of: null };
+export const importedProps: { of: ((kind: string, variant: number, t: Theme, /** trägt Schnee, siehe ICED */ cold: boolean) => { name: string; /** hängt am Bauplan oder am Schnee: aufgetaut und vereist sind zwei Netze */ keeps: boolean; build(plan: () => Geo): THREE.BufferGeometry } | null) | null } = { of: null };
 /**
  * Was der Bauplan zu einem Modell aus dem Generator beisteuert, je Art: `as` = Spielart, deren Datei gilt; `dye` = eigene Stofffarben dieser Spielart (Seltenheit);
  * `extra` = Teile des Baukastens, die leuchten, funkeln, rauchen oder ihre Farbe vom Zustand haben. Der Helfer braucht es nicht.
@@ -42,7 +42,7 @@ export function propGeometry(kind: string, variant: number, t: Theme): THREE.Buf
   const v = ((variant % d.n) + d.n) % d.n;
   const thaw = variant >= THAWED && ICED.has(kind) /* Randgelände zählt seine Spielarten beliebig hoch */, dye = thaw ? Math.floor((variant - THAWED) / d.n) % DYES.length : -1, key = `${t.id}/${kind}/${v}${thaw ? `t${dye}` : ''}`;
   const plan = () => { const geo = new Geo(hashString(kind) % 997), kit = new Kit(geo, t, hashString(kind) + v * 101, v); kit.thaw = thaw; season.dry = thaw || t.id === 'undercity'; season.dye = thaw ? DYES[dye]! : null; d.build(kit, v); season.dry = false; season.dye = null; return geo; };
-  const file = importedProps.of?.(kind, v, t); if (file) { const at = `${file.keeps ? key : `${t.id}/${kind}/${v}`}#${file.name}`; let made = cache.get(at); if (!made) cache.set(at, (made = file.build(plan))); return made; }
+  const file = importedProps.of?.(kind, v, t, ICED.has(kind) && !thaw && t.id !== 'undercity'); if (file) { const at = `${file.keeps ? key : `${t.id}/${kind}/${v}`}#${file.name}`; let made = cache.get(at); if (!made) cache.set(at, (made = file.build(plan))); return made; }
   let g = cache.get(key); if (!g) cache.set(key, (g = plan().build()));
   return g;
 }
