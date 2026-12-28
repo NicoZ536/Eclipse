@@ -15,7 +15,7 @@ Zweig `claude/objekte-interaktion`, Obergrenze 700 Credits.
 | `set_ia_g_1` | 40 | Pferd, Frosch, Eicheln, Äpfel | alle vier |
 | `set_ia_h_1` | 40 | Muschel, Krallennest, Opferaltar, Glocke neu | Muschel, Altar, Glocke; Krallen zeigen nach außen und sind zu flach |
 | `set_ia_j_1` | 40 | Lagerfeuer, Signalfeuer, Kohle, Tunneleingang | nicht übernommen, siehe unten |
-| `ia_horse_1` | 40 | Pferd einzeln, Mähne aus wenigen glatten Büscheln | bestellt |
+| `ia_horse_1` | 40 | Pferd einzeln, Mähne aus wenigen glatten Büscheln | eingebaut |
 
 Summe: 400 von 700.
 
@@ -25,11 +25,11 @@ Summe: 400 von 700.
 |---|---|---|---|
 | `i_break/0` | 899/460/240 (466) | 9,9 | |
 | `i_break_x/0` | 700/348/200 (354) | 8,5 | |
-| `i_shrine` | 1700/999/420 (710) | 27,9 | acht Mondrunen, Hornspitzen |
+| `i_shrine` | 1699/1000/419 (710) | 27,9 | acht Mondrunen, Hornspitzen |
 | `i_cursed` | 2600/1400/480 (1400) | 32,5 | fünf Runen |
 | `i_lore_base` | 599/300/180 (189) | 9,3 | Leuchtstrahlen |
 | `i_firebowl` | 2200/1500/480 (1819) | 27,8 | Schnee an den Füßen |
-| `i_horse` | 4944/3400/888 (1262) | 63,0 | Zwischenstand bis `ia_horse_1` |
+| `i_horse` | 4198/2598/700 (1262) | 41,7 | |
 | `i_frog` | 900/520/260 (520) | 12,2 | |
 | `i_apples` | 1098/796/356 (828) | 16,1 | |
 | `h_find/0` | 1498/1100/398 (1150) | 21,6 | |
@@ -40,7 +40,7 @@ Summe: 400 von 700.
 | `r_bellbrass_x` | 1100/608/280 (372) | 15,5 | Funken |
 | `i_blood` | 1700/960/400 (948) | 24 | Schale, Kerzen, Dolch, goldenes Zeichen |
 
-Mondschrein, Schriftsockel und Mondholz liegen in der Spielansicht über dem bisherigen Modell, weil sie sonst zerfallen; auf einer Karte steht davon höchstens eine Handvoll. Das Pferd ist wegen der Mähne größer als 35 kB; höchstens drei laufen gleichzeitig, nur im Land im Morgen.
+Mondschrein, Schriftsockel und Mondholz liegen in der Spielansicht über dem bisherigen Modell, weil sie sonst zerfallen; auf einer Karte steht davon höchstens eine Handvoll. Das Pferd liegt über den Vorgaben (Spielansicht, Fernstufe, 41,7 kB), damit Hals und Kruppe rund bleiben; höchstens drei laufen gleichzeitig, nur im Land im Morgen. Seine Angaben stehen direkt in `tools/modelle/angaben/i_horse_0.json`, umgewandelt mit `umwandeln.mjs … --quelle ia_horse_1.glb`.
 
 ## Beim Bauplan geblieben, mit Grund
 
@@ -69,6 +69,11 @@ Mondschrein, Schriftsockel und Mondholz liegen in der Spielansicht über dem bis
 
 Bilder im Wald, in Frostkrone, Aschelanden und im Land im Morgen, dazu jeder Zustand (frisch, benutzt, abgebaut) im Spiel neben dem Bauplan. `tsc`, `tests/modelle*`, `tests/laden.test.ts` und `tests/render.leaks.test.ts` mit erzeugter Tabelle: alle bestanden.
 
-## Bestellungen
+## Letzte Durchsicht
 
-- ia_horse_1.glb = 01a2bd22-431a-703a-9065-a346377b7792
+Alle benutzbaren Dinge in ihren Zuständen, die meisten im hellen (Lichtsande) und im dunklen Gebiet (Zitadelle), Gebietsgebundenes im eigenen Gebiet. Frisch und benutzt sind überall zu unterscheiden. Behoben:
+
+- Mondschrein: Die Kristallspitze tauchte beim Schweben in die Wasserfläche; Schale und Hörner sitzen jetzt tiefer.
+- Beide Schreine: Erloschen wirkte die Schale hell wie ein Loch zum Boden; sie erlischt jetzt dunkel und leuchtet frisch kräftiger.
+
+Nicht angesehen: Boot, Wagen, Hafentafel, Tunneleingang, Jagdfunde außer den Eicheln (alle unveränderte Baupläne). Flackern wurde nur an Standbildern beurteilt.
