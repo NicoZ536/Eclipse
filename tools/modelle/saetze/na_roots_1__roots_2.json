@@ -1,0 +1,45 @@
+{
+  "source": "na_roots_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {
+      "id": "roots/2",
+      "specks": 300,
+      "colors": 4,
+      "areas": [
+        {
+          "box": [
+            [
+              -9,
+              -9,
+              -9
+            ],
+            [
+              9,
+              9,
+              9
+            ]
+          ],
+          "stuff": "bark",
+          "tones": 1
+        }
+      ],
+      "height": 1.45,
+      "squash": {
+        "above": 0.3,
+        "scale": 0.08
+      },
+      "triangles": [
+        650,
+        420,
+        240
+      ],
+      "rotate": [
+        0,
+        200,
+        0
+      ]
+    }
+  ]
+}

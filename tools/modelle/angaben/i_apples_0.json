@@ -5,7 +5,7 @@
   "piece": [4,4],
   "crease": 28,
   "specks": 1.5,
-  "triangles": [1100,800,360],
+  "triangles": [800,600,320],
   "height": 0.5,
   "stretch": [1.4,1,1.4],
   "offset": [0,-0.08,0],

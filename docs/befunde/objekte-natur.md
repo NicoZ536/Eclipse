@@ -2,6 +2,31 @@
 
 Zweig `claude/objekte-natur`, Obergrenze 1200 Credits (30 Erzeugungen).
 
+## Direktvergleich im Spiel (28.12.)
+
+`node tools/modelle/duell.mjs <gebiet> <ziel.png> <art/spielart,…>` stellt jedes Stück an eine freie Stelle der Karte und zeigt es in der Spielansicht zweimal: links Bauplan, rechts Modell, gleiche Stelle und gleiches Licht. Behalten wurde nur, was wirklich schöner ist. Dieser Abschnitt gilt; „eingebaut“ im Buch nennt den Stand davor.
+
+| Stück | Gebiet | Urteil |
+|---|---|---|
+| stump/0+1 | Wald | **Modell**: klare Schnittfläche, hohler Stumpf |
+| log/0+1 | Wald | **Modell**: runder Stamm mit Ast statt Balken |
+| roots/0–2 | Wald | **Modell**: zusammenhängendes Wurzelgeflecht |
+| tree_dead/0–2 | Wald, Valtheris | **Modell**: kräftiger Stamm, Astloch |
+| tree_twisted/1 | Wald | **Modell**: vollere Krone |
+| rock/1, rock_large/1+2 | Wald | **Modell**: ruhigere, natürliche Form |
+| bh_column/0+1 | Valtheris | **Modell**: als Säule erkennbar |
+| rock/0, rock/3, rock_large/3 | Wald | Bauplan: gleichwertig, mehr Schichtung |
+| rock/2 | Wald | Bauplan: Modell wird zur Pyramide |
+| rock_large/0 | Wald | Bauplan: Modell wirkt wie ein kleiner Ball |
+| tree_pine/0–2 | Wald | Bauplan: klarere Zacken |
+| tree_twisted/0+2 | Wald, Valtheris | Bauplan: vollere, breitere Krone |
+| tree_giant/0+1 | Wald, Zuflucht | Bauplan: schönere Laubballen, leuchtende Pilze |
+| apple_tree/0–2 | Land im Morgen | Bauplan: Äpfel des Modells werden zu groben Splittern |
+| bd_needle/0–3 | Wüste | Bauplan: Modell zu braun, ohne Sandfuß |
+| coral/0–2, giant_clam/0+1 | Versunkenes Königreich | Bauplan: breiter, Perle und Leuchten lesbar |
+
+Die Baupläne der Bäume gewinnen vor allem, weil das Laub jetzt Blattbögen und zwei Töne hat.
+
 ## Buch
 
 | Nr. | Name | Credits | Summe | Inhalt | Stand |
@@ -21,9 +46,9 @@ Zweig `claude/objekte-natur`, Obergrenze 1200 Credits (30 Erzeugungen).
 | 13 | set_na_e_1 | 40 | 520 | coral, giant_clam, shells | verwachsen, Muscheln hochkant; nicht verwendbar |
 | 14 | na_log_1 | 40 | 560 | log/0+1 | eingebaut |
 | 15 | na_palm_1 | 40 | 600 | bd_palm | bei 640 Dreiecken schlechter als der Bauplan, nicht eingebaut |
-| 16 | set_na_i_1 | 40 | 640 | coral/0–2 | bestellt |
-| 17 | na_clam_1 | 40 | 680 | giant_clam/0+1 | bestellt |
-| 18 | na_roots_1 | 40 | 720 | roots/0–2 | bestellt |
+| 16 | set_na_i_1 | 40 | 640 | coral | im Duell schwächer, nicht eingebaut |
+| 17 | na_clam_1 | 40 | 680 | giant_clam | im Duell schwächer, nicht eingebaut |
+| 18 | na_roots_1 | 40 | 720 | roots/0–2 | eingebaut |
 
 Ohne neue Credits aus vorhandenen Vorlagen: tree_pine/1+2 (tree_pine_1), tree_twisted/2 (tree_twisted_1).
 
@@ -35,11 +60,7 @@ Geliefert und verarbeitet: Bestellung 1 und 2 (set_na_a_1, na_broad_1, na_pine_1
 
 Bestellung 3 (set_na_c_1, na_apple_2, set_na_d_1, set_na_e_1, na_log_1, na_palm_1) ist geliefert und verarbeitet.
 
-Offen (Bestellung 4):
-
-- set_na_i_1.glb = 01a2bd39-3eef-78f2-b21d-742fd4474879
-- na_clam_1.glb = 01a2bd3b-607c-7129-a642-54a90e8b7ef7
-- na_roots_1.glb = 01a2bd3c-d541-7dcf-bc78-69ce8976fbb6
+Bestellung 4 (set_na_i_1, na_clam_1, na_roots_1) ist geliefert und verarbeitet. Offene Bestellungen: keine.
 
 ## Änderungen an gemeinsamen Dateien
 
@@ -87,3 +108,9 @@ Stilsatz am Ende jeder Beschreibung: „Stylized hand-painted look with chunky s
 - **set_na_c** (bc_wall): three broad cliff wall sections of vertical basalt columns, flat back.
 - **set_na_d/e** (bw_seg, bw_post): ruined ashlar wall sections with battlements, window, banner; low broken wall sections.
 - **set_na_f** (bh_column, bh_heap), **set_na_g** (bd_sunken), **set_na_h** (stump, log, roots), **set_na_i** (coral, mushroom_glow), **set_na_j** (driftwood, giant_clam, shells).
+
+## Hinweis zur Last (nicht O1)
+
+Requisiten zeichnet das Spiel aus der nahen Liste. Zuflucht, erste Stelle von `rand.mjs hub`: 213.187 Dreiecke mit allen Modelldateien, 167.673 ohne. Spielarten, deren nahe Stufe mehr als ein Viertel und mehr als 300 Dreiecke über dem früheren Modell liegt (früher → jetzt, Farben des Waldes):
+
+i_horse/0 1262→4944, bridge_rail/0 1176→3397, skull_pile/0 2022→4217, bridge_rail/1 1192→3296, coffin/1 776→2793, crate/1 996→2993, crate/3 814→2800, table/2 887→2815, barrel/3 673→2597, coffin/0 684→2596, table/0 936→2833, crate/0 504→2400, bookshelf/0 1119→2998, statue/1 1742→3598, feast/0 958→2800, bones/2 580→2400, statue/2 1814→3596, bookshelf/1 1199→2979, barrel/2 1048→2798, altar/0 1332→3039, gravestone/3 534→2195, rubble/3 760→2392, table/1 1190→2788, altar/1 1272→2835, pillar/1 1440→2999, gravestone/1 484→1994, crate/2 1512→2999, pillar_broken/3 934→2400, bones/0 1556→2995, pillar_broken/2 1366→2799, arch/1 1774→3199, gravestone/2 400→1798, rubble/2 600→1992, arch/0 1836→3199, candles/2 707→2060, gravestone/4 578→1894, rubble/1 696→1998, bones/1 898→2199, millstone/1 548→1838, anchor/0 766→2054, urn/3 312→1599, pillar/2 1732→2999, urn/2 336→1600, i_cursed/0 1400→2652, i_shrine/0 710→1924, stairs/1 1392→2597, rubble/0 428→1595, i_blood/0 948→2105, urn/1 468→1600, stairs/0 1488→2600, statue_broken/0 2291→3394, candles/1 706→1793, pillar_broken/1 1332→2399, monolith/0 732→1781, monolith/1 724→1740, brass_lamp/2 1000→1993, candles/0 625→1596, chain_pillar/0 2650→3579, fire_bowl/0 1299→2194, figurehead/2 623→1500, brazier/1 964→1815, cart/0 2567→3394, r_dawnamber/0 718→1535, glass_orbs/1 564→1381, lantern/0 677→1493, i_firebowl/0 1819→2610, monolith/2 972→1719, r_moonwood/0 266→1007, r_bellbrass_x/0 372→1100, lantern/2 978→1695, brass_lamp/0 784→1500, brass_lamp/1 824→1538, brazier/2 1354→2026, haystack/2 422→1087, charcoal_kiln/0 935→1597, blind_mirror/2 846→1500, fire_bowl/1 548→1200, torch/2 915→1542, blind_mirror/1 1283→1896, chain_pillar/1 1704→2292, buoy/1 518→1097, coal_heap/1 547→1125, firewood/1 824→1396, rune_stone/2 640→1205, rune_stone/0 728→1286, mooring/1 843→1397, lantern/1 450→999, rune_stone/1 660→1182, charcoal_kiln/1 974→1494, blind_mirror/0 1181→1700, flower_bed/2 705→1200, torch/1 1008→1502, i_lore_base/0 189→683, firewood/2 1416→1888, flour_sacks/0 835→1298, bell_frame/1 846→1300, i_break/0 466→899, flower_bed/0 867→1298, r_emberglass/0 686→1109, brazier/0 1405→1822, i_frog/0 520→900, h_find/0 1150→1498, i_break_x/0 354→700, torch/0 1227→1542.
