@@ -24,7 +24,7 @@ interface Sim {
 export interface Capsule { a: number; b: number; r: number }
 
 const inv = new THREE.Matrix4(), AIM = new THREE.Vector3();
-/** Querlage und Tiefe der Punkte einer Kette, siehe `press` */ const FLAT = new Float64Array(96), DEEP = new Float64Array(96);
+/** Querlage und Tiefe der Punkte einer Kette, siehe `press` */ const BEHIND = new Float64Array(3), FLAT = new Float64Array(96), DEEP = new Float64Array(96);
 /** Rechenschritt in Sekunden; so viele holt ein Bild höchstens nach, danach geht der Stoff kurz langsamer */
 const H = 1 / 60, MOST = 8;
 /** Fahrtwind: höchste Beschleunigung (m/s²) und Glättung je Schritt */ const GUST = 50, SOFT = 1 - Math.exp(-H * 40);
@@ -191,6 +191,7 @@ export class ChainSim {
    */
   private hold(s: Sim, x: Float64Array) {
     const scale = this.scale * this.S.s[s.def.parent]!, floor = this.floor, { n, len, m, rest, low } = s, { near, tame } = s, dx = m[12]!, dy = m[13]!, dz = m[14]!, ground = Math.min(floor, x[1]!), gx = m[0]! * dx + m[1]! * dy + m[2]! * dz, gy = m[3]! * dx + m[4]! * dy + m[5]! * dz, gz = m[6]! * dx + m[7]! * dy + m[8]! * dz, go = m[9]! * dx + m[10]! * dy + m[11]! * dz; // taucht beim Abrollen schon die Aufhängung unter, gilt ihre Höhe: sonst klappte der Stoff mit einem Schlag um
+    const back = s.def.guard ? s.def.radial : null; if (back) { const [a, b, c] = back; let l = 0; for (let k = 0; k < 3; k++) { BEHIND[k] = m[k]! * a + m[k + 3]! * b + m[k + 6]! * c; l += BEHIND[k]! ** 2; } l = 1 / Math.sqrt(l || 1); for (let k = 0; k < 3; k++) BEHIND[k]! *= l; }
     for (let i = 0, j = 3; i < n; i++, j += 3) {
       const px = x[j - 3]!, py = x[j - 2]!, pz = x[j - 1]!, L = len[i]! * scale; let cx = x[j]! - px, cy = x[j + 1]! - py, cz = x[j + 2]! - pz; const k = L / (Math.sqrt(cx * cx + cy * cy + cz * cz) || 1); cx *= k; cy *= k; cz *= k;
       if (tame && cy > -tame * L) { const w = Math.sqrt((L * L * (1 - tame * tame)) / (cx * cx + cz * cz || 1)); cx *= w; cy = -tame * L; cz *= w; }
@@ -198,6 +199,10 @@ export class ChainSim {
       if (near) {
         const out = cx * dx + cy * dy + cz * dz, least = low[i + 1]! * scale + gx * rest[j]! + gy * rest[j + 1]! + gz * rest[j + 2]! + go - px * dx - py * dy - pz * dz;
         if (out < least) { const to = Math.min(L, least); let ux = cx - dx * out, uy = cy - dy * out, uz = cz - dz * out; const q = Math.sqrt(Math.max(0, L * L - to * to)) / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1); ux *= q; uy *= q; uz *= q; cx = ux + dx * to; cy = uy + dy * to; cz = uz + dz * to; }
+      }
+      if (back) { // eigene Ebene, dieselbe Drehung noch einmal
+        const bx = BEHIND[0]!, by = BEHIND[1]!, bz = BEHIND[2]!, out = cx * bx + cy * by + cz * bz, least = -0.015 * scale - (px - m[9]!) * bx - (py - m[10]!) * by - (pz - m[11]!) * bz;
+        if (out < least) { const to = Math.min(L, least); let ux = cx - bx * out, uy = cy - by * out, uz = cz - bz * out; const q = Math.sqrt(Math.max(0, L * L - to * to)) / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1); ux *= q; uy *= q; uz *= q; cx = ux + bx * to; cy = uy + by * to; cz = uz + bz * to; }
       }
       x[j] = px + cx; x[j + 1] = py + cy; x[j + 2] = pz + cz;
     }
