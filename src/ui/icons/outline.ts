@@ -19,6 +19,9 @@ function shapesFor(id: string): Late<Outlines> | null { const slot = id in IMPOR
 /** Steht fest, wie das Stück gezeichnet wird? Bis dahin vertritt der Bauplan das Modell. */
 export function settled(id: string): boolean { const shapes = shapesFor(id); return !shapes || !!shapes.now; }
 
+/** Holt die Arten dieser Stücke voraus, damit das Gepäck beim ersten Öffnen nicht wartet */
+export function fetchShapes(ids: Iterable<string>): void { for (const shapes of new Set([...ids].map(shapesFor))) shapes?.fetch(); }
+
 /** Wartende Zeichen je Art */
 const waiting = new Map<Late<Outlines>, { draw: Map<string, () => void>; /** schon aus dem Bauplan gezeichnet */ planned: Set<string> }>();
 const POLL = 60, POLL_LATE = 1000;

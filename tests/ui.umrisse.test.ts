@@ -22,6 +22,10 @@ describe('Umrisse der Gegenstände', () => {
     give(SHAPE); await vi.advanceTimersByTimeAsync(200); expect(drawn).toEqual(['fremd', 'helm', 'sword']); expect(m.settled(SWORD)).toBe(true); expect(m.outlined(SWORD)![0]!.pts).toEqual([[0, 0], [0.1, 0], [0.1, 0.9]]);
     expect([m.settled(m.ring), asked]).toEqual([false, ['weapons']]); m.whenSettled(m.ring, () => {}); expect(asked).toEqual(['weapons', 'jewels']); await vi.advanceTimersByTimeAsync(5000); expect(drawn).toHaveLength(3);
   });
+  it('eigene Sachen holen ihre Arten voraus, jede einmal', async () => {
+    const m = await fresh(), asked: string[] = []; for (const [kind, late] of Object.entries(m.gearShapes)) loads(late, () => { asked.push(kind); return Promise.resolve(SHAPE); });
+    m.fetchShapes([SWORD, SWORD, 'a_helm_heavy_1', 'gibt es nicht']); expect(asked).toEqual(['weapons']); await vi.advanceTimersByTimeAsync(0); expect(m.settled(SWORD)).toBe(true);
+  });
   it('scheitert der Abruf, erscheint der Bauplan und später genau einmal das Richtige', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {}); const m = await fresh(); let n = 0; loads(m.gearShapes.weapons, async () => { if (++n < 5) throw new Error('Netz weg'); return SHAPE; });
     const states: boolean[] = []; m.whenSettled(SWORD, () => states.push(m.settled(SWORD))); await vi.advanceTimersByTimeAsync(8000); expect(states).toEqual([false]);
