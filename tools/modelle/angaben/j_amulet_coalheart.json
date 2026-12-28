@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "j_amulet_coalheart",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#febf0b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d65109","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f7880b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#62c79b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ed6809","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ba3b06","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a63f13","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a6a564","within":0.09,"tone":"glow","tones":1},
+    {"color":"#932b08","within":0.09,"tone":"glow","tones":1},
+    {"color":"#171515","within":0.09,"tone":"dark","tones":1},
+    {"color":"#434243","within":0.09,"tone":"dark","tones":1},
+    {"color":"#232121","within":0.09,"tone":"dark","tones":1},
+    {"color":"#302e2e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2c120d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4a1f11","within":0.09,"tone":"trim","tones":1},
+    {"color":"#702b14","within":0.09,"tone":"trim","tones":1}
+  ]
+}

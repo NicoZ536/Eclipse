@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "o_banner_torn",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.98,
+  "stretch": [1.7,1,1],
+  "areas": [
+    {"color":"#6d4334","within":0.09,"tone":"wood","tones":1},
+    {"color":"#8d7039","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#845637","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#e3b108","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b68b17","within":0.09,"tone":"trim","tones":1},
+    {"color":"#efe2ad","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d9c796","within":0.09,"tone":"bone","tones":1}
+  ]
+}

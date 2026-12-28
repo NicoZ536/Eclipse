@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "a_chest_rampart",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,500,220],
+  "level": [2,2],
+  "height": 0.3,
+  "areas": [
+    {"color":"#4f6877","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#326b9a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#445768","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#767158","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#d29e29","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a77d1d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a4894d","within":0.09,"tone":"trim","tones":1}
+  ]
+}

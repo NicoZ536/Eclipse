@@ -1,5 +1,6 @@
 /** Brannocs Amboss: steht auf jeder Ausbaustufe vor ihm, hält niemanden unnötig auf, und sein Hammer trifft das glühende Stück statt der Luft. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { BUILDING_IDS } from '../src/contracts/ids';
@@ -45,15 +46,18 @@ describe('Brannocs Amboss in der Zuflucht', () => {
     }
   });
 
+  /** dunkles Ende des Werkstücks, im Raum des Schmieds (props/homestead.ts) */ const BAR = new THREE.Vector3(ANVIL.left, 0.67, ANVIL.ahead - 0.5);
   /** Tiefpunkte der Hammerbahn über dem Amboss, im Raum des Schmieds: [Sekunde, x, y, z, Neigung der Bahn] */
   function strikes(mode: 'trade' | number) {
     const rnd = Math.random; Math.random = () => 0.5; try {
-      const f = createNpcFigure('brannoc', qualityFor('high')) as any, a = idleActor('brannoc'), s = { map: { regionId: 'hub' }, state: { time: 0, actors: [], interactables: [], zones: [], run: {}, mood: { danger: 0 } } } as any, W = f.model.rig.names.indexOf('wpnR'), out: number[][] = [], last: number[][] = [], dur = 3.9;
+      const f = createNpcFigure('brannoc', qualityFor('high')) as any, a = idleActor('brannoc'), s = { map: { regionId: 'hub' }, state: { time: 0, actors: [], interactables: [], zones: [], run: {}, mood: { danger: 0 } } } as any, W = f.model.rig.names.indexOf('wpnR'), HOLD = f.model.rig.names.indexOf('wpnL'), out: number[][] = [], last: number[][] = [], dur = 3.9;
       f.gestAt = 1e9; if (mode !== 'trade') f.start(PEOPLE.npc_brannoc!.calm![mode], 'calm');
       for (let i = 0; i < 1500; i++) {
         if (f.role) { f.role.working = mode === 'trade'; f.role.shift = 99; } s.state.time += 1 / 60; a.anim.t += 1 / 60; f.update(a, 1 / 60, s); const t = mode === 'trade' ? (f.role?.slots[0]?.t ?? 0) - dur : f.gesture ? f.gestT : dur; if (t < 0) continue; if (t >= dur) break;
         const p = (y: number) => f.boneWorld(W, new THREE.Vector3(), 0, y, 0.6) as THREE.Vector3, face = p(-0.186), n = p(0).sub(face).normalize(); last.push([t, face.x, face.y, face.z, n.y]); if (last.length > 3) last.shift();
         if (last.length === 3 && last[1]![2]! < last[0]![2]! && last[1]![2]! <= last[2]![2]! && last[1]![2]! < 0.8) out.push(last[1]!);
+        // Die Linke hält das dunkle Ende des Stücks und lässt es über die ganze Schlagfolge nicht los
+        if (t > 0.75 && t < (mode === 2 ? 2.5 : 3.4)) expect((f.boneWorld(HOLD, new THREE.Vector3()) as THREE.Vector3).distanceTo(BAR), `${mode}: Linke am Stück bei ${t.toFixed(2)} s`).toBeLessThan(0.06);
         // Zwischen den Schlägen fährt der Hammer nie durch Bahn oder Klotz
         const d = Math.hypot(face.x - ANVIL.left, face.z - ANVIL.ahead); if (d < 0.42) expect(face.y, `${mode} bei ${t.toFixed(2)} s`).toBeGreaterThan(0.64);
       } f.dispose(); return out;

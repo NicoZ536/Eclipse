@@ -1,0 +1,17 @@
+{
+  "kind": "item",
+  "id": "j_amulet_citykey",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#ec8406","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f7a407","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c9710b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#b57e0c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9f6d0d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#77503b","within":0.09,"tone":"trim","tones":1}
+  ]
+}

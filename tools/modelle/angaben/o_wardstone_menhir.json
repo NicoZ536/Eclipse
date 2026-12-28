@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "o_wardstone_menhir",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.65,
+  "stretch": [1.1,1,1],
+  "areas": [
+    {"color":"#536555","within":0.09,"tone":"stone","tones":1},
+    {"color":"#6e7e6d","within":0.09,"tone":"stone","tones":1},
+    {"color":"#3ec190","within":0.09,"tone":"glow","tones":1},
+    {"color":"#40755b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#2d8a68","within":0.09,"tone":"glow","tones":1},
+    {"color":"#319f78","within":0.09,"tone":"glow","tones":1}
+  ]
+}

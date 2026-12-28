@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "u_frozen_tear",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#3f7bb7","within":0.09,"tone":"glow","tones":1},
+    {"color":"#66a1d3","within":0.09,"tone":"glow","tones":1},
+    {"color":"#84c6f3","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a5ceeb","within":0.09,"tone":"glow","tones":1},
+    {"color":"#dfedf1","within":0.09,"tone":"edge","tones":1},
+    {"color":"#c2d7e4","within":0.09,"tone":"edge","tones":1},
+    {"color":"#655f5e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#838286","within":0.09,"tone":"steel","tones":1},
+    {"color":"#706d77","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a2a09d","within":0.09,"tone":"steel","tones":1}
+  ]
+}

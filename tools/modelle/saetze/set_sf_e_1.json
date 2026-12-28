@@ -1,0 +1,14 @@
+{
+  "source": "set_sf_e_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 300, 140], "specks": 5},
+  "pieces": [
+    {"id": "s_gravediggers_boots", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"steel": "#7c7a7f #8b8b8f #6c6463", "bone": "#e9d5b3 #c7baa5", "grip": "#573e2f", "trim": "#ba8348 #a07e5d"}},
+    {"id": "-"},
+    {"id": "a_boots_stag", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "specks": 9, "tones": {"grip": "#764628 #5c331e #49281a #301a16 #896548", "cloth": "#535c44 #374430 #7c7961", "bone": "#e9d4af #cfb895 #ad9979 #a67d56"}},
+    {"id": "a_boots_eel", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"steel": "#819b96 #728783 #5d716e #757353", "cloth": "#448282", "dark": "#262b29 #435754"}},
+    {"id": "a_boots_goad", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.1], "crown": [0.82, 0.09]}, "tones": {"dark": "#393a1f", "grip": "#76613c", "trim": "#b97c3f #a16b39"}}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "j_ring_ember",
+  "facing": "+x",
+  "piece": [5,5],
+  "rotate": [0,56,0],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "band": {"to":0.5,"width":0.55},
+  "areas": [
+    {"color":"#4a373b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#2d2229","within":0.09,"tone":"steel","tones":1},
+    {"color":"#323333","within":0.09,"tone":"steel","tones":1},
+    {"color":"#49363a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#2e2229","within":0.09,"tone":"steel","tones":1},
+    {"color":"#f8cc06","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fc3c01","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fc9507","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fb7408","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fbb507","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c75b1a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#803d26","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6b3221","within":0.09,"tone":"trim","tones":1},
+    {"color":"#813d26","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6c3221","within":0.09,"tone":"trim","tones":1}
+  ]
+}

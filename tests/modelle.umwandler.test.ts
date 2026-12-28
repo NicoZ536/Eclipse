@@ -19,6 +19,14 @@ const SWORD = 'w_greatsword_judge', item = (o: Partial<Settings> = {}): Settings
 const staff = () => tubes([{ a: [0, 0, 0], b: [0, 0.6, 0], r: 0.06, swatch: 0 }, { a: [0, 0.6, 0], b: [0, 1.2, 0], r: 0.06, swatch: 1 }], 20, 60);
 const hex = (c: readonly number[]) => new THREE.Color(...(c as [number, number, number])).getHexString();
 
+describe('Ringe', () => {
+  it('`band` macht nur den Reif schmal, der Aufsatz behält seine Breite', async () => {
+    const wide = async (o: Partial<Settings>) => { const p = read((await convert(staff(), item(o))).file).position, span = (from: number, to: number) => { let lo = Infinity, hi = -Infinity; for (let i = 0; i < p.length; i += 3) if (p[i + 1]! >= from && p[i + 1]! <= to) { lo = Math.min(lo, p[i]!); hi = Math.max(hi, p[i]!); } return hi - lo; }; return [span(-0.1, 0.1), span(1.1, 1.3)] as const; };
+    const [reif, top] = await wide({}), [slim, same] = await wide({ band: { to: 0.5, width: 0.4 } }); expect(slim / reif).toBeCloseTo(0.4, 1); expect(same / top).toBeCloseTo(1, 1);
+    expect(() => checkSettings({ ...item(), bend: 1 } as never)).toThrow('bend');
+  });
+});
+
 describe('Bilder', () => {
   it('PNG hin und zurück bleibt gleich', () => {
     const data = new Uint8Array(7 * 5 * 4).map((_, i) => (i % 4 === 3 ? 255 : (i * 37) % 256)), back = decodePng(encodePng({ width: 7, height: 5, data }));

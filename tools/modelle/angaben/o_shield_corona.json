@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "o_shield_corona",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.76,
+  "stretch": [1.5,1,1],
+  "areas": [
+    {"color":"#a28562","within":0.09,"tone":"trim","tones":1},
+    {"color":"#976549","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b28148","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c69a5b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6d4c3d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b0b1b3","within":0.09,"tone":"steel","tones":1},
+    {"color":"#99999b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#818180","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a29484","within":0.09,"tone":"steel","tones":1},
+    {"color":"#514947","within":0.09,"tone":"steel","tones":1}
+  ]
+}

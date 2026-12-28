@@ -29,9 +29,9 @@ export const PLACES: { name: string; slot: GearSlot; limb: Limb; draw: Draw; two
   { name: 'Bein', slot: 'legs', limb: 'thigh', draw: (s, g, b) => wearLegs(s, g, b), two: true },
   { name: 'Fuß', slot: 'boots', limb: 'shin', draw: (s, g, b) => wearBoots(s, g, b), two: true },
 ];
-export function put(id: ClassId, d: MeshData, slot: GearSlot, item: string, draw: Draw): { piece: Piece; rig: Rig; fit: BodyFit } {
+export function put(id: ClassId, d: MeshData, slot: GearSlot, item: string, draw: Draw, /** Bauplanstufe; unter 0,85 kommt aus Dateien das gröbere Netz */ detail = 0.95): { piece: Piece; rig: Rig; fit: BodyFit } {
   const look = looks(id, slot, item), rig = HERO_MODELS[id]!({ ...look, gear: undefined }, 0.95).rig, g = outfit(look)[slot]!;
-  const s = withoutBody(new Set(), d, () => { const q = new Sculpt(rig, 0.95); draw(q, g, fitting(q, BUILDS[id])!); return q; }), geo = s.finish(); bakeNow(geo);
+  const s = withoutBody(new Set(), d, () => { const q = new Sculpt(rig, detail); draw(q, g, fitting(q, BUILDS[id])!); return q; }), geo = s.finish(); bakeNow(geo);
   const fit = new BodyFit(d, HERO_MODELS[id]!({ ...look, gear: undefined }, 0.95).rig, BUILDS[id]); if (!geo.index?.count) return { piece: { P: new Float32Array(0), index: [], tris: 0, skin: [], weight: [] }, rig, fit };
   shiftMesh(geo, fitRig(rig, d.fit!));
   return { piece: { P: geo.getAttribute('position').array as Float32Array, index: geo.index.array, tris: (geo.userData.body as number) / 3, skin: geo.getAttribute('skinIndex').array, weight: geo.getAttribute('skinWeight').array }, rig, fit };

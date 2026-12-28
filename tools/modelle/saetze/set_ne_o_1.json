@@ -3,9 +3,9 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_codex_moss", "height": 0.60},
-    {"id": "o_codex_law", "height": 0.58},
-    {"id": "o_codex_tide", "height": 0.58},
-    {"id": "o_codex_cinder", "height": 0.60}
+    {"id": "o_codex_moss", "height": 0.987, "squash": {"above": 0.224, "below": -0.221, "scale": 0.25}, "stretch": [1.6, 1, 1], "offset": [0, -0.197, 0], "tones": {"cloth": "#546520 #504a1f", "wood": "#49311d #663421 #62492f #3e251e #865a3a", "bone": "#d4a173 #bd8f6a #a2744d"}},
+    {"id": "o_codex_law", "height": 0.987, "squash": {"above": 0.224, "below": -0.221, "scale": 0.25}, "stretch": [1.6, 1, 1], "offset": [0, -0.197, 0], "tones": {"cloth": "#425251 #5e6561 #5c5835", "steel": "#827a63", "trim": "#bf962a #a1883f", "bone": "#a1940f #8b7d4e"}},
+    {"id": "o_codex_tide", "height": 0.987, "squash": {"above": 0.224, "below": -0.221, "scale": 0.25}, "stretch": [1.6, 1, 1], "offset": [0, -0.197, 0], "tones": {"trim": "#446d52", "bone": "#dbad7c", "#a9bda0": "#7b906d #9bac80"}},
+    {"id": "o_codex_cinder", "height": 0.987, "squash": {"above": 0.224, "below": -0.221, "scale": 0.25}, "stretch": [1.6, 1, 1], "offset": [0, -0.197, 0], "tones": {"trim": "#965134 #734835 #b26e3c #ba8f6b #4e2f2b", "glow": "#b93516 #78271c #fcbe0c #fd8408 #fea60c #f14307 #fd6408", "bone": "#dbac7a", "dark": "#27202b"}}
   ]
 }

@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "o_mask_fox",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.66,
+  "level": [2,2],
+  "stretch": [1.15,1,1],
+  "areas": [
+    {"color":"#f8e5b6","within":0.09,"tone":"bone","tones":1},
+    {"color":"#ebd09a","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b4997e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#897e6d","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e2b673","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c08957","within":0.09,"tone":"trim","tones":1},
+    {"color":"#1d1b36","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3d3636","within":0.09,"tone":"dark","tones":1},
+    {"color":"#252424","within":0.09,"tone":"dark","tones":1},
+    {"color":"#63594e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#9a5830","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#5c281a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#873514","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

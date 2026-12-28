@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "o_shield_slag",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.84,
+  "stretch": [1.35,1,1],
+  "areas": [
+    {"color":"#674236","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a02908","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5b2517","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a56952","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bf7d5d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#f8cc06","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fbb40a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fe880a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fd6208","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ee4405","within":0.09,"tone":"glow","tones":1},
+    {"color":"#222020","within":0.09,"tone":"dark","tones":1},
+    {"color":"#514946","within":0.09,"tone":"dark","tones":1},
+    {"color":"#352f2e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#9e9795","within":0.09,"tone":"steel","tones":1},
+    {"color":"#82807f","within":0.09,"tone":"steel","tones":1}
+  ]
+}
