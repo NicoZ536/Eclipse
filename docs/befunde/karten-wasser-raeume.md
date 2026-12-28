@@ -1,6 +1,6 @@
 # Karten am Wasser: jeder Raum in einem Satz (K3)
 
-Gehört zu `karten-wasser.md`. Raumnamen wie im Spiel. Die Einrichtung steht in Kurzschrift in den Dateien `gen/regions/sanctum_places1–5.ts`, `sea_sanctum.ts`, `sands_sanctum.ts`, `mistsea_story.ts` und `mistsea_free.ts`.
+Gehört zu `karten-wasser.md`. Raumnamen wie im Spiel. Die Einrichtung steht in Kurzschrift in den Dateien `gen/regions/sanctum_places1–5.ts`, `sea_sanctum.ts`, `sands_sanctum.ts`, `doors_sanctum.ts`, `mistsea_story.ts` und `mistsea_free.ts`.
 
 ## Versunkenes Heiligtum: Geschichte
 **`sanctum_sluices`** steht mit Bildern in `karten-wasser.md`.
@@ -286,6 +286,41 @@ Gehört zu `karten-wasser.md`. Raumnamen wie im Spiel. Die Einrichtung steht in 
 - Vergessenes Lesepult: Eine Nische mit Büchern.
 - Saal der vier Pulte: Vier Pulte stehen um ein Kreuz aus Stegen.
 - Karte im Boden: Der ganze Boden ist eine Seekarte, Inseln aus Moos, Rinnen als Strom.
+
+## Versunkenes Heiligtum: Türen-Kapitel
+**`doors_bath`**
+- Der Umkleidehof: Bänke und Wäsche, daneben ein Becken mit Statue.
+- Das Flutbecken: Eine trockene Platte steht mitten im großen Becken.
+- Der Dampfgang: Trockener Gang zwischen zwei warmen Becken.
+- Saal der tausend Rohre: Rohre an der ganzen Rückwand, eines ist noch warm.
+- Das kalte Tauchbecken: Zerbrochene Statue im tiefen Becken.
+- Die Heizstube: Holz und Kohle bis an die Wand, trotzdem kalt.
+- Vor dem Badehaus: Zwei Becken links und rechts der Tür.
+
+**`doors_boathouse`**
+- Die Fischertreppe: Anleger mit einem Boot.
+- Das Strudelloch: Im Eis dreht sich noch offenes Wasser.
+- Der Räucherplatz: Hütte und Fischgestelle auf Bohlen.
+- Zwischen den Booten: Fünf Boote liegen fest, wie am letzten Abend.
+- Die Netzflicker: Pfahlhaus und Netze am Eisloch.
+- An der Zugbrücke: Das Räderwerk ist eingefroren, die Kette hängt im Wasser.
+- Vor dem Bootshaus: Ein Steg vor der Tür, davor blankes Eis.
+
+**`doors_stove`**
+- Die Kohlenrutsche: Kohle, Karren, Fackeln.
+- Kammer der Podeste: Wasser um einen trockenen Mittelsteg, dahinter das Räderwerk.
+- Vergessene Vorratskammer: Fässer auf einem Bretterboden.
+- Der heiße Gang: Ein Ofen am Ende des ausgetretenen Wegs.
+- Das Holzlager: Holz für hundert Winter, sauber gestapelt.
+- Der große Badeofen: Rohre und Kohle rund um den Ofen.
+
+**`doors_couriers`**
+- Eingang der Höhlen: Lager neben einem kleinen Tümpel.
+- Halle am Strudel: Zwei Steinzapfen über dem flachen See.
+- Das Echoloch: Zapfen und ein Glockenseil.
+- Halle der langen Zapfen: Steinzapfen in einer Reihe, dazwischen blaues Licht.
+- Die singende Grotte: Glocke, Wasser und Riesenmuschel.
+- Der helle Ausgang: Hinter dem Bogen wächst wieder Gras.
 
 ## Nebelmeer: Geschichte
 **`sea_pilot`**

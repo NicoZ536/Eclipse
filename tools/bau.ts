@@ -29,6 +29,8 @@ export function workerPlain(): Plugin {
       if (!/\/src\/data\/(items\/looks\/\w+|story\/(?:\w+Lines|visions))\.ts$/.test(id)) return null; const names = [...code.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]); if (/^export (?!const |function |interface |type )/m.test(code)) throw new Error(`${id}: unbekannte Form von export`);
       return { code: `const none = new Proxy(() => {}, { apply: () => none, get: (_t, k) => (k === Symbol.iterator ? function* () {} : k === Symbol.toPrimitive ? () => 0 : none) });\nexport { ${names.map((n) => `none as ${n}`).join(', ')} };`, map: null };
     },
+    /** Hinweise für das Aussieben ungenutzten Codes; im fertigen Helfer liest sie niemand mehr */
+    generateBundle(_o, bundle) { for (const c of Object.values(bundle)) if (c.type === 'chunk') c.code = c.code.replace(/\/\* ?@__PURE__ ?\*\//g, ''); },
   };
 }
 

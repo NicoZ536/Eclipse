@@ -120,6 +120,20 @@ Ein einzelner Lauf schwankt stark. Auffällige Karten habe ich deshalb allein mi
 | `sea_charts` | 1–6 | 2 Niederlagen wie vorher | keine, der Schlusskampf ist allein schon immer knapp |
 | `sanctum_boat`, `sanctum_liar`, `sanctum_organ` | 1–4 | Zeiten mal kürzer, mal länger, alles gewonnen | keine |
 
+### Türen-Kapitel im Heiligtum (`doors_bath`, `doors_boathouse`, `doors_stove`, `doors_couriers`)
+Flutbecken, Strudelloch, Zwischen den Booten, Badeofen, Halle der langen Zapfen (links vorher, rechts nachher):
+![Türen vorher und nachher](karten-wasser-tueren.jpg)
+
+Gespielt gegen den Hauptzweig (mit den neuen Gegnerplätzen). Zu viert (Startwert 1): Bad 7,1 → 7,0, Bootshaus 7,8 → 6,3, Ofen 4,1 → 4,2, Boten 3,8 → 3,6 min.
+| Karte | Siege allein vorher | nachher | Startwerte |
+|---|---|---|---|
+| `doors_bath` | 3 von 3 | 3 von 3 | 1–3 |
+| `doors_couriers` | 3 von 3 | 3 von 3 | 1–3 |
+| `doors_boathouse` | 13 von 14 | 12 von 14 | 1–14 |
+| `doors_stove` | 9 von 14 | 13 von 14 | 1–14 |
+
+Lehre daraus: Entscheidend ist, wo die Zielmarke steht. Rückt sie zu nah an die Mitte, fehlt dem Helden hinter dem Ziel der Platz zum Ausweichen.
+
 ### Zeichenlast Nebelmeer (alle 87 Räume, 852 × 393, `high`)
 Zeichenaufrufe Ø 31 → 32, höchstens 42 → 42. Dreiecke Ø 106.000 → 109.000, höchstens 163.000 → 161.000. Im Schnitt also rund 2 % mehr, der schwerste Raum ist etwas leichter als vorher. Im Heiligtum fehlt ein vollständiger Vergleich, die dort zuletzt gemessenen Räume lagen bei höchstens 38 Aufrufen und 200.000 Dreiecken (PC-Ansicht).
 
@@ -136,10 +150,9 @@ Dieselbe Liste wie in Etappe 1, zusammen 892 Tests, dazu die neuen `world.spawns
 - Die Kanten gelten vorerst nur in meinen Gebieten. Schalter: `BUILT` in `borders/quay.ts`; andere Gebiete mit Kais oder Stegen können sich dort eintragen.
 
 ## Wünsche und Hinweise an den Lead
-- **Größengrenzen:** `worldParts` stand vor meiner Arbeit bei 378,1 von 380 kB, der Kartenhelfer bei 412,3 von 430 kB. Jetzt sind es mit dem Hauptzweig zusammen 379,8 und 420,0 kB, `props.worker` 728,0 von 730 kB. In `worldParts` und `props.worker` passt damit kaum noch etwas hinein. Vorschlag: GLSL-Kommentare beim Bauen entfernen und im Helfer weglassen, was Karten nicht brauchen.
+- **Größengrenzen:** `worldParts` stand vor meiner Arbeit bei 378,1 von 380 kB, der Kartenhelfer bei 412,3 von 430 kB. Jetzt sind es mit dem Hauptzweig zusammen 379,9 und 421,5 kB, `props.worker` 729,9 von 730 kB. **In `worldParts` und `props.worker` passt nichts mehr hinein; die nächste Session, die dort etwas ergänzt, stößt an.** Alle Kartentexte stecken in beiden Helfern. Weil die Türen `props.worker` auf 730,2 kB gebracht hatten, entfernt `workerPlain` (`tools/bau.ts`) jetzt die übrig gebliebenen Bauhinweise `@__PURE__` aus den fertigen Helfern (−0,3 kB, ohne Wirkung zur Laufzeit). Vorschlag: GLSL-Kommentare beim Bauen entfernen und im Helfer weglassen, was Karten nicht brauchen.
 - **Wahrzeichen (nicht erzeugt):** ein echtes Schleusentor (zwei hohe Flügel aus Holz und Eisen in Steinpfosten, 8 m breit), bisher aus Rädern und Kettenpfeilern gebaut.
 - **Nachrichten an den Lead** kann diese Session nicht zustellen (Sperre: Gerät nicht als vertraut bestätigt). Stand und Prüfungen stehen deshalb hier.
 
 ## Offen
 - Freie Expeditionen im Heiligtum (`LAYOUTS` in `sanctum.ts`) und die große Seekarte (`gen/sea`): Dort wirken bisher nur die neuen Wasser- und Holzkanten, die Räume selbst sind nicht umgebaut.
-- Vereiste Türen im Heiligtum (`doors_sanctum.ts`: Bad, Bootshaus, Ofen, Boten).
