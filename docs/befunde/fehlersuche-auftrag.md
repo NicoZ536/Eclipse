@@ -57,3 +57,6 @@ Der Platz am Schild in der Zuflucht wird nur vom Lead geprüft.
 - Niedrige Stufe, gebautes Spiel im Prüfbrowser (`e2e/altar.mjs quer`): Boden aus großen glatten Kacheln statt Pflaster; dieselbe Stufe in `szene.mjs` zeichnet Pflaster. Klären, ob Geräte das je zu sehen bekommen.
 - Firefox und Edge ungetestet; Zielschwellen am Gerät ungeprüft.
 - Offene Punkte am Ende von `docs/befunde/figuren-gegner.md`, `figuren-leute.md`, `figuren-bosse.md` und in den Berichten der Objekte und Karten.
+
+## Bekannt vor dem Start: Arkanistin zu schwach in vier Aufträgen
+Gemessen mit dem Spielroboter (Siege je Klasse, viele Startwerte), auch schon vor Fassung 75 so: `ash_links` 7 von 21 (übrige Klassen 16–19 von 21–22), `doors_chainforge` 10 von 18 (14–15 von 18), `hunt_watcher` 10 von 16 (15–16 von 16), `hunt_twins` 26 von 47. Dazu fällt sie in `cit_tower` meist unter den Kettengliedern. In P „Regeln“ klären, woran es liegt (Abstand, Ausweichen, Lebenspunkte), und beheben, ohne die anderen Klassen zu ändern.

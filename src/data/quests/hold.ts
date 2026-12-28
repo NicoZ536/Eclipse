@@ -16,6 +16,7 @@ import { QUEST_USE } from '../../sim/world/quests/use';
 import { crew } from './crew';
 import { banish, everyone, fx } from '../events/kit';
 import { SPARE, helpUp, lure, mend, raiseWard, tendWard, type Ward } from './ward';
+import { footing } from '../../sim/world/footing';
 
 const WAVES = 6, /** So lange dauert die letzte Welle höchstens, s */ LAST = 80; /** So viel des Feuers verzehrt sich je Sekunde */ const BURN = 0.0022; /** Ein Scheit bringt so viel zurück */ const LOG = 0.4; /** Scheite beim Entzünden, auch wenn das Holz aus einem früheren Versuch stammt */ const STOCK = 5; /** Ab diesem Anteil sagt das Spiel einmal, dass man nachlegen kann */ const WEAK = 0.7;
 interface Hold extends Ward { lit: boolean; /** Scheite */ wood: number; pile: number; wave: number; /** Richtungen dieser Welle */ from: { x: number; z: number }[]; /** Pfeil zeigt dorthin bis */ until: number; ways: { x: number; z: number }[]; won: boolean; /** Zone, die die Flammen zeichnet */ glow: number; /** Zeit in der letzten Welle */ last: number; /** schon gesagt, dass man nachlegen muss */ told?: boolean }
@@ -86,11 +87,11 @@ function flames(w: World, m: Hold, a: Actor | null) {
 /** Stellen am Raumrand in Richtung der Nachbarräume; bei Sackgassen dazu freie Stellen gegenüber */
 function entries(w: World, r: MapRoom): { x: number; z: number }[] {
   const out: { x: number; z: number; a: number }[] = [], add = (a: number) => { if (out.some((o) => Math.abs(exact.atan2(exact.sin(o.a - a), exact.cos(o.a - a))) < 0.8)) return; for (let d = r.r * 0.92; d > r.r * 0.5; d -= 0.5) { const x = r.x + exact.sin(a) * d, z = r.z + exact.cos(a) * d; if (!solidAt(w.map, x, z)) { out.push({ x, z, a }); return; } } };
-  for (const id of r.links) { const o = roomById(w, id); if (o && o.type !== 'secret') add(exact.atan2(o.x - r.x, o.z - r.z)); } const base = out[0]?.a ?? 0; for (const k of [Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4]) if (out.length < 4) add(base + k); return out;
+  for (const id of r.links) { const o = roomById(w, id); if (o && o.type !== 'secret') add(exact.atan2(o.x - r.x, o.z - r.z)); } const base = out[0]?.a ?? 0; for (const k of [Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4]) if (out.length < 4) add(base + k); return out.map((p) => footing(w, p.x, p.z, 1, { roomId: r.id })); // Am Raumrand stehen Dinge: Eine ganze Welle käme sonst aus einer Nische und bliebe darin
 }
 /** Nächste Welle: andere Richtung als eben, ab der vierten von zwei Seiten */
 function next(w: World, m: Hold, k: number) {
   m.wave = k; const n = m.ways.length; if (!n) return; m.from = k < 4 || n < 2 ? [m.ways[(k - 1) % n]!] : [m.ways[(k - 1) % n]!, m.ways[(k + Math.floor(n / 2)) % n]!].filter((v, i, l) => l.indexOf(v) === i); m.until = w.state.time + 5; for (const p of m.from) fx(w, p, 'eclipse_burst', 'shadow', 3); // dort brechen sie hervor
   tell(w, k === 1 ? keepOf(w).seen : m.from.length > 1 ? `Welle ${k}: Sie kommen von zwei Seiten!` : `Welle ${k}: Sie kommen aus einer anderen Richtung!`, 'bad');
 }
-function comeFrom(w: World, m: Hold, e: Actor, k: number) { const t = m.from[k % m.from.length]; if (!t) return; const p = w.freeSpot(t.x + w.rng.range(-1.6, 1.6), t.z + w.rng.range(-1.6, 1.6), e.radius, t); e.x = e.px = p.x; e.z = e.pz = p.z; }
+function comeFrom(w: World, m: Hold, e: Actor, k: number) { const t = m.from[k % m.from.length]; if (!t) return; const p = footing(w, t.x + w.rng.range(-1.6, 1.6), t.z + w.rng.range(-1.6, 1.6), e.radius, { from: t, roomId: e.mem.roomId }); e.x = e.px = p.x; e.z = e.pz = p.z; }

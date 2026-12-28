@@ -14,6 +14,7 @@ import { NAMED, spawnNamed } from '../../../sim/world/quests/named';
 import { addBeat, endBeat, targetOf, type Beat } from '../../../sim/world/quests/beats';
 import { fx } from '../../events/kit';
 import { removeZone, rouse, say } from './kit';
+import { footing } from '../../../sim/world/footing';
 
 type Quirk = 'guard' | 'fury' | 'charge';
 const TELL: Record<Quirk, string> = { guard: 'Hinter seiner Deckung trefft ihr kaum. Wartet, bis der Schein um ihn erlischt!', fury: 'Vor seinem Rundschlag holt er lange aus. Weicht zurück und schlagt danach zu!', charge: 'Er stürmt immer geradeaus. Lockt ihn gegen eine Wand!' };
@@ -44,7 +45,7 @@ addBeat('duel', {
   update(w, b, dt) {
     const a = champion(w, b); if (!a) { removeZone(w, b.mem.zone); if (!b.quarry) endBeat(w, b); return; }
     if (!b.mem.go) { if (!a.mem.alert && a.hp >= a.stats.maxHp - 1 && !w.players.some((p) => w.isAlive(p) && dist(p.x, p.z, a.x, a.z) < 7.5)) { habitShow(w, b, a); return; } b.mem.go = true; a.mem.brain = undefined; a.mem.alert = a.mem.alarmed = true; rouse(w, b, [a.id]); fx(w, a, 'howl', 'physical', 4); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.4 }); }
-    habit(w, b, a, dt); if (!inRoom(b.room, a, 5) && !b.quarry && !w.players.some((p) => dist(p.x, p.z, a.x, a.z) < 12)) { const p = w.freeSpot(b.room.x, b.room.z, a.radius); a.x = a.px = p.x; a.z = a.pz = p.z; }
+    habit(w, b, a, dt); if (!inRoom(b.room, a, 5) && !b.quarry && !w.players.some((p) => dist(p.x, p.z, a.x, a.z) < 12)) { const p = footing(w, b.room.x, b.room.z, a.radius, { roomId: b.room.id }); a.x = a.px = p.x; a.z = a.pz = p.z; }
   },
   aim(w, b) { const a = champion(w, b); return a && !b.quarry ? { text: `Bezwingt: ${a.name}`, at: a } : null; },
   end(w, b) { removeZone(w, b.mem.zone); const a = champion(w, b); if (a) { a.mem.brain = undefined; a.stats.armor = b.mem.armor ?? a.stats.armor; } },
