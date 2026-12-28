@@ -3,8 +3,8 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "w_crystal_icicle", "tones": {"glow": "#28c8fe"}},
-    {"id": "w_crystal_emberheart", "tones": {"glow": "#ec770b #c55e18 #9f4c17"}},
+    {"id": "-"},
+    {"id": "-"},
     {"id": "w_crystal_geode", "tones": {"glow": "#a425e1 #7e0ebf #803caf #9166b3", "stone": "#89719f #9a969e #817e86 #9285a2 #6f6e74"}},
     {"id": "w_crystal_hourglass", "tones": {"glow": "#6e23b4 #8125cd #854ccb #9249a9", "edge": "#a685eb #b19bf0 #b9abf3 #b184be", "trim": "#e08c03 #cf946b #c97263 #caa2ae #ac5d89"}}
   ]

@@ -2,9 +2,9 @@
   "source": "set_da_d_1",
   "facing": "+x",
   "pieces": [
-    {"id": "w_daggers_ringknives", "hold": 0.2},
+    {"id": "-"},
     {"id": "w_daggers_forks"},
-    {"id": "w_shadowblades_mothwings"},
+    {"id": "-"},
     {"id": "w_shadowblades_fans"}
   ]
 }

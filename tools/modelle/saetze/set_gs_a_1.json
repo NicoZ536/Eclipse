@@ -3,8 +3,8 @@
   "facing": "+x",
   "pieces": [
     {"id": "w_greatsword_briar", "turn": 180, "tones": {"steel": "#8da258 #7c8d47", "#4f6a2c": "#656f2d #525c1e #424b13 #363a0c #417123", "glow": "#44be3c #52a440 #488d30", "#5a4327": "#42250d #583517 #6a421b #62521e"}, "specks": 6},
-    {"id": "w_greatsword_kingguard", "turn": 180, "tones": {"glow": "#56a05e #4e6b31"}},
-    {"id": "w_greatsword_tideturner", "turn": 180, "tones": {"steel": "#6ea58f #93cab3 #80b7a0 #519279 #bfd7c7", "bone": "#dad8a2 #939951 #b1bd8f #819971"}},
-    {"id": "w_greatsword_chainsplitter", "turn": 180}
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "-"}
   ]
 }

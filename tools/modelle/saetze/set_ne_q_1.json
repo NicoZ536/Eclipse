@@ -3,9 +3,9 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_wardstone_menhir", "height": 0.65, "stretch": [1.1, 1, 1], "tones": {"stone": "#536555 #6e7e6d", "glow": "#3ec190 #40755b #2d8a68 #319f78"}},
-    {"id": "o_wardstone_ring", "height": 0.52, "stretch": [1.4, 1, 1], "tones": {"stone": "#ae7139 #9d5f2c", "glow": "#f8bd0b #f4a108 #d78c1a"}},
-    {"id": "o_wardstone_cross", "height": 0.66, "stretch": [1.15, 1, 1], "tones": {"stone": "#58575f #655c4c #7c6d48", "glow": "#f9d444 #dcbb52 #baa156 #9a864e"}},
-    {"id": "o_wardstone_tile", "height": 0.44, "stretch": [1.4, 1, 1], "tones": {"stone": "#546554", "glow": "#339cba #43b4cf #377f8d"}}
+    {"id": "o_wardstone_menhir", "height": 0.65, "stretch": [1.1, 1, 1], "tones": {"stone": "#536555 #6e7e6d", "glow": "#3ec190 #40755b #2d8a68 #319f78"}, "triangles": [1800, 600, 300]},
+    {"id": "-"},
+    {"id": "o_wardstone_cross", "height": 0.66, "stretch": [1.15, 1, 1], "tones": {"stone": "#58575f #655c4c #7c6d48", "glow": "#f9d444 #dcbb52 #baa156 #9a864e"}, "triangles": [1800, 600, 300]},
+    {"id": "o_wardstone_tile", "height": 0.44, "stretch": [1.4, 1, 1], "tones": {"stone": "#546554", "glow": "#339cba #43b4cf #377f8d"}, "triangles": [1800, 600, 300]}
   ]
 }

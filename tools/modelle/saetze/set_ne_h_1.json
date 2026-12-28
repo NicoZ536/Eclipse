@@ -3,10 +3,10 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_lamp_miner", "height": 0.68, "tones": {"dark": "#2b2e3a #3c3e49", "grip": "#4c3931 #6b472e", "glow": "#fcc733 #fca216 #e2a848 #885b31 #a8773d #c2986c"}},
-    {"id": "o_lamp_spire", "height": 1.02, "stretch": [1.5, 1, 1], "squash": {"above": 0.26, "scale": 0.4}, "tones": {"steel": "#a160a3 #a36f9b #b47faa #906288 #e1a0ec #efd1b2 #d8b8a1", "glow": "#9c3fbe #b45ad6 #cc7ee3 #efbded", "dark": "#212023 #63405a #7f507a"}},
-    {"id": "o_lamp_sledge", "height": 0.73, "stretch": [1.1, 1, 1], "tones": {"steel": "#b1b4bb #938f94 #746a76", "glow": "#fded45 #f9c132 #f7eb74 #c7ad68 #fad530 #dfc45f #b19c76", "dark": "#58445e", "edge": "#d9ecf3 #cdd7df #ededba"}},
-    {"id": "o_lamp_tower", "height": 0.79, "stretch": [1.35, 1, 1], "tones": {"glow": "#fbe131 #ebc645", "trim": "#ce8d27 #a16724 #bd7c24 #d9bb6f", "bone": "#f8e5ae #d9c5a1", "wood": "#8c5f45 #67432d #70542e #978e86 #807269", "#c4a988": "#9f765b #af8a6f #c0a185"}},
-    {"id": "u_name_lantern", "height": 0.77, "stretch": [1.1, 1, 1], "tones": {"bone": "#e4c79a #cfad86 #b5b38e #c5c49b", "steel": "#696c4d #9d9775 #a0bba2 #818063 #545636", "glow": "#60ccd7 #73e1e6 #88f2f5 #5dadb1", "dark": "#3d3a27"}}
+    {"id": "o_lamp_miner", "height": 0.68, "tones": {"dark": "#2b2e3a #3c3e49", "grip": "#4c3931 #6b472e", "glow": "#fcc733 #fca216 #e2a848 #885b31 #a8773d #c2986c"}, "triangles": [1800, 600, 300]},
+    {"id": "o_lamp_spire", "height": 1.02, "stretch": [1.5, 1, 1], "squash": {"above": 0.26, "scale": 0.4}, "tones": {"steel": "#a160a3 #a36f9b #b47faa #906288 #e1a0ec #efd1b2 #d8b8a1", "glow": "#9c3fbe #b45ad6 #cc7ee3 #efbded", "dark": "#212023 #63405a #7f507a"}, "triangles": [1800, 600, 300]},
+    {"id": "o_lamp_sledge", "height": 0.73, "stretch": [1.1, 1, 1], "tones": {"steel": "#b1b4bb #938f94 #746a76", "glow": "#fded45 #f9c132 #f7eb74 #c7ad68 #fad530 #dfc45f #b19c76", "dark": "#58445e", "edge": "#d9ecf3 #cdd7df #ededba"}, "triangles": [1800, 600, 300]},
+    {"id": "-"},
+    {"id": "-"}
   ]
 }

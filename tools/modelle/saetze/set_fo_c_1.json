@@ -4,8 +4,8 @@
   "loose": true,
   "pieces": [
     {"id": "w_runefocus_lens", "tones": {"glow": "#14e5fe #03abf0 #13c9fd #056ebd", "trim": "#b78e88 #986756 #97595c #a97960 #865649 #874a51 #703a5b #673d42", "dark": "#0a2e80 #1e3573 #03409e #3a2a54"}},
-    {"id": "w_runefocus_sundial", "tones": {"trim": "#ecad74 #d9905e #bf7954", "#a8694c": "#c77187 #d88693 #af5664", "#6b3d30": "#6e293c #8a4342 #913c5b #a25a47"}},
-    {"id": "u_clockwork", "tones": {"trim": "#c18862 #d39a6e #ae7659 #9d6452 #994e57 #825044", "dark": "#2c1737 #050209 #150c20 #542d55 #412047", "steel": "#a88ea4 #967991 #7b5b75 #883454 #702f49"}},
-    {"id": "w_runefocus_shipwheel", "tones": {"wood": "#782b4f #994c5f #883454", "trim": "#d58f85 #af656a", "glow": "#b94c31 #db5c2e"}}
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "-"}
   ]
 }

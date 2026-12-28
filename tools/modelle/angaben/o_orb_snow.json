@@ -5,7 +5,7 @@
   "piece": [1,4],
   "crease": 28,
   "specks": 1.5,
-  "triangles": [1800,900,400],
+  "triangles": [1800,600,300],
   "height": 0.54,
   "areas": [
     {"color":"#589ab5","within":0.09,"paint":"#8fb4c0","tones":1},

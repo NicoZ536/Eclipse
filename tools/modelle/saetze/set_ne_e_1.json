@@ -3,8 +3,8 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_warhorn_stag", "height": 0.66, "stretch": [1.2, 1, 1], "tones": {"bone": "#ceaf71 #ead4a3 #dac393 #a0803b #b79855", "grip": "#5e461c", "trim": "#d99e23", "dark": "#272521 #3b353f", "cloth": "#35552d #2f402a #2e3328"}},
-    {"id": "o_warhorn_ram", "height": 0.52, "stretch": [1.2, 1, 1], "tones": {"dark": "#403741 #302833", "trim": "#a04b2d #723c34 #8f5241 #8f3d27 #513337 #967864 #b58b78 #cca996", "edge": "#dfc282 #f7ede0 #dfcab8"}},
+    {"id": "-"},
+    {"id": "o_warhorn_ram", "height": 0.52, "stretch": [1.2, 1, 1], "tones": {"dark": "#403741 #302833", "trim": "#a04b2d #723c34 #8f5241 #8f3d27 #513337 #967864 #b58b78 #cca996", "edge": "#dfc282 #f7ede0 #dfcab8"}, "triangles": [1800, 600, 300]},
     {"id": "-"},
     {"id": "-"}
   ]

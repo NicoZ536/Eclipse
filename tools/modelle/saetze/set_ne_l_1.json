@@ -3,9 +3,9 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_knives_thorn", "height": 0.62, "stretch": [1.6, 1, 1], "tones": {"grip": "#6a592f #4a381c #5b4722 #77683a", "bone": "#ebc783 #c69f5f #dcaf65 #a08350", "steel": "#a49f95 #bab7b3 #857b6a"}},
-    {"id": "o_knives_leaf", "height": 0.6, "stretch": [1.8, 1, 1], "tones": {"steel": "#756762 #9ea3a7 #8e8b8a #abc4d4 #8aa7bb", "grip": "#652f1a #614135 #2e2427 #3d281f #474a52"}},
-    {"id": "o_knives_star", "height": 0.5, "stretch": [1.7, 1, 1], "tones": {"steel": "#99a4ac #7f7873 #888a8c #6d625b #b5c4ce", "grip": "#723b19 #5d4433 #6e5342 #4b2c18", "dark": "#292117"}},
-    {"id": "o_knives_shard", "height": 0.6, "stretch": [1.7, 1, 1], "tones": {"glow": "#8828b6 #a61fe5 #6a2979 #9c5877", "trim": "#d39844 #be8745 #976b3e #aa8d6c", "grip": "#5a4346 #492340 #6b472b", "dark": "#422b1e", "steel": "#b6aba0 #c68278"}}
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "o_knives_star", "height": 0.5, "stretch": [1.7, 1, 1], "tones": {"steel": "#99a4ac #7f7873 #888a8c #6d625b #b5c4ce", "grip": "#723b19 #5d4433 #6e5342 #4b2c18", "dark": "#292117"}, "triangles": [1800, 600, 300]},
+    {"id": "-"}
   ]
 }

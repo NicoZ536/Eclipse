@@ -4,8 +4,8 @@
   "loose": true,
   "pieces": [
     {"id": "-"},
-    {"id": "o_shroud_torn", "height": 0.84, "stretch": [1.9, 1, 0.5], "tones": {"cloth": "#607772 #7e826c", "#b8a27c": "#aa9361", "dark": "#373b38"}},
+    {"id": "o_shroud_torn", "height": 0.84, "stretch": [1.9, 1, 0.5], "tones": {"cloth": "#607772 #7e826c", "#b8a27c": "#aa9361", "dark": "#373b38"}, "triangles": [1800, 600, 300]},
     {"id": "-"},
-    {"id": "o_shroud_raven", "height": 0.87, "stretch": [1.85, 1, 0.5], "tones": {"cloth": "#6d6558 #9d904c #797044", "dark": "#111114 #272829 #595449 #3d3c34", "trim": "#e8d564 #c5b354"}}
+    {"id": "-"}
   ]
 }

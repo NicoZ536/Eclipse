@@ -3,9 +3,9 @@
   "facing": "+x",
   "pieces": [
     {"id": "w_sword_shield_cryptblade"},
-    {"id": "w_sword_shield_floeward"},
-    {"id": "w_sword_shield_mirrorguard"},
+    {"id": "-"},
+    {"id": "-"},
     {"id": "w_sword_shield_shutterward", "hold": 0.14},
-    {"id": "u_oak_oath"}
+    {"id": "-"}
   ]
 }
