@@ -32,4 +32,6 @@ export const FIXES = {
     { from: ['d8ac52', 'a98448', 'f0d9c8', 'dcbfae', 'f6e6d6'], to: 'c0aedd', box: [[-0.27, 0.27], [1.2, 1.6], [-0.3, 0.03]] }, // hinterer Saum des Schulterkragens: zackiges Gold mit Hautsplittern, jetzt wie die Kante vorn
     { draw: [1, -1].flatMap((g) => [...eye(g, 0.007 + g * 0.047, 1.785, { w: 0.019, h: 0.009, iris: '7d5fe0', glow: 0.5, lash: '2b1f45', white: 'f4eef4' }), brow(g, 0.007 + g * 0.047, 1.807, { w: 0.023, r: 0.0032, tone: '8d88a6' })]).concat(mouth(0.006, 1.697, { w: 0.022, h: 0.0085, upper: 'b26f7c', lower: 'c78590', seam: '6d3d4c' })) },
   ],
+  // Reste des Helmbuschs auf der Kuppel: blaue Flecken und ein schwarzer Schlitz; ringsum ist sie Stahl
+  guardian: [{ from: ['c4c4d0', '130e11', '3a3a48', '555c6c', '6b7284', 'b5a78c'], to: 'ebdfc6', box: [[-0.2, 0.2], [1.8, 2.1], [-0.3, 0.14]] }, { from: ['c4c4d0', '130e11', '3a3a48', '555c6c', '6b7284'], to: 'ebdfc6', box: [[-0.2, 0.2], [1.87, 2.1], [0.1, 0.3]] }],
 };
