@@ -1,0 +1,32 @@
+{
+  "kind": "prop",
+  "id": "r_tidepearl/0",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1700,1300,450],
+  "colors": 7,
+  "stretch": [1.32,1,1.55],
+  "areas": [
+    {"color":"#c67e71","within":0.09,"paint":"#f0e2da","tones":1,"surf":"plain"},
+    {"color":"#e09b7d","within":0.09,"paint":"#f0e2da","tones":1,"surf":"plain"},
+    {"color":"#8a343e","within":0.09,"paint":"#cda0a6","tones":1,"surf":"plain"},
+    {"color":"#835853","within":0.09,"paint":"#cda0a6","tones":1,"surf":"plain"},
+    {"color":"#a54a51","within":0.09,"paint":"#cda0a6","tones":1,"surf":"plain"},
+    {"color":"#b5605f","within":0.09,"paint":"#cda0a6","tones":1,"surf":"plain"},
+    {"color":"#b76461","within":0.09,"paint":"#f0e2da","tones":1,"surf":"plain"},
+    {"color":"#de997c","within":0.09,"paint":"#f0e2da","tones":1,"surf":"plain"},
+    {"color":"#8d3640","within":0.09,"paint":"#cda0a6","tones":1,"surf":"plain"},
+    {"color":"#835854","within":0.09,"paint":"#cda0a6","tones":1,"surf":"plain"},
+    {"color":"#a0464e","within":0.09,"paint":"#cda0a6","tones":1,"surf":"plain"},
+    {"color":"#cd8675","within":0.09,"paint":"#f0e2da","tones":1,"surf":"plain"},
+    {"color":"#b76461","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#de997c","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#8d3640","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#835854","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#a0464e","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#cd8675","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#87857f","within":0.09,"stuff":"stone","tones":2}
+  ]
+}
