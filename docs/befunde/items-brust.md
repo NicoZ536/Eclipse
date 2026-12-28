@@ -24,7 +24,7 @@ Stand: Erster Probesatz an allen vier Helden geprüft. Der Sitz taugt, die Forme
 
 ## Ergebnis der ersten Probe
 
-- **Sitz:** `mold` und `fit` behandeln Dateien wie Baupläne. In den Nahansichten vorn, schräg, seitlich, hinten und von oben dringt an keinem der vier Helden etwas durch, nichts steht ab. Im Lauf noch nicht geprüft.
+- **Sitz:** `mold` und `fit` behandeln Dateien wie Baupläne. In den Nahansichten vorn, schräg, seitlich, hinten und von oben dringt an keinem der vier Helden etwas durch, nichts steht ab. Im Lauf an Schlüsselbanner, Ofentür, Siegel- und Kristallstulpen geprüft (ein Zeitpunkt): folgt sauber.
 - **Zu schmal:** Fünf Stücke in einer Reihe presst der Generator in einen Würfel. Sie kamen drei- bis fünfmal so hoch wie breit und mussten bis 3,5-fach gestreckt werden. Rippen, Hirsch, Baum und Federn wurden dabei unlesbar. Gut waren nur Ofentür und Schlüsselbanner. Deshalb jetzt „as wide as it is tall“ und zwei Reihen zu drei; im Satz `piece` [Spalte, 3] und `level` [Reihe von unten, 2].
 - **Höhe:** Oberkante der Brust höchstens 0,13, sonst klafft am Wächter ein schwarzer Spalt unter dem Helm.
 - **Röhren:** Der Kasten des Bauplans zählt Dornen mit, die Achse liegt dann daneben. Mitte und Halbmesser (0,064) nach einem Kreis durch die Röhre setzen (`offset`, `stretch`).
