@@ -1,6 +1,6 @@
 # Brustteile und Handschuhe aus dem Generator
 
-Stand: Erster Probesatz an allen vier Helden geprüft. Der Sitz taugt, die Formen nicht (zu schmal bestellt). Zweiter Versuch im Raster 3 × 2 ist erzeugt, die Dateien fehlen noch im Briefkasten.
+Stand: Alle 18 Sätze sind erzeugt und ausgegeben. Eingebaut und an allen vier Helden in Ruhe, Lauf und Angriff geprüft sind die ersten zwölf Stücke (`set_br_a_2`, `set_hs_a_2`). Für die übrigen 96 fehlen noch die Dateien im Briefkasten; bis dahin gilt der Bauplan.
 
 55 Brustteile und 53 Handschuhe haben eine eigene Gestalt; die drei Grundformen je Gewicht (`_1` bis `_3`) haben keine und bleiben außen vor. Im Raster zu sechst sind das 18 Sätze (720 Credits). Mit den beiden verworfenen Proben 800 von höchstens 1100, also sieben weitere Fehlversuche.
 
@@ -20,7 +20,15 @@ Stand: Erster Probesatz an allen vier Helden geprüft. Der Sitz taugt, die Forme
 | `set_br_g_1` | oben: a_chest_court, a_chest_mourner, a_chest_coral · unten: a_chest_kelp, a_chest_tinder, a_chest_cinder | 40 | `01a2bca5-060f-718a-955c-b5e8530139da` | ausgegeben, Datei fehlt |
 | `set_br_h_1` | oben: a_chest_prism, a_chest_vigil, a_chest_merchant · unten: a_chest_patchwork, a_chest_iceweave, a_chest_sailcloth | 40 | `01a2bca6-489f-76b6-969b-44c1dcd93f2a` | ausgegeben, Datei fehlt |
 | `set_br_i_1` | oben: u_quiet_robe, u_pearl_coat, s_drowned_prayers_chest · unten: s_back_to_back_chest, s_lampwrights_chest, s_summer_garden_chest | 40 | `01a2bca7-8e30-7a80-9af1-e491ae673b95` | ausgegeben, Datei fehlt |
-| **Summe** | | **480 von 1100** (nach dem Richtwert 40 je Satz, nicht am Konto abgelesen) | | |
+| `set_hs_b_1` | oben: a_gloves_shell, a_gloves_kiln, a_gloves_mercenary · unten: a_gloves_crypt, a_gloves_banner, a_gloves_tyrant | 40 | `01a2bca8-eca6-7b5c-b91b-d5f24ce2e12d` | ausgegeben, Datei fehlt |
+| `set_hs_c_1` | oben: a_gloves_noon, a_gloves_smith, a_gloves_rimeguard · unten: a_gloves_hull, a_gloves_shutter, u_root_grip | 40 | `01a2bcaa-91d6-7025-8586-435c07cf8f2a` | ausgegeben, Datei fehlt |
+| `set_hs_d_1` | oben: u_slag_hands, u_marshal_chain, u_final_link · unten: s_kings_gate_gloves, s_ash_chain_gloves, s_gravediggers_gloves | 40 | `01a2bcac-00c9-7279-804f-76db2b5ee9a7` | ausgegeben, Datei fehlt |
+| `set_hs_e_1` | oben: a_gloves_delver, a_gloves_stag, a_gloves_eel · unten: a_gloves_crescent, a_gloves_drover, a_gloves_apprentice | 40 | `01a2bcae-162c-7178-81e4-a7b75a3b49f0` | ausgegeben, Datei fehlt |
+| `set_hs_f_1` | oben: a_gloves_raven, a_gloves_dunes, a_gloves_livery · unten: u_juggler, u_bear_trap, u_cast_net | 40 | `01a2bcaf-a2ad-78e7-affe-de7605e9e721` | ausgegeben, Datei fehlt |
+| `set_hs_g_1` | oben: s_half_dark_gloves, a_gloves_fernwitch, a_gloves_leaf · unten: a_gloves_mourner, a_gloves_coral, a_gloves_kelp | 40 | `01a2bcb1-4e4a-7b63-90d9-4094da26fc95` | ausgegeben, Datei fehlt |
+| `set_hs_h_1` | oben: a_gloves_tinder, a_gloves_cinder, a_gloves_vigil · unten: a_gloves_merchant, a_gloves_patchwork, a_gloves_iceweave | 40 | `01a2bcb3-002a-746d-849f-4fb2bfbc1eca` | ausgegeben, Datei fehlt |
+| `set_hs_i_1` | oben: a_gloves_sailcloth, u_borrowed_hands, s_lampwrights_gloves · unten: s_summer_garden_gloves, a_gloves_quietfolk, a_chest_quietfolk | 40 | `01a2bcb5-31f5-7651-870d-60cf98733dcf` | ausgegeben, Datei fehlt |
+| **Summe** | | **800 von 1100** (nach dem Richtwert 40 je Satz, nicht am Konto abgelesen) | | |
 
 ## Was der Code vorgibt
 
