@@ -3,7 +3,7 @@
  * Gilt für Baupläne und Modelldateien gleich, denn beide zeichnen im selben Rahmen.
  */
 import type { MeshData } from '../../imported/format';
-import { ARM_OUT, type Rig, type V3 } from '../core/rig';
+import { ARM_OUT, type Lid, type Rig, type V3 } from '../core/rig';
 import type { Placed } from '../core/sculpt';
 import { finishSteps, hypot3, type Steps } from '../core/tables';
 import { shellSteps, type Shell, type ShellSpec } from './shell';
@@ -17,6 +17,7 @@ export interface Build {
   /** Ein Rock verdeckt die Beine bis auf diese Höhe über dem Boden, Stiefel bleiben darunter. Zum Bein zählt nur, was so nah am Knochen liegt (m) */ skirt?: { hem: number; leg: number; /** bodenlang: Schuh und Schaft schwingen mit dem Stoff statt mit dem Bein */ long?: boolean };
   /** halbe Breite einer Stoffbahn vor den Beinen (m): darunter trägt Beinschutz nicht auf */ apron?: number;
   /** so weit dürfen Schulterstücke hinter das Gelenk reichen: Dort beginnt der Umhang (m) */ behind?: number;
+  /** Offenes Haar oder ein Mantel fällt über den Rücken: `lid` hält ihn unter dem Rückenteil, `over` ist so viel Luft für seine Dicke (m), `y` rückt das Teil in der Höhe */ drape?: { lid: Lid; over: number; /** … darunter ein Umhang, der so viel tiefer bleibt */ under?: number; y?: number };
   /** Rückenstücke liegen so weit vor der Haut (Umhang, Haar), m */ cloak: number;
 }
 
@@ -49,7 +50,7 @@ export type Place = (p: V3) => Placed;
 /** Sieht das ganze Stück, bevor es die Punkte einzeln setzt */
 export type Seat = (points: readonly V3[]) => Place;
 /** Starr getragenes Stück: Beutel am Gürtel, Buch auf dem Rücken, Maske am Kopf */
-export interface Pin { limb: Limb; side?: 1 | -1; /** Stelle auf der Oberfläche: Winkel ab vorn, Höhe über dem Gelenk */ angle: number; y: number; k: number; /** Drehung um die Hochachse, Neigung, Rolle */ turn?: number; lean?: number; roll?: number; /** zusätzlicher Abstand für Umhang und Haar (m) */ off?: number; /** hängt an diesem Knochen statt an der Stelle, die es berührt: Schild auf dem Umhang */ on?: string }
+export interface Pin { limb: Limb; side?: 1 | -1; /** Stelle auf der Oberfläche: Winkel ab vorn, Höhe über dem Gelenk */ angle: number; y: number; k: number; /** Drehung um die Hochachse, Neigung, Rolle */ turn?: number; lean?: number; roll?: number; /** zusätzlicher Abstand für Umhang und Haar (m) */ off?: number; /** liegt ganz hinter dieser Ebene: Abstand auf Höhe des Knochens, Zunahme je Meter nach unten */ past?: { at: number; slope: number }; /** hängt an diesem Knochen statt an der Stelle, die es berührt: Schild auf dem Umhang */ on?: string }
 const feetOf = new WeakMap<MeshData, { [side: number]: readonly [number, number, number, number] }>();
 /** Schuh des Körpers als Rohr um seine Längsachse: Scheiben von der Ferse zur Spitze, Winkel um die Achse */
 /** Luft vor der Spitze und hinter der Ferse (m): Vorlagen sind dort runder als der Schuh des Körpers */
@@ -174,7 +175,7 @@ export class BodyFit {
     const shell = this.shell(o.limb, o.side ?? 1), [ax, , az] = shell.axes, dx = Math.sin(o.angle), dz = Math.cos(o.angle), hold = shell.hold(dx * ax, o.y, dz * az), turned = turner(o), air = AIR + (o.off ?? 0);
     return (points) => {
       const local = points.map(turned); let out = 0;
-      for (let round = 0; round < 12; round++) { let more = 0; for (const [x, y, z] of local) { const px = x + dx * out, pz = z + dz * out, deep = shell.reach(px, y + o.y, pz) + air - hypot3(px, pz, 0); if (deep > more) more = Math.min(deep, 0.03); } if (more < 0.002) break; out += more; }
+      for (let round = 0; round < 20; round++) { let more = 0; for (const [x, y, z] of local) { const px = x + dx * out, pz = z + dz * out, deep = Math.max(shell.reach(px, y + o.y, pz) + air - hypot3(px, pz, 0), o.past ? o.past.at - o.past.slope * (y + o.y) + pz : 0); if (deep > more) more = Math.min(deep, 0.03); } if (more < 0.002) break; out += more; }
       return (p) => { const [x, y, z] = turned(p); const at = shell.toRest([x + dx * out, y + o.y, z + dz * out]); return o.on ? this.homeOn(at, o.on) : this.home(at, hold); };
     };
   }

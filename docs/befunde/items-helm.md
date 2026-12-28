@@ -42,6 +42,9 @@ Der Probesatz bestätigt es mit echten Netzen. `tests/figures.sitz.*` sind damit
 
 - **`gear/wear.ts`, `imported/build.ts`:** Zierden an Kopf und Schulter aus einer Datei zeichnen keine eigene Umrisshülle mehr. Eine Datei ist ein einziges Netz; ihre grobe Hülle stand in der Spielansicht schwarz neben Zinken und Zacken (vor allem am Wächter). Beim Bauplan fiel sie weg, weil dort jeder Zacken ein eigenes dünnes Teil ist. Brust, Hand, Bein und Fuß sind unverändert; zeigt sich dort dasselbe, genügt die Bedingung in `fit`.
 - **`tools/modelle/angaben.ts`, `stueck.ts`, `umwandler.ts`:** neue Angabe `least`, siehe `docs/NEUGESTALTUNG.md`. Ohne sie ändert sich nichts.
+- **`core/rig.ts`, `anim/chains.ts`, `parts/gear.ts`, `models/shade_panels.ts`:** neue Kettenangabe `lid`: eine Ebene am Brustkorb, unter der Haar und Umhang bleiben. Ohne sie ändert sich nichts.
+- **`gear/frames.ts`, `gear/wear.ts`:** `Build.drape` (Arkanistin, Seelenrufer) und `Pin.past` setzen Rückenteile ganz vor Haar und Mantel.
+- **`tests/figures.sitz.kit.ts`:** Rückenteile an diesen beiden liegen am Haar oder Mantel statt an der Haut an. `offDrape` prüft das auf 1 cm genau, lose Einzelteile fallen weiter auf.
 - **`tools/modelle/satz.mjs`:** Vorgaben in `tones` gelten auch für Texturfarben, die nach einer Größenänderung um ein, zwei Stufen abweichen. Vorher gewann dann still die Automatik.
 
 ## Was die Modelle einhalten müssen
@@ -101,3 +104,13 @@ Alle Baupläne am Wächter (Helme, Schultern) und am Schatten (Rücken) durchges
 | `plain` | Fuhrmann, Lehrling, Grubenpanzer, Rauchkessel, Totengräber | braune Kugel mit Scheibe | zwei Lagen Leder mit Naht, Rand und Nieten |
 
 Die Umrisse (`outlines/armor.json`) ändern sich dadurch und müssen beim Zusammenführen neu erzeugt werden.
+
+Zum Prüfen gehört auch `tests/meta.arsenal.test.ts`: Er begrenzt das Bodenmodell je Rüstungsteil auf 1440 Dreiecke. Die erste Fassung der Schuppenschulter lag darüber und ist vereinfacht.
+
+## Rückenteile auf Haar und Mantel
+
+An der Arkanistin lief das offene Haar durch die Rückenteile, am Seelenrufer steckten sie teils im Mantel: Die Teile hingen an der Haut, Haar und Mantel liegen 7 bis 12 cm dahinter und schwingen eigenständig.
+
+Jetzt liegt jedes Teil ganz davor. Solange eins getragen wird, hält eine Ebene am Brustkorb das Haar darunter, darunter wiederum den Umhang; unterhalb des Teils gibt die Ebene nach und alles schwingt frei. Beim Seelenrufer sitzen die Teile außerdem 8 cm tiefer, unter dem Geweih.
+
+Geprüft: alle 17 Formen an beiden Helden, dazu im Lauf (Arkanistin alle, Seelenrufer acht). `tests/figures.hair.test.ts` prüft die Ebene in Lauf, Drehung, Halt und Wind.

@@ -39,7 +39,7 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   const rig = bipedRig(body({ shW: 0.2, shH: 0.232, hipW: 0.092, neckH: 0.205, neck: 0.085, head: 0.232, legU: 0.475, legL: 0.465, armU: 0.3, armL: 0.29 })), hip = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), H = rig.body.head;
   // Ketten: Mantel, Robe, helle Bahn vorn; danach starre Zusatzknochen
   rig.bone('x_hang', 'chest', [0, sh, -0.13]);
-  const coat = { parent: 'x_hang', y0: sh - 0.02, y1: t >= 3 ? 0.08 : 0.16, w0: 0.2, w1: 0.31, z0: -0.15, z1: -0.3, cols: 4, segs: 4 }, cn = capeChains(rig, { ...coat, stiff: 0.07, drag: 4, gravity: 10 });
+  const coat = { parent: 'x_hang', y0: sh - 0.02, y1: t >= 3 ? 0.08 : 0.16, w0: 0.2, w1: 0.31, z0: -0.15, z1: -0.3, cols: 4, segs: 4 }, cn = capeChains(rig, { ...coat, stiff: 0.07, drag: 4, gravity: 10, ...(g.chest?.look.spots?.back ? { lid: BUILDS.soulcaller.drape!.lid } : {}) });
   const rs = { y1: 0.1, r0: [0.152, 0.12] as [number, number], r1: [0.24, 0.255] as [number, number], n: 7, segs: 3 }, rn = skirtChains(rig, { ...rs, pad: 0.025 });
   const out = g.legs ? 0.035 : 0, front: V3[] = [[0, hip + 0.045, 0.165 + out], [0.008, hip - 0.12, 0.225 + out], [0.016, hip - 0.31, 0.262 + out], [0.025, hip - 0.5, 0.285 + out], [0.03, hip - 0.7, 0.3 + out]]; /* Beinschutz liegt unter der Bahn */ bannerChain(rig, 'front', 'hips', front, [0, 0, 1], { pad: 0.09 + out, stiff: 0.2, drag: 5 });
   const root: V3 = [0, sh - 0.02, -0.17]; for (const S of ['L', 'R']) rig.bone('x_fan' + S, 'chest', root);

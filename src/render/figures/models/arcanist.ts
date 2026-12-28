@@ -43,10 +43,10 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
   const g = outfit(look), t = look.armorTier, wt = look.weaponTier, w = look.weapon === 'runefocus' || look.weapon === 'crystal' ? look.weapon : 'staff', rig = bipedRig(body({ shW: 0.168, hipW: 0.095, legU: 0.475, legL: 0.465, neckH: 0.235, neck: 0.105, head: 0.236, armU: 0.285, armL: 0.27 }));
   const hip = rig.body.hipH, sh = rig.at('armL')[1], ny = rig.at('neck')[1];
   // Tuch: Schleppe, enge Robe mit ausgestelltem Saum, Vorderbahn, ungleiche Ärmel, Haar
-  const train = { y0: ny - 0.13, y1: 0.05, w0: 0.15, w1: [0.2, 0.23, 0.26, 0.29, 0.33, 0.37][t]!, z0: -0.13, z1: [-0.34, -0.42, -0.5, -0.56, -0.64, -0.74][t]!, cols: 3, segs: 5 }, back = rig.bone('x_back', 'chest', [0, train.y0, train.z0]), cn = capeChains(rig, { ...train, parent: 'x_back', stiff: 0.05, pad: 0.15 });
+  const train = { y0: ny - 0.13, y1: 0.05, w0: 0.15, w1: [0.2, 0.23, 0.26, 0.29, 0.33, 0.37][t]!, z0: -0.13, z1: [-0.34, -0.42, -0.5, -0.56, -0.64, -0.74][t]!, cols: 3, segs: 5 }, back = rig.bone('x_back', 'chest', [0, train.y0, train.z0]), lids = g.chest?.look.spots?.back ? BUILDS.arcanist.drape! : null, cn = capeChains(rig, { ...train, parent: 'x_back', stiff: 0.05, pad: 0.15, ...(lids ? { lid: { ...lids.lid, at: lids.lid.at - lids.under!, down: 0.6 } } : {}) });
   const robeShape = { y0: hip + 0.13, y1: 0.05, r0: [0.114, 0.096] as [number, number], r1: [0.325, 0.335] as [number, number], n: 8, segs: 4, az: [0.36, 2 * PI - 0.36] as [number, number] }, rn = skirtChains(rig, { ...robeShape, stiff: 0.13 });
   const front = panelChains(rig, 'fp', 'hips', [[[0, hip + 0.13, 0.104], [0, hip - 0.2, 0.128], [0, hip - 0.55, 0.19], [0, 0.12, 0.275]]], 4, { out: [0, 0, 1], stiff: 0.13 });
-  sleeveChains(rig, 1.25 + t * 0.07, 0.6); const hair = hairChains(rig, 0.9 + t * 0.06);
+  sleeveChains(rig, 1.25 + t * 0.07, 0.6); const hair = hairChains(rig, 0.9 + t * 0.06, lids?.lid);
   // schwebende Teile
   const nRunes = [2, 3, 3, 4, 5, 6][t]!, runes = Array.from({ length: nRunes }, (_, i) => rig.bone('x_rune' + i, 'chest', [0.6 * Math.cos((i / nRunes) * 2 * PI), sh + 0.1, 0.6 * Math.sin((i / nRunes) * 2 * PI)]));
   const moon = t >= 4 ? rig.bone('x_moon', 'chest', [0, sh + 0.1, -0.06]) : -1, wl = rig.at('wpnL'), foc: number[] = [];
@@ -69,7 +69,7 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
   });
   // Schultern: knapper Mantel in Spielerfarbe, links mit ausgezogener Spitze; darüber der Flügelkragen
   if (g.helm) wearCrest(s, g.helm, fitted, { k: 1.05, y: 0.012 }); if (g.gloves) wearGloves(s, g.gloves, fitted, 1.08); if (g.legs) wearLegs(s, g.legs, fitted, 1.25); if (g.boots) wearBoots(s, g.boots, fitted, 0.95); if (g.offhand) stow(s, g.offhand, fitted, { hip: [-0.2, hip + 0.09, 0.02], back: -0.18, float: w === 'staff' ? 1 : -1 });
-  if (g.chest) { wearShoulders(s, g.chest, fitted, 1.2); wearChest(s, g.chest, fitted, { y: 0.03, z: 0.145, k: 0.85 }); wearBack(s, g.chest, fitted, { y: 0.1, z: -0.2, k: 0.9 }); }
+  if (g.chest) { wearShoulders(s, g.chest, fitted, 1.2); wearChest(s, g.chest, fitted, { y: 0.03, z: 0.145, k: 0.85 }); wearBack(s, g.chest, fitted, { y: 0.1, z: -0.27, k: 0.9 }); }
   const mantle = pelerine(s, coat, { y0: ny + 0.015, drop: g.chest ? 0.13 : 0.2 + t * 0.008, w: g.chest ? 0.98 : 1.2, wing: 0.02 + t * 0.02, hem: band, ph: 0.4, ...(t >= 3 && !g.chest ? { over: { paint: robe, hem: band, to: 0.5 } } : {}) });
   if (t >= 2) starMark(s, { fn: mantle.f, skin: mantle.skin }, [[0.04, 0.72], [0.09, 0.62], [0.14, 0.74], [0.86, 0.74], [0.91, 0.62], [0.96, 0.72]], [0.014, 0.13], thread, { from: mantle.from, w: 0.006 });
   s.keep(() => {
