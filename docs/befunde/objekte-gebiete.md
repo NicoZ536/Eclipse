@@ -4,7 +4,7 @@ Zweig `claude/objekte-gebiete`, Obergrenze 1200 Credits. Auftrag: `objekte-auftr
 
 ## Stand
 
-Alle 21 bezahlten Vorlagen sind umgewandelt und angesehen. Aus der ersten Runde (a bis l) stehen 37 Spielarten im Spiel, aus der zweiten Runde (m bis y) keine: Neben dem Bauplan, aus der Spielkamera und in den Karten war keine davon klar schöner. Es gibt keine offenen Bestellungen.
+Alle 21 bezahlten Vorlagen sind umgewandelt und angesehen. Aus der ersten Runde (a bis l) stehen 17 Spielarten im Spiel (die Spalte „Eingebaut“ im Kassenbuch nennt noch alle 37, siehe Nachprüfung), aus der zweiten Runde (m bis y) keine: Neben dem Bauplan, aus der Spielkamera und in den Karten war keine davon klar schöner. Es gibt keine offenen Bestellungen.
 
 Belege, links der Bauplan, rechts das Generatormodell: `objekte-gebiete-runde1.jpg` (30 der 37 Spielarten) und `objekte-gebiete-runde2.jpg` (10 Spielarten).
 
@@ -45,11 +45,11 @@ Summe: 840 von 1200, 360 bleiben unverbraucht.
 
 ## Nachprüfung der ersten Runde
 
-Alle 37 Spielarten noch einmal neben ihrem Bauplan, gleiche Ansicht und gleiches Gebiet. Das hätte vor dem Einbau geschehen müssen. Der Stand im Spiel ist unverändert.
+Alle 37 Spielarten noch einmal neben ihrem Bauplan, gleiche Ansicht und gleiches Gebiet. Das hätte vor dem Einbau geschehen müssen. Im Spiel stehen noch die 17 oberen.
 
 - Klar schöner (6): ore_cart/0+2, coal_heap/0, figurehead/2, anchor/0, buoy/1.
 - Gleichwertig (11): torch/0+1, brazier/1, lantern/1, rune_stone/0–2, monolith/0–2, coal_heap/1.
-- Schwächer als der Bauplan (20), Vorschlag: zurücknehmen.
+- Schwächer als der Bauplan (20), auf Entscheid des Leads zurückgesetzt.
   - lantern/0+2: Dächer unklar, Steinfuß fehlt
   - torch/2, brazier/0+2, fire_bowl/0+1: Ständer, Korb und Kohlen verschwommen
   - chain_pillar/0+1: Hörner zerfallen
@@ -59,8 +59,22 @@ Alle 37 Spielarten noch einmal neben ihrem Bauplan, gleiche Ansicht und gleiches
   - ore_cart/1: steht aufrecht statt umgekippt
   - glass_orbs/1: Kiste flach und fleckig
 
-Zurücknehmen heißt: je Spielart `tools/modelle/angaben/<art>_<v>.json` und `src/render/imported/data/<art>_<v>.bin` löschen und die Kennung in ihrem Satz auf `-` setzen. Der Bauplan springt von selbst ein.
-
 ## Nicht erzeugt
 
 lighthouse, bell_tower, giant_ribs, mast mit ship_rib, lava_vent. Diese Pläne leben von dünnen Teilen, Leuchten und klaren Bauteilen. Genau daran sind die elf Vorlagen der zweiten Runde gescheitert: Mit den erlaubten Dreiecken bleibt vom Generatormodell weniger übrig, als der Plan schon zeigt. 200 Credits dafür sind nach diesem Ergebnis nicht gerechtfertigt.
+
+## Baupläne verfeinert, erste Gruppe
+
+Vorher und nachher aus dem Spiel, vierfach vergrößert: `objekte-gebiete-plan1.jpg` (Laterne 0 und 2, Fackel 2, Feuerholz 1, Poller 0 und 1; jeweils links vorher). In der Spielansicht hat ein Meter rund 40 Bildpunkte: Sichtbar ist nur, was mindestens 8 bis 10 cm misst.
+
+| Spielart | Änderung | Dreiecke |
+|---|---|---|
+| lantern/0, /2 | zweistufiges Dach mit Traufzapfen, zugespitzter Pfahl, Zierbogen, Schelle mit Nieten | 677 → 809, 978 → 1204 |
+| torch/2 | Schaft aus drei Trommeln, Eisenband, abgeschlagene Sockelecken | 915 → 1117 |
+| mooring/0, /1 | Querbolzen mit Köpfen | 941 → 1005, 843 → 907 |
+| firewood/1 | Eisenreif um den Hackklotz | 824 → 890 |
+| firewood/2 | dickere Bünde, im Spiel kaum zu sehen | unverändert |
+
+Versucht und verworfen: brazier/0+2 und fire_bowl/0+1 (Niete, Fugen, Asche: Das Feuer überdeckt alles, im Spiel kein Unterschied), firewood/0 (Risse und vorstehende Scheite machen die klaren Schnittflächen unruhig), Holzrisse und Seilschlag am Poller.
+
+Die Laternenkörper aus `magicKit.ts` werden auch in `sea.ts` und `environment/objects/models2.ts` verwendet; dort haben sie dasselbe neue Dach. Neu ist `src/render/props/wear.ts` (Risse, Nieten, Bruchecken). Umrisstabelle neu erzeugt, Stoßkörper unverändert. torch/0+1, lantern/1 und brazier/1 kommen weiter aus dem Generator.
