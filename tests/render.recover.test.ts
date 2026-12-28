@@ -64,7 +64,7 @@ describe('Last nach einem schweren Kampf', () => {
     const t = field(); t.play(5); const before = t.load(); let peak = before;
     for (let n = 0; n < 3; n++) {
       t.sent.events = 0; t.horde(8); peak = t.load(); expect(t.sent.events).toBeGreaterThan(300); // es war wirklich ein Gefecht
-      t.end(); t.play(20); expect(t.load(), `nach Kampf ${n + 1}`).toEqual(before);
+      t.end(); t.play(24 /* ein Geisterwächter steht 20 s und braucht einen Augenblick zum Vergehen */); expect(t.load(), `nach Kampf ${n + 1}`).toEqual(before);
     }
     expect(peak.figuren).toBeGreaterThan(before.figuren + 15); expect(peak.netze).toBeGreaterThan(before.netze + 15); expect(peak.zahlen).toBeGreaterThan(2);
   }, 120_000);
