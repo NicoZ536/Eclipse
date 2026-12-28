@@ -72,6 +72,7 @@ export function patches(b: ItemBase): Patch[] {
   // Paare und Schwert samt Schild werden eigens angeordnet: Im Bauplan liegen sie für das Zeichen zu eng beieinander
   if (look.side && look.item && PAIRS.has(b.weapon ?? '')) { add(traceSolids(look.side, -0.72, 2.1, outlined(b.id, '#side')), 84, 48, 48); add(traceSolids(look.main, 0.72, 2.1, outlined(b.id)), 84, 48, 48); }
   else if (look.side && b.weapon === 'sword_shield') { add(traceSolids(look.main, 0.79, 2.3, outlined(b.id)), 88, 50, 46); add(traceSolids(look.side, 0, 1, outlined(b.id, '#side')), 64, 38, 57); }
+  else if (b.slot === 'boots' && outlined(b.id)) add(traceSolids(look.main, lean ?? 0, 1, outlined(b.id)), 86, 48, 48); // schon gedreht und samt Schuh
   else if (b.slot === 'legs' && look.item && outlined(b.id)) add(trousers(look, outlined(b.id)!), 86, 48, 48);
   else add(trace(look, study?.tilt ?? lean ?? (b.weapon === 'totem' ? 0.79 : undefined), 1.4, outlined(b.id)).list, 86, 48, 48);
   flip = 1;

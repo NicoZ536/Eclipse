@@ -17,6 +17,7 @@ import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './net
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
 import { strays, withoutSplinters } from './splitter';
+import { sleeve } from './huelse';
 import { largestFaces, levelFaces, pieceFaces, windowFaces } from './stueck';
 import { bindParts, separate } from './teile';
 import { stagesOf, type Stage } from './vereinfachen';
@@ -128,6 +129,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
     const had = boxOf(template.geometry.getAttribute('position').array), has = boxOf(soup.position), by = (k: number) => Math.min(WIDER, Math.max(1 / WIDER, (had.max[k]! - had.min[k]!) / (has.max[k]! - has.min[k]!)));
     stretch(soup.position, [by(0), 1, by(2)]);
   }
+  if (s.sleeve) soup = pickFaces(soup, sleeve(soup.position, s.sleeve));
   if (s.slim) slim(soup.position, s.slim);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);

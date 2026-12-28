@@ -1,0 +1,30 @@
+{
+  "kind": "item",
+  "id": "a_boots_leaf",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 28,
+  "specks": 7,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02],"cut":[0,0.64]},
+  "areas": [
+    {"color":"#4c280d","within":0.09,"tone":"grip","tones":1},
+    {"color":"#653c1c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#7a5d2a","within":0.09,"tone":"grip","tones":1},
+    {"color":"#614a1a","within":0.09,"tone":"grip","tones":1},
+    {"color":"#755724","within":0.09,"tone":"grip","tones":1},
+    {"color":"#4c270c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#613819","within":0.09,"tone":"grip","tones":1},
+    {"color":"#614818","within":0.09,"tone":"grip","tones":1},
+    {"color":"#a38f4e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a87735","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a5914f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a97936","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8e733e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#647d29","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#586e28","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#585a3f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#625c17","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6b6b21","within":0.09,"tone":"cloth","tones":1}
+  ]
+}
