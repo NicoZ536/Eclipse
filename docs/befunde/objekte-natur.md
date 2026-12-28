@@ -24,7 +24,7 @@ Zweig `claude/objekte-natur`, Obergrenze 1200 Credits (30 Erzeugungen).
 
 Ohne neue Credits aus vorhandenen Vorlagen: tree_pine/1+2 (tree_pine_1), tree_twisted/2 (tree_twisted_1).
 
-Im Bauplan verbessert statt ersetzt (`borders/forest.ts`): bt_broad und bf_broad haben jetzt kleinere, klar abgesetzte Laubballen, oben hell und unten dunkel; bf_pine und bf_broad mischen einen Dunst ein, der zur Hälfte aus dem Laubton des Gebiets kommt, statt reinem Violettgrau. bt_pine bleibt unverändert beim Bauplan.
+Im Bauplan verbessert statt ersetzt (`borders/forest.ts`): bt_broad und bf_broad haben jetzt kleinere, klar abgesetzte Laubballen, oben hell und unten dunkel; bf_pine und bf_broad mischen einen Dunst ein, der zur Hälfte aus dem Laubton des Gebiets kommt, statt reinem Violettgrau. bt_pine bleibt unverändert beim Bauplan. charred_tree aus na_dead_1 versucht (mit `live: ["shine"]`): Die Glut des Bauplans schwebt neben dem neuen Stamm, bleibt beim Bauplan.
 
 ## Bestellungen
 
