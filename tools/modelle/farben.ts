@@ -1,8 +1,8 @@
 /** Macht aus der Textur ruhige Farbflächen: jedes Dreieck bekommt eine von wenigen Farben, Flecken gehen in ihrer Umgebung auf, und die Töne folgen den Farbregeln des Stils. */
 import { Color, SRGBColorSpace } from 'three';
 import { SURF } from '../../src/render/geo/Geo';
-import type { Look } from '../../src/render/imported/format';
-import type { Area, Mouth, Settings, Vec3 } from './angaben';
+import type { Look, Stuff } from '../../src/render/imported/format';
+import type { Area, Mouth, Settings, Surface, Vec3 } from './angaben';
 import type { Picture } from './bild';
 import type { Material, Soup } from './glb';
 import { areas as areasOf, faceNormals, neighbours, type Mesh } from './netz';
@@ -18,6 +18,8 @@ export function fromLab([L, a, b]: Lab): Vec3 {
   return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((x) => Math.min(1, Math.max(0, x))) as Vec3;
 }
 const labOf = (hex: string): Lab => toLab(new Color(hex).toArray());
+/** Oberfläche, die ein Stoff ohne eigene Angabe bekommt */
+const STUFF_SURFACE: Record<Stuff, Surface> = { stone: 'stone', rock: 'stone', wood: 'wood', bark: 'wood', metal: 'metal', cloth: 'cloth', clothB: 'cloth', leafA: 'leaf', leafB: 'leaf', moss: 'leaf', bone: 'stone', glow: 'plain', warm: 'plain' };
 const far = (a: Lab, b: Lab) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 // ---------------------------------------------------------------- Textur
@@ -173,7 +175,7 @@ export function paint(s: Soup, mesh: Mesh, o: Settings, faceFrom = Infinity): Pa
     if (lips.has(f)) return MOUTH;
     // Passen mehrere Bereiche, gewinnt der mit der ähnlichsten Farbe; ein Kasten ohne Farbe gilt bei Figuren und Requisiten immer, bei Gegenständen (Stoffzonen) nur für den Rest
     let hit = -1, low = Infinity;
-    rules.forEach((r, i) => { if (i === MOUTH) return; const d = wanted[i] ? far(wanted[i]!, labs[f]!) : plain; if ((!wanted[i] || d <= (r.within ?? 0.09)) && d < low && (!r.box || inside(r.box, middle(f)))) { hit = i; low = d; } });
+    rules.forEach((r, i) => { if (i === MOUTH) return; const d = wanted[i] ? far(wanted[i]!, labs[f]!) : r.within ?? plain; if ((!wanted[i] || d <= (r.within ?? 0.09)) && d < low && (!r.box || inside(r.box, middle(f)))) { hit = i; low = d; } });
     return hit >= 0 ? hit : Math.max(...p.emissive) > 0.12 ? GLOW : p.metal > 0.55 ? METAL : high(f) ? HEAD : REST;
   });
   for (const [i, r] of rules.entries()) if (!owner.includes(i)) console.warn(`  Bereich ${i + 1} (${r.color ?? 'Kasten'}) trifft keine Fläche`);
@@ -191,10 +193,14 @@ export function paint(s: Soup, mesh: Mesh, o: Settings, faceFrom = Infinity): Pa
   calm(mesh, size, label, (f, l) => far(heavy(centers[l]!.lab, HUE), weighed[f]!), glowing, (f) => (o.specks ?? (o.kind === 'item' ? 0.8 : high(f) ? (face ? 0.25 : 0.6) : 12)) / 1e4, (f) => (face && high(f) ? CALM_HEAD : CALM));
   // 4. Töne nach den Regeln des Stils
   const skin = o.skin ? labOf(o.skin.color) : null, wish = o.skin?.paint ? labOf(o.skin.paint) : null, env = o.kind === 'prop', looks = centers.map(({ lab, group }) => {
-    const bare = !!skin && group >= HEAD && isSkin(lab, skin), r: Area = rules[group] ?? (bare ? { stipple: true, noise: 0.05 } : {}), glow = r.glow ?? (group === GLOW ? 0.8 : 0), metal = r.metal ?? (group === METAL ? 0.4 : 0), surf = r.surf ?? (group === METAL ? 'metal' : o.surf ?? 'stone');
+    const bare = !!skin && group >= HEAD && isSkin(lab, skin), r: Area = rules[group] ?? (bare ? { stipple: true, noise: 0.05 } : {}), glow = r.glow ?? (r.stuff === 'glow' || r.stuff === 'warm' ? 0.8 : group === GLOW ? 0.8 : 0), metal = r.metal ?? (group === METAL ? 0.4 : 0), surf = r.surf ?? (r.stuff ? STUFF_SURFACE[r.stuff] : group === METAL ? 'metal' : o.surf ?? 'stone');
     const base = r.paint ? (new Color(r.paint).toArray() as Vec3) : fromLab(lab), c = bare && wish ? fromLab(lab.map((v, k) => v + (wish[k]! - skin[k]!)) as Lab) : r.tint || r.paint ? base : styled(base, { env, glow: glow > 0, vivid: !!r.vivid, wash: o.wash ?? true });
-    return { c, area: group < rules.length ? group : -1, ...(bare ? { bare } : {}), noise: r.noise ?? o.noise ?? (glow ? 0 : 0.14), ...(metal ? { metal } : {}), ...(glow ? { glow } : {}), ...(r.tint ? { tint: r.tint } : {}), ...(r.stipple ?? o.stipple ? { stipple: true } : {}), ...(r.angle !== undefined ? { angle: r.angle } : {}), ...(env ? { surf: SURF[surf] } : {}), ...(r.tone ? { tone: r.tone } : {}) } satisfies Painted['looks'][number];
+    return { c, area: group < rules.length ? group : -1, ...(bare ? { bare } : {}), noise: r.noise ?? o.noise ?? (glow ? 0 : 0.14), ...(metal ? { metal } : {}), ...(glow ? { glow } : {}), ...(r.tint ? { tint: r.tint } : {}), ...(r.stipple ?? o.stipple ? { stipple: true } : {}), ...(r.angle !== undefined ? { angle: r.angle } : {}), ...(env ? { surf: SURF[surf] } : {}), ...(r.tone ? { tone: r.tone } : {}), ...(r.stuff ? { stuff: r.stuff, k: 1 } : {}), ...(r.sway ? { sway: r.sway } : {}) } satisfies Painted['looks'][number];
   });
+  // Stoffe des Gebiets: gemerkt wird nur, wie viel heller oder dunkler eine Farbe als ihr Stoff im Mittel ist
+  const stuffs = new Map<string, { sum: number; all: number }>();
+  label.forEach((l, f) => { const { stuff, c } = looks[l]!; if (!stuff) return; const s = stuffs.get(stuff) ?? { sum: 0, all: 0 }; s.sum += lum(c) * size[f]!; s.all += size[f]!; stuffs.set(stuff, s); });
+  for (const l of looks) { const s = l.stuff && stuffs.get(l.stuff); if (s && s.sum) l.k = Math.round(Math.min(1.3, Math.max(0.72, (lum(l.c) * s.all) / s.sum)) * 100) / 100; }
   // Spielerfarbe: Der Grundton wird grau, seine Abstufung bleibt
   for (const [i, r] of rules.entries()) {
     if (!r.tint || r.paint) continue;

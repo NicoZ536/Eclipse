@@ -1,5 +1,5 @@
 /** Angaben je Modell (`angaben/<name>.json`). Alles außer `kind` und `id` ist freiwillig; Bedeutung und Beispiele: docs/NEUGESTALTUNG.md, „Ein Modell einbauen“. */
-import type { Flame } from '../../src/render/imported/format';
+import { STUFFS, type Flame, type Stuff } from '../../src/render/imported/format';
 import type { FigureLook } from '../../src/contracts/sim';
 import type { Tone } from '../../src/data/items/looks/solids';
 
@@ -11,10 +11,11 @@ export const TONES: readonly Tone[] = ['steel', 'dark', 'trim', 'grip', 'wood', 
 
 /** Ein Bereich: alles in dieser Farbe und/oder in diesem Kasten (Metern im fertigen Modell) */
 export interface Area {
-  color?: string; /** Farbabstand (Oklab), Standard 0,09 */ within?: number; box?: [Vec3, Vec3];
+  color?: string; /** Farbabstand (Oklab), Standard 0,09. Ein Kasten ohne Farbe gilt damit nur, wo keine Farbe näher liegt */ within?: number; box?: [Vec3, Vec3];
   /** neue Farbe; ohne Angabe bleibt die der Textur */ paint?: string; /** Zahl der Farbstufen in diesem Bereich, Standard 2 */ tones?: number;
   metal?: number; glow?: number; tint?: number; noise?: number; stipple?: boolean; /** Linienwinkel, 0 = längs */ angle?: number;
   /** Stoff eines Gegenstands: Seine Farbe nimmt das Spiel aus der Farbtafel des Stücks, das die Form trägt */ tone?: Tone;
+  /** Stoff einer Requisite: Seine Farbe nimmt das Spiel aus dem Gebiet, in dem sie steht; `glow` und `warm` leuchten von selbst */ stuff?: Stuff; /** Windbewegung einer Requisite (Laub, Gras 0,035, Tuch 0,06) */ sway?: number;
   surf?: Surface; /** kräftige Farbe behalten (Banner, Glas) */ vivid?: boolean;
   /** dünnes Kennzeichen am Kopf (Brille, Reif): Die Spielansicht behält seine Form der Nahansicht */ keep?: boolean;
   /** nur an diese Knochen binden; `cape*` meint alle, die so beginnen */ bones?: string[];
@@ -70,7 +71,7 @@ export interface Settings {
 const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
-const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true };
+const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };
 const SKELETON_KEYS: Record<keyof SkeletonSettings, true> = { use: true, bones: true, own: true, fit: true, ownHead: true };
 const AXES: readonly Axis[] = ['+x', '-x', '+y', '-y', '+z', '-z'];
 
@@ -95,6 +96,8 @@ export function checkSettings(s: Settings, where = 'Angaben'): Settings {
     for (const k of Object.keys(area)) if (!(k in AREA_KEYS)) fail(`Bereich ${i + 1}: unbekannte Angabe \`${k}\``);
     if (!area.color && !area.box) fail(`Bereich ${i + 1} braucht \`color\` oder \`box\``);
     if (area.tone && (s.kind !== 'item' || !TONES.includes(area.tone))) fail(`Bereich ${i + 1}: Stoff \`${area.tone}\``);
+    if (area.stuff && (s.kind !== 'prop' || !STUFFS.includes(area.stuff))) fail(`Bereich ${i + 1}: Stoff \`${area.stuff}\``);
+    if (area.sway !== undefined && s.kind !== 'prop') fail(`Bereich ${i + 1}: \`sway\` gilt nur für Requisiten`);
     if (area.surf && !SURFACES.includes(area.surf)) fail(`Bereich ${i + 1}: Oberfläche \`${area.surf}\``);
   }
   return s;

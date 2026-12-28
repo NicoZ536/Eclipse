@@ -115,6 +115,8 @@ function stretch(P: { [i: number]: number; length: number }, by: readonly number
   const { min, max } = boxOf(P as Float32Array);
   for (let i = 0; i < P.length; i++) { const k = i % 3, mid = (min[k]! + max[k]!) / 2; P[i] = mid + (P[i]! - mid) * by[k]!; }
 }
+/** Höchstens so viel breiter oder schmaler wird ein Objekt, damit seine Grundfläche passt */
+const WIDER = 1.25;
 /** So viel mehr zählt eine Abweichung am Kopf als am Körper: Das Gesicht ist klein, aber dort sieht man hin */
 const HEAD_DETAIL = 5;
 
@@ -127,6 +129,10 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   if (s.drop) soup = trimmed(soup, s.drop);
   if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash.above, s.squash.scale);
   if (s.stretch) stretch(soup.position, s.stretch);
+  else if (s.kind === 'prop') { // Die Stoßkörper der Karte bleiben: Die Grundfläche richtet sich, soweit es die Form verträgt, nach dem bisherigen Modell
+    const had = boxOf(template.geometry.getAttribute('position').array), has = boxOf(soup.position), by = (k: number) => Math.min(WIDER, Math.max(1 / WIDER, (had.max[k]! - had.min[k]!) / (has.max[k]! - has.min[k]!)));
+    stretch(soup.position, [by(0), 1, by(2)]);
+  }
   if (s.slim) slim(soup.position, s.slim);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);
@@ -158,7 +164,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   const legs = figure && bound && figure.rig.kind !== 'quad' ? ['legL', 'shinL', 'legR', 'shinR'].flatMap((b) => (figure!.rig.has(b) ? [figure!.rig.id(b)] : [])) : [];
   const bend = { width: legs.length, of: (v: number) => legs.map((b) => [0, 1, 2, 3].reduce((sum, k) => sum + (weights!.index[v * 4 + k] === b ? weights!.weight[v * 4 + k]! : 0), 0)) };
   const glows = (l: number) => (painted.looks[l]!.glow ?? 0) > 0, dense: Stage = { T: mesh.T, label: painted.label }, size = Math.max(...boxOf(mesh.P).max.map((v, k) => v - boxOf(mesh.P).min[k]!));
-  let stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least }, glows, { fine, bend, kept: (l) => !!s.areas?.[painted.looks[l]!.area]?.keep });
+  let stages = await stagesOf(mesh, dense, painted.looks.map((l) => toLab(l.c)), { triangles: s.triangles ?? template.triangles, exact: size * 0.0006, least: template.least, ...(s.kind === 'prop' ? { calm: [size * size * 0.001, size * size * 0.012] as [number, number] } : {}) }, glows, { fine, bend, kept: (l) => !!s.areas?.[painted.looks[l]!.area]?.keep });
   if (figure) stages = [withoutSplinters(mesh, dense, stages[0]), withoutSplinters(mesh, dense, stages[1]), withoutSplinters(mesh, dense, stages[2])];
   const solid = bound?.solid && !s.pose && !s.shape ? bound.solid : new Solid(mesh, Math.max(figure ? 0.018 : 0.006, size / 120));
   const plain = finishMesh(mesh, stages, painted.looks, s, figure ? { ...template, figure } : template, weights, solid, thick, fit), file = encodeModel(plain);

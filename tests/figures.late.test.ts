@@ -1,4 +1,5 @@
 /** Figurenpakete, bevor sie da sind. Eigene Datei: Hier darf nichts sie vorher laden. */
+import './modelle.dateien';
 import { describe, expect, it, vi } from 'vitest';
 import { figureModel } from '../src/render/figures';
 import { figureReady, packOf, patienceFor } from '../src/render/figures/packs';

@@ -58,12 +58,31 @@ function drop(mesh: Mesh, s: Stage, least: number, glows: (l: number) => boolean
   return { T: Uint32Array.from(faces.flatMap((f) => [s.T[f * 3]!, s.T[f * 3 + 1]!, s.T[f * 3 + 2]!])), label: Uint16Array.from(faces, (f) => s.label[f]!) };
 }
 
-export interface Goal { triangles: Vec3; /** Abweichung (m), die nah niemand sieht */ exact: number; /** lose Teile unter dieser Fläche (m²) entfallen in Spielansicht und Ferne */ least: [number, number] }
+/** Kleine Farbflecken gehen in der Nachbarfläche auf, bis keiner unter `least` m² bleibt: Jeder Fleck ist eine Naht und hält Punkte fest, die einer gröberen Stufe fehlen */
+function settle(mesh: Mesh, s: Stage, least: number, fixed: (l: number) => boolean): Stage {
+  const count = s.label.length, A = areas(faceNormals({ P: mesh.P, T: s.T })), label = s.label.slice(), edges = new Map<number, number[]>(), points = mesh.P.length / 3;
+  for (let f = 0; f < count; f++) for (let c = 0; c < 3; c++) { const a = s.T[f * 3 + c]!, b = s.T[f * 3 + ((c + 1) % 3)]!, key = Math.min(a, b) * points + Math.max(a, b); (edges.get(key) ?? edges.set(key, []).get(key)!).push(f); }
+  const near: number[][] = Array.from({ length: count }, () => []); for (const fs of edges.values()) for (const f of fs) for (const g of fs) if (f !== g) near[f]!.push(g);
+  for (let round = 0; round < 4; round++) {
+    const seen = new Uint8Array(count); let changed = false;
+    for (let start = 0; start < count; start++) {
+      if (seen[start]) continue; const own = label[start]!, patch = [start], around = new Map<number, number>(); let size = 0; seen[start] = 1;
+      for (let i = 0; i < patch.length; i++) { const f = patch[i]!; size += A[f]!; for (const g of near[f]!) if (label[g] !== own) around.set(label[g]!, (around.get(label[g]!) ?? 0) + 1); else if (!seen[g]) { seen[g] = 1; patch.push(g); } }
+      if (size >= least || fixed(own) || !around.size) continue;
+      const to = [...around].sort((a, b) => b[1] - a[1])[0]![0]; for (const f of patch) label[f] = to; changed = true;
+    }
+    if (!changed) break;
+  }
+  return { T: s.T, label };
+}
+
+export interface Goal { /** Farbflecken unter dieser Fläche (m²) gehen in Spielansicht und Ferne auf */ calm?: [number, number]; triangles: Vec3; /** Abweichung (m), die nah niemand sieht */ exact: number; /** lose Teile unter dieser Fläche (m²) entfallen in Spielansicht und Ferne */ least: [number, number] }
 export async function stagesOf(mesh: Mesh, dense: Stage, colors: Lab[], goal: Goal, glows: (l: number) => boolean, care: Care = CALM): Promise<[Stage, Stage, Stage]> {
   let near = await reduce(mesh, dense, colors, 1, goal.exact, care);
   if (near.T.length / 3 > goal.triangles[0]) near = await reduce(mesh, near, colors, goal.triangles[0], 10, care);
   const hold = marked(mesh, near, colors, care.fine);
   if (care.kept) near.label.forEach((l, f) => { if (care.kept!(l)) for (let c = 0; c < 3; c++) hold.add(near.T[f * 3 + c]!); });
-  const mid = await reduce(mesh, drop(mesh, near, goal.least[0], glows), colors, goal.triangles[1], 10, care, hold), far = await reduce(mesh, drop(mesh, mid, goal.least[1], glows), colors, goal.triangles[2], 10, care);
+  const calm = (q: Stage, least?: number) => (least ? settle(mesh, q, least, (l) => glows(l) || !!care.kept?.(l)) : q);
+  const mid = await reduce(mesh, calm(drop(mesh, near, goal.least[0], glows), goal.calm?.[0]), colors, goal.triangles[1], 10, care, hold), far = await reduce(mesh, calm(drop(mesh, mid, goal.least[1], glows), goal.calm?.[1]), colors, goal.triangles[2], 10, care);
   return [near, mid, far];
 }

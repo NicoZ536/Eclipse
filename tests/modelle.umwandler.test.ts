@@ -7,6 +7,9 @@ import { styled, toLab } from '../tools/modelle/farben';
 import { readGlb } from '../tools/modelle/glb';
 import { boxOf } from '../tools/modelle/netz';
 import { marked, stagesOf } from '../tools/modelle/vereinfachen';
+import { THEMES } from '../src/render/environment/theme';
+import { Geo } from '../src/render/geo/Geo';
+import { propMesh } from '../src/render/imported/build';
 import { convert } from '../tools/modelle/umwandler';
 import { itemGeometry } from '../tools/modelle/vorbild';
 import { packGlb, read, SWATCHES, tubes, volume } from './modelle.kit';
@@ -71,6 +74,15 @@ describe('Umwandeln', () => {
     const { file } = await convert(staff(), item({ areas: [{ box: [[-9, -9, -9], [9, 9, 9]], tone: 'steel', tones: 1 }, { color: '#c8aa50', tone: 'grip', tones: 1 }] })), d = read(file), high: Partial<Record<string, number>> = {};
     d.look.forEach((l, v) => { const tone = d.looks[l]!.tone!; high[tone] = Math.max(high[tone] ?? 0, d.position[v * 3 + 1]!); });
     expect(high.steel).toBeCloseTo(0.6, 1); expect(high.grip).toBeCloseTo(1.2, 2); expect(() => checkSettings({ kind: 'prop', id: 'well', areas: [{ color: '#ffffff', tone: 'steel' }] })).toThrow('Stoff');
+  });
+  it('Stoffe des Gebiets: Eine Requisite nimmt überall die dortigen Farben an, Laub wiegt sich, und im Schnee liegt oben Schnee', async () => {
+    const prop = { kind: 'prop', id: 'crate/0', areas: [{ box: [[-9, -9, -9], [9, 0.6, 9]], stuff: 'stone', tones: 1 }, { color: '#c8aa50', within: 1, stuff: 'leafB', sway: 0.035, tones: 1 }] } as Settings;
+    const d = read((await convert(staff(), prop)).file), of = (region: 'woods' | 'ashlands' | 'frostcrown') => propMesh(d, new Geo(1), () => {}, THEMES[region]), woods = of('woods'), ash = of('ashlands');
+    expect(new Set(d.looks.map((l) => l.stuff))).toEqual(new Set(['stone', 'leafB'])); expect(d.looks.every((l) => l.k! >= 0.72 && l.k! <= 1.3)).toBe(true);
+    const mean = (g: THREE.BufferGeometry) => { const c = g.getAttribute('aCol'), sum = [0, 0, 0]; for (let i = 0; i < c.count; i++) { sum[0]! += c.getX(i); sum[1]! += c.getY(i); sum[2]! += c.getZ(i); } return sum.map((v) => v / c.count); };
+    expect(Math.hypot(...mean(woods).map((v, i) => v - mean(ash)[i]!))).toBeGreaterThan(0.02);
+    const mat = woods.getAttribute('aMat'), sway = Array.from({ length: mat.count }, (_, i) => mat.getY(i)); expect(Math.max(...sway)).toBeGreaterThan(0); expect(Math.min(...sway)).toBe(0);
+    expect(() => checkSettings({ kind: 'item', id: 'w', areas: [{ color: '#ffffff', stuff: 'stone' }] })).toThrow('Stoff');
   });
   it('`drop` nimmt genau das Stück im Kasten weg, der Rest bleibt an seinem Platz', async () => {
     const whole = boxOf(read((await convert(staff(), item())).file).position), middle = (whole.min[1] + whole.max[1]) / 2;
