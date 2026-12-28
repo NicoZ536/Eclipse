@@ -22,4 +22,6 @@ export const FIXES = {
   npc_mule: [{ from: '6e403f', to: '75645a' }],
   // Ärmelspitzen hingen an den Beinen
   npc_lost_soul: [{ box: [[0.2, 0.3], [0.55, 0.7], [-0.2, -0.08]], loose: 120, to: { foreL: 1 } }, { box: [[-0.3, -0.2], [0.55, 0.7], [-0.2, -0.08]], loose: 120, to: { foreR: 1 } }],
+  // Hornspitze stach durch die Frontbahn des Wächters
+  a_legs_goad: [{ shorten: 0.108, box: [[-0.2, -0.02], [-0.16, 0], [0, 0.2]] }],
 };

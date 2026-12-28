@@ -1,5 +1,5 @@
 /**
- * Bessert fertige Figurendateien nach, ohne die Rohvorlage: Farbflecken und falsch angebundene Kleinteile. Spiel- und Nahdatei immer zusammen.
+ * Bessert fertige Figuren- und Stückdateien nach, ohne die Rohvorlage: Farbflecken, falsch angebundene Kleinteile, Überstände. Spiel- und Nahdatei immer zusammen.
  *   node tools/modelle/nachbessern.mjs [name …]            wendet nachbesserungen.mjs an; was schon stimmt, bleibt, wie es ist. Nach jedem neuen Umwandeln einer Figur wieder aufrufen
  *   node tools/modelle/nachbessern.mjs --inseln <name …>   nennt Farbinseln der Spieldatei: Farbe, umgebende Farbe, Fläche, Ort und Knochen
  */
@@ -94,6 +94,13 @@ function drop(d, { drop: most, box }) {
   return done;
 }
 
+/** Überstand an einer Hülse um die Hochachse (Beinschutz, Ärmel): Orte im Kasten rücken bis auf den Halbmesser `shorten` heran */
+function shorten(d, { shorten: r, box }) {
+  let done = 0; const P = d.position;
+  for (let v = 0; v < d.n; v++) { const i = v * 3, l = Math.hypot(P[i], P[i + 2]); if (l <= r + 0.001 || !inBox([P[i], P[i + 1], P[i + 2]], box)) continue; P[i] *= r / l; P[i + 2] *= r / l; done++; }
+  return done;
+}
+
 await withTools(async (load) => {
   const { decodeModel, THICK_STEP } = await load('/../../src/render/imported/format.ts'), { encodeModel } = await load('schreiben.ts');
   const read = (path) => decodeModel(new Uint8Array(readFileSync(path)).slice().buffer);
@@ -103,7 +110,7 @@ await withTools(async (load) => {
   }
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
     const path = `src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) continue; const d = read(path), notes = []; let sum = 0;
-    for (const f of FIXES[name] ?? []) { const n = f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f); sum += n; notes.push(n); }
+    for (const f of FIXES[name] ?? []) { const n = f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f); sum += n; notes.push(n); }
     if (!sum) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
     const { n, places, origin, step, place, position, normal, look, shade, thick, hatch, skinIndex, skinWeight, lists, ...head } = d;
     const file = encodeModel({ head, place, position: Float64Array.from(position), look, shade: Float64Array.from(shade, (x) => (x / 255) * 1.4), thick: Float64Array.from(thick, (x) => x * THICK_STEP), skinIndex, skinWeight, near: lists[0], mid: lists[1], far: lists[2] });
