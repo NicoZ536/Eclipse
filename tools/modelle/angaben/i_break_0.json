@@ -8,8 +8,8 @@
   "triangles": [900,460,240],
   "row": [2,2],
   "areas": [
-    {"color":"#bf5931","within":0.09,"paint":"#a87358","tones":2},
-    {"color":"#ad4a29","within":0.09,"paint":"#a87358","tones":2},
+    {"color":"#bf5931","within":0.09,"paint":"#b8876a","tones":2},
+    {"color":"#ad4a29","within":0.09,"paint":"#b8876a","tones":2},
     {"color":"#dd9559","within":0.09,"paint":"#e0c896","tones":2}
   ]
 }
