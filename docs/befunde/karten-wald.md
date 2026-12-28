@@ -2,6 +2,16 @@
 
 Auftrag: `docs/befunde/karten-auftrag.md`, Teil K1. Zweig `claude/karten-wald`. Bilder: links vorher, rechts nachher, echte Spielansicht auf dem iPhone quer (852×393).
 
+## Zweite Runde (Rückmeldung des Leads: „zu vorsichtig“)
+
+Die Bögen unten zeigen den Stand nach dieser Runde.
+
+- **Gelände** (`woods_places/relief.ts`): Siebzehn Formen schneiden vom Rand bis nah an die Mitte: Bachlauf mit Trittsteinen, Teich, Halbinsel zwischen zwei Wassern, Felsnase, Hohlweg, Kluft, Waldzungen, Mosaikplatz, Karrenplatz, Laubstreifen, Äcker mit Graben, Sumpf, Steinbruch, Brandplatz, kranke Adern, Terrasse, Bretterboden. Start-, Kampf- und Zielräume der Aufträge haben eine feste Form, innerhalb eines Auftrags wiederholt sie sich möglichst nicht. Ausgenommen sind einige Räume mit eigener Bauart, etwa das Floß und der Stamm des Riesen, sowie Lager, Schatzräume, der Kampfplatz des Hirsches und die Räume direkt vor den Türen.
+- **Mitte:** Jede Form bringt ihren Boden und niedrige Deckung am Rand der freien Fläche mit. Laufwege und Kampfmitte bleiben frei.
+- **Helligkeit:** Wege aus Erde und Moos sind in den Aufträgen jetzt hell. Auf der alten Straße säumt dunkles Moos das helle Pflaster statt violettem Lehm.
+- **Alte Straße:** Tümpel vor dem Tor, Wassergraben am Karren, Abbruch in der Hohlgasse, Damm durch die geflutete Senke, eingestürzter Keller im Hof, Spiegelteich am Schrein, Wasserloch im Windbruch, Weiher an der Wegscheide, weggebrochene Straße vor der Sperre.
+- **Startplätze der Gegner:** `world.spawns` a, b und c bestehen auf allen Karten.
+
 ## Werkzeug
 `node e2e/orte.mjs <ordner> woods_fog,prolog` hält jeden Raum in der Spielansicht fest, mit `--weg 14` den Laufweg als Bilderreihe, mit `--size 1600x900` für den PC. Jedes Bild wird gerechnet statt abgewartet: rund zwei Sekunden je Bild. Unter jedem Bild stehen Zeichenaufrufe und Dreiecke. Dafür kennt die Entwicklungsseite `environment.html` jetzt `&scene=prolog`.
 
@@ -28,7 +38,7 @@ Das Pflaster läuft jetzt über alle Plätze durch und führt so ohne Pfeil. Vor
 
 **Entscheidungen:** Lage der Orte, Sperren, Rastpunkte, Auslöser und alle Dinge zum Benutzen sind unverändert, damit Film, Mission und Spielstände passen. Das Torhaus hinter der Sperre sieht man auf dem Telefon erst nahe an den Wagen.
 
-**Geprüft:** `prolog.map`, `prolog`, `prolog.app` (Mission mit allen Klassen gespielt), `world.overlap`, `world.same`, `core.exact`, `laden`, `world.colliders`, `world.paths`, `world.ways`, `world.boxes`, Gleichheit Browser und Dienst (3 Karten, 0 verschieden). Höchstlast je Bild 39 Aufrufe und rund 199.000 Dreiecke (vorher 40 und 205.000).
+**Geprüft:** `prolog.map`, `prolog`, `prolog.app` (Mission mit allen Klassen gespielt), `world.overlap`, `world.same`, `core.exact`, `laden`, `world.colliders`, `world.paths`, `world.ways`, `world.boxes`, Gleichheit Browser und Dienst (3 Karten, 0 verschieden). 
 
 **Angepasster Test:** In `world.boxes` steckt die Probe-Truhe jetzt in der Wand des neuen Rasthauses statt in der Ruine; die Grenzen sind gleich.
 
@@ -90,14 +100,18 @@ An den Wegen zwischen den Räumen liegt jetzt in allen Aufträgen, in denen Wald
 
 ## Entscheidungen
 
-- **Grundrisse, Wege, Raumkennungen und Marken bleiben.** Alle Laufwege sind so lang wie zuvor, alte Spielstände laufen weiter.
+- **Lage der Räume, Wege, Raumkennungen und Marken bleiben**, nur die Umrisse der Räume sind neu. Alte Spielstände laufen weiter.
 - **Holzstapel, Säcke, Boote und Riesenpilze** hatten keinen Körper, man lief hindurch. In den Waldorten stößt man jetzt an.
 - **Der Kampfplatz des Hohlen Hirsches** bleibt beim Alten: Er hatte schon ein klares Bild.
 - **Die alte Fassung blieb**, wo die neue Anordnung nichts brachte: Kreuzgang, Grabhügel, das große Floß.
 
 ## Prüfung
 
-Alle `world.*`-Tests ohne die Spielläufe von Jagd und Kette, dazu `missions`, `pace`, `prolog`, `laden`: 2334 bestanden. Danach kamen die Zusammenführung mit dem Hauptzweig und die Stationen am Weg; der zweite Lauf mit 676 Tests hatte zwei Ausfälle, `world.quests.kinds` (Portal statt Feuer, Valtheris) und `world.quests.late` (`ash_links`, Aschelande). Beide fallen auf dem Hauptzweig (13b7e4e) ohne diese Änderungen genauso aus. Kartenvergleich Browser und Dienst: 314 Karten, 0 verschieden. Höchstlast in den fotografierten Ansichten 43 Aufrufe und rund 233.000 Dreiecke. Im Telefonformat wurde jeder Raum angesehen, auf dem PC (1600×900) die alte Straße und zwölf Räume aus sechs Aufträgen. Gespielt haben die Spielroboter der Tests, kein Mensch.
+- **Karten:** Wege, Umwege, Überschneidungen, Truhen, Kollision, Türen, Startplätze, Anfangsmission und Titelgröße: 312 Tests bestanden.
+- **Gespielt mit Spielrobotern, allein und zu viert, samt Zeitgrenzen:** 1132 bestanden, 3 ausgefallen: `world.quests.kinds` (Portal statt Feuer, Valtheris), `world.quests.late` (`ash_links`, Aschelande) und `missions.four` (`cit_mirrors`, Zitadelle). Alle drei fallen auf dem Hauptzweig (13b7e4e) ohne diese Änderungen genauso aus. Kein Waldauftrag ist ausgefallen.
+- **Browser gegen Dienst:** 314 Karten, 0 verschieden.
+- **Bilder:** jeder Raum im Telefonformat. Auf dem PC (1600×900) wurden die alte Straße und zwölf Räume angesehen, aber vor der zweiten Runde.
+- **Last:** höchstens 42 Aufrufe und 239417 Dreiecke je Bild.
 
 ## Noch offen
 

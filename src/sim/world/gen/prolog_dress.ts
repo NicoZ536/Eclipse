@@ -15,7 +15,7 @@ export function dress(c: MapCanvas) {
 /** Das alte Pflaster ist noch da, aber die Ränder gehören schon dem Wald. Karrenräder haben sich daneben in den Lehm gedrückt. */
 function paving(c: MapCanvas) {
   const line = (pts: [number, number][], side = 0): Pt[] => pts.map(([u, v]) => at(u, v + side));
-  for (const r of ROAD) if (r.ground === undefined) { c.paintPath(line(r.pts), r.half - 0.5, G.dirt, 1.1); if (r.half > 2.7) c.paintPath(line(r.pts, 2.3), 0.5, G.path, 0.4); } for (const p of SIDE) c.paintPath(line(p), 1.1, G.path, 0.8);
+  for (const r of ROAD) if (r.ground === undefined) { c.paintPath(line(r.pts), r.half + 0.3, G.moss, 1.3); if (r.half > 2.7) c.paintPath(line(r.pts, 2.3), 0.5, G.path, 0.4); } for (const p of SIDE) c.paintPath(line(p), 1.1, G.path, 0.8);
 }
 /** Das Pflaster liegt über allem anderen, damit die Straße auch quer über die Plätze zu sehen bleibt. */
 const stones = (c: MapCanvas) => { for (const r of ROAD) if (r.ground === undefined) c.paintPath(r.pts.map(([u, v]) => at(u, v)), Math.min(1.7, r.half - 0.9), G.stone, 1.2); };
@@ -30,7 +30,7 @@ function cart(p: Put) {
   // Engstelle: links der Karren, rechts Fels, dazwischen die Kisten
   const n = p(28.2, 0.3); n.put('cart', -1, 0, 1.25, { variant: 1, onLane: true, inSolid: true, tall: true }); n.put('rock', 6.5, 0.2, 0, { onLane: true, inSolid: true, scale: 1.1 }); n.put('barrel', -1.5, 1.6, 0.4); n.put('bones', 1.2, 2.4); n.put('rubble', 6, -1.4, 0, { inSolid: true });
   p(31.8, 7.6).put('lantern', 0, 0, -0.4); // das Licht hinter dem Karren
-  const m = p(38, 5); m.paint(3, G.path, 2); const d = p(36, -3.6); for (const z of [-3.4, -1, 1.6]) d.paint(1.5, G.shallow, 0.9, z * -0.25, z); d.put('reeds', -1.4, 1.4); d.put('reeds', -1.2, -1.2); d.put('reeds', 0.8, -3.4); d.put('sacks', -0.4, -4.6, 0.4, { variant: 0 }); d.put('crate', 1.4, 2.8, 0.7);
+  const m = p(38, 5); m.paint(3, G.path, 2); const d = p(36, -3.6); d.put('reeds', -1.4, 1.4); d.put('reeds', -1.2, -1.2); d.put('reeds', 0.8, -3.4); d.put('sacks', -0.4, -4.6, 0.4, { variant: 0 }); d.put('crate', 1.4, 2.8, 0.7);
   const w = p(42.2, 8.4, -0.35); w.put('cart', 0, 0, 0.35, { variant: 0, inSolid: true, scale: 1.15 }); w.put('sacks', 2, 0.4, 0.3); w.put('crate', -1.8, 0.4, 0.3); w.put('crate', -2.6, -0.5, 0.9); w.put('barrel', -1.9, -1.4); w.put('bones', -0.9, 3); w.put('banner_torn', 2.5, -1.2, 0.1);
   const t = p(45, 0.4, 0.2); t.put('tent', 0.6, -1.2, 0.35, { variant: 0, inSolid: true, scale: 0.9 }); p(41, -4.6).put('tree_dead', 0, 0, 0.4); p(38.6, 10.6).put('log', 0, 0, 1.2, { variant: 0 });
 }
@@ -42,7 +42,7 @@ function gorge(p: Put) {
 }
 /** Der Bach ist über die Ufer getreten: Friedhof und Wegkapelle stehen halb im Sumpf */
 function hollow(c: MapCanvas, p: Put) {
-  const m = p(77, 1); m.paint(9, G.moss, 2.4); m.paint(3.6, G.path, 2.2); m.paint(2.4, G.dirt, 1.6, 2.4, -5); for (const [x, z, r] of [[-7.4, 3.4, 1.9], [-6.2, 1.2, 1.7], [-7.8, -0.8, 1.8], [7.4, -1.6, 1.7], [8.4, 0.6, 1.9], [6.6, 4.6, 1.5]] as const) m.paint(r, G.shallow, 0.9, x, z);
+  const m = p(77, 1); m.paint(9, G.moss, 2.4); m.paint(3.6, G.path, 2.2); m.paint(2.4, G.dirt, 1.6, 2.4, -5); /* Trittsteine und nasse Stellen auf dem Damm */ for (const [x, z, r] of [[-3.6, 3, 1.3], [3.4, 2.2, 1.5], [-2.8, -4.4, 1.2]] as const) m.paint(r, G.shallow, 0.8, x, z);
   const w = p(83.8, -7.6); w.paint(2.4, G.stone, 0.8); w.put('candles', 1.5, 0.6); w.put('candles', -1.6, 0.4, 0, { light: false }); w.put('skull_pile', 1.8, -0.9);
   // Wegkapelle: drei Mauern ohne Dach, darin betet noch einer aus Stein
   const k = p(84.6, 9, -0.35); k.c.carve(sdCircle(k.x, k.z, 3.2), k, 5, G.stone, 0.5, placeId('hollow') + 1); k.paint(3.2, G.stone, 0.6); k.put('wall_ruin', 0, -2.4, 0, { variant: 1, inSolid: true, tall: true, scale: 1.15 }); k.put('wall_ruin', -2.9, -0.4, 1.57, { variant: 3, inSolid: true, tall: true }); k.put('wall_ruin', 3.1, -0.6, -1.57, { variant: 2, inSolid: true, tall: true }); k.put('statue', 0, -0.5, 0, { variant: 0, tall: true }); k.put('candles', -1.3, 0.4, 0, { light: '#ffb35c' }); k.put('candles', 1.2, 0.6, 0, { light: false });
@@ -73,14 +73,14 @@ function yard(c: MapCanvas, p: Put) {
   for (const [u, v, r, k] of [[142.4, -10.2, 1.25, 3], [146.4, -11, 1.5, 0], [150.6, -11, 1.65, 3], [142, 12, -1.25, 0], [146, 12.9, -1.5, 3]] as const) p(u, v).put('wall_ruin', 0, 0, r, { variant: k, inSolid: true, tall: true });
   const h = p(155.8, 9.4, -0.35); c.carve(sdCircle(h.x, h.z, 3.2), h, 5, G.dirt, 0.4, placeId('yard') + 1); h.paint(3.6, G.field, 0.8, -0.6, 2.4); h.put('house_ruin', 0, -0.4, 0, { variant: 1, onLane: true, inSolid: true, tall: true }); h.put('haystack', -3.2, 3.2, 0.4, { variant: 1 }); h.put('barrel', 3, 3.6);
   const l = p(155.4, -8, 0.45); l.put('cart', 0, 0, 0.5, { variant: 1, inSolid: true, tall: true }); l.put('sacks', 1.9, 0.6, 0.2); l.put('woodpile', -2.8, -0.2, 0.2, { variant: 1, inSolid: true, tall: true });
-  p(155.2, -4.4).put('brazier', 0, 0, 0, { light: '#ffb35c' }); p(141.4, 8).put('haystack', 0, 0, 0, { variant: 2, tall: true }); p(143.2, 9.8).put('weapon_rack', 0, 0, -1.2, { variant: 2 }); p(140.8, -6).put('bones', 0, 0); p(147, 8.4).put('bones', 0, 0); p(143.6, -7.8).put('stump', 0, 0, 0, { variant: 0 }); c.light(at(149, 1).x, at(149, 1).z, '#ffb35c', 6, 13, 4, 0.05);
+  p(155.2, -4.4).put('brazier', 0, 0, 0, { light: '#ffb35c' }); p(141.4, 8).put('haystack', 0, 0, 0, { variant: 2, tall: true }); p(143.2, 9.8).put('weapon_rack', 0, 0, -1.2, { variant: 2 }); p(147, 8.4).put('bones', 0, 0); c.light(at(149, 1).x, at(149, 1).z, '#ffb35c', 6, 13, 4, 0.05);
 }
 /** Der Sonnenschrein: eine Sonne aus hellen Platten, dahinter der Halbkreis der alten Sonnenhüter */
 function shrine(c: MapCanvas, p: Put) {
   const s = p(171.6, -8.4), m = p(168, -6); m.paint(6, G.moss, 1.6); s.paint(3.6, G.tile, 0.3); for (let i = 0; i < 7; i++) { const a = -1.5 + i * 0.5, q = s.w(exact.sin(a) * 6.4, exact.cos(a) * 6.4), o = s.w(exact.sin(a) * 3, exact.cos(a) * 3); c.paintPath([o, q], 0.62, G.tile, 0.2); }
   s.put('arch', 0, -3.2, 0, { inSolid: true, scale: 1.15, tall: true, variant: 0 }); s.put('statue', -3.6, -1.6, 0.5, { variant: 1, inSolid: true, tall: true }); s.put('statue', 3.6, -1.7, -0.5, { variant: 1, inSolid: true, tall: true }); s.put('candles', -1.7, 0.9, 0, { onLane: true }); s.put('candles', 1.6, 1.1, 0, { onLane: true });
   s.put('pillar', -5.2, 1, 0.2, { inSolid: true, tall: true }); s.put('pillar_broken', 5.6, 0.6, -0.4, { inSolid: true, tall: true }); s.put('sundial', -3.6, 2.8, 0.4, { variant: 1, onLane: true }); s.put('vines', 0.9, -2.2); s.put('urn', -2.6, 0.2); s.put('urn', 2.5, -0.1);
-  p(163.6, -11.4).put('pillar_broken', 0, 0, 0.6, { inSolid: true }); p(164, -11).put('mushroom_glow', 0, 0); p(165, 0).put('mushroom_glow', 0, 0, 0, { light: false }); p(162.4, -10.6).put('roots', 0, 0); c.light(s.x, s.z, '#ffb35c', 14, 11, 2.6, 0.05);
+  p(163.6, -11.4).put('pillar_broken', 0, 0, 0.6, { inSolid: true }); p(164, -11).put('mushroom_glow', 0, 0); p(162.6, 0.6).put('reeds', 0, 0); p(168.4, 1.4).put('reeds', 0, 0); p(162.4, -10.6).put('roots', 0, 0); c.light(s.x, s.z, '#ffb35c', 14, 11, 2.6, 0.05);
 }
 /** Ein Sturm hat hier eine Schneise geschlagen: Alle Stämme liegen in derselben Richtung, nur einer steht noch schief */
 function windfall(p: Put) {
@@ -88,7 +88,7 @@ function windfall(p: Put) {
   // Der große Gefallene hinten: Wurzelteller, zwei Stammhälften
   const f = p(196.4, -6.6, 0.18); f.put('log', 0.6, 0, 0.05, { variant: 1, scale: 1.8, inSolid: true, tall: true }); f.put('log', 6.4, 0.6, 0.12, { variant: 1, scale: 1.4, inSolid: true, tall: true }); f.put('roots', -3, 0, 0, { scale: 1.9, inSolid: true }); f.put('roots', -3.2, 0.8, 1.4, { scale: 1.4, inSolid: true });
   for (const [u, v, r, k] of [[192.4, -8.2, 0.24, 1.3], [185.4, 8.8, 0.1, 1.25], [194.6, 7.8, 0.3, 1.1], [181.6, 8.2, 0.2, 1]] as const) p(u, v).put('log', 0, 0, r, { variant: 1, scale: k, inSolid: true, tall: true }); for (const [u, v, k] of [[187, -7.4, 1], [189.8, 9.6, 1.1], [183.4, -6.6, 0.8], [198.6, 6.4, 0.9]] as const) p(u, v).put('stump', 0, 0, u, { scale: k, variant: 1 });
-  p(190, -8.6).put('roots', 0, 0); p(184.6, -4.8).put('fern', 0, 0); p(193, 4.4).put('fern', 0, 0); p(189.4, 7.6).put('mushroom_glow', 0, 0); p(194.4, -4.4).put('mushroom_glow', 0, 0, 0, { light: false }); p(180.8, -7.2).put('stump', 0, 0, 0, { scale: 1.1, inSolid: true });
+  p(190, -8.6).put('roots', 0, 0); p(184.6, -4.8).put('fern', 0, 0); p(193, 4.4).put('fern', 0, 0); p(190.4, 6.6).put('mushroom_glow', 0, 0); p(194.4, -4.4).put('mushroom_glow', 0, 0, 0, { light: false }); p(180.8, -7.2).put('stump', 0, 0, 0, { scale: 1.1, inSolid: true });
 }
 /** An der Wegscheide steht der alte Meilenstein. Links geht ein Trampelpfad ab, geradeaus hing einmal der Schlagbaum. */
 function crossing(p: Put) {
@@ -116,7 +116,7 @@ function cache(c: MapCanvas, p: Put) {
 /** Bewuchs sammelt sich an den Rändern; die Mitte jedes Ortes bleibt ruhig. */
 export function nature(c: MapCanvas) {
   const mid = PLACES.map((p) => ({ ...at(p.u, p.v), r: p.r * 0.62 })), calm = (x: number, z: number) => mid.every((m) => (x - m.x) ** 2 + (z - m.z) ** 2 > m.r * m.r);
-  c.speckle(G.grass, G.moss, 9, 0.6, 21); c.speckle(G.grass, G.dirt, 6, 0.8, 22);
+  c.speckle(G.grass, G.moss, 9, 0.6, 21); c.speckle(G.grass, G.dirt, 6, 0.88, 22);
   edge(c, 2.8, 0.42, ['tree_pine', 'tree_dead', 'tree_pine', 'tree_twisted', 'bush'], { fill: [SOLID.forest], scale: [0.85, 1.3] }); edge(c, 2.6, 0.5, ['rock', 'rock_large', 'rock'], { fill: [SOLID.cliff], scale: [0.7, 1.1] }); edge(c, 3, 0.35, ['pillar_broken', 'rubble', 'roots', 'bush'], { fill: [SOLID.ruin, SOLID.wall] }); edge(c, 2, 0.5, ['reeds'], { fill: [SOLID.water] });
   scatter(c, 2.2, 0.38, 8, 23, ['fern', 'fern', 'bush', 'fern'], (g, x, z) => (g === G.grass || g === G.moss) && calm(x, z)); scatter(c, 6, 0.24, 14, 24, ['mushroom_glow'], (g, x, z) => g === G.moss && calm(x, z), [0.6, 1]);
   // Vor den Wahrzeichen steht kein Baum

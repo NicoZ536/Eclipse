@@ -126,14 +126,17 @@ export const inView = (r: Pt, v: number, u: number): Pt => ({ x: r.x + (v - u) *
 export const SEEN = 'sight';
 /** Wahrzeichen einer Karte: Vor ihnen steht am Ende kein Baum */
 const sights = new WeakMap<MapCanvas, Pt[]>();
+const seals = new WeakMap<MapCanvas, Uint8Array>();
+/** Zellen, die das Gelände eines Raums bewusst verschließt: Szenen graben dort keine Nische */
+export const sealed = (c: MapCanvas): Uint8Array => { let s = seals.get(c); if (!s) seals.set(c, (s = new Uint8Array(c.w * c.h))); return s; };
 /** Platz für eine Szene nahe der gewünschten Bildstelle: weg von Laufwegen, Wasser und schon Gebautem. Fels und Wald dahinter dürfen weichen, fremde Räume nie. */
 function berth(x: RoomCtx, v0: number, u0: number, r: number, reach = 6, /** Fuß des Wahrzeichens in der Szene: [rechts, vorn, Halbmesser]; er darf nie auf einem Laufweg liegen */ foot?: [number, number, number]): (Pt & { v: number }) | null {
-  const { c, room } = x, id = room.id + 1; let best: (Pt & { v: number }) | null = null, least = r * r * 0.9;
+  const { c, room } = x, id = room.id + 1, shut = sealed(c); let best: (Pt & { v: number }) | null = null, least = r * r * 0.9;
   for (let du = -Math.min(reach, 4); du <= (foot ? 2 : reach); du++) for (let dv = -reach; dv <= reach; dv++) {
     const u = u0 + du, v = v0 + dv, q = inView(room, v, u); if (!c.inside(q.x, q.z, r + 3)) continue; let cost = dv * dv * 0.07 + du * du * (du > 0 ? 0.3 : 0.12);
     for (let a = -r; a <= r && cost < least; a++) for (let b = -r; b <= r; b++) {
       const d2 = a * a + b * b; if (d2 > r * r) continue; const k = c.idx(q.x + a, q.z + b), f = c.fill[k];
-      if (!c.solid[k]) cost += c.owner[k] !== id ? 2 : c.lane[k] ? (d2 < r * r * 0.3 ? 1.3 : a + b > 0 ? 0.25 : 0.6) : 0; else cost += f === SOLID.water || f === SOLID.void || f === SOLID.lava ? 1.4 : 0.12;
+      if (!c.solid[k]) cost += c.owner[k] !== id ? 2 : c.lane[k] ? (d2 < r * r * 0.3 ? 1.3 : a + b > 0 ? 0.25 : 0.6) : 0; else cost += shut[k] ? 1.4 : f === SOLID.water || f === SOLID.void || f === SOLID.lava ? 1.4 : 0.12;
     }
     for (const p of c.props) if (p.collide > 0 && cost < least) { const e = r + p.collide - hypot(p.x - q.x, p.z - q.z); if (e > 0) cost += e * 2.5; }
     if (foot && cost < least) { const f = inView(q, foot[0], -foot[1]), n = foot[2]; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (a * a + b * b <= n * n + 0.5) { const k = c.idx(f.x + a, f.z + b); if (c.lane[k] || (!c.solid[k] && c.owner[k] !== id)) cost += 4; } }
@@ -143,7 +146,7 @@ function berth(x: RoomCtx, v0: number, u0: number, r: number, reach = 6, /** Fu�
 }
 /** Macht unter einer Szene Platz, ohne in fremde Wege durchzubrechen */
 function level(x: RoomCtx, q: Pt, r: number) {
-  const { c, room } = x, id = room.id + 1; let shut = true; c.each(sdCircle(q.x, q.z, r + 1.8), q, r + 3, 0, (i) => { if (!c.solid[i] && c.owner[i] !== id) shut = false; if (c.solid[i] && (c.fill[i] === SOLID.water || c.fill[i] === SOLID.void)) shut = false; }); if (!shut) return;
+  const { c, room } = x, id = room.id + 1; let shut = true; c.each(sdCircle(q.x, q.z, r + 1.8), q, r + 3, 0, (i) => { if ((!c.solid[i] && c.owner[i] !== id) || sealed(c)[i]) shut = false; if (c.solid[i] && (c.fill[i] === SOLID.water || c.fill[i] === SOLID.void)) shut = false; }); if (!shut) return;
   const near = c.ground[c.idx(room.x, room.z)]!; c.each(sdCircle(q.x, q.z, r), q, r + 2, 0.7, (i) => { if (c.solid[i]) { c.solid[i] = 0; c.fill[i] = SOLID.none; c.ground[i] = near; c.owner[i] = id; } });
 }
 /** Eine Szene mit gewünschter Stelle im Bild, als Anteil des Raumradius: rechts, oben; `size` = Halbmesser der Szene in m */

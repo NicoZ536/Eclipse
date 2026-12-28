@@ -67,7 +67,20 @@ function land(c: MapCanvas) {
   // Laufwege und freie Kampfflächen
   for (const part of ROAD) c.keepPath(line(part.pts), Math.min(1.9, part.half - 0.4)); for (const part of SIDE) c.keepPath(line(part), 1.3);
   c.keep(sdCircle(shore.x, shore.z, SHORE.r * 0.6), shore, SHORE.r); for (const p of PLACES) c.keep(sdCircle(at(p.u, p.v).x, at(p.u, p.v).z, p.r * (p.open ?? 0.5)), at(p.u, p.v), p.r + 2);
+  for (const [u, v, ru, rv, fill] of BITES) { const p = at(u, v), sd = sdEllipse(p.x, p.z, rv, ru, Math.PI / 4), reach = Math.max(ru, rv) + 4; c.block(sd, p, reach, fill, 1); c.tint(sd, p, reach, fill, 1); if (fill === SOLID.water) c.paint(sdEllipse(p.x, p.z, rv + 1.5, ru + 1.5, Math.PI / 4), p, reach + 2, G.shallow, 0.8); if (fill === SOLID.void) c.paint(sdEllipse(p.x, p.z, rv + 1, ru + 1, Math.PI / 4), p, reach + 2, G.dirt, 0.9); }
 }
+/** Was in die Orte einschneidet: [u, v, halbe Tiefe, halbe Breite, Füllung]. Straße und Kampfflächen bleiben frei. */
+const BITES: readonly (readonly [number, number, number, number, number])[] = [
+  [-1.6, -8.4, 3.4, 3, SOLID.water], // Tümpel vor dem Tor
+  [36.4, -6.4, 6, 2.8, SOLID.water], // der Graben, in den das Gepäck gerutscht ist
+  [55.4, -11.6, 3.6, 2.6, SOLID.void], [49.6, 3.4, 3, 2.6, SOLID.cliff], // Hohlgasse: links bricht der Weg ab, rechts drängt der Fels
+  [75.4, -9.6, 5, 3.8, SOLID.water], [73.6, 10.6, 4.4, 3.6, SOLID.water], // die Senke steht unter Wasser, nur ein Damm führt hindurch
+  [144.6, -8.6, 2.6, 2.8, SOLID.void], // eingestürzter Keller im Hof
+  [165.4, 2.2, 3.2, 2.6, SOLID.water], // Spiegelteich am Schrein
+  [186.6, 9.4, 3, 3, SOLID.water], [181.8, -8.6, 3, 3, SOLID.cliff], // Loch, wo der Riese stand
+  [200.8, -6.8, 3.2, 3.8, SOLID.water], // Weiher an der Wegscheide, um den der Trampelpfad herumführt
+  [229, -10.4, 4, 3.6, SOLID.void], [231, 12, 4, 3, SOLID.cliff], // vor der Sperre ist die Straße weggebrochen
+];
 
 // ---------------------------------------------------------------- Objekte
 function things(c: MapCanvas, quest = false) {

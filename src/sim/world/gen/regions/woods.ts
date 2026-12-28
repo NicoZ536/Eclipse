@@ -10,6 +10,7 @@ import type { RegionGen, RoomModule } from './types';
 import * as W from './woods_scenes';
 import * as T from './woods_scenes2';
 import { PLACES } from './woods_places';
+import { reliefOf } from './woods_places/relief';
 import { SEEN, chart, clearSights, cutCourses, outline, pose, spanCourses, strew, type Cut, type Place } from './woods_places/kit';
 
 const G = GROUND;
@@ -113,7 +114,10 @@ export const woods: RegionGen = {
   glow: ['#ffb35c', '#44e6cf'],
   route: 'organic', base: SOLID.forest, ground: G.grass, gate: 'thorns', fights, keys,
   chart(p) { const o = PLACES[p.layout]; if (!o) return; if (o.via) chart(p, o.via); if (o.wide) for (const l of p.links) if (l.kind === 'main') l.width = o.wide; },
-  module: (p, r) => PLACES[p.layout]?.rooms[keyOf(p, r)],
+  module: (p, r) => {
+    const key = keyOf(p, r), m = PLACES[p.layout]?.rooms[key], relief = m && reliefOf(p.layout, key); if (!m || !relief) return m;
+    return { ...m, shape: (x) => { relief.land(x); m.shape?.(x); }, dress: (x) => { m.dress(x); relief.low?.(x); } };
+  },
   land(c, p) {
     const place = PLACES[p.layout]; if (place) { // Ort eines Auftrags: kein Zufall im Großen
       if (place.fill !== undefined) c.fill.fill(place.fill); place.land?.(c, p); if (place.wild) W.deepWood(c, p); const cuts = cutCourses(c, place.courses ?? []);
@@ -202,7 +206,7 @@ export const woods: RegionGen = {
 function finishPlace(c: MapCanvas, p: Plan, o: Place, tracks: Map<GenLink, W.Track>) {
   const calm = (x: number, z: number) => p.rooms.every((r) => (x - r.x) ** 2 + (z - r.z) ** 2 > (r.r * (r.slot === 'boss' ? 0.68 : 0.5)) ** 2), soil = o.soil ?? G.grass;
   if (soil === G.grass) { c.speckle(G.grass, G.moss, 9, 0.62, 21); c.speckle(G.grass, G.dirt, 6, 0.8, 22); }
-  (o.mottle ?? (soil === G.dirt ? [[G.grass, 7, 0.6], [G.moss, 5, 0.72]] as const : [])).forEach(([g, size, t], i) => c.speckle(soil, g, size, t, 71 + i)); T.paving(c, p, tracks);
+  (o.mottle ?? (soil === G.dirt ? [[G.grass, 7, 0.6], [G.moss, 5, 0.72]] as const : [])).forEach(([g, size, t], i) => c.speckle(soil, g, size, t, 71 + i)); T.paving(c, p, tracks, true);
   focus(c, p, soil, () => o.sight ?? { kind: 'tree_twisted', size: 0.55, scale: 1.8 }, (r) => r.tags.includes(SEEN)); for (const r of p.rooms) r.tags = r.tags.filter((t) => t !== SEEN);
   if (o.strew) strew(c, p, o.strew);
   const rim = o.rim ?? { kinds: ['tree_pine', 'tree_dead', 'tree_pine', 'tree_twisted', 'bush'] as const, chance: 0.36 };

@@ -89,7 +89,7 @@ export const thorns: Place = {
     C: room('Drei verwachsene Steine', lay(2.6, [T.colonnade, briar, K.stoneRing], [14, 1, ['thorns', 'thorns', 'pillar_broken'], 1.3]), floor(G.stone, 4.4)),
     F: room('Die verschluckte Mauer', lay(2.6, [K.eatenWall, briar, T.colonnade], [13, 1, ['thorns', 'roots'], 1.5])),
     D: room('Das Herz der Hecke', lay(2.6, [K.thornHeart, briar, briar], [18, 1, ['thorns'], 1.6]), floor(G.corrupted, 7, 1.6)),
-    E: room('Vor der Hecke', lay(2.8, [K.stoneGate, S.graves, K.lonePine], [8, 1.2, ['tree_pine', 'fern', 'rock']])),
+    E: room('Vor der Hecke', lay(2.8, [K.stoneGate, S.graves, S.rocks], [8, 1.2, ['tree_pine', 'fern', 'rock']])),
     G: room('Rast unter Dornen', lay(2.4, [W.shelter], [9, 1.1, ['thorns', 'lantern'], 1.3])),
   },
   rim: { kinds: ['thorns', 'thorns', 'roots', 'thorns', 'tree_twisted'], chance: 0.62, step: 2.4, scale: [1.2, 1.7] }, litter: { kinds: ['roots', 'fern'], chance: 0.16 },
