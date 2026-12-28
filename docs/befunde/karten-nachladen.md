@@ -90,12 +90,13 @@ Der Blick voraus (`scoutIn`) blieb nach dem ersten Mal knapp unter null stehen, 
 - **Karten bitgleich:** 877 Karten (alle Gebiete, Türen, früher Morgen, Zuflucht, Anfang, jeder Auftrag; Startwerte 7, 11, 23) haben vorher und nachher dieselbe Prüfsumme. `node e2e/karten-gleich.mjs`: 878 Karten, 0 verschieden. Der gebaute Helfer liefert jede Auftragskarte wie der Spielserver, je Gebiet auch als frisch gestarteter (`tests/laden.test.ts`).
 - **`tests/world.parts.test.ts`:** `partsOf` nennt für jede Karte genau, was ihr Bau anfasst.
 - **Tests:** `world.*`, `laden`, `app.charts*`, `app.workers`, `render.ahead`, `core.exact`: 1.839 bestanden, 4 übersprungen (schon vorher so angelegt).
+- **Schon vorher rot:** `tests/stages.carry.test.ts`, „Halb gespielter Lauf, valtheris“ (`mem.freedX` fehlt in `carry.ts`). Der Test scheitert im Ausgangsstand genauso und ist hier nicht angefasst.
 - **Im Browser, gebaute Fassung, solo:** Wälder, Valtheris, Heiligtum, Zitadelle, Frostkrone, Land im Morgen, Nebelmeer (frei und Auftrag), Anfang, Zuflucht und die Wälder mit einem Ort hinter der Tür, je mit leerem und gefülltem Zwischenspeicher, ohne Fehler auf der Seite.
 - **Störungen:** Reißt jeder Teil achtmal ab, kommt die erste Mission nach 17 statt 11 s. Fehlt der Helfer, baut die Seite selbst und holt dafür 55 bis 65 kB. Kommt gar nichts, steht nach gut einer Minute wieder der Titel mit der Meldung da.
 - **`node e2e/miteinander.mjs`:** alle Schritte bestanden, keine Fehler.
 - **Einmischen:** Alle sechs Kartenzweige lassen sich nacheinander ohne Konflikt einmischen. Mit `karten-stadt` und `karten-feuer` bestehen Typprüfung und `tests/laden.test.ts` samt der neuen Grenzen; mit allen sechs sind Typprüfung und Bau in Ordnung und die Größen gemessen.
 
-Angepasst, weil sich der Ablauf geändert hat: Der Kartenhelfer schickt zwei Nachrichten statt einer, der Requisitenhelfer bekommt die Karte statt der Angaben dazu, und die gebauten Helfer laufen im Test als eigener Faden mit echten Dateien. Der Test, dass beide Helfer dieselben Ereignisse kennen, vergleicht jetzt stattdessen die gebauten Modelle.
+Angepasst, weil sich der Ablauf geändert hat: Der Kartenhelfer schickt zwei Nachrichten statt einer, der Requisitenhelfer bekommt die Karte statt der Angaben dazu, und die gebauten Helfer laufen im Test als eigener Faden mit echten Dateien. In `prolog.app` liegt die Karte vor den Requisiten bereit. Der Test, dass beide Helfer dieselben Ereignisse kennen, vergleicht jetzt stattdessen die gebauten Modelle.
 
 ## 8. Für die Kartenzweige
 Neue Dateien eines Gebiets hängen von selbst an dessen Teil, zu tun ist nichts. Was `gen/canvas`, `gen/room`, `gen/populate`, Ereignisse oder Auftragsregeln fest einbinden, lädt dagegen jeder; das meldet die Grenze des Kerns. Bausätze, die sich Gebiete teilen (`ashlands_kit`, `woods_scenes`), werden eigene kleine Dateien.
