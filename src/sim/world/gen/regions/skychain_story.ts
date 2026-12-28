@@ -52,7 +52,7 @@ export const STORY: Record<string, ChainLook> = {
       X: room('Der Balkon nach Osten', (x) => { scenes(x, 2.8, watch); line(x, 11, 0.9, ['bridge_rail', null, 'lantern']); }, { shape: (x) => { x.mid().paint(7, G.tile, 0.3); } }),
     },
     wayside(s, _l, i, side, half) { if (i % 3 === 0) s.put('pillar', side * (half - 0.3), 0, 0, { scale: 0.9 }); else if (i % 3 === 1 && side < 0) s.put('brazier', -(half - 0.4), 0, 0, i % 6 === 1 ? {} : { light: false }); },
-    rims: [[SOLID.wall, ['chain_pillar', 'barrel'], 0.06], [SOLID.void, ['rubble'], 0.05]], crumbs: [[['rubble'], 0.2, [0.3, 0.6], [G.ash]]], loose: 0,
+    rims: [[SOLID.wall, ['chain_pillar', 'barrel'], 0.06], [SOLID.void, ['rubble'], 0.05]], crumbs: [[['rubble'], 0.2, [0.3, 0.6], [G.ash]]],
   },
   // ------------------------------------------------------------ Der Vorarbeiter: Holzgerüste an den Gliedern, Fahnen, Befehlstafeln
   chain_foreman: {
@@ -85,22 +85,6 @@ export const STORY: Record<string, ChainLook> = {
     },
     wayside: rails(2), rims: [[SOLID.void, ['crate', 'chain_pillar'], 0.05]], crumbs: dust,
   },
-  // ------------------------------------------------------------ Brannoc steigt selbst hinauf: große alte Glieder wie Stufen, Rastbänke, Laternen, sehr viel Himmel
-  chain_home: {
-    base: SOLID.void, floor: G.stone, way: { half: 3.6, ground: G.stone, rough: 0.1, trail: G.path }, mottle: [[G.stone, G.moss, 8, 0.72]],
-    shape: { _: bowl(SOLID.void, 0) },
-    rooms: {
-      S: room('Die unterste Stufe', (x) => { hero(x, 'statue', 0.8, { scale: 1.5 }); scenes(x, 2.4, oldRest); line(x, 8, 0.8, ['lantern', null, 'chain_pillar']); }, { shape: steps }),
-      A: room('Das Glied mit den Namen', (x) => { hero(x, 'obelisk', 0.7, { scale: 1.4 }); scenes(x, 3, graves, graves); line(x, 11, 0.8, ['candles', null, 'urn', null]); }, { shape: (x) => { steps(x); x.mid().paint(4, G.moss, 1); } }),
-      B: room('Stufe im Gegenwind', (x) => { scenes(x, 2.8, watch, spares); line(x, 11, 0.9, ['banner_torn', null, 'chain_pillar', null]); }, { rings: 4, shape: (x) => link(x, 0.32, 0.92) }),
-      C: room('Das Glied des Urgroßvaters', (x) => { hero(x, 'anvil', 1, { scale: 1.8 }); scenes(x, 3, oldRest, tools); line(x, 11, 0.8, ['lantern', null, 'chain_pillar', null]); }, { shape: (x) => link(x, 0.24, 0.98) }),
-      D: room('Stufe über den Wolken', (x) => { scenes(x, 2.8, oldRest, spares); line(x, 11, 0.9, ['chain_pillar', null, null, 'lantern']); }, { rings: 4, shape: (x) => { link(x, 0.34, 0.94); hole(x, 0.9); }, core: 3 }),
-      E: room('Das verriegelte Joch', (x) => { hero(x, 'gearwork', 1.2, { scale: 1.4 }); scenes(x, 3, winch, watch); line(x, 11, 0.8, ['chain_pillar', 'crate', null]); posts(x, x.room.r - 1.4, 4.2, (s) => s.put('chain_pillar', 0, 0, 0, { tall: true })); }, { shape: steps }),
-      X: room('Unter dem großen Nagel', (x) => { hero(x, 'obelisk', 0.7, { scale: 2 }); scenes(x, 3.2, stargaze, oldRest); line(x, 15, 0.9, ['lantern', null, 'chain_pillar', null]); }, { rings: 4, shape: (x) => { steps(x); } }),
-    },
-    wayside(s, _l, i, side, half) { if (i % 3 === 0) s.put('lantern', side * (half - 0.2), 0, 0, i % 6 ? { light: false } : {}); else if (i % 3 === 1) s.put('bridge_rail', side * (half + 0.2), 0, Math.PI / 2, { inSolid: true }); },
-    rims: [[SOLID.void, ['chain_pillar'], 0.05]], crumbs: [[['rubble'], 0.14, [0.3, 0.5], [G.stone, G.moss]]], loose: 1.7,
-  },
   // ------------------------------------------------------------ Arnulf am Nagel: sein Zuhause seit hundert Jahren, dahinter nur noch Sterne
   chain_nail: {
     base: SOLID.void, floor: G.stone, way: { half: 3.6, ground: G.stone, rough: 0.1, trail: G.tile }, mottle: [[G.stone, G.ash, 7, 0.72]],
@@ -113,6 +97,6 @@ export const STORY: Record<string, ChainLook> = {
       C: room('Der letzte Rastplatz', (x) => { hero(x, 'tent', 1.3, { scale: 1.1 }); scenes(x, 2.6, stargaze, bunks); line(x, 9, 0.8, ['lantern', null, 'crate']); }, { shape: (x) => { x.mid().paint(6, G.wood, 0.2); } }),
       X: room('Der Kopf des großen Nagels', (x) => { hero(x, 'cold_forge', 1.3, { scale: 1.9 }); hero(x, 'anvil', 1, { scale: 1.6 }); line(x, 20, 1, ['chain_pillar', null, null, 'brazier', null, 'lantern', null]); }, { rings: 4, shape: (x) => { const r = x.room; x.mid().paint(r.r * 0.94, G.tile, 0.1); x.mid().paint(r.r * 0.6, G.stone, 0.1); tone(x, (px, pz) => Math.abs(sdCircle(r.x, r.z, r.r * 0.6)(px, pz)) - 0.5, G.ember); x.mid().paint(2.4, G.ash, 0.3); } }),
     },
-    wayside: rails(2), rims: [[SOLID.void, ['chain_pillar'], 0.05]], crumbs: dust, loose: 1.6,
+    wayside: rails(2), rims: [[SOLID.void, ['chain_pillar'], 0.05]], crumbs: dust,
   },
 };

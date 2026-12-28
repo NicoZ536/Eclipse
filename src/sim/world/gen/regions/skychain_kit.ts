@@ -5,7 +5,7 @@
 import { exact } from '../../../../core/exact';
 import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Sdf } from '../canvas';
-import type { GenLink, Plan } from '../plan';
+import type { GenLink } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
 import { both, crag, lay, polar, splits, tone } from './citadel_scenes';
 import { trek, type HuntLook } from './hunts/kit';
@@ -52,18 +52,13 @@ export function plates(c: MapCanvas, l: GenLink) {
   c.carvePath(l.pts, 2.9, G.stone, 0.1); c.paintPath(l.pts, 1.9, G.tile);
   for (let i = 2; i < l.pts.length - 2; i += 2) { const p = l.pts[i]!, q = l.pts[i + 1]!; c.paint(sdBox(p.x, p.z, 2.6, 0.45, exact.atan2(q.x - p.x, q.z - p.z)), p, 4, G.path); }
 }
-/** Neben den Stegen hängen lose Glieder, damit die Kette auch zwischen den Plätzen zu sehen ist */
-export function hangLinks(c: MapCanvas, p: Plan, scale = 1.25) {
-  for (const l of p.links) { const m = l.pts[Math.floor(l.pts.length / 2)]!, n = l.pts[Math.floor(l.pts.length / 2) + 1]!, a = exact.atan2(n.x - m.x, n.z - m.z); for (const k of [-1, 1]) { const q = polar(m, a + (k * Math.PI) / 2, 4.6); if (!c.open(q.x, q.z)) new Stage(c, c.rng, q.x, q.z, a).put('chain_link', 0, 0, 0, { inSolid: true, tall: true, scale, collide: 0 }); } }
-}
-
 // ------------------------------------------------------------ Abschnitte der Aufträge
 export interface ChainRoom extends RoomModule { /** Halteringe im Raum: Nur dort zieht die Kette an (sim/world/climb/pull) */ rings?: number }
-export interface ChainLook extends Omit<HuntLook, 'rooms'> { rooms: Record<string, ChainRoom>; /** Größe der losen Glieder neben den Stegen, 0 = keine */ loose?: number }
+export interface ChainLook extends Omit<HuntLook, 'rooms'> { rooms: Record<string, ChainRoom> }
 export const room = (name: string, dress: (x: RoomCtx) => void, o: Partial<ChainRoom> = {}): ChainRoom => ({ name, dress, ...o });
 export function chain(l: ChainLook, whole: RegionGen): RegionGen {
   const rooms = Object.fromEntries(Object.entries(l.rooms).map(([k, m]) => [k, { ...m, shape(x: RoomCtx) { m.shape?.(x); if (m.rings) fittings(x, m.rings, false); } }]));
-  return trek({ ...l, rooms, finish(c, p) { if (l.loose !== 0) hangLinks(c, p, l.loose); l.finish?.(c, p); } }, whole);
+  return trek({ ...l, rooms }, whole);
 }
 export { SOLID, sdCircle, sdBox, crag, lay, tone, splits, both, polar, wall };
 export { BACK } from '../canvas';

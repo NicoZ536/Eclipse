@@ -5,8 +5,9 @@ import { BACK, SOLID, sdCircle } from '../canvas';
 import { Stage, type RoomCtx } from '../stage';
 import { apse, both, crag, lay, pair, polar, splits, tone } from './citadel_scenes';
 import { place } from './shared';
-import { G, along, bunks, chain, fireplace, fittings, graves, hangLinks, hole, link, plates, press, rim, slag, spares, tools, watch, winch } from './skychain_kit';
+import { G, along, bunks, chain, fireplace, fittings, graves, hole, link, plates, press, rim, slag, spares, tools, watch, winch } from './skychain_kit';
 import { FREE } from './skychain_free';
+import { STAIRS } from './skychain_stairs';
 import { STORY } from './skychain_story';
 import type { RegionGen, RoomModule } from './types';
 
@@ -59,9 +60,8 @@ export const skychain: RegionGen = {
   boss: { name: 'Unbenutzt', dress: () => {} }, secret: { name: 'Unbenutzt', dress: () => {} },
   wayside(s, l, i, side) { if (i % 2) return; const c = s.c, q = s.w(side * 3.6, 0); if (c.inside(q.x, q.z) && !c.open(q.x, q.z)) s.put('bridge_rail', side * 3, 0, Math.PI / 2, { inSolid: true }); if (i % 6 === 2 && side > 0) c.light(s.x, s.z, '#ffc45a', 9, 9, 1, 0.06); void l; },
   finish(c, p) {
-    hangLinks(c, p);
     for (const r of p.rooms) if (r.slot === 'key') { const s = new Stage(c, c.rng, r.x, r.z, BACK, r.id); pair(s, 'chain_pillar', 4.4, r.r * 0.86, 0, { scale: 1.2 }); }
   },
 };
 // Je Auftrag ein eigenes Stück der Kette (gen/sections/skychain)
-skychain.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE }).map(([id, l]) => [`q_${id}`, chain(l, skychain)]));
+skychain.sections = Object.fromEntries(Object.entries({ ...STORY, ...STAIRS, ...FREE }).map(([id, l]) => [`q_${id}`, chain(l, skychain)]));

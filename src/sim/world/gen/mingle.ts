@@ -5,7 +5,7 @@
 const set = (s: string): ReadonlySet<string> => new Set(s.split(' '));
 const GROWTH = set('fern bush roots vines mushroom_glow mushrooms reeds wheat flower_bed kelp bt_thicket bs_lily bm_hedge');
 const DRIFT = set('snow_drift sand_drift bt_drift');
-const GROUND = set('bt_bank bt_drift bd_dune bs_shore be_edge bl_crust bl_seam bc_scree bc_wall bc_crag');
+const GROUND = set('bt_bank bt_drift bd_dune bs_shore be_edge be_iron be_beam be_strand be_cloud be_vale bl_crust bl_seam bc_scree bc_wall bc_crag');
 const ROCK = set('rock rock_large obsidian sea_stack bc_wall bc_crag bl_stack be_chunk');
 const STONE = set('pillar pillar_broken wall_ruin arch arch_broken house_ruin tower_ruin gatehouse stairs rubble bridge_rail greenhouse_wall sun_gate bh_column bh_heap bh_arch bw_seg bw_post bw_back be_ruin bs_sunken bd_sunken');
 const MONUMENT = set('obelisk monolith chain_pillar giant_ribs ice_spire wind_stone statue_giant buried_colossus statue statue_broken gravestone rune_stone');
