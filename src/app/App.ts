@@ -68,7 +68,7 @@ export class App implements AppApi {
   /** Code aus dem Einladungslink; er wartet, bis Konto, Leitung und Wanderer da sind, und bleibt so lange in der Adresse */ invite: string | null = linkCode(location.search);
   readonly line: Line; readonly social: Social; /** Anfangsfilm und erste Mission */ readonly prolog: Prolog | null;
   constructor(public profile: ProfileSave, private store: SaveStore, private render: RenderApi, private input: InputApi, private audio: AudioApi, readonly account: AccountApi & RoomSave = noAccount(), env: LineEnv = browserLineEnv(), /** Filmszenen; fehlt sie, beginnt jeder Wanderer am Feuer (Tests, Werkzeuge) */ film: FilmApi | null = null) {
-    this.prolog = film && new Prolog(film, this.stagehand());
+    this.prolog = film && new Prolog(film, this.stagehand()); charts.landed = () => { if (this.lacking && this.screen !== 'loading') this.scoutIn ||= 0.1; };
     this.line = new Line({
       build: pageBuild(), setup: () => buildSetup(this.profile, this.character!), account: () => this.account.id ?? null,
       check: () => this.account.check(), changed: () => this.lineChanged(), up: (now) => this.lineUp(now), heard: (m) => this.heard(m), toast: (text, tone) => this.emit('toast', { text, tone }),
@@ -147,18 +147,21 @@ export class App implements AppApi {
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }
   /** Lässt die Karten rechnen, die als Nächstes gebraucht werden.  */
   private scout() {
-    outlines.fetch(); folk.fetch(); const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub]); return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
+    outlines.fetch(); folk.fetch(); const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub], this.character ? this.open.slice(0, 2).map((r) => this.nextOf(r)) : [] /* dorthin geht es wohl als Nächstes: Ihr Teil des Kartenbaus liegt dann schon im Zwischenspeicher */); return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
     if (s.state.run.phase !== 'hub') return; const goals = [this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
-    moments.fetch(); laterEvents.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.specOf(r, 'wanderer', charts.seed(r), this.questOf(r, 'wanderer')))); this.furnish(goals);
+    moments.fetch(); laterEvents.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.nextOf(r))); this.furnish(goals);
   }
+  /** Karte, mit der es dorthin ginge */ private nextOf(r: RegionId): MapSpec { return r === 'hub' ? this.specOf(r, 'wanderer', HUB_SEED) : this.specOf(r, 'wanderer', charts.seed(r), this.questOf(r, 'wanderer')); }
   /** am Portal gewähltes Gebiet */ private goal: RegionId | null = null;
   /** Ziel steht fest: Dieses Gebiet kommt bei Karte, Requisiten und Figuren zuerst. Kurz gewartet wird, falls jemand die Karte durchblättert. */
   private head(region: RegionId) { this.audio.prepare?.(region); const s = this.session; if (region === 'hub' || s?.state.run.phase !== 'hub') return; this.goal = region; s.reach = [...new Set([region, ...(s.reach ?? [])])]; this.scoutIn = 0.3; }
   /** Danach die Requisiten: höchstens zwei Gebiete (das gewählte, das neueste, das zuletzt besuchte), sie belegen je rund 30 MB */
   private props = new PropsAhead(); private hubSeen = false; private lastRegion: RegionId | null = null;
+  /** Den Requisiten fehlt noch ihre Karte */ private lacking = false;
   private furnish(regions: RegionId[], /** Karte des ersten Gebiets, falls es keine gewöhnliche ist */ own?: MapSpec | null) {
     this.props.focus(regions); const left = regions.filter((r) => !this.props.has(r)); if (!left.length || this.props.off) return; const r = left[0]!, { tier, detail } = this.render.perf;
-    if (!this.props.busy) this.props.build({ spec: own ?? this.specOf(r, 'wanderer', r === 'hub' ? HUB_SEED : charts.seed(r)), q: { tier, shadows: tier !== 'low', detail: detail ?? 0.55 } }, () => { this.scoutIn ||= 0.1; });
+    if (this.props.busy) return; const spec = own ?? this.nextOf(r), map = charts.packOf(spec); this.lacking = !map; if (!map) { if (!charts.off) this.props.wake(); return; } // Die Karte entsteht noch: Sobald sie da ist, meldet sich `charts.landed`
+    this.props.build({ spec, map, q: { tier, shadows: tier !== 'low', detail: detail ?? 0.55 } }, () => { this.scoutIn ||= 0.1; });
   }
   // ---- Sitzungen
   private setSession(s: null) { this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }

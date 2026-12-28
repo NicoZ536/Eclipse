@@ -10,7 +10,7 @@ import { placeBeat } from './beatmap';
 import { putMark } from './mark';
 import { QuestKinds } from './registry';
 
-/** Szenen an den Zielen (./dress). Sie wiegen 10 kB und zählen nur beim Kartenbau: `../generator` meldet sie an, der Titel lädt sie nicht mit (siehe ../maker). */
+/** Szenen an den Zielen (./dress). Sie wiegen 10 kB und zählen nur beim Kartenbau: `../gen/parts/map_sections` meldet sie an, der Titel lädt sie nicht mit (siehe ../maker). */
 let dress: ((id: string, s: Stage, n: number) => void) | null = null;
 export const setDress = (f: (id: string, s: Stage, n: number) => void) => { dress = f; };
 export function questSite(q: QuestSpec): Site { const s = siteOf(q.site); if (!s) throw new Error(`Unbekannter Schauplatz: ${q.site}`); return q.long && s.long ? { ...s, ...s.long } : s; }

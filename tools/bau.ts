@@ -35,7 +35,7 @@ export function workerPlain(): Plugin {
 /** Beim Entwickeln, in Tests und Werkzeugen hängen der Kartenbau fest an der Welt, die Umrisse an ihrer Anmeldung und die Höhepunkte der Aufträge samt den Gesprächen der Bewohner an den Inhalten. Nur die gebaute Seite lässt all das weg: Karten rechnet dort der Helfer (sim/world/maker), der Rest kommt mit der ersten Karte, die ihn braucht (app/charts). */
 export function makerAtHand(): Plugin {
   const line = "import { makeLevel } from './world/maker';";
-  return { name: 'kartenbau-dabei', apply: 'serve', enforce: 'pre', transform(code, id) { if (/\/src\/sim\/content\.ts$/.test(id)) return { code: `${code}\nimport '../data/npcs'; import '../data/quests/moments';`, map: null }; if (/\/src\/sim\/world\/gen\/outline\.ts$/.test(id)) return { code: `${code}\nimport './outlineData';`, map: null }; if (!/\/src\/sim\/World\.ts$/.test(id)) return null; if (!code.includes(line)) throw new Error('sim/World.ts: Zeile für den Kartenbau fehlt'); return { code: code.replace(line, `${line} import './world/generator';`), map: null }; } };
+  return { name: 'kartenbau-dabei', apply: 'serve', enforce: 'pre', transform(code, id) { if (/\/src\/sim\/content\.ts$/.test(id)) return { code: `${code}\nimport '../data/npcs'; import '../data/quests/moments';`, map: null }; if (/\/src\/sim\/world\/gen\/outline\.ts$/.test(id)) return { code: `${code}\nimport './outlineData';`, map: null }; if (/\/src\/app\/maps\.ts$/.test(id)) return { code: `${code}\nimport '../sim/world/generator';`, map: null }; if (!/\/src\/sim\/World\.ts$/.test(id)) return null; if (!code.includes(line)) throw new Error('sim/World.ts: Zeile für den Kartenbau fehlt'); return { code: code.replace(line, `${line} import './world/generator';`), map: null }; } };
 }
 
 /**
@@ -79,6 +79,12 @@ export function withoutTales(): Plugin {
       walk(this.parse(code)); if (!cuts.length) return null; let out = '', at = 0; for (const [a, b] of cuts.sort((x, y) => x[0] - y[0])) { out += `${code.slice(at, a)}''`; at = b; } return { code: out + code.slice(at), map: null };
     },
   };
+}
+
+/** Im Helfer kommen die Abschnitte der Aufträge als eigener Teil (sim/world/gen/parts/map_sections). Der Titel braucht sie fest dabei: Auftragskarten nennen ihre Orte. */
+export function sectionsLate(): Plugin {
+  const LINES = ["import { SECTIONS } from './sections';", '  ...SECTIONS,'];
+  return { name: 'helfer-abschnitte-spaeter', apply: 'build', enforce: 'pre', transform(code, id) { if (!/\/src\/sim\/world\/gen\/sites\.ts$/.test(id)) return null; for (const l of LINES) { if (code.split(l).length !== 2) throw new Error(`gen/sites.ts: Zeile fehlt: ${l}`); code = code.replace(l, ''); } return { code, map: null }; } };
 }
 
 /**
