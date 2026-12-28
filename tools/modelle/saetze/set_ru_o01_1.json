@@ -1,0 +1,12 @@
+{
+  "source": "set_ru_o01_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {"id": "crate/0", "base": "wood", "triangles": [1200, 500, 260]},
+    {"id": "crate/1", "base": "wood", "triangles": [1800, 950, 420]},
+    {"id": "crate/3", "base": "wood", "triangles": [1600, 800, 380]},
+    {"id": "barrel/2", "base": "wood", "triangles": [1800, 1000, 450]},
+    {"id": "barrel/3", "base": "wood", "triangles": [1400, 670, 330]}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "source": "set_ru_o02_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {"id": "bridge_rail/0", "base": "stone", "triangles": [2200, 1100, 480]},
+    {"id": "bridge_rail/1", "base": "stone", "triangles": [2200, 1150, 480]}
+  ]
+}
