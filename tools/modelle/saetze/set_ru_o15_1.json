@@ -1,0 +1,11 @@
+{
+  "source": "set_ru_o15_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 20, "colors": 10},
+  "pieces": [
+    {"id": "bookshelf/0", "base": "wood", "triangles": [3000, 1110, 480]},
+    {"id": "bookshelf/1", "base": "wood", "triangles": [3000, 1190, 480]},
+    {"id": "bookshelf/2", "base": "wood", "triangles": [2600, 548, 330]}
+  ]
+}

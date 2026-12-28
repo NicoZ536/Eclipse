@@ -1,0 +1,11 @@
+{
+  "source": "set_ru_o12_2",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 60, "colors": 5},
+  "pieces": [
+    {"id": "coffin/0", "base": "stone", "triangles": [2600, 684, 340], "rotate": [0, 90, 0]},
+    {"id": "coffin/1", "base": "stone", "triangles": [2600, 776, 340], "rotate": [0, 90, 0]},
+    {"id": "coffin/2", "base": "stone", "triangles": [2600, 874, 340], "rotate": [0, 90, 0]}
+  ]
+}

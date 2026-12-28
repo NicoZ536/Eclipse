@@ -1,0 +1,12 @@
+{
+  "source": "set_ru_o14_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 60, "colors": 5},
+  "pieces": [
+    {"id": "pillar_broken/1", "base": "stone", "triangles": [2600, 1300, 480]},
+    {"id": "pillar_broken/3", "base": "stone", "triangles": [2400, 930, 418]},
+    {"id": "arch_broken/0", "base": "stone", "triangles": [2800, 1360, 480]},
+    {"id": "obelisk/1", "base": "stone", "triangles": [2000, 840, 378]}
+  ]
+}
