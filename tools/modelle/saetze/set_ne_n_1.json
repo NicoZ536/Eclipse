@@ -1,0 +1,11 @@
+{
+  "source": "set_ne_n_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_mask_fox", "height": 0.66},
+    {"id": "o_mask_moon", "height": 0.58},
+    {"id": "o_mask_smile", "height": 0.56},
+    {"id": "o_mask_moth", "height": 0.57}
+  ]
+}

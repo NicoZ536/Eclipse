@@ -1,0 +1,12 @@
+{
+  "source": "set_ne_i_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_poison_spore", "height": 0.50},
+    {"id": "o_poison_eel", "height": 0.56},
+    {"id": "o_poison_ember", "height": 0.44},
+    {"id": "o_poison_courtly", "height": 0.53},
+    {"id": "o_poison_oil", "height": 0.66}
+  ]
+}

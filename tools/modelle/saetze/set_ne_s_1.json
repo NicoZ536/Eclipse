@@ -1,0 +1,12 @@
+{
+  "source": "set_ne_s_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_orb_snow", "height": 0.54},
+    {"id": "o_orb_honey", "height": 0.71},
+    {"id": "o_device_musicbox", "height": 0.55},
+    {"id": "o_device_hourglass", "height": 0.54},
+    {"id": "u_borrowed_hour", "height": 0.65}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "source": "set_ne_h_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_lamp_miner", "height": 0.68},
+    {"id": "o_lamp_spire", "height": 0.68},
+    {"id": "o_lamp_sledge", "height": 0.73},
+    {"id": "o_lamp_tower", "height": 0.79},
+    {"id": "u_name_lantern", "height": 0.77}
+  ]
+}

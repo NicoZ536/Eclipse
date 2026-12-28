@@ -1,0 +1,12 @@
+{
+  "source": "set_ne_u_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_fetish_jaw", "height": 0.68},
+    {"id": "o_fetish_stag", "height": 0.75},
+    {"id": "o_fetish_bundle", "height": 0.72},
+    {"id": "o_fetish_eye", "height": 0.68},
+    {"id": "o_fetish_star", "height": 0.68}
+  ]
+}

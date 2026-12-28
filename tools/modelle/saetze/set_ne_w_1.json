@@ -1,0 +1,13 @@
+{
+  "source": "set_ne_w_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_bell_cage", "height": 0.53},
+    {"id": "o_bell_sleigh", "height": 0.57},
+    {"id": "o_bell_desk", "height": 0.53},
+    {"id": "o_urn_tall", "height": 0.59},
+    {"id": "o_urn_ash", "height": 0.54},
+    {"id": "o_urn_skull", "height": 0.48}
+  ]
+}

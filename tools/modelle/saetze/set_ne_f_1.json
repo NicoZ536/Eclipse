@@ -1,0 +1,12 @@
+{
+  "source": "set_ne_f_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_banner_tails", "height": 0.98},
+    {"id": "o_banner_torn", "height": 0.98},
+    {"id": "o_banner_dusk", "height": 0.90},
+    {"id": "o_banner_caravan", "height": 0.91},
+    {"id": "o_banner_sheet", "height": 0.93}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "source": "set_ne_t_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_device_astrolabe", "height": 0.53},
+    {"id": "o_device_quill", "height": 0.69},
+    {"id": "o_device_mirror", "height": 0.72},
+    {"id": "o_device_sextant", "height": 0.52},
+    {"id": "o_device_spyglass", "height": 0.71}
+  ]
+}

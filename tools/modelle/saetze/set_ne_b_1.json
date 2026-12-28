@@ -1,0 +1,11 @@
+{
+  "source": "set_ne_b_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_shield_shell", "height": 0.72},
+    {"id": "o_shield_slag", "height": 0.84},
+    {"id": "o_shield_corona", "height": 0.76},
+    {"id": "o_shield_buckler", "height": 0.44}
+  ]
+}

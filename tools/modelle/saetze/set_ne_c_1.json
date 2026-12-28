@@ -1,0 +1,12 @@
+{
+  "source": "set_ne_c_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_shield_masterwork", "height": 0.80},
+    {"id": "o_shield_coffin", "height": 0.90},
+    {"id": "o_shield_sledge", "height": 0.82},
+    {"id": "o_shield_porthole", "height": 0.68},
+    {"id": "o_shield_tray", "height": 0.78}
+  ]
+}

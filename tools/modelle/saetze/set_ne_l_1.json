@@ -1,0 +1,11 @@
+{
+  "source": "set_ne_l_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_knives_thorn", "height": 0.52},
+    {"id": "o_knives_leaf", "height": 0.50},
+    {"id": "o_knives_star", "height": 0.26},
+    {"id": "o_knives_shard", "height": 0.49}
+  ]
+}

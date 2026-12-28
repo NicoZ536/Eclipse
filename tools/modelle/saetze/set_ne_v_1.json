@@ -1,0 +1,12 @@
+{
+  "source": "set_ne_v_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "o_fetish_bottle", "height": 0.67},
+    {"id": "o_fetish_corn", "height": 0.75},
+    {"id": "o_bell_hand", "height": 0.59},
+    {"id": "o_bell_twin", "height": 0.43},
+    {"id": "o_bell_shell", "height": 0.51}
+  ]
+}
