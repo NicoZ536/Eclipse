@@ -1,6 +1,8 @@
 name: CI
 on:
-  push: { branches: ['claude/**'] }
+  # Zuarbeit (Items, Objekte, Figuren) prüfen die Sessions selbst; hier läuft der zusammengeführte Stand. Von Hand geht es für jeden Zweig.
+  push: { branches: ['claude/**', '!claude/items-**', '!claude/objekte-**', '!claude/figuren-**'] }
+  workflow_dispatch:
   pull_request:
 permissions: { contents: read }
 # Ein neuer Push macht den Lauf des vorigen überflüssig
