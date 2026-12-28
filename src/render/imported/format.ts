@@ -32,6 +32,7 @@ export interface Look {
   metal?: number; glow?: number; /** Anteil der Spielerfarbe */ tint?: number; /** Fleckigkeit */ noise?: number;
   /** Linienwinkel der Schraffur (Figuren) */ angle?: number; /** Schatten punktiert (Figuren) */ stipple?: boolean; /** Feld der Schraffur und seine Seite, siehe `onChart` */ chart: number; back?: boolean;
   /** Oberflächenart nach `SURF` (Requisiten) */ surf?: number;
+  /** Kappe im Gelenk einer zerlegten Figur (`cuts`): zählt nicht für die Richtungen am Rand */ cap?: boolean;
   /** Stoff eines Gegenstands (`Tone`): Die Farbe kommt dann aus der Farbtafel des Stücks, `c` ist nur die der Vorlage. */ tone?: Tone;
   /** Stoff einer Requisite: Die Farbe kommt aus dem Gebiet, `k` hält den Helligkeitsunterschied der Vorlage. */ stuff?: Stuff; k?: number;
   /** Windbewegung in Metern je 2 m Höhe (Requisiten) */ sway?: number;
@@ -55,6 +56,7 @@ export interface ModelHead {
   /** Kosinus des Winkels, ab dem eine Kante hart bleibt */ crease: number;
   looks: Look[]; charts: Chart[];
   /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[]; /** eigene Körpermaße des Modells (Figuren mit Skelett aus dem Generator) */ fit?: Fit; /** so sind die Hände schon geschlossen (tools/modelle/haende.ts); 'flat' = absichtlich oder notgedrungen gelassen */ hands?: Partial<Record<'L' | 'R', Grip | 'flat'>>;
+  /** in Einzelteile zerlegt, geschnitten an diesen Gelenken (tools/modelle/zerlegung.ts): Orte an derselben Stelle gehören dann zu zwei Teilen und teilen sich die Richtungen */ cuts?: string[];
   flames?: Flame[]; live?: Live[]; motions?: Motion[]; panel?: Panel;
   /** aus dem Bauplan übernommene Teile (Requisiten) */ keep?: Keep[];
   /** Seitenflächen aufhellen (Faktor wie `relight` im Baukasten) und Hauch Eigenlicht (wie `soften`): Morgenland, Frost und Keller zeichnen ihre Dinge heller */ light?: [side: number, soft: number];
@@ -140,7 +142,7 @@ function readTriangles(bytes: Uint8Array, fresh: { n: number }): Uint32Array {
  * Richtung je Punkt. Harte Kanten stehen in der Datei als getrennte Punkte am selben Ort; hier mittelt jeder Punkt die Flächen seines Orts, die von den eigenen höchstens um `crease` abknicken.
  * Es zählt die feinste Liste, in der ein Punkt vorkommt, damit alle Stufen dieselben Richtungen haben.
  */
-export function pointNormals(position: Float32Array, place: ArrayLike<number>, places: number, lists: readonly Uint32Array[], crease: number): Float32Array {
+export function pointNormals(position: Float32Array, place: ArrayLike<number>, places: number, lists: readonly Uint32Array[], crease: number, /** Kappen (`Look.cap`): Sie und die Haut daneben mitteln nur unter sich */ cap?: (v: number) => boolean): Float32Array {
   const n = place.length, out = new Float32Array(n * 3), own = new Float32Array(n * 3), done = new Uint8Array(n);
   for (const list of lists) {
     const face = new Float32Array(list.length), first = new Int32Array(places).fill(-1), next = new Int32Array(list.length), fresh = new Set<number>();
@@ -159,7 +161,7 @@ export function pointNormals(position: Float32Array, place: ArrayLike<number>, p
     for (const v of fresh) {
       const o = v * 3, known = Math.hypot(own[o]!, own[o + 1]!, own[o + 2]!), length = known || 1, sum = [0, 0, 0];
       for (let e = first[place[v]!]!; e >= 0; e = next[e]!) {
-        const t = e - (e % 3), size = Math.hypot(face[t]!, face[t + 1]!, face[t + 2]!), dot = face[t]! * own[o]! + face[t + 1]! * own[o + 1]! + face[t + 2]! * own[o + 2]!;
+        const t = e - (e % 3); if (cap && cap(list[t]!) !== cap(v)) continue; const size = Math.hypot(face[t]!, face[t + 1]!, face[t + 2]!), dot = face[t]! * own[o]! + face[t + 1]! * own[o + 1]! + face[t + 2]! * own[o + 2]!;
         if (size && (!known || dot / (size * length) >= crease)) for (let k = 0; k < 3; k++) sum[k]! += face[t + k]!;
       }
       // Durch das Runden der Orte kann ein schmales Dreieck seine Fläche verlieren: Dann zählen alle Nachbarn, zur Not zeigt der Punkt nach oben
@@ -168,6 +170,12 @@ export function pointNormals(position: Float32Array, place: ArrayLike<number>, p
       done[v] = 1;
     }
   }
+  return out;
+}
+/** Zerlegte Figuren: Orte an derselben Stelle zählen als einer, sonst sähe man die Schnittlinie an der Schattierung */
+export function sharedPlaces(position: ArrayLike<number>, place: ArrayLike<number>): Uint32Array {
+  const known = new Map<string, number>(), out = new Uint32Array(place.length);
+  for (let v = 0; v < out.length; v++) { const key = `${position[v * 3]},${position[v * 3 + 1]},${position[v * 3 + 2]}`; let p = known.get(key); if (p === undefined) known.set(key, (p = place[v]!)); out[v] = p; }
   return out;
 }
 /** Ort je Punkt: 0 = der nächste neue, sonst so viele zurück */
@@ -237,7 +245,7 @@ export function decodeModel(buffer: ArrayBuffer): MeshData {
     hatch.set(onChart(chart, !!l.back, position[i * 3]!, position[i * 3 + 1]!, position[i * 3 + 2]!), i * 2);
   }
   return {
-    ...head, place, look, shade: spread(fields.shade, 1, place), thick: spread(fields.thick, 1, place), normal: pointNormals(position, place, places, [near, mid, far], head.crease),
+    ...head, place, look, shade: spread(fields.shade, 1, place), thick: spread(fields.thick, 1, place), normal: pointNormals(position, head.cuts ? sharedPlaces(position, place) : place, places, [near, mid, far], head.crease, head.cuts && ((v) => !!head.looks[look[v]!]!.cap)),
     position, hatch,
     skinIndex: bound ? spread(bound.skinIndex, 4, place) : new Uint8Array(0), skinWeight: bound ? spread(bound.skinWeight, 4, place) : new Float32Array(0), lists: [near, mid, far],
   };
