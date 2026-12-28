@@ -1,6 +1,8 @@
 /** Unterstadt: Leute, die hundert Jahre im Dunkeln gelebt haben. Augen verbunden oder unter Lumpen, große Ohren, Hände voraus; Erde, Kerzenwachs und Messing. Dazu die Stollenfledermaus. */
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint, type Skin } from '../core/sculpt';
+import type { ClipSet } from '../anim/clips';
+import { C } from '../anim/pose';
 import type { ExtraCtx, FigureModel } from '../model';
 import { arm, bone, cloth, glow, leather, leg, metal, neck } from '../parts/body';
 import { chainSkin, skirt, skirtChains, strap } from '../parts/gear';
@@ -19,6 +21,17 @@ export const UND = {
 export const CORE: Skin = ['hips', 'spine', 'chest'];
 const FIX = { height: 1.8, bound: 2.2, dissolve: '#e0cf9c', wind: 0.45, capsules: CAPSULES } as const;
 
+/** Balkenträger: Der Balken ist breiter als er selbst. Er bleibt quer vor dem Leib, statt an der hängenden Hand durch Bauch und Beine zu gehen. */
+const BEAM: ClipSet = {
+  stun: { o: { phased: false, dur: 1.6, loop: true, fullBody: true, blend: 0.16, add: (p, t) => { p[C.hipR + 2]! -= Math.sin(t * 2.1) * 0.05; p[C.chest + 2]! += Math.sin(t * 2.1 - 0.9) * 0.07; p[C.head + 2]! += Math.sin(t * 2.1 - 1.5) * 0.2; p[C.head]! += Math.cos(t * 2.1 - 1.5) * 0.12; } }, k: [0, 1].map((u) => ({ u, hip: [0, -0.2, -0.04] as V3, hipR: [0.14, 0, 0] as V3, spine: [0.26, 0, 0] as V3, chest: [0.24, 0, 0] as V3, head: [0.36, 0, 0] as V3, R: [-0.42, -0.42, 0.86] as V3, dR: [0.98, -0.1, 0.12] as V3, two: 1, fR: [-0.1, 0, -0.1], fL: [0.1, 0, 0.1] })) },
+  // Die Knie geben nach, der Balken schlägt vor ihm auf, er sinkt darüber zusammen
+  death: { o: { phased: false, dur: 1.7, hold: true, fullBody: true, blend: 0.08 }, k: [
+    { u: 0.14, hip: [0, -0.16, -0.06], hipR: [-0.06, 0, 0], spine: [-0.02, 0, 0], chest: [-0.1, 0, 0], head: [-0.3, 0, 0], R: [-0.38, 0.1, 0.62], dR: [0.98, 0.1, 0.12], two: 1, fR: [-0.1, 0, -0.14], fL: [0.1, 0, 0.12] },
+    { u: 0.4, hip: [0, -0.46, -0.04], hipR: [0.2, 0.04, 0.02], spine: [0.24, 0, 0.02], chest: [0.24, 0, 0], head: [0.3, 0, 0.05], R: [-0.42, -0.56, 0.7], dR: [0.99, -0.06, 0.1], two: 1, fR: [-0.12, 0.03, -0.42, 1.4], fL: [0.12, 0.03, -0.38, 1.35] },
+    { u: 0.58, hip: [0, -0.52, -0.02], hipR: [0.34, 0.05, 0.03], spine: [0.42, 0, 0.03], chest: [0.4, 0, 0.02], head: [0.5, 0, 0.1], R: [-0.44, -0.84, 0.66], dR: [0.99, 0, 0.1], two: 1, fR: [-0.12, 0.03, -0.44, 1.5], fL: [0.12, 0.03, -0.4, 1.45] },
+    { u: 0.72, hip: [0, -0.5, -0.02], hipR: [0.3, 0.05, 0.03], spine: [0.38, 0, 0.03], chest: [0.36, 0, 0.02], head: [0.4, 0, 0.12] },
+    { u: 1, hip: [0, -0.54, -0.02], hipR: [0.4, 0.06, 0.04], spine: [0.48, 0, 0.04], chest: [0.46, 0, 0.03], head: [0.62, 0.05, 0.16], R: [-0.44, -0.86, 0.62], dR: [0.99, 0, 0.1], two: 1, fR: [-0.12, 0.03, -0.46, 1.5], fL: [0.12, 0.03, -0.42, 1.45] } ] },
+};
 /** Rumpf in Lumpen: Kittel bis zum Knie, Bund, Schultern */
 export interface Dress { y1?: number; wide?: number; belly?: number; coat: Paint; skirt?: Paint; hem?: Paint; sleeve?: Paint; hands?: Paint; bare?: boolean; claws?: number }
 export function folkRig(o: Parameters<typeof body>[0] = {}, y1 = 0.5, wide = 1) { const rig = bipedRig(body({ hipW: 0.095, shW: 0.185, legU: 0.43, legL: 0.42, head: 0.255, neckH: 0.23, neck: 0.085, armU: 0.31, armL: 0.31, ...o })), H = rig.body.hipH; return { rig, H, sh: rig.at('armL')[1], y1, wide, coat: skirtChains(rig, { ...hemOf(H, y1, wide), stiff: 0.08, gravity: 8, drag: 3.2, pad: 0.04 }) }; }
@@ -112,7 +125,7 @@ function carrier(detail: number): FigureModel {
   headed(s, 1.12, (Q, h) => { blindHead(s, Q, h, { ears: 1.05, band: UND.ragD, mouth: 0.5 }); for (let i = 0; i < 7; i++) { const a = -0.8 + (i / 6) * 1.6; s.horn([Q(Math.sin(a) * 0.3, 0.06, Math.cos(a) * 0.36), Q(Math.sin(a) * 0.36, -0.2, Math.cos(a) * 0.5), Q(Math.sin(a) * 0.22, -0.52, Math.cos(a) * 0.44)], 0.1 * h, UND.hair, { skin: ['head', 'chest'], seg: 5, steps: 4, flat: 0.7 }); } });
   // Der Stützbalken: länger als er selbst, mit Klammern, Kerzen und einem abgebrochenen Ende
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const, L = 1.02; s.loft([[-L, 0.062], [-L * 0.96, 0.084], [-0.3, 0.09], [0.4, 0.086], [L * 0.92, 0.088], [L, 0.07]].map(([y, r], i) => ({ p: [0.008 * Math.sin(i * 2), y!, 0] as V3, r: [r!, r! * 0.92] as [number, number], n: 5 })), UND.wood, { ...o, seg: 12, caps: true, crease: 30, hatch: 0 }); for (const y of [-0.74, 0.62]) s.loft([{ p: [0, y - 0.045, 0], r: [0.1, 0.094], n: 5 }, { p: [0, y + 0.045, 0], r: [0.1, 0.094], n: 5 }], UND.iron, { ...o, seg: 12, crease: 30 }); for (const [x, z, h] of [[0.03, 0.02, 0.17], [-0.045, -0.02, 0.1], [0.02, -0.055, 0.13]] as const) s.horn([[x, L * 0.97, z], [x * 1.2, L + h * 0.6, z], [x * 1.3, L + h, z]], 0.034, UND.wood, { ...o, seg: 4, steps: 3 }); s.at([0, 0.3, 0.085], [PI / 2, 0, 0], 1, () => { candle(s, [0, 0, 0], 0.09, 0.028, k); candle(s, [0, 0, -0.08], 0.055, 0.026, k); }); });
-  return { ...FIX, key: 'beam_carrier', geometry: s.finish(), rig: f.rig, style: 'great', height: 1.75, bound: 3, tip: [0, 0, 1.1], opts: { grip2: 0.5, reach: 1.1, wide: 0.1 }, stance: { hip: [0, -0.11, -0.03], hipR: [0.1, -0.16, 0], spine: [0.26, 0.05, 0], chest: [0.22, 0.08, 0], head: [-0.34, 0.08, 0.06], R: [-0.34, 0.16, 0.12], dR: [0.95, 0.12, 0.08], two: 1 }, gait: { sway: 1.5, bob: 1.2, lift: 0.7, swing: 0.06, swingR: 0.06 } };
+  return { ...FIX, key: 'beam_carrier', geometry: s.finish(), rig: f.rig, style: 'great', height: 1.75, bound: 3, tip: [0, 0, 1.1], opts: { grip2: 0.5, reach: 1.1, wide: 0.1 }, clips: BEAM, stance: { hip: [0, -0.11, -0.03], hipR: [0.1, -0.16, 0], spine: [0.26, 0.05, 0], chest: [0.22, 0.08, 0], head: [-0.34, 0.08, 0.06], R: [-0.44, 0, 0.46], dR: [0.95, 0.08, 0.02], two: 1 }, gait: { sway: 1.5, bob: 1.2, lift: 0.7, swing: 0.06, swingR: 0.06 } };
 }
 // ---------------------------------------------------------------- Stollenfledermaus
 function bat(detail: number): FigureModel {

@@ -130,7 +130,7 @@ export const BOAT_MOVES: MoveSet = {
 };
 
 /** Eingebrochen bis zur Brust: Haltung über dem Taumeln, je Kanal ein Wert; beide Arme liegen auf dem Eisrand */
-export const SUNK: [number, number][] = [[C.hip, 0], [C.hip + 1, 0], [C.hip + 2, 0], [C.hipR, 0], [C.spine, 0.14], [C.chest, 0.16], [C.head, -0.34], [C.R, -0.72], [C.R + 1, -0.74], [C.R + 2, 0.42], [C.dR, 0.5], [C.dR + 1, 0.12], [C.dR + 2, 0.86], [C.L, 0.7], [C.L + 1, -0.74], [C.L + 2, 0.46], [C.two, 0], [C.fR, -0.08], [C.fR + 1, 0.1], [C.fR + 2, -0.2], [C.fR + 3, 0.5], [C.fL, 0.08], [C.fL + 1, 0.05], [C.fL + 2, 0.12], [C.fL + 3, 0.5]];
+export const SUNK: [number, number][] = [[C.hip, 0], [C.hip + 1, 0], [C.hip + 2, 0], [C.hipR, 0], [C.spine, 0.2], [C.chest, 0.16], [C.head, -0.34], [C.R, -0.72], [C.R + 1, -0.74], [C.R + 2, 0.42], [C.dR, 0.5], [C.dR + 1, 0.12], [C.dR + 2, 0.86], [C.L, 0.7], [C.L + 1, -0.74], [C.L + 2, 0.46], [C.two, 0], [C.fR, -0.08], [C.fR + 1, 0.1], [C.fR + 2, -0.2], [C.fR + 3, 0.5], [C.fL, 0.08], [C.fL + 1, 0.05], [C.fL + 2, 0.12], [C.fL + 3, 0.5]];
 /** Harpune unterwegs an der Leine: 0 in der Hand, 1 außer Sicht */
 export const away = (act: string, clip: string, u: number) => (act === 'intro' ? 0.5 * (1 - ramp(u, 0.12, 0.36)) : clip === 'throw' && act !== 'bo_net' ? ramp(u, 1.05, 1.2) * (1 - ramp(u, 2.05, 2.65)) : 0);
 /** Die Harpune rutscht beim Stoß durch die Faust nach vorn */
