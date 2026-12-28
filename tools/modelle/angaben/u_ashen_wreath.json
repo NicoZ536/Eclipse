@@ -1,0 +1,33 @@
+{
+  "kind": "item",
+  "id": "u_ashen_wreath",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [0.4134,-0.431,-0.0074],
+  "stretch": [1.0671,0.6741,1.0889],
+  "least": 0.1,
+  "drop": [[[-8.5866,-9.431,-9.0074],[-0.1655,8.569,8.9926]],[[0.1524,-9.431,-9.0074],[9.4134,8.569,8.9926]],[[-8.5866,-9.431,-9.0074],[-0.1355,0.259,8.9926]],[[0.1174,0.1691,-9.0074],[0.1806,8.569,8.9926]]],
+  "areas": [
+    {"color":"#805132","within":0.09,"tone":"trim","tones":1},
+    {"color":"#52241e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#772c17","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a03e14","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fac708","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f87e07","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f8a30e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f62701","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fb5103","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d42505","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c1681d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e7cd9a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#118e96","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2e1922","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3c252a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#177279","within":0.09,"tone":"dark","tones":1}
+  ]
+}

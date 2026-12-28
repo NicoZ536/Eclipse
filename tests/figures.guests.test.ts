@@ -1,4 +1,5 @@
 /** Die acht Geretteten: Umfang, eigene Gesten, Kinder mit eigenem Skelett, ruckelfreies Dazukommen. */
+import './modelle.dateien'; // geprüft wird die Figur, die im Spiel steht, nicht ihr Bauplan
 import './packs.all';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
@@ -31,7 +32,7 @@ describe('Gerettete', () => {
     for (const id of IDS) { const f = live(id); f.tick(0.05); f.gestAt = f.time; let n = 0; const low = new THREE.Vector3(1e9, 1e9, 1e9), high = low.clone().negate(); for (let i = 0; i < 400; i++) { f.tick(1 / 60); if (f.gesture) n++; for (const b of [B.head, B.handL, B.handR]) { const q = f.S.p[b]!; expect(Number.isFinite(q.x + q.y + q.z)).toBe(true); if (b === B.handR) { low.min(q); high.max(q); } } } expect(n, id).toBeGreaterThan(60); f.dispose(); }
   });
   it('Kinder stehen auf dem Boden, Finn hält die Hand seiner Großmutter', () => {
-    for (const id of KIDS) { const f = live(id), r = f.model.rig, at = (n: string) => f.S.p[r.id(n)]!; for (let i = 0; i < 900; i++) { f.tick(1 / 60); if (i < 60 || i % 30) continue; expect(Math.min(at('k_footL').y, at('k_footR').y), id).toBeLessThan(0.13); expect(at('k_head').y).toBeLessThan(at('head').y - 0.25); if (id === 'npc_guest_kiln') expect(at('k_handR').distanceTo(at('wpnL'))).toBeLessThan(0.09); } f.dispose(); }
+    for (const id of KIDS) { const f = live(id), r = f.model.rig, at = (n: string) => f.S.p[r.id(n)]!; for (let i = 0; i < 900; i++) { f.tick(1 / 60); if (i < 60 || i % 30) continue; expect(Math.min(at('k_footL').y, at('k_footR').y), id).toBeLessThan(0.13); expect(at('k_head').y).toBeLessThan(at('head').y - 0.25); if (id === 'npc_guest_kiln') expect(at('k_handR').distanceTo(at('wpnL'))).toBeLessThan(0.07); } f.dispose(); }
   });
 });
 

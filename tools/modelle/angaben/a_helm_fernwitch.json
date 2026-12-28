@@ -1,0 +1,32 @@
+{
+  "kind": "item",
+  "id": "a_helm_fernwitch",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [-0.6978,-0.5519,0.0025],
+  "stretch": [1.269,0.7292,1.9841],
+  "least": 0.1,
+  "drop": [[[-9.6978,-9.5519,-8.9975],[-0.1571,8.4481,9.0025]],[[-9.6978,-9.5519,-8.9975],[8.3022,-0.0118,9.0025]]],
+  "areas": [
+    {"color":"#d7ab91","within":0.09,"tone":"bone","tones":1},
+    {"color":"#7d08de","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8820c6","within":0.09,"tone":"bone","tones":1},
+    {"color":"#6c0fca","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8a6536","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b978ab","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e7c386","within":0.09,"tone":"bone","tones":1},
+    {"color":"#cc96a4","within":0.09,"tone":"bone","tones":1},
+    {"color":"#766f4d","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a98551","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c39e67","within":0.09,"tone":"bone","tones":1},
+    {"color":"#822ea7","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8f4a89","within":0.09,"tone":"bone","tones":1},
+    {"color":"#9e53af","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a47482","within":0.09,"tone":"bone","tones":1}
+  ]
+}

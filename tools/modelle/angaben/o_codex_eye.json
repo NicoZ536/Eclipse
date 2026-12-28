@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "o_codex_eye",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.58,
+  "stretch": [1.7,1,1],
+  "areas": [
+    {"color":"#6a348c","within":0.09,"box":[[-0.04,0.035,-1],[0.045,0.115,1]],"tone":"glow","tones":1},
+    {"color":"#653966","within":0.09,"box":[[-0.04,0.035,-1],[0.045,0.115,1]],"tone":"glow","tones":1},
+    {"color":"#592e69","within":0.09,"box":[[-0.04,0.035,-1],[0.045,0.115,1]],"tone":"glow","tones":1},
+    {"color":"#653966","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6a3f56","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#7c5161","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6a348c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#592e69","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c08a2c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#936649","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a5763f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9f7661","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b68f70","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7d5149","within":0.09,"tone":"grip","tones":1},
+    {"color":"#8f6766","within":0.09,"tone":"bone","tones":1}
+  ]
+}

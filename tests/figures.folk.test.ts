@@ -1,5 +1,6 @@
 /** Begleitete, Befreite und Träger: richtige Haltung zur Lage, geschlossene Schleifen, Hände an der Last, gleich bei jeder Bildrate. Dazu die eigenen Angriffe der Gegner und Zwischengegner. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createFigure, figureModel } from '../src/render/figures';

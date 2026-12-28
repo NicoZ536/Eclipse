@@ -1,4 +1,5 @@
 /** Getragenes bleibt in Bewegung an seiner Stelle des Körpers: Stehen, Laufen, Rollen, Angriff, Jubel. */
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor, FigureLook } from '../src/contracts/sim';

@@ -1,6 +1,7 @@
 /** Angaben je Modell (`angaben/<name>.json`). Alles außer `kind` und `id` ist freiwillig; Bedeutung und Beispiele: docs/NEUGESTALTUNG.md, „Ein Modell einbauen“. */
-import type { Flame } from '../../src/render/imported/format';
+import { STUFFS, type Flame, type Stuff } from '../../src/render/imported/format';
 import type { FigureLook } from '../../src/contracts/sim';
+import type { Sleeve } from './huelse';
 import type { Tone } from '../../src/data/items/looks/solids';
 
 export type Vec3 = [number, number, number];
@@ -11,10 +12,11 @@ export const TONES: readonly Tone[] = ['steel', 'dark', 'trim', 'grip', 'wood', 
 
 /** Ein Bereich: alles in dieser Farbe und/oder in diesem Kasten (Metern im fertigen Modell) */
 export interface Area {
-  color?: string; /** Farbabstand (Oklab), Standard 0,09 */ within?: number; box?: [Vec3, Vec3];
+  color?: string; /** Farbabstand (Oklab), Standard 0,09. Ein Kasten ohne Farbe gilt damit nur, wo keine Farbe näher liegt */ within?: number; box?: [Vec3, Vec3];
   /** neue Farbe; ohne Angabe bleibt die der Textur */ paint?: string; /** Zahl der Farbstufen in diesem Bereich, Standard 2 */ tones?: number;
   metal?: number; glow?: number; tint?: number; noise?: number; stipple?: boolean; /** Linienwinkel, 0 = längs */ angle?: number;
   /** Stoff eines Gegenstands: Seine Farbe nimmt das Spiel aus der Farbtafel des Stücks, das die Form trägt */ tone?: Tone;
+  /** Stoff einer Requisite: Seine Farbe nimmt das Spiel aus dem Gebiet, in dem sie steht; `glow` und `warm` leuchten von selbst */ stuff?: Stuff; /** Windbewegung einer Requisite (Laub, Gras 0,035, Tuch 0,06) */ sway?: number;
   surf?: Surface; /** kräftige Farbe behalten (Banner, Glas) */ vivid?: boolean;
   /** dünnes Kennzeichen am Kopf (Brille, Reif): Die Spielansicht behält seine Form der Nahansicht */ keep?: boolean;
   /** nur an diese Knochen binden; `cape*` meint alle, die so beginnen */ bones?: string[];
@@ -40,11 +42,13 @@ export interface Settings {
   /** GLB, relativ zur Angabedatei */ source?: string;
   /** Die GLB ist ein Satz nebeneinanderstehender Stücke: `[2, 4]` nimmt das zweite von vier, von vorn gesehen von links */ piece?: [nth: number, of: number];
   /** Der Satz hat mehrere Reihen übereinander: `[1, 2]` nimmt die untere von zweien */ level?: [nth: number, of: number];
+  /** Ausschnitt von vorn gesehen, als Anteile `[links, rechts, unten, oben]` von dem, was `piece` und `level` übrig lassen: trennt verwachsene Nachbarn (mit `piece` [1, 1]) und schneidet Überstehendes ab, bevor die Größe gemessen wird */ window?: [left: number, right: number, bottom: number, top: number];
   /** Aussehen der bisherigen Figur, an der Skelett und Größe gemessen werden (Helden) */ look?: Partial<FigureLook>;
   /** Blickrichtung und Oberseite in der GLB */ facing?: Axis; up?: Axis;
   /** weitere Drehung in Grad, danach */ rotate?: Vec3;
   /** Höhe in Metern, Standard: wie das bisherige Modell */ height?: number; /** Verschiebung nach dem Ausrichten (m) */ offset?: Vec3;
   /** Stab: Der Schaft bis zu diesem Anteil der Höhe steht danach senkrecht und ist etwa `width` (m) dick, damit ihn die Faust umschließt. Der Kopf behält seine Form. */ shaft?: { to: number; width: number };
+  /** Ring: macht den Reif, also alles bis zu diesem Anteil der Höhe, auf `width` seiner Breite schmal, damit das Loch zu sehen bleibt. Der Aufsatz behält seine Form. Gilt vor `rotate`, von vorn gesehen. */ band?: { to: number; width: number };
   /** Waffe: Auf diesem Anteil der Höhe (0 unten, 1 oben) liegt die Hand. Das Stück rückt dort mit der Griffmitte in den Ursprung. `true`: Die Höhe bleibt, nur die Mitte rückt. */ hold?: number | true;
   /** Mitte: `feet` = Füße unter dem Becken, `box` = Mitte wie beim bisherigen Modell, `none` = Ursprung der GLB */ center?: 'feet' | 'box' | 'none';
   /** Haltung in der GLB: Winkel der Arme gegen das Lot (T-Pose 90, A-Pose 45) und einzelne Gelenke (m) */ pose?: { arms?: number; joints?: Record<string, Vec3> };
@@ -56,8 +60,10 @@ export interface Settings {
   /** Hautton in der Textur und, wenn er anders sein soll, im Spiel: Haut wird punktiert statt schraffiert */ skin?: { color: string; paint?: string };
   mouth?: Mouth;
   /** Körperteile eines Zweibeiners nachformen, damit er aus der steilen Kamera lesbar ist */ shape?: Partial<Record<ShapePart, Shape>>;
+  /** nach `drop`: Lose Teile mit weniger als diesem Anteil am größten entfallen (0,05 = ein Zwanzigstel) */ least?: number;
   /** zieht um die eigene Mitte breiter, höher oder tiefer, etwa einen zu schmal geratenen runden Schild */ stretch?: Vec3;
-  /** drückt alles oberhalb von `above` (m) in der Höhe zusammen, etwa eine zu hohe Schneelast */ squash?: { above: number; scale: number };
+  /** Beinschutz und Stiefel: bringt die Röhre auf das Nennmaß des Glieds; ersetzt `height`, `hold` und `offset` */ sleeve?: Sleeve;
+  /** drückt alles oberhalb von `above` und unterhalb von `below` (m) in der Höhe zusammen, etwa eine zu hohe Schneelast oder die Enden eines zu langen Buchs */ squash?: { above?: number; below?: number; scale: number };
   /** macht einen zu dick geratenen Oberkörper flacher: ab `above` (m, weich über 14 cm) schrumpft die Tiefe auf `depth`; was weiter als `wide` (m) von der Mitte liegt, also die Arme, bleibt */ slim?: { above: number; depth: number; wide: number };
   /** Teile, die einzeln an Knochen des Spiels kommen; dazu gehört `skeleton.use` = false */ parts?: Part[];
   /** Knochen, an die nichts gebunden wird */ without?: string[];
@@ -66,10 +72,10 @@ export interface Settings {
   flames?: Flame[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
-const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true };
+const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };
 const SKELETON_KEYS: Record<keyof SkeletonSettings, true> = { use: true, bones: true, own: true, fit: true, ownHead: true };
 const AXES: readonly Axis[] = ['+x', '-x', '+y', '-y', '+z', '-z'];
 
@@ -89,11 +95,14 @@ export function checkSettings(s: Settings, where = 'Angaben'): Settings {
   }
   for (const axis of [s.facing, s.up]) if (axis && !AXES.includes(axis)) fail(`Richtung \`${axis}\``);
   if (s.piece && (s.kind === 'figure' || !(s.piece[0] >= 1 && s.piece[0] <= s.piece[1]))) fail('`piece` braucht [Stück, Anzahl]; Figuren entstehen einzeln');
+  if (s.window && (s.kind === 'figure' || s.window.length !== 4 || !(s.window[0] < s.window[1] && s.window[2] < s.window[3]))) fail('`window` braucht [links, rechts, unten, oben] als Anteile; Figuren entstehen einzeln');
   if (s.triangles && !(s.triangles[0] >= s.triangles[1] && s.triangles[1] >= s.triangles[2])) fail('`triangles` muss abnehmen');
   for (const [i, area] of (s.areas ?? []).entries()) {
     for (const k of Object.keys(area)) if (!(k in AREA_KEYS)) fail(`Bereich ${i + 1}: unbekannte Angabe \`${k}\``);
     if (!area.color && !area.box) fail(`Bereich ${i + 1} braucht \`color\` oder \`box\``);
     if (area.tone && (s.kind !== 'item' || !TONES.includes(area.tone))) fail(`Bereich ${i + 1}: Stoff \`${area.tone}\``);
+    if (area.stuff && (s.kind !== 'prop' || !STUFFS.includes(area.stuff))) fail(`Bereich ${i + 1}: Stoff \`${area.stuff}\``);
+    if (area.sway !== undefined && s.kind !== 'prop') fail(`Bereich ${i + 1}: \`sway\` gilt nur für Requisiten`);
     if (area.surf && !SURFACES.includes(area.surf)) fail(`Bereich ${i + 1}: Oberfläche \`${area.surf}\``);
   }
   return s;

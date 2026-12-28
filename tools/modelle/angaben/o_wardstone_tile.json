@@ -1,0 +1,17 @@
+{
+  "kind": "item",
+  "id": "o_wardstone_tile",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.44,
+  "stretch": [1.4,1,1],
+  "areas": [
+    {"color":"#546554","within":0.09,"tone":"stone","tones":1},
+    {"color":"#339cba","within":0.09,"tone":"glow","tones":1},
+    {"color":"#43b4cf","within":0.09,"tone":"glow","tones":1},
+    {"color":"#377f8d","within":0.09,"tone":"glow","tones":1}
+  ]
+}

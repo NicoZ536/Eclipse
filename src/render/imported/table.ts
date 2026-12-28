@@ -9,7 +9,31 @@ export type ImportedTable = Record<ImportedKind, Record<string, string>>;
  * `=` am Ende: Beide Hände führen dasselbe Stück, `id#side` zeigt auf dieselbe Datei. Eintrag löschen heißt: zurück zum alten Modell.
  */
 const FAMILIES: Record<string, string> = {
-  u_: 'ancestor_drum anvil_song clockwork death_knell ferryman flood_staff hollow_star kindled_crown last_word long_debt needle_thread= oak_oath oak_oath#side second_moon= shuttle= snow_shovel unwritten_name',
+  a_boots_: 'apprentice banner cinder coral courier court crescent crypt drover dunes eel fernwitch goad hull iceweave kelp kiln leaf livery mercenary merchant mourner noon patchwork prism quietfolk rampart raven rimeguard shell shutter smith stag tinder tyrant vigil',
+  a_chest_: 'banner bark bark#shoulder crypt fernwitch#shoulder kiln kiln#back leaf#shoulder rampart stag stag#back stag#shoulder',
+  a_gloves_: 'bark courier court goad prism rampart',
+  a_helm_: 'banner bark cinder coral courier court crescent crypt delver drover dunes fernwitch hull kiln mercenary merchant noon prism rampart rimeguard shell shutter smith stag tinder',
+  a_legs_: 'bark eel rampart',
+  j_: 'amulet_acorn amulet_chainlink amulet_citykey amulet_coalheart amulet_emberglass amulet_fang amulet_firefly amulet_guardorder amulet_mourning amulet_oathcoin amulet_oracleeye amulet_pearlstring amulet_princeseal amulet_shellcoin amulet_stagheart amulet_thorncollar amulet_tidetear ring_bramble ring_citizen ring_corona ring_dew ring_drowned ring_eel ring_ember ring_hunter ring_judge ring_kings ring_link ring_pearl ring_prism ring_root ring_stagseal ring_tyrant ring_umbra ring_widow',
+  o_banner_: 'dusk sheet tails torn',
+  o_bell_: 'cage desk hand shell twin',
+  o_codex_: 'cinder eye herbal law moss tide',
+  o_device_: 'astrolabe hourglass mirror musicbox quill sextant spyglass',
+  o_fetish_: 'bottle bundle corn eye jaw stag star',
+  o_knives_: 'leaf shard star thorn',
+  o_lamp_: 'antler crown miner shell sledge spire tower',
+  o_mask_: 'fox moon moth smile',
+  o_orb_: 'chain claw honey nest rings snow wave',
+  o_poison_: 'courtly eel ember spore',
+  o_relic_: 'dome gable',
+  o_shield_: 'antler buckler coffin corona gate king masterwork porthole shell slag sledge tray',
+  o_shroud_: 'pelt sheet',
+  o_tool_: 'claws crampons whip',
+  o_urn_: 'canopic skull tall',
+  o_wardstone_: 'cross menhir ring tile',
+  o_warhorn_: 'conch ram stag',
+  s_: 'ash_chain_boots drowned_prayers_amulet drowned_prayers_helm endless_road_boots gravediggers_boots half_dark_boots half_dark_helm kings_gate_helm lampwrights_helm sledge_ride_chest#shoulder sledge_ride_helm summer_garden_chest#shoulder white_trail_boots',
+  u_: 'ancestor_drum anvil_song ashen_wreath borrowed_hour clockwork crier_hat death_knell deep_voice ferryman flood_staff frozen_tear half_gate hare_leap hollow_star judges_hood kindled_crown kings_promise last_daylight last_word living_bark long_debt name_lantern needle_thread= oak_oath oak_oath#side open_eye second_moon= shuttle= smoke_mirror snow_shovel snuffer star_steps straw_hat tyrants_chain unwritten_name venom_ledger white_antlers',
   w_crystal_: 'acorn amberdrop crownjewel emberheart geode hourglass icicle keystone lampglass pearl scarab thorncage',
   w_cursedbook_: 'chainplan household scroll tablets',
   w_daggers_: 'barkthorns= clothespegs= courtpins= eelteeth= forks= graverobbers= iciclepair= jackalteeth= noonshards= oysterknives= ringknives= slagfangs= staghorns=',
@@ -23,6 +47,9 @@ const FAMILIES: Record<string, string> = {
   w_sword_shield_: 'antlerward antlerward#side caravaner caravaner#side chainmaster chainmaster#side coronaedge coronaedge#side cryptblade cryptblade#side floeward floeward#side gatewatch gatewatch#side journeyman journeyman#side mirrorguard mirrorguard#side shutterward thornguard thornguard#side tideward tideward#side',
   w_totem_: 'bark bust drum figurehead fish furnace hands idol jackal spiral stag strawman winterdoll',
 };
+/** Objekte der Welt: Art, genauer `art/spielart`, `gebiet/art`, `gebiet/art/spielart`; die Datei heißt wie die Kennung (`/` wird `_`). Schreibt tools/modelle/objekt.mjs tabelle. */
+const OBJECTS = 'barrel/0 barrel/1 gravestone/0 pillar/0 pillar_broken/0 rock_large/0 sacks/0 statue/0 tree_pine/0 tree_twisted/0 urn/0 well';
+const objects = (): Record<string, string> => Object.fromEntries(OBJECTS.split(' ').map((id) => [id, id.replaceAll('/', '_')]));
 function pieces(): Record<string, string> {
   const all: Record<string, string> = {};
   for (const [family, list] of Object.entries(FAMILIES)) {
@@ -70,7 +97,7 @@ export const IMPORTED: ImportedTable = {
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
   items: pieces(),
   /** Art der Requisite; genauer geht `art/variante`, `gebiet/art` und `gebiet/art/variante` */
-  props: { well: 'well' },
+  props: objects(),
 };
 
 /** Die Leute teilen sich drei Körper und ein Kind; Zubehör und Farben der Gewerbe steuert der Bauplan bei (`dye`) */

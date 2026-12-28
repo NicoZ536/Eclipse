@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "s_drowned_prayers_amulet",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 50,
+  "specks": 20,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#ba7f4c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a77235","within":0.09,"tone":"bone","tones":1},
+    {"color":"#976a43","within":0.09,"tone":"bone","tones":1},
+    {"color":"#71482f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#89592a","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a48c70","within":0.09,"tone":"bone","tones":1},
+    {"color":"#26dbe8","within":0.09,"tone":"glow","tones":1},
+    {"color":"#3896ab","within":0.09,"tone":"glow","tones":1},
+    {"color":"#42b5ca","within":0.09,"tone":"glow","tones":1},
+    {"color":"#64adce","within":0.09,"tone":"glow","tones":1},
+    {"color":"#4f8087","within":0.09,"tone":"glow","tones":1},
+    {"color":"#bd8b33","within":0.09,"tone":"trim","tones":1},
+    {"color":"#554f4d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a5a29d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#87807d","within":0.09,"tone":"trim","tones":1}
+  ]
+}

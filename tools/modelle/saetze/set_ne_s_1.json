@@ -3,10 +3,10 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_orb_snow", "height": 0.54},
-    {"id": "o_orb_honey", "height": 0.71},
-    {"id": "o_device_musicbox", "height": 0.55},
-    {"id": "o_device_hourglass", "height": 0.54},
-    {"id": "u_borrowed_hour", "height": 0.65}
+    {"id": "o_orb_snow", "height": 0.54, "piece": [1, 4], "tones": {"#8fb4c0": "#589ab5 #41d2fe #6ac0dd #4f768a", "edge": "#909a9f #5f5f63 #88dffb #bcd1d9 #cff4fe #acdcc3", "wood": "#663026 #c29273 #4b3a3d", "glow": "#d7da6f #d17033"}},
+    {"id": "o_orb_honey", "height": 0.52, "piece": [2, 4], "window": [0, 0.47, 0, 1], "tones": {"glow": "#cfac29 #f89607 #fcca52 #f7b006", "wood": "#bc742b #9f7b38 #5d2c28", "bone": "#ead18c #e2d9c9", "#7f9a78": "#5c8c5f #6f823c #9b922a #193d62"}},
+    {"id": "o_device_musicbox", "height": 0.55, "piece": [2, 4], "window": [0.535, 1, 0, 1], "stretch": [1.1, 1, 1], "tones": {"steel": "#637d96 #7b93a8 #8ba5bb #939da3", "cloth": "#174067 #304c69 #49637e", "wood": "#5d2c28 #4d333e"}},
+    {"id": "o_device_hourglass", "height": 0.54, "piece": [3, 4], "tones": {"wood": "#793b25 #5e2d27", "glow": "#976a56 #f77c1c #ed9a57 #c3a290 #f2c399", "edge": "#e8dccb #cfcfca"}},
+    {"id": "u_borrowed_hour", "height": 0.65, "piece": [4, 4], "tones": {"trim": "#864528 #623128 #be9f89", "dark": "#443139", "glow": "#88665a #bd6f35 #e67c28 #bf8358"}}
   ]
 }

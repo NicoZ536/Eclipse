@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "o_device_sextant",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.52,
+  "window": [0,0.71,0,0.8],
+  "stretch": [1.2,1,1],
+  "areas": [
+    {"color":"#996a1a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c9982f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b88623","within":0.09,"tone":"trim","tones":1},
+    {"color":"#855c16","within":0.09,"tone":"trim","tones":1},
+    {"color":"#724b14","within":0.09,"tone":"trim","tones":1},
+    {"color":"#64573d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#77aab6","within":0.09,"tone":"glow","tones":1},
+    {"color":"#6f8988","within":0.09,"tone":"glow","tones":1},
+    {"color":"#6f7365","within":0.09,"tone":"steel","tones":1}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "source": "set_ri_a_1",
+  "facing": "+x",
+  "loose": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_ring_root", "tones": {"glow": "#23bd6b #218045 #209a59 #22cf6a #24ac66 #396938", "#8a5c3c": "#764726 #462a19 #5f3138 #353331 #2c534a #8c5e39 #625a31 #304140"}, "rotate": [0, 38, 0]},
+    {"id": "j_ring_bramble", "tones": {"glow": "#2b7460 #3cbe8e #2c9d77 #288c6d", "#6b4450": "#5c2c37 #8e674e #46222a #6e3d3f #374640"}, "rotate": [0, 50, 0]},
+    {"id": "j_ring_hunter", "tones": {"glow": "#23b05f #318442 #1e9954 #949842", "steel": "#828181 #a19f9d #6d6d6f", "bone": "#d0b074 #ead097 #b58b4e", "trim": "#925721 #7f4619 #c39334 #a06d33", "dark": "#362519"}, "rotate": [0, 48, 0]},
+    {"id": "j_ring_stagseal", "tones": {"trim": "#dda82b #b37e26 #ca9429 #956624", "steel": "#818080 #6f6f6f", "dark": "#373231 #49474b #5c5b5d", "#8c5638": "#81401a #664128"}, "rotate": [0, 38, 0]},
+    {"id": "j_ring_dew", "tones": {"edge": "#eadfc9", "steel": "#a78f69 #6f655b #b6aa99 #897f75 #8d734c #a1978a #bda26d #d6a435 #a87e36 #c29741 #7f5a2b #61401e #412a18 #5b4e41"}, "rotate": [0, 60, 0], "areas": [{"color": "#d6a435", "box": [[-1, 0.045, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#a87e36", "box": [[-1, 0.045, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#c29741", "box": [[-1, 0.045, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#7f5a2b", "box": [[-1, 0.045, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#61401e", "box": [[-1, 0.045, -1], [1, 1, 1]], "tone": "trim", "tones": 1}]}
+  ]
+}

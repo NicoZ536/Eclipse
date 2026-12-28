@@ -1,0 +1,16 @@
+{
+  "kind": "item",
+  "id": "j_amulet_chainlink",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#512a19","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6f3d27","within":0.09,"tone":"trim","tones":1},
+    {"color":"#2b1f1b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#363535","within":0.09,"tone":"steel","tones":1},
+    {"color":"#444345","within":0.09,"tone":"steel","tones":1}
+  ]
+}

@@ -1,5 +1,6 @@
 /** Kuschel und Gizmo: heile Modelle, richtige Größenverhältnisse, jede Haltung und Handlung ohne Sprünge und mit den Füßen auf dem Boden. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

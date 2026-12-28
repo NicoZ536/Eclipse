@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "o_lamp_sledge",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.73,
+  "stretch": [1.1,1,1],
+  "areas": [
+    {"color":"#b1b4bb","within":0.09,"tone":"steel","tones":1},
+    {"color":"#938f94","within":0.09,"tone":"steel","tones":1},
+    {"color":"#746a76","within":0.09,"tone":"steel","tones":1},
+    {"color":"#fded45","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f9c132","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f7eb74","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c7ad68","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fad530","within":0.09,"tone":"glow","tones":1},
+    {"color":"#dfc45f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#b19c76","within":0.09,"tone":"glow","tones":1},
+    {"color":"#58445e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#d9ecf3","within":0.09,"tone":"edge","tones":1},
+    {"color":"#cdd7df","within":0.09,"tone":"edge","tones":1},
+    {"color":"#ededba","within":0.09,"tone":"edge","tones":1}
+  ]
+}

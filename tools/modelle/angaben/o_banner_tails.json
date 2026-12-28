@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "o_banner_tails",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.98,
+  "stretch": [1.5,1,1],
+  "areas": [
+    {"color":"#746e69","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a8a69b","within":0.09,"paint":"#b9b6a6","tones":1},
+    {"color":"#8f9492","within":0.09,"paint":"#b9b6a6","tones":1},
+    {"color":"#b9a181","within":0.09,"paint":"#b9b6a6","tones":1},
+    {"color":"#5f788a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#24537e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#455970","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#e7b408","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c89518","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9e794f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b99e55","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9b5e31","within":0.09,"tone":"wood","tones":1},
+    {"color":"#785546","within":0.09,"tone":"wood","tones":1}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "item",
+  "id": "a_helm_noon",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [-0.066,-0.3258,-0.0054],
+  "stretch": [1.4667,0.6929,2.2936],
+  "least": 0.3,
+  "drop": [[[-9.066,-9.3258,-9.0054],[-0.182,8.6742,8.9946]],[[0.1605,-9.3258,-9.0054],[8.934,8.6742,8.9946]],[[-9.066,-9.3258,-9.0054],[8.934,-0.1058,8.9946]],[[-9.066,0.5742,-9.0054],[8.934,8.6742,8.9946]],[[-9.066,-9.3258,-9.0054],[-0.1341,0.2342,8.9946]],[[0.1292,-9.3258,-9.0054],[0.1734,0.2342,8.9946]]],
+  "areas": [
+    {"color":"#e99e07","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8e8827","within":0.09,"tone":"trim","tones":1},
+    {"color":"#f9be09","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b68714","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c6ae2d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#da8806","within":0.09,"tone":"trim","tones":1},
+    {"color":"#20978a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#44925d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#76a346","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b4654b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6b863c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#f1ad08","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8006b6","within":0.09,"tone":"stone","tones":1},
+    {"color":"#943b5f","within":0.09,"tone":"stone","tones":1},
+    {"color":"#7d177f","within":0.09,"tone":"stone","tones":1}
+  ]
+}

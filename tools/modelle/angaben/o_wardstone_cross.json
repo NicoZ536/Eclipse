@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "o_wardstone_cross",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.66,
+  "stretch": [1.15,1,1],
+  "areas": [
+    {"color":"#58575f","within":0.09,"tone":"stone","tones":1},
+    {"color":"#655c4c","within":0.09,"tone":"stone","tones":1},
+    {"color":"#7c6d48","within":0.09,"tone":"stone","tones":1},
+    {"color":"#f9d444","within":0.09,"tone":"glow","tones":1},
+    {"color":"#dcbb52","within":0.09,"tone":"glow","tones":1},
+    {"color":"#baa156","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9a864e","within":0.09,"tone":"glow","tones":1}
+  ]
+}

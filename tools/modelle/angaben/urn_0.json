@@ -1,0 +1,18 @@
+{
+  "kind": "prop",
+  "id": "urn/0",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [2000,950,400],
+  "areas": [
+    {"color":"#ae6e47","within":0.09,"paint":"#a97b5c","tones":2},
+    {"color":"#9a5a36","within":0.09,"paint":"#a97b5c","tones":2},
+    {"color":"#754020","within":0.09,"paint":"#a97b5c","tones":2},
+    {"color":"#723e1e","within":0.09,"paint":"#a97b5c","tones":2},
+    {"color":"#9c5c38","within":0.09,"paint":"#a97b5c","tones":2},
+    {"color":"#7f5525","within":0.09,"paint":"#735431","tones":2},
+    {"color":"#825326","within":0.09,"paint":"#735431","tones":2}
+  ]
+}
