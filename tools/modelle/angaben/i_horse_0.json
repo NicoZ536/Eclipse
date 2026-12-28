@@ -4,7 +4,7 @@
   "facing": "+z",
   "crease": 70,
   "specks": 6,
-  "triangles": [4200, 2600, 700],
+  "triangles": [2500,1700,500],
   "areas": [
     {"color": "#d4b388", "within": 0.12, "paint": "#efe0be", "tones": 1, "glow": 0.3},
     {"color": "#e4ceac", "within": 0.12, "paint": "#efe0be", "tones": 1, "glow": 0.3},

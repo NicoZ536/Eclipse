@@ -112,6 +112,8 @@ const KINDS: Partial<Record<InteractableKind, Builder>> = {
       if (i.data?.shovel) p.scale.set(size * (1 - 0.2 * o), size * Math.max(0.02, 1 - 0.45 * q.progress) * (1 - 0.9 * o), size * (1 - 0.2 * o)); // wird Schaufel für Schaufel flacher
       m.k.x = lit ? 0.12 + 1.7 * o + burst : picked ? 1.2 * (1 - o) + 0.1 : 1 - 0.6 * o; if (picked) p.scale.set(size * (1 - 0.35 * o), size * (1 - 0.7 * o), size * (1 - 0.35 * o));
       if (q.data?.y) { at.to(q, dt); p.position.y = Number(q.data.y) + HUB; p.scale.setScalar(size * 0.7); at.put(r); /* verladen: liegt oben auf und fährt mit */ } else { at.at(q); if (high || q.data?.high) { high = damp(high, Number(q.data?.high ?? 0), 6, dt); if (Math.abs(high) < 0.005) high = 0; p.position.y = high; } } // eine Kurbel hebt es herauf oder lässt es herab
+      // Galopp: setzt im Takt auf, hebt mit der Nase voran ab und kommt vorn herunter. `high` ist dafür zu träge geglättet, das Pferd schwebte
+      if (look === 'i_horse') { const g = t * 9 + i.id; p.position.y = 0.42 * Math.abs(Math.sin(g)) - 0.3; p.rotation.x = -0.13 * Math.sin(2 * g); }
       const a = goal ? (q.state >= 2 ? 0 : q.data?.call ? 0.8 : 0.3) : lit ? 0.75 * o : 0.45 * (1 - o); ray.f.k.x = (a + q.progress * 0.5 + burst) * (0.9 + 0.1 * Math.sin(t * 2.2)); ray.q.visible = ray.f.k.x > 0.03; } };
   },
   npc: (r, i) => person(r, i, 0, String(i.data?.npc ?? 'villager')), merchant: (r, i) => person(r, i, 1, String(i.data?.npc ?? 'merchant')), lost_soul: (r, i) => person(r, i, 2, String(i.data?.npc ?? 'lost_soul')),

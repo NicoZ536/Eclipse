@@ -2,7 +2,7 @@ import { rise, spread, type Move } from '../../core/move';
 import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Part';
 import { noise3 } from '../../core/noise';
-import { blends, ExtraDefs } from '../../props';
+import { ExtraDefs } from '../../props';
 import { heap } from '../../props/desertKit';
 import { frostFern, ICE, mound, snow, snowy } from '../../props/frost';
 import { relight } from '../../props/stonework';
@@ -175,9 +175,3 @@ add('i_cage', 2, (k, v) => {
   else { for (let i = 0; i < 3; i++) k.add(tube([[-0.3 + i * 0.28, 0.05, r + 0.25], [-0.42 + i * 0.3, 0.05, r + 1.05]], [0.024], 4), M); for (const z of [0.4, 0.85]) k.add(box(0.8, 0.05, 0.05, 0.01).move(-0.06, 0.06, r + z), M); k.chain([0.6, 0.7, 0.5], [1, 0.05, 0.95], 0.05, M); }
   relight(k, 2.2);
 });
-
-// ---- Was der Bauplan zu den Modellen aus dem Generator beisteuert
-blends.r_emberglass = { extra(k) { k.sparks(5, 0, 0.35, 0, { r: 0.4, h: 1.2, c: '#ffb548' }); } };
-/** Wurzeln zur rechten Seite: Dort stand im Generator das Nachbarstück */
-export const sideRoots = (k: Kit) => { const b = k.bark({ topAmt: 0.25 }); for (const [i, a] of [0.75, 1.5, 2.2].entries()) k.add(tube([pol(a, 0.3, 0.3), pol(a + 0.08, 0.56, 0.1), pol(a + 0.2, 0.92, -0.07)], [0.15, 0.1, 0.03], 6, 0.2, i), b); };
-blends.r_moonwood = { dye: () => ({ bark: '#9aa6b8', barkLo: '#2b3345' }), extra: sideRoots };
