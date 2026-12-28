@@ -1,0 +1,19 @@
+{
+  "kind": "prop",
+  "id": "woodpile/0",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 60,
+  "triangles": [3000,1780,500],
+  "colors": 9,
+  "crop": [[0.4,0,0.66],[0.8,0.7,1]],
+  "stretch": [1.5,1,0.8],
+  "areas": [
+    {"color":"#d79e70","within":0.09,"paint":"#c9a980","tones":2},
+    {"color":"#865841","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#947866","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#6d4029","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#a57457","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#9f8a7a","within":0.09,"stuff":"wood","tones":2}
+  ]
+}

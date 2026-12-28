@@ -1,0 +1,25 @@
+{
+  "kind": "prop",
+  "id": "well/1",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 60,
+  "triangles": [2800,1450,500],
+  "colors": 9,
+  "crop": [[0,0.4,0.18],[0.45,1,0.72]],
+  "height": 1.68,
+  "stretch": [1,1,1],
+  "offset": [-0.17,0,-0.24],
+  "areas": [
+    {"color":"#69483c","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#936447","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#a57858","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#6a493c","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#946548","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#8f867a","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#b8ad97","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#a19888","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6d6a67","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#395567","within":0.09,"paint":"#3a5566","tones":2}
+  ]
+}
