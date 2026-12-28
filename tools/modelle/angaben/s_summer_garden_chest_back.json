@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "s_summer_garden_chest#back",
+  "facing": "+x",
+  "piece": [3,5],
+  "rotate": [0,180,0],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [0.0898,-0.549,-0.1103],
+  "stretch": [0.3467,0.4003,0.2402],
+  "areas": [
+    {"color":"#92951b","within":0.09,"tone":"edge","tones":1},
+    {"color":"#ebd540","within":0.09,"tone":"edge","tones":1},
+    {"color":"#bbb329","within":0.09,"tone":"edge","tones":1},
+    {"color":"#98c20d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c1ce17","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#51520a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#666e0f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#854724","within":0.09,"tone":"wood","tones":1},
+    {"color":"#85571b","within":0.09,"tone":"wood","tones":1},
+    {"color":"#8b7319","within":0.09,"tone":"wood","tones":1},
+    {"color":"#2d2706","within":0.09,"tone":"wood","tones":1},
+    {"color":"#3c3905","within":0.09,"tone":"wood","tones":1},
+    {"color":"#a2633a","within":0.09,"tone":"wood","tones":1}
+  ]
+}

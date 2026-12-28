@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "a_chest_fernwitch#back",
+  "facing": "+x",
+  "piece": [1,5],
+  "rotate": [0,180,0],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [-1.346,-0.366,-0.0794],
+  "stretch": [0.7133,0.6005,0.2547],
+  "areas": [
+    {"color":"#563e1f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#582c24","within":0.09,"tone":"wood","tones":1},
+    {"color":"#508609","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#435a0f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4f4c18","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#396404","within":0.09,"tone":"cloth","tones":1}
+  ]
+}
