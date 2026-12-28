@@ -69,7 +69,7 @@ Stand 28.12. Grundlage sind die echten Modelle aus `src/render/imported`.
 
 ## Offen
 
-- Die Filme wurden in fünf bis achtzehn Standbildern je Film angesehen, nicht durchgehend.
+- Die Filme wurden in mindestens fünf Standbildern je Film angesehen, nicht durchgehend.
 - Von Auge wurde je Held eine Auswahl der Fähigkeiten betrachtet; die übrigen sind nur gemessen.
 - Runenfokus und Kristall liegen im Knien bis 15,6 cm im Gewand über dem Schienbein. Im Bild fällt es nicht auf.
 - Jorids rechte Hand schreibt auf der Tafel, Ysoldes im Buch: Diese Berührung ist gewollt und wird nicht gezählt.
