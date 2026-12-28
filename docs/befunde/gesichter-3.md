@@ -66,6 +66,7 @@ Die Pakete 1, 2 und 4 ändern dieselben Dateien. Beim Zusammenführen sind dort 
 
 - Jedes Gesicht vergrößert in Ruhe aus drei Winkeln, mit geschlossenen Lidern, lächelnd und sprechend; dazu Phase 2.
 - Filmbilder: Nesrin (`f_sands`), Edda (`f_close`), Albrecht, Edda und Halvar auf der Bank (`m_close`).
+- Spielkamera im Kampf: sechs Bosse und Hauptleute ins Waldgebiet gesetzt, keine Fehler. Von schräg oben verdecken Hüte und Kronen die meisten Gesichter; frei zu sehen war Gunnars.
 - Mittlere Netzstufe für 16 der Figuren; 28 Menü-Bildnisse neu gezeichnet und angesehen.
 - `tsc` ohne Fehler. Figuren- und Modelltests: 931 von 937 grün.
 - Ein zweiter Lauf von `nachbessern.mjs` meldet für alle Figuren „nichts zu tun“.
@@ -76,4 +77,4 @@ Die Pakete 1, 2 und 4 ändern dieselben Dateien. Beim Zusammenführen sind dort 
 - Gunnar: Bei vollem Lächeln ist die untere Kante der Zähne unruhig. Im Spiel lächelt er höchstens zu 60 %, dort fällt es kaum auf.
 - Halvar und Hakon: Vom Mund ist unter dem Schnurrbart nur ein Teil zu sehen.
 - Karhaz im Film (`k_ashlands`) ist in den geprüften Bildern nicht zu sehen; `film_karhaz` gehört zu Paket 4.
-- Nicht im laufenden Kampf mit der Spielkamera angesehen, nur in Figurenvorschau und Film.
+- Im laufenden Kampf nur Stichproben (siehe oben); die übrigen Figuren sind in Vorschau und Bildnis geprüft.
