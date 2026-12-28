@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "a_gloves_kelp",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#174244","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#114349","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#3e6a3d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#497636","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5d8c3c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#304a35","within":0.09,"tone":"trim","tones":1},
+    {"color":"#2f5a3d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#889d5f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#2e5a3f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5f8f3d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#487438","within":0.09,"tone":"trim","tones":1},
+    {"color":"#2f4a35","within":0.09,"tone":"trim","tones":1},
+    {"color":"#3d693d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#899e5f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#f7e7b5","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b2af91","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b0ad90","within":0.09,"tone":"bone","tones":1},
+    {"color":"#bfc98c","within":0.09,"tone":"bone","tones":1}
+  ]
+}

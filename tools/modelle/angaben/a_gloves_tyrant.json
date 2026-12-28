@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "a_gloves_tyrant",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#3f3f3e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4f5051","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5d6065","within":0.09,"tone":"dark","tones":1},
+    {"color":"#40403e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5c6064","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4e4d4c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#fc5f08","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d64108","within":0.09,"tone":"glow","tones":1},
+    {"color":"#925236","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b54c1e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ac6745","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a8775f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5f4438","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7b5e52","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6d4838","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9d8c82","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a35e3d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a67a64","within":0.09,"tone":"trim","tones":1}
+  ]
+}

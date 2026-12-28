@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "a_gloves_smith",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#9f7d08","within":0.09,"tone":"steel","tones":1},
+    {"color":"#806c3d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#977d3c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6d624c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#aa8209","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8d6f10","within":0.09,"tone":"steel","tones":1},
+    {"color":"#806d3f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#987d3a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#895119","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c67738","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c67838","within":0.09,"tone":"trim","tones":1}
+  ]
+}

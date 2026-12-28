@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "a_gloves_drover",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#8f6517","within":0.09,"tone":"wood","tones":1},
+    {"color":"#714f1e","within":0.09,"tone":"wood","tones":1},
+    {"color":"#8a6116","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6f4e1e","within":0.09,"tone":"wood","tones":1},
+    {"color":"#4a3425","within":0.09,"tone":"grip","tones":1},
+    {"color":"#5e401d","within":0.09,"tone":"grip","tones":1},
+    {"color":"#d3a821","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c19215","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ac8015","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d1a620","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bd8f16","within":0.09,"tone":"trim","tones":1}
+  ]
+}

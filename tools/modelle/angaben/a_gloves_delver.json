@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "a_gloves_delver",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#dbaa6c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c28d50","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#ab743e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#da9243","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c18d4f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#ac743d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#da9244","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#f5d093","within":0.09,"tone":"bone","tones":1},
+    {"color":"#5d2f29","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6a3c2c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#86593e","within":0.09,"tone":"grip","tones":1}
+  ]
+}

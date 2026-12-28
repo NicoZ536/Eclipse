@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "u_final_link",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#4e4946","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2e2c29","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5b5752","within":0.09,"tone":"dark","tones":1},
+    {"color":"#6b4f3c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4f4b47","within":0.09,"tone":"dark","tones":1},
+    {"color":"#6f513c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#312e2c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#493c2f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#fc9d05","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d57f1b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9b6024","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f89207","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ca791e","within":0.09,"tone":"glow","tones":1}
+  ]
+}

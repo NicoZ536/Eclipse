@@ -1,0 +1,15 @@
+{
+  "source": "set_hs_e_1",
+  "facing": "+x",
+  "loose": true,
+  "near": 0.5,
+  "all": {"triangles": [900, 450, 200]},
+  "pieces": [
+    {"id": "a_gloves_delver", "piece": [1, 3], "level": [2, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"cloth": "#dbaa6c #c28d50 #ab743e #da9243", "bone": "#f5d093", "grip": "#5d2f29 #6a3c2c"}},
+    {"id": "a_gloves_stag", "piece": [2, 3], "level": [2, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"grip": "#864e29 #5d280e #5c4115 #763815 #986840", "glow": "#0fdd3c #188a24 #14ba36 #13a02c #317321", "bone": "#f5d48e #dfb678 #b48456"}},
+    {"id": "a_gloves_eel", "piece": [3, 3], "level": [2, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"dark": "#18554e", "steel": "#b0aea6 #67807a", "cloth": "#076ead #065b8a"}},
+    {"id": "a_gloves_crescent", "piece": [1, 3], "level": [1, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"dark": "#5c2e64 #673652 #671e88", "trim": "#ebab0a #a06734 #c88a2f #7b4639", "glow": "#8a0fbd #9f01d8"}},
+    {"id": "a_gloves_drover", "piece": [2, 3], "level": [1, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"wood": "#8f6517 #714f1e", "grip": "#4a3425 #5e401d", "trim": "#d3a821 #c19215 #ac8015"}},
+    {"id": "a_gloves_apprentice", "piece": [3, 3], "level": [1, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"cloth": "#944b20 #7a563b #763712", "dark": "#4e3023", "trim": "#dc7132 #ae6030", "bone": "#d5a87d #b98e68"}}
+  ]
+}

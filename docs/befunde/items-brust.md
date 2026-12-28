@@ -1,6 +1,14 @@
 # Brustteile und Handschuhe aus dem Generator
 
-Stand: Alle 18 Sätze sind erzeugt und ausgegeben. **Eingebaut: 54 von 55 Brustteilen und 6 von 53 Handschuhen.** Für die übrigen 47 Handschuhe und den Deckenmantel (`set_hs_b_1` bis `set_hs_i_1`) fehlen noch die Dateien im Briefkasten; bis dahin gilt der Bauplan.
+Stand: **fertig.** Alle 55 Brustteile und 53 Handschuhe mit eigener Gestalt sind eingebaut, keines blieb beim Bauplan. 800 von 1100 Credits.
+
+Geprüft: Zeichen im Gepäck; Sitz an allen vier Helden in Ruhe (Brust und Hand); Lauf und Angriff je an einem Zeitpunkt bei 24 Handschuhen und 18 Brustteilen. Messtest zum Sitz, Dreiecksgrenze, Modell-, Item- und Ladetests grün.
+
+Schwächer als erhofft, aber nicht schlechter als der Bauplan: Rabe auf dem Laubmantel, Kettenglieder am Schmiedepanzer (von Schulterstücken verdeckt), Wurzeln am Wurzelgriff (gleiche Farbe wie die Rinde), Zinnen an den Handschuhen der Königstor-Rüstung, Weste der Livree mit angedeuteten Ärmeln. Netzstulpen und Wurfnetz bleiben wegen ihrer Maschen in der Spielansicht bei rund 830 bis 940 Dreiecken statt 450.
+
+Offen: Farben der Beute am Boden im laufenden Spiel ansehen.
+
+55 Brustteilen und 6 von 53 Handschuhen.** Für die übrigen 47 Handschuhe und den Deckenmantel (`set_hs_b_1` bis `set_hs_i_1`) fehlen noch die Dateien im Briefkasten; bis dahin gilt der Bauplan.
 
 Geprüft: alle eingebauten Stücke in Ruhe an allen vier Helden (schräg, seitlich, von oben), die ersten zwölf und sechs weitere Bruststücke auch in Lauf und Angriff, dazu alle Zeichen im Gepäck. Beute am Boden: Lage an Rumpf und Hand im Bild geprüft, die Farben im Spiel noch nicht.
 
@@ -22,14 +30,14 @@ Geprüft: alle eingebauten Stücke in Ruhe an allen vier Helden (schräg, seitli
 | `set_br_g_1` | oben: a_chest_court, a_chest_mourner, a_chest_coral · unten: a_chest_kelp, a_chest_tinder, a_chest_cinder | 40 | `01a2bca5-060f-718a-955c-b5e8530139da` | **eingebaut** |
 | `set_br_h_1` | oben: a_chest_prism, a_chest_vigil, a_chest_merchant · unten: a_chest_patchwork, a_chest_iceweave, a_chest_sailcloth | 40 | `01a2bca6-489f-76b6-969b-44c1dcd93f2a` | **eingebaut** |
 | `set_br_i_1` | oben: u_quiet_robe, u_pearl_coat, s_drowned_prayers_chest · unten: s_back_to_back_chest, s_lampwrights_chest, s_summer_garden_chest | 40 | `01a2bca7-8e30-7a80-9af1-e491ae673b95` | **eingebaut** |
-| `set_hs_b_1` | oben: a_gloves_shell, a_gloves_kiln, a_gloves_mercenary · unten: a_gloves_crypt, a_gloves_banner, a_gloves_tyrant | 40 | `01a2bca8-eca6-7b5c-b91b-d5f24ce2e12d` | ausgegeben, Datei fehlt |
-| `set_hs_c_1` | oben: a_gloves_noon, a_gloves_smith, a_gloves_rimeguard · unten: a_gloves_hull, a_gloves_shutter, u_root_grip | 40 | `01a2bcaa-91d6-7025-8586-435c07cf8f2a` | ausgegeben, Datei fehlt |
-| `set_hs_d_1` | oben: u_slag_hands, u_marshal_chain, u_final_link · unten: s_kings_gate_gloves, s_ash_chain_gloves, s_gravediggers_gloves | 40 | `01a2bcac-00c9-7279-804f-76db2b5ee9a7` | ausgegeben, Datei fehlt |
-| `set_hs_e_1` | oben: a_gloves_delver, a_gloves_stag, a_gloves_eel · unten: a_gloves_crescent, a_gloves_drover, a_gloves_apprentice | 40 | `01a2bcae-162c-7178-81e4-a7b75a3b49f0` | ausgegeben, Datei fehlt |
-| `set_hs_f_1` | oben: a_gloves_raven, a_gloves_dunes, a_gloves_livery · unten: u_juggler, u_bear_trap, u_cast_net | 40 | `01a2bcaf-a2ad-78e7-affe-de7605e9e721` | ausgegeben, Datei fehlt |
-| `set_hs_g_1` | oben: s_half_dark_gloves, a_gloves_fernwitch, a_gloves_leaf · unten: a_gloves_mourner, a_gloves_coral, a_gloves_kelp | 40 | `01a2bcb1-4e4a-7b63-90d9-4094da26fc95` | ausgegeben, Datei fehlt |
-| `set_hs_h_1` | oben: a_gloves_tinder, a_gloves_cinder, a_gloves_vigil · unten: a_gloves_merchant, a_gloves_patchwork, a_gloves_iceweave | 40 | `01a2bcb3-002a-746d-849f-4fb2bfbc1eca` | ausgegeben, Datei fehlt |
-| `set_hs_i_1` | oben: a_gloves_sailcloth, u_borrowed_hands, s_lampwrights_gloves · unten: s_summer_garden_gloves, a_gloves_quietfolk, a_chest_quietfolk | 40 | `01a2bcb5-31f5-7651-870d-60cf98733dcf` | ausgegeben, Datei fehlt |
+| `set_hs_b_1` | oben: a_gloves_shell, a_gloves_kiln, a_gloves_mercenary · unten: a_gloves_crypt, a_gloves_banner, a_gloves_tyrant | 40 | `01a2bca8-eca6-7b5c-b91b-d5f24ce2e12d` | **eingebaut** |
+| `set_hs_c_1` | oben: a_gloves_noon, a_gloves_smith, a_gloves_rimeguard · unten: a_gloves_hull, a_gloves_shutter, u_root_grip | 40 | `01a2bcaa-91d6-7025-8586-435c07cf8f2a` | **eingebaut** |
+| `set_hs_d_1` | oben: u_slag_hands, u_marshal_chain, u_final_link · unten: s_kings_gate_gloves, s_ash_chain_gloves, s_gravediggers_gloves | 40 | `01a2bcac-00c9-7279-804f-76db2b5ee9a7` | **eingebaut** |
+| `set_hs_e_1` | oben: a_gloves_delver, a_gloves_stag, a_gloves_eel · unten: a_gloves_crescent, a_gloves_drover, a_gloves_apprentice | 40 | `01a2bcae-162c-7178-81e4-a7b75a3b49f0` | **eingebaut** |
+| `set_hs_f_1` | oben: a_gloves_raven, a_gloves_dunes, a_gloves_livery · unten: u_juggler, u_bear_trap, u_cast_net | 40 | `01a2bcaf-a2ad-78e7-affe-de7605e9e721` | **eingebaut** |
+| `set_hs_g_1` | oben: s_half_dark_gloves, a_gloves_fernwitch, a_gloves_leaf · unten: a_gloves_mourner, a_gloves_coral, a_gloves_kelp | 40 | `01a2bcb1-4e4a-7b63-90d9-4094da26fc95` | **eingebaut** |
+| `set_hs_h_1` | oben: a_gloves_tinder, a_gloves_cinder, a_gloves_vigil · unten: a_gloves_merchant, a_gloves_patchwork, a_gloves_iceweave | 40 | `01a2bcb3-002a-746d-849f-4fb2bfbc1eca` | **eingebaut** |
+| `set_hs_i_1` | oben: a_gloves_sailcloth, u_borrowed_hands, s_lampwrights_gloves · unten: s_summer_garden_gloves, a_gloves_quietfolk, a_chest_quietfolk | 40 | `01a2bcb5-31f5-7651-870d-60cf98733dcf` | **eingebaut** |
 | **Summe** | | **800 von 1100** (nach dem Richtwert 40 je Satz, nicht am Konto abgelesen) | | |
 
 ## Was der Code vorgibt
