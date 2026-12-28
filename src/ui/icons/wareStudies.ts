@@ -85,18 +85,18 @@ export const STUDIES: Record<string, Study> = {
   s_drowned_prayers_amulet: { zoom: 0.94, over: () => [...wave(24, 94, 15, TIDE, -1), ...wave(72, 94, 15), ...star(48, 74, 7, '#eafcff')] },
   s_drowned_prayers_ring: { zoom: 0.94, over: () => [...wave(48, 68, 15), ...drop(82, 80, 5, TIDE), ...drop(14, 78, 4, TIDE)] },
   // ---------------------------------------------------------------- Kette des Aschefürsten: Glieder und Glut
-  s_ash_chain_gloves: { zoom: 0.9, tilt: 0.45, work: () => [...chain(6, 50, 52, 92, 7, BRASS, 5.4)], over: () => [...orb(64, 56, 4, EMBER, true)] },
+  s_ash_chain_gloves: { zoom: 0.9, tilt: 0.45, work: () => [...chain(6, 50, 52, 92, 7, BRASS, 5.4), ...orb(64, 56, 4, EMBER, true)] },
   s_ash_chain_legs: { zoom: 0.94, work: () => [...chain(12, 34, 84, 34, 9, BRASS, 5), ...chain(24, 44, 40, 86, 5, BRASS, 5), ...hoop(48, 34, 9, 5, EMBER)] },
   s_ash_chain_boots: { zoom: 0.92, at: [2, -4], work: () => [...chain(20, 92, 78, 88, 8, BRASS, 5.2), ...chain(26, 40, 54, 48, 4, BRASS, 5)], over: () => [...orb(84, 74, 3, EMBER, true)] },
   s_ash_chain_amulet: { zoom: 0.94, work: () => [...hoop(40, 68, 10, 5, EMBER), ...hoop(56, 76, 10, 5, BRASS)] },
   // ---------------------------------------------------------------- Halbe Finsternis: halb verdeckte Scheibe
   s_half_dark_helm: { zoom: 0.92, at: [0, 5], under: () => orb(48, 34, 30, GOLD, true), work: () => moon(48, 56, 17, 200, DUSK) },
-  s_half_dark_gloves: { zoom: 0.9, tilt: -0.4, work: () => [...orb(66, 70, 14, GOLD, true), ...moon(64, 70, 14, 0, NIGHT, false)], over: () => [...feather(22, 88, 26, -20, '#5a5072')] },
+  s_half_dark_gloves: { zoom: 0.9, tilt: -0.4, work: () => [...orb(66, 70, 14, GOLD, true), ...moon(64, 70, 14, 0, NIGHT, false), ...feather(22, 88, 26, -20, '#5a5072')] },
   s_half_dark_boots: { zoom: 0.92, at: [2, -2], work: () => [...orb(38, 36, 14, NIGHT), ...moon(38, 36, 15, 180, GOLD)], over: () => [...feather(74, 76, 28, 20, '#5a5072')] },
   s_half_dark_ring: { zoom: 0.94, over: () => [...orb(48, 58, 16, GOLD, true), ...moon(50, 58, 17, 0, NIGHT, false)] },
   // ---------------------------------------------------------------- Totengräberzunft: Spaten, Erde, Schädel
   s_gravediggers_chest: { zoom: 0.92, over: () => [...bar(74, 12, 26, 72, 4.4, '#7a5a40'), ...plank([[31, 66], [22, 58], [10, 74], [8, 90], [24, 88], [36, 76]], STEEL)] },
-  s_gravediggers_gloves: { zoom: 0.92, tilt: 0.55, over: () => [...plank([[4, 94], [12, 82], [30, 78], [50, 84], [60, 94]], '#5a4a38'), ...skull(28, 74, 10)] },
+  s_gravediggers_gloves: { zoom: 0.92, tilt: 0.55, work: () => [...plank([[4, 94], [12, 82], [30, 78], [50, 84], [60, 94]], '#5a4a38'), ...skull(28, 74, 10)] },
   s_gravediggers_legs: { zoom: 0.94, work: () => [...plank([[22, 60], [44, 58], [44, 78], [22, 80]], '#5a5648'), ...plank([[52, 58], [74, 60], [74, 80], [52, 78]], '#5a5648'), ...bar(26, 64, 40, 74, 2, BONE), ...bar(40, 64, 26, 74, 2, BONE), ...skull(48, 32, 9)] },
   s_gravediggers_boots: { zoom: 0.84, at: [4, -8], over: () => [...plank([[2, 94], [10, 80], [34, 76], [68, 80], [92, 86], [94, 94]], '#5a4a38'), ...bar(20, 84, 34, 90, 4, BONE), ...bar(72, 90, 84, 84, 4, BONE), ...bar(12, 78, 12, 58, 3.4, '#7a5a40'), ...bar(5, 65, 19, 65, 3.4, '#7a5a40')] },
   // ---------------------------------------------------------------- Straße ohne Ende: Weg und Wegstern
@@ -141,7 +141,7 @@ export const STUDIES: Record<string, Study> = {
   u_last_daylight: { zoom: 0.88, at: [0, 6], under: () => [...rays(48, 50, 30, 45, 14, '#ffd27a', -90, 180)], over: () => [...plank([[50, 55], [92, 44], [92, 66]], '#ffe9b0', true), ...orb(48, 55, 5, SNOW, true), ...star(16, 82, 5, NIGHT), ...star(30, 90, 4, NIGHT)] },
   s_lampwrights_helm: { zoom: 0.92, at: [0, 2], over: () => [...star(22, 26, 7, SNOW), ...star(75, 26, 7, SNOW), ...star(48, 12, 8, SNOW)] },
   s_lampwrights_chest: { zoom: 0.92, work: () => [...hoop(48, 62, 12, 3, GOLD), ...orb(48, 62, 10, '#a8e0d2', true), ...bar(43, 66, 53, 57, 3, SNOW, true), ...rays(48, 62, 16, 25, 8, WARM)], over: () => [...star(24, 88, 5, SNOW), ...star(74, 88, 5, SNOW)] },
-  s_lampwrights_gloves: { zoom: 0.92, at: [-3, 0], over: () => [...star(50, 50, 8, SNOW), ...bar(56, 46, 90, 26, 4, '#ffe2a0', true), ...bar(57, 51, 91, 44, 3, '#ffe2a0', true)] },
+  s_lampwrights_gloves: { zoom: 0.92, at: [-3, 0], work: () => [...star(50, 50, 8, SNOW), ...bar(56, 46, 90, 26, 4, '#ffe2a0', true), ...bar(57, 51, 91, 44, 3, '#ffe2a0', true)] },
   s_lampwrights_ring: { zoom: 0.92, at: [0, 3], work: () => [...rays(48, 34, 26, 36, 7, WARM, -80, 160)], over: () => [...star(43, 30, 6, SNOW)] },
   // ---------------------------------------------------------------- Land im Morgen: Garn, Sonnenfleck, Schlüssellöcher
   u_shuttle: { zoom: 0.94, under: () => [...strand([[6, 34], [26, 12], [48, 26], [70, 12], [90, 34]], 3, LEINEN, { lit: true })], over: () => [...orb(48, 86, 7, LEINEN), ...bar(42, 84, 54, 82, 1.5, WACHS), ...bar(42, 88, 54, 86, 1.5, WACHS)] },
