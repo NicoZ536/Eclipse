@@ -94,6 +94,8 @@ export function inspect(h: Hero, task: Task): Report {
     note('griff', Math.abs(S.p[B.wpnR].distanceTo(S.p[B.handR]) - palm[0]!) * 100, t, B.wpnR);
     const both = f.P[C.two] > 0.95 && !(S.loose > 0); if (!both) { last('zweite_hand', 0, t, B.wpnL); last('zweite_leer', 0, t, B.wpnL); }
     if (f.P[C.two] > 0.95 && !(S.loose > 0)) { v.copy(S.rest[B.wpnL]).sub(S.rest[B.handL]).applyQuaternion(S.q[B.handL]).add(S.p[B.handL]).sub(S.p[B.wpnR]).applyQuaternion(inv[B.wpnR]!); last('zweite_hand', Math.hypot(v.x, v.y) * 100, t, B.wpnL); if (right.length) { let near = 9; for (const o of right) near = Math.min(near, Math.hypot(o.x - v.x, o.y - v.y, o.z - v.z)); last('zweite_leer', near * 100, t, B.wpnL); } }
+    // Beidhändig geführt: Die zweite Hand bleibt am Schaft, auch wenn die Waffe über den Kopf geht
+    { let off = 0; if (f.P[C.two] > 0.95) { v.copy(S.rest[B.wpnL]).sub(S.rest[B.handL]).applyQuaternion(S.q[B.handL]).add(S.p[B.handL]).sub(S.p[B.wpnR]).applyQuaternion(inv[B.wpnR]!); off = Math.hypot(v.x, v.y) * 100; } last('zweite_los', off, t, B.wpnL); }
     // Waffe im Körper, Waffe in der Nebenhand
     for (const [load, own, hand] of [[right, [B.foreR], B.wpnR], [left, [B.foreL], B.wpnL]] as const) {
       let most = 0, where = 0, cross = 0, low = 0;
@@ -133,7 +135,7 @@ export function actsOfFolk(id: string): Task[] {
  * Grenzen (cm, Grad, rad/s), je Wert das, was `HOLD` Bilder anhält. Messraster des Leibs: 1,8 cm, darum sind bis 10 cm erlaubt: So tief liegt ein Griff vor weiten Ärmeln und Röcken, ohne dass etwas auf der anderen Seite austritt.
  * Gekreuzte Klingen in Parade und Wache sowie Feder und Griffel auf dem Blatt (Ysolde, Jorid) sind gewollt und zählen nicht.
  */
-const LIMITS: Record<string, number> = { waffe_pendelt: 45, waffe_im_leib: 10, nebenhand_im_leib: 10, handgelenkR: 78, handgelenkL: 78, ellbogen_spitz: 150, griff: 0.5, zweite_hand: 5, zweite_leer: 8, ruck: 165, ruck_hand: 210, fuss_im_boden: 1, fuss_gleitet: 16, waffe_im_bodenR: 6.5, waffe_im_bodenL: 6.5 };
+const LIMITS: Record<string, number> = { waffe_pendelt: 45, waffe_im_leib: 10, nebenhand_im_leib: 10, handgelenkR: 78, handgelenkL: 78, ellbogen_spitz: 150, griff: 0.5, zweite_hand: 5, zweite_leer: 8, zweite_los: 6, ruck: 165, ruck_hand: 210, fuss_im_boden: 1, fuss_gleitet: 16, waffe_im_bodenR: 6.5, waffe_im_bodenL: 6.5 };
 /** Im Knien, Wanken und Fallen liegt das Gewand über den Beinen: Dort steckt das Gerät im Stoff, nicht im Bein */
 const KNEELS = new Set(['downed', 'interact', 'stun', 'stagger', 'death']), LEGS = new Set(['legL', 'legR', 'shinL', 'shinR']);
 export function faults(h: Hero, tasks: readonly Task[]): string[] {
