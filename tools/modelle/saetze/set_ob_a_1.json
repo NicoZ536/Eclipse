@@ -1,0 +1,12 @@
+{
+  "source": "set_ob_a_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {"id": "-"},
+    {"id": "barrel/0", "tones": {"metal": "#424243 #5a5857"}, "base": "wood"},
+    {"id": "barrel/1", "tones": {"metal": "#575757 #414141", "#6fa9bd": "#57afdb #519cc3 #466e85 #487f9d #72939a"}, "base": "wood"},
+    {"id": "urn/0", "tones": {"#a97b5c": "#ae6e47 #9a5a36 #754020", "#735431": "#7f5525"}},
+    {"id": "sacks/0", "tones": {"#b7a27a": "#ac9655 #99824a #cdb76e"}, "base": "wood"}
+  ]
+}

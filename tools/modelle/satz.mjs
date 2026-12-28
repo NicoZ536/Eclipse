@@ -5,10 +5,11 @@
  *   `id`      Kennung wie in table.ts, "-" = auslassen
  *   `turn`    Drehung in der Bildebene in Grad, 180 = steht auf dem Kopf
  *   `tones`   Stoff → Texturfarben, wo die Automatik danebenliegt; `"#rrggbb"` als Stoff malt die Farben genau so
+ *   `base`    Requisiten: Stoff, aus dem das Stück im Wesentlichen besteht; er nimmt alles Graue, Braune und Helle
  *   `sway`    Windbewegung der Stoffe Laub und Tuch (Requisiten)
  *   alles andere (`triangles`, `areas`, `drop`, `height`, `rotate` …) geht unverändert in die Angaben
  * Was nicht zugeordnet ist, verteilt `sorted`: Stahl, Beschlag und Leuchtendes folgen der Farbtafel des Stücks (und damit der Seltenheit), alles Übrige behält die Farbe der Vorlage.
- * Requisiten: `"kind": "prop"` im Satz, Kennungen wie `crate/0`. Stoffe sind dann die des Gebiets (stone, rock, wood, bark, metal, cloth, clothB, leafA, leafB, moss, bone, glow, warm); Graues gilt ohne Vorgabe als stone, Braunes als wood, Grünes als leafB.
+ * Requisiten: `"kind": "prop"` im Satz, Kennungen wie `crate/0`. Stoffe sind dann die des Gebiets (stone, rock, wood, bark, metal, cloth, clothB, leafA, leafB, moss, bone, glow, warm); Graues gilt ohne Vorgabe als stone, Braunes als wood, Grünes als moss, an Stücken mit `sway` als Laub.
  * Danach: Kennungen in src/render/imported/table.ts eintragen, `node tools/modelle/umrisse.mjs` aufrufen, Bilder ansehen.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -45,12 +46,21 @@ function calmed(hex) {
 /** Stoffe der Farbtafel (`Tone`) */
 const prop = set.kind === 'prop', STUFF = prop ? ['stone', 'rock', 'wood', 'bark', 'metal', 'cloth', 'clothB', 'leafA', 'leafB', 'moss', 'bone', 'glow', 'warm'] : ['steel', 'dark', 'trim', 'grip', 'wood', 'bone', 'cloth', 'stone', 'glow', 'edge'];
 /** Stoff des Gebiets, den eine Farbfamilie ohne Vorgabe bekommt */
-const USUAL = { steel: 'stone', dark: 'stone', leather: 'wood', tan: 'wood', cream: 'bone', hue2: 'leafB', hue3: 'leafB', hue2deep: 'leafA', hue3deep: 'leafA' }, SWAYS = ['leafA', 'leafB', 'cloth', 'clothB'];
+const USUAL = { steel: 'stone', dark: 'stone', leather: 'wood', tan: 'wood', cream: 'bone' }, SWAYS = ['leafA', 'leafB', 'cloth', 'clothB'];
+function propStuff(hex, base, sway) {
+  const { h, s, l } = hsl(hex);
+  if (h >= 52 && h < 170 && s > 0.25) return sway ? (l < 0.25 ? 'leafA' : 'leafB') : 'moss';
+  if (h >= 170 && h < 345 && s > 0.25) return undefined;
+  return base ?? USUAL[kindOf(hex)] ?? 'wood';
+}
 /** Bereiche für alle Texturfarben: erst die Vorgaben, der Rest nach Farbfamilien */
-function sorted(texture, tones = {}, sway = 0) {
+function sorted(texture, tones = {}, sway = 0, base) {
   const families = new Map(), given = new Set();
   for (const [kind, list] of Object.entries(tones)) for (const c of list.split(' ')) { given.add(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
-  for (const c of texture) if (!given.has(c)) { const own = kindOf(c), kind = (prop && USUAL[own]) || own; families.set(kind, [...(families.get(kind) ?? []), c]); }
+  // Ändern sich Maße oder Ausschnitt, verschieben sich die Texturfarben um ein, zwei Stufen: Die Vorgabe gilt weiter für die nächstliegende
+  const named = [...given], close = (a, b) => Math.max(...rgb(a).map((v, k) => Math.abs(v - rgb(b)[k])));
+  if (prop) for (const c of texture) { if (given.has(c) || !named.length) continue; const n = named.reduce((a, b) => (close(c, b) < close(c, a) ? b : a)); if (close(c, n) > 0.035) continue; for (const list of families.values()) if (list.includes(n)) list.push(c); given.add(c); }
+  for (const c of texture) if (!given.has(c)) { const kind = (prop && propStuff(c, base, sway)) || kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
   // Ein Wappen im selben Holz wie sein Schild hebt sich nur durch die Helligkeit ab: Klafft dort eine Lücke, werden es zwei Farben
   for (const [kind, list] of [...families]) {
     if (list.length < 2 || kind.startsWith('#') || STUFF.includes(kind)) continue;
@@ -69,11 +79,11 @@ let bad = 0;
 await withTools(async (load) => {
   const { convert } = await load('umwandler.ts');
   for (const [i, piece] of set.pieces.entries()) {
-    const { id, turn, tones, sway, areas = [], ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
-    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: prop ? 'prop' : 'item', id, facing: set.facing ?? '+z', piece: [i + 1, set.pieces.length], ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(prop || set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: prop ? [2400, 1100, 450] : [1800, 900, 400], ...set.all, ...rest };
+    const { id, turn, tones, sway, base, areas = [], ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
+    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: prop ? 'prop' : 'item', id, facing: set.facing ?? '+z', piece: [i + 1, set.pieces.length], ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(prop || set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: prop ? [2000, 950, 400] : [1800, 900, 400], ...set.all, ...rest };
     if (turn || rest.rotate) settings.rotate = [rx, ry, rz + (turn ?? 0)];
     try {
-      const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones, sway)];
+      const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones, sway, base)];
       const { file, report } = await convert(glb, settings), name = id.replace(/[#/]/g, '_');
       writeFileSync(join(ROOT, 'tools/modelle/angaben', `${name}.json`), text(settings)); writeFileSync(join(ROOT, 'src/render/imported/data', `${name}.bin`), file);
       console.log(`${id}: ${report.triangles.join('/')} Dreiecke, ${(file.length / 1000).toFixed(1)} kB`);
