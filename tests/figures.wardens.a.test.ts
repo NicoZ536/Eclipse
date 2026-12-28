@@ -1,5 +1,6 @@
 /** Wärter aus Mühle, Jägerhaus, Archiv und Glockenturm: jede Fähigkeit hat ihre Bewegung, die Waffe trifft im Auslösebild vorn, Phase 2 verändert die Gestalt. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';

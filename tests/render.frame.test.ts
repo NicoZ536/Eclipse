@@ -1,4 +1,5 @@
 import './packs.all';
+import './modelle.dateien';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { flushUploads, uploadEarly } from '../src/render/core/uploads';

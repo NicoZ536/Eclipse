@@ -5,10 +5,10 @@ import type { ThinOpts } from '../figures/core/lod';
 import type { Rig } from '../figures/core/rig';
 import { noise3, type Paint, type Sculpt, type Skin } from '../figures/core/sculpt';
 import type { Steps } from '../figures/core/tables';
-import { Geo, SURF } from '../geo/Geo';
+import { Geo, SURF, washColor } from '../geo/Geo';
 import type { Tone } from '../../data/items/looks/solids';
 import { fitModel, shiftMesh } from './fit';
-import { THICK_STEP, type Look, type MeshData } from './format';
+import { THICK_STEP, type Look, type MeshData, type Stuff, type StuffColours } from './format';
 
 export { fitModel, shiftMesh };
 /** Netzstufe: 0 = nah, 1 = Spielansicht, 2 = fern */
@@ -154,7 +154,7 @@ export function drawItem(s: Sculpt, skin: Skin, d: MeshData, tones?: Record<Tone
 /** Farben eines Bodenstücks je Stoff, linear */
 export type GroundTones = (tone: Tone) => { c: [number, number, number]; glow: number; surf: number };
 /** Punkte einer Datei in das Netz einer Requisite übernehmen; `place` setzt Lage und Größe (Bodenstücke) */
-function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, number]) => [number, number, number] = (p) => p, tones?: GroundTones): void {
+function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, number]) => [number, number, number] = (p) => p, tones?: GroundTones, dye?: (v: number, at: number) => void): void {
   const known = new Map<number, number>();
   for (const v of d.lists[level]) {
     let i = known.get(v);
@@ -162,16 +162,28 @@ function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, n
       const look = d.looks[d.look[v]!]!, own = look.tone && tones?.(look.tone), glow = own ? own.glow : look.glow ?? 0, surf = own ? own.surf : look.surf ?? SURF.plain, p = place([d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!]);
       known.set(v, (i = geo.pos.length / 3));
       geo.pos.push(...p); geo.nor.push(d.normal[v * 3]!, d.normal[v * 3 + 1]!, d.normal[v * 3 + 2]!); geo.col.push(...(own ? own.c : look.c));
-      geo.tone.push(glow > 0.5 ? 1 : (d.shade[v]! / 255) * 1.4); geo.mat.push(glow, 0, surf, surf === SURF.metal ? 0.6 : 0);
-      geo.mov.push(0, 0, 0, 0); geo.uv.push(d.hatch[v * 2]!, d.hatch[v * 2 + 1]!);
+      geo.tone.push(glow > 0.5 ? 1 : (d.shade[v]! / 255) * 1.4); geo.mat.push(glow, look.sway ? Math.min(1, look.sway * Math.max(0, p[1]) * 0.5) : 0, surf, surf === SURF.metal ? 0.6 : 0);
+      geo.mov.push(0, 0, 0, 0); geo.uv.push(d.hatch[v * 2]!, d.hatch[v * 2 + 1]!); dye?.(v, i);
     }
     geo.idx.push(i);
   }
 }
+/** So dicht legt sich Moos, Asche oder Schnee des Gebiets auf nach oben gerichtete Flächen, als Anteil von `mossAmt` (wie Kit.stone, Kit.rock, Kit.bark) */
+const COVER: Partial<Record<Stuff, number>> = { stone: 0.75, rock: 1, bark: 0.6 };
+/** Färbt die Stoffe nach dem Gebiet: jeder Punkt in seiner Farbe, oben aufliegend, was dort liegen bleibt. */
+function regional(geo: Geo, d: MeshData, looks: Look[], t: StuffColours) {
+  const own = looks.map((l) => (l.stuff ? (l.stuff === 'glow' || l.stuff === 'warm' ? new THREE.Color(t[l.stuff]).toArray() : washColor(t[l.stuff], l.stuff === 'cloth' || l.stuff === 'clothB')).map((c) => c * (l.k ?? 1)) : null)), moss = washColor(t.moss);
+  return (v: number, at: number) => {
+    const n = d.look[v]!, c = own[n]; if (!c) return;
+    const x = geo.pos[at * 3]!, y = geo.pos[at * 3 + 1]!, z = geo.pos[at * 3 + 2]!, spot = noise3(x * 2.1 + geo.seed, y * 2.1, z * 2.1) - 0.5, light = 1 + (looks[n]!.noise ?? 0.1) * spot * 1.2;
+    const amount = (COVER[looks[n]!.stuff!] ?? 0) * t.mossAmt, over = amount * Math.min(1, Math.max(0, (geo.nor[at * 3 + 1]! - 0.25 + spot * 0.9) * 2));
+    for (let i = 0; i < 3; i++) geo.col[at * 3 + i] = c[i]! * light + (moss[i]! - c[i]! * light) * over;
+  };
+}
 /** Netz einer Requisite; `flame` zeichnet die Flammen des Baukastens dazu, damit Feuer sich weiter bewegt. */
-export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z: number, size: number) => void): THREE.BufferGeometry {
+export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z: number, size: number) => void, /** Farben des Gebiets, in dem sie steht */ region?: StuffColours): THREE.BufferGeometry {
   if (d.kind === 'figure') throw new Error('Modelldatei: Figur statt Requisite');
-  pour(geo, d, 0);
+  pour(geo, d, 0, undefined, undefined, region && regional(geo, d, d.looks, region));
   for (const f of d.flames ?? []) flame(...f);
   return geo.build(false); // die Verdeckung steht schon in der Datei
 }

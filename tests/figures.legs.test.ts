@@ -1,5 +1,6 @@
 /** Beine der Vierbeiner: Jede Seite hängt an ihren eigenen Knochen, sonst laufen rechte Beine mit den linken mit. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import { figureModel } from '../src/render/figures';
 import { MODELS } from '../src/render/figures/models';

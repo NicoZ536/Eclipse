@@ -1,6 +1,7 @@
 /** Kapitel Land im Morgen: die beiden eigenen Abläufe, der Rastplatz am Start, die Schlussszene bei Albrecht und dass niemand doppelt auf der Karte steht. Aufbau und Belohnungen: tests/stages.morningchapter.test.ts */
 import { describe, expect, it } from 'vitest';
 import './packs.all';
+import './modelle.dateien';
 import '../src/data/quests/moments';
 import { CLASS_IDS } from '../src/contracts/ids';
 import type { Actor } from '../src/contracts/sim';

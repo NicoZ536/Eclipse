@@ -1,5 +1,6 @@
 /** Bewegungsschicht der Inhaltserweiterung (models/life_*): greift nie in die Berührung ein, lebt im Halten, läuft bei jeder Bildrate gleich. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';

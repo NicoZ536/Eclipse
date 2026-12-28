@@ -20,6 +20,11 @@ export function onChart(c: Chart, back: boolean, px: number, py: number, pz: num
   const a = aroundChart(c, px, py, pz);
   return [(back && a < 0 ? a + Math.PI * 2 : a) * c.r, v];
 }
+/** Stoffe eines Gebiets (Felder von `Theme`): Eine Requisite nimmt damit in jedem Gebiet dessen Farben an */
+export const STUFFS = ['stone', 'rock', 'wood', 'bark', 'metal', 'cloth', 'clothB', 'leafA', 'leafB', 'moss', 'bone', 'glow', 'warm'] as const;
+export type Stuff = (typeof STUFFS)[number];
+/** Farbwelt eines Gebiets, soweit Requisiten sie brauchen */
+export type StuffColours = Record<Stuff, string> & { /** wie dicht Moos, Asche oder Schnee auf Stein und Rinde liegt */ mossAmt: number };
 /** Aussehen einer Farbfläche. Farben sind linear 0..1 und fertig abgestimmt. */
 export interface Look {
   c: [number, number, number];
@@ -27,6 +32,8 @@ export interface Look {
   /** Linienwinkel der Schraffur (Figuren) */ angle?: number; /** Schatten punktiert (Figuren) */ stipple?: boolean; /** Feld der Schraffur und seine Seite, siehe `onChart` */ chart: number; back?: boolean;
   /** Oberflächenart nach `SURF` (Requisiten) */ surf?: number;
   /** Stoff eines Gegenstands (`Tone`): Die Farbe kommt dann aus der Farbtafel des Stücks, `c` ist nur die der Vorlage. */ tone?: Tone;
+  /** Stoff einer Requisite: Die Farbe kommt aus dem Gebiet, `k` hält den Helligkeitsunterschied der Vorlage. */ stuff?: Stuff; k?: number;
+  /** Windbewegung in Metern je 2 m Höhe (Requisiten) */ sway?: number;
 }
 /** Geschlossene Hand: um einen Griff oder locker gekrümmt */
 export type Grip = 'fist' | 'soft';

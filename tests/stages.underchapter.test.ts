@@ -1,6 +1,7 @@
 /** Kapitel Unterstadt: Belohnungen je Abschnitt, Stillhalten, Ansturm, Überraschung, Vorbeischleichen, Lager am Start und Schlussszene. Ablauf und Texte: tests/meta.chapter.under.test.ts, „Der Glocke nach“: tests/world.quests.bell.test.ts */
 import { describe, expect, it } from 'vitest';
 import './packs.all';
+import './modelle.dateien';
 import '../src/data/quests/moments';
 import { CLASS_IDS, GROUND } from '../src/contracts/ids';
 import type { Actor } from '../src/contracts/sim';

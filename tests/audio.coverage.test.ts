@@ -1,4 +1,5 @@
 import './packs.all';
+import './modelle.dateien';
 import { readFileSync, readdirSync } from 'node:fs';
 import { UNDERCITY_READY } from '../src/data/stages';
 import { describe, expect, it } from 'vitest';

@@ -1,0 +1,18 @@
+{
+  "kind": "prop",
+  "id": "gravestone/0",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [2000,950,400],
+  "areas": [
+    {"color":"#857a60","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#a79c80","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#493d29","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6f6437","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#bcaf93","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#777512","within":0.09,"stuff":"moss","tones":2},
+    {"color":"#847d44","within":0.09,"stuff":"moss","tones":2}
+  ]
+}
