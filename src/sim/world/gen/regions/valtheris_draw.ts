@@ -61,7 +61,8 @@ export const stand = (s: Stage, kind: PropKind, lx: number, lz: number, rot = 0,
 /**
  * Setzt Requisiten aus einer Zeichnung: `art u v [Grad] [Größe]`, getrennt durch `;`. 0° blickt nach vorn links (+z), 90° nach vorn rechts (+x).
  * `bath_tub:2` füllt den Bottich mit Farbe (0 Wasser, 1 Indigo, 2 Purpur, 3 Ocker).
- * `!art` darf in der Mauer stehen, `~art` hat keinen Körper, `^art` überspannt einen Laufweg (Bögen, Leinen), `*art` ist das Wahrzeichen: Es kommt vor Zielen und Truhen an seinen Platz und darf in der Mauer stehen, `row art u0 v0 u1 v1 n [Grad] [Größe]` stellt eine Reihe.
+ * `!art` darf in der Mauer stehen, `~art` hat keinen Körper, `^art` überspannt einen Laufweg (Bögen, Leinen), `*art` ist das Wahrzeichen: Es kommt vor Zielen und Truhen an seinen Platz und darf in der Mauer stehen, `row art u0 v0 u1 v1 n [Grad] [Größe]` stellt eine Reihe,
+ * `paar art u v [Größe]` zwei Stücke zu beiden Seiten der Blickachse (u v und v u), der Kamera zugewandt.
  */
 export function draw(x: RoomCtx, text: string) { drawAt(x.c, x.rng, x.room, text); }
 export function drawAt(c: MapCanvas, rng: RoomCtx['rng'], r: Pt & { id: number }, text: string) {
@@ -77,7 +78,7 @@ export function drawAt(c: MapCanvas, rng: RoomCtx['rng'], r: Pt & { id: number }
     for (const size of [1, 0.8]) for (const turn of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) for (let back = 0; back <= 2.8; back += 0.4) { const p = set(back, size, turn); if (p) { LANDMARKS.add(p); return; } }
   };
   for (const part of text.split(';')) {
-    const w = part.trim().split(/\s+/); if (!w[0]) continue; const n = w.slice(w[0] === 'row' ? 2 : 1).map(Number);
+    const w = part.trim().split(/\s+/); if (!w[0]) continue; const n = w.slice(w[0] === 'row' || w[0] === 'paar' ? 2 : 1).map(Number); if (w[0] === 'paar') { put(w[1]!, n[0]!, n[1]!, 45, n[2] ?? 1); put(w[1]!, n[1]!, n[0]!, 45, n[2] ?? 1); continue; }
     if (w[0] !== 'row') { put(w[0], n[0]!, n[1]!, n[2] ?? 0, n[3] ?? 1); continue; }
     const [u0, v0, u1, v1, count, deg = 0, scale = 1] = n as [number, number, number, number, number, number?, number?]; for (let i = 0; i < count; i++) { const t = count > 1 ? i / (count - 1) : 0.5; put(w[1]!, u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, deg, scale); }
   }
@@ -85,7 +86,7 @@ export function drawAt(c: MapCanvas, rng: RoomCtx['rng'], r: Pt & { id: number }
 /** Trennt die Wahrzeichen (`*art`) vom Rest der Zeichnung */
 export const marks = (text = '', first: boolean) => text.split(';').filter((p) => (p.trim()[0] === '*') === first).join(';');
 /** Alle Arten, die eine Zeichnung nennt (für die Prüfung) */
-export const drawn = (text: string): string[] => text.split(';').map((p) => p.trim().split(/\s+/)).filter((w) => w[0]).map((w) => (w[0] === 'row' ? w[1]! : w[0]!).replace(/^[!~^*]|:\d$/g, ''));
+export const drawn = (text: string): string[] => text.split(';').map((p) => p.trim().split(/\s+/)).filter((w) => w[0]).map((w) => (w[0] === 'row' || w[0] === 'paar' ? w[1]! : w[0]!).replace(/^[!~^*]|:\d$/g, ''));
 
 export function moduleOf(look: Look, key: string, known: (name: string) => RoomModule | undefined): RoomModule {
   const o = look.rooms[key]!; if (o.mod) { const m = known(o.mod); if (!m) throw new Error(`Unbekannter Raumbaustein: ${o.mod}`); return m; }
