@@ -120,7 +120,7 @@ export function boatWarden(detail: number): FigureModel {
   };
   // Ruhe: federt in den Knien wie auf Deck, prüft die Leine oder späht unter dem Hutrand übers Eis
   const life = (c: ExtraCtx) => {
-    const P = c.P, t = c.t, sunk = under(c); if (sunk > 0) for (const [i, v] of SUNK) P[i]! += (v + (i === C.R + 1 || i === C.L + 1 ? 0.06 * Math.sin(t * 7 + i) : 0) - P[i]!) * sunk; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.6), r = Math.sin(t * 0.9) * (1 - w); P[C.chest]! += -0.035 * b; P[C.R + 1]! += 0.015 * b; P[C.hip]! += 0.035 * r; P[C.hipR + 2]! += 0.035 * r; P[C.chest + 2]! -= 0.05 * r; P[C.head + 2]! -= 0.03 * r; P[C.dR + 1]! += 0.12 * w; P[C.spine]! += 0.05 * w;
+    const P = c.P, t = c.t, sunk = under(c); if (sunk > 0) for (const [i, v] of SUNK) P[i]! += (v + (i === C.R + 1 || i === C.L + 1 ? 0.035 * Math.sin(t * 7 + i) : 0) - (i === C.L + 1 ? 0.17 : 0) - P[i]!) * sunk; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.6), r = Math.sin(t * 0.9) * (1 - w); P[C.chest]! += -0.035 * b; P[C.R + 1]! += 0.015 * b; P[C.hip]! += 0.035 * r; P[C.hipR + 2]! += 0.035 * r; P[C.chest + 2]! -= 0.05 * r; P[C.head + 2]! -= 0.03 * r; P[C.dR + 1]! += 0.12 * w; P[C.spine]! += 0.05 * w;
     const g = gesture(c, 5, 2.4), q = g.k; if (g.n % 2) { P[C.L]! -= 0.28 * q; P[C.L + 1]! += (0.24 + 0.09 * Math.sin(g.u * 22)) * q; P[C.L + 2]! += (0.1 - 0.08 * Math.sin(g.u * 22)) * q; P[C.head]! += 0.2 * q; P[C.head + 1]! += 0.3 * q; } // holt die Leine ein Stück ein
     else { P[C.head + 1]! += 0.75 * Math.sin(g.u * PI * 2) * q; P[C.head]! -= 0.12 * q; P[C.hip + 1]! -= 0.05 * q; P[C.chest + 1]! += 0.2 * Math.sin(g.u * PI * 2) * q; }
   };
