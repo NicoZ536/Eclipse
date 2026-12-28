@@ -1,0 +1,12 @@
+{
+  "source": "set_ia_c_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {"id": "r_moonwood/0", "base": "bark", "triangles": [900, 450, 240]},
+    {"id": "r_tidepearl/0", "triangles": [1800, 1300, 460]},
+    {"id": "r_voidcore/0", "triangles": [1400, 785, 360]},
+    {"id": "-"},
+    {"id": "r_dawnamber/0", "base": "bark", "triangles": [1200, 710, 340]}
+  ]
+}
