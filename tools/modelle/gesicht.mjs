@@ -12,12 +12,12 @@ export function eye(side, x, y, { w, h, slant = 0.15, iris, glow, lash, white })
 /** Weg des Lidknochens im Spiel je Kopfhöhe (`OPEN` in parts/fineface.ts): Danach richtet sich, wie fest das Lid an ihm hängt */ const OPEN = 0.11;
 /**
  * Lebendiges Auge: Weiß, Iris an `x_gaze`, Oberlid und Wimpernkante an `x_lid`. Es blinzelt und blickt umher; der Bauplan der Figur braucht dafür `faceBones` oder `lively` (parts/character.ts).
- * `w`, `h` = halbe Breite und Höhe · `slant` hebt den äußeren Winkel · `peak` schiebt den höchsten Punkt nach außen (+) oder innen (−) · `round` 2 = rund, 3 = kantig · `droop` 0..0.6 = schweres Lid, das über der Iris hängt · `bag` 0..1 = Tränensack · `big` = Größe der Iris · `line` = Dicke der Wimpernkante · `lashes` = Zahl der Wimpern am äußeren Winkel
+ * `w`, `h` = halbe Breite und Höhe · `slant` hebt den äußeren Winkel · `peak` schiebt den höchsten Punkt nach außen (+) oder innen (−) · `round` 2 = rund, 3 = kantig · `droop` 0..0.6 = schweres Lid, das über der Iris hängt · `bag` 0..1 = Tränensack · `big` = Größe der Iris · `line` = Dicke der Wimpernkante · `lashes` = Zahl der Wimpern am äußeren Winkel · `cover` = Weg des Lids je Öffnung; mehr, wenn man die Figur von unten sieht
  * Farben: `iris`, `lash`, `white`, `skin` (Ton des Lids, etwas dunkler als die Haut), dazu `glow` für leuchtende Augen, `pupil` und `spark`
  */
-export function liveEye(side, x, y, { w, h, slant = 0.12, peak = 0.12, round = 2.2, droop = 0, bag = 0, big = 1, line = 1, lashes = 0, iris, glow, lash, white, skin, pupil = '1a1220', spark = 'fdfaf4' }) {
+export function liveEye(side, x, y, { w, h, slant = 0.12, peak = 0.12, round = 2.2, droop = 0, bag = 0, big = 1, line = 1, lashes = 0, cover = 1.08, iris, glow, lash, white, skin, pupil = '1a1220', spark = 'fdfaf4' }) {
   const at = (u, v) => [x + side * u * w, y + v * h + slant * u * w], full = (u) => (1 - Math.abs(u) ** round) * (1 + peak * u), top = (u) => full(u) * (1 - droop * 0.8), low = (u) => -(1 - Math.abs(u) ** 2) * 0.72, clip = (u, v) => Math.min(full(u) - 0.02, Math.max(low(u) + 0.02, v));
-  const lidded = (u, part = 1) => (head) => { const k = Math.min(1, ((top(u) - low(u)) * h * 1.08) / (OPEN * head)) * part; return { x_lid: k, head: 1 - k }; }, gaze = () => ({ x_gaze: 1 }), fixed = () => () => ({ head: 1 });
+  const lidded = (u, part = 1) => (head) => { const k = Math.min(1, ((top(u) - low(u)) * h * cover) / (OPEN * head)) * part; return { x_lid: k, head: 1 - k }; }, gaze = () => ({ x_gaze: 1 }), fixed = () => () => ({ head: 1 });
   const disc = (r, dx = 0, dy = 0) => steps(14, (t) => t * Math.PI * 2).slice(0, -1).map((a) => { const u = dx + (Math.cos(a) * r) / w, v = dy + (Math.sin(a) * r) / h; return at(u, clip(Math.max(-0.98, Math.min(0.98, u)), v)); });
   const us = steps(10, (t) => -1 + 2 * t), fold = (u) => full(u) + 0.1 + 0.5 * (1 - Math.abs(u) ** 2.5), falls = [0, 0.3, 0.65, 1];
   const band = (wide, over, under) => [0, 0.25, 0.5, 0.75, 1].map((v) => us.map((u) => at(u * wide, low(u) - under + v * (full(u) + over - low(u) + under)))), R = h * 1.02 * big; // mehrere Linien, damit die Fläche der Rundung folgt
@@ -47,6 +47,12 @@ export function lips(x, y, { w, smile = 0, skew = 0, up = 0.005, low = 0.007, bo
     { rows: [row(mid), row((u) => mid(u) + crown(u) * 0.5), row((u) => mid(u) + crown(u))], tone: lip, lift: [0.0018, 0.0022, 0.0012], bind: [above, above, above], us },
     { rows: [row((u) => mid(u) - line * (0.4 + 0.6 * e(u)), 1.05), row((u) => mid(u) + line * 0.7 * (0.4 + 0.6 * e(u)), 1.05)], tone: rim, lift: [0.0029, 0.0029], bind: [above, above], us },
   ].map((f) => ({ ...f, group: 'mouth', sheet: 'lips', live: true }));
+}
+/** Geschlossenes Auge in Ruhe, ohne Bewegung: weicher Lidrand als Sichel, Falte darüber, `lashes` Wimpern nach außen. `sag` = Durchhang, `r` = halbe Dicke */
+export function shut(side, x, y, { w, sag, r, lash, skin, lashes = 0 }) {
+  const at = (u, d) => [x + side * u * w, y - sag * (1 - u * u) + d], thick = (u) => r * (0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - u * u))), arc = (f, g) => [...steps(10, (t) => at(-1 + 2 * t, f(-1 + 2 * t))), ...steps(10, (t) => at(1 - 2 * t, g(1 - 2 * t)))];
+  return [{ pts: arc((u) => 0.0068 - 0.0035 * u * u + r * 0.35, (u) => 0.0068 - 0.0035 * u * u - r * 0.35), tone: skin, lift: 0.0002 }, { pts: arc(thick, (u) => -thick(u)), tone: lash, lift: 0.0004 },
+    ...steps(Math.max(1, lashes), (t) => t).slice(1).map((t) => { const [px, py] = at(0.3 + 0.7 * t, -r * 0.5), l = w * (0.16 + 0.12 * t); return { pts: [[px - w * 0.045, py], [px + w * 0.045, py], [px + side * l * (0.4 + 0.5 * t), py - l * 0.8]], tone: lash, lift: 0.0006, fine: true }; }).slice(0, lashes)].map((f) => ({ ...f, group: `eye${side}` }));
 }
 /** Braue: Bogen von innen nach außen, der ausläuft */
 export function brow(side, x, y, { w, r, arch = 0.35, tone }) {

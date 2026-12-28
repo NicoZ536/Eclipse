@@ -56,8 +56,8 @@ export function skull(child = 0, b: FaceBuild = {}) {
 }
 
 const BONES = ['x_lid', 'x_gaze', 'x_squint', 'x_mouthL', 'x_mouthR', 'x_jaw', 'x_teeth', 'x_browL', 'x_browR'] as const;
-/** Mimikknochen anlegen; alle sitzen im Kopf und werden nur verschoben */
-export function faceBones(rig: Rig) { const c = rig.at('head'), H = rig.body.head; for (const b of BONES) rig.bone(b, 'head', [c[0] + (b.endsWith('L') ? 0.12 : b.endsWith('R') ? -0.12 : 0) * H, c[1] + (b.startsWith('x_mouth') || b === 'x_jaw' || b === 'x_teeth' ? 0.18 : 0.5) * H, c[2] + 0.4 * H]); }
+/** Mimikknochen anlegen, soweit es sie noch nicht gibt; alle sitzen im Kopf und werden nur verschoben */
+export function faceBones(rig: Rig) { const c = rig.at('head'), H = rig.body.head; for (const b of BONES) if (!rig.has(b)) rig.bone(b, 'head', [c[0] + (b.endsWith('L') ? 0.12 : b.endsWith('R') ? -0.12 : 0) * H, c[1] + (b.startsWith('x_mouth') || b === 'x_jaw' || b === 'x_teeth' ? 0.18 : 0.5) * H, c[2] + 0.4 * H]); }
 
 /** Lidspalte: Höhe der oberen und unteren Kante über der Achse, t = 0 innen … 1 außen */
 const lidUp = (t: number, c: number, peak = 1, arc = 1) => (0.066 + 0.006 * c) * Math.sin(PI * clamp(t) ** (0.88 * peak)) ** (0.66 * arc), lidLow = (t: number, c: number) => (0.042 + 0.006 * c) * Math.sin(PI * clamp(t) ** 1.12) ** 0.78;

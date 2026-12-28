@@ -15,7 +15,7 @@ import { robeSkirt } from './npcs_robe';
 
 const FACE: Person = { tone: '#e3b498', deep: '#b0755f', warm: '#df8f80', iris: '#5fae93', rim: '#23463d', brow: '#6e452e', lips: '#c07a70', lipLow: '#d28f84', scalp: '#6b4029', own: 0.56, ears: false,
   build: { wide: 0.02, jaw: -0.04, nose: [0.9, 0.92, 0], cheek: 0.25, open: 0.95, browW: 0.6, browTilt: -0.85, browUp: 0.01, lip: 1.08,
-    /* sorgt sich um alle: große runde Augen, außen weich gesenkt, viele Wimpern; kleiner herzförmiger Mund */ eye: { w: 1.02, up: 1.06, low: 1.1, slant: -0.014, peak: 0.92, arc: 1.05, fold: 1.1, line: 0.85, lash: 1.05, rich: true, ink: '#3a211a', iris: 1.06, core: '#cfeadb', coreMix: 0.45, ring: 0.88, pupil: 1.12 }, brow: { arch: 1.2, end: 0.8, from: 0.004 }, mouth: { w: 0.84, up: 1.05, low: 1.12, bow: 2.2, smile: 0.001, round: 1.2 } } };
+    /* sorgt sich um alle: große runde Augen, außen weich gesenkt, viele Wimpern; kleiner herzförmiger Mund */ eye: { w: 1.02, up: 1.06, low: 1.1, slant: -0.014, peak: 0.92, arc: 1.05, fold: 1.1, line: 0.85, lash: 1.05, rich: true, ink: '#3a211a', iris: 0.98, core: '#cfeadb', coreMix: 0.45, ring: 0.88, pupil: 1.2 }, brow: { arch: 1.2, end: 0.8, from: 0.004 }, mouth: { w: 0.84, up: 1.05, low: 1.12, bow: 2.2, smile: 0.001, round: 1.2 } } };
 
 export const seraphe: Builder = (look, detail) => {
   const t = look.armorTier, wt = look.weaponTier, rig = bipedRig(body({ shW: 0.178, hipW: 0.1, neckH: 0.225, neck: 0.05, head: 0.234, armU: 0.278, armL: 0.262, legU: 0.445, legL: 0.435, foot: 0.15 })), hip = rig.body.hipH, sh = rig.at('armL')[1], veilY = hip - 0.3, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
