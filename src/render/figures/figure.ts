@@ -73,6 +73,10 @@ function probe(ghost: boolean, g: THREE.BufferGeometry, skel: FlatSkeleton, root
   let p = probes.get(ghost); if (p) p.geometry = g; else { const m = createFigureMaterial(ghost); m.cut(true); probes.set(ghost, (p = new FlatMesh(g, m.material))); p.visible = false; } p.bindTo(skel, root, bound);
 }
 const AT = new THREE.Vector3();
+/** Benommen mit etwas in der Linken: Sie hält es wie im Stand. Hinge sie herab, ginge ein Schild durchs Bein. */
+const ladenOf = new WeakMap<Move, Move>(), laden = (m: Move): Move => { let o = ladenOf.get(m); if (!o) ladenOf.set(m, (o = { ...m, k: m.k.map(({ L: _L, dL: _dL, ...k }) => k) })); return o; };
+/** Benommen im weiten Rock: Ein hängender Arm verschwände darin, er bleibt vor dem Leib */
+const wideOf = new WeakMap<Move, Move>(), wide = (m: Move): Move => { let o = wideOf.get(m); if (!o) wideOf.set(m, (o = { ...m, k: m.k.map(({ R: _R, dR: _dR, ...k }) => k) })); return o; };
 const VARIED: ReadonlySet<string> = new Set(['hit', 'stagger', 'stun']), SIDEWAYS = [C.hip, C.hipR + 1, C.hipR + 2, C.spine + 1, C.spine + 2, C.chest + 1, C.chest + 2, C.head + 1, C.head + 2];
 export class RiggedFigure implements Figure {
   readonly root = new THREE.Group(); readonly mesh: THREE.SkinnedMesh; readonly mat: FigureMaterial; S: BoneState;
@@ -117,7 +121,7 @@ export class RiggedFigure implements Figure {
     const far = lodDistance(a, s), skip = far > 30 || (this.drawn >= 0 && this.frame - this.drawn > 12) ? 4 : far > 20 || (far > lodNear && !a.boss && !a.midboss && a.kind !== 'player' && dt < 0.0115) ? 2 : 1; /* bei 120 Bildern genügen der hinteren Reihe 60 */ if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.restage(far, a.kind === 'player' || !!a.boss || !!a.midboss || !!this.model.shadeless); this.near = far; this.effects(a, dt, s); if (this.twin) this.mix(dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     if (this.phase !== this.wasPhase) { this.phaseT = this.wasPhase ? 0 : 99; this.wasPhase = this.phase; } else this.phaseT += dt;
     this.motion(a, dt); this.animate(a, dt, s); const S = this.S, m = this.model;
-    if (this.quad) solveQuad(S, this.P, m.quad!); else { S.dt = dt; S.exact = this.clip?.phased ? smoothstep((this.u - 0.7) / 0.2) * (1 - smoothstep((this.u - 1.36) / 0.3)) : 0; if (this.clipName === 'dodge') tuckFeet(S, this.P, this.LL); if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
+    if (this.quad) solveQuad(S, this.P, m.quad!); else { S.dt = dt; { const P = this.P, r = C.root; S.floor = Math.abs(P[r + 1]!) + Math.abs(P[r + 2]!) < 0.2 && Math.abs(P[r + 3]!) < 0.05; } S.exact = this.clip?.phased ? smoothstep((this.u - 0.7) / 0.2) * (1 - smoothstep((this.u - 1.36) / 0.3)) : 0; if (this.clipName === 'dodge') tuckFeet(S, this.P, this.LL); if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
     for (const i of this.stiff) S.follow(i); // Zusatzknochen starr; Ketten setzen ihre Knochen danach selbst
     if (this.feet && !this.quad) this.shoulder(S, dt);
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
@@ -180,7 +184,7 @@ export class RiggedFigure implements Figure {
   private varied(name: AnimClip, a: Actor): Clip | null {
     const m = this.model, own = m.clips?.[name]; if (own) return this.pick(name, fan(own, this.struck)); let side: Side = this.struck;
     if (name === 'dodge') side = this.flee;
-    const all = this.quad ? quadVariants(name, side) : variants(m.style, name, side, nameOf(m.key)), list = name === 'stun' && this.opts.empty && !this.opts.empty.L ? all.slice(0, 1) : all; /* nur eine freie Hand greift sich an den Kopf */ return list.length ? this.pick(name, list) : null;
+    const all = this.quad ? quadVariants(name, side) : variants(m.style, name, side, nameOf(m.key)), list = name === 'stun' && this.opts.empty && !this.opts.empty.L ? all.slice(0, 1).map(laden) : all, fit = name === 'stun' && this.opts.skirt ? list.map(wide) : list; /* nur eine freie Hand greift sich an den Kopf */ return fit.length ? this.pick(name, fit) : null;
   }
   private pick(key: string, list: readonly Move[]): Clip {
     const last = this.lastOf.get(key); let best = list[0]!, low = Infinity; const A = this.A;

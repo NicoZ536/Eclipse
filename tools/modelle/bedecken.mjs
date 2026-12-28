@@ -1,6 +1,6 @@
 /**
  * Entfernt verdeckte Stellen, die in einer Bewegung durch die Kleidung stoßen (deckung.ts). Nach entspannen.mjs aufrufen:
- *   node tools/modelle/deckung.mjs name … [--messen] [--weich]     --messen: nur messen, nichts schreiben; --weich: vorher Gewichte beider Schichten angleichen (Überwürfe)
+ *   node tools/modelle/bedecken.mjs name … [--messen] [--weich]     --messen: nur messen, nichts schreiben; --weich: vorher Gewichte beider Schichten angleichen (Überwürfe)
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { ROOT, withTools } from './start.mjs';

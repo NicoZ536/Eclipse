@@ -13,7 +13,7 @@ const read = (name: string) => new Uint8Array(readFileSync(new URL(`../src/rende
 describe('Kleiderschichten', () => {
   it.each(['sol_crossbow', 'fleet_captain', 'boat_warden', 'cap_watcher', 'chain_marshal', 'wall_listener'])('%s: nichts Verdecktes blitzt auffällig hervor', (name) => {
     const file = read(name), { poses, rig } = posesOf(name, decodeModel(file.slice().buffer), SAMPLE), seen = glimpse(file, rig, poses, 5);
-    expect(seen.mean, `${name}: Promille der Bildfläche; nach jeder Umwandlung „node tools/modelle/deckung.mjs ${name}“`).toBeLessThan(11);
+    expect(seen.mean, `${name}: Promille der Bildfläche; nach jeder Umwandlung „node tools/modelle/bedecken.mjs ${name}“`).toBeLessThan(11);
   }, 60_000);
   it('ändert an einer fertigen Figur kaum noch etwas und verliert keine sichtbaren Dreiecke', () => {
     const file = read('sol_crossbow'), { poses, rig } = posesOf('sol_crossbow', decodeModel(file.slice().buffer), SAMPLE), again = cover(file, rig, poses);
