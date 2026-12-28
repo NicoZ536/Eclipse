@@ -1,0 +1,12 @@
+{
+  "source": "set_ru_o17_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 20, "colors": 10},
+  "pieces": [
+    {"id": "cart/0", "base": "wood", "triangles": [3400, 2500, 480], "rotate": [0, -90, 0]},
+    {"id": "cart/1", "base": "wood", "triangles": [3400, 2100, 480], "rotate": [0, -90, 0]},
+    {"id": "sled/0", "base": "wood", "triangles": [2400, 1120, 480], "rotate": [0, -90, 0]},
+    {"id": "sled/1", "base": "wood", "triangles": [2600, 1600, 480], "rotate": [0, -90, 0]}
+  ]
+}

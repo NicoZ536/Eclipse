@@ -4,7 +4,7 @@
   "facing": "+x",
   "all": {"crease": 40, "specks": 300, "colors": 5},
   "pieces": [
-    {"id": "statue_giant/0", "base": "stone", "triangles": [4200, 2300, 480]},
-    {"id": "statue_giant/1", "base": "stone", "triangles": [4200, 2300, 480]}
+    {"id": "statue_giant/0", "base": "stone", "triangles": [4200, 2300, 480], "offset": [0, 0, 0.3]},
+    {"id": "statue_giant/1", "base": "stone", "triangles": [4200, 2300, 480], "height": 6.4, "squash": {"above": 5.1, "scale": 0.05}, "offset": [-0.3, 0, 0]}
   ]
 }

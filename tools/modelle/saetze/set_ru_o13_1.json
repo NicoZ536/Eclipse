@@ -2,11 +2,11 @@
   "source": "set_ru_o13_1",
   "kind": "prop",
   "facing": "+x",
-  "all": {"crease": 40, "specks": 20, "colors": 10},
+  "all": {"crease": 40, "specks": 20, "colors": 12},
   "pieces": [
-    {"id": "table/0", "base": "wood", "triangles": [2800, 930, 418]},
-    {"id": "table/1", "base": "wood", "triangles": [2800, 1180, 480]},
-    {"id": "table/2", "base": "wood", "triangles": [2800, 880, 396]},
-    {"id": "feast/0", "base": "wood", "triangles": [2800, 950, 427]}
+    {"id": "table/0", "base": "wood", "triangles": [2800, 930, 418], "crop": [[0, 0.5, 0.5], [1, 1, 1]], "tones": {"bone": "#fbd86c #deb550 #aa8849 #c7a355"}, "height": 1.14, "stretch": [1.42, 1, 1.25], "flames": [[-0.74, 1.06, 0.22, 0.09], [-0.58, 0.94, -0.07, 0.09]]},
+    {"id": "table/1", "base": "wood", "triangles": [2800, 1180, 480], "crop": [[0, 0, 0.46], [1, 0.5, 1]], "tones": {"#5a7360": "#3f5d26 #465236 #2b383d", "#ab8a62": "#eb8d15", "#8c6a56": "#973912", "bone": "#f3ce7d #deb66e #a18254"}, "height": 1.2, "stretch": [1.42, 1, 1.25]},
+    {"id": "table/2", "base": "wood", "triangles": [2800, 880, 396], "crop": [[0, 0.5, 0], [1, 1, 0.5]], "tones": {"bone": "#f8d07c #c5975e #e2b772", "#80604f": "#c06a33 #954325 #794630", "#5d6f68": "#38463c"}, "height": 1.22, "stretch": [1.42, 1, 1.25], "flames": [[-0.74, 1.07, 0.19, 0.09]]},
+    {"id": "feast/0", "base": "wood", "triangles": [2800, 950, 427], "crop": [[0, 0, 0], [1, 0.5, 0.46]], "tones": {"#d9c79a": "#f7d560 #f5b332 #d2b263 #9f7840", "#94795c": "#f19307 #dc770e", "#7d5d4c": "#7d2f0d"}, "stretch": [1.6, 1, 1.15]}
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "kind": "prop",
+  "id": "urn/3",
+  "facing": "+x",
+  "piece": [6,6],
+  "crease": 40,
+  "specks": 10,
+  "triangles": [1600,440,240],
+  "colors": 8,
+  "areas": [
+    {"color":"#864427","within":0.09,"paint":"#9c7359","tones":2},
+    {"color":"#92664d","within":0.09,"paint":"#9c7359","tones":2},
+    {"color":"#bda991","within":0.09,"paint":"#b59a7c","tones":2},
+    {"color":"#b18d73","within":0.09,"paint":"#b59a7c","tones":2}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "prop",
+  "id": "urn/2",
+  "facing": "+x",
+  "piece": [5,6],
+  "crease": 40,
+  "specks": 10,
+  "triangles": [1600,440,240],
+  "colors": 8,
+  "areas": [
+    {"color":"#8e491b","within":0.09,"paint":"#b0956c","tones":2}
+  ]
+}

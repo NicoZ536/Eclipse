@@ -1,0 +1,12 @@
+{
+  "source": "set_ru_o16_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 20, "colors": 10},
+  "pieces": [
+    {"id": "altar/0", "base": "stone", "triangles": [3000, 1330, 480]},
+    {"id": "altar/1", "base": "stone", "triangles": [2800, 1270, 480]},
+    {"id": "stairs/0", "base": "stone", "triangles": [2600, 1480, 480]},
+    {"id": "stairs/1", "base": "stone", "triangles": [2600, 1390, 480]}
+  ]
+}
