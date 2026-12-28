@@ -15,12 +15,12 @@ Zweig `claude/objekte-natur`, Obergrenze 1200 Credits (30 Erzeugungen).
 | 7 | na_giant_1 | 40 | 280 | Riesenbaum: tree_giant/0+1 | eingebaut |
 | 8 | na_apple_1 | 40 | 320 | Apfelbaum | flach wie eine Kulisse, verworfen |
 | 9 | set_na_h_1 | 40 | 360 | stump/0+1 eingebaut; roots/0 zerfällt, driftwood/2 wirkt wie ein Holzstapel | teilweise eingebaut |
-| 10 | set_na_c_1 | 40 | 400 | Wüstentürme: bd_needle/0–3 | bestellt |
-| 11 | na_apple_2 | 40 | 440 | Apfelbaum, rundum: apple_tree | bestellt |
-| 12 | set_na_d_1 | 40 | 480 | Tempelreste: bh_column/0, 1, 3, bh_heap | bestellt |
-| 13 | set_na_e_1 | 40 | 520 | coral/0–2, giant_clam/0, shells/0 | bestellt |
-| 14 | na_log_1 | 40 | 560 | log/0+1 | bestellt |
-| 15 | na_palm_1 | 40 | 600 | bd_palm | bestellt |
+| 10 | set_na_c_1 | 40 | 400 | Wüstentürme: bd_needle/0–3 | eingebaut |
+| 11 | na_apple_2 | 40 | 440 | Apfelbaum, rundum: apple_tree/0–2 | eingebaut |
+| 12 | set_na_d_1 | 40 | 480 | Tempelreste: bh_column/0+1 | eingebaut; Trommel und Steinstapel zu klein für bh_column/3 und bh_heap |
+| 13 | set_na_e_1 | 40 | 520 | coral, giant_clam, shells | verwachsen, Muscheln hochkant; nicht verwendbar |
+| 14 | na_log_1 | 40 | 560 | log/0+1 | eingebaut |
+| 15 | na_palm_1 | 40 | 600 | bd_palm | bei 640 Dreiecken schlechter als der Bauplan, nicht eingebaut |
 
 Ohne neue Credits aus vorhandenen Vorlagen: tree_pine/1+2 (tree_pine_1), tree_twisted/2 (tree_twisted_1).
 
@@ -30,14 +30,9 @@ Im Bauplan verbessert statt ersetzt (`borders/forest.ts`): bt_broad und bf_broad
 
 Geliefert und verarbeitet: Bestellung 1 und 2 (set_na_a_1, na_broad_1, na_pine_1, na_broad_2, set_na_b_1, na_dead_1, na_giant_1, na_apple_1, set_na_h_1).
 
-Offen (Bestellung 3):
+Bestellung 3 (set_na_c_1, na_apple_2, set_na_d_1, set_na_e_1, na_log_1, na_palm_1) ist geliefert und verarbeitet.
 
-- set_na_c_1.glb = 01a2bcfa-fbee-7e51-91f6-6170b7f4215b
-- na_apple_2.glb = 01a2bcfb-b29a-78fd-86dc-f3bd76302e41
-- set_na_d_1.glb = 01a2bcfd-54c3-72c8-b5b9-9fa763fc4555
-- set_na_e_1.glb = 01a2bcfe-c185-7076-bdc2-97227b520635
-- na_log_1.glb = 01a2bcff-d45d-7523-8a17-c4c21e01f0e4
-- na_palm_1.glb = 01a2bd02-8abb-75cc-af7d-c789944858fe
+Offen (Bestellung 4): siehe unten im Zug.
 
 ## Änderungen an gemeinsamen Dateien
 

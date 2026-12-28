@@ -1,0 +1,17 @@
+{
+  "kind": "prop",
+  "id": "log/0",
+  "facing": "-z",
+  "crease": 28,
+  "specks": 60,
+  "triangles": [930,600,320],
+  "areas": [
+    {"color":"#edbc78","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#dea665","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#be864f","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#d9c07f","within":0.09,"stuff":"bone","tones":2},
+    {"color":"#775b40","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#64462c","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#75791e","within":0.09,"stuff":"moss","tones":2}
+  ]
+}
