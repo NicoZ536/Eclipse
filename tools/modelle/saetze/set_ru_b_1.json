@@ -1,0 +1,10 @@
+{
+  "source": "set_ru_b_1",
+  "facing": "+x",
+  "loose": true,
+  "all": {"triangles": [700, 350, 160]},
+  "pieces": [
+    {"id": "a_chest_court#back", "piece": [2, 5], "center": "none", "height": 1, "offset": [-0.7825, 0.2051, 0.0445], "stretch": [0.3868, 0.431, 0.2267], "rotate": [0, 190, -50], "tones": {"cloth": "#47413c #242d40 #342c31", "bone": "#e8bd82", "trim": "#df921c #a8692a #cd8321", "dark": "#7a3b26 #5b342a #944e2c #c29f78 #6f5d4a #9b7f62"}},
+    {"id": "a_chest_dunes#back", "piece": null, "center": "none", "height": 1, "offset": [0.6542, -0.4227, -0.1404], "stretch": [0.5369, 0.5573, 0.4049], "least": 0.1, "drop": [[[-8.3458, -9.4227, -9.1404], [-0.304, 8.5773, 8.8596]], [[0.3106, -9.4227, -9.1404], [9.6542, 8.5773, 8.8596]]], "rotate": [0, 180, 0], "tones": {"wood": "#743723 #5b3e33", "cloth": "#455d5c #3d4140 #534d4a #626059"}}
+  ]
+}
