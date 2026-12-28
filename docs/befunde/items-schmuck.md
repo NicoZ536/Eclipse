@@ -54,7 +54,9 @@ Besser als der Bauplan, auch in kleiner Zelle, in der Gegenstandsansicht und am 
 - Holz als eigene Farbe (`"#8a5c3c"` statt `wood`): In der Farbtafel des Waldes sehen Holz und Messing gleich aus.
 - Breite Reifen verdecken ihr Loch: `band` macht nur den Reif schmaler (`{ "to": 0.5, "width": 0.4 }`), der Aufsatz bleibt.
 - `near: true` im Satz: Die Texturfarben schwanken mit Drehung und `specks`; was `tones` nicht nennt, folgt der ähnlichsten genannten Farbe. Ohne das gibt es Flicken.
-- Kein Kettenbogen: Die dicke Öse genügt, und der Anhänger füllt das Zeichen.
+- Kein Kettenbogen: Die dicke Öse genügt, und der Anhänger füllt das Zeichen. Amulette hängen im Zeichen gerade; schräg stieße die Öse an den Stärker-Pfeil.
+
+Im laufenden Spiel geprüft (852×393): Sätze a bis d im Gepäck, Stichproben in der Gegenstandsansicht und am Boden (Wald, Valtheris).
 
 ## Nachzubessern
 
