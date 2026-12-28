@@ -4,7 +4,7 @@
  "facing": "+x",
  "pieces": [
   {
-   "id": "chain_pillar/0",
+   "id": "-",
    "base": "stone",
    "triangles": [
     2600,
@@ -73,7 +73,7 @@
    ]
   },
   {
-   "id": "chain_pillar/1",
+   "id": "-",
    "base": "stone",
    "triangles": [
     2300,
