@@ -4,7 +4,7 @@ import { BOSS_FACES } from './gesichter-bosse.mjs';
 
 /** Dieselbe Person, zwei Dateien: Ratsherr Osric, ängstlich und müde von Reue. Weite, helle Augen mit kleiner Iris, fallende Winkel, schwere Tränensäcke, bebender Mund zwischen Schnauz- und Kinnbart */
 const OSRIC = [
-  ...[[-0.096, -0.028], [0.021, 0.076]].map((x) => ({ from: ['f7f1eb', '2a2024', 'a8967c', 'bd8d79', '86765f'], to: 'd2c9b3', box: [x, [1.757, 1.84], [0.17, 0.23]], dots: true })),
+  ...[[-0.093, -0.028], [0.021, 0.076]].map((x) => ({ from: ['f7f1eb', '2a2024', 'a8967c', 'bd8d79', '86765f'], to: 'd2c9b3', box: [x, [1.757, 1.838], [0.15, 0.225]], dots: true })),
   { clear: 168, box: [[-0.105, 0.09], [1.755, 1.835], [0.16, 0.222]] },
   { draw: [...eyes(-0.007, 1.8005, 0.0555, { w: 0.0235, h: 0.0145, slant: -0.17, peak: -0.06, round: 2.3, droop: 0.1, bag: 0.6, big: 0.82, iris: '8a9a94', lash: '4a3a36', white: 'f3ece0', skin: 'c0b09a' }, { left: { w: 0.0205 } }), ...lips(-0.004, 1.6605, { w: 0.034, smile: -0.004, up: 0.003, low: 0.006, bow: 0.3, lip: '9a6a60', lipLow: 'b08272', rim: '4d302e' })] },
 ];
@@ -17,7 +17,7 @@ const FRAUKE = [
 /** Arnulf, ihr Vater, seit hundert Jahren am Amboss: schmale, müde Augen in mattem Bernstein, schwere Lider, tiefe Tränensäcke. Der Bart verdeckt den Mund. `Z`: Tiefe des Gesichts, je Datei anders */
 const arnulf = (Z) => [
   ...[[-0.072, -0.03], [0.026, 0.066]].map((x) => ({ from: ['b8927a', '491a10', 'b27e6b', '8a6248', '54403c', '86705e', '5a5c74'], to: 'e3b898', box: [x, [1.503, 1.552], Z], dots: true })),
-  { draw: eyes(-0.0005, 1.529, 0.0475, { w: 0.0185, h: 0.0095, slant: -0.16, peak: 0.02, round: 2.2, droop: 0.32, bag: 1, iris: 'a5793f', lash: '43302c', white: 'efe5d6', skin: 'c79a7e' }) },
+  { draw: eyes(-0.0005, 1.529, 0.0475, { w: 0.0185, h: 0.0108, slant: -0.14, peak: 0.02, round: 2.2, droop: 0.2, bag: 1, iris: 'a5793f', lash: '43302c', white: 'efe5d6', skin: 'c79a7e' }) },
 ];
 
 const up = (lo, hi) => [[-0.6, 0.6], [lo, hi], [-0.6, 0.6]];
