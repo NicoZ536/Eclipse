@@ -3,10 +3,10 @@
   "kind": "prop",
   "facing": "+x",
   "pieces": [
-    {"id": "rock_large/1", "base": "rock", "triangles": [900, 440, 260]},
-    {"id": "rock_large/2", "base": "rock", "triangles": [800, 390, 240]},
-    {"id": "rock_large/3", "base": "rock", "triangles": [900, 440, 260]},
-    {"id": "bc_crag/2", "base": "rock", "triangles": [900, 510, 280]},
-    {"id": "rock/0", "base": "rock", "triangles": [320, 155, 100]}
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "rock_large/3", "triangles": [460, 320, 200], "stretch": [3.6, 1, 3.6], "specks": 400, "colors": 4, "areas": [{"box": [[-9, -9, -9], [9, 9, 9]], "stuff": "rock", "tones": 1}]},
+    {"id": "-"},
+    {"id": "rock_large/1", "triangles": [460, 320, 200], "stretch": [3.6, 1, 3.6], "specks": 400, "colors": 4, "areas": [{"box": [[-9, -9, -9], [9, 9, 9]], "stuff": "rock", "tones": 1}]}
   ]
 }

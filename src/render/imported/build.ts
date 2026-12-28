@@ -153,16 +153,18 @@ export function drawItem(s: Sculpt, skin: Skin, d: MeshData, tones?: Record<Tone
 
 /** Farben eines Bodenstücks je Stoff, linear */
 export type GroundTones = (tone: Tone) => { c: [number, number, number]; glow: number; surf: number };
+/** Laub säuft im Schatten nicht ab: dieselbe Aufhellung und derselbe dunkelste Tonwert wie im Bauplan der Bäume (props/natureTrees.ts, `crown`) */
+const LEAF_GLOW = 0.09, LEAF_FLOOR = 0.42;
 /** Punkte einer Datei in das Netz einer Requisite übernehmen; `place` setzt Lage und Größe (Bodenstücke) */
 function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, number]) => [number, number, number] = (p) => p, tones?: GroundTones, dye?: (v: number, at: number) => void): void {
   const known = new Map<number, number>();
   for (const v of d.lists[level]) {
     let i = known.get(v);
     if (i === undefined) {
-      const look = d.looks[d.look[v]!]!, own = look.tone && tones?.(look.tone), glow = own ? own.glow : look.glow ?? 0, surf = own ? own.surf : look.surf ?? SURF.plain, p = place([d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!]);
+      const look = d.looks[d.look[v]!]!, own = look.tone && tones?.(look.tone), leafy = look.stuff === 'leafA' || look.stuff === 'leafB', glow = own ? own.glow : look.glow ?? (leafy ? LEAF_GLOW : 0), surf = own ? own.surf : look.surf ?? SURF.plain, p = place([d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!]);
       known.set(v, (i = geo.pos.length / 3));
       geo.pos.push(...p); geo.nor.push(d.normal[v * 3]!, d.normal[v * 3 + 1]!, d.normal[v * 3 + 2]!); geo.col.push(...(own ? own.c : look.c));
-      geo.tone.push(glow > 0.5 ? 1 : (d.shade[v]! / 255) * 1.4); geo.mat.push(glow, look.sway ? Math.min(1, look.sway * Math.max(0, p[1]) * 0.5) : 0, surf, surf === SURF.metal ? 0.6 : 0);
+      const tone = (d.shade[v]! / 255) * 1.4; geo.tone.push(glow > 0.5 ? 1 : leafy ? LEAF_FLOOR + (1 - LEAF_FLOOR * 0.8) * tone : tone); geo.mat.push(glow, look.sway ? Math.min(1, look.sway * Math.max(0, p[1]) * 0.5) : 0, surf, surf === SURF.metal ? 0.6 : 0);
       geo.mov.push(0, 0, 0, 0); geo.uv.push(d.hatch[v * 2]!, d.hatch[v * 2 + 1]!); dye?.(v, i);
     }
     geo.idx.push(i);

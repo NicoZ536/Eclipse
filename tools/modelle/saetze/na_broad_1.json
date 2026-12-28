@@ -1,8 +1,0 @@
-{
-  "source": "na_broad_1",
-  "kind": "prop",
-  "facing": "+x",
-  "pieces": [
-    {"id": "bt_broad/0", "sway": 0.012, "base": "bark", "triangles": [1500, 780, 420]}
-  ]
-}
