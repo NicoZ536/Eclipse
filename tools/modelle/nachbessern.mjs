@@ -101,6 +101,11 @@ function shorten(d, { shorten: r, box }) {
   return done;
 }
 
+/** Knubbel am Rücken: Orte im Kasten rücken in der Tiefe bis `flat` heran */
+function flatten(d, { flat, box }) {
+  let done = 0; const P = d.position; for (let v = 0; v < d.n; v++) { const i = v * 3; if (P[i + 2] < flat - 0.001 && inBox([P[i], P[i + 1], P[i + 2]], box)) { P[i + 2] = flat; done++; } }
+  return done;
+}
 /**
  * Gesichtszüge als saubere Flächen: Jede Fläche aus `draw` ({ pts, tone, lift, glow, group }, Vieleck in x/y des Modells) legt sich von vorn auf das Netz der feinsten Stufe, `lift` Meter davor, und hängt am Knochen `bone`.
  * Sie kommt in alle Netzstufen; was schon gezeichnet ist, bleibt.
@@ -116,17 +121,17 @@ function draw(d, { draw: shapes, bone = 'head' }) {
     }
     if (best === -Infinity) throw new Error(`Kein Netz hinter ${x} ${y}`); return best;
   };
-  // Je Gruppe (Auge, Mund) eine glatte Grundfläche zweiter Ordnung, die alle Buckel des Netzes darunter knapp überragt: So schneiden sich die Lagen nicht
-  const smooth = (points) => {
-    const [xs, ys] = [0, 1].map((k) => points.map((p) => p[k])), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, base = (x, y) => { const u = (x - cx) / rx, v = (y - cy) / ry; return [1, u, v, u * u, u * v, v * v]; };
+  // Je Gruppe (Auge, Mund) eine glatte Grundfläche zweiter Ordnung (`plane`: eben), die alle Buckel des Netzes darunter knapp überragt: So schneiden sich die Lagen nicht
+  const smooth = (points, plane) => {
+    const [xs, ys] = [0, 1].map((k) => points.map((p) => p[k])), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, base = (x, y) => { const u = (x - cx) / rx, v = (y - cy) / ry; return plane ? [1, u, v] : [1, u, v, u * u, u * v, v * v]; }, m = plane ? 3 : 6;
     const grid = []; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 30; j++) { const x = x0 + ((x1 - x0) * i) / 60, y = y0 + ((y1 - y0) * j) / 30; grid.push([base(x, y), front(x, y)]); }
-    const A = Array.from({ length: 6 }, (_, r) => Array.from({ length: 7 }, (_, c) => grid.reduce((n, [b, z]) => n + b[r] * (c < 6 ? b[c] : z), 0)));
-    for (let i = 0; i < 6; i++) { let top = i; for (let r = i + 1; r < 6; r++) if (Math.abs(A[r][i]) > Math.abs(A[top][i])) top = r; [A[i], A[top]] = [A[top], A[i]]; for (let r = 0; r < 6; r++) { if (r === i) continue; const f = A[r][i] / A[i][i]; for (let c = i; c < 7; c++) A[r][c] -= f * A[i][c]; } }
-    const k = A.map((row, i) => row[6] / row[i]), at = (x, y) => base(x, y).reduce((n, b, i) => n + b * k[i], 0), up = Math.max(0, ...grid.map(([b, z]) => z - b.reduce((n, q, i) => n + q * k[i], 0))); return (x, y) => at(x, y) + up + 0.0004;
+    const A = Array.from({ length: m }, (_, r) => Array.from({ length: m + 1 }, (_, c) => grid.reduce((n, [b, z]) => n + b[r] * (c < m ? b[c] : z), 0)));
+    for (let i = 0; i < m; i++) { let top = i; for (let r = i + 1; r < m; r++) if (Math.abs(A[r][i]) > Math.abs(A[top][i])) top = r; [A[i], A[top]] = [A[top], A[i]]; for (let r = 0; r < m; r++) { if (r === i) continue; const f = A[r][i] / A[i][i]; for (let c = i; c <= m; c++) A[r][c] -= f * A[i][c]; } }
+    const k = A.map((row, i) => row[m] / row[i]), at = (x, y) => base(x, y).reduce((n, b, i) => n + b * k[i], 0), up = Math.max(0, ...grid.map(([b, z]) => z - b.reduce((n, q, i) => n + q * k[i], 0))); return (x, y) => at(x, y) + up + 0.0004;
   };
   const tones = new Set(d.looks.map((l) => hex(l.c))); shapes = shapes.filter((s) => !tones.has(s.tone)); if (!shapes.length) return 0;
   const place = Array.from(d.place), position = Array.from(d.position), look = Array.from(d.look), looks = d.looks.map((l) => ({ ...l })), lists = d.lists.map((l) => Array.from(l)), added = []; let next = place.reduce((m, q) => Math.max(m, q), 0) + 1;
-  const linear = (tone) => [0, 2, 4].map((i) => parseInt(tone.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)), grounds = new Map([...new Set(shapes.map((s) => s.group))].map((g) => [g, smooth(shapes.filter((s) => s.group === g).flatMap((s) => s.pts))])), planned = shapes.map(({ pts, lift, group }) => {
+  const linear = (tone) => [0, 2, 4].map((i) => parseInt(tone.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)), grounds = new Map([...new Set(shapes.map((s) => s.group))].map((g) => [g, smooth(shapes.filter((s) => s.group === g).flatMap((s) => s.pts), shapes.some((s) => s.group === g && s.plane))])), planned = shapes.map(({ pts, lift, group }) => {
     const flat = pts.map(([x, y]) => new Vector2(x, y)); if (ShapeUtils.area(flat) < 0) flat.reverse();
     let faces = ShapeUtils.triangulateShape(flat, []); const nodes = flat.map((p) => [p.x, p.y]), mid = new Map(), half = (a, b) => { const k = a < b ? `${a},${b}` : `${b},${a}`; let i = mid.get(k); if (i === undefined) { mid.set(k, (i = nodes.length)); nodes.push([(nodes[a][0] + nodes[b][0]) / 2, (nodes[a][1] + nodes[b][1]) / 2]); } return i; };
     const long = Math.max(...faces.flatMap((f) => f.map((a, k) => Math.hypot(nodes[a][0] - nodes[f[(k + 1) % 3]][0], nodes[a][1] - nodes[f[(k + 1) % 3]][1])))); // breite Flächen folgen der Rundung
@@ -152,7 +157,7 @@ await withTools(async (load) => {
   }
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
     const path = `src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) continue; const d = read(path), notes = []; let sum = 0;
-    for (const f of FIXES[name] ?? []) { const n = f.draw ? draw(d, f) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f); sum += n; notes.push(n); }
+    for (const f of FIXES[name] ?? []) { const n = f.flat ? flatten(d, f) : f.draw ? draw(d, f) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f); sum += n; notes.push(n); }
     if (!sum) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
     const { n, places, origin, step, place, position, normal, look, shade, thick, hatch, skinIndex, skinWeight, lists, ...head } = d;
     const file = encodeModel({ head, ...(FIXES[name].some((f) => f.draw) ? { step: 0.0003 } : {}), place, position: Float64Array.from(position), look, shade: Float64Array.from(shade, (x) => (x / 255) * 1.4), thick: Float64Array.from(thick, (x) => x * THICK_STEP), skinIndex, skinWeight, near: lists[0], mid: lists[1], far: lists[2] });

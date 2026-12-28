@@ -19,3 +19,13 @@ export function mouth(x, y, { w, h, smile = 0.1, upper, lower, seam }) {
   const line = (u) => y + smile * w * u * u, rise = (u) => (1 - Math.abs(u) ** 1.7) * (0.75 + 0.35 * Math.min(1, Math.abs(u) / 0.3)), at = (u, dy) => [x + u * w, line(u) + dy], along = (n, f) => steps(n, (t) => f(-1 + 2 * t));
   return [{ pts: [...along(10, (u) => at(u, rise(u) * h * 0.62)), ...along(6, (u) => at(-u, 0)).slice(1, -1)], tone: upper, lift: 0.0002 }, { pts: [...along(6, (u) => at(u, 0)), ...along(8, (u) => at(-u, -h * (1 - u ** 2) ** 0.8)).slice(1, -1)], tone: lower, lift: 0.0002 }, { pts: [...along(8, (u) => at(u * 1.04, 0.0009 * (1.2 - u * u))), ...along(8, (u) => at(-u * 1.04, -0.0009 * (1.2 - u * u)))], tone: seam, lift: 0.001 }].map((f) => ({ ...f, group: 'mouth' }));
 }
+/** Sehschlitz eines Helms: dunkle Fassung mit leuchtendem Kern. `from`, `to` = Abstand von der Mitte, `slant` hebt das äußere Ende */
+export function slit(side, x, y, { from, to, h, slant = 0.03, tone, glow, frame }) {
+  const at = (r, v) => [x + side * r, y + v + slant * (r - from)], bar = (g) => [at(from + 0.006 - g, -h - g), at(to - 0.004, -h * 0.8 - g), at(to + g, 0), at(to - 0.004, h * 0.75 + g), at(from - g, h * 0.55 + g)];
+  return [{ pts: bar(0.0032), tone: frame, lift: 0.0002 }, { pts: bar(0), tone, glow, lift: 0.001 }].map((f) => ({ ...f, group: `slit${side}`, plane: true }));
+}
+/** Augenlicht in einer dunklen Höhle: rundes Vieleck mit hellem Kern */
+export function light(side, x, y, r, { tone, core, glow }) {
+  const disc = (k) => steps(10, (t) => t * Math.PI * 2).slice(0, -1).map((a) => [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]);
+  return [{ pts: disc(1), tone, glow, lift: 0.0002 }, { pts: disc(0.45), tone: core, glow, lift: 0.001 }].map((f) => ({ ...f, group: `light${side}` }));
+}
