@@ -1,4 +1,6 @@
-/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { from, to, box, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile. Alle Maße in der Grundhaltung (m). */
+/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { from, to, box, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } für Überstände, { draw } für Gesichtszüge. Alle Maße in der Grundhaltung (m). */
+import { brow, eye, mouth } from './gesicht.mjs';
+
 const up = (lo, hi) => [[-0.6, 0.6], [lo, hi], [-0.6, 0.6]];
 export const FIXES = {
   // Wo der Kopf aus dem Bauplan kommt, schnitt das Umwandeln Kragen und Schultern waagrecht auf
@@ -24,4 +26,10 @@ export const FIXES = {
   npc_lost_soul: [{ box: [[0.2, 0.3], [0.55, 0.7], [-0.2, -0.08]], loose: 120, to: { foreL: 1 } }, { box: [[-0.3, -0.2], [0.55, 0.7], [-0.2, -0.08]], loose: 120, to: { foreR: 1 } }],
   // Hornspitze stach durch die Frontbahn des Wächters
   a_legs_goad: [{ shorten: 0.108, box: [[-0.2, -0.02], [-0.16, 0], [0, 0.2]] }],
+  // Augen, Brauen und Mund waren Farbkleckse der Vorlage: Haut darüber, dann sauber gezeichnet
+  arcanist: [
+    { from: ['9a86e8', 'a4a0ba', '9c6a49', 'd8ac52', 'a98448', 'f6e6d6', 'cf9c96', 'b4664a'], to: 'f0d9c8', box: [[-0.075, 0.085], [1.68, 1.818], [0.1, 0.2]] },
+    { from: ['d8ac52', 'a98448', 'f0d9c8', 'dcbfae', 'f6e6d6'], to: 'c0aedd', box: [[-0.27, 0.27], [1.2, 1.6], [-0.3, 0.03]] }, // hinterer Saum des Schulterkragens: zackiges Gold mit Hautsplittern, jetzt wie die Kante vorn
+    { draw: [1, -1].flatMap((g) => [...eye(g, 0.007 + g * 0.047, 1.785, { w: 0.019, h: 0.009, iris: '7d5fe0', glow: 0.5, lash: '2b1f45', white: 'f4eef4' }), brow(g, 0.007 + g * 0.047, 1.807, { w: 0.023, r: 0.0032, tone: '8d88a6' })]).concat(mouth(0.006, 1.697, { w: 0.022, h: 0.0085, upper: 'b26f7c', lower: 'c78590', seam: '6d3d4c' })) },
+  ],
 };

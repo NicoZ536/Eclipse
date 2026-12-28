@@ -4,6 +4,7 @@ import { EXPLICIT, EDGES, FIELDS, MAGIC, RECENT, THICK_STEP, TriangleMemory, typ
 /** Fertige Punkte und Dreieckslisten, noch in beliebiger Reihenfolge */
 export interface Plain {
   head: Omit<ModelHead, 'n' | 'places' | 'origin' | 'step'>;
+  /** kleinste Schrittweite der Lagen (m), sonst 0,8 mm: feiner nur, wo Gesichtszüge aufgezeichnet sind */ step?: number;
   /** Ort je Punkt; Punkte am selben Ort teilen Lage, Helligkeit, Dicke und Knochen */ place: ArrayLike<number>; position: Float64Array; look: Uint16Array; /** 0..1,4 */ shade: Float64Array; /** halber Durchmesser (m) */ thick: Float64Array;
   /** je Punkt vier Nummern in `head.bones` und Gewichte */ skinIndex?: Uint8Array; skinWeight?: Float32Array;
   near: Uint32Array; mid: Uint32Array; far: Uint32Array;
@@ -64,7 +65,7 @@ export function encodeModel(m: Plain): Uint8Array {
   const origin: [number, number, number] = [Infinity, Infinity, Infinity], top = [-Infinity, -Infinity, -Infinity];
   for (const v of order) for (let k = 0; k < 3; k++) { origin[k] = Math.min(origin[k]!, m.position[v * 3 + k]!); top[k] = Math.max(top[k]!, m.position[v * 3 + k]!); }
   for (let k = 0; k < 3; k++) origin[k] = Math.round(origin[k]! * 1e4) / 1e4;
-  const step = Math.max(0.0008, Math.ceil((Math.max(...top.map((v, k) => v - origin[k]!)) / 8191) * 1e5) / 1e5);
+  const step = Math.max(m.step ?? 0.0008, Math.ceil((Math.max(...top.map((v, k) => v - origin[k]!)) / 8191) * 1e5) / 1e5);
   const deltas = (list: number[], value: (v: number, axis: number) => number, size: number) => { const w = new VarWriter(); for (let axis = 0; axis < size; axis++) { let was = 0; for (const v of list) { const q = Math.round(value(v, axis)); w.signed(q - was); was = q; } } return Uint8Array.from(w.bytes); };
   // Häufige Farbflächen bekommen kleine Nummern, die passen in ein Byte
   const uses = m.head.looks.map(() => 0), looks = new VarWriter(); for (const v of order) uses[m.look[v]!]!++;
