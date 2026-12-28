@@ -76,7 +76,9 @@ export function guardian(look: FigureLook, detail: number): FigureModel {
   // Rüstungsstufen am Körper aus der Datei: Elfenbein und Gold hellen mit jeder Stufe auf
   const dye = { '#ebdfc6': IVORY[t]![0], '#b5a78c': IVORY[t]![1], '#deb056': GOLD[t]!, '#a98448': ['#5f4e36', '#7d6338', '#94743e', '#a98448', '#b48d42', '#c09c54'][t]! };
   return { key: `guardian|${w}|${t}|${wt}`, dye, geometry: s.finish({ ao: 0.8 }), rig, style, height: 2, size: 1.07, extra: (c) => { const i = c.rig.id('x_sun'); if (c.clip === 'dodge') c.S.s[i]! *= 1 - 0.75 * Math.sin(Math.PI * c.u) ** 0.5; else if (c.clip === 'death') c.S.s[i]! *= 1 - 0.6 * c.u; // Rad klappt bei der Rolle ein
-    c.S.q[i]!.multiply(tilt.setFromEuler(euler.set(-0.66 * c.view.z / Math.max(0.3, Math.hypot(c.view.x, c.view.z)), 0.3 * c.view.x, 0))).multiply(spin.setFromAxisAngle(Z, c.t * 0.35)); }, tip: [0, 0, tip], gait: { swingR: style === 'shield' ? 0.4 : 0.12, swing: style === 'shield' ? 0.35 : 0.12, sway: 0.85, bob: 1.2 }, opts: { handL: style === 'shield' ? 'up' : 'grip', grip2: style === 'maul' ? 0.36 : -0.2, wide: 0.035 } };
+    c.S.q[i]!.multiply(tilt.setFromEuler(euler.set(-0.66 * c.view.z / Math.max(0.3, Math.hypot(c.view.x, c.view.z)), 0.3 * c.view.x, 0))).multiply(spin.setFromAxisAngle(Z, c.t * 0.35)); }, tip: [0, 0, tip], gait: { swingR: style === 'shield' ? 0.4 : 0.12, swing: style === 'shield' ? 0.35 : 0.12, sway: 0.85, bob: 1.2 }, opts: { handL: style === 'shield' ? 'up' : 'grip', grip2: style === 'maul' ? 0.36 : -0.2, wide: 0.035 },
+    // über der Schulter läge die breite Klinge im Schulterstück
+    ...(style === 'great' ? { carry: { R: [-0.16, -0.42, 0.54], dR: [-0.6, 0.78, 0] } } : {}) };
 }
 /** Riemen und Schnallen hinten an Wade und Oberschenkel, wo die Schienen offen sind (Nahstufe) */
 function strapsBehind(s: Sculpt, lth: Paint, tr: Paint) {
