@@ -1,6 +1,6 @@
 /**
  * Die Zuflucht in Bildern: jeder Ort in der echten Spielansicht, je Ausbaustufe und Kapitel. Dazu Zeichenaufrufe und Dreiecke.
- * node e2e/zuflucht.mjs <ordner> [--stand 0/0,1/1,2/3,3/4,3/5 (Ausbau/Kapitel, 5 = Tageslicht, 6 = dazu alle Geretteten, Jagdbrett, Glocke und Hafen)] [--orte start,feuer,…] [--sicht quer,pc] [--dpr 1] [--ui] [--gespraech veyra]
+ * node e2e/zuflucht.mjs <ordner> [--stand 0/0,1/1,2/3,3/4,3/5 (Ausbau/Kapitel, 5 = Tageslicht, 6 = dazu alle Geretteten, Jagdbrett, Glocke und Hafen)] [--orte start,feuer,…] [--sicht quer,pc] [--dpr 1] [--ui] [--gespraech veyra] [--gelesen (alle Aufzeichnungen eingesteckt)]
  * --gespraech spricht einen Bewohner an und fotografiert die Nahansicht (je Lauf einer).
  * --orte nimmt auch freie Stellen als x:z (Versatz zum Feuer in Metern). Bilder, auf denen das Holzschild der Kater lesbar ist, gehören nicht ins Repo.
  */
@@ -18,12 +18,13 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 for (const view of opt('sicht', 'quer').split(',')) for (const state of opt('stand', '0/0,1/1,2/3,3/4,3/5').split(',')) {
   const [level, life] = state.split('/').map(Number), [width, height] = SIZES[view], page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +opt('dpr', '1') }); page.on('pageerror', (e) => console.log('FEHLER', e.message));
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?debug`, { timeout: 200_000 }); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 200_000 });
-  await page.evaluate(async ([level, life]) => {
+  await page.evaluate(async ([level, life, read]) => {
     const { STORY_REGIONS } = await import('/src/contracts/ids.ts'), { Regions } = await import('/src/sim/registry.ts'), app = window.__app; app.updateSettings((s) => { s.quality = 'high'; s.seenHints = ['tip_install', 'tip_turn', 'tip_keep']; }); app.render.gov.frame = () => 'none'; app.render.gov.scale = 1;
     app.createCharacter('Test', 'guardian'); const q = app.profile; for (const b in q.hub.buildings) q.hub.buildings[b] = level; q.story.unlockedRegions = ['woods', 'valtheris']; STORY_REGIONS.slice(0, life).forEach((r) => { q.story.bosses[Regions.get(r).boss] = 'wanderer'; }); if (life >= 5) q.story.bosses.eclipse_heart = 'wanderer';
     if (life >= 6) { const { DOOR_IDS } = await import('/src/contracts/ids.ts'), { BOSS_FLAG, BELL_FLAG } = await import('/src/data/story/types.ts'), { HOMECOMING } = await import('/src/data/story/sea.ts'); for (const f of [...DOOR_IDS.map((d) => `door_${d}`), ...Object.values(BOSS_FLAG), BELL_FLAG, 'talk_guest_lodge', HOMECOMING.id]) q.story.flags[f] = true; }
+    if (read) { const { LORE } = await import('/src/data/lore.ts'); q.story.lore = LORE.map((l) => l.id); for (const l of LORE) q.story.flags[`lore_${l.id}`] = true; }
     app.enterHub();
-  }, [level, life]);
+  }, [level, life, a.includes('--gelesen')]);
   await page.waitForFunction(() => { const s = window.__app.session; return window.__app.screen === 'game' && s?.world?.mem?.cats && s.world.state.time > 1.5 && !window.__app.curtain?.up; }, null, { timeout: 200_000 });
   if (!a.includes('--ui')) await page.addStyleTag({ content: '#ui { display: none !important; }' });
   for (const name of opt('orte', Object.keys(SPOTS).join()).split(',').filter(Boolean)) {

@@ -121,7 +121,9 @@ Dazu angesehen:
 - **Gespräche:** Alle sechs Bewohner in der Nahansicht (Ausbau 3, Kapitel 4, 852×393). Jedes Gesicht ist frei, der Hintergrund ist jeweils der eigene Ort.
 - **Ausbau:** Schmiede im laufenden Spiel von 0 auf 1 gebaut. Sie stand nach dem kurzen Neuaufbau da, hier ohne Grafikkarte nach knapp 5 s, und der Held blieb an seinem Platz.
 
-**Wackelt:** `stationen.mjs pc` brach in Etappe 1 und 2 im Rundgang durch die Reiter ab, jedes Mal an einer anderen Stelle (`sanctuary/works`, `archive/records`, `smithy/works`) und ebenso auf dem gemeinsamen Zweig ohne meinen Umbau (`archive/works`). In Etappe 3, nach dessen neuem Stand und ohne andere Last, lief es durch. Die Ursache habe ich nicht untersucht.
+**Stille Orte ohne Aufzeichnung:** Eingesteckte Aufzeichnungen verschwinden jetzt samt Sockel. Friedhof, Linde und Steg habe ich mit allen Aufzeichnungen gelesen angesehen (`e2e/zuflucht.mjs … --gelesen`, Ausbau 0 und 3). Keiner braucht einen Ersatz: Grabsteine, Schaukel und Bank sowie der Steg selbst tragen den Ort.
+
+**Wackelt:** `stationen.mjs pc` brach in Etappe 1 und 2 im Rundgang durch die Reiter ab, jedes Mal an einer anderen Stelle (`sanctuary/works`, `archive/records`, `smithy/works`) und ebenso auf dem gemeinsamen Zweig ohne meinen Umbau (`archive/works`). In Etappe 3, nach dessen neuem Stand und ohne andere Last, lief es durch. Die Ursache habe ich nicht untersucht. Nach dem Einmischen von 13b7e4e2 scheiterte der erste Lauf einmal daran, dass die Karte noch keinen Auftragstext zeigte; der zweite lief ohne Änderung vollständig durch. `tsc`, 187 Tests der Etappen und `karten-gleich` (878, 0 verschieden) sind auf diesem Stand in Ordnung.
 
 **Weitere Grenzen:**
 - Auf dem PC-Format (1600×900) habe ich nur den Startpunkt verglichen, die übrigen Orte nur im iPhone-Format. Auf einem echten Gerät wurde nicht gespielt.
