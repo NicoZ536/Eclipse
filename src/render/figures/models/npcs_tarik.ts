@@ -5,6 +5,7 @@ import { Sculpt, type Paint } from '../core/sculpt';
 import { arm, boot, cloth, fist, hairCap, leather, torso } from '../parts/body';
 import { belt, cowl, strap } from '../parts/gear';
 import { type FaceOpt, facePaint, limbPaint, throat, visage } from '../parts/face';
+import { lively } from '../parts/character';
 import { C } from '../anim/pose';
 import type { Builder } from './index';
 import { PI, armBand, box, gold, hoop, iron, lathe, poised, sleeve, trouser, trunk, wood, wrap } from './npcs_parts';
@@ -43,7 +44,7 @@ export const tarik: Builder = (_l, detail) => {
   });
   // Rechts ein Putztuch, links die Lampe, an der er gerade arbeitet
   s.held('R', (k) => { s.cloth((u, v) => { const a = u * 2 * PI; return [Math.sin(a) * (0.05 + 0.03 * v), 0.04 - v * 0.17 - 0.03 * Math.sin(a * 2) * v, Math.cos(a) * (0.05 + 0.02 * v) + 0.01]; }, W.linenL, { skin: k, nu: 6, nv: 3, thick: 0.01, noOcc: true, wear: 0.2 }); }); s.keep(() => s.at(rig.at('wpnL'), [0, 0, 0], 1, () => { const k = 'x_handlampe'; hoop(s, [0, 0.0, 0], [0.05, 0.06], 0.008, gold, k, { n: 12, seg: 5 }); s.at([0, -0.045, 0], [0, 0.4, 0], 1, () => lamp(s, 1.25, GLASS[1]!, k)); }));
-  return { key: 'npc_tarik', geometry: s.finish(), rig, style: 'focus', height: 1.84, bound: 1.7, gait: { sway: 1, bob: 1.1, swing: 0.24, swingR: 0.3 }, opts: { handL: 'up', toeOut: 0.22 },
+  return lively({ key: 'npc_tarik', geometry: s.finish(), rig, style: 'focus', height: 1.84, bound: 1.7, gait: { sway: 1, bob: 1.1, swing: 0.24, swingR: 0.3 }, opts: { handL: 'up', toeOut: 0.22 },
     life: (c) => { const p = c.P, t = c.t; if (c.clip) return; p[C.head + 1]! += 0.04 * Math.sin(t * 0.9); p[C.hip]! += 0.01 * Math.sin(t * 0.7); p[C.L + 1]! += 0.012 * Math.sin(t * 1.9); },
     extra: (c) => { v.set(0, 0, 1).applyQuaternion(c.S.q[B.chest]!); c.S.q[own]!.setFromEuler(e.set(0.05 * Math.sin(c.t * 1.7) - 0.3 * c.speed * 0.2, Math.atan2(v.x, v.z), 0.06 * Math.sin(c.t * 1.3))); }, // die Lampe hängt immer lotrecht
     rest: [
@@ -51,5 +52,5 @@ export const tarik: Builder = (_l, detail) => {
       gest(3.4, ...stay({ u: 0.6, R: [0.14, 0.42, 0.4], dR: [0.2, 1, 0], head: [0.1, 0, 0], chest: [0.02, 0, 0] }, 1.0, { R: [0.14, 0.36, 0.42] }), ...stay({ u: 1.5, L: [-0.1, 0.12, 0.52], head: [0.22, 0.05, -0.12], R: [0.12, 0.38, 0.4] }, 2.4, { head: [0.24, 0.08, 0.12] }), { u: 2.7, R: [0.12, 0.44, 0.38] }), // rückt die Lupenbrille zurecht und sieht ganz genau hin
       gest(3.6, { u: 0.5, head: [-0.12, -0.5, 0.05], chest: [0, -0.1, 0] }, ...stay({ u: 0.9, R: [-0.5, 0.4, 0.3], dR: [-0.3, 1, 0], head: [-0.24, -0.62, 0.05], chest: [-0.06, -0.12, 0] }, 1.6, { R: [-0.44, 0.44, 0.34] }), { u: 2.1, R: [-0.24, -0.3, 0.5], head: [0.02, 0.2, 0] }, { u: 2.5, R: [-0.3, -0.1, 0.6], head: [0.1, 0.05, -0.05] }, { u: 2.8, head: [-0.02, 0.05, 0.05] }), // tippt eine Lampe am Joch an und nickt zufrieden
     ],
-    ...poised({ hip: [-0.02, -0.02, 0], hipR: [0, -0.06, 0.02], spine: [0.02, 0, -0.01], chest: [0.02, -0.02, -0.01], head: [-0.02, 0.06, 0.05], R: [-0.16, -0.62, 0.34], dR: [0.1, 0.4, 0.9], L: [0.12, -0.34, 0.56], dL: [0, 1, 0.05], fR: [-0.03, 0, 0.04], fL: [0.04, 0, -0.02] }, { L: [0.02, 0.0, 0.72], R: [-0.4, -0.26, 0.56], dR: [-0.3, 0.6, 0.8], head: [-0.06, 0.1, -0.06], chest: [-0.02, 0.05, 0] }, 3, { R: [-0.56, -0.12, 0.46], head: [0.06, -0.08, 0.08] }) };
+    ...poised({ hip: [-0.02, -0.02, 0], hipR: [0, -0.06, 0.02], spine: [0.02, 0, -0.01], chest: [0.02, -0.02, -0.01], head: [-0.02, 0.06, 0.05], R: [-0.16, -0.62, 0.34], dR: [0.1, 0.4, 0.9], L: [0.12, -0.34, 0.56], dL: [0, 1, 0.05], fR: [-0.03, 0, 0.04], fL: [0.04, 0, -0.02] }, { L: [0.02, 0.0, 0.72], R: [-0.4, -0.26, 0.56], dR: [-0.3, 0.6, 0.8], head: [-0.06, 0.1, -0.06], chest: [-0.02, 0.05, 0] }, 3, { R: [-0.56, -0.12, 0.46], head: [0.06, -0.08, 0.08] }) }, { seed: 6.4, smile: 0.5, beam: 0.95, lids: 0.04, brows: 0.25, tilt: 0.15, gaze: 1.2 });
 };

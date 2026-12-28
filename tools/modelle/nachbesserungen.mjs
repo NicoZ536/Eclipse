@@ -1,5 +1,23 @@
-/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { from, to, box, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { draw, flush } für Gesichtszüge. Alle Maße in der Grundhaltung (m). */
-import { brow, eyes, light, lips, mouth, shut, slit } from './gesicht.mjs';
+/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { from, to, box, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { clear, box } für eingebackene Schatten, { draw, flush } für Gesichtszüge. Alle Maße in der Grundhaltung (m). */
+import { brow, eye, eyes, light, lips, mouth, shut, slit } from './gesicht.mjs';
+
+/** Dieselbe Person, zwei Dateien: Ratsherr Osric, ängstlich und müde von Reue. Weite, helle Augen mit kleiner Iris, fallende Winkel, schwere Tränensäcke, bebender Mund zwischen Schnauz- und Kinnbart */
+const OSRIC = [
+  ...[[-0.096, -0.028], [0.021, 0.076]].map((x) => ({ from: ['f7f1eb', '2a2024', 'a8967c', 'bd8d79', '86765f'], to: 'd2c9b3', box: [x, [1.757, 1.84], [0.17, 0.23]], dots: true })),
+  { clear: 168, box: [[-0.105, 0.09], [1.755, 1.835], [0.16, 0.222]] },
+  { draw: [...eyes(-0.007, 1.8005, 0.0555, { w: 0.0235, h: 0.0145, slant: -0.17, peak: -0.06, round: 2.3, droop: 0.1, bag: 0.6, big: 0.82, iris: '8a9a94', lash: '4a3a36', white: 'f3ece0', skin: 'c0b09a' }, { left: { w: 0.0205 } }), ...lips(-0.004, 1.6605, { w: 0.034, smile: -0.004, up: 0.003, low: 0.006, bow: 0.3, lip: '9a6a60', lipLow: 'b08272', rim: '4d302e' })] },
+];
+/** Frauke, junge Schmiedin, fest und wach: Mandelaugen in Bernstein mit Wimpern, geschwungener Mund mit Amorbogen */
+const FRAUKE = [
+  ...[[-0.103, -0.043], [0.0, 0.056]].map((x) => ({ from: ['f7f1ee', '161010', 'e6cdc3', 'b67d6c', '765246', 'd9d4d2', '994a3f', 'efb89f'], to: 'ecc6ad', box: [x, [1.665, 1.722], [0.13, 0.2]], dots: true })),
+  { from: 'a0503f', to: 'ecc6ad', box: [[-0.06, 0.04], [1.59, 1.63], [0.15, 0.24]] },
+  { draw: [...eyes(-0.019, 1.6945, 0.0495, { w: 0.0215, h: 0.013, slant: 0.14, peak: 0.16, round: 2.4, droop: 0.04, lashes: 2, iris: 'c07f2c', lash: '3a1a16', white: 'f9f3ec', skin: 'd3a08a' }, { left: { w: 0.019 } }), ...lips(-0.0085, 1.614, { w: 0.029, smile: 0.0025, up: 0.0055, low: 0.0075, bow: 0.7, lip: 'b05c50', lipLow: 'c47566', rim: '60292a' })] },
+];
+/** Arnulf, ihr Vater, seit hundert Jahren am Amboss: schmale, müde Augen in mattem Bernstein, schwere Lider, tiefe Tränensäcke. Der Bart verdeckt den Mund. `Z`: Tiefe des Gesichts, je Datei anders */
+const arnulf = (Z) => [
+  ...[[-0.072, -0.03], [0.026, 0.066]].map((x) => ({ from: ['b8927a', '491a10', 'b27e6b', '8a6248', '54403c', '86705e', '5a5c74'], to: 'e3b898', box: [x, [1.503, 1.552], Z], dots: true })),
+  { draw: eyes(-0.0005, 1.529, 0.0475, { w: 0.0185, h: 0.0095, slant: -0.16, peak: 0.02, round: 2.2, droop: 0.32, bag: 1, iris: 'a5793f', lash: '43302c', white: 'efe5d6', skin: 'c79a7e' }) },
+];
 
 const up = (lo, hi) => [[-0.6, 0.6], [lo, hi], [-0.6, 0.6]];
 export const FIXES = {
@@ -51,6 +69,38 @@ export const FIXES = {
     { from: ['b0925a', '8d7a68', 'ba9984', 'b68a6a', '986645', 'd9c08a', '874e23', 'cd9c85'], to: 'dccbc4', box: [[-0.09, 0.085], [1.56, 1.592], [0.1, 0.3]] }, { from: ['b0925a', 'cd9c85'], to: 'dccbc4', box: [[-0.05, 0.04], [1.48, 1.5], [0.1, 0.3]] },
     { draw: [1, -1].flatMap((g) => shut(g, -0.005 + g * 0.054, 1.5785, { w: 0.0225, sag: 0.0055, r: 0.0012, lash: '7d6650', skin: 'bba6a6', lashes: 4 })).concat(mouth(-0.004, 1.4925, { w: 0.0265, h: 0.0095, smile: 0.02, upper: 'b59ca8', lower: 'c3aeb6', seam: '84707e' })) },
   ],
+  // Schmied, brummig und ehrlich: tiefliegende, kantige Augen in Stahlblau unter schwerem Lid, schmaler, fest geschlossener Mund im Bart
+  npc_brannoc: [
+    ...[[-0.078, -0.022], [0.012, 0.066]].map((x) => ({ from: ['4b2b1d', '170605', '3e3034', '6a4836', 'cd937d', 'c58a78', 'c29f89', 'caac9b'], to: 'e0af94', box: [x, [1.54, 1.582], [0.06, 0.13]], dots: true })),
+    { from: ['e8c0a8', 'cd937d', 'caac9b', '84593f'], to: 'b0623e', box: [[-0.062, 0.062], [1.455, 1.508], [0.08, 0.2]], dots: true },
+    { draw: [...eyes(-0.005, 1.561, 0.041, { w: 0.0175, h: 0.0095, slant: -0.04, peak: -0.1, round: 2.8, droop: 0.28, bag: 0.6, line: 1.2, iris: '6c8794', lash: '2f1d18', white: 'efe6da', skin: 'c48f76' }), ...lips(-0.002, 1.4885, { w: 0.032, smile: -0.003, up: 0.0035, low: 0.007, bow: 0.2, lip: 'a8604e', lipLow: 'c07a62', rim: '552720' })] },
+  ],
+  // Fischer und Koch, lacht gern: runde Augen in Seegrün unter halb gesenktem Lid; den Mund verdeckt der Schnauzbart ganz
+  npc_onno: [
+    ...[[-0.048, 0.0], [0.045, 0.086]].map((x) => ({ from: ['46383a', '170507', '5d2b17', '9e5f41', '6a5044', 'b87350', 'cf8468', 'd0b79c', 'abad96'], to: 'e4bb9b', box: [x, [1.41, 1.47], [0.12, x[0] > 0 ? 0.166 : 0.195]], dots: true })),
+    { ease: 14, box: [[-0.066, 0.012], [1.395, 1.485], [0.12, 0.21]] }, { ease: 14, box: [[0.04, 0.105], [1.395, 1.485], [0.09, 0.172]] }, { clear: 172, box: [[-0.05, 0.004], [1.405, 1.47], [0.12, 0.2]] }, { clear: 172, box: [[0.05, 0.1], [1.405, 1.47], [0.09, 0.166]] }, // Wölbung der alten Knopfaugen
+    { draw: eyes(0.022, 1.451, 0.0485, { w: 0.0208, h: 0.0125, slant: -0.02, peak: 0, round: 2, droop: 0.16, big: 0.92, iris: '5b8c80', lash: '3b2a26', white: 'f8f1e6', skin: 'dcae90' }, { left: { dx: -0.003, w: 0.0175, dy: 0.002 } }) },
+  ],
+  // Lampenmacher, jung und neugierig: große, offene Augen in warmem Braun mit Wimpern, breites Lachen mit Zähnen
+  npc_tarik: [
+    ...[[-0.075, -0.01], [0.015, 0.075]].map((x) => ({ from: ['f0e6cc', 'd5b6a5', 'eee0d6', '4c3e3c', '9b7557'], to: 'c08a64', box: [x, [1.55, 1.605], [0.05, 0.13]], dots: true })),
+    { from: ['f0e6cc', 'aa6d4a'], to: 'c08a64', box: [[-0.055, 0.06], [1.455, 1.505], [0.05, 0.14]] },
+    { ease: 24, box: [[-0.08, 0.08], [1.435, 1.515], [0.03, 0.14]] }, { clear: 176, box: [[-0.05, 0.05], [1.45, 1.503], [0.07, 0.14]] },
+    { draw: [...eyes(0.0025, 1.579, 0.0435, { w: 0.022, h: 0.0145, slant: 0.1, peak: 0.1, round: 2.3, line: 0.7, iris: '8a5226', lash: '24140f', white: 'faf3e8', skin: 'a87350' }), ...lips(0.002, 1.484, { w: 0.041, smile: 0.0085, skew: 0.0015, open: 0.0085, up: 0.0032, low: 0.0055, bow: 0.25, lip: 'ae7053', lipLow: 'c28465', rim: '5a2f22', bite: 0.0017, teeth: 'fff8ec' })] },
+  ],
+  // Maeras toter Bruder, traurig: blasse Augen, deren äußere Winkel fallen, müde Lider, ein schmaler, gesenkter Mund in der Farbe der Haut
+  npc_joren: [
+    ...[[-0.06, -0.004], [0.034, 0.084]].map((x) => ({ from: ['f1f5f0', '0c100e', 'dae3e7', '9faca3'], to: 'a9b9b0', box: [x, [1.51, 1.565], [0.1, 0.19]], dots: true })),
+    { ease: 14, box: [[-0.05, 0.065], [1.41, 1.462], [0.14, 0.215]] },
+    { draw: [...eyes(0.014, 1.5405, 0.0455, { w: 0.0205, h: 0.013, slant: -0.2, peak: -0.12, round: 2.1, droop: 0.15, bag: 0.6, big: 0.98, iris: '6f8fa8', lash: '2b2c33', white: 'e6ecea', skin: '8b9a98' }, { left: { w: 0.019 } }), ...lips(0.011, 1.4385, { w: 0.0265, smile: -0.0045, up: 0.004, low: 0.006, bow: 0.6, lip: '847c80', lipLow: '948c8e', rim: '474650' })] },
+  ],
+  // Bäckerin mit Augenbinde: nur der Mund, voll und herzlich, ein Winkel höher
+  npc_greta: [
+    { from: ['b5654a', 'c9a993'], to: 'e0b89d', box: [[-0.05, 0.05], [1.455, 1.497], [0.12, 0.22]] },
+    { ease: 12, box: [[-0.06, 0.06], [1.45, 1.502], [0.1, 0.24]] },
+    { draw: lips(-0.001, 1.4755, { w: 0.031, smile: 0.007, skew: 0.0015, up: 0.0055, low: 0.008, bow: 0.45, lip: 'c07c6c', lipLow: 'd0937f', rim: '6f3a34' }) },
+  ],
+  npc_osric: OSRIC, councilman: OSRIC, npc_frauke: FRAUKE, chain_daughter: FRAUKE, npc_arnulf: arnulf([0.19, 0.25]), chain_father: arnulf([0.12, 0.175]),
   // Farbflecken aus dem Bild der Vorlage
   // Köchin: runde, warme Augen mit Lachfältchen, kleine Tränensäcke, breiter herzlicher Mund
   npc_berta: [

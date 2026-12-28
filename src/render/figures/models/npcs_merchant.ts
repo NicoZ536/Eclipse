@@ -9,8 +9,8 @@ import type { Builder } from './index';
 import { PI, add, box, hat, hoop, iron, lantern, lathe, lerp, poised, scroll, sleeve, trouser, trunk } from './npcs_parts';
 
 const WARM = glow('#ffc266', 0.9), MOTH = glow('#8fe8c8', 0.85), SOLE = dye('#241a16');
-const FACE: Person = { tone: '#cf9871', deep: '#84513c', warm: '#c9664c', iris: '#6a5a3a', rim: '#2b2318', brow: '#ded8ca', lips: '#a2614f', lipLow: '#b0705c', age: 1, own: 0.5,
-  build: { wide: 0.03, jaw: 0.02, nose: [1.65, 1.6, 0.6], ridge: 0.6, cheek: 1.2, gaunt: 0.4, open: 0.8, browW: 1.7, browTilt: -0.4, browUp: 0.012 } };
+const FACE: Person = { tone: '#cf9871', deep: '#84513c', warm: '#c9664c', iris: '#a8742f', rim: '#3a2414', brow: '#ded8ca', lips: '#a2614f', lipLow: '#b0705c', age: 1, own: 0.5,
+  build: { wide: 0.03, jaw: 0.02, nose: [1.65, 1.6, 0.6], ridge: 0.6, cheek: 1.2, gaunt: 0.4, open: 0.8, eyeTilt: -0.05, bare: true, lidOut: 0.006, lip: 0.8, browW: 1.7, browTilt: -0.4, browUp: 0.012 } };
 
 export const merchant: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.195, hipW: 0.11, spine: 0.13, chest: 0.17, neckH: 0.21, neck: 0.065, head: 0.255, armU: 0.28, armL: 0.265, legU: 0.41, legL: 0.4 })), h = rig.body.hipH, n = rig.at('neck'), c = rig.at('head'), H = rig.body.head;
@@ -65,6 +65,6 @@ export const merchant: Builder = (_l, detail) => {
   });
   // Knotenstab
   s.weapon('R', (k) => { s.tube([[0, -0.95, 0], [0.012, -0.5, 0.01], [-0.008, 0, 0], [0.016, 0.35, 0.0], [-0.01, 0.6, 0.01], [0.07, 0.76, 0.01], [0.14, 0.68, 0.0], [0.09, 0.58, 0]], (t) => 0.022 + 0.006 * Math.sin(t * 31) + 0.006 * t, wd, { skin: k, seg: 5, steps: 12, noOcc: true }); lathe(s, [0, -0.93, 0], [[0.012, -0.03], [0.028, -0.02], [0.028, 0.03]], iron, k, { seg: 6 }); lathe(s, [0.004, 0.1, 0], [[0.024, -0.06], [0.032, -0.04], [0.032, 0.04], [0.024, 0.06]], teal, k, { seg: 6 }); });
-  return { key: 'npc_merchant', geometry: s.finish({ ao: 0.85 }), rig, style: 'staff', height: 1.95, bound: 2.4, tip: [0, 0, 0.7], gait: { sway: 1.5, bob: 1.2, swing: 0.3, swingR: 0.2, stride: 0.75, lean: 0.4 }, opts: { reach: 0 }, extra: (x) => live(x, { seed: 8.6, smile: 0.35, beam: 0.7, lids: 0.16, brows: 0.3, tilt: 0.3 }),
+  return { key: 'npc_merchant', geometry: s.finish({ ao: 0.85 }), rig, style: 'staff', height: 1.95, bound: 2.4, tip: [0, 0, 0.7], gait: { sway: 1.5, bob: 1.2, swing: 0.3, swingR: 0.2, stride: 0.75, lean: 0.4 }, opts: { reach: 0 }, extra: (x) => live(x, { seed: 8.6, smile: 0.35, beam: 0.7, lids: 0.24, brows: 0.3, tilt: 0.3 }),
     ...poised({ hip: [0, -0.07, -0.06], hipR: [0.1, -0.05, 0], spine: [0.2, 0, 0.02], chest: [0.14, 0.03, 0.03], head: [-0.36, 0.04, 0.05], R: [-0.36, -0.3, 0.62], dR: [-0.06, 0.93, -0.34], L: [0.0, -0.4, 0.4], dL: [-0.5, 0.6, 0.3], fR: [-0.03, 0, -0.02], fL: [0.03, 0, 0.12] }, { L: [0.3, -0.2, 0.62], dL: [0.2, 0.6, 0.8], spine: [0.28, 0.06, 0.02], head: [-0.42, -0.04, -0.06] }, 2.8, { L: [0.16, -0.3, 0.6], head: [-0.26, -0.04, -0.08] }) };
 };
