@@ -74,11 +74,63 @@ Je Raum: was der Ort ist, und was den Kampf dort besonders macht. **Fett** = Wah
 - **cit_treasure** Gewölbe mit Gittern, D **Ringkammer**. · **cit_bride** Heckengänge, E **Traualtar**. · **cit_telescope** Sternplattformen, D **großes Fernrohr**. · **cit_novices** Eishöhlen mit Wasserlöchern, C **Eisbruch**. · **cit_puppets** Hinterbühne, X **Bühne mit Versenkung**. · **cit_mirrors** Spiegelreihen, E **Saal der zwei Hälften**.
 
 ## Fertige Karten
-| Karte | Aufrufe / Dreiecke höchstens (852×393) | Bot allein vorher → nachher | zu viert vorher → nachher |
-|---|---|---|---|
-| chain_home | 48 / 138.000 (vorher 48 / 134.000) | 4,4 → 4,9 min | 3,6 → 3,1 min |
+### Kette (12 von 12)
+Alle mit Startwert 5 bis zum Sieg gespielt, allein mit Begleiterin und zu viert (Wächter, Schatten, Arkanist, Seelenrufer). Bot-Minuten; auf Menschenzeit umgerechnet liegen alle zwischen 7 und 13 Minuten. Der Weg im Grundriss ist unverändert, darum auch die Lauflänge. Vergleichswerte vorher nur bei `chain_home` gemessen.
 
+| Karte | allein (min) | zu viert (min) |
+|---|---|---|
+| chain_home | 4,4 → 4,9 | 3,6 → 3,1 |
+| chain_tracks | 6,7 | 3,6 |
+| chain_frauke | 7,0 | 4,7 |
+| chain_foreman | 6,6 | 3,0 |
+| chain_letters | 6,8 | 4,1 |
+| chain_nail | 5,0 | 2,2 |
+| chain_break | 6,1 | 3,1 |
+| chain_crew | 8,1 | 3,7 |
+| chain_night | 6,8 | 2,7 |
+| chain_rivets | 7,1 | 3,4 |
+| chain_worm | 6,4 | 4,4 |
+| chain_lanterns | 5,3 | 4,2 |
+
+`chain_home`
 ![chain_home](karten-hoehe-chain_home.jpg)
+
+`chain_tracks`
+![chain_tracks](karten-hoehe-chain_tracks.jpg)
+
+`chain_frauke`
+![chain_frauke](karten-hoehe-chain_frauke.jpg)
+
+`chain_foreman`
+![chain_foreman](karten-hoehe-chain_foreman.jpg)
+
+`chain_letters`
+![chain_letters](karten-hoehe-chain_letters.jpg)
+
+`chain_nail`
+![chain_nail](karten-hoehe-chain_nail.jpg)
+
+`chain_break`
+![chain_break](karten-hoehe-chain_break.jpg)
+
+`chain_crew`
+![chain_crew](karten-hoehe-chain_crew.jpg)
+
+`chain_night`
+![chain_night](karten-hoehe-chain_night.jpg)
+
+`chain_rivets`
+![chain_rivets](karten-hoehe-chain_rivets.jpg)
+
+`chain_worm`
+![chain_worm](karten-hoehe-chain_worm.jpg)
+
+`chain_lanterns`
+![chain_lanterns](karten-hoehe-chain_lanterns.jpg)
+
+Zeichenlast in allen Räumen 852×393 auf `high`: höchstens 49 Aufrufe und 145.000 Dreiecke (Grenze 150 / 250.000).
+
+**Der endlose Aufstieg** (freie Kettenkarte) hat Eisenrand, Tiefe und Kette unter den Stegen bekommen, aber keine neuen Durchbrüche: Mit Schlitzen fehlte Platz für Karren, Bolzen und Halteringe (`tests/world.climb*` schlug an). Die Funktion geht vor.
 
 ## Wünsche nach Wahrzeichen (nicht erzeugt)
 - **Der große Nagel** (`chain_home`, `chain_nail`): geschmiedeter Vierkantnagel, 6 m dick, mindestens 12 m hoch sichtbar, darum gewickelt drei Kettenwindungen, am Schaft Hammerspuren und das Zeichen Hammer und Sonne. Zurzeit steht dort ein Obelisk auf einem Mauersockel.

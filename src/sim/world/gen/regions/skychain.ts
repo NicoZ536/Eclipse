@@ -6,9 +6,9 @@ import { Stage, type RoomCtx } from '../stage';
 import { apse, both, crag, lay, pair, polar, splits, tone } from './citadel_scenes';
 import { place } from './shared';
 import { G, along, bunks, chain, fireplace, fittings, graves, hole, link, plates, press, rim, slag, spares, tools, watch, winch } from './skychain_kit';
-import { FREE } from './skychain_free';
+import { YARDS } from './skychain_yards';
 import { STAIRS } from './skychain_stairs';
-import { STORY } from './skychain_story';
+import { WORKS } from './skychain_works';
 import type { RegionGen, RoomModule } from './types';
 
 const platform = (name: string, shape: (x: RoomCtx) => void, dress: (x: RoomCtx) => void, o: Partial<RoomModule> = {}): RoomModule => ({ name, shape: (x) => { shape(x); fittings(x); }, dress, ...o });
@@ -45,7 +45,7 @@ const keys: RoomModule[] = [
   forge('Die letzte Zange', (x) => { place(x, 2.8, tools, spares, press); rim(x, 14, ['banner', null, 'brazier', null]); }),
 ];
 /** Rastplatz: Feuer in der Mitte, rechts und links ist Platz für Truhe und Portal. */
-const hearthplace = (x: RoomCtx) => { const r = x.room; lay(x, sdCircle(r.x, r.z, r.r), G.stone, 0.15); tone(x, sdCircle(r.x, r.z, r.r - 1.5), G.wood); x.mid().paint(2.6, G.ash, 0.5); };
+const hearthplace = (x: RoomCtx) => { const r = x.room; lay(x, sdCircle(r.x, r.z, r.r), G.path, 0.15); tone(x, sdCircle(r.x, r.z, r.r - 1.5), G.wood); x.mid().paint(2.6, G.ash, 0.5); };
 
 /** Was die Schmiede hier stehen gelassen haben (data/events/chain) */
 const leftover = (x: RoomCtx) => { const id = x.room.tags.find((t) => t.startsWith('event:'))?.slice(6), a = x.spot(); if (id && a !== undefined) eventDef(id)!.place(x.at(a, x.room.r - (x.room.slot === 'start' ? 2.2 : 3.2)), x); /* am Start bleiben 5,6 m um die Helden frei */ };
@@ -64,4 +64,4 @@ export const skychain: RegionGen = {
   },
 };
 // Je Auftrag ein eigenes Stück der Kette (gen/sections/skychain)
-skychain.sections = Object.fromEntries(Object.entries({ ...STORY, ...STAIRS, ...FREE }).map(([id, l]) => [`q_${id}`, chain(l, skychain)]));
+skychain.sections = Object.fromEntries(Object.entries({ ...WORKS, ...STAIRS, ...YARDS }).map(([id, l]) => [`q_${id}`, chain(l, skychain)]));

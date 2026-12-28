@@ -54,8 +54,9 @@ ExtraDefs.be_vale = { n: 4, tall: true, build(k, v) {
 export function chainEdge(b: BorderKit, line: Contour) {
   const { c, r } = b, { w } = c.map;
   for (const p of along(line, () => 1)) {
-    const [nx, nz] = b.grad(p.x, p.z, 1.3), x = p.x - nx * 0.16, z = p.z - nz * 0.16, inner = c.map.ground[Math.floor(p.z - nz * 1.2) * w + Math.floor(p.x - nx * 1.2)], wood = inner === GROUND.wood;
-    c.place({ kind: wood ? 'be_beam' : 'be_iron', x, z, rot: Math.atan2(nx, nz), y: 0, variant: wood ? r.weighted([{ w: 1, v: 0 }, { w: 4, v: 1 }, { w: 1, v: 2 }]) : r.weighted([{ w: 3, v: 0 }, { w: 1, v: 1 }, { w: 1, v: 2 }, { w: 12, v: 3 }]), scale: 1 });
+    const [nx, nz] = b.grad(p.x, p.z, 1.3), inner = c.map.ground[Math.floor(p.z - nz * 1.2) * w + Math.floor(p.x - nx * 1.2)], wood = inner === GROUND.wood;
+const kind = wood ? 'be_beam' : 'be_iron', variant = wood ? r.weighted([{ w: 1, v: 0 }, { w: 4, v: 1 }, { w: 1, v: 2 }]) : r.weighted([{ w: 3, v: 0 }, { w: 1, v: 1 }, { w: 1, v: 2 }, { w: 12, v: 3 }]);
+    for (const off of [-0.16, 0.12, 0.4]) if (b.place(kind, p.x + nx * off, p.z + nz * off, { variant, rot: Math.atan2(nx, nz), y: 0, scale: 1 })) break; // Steht etwas dicht an der Kante, weicht der Rand ein Stück hinaus
   }
 }
 /** Die große Kette läuft unter jedem Steg von Platz zu Platz; seitlich stehen die liegenden Glieder über */

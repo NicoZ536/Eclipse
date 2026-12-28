@@ -17,7 +17,7 @@ usePace(true); const ids = process.env.QUEST!.split(','), sizes = (process.env.B
 for (const id of ids) {
   const m = MISSIONS.find((o) => o.id === id)!, bad = flaws(m, lines);
   for (let n = 1; n <= 3; n++) { const map = generateLevel(specOf(m, n * 7919)), seen = flood(walkMask(map, 0.55), map.w, map.spawn.x, map.spawn.z); for (const i of map.interactables) if (!i.data?.trail && !reached(seen, map.w, i.x, i.z, i.radius + 1.2)) bad.push(`${i.kind} nicht erreichbar`); for (const r of map.rooms) { if (!reached(seen, map.w, r.x, r.z, 6)) bad.push(`Raum ${r.name} nicht erreichbar`); if (r.tags.includes('leaky')) bad.push(`Raum ${r.name} undicht`); } bad.push(...mapFlaws(m, map)); }
-  try { check(questCases().filter((c) => c.name.startsWith(`${id}@`))); } catch (e) { bad.push(String((e as Error).message).split('\n').filter((l) => /^\s*[+-]\s+"/.test(l)).join('\n') || String(e)); }
+  try { check(questCases().filter((c) => c.name.startsWith(`${id}@`))); } catch (e) { bad.push(...((e as { actual?: string[] }).actual ?? [String(e)])); }
   console.log(`${id}: ${bad.length ? [...new Set(bad)].join('\n  ') : 'sauber'}`);
   for (const n of sizes) { const r = playRun({ region: m.site.region, seed, ...(n > 1 ? { party: PARTY.slice(0, n) as never } : { cls: 'guardian', companion: 'c_healer' }), level: m.level + 3, maxMin: 25, quest: specOf(m, seed).quest }); console.log(`  zu ${n}: ${r.phase}, Bot ${r.minutes.toFixed(1)} min, Mensch ${humanMinutes(r).min.toFixed(1)} min, Stürze ${r.downs} ${r.stuck}`); }
 }

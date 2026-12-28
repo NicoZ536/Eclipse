@@ -19,8 +19,8 @@ export const along = (x: RoomCtx) => { const [a = 0, b = a + Math.PI] = x.exits;
 export const oval = (x: RoomCtx, half: number, wide: number): Sdf => { const r = x.room, a = along(x), p = polar(r, a, half), q = polar(r, a + Math.PI, half); return both(sdBox(r.x, r.z, wide, half, a), sdCircle(p.x, p.z, wide), sdCircle(q.x, q.z, wide)); };
 /** Geschmiedetes Glied: heller Rand aus Eisen, dunklere Fläche, eine Naht quer darüber */
 export function link(x: RoomCtx, half = 0.3, wide = 0.92) {
-  const r = x.room.r, sd = oval(x, r * half, r * wide); lay(x, sd, G.stone, 0.12); tone(x, (px, pz) => sd(px, pz) + 1.7, G.tile); const a = along(x) + Math.PI / 2, p = polar(x.room, a, r * wide), q = polar(x.room, a + Math.PI, r * wide);
-  tone(x, sdBox((p.x + q.x) / 2, (p.z + q.z) / 2, 0.5, r * wide, a), G.path);
+  const r = x.room.r, sd = oval(x, r * half, r * wide); lay(x, sd, G.path, 0.12); tone(x, (px, pz) => sd(px, pz) + 3, G.stone); const a = along(x) + Math.PI / 2, p = polar(x.room, a, r * wide), q = polar(x.room, a + Math.PI, r * wide);
+  tone(x, sdBox((p.x + q.x) / 2, (p.z + q.z) / 2, 1, r * wide, a), G.tile);
 }
 /** Halteringe und Bolzen: Ringe auf zwei Dritteln des Radius, Bolzen weiter außen dazwischen; Ausgänge bleiben frei. */
 export function fittings(x: RoomCtx, rings = 4, bolts = true) {
@@ -49,8 +49,8 @@ export const press = (s: Stage) => { s.put('drop_hammer', 0, -1.1); s.put('barre
 // ------------------------------------------------------------ Wege
 /** Steg aus Kettenplatten: quer liegende Fugen im gleichen Abstand */
 export function plates(c: MapCanvas, l: GenLink) {
-  c.carvePath(l.pts, 2.9, G.stone, 0.1); c.paintPath(l.pts, 1.9, G.tile);
-  for (let i = 2; i < l.pts.length - 2; i += 2) { const p = l.pts[i]!, q = l.pts[i + 1]!; c.paint(sdBox(p.x, p.z, 2.6, 0.45, exact.atan2(q.x - p.x, q.z - p.z)), p, 4, G.path); }
+  c.carvePath(l.pts, 2.9, G.path, 0.1); c.paintPath(l.pts, 1.4, G.stone);
+  for (let i = 2; i < l.pts.length - 2; i += 2) { const p = l.pts[i]!, q = l.pts[i + 1]!; c.paint(sdBox(p.x, p.z, 2.6, 0.45, exact.atan2(q.x - p.x, q.z - p.z)), p, 4, G.tile); }
 }
 // ------------------------------------------------------------ Abschnitte der Aufträge
 export interface ChainRoom extends RoomModule { /** Halteringe im Raum: Nur dort zieht die Kette an (sim/world/climb/pull) */ rings?: number }
