@@ -4,7 +4,7 @@
  "facing": "+x",
  "pieces": [
   {
-   "id": "mooring/1",
+   "id": "-",
    "base": "wood",
    "triangles": [
     1400,
