@@ -1,0 +1,23 @@
+{
+  "kind": "prop",
+  "id": "bookshelf/1",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 20,
+  "triangles": [3000,1190,480],
+  "colors": 10,
+  "crop": [[0,0,0.42],[1,1,0.73]],
+  "stretch": [2.2,1,0.85],
+  "offset": [0,0,-0.38],
+  "areas": [
+    {"color":"#425255","within":0.09,"paint":"#5f7480","tones":2},
+    {"color":"#56574d","within":0.09,"paint":"#5f7480","tones":2},
+    {"color":"#745133","within":0.09,"paint":"#8a6450","tones":2},
+    {"color":"#e2c189","within":0.09,"stuff":"bone","tones":2},
+    {"color":"#b8996e","within":0.09,"stuff":"bone","tones":2},
+    {"color":"#695747","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#957f5f","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#382113","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#786755","within":0.09,"stuff":"wood","tones":2}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "prop",
+  "id": "stairs/0",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 20,
+  "triangles": [2600,1480,480],
+  "colors": 10,
+  "crop": [[0,0,0.52],[1,0.5,1]],
+  "areas": [
+    {"color":"#626160","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#9c9990","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#4e4d48","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#7f7e79","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#5b5b3e","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#5c5d22","within":0.09,"stuff":"moss","tones":2}
+  ]
+}

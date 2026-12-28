@@ -1,0 +1,24 @@
+{
+  "kind": "prop",
+  "id": "altar/0",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 20,
+  "triangles": [3000,1330,480],
+  "colors": 10,
+  "crop": [[0,0.6,0.5],[1,1,1]],
+  "height": 1.46,
+  "flames": [[1.05,1.4,0.09,0.12],[-0.97,1.25,0.15,0.12]],
+  "areas": [
+    {"color":"#9b6326","within":0.09,"paint":"#a48b58","tones":2},
+    {"color":"#f5d480","within":0.09,"paint":"#f3e4b8","tones":2},
+    {"color":"#2ed589","within":0.09,"stuff":"glow","tones":2},
+    {"color":"#8511cc","within":0.09,"stuff":"cloth","tones":2},
+    {"color":"#833b7f","within":0.09,"stuff":"cloth","tones":2},
+    {"color":"#833b7e","within":0.09,"stuff":"cloth","tones":2},
+    {"color":"#6c6b69","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#96948d","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#545151","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#807d78","within":0.09,"stuff":"stone","tones":2}
+  ]
+}

@@ -4,9 +4,9 @@
   "facing": "+x",
   "all": {"crease": 40, "specks": 20, "colors": 10},
   "pieces": [
-    {"id": "altar/0", "base": "stone", "triangles": [3000, 1330, 480]},
-    {"id": "altar/1", "base": "stone", "triangles": [2800, 1270, 480]},
-    {"id": "stairs/0", "base": "stone", "triangles": [2600, 1480, 480]},
-    {"id": "stairs/1", "base": "stone", "triangles": [2600, 1390, 480]}
+    {"id": "altar/0", "base": "stone", "triangles": [3000, 1330, 480], "crop": [[0, 0.6, 0.5], [1, 1, 1]], "tones": {"#a48b58": "#9b6326", "#f3e4b8": "#f5d480", "glow": "#2ed589", "cloth": "#8511cc #833b7f"}, "height": 1.46, "flames": [[1.05, 1.4, 0.09, 0.12], [-0.97, 1.25, 0.15, 0.12]]},
+    {"id": "altar/1", "base": "stone", "triangles": [2800, 1270, 480], "crop": [[0, 0.6, 0], [1, 1, 0.5]], "tones": {"#a48b58": "#9d6429", "#f3e4b8": "#f3d27f", "glow": "#24e696 #45ba71"}, "height": 1.46, "flames": [[-1.01, 1.4, 0.25, 0.12], [0.99, 1.29, 0.08, 0.12]]},
+    {"id": "stairs/0", "base": "stone", "triangles": [2600, 1480, 480], "crop": [[0, 0, 0.52], [1, 0.5, 1]]},
+    {"id": "stairs/1", "base": "stone", "triangles": [2600, 1390, 480], "crop": [[0, 0, 0], [1, 0.5, 0.5]]}
   ]
 }

@@ -1,0 +1,24 @@
+{
+  "kind": "prop",
+  "id": "altar/1",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 20,
+  "triangles": [2800,1270,480],
+  "colors": 10,
+  "crop": [[0,0.6,0],[1,1,0.5]],
+  "height": 1.46,
+  "flames": [[-1.01,1.4,0.25,0.12],[0.99,1.29,0.08,0.12]],
+  "areas": [
+    {"color":"#9d6429","within":0.09,"paint":"#a48b58","tones":2},
+    {"color":"#f3d27f","within":0.09,"paint":"#f3e4b8","tones":2},
+    {"color":"#24e696","within":0.09,"stuff":"glow","tones":2},
+    {"color":"#45ba71","within":0.09,"stuff":"glow","tones":2},
+    {"color":"#44ba71","within":0.09,"stuff":"glow","tones":2},
+    {"color":"#6c6a68","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#95928b","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#555354","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#7d7b77","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6f693d","within":0.09,"stuff":"moss","tones":2}
+  ]
+}
