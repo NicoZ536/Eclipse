@@ -1,0 +1,23 @@
+{
+  "kind": "prop",
+  "id": "lantern/1",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,450,250],
+  "stretch": [2.2,1,2.2],
+  "areas": [
+    {"box":[[-1,0,-1],[1,1.2,1]],"stuff":"stone","tones":1},
+    {"color":"#edc55b","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#c7a35b","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#d9b15d","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#8f7956","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#ecc45b","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#d6af5c","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#8b7755","within":0.09,"stuff":"warm","tones":2},
+    {"color":"#5d5a60","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#44424c","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#be9d5d","within":0.09,"stuff":"stone","tones":2}
+  ]
+}

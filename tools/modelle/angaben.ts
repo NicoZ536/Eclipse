@@ -1,5 +1,5 @@
 /** Angaben je Modell (`angaben/<name>.json`). Alles außer `kind` und `id` ist freiwillig; Bedeutung und Beispiele: docs/NEUGESTALTUNG.md, „Ein Modell einbauen“. */
-import { STUFFS, type Flame, type Stuff } from '../../src/render/imported/format';
+import { STUFFS, type Flame, type Live, type Motion, type Panel, type Stuff } from '../../src/render/imported/format';
 import type { FigureLook } from '../../src/contracts/sim';
 import type { Sleeve } from './huelse';
 import type { Tone } from '../../src/data/items/looks/solids';
@@ -65,15 +65,18 @@ export interface Settings {
   /** zieht um die eigene Mitte breiter, höher oder tiefer, etwa einen zu schmal geratenen runden Schild */ stretch?: Vec3;
   /** Beinschutz, Stiefel und Stulpen: bringt die Röhre auf das Nennmaß des Glieds; ersetzt `height`, `hold` und `offset` */ sleeve?: Sleeve;
   /** drückt alles oberhalb von `above` und unterhalb von `below` (m) in der Höhe zusammen, etwa eine zu hohe Schneelast oder die Enden eines zu langen Buchs */ squash?: { above?: number; below?: number; scale: number };
+  /** vergrößert Teile in Kästen (m) um einen festen Punkt, etwa eine zu kleine Laterne um ihren Haken */ grow?: { box: [Vec3, Vec3]; scale: number | Vec3; at: Vec3 }[];
+  /** Requisite, deren Schauseite nur vorn ist: Alles hinter dieser Tiefe (m) fällt weg, die Vorderseite steht gespiegelt dahinter, die Schnittebene liegt auf z = 0 */ twin?: number;
+  /** Requisite mit Zeichen des Bauplans (`live: ["shine"]`): setzt vorn und hinten in dieses Feld (m) eine glatte Tafel in der Ebene `z − slope · y`, auf der sie liegen */ panel?: Panel;
   /** macht einen zu dick geratenen Oberkörper flacher: ab `above` (m, weich über 14 cm) schrumpft die Tiefe auf `depth`; was weiter als `wide` (m) von der Mitte liegt, also die Arme, bleibt */ slim?: { above: number; depth: number; wide: number };
   /** Teile, die einzeln an Knochen des Spiels kommen; dazu gehört `skeleton.use` = false */ parts?: Part[];
   /** Knochen, an die nichts gebunden wird */ without?: string[];
   /** Kästen (m), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen */ drop?: [Vec3, Vec3][];
   /** Zieldreiecke nah, Spielansicht, fern */ triangles?: Vec3; /** Kante ab diesem Winkel (Grad) */ crease?: number;
-  flames?: Flame[];
+  flames?: Flame[]; /** Requisite: Das behält sie vom Bauplan, etwa `["flame", "smoke", "spark"]`; alles Übrige kommt aus der Datei */ live?: Live[]; /** Requisite: Bewegung von Teilen der Datei (pendelnde Laterne, schwebender Splitter, wanderndes Licht) */ motions?: Motion[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, crop: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, crop: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, live: true, motions: true, grow: true, twin: true, panel: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };
