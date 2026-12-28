@@ -39,7 +39,7 @@ export const FORMEN: Record<string, Record<string, Figur>> = {
     X: { riss: [[SOLID.void, 7.6, 4.6, 4, 3.2, 0.35, 0, 'rund']] },
   },
   sands_nesrin: {
-    A: { riss: [[SOLID.void, 0, 6.6, 5, 2, 0.35, 0, 'rund']] },
+    A: { riss: [[SOLID.void, 0, 7, 4, 1.6, 0.35, 0, 'rund']] },
     B: { riss: [[SOLID.cliff, 5.8, 3.6, 2.4, 3, 0.35, 0, 'rund']] },
     D: { riss: [[SOLID.void, 6, -1, 2.6, 4, 0.35, 0, 'rund']] },
   },
@@ -62,9 +62,9 @@ export const FORMEN: Record<string, Record<string, Figur>> = {
     E: { riss: [[SOLID.void, 8, 7, 5, 2.8, 0.35, 0, 'rund']] },
   },
   sands_chains: {
-    C: { riss: [[SOLID.void, -1, 6.4, 4.6, 2, 0.35, 0, 'rund']] },
+    C: { riss: [[SOLID.void, 0, 6.8, 4.2, 1.8, 0.35, 0, 'rund']] },
     D: { riss: [[SOLID.ruin, -2, 5.8, 3, 1.2, 0.35, -0.2]] },
-    E: { riss: [[SOLID.void, 6.4, 2.4, 2.8, 3.8, 0.35, 0, 'rund']] },
+    E: { riss: [[SOLID.void, 0, 7, 4, 1.7, 0.35, 0, 'rund']] },
     X: { riss: [[SOLID.forest, -5.4, 4, 3.4, 1.8, 0.35, 0, 'rund']] },
   },
   sands_moth: {
@@ -75,10 +75,8 @@ export const FORMEN: Record<string, Record<string, Figur>> = {
     E: { riss: [[SOLID.void, 8.4, 5.6, 4, 3.2, 0.35, 0, 'rund'], [SOLID.void, -9, 6.6, 3.6, 2.6, 0.35, 0, 'rund']] },
   },
   sands_traders: {
-    A: { riss: [[SOLID.forest, -1, 6.2, 4, 1.6, 0.35, 0, 'rund']] },
+    A: { riss: [[SOLID.forest, -5.4, 5, 3, 1.4, 0.35, 0, 'rund']] },
     B: { riss: [[SOLID.void, 0, 6.2, 3.4, 1.9, 0.35, 0, 'rund']] },
-    C: { riss: [[SOLID.void, 6.2, 3.4, 3, 3, 0.35, 0, 'rund']] },
-    E: { riss: [[SOLID.ruin, 1, 6.4, 4, 1.2, 0.35, 0]] },
     X: { riss: [[SOLID.forest, -5, 4.6, 3.6, 1.6, 0.35, 0, 'rund']] },
   },
   sands_dark: {
@@ -92,6 +90,5 @@ export const FORMEN: Record<string, Record<string, Figur>> = {
     A: { riss: [[SOLID.forest, -5.2, 4.4, 3.4, 1.6, 0.35, 0, 'rund']] },
     B: { riss: [[SOLID.forest, -5, 0, 2, 2.6, 0.35, 0, 'rund']] },
     C: { riss: [[SOLID.ruin, -6.4, 0, 1.2, 3, 0.35, 0]] },
-    E: { riss: [[SOLID.forest, -4.4, 6, 3.4, 1.5, 0.35, 0, 'rund'], [SOLID.forest, 5.4, 5, 3.2, 1.5, 0.35, 0, 'rund']] },
   },
 };

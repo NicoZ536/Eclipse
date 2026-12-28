@@ -4,35 +4,43 @@ Zweig `claude/karten-feuer`. Auftrag: `karten-auftrag.md`. Die Karten sind der R
 
 ## Stand
 
-| Gebiet | fertig | offen |
-|---|---|---|
-| Aschelande | 12 von 39 Auftragskarten im Spiel, 8 weitere fertig gebaut und geparkt (siehe unten) | `ash_hammer`, `ash_bandages`, `ash_jester`, `ash_cellar`, `ash_treasure`, `ash_telescope`, `ash_salt`, `ash_bricks`, `ash_caravan`, `cit_beast`, `cit_coal`, `frost_stones`, `morning_glass`, `doors_chainforge`, `doors_kiln`, `doors_links`, `doors_toys`, `hunt_powder`, `hunt_chainer`, dazu die freie Karte |
-| Wüste | 0 von 14 | alle, dazu die freie Karte |
-| Land im Morgen | 0 von 14 | alle, dazu die freie Karte |
+| Gebiet | von Hand eingerichtet, mit neuer Raumform | neue Raumform, Einrichtung noch aus dem Baukasten | unverändert |
+|---|---|---|---|
+| Aschelande | 20 von 39 Auftragskarten | 19 | die freie Karte, die Arena von Karhaz |
+| Wüste | – | 14 von 14 | die freie Karte, die Arena von Nesrin |
+| Land im Morgen | – | 14 von 14 | die freie Karte, die Arena von Albrecht |
 
-### Entscheidung für den Lead: Größe der Helfer
+Im Bild sind damit alle 67 Auftragskarten verändert. Fertig im Sinn des Auftrags, also jeder Raum als eigener Ort eingerichtet, sind die 20. Den übrigen 47 fehlen noch eigene Wahrzeichen und Hauptgruppen je Raum und die Stationen am Weg.
 
-`tests/laden.test.ts` erlaubt dem Requisitenhelfer 730 kB und dem Kartenhelfer 430 kB. Beide enthalten sämtliche Karten aller Gebiete. Gemessen mit Brotli, gleicher Bau:
+`morning_roses` spielt im Wald und gehört zu K1.
 
-| Stand | Kartenhelfer | Requisitenhelfer |
-|---|---|---|
-| Lead `13b7e4e` | 378,1 | 654,9 |
-| dazu 12 neue Karten | 385,8 | 662,9 |
-| dazu alle 20 | 389,0 | 666,3 (im Test 733, erlaubt 730) |
+### Zweite Runde: Raumformen
 
-Diese Messung liegt um etwa 67 kB (Requisiten) unter der des Tests, die Unterschiede zwischen den Zeilen gelten für beide. Zwölf Karten kosten rund 8 kB und brauchen damit das Polster auf, das alle sechs Karten-Sessions zusammen haben. Runden der Koordinaten spart 0,1 bis 0,8 kB, eine gepackte Schreibweise der Listen gar nichts: Die Daten sind schon dicht.
+Die erste Fassung war ein neuer Rand um dieselbe Fläche. Jetzt haben fast alle Kampf- und Zielräume eine Figur, mit der man sie wiedererkennt: Graben mit Übergang, Krater in der Mitte, Lavakante, Abbruch, Landzunge, Teich, Mauerrest. Sie liegen dort, wo das Telefon sie zeigt, also höchstens 8 m vor oder hinter der Mitte. Dass kein Gegner in einer engen Tasche landet, prüft `world.spawns`.
 
-Vorschlag: Die Helfer laden den Kartenbau je Gebiet nach, statt alle Gebiete mitzubringen. Dann zählt für den Start einer Karte nur noch ihr eigenes Gebiet. Das ändert `gen/regions/index.ts`, `generator.ts` und die beiden Helfer, betrifft also alle, deshalb ist es hier nicht gemacht.
+- `riss` in `orte_kit.ts` zeichnet diese Figuren in Bildrichtung. Für Räume aus dem Baukasten stehen sie in `ashlands_formen.ts`, `lightsands_formen.ts` und `morningland_formen.ts`, eingehängt mit `geformt`.
+- **Wasser ist seicht und begehbar.** Kleine tiefe Becken sahen aus wie Löcher. Das Ufer weicht vor Tüchern, Zielen und Funden zurück, Kisten des Baukastens stehen nicht mehr im Teich.
+- **Wüste:** kein Wasser, weil der Gebietsbau es zu Sand macht. Stattdessen Einbrüche, Dünenzungen und Mauerreste. Licht geht über Einbrüche hinweg, Düne, Fels und Mauer werfen Schatten. Windsteine und Kurbeln suchen ihren Platz danach, der türkise Saum des Schattens bleibt frei sichtbar. Räume mit `relay` haben keine Figur, damit die Lichtbahn frei bleibt.
+- **Land im Morgen:** Tücher und Läden suchen ihren Platz nach den Figuren und bleiben erreichbar.
 
-**Geparkt** in `ashlands_orte4.ts`: Urnenberg, Schlund, Kaserne, Schlote, Urnenhöhle, Knochenschlucht, Glutinseln, Tagebau. Einhängen heißt, in `ashlands_look2.ts` und `ashlands_look3.ts` den alten Eintrag zu ersetzen. Ihre Bilder und Messwerte unten stammen vom eingehängten Stand. Auf den Glutinseln berührten sich bei Startwert 7 zwei Fässer; die Stelle ist geändert, aber nicht erneut geprüft.
+### Prüfungen
 
-### Zu den Messungen
+@@PRUEF@@
 
-Auf dem Zweig des Leads (`13b7e4e`) schlägt `missions.four › cit_mirrors › arcanist` auch ohne diese Karten fehl.
+**Spielroboter**, Wächter allein mit Grundausrüstung, alle 67 Karten mit Startwert 1 und 2, alter und neuer Stand:
 
-Die Robotermessungen laufen mit Grundausrüstung und dem Wächter allein. Einzelne Läufe schwanken stark, zwei bis acht Startwerte zeigen nur grobe Unterschiede. Zu viert lief bisher nur der allgemeine Test `missions.four`. Bei den freien Aufträgen liegt der Roboter vor und nach dem Umbau meist über dem Soll von 6 bis 9 Minuten.
+| | Siege von 134 | Minuten im Mittel | Laufweg im Mittel |
+|---|---|---|---|
+| vorher | 101 | 12,5 und 12,4 | 1.918 und 1.909 m |
+| jetzt | 108 | 12,3 und 12,1 | 1.859 und 1.843 m |
 
-Leistung, an zehn neuen Räumen auf `high` gemessen (1600×900): höchstens 44 Zeichenaufrufe und rund 130.000 Dreiecke. Die übrigen Räume sind auf `medium` bei 852×393 betrachtet, ein Teil davon zusätzlich am PC.
+Minuten und Laufweg zählen nur Karten, die beide Stände gewonnen haben (46 und 45). Kein Lauf blieb hängen. Einzelne Niederlagen schwanken stark mit dem Startwert. Die Roboterzahlen bei den einzelnen Karten unten stammen aus der ersten Runde, vor den Raumfiguren.
+
+**Nicht geprüft:** Spielzeit zu viert für die einzelnen Karten (nur der allgemeine Test `missions.four`), echte Geräte, und die 47 Karten am PC-Format 1600×900. Leistung in der Entwickleransicht auf `medium`: bei den 47 höchstens 51 Zeichenaufrufe und rund 123.000 Dreiecke je Raum, auf `high` nur an zehn Räumen der ersten Runde gemessen (44 und 130.000).
+
+### Größe der Helfer
+
+Zwei Änderungen anderer Zweige haben die Frage gelöst: K5 lässt Shader-Bausteine aus dem Requisitenhelfer (`tools/bau.ts`, wortgleich übernommen), und der Lead lädt den Kartenbau je Gebiet nach. Die acht geparkten Karten sind deshalb wieder im Spiel.
 
 ## Befund vor dem Umbau
 
@@ -372,9 +380,125 @@ Roboter, drei Startwerte: vorher 10,0 · 10,1 · 12,4 Minuten, jetzt 9,2 · 11,4
 
 ![Vorher und nachher](karten-feuer/ash_giant.jpg)
 
+## Karten mit neuer Raumform, Einrichtung aus dem Baukasten
+
+Lage immer im Bild gesehen: „vorn“ ist unten. Bögen: oben vorher, unten jetzt, vier Räume je Karte bei 852×393.
+
+### Aschelande
+
+| Karte | Räume |
+|---|---|
+| `ash_hammer` Der Hammer des Urgroßvaters | Werkhof der Nagelschmiede: Teich links · Das Zunftzeichen: Mauerrest vorn · Hof der drei Hämmer: Lavabecken vorn · Die Kohlenluke: Abbruch links · Werkstatt des Urgroßvaters: Lavabecken vorn rechts |
+| `ash_bandages` Verbände für Maera | Der Schlafsaal: Abbruch vorn rechts · Die Wäscherei: Mauerrest vorn links · Zeltgasse der Verwundeten: Teich vorn · Der stille Hof: Abbruch vorn · Das große Zelt: Abbruch vorn rechts |
+| `ash_jester` Der Hofnarr | Die Kostümkammer: Abbruch rechts · Der linke Rang: Abbruch links · Die leeren Ränge: Mauerrest vorn · Hinter der Bühne: Abbruch rechts · Die große Bühne: Abbruch vorn links, Abbruch vorn rechts |
+| `ash_cellar` Wein für die Wunden | Gewölbe der jungen Weine: Teich vorn links · Der Fassaufzug: Mauerrest vorn links · Die Schatzkammer des Kellermeisters: Abbruch vorn rechts · Der Saal der Riesenfässer: Mauerrest links, Mauerrest rechts |
+| `ash_treasure` Corvins Schatzkarte | Platz der drei Truhen: Teich hinten links · Der Springbrunnen: Teich in der Mitte · Die Laube des Gärtners: Teich vorn links |
+| `ash_telescope` Das große Fernrohr | Haus der Linsenschleifer: Abbruch vorn links · Der Aussichtsplatz: Abbruch vorn rechts · Der eingestürzte Hörsaal: Abbruch links · Unter der offenen Kuppel: Abbruch vorn links, Abbruch vorn rechts |
+| `ash_salt` Die Salzsieder | Die Siedehütten: Teich vorn links · Zwischen den Salzbergen: Teich vorn |
+| `ash_bricks` Eine Mauer zu viel | Die Verladehalle: Abbruch vorn rechts · Der Formplatz: Teich links · Der alte Brennofen: Lavabecken vorn · Die Trockenhalle: Lavabecken vorn · Die halbe Mauer: Abbruch vorn |
+| `ash_caravan` Corvins Karawane | Der Hof der Ballen: Teich links · Der Brunnenhof: Abbruch vorn · Der Hof der Feuerschalen: Mauerrest vorn · Die Ställe: Abbruch vorn links · Das Morgentor: Teich links |
+| `cit_beast` Die Aschebestie | Die Schwanzwirbel: Abbruch hinten rechts · Der Schädel: Felsblock vorn links, Abbruch vorn rechts |
+| `cit_coal` Die heißeste Kohle | Rutschende Halde: Abbruch links · Die Kohlenwaage: Lavabecken vorn links · Karrenplatz: Felsblock in der Mitte · Schwelende Meiler: Abbruch rechts · Der Kohleturm: Lavabecken vorn links |
+| `frost_stones` Warme Füße | Das glühende Lager: Lavabecken rechts · Bank der Steinmetze: Teich rechts · Am alten Förderschacht: Abbruch vorn links · Der Verladeplatz: Lavabecken vorn · Die Rampe zur Fahrstraße: Abbruch vorn rechts |
+| `morning_glass` Das Glas für Linns Zimmer | Der Hof der Glasgießer: Lavabecken links · Der erste liegen gebliebene Wagen: Abbruch links · Die Kurve unter dem Steilhang: Lavabecken vorn · Das Lager am Seilzug: Mauerrest rechts · Die Verladerampe nach Osten: Abbruch vorn links |
+| `doors_chainforge` Kein Feierabend | Der Gleishof: Lavabecken rechts · Die Kettenhalle: Abbruch vorn rechts · Das glühende Lager: Lavabecken links · Der Ölkeller: Abbruch links · Der Hammerhof: Lavabecken vorn · Vor der Schmiede: Lavabecken rechts |
+| `doors_kiln` Wo Rauch ist | Der erste Meiler: Teich links · Der Holzplatz: Abbruch links · Der verkohlte Hain: Teich vorn links · Der letzte Meiler: Abbruch vorn · Vor der Köhlerhütte: Abbruch vorn rechts |
+| `doors_links` Ragnas elf Glieder | Der Verladekai: Lavabecken rechts · Unter der Glutrinne: Lavabecken links · Der Kohlenspeicher: Lavabecken vorn · Am Hafengleis: Lavabecken vorn · Das Hafentor: Lavabecken vorn rechts |
+| `doors_toys` Finns Holztiere | Die Bärenmulde: Teich vorn · Der Ascheacker: Felsblock vorn · Der Entenpfuhl: Teich links · Der Koboldhügel: Teich in der Mitte |
+| `hunt_powder` Vorsicht. Wirklich. | Unter dem Überhang: Abbruch vorn links · Der erste Krater: Abbruch links · Die Sprengrinne: Abbruch rechts · Das verschüttete Dorf: Abbruch vorn links |
+| `hunt_chainer` Der Stärkste von allen | Das volle Gleis: Lavabecken links · Graben der Müden: Abbruch links · Die große Winde: Lavabecken vorn links · Der Ziehdamm: Abbruch vorn links · Wo die Kette abhob: Lavabecken vorn rechts |
+
+![ash_hammer](karten-feuer/ash_hammer.jpg)
+![ash_bandages](karten-feuer/ash_bandages.jpg)
+![ash_jester](karten-feuer/ash_jester.jpg)
+![ash_cellar](karten-feuer/ash_cellar.jpg)
+![ash_treasure](karten-feuer/ash_treasure.jpg)
+![ash_telescope](karten-feuer/ash_telescope.jpg)
+![ash_salt](karten-feuer/ash_salt.jpg)
+![ash_bricks](karten-feuer/ash_bricks.jpg)
+![ash_caravan](karten-feuer/ash_caravan.jpg)
+![cit_beast](karten-feuer/cit_beast.jpg)
+![cit_coal](karten-feuer/cit_coal.jpg)
+![frost_stones](karten-feuer/frost_stones.jpg)
+![morning_glass](karten-feuer/morning_glass.jpg)
+![doors_chainforge](karten-feuer/doors_chainforge.jpg)
+![doors_kiln](karten-feuer/doors_kiln.jpg)
+![doors_links](karten-feuer/doors_links.jpg)
+![doors_toys](karten-feuer/doors_toys.jpg)
+![hunt_powder](karten-feuer/hunt_powder.jpg)
+![hunt_chainer](karten-feuer/hunt_chainer.jpg)
+
+### Wüste
+
+| Karte | Räume |
+|---|---|
+| `sands_trail` Kasimirs Spur | Das Suppenlager: Abbruch vorn · Kamm der verwehten Karren: Felsblock hinten · Lager unter dem Segel: Dünenzunge vorn links · Der Hohlweg der Späher: Abbruch rechts · Kasimirs letztes Lager: Mauerrest vorn links |
+| `sands_lampers` Die Lampenmacher | Hof mit dem Ladekran: Dünenzunge vorn rechts · Gasse der Öllampen: Abbruch vorn · Der Hof der Glasöfen: Mauerrest vorn links · Das Glaslager: Abbruch rechts · Die Zählstube des Aufsehers: Dünenzunge vorn · Der Platz vor dem Osttor: Abbruch vorn links |
+| `sands_mirrors` Die drei großen Spiegel | Platz des ersten Spiegels: Abbruch links · Gasse der zerbrochenen Linsen: Dünenzunge links · Platz des zweiten Spiegels: Felsblock vorn · Die Werkstatt im Sand: Abbruch vorn |
+| `sands_marshal` Der letzte Hauptmann | Der Wachposten am Ölkeller: Abbruch vorn · Der Appellplatz: Mauerrest links · Der Wachposten am Gitter: Abbruch links · Die Kettenrampe: Felsblock links · Kasimirs Feldlager: Abbruch vorn rechts, Abbruch vorn links |
+| `sands_lamps` Nesrins Lampen | Der Palmengarten der Motten: Mauerrest vorn · Der Umlenkplatz: Abbruch links · Der Haufen gestohlener Lampen: Dünenzunge vorn links · Die Lampe im Strahl: Dünenzunge links · Vor Nesrins Tür: Abbruch vorn rechts |
+| `sands_nesrin` Nesrin, die Lichtwärterin | Ebene der Umgekehrten: Abbruch vorn · Die Gräber der Lichtsucher: Felsblock rechts · Der Hof der zugehängten Spiegel: Abbruch rechts |
+| `sands_village` Licht für sieben Dörfer | Das Dorf der Weber: Mauerrest rechts · Am trockenen Teich: Dünenzunge links · Der Dorfplatz: Abbruch vorn · Platz der drei Brunnen: Abbruch vorn rechts |
+| `sands_polish` Tarik putzt Spiegel | Der versunkene Linsenhof: Abbruch links · Treppe zwischen den Mauern: Mauerrest vorn · Nesrins alte Putzkammer: Dünenzunge links · Das Zelt der Lampenmacher am Turmweg: Abbruch vorn rechts |
+| `sands_well` Wasser für die Reisenden | Der Schakalbau: Dünenzunge vorn · Kehre über dem Abgrund: Abbruch links · Lager der Durstigen: Dünenzunge links · Der tiefe Brunnenhof: Abbruch vorn rechts |
+| `sands_chains` Reste der Kette | Der Hof der drei Särge: Abbruch vorn · Die Gasse der Händler: Mauerrest vorn · Der Platz der glühenden Glieder: Abbruch vorn · Das Südtor der Stadt: Dünenzunge links |
+| `sands_moth` Der Lampenfresser | Der leer getrunkene Rastplatz: Abbruch rechts · Allee der Lampenpfähle: Dünenzunge rechts · Der staubige Windbruch: Abbruch vorn · Die Spur aus Öl: Mauerrest links · Das Nest des Lampenfressers: Abbruch vorn rechts, Abbruch vorn links |
+| `sands_traders` Die Händler ohne Lampe | Der Käfigsteg: Dünenzunge vorn links · Zwischen den Kielen: Abbruch vorn · Die alte Mole: Dünenzunge vorn links |
+| `sands_dark` Dunkler als dunkel | Das Knochenfeld: Abbruch links · Letztes Lager der Lampenlosen: Abbruch vorn · Unter der rutschenden Wand: Abbruch vorn links · Der Grat über dem Loch: Abbruch rechts · Die vier schwarzen Löcher: Abbruch vorn |
+| `sands_colors` Drei Farben für Jorid | Der Hof der Sonnenuhren: Dünenzunge links · Der Säulengang der Maler: Dünenzunge links · Die Farbküche: Mauerrest links |
+
+![sands_trail](karten-feuer/sands_trail.jpg)
+![sands_lampers](karten-feuer/sands_lampers.jpg)
+![sands_mirrors](karten-feuer/sands_mirrors.jpg)
+![sands_marshal](karten-feuer/sands_marshal.jpg)
+![sands_lamps](karten-feuer/sands_lamps.jpg)
+![sands_nesrin](karten-feuer/sands_nesrin.jpg)
+![sands_village](karten-feuer/sands_village.jpg)
+![sands_polish](karten-feuer/sands_polish.jpg)
+![sands_well](karten-feuer/sands_well.jpg)
+![sands_chains](karten-feuer/sands_chains.jpg)
+![sands_moth](karten-feuer/sands_moth.jpg)
+![sands_traders](karten-feuer/sands_traders.jpg)
+![sands_dark](karten-feuer/sands_dark.jpg)
+![sands_colors](karten-feuer/sands_colors.jpg)
+
+### Land im Morgen
+
+| Karte | Räume |
+|---|---|
+| `morning_albrecht` Albrecht, der Haushofmeister | Der Hof der acht Läden: Teich vorn · Der Speisesaal ohne Gäste: Teich rechts |
+| `morning_apples` Äpfel für alle | Die Wiese der Bienenkörbe: Teich rechts · Der gedeckte Erntetisch: Hecke links · Die alte Apfelpresse: Teich rechts · Der Garten der Marmeladenköchin: Teich in der Mitte · Der Hang mit den ältesten Bäumen: Hecke vorn links |
+| `morning_beacon` Ein Feuer auf dem Hügel | Der Holzstapel der Falter: Teich links · Die Kehre am Bildstock: Felsblock vorn · Der Holzschlag am Steilhang: Teich vorn · Die letzte Weide vor dem Gipfel: Felsblock rechts · Der Gipfel mit der Bank: Felsblock vorn links |
+| `morning_bell` Die Morgenglocke | Das Wehr mit dem langen Seil: Teich links · Das Haus des Müllers: Hecke rechts · Der Mostkeller unter freiem Himmel: Teich vorn · Der Friedhof an der Kapellenmauer: Hecke links · Der Kapellenhof: Teich vorn links |
+| `morning_bells` Wer läutet da die ganze Nacht? | Der Schlafsaal, in dem keiner schläft: Mauerrest vorn links · Der Gang mit den Klingelschnüren: Teich rechts · Der Saal des guten Geschirrs: Teich vorn · Die Kammer der Wachsreste: Mauerrest vorn · Der stille Hof: Hecke vorn links |
+| `morning_dark` Drei Stellen ohne Morgen | Die Weide ohne Hahnenschrei: Abbruch vorn · Der Steinbruch im Halbdunkel: Abbruch links · Der Platz der wachen Toten: Abbruch vorn links · Der dunkelste Garten im Tal: Abbruch vorn |
+| `morning_lantern` Linns Laterne geht nach Hause | Die Haltestelle der Kutschen: Hecke vorn links · Die Senke der wandernden Schatten: Teich links · Der Holzplatz am Waldrand: Teich links · Der Bildstock der Fuhrleute: Hecke vorn · Die Terrasse vor dem Gartentor: Teich vorn links · Linns Garten: Teich vorn rechts |
+| `morning_looms` Zweihundertzwölf Tücher | Die Spinnstube: Mauerrest links · Die Straße der Wollhändler: Teich vorn · Der Hof der Färberei: Teich vorn · Die Trockenwiese am Teich: Hecke rechts · Mechthilds großes Webhaus: Mauerrest vorn rechts · Die Bleiche hinter dem Webhaus: Teich vorn links |
+| `morning_names` Die Namen auf den Steinen | Der Stein der Bäckerin: Teich vorn · Der Platz des Steinmetzen: Hecke vorn · Die Reihe der Familie Brandt: Teich links · Die Bank mit dem Holzhund: Hecke links · Der letzte freie Stein: Teich vorn rechts |
+| `morning_nap` Maera schläft aus | Vier Strohbetten im Heckenhof: Teich vorn · Der Weg der Gähnenden: Hecke vorn · Das weiche Rondell: Teich vorn · Der beste Apfelbaum im Tal: Teich vorn rechts · Das Frühstück auf der Wiese: Hecke links |
+| `morning_scarecrow` Die Vogelscheuche läuft weg | Das zertretene Weizenfeld: Teich vorn · Der Rastplatz der Krähen: Hecke links · Der Hof der Drescher: Teich vorn links · Die Hutspur im Korn: Hecke rechts · Das Feld, auf dem sie wohnt: Teich vorn links |
+| `morning_sleepless` Drei, die nicht schlafen können | Bodos Kettenwinde: Hecke links · Der Platz mit der Hängematte: Teich links · Egils Holzstapel: Teich in der Mitte · Die Wiese, auf der man flüstert: Teich rechts · Die große Schlafwiese: Hecke vorn |
+| `morning_trail` Wohin gehen sie alle? | Das Nachtlager im Stoppelfeld: Teich links · Die liegen gelassene Ernte: Hecke vorn · Neun Paar Schuhe: Hecke links · Der Unterstand der Schnitter: Teich rechts · Das Lager unter dem großen Tuch: Teich vorn links |
+| `morning_witness` Drei, die sich erinnern | Bertas Küche: Teich in der Mitte · Der Hof mit den Regentonnen: Hecke vorn · Der Pferdestall: Mauerrest vorn · Die Remise ohne Schlitten: Teich links · Die Wäschekammer am Speiseaufzug: Mauerrest vorn rechts · Der Kräutergarten der Köchin: Teich vorn rechts |
+
+![morning_albrecht](karten-feuer/morning_albrecht.jpg)
+![morning_apples](karten-feuer/morning_apples.jpg)
+![morning_beacon](karten-feuer/morning_beacon.jpg)
+![morning_bell](karten-feuer/morning_bell.jpg)
+![morning_bells](karten-feuer/morning_bells.jpg)
+![morning_dark](karten-feuer/morning_dark.jpg)
+![morning_lantern](karten-feuer/morning_lantern.jpg)
+![morning_looms](karten-feuer/morning_looms.jpg)
+![morning_names](karten-feuer/morning_names.jpg)
+![morning_nap](karten-feuer/morning_nap.jpg)
+![morning_scarecrow](karten-feuer/morning_scarecrow.jpg)
+![morning_sleepless](karten-feuer/morning_sleepless.jpg)
+![morning_trail](karten-feuer/morning_trail.jpg)
+![morning_witness](karten-feuer/morning_witness.jpg)
+
 ## Entscheidungen
 
-- Alle Kennungen, Ziele und Grundrisspunkte bleiben, geändert wird das Innere der Räume. Gespeicherte Läufe bauen die Karte aus dem Startwert neu.
+- Alle Kennungen, Ziele und Grundrisspunkte bleiben, geändert werden Form und Inneres der Räume. Gespeicherte Läufe bauen die Karte aus dem Startwert neu.
 - **Dieb-Ablauf (`runner`):** Er rennt eine Runde bei zwei Dritteln des Raumradius. Stand dort etwas, lief er in den Nachbarraum, und die Last blieb liegen und gesperrt, solange im Zielraum noch Gegner standen. Die Auftragszeile sagt dann trotzdem „Hebt die Last wieder auf“. Die Runde bleibt deshalb in allen Dieb-Räumen frei. Die irreführende Zeile gehört zur Auftragslogik und ist hier nicht geändert.
 - **Wahrzeichen zuerst:** Große Dinge stehen, bevor Ziele und Abläufe ihren Platz suchen. Vorher verschwand je nach Startwert ausgerechnet das Wahrzeichen. `node e2e/fehlt.mjs <auftrag> --gross 1,2,3` prüft das.
 - Tore der Abläufe (hier das Zolltor) stehen auf dem Weg hinter dem Bogen, nicht mehr in ihm.
@@ -385,4 +509,11 @@ Roboter, drei Startwerte: vorher 10,0 · 10,1 · 12,4 Minuten, jetzt 9,2 · 11,4
 
 ## Änderungen an gemeinsamen Dateien
 
-Keine außerhalb der Aschelande. `orte_kit.ts`, `e2e/raumbild.mjs` und `e2e/fehlt.mjs` sind neu.
+- `tools/bau.ts`: drei Zeilen wortgleich aus `claude/karten-hoehe`.
+- `e2e/orte.mjs` und eine Zeile in `src/render/dev/main.ts`: wortgleich aus `claude/karten-wald`.
+- Neu: `orte_kit.ts`, die drei `*_formen.ts`, `e2e/raumbild.mjs`, `e2e/fehlt.mjs`.
+
+## Als Nächstes
+
+1. Die 47 Karten Raum für Raum einrichten, zuerst die Geschichte in Wüste und Morgenland.
+2. Freie Karten der drei Gebiete.
