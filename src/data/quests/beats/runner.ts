@@ -10,6 +10,7 @@ import { walkTo } from '../../../sim/ai/nav';
 import { Brains } from '../../../sim/registry';
 import type { World } from '../../../sim/World';
 import { healOrb } from '../../../sim/world/api';
+import { fightsOf, inRoom } from '../../../sim/world/encounters';
 import { addBeat, endBeat, targetOf, type Beat } from '../../../sim/world/quests/beats';
 import { fx } from '../../events/kit';
 import { battle, running, rouse, say, troops } from './kit';
@@ -27,6 +28,8 @@ Brains.add('beat_runner', (w, a) => {
 const thief = (w: World, b: Beat): Actor | undefined => { const a = w.actor(b.mem.id); return a && !a.dead ? a : undefined; };
 /** Bergung: Die Last hat keinen Körper und geht mit */ const portable = (w: World) => w.state.spec.quest?.kind === 'salvage';
 const lootOf = (w: World, b: Beat) => w.state.interactables.find((i) => i.id === b.mem.loot);
+/** Wer von seinen Leuten noch steht, der nächste zuerst: Bis dahin bleibt das Ziel gesperrt */
+function crewOf(w: World, b: Beat): Actor | undefined { const p = w.players.find((o) => w.isAlive(o)) ?? b.room, ids = fightsOf(w).find((f) => f.roomId === b.room.id && !f.done)?.ids ?? []; return w.state.actors.filter((o) => ids.includes(o.id) && !o.dead).sort((x, y) => dist(x.x, x.z, p.x, p.z) - dist(y.x, y.z, p.x, p.z) || x.id - y.id)[0]; }
 function dropLoot(w: World, b: Beat) { if (b.mem.loot) w.state.interactables = w.state.interactables.filter((i) => i.id !== b.mem.loot); b.mem.loot = undefined; }
 addBeat('runner', {
   near: -1,
@@ -39,11 +42,11 @@ addBeat('runner', {
   },
   update(w, b) {
     if (b.quarry) return; const a = thief(w, b), t = targetOf(w, b);
-    if (!a) { if (b.mem.id && !b.mem.back) { b.mem.back = true; dropLoot(w, b); const body = w.actor(b.mem.id), at = body ?? b.mem.at ?? b.room; if (t && portable(w)) { const p = w.freeSpot(at.x, at.z, 0.6); t.x = p.x; t.z = p.z; t.roomId = -1; t.radius = 1.5; delete t.data.held; } healOrb(w, at.x, at.z, 0.2); say(w, b.mem.called ? 'Ihr habt es zurück!' : 'Erwischt! Er kam nicht weit.', 'good'); fx(w, at, 'soul_release', 'spirit', 2); } if (!running(w, b)) endBeat(w, b); return; }
+    if (!a) { if (b.mem.id && !b.mem.back) { b.mem.back = true; dropLoot(w, b); const body = w.actor(b.mem.id), at = body ?? b.mem.at ?? b.room; if (t && portable(w)) { const p = w.freeSpot(at.x, at.z, 0.6); t.x = p.x; t.z = p.z; t.roomId = -1; t.radius = 1.5; delete t.data.held; } healOrb(w, at.x, at.z, 0.2); say(w, b.mem.called ? 'Ihr habt es zurück!' : 'Erwischt! Er kam nicht weit.', 'good'); fx(w, at, 'soul_release', 'spirit', 2); } /* Fiel er weit weg, hält sein zurückgebliebenes Gefolge die Last nicht länger fest */ if (!running(w, b) || (t && portable(w) && !inRoom(b.room, t, 2))) endBeat(w, b); return; }
     const loot = lootOf(w, b); if (loot) { loot.x = a.x - exact.sin(a.facing) * 0.3; loot.z = a.z - exact.cos(a.facing) * 0.3; } b.mem.at = { x: a.x, z: a.z }; if (t && portable(w)) { t.data.held = true; t.x = a.x - exact.sin(a.facing) * 0.6; t.z = a.z - exact.cos(a.facing) * 0.6; }
     if (a.hp < b.mem.hp - 1) { b.mem.hp = a.hp; w.status(a, 'slow', 0.9); }
     if (!b.mem.called && b.t > LIMIT) { b.mem.called = true; a.mem.brain = undefined; fx(w, a, 'howl', 'physical', 4); say(w, `${a.name} ruft Verstärkung!`, 'bad'); battle(w, b, troops(w, b, 0.8, 0.6))?.ids.push(a.id); }
   },
-  aim(w, b) { const a = thief(w, b); return !a ? null : b.mem.called ? { text: 'Besiegt den Dieb und seine Verstärkung', at: a } : { text: `${b.opts.line ?? 'Holt den Dieb ein'} · ${Math.max(0, Math.ceil(LIMIT - b.t))} s`, at: a }; },
+  aim(w, b) { const a = thief(w, b), left = a || b.quarry ? undefined : crewOf(w, b); return left ? { text: 'Besiegt sein Gefolge', at: left } : !a ? null : b.mem.called ? { text: 'Besiegt den Dieb und seine Verstärkung', at: a } : { text: `${b.opts.line ?? 'Holt den Dieb ein'} · ${Math.max(0, Math.ceil(LIMIT - b.t))} s`, at: a }; },
   end(w, b) { dropLoot(w, b); const a = thief(w, b), t = targetOf(w, b); if (t) delete t.data.held; if (a && !b.quarry) { a.mem.brain = undefined; if (!running(w, b)) rouse(w, b, [a.id]); } const q = w.actor(b.quarry); if (q) q.mem.flees = undefined; },
 });

@@ -7,7 +7,9 @@ import { navOf } from '../src/sim/ai/nav';
 import { isFree } from '../src/sim/movement';
 import { World } from '../src/sim/World';
 import { giveHandover, readHandover, takeHandover } from '../src/sim/world/handover';
+import { fightIn } from '../src/sim/world/encounters';
 import { endRoom, markRooms, markThing, questOf } from '../src/sim/world/quests';
+import { beatAt } from '../src/sim/world/quests/beats';
 import { along, laneOf, nearestOn } from '../src/sim/world/quests/lane';
 import { QUEST_USE } from '../src/sim/world/quests/use';
 import { usePace } from '../src/data/pace';
@@ -63,6 +65,21 @@ describe('Der Wagen und die Abläufe', () => {
   it.each([['clues,levers,falling', 'valtheris'], ['sleepers,runner,winch', 'woods'], ['nest,ally,duel', 'sanctum'], ['lure,bridge,runner', 'citadel']] as const)('%s: jede Last kommt auf den Wagen', (beats, region) => {
     const r = playWon({ region, seed: 101, cls: 'guardian', level: probeSpec('salvage', region).level + 3, maxMin: 20, quest: probeSpec('salvage', region, { beats: beats.split(',') }) }); expect(r.stuck).toBe(''); expect(r.w.state.run.quest!.done).toBe(3); expect(r.phase).toBe('victory');
   }, 60000);
+});
+describe('Der Dieb mit der Last', () => {
+  const chase = () => {
+    const w = new World({ ...spec('citadel', 101), quest: probeSpec('salvage', 'citadel', { beats: ['runner', 'runner', 'runner'] }) }), p = w.addPlayer(setupFor('guardian')); p.stats.maxHp = p.hp = 1e7; run(w, 0.2); const b = beatAt(w, 0)!;
+    put(p, w.freeSpot(b.room.x, b.room.z, 0.5)); run(w, 2.5); const thief = w.actor(b.mem.id)!; expect(thief.dead).toBe(false); expect(fightIn(w, b.room.id)).toBeTruthy(); return { w, p, b, thief, load: markThing(w, 0)! };
+  };
+  const slay = (w: World, by: Actor, a: Actor) => w.damage(by, a, { amount: 1e9, flat: true, element: 'arcane' });
+  it('Stirbt er weit weg, lässt sich die Last dort sofort aufheben, auch wenn sein Gefolge noch steht', () => {
+    const { w, p, b, thief, load: i } = chase(), far = w.map.rooms.find((r) => r.id !== b.room.id && dist(r.x, r.z, b.room.x, b.room.z) > r.r + b.room.r + 8)!; put(thief, w.freeSpot(far.x, far.z, 0.6)); put(p, w.freeSpot(far.x + 2, far.z, 0.5)); run(w, 0.03); slay(w, p, thief); run(w, 0.08);
+    expect(dist(i.x, i.z, far.x, far.z)).toBeLessThan(far.r); expect(fightIn(w, b.room.id)).toBeTruthy(); expect(i.data.wait).toBeFalsy(); expect(i.prompt).toBe(i.data.lift);
+  });
+  it('Stirbt er im Raum, weist der Pfeil zu seinem Gefolge, bis die Last frei ist', () => {
+    const { w, p, b, thief, load: i } = chase(); put(thief, w.freeSpot(b.room.x + 2, b.room.z, 0.6)); run(w, 1 / 60); slay(w, p, thief); run(w, 0.58); expect(i.data.wait).toBe(true); const g = w.state.run.goal!; expect(w.state.run.objective).toBe('Besiegt sein Gefolge'); expect(w.state.actors.some((a) => a.team === 'foes' && !a.dead && dist(a.x, a.z, g.x, g.z) < 3)).toBe(true);
+    for (let k = 0; k < 40 && fightIn(w, b.room.id); k++) { for (const a of w.state.actors) if (a.team === 'foes' && !a.dead) slay(w, p, a); run(w, 0.5); } run(w, 0.08); expect(i.data.wait).toBeFalsy();
+  });
 });
 describe('Das Ende liegt vorn', () => {
   it.each(['salvage', 'escort', 'free', 'hold'] as const)('%s: Das Portal geht im letzten Raum auf, und der Pfeil schickt niemanden zurück', (kind) => {

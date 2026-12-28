@@ -69,9 +69,9 @@ const poke = (w: World, by: Actor, b: Actor) => w.damage(by, b, { amount: 50, fl
 const ONLY: DoorId[] = ['mill', 'lodge', 'archive', 'belfry'], seen = new Map<DoorId, Set<string>>();
 describe.each(ONLY)('Wärter: %s', (id) => {
   it.each([1, 2, 3, 4])('zu %i: immer Sieg, höchstens wenige Stürze', (n) => {
-    const l = [1, 2, 3].map((s) => battle(id, n, s)), mean = l.reduce((x, f) => x + f.t, 0) / l.length; console.info(DOORS[id].warden, n, l.map((f) => `${f.won ? 'Sieg' : 'verloren'} ${f.t.toFixed(0)} s, Stürze ${f.downs}`).join(' | '));
+    /* allein streuen die Zeiten am stärksten, daher mehr Kämpfe */ const l = (n === 1 ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3]).map((s) => battle(id, n, s)), mean = l.reduce((x, f) => x + f.t, 0) / l.length; console.info(DOORS[id].warden, n, l.map((f) => `${f.won ? 'Sieg' : 'verloren'} ${f.t.toFixed(0)} s, Stürze ${f.downs}`).join(' | '));
     for (const f of l) { expect(f.won).toBe(true); expect(f.t).toBeGreaterThan(40); expect(f.t).toBeLessThan(140); expect(f.downs).toBeLessThanOrEqual(2); expect(f.away, 'verlässt den Ort nicht').toBe(0); expect(f.held, 'Begleiter hängt nicht in der Regel').toBeLessThan(6); for (const c of f.casts) (seen.get(id) ?? seen.set(id, new Set()).get(id)!).add(c); }
-    expect(mean).toBeGreaterThan(55); expect(mean).toBeLessThan(117); /* Mittel aus drei Kämpfen: schwankt um ein, zwei Sekunden, sobald am Raumrand etwas eine Handbreit rückt */
+    expect(mean).toBeGreaterThan(55); expect(mean).toBeLessThan(117); /* Mittel schwankt um ein, zwei Sekunden, sobald am Raumrand etwas eine Handbreit rückt */
   });
   it('nutzt alles, was er kann', () => { for (const a of Enemies.get(DOORS[id].warden).abilities) expect([...seen.get(id)!], a).toContain(a); });
   it('ganz allein, ohne Begleiter, zu schaffen', () => { const f = battle(id, 1, 4, 300, 'plain', false); console.info(DOORS[id].warden, 'allein', f.won, f.t.toFixed(0)); expect(f.won).toBe(true); });
