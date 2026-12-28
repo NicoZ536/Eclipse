@@ -1,6 +1,7 @@
 /** Umrisse eines Gegenstandsmodells für sein Zeichen im Gepäck: Vorderansicht als Raster, je Stoff eine Fläche samt Schattenhälfte. */
 import { readFileSync } from 'node:fs';
 import { Color } from 'three';
+import { ITEM_BASES } from '../../src/data/items';
 import type { Outline } from '../../src/data/items/looks/outlines';
 import type { Tone } from '../../src/data/items/looks/solids';
 import { decodeModel, type MeshData } from '../../src/render/imported/format';
@@ -102,8 +103,13 @@ export function outlineOf(d: MeshData): Outline[] {
   })).filter((o) => solid(o.pts)).map(({ hole, halves, ...o }): Outline => ({ ...o, ...(solid(hole) ? { hole } : {}), ...(halves?.every(solid) ? { halves } : {}) })).sort((a, b) => a.z - b.z);
 }
 
+/** Dreht ein Stück um die Hochachse, ehe es gezeichnet wird */
+const turned = (d: MeshData, angle: number): MeshData => { const position = new Float32Array(d.position), c = Math.cos(angle), s = Math.sin(angle); for (let i = 0; i < position.length; i += 3) { position[i] = d.position[i]! * c + d.position[i + 2]! * s; position[i + 2] = d.position[i + 2]! * c - d.position[i]! * s; } return { ...d, position }; };
+/** Stiefel stehen im Gepäck schräg wie im Bauplan (looks/armor.ts), von vorn sähe man nur die Spitze */
+const BOOT_TURN = 1.05;
 /** Umrisse jeder Datei, die ein Gegenstand benutzt */
 export function allOutlines(): Record<string, Outline[]> {
   const names = [...new Set(Object.values(IMPORTED.items))].sort();
-  return Object.fromEntries(names.map((name) => { const file = readFileSync(`src/render/imported/data/${name}.bin`); return [name, outlineOf(decodeModel(new Uint8Array(file).buffer))]; }));
+  const boots = new Set(ITEM_BASES.filter((b) => b.slot === 'boots').map((b) => IMPORTED.items[b.id]));
+  return Object.fromEntries(names.map((name) => { const d = decodeModel(new Uint8Array(readFileSync(`src/render/imported/data/${name}.bin`)).buffer); return [name, outlineOf(boots.has(name) ? turned(d, BOOT_TURN) : d)]; }));
 }
