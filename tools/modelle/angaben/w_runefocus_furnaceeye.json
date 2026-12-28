@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "w_runefocus_furnaceeye",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "areas": [
+    {"color":"#8b2a04","within":0.09,"tone":"glow","tones":1},
+    {"color":"#762305","within":0.09,"tone":"glow","tones":1},
+    {"color":"#5b1c09","within":0.09,"tone":"glow","tones":1},
+    {"color":"#8b4128","within":0.09,"tone":"glow","tones":1},
+    {"color":"#191a1c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#0f0f10","within":0.09,"tone":"dark","tones":1},
+    {"color":"#220b07","within":0.09,"tone":"dark","tones":1},
+    {"color":"#42160a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4d403d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#cfc1be","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8b7e7c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a29896","within":0.09,"tone":"bone","tones":1},
+    {"color":"#beafab","within":0.09,"tone":"bone","tones":1},
+    {"color":"#6d5e5c","within":0.09,"tone":"bone","tones":1}
+  ]
+}

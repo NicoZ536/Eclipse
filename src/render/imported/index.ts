@@ -41,8 +41,9 @@ export function* awaitClose(name: string): Steps<ImportedModel | null> {
   closeFiles.delete(name); // die Netze stehen danach im Modell, die Datei liegt im Zwischenspeicher des Browsers
   return file.now;
 }
-/** Meldet sich einmal, sobald alle Dateien da oder gescheitert sind. */
+/** Fordert alle Dateien zugleich an und meldet sich einmal, sobald alle da oder gescheitert sind. */
 export function whenImported(names: readonly string[], then: () => void): void {
+  for (const n of names) importedFile(n); // `every` hört bei der ersten fehlenden auf und holte sonst eine nach der anderen
   const look = () => (names.every(importedSettled) ? then() : void setTimeout(look, POLL));
   look();
 }

@@ -1,0 +1,33 @@
+{
+  "kind": "item",
+  "id": "w_cursedbook_household",
+  "facing": "+x",
+  "piece": [4,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.46,
+  "stretch": [1.15,1,1],
+  "areas": [
+    {"color":"#917527","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b88b40","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a47531","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f6327","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6e6628","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6c501e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b6883e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#97692a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e3cca2","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c9b083","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b79a7b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a7896e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#652a13","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6f6629","within":0.09,"paint":"#6a632e","tones":1},
+    {"color":"#a8896e","within":0.09,"paint":"#b09275","tones":1},
+    {"color":"#b79b7b","within":0.09,"paint":"#b09275","tones":1},
+    {"color":"#254419","within":0.09,"paint":"#2f4e21","tones":1},
+    {"color":"#395a26","within":0.09,"paint":"#2f4e21","tones":1},
+    {"color":"#765320","within":0.09,"paint":"#69512d","tones":1},
+    {"color":"#4b4a19","within":0.09,"paint":"#46451e","tones":1}
+  ]
+}

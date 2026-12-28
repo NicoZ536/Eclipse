@@ -14,6 +14,7 @@ import { OUTLINES } from '../src/data/items/looks/outlines';
 import { gearShapes } from '../src/ui/icons/outline';
 import { wareArt } from '../src/ui/icons/ware';
 import { allOutlines } from '../tools/modelle/umriss';
+import { importedFile, whenImported } from '../src/render/imported';
 import { groundMesh } from '../src/render/imported/build';
 import { decodeModel } from '../src/render/imported/format';
 import { IMPORTED, importedName } from '../src/render/imported/table';
@@ -46,6 +47,12 @@ afterEach(() => { for (const list of Object.values(IMPORTED)) for (const id of O
 async function build(id: string, look: FigureLook | null, detail: number): Promise<FigureModel> { const steps = figureModelSteps(id, look, detail); for (;;) { const r = steps.next(); if (r.done) return r.value; if (r.value === 'wait') await new Promise((ok) => setTimeout(ok, 5)); } }
 const tris = (g: THREE.BufferGeometry) => (g.userData.body as number) / 3;
 
+describe('Anfordern', () => {
+  it('holt alle Dateien zugleich, nicht eine nach der anderen', async () => {
+    const names = ['z1', 'z2', 'z3', 'z4', 'z5', 'z6']; for (const n of names) store.set(n, item);
+    const since = performance.now(); await new Promise<void>((done) => whenImported(names, done)); expect(performance.now() - since).toBeLessThan(names.length * 200 * 0.6); expect(names.every((n) => importedFile(n))).toBe(true);
+  });
+});
 describe('Format', () => {
   it('liest, was der Umwandler schrieb: Gewichte, Richtungen, Punktnummern', () => {
     const d = read(hero); expect(d.kind).toBe('figure'); expect(hero.length).toBeLessThan(150_000); expect(Math.max(...d.lists.flatMap((l) => [l.reduce((m, v) => Math.max(m, v), 0)]))).toBe(d.n - 1);

@@ -1,0 +1,11 @@
+{
+  "source": "set_bu_c_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "w_cursedbook_tablets", "height": 0.36, "tones": {"glow": "#d0a14a #aa8042 #936f3f #be8c43 #7e6446 #664832", "stone": "#564f4b #7c776f #463e3e #6c655e #2c2625"}, "stretch": [1.5, 1, 1]},
+    {"id": "w_cursedbook_scroll", "height": 0.42, "tones": {"bone": "#cdab8c #e8cfad #ddbc99 #b8967d", "wood": "#632a12 #8b4d23 #793c19 #9c6f50", "dark": "#312623 #8f8072 #685b50 #463a34"}, "stretch": [1.5, 1, 1]},
+    {"id": "w_cursedbook_chainplan", "height": 0.42, "tones": {"bone": "#b08873 #e9cfad #cca98d #ddbc9a", "wood": "#673022 #461814 #7e5847 #7b3e1d #977566", "dark": "#1d1c22 #4f5056 #2b2b34 #7d7771 #3d4049"}, "stretch": [1.5, 1, 1]},
+    {"id": "w_cursedbook_household", "height": 0.46, "tones": {"trim": "#917527 #b88b40 #a47531 #8f6327 #6e6628 #6c501e", "bone": "#e3cca2 #c9b083 #b79a7b #a7896e", "wood": "#652a13"}, "stretch": [1.15, 1, 1]}
+  ]
+}

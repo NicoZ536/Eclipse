@@ -1,0 +1,12 @@
+{
+  "source": "set_fo_b_2",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "w_runefocus_furnaceeye", "tones": {"glow": "#8b2a04 #762305 #5b1c09 #8b4128", "dark": "#191a1c #0f0f10 #220b07 #42160a #4d403d", "bone": "#cfc1be #8b7e7c #a29896 #beafab #6d5e5c"}},
+    {"id": "w_runefocus_brokensun", "tones": {"trim": "#754714 #d19119 #a16a1d #4c2608", "dark": "#1e0c18 #2a1a24 #422e33 #290d08 #635052"}},
+    {"id": "w_runefocus_lattice", "tones": {"glow": "#f9a003 #f16805 #fac806 #f47d04"}},
+    {"id": "w_runefocus_musicwork", "tones": {"trim": "#815a0c #9b7117 #5d3909 #482507 #6a5b3e", "steel": "#acb4bc #8f8e88 #575958 #797872"}},
+    {"id": "w_runefocus_nautilus", "tones": {"#93584a": "#b97148 #682107 #8e3207 #964f24 #a85e33 #c76c2a", "bone": "#ecb791 #e19c6f #e28e50 #cd875b"}}
+  ]
+}

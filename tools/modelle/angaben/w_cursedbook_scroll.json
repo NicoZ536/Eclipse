@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "w_cursedbook_scroll",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.42,
+  "stretch": [1.5,1,1],
+  "areas": [
+    {"color":"#cdab8c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e8cfad","within":0.09,"tone":"bone","tones":1},
+    {"color":"#ddbc99","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b8967d","within":0.09,"tone":"bone","tones":1},
+    {"color":"#632a12","within":0.09,"tone":"wood","tones":1},
+    {"color":"#8b4d23","within":0.09,"tone":"wood","tones":1},
+    {"color":"#793c19","within":0.09,"tone":"wood","tones":1},
+    {"color":"#9c6f50","within":0.09,"tone":"wood","tones":1},
+    {"color":"#312623","within":0.09,"tone":"dark","tones":1},
+    {"color":"#8f8072","within":0.09,"tone":"dark","tones":1},
+    {"color":"#685b50","within":0.09,"tone":"dark","tones":1},
+    {"color":"#463a34","within":0.09,"tone":"dark","tones":1},
+    {"color":"#342925","within":0.09,"tone":"dark","tones":1},
+    {"color":"#574b42","within":0.09,"tone":"dark","tones":1},
+    {"color":"#8c4e24","within":0.09,"paint":"#714a30","tones":1},
+    {"color":"#7a3d19","within":0.09,"paint":"#714a30","tones":1},
+    {"color":"#b8957d","within":0.09,"paint":"#b8957d","tones":1},
+    {"color":"#93755f","within":0.09,"paint":"#93755f","tones":1}
+  ]
+}

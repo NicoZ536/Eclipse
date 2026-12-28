@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { checkSettings, type Settings } from '../tools/modelle/angaben';
 import { decodePng, encodePng } from '../tools/modelle/bild';
-import { styled } from '../tools/modelle/farben';
+import { styled, toLab } from '../tools/modelle/farben';
 import { readGlb } from '../tools/modelle/glb';
 import { boxOf } from '../tools/modelle/netz';
+import { marked, stagesOf } from '../tools/modelle/vereinfachen';
 import { convert } from '../tools/modelle/umwandler';
 import { itemGeometry } from '../tools/modelle/vorbild';
 import { packGlb, read, SWATCHES, tubes, volume } from './modelle.kit';
@@ -78,6 +79,15 @@ describe('Umwandeln', () => {
     const d = read((await convert(staff(), item({ triangles: [600, 300, 120] }))).file), gold = d.looks.findIndex((l) => l.c[0] > 2 * l.c[2]); expect(gold).toBeGreaterThanOrEqual(0);
     const golden = (v: number) => d.looks[d.look[v]!]!.c[0] > 2 * d.looks[d.look[v]!]!.c[2];
     for (const list of d.lists) for (const v of list) { const y = d.position[v * 3 + 1]!; if (golden(v)) expect(y).toBeGreaterThan(0.58); else expect(y).toBeLessThan(0.62); }
+  });
+  it('Augen überstehen die gröbere Stufe, sonst sähe das Gesicht von weiter weg blind aus', async () => {
+    // Kopfkugel mit zwei dunklen Flecken; drei Töne: Haut, Auge, eine kaum abgesetzte Falte
+    const g = new THREE.SphereGeometry(0.1, 90, 70), P = Float64Array.from(g.getAttribute('position').array), T = Uint32Array.from(g.index!.array), colors = [[0.6, 0.34, 0.22], [0.02, 0.014, 0.024], [0.5, 0.3, 0.2]].map(toLab);
+    const spot = (f: number, x: number, y: number) => { const c = [0, 1, 2].map((k) => [0, 1, 2].reduce((sum, i) => sum + P[T[f * 3 + i]! * 3 + k]! / 3, 0)); return c[2]! > 0 && Math.hypot(c[0]! - x, c[1]! - y) < 0.011; };
+    const label = Uint16Array.from({ length: T.length / 3 }, (_, f) => (spot(f, 0.035, 0.02) || spot(f, -0.035, 0.02) ? 1 : spot(f, 0, -0.04) ? 2 : 0)), mesh = { P, T }, head = { fine: () => 1, bend: { width: 0, of: () => [] } };
+    const held = marked(mesh, { T, label }, colors, () => 1); expect(held.size).toBeGreaterThan(10); for (const v of held) expect(P[v * 3 + 1]!).toBeGreaterThan(0); expect(marked(mesh, { T, label }, colors, () => 0).size).toBe(0);
+    const [near, mid] = await stagesOf(mesh, { T, label }, colors, { triangles: [900, 120, 40], exact: 0.0005, least: [0, 0] }, () => false, head), eyes = (l: Uint16Array) => l.filter((v) => v === 1).length;
+    expect(eyes(near.label)).toBeGreaterThan(1); expect(eyes(mid.label)).toBeGreaterThan(1); expect(mid.label.length).toBeLessThan(near.label.length);
   });
   it('Bereiche setzen Metall, Leuchten, Spielerfarbe und Punktierung', async () => {
     const d = read((await convert(staff(), item({ areas: [{ color: '#c8aa50', metal: 0.8, glow: 0.6 }, { color: '#5a6eaa', tint: 1, stipple: true }] }))).file);

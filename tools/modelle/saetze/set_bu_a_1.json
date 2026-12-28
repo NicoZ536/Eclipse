@@ -1,0 +1,12 @@
+{
+  "source": "set_bu_a_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "w_cursedbook_bark", "rotate": [0, 90, 0], "height": 0.4, "tones": {"wood": "#4b210c #753e25 #63311a #80502f #966940", "bone": "#d3af82 #a77a4d #bc9568 #785f4a"}, "stretch": [2.4, 1, 1]},
+    {"id": "w_cursedbook_hide", "rotate": [0, 90, 0], "height": 0.38, "tones": {"wood": "#7f5229 #70411d #5a3210"}, "stretch": [2.6, 1, 1]},
+    {"id": "w_cursedbook_ledger", "rotate": [0, 90, 0], "height": 0.4, "tones": {"cloth": "#201f22 #353539", "trim": "#9f7134 #ce9834 #af8044 #6f4d26 #7d6422 #8e6331", "bone": "#6b5e4d #ba9369 #9c7d5e #524737"}, "stretch": [2.6, 1, 1]},
+    {"id": "w_cursedbook_shellbook", "rotate": [0, 90, 0], "height": 0.4, "tones": {"bone": "#e9d1b6 #ddc0a3 #cba77d #bf966a", "glow": "#0d47cb #1338b4 #2b3f9d #515690"}, "stretch": [2.6, 1, 1]},
+    {"id": "w_cursedbook_chained", "rotate": [0, 90, 0], "height": 0.4, "tones": {"trim": "#8c5116 #d89b25 #b87a1e #c98b21 #936631 #ac8347", "steel": "#a89c8b #94816a #bdb5a7 #80634d"}, "stretch": [2.1, 1, 1]}
+  ]
+}

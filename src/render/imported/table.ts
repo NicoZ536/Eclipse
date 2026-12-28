@@ -9,12 +9,13 @@ export type ImportedTable = Record<ImportedKind, Record<string, string>>;
  * `=` am Ende: Beide Hände führen dasselbe Stück, `id#side` zeigt auf dieselbe Datei. Eintrag löschen heißt: zurück zum alten Modell.
  */
 const FAMILIES: Record<string, string> = {
-  u_: 'ancestor_drum anvil_song clockwork death_knell ferryman flood_staff hollow_star kindled_crown last_word long_debt needle_thread= oak_oath oak_oath#side second_moon= shuttle= snow_shovel',
+  u_: 'ancestor_drum anvil_song clockwork death_knell ferryman flood_staff hollow_star kindled_crown last_word long_debt needle_thread= oak_oath oak_oath#side second_moon= shuttle= snow_shovel unwritten_name',
   w_crystal_: 'acorn amberdrop crownjewel emberheart geode hourglass icicle keystone lampglass pearl scarab thorncage',
+  w_cursedbook_: 'bark chained chainplan embers hide household ledger scroll shellbook songbook tablets wings',
   w_daggers_: 'barkthorns= clothespegs= courtpins= eelteeth= forks= graverobbers= iciclepair= jackalteeth= noonshards= oysterknives= ringknives= slagfangs= staghorns=',
   w_greatsword_: 'briar captainsaber chainsplitter doubletooth judge kingguard noonblade obsidianfang sawback sledgerunner sunglass tideturner warscythe',
   w_hammer_: 'anchor antlermaul anvil conch emberkiln glacierram piledriver prismram skullram tombram wallbreaker',
-  w_runefocus_: 'cog gate lens rosewood seal shipwheel sundial',
+  w_runefocus_: 'brokensun cog furnaceeye gate lattice lens musicwork nautilus rosewood seal shipwheel sundial',
   w_shadowblades_: 'antlerhooks= boathooks= cinderwings= fans= gravewhisper= hedgeshears= jinglesickles= moonsickles= mothwings= mourners= tyrantclaws= undertow= voidpair=',
   w_shortsword_: 'duelist eelspine herald icesaw khopesh linkcutter nightnoon oathbreaker sirenblade wolfsong',
   w_soulstaff_: 'beeskep bellbuoy crow fan jelly jinglering kingskull moon spine sunsail urn wreath yoke',

@@ -230,6 +230,18 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 
 **Zeichen im Gepäck.** Nach jeder Umwandlung eines Gegenstands `node tools/modelle/umrisse.mjs` aufrufen: Es leitet die Umrisse je Stoff aus der Vorderansicht des Modells ab (`src/data/items/looks/outlines.json`), `src/ui/icons/ware.ts` zeichnet sie in den Farben des Stücks.
 
+**Werkzeug für Gegenstände.** `node tools/modelle/gegenstand.mjs` (Kopfkommentar nennt alle Aufrufe): `liste` (Arten und Kennungen), `soll` (Kasten des Bauplans; danach richten sich `height`, `stretch`, `drop`), `farben` (Texturfarben je Stück eines Satzes), `mass`, `zeichen` (Gepäck), `hand` (am Helden), `tabelle` (Schalttafel neu schreiben). Reihenfolge je Satz: Baupläne und Zeichen ansehen → Beschreibung → erzeugen → Rohansicht mit `zeigen.mjs` → `farben` → Satzdatei → `satz.mjs` → `tabelle` → `umrisse.mjs` → `zeichen` und `hand` ansehen → nachbessern.
+
+**Einen Satz beschreiben.** Bewährter Rahmen: „A game asset sheet of five completely different … side by side in one straight row, all the same height, fronts facing the viewer, wide empty gaps between them, not touching each other. First: … Second: … Stylized hand-painted look with chunky simplified shapes, large clean flat colour areas and a strong readable silhouette, like a hand-coloured old engraving.“ Ausschlüsse: „photorealistic, glossy plastic, base, pedestal, rack, stand, ground plate, text, floating parts, overlapping, cracks, baked shadows, identical shapes, thin wires“. Einstellungen: HD v3.5, 2K-Textur, `delight`, ohne PBR, 160.000 Flächen; Ausgabe als GLB mit 1024er Textur. Erfahrungen:
+
+- Je Stück ein Satz: Grundform, zwei bis drei Farben, ein großes Erkennungsmerkmal. Nichts unter 5 cm, kein Rot, Farben gedeckt.
+- Dünne Anhänger verwachsen oder kommen zweireihig: „free-standing in empty air“, „one single straight row“, dazu „wall, board, plank, background panel, two rows“ ausschließen.
+- Schilde und Bücher kommen zu schmal (→ `stretch`), Griffe zu lang (→ `height`, `hold`, `drop`), Holz und Kupfer oft magenta (→ `tones`). Bücher weit offen verlangen, geschlossen zeigen sie den Schnitt.
+- Dunkle Töne unter `#404040` saufen ab: in `tones` heller zuordnen. Leuchtendes immer `glow`, Papier und Knochen `bone`.
+- Sätze blicken fast immer nach `+x`. Was in der Hand auf der Spielkamera (steil von oben) nicht zu erkennen ist, zählt nicht als gelungen.
+
+**Augen in der Ferne.** Kleine, stark abgesetzte Flächen am Kopf (Augen, Mundstriche) hält der Umwandler in der Spielansicht fest. Fehlen Augen schon in der Nahstufe, ist der Bereich in `areas` falsch: Texturfarbe mit `--farben` ablesen, einen engen `box` darum legen, als erste Regel eintragen; `specks` nie über 0,25 setzen.
+
 **Farben ordnen.** Der Umwandler nennt nach dem Lauf alle Texturfarben (`--farben`). Jede gehört in einen Bereich, sonst bleiben Flecken. Verwandte Töne auf dieselbe Zielfarbe legen: Gleich aussehende Bereiche verschmelzen, und die Dreiecke, die sonst ihre Grenzen halten, kommen der Form zugute. Zwei bis drei Töne je Stoff genügen; bei Eis und Fell hilft zusätzlich ein größeres `specks`. Zeichen für zu viele Töne: Die Fernstufe erreicht ihr Ziel nicht oder Beine werden kantig.
 
 **Größe.** Ohne `height` gilt der höchste Punkt des bisherigen Modells, samt Hut, Hörnern, Stangen und Rückenlast. Trägt es so etwas und das neue nicht, `height` auf die Körperhöhe setzen. Die Mitte der Füße zählt ohne Arme und Waffen.

@@ -1,0 +1,11 @@
+{
+  "source": "set_bu_b_1",
+  "facing": "+x",
+  "loose": true,
+  "pieces": [
+    {"id": "w_cursedbook_embers", "height": 0.38, "stretch": [2.7, 1, 1], "tones": {"glow": "#d06520 #fbca45 #de8840 #b9541a #e8a351 #9d3c0f", "dark": "#70391f #301005 #772405 #541704", "bone": "#e0bb9f #f1c280 #dead83 #c3865e #99603e"}},
+    {"id": "w_cursedbook_wings", "height": 0.38, "stretch": [2.7, 1, 1], "tones": {"bone": "#e2c1a5 #d4ae97 #c79aa1 #a0776c", "glow": "#bb5d3b", "dark": "#34094c #450d5f #430f4a #5f1d6c"}},
+    {"id": "w_cursedbook_songbook", "height": 0.38, "stretch": [2.7, 1, 1], "tones": {"bone": "#eeeeea #c8cdcf", "dark": "#191232 #162a57 #636363 #858986", "trim": "#cc9823 #d9b032 #b5822d #7f4b21 #422619"}},
+    {"id": "u_unwritten_name", "height": 0.38, "stretch": [2.5, 1, 1], "tones": {"glow": "#8511b5 #ac58d0 #7312a1 #9728c3 #481266", "dark": "#373538 #131222 #29113e", "bone": "#f6eedb #dad5ca #afa9a0 #86827e"}}
+  ]
+}

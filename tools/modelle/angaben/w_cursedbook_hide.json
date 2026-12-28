@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "w_cursedbook_hide",
+  "facing": "+x",
+  "piece": [2,5],
+  "rotate": [0,90,0],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.38,
+  "stretch": [2.6,1,1],
+  "areas": [
+    {"color":"#7f5229","within":0.09,"tone":"wood","tones":1},
+    {"color":"#70411d","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5a3210","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6d5b23","within":0.09,"paint":"#65572b","tones":1},
+    {"color":"#9f8450","within":0.09,"paint":"#9f8450","tones":1},
+    {"color":"#836836","within":0.09,"paint":"#826837","tones":1},
+    {"color":"#7a5227","within":0.09,"tone":"trim","tones":1},
+    {"color":"#4c3c0c","within":0.09,"paint":"#433c1d","tones":1},
+    {"color":"#594f10","within":0.09,"paint":"#433c1d","tones":1},
+    {"color":"#6d431d","within":0.09,"paint":"#614429","tones":1}
+  ]
+}

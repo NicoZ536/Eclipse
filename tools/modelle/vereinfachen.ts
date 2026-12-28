@@ -20,13 +20,32 @@ export interface Care { /** Punkte, an denen Abweichungen mehr zählen (Kopf) */
 const CALM: Care = { fine: () => 0, bend: { width: 0, of: () => [] } };
 /** So viele Meter Abweichung zählt ein Punkt, der ganz am falschen Knochen hängt */
 const BEND = 0.25;
-async function reduce(mesh: Mesh, s: Stage, colors: Lab[], target: number, error: number, { fine, bend }: Care): Promise<Stage> {
+/** Augen, Pupillen, Mundstriche: Flecken am Kopf zwischen diesen Größen (m²), die sich so stark von der Umgebung absetzen */
+const MARK = { least: 0.4e-4, most: 7e-4, contrast: 0.22 };
+/** Punkte solcher Gesichtsmerkmale: Eine gröbere Stufe hat kaum Punkte dafür übrig und ließe sie sonst verschwinden */
+export function marked(mesh: Mesh, s: Stage, colors: Lab[], fine: (v: number) => number): Set<number> {
+  const faces = [...s.label.keys()].filter((f) => [0, 1, 2].every((c) => fine(s.T[f * 3 + c]!) > 0)), A = areas(faceNormals({ P: mesh.P, T: s.T }));
+  const root = new Map<number, number>(), key = (f: number, c: number) => s.T[f * 3 + c]! * 65536 + s.label[f]!, find = (k: number): number => { let r = k; while (root.has(r) && root.get(r) !== r) r = root.get(r)!; return r; };
+  for (const f of faces) { const a = find(key(f, 0)); root.set(a, a); for (const c of [1, 2]) root.set(find(key(f, c)), a); }
+  const size = new Map<number, number>(), around = new Map<number, Map<number, number>>(), at = new Map<number, number[]>();
+  for (const f of faces) { const r = find(key(f, 0)); size.set(r, (size.get(r) ?? 0) + A[f]!); for (let c = 0; c < 3; c++) { const v = s.T[f * 3 + c]!; (at.get(v) ?? at.set(v, []).get(v)!).push(f); } }
+  const small = (r: number) => size.get(r)! >= MARK.least && size.get(r)! <= MARK.most;
+  for (const fs of at.values()) for (const f of fs) { const r = find(key(f, 0)); if (!small(r)) continue; const near = around.get(r) ?? around.set(r, new Map()).get(r)!; for (const g of fs) if (s.label[g] !== s.label[f]) near.set(s.label[g]!, (near.get(s.label[g]!) ?? 0) + 1); }
+  const out = new Set<number>();
+  for (const f of faces) {
+    const r = find(key(f, 0)); if (!small(r)) continue;
+    const own = colors[s.label[f]!]!, near = [...(around.get(r) ?? [])], all = near.reduce((n, [, w]) => n + w, 0);
+    if (all && near.reduce((n, [l, w]) => n + w * Math.hypot(...own.map((v, k) => v - colors[l]![k]!)), 0) / all >= MARK.contrast) for (let c = 0; c < 3; c++) out.add(s.T[f * 3 + c]!);
+  }
+  return out;
+}
+async function reduce(mesh: Mesh, s: Stage, colors: Lab[], target: number, error: number, { fine, bend }: Care, hold?: Set<number>): Promise<Stage> {
   await MeshoptSimplifier.ready;
   if (s.T.length / 3 <= target && error <= 0) return s;
   const { point, label, index, position } = split(mesh, s), width = 6 + bend.width, extra = new Float32Array(point.length * width);
   // Farbe hält Farbkanten fest; die Lage am Kopf zählt ein zweites Mal
   point.forEach((v, q) => { const c = colors[label[q]!]!, f = fine(v); for (let k = 0; k < 3; k++) { extra[q * width + k] = c[k]!; extra[q * width + 3 + k] = mesh.P[v * 3 + k]! * f; } if (bend.width) extra.set(bend.of(v), q * width + 6); });
-  const [out] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, extra, width, [0.4, 0.4, 0.4, 1, 1, 1, ...new Array<number>(bend.width).fill(BEND)], null, Math.min(Math.max(1, target) * 3, index.length), error, ['ErrorAbsolute']);
+  const [out] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, extra, width, [0.4, 0.4, 0.4, 1, 1, 1, ...new Array<number>(bend.width).fill(BEND)], hold?.size ? Uint8Array.from(point, (v) => (hold.has(v) ? 1 : 0)) : null, Math.min(Math.max(1, target) * 3, index.length), error, ['ErrorAbsolute']);
   // Dreiecke ohne Fläche haben keine Richtung
   const all = Uint32Array.from(out, (q) => point[q]!), size = areas(faceNormals({ P: mesh.P, T: all })), solid = [...size.keys()].filter((f) => size[f]! > 1e-10);
   return { T: Uint32Array.from(solid.flatMap((f) => [all[f * 3]!, all[f * 3 + 1]!, all[f * 3 + 2]!])), label: Uint16Array.from(solid, (f) => label[out[f * 3]!]!) };
@@ -43,6 +62,7 @@ export interface Goal { triangles: Vec3; /** Abweichung (m), die nah niemand sie
 export async function stagesOf(mesh: Mesh, dense: Stage, colors: Lab[], goal: Goal, glows: (l: number) => boolean, care: Care = CALM): Promise<[Stage, Stage, Stage]> {
   let near = await reduce(mesh, dense, colors, 1, goal.exact, care);
   if (near.T.length / 3 > goal.triangles[0]) near = await reduce(mesh, near, colors, goal.triangles[0], 10, care);
-  const mid = await reduce(mesh, drop(mesh, near, goal.least[0], glows), colors, goal.triangles[1], 10, care), far = await reduce(mesh, drop(mesh, mid, goal.least[1], glows), colors, goal.triangles[2], 10, care);
+  const hold = marked(mesh, near, colors, care.fine);
+  const mid = await reduce(mesh, drop(mesh, near, goal.least[0], glows), colors, goal.triangles[1], 10, care, hold), far = await reduce(mesh, drop(mesh, mid, goal.least[1], glows), colors, goal.triangles[2], 10, care);
   return [near, mid, far];
 }

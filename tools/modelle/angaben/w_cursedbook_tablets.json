@@ -1,0 +1,33 @@
+{
+  "kind": "item",
+  "id": "w_cursedbook_tablets",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.36,
+  "stretch": [1.5,1,1],
+  "areas": [
+    {"color":"#d0a14a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#aa8042","within":0.09,"tone":"glow","tones":1},
+    {"color":"#936f3f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#be8c43","within":0.09,"tone":"glow","tones":1},
+    {"color":"#7e6446","within":0.09,"tone":"glow","tones":1},
+    {"color":"#664832","within":0.09,"tone":"glow","tones":1},
+    {"color":"#564f4b","within":0.09,"tone":"stone","tones":1},
+    {"color":"#7c776f","within":0.09,"tone":"stone","tones":1},
+    {"color":"#463e3e","within":0.09,"tone":"stone","tones":1},
+    {"color":"#6c655e","within":0.09,"tone":"stone","tones":1},
+    {"color":"#2c2625","within":0.09,"tone":"stone","tones":1},
+    {"color":"#59514c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2c2624","within":0.09,"tone":"dark","tones":1},
+    {"color":"#463d3e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#a27b42","within":0.09,"paint":"#a07b44","tones":1},
+    {"color":"#79654c","within":0.09,"paint":"#826745","tones":1},
+    {"color":"#8a683d","within":0.09,"paint":"#826745","tones":1},
+    {"color":"#6a645c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#bc8b42","within":0.09,"tone":"trim","tones":1},
+    {"color":"#674a33","within":0.09,"paint":"#674a33","tones":1}
+  ]
+}
