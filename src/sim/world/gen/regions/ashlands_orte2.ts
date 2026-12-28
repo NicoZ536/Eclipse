@@ -33,6 +33,7 @@ export const LINKS: Look = {
     }),
     // Hier schliefen die, die an der Kette zogen. An der Wand stehen ihre Betten, daneben die Käfige
     B: ort('Lager der Kettenknechte', {
+      riss: [[SOLID.void, 9.4, 3.4, 4.4, 4, 0.35, 0, 'rund'], [SOLID.void, -8.4, 7, 4, 3, 0.35, 0, 'rund']],
       floor: [[G.dirt, 1, -3, 9, 5, 1.2, 0, 'rund'], [G.wood, -1, -7.4, 5, 1.6, 0.2]],
       tall: [['bunk', -4.4, -7.4, 0, 1, 0], ['bunk', -1.6, -7.6, 0, 1, 1], ['bunk', 1.2, -7.5, 0, 1, 2]],
       set: [['campfire', 4.6, -4.4, 0, 0.9, 1], ['log', 6.8, -5.4, 0.6, 0.8, 0], ['cage', 8.6, -1.4, -0.7, 1.1], ['cage', 8.4, 1.6, -0.9, 1.1, 1], ['chain_pillar', 7, 5.2, -0.6, 1], ['long_table', -4.6, -3.8, 0.1, 0.9, 1], ['weapon_rack', 5.4, 7, -2.4], ['urn', -7, -6], ['skull_pile', -5.4, 5.8, 0, 0.9], ['crate', -6.8, 4.8, 0.3, 1, 1]],
@@ -59,6 +60,7 @@ export const LINKS: Look = {
     }),
     // Der erste Fels, der nicht schwankt. Wer es bis hier schaffte, baute eine Sperre
     X: ort('Fester Boden', {
+      riss: [[SOLID.void, 6.4, 7, 5, 3, 0.35, 0, 'rund']],
       floor: [[G.dirt, 1, 0, 9, 8, 1.4, 0, 'rund'], [G.stone, -5, 0.6, 5, 2.4, 0.5]],
       tall: [['tower_ruin', 2.4, -8, 0, 0.95, 0], ['charred_tree', 8.6, -5, 0.4, 1.6, 0]],
       set: [['fence', -4.4, -4.6, 1.2, 1, 0], ['fence', -4.8, 5, 1.9, 1, 1], ['weapon_rack', -1.6, -6.2, 0.2], ['brazier', -2.4, -4.6, 0, 1.2], ['tent', 7.6, 1.4, -1, 0.9, 0], ['campfire', 5.2, 4.2, 0, 0.9, 1], ['log', 3.4, 6.4, 0.5, 0.8, 0], ['crate', 5.8, -4.4, 0.3, 1, 3], ['barrel', 7.4, -2.6, 0, 1, 3], ['banner_torn', -3.4, 7.6, 0.4], ['rubble', 0.2, 9, 0.5, 0.9]],
@@ -88,6 +90,8 @@ export const FIRES: Look = {
     }),
     // Vor dem Ofen liegt der Kohlenplatz, die Loren kamen von rechts
     A: ort('Der westliche Hochofen', {
+      core: 2.8,
+      riss: [[SOLID.lava, 0.2, 0.4, 3.2, 2, 0.35, 0.2, 'rund']],
       mark: [3.4, -5.6],
       floor: [[G.tile, 0, -5, 8, 4, 0.3], [G.dirt, -5, -1.4, 4, 3, 1, 0, 'rund'], [G.ember, -1.4, -4.4, 2.6, 1.2, 0.6, 0, 'rund']],
       mass: [[SOLID.lava, 7.6, 9.4, 4, 2.2, 0.6, 0.4, 'rund']],
@@ -96,6 +100,7 @@ export const FIRES: Look = {
     }),
     // Hier kippten sie die Schlacke den Hang hinunter; es zischt noch
     B: ort('Schlackenhang', {
+      riss: [[SOLID.lava, 0, -6.9, 1.4, 4.4, 0.35, 0, 'rund'], [SOLID.lava, 0.6, 7.4, 1.5, 4.4, 0.35, 0, 'rund']],
       floor: [[G.dirt, 0, -4, 9, 3.4, 1.6, 0, 'rund'], [G.ember, -4, -5, 2.2, 1.2, 0.8, 0, 'rund'], [G.ember, 4.6, 5.6, 2, 1.2, 0.8, 0, 'rund']],
       mass: [[SOLID.lava, 1, -7.8, 1.2, 3, 0.4, 0.4, 'rund'], [SOLID.lava, -1, 9, 3.6, 1.6, 0.6, 0, 'rund']],
       tall: [['coal_heap', -4.6, -8, 0, 1.25, 1], ['coal_heap', 5.4, -7, 0.6, 1.15, 0]],
@@ -103,6 +108,7 @@ export const FIRES: Look = {
     }),
     // Der Wasserturm leckt: der einzige kühle Fleck am ganzen Krater
     C: ort('Der Hochofen am Wasserturm', {
+      riss: [[SOLID.water, -4.6, 4.4, 3.6, 2.2, 0.35, 0.2, 'rund']],
       mark: [2.4, -5],
       floor: [[G.tile, 1, -4.6, 8, 4, 0.3], [G.shallow, 7.4, 0, 3, 3.4, 0.6, 0, 'rund']],
       tall: [['tower_ruin', 6.6, -6.8, 0, 1.05, 0], ['chimney', 1, -8.6, 0, 1.15, 0], ['pipes', 9.6, -3, -1, 1, 1021]],
@@ -110,12 +116,14 @@ export const FIRES: Look = {
     }),
     // Ein Rastplatz zwischen warmen Schloten: Hier trocknete die Wache ihre Stiefel
     D: ort('Schlotpfad', {
+      riss: [[SOLID.lava, 7.6, 0, 2.8, 5, 0.35, 0, 'rund'], [SOLID.cliff, -9.6, 1, 3, 4, 0.35, 0, 'rund']],
       floor: [[G.dirt, 0, 0, 7, 6, 1.4, 0, 'rund'], [G.ember, 7.4, -1.4, 2, 3, 0.9, 0, 'rund']],
       tall: [['tent', -7.4, -3, 0.9, 0.95, 0], ['obsidian', 4, -8.2, 0, 1.6]],
       set: [['lava_vent', 7.6, -3.2, 0, 1.1, 0], ['lava_vent', 8.2, 0.6, 0, 0.9, 1], ['lava_vent', 6.2, 3.6, 0, 0.8, 2], ['rock_large', 9.8, -1.4, 0, 0.8], ['weapon_rack', -8, 1.4, 1.3], ['crate', -6.6, 3.8, 0.4, 1, 3], ['barrel', -5.4, 5.6, 0, 1, 3], ['table', 5.4, -5.8, -0.4, 1, 1], ['obsidian', 5.6, 7, 0, 1.2]],
     }),
     // Drei Öfen im Halbkreis, in der Mitte die schwarze Sonne: der Platz des Heizers
     E: ort('Der letzte Hochofen', {
+      riss: [[SOLID.lava, -10.6, 6.4, 5, 4, 0.35, 0, 'rund'], [SOLID.lava, 10.6, 6.4, 5, 4, 0.35, 0, 'rund']],
       mark: [-1.6, 6.8],
       floor: [[G.tile, 0, 0, 10.4, 10.4, 0.4, 0, 'rund'], [G.ash, 0, 0, 7.8, 7.8, 0.4, 0, 'rund'], [G.tile, 0, 0, 4.6, 4.6, 0.2, 0, 'rund'], [G.ember, -7, -3, 2, 1.6, 0.5, 0, 'rund'], [G.ember, 8.4, -2, 1.8, 1.6, 0.5, 0, 'rund']],
       tall: [['chimney', -7.8, -5, 0.5, 1.35, 0], ['chimney', -10.4, 0.4, 0.9, 1.15, 0], ['chimney', 9, -4.2, -0.5, 1.35, 0]],
@@ -150,6 +158,7 @@ export const KARHAZ: Look = {
     }),
     // Zuerst zeigt er sich, wie er war: ein König im Licht
     A: ort('Das Tor der Sonne', {
+      riss: [[SOLID.lava, -6.8, 3, 2.4, 1.8, 0.35, 0, 'rund'], [SOLID.lava, 6.8, 3, 2.4, 1.8, 0.35, 0, 'rund']],
       floor: [[G.stone, 0, 0, 10, 10, 0.2, Q / 2], [G.tile, 0, 0, 5.6, 5.6, 0.1, 0, 'rund'], [G.path, 0, 0, 3.4, 3.4, 0.1, 0, 'rund']],
       tall: [['statue_giant', -7.8, -3, 0.5, 0.8, 0], ['pillar', -4.6, -8, 0, 1.1], ['pillar', 4, -8.4, 0, 1.1]],
       set: [['urn', -5.8, -4.6, 0, 1.4], ['candles', -5.4, -1.6], ['candles', -6.4, 0.2], ['urn', -8.2, 1.4, 0, 1.4], ['banner', 6.6, 3, -0.6], ['banner', 5, 5.4, -0.6], ['statue', 7.8, 1.2, -1, 1.3, 0], ['statue_broken', -5.4, 6.4, 0.6, 1.2, 1], ['brazier', 3.2, 8, 0, 1.2], ['brazier', -8.4, 4.4, 0, 1.2]],
@@ -162,6 +171,8 @@ export const KARHAZ: Look = {
     }),
     // Dann die Kette: Sie liegt quer über den Hof, man steigt über ihren Schatten
     B: ort('Das Tor der Kette', {
+      core: 2.8,
+      riss: [[SOLID.lava, 0, 0, 2, 2.8, 0.35, 0, 'rund']],
       floor: [[G.stone, 0, 0, 10, 10, 0.2, Q / 2], [G.ember, -7, 0, 3, 1.6, 0.5, 0, 'rund'], [G.ember, 7, 0, 3, 1.6, 0.5, 0, 'rund']],
       tall: [['sun_link', -7, -0.6, Q, 1.15, 0], ['sun_link', 7, 0.4, Q, 1.15, 1], ['chain_pillar', -4.6, -7, 0.4, 1.3], ['chain_pillar', 4.6, -7, -0.4, 1.3]],
       set: [['chain_pillar', -5.4, 6.4, 0.6, 1], ['chain_pillar', 5.4, 6.4, -0.6, 1], ['anvil', -4.8, 3, 0.4], ['anvil', 4.6, -3.4, -0.3], ['brazier', -7.6, -4.4, 0, 1.2], ['brazier', 7.8, -3.6, 0, 1.2], ['weapon_rack', -8, 4, 1.4], ['cage', 7.6, 4.4, -0.8]],
@@ -169,6 +180,7 @@ export const KARHAZ: Look = {
     }),
     // Zuletzt die Asche. Diese Leute wollten hinaus, als er die Sonne anband
     C: ort('Das Tor der Asche', {
+      riss: [[SOLID.lava, -9.8, 3, 3.4, 4, 0.35, 0, 'rund'], [SOLID.lava, 9.8, -3, 3.4, 4, 0.35, 0, 'rund']],
       floor: [[G.ash, 0, 0, 10, 10, 1, Q / 2], [G.path, 0, 0, 2.2, 11, 0.8]],
       tall: [...fliehende([[-3.6, -5], [-5.2, -3], [-3.8, -1.2], [-6.6, -0.4], [-4.6, 2], [-7.2, 2.8], [-3.6, 4.6], [3.8, -5.4], [5.4, -3.6], [3.8, -1.8], [6.8, -1.2], [4.8, 1.2], [3.6, 3.8], [6.6, 3.2]]), ['pillar', -7.6, -4.6, 0, 1.1]],
       set: [['urn', -5.6, 5.8, 0, 1.2], ['urn', 5.2, 5.8, 0, 1.2], ['crate', -2.9, 7.4, 0.4], ['sacks', 5.8, 7, 0.3], ['candles', -8.2, 0.8], ['candles', 8.2, 1], ['pillar_broken', 8.2, -4, 0.3, 1.1, 1]],

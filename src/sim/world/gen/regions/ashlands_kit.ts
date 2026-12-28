@@ -93,7 +93,7 @@ export function build(l: Look, whole: RegionGen): RegionGen {
       const n = siteOf(p.layout)!.layout!, s = p.start, [, sx, sz] = n.nodes[n.start!]!, turned = hypot(s.x - sx, s.z - sz) > hypot(s.x - sz, s.z - sx);
       l.land?.(c, p, (x, z) => (turned ? { x: z, z: x } : { x, z })); A.calm(c);
     },
-    room(c, r, x) { if (r.slot === 'boss') return whole.room(c, r, x); (l.shape?.[signOf(x.plan, r)] ?? l.shape?._ ?? def)(c, r, x, l.floor); },
+    room(c, r, x) { if (r.slot === 'boss') return whole.room(c, r, x); const own = (l.rooms[signOf(x.plan, r)] as { umriss?(c: MapCanvas, r: GenRoom, floor: number): void }).umriss; if (own) return own(c, r, l.floor); (l.shape?.[signOf(x.plan, r)] ?? l.shape?._ ?? def)(c, r, x, l.floor); },
     link(c, k) {
       const between = k.pts.filter((q) => dist(q.x, q.z, k.a.x, k.a.z) > k.a.r * 0.75 && dist(q.x, q.z, k.b.x, k.b.z) > k.b.r * 0.75);
       if (k.kind === 'secret') c.carvePath(k.pts, 2.1, l.floor, 0.4); else if (w.lay) w.lay(c, k); else c.carvePath(k.pts, w.halves?.[legOf(c, k)] ?? (k.kind === 'side' ? Math.min(3, w.half) : w.half), w.ground, w.rough ?? 0.7);

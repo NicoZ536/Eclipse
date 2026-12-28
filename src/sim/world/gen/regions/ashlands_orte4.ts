@@ -23,18 +23,21 @@ export const BLESSING: Look = {
     }),
     // Reihe um Reihe, jede Urne gleich. Dazwischen schlafen die, die sie bewachen
     A: ort('Untere Terrasse', {
+      riss: [[SOLID.void, -10, 5, 6, 3, 0.35, 0, 'rund']],
       mark: [-4.6, 2.4],
       floor: [[G.tile, -4.6, 2.4, 3.4, 2.8, 0.3, 0, 'rund'], [G.moss, 7, -4, 4, 3, 1, 0, 'rund']],
       tall: [['pillar', 7, -7.8, 0, 1], ['pillar', 10, -4.4, 0, 1], ['statue', 5.6, -5.4, -0.4, 1.2, 0]],
       set: [...urnen(5, 7.8, -2.6, 1.05, 1), ...urnen(5, 9.6, -0.6, 1.05, 1), ...urnen(4, -8.4, 6.6, 1.05, 1), ['candles', 6.4, -0.8], ['candles', -8, 3.6], ['gravestone', -8.8, 0.8, 0.6], ['pillar_broken', -4.4, 8.6, 0.2, 0.9, 1], ['bones', 3.4, 5.6]],
     }),
     B: ort('Die erste Treppe', {
+      riss: [[SOLID.void, -6, 3.4, 4, 4.6, 0.35, 0, 'rund']],
       floor: [[G.tile, 0, 0, 5, 5, 0.4, 0, 'rund']],
       tall: [['statue', -4.4, -4.8, 0.4, 1.7, 0]],
       set: [['candles', -5.8, -3.4], ['candles', -3, -4.8], ['urn', -6.6, -1.8, 0, 1.3], ['urn', -6.8, 0.4, 0, 1.1], ['pillar_broken', -3.4, 5.4, 0.3, 1, 0], ['gravestone', 4.6, -4.6, -0.3], ['rubble', 6, 4.6, 0.3, 0.9], ['lantern', -5.6, 3.4, 0, 1.1, 0]],
     }),
     // Drei Gräber sehen gleich aus. Nur eines hat keinen Namen
     C: ort('Mittlere Terrasse', {
+      riss: [[SOLID.water, 0, 0, 3, 1.7, 0.35, 0, 'rund']],
       mark: [0, -6],
       floor: [[G.dirt, 0, -6.2, 7, 2, 0.6, 0, 'rund'], [G.moss, 0, 6, 6, 2.4, 0.8, 0, 'rund']],
       tall: [['obelisk', -5.8, -7.8, 0.2, 1.1, 0], ['tree_dead', 6, -8, 0.3, 1.2, 1]],
@@ -42,12 +45,14 @@ export const BLESSING: Look = {
     }),
     // Hier liegen Könige. Ihre Särge stehen offen auf dem Pflaster
     D: ort('Obere Terrasse', {
+      riss: [[SOLID.void, 6, 7, 8, 2.6, 0.35, 0, 'rund']],
       mark: [5.6, -4.4],
       floor: [[G.tile, 0, 0, 10, 6, 0.3], [G.corrupted, 5.6, -5, 3, 2, 0.6, 0, 'rund']],
       tall: [['statue_giant', 9.6, -8.4, -0.4, 0.75, 1], ['pillar', -5, -6.6, 0, 1.1], ['pillar', -8.4, -4, 0, 1.1]],
       set: [['coffin', -4.4, 5.4, 0.3, 1, 0], ['coffin', -0.6, 6.4, 0, 1, 1], ['coffin', 3.4, 5.8, -0.2, 1, 2], ['candles', -2.4, 7], ['candles', 1.6, 7.2], ['candles', 3.6, -6.4], ['urn', -6.8, -4, 0, 1.4], ['urn', 8, -5.6, 0, 1.4], ['brazier', 7.4, 3.6, 0, 1.1], ['brazier', -7.8, 4.4, 0, 1.1]],
     }),
     X: ort('Die Bergkapelle', {
+      riss: [[SOLID.void, -10.4, 4, 4.4, 6, 0.35, 0, 'rund'], [SOLID.void, 10.4, 4, 4.4, 6, 0.35, 0, 'rund']],
       floor: [[G.tile, 0, -1, 8, 8, 0.3], [G.stone, 0, -5, 4, 2.6, 0.2]],
       tall: [['gatehouse', 0, -10.6, 0, 0.8, 0], ['pillar', -6.4, -5.4, 0, 1.1], ['pillar', 6.4, -5.4, 0, 1.1], ['pillar', -7.6, 0, 0, 1.1]],
       set: [['altar', 0, -5.6, 0, 1, 0], ['candles', -1.8, -5], ['candles', 1.8, -5], ['urn', -3.2, -6.2, 0, 1.3], ['urn', 3.2, -6.2, 0, 1.3], ['garden_bench', -4.4, -1.6, Math.PI], ['garden_bench', 4.4, -1.6, Math.PI], ['garden_bench', 4.6, 1.6, Math.PI], ['pillar_broken', 7.6, 0.4, 0.2, 1.1, 1], ...urnen(4, -6.6, 6, 1, 1), ['brazier', 7, 5.4, 0, 1.2], ['candles', -5.6, 3.4]],
@@ -73,18 +78,22 @@ export const DARK: Look = {
     }),
     // Die Rippen eines Tiers, das vor dem Loch nicht mehr weglief
     A: ort('Riss am Knochenfeld', {
+      core: 2.8,
+      riss: [[SOLID.void, 0, 0, 3.6, 1.5, 0.35, 0.7, 'rund']],
       mark: [-5, 0.4],
       floor: [[G.corrupted, -5, 0.6, 5, 5, 1.6, 0, 'rund'], [G.dirt, 2, 6, 5, 3, 1.2, 0, 'rund']],
       tall: [['giant_ribs', -9.4, -5.4, 0.8, 1.1, 2]],
       set: [['crystal_violet', -9, 3.4, 0.4, 0.9], ['crystal_violet', -8.8, -2.6, 1, 0.8], ['skull_pile', -3.4, 6.4], ['bones', 4.4, 3.6], ['bones', -1.4, -5.6], ['weapon_rack', 3, 7.6, 2.8], ['banner_torn', -6, 6.8, 0.6], ['obsidian', 8, 2, 0, 1.2], ['rock', 5.4, 6]],
     }),
     B: ort('Geneigter Fels', {
+      riss: [[SOLID.void, 0, 7.2, 6, 1.9, 0.35, 0, 'rund']],
       floor: [[G.corrupted, -2, -5, 4, 2.4, 1, 0, 'rund'], [G.stone, 0, 0, 5, 4, 1, 0, 'rund']],
       tall: [['monolith', -1.4, -7.6, 0.4, 1.4, 1], ['tent', 6.8, -5.6, -0.8, 0.85, 1]],
       set: [['rune_stone', -4.6, -6.4, 0.4], ['rune_stone', 2, -7, -0.3], ['candles', -2.8, -5.4], ['candles', 0.2, -5.6], ['log', 3.4, 5.4, 0.4, 0.8, 0], ['obsidian', -4.8, 5.8, 0, 1.2], ['skull_pile', 6.4, 4.4]],
     }),
     // Neun Steine standen hier im Kreis. Drei hat der Riss schon geholt
     C: ort('Riss im Steinkreis', {
+      riss: [[SOLID.void, -4, 5, 4.6, 1.7, 0.35, -0.5, 'rund']],
       mark: [2.4, -5.4],
       floor: [[G.corrupted, 0, 0, 7.4, 7, 1, 0, 'rund'], [G.stone, 0, 0, 5.4, 5, 0.8, 0, 'rund']],
       tall: [['monolith', 7.2, -5.4, -0.7, 1.2, 0], ['monolith', -2, -8.8, 0.1, 1.2, 1]],
@@ -98,6 +107,7 @@ export const DARK: Look = {
     }),
     // Ein Splitter der Finsternis steckt im Rand. Zwei Ketten halten ihn
     E: ort('Riss am Abgrund', {
+      riss: [[SOLID.void, 0, 6.8, 7, 2, 0.35, 0, 'rund']],
       mark: [0.4, 5.6],
       floor: [[G.corrupted, 0, 3, 7, 6, 1.4, 0, 'rund'], [G.tile, 0, 4.6, 4, 3.4, 0.5, 0, 'rund']],
       tall: [['eclipse_shard', 0, -7, 0.3, 1.9, 0], ['chain_pillar', -3.4, -6.4, 0.6, 1.1], ['chain_pillar', 3.4, -6.4, -0.6, 1.1]],
@@ -125,6 +135,7 @@ export const ARSENAL: Look = {
     }),
     // Ständer an allen Wänden, Klingen nach Länge sortiert, in der Mitte der Schleifstein
     A: ort('Die Waffenkammer', {
+      riss: [[SOLID.ruin, 3.4, 3.6, 3, 1.1, 0.35, -0.785]],
       view: 'karte', mark: [4.6, -3.4],
       floor: [[G.tile, 0, 0, 12, 10.8, 0.1], [G.wood, -7.6, 0, 2.6, 8, 0.1], [G.wood, 8.6, 3, 2, 5, 0.1]],
       tall: [...[-7, -4, -1, 2, 5].map((f, i): Piece => ['weapon_rack', -10.8, f, Q, 1.1, i % 3]), ['pillar', -7, -8.6, 0, 1], ['pillar', 8.6, -8.6, 0, 1]],
@@ -132,6 +143,7 @@ export const ARSENAL: Look = {
     }),
     // Auf dem Sand stehen noch die Übungspuppen in zwei Reihen
     B: ort('Der Exerzierplatz', {
+      riss: [[SOLID.lava, -7.6, 0, 1.4, 5.4, 0.35, 0, 'rund']],
       view: 'karte',
       floor: [[G.sand, 0, 0, 9.4, 8, 0.4], [G.tile, 0, -10.6, 14, 1.4, 0]],
       tall: [...[-12, -8, 8, 12].map((r): Piece => ['banner', r, -10.6, 0]), ['statue', -13.2, -4, Q, 1.3, 0]],
@@ -145,6 +157,7 @@ export const ARSENAL: Look = {
     }),
     // Zwei Reihen Betten, jedes gemacht. Auf einem liegt noch ein Buch
     C: ort('Die Schlafbaracken', {
+      riss: [[SOLID.ruin, -4.4, 4.4, 3.6, 1, 0.35, -0.785], [SOLID.ruin, 4.4, -4.4, 3.6, 1, 0.35, -0.785]],
       view: 'karte', mark: [1, 7.4],
       floor: [[G.wood, 0, 0, 12, 11, 0.1]],
       tall: [...[-1.6, 1.4, 4.4, 7.4].map((r, i): Piece => ['bunk', r, -9.4, 0, 1, i % 3]), ['pillar', -8, -9, 0, 1]],
@@ -152,6 +165,7 @@ export const ARSENAL: Look = {
     }),
     // Die schwarze Sonne im Pflaster, dahinter der Feldherr, dem alle Fahnen gehörten
     D: ort('Der Fahnenhof', {
+      riss: [[SOLID.lava, 0, 6.6, 6, 1.5, 0.35, 0, 'rund']],
       view: 'karte', mark: [-2.6, 7.4],
       floor: [[G.tile, 0, 0, 13, 12, 0.1], [G.stone, 0, 0, 7, 7, 0, 0, 'rund']],
       tall: [['statue_giant', -5.4, -7.6, Q / 2, 0.85, 1], ...[-8.4, -5, 5, 8.4].map((d): Piece => ['banner', d < 0 ? 12 : d + 2, d < 0 ? d : -11, d < 0 ? -Q : 0])],
@@ -185,6 +199,8 @@ export const VENTS: Look = {
     }),
     // Er spuckt Brocken, und zwar im Takt
     A: ort('Der hustende Krater', {
+      core: 2.9,
+      riss: [[SOLID.lava, 0, 0, 3.1, 2.2, 0.35, 0, 'rund']],
       mark: [-5.4, 4],
       floor: [[G.ember, -5.4, -3.8, 3, 2.4, 0.8, 0, 'rund'], [G.dirt, 3, 4, 5, 4, 1.4, 0, 'rund']],
       tall: [['chimney', -7, -5.6, 0.5, 1.3, 0]],
@@ -196,11 +212,13 @@ export const VENTS: Look = {
       set: [['rubble', 0, -5.6, 0.3], ['rubble', 5, -3.4, 1], ['rubble', 3.4, -2.8, 2, 0.8], ['crate', -4.8, -3, 0.3, 1, 2], ['weapon_rack', 5.6, 1.6, -1.3], ['bones', 3, 5]],
     }),
     B: ort('Kleiner Krater', {
+      riss: [[SOLID.lava, -4.6, 4, 3.2, 2.2, 0.35, 0, 'rund']],
       floor: [[G.ember, 2, 4.6, 3, 2, 0.8, 0, 'rund']],
       set: [['lava_vent', 4.4, 4.8, 0, 1, 0], ['lava_vent', 0.8, 6.8, 0, 0.8, 1], ['lava_vent', 4.8, -4.6, 0, 0.9, 2], ['obsidian', 6.4, 2.8, 0, 1.3], ['rock_large', -5.4, 4.4, 0, 0.8], ['obsidian', 2, -6.8, 0, 1.2], ['bones', -5.4, -1.6]],
     }),
     // Zwei Schlote aus einem Fuß; dazwischen stapelte jemand seine Fässer
     C: ort('Der Doppelschlot', {
+      riss: [[SOLID.void, -3.8, 5.6, 2.6, 1.7, 0.35, 0, 'rund'], [SOLID.void, 4.4, 4.6, 3, 1.9, 0.35, 0, 'rund']],
       mark: [3.4, 5.4],
       floor: [[G.ember, 6, -3.4, 3.4, 3, 0.8, 0, 'rund'], [G.stone, 0, 4, 6, 4, 1, 0, 'rund']],
       tall: [['chimney', 5, -6.4, -0.3, 1.2, 0], ['chimney', 9, -2.4, -0.8, 1.05, 0]],
@@ -208,12 +226,14 @@ export const VENTS: Look = {
     }),
     // Vier Ketten halten ihn noch. Man müsste sie nur lösen
     D: ort('Schlot an der Schlucht', {
+      riss: [[SOLID.void, 8.4, -3.6, 3.4, 4, 0.35, 0, 'rund']],
       mark: [-5, -3.6],
       floor: [[G.stone, -5.4, -4, 5, 4, 0.8, 0, 'rund'], [G.dirt, -6, 4, 4, 3.4, 1.2, 0, 'rund']],
       tall: [['chimney', -6.8, -7.4, 0.4, 1.4, 0], ['chain_pillar', -9.8, -4, 0.8, 1.2], ['chain_pillar', -2.6, -9, 0.2, 1.2]],
       set: [['chain_pillar', -8.6, 1.4, 1.4, 1], ['rubble', -7.4, 5.4, 0.4], ['rock_large', 7.6, -5, 0.4, 0.8], ['obsidian', 5.4, -8, 0, 1.4], ['crate', -4.4, 7.8, 0.3, 1, 3], ['bridge_rail', 8, 3, -Q / 2], ['bones', 4.8, 4.8], ['lava_vent', 4, 8, 0, 0.8, 1]],
     }),
     X: ort('Jenseits der Schlucht', {
+      riss: [[SOLID.void, 8.4, 3, 4, 5, 0.35, 0, 'rund']],
       floor: [[G.dirt, 1, 0, 8, 7, 1.4, 0, 'rund'], [G.moss, 4, 5, 4, 3, 1.2, 0, 'rund']],
       tall: [['tower_ruin', 4, -8.4, -0.2, 0.95, 0], ['charred_tree', 9.4, -3, 1, 1.6, 0]],
       set: [['tent', 7.8, 2, -1.2, 0.9, 0], ['campfire', 5.2, 4, 0, 0.9, 1], ['log', 3, 6.4, 0.5, 0.8, 0], ['banner', 1.2, -6.8, 0], ['weapon_rack', 6.8, -4.6, -0.5], ['fence', -5.8, 5.4, 0.8, 1, 0], ['stump', 8, 7], ['crate', -1.4, -8.4, 0.2, 1, 3]],
@@ -240,6 +260,7 @@ export const URNS: Look = {
     }),
     // Vom Boden bis zur Decke Urnen. Aus einer flüstert es
     A: ort('Kammer der tausend Urnen', {
+      riss: [[SOLID.water, -5.2, 3.6, 3, 1.7, 0.35, 0, 'rund']],
       mark: [-5.4, 2.6],
       floor: [[G.corrupted, 0, 0, 6, 5.4, 1.2, 0, 'rund'], [G.stone, 0, 0, 3.4, 3, 0.6, 0, 'rund']],
       tall: [['monolith', 5.4, -5.4, -0.5, 1, 1]],
@@ -252,18 +273,22 @@ export const URNS: Look = {
     }),
     // Hier verbrennen sie, was in den Urnen war
     C: ort('Die Heizkammer', {
+      core: 2.3,
+      riss: [[SOLID.lava, 0, 0, 2.7, 1.5, 0.35, 0, 'rund']],
       mark: [0.6, -5],
       floor: [[G.ember, 0, -5, 4, 2, 0.8, 0, 'rund'], [G.stone, 0, 1, 5, 4, 0.8, 0, 'rund']],
       tall: [['chimney', -4.4, -8, 0.2, 0.85, 0], ['coal_heap', 4.6, -6.4, 0.2, 0.9, 1]],
       set: [['ore_cart', 6, 4.6, -0.7, 0.9, 2], ['brazier', -4.6, -3.8, 0, 1.1], ['brazier', 3.4, -3.6, 0, 1.1], ['urn', -3.6, 6, 0, 1.2], ['urn', -2.2, 6.6, 0, 1.2], ['urn', -0.8, 6.8, 0, 1.2], ['skull_pile', 3.4, 6.4], ['rune_stone', -7, 3.6, 0.6], ['bones', 1.8, 5.2]],
     }),
     D: ort('Tropfengang', {
+      riss: [[SOLID.water, 2.4, 4.2, 3, 1.7, 0.35, 0, 'rund']],
       floor: [[G.shallow, 2.4, 3.6, 3.4, 2.6, 0.8, 0, 'rund']],
       tall: [['crystal_blue', 5.4, 1.4, 0.4, 1]],
       set: [['mushroom_glow', 0.4, 5.6, 0, 1.2], ['mushroom_glow', 4.6, 4.8, 0, 1], ['mushroom_glow', -3.8, 3.4, 0, 0.9], ['rock', -4.6, -4], ['urn', 4.4, -3, 0, 1.1], ['candles', -2, -4.8]],
     }),
     // Käfige für die Lebenden, Urnen für die Toten, und in der Mitte der Stein, der beide festhält
     E: ort('Das Seelengefängnis', {
+      riss: [[SOLID.void, 6.4, 1, 2.4, 4, 0.35, 0, 'rund']],
       mark: [4.8, 1.4],
       floor: [[G.corrupted, 0, 0, 7, 6, 1.2, 0, 'rund']],
       tall: [['monolith', 3, -6.6, -0.2, 1.4, 0], ['chain_pillar', 6.6, -4.6, -0.6, 1], ['chain_pillar', -0.6, -7.2, 0.3, 1]],
@@ -296,6 +321,7 @@ export const TUSK: Look = {
     }),
     // Drei Wagen auf einem Haufen, daneben die Knochen der Zugtiere
     A: ort('Rostzahns Futterplatz', {
+      riss: [[SOLID.void, -8.6, 5.6, 4.6, 3.6, 0.35, 0, 'rund']],
       mark: [-4, 5],
       floor: [[G.ash, -2, 2, 8, 7, 1.6, 0, 'rund'], [G.stone, 6, 6, 4, 3, 1.4, 0, 'rund']],
       tall: [['giant_ribs', -8.6, -3.6, 0.6, 1.4, 2], ['rock_large', 6, -8.4, 0.4, 1.3]],
@@ -303,12 +329,14 @@ export const TUSK: Look = {
     }),
     // Man geht durch ein Gerippe hindurch wie durch einen Säulengang
     B: ort('Unter den Rippen', {
+      riss: [[SOLID.ruin, 8, 4.4, 3, 2.4, 0.35, 0, 'rund']],
       floor: [[G.ash, 0, 0, 10, 4, 1, 0, 'rund']],
       tall: [['giant_ribs', -4.4, -5.4, Q, 1.7, 0], ['giant_ribs', 6, -6.4, Q, 1.2, 0]],
       set: [['skull_pile', 0.6, -6.6, 0, 1.2], ['bones', -7.6, 4, 0.4], ['bones', 2.6, 5.6, 1], ['rock_large', -5.6, 6.4, 0.3, 0.8], ['rock_large', 7.8, 5.4, 1, 0.8], ['obsidian', 1, 7.8, 0, 1.2]],
     }),
     // Säulen, Mauern, Statuen: Nichts davon steht noch gerade
     C: ort('Der Rammplatz', {
+      riss: [[SOLID.cliff, -5.4, -1.6, 2, 1.5, 0.35, 0, 'rund'], [SOLID.cliff, 2.4, 6, 2.1, 1.5, 0.35, 0, 'rund'], [SOLID.cliff, 5.4, -6, 2, 1.5, 0.35, 0, 'rund']],
       mark: [-5, 1.6],
       floor: [[G.tile, 0, 0, 9, 8, 1.6, 0, 'rund'], [G.stone, 0, 0, 5, 4.4, 1, 0, 'rund']],
       tall: [['pillar', -8, -6, 0, 1.2], ['pillar', 7.4, -7.4, 0, 1.2], ['tower_ruin', -11.4, -2, 0.8, 0.95, 1]],
@@ -316,6 +344,7 @@ export const TUSK: Look = {
     }),
     // Der Eingang ist der Schädel seines Vorgängers
     D: ort('Rostzahns Bau', {
+      riss: [[SOLID.void, 10.8, 8.4, 6, 4, 0.35, 0, 'rund']],
       mark: [5, 3.4],
       floor: [[G.ash, 0, 0, 11, 9, 1.4, 0, 'rund'], [G.dirt, 4, 5, 6, 4, 1.4, 0, 'rund']],
       tall: [['giant_skull', 2.4, -7, 0, 1, 0], ['giant_ribs', 11, -5, -0.7, 1.3, 2]],
@@ -342,30 +371,36 @@ export const CALLER: Look = {
     }),
     // Rauch aus vier Schalen; dahinter könnte jeder stehen
     A: ort('Insel der Rauchsäulen', {
+      riss: [[SOLID.lava, -6, 0.4, 2.7, 2.3, 0.35, 0, 'rund']],
       mark: [-4.4, -3.4],
       floor: [[G.ember, 0, 0, 5, 4.4, 1.2, 0, 'rund'], [G.stone, 0, 0, 2.6, 2.4, 0.6, 0, 'rund']],
       tall: [['rune_stone', -7.6, -4.4, 0.6, 1.6]],
       set: [['brazier', -7, 1, 0, 1.4], ['brazier', -1.6, -7, 0, 1.4], ['brazier', 7, 1.4, 0, 1.4], ['brazier', 5, 6, 0, 1.4], ['skull_pile', -5.6, -6.4], ['skull_pile', 7.8, -1.6], ['banner_torn', 3.4, 7.8, 0.2], ['bones', 5.6, 3.6], ['obsidian', -5.6, 5, 0, 1.2]],
     }),
     B: ort('Die Schwarze Klippe', {
+      riss: [[SOLID.lava, -5.4, -0.4, 2.2, 3.4, 0.35, 0, 'rund']],
       floor: [[G.stone, 0, 0, 5, 5, 1, 0, 'rund']],
       tall: [['obsidian', -5.2, -3.4, 0.4, 2.4, 0], ['obsidian', -5.8, 1, 1, 1.9, 1]],
       set: [['obsidian', -4, 5, 0, 1.3], ['obsidian', 4.6, -4.4, 0, 1.2], ['bones', 2, 5.6], ['skull_pile', 5, 4]],
     }),
     // Sechs Runen im Kreis. Tritt man hinein, wird es still
     C: ort('Insel im Rauch', {
+      core: 2.7,
+      riss: [[SOLID.lava, 0, 0, 2.9, 1.9, 0.35, 0, 'rund']],
       mark: [0.4, -5.8],
       floor: [[G.ember, 0, 0, 7.4, 7, 0.8, 0, 'rund'], [G.ash, 0, 0, 5.6, 5.2, 0.4, 0, 'rund']],
       tall: [['rune_stone', -4, -7, 0.3, 1.6], ['rune_stone', 4.8, -6.4, -0.5, 1.6]],
       set: [['rune_stone', 7.8, 2.4, -1.6, 1.4], ['rune_stone', 4.4, 7, -2.4, 1.4], ['rune_stone', -4.4, 7.2, 2.4, 1.4], ['rune_stone', -8, 1.6, 1.6, 1.4], ['brazier', 1.6, -8.6, 0, 1.3], ['skull_pile', 0.4, 8], ['banner_torn', -6.6, 5, 0.8], ['bones', 5.4, 4.8]],
     }),
     D: ort('Die Knocheninsel', {
+      riss: [[SOLID.lava, 4, -4.8, 3.2, 1.6, 0.35, -0.3, 'rund']],
       floor: [[G.dirt, 0, 0, 5, 4.4, 1, 0, 'rund']],
       tall: [['giant_ribs', -0.4, -6.4, Q, 1.1, 0]],
       set: [['skull_pile', 5.8, -3.2, 0, 1.1], ['bones', -4.4, 3.4], ['bones', -5.4, -3.4], ['weapon_rack', 6, 2, -1.2], ['obsidian', -2, 6, 0, 1.2]],
     }),
     // Zwölf Strahlen aus Glut laufen auf den Stein zu, vor dem er tanzt
     E: ort('Der Rufplatz', {
+      riss: [[SOLID.lava, -7.8, 6, 3.4, 2.4, 0.35, 0, 'rund'], [SOLID.lava, 7.8, 6, 3.4, 2.4, 0.35, 0, 'rund']],
       mark: [3.6, 5.4],
       floor: [[G.stone, 0, 0, 10, 10, 1, 0, 'rund']],
       tall: [['monolith', 3.6, -8, -0.2, 1.6, 0], ['banner_torn', 0.4, -8.6, 0], ['banner_torn', 7, -7, -0.4]],
@@ -388,6 +423,7 @@ export const GIANT: Look = {
       set: [['crate', -0.4, -7, 0.2, 1, 3], ['crate', -6.8, -3.6, 0.4, 1, 2], ['bridge_rail', 4.6, 7.4, -0.5], ['bridge_rail', 1.4, 8.6, -0.2], ['ore_cart', -7.4, 2.4, 0.8, 1, 0], ['lantern', 7.4, 1, 0, 1.2, 0], ['barrel', 6.8, 3.4, 0, 1, 3], ['rock', -4, 6]],
     }),
     A: ort('Erste Sohle', {
+      riss: [[SOLID.void, 0, -5.9, 5.8, 1.7, 0.35, 0, 'rund']],
       view: 'karte', mark: [-1, 5],
       floor: [[G.stone, 0, -6, 11, 4, 0.8], [G.ash, 4, 6, 7, 5, 1.2, 0, 'rund'], [G.wood, -9, 2, 2, 5, 0.2]],
       tall: [['crane', -8.4, -7.4, 0.6, 1.5, 0], ['rock_large', 5, -9.6, 0.2, 1.1], ['rock_large', 1.4, -10, 1, 0.9]],
@@ -395,18 +431,21 @@ export const GIANT: Look = {
     }),
     // In der Wand sieht man noch jeden Hieb
     B: ort('Die Schrämwand', {
+      riss: [[SOLID.cliff, 5.8, -5, 3.6, 2.2, 0.35, -0.6, 'rund']],
       view: 'karte',
       floor: [[G.stone, 0, -5, 9, 3, 1]],
       tall: [['rock_large', -4.6, -8, 0, 1.3], ['rock_large', 0, -8.6, 0.6, 1.2], ['rock_large', 4.6, -8, 1.2, 1.3]],
       set: [['rubble', -2.4, -6, 0.2], ['rubble', 2.6, -5.8, 1], ['ore_cart', 6, -4.6, 1.3, 1, 0], ['weapon_rack', -7.4, -4.4, 0.6, 1.1], ['lantern', 7.6, -6.6, 0, 1.2, 0], ['lantern', -7.6, 5, 0, 1.2, 0], ['log', 4, 6.4, 0.2, 0.8, 0], ['campfire', 1, 7, 0, 0.8, 1]],
     }),
     C: ort('Zweite Sohle', {
+      riss: [[SOLID.void, 7.2, 0, 3, 4.8, 0.35, 0, 'rund']],
       view: 'karte', mark: [-5, 3],
       floor: [[G.ash, -5, 4, 7, 6, 1.2, 0, 'rund'], [G.stone, 7, -5, 5, 5, 1]],
       tall: [['rock_large', 9.6, -8, 0.4, 1.3], ['rock_large', 10.4, -3.4, 1.4, 1.1], ['tower_ruin', -2, -10.4, 0, 0.75, 1]],
       set: [['ore_cart', 7.4, -5.6, -0.6, 1, 0], ['coal_heap', 9.2, 1.4, 0.3, 0.9, 0], ['crate', 1.6, -8.6, 0.2, 1, 3], ['barrel', -10, -2, 0, 1, 3], ['rubble', -10, 2, 0.2], ['rock_large', -9.4, 8.4, 0.4, 0.9], ['ore_cart', -4, 9.4, Q, 1, 1], ['lantern', 5.4, -8.6, 0, 1.2, 0], ['rock', 6, 5.6]],
     }),
     D: ort('Die Förderrampe', {
+      riss: [[SOLID.lava, 0, 6.8, 5, 1.8, 0.35, 0, 'rund']],
       view: 'karte',
       floor: [[G.wood, -6, -1, 2.4, 7, 0.2]],
       tall: [['crane', -7.4, -5.4, 0.6, 1.4, 1], ['chain_pillar', -8.6, 1.6, Q, 1.1]],

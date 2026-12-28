@@ -26,6 +26,9 @@ export function workerPlain(): Plugin {
   return {
     name: 'helfer-ohne-aussehen', apply: 'build', enforce: 'pre',
     transform(code, id) {
+      /* gezeichnet wird im Helfer nicht: Shader-Bausteine und Zeichner von three bleiben draußen (rund 25 kB), ebenso was sie umschreibt */
+      if (/\/three\/build\/three\.module\.js$/.test(id)) return { code: "export * from './three.core.js';\nexport const ShaderChunk = {}, ShaderLib = {}, UniformsLib = {};", map: null };
+      if (/\/src\/render\/core\/lightChunks\.ts$/.test(id)) return { code: 'export {};', map: null };
       if (!/\/src\/data\/(items\/looks\/\w+|story\/(?:\w+Lines|visions))\.ts$/.test(id)) return null; const names = [...code.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]); if (/^export (?!const |function |interface |type )/m.test(code)) throw new Error(`${id}: unbekannte Form von export`);
       return { code: `const none = new Proxy(() => {}, { apply: () => none, get: (_t, k) => (k === Symbol.iterator ? function* () {} : k === Symbol.toPrimitive ? () => 0 : none) });\nexport { ${names.map((n) => `none as ${n}`).join(', ')} };`, map: null };
     },

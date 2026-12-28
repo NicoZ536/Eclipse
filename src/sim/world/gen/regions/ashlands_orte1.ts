@@ -32,6 +32,7 @@ export const COURIERS: Look = {
     }),
     // Zwei Wagen stehen quer: Man schlängelt sich hindurch und hat überall Deckung
     B: ort('Die wartenden Wagen', {
+      riss: [[SOLID.void, 5.4, -5.4, 4.8, 2.1, 0.35, 0.78, 'rund'], [SOLID.void, -5.4, 5.4, 4.8, 2.1, 0.35, 0.78, 'rund']],
       view: 'weg',
       floor: [[G.stone, 0, 0, 3.4, 14, 0.6], [G.ash, 7, -4, 2.6, 5, 1.2, 0, 'rund'], [G.ash, -7, 5, 2.4, 5, 1.2, 0, 'rund']],
       set: [['cart', 4.6, -9, 0.1, 1.1, 1], ['cart', 5.2, -3.6, -0.15, 1.1, 0], ['cart', 5, 2.4, 0.6, 1.1, 1], ['cart', 4.8, 8.6, 0.05, 1.1, 0], ['cart', -4.6, -6, 0.1, 1.1, 0], ['cart', -5.4, 0.6, -0.5, 1.1, 1], ['cart', -4.8, 7, 0.1, 1.1, 0],
@@ -46,6 +47,8 @@ export const COURIERS: Look = {
     }),
     // Der Kran hob die Käfige von den Wagen; einer hängt noch, zwischen den Stapeln führen Gassen hindurch
     C: ort('Der Kranhof', {
+      core: 2.8,
+      riss: [[SOLID.void, 0, 0, 3, 2.4, 0.35, 0.5, 'rund']],
       view: 'weg', mark: [5.8, 5.4],
       floor: [[G.tile, 5.2, 0, 5, 12, 0.4], [G.stone, -5, 2, 3, 9, 0.8]],
       tall: [['crane', 7.6, 0.2, -Q, 1.5, 0]],
@@ -54,6 +57,7 @@ export const COURIERS: Look = {
     }),
     // Enge Stelle: Von beiden Mauern konnte man auf die Straße schießen. Zwei Bollwerke stehen versetzt.
     D: ort('Zwischen den Mauern', {
+      riss: [[SOLID.lava, 9, 6.5, 5, 4.4, 0.35, 0, 'rund'], [SOLID.lava, -9, -7.4, 4.6, 4, 0.35, 0, 'rund']],
       view: 'weg',
       floor: [[G.stone, 0, 0, 5, 13, 0.4], [G.ash, 5, -5, 3, 4, 1, 0, 'rund']],
       mass: [[SOLID.wall, -7.4, -5.6, 2.8, 1.4], [SOLID.ruin, 7.4, 4.4, 2.8, 1.4]],
@@ -61,6 +65,7 @@ export const COURIERS: Look = {
     }),
     // Der Torplatz: Pflaster bis an die Mauer, links und rechts die Türme, der letzte Käfig im Feuerschein
     E: ort('Das alte Zolltor', {
+      riss: [[SOLID.lava, 0, 8.4, 9, 2.5, 0.35, 0, 'rund']],
       view: 'bild', mark: [2.6, -6.6],
       floor: [[G.tile, 0, 0, 9, 8, 0.4], [G.stone, 0, 0, 4.4, 4, 0.5, 0, 'rund']],
       set: [['statue', -1.6, -8.6, 0, 1.4, 0], ['statue', 6.8, -8.2, 0, 1.4, 0], ['brazier', 5, -8.2, 0, 1.2], ['chain_pillar', 8.8, -4.6, 0.3, 1], ['weapon_rack', 9, -1.6, -0.9], ['crate', 9.4, 1.4, 0.3, 1, 3], ['barrel', 7.8, 3.8, 0.4, 1, 3], ['cart', 6.6, 6.4, 2.4, 1, 1], ['rubble', -1, 8.6, 0.2]],
@@ -68,6 +73,7 @@ export const COURIERS: Look = {
     }),
     // Hinter dem Tor liegt das Land offen: ein Rundblick über den Lavasee, davor das Standbild des Herrn, dem der Zoll gehörte
     X: ort('Hinter dem Tor', {
+      riss: [[SOLID.lava, -8.4, 7, 5.6, 3.2, 0.35, 0, 'rund'], [SOLID.lava, 8.6, 7.4, 4.6, 2.8, 0.35, 0, 'rund']],
       floor: [[G.stone, 1, 0, 8, 3, 0.8, -0.5], [G.tile, -2.4, -6, 4, 3, 0.4], [G.ash, 5, 5, 4, 3, 1.4, 0, 'rund']],
       tall: [['statue_giant', -2.4, -6.6, 0.1, 0.95, 0]],
       set: [['urn', -5.8, -5.4], ['urn', 1.2, -5.4], ['candles', -5.6, -3.8], ['candles', 1, -3.8], ['fire_bowl', 5, -5.6, 0, 0.7, 0], ['banner_torn', -6.6, -7.6, 0.1], ['gravestone', -8.4, -3.2, 0.5], ['gravestone', -8.9, -1.2, 0.6], ['gravestone', -8.8, 0.8, 0.7], ['bridge_rail', -6, 6.6, 0.7], ['bridge_rail', -3, 8.6, 0.4], ['statue_broken', 7.4, -1.6, -0.7, 1.2, 1], ['pillar_broken', 5.6, 6.6, 0.4, 1, 1], ['banner_torn', -5.6, 4, 0.5], ['skull_pile', -1.6, 6.4], ['rock', 8.6, 3], ['rock_large', 9.4, -2.6, 0, 0.8]],
@@ -106,6 +112,7 @@ export const SLED: Look = {
     }),
     // Im Laufen erstarrt: Sie kamen vom Haus, nur bis zum Tor hat es keiner geschafft
     A: ort('Allee der Erstarrten', {
+      riss: [[SOLID.water, 0, 0, 4.8, 1.2, 0.35, -0.72, 'rund']],
       view: 'weg',
       floor: [[G.tile, 0, 0, 2.6, 13, 0.4], [G.dirt, 6.4, 0, 2.2, 12, 0.8], [G.dirt, -6.4, 0, 2.2, 12, 0.8]],
       tall: [['tree_dead', 7.6, -7.4, 0.2, 1.2, 0], ['tree_dead', 7.8, 0, 1.4, 1.3, 2], ['tree_dead', 7.6, 7.4, 2.2, 1.2, 1], ...[[4.4, -9, 0.2, 0], [3.6, -5, -0.2, 2], [5, -3, 0.3, 0], [4, 1.8, 0, 2], [5.2, 3.6, -0.3, 0], [3.8, 6.6, 0.2, 1], [-3.6, -7, 0.1, 2], [-4.8, -2, -0.2, 0], [-3.8, 0.6, 0.3, 0], [-5, 4.6, 0, 2], [-3.6, 8.4, 0.2, 0]].map(([r, f, a, v]): Piece => ['statue', r!, f!, Math.PI + a!, 0.66, v!])],
@@ -113,6 +120,7 @@ export const SLED: Look = {
     }),
     // Vor der Freitreppe steht das Gepäck der Abreise, noch gestapelt
     B: ort('Der Vorhof', {
+      riss: [[SOLID.water, 0, 0, 3.2, 2.3, 0.35, 0, 'rund']],
       mark: [-3.4, 6.4],
       floor: [[G.tile, 0, 0, 9, 7, 0.4, 0, 'rund'], [G.moss, -8, 2.6, 3, 2.6, 0.8, 0, 'rund'], [G.moss, 6, -1, 2.4, 2, 0.8, 0, 'rund'], [G.stone, 0.4, -6.4, 7, 2.6, 0.3]],
       tall: [['house_ruin', -4.4, -9.8, 0, 0.9, 0], ['house_ruin', 5.4, -9, 0, 0.95, 1]],
@@ -127,6 +135,7 @@ export const SLED: Look = {
     }),
     // Glaswände auf beiden Seiten, in der Mitte Beete, in denen nur noch Asche wächst. Außen bleibt eine Runde frei: Dort rennt der Dieb
     D: ort('Der Wintergarten', {
+      riss: [[SOLID.water, 0.4, 0.4, 3, 1.9, 0.35, 0.3, 'rund']],
       mark: [5, 3.4],
       floor: [[G.tile, 0, 0, 10, 8.4, 0.2], [G.dirt, -2.6, -4, 2.8, 1.2, 0.2], [G.dirt, 3.8, -1, 1.2, 1.8, 0.2], [G.dirt, -0.4, 5, 2.8, 1, 0.2]],
       tall: [...[-9.2, -6, -2.8].map((r, i): Piece => ['greenhouse_wall', r, i === 2 ? -10 : -8.6, 0, 1, i]), ['greenhouse_wall', 11, 1.2, -0.9, 1, 1], ['greenhouse_wall', 9.2, 6, -0.9, 1, 0], ['tree_twisted', -2.8, -4.2, 0.4, 0.62, 0]],
@@ -134,6 +143,7 @@ export const SLED: Look = {
     }),
     // Hier hat niemand etwas angerührt
     E: ort('Linns Zimmer', {
+      riss: [[SOLID.void, 10.4, 8.2, 4.6, 3.8, 0.35, 0, 'rund']],
       mark: [2.6, 6.2],
       floor: [[G.wood, 0.6, 0, 10, 9, 0.1]],
       tall: [['bookshelf', 1.2, -8, 0, 1, 0], ['bookshelf', 3.4, -8, 0, 1, 1], ['pillar', -0.8, -8, 0, 0.8], ['pillar', 9.6, -5, 0, 0.8], ['pillar_broken', -9.4, 1.6, 0.3, 0.9, 1]],
@@ -141,6 +151,7 @@ export const SLED: Look = {
     }),
     // Von der alten Eiche ging es hinunter bis zum Zaun
     X: ort('Linns Rodelhang', {
+      riss: [[SOLID.water, -4.4, 3.2, 4, 2.1, 0.35, -0.2, 'rund']],
       floor: [[G.dirt, -3, -6.6, 7, 3.4, 1.2, 0, 'rund'], [G.moss, 0, 1, 11, 3, 1.8, Q / 2, 'rund']],
       tall: [['tree_giant', -3.4, -8.2, 0.4, 0.85, 0]],
       set: [['swing', 2.6, -6.4, 0.1, 1, 1], ['garden_bench', -8, -4, 0.8], ['lantern', -6, -4.4, 0, 1.1, 0], ['lantern', 5.6, -5.6, 0, 1.1, 0], ['log', 7, -4, -0.4, 0.9, 0], ['campfire', 7.4, -6.2, 0, 0.8, 1], ['fence', 9.4, -1.6, -Q / 2], ['fence', -8.6, 3.2, Q / 2], ['fence', -6.2, 5.6, Q / 2], ['fence', -3.8, 8, Q / 2], ['stump', 4.8, 6.4], ['bush', 6.6, 6], ['sled', -7.2, 0.2, 2.2, 0.7, 1], ['firewood', 9, -5.6, -0.5, 0.9, 1020]],
@@ -175,6 +186,7 @@ export const SMITH: Look = {
     }),
     // Drei Hämmer an der Rückwand, vor jedem ein Amboss, dazwischen das Räderwerk
     A: ort('Halle der Schwanzhämmer', {
+      riss: [[SOLID.lava, 1, 5.8, 4.6, 1.5, 0.35, 0, 'rund']],
       view: 'karte', mark: [-1, 4.4],
       floor: [[G.dirt, 0, 1, 6, 5, 1, 0, 'rund'], [G.tile, -5.6, -5.6, 4.6, 2.8, 0.1], [G.tile, 8, -2.4, 2.6, 5, 0.1], [G.ember, -7.6, -3.4, 1.4, 0.8, 0.3], [G.ember, -3.6, -3.4, 1.4, 0.8, 0.3], [G.ember, 5.8, -5.4, 0.8, 1.4, 0.3], [G.ember, 5.8, 0.4, 0.8, 1.4, 0.3]],
       tall: [['trip_hammer', -7.6, -6, 0, 1.05, 1], ['trip_hammer', -3.6, -6, 0, 1.05, 0], ['trip_hammer', 8.4, -5.4, -Q, 1.05, 1], ['trip_hammer', 8.4, 0.4, -Q, 1.05, 0], ['gearwork', -5.6, -9.2, 0, 1, 1020], ['pillar', 9, -9, 0, 1]],
@@ -182,6 +194,7 @@ export const SMITH: Look = {
     }),
     // Eine Wasserrinne quer durch den Gang: Hier zischte jedes Werkstück
     B: ort('Der Löschgang', {
+      riss: [[SOLID.water, 0, 0, 4.2, 1.7, 0.35, 0.785]],
       view: 'karte',
       floor: [[G.tile, 0, 0, 9, 9, 0.1], [G.shallow, -5.4, 0, 2, 8.6, 0.2], [G.shallow, 6, -4, 1.6, 4, 0.2]],
       tall: [['pipes', -8.4, -1.4, Q, 1, 1020], ['pipes', -8.4, 2.4, Q, 1, 1021]],
@@ -195,6 +208,8 @@ export const SMITH: Look = {
     }),
     // Zwei Gussrinnen laufen glühend in die Halle, dazwischen liegen die Formen in Reih und Glied
     C: ort('Die Gießhalle', {
+      core: 2.8,
+      riss: [[SOLID.lava, 0, 0.4, 2.9, 2.2, 0.35, 0, 'rund']],
       view: 'karte', mark: [1, -5.6],
       floor: [[G.tile, 0, 0, 12.4, 12.4, 0.1], ...[1.6, 4.2, 6.8, 9.4].map((f): Patch => [G.ember, -6, f, 2.2, 0.7, 0.1]), ...[4.4, 7, 9.6].map((f): Patch => [G.ember, 6.4, f, 2.2, 0.7, 0.1]), [G.stone, 0, 0, 2.6, 12, 0.2]],
       mass: [[SOLID.lava, -8.4, -3.4, 4.4, 1], [SOLID.lava, 9.4, -4.4, 4, 1]],
@@ -203,6 +218,7 @@ export const SMITH: Look = {
     }),
     // Fertige Glieder, nach Größe sortiert. Dazwischen bleibt gerade ein Gang
     D: ort('Das Kettenlager', {
+      riss: [[SOLID.void, 0, -4.8, 3.6, 1.6, 0.35, 0, 'rund']],
       view: 'karte',
       floor: [[G.tile, 0, 0, 2.6, 9, 0.1], [G.dirt, -6, 0, 3, 8, 0.6], [G.dirt, 6, 0, 3, 8, 0.6]],
       tall: [['chain_pillar', -8, -8, 0, 1.2], ['chain_pillar', 8, -8, 0, 1.2]],
@@ -210,6 +226,7 @@ export const SMITH: Look = {
     }),
     // Das Herz des Werks: Alle Ketten der Halle laufen auf die Esse zu
     E: ort('Die Große Esse', {
+      riss: [[SOLID.lava, -6.6, 5.6, 4, 1.3, 0.35, -0.7, 'rund'], [SOLID.lava, 6.6, 5.6, 4, 1.3, 0.35, 0.7, 'rund']],
       view: 'karte', core: 3.6,
       floor: [[G.tile, 0, 0, 12.4, 12.4, 0.1], [G.ember, 0, 0, 5.4, 5.4, 0.8, 0, 'rund'], [G.stone, 0, 0, 3.4, 3.4, 0, 0, 'rund']],
       tall: [['forge_ruin', 0, 0, Q / 2, 1.3, 0], ['chimney', -8.2, -3.4, 0, 1.1, 0], ['chimney', -6, -9, 0, 1, 0]],
