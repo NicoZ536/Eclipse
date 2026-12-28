@@ -140,4 +140,8 @@ Grundlage: Messung der Schulterdehnung an allen Zweibeinern, danach Bilder der F
 
 ## Geprüft und nicht geprüft
 
-PRUEFUNG
+- **Tests:** alle 2.020 aus `figures`, `modelle`, `film`, `bosses` und `laden` bestanden, darunter `griff`, `umkehr`, `sitz` und `lod`; `tsc` ohne Fehler. Neu ist `tests/modelle.zerlegen.test.ts` (15 Prüfungen).
+- **Bilder, zwei Winkel:** Laufen, Hieb 1 und 2, schwerer Hieb, Arme hoch und Tod. Laufen und Hieb 2 sind bei den zehn später ausgerollten Figuren auf dem Stand vor der letzten Korrektur der Gewichte angesehen, vorn und hinten zusammen nur bei `sol_hook` und `cursed_knight`.
+- **Fernstufe im Bild:** `colossus`, `mill_warden`, `fallen_guardian`, `sol_shield`, `wall_captain`. Die anderen acht sind dort nur gemessen.
+- **Rüstung im Bild:** nur am Wächter. Die drei anderen Helden sind nicht zerlegt.
+- **Nicht geprüft:** Kämpfe im laufenden Spiel. Dort ist nur ein Standbild im Wald aufgenommen.
