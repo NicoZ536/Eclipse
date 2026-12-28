@@ -93,10 +93,11 @@ export class RiggedFigure implements Figure {
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; if (m.pelt) u.uPelt.value.set(m.pelt); u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
     this.mesh.onBeforeRender = (_r, _s, cam, _g) => { this.drawn = this.frame; this.shown = true; const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); if (m.far) seeFrom(cam); const g = _g; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = (_r, _s, _c, g) => g.setDrawRange(0, Infinity);
-    this.gait = { ...GAIT, ...m.gait, ...gaitOf(m.key) }; this.body = new BodyDynamics(bodyOf(m.key)); this.legW.set(1); this.upW.set(1); this.restW.set(1); this.stillW.set(1); this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...(m.key.startsWith('film_') ? { tuck: true } : { bulk: bulkOf(m) }), empty: emptyHands(m), hull: this.girth(), ...m.opts };
+    this.gait = { ...GAIT, ...m.gait, ...gaitOf(m.key) }; this.body = new BodyDynamics(bodyOf(m.key)); this.legW.set(1); this.upW.set(1); this.restW.set(1); this.stillW.set(1); this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...(m.key.startsWith('film_') ? { tuck: true } : { bulk: bulkOf(m) }), empty: emptyHands(m), hull: this.girth(), ...m.opts }; this.lengthen();
     this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.A.set(this.stance); this.B.set(this.stance); const over = (k: Parameters<typeof poseOf>[0] | undefined) => { if (!k || this.quad || m.moves || m.stance?.R) return null; const p = poseOf(k, this.stance); for (let i = 0; i < C.N; i++) p[i]! -= this.stance[i]!; return p; }; this.carry = over(m.carry ?? CARRY[m.style]); this.wound = over(HURT[m.style]); this.stirs = stirsFor(m); this.folk = m.key.startsWith('npc_'); this.ease = over(RELAXED[m.style]); this.stand(); this.status = new StatusVisuals(this);
   }
   /** Leute halten ihre Waffen vom eigenen Körper frei; Gegner und Bosse haben eigens geschriebene Bewegungen, deren Treffer sitzen müssen */
+  /** Eigene Waffen sind länger, als die Grundform nennt: Die Spitze zählt aus dem Netz */ private lengthen() { const t = this.model.tip; if (this.opts.hull && t && t[2] > 0.2) this.opts.reach = Math.max(t[2], this.opts.hull.tipR); }
   private girth(): Hull | undefined { const m = this.model, who = nameOf(m.key); return !this.quad && ((CLASS_IDS as readonly string[]).includes(who) || /^(c|npc)_/.test(who)) ? hullOf(m) : undefined; }
   /** Alles, was an den Maßen des Skeletts hängt: Beinlänge, Füße, Ketten */
   private stand() {
@@ -106,7 +107,7 @@ export class RiggedFigure implements Figure {
   /** Netz, mit dem die Figur zuletzt gebaut oder nachgezogen wurde */ private shape: THREE.BufferGeometry;
   /** Das Modell hat seine Netze getauscht, weil seine Datei erst jetzt kam (figures/index.ts, `refresh`) */
   private reshape() {
-    const m = this.model; this.unmix(); this.shape = this.mesh.geometry = m.geometry; this.stage = 1; this.S = new BoneState(m.rig); this._xc = undefined; this.feet = null; if (this.opts.bulk) this.opts.bulk = bulkOf(m); this.opts.empty = emptyHands(m); this.opts.hull = this.girth(); this.stand(); // das neue Modell kann andere Körpermaße haben
+    const m = this.model; this.unmix(); this.shape = this.mesh.geometry = m.geometry; this.stage = 1; this.S = new BoneState(m.rig); this._xc = undefined; this.feet = null; if (this.opts.bulk) this.opts.bulk = bulkOf(m); this.opts.empty = emptyHands(m); this.opts.hull = this.girth(); this.lengthen(); this.stand(); // das neue Modell kann andere Körpermaße haben
     if (this.pre) this.pre.geometry = m.geometry;
     if (this.shadow) this.shadow.geometry = shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34);
   }

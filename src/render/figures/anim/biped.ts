@@ -127,8 +127,8 @@ function slide(want: number, x: number, y: number, z: number, d: THREE.Vector3, 
   const goal = room > 0 ? on + Math.sign(want - on) * Math.sqrt(room) : on; return want < 0 ? Math.min(near, Math.max(want, goal)) : Math.max(near, Math.min(want, goal));
 }
 /** Zweihändig geführt: Haltungen sind für lange Arme geschrieben. Kommt die zweite Hand nicht an den Schaft, rückt die Waffe (`tgt`, Handgelenk rechts) auf ihre Schulter zu, bis beide Arme reichen */
-function meet(S: BoneState, P: Pose, o: BipedOpts, arm: number, sh: THREE.Vector3, two: number) {
-  const r = S.rest, c = S.p[B.chest]!, a = r[B.armL]!, b = r[B.chest]!, d = turned(P[C.dR]!, P[C.dR + 1]!, P[C.dR + 2]!, dir).normalize(); if (!Number.isFinite(d.x)) return; turned(a.x - b.x, a.y - b.y, a.z - b.z, v2).add(c); v3.copy(tgt); const far = 0.94 * arm + 0.6 * S.palm;
+function meet(S: BoneState, o: BipedOpts, arm: number, sh: THREE.Vector3, two: number, d: THREE.Vector3) {
+  const r = S.rest, c = S.p[B.chest]!, a = r[B.armL]!, b = r[B.chest]!; if (!Number.isFinite(d.x)) return; turned(a.x - b.x, a.y - b.y, a.z - b.z, v2).add(c); v3.copy(tgt); const far = 0.94 * arm + 0.6 * S.palm;
   for (let k = 0; k < 4; k++) {
     const g = slide(o.grip2, v2.x - v3.x, v2.y - v3.y, v2.z - v3.z, d, far), x = v2.x - v3.x - d.x * g, y = v2.y - v3.y - d.y * g, z = v2.z - v3.z - d.z * g, l = Math.sqrt(x * x + y * y + z * z); if (l > far) { const q = 1 - far / l; v3.x += x * q; v3.y += y * q; v3.z += z * q; }
     const u = v3.x - sh.x, v = v3.y - sh.y, w = v3.z - sh.z, m = Math.sqrt(u * u + v * v + w * w), most = 0.985 * arm; if (m > most) { const q = most / m; v3.set(sh.x + u * q, sh.y + v * q, sh.z + w * q); } else if (l <= far) break;
@@ -152,10 +152,11 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   const aimed = right ? S.aimR : S.aimL, hull = right ? (o.empty?.R ? undefined : o.hull) : o.empty?.L || o.handL === 'up' || two > 0.001 ? undefined : o.hull; turned(P[od]!, P[od + 1]!, P[od + 2]!, aimed).normalize(); if (!Number.isFinite(aimed.x)) aimed.set(0, 0, 1);
   const give = right ? S.yieldR : S.yieldL; give.from(tgt, aimed);
   if (!right && o.hull?.board && two < 0.001) tgt.add(S.shove.shift);
-  if (right && o.hull && P[C.two]! > 0.001 && (o.handL === 'grip' || o.grip2 !== 0)) meet(S, P, o, arm, sh, Math.min(1, P[C.two]!) * (1 - smoothstep(S.loose)));
+  if (right && o.hull && P[C.two]! > 0.001 && (o.handL === 'grip' || o.grip2 !== 0)) meet(S, o, arm, sh, Math.min(1, P[C.two]!) * (1 - smoothstep(S.loose)), aimed);
   if (hull && right && o.reach) liftTip(aimed, tgt.y, o.reach); // erst der Boden, dann der Leib: umgekehrt drückte das Anheben der Spitze das andere Ende hinein
   if (hull) { // Griff aus dem Handgelenk: Die Faust steht quer zur Waffe in Armrichtung
     v1.copy(tgt).sub(sh); v1.addScaledVector(aimed, -v1.dot(aimed)).normalize().multiplyScalar(S.palm); v3.copy(tgt).add(v1); spare(S, hull, v3, aimed, right ? hull.tailR : hull.tailL, right ? hull.tipR : hull.tipL, right ? hull.wideR : hull.wideL, false); tgt.copy(v3).sub(v1);
+    if (right && P[C.two]! > 0.001 && (o.handL === 'grip' || o.grip2 !== 0)) meet(S, o, arm, sh, 0.5 * Math.min(1, P[C.two]!) * (1 - smoothstep(S.loose)), aimed); // breite Klingen drückt der Leib weit fort: halb weicht die Waffe, halb reicht die zweite Hand
   }
   give.to(tgt, aimed, S.dt);
   if (two > 0.001) { // Griffpunkt an der Waffe

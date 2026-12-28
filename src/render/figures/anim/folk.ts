@@ -84,10 +84,10 @@ export const FOLK_ACTS: Record<FolkAct, readonly Move[]> = {
 export interface Held { R: boolean; L: boolean }
 export const FREE: Held = { R: false, L: false };
 const eased = new WeakMap<Move, Move[]>();
-/** Volle Hände behalten ihre Haltung: Niemand faltet sie um einen Hammer oder reißt eine Feuerschale hoch. Leib, Kopf und freie Hand bewegen sich wie geschrieben; mit beiden Händen am Gerät fällt die Verbeugung halb so tief aus. Neben einer Last links bleibt auch die rechte Hand ruhig. */
+/** Volle Hände behalten ihre Haltung: Niemand faltet sie um einen Hammer oder reißt eine Feuerschale hoch. Leib, Kopf und freie Hand bewegen sich wie geschrieben; mit beiden Händen am Gerät fällt die Verbeugung klein aus. Neben einer Last links bleibt auch die rechte Hand ruhig. */
 export function laden(m: Move, held: Held): Move {
   const i = (held.R ? 1 : 0) + (held.L ? 2 : 0); if (!i) return m; let l = eased.get(m); if (!l) eased.set(m, (l = []));
-  return (l[i] ??= { ...m, k: m.k.map((q) => { const o = { ...q }; if (i) { delete o.R; delete o.dR; } if (held.L) { delete o.L; delete o.dL; } if (i === 3) { delete o.two; delete o.hip; if (o.hipR) o.hipR = o.hipR.map((x) => x * 0.25) as V3; for (const c of ['spine', 'chest'] as const) if (o[c]) o[c] = o[c]!.map((x) => x * 0.5) as V3; } return o; }) });
+  return (l[i] ??= { ...m, k: m.k.map((q) => { const o = { ...q }; if (i) { delete o.R; delete o.dR; } if (held.L) { delete o.L; delete o.dL; } if (o.hip && i !== 3) o.hip = [o.hip[0], o.hip[1] * 0.5, o.hip[2]]; if (i === 3) { delete o.two; delete o.hip; if (o.hipR) o.hipR = o.hipR.map((x) => x * 0.25) as V3; for (const c of ['spine', 'chest'] as const) if (o[c]) o[c] = o[c]!.map((x) => x * 0.35) as V3; } return o; }) });
 }
 
 /** Gang unter Last: breit, kurz, die Füße dicht am Boden, der Leib lehnt sich gegen das Gewicht */
