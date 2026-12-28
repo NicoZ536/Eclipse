@@ -44,7 +44,7 @@ export function ort(name: string, o: Place): RoomModule {
       const s = stageOf(x, o.view), { c } = x;
       for (const m of o.open ?? []) { const { p, sd } = sdf(s, m); c.carve(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0, x.room.id + 1); }
       // Großes höhlt sich seine Nische in Fels und Mauer; fremde Wege und Räume bleiben zu
-      for (const [kind, r, f, , scale = 1] of o.tall ?? []) { const q = s.w(r, f), reach = (COLLIDE[kind] ?? 0.5) * scale + 1.1; c.carve(sdCircle(q.x, q.z, reach), q, reach + 2, c.open(x.room.x, x.room.z) ? c.ground[c.idx(x.room.x, x.room.z)]! : GROUND.dirt, 0, x.room.id + 1); }
+      for (const [kind, r, f, , scale = 1] of o.tall ?? []) { const q = s.w(r, f), reach = (COLLIDE[kind] ?? 0.5) * scale * 1.2 + 1.3; c.carve(sdCircle(q.x, q.z, reach), q, reach + 2, c.open(x.room.x, x.room.z) ? c.ground[c.idx(x.room.x, x.room.z)]! : GROUND.dirt, 0, x.room.id + 1); }
       for (const m of o.mass ?? []) { const { p, sd } = sdf(s, m); c.block(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0); }
       for (const m of o.floor ?? []) { const { p, sd } = sdf(s, m); c.paint(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0.4); }
     },

@@ -10,6 +10,7 @@ const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n)
 const sizes = opt('size', '852x393,1600x900').split(',').map((s) => s.split('x').map(Number)), every = +opt('weg', '0'), only = opt('rooms', ''), region = opt('region', ''); mkdirSync(a[0], { recursive: true });
 process.env.VITE_ETAPPEN ??= 'alle';
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'silent' }); await server.listen();
+await server.ssrLoadModule('/src/sim/world/generator.ts');
 const { questText } = await server.ssrLoadModule('/src/data/chapters/index.ts'), { siteOf } = await server.ssrLoadModule('/src/sim/world/gen/sites.ts');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = [];
 const t0 = performance.now();
