@@ -9,6 +9,7 @@ export interface Sleeve {
   /** so viel der Vorlage bleibt, als Anteile ihrer Höhe von unten: schneidet lange Spitzen ab */ cut?: [number, number];
   /** Höhen im Rahmen des Glieds, auf die unterstes und oberstes Ende kommen (m) */ y: [number, number];
   /** Halbschale: Die Vorlage ist hinten offen und legt sich nur vorn um das Bein; so weit reicht sie nach jeder Seite (Grad) */ half?: number;
+  /** Aufsatz über dem Rand (Kristalle, Horn, Federn): ab diesem Anteil der Höhe rückt alles so weit nach vorn (m), denn in der Vorlage steckt er dort, wo am Helden das Knie ist */ crown?: [from: number, z: number];
   /** Maßstab der Zier gegenüber der Röhre, Standard 1 */ relief?: number;
 }
 /** Haut im Nennmaß je Höhe unter dem Gelenk, dieselben Werte wie SKIN in frames.ts */
@@ -16,7 +17,7 @@ const SKIN = { thigh: (y: number) => 0.101 + 0.06 * Math.min(0.02, y), shin: (y:
 /** Schuh im Nennmaß, dieselben Werte wie FOOT in frames.ts */
 const FOOT = { x: 0.064, z0: -0.08, z1: 0.205, top: -0.43, blend: 0.05 };
 /** So hoch liegt die Röhre über der Haut (m) */
-const OVER = 0.015;
+const OVER = 0.02;
 const ROWS = 48, TURN = 32;
 const ease = (v: number) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
 const middle = (l: number[], k: number) => [...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * k)]!;
@@ -26,11 +27,12 @@ export function sleeve(P: { [i: number]: number; length: number }, s: Sleeve): U
   let low = Infinity, high = -Infinity; for (let i = 1; i < P.length; i += 3) { low = Math.min(low, P[i]!); high = Math.max(high, P[i]!); }
   const [from, to] = (s.cut ?? [0, 1]).map((k) => low + (high - low) * k) as [number, number], k = (s.y[1] - s.y[0]) / (to - from), shin = s.limb === 'shin';
   for (let i = 1; i < P.length; i += 3) P[i] = s.y[0] + (P[i]! - from) * k;
-  const kept = (f: number) => { const y = (P[f * 9 + 1]! + P[f * 9 + 4]! + P[f * 9 + 7]!) / 3; return y >= s.y[0] && y <= s.y[1]; }, faces = P.length / 9;
+  if (shin) { aim(P, s.y[0]); flatten(P, s.y[0]); }
+  const top = s.crown ? s.y[0] + (low + (high - low) * s.crown[0] - from) * k : Infinity, kept = (f: number) => { const y = (P[f * 9 + 1]! + P[f * 9 + 4]! + P[f * 9 + 7]!) / 3; return y >= s.y[0] && y <= s.y[1]; }, faces = P.length / 9;
   if (s.half) return halfShell(P, s, kept, (s.half * Math.PI) / 180);
   // Zwischen den Ecken liegen auch bei dichten Vorlagen kaum 5 mm, die Ecken genügen zum Messen
   const bottom = shin ? FOOT.top : s.y[0], step = (s.y[1] - bottom) / ROWS, row = (y: number) => Math.min(ROWS - 1, Math.max(0, Math.floor((y - bottom) / step)));
-  const points: number[][] = Array.from({ length: ROWS }, () => []); for (let f = 0; f < faces; f++) if (kept(f)) for (let c = 0; c < 3; c++) { const i = f * 9 + c * 3; if (P[i + 1]! >= bottom) points[row(P[i + 1]!)]!.push(i); }
+  const points: number[][] = Array.from({ length: ROWS }, () => []); for (let f = 0; f < faces; f++) if (kept(f)) for (let c = 0; c < 3; c++) { const i = f * 9 + c * 3; if (P[i + 1]! >= bottom && P[i + 1]! < top) points[row(P[i + 1]!)]!.push(i); }
   /** äußerster Halbmesser je Winkel einer Scheibe */
   const rim = (list: number[], x: number, z: number, flat: number) => { const r = new Array<number>(TURN).fill(0); for (const i of list) { const dx = P[i]! - x, dz = (P[i + 2]! - z) * flat, t = Math.floor(((Math.atan2(dx, dz) / (2 * Math.PI) + 1) % 1) * TURN); r[t] = Math.max(r[t]!, Math.hypot(dx, dz)); } return r; };
   // Mitte je Scheibe: Gegenüberliegende Ränder sollen gleich weit sein; die Hälfte der Winkel mit Zier zählt nicht
@@ -51,20 +53,34 @@ export function sleeve(P: { [i: number]: number; length: number }, s: Sleeve): U
   const filled = raw.map((_, i) => { for (let n = near; ; n++) { const l = around(raw, i, n); if (l.length) return Math.min(...l); if (n > ROWS) throw new Error('`sleeve`: Röhre ohne Fläche'); } }), base = filled.map((_, i) => { const l = around(filled, i, near); return l.reduce((a, b) => a + b, 0) / l.length; });
   const baseAt = (y: number) => { const t = Math.min(ROWS - 1, Math.max(0, (y - bottom) / step - 0.5)), i = Math.floor(t), j = Math.min(ROWS - 1, i + 1); return base[i]! + (base[j]! - base[i]!) * (t - i); };
   const skin = SKIN[s.limb], grow = middle(base.map((b, i) => (skin(at(i)) + OVER) / b), 0.5) * (s.relief ?? 1);
-  const foot = [Infinity, -Infinity, Infinity, -Infinity]; if (shin) for (let i = 0; i < P.length; i += 3) if (P[i + 1]! < FOOT.top - 0.02) { foot[0] = Math.min(foot[0]!, P[i]!); foot[1] = Math.max(foot[1]!, P[i]!); foot[2] = Math.min(foot[2]!, P[i + 2]!); foot[3] = Math.max(foot[3]!, P[i + 2]!); }
+  // Sporn, Ring und Schnalle stehen über den Schuh hinaus und zählen nicht zu seinen Maßen
+  const low3 = shin ? Array.from({ length: P.length / 3 }, (_, e) => e * 3).filter((e) => P[e + 1]! < FOOT.top - 0.02) : [], span = (e: 0 | 2, a: number, b: number) => { const l = low3.map((q) => P[q + e]!).sort((p, q) => p - q); return [l[Math.floor((l.length - 1) * a)] ?? 0, l[Math.floor((l.length - 1) * b)] ?? 1] as const; }, foot = [...span(0, 0.03, 0.97), ...span(2, 0.04, 0.998)];
   const keep = Uint32Array.from({ length: faces }, (_, f) => f).filter((f) => {
-    if (!kept(f)) return false; let inner = true;
+    if (!kept(f)) return false; let inner = P[f * 9 + 1]! < top;
     for (let c = 0; c < 3; c++) { const i = f * 9 + c * 3, y = P[i + 1]!; if ((shin && y < FOOT.top + 0.02) || Math.hypot(P[i]! - cx(y), (P[i + 2]! - cz(y)) * flat) > baseAt(y) * 0.93) inner = false; }
     if (!inner) return true;
     const [ax, az, bx, bz, qx, qz] = [0, 1, 2].flatMap((c) => [P[f * 9 + c * 3]!, P[f * 9 + c * 3 + 2]!]) as [number, number, number, number, number, number], [ay, by, qy] = [1, 4, 7].map((e) => P[f * 9 + e]!) as Vec3;
     const nx = (by - ay) * (qz - az) - (bz - az) * (qy - ay), nz = (bx - ax) * (qy - ay) - (by - ay) * (qx - ax); return nx * ((ax + bx + qx) / 3 - cx(ay)) + nz * ((az + bz + qz) / 3 - cz(ay)) > 0; // Innenwand zeigt zur Achse
   });
   for (let i = 0; i < P.length; i += 3) {
+    if (P[i + 1]! >= top) { P[i] = (P[i]! - cx(top)) * grow; P[i + 2] = (P[i + 2]! - cz(top)) * grow + s.crown![1]; continue; } // starr, sonst bläht es sich zur Röhre auf
     const y = P[i + 1]!, dx = P[i]! - cx(y), dz = (P[i + 2]! - cz(y)) * flat, r = Math.hypot(dx, dz) || 1e-9, b = baseAt(y), over = r - b, far = Math.max(0.01, skin(y) + OVER + over * grow), t = shin ? ease((FOOT.top + FOOT.blend - y) / FOOT.blend) : 0;
     const x = (dx / r) * far, z = (dz / r) * far; if (!t) { P[i] = x; P[i + 2] = z; continue; }
     const fx = ((P[i]! - foot[0]!) / (foot[1]! - foot[0]!) - 0.5) * 2 * FOOT.x, fz = FOOT.z0 + ((P[i + 2]! - foot[2]!) / (foot[3]! - foot[2]!)) * (FOOT.z1 - FOOT.z0); P[i] = x + (fx - x) * t; P[i + 2] = z + (fz - z) * t;
   }
   return keep;
+}
+/** Stellt den Schuh platt auf den Boden: Unter einem Absatz mit Hohlraum schaute sonst die Ferse des Körpers hervor */
+function flatten(P: { [i: number]: number; length: number }, sole: number) {
+  const SLICES = 14; let back = Infinity, front = -Infinity; for (let i = 0; i < P.length; i += 3) if (P[i + 1]! < FOOT.top) { back = Math.min(back, P[i + 2]!); front = Math.max(front, P[i + 2]!); }
+  const at = (z: number) => Math.min(SLICES - 1, Math.max(0, ((z - back) / (front - back)) * SLICES - 0.5)), low = new Array<number>(SLICES).fill(FOOT.top); for (let i = 0; i < P.length; i += 3) if (P[i + 1]! < FOOT.top) { const r = Math.round(at(P[i + 2]!)); low[r] = Math.min(low[r]!, P[i + 1]!); }
+  for (let i = 0; i < P.length; i += 3) { const y = P[i + 1]!; if (y >= FOOT.top) continue; const r = at(P[i + 2]!), r0 = Math.floor(r), l = low[r0]! + (low[Math.min(SLICES - 1, r0 + 1)]! - low[r0]!) * (r - r0); if (l < FOOT.top - 0.02) P[i + 1] = Math.max(sole, FOOT.top - ((FOOT.top - y) / (FOOT.top - l)) * (FOOT.top - sole)); }
+}
+/** Dreht einen Stiefel, der schräg im Bild steht, mit der Spitze nach vorn */
+function aim(P: { [i: number]: number; length: number }, sole: number) {
+  const mean = (lo: number, hi: number) => { let x = 0, z = 0, n = 0; for (let i = 0; i < P.length; i += 3) if (P[i + 1]! > sole + lo && P[i + 1]! < sole + hi) { x += P[i]!; z += P[i + 2]!; n++; } return [x / (n || 1), z / (n || 1)] as const; };
+  const foot = mean(0, 0.06), leg = mean(0.14, 0.3), a = Math.atan2(foot[0] - leg[0], foot[1] - leg[1]); if (Math.abs(a) < 0.14 || Math.abs(a) > 1.2) return;
+  const c = Math.cos(a), n = Math.sin(a); for (let i = 0; i < P.length; i += 3) { const x = P[i]!, z = P[i + 2]!; P[i] = x * c - z * n; P[i + 2] = x * n + z * c; }
 }
 
 /** Legt eine Halbschale um das Glied: Ihre Innenseite trägt keine Zier und wird zur Haut, die Breite wird zum Winkel */

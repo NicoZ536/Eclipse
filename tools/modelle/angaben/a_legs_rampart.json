@@ -13,7 +13,7 @@
     {"color":"#646667","within":0.09,"tone":"steel","tones":1},
     {"color":"#979b9e","within":0.09,"tone":"steel","tones":1},
     {"color":"#59606f","within":0.09,"tone":"steel","tones":1},
-    {"color":"#766c57","within":0.09,"tone":"steel","tones":1},
+    {"color":"#756c57","within":0.09,"tone":"steel","tones":1},
     {"color":"#808286","within":0.09,"tone":"steel","tones":1},
     {"color":"#2d3a54","within":0.09,"tone":"dark","tones":1},
     {"color":"#3f4043","within":0.09,"tone":"dark","tones":1},
@@ -33,6 +33,6 @@
     {"color":"#a27b24","within":0.09,"tone":"trim","tones":1},
     {"color":"#7c6536","within":0.09,"tone":"trim","tones":1},
     {"color":"#bb8a15","within":0.09,"tone":"trim","tones":1},
-    {"color":"#9e8953","within":0.09,"tone":"trim","tones":1}
+    {"color":"#9f8953","within":0.09,"tone":"trim","tones":1}
   ]
 }

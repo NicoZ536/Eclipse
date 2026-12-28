@@ -11,8 +11,8 @@
     {"color":"#64574f","within":0.09,"tone":"dark","tones":1},
     {"color":"#565862","within":0.09,"tone":"dark","tones":1},
     {"color":"#798a9d","within":0.09,"tone":"dark","tones":1},
-    {"color":"#655851","within":0.09,"tone":"dark","tones":1},
-    {"color":"#79899d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#655850","within":0.09,"tone":"dark","tones":1},
+    {"color":"#77879b","within":0.09,"tone":"dark","tones":1},
     {"color":"#555962","within":0.09,"tone":"dark","tones":1},
     {"color":"#c48e14","within":0.09,"tone":"trim","tones":1},
     {"color":"#a47522","within":0.09,"tone":"trim","tones":1},
@@ -30,7 +30,7 @@
     {"color":"#814b12","within":0.09,"tone":"grip","tones":1},
     {"color":"#522b11","within":0.09,"tone":"grip","tones":1},
     {"color":"#54412e","within":0.09,"tone":"grip","tones":1},
-    {"color":"#5f462d","within":0.09,"tone":"grip","tones":1},
+    {"color":"#5f462c","within":0.09,"tone":"grip","tones":1},
     {"color":"#522b12","within":0.09,"tone":"grip","tones":1}
   ]
 }

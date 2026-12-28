@@ -11,9 +11,8 @@
     {"color":"#808eae","within":0.09,"tone":"steel","tones":1},
     {"color":"#a0aec2","within":0.09,"tone":"steel","tones":1},
     {"color":"#909eb7","within":0.09,"tone":"steel","tones":1},
-    {"color":"#7786a8","within":0.09,"tone":"steel","tones":1},
-    {"color":"#a2afc3","within":0.09,"tone":"steel","tones":1},
-    {"color":"#8896b5","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7a88aa","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8f9db7","within":0.09,"tone":"steel","tones":1},
     {"color":"#1f3956","within":0.09,"tone":"dark","tones":1},
     {"color":"#485e78","within":0.09,"tone":"dark","tones":1},
     {"color":"#2c4951","within":0.09,"tone":"dark","tones":1},
@@ -21,7 +20,7 @@
     {"color":"#72653b","within":0.09,"tone":"dark","tones":1},
     {"color":"#1f3855","within":0.09,"tone":"dark","tones":1},
     {"color":"#6d623d","within":0.09,"tone":"dark","tones":1},
-    {"color":"#445c75","within":0.09,"tone":"dark","tones":1},
+    {"color":"#435c75","within":0.09,"tone":"dark","tones":1},
     {"color":"#2a4851","within":0.09,"tone":"dark","tones":1},
     {"color":"#84dfc8","within":0.09,"tone":"trim","tones":1},
     {"color":"#7ec0ba","within":0.09,"tone":"trim","tones":1},
@@ -30,8 +29,9 @@
     {"color":"#ad831a","within":0.09,"tone":"trim","tones":1},
     {"color":"#ca981a","within":0.09,"tone":"trim","tones":1},
     {"color":"#84dec8","within":0.09,"tone":"trim","tones":1},
-    {"color":"#58898f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#598b90","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7bbab7","within":0.09,"tone":"trim","tones":1},
     {"color":"#ac831e","within":0.09,"tone":"trim","tones":1},
-    {"color":"#7bbab7","within":0.09,"tone":"trim","tones":1}
+    {"color":"#687a98","within":0.09,"tone":"trim","tones":1}
   ]
 }

@@ -8,16 +8,16 @@ Obergrenze 1000 Tripo-Credits. Ein Satz (HD v3.5, 2K-Textur) = 40, auch Fehlvers
 |---|---|---|---|---|---|---|
 | 1 | set_be_a_1 | 1 | bark, rampart, eel, –, crypt | 40 | 40 | drei eingebaut; court verfehlt, crypt schlechter als der Bauplan |
 | 2 | set_sf_a_1 | 1 | bark, rampart, courier, mourner, coral | 40 | 80 | vier eingebaut; bark schlechter als der Bauplan |
-| 3 | set_be_b_1 | 1 | banner, shell, kiln, court, crypt | 40 | 120 | Datei fehlt; neue, gedrungene Beschreibung |
-| 4 | set_sf_b_1 | 1 | kiln, banner, shell, tyrant, noon | 40 | 160 | Datei fehlt |
-| 5 | set_sf_c_1 | 1 | mercenary, smith, crypt, rimeguard, hull | 40 | 200 | Datei fehlt |
-| 6 | set_sf_d_1 | 1 | shutter, gravewalker, black_sun, millrun, ash_chain | 40 | 240 | Datei fehlt |
-| 7 | set_sf_e_1 | 1 | gravediggers, delver, stag, eel, goad | 40 | 280 | Datei fehlt |
-| 8 | set_sf_f_1 | 1 | crescent, drover, apprentice, raven, dunes | 40 | 320 | Datei fehlt |
-| 9 | set_sf_g_1 | 1 | livery, hare_leap, sledge_runners, white_trail, half_dark | 40 | 360 | Datei fehlt |
-| 10 | set_sf_h_1 | 1 | endless_road, felt_soles, fernwitch, leaf, court | 40 | 400 | Datei fehlt |
-| 11 | set_sf_i_1 | 1 | kelp, tinder, cinder, prism, vigil | 40 | 440 | Datei fehlt |
-| 12 | set_sf_j_1 | 1 | merchant, patchwork, iceweave, sailcloth, star_steps, quietfolk | 40 | 480 | Datei fehlt |
+| 3 | set_be_b_1 | 1 | banner, shell, kiln, court, crypt | 40 | 120 | verworfen: wieder lang, dazu untereinander verwachsen |
+| 4 | set_sf_b_1 | 1 | kiln, banner, shell, tyrant, noon | 40 | 160 | alle fünf eingebaut |
+| 5 | set_sf_c_1 | 1 | mercenary, smith, crypt, rimeguard, hull | 40 | 200 | alle fünf eingebaut |
+| 6 | set_sf_d_1 | 1 | shutter, gravewalker, black_sun, millrun, ash_chain | 40 | 240 | shutter und ash_chain eingebaut |
+| 7 | set_sf_e_1 | 1 | gravediggers, delver, stag, eel, goad | 40 | 280 | vier eingebaut, delver verfehlt |
+| 8 | set_sf_f_1 | 1 | crescent, drover, apprentice, raven, dunes | 40 | 320 | alle fünf eingebaut |
+| 9 | set_sf_g_1 | 1 | livery, hare_leap, sledge_runners, white_trail, half_dark | 40 | 360 | vier eingebaut, sledge_runners verfehlt |
+| 10 | set_sf_h_1 | 1 | endless_road, felt_soles, fernwitch, leaf, court | 40 | 400 | vier eingebaut, felt_soles beim Bauplan |
+| 11 | set_sf_i_1 | 1 | kelp, tinder, cinder, prism, vigil | 40 | 440 | alle fünf eingebaut |
+| 12 | set_sf_j_1 | 1 | merchant, patchwork, iceweave, sailcloth, star_steps, quietfolk | 40 | 480 | fünf eingebaut, sailcloth verfehlt |
 | 13 | set_be_c_1 | 1 | Raster 3 × 2: oben tyrant, noon, hull; unten shutter, smith, delver | 40 | 520 | Datei fehlt |
 
 ## Für den Modell-Briefkasten 2 (Ordner modelle/)
@@ -40,32 +40,41 @@ Bis auf set_be_c_1 sind alle eingetroffen.
 
 ## Eingebaut
 
-Beine: Stammschienen, Quaderschienen, Aalhauthosen. Stiefel: Torstiefel, Botenstiefel, Grabgängerschuhe, Lagunenschuhe.
+- **Beine (3):** Stammschienen, Quaderschienen, Aalhauthosen.
+- **Stiefel (43 von 51):** alle außer den unten genannten.
 
-Vorerst beim Bauplan: Gruftschienen (Knochen verzerrt) und Amtsrock (Satz verfehlt), beide in set_be_b_1 neu; Wurzelstiefel (Blattbüschel wird bei 300 Dreiecken zu Splittern, Schuh des Körpers schaut am Knöchel hervor).
+Beim Bauplan:
+
+| Stück | Grund |
+|---|---|
+| Wurzelstiefel | Blattbüschel zerfällt in Splitter |
+| Grubenstiefel | Vorlage zeigt keine Kerzen, dafür ein fremdes Relief |
+| Schlittenkufen | aus der Kufe wurde ein Rad an der Ferse |
+| Bootsschuhe | Fellkragen und Stacheln statt Segeltuch |
+| Filzsohlen | Moos sitzt als Büschel auf der Spitze |
+| Grabgänger, Schwarze Sonne, Mahlgang | Schädel, Sonne und Mühlstein verziehen sich am Schienbein und sind schlechter zu erkennen als bisher |
+| Gruftschienen, Amtsrock | zwei Versuche ohne brauchbares Ergebnis |
 
 ## Taugt der Weg?
 
-- **Stiefel: ja.** Der ganze Schuh ist jetzt Teil des Stücks, vorher blieb der Schuh des Körpers sichtbar. Auch die Zeichen im Gepäck gewinnen deutlich.
-- **Beinteile: mit Einschränkung.** Der Generator zeichnet lange, unten spitze Schienen, vier- statt eineinhalbmal so hoch wie breit. Auf Oberschenkelmaß gestaucht bleiben glatte Stücke gut, hohe Zier (Knochen) verzerrt. set_be_b_1 verlangt deshalb kurze, weite Ringe. Erst wenn der überzeugt, die übrigen Beinsätze mit diesem Rahmen erzeugen.
+- **Stiefel: ja.** Der ganze Schuh gehört zum Stück, vorher blieb der des Körpers sichtbar. Die Zeichen im Gepäck gewinnen deutlich.
+- **Beinteile: offen.** Fünf Stücke in einer Reihe füllen ein quadratisches Bild, darum wird jedes lang und schmal, egal was der Text verlangt. set_be_c_1 stellt sechs Stücke in zwei Reihen zu je drei; der Umwandler trennt sie mit `piece` und `level`. Überzeugt er, folgen die übrigen Beinteile so (36 Stücke, etwa sechs Sätze, 240 Credits). Sonst bleiben die Beinteile bei den Bauplänen.
 
 ## Geprüft
 
-- `tests/figures.sitz.datei.test.ts`: alle sieben Stücke an allen vier Helden ohne Befund. Dazu die verlangten Tests und die Typprüfung, mit im Arbeitsordner erzeugter Tabelle und Umrissen.
-- Bilder von allen vier Helden im Stand, fünf Ansichten samt Spielkamera. Beim jeweils ersten Bogen von Wächter, Arkanistin und Seelenrufer fehlte die oberste Zeile (nur vier Trachten).
-- Lauf: Bögen von Schatten und Seelenrufer zu den Zeiten 0,15 und 0,45 erzeugt, angesehen wurden Schatten 0,15 und Seelenrufer 0,45, dazu Wächter und Arkanistin zur Zeit 0,3. Rock und Stiefel der Arkanistin gehen sauber mit.
-- Ausweichen und Knien (Ruf `downed`) mit den Quaderschienen und Torstiefeln an allen vier Helden: nichts reißt. In der Rolle schien die Sohle des Körperschuhs durch; die Sohle aus der Datei liegt jetzt darunter.
-- Offen: Beim Seelenrufer bleiben an der Rückseite des Schienbeins einzelne kleine Stellen des Körperschuhs sichtbar, und das hintere Bein kommt im Lauf wenig durch den Umhang. Beim Wächter schneidet breiter Beinschutz die blaue Bahn an, im Lauf deutlich; die Schwäche ist von den Bauplänen bekannt (`ausruestung-sitz.md`), ein Vergleichsbild alt gegen neu im Lauf fehlt. An seiner Sohle schaut hinten ein kleines Stück des Körperschuhs hervor.
+- `tests/figures.sitz.datei.test.ts` misst alle eingetragenen Dateien an allen vier Helden, seit heute in beiden Netzstufen. Die gröbere (mittlere und niedrige Qualität) zeigte an neun Stiefeln Körperstellen, die feine nicht; die neun haben jetzt mehr Dreiecke (700/440/180).
+- Verlangte Tests und Typprüfung grün, mit im Arbeitsordner erzeugter Tabelle und Umrissen.
+- Bilder im Stand: Schatten und Wächter mit allen Stiefeln, Seelenrufer mit acht. Danach sind einzelne Stücke noch einmal umgewandelt und nur teilweise neu angesehen worden.
+- Bilder im Lauf: Schatten mit acht Stiefeln, Seelenrufer mit vier. Ausweichen und Knien mit Quaderschienen und Torstiefeln an allen vier Helden.
+- Nicht einzeln angesehen: die neuen Stiefel an der Arkanistin (dort schauen nur die Spitzen unter dem Rock hervor).
+
+Offen: Beim Seelenrufer kommt der hintere Fuß im Lauf durch den Umhang. Beim Wächter schneidet breiter Beinschutz im Lauf die blaue Bahn an; die Schwäche ist von den Bauplänen bekannt (`ausruestung-sitz.md`).
 
 ## Änderungen an gemeinsamen Dateien
 
-- `tools/modelle/huelse.ts` (neu), dazu die Angabe `sleeve` in `angaben.ts` und `umwandler.ts`: bringt eine Röhre auf das Nennmaß von Schenkel oder Schienbein; `half` für hinten offene Schalen, `cut` schneidet lange Enden ab, `relief` dämpft Zier.
+- `tools/modelle/huelse.ts` (neu), dazu die Angabe `sleeve` in `angaben.ts` und `umwandler.ts`: bringt eine Röhre auf das Nennmaß von Schenkel oder Schienbein. `cut` schneidet Enden ab, `half` für hinten offene Schalen, `crown` für Kristalle, Hörner und Federn über dem Rand, `relief` dämpft Zier. Schräg stehende Stiefel richtet es aus, Absätze stellt es platt auf den Boden.
 - `tools/modelle/satz.mjs`: `"nearest": true` im Satz ordnet übrige Texturfarben dem Stoff der ähnlichsten genannten Farbe zu.
-- `src/render/figures/gear/frames.ts`, `wear.ts`: Stiefel aus einer Datei decken den Schuh des Körpers ganz ab (`shod`). Baupläne sitzen unverändert.
+- `src/render/figures/gear/frames.ts`, `wear.ts`: Stiefel aus einer Datei decken den Schuh des Körpers ganz ab; große Flächen aus Dateien schneiden nicht mehr als Sehne durchs Bein. Baupläne sitzen unverändert.
 - `src/ui/icons/ware.ts`: Beinteile stehen als Hose mit Gürtel im Gepäck, Stiefel aus der Datei samt Schuh.
 - `tools/modelle/umriss.ts`: Stiefel schräg gezeichnet.
-
-## Weiter
-
-- Alle Stiefelsätze sind erzeugt. Nach dem Eintreffen der Dateien: umwandeln, je Stück ansehen, wo nötig nachbessern.
-- Beinsätze set_be_c_1 bis set_be_j_1 (8 Sätze, 320 Credits) sind beschrieben, siehe `items-beine-saetze.md`. Sie warten auf das Ergebnis von set_be_b_1. Damit wären es 800 Credits, 200 blieben für Fehlversuche.
+- `tests/figures.sitz.kit.ts`: Netzstufe wählbar.

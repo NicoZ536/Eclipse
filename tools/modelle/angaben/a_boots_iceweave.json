@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "a_boots_iceweave",
+  "facing": "+x",
+  "piece": [3,6],
+  "crease": 28,
+  "specks": 9,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02]},
+  "areas": [
+    {"color":"#2c4160","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#515a6a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#455267","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#2e4361","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#e3c496","within":0.09,"tone":"bone","tones":1},
+    {"color":"#989592","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7a7d80","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7e8084","within":0.09,"tone":"trim","tones":1},
+    {"color":"#2e2b2f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#594c5b","within":0.09,"tone":"dark","tones":1}
+  ]
+}

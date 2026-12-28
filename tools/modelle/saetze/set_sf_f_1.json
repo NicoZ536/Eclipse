@@ -1,0 +1,14 @@
+{
+  "source": "set_sf_f_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 300, 140], "specks": 5},
+  "pieces": [
+    {"id": "a_boots_crescent", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.08], "crown": [0.82, 0.09]}, "tones": {"steel": "#a890a4 #b99e95 #8d728c", "glow": "#980ed6 #8135a6 #9136be #9d68b3", "dark": "#60473d #47363b #4f185d #724a79", "trim": "#dea440 #ca9a56 #9c7441"}},
+    {"id": "a_boots_drover", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"wood": "#9c4d19 #763c1f #5c3123", "trim": "#e3a332 #c87e20 #b66e20", "dark": "#3f2934 #339486"}},
+    {"id": "a_boots_apprentice", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"wood": "#835b43 #633222 #7a3e2e #552826 #ad6c4b", "bone": "#e0c599 #ccab87 #a88566", "dark": "#281f1f #4a383c #8160a7", "trim": "#d39147"}},
+    {"id": "a_boots_raven", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.03]}, "tones": {"wood": "#673a27 #44261f #7d4d23", "trim": "#e1a233 #bd8536 #9d6b2f #ecc68b", "dark": "#312a36 #403846 #201b17 #840bb8 #498b85"}, "triangles": [700, 440, 180], "specks": 8},
+    {"id": "a_boots_dunes", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"stone": "#129a95 #216a66 #569177 #84a07a #20423f", "bone": "#edbe74 #e4c690 #babf95", "trim": "#dfa033 #bf9f49 #ce8c2a #a85d17 #9f9b5b #866f49", "dark": "#2d2925"}}
+  ]
+}
