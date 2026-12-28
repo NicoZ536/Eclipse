@@ -5,6 +5,7 @@ import { Sculpt, curve, type Paint, type Ring } from '../core/sculpt';
 import { arm, boot, cloth, fist, hairCap, leather, metal, strands, torso } from '../parts/body';
 import { belt, skirt, skirtChains } from '../parts/gear';
 import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from '../parts/face';
+import { livingVisage } from '../parts/livevisage';
 import { tempered } from '../parts/character';
 import type { Builder } from './index';
 import { PI, add, armBand, beard, box, bronze, faceLine, girdle, hoop, iron, lathe, lerp, onHead, poised, sleeve, trouser, trunk, wood, wrap } from './npcs_parts';
@@ -35,7 +36,7 @@ const mirja: Builder = (_l, detail) => {
   });
   // Kopftuch: glatt über den Schädel, im Nacken groß geknotet, vorn schaut Haar heraus
   s.keep(() => {
-    visage(s, face); hairCap(s, hair, { r: 1.05, front: -0.06, back: 0.6 }); kerchief(s, mint, white);
+    livingVisage(s, face, { w: 0.086, h: 0.052, slant: -0.04, peak: 0, round: 2.2, droop: 0.05, bag: 0.55, lashes: 2 }, { w: 0.118, smile: 0.024, up: 0.022, low: 0.032, bow: 0.3, lip: '#a87062', lipLow: '#bd8573' }); hairCap(s, hair, { r: 1.05, front: -0.06, back: 0.6 }); kerchief(s, mint, white);
     s.ball(knot, [0.056, 0.05, 0.042], mint, { skin: 'head', seg: 8, rows: 5 }); ends.forEach((p, i) => { const n = 'zipfel' + 'ab'[i]; s.cloth((u, v) => { const q = curve(p, v), w = lerp(0.022, 0.06, v) * (1 - 0.4 * v * Math.abs(u * 2 - 1)); return [q[0] + (u - 0.5) * 2 * w, q[1], q[2] - 0.012 * Math.cos((u - 0.5) * 5)]; }, mint, { skin: ['head', n + '0', n + '1'], nu: 3, nv: 5, from: [0, c[1], 0], thick: 0.01, hem: white, hemW: 0.12 }); });
     const at = onHead(s, shapeOf(face), 0); strands(s, hair, [{ pts: [at(0.35, 0.62), at(0.8, 0.42), at(1.05, 0.05), at(1.0, -0.2)].map((q): V3 => [q[0] * 1.06, q[1], q[2] * 1.06]), r: 0.018 }, { pts: [at(-0.2, 0.62), at(-0.62, 0.5), at(-0.95, 0.24)].map((q): V3 => [q[0] * 1.06, q[1], q[2] * 1.06]), r: 0.016 }]);
   });
@@ -94,4 +95,4 @@ const peer: Builder = (_l, detail) => {
     ],
     ...poised({ hip: [0.04, -0.03, 0], hipR: [0, 0.06, -0.03], spine: [0.04, 0, 0.02], chest: [0.06, 0.02, 0.02], head: [-0.04, 0.06, -0.03], R: [-0.36, -0.6, 0.5], dR: [0.75, 0.2, 0.6], L: [-0.02, -0.42, 0.44], dL: [-0.6, 0.4, 0.6], fR: [-0.03, 0, -0.02], fL: [0.03, 0, 0.08] }, { L: [0.42, -0.24, 0.6], dL: [0.2, 0.3, 1], head: [-0.02, 0.1, 0.03], chest: [0.02, 0.1, 0] }, 3.4, { L: [0.5, -0.3, 0.52], head: [0.08, -0.04, -0.03] }) };
 };
-export const GUESTS_SANCTUM: Record<string, Builder> = { npc_guest_bath: mirja, npc_guest_boathouse: tempered(peer, { seed: 13.6, lean: 0.12, smile: 0.05, beam: 0.35, lids: 0.12, brows: -0.15, gaze: 0.6 }) };
+export const GUESTS_SANCTUM: Record<string, Builder> = { npc_guest_bath: tempered(mirja, { seed: 12.1, smile: 0.4, beam: 0.9, lids: 0.06, brows: 0.2 }), npc_guest_boathouse: tempered(peer, { seed: 13.6, lean: 0.12, smile: 0.05, beam: 0.35, lids: 0.12, brows: -0.15, gaze: 0.6 }) };

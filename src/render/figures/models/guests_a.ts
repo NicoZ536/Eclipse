@@ -4,6 +4,7 @@ import { Sculpt, noise3, type Paint, type Ring } from '../core/sculpt';
 import { arm, boot, cloth, fist, hairCap, leather, strands, torso } from '../parts/body';
 import { belt, skirt, skirtChains } from '../parts/gear';
 import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from '../parts/face';
+import { livingVisage } from '../parts/livevisage';
 import { tempered } from '../parts/character';
 import type { Builder } from './index';
 import { PI, add, armBand, box, braid, bronze, faceLine, feather, hoop, iron, lathe, lerp, onHead, poised, sleeve, trouser, trunk, wood, wrap } from './npcs_parts';
@@ -106,7 +107,7 @@ const jorid: Builder = (_l, detail) => {
   });
   // Kopf: straff zurückgebunden, graue Strähne, Hasenscharte aus alter Zeit
   s.keep(() => {
-    visage(s, face); const fs = shapeOf(face), at = onHead(s, fs, 0); hairCap(s, hair, { r: 1.06, front: 0.1, back: 0.7 }); faceLine(s, fs, [[-0.34, 0.12], [-0.42, -0.12], [-0.36, -0.36]], 0.0065, { c: '#e2bda6', noise: 0, ao: false }, 0.009);
+    livingVisage(s, face, { w: 0.088, h: 0.046, slant: 0.16, peak: 0.25, round: 2.6, droop: 0.2, big: 1.04, lash: '#251a1c' }, { w: 0.1, smile: -0.006, up: 0.02, low: 0.028, bow: 0.8, lip: '#996a5c', lipLow: '#ad7f6d' }); const fs = shapeOf(face), at = onHead(s, fs, 0); hairCap(s, hair, { r: 1.06, front: 0.1, back: 0.7 }); faceLine(s, fs, [[-0.37, -0.09], [-0.42, -0.21], [-0.36, -0.36]], 0.0065, { c: '#e2bda6', noise: 0, ao: false }, 0.009);
     strands(s, hair, [{ pts: [at(0.3, 0.84), at(0.95, 0.5), at(1.25, 0.05), at(1.2, -0.3)].map((q): V3 => [q[0] * 1.07, q[1], q[2] * 1.05]), r: 0.017 }]); strands(s, silver, [{ pts: [at(-0.2, 0.86), at(-1.1, 0.72), at(-2.1, 0.5), at(-2.9, 0.3)].map((q): V3 => [q[0] * 1.09, q[1] + 0.006, q[2] * 1.09]), r: 0.021 }]);
     lathe(s, tail[0]!, [[0.026, -0.016], [0.034, 0], [0.026, 0.016]], hide, 'head', { seg: 7, rot: [1.1, 0, 0] }); strands(s, hair, [[-0.018, 0.028], [0.0, 0.036], [0.02, 0.027]].map(([x, r]) => ({ pts: tail.map((p): V3 => [p[0] + x!, p[1], p[2] - Math.abs(x!) * 0.4]), r: r!, flat: 0.7 })), ['head', 'schweif0', 'schweif1', 'schweif2']);
   });
@@ -127,4 +128,4 @@ const jorid: Builder = (_l, detail) => {
     ...poised({ hip: [-0.03, -0.025, 0], hipR: [0.02, -0.16, -0.03], spine: [0.02, 0.02, -0.02], chest: [0.02, 0.06, 0.02], head: [0.0, 0.1, -0.02], R: [0.02, -0.46, 0.56], dR: [0.2, 0.1, 1], L: D, dL: [0, 0, 1], fR: [-0.02, 0, -0.1], fL: [0.02, 0, 0.11] }, { L: [0.12, -0.3, 0.76], R: [0.2, -0.24, 0.74], dR: [0.3, -0.6, 0.6], head: [-0.05, 0, 0.03] }, 3.4, { head: [0.24, 0.1, 0], L: [0.12, -0.36, 0.76], R: [0.12, -0.28, 0.74] }) };
 };
 type Key2 = import('../anim/pose').Key;
-export const GUESTS_WOODS: Record<string, Builder> = { npc_guest_mill: tempered(bertil, { seed: 2.3, lean: 0.36, smile: 0.4, beam: 0.95, lids: 0.08, brows: 0.2, gaze: 0.9 }), npc_guest_lodge: jorid };
+export const GUESTS_WOODS: Record<string, Builder> = { npc_guest_mill: tempered(bertil, { seed: 2.3, lean: 0.36, smile: 0.4, beam: 0.95, lids: 0.08, brows: 0.2, gaze: 0.9 }), npc_guest_lodge: tempered(jorid, { seed: 14.8, smile: 0, beam: 0.25, lids: 0.12, brows: -0.25, tilt: -0.2, gaze: 1.35 }) };
