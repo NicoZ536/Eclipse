@@ -30,7 +30,7 @@ const two: Repertoire = {
   sweep: [strike({ ...G.greatR, load: [[-0.46, -0.28, -0.06], [-0.65, 0, -0.75]], hit: [[-0.02, -0.36, 0.82], [-0.24, -0.05, 1]], end: [[0.54, -0.34, 0.46], [0.86, 0.02, -0.5]], twist: 1.6, sink: 0.14 }), strike({ ...G.greatL, load: [[0.44, -0.26, 0.38], [0.96, 0.12, -0.26]], hit: [[0.02, -0.36, 0.82], [0.24, -0.05, 1]], twist: -1.5, sink: 0.14 })],
   slam: [smash({ R: [0.05, -0.62, 0.66], dR: [0, -0.5, 0.86], two: 1, wide: true }), smash({ R: [0.05, -0.62, 0.66], dR: [0.05, -0.5, 0.86], two: 1, wide: true, side: -1, twist: 0.7 })],
 };
-const hammer = (hop: number, side = 0) => smash({ R: [0.05, -0.62, 0.66], dR: [0, -0.5, 0.86], two: 1, wide: true, hop, side, twist: side ? 0.8 : 0.25 });
+const hammer = (hop: number, side = 0, out?: number) => smash({ R: [0.05, -0.62, 0.66], dR: [0, -0.5, 0.86], two: 1, wide: true, hop, side, out, twist: side ? 0.8 : 0.25 });
 /** dasselbe einhändig: Das Totem ist zu kurz für zwei Hände */
 const mace = (hop: number, side = 0) => smash({ R: [0.05, -0.62, 0.66], dR: [0, -0.5, 0.86], two: 0, hop, side, twist: side ? 0.8 : 0.25 });
 /** Stab: beide Enden schlagen, die Hände wandern kaum */
@@ -115,7 +115,7 @@ const paws = moves([arm([-0.92, -0.1, 0.1], [-0.6, 0, 0.8], [0.92, -0.1, 0.1]), 
 export const REPERTOIRE: Record<StyleId | 'common', Repertoire> = {
   common: { ...blade(strike), ...oneHand, cast: palms, castUp: heaven(up), castGround: ground(up), summon: raise(), throw: hurl, shout: roar, roar, channel: beam, slam: [smash({ R: [0.05, -0.62, 0.66], dR: [0, -0.5, 0.86] }), smash({ R: [0.02, -0.6, 0.68], dR: [0, -0.5, 0.86], side: -1, twist: 0.8, hop: 0.06 })], bow: shots },
   sword: { ...blade(strike), ...oneHand }, shield: { ...blade(guarded), ...shielded },
-  great: { ...two, ...greatMoves }, maul: { ...two, ...greatMoves, attack3: [hammer(0.12), hammer(0.08, -1)], heavy: [hammer(0.24), hammer(0.16, -1)], castGround: [hammer(0.12), hammer(0.06, 1)] },
+  great: { ...two, ...greatMoves }, maul: { ...two, ...greatMoves, attack3: [hammer(0.12), hammer(0.08, -1)], heavy: [hammer(0.24, 0, -0.42), hammer(0.16, -1, -0.42)], slam: [hammer(0.12, 0, -0.42), hammer(0.12, -1, -0.42)], castGround: [hammer(0.12), hammer(0.06, 1)] },
   dual: { ...twin, sweep: twin.spin!,
     attack1: [both(B.cutR, { ...B.cutL, load: [[0.3, -0.3, 0.6], [0.6, 0.4, -0.5]], end: [[-0.6, -0.4, 0.2], [-0.8, 0, -0.4]] }, 0.14), both({ ...B.cutRD, sink: 0.05 }, B.cutRU, 0.16), both({ ...B.stab, drive: 1 }, { ...B.stab, load: [[-0.3, -0.2, 0.5], [0, 0, 1]], end: [[-0.5, -0.3, -0.2], [0, 0.2, 1]] }, 0.05)],
     attack2: [both(B.cutL, B.cutR, 0.12), both(B.cutLU, B.cutRU, 0.14), both({ ...B.cutLD, sink: 0.05 }, B.cutRD, 0.12)],
