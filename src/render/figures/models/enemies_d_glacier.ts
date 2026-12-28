@@ -114,7 +114,7 @@ export function glacier(detail: number): FigureModel {
       // vier Astkränze, jeder ein gezackter Kegel, darauf Schnee; die Windseite ist kürzer
       for (const [i, y, r, h] of [[0, 0.2, 0.33, 0.27], [1, 0.42, 0.27, 0.25], [2, 0.63, 0.2, 0.23], [3, 0.82, 0.125, 0.24]] as const) {
         const cone = (k: number, dy: number): Surf => (u, v) => { const n = 9, a = u * 2 * PI + i * 0.5, z = 1 - Math.abs(((u * n + 9) % 1) * 2 - 1), q = r * k * v * (0.66 + 0.34 * z) * (1 - 0.2 * Math.cos(a - 2.4)); return [Math.sin(a) * q, y + h * (1 - v) - 0.11 * v * v * (0.5 + 0.5 * z) + dy, Math.cos(a) * q]; };
-        surface(s, cone(1, 0), fir, { skin: 'x_tanne', nu: 18, nv: 2, min: 18, from: [0, y + 0.1, 0], crease: 30, hatch: 0, shade: (u, v) => (Math.round(u * 18) % 2 ? 1.15 : 0.7) * (0.9 + 0.2 * v) }); surface(s, (u, v) => { const q = cone(1, 0)(u, 1 - v * 0.9); return [q[0], q[1] - 0.02, q[2]]; }, VOID, { skin: 'x_tanne', nu: 18, nv: 1, min: 18, from: [0, y + 0.1, 0], flip: true, noOcc: true, line: false });
+        surface(s, cone(1, 0), fir, { skin: 'x_tanne', nu: 18, nv: 2, min: 18, from: [0, y + 0.1, 0], crease: 30, hatch: 0, shade: (u, v) => (Math.round(u * 18) % 2 ? 1.15 : 0.7) * (0.9 + 0.2 * v), inner: true });
         surface(s, (u, v) => { const z = 1 - Math.abs(((u * 9 + 9) % 1) * 2 - 1), q = cone(1.07, 0.035)(u, v * (0.86 - 0.2 * z)), l = Math.max(0, v - 0.8) * 0.2; return [q[0] * (1 - l), q[1] - l, q[2] * (1 - l)]; }, SNOW, { skin: 'x_tanne', nu: 18, nv: 4 / Math.min(1, s.detail), min: 18, from: [0, y + 0.1, 0], crease: 40, noOcc: true, hatch: 0.5 });
       }
     });

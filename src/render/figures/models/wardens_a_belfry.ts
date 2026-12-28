@@ -24,7 +24,7 @@ function clapper(s: Sculpt, k: string) {
   for (const [a, b, p] of [[-0.3, 0.12, HIDE], [0.36, 0.5, HIDED]] as const) s.loft([[a, 0.03], [a + 0.012, 0.047], [b - 0.012, 0.05], [b, 0.036]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: r! })), p, { ...o, seg: 8, crease: 30, hatch: 1.2 });
   const at: Fn = (u, v) => { const a = u * 2 * PI, y = lerp(-0.23, 0.2, v), e = Math.sqrt(Math.max(0.05, 1 - ((v - 0.52) / 0.56) ** 2)), r = 0.205 * e; return [Math.sin(a) * r, c + y, Math.cos(a) * r]; };
   surface(s, at, metal('#6f7780', '#565d66', { ...raw, metal: 0.4 }), { ...o, nu: 14, nv: 8, from: [0, c, 0], crease: 26, hatch: 0.6 }); band(s, [0, c + 0.02, 0], [[-0.035, 0.2, 0.2], [-0.025, 0.222, 0.222], [0.025, 0.222, 0.222], [0.035, 0.198, 0.198]], PATINA, k, 14);
-  s.loft([[c + 0.17, 0.09], [c + 0.2, 0.075], [c + 0.27, 0.07], [c + 0.31, 0.085], [c + 0.34, 0.05]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: r! })), IRON, { ...o, seg: 8, caps: 'end', crease: 35 });
+  s.loft([[c + 0.2, 0.106], [c + 0.208, 0.075], [c + 0.27, 0.07], [c + 0.31, 0.085], [c + 0.34, 0.05]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: r! })), IRON, { ...o, seg: 8, caps: 'end', crease: 35 });
   for (let i = 0; i < 6; i++) { const u = i / 6 + 0.06; s.crack(at, [[u, 0.16], [u + 0.03, 0.3], [u - 0.02, 0.4]], 0.018, COLD, { skin: k, from: [0, c, 0], lift: 0.008 }); s.crack(at, [[u + 0.07, 0.6], [u + 0.045, 0.74], [u + 0.085, 0.9]], 0.018, COLD, { skin: k, from: [0, c, 0], lift: 0.008 }); }
 }
 /** Glocke, hängt mit der Krone im Ursprung */

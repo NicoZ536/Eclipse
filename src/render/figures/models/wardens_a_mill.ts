@@ -27,9 +27,9 @@ function millstone(s: Sculpt, k: string, spikes: string) {
   for (const g of [1, -1]) {
     surface(s, (u, v) => { const a = u * 2 * PI, r = lerp(0.075, R * 0.985, v); return [Math.sin(a) * r, g * (TH + 0.004 - 0.02 * (cut(a, v) > 0.6 ? 1 : 0) * (v > 0.1 && v < 0.95 ? 1 : 0)), Math.cos(a) * r]; }, GRIT, { ...o, nu: 72, nv: 3, from: [0, 0, 0], crease: 28, hatch: 1.5, shade: (u, v) => (cut(u * 2 * PI, v) > 0.6 ? 0.62 : 1.08) });
     for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI + 0.1; s.crack((u, v) => { const r = 0.12 + v * (R - 0.15), b = a + (u - 0.5) * 0.4 - v * 0.32; return [Math.sin(b) * r, g * (TH + 0.004), Math.cos(b) * r]; }, [[0.5, 0.02], [0.52, 0.34], [0.47, 0.68], [0.5, 1]], 0.017, COLD, { skin: k, from: [0, 0, 0], lift: 0.007 }); }
-    band(s, [0, g * TH, 0], [[-0.01, 0.15, 0.15], [0.02, 0.145, 0.145], [0.028, 0.12, 0.12], [0.028, 0.07, 0.07]].map(([y, x, z]) => [g * y!, x!, z!] as const), IRON, k, 8);
+    band(s, [0, g * TH, 0], [[-0.01, 0.15, 0.15], [0.02, 0.145, 0.145], [0.028, 0.12, 0.12], [0.028, 0.07, 0.07], [0.02, 0.002, 0.002]].map(([y, x, z]) => [g * y!, x!, z!] as const), IRON, k, 8);
   }
-  s.loft([[-TH, 0.95], [-TH * 0.8, 1], [TH * 0.8, 1], [TH, 0.95]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: R * r! })), GRITD, { ...o, seg: 24, crease: 30, flat: true });
+  s.loft([[-TH - 0.004, 0.985], [-TH * 0.8, 1], [TH * 0.8, 1], [TH + 0.004, 0.985]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: R * r! })), GRITD, { ...o, seg: 24, crease: 30, flat: true });
   for (const y of [-0.045, 0.045]) band(s, [0, y, 0], [[-0.02, R, R], [-0.016, R + 0.018, R + 0.018], [0.016, R + 0.018, R + 0.018], [0.02, R, R]], IRON, k, 24); // Eisenreifen
   s.tube([[-0.07, 0, -R], [-0.06, 0, -R - 0.07], [0, 0, -R - 0.11], [0.06, 0, -R - 0.07], [0.07, 0, -R]], 0.024, IRON, { ...o, seg: 5, steps: 6 });
   for (let i = 0; i < 11; i++) { const a = PI + ((i + 1) / 12) * 2 * PI, l = 0.15 + 0.11 * hash(i), q = (r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r]; icicle(s, q(R - 0.02, 0), q(R + l, i % 2 ? 0.03 : -0.03), 0.062, FROST, spikes); }

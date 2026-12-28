@@ -56,7 +56,7 @@ export function scarf(s: Sculpt, p: Paint, o: { edge?: Paint; k?: number } = {})
 }
 /** Lanzettförmige Schuppe mit Mittelgrat. Rahmen: Ursprung am Ansatz, −Y zur Spitze, +X nach außen. */
 export function lancet(s: Sculpt, p: Paint, trim: Paint, L: number, w: number, skin: Skin, bend = 0.05, nv = 3, tw = 0.16, both = false) {
-  for (const side of both ? [-0.3, 0.45] : [-0.3]) s.plate((u, v) => { const x = (u - 0.5) * 2, e = w * (0.55 + 0.75 * v) * (v > 0.55 ? 1 - ((v - 0.55) / 0.45) ** 1.7 : 1) + 0.0012; return [bend * v * v + 0.012 * (1 - x * x), -v * L, x * e]; }, p, { skin, trimPaint: trim, nu: 2, nv, trim: tw, from: [side, -L * 0.5, 0], thick: 0.005, raise: 0.003, hatch: 0.5, noOcc: true, ridge: (u) => 0.006 * Math.exp(-(((u - 0.5) / 0.12) ** 2)) });
+  for (const side of both ? [-0.3, 0.45] : [-0.3]) s.plate((u, v) => { const x = (u - 0.5) * 2, e = w * (0.55 + 0.75 * v) * (v > 0.55 ? 1 - ((v - 0.55) / 0.45) ** 1.7 : 1) + 0.0012; return [bend * v * v + 0.012 * (1 - x * x), -v * L, x * e]; }, p, { skin, trimPaint: trim, nu: 2, nv, trim: tw, from: [side, -L * 0.5, 0], thick: 0.005, raise: 0.003, hatch: 0.5, noOcc: true, inner: !both, ridge: (u) => 0.006 * Math.exp(-(((u - 0.5) / 0.12) ** 2)) });
 }
 /** Krähenschulter (links): große, gestaffelte Schwungfedern aus Leder oder Stahl unter einer Kappe; nur die unterste Reihe trägt die helle Kante. */
 export function crowShoulder(s: Sculpt, p: Paint, p2: Paint, trim: Paint, o: { rows: number; k?: number; flare?: number; glow?: Paint }) {

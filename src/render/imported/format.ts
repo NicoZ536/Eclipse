@@ -35,6 +35,7 @@ export interface Look {
   /** Stoff eines Gegenstands (`Tone`): Die Farbe kommt dann aus der Farbtafel des Stücks, `c` ist nur die der Vorlage. */ tone?: Tone;
   /** Stoff einer Requisite: Die Farbe kommt aus dem Gebiet, `k` hält den Helligkeitsunterschied der Vorlage. */ stuff?: Stuff; k?: number;
   /** Windbewegung in Metern je 2 m Höhe (Requisiten) */ sway?: number;
+  /** Innenseite einer offenen Schale (tools/modelle/innenseiten.ts): dieselben Orte, umgekehrte Dreiecke, im eigenen Schatten. In der Datei steht nur die Nummer des Aussehens der Vorderseite (`as`). */ lining?: true; as?: number;
 }
 /** Geschlossene Hand: um einen Griff oder locker gekrümmt */
 export type Grip = 'fist' | 'soft';
@@ -71,6 +72,7 @@ export interface MeshData extends ModelHead {
   /** Flächenkoordinaten in Metern, u quer und v längs */ hatch: Float32Array;
   /** je Punkt vier Nummern in `bones` und ihre Gewichte (Figuren) */ skinIndex: Uint8Array; skinWeight: Float32Array;
   /** Dreieckslisten nah, Spielansicht, fern */ lists: [Uint32Array, Uint32Array, Uint32Array];
+  /** Innenseiten offener Schalen je Stufe, nicht in `lists` enthalten: Figuren und Ausrüstung zeichnen nur Vorderseiten */ lining?: [Uint32Array, Uint32Array, Uint32Array];
 }
 
 /** Liest ganze Zahlen veränderlicher Länge (je Byte sieben Bit, Vorzeichen im untersten Bit) */
@@ -211,6 +213,13 @@ function readBones(bytes: Uint8Array, n: number, bones: number): { skinIndex: Ui
   return { skinIndex, skinWeight };
 }
 
+/** Trennt die Innenseiten von der eigentlichen Fläche: Vermessen und Umrechnen sollen sie nicht doppelt zählen */
+function parted(lists: MeshData['lists'], look: Uint16Array, looks: readonly Look[]): Pick<MeshData, 'lists' | 'lining'> {
+  const inner = looks.map((l) => !!l.lining); if (!inner.includes(true)) return { lists };
+  const part = (want: boolean) => lists.map((l) => l.filter((_, i) => inner[look[l[i - (i % 3)]!]!] === want)) as MeshData['lists'];
+  return { lists: part(false), lining: part(true) };
+}
+
 /** Liest eine Datei; wirft bei allem, was nicht stimmt, damit das bisherige Modell einspringt. */
 export function decodeModel(buffer: ArrayBuffer): MeshData {
   const view = new DataView(buffer);
@@ -219,6 +228,7 @@ export function decodeModel(buffer: ArrayBuffer): MeshData {
   let at = 8 + headBytes;
   if (at > buffer.byteLength) throw new Error('Modelldatei: unvollständig');
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, headBytes))) as ModelHead, { n, places } = head;
+  head.looks = head.looks.map((l) => (l.as === undefined ? l : { ...head.looks[l.as]!, lining: true }));
   const fields = {} as Record<Field, Uint8Array>;
   for (const name of FIELDS) {
     const size = view.getUint32(at, true);
@@ -239,6 +249,6 @@ export function decodeModel(buffer: ArrayBuffer): MeshData {
   return {
     ...head, place, look, shade: spread(fields.shade, 1, place), thick: spread(fields.thick, 1, place), normal: pointNormals(position, place, places, [near, mid, far], head.crease),
     position, hatch,
-    skinIndex: bound ? spread(bound.skinIndex, 4, place) : new Uint8Array(0), skinWeight: bound ? spread(bound.skinWeight, 4, place) : new Float32Array(0), lists: [near, mid, far],
+    skinIndex: bound ? spread(bound.skinIndex, 4, place) : new Uint8Array(0), skinWeight: bound ? spread(bound.skinWeight, 4, place) : new Float32Array(0), ...parted([near, mid, far], look, head.looks),
   };
 }

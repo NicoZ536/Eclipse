@@ -93,13 +93,13 @@ export const surge = (u: number) => (u < 0.4 ? 0 : u < 1.1 ? (u - 0.4) / 0.7 : u
 /** Dünnes Tuch, das von beiden Seiten gleich hell gezeichnet ist (Flossen, die auch von hinten Schaustück sind). `border` färbt die letzte Reihe. */
 export function twinSheet(s: Sculpt, fn: (u: number, v: number) => V3, p: Paint, o: { skin: Skin; nu: number; nv: number; shade: (u: number, v: number) => number; border?: Paint; thick?: number; hatch?: number }) {
   s.later(() => {
-    const nu = s.seg(o.nu, 4), nv = s.seg(o.nv, 3), th = (o.thick ?? 0.012) / 2, e = 0.02;
+    const nu = s.seg(o.nu, 4), nv = s.seg(o.nv, 3), th = 5e-5 /* mit Abstand blickte man von der Kante her hinein */, e = 0.02;
     for (const side of [1, -1]) {
       const part = s.begin({ skin: o.skin, crease: 70, noOcc: true });
       const row = (j: number, paint: Paint) => Array.from({ length: nu + 1 }, (_, i) => {
         const u = i / nu, v = j / nv, n = unit(cross(add(fn(Math.min(1, u + e), v), fn(Math.max(0, u - e), v), -1), add(fn(u, Math.min(1, v + e)), fn(u, Math.max(0, v - e)), -1)));
         return s.vert(add(fn(u, v), n, side * th), paint, o.skin, u, v, o.shade(u, v), [u * 0.9, v * 1.1, o.hatch ?? 0.1]); });
-      for (let j = 0; j < nv; j++) { const paint = j === nv - 1 ? o.border ?? p : p, a = row(j, paint), b = row(j + 1, paint); for (let i = 0; i < nu; i++) if (side > 0) s.quad(a[i]!, a[i + 1]!, b[i + 1]!, b[i]!); else s.quad(a[i + 1]!, a[i]!, b[i]!, b[i + 1]!); }
+      for (let j = 0; j < nv; j++) { const paint = j === nv - 1 ? o.border ?? p : p, a = row(j, paint), b = row(j + 1, paint); for (let i = 0; i < nu; i++) if (side > 0) s.quad(a[i]!, a[i + 1]!, b[i + 1]!, b[i]!); else s.quad(a[i]!, b[i]!, b[i + 1]!, a[i + 1]!); }
       s.end(part);
     }
   });

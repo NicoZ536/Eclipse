@@ -34,7 +34,7 @@ export function keg(s: Sculpt, p: V3, rot: V3, r: number, h: number, skin: Skin,
   const o = { skin, noOcc: true } as const, b = (t: number) => r * (0.84 + 0.18 * Math.sin(t * PI));
   s.at(p, rot, 1, () => {
     s.loft([0, 0.06, 0.28, 0.5, 0.72, 0.94, 1].map((t) => ({ p: [0, (t - 0.5) * h, 0] as V3, r: b(t), f: (a: number) => 1 + 0.018 * Math.cos(a * 11) })), c.wood, { ...o, seg, flat: true, crease: 45, hatch: 0, shade: (a) => 0.93 + 0.13 * Math.cos(a * 11) });
-    for (const m of [1, -1]) s.loft([[0.5, 0.86], [0.46, 0.84], [0.458, 0.02]].map(([y, q]) => ({ p: [0, m * y! * h, 0] as V3, r: r * q! })), c.lid, { ...o, seg, flat: true, caps: 'end', crease: 40 });
+    for (const m of [1, -1]) s.loft([[0.5, 0.86], [0.46, 0.84], [0.458, 0.02]].map(([y, q]) => ({ p: [0, m * y! * h, 0] as V3, r: r * q! })), c.lid, { ...o, seg, flat: true, inner: 'only', caps: 'end', crease: 40 });
     for (const t of [0.12, 0.3, 0.7, 0.88]) s.loft([[-0.03, -0.012], [-0.026, 0.014], [0.026, 0.014], [0.03, -0.012]].map(([d, g]) => ({ p: [0, (t - 0.5) * h + d! * h * 1.1, 0] as V3, r: b(t) + g! })), c.hoop, { ...o, seg, flat: true, crease: 30 });
     if (c.mark) s.loft([[-0.075, 0.004], [-0.07, 0.012], [0.07, 0.012], [0.075, 0.004]].map(([d, g]) => ({ p: [0, d! * h, 0] as V3, r: b(0.5) + g! })), c.mark, { ...o, seg, flat: true, crease: 30, line: false });
   });

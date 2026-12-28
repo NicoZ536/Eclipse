@@ -53,7 +53,7 @@ export const merchant: Builder = (_l, detail) => {
       for (const q of [-0.82, 0.82]) s.loft([-0.025, 0.025].map((d): Ring => ({ p: [0, q * l + d, 0], r: r * 1.03 })), t, { skin: pk, seg: 7, crease: 50, noOcc: true }); for (const q of [-0.42]) s.loft([-0.013, 0.013].map((d): Ring => ({ p: [0, q * l + d, 0], r: r * 1.12 })), lth, { skin: pk, seg: 7, crease: 50, noOcc: true }); });
     // Kiste, Töpfe, Schriftrollen, Schirm
     box(s, [0, y0 - 0.1, bz - 0.01], [0.21, 0.085, 0.13], wd, pk, { hatch: 0.05, occ: true }); for (const x of [0.15, -0.15]) box(s, [x, y0 - 0.1, bz - 0.01], [0.021, 0.09, 0.135], iron, pk); box(s, [0, y0 - 0.07, bz - 0.142], [0.03, 0.034, 0.009], brass, pk);
-    const pot = (p: V3, k: number, rot: V3, pa: typeof copper) => lathe(s, p, [[0.03, -0.075], [0.072, -0.06], [0.086, -0.02], [0.074, 0.035], [0.056, 0.05], [0.07, 0.068], [0.045, 0.04]], pa, pk, { rot, k, seg: 7, caps: 'start' });
+    const pot = (p: V3, k: number, rot: V3, pa: typeof copper) => lathe(s, p, [[0.03, -0.075], [0.072, -0.06], [0.086, -0.02], [0.074, 0.035], [0.056, 0.05], [0.07, 0.068], [0.045, 0.04]], pa, pk, { rot, k, seg: 7, caps: 'start', inner: true });
     pot([0.33, 1.1, bz + 0.03], 1.2, [0.3, 0, -0.5], copper); pot([-0.31, 1.0, bz - 0.04], 0.95, [-0.4, 0, 0.8], iron);
     for (const [x, z, l, t] of [[-0.2, -0.5, 0.22, 0.1], [-0.14, -0.53, 0.16, 0.0]] as const) scroll(s, [x, y0 + 0.8, z], 0.03, l, pk, { rot: [-0.15, 0, t], tie: teal });
     s.tube([[0.25, y0 + 0.16, bz - 0.13], [0.27, y0 + 0.78, bz - 0.12]], (t) => 0.013 + 0.033 * Math.sin(t * PI) ** 0.6, teal, { skin: pk, seg: 6, steps: 4 }); hoop(s, [0.272, y0 + 0.84, bz - 0.105], [0.026, 0.05], 0.011, wd, pk, { arc: [-PI, PI * 0.6], n: 6 });

@@ -26,9 +26,9 @@ export function ruinBlade(s: Sculpt, sk: string): number {
       }); s.end(part);
     });
   };
-  const back = (e: E) => Math.min(-0.028, e[2] - 0.01), front = (e: E) => Math.min(0.028, e[2] * 0.8);
-  stripe(KEEN, (e) => -e[1], 0.02, (e) => -e[1] * 0.72, 0.62, 1.15); stripe(STEEL, (e) => -e[1] * 0.72, 0.62, back, 1, 0.82); stripe(DARK, back, 0.55, front, 0.55, 0.55);
-  stripe(STEEL, front, 1, (e) => e[2] * 0.72, 0.62, 1); stripe(KEEN, (e) => e[2] * 0.72, 0.62, (e) => e[2], 0.02, 1.2);
+  const back = (e: E) => Math.min(-0.028, e[2] - 0.01), front = (e: E) => Math.min(0.028, e[2] * 0.8), core = (e: E) => (back(e) + front(e)) / 2; // Schneiden und Hohlkehle schließen: Sonst klafft das ausgedünnte Blatt
+  stripe(KEEN, (e) => -e[1], 0, (e) => -e[1] * 0.72, 0.62, 1.15); stripe(STEEL, (e) => -e[1] * 0.72, 0.62, back, 1, 0.82); stripe(DARK, back, 1, core, 0.5, 0.5); stripe(DARK, core, 0.5, front, 1, 0.55);
+  stripe(STEEL, front, 1, (e) => e[2] * 0.72, 0.62, 1); stripe(KEEN, (e) => e[2] * 0.72, 0.62, (e) => e[2], 0, 1.2);
   for (const sd of [1, -1] as const) { // ein Riss, der von den Scharten in die Hohlkehle läuft
     const face: Fn = (u, v) => [(u - 0.5) * 0.31, 0.25 + v * 1.75, sd * (Math.abs(u - 0.5) < 0.12 ? 0.029 : 0.047)], o = { skin: sk, side: sd, lift: 0.001 };
     s.crack(face, [[0.5, 0.02], [0.42, 0.16], [0.56, 0.3], [0.45, 0.42], [0.54, 0.56], [0.46, 0.68], [0.52, 0.82]], 0.034, FIRE, o); s.crack(face, [[0.45, 0.42], [0.2, 0.43], [0.05, 0.42]], 0.024, FIRE, o); s.crack(face, [[0.46, 0.68], [0.7, 0.66], [0.82, 0.665]], 0.024, FIRE, o);

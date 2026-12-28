@@ -36,15 +36,15 @@ export function capChainer(detail: number): FigureModel {
     const G: V3 = [0, Y(0.62), 0.345];
     { const pts = (m: number): V3[] => [[m * 0.07, G[1] + 0.12, G[2] + 0.01], [m * 0.2, Y(0.86), 0.33], [m * 0.29, sh + 0.13, 0.16], [m * 0.3, sh + 0.2, -0.05], [m * 0.24, sh + 0.03, -0.26], [m * 0.1, Y(0.66), -0.33]], low = (m: number): V3[] => [[m * 0.07, G[1] - 0.12, G[2] + 0.01], [m * 0.27, Y(0.44), 0.31], [m * 0.43, Y(0.46), 0.08], [m * 0.4, Y(0.52), -0.16], [m * 0.1, Y(0.6), -0.33]];
       for (const m of [1, -1]) for (const [l, n] of [[pts(m), 10], [low(m), 9]] as const) run(s, l, n, 0.055, 0.021, ['chest', 'spine', m > 0 ? 'shL' : 'shR']); }
-    duty(s, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, k = 1 - 0.3 * Math.abs(y) ** 2; return [x * 0.17 * k, G[1] - y * 0.2, G[2] - 0.035 - 0.05 * x * x]; }, 'chest', mid, { nu: 4, nv: 4, mark: false, thick: 0.03, trim: 0.14 }); sunLink(s, [G[0], G[1], G[2] + 0.045], [0.02, 0, 0.12], 0.092, 0.15, 0.031, 'chest');
+    duty(s, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, k = 1 - 0.3 * Math.abs(y) ** 2; return [x * 0.17 * k, G[1] - y * 0.2, G[2] - 0.035 - 0.05 * x * x]; }, 'chest', mid, { nu: 4, nv: 4, mark: false, thick: 0.03, trim: 0.14, inner: true }); sunLink(s, [G[0], G[1], G[2] + 0.045], [0.02, 0, 0.12], 0.092, 0.15, 0.031, 'chest');
 
     // ---- Joch: geschmiedeter Balken aus zwei Hälften, in der Mitte vernietet, Kerben für den Nacken, an den Enden Haken mit Kettenresten
     s.both((sd) => { const k = sd > 0 ? 'x_joch0' : 'x_joch1', o = { skin: k, noOcc: false } as const; s.loft([[0.0, 0.15, 0.0], [0.04, 0.155, 0], [0.16, 0.13, 0.01], [0.34, 0.135, 0.03], [0.6, 0.12, 0.02], [0.82, 0.105, -0.01], [0.9, 0.1, -0.02], [0.91, 0.06, -0.02]].map(([x, r, y]) => ({ p: [x!, JY + y!, JZ] as V3, r: [r!, r! * 0.86] as [number, number], n: 5 })), DUTY, { ...o, seg: 12, caps: true, crease: 26, hatch: 1.36 });
-      for (const x of [0.07, 0.5, 0.86]) s.loft([[x - 0.035, 0.12], [x - 0.03, 0.155], [x + 0.03, 0.155], [x + 0.035, 0.12]].map(([q, r]) => ({ p: [q!, JY + (x === 0.5 ? 0.024 : -0.004), JZ] as V3, r: [r!, r! * 0.88] as [number, number], n: 5 })), DUTYL, { ...o, seg: 12, crease: 26 });
+      for (const x of [0.07, 0.5, 0.86]) s.loft([[x - 0.035, 0.12], [x - 0.03, 0.155], [x + 0.03, 0.155], [x + 0.035, 0.12]].map(([q, r]) => ({ p: [q!, JY + (x === 0.5 ? 0.024 : -0.004), JZ] as V3, r: [r!, r! * 0.88] as [number, number], n: 5 })), DUTYL, { ...o, seg: 12, crease: 26, inner: true });
       s.tube([[0.86, JY - 0.07, JZ], [0.86, JY - 0.16, JZ + 0.03], [0.88, JY - 0.15, JZ - 0.05], [0.87, JY - 0.08, JZ - 0.04]], 0.026, IRONL, { ...o, seg: 6, steps: 6 });
       s.horn([[0.9, JY, JZ], [1.0, JY + 0.02, JZ], [1.07, JY + 0.12, JZ]], 0.055, DUTYL, { ...o, seg: 6, steps: 4 });
       for (let i = 0; i < 3; i++) s.at([0.868, JY - 0.2 - i * 0.12, JZ], [PI / 2, i % 2 ? PI / 2 : 0, 0], 1, () => link(s, [0, 0, 0], 0.045, 0.08, 0.02, i % 2 ? RUST : RUSTD, (sd > 0 ? 'jl' : 'jr') + (i > 1 ? 1 : 0), 0)); });
-    duty(s, (u, v) => [lerp(0.13, 0.46, u), JY + 0.02 + lerp(0.115, -0.115, v), JZ - 0.118], 'x_joch0', [0.3, JY, 0], { nu: 4, nv: 3, thick: 0.02, r: [0.2, 0.26] });
+    duty(s, (u, v) => [lerp(0.13, 0.46, u), JY + 0.02 + lerp(0.115, -0.115, v), JZ - 0.118], 'x_joch0', [0.3, JY, 0], { nu: 4, nv: 3, thick: 0.02, inner: true, r: [0.2, 0.26] });
   });
 
   // ---- Hüfte: breiter Gurt, Lederschurz in Streifen, Dienstplatte vorn, Schellen am Gurt

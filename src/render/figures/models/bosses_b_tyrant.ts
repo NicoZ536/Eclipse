@@ -89,7 +89,7 @@ export function ashTyrant(detail: number): FigureModel {
 
   // Weißglut: vier frisch geschmiedete Platten über Schultern und Brust; je Viertel Schild springt eine ab
   s.keep(() => {
-    PLATES.forEach((p, i) => { const sd = i % 2 ? -1 : 1, top = i < 2; relic(s, (u, v) => { const a = lerp(-1, 1, sd > 0 ? u : 1 - u), h = lerp(1, -1, v); return top ? [p[0] + a * 0.21, p[1] + 0.15 * Math.cos(a * 1.15) - 0.05 * h, p[2] + 0.02 - h * 0.21] : [p[0] + a * 0.17 * (1 - 0.18 * v), p[1] + h * 0.24, p[2] + 0.1 * Math.cos(a * 1.2) - Math.abs(p[0] + a * 0.17) * 0.22]; }, FORGED, { skin: 'x_platte' + i, from: [p[0] * 0.6, p[1] - (top ? 0.2 : 0), p[2] - (top ? 0 : 0.2)], nu: 4, nv: 3, edge: HOT, trim: WHITE, trimW: 0.2, sides: ['v0', 'v1'], thick: 0.04 }); });
+    PLATES.forEach((p, i) => { const sd = i % 2 ? -1 : 1, top = i < 2; relic(s, (u, v) => { const a = lerp(-1, 1, sd > 0 ? u : 1 - u), h = lerp(1, -1, v); return top ? [p[0] + a * 0.21, p[1] + 0.15 * Math.cos(a * 1.15) - 0.05 * h, p[2] + 0.02 - h * 0.21] : [p[0] + a * 0.17 * (1 - 0.18 * v), p[1] + h * 0.24, p[2] + 0.1 * Math.cos(a * 1.2) - Math.abs(p[0] + a * 0.17) * 0.22]; }, FORGED, { skin: 'x_platte' + i, from: [p[0] * 0.6, p[1] - (top ? 0.2 : 0), p[2] - (top ? 0 : 0.2)], nu: 4, nv: 3, edge: HOT, trim: WHITE, trimW: 0.2, sides: ['v0', 'v1'], thick: 0.04, inner: true }); });
   });
   about(s, hd, 1.24, () => tyrantHead(s, 'x_kiefer')); // Gesicht und Krone größer: der Blick zählt auch von weit oben
   s.keep(() => {

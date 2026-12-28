@@ -97,7 +97,7 @@ export function fallenGuardian(detail: number): FigureModel {
       for (const sd of [1, -1]) for (let k = 0; k < N; k++) { // Äste: jeder steht am Ende über den nächsten hinaus, einzelne sind ausgerissen
         const v0 = k / N, v1 = (k + 1) / N, torn = hash(j * 11 + k * 3 + sd) > 0.78 ? 0.45 : 1, w0 = sd * wide(v0) * 0.66 * torn, w1 = sd * wide(v1 * 0.98) * (0.9 + 0.3 * hash(j + k * 7 + sd)) * torn, tip = Math.min(1.04, v1 + 0.045);
         const P = [vane(v0, 0, 0.05), vane(v1, 0, 0.05), vane(tip, w1), vane(v0, w0)];
-        for (const back of [true, false]) { const sh = (back ? 1.12 : 0.95) * (0.9 + 0.2 * hash(j * 5 + k * 13)), q = P.map((p, c) => s.vert([p[0], p[1], p[2] + (back ? 0 : 0.012)], WING, n, c > 1 ? 1 : 0, c === 1 || c === 2 ? v1 : v0, sh, [c > 1 ? Math.abs(w1) : 0, (c === 1 || c === 2 ? v1 : v0) * l, 0.75])) as [number, number, number, number]; if ((sd * m > 0) === back) s.quad(q[0], q[3], q[2], q[1]); else s.quad(...q); }
+        for (const back of [true, false]) { const sh = (back ? 1.12 : 0.95) * (0.9 + 0.2 * hash(j * 5 + k * 13)), q = P.map((p, c) => s.vert([p[0], p[1], p[2]], WING, n, c > 1 ? 1 : 0, c === 1 || c === 2 ? v1 : v0, sh, [c > 1 ? Math.abs(w1) : 0, (c === 1 || c === 2 ? v1 : v0) * l, 0.75])) as [number, number, number, number]; if ((sd * m > 0) === back) s.quad(q[0], q[3], q[2], q[1]); else s.quad(...q); }
       }
       s.end(part);
     });

@@ -121,7 +121,7 @@ export function bundle(s: Sculpt, sk: string) {
   s.at(s.rig.at(sk), [0, 0, 0], 1, () => {
     const R: [number, number, number][] = [[-0.25, 0.1, 0.02], [-0.2, 0.125, 0.012], [-0.08, 0.128, 0], [0.06, 0.112, -0.006], [0.18, 0.08, -0.004], [0.26, 0.045, 0.01], [0.29, 0.012, 0.02]];
     s.loft(R.map(([x, r, y]) => ({ p: [x, y, 0] as V3, r: [r, r * 0.92] as [number, number], f: (a: number) => 1 + 0.05 * Math.sin(a * 3 + x * 14) })), QUILT, { skin: sk, seg: 12, caps: 'end', crease: 60, hatch: 1.1, shade: (a, v) => 1 + 0.2 * Math.sin(a * 3 + v * 9) });
-    s.loft([{ p: [-0.252, 0.02, 0], r: [0.088, 0.08] }, { p: [-0.1, 0.0, 0], r: [0.075, 0.07] }], DARK, { skin: sk, seg: 12, caps: 'end', noOcc: true, line: false }); // leer
+    s.loft([{ p: [-0.252, 0.02, 0], r: [0.088, 0.08] }, { p: [-0.1, 0.0, 0], r: [0.075, 0.07] }], DARK, { skin: sk, seg: 12, inner: 'only', caps: 'end', noOcc: true, line: false }); // leer
     hoop(s, [-0.25, 0.02, 0], [0.098, 0.1], 0.021, SKY, sk, { rot: [0, PI / 2, 0], n: 12, seg: 4 });
     for (const [x, t] of [[-0.03, 0.5], [0.1, -0.45]] as const) hoop(s, [x, 0, 0], [0.128 - x * 0.18, 0.126 - x * 0.2], 0.015, SKY, sk, { rot: [0, PI / 2 + t * 0.6, 0], n: 10, seg: 4, flat: 1.6 });
     for (const [x, a] of [[-0.12, 0.6], [0.03, 1.2], [-0.1, 2.3]] as const) for (const q of [0, PI / 2]) s.tube([-1, 0, 1].map((k): V3 => { const b = a + k * 0.22 * Math.cos(q); return [x + k * 0.03 * Math.sin(q), Math.sin(b) * 0.128, Math.cos(b) * 0.12]; }), 0.008, LINEN, { skin: sk, seg: 4, steps: 2, noOcc: true, line: false });
@@ -165,7 +165,7 @@ export function lamp(s: Sculpt) {
 export const FROST: [number, number][] = [[2, 0.75], [3, 1.35], [4, 0.6], [5, 1.5], [6, 0.7], [7, 1.1]];
 export function frostBones(rig: Rig) { FROST.forEach(([c], i) => rig.bone('x_eis' + i, 'hips', bellAt(0.97, (c / COLS) * 2 * PI))); }
 export function frost(s: Sculpt) {
-  FROST.forEach(([c, k], i) => { const a = (c / COLS) * 2 * PI, o = s.rig.at('x_eis' + i), n = 5; for (let j = 0; j < n; j++) { const h = noise3(i * 3.1 + 7, j * 1.9 + 3, 2.4), b = a + (j / (n - 1) - 0.5) * 0.62, r = 0.03 + 0.05 * (j % 2), p: V3 = [o[0] + Math.sin(b) * 0.68 - Math.sin(a) * 0.68 + Math.sin(b) * r, 0.0, o[2] + Math.cos(b) * 0.68 - Math.cos(a) * 0.68 + Math.cos(b) * r], l = k * (0.12 + 0.2 * h + (j === (n >> 1) ? 0.12 : 0)), t = 0.45 + 0.6 * h; s.loft([[0, 0.7], [0.42, 1], [0.7, 0.72], [1, 0.03]].map(([v, w]) => ({ p: [p[0] + Math.sin(b) * l * t * v!, p[1] - 0.02 + l * v!, p[2] + Math.cos(b) * l * t * v!] as V3, r: 0.05 * k * w! * (0.75 + 0.5 * h) })), ICE, { skin: 'x_eis' + i, seg: 5, crease: 8, noOcc: true, hatch: 0.1 }); } });
+  FROST.forEach(([c, k], i) => { const a = (c / COLS) * 2 * PI, o = s.rig.at('x_eis' + i), n = 5; for (let j = 0; j < n; j++) { const h = noise3(i * 3.1 + 7, j * 1.9 + 3, 2.4), b = a + (j / (n - 1) - 0.5) * 0.62, r = 0.03 + 0.05 * (j % 2), p: V3 = [o[0] + Math.sin(b) * 0.68 - Math.sin(a) * 0.68 + Math.sin(b) * r, 0.0, o[2] + Math.cos(b) * 0.68 - Math.cos(a) * 0.68 + Math.cos(b) * r], l = k * (0.12 + 0.2 * h + (j === (n >> 1) ? 0.12 : 0)), t = 0.45 + 0.6 * h; s.loft([[0, 0.7], [0.42, 1], [0.7, 0.72], [1, 0.03]].map(([v, w]) => ({ p: [p[0] + Math.sin(b) * l * t * v!, p[1] - 0.02 + l * v!, p[2] + Math.cos(b) * l * t * v!] as V3, r: 0.05 * k * w! * (0.75 + 0.5 * h) })), ICE, { skin: 'x_eis' + i, seg: 5, caps: 'start', crease: 8, noOcc: true, hatch: 0.1 }); } });
 }
 
 // ---------------------------------------------------------------- Laternenlicht und Schnee als Kolorierung
