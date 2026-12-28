@@ -106,6 +106,11 @@ function flatten(d, { flat, box }) {
   let done = 0; const P = d.position; for (let v = 0; v < d.n; v++) { const i = v * 3; if (P[i + 2] < flat - 0.001 && inBox([P[i], P[i + 1], P[i + 2]], box)) { P[i + 2] = flat; done++; } }
   return done;
 }
+/** Eingebackene Schatten alter Züge (Mundspalte): Punkte im Kasten werden mindestens so hell wie `clear` (0..255, freie Haut etwa 180) */
+function clearUp(d, { clear, box }) {
+  let done = 0; const P = d.position; for (let v = 0; v < d.n; v++) if (d.shade[v] < clear && inBox([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], box)) { d.shade[v] = clear; done++; }
+  return done;
+}
 /** Zerknitterte Stelle glätten: Orte im Kasten rücken `ease` Mal zur Mitte ihrer Nachbarn, Knochengewichte ebenso; zum Rand des Kastens läuft es aus. Ein zweiter Lauf ändert nichts mehr (Merker `eased` im Kopf der Datei) */
 function ease(d, { ease: rounds, box }) {
   const mark = JSON.stringify(box); if (d.eased?.includes(mark)) return 0; d.eased = [...(d.eased ?? []), mark];
@@ -121,16 +126,20 @@ function ease(d, { ease: rounds, box }) {
   return inner.length;
 }
 /** Die Haut selbst ruht: Mimikknochen, die ihr beim Umwandeln zufielen, gehen an den Kopf. Augen und Mund aus `draw` bewegen sich darüber. */
-function still(d) { const head = d.bones.indexOf('head'); d.skinIndex.forEach((b, i) => { if (/^x_(lid|gaze|squint|mouth|jaw|teeth|brow)/.test(d.bones[b])) d.skinIndex[i] = head; }); }
+function still(d) { const head = d.bones.indexOf('head'); d.skinIndex.forEach((b, i) => { if (/^x_(lid|gaze|squint|mouth|jaw|teeth|brow)/.test(d.bones[b])) d.skinIndex[i] = head; });
+  for (let v = 0; v < d.n; v++) for (let k = 1; k < 4; k++) for (let j = 0; j < k; j++) if (d.skinWeight[v * 4 + k] && d.skinIndex[v * 4 + k] === d.skinIndex[v * 4 + j]) { d.skinWeight[v * 4 + j] += d.skinWeight[v * 4 + k]; d.skinWeight[v * 4 + k] = 0; } // mehrfach genannter Kopf: ein Eintrag genügt
+}
 /**
  * Gesichtszüge als saubere Flächen: Jede Fläche aus `draw` ({ pts, tone, lift, glow, group }, Vieleck in x/y des Modells) legt sich von vorn auf das Netz der feinsten Stufe, `lift` Meter davor, und hängt am Knochen `bone`.
  * Sie kommt in alle Netzstufen (`fine`: nicht in die fernste); was schon gezeichnet ist, bleibt. `rows`: Band aus mehreren Linien statt eines Vielecks. `live`: gleitet bei Mimik über das Gesicht. `bind` nennt je Punkt die Anteile weiterer Knochen, abhängig von der Kopfhöhe des Skeletts.
  */
 function draw(d, { draw: shapes, bone = 'head' }, skeleton) {
   const P = d.position, near = d.lists[0]; if (!d.bones.includes(bone)) throw new Error(`Knochen ${bone} fehlt`);
+  /** Dreiecke je Rasterfeld in x/y; Haut weicht nur in der Tiefe, darum bleibt das Raster gültig */ const CELL = 0.01, cells = new Map();
+  for (let t = 0; t < near.length; t += 3) { const [x0, x1, y0, y1] = [0, 1].flatMap((k) => { const v = [0, 1, 2].map((i) => P[near[t + i] * 3 + k]); return [Math.floor((Math.min(...v) - 1e-5) / CELL), Math.floor((Math.max(...v) + 1e-5) / CELL)]; }); for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const key = `${i},${j}`, l = cells.get(key); if (l) l.push(t); else cells.set(key, [t]); } }
   const frontAt = (x, y) => { // vorderster Punkt des Netzes und die Ecken seines Dreiecks
     let best = -Infinity, at = [];
-    for (let t = 0; t < near.length; t += 3) {
+    for (const t of cells.get(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`) ?? []) {
       const [a, b, c] = [0, 1, 2].map((k) => near[t + k] * 3), D = (P[b + 1] - P[c + 1]) * (P[a] - P[c]) + (P[c] - P[b]) * (P[a + 1] - P[c + 1]); if (Math.abs(D) < 1e-12) continue;
       const u = ((P[b + 1] - P[c + 1]) * (x - P[c]) + (P[c] - P[b]) * (y - P[c + 1])) / D, v = ((P[c + 1] - P[a + 1]) * (x - P[c]) + (P[a] - P[c]) * (y - P[c + 1])) / D;
       if (u > -1e-6 && v > -1e-6 && u + v < 1 + 1e-6) { const z = u * P[a + 2] + v * P[b + 2] + (1 - u - v) * P[c + 2]; if (z > best) { best = z; at = [[a / 3, u], [b / 3, v], [c / 3, 1 - u - v]]; } }
@@ -173,7 +182,7 @@ function draw(d, { draw: shapes, bone = 'head' }, skeleton) {
     const { group, sheet, us, share, inset = 0 } = shape, key = `${group} ${sheet}`, s = sheets.get(key) ?? sheets.set(key, new Map()).get(key);
     nodes.forEach(([x, y, z, lift], i) => {
       let need = 0, over = 0; for (const pose of skeleton.poses) { let [X, Y, Z] = [0, 0, 0]; for (const [b, w] of bound[i]) { const q = pose(d.bones[b], x, y, z); X += w * q[0]; Y += w * q[1]; Z += w * q[2]; } if (pose.shut) over = Math.max(over, Z - ground(X, Y) - lift); if (Math.hypot(X - x, Y - y) > 1e-5) need = Math.max(need, ground(X, Y) + lift + inset - Z, Math.min(MOST, front(X, Y, true) + lift - Z)); }
-      if (sheet === 'gaze') bulge.set(group, Math.max(bulge.get(group) ?? 0, over)); const k = us ? i % us.length : 0, part = share?.[Math.floor(i / us.length)] ?? 1; if (part > 0.05) s.set(k, Math.max(s.get(k) ?? 0, Math.min(need / part, 3 * MOST)));
+      if (sheet === 'gaze') bulge.set(group, Math.max(bulge.get(group) ?? 0, over)); const k = us ? i % us.length : 0, part = share?.[Math.floor(i / us.length)] ?? 1; if (part > 0.05) s.set(k, Math.max(s.get(k) ?? 0, Math.min(need / part, (sheet === 'lid' ? 5 : 3) * MOST /* wo das Gesicht nach unten vorspringt, muss das Lid weit vor */)));
     });
   };
   if (shapes.some((s) => s.live)) { still(d); skeleton.seat(d); }
@@ -203,6 +212,13 @@ function draw(d, { draw: shapes, bone = 'head' }, skeleton) {
   return added.length;
 }
 
+/** Gleiche Farbflächen und Punkte, die sich danach in nichts unterscheiden, zusammenlegen: kleinere Datei, dasselbe Bild */
+function tidy(d) {
+  const first = new Map(), to = d.looks.map((l, i) => { const key = JSON.stringify(Object.entries(l).sort(([a], [b]) => (a < b ? -1 : 1))); if (!first.has(key)) first.set(key, i); return first.get(key); }), seen = new Map(), at = new Uint32Array(d.n);
+  for (let v = 0; v < d.n; v++) { d.look[v] = to[d.look[v]]; const key = `${d.place[v]},${d.look[v]}`; if (!seen.has(key)) seen.set(key, v); at[v] = seen.get(key); }
+  d.lists = d.lists.map((l) => l.map((v) => at[v]));
+}
+
 await withTools(async (load) => {
   const { decodeModel, THICK_STEP } = await load('/../../src/render/imported/format.ts'), { encodeModel } = await load('schreiben.ts');
   const read = (path) => decodeModel(new Uint8Array(readFileSync(path)).slice().buffer);
@@ -212,15 +228,16 @@ await withTools(async (load) => {
   }
   /** Kopf des Skeletts, an dem die Datei hängt, und wohin jede Miene einen Punkt schiebt */
   const headOf = async (name) => {
-    const posen = await load('posen.ts'), { setMien } = await load('/../../src/render/figures/parts/fineface.ts'); await (loaded ??= posen.loadFigures()); const rig = posen.rigOf(name); if (!rig?.has('x_lid')) throw new Error(`${name}: Der Bauplan hat keine Mimikknochen, \`lively\` (parts/character.ts) fehlt`);
+    const { posen, setMien } = await (loaded ??= (async () => { const posen = await load('posen.ts'), { setMien } = await load('/../../src/render/figures/parts/fineface.ts'); await posen.loadFigures(); return { posen, setMien }; })()) /* einmal für den ganzen Lauf: Ändert sich nebenher eine Datei, lüde `load` die Figuren leer neu */; const rig = posen.rigOf(name); if (!rig?.has('x_lid')) throw new Error(`${name}: Der Bauplan hat keine Mimikknochen, \`lively\` (parts/character.ts) fehlt`);
     const c = rig.at('head'), rest = rig.names.map((n) => new Vector3(...rig.at(n))), miens = [...[0.25, 0.5, 0.75, 1].flatMap((lids) => [-0.6, 0, 0.6].map((x) => ({ lids, look: [x, 0] }))), ...[-1, -0.5, 0.5, 1].flatMap((x) => [-0.6, 0, 0.6].map((y) => ({ look: [x, y] }))), ...[0, 0.35, 0.7, 1].flatMap((smile) => [0, 0.5, 1].map((talk) => ({ smile, talk, smirk: 0.5 }))), { brows: 1, tilt: 1 }, { brows: -1, tilt: -1 }];
     const poses = miens.map((mien) => { const p = rest.map((v) => v.clone()), q = rest.map(() => new Quaternion()), v = new Vector3(); setMien({ S: { p, q }, rig }, mien); return Object.assign((bone, x, y, z) => { if (!rig.has(bone)) return [x, y, z]; const i = rig.id(bone), o = d0.offset; v.set(x + o[0], y + o[1], z + o[2]).sub(rest[i]).applyQuaternion(q[i]).add(p[i]); return [v.x - o[0], v.y - o[1], v.z - o[2]]; }, { shut: mien.lids > 0.2, speaks: mien.smile > 0 || mien.talk > 0 }); });
     const d0 = { offset: [0, 0, 0] }; return { head: rig.body.head, poses, /** Lage eines Knochens gegen den Kopf */ arm: (bone) => rig.at(bone).map((v, k) => v - c[k]), /** Verschiebung der Datei gegen das Skelett */ seat: (d) => { const h = d.bones.indexOf('head') * 3; d0.offset = c.map((v, k) => v - d.rest[h + k]); } };
   }; let loaded;
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
     const path = `src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) continue; const d = read(path), notes = []; let sum = 0;
-    for (const f of FIXES[name] ?? []) { const n = f.ease ? ease(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
+    for (const f of FIXES[name] ?? []) { const n = f.ease ? ease(d, f) : f.clear ? clearUp(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
     if (!sum) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
+    tidy(d);
     const { n, places, origin, step, place, position, normal, look, shade, thick, hatch, skinIndex, skinWeight, lists, ...head } = d;
     const file = encodeModel({ head, ...(FIXES[name].some((f) => f.draw) ? { step: 0.0003 } : {}), place, position: Float64Array.from(position), look, shade: Float64Array.from(shade, (x) => (x / 255) * 1.4), thick: Float64Array.from(thick, (x) => x * THICK_STEP), skinIndex, skinWeight, near: lists[0], mid: lists[1], far: lists[2] });
     if (dir === 'data' && file.length > 150_000) throw new Error(`${name}: ${file.length} Bytes, mehr als 150 kB`);

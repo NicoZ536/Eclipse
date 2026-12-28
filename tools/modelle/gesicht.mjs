@@ -33,16 +33,16 @@ export function liveEye(side, x, y, { w, h, slant = 0.12, peak = 0.12, round = 2
 export const eyes = (x, y, gap, o, { left = {}, right = {} } = {}) => [1, -1].flatMap((g) => { const own = { ...o, ...(g > 0 ? left : right) }; return liveEye(g, x + g * gap + (own.dx ?? 0), y + (own.dy ?? 0), own); });
 /**
  * Lebendiger Mund: Er lächelt an `x_mouthL/R` und spricht an `x_jaw`; Zähne an `x_teeth`. `x`, `y` = Mitte der Lippenlinie, `w` = halbe Breite.
- * `smile` hebt (+) oder senkt (−) die Winkel · `skew` hebt den linken Winkel gegen den rechten · `up`, `low` = Fülle der Lippen in der Mitte · `bow` 0..1 = Amorbogen · `open` = in Ruhe geöffnet · `line` = Dicke der Lippenlinie
+ * `smile` hebt (+) oder senkt (−) die Winkel · `skew` hebt den linken Winkel gegen den rechten · `up`, `low` = Fülle der Lippen in der Mitte · `bow` 0..1 = Amorbogen · `open` = in Ruhe geöffnet · `line` = Dicke der Lippenlinie · `bite` = Lage der Zähne vor der Mundhöhle (m), mehr bei weit offenem Mund
  * Farben: `lip`, `lipLow`, `rim` (Linie), `teeth`, `cave` (Mundhöhle). Unter einem Bart `up`/`low` klein halten.
  */
-export function lips(x, y, { w, smile = 0, skew = 0, up = 0.005, low = 0.007, bow = 0.5, open = 0, line = 0.0011, lip, lipLow, rim, teeth = 'eee6d8', cave = '3a161c' }) {
+export function lips(x, y, { w, smile = 0, skew = 0, up = 0.005, low = 0.007, bow = 0.5, open = 0, line = 0.0011, bite = 0.0009, lip, lipLow, rim, teeth = 'eee6d8', cave = '3a161c' }) {
   const us = steps(14, (t) => -1 + 2 * t), e = (u) => Math.sqrt(Math.max(0, 1 - u * u)), mid = (u) => y + smile * u * u + skew * u, px = (u) => x + u * w, slit = (u) => open * e(u) ** 1.4, crown = (u) => up * e(u) * (1 - bow * 0.42 * Math.exp(-((u / 0.16) ** 2)) + bow * 0.12 * Math.exp(-(((Math.abs(u) - 0.3) / 0.16) ** 2)));
   const corner = (u) => { const k = Math.min(1, Math.max(0, (Math.abs(u) - 0.3) / 0.7)); return k * k * (3 - 2 * k); }, side = (u) => (u < 0 ? 'x_mouthR' : 'x_mouthL'), other = (u) => (u < 0 ? 'x_mouthL' : 'x_mouthR');
-  const above = (u) => () => { const k = corner(u); return { [side(u)]: k + (1 - k) / 2, [other(u)]: (1 - k) / 2 }; }, hung = (bone) => (u) => () => ({ [side(u)]: corner(u), [bone]: 1 - corner(u) }), row = (f, s = 1) => us.map((u) => [px(u * s), f(u)]);
+  const above = (u) => () => { const k = corner(u); return { [side(u)]: k + (1 - k) / 2, [other(u)]: (1 - k) / 2 }; }, hung = (bone) => (u) => () => ({ [side(u)]: corner(u), [bone]: 1 - corner(u) }), row = (f, s = 1) => us.map((u) => [px(u * s), f(u)]), /* Zahnreihe: dieselben Spalten wie die Mundhöhle, nur die äußeren rücken ein; so bleibt sie in jeder Miene davor */ bitten = (f, s) => us.map((u) => { const v = Math.max(-s, Math.min(s, u)); return [px(v), f(v)]; });
   return [
     { rows: [row((u) => mid(u) - slit(u) - low * 0.4 * e(u)), row(mid)], tone: cave, lift: [0.0004, 0.0004], bind: [hung('x_jaw'), above], us },
-    { rows: [row((u) => mid(u) - slit(u) - low * 0.3 * e(u), 0.84), row(mid, 0.86)], tone: teeth, lift: [0.0009, 0.0009], bind: [hung('x_teeth'), above], us },
+    { rows: [bitten((u) => mid(u) - slit(u) - low * 0.3 * e(u), 0.84), bitten(mid, 0.86)], tone: teeth, lift: [bite, bite], bind: [hung('x_teeth'), above], us },
     { rows: [row((u) => mid(u) - slit(u) - low * e(u) ** 0.8), row((u) => mid(u) - slit(u) - low * 0.5 * e(u)), row((u) => mid(u) - slit(u))], tone: lipLow, lift: [0.0012, 0.0024, 0.0016], bind: [hung('x_jaw'), hung('x_jaw'), hung('x_jaw')], us },
     { rows: [row(mid), row((u) => mid(u) + crown(u) * 0.5), row((u) => mid(u) + crown(u))], tone: lip, lift: [0.0018, 0.0022, 0.0012], bind: [above, above, above], us },
     { rows: [row((u) => mid(u) - line * (0.4 + 0.6 * e(u)), 1.05), row((u) => mid(u) + line * 0.7 * (0.4 + 0.6 * e(u)), 1.05)], tone: rim, lift: [0.0029, 0.0029], bind: [above, above], us },
