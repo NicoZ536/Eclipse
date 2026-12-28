@@ -1,0 +1,70 @@
+/**
+ * Bausatz für handgesetzte Orte: Ein Raum ist eine Liste von Dingen mit festem Platz, nicht eine Streuung am Rand.
+ * Zwei Blickrichtungen: `bild` = rechts und vorn im Bild (die Kamera dreht sich nie), `weg` = quer und längs zum Weg durch den Raum.
+ * Auf dem Telefon sieht man vom Raum 28 m Breite und 16 m Tiefe: Was den Ort ausmacht, steht höchstens 8 m hinter der Mitte.
+ */
+import { exact } from '../../../../core/exact';
+import type { PropKind } from '../../../../contracts/ids';
+import { dist } from '../../../../core/math';
+import { COLLIDE, GROUND, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt } from '../canvas';
+import type { GenRoom, Plan } from '../plan';
+import { Stage, type RoomCtx } from '../stage';
+import { fwd } from './ashlands_kit';
+import type { RoomModule } from './types';
+
+/** [Art, rechts, vorn, Drehung, Größe, Fassung] */
+export type Piece = [kind: PropKind, right: number, front: number, rot?: number, scale?: number, variant?: number];
+/** [Boden oder Füllung, rechts, vorn, halbe Breite, halbe Tiefe, Rauheit, Drehung]; `rund` = Ellipse */
+export type Patch = [fill: number, right: number, front: number, hw: number, hd: number, rough?: number, rot?: number, form?: 'rund'];
+export interface Place {
+  /** Blickrichtung der Koordinaten */ view?: 'bild' | 'weg';
+  /** Beläge, der Reihe nach übereinander */ floor?: Patch[]; /** Unbegehbares im Raum: Mauerblock, Becken, Fels */ mass?: Patch[]; /** zusätzlich geöffnete Flächen: Nebenhof, Rampe, Aussicht */ open?: Patch[];
+  /** Dinge; was auf dem Laufweg stünde, entfällt */ set: Piece[]; /** steht auch vorn in voller Höhe */ tall?: Piece[]; /** steht in Mauer, Wasser oder Lava */ far?: Piece[];
+  /** Platz des Auftragsziels */ mark?: [number, number]; core?: number; /** was sich nicht als Liste schreiben lässt */ more?(s: Stage, x: RoomCtx): void;
+}
+/** Richtung zum Betrachter */ const EYE = Math.PI / 4;
+export const stageOf = (x: RoomCtx, view: Place['view'] = 'bild') => x.mid(view === 'bild' ? EYE : fwd(x));
+const sdf = (s: Stage, [, r, f, hw, hd, , rot = 0, form]: Patch) => { const p = s.w(r, f); return { p, sd: form ? sdEllipse(p.x, p.z, hw, hd, s.rot + rot) : sdBox(p.x, p.z, hw, hd, s.rot + rot) }; };
+
+/** Abstand eines Punkts zur Mittellinie der Wege, die durch diesen Raum führen */
+function offWay(p: Plan, q: Pt): number { let d = Infinity; for (const l of p.links) for (const o of l.pts) d = Math.min(d, dist(q.x, q.z, o.x, o.z)); return d; }
+/** Setzt ein Ding von Hand: Es darf in die Kampffläche ragen, nie auf den Laufweg */
+export function pin(s: Stage, plan: Plan, [kind, r, f, rot = 0, scale = 1, variant]: Piece, o: { tall?: boolean; inSolid?: boolean } = {}) {
+  const q = s.w(r, f); if (!o.inSolid && offWay(plan, q) < 2.5) return null;
+  return s.put(kind, r, f, rot, { scale, onLane: true, ...(o.tall ? { tall: true } : {}), ...(o.inSolid ? { inSolid: true } : {}), ...(variant === undefined ? {} : { variant }) });
+}
+export function ort(name: string, o: Place): RoomModule {
+  const mark = o.mark;
+  return {
+    name, ...(o.core ? { core: o.core } : {}),
+    ...(mark ? { mark: (x: RoomCtx) => { const p = stageOf(x, o.view).w(...mark); return new Stage(x.c, x.rng, p.x, p.z, EYE, x.room.id); } } : {}),
+    shape(x) {
+      const s = stageOf(x, o.view), { c } = x;
+      for (const m of o.open ?? []) { const { p, sd } = sdf(s, m); c.carve(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0, x.room.id + 1); }
+      // Großes höhlt sich seine Nische in Fels und Mauer; fremde Wege und Räume bleiben zu
+      for (const [kind, r, f, , scale = 1] of o.tall ?? []) { const q = s.w(r, f), reach = (COLLIDE[kind] ?? 0.5) * scale + 1.1; c.carve(sdCircle(q.x, q.z, reach), q, reach + 2, c.open(x.room.x, x.room.z) ? c.ground[c.idx(x.room.x, x.room.z)]! : GROUND.dirt, 0, x.room.id + 1); }
+      for (const m of o.mass ?? []) { const { p, sd } = sdf(s, m); c.block(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0); }
+      for (const m of o.floor ?? []) { const { p, sd } = sdf(s, m); c.paint(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0.4); }
+    },
+    dress(x) {
+      const s = stageOf(x, o.view);
+      for (const p of o.far ?? []) pin(s, x.plan, p, { tall: true, inSolid: true });
+      for (const p of o.tall ?? []) pin(s, x.plan, p, { tall: true });
+      for (const p of o.set) pin(s, x.plan, p);
+      o.more?.(s, x);
+    },
+  };
+}
+/** Reihe gleicher Dinge */
+export const reihe = (kind: PropKind, n: number, r0: number, f0: number, r1: number, f1: number, rot = 0, scale = 1, variant?: number): Piece[] => Array.from({ length: n }, (_, i) => { const t = n > 1 ? i / (n - 1) : 0; return variant === undefined ? [kind, r0 + (r1 - r0) * t, f0 + (f1 - f0) * t, rot, scale] : [kind, r0 + (r1 - r0) * t, f0 + (f1 - f0) * t, rot, scale, variant]; });
+/** Bühne auf halbem Weg zwischen zwei Räumen (`t` 0..1), vorn = Laufrichtung vom ersten zum zweiten */
+export function unterwegs(c: MapCanvas, p: Plan, from: string, to: string, t: number): Stage {
+  const a = p.byKey[from]!, b = p.byKey[to]!, l = p.links.find((k) => (k.a === a && k.b === b) || (k.a === b && k.b === a))!, pts = l.a === a ? l.pts : [...l.pts].reverse();
+  const gap = pts.filter((q) => [a, b].every((r: GenRoom) => dist(q.x, q.z, r.x, r.z) > r.r)), way = gap.length > 2 ? gap : pts, i = Math.min(way.length - 2, Math.max(1, Math.round(t * (way.length - 1)))), q = way[i]!, u = way[i - 1]!, v = way[i + 1]!;
+  return new Stage(c, c.rng, q.x, q.z, exact.atan2(v.x - u.x, v.z - u.z), -1);
+}
+/** Dinge am Weg. Wo der Weg zu schmal ist, weicht der Rand ein Stück zurück. */
+export function amWeg(c: MapCanvas, p: Plan, from: string, to: string, t: number, ...pieces: Piece[]) {
+  const s = unterwegs(c, p, from, to, t), floor = c.ground[c.idx(s.x + 0.1, s.z + 0.1)]!;
+  for (const q of pieces) { const at = s.w(q[1], q[2]), reach = (COLLIDE[q[0]] ?? 0.3) * (q[4] ?? 1) + 0.7; c.carve(sdCircle(at.x, at.z, reach), at, reach + 2, floor); pin(s, p, q); }
+}

@@ -1,31 +1,10 @@
 /** Abschnitte der Geschichte in den Aschelanden: Zolltor, Karhaz’ Haus, Schmiede, Kette, Feuerring, Damm zum Krater. */
 import * as S from '../scenes';
+import { COURIERS } from './ashlands_orte1';
 import { A, BACK, F, G, SOLID, arch, band, blob, court, fwd, hero, hole, lake, line, posts, room, row, scenes, sdBox, sdCircle, set, square, type Look } from './ashlands_kit';
 
-/** Schlagbäume beidseits des Wegs, einer davon gebrochen */
-const barrier = (d: number) => (x: Parameters<typeof fwd>[0]) => posts(x, d, 3.4, (s, k) => s.put('toll_bar', 0, 0, k > 0 ? 0 : Math.PI, { variant: k > 0 ? 0 : 1 }));
-const guardFire = set([G.dirt, 3], ['brazier', 0, -0.4], ['log', -1.9, -0.2, 1.4, 0.8, 0], ['log', 1.9, -0.4, 1.7, 0.8, 0], ['weapon_rack', 0, -2.4], ['barrel', 2.6, -2.2], ['bones', -0.9, 1.2]);
-const waitingCarts = set([G.dirt, 3.4], ['cart', -2.2, -1.4, 0.15], ['cart', 1.4, -1.6, -0.1], ['crate', 3.6, -1.1, 0.4], ['barrel', 3.4, -2.2], ['bones', 0, 0.8], ['urn', -3.9, -0.4]);
-
 export const STORY: Record<string, Look> = {
-  // ------------------------------------------------------------ Zollstraße: lange gerade Straße zwischen zwei Mauern, dann ums Eck durchs Tor
-  ash_couriers: {
-    base: SOLID.cliff, floor: G.dirt, swept: true, route: 'straight', way: { half: 5, ground: G.path, rough: 0.3, trail: G.stone },
-    land(c, p, at) { band(c, p, SOLID.wall, 6.5, 0.3); lake(c, at(116, 78), 15, SOLID.lava); lake(c, at(30, 96), 20, SOLID.ruin); lake(c, at(60, 118), 13, SOLID.ruin); },
-    shape: { _: court(1.05, 0.85, 0.15), S: blob(), X: blob(2) },
-    rooms: {
-      S: room('Rastplatz vor dem Zoll', (x) => { hero(x, 'charred_tree', 0.7, { scale: 2 }); scenes(x, 2.6, waitingCarts, S.deadCamp); line(x, 8, 1.2, ['fence', 'fence', null, 'rock']); }),
-      A: room('Der erste Schlagbaum', (x) => { barrier(9)(x); hero(x, 'tower_ruin', 2.6, { scale: 0.9 }); scenes(x, 3, guardFire, waitingCarts); line(x, 10, 0.9, ['banner_torn', null, 'barrel', 'crate']); }),
-      B: room('Wartende Wagen', (x) => { const s = x.mid(fwd(x)); row(s, 'cart', 4, -6.4, -7, -6.4, 7, 0.08); row(s, 'cart', 3, 6.4, -5, 6.4, 6, -0.1); row(s, 'crate', 3, 7.6, -7.4, 7.6, 7.4, 0.3); s.litter(['bones', 'urn'], 5, 7); }),
-      K: room('Das Zählhaus', (x) => { hero(x, 'house_ruin', 2.8, { scale: 0.9 }); scenes(x, 2.6, set([G.stone, 3], ['table', 0, -1.2], ['urn', -1.2, -1.9], ['urn', 1.3, -1.8], ['crate', 2.6, -1.4, 0.3], ['candles', 0.9, 0])); }),
-      C: room('Der Kranhof', (x) => { hero(x, 'crane', 1.4, { variant: 0, scale: 1.25 }); scenes(x, 3, S.cages, A.oreStore, guardFire); line(x, 10, 1, ['crate', 'barrel', null, 'chain_pillar']); }),
-      D: room('Zwischen den Mauern', (x) => { barrier(8.5)(x); scenes(x, 3, F.rampart, S.garrison); line(x, 9, 0.9, ['banner_torn', 'rubble', null]); }),
-      E: room('Das alte Zolltor', (x) => { posts(x, 12.4, 6.6, (s) => { s.put('tower_ruin', 0, 0, 0, { scale: 1.05, inSolid: true, tall: true }); }); arch(x, 11.6, 1.7); posts(x, 7.6, 4, (s) => s.put('brazier', 0, 0)); scenes(x, 3, F.rampart, S.garrison); line(x, 10, 0.9, ['banner', 'chain_pillar', null, 'statue']); }),
-      X: room('Hinter dem Tor', (x) => { hero(x, 'statue_giant', 2.5, { scale: 0.9, variant: 0 }); scenes(x, 3, S.deadCamp, waitingCarts); line(x, 9, 1.2, ['rock', 'charred_tree', null]); }),
-    },
-    wayside(s, _l, i, side, half) { if (i % 2) s.put(side > 0 ? 'banner_torn' : 'brazier', side * (half + 1.2), 0); else s.put('pillar_broken', side * (half + 1.3), 0); },
-    rims: [[SOLID.cliff, ['rock', 'charred_tree', 'rock_large'], 0.4], [SOLID.wall, ['rubble', 'crate', 'barrel'], 0.12], [SOLID.ruin, ['rubble', 'pillar_broken'], 0.25]], crumbs: ['rock', 'bones'],
-  },
+  /** Zollstraße, handgesetzt */ ash_couriers: COURIERS,
 
   // ------------------------------------------------------------ Karhaz’ Haus: Das Haus füllt die Mitte, der Weg führt durch den Garten darum herum
   ash_sled: {

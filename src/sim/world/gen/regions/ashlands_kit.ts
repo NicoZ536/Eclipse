@@ -17,16 +17,18 @@ export interface Look {
   /** Was zwischen den Räumen liegt, solange `land` nichts anderes malt */ base: number; floor: number;
   /** Umland; `at` rechnet Koordinaten des Grundrisses in die der Karte um */ land?(c: MapCanvas, p: Plan, at: (x: number, z: number) => Pt): void;
   /** Raumform je Zeichen, `_` für alle übrigen; sonst eine unregelmäßige Fläche */ shape?: Record<string, Shape>;
-  route?: RegionGen['route']; /** halbe Breite, Belag, Rauheit und Spur in der Mitte der Wege */ way: { half: number; ground: number; rough?: number; trail?: number; /** eigener Bau statt eines Bands */ lay?(c: MapCanvas, l: GenLink): void };
+  route?: RegionGen['route']; /** halbe Breite, Belag, Rauheit und Spur in der Mitte der Wege */ way: { half: number; ground: number; rough?: number; trail?: number; /** halbe Breite der Spur, sonst 1,5 */ track?: number; /** eigene halbe Breite je Strecke, etwa `CD` */ halves?: Record<string, number>; /** eigener Bau statt eines Bands */ lay?(c: MapCanvas, l: GenLink): void };
   rooms: Record<string, RoomModule>;
   /** Szenen am Wegrand, alle sechs Meter und auf beiden Seiten */ wayside?: RegionGen['wayside'];
   /** Bewuchs an den Rändern: Füllung, Arten, Dichte */ rims: [number, PropKind[], number][]; /** Kleinteile auf dem Boden */ crumbs?: PropKind[]; /** Boden bleibt sauber: keine Aschewehen */ swept?: boolean;
-  finish?(c: MapCanvas, p: Plan): void;
+  finish?(c: MapCanvas, p: Plan): void; /** Dinge am Weg zwischen zwei Räumen, von Hand gesetzt (orte_kit) */ legs?(c: MapCanvas, p: Plan): void;
 }
 
 // ------------------------------------------------------------ Lage
 /** Zeichen des Raums im Grundriss */
 const signOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
+/** Zu welchem Plan eine Karte gehört: Beim Bau der Wege kennt der Bausatz sonst nur die Strecke */
+const plans = new WeakMap<MapCanvas, Plan>(), legOf = (c: MapCanvas, l: GenLink) => signOf(plans.get(c)!, l.a) + signOf(plans.get(c)!, l.b);
 const near = (x: RoomCtx) => x.plan.links.filter((l) => l.kind === 'main' && (l.a === x.room || l.b === x.room)).map((l) => (l.a === x.room ? l.b : l.a)).sort((a, b) => a.depth - b.depth);
 /** Richtung des Wegs durch den Raum: vom Raum davor zum Raum danach */
 export function fwd(x: RoomCtx): number { const l = near(x), r = x.room, a = l[0], b = l[l.length - 1]; if (!a || !b) return 0; if (l.length > 1) return exact.atan2(b.x - a.x, b.z - a.z); return r.depth < a.depth ? exact.atan2(a.x - r.x, a.z - r.z) : exact.atan2(r.x - a.x, r.z - a.z); }
@@ -87,19 +89,21 @@ export function build(l: Look, whole: RegionGen): RegionGen {
   return {
     ...whole, sections: undefined, base: l.base, ground: l.floor, route: l.route ?? 'organic', module: (p, r) => l.rooms[signOf(p, r)],
     land(c, p) {
+      plans.set(c, p);
       const n = siteOf(p.layout)!.layout!, s = p.start, [, sx, sz] = n.nodes[n.start!]!, turned = hypot(s.x - sx, s.z - sz) > hypot(s.x - sz, s.z - sx);
       l.land?.(c, p, (x, z) => (turned ? { x: z, z: x } : { x, z })); A.calm(c);
     },
     room(c, r, x) { if (r.slot === 'boss') return whole.room(c, r, x); (l.shape?.[signOf(x.plan, r)] ?? l.shape?._ ?? def)(c, r, x, l.floor); },
     link(c, k) {
       const between = k.pts.filter((q) => dist(q.x, q.z, k.a.x, k.a.z) > k.a.r * 0.75 && dist(q.x, q.z, k.b.x, k.b.z) > k.b.r * 0.75);
-      if (k.kind === 'secret') c.carvePath(k.pts, 2.1, l.floor, 0.4); else if (w.lay) w.lay(c, k); else c.carvePath(k.pts, k.kind === 'side' ? Math.min(3, w.half) : w.half, w.ground, w.rough ?? 0.7);
+      if (k.kind === 'secret') c.carvePath(k.pts, 2.1, l.floor, 0.4); else if (w.lay) w.lay(c, k); else c.carvePath(k.pts, w.halves?.[legOf(c, k)] ?? (k.kind === 'side' ? Math.min(3, w.half) : w.half), w.ground, w.rough ?? 0.7);
       if (k.kind !== 'secret') { c.carvePath(k.pts, 2.6, w.ground); c.keepPath(between, 2.3); }
     },
     wayside(s, k, i, side, half) { l.wayside?.(s, k, i, side, half); },
     finish(c, p) {
+      l.legs?.(c, p);
       if (!l.swept) F.drifts(c, p);
-      if (w.trail !== undefined) for (const k of p.links) if (k.kind === 'main') c.paintPath(k.pts.filter((q) => [k.a, k.b].every((r) => dist(q.x, q.z, r.x, r.z) > (r === p.boss && r.slot === 'boss' ? 11 : r.core ? r.core + 2.2 : 0))), 1.5, w.trail, 0.5);
+      if (w.trail !== undefined) for (const k of p.links) if (k.kind === 'main') c.paintPath(k.pts.filter((q) => [k.a, k.b].every((r) => dist(q.x, q.z, r.x, r.z) > (r === p.boss && r.slot === 'boss' ? 11 : r.core ? r.core + 2.2 : 0))), w.track ?? 1.5, w.trail, 0.5);
       A.calm(c, 1); A.emberShore(c); lowFront(c); lowWalls(c); for (const [fill, kinds, chance] of l.rims) edge(c, 3, chance, kinds, { fill: [fill], scale: [0.8, 1.25] });
       l.finish?.(c, p); A.clearRibs(c); A.lavaRelics(c); A.lavaGlow(c, 26); const crumbs = l.crumbs ?? ['rock', 'rock', 'bones'];
       scatter(c, 3.4, 0.28, 9, 23, crumbs, (g, x, z) => g !== GROUND.path && g !== GROUND.tile && c.owner[c.idx(x, z)] !== (p.boss.slot === 'boss' ? p.boss.id + 1 : -1), [0.25, 0.5]);
