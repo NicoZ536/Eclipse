@@ -131,7 +131,7 @@ Gehört zu `karten-wasser.md`. Raumnamen wie im Spiel. Die Einrichtung steht in 
 - Rand der Muschelbank: Boot und Anker im Sand.
 - Mulde des Muschelriesen: Unter den Rippen eines alten Riesen haben sich die Muscheln eingerichtet.
 - Priel der Krebse: Mehrere flache Wasser, dazwischen Schiffsrippen.
-- Rinne am Riff: Ein Priel läuft zwischen zwei tiefen Löchern hindurch.
+- Rinne am Riff: Ein flacher Priel läuft durch die Mitte, ein Mast steckt im Wasser.
 - Sandbank der Möwen: Mauerreste und Knochen.
 - Sandbank der Austern: Austerngestelle am flachen Rand.
 

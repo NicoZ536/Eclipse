@@ -70,7 +70,7 @@ const shell: Place = {
     // Unter den Rippen eines alten Riesen haben sich die Muscheln eingerichtet
     A: sands('Mulde des Muschelriesen', oval(17, 14.4, 0.4), [-1, 6.4], 'So -9.4 -2 3.4 3.6|So 7 -4 5 3', 'giant_ribs 7 6 .3 1.7|@clams -6.6 6|@clams 8 0|~kelp -9.4 -2 0 1.4|skull_pile 4 8|giant_clam 6 -4 0 1.2|shells -5 -5'),
     B: sands('Priel der Krebse', oval(18, 15.4, -0.3), [2, 6], 'So 0 -7 10 2.4|So 10 1 3.4 3|So -9 0 3 4', '@clams -6 7|@clams 7 6.4|sea_stack -10.4 4 0 1.1|ship_rib 10 5 .5|ship_rib 12 3.6 .5 .9|giant_clam -9 -1 .4 1.3|~kelp 10 1 0 1.4|driftwood -4 -6'),
-    C: sands('Rinne am Riff', oval(17, 15.4, 0.2), [-3, 5.6], 'Bo -10 5 3.6 3.4|Bo 10.6 2 3.2 4|So 0 -7 6 2.4', '@clams 3 7.6|~sea_stack -10 6 0 1.3|~coral 10 5 0 2|~mast 10.6 0 .4 1|@reef -7 3|giant_clam 7 2 -.3 1.4|shells -5 -4'),
+    C: sands('Rinne am Riff', oval(17, 15.4, 0.2), [-3, 5.6], 'So -10 5 3.6 3.4|So 10.6 2 3.2 4|So 0 -7 6 2.4', '@clams 3 7.6|~sea_stack -10 6 0 1.3|~coral 10 5 0 2|~mast 10.6 0 .4 1|@reef -7 3|giant_clam 7 2 -.3 1.4|shells -5 -4'),
     G: sands('Sandbank der Möwen', oval(10.4, 9, 0.3), undefined, 'So 0 5.4 3.4 2', '@ruin -5 4|bones 3 6|rock_large 6.4 2|driftwood -5.4 -2|shells 2 -5'),
     H: sands('Sandbank der Austern', oval(10.4, 9, -0.3), undefined, 'So -4 4 3.4 2.4', '@clams -4 4.6|fish_rack 4.4 5 -.3|barrel 6.4 3|@reef 6.4 -1'),
   },

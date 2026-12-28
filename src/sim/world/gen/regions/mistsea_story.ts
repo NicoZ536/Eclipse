@@ -68,7 +68,7 @@ export const STORY: Record<string, SeaLook> = {
     shape: { A: blob(1.4), C: court(1, 1, 0.4), E: blob(1.8), X: blob(1.4) },
     rooms: {
       S: spot('Der Strand der Sägespäne', 'Do 0 0 6 4|So 7 -1 2.6 3', 'woodpile -4 5.4 .2|woodpile 2 6 -.1|stump -6 2|weapon_rack 5 4 -.4|driftwood 7 -1 .4|@cargo -6 -1'),
-      A: spot('Das schiefe Heck der „Guten Hoffnung“', 'Wo 0 0 9 7|S -8 -3 3 2.4', '~ship_stern -2 9.4 .1 1.05|@cargo 6 5.4|mast -8 3 .5|chain_link 7 0 .4 .8|barrel -4 5|cask 8.4 2.6 -.5|crate -8 -3 .3', [2, 4.6]),
+      A: spot('Das schiefe Heck der „Guten Hoffnung“', 'Wo 0 0 9 7|S -8 -3 3 2.4', '~ship_stern -2 9.4 .1 1.05|@cargo 6 5.4|mast -9.4 4 .5|chain_link 8.4 0 .4 .8|barrel -5 6|cask 9 2.6 -.5', [2, 4.6]),
       B: spot('Die Gasse der Rippen', 'Do 0 0 5 4', 'ship_rib -6 5 .3 1.2|ship_rib -6.6 2.6 .3 1.1|ship_rib -7 0 .3 1|ship_rib 6 5 -.3 1.2|ship_rib 6.6 2.6 -.3 1.1|ship_rib 7 0 -.3 1|@wreck 0 7|skull_pile 2.6 5'),
       // In der Grube liegt noch der Kiel des Schiffs, das nie fertig wurde
       C: spot('Der Kran über der Kielgrube', 'Do 0 0 9 7|B 7.6 -1 3 3', 'crane 5 5.6 -.4 1.15|~ship_rib 7 -2 .3 .9|~ship_rib 8.6 -1 .3 .9|woodpile -5 6 .2|woodpile -7 4 .4|anchor -7.4 0 .5 1.3|@arms -1 7.6|chain_link -6 -4 .5', [-1.4, 5]),

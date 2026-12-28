@@ -50,7 +50,7 @@ Saal der Seestücke, Anleger der Fähre, Große Salzpfanne, Rosenrondell, Speise
 **Nebelmeer**: Die blaue Kammer, Kran über der Kielgrube, Feuerstelle über dem Meer, Das erste Dillbeet, Der große Muschelhügel, Die Reihe der fünf Gesichter
 ![Nebelmeer](karten-wasser-nebelmeer.jpg)
 
-### Spielen mit den Robotern (Minuten, Startwert 1; ✗ = verloren)
+### Spielen mit den Robotern (Minuten, Startwert 1; ✗ = verloren; gemessen vor den neuen Gegnerplätzen des Hauptzweigs)
 Im Schnitt über alle 49 Karten: allein 5,5 → 5,4 min, zu viert 3,1 → 3,2 min. Je Lauf spielt der Bot ohne Unterbrechung durch, hängen geblieben ist keiner.
 
 <details><summary>Alle Karten</summary>
@@ -115,6 +115,8 @@ Ein einzelner Lauf schwankt stark. Auffällige Karten habe ich deshalb allein mi
 | `sands_polishing` | 1–6 | 2 Niederlagen, vorher keine | Riff und Muscheln an den Rand, tiefes Becken am Ende flach: 6 von 6 Siegen, Ø 7,7 min (vorher 7,5) |
 | `sea_dark` | 1–6 | 1 Niederlage, vorher keine | je ein Abgrund weniger in zwei Kampfräumen: 6 von 6 Siegen, Ø 6,7 min wie vorher |
 | `sanctum_wells` | 1–6 | 1 Niederlage, vorher keine | Brunnenbecken an den Rand: 6 von 6 Siegen, Ø 5,0 min (vorher 4,4) |
+| `sanctum_shell` | 1–6 | mit den neuen Gegnerplätzen des Hauptzweigs 1 Niederlage | tiefe Löcher im Schlussraum flach: 6 von 6 Siegen |
+| `sea_keel` | 1–6 | mit den neuen Gegnerplätzen kam ein Ertrunkener dem Helden auf dem kippenden Deck zu nah | Deck freigeräumt: 6 von 6 Siegen |
 | `sea_charts` | 1–6 | 2 Niederlagen wie vorher | keine, der Schlusskampf ist allein schon immer knapp |
 | `sanctum_boat`, `sanctum_liar`, `sanctum_organ` | 1–4 | Zeiten mal kürzer, mal länger, alles gewonnen | keine |
 
@@ -125,7 +127,7 @@ Zeichenaufrufe Ø 31 → 32, höchstens 42 → 42. Dreiecke Ø 106.000 → 109.0
 `tsc`, `world.overlap` samt `quests.a–c`, `world.colliders`, `world.paths`, `world.ways`, `world.boxes`, `world.same`, `world.sea`, `world.generator`, `world.quests`, `world.quests.dress`, `core.exact`, `render.environment`, `render.visible`, `laden`, `missions.shape`, `missions.sanctum`, `chapter.sea.legs`: grün. `karten-gleich.mjs --start 7`: 314 Karten, 0 verschieden.
 
 ## Prüfungen des Endstands (mit eingearbeitetem Hauptzweig)
-Dieselbe Liste wie in Etappe 1, zusammen 892 Tests: grün. `karten-gleich.mjs --start 7`: 314 Karten, 0 verschieden. Alle Räume im Handyformat angesehen, die PC-Ansicht (1600 × 900) nur in Stichproben (Schleusentreppe, Salzgärten, Rosenrondell, Fischmarkt, überfluteter Steg).
+Dieselbe Liste wie in Etappe 1, zusammen 892 Tests, dazu die neuen `world.spawns.a–c` und `world.lore`: grün. `karten-gleich.mjs --start 7`: 314 Karten, 0 verschieden. Alle Räume im Handyformat angesehen, die PC-Ansicht (1600 × 900) nur in Stichproben (Schleusentreppe, Salzgärten, Rosenrondell, Fischmarkt, überfluteter Steg).
 
 ## Entscheidungen
 - Tiefes Wasser in Kampfräumen weicht den Laufwegen und der Mitte immer aus (`block` achtet auf die Wege), Wege werden also nicht länger.
