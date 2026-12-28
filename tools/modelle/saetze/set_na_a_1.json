@@ -1,0 +1,12 @@
+{
+  "source": "set_na_a_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {"id": "rock_large/1", "base": "rock", "triangles": [900, 440, 260]},
+    {"id": "rock_large/2", "base": "rock", "triangles": [800, 390, 240]},
+    {"id": "rock_large/3", "base": "rock", "triangles": [900, 440, 260]},
+    {"id": "bc_crag/2", "base": "rock", "triangles": [900, 510, 280]},
+    {"id": "rock/0", "base": "rock", "triangles": [320, 155, 100]}
+  ]
+}
