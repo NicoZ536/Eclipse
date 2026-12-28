@@ -1,4 +1,5 @@
 {
+  "modular": true,
   "kind": "figure",
   "id": "fallen_guardian",
   "facing": "+x",

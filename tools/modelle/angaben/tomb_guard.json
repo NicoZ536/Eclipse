@@ -4,6 +4,7 @@
   "facing": "+x",
   "height": 2.15,
   "without": ["wpn*", "cape*", "x_*"],
+  "modular": {"most": 6250},
   "shape": {"head": {"scale": 1.1, "tilt": 14}},
   "triangles": [6240, 2600, 2000],
   "areas": [

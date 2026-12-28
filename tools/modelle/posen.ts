@@ -69,6 +69,14 @@ export function posesOf(file: string, head: Pick<ModelHead, 'bones'>, /** nur di
   return { poses, rig };
 }
 
+/** Skelett der ersten Figur, die diese Datei trägt */
+export function rigOf(file: string) { const first = wearers(file)[0]; return first ? (first.id in FILM ? actorOf(first.id) : figureModel(first.id, first.look, 1)).rig : null; }
+/** Elternknochen darin */
+export function skeletonOf(file: string): ((bone: string) => string | null) | null {
+  const rig = rigOf(file); if (!rig) return null;
+  return (bone) => { const p = rig.has(bone) ? rig.parent[rig.id(bone)]! : -1; return p < 0 ? null : rig.names[p]!; };
+}
+
 /** Was die Hände einer Figur halten: Faust um einen Stiel, sonst locker. Beidhändige Stile greifen mit beiden. */
 export function gripsOf(file: string): { grip: Record<'L' | 'R', Grip | 'flat'>; at: (bone: string) => [number, number, number] } | null {
   const grip: Record<'L' | 'R', Grip | 'flat'> = { L: 'soft', R: 'soft' }; let at: ((bone: string) => [number, number, number]) | null = null;

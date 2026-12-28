@@ -5,7 +5,7 @@ import { WORLD_GLSL } from '../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import { standNow } from '../core/size';
 import type { GameSession } from '../../contracts/app';
-import { WARN } from '../../sim/world/sea/tide';
+import { WARN } from '../../sim/world/sea/clock';
 import type { Field } from './field';
 import { finishSteps, type Steps } from '../figures/core/tables';
 import { TileSheet, type Tile } from './tileSheet';

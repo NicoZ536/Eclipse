@@ -1,4 +1,5 @@
 {
+  "modular": true,
   "kind": "figure",
   "id": "wall_captain",
   "facing": "+x",

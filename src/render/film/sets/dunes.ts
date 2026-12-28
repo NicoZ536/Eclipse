@@ -43,7 +43,7 @@ export class DuneSet extends SetBase {
   enter(cut: string) {
     const { st, nesrin, tarik } = this; for (const p of this.cast) p.reset(); nesrin.root.visible = cut !== 'l2'; tarik.root.visible = cut === 'l3'; for (const p of this.party) p.root.visible = cut === 'l1';
     nesrin.at(NESRIN[0], duneAt(...NESRIN), NESRIN[1], 0.1); tarik.at(TARIK[0], duneAt(...TARIK), TARIK[1], 0.5); // sie blickt den Weg hinunter, er zum Lager
-    this.party.forEach((p, i) => { const x = [-1.5, 1.3, -2.6, 2.4][i]!, z = [0, 0.3, 0.9, 1.1][i]!; p.at(x, duneAt(x, z), z, PI + (x > 0 ? 0.36 : -0.36)); });
+    this.party.forEach((p, i) => { const x = [-1.5, 2.7, -2.6, 3.5][i]!, z = [0, -0.9, 0.9, -1.9][i]!; p.at(x, duneAt(x, z), z, Math.atan2(NESRIN[0] - x, NESRIN[1] - z)); }); // rechts neben ihr, nicht davor: Die Kamera schaut von dort herüber
     if (cut === 'l1') st.reach(0, 1.8, -3, 7); else if (cut === 'l2') st.reach(0, 1, 14, 15); else st.reach(0.6, 2, 8, 9);
   }
   update({ cut, t, dt, live }: Shot) {

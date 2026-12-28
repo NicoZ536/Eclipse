@@ -4,10 +4,10 @@
  */
 import type { V3 } from '../core/rig';
 import type { Paint, Sculpt, Skin } from '../core/sculpt';
-import type { ExtraCtx } from '../model';
+import type { ExtraCtx, FigureModel } from '../model';
 import { lock, metal } from './body';
 import { blend, INK, throat } from './face';
-import { blinkAt, fineFace, setMien, skull, type FineFace } from './fineface';
+import { blinkAt, faceBones, fineFace, setMien, skull, type FineFace } from './fineface';
 
 const PI = Math.PI, clamp = (x: number) => Math.min(1, Math.max(0, x)), lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export interface Person extends FineFace { /** Falten 0..1 */ age?: number; /** Bartschatten 0..1 */ stubble?: number; /** Ohren zeichnen (Standard ja) */ ears?: boolean; /** Halsdicke */ throat?: number }
@@ -93,6 +93,10 @@ export function live(c: ExtraCtx, m: Temper) {
   if (dead) { face.lids = 1; face.smile = face.talk = face.brows = face.tilt = face.look[0] = face.look[1] = 0; setMien(c, face); return; } const strain = c.act ? 0.5 : 0;
   face.lids = Math.max(m.lids ?? 0.07, blinkAt(t, 1.3 + m.seed)); face.smile = clamp(talk ? (m.smile ?? 0.2) + 0.2 : lerp(m.smile ?? 0.2, m.beam ?? 0.6, joy) - strain); face.talk = talk ? Math.max(0, Math.sin(t * 13) * 0.5 + Math.sin(t * 8.3 + 1) * 0.5) * (0.5 + 0.5 * Math.sin(t * 2.1)) : 0;
   face.look[0] = Math.sign(g) * Math.max(0, Math.abs(g) - 0.22) * 1.8 * (m.gaze ?? 1); face.look[1] = 0.15 * Math.sin(t * 0.7); face.brows = (m.brows ?? 0) + (talk ? 0.5 * Math.sin(t * 3.1) : 0.2 * Math.sin(t * 0.6)) - strain; face.tilt = (m.tilt ?? 0) - strain; setMien(c, face);
+}
+/** Gibt einer fertigen Figur Mimikknochen und eine lebendige Miene, für Gesichter, die in der Modelldatei gezeichnet sind (tools/modelle/gesicht.mjs). Hat sie schon eine, bleibt alles, wie es ist. */
+export function lively(m: FigureModel, o: Temper): FigureModel {
+  if (m.rig.has('x_lid')) return m; faceBones(m.rig); const own = m.extra; m.extra = (c) => { own?.(c); live(c, o); }; return m;
 }
 /** wird je Bild überschrieben, damit nichts angelegt wird */
 const NOW = { smirk: 0.2, lids: 0, smile: 0, talk: 0, brows: 0, tilt: 0, look: [0, 0] as [number, number] };

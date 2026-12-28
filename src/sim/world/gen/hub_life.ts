@@ -36,11 +36,13 @@ const SWAPS: readonly (readonly [Life, Life, XZ, PropKind, PropKind | null, numb
 ];
 /** Leinen über Wegen und Wiesen: [ab, Art, Ort, Drehung]. Nur ihre dünnen Pfosten stehen am Boden, dort, wo niemand läuft. */
 const LINES: readonly (readonly [Life, PropKind, XZ, number])[] = [
-  [1, 'lamp_line', [8.9, -8.9], 0.79], [2, 'lamp_line', [-8.7, -1.9], 1.4], [2, 'laundry', [33.7, 10.4], -0.5], [3, 'lamp_line', [-6.4, 13], 0.6], [4, 'lamp_line', [11, 5.4], -1.2], [4, 'lamp_line', [2.4, -21.6], 0.1], [4, 'lamp_line', [20.5, -3.2], 0.1],
+  [1, 'lamp_line', [8.9, -8.9], 0.79], [2, 'lamp_line', [-8.7, -1.9], 1.4], [2, 'laundry', [34.4, 11], 0.75], [3, 'lamp_line', [-6.4, 13], 0.6], [4, 'lamp_line', [17.6, 1.7], 0.1], [4, 'lamp_line', [2.4, -21.6], 0.1], [4, 'lamp_line', [20.5, -3.2], 0.1],
   [5, 'bunting', [3.6, -11], 0.25], [5, 'bunting', [-10.6, 4.4], 1.9], [5, 'bunting', [12.2, -4.6], 1.45], [5, 'bunting', [-9.6, -9.6], 0.79], [5, 'bunting', [13.7, 10.1], 0.1],
 ];
 /** Auf dem Wasser und in unzugänglichem Gelände */
-const AFAR: readonly (readonly [0 | Life, PropKind, XZ, number, number?])[] = [[0, 'rock', [-4.5, -14.4], 0.4, 0.9], [3, 'barrel', [-15.8, 4.95], 0, 0.85], [3, 'boat', [3.6, 31], 0.9], [3, 'boat', [-4.4, 29.5], -0.5, 0.9], [1, 'woodpile', [15.5, -27.2], -0.3], [2, 'blocks', [27.5, -14.6], 0.4]];
+const AFAR: readonly (readonly [0 | Life, PropKind, XZ, number, number?])[] = [[0, 'rock', [-5.7, -14.9], 0.4, 0.8], [3, 'barrel', [-15.8, 4.95], 0, 0.85], [3, 'boat', [3.6, 31], 0.9], [3, 'boat', [-4.4, 29.5], -0.5, 0.9], [1, 'woodpile', [15.5, -27.2], -0.3], [2, 'blocks', [27.5, -14.6], 0.4],
+  // Bewohnte Rückseiten: Hinter Gasse, Schmiede und Halle entstehen Häuser der Zugezogenen
+  [2, 'farmhouse', [23.6, -19.6], 0.4, 0.75], [3, 'smoke_hut', [34.6, -13.6], 0.2, 0.9], [4, 'farmhouse', [-33.5, 9.6], 1, 0.75]];
 /** Leute: [ab, bis, Modell, Ort, Blick als Winkel oder zum Feuer]. Sie sitzen auf Stämmen oder stehen auf belegten Plätzen. */
 const FOLK: readonly (readonly [Life, Life, string, XZ, number?])[] = [
   [1, 5, 'woodcutter_sit', [4.37, -2.22]], [1, 5, 'woodcutter2', [14, 7.4], 0.4], [1, 5, 'woodcutter_trader', [-9.06, 5.88], 1.6],

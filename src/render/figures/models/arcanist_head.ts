@@ -14,8 +14,8 @@ const PI = Math.PI, lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export function wingCollar(s: Sculpt, outer: Paint, inner: Paint, trim: Paint, o: { h: number; tips?: Paint }) {
   const n = s.rig.at('neck'), sk: Skin = ['chest'];
   const wing = (h: number) => (u: number, v: number): V3 => {
-    const a = lerp(2.66, 0.62, u), env = 0.3 + 0.7 * Math.exp(-(((u - 0.4) / (u < 0.4 ? 0.36 : 0.24)) ** 2)) - 0.06 * u, tongue = 1 - 0.62 * Math.abs(((u * 4 + 0.25) % 1) - 0.5) * v ** 2.5 * (1 - 0.35 * u), H = h * env * tongue;
-    const r = lerp(0.088, 0.12 + 0.42 * h * (0.55 + 0.45 * env), v ** 1.5); return [Math.sin(a) * r * 1.06, n[1] - 0.035 + 0.02 * Math.cos(a) + v * H, n[2] - 0.012 + Math.cos(a) * r * 0.92 - 0.1 * v * v * h];
+    const a = lerp(2.66, 0.62, u), env = 0.3 + 0.7 * Math.exp(-(((u - 0.4) / (u < 0.4 ? 0.36 : 0.24)) ** 2)) - 0.06 * u, tongue = 1 - 0.62 * Math.abs(((u * 4 + 0.25) % 1) - 0.5) * v ** 2.5 * (1 - 0.35 * u), lay = Math.max(0, (u - 0.62) / 0.38) ** 1.6, H = h * env * tongue * (1 - 0.93 * lay); // vorn läuft der Kragen flach aus und legt sich auf den Mantel
+    const r = lerp(0.088, lerp(0.12 + 0.42 * h * (0.55 + 0.45 * env), 0.115, lay), v ** 1.5); return [Math.sin(a) * r * 1.06, n[1] - 0.035 + 0.02 * Math.cos(a) + v * H - 0.03 * lay, n[2] - 0.012 + Math.cos(a) * r * 0.92 - 0.1 * v * v * h * (1 - lay) + 0.02 * lay];
   };
   const draw = (h: number) => {
     const f = wing(h), ridge = (u: number) => 0.006 * Math.cos((u * 4 + 0.25) * 2 * PI), p = { skin: sk, trimPaint: trim, nu: 13, nv: 3, trim: 0.05, hatch: 0.05 };

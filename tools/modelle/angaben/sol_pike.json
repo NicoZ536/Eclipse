@@ -1,4 +1,5 @@
 {
+  "modular": true,
   "kind": "figure",
   "id": "sol_pike",
   "facing": "+x",

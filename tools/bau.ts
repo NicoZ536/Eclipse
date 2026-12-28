@@ -38,7 +38,7 @@ export function workerPlain(): Plugin {
 /** Beim Entwickeln, in Tests und Werkzeugen hängen der Kartenbau fest an der Welt, die Umrisse an ihrer Anmeldung und die Höhepunkte der Aufträge samt den Gesprächen der Bewohner an den Inhalten. Nur die gebaute Seite lässt all das weg: Karten rechnet dort der Helfer (sim/world/maker), der Rest kommt mit der ersten Karte, die ihn braucht (app/charts). */
 export function makerAtHand(): Plugin {
   const line = "import { makeLevel } from './world/maker';";
-  return { name: 'kartenbau-dabei', apply: 'serve', enforce: 'pre', transform(code, id) { if (/\/src\/sim\/content\.ts$/.test(id)) return { code: `${code}\nimport '../data/npcs'; import '../data/quests/moments';`, map: null }; if (/\/src\/sim\/world\/gen\/outline\.ts$/.test(id)) return { code: `${code}\nimport './outlineData';`, map: null }; if (!/\/src\/sim\/World\.ts$/.test(id)) return null; if (!code.includes(line)) throw new Error('sim/World.ts: Zeile für den Kartenbau fehlt'); return { code: code.replace(line, `${line} import './world/generator';`), map: null }; } };
+  return { name: 'kartenbau-dabei', apply: 'serve', enforce: 'pre', transform(code, id) { if (/\/src\/sim\/content\.ts$/.test(id)) return { code: `${code}\nimport '../data/npcs'; import '../data/quests/moments';`, map: null }; if (/\/src\/sim\/world\/gen\/outline\.ts$/.test(id)) return { code: `${code}\nimport './outlineData';`, map: null }; if (/\/src\/app\/maps\.ts$/.test(id)) return { code: `${code}\nimport '../sim/world/generator';`, map: null }; if (!/\/src\/sim\/World\.ts$/.test(id)) return null; if (!code.includes(line)) throw new Error('sim/World.ts: Zeile für den Kartenbau fehlt'); return { code: code.replace(line, `${line} import './world/generator';`), map: null }; } };
 }
 
 /**
@@ -84,6 +84,12 @@ export function withoutTales(): Plugin {
   };
 }
 
+/** Im Helfer kommen die Abschnitte der Aufträge als eigener Teil (sim/world/gen/parts/map_sections). Der Titel braucht sie fest dabei: Auftragskarten nennen ihre Orte. */
+export function sectionsLate(): Plugin {
+  const LINES = ["import { SECTIONS } from './sections';", '  ...SECTIONS,'];
+  return { name: 'helfer-abschnitte-spaeter', apply: 'build', enforce: 'pre', transform(code, id) { if (!/\/src\/sim\/world\/gen\/sites\.ts$/.test(id)) return null; for (const l of LINES) { if (code.split(l).length !== 2) throw new Error(`gen/sites.ts: Zeile fehlt: ${l}`); code = code.replace(l, ''); } return { code, map: null }; } };
+}
+
 /**
  * Aufträge, ihre Abläufe und Ereignisse spielt der Helfer nicht, er baut nur ihre Karten. Von jeder Anmeldung (`addBeat`, `addQuest`, `addEvent`) bleibt darum allein, was der Kartenbau liest; was nur dafür da war, fällt damit von selbst weg.
  * Liest der Kartenbau einmal mehr davon, gehört es in `BUILT`. Dass die Karten gleich bleiben, prüft `tests/laden.test.ts` am gebauten Helfer.
@@ -108,7 +114,16 @@ export function withoutRules(): Plugin {
  * Schichten des Programms. Der Name jeder Datei hängt an ihrem Inhalt, auch an den Namen der Dateien darunter: Was sich oft ändert, darf darum nie unter dem liegen, was selten wechselt.
  * `three` ändert sich nur mit der Bibliothek, `grund` (Figurenbau, Formen, Stoffe) selten; die Figurenpakete brauchen nur diese beiden. Ein Update an Regeln, Texten oder Oberfläche lässt sie alle im Zwischenspeicher gültig.
  */
+interface Graph { getModuleInfo(id: string): { importedIds: readonly string[] } | null }
+/** Alles, was die Startseite fest einbindet. Ohne diese Schicht zerfiele es in ein Dutzend kleiner Dateien, je nachdem, welche nachgeladenen Teile es mitbenutzen: mehr Abrufe und schlechter gepackt.
+ * `regeln` (Simulation und Inhalte) bleibt für sich: Ändern sich nur Oberfläche oder Patchnotes, gilt es im Zwischenspeicher weiter. */
+const titles = new WeakMap<Graph['getModuleInfo'], Set<string>>();
+function titleOf(id: string, g: Graph): string | null {
+  let l = titles.get(g.getModuleInfo); if (!l) { l = new Set(); titles.set(g.getModuleInfo, l); const todo = [join(process.cwd(), 'src/main.ts').replaceAll('\\', '/')]; for (let q = todo.pop(); q; q = todo.pop()) if (!l.has(q)) { l.add(q); todo.push(...(g.getModuleInfo(q)?.importedIds ?? [])); } }
+  return !l.has(id) ? null : /\/src\/(sim|contracts|data\/(?!patchnotes))/.test(id) ? 'regeln' : 'spiel';
+}
 export const layers = [
+  { name: titleOf, priority: 0 },
   { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 2 },
   { name: 'grund', test: /[\\/]src[\\/](core[\\/]|render[\\/](geo|core|style)[\\/]|render[\\/]figures[\\/](core[\\/]|parts[\\/]|anim[\\/]|twin\.ts|models[\\/](enemies_a_util|enemies_b_bits|npcs_parts|npcs_robe)\.ts)|contracts[\\/]ids\.ts|data[\\/](stages|pace|tints|keepsake)\.ts)/, priority: 1 },
 ];

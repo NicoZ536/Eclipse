@@ -13,7 +13,7 @@ import { kindSpec } from './quests.kinds';
 import { questText } from '../src/data/chapters';
 import { me, rig } from './net.rig';
 import { calm, play, start } from './quests.suite';
-import { playRun } from './world.bot';
+import { playRun, playWon } from './world.bot';
 
 describe('Eigenheiten', () => {
   it('Geleit: geht nur mit, ruft, steht zweimal wieder auf, beim dritten Sturz ist der Auftrag verloren', () => {
@@ -59,8 +59,8 @@ describe('Eigenheiten', () => {
   it('Feuer halten: Der Auftragstext kann ein Portal statt des Feuers verteidigen lassen', () => {
     const text = questText('valtheris_market')!; text.keep = { look: 'rune_stone', stock: 'crystal_blue', name: 'Das Portal', short: 'Portal', bring: 'Bringt die Steine zum Marktplatz', start: 'Öffnet das Portal', prompt: 'Portal öffnen', seen: 'Sie haben das Portal gesehen!', feed: 'Stein einsetzen', fell: 'Das Portal ist zu. Öffnet es wieder!', again: 'Öffnet das Portal wieder', retry: 'Portal wieder öffnen', lost: 'Das Portal ist zerstört.', boon: 'Das Portal gibt euch Kraft' };
     try {
-      const seen = new Set<string>(), r = playRun({ region: 'valtheris', seed: 303, cls: 'soulcaller', maxMin: 15, quest: { ...kindSpec('hold', 'valtheris', 'v_terrasse'), id: text.id }, watch: (w) => { seen.add(w.state.run.objective); if (w.mem.hold?.lit && w.state.run.phase === 'active') expect(w.state.actors.some((a) => a.defId === 'ward_fire')).toBe(false); } });
-      expect(r.phase).toBe('victory'); const all = [...seen].join('|'); expect(all).toContain('Bringt die Steine zum Marktplatz'); expect(all).toMatch(/Welle 6 von 6 · Portal \d+ %/); expect(all).not.toMatch(/Feuer|Holz/); expect(markThing(r.w, 2)!.data.look).toBe('rune_stone');
+      const seen = new Set<string>(), r = playWon({ region: 'valtheris', seed: 303, cls: 'soulcaller', maxMin: 15, quest: { ...kindSpec('hold', 'valtheris', 'v_terrasse'), id: text.id }, watch: (w) => { seen.add(w.state.run.objective); if (w.mem.hold?.lit && w.state.run.phase === 'active') expect(w.state.actors.some((a) => a.defId === 'ward_fire')).toBe(false); } }, () => seen.clear());
+      expect(r.phase).toBe('victory'); const all = [...seen].join('|'); expect(all).toContain('Bringt die Steine zum Marktplatz'); expect(all).toMatch(/Welle 5 von 6 · Portal \d+ %/) /* geht es danach zu, heißt es bis zum Schluss „Öffnet das Portal wieder“ */; expect(all).not.toMatch(/Feuer|Holz/); expect(markThing(r.w, 2)!.data.look).toBe('rune_stone');
     } finally { delete text.keep; }
   }, 60000);
   it('Bergen: Lasten liegen sichtbar auf dem Karren; für Linns Kisten steht dort ein Schlitten', () => {

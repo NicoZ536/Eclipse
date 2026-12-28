@@ -6,6 +6,8 @@ import { belt, cowl, hood, strap } from '../parts/gear';
 import { type FaceOpt, facePaint, limbPaint, shapeOf, throat, visage } from '../parts/face';
 import type { Trade } from '../../../data/chapters/folk';
 import { MORNING_READY, UNDERCITY_READY } from '../../../data/stages';
+import type { FigureModel } from '../model';
+import { lively, type Temper } from '../parts/character';
 import type { Builder } from './index';
 import { armBand, band, beard, box, bronze, hat, hoop, lathe, poised, sleeve, trouser, trunk, wrap } from './npcs_parts';
 
@@ -33,7 +35,7 @@ const TRADE: Record<Trade, Partial<Folk>[]> = {
   cellar: [{ shirt: ['#b7a27c', '#86745a'], pants: ['#5a4e42', '#40372f'], cloak: ['#8c5644', '#653c30'], top: 'cap', cap: ['#a08a54', '#74643c'], vest: undefined, blind: ['#e2d6ba', '#b3a384'] }, { shirt: ['#c9bb9a', '#94886c'], pants: ['#5c5346', '#423b32'], cloak: ['#5a6c74', '#3f4e56'], top: 'bare', vest: undefined, blind: ['#d8c9a4', '#a4956f'] }, { shirt: ['#a89a80', '#786d59'], pants: ['#4c443c', '#35302a'], apron: ['#d8c9a4', '#a4956f'], top: 'hood', cap: ['#8c5644', '#653c30'], vest: undefined, scarf: ['#8c5644', '#653c30'], blind: ['#e2d6ba', '#b3a384'] }],
 };
 /** `sit`: sitzt auf der Kante eines Stamms, der Leib rund 35 cm vor dessen Mitte · `kid`: Kind mit großem Kopf, ohne Bart · `as`: eine Person mit Namen, `pin`: Nudelholz in der Hand */
-interface Pose { sit?: boolean; kid?: boolean; as?: { key: string; look: Partial<Folk>; pin?: boolean } }
+interface Pose { sit?: boolean; kid?: boolean; as?: { key: string; look: Partial<Folk>; /** lebendige Miene für ein gezeichnetes Gesicht */ mood?: Temper; pin?: boolean } }
 const KIDS: Partial<Folk>[] = [{ shirt: ['#c9a050', '#94733a'], pants: ['#5a6a78', '#3e4a55'], top: 'cap', cap: ['#a4493c', '#6f2f2a'], hair: ['#8a5a34', '#b07c50'], vest: undefined, scarf: ['#a4493c', '#6f2f2a'] }, { shirt: ['#6f8f6a', '#4d6549'], pants: ['#7a5c44', '#553f2f'], top: 'bare', hair: ['#b8743a', '#d89a58'], vest: undefined, scarf: ['#e0d9c6', '#aaa28e'] }];
 /** Töne, in denen die Modelldatei jeder Person gemalt ist; Weste und Halstuch nur, wo sie zum Leib gehören */
 const MADE: Pick<Folk, 'shirt' | 'vest' | 'pants' | 'hair' | 'scarf'>[] = [{ ...FOLK[0]!, scarf: ['#c9a050', '#94733a'] }, FOLK[1]!, FOLK[2]!, FOLK[3]!];
@@ -86,13 +88,14 @@ const folk = (n: number, trade?: Trade, pose: Pose = {}): Builder => (_l, detail
   // Joren sitzt auf einer Stufe, die Unterarme auf den Knien, den Blick am Boden
   if (n === JOREN) Object.assign(stance, { hip: [0, -0.5, -0.16], hipR: [0, 0, 0], spine: [0.3, 0, 0], chest: [0.18, 0.05, 0], head: [0.22, 0.12, 0.05], R: [-0.17, -0.42, 0.34], dR: [0, -0.2, 0.9], L: [0.15, -0.44, 0.36], dL: [0, -0.2, 0.9] });
   if (pose.as?.pin) Object.assign(stance, { R: [-0.05, -0.58, 0.7], dR: [1, 0.06, 0.02], two: 1 }); // mit beiden Händen quer vor dem Bauch: hochkant stünde es im Gespräch vor dem Gesicht
-  return { key: pose.as ? pose.as.key : n === JOREN ? 'npc_joren' : `npc_${pose.kid ? 'kid' : 'woodcutter'}${trade ? '_' + trade : ''}${n || ''}${pose.sit ? '_sit' : ''}`, geometry: s.finish(), rig, dye: pose.as ? undefined : dyeOf(pose.kid ? KID_MADE : MADE[n]!, o), style: 'focus', height: 1.84 * kid, tip: [0, 0, 0.1], gait: { sway: 1.1, bob: 1.1, swing: 1, swingR: 1 }, opts: { wide: 0.02, toeOut: 0.2, ...(pose.as?.pin ? { grip2: 0.54, skirt: 0.2 } : {}) }, ...poised(stance, pose.as?.pin ? { R: [0.0, -0.42, 0.7], dR: [1, 0.12, 0.04], head: [-0.08, 0.05, 0.05] } : { R: [-0.12, -0.15, 0.42], dR: [0, 0.7, 0.6], head: [-0.08, 0.05, 0.05] }, 2.4) };
+  const model: FigureModel = { key: pose.as ? pose.as.key : n === JOREN ? 'npc_joren' : `npc_${pose.kid ? 'kid' : 'woodcutter'}${trade ? '_' + trade : ''}${n || ''}${pose.sit ? '_sit' : ''}`, geometry: s.finish(), rig, dye: pose.as ? undefined : dyeOf(pose.kid ? KID_MADE : MADE[n]!, o), style: 'focus', height: 1.84 * kid, tip: [0, 0, 0.1], gait: { sway: 1.1, bob: 1.1, swing: 1, swingR: 1 }, opts: { wide: 0.02, toeOut: 0.2, ...(pose.as?.pin ? { grip2: 0.54, skirt: 0.2 } : {}) }, ...poised(stance, pose.as?.pin ? { R: [0.0, -0.42, 0.7], dR: [1, 0.12, 0.04], head: [-0.08, 0.05, 0.05] } : { R: [-0.12, -0.15, 0.42], dR: [0, 0.7, 0.6], head: [-0.08, 0.05, 0.05] }, 2.4) };
+  return pose.as?.mood ? lively(model, pose.as.mood) : model;
 };
 /** Greta, die Bäckerin der Unterstadt: rundlich, weiße Schürze voll Mehl, Kopftuch, die Augenbinde sauber gebügelt */
 const greta: Builder = folk(1, 'cellar', { as: { key: 'npc_greta', pin: true, look: { shirt: ['#b5654a', '#7e4333'], pants: ['#6b4a3a', '#4a3228'], cloak: undefined, vest: undefined, apron: ['#f2ead6', '#c4b89c'], top: 'hood', cap: ['#e6d9b8', '#ad9f7e'], scarf: ['#e6d9b8', '#ad9f7e'], wide: 1.06, belly: 0.85, beard: 0, age: 0.7, hair: ['#b8aa98', '#8a7c6c'], blind: ['#f0e6cc', '#bfb08c'], tone: ['#dcb49a', '#a07a66'] } } });
 /** Karhaz' Leute aus dem Land im Morgen: Berta, die Köchin; Jost, der Stallknecht; Lore, das Zimmermädchen. Dazu Ruprecht, der Dachdecker, der seinen Namen sucht. */
 const HOUSE: Record<string, Builder> = {
-  npc_berta: folk(1, undefined, { as: { key: 'npc_berta', pin: true, look: { shirt: ['#5f7a86', '#40555f'], pants: ['#4c4a58', '#34323e'], vest: undefined, apron: ['#f4ecd8', '#c8bca0'], top: 'hood', cap: ['#f4ecd8', '#c8bca0'], scarf: ['#c98f3c', '#91652a'], wide: 1.12, belly: 0.95, beard: 0, age: 0.75, hair: ['#cfc6b6', '#968c7e'], tone: ['#dbae92', '#a07460'] } } }),
+  npc_berta: folk(1, undefined, { as: { key: 'npc_berta', pin: true, mood: { seed: 3.1, smile: 0.35, beam: 0.8, lids: 0.12, brows: 0.15, tilt: 0.05 }, look: { shirt: ['#5f7a86', '#40555f'], pants: ['#4c4a58', '#34323e'], vest: undefined, apron: ['#f4ecd8', '#c8bca0'], top: 'hood', cap: ['#f4ecd8', '#c8bca0'], scarf: ['#c98f3c', '#91652a'], wide: 1.12, belly: 0.95, beard: 0, age: 0.75, hair: ['#cfc6b6', '#968c7e'], tone: ['#dbae92', '#a07460'] } } }),
   npc_jost: folk(0, undefined, { as: { key: 'npc_jost', look: { shirt: ['#d8c9a4', '#a4956f'], vest: ['#6a5138', '#463626'], pants: ['#5d503f', '#40372c'], top: 'straw', cap: ['#d8b868', '#9a7c40'], rope: true, beard: 0, age: 0.3, belly: 0.1, hair: ['#8a5a34', '#b07c50'] } } }),
   npc_lore: folk(2, undefined, { as: { key: 'npc_lore', look: { shirt: ['#4a4f6e', '#32364d'], pants: ['#3c3f56', '#292b3c'], vest: undefined, apron: ['#f6f0e2', '#cabfa8'], top: 'hood', cap: ['#f6f0e2', '#cabfa8'], scarf: ['#f6f0e2', '#cabfa8'], wide: 0.84, hair: ['#4a3426', '#6e4e38'] } } }),
   npc_nameless: folk(1, undefined, { as: { key: 'npc_nameless', look: { shirt: ['#8f9a8c', '#626c61'], vest: ['#5a4a3e', '#3e332b'], pants: ['#5a5650', '#3f3c38'], top: 'bare', rope: true, beard: 0.24, age: 1, belly: 0.1, wide: 0.96, hair: ['#e4e0d6', '#a8a298'] } } }),

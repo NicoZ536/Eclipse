@@ -4,8 +4,9 @@ import { dist, hypot } from '../../../core/math';
 import type { World } from '../../World';
 import { fightsOf } from '../encounters';
 import { storyAll, storyOf } from '../api';
+import { EBB, FLOOD, WARN } from './clock';
 
-/** Dauer von Ebbe und Flut, Ankündigung vor dem Wechsel */ export const EBB = 50, FLOOD = 50, WARN = 8;
+export { EBB, FLOOD, WARN };
 /** Abschnitte der Aufträge sind kürzer, dort wechselt das Wasser schneller */ export const SPAN = 32;
 /** Tempo, mit dem das Wasser jemanden ans Ufer trägt */ const WASH = 6;
 

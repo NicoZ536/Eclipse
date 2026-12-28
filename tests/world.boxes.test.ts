@@ -18,7 +18,7 @@ describe('Truhen und Kisten stehen frei', () => {
     const l = boxesOf(generateLevel(road(seed))); expect(l.filter((b) => b.what === 'chest')).toHaveLength(2); expect(l.filter((b) => b.what === 'break')).toHaveLength(10); expect(l.filter((b) => b.what === 'crate').length).toBeGreaterThan(3); expect(bad(l)).toEqual([]);
   }, 60000);
   it('die Messung schlägt an: Am alten Platz steckte die Truhe in der Hauswand', () => {
-    const m = generateLevel(road(11)), i = m.interactables.find((o) => o.data.event === 'prolog_chest')!; Object.assign(i, at(131.4, -6.4)); const b = boxesOf(m).find((o) => o.index === m.interactables.indexOf(i))!; expect(b.by).toBe('house_ruin'); expect(b.deep).toBeGreaterThan(0.4);
+    const m = generateLevel(road(11)), i = m.interactables.find((o) => o.data.event === 'prolog_chest')!; Object.assign(i, at(131.4, -7)); const b = boxesOf(m).find((o) => o.index === m.interactables.indexOf(i))!; expect(b.by).toBe('farmhouse'); expect(b.deep).toBeGreaterThan(0.4);
     // … und der allgemeine Schritt holt sie dort heraus, ohne die Reihenfolge anzutasten
     const kinds = m.interactables.map((o) => o.kind); unstick({ ...m, open: (x: number, z: number) => !m.solid[Math.floor(z) * m.w + Math.floor(x)], hidden: () => false } as unknown as MapCanvas, m.spawn); expect(m.interactables.map((o) => o.kind)).toEqual(kinds); expect(boxesOf(m).find((o) => o.index === b.index)!.deep).toBeLessThanOrEqual(TOUCH);
   }, 60000);

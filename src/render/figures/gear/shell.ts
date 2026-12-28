@@ -32,7 +32,9 @@ export class Shell {
   constructor(private readonly d: MeshData, private readonly spec: ShellSpec, /** 1 links wie beschrieben, −1 gespiegelt */ readonly side: 1 | -1) {
     const bones = (this.bones = d.bones ?? []), at = bones.indexOf(this.name(spec.bone)) * 3, off = spec.off ?? [0, 0, 0], rest = d.rest ?? [];
     if (at < 0) throw new Error('Modelldatei: Knochen fehlt: ' + spec.bone);
-    this.own = new Set(spec.from.map((b) => bones.indexOf(this.name(b))));
+    // An der Schulter zerlegte Figuren: Die Platte gehört starr zum Arm, also liegt auch das Schulterstück nur an ihm an und mischt sich nicht mit der Brust
+    const joint = spec.dome && spec.bone === 'armL' && d.cuts?.includes(this.name('shoulderL')), from = joint ? [spec.bone] : spec.from;
+    this.own = new Set(from.map((b) => bones.indexOf(this.name(b))));
     this.o = [rest[at]! * side + off[0], rest[at + 1]! + off[1], rest[at + 2]! + off[2]];
     this.sin = Math.sin(spec.tilt ?? 0); this.cos = Math.cos(spec.tilt ?? 0);
     this.rows = Math.ceil((spec.down + (spec.dome ? 0 : spec.up)) / STEP) + 1 + (spec.dome ? ARCS : 0);
@@ -62,7 +64,7 @@ export class Shell {
     for (let v = 0; v < d.n; v++) { for (let k = 0; k < 4; k++) if (own.has(d.skinIndex[v * 4 + k]!)) share[v]! += d.skinWeight[v * 4 + k]!; const p = this.toLocal(P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!); L[v * 3] = p[0]; L[v * 3 + 1] = p[1]; L[v * 3 + 2] = p[2]; if (v % 2000 === 1999) yield; }
     const top = spec.up + STEP, low = -spec.down - STEP, mid = -this.o[0], enough = 3 * (spec.pure ?? 0.45); let work = 0;
     for (const list of [d.lists[0], d.lists[1]]) for (let t = 0; t < list.length; t += 3) {
-      const a = list[t]!, b = list[t + 1]!, c = list[t + 2]!; if (share[a]! + share[b]! + share[c]! < enough) continue;
+      const a = list[t]!, b = list[t + 1]!, c = list[t + 2]!; if (d.cuts && d.looks[d.look[a]!]!.cap) continue; /* Kappen liegen im Gelenk verborgen */ if (share[a]! + share[b]! + share[c]! < enough) continue;
       const A = a * 3, B = b * 3, C = c * 3, y0 = L[A + 1]!, y1 = L[B + 1]!, y2 = L[C + 1]!; if (Math.min(y0, y1, y2) > top || Math.max(y0, y1, y2) < low) continue;
       const span = Math.max(hypot3(L[A]! - L[B]!, y0 - y1, L[A + 2]! - L[B + 2]!), hypot3(L[B]! - L[C]!, y1 - y2, L[B + 2]! - L[C + 2]!), hypot3(L[C]! - L[A]!, y2 - y0, L[C + 2]! - L[A + 2]!)), n = Math.max(1, Math.ceil(span / GRAIN)); if ((work += n * n) > 4000) { work = 0; yield; }
       for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) {
