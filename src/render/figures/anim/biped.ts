@@ -152,6 +152,7 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
   const give = right ? S.yieldR : S.yieldL; give.from(tgt, aimed);
   if (!right && o.hull?.board && two < 0.001) tgt.add(S.shove.shift);
   if (right && o.hull && P[C.two]! > 0.001 && (o.handL === 'grip' || o.grip2 !== 0)) meet(S, P, o, arm, sh, Math.min(1, P[C.two]!) * (1 - smoothstep(S.loose)));
+  if (hull && right && o.reach) liftTip(aimed, tgt.y, o.reach); // erst der Boden, dann der Leib: umgekehrt drückte das Anheben der Spitze das andere Ende hinein
   if (hull) { // Griff aus dem Handgelenk: Die Faust steht quer zur Waffe in Armrichtung
     v1.copy(tgt).sub(sh); v1.addScaledVector(aimed, -v1.dot(aimed)).normalize().multiplyScalar(S.palm); v3.copy(tgt).add(v1); spare(S, hull, v3, aimed, right ? hull.tailR : hull.tailL, right ? hull.tipR : hull.tipL, right ? hull.wideR : hull.wideL, false); tgt.copy(v3).sub(v1);
   }
@@ -183,7 +184,7 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
     }
   }
   // Hand: Waffenachse +Z entlang d, Knöchel (-Y) in Unterarmrichtung
-  const mode = right ? o.handR : o.handL, hand = o0 + 3, wpn = o0 + 4; dir.copy(aimed); const turnOff = right ? S.swerveR : S.swerveL; if (hull) { v3.copy(forearm(S, o0)); v3.addScaledVector(dir, -v3.dot(dir)).normalize().multiplyScalar(S.palm).add(S.p[hand]!); turnOff.from(v3, dir); spare(S, hull, v3, dir, right ? hull.tailR : hull.tailL, right ? hull.tipR : hull.tipL, right ? hull.wideR : hull.wideL, true); turnOff.to(v3, dir, S.dt); } if (right && o.reach) liftTip(dir, S.p[hand]!.y, o.reach); (right ? S.edgeR : S.edgeL).step(dir, S.dt);
+  const mode = right ? o.handR : o.handL, hand = o0 + 3, wpn = o0 + 4; dir.copy(aimed); const turnOff = right ? S.swerveR : S.swerveL; if (hull) { if (right && o.reach) liftTip(dir, S.p[hand]!.y, o.reach); v3.copy(forearm(S, o0)); v3.addScaledVector(dir, -v3.dot(dir)).normalize().multiplyScalar(S.palm).add(S.p[hand]!); turnOff.from(v3, dir); spare(S, hull, v3, dir, right ? hull.tailR : hull.tailL, right ? hull.tipR : hull.tipL, right ? hull.wideR : hull.wideL, true); turnOff.to(v3, dir, S.dt); } if (right && o.reach) liftTip(dir, S.p[hand]!.y, o.reach); (right ? S.edgeR : S.edgeL).step(dir, S.dt);
   const empty = mode === 'grip' && (right ? o.empty?.R : o.empty?.L);
   if (empty && two < 0.001) { looseHand(S, o0); (right ? S.gripR : S.gripL).step(q2, S.dt, !right && S.loose > 0); (right ? S.giveR : S.giveL).identity(); S.q[hand]!.copy(q2).multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2); return; }
   if (mode === 'grip') { // Knöchel zeigen in Unterarmrichtung, leicht nach unten
