@@ -1,0 +1,24 @@
+{
+  "kind": "prop",
+  "id": "candles/0",
+  "facing": "+x",
+  "piece": [1,6],
+  "crease": 40,
+  "specks": 10,
+  "triangles": [1500,560,280],
+  "colors": 8,
+  "height": 0.5,
+  "flames": [[0.01,0.4,-0.08,0.13],[-0.14,0.29,-0.05,0.13],[0.18,0.23,-0.08,0.13],[0.12,0.17,0.08,0.13],[-0.06,0.16,0.15,0.13]],
+  "areas": [
+    {"color":"#fdd46b","within":0.09,"paint":"#e0d2a6","tones":2},
+    {"color":"#bfb580","within":0.09,"paint":"#e0d2a6","tones":2},
+    {"color":"#fef8d1","within":0.09,"paint":"#e0d2a6","tones":2},
+    {"color":"#ded19a","within":0.09,"paint":"#e0d2a6","tones":2},
+    {"color":"#e8ca74","within":0.09,"paint":"#e0d2a6","tones":2},
+    {"color":"#b8a970","within":0.09,"paint":"#e0d2a6","tones":2},
+    {"color":"#fef8cc","within":0.09,"paint":"#e0d2a6","tones":2},
+    {"color":"#c5c090","within":0.09,"paint":"#e0d2a6","tones":2},
+    {"color":"#eee0a9","within":0.09,"paint":"#e0d2a6","tones":2},
+    {"color":"#d8c175","within":0.09,"paint":"#e0d2a6","tones":2}
+  ]
+}

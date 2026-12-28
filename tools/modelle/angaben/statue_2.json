@@ -1,0 +1,16 @@
+{
+  "kind": "prop",
+  "id": "statue/2",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 40,
+  "specks": 60,
+  "triangles": [3600,1800,480],
+  "colors": 5,
+  "areas": [
+    {"color":"#7c7460","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#645c48","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#8c8571","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6c6a2f","within":0.09,"stuff":"moss","tones":2}
+  ]
+}

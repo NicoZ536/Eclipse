@@ -4,7 +4,7 @@
   "facing": "+x",
   "all": {"crease": 40, "specks": 300, "colors": 5},
   "pieces": [
-    {"id": "arch/0", "base": "stone", "triangles": [3200, 1750, 480]},
-    {"id": "arch/1", "base": "stone", "triangles": [3200, 1750, 480]}
+    {"id": "arch/0", "base": "stone", "triangles": [3200, 1750, 480], "stretch": [1.85, 1, 1.2], "offset": [0.2, 0, -0.3]},
+    {"id": "arch/1", "base": "stone", "triangles": [3200, 1750, 480], "stretch": [1.95, 1, 1.2], "offset": [-0.12, 0, -0.3]}
   ]
 }
