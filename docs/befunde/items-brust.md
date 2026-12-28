@@ -52,6 +52,10 @@ Geprüft: alle eingebauten Stücke in Ruhe an allen vier Helden (schräg, seitli
 
 Unter- und Oberkante, Breite und höchstens 5,5 cm Tiefe sind je Stück festgelegt, die Rückseite liegt 1 cm hinter der Haut. `near` im Satz ordnet Texturfarben ohne Vorgabe dem ähnlichsten Stoff zu. Stein der Korallenrobe und Stern der Zunderrobe trennt ein Kasten unter `areas`, weil sie die Farbe ihres Grunds haben.
 
+## Einpassen der Hand
+
+Stulpen gehen durch `sleeve` mit `limb: "fore"` (`tools/modelle/huelse.ts`, 1,2 cm über der Haut) statt über `stretch` und `offset`: Achse, Rundung und Weite stimmen dann von selbst, Innenwände fallen weg.
+
 ## Vorbereitete Beschreibungen
 
 Die Zeilen gelten weiter; je sechs werden zu einem Raster „three in the upper row and three in the lower row“, die Satzbuchstaben unten sind nur noch die Reihenfolge.
