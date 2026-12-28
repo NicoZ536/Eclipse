@@ -58,7 +58,7 @@ Beim Bauplan:
 ## Taugt der Weg?
 
 - **Stiefel: ja.** Der ganze Schuh gehört zum Stück, vorher blieb der des Körpers sichtbar. Die Zeichen im Gepäck gewinnen deutlich.
-- **Beinteile: offen.** Fünf Stücke in einer Reihe füllen ein quadratisches Bild, darum wird jedes lang und schmal, egal was der Text verlangt. set_be_c_1 stellt sechs Stücke in zwei Reihen zu je drei; der Umwandler trennt sie mit `piece` und `level`. Überzeugt er, folgen die übrigen Beinteile so (36 Stücke, etwa sechs Sätze, 240 Credits). Sonst bleiben die Beinteile bei den Bauplänen.
+- **Beinteile: offen.** Fünf Stücke in einer Reihe füllen ein quadratisches Bild, darum wird jedes lang und schmal, egal was der Text verlangt. set_be_c_1 stellt sechs Stücke in zwei Reihen zu je drei; der Umwandler trennt sie mit `piece` und `level`. Überzeugt er, folgen die übrigen Beinteile so (40 Stücke, sieben Sätze, 280 Credits). Sonst bleiben die Beinteile bei den Bauplänen.
 
 ## Geprüft
 
