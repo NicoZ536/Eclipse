@@ -99,7 +99,8 @@ export function* figureStages(d: MeshData, rig: Rig, mid: Pick<ThinOpts, 'swell'
   if (d.kind !== 'figure') throw new Error('Modelldatei: keine Figur');
   const a = dress(d, rig); yield;
   const nearMesh = stageMesh(d, a, 0, 1, {}); yield;
-  const midMesh = stageMesh(d, a, 1, 2, mid); yield;
+  // Hülle der Spielansicht aus demselben Netz: Das ferne spannt sich quer über Beinbeugen und Geweihe und stünde dort schwarz hervor. Gezeichnet wird sie nur bei farbigem Umriss.
+  const midMesh = stageMesh(d, a, 1, 1, mid); yield;
   return { near: nearMesh, mid: midMesh, far: stageMesh(d, a, 2, 2, far) };
 }
 
