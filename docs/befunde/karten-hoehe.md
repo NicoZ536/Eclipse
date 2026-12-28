@@ -22,6 +22,9 @@ Alle 54 Auftragskarten sind in jedem Raum aufgenommen (`e2e/station.mjs`, je 852
 
 - **Weitere Startwerte** gegen Zufall, allein mit Begleiterin, gewonnene Läufe alt / neu: `cit_clocks` (1 bis 4) 2 / 4, `cit_diary` (1 bis 4) 3 / 4, `frost_giant` (1 bis 5) 3 / 3.
 
+- **Hinweise aus der Abnahme von `chain_home`:** Öffnungen der Kette haben jetzt drei Ränder (stahlblaues Eisen, aufgebrochen mit fehlenden Stücken, braune Bohlen); welcher es ist, hängt am Ort. Beläge wechseln von Raum zu Raum.
+- **Nichts bleibt in Löchern:** Alle 54 Auftragskarten zu viert mit dem Roboter gespielt (`BOT=4`, bis 239 Beutestücke zugleich). Kein Held, Begleiter oder Gegner stand länger als zwei Sekunden im Gesperrten. Auf `cit_dark` und `frost_shovels` schwebte je ein Rohstoff über einem Loch: Der Sog beim Aufsammeln zieht ihn über die Öffnung, wenn der Held weiterläuft. Auf `cit_dark` nachverfolgt: Beim Sieg wird er gutgeschrieben.
+
 ## Gemeinsame Dateien (nur ergänzt)
 | Datei | Was |
 |---|---|
@@ -82,25 +85,25 @@ Je Raum: was der Ort ist, und was den Kampf dort besonders macht. **Fett** = Wah
 - **cit_treasure** Gewölbe mit Gittern, D **Ringkammer**. · **cit_bride** Heckengänge, E **Traualtar**. · **cit_telescope** Sternplattformen, D **großes Fernrohr**. · **cit_novices** Eishöhlen mit Wasserlöchern, C **Eisbruch**. · **cit_puppets** Hinterbühne, X **Bühne mit Versenkung**. · **cit_mirrors** Spiegelreihen, E **Saal der zwei Hälften**.
 
 ## Fertige Karten
-Gespielt mit dem Spielroboter (`tests/karten.pruefen.ts`, Startwert 5): allein mit Begleiterin und zu viert, je alte → neue Fassung, Angaben in Bot-Minuten. Die Grundrisse sind unverändert, darum bleibt die Lauflänge gleich. Einzelne Läufe schwanken um ein bis zwei Minuten.
+Gespielt mit dem Spielroboter (`tests/karten.pruefen.ts`, Startwert 5): allein mit Begleiterin und zu viert, je alte → neue Fassung, Angaben in Bot-Minuten. Die Grundrisse sind unverändert, darum bleibt die Lauflänge gleich. Einzelne Läufe schwanken um ein bis zwei Minuten. Aufrufe und Dreiecke: höchster Wert aller Räume, 852×393, `high`, alt → neu.
 
 ### Kette (12 von 12)
 Auf Menschenzeit umgerechnet: 7,1 bis 12,5 Minuten.
 
-| Karte | allein | zu viert |
-|---|---|---|
-| chain_home | 4,4 → 4,9 | 3,6 → 3,1 |
-| chain_tracks | 6,6 → 6,7 | 3,7 → 3,6 |
-| chain_frauke | 5,9 → 7,1 | 4,2 → 4,7 |
-| chain_foreman | 5,7 → 6,8 | 3,0 → 3,0 |
-| chain_letters | 6,6 → 6,8 | 3,6 → 4,1 |
-| chain_nail | 5,1 → 5,0 | 4,0 → 4,2 |
-| chain_break | 6,4 → 6,1 | 3,1 → 3,1 |
-| chain_crew | 5,5 → 6,6 | 3,4 → 3,7 |
-| chain_night | 5,9 → 8,1 | 4,0 → 2,7 |
-| chain_rivets | 7,1 → 7,0 | 3,6 → 3,4 |
-| chain_worm | 5,0 → 5,3 | 2,3 → 2,2 |
-| chain_lanterns | 8,7 → 6,4 | 3,9 → 4,4 |
+| Karte | allein | zu viert | Aufrufe | Tsd. Dreiecke |
+|---|---|---|---|---|
+| chain_home | 4,4 → 4,9 | 3,6 → 3,1 | 48 → 48 | 134 → 134 |
+| chain_tracks | 6,6 → 6,7 | 3,7 → 3,6 | 62 → 62 | 191 → 190 |
+| chain_frauke | 5,9 → 7,1 | 4,2 → 4,7 | 50 → 50 | 160 → 128 |
+| chain_foreman | 5,7 → 6,8 | 3,0 → 3,0 | 45 → 43 | 117 → 112 |
+| chain_letters | 6,6 → 6,8 | 3,6 → 4,1 | 47 → 51 | 140 → 154 |
+| chain_nail | 5,1 → 5,0 | 4,0 → 4,2 | 33 → 32 | 125 → 110 |
+| chain_break | 6,4 → 6,1 | 3,1 → 3,1 | 49 → 49 | 129 → 117 |
+| chain_crew | 5,5 → 6,6 | 3,4 → 3,7 | 45 → 53 | 169 → 136 |
+| chain_night | 5,9 → 8,1 | 4,0 → 2,7 | 49 → 50 | 128 → 125 |
+| chain_rivets | 7,1 → 7,0 | 3,6 → 3,4 | 49 → 46 | 168 → 150 |
+| chain_worm | 5,0 → 5,3 | 2,3 → 2,2 | 44 → 44 | 132 → 108 |
+| chain_lanterns | 8,7 → 6,4 | 3,9 → 4,4 | 48 → 49 | 118 → 110 |
 
 Zeichenlast 852×393 auf `high`, 80 Räume gemessen: höchstens 62 Aufrufe und 189.889 Dreiecke (Grenze 150 / 250.000).
 
@@ -143,22 +146,22 @@ Zeichenlast 852×393 auf `high`, 80 Räume gemessen: höchstens 62 Aufrufe und 1
 ### Frostkrone (14 von 14)
 Auf Menschenzeit umgerechnet: 7,9 bis 13,3 Minuten.
 
-| Karte | allein | zu viert |
-|---|---|---|
-| frost_flags | 10,7 → 8,8 | 4,0 → 3,9 |
-| frost_pass | 7,1 → 7,2 | 4,5 → 4,1 |
-| frost_gate | 8,2 → 7,3 | 2,8 → 3,3 |
-| frost_things | 8,5 → 7,9 | 4,3 → 3,8 |
-| frost_sled | 7,0 → 8,6 | 4,4 → 4,1 |
-| frost_soup | 6,6 → 6,7 | 3,4 → 3,4 |
-| frost_edda | 7,0 → 6,9 | 5,0 → 5,4 |
-| frost_heralds | 6,3 → 5,8 | 3,7 → 4,0 |
-| frost_shovels | 7,7 → 9,1 | 3,8 → 3,4 |
-| frost_ice | 7,6 → 6,9 | 4,3 → 3,8 |
-| frost_bells | 6,4 → 6,0 | 3,7 → 3,0 |
-| frost_giant | 5,5 → 5,4 | 2,5 → 2,5 |
-| frost_dark | 6,3 → 7,1 | 3,0 → 2,8 |
-| frost_guestbook | 5,1 → 4,7 | 3,4 → 2,8 |
+| Karte | allein | zu viert | Aufrufe | Tsd. Dreiecke |
+|---|---|---|---|---|
+| frost_flags | 10,7 → 8,8 | 4,0 → 3,9 | 49 → 64 | 184 → 199 |
+| frost_pass | 7,1 → 7,2 | 4,5 → 4,1 | 60 → 61 | 195 → 216 |
+| frost_gate | 8,2 → 7,3 | 2,8 → 3,3 | 50 → 48 | 220 → 215 |
+| frost_things | 8,5 → 7,9 | 4,3 → 3,8 | 48 → 52 | 197 → 201 |
+| frost_sled | 7,0 → 8,6 | 4,4 → 4,1 | 43 → 46 | 170 → 184 |
+| frost_soup | 6,6 → 6,7 | 3,4 → 3,4 | 77 → 80 | 245 → 198 |
+| frost_edda | 7,0 → 6,9 | 5,0 → 5,4 | 37 → 38 | 185 → 175 |
+| frost_heralds | 6,3 → 5,8 | 3,7 → 4,0 | 60 → 75 | 194 → 180 |
+| frost_shovels | 7,7 → 9,1 | 3,8 → 3,4 | 60 → 60 | 187 → 181 |
+| frost_ice | 7,6 → 6,9 | 4,3 → 3,8 | 56 → 52 | 238 → 190 |
+| frost_bells | 6,4 → 6,0 | 3,7 → 3,0 | 57 → 64 | 167 → 186 |
+| frost_giant | 5,5 → 5,4 | 2,5 → 2,5 | 53 → 54 | 201 → 212 |
+| frost_dark | 6,3 → 7,1 | 3,0 → 2,8 | 53 → 71 | 184 → 189 |
+| frost_guestbook | 5,1 → 4,7 | 3,4 → 2,8 | 55 → 49 | 205 → 188 |
 
 Zeichenlast 852×393 auf `high`, 94 Räume gemessen: höchstens 80 Aufrufe und 215.692 Dreiecke (Grenze 150 / 250.000).
 
@@ -207,36 +210,36 @@ Zeichenlast 852×393 auf `high`, 94 Räume gemessen: höchstens 80 Aufrufe und 2
 ### Zitadelle (28 von 28)
 Auf Menschenzeit umgerechnet: 7,9 bis 24,2 Minuten.
 
-| Karte | allein | zu viert |
-|---|---|---|
-| cit_gate | 17,5 → 14,5 | 4,5 → 4,2 |
-| cit_diary | 7,6 → 8,4 (verloren) | 2,9 → 2,9 |
-| cit_master | 4,5 → 5,5 | 2,3 → 2,3 |
-| cit_tower | 12,8 → 10,5 | 4,2 → 4,4 |
-| cit_anchors | 9,9 → 11,0 | 3,5 → 3,3 |
-| cit_heart | 7,9 → 14,1 | 4,8 → 5,2 |
-| cit_seeds | 14,8 → 14,4 | 3,9 → 3,5 |
-| cit_iron | 7,3 (verloren) → 8,9 | 3,8 → 3,1 |
-| cit_clocks | 12,5 → 10,4 (verloren) | 3,6 → 4,0 |
-| cit_heralds | 7,2 → 6,3 | 3,3 → 3,0 |
-| cit_band | 5,0 → 7,8 | 2,9 → 2,8 |
-| cit_beacon | 13,2 → 13,9 | 3,6 → 3,1 |
-| cit_dark | 25,0 (abgebrochen) → 17,9 | 4,2 → 4,0 |
-| cit_crystals | 9,0 → 9,8 | 3,3 → 2,9 |
-| cit_poison | 10,8 → 11,2 | 2,9 → 3,0 |
-| cit_altars | 10,0 → 9,1 | 3,4 → 3,4 |
-| cit_knight | 5,6 → 5,2 | 2,0 → 2,1 |
-| cit_preacher | 7,1 → 6,3 | 2,1 → 2,1 |
-| cit_prowler | 6,2 → 6,6 | 2,4 → 2,4 |
-| cit_lanterns | 10,2 → 8,3 | 3,2 → 3,1 |
-| cit_blankets | 12,6 → 9,3 | 3,8 → 3,7 |
-| cit_bread | 9,2 → 8,8 | 2,7 → 2,7 |
-| cit_treasure | 5,1 (verloren) → 8,4 (verloren) | 3,1 → 3,0 |
-| cit_bride | 8,6 → 10,4 | 3,4 → 3,6 |
-| cit_telescope | 9,1 → 11,2 | 3,4 → 3,9 |
-| cit_novices | 6,7 → 6,9 | 3,6 → 3,2 |
-| cit_puppets | 6,4 → 7,2 | 2,5 → 2,7 |
-| cit_mirrors | 16,5 → 13,0 | 2,8 → 3,1 |
+| Karte | allein | zu viert | Aufrufe | Tsd. Dreiecke |
+|---|---|---|---|---|
+| cit_gate | 17,5 → 14,5 | 4,5 → 4,2 | 41 → 36 | 131 → 145 |
+| cit_diary | 7,6 → 8,4 (verloren) | 2,9 → 2,9 | 51 → 53 | 173 → 193 |
+| cit_master | 4,5 → 5,5 | 2,3 → 2,3 | 54 → 54 | 150 → 150 |
+| cit_tower | 12,8 → 10,5 | 4,2 → 4,4 | 43 → 45 | 145 → 153 |
+| cit_anchors | 9,9 → 11,0 | 3,5 → 3,3 | 61 → 54 | 158 → 161 |
+| cit_heart | 7,9 → 14,1 | 4,8 → 5,2 | 49 → 49 | 149 → 156 |
+| cit_seeds | 14,8 → 14,4 | 3,9 → 3,5 | 52 → 56 | 166 → 192 |
+| cit_iron | 7,3 (verloren) → 8,9 | 3,8 → 3,1 | 43 → 50 | 120 → 125 |
+| cit_clocks | 12,5 → 10,4 (verloren) | 3,6 → 4,0 | 55 → 61 | 144 → 177 |
+| cit_heralds | 7,2 → 6,3 | 3,3 → 3,0 | 44 → 47 | 150 → 169 |
+| cit_band | 5,0 → 7,8 | 2,9 → 2,8 | 55 → 60 | 196 → 199 |
+| cit_beacon | 13,2 → 13,9 | 3,6 → 3,1 | 51 → 55 | 126 → 142 |
+| cit_dark | 25,0 (abgebrochen) → 17,9 | 4,2 → 4,0 | 57 → 58 | 149 → 159 |
+| cit_crystals | 9,0 → 9,8 | 3,3 → 2,9 | 65 → 80 | 169 → 195 |
+| cit_poison | 10,8 → 11,2 | 2,9 → 3,0 | 54 → 57 | 141 → 170 |
+| cit_altars | 10,0 → 9,1 | 3,4 → 3,4 | 50 → 47 | 128 → 150 |
+| cit_knight | 5,6 → 5,2 | 2,0 → 2,1 | 48 → 52 | 215 → 213 |
+| cit_preacher | 7,1 → 6,3 | 2,1 → 2,1 | 44 → 46 | 142 → 160 |
+| cit_prowler | 6,2 → 6,6 | 2,4 → 2,4 | 45 → 45 | 142 → 149 |
+| cit_lanterns | 10,2 → 8,3 | 3,2 → 3,1 | 53 → 51 | 132 → 131 |
+| cit_blankets | 12,6 → 9,3 | 3,8 → 3,7 | 56 → 58 | 139 → 153 |
+| cit_bread | 9,2 → 8,8 | 2,7 → 2,7 | 54 → 53 | 180 → 211 |
+| cit_treasure | 5,1 (verloren) → 8,4 (verloren) | 3,1 → 3,0 | 58 → 60 | 159 → 163 |
+| cit_bride | 8,6 → 10,4 | 3,4 → 3,6 | 49 → 60 | 194 → 217 |
+| cit_telescope | 9,1 → 11,2 | 3,4 → 3,9 | 45 → 45 | 145 → 156 |
+| cit_novices | 6,7 → 6,9 | 3,6 → 3,2 | 61 → 65 | 87 → 102 |
+| cit_puppets | 6,4 → 7,2 | 2,5 → 2,7 | 46 → 48 | 114 → 144 |
+| cit_mirrors | 16,5 → 13,0 | 2,8 → 3,1 | 46 → 80 | 125 → 187 |
 
 Zeichenlast 852×393 auf `high`, 175 Räume gemessen: höchstens 80 Aufrufe und 216.690 Dreiecke (Grenze 150 / 250.000).
 
@@ -325,6 +328,12 @@ Zeichenlast 852×393 auf `high`, 175 Räume gemessen: höchstens 80 Aufrufe und 
 ![cit_mirrors](karten-hoehe-cit_mirrors.jpg)
 
 ### Jagden (3 von 3)
+| Karte | Aufrufe | Tsd. Dreiecke |
+|---|---|---|
+| hunt_watcher | 59 → 53 | 163 → 160 |
+| hunt_twins | 53 → 58 | 146 → 163 |
+| hunt_quarter | 60 → 49 | 219 → 189 |
+
 `hunt_watcher` und `hunt_twins` in der Zitadelle, `hunt_quarter` in der Frostkrone. Gespielt über `tests/world.hunts.play.test.ts`, ohne Zeitvergleich alt/neu.
 
 Zeichenlast 852×393 auf `high`, 19 Räume gemessen: höchstens 58 Aufrufe und 188.827 Dreiecke. Ottmars Stube lag zuerst bei 256.710 Dreiecken und ist darum schlanker eingerichtet.

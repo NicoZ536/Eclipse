@@ -19,15 +19,15 @@ function loop(long: number, wide: number, r: number, sides = 7): Part {
 }
 /** Eiserner Plattenrand, Front +Z zeigt in die Tiefe: Wulst mit Nieten, darunter Flansch und Träger. 1 mit Halterung und Kette, 2 mit Laterne unter der Kante */
 ExtraDefs.be_iron = { n: 4, build(k, v) {
-  k.block(1.16, 0.2, 0.42, 0, -0.06, -0.06, iron(k, 0.22), { bevel: 0.06 }); k.block(1.1, 0.5, 0.2, 0, -0.56, 0.1, iron(k, -0.06), { bevel: 0.04 }); k.block(1.12, 0.16, 0.5, 0, -0.74, 0, iron(k, 0.08), { bevel: 0.04 });
-  k.add(lathe([[0.1, 0], [0.09, 0.06], [0.03, 0.1]], 7).move(0, 0.13, -0.06), iron(k, 0.34)); if (v % 2) k.add(lathe([[0.09, 0], [0.07, 0.06]], 6).rotX(1.571).move(0.1, -0.3, 0.2), iron(k, 0.2));
+  k.block(1.16, 0.2, 0.42, 0, -0.06, -0.06, iron(k, 0, { c: '#6d80ad', edge: 0.45 }), { bevel: 0.06 }); k.block(1.1, 0.5, 0.2, 0, -0.56, 0.1, iron(k, -0.06), { bevel: 0.04 }); k.block(1.12, 0.16, 0.5, 0, -0.74, 0, iron(k, 0.08), { bevel: 0.04 });
+  k.add(lathe([[0.1, 0], [0.09, 0.06], [0.03, 0.1]], 7).move(0, 0.13, -0.06), iron(k, 0.34, { c: '#c09a58' })); if (v % 2) k.add(lathe([[0.09, 0], [0.07, 0.06]], 6).rotX(1.571).move(0.1, -0.3, 0.2), iron(k, 0.2));
   if (v < 3) k.block(0.26, 1.2 + v * 0.7, 0.3, 0, -1.9 - v * 0.7, -0.22, iron(k, -0.18), { bevel: 0.04 });
   if (v === 1) { k.block(0.3, 0.24, 0.5, 0.3, -0.98, 0.16, iron(k, 0.1), { bevel: 0.04 }); for (let i = 0; i < 6; i++) k.add(loop(0.52, 0.3, 0.055, 5).rotZ(1.571).rotY(i % 2 ? 1.571 : 0).move(0.3, -1.25 - i * 0.38, 0.3), iron(k, 0.05)); }
   if (v === 2) { k.add(tube([[0.2, -0.7, 0.2], [0.2, -0.86, 0.5], [0.2, -1.1, 0.52]], [0.04], 5), iron(k, 0.1)); k.block(0.24, 0.32, 0.24, 0.2, -1.46, 0.52, k.glow(k.t.warm, 0.9), { bevel: 0.03 }); k.block(0.32, 0.07, 0.32, 0.2, -1.13, 0.52, iron(k), { bevel: 0.02 }); k.block(0.3, 0.06, 0.3, 0.2, -1.52, 0.52, iron(k), { bevel: 0.02 }); }
 } };
 /** Rand hölzerner Platten: Randbohle, Balkenköpfe, Stützen nach unten */
 ExtraDefs.be_beam = { n: 3, build(k, v) {
-  const W = (d: number) => k.wood({ c: shade(k.t.wood, d) }); k.block(1.16, 0.24, 0.3, 0, -0.08, -0.02, W(0.22), { bevel: 0.05, rough: 0.02 }); k.block(1.12, 0.3, 0.16, 0, -0.4, 0.02, W(-0.08), { bevel: 0.03 });
+  const W = (d: number) => k.wood({ c: shade(k.t.wood, d) }); k.block(1.16, 0.24, 0.42, 0, -0.08, -0.06, k.wood({ c: '#8a5a34', edge: 0.3 }), { bevel: 0.05, rough: 0.02 }); k.block(1.12, 0.3, 0.16, 0, -0.4, 0.02, W(-0.08), { bevel: 0.03 });
   for (const x of [0]) k.block(0.24, 0.24, 0.7, x, -0.64, 0.02, W(0.1), { bevel: 0.03 }); for (const x of [0.3]) k.block(0.06, 0.05, 0.06, x, 0.15, -0.02, iron(k, 0.2), { bevel: 0.01 });
   if (v !== 1) { k.block(0.26, 2.6, 0.26, v ? 0.2 : -0.2, -3.1, -0.2, W(-0.12), { bevel: 0.03 }); k.add(box(0.18, 1.9, 0.18, 0.03).rotZ(v ? 0.75 : -0.75).move(v ? -0.3 : 0.2, -2, -0.2), W(-0.06)); } else k.block(1.1, 0.2, 0.2, 0, -1.5, -0.3, W(-0.14), { bevel: 0.03 });
 } };
@@ -52,13 +52,15 @@ ExtraDefs.be_vale = { n: 4, tall: true, build(k, v) {
   if (v === 3) for (const [x, z, r] of [[-0.75, 0.1, 0.4], [0.45, -0.6, -0.3], [0.6, 0.7, 1.1]] as const) { k.add(box(0.7, 0.36, 0.5, 0.02).rotY(r).move(x, 0, z), k.wood({ c: '#6a6884', glow: 0.2 })); k.add(box(0.55, 0.55, 0.55, 0.02).rotX(0.785).scale(1.4, 0.72, 0.92).rotY(r).move(x, 0.28, z), { ...snowPaint(k), c: '#ccd8ee', glow: 0.35 }); k.add(box(0.14, 0.16, 0.58, 0.01).rotY(r).move(x, 0.1, z), k.glow('#ffb648', 1)); }
 } };
 
-/** Kante der Kette: Eisen unter Stein und Platten, Balken unter Holz */
+/** Kante der Kette: Eisen unter Stein und Platten, Balken unter Holz. Öffnungen im Boden wechseln ab: geschlossener Eisenrand, aufgebrochener Rand mit fehlenden Stücken, Bohlen; im Holzboden entsprechend Bohlen, aufgebrochen, Eisen */
 export function chainEdge(b: BorderKit, line: Contour) {
-  const { c, r } = b, { w } = c.map;
+  const { c, r } = b, { w } = c.map, hole = line.closed && line.pts.length < 70, [x0, z0] = line.pts.reduce(([x, z], q) => [x + q[0] / line.pts.length, z + q[1] / line.pts.length], [0, 0]);
+  const look = hole ? (Math.floor(x0 * 0.7) + Math.floor(z0 * 1.3) * 2) % 3 : 0, from = fbm2(x0, z0, 2, 93) * 9;
   for (const p of along(line, () => 1)) {
-    const [nx, nz] = b.grad(p.x, p.z, 1.3), inner = c.map.ground[Math.floor(p.z - nz * 1.2) * w + Math.floor(p.x - nx * 1.2)], wood = inner === GROUND.wood;
-const kind = wood ? 'be_beam' : 'be_iron', variant = wood ? r.weighted([{ w: 1, v: 0 }, { w: 4, v: 1 }, { w: 1, v: 2 }]) : r.weighted([{ w: 3, v: 0 }, { w: 1, v: 1 }, { w: 1, v: 2 }, { w: 12, v: 3 }]);
-    for (const off of [-0.16, 0.12, 0.4]) if (b.place(kind, p.x + nx * off, p.z + nz * off, { variant, rot: Math.atan2(nx, nz), y: 0, scale: 1 })) break; // Steht etwas dicht an der Kante, weicht der Rand ein Stück hinaus
+    const [nx, nz] = b.grad(p.x, p.z, 1.3), inner = c.map.ground[Math.floor(p.z - nz * 1.2) * w + Math.floor(p.x - nx * 1.2)], wood = (inner === GROUND.wood) !== (look === 2);
+    const torn = look === 1 ? Math.sin(Math.atan2(p.x - x0, p.z - z0) * 3 + from) : 0; if (torn > 0.25) continue;
+    const kind = wood ? 'be_beam' : 'be_iron', variant = wood ? r.weighted([{ w: 1, v: 0 }, { w: 4, v: 1 }, { w: 1, v: 2 }]) : r.weighted([{ w: 3, v: 0 }, { w: 1, v: 1 }, { w: 1, v: 2 }, { w: 12, v: 3 }]);
+    for (const off of [-0.16, 0.12, 0.4]) if (b.place(kind, p.x + nx * off, p.z + nz * off, { variant, rot: Math.atan2(nx, nz) + (torn ? r.range(-0.22, 0.22) : 0), y: torn ? -r.next() * 0.14 : 0, scale: 1 })) break; // Steht etwas dicht an der Kante, weicht der Rand ein Stück hinaus
   }
 }
 /** Die große Kette läuft unter jedem Steg von Platz zu Platz; seitlich stehen die liegenden Glieder über */
