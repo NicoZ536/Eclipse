@@ -1,0 +1,14 @@
+{
+  "source": "set_sf_a_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 300, 140], "specks": 5},
+  "pieces": [
+    {"id": "-"},
+    {"id": "a_boots_rampart", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0]}, "tones": {"steel": "#767672 #999a97 #525354", "dark": "#333436", "trim": "#b28a3d #926b2d #96815b", "grip": "#6e4a21 #785b36"}},
+    {"id": "a_boots_courier", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"dark": "#64574f #565862 #798a9d", "trim": "#c48e14 #a47522 #83693f", "cloth": "#1d2c49 #3f536f #304362", "grip": "#421e09 #814b12 #522b11 #54412e"}},
+    {"id": "a_boots_mourner", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"bone": "#d7c091 #b4a68b #968e80 #74716e", "cloth": "#304c7f #293c68 #2d384e #484f5f #5f6675", "dark": "#1a1f2f", "trim": "#c89010 #b27b18", "grip": "#7a420d #61564e"}},
+    {"id": "a_boots_coral", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0]}, "tones": {"dark": "#234a3d #1f3939", "grip": "#1f201f", "trim": "#97cb80 #84b176 #749f6b #638c5e #537a52 #416745", "bone": "#f1dda3 #d9d296 #9ca07c"}}
+  ]
+}

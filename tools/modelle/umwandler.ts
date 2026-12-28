@@ -17,6 +17,7 @@ import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './net
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
 import { strays, withoutSplinters } from './splitter';
+import { sleeve } from './huelse';
 import { levelFaces, pieceFaces } from './stueck';
 import { bindParts, separate } from './teile';
 import { stagesOf, type Stage } from './vereinfachen';
@@ -119,6 +120,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   if (s.drop) soup = trimmed(soup, s.drop);
   if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash.above, s.squash.scale);
   if (s.stretch) stretch(soup.position, s.stretch);
+  if (s.sleeve) soup = pickFaces(soup, sleeve(soup.position, s.sleeve));
   if (s.slim) slim(soup.position, s.slim);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt
   const { min, max } = boxOf(soup.position), tall = Math.max(...max.map((v, k) => v - min[k]!)); soup = refine(soup, mixed, tall * 0.012);
