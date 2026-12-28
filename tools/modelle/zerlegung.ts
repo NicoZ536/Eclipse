@@ -21,6 +21,8 @@ const EACH = 0.008;
 const BUDGET = 0.045;
 /** Farbstreifen am Schnitt, die im Mittel schmaler sind (m) oder kleiner (m²), gehen in der Nachbarfarbe desselben Teils auf: Sonst zerfiele eine Zierkante in Splitter auf beiden Seiten */
 const SLIVER = 0.02, CRUMB = 0.0006;
+/** Ab diesem Gewicht am eigenen Teil gelten die Gewichte der Vorlage unverändert */
+const SURE = 0.95;
 /** Geprüfte Drehungen je Gelenk */
 const TURNS = 22;
 /** So tief (m) liegt jede Kappe in der Ruhehaltung mindestens unter der Haut */
@@ -112,7 +114,27 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
   // Ausgabe: Punkte und Orte entstehen je Teil neu
   const place: number[] = [], position: number[] = [], look: number[] = [], shade: number[] = [], thick: number[] = [], skinIndex: number[] = [], skinWeight: number[] = [], looks: Look[] = d.looks.map((l) => ({ ...l })), spots = new Map<string, number>(), points = new Map<string, number>();
   const skins = new Map<string, [number, number][]>();
-  const skinOf = (p: number, part: number) => { const key = `${p},${part}`; let l = skins.get(key); if (l) return l; l = []; for (let b = 0; b < m; b++) if (belongs[b] === part && W[p * m + b]! > 0) l.push([b, W[p * m + b]!]); const sum = l.reduce((s, e) => s + e[1], 0); l = sum > 0.02 ? l.map(([b, w]): [number, number] => [b, w / sum]).sort((a, b) => b[1] - a[1]).slice(0, 4) : [[part < 0 ? nearestTrunk(p) : bones.indexOf(known[part]!.bone), 1]]; skins.set(key, l); return l; };
+  const skinOf = (p: number, part: number) => {
+    const key = `${p},${part}`; let l = skins.get(key); if (l) return l; const w = spread(part), o = home[p]! * m; l = []; let sum = 0;
+    for (let b = 0; b < m; b++) { const x = w[o + b]!; if (x > 0.004) l.push([b, x]); }
+    l = l.sort((a, b) => b[1] - a[1]).slice(0, 4); for (const e of l) sum += e[1];
+    skins.set(key, (l = sum > 0.02 ? l.map(([b, x]): [number, number] => [b, x / sum]) : [[part < 0 ? nearestTrunk(p) : bones.indexOf(known[part]!.bone), 1]])); return l;
+  };
+  /** Nachbarn der Orte über die Kanten aller Netzstufen */
+  const beside = new Map<number, Set<number>>(); for (const T of d.lists) for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const a = home[d.place[T[t + k]!]!]!, b = home[d.place[T[t + ((k + 1) % 3)]!]!]!; if (a !== b) for (const [x, y] of [[a, b], [b, a]] as const) { const l = beside.get(x); if (l) l.add(y); else beside.set(x, new Set([y])); } }
+  /** Gewichte aller Orte, wenn sie zu `part` gehörten. Wer kaum an diesem Teil hing, erbt von den Nachbarn, die es tun: Den winzigen Rest hochgerechnet, zöge jeder Punkt anderswohin */
+  const spreads = new Map<number, Float32Array>();
+  function spread(part: number): Float32Array {
+    let w = spreads.get(part); if (w) return w; spreads.set(part, (w = new Float32Array(d.places * m))); const own = new Float32Array(d.places * m), hold = new Float32Array(d.places), spots = [...beside.keys()];
+    for (const p of spots) { let sum = 0; for (let b = 0; b < m; b++) if (belongs[b] === part) sum += W[p * m + b]!; if (sum <= 0) continue; hold[p] = Math.min(1, sum / SURE) ** 2; for (let b = 0; b < m; b++) if (belongs[b] === part) w[p * m + b] = own[p * m + b] = W[p * m + b]! / sum; }
+    const loose = spots.filter((p) => hold[p]! < 1), row = new Float64Array(m);
+    for (let round = 0; round < 80; round++) for (let q = 0; q < loose.length; q++) {
+      const p = loose[round % 2 ? loose.length - 1 - q : q]!, h = hold[p]!; let all = 0; row.fill(0);
+      for (const o of beside.get(p)!) { let some = 0; for (let b = 0; b < m; b++) { const x = w[o * m + b]!; row[b]! += x; some += x; } if (some > 0.5) all++; }
+      if (all) for (let b = 0; b < m; b++) w[p * m + b] = h * own[p * m + b]! + ((1 - h) * row[b]!) / all;
+    }
+    return w;
+  }
   const nearestTrunk = (p: number) => { let best = 0, low = Infinity; bones.forEach((_, b) => { if (belongs[b] !== -1) return; const l = V(d.rest!, b).distanceTo(V(placeAt, p)); if (l < low) { low = l; best = b; } }); return best; };
   /** Ort der Vorlage je neuem Ort */ const source = new Map<number, number>();
   const spot = (key: string) => { let i = spots.get(key); if (i === undefined) spots.set(key, (i = spots.size)); return i; };
