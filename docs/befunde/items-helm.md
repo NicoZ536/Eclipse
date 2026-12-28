@@ -101,3 +101,5 @@ Alle Baupläne am Wächter (Helme, Schultern) und am Schatten (Rücken) durchges
 | `plain` | Fuhrmann, Lehrling, Grubenpanzer, Rauchkessel, Totengräber | braune Kugel mit Scheibe | zwei Lagen Leder mit Naht, Rand und Nieten |
 
 Die Umrisse (`outlines/armor.json`) ändern sich dadurch und müssen beim Zusammenführen neu erzeugt werden.
+
+Zum Prüfen gehört auch `tests/meta.arsenal.test.ts`: Er begrenzt das Bodenmodell je Rüstungsteil auf 1440 Dreiecke. Die erste Fassung der Schuppenschulter lag darüber und ist vereinfacht.
