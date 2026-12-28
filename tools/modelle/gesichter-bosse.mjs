@@ -5,6 +5,7 @@
  * `slim` = [Dreiecke, ab Höhe]: So viele gibt der Körper unterhalb des Kopfes ab, wo die Datei sonst über 150 kB käme.
  * `skin` = Hautton der Datei, `z` = ab dieser Tiefe wird überdeckt (dahinter liegen Hinterkopf und Kragen), `clean` = Kästen [x, y, Farbe statt Haut] mit alten Zügen,
  * `keep` = Farben, die darin bleiben (Brauen, Bart), `ease` = Kästen [x, y], deren Kerben glatt werden, `eyes` und `lips` = Angaben für gesicht.mjs.
+ * Osric, Frauke und Arnulf stehen bei ihren Bewohnern in nachbesserungen.mjs: eine Person, ein Gesicht.
  */
 import { brow, eyes, lips } from './gesicht.mjs';
 
@@ -27,12 +28,12 @@ export const BOSS_FACES = {
     eye: [-0.006, 2.046, 0.047, { w: 0.021, h: 0.0115, slant: -0.16, peak: -0.1, droop: 0.26, bag: 0.9, iris: '6d86a0', lash: '3a2f33', white: 'efe9e0', skin: 'cfab93' }],
     mouth: [-0.006, 1.9465, { w: 0.029, smile: -0.003, up: 0.0025, low: 0.004, bow: 0.2, lip: 'a8685f', lipLow: 'bf8274', rim: '6a3a38' }] }),
   // Edda: freundlich und voller Sorge, dass das Kind friert; große sanfte Augen mit hellem Frostschein, nach außen geneigt, weicher Mund
-  frost_nurse: face({ skin: 'e8cfc1', z: -0.05, clean: [[[-0.132, -0.03], [2.082, 2.172]], [[0.012, 0.105], [2.082, 2.172]], [[-0.045, 0.03], [1.984, 2.014]]],
+  frost_nurse: face({ skin: 'e8cfc1', z: -0.05, clean: [[[-0.1335, -0.029], [2.081, 2.173]], [[0.012, 0.105], [2.082, 2.172]], [[-0.045, 0.03], [1.984, 2.014]]],
     eye: [-0.0115, 2.107, 0.0735, { w: 0.0275, h: 0.0165, slant: -0.14, peak: -0.05, round: 2.1, droop: 0.12, bag: 0.6, iris: '86cbea', glow: 0.55, lash: '4a4658', white: 'eef2f2', skin: 'cfb3a8', pupil: '27405e' }],
     mouth: [-0.009, 1.997, { w: 0.03, smile: 0.0045, up: 0.004, low: 0.0065, bow: 0.4, lip: 'a87680', lipLow: 'bf8f93', rim: '6c4650' }],
     more: [1, -1].map((g) => brow(g, -0.0115 + g * 0.074, 2.141, { w: 0.029, r: 0.0036, arch: 0.3, tone: 'a9a4ae' })) }),
   // Halvar: grober, treuer Dienstmann; schmale eisblaue Augen unter schweren Lidern (beide Augen: ein blindes ist nirgends erzählt), verkniffener Mund im Bart
-  snow_warden: face({ deep: 0.022, slim: [180, 1.85], skin: 'dcae94', z: 0.05, keep: ['f4f6fa', 'dfe0ea'], clean: [[[-0.102, -0.012], [1.98, 2.0255]], [[0.022, 0.1], [1.98, 2.0255]], [[-0.07, 0.085], [1.835, 1.895], 'f4f6fa']],
+  snow_warden: face({ deep: 0.022, slim: [260, 1.85], skin: 'dcae94', z: 0.05, keep: ['f4f6fa', 'dfe0ea'], clean: [[[-0.102, -0.012], [1.98, 2.0255]], [[0.022, 0.1], [1.98, 2.0255]], [[-0.07, 0.085], [1.835, 1.895], 'f4f6fa']],
     eye: [0, 2.0045, 0.0565, { w: 0.0235, h: 0.0125, slant: -0.05, round: 2.8, droop: 0.34, bag: 0.8, iris: '5fa6d2', glow: 0.35, lash: '35262a', white: 'e9ecec', skin: 'bd8d76' }],
     mouth: [0.006, 1.868, { w: 0.03, smile: -0.005, up: 0.002, low: 0.007, bow: 0.1, lip: '9c5f55', lipLow: 'b67a6c', rim: '4e2b2c' }] }),
   // Kapitänin Runa: tot und noch im Dienst; gerader, strenger Blick aus seegrünem Licht, blasser fester Mund
@@ -42,7 +43,7 @@ export const BOSS_FACES = {
     more: [1, -1].map((g) => brow(g, 0.008 + g * 0.062, 1.997, { w: 0.027, r: 0.0032, arch: 0.22, tone: '8f8b86' })) }),
   // Nesrin: uralt und wach, vom Licht fast blind; blassgoldene Iris, hellgraue Pupille, messingfarbene Lidkante, stiller weiser Mund
   light_keeper: face({ rise: 0.015, skin: 'd9b296', z: -0.06, clean: [[[-0.128, -0.036], [2.008, 2.073]], [[0.026, 0.1], [2.008, 2.0625]]], keep: ['6e3818'],
-    eye: [-0.0095, 2.036, 0.0725, { w: 0.026, h: 0.0145, slant: 0.12, peak: 0.15, droop: 0.2, bag: 0.6, big: 1.05, iris: 'e2bb5c', glow: 0.35, lash: '7a4a1c', white: 'f6f0e2', skin: 'bd9276', pupil: 'a88f66' }],
+    eye: [-0.0095, 2.036, 0.0725, { w: 0.026, h: 0.0145, slant: 0.12, peak: 0.15, droop: 0.2, bag: 0.6, big: 1.05, iris: 'e2bb5c', glow: 0.35, lash: '5a3214', white: 'f6f0e2', skin: 'bd9276', pupil: '7d5f34' }],
     mouth: [-0.003, 1.902, { w: 0.029, smile: 0.002, up: 0.004, low: 0.006, bow: 0.5, lip: '9c5e50', lipLow: 'b47866', rim: '5a302c' }] }),
   // Karhaz: Herr der Esse; Glut in breiten, zornig geneigten Augen, dunkel wie Ruß, der Mund ein harter Strich im Bart
   ash_tyrant: face({ deep: 0.022, slim: [1350, 1.98], skin: 'ecd8b8', z: -0.09, keep: [], clean: [[[-0.135, -0.045], [2.186, 2.2425]], [[0.022, 0.118], [2.186, 2.2445]]],
@@ -51,18 +52,6 @@ export const BOSS_FACES = {
   // Das Orakel: Die Binde bleibt. Blaugrüne, leicht geöffnete Lippen wie unter Wasser
   drowned_oracle: face({ skin: 'e9e3d1', z: -0.2, clean: [[[-0.035, 0.01], [1.936, 1.96]]],
     mouth: [-0.011, 1.947, { w: 0.02, smile: -0.0015, up: 0.0042, low: 0.0055, bow: 0.8, open: 0.0025, lip: '5f8f8c', lipLow: '7fa9a0', rim: '2f5658', cave: '1c3a40', teeth: 'dfe6da' }] }),
-  // Osric: hat aus Angst abgeschlossen; große, schuldbewusste, wässrig graubraune Augen, tief hängende Säcke, kleiner Mund unter dem Schnurrbart
-  councilman: face({ skin: 'e4c0a0', z: 0.14, keep: ['cfc8bc', '97827c'], clean: [[[-0.1, -0.025], [1.762, 1.832]], [[0.012, 0.088], [1.762, 1.832]], [[-0.06, 0.045], [1.643, 1.682], 'cfc8bc']],
-    eye: [-0.007, 1.798, 0.0555, { w: 0.0235, h: 0.0165, slant: -0.2, peak: -0.1, round: 2, droop: 0.06, bag: 1, big: 0.85, iris: '8c8462', lash: '43363a', white: 'f3eee6', skin: 'c79f82' }],
-    mouth: [-0.008, 1.66, { w: 0.026, smile: -0.004, up: 0.0015, low: 0.006, bow: 0.1, lip: 'a5655a', lipLow: 'bb7c6c', rim: '58302f' }] }),
-  // Arnulf: alter Schmied, gutmütig; helle blaugraue Augen wie sein Enkel, Lachfalten, warmer Mund im weißen Bart
-  chain_father: face({ deep: 0.022, rise: 0.02, skin: 'e3b898', z: 0.1, keep: ['efe8d8'], clean: [[[-0.075, -0.03], [1.505, 1.553]], [[0.03, 0.07], [1.505, 1.553]], [[-0.055, 0.055], [1.43, 1.449], 'efe8d8']],
-    eye: [-0.001, 1.5275, 0.0455, { w: 0.0185, h: 0.0125, slant: -0.08, peak: 0.05, round: 2.4, droop: 0.16, bag: 0.8, iris: '6b8da0', lash: '3f2a24', white: 'f5eee2', skin: 'c79678' }],
-    mouth: [0.001, 1.439, { w: 0.029, smile: 0.0045, up: 0.0015, low: 0.0065, bow: 0.1, lip: 'a65a4c', lipLow: 'bd7462', rim: '5c2c28' }] }),
-  // Frauke: flink und mutig; große blaugrüne Augen mit Wimpern, voller Mund mit leichtem Lächeln
-  chain_daughter: face({ slim: [420, 1.5], skin: 'ecc6ad', z: 0.1, keep: ['7c3a33', 'c4552f'], clean: [[[-0.1, -0.044], [1.667, 1.7195]], [[0.008, 0.055], [1.667, 1.7175]], [[-0.04, 0.022], [1.604, 1.622]]],
-    eye: [-0.0195, 1.692, 0.052, { w: 0.0215, h: 0.0145, slant: 0.1, peak: 0.12, round: 2.2, droop: 0.02, lashes: 3, iris: '4f8f84', lash: '3a1a18', white: 'f8f3ec', skin: 'cf9f88' }, { right: { dx: -0.002 }, left: { w: 0.019, dx: -0.001 } }],
-    mouth: [-0.009, 1.6135, { w: 0.0245, smile: 0.0035, skew: 0.0015, up: 0.0045, low: 0.0065, bow: 0.8, lip: 'a84f48', lipLow: 'c2695c', rim: '64282a' }] }),
   // ---- Zwischenbosse
   // Mechthild: kurzsichtig über dem Webrahmen; kleine violettgraue Augen hinter der Brille, zugekniffen, eingefallener schmaler Mund
   cloth_weaver: face({ skin: 'e2c7b1', z: -0.12, clean: [[[-0.0525, -0.0085], [1.603, 1.642]], [[0.037, 0.078], [1.6, 1.6405]]],
@@ -103,7 +92,7 @@ export const BOSS_FACES = {
     eye: [-0.0085, 1.985, 0.0545, { w: 0.021, h: 0.0105, slant: -0.12, peak: 0.1, round: 2.5, droop: 0.2, bag: 0.7, iris: '3a68b0', lash: '3a2824', white: 'f1ebe2', skin: 'cb9a7c' }],
     mouth: [0, 1.861, { w: 0.028, smile: 0.0015, skew: 0.002, up: 0.0015, low: 0.0055, bow: 0.1, lip: 'a4624f', lipLow: 'ba7b66', rim: '5a3029' }] }),
   // Torge: hört nichts und starrt aus dem Schatten des Helms; bernsteinrote Augen, der Mund liegt ganz unter dem Bart
-  belfry_warden: face({ skin: 'e9b094', z: 0.05, clean: [[[-0.083, -0.012], [1.996, 2.028]], [[0.05, 0.105], [1.996, 2.028]]],
+  belfry_warden: face({ skin: 'e9b094', z: 0.05, clean: [[[-0.083, -0.012], [1.996, 2.028]], [[0.049, 0.106], [1.9945, 2.0285]]],
     eye: [0.016, 2.0125, 0.0625, { w: 0.0215, h: 0.0105, slant: 0.08, round: 2.6, droop: 0.12, bag: 0.6, iris: 'b86a3a', lash: '2c1a1e', white: 'eee4d8', skin: 'c78c74' }] }),
   // Sigrun: Aufseherin, vom Feuer ausgelaugt und unnachgiebig; glutbraune Augen, gerade Lider, aufeinandergepresster Mund
   forge_warden: face({ skin: 'f0c09f', z: 0.05, clean: [[[-0.12, -0.03], [1.932, 1.977]], [[0.004, 0.085], [1.932, 1.977]], [[-0.045, 0.02], [1.848, 1.866]]], keep: ['76503a'],

@@ -97,7 +97,7 @@ export function fleetCaptain(detail: number): FigureModel {
 
   const roll = rollWeapon(), hang = hanging(70, 6), up: V3 = [0, 1, 0], z = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), Y = new THREE.Vector3(0, 1, 0);
   const extra = (c: ExtraCtx) => {
-    const S = c.S, f = phases(c), dead = c.clip === 'death' ? ramp(c.u, 0.35, 0.8) : 0; live(c, { seed: 2.6, smile: -0.05, beam: 0.05, lids: 0.2, brows: -0.1, tilt: 0.1, gaze: 0.35 }); z.set(0, 0, 1).applyQuaternion(S.q[B.wpnR]!); roll(c, backOf(z, c.clip === 'sweep' || c.clip === 'attack1' || c.clip === 'attack2', up), 0, c.clip === 'thrust' && c.u > 0.8 && c.u < 1.8); S.follow(licht);
+    const S = c.S, f = phases(c), dead = c.clip === 'death' ? ramp(c.u, 0.35, 0.8) : 0; live(c, { seed: 4.9, smile: -0.05, beam: 0.05, lids: 0.1, brows: -0.1, tilt: 0.1, gaze: 0.35 }); z.set(0, 0, 1).applyQuaternion(S.q[B.wpnR]!); roll(c, backOf(z, c.clip === 'sweep' || c.clip === 'attack1' || c.clip === 'attack2', up), 0, c.clip === 'thrust' && c.u > 0.8 && c.u < 1.8); S.follow(licht);
     const g = glass(c.clip, c.act, c.u); p.copy(S.p[rohr]!); hang(c, rohr, p, 0.1); size(S, rohr, 1 - g, B.hips); size(S, hand, g, B.wpnL);
     // Signallicht: erst in den Augen und auf der Schneide, in Phase 3 strahlt es
     const on = f.a * (1 - dead), far = f.b * (1 - dead), pulse = 1 + 0.07 * Math.sin(c.t * 4.1); size(S, blick, lit(c.clip, c.u, c.t, 0.35 + 0.5 * on + 0.15 * far) * (on < 0.05 && dead === 0 ? 0.0 : 1), B.head); size(S, strahl, 0.85 * far * pulse, B.head); size(S, stern, on * (0.75 + 0.35 * far) * (1 + 0.12 * Math.sin(c.t * 3.3)), B.head); size(S, licht, on > 0.5 ? 1 : on * 2, B.wpnR);
