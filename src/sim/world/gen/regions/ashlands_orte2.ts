@@ -22,20 +22,20 @@ export const LINKS: Look = {
     S: ort('Der Kettenhang', {
       floor: [[G.dirt, 0, -5, 8, 3.4, 1.2, 0, 'rund'], [G.tile, 1, 5, 2.4, 5, 0.2, -0.15]],
       tall: [['sun_link', -4.6, -8.8, Q, 0.85, 1], ['sun_link', 1.6, -8.8, Q, 0.85, 0], ['chain_pillar', 7.8, -6, -0.4, 1.3]],
-      set: [['chain_pillar', -8.6, -3.4, 0.4, 1], ['crate', -7, 2.4, 0.3, 1, 3], ['barrel', -7.8, 4.2, 0, 1, 3], ['anvil', 7.4, 1.6, 0.3], ['cage', -7.6, -1.4, 0.8], ['brazier', 5, 6.4, 0, 1.2], ['brazier', -2.6, 8, 0, 1.2], ['bones', -5, 5.6]],
+      set: [['chain_pillar', -8.6, -3.4, 0.4, 1], ['crate', -7, 2.4, 0.3, 1, 3], ['barrel', -7.8, 4.2, 0, 1, 3], ['anvil', 7.4, 1.6, 0.3], ['cage', -7.6, -1.4, 0.8], ['brazier', 5, 6.4, 0, 1.2], ['brazier', -2.6, 8, 0, 1.2]],
     }),
     // Das Loch, aus dem sie die Kette heben. Der Kran steht schon daneben
     A: ring('Das erste Glied', 4.2, {
       mark: [2.6, -8.2],
       floor: [[G.tile, 0, 0, 8, 8, 0.3, 0, 'rund'], [G.stone, 0, 0, 6, 6, 0.2, 0, 'rund']],
       tall: [['crane', -7.6, -3.4, 1.2, 1.4, 1]],
-      set: [...saum(5.1, 12, (i) => (i % 3 === 1 ? null : 'candles')), ['chain_pillar', 8.6, -5.4, -0.6, 1.1], ['chain_pillar', -5.6, 8, 2.4, 1], ['chain_pillar', 7.2, 6.8, -2.4, 1], ['crate', -9.6, 1.4, 0.4, 1, 3], ['barrel', -8.8, 3.6, 0, 1, 3], ['brazier', 5.6, -8, 0, 1.2], ['brazier', 3, 9.4, 0, 1.1], ['bones', -2, 8.6]],
+      set: [...saum(5.1, 12, (i) => (i % 3 === 1 ? null : 'candles')), ['chain_pillar', 8.6, -5.4, -0.6, 1.1], ['chain_pillar', -5.6, 8, 2.4, 1], ['chain_pillar', 7.2, 6.8, -2.4, 1], ['crate', -9.6, 1.4, 0.4, 1, 3], ['barrel', -8.8, 3.6, 0, 1, 3], ['brazier', 5.6, -8, 0, 1.2], ['brazier', 3, 9.4, 0, 1.1]],
     }),
     // Hier schliefen die, die an der Kette zogen. An der Wand stehen ihre Betten, daneben die Käfige
     B: ort('Lager der Kettenknechte', {
       floor: [[G.dirt, 1, -3, 9, 5, 1.2, 0, 'rund'], [G.wood, -1, -7.4, 5, 1.6, 0.2]],
       tall: [['bunk', -4.4, -7.4, 0, 1, 0], ['bunk', -1.6, -7.6, 0, 1, 1], ['bunk', 1.2, -7.5, 0, 1, 2]],
-      set: [['campfire', 4.6, -4.4, 0, 0.9, 1], ['log', 6.8, -5.4, 0.6, 0.8, 0], ['cage', 8.6, -1.4, -0.7, 1.1], ['cage', 8.4, 1.6, -0.9, 1.1, 1], ['chain_pillar', 7, 5.2, -0.6, 1], ['long_table', -4.6, -3.8, 0.1, 0.9, 1], ['weapon_rack', 5.4, 7, -2.4], ['urn', -7, -6], ['bones', 5.6, 3], ['skull_pile', -5.4, 5.8, 0, 0.9], ['crate', -6.8, 4.8, 0.3, 1, 1]],
+      set: [['campfire', 4.6, -4.4, 0, 0.9, 1], ['log', 6.8, -5.4, 0.6, 0.8, 0], ['cage', 8.6, -1.4, -0.7, 1.1], ['cage', 8.4, 1.6, -0.9, 1.1, 1], ['chain_pillar', 7, 5.2, -0.6, 1], ['long_table', -4.6, -3.8, 0.1, 0.9, 1], ['weapon_rack', 5.4, 7, -2.4], ['urn', -7, -6], ['skull_pile', -5.4, 5.8, 0, 0.9], ['crate', -6.8, 4.8, 0.3, 1, 1]],
     }),
     // Der Abgrund darunter leuchtet violett, das Glied ist noch heiß
     C: ring('Das zweite Glied', 3.4, {
@@ -48,7 +48,7 @@ export const LINKS: Look = {
       floor: [[G.dirt, -5, 0, 5, 7, 1.4, 0, 'rund']],
       mass: [[SOLID.void, 9.4, 4.4, 3.6, 3, 1, 0, 'rund'], [SOLID.void, -10.4, -7.6, 3, 2.4, 1, 0, 'rund']],
       tall: [['sun_link', -6.2, -1.6, 0.5, 1.1, 1], ['sun_link', -5.6, 7, 2.2, 0.9, 1]],
-      set: [['rubble', -1.4, -6.2, 0.3], ['rubble', 5.4, 5.4, 1, 0.9], ['rubble', -8, 2.4, 0.4], ['chain_pillar', 7, 0.6, -0.9, 1], ['banner_torn', -3.4, -8.2, 0.1], ['bones', -3.2, 1.6], ['obsidian', 0.6, -8.8, 0, 1.1], ['brazier', -3.6, -7, 0, 1.1], ['crate', -8.4, 5, 0.5, 1, 3]],
+      set: [['rubble', -1.4, -6.2, 0.3], ['rubble', 5.4, 5.4, 1, 0.9], ['rubble', -8, 2.4, 0.4], ['chain_pillar', 7, 0.6, -0.9, 1], ['banner_torn', -3.4, -8.2, 0.1], ['obsidian', 0.6, -8.8, 0, 1.1], ['brazier', -3.6, -7, 0, 1.1], ['crate', -8.4, 5, 0.5, 1, 3]],
     }),
     // Schwarze Sonne im Boden, vier Anker, ein Stein mit den Namen der Schmiede
     E: ring('Das letzte Glied', 3.6, {
@@ -61,7 +61,7 @@ export const LINKS: Look = {
     X: ort('Fester Boden', {
       floor: [[G.dirt, 1, 0, 9, 8, 1.4, 0, 'rund'], [G.stone, -5, 0.6, 5, 2.4, 0.5]],
       tall: [['tower_ruin', 2.4, -8, 0, 0.95, 0], ['charred_tree', 8.6, -5, 0.4, 1.6, 0]],
-      set: [['fence', -4.4, -4.6, 1.2, 1, 0], ['fence', -4.8, 5, 1.9, 1, 1], ['weapon_rack', -1.6, -6.2, 0.2], ['brazier', -2.4, -4.6, 0, 1.2], ['tent', 7.6, 1.4, -1, 0.9, 0], ['campfire', 5.2, 4.2, 0, 0.9, 1], ['log', 3.4, 6.4, 0.5, 0.8, 0], ['crate', 5.8, -4.4, 0.3, 1, 3], ['barrel', 7.4, -2.6, 0, 1, 3], ['bones', -1.6, 6.8], ['banner_torn', -3.4, 7.6, 0.4], ['rubble', 0.2, 9, 0.5, 0.9]],
+      set: [['fence', -4.4, -4.6, 1.2, 1, 0], ['fence', -4.8, 5, 1.9, 1, 1], ['weapon_rack', -1.6, -6.2, 0.2], ['brazier', -2.4, -4.6, 0, 1.2], ['tent', 7.6, 1.4, -1, 0.9, 0], ['campfire', 5.2, 4.2, 0, 0.9, 1], ['log', 3.4, 6.4, 0.5, 0.8, 0], ['crate', 5.8, -4.4, 0.3, 1, 3], ['barrel', 7.4, -2.6, 0, 1, 3], ['banner_torn', -3.4, 7.6, 0.4], ['rubble', 0.2, 9, 0.5, 0.9]],
     }),
   },
   legs(c, p) {
@@ -84,7 +84,7 @@ export const FIRES: Look = {
     S: ort('Aufstieg zum Krater', {
       floor: [[G.dirt, -4, 1, 6, 5, 1.4, 0, 'rund'], [G.stone, 4.4, -3.4, 5, 2.2, 0.6, 0.6]],
       tall: [['monolith', -3.4, -7.4, 0.2, 1.4, 1]],
-      set: [['brazier', -5.8, -6.4, 0, 1.2], ['brazier', -0.8, -7.4, 0, 1.2], ['cart', -7.8, 0.4, 0.7, 1, 1], ['bones', -5, 5.4, 0.5], ['bones', 1.4, 6, 2], ['weapon_rack', -6.4, 4, 1.8], ['banner_torn', 6.4, 1.6, -0.4], ['gravestone', 5.4, 5.4, -0.4], ['gravestone', 7, 4, -0.5], ['skull_pile', -1.4, 7.4], ['obsidian', 8, 0, 0, 1.2]],
+      set: [['brazier', -5.8, -6.4, 0, 1.2], ['brazier', -0.8, -7.4, 0, 1.2], ['cart', -7.8, 0.4, 0.7, 1, 1], ['weapon_rack', -6.4, 4, 1.8], ['banner_torn', 6.4, 1.6, -0.4], ['gravestone', 5.4, 5.4, -0.4], ['gravestone', 7, 4, -0.5], ['skull_pile', -1.4, 7.4], ['obsidian', 8, 0, 0, 1.2]],
     }),
     // Vor dem Ofen liegt der Kohlenplatz, die Loren kamen von rechts
     A: ort('Der westliche Hochofen', {
@@ -92,34 +92,34 @@ export const FIRES: Look = {
       floor: [[G.tile, 0, -5, 8, 4, 0.3], [G.dirt, -5, -1.4, 4, 3, 1, 0, 'rund'], [G.ember, -1.4, -4.4, 2.6, 1.2, 0.6, 0, 'rund']],
       mass: [[SOLID.lava, 7.6, 9.4, 4, 2.2, 0.6, 0.4, 'rund']],
       tall: [['chimney', -1.4, -7.4, 0, 1.35, 0], ['chimney', -5.4, -7.8, 0, 1, 1], ['pillar', 7.4, -6.4, 0, 1]],
-      set: [['coal_heap', -8.6, -1.4, 0.4, 0.9, 0], ['ore_cart', -5.2, -3.2, 1.2, 1, 0], ['rail_track', 6.4, -3.4, Q - 0.2], ['ore_cart', 8.6, -2.8, Q - 0.2, 1, 2], ['bellows', 1.6, -8, -0.9, 1, 1020], ['crate', 6.4, 5, 0.3, 1, 3], ['chain_pillar', 3.4, 8, -0.4, 1], ['chain_pillar', 9.4, 5, -0.4, 1], ['barrel', -8.4, 3, 0, 1, 3], ['bones', 0.6, 7]],
+      set: [['coal_heap', -8.6, -1.4, 0.4, 0.9, 0], ['ore_cart', -5.2, -3.2, 1.2, 1, 0], ['rail_track', 6.4, -3.4, Q - 0.2], ['ore_cart', 8.6, -2.8, Q - 0.2, 1, 2], ['bellows', 1.6, -8, -0.9, 1, 1020], ['crate', 6.4, 5, 0.3, 1, 3], ['chain_pillar', 3.4, 8, -0.4, 1], ['chain_pillar', 9.4, 5, -0.4, 1], ['barrel', -8.4, 3, 0, 1, 3]],
     }),
     // Hier kippten sie die Schlacke den Hang hinunter; es zischt noch
     B: ort('Schlackenhang', {
       floor: [[G.dirt, 0, -4, 9, 3.4, 1.6, 0, 'rund'], [G.ember, -4, -5, 2.2, 1.2, 0.8, 0, 'rund'], [G.ember, 4.6, 5.6, 2, 1.2, 0.8, 0, 'rund']],
       mass: [[SOLID.lava, 1, -7.8, 1.2, 3, 0.4, 0.4, 'rund'], [SOLID.lava, -1, 9, 3.6, 1.6, 0.6, 0, 'rund']],
       tall: [['coal_heap', -4.6, -8, 0, 1.25, 1], ['coal_heap', 5.4, -7, 0.6, 1.15, 0]],
-      set: [['ore_cart', -7.6, -5, 0.8, 1, 1], ['ore_cart', 0.6, -4.4, 2, 1, 1], ['lava_vent', -4, -4.8, 0, 1, 0], ['lava_vent', 4.6, 5.8, 0, 0.9, 1], ['rock_large', 8.8, -3.4, 0.4, 0.8], ['obsidian', -6.6, 4.8, 0, 1.3], ['obsidian', -4.6, 6.6, 0, 1], ['obsidian', 6.8, 4.4, 0, 1.2], ['rubble', -8.4, 2.2, 0.2], ['bones', 2, 6.2]],
+      set: [['ore_cart', -7.6, -5, 0.8, 1, 1], ['ore_cart', 0.6, -4.4, 2, 1, 1], ['lava_vent', -4, -4.8, 0, 1, 0], ['lava_vent', 4.6, 5.8, 0, 0.9, 1], ['rock_large', 8.8, -3.4, 0.4, 0.8], ['obsidian', -6.6, 4.8, 0, 1.3], ['obsidian', -4.6, 6.6, 0, 1], ['obsidian', 6.8, 4.4, 0, 1.2], ['rubble', -8.4, 2.2, 0.2]],
     }),
     // Der Wasserturm leckt: der einzige kühle Fleck am ganzen Krater
     C: ort('Der Hochofen am Wasserturm', {
       mark: [2.4, -5],
       floor: [[G.tile, 1, -4.6, 8, 4, 0.3], [G.shallow, 7.4, 0, 3, 3.4, 0.6, 0, 'rund']],
       tall: [['tower_ruin', 6.6, -6.8, 0, 1.05, 0], ['chimney', 1, -8.6, 0, 1.15, 0], ['pipes', 9.6, -3, -1, 1, 1021]],
-      set: [['well', 7.8, 0.4, -0.6, 1, 0], ['bath_tub', 9.2, 3.4, -0.7, 1, 1020], ['barrel', 6, 4, 0, 1, 1], ['barrel', 7.2, 5, 0, 1, 3], ['coal_heap', -6.4, 6, 0.3, 0.8, 0], ['ore_cart', -8, 2.4, 0.6, 1, 0], ['chain_pillar', -4, 8, 0.4, 1], ['brazier', -8.6, -1, 0, 1.1], ['crate', 9.4, -3, 0.2, 1, 3], ['bones', 0.4, 6.8]],
+      set: [['well', 7.8, 0.4, -0.6, 1, 0], ['bath_tub', 9.2, 3.4, -0.7, 1, 1020], ['barrel', 6, 4, 0, 1, 1], ['barrel', 7.2, 5, 0, 1, 3], ['coal_heap', -6.4, 6, 0.3, 0.8, 0], ['ore_cart', -8, 2.4, 0.6, 1, 0], ['chain_pillar', -4, 8, 0.4, 1], ['brazier', -8.6, -1, 0, 1.1], ['crate', 9.4, -3, 0.2, 1, 3]],
     }),
     // Ein Rastplatz zwischen warmen Schloten: Hier trocknete die Wache ihre Stiefel
     D: ort('Schlotpfad', {
       floor: [[G.dirt, 0, 0, 7, 6, 1.4, 0, 'rund'], [G.ember, 7.4, -1.4, 2, 3, 0.9, 0, 'rund']],
       tall: [['tent', -7.4, -3, 0.9, 0.95, 0], ['obsidian', 4, -8.2, 0, 1.6]],
-      set: [['lava_vent', 7.6, -3.2, 0, 1.1, 0], ['lava_vent', 8.2, 0.6, 0, 0.9, 1], ['lava_vent', 6.2, 3.6, 0, 0.8, 2], ['rock_large', 9.8, -1.4, 0, 0.8], ['weapon_rack', -8, 1.4, 1.3], ['crate', -6.6, 3.8, 0.4, 1, 3], ['barrel', -5.4, 5.6, 0, 1, 3], ['table', 5.4, -5.8, -0.4, 1, 1], ['obsidian', 5.6, 7, 0, 1.2], ['bones', 3, 6.4]],
+      set: [['lava_vent', 7.6, -3.2, 0, 1.1, 0], ['lava_vent', 8.2, 0.6, 0, 0.9, 1], ['lava_vent', 6.2, 3.6, 0, 0.8, 2], ['rock_large', 9.8, -1.4, 0, 0.8], ['weapon_rack', -8, 1.4, 1.3], ['crate', -6.6, 3.8, 0.4, 1, 3], ['barrel', -5.4, 5.6, 0, 1, 3], ['table', 5.4, -5.8, -0.4, 1, 1], ['obsidian', 5.6, 7, 0, 1.2]],
     }),
     // Drei Öfen im Halbkreis, in der Mitte die schwarze Sonne: der Platz des Heizers
     E: ort('Der letzte Hochofen', {
       mark: [-1.6, 6.8],
       floor: [[G.tile, 0, 0, 10.4, 10.4, 0.4, 0, 'rund'], [G.ash, 0, 0, 7.8, 7.8, 0.4, 0, 'rund'], [G.tile, 0, 0, 4.6, 4.6, 0.2, 0, 'rund'], [G.ember, -7, -3, 2, 1.6, 0.5, 0, 'rund'], [G.ember, 8.4, -2, 1.8, 1.6, 0.5, 0, 'rund']],
       tall: [['chimney', -7.8, -5, 0.5, 1.35, 0], ['chimney', -10.4, 0.4, 0.9, 1.15, 0], ['chimney', 9, -4.2, -0.5, 1.35, 0]],
-      set: [['coal_heap', -8.4, 4.4, 0.2, 1, 0], ['coal_heap', 10, 0.6, 0.4, 0.95, 1], ['ore_cart', 7.2, 3.8, -0.8, 1, 0], ['chain_pillar', -4.6, 9.4, 0.3, 1], ['chain_pillar', 4.6, 9.6, -0.3, 1], ['brazier', 8, 7.2, 0, 1.2], ['weapon_rack', -8, 7, 2.2], ['banner_torn', -5, -7.4, 0.3], ['banner_torn', 6.6, -7.6, -0.3], ['bones', 2.4, 7.6], ['anvil', 5.6, 5.4, 0.4]],
+      set: [['coal_heap', -8.4, 4.4, 0.2, 1, 0], ['coal_heap', 10, 0.6, 0.4, 0.95, 1], ['ore_cart', 7.2, 3.8, -0.8, 1, 0], ['chain_pillar', -4.6, 9.4, 0.3, 1], ['chain_pillar', 4.6, 9.6, -0.3, 1], ['brazier', 8, 7.2, 0, 1.2], ['weapon_rack', -8, 7, 2.2], ['banner_torn', -5, -7.4, 0.3], ['banner_torn', 6.6, -7.6, -0.3], ['anvil', 5.6, 5.4, 0.4]],
     }),
   },
   legs(c, p) {
@@ -145,7 +145,7 @@ export const KARHAZ: Look = {
     S: ort('Das Ufer', {
       floor: [[G.dirt, 0, 2, 8, 6, 1.4, 0, 'rund'], [G.path, 0, -5, 2.6, 5, 0.3]],
       tall: [['charred_tree', -8.4, -4.4, 0.4, 1.7, 0], ['tent', -9.2, 1.6, 1.1, 0.85, 1]],
-      set: [['banner_torn', -5.4, -5.4, 0.1], ['banner_torn', 5.6, -5.6, -0.1], ['weapon_rack', 7.6, -2, -0.9], ['weapon_rack', 7.4, 1.4, -1.2], ['cart', 6.6, 5, 2.4, 1, 1], ['bones', -2, 6.4], ['bones', 2.4, 7, 2], ['skull_pile', -5.4, 5.8], ['gravestone', -4, 7.6, 0.2], ['gravestone', -2.2, 8.4, 0.1]],
+      set: [['banner_torn', -5.4, -5.4, 0.1], ['banner_torn', 5.6, -5.6, -0.1], ['weapon_rack', 7.6, -2, -0.9], ['weapon_rack', 7.4, 1.4, -1.2], ['cart', 6.6, 5, 2.4, 1, 1], ['skull_pile', -5.4, 5.8], ['gravestone', -4, 7.6, 0.2], ['gravestone', -2.2, 8.4, 0.1]],
       more(_s, x) { posts(x, 8.2, 3.6, (t) => t.put('brazier', 0, 0, 0, { scale: 1.3 })); arch(x, 9.4, 1.7); },
     }),
     // Zuerst zeigt er sich, wie er war: ein König im Licht
@@ -164,14 +164,14 @@ export const KARHAZ: Look = {
     B: ort('Das Tor der Kette', {
       floor: [[G.stone, 0, 0, 10, 10, 0.2, Q / 2], [G.ember, -7, 0, 3, 1.6, 0.5, 0, 'rund'], [G.ember, 7, 0, 3, 1.6, 0.5, 0, 'rund']],
       tall: [['sun_link', -7, -0.6, Q, 1.15, 0], ['sun_link', 7, 0.4, Q, 1.15, 1], ['chain_pillar', -4.6, -7, 0.4, 1.3], ['chain_pillar', 4.6, -7, -0.4, 1.3]],
-      set: [['chain_pillar', -5.4, 6.4, 0.6, 1], ['chain_pillar', 5.4, 6.4, -0.6, 1], ['anvil', -4.8, 3, 0.4], ['anvil', 4.6, -3.4, -0.3], ['brazier', -7.6, -4.4, 0, 1.2], ['brazier', 7.8, -3.6, 0, 1.2], ['weapon_rack', -8, 4, 1.4], ['cage', 7.6, 4.4, -0.8], ['bones', 3.6, 6.8]],
+      set: [['chain_pillar', -5.4, 6.4, 0.6, 1], ['chain_pillar', 5.4, 6.4, -0.6, 1], ['anvil', -4.8, 3, 0.4], ['anvil', 4.6, -3.4, -0.3], ['brazier', -7.6, -4.4, 0, 1.2], ['brazier', 7.8, -3.6, 0, 1.2], ['weapon_rack', -8, 4, 1.4], ['cage', 7.6, 4.4, -0.8]],
       more(_s, x) { posts(x, 10, 5.4, (s) => s.put('chain_pillar', 0, 0, 0, { scale: 1.5 })); arch(x, 11.6, 1.8); },
     }),
     // Zuletzt die Asche. Diese Leute wollten hinaus, als er die Sonne anband
     C: ort('Das Tor der Asche', {
       floor: [[G.ash, 0, 0, 10, 10, 1, Q / 2], [G.path, 0, 0, 2.2, 11, 0.8]],
       tall: [...fliehende([[-3.6, -5], [-5.2, -3], [-3.8, -1.2], [-6.6, -0.4], [-4.6, 2], [-7.2, 2.8], [-3.6, 4.6], [3.8, -5.4], [5.4, -3.6], [3.8, -1.8], [6.8, -1.2], [4.8, 1.2], [3.6, 3.8], [6.6, 3.2]]), ['pillar', -7.6, -4.6, 0, 1.1]],
-      set: [['urn', -5.6, 5.8, 0, 1.2], ['urn', 5.2, 5.8, 0, 1.2], ['crate', -2.9, 7.4, 0.4], ['sacks', 5.8, 7, 0.3], ['candles', -8.2, 0.8], ['candles', 8.2, 1], ['pillar_broken', 8.2, -4, 0.3, 1.1, 1], ['bones', 2.9, 7.8]],
+      set: [['urn', -5.6, 5.8, 0, 1.2], ['urn', 5.2, 5.8, 0, 1.2], ['crate', -2.9, 7.4, 0.4], ['sacks', 5.8, 7, 0.3], ['candles', -8.2, 0.8], ['candles', 8.2, 1], ['pillar_broken', 8.2, -4, 0.3, 1.1, 1]],
       more(_s, x) { posts(x, 10, 5.4, (s, k) => s.put('statue', 0, 0, Math.PI, { scale: 1.6, variant: k > 0 ? 1 : 0 })); arch(x, 11.6, 1.8, 'arch_broken'); },
     }),
   },

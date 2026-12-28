@@ -15,7 +15,7 @@ export const WELLS: Look = {
     S: ort('Das Straßenende', {
       floor: [[G.tile, 3.6, 3.6, 5, 2.4, 0.8, -Q / 2], [G.dirt, -4, -4, 4.6, 3, 1.2, 0, 'rund']],
       tall: [['roof_buried', -3.4, -8, 0.3, 0.95, 0], ['roof_buried', 6.6, -6.4, -0.5, 0.9, 1]],
-      set: [['cart', -8.6, -1.6, 1.4, 1, 0], ['crate', -7.6, 2.4, 0.3, 1, 3], ['barrel', -6.4, 4, 0, 1, 1], ['fence', 1.6, -8.2, 0, 1, 0], ['lantern', 8, -1.4, 0, 1.1, 0], ['bones', -1.6, 7.4], ['urn', 7, 0.6]],
+      set: [['cart', -8.6, -1.6, 1.4, 1, 0], ['crate', -7.6, 2.4, 0.3, 1, 3], ['barrel', -6.4, 4, 0, 1, 1], ['fence', 1.6, -8.2, 0, 1, 0], ['lantern', 8, -1.4, 0, 1.1, 0], ['urn', 7, 0.6]],
     }),
     // Zwischen den Dächern hängen noch die Leinen, in den Bottichen steht alte Farbe
     A: ort('Brunnen der Färber', {
@@ -28,7 +28,7 @@ export const WELLS: Look = {
     B: ort('Zwischen den Dächern', {
       floor: [[G.wood, 4.4, -5.6, 3, 2.4, 0.4, 0.2], [G.wood, 0.4, 6.8, 3, 1.8, 0.4], [G.dirt, 0, 0, 4, 3, 1, 0, 'rund']],
       tall: [['roof_buried', 0.4, 9, 0.1, 0.9, 1], ['roof_buried', 3.8, -8, 0.2, 1.05, 0], ['roof_buried', 8.4, -5, -0.5, 1, 1]],
-      set: [['crate', 6, -2.8, 0.3, 1, 2], ['urn', 3.4, -3.8, 0, 1.2], ['urn', -4.4, 7.6, 0, 1.2], ['rubble', 5, 6.6, 0.4], ['banner_torn', -3, 7.4, 0.2], ['bones', 2.6, 5]],
+      set: [['crate', 6, -2.8, 0.3, 1, 2], ['urn', 3.4, -3.8, 0, 1.2], ['urn', -4.4, 7.6, 0, 1.2], ['rubble', 5, 6.6, 0.4], ['banner_torn', -3, 7.4, 0.2]],
     }),
     K: ort('Der Dachboden', {
       floor: [[G.wood, 0, -1, 6, 5, 0.1]],
@@ -40,13 +40,13 @@ export const WELLS: Look = {
       mark: [3.4, -5.4],
       floor: [[G.tile, 3.4, -4.4, 5, 3.6, 0.6, 0, 'rund'], [G.shallow, -5.4, 4.4, 1.4, 1.1, 0.2, 0, 'rund'], [G.shallow, -2, 6.6, 1.4, 1.1, 0.2, 0, 'rund'], [G.dirt, -5, 5, 5, 4, 1, 0, 'rund']],
       tall: [['roof_buried', 8.4, -7.6, -0.5, 0.9, 0], ['pelt_rack', 8.8, -1.6, -0.9, 1, 1020], ['pelt_rack', 8, 2, -1.1, 1, 1021]],
-      set: [['pelt_rack', -8, 1.6, 0.9, 1, 1020], ['barrel', -7.4, 5, 0, 1, 1], ['barrel', -4.4, 7.4, 0, 1, 3], ['table', -5.6, 1.6, 0.8], ['lantern', 0.6, -7.6, 0, 1.1, 0], ['fence', -0.4, 9, 0.1, 1, 1], ['urn', 6.4, -2.6, 0, 1.2], ['bones', -3.4, 4]],
+      set: [['pelt_rack', -8, 1.6, 0.9, 1, 1020], ['barrel', -7.4, 5, 0, 1, 1], ['barrel', -4.4, 7.4, 0, 1, 3], ['table', -5.6, 1.6, 0.8], ['lantern', 0.6, -7.6, 0, 1.1, 0], ['fence', -0.4, 9, 0.1, 1, 1], ['urn', 6.4, -2.6, 0, 1.2]],
     }),
     // Ein Fuhrwerk blieb stecken und wurde selbst zum Hügel
     D: ort('Die verwehte Kreuzung', {
       floor: [[G.tile, 0, 0, 4.4, 3.6, 0.9, 0, 'rund'], [G.dirt, 1.4, 6.4, 5, 2.6, 1.2, 0, 'rund']],
       tall: [['roof_buried', 1, -8.4, 0, 1, 1], ['obelisk', 6.4, 2.4, -0.5, 0.8, 0]],
-      set: [['cart', -1, 6.6, 1.8, 1.15, 1], ['crate', 2.4, 7.4, 0.4, 1, 3], ['barrel', 3.8, 5.8, 0, 1, 3], ['sacks', -4.4, 7, 0.4], ['fence', 7.4, 6, -0.7, 1, 1], ['fence', -7.6, 2.4, 1.1, 1, 0], ['rubble', -6, 4.6, 0.3], ['lantern', 4.6, -6.6, 0, 1.1, 0], ['bones', 0.8, 4.4]],
+      set: [['cart', -1, 6.6, 1.8, 1.15, 1], ['crate', 2.4, 7.4, 0.4, 1, 3], ['barrel', 3.8, 5.8, 0, 1, 3], ['sacks', -4.4, 7, 0.4], ['fence', 7.4, 6, -0.7, 1, 1], ['fence', -7.6, 2.4, 1.1, 1, 0], ['rubble', -6, 4.6, 0.3], ['lantern', 4.6, -6.6, 0, 1.1, 0]],
     }),
     // Das alte Herz der Stadt: ein gefliester Platz unter dem Standbild, das alle Brunnen stiftete
     E: ort('Der Brunnenplatz', {
@@ -73,28 +73,28 @@ export const GLASS: Look = {
     S: ort('Der Einstieg', {
       floor: [[G.dirt, 0, 3, 6, 4, 1.2, 0, 'rund'], [G.ember, -1, -6, 2, 3, 0.8, 0, 'rund']],
       tall: [['obsidian', 7, -6.4, 0.4, 2.2, 0]],
-      set: [['crate', -6.4, 1.8, 1.1, 1, 3], ['crate', 6.2, 1.6, 0.3, 1, 2], ['glass_orbs', 5.6, 4.6, -0.7, 0.9, 1], ['barrel', -5.2, 5.4, 0, 1, 3], ['lantern', 3.4, -6.6, 0, 1.1, 0], ['obsidian', -5.6, -5, 0, 1.4], ['bones', 1.4, 6.4]],
+      set: [['crate', -6.4, 1.8, 1.1, 1, 3], ['crate', 6.2, 1.6, 0.3, 1, 2], ['glass_orbs', 5.6, 4.6, -0.7, 0.9, 1], ['barrel', -5.2, 5.4, 0, 1, 3], ['lantern', 3.4, -6.6, 0, 1.1, 0], ['obsidian', -5.6, -5, 0, 1.4]],
     }),
     // Der Wind fährt durch die Splitter, und die Wand singt. Davor schlafen die Bestien
     A: ort('Die singende Wand', {
       mark: [-7.4, -1.6], open: [[G.ash, -6.4, -1, 6.4, 6, 0.6, 0, 'rund']],
       floor: [[G.ember, -7.4, -2, 4, 4.6, 1, 0, 'rund'], [G.stone, 3, 1, 4, 3, 1, 0, 'rund']],
       tall: [['obsidian', -8.8, -6.6, 0.3, 2.6, 0], ['obsidian', -5, -7.8, 0, 2.2, 1], ['obsidian', -12, -3.4, 0.8, 2.2, 2], ['obsidian', -11.8, 1.6, 1.1, 1.8, 0]],
-      set: [['obsidian', -8, 5.4, 0, 1.3], ['obsidian', -2.6, 7.4, 0, 1], ['bones', 0.4, -6], ['bones', 4, 5.6], ['skull_pile', -4.6, 6.8], ['rock_large', 6, -5.6, 0.4, 0.8], ['rock', 5.4, 4.4]],
+      set: [['obsidian', -8, 5.4, 0, 1.3], ['obsidian', -2.6, 7.4, 0, 1], ['skull_pile', -4.6, 6.8], ['rock_large', 6, -5.6, 0.4, 0.8], ['rock', 5.4, 4.4]],
     }),
     // Kaum breiter als zwei Schilde; an der Außenseite fehlt der Fels
     B: ort('Der Spalt', {
       floor: [[G.ember, 4.4, 1.4, 2.2, 4, 0.8, 0, 'rund']],
       mass: [[SOLID.lava, 5.8, 3.6, 1.6, 2, 0.5, 0, 'rund']],
       tall: [['obsidian', 5.4, -4, -0.5, 2.1, 0]],
-      set: [['obsidian', -0.6, 6.4, 0, 1.5], ['obsidian', 3, 6.6, 0, 1.1], ['rock_large', -5.2, -3.6, 0, 0.7], ['bones', 3, 1.6], ['lantern', 3.6, -5.6, 0, 1.1, 0]],
+      set: [['obsidian', -0.6, 6.4, 0, 1.5], ['obsidian', 3, 6.6, 0, 1.1], ['rock_large', -5.2, -3.6, 0, 0.7], ['lantern', 3.6, -5.6, 0, 1.1, 0]],
     }),
     // Von oben fallen Scherben: Der ganze Boden liegt voll davon
     C: ort('Splittergrund', {
       mark: [-5.6, -2.4], open: [[G.ash, -5, -1, 6, 6, 0.6, 0, 'rund']],
       floor: [[G.ember, 0, 0, 5, 7, 1.2, 0, 'rund'], [G.stone, -5, -3, 3, 3, 0.8, 0, 'rund']],
       tall: [['obsidian', -2.6, -8.4, 0, 2.5, 1], ['obsidian', 1.6, -7.6, -0.2, 1.9, 0], ['obsidian', -9.8, -4.4, 0.7, 2.2, 2]],
-      set: [['obsidian', -9.6, 2.4, 0, 1.4], ['obsidian', -5.2, 7.4, 0, 1.2], ['lava_vent', -8, 5.4, 0, 0.8, 1], ['rock_large', 6.4, 4.4, 0, 0.7], ['skull_pile', -2.4, 5], ['bones', 4.4, -4.4]],
+      set: [['obsidian', -9.6, 2.4, 0, 1.4], ['obsidian', -5.2, 7.4, 0, 1.2], ['lava_vent', -8, 5.4, 0, 0.8, 1], ['rock_large', 6.4, 4.4, 0, 0.7], ['skull_pile', -2.4, 5]],
       more(s) { s.litter(['obsidian'], 9, 6, 0, 0, { scale: 0.32, collide: 0 }); },
     }),
     // Die Glassucher stapelten hier ihre Ausbeute
@@ -108,7 +108,7 @@ export const GLASS: Look = {
       mark: [0.6, -4.4],
       floor: [[G.ember, 0, -4, 7, 5, 1.4, 0, 'rund'], [G.stone, 0, 1, 4, 3.4, 0.8, 0, 'rund']],
       tall: [['obsidian', -7.4, -8.6, 0.5, 2.7, 2], ['obsidian', -3.6, -10.4, 0.2, 2.9, 0], ['obsidian', 0.8, -10.8, 0, 2.7, 1], ['obsidian', 5, -10, -0.2, 2.9, 0], ['obsidian', 9, -7.4, -0.5, 2.5, 2]],
-      set: [['obsidian', -10.6, -2.4, 0, 1.6], ['obsidian', 10.6, -1.6, 0, 1.5], ['obsidian', -10, 4, 0, 1.2], ['rock_large', 10.4, 4, 0, 0.8], ['bones', 2.6, 3.4], ['skull_pile', -3.4, 1.6], ['glass_orbs', 3.8, -0.8, -0.6, 0.8, 1]],
+      set: [['obsidian', -10.6, -2.4, 0, 1.6], ['obsidian', 10.6, -1.6, 0, 1.5], ['obsidian', -10, 4, 0, 1.2], ['rock_large', 10.4, 4, 0, 0.8], ['skull_pile', -3.4, 1.6], ['glass_orbs', 3.8, -0.8, -0.6, 0.8, 1]],
       more(s) { s.litter(['obsidian'], 8, 5, 0, -1, { scale: 0.32, collide: 0 }); },
     }),
   },
@@ -129,7 +129,7 @@ export const SIGNAL: Look = {
     S: ort('Der Hangweg', {
       floor: [[G.ash, 0, 0, 6, 5, 1.6, 0, 'rund'], [G.path, -4, -4, 5, 1.8, 0.8, -Q / 2]],
       tall: [['charred_tree', 5, -7, 0.4, 2, 0]],
-      set: [['cart', 8.6, -1.6, -1.4, 1, 1], ['sacks', 7, 1.8, 0.3], ['crate', 5.6, 4.4, 0.4], ['bones', 3.4, 6], ['stump', -6.8, 2.6, 0, 1.1], ['log', -3.4, 7, 0.4, 0.9, 1], ['lantern', -2, -7.4, 0, 1.1, 0], ['fence', -7.8, -1, 1.1, 1, 0]],
+      set: [['cart', 8.6, -1.6, -1.4, 1, 1], ['sacks', 7, 1.8, 0.3], ['crate', 5.6, 4.4, 0.4], ['stump', -6.8, 2.6, 0, 1.1], ['log', -3.4, 7, 0.4, 0.9, 1], ['lantern', -2, -7.4, 0, 1.1, 0], ['fence', -7.8, -1, 1.1, 1, 0]],
     }),
     // Hier fielen Bäume, bevor das Feuer kam: Stämme liegen gestapelt, die Axt steckt noch
     A: ort('Der Holzschlag', {
@@ -147,7 +147,7 @@ export const SIGNAL: Look = {
     B: ort('Verbrannter Hain', {
       floor: [[G.ash, 0, 0, 9, 7, 1.8, 0, 'rund']],
       tall: [['charred_tree', -6.8, -5.8, 0.3, 1.8, 0], ['charred_tree', -2.6, -7, 1, 2.1, 1], ['charred_tree', 2.4, -6.4, 2, 1.8, 2], ['charred_tree', 6.4, -4.4, 0.6, 1.9, 0], ['charred_tree', 9.4, -0.6, 1.4, 1.6, 1]],
-      set: [['log', -4.4, 5.8, 0.4, 1, 1], ['stump', -1, 6.6, 0, 1.2], ['log', 3.8, 7.6, -0.5, 1, 0], ['roots', 0.8, -4.8, 0.3], ['roots', -4.8, -3.8, 1.3], ['bones', -0.8, 4.8], ['rock', 7, 3]],
+      set: [['log', -4.4, 5.8, 0.4, 1, 1], ['stump', -1, 6.6, 0, 1.2], ['log', 3.8, 7.6, -0.5, 1, 0], ['roots', 0.8, -4.8, 0.3], ['roots', -4.8, -3.8, 1.3], ['rock', 7, 3]],
     }),
     // Am Rand des Waldes: Hütte, Holz für den Winter, und von hier hört man den Wind
     C: ort('Der Holzstapel', {
@@ -195,13 +195,13 @@ export const PAY: Look = {
       mark: [0, 5.4],
       floor: [[G.tile, 0, -5.4, 6, 3, 0.2], [G.stone, 0, 4.4, 6, 3, 0.8, 0, 'rund']],
       tall: [['house_ruin', -2.8, -8.8, 0, 0.95, 0], ['bookshelf', 3.8, -7.6, 0, 1, 0], ['bookshelf', 6, -7.2, -0.2, 1, 1]],
-      set: [['table', -1, -5, 0, 1, 0], ['table', 2, -5, 0, 1, 1], ['candles', 0.5, -4.8], ['urn', 4.4, -5.6, 0, 1.2], ['fence', -7.6, 5.4, 0.3, 1, 0], ['fence', -4.4, 7.6, 0.2, 1, 0], ['fence', 6, 7, -0.2, 1, 0], ['garden_bench', -7.4, -3.6, 0.6], ['lantern', 7.6, -3.4, 0, 1.2, 0], ['crate', 3.4, 7.6, 0.4], ['bones', -2.6, 4.4]],
+      set: [['table', -1, -5, 0, 1, 0], ['table', 2, -5, 0, 1, 1], ['candles', 0.5, -4.8], ['urn', 4.4, -5.6, 0, 1.2], ['fence', -7.6, 5.4, 0.3, 1, 0], ['fence', -4.4, 7.6, 0.2, 1, 0], ['fence', 6, 7, -0.2, 1, 0], ['garden_bench', -7.4, -3.6, 0.6], ['lantern', 7.6, -3.4, 0, 1.2, 0], ['crate', 3.4, 7.6, 0.4]],
     }),
     // Unter den Schwellen ist nichts mehr
     C: ort('Das Viadukt', {
       floor: [[G.wood, 0, 0, 3, 9, 0.1, 1.25], [G.stone, 0, 0, 8, 7, 0.8, 0, 'rund']],
       tall: [['pillar', -4.4, -7, 0, 1.1], ['pillar', 4, -7.4, 0, 1.1]],
-      set: [['bridge_rail', -0.2, -7.8, 0], ['bridge_rail', -6.8, -4.8, 0.7], ['pillar_broken', -5, 6.6, 0.3, 1, 1], ['bridge_rail', -1.2, 7.8, 0], ['pillar_broken', 3.6, 7.2, 0.3, 1, 0], ['lantern', 6.6, -4.4, 0, 1.2, 0], ['crate', 6, 4.6, 0.4], ['bones', 1.6, 4.8]],
+      set: [['bridge_rail', -0.2, -7.8, 0], ['bridge_rail', -6.8, -4.8, 0.7], ['pillar_broken', -5, 6.6, 0.3, 1, 1], ['bridge_rail', -1.2, 7.8, 0], ['pillar_broken', 3.6, 7.2, 0.3, 1, 0], ['lantern', 6.6, -4.4, 0, 1.2, 0], ['crate', 6, 4.6, 0.4]],
     }),
     // Hier wurde der Berg aufgebrochen. Was übrig blieb, liegt ordentlich in Fässern
     D: ort('Der Sprengplatz', {
@@ -215,7 +215,7 @@ export const PAY: Look = {
     X: ort('Die Endstation', {
       floor: [[G.stone, 2, -4, 8, 4, 0.5, 0.1], [G.ember, 4.6, -6, 2, 1, 0.5, 0, 'rund'], [G.wood, 6.6, 3.4, 2.4, 3, 0.2, -0.3]],
       tall: [['chimney', 4.6, -8, 0, 1.15, 0], ['crane', -2.4, -8.8, 0.3, 1.45, 0]],
-      set: [['coal_heap', 8.6, -4.6, 0.3, 0.95, 0], ['log', 8.2, 0.8, 1.6, 1.1, 0], ['crate', 7.6, 3.4, 0.2, 1, 3], ['crate', 6.4, 5.4, 0.5, 1, 2], ['ore_cart', 1, -6.8, 1.3, 1, 0], ['ore_cart', -5.6, -6, 0.8, 1, 2], ['brazier', 0.6, 8.6, 0, 1.2], ['weapon_rack', -5.4, 7.4, 2.6], ['chain_pillar', -8.6, 4.4, 0.6, 0.9], ['lantern', 9.6, 6.4, 0, 1.2, 0], ['bones', 3.4, 6.8]],
+      set: [['coal_heap', 8.6, -4.6, 0.3, 0.95, 0], ['log', 8.2, 0.8, 1.6, 1.1, 0], ['crate', 7.6, 3.4, 0.2, 1, 3], ['crate', 6.4, 5.4, 0.5, 1, 2], ['ore_cart', 1, -6.8, 1.3, 1, 0], ['ore_cart', -5.6, -6, 0.8, 1, 2], ['brazier', 0.6, 8.6, 0, 1.2], ['weapon_rack', -5.4, 7.4, 2.6], ['chain_pillar', -8.6, 4.4, 0.6, 0.9], ['lantern', 9.6, 6.4, 0, 1.2, 0]],
     }),
   },
   legs(c, p) {
@@ -304,7 +304,7 @@ export const SIBLINGS: Look = {
       mark: [5, -5],
       floor: [...furchen(5, 5.6, -5.6, 2.6, 12, -Q / 2), ...furchen(5, -5.6, 5.6, 2.6, 12, -Q / 2)],
       tall: [['tree_dead', 10.4, -5, 0.4, 1.3, 1], ['haystack', 1.4, -10.4, 0, 1, 0]],
-      set: [['haystack', -8.8, 2.4, 0.4, 0.95, 1], ['haystack', 9, 2.4, 0.4, 0.9, 1], ...reihe('wheat', 5, -1.6, -8.6, 6.4, -0.6, -Q / 2, 1), ...reihe('wheat', 5, -6.6, -1.4, 1.4, 6.6, -Q / 2, 1), ...reihe('wheat', 4, -8.8, 0.4, -2.6, 6.6, -Q / 2, 1), ['stump', -3, 9.2, 0.2, 1.2], ['cart', -6.4, 6.6, 2.2, 1.1, 1], ['fence', 11.4, 0.4, -Q / 2, 1, 0], ['fence', 0, -11.8, Q / 2 - 0.7, 1, 1], ['fence', -11.6, 0.6, Q / 2 - 1.6, 1, 0], ['banner_torn', 7.8, -1.6, -0.4, 0.9], ['bones', 2.6, 5.4], ['bush', -9.6, 5.6]],
+      set: [['haystack', -8.8, 2.4, 0.4, 0.95, 1], ['haystack', 9, 2.4, 0.4, 0.9, 1], ...reihe('wheat', 5, -1.6, -8.6, 6.4, -0.6, -Q / 2, 1), ...reihe('wheat', 5, -6.6, -1.4, 1.4, 6.6, -Q / 2, 1), ...reihe('wheat', 4, -8.8, 0.4, -2.6, 6.6, -Q / 2, 1), ['stump', -3, 9.2, 0.2, 1.2], ['cart', -6.4, 6.6, 2.2, 1.1, 1], ['fence', 11.4, 0.4, -Q / 2, 1, 0], ['fence', 0, -11.8, Q / 2 - 0.7, 1, 1], ['fence', -11.6, 0.6, Q / 2 - 1.6, 1, 0], ['banner_torn', 7.8, -1.6, -0.4, 0.9], ['bush', -9.6, 5.6]],
     }),
     // Kein Apfel mehr, nur die Reihen sind geblieben
     B: ort('Der verkohlte Obstgarten', {

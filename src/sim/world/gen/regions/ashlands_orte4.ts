@@ -1,4 +1,5 @@
-/** Handgesetzte Orte der Aschelande, vierter Teil: Urnenberg, Schlund, Kaserne, Schlote, Urnenhöhle, Knochenschlucht, Glutinseln, Tagebau. Aufbau: orte_kit.ts. */
+/** Handgesetzte Orte der Aschelande, vierter Teil: Urnenberg, Schlund, Kaserne, Schlote, Urnenhöhle, Knochenschlucht, Glutinseln, Tagebau. Aufbau: orte_kit.ts.
+ * Fertig, aber noch nicht eingehängt: Mit ihnen überschreitet der Requisitenhelfer seine Größe (tests/laden). Einhängen heißt, in ashlands_look2 und ashlands_look3 den alten Eintrag durch den hier zu ersetzen (docs/befunde/karten-feuer.md). */
 import { F, G, SOLID, arch, band, blob, bowl, fwd, lake, rails, sample, sdBox, sdCircle, square, type Look } from './ashlands_kit';
 import { amWeg, ort, reihe, type Piece } from './orte_kit';
 
@@ -349,7 +350,7 @@ export const CALLER: Look = {
     B: ort('Die Schwarze Klippe', {
       floor: [[G.stone, 0, 0, 5, 5, 1, 0, 'rund']],
       tall: [['obsidian', -5.2, -3.4, 0.4, 2.4, 0], ['obsidian', -5.8, 1, 1, 1.9, 1]],
-      set: [['obsidian', -3.4, 5.2, 0, 1.3], ['obsidian', 4.6, -4.4, 0, 1.2], ['bones', 3, 4.8], ['rock', 5, 3.4]],
+      set: [['obsidian', -4, 5, 0, 1.3], ['obsidian', 4.6, -4.4, 0, 1.2], ['bones', 2, 5.6], ['skull_pile', 5, 4]],
     }),
     // Sechs Runen im Kreis. Tritt man hinein, wird es still
     C: ort('Insel im Rauch', {

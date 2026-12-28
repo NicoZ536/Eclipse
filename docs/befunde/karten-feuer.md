@@ -6,9 +6,29 @@ Zweig `claude/karten-feuer`. Auftrag: `karten-auftrag.md`. Die Karten sind der R
 
 | Gebiet | fertig | offen |
 |---|---|---|
-| Aschelande | 20 von 39 Auftragskarten | `ash_hammer`, `ash_bandages`, `ash_jester`, `ash_cellar`, `ash_treasure`, `ash_telescope`, `ash_salt`, `ash_bricks`, `ash_caravan`, `cit_beast`, `cit_coal`, `frost_stones`, `morning_glass`, `doors_chainforge`, `doors_kiln`, `doors_links`, `doors_toys`, `hunt_powder`, `hunt_chainer`, dazu die freie Karte |
+| Aschelande | 12 von 39 Auftragskarten im Spiel, 8 weitere fertig gebaut und geparkt (siehe unten) | `ash_hammer`, `ash_bandages`, `ash_jester`, `ash_cellar`, `ash_treasure`, `ash_telescope`, `ash_salt`, `ash_bricks`, `ash_caravan`, `cit_beast`, `cit_coal`, `frost_stones`, `morning_glass`, `doors_chainforge`, `doors_kiln`, `doors_links`, `doors_toys`, `hunt_powder`, `hunt_chainer`, dazu die freie Karte |
 | Wüste | 0 von 14 | alle, dazu die freie Karte |
 | Land im Morgen | 0 von 14 | alle, dazu die freie Karte |
+
+### Entscheidung für den Lead: Größe der Helfer
+
+`tests/laden.test.ts` erlaubt dem Requisitenhelfer 730 kB und dem Kartenhelfer 430 kB. Beide enthalten sämtliche Karten aller Gebiete. Gemessen mit Brotli, gleicher Bau:
+
+| Stand | Kartenhelfer | Requisitenhelfer |
+|---|---|---|
+| Lead `13b7e4e` | 378,1 | 654,9 |
+| dazu 12 neue Karten | 385,8 | 662,9 |
+| dazu alle 20 | 389,0 | 666,3 (im Test 733, erlaubt 730) |
+
+Diese Messung liegt um etwa 67 kB (Requisiten) unter der des Tests, die Unterschiede zwischen den Zeilen gelten für beide. Zwölf Karten kosten rund 8 kB und brauchen damit das Polster auf, das alle sechs Karten-Sessions zusammen haben. Runden der Koordinaten spart 0,1 bis 0,8 kB, eine gepackte Schreibweise der Listen gar nichts: Die Daten sind schon dicht.
+
+Vorschlag: Die Helfer laden den Kartenbau je Gebiet nach, statt alle Gebiete mitzubringen. Dann zählt für den Start einer Karte nur noch ihr eigenes Gebiet. Das ändert `gen/regions/index.ts`, `generator.ts` und die beiden Helfer, betrifft also alle, deshalb ist es hier nicht gemacht.
+
+**Geparkt** in `ashlands_orte4.ts`: Urnenberg, Schlund, Kaserne, Schlote, Urnenhöhle, Knochenschlucht, Glutinseln, Tagebau. Einhängen heißt, in `ashlands_look2.ts` und `ashlands_look3.ts` den alten Eintrag zu ersetzen. Ihre Bilder und Messwerte unten stammen vom eingehängten Stand. Auf den Glutinseln berührten sich bei Startwert 7 zwei Fässer; die Stelle ist geändert, aber nicht erneut geprüft.
+
+### Zu den Messungen
+
+Auf dem Zweig des Leads (`13b7e4e`) schlägt `missions.four › cit_mirrors › arcanist` auch ohne diese Karten fehl.
 
 Die Robotermessungen laufen mit Grundausrüstung und dem Wächter allein. Einzelne Läufe schwanken stark, zwei bis acht Startwerte zeigen nur grobe Unterschiede. Zu viert lief bisher nur der allgemeine Test `missions.four`. Bei den freien Aufträgen liegt der Roboter vor und nach dem Umbau meist über dem Soll von 6 bis 9 Minuten.
 

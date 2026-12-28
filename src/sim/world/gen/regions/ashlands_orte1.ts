@@ -20,7 +20,7 @@ export const COURIERS: Look = {
       floor: [[G.stone, 5, 2, 6, 2.2, 0.5, -0.4], [G.ash, -5, -4, 5, 4, 1.4, 0, 'rund'], [G.ember, -4.8, -4.2, 1, 1, 0.4, 0, 'rund']],
       tall: [['charred_tree', 1, -7, 0.4, 2, 0], ['tent', -9, -5.6, 0.75, 0.9, 0], ['tent', -4.6, -9.4, 0.15, 0.8, 2]],
       set: [['campfire', -4.8, -4.2, 0, 0.9, 1], ['log', -7.4, -3.4, 1.2, 0.9, 0], ['log', -5.2, -1.8, 0.1, 0.8, 0], ['cart', 5, -6, 0.9, 1, 0], ['sacks', 7.4, -4.6, 0.3], ['barrel', 8.4, -3.4], ['crate', 6.6, -6.6, 0.4, 1, 1],
-        ['fence', -9.4, 1.8, 0.9], ['fence', -7.4, 4.5, 0.75], ['lantern', 6.4, -2.4, 0, 1.1, 0], ['lantern', 8.6, 6, 0, 1.1, 0], ['bones', -2, 5.4, 0.6], ['skull_pile', -8.6, -0.6, 0, 0.8]],
+        ['fence', -9.4, 1.8, 0.9], ['fence', -7.4, 4.5, 0.75], ['lantern', 6.4, -2.4, 0, 1.1, 0], ['lantern', 8.6, 6, 0, 1.1, 0], ['skull_pile', -8.6, -0.6, 0, 0.8]],
     }),
     // Der Käfig steht im Lichtkreis der Wache, das Zollhaus dahinter, gegenüber die beschlagnahmte Ladung
     A: ort('Der erste Schlagbaum', {
@@ -28,14 +28,14 @@ export const COURIERS: Look = {
       floor: [[G.stone, 5.4, 1, 5.4, 11, 0.5], [G.tile, 8, 5.4, 3, 4, 0.3], [G.ash, -7, -2, 3, 7, 1.2]],
       tall: [['house_ruin', 8.6, 5.6, -Q, 0.95, 0], ['banner', 3.6, 11.6, 0], ['banner', -3.6, 11.6, 0]],
       set: [['table', 4.6, 3.2, -Q + 0.1], ['brazier', 4.4, 8.8, 0, 1.2], ['weapon_rack', 9, -0.6, -Q], ['weapon_rack', 9, -9, -Q], ['log', 8.6, -4.4, 0.1, 0.8, 0], ['toll_bar', 4.4, 11.4, 0, 0.9, 0], ['toll_bar', -4, 9.4, Math.PI, 1, 1],
-        ...stapel(-7.8, -8), ...stapel(-7.4, -2.6), ...stapel(-8, 3), ['barrel', -5.4, 1, 0], ['barrel', -5.6, 2.1, 1], ['brazier', -4.4, -9.6, 0, 1.1], ['urn', 6.4, 2.8], ['bones', -3.4, 6.6, 1]],
+        ...stapel(-7.8, -8), ...stapel(-7.4, -2.6), ...stapel(-8, 3), ['barrel', -5.4, 1, 0], ['barrel', -5.6, 2.1, 1], ['brazier', -4.4, -9.6, 0, 1.1], ['urn', 6.4, 2.8]],
     }),
     // Zwei Wagen stehen quer: Man schlängelt sich hindurch und hat überall Deckung
     B: ort('Die wartenden Wagen', {
       view: 'weg',
       floor: [[G.stone, 0, 0, 3.4, 14, 0.6], [G.ash, 7, -4, 2.6, 5, 1.2, 0, 'rund'], [G.ash, -7, 5, 2.4, 5, 1.2, 0, 'rund']],
       set: [['cart', 4.6, -9, 0.1, 1.1, 1], ['cart', 5.2, -3.6, -0.15, 1.1, 0], ['cart', 5, 2.4, 0.6, 1.1, 1], ['cart', 4.8, 8.6, 0.05, 1.1, 0], ['cart', -4.6, -6, 0.1, 1.1, 0], ['cart', -5.4, 0.6, -0.5, 1.1, 1], ['cart', -4.8, 7, 0.1, 1.1, 0],
-        ['crate', 7.6, 2.8, 0.4, 1, 3], ['sacks', 7.4, 0.8, 0.8], ['sacks', -7.2, 2.6, 0.2], ['barrel', -7.6, -1.2, 0, 1, 3], ['crate', -7.2, -7.6, 0.2, 1, 2], ['log', 7.8, -6.2, 0.2, 0.8, 0], ['campfire', 7.6, -8.2, 0, 0.8, 1], ['bones', 2.9, -0.6, 0.4], ['bones', -3, 3.8, 2], ['skull_pile', 8, 5.4], ['lantern', -7.8, 8.4, 0, 1.1, 0], ['lantern', 7.8, 10, 0, 1.1, 0]],
+        ['crate', 7.6, 2.8, 0.4, 1, 3], ['sacks', 7.4, 0.8, 0.8], ['sacks', -7.2, 2.6, 0.2], ['barrel', -7.6, -1.2, 0, 1, 3], ['crate', -7.2, -7.6, 0.2, 1, 2], ['log', 7.8, -6.2, 0.2, 0.8, 0], ['campfire', 7.6, -8.2, 0, 0.8, 1], ['skull_pile', 8, 5.4], ['lantern', -7.8, 8.4, 0, 1.1, 0], ['lantern', 7.8, 10, 0, 1.1, 0]],
     }),
     // Ein Haus ohne Dach: Fliesen, Zähltische, Regale voller Listen
     K: ort('Das Zählhaus', {
@@ -50,27 +50,27 @@ export const COURIERS: Look = {
       floor: [[G.tile, 5.2, 0, 5, 12, 0.4], [G.stone, -5, 2, 3, 9, 0.8]],
       tall: [['crane', 7.6, 0.2, -Q, 1.5, 0]],
       set: [['cage', 4.4, -3.4, 0.2, 1.1, 1], ['cage', 5.6, -7, -0.3], ['cage', 7.6, -8.4, 0.2], ['brazier', 9, -5.4, 0, 1.2], ['brazier', 3.8, 9.8, 0, 1.2], ['weapon_rack', 9.4, 7.4, -Q],
-        ...stapel(-6.8, -7), ...stapel(-8.6, -3.4), ...stapel(-7, 3.2), ['chain_pillar', -4.6, 0.4, 0, 0.9], ['barrel', -5, 7.6, 0, 1, 3], ['crate', -7.8, 8.6, 0.5, 1, 3], ['bones', 6.4, -5], ['rubble', 8.8, 9.6, 0.4, 0.9]],
+        ...stapel(-6.8, -7), ...stapel(-8.6, -3.4), ...stapel(-7, 3.2), ['chain_pillar', -4.6, 0.4, 0, 0.9], ['barrel', -5, 7.6, 0, 1, 3], ['crate', -7.8, 8.6, 0.5, 1, 3], ['rubble', 8.8, 9.6, 0.4, 0.9]],
     }),
     // Enge Stelle: Von beiden Mauern konnte man auf die Straße schießen. Zwei Bollwerke stehen versetzt.
     D: ort('Zwischen den Mauern', {
       view: 'weg',
       floor: [[G.stone, 0, 0, 5, 13, 0.4], [G.ash, 5, -5, 3, 4, 1, 0, 'rund']],
       mass: [[SOLID.wall, -7.4, -5.6, 2.8, 1.4], [SOLID.ruin, 7.4, 4.4, 2.8, 1.4]],
-      set: [['brazier', -4.4, -3.2, 0, 1.2], ['brazier', 4.4, 6.8, 0, 1.2], ['weapon_rack', -8, 0, Q], ['weapon_rack', -8, 3, Q], ['banner', -4.2, -7.4, Q], ['banner_torn', -8.2, 6.4, Q], ['crate', -7, 9, 0.2, 1, 3], ['barrel', 6.6, -2, 0, 1, 3], ['crate', 7.6, 0.4, 0.4], ['rubble', 6.4, 8, 0.3], ['bones', 3.8, 1], ['skull_pile', 6.6, -6], ['log', 7, -8, 0.6, 0.8, 1]],
+      set: [['brazier', -4.4, -3.2, 0, 1.2], ['brazier', 4.4, 6.8, 0, 1.2], ['weapon_rack', -8, 0, Q], ['weapon_rack', -8, 3, Q], ['banner', -4.2, -7.4, Q], ['banner_torn', -8.2, 6.4, Q], ['crate', -7, 9, 0.2, 1, 3], ['barrel', 6.6, -2, 0, 1, 3], ['crate', 7.6, 0.4, 0.4], ['rubble', 6.4, 8, 0.3], ['skull_pile', 6.6, -6], ['log', 7, -8, 0.6, 0.8, 1]],
     }),
     // Der Torplatz: Pflaster bis an die Mauer, links und rechts die Türme, der letzte Käfig im Feuerschein
     E: ort('Das alte Zolltor', {
       view: 'bild', mark: [2.6, -6.6],
       floor: [[G.tile, 0, 0, 9, 8, 0.4], [G.stone, 0, 0, 4.4, 4, 0.5, 0, 'rund']],
-      set: [['statue', -1.6, -8.6, 0, 1.4, 0], ['statue', 6.8, -8.2, 0, 1.4, 0], ['brazier', 5, -8.2, 0, 1.2], ['chain_pillar', 8.8, -4.6, 0.3, 1], ['weapon_rack', 9, -1.6, -0.9], ['crate', 9.4, 1.4, 0.3, 1, 3], ['barrel', 7.8, 3.8, 0.4, 1, 3], ['bones', -4, 4.6], ['cart', 6.6, 6.4, 2.4, 1, 1], ['rubble', -1, 8.6, 0.2]],
+      set: [['statue', -1.6, -8.6, 0, 1.4, 0], ['statue', 6.8, -8.2, 0, 1.4, 0], ['brazier', 5, -8.2, 0, 1.2], ['chain_pillar', 8.8, -4.6, 0.3, 1], ['weapon_rack', 9, -1.6, -0.9], ['crate', 9.4, 1.4, 0.3, 1, 3], ['barrel', 7.8, 3.8, 0.4, 1, 3], ['cart', 6.6, 6.4, 2.4, 1, 1], ['rubble', -1, 8.6, 0.2]],
       more(_s, x) { posts(x, 12.4, 6.6, (t) => { t.put('tower_ruin', 0, 0, 0, { scale: 1.15, inSolid: true, tall: true }); }); arch(x, 8.6, 1.9); posts(x, 6.2, 4.8, (t) => { t.put('brazier', 0, 0, 0, { scale: 1.3 }); t.put('banner', 0.2, 2, 0); }); },
     }),
     // Hinter dem Tor liegt das Land offen: ein Rundblick über den Lavasee, davor das Standbild des Herrn, dem der Zoll gehörte
     X: ort('Hinter dem Tor', {
       floor: [[G.stone, 1, 0, 8, 3, 0.8, -0.5], [G.tile, -2.4, -6, 4, 3, 0.4], [G.ash, 5, 5, 4, 3, 1.4, 0, 'rund']],
       tall: [['statue_giant', -2.4, -6.6, 0.1, 0.95, 0]],
-      set: [['urn', -5.8, -5.4], ['urn', 1.2, -5.4], ['candles', -5.6, -3.8], ['candles', 1, -3.8], ['fire_bowl', 5, -5.6, 0, 0.7, 0], ['banner_torn', -6.6, -7.6, 0.1], ['gravestone', -8.4, -3.2, 0.5], ['gravestone', -8.9, -1.2, 0.6], ['gravestone', -8.8, 0.8, 0.7], ['bridge_rail', -6, 6.6, 0.7], ['bridge_rail', -3, 8.6, 0.4], ['statue_broken', 7.4, -1.6, -0.7, 1.2, 1], ['pillar_broken', 5.6, 6.6, 0.4, 1, 1], ['banner_torn', -5.6, 4, 0.5], ['skull_pile', -1.6, 6.4], ['rock', 8.6, 3], ['rock_large', 9.4, -2.6, 0, 0.8], ['bones', 6, 5.4]],
+      set: [['urn', -5.8, -5.4], ['urn', 1.2, -5.4], ['candles', -5.6, -3.8], ['candles', 1, -3.8], ['fire_bowl', 5, -5.6, 0, 0.7, 0], ['banner_torn', -6.6, -7.6, 0.1], ['gravestone', -8.4, -3.2, 0.5], ['gravestone', -8.9, -1.2, 0.6], ['gravestone', -8.8, 0.8, 0.7], ['bridge_rail', -6, 6.6, 0.7], ['bridge_rail', -3, 8.6, 0.4], ['statue_broken', 7.4, -1.6, -0.7, 1.2, 1], ['pillar_broken', 5.6, 6.6, 0.4, 1, 1], ['banner_torn', -5.6, 4, 0.5], ['skull_pile', -1.6, 6.4], ['rock', 8.6, 3], ['rock_large', 9.4, -2.6, 0, 0.8]],
     }),
   },
   legs(c, p) {
@@ -170,7 +170,7 @@ export const SMITH: Look = {
     S: ort('Das Werkstor', {
       floor: [[G.ash, -4, -2, 6, 6, 1.2, 0, 'rund'], [G.tile, 5.4, 4, 4.4, 2, 0.4, -Q / 2]],
       tall: [['chimney', -3.4, -7.6, 0, 1, 0], ['coal_heap', -7.8, -2.6, 0.3, 0.9, 0]],
-      set: [['ore_cart', 2, -7, 0.9, 1, 2], ['crate', 5.6, -4.6, 0.3, 1, 3], ['rubble', -7.4, 2.6, 0.2], ['rock', -6.4, 5.2], ['barrel', 6.8, -2.8, 0, 1, 3], ['bones', 1.4, 5.6]],
+      set: [['ore_cart', 2, -7, 0.9, 1, 2], ['crate', 5.6, -4.6, 0.3, 1, 3], ['rubble', -7.4, 2.6, 0.2], ['rock', -6.4, 5.2], ['barrel', 6.8, -2.8, 0, 1, 3]],
       more(_s, x) { posts(x, 7, 4, (t) => { t.put('chain_pillar', 0, 0, 0, { scale: 1.2, tall: true }); t.put('brazier', 0.2, -2.4, 0, { scale: 1.2 }); }); },
     }),
     // Drei Hämmer an der Rückwand, vor jedem ein Amboss, dazwischen das Räderwerk
@@ -178,7 +178,7 @@ export const SMITH: Look = {
       view: 'karte', mark: [-1, 4.4],
       floor: [[G.dirt, 0, 1, 6, 5, 1, 0, 'rund'], [G.tile, -5.6, -5.6, 4.6, 2.8, 0.1], [G.tile, 8, -2.4, 2.6, 5, 0.1], [G.ember, -7.6, -3.4, 1.4, 0.8, 0.3], [G.ember, -3.6, -3.4, 1.4, 0.8, 0.3], [G.ember, 5.8, -5.4, 0.8, 1.4, 0.3], [G.ember, 5.8, 0.4, 0.8, 1.4, 0.3]],
       tall: [['trip_hammer', -7.6, -6, 0, 1.05, 1], ['trip_hammer', -3.6, -6, 0, 1.05, 0], ['trip_hammer', 8.4, -5.4, -Q, 1.05, 1], ['trip_hammer', 8.4, 0.4, -Q, 1.05, 0], ['gearwork', -5.6, -9.2, 0, 1, 1020], ['pillar', 9, -9, 0, 1]],
-      set: [['anvil', -5.6, -2.8, 0.2], ['anvil', 5.4, -2.4, 1.4], ['weapon_rack', -9.8, 1, Q], ['brazier', 9.6, 3.8, 0, 1.2], ['coal_heap', 8.4, 6.6, 0, 0.8, 1], ['ore_cart', 5.8, 8, 0.2, 1, 0], ['barrel', -9.6, 4.6, 0, 1, 3], ['barrel', -8.8, 6.4], ['crate', -5.4, 9, 0.1, 1, 3], ['bones', 4.8, 5]],
+      set: [['anvil', -5.6, -2.8, 0.2], ['anvil', 5.4, -2.4, 1.4], ['weapon_rack', -9.8, 1, Q], ['brazier', 9.6, 3.8, 0, 1.2], ['coal_heap', 8.4, 6.6, 0, 0.8, 1], ['ore_cart', 5.8, 8, 0.2, 1, 0], ['barrel', -9.6, 4.6, 0, 1, 3], ['barrel', -8.8, 6.4], ['crate', -5.4, 9, 0.1, 1, 3]],
     }),
     // Eine Wasserrinne quer durch den Gang: Hier zischte jedes Werkstück
     B: ort('Der Löschgang', {
@@ -199,7 +199,7 @@ export const SMITH: Look = {
       floor: [[G.tile, 0, 0, 12.4, 12.4, 0.1], ...[1.6, 4.2, 6.8, 9.4].map((f): Patch => [G.ember, -6, f, 2.2, 0.7, 0.1]), ...[4.4, 7, 9.6].map((f): Patch => [G.ember, 6.4, f, 2.2, 0.7, 0.1]), [G.stone, 0, 0, 2.6, 12, 0.2]],
       mass: [[SOLID.lava, -8.4, -3.4, 4.4, 1], [SOLID.lava, 9.4, -4.4, 4, 1]],
       tall: [['crane', -5, -6.8, 0.5, 1.5, 1], ['forge_ruin', 8.6, -8.6, -Q / 2, 1, 0]],
-      set: [['crate', -2.9, 5.4, 0.1, 1, 2], ['crate', 9.4, 5.6, 0.1, 1, 1], ['anvil', 3.4, 3, 0.4], ['crate', 6, -10.4, 0.1, 1, 3], ['barrel', 11, -1.6, 0, 1, 3], ['weapon_rack', 11, 1.6, -Q], ['brazier', -10, 0.6, 0, 1.2], ['brazier', 10.6, 9.4, 0, 1.2], ['ore_cart', 2, 10.6, Q, 1, 0], ['bones', 5, 6.4]],
+      set: [['crate', -2.9, 5.4, 0.1, 1, 2], ['crate', 9.4, 5.6, 0.1, 1, 1], ['anvil', 3.4, 3, 0.4], ['crate', 6, -10.4, 0.1, 1, 3], ['barrel', 11, -1.6, 0, 1, 3], ['weapon_rack', 11, 1.6, -Q], ['brazier', -10, 0.6, 0, 1.2], ['brazier', 10.6, 9.4, 0, 1.2], ['ore_cart', 2, 10.6, Q, 1, 0]],
     }),
     // Fertige Glieder, nach Größe sortiert. Dazwischen bleibt gerade ein Gang
     D: ort('Das Kettenlager', {
@@ -213,7 +213,7 @@ export const SMITH: Look = {
       view: 'karte', core: 3.6,
       floor: [[G.tile, 0, 0, 12.4, 12.4, 0.1], [G.ember, 0, 0, 5.4, 5.4, 0.8, 0, 'rund'], [G.stone, 0, 0, 3.4, 3.4, 0, 0, 'rund']],
       tall: [['forge_ruin', 0, 0, Q / 2, 1.3, 0], ['chimney', -8.2, -3.4, 0, 1.1, 0], ['chimney', -6, -9, 0, 1, 0]],
-      set: [['anvil', 5.4, 2, -0.5], ['anvil', -2, 5.6, 0.3], ['chain_pillar', 9.6, 5.6, 0, 1.1], ['chain_pillar', -5.6, 6.4, 0, 1.1], ['chain_pillar', -9, 9, 0, 1.2], ['weapon_rack', 11, -4, -Q], ['weapon_rack', 11, 0, -Q], ['brazier', 10.6, 4, 0, 1.2], ['coal_heap', 2, -9.4, 0.2, 0.9, 0], ['barrel', 9, 8, 0, 1, 3], ['crate', 6.4, 10.4, 0.2, 1, 3], ['ore_cart', 0.6, 10.6, Q, 1, 2], ['bones', 6, 6]],
+      set: [['anvil', 5.4, 2, -0.5], ['anvil', -2, 5.6, 0.3], ['chain_pillar', 9.6, 5.6, 0, 1.1], ['chain_pillar', -5.6, 6.4, 0, 1.1], ['chain_pillar', -9, 9, 0, 1.2], ['weapon_rack', 11, -4, -Q], ['weapon_rack', 11, 0, -Q], ['brazier', 10.6, 4, 0, 1.2], ['coal_heap', 2, -9.4, 0.2, 0.9, 0], ['barrel', 9, 8, 0, 1, 3], ['crate', 6.4, 10.4, 0.2, 1, 3], ['ore_cart', 0.6, 10.6, Q, 1, 2]],
     }),
   },
   legs(c, p) {
