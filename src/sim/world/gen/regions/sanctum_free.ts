@@ -46,7 +46,7 @@ function pieces(arena: RoomModule) {
 export function sanctumPool(arena: RoomModule): Pool {
   const p = pieces(arena), sides: Partial<Record<RoomType, Piece[]>> = {
     treasure: p('sanctum_altars.G sanctum_cook.G sanctum_copper.G cit_divers.E sanctum_organ.H sanctum_liar.G'), shrine: p('lampnook sanctum_stars.B sanctum_pilgrims.B'),
-    event: p('ash_netman.A ash_netman.E sanctum_salt.G sanctum_shell.H ash_corals.K sanctum_blankets.G'), merchant: p('sundry ash_netman.C sanctum_ferryman.G'), puzzle: p('waits cit_divers.A sanctum_organ.G'),
+    event: p('ash_netman.A ash_corals.G sanctum_salt.G sanctum_shell.H ash_corals.K sanctum_blankets.G'), merchant: p('sundry ash_netman.C sanctum_ferryman.G'), puzzle: p('waits cit_divers.A sanctum_organ.G'),
   };
   return {
     start: p('sanctum_sluices.S ash_netman.S sanctum_pilgrims.S sanctum_copper.S sanctum_liar.S sanctum_wells.S sanctum_salt.S sanctum_painters.S'),

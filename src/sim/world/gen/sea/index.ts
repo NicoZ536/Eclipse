@@ -11,17 +11,21 @@ import { GROUND, MapCanvas, SOLID, sdCircle, sdEllipse, type Pt } from '../canva
 import type { Layout } from '../layouts';
 import { makePlan, type GenRoom, type Plan } from '../plan';
 import { planSides, populate, sprinkle } from '../populate';
-import { lowFront } from '../regions/shared';
+import { lining, lowFront } from '../regions/shared';
 import type { RoomModule } from '../regions/types';
 import { RoomCtx } from '../stage';
 import { finalize } from '../validate';
 import { isleOf } from './isle';
+import { BERTH, ROOM, afloat, fairway, jetty, shown } from './water';
 import { AT, BARS, ISLES, SEA_H, SEA_W } from './layout';
-import { ISLE, PIER } from './isles';
+import { ISLE } from './isles';
+import { CROWNS, PIER, POOLS, RIMS, formOf } from './pool';
+import { cast, crown, lamps, lead } from '../regions/free_kit';
+import { thaw } from '../regions/sanctum_own';
 
 const GLOW: [string, string] = ['#ffb45a', '#7fe0c8'];
-/** Abstand des Boots vom Anleger und Platz, den es dort braucht */ export const BERTH = 3.6, ROOM = 4.4;
 export { isleOf };
+export { BERTH, ROOM, fairway, jetty } from './water';
 
 interface Sheet { c: MapCanvas; plan: Plan; dx: number; dz: number; landing: { x: number; z: number; a: number } }
 
@@ -32,13 +36,13 @@ function island(id: IsleId, rng: Rng, order: number, taken: string[]): Sheet {
   for (const r of plan.rooms) { r.tags.push(`isle:${id}`); if (r.slot === 'side') r.type = mix[k++ % mix.length]!; r.depth = r.slot === 'boss' ? 1 : Math.min(0.9, 0.18 + order * 0.16 + r.depth * 0.4); if (r.slot === 'fight') r.lock = r.depth > 0.35 && rng.chance(0.3); }
   const key = plan.rooms.find((r) => r.slot === 'key'); if (key) key.tags.push(`mini:${SEA_BOSS_IDS[ISLE_IDS.indexOf(id)]!}`);
   const sides = planSides(c, plan, 'mistsea', taken); taken.push(...[...sides.values()].flatMap((s) => (s.event && s.event.room === 'event' ? [s.event.id] : []))); for (const s of sides.values()) delete s.vault; for (const r of plan.rooms) if (r.type === 'puzzle') { sides.set(r.id, { puzzle: 'runes' }); r.tags = [...r.tags.filter((t) => t !== 'seal' && t !== 'runes'), 'runes']; }
-  const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
+  const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)])), places = cast(plan, POOLS[id]);
 
   // Gelände: Räume und Wege aus dem Wasser heben, dazwischen Fels, Dünen oder Wrackteile. Am Ufer bleibt Wasser.
   const mid = plan.rooms.reduce((m, r) => ({ x: m.x + r.x / plan.rooms.length, z: m.z + r.z / plan.rooms.length }), { x: 0, z: 0 });
   const reach = (r: GenRoom) => { const d = dist(r.x, r.z, mid.x, mid.z); return { x: r.x + ((mid.x - r.x) * 0.5), z: r.z + ((mid.z - r.z) * 0.5), r: d * 0.42 + 4 }; };
   for (const r of plan.rooms) if (r.slot !== 'start') { const q = reach(r); c.tint(sdCircle(q.x, q.z, q.r), q, q.r + 3, isle.core, isle.rough); }
-  for (const r of plan.rooms) c.carve(sdEllipse(r.x, r.z, r.r * (r.slot === 'boss' ? 1 : 1.05), r.r * (r.slot === 'boss' ? 1 : rng.range(0.93, 1)), rng.range(0, 3)), r, r.r + 4, isle.ground, r.slot === 'boss' ? 0.3 : 1.1, r.id + 1);
+  for (const r of plan.rooms) { if (r.slot === 'boss') { c.carve(sdCircle(r.x, r.z, r.r), r, r.r + 4, isle.ground, 0.3, r.id + 1); continue; } const { form, floor } = formOf(places.get(r), isle.ground); form(c, r, ctx.get(r.id)!, floor); }
   for (const l of plan.links) { c.carvePath(l.pts, l.width / 2, isle.ground, 0.8); c.paintPath(l.trail, l.kind === 'main' ? 1.7 : 1.1, isle.path, 0.6); }
 
   // Anleger: vom Startraum hinaus, wo zuerst freies Wasser kommt
@@ -46,20 +50,20 @@ function island(id: IsleId, rng: Rng, order: number, taken: string[]): Sheet {
   c.block(sdCircle(landing.x + exact.sin(landing.a) * BERTH, landing.z + exact.cos(landing.a) * BERTH, ROOM), landing, BERTH + ROOM + 2, SOLID.water);
   c.keep(sdCircle(landing.x, landing.z, 2.6), landing, 3);
 
-  const deck = (l: RoomModule[]) => { let d: RoomModule[] = []; return () => { if (!d.length) d = rng.shuffle([...l]); return d.pop()!; }; }, fight = deck(isle.fights), side = new Map(Object.entries(isle.sides).map(([t, l]) => [t, deck(l!)]));
-  const pick = (r: GenRoom): RoomModule => r.slot === 'fight' ? fight() : r.slot === 'key' ? isle.key! : r.slot === 'boss' ? isle.boss! : r.slot === 'camp' ? isle.camp! : r.slot === 'start' ? isle.start : (side.get(r.type) ?? side.get('treasure')!)();
-  const mods = new Map(plan.rooms.map((r) => { const m = pick(r); r.name = m.name; r.core = m.core ?? 0; return [r.id, m]; }));
+  const mods = new Map(plan.rooms.map((r): [number, RoomModule] => { const m = r.slot === 'boss' ? isle.boss! : places.get(r)!; r.name = m.name; r.core = m.core ?? 0; return [r.id, m]; }));
   for (const l of plan.links) c.keepPath(l.pts, 1.6); for (const r of plan.rooms) c.keep(sdCircle(r.x, r.z, r.slot === 'boss' ? r.r * 0.76 : r.r * 0.42), r, r.r);
-  for (const r of plan.rooms) mods.get(r.id)!.shape?.(ctx.get(r.id)!);
+  for (const r of plan.rooms) if (r.core) { c.keep(sdCircle(r.x, r.z, r.core + 2.4), r, r.core + 4); c.keep(sdCircle(r.x, r.z, r.core + 0.2), r, r.core + 2, 0); }
+  for (const r of plan.rooms) { mods.get(r.id)!.shape?.(ctx.get(r.id)!); if (r.slot !== 'boss') lead(c, plan, r, isle.path, isle.path, [GROUND.grass, GROUND.sand, GROUND.dirt, GROUND.stone, GROUND.shallow], 1.6); }
+  c.keep(sdCircle(landing.x, landing.z, 2.6), landing, 3);
   for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), 'mistsea');
   // Das Signalfeuer steht hinten im Bild und so weit am Rand, dass der Kampf davor Platz hat
-  if (key) { const x = ctx.get(key.id)!, a = x.spot() ?? 0; x.at(a, key.r - 3).thing('signal_fire', 0, 0, { radius: 1.4, hold: 1.2, data: { isle: id } }); }
-  for (const r of plan.rooms) mods.get(r.id)!.dress(ctx.get(r.id)!);
+  if (key) { const x = ctx.get(key.id)!, dry = (a: number) => { const q = x.at(a, key.r - 3); return c.clear(q.x, q.z, 1.9, { lane: true }); }, a = x.take(dry) ?? Array.from({ length: 24 }, (_, i) => x.spots[0]! + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU) / 24).find(dry) ?? x.spots[0]!; x.at(a, key.r - 3).thing('signal_fire', 0, 0, { radius: 1.4, hold: 1.2, data: { isle: id } }); }
+  for (const r of plan.rooms) { const x = ctx.get(r.id)!, rim = RIMS[id]; mods.get(r.id)!.dress(x); if (r.slot !== 'boss') lining(x, 14, 0.5, (s, i) => { const k = rim[i % rim.length]; if (k) s.put(k, 0, 0, s.rng.range(-0.4, 0.4), k === 'reeds' || k === 'kelp' || k === 'shells' ? { collide: 0 } : { scale: 0.85 }); }); }
   for (const l of plan.links) for (let i = 4; i < l.pts.length - 4; i += 4) {
     const p = l.pts[i]!, a = l.pts[i - 1]!, b = l.pts[i + 1]!; if (c.owner[c.idx(p.x, p.z)]) continue; const t = exact.atan2(b.x - a.x, b.z - a.z);
     for (const o of [-1, 1]) { const d = l.width / 2 + 0.2, x = p.x + exact.cos(t) * d * o, z = p.z - exact.sin(t) * d * o; c.prop(i % 8 ? c.rng.pick(['rock', 'driftwood', 'reeds']) : 'lantern', x, z, i % 8 ? { scale: 0.8, inSolid: true } : {}); }
   }
-  sprinkle(c, plan, ctx, 'mistsea'); lowFront(c); finalize(c, plan, 'veil', SOLID.water); c.tone(...GLOW);
+  sprinkle(c, plan, ctx, 'mistsea'); thaw(c); lamps(c, plan, 'lantern'); crown(c, plan, CROWNS[id], false); lowFront(c); finalize(c, plan, 'veil', SOLID.water); c.tone(...GLOW);
   return { c, plan, dx: Math.round(at.x - plan.w / 2), dz: Math.round(at.z - plan.h / 2), landing };
 }
 function berth(c: MapCanvas, s: GenRoom, mid: Pt): Sheet['landing'] {
@@ -93,8 +97,10 @@ function settled(r: GenRoom, ids: number, dx: number, dz: number): MapRoom {
   return { id: r.id + ids, type: r.type, x: r.x + dx, z: r.z + dz, r: r.r, name: r.name, links: r.links.map((l) => l + ids), depth: r.depth, tags: [...r.tags, ...(r.lock ? ['lock'] : []), ...(r.slot === 'key' ? ['key'] : [])] };
 }
 
-export function generateSea(spec: MapSpec): LevelMap {
-  const rng = new Rng(hash2(spec.seed, 0x5ea1)), W = SEA_W, H = SEA_H, n = W * H, order = rng.shuffle(['holm', 'reef', 'wrecks'] as IsleId[]);
+/** Liegen die Inseln so, dass keine Sandbank Platz findet, wird derselbe Startwert neu gezogen */
+export function generateSea(spec: MapSpec): LevelMap { let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = chart(spec, attempt); if (map.sea!.bars.length) break; } return map; }
+function chart(spec: MapSpec, attempt: number): LevelMap {
+  const rng = new Rng(hash2(spec.seed, 0x5ea1 + attempt)), W = SEA_W, H = SEA_H, n = W * H, order = rng.shuffle(['holm', 'reef', 'wrecks'] as IsleId[]);
   const map: LevelMap = { regionId: 'mistsea', seed: spec.seed, w: W, h: H, solid: new Uint8Array(n).fill(1), fill: new Uint8Array(n).fill(SOLID.water), ground: new Uint8Array(n).fill(GROUND.dirt), rooms: [], props: [], lights: [], interactables: [], gates: [], spawn: { x: 0, z: 0, facing: Math.PI }, arena: null };
   const sea: SeaMap = (map.sea = { landings: [], bars: [], bar: new Uint8Array(n) });
   const put = (id: IsleId | 'pier', s: Sheet) => {
@@ -115,19 +121,6 @@ export function generateSea(spec: MapSpec): LevelMap {
   map.interactables.push({ kind: 'boat', x: l.bx, z: l.bz, rot: l.rot, radius: 2.6, state: 0, prompt: 'Alle ins Boot', hold: 0.8, roomId: -1, data: { hull: 100, crew: 0, at: 0 } });
   const boss = map.rooms.find((r) => r.type === 'boss')!; map.arena = { x: boss.x, z: boss.z, r: boss.r };
   return map;
-}
-
-/** Hat der Rumpf hier rundum Wasser? */
-const afloat = (map: LevelMap, x: number, z: number) => { for (let cz = Math.floor(z - 1.7); cz <= z + 1.7; cz++) for (let cx = Math.floor(x - 1.7); cx <= x + 1.7; cx++) if (map.fill[cz * map.w + cx] !== SOLID.water && hypot(Math.max(cx, Math.min(x, cx + 1)) - x, Math.max(cz, Math.min(z, cz + 1)) - z) < 1.6) return false; return true; };
-/** Die Requisite IST das Ereignis und bleibt stehen. */
-const shown = (map: LevelMap, o: { x: number; z: number }) => map.interactables.some((i) => i.kind === 'event' && hypot(i.x - o.x, i.z - o.z) < 0.3);
-
-/** Bohlen vom ersten Raum bis ans Wasser: Am Anleger kann immer die ganze Gruppe stehen. */
-export function jetty(map: LevelMap, l: { x: number; z: number; bx: number; bz: number }, r: MapRoom) {
-  const ux = (l.bx - l.x) / BERTH, uz = (l.bz - l.z) / BERTH;
-  const d = dist(l.x, l.z, r.x, r.z), n = Math.ceil(d); for (let k = 0; k <= n; k++) { const cx = l.x + ((r.x - l.x) * k) / n, cz = l.z + ((r.z - l.z) * k) / n; if (k > 2 && d - k < r.r * 0.6) break;
-    for (let z = Math.floor(cz - 2); z <= cz + 2; z++) for (let x = Math.floor(cx - 2); x <= cx + 2; x++) { const i = z * map.w + x; if (map.solid[i] && hypot(x + 0.5 - cx, z + 0.5 - cz) < 1.8 && (x + 0.5 - l.x) * ux + (z + 0.5 - l.z) * uz < 0.8) { map.solid[i] = 0; map.fill[i] = SOLID.none; map.ground[i] = GROUND.wood; } } }
-  map.props = map.props.filter((o) => o.collide <= 0 || shown(map, o) || hypot(o.x - l.x, o.z - l.z) > o.collide + 1.5);
 }
 
 /** Sandbank zwischen zwei Inseln: ein Weg durchs Wasser, an beiden Enden von der Flut gesperrt */
@@ -156,15 +149,6 @@ function bar(map: LevelMap, sea: SeaMap, from: IsleId, to: IsleId) {
   for (const g of [p, q]) map.gates.push({ x: g.x, z: g.z, rot: c.rot, len: half * 2 + 1.6, closed: true, look: 'tide' });
 }
 
-/** Prüft auf grobem Raster, ob ein Boot mit Abstand zu allem jeden Anleger erreicht. */
-export function fairway(map: LevelMap, L: SeaMap['landings']) {
-  const S = 2, W = Math.floor(map.w / S), H = Math.floor(map.h / S), base = new Uint8Array(W * H), ROOM = 3.7; const wet = (x: number, z: number) => x > 1 && z > 1 && x < map.w - 1 && z < map.h - 1 && map.solid[Math.floor(z) * map.w + Math.floor(x)] === 1 && map.fill[Math.floor(z) * map.w + Math.floor(x)] === SOLID.water;
-  for (let z = 1; z < H - 1; z++) for (let x = 1; x < W - 1; x++) { let ok = 1; for (let k = 0; k < 12 && ok; k++) for (const d of [ROOM * 0.5, ROOM]) if (!wet(x * S + exact.sin((k / 12) * TAU) * d, z * S + exact.cos((k / 12) * TAU) * d)) ok = 0; base[z * W + x] = ok || L.some((l) => dist(l.bx, l.bz, x * S, z * S) < 6 && wet(x * S, z * S)) ? 1 : 0; }
-  return (stones: (Pt & { r: number })[]): boolean => {
-    const free = base.slice(); for (const s of stones) { const R = ROOM + s.r; for (let z = Math.floor((s.z - R) / S); z <= (s.z + R) / S; z++) for (let x = Math.floor((s.x - R) / S); x <= (s.x + R) / S; x++) if (dist(x * S, z * S, s.x, s.z) < R) free[z * W + x] = 0; }
-    const at = (l: { bx: number; bz: number }) => Math.round(l.bz / S) * W + Math.round(l.bx / S), q = [at(L[0]!)]; free[q[0]!] = 2; for (let k = 0; k < q.length; k++) for (const d of [1, -1, W, -W]) if (free[q[k]! + d] === 1) { free[q[k]! + d] = 2; q.push(q[k]! + d); } return L.every((l) => free[at(l)] === 2);
-  };
-}
 /** Felsen im Wasser säumen die kurzen Fahrrinnen; der weite Bogen außen herum bleibt frei. Treibgut lockt auf den kurzen Weg. */
 function reefs(map: LevelMap, sea: SeaMap, rng: Rng) {
   const L = sea.landings, wet = (x: number, z: number, r: number) => { for (let k = 0; k < 12; k++) for (const d of [r, r * 0.5]) { const a = (k / 12) * TAU, X = Math.floor(x + exact.sin(a) * d), Z = Math.floor(z + exact.cos(a) * d); if (X < 3 || Z < 3 || X >= map.w - 3 || Z >= map.h - 3 || !map.solid[Z * map.w + X] || map.fill[Z * map.w + X] !== SOLID.water) return false; } return true; };

@@ -55,5 +55,5 @@ const sides: Partial<Record<RoomType, Piece[]>> = {
 export const CITADEL_POOL: Pool = {
   start: p('beacon.S altars.S seeds.S diary.S gate.S lanterns.S heart.S anchors.S'),
   fight: p('eye heralds orbit twins lights moored seeds.A seeds.B seeds.D seeds.E iron.A iron.C clocks.A clocks.D heralds.A heralds.B band.A band.C band.E beacon.A beacon.B dark.A crystals.A crystals.C poison.A poison.B altars.A altars.B knight.A knight.B prowler.A prowler.B prowler.D lanterns.A lanterns.C blankets.A blankets.C bread.A telescope.B novices.A novices.B mirrors.A puppets.C diary.A diary.B anchors.A heart.A'),
-  key: p('altar thrones sun clocks.C poison.D altars.D diary.D crystals.D tower.F telescope.D'), camp: p('blankets.C heart.C seeds.C altars.E band.E'), secret: p('hush niche'), sides,
+  key: p('altar thrones sun clocks.C poison.D altars.D diary.D crystals.D tower.F telescope.D'), camp: p('anchors.L heart.C seeds.C altars.E lanterns.B'), secret: p('hush niche'), sides,
 };

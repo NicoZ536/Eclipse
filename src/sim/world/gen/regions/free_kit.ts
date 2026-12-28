@@ -13,7 +13,7 @@ import type { RoomModule } from './types';
 
 /** Ein Ort im Vorrat. `hero`: Stellen im Bild [rechts, hinten], an denen sein Wahrzeichen steht; ohne Angabe hinten in der Mitte */
 export interface Piece { m: RoomModule; /** Bauart: steht nie zweimal hintereinander */ kin: string; hero?: readonly (readonly [number, number])[] }
-export interface Pool { start: Piece[]; fight: Piece[]; key: Piece[]; camp: Piece[]; secret: Piece[]; boss?: Piece[]; sides: Partial<Record<RoomType, Piece[]>> }
+export interface Pool { start: Piece[]; fight: Piece[]; key: Piece[]; camp: Piece[]; secret: Piece[]; boss?: Piece[]; /** Siegelräume stehen im Vorrat, auch wenn dort ein Zwischenboss wartet (Nebelmeer) */ chief?: true; sides: Partial<Record<RoomType, Piece[]>> }
 
 const FREE = new WeakSet<GenRoom>(), FLIPPED = new WeakSet<GenRoom>(), CASTS = new WeakMap<Plan, Map<GenRoom, RoomModule>>();
 /** Raum einer freien Expedition: Ausgänge liegen, wo der Grundriss sie braucht, nicht wo der Ort sie erwartet */ export const isFree = (r: GenRoom) => FREE.has(r);
@@ -39,7 +39,7 @@ export function cast(p: Plan, pool: Pool): Map<GenRoom, RoomModule> {
   const known = CASTS.get(p); if (known) return known; const out = new Map<GenRoom, RoomModule>(), kin = new Map<GenRoom, string>(), rng = new Rng(p.rooms.reduce((h, r) => hash2(h, r.x * 1024 + r.z), 0x0f4e)); CASTS.set(p, out);
   const decks = new Map<Piece[], Piece[]>(), listOf = (r: GenRoom): Piece[] => (r.slot === 'side' ? pool.sides[r.type] ?? pool.sides.treasure! : pool[r.slot] ?? []);
   for (const r of [...p.rooms].sort((a, b) => a.depth - b.depth || a.id - b.id)) {
-    if (r.tags.some((t) => t.startsWith('mini:'))) continue; // Der Zwischenboss hat seinen eigenen Raum
+    if (!pool.chief && r.tags.some((t) => t.startsWith('mini:'))) continue; // Der Zwischenboss hat seinen eigenen Raum
     const list = listOf(r); if (!list.length) continue; let deck = decks.get(list); if (!deck?.length) decks.set(list, (deck = rng.shuffle([...list])));
     const next = new Set(r.links.map((id) => kin.get(p.rooms[id]!))); let best = 0, low = Infinity, turn = 1;
     // Die vordersten Karten des Stapels: So passt der Ort zum Platz, und die Reihenfolge bleibt trotzdem Zufall
@@ -65,11 +65,11 @@ const SPOTS: readonly (readonly [number, number])[] = [[-7, 4.4], [7, 4.4], [-4.
 /** Stünde hier etwas Hohes zwischen der Kamera und einem Ding zum Benutzen? */
 const veils = (c: MapCanvas, x: number, z: number) => c.interactables.some((i) => { if (i.kind === 'breakable') return false; const dx = x - i.x, dz = z - i.z, along = (dx + dz) * D; return along > -0.5 && along < 5 && Math.abs(dx - dz) * D < 2.4; });
 /** Jeder Ort braucht etwas, woran man ihn erkennt. Stand sein Wahrzeichen einem Ausgang im Weg, kommt eines aus `kinds` an die nächste gute Stelle im Bild. */
-export function crown(c: MapCanvas, p: Plan, kinds: readonly (readonly [PropKind, number])[]) {
+export function crown(c: MapCanvas, p: Plan, kinds: readonly (readonly [PropKind, number])[], /** auch ins Wasser oder über den Abgrund; nicht im Nebelmeer, dort hielte das Boot es für eine Klippe */ inSolid = true) {
   for (const r of p.rooms) {
     if (!FREE.has(r)) continue; const seen = c.props.some((q) => { const min = TALL[q.kind]; if (min === undefined || q.scale < min - 0.01) return false; const dx = q.x - r.x, dz = q.z - r.z, rt = (dx - dz) * D, up = (-dx - dz) * D; return Math.abs(rt) < 11 && up > -3 && up < 8.2; }); if (seen) continue;
     let k = (r.id * 5 + (r.x & 7)) % kinds.length; const first = r.x & 1;
-    spot: for (let i = 0; i < SPOTS.length; i++) { const [rt, up] = SPOTS[i ^ (i < 10 ? first : 0)]!, x = r.x + (rt - up) * D, z = r.z + (-rt - up) * D; for (let n = 0; n < kinds.length; n++) { const [kind, scale] = kinds[(k + n) % kinds.length]!; if (veils(c, x, z)) continue; if (c.prop(kind, x, z, { rot: BACK + Math.PI - Math.sign(rt) * 0.25, scale, tall: true, inSolid: true })) { k++; break spot; } } }
+    spot: for (let i = 0; i < SPOTS.length; i++) { const [rt, up] = SPOTS[i ^ (i < 10 ? first : 0)]!, x = r.x + (rt - up) * D, z = r.z + (-rt - up) * D; for (let n = 0; n < kinds.length; n++) { const [kind, scale] = kinds[(k + n) % kinds.length]!; if (veils(c, x, z)) continue; if (c.prop(kind, x, z, { rot: BACK + Math.PI - Math.sign(rt) * 0.25, scale, tall: true, inSolid })) { k++; break spot; } } }
   }
 }
 /** Flachwasser, das nach dem Malen der Wege nur noch ein schmaler Streifen ist, wird wieder Boden: Sonst sähe es aus wie ein Riss */
