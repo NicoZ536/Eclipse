@@ -1,6 +1,7 @@
 /**
  * Die Zuflucht in Bildern: jeder Ort in der echten Spielansicht, je Ausbaustufe und Kapitel. Dazu Zeichenaufrufe und Dreiecke.
- * node e2e/zuflucht.mjs <ordner> [--stand 0/0,1/1,2/3,3/4,3/5 (Ausbau/Kapitel, 5 = Tageslicht, 6 = dazu alle Geretteten, Jagdbrett, Glocke und Hafen)] [--orte start,feuer,…] [--sicht quer,pc] [--dpr 1] [--ui] [--uebersicht]
+ * node e2e/zuflucht.mjs <ordner> [--stand 0/0,1/1,2/3,3/4,3/5 (Ausbau/Kapitel, 5 = Tageslicht, 6 = dazu alle Geretteten, Jagdbrett, Glocke und Hafen)] [--orte start,feuer,…] [--sicht quer,pc] [--dpr 1] [--ui] [--gespraech veyra,brannoc,…]
+ * --gespraech spricht die Bewohner an und fotografiert die Nahansicht.
  * --orte nimmt auch freie Stellen als x:z (Versatz zum Feuer in Metern). Bilder, auf denen das Holzschild der Kater lesbar ist, gehören nicht ins Repo.
  */
 import { mkdirSync, mkdtempSync } from 'node:fs';
@@ -25,11 +26,15 @@ for (const view of opt('sicht', 'quer').split(',')) for (const state of opt('sta
   }, [level, life]);
   await page.waitForFunction(() => { const s = window.__app.session; return window.__app.screen === 'game' && s?.world?.mem?.cats && s.world.state.time > 1.5 && !window.__app.curtain?.up; }, null, { timeout: 200_000 });
   if (!a.includes('--ui')) await page.addStyleTag({ content: '#ui { display: none !important; }' });
-  for (const name of opt('orte', Object.keys(SPOTS).join()).split(',')) {
+  for (const name of opt('orte', Object.keys(SPOTS).join()).split(',').filter(Boolean)) {
     const spot = SPOTS[name] ?? name.split(':').map(Number);
     await page.evaluate(([x, z]) => { const w = window.__app.session.world, c = w.map.rooms[0], me = w.players[0], p = w.freeSpot(c.x + x, c.z + z, 0.5) ?? { x: c.x + x, z: c.z + z }; me.x = me.px = p.x; me.z = me.pz = p.z; me.facing = Math.PI / 4; }, spot);
     await page.waitForTimeout(+opt('warten', '2600')); const file = `${out}/${view}-${level}${life}-${name.replace(':', '_')}.jpg`; await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
     const f = await page.evaluate(() => { const p = window.__renderPerf; return p ? `${p.drawCalls} Aufrufe, ${p.triangles} Dreiecke` : ''; }); console.log(file, f);
+  }
+  for (const who of opt('gespraech', '').split(',').filter(Boolean)) {
+    await page.evaluate((who) => { const w = window.__app.session.world, i = w.state.interactables.find((o) => o.data.npc === who), me = w.players[0], p = w.freeSpot(i.x + Math.sin(i.rot) * 1.3, i.z + Math.cos(i.rot) * 1.3, 0.5); me.x = me.px = p.x; me.z = me.pz = p.z; }, who); await page.waitForTimeout(900);
+    await page.evaluate(() => window.__app.input.useOnce()); let near = 0; for (let n = 0; n < 45 && near < 0.99; n++) { await page.waitForTimeout(600); near = await page.evaluate(async () => (await import('/src/render/closeup.ts')).closeUp.k); } if (near < 0.99) console.log(`${who}: keine Nahansicht (${near.toFixed(2)})`); await page.waitForTimeout(1500); const file = `${out}/${view}-${level}${life}-gespraech-${who}.jpg`; await page.screenshot({ path: file, type: 'jpeg', quality: 88 }); console.log(file); for (let n = 0; n < 12; n++) { await page.keyboard.press('Escape'); await page.waitForTimeout(120); }
   }
   await page.close();
 }

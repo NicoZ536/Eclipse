@@ -26,13 +26,15 @@ export interface Shared { /** nach ihrer ursprünglichen Lage in hub_dress */ bo
 type Poor = readonly [PropKind, number, number, number, number, number];
 const POOR: Partial<Record<PropKind, readonly Poor[]>> = {
   campfire: [['stump', 0, 0, 0, 0.9, 0]], garden_bench: [['log', 0, 0, 0.05, 0.62, 0]], long_table: [['log', -0.1, -0.35, 0.04, 0.94, 0], ['log', -0.15, 0.62, -0.05, 0.86, 1]],
+  flour_sacks: [['rubble', 0, 0, 0.6, 1, 2]], lectern: [['pillar_broken', 0, 0, 0, 0.62, 3]], book_pile: [['rubble', 0, 0, 0.3, 0.85, 1]],
+  swing: [['log', 0, 0, 0.05, 0.88, 0]],
   crate: [['rubble', 0, 0.05, 0.4, 0.85, 1]], brazier: [['rock', 0, 0, 0, 0.7, 1]],
   tent: [['rubble', -0.75, -1.05, 1, 1, 1], ['rubble', 0.75, -1, 2.2, 1, 2], ['rubble', 0, 0.1, 0, 1.1, 3], ['rubble', -0.75, 1.1, 3, 1, 1], ['rubble', 0.75, 1.1, 4.4, 1.15, 2]],
   crystal_blue: [['rock', 0, 0, 0, 0.7, 0]], crystal_violet: [['rock', 0, 0, 1, 0.65, 1]], eclipse_shard: [['rock', 0, 0, 0, 0.95, 0]],
   statue: [['statue_broken', 0, 0, 0, 1, 0]], pillar: [['pillar_broken', 0, 0, 0, 0.7, 3]],
 };
-/** Platzhalter für das, was erst nach dem Sieg über die Eclipse dasteht: gefällte Stämme statt der Festtafel, ein Stein statt Jorens Grab */
-const LATE: Partial<Record<PropKind, readonly Poor[]>> = { table: [['log', 0, -0.42, 0.03, 0.72, 0], ['log', 0, 0.42, -0.04, 0.72, 0]], gravestone: [['rock', 0, 0, 0.3, 0.8, 0]], weapon_rack: [['log', 0, 0, 0.08, 0.8, 0]] };
+/** Platzhalter für das, was erst nach dem Sieg über die Eclipse dasteht: gestapeltes Holz der Holzfäller statt der Festtafel, ein Stein statt Jorens Grab */
+const LATE: Partial<Record<PropKind, readonly Poor[]>> = { table: [['firewood', 0.05, 0.15, 0.03, 1.12, 2]], gravestone: [['rock', 0, 0, 0.3, 0.8, 0]], weapon_rack: [['log', 0, 0, 0.08, 0.8, 0]] };
 const DECOR = /^(fern|bush|vines|candles|bones|lantern|torch|banner|banner_torn|urn|mushroom_glow|reeds)$/;
 /** Fackel statt Feuerschale: Das dünne Stück ist dort schon das Bild des Körpers */ const STAND_IN = /^(torch|lantern)$/;
 const near = (a: PropPlacement, b: PropPlacement) => exact.hypot(a.x - b.x, a.z - b.z);

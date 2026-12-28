@@ -54,11 +54,11 @@ const HOME: Row[] = [
 const TENTS: Row[] = [
   [0, 3, 'tent', -3.4, -2.6, 0.5, 1, 0], [1, 3, 'tent', 1.6, -3.4, -0.2, 1, 2], [2, 3, 'tent', 5.8, -1.2, -0.9, 1, 1], [0, 0, 'rubble', 1.6, -3, 0, 0.7], [0, 3, 'crate', -0.8, -3.6, 0.4], [1, 3, 'barrel', -0.6, -2.4], [2, 3, 'crate', 3.9, -3.5, 0.2],
   [0, 3, 'log', 0.4, 2.3, 0.1], [1, 3, 'log', -3.1, 1.9, -0.7], [0, 3, 'stump', 2.9, 1.3], [0, 1, 'torch', -0.3, 0.2], [2, 3, 'brazier', -0.2, 0.1, 0, 0.9],
-  [0, 0, 'fence', 3.2, 4.6, 0.1, 1, 2], [1, 3, 'fence', 3.2, 4.6, 0.1], [0, 3, 'fence', 6.4, 4, 0.3], [1, 3, 'lantern', 3.5, 0], [0, 0, 'bones', 1.4, 0.4], [0, 1, 'banner_torn', 4.6, -3], [2, 3, 'table', 5.6, 1.9, 0.5], [3, 3, 'urn', -5.7, 1.7],
+  [0, 0, 'fence', 3.2, 4.6, 0.1, 1, 2], [1, 3, 'fence', 3.2, 4.6, 0.1], [0, 3, 'fence', 6.4, 4, 0.3], [1, 3, 'lantern', 3.5, 0], [0, 0, 'bones', 1.4, 0.4], [0, 1, 'banner_torn', 4.6, -3], [2, 3, 'table', 5.6, 1.9, 0.5], [3, 3, 'urn', -5.7, 1.7], [2, 3, 'flower_bed', 8.4, 1.4, 0.9, 0.8, 2],
 ];
 /** Uferwiese vor dem Platz: Fuhrwerk, Fässer und ein Stamm mit Blick auf den See; ohne Gebüsch, hier stehen die Helden. */
 const LAKE: Row[] = [
-  [0, 3, 'cart', -2.4, 3.4, 1.1], [0, 3, 'log', 3.8, 2.4, 0.35], [0, 3, 'stump', 1.4, 2.6], [1, 3, 'crate', -0.4, 0, 0.3], [2, 3, 'barrel', -4.4, 2.2], [0, 1, 'rubble', 0.6, -0.4, 0, 0.7], [1, 3, 'lantern', 5.8, 1.2], [0, 3, 'roots', 5.4, -0.4],
+  [0, 3, 'cart', -2.4, 3.4, 1.1], [2, 3, 'garden_bench', 3.8, 2.4, 0.35], [0, 3, 'stump', 1.4, 2.6], [1, 3, 'crate', -0.4, 0, 0.3], [2, 3, 'barrel', -4.4, 2.2], [0, 1, 'rubble', 0.6, -0.4, 0, 0.7], [1, 3, 'lantern', 5.8, 1.2], [0, 3, 'roots', 5.4, -0.4],
 ];
 const SMITHY: Row[] = [
   // Kohle links der Esse, Waffen rechts, Fuhrwerk am Tor
@@ -74,17 +74,20 @@ const ARCHIVE: Row[] = [
   [0, 3, 'crate', 6.2, 5.9, 0.2], [1, 3, 'crate', 5, 6, 0.9, 0.85], [2, 3, 'table', -5.4, 5.9, 0.05],
   [0, 0, 'pillar_broken', 2.4, -3.3], [1, 3, 'pillar', 2.4, -3.3], [0, 1, 'pillar_broken', 5.8, -3.3], [2, 3, 'pillar', 5.8, -3.3], [0, 3, 'pillar', 5.8, 3.3], [0, 2, 'pillar_broken', -1.6, -3.6], [3, 3, 'pillar', -1.6, -3.6],
   [0, 0, 'rubble', 4, -4.4], [0, 0, 'rubble', 7, 4.6], [0, 1, 'rubble', 0.6, 5.8], [0, 0, 'rubble', -0.8, -5], [0, 1, 'statue_broken', 7.4, -5.4, -0.6], [2, 3, 'statue', 7.4, -5.4, -0.6], [0, 1, 'roots', 3.4, 4.5], [0, 0, 'fern', 6.9, -2.9], [0, 1, 'fern', -5.9, 5.4], [0, 0, 'fern', 1.2, -4.7], [0, 0, 'vines', -5, -5.4],
+  // Gelesen wird wieder: Pult zwischen den Säulen, dahinter Stapel geborgener Bände
+  [2, 3, 'lectern', 0.4, -2.5, 0.2, 1, 1], [1, 3, 'book_pile', 2.45, -4.68, 0.3, 0.6, 1], [2, 3, 'book_pile', 6.5, -4.2, -0.4, 0.6, 1],
   [1, 3, 'table', 0.4, -4.1, 0.1], [2, 3, 'table', 4.1, -4.3, -0.1], [0, 3, 'candles', 1.3, -4.6], [1, 3, 'candles', -0.6, -4.7], [2, 3, 'candles', 3.2, -4.9], [3, 3, 'candles', 5, -4.9], [1, 1, 'lantern', 3.9, -2.9], [2, 3, 'lantern', 4.1, -2.9], [2, 3, 'lantern', 3.8, 3.1], [3, 3, 'brazier', 7.8, 4.8], [2, 3, 'crate', 2.9, 6, 0.2], [3, 3, 'urn', 6.3, -4.8], [3, 3, 'banner', -1, -2.8, 1.57], [3, 3, 'banner', -4.6, 4.4, 0.8], [3, 3, 'rune_stone', 1.2, 5.9, 3],
 ];
 const SANCTUARY: Row[] = [
   [0, 1, 'pillar_broken', 8, -3.2], [2, 3, 'pillar', 8, -3.2], [0, 0, 'pillar_broken', -0.6, 4.9], [1, 3, 'pillar', -0.6, 4.9], [0, 2, 'pillar_broken', 5.6, 4.7], [3, 3, 'pillar', 5.6, 4.7], [0, 1, 'statue_broken', 8.4, 4, 3.1], [2, 3, 'statue', 8.4, 4, 3.1],
   [0, 0, 'rubble', 10, 4], [0, 1, 'fern', 3.2, -4.4], [0, 0, 'fern', 7.6, 3], [0, 0, 'bush', 9.9, 5.2], [0, 1, 'vines', 1.4, 4.4], [0, 1, 'roots', 7.6, 5.6], [0, 0, 'mushroom_glow', -0.6, 5.9],
-  [0, 3, 'candles', 4.1, -1.9], [1, 3, 'candles', 6, 3.3], [1, 3, 'candles', 7.8, 3.9], [3, 3, 'candles', 8.6, 3.4], [1, 3, 'urn', 4.6, 5.3], [2, 3, 'urn', 6.7, 5], [2, 3, 'crystal_blue', 9.4, -4.4, 0, 0.7], [3, 3, 'crystal_blue', 10, 4.4, 0, 0.7], [1, 3, 'mushroom_glow', 0.4, -7.4], [3, 3, 'mushroom_glow', 11.6, 4], [2, 3, 'lantern', 5.2, -3], [3, 3, 'banner', 9, -2.9, 1.35], [3, 3, 'banner', 1.2, 4.2, 1.35], [3, 3, 'brazier', 7, 3.7],
+  [0, 3, 'candles', 4.1, -1.9], [1, 3, 'candles', 6, 3.3], [1, 3, 'candles', 7.8, 3.9], [3, 3, 'candles', 8.6, 3.4], [1, 3, 'urn', 4.6, 5.3], [2, 3, 'urn', 6.7, 5], [2, 3, 'crystal_blue', 9.4, -4.4, 0, 0.7], [2, 3, 'flower_bed', 6.6, 6.4, 0.2, 0.75, 1], [3, 3, 'flower_bed', 10.4, 3.4, 1.2, 0.7, 1], [1, 3, 'mushroom_glow', 0.4, -7.4], [3, 3, 'mushroom_glow', 11.6, 4], [2, 3, 'lantern', 5.2, -3], [3, 3, 'banner', 9, -2.9, 1.35], [3, 3, 'banner', 1.2, 4.2, 1.35], [3, 3, 'brazier', 7, 3.7],
 ];
 const MARKET: Row[] = [
   // Nordseite der Gasse: Stand und Auslagen; Südseite: Fuhrwerke, niedriger Zaun zur Zeltwiese
-  [0, 3, 'table', -4.8, 1.5], [1, 3, 'table', -7.2, 1.4], [2, 3, 'table', -9.4, 1.3], [0, 3, 'cart', 7, 1.6, 1.3], [1, 3, 'crate', -6, 0, 0.3], [2, 3, 'crate', -3.8, 0, 0.7], [2, 3, 'barrel', -8.3, 0], [3, 3, 'barrel', -7.2, -1.4], [3, 3, 'crate', -9.6, -0.2, 0.2], [2, 3, 'barrel', 4.7, 0], [3, 3, 'crate', 5.8, 0.3, 0.5], [3, 3, 'urn', -8.3, 0.9],
+  [0, 3, 'table', -4.8, 1.5], [1, 3, 'table', -7.2, 1.4], [2, 3, 'table', -9.4, 1.3], [0, 3, 'cart', 7, 1.6, 1.3], [1, 3, 'flour_sacks', -11.2, 1, 0.4, 0.8, 1], [3, 3, 'barrel', -7.2, -1.4], [3, 3, 'crate', -9.6, -0.2, 0.2], [2, 3, 'barrel', 4.7, 0], [3, 3, 'crate', 5.8, 0.3, 0.5], [3, 3, 'urn', -8.3, 0.9],
   [0, 0, 'fence', -5, 10.3, 0.05, 1, 2], [1, 3, 'fence', -5, 10.3, 0.05], [0, 0, 'fence', 1.4, 10.5, 0.1, 1, 2], [1, 3, 'fence', 1.4, 10.5, 0.1], [1, 3, 'table', 0, 8.9, 3.1], [2, 3, 'table', -2.4, 9, 3.2], [1, 3, 'cart', -9, 9.4, -1.2], [2, 3, 'crate', 1.7, 9.1, 0.4], [2, 3, 'barrel', -6.6, 8.6], [3, 3, 'barrel', -4.2, 9.2],
+  [2, 3, 'flower_bed', -1.8, 11.1, 0.05, 0.85, 2], [3, 3, 'flower_bed', 4.4, 10.7, 0.1, 0.8, 0],
   [0, 0, 'rubble', -7.2, 1.2], [0, 0, 'rubble', 0.2, 9], [0, 1, 'rubble', -2.4, 9.3], [0, 0, 'cart', -9, 9.4, -1.2, 1, 1], [0, 1, 'banner_torn', -6, 1.9, 0.2], [0, 0, 'crate', -9.6, 1.6, 1], [0, 0, 'bones', -5.9, 2.3], [0, 0, 'fern', 4.6, 9.2], [0, 0, 'fern', 4.6, 1.2], [0, 0, 'bush', -10.2, 9.2],
   [1, 3, 'lantern', -3.6, 1.7], [1, 3, 'lantern', 1.2, 8.1], [2, 3, 'lantern', -8.3, 2], [3, 3, 'lantern', -7.6, 8.3], [2, 3, 'banner', -6, 1.8, 0.1], [3, 3, 'banner', -11.3, 1.4, 0.1], [3, 3, 'banner', 9.4, 1.4, -0.2],
 ];
@@ -140,11 +143,11 @@ function dressNooks(scene: (salt: number, p: XZ, rot?: number) => Stage, l: numb
   const g = scene(11, NOOKS[0]!.pos), t = scene(12, NOOKS[1]!.pos), j = scene(13, NOOKS[2]!.pos);
   // Gräber derer, die nicht zurückkehrten: die Bewohner stellen Kerzen auf, sobald wieder jemand da ist
   for (const [x, z] of [[-2.9, -0.9], [-1.4, -1.4], [1.9, -1.4], [3.4, -1], [-2.6, -2.6], [-0.9, -3.1], [0.8, -3.1], [3, -2.7]] as const) g.put('gravestone', x, z, g.rng.range(-0.15, 0.15));
-  dress(g, l, [[0, 3, 'tree_dead', 5.5, -3.7], [0, 3, 'candles', 1.3, -0.4], [1, 3, 'candles', -1.6, -0.7], [2, 3, 'candles', 2.6, -0.2], [1, 3, 'lantern', -2.2, 0], [3, 3, 'candles', -3, -0.4], [2, 3, 'urn', 1.9, -2.6], [0, 0, 'fern', -0.4, -2.6], [0, 1, 'fern', 3.6, -2.4]]);
+  dress(g, l, [[0, 3, 'tree_dead', 5.5, -3.7], [0, 3, 'candles', 1.3, -0.4], [1, 3, 'candles', -1.6, -0.7], [2, 3, 'candles', 2.6, -0.2], [1, 3, 'lantern', -2.2, 0], [3, 3, 'candles', -3, -0.4], [2, 3, 'urn', 1.9, -2.6], [2, 3, 'flower_bed', 0.2, -1.6, 0.05, 0.6, 1], [3, 3, 'flower_bed', -2, -2, -0.1, 0.5, 1], [0, 0, 'fern', -0.4, -2.6], [0, 1, 'fern', 3.6, -2.4]]);
   g.put('fence', -1.6, -4.3, 0.12, { variant: 1 }); g.put('fence', 1.7, -4.5, -0.05, { variant: 1 });
   // Alte Linde ganz außen auf der Klippe: Ihre Krone hängt über dem Abgrund, nicht über dem Weg
   t.paint(3.6, G.moss, 1, 1.8, 0); t.put('tree_giant', LINDEN[0], LINDEN[1], 0, { tall: true, scale: 0.62, variant: 0, inSolid: true }); t.put('roots', 4.4, -2.8, 0.6); t.put('roots', 5.8, -1.7, -0.4);
-  dress(t, l, [[0, 3, 'log', 3.6, 0.2, -0.5], [1, 3, 'lantern', 4.2, 3.9], [0, 3, 'mushroom_glow', 4.9, -1.6], [2, 3, 'mushroom_glow', 5.1, 1.4], [3, 3, 'lantern', 1.4, -4.6], [3, 3, 'candles', 1.1, 4.2], [0, 0, 'bones', 2.2, 1.4]]);
+  dress(t, l, [[2, 3, 'garden_bench', 3.6, 0.2, -0.5, 1, 0], [1, 3, 'swing', 1.6, -2.4, 0.5, 0.95], [1, 3, 'lantern', 4.2, 3.9], [0, 3, 'mushroom_glow', 4.9, -1.6], [2, 3, 'mushroom_glow', 5.1, 1.4], [3, 3, 'lantern', 1.4, -4.6], [3, 3, 'candles', 1.1, 4.2], [0, 0, 'bones', 2.2, 1.4]]);
   // Steg: hier legten einst Boote an
   dress(j, l, [[0, 3, 'barrel', -2.6, -0.8], [0, 3, 'crate', -3.1, 0.4, 0.4], [1, 3, 'lantern', 2.3, -0.5], [2, 3, 'barrel', 3.9, -1.2], [0, 0, 'stump', 3.3, -1.1], [0, 0, 'bones', 2.6, -1.4]]);
   // Holzgeländer in ganzen Feldern; ein Feld bleibt gebrochen, bis der Platz belebt ist
