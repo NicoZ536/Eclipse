@@ -81,7 +81,8 @@ float leafArcs(vec2 c,float w,float px,float keep){ c.x+=.5*mod(floor(c.y),2.); 
 vec2 leafInk(vec3 p,vec3 n,float tone,float d){
  vec3 m=abs(n); vec2 c=m.y>.72?p.xz:m.x>m.z?p.zy:p.xy; float dark=1.-tone,cell=.34,px=max(d/cell,.004);
  float g=sin(p.x*2.1+1.9*sin(p.z*1.7+p.y))+sin(p.y*2.7+p.z*1.9+1.7*sin(p.x*2.3))+.4*sin(p.x*15.+p.y*8.)*sin(p.z*14.-p.y*10.),tuft=1.-smoothstep(-.7,.7,g); /* Büschel: im dunkleren Laubton stehen die Bögen dicht, im hellen kaum */
- float far=1.-smoothstep(.1,.22,px),h=leafArcs(c/cell,.042+.055*dark,px,.16+.62*tuft+1.*dark); if(dark+tuft*.3>.5) h=max(h,leafArcs(c/(cell*.8)+vec2(.37,.61),.03+.05*dark,px*1.25,(dark+tuft*.3-.5)*2.2));
+ float far=1.-smoothstep(.1,.22,px),h=leafArcs(c/cell,.042+.055*dark,px,.3+.62*tuft+1.*dark); if(dark+tuft*.3>.5) h=max(h,leafArcs(c/(cell*.8)+vec2(.37,.61),.03+.05*dark,px*1.25,(dark+tuft*.3-.5)*2.2));
+ float close=smoothstep(.058,.03,px); if(close>0.) h=max(h,leafArcs(c/(cell*.62)+vec2(.71,.23),.036+.04*dark,px*1.61,close*(.22+.5*tuft))); /* dicht vor der Kamera eine feinere Lage, sonst stünden große Kronen leer da */
  return vec2(h*far+(1.-far)*.18*dark,clamp((g+.15)/max(d*6.,.05)+.5,0.,1.)); }
 /** Druckbild: zwei harte Lichtstufen (Licht, Halbton, Schatten), am Übergang und im Schatten gravierte Linien, Schatten als violettblaue Lasur. */
 vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec3 glow,vec3 wp,vec3 ep,vec3 en){

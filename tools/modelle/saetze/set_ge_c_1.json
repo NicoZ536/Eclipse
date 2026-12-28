@@ -4,7 +4,7 @@
  "facing": "+x",
  "pieces": [
   {
-   "id": "brazier/0",
+   "id": "-",
    "live": [
     "flame",
     "spark",
@@ -139,7 +139,7 @@
    ]
   },
   {
-   "id": "brazier/2",
+   "id": "-",
    "live": [
     "flame",
     "spark",
@@ -217,7 +217,7 @@
    ]
   },
   {
-   "id": "fire_bowl/0",
+   "id": "-",
    "live": [
     "flame",
     "spark",
@@ -259,7 +259,7 @@
    ]
   },
   {
-   "id": "fire_bowl/1",
+   "id": "-",
    "triangles": [
     1200,
     540,
