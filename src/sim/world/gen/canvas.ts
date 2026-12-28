@@ -86,6 +86,7 @@ export class MapCanvas {
   solid: Uint8Array; fill: Uint8Array; ground: Uint8Array;
   /** 1 = Laufweg, muss frei von Hindernissen bleiben */ lane: Uint8Array;
   /** Raum-ID + 1 je Zelle, 0 = keiner */ owner: Uint8Array;
+  /** Wahrzeichen von Hand gebauter Räume: Sie rücken beim Aufräumen nicht, das Übrige weicht */ held?: Set<PropPlacement>;
   props: PropPlacement[] = []; lights: LightPlacement[] = [];
   interactables: Omit<Interactable, 'id' | 'progress'>[] = []; gates: Omit<Gate, 'id'>[] = [];
   /** Räume für die Bühnenregel (vorn niedrig); leer = Regel aus */ stages: (Pt & { r: number })[] = [];

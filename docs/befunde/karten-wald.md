@@ -32,5 +32,30 @@ Das Pflaster läuft jetzt über alle Plätze durch und führt so ohne Pfeil. Vor
 
 **Angepasster Test:** In `world.boxes` steckt die Probe-Truhe jetzt in der Wand des neuen Rasthauses statt in der Ruine; die Grenzen sind gleich.
 
+## 2. Aufträge im Wald
+
+**Warum es vorher nach Streuung aussah:** Szenen lagen in beliebiger Richtung an der Wand, blickten zur Raummitte statt zur Kamera und standen oft außerhalb des Bildes. Danach setzte ein allgemeiner Schritt noch einen großen Baum in fast jeden Raum.
+
+**Was jetzt gilt** (`woods_places/kit.ts`, `compose`): Jeder Raum ist ein Bild. Das Wahrzeichen steht hinten, so nah hinter der freien Mitte, dass man es von dort sieht, und blickt zur Kamera. Die zweite Szene steht rechts, die dritte links, vorn liegt nur Niedriges. Szenen meiden Laufwege, Wasser und fremde Räume. Vor Wahrzeichen stehen keine Bäume, und beim Aufräumen weicht das Übrige ihnen, nicht umgekehrt. Die Kulissen stehen in `woods_places/sets.ts` (rund 70). Requisiten mit Schnee tauen außerhalb des Türen-Kapitels von selbst.
+
+| Auftrag | Räume, je ein Satz |
+|---|---|
+| Die Wegsteine | *Irrkreis*: Baum voller Laternen, jede von einem, der nicht mehr hinausfand. *Nebelmulde*: Räuberlager am Weiher. *Rand des Grabens*: der Riesenbaum, der gleich fällt. *Wurzelteller*: der gebrochene Riese. *Stille Steine*: Steinkreis. *Letzter Wegstein*: versunkene Tempelfront. |
+| Die verschwundenen Holzfäller | *Holzfällerweg*: Balkentor. *Erster Schlag*: ein Stumpf so breit wie ein Haus. *Lager der Wächter*: Zelte ums Feuer. *Stapelplatz*: Stämme in Reihen, an denen man Gegner lockt. *Holzkran*: der Kran mit hängender Last. *Schleifspur*: Riesenstamm auf zerbrochenem Wagen. *Sägeplatz*: Sägemühle mit Bretterboden. *Letzte Kiefer*: der eine Baum, den niemand fällte. |
+| Der Rabenjäger | *Letzte Warnung*: Käfige am Banner. *Erster Köder*: Käfigbaum. *Fallenplatz*: Fellgestelle zwischen Fallen. *Ansitz*: Wachturm über dem Graben. *Schießgasse*: Bresche in der Mauer. *Gasse der Käfige*: riesiger Schädel. *Rabenturm*: Turm mit Feuerschalen, Platz für den Endkampf. |
+| Die Dornensiegel | *Nest*: verschlungener Ritter. *Dornengang*: überwachsene Riesenfigur. *Drei Steine*: Säulengang. *Verschluckte Mauer*: Torhaus in Dornen. *Herz der Hecke*: der Baum, aus dem alles wächst. *Vor der Hecke*: Steintor ins Freie. |
+| Der Hohle Hirsch | *Hirschtor*: Geweihschädel am Weg. *Wo sich der Weg teilt*: Götterbild. *Linke Stange*: Gerippe mit Kerzen. *Rechte Stange*: versunkener Tempel. *Opfergaben* und *Umgestürzte Götter*: Altar und gestürzter Turm. |
+| Der verlorene Postsack | *Kiesbank*: Fischerhütte. *Biberdamm*: Damm aus zwei Stämmen quer im Bach. Die übrigen Kiesbänke liegen als Inseln im flachen Wasser. |
+| Kräuter für Maera | *Hof der Schläfer*: ruhende Riesenfigur zwischen Bänken. *Kreuzgang*: Kirchenschiff ohne Dach. *Verwildertes Beet*: Sonnenuhr in Blumen. *Glashaus*: stehende Glaswände. *Gartentor*: Brunnen im Bogen. |
+| Die gefangenen Fuhrleute | *Überfallener Wagen*: zwei geplünderte Wagen. *Insel*: Wegkapelle. *Zollhaus*: Torhaus mit Schlagbaum. *Lagerhütten*: Scheune. *Anleger*: Pfahlhaus mit Kran. |
+| Mehl für den Hof | *Kiste im Bach*: Kran am Ufer. *Kornspeicher*: aufgebrochene Scheune. *Mehlscheune*: Scheune voller Säcke. *Mühlhof*: Mühle mit Mahlwerk. |
+| Tallas Späher | *Signalturm*, *Bresche*, *Wachstube*, *Hoher Turm*, *Ende des Walls*: fünf verschiedene Bauten auf demselben Grenzwall, jeder an seinem Umriss zu erkennen. |
+| Unruhige Gräber | *Unterste Reihe*: Engel über den Steinen. *Vergessene Reihe*: frisch aufgeworfene Gräber. *Mittlere Reihe*: offene Gruft. *Grabhügel*: drei Eingänge. |
+| Faule Wurzeln | *Trüber Bach*: vergifteter Brunnen. *Fauler Regen*: kranker Baum. *Tümpel*: tote Weiden im Wasser. *Brutwurzel*: Wurzelfaust. *Weiden*: Bootswrack. *Wehr*: das große Rad. *Quelle*: Baum, aus dessen Fuß das Wasser tritt. |
+| Graumähne | *Umgerannte Zäune* und *Acker*: Spur der Verwüstung in eine Richtung. *Scheune*: das Loch in der Wand. *Fallgrubenweide*: Heuhaufen. *Letzte Weide*: der bedrohte Hof. |
+| Die Nebelfrau | *Lichterinsel*: Kerzenbaum. *Wo drei singen*: drei steinerne Frauen. *Schläferinsel*: offene Gräber. *Halber Kahn*: Wrack. *Haus der Nebelfrau*: Pfahlhütte im Wasser. |
+
+![Aufträge im Wald, vorher und nachher](karten-wald-auftraege.jpg)
+
 ## Gemeinsame Dateien
-Geändert nur additiv: `src/render/dev/main.ts` (Entwicklungsseite).
+Geändert nur additiv: `src/render/dev/main.ts` (Entwicklungsseite), `gen/canvas.ts` (`held`: Wahrzeichen, die beim Aufräumen stehen bleiben), `gen/validate.ts` (reicht `held` durch), `gen/regions/shared.ts` (`landmark` kennt die Spielart, `focus` kann Räume auslassen). Ohne `held` ändert sich für andere Gebiete nichts.

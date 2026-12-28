@@ -60,14 +60,14 @@ export function bestAxis(x: RoomCtx, pts: [number, number, number][], solid = fa
   return best;
 }
 /** Großes Wahrzeichen: höhlt sich eine Nische in die Wand und rückt nach hinten, bis der Laufweg frei bleibt. */
-export function landmark(s: Stage, kind: PropKind, lz: number, size: number, o: { lx?: number; rot?: number; scale?: number; ground?: number } = {}): boolean {
+export function landmark(s: Stage, kind: PropKind, lz: number, size: number, o: { lx?: number; rot?: number; scale?: number; ground?: number; variant?: number } = {}): boolean {
   const c = s.c, id = s.roomId + 1;
   for (const scale of [o.scale ?? 1, (o.scale ?? 1) * 0.85, (o.scale ?? 1) * 0.7]) for (const back of [0, 0.8, 1.6, 2.4]) {
     const r = size * scale, p = s.w(o.lx ?? 0, lz - back), reach = r + 0.8; if (!c.inside(p.x, p.z, reach + 3)) continue;
     // Nische nur in massives Gestein: nie in fremde Wege oder Kammern durchbrechen
     let ok = true; c.each(sdCircle(p.x, p.z, reach + 1.6), p, reach + 2, 0, (i) => { if (!c.solid[i] && c.owner[i] !== id) ok = false; });
     if (ok) { const near = sdCircle(p.x, p.z, reach); c.each(near, p, reach + 1, 0, (i) => { if (c.solid[i]) { c.solid[i] = 0; c.fill[i] = SOLID.none; c.ground[i] = o.ground ?? GROUND.ash; c.owner[i] = id; } }); }
-    if (s.put(kind, o.lx ?? 0, lz - back, o.rot ?? 0, { scale })) return true;
+    if (s.put(kind, o.lx ?? 0, lz - back, o.rot ?? 0, { scale, ...(o.variant === undefined ? {} : { variant: o.variant }) })) return true;
   }
   return false;
 }
@@ -79,9 +79,9 @@ export function gateway(s: Stage, scale = 1.4) { if (!s.c.isFront(s.x, s.z)) s.p
 const HIGH = new Set<PropKind>(['tree_giant', 'tree_twisted', 'statue', 'statue_giant', 'obelisk', 'monolith', 'house_ruin', 'tower_ruin', 'gatehouse', 'forge_ruin', 'giant_ribs', 'arch', 'arch_broken', 'bookshelf', 'tent', 'rift', 'eclipse_shard', 'dune_tent', 'buried_colossus']);
 export interface Focus { kind: PropKind; /** Kollisionsradius bei scale 1 */ size: number; scale: number }
 /** Jeder Raum ohne Wahrzeichen bekommt hinten einen Blickfang, falls seine Szenen keinen haben (etwa weil dort die Ausgänge liegen). */
-export function focus(c: MapCanvas, p: Plan, ground: number, pick: (r: GenRoom) => Focus) {
+export function focus(c: MapCanvas, p: Plan, ground: number, pick: (r: GenRoom) => Focus, /** hat schon einen */ has: (r: GenRoom) => boolean = () => false) {
   for (const r of p.rooms) {
-    if (r.core || r === p.boss || c.props.some((q) => { const dx = q.x - r.x, dz = q.z - r.z; return dx + dz < -r.r * 0.2 && HIGH.has(q.kind) && dx * dx + dz * dz < (r.r + 4) ** 2; })) continue;
+    if (r.core || r === p.boss || has(r) || c.props.some((q) => { const dx = q.x - r.x, dz = q.z - r.z; return dx + dz < -r.r * 0.2 && HIGH.has(q.kind) && dx * dx + dz * dz < (r.r + 4) ** 2; })) continue;
     const x = new RoomCtx(c, p, r, c.rng), f = pick(r);
     for (const o of [0.1, -0.2, 0.4, -0.5, 0.7, -0.8, 1, -1.1, 1.35, -1.4, 1.65, -1.7]) {
       const a = BACK + o; if (x.exits.some((e) => Math.abs(wrapAngle(e - a)) < 0.4)) continue;
