@@ -10,10 +10,10 @@ import { RiggedFigure } from '../src/render/figures/figure';
 import type { FigureModel } from '../src/render/figures/model';
 import { groundSize } from '../src/render/fx/lootGear';
 import { stagedGeometry, stagePlan } from '../src/render/geo/stages';
-import { OUTLINES } from '../src/data/items/looks/outlines';
-import { gearShapes } from '../src/ui/icons/outline';
+import { OUTLINE_KINDS, stepped, unstepped } from '../src/data/items/looks/outlines';
+import { allShapes, gearShapes, settled } from '../src/ui/icons/outline';
 import { wareArt } from '../src/ui/icons/ware';
-import { allOutlines } from '../tools/modelle/umriss';
+import { allOutlines, packed } from '../tools/modelle/umriss';
 import { importedFile, whenImported } from '../src/render/imported';
 import { groundMesh } from '../src/render/imported/build';
 import { decodeModel } from '../src/render/imported/format';
@@ -107,9 +107,13 @@ describe('Gegenstände und Requisiten', () => {
 
 describe('Tabelle', () => {
   it('die Zeichen im Gepäck zeigen den Stand der Modelle (sonst: node tools/modelle/umrisse.mjs)', async () => {
-    expect(OUTLINES).toEqual(DRAWN); IMPORTED.items[SWORD] = SWORD; const plan = wareArt(SWORD); await gearShapes.whole(); expect(wareArt(SWORD)).toContain('<path'); expect(wareArt(SWORD)).not.toBe(plan);
-    for (const [name, list] of Object.entries(OUTLINES)) { expect(list.length, name).toBeGreaterThan(0); for (const o of list) expect(o.pts.length, name).toBeGreaterThanOrEqual(6); }
+    IMPORTED.items[SWORD] = SWORD; const plan = wareArt(SWORD); expect(settled(SWORD)).toBe(false); await allShapes(); expect(wareArt(SWORD)).toContain('<path'); expect(wareArt(SWORD)).not.toBe(plan);
+    for (const kind of OUTLINE_KINDS) {
+      const stored = gearShapes[kind].now!; expect(Object.keys(stored), kind).toEqual(Object.keys(DRAWN[kind]));
+      for (const [name, list] of Object.entries(DRAWN[kind])) { expect(stored[name], name).toEqual(packed(list)); expect(list.length, name).toBeGreaterThan(0); for (const o of list) expect(o.pts.length, name).toBeGreaterThanOrEqual(6); }
+    }
   });
+  it('Schritte statt Lagen verlieren nichts', () => { const flat = [3, -4, 10, 0, -7, 12]; expect(stepped(flat)).toEqual([3, -4, 7, 4, -17, 12]); expect(unstepped(stepped(flat))).toEqual(flat); });
   it('jede eingetragene Datei liegt bei', () => {
     const files = Object.keys(import.meta.glob('../src/render/imported/data/*.bin', { query: '?url', eager: true }));
     expect(ENTRIES.length).toBeGreaterThan(130);

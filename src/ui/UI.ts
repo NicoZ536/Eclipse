@@ -8,6 +8,7 @@ import type { ActionResult, MetaAction } from '../contracts/meta';
 import type { ConfirmSpec, PanelName, Tone, Ui, View } from './core/ctx';
 import { h } from './core/dom';
 import { bestNews } from './core/finds';
+import { fetchShapes } from './icons/outline';
 import { warmWares } from './panels/wares';
 import { readyStill } from './panels/hero/still';
 import { btn } from './core/widgets';
@@ -132,8 +133,8 @@ class UiShell implements Ui {
   }
   /** Wer mit wem spielt: Portal, Karte und Übungsplatz hängen daran. Besucher und Laufzeit ändern sich ständig und zählen hier nicht. */ private groupSeen = '';
   private groupKey() { const { party } = this.app.social; return JSON.stringify([party?.id, party?.you, party?.run, party?.members]); }
-  /** In der Zuflucht ist Zeit: Die Bilder der eigenen Ausrüstung entstehen dort im Voraus. */
-  private warm() { const c = this.app.character; if (c && this.app.screen === 'game' && this.app.session?.map.regionId === 'hub') { far.fetch(); warmWares([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)]); readyStill(this, c); } }
+  /** Ab dem Ladebild kommen die Umrisse der eigenen Sachen. In der Zuflucht ist Zeit: Die Bilder der eigenen Ausrüstung entstehen dort im Voraus. */
+  private warm() { const c = this.app.character; if (c && this.app.screen !== 'title') fetchShapes([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)].map((i) => i.baseId)); if (c && this.app.screen === 'game' && this.app.session?.map.regionId === 'hub') { far.fetch(); warmWares([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)]); readyStill(this, c); } }
   private refresh() { hideTip(); this.screen?.update?.(); this.panelView?.update?.(); this.hud?.update?.(); }
 
   // ---- Fenster

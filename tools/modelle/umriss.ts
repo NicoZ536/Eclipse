@@ -1,7 +1,8 @@
 /** Umrisse eines Gegenstandsmodells für sein Zeichen im Gepäck: Vorderansicht als Raster, je Stoff eine Fläche samt Schattenhälfte. */
 import { readFileSync } from 'node:fs';
 import { Color } from 'three';
-import type { Outline } from '../../src/data/items/looks/outlines';
+import { findBase } from '../../src/data/items';
+import { OUTLINE_KINDS, outlineKind, stepped, type Outline, type OutlineKind, type Outlines } from '../../src/data/items/looks/outlines';
 import type { Tone } from '../../src/data/items/looks/solids';
 import { decodeModel, type MeshData } from '../../src/render/imported/format';
 import { IMPORTED } from '../../src/render/imported/table';
@@ -102,8 +103,15 @@ export function outlineOf(d: MeshData): Outline[] {
   })).filter((o) => solid(o.pts)).map(({ hole, halves, ...o }): Outline => ({ ...o, ...(solid(hole) ? { hole } : {}), ...(halves?.every(solid) ? { halves } : {}) })).sort((a, b) => a.z - b.z);
 }
 
-/** Umrisse jeder Datei, die ein Gegenstand benutzt */
-export function allOutlines(): Record<string, Outline[]> {
-  const names = [...new Set(Object.values(IMPORTED.items))].sort();
-  return Object.fromEntries(names.map((name) => { const file = readFileSync(`src/render/imported/data/${name}.bin`); return [name, outlineOf(decodeModel(new Uint8Array(file).buffer))]; }));
+/** Fassung für die Datei: Schritte statt Lagen */
+export const packed = (list: readonly Outline[]): Outline[] => list.map((o) => ({ ...o, pts: stepped(o.pts), ...(o.hole ? { hole: stepped(o.hole) } : {}), ...(o.halves ? { halves: [stepped(o.halves[0]), stepped(o.halves[1])] as [number[], number[]] } : {}) }));
+
+/** Umrisse jeder Datei, die ein Gegenstand benutzt, nach Art. Teile eines Stücks (`id#side`) gehören zur Art des Stücks. */
+export function allOutlines(): Record<OutlineKind, Outlines> {
+  const out = Object.fromEntries(OUTLINE_KINDS.map((k) => [k, {}])) as Record<OutlineKind, Outlines>;
+  for (const [id, name] of Object.entries(IMPORTED.items).sort(([, a], [, b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    const base = findBase(id.split('#')[0]!); if (!base) throw new Error(`Unbekannter Gegenstand: ${id}`);
+    out[outlineKind(base.slot)][name] ??= outlineOf(decodeModel(new Uint8Array(readFileSync(`src/render/imported/data/${name}.bin`)).buffer));
+  }
+  return out;
 }

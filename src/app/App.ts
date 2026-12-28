@@ -22,7 +22,6 @@ import { isFree, resolveAt } from '../sim/movement';
 import { activate, inWorldOf, removeCharacter, startWorld } from '../meta/worlds';
 import { LocalSession } from './LocalSession';
 import { settleChart } from './chart';
-import { gearShapes } from '../ui/icons/outline';
 import { MAKER_MS, chartReady, chartSoon, charts, folk, laterEvents, moments, outlines } from './charts';
 import { PropsAhead } from './props';
 import { waitFor } from '../render/figures/core/tables';
@@ -148,7 +147,7 @@ export class App implements AppApi {
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }
   /** Lässt die Karten rechnen, die als Nächstes gebraucht werden.  */
   private scout() {
-    outlines.fetch(); folk.fetch(); gearShapes.fetch(); const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub]); return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
+    outlines.fetch(); folk.fetch(); const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub]); return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
     if (s.state.run.phase !== 'hub') return; const goals = [this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
     moments.fetch(); laterEvents.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.specOf(r, 'wanderer', charts.seed(r), this.questOf(r, 'wanderer')))); this.furnish(goals);
   }
