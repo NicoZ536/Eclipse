@@ -1,0 +1,19 @@
+{
+  "kind": "prop",
+  "id": "coffin/0",
+  "facing": "+x",
+  "rotate": [0,90,10],
+  "crease": 40,
+  "specks": 60,
+  "triangles": [2600,684,340],
+  "colors": 5,
+  "crop": [[0,0.7,0],[1,1,1]],
+  "stretch": [0.78,1,0.63],
+  "offset": [-0.27,0,0],
+  "areas": [
+    {"color":"#8a877b","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#5d5b54","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#a19d8d","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#7d793c","within":0.09,"stuff":"moss","tones":2}
+  ]
+}

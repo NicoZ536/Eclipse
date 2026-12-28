@@ -1,0 +1,19 @@
+{
+  "kind": "prop",
+  "id": "pillar_broken/1",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 60,
+  "triangles": [2400,1300,480],
+  "colors": 5,
+  "crop": [[0,0.5,0.52],[0.3,1,0.7]],
+  "offset": [-0.43,0,-0.48],
+  "stretch": [1.15,1,1.15],
+  "areas": [
+    {"color":"#8f8b7f","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#5e5a50","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#bdb8a8","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#7e7a6e","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#a29d8e","within":0.09,"stuff":"stone","tones":2}
+  ]
+}

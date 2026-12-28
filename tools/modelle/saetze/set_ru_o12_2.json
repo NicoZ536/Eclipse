@@ -4,8 +4,8 @@
   "facing": "+x",
   "all": {"crease": 40, "specks": 60, "colors": 5},
   "pieces": [
-    {"id": "coffin/0", "base": "stone", "triangles": [2600, 684, 340], "rotate": [0, 90, 0]},
-    {"id": "coffin/1", "base": "stone", "triangles": [2600, 776, 340], "rotate": [0, 90, 0]},
-    {"id": "coffin/2", "base": "stone", "triangles": [2600, 874, 340], "rotate": [0, 90, 0]}
+    {"id": "coffin/0", "base": "stone", "triangles": [2600, 684, 340], "crop": [[0, 0.7, 0], [1, 1, 1]], "rotate": [0, 90, 10], "stretch": [0.78, 1, 0.63], "offset": [-0.27, 0, 0]},
+    {"id": "coffin/1", "base": "stone", "triangles": [2800, 776, 340], "crop": [[0, 0.3, 0], [1, 0.68, 1]], "rotate": [0, 90, 10], "stretch": [0.78, 1, 0.63], "offset": [-0.24, 0, 0]},
+    {"id": "-", "base": "stone", "triangles": [2600, 874, 380], "crop": [[0, 0, 0], [1, 0.29, 1]], "rotate": [0, 90, 10], "stretch": [0.78, 1, 0.63]}
   ]
 }
