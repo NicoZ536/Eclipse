@@ -58,9 +58,9 @@ function trousers(look: ItemLook, one: Shape[]): Shape[] {
 }
 /** Alle Flächen eines Bauplans, ins Feld eingepasst. Bei Einzelstücken und Set-Teilen kommt die Handarbeit aus wareStudies.ts dazu. */
 export function patches(b: ItemBase): Patch[] {
-  /** Ein fertiges Modell zeigt schon alles, was die Handarbeit dem Bauplan hinzufügt */
-  const study: Study | undefined = outlined(b.id) ? undefined : STUDIES[b.id];
   const known = bases.get(b.id); if (known) return known;
+  /** Ein fertiges Modell zeigt schon alles, was die Handarbeit am Stück selbst hinzufügt; was darum schwebt, bleibt */
+  const shaped = !!outlined(b.id), own = STUDIES[b.id], study: Study | undefined = shaped && !own?.under && !own?.over ? undefined : own;
   const look = b.look!(), c = colorsOf(look), out: Patch[] = [], zoom = study?.zoom ?? 1, [ox, oy] = study?.at ?? [0, 0], sign = SIGN_AT[b.slot], nth = b.id.startsWith('a_') ? FAMILIES.findIndex((f) => b.id.endsWith(`_${f.id}`)) : -1, turn = (nth + Math.floor(nth / 9)) % 3;
   /** Nachbarn aus demselben Gebiet zeigen in verschiedene Richtungen und tragen anderen Grundstoff */
   const lean = nth >= 0 && turn ? LEAN[b.slot] : undefined; let flip = lean && turn === 2 ? -1 : 1;
@@ -78,7 +78,7 @@ export function patches(b: ItemBase): Patch[] {
   if (sign && nth >= 0) { // Hände, Beine und Füße zeigen das Wappen ihrer Familie, sonst glichen sie einander zu sehr
     const x = sign[0] + (lean ? (turn === 2 ? -1 : 1) * (b.slot === 'gloves' ? -7 : 2) : 0); add([{ pts: disc(0.055, BADGE[nth % BADGE.length]!, 1, nth % 2 ? 0 : Math.PI / BADGE[nth % BADGE.length]!), m: nth % 2 ? 'trim' : 'dark', z: 1 }], sign[2] + 5, x, sign[1]); add(traceSolids([mark(FAMILIES[nth]!.mark, 0.05, [0, 0, 0], nth % 2 ? 'dark' : 'trim')], 0, 1), sign[2] - 1.5, x, sign[1]);
   }
-  const done = [...(study?.under?.() ?? []), ...out.filter((p) => reach(p.pts).size > 3.4), ...(study?.over?.() ?? [])]; // Kleineres verschwimmt nur
+  const part = (l?: () => Patch[]) => l?.() ?? [], body = out.filter((p) => reach(p.pts).size > 3.4), done = [...part(study?.under), ...(shaped ? body : [...part(study?.behind), ...body, ...part(study?.work)]), ...part(study?.over)]; // Kleineres verschwimmt nur
   const fit = inside(done); if (settled(b.id)) bases.set(b.id, fit); return fit;
 }
 /** Güte in Formen: ab Gegenstandslevel 10 ein Glanzstern und eine Koronakante, Einzelstücke und Sets ein größerer Stern, Mythisches eine kleine schwarze Sonne */

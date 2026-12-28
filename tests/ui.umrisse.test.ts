@@ -31,4 +31,13 @@ describe('Umrisse der Gegenstände', () => {
     const states: boolean[] = []; m.whenSettled(SWORD, () => states.push(m.settled(SWORD))); await vi.advanceTimersByTimeAsync(8000); expect(states).toEqual([false]);
     await vi.advanceTimersByTimeAsync(60_000); expect([states, n]).toEqual([[false, true], 5]);
   });
+  it('mit Modelldatei bleibt am Zeichen, was um das Stück schwebt; die Arbeit am Stück selbst entfällt', async () => {
+    const m = await fresh(), { IMPORTED } = await import('../src/render/imported/table'), { findBase } = await import('../src/data/items'), { patches } = await import('../src/ui/icons/ware'), { STUDIES } = await import('../src/ui/icons/wareStudies');
+    const ids = ['u_tyrants_chain', 'u_lullaby', 'u_empty_locket']; for (const id of ids) IMPORTED.items[id] = id;
+    m.gearShapes.jewels.now = Object.fromEntries(ids.map((id) => [id, [{ m: 'trim' as const, z: 0, pts: [0, 0, 300, 0, 0, 300] }]]));
+    for (const id of ids) {
+      const { over, work } = STUDIES[id]!, floats = over?.() ?? [], drawn = patches(findBase(id)!), has = (p: { light: string }) => drawn.some((q) => q.light === p.light);
+      expect(drawn, id).toHaveLength(1 + floats.length); expect(floats.every(has), id).toBe(true); if (work) expect(work().some((p) => has(p) && !floats.some((f) => f.light === p.light)), id).toBe(false);
+    }
+  });
 });
