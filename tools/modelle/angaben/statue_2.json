@@ -5,7 +5,7 @@
   "piece": [2,4],
   "crease": 40,
   "specks": 60,
-  "triangles": [3600,1800,480],
+  "triangles": [2350,1880,480],
   "colors": 5,
   "areas": [
     {"color":"#7c7460","within":0.09,"stuff":"stone","tones":2},

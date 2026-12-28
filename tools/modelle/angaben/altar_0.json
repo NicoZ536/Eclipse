@@ -4,7 +4,7 @@
   "facing": "+x",
   "crease": 40,
   "specks": 20,
-  "triangles": [3000,1330,480],
+  "triangles": [1700,1360,480],
   "colors": 10,
   "crop": [[0,0.6,0.5],[1,1,1]],
   "height": 1.46,

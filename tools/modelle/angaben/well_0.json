@@ -1,6 +1,6 @@
 {
   "kind": "prop",
-  "id": "well",
+  "id": "well/0",
   "facing": "+x",
   "triangles": [3000, 1500, 700],
   "areas": [
