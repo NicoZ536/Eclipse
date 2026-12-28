@@ -65,3 +65,75 @@ Ausschlüsse: „photorealistic, glossy plastic, head, face, mannequin, skull, p
 2. s_white_trail_helm: ivory-white branching antlers on a grey-green cloth band with one long ribbon hanging at the side
 3. s_drowned_prayers_helm: a tall teal mitre with a pale green stripe, a band with big light blue gems
 4. s_back_to_back_helm: a violet ring with three drop gems, lilac cloth strips at the back and one leafy twig standing at the side
+
+# Schultern
+
+Rahmen: „A game asset sheet of six completely different single fantasy shoulder pauldrons side by side in one straight row, all the same height, wide empty gaps between them, not touching each other. Each one is a single hollow domed shoulder cap, open at the bottom, seen from the front, its outer side pointing to the right; no straps, nobody wears it. First: …“ Ausschluss zusätzlich „arm, torso, pair, straps, mannequin“. Gemessen wird nach `soll`: Gelenk im Ursprung, +x außen; zeigt ein Stück nach innen, `rotate` um 180° in y.
+
+## set_sr_a: Natur
+1. a_chest_bark#shoulder: a cap of thick brown bark plates with green moss and one curved pale horn thorn pointing outwards and up
+2. a_chest_stag#shoulder: a brown leather cap with a brass rim and one branching bone-coloured antler growing outwards
+3. a_chest_fernwitch#shoulder: three layers of big overlapping green and brown leaves hanging down
+4. a_chest_leaf#shoulder: a thick shaggy fur tuft collar of cream and moss-green pointed locks around a leather cap
+5. s_summer_garden_chest#shoulder: a linen cap with three big golden wheat ears lying outwards under a cloth band
+6. s_sledge_ride_chest#shoulder: a round thick bushy cream-white fur pad on plum cloth with one brass bell
+
+## set_sr_b: Stahl und Stein
+1. a_chest_rampart#shoulder: a grey steel cap shaped like a castle wall with four square battlements on its rim
+2. a_chest_mercenary#shoulder: a classic pauldron of four overlapping steel lames with a brass rim
+3. a_chest_courier#shoulder: a steel cap with a brass rim and three stacked metal wing feathers sweeping outwards and up
+4. a_chest_banner#shoulder: a steel cap with a golden sun disc with nine rays and a gem on top, one steel lame below
+5. a_chest_smith#shoulder: a small dark iron anvil sitting on a dark iron cap, its horn pointing outwards
+6. a_chest_tyrant#shoulder: a dark iron cap with a copper rim and three huge copper spikes pointing outwards and up
+
+## set_sr_c: Meer und Glut
+1. a_chest_shell#shoulder: a big cream scallop shell with five broad ribs covering the shoulder, one pearl on top
+2. a_chest_eel#shoulder: two rows of large rounded teal fish scales with a pale green rim
+3. a_chest_coral#shoulder: a teal cap with five thick pale coral branches growing up and outwards
+4. a_chest_kiln#shoulder: a charred dark cap with three glowing orange ember crystals, two dark horns and a copper lower plate
+5. a_chest_goad#shoulder: a dark iron cap covered by two thick copper chains, one glowing orange gem on top
+6. a_chest_cinder#shoulder: a dark cap with one bone-white animal skull on the outer side, brown cloth below
+
+## set_sr_d: Tuch, Kristall, Eis
+1. a_chest_court#shoulder: a dark blue cloth drape in four broad pointed folds with a round golden brooch on top
+2. a_chest_mourner#shoulder: a steel cap with a golden ring and three long hanging grey-violet cloth strips
+3. a_chest_crescent#shoulder: a silver cap with a golden rim and three big violet crystals growing outwards
+4. a_chest_rimeguard#shoulder: a steel cap covered with a thick smooth snow layer, four big icicles hanging from the rim
+5. a_chest_iceweave#shoulder: two layers of long pale blue ice drops hanging down, a silver snowflake on top
+6. a_chest_dunes#shoulder: a wound cream linen shawl with a teal stripe and two short hanging cloth ends
+
+## set_sr_e: Haus und Hafen
+1. a_chest_hull#shoulder: half a small wooden barrel with two steel hoops and a brass disc as a shoulder cap
+2. a_chest_sailcloth#shoulder: a furled cream sail roll tied with two leather straps on a cloth cap, short pointed flaps below
+3. a_chest_shutter#shoulder: two rows of broad green and brown wooden window shutter slats, a brass hinge on top
+4. a_chest_livery#shoulder: a flat round golden epaulette with five thick golden tassels on a green cloth cap
+5. u_captains_coat#shoulder: a petrol cloth cap with a golden round plate with an anchor and a row of thick golden fringe
+6. a_chest_drover#shoulder: a simple round brown leather cap with one lower leather lame and a brass button
+
+# Rücken
+
+Rahmen: „… six completely different fantasy backpieces … each one free-standing in empty air, seen from behind, nobody wears it.“ Das Stück liegt an der Fläche an, −z zeigt nach hinten: Die Schauseite blickt also vom Körper weg (`rotate` um 180° in y).
+
+## set_ru_a
+1. a_chest_stag#back: a slanted brown leather quiver with three arrows with olive green fletching
+2. a_chest_fernwitch#back: a pair of thick bare brown branches forking upwards like wings, joined at the bottom
+3. a_chest_banner#back: two crossed wooden poles with one dark blue swallow-tailed banner each, spreading outwards
+4. a_chest_coral#back: a wide fan of five thick pale coral branches joined at the bottom
+5. a_chest_court#back: a big closed dark blue book with cream pages and two leather straps
+6. a_chest_kiln#back: two short thick dark iron chimneys side by side on a copper plate, glowing orange on top
+
+## set_ru_b
+1. a_chest_crescent#back: a pair of wings, each of three big violet crystal shards on a golden curved frame
+2. a_chest_iceweave#back: a broken silver loom frame with five long pale blue icicles hanging from its cross bar
+3. a_chest_dunes#back: a big brown clay water jug with two handles and a teal cloth band
+4. a_chest_hull#back: a grey steel ship's anchor with a wooden stock, hanging diagonally, one thick rope across
+5. a_chest_sailcloth#back: a small slanted wooden mast with a triangular cream sail, a round knob on top
+6. a_chest_shutter#back: a slanted golden wheat sheaf tied with a green cloth band
+
+## set_ru_c
+1. s_sledge_ride_chest#back: a thick rolled plum-coloured blanket lying sideways with two leather straps, a small steel lantern hanging at one end
+2. s_lampwrights_chest#back: a brass half hoop carrying five round pale mirrors with brass rims
+3. s_summer_garden_chest#back: a round woven harvest basket full of big green and cream apples
+4. u_captains_coat#back: a short cream sailcloth cape with ragged lower edge, a golden stripe and one dark patch
+5. u_smoke_kettle#back: a round dark iron kettle with two copper bands, a glowing orange front hatch and a bent stove pipe
+6. s_lampwrights_chest#shoulder: a domed teal cloth cap with three round pale mirrors with brass rims (Rahmen wie bei den Schultern)
