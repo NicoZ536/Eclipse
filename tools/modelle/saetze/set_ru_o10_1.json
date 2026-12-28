@@ -1,0 +1,10 @@
+{
+  "source": "set_ru_o10_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 300, "colors": 5},
+  "pieces": [
+    {"id": "arch/0", "base": "stone", "triangles": [3200, 1750, 480]},
+    {"id": "arch/1", "base": "stone", "triangles": [3200, 1750, 480]}
+  ]
+}

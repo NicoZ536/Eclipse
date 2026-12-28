@@ -1,0 +1,12 @@
+{
+  "source": "set_ru_o13_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 20, "colors": 10},
+  "pieces": [
+    {"id": "table/0", "base": "wood", "triangles": [2800, 930, 418]},
+    {"id": "table/1", "base": "wood", "triangles": [2800, 1180, 480]},
+    {"id": "table/2", "base": "wood", "triangles": [2800, 880, 396]},
+    {"id": "feast/0", "base": "wood", "triangles": [2800, 950, 427]}
+  ]
+}

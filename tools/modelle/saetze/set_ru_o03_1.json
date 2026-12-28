@@ -1,0 +1,12 @@
+{
+  "source": "set_ru_o03_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 60, "colors": 5},
+  "pieces": [
+    {"id": "bones/0", "base": "bone", "triangles": [3000, 1500, 480]},
+    {"id": "bones/1", "base": "bone", "triangles": [2200, 890, 400]},
+    {"id": "bones/2", "base": "bone", "triangles": [2400, 580, 330]},
+    {"id": "skull_pile/0", "base": "bone", "triangles": [3200, 1900, 480]}
+  ]
+}

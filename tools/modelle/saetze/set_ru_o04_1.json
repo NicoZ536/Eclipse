@@ -1,0 +1,13 @@
+{
+  "source": "set_ru_o04_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 60, "colors": 5},
+  "pieces": [
+    {"id": "rubble/0", "base": "stone", "triangles": [1600, 428, 240]},
+    {"id": "rubble/1", "base": "stone", "triangles": [2000, 690, 330]},
+    {"id": "rubble/2", "base": "stone", "triangles": [2000, 600, 300]},
+    {"id": "rubble/3", "base": "stone", "triangles": [2400, 760, 350]},
+    {"id": "blocks/0", "base": "stone", "triangles": [1600, 404, 240]}
+  ]
+}

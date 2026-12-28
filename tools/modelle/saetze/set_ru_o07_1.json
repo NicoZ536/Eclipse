@@ -1,0 +1,14 @@
+{
+  "source": "set_ru_o07_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 60, "colors": 5},
+  "pieces": [
+    {"id": "candles/0", "base": "bone", "triangles": [1800, 620, 300]},
+    {"id": "candles/1", "base": "bone", "triangles": [2000, 700, 320]},
+    {"id": "candles/2", "base": "metal", "triangles": [2200, 700, 340]},
+    {"id": "urn/1", "base": "stone", "triangles": [1600, 468, 260]},
+    {"id": "urn/2", "base": "stone", "triangles": [1600, 440, 240]},
+    {"id": "urn/3", "base": "stone", "triangles": [1600, 440, 240]}
+  ]
+}
