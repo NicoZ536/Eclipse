@@ -69,9 +69,11 @@ export function posesOf(file: string, head: Pick<ModelHead, 'bones'>, /** nur di
   return { poses, rig };
 }
 
-/** Elternknochen im Skelett der ersten Figur, die diese Datei trägt */
+/** Skelett der ersten Figur, die diese Datei trägt */
+export function rigOf(file: string) { const first = wearers(file)[0]; return first ? (first.id in FILM ? actorOf(first.id) : figureModel(first.id, first.look, 1)).rig : null; }
+/** Elternknochen darin */
 export function skeletonOf(file: string): ((bone: string) => string | null) | null {
-  const first = wearers(file)[0]; if (!first) return null; const { rig } = first.id in FILM ? actorOf(first.id) : figureModel(first.id, first.look, 1);
+  const rig = rigOf(file); if (!rig) return null;
   return (bone) => { const p = rig.has(bone) ? rig.parent[rig.id(bone)]! : -1; return p < 0 ? null : rig.names[p]!; };
 }
 

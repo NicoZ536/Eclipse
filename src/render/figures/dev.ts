@@ -2,6 +2,7 @@
  * Figurenvorschau (nur Entwicklung): figures.html?id=guardian&weapon=sword_shield&tier=2&wt=2&clip=attack1&view=close|game|back|side|top
  * Bewegungen: &act=at_hammer,at_hammer:1,intro&at=-0.5,-0.1,0,0.1,0.4 – Zeilen = Aktion samt Nummer der Fassung mit ihren wirklichen Zeiten, Spalten = Sekunden ab dem Auslösen (ohne `at` gleichmäßig verteilt)
  * Gesten in denselben Zeilen: &act=calm:0,alert:1,talk:0,drink,wear:1,cheer,help,trade (anim/stir.ts, folk.ts, trades.ts), mit `ids=guardian,shade` je Zeile eine andere Figur
+ * `mien={"lids":1,"look":[1,0],"smile":1,"talk":1}` hält eine Miene fest (Figuren mit Mimikknochen)
  * `h=auto` nimmt die Höhe des Modells · `nah=1&q=medium` zeigt bei &focus= die feinen Netze der Gesprächskamera
  * Bilderbogen (auch ~0,~1,~2 für eigene Ruhegesten): &sheet=<clip,clip,…>&n=<Bilder je Clip>[&yaws=0.4,1.8,3.4: Blickwinkel je Spalte] · Aufstellung: &lineup=id,id,… · &status=burn,freeze&elite=volatile&phase=2&bg=light|none (none = freigestellt) · Farbsätze reihum: &dye=0,1,2,3
  * Eigene Bewegungen: @<Fähigkeit> statt eines Clips, z. B. &id=chain_smith&sheet=@intro,@cs_hammer,@stagger,death
@@ -23,6 +24,7 @@ import { IDLE_ACTOR, RiggedFigure } from './figure';
 import { bakeMove } from './anim/clips';
 import { createFigure, figureModel, type Figure } from './index';
 import type { FigureModel } from './model';
+import type { Mien } from './parts/fineface';
 import { HERO_MODELS, MODELS } from './models';
 import { moodOf } from './models/cats_mood';
 
@@ -64,7 +66,7 @@ function advance(n: Unit, dt: number) {
 let stage: GameSession | null = null; const scenery = (a: Actor, dt: number): GameSession | null => { const z = list('zone'); if (!z.length) return null; stage ??= { state: { time: 0, tick: 0, actors: [], zones: [], mood: { danger: 0 }, interactables: [], run: {} } } as unknown as GameSession; stage.state.time += dt / Math.max(1, units.length); stage.state.zones = z.map((e, i) => { const [look, p = '0.5'] = e.split(':'); return { id: i + 1, followId: a.id, ownerId: a.id, look, progress: +p, t: 4 * (1 - +p), life: 4, tags: ['mark'], x: 0, z: 0, rot: 0 }; }) as never; return stage; };
 /** Laufband: Figur nach dem Bewegen zurücksetzen, ohne die Geschwindigkeitsmessung zu stören, geschieht über Verschieben der Kamera nicht möglich → Darstellung in eigener Gruppe. */
 /** `seed=7`: jede Figur einer Aufstellung würfelt ihre Fassungen der Bewegungen gleich, damit sich zwei Stände vergleichen lassen */ const reseed = (nth: number) => { if (!get('seed', '')) return; let r = +get('seed', '7') + nth * 101; Math.random = () => (r = (r * 16807) % 2147483647) / 2147483647; };
-function place(id: string, x: number, z: number, yaw: number, clip = 'idle', o: Partial<Actor> = {}): Unit { reseed(units.length); const dyes = list('dye'), a = makeActor(id, dyes.length ? { tint: +dyes[units.length % dyes.length]! as Actor['tint'], ...o } : o), f = createFigure(a, q), g = new THREE.Group(), net = get('net', ''); if (net && f instanceof RiggedFigure) { const m = f.model; if (m.far) Object.assign(m, { geometry: net === 'far' ? m.far : net === 'near' ? m.geometry : m.solid, far: undefined }); f.mesh.geometry = m.geometry; } // net=full|near|far: Netzstufen vergleichen; ohne Angabe wählt die Größe im Bild
+function place(id: string, x: number, z: number, yaw: number, clip = 'idle', o: Partial<Actor> = {}): Unit { reseed(units.length); const dyes = list('dye'), a = makeActor(id, dyes.length ? { tint: +dyes[units.length % dyes.length]! as Actor['tint'], ...o } : o), f = createFigure(a, q), g = new THREE.Group(), net = get('net', ''), mien = get('mien', ''); if (mien && f instanceof RiggedFigure) { const m = f.model, own = m.extra; m.extra = (c) => { c.mien = JSON.parse(mien) as Mien; own?.(c); }; } if (net && f instanceof RiggedFigure) { const m = f.model; if (m.far) Object.assign(m, { geometry: net === 'far' ? m.far : net === 'near' ? m.geometry : m.solid, far: undefined }); f.mesh.geometry = m.geometry; } // net=full|near|far: Netzstufen vergleichen; ohne Angabe wählt die Größe im Bild
   g.add(f.root); scene.add(g); g.position.set(x, 0, z); { const m = get('mien', ''); if (m && f instanceof RiggedFigure) (f as unknown as { xc: { mien: unknown } }).xc.mien = Object.fromEntries(m.split(',').map((e) => { const [k, v] = e.split(':'); return [k, k === 'look' ? v!.split('/').map(Number) : +v!]; })); } // mien=smile:1,talk:0.3 hält den Ausdruck fest
   { const all = get('mood', '').split(';'), m = all[units.length % all.length]; if (m && id.startsWith('npc_cat')) setMood(a, m); } // mood=pose:sit,pet:1;pose:loaf je Kater
   const n: Unit = { f, a, x, z, yaw, clip }; setClip(a, clip); units.push(n); return n; }

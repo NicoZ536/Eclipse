@@ -129,13 +129,13 @@ export function writ(s: Sculpt, name: string, pts: V3[], w: number, ink: Paint, 
 /** Glatter Reif quer um eine senkrechte Achse (Gürtelkordel, Saumreif). */
 export function girdle(s: Sculpt, y: number, r: [number, number], w: number, paint: Paint, sk: Skin) { hoop(s, [0, y, 0], r, w, paint, sk, { rot: [PI / 2, 0, 0], n: 16, seg: 5 }); }
 // ---------------------------------------------------------------- Schulterumhang
-export interface MantleShape { name: string; /** Azimutbereich ab vorn Richtung +X */ az: [number, number]; /** Saumhöhe, je Azimut verschiebbar */ y1: number; cut?: (u: number) => number; /** Saumweite gegenüber der Schulter */ flare?: number; grow?: number; /** Tiefe am Rücken: Schulter, Zuwachs am Saum */ deep?: [number, number]; cols?: number; segs?: number; /** Höhe des Halsansatzes über dem Halsknochen */ lift?: number }
+export interface MantleShape { name: string; /** Azimutbereich ab vorn Richtung +X */ az: [number, number]; /** Saumhöhe, je Azimut verschiebbar */ y1: number; cut?: (u: number) => number; /** Saumweite gegenüber der Schulter */ flare?: number; grow?: number; /** Tiefe am Rücken: Schulter, Zuwachs am Saum */ deep?: [number, number]; cols?: number; segs?: number; /** Höhe des Halsansatzes über dem Halsknochen */ lift?: number; /** hebt die Schulterlinie, wenn der Körper darunter höher ist als der Bauplan */ up?: number }
 const YOKE = 0.26;
 /** Punkt des Schulterumhangs: v < YOKE liegt über Hals und Schulter auf, darunter fällt er frei. */
 function mantleAt(rig: Rig, o: MantleShape) {
   const n = rig.at('neck'), sy = rig.at('armL')[1], sw = rig.body.shW + 0.075 + (o.grow ?? 0), [sd, sx] = [(o.deep?.[0] ?? 0.145) + (o.grow ?? 0), o.deep?.[1] ?? 0.05], fl = o.flare ?? 1.25;
   return (u: number, v: number): V3 => {
-    const a = lerp(o.az[0], o.az[1], u), sa = Math.sin(a), ca = Math.cos(a), top = sy + 0.03 - 0.045 * (1 - sa * sa); if (v < YOKE) { const k = v / YOKE, q = Math.sin((k * PI) / 2); return [sa * lerp(0.08, sw, q), lerp(n[1] + (o.lift ?? 0.05), top, 1 - Math.cos((k * PI) / 2)), ca * lerp(0.08, sd, q) - 0.012]; }
+    const a = lerp(o.az[0], o.az[1], u), sa = Math.sin(a), ca = Math.cos(a), top = sy + 0.03 + (o.up ?? 0) - 0.045 * (1 - sa * sa); if (v < YOKE) { const k = v / YOKE, q = Math.sin((k * PI) / 2); return [sa * lerp(0.08, sw, q), lerp(n[1] + (o.lift ?? 0.05), top, 1 - Math.cos((k * PI) / 2)), ca * lerp(0.08, sd, q) - 0.012]; }
     const k = (v - YOKE) / (1 - YOKE), y1 = o.y1 + (o.cut?.(u) ?? 0), g = lerp(1, fl, k ** 0.8); return [sa * sw * g, lerp(top, y1, k), ca * (sd * g + sx * k) - 0.012];
   };
 }
