@@ -8,6 +8,7 @@
   "light": [1.4,0.1],
   "build": [{"window":[0,0.27,0,1],"size":[3.84,2.36,3.8],"at":[0,-0.12,0.04]}],
   "live": ["smoke"],
+  "snow": 0.92,
   "areas": [
     {"color":"#673526","within":0.09,"paint":"#a08c78","tones":2},
     {"color":"#844d3a","within":0.09,"paint":"#a08c78","tones":2},

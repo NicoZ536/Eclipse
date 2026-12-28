@@ -2,6 +2,7 @@ import { glint, spread, type Move } from '../core/move';
 import { SURF, type Paint } from '../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../geo/Part';
 import { def, type Kit } from './kit';
+import { chipped, grain, INK, mark, scratch, SEAM, stud } from './wear';
 import { applyCarving, arc, BLUE_GEM, carving, cluster, coals, flames, floe, glassFacets, heavyChain, horn, lanternBody, MAGENTA_GEM, PALE_GEM, rune, sagChain, shard, stroke, VIOLET_GEM, type Facets } from './magicKit';
 
 const iron = (k: Kit, o: Partial<Paint> = {}) => k.metal({ c: '#767c8a', edge: 0.9, ...o });
@@ -21,7 +22,10 @@ def('torch', 3, (k, v) => {
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; k.add(tube([pol(a, 0.03, 0.62), pol(a, 0.12, 0.4), pol(a, 0.22, 0.14), pol(a, 0.36, 0.03), pol(a, 0.45, 0.09), pol(a, 0.41, 0.16)], [0.035, 0.035, 0.035, 0.032, 0.026, 0.02], 5), m); }
     k.add(box(0.085, 1.0, 0.085, 0.012, 9).twist(7).move(0, 0.5, 0), m); for (const [q, r] of [[0.6, 0.1], [1.06, 0.085], [1.44, 0.1]] as const) k.add(lathe([[0.03, -0.05], [r, -0.015], [r, 0.02], [0.03, 0.055]], 8).move(0, q, 0), bronze(k));
   } else { // Steinsockel mit Eisenkorb
-    k.block(0.72, 0.2, 0.72, 0, 0, 0, k.stone(), { rough: 0.02 }).block(0.52, 0.16, 0.52, 0, 0.2, 0, k.stone(), { rough: 0.02, ry: 0.06 }); k.add(box(0.36, 0.95, 0.36, 0.05, 3).taper(0, 0.95, 1, 0.78).rough(0.012, 4, 2).move(0, 0.35, 0), k.stone()); k.block(0.44, 0.12, 0.44, 0, 1.28, 0, k.stone(), { rough: 0.015 }); y = 1.42;
+    const S = k.stone(), cracks = new Part(), nails = new Part(); k.add(chipped(chipped(box(0.72, 0.2, 0.72, 0.045, 2), [0.36, 0.2, 0.36], 0.2), [-0.36, 0.2, 0.2], 0.16).rough(0.012, 3, 5), S); k.add(chipped(box(0.52, 0.16, 0.52, 0.04, 2), [0.26, 0.16, -0.26], 0.15).rotY(0.06).move(0, 0.2, 0), S);
+    for (const [i, h] of [0.36, 0.27, 0.3].entries()) k.add(box(0.36 - i * 0.03, h, 0.36 - i * 0.03, 0.04).rough(0.012, 5, i + 2).rotY([0.02, -0.07, 0.05][i]!).move(0, 0.35 + [0, 0.36, 0.63][i]!, 0), S); // drei Trommeln statt eines glatten Schafts
+    for (const [a, b, w] of [[[0.06, 0.7, 0.186], [0.11, 0.55, 0.186], 0.045], [[0.11, 0.55, 0.186], [0.04, 0.4, 0.186], 0.04], [[0.186, 0.98, -0.02], [0.186, 0.76, 0.07], 0.045]] as [V3, V3, number][]) mark(cracks, a, b, a[2] > 0.15 ? [0, 0, 1] : [1, 0, 0], w);
+    k.add(lathe([[0.2, 0], [0.235, 0.02], [0.235, 0.08], [0.2, 0.1]], 8, 0, false).move(0, 1.2, 0), m); for (let i = 0; i < 4; i++) stud(nails, pol(i * 1.571 + 0.39, 0.222, 1.25), pol(i * 1.571 + 0.39, 1, 0), 0.035); k.add(cracks, SEAM); k.add(nails, bronze(k)); k.block(0.44, 0.12, 0.44, 0, 1.28, 0, k.stone(), { rough: 0.015 }); y = 1.42;
   }
   k.add(lathe([[0.05, 0], [0.17, 0.06], [0.23, 0.2], [0.245, 0.22], [0.19, 0.23], [0, 0.18]], 9).move(0, y, 0), m); for (let i = 0; i < 5; i++) { const a = i * 1.257; k.add(horn(pol(a, 0.18, y + 0.06), pol(a, 0.36, y + 0.2), pol(a + 0.12, 0.24, y + 0.52), 0.032), m); }
   coals(k, 0, y + 0.17, 0, 0.19, 5); flames(k, 0, y + 0.2, 0, 0.78, 0.18, 4);
@@ -48,8 +52,9 @@ def('lantern', 3, (k, v) => {
     for (let i = 0; i < 6; i++) k.add(box(0.075, 0.36, 0.075, 0.012).rotY((i / 6) * 6.283).move(...pol((i / 6) * 6.283, 0.24, 1.05)), k.stone({ topAmt: 0 })); k.add(lathe([[0.4, 1.4], [0.5, 1.4], [0.47, 1.47], [0.26, 1.62], [0.1, 1.72], [0.12, 1.78], [0, 1.92]], 6).rough(0.02, 3, 1), k.stone()); return;
   }
   // Pfahl mit geschwungenem Ausleger
-  const two = v === 2, wood = k.wood(); k.add(tube([[0, -0.1, 0], [two ? 0.1 : -0.03, 1.1, 0], [two ? -0.04 : 0.02, 2.25, 0], [0, 2.62, 0]], [0.11, 0.095, 0.08, 0.05], 7, 0.16, v), wood); for (let i = 0; i < 4; i++) k.add(rock(0.2, 0.16, 0.18, i + 11, 1).move(...pol(i * 1.571, 0.2, 0.03)), k.rock());
-  for (const s of two ? [1, -1] : [1]) { const y = s > 0 ? 2.36 : 1.96, m = iron(k); k.add(tube([[0, y - 0.42, 0], [s * 0.22, y - 0.16, 0], [s * 0.36, y + 0.06, 0], [s * 0.56, y + 0.1, 0], [s * 0.7, y, 0], [s * 0.66, y - 0.1, 0]], [0.036, 0.036, 0.034, 0.032, 0.028, 0.02], 5), m); k.add(lathe([[0.09, 0], [0.11, 0.02], [0.11, 0.07], [0.09, 0.09]], 7).move(0, y - 0.46, 0), m); lanternBody(k, s * 0.6, y + 0.02, 0, s > 0 ? 1.25 : 1); }
+  const two = v === 2, wood = k.wood(); const post = tube([[0, -0.1, 0], [two ? 0.1 : -0.03, 1.1, 0], [two ? -0.04 : 0.02, 2.25, 0], [-0.01, 2.46, 0], [0.01, 2.62, 0]], [0.12, 0.095, 0.082, 0.086, 0.028], 7, 0.16, v), cracks = new Part(), nails = new Part(); k.add(post, wood); grain(cracks, post, 7, 2, 9, 0.05); for (let i = 0; i < 3; i++) scratch(cracks, post, 14 + i * 2, [0.5, 0.95], [0.45, 0.25], 0.045); for (let i = 0; i < 4; i++) k.add(rock(0.2, 0.16, 0.18, i + 11, 1).move(...pol(i * 1.571, 0.2, 0.03)), k.rock());
+  for (const s of two ? [1, -1] : [1]) { const y = s > 0 ? 2.36 : 1.96, m = iron(k); k.add(tube([[0, y - 0.42, 0], [s * 0.22, y - 0.16, 0], [s * 0.36, y + 0.06, 0], [s * 0.56, y + 0.1, 0], [s * 0.7, y, 0], [s * 0.66, y - 0.1, 0]], [0.036, 0.036, 0.034, 0.032, 0.028, 0.02], 5), m); k.add(lathe([[0.09, 0], [0.12, 0.02], [0.12, 0.08], [0.09, 0.1]], 7, 0, false).move(0, y - 0.47, 0), m); k.add(tube([[s * 0.1, y - 0.4, 0], [s * 0.27, y - 0.33, 0], [s * 0.3, y - 0.2, 0], [s * 0.2, y - 0.16, 0]], [0.036, 0.036, 0.034, 0.026], 4), m); for (let i = 0; i < 3; i++) stud(nails, pol(i * 2.094 + 0.45, 0.108, y - 0.42), pol(i * 2.094 + 0.45, 1, 0), 0.034); lanternBody(k, s * 0.6, y + 0.02, 0, s > 0 ? 1.25 : 1); }
+  k.add(cracks, INK); k.add(nails, bronze(k));
 }, true);
 
 // ---------------------------------------------------------------- Kristalle
