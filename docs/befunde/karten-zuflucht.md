@@ -28,7 +28,7 @@ Aufgenommen mit dem neuen Werkzeug `e2e/zuflucht.mjs` in der echten Spielansicht
 | Krämergasse | enge Marktgasse, in der es mit jedem Ausbau mehr zu kaufen gibt | Corvins Stand |
 | Zeltwiese | Schlafplatz der Heimkehrer, Holzplatz, am Ende die Festwiese | Zelte um ein Feuer |
 | Sandplatz | offener Übungsplatz am See | Tallas Tribüne |
-| Klippenlinde | Ausguck der Familie unter dem alten Baum | Linde |
+| Klippenlinde | Ausguck der Familie unter dem alten Baum | Linde und Schaukel |
 | Alter Steg | Anleger, erst verlassen, später Fischerhafen | Steg und schwarze Sonne im See |
 
 ## Etappe 1: Feuer und Startpunkt
@@ -49,6 +49,23 @@ Dazu:
 - Die Strohmatte des Glöckners war mit fast 4 m die größte Fläche im Bild. Sie ist jetzt gut 2 m groß.
 - Wer im Lauf der Geschichte einzieht, steht nicht mehr im Farn (`GUEST_SPOTS` in `hub_sites.ts`).
 
+## Etappe 2: die übrigen Orte
+
+![Vorher links, nachher rechts](karten-zuflucht-2.jpg)
+
+| Ort | Neu ab Ausbau |
+|---|---|
+| Klippenlinde | 1: Schaukel unter dem Baum, 2: Bank mit Blick auf den See. Die Wäscheleine der Familie stand mit der Kante zur Kamera und war nur ein Strich; jetzt sieht man die Wäsche |
+| Halle der losen Seiten | 1: Stapel geborgener Bände, 2: Lesepult zwischen den Säulen |
+| Krämergasse | 1: Mehlsäcke bei den Auslagen, 2 und 3: Beete am Zaun; dafür weniger Kisten und Fässer |
+| Zeltwiese | 0: Holzplatz mit Stapeln statt vier Paar einzelner Stämme, 2: Beet am runden Zelt |
+| Stiller Weiher | 2 und 3: Beete am Ufer |
+| Acker der Fortgegangenen | 2 und 3: Blumen zwischen den Gräbern |
+| Uferwiese | 2: Bank statt Stamm |
+| Schmiedehof | 2: zweites Kohlebecken statt einer Laterne |
+
+Weg der Aufbrechenden, Sandplatz und Alter Steg habe ich angesehen und so gelassen: Sie lesen sich schon als eigene Orte, und die Sichtachse zum Portal und die Übungsfläche sollen frei bleiben.
+
 ## Entscheidungen
 
 - **Vier Orte statt Streuung.** Was keinem Ort diente, ist entfallen: vier Fässer, zwei Kisten, ein Waffenständer. Das deckt auch den Aufwand für das Neue.
@@ -65,8 +82,12 @@ Ausbau 2, Kapitel 3, 852×393, Stufe `high`, gleiche Standorte. Teils kommt der 
 |---|---|---|
 | Startpunkt | 56 Aufrufe, 162.888 Dreiecke | 56 Aufrufe, 147.499 Dreiecke |
 | Hinter dem Feuer | 49 Aufrufe, 251.873 Dreiecke | 53 Aufrufe, 249.929 Dreiecke |
+| Krämergasse | 60 Aufrufe, 255.884 Dreiecke | 57 Aufrufe, 235.404 Dreiecke |
+| Zeltwiese | 52 Aufrufe, 217.861 Dreiecke | 54 Aufrufe, 215.382 Dreiecke |
+| Halle der losen Seiten | 40 Aufrufe, 250.765 Dreiecke | 39 Aufrufe, 258.649 Dreiecke |
+| Klippenlinde | 47 Aufrufe, 206.089 Dreiecke | 46 Aufrufe, 196.546 Dreiecke |
 
-Über 250.000 Dreiecken liegt weiterhin der Endstand mit allen Geretteten (bis 306.000 hinter dem Feuer). Dort zählen vor allem die Figuren; der Vorher-Wert dafür fehlt.
+Die Halle liegt 3 % über dem Vorher-Wert und damit über der Grenze von 250.000; ob das an meinen Bücherstapeln oder an den neuen Bäumen aus dem gemeinsamen Zweig liegt, habe ich nicht getrennt gemessen. Ebenfalls darüber liegt der Endstand mit allen Geretteten (bis 306.000 hinter dem Feuer). Dort zählen vor allem die Figuren; der Vorher-Wert dafür fehlt.
 
 ## Gemeinsame Dateien
 
@@ -74,11 +95,30 @@ Keine geändert. Alles liegt in `src/sim/world/gen/hub_*.ts` und `src/sim/world/
 
 ## Geprüft
 
-| Prüfung | Etappe 1 |
-|---|---|
-| `npx tsc --noEmit` | in Ordnung |
-| `core.exact`, `world.same`, `world.overlap`, `world.colliders`, `world.paths`, `world.ways`, `world.boxes`, `laden`, alle Tests der Zuflucht | 186 bestanden, 3 übersprungen (Vollmessungen, die nur auf Anforderung laufen) |
-| `node e2e/karten-gleich.mjs` | 878 Karten, 0 verschieden |
-| `node e2e/stationen.mjs pc` | alle Stationen in Ordnung; danach bricht der Rundgang durch alle Reiter ab, siehe unten |
+| Prüfung | Etappe 1 | Etappe 2 |
+|---|---|---|
+| `npx tsc --noEmit` | in Ordnung | in Ordnung |
+| `core.exact`, `world.same`, `world.overlap`, `world.colliders`, `world.paths`, `world.ways`, `world.boxes`, `laden`, alle Tests der Zuflucht | 186 bestanden, 3 übersprungen (Vollmessungen, die nur auf Anforderung laufen) | 187 bestanden, 3 übersprungen |
+| `node e2e/karten-gleich.mjs` | 878 Karten, 0 verschieden | 878 Karten, 0 verschieden |
+| `node e2e/stationen.mjs pc` | alle Stationen in Ordnung; danach bricht der Rundgang durch alle Reiter ab, siehe unten | alle Stationen in Ordnung, derselbe Abbruch danach (`smithy/works`) |
+
+Dazu angesehen:
+- **Gespräche:** Alle sechs Bewohner in der Nahansicht (Ausbau 3, Kapitel 4, 852×393). Jedes Gesicht ist frei, der Hintergrund ist jeweils der eigene Ort.
+- **Ausbau:** Schmiede im laufenden Spiel von 0 auf 1 gebaut. Sie stand nach dem kurzen Neuaufbau da, hier ohne Grafikkarte nach knapp 5 s, und der Held blieb an seinem Platz.
 
 **Offen, nicht aus diesem Umbau:** `stationen.mjs pc` wartet im Rundgang durch alle Reiter vergeblich darauf, dass ein Reiter stillsteht. Es trifft jedes Mal einen anderen (`sanctuary/works`, `archive/records`) und ebenso den unveränderten Stand des gemeinsamen Zweigs (`archive/works`). Der Teil „jeder Reiter, Öffnungszeit, Aufbruch“ ist deshalb hier ungeprüft.
+
+**Weitere Grenzen:**
+- Auf dem PC-Format (1600×900) habe ich nur den Startpunkt verglichen, die übrigen Orte nur im iPhone-Format. Auf einem echten Gerät wurde nicht gespielt.
+- Mit 16 Spielern gleichzeitig wurde nicht geprüft. Gesichert ist nur, dass Körper und freie Flächen auf jeder Stufe gleich sind und der Innenkreis frei bleibt.
+- Friedhof und Halle ändern sich nur wenig. Mehr Eigenart käme dort aus neuen Objekten (unten).
+- Vom Platz aus sieht man einen einzelnen Ausbau nicht: Küche und Bänke folgen dem Durchschnitt aller Gebäude, wie schon vorher.
+
+## Wünsche nach neuen Wahrzeichen
+
+Nichts davon ist erzeugt, der Lead teilt zu.
+
+1. **Gemauerter Brotofen** für die Küche: runde Lehmkuppel, Holzklappe, glühende Öffnung nach vorn, etwa 1,8 m breit und 1,6 m hoch, drei Zustände (kalt und gesprungen, geflickt, in Betrieb mit Broten auf dem Sims).
+2. **Gedenkstein der Fortgegangenen** für den Friedhof: schlanke Stele von 2,2 m mit eingeritzten Namen und einer Ablage für Kerzen, damit der Acker ein Wahrzeichen hat.
+3. **Großes Lesepult mit aufgeschlagenem Buch** und zwei Hockern für die Halle, etwa 2 m breit, damit ihre Mitte einen Grund hat.
+4. **Schindeldach für den Brunnen in besserem Zustand** als zweite Spielart: Er sieht heute auf jeder Stufe gleich verfallen aus.
