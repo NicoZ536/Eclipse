@@ -5,6 +5,13 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 71, date: '2026-12-28', lines: [
+    'Aldric hat ein neues Aussehen: grauer Bart, Pelzkragen, klarer Blick.',
+    'Augen und Gesichter von über 40 Figuren sind jetzt auch von weiter weg gut zu erkennen.',
+    'Der Eintreiber der Mühle ist neu gestaltet.',
+    'Neue Formen für mehrere Runenfoki und Zauberbücher.',
+    'Figuren und Waffen erscheinen beim Laden deutlich schneller.',
+  ] },
   { nr: 70, date: '2026-12-27', lines: [
     'Über 140 Waffen und Schilde sind neu geformt, in der Hand, am Boden und im Gepäck.',
     'Fast alle Gegner und Bosse sind überarbeitet: sauberes Gesicht, saubere Farben, fester Griff.',
