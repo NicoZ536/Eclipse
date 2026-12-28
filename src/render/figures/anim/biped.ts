@@ -198,9 +198,11 @@ function inside(a: THREE.Vector3, b: THREE.Vector3, r: number, x: number, y: num
   const d = Math.sqrt(d2) || 1e-6; OUT[0] = ox / d; OUT[1] = oy / d; OUT[2] = oz / d; OUT[3] = s; return r - d;
 }
 /** So schnell weicht eine Hand oder Waffe dem Leib aus (s): stetig, damit nichts springt */ const YIELD = 0.03;
+/** Liegt eine Kugel (Mitte, Halbmesser) sicher außerhalb der Kapsel? Billiger Vortest, am Ergebnis ändert er nichts */
+const clear = (a: THREE.Vector3, b: THREE.Vector3, r: number, x: number, y: number, z: number, size: number) => { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, mx = x - (a.x + b.x) / 2, my = y - (a.y + b.y) / 2, mz = z - (a.z + b.z) / 2, d2 = mx * mx + my * my + mz * mz, far = r + size, l2 = (dx * dx + dy * dy + dz * dz) / 4; /* (√l2 + far)² ≤ 2·(l2 + far²) */ return d2 > 2 * (l2 + far * far); };
 /** Eine Hand (`tgt`) legt sich an Rumpf und Beine an, statt darin zu verschwinden */
 function handOut(S: BoneState, bulk: Bulk, right: boolean, k: number) {
-  const body = bulk.body!, was = right ? S.offR : S.offL; let x = tgt.x, y = tgt.y, z = tgt.z; for (let i = 0; i < body.length; i += 3) { const deep = inside(S.p[body[i]!]!, S.p[body[i + 1]!]!, body[i + 2]! + 0.35 * S.palm, x, y, z, 0, 0, 0) * k; if (deep > 0) { x += OUT[0]! * deep; y += OUT[1]! * deep; z += OUT[2]! * deep; } }
+  const body = bulk.body!, was = right ? S.offR : S.offL; let x = tgt.x, y = tgt.y, z = tgt.z; const grow = 0.35 * S.palm; for (let i = 0; i < body.length; i += 3) { const a = S.p[body[i]!]!, b = S.p[body[i + 1]!]!, r = body[i + 2]! + grow; if (clear(a, b, r, x, y, z, 0)) continue; const deep = inside(a, b, r, x, y, z, 0, 0, 0) * k; if (deep > 0) { x += OUT[0]! * deep; y += OUT[1]! * deep; z += OUT[2]! * deep; } }
   const f = 1 - Math.exp(-S.dt / YIELD); was.x += (x - tgt.x - was.x) * f; was.y += (y - tgt.y - was.y) * f; was.z += (z - tgt.z - was.z) * f; tgt.add(was);
 }
 const head = new V(), fix = new Q(), now = new Q();
@@ -211,9 +213,9 @@ function weaponOut(S: BoneState, o: BipedOpts, o0: number, right: boolean, q: TH
   for (let pass = 0; pass < 4; pass++) {
     let worst = 0.004, rx = 0, ry = 0, rz = 0, nx = 0, ny = 0, nz = 0;
     for (let i = 0; i < E.length; i += 3) {
-      v3.set(E[i]!, E[i + 1]!, E[i + 2]!); const from = Math.min(0.9, (1.7 * S.palm) / v3.length()), to = 1 - from; v3.applyQuaternion(now); const x = v3.x * from, y = v3.y * from, z = v3.z * from, dx = v3.x * to, dy = v3.y * to, dz = v3.z * to; // die Faust selbst liegt am Leib an
+      v3.set(E[i]!, E[i + 1]!, E[i + 2]!); const from = Math.min(0.9, (1.7 * S.palm) / v3.length()), to = 1 - from; v3.applyQuaternion(now); const x = v3.x * from, y = v3.y * from, z = v3.z * from, dx = v3.x * to, dy = v3.y * to, dz = v3.z * to, reach = Math.sqrt(dx * dx + dy * dy + dz * dz) / 2; // die Faust selbst liegt am Leib an
       for (let c = -3; c < body.length; c += 3) {
-        const deep = c < 0 ? (bulk.r > 0 ? inside(head, head, bulk.r * 0.85, gx + x, gy + y, gz + z, dx, dy, dz) : 0) : inside(S.p[body[c]!]!, S.p[body[c + 1]!]!, body[c + 2]! + 0.015, gx + x, gy + y, gz + z, dx, dy, dz);
+        if (c >= 0 && clear(S.p[body[c]!]!, S.p[body[c + 1]!]!, body[c + 2]! + 0.015, gx + x + dx / 2, gy + y + dy / 2, gz + z + dz / 2, reach)) continue; const deep = c < 0 ? (bulk.r > 0 ? inside(head, head, bulk.r * 0.85, gx + x, gy + y, gz + z, dx, dy, dz) : 0) : inside(S.p[body[c]!]!, S.p[body[c + 1]!]!, body[c + 2]! + 0.015, gx + x, gy + y, gz + z, dx, dy, dz);
         if (deep > worst) { worst = deep; const t = OUT[3]!; rx = x + dx * t; ry = y + dy * t; rz = z + dz * t; nx = OUT[0]!; ny = OUT[1]!; nz = OUT[2]!; }
       }
     }
