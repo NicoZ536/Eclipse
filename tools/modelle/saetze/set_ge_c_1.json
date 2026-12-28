@@ -1,0 +1,10 @@
+{
+ "source": "set_ge_c_1", "kind": "prop", "facing": "+x",
+ "pieces": [
+  {"id": "brazier/0", "height": 1.26, "live": ["flame", "spark", "shine"], "triangles": [1600, 750, 350]},
+  {"id": "brazier/1", "base": "stone", "height": 1.62, "live": ["flame", "spark", "shine"], "triangles": [1500, 700, 350]},
+  {"id": "brazier/2", "height": 1.19, "live": ["flame", "spark", "shine"], "triangles": [1700, 850, 400]},
+  {"id": "torch/0", "height": 2.02, "live": ["flame", "spark", "shine"], "triangles": [1300, 650, 300]},
+  {"id": "fire_bowl/0", "base": "stone", "height": 1.95, "live": ["flame", "spark", "shine", "smoke"], "triangles": [1700, 800, 400]}
+ ]
+}
