@@ -22,14 +22,27 @@ Die 18 ersten Stücke haben keinen Bauplan (`look`), also auch keine Farbtafel; 
 |---|---|---|---|---|---|
 | set_am_a_1 | 1 | 40 | acorn, thorncollar, fang, stagheart, firefly | 01a2bc63-d426-7cf1-8e1e-dbb90a53f6a0 | eingebaut, geprüft |
 | set_ri_a_1 | 1 | 40 | root, bramble, hunter, stagseal, dew | 01a2bc66-0b78-7801-957e-bbe58f3446f3 | eingebaut, geprüft |
-| set_am_b_1 | 1 | 40 | citykey, oathcoin, mourning, guardorder, shellcoin | 01a2bc86-378d-7199-900b-bda122fa9055 | wartet auf die Datei |
-| set_ri_b_1 | 1 | 40 | citizen, judge, widow, kings, pearl | 01a2bc87-8d6d-738c-9439-77ac16b7a517 | wartet auf die Datei |
-| set_am_c_1 | 1 | 40 | tidetear, pearlstring, oracleeye, u_frozen_tear, s_drowned_prayers | 01a2bc88-d4ab-733f-8708-096f49188954 | wartet auf die Datei |
-| set_ri_c_1 | 1 | 40 | eel, drowned, oracle, link, ember | 01a2bc8a-1d96-78dd-95ad-1ab4d7cf445a | wartet auf die Datei |
-| set_am_d_1 | 1 | 40 | emberglass, chainlink, coalheart, princeseal, u_tyrants_chain | 01a2bc8b-67b3-7235-99b0-21b8f2d33985 | wartet auf die Datei |
-| set_ri_d_1 | 1 | 40 | slag, tyrant, corona, umbra, prism | 01a2bc8c-a4bc-7108-af7e-ef1af8ea4bcb | wartet auf die Datei |
+| set_am_b_1 | 1 | 40 | citykey, oathcoin, mourning, guardorder, shellcoin | 01a2bc86-378d-7199-900b-bda122fa9055 | Datei da |
+| set_ri_b_1 | 1 | 40 | citizen, judge, widow, kings, pearl | 01a2bc87-8d6d-738c-9439-77ac16b7a517 | Datei da |
+| set_am_c_1 | 1 | 40 | tidetear, pearlstring, oracleeye, u_frozen_tear, s_drowned_prayers | 01a2bc88-d4ab-733f-8708-096f49188954 | Datei da |
+| set_ri_c_1 | 1 | 40 | eel, drowned, oracle, link, ember | 01a2bc8a-1d96-78dd-95ad-1ab4d7cf445a | Datei da |
+| set_am_d_1 | 1 | 40 | emberglass, chainlink, coalheart, princeseal, u_tyrants_chain | 01a2bc8b-67b3-7235-99b0-21b8f2d33985 | Datei da |
+| set_ri_d_1 | 1 | 40 | slag, tyrant, corona, umbra, prism | 01a2bc8c-a4bc-7108-af7e-ef1af8ea4bcb | Datei da |
+| set_am_e_1 | 1 | 40 | noonstar, darkmoon, prismcage, heartshard, s_back_to_back | 01a2bc90-2306-7543-a8c5-bdfc5ed65b17 | wartet auf die Datei |
+| set_ri_e_1 | 1 | 40 | vigil, trader, dancer, gambler, envoy | 01a2bc91-a4a3-73ab-82a5-ed47233dab3a | wartet auf die Datei |
+| set_am_f_1 | 1 | 40 | compass, scent, fairlady, collier, u_empty_locket | 01a2bc92-fd7a-7ab6-9e8c-128693551ddf | wartet auf die Datei |
+| set_ri_f_1 | 1 | 40 | rivet, weld, bone, thief, gravedigger | 01a2bc94-e9ab-7e3a-905c-01c981d9b389 | wartet auf die Datei |
+| set_am_g_1 | 1 | 40 | nail, plumb, skullcharm, ravenclaw, gravecoin | 01a2bc96-5212-7475-9545-194de15b6164 | wartet auf die Datei |
+| set_ri_g_1 | 1 | 40 | rime, lamplight, burnglass, knot, fleet | 01a2bc97-df78-7973-b893-5d246ec6c789 | wartet auf die Datei |
+| set_am_h_1 | 1 | 40 | snowdrop, windkey, scarab, amber, whistle | 01a2bc99-4868-7c76-8aca-eae56fb9ba82 | wartet auf die Datei |
+| set_ri_h_1 | 1 | 40 | wheat, button, digger, toll, u_wager | 01a2bc9b-4948-7e70-8bac-818f5483ee4b | wartet auf die Datei |
+| set_am_i_1 | 1 | 40 | appleblossom, pocketwatch, u_lullaby, cellarkey, lastcandle | 01a2bc9c-b662-7014-acf5-9ea46a1c2138 | wartet auf die Datei |
+| set_ri_i_1 | 1 | 40 | u_last_coal, u_two_shadows, u_hammer_beat, u_coast_fires, u_key_bunch | 01a2bc9e-2265-7d29-9700-d3674393db94 | wartet auf die Datei |
+| set_am_j_1 | 1 | 40 | u_clapper, u_harpoon, u_nesrin_lens, u_key_ring | 01a2bc9f-66a4-7914-98b7-a0714a18c549 | wartet auf die Datei |
+| set_ri_j_1 | 1 | 40 | s_kings_gate, s_drowned_prayers, s_half_dark, s_endless_road, s_lampwrights | 01a2bca1-00db-7a9f-91c0-046a89ea7f45 | wartet auf die Datei |
+| set_am_k_1 | 1 | 40 | s_ash_chain, s_endless_road, s_sledge_ride, s_summer_garden | 01a2bca2-489a-7bf6-bbdb-f592303063fb | wartet auf die Datei |
 
-Verbraucht: 320 von 1050.
+Verbraucht: 840 von 1050.
 
 ## Ergebnis der Probesätze
 
@@ -44,37 +57,20 @@ Besser als der Bauplan, auch in kleiner Zelle, in der Gegenstandsansicht und am 
 
 Bitte in „Modell-Briefkasten 2“, Ordner `modelle/`:
 
-- `set_am_b_1.glb = 01a2bc86-378d-7199-900b-bda122fa9055`
-- `set_ri_b_1.glb = 01a2bc87-8d6d-738c-9439-77ac16b7a517`
-- `set_am_c_1.glb = 01a2bc88-d4ab-733f-8708-096f49188954`
-- `set_ri_c_1.glb = 01a2bc8a-1d96-78dd-95ad-1ab4d7cf445a`
-- `set_am_d_1.glb = 01a2bc8b-67b3-7235-99b0-21b8f2d33985`
-- `set_ri_d_1.glb = 01a2bc8c-a4bc-7108-af7e-ef1af8ea4bcb`
+- `set_am_e_1.glb = 01a2bc90-2306-7543-a8c5-bdfc5ed65b17`
+- `set_ri_e_1.glb = 01a2bc91-a4a3-73ab-82a5-ed47233dab3a`
+- `set_am_f_1.glb = 01a2bc92-fd7a-7ab6-9e8c-128693551ddf`
+- `set_ri_f_1.glb = 01a2bc94-e9ab-7e3a-905c-01c981d9b389`
+- `set_am_g_1.glb = 01a2bc96-5212-7475-9545-194de15b6164`
+- `set_ri_g_1.glb = 01a2bc97-df78-7973-b893-5d246ec6c789`
+- `set_am_h_1.glb = 01a2bc99-4868-7c76-8aca-eae56fb9ba82`
+- `set_ri_h_1.glb = 01a2bc9b-4948-7e70-8bac-818f5483ee4b`
+- `set_am_i_1.glb = 01a2bc9c-b662-7014-acf5-9ea46a1c2138`
+- `set_ri_i_1.glb = 01a2bc9e-2265-7d29-9700-d3674393db94`
+- `set_am_j_1.glb = 01a2bc9f-66a4-7914-98b7-a0714a18c549`
+- `set_ri_j_1.glb = 01a2bca1-00db-7a9f-91c0-046a89ea7f45`
+- `set_am_k_1.glb = 01a2bca2-489a-7bf6-bbdb-f592303063fb`
 
-## Plan der weiteren Sätze
+## Schwebende Beigaben
 
-Erst nach der Prüfung der Probesätze erzeugen. Mit den beiden Probesätzen 21 Sätze zu höchstens fünf Stücken, zusammen 840 Credits; es bleiben 210 für Fehlversuche. Jeder Satz mischt Formen, damit keine zwei Stücke verwachsen oder einander gleichen.
-
-| Satz | Stücke |
-|---|---|
-| set_am_b | citykey, oathcoin, mourning, guardorder, shellcoin |
-| set_am_c | tidetear, pearlstring, oracleeye, frozen_tear, drowned_prayers |
-| set_am_d | emberglass, chainlink, coalheart, princeseal, tyrants_chain |
-| set_am_e | noonstar, darkmoon, prismcage, heartshard, back_to_back |
-| set_am_f | compass, scent, fairlady, collier, empty_locket |
-| set_am_g | nail, plumb, skullcharm, ravenclaw, gravecoin |
-| set_am_h | snowdrop, windkey, scarab, amber, whistle |
-| set_am_i | appleblossom, pocketwatch, lullaby, cellarkey, lastcandle |
-| set_am_j | clapper, harpoon, nesrin_lens, key_ring |
-| set_am_k | ash_chain, endless_road, sledge_ride, summer_garden |
-| set_ri_b | citizen, judge, widow, kings, pearl |
-| set_ri_c | eel, drowned, oracle, link, ember |
-| set_ri_d | slag, tyrant, corona, umbra, prism |
-| set_ri_e | vigil, trader, dancer, gambler, envoy |
-| set_ri_f | rivet, weld, bone, thief, gravedigger |
-| set_ri_g | rime, lamplight, burnglass, knot, fleet |
-| set_ri_h | wheat, button, digger, toll, wager |
-| set_ri_i | last_coal, two_shadows, hammer_beat, coast_fires, key_bunch |
-| set_ri_j | kings_gate, drowned_prayers, half_dark, endless_road, lampwrights |
-
-Schwebende Beigaben, die beim Modell im Zeichen bleiben sollen: frozen_tear (Splitter), lullaby (Noten, Flocke), clapper (Klangringe, Stroh), harpoon (Leine, Eis), nesrin_lens (Lichtkegel), drowned_prayers (Wellen, Tropfen), sledge_ride (Flocke), summer_garden (Leiter, Blüte), last_coal und coast_fires (Flammen, Welle), hammer_beat (Funken), key_bunch, lampwrights und two_shadows (Sterne). Dafür braucht `wareStudies.ts` eine eigene Angabe, denn heute lässt `ware.ts` bei einer Modelldatei die ganze Handarbeit weg.
+`wareStudies.ts` unterscheidet: `under` und `over` schweben um das Stück und bleiben auch bei einer Modelldatei; `behind` und `work` sind Arbeit am Stück selbst und entfallen, sobald die Form aus einer Datei kommt.
