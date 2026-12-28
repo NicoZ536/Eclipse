@@ -5,6 +5,12 @@
 export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt das Spiel, was jemand schon gelesen hat */ nr: number; /** JJJJ-MM-TT */ date: string; lines: string[] }
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 72, date: '2026-12-28', lines: [
+    'Über 200 Ausrüstungsteile sind neu geformt: Nebenhände, Helme, Schultern, Stiefel, Schmuck.',
+    'Die ersten neuen Objekte stehen in der Welt: Tannen, Säulen, Statuen, Fässer, Grabsteine.',
+    'Gefaltete Arme und Beine springen bei Gegnern und Bossen nicht mehr um.',
+    'Brannoc hält seinen Hammer richtig, und Rollen und Kehrtwenden wirken sauberer.',
+  ] },
   { nr: 71, date: '2026-12-28', lines: [
     'Aldric hat ein neues Aussehen: grauer Bart, Pelzkragen, klarer Blick.',
     'Augen und Gesichter von über 40 Figuren sind jetzt auch von weiter weg gut zu erkennen.',
