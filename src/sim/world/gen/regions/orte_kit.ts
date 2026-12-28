@@ -1,6 +1,6 @@
 /**
  * Bausatz für handgesetzte Orte: Ein Raum ist eine Liste von Dingen mit festem Platz, nicht eine Streuung am Rand.
- * Zwei Blickrichtungen: `bild` = rechts und vorn im Bild (die Kamera dreht sich nie), `weg` = quer und längs zum Weg durch den Raum.
+ * Zwei Blickrichtungen: `bild` = rechts und vorn im Bild (die Kamera dreht sich nie), `weg` = quer und längs zum Weg durch den Raum, `karte` = nach Osten und Süden, für gemauerte Hallen im Raster.
  * Auf dem Telefon sieht man vom Raum 28 m Breite und 16 m Tiefe: Was den Ort ausmacht, steht höchstens 8 m hinter der Mitte.
  */
 import { exact } from '../../../../core/exact';
@@ -17,20 +17,22 @@ export type Piece = [kind: PropKind, right: number, front: number, rot?: number,
 /** [Boden oder Füllung, rechts, vorn, halbe Breite, halbe Tiefe, Rauheit, Drehung]; `rund` = Ellipse */
 export type Patch = [fill: number, right: number, front: number, hw: number, hd: number, rough?: number, rot?: number, form?: 'rund'];
 export interface Place {
-  /** Blickrichtung der Koordinaten */ view?: 'bild' | 'weg';
+  /** Blickrichtung der Koordinaten */ view?: 'bild' | 'weg' | 'karte';
   /** Beläge, der Reihe nach übereinander */ floor?: Patch[]; /** Unbegehbares im Raum: Mauerblock, Becken, Fels */ mass?: Patch[]; /** zusätzlich geöffnete Flächen: Nebenhof, Rampe, Aussicht */ open?: Patch[];
   /** Dinge; was auf dem Laufweg stünde, entfällt */ set: Piece[]; /** steht auch vorn in voller Höhe */ tall?: Piece[]; /** steht in Mauer, Wasser oder Lava */ far?: Piece[];
   /** Platz des Auftragsziels */ mark?: [number, number]; core?: number; /** was sich nicht als Liste schreiben lässt */ more?(s: Stage, x: RoomCtx): void;
 }
+/* Ziele mit dem Ablauf „Dieb“: Er rennt eine Runde bei zwei Dritteln des Raumradius. Dort steht nichts, sonst weicht er in den Nachbarraum aus. */
 /** Richtung zum Betrachter */ const EYE = Math.PI / 4;
-export const stageOf = (x: RoomCtx, view: Place['view'] = 'bild') => x.mid(view === 'bild' ? EYE : fwd(x));
+export const stageOf = (x: RoomCtx, view: Place['view'] = 'bild') => x.mid(view === 'bild' ? EYE : view === 'karte' ? 0 : fwd(x));
 const sdf = (s: Stage, [, r, f, hw, hd, , rot = 0, form]: Patch) => { const p = s.w(r, f); return { p, sd: form ? sdEllipse(p.x, p.z, hw, hd, s.rot + rot) : sdBox(p.x, p.z, hw, hd, s.rot + rot) }; };
 
 /** Abstand eines Punkts zur Mittellinie der Wege, die durch diesen Raum führen */
 function offWay(p: Plan, q: Pt): number { let d = Infinity; for (const l of p.links) for (const o of l.pts) d = Math.min(d, dist(q.x, q.z, o.x, o.z)); return d; }
+/** Für e2e/fehlt.mjs: was dem Laufweg weichen musste. Im Spiel immer leer. */ export const skipped: { log: { kind: PropKind; x: number; z: number }[] | null } = { log: null };
 /** Setzt ein Ding von Hand: Es darf in die Kampffläche ragen, nie auf den Laufweg */
-export function pin(s: Stage, plan: Plan, [kind, r, f, rot = 0, scale = 1, variant]: Piece, o: { tall?: boolean; inSolid?: boolean } = {}) {
-  const q = s.w(r, f); if (!o.inSolid && offWay(plan, q) < 2.5) return null;
+export function pin(s: Stage, plan: Plan, [kind, r, f, rot = 0, scale = 1, variant]: Piece, o: { tall?: boolean; inSolid?: boolean; /** Radius um die Raummitte, in dem ein Wahrzeichen stehen darf: Der Weg führt dort außen herum */ core?: number } = {}) {
+  const q = s.w(r, f); if (!o.inSolid && !(o.core && exact.hypot(r, f) < o.core) && offWay(plan, q) < Math.max(2.5, 1.7 + (COLLIDE[kind] ?? 0) * scale)) { skipped.log?.push({ kind, ...q }); return null; }
   return s.put(kind, r, f, rot, { scale, onLane: true, ...(o.tall ? { tall: true } : {}), ...(o.inSolid ? { inSolid: true } : {}), ...(variant === undefined ? {} : { variant }) });
 }
 export function ort(name: string, o: Place): RoomModule {
@@ -49,7 +51,7 @@ export function ort(name: string, o: Place): RoomModule {
     dress(x) {
       const s = stageOf(x, o.view);
       for (const p of o.far ?? []) pin(s, x.plan, p, { tall: true, inSolid: true });
-      for (const p of o.tall ?? []) pin(s, x.plan, p, { tall: true });
+      for (const p of o.tall ?? []) pin(s, x.plan, p, { tall: true, ...(o.core ? { core: o.core } : {}) });
       for (const p of o.set) pin(s, x.plan, p);
       o.more?.(s, x);
     },
