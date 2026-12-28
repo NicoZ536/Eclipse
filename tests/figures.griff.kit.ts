@@ -19,7 +19,7 @@ import { importedFile } from '../src/render/imported';
 import { qualityFor } from '../src/render/quality';
 import { Solid } from '../tools/modelle/gewichte';
 
-const CELL = 0.018, FPS = 60, HOLD = 6;
+const CELL = 0.018, FPS = 60, HOLD = 6, /** Halbmesser (m) des dicksten Ärmels */ ARM = 0.13;
 /** Knochen, in denen nichts stecken darf; die Hände und der Unterarm der Waffenhand umschließen den Griff */
 const TRUNK = [B.hips, B.spine, B.chest, B.neck, B.head, B.armL, B.foreL, B.armR, B.foreR, B.legL, B.shinL, B.legR, B.shinR];
 
@@ -36,9 +36,13 @@ function fleshOf(name: string, m: FigureModel): Flesh {
     for (let i = 0; i <= k; i++) for (let j = 0; j <= k - i; j++) { const u = i / k, w = j / k, r = 1 - u - w, c = r >= u && r >= w ? 0 : u >= w ? 1 : 2, at = [0, 1, 2].map((e) => P[v[0]! * 3 + e]! * r + P[v[1]! * 3 + e]! * u + P[v[2]! * 3 + e]! * w); mark(solid.at(at[0]!, at[1]!, at[2]!), b[c]!); }
   }
   for (let h = 0; h < queue.length; h++) { const q = queue[h]!; for (const { by, length } of solid.around) { const to = q + by; if (solid.full[to] !== 2) continue; if (bone[to] === 255) { bone[to] = bone[q]!; deep[to] = deep[q]! + length; queue.push(to); } } }
-  // Weite Ärmel berühren Rock und Mieder: Was weiter als 16 cm von der Armachse liegt, ist nicht Arm, sondern Rumpf
-  const joint = (b: number) => new THREE.Vector3().fromArray(m.rig.pos, b * 3), c = new THREE.Vector3(), near = new THREE.Vector3(), hip = m.rig.pos[B.spine * 3 + 1]!;
-  for (const [from, to] of [[B.armL, B.foreL], [B.foreL, B.handL], [B.armR, B.foreR], [B.foreR, B.handR]] as const) { const line = new THREE.Line3(joint(from), joint(to)); for (let q = 0; q < n; q++) if (bone[q] === from && line.closestPointToPoint(c.fromArray(solid.center(q)), true, near).distanceTo(c) > 0.16) bone[q] = c.y > hip ? B.chest : B.hips; }
+  // Wo ein Ärmel mit dem Rock verschmolzen ist, läuft die Farbe des Arms bis in die Hüfte. Was innen weiter als `ARM` von der Achse des Arms liegt, gehört zum Rumpf und dreht sich nicht mit dem Arm
+  const joint = (b: number) => new THREE.Vector3().fromArray(m.rig.pos, b * 3), core = [B.hips, B.spine, B.chest].map((b) => ({ b, at: joint(b) })), limb = new Map([[B.armL, B.foreL], [B.foreL, B.handL], [B.armR, B.foreR], [B.foreR, B.handR]].map(([b, to]) => [b!, new THREE.Line3(joint(b!), joint(to!))] as const)), p = new THREE.Vector3(), near = new THREE.Vector3();
+  for (const q of queue) {
+    const line = limb.get(bone[q]! as never); if (!line || solid.full[q] !== 2) continue;
+    p.fromArray(solid.center(q));
+    if (line.closestPointToPoint(p, true, near).distanceTo(p) > ARM) bone[q] = core.reduce((x, y) => (y.at.distanceToSquared(p) < x.at.distanceToSquared(p) ? y : x)).b;
+  }
   const f = { solid, bone, deep }; fleshes.set(name, f); return f;
 }
 /** Punkte auf den Flächen, die an einer Hand hängen, in der Lage ihres Knochens */
