@@ -219,6 +219,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `without` | Knochen, an die nichts gebunden wird; `cape*` meint alle mit diesem Anfang |
 | `drop` | Kästen (zwei Ecken in Metern), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen |
 | `least` | nach `drop`: Lose Teile mit weniger als diesem Anteil am größten entfallen; räumt Reste der Nachbarn weg, wenn ein verwachsenes Stück mit `drop` herausgeschnitten wird |
+| `shift` | `[{ "box": …, "by": [0, -0.1, 0], "turn": [0, 0, 9] }]`: verschiebt und dreht nur die Dreiecke, deren Mitte im Kasten liegt, etwa einen Balken, der über dem Schutt schwebt |
 | `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast; mit `below` ebenso alles darunter |
 | `grow` | `[{ "box": […], "scale": 1.8, "at": [0.5, 2.3, 0] }]`: vergrößert Teile um einen festen Punkt, etwa zu kleine Laternen um ihren Haken |
 | `twin` | Tiefe in Metern, meist 0: Alles dahinter fällt weg, die Vorderseite steht gespiegelt dahinter (Schnittebene auf z = 0). Für Steine mit Zeichen, die im Spiel von beiden Seiten zu sehen sind |

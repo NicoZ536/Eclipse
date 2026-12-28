@@ -38,6 +38,8 @@ export interface Shape { /** Größe um das Gelenk: überall gleich oder je Achs
 export interface Mouth { /** Höhe der Mundmitte als Anteil der Körpergröße, etwa 0,87 */ y: number; /** Mitte zur Seite, Standard: unter der Nasenspitze */ x?: number; /** Standard 0,05 */ width?: number; /** Standard 0,009 */ height?: number; /** So weit liegen die Winkel höher, Standard 0,006 */ smile?: number; paint: string }
 /** Teil eines Tiers, dessen Skelett aus dem Generator nicht passt (Flügel, Panzer, Zange) */
 export interface Part { /** Knochen des Spiels, vom Ansatz zur Spitze; leer = das Teil fällt weg */ bones: string[]; /** Kästen im ausgerichteten Modell (m) */ boxes: [Vec3, Vec3][]; /** nur Flächen dieser Bereiche aus `areas`, gezählt ab 1 */ areas?: number[]; /** Ansatz im Modell, er kommt auf den ersten Knochen (m) */ at: Vec3; /** Größe um den Ansatz */ scale?: number | Vec3; /** Drehung um den Ansatz in Grad, vor der Größe */ turn?: Vec3 }
+/** Ein Teil einer Requisite umsetzen, etwa einen schwebenden Balken auflegen */
+export interface Shift { /** Kasten (m) nach dem Ausrichten; es gilt die Mitte jedes Dreiecks */ box: [Vec3, Vec3]; /** Verschiebung (m) */ by?: Vec3; /** Drehung um die Mitte des Kastens in Grad, vorher */ turn?: Vec3 }
 export interface Settings {
   kind: 'figure' | 'item' | 'prop';
   /** Kennung im Spiel: Figur, Gegenstand oder Requisite (`art` oder `art/variante`) */ id: string;
@@ -74,6 +76,7 @@ export interface Settings {
   /** Teile, die einzeln an Knochen des Spiels kommen; dazu gehört `skeleton.use` = false */ parts?: Part[];
   /** Knochen, an die nichts gebunden wird */ without?: string[];
   /** Kästen (m), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen */ drop?: [Vec3, Vec3][];
+  /** Teile umsetzen, nach `drop` und vor `squash` und `stretch` */ shift?: Shift[];
   /** Zieldreiecke nah, Spielansicht, fern */ triangles?: Vec3; /** Kante ab diesem Winkel (Grad) */ crease?: number;
   flames?: Flame[]; /** Requisite: Das behält sie vom Bauplan, etwa `["flame", "smoke", "spark"]`; alles Übrige kommt aus der Datei */ live?: Live[]; /** Requisite: Bewegung von Teilen der Datei (pendelnde Laterne, schwebender Splitter, wanderndes Licht) */ motions?: Motion[];
   /** Requisiten: Teile des Bauplans, die neben dem neuen Modell bleiben (Feuer, Rauch, Wirbel, Sinnbild). Größe und Grundfläche richten sich dann nur nach dem Rest. */ keep?: Keep[];
@@ -90,7 +93,7 @@ export interface Block {
   /** Kästen im fertigen Modell, in denen von diesem Teil nichts bleibt */ drop?: [Vec3, Vec3][];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, row: true, crop: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, fringe: true, build: true, light: true, keep: true, live: true, motions: true, grow: true, twin: true, panel: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, row: true, crop: true, window: true, least: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, band: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, fringe: true, build: true, light: true, keep: true, live: true, motions: true, grow: true, twin: true, panel: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, sleeve: true, slim: true, parts: true, shift: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };
