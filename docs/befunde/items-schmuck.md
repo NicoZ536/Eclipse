@@ -22,8 +22,14 @@ Die 18 ersten Stücke haben keinen Bauplan (`look`), also auch keine Farbtafel; 
 |---|---|---|---|---|---|
 | set_am_a_1 | 1 | 40 | acorn, thorncollar, fang, stagheart, firefly | 01a2bc63-d426-7cf1-8e1e-dbb90a53f6a0 | eingebaut, geprüft |
 | set_ri_a_1 | 1 | 40 | root, bramble, hunter, stagseal, dew | 01a2bc66-0b78-7801-957e-bbe58f3446f3 | eingebaut, geprüft |
+| set_am_b_1 | 1 | 40 | citykey, oathcoin, mourning, guardorder, shellcoin | 01a2bc86-378d-7199-900b-bda122fa9055 | wartet auf die Datei |
+| set_ri_b_1 | 1 | 40 | citizen, judge, widow, kings, pearl | 01a2bc87-8d6d-738c-9439-77ac16b7a517 | wartet auf die Datei |
+| set_am_c_1 | 1 | 40 | tidetear, pearlstring, oracleeye, u_frozen_tear, s_drowned_prayers | 01a2bc88-d4ab-733f-8708-096f49188954 | wartet auf die Datei |
+| set_ri_c_1 | 1 | 40 | eel, drowned, oracle, link, ember | 01a2bc8a-1d96-78dd-95ad-1ab4d7cf445a | wartet auf die Datei |
+| set_am_d_1 | 1 | 40 | emberglass, chainlink, coalheart, princeseal, u_tyrants_chain | 01a2bc8b-67b3-7235-99b0-21b8f2d33985 | wartet auf die Datei |
+| set_ri_d_1 | 1 | 40 | slag, tyrant, corona, umbra, prism | 01a2bc8c-a4bc-7108-af7e-ef1af8ea4bcb | wartet auf die Datei |
 
-Verbraucht: 80 von 1050.
+Verbraucht: 320 von 1050.
 
 ## Ergebnis der Probesätze
 
@@ -38,8 +44,12 @@ Besser als der Bauplan, auch in kleiner Zelle, in der Gegenstandsansicht und am 
 
 Bitte in „Modell-Briefkasten 2“, Ordner `modelle/`:
 
-- `set_am_a_1.glb = 01a2bc63-d426-7cf1-8e1e-dbb90a53f6a0`
-- `set_ri_a_1.glb = 01a2bc66-0b78-7801-957e-bbe58f3446f3`
+- `set_am_b_1.glb = 01a2bc86-378d-7199-900b-bda122fa9055`
+- `set_ri_b_1.glb = 01a2bc87-8d6d-738c-9439-77ac16b7a517`
+- `set_am_c_1.glb = 01a2bc88-d4ab-733f-8708-096f49188954`
+- `set_ri_c_1.glb = 01a2bc8a-1d96-78dd-95ad-1ab4d7cf445a`
+- `set_am_d_1.glb = 01a2bc8b-67b3-7235-99b0-21b8f2d33985`
+- `set_ri_d_1.glb = 01a2bc8c-a4bc-7108-af7e-ef1af8ea4bcb`
 
 ## Plan der weiteren Sätze
 
