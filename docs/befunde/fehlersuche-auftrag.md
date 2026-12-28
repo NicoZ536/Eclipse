@@ -54,5 +54,6 @@ Der Platz am Schild in der Zuflucht wird nur vom Lead geprüft.
 - Versatz bei schlechter Leitung (200 ms ± 50 ms) bis 9 m in 6 s (`docs/befunde/mehrspieler-2.md`); Händler, Truhen, Chat zu mehreren und Einladungslink mitten in einer Mission nicht im Bild geprüft.
 - Archiv: „83 von 96 beschrieben“ prüfen.
 - Eigene Klänge fehlen für Türen, Wüste, Unterstadt, Morgenland, Nebelmeer (`docs/INHALTE.md`, Abschnitt 6).
+- Niedrige Stufe, gebautes Spiel im Prüfbrowser (`e2e/altar.mjs quer`): Boden aus großen glatten Kacheln statt Pflaster; dieselbe Stufe in `szene.mjs` zeichnet Pflaster. Klären, ob Geräte das je zu sehen bekommen.
 - Firefox und Edge ungetestet; Zielschwellen am Gerät ungeprüft.
 - Offene Punkte am Ende von `docs/befunde/figuren-gegner.md`, `figuren-leute.md`, `figuren-bosse.md` und in den Berichten der Objekte und Karten.
