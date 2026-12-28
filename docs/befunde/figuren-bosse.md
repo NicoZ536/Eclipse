@@ -110,3 +110,64 @@ Je Bewegung sechs Einzelbilder, überwiegend verkleinert. Kleine oder sehr kurze
 - `npx tsc --noEmit` ohne Fehler.
 - `tests/figures*`, `tests/modelle*` und `tests/render.leaks.test.ts` im letzten vollen Lauf: 1269 von 1270 grün.
 - **Wackelig, nicht aus diesem Zweig:** `tests/figures.guests.test.ts` („Finn hält die Hand seiner Großmutter“) hängt vom Zufall ab. Auf dem Stand der Leitung b12aff72 war er in 5 von 8 Läufen rot, hier in 1 von 8. Erlaubt sind 9 cm Abstand, gemessen bis 11,6 cm. Vermutlich hat sich mit den zentral geschlossenen Händen die Handmitte verschoben. Die Figur gehört einer anderen Sitzung, darum hier nicht geändert.
+
+## Bewegungsdurchgang
+
+Jede Figur einzeln im Spielstil angesehen: Stand, Lauf, **alle** Fähigkeiten, Zustände, Taumeln und Tod, je vier Bilder aus vier Richtungen (vorn, Seite, hinten, schräg), dazu beide Hände in Nahaufnahme aus drei Richtungen. Bosse, Wärter, Hauptleute und Zwischenbosse zusätzlich in Phase 2 und 3 (Stand, Phasenwechsel, Lauf) aus vier Richtungen. „Bild und Prüfung“: nach der Änderung erneut angesehen. „Prüfung“: durch `tests/figures.alle.*` abgedeckt, das jede Figur mit echtem Modell durch alle Bewegungen, Fähigkeiten und Phasen misst (Sprünge, Gelenke, Füße, Griffe, Waffe im Leib).
+
+Zentral behoben und bei allen Figuren wirksam: Die zweite Hand liegt am Schaft, statt daneben. Hände, Schilde und Waffen bleiben über dem Boden und außerhalb des eigenen Leibs. Handgelenk, Ellbogen und Knie haben Grenzen.
+
+| Figur | Fund | behoben | nachgeprüft |
+|---|---|---|---|
+| `archive_warden` | Spalt zwischen Kapuze und Hut, Ärmel innen durchsichtig | dunkle Füllung im Hut, Innenseite für die Ärmel | Bild und Prüfung |
+| `ash_tyrant` | kein Fund | – | Prüfung |
+| `bath_warden` | Kelle und Eimer lagen im Tod im Leib | eigene Haltung im Tod | Bild und Prüfung |
+| `belfry_warden` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `boat_warden` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`), Gewichte beider Schichten angeglichen | Bild und Prüfung |
+| `cap_banner` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `cap_chainer` | gesprengte Schellen an den Kettenenden innen durchsichtig | voller Bügel statt Blechstreifen | Bild und Prüfung |
+| `cap_drummer` | kein Fund | – | Prüfung |
+| `cap_ferryman` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `cap_houndmaster` | kein Fund | – | Prüfung |
+| `cap_powder` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `cap_quarter` | Unterkleid stieß in Bewegung durch das Kleid; Phase 2: Zeichen der Fuchsjacke stachen durch den Pelz | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`); Zeichen unter einem zweiten Pelz verborgen | Bild und Prüfung |
+| `cap_shield` | Unterkleid stieß in Bewegung durch das Kleid; Knie in tiefer Hocke am Tor | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`); das Tor weicht im Benommensein aus | Bild und Prüfung |
+| `cap_surgeon` | kein Fund | – | Prüfung |
+| `cap_twins` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `cap_watcher` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `chain_daughter` | kein Fund | – | Prüfung |
+| `chain_father` | kein Fund | – | Prüfung |
+| `chain_marshal` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`), Gewichte angeglichen | Bild und Prüfung |
+| `chain_master` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `chain_smith` | kein Fund | – | Prüfung |
+| `cloth_weaver` | Unterkleid stieß in Bewegung durch das Kleid; Schiffchen im Rock; Falte an der linken Schulter | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`); `opts.skirt`; die Falte liegt unter dem Tragriemen und stört im Spielabstand nicht | Bild und Prüfung |
+| `councilman` | kein Fund | – | Prüfung |
+| `drowned_oracle` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `eclipse_heart` | kein Fund | – | Prüfung |
+| `fallen_guardian` | kein Fund | – | Prüfung |
+| `fleet_captain` | Stiefel im Lauf durch den Mantel | kürzerer Schritt, weniger Anfersen; verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `fog_ringer` | kein Fund | – | Prüfung |
+| `forge_warden` | Unterkleid stieß in Bewegung durch das Kleid; im Lauf fehlte ein Stück Bein (Fehler dieses Durchgangs) | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`); das Bein bleibt jetzt stehen | Bild und Prüfung |
+| `frost_nurse` | Stab steckte im weiten Rock | Waffe weicht dem Rock aus (`opts.skirt`) | Bild und Prüfung |
+| `high_priest` | kein Fund | – | Prüfung |
+| `hollow_stag` | schwarze Dreiecke am Leib; Hufe im Boden | Umriss der Spielansicht aus der richtigen Stufe; geducktes Tier kniet | Bild und Prüfung |
+| `house_steward` | linke Hand zu hoch am Vorhang | Haltung angepasst | Bild und Prüfung |
+| `kiln_warden` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `light_keeper` | Unterkleid stieß in Bewegung durch das Kleid; Loch im Rücken (Fehler dieses Durchgangs) | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`); Rücken wieder geschlossen | Bild und Prüfung |
+| `lodge_warden` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `mill_warden` | kein Fund | – | Prüfung |
+| `mirror_image` | kein Fund | – | Prüfung |
+| `net_master` | kein Fund | – | Prüfung |
+| `snow_warden` | kein Fund | – | Prüfung |
+| `sol_sapper` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `town_crier` | Beine und im Straucheln der Stab durch den Umhang; Glocke von unten offen | Umhang weicht den Beinen aus; er stützt sich auf den Stab; Boden in der Glocke | Bild und Prüfung |
+| `twin_image` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+| `wreck_bosun` | Unterkleid stieß in Bewegung durch das Kleid | verdeckte Stellen entfernt oder eingerückt (`bedecken.mjs`) | Bild und Prüfung |
+
+### Offen
+
+- `chain_daughter`: Knitterstelle am Schürzensaum. Das passende Rohmodell fehlt, die Datei darf nicht neu umgewandelt werden.
+- `chain_father`: In einzelnen Schlägen geht der Hammer kurz vor dem Gesicht vorbei. Das gehört zum Überkopfschlag und bleibt.
+- `high_priest`: behält rechts die gezeichnete Faust (`parts/grip.ts`); sie umschließt den Stab.
+- Fähigkeiten sind in Phase 2 und 3 von der Prüfung gemessen, im Bild nur in Phase 1 vollständig angesehen.
+- Das laufende Spiel im Kampf ist nicht geprüft; alle Bilder stammen aus der Prüfseite.
