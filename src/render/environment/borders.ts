@@ -6,6 +6,7 @@ import { buildCliffs } from './borders/cliff';
 import { buildWalls } from './borders/walls';
 import { buildRuins } from './borders/ruins';
 import { buildWaterEdge } from './borders/water';
+import { buildQuays, buildSills } from './borders/quay';
 import { buildLavaEdge } from './borders/lava';
 import { buildAbyss } from './borders/abyss';
 import { buildHall, hallOf, hallTop } from './borders/hall';
@@ -24,7 +25,7 @@ export function* borderSteps(env: EnvCtx): Steps<EnvModule> {
   const b = new BorderKit(c, hall), used = new Set<number>(); for (let i = 0; i < c.field.sd.length; i++) if (c.map.solid[i] && c.field.sd[i]! < 12) used.add(c.field.near[i]!);
   if (used.has(SOLID.forest)) { buildForest(b); yield; } const all = contours(c, 0.08), inHall = (l: (typeof all)[number]) => l.pts[0]![1] > roof, lines = all.filter((l) => !inHall(l)); if (hall) { wild = false; buildHall(b, all.filter(inHall), hall); wild = true; } yield;
   if (used.has(SOLID.cliff)) { buildCliffs(b, lines); yield; } if (used.has(SOLID.wall)) { buildWalls(b, lines); yield; } if (used.has(SOLID.ruin)) { buildRuins(b, lines); yield; }
-  if (used.has(SOLID.water)) { buildWaterEdge(b, lines); yield; } if (used.has(SOLID.lava)) { buildLavaEdge(b, lines); yield; } if (used.has(SOLID.void)) { buildAbyss(b, lines); yield; }
+  if (used.has(SOLID.water)) { buildWaterEdge(b, lines, buildQuays(b, lines)); yield; } buildSills(b); if (used.has(SOLID.lava)) { buildLavaEdge(b, lines); yield; } if (used.has(SOLID.void)) { buildAbyss(b, lines); yield; }
   // Erst jetzt braucht jemand die Mitschrift: Ihre Modelle entstehen einzeln, das ist der größte Brocken
   wild = false; for (const q of seen) { cover.add(q); yield; } sealEdges(b, all, cover); return { dispose() {} };
 }
