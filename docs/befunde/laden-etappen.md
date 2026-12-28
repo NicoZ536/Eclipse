@@ -71,6 +71,8 @@ Dazu: Der Start enthält weder Gegner noch Effekte oder Kulissen; im Grundspiel 
 
 Nebenbei: Die Kartenerzeugung lag im Land im Morgen an ihrer Grenze von 150 ms und riss sie in der CI einmal. Sie braucht jetzt hier 55 statt 76 ms; 120 Karten sind vorher und nachher bitgleich.
 
+Nachtrag: Beide Helfer laden seither nur noch einen Kern und je Karte deren Gebiet, die Grenzen sind enger: `karten-nachladen.md`.
+
 ## 7. Offen
 - Effekte und Regeln der Etappen (rund 0,4 MB) laden weiter für alle. Die Effekte teilen sich Shader mit dem Grundspiel, die Regeln braucht auch der Spielstand. Sie abzutrennen wäre ein größerer Umbau.
 - Musik ist mit rund 4 MB je Gebiet der größte Posten. Kleiner ginge nur mit weniger Klangqualität; das ist nicht angetastet.

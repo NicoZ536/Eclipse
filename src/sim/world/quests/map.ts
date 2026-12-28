@@ -10,7 +10,7 @@ import { placeBeat } from './beatmap';
 import { putMark } from './mark';
 import { QuestKinds } from './registry';
 
-/** Szenen an den Zielen (./dress). Sie wiegen 10 kB und zählen nur beim Kartenbau: `../generator` meldet sie an, der Titel lädt sie nicht mit (siehe ../maker). */
+/** Szenen an den Zielen (./dress). Sie wiegen 10 kB und zählen nur beim Kartenbau: `../gen/parts/map_sections` meldet sie an, der Titel lädt sie nicht mit (siehe ../maker). */
 let dress: ((id: string, s: Stage, n: number) => void) | null = null;
 export const setDress = (f: (id: string, s: Stage, n: number) => void) => { dress = f; };
 export function questSite(q: QuestSpec): Site { const s = siteOf(q.site); if (!s) throw new Error(`Unbekannter Schauplatz: ${q.site}`); return q.long && s.long ? { ...s, ...s.long } : s; }
@@ -21,7 +21,7 @@ export function planQuest(q: QuestSpec, p: Plan, s: Site): GenRoom[] {
   const marks = s.marks.map((k) => p.byKey[k]!); marks.forEach((r, n) => r.tags.push(`mark:${n}`)); (p.byKey[endKey(q.kind, s)] ?? p.start).tags.push('end'); QuestKinds.get(q.kind).plan?.(marks); return marks;
 }
 export function placeMark(q: QuestSpec, s: Stage, n: number, /** Der Raum bringt seine Szene um das Ziel selbst mit */ drawn = false) {
-  if (!drawn) { if (!dress) throw new Error('Die Szenen der Ziele sind nicht geladen (sim/world/generator).'); dress(q.id, s, n); } // zuerst die Szene: Sie lässt die Mitte frei, das Ziel findet immer Platz
+  if (!drawn) { if (!dress) throw new Error('Die Szenen der Ziele sind nicht geladen (sim/world/gen/parts/map_sections).'); dress(q.id, s, n); } // zuerst die Szene: Sie lässt die Mitte frei, das Ziel findet immer Platz
   const text = questText(q.id), m = text?.mark, d = QuestKinds.get(q.kind); if (d.place) d.place(s, m, n, text); else if (m) putMark(s, m, n);
   const folk = tradeOf(q.id); if (folk) for (const i of s.c.interactables) if (i.kind === 'quest') i.data.folk = folk;
   const site = siteOf(q.site)!; placeBeat(q, site.region, s, n, site.layout?.tower); s.c.keep(sdCircle(s.x, s.z, 2.6), s, 4, 2); // was der Raum danach aufstellt, rückt dem Ziel nicht auf den Leib

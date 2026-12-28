@@ -1,3 +1,4 @@
+import { charts } from '../src/app/charts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/sim/content';
 import { CLASS_IDS } from '../src/contracts/ids';
@@ -42,9 +43,10 @@ describe('Der Anfang: Ablauf', () => {
     for (const runs of [0, 5]) { const a = fresh('shade'); a.profile.story.flags = {}; a.character.stats.runs = runs; a.touch(); a.save(); const n = a.saves.length, flag = runs ? 'prolog_done' : 'prolog_open'; a.enterHub(); expect(a.profile.story.flags[flag]).toBe(1); expect(a.saves.length).toBeGreaterThan(n); expect(a.saves.at(-1).story.flags[flag]).toBe(1); }
   });
   it('hinter dem Titel entstehen die Requisiten des Gebiets, in das es zuerst geht', () => {
+    const packs = vi.spyOn(charts, 'packOf').mockReturnValue(new ArrayBuffer(0)); // ihre Karten liegen schon bereit
     const jobs: any[] = [], look = (a: any) => { a.render.perf = { tier: 'high' }; a.props = { focus() {}, has: () => false, off: false, busy: false, build: (j: any) => jobs.push(j.spec) }; a.scoutIn = 0.01; a.frame(1 / 60); };
     look(make()); look(fresh()); expect(jobs.map((s) => [s.regionId, s.scene])).toEqual([['woods', 'prolog'], ['woods', 'prolog']]); // auch ohne Wanderer: Er beginnt mit der Mission
-    const a = fresh(); completeProlog(a.profile, a.character); look(a); expect([jobs[2].regionId, jobs[2].scene]).toEqual(['hub', undefined]);
+    const a = fresh(); completeProlog(a.profile, a.character); look(a); expect([jobs[2].regionId, jobs[2].scene]).toEqual(['hub', undefined]); packs.mockRestore();
   });
   it('neuer Wanderer: Mission, dann mit Lohn ans Feuer, wo Reesa ihn anspricht', async () => {
     for (const cls of CLASS_IDS) {

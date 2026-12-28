@@ -6,7 +6,7 @@ import { box, lathe, tube } from '../../geo/Part';
 import { ExtraDefs } from '../../props';
 import { relight } from '../../props/stonework';
 import type { PropDef } from '../../props/kit';
-import { HOLD } from '../../../sim/world/climb/pull';
+import { HOLD } from '../../../sim/world/climb/hold';
 import type { Rig, Spec } from './kinds';
 
 const add = (name: string, build: PropDef['build']) => { ExtraDefs[name] = { n: 1, build(k, v) { build(k, v); relight(k, 1.7); } }; };

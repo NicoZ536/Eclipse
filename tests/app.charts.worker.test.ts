@@ -4,7 +4,7 @@ import type { MapSpec } from '../src/contracts/sim';
 import type { Chart } from '../src/app/chart';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
 
-const buildings = { smithy: 1, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 }, port: { onmessage?: (e: { data: MapSpec }) => void; postMessage(m: Chart): void; got?: Chart } = { postMessage(m) { this.got = m; } };
+const buildings = { smithy: 1, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 }, port: { onmessage?: (e: { data: MapSpec }) => void; postMessage(m: Chart): void; got?: Chart } = { postMessage(m) { this.got = m; /* zuletzt kommt die Karte, davor dieselbe als Speicherstück */ } };
 const specs: MapSpec[] = [...EXPEDITION_REGIONS.flatMap((regionId) => [3, 8, 898326281].map((seed): MapSpec => ({ regionId, seed, difficulty: 'wanderer', buildings }))),
   { regionId: 'woods', seed: 4, difficulty: 'wanderer', buildings, quest: { id: 'woods_fog', kind: 'traces', step: 'free', stage: 0, level: 2, site: 'w_see' } }, { regionId: 'hub', seed: 7, difficulty: 'wanderer', buildings }];
 const made: string[] = [], events: number[] = [], text = (c: { map: Chart['map'] }) => JSON.stringify([c.map.rooms, c.map.interactables, c.map.props.length, c.map.gates]);
@@ -15,7 +15,9 @@ it('baut dieselben Karten wie das vollständige Spiel und kennt jedes Ereignis',
   specs.forEach((s, i) => expect(made[i] === text({ map: generateLevel(s) }), `${s.regionId} ${s.seed}`).toBe(true));
 }, 120_000);
 
-it('der Helfer für Requisiten kennt dieselben Ereignisse', async () => {
-  const count = async (load: () => Promise<unknown>) => { vi.resetModules(); vi.stubGlobal('self', { postMessage() {} }); await load(); const n = (await import('../src/sim/world/events/registry')).allEvents().length; vi.unstubAllGlobals(); vi.resetModules(); return n; };
-  expect(await count(() => import('../src/app/props.worker'))).toBe(await count(async () => { await import('../src/sim/content'); await import('../src/data/quests/late'); /* so steht es im Lauf: Einige lädt erst der Kartenbau */ }));
+it('der Helfer für Requisiten baut aus der gereichten Karte dieselben Modelle wie das vollständige Spiel, auch die der Ereignisse', async () => {
+  const q = { tier: 'low', shadows: false, detail: 0.55 } as const, l = specs.filter((s) => s.seed === 8 || s.regionId === 'hub' || s.quest); await import('../src/sim/content'); const { generateLevel } = await import('../src/sim/world/generator'), { packMap, unpackMap } = await import('../src/app/mapPack'), { buildPropsOf } = await import('../src/render/environment/propsOf'), { clearPropCache, propCache } = await import('../src/render/props');
+  const want = l.map((s) => { const map = generateLevel(s); clearPropCache(); buildPropsOf(map, q); const back = unpackMap(packMap(map)); expect(JSON.stringify(back)).toBe(JSON.stringify(map)); expect(back.solid).toEqual(map.solid); expect(back.sea?.bar).toEqual(map.sea?.bar); return { pack: packMap(map), keys: [...propCache.keys()].sort(), events: map.interactables.filter((i) => i.data.event).length }; }); expect(want.reduce((n, w) => n + w.events, 0)).toBeGreaterThan(5);
+  const sent: unknown[] = [], own: { onmessage?: (e: { data: unknown }) => void; postMessage(m: unknown): void } = { postMessage: (m) => sent.push(m) }; vi.stubGlobal('self', own); await import('../src/app/props.worker');
+  want.forEach((w, i) => { clearPropCache(); sent.length = 0; own.onmessage!({ data: { map: w.pack, q } }); expect((sent.filter(Array.isArray) as { key: string }[][]).flat().map((p) => p.key).sort(), l[i]!.regionId).toEqual(w.keys); }); vi.unstubAllGlobals(); vi.resetModules();
 }, 120_000);

@@ -37,13 +37,13 @@ describe('Requisiten im Voraus', () => {
     const job = (regionId: 'woods' | 'citadel') => ({ spec: { regionId }, q: { tier: 'medium', shadows: true, detail: 0.75 } }) as unknown as PropsJob, barrel = propGeometry('barrel', 0, THEMES.woods), list: PackedProp[] = structuredClone(new PropsPacker().next().props);
     ahead.build(job('woods')); ahead.build(job('citadel')); expect(made.length).toBe(1); made[0]!.onmessage!({ data: 'schluss' }); made[0]!.onmessage!({ data: list }); expect(made[0]!.over).toBe(true); expect(ahead.has('woods')).toBe(true);
     ahead.settle('woods'); expect(propGeometry('barrel', 0, THEMES.woods)).toBe(barrel); expect(ahead.has('woods')).toBe(false);
-    ahead.build(job('citadel')); made[1]!.onerror!(new Error('nicht geladen')); expect(ahead.off).toBe(true); ahead.build(job('citadel')); expect(made.length).toBe(2); clearPropCache();
+    ahead.wake(); expect(made.length).toBe(2); expect(ahead.busy, 'lädt nur schon').toBe(false); ahead.build(job('citadel')); expect(ahead.busy).toBe(true); made[1]!.onerror!(new Error('nicht geladen')); expect(ahead.off).toBe(true); ahead.build(job('citadel')); expect(made.length).toBe(2); clearPropCache();
   });
   it('nimmt beim Aufbruch, was schon angekommen ist, und liest vorher kein Paket', () => {
     clearPropCache(); const map = generateLevel(spec('woods', 4)), packer = new PropsPacker(), parcels: PackedProp[][] = []; let n = 0; buildPropsOf({ ...map, props: map.props.slice(0, 40), interactables: [] }, { tier: 'medium', shadows: true, detail: 0.75 }, () => { if (++n % 10 === 0) parcels.push(packer.next().props); }); parcels.push(packer.next().props);
     expect(parcels.length).toBeGreaterThan(3); const whole = new Map([...propCache].map(([k, g]) => [k, plain(g)])), keys = parcels.map((l) => l.map((p) => p.key)); expect(new Set(keys.flat()).size).toBe(whole.size); clearPropCache();
     let worker!: PropsWorker, read = 0; const ahead = new PropsAhead(() => (worker = { onmessage: null, onerror: null, postMessage() {}, terminate() {} })), post = (l: PackedProp[]) => { worker.onmessage!({ data: 'teil' }); worker.onmessage!({ get data() { read++; return l; } }); };
-    ahead.build({ spec: spec('woods', 4), q: { tier: 'medium', shadows: true, detail: 0.75 } }); for (const l of parcels.slice(0, 2)) post(l); expect(read).toBe(0); expect(ahead.has('woods')).toBe(false); expect(ahead.busy).toBe(true); ahead.settle('woods'); expect(ahead.busy).toBe(false);
+    ahead.build({ spec: spec('woods', 4), map: new ArrayBuffer(0), q: { tier: 'medium', shadows: true, detail: 0.75 } }); for (const l of parcels.slice(0, 2)) post(l); expect(read).toBe(0); expect(ahead.has('woods')).toBe(false); expect(ahead.busy).toBe(true); ahead.settle('woods'); expect(ahead.busy).toBe(false);
     expect([...propCache.keys()].sort()).toEqual([...new Set(keys.slice(0, 2).flat())].sort()); for (const [k, g] of propCache) expect(plain(g)).toEqual(whole.get(k)); clearPropCache();
   });
   it('zieht das am Portal gewählte Gebiet vor und hält höchstens die genannten', () => {
