@@ -5,5 +5,6 @@ import { CAPTAIN_LIFE } from './life_captains';
 import { SOLDIER_LIFE } from './life_soldiers';
 import { SOLDIERS } from './soldiers';
 import { lively } from './life_kit';
+import { faced } from './faces';
 
-export const FIGURES = lively({ ...SOLDIERS, ...CAPTAINS_A, ...CAPTAINS_B }, CAPTAIN_LIFE, SOLDIER_LIFE);
+export const FIGURES = faced(lively({ ...SOLDIERS, ...CAPTAINS_A, ...CAPTAINS_B }, CAPTAIN_LIFE, SOLDIER_LIFE));

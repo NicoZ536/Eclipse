@@ -1,9 +1,11 @@
 /**
  * Bessert fertige Figuren- und Stückdateien nach, ohne die Rohvorlage: Farbflecken, falsch angebundene Kleinteile, Überstände. Spiel- und Nahdatei immer zusammen.
  *   node tools/modelle/nachbessern.mjs [name …]            wendet nachbesserungen.mjs an; was schon stimmt, bleibt, wie es ist. Nach jedem neuen Umwandeln einer Figur wieder aufrufen
+ *   LAGE=1 davor nennt je gezeichnetem Zug, wie weit er über der Haut steht: Mehr als 6 mm sieht man von der Seite
  *   node tools/modelle/nachbessern.mjs --inseln <name …>   nennt Farbinseln der Spieldatei: Farbe, umgebende Farbe, Fläche, Ort und Knochen
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { MeshoptSimplifier } from 'meshoptimizer';
 import { Quaternion, ShapeUtils, Vector2, Vector3 } from 'three';
 import { FIXES } from './nachbesserungen.mjs';
 import { ROOT, withTools } from './start.mjs';
@@ -11,6 +13,7 @@ import { ROOT, withTools } from './start.mjs';
 const args = process.argv.slice(2), list = args.includes('--inseln'), names = args.filter((a) => !a.startsWith('--'));
 process.chdir(ROOT);
 const hex = (c) => c.map((x) => Math.round(Math.min(1, Math.max(0, x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)) * 255).toString(16).padStart(2, '0')).join('');
+const linear = (tone) => [0, 2, 4].map((i) => parseInt(tone.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
 const far = (a, b) => Math.hypot(...[0, 2, 4].map((i) => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)));
 
 /** Zusammenhängende Dreiecke gleicher Farbe */
@@ -28,10 +31,11 @@ function islands(d) {
 }
 const inBox = (p, b) => !b || b.every(([lo, hi], k) => p[k] >= lo && p[k] <= hi);
 
-/** Farbflecken: Dreiecke der Farbe `from` im Kasten `box` nehmen die Farbe `to` an (höchstens Inseln von `most` m²), mit `dots` auch deren Punktierung oder Schraffur. `drawn`: Töne gezeichneter Züge, sie bleiben */
-function recolour(d, { from, to, box, most = Infinity, near = 14, dots = false }, drawn = new Set()) {
+/** Farbflecken: Dreiecke der Farbe `from` im Kasten `box` nehmen die Farbe `to` an (höchstens Inseln von `most` m²), mit `dots` auch deren Punktierung oder Schraffur. `drawn`: Töne gezeichneter Züge, sie bleiben. `to` trifft die ähnlichste Farbe der Datei, mit `exact` genau diese. `from: '*'` meint alle Farben außer denen in `keep` */
+function recolour(d, { from, to, box, keep = [], most = Infinity, near = 14, dots = false, exact = false }, drawn = new Set()) {
   let done = 0; const place = Array.from(d.place), position = Array.from(d.position), look = Array.from(d.look), looks = d.looks.map((l) => ({ ...l })), T = d.lists.map((l) => Uint32Array.from(l)), tone = looks.map((l) => hex(l.c)), copy = new Map(), P = d.position, froms = [from].flat();
-  const hit = (c) => !drawn.has(c) && froms.some((f) => far(c, f) <= near), target = looks[tone.map((c, i) => [far(c, to), i]).sort((a, b) => a[0] - b[0])[0][1]], own = new Map();
+  const next = looks[tone.map((c, i) => [far(c, to), i]).sort((a, b) => a[0] - b[0])[0][1]], target = exact ? { ...next, c: linear(to) } : next, goal = hex(target.c), own = new Map();
+  const hit = (c) => !drawn.has(c) && (from === '*' ? c !== goal && !keep.some((f) => far(c, f) <= near) : (!exact || c !== goal) && froms.some((f) => far(c, f) <= near));
   const twin = (l) => { let i = own.get(l); if (i === undefined) { own.set(l, (i = looks.length)); looks.push({ ...looks[l], c: target.c, metal: target.metal, glow: target.glow, noise: target.noise, tint: target.tint }); for (const k of ['metal', 'glow', 'noise', 'tint']) if (looks[i][k] === undefined) delete looks[i][k]; if (dots) { if (target.stipple) looks[i].stipple = true; else delete looks[i].stipple; } } return i; };
   const small = new Set(); if (most < Infinity) for (const g of islands(d)) if (g.area <= most) for (const t of g.tris) small.add([0, 1, 2].map((k) => d.lists[0][t * 3 + k]).join());
   const spots = small.size ? new Set([...small].flatMap((k) => k.split(',').map((v) => d.place[+v]))) : null;
@@ -146,6 +150,14 @@ function level(d, { level: [cx, cy, rx, ry], dome = 0.002, most = 0.014, rim = m
   }
   return done;
 }
+/** Platz für Gesichtszüge: nimmt dem feinsten Netz außerhalb des Kastens `spare` (Kopf) `slim` Dreiecke, zuerst, wo es am ebensten ist. Merker `slimmed` im Kopf der Datei */
+async function slim(d, { slim: less, spare }) {
+  if (d.slimmed) return 0; await MeshoptSimplifier.ready; const T = d.lists[0], P = d.position, own = [], body = [];
+  for (let t = 0; t < T.length; t += 3) { const v = [T[t], T[t + 1], T[t + 2]]; (inBox([0, 1, 2].map((k) => v.reduce((s, q) => s + P[q * 3 + k], 0) / 3), spare) ? own : body).push(...v); }
+  const width = 6, extra = new Float32Array(d.n * width); for (let v = 0; v < d.n; v++) { extra.set(d.normal.subarray(v * 3, v * 3 + 3), v * width); extra.set(d.looks[d.look[v]].c, v * width + 3); }
+  const [out, error] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(body), P, 3, extra, width, [0.3, 0.3, 0.3, 0.4, 0.4, 0.4], null, body.length - less * 3, 10, ['ErrorAbsolute', 'LockBorder']);
+  d.lists[0] = Uint32Array.from([...own, ...out]); d.slimmed = true; const done = (body.length - out.length) / 3; console.log(`    Körper ${body.length / 3} → ${out.length / 3} Dreiecke, Abweichung ${(error * 1000).toFixed(1)} mm`); return done;
+}
 /** Die Haut selbst ruht: Mimikknochen, die ihr beim Umwandeln zufielen, gehen an den Kopf. Augen und Mund aus `draw` bewegen sich darüber. */
 function still(d) { const head = d.bones.indexOf('head'); d.skinIndex.forEach((b, i) => { if (/^x_(lid|gaze|squint|mouth|jaw|teeth|brow)/.test(d.bones[b])) d.skinIndex[i] = head; });
   for (let v = 0; v < d.n; v++) for (let k = 1; k < 4; k++) for (let j = 0; j < k; j++) if (d.skinWeight[v * 4 + k] && d.skinIndex[v * 4 + k] === d.skinIndex[v * 4 + j]) { d.skinWeight[v * 4 + j] += d.skinWeight[v * 4 + k]; d.skinWeight[v * 4 + k] = 0; } // mehrfach genannter Kopf: ein Eintrag genügt
@@ -156,8 +168,9 @@ function still(d) { const head = d.bones.indexOf('head'); d.skinIndex.forEach((b
  * `flush`: Die Haut weicht auch bei kleinen Buckeln, damit nichts seitlich absteht.
  * Sie kommt in alle Netzstufen (`fine`: nicht in die fernste); was schon gezeichnet ist, bleibt. `rows`: Band aus mehreren Linien statt eines Vielecks. `live`: gleitet bei Mimik über das Gesicht. `bind` nennt je Punkt die Anteile weiterer Knochen, abhängig von der Kopfhöhe des Skeletts.
  */
-function draw(d, { draw: shapes, bone = 'head', flush = false }, skeleton) {
-  const P = d.position, near = d.lists[0]; if (!d.bones.includes(bone)) throw new Error(`Knochen ${bone} fehlt`);
+function draw(d, { draw: shapes, bone = 'head', deep = 0.012, rise = 0.0105, flush = false }, skeleton) {
+  const P = d.position, spans = [0, 1].map((k) => { const all = shapes.flatMap((s) => (s.pts ?? s.rows.flat()).map((p) => p[k])); return [Math.min(...all) - 0.1, Math.max(...all) + 0.1]; });
+  /** nur Dreiecke in der Nähe der Züge, der Rest kann keinen Punkt darunter stellen */ const near = d.lists[0].filter((_, i, T) => spans.every(([lo, hi], k) => { const q = [0, 1, 2].map((c) => P[T[i - (i % 3) + c] * 3 + k]); return Math.min(...q) < hi && Math.max(...q) > lo; })); if (!d.bones.includes(bone)) throw new Error(`Knochen ${bone} fehlt`);
   // Dreiecke nach Feldern von 5 mm in x/y; beim Zeichnen ändert sich nur die Tiefe, darum gilt die Einteilung bis zuletzt
   const CELL = 0.005, cells = new Map(), field = (v) => Math.floor(v / CELL);
   for (let t = 0; t < near.length; t += 3) {
@@ -173,22 +186,24 @@ function draw(d, { draw: shapes, bone = 'head', flush = false }, skeleton) {
     }
     return { z: best, at };
   }, front = (x, y, loose) => { const { z } = frontAt(x, y); if (z === -Infinity && !loose) throw new Error(`Kein Netz hinter ${x} ${y}`); return z; };
-  /** Lebendige Augen und Lippen sitzen in der Haut: Buckel der Haut, die unter ihnen über die Grundfläche ragen, weichen bis `DEEP` zurück, statt die Augen vor das Gesicht zu heben */
-  const DEEP = 0.012, carve = (spots) => {
+  /** Lebendige Augen und Lippen sitzen in der Haut: Buckel der Haut, die unter ihnen über die Grundfläche ragen, weichen bis `deep` zurück, statt die Augen vor das Gesicht zu heben */
+  const carve = (spots) => {
     const twins = new Map(), sunk = new Map(); d.place.forEach((q, v) => { if (!twins.has(q)) twins.set(q, []); twins.get(q).push(v); });
     for (let round = 0; round < 60; round++) {
       const push = new Map(); for (const [x, y, z] of spots) { const hit = frontAt(x, y), over = hit.z - z; if (over < 0.0001) continue; const sum = hit.at.reduce((s, [, w]) => s + w * w, 0); for (const [v, w] of hit.at) { const q = d.place[v]; push.set(q, Math.max(push.get(q) ?? 0, (over * w) / sum)); } }
-      if (!push.size) return; for (const [q, by] of push) { const old = sunk.get(q) ?? 0, now = Math.min(DEEP, old + by); sunk.set(q, now); for (const v of twins.get(q)) P[v * 3 + 2] -= now - old; }
+      if (!push.size) return; for (const [q, by] of push) { const old = sunk.get(q) ?? 0, now = Math.min(deep, old + by); sunk.set(q, now); for (const v of twins.get(q)) P[v * 3 + 2] -= now - old; }
     }
   };
+  /** So weit (m) über der Mitte eines Zugs gehört die Haut nicht mehr zu seinem Grund */ const APART = 0.03;
   // Je Gruppe (Auge, Mund) eine glatte Grundfläche zweiter Ordnung (`plane`: eben), die alle Buckel des Netzes darunter knapp überragt: So schneiden sich die Lagen nicht
   const smooth = (points, plane, inside, steep) => {
     const [xs, ys] = [0, 1].map((k) => points.map((p) => p[k])), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, base = (x, y) => { const u = (x - cx) / rx, v = (y - cy) / ry; return plane ? [1, u, v] : [1, u, v, u * u, u * v, v * v]; }, m = plane ? 3 : 6;
     const grid = []; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 30; j++) { const x = x0 + ((x1 - x0) * i) / 60, y = y0 + ((y1 - y0) * j) / 30; if (!inside || inside(x, y)) grid.push([base(x, y), front(x, y), x, y]); }
-    if (inside) { const mid = grid.map((q) => q[1]).sort((a, b) => a - b)[grid.length >> 1], calm = grid.filter((q) => q[1] < mid + 0.03); grid.splice(0, grid.length, ...calm); } // eine Nase, die in das Auge ragt, verdeckt es, statt es vor das Gesicht zu heben
+    if (inside) { // Nase, Braue oder Schnurrbart, die weit über der Augenhöhle stehen, verdecken den Zug: Er darf sich nicht nach ihnen richten
+      const mid = grid.map(([, z]) => z).sort((a, b) => a - b)[grid.length >> 1]; grid.splice(0, grid.length, ...grid.filter(([, z]) => z < mid + APART)); }
     const A = Array.from({ length: m }, (_, r) => Array.from({ length: m + 1 }, (_, c) => grid.reduce((n, [b, z]) => n + b[r] * (c < m ? b[c] : z), 0)));
     for (let i = 0; i < m; i++) { let top = i; for (let r = i + 1; r < m; r++) if (Math.abs(A[r][i]) > Math.abs(A[top][i])) top = r; [A[i], A[top]] = [A[top], A[i]]; for (let r = 0; r < m; r++) { if (r === i) continue; const f = A[r][i] / A[i][i]; for (let c = i; c <= m; c++) A[r][c] -= f * A[i][c]; } }
-    const k = A.map((row, i) => row[m] / row[i]); if (steep !== undefined) { k[2] = Math.max(k[2], -steep * ry); k[5] = Math.min(k[5], 0); } const at = (x, y) => base(x, y).reduce((n, b, i) => n + b * k[i], 0); const rise = inside ? Math.min(flush ? 0 : 0.0025, Math.max(0, ...grid.map(([, z, x, y]) => z - at(x, y)))) : 0; /* kleine Buckel überragt die Fläche, nur größere weichen */ if (inside) carve(grid.map(([, , x, y]) => [x, y, at(x, y) + rise - 0.0008])); const up = Math.max(0, ...grid.map(([b, z, x, y]) => (inside ? front(x, y) : z) - b.reduce((n, q, i) => n + q * k[i], 0))); const near = (x, a, b) => Math.min(b + 0.1 * (b - a), Math.max(a - 0.1 * (b - a), x)); return (x, y) => at(near(x, x0, x1), near(y, y0, y1)) + up + 0.0004;
+    const k = A.map((row, i) => row[m] / row[i]); if (steep !== undefined) { k[2] = Math.max(k[2], -steep * ry); k[5] = Math.min(k[5], 0); } const at = (x, y) => base(x, y).reduce((n, b, i) => n + b * k[i], 0); const rise = inside ? Math.min(flush ? 0 : 0.0025, Math.max(0, ...grid.map(([, z, x, y]) => z - at(x, y)))) : 0; /* kleine Buckel überragt die Fläche, nur größere weichen */ if (inside) carve(grid.map(([, , x, y]) => [x, y, at(x, y) + rise - 0.0008])); const up = Math.max(0, ...grid.map(([b, z, x, y]) => (inside ? front(x, y) : z) - b.reduce((n, q, i) => n + q * k[i], 0))); if (process.env.LAGE && inside) console.log(`    steht über der Haut (mm): im Mittel ${((grid.reduce((n, [, z, x, y]) => n + at(x, y) + up - z, 0) / grid.length) * 1000).toFixed(1)}, höchstens ${(Math.max(...grid.map(([, z, x, y]) => at(x, y) + up - z)) * 1000).toFixed(1)}`); const near = (x, a, b) => Math.min(b + 0.1 * (b - a), Math.max(a - 0.1 * (b - a), x)); return (x, y) => at(near(x, x0, x1), near(y, y0, y1)) + up + 0.0004;
   };
   const tones = new Set(d.looks.map((l) => hex(l.c))); shapes = shapes.filter((s) => !tones.has(s.tone)); if (!shapes.length) return 0;
   const place = Array.from(d.place), position = Array.from(d.position), look = Array.from(d.look), looks = d.looks.map((l) => ({ ...l })), lists = d.lists.map((l) => Array.from(l)), added = []; let next = place.reduce((m, q) => Math.max(m, q), 0) + 1;
@@ -199,18 +214,18 @@ function draw(d, { draw: shapes, bone = 'head', flush = false }, skeleton) {
     const [low, high] = [s.rows[0].map((p, i) => [p, weightsOf(s.bind[0](s.us[i]))]), s.rows.at(-1).map((p, i) => [p, weightsOf(s.bind.at(-1)(s.us[i]))])], z = Math.max(...calm.map(([x, y]) => front(x, y)));
     return [calm, ...skeleton.poses.filter((pose) => pose.speaks).map((pose) => [...low, ...high.reverse()].map(([[x, y], w]) => w.reduce((sum, [b, part]) => { const q = pose(d.bones[b], x, y, z); return [sum[0] + part * q[0], sum[1] + part * q[1]]; }, [0, 0])))];
   };
-  const linear = (tone) => [0, 2, 4].map((i) => parseInt(tone.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)), outline = (s) => s.pts ?? s.rows.flat();
+  const outline = (s) => s.pts ?? s.rows.flat();
   const weightsOf = (bind) => { const w = typeof bind === 'function' ? bind(skeleton.head) : bind; return Object.entries(w ?? { [bone]: 1 }).filter(([, x]) => x > 0.004).map(([name, x]) => { let i = d.bones.indexOf(name); if (i < 0) { i = d.bones.push(name) - 1; const h = d.bones.indexOf('head') * 3; d.rest = [...d.rest, ...skeleton.arm(name).map((v, k) => v + d.rest[h + k])]; } return [i, x]; }); };
   /**
    * Lebendige Flächen gleiten über das Gesicht: Jeder Punkt liegt so weit vorn, dass er in keiner Miene unter die Haut taucht, höchstens aber `MOST`: Unter Nase und Bart darf ein Mund verschwinden.
-   * Was zusammen gleitet (`sheet`), bekommt je Spalte denselben Zuschlag (`share`: Anteil je Linie), sonst vertauschten sich die Lagen.
+   * Was zusammen gleitet (`sheet`), bekommt je Spalte denselben Zuschlag (`share`: Anteil je Linie), sonst vertauschten sich die Lagen; insgesamt höchstens `rise`, mehr nur, wo die Haut steil steht.
    */
   const MOST = 0.0035, sheets = new Map(), /** so weit tritt die Iris hinter dem Lid vor */ bulge = new Map(), depth = ({ group, sheet, us, share }, k) => { const s = sheets.get(`${group} ${sheet}`), own = us && s.size > 1 ? s.get(k % us.length) ?? 0 : Math.max(...s.values()), iris = sheet === 'lid' ? Math.max(0, ...(sheets.get(`${group} gaze`)?.values() ?? [])) + (bulge.get(group) ?? 0) : 0; return iris + own * (share?.[Math.floor(k / us.length)] ?? 1); };
   const measure = (shape, nodes, bound, ground) => { // größter Zuschlag je Spalte
     const { group, sheet, us, share, inset = 0 } = shape, key = `${group} ${sheet}`, s = sheets.get(key) ?? sheets.set(key, new Map()).get(key);
     nodes.forEach(([x, y, z, lift], i) => {
       let need = 0, over = 0; for (const pose of skeleton.poses) { let [X, Y, Z] = [0, 0, 0]; for (const [b, w] of bound[i]) { const q = pose(d.bones[b], x, y, z); X += w * q[0]; Y += w * q[1]; Z += w * q[2]; } if (pose.shut) over = Math.max(over, Z - ground(X, Y) - lift); if (Math.hypot(X - x, Y - y) > 1e-5) need = Math.max(need, ground(X, Y) + lift + inset - Z, Math.min(MOST, front(X, Y, true) + lift - Z)); }
-      if (sheet === 'gaze') bulge.set(group, Math.max(bulge.get(group) ?? 0, over)); const k = us ? i % us.length : 0, part = share?.[Math.floor(i / us.length)] ?? 1; if (part > 0.05) s.set(k, Math.max(s.get(k) ?? 0, Math.min(need / part, (sheet === 'lid' ? 5 : 3) * MOST /* wo das Gesicht nach unten vorspringt, muss das Lid weit vor */)));
+      if (sheet === 'gaze') bulge.set(group, Math.max(bulge.get(group) ?? 0, over)); const k = us ? i % us.length : 0, part = share?.[Math.floor(i / us.length)] ?? 1; if (part > 0.05) s.set(k, Math.max(s.get(k) ?? 0, Math.min(need / part, sheet === 'lid' ? Math.max(rise, 5 * MOST) : rise /* wo das Gesicht nach unten vorspringt, muss das Lid weit vor */)));
     });
   };
   if (shapes.some((s) => s.live)) { still(d); skeleton.seat(d); }
@@ -263,11 +278,12 @@ await withTools(async (load) => {
   }; let loaded;
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
     const path = `src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) continue; const d = read(path), notes = []; let sum = 0;
-    for (const f of FIXES[name] ?? []) { const n = f.ease ? ease(d, f) : f.level ? level(d, f) : f.clear ? clearUp(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
+    for (const f of FIXES[name] ?? []) { const n = f.slim ? (dir === 'data' ? await slim(d, f) : 0) : f.ease ? ease(d, f) : f.level ? level(d, f) : f.clear ? clearUp(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
     if (!sum) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
     tidy(d);
     const { n, places, origin, step, place, position, normal, look, shade, thick, hatch, skinIndex, skinWeight, lists, ...head } = d;
-    const file = encodeModel({ head, ...(FIXES[name].some((f) => f.draw) ? { step: 0.0003 } : {}), place, position: Float64Array.from(position), look, shade: Float64Array.from(shade, (x) => (x / 255) * 1.4), thick: Float64Array.from(thick, (x) => x * THICK_STEP), skinIndex, skinWeight, near: lists[0], mid: lists[1], far: lists[2] });
+    /** Gezeichnete Züge brauchen feine Schritte der Lage; wird die Spieldatei damit zu groß, werden sie gröber */ const write = (step) => encodeModel({ head, ...(step ? { step } : {}), place, position: Float64Array.from(position), look, shade: Float64Array.from(shade, (x) => (x / 255) * 1.4), thick: Float64Array.from(thick, (x) => x * THICK_STEP), skinIndex, skinWeight, near: lists[0], mid: lists[1], far: lists[2] });
+    const steps = FIXES[name].some((f) => f.draw) ? [0.0003, 0.0004, 0.0005, 0.0006] : [0]; let file; for (const step of steps) { file = write(step); if (dir !== 'data' || file.length <= 150_000) break; }
     if (dir === 'data' && file.length > 150_000) throw new Error(`${name}: ${file.length} Bytes, mehr als 150 kB`);
     writeFileSync(path, file); console.log(`${dir}/${name}: ${notes.join(', ')} geändert, ${(file.length / 1000).toFixed(1)} kB`);
   }

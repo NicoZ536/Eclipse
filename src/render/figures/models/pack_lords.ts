@@ -2,5 +2,6 @@
 import { BOSSES_A, mirrorImage } from './bosses_a';
 import { BOSSES_B } from './bosses_b';
 import { MIDBOSSES } from './midbosses';
+import { faced } from './faces';
 
-export const FIGURES = { ...BOSSES_A, ...BOSSES_B, ...MIDBOSSES, mirror_image: mirrorImage };
+export const FIGURES = faced({ ...BOSSES_A, ...BOSSES_B, ...MIDBOSSES, mirror_image: mirrorImage });
