@@ -17,7 +17,7 @@ import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './net
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
 import { strays, withoutSplinters } from './splitter';
-import { levelFaces, pieceFaces } from './stueck';
+import { levelFaces, largestFaces, pieceFaces } from './stueck';
 import { bindParts, separate } from './teile';
 import { stagesOf, type Stage } from './vereinfachen';
 import { templateOf, type Template } from './vorbild';
@@ -117,6 +117,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   if (s.level) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.level, s.facing, s.up)));
   align(soup.position, s, template, soup.skeleton?.pos);
   if (s.drop) soup = trimmed(soup, s.drop);
+  if (s.least) soup = pickFaces(soup, Uint32Array.from(largestFaces(soup.position, s.least)));
   if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash.above, s.squash.scale);
   if (s.stretch) stretch(soup.position, s.stretch);
   if (s.slim) slim(soup.position, s.slim);

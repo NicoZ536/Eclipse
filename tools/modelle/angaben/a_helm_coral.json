@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "a_helm_coral",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [0.1298,-0.6009,0.0045],
+  "stretch": [1.0807,0.5738,1.5121],
+  "least": 0.1,
+  "drop": [[[-8.8702,-9.6009,-8.9955],[-0.1368,8.3991,9.0045]],[[0.1368,-9.6009,-8.9955],[9.1298,8.3991,9.0045]],[[-8.8702,-9.6009,-8.9955],[9.1298,-0.0408,9.0045]]],
+  "areas": [
+    {"color":"#1a867a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#27a998","within":0.09,"tone":"trim","tones":1},
+    {"color":"#1f9889","within":0.09,"tone":"trim","tones":1},
+    {"color":"#72a299","within":0.09,"tone":"trim","tones":1},
+    {"color":"#1497aa","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a1bdb4","within":0.09,"tone":"trim","tones":1},
+    {"color":"#106760","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b5cfc6","within":0.09,"tone":"trim","tones":1},
+    {"color":"#34dcf5","within":0.09,"tone":"stone","tones":1},
+    {"color":"#31b8c5","within":0.09,"tone":"stone","tones":1},
+    {"color":"#35baaa","within":0.09,"tone":"stone","tones":1}
+  ]
+}

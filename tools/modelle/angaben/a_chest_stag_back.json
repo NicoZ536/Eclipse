@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "a_chest_stag#back",
+  "facing": "+x",
+  "piece": null,
+  "rotate": [0,180,0],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [-0.4784,-0.4132,-0.0485],
+  "stretch": [0.6203,0.5444,0.4357],
+  "least": 0.1,
+  "drop": [[[-9.4784,-9.4132,-9.0485],[-0.1663,8.5868,8.9515]]],
+  "areas": [
+    {"color":"#683c2c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#7f512c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#856742","within":0.09,"tone":"grip","tones":1},
+    {"color":"#9b7c51","within":0.09,"tone":"grip","tones":1},
+    {"color":"#412e1f","within":0.09,"tone":"grip","tones":1},
+    {"color":"#542418","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6b6c3c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#515025","within":0.09,"tone":"cloth","tones":1}
+  ]
+}
