@@ -6,7 +6,7 @@ import { personOf } from '../src/audio/utter';
 import { KEEPER } from '../src/ui/panels/buildings/keepers';
 import { speakerGlyph } from '../src/ui/panels/dialog';
 
-const root = resolve(__dirname, '..'), KEEP = [join('src', 'data', 'patchnotes.ts')]; // alte Patchnotes bleiben, wie sie waren
+const root = resolve(__dirname, '..'), KEEP = [join('src', 'data', 'patchnotesOlder.ts')]; // alte Patchnotes bleiben, wie sie waren
 const files = (dir: string): string[] => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.(ts|mjs|css|html|json|webmanifest)$/.test(e.name) ? [join(dir, e.name)] : []));
 
 describe('Namen', () => {

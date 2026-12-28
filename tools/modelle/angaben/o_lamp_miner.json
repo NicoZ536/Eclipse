@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "o_lamp_miner",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.68,
+  "areas": [
+    {"color":"#2b2e3a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3c3e49","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4c3931","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6b472e","within":0.09,"tone":"grip","tones":1},
+    {"color":"#fcc733","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fca216","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e2a848","within":0.09,"tone":"glow","tones":1},
+    {"color":"#885b31","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a8773d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c2986c","within":0.09,"tone":"glow","tones":1}
+  ]
+}

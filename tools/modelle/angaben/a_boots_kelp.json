@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "a_boots_kelp",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02],"cut":[0,0.94]},
+  "areas": [
+    {"color":"#4d6b6a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#708078","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6f8078","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#e8cca9","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d8bc9c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a3a38e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8f816c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#909586","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a3a48e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#90826c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8e9687","within":0.09,"tone":"bone","tones":1},
+    {"color":"#555432","within":0.09,"tone":"grip","tones":1},
+    {"color":"#555331","within":0.09,"tone":"grip","tones":1}
+  ]
+}

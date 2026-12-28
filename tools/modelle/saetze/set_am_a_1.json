@@ -1,0 +1,13 @@
+{
+  "source": "set_am_a_1",
+  "facing": "+x",
+  "loose": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_amulet_acorn", "tones": {"glow": "#43f2c2 #50c9aa #4e9f87 #53dab4 #648a6c #73a880 #4fb79d", "trim": "#bb6c25 #8e602a #7d794e #726238", "#6f4a34": "#964411 #843312"}},
+    {"id": "j_amulet_thorncollar", "tones": {"glow": "#57f8fa #42b1aa #4accc4 #567a75", "trim": "#b88344 #9f6038", "#74493c": "#6d2e2c #41202f #582127 #864531 #6c3c3d #5c5654"}},
+    {"id": "j_amulet_fang", "tones": {"glow": "#26af6f #269f65 #4b9155 #718747", "trim": "#cc7c2c #ae5b17 #b18041 #7c6b31", "bone": "#eab892 #dba480", "#6f4a34": "#8c4111"}},
+    {"id": "j_amulet_stagheart", "tones": {"glow": "#30e6a9 #37976f #35b184 #5c855c #33cf9b #646a41", "trim": "#d6862c #bd6f23 #a55d21 #8c612c #664e25 #853e1c", "#7a5040": "#671418 #6f3232"}},
+    {"id": "j_amulet_firefly", "tones": {"glow": "#4af5d1 #509690 #50cbbc #467472 #4fe4cc #51b1a8", "dark": "#425458 #351b2b #4a2636 #613a3e #393840 #a3612d #884a33"}, "triangles": [1000, 450, 200], "rotate": [0, 36, 0], "specks": 3, "areas": [{"color": "#425458", "box": [[-1, 0.3, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#351b2b", "box": [[-1, 0.3, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#4a2636", "box": [[-1, 0.3, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#613a3e", "box": [[-1, 0.3, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#393840", "box": [[-1, 0.3, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#a3612d", "box": [[-1, 0.3, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#884a33", "box": [[-1, 0.3, -1], [1, 1, 1]], "tone": "trim", "tones": 1}]}
+  ]
+}

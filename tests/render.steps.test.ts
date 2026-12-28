@@ -1,5 +1,6 @@
 /** Laden in Schritten: Zwischen ihnen atmet der Browser. Am Ergebnis und an der Szene darf das nichts ändern, auch nicht beim Abbruch mittendrin. */
 import './packs.all';
+import './modelle.dateien';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import '../src/sim/content';

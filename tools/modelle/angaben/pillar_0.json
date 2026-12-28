@@ -1,0 +1,17 @@
+{
+  "kind": "prop",
+  "id": "pillar/0",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [2000,950,400],
+  "areas": [
+    {"color":"#887d64","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6a5d46","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#a4987c","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#716e16","within":0.09,"stuff":"moss","tones":2},
+    {"color":"#807a43","within":0.09,"stuff":"moss","tones":2},
+    {"color":"#6b652e","within":0.09,"stuff":"moss","tones":2}
+  ]
+}

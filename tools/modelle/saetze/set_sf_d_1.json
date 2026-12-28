@@ -1,0 +1,14 @@
+{
+  "source": "set_sf_d_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 300, 140], "specks": 5},
+  "pieces": [
+    {"id": "a_boots_shutter", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0]}, "tones": {"wood": "#7a4222 #693419 #935c37 #532917 #412015", "bone": "#e1cb8e #cea765 #c19759 #b28451 #a17042", "cloth": "#536a44 #6d865a #a0a270"}, "triangles": [700, 440, 180], "specks": 8},
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "s_ash_chain_boots", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"dark": "#312b2f #432c29 #5d3932", "trim": "#be745b #a86550 #8e5141 #764337", "glow": "#f77124 #e25226", "grip": "#ad9973 #7e6559"}}
+  ]
+}

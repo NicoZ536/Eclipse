@@ -3,7 +3,7 @@ import type { P2, Tone } from '../../data/items/looks/solids';
 import { INK } from './engraving';
 
 /** Fläche des Motivs in Bildkoordinaten, in Malreihenfolge */
-export interface Patch { pts: P2[]; hole?: P2[]; light: string; shade: string; dark: P2[]; tone: Tone }
+export interface Patch { pts: P2[]; hole?: P2[]; /** weitere Durchbrüche */ more?: P2[][]; light: string; shade: string; dark: P2[]; tone: Tone }
 export const PAPER = '#f6ecd4', CORONA = '#ffd58a';
 export const mix = (a: string, b: string, t: number): string => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`;
 export const center = (l: readonly P2[]): P2 => [l.reduce((s, p) => s + p[0], 0) / l.length, l.reduce((s, p) => s + p[1], 0) / l.length];

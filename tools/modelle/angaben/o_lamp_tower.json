@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "o_lamp_tower",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.79,
+  "stretch": [1.35,1,1],
+  "areas": [
+    {"color":"#fbe131","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ebc645","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ce8d27","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a16724","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bd7c24","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d9bb6f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#f8e5ae","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d9c5a1","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8c5f45","within":0.09,"tone":"wood","tones":1},
+    {"color":"#67432d","within":0.09,"tone":"wood","tones":1},
+    {"color":"#70542e","within":0.09,"tone":"wood","tones":1},
+    {"color":"#978e86","within":0.09,"tone":"wood","tones":1},
+    {"color":"#807269","within":0.09,"tone":"wood","tones":1},
+    {"color":"#9f765b","within":0.09,"paint":"#c4a988","tones":1},
+    {"color":"#af8a6f","within":0.09,"paint":"#c4a988","tones":1},
+    {"color":"#c0a185","within":0.09,"paint":"#c4a988","tones":1}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "prop",
+  "id": "tree_twisted/2",
+  "facing": "+x",
+  "piece": [1,1],
+  "rotate": [0,140,0],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [2350,1200,460],
+  "areas": [
+    {"color":"#636c23","within":0.09,"stuff":"leafB","sway":0.035,"tones":2},
+    {"color":"#605d29","within":0.09,"stuff":"leafB","sway":0.035,"tones":2},
+    {"color":"#50372a","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#694c39","within":0.09,"stuff":"bark","tones":2}
+  ]
+}

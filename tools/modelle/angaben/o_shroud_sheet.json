@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "o_shroud_sheet",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.75,
+  "stretch": [1.45,1,0.4],
+  "areas": [
+    {"color":"#f0e9d7","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c8bcb2","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b0a29b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#726a5d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#978b85","within":0.09,"tone":"dark","tones":1},
+    {"color":"#55584a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#936735","within":0.09,"tone":"wood","tones":1},
+    {"color":"#a18059","within":0.09,"tone":"wood","tones":1},
+    {"color":"#f5a8b5","within":0.09,"paint":"#c08d97","tones":1},
+    {"color":"#f0bbbc","within":0.09,"paint":"#c08d97","tones":1}
+  ]
+}

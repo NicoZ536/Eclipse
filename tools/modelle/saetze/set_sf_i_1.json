@@ -1,0 +1,14 @@
+{
+  "source": "set_sf_i_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 300, 140], "specks": 5},
+  "pieces": [
+    {"id": "a_boots_kelp", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02], "cut": [0, 0.94]}, "tones": {"cloth": "#4d6b6a #708078", "bone": "#e8cca9 #d8bc9c #a3a38e #8f816c #909586", "grip": "#555432"}},
+    {"id": "a_boots_tinder", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"glow": "#efa60f #cd841a", "trim": "#b2621d #a5542c #8f4c24 #bd8050", "dark": "#352f2b #553a2c", "grip": "#74360e #6e462f"}},
+    {"id": "a_boots_cinder", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02], "cut": [0, 0.92]}, "tones": {"stone": "#655150", "dark": "#35292d", "trim": "#bf7a5a #9b482d #78483a"}},
+    {"id": "a_boots_prism", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02], "cut": [0, 0.95]}, "tones": {"stone": "#938061 #afa690 #a09178 #6c563a", "trim": "#dca52a", "glow": "#8b59ac #a66cbf #96639f", "steel": "#596c69", "dark": "#55310e #3e2613 #8b502e"}},
+    {"id": "a_boots_vigil", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02], "cut": [0, 0.92]}, "tones": {"edge": "#dfccc6", "steel": "#bba3c1 #c5b3c4 #8b7995", "cloth": "#a37dbd #6e527b", "trim": "#e1a22c #af6929 #d59c5e #8f4c1c #966348"}}
+  ]
+}

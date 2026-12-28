@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "j_amulet_skullcharm",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 50,
+  "specks": 4,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#fda310","within":0.09,"tone":"glow","tones":1},
+    {"color":"#eb8015","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c3621c","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c5843a","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b1722d","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d79543","within":0.09,"tone":"bone","tones":1},
+    {"color":"#66330f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#a1591c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#834716","within":0.09,"tone":"dark","tones":1},
+    {"color":"#7c5b2c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3a373b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#76716f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#514c4e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#625c5b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#87827f","within":0.09,"tone":"steel","tones":1}
+  ]
+}

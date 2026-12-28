@@ -167,3 +167,16 @@ export function solveQuad(S: BoneState, P: Pose, o: QuadOpts) {
     LIMB[0] = L[0]; LIMB[1] = L[1]; LIMB[2] = 0; twoBone(S, i, i + 1, i + 2, tgt, pole, front ? 1 : -1, I); turn(-pitch, 0, 0, S.q[i + 2]!); // -Y des Fußes zeigt zur Hufspitze
   }
 }
+const paw = new THREE.Vector3(), lift = new THREE.Vector3(), low = new THREE.Vector3(), axis = new THREE.Vector3();
+/** Nach der Gesamtdrehung (Sturz auf die Seite): Kein Lauf steckt im Boden. Reicht einer hinein, schwenkt er als Ganzes um Schulter oder Hüfte nach oben, bis er aufliegt. */
+export function layLegs(S: BoneState, P: Pose, o: QuadOpts) {
+  if (Math.abs(P[C.root + 1]!) + Math.abs(P[C.root + 2]!) < 0.02) return; const thick = 0.035 * (o.spec.back[0] + o.spec.back[1] + o.spec.back[2]);
+  for (let l = 0; l < 8; l += 2) {
+    const i = LEGS[l]!, hoof = (l < 4 ? o.spec.front : o.spec.back)[2], h = S.p[i]!;
+    for (let pass = 0; pass < 3; pass++) {
+      paw.set(0, -hoof, 0).applyQuaternion(S.q[i + 2]!).add(S.p[i + 2]!); let y = thick; for (const at of [S.p[i + 1]!, S.p[i + 2]!, paw]) if (at.y < y) { y = at.y; low.copy(at); }
+      if (y > thick - 1e-4) break; lift.copy(low).sub(h); const len = lift.length(), by = Math.asin(Math.min(0.96, Math.max(-0.96, (thick - h.y) / len))) - Math.asin(Math.max(-1, Math.min(1, lift.y / len))); if (by <= 0) break; axis.set(-lift.z, 0, lift.x); if (axis.lengthSq() < 1e-8) axis.set(1, 0, 0);
+      q1.setFromAxisAngle(axis.normalize(), by); for (let b = i; b < i + 3; b++) { S.q[b]!.premultiply(q1); if (b > i) S.p[b]!.sub(h).applyQuaternion(q1).add(h); }
+    }
+  }
+}

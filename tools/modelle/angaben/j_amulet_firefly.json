@@ -1,0 +1,32 @@
+{
+  "kind": "item",
+  "id": "j_amulet_firefly",
+  "facing": "+x",
+  "piece": [5,5],
+  "rotate": [0,36,0],
+  "crease": 50,
+  "specks": 3,
+  "triangles": [1000,450,200],
+  "areas": [
+    {"color":"#425458","box":[[-1,0.3,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#351b2b","box":[[-1,0.3,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#4a2636","box":[[-1,0.3,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#613a3e","box":[[-1,0.3,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#393840","box":[[-1,0.3,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#a3612d","box":[[-1,0.3,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#884a33","box":[[-1,0.3,-1],[1,1,1]],"tone":"trim","tones":1},
+    {"color":"#4af5d1","within":0.09,"tone":"glow","tones":1},
+    {"color":"#509690","within":0.09,"tone":"glow","tones":1},
+    {"color":"#50cbbc","within":0.09,"tone":"glow","tones":1},
+    {"color":"#467472","within":0.09,"tone":"glow","tones":1},
+    {"color":"#4fe4cc","within":0.09,"tone":"glow","tones":1},
+    {"color":"#51b1a8","within":0.09,"tone":"glow","tones":1},
+    {"color":"#425458","within":0.09,"tone":"dark","tones":1},
+    {"color":"#351b2b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4a2636","within":0.09,"tone":"dark","tones":1},
+    {"color":"#613a3e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#393840","within":0.09,"tone":"dark","tones":1},
+    {"color":"#a3612d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#884a33","within":0.09,"tone":"dark","tones":1}
+  ]
+}

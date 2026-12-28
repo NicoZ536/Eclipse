@@ -18,7 +18,7 @@ import { ExtraDefs, findDef, propGeometry } from '.';
 import { PropDefs } from './kit';
 
 /** Blick: Drehung, Neigung der Kamera, Vergrößerung (1 = ganz im Bild) und Höhe der Bildmitte als Anteil der Objekthöhe */
-export interface PropShot { kind: string; variant: number; region: RegionId; yaw: number; tilt: number; zoom?: number; at?: number; /** mit Held daneben */ hero?: boolean; /** vorher und nachher: der Bauplan statt der Modelldatei */ plan?: boolean; w: number; h: number }
+export interface PropShot { kind: string; variant: number; region: RegionId; yaw: number; tilt: number; zoom?: number; at?: number; /** mit Held daneben */ hero?: boolean; w: number; h: number }
 
 const canvas = document.createElement('canvas'), gl = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 gl.shadowMap.enabled = true; installShadowOnly(gl); gl.toneMapping = THREE.NeutralToneMapping;

@@ -1,0 +1,14 @@
+{
+  "source": "set_am_d_1",
+  "facing": "+x",
+  "loose": true,
+  "near": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_amulet_emberglass", "tones": {"glow": "#fcc106 #e24f11 #f96c0e #faa10e #ba5a30", "trim": "#4d2415 #764935 #ca8e3f #a87749 #673725", "#9fb5ae": "#96866b #70adaa #638282 #a8a38f #6c9594 #7e715d"}},
+    {"id": "-"},
+    {"id": "j_amulet_coalheart", "tones": {"glow": "#febf0b #d65109 #f7880b #62c79b #ed6809 #ba3b06 #a63f13 #a6a564 #932b08", "dark": "#171515 #434243 #232121 #302e2e #2c120d", "trim": "#4a1f11 #702b14"}},
+    {"id": "j_amulet_princeseal", "tones": {"dark": "#3c3635 #221d1d #514b4a #6b6361", "trim": "#853210 #684639 #522b1f", "glow": "#fdd707 #ed620d #fba108 #f87908 #fdc009 #bb4c15"}},
+    {"id": "u_tyrants_chain", "tones": {"trim": "#4d2b1b #874d34 #3a180c #743a23", "steel": "#464547 #23201f #2f2e2f #575557"}}
+  ]
+}

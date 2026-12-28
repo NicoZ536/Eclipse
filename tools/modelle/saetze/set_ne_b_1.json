@@ -3,9 +3,9 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_shield_shell", "height": 0.72},
-    {"id": "o_shield_slag", "height": 0.84},
-    {"id": "o_shield_corona", "height": 0.76},
-    {"id": "o_shield_buckler", "height": 0.44}
+    {"id": "o_shield_shell", "height": 0.72, "stretch": [1.45, 1, 1], "tones": {"steel": "#586067 #73787b #939892", "bone": "#bcaa9b #d0bfad", "trim": "#2c4951 #295c61"}},
+    {"id": "o_shield_slag", "height": 0.84, "stretch": [1.35, 1, 1], "tones": {"trim": "#674236 #a02908 #5b2517 #a56952 #bf7d5d", "glow": "#f8cc06 #fbb40a #fe880a #fd6208 #ee4405", "dark": "#222020 #514946 #352f2e", "steel": "#9e9795 #82807f"}},
+    {"id": "-"},
+    {"id": "-"}
   ]
 }

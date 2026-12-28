@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "a_boots_tinder",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,300,140],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,-0.02]},
+  "areas": [
+    {"color":"#efa60f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#cd841a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#cb842c","within":0.09,"tone":"glow","tones":1},
+    {"color":"#b2621d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a5542c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f4c24","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bd8050","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b16121","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8e4a24","within":0.09,"tone":"trim","tones":1},
+    {"color":"#352f2b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#553a2c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#352f2c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#74360e","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6e462f","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6d462f","within":0.09,"tone":"grip","tones":1},
+    {"color":"#753810","within":0.09,"tone":"grip","tones":1}
+  ]
+}

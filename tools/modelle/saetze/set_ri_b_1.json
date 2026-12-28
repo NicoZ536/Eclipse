@@ -1,0 +1,14 @@
+{
+  "source": "set_ri_b_1",
+  "facing": "+x",
+  "loose": true,
+  "near": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_ring_citizen", "rotate": [0, 45, 0], "band": {"to": 0.45, "width": 0.38}, "tones": {"trim": "#b8875f #e9a95d #d8863c #d09f76 #d69658", "dark": "#974129 #9b6554 #a88e84 #97796d", "steel": "#54586e #747688 #a4a1aa #8f8a95 #736865"}},
+    {"id": "j_ring_judge", "rotate": [0, 50, 0], "band": {"to": 0.42, "width": 0.4}, "tones": {"steel": "#a6a3a9 #c1bec3 #84879c #969095 #af978c #c09576", "dark": "#141d5e #505576 #262552 #55350a #402c3c #7c4924", "glow": "#d98019 #ad692a #deac5a"}},
+    {"id": "j_ring_widow", "rotate": [0, 55, 0], "band": {"to": 0.5, "width": 0.4}, "tones": {"glow": "#ab330e #bf4415", "trim": "#da8835 #efa853 #c88c55 #ab846c #8b797c #213177 #6b6e8c #435692 #31458b #576491 #434674"}},
+    {"id": "j_ring_kings", "rotate": [0, 52, 0], "band": {"to": 0.45, "width": 0.4}, "tones": {"trim": "#b67d37 #f29b07 #d8953d #9e7653 #855c36 #5c4137", "glow": "#ed5208 #f07509", "cloth": "#15235f #307993 #21517c #37293a #2a688a #20214d #173368"}},
+    {"id": "j_ring_pearl", "rotate": [0, 56, 0], "band": {"to": 0.42, "width": 0.4}, "tones": {"trim": "#4dc5ac #3aa494 #57dfc2 #75c4a3", "edge": "#eecab8 #edece9 #dec8d3"}}
+  ]
+}

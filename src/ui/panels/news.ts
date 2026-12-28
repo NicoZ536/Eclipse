@@ -1,5 +1,5 @@
 import type { AppApi } from '../../contracts/app';
-import { LATEST_NOTE, PATCH_NOTES, unreadNotes, type PatchNote } from '../../data/patchnotes';
+import { LATEST_NOTE, PATCH_NOTES, olderNotes, unreadNotes, type PatchNote } from '../../data/patchnotes';
 import type { Ui, View } from '../core/ctx';
 import { h } from '../core/dom';
 import { btn, frame } from '../core/widgets';
@@ -9,15 +9,23 @@ import '../styles/news.css';
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 /** „2026-12-23“ → „23. Dezember 2026“, unabhängig von Zeitzone und Sprache des Geräts */
 export const noteDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${d}. ${MONTHS[m! - 1]} ${y}`; };
-const sheet = (list: readonly PatchNote[]) => h('div.news', list.map((n) => h('article.news-note', h('header', h('h3', `Update ${n.nr}`), h('time', { datetime: n.date }, noteDate(n.date))), h('ul', n.lines.map((l) => h('li', l))))));
+const article = (n: PatchNote) => h('article.news-note', h('header', h('h3', `Update ${n.nr}`), h('time', { datetime: n.date }, noteDate(n.date))), h('ul', n.lines.map((l) => h('li', l))));
+/** `older` wählt aus den nachgeladenen Fassungen; bis sie da sind, steht darunter ein Hinweis */
+function sheet(list: readonly PatchNote[], older?: (all: readonly PatchNote[]) => readonly PatchNote[]): HTMLElement {
+  const el = h('div.news', list.map(article)); if (!older) return el;
+  if (olderNotes.now) { el.append(...older(olderNotes.now).map(article)); return el; }
+  const wait = h('p.news-wait', 'Ältere Updates werden geladen …'); el.append(wait);
+  void olderNotes.whole().then((all) => wait.replaceWith(...older(all).map(article))); return el;
+}
 
 /** Seite in den Einstellungen: alle Patchnotes */
-export const newsPage = (): Page => ({ el: sheet(PATCH_NOTES) });
+export const newsPage = (): Page => ({ el: sheet(PATCH_NOTES, (all) => all) });
 
 /** Fenster nach einem Update: nur, was dazukam */
 export function newsPanel(ui: Ui): View {
-  const list = unreadNotes(ui.app.settings.notesSeen); markNews(ui.app);
-  return { el: frame(ui, { title: 'Das ist neu', icon: 'scroll', cls: 'news-window' }, [h('div.news-list.scroll', sheet(list.length ? list : PATCH_NOTES.slice(0, 1))), h('footer.news-foot', h('p', 'Alle Patchnotes findest du in den Einstellungen.'), btn(ui, 'Alles klar', () => ui.close(), { tone: 'primary' }))]) };
+  const seen = ui.app.settings.notesSeen, list = unreadNotes(seen), before = PATCH_NOTES.at(-1)!.nr - 1; markNews(ui.app);
+  const news = seen !== undefined && seen < before ? sheet(list, (all) => unreadNotes(seen, all)) : sheet(list.length ? list : PATCH_NOTES.slice(0, 1));
+  return { el: frame(ui, { title: 'Das ist neu', icon: 'scroll', cls: 'news-window' }, [h('div.news-list.scroll', news), h('footer.news-foot', h('p', 'Alle Patchnotes findest du in den Einstellungen.'), btn(ui, 'Alles klar', () => ui.close(), { tone: 'primary' }))]) };
 }
 const markNews = (app: Pick<AppApi, 'settings' | 'updateSettings'>) => { if (app.settings.notesSeen !== LATEST_NOTE) app.updateSettings((s) => { s.notesSeen = LATEST_NOTE; }, true); };
 

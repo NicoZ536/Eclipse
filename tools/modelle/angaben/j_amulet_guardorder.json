@@ -1,0 +1,25 @@
+{
+  "kind": "item",
+  "id": "j_amulet_guardorder",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#0c38a7","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#0d2a7b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#21305e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#3b4c80","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4d5265","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#efb007","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8d6e3c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b98429","within":0.09,"tone":"trim","tones":1},
+    {"color":"#675437","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dd9e11","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6b7281","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b1b3b8","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8a8f9b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#373029","within":0.09,"tone":"steel","tones":1}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "prop",
+  "id": "statue/0",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [3600,1300,480],
+  "drop": [[[-3,0.45,-3],[-0.5,1,3]]],
+  "areas": [
+    {"color":"#887d65","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#494031","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#a69b83","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#615642","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#766a54","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6e6b1f","within":0.09,"stuff":"moss","tones":2}
+  ]
+}

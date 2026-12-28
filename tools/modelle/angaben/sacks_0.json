@@ -1,0 +1,17 @@
+{
+  "kind": "prop",
+  "id": "sacks/0",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [2000,950,400],
+  "areas": [
+    {"color":"#ac9655","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#99824a","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#cdb76e","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#cdb86e","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#988249","within":0.09,"paint":"#b7a27a","tones":2},
+    {"color":"#77522f","within":0.09,"stuff":"wood","tones":2}
+  ]
+}

@@ -20,10 +20,10 @@ export interface Fit { /** Helmzier: Maßstab und Lage zur Schädelmitte */ cres
 /** Dateien aus dem Generator, die dieses Aussehen braucht */
 export const gearFiles = (look: FigureLook): string[] => Object.values(look.gear ?? {}).flatMap((id) => (id ? ['', '#side', '#shoulder', '#back'].map((part) => importedName('items', id + part)) : [])).filter(Boolean);
 /** Zeichnet ein Stück: aus seiner Datei, sonst aus dem Bauplan. Es bleibt auch an Figuren, deren Körper aus einer Datei kommt. */
-export function draw(s: Sculpt, sk: Skin, g: Fitted, items: readonly Solid[]) {
+export function draw(s: Sculpt, sk: Skin, g: Fitted, items: readonly Solid[], /** mit Umrisshülle, gilt nur für Dateien */ line = true) {
   const { side, spots } = g.look, part = items === side ? '#side' : items === spots?.shoulder ? '#shoulder' : items === spots?.back ? '#back' : '';
   const name = importedName('items', g.id + part), file = name ? importedFile(name) : null;
-  s.keep(() => (file ? file.make.drawItem(s, sk, file.data, g.P) : drawSolids(s, sk, items, g.P)));
+  s.keep(() => (file ? file.make.drawItem(s, sk, file.data, g.P, line) : drawSolids(s, sk, items, g.P)));
 }
 
 /** Körpermaße der Helden mit Modelldatei */
@@ -35,8 +35,8 @@ export const BUILDS: Record<'guardian' | 'shade' | 'arcanist' | 'soulcaller', Bu
 };
 /** Sitz am Körper aus der Datei; null am Bauplankörper, dann gelten dessen feste Ansätze */
 export function fitting(s: Sculpt, build: Build): BodyFit | null { return s.worn && new BodyFit(s.worn, s.rig, build); }
-/** Zeichnet ein Stück und legt es an */
-function fit(s: Sculpt, g: Fitted, items: readonly Solid[], b: BodyFit, at: Limb, side: 1 | -1, seat: () => Seat, wrap = true) { s.keep(() => s.mold(() => draw(s, 'hips', g, items), (points) => seat()(points), wrap ? (s.close ? 0.005 : 0.008) : 0, () => b.ready(at, side))); }
+/** Zeichnet ein Stück und legt es an. Zierden aus einer Datei sind ein einziges Netz; ihre grobe Umrisshülle stünde in der Spielansicht schwarz neben Zinken und Zacken. Den Tuscherand zieht dort die Nachbearbeitung. */
+function fit(s: Sculpt, g: Fitted, items: readonly Solid[], b: BodyFit, at: Limb, side: 1 | -1, seat: () => Seat, wrap = true) { s.keep(() => s.mold(() => draw(s, 'hips', g, items, wrap && at !== 'head' && at !== 'shoulder'), (points) => seat()(points), wrap ? (s.close ? 0.005 : 0.008) : 0, () => b.ready(at, side))); }
 
 const SHOULDER: Skin = () => ['armL', 0.32, 'shL', 0.68];
 /** Helmzier; die Grundform der Klasse (Helm, Kapuze, Haar) zeichnet das Modell selbst */
@@ -45,7 +45,7 @@ export function wearShoulders(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { 
 export function wearChest(s: Sculpt, g: Fitted, b: BodyFit | null, f: NonNullable<Fit['chest']>) { if (b) return fit(s, g, g.look.main, b, 'trunk', 1, () => b.front(b.build.chest)); const y = s.rig.at('chest')[1] + f.y; s.at([0, y, f.z], [-0.12, 0, 0], f.k ?? 1, () => draw(s, 'chest', g, g.look.main)); }
 export function wearBack(s: Sculpt, g: Fitted, b: BodyFit | null, f: NonNullable<Fit['back']>) { const l = g.look.spots?.back; if (!l) return; if (b) return fit(s, g, l, b, 'trunk', 1, () => b.pin({ limb: 'trunk', angle: Math.PI, y: b.build.chestY + 0.06, k: b.build.back, off: b.build.cloak }), false); s.at([0, s.rig.at('chest')[1] + f.y, f.z], [0, 0, 0], f.k ?? 1, () => draw(s, 'chest', g, l)); }
 /** Arm, Bein, Fuß: links gezeichnet, rechts gespiegelt; am Bauplankörper im Rahmen des Glieds */
-function limb(s: Sculpt, g: Fitted, b: BodyFit | null, at: Limb & ('fore' | 'thigh' | 'shin'), plain: () => void) { if (b) s.both((side) => fit(s, g, g.look.main, b, at, side, () => b.tube(at, side))); else s.both(plain); }
+function limb(s: Sculpt, g: Fitted, b: BodyFit | null, at: Limb & ('fore' | 'thigh' | 'shin'), plain: () => void) { if (b) s.both((side) => fit(s, g, g.look.main, b, at, side, () => b.tube(at, side, at !== 'fore' && !!importedFile(importedName('items', g.id))))); else s.both(plain); }
 export function wearGloves(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { const L = s.rig.body.armL / 0.27; limb(s, g, b, 'fore', () => foreFrame(s, () => s.at([0, 0, 0], [0, 0, 0], [k, L, k], () => draw(s, 'foreL', g, g.look.main)))); }
 export function wearLegs(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { const L = s.rig.body.legU / 0.46; limb(s, g, b, 'thigh', () => s.at(s.rig.at('legL'), [0, 0, 0], [k, L, k], () => draw(s, 'legL', g, g.look.main))); }
 export function wearBoots(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { const L = s.rig.body.legL / 0.45; limb(s, g, b, 'shin', () => s.at(s.rig.at('shinL'), [0, 0, 0], [k, L, k], () => draw(s, 'shinL', g, g.look.main))); }

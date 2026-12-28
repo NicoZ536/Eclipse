@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "s_lampwrights_ring",
+  "facing": "+x",
+  "piece": [5,5],
+  "rotate": [0,-22,0],
+  "crease": 50,
+  "specks": 3,
+  "triangles": [1000,420,180],
+  "band": {"to":0.6,"width":0.7},
+  "areas": [
+    {"color":"#35f5e1","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#58eac7","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#81d69a","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#34f5e1","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#80d89d","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#b69246","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e7a704","within":0.09,"tone":"trim","tones":1},
+    {"color":"#977731","within":0.09,"tone":"trim","tones":1},
+    {"color":"#baa93a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9abe6b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d89709","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b59246","within":0.09,"tone":"trim","tones":1},
+    {"color":"#977631","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b4ab40","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ce9c1d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#99bf6e","within":0.09,"tone":"trim","tones":1}
+  ]
+}
