@@ -7,7 +7,7 @@ import type { RegionGen, RoomModule } from './types';
 import { focus, landmark, landmass, lowFront, place, scatter } from './shared';
 import * as T from './sanctum_scenes';
 import * as D from './sanctum_scenes2';
-import { cast, crown, isFree, isWhole, lamps, lead, tidy } from './free_kit';
+import { cast, crown, isFree, isWhole, lamps, lead, tidy, reserve } from './free_kit';
 import { carveRoom, carveWay, halfOf, lookIn, lookOf, mossy, placeAt, settleIn, thaw, type OwnRoom } from './sanctum_own';
 import { sanctumPool } from './sanctum_free';
 import { sanctumPlaces } from './sanctum_places';
@@ -123,8 +123,8 @@ const arena: RoomModule = {
 };
 const PLACES = sanctumPlaces(arena);
 /** Orte der freien Expeditionen: Der Umriss kommt mit dem gezogenen Ort, darum wird er erst hier aus dem Gelände geschnitten */
-const CROWNS = [['statue', 1.7], ['chain_pillar', 1.6], ['obelisk', 1.4], ['statue_broken', 1.8], ['coral', 2.6], ['crystal_blue', 2.3]] as const, POOL = sanctumPool(arena), open = new WeakMap<RoomModule, RoomModule>();
-const opened = (m: RoomModule): RoomModule => { let o = open.get(m); if (!o) open.set(m, (o = { ...m, shape(x) { const { look } = m as OwnRoom; lookIn(x.room, look); carveRoom(x.c, x.room, look); m.shape?.(x); lead(x.c, x.plan, x.room, look.floor === G.tile ? G.stone : G.tile, G.stone, look.floor === G.tile ? [G.tile, G.shallow] : [G.stone, G.moss, G.dirt, G.shallow]); } })); return o; };
+const CROWNS = [['statue', 1.7], ['chain_pillar', 1.6], ['obelisk', 1.4], ['statue_broken', 1.8], ['coral', 2.6], ['crystal_blue', 2.3], ['gearwork', 1.4], ['pillar', 1.7], ['giant_clam', 2]] as const, POOL = sanctumPool(arena), open = new WeakMap<RoomModule, RoomModule>();
+const opened = (m: RoomModule): RoomModule => { let o = open.get(m); if (!o) open.set(m, (o = { ...m, shape(x) { const { look } = m as OwnRoom; lookIn(x.room, look); carveRoom(x.c, x.room, look); reserve(x); m.shape?.(x); lead(x.c, x.plan, x.room, look.floor === G.tile ? G.stone : G.tile, G.stone, look.floor === G.tile ? [G.tile, G.shallow] : [G.stone, G.moss, G.dirt, G.shallow]); } })); return o; };
 export const sanctum: RegionGen = {
   extra, module: (p, r) => { const own = PLACES[p.layout]; if (own) return own.rooms[Object.keys(p.byKey).find((k) => p.byKey[k] === r)!]; const m = isWhole(p) ? cast(p, POOL).get(r) : undefined; return m && opened(m); },
   glow: ['#ffc070', '#4aa8ff'],

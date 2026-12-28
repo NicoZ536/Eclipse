@@ -49,11 +49,11 @@ const ALL = { ...STORY, ...FREE_1, ...FREE_2, ...FREE_3, ...FREE_4 };
 /** Zieht den Ort `Karte.Zeichen` aus den Karten der Aufträge; Bauart ist die Karte */
 const p = (list: string): Piece[] => list.split(' ').map((s) => { const [id, k] = s.split('.') as [string, string?], m = k ? ALL[`q_cit_${id}`]?.rooms[k] : ALONE[id]; if (!m) throw new Error(`Ort fehlt: ${s}`); return { m, kin: id }; });
 const sides: Partial<Record<RoomType, Piece[]>> = {
-  treasure: p('bread.L blankets.L blankets.M bread.B novices.L band.S puppets.R'), shrine: p('moons dark.S altars.F dark.F'), event: p('pulpit guests heralds.S prowler.C mirrors.B poison.S knight.S telescope.C'),
-  merchant: p('stall bread.S prowler.S'), puzzle: p('hours clocks.B mirrors.D'),
+  treasure: p('bread.L blankets.L blankets.M bread.B novices.L puppets.R'), shrine: p('moons dark.S altars.F dark.F'), event: p('pulpit guests heralds.S gate.B mirrors.B poison.S knight.S telescope.C'),
+  merchant: p('stall bread.S band.S'), puzzle: p('hours clocks.B mirrors.D'),
 };
 export const CITADEL_POOL: Pool = {
   start: p('beacon.S altars.S seeds.S diary.S gate.S lanterns.S heart.S anchors.S'),
-  fight: p('eye heralds orbit twins lights moored seeds.A seeds.B seeds.D seeds.E iron.A iron.C clocks.A clocks.D heralds.A heralds.B band.A band.C band.E beacon.A beacon.B dark.A crystals.A crystals.C poison.A poison.B altars.A altars.B knight.A knight.B prowler.A prowler.B prowler.D lanterns.A lanterns.C blankets.A blankets.C bread.A telescope.B novices.A novices.B mirrors.A puppets.C diary.A diary.B anchors.A heart.A'),
+  fight: p('eye heralds orbit twins lights moored seeds.A seeds.B seeds.D seeds.E iron.A iron.C clocks.A clocks.D heralds.A heralds.B band.A band.C band.E beacon.A beacon.B dark.A crystals.A crystals.C poison.A poison.B altars.A altars.B knight.A knight.B heralds.D tower.B anchors.D lanterns.A lanterns.C blankets.A blankets.C bread.A telescope.B novices.A novices.B mirrors.A puppets.C diary.A diary.B anchors.A heart.A'),
   key: p('altar thrones sun clocks.C poison.D altars.D diary.D crystals.D tower.F telescope.D'), camp: p('anchors.L heart.C seeds.C altars.E lanterns.B'), secret: p('hush niche'), sides,
 };

@@ -13,7 +13,7 @@ import { FREE_3 } from './citadel_free3';
 import { FREE_4 } from './citadel_free4';
 import { CITADEL_POOL } from './citadel_pool';
 import { STORY } from './citadel_story';
-import { cast, crown, isFree, isWhole, lamps, lead } from './free_kit';
+import { cast, crown, isFree, isWhole, lamps, lead, reserve } from './free_kit';
 import { focus, gateway, lowFront, scatter, wall } from './shared';
 import type { RegionGen, RoomModule } from './types';
 
@@ -188,8 +188,8 @@ const drawn = new WeakMap<MapCanvas, Drawn>();
 const keyOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
 
 /** Orte der freien Expeditionen: Den Umriss legt der gezogene Ort selbst, dazu kommen die Platten des Hauptwegs */
-const CROWNS = [['statue', 1.7], ['crystal_violet', 2.4], ['monolith', 1.5], ['obelisk', 1.5], ['chain_pillar', 1.6], ['pillar', 1.7]] as const, opened = new WeakMap<RoomModule, RoomModule>();
-const free = (m: RoomModule): RoomModule => { let o = opened.get(m); if (!o) opened.set(m, (o = { ...m, mark: undefined, shape(x) { m.shape?.(x); if (x.room.slot !== 'secret') lead(x.c, x.plan, x.room, G.tile, G.stone, [G.stone, G.dirt, G.ash, G.moss, G.field], 1.5, 0.2); } })); return o; };
+const CROWNS = [['statue', 1.7], ['crystal_violet', 2.4], ['monolith', 1.5], ['obelisk', 1.5], ['chain_pillar', 1.6], ['pillar', 1.7], ['statue_broken', 1.9], ['gearwork', 1.5], ['bell_frame', 1.4]] as const, opened = new WeakMap<RoomModule, RoomModule>();
+const free = (m: RoomModule): RoomModule => { let o = opened.get(m); if (!o) opened.set(m, (o = { ...m, mark: undefined, shape(x) { reserve(x); m.shape?.(x); if (x.room.slot !== 'secret') lead(x.c, x.plan, x.room, G.tile, G.stone, [G.stone, G.dirt, G.ash, G.moss, G.field], 1.5, 0.2); } })); return o; };
 
 export const citadel: RegionGen = {
   module: (p, r) => { const own = DRAWN[p.layout]; if (own) return own.rooms[keyOf(p, r)]; const m = isWhole(p) ? cast(p, CITADEL_POOL).get(r) : undefined; return m && free(m); },

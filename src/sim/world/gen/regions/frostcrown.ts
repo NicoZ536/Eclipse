@@ -9,7 +9,7 @@ import { calm } from './ashlands_scenes';
 import * as W from './ashlands_scenes2';
 import * as C from './frostcrown_scenes';
 import * as P from './frostcrown_scenes2';
-import { cast, crown, denOf, isFree, isWhole, lamps, lead, slope } from './free_kit';
+import { cast, crown, denOf, isFree, isWhole, lamps, lead, slope, reserve } from './free_kit';
 import { frost } from './frostcrown_kit';
 import { FROST_POOL } from './frostcrown_pool';
 import { KEEP } from './frostcrown_keep';
@@ -106,8 +106,8 @@ const LOOM: Record<string, Focus> = { 'Eddas Holzplatz': { kind: 'tree_pine', si
 const strung = new WeakSet<GenLink>(), hung = new WeakSet<MapCanvas>(), isHung = (c: MapCanvas) => hung.has(c);
 
 /** Orte der freien Expeditionen: Den Umriss legt der gezogene Ort selbst, dazu kommen die Feuerschalen und die helle Spur des Hauptwegs */
-const CROWNS = [['statue', 1.7], ['tree_pine', 1.8], ['ice_spire', 2.1], ['tower_ruin', 0.85], ['pillar', 1.7]] as const, opened = new WeakMap<RoomModule, RoomModule>();
-const free = (m: RoomModule): RoomModule => { let o = opened.get(m); if (!o) opened.set(m, (o = { ...m, shape(x) { m.shape?.(x); const s = x.room.slot; if (s !== 'secret') lead(x.c, x.plan, x.room, G.stone, G.stone, [G.snow, G.dirt], 1.7, 0.9); if (s === 'start') C.bowls(x, 1, 1); else if (s === 'fight' || s === 'key') C.bowls(x, s === 'key' ? 2 : 1); } })); return o; };
+const CROWNS = [['statue', 1.7], ['tree_pine', 1.8], ['ice_spire', 2.1], ['tower_ruin', 0.85], ['pillar', 1.7], ['house_ruin', 0.75], ['gearwork', 1.5], ['frozen_traveler', 1.6]] as const, opened = new WeakMap<RoomModule, RoomModule>();
+const free = (m: RoomModule): RoomModule => { let o = opened.get(m); if (!o) opened.set(m, (o = { ...m, shape(x) { reserve(x); m.shape?.(x); const s = x.room.slot; if (s !== 'secret') lead(x.c, x.plan, x.room, G.stone, G.stone, [G.snow, G.dirt], 1.7, 0.9); if (s === 'start') C.bowls(x, 1, 1); else if (s === 'fight' || s === 'key') C.bowls(x, s === 'key' ? 2 : 1); } })); return o; };
 export const frostcrown: RegionGen = {
   module: (p, r) => { const m = isWhole(p) ? cast(p, FROST_POOL).get(r) : undefined; return m && free(m); },
   glow: ['#ffb04a', '#8fd8ff'],

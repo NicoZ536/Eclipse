@@ -7,8 +7,9 @@ import type { PropKind } from '../../../../contracts/ids';
 import type { RoomType } from '../../../../contracts/sim';
 import { exact } from '../../../../core/exact';
 import { hash2, Rng } from '../../../../core/rng';
-import { BACK, GROUND, SOLID, type MapCanvas, type Pt, type Sdf } from '../canvas';
+import { BACK, GROUND, SOLID, sdCircle, type MapCanvas, type Pt, type Sdf } from '../canvas';
 import type { GenRoom, Plan } from '../plan';
+import type { RoomCtx } from '../stage';
 import type { RoomModule } from './types';
 
 /** Ein Ort im Vorrat. `hero`: Stellen im Bild [rechts, hinten], an denen sein Wahrzeichen steht; ohne Angabe hinten in der Mitte */
@@ -48,6 +49,8 @@ export function cast(p: Plan, pool: Pool): Map<GenRoom, RoomModule> {
   }
   return out;
 }
+/** Nebenräume: Truhe, Schrein oder Ereignis kommen an die erste freie Stelle (gen/populate). Dort liegt nie ein Becken oder Loch. */
+export function reserve(x: RoomCtx) { if (x.room.slot !== 'side' && x.room.slot !== 'secret') return; const s = x.at(x.spots[0]!, x.room.r - 3.4); x.c.keep(sdCircle(s.x, s.z, 2.4), s, 4); }
 /** Helle Spur vom Ausgang bis kurz vor die Raummitte: Der Hauptweg läuft sichtbar durch jeden Ort. */
 export function lead(c: MapCanvas, p: Plan, r: GenRoom, main: number, side: number, /** nur auf diesen Belägen, gebaute Böden bleiben ganz */ over: readonly number[], half = 1.5, rough = 0.6, stop = 0.34) {
   const before = c.ground.slice();
@@ -66,10 +69,11 @@ const SPOTS: readonly (readonly [number, number])[] = [[-7, 4.4], [7, 4.4], [-4.
 const veils = (c: MapCanvas, x: number, z: number) => c.interactables.some((i) => { if (i.kind === 'breakable') return false; const dx = x - i.x, dz = z - i.z, along = (dx + dz) * D; return along > -0.5 && along < 5 && Math.abs(dx - dz) * D < 2.4; });
 /** Jeder Ort braucht etwas, woran man ihn erkennt. Stand sein Wahrzeichen einem Ausgang im Weg, kommt eines aus `kinds` an die nächste gute Stelle im Bild. */
 export function crown(c: MapCanvas, p: Plan, kinds: readonly (readonly [PropKind, number])[], /** auch ins Wasser oder über den Abgrund; nicht im Nebelmeer, dort hielte das Boot es für eine Klippe */ inSolid = true) {
+  const used = kinds.map(() => 0);
   for (const r of p.rooms) {
     if (!FREE.has(r)) continue; const seen = c.props.some((q) => { const min = TALL[q.kind]; if (min === undefined || q.scale < min - 0.01) return false; const dx = q.x - r.x, dz = q.z - r.z, rt = (dx - dz) * D, up = (-dx - dz) * D; return Math.abs(rt) < 11 && up > -3 && up < 8.2; }); if (seen) continue;
-    let k = (r.id * 5 + (r.x & 7)) % kinds.length; const first = r.x & 1;
-    spot: for (let i = 0; i < SPOTS.length; i++) { const [rt, up] = SPOTS[i ^ (i < 10 ? first : 0)]!, x = r.x + (rt - up) * D, z = r.z + (-rt - up) * D; for (let n = 0; n < kinds.length; n++) { const [kind, scale] = kinds[(k + n) % kinds.length]!; if (veils(c, x, z)) continue; if (c.prop(kind, x, z, { rot: BACK + Math.PI - Math.sign(rt) * 0.25, scale, tall: true, inSolid })) { k++; break spot; } } }
+    const start = (r.id * 5 + (r.x & 7)) % kinds.length, turn = kinds.map((_, i) => (start + i) % kinds.length).sort((a, b) => used[a]! - used[b]!) /* zuerst, was auf dieser Karte noch nicht steht */, first = r.x & 1;
+    spot: for (let i = 0; i < SPOTS.length; i++) { const [rt, up] = SPOTS[i ^ (i < 10 ? first : 0)]!, x = r.x + (rt - up) * D, z = r.z + (-rt - up) * D; if (veils(c, x, z)) continue; for (const n of turn) { const [kind, scale] = kinds[n]!; if (c.prop(kind, x, z, { rot: BACK + Math.PI - Math.sign(rt) * 0.25, scale, tall: true, inSolid })) { used[n]!++; break spot; } } }
   }
 }
 /** Flachwasser, das nach dem Malen der Wege nur noch ein schmaler Streifen ist, wird wieder Boden: Sonst sähe es aus wie ein Riss */

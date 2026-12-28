@@ -20,7 +20,7 @@ import { BERTH, ROOM, afloat, fairway, jetty, shown } from './water';
 import { AT, BARS, ISLES, SEA_H, SEA_W } from './layout';
 import { ISLE } from './isles';
 import { CROWNS, PIER, POOLS, RIMS, formOf } from './pool';
-import { cast, crown, lamps, lead } from '../regions/free_kit';
+import { cast, crown, lamps, lead, reserve } from '../regions/free_kit';
 import { thaw } from '../regions/sanctum_own';
 
 const GLOW: [string, string] = ['#ffb45a', '#7fe0c8'];
@@ -53,7 +53,7 @@ function island(id: IsleId, rng: Rng, order: number, taken: string[]): Sheet {
   const mods = new Map(plan.rooms.map((r): [number, RoomModule] => { const m = r.slot === 'boss' ? isle.boss! : places.get(r)!; r.name = m.name; r.core = m.core ?? 0; return [r.id, m]; }));
   for (const l of plan.links) c.keepPath(l.pts, 1.6); for (const r of plan.rooms) c.keep(sdCircle(r.x, r.z, r.slot === 'boss' ? r.r * 0.76 : r.r * 0.42), r, r.r);
   for (const r of plan.rooms) if (r.core) { c.keep(sdCircle(r.x, r.z, r.core + 2.4), r, r.core + 4); c.keep(sdCircle(r.x, r.z, r.core + 0.2), r, r.core + 2, 0); }
-  for (const r of plan.rooms) { mods.get(r.id)!.shape?.(ctx.get(r.id)!); if (r.slot !== 'boss') lead(c, plan, r, isle.path, isle.path, [GROUND.grass, GROUND.sand, GROUND.dirt, GROUND.stone, GROUND.shallow], 1.6); }
+  for (const r of plan.rooms) { reserve(ctx.get(r.id)!); mods.get(r.id)!.shape?.(ctx.get(r.id)!); if (r.slot !== 'boss') lead(c, plan, r, isle.path, isle.path, [GROUND.grass, GROUND.sand, GROUND.dirt, GROUND.stone, GROUND.shallow], 1.6); }
   c.keep(sdCircle(landing.x, landing.z, 2.6), landing, 3);
   for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), 'mistsea');
   // Das Signalfeuer steht hinten im Bild und so weit am Rand, dass der Kampf davor Platz hat
