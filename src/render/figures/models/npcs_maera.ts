@@ -10,8 +10,9 @@ import { PI, add, girdle, hoop, lathe, lerp, mantleChains, mantleCloth, poised, 
 import { robeSkirt } from './npcs_robe';
 
 const FLAME = glow('#ffd27a', 0.9, '#fff0c4'), FIRE = glow('#ff9a3c', 0.75), WAX: Paint = { c: '#f2e6c4', c2: '#d8c492', raw: true, noise: 0.1, ao: false, glow: 0.2 };
-const FACE: Person = { tone: '#b9845f', deep: '#6d4433', warm: '#bf6a54', iris: '#7a5836', rim: '#2c1f16', brow: '#3c2a20', lips: '#96554a', lipLow: '#a9665a', scalp: '#3a2a22', age: 0.45, own: 0.5, ears: false,
-  build: { jaw: -0.06, chin: 0.1, nose: [1.0, 1.05, 0.15], cheek: 0.5, gaunt: 0.3, open: 0.84, browW: 0.85, browTilt: -0.5, lip: 1.1 } };
+const FACE: Person = { tone: '#b9845f', deep: '#6d4433', warm: '#bf6a54', iris: '#6b4526', rim: '#22150f', brow: '#3c2a20', lips: '#96554a', lipLow: '#a9665a', scalp: '#3a2a22', age: 0.45, own: 0.5, ears: false,
+  build: { jaw: -0.06, chin: 0.1, nose: [1.0, 1.05, 0.15], cheek: 0.5, gaunt: 0.3, open: 0.84, browW: 0.62, browTilt: -0.75, browUp: 0.006, lip: 1.1,
+    /* müde und gütig: große, schwere Lider, außen gesenkt, volle Unterlippe */ eye: { w: 1.04, slant: -0.02, up: 0.94, low: 1.1, peak: 0.95, hood: 0.4, fold: 1.4, bag: 0.75, line: 0.8, lash: 0.7, iris: 1.04, core: '#a06a34', coreMix: 0.3, ring: 0.86 }, brow: { arch: 1.5, end: 1.3 }, mouth: { w: 1.04, up: 0.85, low: 1.15, bow: 1.6, smile: 0.003 } } };
 
 type Fn = (u: number, v: number) => V3;
 type Bind = (x: number, y: number, z: number, u: number, v: number) => (string | number)[];

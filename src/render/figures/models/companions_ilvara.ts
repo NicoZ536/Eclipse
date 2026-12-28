@@ -13,7 +13,8 @@ import { hoop, lathe, scroll, sleeve, trunk, wrap } from './npcs_parts';
 import { robeSkirt } from './npcs_robe';
 
 const FACE: Person = { tone: '#a8745a', deep: '#5f3a30', warm: '#b9604e', iris: '#8cc7e6', rim: '#24425c', brow: '#1e1f2e', lips: '#8f4a48', lipLow: '#a65e58', scalp: '#23273a', own: 0.5, throat: 0.88,
-  build: { wide: -0.05, jaw: -0.12, chin: 0.3, nose: [0.95, 0.85, 0.2], cheek: 0.8, gaunt: 0.2, open: 0.92, browW: 0.8, browTilt: 0.5, browUp: 0.006 } };
+  build: { wide: -0.05, jaw: -0.12, chin: 0.3, nose: [0.95, 0.85, 0.2], cheek: 0.8, gaunt: 0.2, open: 0.92, browW: 0.72, browTilt: 0.42, browUp: 0.018,
+    /* Katzenaugen mit Lidstrich, hochgezogene Winkel, Sternenkranz in der Iris; spitzer Amorbogen, ein Winkel spöttisch hoch */ eye: { w: 1.08, slant: 0.034, up: 0.86, low: 0.72, peak: 1.3, arc: 0.95, fold: 0.85, line: 1.45, lash: 1.35, under: 0.7, iris: 0.92, core: '#ffe9a8', coreMix: 0.7, ring: 0.8, pupil: 0.8 }, brow: { arch: 1.9, end: 1.1, to: 0.012 }, mouth: { w: 0.9, up: 1.12, low: 0.86, bow: 2.6, smile: 0.001, skew: 0.007 } } };
 
 export const ilvara: Builder = (look, detail) => {
   const t = look.armorTier, wt = look.weaponTier, rig = bipedRig(body({ shW: 0.174, hipW: 0.096, neckH: 0.228, neck: 0.055, head: 0.23, armU: 0.285, armL: 0.265, legU: 0.475, legL: 0.465, foot: 0.155 })), hip = rig.body.hipH, sh = rig.at('armL')[1], ny = rig.at('neck')[1], c = rig.at('head'), H = rig.body.head;
@@ -53,7 +54,7 @@ export const ilvara: Builder = (look, detail) => {
     for (const g of [1, -1]) { const q: V3 = [c[0] + g * H * 0.335, c[1] + H * 0.27, c[2]]; s.gem([q[0], q[1] - 0.012, q[2]], 0.008, 0.02, g > 0 ? copper : gl, { skin: 'head', noOcc: true, seg: 5 }); }
   });
   let tip = 1; s.weapon('R', (k) => { tip = armillary(s, k, wt, 'x_orb', copper); }); const orb = rig.id('x_orb');
-  return { key: keyOf('c_arcanist', look), geometry: s.finish({ ao: 0.85 }), rig, style: 'staff', tint: '#8fb4c8', height: 1.95, tip: [0, 0, tip], gait: { swing: 0.35, swingR: 0.1, sway: 1.15, bob: 0.8 }, stance: { R: [-0.62, -0.46, 0.34], dR: [-0.1, 1, 0.04], L: [0.16, -0.9, 0.2], spine: [0, 0.03, 0], chest: [-0.03, 0.05, 0], head: [0.03, 0, 0] }, opts: { wide: 0, reach: tip + 0.34 }, extra: (x) => { spinOrb(x, orb, 1.1); live(x, { seed: 0.9, smile: 0.12, beam: 0.4, lids: 0.12, brows: 0.35, gaze: 1.1 }); } };
+  return { key: keyOf('c_arcanist', look), geometry: s.finish({ ao: 0.85 }), rig, style: 'staff', tint: '#8fb4c8', height: 1.95, tip: [0, 0, tip], gait: { swing: 0.35, swingR: 0.1, sway: 1.15, bob: 0.8 }, stance: { R: [-0.62, -0.46, 0.34], dR: [-0.1, 1, 0.04], L: [0.16, -0.9, 0.2], spine: [0, 0.03, 0], chest: [-0.03, 0.05, 0], head: [0.03, 0, 0] }, opts: { wide: 0, reach: tip + 0.34 }, extra: (x) => { spinOrb(x, orb, 1.1); live(x, { seed: 0.9, smile: 0.12, beam: 0.4, lids: 0.12, brows: 0.35, gaze: 1.1, smirk: 0.6 }); } };
 };
 /** Kopf der Haarnadel: kleine Sonne mit kurzen Strahlen */
 function sunPin(s: Sculpt, p: V3, copper: Paint) { s.gem(p, 0.024, 0.022, copper, { skin: 'head', noOcc: true, seg: 7, rot: [PI / 2, 0, 0], waist: 0.4 }); for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; s.horn([[p[0] + Math.sin(a) * 0.02, p[1] + Math.cos(a) * 0.02, p[2]], [p[0] + Math.sin(a) * 0.044, p[1] + Math.cos(a) * 0.044, p[2]]], 0.0075, copper, { skin: 'head', seg: 4, steps: 1, noOcc: true, line: false }); } }
