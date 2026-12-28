@@ -14,7 +14,7 @@ export const LOOKS_B: Record<string, Look> = {
     rooms: {
       S: { name: 'Rampe zum Steinbruch', foot: round(10.5, 1.2), floor: { base: G.dirt, rim: G.stone }, plan: 'rect stone 0 0 11 3', props: '*house_ruin -6.5 -6.5 45; row blocks 1 -9 6 -8 2 15; barrel -9 2; ~rail_track -3 6 90; ore_cart 4 7 90; lantern -8 5' },
       // Halb behauene Könige stehen in Reih und Glied und warten auf ihr Gesicht
-      A: { name: 'Hof der Steinmetze', foot: facing(12, 12, 6.6, 1), floor: { base: G.stone, rim: G.dirt }, plan: 'rect tile 0 0 12 3; disc dirt -5 6 4', props: '*statue_giant -5 -5 45; row statue_broken 3 -9 8 -10 2; row blocks -9 3 -8 5 2 75; row pillar 10 -5 10 -2 2; table 6 -6 -45; blocks -3 8 15' },
+      A: { name: 'Hof der Steinmetze', foot: facing(12, 12, 6.6, 1), floor: { base: G.stone, rim: G.dirt }, plan: 'rect tile 0 0 12 3; disc #void -6 6 3', props: '*statue_giant -5 -5 45; row statue_broken 3 -9 8 -10 2; row blocks -9 3 -8 5 2 75; row pillar 10 -5 10 -2 2; table 6 -6 -45; blocks -3 8 15' },
       // Hier brach die Wand ab: Eine Hälfte des Platzes fehlt, im Schutt glimmt das Erz
       B: { name: 'Bruchkante', foot: round(13, 1.6), floor: { base: G.dirt, rim: G.stone, depth: 4 }, mark: [5.6, -6.6], plan: 'disc #void 9 9 5; disc stone -5 -5 5', props: '*rock_large -6.5 -6.5 0 1.7; *rock_large -10.5 -1.5 60 1.2; prop_beam 1 -10 0 1.2; row blocks 10 -8 11 -5 2 -45; row fence 3 10 6 4 2 105; ore_cart -6 6 45; ~rail_track -8 8 45; crate -3 9; barrel 11 -2' },
       // Zwei Gleise kreuzen sich, die Loren stehen noch beladen da
@@ -56,7 +56,7 @@ export const LOOKS_B: Record<string, Look> = {
       C: { name: 'Insel der Gerber', foot: round(12.5), floor: { base: G.stone, rim: G.dirt }, mark: [5.8, -6], plan: 'disc dirt -4 -4 5; rect #water -6 7 3 2.5 45', props: '*smoke_hut -6.5 -6.5 45 1.4; pelt_rack 0 -10; pelt_rack 9 -6 -60; row bath_tub:3 9 2 7 6 2 -120; row barrel 4 9 7 8 3; crate 11 -1' },
       // Das Zugwerk hebt die Brücke; seine Kette läuft quer über den Platz
       D: { name: 'Insel am Zugwerk', foot: facing(12, 11, 6.4), mark: [4.4, -7], plan: 'disc tile 0 0 5; rect wood -5 -5 2.5 5 45', props: '*gearwork -5 -5 45 1.3; *tower_ruin 9 -13; ~chain_link -3 5 60; chain_link -8 6 30; anchor 8 -3 -45; row crate 10 1 10 4 2; weapon_rack 9 -9; row mooring -7 10 8 10 3' },
-      E: { name: 'Ufer der Eselstreiber', foot: facing(11, 11, 6.6), floor: { base: G.dirt, rim: G.grass }, plan: 'disc grass 5 5 5', props: '*house_ruin -5.5 -5.5 45; haystack 2 -8; haystack -8 3; row fence 4 -9 10 -9 2; row fence 10 -6 10 0 2 90; bath_tub:0 6 -6; sacks 8 -4; woodpile 7 6 -45; lantern -1 -7' },
+      E: { name: 'Ufer der Eselstreiber', foot: facing(11, 11, 6.6), floor: { base: G.dirt, rim: G.grass }, plan: 'disc #water -7 5 3', props: '*house_ruin -5.5 -5.5 45; haystack 2 -8; haystack -8 3; row fence 4 -9 10 -9 2; row fence 10 -6 10 0 2 90; bath_tub:0 6 -6; sacks 8 -4; woodpile 7 6 -45; lantern -1 -7' },
     },
   },
   // Ein einziges Kirchenschiff in Kreuzform: Querhaus, Vierung, Langhaus, Turmhalle, davor der Hof der Bauhütte
@@ -121,7 +121,7 @@ export const LOOKS_B: Record<string, Look> = {
     rooms: {
       S: { name: 'Torhaus des Kerkers', foot: facing(10, 10, 8), plan: 'rect dirt 0 0 10 2.5', props: '*tower_ruin -6.5 -6.5 45; torch -1 -8; weapon_rack 5 -9; table 8 -5 -45; row cage -9 2 -9 5 2 90; barrel -5 7' },
       // Wer hier ankam, wartete im Käfig, bis man ihn aufschrieb
-      A: { name: 'Hof der Neuzugänge', foot: facing(13, 11, 6.6), mark: [6, -6.6], plan: 'rect dirt -6 6 5 4; rect wood 8 -4 4 5; rect tile -5 -5 3 5 45', props: '*fire_bowl -5 -5 45; row cage -10 3 -11 8 3 90; row cage -7 5 -3 9 2 135; table 9 -4 -60; book_pile 11 -3; weapon_rack 12 2 -90; log 7 7 15; bones -8 1; row !cage 4 -11 11 -11 3' },
+      A: { name: 'Hof der Neuzugänge', foot: facing(13, 11, 6.6), mark: [6, -6.6], plan: 'rect #void -7 6 3 2.5; rect wood 8 -4 4 5; rect tile -5 -5 3 5 45', props: '*fire_bowl -5 -5 45; row cage -10 3 -11 8 3 90; row cage -7 5 -3 9 2 135; table 9 -4 -60; book_pile 11 -3; weapon_rack 12 2 -90; log 7 7 15; bones -8 1; row !cage 4 -11 11 -11 3' },
       B: { name: 'Zellengang', foot: box(8, 12), plan: 'rect dirt -6 0 2 12; rect dirt 6 0 2 12', props: 'row cage -7 -10 -7 10 5 90; row cage 7 -10 7 -6 2 -90; row cage 7 5 7 10 2 -90; row chain_pillar -4 -6 -4 6 2 90; torch 4 -11; candles 4 6; bones -5 1; skull_pile 5 -4' },
       C: { name: 'Kreuzgang der Wärter', foot: cross(13, 7), mark: [0, -8.6], plan: 'disc tile 0 0 5; rect wood -10 0 3 7; rect wood 10 0 3 7', props: '*chain_pillar -5 -11 30 1.2; row brazier -6 -6 6 6 2; row weapon_rack -12 -5 -12 5 2 90; long_table -9 -5; table 9 5 165; row barrel -6 11 -3 12 2; book_pile 9 -6; rubble 5 -11' },
       F: { name: 'Zelle der Vergessenen', foot: box(8.5, 8.5), floor: { base: G.dirt, rim: G.stone }, plan: 'disc shallow 5 5 2.5', props: '*chalk_wall -4.5 -8 0 1.2; *chalk_wall -8 -3 90 1.2; row bunk -7 2 -7 5 2 90; row skull_pile 4 -7 7 -6 2; candles -5 -6; bones 6 -3; ~straw_mat -4 5 15 0.6' },

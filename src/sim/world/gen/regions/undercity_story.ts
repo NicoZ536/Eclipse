@@ -12,7 +12,7 @@ export const STORY: Record<string, CellarLook> = {
       A: spot('Die vier Waschkeller', facing(13, 12, 7.4), 'rect tile 0 0 13 12; rect shallow -8 5 3 3; rect shallow 8 -7 3 3; disc stone 0 0 4', '*bath_stove -5.5 -5.5 45 1.5; row bath_tub:0 -10 2 -10 7 3 90; row bath_tub:0 6 -10 10 -10 2; ~laundry -6 4 90; ~laundry 7 -7'),
       B: spot('Gasse der geschlossenen Läden', box(10, 8), 'rect path 0 0 10 2.5', 'row barrel -4 -7 -3 -6 2; crate 4 -7; row candle_wall -10 -3 -10 3 2 90;sacks -6 6; garden_bench 0 7 180; lantern 3 -6; urn -8 7', { quiet: G.dirt }),
       C: spot('Der Schlafkeller am Rohr', facing(13, 12, 7.2), 'rect wood 0 0 13 12; disc tile 0 0 3', '*bunk -5.5 -5.5 45 1.5; row bunk 2 -11 10 -11 4; row bunk -12 2 -12 9 3 90; row bunk 7 -7 11 -7 2; row bunk -8 4 -8 8 2 90; row candles 5 -6 -6 4 2; row crate 7 7 9 6 2 15; fur_rug -3 -3 45', { quiet: G.dirt, soft: 6, bells: 1 }),
-      D: spot('Der Hof der Wäscheleinen', box(10, 9), 'rect tile 0 0 10 9; rect grass -6 5 4 3', 'row cloth_line -7 -6 7 -6 3 0 1.2; ~laundry 5 -4; well -7 6 135 0.8'),
+      D: spot('Der Hof der Wäscheleinen', box(10, 9), 'rect tile 0 0 10 9; rect #water -7 5 2 3', 'row cloth_line -7 -6 7 -6 3 0 1.2; ~laundry 5 -4; well -7 6 135 0.8'),
       E: spot('Der Keller unter dem Webstuhl', facing(15, 14, 8.6), 'rect stone 0 0 15 14; disc tile 0 0 6; rect wood -5 -5 3 5 45; rect wood 10 -8 4 4; rect wood -10 8 4 4', '*loom -6.5 -6.5 45 2; loom 10 -8 -45 1.2; row sacks 12 -4 12 -1 2 -90; row pillar -12 1 1 -12 2 0 1.2; row pipes 5 -13 10 -13 2; row barrel -4 13 -1 13 3; candles 7 -6', { quiet: G.dirt }),
     },
     wayside: trail('cellar_door candle_wall/barrel pipes/', -0.2, 0.9, true),

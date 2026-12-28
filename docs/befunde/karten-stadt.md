@@ -64,6 +64,8 @@ Die Räume vor den beiden Türen haben Boden, Säulen und Schreibzeug bekommen. 
 - Die Grüfte der beiden Ritter sahen gleich aus. Die zweite steht unter Wasser.
 - Eintönige Böden aufgeteilt: Hof der Fahnen, Bastion der Hauptfrau, Große Esse, Brückenmarkt, Vorhalle des Palasts.
 
+- **Einschnitte im Raum:** 17 weitere Räume haben jetzt eine Grube, einen eingestürzten Boden oder ein Becken neben der Kampfmitte. Beispiele: Magazin am Bücheraufzug, Hof der Steinmetze, Hof der Neuzugänge, Gebeinhaus, Fallgitter, Halle ohne Dach, Höhle des Balkendiebs, Halle unter dem Geläut. In vier Räumen führt der Laufweg durch die Stelle, dort blieb es beim Boden.
+
 ## Spielroboter
 
 Vorher gegen nachher, gleiche Kartennummern, in Menschenminuten umgerechnet.
@@ -81,7 +83,8 @@ Vorher gegen nachher, gleiche Kartennummern, in Menschenminuten umgerechnet.
 - **`hunt_drummer` beobachten:** Zu viert gehen etwas mehr Läufe verloren als vorher. Bei so wenigen Läufen kann das Zufall sein. Bänke und Säulen auf der Bühne habe ich schon ausgedünnt.
 - **`hunt_shield`:** Die Kämpfe je Raum dauern ähnlich lang. Der Roboter kämpft die Mauerstraße jetzt häufiger aus, statt an ihr vorbeizulaufen.
 - **`doors_archive`** geht zu viert auch auf dem alten Stand meist verloren. Das liegt nicht an der Karte und gehört in die Balance.
-- Die Läufe stammen von kurz vor dem letzten Feinschliff an einzelnen Requisiten und Böden.
+- Die Tabelle stammt von kurz vor dem letzten Feinschliff. Die 17 Karten mit neuen Einschnitten liefen danach noch einmal: zu viert alle 17 gewonnen, allein 16 von 17. Verloren ging `cellar_hinges`; 6 weitere Läufe allein ergaben 6 Siege.
+- `hunt_shield` im Endstand, je 3 Läufe: allein 17,3 min, zu viert 14,0 min, alle gewonnen.
 
 ## Leistung
 

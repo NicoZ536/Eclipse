@@ -14,7 +14,7 @@ export const LOOKS_HUNTS: Record<string, Look> = {
       // Vor dem Vorwerk hielt die Wache Fremde an; die Schranke steht noch offen
       S: { name: 'Vor dem Vorwerk', foot: facing(10, 10, 8, 0.4), floor: { base: G.stone, rim: G.moss }, plan: 'rect tile 0 0 10 2.5; disc dirt -4 6 3', props: '*gatehouse -6.5 -6.5 45 0.8; weapon_rack 8 -6 -60; toll_bar 6 -8; row crate -9 3 -9 5 2 90; barrel -7 7; log 5 7 -30; brazier 8 5' },
       // Zwei Winden hielten das Gitter; eine Kette ist gerissen, das Gitter liegt quer
-      A: { name: 'Das Fallgitter', foot: facing(13, 12, 7.4), mark: [5.4, -6.6], plan: 'rect wood -4 -4 2.5 5 45; disc tile 0 0 4; disc dirt 8 6 4', props: '*gearwork -6 -6 45 1.6; row chain_pillar 1 -11 -11 2 2 45 1.2; chain_link 9 -9 30; row crate 10 -4 11 -1 2 -75; weapon_rack -7 8 135; row barrel -11 6 -9 9 3; anvil 6 8 -135; brazier -9 -1' },
+      A: { name: 'Das Fallgitter', foot: facing(13, 12, 7.4), mark: [5.4, -6.6], plan: 'rect wood -4 -4 2.5 5 45; disc tile 0 0 4; disc #void -7 5 3', props: '*gearwork -6 -6 45 1.6; row chain_pillar 1 -11 -11 2 2 45 1.2; chain_link 9 -9 30; row crate 10 -4 11 -1 2 -75; weapon_rack -7 8 135; row barrel -11 6 -9 9 3; anvil 6 8 -135; brazier -9 -1;crate 5 10' },
       // Hier zog Baldur seinen Schild über das Pflaster; die Rille führt zum nächsten Tor
       B: { name: 'Die zerkratzte Straße', foot: facing(10.5, 11.5, 7), plan: 'line dirt 1.6 -2 -11 -2 0 11 0; rect tile 6 -6 4 3', props: '*wall_ruin -5.5 -6 45 1.2; row rubble -7 3 -6 8 3; cart 8 7 -150; row pillar_broken 5 -9 9 -8 2 0 1.2; barrel -7 0; log 3 9 15; banner_torn 10 -4 -75 1.2' },
       // Pritschen an der Wand, das Feuer noch warm; auf dem langen Tisch liegt der Dienstplan

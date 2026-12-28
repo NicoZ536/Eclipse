@@ -40,7 +40,7 @@ export const LOOKS_A: Record<string, Look> = {
       C: { name: 'Der große Lesesaal', foot: facing(14, 13, 7.6), on: G.wood, mark: [1.6, -8.4], plan: 'disc tile 0 0 5; rect tile -5 -5 3 5 45', props: '*statue_giant -6 -6 45 0.8; row !bookshelf 4 -12 13 -13 5; row !bookshelf -13 4 -14 11 5 90; row bookshelf 7 -9 7 -5 3 90; row bookshelf 11 -9 11 -5 3 90; row bookshelf -9 5 -5 5 3; row bookshelf -9 9 -5 9 3; table 9 -7 90; table -7 7; candles 9 -5; candles -5 7; row table 7 7 10 7 2 15; fur_rug 0 0 45' },
       D: { name: 'Dachkammer des Archivars', foot: facing(9, 9, 6.4), on: G.wood, plan: 'disc tile 0 0 3', props: '*archive_shelf -5 -5 45; row !archive_shelf 2 -8 7 -8 2; drafting_table 6 -5 -45; bunk -8 3 90; candles 4 -7; book_pile -4 6; book_pile 7 3; fur_rug -4 4 90' },
       // Der Schacht: ein Zahnrad so hoch wie ein Haus, davor die Kettenpfeiler, ringsum Regale bis unter die Decke
-      E: { name: 'Magazin am Bücheraufzug', foot: facing(12, 12, 6.4), mark: [3, -6.8], plan: 'rect wood -4 -4 3 5 45; rect wood 9 0 2.5 11; rect wood 0 9 11 2.5', props: '*gearwork -5 -5 45 1.2; row chain_pillar -7 -1 -1 -8 2 45; row !archive_shelf 5 -11 10 -11 3; row !archive_shelf -11 5 -11 10 3 90; row archive_shelf 9 -6 9 -2 2 90; row archive_shelf -6 7 -2 7 2;crate 6 5; candles 7 -9' },
+      E: { name: 'Magazin am Bücheraufzug', foot: facing(12, 12, 6.4), mark: [3, -6.8], plan: 'rect wood -4 -4 3 5 45; rect wood 9 0 2.5 11; disc #void -7 6 3', props: '*gearwork -5 -5 45 1.2; row chain_pillar -7 -1 -1 -8 2 45; row !archive_shelf 5 -11 10 -11 3; row !archive_shelf -11 5 -11 10 3 90; row archive_shelf 9 -6 9 -2 2 90;crate 6 5; candles 7 -9' },
       F: { name: 'Kanzleitor', foot: facing(11, 11, 6.6), floor: { base: G.stone, rim: G.grass, depth: 3 }, plan: 'line tile 2.5 -10 0 0 0 -6 -6; disc tile 0 0 5', props: '*gatehouse -5.5 -5.5 45; paar statue -8 0; row brazier 4 -9 9 -4 2; row pillar_broken 7 5 5 8 2 30; bush -8 6;crate -6 8' },
     },
   },
@@ -114,7 +114,7 @@ export const LOOKS_A: Record<string, Look> = {
     rooms: {
       S: { name: 'Letzter Hof der Stadt', foot: facing(10, 10, 8), floor: { base: G.stone, rim: G.moss }, plan: 'rect tile 0 0 10 3', props: '*house_ruin -6.5 -6.5 45; brazier 4 -9; brazier -8 3; row coffin -6 7 -3 8 2 105; banner_torn -9 6 90; skull_pile 3 8' },
       // Zwei Türme hielten die Brücke; einer liegt quer über dem Platz
-      A: { name: 'Brückenkopf', foot: facing(13, 12, 6.8, 0.8), floor: { base: G.stone, rim: G.dirt, depth: 3 }, plan: 'disc tile 0 0 5; rect dirt 6 6 5 3 -45', props: '*tower_ruin -5.5 -5.5 45 1.2; row statue 3 -10 8 -11 2 0 1.3; paar pillar_broken 8 4; weapon_rack 11 -7 -60; skull_pile -9 6; row coffin -4 9 -1 10 2 90' },
+      A: { name: 'Brückenkopf', foot: facing(13, 12, 6.8, 0.8), floor: { base: G.stone, rim: G.dirt, depth: 3 }, plan: 'disc tile 0 0 5; disc #void -7 5 3', props: '*tower_ruin -5.5 -5.5 45 1.2; row statue 3 -10 8 -11 2 0 1.3; paar pillar_broken 8 4; weapon_rack 11 -7 -60; skull_pile -9 6; row coffin -4 9 -1 10 2 90' },
       // Rund um den Schwurstein gingen sie einmal im Kreis, ehe sie ihren Eid sagten
       B: { name: 'Pfeiler der Eide', foot: round(12, 0.8), core: 2, plan: 'ring tile 0 0 3 6; disc corrupted 0 0 2.5', props: 'obelisk 0 0 45 1.3; paar candles -3 1; statue -8 -4 60 1.3; statue -4 -8 30 1.3; row coffin 8 4 9 -1 2 60; skull_pile -3 10' },
       // Die Brücke ist hier halb weg: ein schmaler Steg zwischen zwei Löchern
