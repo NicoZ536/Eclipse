@@ -126,6 +126,7 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   const started = performance.now(), s = checkSettings(settings), template = await templateOf(s);
   let soup: Soup = await readGlb(glb); const source = soup.material.length;
   if (s.crop) soup = pickFaces(soup, Uint32Array.from(cropFaces(soup.position, s.crop)));
+  if (s.row) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.row, s.facing, s.up)));
   if (s.piece) soup = pickFaces(soup, Uint32Array.from(pieceFaces(soup.position, s.piece, s.facing, s.up)));
   if (s.level) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.level, s.facing, s.up)));
   if (s.window) soup = pickFaces(soup, Uint32Array.from(windowFaces(soup.position, s.window, s.facing, s.up)));

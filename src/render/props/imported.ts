@@ -7,10 +7,10 @@ import { Geo, type Paint } from '../geo/Geo';
 import type { Part } from '../geo/Part';
 import type { Live } from '../imported/format';
 import { importedIds } from '../imported/table';
-import { findDef, importedProps } from './index';
+import { blends, findDef, importedProps } from './index';
 import { Kit } from './kit';
 
-const nameOf = (kind: string, variant: number, theme: string) => importedName('props', `${theme}/${kind}/${variant}`, `${theme}/${kind}`, `${kind}/${variant}`, kind);
+const nameOf = (kind: string, own: number, theme: string) => { const variant = blends[kind]?.as?.(own) ?? own; return importedName('props', `${theme}/${kind}/${variant}`, `${theme}/${kind}`, `${kind}/${variant}`, kind); };
 /** nicht lesbare Dateien: Das bisherige Modell bleibt */
 const broken = new Set<string>();
 
@@ -29,9 +29,9 @@ function lively(live: readonly Live[], kind: string, variant: number, t: Theme):
   return geo;
 }
 function build(file: ImportedModel, kind: string, variant: number, t: Theme) {
-  const seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed, 0);
+  const seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed + variant * 101, variant), blend = blends[kind];
   if (file.data.live) geo.merge(lively(file.data.live, kind, variant, t));
-  return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), t);
+  return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), blend?.dye ? { ...t, ...blend.dye(t, variant) } : t, () => blend?.extra?.(kit, variant));
 }
 importedProps.of = (kind, variant, t) => {
   const name = nameOf(kind, variant, t.id), file = name && !broken.has(name) ? importedFile(name) : null;
@@ -47,8 +47,13 @@ export function* propFiles(items: Iterable<{ kind: string; variant?: number }>, 
   for (const { kind, variant } of items) { const name = nameOf(kind, variantOf(kind, variant ?? 0), theme); if (name) names.add(name); }
   yield* awaitImported([...names]);
 }
-/** Benutzbare Dinge (`i_…`) wählen ihre Modelle selbst: Von ihnen kommt, was in der Tabelle steht. */
-export function* interactFiles(theme: string): Steps {
-  const kinds = importedIds('props').map((id) => id.split('/').find((part) => part.startsWith('i_'))).filter((k) => k !== undefined);
-  yield* propFiles([...new Set(kinds)].flatMap((kind) => Array.from({ length: findDef(kind)?.n ?? 1 }, (_, variant) => ({ kind, variant }))), theme);
+/** Arten, die nur in einem Gebiet stehen, mit ihren Gebieten; was hier fehlt, kommt überall vor */
+const HOME: Record<string, string> = { s_: 'mistsea hub', u_: 'undercity', k_: 'skychain' };
+/** Vorsätze der benutzbaren Dinge: allgemein, Jagd, Rohstoffe, Nebelmeer, Unterstadt, Himmelskette */
+const USED = /^[ihrsuk]_/;
+/** Benutzbare Dinge wählen ihre Modelle selbst: Von ihnen kommt, was in der Tabelle steht und im Gebiet vorkommen kann. */
+export function* interactFiles(theme: string, /** Rohstoffe der Karte */ resources: ReadonlySet<string>): Steps {
+  const kinds = importedIds('props').map((id) => id.split('/').find((part) => USED.test(part))).filter((k) => k !== undefined);
+  const here = kinds.filter((kind) => (kind.startsWith('r_') ? resources.has(kind.replace(/^r_|_x$/g, '')) : HOME[kind.slice(0, 2)]?.split(' ').includes(theme) ?? true));
+  yield* propFiles([...new Set(here)].flatMap((kind) => Array.from({ length: findDef(kind)?.n ?? 1 }, (_, variant) => ({ kind, variant }))), theme);
 }

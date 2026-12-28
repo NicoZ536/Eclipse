@@ -2,7 +2,8 @@ import { rise, spread } from '../../core/move';
 import { RARITIES, RARITY_COLOR } from '../../../contracts/ids';
 import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Part';
-import { ExtraDefs } from '../../props';
+import type { Theme } from '../theme';
+import { blends, ExtraDefs } from '../../props';
 import { frostRim, icicles, mound, snow, snowy } from '../../props/frost';
 import type { Kit, PropDef } from '../../props/kit';
 import { applyCarving, arc, carving, coals, floe, gem, glassFacets, horn, rune, sagChain, shard, stroke, VIOLET_GEM } from '../../props/magicKit';
@@ -21,14 +22,19 @@ function barrel(w: number, d: number, h: number, seg = 6, grow = 0): Part {
   const n = seg + 2; for (let i = 0; i < seg; i++) { p.quad(i, i + 1, n + i + 1, n + i); p.tri(i + 1, i, n - 1); p.tri(n + i, n + i + 1, 2 * n - 1); } return p.autoUV();
 }
 const CW = 1.24, CD = 0.8, CH = 0.52;
+/** Schatz: Münzhügel mit leuchtendem Grund in der Farbe der Seltenheit */
+const treasure = (k: Kit, v: number) => {
+  const glow = RARITY_COLOR[RARITIES[v]!];
+  k.add(lathe([[0.62, 0], [0.4, 0.07], [0, 0.11]], 10).scale(0.82, 1, 0.5).move(0, CH + 0.02, 0), k.glow(glow, 0.72)); for (let i = 0; i < 10; i++) { const a = i * 2.4, d = 0.1 + (i % 4) * 0.1; k.add(lathe([[0.075, 0], [0.075, 0.03]], 6).rotX(k.rnd(-0.7, 0.7)).rotZ(k.rnd(-0.7, 0.7)).move(Math.sin(a) * d * 1.2, CH + 0.08, Math.cos(a) * d * 0.7), gold(k)); } if (v >= 2) shard(k, 0.26, 0.07, gem('#ffffff', glow, glow), { y: CH + 0.05, tilt: 0.5, dir: 1 });
+};
+const PANELS = ['', '', '#4d5f86', '#5b4080', '#7a4a2a', '#b0a48c'];
 add('i_chest', 6, (k, v) => {
   const rich = v >= 2, wood = k.wood(rich ? { c: ['', '', '#4d5f86', '#5b4080', '#7a4a2a', '#b0a48c'][v]!, vivid: true } : {}), trim = v >= 3 ? gold(k) : iron(k), glow = RARITY_COLOR[RARITIES[v]!];
   k.add(box(CW - 0.06, CH, CD - 0.06, 0.03).taper(0, CH, 0.93, 1).move(0, 0.06, 0), wood); for (let i = 0; i < 5; i++) k.block(CW / 5 - 0.03, CH - 0.02, CD, (i - 2) * (CW / 5 - 0.012), 0.07, 0, wood, { bevel: 0.025 });
   for (const s of [-1, 1]) { k.add(box(0.13, CH + 0.05, CD + 0.08, 0.03).move(s * (CW / 2 - 0.05), 0.05, 0), trim); k.block(0.2, 0.12, 0.2, s * (CW / 2 - 0.06), 0, CD / 2 - 0.06, trim).block(0.2, 0.12, 0.2, s * (CW / 2 - 0.06), 0, -CD / 2 + 0.06, trim); k.add(box(0.09, CH + 0.03, CD + 0.05, 0.02).move(s * 0.27, 0.06, 0), trim); }
   for (const [w, d, x, z] of [[CW, 0.07, 0, CD / 2 - 0.03], [CW, 0.07, 0, -CD / 2 + 0.03], [0.07, CD, CW / 2 - 0.03, 0], [0.07, CD, -CW / 2 + 0.03, 0]] as const) k.block(w, 0.09, d, x, CH + 0.03, z, trim, { bevel: 0.02 });
   k.add(plate([[-0.13, 0], [0.13, 0], [0.16, 0.15], [0, 0.26], [-0.16, 0.15]], 0.06, 0.02).move(0, 0.28, CD / 2 + 0.05), trim); k.add(ico(0.05, 0).move(0, 0.42, CD / 2 + 0.09), k.glow(glow, 0.9, { move: { kind: 'shine', a: 0.7, d: 0.55 } }));
-  // Schatz: Münzhügel mit leuchtendem Grund
-  k.add(lathe([[0.62, 0], [0.4, 0.07], [0, 0.11]], 10).scale(0.82, 1, 0.5).move(0, CH + 0.02, 0), k.glow(glow, 0.72)); for (let i = 0; i < 10; i++) { const a = i * 2.4, d = 0.1 + (i % 4) * 0.1; k.add(lathe([[0.075, 0], [0.075, 0.03]], 6).rotX(k.rnd(-0.7, 0.7)).rotZ(k.rnd(-0.7, 0.7)).move(Math.sin(a) * d * 1.2, CH + 0.08, Math.cos(a) * d * 0.7), gold(k)); } if (v >= 2) shard(k, 0.26, 0.07, gem('#ffffff', glow, glow), { y: CH + 0.05, tilt: 0.5, dir: 1 });
+  treasure(k, v);
 });
 add('i_chest_lid', 6, (k, v) => {
   const wood = k.wood(v >= 2 ? { c: ['', '', '#4d5f86', '#5b4080', '#7a4a2a', '#b0a48c'][v]!, vivid: true } : {}), trim = v >= 3 ? gold(k) : iron(k), glow = RARITY_COLOR[RARITIES[v]!], H = 0.34;
@@ -36,6 +42,18 @@ add('i_chest_lid', 6, (k, v) => {
   k.add(plate([[-0.1, -0.14], [0, -0.2], [0.1, -0.14], [0.12, 0.1], [0, 0.16], [-0.12, 0.1]], 0.07, 0.02).move(0, 0.06, CD + 0.04), trim);
   if (v >= 2) for (const s of [-1, 1]) k.add(horn([s * 0.5, H * 0.7, CD * 0.3], [s * 0.78, H + 0.06, CD * 0.3], [s * 0.72, H + 0.36, CD * 0.42], 0.055), trim); if (v >= 1) { k.add(lathe([[0.15, 0], [0.12, 0.05], [0.07, 0.06]], 8).move(0, H + 0.005, CD / 2), trim); shard(k, 0.12, 0.075, gem('#ffffff', glow, glow, 1.2), { y: H + 0.05, z: CD / 2, sides: 6, sh: 0.35 }); }
 });
+
+/** Zwei Formen aus dem Generator: schlicht (Datei 0) und edel (Datei 3). Täfelung, Beschlag, Schatz und Edelsteine richten sich nach der Seltenheit */
+const chestForm = (v: number) => (v < 2 ? 0 : 3), chestDye = (t: Theme, v: number): Partial<Theme> => (v < 2 ? { metal: '#6d7382' } : { cloth: PANELS[v]!, metal: v === 2 ? '#6d7382' : '#d8a648' });
+blends.i_chest = { as: chestForm, dye: chestDye, extra(k, v) {
+  const rim = v >= 3 ? gold(k) : iron(k); k.add(box(CW - 0.12, 0.05, CD - 0.1, 0).move(0, CH - 0.03, 0), k.wood({ c: '#4e3a2a' }));
+  for (const [w, d, x, z] of [[CW, 0.08, 0, CD / 2 - 0.02], [CW, 0.08, 0, -CD / 2 + 0.02], [0.08, CD, CW / 2 - 0.03, 0], [0.08, CD, -CW / 2 + 0.03, 0]] as const) k.block(w, 0.09, d, x, CH + 0.02, z, rim, { bevel: 0.02 });
+  treasure(k, v); k.add(ico(0.05, 0).move(0, 0.4, CD / 2 + 0.09), k.glow(RARITY_COLOR[RARITIES[v]!], 0.9, { move: { kind: 'shine', a: 0.7, d: 0.55 } }));
+} };
+blends.i_chest_lid = { as: chestForm, dye: chestDye, extra(k, v) {
+  if (v < 1) return; const glow = RARITY_COLOR[RARITIES[v]!], y = 0.36;
+  k.add(lathe([[0.15, 0], [0.12, 0.05], [0.07, 0.06]], 8).move(0, y, CD / 2), v >= 3 ? gold(k) : iron(k)); shard(k, 0.12, 0.075, gem('#ffffff', glow, glow, 1.2), { y: y + 0.045, z: CD / 2, sides: 6, sh: 0.35 });
+} };
 
 // ---- Schreine
 const dais = (k: Kit, r: number, st: Paint, n = 8) => { k.add(lathe([[r, -0.05], [r, 0.14], [r * 0.94, 0.18]], n).rough(0.02, 3, 2), st); k.add(lathe([[r * 0.76, 0.16], [r * 0.76, 0.3], [r * 0.7, 0.34]], n).rotY(0.2).rough(0.015, 3, 5), st); };
