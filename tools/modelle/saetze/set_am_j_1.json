@@ -1,0 +1,13 @@
+{
+  "source": "set_am_j_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "-"},
+    {"id": "u_harpoon", "tones": {"steel": "#9b9ea3 #7e7c80 #504d53 #686366 #3f3d45 #2e2b30", "trim": "#7e4c23 #b97d40 #624027 #a76d33 #955d2a #43342d"}},
+    {"id": "u_nesrin_lens", "tones": {"#a8e0d2": "#57ceb9 #43958e #4db2a4 #386464", "trim": "#b07526 #6d4a24 #dca135 #4c3927 #656346 #8e6b34", "steel": "#35333a #58565e #69676f #43444c"}},
+    {"id": "u_key_ring", "tones": {"trim": "#da9342 #ac602d #c2753b #804522 #956944 #995224 #5e402d", "steel": "#5d4947 #302b2f #7a767a #4d3b3a #54525b #6a5f61"}}
+  ]
+}

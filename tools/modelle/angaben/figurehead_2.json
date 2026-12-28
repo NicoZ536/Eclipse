@@ -1,0 +1,24 @@
+{
+  "kind": "prop",
+  "id": "figurehead/2",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1500,620,340],
+  "crop": [[-3.071,-1.692,0.31],[7.643,3.384,0.42]],
+  "piece": [1,1],
+  "areas": [
+    {"color":"#986743","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#835131","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#bb7223","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#ae855f","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#c9a37a","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#e7d7b9","within":0.09,"stuff":"bone","tones":2},
+    {"color":"#c3b49f","within":0.09,"stuff":"bone","tones":2},
+    {"color":"#a09587","within":0.09,"stuff":"bone","tones":2},
+    {"color":"#3b3639","within":0.09,"paint":"#949198","tones":2},
+    {"color":"#544d4b","within":0.09,"paint":"#949198","tones":2},
+    {"color":"#766e66","within":0.09,"paint":"#949198","tones":2},
+    {"color":"#dc8910","within":0.09,"paint":"#d2a057","tones":2}
+  ]
+}

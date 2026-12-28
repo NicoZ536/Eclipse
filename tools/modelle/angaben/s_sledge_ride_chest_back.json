@@ -1,0 +1,30 @@
+{
+  "kind": "item",
+  "id": "s_sledge_ride_chest#back",
+  "facing": "+x",
+  "piece": [1,5],
+  "rotate": [0,120,0],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [-1.7464,-0.4753,-2.9652],
+  "stretch": [0.2095,0.2214,0.11],
+  "areas": [
+    {"color":"#6c1e2b","within":0.09,"tone":"grip","tones":1},
+    {"color":"#7b3620","within":0.09,"tone":"grip","tones":1},
+    {"color":"#8b4a30","within":0.09,"tone":"grip","tones":1},
+    {"color":"#7b694c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#50422d","within":0.09,"tone":"grip","tones":1},
+    {"color":"#9f8c6a","within":0.09,"tone":"grip","tones":1},
+    {"color":"#fce7ad","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#791c43","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#e4ce9e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c2ae84","within":0.09,"tone":"glow","tones":1},
+    {"color":"#2a2729","within":0.09,"tone":"dark","tones":1},
+    {"color":"#251c12","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4d4e53","within":0.09,"tone":"steel","tones":1},
+    {"color":"#414044","within":0.09,"tone":"steel","tones":1}
+  ]
+}

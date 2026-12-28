@@ -1,0 +1,20 @@
+{
+  "kind": "prop",
+  "id": "bones/2",
+  "facing": "+x",
+  "crease": 40,
+  "specks": 8,
+  "triangles": [2400,580,330],
+  "colors": 8,
+  "crop": [[0,0.5,0],[1,1,0.4]],
+  "areas": [
+    {"color":"#342313","within":0.09,"paint":"#7a684e","tones":2},
+    {"color":"#6d583e","within":0.09,"paint":"#7a684e","tones":2},
+    {"color":"#7d6d57","within":0.09,"paint":"#7a684e","tones":2},
+    {"color":"#543f24","within":0.09,"paint":"#7a684e","tones":2},
+    {"color":"#b09b5b","within":0.09,"stuff":"bone","tones":2},
+    {"color":"#e6d487","within":0.09,"stuff":"bone","tones":2},
+    {"color":"#ceba71","within":0.09,"stuff":"bone","tones":2},
+    {"color":"#89733f","within":0.09,"stuff":"bone","tones":2}
+  ]
+}

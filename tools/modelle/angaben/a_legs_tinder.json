@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "a_legs_tinder",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,340,150],
+  "level": [1,2],
+  "sleeve": {"limb":"thigh","relief":0.4,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#5d4028","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#70441b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#5c371a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#955225","within":0.09,"tone":"trim","tones":1},
+    {"color":"#965325","within":0.09,"tone":"trim","tones":1}
+  ]
+}

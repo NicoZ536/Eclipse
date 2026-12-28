@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "j_ring_lamplight",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 50,
+  "specks": 3,
+  "triangles": [900,420,180],
+  "areas": [
+    {"color":"#aeaeb2","within":0.09,"tone":"steel","tones":1},
+    {"color":"#92939a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#64666b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a19783","within":0.09,"tone":"steel","tones":1},
+    {"color":"#fad90a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d5b753","within":0.09,"tone":"glow","tones":1},
+    {"color":"#b8a571","within":0.09,"tone":"glow","tones":1},
+    {"color":"#191b1e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#34363a","within":0.09,"tone":"dark","tones":1}
+  ]
+}

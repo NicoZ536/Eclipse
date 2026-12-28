@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "j_amulet_lastcandle",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#f3dc8c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#e7c36f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#f59b0b","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e95a02","within":0.09,"tone":"glow","tones":1},
+    {"color":"#f37707","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a33705","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a56d22","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7d410e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#975818","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c2903f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#3d1e28","within":0.09,"tone":"dark","tones":1}
+  ]
+}

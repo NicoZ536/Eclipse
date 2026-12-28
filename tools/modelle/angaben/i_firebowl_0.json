@@ -1,0 +1,16 @@
+{
+  "kind": "prop",
+  "id": "i_firebowl/0",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [2200,1500,480],
+  "stretch": [1.13,1,1.1],
+  "areas": [
+    {"color":"#304564","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#24354f","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#4a5d78","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#495d78","within":0.09,"stuff":"metal","tones":2}
+  ]
+}

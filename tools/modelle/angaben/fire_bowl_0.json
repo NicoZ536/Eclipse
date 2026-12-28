@@ -1,0 +1,21 @@
+{
+  "kind": "prop",
+  "id": "fire_bowl/0",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1700,800,400],
+  "live": ["flame","spark","shine","smoke"],
+  "crop": [[0.7,-3.257,0.07],[0.94,6.515,0.213]],
+  "piece": [1,1],
+  "height": 1.95,
+  "stretch": [1.5,1,1.55],
+  "areas": [
+    {"color":"#464044","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#353034","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#4c4649","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#373235","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#70685f","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6b635b","within":0.09,"stuff":"stone","tones":2}
+  ]
+}

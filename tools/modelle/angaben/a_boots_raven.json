@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "a_boots_raven",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 28,
+  "specks": 8,
+  "triangles": [700,440,180],
+  "sleeve": {"limb":"shin","relief":0.65,"y":[-0.54,0.03]},
+  "areas": [
+    {"color":"#673a27","within":0.09,"tone":"wood","tones":1},
+    {"color":"#44261f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#7d4d23","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5c2e22","within":0.09,"tone":"wood","tones":1},
+    {"color":"#e1a233","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bd8536","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9d6b2f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ecc68b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dfa033","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9a682d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ecc58a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c58b37","within":0.09,"tone":"trim","tones":1},
+    {"color":"#312a36","within":0.09,"tone":"dark","tones":1},
+    {"color":"#403846","within":0.09,"tone":"dark","tones":1},
+    {"color":"#201b17","within":0.09,"tone":"dark","tones":1},
+    {"color":"#840bb8","within":0.09,"tone":"dark","tones":1},
+    {"color":"#498b85","within":0.09,"tone":"dark","tones":1},
+    {"color":"#302934","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3f3745","within":0.09,"tone":"dark","tones":1}
+  ]
+}

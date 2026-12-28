@@ -3,9 +3,9 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_codex_eye", "height": 0.58},
-    {"id": "o_codex_herbal", "height": 0.54},
-    {"id": "u_venom_ledger", "height": 0.60},
-    {"id": "o_urn_canopic", "height": 0.65}
+    {"id": "o_codex_eye", "height": 0.58, "stretch": [1.7, 1, 1], "tones": {"cloth": "#653966 #6a3f56 #7c5161 #6a348c #592e69", "trim": "#c08a2c #936649 #a5763f #9f7661 #b68f70", "grip": "#7d5149", "bone": "#8f6766"}, "areas": [{"color": "#6a348c", "within": 0.09, "box": [[-0.04, 0.035, -1], [0.045, 0.115, 1]], "tone": "glow", "tones": 1}, {"color": "#653966", "within": 0.09, "box": [[-0.04, 0.035, -1], [0.045, 0.115, 1]], "tone": "glow", "tones": 1}, {"color": "#592e69", "within": 0.09, "box": [[-0.04, 0.035, -1], [0.045, 0.115, 1]], "tone": "glow", "tones": 1}]},
+    {"id": "o_codex_herbal", "height": 0.54, "stretch": [1.7, 1, 1], "tones": {"wood": "#804421 #513932 #643a21", "trim": "#9b7135 #b8832d", "bone": "#c59761 #8b5c2e", "#b9766c": "#e66351 #da7c55 #c95d43 #b68559", "#7d8a4c": "#6e7a2c"}},
+    {"id": "u_venom_ledger", "height": 0.6, "stretch": [1.6, 1, 1], "tones": {"bone": "#ceb779 #b49a65 #908057 #706344", "glow": "#2ae432 #4edd80 #65d6ae #58a2a0 #68bfbd #71d2d1 #397e78", "cloth": "#354f2d #2d6055", "dark": "#212117 #432c1f"}},
+    {"id": "o_urn_canopic", "height": 0.65, "stretch": [1.1, 1, 1], "tones": {"stone": "#625545 #342c18 #775d3d #93703c #4e3d34", "bone": "#d8bd82 #c0996a", "trim": "#bf8e2e #ad8033 #ad6b48 #9b8863", "dark": "#1c1a0b"}}
   ]
 }

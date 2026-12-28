@@ -1,0 +1,13 @@
+{
+  "source": "set_am_k_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "s_ash_chain_amulet", "tones": {"trim": "#942f16 #651b0f #792212 #42211b #b84218", "glow": "#e1460d #cb3d0e", "steel": "#3a3a3f #534c53 #2c2628"}},
+    {"id": "s_endless_road_amulet", "specks": 3, "triangles": [1000, 420, 180], "tones": {"trim": "#a6701e #653a1e #954317 #c28b30 #7f3815 #854e21 #ae8460 #8c694c", "edge": "#d5c5b4 #beaea1", "steel": "#82716d #92837f #675754 #4c3d3c"}},
+    {"id": "s_sledge_ride_amulet", "tones": {"#8a5a9a": "#7a00a9 #701381 #7e355d", "trim": "#c89231 #946015 #b67f29 #9d5745 #594134", "steel": "#9f958f #927f6f #675850 #46565b #383c41", "dark": "#3b2f29"}},
+    {"id": "s_summer_garden_amulet", "specks": 4, "tones": {"#e0a17e": "#e67a50 #eb655d #ba744a", "#c98a70": "#f7b678 #cd8236", "cloth": "#6f9b41 #788645 #9b7e49", "wood": "#8b3d15 #773312", "steel": "#403b3e #645659 #56474d"}}
+  ]
+}

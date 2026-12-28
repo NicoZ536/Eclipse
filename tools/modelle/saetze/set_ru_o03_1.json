@@ -1,0 +1,12 @@
+{
+  "source": "set_ru_o03_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 8, "colors": 8},
+  "pieces": [
+    {"id": "bones/0", "base": "bone", "triangles": [3000, 1500, 480], "crop": [[0, 0.5, 0.65], [1, 1, 1]], "tones": {"#5a4a3c": "#3e2d17 #5a4525"}},
+    {"id": "bones/1", "base": "bone", "triangles": [2200, 890, 400], "crop": [[0, 0.5, 0.4], [1, 1, 0.65]], "tones": {"#5a4a3c": "#352513 #4c371c #654e28"}, "height": 0.5},
+    {"id": "bones/2", "base": "bone", "triangles": [2400, 580, 330], "crop": [[0, 0.5, 0], [1, 1, 0.4]], "tones": {"#7a684e": "#342313 #6d583e #7d6d57 #543f24"}},
+    {"id": "skull_pile/0", "base": "bone", "triangles": [4200, 1950, 480], "crop": [[0, 0, 0], [1, 0.5, 1]], "tones": {"#5a4a3c": "#322212 #50391d"}, "colors": 4, "specks": 15, "height": 0.92, "stretch": [1.2, 1, 1.2], "flames": [[0, 0.85, 0, 0.15]]}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "kind": "item",
+  "id": "a_helm_merchant",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [-0.8787,-0.1302,-0.0366],
+  "stretch": [0.7219,0.7298,0.6479],
+  "least": 0.1,
+  "drop": [[[-9.8787,-9.1302,-9.0366],[-0.2512,8.8698,8.9634]],[[-9.8787,-9.1302,-9.0366],[8.1213,-0.0502,8.9634]],[[-9.8787,0.3798,-9.0366],[8.1213,8.8698,8.9634]]],
+  "areas": [
+    {"color":"#654b3e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6a2e16","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#944619","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#a6541c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#7e583e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c68546","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#513f3a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#9a6a45","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#ae4309","within":0.09,"tone":"trim","tones":1},
+    {"color":"#1a1712","within":0.09,"tone":"grip","tones":1},
+    {"color":"#394252","within":0.09,"tone":"grip","tones":1},
+    {"color":"#311f1d","within":0.09,"tone":"grip","tones":1},
+    {"color":"#2f313a","within":0.09,"tone":"grip","tones":1}
+  ]
+}

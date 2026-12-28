@@ -1,0 +1,13 @@
+{
+  "kind": "prop",
+  "id": "tree_dead/0",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 200,
+  "triangles": [1600,900,450],
+  "colors": 4,
+  "areas": [
+    {"color":"#65544c","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#392a26","within":0.09,"stuff":"bark","tones":2}
+  ]
+}

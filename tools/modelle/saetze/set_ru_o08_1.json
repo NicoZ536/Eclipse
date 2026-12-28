@@ -1,0 +1,12 @@
+{
+  "source": "set_ru_o08_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 60, "colors": 5},
+  "pieces": [
+    {"id": "statue/1", "base": "stone", "triangles": [3600, 1740, 480]},
+    {"id": "statue/2", "base": "stone", "triangles": [3600, 1800, 480]},
+    {"id": "statue_broken/0", "base": "stone", "triangles": [3400, 1800, 480], "offset": [-0.15, 0, -0.1]},
+    {"id": "-", "base": "stone", "triangles": [3400, 1900, 480]}
+  ]
+}

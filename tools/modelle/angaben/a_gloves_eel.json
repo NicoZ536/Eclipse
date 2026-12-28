@@ -1,0 +1,18 @@
+{
+  "kind": "item",
+  "id": "a_gloves_eel",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#18554e","within":0.09,"tone":"dark","tones":1},
+    {"color":"#b0aea6","within":0.09,"tone":"steel","tones":1},
+    {"color":"#67807a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#076ead","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#065b8a","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

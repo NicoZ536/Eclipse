@@ -4,7 +4,7 @@ import { noise3 } from '../core/noise';
 import { MOVE, packMove, pivotOf, turnMove, type Move } from '../core/move';
 
 /** Oberflächenarten: bestimmen das Detailmuster im Shader. */
-export const SURF = { plain: 0, stone: 1, wood: 2, leaf: 3, metal: 4, cloth: 5, /** Rauch und Funken: ohne Schraffur und ohne Tuschekontur */ air: 6 } as const;
+export const SURF = { plain: 0, stone: 1, wood: 2, leaf: 3, /** Laub: wie leaf, aber mit Blattbögen und zwei Tönen statt Strichlage (core/world.ts, `leafInk`); Schnee, Sand und Fell bleiben leaf */ foliage: 3.3, metal: 4, cloth: 5, /** Rauch und Funken: ohne Schraffur und ohne Tuschekontur */ air: 6 } as const;
 export interface Paint {
   /** Grundfarbe */ c: string; /** dunkle Farbe unten/in Mulden */ lo?: string; /** Farbe nach oben gerichteter Flächen (Moos, Asche, Schnee) */ top?: string; /** 0..1 Deckung von top */ topAmt?: number;
   /** Helligkeitsstreuung je Fläche */ vary?: number; /** Kantenaufhellung */ edge?: number; /** Höhenbereich des Verlaufs lo→c */ y0?: number; y1?: number;
@@ -79,6 +79,8 @@ export class Geo {
       const k = 1 - 0.82 * Math.min(1, (occ / Math.max(1, tot)) * 1.35); this.tone[i]! *= k;
     }
   }
+  /** backt die Umgebungsverdeckung, ohne ein Netz zu bauen */
+  shaded(): this { this.bakeAO(); return this; }
   get tris() { return this.idx.length / 3; }
   build(ao = true): THREE.BufferGeometry {
     if (ao) this.bakeAO(); const n = this.pos.length / 3, g = new THREE.BufferGeometry(), nr = new Int8Array(n * 4), c = new Uint8Array(n * 4), m = new Uint8Array(n * 4), mv = new Uint8Array(n * 4), smoky = this.smoky(), uv = new Int16Array(n * 2);

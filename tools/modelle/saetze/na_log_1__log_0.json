@@ -1,0 +1,21 @@
+{
+  "source": "na_log_1",
+  "kind": "prop",
+  "facing": "-z",
+  "pieces": [
+    {
+      "id": "log/0",
+      "base": "bark",
+      "specks": 60,
+      "triangles": [
+        930,
+        600,
+        320
+      ],
+      "tones": {
+        "wood": "#edbc78 #dea665 #be864f",
+        "bone": "#d9c07f"
+      }
+    }
+  ]
+}

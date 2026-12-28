@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "s_gravediggers_legs",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 2,
+  "triangles": [900,500,190],
+  "level": [1,2],
+  "sleeve": {"limb":"thigh","relief":0.6,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#4e2e17","within":0.09,"tone":"grip","tones":1},
+    {"color":"#654c27","within":0.09,"tone":"grip","tones":1},
+    {"color":"#37281f","within":0.09,"tone":"grip","tones":1},
+    {"color":"#4e3119","within":0.09,"tone":"grip","tones":1},
+    {"color":"#3c2111","within":0.09,"tone":"grip","tones":1},
+    {"color":"#dbc180","within":0.09,"tone":"bone","tones":1},
+    {"color":"#cbb076","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8f7242","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d9bf7f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8e7243","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c0a46d","within":0.09,"tone":"bone","tones":1},
+    {"color":"#1e1309","within":0.09,"tone":"dark","tones":1},
+    {"color":"#59220a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5a210a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#1f140a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#553d20","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#574322","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b29662","within":0.09,"tone":"trim","tones":1}
+  ]
+}

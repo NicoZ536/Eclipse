@@ -3,10 +3,10 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_relic_gable", "height": 0.65},
-    {"id": "o_relic_dome", "height": 0.65},
-    {"id": "o_lamp_antler", "height": 0.68},
-    {"id": "o_lamp_crown", "height": 0.68},
-    {"id": "o_lamp_shell", "height": 0.68}
+    {"id": "o_relic_gable", "height": 0.65, "stretch": [1.2, 1, 1], "tones": {"steel": "#3a5258 #4c5d7f #4866c0 #2d4983 #3d516b #52659d", "trim": "#304938", "glow": "#09bafd #136ade #0994fb #1c3d9f #1751c2", "dark": "#190e7e"}},
+    {"id": "o_relic_dome", "height": 0.65, "stretch": [1.15, 1, 1], "tones": {"dark": "#3c1c5f #281159 #631551 #572352 #4c1b5b #6a2746 #7c1748", "trim": "#931b3f", "glow": "#f83b25 #fb723a #c92f37 #e33c34 #ae233a"}, "areas": [{"color": "#3c1c5f", "within": 0.09, "box": [[-1, 0.085, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#281159", "within": 0.09, "box": [[-1, 0.085, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#631551", "within": 0.09, "box": [[-1, 0.085, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#572352", "within": 0.09, "box": [[-1, 0.085, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#4c1b5b", "within": 0.09, "box": [[-1, 0.085, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#6a2746", "within": 0.09, "box": [[-1, 0.085, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#7c1748", "within": 0.09, "box": [[-1, 0.085, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#ae233a", "within": 0.09, "box": [[-1, 0.085, -1], [1, 1, 1]], "tone": "trim", "tones": 1}, {"color": "#3c1c5f", "within": 0.09, "box": [[-1, -1, -1], [1, -0.195, 1]], "tone": "trim", "tones": 1}, {"color": "#281159", "within": 0.09, "box": [[-1, -1, -1], [1, -0.195, 1]], "tone": "trim", "tones": 1}, {"color": "#631551", "within": 0.09, "box": [[-1, -1, -1], [1, -0.195, 1]], "tone": "trim", "tones": 1}, {"color": "#572352", "within": 0.09, "box": [[-1, -1, -1], [1, -0.195, 1]], "tone": "trim", "tones": 1}, {"color": "#4c1b5b", "within": 0.09, "box": [[-1, -1, -1], [1, -0.195, 1]], "tone": "trim", "tones": 1}, {"color": "#6a2746", "within": 0.09, "box": [[-1, -1, -1], [1, -0.195, 1]], "tone": "trim", "tones": 1}, {"color": "#7c1748", "within": 0.09, "box": [[-1, -1, -1], [1, -0.195, 1]], "tone": "trim", "tones": 1}]},
+    {"id": "o_lamp_antler", "height": 0.68, "stretch": [1.2, 1, 1], "tones": {"bone": "#caa6da #a787ad #7b5b8a", "glow": "#11dadc #20a5ae #10c5c3 #266c88", "dark": "#110b19", "wood": "#3b0d55 #41146e #322346 #512171 #2a3768 #5a255f", "grip": "#623948"}},
+    {"id": "o_lamp_crown", "height": 0.68, "tones": {"trim": "#7c4653 #8b4d39 #b26f5d #d38a66 #c98a81 #a06374 #60314c #a05b44", "glow": "#f7b34e #eca261 #fac55b", "dark": "#2a1359 #391a57 #482250 #592f5f"}},
+    {"id": "o_lamp_shell", "height": 0.68, "stretch": [1.1, 1, 1], "tones": {"bone": "#a590c8 #c195ca #c28c96", "glow": "#0cd0fe #06b6fd #097eed #07a4fb #7778b8 #0890f7 #7687d0 #6196e3 #467ed4"}}
   ]
 }

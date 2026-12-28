@@ -39,3 +39,22 @@ describe('Haar und Kameraabstand', () => {
     expect(Math.abs(last)).toBeGreaterThan(0.005); expect(jump).toBeLessThan(0.03);
   });
 });
+
+describe('Haar unter einem Rückenteil', () => {
+  const lid = { at: 0.2, slope: 0.2, down: 0.3 };
+  /** Lauf mit Drehung, Halt und Wind: weitester Abstand eines Kettenpunkts hinter der Ebene am Brustkorb, solange er auf Höhe des Teils liegt (Modellmaß) */
+  function beyond(under: boolean) {
+    const rig = bipedRig(body({})), c = rig.at('chest');
+    rig.chain('haar', 'head', [[0, 1.6, -0.14], [0, c[1] + 0.2, c[2] - 0.15], [0, c[1], c[2] - 0.19], [0, c[1] - 0.2, c[2] - 0.23], [0, c[1] - 0.45, c[2] - 0.27]], { hair: true, stiff: 0.028, gravity: 5, drag: 3, collide: false, radial: [0, 0, -1], ...(under ? { lid } : {}) });
+    const state = new BoneState(rig), sim = new ChainSim(state, rig.chains, []), root = new THREE.Matrix4(), chain = rig.chains[0]!, head = rig.id('head'), chest = rig.id('chest'), p = new THREE.Vector3(), turn = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1); let most = -1, z = 0;
+    for (let i = 0; i < 300; i++) {
+      if (i > 20 && i < 200) z += 6 * DT; sim.wind = i > 200 ? 6 : 0;
+      root.compose(p.set(0, 0, z), turn.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i > 100 ? Math.min(2.4, (i - 100) * 0.08) : 0), one);
+      for (let b = 1; b <= head; b++) state.follow(b); sim.step(root, DT, 1);
+      for (let b = 1; b < chain.count; b++) { p.copy(state.p[chain.first + b]!).sub(state.p[chest]!); if (p.y > -lid.down) most = Math.max(most, (p.y * lid.slope - p.z - lid.at) / Math.hypot(1, lid.slope)); }
+    }
+    return most;
+  }
+  it('bleibt in Lauf, Drehung und Wind darunter', () => { expect(beyond(true)).toBeLessThan(0.004); });
+  it('schwänge ohne Grenze hindurch', () => { expect(beyond(false)).toBeGreaterThan(0.03); });
+});

@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "a_gloves_livery",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.235,0.01]},
+  "areas": [
+    {"color":"#636955","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#7c7961","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#423d30","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#604c30","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#626955","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#454132","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#76583a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#76745c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#ecddc3","within":0.09,"tone":"edge","tones":1},
+    {"color":"#cbbea2","within":0.09,"tone":"edge","tones":1},
+    {"color":"#b0a68b","within":0.09,"tone":"edge","tones":1},
+    {"color":"#998e72","within":0.09,"tone":"edge","tones":1},
+    {"color":"#92896f","within":0.09,"tone":"edge","tones":1},
+    {"color":"#ecddc2","within":0.09,"tone":"edge","tones":1},
+    {"color":"#ada489","within":0.09,"tone":"edge","tones":1},
+    {"color":"#ae7b1e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#926e2b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#896747","within":0.09,"tone":"trim","tones":1}
+  ]
+}

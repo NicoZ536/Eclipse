@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "a_legs_kiln",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [700,420,170],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.5,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#3b3a36","within":0.09,"tone":"dark","tones":1},
+    {"color":"#814c2d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#603721","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9c7c6d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#4b3123","within":0.09,"tone":"trim","tones":1},
+    {"color":"#824d2d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5f3721","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a08071","within":0.09,"tone":"trim","tones":1},
+    {"color":"#493123","within":0.09,"tone":"trim","tones":1}
+  ]
+}

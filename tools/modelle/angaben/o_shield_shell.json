@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "o_shield_shell",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.72,
+  "stretch": [1.45,1,1],
+  "areas": [
+    {"color":"#586067","within":0.09,"tone":"steel","tones":1},
+    {"color":"#73787b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#939892","within":0.09,"tone":"steel","tones":1},
+    {"color":"#bcaa9b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d0bfad","within":0.09,"tone":"bone","tones":1},
+    {"color":"#2c4951","within":0.09,"tone":"trim","tones":1},
+    {"color":"#295c61","within":0.09,"tone":"trim","tones":1}
+  ]
+}

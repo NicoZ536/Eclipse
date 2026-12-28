@@ -8,7 +8,8 @@ import type { Steps } from '../figures/core/tables';
 import { Geo, SURF, washColor } from '../geo/Geo';
 import type { Tone } from '../../data/items/looks/solids';
 import { fitModel, shiftMesh } from './fit';
-import { THICK_STEP, type Look, type MeshData, type Stuff, type StuffColours } from './format';
+import { packMove, rise, swing, type Move } from '../core/move';
+import { THICK_STEP, type Look, type MeshData, type Motion, type Panel, type Stuff, type StuffColours } from './format';
 
 export { fitModel, shiftMesh };
 /** Netzstufe: 0 = nah, 1 = Spielansicht, 2 = fern */
@@ -134,9 +135,9 @@ function paintsOf(d: MeshData): Paint[] {
  * Zeichnet einen Gegenstand im Rahmen des Baukastens (Waffe in der Hand, Rüstungsteil am Körper). Normalen, Hülle und Netzstufen entstehen dort wie bei jedem anderen Teil.
  * `tones` sind die Farben des Stücks je Stoff: So tragen viele Stücke dieselbe Form in ihren eigenen Farben, und Seltenes leuchtet weiter.
  */
-export function drawItem(s: Sculpt, skin: Skin, d: MeshData, tones?: Record<Tone, Paint>): void {
+export function drawItem(s: Sculpt, skin: Skin, d: MeshData, tones?: Record<Tone, Paint>, /** mit Umrisshülle */ line = true): void {
   s.later(() => {
-    const own = paintsOf(d), paint = tones ? own.map((p, i) => { const t = d.looks[i]!.tone; return t ? tones[t] : p; }) : own, list = d.lists[s.close ? 0 : 1], known = new Map<number, number>(), part = s.begin({ skin, noOcc: true, crease: 40 });
+    const own = paintsOf(d), paint = tones ? own.map((p, i) => { const t = d.looks[i]!.tone; return t ? tones[t] : p; }) : own, list = d.lists[s.close ? 0 : 1], known = new Map<number, number>(), part = s.begin({ skin, noOcc: true, crease: 40, line });
     const at = (v: number) => {
       let i = known.get(v);
       if (i === undefined) {
@@ -154,16 +155,19 @@ export function drawItem(s: Sculpt, skin: Skin, d: MeshData, tones?: Record<Tone
 
 /** Farben eines Bodenstücks je Stoff, linear */
 export type GroundTones = (tone: Tone) => { c: [number, number, number]; glow: number; surf: number };
+/** Laub säuft im Schatten nicht ab: dieselbe Aufhellung und derselbe dunkelste Tonwert wie im Bauplan der Bäume (props/natureTrees.ts, `crown`) */
+const LEAF_GLOW = 0.09, LEAF_FLOOR = 0.42;
+/** So viel vom hellen Laubton liegt auf nach oben gerichteten Flächen des dunklen */ const LEAF_TOP = 0.3;
 /** Punkte einer Datei in das Netz einer Requisite übernehmen; `place` setzt Lage und Größe (Bodenstücke) */
 function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, number]) => [number, number, number] = (p) => p, tones?: GroundTones, dye?: (v: number, at: number) => void): void {
   const known = new Map<number, number>();
   for (const v of d.lists[level]) {
     let i = known.get(v);
     if (i === undefined) {
-      const look = d.looks[d.look[v]!]!, own = look.tone && tones?.(look.tone), glow = own ? own.glow : look.glow ?? 0, surf = own ? own.surf : look.surf ?? SURF.plain, p = place([d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!]);
+      const look = d.looks[d.look[v]!]!, own = look.tone && tones?.(look.tone), leafy = look.stuff === 'leafA' || look.stuff === 'leafB', glow = own ? own.glow : look.glow ?? (leafy ? LEAF_GLOW : 0), surf = own ? own.surf : leafy ? SURF.foliage : look.surf ?? SURF.plain, p = place([d.position[v * 3]!, d.position[v * 3 + 1]!, d.position[v * 3 + 2]!]);
       known.set(v, (i = geo.pos.length / 3));
       geo.pos.push(...p); geo.nor.push(d.normal[v * 3]!, d.normal[v * 3 + 1]!, d.normal[v * 3 + 2]!); geo.col.push(...(own ? own.c : look.c));
-      geo.tone.push(glow > 0.5 ? 1 : (d.shade[v]! / 255) * 1.4); geo.mat.push(glow, look.sway ? Math.min(1, look.sway * Math.max(0, p[1]) * 0.5) : 0, surf, surf === SURF.metal ? 0.6 : 0);
+      const tone = (d.shade[v]! / 255) * 1.4; geo.tone.push(glow > 0.5 ? 1 : leafy ? LEAF_FLOOR + (1 - LEAF_FLOOR * 0.8) * tone : tone); geo.mat.push(glow, look.sway ? Math.min(1, look.sway * Math.max(0, p[1]) * 0.5) : 0, surf, surf === SURF.metal ? 0.6 : look.stuff === 'warm' ? 1 /* flackert mit dem Feuerschein */ : 0);
       geo.mov.push(0, 0, 0, 0); geo.uv.push(d.hatch[v * 2]!, d.hatch[v * 2 + 1]!); dye?.(v, i);
     }
     geo.idx.push(i);
@@ -173,19 +177,54 @@ function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, n
 const COVER: Partial<Record<Stuff, number>> = { stone: 0.75, rock: 1, bark: 0.6 };
 /** Färbt die Stoffe nach dem Gebiet: jeder Punkt in seiner Farbe, oben aufliegend, was dort liegen bleibt. */
 function regional(geo: Geo, d: MeshData, looks: Look[], t: StuffColours) {
-  const own = looks.map((l) => (l.stuff ? (l.stuff === 'glow' || l.stuff === 'warm' ? new THREE.Color(t[l.stuff]).toArray() : washColor(t[l.stuff], l.stuff === 'cloth' || l.stuff === 'clothB')).map((c) => c * (l.k ?? 1)) : null)), moss = washColor(t.moss);
+  const own = looks.map((l) => (l.stuff ? (l.stuff === 'glow' || l.stuff === 'warm' ? new THREE.Color(t[l.stuff]).toArray() : washColor(t[l.stuff], l.stuff === 'cloth' || l.stuff === 'clothB')).map((c) => c * (l.k ?? 1)) : null)), moss = washColor(t.moss), sun = washColor(t.leafB);
   return (v: number, at: number) => {
     const n = d.look[v]!, c = own[n]; if (!c) return;
     const x = geo.pos[at * 3]!, y = geo.pos[at * 3 + 1]!, z = geo.pos[at * 3 + 2]!, spot = noise3(x * 2.1 + geo.seed, y * 2.1, z * 2.1) - 0.5, light = 1 + (looks[n]!.noise ?? 0.1) * spot * 1.2;
+    if (looks[n]!.stuff === 'leafA') { const up = LEAF_TOP * Math.max(0, geo.nor[at * 3 + 1]!); for (let i = 0; i < 3; i++) geo.col[at * 3 + i] = (c[i]! + (sun[i]! - c[i]!) * up) * light; return; }
     const amount = (COVER[looks[n]!.stuff!] ?? 0) * t.mossAmt, over = amount * Math.min(1, Math.max(0, (geo.nor[at * 3 + 1]! - 0.25 + spot * 0.9) * 2));
     for (let i = 0; i < 3; i++) geo.col[at * 3 + i] = c[i]! * light + (moss[i]! - c[i]! * light) * over;
   };
 }
+type Point = [number, number, number];
+/** Helligkeit der Schautafel: ruhig und etwas heller als der raue Stein */
+const TABLE_TONE = 0.98;
+/** Behauener Block im Stein: Vorder- und Rückseite sind die Schautafeln, vier Seitenflächen verbinden sie, damit nirgends ein Spalt offen steht */
+function table(geo: Geo, { x, y, z, slope }: Panel, c: [number, number, number]) {
+  const depth = (h: number) => z - slope * h, long = Math.hypot(1, slope), low = depth(y[0]), high = depth(y[1]);
+  const face = (normal: Point, corners: readonly (readonly [Point, number, number])[]) => {
+    const from = geo.pos.length / 3;
+    for (const [p, u, v] of corners) { geo.pos.push(...p); geo.nor.push(...normal); geo.col.push(...c); geo.tone.push(TABLE_TONE); geo.mat.push(0, 0, SURF.stone, 0); geo.mov.push(0, 0, 0, 0); geo.uv.push(u, v); }
+    geo.idx.push(from, from + 1, from + 2, from, from + 2, from + 3);
+  };
+  for (const side of [1, -1]) {
+    const [left, right] = side > 0 ? x : [x[1], x[0]]; // von vorn auf die jeweilige Seite gesehen
+    face([0, slope / long, side / long], [[[left, y[0], side * low], x[0], y[0]], [[right, y[0], side * low], x[1], y[0]], [[right, y[1], side * high], x[1], y[1]], [[left, y[1], side * high], x[0], y[1]]]);
+    const edge = side > 0 ? x[1] : x[0];
+    face([side, 0, 0], [[[edge, y[0], side * low], -low, y[0]], [[edge, y[0], -side * low], low, y[0]], [[edge, y[1], -side * high], high, y[1]], [[edge, y[1], side * high], -high, y[1]]]);
+  }
+  face([0, 1, 0], [[[x[0], y[1], high], x[0], -high], [[x[1], y[1], high], x[1], -high], [[x[1], y[1], -high], x[1], high], [[x[0], y[1], -high], x[0], high]]);
+}
+/** Bewegt einen Teil des Netzes im Vertexschritt, siehe core/move.ts */
+function animate(geo: Geo, m: Motion) {
+  const move: Move = m.kind === 'hang' ? swing(m.y ?? 0, m.a, m.ph ?? 0, m.d) : m.kind === 'shine' ? rise(m.a, m.d, undefined, m.ph) : { kind: 'hover', a: m.a, ph: m.ph ?? 0, d: m.d ?? 0.8 };
+  for (let i = 0; i < geo.pos.length; i += 3) {
+    const p = [geo.pos[i]!, geo.pos[i + 1]!, geo.pos[i + 2]!] as const, at = i / 3;
+    if (geo.mov[at * 4]) continue; // Teile des Bauplans haben ihre eigene Bewegung
+    if (m.kind === 'shine' && geo.mat[at * 4]! <= 0.5) continue;
+    if (m.box && p.some((v, k) => v < m.box![0][k]! || v > m.box![1][k]!)) continue;
+    packMove(move, ...p, geo.nor[i]!, geo.nor[i + 1]!, geo.nor[i + 2]!).forEach((v, k) => { geo.mov[at * 4 + k] = v; });
+  }
+}
 /** Netz einer Requisite; `flame` zeichnet die Flammen des Baukastens dazu, damit Feuer sich weiter bewegt. */
-export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z: number, size: number) => void, /** Farben des Gebiets, in dem sie steht */ region?: StuffColours): THREE.BufferGeometry {
+export function propMesh(d: MeshData, geo: Geo, flame: (x: number, y: number, z: number, size: number) => void, /** Farben des Gebiets, in dem sie steht */ region?: StuffColours, /** Teile, die der Bauplan beisteuert */ extra?: () => void, /** letzter Schliff an den Punkten der Datei */ finish?: () => void): THREE.BufferGeometry {
   if (d.kind === 'figure') throw new Error('Modelldatei: Figur statt Requisite');
   pour(geo, d, 0, undefined, undefined, region && regional(geo, d, d.looks, region));
+  finish?.();
+  for (const m of d.motions ?? []) animate(geo, m);
+  if (d.panel && region) table(geo, d.panel, washColor(region.stone));
   for (const f of d.flames ?? []) flame(...f);
+  extra?.();
   return geo.build(false); // die Verdeckung steht schon in der Datei
 }
 /** Dasselbe Stück als Beute am Boden, auf `size` Meter gebracht und um seine Mitte gelegt */

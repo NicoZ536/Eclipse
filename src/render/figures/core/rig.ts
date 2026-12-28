@@ -17,13 +17,16 @@ export const body = (o: Partial<Body>): Body => {
   b.hipH = o.hipH ?? b.legU + b.legL + b.ankle; return b;
 };
 
+/** Ebene am Rücken, vor der Haar und Umhang bleiben, solange ein Rückenteil darauf liegt. Alles im Rahmen des Brustknochens (m): Abstand nach hinten auf seiner Höhe, Zunahme je Meter nach unten, Tiefe, bis zu der das Teil reicht */
+export interface Lid { at: number; slope: number; down: number }
 export interface ChainDef {
   name: string; parent: number; first: number; count: number;
   /** Rückstellkraft zur Ruheform 0..1 */ stiff: number; gravity: number; drag: number;
   /** Seitlicher Nachbar (Kette) für Tuchzusammenhalt */ side: number;
   /** Abstand zum Körper für die Kollision */ pad: number;
-  /** Spitze der letzten Kette (Ruhelage) */ tip: V3; collide: boolean; /** Außenrichtung (Modellraum): Tuch wird stets dorthin geschoben, nie durch den Körper hindurch */ radial: V3 | null; /** größter Winkel der Glieder gegen das Lot (Bogenmaß): schweres Tuch stellt sich nie wie ein Brett auf */ lift: number; /** Knochen, auf dem die Kette aufliegt: Von ihm kommt die Außenrichtung, etwa bei langem Haar von der Brust, auch wenn sich der Kopf dreht */ onto?: number;
+  /** Spitze der letzten Kette (Ruhelage) */ tip: V3; collide: boolean; /** Außenrichtung (Modellraum): Tuch wird stets dorthin geschoben, nie durch den Körper hindurch */ radial: V3 | null; /** größter Winkel der Glieder gegen das Lot (Bogenmaß): schweres Tuch stellt sich nie wie ein Brett auf */ lift: number; /** Knochen, auf dem die Kette aufliegt: Von ihm kommt die Außenrichtung, etwa bei langem Haar von der Brust, auch wenn sich der Kopf dreht */ onto?: number; /** mit `onto`: Zusätzlich bleibt die Kette hinter der Ebene ihres eigenen Knochens (Hinterkopf) */ guard?: boolean;
   /** So weit darf ein Punkt gegenüber der Ruhelage zum Körper hin sinken, Anteil des Wegs von der Aufhängung */ sag?: number;
+  /** Darüber liegt ein getragenes Rückenteil: Die Kette bleibt darunter */ lid?: Lid;
   /** Haar: Je näher die Kamera, desto freier fällt und weht es (anim/chains.ts); weit weg liegt es still */ hair?: boolean;
 }
 
@@ -42,10 +45,10 @@ export class Rig {
   has(name: string) { return this.index.has(name); }
   at(name: string): V3 { const i = this.id(name) * 3; return [this.pos[i]!, this.pos[i + 1]!, this.pos[i + 2]!]; }
   /** Kette aus Punkten: Knochen name0..n-2, letzter Punkt ist die Spitze. */
-  chain(name: string, parent: string, pts: V3[], o: Partial<Pick<ChainDef, 'stiff' | 'gravity' | 'drag' | 'pad' | 'collide' | 'radial' | 'lift' | 'sag'>> & { side?: string; onto?: string; hair?: boolean } = {}): number {
+  chain(name: string, parent: string, pts: V3[], o: Partial<Pick<ChainDef, 'stiff' | 'gravity' | 'drag' | 'pad' | 'collide' | 'radial' | 'lift' | 'sag' | 'guard' | 'lid'>> & { side?: string; onto?: string; hair?: boolean } = {}): number {
     const first = this.names.length, side = o.side ? this.chains.findIndex((c) => c.name === o.side) : -1;
     for (let i = 0; i < pts.length - 1; i++) this.bone(name + i, i ? name + (i - 1) : parent, pts[i]!);
-    this.chains.push({ name, parent: this.id(parent), first, count: pts.length - 1, stiff: o.stiff ?? 0.1, gravity: o.gravity ?? 9, drag: o.drag ?? 2.5, side, pad: o.pad ?? 0.03, tip: pts[pts.length - 1]!, collide: o.collide ?? true, radial: o.radial ?? null, lift: o.lift ?? 0, ...(o.sag === undefined ? {} : { sag: o.sag }), ...(o.onto ? { onto: this.id(o.onto) } : {}), ...(o.hair ? { hair: true } : {}) });
+    this.chains.push({ name, parent: this.id(parent), first, count: pts.length - 1, stiff: o.stiff ?? 0.1, gravity: o.gravity ?? 9, drag: o.drag ?? 2.5, side, pad: o.pad ?? 0.03, tip: pts[pts.length - 1]!, collide: o.collide ?? true, radial: o.radial ?? null, lift: o.lift ?? 0, ...(o.sag === undefined ? {} : { sag: o.sag }), ...(o.lid ? { lid: o.lid } : {}), ...(o.onto ? { onto: this.id(o.onto) } : {}), ...(o.guard ? { guard: true } : {}), ...(o.hair ? { hair: true } : {}) });
     return first;
   }
   /** Ende eines Knochens für die Gewichtung: Mittel der Kinder bzw. Verlängerung. */

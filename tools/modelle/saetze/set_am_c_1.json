@@ -1,0 +1,14 @@
+{
+  "source": "set_am_c_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_amulet_tidetear", "tones": {"glow": "#1bebe8 #549a95 #28b8c3 #29a4ad #3fcdca #708463", "trim": "#b07b27 #9b631b #d09f39 #c18d2e #795f3c #927644", "steel": "#817668 #9a9590"}},
+    {"id": "j_amulet_pearlstring", "tones": {"glow": "#3bede4 #26969d #31bdbe #3ed2ce #48685c", "edge": "#f1dbb7", "steel": "#879993 #7d7567", "trim": "#b37d26 #d2a340 #8d5f20 #c59130 #56472a #9d8770"}},
+    {"id": "j_amulet_oracleeye", "tones": {"dark": "#535052 #787677 #432a21 #3d3c3e #393e2e #264e4c", "bone": "#f3dcb4 #b1ded1", "trim": "#c58b28 #795e30 #d3aa63 #b17823", "glow": "#3e9393 #2d7b7d #96b1a2"}},
+    {"id": "u_frozen_tear", "tones": {"glow": "#3f7bb7 #66a1d3 #84c6f3 #a5ceeb", "edge": "#dfedf1 #c2d7e4", "steel": "#655f5e #838286 #706d77 #a2a09d"}},
+    {"id": "-"}
+  ]
+}

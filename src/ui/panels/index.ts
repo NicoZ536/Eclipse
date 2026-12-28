@@ -3,24 +3,18 @@ import type { PanelName, Ui, View } from '../core/ctx';
 import { inventoryPanel } from './inventory';
 import { characterPanel } from './character';
 import { mapPanel } from './map';
-import { smithyPanel } from './smithy';
-import { archivePanel } from './archive';
-import { sanctuaryPanel } from './sanctuary';
-import { marketPanel } from './market';
-import { trainingPanel } from './training';
-import { portalPanel } from './portal';
 import { pausePanel } from './pause';
 import { settingsPanel } from './settings';
-import { guidePanel } from './guide';
 import { newsPanel } from './news';
 import { installPanel } from './install';
 import { friendsPanel } from '../social/friends';
 import { personPanel } from '../social/person';
 import { chatPanel } from '../social/chat';
 
-/** Jagdbrett, Hafen und den Altar der vier Wege braucht der Titel nicht: Sie kommen danach, sobald die Zuflucht steht */
-export const far = new Late('Jagdbrett, Hafen und Altar', () => import('./far'));
-export const panelReady = (name: PanelName): boolean => (name !== 'board' && name !== 'harbor' && name !== 'altar') || !!far.fetch();
+/** Stationen, Portal und Wegweiser braucht der Titel nicht: Sie kommen, sobald das Spiel läuft, oder wenn jemand sie vorher aufschlägt */
+export const far = new Late('Stationen', () => import('./far'));
+const LATER: ReadonlySet<PanelName> = new Set(['smithy', 'archive', 'sanctuary', 'market', 'training', 'board', 'harbor', 'altar', 'portal', 'guide']);
+export const panelReady = (name: PanelName): boolean => !LATER.has(name) || !!far.fetch();
 
-const PANELS: Record<PanelName, (ui: Ui, arg?: string) => View> = { inventory: inventoryPanel, character: characterPanel, map: mapPanel, smithy: smithyPanel, archive: archivePanel, sanctuary: sanctuaryPanel, market: marketPanel, training: trainingPanel, board: (ui, arg) => far.now!.boardPanel(ui, arg), harbor: (ui) => far.now!.harborPanel(ui), altar: (ui) => far.now!.altarPanel(ui), portal: portalPanel, pause: pausePanel, settings: settingsPanel, guide: guidePanel, news: newsPanel, install: installPanel, friends: friendsPanel, person: personPanel, chat: chatPanel };
+const PANELS: Record<PanelName, (ui: Ui, arg?: string) => View> = { inventory: inventoryPanel, character: characterPanel, map: mapPanel, smithy: (ui, arg) => far.now!.smithyPanel(ui, arg), archive: (ui, arg) => far.now!.archivePanel(ui, arg), sanctuary: (ui, arg) => far.now!.sanctuaryPanel(ui, arg), market: (ui, arg) => far.now!.marketPanel(ui, arg), training: (ui, arg) => far.now!.trainingPanel(ui, arg), board: (ui, arg) => far.now!.boardPanel(ui, arg), harbor: (ui) => far.now!.harborPanel(ui), altar: (ui) => far.now!.altarPanel(ui), portal: (ui, arg) => far.now!.portalPanel(ui, arg), pause: pausePanel, settings: settingsPanel, guide: (ui, arg) => far.now!.guidePanel(ui, arg), news: newsPanel, install: installPanel, friends: friendsPanel, person: personPanel, chat: chatPanel };
 export const createPanel = (ui: Ui, name: PanelName, arg?: string): View => PANELS[name](ui, arg);

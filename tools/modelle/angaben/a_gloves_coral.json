@@ -1,0 +1,30 @@
+{
+  "kind": "item",
+  "id": "a_gloves_coral",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.215,0.035]},
+  "areas": [
+    {"color":"#1f7092","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#678b97","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#367371","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#538999","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#207194","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#377371","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#85aaab","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#737d8a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#f3e7c5","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d5e0ce","within":0.09,"tone":"bone","tones":1},
+    {"color":"#f3e8c5","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b4cbc2","within":0.09,"tone":"bone","tones":1},
+    {"color":"#f6998a","within":0.09,"paint":"#cf9a92","tones":1},
+    {"color":"#c39897","within":0.09,"paint":"#cf9a92","tones":1},
+    {"color":"#f7998a","within":0.09,"paint":"#cf9a92","tones":1},
+    {"color":"#ae9396","within":0.09,"paint":"#cf9a92","tones":1},
+    {"color":"#dc9c94","within":0.09,"paint":"#cf9a92","tones":1}
+  ]
+}

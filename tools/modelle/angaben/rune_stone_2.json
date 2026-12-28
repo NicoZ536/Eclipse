@@ -1,0 +1,27 @@
+{
+  "kind": "prop",
+  "id": "rune_stone/2",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 6,
+  "triangles": [1100,600,300],
+  "stretch": [1.45,1,1.6],
+  "twin": 0.01,
+  "panel": {"x":[-0.36,0.36],"y":[-0.15,2.05],"z":0.31,"slope":0.0701},
+  "live": ["shine"],
+  "offset": [0,0,0],
+  "height": 3.05,
+  "squash": {"above":2.05,"scale":0.35},
+  "least": 1,
+  "areas": [
+    {"box":[[-3,-1,-3],[3,6,3]],"stuff":"stone","tones":1},
+    {"color":"#454644","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#5e5e5c","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#26262b","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#1ec9d7","within":0.09,"paint":"#5e9ea3","tones":2},
+    {"color":"#16eaf6","within":0.09,"paint":"#5e9ea3","tones":2},
+    {"color":"#335862","within":0.09,"paint":"#36565f","tones":2},
+    {"color":"#1d91a0","within":0.09,"paint":"#457278","tones":2}
+  ]
+}

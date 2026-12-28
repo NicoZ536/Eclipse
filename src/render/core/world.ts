@@ -72,16 +72,29 @@ export const INK_GLSL = /* glsl */`
 uniform vec3 uInk,uPaper,uCorona; uniform vec4 uDusk; uniform sampler2D uEdgeMap; uniform float uLinePx,uHatch,uRimInk;
 ${ENGRAVE_GLSL}
 float inkDots=0.; /* 1 = punktieren statt schraffieren */
+float leafK=0.; /* 1 = Laub: Blattbögen statt Strichlage */
+/** Eine Lage kurzer, hängender Blattbögen im Raster von einem Bogen je Zelle; c in Zellen, w = halbe Strichbreite, px = Bildpunkt, beides in Zellen; keep = Anteil gezeichneter Bögen */
+float leafArcs(vec2 c,float w,float px,float keep){ c.x+=.5*mod(floor(c.y),2.); vec2 id=floor(c),g=fract(c)-.5; vec3 h=fract(sin(vec3(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3)),dot(id,vec2(419.2,371.9))))*43758.5453);
+ if(h.z>keep) return 0.; g+=(h.xy-.5)*.24; float a=(h.x-.5)*1.5; g=vec2(g.x*cos(a)-g.y*sin(a),g.x*sin(a)+g.y*cos(a)); float u=1.-g.x*g.x*9.; if(u<=0.) return 0.;
+ return clamp((w*u-abs(g.y+.13-1.9*g.x*g.x)/sqrt(1.+14.4*g.x*g.x))/px+.5,0.,1.); }
+/** Binnenzeichnung des Laubs, fest am Objekt: im Licht einzelne Bögen, im Halbton viele, im Schatten zwei Lagen. x = Tusche, y = Gruppe des helleren Laubtons. d = Bildpunkt in Metern. */
+vec2 leafInk(vec3 p,vec3 n,float tone,float d){
+ vec3 m=abs(n); vec2 c=m.y>.72?p.xz:m.x>m.z?p.zy:p.xy; float dark=1.-tone,cell=.34,px=max(d/cell,.004);
+ float g=sin(p.x*2.1+1.9*sin(p.z*1.7+p.y))+sin(p.y*2.7+p.z*1.9+1.7*sin(p.x*2.3))+.4*sin(p.x*15.+p.y*8.)*sin(p.z*14.-p.y*10.),tuft=1.-smoothstep(-.7,.7,g); /* Büschel: im dunkleren Laubton stehen die Bögen dicht, im hellen kaum */
+ float far=1.-smoothstep(.1,.22,px),h=leafArcs(c/cell,.042+.055*dark,px,.16+.62*tuft+1.*dark); if(dark+tuft*.3>.5) h=max(h,leafArcs(c/(cell*.8)+vec2(.37,.61),.03+.05*dark,px*1.25,(dark+tuft*.3-.5)*2.2));
+ return vec2(h*far+(1.-far)*.18*dark,clamp((g+.15)/max(d*6.,.05)+.5,0.,1.)); }
 /** Druckbild: zwei harte Lichtstufen (Licht, Halbton, Schatten), am Übergang und im Schatten gravierte Linien, Schatten als violettblaue Lasur. */
 vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec3 glow,vec3 wp,vec3 ep,vec3 en){
  lit+=loc; float l=dot(lit,vec3(.299,.587,.114)); vec3 tint=lit/max(max(lit.r,max(lit.g,lit.b)),.001);
  float t=clamp((1.-exp(-l*1.35))*1.1*toneK,0.,1.),r=.5/clamp(fwidth(t)*.7,.006,.05); float hi=engS((t-.62)*r+.5),mid=engS((t-.31)*r+.5);
  float g=clamp(dot(glow,vec3(.5)),0.,1.),fog=worldHaze(wp);
- float th=clamp(t+hi*.2-(1.-mid)*.04,0.,1.); float dots=inkDots*smoothstep(.2,.8,mid); /* Schatten immer als Strichlage, punktiert wird nur im Halbton */ float h=engPrint(ep,en,dots>.5?th:th+.1*inkDots,dots);
+ float th=clamp(t+hi*.2-(1.-mid)*.04,0.,1.); float dots=inkDots*smoothstep(.2,.8,mid); /* Schatten immer als Strichlage, punktiert wird nur im Halbton */ float h=engPrint(ep,en,leafK>.5?1.:dots>.5?th:th+.1*inkDots,leafK>.5?0.:dots); float leafPx=length(fwidth(ep))*.6;
+ if(leafK>.5){ vec2 q=leafInk(ep,en,th,leafPx); h=q.x*mix(1.,.85,hi); alb*=mix(vec3(.74,.86,.72),vec3(1.05,1.04,.98),q.y); }
  float ink=max(h*hatchK*mix(.92,.8,mid),inkK*mix(1.,.75,hi))*uHatch*(1.-g*.9)*(1.-fog*.6);
  float lf=smoothstep(.05,.5,dot(loc,vec3(.33))/max(l,.01)),warm=.28+.5*lf; vec3 shade=mix(vec3(.37,.36,.50),vec3(.47,.42,.42),lf); /* farbiges Licht im Schatten: Lasur neutraler, sonst entsteht Magenta */
+ shade=mix(shade,vec3(.33,.40,.35),leafK*.8); vec3 half_=mix(vec3(.70,.68,.78),vec3(.66,.72,.62),leafK*.8); /* Laub bleibt auch im Schatten grün */
  alb=mix(alb,vec3(dot(alb,vec3(.299,.587,.114))*1.12),.4*min(beamHit.x,1.)); /* im Strahl bleicht die Farbe aus */
- vec3 wash=alb*mix(vec3(1.),tint,warm)*mix(mix(shade*uDusk.rgb,vec3(.70,.68,.78)*mix(vec3(1.),uDusk.rgb,.35),mid),mix(uPaper*1.08,vec3(1.34,1.24,1.06),min(beamHit.x,1.)),hi)*(1.+.3*smoothstep(1.4,3.5,l));
+ vec3 wash=alb*mix(vec3(1.),tint,warm)*mix(mix(shade*uDusk.rgb,half_*mix(vec3(1.),uDusk.rgb,.35),mid),mix(uPaper*1.08,vec3(1.34,1.24,1.06),min(beamHit.x,1.)),hi)*(1.+.3*smoothstep(1.4,3.5,l));
  if(uDusk.w>0.) wash*=mix(vec3(1.),vec3(.50,.55,.86),uDusk.w*smoothstep(.3,3.2,(texture2D(uEdgeMap,wp.xz*uMapInv).r-.5)*16.)*(1.-.65*min(beamHit.x,1.))*(1.-lf*.6));
  return worldFog(mix(wash,mix(uInk,alb*uInk*2.,.25),ink)+glow,wp,fog); }
 `;
@@ -180,7 +193,7 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  vec3 wGeo=normalize(vWNor),wNor=wGeo${(o.side ?? THREE.FrontSide) === THREE.FrontSide ? '' : '*(gl_FrontFacing?1.:-1.)'}; vec3 glowAdd=vec3(0.); float glossK=0.,toneK=1.,inkK=0.,hatchK=${(o.hatch ?? 1).toFixed(2)}; vec3 alb=vec3(1.);
  ${o.ground ? o.fragColor ?? '' : `int sf=int(vSurf.z*255./40.+.5); vec4 dt=texture2D(uDetail,vDuv*(sf==2?.45:sf==1?.36:.8)); float dk=1.;
  if(sf==1) dk=(.62+.72*dt.r)*(1.-.45*dt.g); else if(sf==2) dk=.5+.95*dt.b; else if(sf==3) dk=.72+.5*dt.a; else if(sf==4) dk=.7+.5*dt.r*dt.b+.2; else if(sf==5) dk=.75+.4*dt.b;
- if(sf==3) wNor=normalize(mix(wNor,vec3(0.,1.,0.),.45)); dk=mix(dk,1.,vSurf.x); alb=vCol; toneK=vTone*mix(1.,dk,.75); inkDots=(sf==1||sf==3)?1.:0.; inkK=sf==1?dt.g*.75:sf==2?smoothstep(.4,.16,dt.b)*.55:0.; diffuseColor.rgb=vec3(1.); float gl=vSurf.x; if(gl>.01){ float fk=vSurf.w>.9?(.86+.14*sin(uTime*13.+vWPos.x*3.)*sin(uTime*7.7+vWPos.z*2.)*uMotion):(.88+.12*sin(uTime*1.6+vWPos.x*.7+vWPos.z*.6)); glowAdd=(vCol+vCol.brg*.04+.06*gl)*gl*fk*1.9; }
+ if(sf==3) wNor=normalize(mix(wNor,vec3(0.,1.,0.),.45)); dk=mix(dk,1.,vSurf.x); alb=vCol; toneK=vTone*mix(1.,dk,.75); inkDots=(sf==1||sf==3)?1.:0.; leafK=sf==3?step(3.15,vSurf.z*6.375):0.; inkK=sf==1?dt.g*.75:sf==2?smoothstep(.4,.16,dt.b)*.55:0.; diffuseColor.rgb=vec3(1.); float gl=vSurf.x; if(gl>.01){ float fk=vSurf.w>.9?(.86+.14*sin(uTime*13.+vWPos.x*3.)*sin(uTime*7.7+vWPos.z*2.)*uMotion):(.88+.12*sin(uTime*1.6+vWPos.x*.7+vWPos.z*.6)); glowAdd=(vCol+vCol.brg*.04+.06*gl)*gl*fk*1.9; }
  if(sf==6){ hatchK=0.; if(gl>.5) glowAdd*=2.2; } /* Funken überstrahlen, sonst gehen sie auf hellem Pflaster unter */ glossK=max(vSurf.w*(1.-gl),uFogP.w*.5*max(0.,wNor.y)*(sf==3?.3:1.)); if(sf==4) glossK=max(glossK,.45);
  ${o.fragColor ?? ''}`}`)
       .replace('#include <normal_pars_fragment>', '').replace('#include <normal_fragment_begin>', '')

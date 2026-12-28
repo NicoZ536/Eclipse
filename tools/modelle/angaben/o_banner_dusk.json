@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "o_banner_dusk",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.9,
+  "stretch": [1.6,1,1],
+  "areas": [
+    {"color":"#e3b10b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c59809","within":0.09,"tone":"trim","tones":1},
+    {"color":"#aa821c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8b6429","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b7923a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#997a46","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a96633","within":0.09,"tone":"trim","tones":1},
+    {"color":"#846a51","within":0.09,"tone":"trim","tones":1},
+    {"color":"#704e34","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6e5872","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#756060","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

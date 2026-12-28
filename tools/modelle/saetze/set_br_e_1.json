@@ -1,0 +1,15 @@
+{
+  "source": "set_br_e_1",
+  "facing": "+x",
+  "loose": true,
+  "near": 0.5,
+  "all": {"triangles": [1000, 500, 220]},
+  "pieces": [
+    {"id": "a_chest_drover", "piece": [1, 3], "level": [2, 2], "height": 0.245, "stretch": [1.22, 1, 0.62], "offset": [-0.0, 0.0, 0.003], "tones": {"bone": "#d4ae79 #c7965e #b9ad8b #a49271", "grip": "#904b09 #62523c #3c1a04 #423526", "trim": "#dda20d #af7739 #d5ab56", "dark": "#2b2721", "steel": "#807056"}},
+    {"id": "a_chest_apprentice", "piece": [2, 3], "level": [2, 2], "height": 0.285, "stretch": [1.05, 1, 0.6], "offset": [-0.0, 0.01, 0.008], "tones": {"bone": "#d4ad77 #ddc08f #c6c0a8 #be966a", "cloth": "#864f25 #562f1c #783a13", "dark": "#322721", "glow": "#f39506 #e67808 #ca792e", "trim": "#a65a21 #a0754c"}},
+    {"id": "a_chest_raven", "piece": [3, 3], "level": [2, 2], "height": 0.245, "stretch": [1.42, 1, 1], "offset": [-0.0, -0.06, 0.01], "tones": {"dark": "#151f27 #283034 #484f50", "steel": "#c8ccbc #99a097 #707773", "trim": "#e3ae0c #af821c #d79c0c #7c6b2d #6c4e10 #c5ab78 #583804"}},
+    {"id": "a_chest_dunes", "piece": [1, 3], "level": [1, 2], "height": 0.265, "stretch": [1.13, 1, 0.47], "offset": [-0.0, 0.02, 0.002], "tones": {"bone": "#feefb9 #e8c25f", "cloth": "#0acaf2 #55b4ab #3ac0d5 #81d8da #bdefdf #79ac83", "trim": "#d39113 #b9871f #bf9f34"}},
+    {"id": "a_chest_livery", "piece": [2, 3], "level": [1, 2], "height": 0.265, "stretch": [1.32, 1, 0.43], "offset": [-0.0, 0.0, -0.003], "tones": {"cloth": "#6e826c #859683 #5c735a", "edge": "#dee1d8 #b4bdaf #d5c493", "dark": "#151f2e #3a4746", "trim": "#ea830c #eac941 #af8c38 #e4a93b #ca9320"}},
+    {"id": "u_mended_sky", "piece": [3, 3], "level": [1, 2], "height": 0.255, "stretch": [1.36, 1, 0.9], "offset": [-0.0, -0.01, -0.003], "tones": {"#8fb0d6": "#06aee8 #30d9f5 #63d9e0", "cloth": "#205088 #2661b2 #185fc4 #1a96da #4e7db9", "edge": "#f2efcc #cedeeb #a9c5e4 #abf3e7"}}
+  ]
+}

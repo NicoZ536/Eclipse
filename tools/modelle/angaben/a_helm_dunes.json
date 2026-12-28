@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "a_helm_dunes",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [0.8521,-0.5954,-0.0082],
+  "stretch": [1.0459,0.5476,0.9873],
+  "least": 0.3,
+  "drop": [[[0.2803,-9.5954,-9.0082],[9.8521,8.4046,8.9918]],[[-8.1479,-9.5954,-9.0082],[9.8521,-0.0654,8.9918]]],
+  "areas": [
+    {"color":"#b49467","within":0.09,"tone":"wood","tones":1},
+    {"color":"#605744","within":0.09,"tone":"wood","tones":1},
+    {"color":"#e6c684","within":0.09,"tone":"wood","tones":1},
+    {"color":"#d1ac79","within":0.09,"tone":"wood","tones":1},
+    {"color":"#dc9b2d","within":0.09,"tone":"wood","tones":1},
+    {"color":"#7a6c52","within":0.09,"tone":"wood","tones":1},
+    {"color":"#987f5c","within":0.09,"tone":"wood","tones":1},
+    {"color":"#252522","within":0.09,"tone":"dark","tones":1},
+    {"color":"#454236","within":0.09,"tone":"dark","tones":1},
+    {"color":"#36373c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2e524f","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

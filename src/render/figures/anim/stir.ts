@@ -8,7 +8,7 @@ import type { FigureModel } from '../model';
 import type { StanceOverride, StyleId } from './clips';
 import { GESTURES, g, stay } from './gestures';
 import { nameOf } from './gaits';
-import { FOLK_ACTS, type FolkAct } from './folk';
+import { FOLK_ACTS, FREE, laden, type FolkAct } from './folk';
 import { PEOPLE } from './people';
 import { QUAD_GESTURES } from './quad';
 import type { Move } from './strikes';
@@ -189,7 +189,7 @@ const help: Move = g(1.3, { u: 0.2, L: [0.16, -0.62, 0.74], dL: [0, -0.3, 0.95],
 type V3 = [number, number, number]; const PET: { two: number; hip: V3; hipR: V3; spine: V3; chest: V3; head: V3; R: V3 } = { two: 0, hip: [0, -0.52, 0.02], hipR: [0.16, 0, 0], spine: [0.24, 0, 0], chest: [0.1, -0.16, 0], head: [0.16, 0.05, 0], R: [-0.2, -0.62, 0.36] };
 const pet: Move = g(7.1, ...([{ u: 0.6, L: [0.02, -0.34, 0.78], dL: [0, -0.3, 0.95], ...PET }, ...[0.9, 1.9, 2.9, 4.6].flatMap((u) => [{ u, L: [0, -0.32, 0.86] as V3, dL: [0, -0.3, 0.95] as V3, ...PET }, { u: u + 0.6, L: [0.16, -0.46, 0.96] as V3, dL: [0.1, -0.45, 0.89] as V3, ...PET, hip: [0, -0.53, 0.06] as V3 }]), ...[3.85, 4, 4.15, 4.3, 5.5, 5.65, 5.8, 5.95].map((u, i) => ({ u, L: [i % 2 ? 0.05 : -0.03, -0.35, 0.86] as V3, dL: [0, -0.3, 0.95] as V3, ...PET })), { u: 6.65, L: [0.2, -0.5, 0.5], two: 0, hip: [0, -0.16, 0] }] as Parameters<typeof g>[1][]).sort((a, b) => a.u - b.u));
 const cheer: readonly Move[] = [g(2.4, { u: 0.3, L: [0.24, -0.3, 0.5], two: 0, hip: [0, -0.1, 0] }, { u: 0.55, L: [0.36, 0.86, 0.2], dL: [0, 1, 0.1], two: 0, chest: [-0.12, 0.05, 0], head: [-0.24, 0, 0], jaw: 0.5, hip: [0, 0, 0] }, { u: 0.9, L: [0.34, 0.7, 0.26], two: 0 }, { u: 1.2, L: [0.36, 0.88, 0.18], two: 0, head: [-0.28, 0.1, 0] }, { u: 1.7, L: [0.3, 0.1, 0.44], two: 0 })];
-export function actsOf(name: string, style: StyleId, act: Act): readonly Move[] { return act in FOLK_ACTS ? FOLK_ACTS[act as FolkAct] : act === 'drink' ? [style === 'shield' ? drinkCovered : drink] : act === 'wear' ? wear : act === 'help' ? [help] : act === 'pet' ? [pet] : (OWN[name]?.cheer ?? cheer); }
+export function actsOf(name: string, style: StyleId, act: Act, held = FREE): readonly Move[] { return act in FOLK_ACTS ? FOLK_ACTS[act as FolkAct].map((m) => laden(m, held)) : act === 'drink' ? [style === 'shield' ? drinkCovered : drink] : act === 'wear' ? wear : act === 'help' ? [name.startsWith('npc_') ? laden(help, held) : help] : act === 'pet' ? [pet] : (OWN[name]?.cheer ?? cheer); }
 
 /** Gespräch: Wo gerade gesprochen wird und bis wann die Zeile dauert (Uhr des Browsers in ms). Eine Zeile gilt dem Bewohner, vor dem der eigene Held steht. */
 export const speech = { until: 0 };

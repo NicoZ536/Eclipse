@@ -1,0 +1,23 @@
+{
+  "kind": "prop",
+  "id": "coal_heap/0",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1900,950,420],
+  "crop": [[-1.549,0,0.65],[4.598,0.154,0.96]],
+  "piece": [1,1],
+  "stretch": [0.81,1,1.42],
+  "areas": [
+    {"color":"#21202b","within":0.06,"box":[[-0.65,0.6,0.35],[-0.2,1.2,0.85]],"stuff":"warm","tones":1},
+    {"color":"#21202b","within":0.06,"box":[[0.35,0.45,-0.1],[0.8,1,0.35]],"stuff":"warm","tones":1},
+    {"color":"#21202b","within":0.06,"box":[[-0.35,0.6,-0.85],[0.05,1.2,-0.4]],"stuff":"warm","tones":1},
+    {"color":"#21202b","within":0.09,"paint":"#969097","tones":2},
+    {"color":"#2d2d38","within":0.09,"paint":"#969097","tones":2},
+    {"color":"#332427","within":0.09,"paint":"#969097","tones":2},
+    {"color":"#422020","within":0.09,"paint":"#969097","tones":2},
+    {"color":"#b87b55","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#76452e","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#965c3b","within":0.09,"stuff":"wood","tones":2}
+  ]
+}

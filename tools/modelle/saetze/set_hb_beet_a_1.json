@@ -1,0 +1,11 @@
+{
+  "source": "set_hb_beet_a_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {"id": "flower_bed/0", "triangles": [1300, 820, 300], "light": [1.3, 0.12], "build": [{"window": [0, 0.31, 0, 1], "rotate": [-79, 90, 0], "size": [2.16, 0.85, 1.2], "at": [0, -0.05, 0]}], "tones": {"#b3aae0": "#462fbd #503fa1 #5e5492 #6c5384", "#f6eeda": "#f4d87f", "#ecbb48": "#eeba08", "#a98360": "#975f40", "leafB": "#307d27 #46723a #60852a #435c6b #a3a331 #705f36"}, "colors": 12, "specks": 20, "sway": 0.03},
+    {"id": "flower_bed/1", "triangles": [1900, 1200, 400], "light": [1.3, 0.12], "build": [{"window": [0.31, 0.69, 0, 1], "rotate": [-79, 90, 0], "size": [2.32, 0.85, 1.3], "at": [0, -0.03, 0]}], "tones": {"#b3aae0": "#4631c1 #634a9b #4c3bad #414b8e #765e86", "#f6eeda": "#f7d97f", "#ecbb48": "#f0b915 #bfa634", "#a98360": "#85583d", "stone": "#817676", "leafB": "#307a27 #476e44 #3d5d6c"}, "colors": 12, "specks": 20, "sway": 0.03},
+    {"id": "flower_bed/2", "triangles": [1200, 690, 300], "light": [1.3, 0.12], "build": [{"window": [0.69, 1, 0, 1], "rotate": [-79, 90, 0], "size": [2.16, 0.7, 1.2], "at": [0, -0.05, 0]}], "tones": {"#a8bce6": "#1a90d6 #228ab4 #5198a9 #288287", "#f6eeda": "#f2d67d #cbc377", "#ecbb48": "#ecbd14 #c0ab39", "#a98360": "#8f5535", "leafB": "#2e7b30 #58743a #297d59 #716039 #9c9e49"}, "colors": 12, "specks": 20, "sway": 0.03}
+  ],
+  "nearest": true
+}

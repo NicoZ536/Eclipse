@@ -1,0 +1,16 @@
+{
+  "kind": "prop",
+  "id": "tree_twisted/0",
+  "facing": "+x",
+  "crease": 100,
+  "specks": 1.5,
+  "triangles": [1400,900,440],
+  "fringe": {"size":0.3,"count":850,"gap":0.65},
+  "areas": [
+    {"color":"#636c23","within":0.09,"stuff":"leafA","sway":0.012,"tones":2},
+    {"color":"#605d29","within":0.09,"stuff":"leafA","sway":0.012,"tones":2},
+    {"color":"#605e29","within":0.09,"stuff":"leafA","sway":0.012,"tones":2},
+    {"color":"#4f3629","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#684c39","within":0.09,"stuff":"bark","tones":2}
+  ]
+}

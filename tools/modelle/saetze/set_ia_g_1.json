@@ -1,0 +1,11 @@
+{
+  "source": "set_ia_g_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {"id": "i_horse/0", "colors": 6, "specks": 8, "crease": 60, "areas": [{"color": "#d09764", "within": 0.09, "paint": "#efe0be", "tones": 1, "glow": 0.3}, {"color": "#e9b67e", "within": 0.09, "paint": "#efe0be", "tones": 1, "glow": 0.3}, {"color": "#b27a49", "within": 0.09, "paint": "#efe0be", "tones": 1, "glow": 0.3}, {"color": "#9c6f4b", "within": 0.09, "paint": "#efe0be", "tones": 1, "glow": 0.3}, {"color": "#b46213", "within": 0.09, "paint": "#ffd58a", "tones": 1, "glow": 0.3}, {"color": "#d78c28", "within": 0.09, "paint": "#ffd58a", "tones": 1, "glow": 0.3}, {"color": "#c8791d", "within": 0.09, "paint": "#ffd58a", "tones": 1, "glow": 0.3}, {"color": "#875735", "within": 0.09, "paint": "#ffd58a", "tones": 1, "glow": 0.3}, {"color": "#453326", "within": 0.09, "paint": "#6a5160", "tones": 1}, {"color": "#180e09", "within": 0.09, "paint": "#6a5160", "tones": 1}, {"color": "#532c1b", "within": 0.09, "paint": "#6a5160", "tones": 1}, {"color": "#65432f", "within": 0.09, "paint": "#6a5160", "tones": 1}, {"color": "#33251a", "within": 0.09, "paint": "#6a5160", "tones": 1}, {"color": "#e2ad77", "within": 0.09, "paint": "#efe0be", "tones": 1, "glow": 0.3}, {"color": "#cc873c", "within": 0.09, "paint": "#ffd58a", "tones": 1, "glow": 0.3}, {"color": "#ae6a2e", "within": 0.09, "paint": "#ffd58a", "tones": 1, "glow": 0.3}, {"color": "#3f2b1e", "within": 0.09, "paint": "#6a5160", "tones": 1}], "triangles": [4600, 3400, 900]},
+    {"id": "i_frog/0", "tones": {"#7f9660": "#385a12 #446a14 #56821c #778122", "#d8d2a4": "#9a9136 #eab967 #bb9e47 #d6a95d #e3bd4c #786331 #4b3a16", "#241f2c": "#030101 #251a05"}, "specks": 0.6, "triangles": [900, 520, 260]},
+    {"id": "h_find/0", "tones": {"#7e8566": "#646410 #667b14 #4d660e", "#a8825c": "#924617 #84330e", "#75604c": "#69420d #5e530e #6c2a0c"}, "triangles": [1500, 1100, 400]},
+    {"id": "i_apples/0", "height": 0.5, "stretch": [1.4, 1, 1.4], "offset": [0, -0.08, 0], "tones": {"#a4645a": "#cc3809 #b01d0b #9d3e0a #e06808 #742c0b", "#d4b070": "#f1b305 #e78006 #e49006 #c5710a", "#5a4630": "#83480c #715b10 #696e12"}, "triangles": [1100, 800, 360]}
+  ]
+}

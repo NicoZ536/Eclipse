@@ -1,0 +1,17 @@
+{
+  "kind": "prop",
+  "id": "statue_broken/0",
+  "facing": "+x",
+  "piece": [3,4],
+  "crease": 40,
+  "specks": 60,
+  "triangles": [3400,1800,480],
+  "colors": 5,
+  "offset": [-0.15,0,-0.1],
+  "areas": [
+    {"color":"#7b7460","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#98917c","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6c6451","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#716f2d","within":0.09,"stuff":"moss","tones":2}
+  ]
+}

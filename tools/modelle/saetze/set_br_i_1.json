@@ -1,0 +1,15 @@
+{
+  "source": "set_br_i_1",
+  "facing": "+x",
+  "loose": true,
+  "near": 0.5,
+  "all": {"triangles": [1000, 500, 220]},
+  "pieces": [
+    {"id": "u_quiet_robe", "piece": [1, 3], "level": [2, 2], "height": 0.24, "stretch": [1.37, 1, 1], "offset": [-0.0, -0.03, -0.001], "tones": {"edge": "#88a3d5 #acc2e6 #c7d6e9", "cloth": "#254ba9 #1b4ac2 #4364b0 #6683c1"}},
+    {"id": "u_pearl_coat", "piece": [2, 3], "level": [2, 2], "height": 0.245, "stretch": [1.34, 1, 0.94], "offset": [-0.0, -0.04, 0.008], "tones": {"edge": "#a3c0e6 #c7d8eb", "glow": "#1dcbfd #34abe1", "cloth": "#1d72b2 #358fc7 #739fce"}},
+    {"id": "s_drowned_prayers_chest", "piece": [3, 3], "level": [2, 2], "height": 0.295, "stretch": [1.17, 1, 0.47], "offset": [-0.0, 0.0, 0.008], "tones": {"bone": "#6c8de5 #7a93fd #5e80f6", "cloth": "#1a50e2 #345fde #1754fe #315ca3 #335d75", "trim": "#4d6323 #415f37 #365c57"}},
+    {"id": "s_back_to_back_chest", "piece": [1, 3], "level": [1, 2], "height": 0.24, "stretch": [1.53, 1, 1], "offset": [-0.005, -0.03, -0.001], "tones": {"trim": "#fbd103 #f2c13c #e6aa6e #cc8c73", "glow": "#6903f2 #6f08d7 #7c21c3 #7018a4 #84349f"}},
+    {"id": "s_lampwrights_chest", "piece": [2, 3], "level": [1, 2], "height": 0.28, "stretch": [1.17, 1, 0.41], "offset": [0.005, 0.02, -0.003], "tones": {"trim": "#ce7d03 #998541 #e6ae5d", "bone": "#fae4c0 #f9d59a", "stone": "#03ecfd #1cacc3 #10cee7 #418782 #198a9e"}},
+    {"id": "s_summer_garden_chest", "piece": [3, 3], "level": [1, 2], "height": 0.295, "stretch": [1.22, 1, 0.47], "offset": [-0.0, 0.02, 0.008], "tones": {"bone": "#f8e1be #f5cd8b #cbd0cc", "cloth": "#6c8e90 #88928c", "stone": "#ca8c7b #f38168 #b1553a", "trim": "#f09f26 #c68f49 #f3b95a", "wood": "#672c0e"}}
+  ]
+}

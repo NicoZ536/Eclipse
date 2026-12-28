@@ -1,0 +1,31 @@
+{
+  "source": "tree_twisted_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {
+      "id": "tree_twisted/2",
+      "sway": 0.012,
+      "base": "bark",
+      "crease": 100,
+      "tones": {
+        "leafA": "#636c23 #605d29"
+      },
+      "rotate": [
+        0,
+        140,
+        0
+      ],
+      "triangles": [
+        1400,
+        900,
+        440
+      ],
+      "fringe": {
+        "size": 0.3,
+        "count": 850,
+        "gap": 0.65
+      }
+    }
+  ]
+}

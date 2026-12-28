@@ -80,6 +80,16 @@ export const FOLK_ACTS: Record<FolkAct, readonly Move[]> = {
   lift: [g(0.62, { u: 0.14, hip: [0, -0.3, -0.04], hipR: [0.24, 0, 0], spine: [0.3, 0, 0], chest: [0.12, 0, 0], head: [0.1, 0, 0] }, { u: 0.4, hip: [0, -0.02, -0.08], hipR: [-0.08, 0, 0], spine: [-0.12, 0, 0], chest: [-0.12, 0, 0] })],
 };
 
+/** Welche Hand etwas hält. Beide zugleich, wenn die Grundhaltung ein Gerät mit zwei Händen führt */
+export interface Held { R: boolean; L: boolean }
+export const FREE: Held = { R: false, L: false };
+const eased = new WeakMap<Move, Move[]>();
+/** Volle Hände behalten ihre Haltung: Niemand faltet sie um einen Hammer oder reißt eine Feuerschale hoch. Leib, Kopf und freie Hand bewegen sich wie geschrieben; mit beiden Händen am Gerät fällt die Verbeugung klein aus. Neben einer Last links bleibt auch die rechte Hand ruhig. */
+export function laden(m: Move, held: Held): Move {
+  const i = (held.R ? 1 : 0) + (held.L ? 2 : 0); if (!i) return m; let l = eased.get(m); if (!l) eased.set(m, (l = []));
+  return (l[i] ??= { ...m, k: m.k.map((q) => { const o = { ...q }; if (i) { delete o.R; delete o.dR; } if (held.L) { delete o.L; delete o.dL; } if (o.hip && i !== 3) o.hip = [o.hip[0], o.hip[1] * 0.5, o.hip[2]]; if (i === 3) { delete o.two; delete o.hip; if (o.hipR) o.hipR = o.hipR.map((x) => x * 0.25) as V3; for (const c of ['spine', 'chest'] as const) if (o[c]) o[c] = o[c]!.map((x) => x * 0.25) as V3; } return o; }) });
+}
+
 /** Gang unter Last: breit, kurz, die Füße dicht am Boden, der Leib lehnt sich gegen das Gewicht */
 const LADEN: Partial<Gait> = { swing: 0, swingR: 0, lean: -0.5, sway: 1.35, lift: 0.6, stride: 0.74, bob: 0.9, stomp: 0.55, crouch: 0.045, cadence: 1.05, heel: 0.55, track: 0.03, twist: 0.35 };
 /** Gang der Ängstlichen: geduckt, eilig, kurze Schritte */
@@ -97,7 +107,7 @@ interface Slot { clip: Clip; t: number; w: Spring; name: Manner }
 export class Folk {
   private slots: Slot[] = []; private now: Manner | null = null; /** so lange bleibt eine Angst mindestens stehen (s) */ private keep = 0; private think = 0; private out: Pose = newPose(); private hold: Pose | null = null; 
   private role: FolkRole | undefined; private hp = NaN; private done = -1; private foes = 99; private age = 0; private seed = Math.random(); private gait: Gait = { ...GAIT }; /** Anteil der Dauerhaltung 0..1; Gesten der Ruhe schweigen solange */ w = 0; private lw = 0; private fear = new Spring();
-  constructor(private stance: Pose, private style: StyleId, private name: string, private act: (a: FolkAct, delay?: number) => void) {}
+  constructor(private stance: Pose, private style: StyleId, private name: string, private act: (a: FolkAct, delay?: number) => void, private held: Held = FREE) {}
   /** Gehört die Figur überhaupt hierher? */
   static wants(a: Actor, s: GameSession | null, name = ''): boolean { return !!s && ((!!TRADES[name] && s.map?.regionId === 'hub') || a.defId === 'ward_guest' || !!a.mem?.folk || (a.kind === 'player' && !!s.state.run?.quest?.carrier)); }
   get busy() { return this.slots.length > 0 || this.fear.x > 0.01; }
@@ -143,7 +153,7 @@ export class Folk {
   private grip(P: Pose, k: number) { const H = (this.hold ??= poseOf(HOLD(this.style), this.stance)); for (let c = C.R; c < C.fR; c++) P[c] = lerp(P[c]!, H[c]!, k); P[C.two]! *= 1 - k; }
   /** Zu jedem Umlauf der Arbeit gehört der Klang der passenden Ruhegeste */
   private ring(a: Actor, o: Slot, before: number) { const nr = TRADES[this.name]?.tell, d = o.clip.dur; if (nr === undefined || !listener.tell || o.name !== this.now || (before > 0 && Math.floor(before / d) === Math.floor(o.t / d))) return; listener.tell({ who: this.name, style: this.style, kind: 'calm', nr, own: true, act: undefined, x: a.x, z: a.z, dur: d }); }
-  private enter(n: Manner | null) { this.now = n; if (!n) return; const old = this.slots.find((o) => o.name === n); if (old) return; const l = n === 'trade' ? [TRADES[this.name]!.k] : MANNERS[n], clip = bakeMove(l[Math.floor(Math.random() * l.length)]!, this.stance); this.slots.push({ clip, t: n === 'duck' || n === 'load' || n === 'trade' ? 0 : this.seed * clip.dur, w: new Spring(), name: n }); }
+  private enter(n: Manner | null) { this.now = n; if (!n) return; const old = this.slots.find((o) => o.name === n); if (old) return; const l = n === 'trade' ? [TRADES[this.name]!.k] : MANNERS[n], move = l[Math.floor(Math.random() * l.length)]!, clip = bakeMove(n === 'trade' || n === 'load' ? move : laden(move, this.held), this.stance); this.slots.push({ clip, t: n === 'duck' || n === 'load' || n === 'trade' ? 0 : this.seed * clip.dur, w: new Spring(), name: n }); }
   /** Gang der Figur, verändert durch Last oder Angst */
   stride(G: Gait): Gait { const f = this.fear.x, l = this.lw; if (l < 0.01 && f < 0.01) return G; const o = this.gait; for (const k of KEYS) { let v = G[k]; if (f > 0.01 && SCARED[k] !== undefined) v = lerp(v, k === 'lean' || k === 'stride' || k === 'cadence' ? G[k] * SCARED[k]! : SCARED[k]!, f); if (l > 0.01 && LADEN[k] !== undefined) v = lerp(v, k === 'stride' || k === 'cadence' ? G[k] * LADEN[k]! : LADEN[k]!, l); o[k] = v; } return o; }
 }

@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "a_gloves_quietfolk",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#57646d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#49535b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#636158","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#666d76","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4e5058","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#36373c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2e2e33","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3c434a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#f4e5b4","within":0.09,"tone":"bone","tones":1},
+    {"color":"#ccc2a1","within":0.09,"tone":"bone","tones":1},
+    {"color":"#96927f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#bbb499","within":0.09,"tone":"bone","tones":1},
+    {"color":"#f3e3b4","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8a887b","within":0.09,"tone":"bone","tones":1}
+  ]
+}

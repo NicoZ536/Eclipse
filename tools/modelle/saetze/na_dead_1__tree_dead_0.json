@@ -1,0 +1,18 @@
+{
+  "source": "na_dead_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {
+      "id": "tree_dead/0",
+      "base": "bark",
+      "specks": 200,
+      "colors": 4,
+      "triangles": [
+        1600,
+        900,
+        450
+      ]
+    }
+  ]
+}

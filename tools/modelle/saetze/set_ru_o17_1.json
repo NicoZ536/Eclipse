@@ -1,0 +1,9 @@
+{
+  "source": "set_ru_o17_1",
+  "kind": "prop",
+  "facing": "+x",
+  "all": {"crease": 40, "specks": 20, "colors": 10},
+  "pieces": [
+    {"id": "cart/0", "base": "wood", "triangles": [3400, 2500, 480], "rotate": [0, -90, 0], "crop": [[0, 0.74, 0], [1, 1, 1]], "height": 1.2, "stretch": [1, 1, 0.9], "tones": {"#b7a27a": "#e7ca7a #d6b469", "metal": "#433f3a"}}
+  ]
+}

@@ -2,7 +2,7 @@
 import type { AnimClip } from '../../../contracts/ids';
 import { bakeClip, poseOf, type Clip, type ClipOpt, type Key, type Pose } from './pose';
 import { REPERTOIRE } from './repertoire';
-import { DEATHS, DODGES, HITS, STAGGERS, STAGGERS2, STATES, type Side } from './reactions';
+import { DEATHS, DODGES, HITS, STAGGERS, STAGGERS2, INTERACT_COVERED, STATES, type Side } from './reactions';
 import type { Move } from './strikes';
 
 export type StyleId = 'sword' | 'shield' | 'great' | 'maul' | 'dual' | 'staff' | 'focus' | 'claw' | 'bow' | 'totem' | 'float';
@@ -49,9 +49,11 @@ export function getClip(style: StyleId, clip: AnimClip, key = '', over?: Base): 
 /** Alle Fassungen eines Clips im jeweiligen Stil, gerichtete nach der Seite; leer, wenn es nur die eine aus `getClip` gibt. `kind` = Ausweichart (Klasse) */
 export function variants(style: StyleId, clip: AnimClip, side: Side, kind: string): readonly Move[] {
   switch (clip) { case 'dodge': return (DODGES[kind] ?? DODGES.other!)[side]; case 'hit': return HITS[side]; case 'stagger': return (STANCE[style].two ? STAGGERS2 : STAGGERS)[side]; case 'death': return DEATHS[side]; }
+  if (clip === 'interact' && style === 'shield') return INTERACT_COVERED;
+  if (clip === 'stun' && style === 'focus') return STUN_LADEN; // mit Buch oder Kristall in der Hand greift sich niemand an den Kopf
   return REPERTOIRE[style][clip] ?? REPERTOIRE.common[clip] ?? STATES[clip] ?? NONE;
 }
-const NONE: readonly Move[] = [], baked = new WeakMap<Move, Map<Pose, Clip>>();
+const STUN_LADEN = STATES.stun!.slice(0, 1).map((m) => ({ ...m, k: m.k.map((q) => (q.L ? { ...q, L: [0.46, -0.62, 0.44] as [number, number, number] } : q)) })), NONE: readonly Move[] = [], baked = new WeakMap<Move, Map<Pose, Clip>>();
 /** Bäckt eine Fassung über der Haltung der Figur, einmal je Haltung */
 export function bakeMove(m: Move, stance: Pose, paws = false): Clip { let l = baked.get(m); if (!l) baked.set(m, (l = new Map())); let c = l.get(stance); if (!c) l.set(stance, (c = bakeClip(stance, m.k, m.o, paws))); return c; }
 /** Eine eigene Bewegung */ export interface Own extends Move { /** weitere Fassungen davon */ more?: readonly Move[]; /** statt dessen Fassungen je Seite, von der der Stoß kommt */ side?: Record<Side, readonly Move[]> }

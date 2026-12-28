@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "j_ring_weld",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 50,
+  "specks": 4,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#494646","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7a7873","within":0.09,"tone":"steel","tones":1},
+    {"color":"#696664","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5b5856","within":0.09,"tone":"steel","tones":1},
+    {"color":"#cba336","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9b7d36","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b59136","within":0.09,"tone":"trim","tones":1},
+    {"color":"#876c36","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ac9664","within":0.09,"tone":"trim","tones":1},
+    {"color":"#917f58","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c98d66","within":0.09,"paint":"#c08a66","tones":1},
+    {"color":"#ac795a","within":0.09,"paint":"#c08a66","tones":1},
+    {"color":"#886952","within":0.09,"paint":"#c08a66","tones":1},
+    {"color":"#715d43","within":0.09,"paint":"#c08a66","tones":1},
+    {"color":"#5f4a3f","within":0.09,"paint":"#c08a66","tones":1}
+  ]
+}

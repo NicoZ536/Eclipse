@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "a_gloves_shutter",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.225,0.035]},
+  "areas": [
+    {"color":"#9c602f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#a66935","within":0.09,"tone":"wood","tones":1},
+    {"color":"#b38809","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ab7714","within":0.09,"tone":"trim","tones":1},
+    {"color":"#caa42e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7c5a28","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7f5928","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b3870a","within":0.09,"tone":"trim","tones":1}
+  ]
+}

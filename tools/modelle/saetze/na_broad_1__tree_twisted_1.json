@@ -1,0 +1,26 @@
+{
+  "source": "na_broad_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {
+      "id": "tree_twisted/1",
+      "sway": 0.012,
+      "base": "bark",
+      "crease": 100,
+      "tones": {
+        "leafA": "#5d5e2d #6c6d32"
+      },
+      "triangles": [
+        1400,
+        900,
+        440
+      ],
+      "fringe": {
+        "size": 0.3,
+        "count": 850,
+        "gap": 0.65
+      }
+    }
+  ]
+}

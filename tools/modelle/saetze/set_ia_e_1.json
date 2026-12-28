@@ -1,0 +1,10 @@
+{
+  "source": "set_ia_e_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {"id": "i_shrine/0", "drop": [[[-0.4, 1.9, -1], [0.4, 3, 1]]], "base": "stone", "areas": [{"color": "#51cadd", "within": 0.09, "paint": "#7cc6ff", "tones": 1, "glow": 0.62, "vivid": true}, {"color": "#5fe3f1", "within": 0.09, "paint": "#7cc6ff", "tones": 1, "glow": 0.62, "vivid": true}, {"color": "#48aebf", "within": 0.09, "paint": "#7cc6ff", "tones": 1, "glow": 0.62, "vivid": true}, {"color": "#df9b0b", "within": 0.09, "paint": "#d8a648", "tones": 1, "metal": 0.8, "surf": "metal", "vivid": true}, {"color": "#c38725", "within": 0.09, "paint": "#d8a648", "tones": 1, "metal": 0.8, "surf": "metal", "vivid": true}, {"color": "#966623", "within": 0.09, "paint": "#d8a648", "tones": 1, "metal": 0.8, "surf": "metal", "vivid": true}, {"color": "#58d7e7", "within": 0.09, "paint": "#7cc6ff", "tones": 1, "glow": 0.62, "vivid": true}, {"color": "#50a0ab", "within": 0.09, "paint": "#7cc6ff", "tones": 1, "glow": 0.62, "vivid": true}, {"color": "#de9a0d", "within": 0.09, "paint": "#d8a648", "tones": 1, "metal": 0.8, "surf": "metal", "vivid": true}, {"color": "#a87425", "within": 0.09, "paint": "#d8a648", "tones": 1, "metal": 0.8, "surf": "metal", "vivid": true}], "colors": 9, "specks": 6, "triangles": [1700, 1000, 420]},
+    {"id": "i_cursed/0", "height": 2.3, "tones": {"#6a6080": "#322442 #474b47 #3e3a44 #463556 #4a275d"}, "areas": [{"color": "#ae06e0", "within": 0.09, "paint": "#b04bff", "tones": 1, "glow": 0.7, "vivid": true}, {"color": "#8213a6", "within": 0.09, "paint": "#b04bff", "tones": 1, "glow": 0.7, "vivid": true}], "triangles": [2600, 1400, 480]},
+    {"id": "-"}
+  ]
+}

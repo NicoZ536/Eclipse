@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "s_gravediggers_gloves",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#ecce7b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d6b971","within":0.09,"tone":"bone","tones":1},
+    {"color":"#bc9f5e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#bca05e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a4874d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#987d5d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#61523f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#917758","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#a4884d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#392b25","within":0.09,"tone":"dark","tones":1},
+    {"color":"#44321b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#382b24","within":0.09,"tone":"dark","tones":1},
+    {"color":"#423219","within":0.09,"tone":"dark","tones":1},
+    {"color":"#633321","within":0.09,"tone":"trim","tones":1},
+    {"color":"#613f2a","within":0.09,"tone":"trim","tones":1}
+  ]
+}

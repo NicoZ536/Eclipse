@@ -1,0 +1,26 @@
+{
+  "kind": "prop",
+  "id": "r_bellbrass_x/0",
+  "facing": "+x",
+  "piece": [4,4],
+  "rotate": [0,0,-32],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1100,620,280],
+  "live": ["spark"],
+  "areas": [
+    {"color":"#775e19","within":0.09,"paint":"#e0b050","tones":1,"metal":0.85,"surf":"metal","vivid":true},
+    {"color":"#897325","within":0.09,"paint":"#e0b050","tones":1,"metal":0.85,"surf":"metal","vivid":true},
+    {"color":"#544416","within":0.09,"paint":"#e0b050","tones":1,"metal":0.85,"surf":"metal","vivid":true},
+    {"color":"#7d7453","within":0.09,"paint":"#e0b050","tones":1,"metal":0.85,"surf":"metal","vivid":true},
+    {"color":"#35270d","within":0.09,"paint":"#e0b050","tones":1,"metal":0.85,"surf":"metal","vivid":true},
+    {"color":"#6b3f1f","within":0.09,"paint":"#7e5c44","tones":2},
+    {"color":"#775e19","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#35270d","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#897325","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#544416","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#7d7453","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#807e71","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6d5f49","within":0.09,"stuff":"stone","tones":2}
+  ]
+}

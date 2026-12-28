@@ -1,0 +1,32 @@
+{
+  "kind": "prop",
+  "id": "glass_orbs/1",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 6,
+  "triangles": [1200,560,300],
+  "crop": [[-0.87,0,0.1],[3.24,0.319,0.43]],
+  "piece": [1,1],
+  "stretch": [1.7,1,1.9],
+  "keep": [{"what":"glow","shift":[0.03,-0.06,-0.32]}],
+  "least": 0.02,
+  "areas": [
+    {"color":"#935533","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#61311c","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#9a6735","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#96542d","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#c6b299","within":0.09,"paint":"#c9b580","tones":2},
+    {"color":"#cf8930","within":0.09,"paint":"#c9b580","tones":2},
+    {"color":"#bc782d","within":0.09,"paint":"#c9b580","tones":2},
+    {"color":"#c6b199","within":0.09,"paint":"#c9b580","tones":2},
+    {"color":"#d79331","within":0.09,"paint":"#c9b580","tones":2},
+    {"color":"#b16e2e","within":0.09,"paint":"#c9b580","tones":2},
+    {"color":"#c27e30","within":0.09,"paint":"#c9b580","tones":2},
+    {"color":"#735d69","within":0.09,"paint":"#cba574","tones":2},
+    {"color":"#938389","within":0.09,"paint":"#cba574","tones":2},
+    {"color":"#74350f","within":0.09,"paint":"#cba574","tones":2},
+    {"color":"#723513","within":0.09,"paint":"#cba574","tones":2},
+    {"color":"#74606f","within":0.09,"paint":"#cba574","tones":2},
+    {"color":"#97837f","within":0.09,"paint":"#cba574","tones":2}
+  ]
+}

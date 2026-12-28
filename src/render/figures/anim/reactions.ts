@@ -119,7 +119,7 @@ const hold = (k: Omit<Key, 'u'>, dur: number, add?: Clip['add'], blend = 0.2): M
 const S = Math.sin;
 export const STATES: Partial<Record<AnimClip, Move[]>> = {
   stun: [
-    { ...hold({ hip: [0, -0.15, -0.02], hipR: [0.12, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [0.42, 0, 0], R: [-0.3, -0.9, 0.16], dR: [-0.1, -0.7, 0.7], L: [0.3, -0.9, 0.16], fR: [-0.08, 0, -0.1], fL: [0.08, 0, 0.1] }, 1.6) }, // benommen: der Kopf kreist, der Körper folgt spät
+    { ...hold({ hip: [0, -0.15, -0.02], hipR: [0.12, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [0.42, 0, 0], R: [-0.3, -0.9, 0.16], dR: [-0.1, -0.7, 0.7], L: [0.3, -0.9, 0.16], two: 0, fR: [-0.08, 0, -0.1], fL: [0.08, 0, 0.1] }, 1.6) }, // benommen: der Kopf kreist, der Körper folgt spät
     { ...hold({ hip: [0, -0.2, 0.02], hipR: [0.24, 0, 0], spine: [0.34, 0, 0], chest: [0.24, 0.05, 0], head: [0.3, 0, 0], R: [-0.26, -0.84, 0.3], dR: [-0.1, -0.6, 0.8], L: [-0.1, 0.12, 0.5], dL: [0, 0.6, -0.6], two: 0, fR: [-0.09, 0, -0.14], fL: [0.09, 0, 0.14] }, 1.6) }, // hält sich den Kopf
   ].map((m) => ({ ...m, o: { ...m.o, fullBody: true, blend: 0.16, add: (p, t) => { p[C.hip]! += S(t * 2.1) * 0.045; p[C.hip + 2]! += Math.cos(t * 2.1) * 0.02; p[C.hipR + 2]! -= S(t * 2.1 - 0.2) * 0.05; p[C.spine + 2]! += S(t * 2.1 - 0.5) * 0.07; p[C.chest + 2]! += S(t * 2.1 - 0.9) * 0.09; p[C.head + 2]! += S(t * 2.1 - 1.5) * 0.2; p[C.head]! += Math.cos(t * 2.1 - 1.5) * 0.12; p[C.R]! += S(t * 2.1 - 1.2) * 0.06; p[C.L]! += S(t * 2.1 - 1.3) * 0.06; } } })),
   downed: ([ // auf einem Knie, eine Hand am Boden oder an der Wunde; der Atem geht schwer
@@ -144,4 +144,5 @@ export const STATES: Partial<Record<AnimClip, Move[]>> = {
     hold({ hip: [0, -0.02, 0], hipR: [0, -0.24, 0], spine: [-0.02, 0.04, 0], chest: [-0.08, 0.08, 0], head: [-0.06, 0.1, 0], R: [-0.36, -0.36, 0.5], dR: [0.2, 0.9, 0.3], L: [-0.18, -0.22, 0.42], two: 0, fR: [-0.03, 0, -0.1], fL: [0.03, 0, 0.12] }, 2.4, (p, t) => { p[C.head]! += S(t * 1.2) * 0.08; p[C.chest]! -= S(t * 1.9) * 0.03; p[C.R + 1]! += S(t * 1.9 - 0.4) * 0.02; }, 0.5),
   ],
 };
-
+/** Dasselbe mit Schild am Arm: Er bleibt neben dem Knie, statt es zu durchschneiden */
+export const INTERACT_COVERED: readonly Move[] = STATES.interact!.map((m) => ({ ...m, k: m.k.map((q) => ({ ...q, L: [0.34, -0.36, 0.62] as V3, dL: [0.42, 0.06, 0.9] as V3 })) }));

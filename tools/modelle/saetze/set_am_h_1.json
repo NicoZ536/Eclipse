@@ -1,0 +1,14 @@
+{
+  "source": "set_am_h_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_amulet_snowdrop", "tones": {"edge": "#f4e9d4 #c7ccc1", "cloth": "#89a4ab #5c7a86 #6a8d99 #676654 #945d1c"}},
+    {"id": "-"},
+    {"id": "j_amulet_scarab", "tones": {"#86cdbb": "#309d8b #34bba3 #265d4f #277e6c", "trim": "#dc930e #824b0f #a6640f #726c59 #5c4823 #c87d0c", "dark": "#0f3129 #3d301f", "steel": "#484644 #a7a6b1 #958f8f"}},
+    {"id": "j_amulet_amber", "tones": {"glow": "#e87d07 #f5ab0e #d25a05 #f18f06 #ba660c #b04506", "dark": "#9f3405 #4a2f13", "trim": "#9f752b #d8a93d #64451a #bc8527 #835f26 #dfba68"}},
+    {"id": "-"}
+  ]
+}

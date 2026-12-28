@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "u_quiet_robe",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,500,220],
+  "level": [2,2],
+  "height": 0.24,
+  "stretch": [1.37,1,1],
+  "offset": [0,-0.03,-0.001],
+  "areas": [
+    {"color":"#88a3d5","within":0.09,"tone":"edge","tones":1},
+    {"color":"#acc2e6","within":0.09,"tone":"edge","tones":1},
+    {"color":"#c7d6e9","within":0.09,"tone":"edge","tones":1},
+    {"color":"#809bd1","within":0.09,"tone":"edge","tones":1},
+    {"color":"#a9bfe4","within":0.09,"tone":"edge","tones":1},
+    {"color":"#254ba9","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#1b4ac2","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4364b0","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6683c1","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#2c50a8","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#5574b8","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

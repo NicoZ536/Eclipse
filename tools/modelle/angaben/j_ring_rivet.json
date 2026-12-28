@@ -1,0 +1,33 @@
+{
+  "kind": "item",
+  "id": "j_ring_rivet",
+  "facing": "+x",
+  "piece": [4,4],
+  "rotate": [0,45,0],
+  "crease": 50,
+  "specks": 4,
+  "triangles": [700,350,160],
+  "band": {"to":0.7,"width":0.7},
+  "areas": [
+    {"color":"#9b771d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c4a33b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b38c2a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ad8e53","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a88e73","within":0.09,"tone":"trim","tones":1},
+    {"color":"#615135","within":0.09,"tone":"trim","tones":1},
+    {"color":"#806836","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9e8d96","within":0.09,"tone":"trim","tones":1},
+    {"color":"#98751d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c3a23a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#af8929","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5e4f36","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7c6537","within":0.09,"tone":"trim","tones":1},
+    {"color":"#3d3c44","within":0.09,"tone":"dark","tones":1},
+    {"color":"#54545b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#65666c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4c433a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#54535b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#65656b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4a423a","within":0.09,"tone":"dark","tones":1}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "o_fetish_jaw",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.68,
+  "stretch": [1.25,1,1],
+  "areas": [
+    {"color":"#e6cd8b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#ad8430","within":0.09,"tone":"bone","tones":1},
+    {"color":"#d4b770","within":0.09,"tone":"bone","tones":1},
+    {"color":"#97702f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c09b4c","within":0.09,"tone":"bone","tones":1},
+    {"color":"#ab9667","within":0.09,"tone":"bone","tones":1},
+    {"color":"#736854","within":0.09,"tone":"bone","tones":1},
+    {"color":"#2f2c34","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5a5554","within":0.09,"tone":"dark","tones":1},
+    {"color":"#434044","within":0.09,"tone":"dark","tones":1}
+  ]
+}

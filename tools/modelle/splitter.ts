@@ -46,3 +46,26 @@ export function withoutSplinters(mesh: Mesh, dense: Stage, stage: Stage): Stage 
 export function strays(mesh: Mesh, stage: Stage, P: Float64Array): [Vec3, Vec3][] {
   return floating(mesh, stage, new Int32Array(mesh.P.length / 3)).hanging.map((p) => { const b = boxOf(p.points.flatMap((v) => [P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!])); return [b.min, b.max]; });
 }
+
+/** Größer (Anteil der Dreiecke) ist kein Zweigrest mehr, tiefer (m) liegt etwas am Boden, näher (m) hängt es noch am Baum */
+const REST = { share: 0.02, low: 0.3, gap: 0.04 };
+/**
+ * Requisiten: Beim Vereinfachen verschwinden dünne Zweige, ihre Spitzen blieben in der Luft stehen. Kleine Inseln aus Holz, Rinde oder Laub, die frei schweben, fallen weg;
+ * Splitter aus anderen Stoffen (Kristall, Glut) und alles am Boden bleibt.
+ */
+export function withoutLooseTwigs(mesh: Mesh, s: Stage, /** Holz, Rinde, Laub oder Restfarbe ohne Stoff */ woody: (label: number) => boolean): Stage {
+  const n = s.label.length, up = new Map<number, number>(), find = (v: number): number => { let r = v; while (up.get(r)! !== r) r = up.get(r)!; for (let q = v; q !== r; ) { const next = up.get(q)!; up.set(q, r); q = next; } return r; };
+  for (const v of s.T) if (!up.has(v)) up.set(v, v);
+  for (let f = 0; f < n; f++) for (const c of [1, 2]) up.set(find(s.T[f * 3 + c]!), find(s.T[f * 3]!));
+  const islands = new Map<number, number[]>(); for (let f = 0; f < n; f++) { const r = find(s.T[f * 3]!), l = islands.get(r); if (l) l.push(f); else islands.set(r, [f]); }
+  const points = (faces: readonly number[]) => [...new Set(faces.flatMap((f) => [s.T[f * 3]!, s.T[f * 3 + 1]!, s.T[f * 3 + 2]!]))], loose = new Set<number>();
+  for (const [root, faces] of islands) {
+    if (faces.length > Math.max(2, n * REST.share) || !faces.every((f) => woody(s.label[f]!))) continue;
+    const own = points(faces); if (own.some((v) => mesh.P[v * 3 + 1]! < REST.low)) continue;
+    let near = false; for (const [other, list] of islands) { if (other === root || list.length <= faces.length) continue; near = points(list).some((w) => own.some((v) => Math.hypot(mesh.P[v * 3]! - mesh.P[w * 3]!, mesh.P[v * 3 + 1]! - mesh.P[w * 3 + 1]!, mesh.P[v * 3 + 2]! - mesh.P[w * 3 + 2]!) < REST.gap)); if (near) break; }
+    if (!near) for (const f of faces) loose.add(f);
+  }
+  if (!loose.size) return s;
+  const keep = Uint32Array.from(s.label.keys()).filter((f) => !loose.has(f));
+  return { ...s, T: Uint32Array.from({ length: keep.length * 3 }, (_, i) => s.T[keep[(i / 3) | 0]! * 3 + (i % 3)]!), label: Uint16Array.from(keep, (f) => s.label[f]!) };
+}

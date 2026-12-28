@@ -3,9 +3,9 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "u_half_gate", "height": 0.94},
-    {"id": "u_living_bark", "height": 0.81},
-    {"id": "u_smoke_mirror", "height": 0.61},
-    {"id": "u_kings_promise", "height": 1.02}
+    {"id": "u_half_gate", "height": 0.88, "tones": {"steel": "#6e5d57 #7f7a83 #5a5664 #6c6670", "dark": "#4a4757", "trim": "#dc8b13 #b87625 #a36727 #604b3f #845b37"}},
+    {"id": "u_living_bark", "height": 0.81, "stretch": [1.4, 1, 1], "tones": {"wood": "#764632 #484325", "grip": "#451b12 #492f20 #5b2e20", "glow": "#68c9a4 #57a983", "#7d9a58": "#5c884b #3e5525 #46642d #5c6446 #52753a"}},
+    {"id": "u_smoke_mirror", "height": 0.68, "stretch": [1.5, 1, 1], "tones": {"edge": "#afc3c7 #8598a0 #9aafb7 #787d84", "dark": "#1c1c20 #44424e #363440", "cloth": "#6c6a72 #5b5b65"}},
+    {"id": "u_kings_promise", "height": 1.02, "stretch": [1.4, 1, 1], "tones": {"trim": "#da972b #b9751e #c98422 #865e3c #9e7244 #694835", "cloth": "#1a2d6c #2c3056 #174d9d #14398a #444663 #4d3d43", "steel": "#969eae #586281 #69636b"}}
   ]
 }

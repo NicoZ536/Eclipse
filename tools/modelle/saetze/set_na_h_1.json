@@ -1,0 +1,39 @@
+{
+  "source": "set_na_h_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {
+      "id": "stump/0",
+      "triangles": [
+        580,
+        400,
+        240
+      ],
+      "base": "bark",
+      "specks": 60,
+      "tones": {
+        "wood": "#e6a349 #ba7930 #ce9246"
+      }
+    },
+    {
+      "id": "stump/1",
+      "triangles": [
+        580,
+        400,
+        240
+      ],
+      "base": "bark",
+      "specks": 60,
+      "tones": {
+        "wood": "#cd9049 #af783d #e0a051"
+      }
+    },
+    {
+      "id": "-"
+    },
+    {
+      "id": "-"
+    }
+  ]
+}

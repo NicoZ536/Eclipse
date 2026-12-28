@@ -1,5 +1,6 @@
 /** Stoff bleibt Stoff: Er dehnt sich nicht, schlägt nicht durch den Körper und kommt zur Ruhe – bei jeder Figur, auch in Kehrtwenden, Hieben und Rolle. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

@@ -1,0 +1,15 @@
+{
+  "kind": "prop",
+  "id": "bd_needle/0",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 400,
+  "triangles": [810,567,340],
+  "colors": 4,
+  "areas": [
+    {"box":[[-9,-9,-9],[9,9,9]],"paint":"#c99d60","vivid":true,"surf":"stone","tones":1},
+    {"color":"#bd763b","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#9b5a2d","within":0.09,"stuff":"wood","tones":2}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "j_amulet_nail",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#57555e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9599a4","within":0.09,"tone":"steel","tones":1},
+    {"color":"#363745","within":0.09,"tone":"steel","tones":1},
+    {"color":"#76767f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#ce9b36","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9b722c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#765625","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bb8a31","within":0.09,"tone":"trim","tones":1},
+    {"color":"#1c130a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#533d20","within":0.09,"tone":"dark","tones":1},
+    {"color":"#31271c","within":0.09,"tone":"dark","tones":1}
+  ]
+}

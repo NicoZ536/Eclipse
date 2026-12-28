@@ -1,0 +1,14 @@
+{
+  "source": "set_sf_h_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 300, 140], "specks": 5},
+  "pieces": [
+    {"id": "s_endless_road_boots", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, 0.14], "crown": [0.66, 0.12]}, "tones": {"wood": "#60391f #89542a", "dark": "#32231a", "trim": "#c97d2d #d5954a #ad6b26", "bone": "#e0bc93 #c1a07e #aa8d71 #937a63 #786250"}, "triangles": [700, 440, 180], "specks": 8},
+    {"id": "-"},
+    {"id": "a_boots_fernwitch", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02], "cut": [0, 0.73]}, "tones": {"cloth": "#959653 #778741 #69722a #8b8249", "stone": "#525d15", "wood": "#3b2c22 #5d371c #6d562d #7d6d3c"}},
+    {"id": "a_boots_leaf", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02], "cut": [0, 0.64]}, "specks": 7, "tones": {"grip": "#4c280d #653c1c #7a5d2a #614a1a", "bone": "#a38f4e #a87735", "cloth": "#647d29 #586e28 #585a3f #625c17"}},
+    {"id": "a_boots_court", "sleeve": {"limb": "shin", "relief": 0.65, "y": [-0.54, -0.02]}, "tones": {"dark": "#464745 #30302e", "trim": "#d28d1b #9f6d27 #685030", "glow": "#f86207 #e87b10"}}
+  ]
+}

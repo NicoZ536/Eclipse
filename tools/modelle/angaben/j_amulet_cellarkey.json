@@ -1,0 +1,14 @@
+{
+  "kind": "item",
+  "id": "j_amulet_cellarkey",
+  "facing": "+x",
+  "piece": [4,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#543131","within":0.09,"paint":"#8d6a58","tones":1},
+    {"color":"#7a6b67","within":0.09,"paint":"#8d6a58","tones":1},
+    {"color":"#6a494a","within":0.09,"paint":"#8d6a58","tones":1}
+  ]
+}

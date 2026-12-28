@@ -1,0 +1,19 @@
+{
+  "kind": "item",
+  "id": "j_ring_burnglass",
+  "facing": "+x",
+  "piece": [1,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#3dd2b5","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#42a88f","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#3ac0a5","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#728962","within":0.09,"paint":"#a8e0d2","tones":1},
+    {"color":"#be7524","within":0.09,"tone":"trim","tones":1},
+    {"color":"#985819","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d28f39","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7a6644","within":0.09,"tone":"trim","tones":1}
+  ]
+}

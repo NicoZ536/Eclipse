@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "j_ring_eel",
+  "facing": "+x",
+  "piece": [1,5],
+  "rotate": [0,-44,0],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#34423b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#23322e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#475249","within":0.09,"tone":"steel","tones":1},
+    {"color":"#21dfe1","within":0.09,"tone":"glow","tones":1},
+    {"color":"#21a19e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#1b706d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#20c9c8","within":0.09,"tone":"glow","tones":1},
+    {"color":"#556b64","within":0.09,"tone":"bone","tones":1},
+    {"color":"#937e5e","within":0.09,"tone":"bone","tones":1}
+  ]
+}

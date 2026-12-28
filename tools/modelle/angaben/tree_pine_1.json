@@ -1,0 +1,16 @@
+{
+  "kind": "prop",
+  "id": "tree_pine/1",
+  "facing": "+x",
+  "rotate": [0,110,0],
+  "crease": 80,
+  "specks": 1.5,
+  "triangles": [1250,800,420],
+  "areas": [
+    {"color":"#2f2922","within":0.09,"stuff":"leafA","sway":0.035,"tones":2},
+    {"color":"#2e2822","within":0.09,"stuff":"leafA","sway":0.035,"tones":2},
+    {"color":"#464830","within":0.09,"stuff":"leafB","sway":0.035,"tones":2},
+    {"color":"#555932","within":0.09,"stuff":"leafB","sway":0.035,"tones":2},
+    {"color":"#684833","within":0.09,"stuff":"bark","tones":2}
+  ]
+}

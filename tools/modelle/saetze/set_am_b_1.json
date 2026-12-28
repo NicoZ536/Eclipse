@@ -1,0 +1,14 @@
+{
+  "source": "set_am_b_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_amulet_citykey", "tones": {"glow": "#ec8406 #f7a407 #c9710b", "trim": "#b57e0c #9f6d0d #77503b"}},
+    {"id": "j_amulet_oathcoin", "tones": {"steel": "#807a74 #999289 #636365", "trim": "#d4a221 #a47215 #ae8a3d #947f60"}},
+    {"id": "j_amulet_mourning", "tones": {"cloth": "#2e3a5f #0f2563 #1b2850 #4b4d57", "trim": "#e2b737 #cb911d #8b7144 #ac8c53 #968064 #695941", "steel": "#67666a #7d7c7b #8d8c8a"}},
+    {"id": "j_amulet_guardorder", "tones": {"cloth": "#0c38a7 #0d2a7b #21305e #3b4c80 #4d5265", "trim": "#efb007 #8d6e3c #b98429 #675437 #dd9e11", "steel": "#6b7281 #b1b3b8 #8a8f9b #373029"}},
+    {"id": "j_amulet_shellcoin", "specks": 2, "triangles": [900, 420, 180], "tones": {"steel": "#6b7970 #829281 #8b7d63 #60584f #6b6a64", "bone": "#edb005 #e49d05", "#a8946c": "#cd8d0c #a68636 #c99f2b", "#6b4a3a": "#6b2c1c #63493d"}}
+  ]
+}

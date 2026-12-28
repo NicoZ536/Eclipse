@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "a_helm_court",
+  "facing": "+x",
+  "piece": null,
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [700,350,160],
+  "center": "none",
+  "height": 1,
+  "offset": [0.4296,-0.596,-0.0301],
+  "stretch": [1.1808,1.0787,1.0387],
+  "least": 0.1,
+  "drop": [[[0.13,-9.596,-9.0301],[9.4296,8.404,8.9699]],[[-8.5704,-9.596,-9.0301],[9.4296,0.0739,8.9699]],[[-8.5704,0.3786,-9.0301],[9.4296,8.404,8.9699]]],
+  "areas": [
+    {"color":"#2a2435","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#3f3134","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#65605c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#151e47","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c98e1b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7a5128","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a7752c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#966931","within":0.09,"tone":"trim","tones":1},
+    {"color":"#554037","within":0.09,"tone":"trim","tones":1},
+    {"color":"#69503b","within":0.09,"tone":"trim","tones":1}
+  ]
+}

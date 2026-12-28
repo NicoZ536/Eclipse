@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "u_felt_soles",
+  "facing": "+x",
+  "piece": [2,3],
+  "rotate": [0,62,0],
+  "crease": 28,
+  "specks": 8,
+  "triangles": [700,440,180],
+  "level": [1,2],
+  "sleeve": {"limb":"shin","relief":0.6,"y":[-0.54,-0.02]},
+  "areas": [
+    {"color":"#9a824c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#7d6843","within":0.09,"tone":"grip","tones":1},
+    {"color":"#bca26f","within":0.09,"tone":"grip","tones":1},
+    {"color":"#917947","within":0.09,"tone":"grip","tones":1},
+    {"color":"#dabe84","within":0.09,"tone":"bone","tones":1},
+    {"color":"#58331b","within":0.09,"tone":"dark","tones":1},
+    {"color":"#1b1b19","within":0.09,"tone":"dark","tones":1},
+    {"color":"#544c38","within":0.09,"tone":"dark","tones":1},
+    {"color":"#67583d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#1c1c1a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#514a38","within":0.09,"tone":"dark","tones":1},
+    {"color":"#635539","within":0.09,"tone":"dark","tones":1},
+    {"color":"#343813","within":0.09,"paint":"#6f8a4a","tones":1},
+    {"color":"#313513","within":0.09,"paint":"#6f8a4a","tones":1},
+    {"color":"#3e4217","within":0.09,"paint":"#6f8a4a","tones":1}
+  ]
+}

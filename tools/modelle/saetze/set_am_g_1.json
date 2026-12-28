@@ -1,0 +1,14 @@
+{
+  "source": "set_am_g_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "-"},
+    {"id": "j_amulet_plumb", "tones": {"glow": "#e3661b", "steel": "#6a6460 #888681", "trim": "#bc7e1d #6a5030 #cc8e26 #9e6618 #8b6539"}},
+    {"id": "j_amulet_skullcharm", "specks": 4, "tones": {"glow": "#fda310 #eb8015 #c3621c", "bone": "#c5843a #b1722d #d79543", "dark": "#66330f #a1591c #834716 #7c5b2c", "steel": "#3a373b #76716f #514c4e #625c5b #87827f"}},
+    {"id": "j_amulet_ravenclaw", "tones": {"#6d5a68": "#575054", "trim": "#d39432 #93662e #b97d25 #5a3f25 #77532a", "steel": "#3d3a3f #27282c #3d2e21"}},
+    {"id": "j_amulet_gravecoin", "specks": 2, "triangles": [1000, 420, 180], "tones": {"steel": "#9a9897 #7a787a #605e61", "dark": "#4a454a #353237", "cloth": "#1f2235"}}
+  ]
+}

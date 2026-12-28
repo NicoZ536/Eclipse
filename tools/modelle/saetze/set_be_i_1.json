@@ -1,0 +1,15 @@
+{
+  "source": "set_be_i_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 340, 150], "specks": 5},
+  "pieces": [
+    {"id": "a_legs_prism", "piece": [1, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.4, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"cloth": "#9030a6 #8d3887 #964878", "trim": "#ebb907 #d39438 #c17b43 #e0a824 #b05c2b #9e5960 #9f5945", "steel": "#b6aca8 #b88087"}},
+    {"id": "a_legs_vigil", "piece": [2, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.4, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"cloth": "#b79db9 #c1b1c6 #b68cbc #b8ac9d", "trim": "#bd9433 #d4ba71 #b99f5e #deb340 #c6b186"}},
+    {"id": "a_legs_merchant", "piece": [3, 3], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.4, "y": [-0.37, 0.02]}, "tones": {"cloth": "#cc841d #b77c3e #d29960", "grip": "#994d30 #a37150", "trim": "#b05f29 #c06f1e"}},
+    {"id": "a_legs_patchwork", "piece": [1, 3], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.45, "y": [-0.37, 0.02]}, "tones": {"cloth": "#b15e61 #ad546e #b6766e #853c39", "bone": "#e1ab98 #d18e85", "dark": "#882a98 #993b83", "trim": "#a0544e #a66757"}},
+    {"id": "a_legs_iceweave", "piece": [2, 3], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.4, "y": [-0.37, 0.02]}, "specks": 10, "triangles": [800, 560, 240], "tones": {"grip": "#c7b381 #d4ae5b", "cloth": "#0da4fb #20b6fc #3f9bd3", "glow": "#85dffb #54cefc", "steel": "#b5b4ad #767672 #989d9b #9ec6c3 #6fb4ce", "trim": "#c18329 #b46d1c", "dark": "#272826 #4f514d"}},
+    {"id": "a_legs_sailcloth", "piece": [3, 3], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.45, "y": [-0.38, -0.03]}, "triangles": [700, 420, 170], "tones": {"cloth": "#ecb57d #f8d78b #de9f7e", "wood": "#913b16 #7d2d10", "glow": "#e57026 #c5864d"}}
+  ]
+}

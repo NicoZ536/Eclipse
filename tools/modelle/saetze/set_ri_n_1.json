@@ -1,0 +1,14 @@
+{
+  "source": "set_ri_n_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_ring_burnglass", "tones": {"#a8e0d2": "#3dd2b5 #42a88f #3ac0a5 #728962", "trim": "#be7524 #985819 #d28f39 #7a6644"}},
+    {"id": "-"},
+    {"id": "j_ring_button", "specks": 2, "triangles": [900, 420, 180], "tones": {"trim": "#cf8e1c #e2a41f #ba7613 #bf9043 #a08a71", "#5570b0": "#0e63f2 #174db9 #1157d9 #495f9a", "dark": "#122755 #09308a #0c2a6c #25324d #787886"}},
+    {"id": "j_ring_lamplight", "specks": 3, "triangles": [900, 420, 180], "tones": {"steel": "#aeaeb2 #92939a #64666b #a19783", "glow": "#fad90a #d5b753 #b8a571", "dark": "#191b1e #34363a"}},
+    {"id": "-"}
+  ]
+}

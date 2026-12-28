@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "u_root_grip",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.24,0.02]},
+  "areas": [
+    {"color":"#734927","within":0.09,"tone":"wood","tones":1},
+    {"color":"#805a35","within":0.09,"tone":"wood","tones":1},
+    {"color":"#7a512e","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6d862c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6e782a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#74642c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#74652c","within":0.09,"tone":"cloth","tones":1}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "prop",
+  "id": "stump/0",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 28,
+  "specks": 60,
+  "triangles": [580,400,240],
+  "areas": [
+    {"color":"#e6a349","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#ba7930","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#ce9246","within":0.09,"stuff":"wood","tones":2},
+    {"color":"#6f4227","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#5c301d","within":0.09,"stuff":"bark","tones":2},
+    {"color":"#895a34","within":0.09,"stuff":"bark","tones":2}
+  ]
+}

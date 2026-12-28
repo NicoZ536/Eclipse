@@ -1,0 +1,13 @@
+{
+  "source": "set_be_j_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [600, 340, 150], "specks": 5},
+  "pieces": [
+    {"id": "u_drowned_train", "piece": [1, 2], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.4, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"cloth": "#1a9f8b #13706b #175a5b #45442b #455940 #4b7663", "trim": "#60cec2 #3f9c9b", "glow": "#5df2f5 #51bcb7"}},
+    {"id": "u_ladle", "piece": [2, 2], "level": [2, 2], "sleeve": {"limb": "thigh", "relief": 0.4, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"cloth": "#483115 #3e4523 #2e3324 #1c403d", "trim": "#22c583 #26b178 #288e65 #276446 #3b7c77 #90c155 #97a346 #6f9459", "wood": "#b47a3f #a46531 #997d41"}},
+    {"id": "s_back_to_back_legs", "piece": [1, 2], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.4, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"cloth": "#9d6ff8 #a578c6 #b88fa6", "trim": "#e6bf4b #c49841 #dbaa35 #84d4ba #a9c07a #c6d896 #c79b79", "glow": "#5e2da8 #6d39c2 #7d44ab #9157ae"}},
+    {"id": "a_legs_quietfolk", "piece": [2, 2], "level": [1, 2], "sleeve": {"limb": "thigh", "relief": 0.45, "y": [-0.37, 0.02]}, "triangles": [700, 420, 170], "tones": {"cloth": "#52585f #2e4058 #3e5473 #6e777f #989489 #1f2c38", "bone": "#f7e9bd #dfd5b5 #bcb6a2", "dark": "#3f2119 #593025 #79634f"}}
+  ]
+}

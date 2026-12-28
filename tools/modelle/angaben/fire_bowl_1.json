@@ -1,0 +1,17 @@
+{
+  "kind": "prop",
+  "id": "fire_bowl/1",
+  "facing": "+x",
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1200,540,300],
+  "crop": [[0.7,-3.257,0.07],[0.94,6.515,0.213]],
+  "piece": [1,1],
+  "stretch": [1.5,1,1.55],
+  "areas": [
+    {"color":"#4c4649","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#373235","within":0.09,"stuff":"metal","tones":2},
+    {"color":"#6c645b","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#6b635b","within":0.09,"stuff":"stone","tones":2}
+  ]
+}

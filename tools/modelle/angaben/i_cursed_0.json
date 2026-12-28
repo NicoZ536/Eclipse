@@ -1,0 +1,23 @@
+{
+  "kind": "prop",
+  "id": "i_cursed/0",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [2600,1400,480],
+  "height": 2.3,
+  "areas": [
+    {"color":"#ae06e0","within":0.09,"paint":"#b04bff","tones":1,"glow":0.7,"vivid":true},
+    {"color":"#8213a6","within":0.09,"paint":"#b04bff","tones":1,"glow":0.7,"vivid":true},
+    {"color":"#322442","within":0.09,"paint":"#6a6080","tones":2},
+    {"color":"#474b47","within":0.09,"paint":"#6a6080","tones":2},
+    {"color":"#3e3a44","within":0.09,"paint":"#6a6080","tones":2},
+    {"color":"#463556","within":0.09,"paint":"#6a6080","tones":2},
+    {"color":"#4a275d","within":0.09,"paint":"#6a6080","tones":2},
+    {"color":"#3e3944","within":0.09,"paint":"#6a6080","tones":2},
+    {"color":"#ae06e0","within":0.09,"paint":"#845492","tones":2},
+    {"color":"#621b7d","within":0.09,"paint":"#553761","tones":2},
+    {"color":"#8313a7","within":0.09,"paint":"#6a4476","tones":2}
+  ]
+}

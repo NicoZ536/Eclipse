@@ -1,0 +1,14 @@
+{
+  "source": "set_ri_h_1",
+  "facing": "+x",
+  "loose": true,
+  "nearest": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "j_ring_wheat", "rotate": [0, -26, 0], "band": {"to": 0.55, "width": 0.6}, "specks": 3, "triangles": [1000, 420, 180], "tones": {"trim": "#eaa937 #804a10 #ae9077 #aa6828", "glow": "#da840c"}},
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "u_wager", "rotate": [0, -32, 0], "band": {"to": 0.5, "width": 0.6}, "specks": 2, "tones": {"bone": "#eeca8b #bb9c75 #e2b782 #866e50", "steel": "#524b4a #363335", "dark": "#24190f #3c2b1a"}}
+  ]
+}

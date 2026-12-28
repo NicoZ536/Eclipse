@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "a_gloves_tinder",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.215,0.035]},
+  "areas": [
+    {"color":"#68290f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#753d20","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#903d19","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#7e3c1d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#e7801f","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d66c1d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#b15122","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c95729","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a3471c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c75728","within":0.09,"tone":"trim","tones":1}
+  ]
+}

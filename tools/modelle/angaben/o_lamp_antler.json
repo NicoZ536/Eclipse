@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "o_lamp_antler",
+  "facing": "+x",
+  "piece": [3,5],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1800,900,400],
+  "height": 0.68,
+  "stretch": [1.2,1,1],
+  "areas": [
+    {"color":"#caa6da","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a787ad","within":0.09,"tone":"bone","tones":1},
+    {"color":"#7b5b8a","within":0.09,"tone":"bone","tones":1},
+    {"color":"#11dadc","within":0.09,"tone":"glow","tones":1},
+    {"color":"#20a5ae","within":0.09,"tone":"glow","tones":1},
+    {"color":"#10c5c3","within":0.09,"tone":"glow","tones":1},
+    {"color":"#266c88","within":0.09,"tone":"glow","tones":1},
+    {"color":"#110b19","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3b0d55","within":0.09,"tone":"wood","tones":1},
+    {"color":"#41146e","within":0.09,"tone":"wood","tones":1},
+    {"color":"#322346","within":0.09,"tone":"wood","tones":1},
+    {"color":"#512171","within":0.09,"tone":"wood","tones":1},
+    {"color":"#2a3768","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5a255f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#623948","within":0.09,"tone":"grip","tones":1}
+  ]
+}

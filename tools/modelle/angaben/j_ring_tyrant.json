@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "j_ring_tyrant",
+  "facing": "+x",
+  "piece": [2,5],
+  "rotate": [0,64,0],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "band": {"to":0.5,"width":0.28},
+  "areas": [
+    {"color":"#292929","within":0.09,"tone":"steel","tones":1},
+    {"color":"#292a2a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#99481e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#803516","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7f4532","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7c5157","within":0.09,"tone":"trim","tones":1},
+    {"color":"#522f21","within":0.09,"tone":"trim","tones":1},
+    {"color":"#653622","within":0.09,"tone":"trim","tones":1},
+    {"color":"#92421c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#824531","within":0.09,"tone":"trim","tones":1},
+    {"color":"#432b22","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ee6d07","within":0.09,"tone":"glow","tones":1},
+    {"color":"#cb5a10","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ed6d07","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c75810","within":0.09,"tone":"glow","tones":1}
+  ]
+}

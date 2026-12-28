@@ -1,0 +1,73 @@
+# Objekte: Ruinen, Lager und Kleinteile (O2)
+
+Zweig `claude/objekte-ruinen`, Obergrenze 1240 Credits, je Satz 40.
+
+## Credits
+
+| Satz | Inhalt | Credits | Stand |
+|---|---|---|---|
+| set_ru_o01_1 | crate/0, crate/1, crate/3, barrel/2, barrel/3 | 40 | eingebaut |
+| set_ru_o02_1 | bridge_rail/0, bridge_rail/1 | 40 | eingebaut |
+| set_ru_o03_1 | bones/0–2, skull_pile/0 | 40 | eingebaut |
+| set_ru_o04_1 | rubble/0–3, blocks/0 | 40 | Fehlversuch: hohe Türme statt Haufen |
+| set_ru_o05_1 | pillar/1, pillar/2, pillar_broken/2 (obelisk/0 verworfen) | 40 | eingebaut |
+| set_ru_o06_1 | gravestone/1–4 | 40 | eingebaut |
+| set_ru_o07_1 | candles/0–2, urn/1–3 | 40 | eingebaut |
+| set_ru_o08_1 | statue/1, statue/2, statue_broken/0 (statue_broken/1 verworfen) | 40 | eingebaut |
+| set_ru_o09_1 | statue_giant/0, statue_giant/1 | 40 | eingebaut |
+| set_ru_o10_1 | arch/0, arch/1 | 40 | eingebaut |
+| set_ru_o11_1 | wall_ruin/0–3 | 40 | Fehlversuch: schmale Türme |
+| set_ru_o12_1 | coffin/0–2 | 40 | Fehlversuch: stehen aufrecht |
+| set_ru_o13_1 | table/0–2, feast/0 | 40 | eingebaut |
+| set_ru_o04_2 | rubble/0–3 | 40 | eingebaut |
+| set_ru_o11_2 | wall_ruin/0–3 | 40 | Fehlversuch: sechsmal so lang wie hoch, winzige Steine |
+| set_ru_o12_2 | coffin/0, coffin/1 (coffin/2 verworfen: Öffnung nicht erkennbar) | 40 | eingebaut |
+| set_ru_o14_1 | pillar_broken/1, pillar_broken/3 (Bogen ganz statt halb, Obelisk ohne Runen: verworfen) | 40 | eingebaut |
+| set_ru_o15_1 | bookshelf/0, bookshelf/1 (bookshelf/2 verworfen: ganz schief) | 40 | eingebaut |
+| set_ru_o16_1 | altar/0, altar/1, stairs/0, stairs/1 | 40 | eingebaut |
+| set_ru_o17_1 | cart/0 (cart/1 und Schlitten verworfen) | 40 | eingebaut |
+| set_ru_o18_1 | crate/2 (Zelte verworfen: hinten offen, durchsichtig) | 40 | eingebaut |
+| set_ru_o19_1 | house_ruin/0, house_ruin/1 | 40 | bestellt |
+| set_ru_o20_1 | tower_ruin/0, tower_ruin/1 | 40 | bestellt |
+| set_ru_o21_1 | well/1, anvil, woodpile/0, cask/0 | 40 | bestellt |
+| set_ru_o22_1 | arch_broken/0, arch_broken/1, statue_broken/1, statue_broken/2 | 40 | bestellt |
+
+Verbraucht: 1000 von 1240.
+
+## Bestellungen
+
+set_ru_o19_1.glb = 01a2bd28-1f49-79f0-a3c7-5eebee2ce3ec
+set_ru_o20_1.glb = 01a2bd2a-6002-723d-824a-607634694dc0
+set_ru_o21_1.glb = 01a2bd2c-5867-774e-a463-16fad37f5138
+set_ru_o22_1.glb = 01a2bd2e-2d3e-776f-9dcc-ee63c2db5641
+
+## Erfahrungen
+
+- Der Generator stellt die Stücke gern in zwei Reihen hintereinander oder übereinander. Dafür gibt es im Umwandler `crop` (Kasten der GLB in Anteilen).
+- In einer Reihe wird alles so hoch wie möglich: Breites und Niedriges wird dabei zum Turm. Solche Stücke „in two rows of two“ oder „one below the other“ bestellen und „tower, vertical shape“ ausschließen.
+- Kantiges aus Brettern und Quadern wird mit wenigen Farben klar: `colors` 4–5, `specks` 60–300, `crease` 40, nah 2400–3400 Dreiecke. Die Spielansicht bleibt bei der Zahl des Bauplans.
+- Fassreifen kommen farblich zu nah am Holz: als Kasten mit `metal` festlegen.
+- Kerzenwachs: `paint` in warmem Creme mit `surf: plain`, sonst wirkt es wie Stein.
+- Wie breit Stücke werden, hängt von der Zahl der Reihen ab: zwei Reihen etwa 2:1, drei etwa 3,5:1, vier etwa 6:1.
+- Kerzen: Höhe ohne Flamme angeben (`height`), Flammen auf die gemessenen Spitzen setzen.
+- Zu schmale Bögen vertragen `stretch` bis 1,95: Pfeiler und Rundung bekommen dadurch erst die Maße des Bauplans.
+- `squash` knapp über dem Hals macht aus einer ganzen Statue eine kopflose ohne Loch (statue_giant/1).
+
+## Beim Bauplan
+
+- obelisk/0, obelisk/2: Das neue Stück trägt Runen nur auf einer Seite, die alten wandern leuchtend über alle vier.
+- wall_ruin/0–3: zwei Fehlversuche, der Bauplan ist klar und billig.
+- tent/0–2: Die neuen sind hinten offen und wehen nicht.
+- coffin/2, bookshelf/2, cart/1, sled/0+1: Zustand (offen, umgekippt, leer/beladen) im neuen Stück nicht erkennbar oder nicht zusammenpassend.
+- statue_broken/1: bisher nicht zu erkennen, neuer Versuch in set_ru_o22.
+- banner, banner_torn, campfire, cage, lamp_line, bunting, laundry, nets, path_sign: Bewegung, Feuer oder dünne Stäbe hängen daran.
+
+## Offen
+
+- feast/0 trägt keine Kerzen mehr (bisher zwei kleine Flammen).
+- `well/1` (Brunnen mit eingefallenem Rand) sieht wie `well/0` aus, weil der Eintrag `well` für beide gilt.
+- Noch nicht erzeugt: gatehouse, fence, hen, easel, boat, blocks, weapon_rack, skull_pile/1.
+
+## Prüfung
+
+Vorschau von allen vier Seiten in Wald, Frostkrone und Aschelande. Spielansicht (`szene.mjs`) in Wald, Valtheris, Heiligtum, Zitadelle und Zuflucht für alles, was dort auf der Karte stand; noch nicht im Spiel gesehen: Altar, Sarkophag, Treppen, Königsstatuen. Typprüfung sauber, 260 Tests grün (tests/modelle, laden, render.leaks) mit erzeugter Tabelle.

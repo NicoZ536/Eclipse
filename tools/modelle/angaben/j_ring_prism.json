@@ -1,0 +1,33 @@
+{
+  "kind": "item",
+  "id": "j_ring_prism",
+  "facing": "+x",
+  "piece": [5,5],
+  "rotate": [0,68,0],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "band": {"to":0.5,"width":0.28},
+  "areas": [
+    {"color":"#8306d8","within":0.09,"tone":"glow","tones":1},
+    {"color":"#881e85","within":0.09,"tone":"glow","tones":1},
+    {"color":"#790dab","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9a2d6a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ab416a","within":0.09,"tone":"glow","tones":1},
+    {"color":"#922878","within":0.09,"tone":"glow","tones":1},
+    {"color":"#770bb2","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9b2d5d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#ad446d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#831790","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d58805","within":0.09,"tone":"trim","tones":1},
+    {"color":"#eda006","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a78031","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b54e4e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#db7611","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d0622e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d38308","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b18229","within":0.09,"tone":"trim","tones":1},
+    {"color":"#dd7412","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d0632d","within":0.09,"tone":"trim","tones":1}
+  ]
+}

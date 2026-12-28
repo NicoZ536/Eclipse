@@ -1,0 +1,9 @@
+{
+  "source": "set_ru_c_1",
+  "facing": "+x",
+  "loose": true,
+  "all": {"triangles": [700, 350, 160]},
+  "pieces": [
+    {"id": "a_chest_fernwitch#back", "piece": [1, 5], "center": "none", "height": 1, "offset": [-1.346, -0.366, -0.0794], "stretch": [0.7133, 0.6005, 0.2547], "rotate": [0, 180, 0], "tones": {"wood": "#563e1f #582c24", "cloth": "#508609 #435a0f #4f4c18 #396404"}}
+  ]
+}
