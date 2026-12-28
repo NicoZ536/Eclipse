@@ -50,6 +50,8 @@ Alle vier Helden nah rundum: Kopf, Gürtel mit Händen und Stiefel in Ruhe, Ober
 | Wächter | Blaue und schwarze Reste auf der Helmkuppel, Sehschlitz aus Lichtflecken | Reine Stahlkuppel; zwei klare Schlitze mit dunkler Fassung |
 | Seelenrufer | Ausgefranstes Augenlicht, Gürtelknoten stach hinten durch den Umhang | Runde Seelenlichter, Knoten flacher |
 | Schattenläufer | Dunkle Splitter auf der Maske | umgefärbt |
+| Wächter | Bei Hammer und Großschwert ließ die zweite Hand los, sobald die Waffe über den Kopf ging, beim Hammer auch im Lauf: bis 96 cm neben dem Schaft | Der Ellbogen geht um den Kopf herum, und die Waffe kommt der zweiten Hand stetig entgegen. Eigene beidhändige Rufgeste. Der Test misst jetzt den Abstand zur Schaftachse in jedem beidhändigen Moment (`zweite_los`, höchstens 10 cm) |
+| Arkanistin | Vordere Enden des Flügelkragens standen als Goldstäbe ab | Der Kragen läuft flach auf dem Mantel aus |
 
 `tools/modelle/nachbessern.mjs` kann dafür Gesichtszüge aufs Netz legen (`draw`, Formen in `gesicht.mjs`) und Überstände zurücknehmen (`shorten`, `flat`).
 
