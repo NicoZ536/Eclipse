@@ -46,7 +46,7 @@ function shade(look: FigureLook, detail: number): FigureModel {
   const g = outfit(look), t = look.armorTier, wt = look.weaponTier, w = look.weapon, rig = bipedRig(body({ shW: 0.186, hipW: 0.1, neckH: 0.212, neck: 0.085, head: 0.236, armU: 0.29, armL: 0.27, legU: 0.46, legL: 0.45 }));
   const hip = rig.body.hipH, sh = rig.at('armL')[1], ends = tails(rig, t);
   // Lederschöße: links lang, rechts kurz
-  const flap = (sg: number, y: number) => panelChains(rig, sg > 0 ? 'fl' : 'fr', 'hips', [[[sg * 0.06, hip + 0.03, 0.125], [sg * 0.09, hip - 0.18, 0.16], [sg * 0.12, y, 0.18]], [[sg * 0.165, hip + 0.03, -0.02], [sg * 0.215, hip - 0.18, -0.03], [sg * 0.27, y - 0.06, -0.06]]], 2, { out: [sg * 0.7, 0, 0.7], stiff: 0.1, pad: 0.03 });
+  const flap = (sg: number, y: number) => panelChains(rig, sg > 0 ? 'fl' : 'fr', 'hips', [[[sg * 0.06, hip + 0.03, 0.14], [sg * 0.09, hip - 0.18, 0.2], [sg * 0.12, y, 0.18]], [[sg * 0.18, hip + 0.03, -0.02], [sg * 0.25, hip - 0.18, -0.03], [sg * 0.27, y - 0.06, -0.06]]], 4, { out: [sg * 0.7, 0, 0.7], stiff: 0.1, pad: 0.085 });
   const FL = flap(1, 0.52 - t * 0.015), FR = flap(-1, 0.7);
   const BK = panelChains(rig, 'bk', 'hips', [[[0.12, hip + 0.03, -0.11], [0.15, hip - 0.18, -0.2], [0.17, 0.56, -0.28]], [[-0.12, hip + 0.03, -0.11], [-0.14, hip - 0.18, -0.19], [-0.15, 0.62, -0.26]]], 2, { out: [0, 0, -1], stiff: 0.08, pad: 0.03 });
   // höchste Stufe: drei Schattenmesser schweben hinter der freien Schulter
