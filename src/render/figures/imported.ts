@@ -11,6 +11,8 @@ import { gearFiles } from './gear/wear';
 import type { FigureModel } from './model';
 import { HERO_MODELS } from './models';
 
+/** Gröbstes Raster (m) für Anbauteile: Stab, Kolben und Laterne sind schmaler als der Leib, im Raster der einfachen Gegner zerfielen Äste und Klingen in lose Stücke */
+const GEAR = 0.042;
 /** So viele Dreiecke hat eine Figur mit Ausrüstung in der Spielansicht höchstens */
 const MOST = 14_000, COARSER = [1, 1.18, 1.4, 1.7];
 const bodyName = (id: string, look: FigureLook): string => importedName('figures', ...(id in HERO_MODELS ? heroTiers(id, look.armorTier) : [id]));
@@ -54,7 +56,7 @@ export function* buildImported(file: ImportedModel, build: () => FigureModel, de
     const hull = m.height / 24, thin = function* (o: Omit<ThinOpts, 'hull'>, hullCell: number) { return gear.index!.count ? yield* thinSteps(gear, { ...o, hull: hullCell }) : gear; };
     // Schwere Trachten: lieber gröber gerastert als über dem Deckel
     let worn = gear;
-    for (const k of COARSER) { worn = yield* thin({ ...near, body: near.body * k }, hull); if (((body.mid.userData.body as number) + (worn.userData.body as number)) / 3 <= MOST) break; }
+    for (const k of COARSER) { worn = yield* thin({ ...near, body: Math.min(near.body, GEAR) * k }, hull); if (((body.mid.userData.body as number) + (worn.userData.body as number)) / 3 <= MOST) break; }
     m.geometry = make.joinMeshes(body.mid, worn); yield;
     m.far = make.joinMeshes(body.far, yield* thin(far, hull * 1.6));
     m.solid = solid; solid.userData.unseen = true;

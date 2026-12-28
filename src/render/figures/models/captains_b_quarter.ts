@@ -35,7 +35,7 @@ const PARTS = ['b', 'h', 'aL', 'aR', 'fL', 'fR', 'k'] as const, HOST = ['chest',
 export function capQuarter(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.37, legL: 0.35, ankle: 0.11, foot: 0.21, hipW: 0.17, spine: 0.22, chest: 0.3, shW: 0.35, shH: 0.22, neckH: 0.24, neck: 0.04, armU: 0.37, armL: 0.35, head: 0.31 })); rig.pos[3 * 3 + 2] = 0.05; rig.pos[4 * 3 + 2] = 0.1;
   const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, LA = rig.body.armU + rig.body.armL, Y = (t: number) => H + (sh - H) * t, HC: V3 = [0, hd[1] + h * 0.5, hd[2]], HUT: V3 = [0, HC[1] + h * 0.3, HC[2] - 0.04]; // Die Augen der Modelldatei sitzen höher als am gezeichneten Kopf
-  const L = [0, 1, 2].map((i) => PARTS.map((n, j) => rig.bone(`x_p${i}_${n}`, HOST[j]!, rig.at(HOST[j]!)))), eis = [0, 1, 2].map((i) => rig.bone('x_eis' + i, `x_p${i}_b`, [0, sh, 0])), eisB = rig.bone('x_eisbart', 'head', [0, hd[1], hd[2] + 0.15]);
+  const L = [0, 1, 2].map((i) => PARTS.map((n, j) => rig.bone(`x_p${i}_${n}`, HOST[j]!, rig.at(HOST[j]!)))), eis = [0, 1, 2].map((i) => rig.bone('x_eis' + i, `x_p${i}_b`, [0, sh, 0])), sign = rig.bone('x_zeichen', 'x_p2_b', rig.at(HOST[0]!)), eisB = rig.bone('x_eisbart', 'head', [0, hd[1], hd[2] + 0.15]);
   const W = rig.at('wpnR'), RP: V3 = [W[0], W[1], W[2] + 0.17], bund = rig.bone('x_bund', 'wpnR', W), keys = KEYS.map((_, i) => rig.bone('x_key' + i, 'x_bund', [RP[0] + (i - 2) * 0.03, RP[1], RP[2] + 0.12]));
   const s = new Sculpt(rig, detail), mid: V3 = [0, Y(0.4), 0];
 
@@ -64,7 +64,7 @@ export function capQuarter(detail: number): FigureModel {
   // Fuchsjacke
   s.keep(() => {
     { const f = coatOf(2, 0.045, (v) => lerp(0.3, 0.2, v), Y(-0.05), 0.05); fur(2, f, { rows: 3, cols: 14, len: 0.24, lift: 0.022, nu: 18, nv: 5 }); arms(2, 0.165, 0.128, 0.62, 0.05); pelt(s, FUR[2]!.base, FUR[2]!.tips, { a0: 0.4, a1: 2 * PI - 0.4, r: [0.17, 0.15], y: sh + 0.1, z: 0.03, rows: 2, n: 9, len: 0.15, w: 0.05, skin: 'x_p2_b', step: [0.05, 0.035] });
-      for (const [u, v, k] of [[0.12, 0.5, 1], [0.34, 0.42, 1.25], [0.5, 0.62, 1.5], [0.66, 0.42, 1.25], [0.88, 0.5, 1]] as const) { sunMark(s, f, [u, v], [0.034 * k, 0.085 * k], SIGN, { n: 6, star: true, ray: 1.9, from: mid, lift: 0.036 }); } // eingenähte Zeichen
+      for (const [u, v, k] of [[0.12, 0.5, 1], [0.34, 0.42, 1.25], [0.5, 0.62, 1.5], [0.66, 0.42, 1.25], [0.88, 0.5, 1]] as const) { sunMark(s, { fn: f.fn, skin: 'x_zeichen' }, [u, v], [0.034 * k, 0.085 * k], SIGN, { n: 6, star: true, ray: 1.9, from: mid, lift: 0.036 }); } // eingenähte Zeichen
       for (const t of [0.6, 0.36]) { const a = trunk(0.3, t, 0.09), b = trunk(-0.3, t, 0.09); s.tube([[a[0], a[1], a[2]], [0, a[1] - 0.012, a[2] + 0.035], [b[0], b[1], b[2]]], 0.02, HIDED, { skin: 'x_p2_b', seg: 5, steps: 3, noOcc: true }); s.ball([0.02, a[1] - 0.01, a[2] + 0.045], [0.04, 0.02, 0.02], WOOD, { skin: 'x_p2_b', seg: 6, rows: 3, noOcc: true }); }
       cap(s, 'x_p2_k', HUT, h, 1.13, 0.3, FUR[2]!, { flaps: true }); s.horn([[0, HC[1] + h * 0.3, HC[2] - h * 0.5], [0.09, HC[1] + 0.02, HC[2] - h * 0.95], [0.17, sh - 0.04, HC[2] - h * 1.15], [0.2, sh - 0.24, HC[2] - h * 1.0]], 0.09, FUR[2]!.tones[0]!, { skin: 'x_p2_k', seg: 7, steps: 7, taper: 3.4 }); s.horn([[0.18, sh - 0.12, HC[2] - h * 1.12], [0.21, sh - 0.27, HC[2] - h * 0.98]], 0.075, FUR[2]!.tips, { skin: 'x_p2_k', seg: 7, steps: 3, taper: 1.4 }); } // Fuchsschwanz an der Mütze
   });
@@ -110,6 +110,8 @@ export function capQuarter(detail: number): FigureModel {
         const f = Math.min(1, t / 0.62), slip = ramp(t, 0, 0.3), fall = f * f, end = 1 - ramp(t, GONE - 0.35, GONE); q.setFromEuler(e.set(-1.45 * fall, 0.25 * fall * (i - 1), 0)); to.set(piv.x + 0.12 * (i - 1) * fall, lerp(piv.y - 0.08 * slip, 0.2, fall), piv.z - 0.3 * slip - 0.95 * fall);
         for (const id of ids) { rel.copy(S.p[id]!).sub(piv).applyQuaternion(q); rel.y *= 1 - 0.75 * ramp(t, 0.5, 0.75); rel.multiplyScalar(end); S.p[id]!.copy(to).add(rel); S.q[id]!.premultiply(q); S.s[id] = Math.max(0.001, (1 + 0.1 * slip * (1 - fall)) * end * kk); } } }
       S.follow(eis[i]!); size(S, eis[i]!, S.s[ids[0]!]! < 0.05 ? 0 : (c.phase > 1 ? change(c, 1.2 + 0.12 * i, 0.3) : 0) * S.s[ids[0]!]! * (slot <= 0 ? 1 : 0), B.chest); }
+    // Die Zeichen stehen vom Fell ab: Unter einem zweiten Pelz stächen sie hindurch
+    S.follow(sign); S.s[sign] = m.ord.indexOf(2) > 0 ? 0.001 : S.s[L[2]![0]!]!;
     size(S, eisB, change(c, 1.6, 0.3), B.head);
     // Bund: hängt am Ring und schleudert im Schwung in Waffenrichtung hinaus
     S.follow(bund); z.set(0, 0, 1).applyQuaternion(S.q[B.wpnR]!); side.set(1, 0, 0).applyQuaternion(S.q[B.wpnR]!); const out = keysOut(c.clip, c.act, c.u), jig = Math.min(1, c.speed * 2); keys.forEach((id, i) => { S.follow(id); const a = (i - 2) * 0.2, w = 0.09 * Math.sin(c.t * (2.1 + i * 0.3) + i * 1.7) + jig * 0.2 * Math.sin(c.t * 11 + i * 2); to.set(a * 0.9 + w, -1, 0.22 + 0.1 * Math.sin(i * 2.2) + w * 0.6).lerp(rel.copy(z).addScaledVector(side, a * 0.8 + w * 0.3), out); if (S.p[id]!.y + to.y * KEYS[i]! < 0.03) to.y = (0.03 - S.p[id]!.y) / KEYS[i]!; to.add(S.p[id]!); pointAt(S, id, to, side); });

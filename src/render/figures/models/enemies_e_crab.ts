@@ -73,7 +73,7 @@ const reel: Key[] = [
 ];
 /** Sterben: rollt über die Seite auf den Bug, die Beine ziehen sich zusammen */
 const die: Key[] = [
-  { u: 0.15, hip: [0, 0.2, 0], hipR: [-0.2, 0, 0.2], jaw: 1, root: [0, 0, 0, 0, 0] }, { u: 0.5, hip: [0, 0.2, 0], root: [0.2, 0.1, 1.7, 0.6, 0.8], R: [-0.6, 0.3, 0.4], dR: [-0.3, 0.7, 0.6] }, { u: 0.78, root: [0.3, 0.12, 2.75, 0.3, 0.8] }, { u: 1, hip: [0, 0, 0], root: [0.3, 0.12, 2.6, 0.24, 0.8], R: [-0.5, 0.1, 0.6], dR: [0.1, 0.5, 0.8], jaw: 0.4 },
+  { u: 0.15, hip: [0, 0.2, 0], hipR: [-0.2, 0, 0.2], jaw: 1, root: [0, 0, 0, 0, 0] }, { u: 0.5, hip: [0, 0.2, 0], root: [0.2, 0.1, 1.7, 0.6, 0.8], R: [-0.6, 0.3, 0.4], dR: [-0.1, 0.6, 0.7] }, { u: 0.78, root: [0.3, 0.12, 2.75, 0.3, 0.8] }, { u: 1, hip: [0, 0, 0], root: [0.3, 0.12, 2.6, 0.24, 0.8], R: [-0.5, 0.1, 0.6], dR: [0.1, 0.5, 0.8], jaw: 0.4 },
 ];
 /** Unterleib aus Chitin, tief unter dem Panzer */
 function under(s: Sculpt) {

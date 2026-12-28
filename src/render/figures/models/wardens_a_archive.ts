@@ -50,6 +50,9 @@ export function archiveWarden(detail: number): FigureModel {
   s.cloth((u, v) => { const a = lerp(-2.75, 2.75, u), c = Math.cos(a), r = lerp(0.11, 0.31, v ** 0.8); return [Math.sin(a) * r, sh + 0.15 - 0.17 * v - 0.03 * v * Math.max(0, c), -0.01 - (c - 0.05) * r * -0.66]; }, NIGHT, { skin: ['chest', 'neck'], nu: 18, nv: 4, from: [0, sh - 0.2, 0], thick: 0.016, hem: EDGE, hemW: 0.1, shade: (u) => 0.95 + 0.14 * Math.sin(u * 40) });
   s.both(() => { sleeve(s, NIGHT, { r0: 0.088, r1: 0.075, to: 0.93, bell: 0.5, folds: 1.3, cuff: EDGE, cuffLen: 0.05, cuffR: 0.004, lining: LINING }); fist(s, GLOVE, { size: 1.55 }); });
 
+  // Dunkel zwischen Kapuze und Löschhut: Von hinten sähe man sonst durch den Spalt
+  s.plug(() => s.ball([hd[0], hd[1] + h * 0.22, hd[2]], [0.15, 0.2, 0.14], NIGHT, { skin: 'head', seg: 10, rows: 7 }));
+
   // ---- Joch: geschwungener Eisenbalken, sechs Kerzen, keine brennt
   s.keep(() => {
     const J: Skin = 'x_joch'; s.tube([-0.7, -0.46, -0.24, 0, 0.24, 0.46, 0.7].map((x): V3 => [x, sh + 0.035 + 0.27 * Math.abs(x) ** 2.2, -0.1 + 0.08 * Math.abs(x)]), (t) => 0.036 - 0.01 * Math.abs(t - 0.5), HAT, { skin: J, seg: 7, steps: 16 }); s.both(() => { s.tube([[0.69, sh + 0.155, -0.045], [0.78, sh + 0.2, -0.04], [0.8, sh + 0.28, -0.04], [0.74, sh + 0.3, -0.04]], (t) => 0.024 * (1 - 0.5 * t), HATL, { skin: 'x_joch', seg: 5, steps: 7 }); s.tube([[0.2, sh + 0.05, -0.07], [0.17, sh - 0.12, 0.08], [0.13, Y(0.62), 0.14]], 0.02, HAT, { skin: ['x_joch', 'chest'], seg: 5, steps: 5 }); });
