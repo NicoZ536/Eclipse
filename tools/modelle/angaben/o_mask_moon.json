@@ -5,7 +5,7 @@
   "piece": [1,1],
   "crease": 28,
   "specks": 1.5,
-  "triangles": [1800,900,400],
+  "triangles": [1800,600,300],
   "height": 0.58,
   "window": [0.248,0.504,0.55,1],
   "areas": [

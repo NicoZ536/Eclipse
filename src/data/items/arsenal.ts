@@ -1,7 +1,7 @@
 /** Waffen der Erweiterung: neun Grundformen je Waffenart, dazu Frostkrone und Nebelmeer. Erste Angabe ist die Mischung der Werte, zweite der Bauplan. */
 import type { ClassId, WeaponType } from '../../contracts/ids';
 import type { ItemBase } from './bases';
-import { sword, type BladeSpec } from './looks/blades';
+import { cutlass, sword, type BladeSpec } from './looks/blades';
 import { BOOKS, CRYSTALS, FOCI, maul, soulstaff, staff, totem } from './looks/hafts';
 import { shield } from './looks/offhands';
 import { group, mirror, plate, type ItemLook, type Palette, type PaletteId, type Solid } from './looks/solids';
@@ -66,7 +66,7 @@ export const ARSENAL: ItemBase[] = [
     ['oathbreaker', 'Eidbruch', 'm', 'fallen_guardian', { power: 1.1, critDamage: 0.6 }, () => blades({ p: 'shard', L: 0.74, w: 0.072, g: 'crown', gw: 0.11, e: 'stone', x: ['runes'] })], ['eelspine', 'Grätenklinge', 'f', 'sanctum', { power: 1, elem_ice: 0.5, attackSpeed: 0.4 }, () => blades({ p: 'saber', L: 0.8, w: 0.048, g: 'coral', gw: 0.12, e: 'pearl', x: ['spine'] })],
     ['sirenblade', 'Sirenenkuss', 'm', 'drowned_oracle', { power: 0.98, lifesteal: 0.4, energyRegen: 0.5 }, () => blades({ p: 'crescent', L: 0.78, w: 0.034, g: 'wings', gw: 0.11, e: 'moon' })], ['linkcutter', 'Gliedschneider', 'm', 'ashlands', { power: 1.08, armor: 0.3, elem_fire: 0.4 }, () => blades({ p: 'falchion', L: 0.72, w: 0.062, g: 'chain', gw: 0.1, e: 'ring' })],
     ['nightnoon', 'Halbschatten', 'm', 'citadel', { power: 1.02, elem_shadow: 0.7 }, () => blades({ p: 'fork', L: 0.78, w: 0.052, g: 'eye', gw: 0.11, e: 'moon', x: ['crystals'] })], ['duelist', 'Duellrapier', 'n', 'market2', { power: 1, critChance: 0.4, moveSpeed: 0.35 }, () => blades({ p: 'needle', L: 0.92, w: 0.044, g: 'bow', gw: 0.12, e: 'tassel' })],
-    ['cutlass', 'Entermesser', 'n', 'chest', { power: 1.06, attackSpeed: 0.3, critDamage: 0.4 }, () => blades({ p: 'cleaver', L: 0.66, w: 0.05, g: 'bow', gw: 0.11, e: 'skull', x: ['rings'] })],
+    ['cutlass', 'Entermesser', 'n', 'chest', { power: 1.06, attackSpeed: 0.3, critDamage: 0.4 }, () => ({ main: cutlass() })],
   ]),
   ...arm('shade', 'shadowblades', 'Schattenklingen', [
     ['moonsickles', 'Sichelmonde', 'p', 'woods', { power: 0.98, elem_shadow: 0.5, moveSpeed: 0.3 }, () => pair({ p: 'crescent', L: 0.66, w: 0.036, g: 'leafy', gw: 0.08, e: 'acorn', m: 'dark' })], ['antlerhooks', 'Geweihhaken', 'p', 'hollow_stag', { power: 1.02, elem_shadow: 0.4, critDamage: 0.4 }, () => pair({ p: 'hook', L: 0.66, w: 0.042, g: 'horns', gw: 0.09, e: 'claw', m: 'bone' })],

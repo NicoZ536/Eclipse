@@ -2,8 +2,8 @@
   "source": "set_gs_c_1",
   "facing": "+x",
   "pieces": [
-    {"id": "w_greatsword_sledgerunner", "tones": {"glow": "#75c8ed #6a9bb5 #436c83 #2d4351"}},
-    {"id": "w_greatsword_sunglass", "tones": {"stone": "#a8e6f3 #67b6c1 #528c98 #84ccd8 #5aa2ae #517278 #e1e7d2"}},
+    {"id": "-"},
+    {"id": "-"},
     {"id": "w_greatsword_captainsaber", "hold": 0.18, "tones": {"steel": "#b2bfcc #989faa #858f9b #557486 #4a6576 #3a5567"}},
     {"id": "w_greatsword_warscythe"}
   ]

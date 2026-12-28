@@ -1,5 +1,7 @@
 # Nebenhände aus dem 3D-Generator
 
+> Überholt, was die Auswahl angeht: Welche Stücke ihr Modell behalten, steht in [items-rest.md](items-rest.md).
+
 Stand: 28.12.2026, nach den Ersatzsätzen. 94 von 103 Nebenhänden haben ein Modell, 9 zeigen weiter den Bauplan. Satzdateien: `tools/modelle/saetze/set_ne_*.json`.
 
 **Beim Zusammenführen:** `buckler` (`o_shield_`), `tide` (`o_codex_`) und `conch` (`o_warhorn_`) von Hand aus `FAMILIES` in `table.ts` streichen, erst danach `gegenstand.mjs tabelle` und `umrisse.mjs`. Ihre Modelldateien gibt es nicht mehr, und `tabelle` streicht nichts von selbst.

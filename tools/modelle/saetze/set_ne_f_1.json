@@ -3,10 +3,10 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_banner_tails", "height": 0.98, "stretch": [1.5, 1, 1], "tones": {"steel": "#746e69", "#b9b6a6": "#a8a69b #8f9492 #b9a181", "cloth": "#5f788a #24537e #455970", "trim": "#e7b408 #c89518 #9e794f #b99e55", "wood": "#9b5e31 #785546"}},
-    {"id": "o_banner_torn", "height": 0.98, "stretch": [1.7, 1, 1], "tones": {"wood": "#6d4334", "cloth": "#8d7039 #845637", "trim": "#e3b108 #b68b17", "bone": "#efe2ad #d9c796"}},
-    {"id": "o_banner_dusk", "height": 0.9, "stretch": [1.6, 1, 1], "tones": {"trim": "#e3b10b #c59809 #aa821c #8b6429 #b7923a #997a46 #a96633 #846a51 #704e34", "cloth": "#6e5872 #756060"}},
+    {"id": "o_banner_tails", "height": 0.98, "stretch": [1.5, 1, 1], "tones": {"steel": "#746e69", "#b9b6a6": "#a8a69b #8f9492 #b9a181", "cloth": "#5f788a #24537e #455970", "trim": "#e7b408 #c89518 #9e794f #b99e55", "wood": "#9b5e31 #785546"}, "triangles": [1800, 600, 300]},
+    {"id": "o_banner_torn", "height": 0.98, "stretch": [1.7, 1, 1], "tones": {"wood": "#6d4334", "cloth": "#8d7039 #845637", "trim": "#e3b108 #b68b17", "bone": "#efe2ad #d9c796"}, "triangles": [1800, 600, 300]},
+    {"id": "o_banner_dusk", "height": 0.9, "stretch": [1.6, 1, 1], "tones": {"trim": "#e3b10b #c59809 #aa821c #8b6429 #b7923a #997a46 #a96633 #846a51 #704e34", "cloth": "#6e5872 #756060"}, "triangles": [1800, 600, 300]},
     {"id": "-"},
-    {"id": "o_banner_sheet", "height": 0.93, "stretch": [1.7, 1, 1], "tones": {"bone": "#b69b90 #cb8a87 #d4b7a8 #dfa59d #e7cebe #9c7e76 #90644d", "#b0707a": "#e36876 #e88992 #ef4571 #ac5864", "wood": "#7b554b #69545b"}}
+    {"id": "-"}
   ]
 }

@@ -3,8 +3,8 @@
   "facing": "+x",
   "loose": true,
   "pieces": [
-    {"id": "o_shroud_pelt", "height": 0.9, "stretch": [1.25, 1, 0.38], "tones": {"bone": "#aeb0ad #ddd8cc #bfab86", "dark": "#464a55 #383c3a", "trim": "#9b7223", "#6f8496": "#62707a #878d8f"}},
+    {"id": "o_shroud_pelt", "height": 0.9, "stretch": [1.25, 1, 0.38], "tones": {"bone": "#aeb0ad #ddd8cc #bfab86", "dark": "#464a55 #383c3a", "trim": "#9b7223", "#6f8496": "#62707a #878d8f"}, "triangles": [1800, 600, 300]},
     {"id": "-"},
-    {"id": "o_shroud_sheet", "height": 0.75, "stretch": [1.45, 1, 0.4], "tones": {"bone": "#f0e9d7 #c8bcb2 #b0a29b", "dark": "#726a5d #978b85 #55584a", "wood": "#936735 #a18059", "#c08d97": "#f5a8b5 #f0bbbc"}}
+    {"id": "-"}
   ]
 }

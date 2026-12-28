@@ -5,8 +5,8 @@
   "pieces": [
     {"id": "w_staff_wispfork", "tones": {"glow": "#81eecd #73c7ab"}},
     {"id": "w_staff_staghead", "tones": {"glow": "#91f2d5 #75c6a5 #7edabb"}},
-    {"id": "w_staff_nightwatch", "tones": {"glow": "#f9d840 #e3be3d #ceaa3b"}},
-    {"id": "w_staff_sceptre", "tones": {"glow": "#fee651 #fbd340"}},
+    {"id": "-"},
+    {"id": "w_staff_nightwatch", "tones": {"glow": "#fee651 #fbd340"}},
     {"id": "w_staff_trident"}
   ]
 }

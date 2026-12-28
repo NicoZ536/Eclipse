@@ -4,7 +4,7 @@
   "pieces": [
     {"id": "w_daggers_jackalteeth"},
     {"id": "w_daggers_oysterknives"},
-    {"id": "w_daggers_clothespegs"},
-    {"id": "u_needle_thread", "hold": 0.18}
+    {"id": "-"},
+    {"id": "-"}
   ]
 }

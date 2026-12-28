@@ -2,8 +2,8 @@
   "source": "set_ha_d_1",
   "facing": "+x",
   "pieces": [
-    {"id": "u_death_knell"},
-    {"id": "u_anvil_song", "tones": {"glow": "#fb8306 #f45407 #c34716 #fb6c07", "trim": "#b89145 #aa8342 #927244"}},
+    {"id": "-"},
+    {"id": "-"},
     {"id": "u_snow_shovel", "tones": {"#e9e6ee": "#e9ebe7 #d4d5d2"}},
     {"id": "-"}
   ]

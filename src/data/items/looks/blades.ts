@@ -93,3 +93,10 @@ export type Extra = keyof typeof EXTRA;
 export interface BladeSpec { p: Profile; L: number; w: number; g: Guard; gw?: number; e: Pommel; h?: number; x?: Extra[]; m?: Tone; wrap?: Tone; /** Zwillingsklinge mit Lücke */ twin?: number; core?: Tone | null }
 /** Ganze Blankwaffe */
 export function sword(o: BladeSpec): Solid[] { return [...hilt(o.e, o.h ?? 0.09, { ...(o.wrap ? { wrap: o.wrap } : {}) }), ...(o.twin ? split(o.p, o.L, o.w, o.twin, o.m) : [cut(o.p, o.L, o.w, { ...(o.m ? { m: o.m } : {}), ...(o.core !== undefined ? { core: o.core } : {}), t: 0.011 + o.w * 0.12 })]), ...guard(o.g, o.gw ?? 0.12), ...(o.x ?? []).flatMap((e) => EXTRA[e](o.L, o.w))]; }
+/** Entermesser: breite Klinge mit dunklem Rücken und Scharten, gefasster Ansatz, Muschelkorb vor der Faust */
+export const cutlass = (): Solid[] => [
+  ...sword({ p: 'cleaver', L: 0.66, w: 0.05, g: 'bow', gw: 0.11, e: 'skull', x: ['rings'] }),
+  plate([[-0.036, 0.16], [-0.016, 0.16], [-0.018, 0.66], [-0.028, 0.715], [-0.038, 0.68]], 0.034, 'dark'),
+  plate([[-0.038, 0.088], [0.05, 0.088], [0.064, 0.15], [0.02, 0.172], [-0.038, 0.16]], 0.036, 'trim'),
+  plate([[0.02, 0.07], [0.085, 0.05], [0.115, -0.01], [0.1, -0.075], [0.06, -0.04], [0.045, 0.02]], 0.05, 'trim'),
+];

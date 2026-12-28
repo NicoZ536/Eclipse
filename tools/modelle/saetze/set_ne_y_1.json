@@ -4,8 +4,8 @@
   "loose": true,
   "pieces": [
     {"id": "-"},
-    {"id": "o_shield_corona", "height": 0.76, "stretch": [2.4, 1, 1], "tones": {"trim": "#c09240 #efb106 #d8960a #c0a671 #ac9a7f", "steel": "#b3b0ab #9b9691"}},
-    {"id": "o_shroud_net", "height": 0.83, "stretch": [1.8, 1, 0.5], "tones": {"dark": "#1d3014", "wood": "#957940 #7c6a37 #a88748 #5f5a2c", "trim": "#cf981b #c2830c", "#6d8a5c": "#424a1e #294920"}},
-    {"id": "o_urn_ash", "height": 0.58, "stretch": [1.9, 1, 1], "tones": {"dark": "#232029 #352323 #462c25 #592818", "trim": "#a25433 #bc6c3e #75402a", "glow": "#f76406 #cf520e #8f3b14"}}
+    {"id": "-"},
+    {"id": "o_shroud_net", "height": 0.83, "stretch": [1.8, 1, 0.5], "tones": {"dark": "#1d3014", "wood": "#957940 #7c6a37 #a88748 #5f5a2c", "trim": "#cf981b #c2830c", "#6d8a5c": "#424a1e #294920"}, "triangles": [1800, 600, 300]},
+    {"id": "o_urn_ash", "height": 0.58, "stretch": [1.9, 1, 1], "tones": {"dark": "#232029 #352323 #462c25 #592818", "trim": "#a25433 #bc6c3e #75402a", "glow": "#f76406 #cf520e #8f3b14"}, "triangles": [1800, 600, 300]}
   ]
 }
