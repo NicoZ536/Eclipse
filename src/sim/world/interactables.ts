@@ -4,12 +4,13 @@ import type { World } from '../World';
 import { dist } from '../../core/math';
 import { InteractableHandlers } from '../registry';
 import './handlers';
+import { takenBy } from './taken';
 
 /** Nächstes benutzbares Objekt – auch von der UI für die Aktionsanzeige verwendet (nur `state`-Daten nötig). */
-export function nearestInteractable(list: Interactable[], x: number, z: number): Interactable | null {
+export function nearestInteractable(list: Interactable[], x: number, z: number, /** für diesen Spieler */ who?: number): Interactable | null {
   /* Liegt eine Auftragslast neben einem Bewohner, geht sie vor: Reden kann man einen Schritt weiter. */ const shy = list.some((i) => i.kind === 'quest' && i.state !== 2 && !!i.prompt) ? 1.4 : 0;
   let best: Interactable | null = null, bd = Infinity;
-  for (const i of list) { if (i.state === 2 || !i.prompt || i.data.wait /* erst ist der Ablauf dran (quests/beats) */) continue; const d = dist(i.x, i.z, x, z) - i.radius - (i.data?.sled ? 1 : 0) /* Der Schlitten steht oft neben anderem, das im Kampf gesperrt ist: Er geht vor */, rank = d + (i.kind === 'npc' ? shy : 0); if (d < (i.data?.sled ? 0.4 : 1.4) && rank < bd) { bd = rank; best = i; } }
+  for (const i of list) { if (i.state === 2 || !i.prompt || (who !== undefined && takenBy(i, who)) || i.data.wait /* erst ist der Ablauf dran (quests/beats) */) continue; const d = dist(i.x, i.z, x, z) - i.radius - (i.data?.sled ? 1 : 0) /* Der Schlitten steht oft neben anderem, das im Kampf gesperrt ist: Er geht vor */, rank = d + (i.kind === 'npc' ? shy : 0); if (d < (i.data?.sled ? 0.4 : 1.4) && rank < bd) { bd = rank; best = i; } }
   return best;
 }
 /** Hände je Objekt in diesem Tick: Ab der dritten geht es nicht mehr schneller. */ const hands = new Map<number, number>();
@@ -24,7 +25,7 @@ export function updateInteractables(w: World, dt: number) {
     const b = w.inputs.get(a.id)?.buttons ?? 0, held = !!(b & BTN.interact), was = !!a.mem.interactHeld; a.mem.interactHeld = held;
     if (!held || !w.isAlive(a)) { a.mem.interactLock = false; continue; }
     if (a.mem.interactLock || fallenNear(w, a)) continue;
-    const i = nearestInteractable(list, a.x, a.z), h = i && InteractableHandlers.find(i.kind); if (!i || !h || (h.canUse && !h.canUse(w, i, a))) continue;
+    const i = nearestInteractable(list, a.x, a.z, a.id), h = i && InteractableHandlers.find(i.kind); if (!i || !h || (h.canUse && !h.canUse(w, i, a))) continue;
     if (i.hold > 0) { const n = (hands.get(i.id) ?? 0) + 1; hands.set(i.id, n); if (n < 3) i.progress += (dt / i.hold) * (a.mem.quick && (i.kind === 'firebowl' || i.data.shovel || i.data.sled) ? a.mem.quick : 1) * (a.mem.lightPerk?.shears && (i.kind === 'sun_cloth' || i.kind === 'sun_shutter' || i.data.dusk || i.data.veil) ? 2 : 1); if (i.progress < 1) continue; } else if (was) continue;
     i.progress = 0; a.mem.interactLock = true; use(w, i, a);
   }

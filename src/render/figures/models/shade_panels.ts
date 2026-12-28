@@ -11,7 +11,7 @@ export interface Panel { names: string[]; cols: V3[][]; /** Außenrichtung */ ou
 type ChainOpt = Partial<Pick<ChainDef, 'stiff' | 'gravity' | 'drag' | 'pad' | 'collide' | 'radial' | 'hair' | 'lid'>>;
 
 /** Legt je Stützlinie eine Kette an (gleichmäßig unterteilt). Vor dem Zeichnen aufrufen. */
-export function panelChains(rig: Rig, name: string, parent: string, cols: V3[][], segs: number, o: ChainOpt & { out: V3 }): Panel {
+export function panelChains(rig: Rig, name: string, parent: string, cols: V3[][], segs: number, o: ChainOpt & { out: V3; onto?: string }): Panel {
   const names: string[] = [], { out, ...opt } = o;
   cols.forEach((c, i) => {
     const pts: V3[] = []; for (let k = 0; k <= segs; k++) pts.push(curve(c, k / segs));

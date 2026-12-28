@@ -20,7 +20,7 @@ export class Prompt implements HudPart {
   readonly el: HTMLElement; private key = h('b.pr-k'); private ring = h('span.pr-ring', { html: progressRing() }); private text = h('span.pr-t'); private thing: Interactable | null = null; private o: Spot = { x: 0, y: 0 }; private w = 0; private ht = 0; private said = ''; /** Im Raum wird noch gekämpft: Das Ding gibt erst danach nach */ private shut = false;
   constructor(private ui: Ui) { this.el = h('div.prompt', { role: 'status' }, h('span.pr-key', this.ring, this.key), this.text); this.refresh(); }
   refresh() { setText(this.key, keyFor(this.ui, 'interact')); this.said = ''; }
-  slow(f: HudFrame) { this.thing = f.touch || !alive(f.me) ? null : nearestInteractable(f.s.state.interactables, f.me.x, f.me.z); this.shut = !!this.thing && waitsForPeace(this.thing, f.s.state.actors, f.s.map.rooms); }
+  slow(f: HudFrame) { this.thing = f.touch || !alive(f.me) ? null : nearestInteractable(f.s.state.interactables, f.me.x, f.me.z, f.me.id); this.shut = !!this.thing && waitsForPeace(this.thing, f.s.state.actors, f.s.map.rooms); }
   frame(f: HudFrame) {
     const ally = f.touch ? null : reviveTarget(f), i = this.thing, on = !!(ally || (i && i.state !== 2)) && f.s.state.run.phase !== 'victory' && f.s.state.run.phase !== 'failed'; setFlag(this.el, 'on', on); if (!on) return;
     const x = ally ? lerpX(ally, f.s) : i!.x, z = ally ? lerpZ(ally, f.s) : i!.z, p = f.cam.at(x, ally ? 2.2 : 2.1, z), shut = !ally && this.shut, hold = ally || (i!.hold > 0 && !shut);
