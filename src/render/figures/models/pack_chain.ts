@@ -2,5 +2,6 @@
 import { CHAIN_MODELS } from './chain';
 import { CHAIN_LIFE } from './life_chain';
 import { lively } from './life_kit';
+import { faced } from './faces';
 
-export const FIGURES = lively({ ...CHAIN_MODELS }, CHAIN_LIFE);
+export const FIGURES = faced(lively({ ...CHAIN_MODELS }, CHAIN_LIFE));
