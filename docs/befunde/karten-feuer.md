@@ -12,7 +12,7 @@ Zweig `claude/karten-feuer`. Auftrag: `karten-auftrag.md`. Die Karten sind der R
 
 Die Robotermessungen laufen mit Grundausrüstung und dem Wächter allein. Einzelne Läufe schwanken stark, zwei bis acht Startwerte zeigen nur grobe Unterschiede. Zu viert lief bisher nur der allgemeine Test `missions.four`. Bei den freien Aufträgen liegt der Roboter vor und nach dem Umbau meist über dem Soll von 6 bis 9 Minuten.
 
-Leistung, an 16 Räumen auf `high` gemessen (1600×900): höchstens 44 Zeichenaufrufe und rund 130.000 Dreiecke.
+Leistung, an zehn neuen Räumen auf `high` gemessen (1600×900): höchstens 44 Zeichenaufrufe und rund 130.000 Dreiecke. Die übrigen Räume sind auf `medium` bei 852×393 betrachtet, ein Teil davon zusätzlich am PC.
 
 ## Befund vor dem Umbau
 
@@ -211,7 +211,7 @@ Lichtgedanke: Glaskugeln glimmen vor den Türen.
 - **Der Trockenhof:** Regale voller heißer Kugeln in einer Reihe.
 - **Hinter dem Dorf:** Am letzten Zaun beginnt wieder die Asche.
 
-Roboter, zwei Startwerte: vorher 1 Sieg, jetzt 2 (11,5 und 10,7 Minuten). Der Kuppelofen stand vorher nur in den Daten; gezeichnet wurde er nicht, weil der Weg durch die Mitte ihn verdrängte.
+Roboter, zwei Startwerte: vorher 1 Sieg, jetzt 2 (11,5 und 10,7 Minuten). Der Kuppelofen, der dem Platz den Namen gibt, fehlte vorher auf der fertigen Karte (drei Startwerte geprüft), jetzt steht er.
 
 ![Vorher und nachher](karten-feuer/ash_glaziers.jpg)
 
