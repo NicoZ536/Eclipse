@@ -5,8 +5,10 @@
  *   `id`      Kennung wie in table.ts, "-" = auslassen
  *   `turn`    Drehung in der Bildebene in Grad, 180 = steht auf dem Kopf
  *   `tones`   Stoff → Texturfarben, wo die Automatik danebenliegt; `"#rrggbb"` als Stoff malt die Farben genau so
+ *   `sway`    Windbewegung der Stoffe Laub und Tuch (Requisiten)
  *   alles andere (`triangles`, `areas`, `drop`, `height`, `rotate` …) geht unverändert in die Angaben
  * Was nicht zugeordnet ist, verteilt `sorted`: Stahl, Beschlag und Leuchtendes folgen der Farbtafel des Stücks (und damit der Seltenheit), alles Übrige behält die Farbe der Vorlage.
+ * Requisiten: `"kind": "prop"` im Satz, Kennungen wie `crate/0`. Stoffe sind dann die des Gebiets (stone, rock, wood, bark, metal, cloth, clothB, leafA, leafB, moss, bone, glow, warm); Graues gilt ohne Vorgabe als stone, Braunes als wood, Grünes als leafB.
  * Danach: Kennungen in src/render/imported/table.ts eintragen, `node tools/modelle/umrisse.mjs` aufrufen, Bilder ansehen.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -41,12 +43,14 @@ function calmed(hex) {
   return '#' + [0, 8, 4].map((n) => Math.round(part(n) * 255).toString(16).padStart(2, '0')).join('');
 }
 /** Stoffe der Farbtafel (`Tone`) */
-const STUFF = ['steel', 'dark', 'trim', 'grip', 'wood', 'bone', 'cloth', 'stone', 'glow', 'edge'];
+const prop = set.kind === 'prop', STUFF = prop ? ['stone', 'rock', 'wood', 'bark', 'metal', 'cloth', 'clothB', 'leafA', 'leafB', 'moss', 'bone', 'glow', 'warm'] : ['steel', 'dark', 'trim', 'grip', 'wood', 'bone', 'cloth', 'stone', 'glow', 'edge'];
+/** Stoff des Gebiets, den eine Farbfamilie ohne Vorgabe bekommt */
+const USUAL = { steel: 'stone', dark: 'stone', leather: 'wood', tan: 'wood', cream: 'bone', hue2: 'leafB', hue3: 'leafB', hue2deep: 'leafA', hue3deep: 'leafA' }, SWAYS = ['leafA', 'leafB', 'cloth', 'clothB'];
 /** Bereiche für alle Texturfarben: erst die Vorgaben, der Rest nach Farbfamilien */
-function sorted(texture, tones = {}) {
+function sorted(texture, tones = {}, sway = 0) {
   const families = new Map(), given = new Set();
   for (const [kind, list] of Object.entries(tones)) for (const c of list.split(' ')) { given.add(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
-  for (const c of texture) if (!given.has(c)) { const kind = kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }
+  for (const c of texture) if (!given.has(c)) { const own = kindOf(c), kind = (prop && USUAL[own]) || own; families.set(kind, [...(families.get(kind) ?? []), c]); }
   // Ein Wappen im selben Holz wie sein Schild hebt sich nur durch die Helligkeit ab: Klafft dort eine Lücke, werden es zwei Farben
   for (const [kind, list] of [...families]) {
     if (list.length < 2 || kind.startsWith('#') || STUFF.includes(kind)) continue;
@@ -54,8 +58,8 @@ function sorted(texture, tones = {}) {
     if (wide > 0.07) { families.set(kind, by.slice(at)); families.set(`${kind}low`, by.slice(0, at)); }
   }
   return [...families].flatMap(([kind, list]) => {
-    const look = STUFF.includes(kind) ? { tone: kind } : { paint: kind.startsWith('#') ? kind : calmed(average(list)) };
-    return list.map((color) => ({ color, within: 0.09, ...look, tones: 1 }));
+    const look = STUFF.includes(kind) ? (prop ? { stuff: kind, ...(sway && SWAYS.includes(kind) ? { sway } : {}) } : { tone: kind }) : { paint: kind.startsWith('#') ? kind : calmed(average(list)) };
+    return list.map((color) => ({ color, within: 0.09, ...look, tones: prop ? 2 : 1 }));
   });
 }
 const text = (o) => `{\n${Object.entries(o).map(([k, v]) => `  ${JSON.stringify(k)}: ${k === 'areas' ? `[\n${v.map((a) => `    ${JSON.stringify(a)}`).join(',\n')}\n  ]` : JSON.stringify(v)}`).join(',\n')}\n}\n`;
@@ -65,15 +69,15 @@ let bad = 0;
 await withTools(async (load) => {
   const { convert } = await load('umwandler.ts');
   for (const [i, piece] of set.pieces.entries()) {
-    const { id, turn, tones, areas = [], ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
-    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: 'item', id, facing: set.facing ?? '+z', piece: [i + 1, set.pieces.length], ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: [1800, 900, 400], ...set.all, ...rest };
+    const { id, turn, tones, sway, areas = [], ...rest } = piece; if (id === '-' || (only.length && !only.includes(id))) continue;
+    const [rx, ry, rz] = rest.rotate ?? [0, 0, 0], settings = { kind: prop ? 'prop' : 'item', id, facing: set.facing ?? '+z', piece: [i + 1, set.pieces.length], ...(turn || rest.rotate ? { rotate: [rx, ry, rz + (turn ?? 0)] } : {}), ...(prop || set.loose || id.endsWith('#side') ? {} : { hold: true }), crease: 28, specks: 1.5, triangles: prop ? [2400, 1100, 450] : [1800, 900, 400], ...set.all, ...rest };
     if (turn || rest.rotate) settings.rotate = [rx, ry, rz + (turn ?? 0)];
     try {
-      const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones)];
-      const { file, report } = await convert(glb, settings), name = id.replace('#', '_');
+      const { report: { texture } } = await convert(glb, settings); settings.areas = [...areas, ...sorted(texture, tones, sway)];
+      const { file, report } = await convert(glb, settings), name = id.replace(/[#/]/g, '_');
       writeFileSync(join(ROOT, 'tools/modelle/angaben', `${name}.json`), text(settings)); writeFileSync(join(ROOT, 'src/render/imported/data', `${name}.bin`), file);
       console.log(`${id}: ${report.triangles.join('/')} Dreiecke, ${(file.length / 1000).toFixed(1)} kB`);
-      const kinds = {}; for (const a of settings.areas) if (a.color) (kinds[a.tone ?? a.paint] ??= []).push(a.color); for (const [k, l] of Object.entries(kinds)) console.log(`  ${k}: ${l.join(' ')}`);
+      const kinds = {}; for (const a of settings.areas) if (a.color) (kinds[a.tone ?? a.stuff ?? a.paint] ??= []).push(a.color); for (const [k, l] of Object.entries(kinds)) console.log(`  ${k}: ${l.join(' ')}`);
     } catch (e) { bad++; console.error(`${id}: ${e.message}`); }
   }
 });

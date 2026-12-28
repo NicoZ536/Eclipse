@@ -1,5 +1,6 @@
 /** Hauptleute aus Aschelande, Zitadelle und Frostkrone: Grenzen, Waffe am Ort des Treffers, sichtbare Wandlung, die Regeln am Körper (Ketten, Dreibein, Spiegelbild, drei Pelze). */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';

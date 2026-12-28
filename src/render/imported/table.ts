@@ -23,6 +23,9 @@ const FAMILIES: Record<string, string> = {
   w_sword_shield_: 'antlerward antlerward#side caravaner caravaner#side chainmaster chainmaster#side coronaedge coronaedge#side cryptblade cryptblade#side floeward floeward#side gatewatch gatewatch#side journeyman journeyman#side mirrorguard mirrorguard#side shutterward thornguard thornguard#side tideward tideward#side',
   w_totem_: 'bark bust drum figurehead fish furnace hands idol jackal spiral stag strawman winterdoll',
 };
+/** Objekte der Welt: Art, genauer `art/spielart`, `gebiet/art`, `gebiet/art/spielart`; die Datei heißt wie die Kennung (`/` wird `_`). Schreibt tools/modelle/objekt.mjs tabelle. */
+const OBJECTS = 'well';
+const objects = (): Record<string, string> => Object.fromEntries(OBJECTS.split(' ').map((id) => [id, id.replaceAll('/', '_')]));
 function pieces(): Record<string, string> {
   const all: Record<string, string> = {};
   for (const [family, list] of Object.entries(FAMILIES)) {
@@ -70,7 +73,7 @@ export const IMPORTED: ImportedTable = {
   /** Gegenstands-ID; `id#side` = Stück der linken Hand, `id#shoulder` und `id#back` = Teile der Brustrüstung */
   items: pieces(),
   /** Art der Requisite; genauer geht `art/variante`, `gebiet/art` und `gebiet/art/variante` */
-  props: { well: 'well' },
+  props: objects(),
 };
 
 /** Die Leute teilen sich drei Körper und ein Kind; Zubehör und Farben der Gewerbe steuert der Bauplan bei (`dye`) */
