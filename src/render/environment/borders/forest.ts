@@ -17,19 +17,30 @@ function trunk(k: Kit, h: number, r: number, bend: number) {
   const s = k.v * 11 + 2, P: V3[] = []; for (let i = 0; i <= 4; i++) { const t = i / 4; P.push([Math.sin(t * 2.2 + s) * bend * t, t * h - 0.15, Math.cos(t * 1.9 + s) * bend * t]); }
   k.add(tube(P, [r * 1.55, r, r * 0.8, r * 0.62, r * 0.4], 6, 0.2, s), barkPaint(k)); for (let i = 0; i < 4; i++) { const a = i * 1.57 + s; k.add(tube([[Math.sin(a) * r * 0.7, 0.45, Math.cos(a) * r * 0.7], [Math.sin(a) * r * 2, 0.1, Math.cos(a) * r * 2], [Math.sin(a) * r * 3.6, -0.12, Math.cos(a) * r * 3.6]], [r * 0.5, r * 0.36, r * 0.1], 4), barkPaint(k)); } return P;
 }
-/** Laubton der hinteren Reihen; far mischt violettgrauen Dunst ein */
-const green = (k: Kit, i: number, far = false) => { const c = mixHex(k.t.leafA, k.t.leafB, [0, 0.22, 0.38][i % 3]!); return far ? mixHex(c, '#9a94ac', 0.32) : c; };
+/** Laubton der hinteren Reihen; far mischt Dunst ein, der zur Hälfte aus dem Laub des Gebiets kommt: Rein violettgrau läse sich der Wald als Fels */
+const green = (k: Kit, i: number, far = false) => { const c = mixHex(k.t.leafA, k.t.leafB, [0, 0.22, 0.38][i % 3]!); return far ? mixHex(c, mixHex('#9a94ac', k.t.leafB, 0.55), 0.26) : c; };
 function pine(k: Kit, v: number, far: boolean) {
   const snow = k.t.id === 'frostcrown', h = [7.4, 8.8, 6.4, 9.8][v]!, L = 5 + (v % 2), R = [2.05, 1.95, 2.15, 2.1][v]!; if (!far) trunk(k, h * 0.4, 0.22, 0.12);
   for (let l = 0; l < L; l++) { const t = l / (L - 1), y = h * (0.24 + 0.68 * t ** 0.92), len = (R * (1 - t) ** 0.85 + 0.5) * 1.06, i0 = k.g.tone.length, x = k.rnd(-0.08, 0.08), c = green(k, l % 2, far);
-    k.add((far ? pineSkirt(len, Math.round(15 - t * 6), 0.74 - t * 0.1, l * 7 + v * 3 + 50) : pineTier(len, Math.round(7 - t * 3), 0.72 - t * 0.1, l * 7 + v * 3 + 50)).rotY(l * 1.3).move(x, y, 0), k.leaf({ c, lo: far ? c : leafLow(k), top: snow ? k.t.moss : far ? c : k.t.leafB, topAmt: snow ? (far ? 0.28 : 0.12) : 0.25, smooth: true, y0: y - len * 1.6, y1: y + 0.2, sway: 0.014, glow: far ? 0.14 : 0.09 })); shadeFrom(k.g, i0, (a, _b, c) => { const q = Math.min(1, Math.hypot(a - x, c) / len), w = Math.atan2(a - x, c); return (0.7 + 0.6 * q ** 1.6) * (far ? 1 : 0.84 + 0.34 * noise3(Math.sin(w) * 2.6, Math.cos(w) * 2.6, l + v * 9, 61)); });
+    k.add((far ? pineSkirt(len, Math.round(15 - t * 6), 0.74 - t * 0.1, l * 7 + v * 3 + 50) : pineTier(len, Math.round(7 - t * 3), 0.72 - t * 0.1, l * 7 + v * 3 + 50)).rotY(l * 1.3).move(x, y, 0), k.leaf({ c, lo: far ? c : leafLow(k), top: snow ? k.t.moss : far ? c : k.t.leafB, topAmt: snow ? (far ? 0.28 : 0.12) : 0.25, smooth: true, y0: y - len * 1.6, y1: y + 0.2, sway: 0.014, glow: far ? 0.11 : 0.09 })); shadeFrom(k.g, i0, (a, _b, c) => { const q = Math.min(1, Math.hypot(a - x, c) / len), w = Math.atan2(a - x, c); return (0.7 + 0.6 * q ** 1.6) * ((far ? 0.74 : 0.84) + (far ? 0.5 : 0.34) * noise3(Math.sin(w) * 2.6, Math.cos(w) * 2.6, l + v * 9, 61)); });
     if (snow && !far) { /* Schneelast: runde Lappen auf den Zweigen, der dunkle Saum bleibt darunter sichtbar */ const i1 = k.g.tone.length; k.add(snowSkirt(len * 0.86, Math.round(6 - t * 2), 0.66 - t * 0.08, l * 5 + v * 7 + 11).move(x, y + len * 0.13, 0), snowPaint(k, { y0: y - len * 1.2, y1: y + 0.1, sway: 0.014 })); shadeFrom(k.g, i1, (a, _b, c) => 0.86 + 0.3 * Math.min(1, Math.hypot(a - x, c) / len)); } }
 }
+/** Laubballen je Spielart: Winkel, Abstand und Höhe über dem Stammende, Halbmesser (alles in R). Klar abgesetzt, damit dazwischen Schatten steht. */
+const BALLS: number[][][] = [
+  [[0.4, 0.1, 0.78, 0.8], [1.9, 0.86, 0.2, 0.68], [4.1, 0.82, 0.32, 0.7], [5.7, 0.9, -0.12, 0.56]],
+  [[2.6, 0.2, 0.84, 0.78], [0.5, 0.98, 0.3, 0.7], [3.4, 0.95, 0.06, 0.66], [4.9, 0.8, 0.4, 0.58]],
+  [[5, 0.12, 0.74, 0.82], [2.9, 0.88, 0.24, 0.7], [0.9, 0.84, 0.02, 0.62], [4.2, 0.92, -0.06, 0.56]],
+  [[1.2, 0.16, 0.86, 0.76], [3.9, 0.9, 0.36, 0.7], [5.8, 0.9, 0.1, 0.66], [2.4, 0.86, -0.04, 0.58]],
+];
 function broad(k: Kit, v: number, far: boolean) {
-  const h = [5.4, 6.4, 5, 7][v]!, P = trunk(k, h * 0.62, 0.3, 0.45), [x, y, z] = P[4]!, R = [1.55, 1.8, 1.45, 1.7][v]!, i0 = k.g.tone.length, o = far ? { floor: 0.6, lift: 0.14 } : { floor: 0.42, lift: 0.1 }; crown(k, x, y + R * 0.5, z, R, R * 0.74, far ? 20 : 28, 0.38, green(k, v, far), 0.012, o);
-  for (let i = 0; i < (far ? 1 : 2); i++) { const a = i * 2.7 + v * 1.3, d = R * 0.95, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d, Y = y + R * (i ? -0.12 : 0.12); if (!far) k.add(tube([[x * 0.7, y * 0.7, z * 0.7], [(x + X) / 2, (y * 0.8 + Y) / 2, (z + Z) / 2], [X, Y, Z]], [0.13, 0.1, 0.05], 4), barkPaint(k)); crown(k, X, Y, Z, R * 0.66, R * 0.44, 12, 0.4, green(k, v + i + 1, far), 0.012, { ...o, core: false }); }
-  // Lichtflecken statt einer leeren Kuppe
-  shadeFrom(k.g, i0, (px, py, pz) => 0.76 + 0.4 * noise3(px * 1.5, py * 1.5, pz * 1.5, v + 60));
+  const h = [5.4, 6.4, 5, 7][v]!, P = trunk(k, h * 0.62, 0.3, 0.45), [x, y, z] = P[4]!, R = [1.55, 1.8, 1.45, 1.7][v]!, balls = BALLS[v]!.slice(0, far ? 3 : 4);
+  balls.forEach(([a, d, up, r], i) => {
+    const X = x + Math.sin(a!) * d! * R, Z = z + Math.cos(a!) * d! * R, Y = y + (up! - (far ? 0.34 : 0)) * R /* hinten trägt kein Ast, die Krone sitzt tiefer */, rx = r! * R, ry = rx * 0.7, i0 = k.g.tone.length;
+    if (i && !far) k.add(tube([[x * 0.7, y * 0.7, z * 0.7], [(x + X) / 2, (y * 0.8 + Y) / 2, (z + Z) / 2], [X, Y, Z]], [0.13, 0.1, 0.05], 4), barkPaint(k));
+    crown(k, X, Y, Z, rx, ry, 12, far ? 0.46 : 0.27, green(k, v + i, far), 0.012, { core: !i && !far, floor: far ? 0.44 : 0.4, lift: 0.1 });
+    // Licht oben, dunkel unten: Jeder Ballen steht für sich
+    shadeFrom(k.g, i0, (_x, py) => 0.62 + 0.62 * Math.min(1, Math.max(0, (py - Y + ry * 0.7) / (ry * 1.5))));
+  });
 }
 ExtraDefs.bt_pine = { n: 4, tall: true, build: (k, v) => pine(k, v, false) };
 ExtraDefs.bt_broad = { n: 4, tall: true, build: (k, v) => broad(k, v, false) };

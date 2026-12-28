@@ -12,13 +12,13 @@
         "leafA": "#5d5e2d #6c6d32"
       },
       "triangles": [
-        1500,
+        1400,
         900,
         440
       ],
       "fringe": {
         "size": 0.45,
-        "count": 520,
+        "count": 540,
         "gap": 0.5
       }
     }
