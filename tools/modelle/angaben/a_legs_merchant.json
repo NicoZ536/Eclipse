@@ -1,0 +1,26 @@
+{
+  "kind": "item",
+  "id": "a_legs_merchant",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,340,150],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.4,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#cc841d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b77c3e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#d29960","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#cd8319","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#d1985d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b67c43","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#994d30","within":0.09,"tone":"grip","tones":1},
+    {"color":"#a37150","within":0.09,"tone":"grip","tones":1},
+    {"color":"#994e30","within":0.09,"tone":"grip","tones":1},
+    {"color":"#a37352","within":0.09,"tone":"grip","tones":1},
+    {"color":"#b05f29","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c06f1e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bd6c21","within":0.09,"tone":"trim","tones":1}
+  ]
+}

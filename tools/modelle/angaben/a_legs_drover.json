@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "a_legs_drover",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [700,420,170],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.45,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#733b14","within":0.09,"tone":"grip","tones":1},
+    {"color":"#845519","within":0.09,"tone":"grip","tones":1},
+    {"color":"#813f13","within":0.09,"tone":"grip","tones":1},
+    {"color":"#6d3612","within":0.09,"tone":"grip","tones":1},
+    {"color":"#885b1a","within":0.09,"tone":"grip","tones":1},
+    {"color":"#b77e3f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#a86a2f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#a96b2f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#492719","within":0.09,"tone":"dark","tones":1},
+    {"color":"#492819","within":0.09,"tone":"dark","tones":1},
+    {"color":"#84826c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8f6a1d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9f7e26","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a18259","within":0.09,"tone":"trim","tones":1},
+    {"color":"#958362","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9d7b25","within":0.09,"tone":"trim","tones":1}
+  ]
+}

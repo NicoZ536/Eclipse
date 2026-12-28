@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "u_ember_apron",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,340,150],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.5,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#35322a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#343027","within":0.09,"tone":"dark","tones":1},
+    {"color":"#fc8208","within":0.09,"tone":"glow","tones":1},
+    {"color":"#e9610e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fe9707","within":0.09,"tone":"glow","tones":1},
+    {"color":"#c25c1c","within":0.09,"tone":"glow","tones":1},
+    {"color":"#eb6910","within":0.09,"tone":"glow","tones":1},
+    {"color":"#fc8009","within":0.09,"tone":"glow","tones":1},
+    {"color":"#7c4e30","within":0.09,"tone":"trim","tones":1},
+    {"color":"#623e29","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8e6b29","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a24a16","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7f3b13","within":0.09,"tone":"trim","tones":1},
+    {"color":"#91573b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8d5134","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6e422b","within":0.09,"tone":"trim","tones":1}
+  ]
+}

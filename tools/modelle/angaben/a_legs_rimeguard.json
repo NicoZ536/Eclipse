@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "a_legs_rimeguard",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [700,420,170],
+  "level": [1,2],
+  "sleeve": {"limb":"thigh","relief":0.5,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#757573","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5c5d5c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8b9798","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7f807d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5e5f5e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#70716e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4a4a47","within":0.09,"tone":"grip","tones":1},
+    {"color":"#474745","within":0.09,"tone":"grip","tones":1},
+    {"color":"#c5e0ea","within":0.09,"tone":"edge","tones":1},
+    {"color":"#a4e0f6","within":0.09,"tone":"glow","tones":1},
+    {"color":"#9cb5be","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a3cedd","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a3dff6","within":0.09,"tone":"glow","tones":1},
+    {"color":"#96b2bc","within":0.09,"tone":"glow","tones":1}
+  ]
+}

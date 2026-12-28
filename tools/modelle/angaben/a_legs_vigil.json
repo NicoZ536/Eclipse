@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "a_legs_vigil",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [700,420,170],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.4,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#b79db9","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c1b1c6","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b68cbc","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b8ac9d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b9aa94","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b795bb","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#c0afc7","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#bd9433","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d4ba71","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b99f5e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#deb340","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c6b186","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bb9d4f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d4b866","within":0.09,"tone":"trim","tones":1}
+  ]
+}

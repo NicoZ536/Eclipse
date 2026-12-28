@@ -19,14 +19,14 @@ Obergrenze 1000 Tripo-Credits. Ein Satz (HD v3.5, 2K-Textur) = 40, auch Fehlvers
 | 11 | set_sf_i_1 | 1 | kelp, tinder, cinder, prism, vigil | 40 | 440 | alle fünf eingebaut |
 | 12 | set_sf_j_1 | 1 | merchant, patchwork, iceweave, sailcloth, star_steps, quietfolk | 40 | 480 | fünf eingebaut, sailcloth verfehlt |
 | 13 | set_be_c_1 | 1 | Raster 3 × 2: oben tyrant, noon, hull; unten shutter, smith, delver | 40 | 520 | alle sechs eingebaut |
-| 14 | set_be_d_1 | 1 | oben banner, shell, kiln; unten court, crypt, rimeguard | 40 | 560 | Datei fehlt |
-| 15 | set_be_e_1 | 1 | oben mercenary, ember_apron, ash_chain; unten gravediggers, stag, courier | 40 | 600 | Datei fehlt |
-| 16 | set_be_f_1 | 1 | oben goad, crescent, drover; unten apprentice, raven, dunes | 40 | 640 | Datei fehlt |
-| 17 | set_be_g_1 | 1 | oben livery, long_march, white_trail; unten endless_road, sledge_ride, fernwitch | 40 | 680 | Datei fehlt |
-| 18 | set_be_h_1 | 1 | oben leaf, mourner, coral; unten kelp, tinder, cinder | 40 | 720 | Datei fehlt |
-| 19 | set_be_i_1 | 1 | oben prism, vigil, merchant; unten patchwork, iceweave, sailcloth | 40 | 760 | Datei fehlt |
-| 20 | set_be_j_1 | 1 | Raster 2 × 2: oben drowned_train, ladle; unten back_to_back, quietfolk | 40 | 800 | Datei fehlt |
-| 21 | set_sf_k_1 | 1 | zweiter Anlauf für Stiefel, Raster 3 × 2: oben bark, delver, sledge_runners; unten sailcloth, felt_soles, gravewalker | 40 | 840 | Datei fehlt |
+| 14 | set_be_d_1 | 1 | oben banner, shell, kiln; unten court, crypt, rimeguard | 40 | 560 | fünf eingebaut, crypt beim Bauplan |
+| 15 | set_be_e_1 | 1 | oben mercenary, ember_apron, ash_chain; unten gravediggers, stag, courier | 40 | 600 | alle sechs eingebaut |
+| 16 | set_be_f_1 | 1 | oben goad, crescent, drover; unten apprentice, raven, dunes | 40 | 640 | alle sechs eingebaut |
+| 17 | set_be_g_1 | 1 | oben livery, long_march, white_trail; unten endless_road, sledge_ride, fernwitch | 40 | 680 | alle sechs eingebaut |
+| 18 | set_be_h_1 | 1 | oben leaf, mourner, coral; unten kelp, tinder, cinder | 40 | 720 | fünf eingebaut, kelp beim Bauplan |
+| 19 | set_be_i_1 | 1 | oben prism, vigil, merchant; unten patchwork, iceweave, sailcloth | 40 | 760 | alle sechs eingebaut |
+| 20 | set_be_j_1 | 1 | Raster 2 × 2: oben drowned_train, ladle; unten back_to_back, quietfolk | 40 | 800 | alle vier eingebaut |
+| 21 | set_sf_k_1 | 1 | zweiter Anlauf für Stiefel, Raster 3 × 2: oben bark, delver, sledge_runners; unten sailcloth, felt_soles, gravewalker | 40 | 840 | bark, delver, sailcloth, felt_soles eingebaut; sledge_runners und gravewalker beim Bauplan |
 
 ## Für den Modell-Briefkasten 2 (Ordner modelle/)
 
@@ -52,24 +52,22 @@ Obergrenze 1000 Tripo-Credits. Ein Satz (HD v3.5, 2K-Textur) = 40, auch Fehlvers
 | set_be_j_1.glb | 01a2bcc8-fd6d-76ec-8417-da301c06fa26 |
 | set_sf_k_1.glb | 01a2bcca-c35d-7742-bcac-b4a9d970533f |
 
-Bis set_be_c_1 sind alle eingetroffen, ab set_be_d_1 fehlen sie.
+Alle sind eingetroffen.
 
 ## Eingebaut
 
-- **Beine (9):** Stammschienen, Quaderschienen, Aalhauthosen und aus set_be_c_1 tyrant, noon, hull, shutter, smith, delver.
-- **Stiefel (43 von 51):** alle außer den unten genannten.
+- **Beine (47 von 49):** alle außer Gruft und Tang.
+- **Stiefel (47 von 51):** alle außer den unten genannten.
 
 Beim Bauplan:
 
 | Stück | Grund |
 |---|---|
-| Wurzelstiefel | Blattbüschel zerfällt in Splitter |
-| Grubenstiefel | Vorlage zeigt keine Kerzen, dafür ein fremdes Relief |
-| Schlittenkufen | aus der Kufe wurde ein Rad an der Ferse |
-| Bootsschuhe | Fellkragen und Stacheln statt Segeltuch |
-| Filzsohlen | Moos sitzt als Büschel auf der Spitze |
-| Grabgänger, Schwarze Sonne, Mahlgang | Schädel, Sonne und Mühlstein verziehen sich am Schienbein und sind schlechter zu erkennen als bisher |
-| Gruftschienen, Amtsrock | zwei Versuche ohne brauchbares Ergebnis |
+| a_legs_crypt | Knochen und Krallen zerfallen am Schenkel in Flecken; drei Versuche |
+| a_legs_kelp | Tangblätter verschwimmen zu einem Fleckenmuster oder, geglättet, zu einer glatten Fläche |
+| u_sledge_runners | die Kufe wird unter der Sohle flachgedrückt und ist nicht mehr zu erkennen; zwei Versuche |
+| u_gravewalker | der Schädel sitzt auf der Spitze statt am Schaft, das Zeichen im Gepäck wird schwächer; zwei Versuche |
+| u_black_sun, u_millrun | Sonne und Mühlstein verziehen sich am Schienbein; kein zweiter Versuch |
 
 ## Taugt der Weg?
 
@@ -80,12 +78,16 @@ Beim Bauplan:
 
 - `tests/figures.sitz.datei.test.ts` misst alle eingetragenen Dateien an allen vier Helden, seit heute in beiden Netzstufen. Die gröbere (mittlere und niedrige Qualität) zeigte an neun Stiefeln Körperstellen, die feine nicht; die neun haben jetzt mehr Dreiecke (700/440/180).
 - set_be_c_1: alle sechs im Stand an allen vier Helden, vier davon im Lauf an Schatten und Wächter.
+- set_be_d_1 bis set_be_j_1: jedes eingebaute Stück als Zeichen neben dem Bauplan und im Stand an mindestens einem Helden (Schatten oder Arkanistin), sechs am Wächter. Im Lauf sechs am Schatten und sechs am Seelenrufer. Nicht jedes Stück an jedem Helden angesehen; den Sitz misst dort der Test.
+- set_sf_k_1: die vier Stiefel im Stand an Schatten und Wächter, im Lauf am Schatten.
 - Verlangte Tests und Typprüfung grün, mit im Arbeitsordner erzeugter Tabelle und Umrissen.
 - Bilder im Stand: Schatten und Wächter mit allen Stiefeln, Seelenrufer mit acht. Danach sind einzelne Stücke noch einmal umgewandelt und nur teilweise neu angesehen worden.
 - Bilder im Lauf: Schatten mit acht Stiefeln, Seelenrufer mit vier. Ausweichen und Knien mit Quaderschienen und Torstiefeln an allen vier Helden.
 - Nicht einzeln angesehen: die neuen Stiefel an der Arkanistin (dort schauen nur die Spitzen unter dem Rock hervor).
 
 Offen: Beim Seelenrufer kommt der hintere Fuß im Lauf durch den Umhang. Beim Wächter schneidet breiter Beinschutz im Lauf die blaue Bahn an; die Schwäche ist von den Bauplänen bekannt (`ausruestung-sitz.md`).
+
+Hinweis für weitere Stiefelsätze: Im Raster 3 × 2 stehen Stiefel rund 65° schräg. `sleeve` richtet nur bis 69° selbst aus, darüber schaut der Fuß durch. Abhilfe ist `"rotate": [0, 62, 0]` am Stück (siehe `set_sf_k_1.json`).
 
 ## Änderungen an gemeinsamen Dateien
 

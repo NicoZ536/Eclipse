@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "a_legs_mercenary",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [600,340,150],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.5,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#42301f","within":0.09,"tone":"grip","tones":1},
+    {"color":"#5f371c","within":0.09,"tone":"grip","tones":1},
+    {"color":"#4c3829","within":0.09,"tone":"grip","tones":1},
+    {"color":"#432410","within":0.09,"tone":"grip","tones":1},
+    {"color":"#593117","within":0.09,"tone":"grip","tones":1},
+    {"color":"#664024","within":0.09,"tone":"grip","tones":1},
+    {"color":"#72797c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5c6467","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4e5559","within":0.09,"tone":"steel","tones":1},
+    {"color":"#727a7c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#4e565a","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5d6467","within":0.09,"tone":"steel","tones":1},
+    {"color":"#957425","within":0.09,"tone":"trim","tones":1},
+    {"color":"#735625","within":0.09,"tone":"trim","tones":1},
+    {"color":"#23221f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#232220","within":0.09,"tone":"dark","tones":1}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "item",
+  "id": "u_drowned_train",
+  "facing": "+x",
+  "piece": [1,2],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [700,420,170],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.4,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#1a9f8b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#13706b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#175a5b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#45442b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#455940","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4b7663","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#1aa08b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#175b5b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#13706a","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#45482d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#486b56","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#60cec2","within":0.09,"tone":"trim","tones":1},
+    {"color":"#3f9c9b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5fcdbf","within":0.09,"tone":"trim","tones":1},
+    {"color":"#3f9f9e","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5df2f5","within":0.09,"tone":"glow","tones":1},
+    {"color":"#51bcb7","within":0.09,"tone":"glow","tones":1},
+    {"color":"#5ef2f6","within":0.09,"tone":"glow","tones":1},
+    {"color":"#4bb5b1","within":0.09,"tone":"glow","tones":1}
+  ]
+}

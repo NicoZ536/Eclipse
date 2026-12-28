@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "a_legs_goad",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [950,520,190],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.7,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#553a22","within":0.09,"tone":"dark","tones":1},
+    {"color":"#43241a","within":0.09,"tone":"dark","tones":1},
+    {"color":"#503020","within":0.09,"tone":"dark","tones":1},
+    {"color":"#c96b4d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7a3f2d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a75c44","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c86a4d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9e5740","within":0.09,"tone":"trim","tones":1}
+  ]
+}

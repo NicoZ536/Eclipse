@@ -1,0 +1,33 @@
+{
+  "kind": "item",
+  "id": "a_legs_stag",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [700,420,170],
+  "level": [1,2],
+  "sleeve": {"limb":"thigh","relief":0.5,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#795519","within":0.09,"tone":"grip","tones":1},
+    {"color":"#8f6824","within":0.09,"tone":"grip","tones":1},
+    {"color":"#ad8949","within":0.09,"tone":"grip","tones":1},
+    {"color":"#615233","within":0.09,"tone":"grip","tones":1},
+    {"color":"#765218","within":0.09,"tone":"grip","tones":1},
+    {"color":"#a98443","within":0.09,"tone":"grip","tones":1},
+    {"color":"#8e6723","within":0.09,"tone":"grip","tones":1},
+    {"color":"#dfc584","within":0.09,"tone":"bone","tones":1},
+    {"color":"#dec484","within":0.09,"tone":"bone","tones":1},
+    {"color":"#2e2d29","within":0.09,"tone":"wood","tones":1},
+    {"color":"#51452f","within":0.09,"tone":"wood","tones":1},
+    {"color":"#3c2010","within":0.09,"tone":"wood","tones":1},
+    {"color":"#857057","within":0.09,"tone":"wood","tones":1},
+    {"color":"#40382d","within":0.09,"tone":"wood","tones":1},
+    {"color":"#4e2e13","within":0.09,"tone":"wood","tones":1},
+    {"color":"#2b2b27","within":0.09,"tone":"wood","tones":1},
+    {"color":"#56462b","within":0.09,"tone":"wood","tones":1},
+    {"color":"#3d2110","within":0.09,"tone":"wood","tones":1},
+    {"color":"#806b55","within":0.09,"tone":"wood","tones":1},
+    {"color":"#41392d","within":0.09,"tone":"wood","tones":1}
+  ]
+}

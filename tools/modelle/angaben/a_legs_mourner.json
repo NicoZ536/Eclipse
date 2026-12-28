@@ -1,0 +1,32 @@
+{
+  "kind": "item",
+  "id": "a_legs_mourner",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 5,
+  "triangles": [700,420,170],
+  "level": [2,2],
+  "sleeve": {"limb":"thigh","relief":0.5,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#756756","within":0.09,"tone":"grip","tones":1},
+    {"color":"#908268","within":0.09,"tone":"grip","tones":1},
+    {"color":"#7f7059","within":0.09,"tone":"grip","tones":1},
+    {"color":"#8e8067","within":0.09,"tone":"grip","tones":1},
+    {"color":"#ecd48f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c2ae7f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c1ad7e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#2c4c54","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#456874","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#454b45","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#454c45","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#315561","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#b08823","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9e8036","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ae8825","within":0.09,"tone":"trim","tones":1},
+    {"color":"#5d3a1f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#735031","within":0.09,"tone":"dark","tones":1},
+    {"color":"#603d21","within":0.09,"tone":"dark","tones":1},
+    {"color":"#6f4d2f","within":0.09,"tone":"dark","tones":1}
+  ]
+}
