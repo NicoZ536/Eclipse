@@ -12,7 +12,7 @@ export const LOOKS_B: Record<string, Look> = {
     side: (s, i, side, half) => { if (i % 2 === 0) s.put(side > 0 ? 'rock' : 'blocks', side * (half - 0.8), 0, 0.3, { scale: 0.9 }); else if (i % 4 === 1 && side < 0) s.put('torch', side * (half - 0.4), 0); },
     worldProps: '^prop_beam 38 21 90 1.4; ^rail_track 110 46 10; ^rail_track 111 51 10; ^rail_track 100 88 40; ore_cart 107 56 10; ^prop_beam 80 27 90 1.4',
     rooms: {
-      S: { name: 'Rampe zum Steinbruch', foot: round(10.5, 1.2), floor: { base: G.dirt, rim: G.stone }, plan: 'rect stone 0 0 11 3', props: '*crane -6.5 -6.5 45 0.9; row blocks 1 -9 6 -8 2 15; barrel -9 2; ~rail_track -3 6 90; ore_cart 4 7 90; lantern -8 5; rock 8 6' },
+      S: { name: 'Rampe zum Steinbruch', foot: round(10.5, 1.2), floor: { base: G.dirt, rim: G.stone }, plan: 'rect stone 0 0 11 3', props: '*house_ruin -6.5 -6.5 45 0.9; row blocks 1 -9 6 -8 2 15; barrel -9 2; ~rail_track -3 6 90; ore_cart 4 7 90; lantern -8 5; rock 8 6' },
       // Halb behauene Könige stehen in Reih und Glied und warten auf ihr Gesicht
       A: { name: 'Hof der Steinmetze', foot: facing(12, 12, 6.6, 1), floor: { base: G.stone, rim: G.dirt }, plan: 'rect tile 0 0 12 3; disc dirt -5 6 4', props: '*statue_giant -5 -5 45 0.9; row statue_broken 3 -9 8 -10 2; row blocks -9 3 -8 5 2 75; row pillar 10 -5 10 -2 2; table 6 -6 -45; blocks -3 8 15; rubble 9 8' },
       // Hier brach die Wand ab: Eine Hälfte des Platzes fehlt, im Schutt glimmt das Erz
