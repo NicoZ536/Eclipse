@@ -1,13 +1,13 @@
 /**
  * Übernimmt einen Satz: eine GLB mit mehreren Gegenständen nebeneinander. Schreibt je Stück die Angaben nach tools/modelle/angaben und wandelt es um.
  *   node tools/modelle/satz.mjs tools/modelle/saetze/<satz>.json <ordner mit den GLB-Dateien> [kennung …]
- * Der Satz nennt `source`, `facing` und `pieces` von links nach rechts. Je Stück:
+ * Der Satz nennt `source`, `facing` und `pieces` von links nach rechts; `near` (0,1 bis 0,2) ordnet Texturfarben ohne Vorgabe der ähnlichsten in `tones` zu, denn nach jeder Änderung der Größe fallen sie etwas anders aus. Je Stück:
  *   `id`      Kennung wie in table.ts, "-" = auslassen
  *   `turn`    Drehung in der Bildebene in Grad, 180 = steht auf dem Kopf
  *   `tones`   Stoff → Texturfarben, wo die Automatik danebenliegt; `"#rrggbb"` als Stoff malt die Farben genau so
  *   `base`    Requisiten: Stoff, aus dem das Stück im Wesentlichen besteht; er nimmt alles Graue, Braune und Helle
  *   `sway`    Windbewegung der Stoffe Laub und Tuch (Requisiten)
- *   `near`    wie `nearest` (siehe unten), aber nur für dieses Stück
+ *   `near`    wie `nearest` (siehe unten), nur für dieses Stück; eine Zahl statt true = höchstens dieser Farbabstand
  *   alles andere (`triangles`, `areas`, `drop`, `height`, `rotate` …) geht unverändert in die Angaben
  * Steht im Satz `"nearest": true`, folgen alle übrigen Texturfarben dem Stoff der ähnlichsten genannten Farbe: `tones` darf dann knapp sein und hält, auch wenn sich die Farbliste nach einem Zuschnitt verschiebt.
  * Was nicht zugeordnet ist, verteilt `sorted`: Stahl, Beschlag und Leuchtendes folgen der Farbtafel des Stücks (und damit der Seltenheit), alles Übrige behält die Farbe der Vorlage.
@@ -62,7 +62,7 @@ function sorted(texture, tones = {}, { sway = 0, base, nearest = false } = {}) {
   // Ändern sich Maße oder Ausschnitt, verschieben sich die Texturfarben um ein, zwei Stufen: Die Vorgabe gilt weiter für die nächstliegende
   const named = [...given], close = (a, b) => Math.max(...rgb(a).map((v, k) => Math.abs(v - rgb(b)[k])));
   const dist = (a, b) => rgb(a).reduce((sum, v, k) => sum + (v - rgb(b)[k]) ** 2, 0);
-  if (nearest && named.length) for (const c of texture) { if (given.has(c)) continue; const n = named.reduce((a, b) => (dist(b, c) < dist(a, c) ? b : a)); for (const list of families.values()) if (list.includes(n)) { list.push(c); break; } given.add(c); }
+  if (nearest && named.length) for (const c of texture) { if (given.has(c)) continue; const n = named.reduce((a, b) => (dist(b, c) < dist(a, c) ? b : a)); if (nearest !== true && Math.sqrt(dist(n, c)) >= nearest) continue; for (const list of families.values()) if (list.includes(n)) { list.push(c); break; } given.add(c); }
   if (prop) for (const c of texture) { if (given.has(c) || !named.length) continue; const n = named.reduce((a, b) => (close(c, b) < close(c, a) ? b : a)); if (close(c, n) > 0.035) continue; for (const list of families.values()) if (list.includes(n)) list.push(c); given.add(c); }
   const known = (c) => given.has(c) || (!prop && named.some((g) => close(c, g) < 0.02));
   for (const c of texture) if (!known(c)) { const kind = (prop && propStuff(c, base, sway)) || kindOf(c); families.set(kind, [...(families.get(kind) ?? []), c]); }

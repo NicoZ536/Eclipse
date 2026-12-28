@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "a_gloves_court",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "height": 0.25,
+  "level": [2,2],
+  "areas": [
+    {"color":"#546a7c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#707262","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#426c96","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#3c5e7f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#fa3d01","within":0.09,"tone":"glow","tones":1},
+    {"color":"#dd761d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#eb5d0d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#d2a027","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cc862f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b29044","within":0.09,"tone":"trim","tones":1},
+    {"color":"#948255","within":0.09,"tone":"trim","tones":1}
+  ]
+}
