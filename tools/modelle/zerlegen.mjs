@@ -10,7 +10,7 @@ import { ROOT, withTools } from './start.mjs';
 const args = process.argv.slice(2), option = (name, other) => { const i = args.indexOf(`--${name}`); return i < 0 ? other : args.splice(i, 2)[1]; };
 const home = `${ROOT}src/render/imported`, source = resolve(option('quelle', home)), target = resolve(option('ziel', source)), wish = option('angabe', '');
 if (!args.length) { console.error('Aufruf: node tools/modelle/zerlegen.mjs <name …>'); process.exit(1); }
-/** So viel Haut (m²) darf ein Schnitt einer Kehle zuliebe auf die andere Seite legen: an der breiten Schulter viel, an Ellbogen und Handgelenk fast nichts */ const astrayAt = (joint) => (joint.startsWith('shoulder') ? 0.03 : 0.003);
+/** So viel Haut (m²) darf ein Schnitt einer Kehle zuliebe auf die andere Seite legen. An der Schulter sagt das Maß nichts: Dort wandern gute Schnitte weit und schlechte (Roben) kaum, nur Ansehen hilft */ const astrayAt = (joint) => (joint.startsWith('shoulder') ? Infinity : 0.003);
 let bad = 0;
 await withTools(async (load) => {
   const { checkSettings } = await load('angaben.ts'), { loadFigures, skeletonOf, posesOf } = await load('posen.ts'), { takeApart, slimmed } = await load('zerlegung.ts'), { jointsOf } = await load('gelenke.ts'), { decodeModel } = await load('/../../src/render/imported/format.ts');

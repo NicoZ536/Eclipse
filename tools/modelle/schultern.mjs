@@ -1,5 +1,5 @@
 /**
- * Sucht Figuren, denen das Zerlegen an der Schulter hilft (zerlegen.mjs): Wie weit zieht sich die Haut zwischen Arm und Rumpf in den Bewegungen lang, wie viel davon ist Platte, was kostete der Schnitt?
+ * Sucht Figuren, denen das Zerlegen an der Schulter hilft (zerlegen.mjs): Wie weit zieht sich die Haut zwischen Arm und Rumpf in den Bewegungen lang, wie viel davon ist Platte, was kostete der Schnitt? Die Zahlen sagen, wo es sich lohnt nachzusehen, nicht, ob es besser wird: Roben und nackte Haut dehnen sich auch, werden zerlegt aber schlechter.
  *   node tools/modelle/schultern.mjs [name …] [--teil 1/3]     ohne Namen: alle Zweibeiner; schreibt nichts, eine Zeile je Figur (durch Tab getrennt)
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ await withTools(async (load) => {
     // Anteil von Metall und punktiertem Stein an der Haut, die sich dort mischt
     let plate = 0, all = 0; for (let v = 0; v < d.n; v++) { let x = 0; for (let k = 0; k < 4; k++) if (arm[d.skinIndex[v * 4 + k]]) x += d.skinWeight[v * 4 + k]; if (x < 0.1 || x > 0.9) continue; const l = d.looks[d.look[v]]; all++; if ((l.metal ?? 0) >= 0.2 || l.stipple) plate++; }
     const { joints, after, before } = takeApart(d, jointsOf(true), parentOf, poses);
-    console.log([name, `${(s.most * 100).toFixed(0)} cm`, `${s.sum.toFixed(2)} m`, `${Math.round((plate / (all || 1)) * 100)} %`, `+${after[0] - before[0]}`, `${joints.map((j) => `${(j.rim[0] * 100).toFixed(0)} cm`).join('/')}`, joints.some((j) => Math.max(...j.astray) > 0.03) ? 'Schnitt prüfen' : ''].join('\t'));
+    console.log([name, `${(s.most * 100).toFixed(0)} cm`, `${s.sum.toFixed(2)} m`, `${Math.round((plate / (all || 1)) * 100)} %`, `+${after[0] - before[0]}`, `${joints.map((j) => `${(j.rim[0] * 100).toFixed(0)} cm`).join('/')}`].join('\t'));
   }
 });
 process.exit(0);

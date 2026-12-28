@@ -63,6 +63,12 @@ function outward(list: Uint32Array, d: MeshData, a: Dressed): Float32Array {
   return out;
 }
 
+/** Zerlegte Figuren: Punkte am Schnitt und auf den Kappen */
+function atCut(d: MeshData): Uint8Array {
+  const home = sharedPlaces(d.position, d.place), both = new Uint8Array(d.places); for (let v = 0; v < d.n; v++) if (home[v] !== d.place[v]) both[home[v]!] = 1;
+  return Uint8Array.from({ length: d.n }, (_, v) => (both[home[v]!] || d.looks[d.look[v]!]!.cap ? 1 : 0));
+}
+
 /** Wie stark dünne Stellen aufgetragen werden (ThinOpts.swell): dieselbe Kurve wie in core/lod.ts */
 const swelling = (radius: number) => Math.min(1.5, Math.max(0.35, 1.7 - radius / 0.05));
 
@@ -72,11 +78,13 @@ function stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: P
   // Körperpunkte in der Reihenfolge ihres Auftretens, danach je Ort ein Hüllpunkt
   const place = new Int32Array(d.n).fill(-1), source: number[] = [], index: number[] = [];
   for (const v of body) { if (place[v]! < 0) { place[v] = source.length; source.push(v); } index.push(place[v]!); }
+  // Zerlegte Figuren: Hüllendreiecke einer gröberen Stufe, die an den Schnitt grenzen, ragten beim Beugen schwarz über die feine Haut hinaus
+  const cut = d.cuts && hullLevel !== level ? atCut(d) : null;
   const bodyPoints = source.length, shell = new Int32Array(d.places).fill(-1);
   const glows = (v: number) => (d.looks[d.look[v]!]!.glow ?? 0) > 0;
   for (let t = 0; t < hull.length; t += 3) {
     const tri = [hull[t]!, hull[t + 2]!, hull[t + 1]!]; // Hülle ist umgestülpt
-    if (tri.every(glows) || (o.bare && tri.every((v) => radius(v) < o.bare!))) continue;
+    if (tri.every(glows) || (o.bare && tri.every((v) => radius(v) < o.bare!)) || (cut && tri.some((v) => cut[v]))) continue;
     for (const v of tri) { const s = d.place[v]!; if (shell[s]! < 0) { shell[s] = source.length; source.push(v); } index.push(shell[s]!); }
   }
   const n = source.length, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3), hatch = new Float32Array(n * 3), mat = new Uint8Array(n * 4), skinIndex = new Uint8Array(n * 4), skinWeight = new Float32Array(n * 4);

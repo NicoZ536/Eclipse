@@ -4,7 +4,7 @@
   "facing": "+x",
   "height": 1.9,
   "without": ["wpn*", "cape*", "tab*", "x_sun"],
-  "modular": {"shoulder": {"pull": 0.25}},
+  "modular": {"shoulder": {"pull": 0.25, "paint": "#3a3a48"}},
   "shape": {"head": {"scale": 1.45, "tilt": 14}, "shoulders": {"scale": 0.92}},
   "triangles": [7000, 3800, 2100],
   "crease": 40,
