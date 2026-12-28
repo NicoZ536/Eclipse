@@ -16,8 +16,11 @@ Zweig `claude/objekte-ruinen`, Obergrenze 1240 Credits, je Satz 40.
 | set_ru_o08 | statue/1, statue/2, statue_broken/0, statue_broken/1 | 40 | bestellt |
 | set_ru_o09 | statue_giant/0, statue_giant/1 | 40 | bestellt |
 | set_ru_o10 | arch/0, arch/1 | 40 | bestellt |
+| set_ru_o11 | wall_ruin/0–3 | 40 | bestellt |
+| set_ru_o12 | coffin/0–2 | 40 | bestellt |
+| set_ru_o13 | table/0–2, feast/0 | 40 | bestellt |
 
-Verbraucht: 400 von 1240.
+Verbraucht: 520 von 1240.
 
 ## Bestellungen
 
@@ -31,6 +34,9 @@ set_ru_o07_1.glb = 01a2bcd1-fbbe-7b99-a8ef-f856dab48f12
 set_ru_o08_1.glb = 01a2bcd4-72c8-7114-a4f2-ac2296a2affe
 set_ru_o09_1.glb = 01a2bcd6-3c2d-7919-8c8a-005a15c4e497
 set_ru_o10_1.glb = 01a2bcd8-a312-7f01-88e7-fa8842a3550b
+set_ru_o11_1.glb = 01a2bce1-86f2-7f24-b16c-38ac8ca0cd7b
+set_ru_o12_1.glb = 01a2bce3-4fb3-7e97-95b0-2a61e14ec34c
+set_ru_o13_1.glb = 01a2bce5-586e-7706-8e11-4c3f2d47286b
 
 ## Erfahrungen
 
