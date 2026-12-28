@@ -12,6 +12,8 @@ type Point = [number, number];
 const CELLS = 220;
 /** Kleinere Flächen (Rasterpunkte) verschwimmen im Zeichen */
 const LEAST = 26;
+/** Ab dieser Größe zählen neben dem größten Loch auch weitere, etwa zwischen Speichen */
+const OPENING = 120;
 /** Erlaubte Abweichung beim Glätten (Rasterpunkte) */
 const LOOSE = 0.9;
 
@@ -101,13 +103,13 @@ export function outlineOf(d: MeshData): Outline[] {
   // Durchblicke: Am liebsten bleiben sie offen; deckt eine Fläche sie zu, weil sie schon ein größeres Loch ausspart, erscheinen sie als dunkler Grund
   const openings = regions(r, (i) => r.tone[i] === -1).filter((cells) => cells.length >= LEAST * 2 && !cells.some(rim)).map((cells) => ({ ring: rings(r, cells)[0]!, inside: r.at(cells[0]! % r.width, (cells[0]! / r.width) | 0).map(whole) })), empty = new Set(openings.map(({ ring }) => Math.abs(areaOf(ring))));
   const faces = kinds.flatMap((kind, k) => regions(r, (i) => r.tone[i] === k).map((cells): Outline => {
-    const [outer, ...holes] = rings(r, cells), own = new Set(cells), big = holes.filter((h) => Math.abs(areaOf(h)) >= LEAST), hole = big.find((h) => empty.has(Math.abs(areaOf(h)))) ?? big[0];
+    const [outer, ...holes] = rings(r, cells), own = new Set(cells), big = holes.filter((h) => Math.abs(areaOf(h)) >= LEAST), hole = big.find((h) => empty.has(Math.abs(areaOf(h)))) ?? big[0], more = big.filter((h) => h !== hole && Math.abs(areaOf(h)) >= OPENING);
     // Beide Seiten eines Grats: Nur wenn jede einen nennenswerten Teil einnimmt, trägt eine davon Schatten
     const sides = [0, 1].map((side) => regions(r, (i) => own.has(i) && r.right[i] === side).sort((a, b) => b.length - a.length)[0]), ridge = sides.every((s) => s && s.length > cells.length * 0.18);
-    return { ...(kind.startsWith('#') ? { m: 'cloth' as const, c: kind } : { m: kind as Tone }), z: whole(cells.reduce((sum, i) => sum + r.depth[i]!, 0) / cells.length), pts: flat(outer!), ...(hole ? { hole: flat(hole) } : {}), ...(ridge && !hole ? { halves: [flat(rings(r, sides[0]!)[0]!), flat(rings(r, sides[1]!)[0]!)] as [number[], number[]] } : {}) };
+    return { ...(kind.startsWith('#') ? { m: 'cloth' as const, c: kind } : { m: kind as Tone }), z: whole(cells.reduce((sum, i) => sum + r.depth[i]!, 0) / cells.length), pts: flat(outer!), ...(hole ? { hole: flat(hole) } : {}), ...(more.length ? { more: more.map(flat) } : {}), ...(ridge && !hole ? { halves: [flat(rings(r, sides[0]!)[0]!), flat(rings(r, sides[1]!)[0]!)] as [number[], number[]] } : {}) };
   }));
-  const gaps = openings.filter(({ inside }) => faces.some((f) => around(f.pts, inside) && !(f.hole && around(f.hole, inside)))).map(({ ring }): Outline => ({ m: 'cloth', c: GAP, z: -9999, pts: flat(ring) }));
-  return ordered([...faces, ...gaps].filter((o) => solid(o.pts)).map(({ hole, halves, ...o }): Outline => ({ ...o, ...(solid(hole) ? { hole } : {}), ...(halves?.every(solid) ? { halves } : {}) })));
+  const gaps = openings.filter(({ inside }) => faces.some((f) => around(f.pts, inside) && ![f.hole, ...(f.more ?? [])].some((h) => h && around(h, inside)))).map(({ ring }): Outline => ({ m: 'cloth', c: GAP, z: -9999, pts: flat(ring) }));
+  return ordered([...faces, ...gaps].filter((o) => solid(o.pts)).map(({ hole, more, halves, ...o }): Outline => ({ ...o, ...(solid(hole) ? { hole, ...(more?.some(solid) ? { more: more.filter(solid) } : {}) } : {}), ...(halves?.every(solid) ? { halves } : {}) })));
 }
 /** Ist der erste Punkt von `inner` von `outer` umschlossen? */
 function around(outer: readonly number[], inner: readonly number[]): boolean {
@@ -127,7 +129,7 @@ const turned = (d: MeshData, angle: number): MeshData => { const position = new 
 /** Stiefel stehen im Gepäck schräg wie im Bauplan (looks/armor.ts), von vorn sähe man nur die Spitze */
 const BOOT_TURN = 1.05;
 /** Fassung für die Datei: Schritte statt Lagen */
-export const packed = (list: readonly Outline[]): Outline[] => list.map((o) => ({ ...o, pts: stepped(o.pts), ...(o.hole ? { hole: stepped(o.hole) } : {}), ...(o.halves ? { halves: [stepped(o.halves[0]), stepped(o.halves[1])] as [number[], number[]] } : {}) }));
+export const packed = (list: readonly Outline[]): Outline[] => list.map((o) => ({ ...o, pts: stepped(o.pts), ...(o.hole ? { hole: stepped(o.hole) } : {}), ...(o.more ? { more: o.more.map(stepped) } : {}), ...(o.halves ? { halves: [stepped(o.halves[0]), stepped(o.halves[1])] as [number[], number[]] } : {}) }));
 
 /** Umrisse jeder Datei, die ein Gegenstand benutzt, nach Art. Teile eines Stücks (`id#side`) gehören zur Art des Stücks. */
 export function allOutlines(): Record<OutlineKind, Outlines> {

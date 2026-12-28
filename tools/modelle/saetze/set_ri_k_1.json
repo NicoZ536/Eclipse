@@ -1,0 +1,13 @@
+{
+  "source": "set_ri_k_1",
+  "facing": "+x",
+  "loose": true,
+  "near": true,
+  "all": {"triangles": [700, 350, 160], "specks": 8, "crease": 50},
+  "pieces": [
+    {"id": "-"},
+    {"id": "-"},
+    {"id": "j_amulet_chainlink", "drop": [[[-1, -1, -1], [1, 0.06, 1]]], "tones": {"trim": "#8a4e36 #532f24 #683a2a #58423b", "steel": "#686867 #2f2d2a #3b3a39 #494848"}},
+    {"id": "s_drowned_prayers_amulet", "drop": [[[-1, -1, -1], [1, -0.02, 1]]], "tones": {"glow": "#0e7cb4 #0fdefb #0ea3da #0f90c8 #11b4e6 #3b7f9c #2a4555", "bone": "#f7cc64 #f0cb82 #c2c8a4", "trim": "#b99516 #d1a41e", "steel": "#424445 #78a2a4 #5b5c5c"}}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "s_ash_chain_amulet",
+  "facing": "+x",
+  "piece": [1,4],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#942f16","within":0.09,"tone":"trim","tones":1},
+    {"color":"#651b0f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#792212","within":0.09,"tone":"trim","tones":1},
+    {"color":"#42211b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b84218","within":0.09,"tone":"trim","tones":1},
+    {"color":"#e1460d","within":0.09,"tone":"glow","tones":1},
+    {"color":"#cb3d0e","within":0.09,"tone":"glow","tones":1},
+    {"color":"#3a3a3f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#534c53","within":0.09,"tone":"steel","tones":1},
+    {"color":"#2c2628","within":0.09,"tone":"steel","tones":1}
+  ]
+}

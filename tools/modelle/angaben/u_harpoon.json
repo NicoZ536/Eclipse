@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "u_harpoon",
+  "facing": "+x",
+  "piece": [2,4],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#9b9ea3","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7e7c80","within":0.09,"tone":"steel","tones":1},
+    {"color":"#504d53","within":0.09,"tone":"steel","tones":1},
+    {"color":"#686366","within":0.09,"tone":"steel","tones":1},
+    {"color":"#3f3d45","within":0.09,"tone":"steel","tones":1},
+    {"color":"#2e2b30","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7e4c23","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b97d40","within":0.09,"tone":"trim","tones":1},
+    {"color":"#624027","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a76d33","within":0.09,"tone":"trim","tones":1},
+    {"color":"#955d2a","within":0.09,"tone":"trim","tones":1},
+    {"color":"#43342d","within":0.09,"tone":"trim","tones":1}
+  ]
+}

@@ -9,6 +9,6 @@
     {"id": "j_amulet_pearlstring", "tones": {"glow": "#3bede4 #26969d #31bdbe #3ed2ce #48685c", "edge": "#f1dbb7", "steel": "#879993 #7d7567", "trim": "#b37d26 #d2a340 #8d5f20 #c59130 #56472a #9d8770"}},
     {"id": "j_amulet_oracleeye", "tones": {"dark": "#535052 #787677 #432a21 #3d3c3e #393e2e #264e4c", "bone": "#f3dcb4 #b1ded1", "trim": "#c58b28 #795e30 #d3aa63 #b17823", "glow": "#3e9393 #2d7b7d #96b1a2"}},
     {"id": "u_frozen_tear", "tones": {"glow": "#3f7bb7 #66a1d3 #84c6f3 #a5ceeb", "edge": "#dfedf1 #c2d7e4", "steel": "#655f5e #838286 #706d77 #a2a09d"}},
-    {"id": "s_drowned_prayers_amulet", "specks": 20, "tones": {"bone": "#ba7f4c #a77235 #976a43 #71482f #89592a #a48c70", "glow": "#26dbe8 #3896ab #42b5ca #64adce #4f8087", "trim": "#bd8b33 #554f4d #a5a29d #87807d"}}
+    {"id": "-"}
   ]
 }

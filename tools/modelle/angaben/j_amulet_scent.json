@@ -1,0 +1,21 @@
+{
+  "kind": "item",
+  "id": "j_amulet_scent",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 50,
+  "specks": 8,
+  "triangles": [700,350,160],
+  "areas": [
+    {"color":"#bc5515","within":0.09,"tone":"glow","tones":1},
+    {"color":"#de5a08","within":0.09,"tone":"glow","tones":1},
+    {"color":"#a24d16","within":0.09,"tone":"glow","tones":1},
+    {"color":"#606277","within":0.09,"tone":"trim","tones":1},
+    {"color":"#cf9439","within":0.09,"tone":"trim","tones":1},
+    {"color":"#73441b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bf8125","within":0.09,"tone":"trim","tones":1},
+    {"color":"#99621b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#77564f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#86501e","within":0.09,"tone":"trim","tones":1}
+  ]
+}
