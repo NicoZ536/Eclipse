@@ -4,6 +4,8 @@ Stand: **fertig.** Alle 55 Brustteile und 53 Handschuhe mit eigener Gestalt sind
 
 Geprüft: Zeichen im Gepäck; Sitz an allen vier Helden in Ruhe (Brust und Hand); Lauf und Angriff je an einem Zeitpunkt bei 24 Handschuhen und 18 Brustteilen. Messtest zum Sitz, Dreiecksgrenze, Modell-, Item- und Ladetests grün.
 
+Nach Rückmeldung des Leads heben sich Grund und Emblem bei Schmiede-, Zinnen- und Schalenpanzer, Tangmantel, Aalhaut- und Kettenwams jetzt durch die Helligkeit ab: Der Grund nimmt nie den Stoff, aus dem im Zeichen der Rumpf besteht (schwer `steel`, leicht `grip`, Gewand `cloth`).
+
 Schwächer als erhofft, aber nicht schlechter als der Bauplan: Rabe auf dem Laubmantel, Kettenglieder am Schmiedepanzer (von Schulterstücken verdeckt), Wurzeln am Wurzelgriff (gleiche Farbe wie die Rinde), Zinnen an den Handschuhen der Königstor-Rüstung, Weste der Livree mit angedeuteten Ärmeln. Netzstulpen und Wurfnetz bleiben wegen ihrer Maschen in der Spielansicht bei rund 830 bis 940 Dreiecken statt 450.
 
 Offen: Farben der Beute am Boden im laufenden Spiel ansehen.
