@@ -15,6 +15,17 @@ Jede Karte sieht aus und spielt sich wie ein eigens gebauter Ort, nicht wie eine
 7. **Licht und Stimmung.** Jedes Gebiet hat einen eigenen Lichtgedanken; der Weg ist heller als der Rand.
 8. **Zuflucht.** Bleibt wiedererkennbar: Feuer, Stationen, Altar, Trainingsplatz und der Platz am Schild behalten Lage und Bedienung. Der Platz am Schild wird nur auf ausdrücklichen Auftrag des Leads geändert.
 
+## Messlatte aus der ersten Abnahme (28.12.)
+
+Neu bauen, nicht aufhübschen. Vorher und nachher müssen sich auf den ersten Blick unterscheiden.
+
+- Raumumrisse wirklich ändern: Einschnitt, Vorsprung, Engstelle, Öffnung statt gleichförmiger Ovale. Merker, Auslöser, Rastpunkte und Dinge zum Benutzen bleiben gültig.
+- Keine einfarbige Bodenfläche größer als etwa ein Drittel des Bildes.
+- Je Raum ein Wahrzeichen, das in der Spielansicht mindestens ein Fünftel der Bildhöhe einnimmt.
+- Helligkeit gestaffelt: Weg am hellsten, Kampfmitte mittel, Rand dunkel.
+- Probe: Zwei Räume nebeneinander, und man sieht sofort, welcher welcher ist.
+- Aufnahmen mit `e2e/orte.mjs` (K1), rund zwei Sekunden je Bild.
+
 ## Feste Regeln
 
 - **Gleiche Karte auf jedem Gerät:** in `src/sim/world` nur `exact` aus `src/core/exact`, `x * x * x` statt `x ** 3`, kein `Math.random`. Prüfen: `tests/core.exact`, `tests/world.same`, `node e2e/karten-gleich.mjs`.
