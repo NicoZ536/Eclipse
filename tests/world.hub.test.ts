@@ -7,6 +7,8 @@ import { World } from '../src/sim/World';
 import { generateLevel } from '../src/sim/world/generator';
 import { SITES, TRAILS, mouth } from '../src/sim/world/gen/hub_sites';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
+import { CAT_SPOTS } from '../src/sim/world/cats';
+import { SIGN_SPOT } from '../src/data/keepsake';
 import * as talk from '../src/sim/world/talk';
 import { NPCS as FOLK } from '../src/data/npcs';
 import { storyOf } from '../src/sim/world/api';
@@ -95,6 +97,16 @@ describe('Heimatbasis: Karte', () => {
       // Krone der Linde: Mitte etwa 6 m über und damit hinter dem Stamm
       for (const p of m.props.filter((q) => q.kind === 'tree_giant')) for (const w of [...TRAILS, ...SITES.map((s) => s.way)]) for (const q of w) expect(Math.hypot(q.x - p.x + 4.3 * p.scale, q.z - p.z + 4.3 * p.scale)).toBeGreaterThan(6 * p.scale);
     });
+  });
+  it('lässt den Platz der beiden Kater und ihres Schilds auf jeder Stufe und nach jedem Kapitel, wie er ist', () => {
+    const own = [...CAT_SPOTS, SIGN_SPOT], first = maps[0]!, near = (x: number, z: number) => Math.min(...own.map(([a, b]) => Math.hypot(x - 48 - a, z - 50 - b))), floor = (m: LevelMap) => [...m.ground].filter((_, i) => near((i % m.w) + 0.5, Math.floor(i / m.w) + 0.5) < 2).join();
+    for (const l of [0, 1, 2, 3]) for (const life of [0, 1, 2, 3, 4, 5]) {
+      const m = generateLevel({ ...hubSpec(l), life, ...(life === 5 ? { dawn: true as const } : {}) }), at = `${l}/${life}`; expect(floor(m), at).toBe(floor(first));
+      // nur die beiden Stämme am Feuer, wie von Anfang an
+      expect(m.props.filter((p) => !p.hidden && near(p.x, p.z) < 3).map((p) => p.kind).filter((k) => k !== 'log' && k !== 'campfire'), at).toEqual([]); expect(m.lights.filter((q) => Math.hypot(q.x - 48, q.z - 50) > 1 && near(q.x, q.z) < Math.min(q.range, 3.5)), at).toEqual([]);
+      // die Sonne steht im Bild links oben: Von dort fällt kein hoher Schatten auf sie
+      expect(m.props.filter((p) => !p.hidden && /^(tree_|b_|tent|pillar|statue|banner|lamp_line|bunting|laundry)/.test(p.kind) && own.some(([a, b]) => { const dx = 48 + a - p.x; return dx > 0 && dx < 6 && Math.abs(50 + b - p.z) < 2.5; })).map((p) => p.kind), at).toEqual([]);
+    }
   });
   it('ist in kurzer Zeit zu Fuß zu durchqueren', () => { const far = steps(maps[3]!), m = maps[3]!; for (const i of m.interactables.filter((q) => q.kind === 'building' || q.kind === 'npc')) expect(far(i.x, i.z, 1) / 5.4, i.prompt).toBeLessThan(10); });
   it('ordnet Räume um den Platz', () => { const m = maps[0]!; expect(m.rooms[0]!.name).toBe('Die Letzte Glut'); expect(m.rooms.every((r, i) => r.id === i && r.type === 'hub' && r.links.every((l) => m.rooms[l]!.links.includes(i)))).toBe(true); for (const b of BUILDING_IDS) expect(m.rooms.find((r) => r.tags.includes(b))!.links).toContain(0); });

@@ -79,6 +79,8 @@ export function floors(c: MapCanvas, level: (b: BuildingId) => number, plaza: nu
   }
   // Prozessionsweg: große Platten bis vor das Portal; dort sickert noch etwas durch, solange es brüchig ist
   const pl = level('portal'), axis = [at(-6.6, -6.6), at(-13, -13)]; c.paintPath(axis, 2.5, G.stone, 0.4); worn(sdBox(F.x - 9.8, F.z - 9.8, 3.4, 5, Q), at(-9.8, -9.8), 9, pl); disc(-12.6, -12.6, 4.2, G.tile, 0.4); if (pl < 3) disc(-13.4, -13.4, 3.4 - pl * 0.7, G.corrupted, 0.7);
+  // Mit dem Ausbau wächst das Pflaster über den alten Bordring hinaus bis an Küche, Bänke und Brunnen
+  if (plaza > 1) { c.paint(sdCircle(F.x, F.z, plaza > 2 ? 13.4 : 11.6), F, 16, G.path, plaza > 2 ? 0.8 : 1.6); if (plaza > 2) c.paint(sdCircle(F.x, F.z, 11.9), F, 14, G.stone, 0.5); }
   roundPlaza(c, plaza, worn);
   // Schmiedehof: festgetretene Erde, Asche um die Kohle, ein Fleck Glut vor der Esse
   const sl = level('smithy'); c.paint(sdEllipse(F.x + 9, F.z - 19.4, 8.6, 5.6), at(9, -19.4), 12, G.dirt, 1.4); disc(2.8, -22.2, 2.6, G.ash, 0.8); if (sl > 0) disc(4.4, -23.6, 0.9 + sl * 0.2, G.ember, 0.3);

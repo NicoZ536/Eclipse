@@ -23,33 +23,50 @@ const PLAZA: Row[] = [
   // Bänke aus Stämmen am Feuer, hinten und seitlich; nach vorn bleibt der Kreis offen. Den hinteren Sitzstamm bringt das Feuer selbst mit.
   [0, 3, 'log', -24, 4.9, 0.1], [1, 3, 'log', -68, 4.8, -0.08], [0, 3, 'log', 117, 4.9, -0.1], [2, 3, 'log', 148, 5.1, 0.12], [0, 3, 'stump', -107, 4.7], [0, 3, 'crate', -91, 4.6, 0.3, 0.8],
   // Rechts: Zelte der Heimkehrer mit Vorräten
-  [0, 3, 'tent', 125, 11.2, 0.15, 1, 0], [0, 3, 'tent', 147.5, 12.6, -0.2, 1, 2], [0, 3, 'crate', 138.5, 9.9, 0.4], [1, 3, 'barrel', 137.5, 12.8], [2, 3, 'crate', 141.5, 8.9, 0.9, 0.85], [1, 3, 'lantern', 150.5, 10], [0, 0, 'bones', 133, 9.4],
+  [0, 3, 'tent', 125, 11.2, 0.15, 1, 0], [0, 3, 'tent', 147.5, 12.6, -0.2, 1, 2], [0, 3, 'crate', 138.5, 9.9, 0.4], [1, 3, 'lantern', 150.5, 10], [0, 0, 'bones', 133, 9.4],
   // Hinten rechts: Brunnen vor der alten Hofmauer
   [0, 3, 'well', 188.5, 11], [1, 3, 'barrel', 198.5, 11.1], [2, 3, 'crate', 178, 11.3, 0.5], [0, 1, 'fern', 198, 9.9],
   // Hinten links: Standbild
   [0, 1, 'statue_broken', 250.5, 14.3], [2, 3, 'statue', 250.5, 14.3], [2, 3, 'candles', 248.5, 13], [1, 3, 'candles', 253.5, 13.1], [0, 1, 'roots', 255, 14.4],
   // Links: Vorratswagen und ein drittes Zelt
-  [0, 3, 'tent', -72, 11.6, -0.15, 1, 0], [0, 3, 'cart', -45, 11.2, 1.2], [1, 3, 'crate', -57, 10.8, 0.2], [2, 3, 'crate', -59.5, 12.1, 0.7], [1, 3, 'barrel', -61.5, 10], [1, 3, 'lantern', -52.5, 9.6], [0, 0, 'rubble', -57, 10.8, 0, 0.8],
-  // Vorn links und rechts: niedrig – Tisch, Brennholz, Säcke
-  [1, 3, 'table', -6, 10.8, 0.15], [0, 3, 'log', 14, 11.3, 0.2], [2, 3, 'barrel', 4, 11.4], [1, 3, 'urn', 1.5, 10.2], [0, 0, 'pillar_broken', -5, 11], [3, 3, 'lantern', 5, 12.6],
-  [0, 3, 'log', 63, 11.4, 0.1], [1, 3, 'log', 80.5, 11.5, -0.12, 1, 1], [0, 3, 'crate', 92, 11, 0.3], [1, 3, 'crate', 94, 12.2, 0.8], [2, 3, 'barrel', 71.5, 11.9], [2, 3, 'lantern', 87, 10.3], [0, 0, 'rubble', 74, 11.2, 0, 0.7],
+  [0, 3, 'tent', -72, 11.6, -0.15, 1, 0], [0, 3, 'cart', -45, 11.2, 1.2], [1, 3, 'crate', -57, 10.8, 0.2], [1, 3, 'lantern', -52.5, 9.6], [0, 0, 'rubble', -57, 10.8, 0, 0.8],
+  // Vorn links und rechts: niedrig – Tisch, Säcke und Sitze mit Blick zum Feuer: erst Stämme (hub_body), später Bänke
+  [1, 3, 'table', -6, 10.8, 0.15], [2, 3, 'garden_bench', 12, 11.2, 0.1], [1, 3, 'urn', 1.5, 10.2], [0, 0, 'pillar_broken', -5, 11],
+  [2, 3, 'garden_bench', 57, 11.4, 0.08], [2, 3, 'garden_bench', 68, 11.3, -0.06], [2, 3, 'garden_bench', 80.5, 11.5, -0.12], [0, 3, 'crate', 92, 11, 0.3], [1, 3, 'crate', 94, 12.2, 0.8], [2, 3, 'lantern', 87, 10.3], [0, 0, 'rubble', 74, 11.2, 0, 0.7],
+];
+/**
+ * Rund um das Feuer, in Metern vom Feuer aus. Vier Orte statt verstreuter Einzelstücke: Küche vorn links, Sitzrunde vorn rechts, Brunnen hinten, Standbild links.
+ * Der Platz der beiden Kater mit dem Schild bleibt, wie er ist: Dort steht und liegt nichts davon.
+ */
+const HOME: Row[] = [
+  // Küche: neben dem Kessel (kettle) Brennholz und Vorräte; mit dem Ausbau die lange Tafel, an der alle essen, zuletzt gerahmt von Beeten
+  [0, 3, 'firewood', -0.5, 14.9, 0.5, 0.75, 2], [2, 3, 'long_table', -2.4, 13.1, 0.35, 0.9, 1], [1, 1, 'candles', -1.4, 12.2], [2, 3, 'flower_bed', -4.2, 14.9, 0.5, 0.75, 0], [3, 3, 'flower_bed', 4.1, 12.7, 0.2, 0.7, 1],
+  [3, 3, 'lantern', -0.7, 11.9],
+  // Sitzrunde: Beete hinter den Bänken
+  [2, 3, 'flower_bed', 12.7, 4.1, 1.2, 0.85, 2], [3, 3, 'flower_bed', 8.9, 8.1, 0.8, 0.8, 0], [3, 3, 'flower_bed', 11, 6.6, 1, 0.75, 1], [1, 1, 'fern', 12.4, 3.6],
+  // Brunnen: eine Bank zum Verschnaufen, Beete am Rand
+  [1, 3, 'garden_bench', -4.6, -11.6, 0.5, 0.95, 2], [2, 3, 'flower_bed', -3.5, -9.3, 0.15, 0.7, 1], [3, 3, 'flower_bed', 0.2, -12.9, 0.1, 0.8, 0],
+  // Standbild: Steinbank und Blumen der Hinterbliebenen
+  [2, 3, 'garden_bench', -11.8, -6.4, 0.9, 0.95, 1], [2, 3, 'flower_bed', -13.4, -3.1, 1.3, 0.75, 1], [3, 3, 'flower_bed', -12.2, -4.4, 1.3, 0.7, 2],
+  // Steinlaternen am Rand des Platzes, zuletzt: dazwischen bleiben alle Wege offen
+  [3, 3, 'lantern', -4.6, 9.6, 0, 1, 1], [3, 3, 'lantern', 9.3, 8.6, 0, 1, 1], [3, 3, 'lantern', 4.6, -9.9, 0, 1, 1], [3, 3, 'lantern', -1.6, -9, 0, 1, 1],
 ];
 /** Zeltwiese vorn rechts: Wer von einer Expedition kommt, schläft hier. */
 const TENTS: Row[] = [
   [0, 3, 'tent', -3.4, -2.6, 0.5, 1, 0], [1, 3, 'tent', 1.6, -3.4, -0.2, 1, 2], [2, 3, 'tent', 5.8, -1.2, -0.9, 1, 1], [0, 0, 'rubble', 1.6, -3, 0, 0.7], [0, 3, 'crate', -0.8, -3.6, 0.4], [1, 3, 'barrel', -0.6, -2.4], [2, 3, 'crate', 3.9, -3.5, 0.2],
   [0, 3, 'log', 0.4, 2.3, 0.1], [1, 3, 'log', -3.1, 1.9, -0.7], [0, 3, 'stump', 2.9, 1.3], [0, 1, 'torch', -0.3, 0.2], [2, 3, 'brazier', -0.2, 0.1, 0, 0.9],
-  [0, 0, 'fence', 3.2, 4.6, 0.1, 1, 2], [1, 3, 'fence', 3.2, 4.6, 0.1], [0, 3, 'fence', 6.4, 4, 0.3], [1, 3, 'weapon_rack', -6, -1.2, 1.2], [1, 3, 'lantern', 3.5, 0], [0, 0, 'bones', 1.4, 0.4], [0, 1, 'banner_torn', 4.6, -3], [2, 3, 'table', 5.6, 1.9, 0.5], [3, 3, 'urn', -5.7, 1.7],
+  [0, 0, 'fence', 3.2, 4.6, 0.1, 1, 2], [1, 3, 'fence', 3.2, 4.6, 0.1], [0, 3, 'fence', 6.4, 4, 0.3], [1, 3, 'lantern', 3.5, 0], [0, 0, 'bones', 1.4, 0.4], [0, 1, 'banner_torn', 4.6, -3], [2, 3, 'table', 5.6, 1.9, 0.5], [3, 3, 'urn', -5.7, 1.7],
 ];
 /** Uferwiese vor dem Platz: Fuhrwerk, Fässer und ein Stamm mit Blick auf den See; ohne Gebüsch, hier stehen die Helden. */
 const LAKE: Row[] = [
-  [0, 3, 'cart', -2.8, 1, 0.7], [0, 3, 'log', 3.8, 2.4, 0.35], [0, 3, 'stump', 1.4, 2.6], [1, 3, 'crate', -0.4, 0, 0.3], [2, 3, 'barrel', -4.4, 2.2], [0, 1, 'rubble', 0.6, -0.4, 0, 0.7], [1, 3, 'lantern', 5.8, 1.2], [0, 3, 'roots', 5.4, -0.4],
+  [0, 3, 'cart', -2.4, 3.4, 1.1], [0, 3, 'log', 3.8, 2.4, 0.35], [0, 3, 'stump', 1.4, 2.6], [1, 3, 'crate', -0.4, 0, 0.3], [2, 3, 'barrel', -4.4, 2.2], [0, 1, 'rubble', 0.6, -0.4, 0, 0.7], [1, 3, 'lantern', 5.8, 1.2], [0, 3, 'roots', 5.4, -0.4],
 ];
 const SMITHY: Row[] = [
   // Kohle links der Esse, Waffen rechts, Fuhrwerk am Tor
   [0, 3, 'obsidian', -5, 2.4, 0.4, 0.55], [1, 3, 'obsidian', -6, 3.1, 1.2, 0.5], [2, 3, 'obsidian', -5.2, 3.6, 2.6, 0.42], [0, 3, 'barrel', -4.1, 0.9], [0, 3, 'chain_pillar', -7.4, 1.2, 0.5], [0, 3, 'cart', -7, 8.4, 1.1],
   [0, 3, 'weapon_rack', 6.8, 2.2, -0.1], [1, 3, 'weapon_rack', 9, 3.4, -0.25], [2, 3, 'weapon_rack', 10, 6, -0.4], [1, 3, 'crate', -7.6, 2.9, 0.2], [2, 3, 'crate', -4.6, -0.5, 0.7], [3, 3, 'crate', 6.4, 1, 0.4], [1, 3, 'table', 6.4, 8.6, -0.8], [2, 3, 'barrel', 4.9, 1.2], [3, 3, 'barrel', 5.6, 0.4],
   [0, 0, 'rubble', -3.6, 6.4], [0, 1, 'rubble', 5.2, 6.7], [0, 0, 'rubble', 7.6, 5], [0, 0, 'pillar_broken', -3.8, 4.4], [0, 0, 'log', 6, 8.8, 0.9], [0, 3, 'wall_ruin', 11.8, 5.4, 1.4], [0, 1, 'banner_torn', 4.6, 1.8, 0.1], [0, 0, 'charred_tree', 7.6, 0.2], [0, 1, 'vines', 3.4, 2.4], [0, 0, 'fern', 4.6, 9], [0, 0, 'fern', -5.4, 6.8],
-  [1, 1, 'torch', -3.4, 4.6], [2, 3, 'brazier', -3.5, 4.8], [1, 1, 'torch', 4.4, 8], [2, 2, 'lantern', 4.4, 6.6], [3, 3, 'brazier', 4.4, 6.8], [2, 3, 'banner', -4, 3.3, 0.2], [3, 3, 'banner', 5.1, 2.6, -0.1], [3, 3, 'banner', -4.3, 6.2, 0.3],
+  [1, 1, 'torch', -3.4, 4.6], [2, 3, 'brazier', -3.5, 4.8], [1, 1, 'torch', 4.4, 8], [2, 3, 'brazier', 4.4, 6.8], [2, 3, 'banner', -4, 3.3, 0.2], [3, 3, 'banner', 5.1, 2.6, -0.1], [3, 3, 'banner', -4.3, 6.2, 0.3],
 ];
 const ARCHIVE: Row[] = [
   // Regale an den Hallenwänden unter freiem Himmel
@@ -81,7 +98,7 @@ const TRAINING: Row[] = [
 /** Stattet alle Orte aus. Jeder Ort hat seinen eigenen Zufallsstrom. */
 export function furnish(c: MapCanvas, level: (b: BuildingId) => number, plaza: number) {
   const scene = (salt: number, p: XZ, rot = 0) => { const q = at(...p); return new Scene(c, new Rng(hash2(SEED, salt)), q.x, q.z, rot); };
-  dressPlaza(scene(1, [0, 0]), plaza);
+  dressPlaza(scene(1, [0, 0]), plaza); kettle(c, scene(17, [0, 0]), plaza); dress(scene(16, [0, 0]), plaza, HOME);
   dressPortal(scene(2, SITES[0]!.pos, Q), level('portal'));
   dress(scene(3, SITES[1]!.pos), level('smithy'), SMITHY);
   dress(scene(4, HALL), level('archive'), ARCHIVE);
@@ -91,6 +108,8 @@ export function furnish(c: MapCanvas, level: (b: BuildingId) => number, plaza: n
   dressNooks(scene, plaza); dress(scene(14, CAMP), plaza, TENTS); dress(scene(15, SHORE), plaza, LAKE);
   SITES.forEach((s, i) => { if (s.id !== 'portal') wayside(c, s, level(s.id), new Rng(hash2(SEED, 40 + i))); });
 }
+/** Kochfeuer der Küche. Sein Schein bleibt klein, damit er den Platz der Kater nicht erreicht. */
+function kettle(c: MapCanvas, s: Stage, l: number) { if (!l) return; const p = s.put('campfire', 1.2, 13.1, Q, { scale: 0.72, variant: 1, light: false }); if (p) c.light(p.x, p.z, '#ff9446', 15, 6.5, 1, 0.3); }
 function dressPlaza(s: Stage, l: number) {
   for (const [a, b, kind, deg, r, rot = 0, scale = 1] of PLAZA) if (l >= a && l <= b) { const w = (deg * Math.PI) / 180; s.put(kind, exact.sin(w) * r, exact.cos(w) * r, w + Math.PI + rot, { scale, onLane: r < 6 }); }
   // Reste der alten Hofmauer stehen nur noch hinten, mit Lücken
