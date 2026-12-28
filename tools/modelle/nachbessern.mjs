@@ -28,10 +28,10 @@ function islands(d) {
 }
 const inBox = (p, b) => !b || b.every(([lo, hi], k) => p[k] >= lo && p[k] <= hi);
 
-/** Farbflecken: Dreiecke der Farbe `from` im Kasten `box` nehmen die Farbe `to` an (höchstens Inseln von `most` m²), mit `dots` auch deren Punktierung oder Schraffur */
-function recolour(d, { from, to, box, most = Infinity, near = 14, dots = false }) {
+/** Farbflecken: Dreiecke der Farbe `from` im Kasten `box` nehmen die Farbe `to` an (höchstens Inseln von `most` m²), mit `dots` auch deren Punktierung oder Schraffur. `drawn`: Töne gezeichneter Züge, sie bleiben */
+function recolour(d, { from, to, box, most = Infinity, near = 14, dots = false }, drawn = new Set()) {
   let done = 0; const place = Array.from(d.place), position = Array.from(d.position), look = Array.from(d.look), looks = d.looks.map((l) => ({ ...l })), T = d.lists.map((l) => Uint32Array.from(l)), tone = looks.map((l) => hex(l.c)), copy = new Map(), P = d.position, froms = [from].flat();
-  const hit = (c) => froms.some((f) => far(c, f) <= near), target = looks[tone.map((c, i) => [far(c, to), i]).sort((a, b) => a[0] - b[0])[0][1]], own = new Map();
+  const hit = (c) => !drawn.has(c) && froms.some((f) => far(c, f) <= near), target = looks[tone.map((c, i) => [far(c, to), i]).sort((a, b) => a[0] - b[0])[0][1]], own = new Map();
   const twin = (l) => { let i = own.get(l); if (i === undefined) { own.set(l, (i = looks.length)); looks.push({ ...looks[l], c: target.c, metal: target.metal, glow: target.glow, noise: target.noise, tint: target.tint }); for (const k of ['metal', 'glow', 'noise', 'tint']) if (looks[i][k] === undefined) delete looks[i][k]; if (dots) { if (target.stipple) looks[i].stipple = true; else delete looks[i].stipple; } } return i; };
   const small = new Set(); if (most < Infinity) for (const g of islands(d)) if (g.area <= most) for (const t of g.tris) small.add([0, 1, 2].map((k) => d.lists[0][t * 3 + k]).join());
   const spots = small.size ? new Set([...small].flatMap((k) => k.split(',').map((v) => d.place[+v]))) : null;
@@ -151,7 +151,7 @@ function draw(d, { draw: shapes, bone = 'head' }, skeleton) {
     const grid = []; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 30; j++) { const x = x0 + ((x1 - x0) * i) / 60, y = y0 + ((y1 - y0) * j) / 30; if (!inside || inside(x, y)) grid.push([base(x, y), front(x, y), x, y]); }
     const A = Array.from({ length: m }, (_, r) => Array.from({ length: m + 1 }, (_, c) => grid.reduce((n, [b, z]) => n + b[r] * (c < m ? b[c] : z), 0)));
     for (let i = 0; i < m; i++) { let top = i; for (let r = i + 1; r < m; r++) if (Math.abs(A[r][i]) > Math.abs(A[top][i])) top = r; [A[i], A[top]] = [A[top], A[i]]; for (let r = 0; r < m; r++) { if (r === i) continue; const f = A[r][i] / A[i][i]; for (let c = i; c <= m; c++) A[r][c] -= f * A[i][c]; } }
-    const k = A.map((row, i) => row[m] / row[i]), at = (x, y) => base(x, y).reduce((n, b, i) => n + b * k[i], 0); if (inside) carve(grid.map(([, , x, y]) => [x, y, at(x, y) - 0.0012])); const up = Math.max(0, ...grid.map(([b, z, x, y]) => (inside ? front(x, y) : z) - b.reduce((n, q, i) => n + q * k[i], 0))); const near = (x, a, b) => Math.min(b + 0.1 * (b - a), Math.max(a - 0.1 * (b - a), x)); return (x, y) => at(near(x, x0, x1), near(y, y0, y1)) + up + 0.0004;
+    const k = A.map((row, i) => row[m] / row[i]), at = (x, y) => base(x, y).reduce((n, b, i) => n + b * k[i], 0); const rise = inside ? Math.min(0.0025, Math.max(0, ...grid.map(([, z, x, y]) => z - at(x, y)))) : 0; /* kleine Buckel überragt die Fläche, nur größere weichen */ if (inside) carve(grid.map(([, , x, y]) => [x, y, at(x, y) + rise - 0.0008])); const up = Math.max(0, ...grid.map(([b, z, x, y]) => (inside ? front(x, y) : z) - b.reduce((n, q, i) => n + q * k[i], 0))); const near = (x, a, b) => Math.min(b + 0.1 * (b - a), Math.max(a - 0.1 * (b - a), x)); return (x, y) => at(near(x, x0, x1), near(y, y0, y1)) + up + 0.0004;
   };
   const tones = new Set(d.looks.map((l) => hex(l.c))); shapes = shapes.filter((s) => !tones.has(s.tone)); if (!shapes.length) return 0;
   const place = Array.from(d.place), position = Array.from(d.position), look = Array.from(d.look), looks = d.looks.map((l) => ({ ...l })), lists = d.lists.map((l) => Array.from(l)), added = []; let next = place.reduce((m, q) => Math.max(m, q), 0) + 1;
@@ -170,10 +170,10 @@ function draw(d, { draw: shapes, bone = 'head' }, skeleton) {
    */
   const MOST = 0.0035, sheets = new Map(), /** so weit tritt die Iris hinter dem Lid vor */ bulge = new Map(), depth = ({ group, sheet, us, share }, k) => { const s = sheets.get(`${group} ${sheet}`), own = us && s.size > 1 ? s.get(k % us.length) ?? 0 : Math.max(...s.values()), iris = sheet === 'lid' ? Math.max(0, ...(sheets.get(`${group} gaze`)?.values() ?? [])) + (bulge.get(group) ?? 0) : 0; return iris + own * (share?.[Math.floor(k / us.length)] ?? 1); };
   const measure = (shape, nodes, bound, ground) => { // größter Zuschlag je Spalte
-    const { group, sheet, us, inset = 0 } = shape, key = `${group} ${sheet}`, s = sheets.get(key) ?? sheets.set(key, new Map()).get(key);
+    const { group, sheet, us, share, inset = 0 } = shape, key = `${group} ${sheet}`, s = sheets.get(key) ?? sheets.set(key, new Map()).get(key);
     nodes.forEach(([x, y, z, lift], i) => {
       let need = 0, over = 0; for (const pose of skeleton.poses) { let [X, Y, Z] = [0, 0, 0]; for (const [b, w] of bound[i]) { const q = pose(d.bones[b], x, y, z); X += w * q[0]; Y += w * q[1]; Z += w * q[2]; } if (pose.shut) over = Math.max(over, Z - ground(X, Y) - lift); if (Math.hypot(X - x, Y - y) > 1e-5) need = Math.max(need, ground(X, Y) + lift + inset - Z, Math.min(MOST, front(X, Y, true) + lift - Z)); }
-      if (sheet === 'gaze') bulge.set(group, Math.max(bulge.get(group) ?? 0, over)); const k = us ? i % us.length : 0; s.set(k, Math.max(s.get(k) ?? 0, Math.min(need, 3 * MOST)));
+      if (sheet === 'gaze') bulge.set(group, Math.max(bulge.get(group) ?? 0, over)); const k = us ? i % us.length : 0, part = share?.[Math.floor(i / us.length)] ?? 1; if (part > 0.05) s.set(k, Math.max(s.get(k) ?? 0, Math.min(need / part, 3 * MOST)));
     });
   };
   if (shapes.some((s) => s.live)) { still(d); skeleton.seat(d); }
@@ -219,7 +219,7 @@ await withTools(async (load) => {
   }; let loaded;
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
     const path = `src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) continue; const d = read(path), notes = []; let sum = 0;
-    for (const f of FIXES[name] ?? []) { const n = f.ease ? ease(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f); sum += n; notes.push(n); }
+    for (const f of FIXES[name] ?? []) { const n = f.ease ? ease(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
     if (!sum) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
     const { n, places, origin, step, place, position, normal, look, shade, thick, hatch, skinIndex, skinWeight, lists, ...head } = d;
     const file = encodeModel({ head, ...(FIXES[name].some((f) => f.draw) ? { step: 0.0003 } : {}), place, position: Float64Array.from(position), look, shade: Float64Array.from(shade, (x) => (x / 255) * 1.4), thick: Float64Array.from(thick, (x) => x * THICK_STEP), skinIndex, skinWeight, near: lists[0], mid: lists[1], far: lists[2] });
