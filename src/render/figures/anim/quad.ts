@@ -163,6 +163,8 @@ export function solveQuad(S: BoneState, P: Pose, o: QuadOpts) {
     const pitch = front ? 0.1 - lifted * 1.1 - P[ch + 3]! : 0.42 - lifted * 1.0; tgt.copy(S.rest[i]!); tgt.x += P[ch]! * LL; tgt.z += P[ch + 2]! * LL + (front ? 0.02 : 0.02 * LL); tgt.y = y * LL; // Hufspitze
     tgt.y += cos(pitch) * hoof; tgt.z -= sin(pitch) * hoof; if (front && o.fold) { const p = S.p[i]!, d = p.distanceTo(tgt), min = (L[0] + L[1]) * o.fold; if (d < min) tgt.sub(p).multiplyScalar(min / Math.max(d, 1e-3)).add(p); }
     const h = S.p[i]!, min = (L[0] + L[1]) * 0.4, rest = min * min - (tgt.x - h.x) ** 2 - (tgt.z - h.z) ** 2; if (rest > 0) { const top = h.y - Math.sqrt(rest); if (tgt.y > top) tgt.y = top; } // nie durch die eigene Hüfte hindurch
+    if (y > -0.01) { const floor = cos(pitch) * hoof; if (tgt.y < floor - 1e-4) { // geduckt: Der Huf weicht zur Seite aus, statt im Boden zu verschwinden
+      const least = (L[0] + L[1]) * (front && o.fold ? Math.max(0.4, o.fold) : 0.4), dz0 = tgt.z - h.z, need = least * least - (tgt.x - h.x) ** 2 - (floor - h.y) ** 2; tgt.y = floor; if (need > dz0 * dz0) { const far = Math.sqrt(need); tgt.z = h.z + far * Math.max(-1, Math.min(1, dz0 / (0.45 * far))); } /* unter der Schulter hindurch wechselt die Seite stetig */ } }
     const dy = tgt.y - h.y, dz = tgt.z - h.z; if (front) pole.set(0, -dz, dy); else pole.set(0, dz, -dy); // stets quer zum Bein: Auch liegend klappt kein Knie um
     LIMB[0] = L[0]; LIMB[1] = L[1]; LIMB[2] = 0; twoBone(S, i, i + 1, i + 2, tgt, pole, front ? 1 : -1, I); turn(-pitch, 0, 0, S.q[i + 2]!); // -Y des Fußes zeigt zur Hufspitze
   }
