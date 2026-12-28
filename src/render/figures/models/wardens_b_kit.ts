@@ -25,7 +25,7 @@ export function trunkOf(Y: (t: number) => number, T: Row[], e = 0.88) {
 }
 export const drawTrunk = (s: Sculpt, Y: (t: number) => number, T: Row[], p: Paint, folds = 0.2, skin: Skin = ['hips', 'spine', 'chest']) => s.loft(T.map(([t, x, z, b]): Ring => ({ p: [0, Y(t), 0], r: [x, z], back: b, n: 2.25 })), p, { skin, seg: 18, flat: true, caps: 'end', crease: 50, hatch: 0.1, shade: (a) => 0.92 + folds * Math.abs(Math.sin(a * 6)) });
 /** Reif um eine senkrechte Achse: [Höhe, Halbmesser] */
-export const ring = (s: Sculpt, c: V3, rows: [number, number][], p: Paint, skin: Skin, o: { k?: number; seg?: number; caps?: boolean | 'start' | 'end'; crease?: number } = {}) => s.loft(rows.map(([y, r]): Ring => ({ p: [c[0], c[1] + y, c[2]], r: [r, r * (o.k ?? 1)] })), p, { skin, seg: o.seg ?? 9, flat: true, crease: o.crease ?? 32, caps: o.caps ?? false, noOcc: true });
+export const ring = (s: Sculpt, c: V3, rows: [number, number][], p: Paint, skin: Skin, o: { k?: number; seg?: number; caps?: boolean | 'start' | 'end'; crease?: number; inner?: boolean } = {}) => s.loft(rows.map(([y, r]): Ring => ({ p: [c[0], c[1] + y, c[2]], r: [r, r * (o.k ?? 1)] })), p, { skin, seg: o.seg ?? 9, flat: true, crease: o.crease ?? 32, caps: o.caps ?? false, noOcc: true, ...(o.inner ? { inner: true } : {}) });
 
 // ---------------------------------------------------------------- Schlüsselbilder
 /** Waffenrichtungen stehen in den Clips so, wie man sie sieht (−Y = Boden); die Pose rechnet im Brustsystem, darum wird die Beugung herausgedreht */

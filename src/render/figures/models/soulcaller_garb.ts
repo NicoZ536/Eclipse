@@ -30,7 +30,7 @@ export function scapula(s: Sculpt, bn: Paint, rim: Paint, k = 1) {
   const at = (w: number, t: number): V3 => { const W = 0.158 * (1 - t) ** 0.75 + 0.03, bite = w > 0 ? 1 - 0.2 * Math.exp(-(((t - 0.42) / 0.1) ** 2)) * w : 1; return [lerp(-0.105, 0.19, t) - 0.02 * w * w * (1 - t), 0.118 - 0.01 * t - 0.11 * t * t - (0.085 - 0.03 * t) * Math.abs(w) ** 1.7 - 0.012 * Math.sin(Math.min(1, Math.abs(w) * 1.4) * PI), -0.03 - w * W * bite]; };
   const gap = (t: number) => 0.21 * Math.max(0, Math.sin(((t - 0.14) / 0.56) * PI)) * (t > 0.14 && t < 0.7 ? 1 : 0), mid = -0.3;
   s.at(s.rig.at('armL'), [0, 0, -0.06], k, () => {
-    s.plate((u, v) => at(lerp(mid + gap(v), 1, u), v), bn, { skin: sk, trimPaint: rim, nu: 5, nv: 6, trim: 0.1, from: [0, -0.2, -0.03], thick: 0.02, hatch: 0.5 });
+    s.plate((u, v) => at(lerp(mid + gap(v), 1, u), v), bn, { skin: sk, trimPaint: rim, nu: 5, nv: 6, trim: 0.1, from: [0, -0.2, -0.03], thick: 0.02, hatch: 0.5, inner: true });
     s.plate((u, v) => { const t = v * (0.86 - 0.24 * u + 0.09 * Math.sin(u * 15)); return at(lerp(mid - gap(t), -1, u), t); }, bn, { skin: sk, trimPaint: rim, nu: 4, nv: 5, trim: 0.11, from: [0, -0.2, -0.03], thick: 0.02, hatch: 1.1 });
     // Schultergräte: kräftiger Grat, der über die Spitze hinaus als Haken aufsteigt
     const g = (t: number, up: number): V3 => { const q = at(0.12 - 0.1 * t, t); return [q[0], q[1] + up, q[2]]; };

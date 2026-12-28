@@ -14,6 +14,8 @@ import { THICK_STEP, sharedPlaces, type Look, type MeshData, type Motion, type P
 export { fitModel, shiftMesh };
 /** Netzstufe: 0 = nah, 1 = Spielansicht, 2 = fern */
 export type Level = 0 | 1 | 2;
+/** Licht auf der Innenseite einer offenen Schale: im eigenen Schatten, wie bei `Sculpt.cloth` */
+const LINING = 0.45;
 const byte = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 255);
 
 // ---------------------------------------------------------------- Figuren
@@ -41,7 +43,7 @@ function dress(d: MeshData, rig: Rig): Dressed {
       for (let a = 0; a < 3; a++) position[i * 3 + a]! += shift[bone * 3 + a]! * weight;
     }
     hatch[i * 3] = d.hatch[i * 2]!; hatch[i * 3 + 1] = d.hatch[i * 2 + 1]!; hatch[i * 3 + 2] = (look.angle ?? 1.36) + (look.stipple ? STIPPLE : 0);
-    mat[i * 4] = byte(look.metal ?? 0); mat[i * 4 + 1] = d.shade[i]!; mat[i * 4 + 2] = byte(look.glow ?? 0); mat[i * 4 + 3] = byte(look.tint ?? 0);
+    mat[i * 4] = byte(look.metal ?? 0); mat[i * 4 + 1] = d.shade[i]! * (look.lining ? LINING : 1); mat[i * 4 + 2] = byte(look.glow ?? 0); mat[i * 4 + 3] = byte(look.tint ?? 0);
   }
   return { position, color, hatch, mat, skinIndex };
 }
@@ -74,10 +76,10 @@ const swelling = (radius: number) => Math.min(1.5, Math.max(0.35, 1.7 - radius /
 
 /** Ein Netz mit Körper und Tuschehülle. `swell` und `bare` wie in ThinOpts. */
 function stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: Pick<ThinOpts, 'swell' | 'bare'>): THREE.BufferGeometry {
-  const body = d.lists[level], hull = d.lists[hullLevel], radius = (v: number) => d.thick[v]! * THICK_STEP;
-  // Körperpunkte in der Reihenfolge ihres Auftretens, danach je Ort ein Hüllpunkt
+  const body = d.lists[level], inner = d.lining?.[level] ?? [], hull = d.lists[hullLevel], radius = (v: number) => d.thick[v]! * THICK_STEP;
+  // Körperpunkte in der Reihenfolge ihres Auftretens, danach je Ort ein Hüllpunkt. Innenseiten zählen zum Körper, aber weder für die Richtung nach außen noch für die Hülle.
   const place = new Int32Array(d.n).fill(-1), source: number[] = [], index: number[] = [];
-  for (const v of body) { if (place[v]! < 0) { place[v] = source.length; source.push(v); } index.push(place[v]!); }
+  for (const list of [body, inner]) for (const v of list) { if (place[v]! < 0) { place[v] = source.length; source.push(v); } index.push(place[v]!); }
   // Zerlegte Figuren: Hüllendreiecke einer gröberen Stufe, die an den Schnitt grenzen, ragten beim Beugen schwarz über die feine Haut hinaus
   const cut = d.cuts && hullLevel !== level ? atCut(d) : null;
   const bodyPoints = source.length, shell = new Int32Array(d.places).fill(-1);
@@ -102,7 +104,7 @@ function stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: P
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(color, 3));
   g.setAttribute('hatchDir', new THREE.BufferAttribute(hatch, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(mat, 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(skinIndex, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(skinWeight, 4));
-  g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(index) : new Uint16Array(index), 1)); g.userData.body = body.length;
+  g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(index) : new Uint16Array(index), 1)); g.userData.body = body.length + inner.length;
   return g;
 }
 
@@ -149,17 +151,21 @@ function paintsOf(d: MeshData): Paint[] {
  */
 export function drawItem(s: Sculpt, skin: Skin, d: MeshData, tones?: Record<Tone, Paint>, /** mit Umrisshülle */ line = true): void {
   s.later(() => {
-    const own = paintsOf(d), paint = tones ? own.map((p, i) => { const t = d.looks[i]!.tone; return t ? tones[t] : p; }) : own, list = d.lists[s.close ? 0 : 1], known = new Map<number, number>(), part = s.begin({ skin, noOcc: true, crease: 40, line });
+    const own = paintsOf(d), paint = tones ? own.map((p, i) => { const t = d.looks[i]!.tone; return t ? tones[t] : p; }) : own, level = s.close ? 0 : 1, known = new Map<number, number>();
     const at = (v: number) => {
       let i = known.get(v);
       if (i === undefined) {
         const k = d.look[v]!, p = d.position;
-        known.set(v, (i = s.vert([p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!], paint[k]!, skin, 0, 0, (d.shade[v]! / 255) * 1.4, [d.hatch[v * 2]!, d.hatch[v * 2 + 1]!, d.looks[k]!.angle ?? 1.36])));
+        known.set(v, (i = s.vert([p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!], paint[k]!, skin, 0, 0, (d.shade[v]! / 255) * 1.4 * (d.looks[k]!.lining ? LINING : 1), [d.hatch[v * 2]!, d.hatch[v * 2 + 1]!, d.looks[k]!.angle ?? 1.36])));
       }
       return i;
     };
-    for (let t = 0; t < list.length; t += 3) s.tri(at(list[t]!), at(list[t + 1]!), at(list[t + 2]!));
-    s.end(part);
+    const put = (list: ArrayLike<number>, hull: boolean) => {
+      const part = s.begin({ skin, noOcc: true, crease: 40, line: hull });
+      for (let t = 0; t < list.length; t += 3) s.tri(at(list[t]!), at(list[t + 1]!), at(list[t + 2]!));
+      s.end(part);
+    };
+    put(d.lists[level], line); if (d.lining?.[level].length) put(d.lining[level], false);
   });
 }
 

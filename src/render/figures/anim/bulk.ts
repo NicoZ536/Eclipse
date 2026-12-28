@@ -32,13 +32,15 @@ export function hanging(m: FigureModel): Hanging[] {
   const P = m.geometry.getAttribute('position')?.array, J = m.geometry.getAttribute('skinIndex')?.array, w = m.geometry.getAttribute('skinIndex')?.itemSize ?? 1; if (!P || !J) return [];
   return (m.opts?.hang ?? []).flatMap((name) => { const bone = m.rig.names.indexOf(name); return bone < 0 ? [] : [{ bone, points: endsOf(P, J, w, m, bone, true) }]; });
 }
+/** Halbmesser gelten auf volle 5 mm: Sonst kippte schon ein um 0,1 mm verschobener Saumpunkt einen ganzen Schwung (`weaponOut` in biped.ts) */ const GRAIN = 0.005;
 /** Glieder und Rumpf: Halbmesser = mittlerer Abstand der Haut vom Knochen */
 function capsulesOf(P: ArrayLike<number>, J: ArrayLike<number>, w: number, rest: readonly number[], /** Halbmesser eines weiten Rocks an den Unterschenkeln */ skirt: number, /** Leute tragen dicke Röcke und Harnische: Ihre Maße gelten voll */ full: boolean, share: number): Float64Array {
   const out: number[] = [];
   for (const [a, b, of] of [[B.legL, B.shinL, [B.legL]], [B.legR, B.shinR, [B.legR]], [B.shinL, B.footL, [B.shinL]], [B.shinR, B.footR, [B.shinR]], [B.hips, B.neck, [B.hips, B.spine, B.chest]]] as const) {
     const A = [0, 1, 2].map((k) => rest[a * 3 + k]!), D = [0, 1, 2].map((k) => rest[b * 3 + k]! - A[k]!), l2 = D[0]! ** 2 + D[1]! ** 2 + D[2]! ** 2, far: number[] = [];
     for (let i = 0, n = P.length / 3; i < n; i++) { if (!(of as readonly number[]).includes(J[i * w]!)) continue; const x = P[i * 3]! - A[0]!, y = P[i * 3 + 1]! - A[1]!, z = P[i * 3 + 2]! - A[2]!, t = (x * D[0]! + y * D[1]! + z * D[2]!) / l2; if (t < 0 || t > 1) continue; far.push(Math.hypot(x - D[0]! * t, y - D[1]! * t, z - D[2]! * t)); }
-    if (far.length < 6) { if (!skirt || a === B.hips) continue; far.push(0); } far.sort((x, y) => x - y); out.push(a, b, Math.max((full ? far[Math.floor(far.length * share)]! : far[Math.floor(far.length * 0.4)]! * 0.9), a === B.shinL || a === B.shinR ? skirt : a === B.hips ? 0 : 0.6 * skirt));
+    if (far.length < 6) { if (!skirt || a === B.hips) continue; far.push(0); } far.sort((x, y) => x - y); const r = full ? far[Math.floor(far.length * share)]! : far[Math.floor(far.length * 0.4)]! * 0.9;
+    out.push(a, b, Math.max(Math.ceil(r / GRAIN) * GRAIN, a === B.shinL || a === B.shinR ? skirt : a === B.hips ? 0 : 0.6 * skirt));
   }
   return Float64Array.from(out);
 }

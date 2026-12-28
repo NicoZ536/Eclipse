@@ -30,13 +30,13 @@ function clapper(s: Sculpt, k: string) {
   for (const y of [-0.12, 0.08, 0.3]) s.loft([[y - 0.075, 0.03], [y - 0.065, 0.046], [y + 0.065, 0.046], [y + 0.075, 0.03]].map(([q, r]) => ({ p: [0, q!, 0] as V3, r: r! })), y > 0.2 ? HIDED : ROPE, { ...o, seg: 7, crease: 30, hatch: 1.2 });
   const at: Fn = (u, v) => { const a = u * 2 * PI, y = lerp(-0.24, 0.23, v), e = Math.sqrt(Math.max(0.04, 1 - ((v - 0.54) / 0.57) ** 2)); return [Math.sin(a) * 0.215 * e, c + y, Math.cos(a) * 0.215 * e]; };
   surface(s, at, BRONZE, { ...o, nu: 15, nv: 9, from: [0, c, 0], crease: 30, hatch: 0.6 }); for (const [y, r] of [[-0.02, 0.222]] as const) s.loft([[-0.026, r - 0.02], [-0.018, r + 0.006], [0.018, r + 0.006], [0.026, r - 0.02]].map(([q, w]) => ({ p: [0, c + y + q!, 0] as V3, r: w! })), IRON, { ...o, seg: 14, crease: 28 });
-  s.loft([[0.2, 0.09], [0.24, 0.07], [0.31, 0.06], [0.34, 0.075], [0.37, 0.03]].map(([y, r]) => ({ p: [0, c + y!, 0] as V3, r: r! })), IRON, { ...o, seg: 8, caps: 'end', crease: 35 });
+  s.loft([[0.23, 0.127], [0.24, 0.07], [0.31, 0.06], [0.34, 0.075], [0.37, 0.03]].map(([y, r]) => ({ p: [0, c + y!, 0] as V3, r: r! })), IRON, { ...o, seg: 8, caps: 'end', crease: 35 });
   for (let i = 0; i < 5; i++) { const u = i / 5 + 0.08; s.crack(at, [[u, 0.55], [u + 0.05, 0.66], [u - 0.02, 0.76], [u + 0.045, 0.94]], 0.03, TONE, { skin: k, from: [0, c, 0], lift: 0.01 }); s.crack(at, [[u + 0.11, 0.1], [u + 0.07, 0.24], [u + 0.12, 0.4]], 0.026, TONE, { skin: k, from: [0, c, 0], lift: 0.01 }); }
 }
 /** Handglocke, hängt mit dem Griff im Ursprung */
 function handbell(s: Sculpt, k: number, skin: Skin) {
   ring(s, [0, 0, 0], [[-0.02 * k, 0.018 * k], [0.02 * k, 0.026 * k], [-0.1 * k, 0.02 * k]].sort((a, b) => a[0]! - b[0]!) as [number, number][], HIDED, skin, { seg: 6, caps: true });
-  ring(s, [0, -0.1 * k, 0], [[-0.21 * k, 0.12 * k], [-0.2 * k, 0.135 * k], [-0.15 * k, 0.1 * k], [-0.06 * k, 0.08 * k], [-0.015 * k, 0.055 * k], [0, 0.02 * k]], BRASS, skin, { seg: 10, caps: 'end', crease: 30 }); ring(s, [0, -0.1 * k, 0], [[-0.205 * k, 0.11 * k], [-0.1 * k, 0.07 * k]], { c: '#2b2a24', raw: true, ao: false }, skin, { seg: 8, caps: 'end' }); s.ball([0, -0.31 * k, 0], 0.032 * k, IRON, { skin, seg: 6, rows: 4, noOcc: true });
+  ring(s, [0, -0.1 * k, 0], [[-0.21 * k, 0.12 * k], [-0.2 * k, 0.135 * k], [-0.15 * k, 0.1 * k], [-0.06 * k, 0.08 * k], [-0.015 * k, 0.055 * k], [0, 0.02 * k]], BRASS, skin, { seg: 10, caps: 'end', crease: 30 }); ring(s, [0, -0.1 * k, 0], [[-0.2 * k, 0.118 * k], [-0.1 * k, 0.07 * k]], { c: '#2b2a24', raw: true, ao: false }, skin, { seg: 8, caps: 'start' }); s.ball([0, -0.31 * k, 0], 0.032 * k, IRON, { skin, seg: 6, rows: 4, noOcc: true });
 }
 
 export function fogRinger(detail: number): FigureModel {

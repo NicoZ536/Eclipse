@@ -28,7 +28,7 @@ function ladle(s: Sculpt, k: string) {
   for (const [a, b, p] of [[-0.66, -0.56, COPPERD], [-0.12, 0.13, HIDE], [0.5, 0.56, COPPERD], [0.78, 0.96, COPPER]] as const) s.loft([[a - 0.01, 0.034], [a, 0.05], [b, 0.05], [b + 0.01, 0.034]].map(([y, r]) => ({ p: [-0.004, y!, 0] as V3, r: r! })), p, { ...o, seg: 7, crease: 30, caps: true });
   // Schale: getriebenes Kupfer mit dickem Rand, innen dunkel; Ausguss links
   const bowl = (g: number, r: number) => prof.map(([x, q]) => ({ p: [x + g, TIP, 0] as V3, r: [q * r, q * r] as [number, number] }));
-  s.loft(bowl(0, 1), COPPER, { ...o, seg: 14, caps: 'start', crease: 40, hatch: 1.3, shade: (a, v) => 0.95 + 0.12 * Math.sin(a * 9) * v }); s.loft(bowl(-0.02, 0.94).reverse(), COPPERD, { ...o, seg: 12, caps: 'end', crease: 50, line: false });
+  s.loft(bowl(0, 1), COPPER, { ...o, seg: 14, caps: 'start', crease: 40, hatch: 1.3, shade: (a, v) => 0.95 + 0.12 * Math.sin(a * 9) * v }); s.loft(bowl(-0.02, 0.94), COPPERD, { ...o, seg: 12, inner: 'only', caps: 'start', crease: 50, line: false });
   s.tube(Array.from({ length: 17 }, (_, i): V3 => { const a = (i / 16) * 2 * PI; return [-0.065 - 0.03 * Math.exp(-(((a - PI) / 0.4) ** 2)), TIP + Math.cos(a) * R * 1.03, Math.sin(a) * R * 1.03]; }), 0.024, COPPER, { ...o, seg: 5, steps: 18, caps: false });
   for (const z of [-0.09, 0.09]) s.tube([[-0.0, 0.84, z * 0.3], [0.05, 0.93, z], [0.03, 1.0, z * 1.5]], 0.022, COPPER, { ...o, seg: 5, steps: 4 }); // Laschen am Stiel
   for (const [z, y, l] of [[0.16, 1.4, 0.1], [-0.05, 1.47, 0.14], [-0.2, 1.36, 0.08]] as const) icicle(s, [0.0, y - 0.02, z], [0.03 + l, y + 0.03, z * 1.05], 0.026, ICE, k);
@@ -38,7 +38,7 @@ function bucket(s: Sculpt, p: V3, k: string) {
   s.at(p, [0, 0, 0], 1, () => { const o = { skin: k, noOcc: true } as const, r = (y: number) => lerp(0.15, 0.205, (y + 0.56) / 0.34);
     s.tube(Array.from({ length: 9 }, (_, i): V3 => { const a = lerp(-PI / 2, PI / 2, i / 8); return [Math.sin(a) * 0.205, -0.24 + Math.cos(a) * 0.24, 0]; }), 0.014, IRON, { ...o, seg: 5, steps: 10 });
     s.loft([-0.56, -0.54, -0.4, -0.24, -0.22].map((y) => ({ p: [0, y, 0] as V3, r: r(y), f: (a: number) => 1 + 0.02 * Math.cos(a * 12) })), WOOD, { ...o, seg: 12, flat: true, caps: 'start', crease: 40, hatch: 0, shade: (a) => 0.92 + 0.16 * Math.cos(a * 12) });
-    s.loft([[-0.22, 1.02], [-0.23, 0.86], [-0.3, 0.84]].map(([y, q]) => ({ p: [0, y!, 0] as V3, r: 0.2 * q! })), HIDED, { ...o, seg: 12, flat: true, line: false });
+    s.loft([[-0.22, 1.02], [-0.23, 0.86], [-0.3, 0.84]].map(([y, q]) => ({ p: [0, y!, 0] as V3, r: 0.2 * q! })), HIDED, { ...o, seg: 12, flat: true, inner: 'only', caps: 'end', line: false });
     for (const y of [-0.49, -0.3]) ring(s, [0, y, 0], [[-0.024, r(y) - 0.01], [-0.02, r(y) + 0.014], [0.02, r(y) + 0.018], [0.024, r(y) - 0.008]], COPPER, k, { seg: 12 });
     for (const m of [1, -1]) s.ball([m * 0.205, -0.25, 0], [0.026, 0.036, 0.036], COPPERD, { ...o, seg: 6, rows: 4 }); });
 }
@@ -107,7 +107,7 @@ export function bathWarden(detail: number): FigureModel {
     s.both((sd) => { const q: V3 = [0.36, sh + (sd > 0 ? 0.12 : 0.05), 0]; for (const [x, z, dx, dz, l, r] of [[0.0, 0.0, 0.7, 0.0, 0.42, 0.1], [-0.04, 0.12, 0.45, 0.6, 0.3, 0.085], [-0.04, -0.13, 0.45, -0.7, 0.34, 0.09], [-0.13, -0.02, -0.05, -0.2, 0.28, 0.07]] as const) shard(s, [q[0] + x, q[1] - 0.05, q[2] + z], [dx, 1, dz], l * (sd > 0 ? 0.8 : 1.15), [r, r * 0.8], ICE, sd > 0 ? 'x_eis2' : 'x_eis1', { seed: x * 30 + z * 9 + sd * 3 + 5, sides: 5, tip: 0.5 }); });
     for (const [x, y, l] of [[-0.12, 0.8, 0.36], [0.1, 0.68, 0.3], [-0.02, 0.5, 0.26]] as const) E(3, [x, Y(y), -0.22], [x, 0.6, -1], l, 0.085, x * 20 + y * 7);
     s.right(() => foreFrame(s, () => { for (let i = 0; i < 4; i++) { const a = i * 1.5 + 0.3; shard(s, [Math.cos(a) * 0.05, -0.08 - i * 0.045, Math.sin(a) * 0.05], [Math.cos(a), 0.9, Math.sin(a)], 0.22, [0.05, 0.04], ICE, 'x_eis4', { seed: i + 3, sides: 5, tip: 0.5 }); } }));
-    s.plate((u, v) => { const [f] = wrapU(u, 0.7), q = over(f, 0.06 + v * 0.5); return [q[0] * 1.12, q[1] - 0.05 * Math.abs(Math.sin(u * 9)) * v, q[2] * 1.12 + 0.03]; }, ICE, { skin: 'x_eis5', trimPaint: ICE, nu: 7, nv: 3, trim: 0.1, from: [0, 0.7, 0], thick: 0.035, noOcc: true, crease: 12, ridge: (u, v) => 0.03 * Math.sin(u * 23 + v * 9) });
+    s.plate((u, v) => { const [f] = wrapU(u, 0.7), q = over(f, 0.06 + v * 0.5); return [q[0] * 1.12, q[1] - 0.05 * Math.abs(Math.sin(u * 9)) * v, q[2] * 1.12 + 0.03]; }, ICE, { skin: 'x_eis5', trimPaint: ICE, nu: 7, nv: 3, trim: 0.1, from: [0, 0.7, 0], thick: 0.035, noOcc: true, inner: true, crease: 12, ridge: (u, v) => 0.03 * Math.sin(u * 23 + v * 9) });
     for (let i = 0; i < 6; i++) { const q = over(wrapU(0.05 + i * 0.18, 0.7)[0], 0.54); icicle(s, [q[0] * 1.13, q[1] + 0.03, q[2] * 1.13 + 0.04], [q[0] * 1.14, q[1] - 0.16 - 0.06 * (i % 2), q[2] * 1.14 + 0.05], 0.036, ICE, 'x_eis5'); }
     guss.forEach((_, i) => { const p = rig.at('x_guss' + i); s.ball(p, [0.13, 0.17, 0.12], i % 2 ? FOAM : WATER, { skin: 'x_guss' + i, seg: 7, rows: 5, noOcc: true, line: false }); s.horn([[p[0], p[1] + 0.08, p[2]], [p[0] + 0.03, p[1] + 0.26, p[2]], [p[0] - 0.02, p[1] + 0.42, p[2] - 0.02]], 0.1, WATER, { skin: 'x_guss' + i, seg: 6, steps: 4, noOcc: true, line: false }); });
   });

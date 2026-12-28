@@ -57,8 +57,7 @@ export function hammer(s: Sculpt, sk: string, t: number): number {
 export function shield(s: Sculpt, sk: string, t: number, face: Paint, o: { k?: number } = {}) {
   const k = (o.k ?? 1) * (0.94 + t * 0.035), st = steelFor(t), tr = trimFor(t), W = 0.27 * k, HT = 0.36 * k, HB = 0.5 * k;
   const fn = (u: number, v: number): V3 => { const x = u * 2 - 1, y = 1 - v * 2, w = y > 0 ? W * (1 - 0.1 * y * y) : W * Math.max(0, 1 - Math.abs(y) ** 1.9) ** 0.8 + 0.002, yy = y > 0 ? y * HT - 0.035 * Math.abs(x) * (y > 0.9 ? 1 : y) + (y > 0.95 && Math.abs(x) < 0.2 ? 0.03 : 0) : y * HB * 1; return [x * w, yy, 0.075 - 0.085 * x * x - 0.03 * y * y]; };
-  s.plate(fn, face, { skin: sk, trimPaint: tr, nu: 8, nv: 8, trim: 0.13, side: -1, thick: 0.014, raise: 0.014, noOcc: true, ridge: (u) => 0.02 * Math.exp(-(((u - 0.5) / 0.05) ** 2)) });
-  const b = s.begin({ skin: sk, noOcc: true }), n = 8, id: number[][] = []; for (let j = 0; j <= n; j++) { const r: number[] = []; for (let i = 0; i <= 6; i++) { const q = fn(i / 6, j / n); r.push(s.vert([q[0], q[1], q[2] - 0.006], leather('#2e221c'), sk)); } id.push(r); } for (let j = 0; j < n; j++) for (let i = 0; i < 6; i++) s.quad(id[j]![i]!, id[j]![i + 1]!, id[j + 1]![i + 1]!, id[j + 1]![i]!); s.end(b);
+  s.plate(fn, face, { skin: sk, trimPaint: tr, nu: 8, nv: 8, trim: 0.13, side: -1, thick: 0.014, raise: 0.014, noOcc: true, inner: leather('#2e221c'), ridge: (u) => 0.02 * Math.exp(-(((u - 0.5) / 0.05) ** 2)) });
   s.at([0, 0.04, 0.112], [0, 0, 0], 1, () => sunRelief(s, sk, (t ? 1.42 : 1.1) * k, tr, t >= 2 ? glow(TIER_GLOW[t]!, 0.8) : st)); // Emblem: Sonne
 }
 /** Erhabenes Sonnenzeichen in der xy-Ebene, Blick +Z: gefasster Stein mit abwechselnd langen und kurzen Strahlen */

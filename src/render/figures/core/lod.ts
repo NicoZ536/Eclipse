@@ -11,6 +11,7 @@ const COPY = ['normal', 'color', 'hatchDir', 'aMat', 'skinIndex', 'skinWeight'] 
 const LEVELS = [1, 0.86, 0.74, 0.63, 0.54, 0.46, 0.38, 0.3, 0], EXACT = [0];
 /** Jedes Teil wird längs in so viele Abschnitte geteilt; keiner darf mehr als diesen Anteil verlieren, sonst schnürt es Horn oder Arm in der Mitte ab */
 /** Dicke der Sohle, m */ const SOLE = 0.004;
+/** Liegen Vorder- und Rückseite aufeinander (Tuch), heben sich ihre Richtungen auf: Unter diesem Anteil ist der Rest Rundung und trägt nicht auf */ const FLAT = 0.02;
 const SPANS = 6, SPAN_LOSS = 0.55;
 /** Ab dieser Länge (m) gilt ein dünnes Teil nicht als Strähne, sondern als Stab, Klinge oder Horn: Es bleibt auch in der Ferne ganz */ const LONG = 0.35;
 const r = Math.round, key3 = (x: number, y: number, z: number, bits: number) => ((x + bits / 2) * bits + y + bits / 2) * bits + z + bits / 2; // Ganzzahlschlüssel, unter 2^53
@@ -113,12 +114,12 @@ class Section {
   }
   /** 5. Auftrag: jede Zelle rückt längs der Summe ihrer Flächennormalen, alle Punkte der Zelle gemeinsam, darum ohne Risse */
   grow(i0: number) {
-    const { t, lift } = this, { index, pos, cell } = t, D = new Float32Array(this.cells * 3);
+    const { t, lift } = this, { index, pos, cell } = t, D = new Float32Array(this.cells * 3), A = new Float32Array(this.cells);
     for (let i = i0; i < t.ni; i += 3) {
       const a = index[i]! * 3, b = index[i + 1]! * 3, c = index[i + 2]! * 3, ax = pos[b]! - pos[a]!, ay = pos[b + 1]! - pos[a + 1]!, az = pos[b + 2]! - pos[a + 2]!, bx = pos[c]! - pos[a]!, by = pos[c + 1]! - pos[a + 1]!, bz = pos[c + 2]! - pos[a + 2]!, x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx;
-      for (let e = 0; e < 3; e++) { const q = cell[index[i + e]!]! * 3; D[q]! += x; D[q + 1]! += y; D[q + 2]! += z; }
+      const size = hypot3(x, y, z); for (let e = 0; e < 3; e++) { const c3 = cell[index[i + e]!]!, q = c3 * 3; D[q]! += x; D[q + 1]! += y; D[q + 2]! += z; A[c3]! += size; }
     }
-    for (let k = this.base; k < t.n; k++) { const q = cell[k]!, x = D[q * 3]!, y = D[q * 3 + 1]!, z = D[q * 3 + 2]!, l = hypot3(x, y, z); if (l < 1e-12) continue; const w = lift[q]! / l; pos[k * 3]! += x * w; pos[k * 3 + 1]! += y * w; pos[k * 3 + 2]! += z * w; }
+    for (let k = this.base; k < t.n; k++) { const q = cell[k]!, x = D[q * 3]!, y = D[q * 3 + 1]!, z = D[q * 3 + 2]!, l = hypot3(x, y, z); if (l < 1e-12 || l < A[q]! * FLAT) continue; const w = lift[q]! / l; pos[k * 3]! += x * w; pos[k * 3 + 1]! += y * w; pos[k * 3 + 2]! += z * w; }
   }
   *steps(): Steps {
     const i0 = this.t.ni;

@@ -1,5 +1,5 @@
 /** Schreibt das Dateiformat aus src/render/imported/format.ts. Gleiche Eingabe ergibt gleiche Bytes. */
-import { EXPLICIT, EDGES, FIELDS, MAGIC, RECENT, THICK_STEP, TriangleMemory, type Chart, type Field, type ModelHead } from '../../src/render/imported/format';
+import { EXPLICIT, EDGES, FIELDS, MAGIC, RECENT, THICK_STEP, TriangleMemory, type Chart, type Field, type Look, type ModelHead } from '../../src/render/imported/format';
 
 /** Fertige Punkte und Dreieckslisten, noch in beliebiger Reihenfolge */
 export interface Plain {
@@ -8,6 +8,7 @@ export interface Plain {
   /** Ort je Punkt; Punkte am selben Ort teilen Lage, Helligkeit, Dicke und Knochen */ place: ArrayLike<number>; position: Float64Array; look: Uint16Array; /** 0..1,4 */ shade: Float64Array; /** halber Durchmesser (m) */ thick: Float64Array;
   /** je Punkt vier Nummern in `head.bones` und Gewichte */ skinIndex?: Uint8Array; skinWeight?: Float32Array;
   near: Uint32Array; mid: Uint32Array; far: Uint32Array;
+  /** Innenseiten offener Schalen je Stufe nah, Spielansicht, fern; ihre Punkte tragen ein Aussehen mit `lining` */ lining?: readonly Uint32Array[];
 }
 
 class VarWriter {
@@ -54,9 +55,14 @@ function writeTriangles(T: Uint32Array, fresh: { n: number }): Uint8Array {
 }
 const byte = (x: number) => Math.min(255, Math.max(0, Math.round(x)));
 
+/** Innenseiten nennen nur die Nummer ihrer Vorderseite, wenn diese in der Datei steht */
+function shortened(looks: Look[]): Look[] {
+  const texts = looks.map((l) => JSON.stringify(l));
+  return looks.map((l) => { if (!l.lining) return l; const { lining: _, ...front } = l, as = texts.indexOf(JSON.stringify(front)); return as < 0 ? l : ({ as } as Look); });
+}
 export function encodeModel(m: Plain): Uint8Array {
   // Punkte in der Reihenfolge ihres ersten Auftretens: fern, Spielansicht, nah
-  const lists = [chained(m.far), chained(m.mid), chained(m.near)], place = new Int32Array(m.look.length).fill(-1), order: number[] = [];
+  const joined = (i: number, list: Uint32Array) => chained(Uint32Array.from([...list, ...(m.lining?.[i] ?? [])])), lists = [joined(2, m.far), joined(1, m.mid), joined(0, m.near)], place = new Int32Array(m.look.length).fill(-1), order: number[] = [];
   for (const l of lists) for (const v of l) if (place[v]! < 0) { place[v] = order.length; order.push(v); }
   const [far, mid, near] = lists.map((l) => l.map((v) => place[v]!)) as [Uint32Array, Uint32Array, Uint32Array], n = order.length;
   // Orte ebenso; `spots` nennt zu jedem Ort einen Punkt
@@ -83,7 +89,7 @@ export function encodeModel(m: Plain): Uint8Array {
     bones: Uint8Array.from(bones), ...tri,
   };
 
-  const round = (x: number) => Math.round(x * 1e4) / 1e4, head: ModelHead = { ...m.head, charts: m.head.charts.map(({ o, x, y, z, r }) => ({ o: o.map(round), x: x.map(round), y: y.map(round), z: z.map(round), r: round(r) }) as Chart), looks: rank.filter((l) => uses[l]).map((i) => m.head.looks[i]!).map((l) => ({ ...l, c: l.c.map(round) as [number, number, number] })), ...(m.head.rest ? { rest: m.head.rest.map((x) => Math.round(x * 1e5) / 1e5) } : {}), n, places: spots.length, origin, step };
+  const round = (x: number) => Math.round(x * 1e4) / 1e4, { lining: _inner, ...own } = m.head as typeof m.head & { lining?: unknown }, head: ModelHead = { ...own, charts: m.head.charts.map(({ o, x, y, z, r }) => ({ o: o.map(round), x: x.map(round), y: y.map(round), z: z.map(round), r: round(r) }) as Chart), looks: shortened(rank.filter((l) => uses[l]).map((i) => m.head.looks[i]!).map((l) => ({ ...l, c: l.c.map(round) as [number, number, number] }))), ...(m.head.rest ? { rest: m.head.rest.map((x) => Math.round(x * 1e5) / 1e5) } : {}), n, places: spots.length, origin, step };
   const text = new TextEncoder().encode(JSON.stringify(head)), size = 8 + text.length + FIELDS.reduce((s, f) => s + 4 + fields[f].length, 0), out = Buffer.alloc(size);
   out.writeUInt32LE(MAGIC); out.writeUInt32LE(text.length, 4); out.set(text, 8);
   let at = 8 + text.length; for (const f of FIELDS) { out.writeUInt32LE(fields[f].length, at); out.set(fields[f], at + 4); at += 4 + fields[f].length; }

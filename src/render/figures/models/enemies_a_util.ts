@@ -18,8 +18,8 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-/** Einseitige Fläche mit freier Verschattung je Punkt; `from` = Punkt im Inneren. */
-export function surface(s: Sculpt, fn: Surf, p: Paint, o: PartOpt & { nu: number; nv: number; from?: V3; flip?: boolean; shade?: (u: number, v: number) => number; min?: number }) {
+/** Einseitige Fläche mit freier Verschattung je Punkt; `from` = Punkt im Inneren, `inner` = Rückseite dazu, im Schatten. */
+export function surface(s: Sculpt, fn: Surf, p: Paint, o: PartOpt & { nu: number; nv: number; from?: V3; flip?: boolean; shade?: (u: number, v: number) => number; min?: number; inner?: boolean }) {
   s.later(() => {
     const nu = s.seg(o.nu, o.min ?? 4), nv = s.seg(o.nv, 2), part = s.begin({ crease: 55, ...o }), id: number[][] = []; let SU = 0, SV = 0;
     for (let i = 0; i < 8; i++) { SU += Math.hypot(...sub(fn((i + 1) / 8, 0.5), fn(i / 8, 0.5))); SV += Math.hypot(...sub(fn(0.5, (i + 1) / 8), fn(0.5, i / 8))); }
@@ -27,7 +27,10 @@ export function surface(s: Sculpt, fn: Surf, p: Paint, o: PartOpt & { nu: number
     let out = true; if (o.from) { let k = 0; for (const [u, v] of [[0.5, 0.5], [0.3, 0.6], [0.7, 0.4]] as const) { const n = cross(sub(fn(u + 0.04, v), fn(u - 0.04, v)), sub(fn(u, v + 0.04), fn(u, v - 0.04))); k += dot(unit(n), unit(sub(fn(u, v), o.from))); } out = k >= 0; }
     if (o.flip) out = !out;
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = id[j]![i]!, b = id[j]![i + 1]!, c = id[j + 1]![i + 1]!, d = id[j + 1]![i]!; if (out) s.quad(a, b, c, d); else s.quad(a, d, c, b); }
-    s.end(part);
+    s.end(part); if (!o.inner) return;
+    const back = s.begin({ crease: 55, ...o, noOcc: true, line: false }), at = id.map((_, j) => Array.from({ length: nu + 1 }, (_, i) => { const u = i / nu, v = j / nv; return s.vert(fn(u, v), p, o.skin, u, v, 0.35, [u * SU, v * SV, o.hatch ?? 1.4]); }));
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = at[j]![i]!, b = at[j]![i + 1]!, c = at[j + 1]![i + 1]!, d = at[j + 1]![i]!; if (out) s.quad(a, d, c, b); else s.quad(a, b, c, d); }
+    s.end(back);
   });
 }
 

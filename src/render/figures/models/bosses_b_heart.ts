@@ -36,7 +36,7 @@ function hub(s: Sculpt, c: V3, h: V3, R: number, cuts: number[], pieces: string[
   s.tube(Array.from({ length: 13 }, (_, i) => at((i / 12) * 2 * PI + 0.2, 0.192 + 0.012 * hash((i % 12) + 40), -0.03)), (t) => 0.017 * (0.75 + 0.5 * Math.abs(Math.sin(t * 9.42))), GOLD, { skin: core, seg: 3, steps: 12, noOcc: true });
   pieces.forEach((skin, q) => {
     const a0 = seamAt(cuts, q, R, h), a1 = seamAt(cuts, q + 1, R, h), out = 0.172 + 0.014 * hash(q + 2);
-    relic(s, (u, v) => { const k = lerp(0.022, out - 0.02 * Math.abs(u - 0.4), v), g = 0.011 / k, a = lerp(a0 + g, a1 - g, u); return at(a, k, 0.118 + 0.05 * Math.sqrt(Math.max(0, 1 - (k / 0.2) ** 2)) + 0.01 * hash(q)); }, CRUST, { skin, from: [o[0], o[1], o[2] - 0.2], nu: 2, nv: 2, edge: GOLD, thick: 0.014, hatch: q % 2 ? 0.1 : 1.4 });
+    relic(s, (u, v) => { const k = lerp(0.022, out - 0.02 * Math.abs(u - 0.4), v), g = 0.011 / k, a = lerp(a0 + g, a1 - g, u); return at(a, k, 0.118 + 0.05 * Math.sqrt(Math.max(0, 1 - (k / 0.2) ** 2)) + 0.01 * hash(q)); }, CRUST, { skin, from: [o[0], o[1], o[2] - 0.2], nu: 2, nv: 2, edge: GOLD, thick: 0.014, inner: true, hatch: q % 2 ? 0.1 : 1.4 });
   });
 }
 /** Nachbarstücke der Sonne teilen sich exakt dieselben Bruchkanten; die Netzvereinfachung (core/lod.ts) verschweißt solche Punkte und spannt beim Auseinanderdriften schwarze Bahnen. Ein Millimeter Abstand trennt sie. */
