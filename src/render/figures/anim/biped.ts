@@ -198,9 +198,11 @@ function inside(a: THREE.Vector3, b: THREE.Vector3, r: number, x: number, y: num
   const d = Math.sqrt(d2) || 1e-6; OUT[0] = ox / d; OUT[1] = oy / d; OUT[2] = oz / d; OUT[3] = s; return r - d;
 }
 /** So schnell weicht eine Hand oder Waffe dem Leib aus (s): stetig, damit nichts springt */ const YIELD = 0.03;
+/** Liegt eine Kugel (Mitte, Halbmesser) sicher außerhalb der Kapsel? Billiger Vortest, am Ergebnis ändert er nichts */
+const clear = (a: THREE.Vector3, b: THREE.Vector3, r: number, x: number, y: number, z: number, size: number) => { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, mx = x - (a.x + b.x) / 2, my = y - (a.y + b.y) / 2, mz = z - (a.z + b.z) / 2, d2 = mx * mx + my * my + mz * mz, far = r + size, l2 = (dx * dx + dy * dy + dz * dz) / 4; /* (√l2 + far)² ≤ 2·(l2 + far²) */ return d2 > 2 * (l2 + far * far); };
 /** Eine Hand (`tgt`) legt sich an Rumpf und Beine an, statt darin zu verschwinden */
 function handOut(S: BoneState, bulk: Bulk, right: boolean, k: number) {
-  const body = bulk.body!, was = right ? S.offR : S.offL; let x = tgt.x, y = tgt.y, z = tgt.z; for (let i = 0; i < body.length; i += 3) { const deep = inside(S.p[body[i]!]!, S.p[body[i + 1]!]!, body[i + 2]! + 0.35 * S.palm, x, y, z, 0, 0, 0) * k; if (deep > 0) { x += OUT[0]! * deep; y += OUT[1]! * deep; z += OUT[2]! * deep; } }
+  const body = bulk.body!, was = right ? S.offR : S.offL; let x = tgt.x, y = tgt.y, z = tgt.z; const grow = 0.35 * S.palm; for (let i = 0; i < body.length; i += 3) { const a = S.p[body[i]!]!, b = S.p[body[i + 1]!]!, r = body[i + 2]! + grow; if (clear(a, b, r, x, y, z, 0)) continue; const deep = inside(a, b, r, x, y, z, 0, 0, 0) * k; if (deep > 0) { x += OUT[0]! * deep; y += OUT[1]! * deep; z += OUT[2]! * deep; } }
   const f = 1 - Math.exp(-S.dt / YIELD); was.x += (x - tgt.x - was.x) * f; was.y += (y - tgt.y - was.y) * f; was.z += (z - tgt.z - was.z) * f; tgt.add(was);
 }
 const head = new V(), fix = new Q(), now = new Q();

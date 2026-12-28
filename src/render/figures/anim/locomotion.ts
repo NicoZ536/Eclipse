@@ -41,10 +41,10 @@ export class Locomotion {
     const near = 1 - decay(9 * dt), run = (this.run = clamp01(this.pace.step(smoothstep((v - 1.75 * size) / (2.3 * size)), 16, 1, dt))), dash = (this.dash += (clamp01((v - 6 * size) / (1.4 * size)) - this.dash) * near), back = clamp01(-lz), side = Math.abs(lx);
     // Schrittlänge und Takt: erst wird der Schritt länger, dann schneller
     const most = LL * lerp(1.65, lerp(3.35, 4.3, dash), run) * G.stride * (1 - 0.3 * back) * (1 - 0.25 * side); let T = (lerp(1.02, lerp(0.62, 0.54, dash), run) * size) / G.cadence; if (v * T > most) T = most / v; T = Math.max(0.27, T); this.phase = fr(this.phase + dt / T);
-    const duty = lerp(0.62, lerp(0.35, 0.25, dash), run), path = (v * T) / LL, turned = this.ux * wx + this.uz * wz; if (turned < -0.15) { const was = this.phase; this.phase = fr(duty - was + 1); this.slip.x = fr(this.slip.x + was - this.phase + 0.5) - 0.5; feet.flip = true; this.ux = wx; this.uz = wz; } else { this.ux += (wx - this.ux) * near; this.uz += (wz - this.uz) * near; } // Kehrt: Der Standfuß bleibt der Standfuß, nur liegt er jetzt auf der anderen Seite
-    const L = path * duty, m = path * (1 - duty), k = this.legs, lame = Math.max(G.limp, this.hurt) * (1 - 0.5 * run);
-    // Schlurfende treten ungleichmäßig: Das kranke Bein wird schneller entlastet
-    const pR = fr(this.phase + (lame && 0.05 * lame * sin(TAU * this.phase))), pL = fr(pR + 0.5 + 0.07 * lame);
+    const lame = Math.max(G.limp, this.hurt) * (1 - 0.5 * run), drag = (p: number) => (lame ? p + 0.05 * lame * sin(TAU * p) : p); // Schlurfende treten ungleichmäßig: Das kranke Bein wird schneller entlastet
+    const duty = lerp(0.62, lerp(0.35, 0.25, dash), run), path = (v * T) / LL, turned = this.ux * wx + this.uz * wz; if (turned < -0.15) { const was = this.phase; this.phase = fr(duty - was + 1); this.slip.x = fr(this.slip.x + drag(was) - drag(this.phase) + 0.5) - 0.5; feet.flip = true; this.ux = wx; this.uz = wz; } else { this.ux += (wx - this.ux) * near; this.uz += (wz - this.uz) * near; } // Kehrt: Der Standfuß bleibt der Standfuß, nur liegt er jetzt auf der anderen Seite
+    const L = path * duty, m = path * (1 - duty), k = this.legs;
+    const pR = fr(drag(this.phase)), pL = fr(pR + 0.5 + 0.07 * lame);
     this.foot(P, C.fR, -1, pR, duty, L, m, hx, hz, lx, lz, k, lame, G, 0, feet); this.foot(P, C.fL, 1, pL, duty, L, m, hx, hz, lx, lz, k, 0, G, 1, feet); if (lame) { P[C.fR + 4]! -= k * lame * 0.45; P[C.fR]! -= k * lame * 0.04; } // das kranke Bein schleift nach außen gedreht
     const mid = duty / 2, pB = pR + this.slip.step(0, 9, 1, dt);
     // Alle Schwingungen eines Schritts aus einem Kreis: cos(a − b) = cos a · cos b + sin a · sin b, zweifacher Takt (cc, ss) ebenso
