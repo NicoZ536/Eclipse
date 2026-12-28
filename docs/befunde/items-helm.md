@@ -21,17 +21,13 @@ Auftrag: Zierden aller Helme mit eigenem Aussehen sowie Schulter- und Rückentei
 | set_sr_b_1 | Schultern: a_chest_rampart, a_chest_mercenary, a_chest_courier, a_chest_banner, a_chest_smith | 40 | 520 | verworfen, Bauplan bleibt (Befund unten) |
 | set_he_k_1 | Neu: a_helm_eel, a_helm_vigil, a_helm_goad, a_helm_tyrant, a_helm_raven | 40 | 560 | nur a_helm_raven eingebaut, Rest beim Bauplan |
 | set_ru_b_1 | Rücken: a_chest_coral, a_chest_court, a_chest_crescent, a_chest_dunes, a_chest_shutter | 40 | 600 | a_chest_court und a_chest_dunes eingebaut, Rest beim Bauplan |
-| set_sr_c_1 | Schultern: a_chest_shell, a_chest_eel, a_chest_coral, a_chest_kiln, a_chest_goad | 40 | 640 | erzeugt, noch nicht angesehen, wartet auf Ablage |
-| set_ru_c_1 | Rücken: a_chest_fernwitch, a_chest_banner, a_chest_iceweave, a_chest_hull, a_chest_sailcloth | 40 | 680 | erzeugt, noch nicht angesehen, wartet auf Ablage |
-| set_ru_d_1 | Rücken: s_sledge_ride_chest, s_lampwrights_chest, s_summer_garden_chest, u_captains_coat, u_smoke_kettle | 40 | 720 | erzeugt, noch nicht angesehen, wartet auf Ablage |
+| set_sr_c_1 | Schultern: a_chest_shell, a_chest_eel, a_chest_coral, a_chest_kiln, a_chest_goad | 40 | 640 | verworfen, Bauplan bleibt (Schalen roh sehr gut, im Spiel ohne Rippen, Schuppen, Ketten) |
+| set_ru_c_1 | Rücken: a_chest_fernwitch, a_chest_banner, a_chest_iceweave, a_chest_hull, a_chest_sailcloth | 40 | 680 | a_chest_fernwitch eingebaut, Rest beim Bauplan |
+| set_ru_d_1 | Rücken: s_sledge_ride_chest, s_lampwrights_chest, s_summer_garden_chest, u_captains_coat, u_smoke_kettle | 40 | 720 | s_sledge_ride_chest und s_summer_garden_chest eingebaut, Rest beim Bauplan |
 
-## Ausfuhren, die im Briefkasten 2 fehlen
+## Ausfuhren
 
-- `set_sr_c_1.glb = 01a2bcbd-7bd6-777d-b3d0-babf7c0654f4`
-- `set_ru_c_1.glb = 01a2bcc0-9184-74a5-af4d-682e1fa80f22`
-- `set_ru_d_1.glb = 01a2bcc2-ec3d-78cd-8978-8e0f887c312a`
-
-Die Vorschaubilder des Generators sind von hier gesperrt. Ein Satz lässt sich deshalb erst nach der Ablage ansehen.
+Alle Sätze sind geholt und verarbeitet, es steht nichts mehr aus. Erzeugt wird nichts mehr: Die übrigen 180 Credits bleiben liegen, weil der Bauplan bei den restlichen Stücken besser ist.
 
 ## Sitzt ein eingelesenes Teil wie der Bauplan?
 
@@ -86,5 +82,22 @@ Ein Modell lohnt sich, wo die Form im Ganzen zählt: Hüte, Turm, Mitra, Turban,
 ## Stand der Stücke
 
 - **Helme eingebaut (18):** a_helm_stag, a_helm_shell, a_helm_rampart, a_helm_court, a_helm_tinder, a_helm_cinder, a_helm_noon, a_helm_crescent, a_helm_mercenary, a_helm_drover, a_helm_merchant, a_helm_raven, a_helm_dunes, a_helm_shutter, a_helm_delver, a_helm_kiln, u_open_eye, u_snuffer.
-- **Rücken eingebaut (3):** a_chest_stag, a_chest_court, a_chest_dunes. Am Seelenrufer verschwinden sie fast ganz im Umhang, beim Bauplan ist es genauso.
-- **Beim Bauplan:** alle übrigen Helme, alle Schultern und die übrigen Rücken. Die drei Sätze unter „Ausfuhren“ stehen noch aus.
+- **Rücken eingebaut (6):** a_chest_stag, a_chest_court, a_chest_dunes, a_chest_fernwitch, s_sledge_ride_chest, s_summer_garden_chest. Am Seelenrufer verschwinden sie fast ganz im Umhang, beim Bauplan ist es genauso.
+- **Beim Bauplan:** alle übrigen Helme, alle Schultern und die übrigen Rücken.
+
+## Verbesserte Baupläne
+
+Alle Baupläne am Wächter (Helme, Schultern) und am Schatten (Rücken) durchgesehen. Geändert ist, was aus der Spielkamera schwach war (`src/data/items/looks/armor.ts`):
+
+| Form | Betrifft | Vorher | Jetzt |
+|---|---|---|---|
+| `comb` | Botenhelm | ein Dorn von vorn und im Zeichen | dreiteilige Bürste mit gezackter Stirnfläche |
+| `twigs` (neu) | Reisigkrone | blasse Koralle | Reisigkranz mit Laub in Holz- und Grüntönen |
+| `veil` | Trauerschleier, „Rücken an Rücken“ | dünner Reif, Tuch nur hinten | Haube mit fünf Bahnen, Gesicht frei |
+| `bandana` | Kopftuch | nur ein Reif | Tuch über dem Scheitel mit drei Flicken |
+| `goggles` | Schutzbrille | kleine Gläser | große Gläser, breiter Riemen |
+| `wig` | Dienerperücke | weiß auf weiß | Wellen und Rollen in zwei Tönen |
+| `scales` | Aalhautwams | blasse Kuppel | drei Reihen Schuppen, hell und dunkel im Wechsel |
+| `plain` | Fuhrmann, Lehrling, Grubenpanzer, Rauchkessel, Totengräber | braune Kugel mit Scheibe | zwei Lagen Leder mit Naht, Rand und Nieten |
+
+Die Umrisse (`outlines/armor.json`) ändern sich dadurch und müssen beim Zusammenführen neu erzeugt werden.
