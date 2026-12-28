@@ -12,30 +12,26 @@ Zweig `claude/objekte-gebaeude`. Auftrag: `docs/befunde/objekte-auftrag.md`.
 |---|---|---|---|---|
 | 1 | `hb_smithy_b_1` | Schmiede, Stufen 2 und 3 (Probe: zwei Stufen je Modell) | 40 | verworfen: zerfiel in Esse, Schuppen und Haus; zusammengesetzt im Spiel klar schlechter als der Bauplan |
 | 2 | `set_hb_morgen_a_1` | `haystack/0–2`, `beehive/0–1` (Probe: Satz) | 40 | `beehive/0–1`, `haystack/2` übernommen; `haystack/0–1` bleiben Bauplan |
-| 3 | `hb_portal_b_1` | Portal, Stufe 3 (einzelnes Gebäude) | 40 | bestellt |
-| 4 | `set_hb_beet_a_1` | `flower_bed/0–2` | 40 | bestellt |
-| 5 | `hb_farm_1` | `farmhouse` | 40 | bestellt |
-| 6 | `set_hb_meiler_a_1` | `charcoal_kiln/0–1`, `bellows`, `flour_sacks/0` | 40 | bestellt |
-| 7 | `set_hb_eisen_a_1` | `chain_link/0`, `drop_hammer/1`, `bell_frame/1`, `millstone/1`, `chain_link/2` | 40 | bestellt |
-| 8 | `hb_heilig_b_1` | Heiligtum, Stufe 2 (einzelnes Gebäude) | 40 | bestellt |
-| 9 | `set_hb_garten_a_1` | `garden_bench/0–2`, `sundial/0–1` | 40 | bestellt |
+| 3 | `hb_portal_b_1` | Portal, Stufe 3 (einzelnes Gebäude) | 40 | verworfen: Ring schöner, aber ohne Runen und Zeichnung; der Bauplan wirkt reicher |
+| 4 | `set_hb_beet_a_1` | `flower_bed/0–2` | 40 | übernommen |
+| 5 | `hb_farm_1` | `farmhouse` | 40 | verworfen: Die Schindeln gehen beim Vereinfachen verloren, von oben sieht man vor allem das Dach |
+| 6 | `set_hb_meiler_a_1` | `charcoal_kiln/0–1`, `bellows`, `flour_sacks/0` | 40 | übernommen außer `bellows` (falsche Form) |
+| 7 | `set_hb_eisen_a_1` | `chain_link/0`, `drop_hammer/1`, `bell_frame/1`, `millstone/1`, `chain_link/2` | 40 | `bell_frame/1` und `millstone/1` übernommen, der Rest verworfen (Kettenglieder falsch, Amboss verzerrt) |
+| 8 | `hb_heilig_b_1` | Heiligtum, Stufe 2 (einzelnes Gebäude) | 40 | Statue in `b_sanctuary/1–3` übernommen, das Bauwerk bleibt Bauplan |
+| 9 | `set_hb_garten_a_1` | `garden_bench/0–2`, `sundial/0–1` | 40 | verworfen: Bänke ohne Lehne, Sonnenuhren zu schmal |
+| 10 | `set_hb_innen_a_1` | `dug_earth/0–2`, `book_pile/0`, `book_pile/2` | 40 | bestellt |
 
-Summe: 360.
+Summe: 400.
 
 ## Bestellungen
 
-- hb_portal_b_1.glb = 01a2bcee-a9d8-7f35-9942-ae410839ac8f
-- set_hb_beet_a_1.glb = 01a2bcf1-69fe-76f5-806c-5f2aaa376fe5
-- hb_farm_1.glb = 01a2bcf3-16d5-701f-b006-dbc046c14e25
-- set_hb_meiler_a_1.glb = 01a2bcf5-3c75-76b3-9849-ee359c0e3aed
-- set_hb_eisen_a_1.glb = 01a2bcf7-a4cf-7361-bccb-a38651b1ad96
-- hb_heilig_b_1.glb = 01a2bcfb-62cd-7a9f-a249-563009474bd0
-- set_hb_garten_a_1.glb = 01a2bcfd-9f75-7e03-86b3-06aba3a36596
+- set_hb_innen_a_1.glb = 01a2bd2f-72b6-7637-8599-eb3fb40eb133
 
 ## Erkenntnisse aus den Probesätzen
 
 - Zwei Gebäude in einem Modell zerfallen in Einzelteile. `build` setzt sie nach dem Bauplan zusammen.
-- Mauerwerk und Schindeln des Generators verlieren beim Vereinfachen ihre Fugen. Im Spielbild war die Schmiede des Bauplans deutlich klarer. Portal, Heiligtum und Bauernhaus entscheiden, ob einzeln erzeugte Gebäude besser abschneiden; sonst bleiben die Gebäude beim Bauplan.
+- Mauerwerk und Schindeln des Generators verlieren beim Vereinfachen ihre Fugen. Im Spielbild war die Schmiede des Bauplans deutlich klarer. Dasselbe zeigten einzeln erzeugte Gebäude (Portal, Heiligtum, Bauernhaus).
+- Am besten wirkt die Mischung: Der Bauplan behält Mauern, Dächer, Feuer und Sinnbild, nur das Plastische kommt aus dem Generator. So steht jetzt im Heiligtum eine richtige Statue. Weitere ganze Gebäude lohnen sich nicht.
 - Baupläne aus Morgenland, Frost, Kellern und Wüste hellen ihre Flächen auf. Ohne die neue Angabe `light` stehen übernommene Modelle dort viel zu dunkel. Das betrifft auch die anderen Sessions.
 - `szene.mjs` schaltete nur sechs Gebiete frei und blieb in den übrigen hängen; jetzt sind alle offen.
 
@@ -54,4 +50,9 @@ Beim Bauplan bleiben voraussichtlich:
 
 - Neue Angabe `build`: setzt eine Requisite aus Teilen einer oder mehrerer GLB zusammen (`tools/modelle/bausteine.ts`, neu).
 - Neue Angabe `light`: `relight` und `soften` des Baukastens für übernommene Modelle (`format.ts`, `build.ts`, `src/render/props/imported.ts`).
+- Behält eine Requisite feste Teile (`keep` mit Kasten, ohne `what`), backt der Bauplan jetzt ihre Verdeckung mit (`Geo.shaded`), sonst wirkten sie flach.
 - Neue Angabe `keep` für Requisiten: Teile des Bauplans bleiben neben dem neuen Modell stehen, ausgewählt nach Leuchten (`"what": "glow"`), Bewegung (`"what": "move"`) oder Kasten (`box`), bei Bedarf mit `shift` verschoben. Damit behalten die Gebäude Feuer, Rauch, Blasebalg, Portalwirbel und das Sinnbild am Eingang an genau derselben Stelle. Größe und Grundfläche misst der Umwandler dann nur am Rest. Dateien: `src/render/imported/keep.ts` (neu), `format.ts`, `src/render/props/imported.ts`, `src/render/props/index.ts`, `tools/modelle/angaben.ts`, `umwandler.ts`, `vorbild.ts`; Test `tests/modelle.bauplan.test.ts`. Modelle ohne `keep` verhalten sich wie bisher.
+
+## Abnahme
+
+Vorschau in Wald, Frostkrone, Aschelande und im eigenen Gebiet; im Spiel neben dem Bauplan: Heiligtum Stufe 3 (Zuflucht), `flower_bed/0–1` und `haystack/2` (Morgenland). Meiler, Kohlehaufen, Säcke, Glocke, Mühlsteine und Bienenkörbe standen auf den geprüften Karten nicht und sind nur in der Vorschau geprüft. In den vereisten Orten tragen Glocke, Mühlsteine und Meiler keinen Schnee mehr.

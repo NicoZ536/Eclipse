@@ -17,7 +17,7 @@ const broken = new Set<string>();
 
 function build(file: ImportedModel, kind: string, variant: number, t: Theme, plan: () => Geo) {
   const seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed + variant * 101, variant), blend = blends[kind], kept = keptOf(file.data), { light } = file.data;
-  const extra = () => { if (kept.length) keepParts(plan(), kept, geo); blend?.extra?.(kit, variant); }, finish = () => { if (light) { relight(kit, light[0]); soften(kit, light[1]); } };
+  const extra = () => { if (kept.length) keepParts(kept.some((k) => !k.what) ? plan().shaded() : plan() /* Leuchtendes und Bewegtes braucht keine Verdeckung */, kept, geo); blend?.extra?.(kit, variant); }, finish = () => { if (light) { relight(kit, light[0]); soften(kit, light[1]); } };
   return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), blend?.dye ? { ...t, ...blend.dye(t, variant) } : t, extra, finish);
 }
 importedProps.of = (kind, variant, t) => {
