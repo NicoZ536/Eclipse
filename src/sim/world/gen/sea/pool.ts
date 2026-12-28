@@ -4,6 +4,8 @@
  */
 import type { IsleId, PropKind } from '../../../../contracts/ids';
 import type { RoomType } from '../../../../contracts/sim';
+import { exact } from '../../../../core/exact';
+import { BACK } from '../canvas';
 import type { Piece, Pool } from '../regions/free_kit';
 import { FREE } from '../regions/mistsea_free';
 import { G, SOLID, blob, bowl, court, spot, square, type Shape } from '../regions/mistsea_kit';
@@ -29,6 +31,14 @@ const ALONE: Record<string, RoomModule> = {
   gulls: own(spot('Nester der Sturmmöwen', 'Do 0 0 6 4|So -7 -3 3 2.4|Vo 7.6 0 2.8 3', 'sea_stack -4.6 6 0 1.6|sea_stack 4 7 0 1.2|bones -2 5|bones 1 5.4 1|driftwood -7 1 .8|rock_large 7 5 0 .9|bones 5 -4'), bowl(SOLID.cliff, 2), G.stone),
   surf: own(spot('Brandung am Rückgrat', 'So 0 -3 9 3|Bo 7.6 2 2.8 3|Do -4 4 4 2.4', '~ship_stern -3 9 .1 .8|sea_stack 5 7 0 1.4|~coral 7.6 2 0 2|kelp -6 -3|kelp 2 -4|@reef -8 2|shells 4 -2'), blob(2.2), G.stone),
   clams: own(spot('Muschelbank', 'Ho 0 0 9 7|So 7 -3 3.4 3|So -7 3 3 2.4', '@clams -4 6|giant_clam 5.4 5.4 -.3 2|giant_clam -7.6 3 .5 1.5|shells 6 -2 0 1.5|shells -5 -4 0 1.5|coral 8.4 1 0 1.8|kelp -7 1'), blob(1.8), G.stone),
+  // Vor Gesches großem Schlag schützen nur Felsen (ai/bosses/fog_ringer): Mindestens vier stehen immer, auch wenn ein Weg einen verdrängt
+  bells: own({ ...spot('Gesches Glockenplatz', 'To 0 0 11 9|Pr 0 0 7.6 6.4|Vo -10.4 5 2.6 2.6', ''), dress: (x) => {
+    const { c, room: r } = x, D = Math.SQRT1_2, put = (kind: PropKind, rt: number, up: number, scale: number, turn = 0) => c.prop(kind, r.x + (rt - up) * D, r.z + (-rt - up) * D, { rot: BACK + Math.PI + turn, scale, tall: true }); let n = 0;
+    const rock = (rt: number, up: number) => { if (n >= 5) return; const q = put('sea_stack', rt, up, 1.05, rt); if (q) { n++; (c.held ??= new Set()).add(q); } };
+    for (const [rt, up] of [[-7.4, 1.6], [7.4, 1.6], [-5.4, -5], [5.4, -5], [-5, 6], [5, 6], [-8, -2], [8, -2], [0, -7.4], [0, 7]] as const) rock(rt, up);
+    for (let i = 0; i < 36 && n < 5; i++) { const a = i * 2.4, d = 6.2 + (i % 4) * 0.8; rock(exact.sin(a) * d, exact.cos(a) * d); }
+    if (!put('bell_tower', -1, 10, 1.2)) put('bell_frame', 8.6, 5, 1.4, -0.4); put('bell_frame', 3.4, 8.4, 1.1, -0.2); put('lantern', -3, 8, 1); put('rune_stone', -8, 5, 1.2, 0.4); put('bell_rope', 9.4, -0.4, 1);
+  } }, blob(1.2), G.stone),
   // Wrackstrand
   planks: own(spot('Altar aus Planken', 'Wo 0 0 5 4', 'altar 0 5.4 0 1.4|mast -4 6 .2 1|figurehead 4.4 5 -.3 1.3|candles -2 4.4|candles 2.2 4.4|driftwood -6 0 .8'), blob(1.6), G.sand),
   hull: own(spot('Unter dem umgedrehten Rumpf', 'Wo 0 0 6 5', 'ship_rib -5 4 .3 1.2|ship_rib -5.6 1.6 .3 1.1|ship_rib 5 4 -.3 1.2|ship_rib 5.6 1.6 -.3 1.1|~ship_stern 0 8 0 .8|lantern 0 5|sacks -2.4 5'), court(1, 0.95, 0.3), G.sand),
@@ -56,7 +66,7 @@ const pool = (start: string, fight: string, key: string, sides: Partial<Record<R
 export const PIER = ALONE.pier!;
 export const POOLS: Record<IsleId, Pool> = {
   holm: pool('net.S families.S dill.S pilot.S', 'yard meadow creels net.B net.C families.A families.C dill.A dill.C dill.E pilot.X bottles.E', 'net.E', { merchant: 'stand', event: 'dill.B families.E bottles.S', treasure: 'net.K bottles.K', shrine: 'graves' }),
-  reef: pool('lures.S bells.S beacon.S', 'gulls surf bells.A bells.C lures.A lures.C lures.E nephews.A nephews.C dark.A dark.C crab.E pilot.A pilot.E beacon.C clams', 'bells.E', { event: 'nephews.B crab.K', puzzle: 'circle', treasure: 'crab.D dark.B', shrine: 'chapel beacon.K' }),
+  reef: pool('lures.S bells.S beacon.S', 'gulls surf bells.A bells.C lures.A lures.C lures.E nephews.A nephews.C dark.A dark.C crab.E pilot.A pilot.E beacon.C clams', 'bells', { event: 'nephews.B crab.K', puzzle: 'circle', treasure: 'crab.D dark.B', shrine: 'chapel beacon.K' }),
   wrecks: pool('keel.S hearts.S amber.S', 'masts keel.A keel.C keel.E hearts.A hearts.C hearts.E amber.A amber.C bottles.A bottles.C pilot.C', 'harm', { treasure: 'hearts.K amber.B keel.D keel.B', event: 'bells.D hull', shrine: 'planks' }),
   watch: pool('runa.S', 'fleet powder runa.A runa.B', '', { event: 'charts galley', treasure: 'purse sails' }, 'runa.C'),
 };
