@@ -14,6 +14,7 @@ import { loadAllPacks } from '../../src/render/figures/packs';
 import { girl } from '../../src/render/film/cast/girl';
 import { karhaz } from '../../src/render/film/cast/karhaz';
 import { keeper } from '../../src/render/film/cast/keeper';
+import '../../src/render/environment/objects/kinds'; // Modelle der benutzbaren Dinge
 import { propGeometry } from '../../src/render/props';
 import type { Settings, Vec3 } from './angaben';
 

@@ -40,7 +40,7 @@ export interface Settings {
   /** Kennung im Spiel: Figur, Gegenstand oder Requisite (`art` oder `art/variante`) */ id: string;
   /** GLB, relativ zur Angabedatei */ source?: string;
   /** Die GLB ist ein Satz nebeneinanderstehender Stücke: `[2, 4]` nimmt das zweite von vier, von vorn gesehen von links */ piece?: [nth: number, of: number];
-  /** Der Satz hat mehrere Reihen übereinander: `[1, 2]` nimmt die untere von zweien */ level?: [nth: number, of: number];
+  /** Der Satz hat mehrere Reihen übereinander: `[1, 2]` nimmt die untere von zweien */ level?: [nth: number, of: number]; /** wie `level`, aber vor `piece`: Die Reihen haben verschieden viele Stücke */ row?: [nth: number, of: number];
   /** Aussehen der bisherigen Figur, an der Skelett und Größe gemessen werden (Helden) */ look?: Partial<FigureLook>;
   /** Blickrichtung und Oberseite in der GLB */ facing?: Axis; up?: Axis;
   /** weitere Drehung in Grad, danach */ rotate?: Vec3;
@@ -67,7 +67,7 @@ export interface Settings {
   flames?: Flame[];
 }
 
-const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
+const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true, piece: true, level: true, row: true, look: true, facing: true, up: true, rotate: true, height: true, offset: true, center: true, hold: true, shaft: true, pose: true, skeleton: true, colors: true, specks: true, wash: true, stipple: true, surf: true, noise: true, areas: true, without: true, triangles: true, crease: true, flames: true, shape: true, skin: true, mouth: true, drop: true, squash: true, stretch: true, slim: true, parts: true };
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };

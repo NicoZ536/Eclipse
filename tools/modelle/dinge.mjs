@@ -1,6 +1,7 @@
 /**
  * Benutzbare Dinge in allen Zuständen im echten Spiel: stellt sie in eine Reihe hinter den Helden und fotografiert sie aus der Spielkamera.
  *   node tools/modelle/dinge.mjs <gebiet> <ziel.png> <art[:zustand[:json]]> …     z. B. chest:0:{"tier":2} chest:1:{"tier":2} resource:1:{"resource":"moonwood"}
+ *   --alt        zum Vergleich mit den bisherigen Modellen (Baupläne)
  *   --zoom 2     Ausschnitt um die Reihe vergrößern      --warten 6     Sekunden, bis Bewegungen ausgelaufen sind
  * Läuft ein Vorschauserver, kommt seine Adresse in OBJEKT_URL.
  */
@@ -9,7 +10,7 @@ import { createServer } from 'vite';
 import { ROOT } from './start.mjs';
 
 const args = process.argv.slice(2), value = (name, other) => { const i = args.indexOf(`--${name}`); return i < 0 ? other : Number(args.splice(i, 2)[1]); };
-const zoom = value('zoom', 1), wait = value('warten', 5), [region, target, ...wanted] = args;
+const zoom = value('zoom', 1), wait = value('warten', 5), old = args.includes('--alt'), [region, target, ...wanted] = args.filter((a) => a !== '--alt');
 if (!wanted.length) { console.error('Aufruf: node tools/modelle/dinge.mjs <gebiet> <ziel.png> <art[:zustand[:json]]> …'); process.exit(1); }
 const things = wanted.map((w) => { const [kind, state = '0', ...data] = w.split(':'); return { kind, state: Number(state), data: data.length ? JSON.parse(data.join(':')) : {} }; });
 
@@ -18,6 +19,8 @@ const url = process.env.OBJEKT_URL ?? `http://127.0.0.1:${server.httpServer.addr
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
   const page = await browser.newPage({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 2 }); page.on('pageerror', (e) => console.error('Seitenfehler:', e.message));
+  await page.addInitScript(() => { let s = 12345; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; }); // gleiche Karte bei jedem Lauf
+  if (old) await page.addInitScript(() => { globalThis.__imported = { props: new Proxy({}, { get: () => '', ownKeys: () => [] }) }; });
   await page.goto(url); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });
   await page.evaluate((r) => {
     const a = window.__app, q = a.render; a.updateSettings((s) => { s.quality = 'high'; }); q.gov.frame = () => 'none'; a.createCharacter('Test', 'guardian');

@@ -115,6 +115,7 @@ const HEAD_DETAIL = 5;
 export async function convert(glb: Uint8Array, settings: Settings): Promise<{ file: Uint8Array; report: Report }> {
   const started = performance.now(), s = checkSettings(settings), template = await templateOf(s);
   let soup: Soup = await readGlb(glb); const source = soup.material.length;
+  if (s.row) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.row, s.facing, s.up)));
   if (s.piece) soup = pickFaces(soup, Uint32Array.from(pieceFaces(soup.position, s.piece, s.facing, s.up)));
   if (s.level) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.level, s.facing, s.up)));
   align(soup.position, s, template, soup.skeleton?.pos);
