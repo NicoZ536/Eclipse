@@ -24,7 +24,7 @@ interface Fitted { hit: [V3, V3][]; left: V3[] }
 const smithing = (f: Fitted): Key[] => {
   const blow = (at: number, n: number): Key[] => [{ u: (at - 2) * F, R: [-0.4, 0.5, 0.22], dR: [-0.1, 0.6, -0.8], hip: [0.05, -0.13, 0.27], spine: [0.16, -0.08, 0], chest: [0.08, -0.16, 0], head: [0.16, 0.16, 0] }, { u: at * F, R: f.hit[n]![0], dR: f.hit[n]![1], ...STRUCK }, { u: (at + 2) * F, R: [-0.16, 0.06, 0.66], dR: [0.3, 0.56, 0.78], hip: [0.06, -0.17, 0.3], spine: [0.2, 0.04, 0], chest: [0.14, 0.04, 0] }];
   return [...blow(11, 0), ...blow(18, 1), ...blow(25, 2),
-    { u: 31 * F, dL: [-0.1, 0.8, 0.6], R: [-0.56, -0.42, 0.36], dR: [-0.72, 0.4, 0.58], hip: [0.07, -0.21, 0.3], spine: [0.26, 0, 0], chest: [0.16, 0.05, 0], head: [0.16, 0, 0.18] }, { u: 38 * F, dL: [-0.6, 0.6, 0.5], hip: [0.05, -0.2, 0.3], spine: [0.24, 0, 0], chest: [0.18, 0.1, 0], head: [0.14, 0.02, -0.14] }, { u: 43 * F, dL: [-0.4, 0.7, 0.6], spine: [0.2, 0, 0], chest: [0.14, 0, 0], hip: [0.05, -0.17, 0.27], head: [0.24, 0.08, 0] }];
+    { u: 31 * F, dL: [-0.1, 0.8, 0.6], R: [-0.56, -0.34, 0.38], dR: [-0.72, 0.72, 0.45], hip: [0.07, -0.21, 0.3], spine: [0.26, 0, 0], chest: [0.16, 0.05, 0], head: [0.16, 0, 0.18] }, { u: 38 * F, dL: [-0.6, 0.6, 0.5], hip: [0.05, -0.2, 0.3], spine: [0.24, 0, 0], chest: [0.18, 0.1, 0], head: [0.14, 0.02, -0.14] }, { u: 43 * F, dL: [-0.4, 0.7, 0.6], spine: [0.2, 0, 0], chest: [0.14, 0, 0], hip: [0.05, -0.17, 0.27], head: [0.24, 0.08, 0] }];
 };
 const held = (keys: Key[], f: Fitted): Key[] => keys.map((k, i) => ({ ...k, L: f.left[i] ?? k.L! }));
 /** Schmieden, dieselbe Arbeit als kurze Ruhegeste (ein Durchgang) und zwei leichte Klopfer aus dem Handgelenk (anim/people.ts) */
@@ -34,7 +34,7 @@ function forge(work: Fitted, calm: Fitted, tap: Fitted): { trade: Move; calm: Mo
     trade: loop(SMITH, ...around(ANVIL, ...held([{ u: 0, dL: [-0.4, 0.7, 0.6], R: [-0.4, -0.1, 0.5], dR: [-0.1, 0.96, 0.1], spine: [0.2, 0, 0], chest: [0.14, 0, 0], head: [0.24, 0.08, 0] }, ...smithing(work)], work))),
     calm: [
       once(around(ANVIL, ...held([{ u: 5 * F, dL: [-0.4, 0.7, 0.6], R: [-0.4, 0.1, 0.45], dR: [-0.1, 0.96, 0.1], spine: [0.2, 0, 0], chest: [0.14, 0, 0] }, ...smithing(calm)], calm))),
-      once(around(ANVIL, ...held([{ u: 5 * F, R: [-0.2, 0.14, 0.62], dR: [0.2, 0.7, 0.66], dL: [-0.4, 0.7, 0.6], spine: [0.2, 0, 0], chest: [0.14, 0, 0], head: [0.24, 0, 0] }, touch(9, 0), { u: 12 * F, hip: [0.07, -0.16, 0.3], R: [-0.18, 0.08, 0.64], dR: [0.28, 0.6, 0.75] }, touch(15, 1), { u: 18 * F, spine: [0.24, 0.04, 0], chest: [0.18, 0.06, 0], R: [-0.2, 0.1, 0.62], dR: [0.2, 0.7, 0.66] }, { u: 26 * F, spine: [0.24, 0, 0], chest: [0.16, 0, 0], R: [-0.54, -0.4, 0.4], dR: [-0.7, 0.4, 0.6], head: [0.16, 0, 0.16] }, { u: 32 * F, spine: [0.2, 0, 0], chest: [0.14, 0, 0], head: [0.12, 0.05, -0.1] }], tap))),
+      once(around(ANVIL, ...held([{ u: 5 * F, R: [-0.2, 0.14, 0.62], dR: [0.2, 0.7, 0.66], dL: [-0.4, 0.7, 0.6], spine: [0.2, 0, 0], chest: [0.14, 0, 0], head: [0.24, 0, 0] }, touch(9, 0), { u: 12 * F, hip: [0.07, -0.16, 0.3], R: [-0.18, 0.08, 0.64], dR: [0.28, 0.6, 0.75] }, touch(15, 1), { u: 18 * F, spine: [0.24, 0.04, 0], chest: [0.18, 0.06, 0], R: [-0.2, 0.1, 0.62], dR: [0.2, 0.7, 0.66] }, { u: 26 * F, spine: [0.24, 0, 0], chest: [0.16, 0, 0], R: [-0.54, -0.32, 0.4], dR: [-0.7, 0.72, 0.45], head: [0.16, 0, 0.16] }, { u: 32 * F, spine: [0.2, 0, 0], chest: [0.14, 0, 0], head: [0.12, 0.05, -0.1] }], tap))),
     ],
   };
 }
