@@ -373,7 +373,7 @@ export const valtheris: RegionGen = {
     const look = LOOK_OF.get(c); if (look?.worldProps) drawAt(c, c.rng, { x: 0, z: 0, id: -1 }, look.worldProps);
     seep(c, p);
     // Bewuchs zwischen den Platten; Siegel und Höfe mit `tile` bleiben klar
-    for (let i = 0; i < c.ground.length; i++) { if (c.solid[i] || c.owner[i] === p.boss.id + 1) continue; if (c.ground[i] === G.stone) { if (W.grain(c, i, 7, 21) > 0.76) c.ground[i] = G.moss; } else if (c.ground[i] === G.tile && !c.owner[i] && W.grain(c, i, 5, 23) > 0.8) c.ground[i] = G.stone; }
+    for (let i = 0; i < c.ground.length; i++) { if (c.solid[i] || c.owner[i] === p.boss.id + 1 || (look && c.owner[i])) continue; /* gezeichnete Räume haben ihr Bodenbild: In einer Bibliothek wächst kein Gras */ if (c.ground[i] === G.stone) { if (W.grain(c, i, 7, 21) > 0.76) c.ground[i] = G.moss; } else if (c.ground[i] === G.tile && !c.owner[i] && W.grain(c, i, 5, 23) > 0.8) c.ground[i] = G.stone; }
     c.speckle(G.path, G.dirt, 5, 0.76, 25); c.speckle(G.dirt, G.grass, 9, 0.74, 26);
     focus(c, p, G.stone, () => { const kind = LOOK_OF.get(c)?.accent ?? 'statue'; return { kind, size: COLLIDE[kind] ?? 0.8, scale: kind === 'statue' ? 1.5 : 1 }; }); facades(c); ramparts(c); lowFront(c);
     // Raummitten bleiben ruhig: dort nur vereinzelt kleiner Farn, Büsche erst am Rand
