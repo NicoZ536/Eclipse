@@ -6,6 +6,7 @@ import { washColor } from '../geo/Geo';
 import { GROUND, SOLID } from '../../contracts/ids';
 import type { Field } from './field';
 import { WATER_TONE } from './liquids';
+import { BUILT, reachOf, signed, soften } from './borders/quay';
 import type { Theme } from './theme';
 import { ORDER } from './types';
 import { TileSheet, type Tile } from './tileSheet';
@@ -24,11 +25,11 @@ GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac,float edge){ vec4 lo=uLo[k],hi=u
 `.replaceAll('KINDS', String(Object.keys(GROUND).length));
 const FRAG = /* glsl */`
  vec2 P=vWPos.xz, dx=dFdx(P), dy=dFdy(P); vec4 nA=textureLod(uDetail,P*.021,0.), /* so weit gestreckt, dass nie eine Verkleinerungsstufe zählt */ nB=texture2D(uDetail,P*.087+.3), nC=texture2D(uDetail,P*.31);
- vec4 E=textureLod(uEdge,P*uMapInv,0.); float edge=(E.r-.5)*16., wd=(E.g-.5)*8.; ivec2 top=ivec2(1./uMapInv+.5)-1; GS S;
+ vec4 E=textureLod(uEdge,P*uMapInv,0.); float edge=(E.r-.5)*16., wd=(E.g-.5)*8., crisp=E.a>.999?0.:smoothstep(.02,.14,E.a); ivec2 top=ivec2(1./uMapInv+.5)-1; GS S;
  if(E.a>.999) S=layer(int(texelFetch(uKind,clamp(ivec2(floor(P)),ivec2(0),top)+1,0).r*255.+.5),P,dx,dy,nA.a,edge); /* ringsum nur eine Bodenart: kein Rand zu verwerfen, nichts zu mischen */
- else { vec2 q=P+(vec2(nB.a,textureGrad(uDetail,P*.087+.77,dx*.087,dy*.087).a)-.5)*2.6+(vec2(nC.r,nC.b)-.5)*.5-.5; ivec2 b=clamp(ivec2(floor(q)),ivec2(-1),top)+1; vec2 f=smoothstep(.12,.88,fract(q));
+ else { vec2 q=P+((vec2(nB.a,textureGrad(uDetail,P*.087+.77,dx*.087,dy*.087).a)-.5)*2.6+(vec2(nC.r,nC.b)-.5)*.5)*(1.-crisp)-.5; ivec2 b=clamp(ivec2(floor(q)),ivec2(-1),top)+1; vec2 f=smoothstep(.12,.88,fract(q));
   ivec4 kk=ivec4(texelFetch(uKind,b,0)*255.+.5); /* die vier Bodenarten um diese Stelle liegen fertig beisammen */
-  vec4 w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); w*=step(.001,w); int k0=w.x>0.?kk.x:w.y>0.?kk.y:w.z>0.?kk.z:kk.w,k1=w.y>0.?kk.y:k0,k2=w.z>0.?kk.z:k0,k3=w.w>0.?kk.w:k0; /* ohne Gewicht nicht lesen: im Kern einer Zelle liegt nur ihre eigene Art */
+  vec4 w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); if(crisp>.5){ vec4 on=vec4(equal(kk,ivec4(${GROUND.wood}))); if(E.a<.4706) on=1.-on; vec4 v=(w+.004)*on; float sum=dot(v,vec4(1.)); if(sum>0.) w=v/sum; } w*=step(.001,w); int k0=w.x>0.?kk.x:w.y>0.?kk.y:w.z>0.?kk.z:kk.w,k1=w.y>0.?kk.y:k0,k2=w.z>0.?kk.z:k0,k3=w.w>0.?kk.w:k0; /* ohne Gewicht nicht lesen: im Kern einer Zelle liegt nur ihre eigene Art */
   /* jede vorkommende Art nur einmal lesen; meist genügt ein Durchgang */
   GS A,B,C; int k=k0,q1=k1!=k0?k1:-1,q2=k2!=k0&&k2!=k1?k2:-1,q3=k3!=k0&&k3!=k1&&k3!=k2?k3:-1;
   for(int i=0;i<4;i++){ GS s=layer(k,P,dx,dy,nA.a,edge); if(k==k0) S=s; if(k==k1) A=s; if(k==k2) B=s; if(k==k3) C=s; if(q1>=0){ k=q1; q1=-1; } else if(q2>=0){ k=q2; q2=-1; } else { k=q3; q3=-1; } if(k<0) break; }
@@ -40,7 +41,7 @@ const FRAG = /* glsl */`
  float grove=nB.a+rich*.2; if(uSickle>0.&&edge<.5&&edge>-7.&&grove>.5){ vec2 cg=P*1.35; vec2 ci=floor(cg); vec2 hs=fract(sin(vec2(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3))))*43758.5453); vec2 cf=fract(cg)-.5-(hs-.5)*.5; float cs=.13+.13*hs.x; float cr=smoothstep(cs,cs-.05,length(cf))*smoothstep(cs-.09,cs-.03,length(cf-vec2(.07,.045)*(.6+hs.y))); sickle=cr*step(.45,hs.y)*uSickle*smoothstep(.5,.62,grove)*smoothstep(-7.,-2.5,edge); }
  { vec2 sq=P-uArena.xy; float R=uArena.z*.62,r=length(sq),fw=fwidth(r)*1.2+.015; if(r<R*1.05){ float an=atan(sq.y,sq.x)*24./6.2832; float ln=smoothstep(.05+fw,.05,abs(r-R))+smoothstep(.04+fw,.04,abs(r-R*.93)); ln+=smoothstep(.05+fw,.05,abs(r-R*.42)); float ray=abs(fract(an)-.5)*2.; float len=mix(.6,.88,step(.5,fract(floor(an)*.5))); float rays=smoothstep(.0,.12,1.-ray-(r/R-.44)/(len-.44))*step(R*.45,r)*step(r,R*len); float disc=step(r,R*.4); float worn=smoothstep(.38,.6,nB.a+S.t*.3); inkK=max(inkK,max(clamp(ln,0.,1.),rays*.5)*worn*.8); col=mix(col,uSeal,clamp(rays+ln,0.,1.)*worn*.35); toneK*=1.-disc*worn*(uDusk.w>0.?.2:.45); } }
  /* Flachwasser: Uferstrich in Tusche, feuchter Saum, zwei kühle Töne; unter dem fernen Ufer steht dessen Spiegelbild als Strichlage, in der Mitte liegen Lichtlinien */
- float wet=0., px=sqrt(max(dot(dx,dx),dot(dy,dy))), wq=wd+.08+(nB.a-.5)*.9+(nC.r-.5)*.2, qg=min(fwidth(wq)/px,1.2); if(wd>-1.1){ wet=smoothstep(-px,px,wq); toneK*=1.-.3*smoothstep(-.5,-.05,wq)*(1.-wet);
+ float wet=0., px=sqrt(max(dot(dx,dx),dot(dy,dy))), wq=wd+.08+((nB.a-.5)*.9+(nC.r-.5)*.2)*(1.-.9*crisp), qg=min(fwidth(wq)/px,1.2); if(wd>-1.1){ wet=smoothstep(-px,px,wq); toneK*=1.-.3*smoothstep(-.5,-.05,wq)*(1.-wet);
   if(wq>-.2){ float wa=texture2D(uDetail,P*.043+uTime*vec2(.004,.0062)).a, wb=texture2D(uDetail,P*.117-uTime*vec2(.011,.005)).a; vec2 w=vec2(dot(P,vec2(.77,-.64)),dot(P,vec2(.64,.77))); float ph=w.y*1.5+sin(w.x*.55+wb*4.+uTime*.5)*.22+(wa-.5)*1.1+uTime*.1, f=px*3.;
    float far=(texture2D(uEdge,(P-vec2(.72))*uMapInv).b-.5)*8.+(nB.a-.5)*.9, rf=smoothstep(.3,-.25,far+(wb-.5)*.5); float brk=texture2D(uDetail,vec2(w.x*.05,w.y*.13)+uTime*vec2(.006,0.)).a;
    float glint=wLine(ph*.46+.3,.11*smoothstep(.47,.62,brk)*smoothstep(.3,.8,wq),f)*(1.-rf), deep=smoothstep(.6-px,.6+px,wq+(wa-.5)*.5);
@@ -56,13 +57,17 @@ const FRAG = /* glsl */`
 /** Flachwasser als eigenes Feld: Uferabstand in Metern (>0 nass) und die Bodenart, die darunter und am Ufer weiterläuft. Tiefes Wasser zeichnet liquids.ts; daneben bleibt das Feld nass, damit keine Uferlinie dazwischensteht. */
 function shallows(m: LevelMap, f: Field, t: Theme) {
   const { w, h } = m, n = w * h, kind = new Uint8Array(f.kind), lake = (i: number) => !!m.solid[i] && f.near[i] === SOLID.water, pool = (i: number) => !m.solid[i] && f.kind[i] === GROUND.shallow;
-  /** Abstand zur nächsten passenden Zelle; trägt auf Wunsch deren Bodenart weiter */
-  const dist = (from: (i: number) => boolean, carry?: Uint8Array) => { const d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = from(i) ? 0 : 60; const rel = (i: number, x: number, z: number, c: number) => { if (x < 0 || z < 0 || x >= w || z >= h) return; const j = z * w + x; if (d[j]! + c < d[i]!) { d[i] = d[j]! + c; if (carry) carry[i] = carry[j]!; } };
-    for (const s of [1, -1]) for (let k = 0; k < n; k++) { const i = s > 0 ? k : n - 1 - k, x = i % w, z = (i / w) | 0; rel(i, x - s, z, 1); rel(i, x, z - s, 1); rel(i, x - s, z - s, 1.414); rel(i, x + s, z - s, 1.414); } return d; };
+  const dist = (from: (i: number) => boolean, carry?: Uint8Array) => reachOf(w, h, from, carry);
   dist((i) => kind[i] !== GROUND.shallow && kind[i] !== GROUND.wood, kind); for (let i = 0; i < n; i++) { if (f.kind[i] === GROUND.wood) kind[i] = GROUND.wood; else if (lake(i) && t.id !== 'sanctum' && (kind[i] === GROUND.path || kind[i] === GROUND.stone || kind[i] === GROUND.tile)) kind[i] = t.id === 'frostcrown' ? GROUND.snow : t.id === 'lightsands' ? GROUND.sand : GROUND.dirt; }
   const dry = dist((i) => !lake(i) && !pool(i)), wet = dist(pool), any = dist((i) => pool(i) || lake(i)), sd = new Float32Array(n), all = new Float32Array(n); for (let i = 0; i < n; i++) { sd[i] = pool(i) ? dry[i]! - 0.5 : lake(i) ? Math.min(dry[i]! - 0.5, 3 - wet[i]!) : 0.5 - wet[i]!; all[i] = dry[i]! > 0 ? dry[i]! - 0.5 : 0.5 - any[i]!; }
-  const smooth = (sd: Float32Array) => { for (let p = 0; p < 2; p++) { const o = sd.slice(); for (let z = 1; z < h - 1; z++) for (let x = 1; x < w - 1; x++) { const i = z * w + x; o[i] = (sd[i]! * 4 + (sd[i - 1]! + sd[i + 1]! + sd[i - w]! + sd[i + w]!) * 2 + sd[i - w - 1]! + sd[i - w + 1]! + sd[i + w - 1]! + sd[i + w + 1]!) / 16; } sd = o; } return sd; };
+  const smooth = (sd: Float32Array) => soften(sd, w, h);
   return { kind, sd: smooth(sd), /** Uferabstand aller Gewässer */ all: smooth(all) };
+}
+
+/** Alpha 40..200 der Uferkarte: Abstand zur Kante eines Holzbodens (120 = genau darauf, 30 je Meter), sonst 100 rund um flache Becken in Pflaster. Beides zeichnet der Boden ohne Verwerfung (`crisp` im Shader), Holz endet genau auf seiner Randbohle; die Randstücke dazu setzt borders/quay.ts */
+function builtEdges(m: LevelMap, kind: Uint8Array, pool: Float32Array, edge: Uint8Array) {
+  const { w, h } = m, hard = signed(m, (i) => !m.solid[i] && (m.ground[i] === GROUND.stone || m.ground[i] === GROUND.tile || m.ground[i] === GROUND.slab)), wood = signed(m, (i) => kind[i] === GROUND.wood);
+  for (let i = 0; i < w * h; i++) { const d = wood[i]!; if (Math.abs(d) < 2.6) edge[i * 4 + 3] = Math.max(40, Math.min(200, Math.round(120 + d * 30))); else if (hard[i]! > -1.6 && Math.abs(pool[i]!) < 2) edge[i * 4 + 3] = 100; }
 }
 
 /** Nur Tiefe: Gelände wirft Schatten wie sein eigenes, einseitiges Material */ const CASTS = shadowOnly(new THREE.MeshBasicMaterial());
@@ -76,6 +81,7 @@ export function* groundSteps(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
   // Alpha der Uferkarte: 255, wo alle Zellen im Umkreis von zwei gleich sind. So weit reicht das Verwerfen der Ränder samt Nachbarzelle: Das Rauschen der Detailtextur schlägt höchstens 1,3 m aus, 1,5 m wären erlaubt
   const same = (axis: 0 | 1, from: Uint8Array) => { const o = new Uint8Array(w * h); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const v = from[z * w + x]!; let ok = v !== 255; for (let d = -2; ok && d <= 2; d++) ok = from[axis ? Math.min(h - 1, Math.max(0, z + d)) * w + x : z * w + Math.min(w - 1, Math.max(0, x + d))] === v; o[z * w + x] = ok ? v : 255; } return o; };
   same(1, same(0, kind)).forEach((v, i) => { edge[i * 4 + 3] = v === 255 ? 0 : 255; });
+  if (BUILT.has(t.id)) builtEdges(m, kind, pool, edge);
   yield;
   const kt = new THREE.DataTexture(four, w + 1, h + 1, THREE.RGBAFormat); kt.unpackAlignment = 1; kt.needsUpdate = true;
   const et = new THREE.DataTexture(edge, w, h, THREE.RGBAFormat); et.unpackAlignment = 1; et.minFilter = et.magFilter = THREE.LinearFilter; et.needsUpdate = true; u.uEdgeMap.value = et;

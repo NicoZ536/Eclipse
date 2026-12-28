@@ -3,33 +3,45 @@ import { exact } from '../../../../core/exact';
 import { sdBox, sdCircle, sdEllipse } from '../canvas';
 import type { RoomCtx, Stage } from '../stage';
 import type { RoomModule } from './types';
-import { CAM, F, G, between, bits, fillAll, hall, hem, join, lay, line, linkOf, mass, minus, moat, oct, oval, rect, round, row, steps, wreath, yonder, type Bit, type Place } from './sanctum_own';
+import { CAM, F, G, basin, between, bits, disc, off, pane, view, fillAll, hall, hem, join, lay, line, linkOf, mass, minus, moat, mossy, oct, oval, rect, round, row, steps, wreath, yonder, type Bit, type Place } from './sanctum_own';
 
 const Q = Math.PI / 4, HALF = Math.PI / 2;
 const wall = (w = 2.6, gaps = 0.2) => ({ fill: F.wall, w, gaps });
 /** Joren sitzt auf einem angeschwemmten Balken und blickt in die Kamera */
 const joren = (x: RoomCtx, dx: number, dz: number) => { const px = x.room.x + dx, pz = x.room.z + dz; x.c.prop('log', px - 0.18, pz - 0.18, { rot: CAM, scale: 0.7, variant: 0, collide: 0, onLane: true }); x.c.thing('npc', px, pz, { rot: CAM, radius: 0.5, roomId: x.room.id, data: { npc: 'joren' } }); };
 
-// ---------------------------------------------------------------- Die Schleusentreppe: Kammer über Kammer steil den Hang hinauf, links und rechts rauschen zwei Kanäle
-const chamber = (name: string, hw: number, hd: number, floor: number, mark: [number, number] | undefined, extra: Bit[]) => hall(name, rect(hw, hd, Q), floor, { rim: wall(3, 0.05), rough: 0.15, mark,
-  shape: (x) => { lay(x, rect(hw - 2.4, hd - 2.4, Q), floor === G.stone ? G.tile : G.shallow, 0.5); lay(x, rect(3, hd + 1, Q), G.tile, 0.3); },
-  dress: (x) => { bits(x, extra); for (const k of [-1, 1]) for (const e of [-1, 1]) { const a = k * (hw - 1.4) * 0.707, b = e * (hd - 1.4) * 0.707; bits(x, [[e < 0 ? 'chain_pillar' : 'pillar_broken', a + b, -a + b, 0, 0.95]]); } } });
+// ---------------------------------------------------------------- Die Schleusentreppe: Kammer über Kammer steil den Hang hinauf. Jede Kammer hat tiefes Wasser, einen gemauerten Damm und ein eigenes Räderwerk
+const chamber = (name: string, hw: number, hd: number, floor: number, o: { mark?: [number, number]; shape?: (x: RoomCtx) => void; list: Bit[]; row?: (x: RoomCtx) => void }) => hall(name, pane(hw, hd), floor, { rim: wall(3, 0.05), rough: 0.08, mark: o.mark && off(...o.mark), shape: o.shape, dress: (x) => { view(x, o.list); o.row?.(x); } });
 const sluices: Place = {
   green: 0.25, way: { main: G.stone, inner: G.tile, half: 3.4, side: G.wood, rough: 0 },
   land(c) { fillAll(c, (x, z) => { const across = Math.abs(x - z) * 0.7071, n = c.noise(x, z, 9, 40); return across < 21 ? F.wall : across < 23 ? F.ruin : across < 33 ? F.water : across < 36 + n * 3 ? F.wall : n > 0.5 ? F.cliff : F.ruin; }); },
   rooms: {
-    S: hall('Unterwasser der Schleuse', oct(10), G.shallow, { rim: wall(2, 0.4), dress: (x) => { bits(x, [['boat', -6, 4, 0.4], ['mooring', -7, 1], ['lantern', 3, -7.4], ['urn', 4.4, -6.8], ['anchor', 7, -2.4, 0.6]]); hem(x, 1, 4.5, ['reeds', 'pillar_broken', null, 'reeds']); } }),
-    A: chamber('Vorbecken der Schleuse', 13, 9, G.shallow, undefined, [['barrel', -6, 5], ['barrel', -5.2, 6], ['driftwood', 6.6, -2.8, 1, 1, { collide: 0.7 }], ['kelp', 3, 7], ['weapon_rack', 6.6, -7]]),
-    B: chamber('Erste Schleusenkammer', 15, 10.5, G.stone, [6.2, -7], [['gearwork', 9.4, -8.8, -0.4, 1.1], ['pipes', 2.4, -8.6, 0.4], ['crate', 11, -5.4, 0.3], ['gearwork', -9.6, 5.2, 0.9, 0.9], ['lantern', -6.6, 1.2]]),
-    C: chamber('Wehr der Fischer', 11, 8.5, G.shallow, undefined, [['net_rack', -7, 3.4, 0.6], ['fish_rack', -4, -2.6, 0.3], ['barrel', 6, -3]]),
-    D: chamber('Zweite Schleusenkammer', 16, 10.5, G.shallow, [-7.4, 5.4], [['gearwork', -10.4, 6.4, 0.5, 1.15], ['chain_link', 6, -6, 0.5, 0.9], ['pipes', 9.4, -7.4, -0.4], ['anchor', 10, -4, 0.3], ['lantern', 3.4, -7.4]]),
-    E: chamber('Oberes Wehr', 11, 8, G.stone, undefined, [['statue_broken', -7, 3.6, 0.3], ['banner_torn', -3, -2.8], ['brazier', 5.4, -5]]),
-    F: chamber('Das große Schleusentor', 15, 9, G.stone, [0.4, -5.6], [['chain_pillar', -4.4, -1.6, 0, 1.5], ['chain_pillar', 5.2, -9.4, 0, 1.5], ['gearwork', -7.6, 2, 0.6, 1.1], ['lantern', 8.6, -7.8]]),
-    G: hall('Hütte des Schleusenwärters', rect(8, 7, Q), G.wood, { rim: { fill: F.wall, w: 1.6, gaps: 0.3 }, rough: 0.1, dress: (x) => bits(x, [['stilt_hut', -2.4, -5.4, 0.1, 0.8], ['barrel', 5.6, -1.6], ['net_rack', -6, 1.6, 0.8], ['lantern', 3.4, -4]]) }),
+    // Der alte Hafen am Fuß der Schleusen: Hier legten die Lastkähne an
+    S: hall('Unterwasser der Schleuse', pane(14, 9.5, 0, 0, 3), G.stone, { rim: wall(2, 0.4), rough: 0.08, shape: (x) => { lay(x, pane(2.6, 11), G.tile, 0); basin(x, pane(3.4, 6.6, -10.4, -1), pane(2.6, 5, 11, -3)); }, dress: (x) => { view(x, [['boat', -10.4, 0.6, 0.12, 1.15, { inSolid: true }], ['mooring', -6.4, 2.6], ['mooring', -6.4, -3], ['crane', 8.6, 5.4, -0.5, 1.05], ['crate', 5.8, 6.4, 0.2], ['crate', 6.4, 5.2, -0.3, 0.85], ['barrel', -5, 7], ['barrel', -6.1, 6.6], ['sacks', -7.6, 7.4, 0.3], ['lantern', -3.6, 7.8], ['lantern', 3.6, 7.8], ['anchor', 7.4, 1.4, 0.6], ['chain_pillar', -12.4, 7.4, 0, 1.1], ['buoy', 11.2, -4, 0, 1, { inSolid: true }]]); } }),
+    // Rechts liegt ein Kahn gekentert, links steigt das Wasser an die Treppe
+    A: chamber('Vorbecken der Schleuse', 14.5, 10.5, G.stone, { shape: (x) => { lay(x, pane(3, 11), G.tile, 0); basin(x, pane(3.6, 5.6, -10.4, 1.4)); lay(x, pane(4.6, 5.6, 10, -0.6), G.shallow, 0); lay(x, pane(3.6, 2, -10.4, -6.6), G.shallow, 0); },
+      list: [['boat_wreck', 9.6, 1.4, 0.7, 1.15], ['driftwood', 7, -2.6, 1], ['crate', 12.4, -2.8, 0.4], ['kelp', 11.6, 3], ['chain_pillar', -5.6, 7.6, 0, 1.15], ['chain_pillar', 5.6, 7.6, 0, 1.15], ['gearwork', -9.8, 8.6, 0, 1.15], ['net_rack', 11.6, 6.4, -0.2], ['barrel', -6.2, -1.6], ['barrel', -6, -2.8], ['urn', 6.4, 5.4], ['reeds', -12.4, -6.4], ['reeds', -9, -7.2], ['pillar_broken', -13.2, -4.4]] }),
+    // Zwei Räder heben das erste Tor. Davor läuft der Kanal quer durch die Kammer
+    B: chamber('Erste Schleusenkammer', 16, 11.5, G.stone, { mark: [9.4, 1.6], shape: (x) => { lay(x, pane(3, 12), G.tile, 0); lay(x, pane(12, 2.6, 0, -0.6), G.tile, 0); basin(x, pane(4.6, 2.3, -9, 5.4), pane(4.6, 2.3, 9.6, 6.2)); lay(x, pane(4.4, 2.2, -10.4, -7), G.shallow, 0); },
+      list: [['gearwork', -9, 5.4, 0, 1.4, { inSolid: true }], ['gearwork', 9.6, 6.6, 0, 1.3, { inSolid: true }], ['pipes', -9, 9.7, 0], ['pipes', 9, 9.9, 0], ['chain_pillar', -4.2, 8.4, 0, 1.2], ['chain_pillar', 4.2, 8.4, 0, 1.2], ['chain_link', -9.6, 1.4, 0.4, 0.8], ['crate', -13.4, 2.6, 0.3], ['crate', -13.6, 1.2, -0.2, 0.9], ['barrel', 13.8, -3.4], ['barrel', 13, -4.4], ['blocks', 10.4, -7.6, 0.4], ['lantern', -7, -3.6], ['pillar_broken', 14.2, -8.4], ['reeds', -13, -7.4], ['reeds', -9.4, -7.8]] }),
+    // Vier Becken, dazwischen nur Bretter: Wer hier kämpft, kämpft auf dem Steg
+    C: chamber('Wehr der Fischer', 13.5, 9, G.wood, { shape: (x) => { basin(x, pane(3.7, 2.7, -9, 5), pane(3.7, 2.7, 9, 5), pane(3.7, 2.4, -9, -5.4), pane(3.7, 2.4, 9, -5.4)); },
+      list: [['net_rack', -4.6, 7.4, 0, 1.05], ['net_rack', 4.6, 7.4, 0, 1.05], ['fish_rack', -12, 0.6, 0.6], ['mooring', -4.8, -4], ['mooring', 4.8, 3.6], ['boat', 9, 5, 1.45, 1, { inSolid: true }], ['barrel', 11.6, 1.2], ['barrel', 12.4, 0.2], ['nets', -4.8, 3.2, 0.3], ['buoy', -9.6, 5.4, 0, 1, { inSolid: true }], ['lantern', -12.6, -1.6], ['kelp', -9, -5.4, 0, 1.2, { inSolid: true }], ['kelp', 9.6, -5.2, 0, 1.2, { inSolid: true }]] }),
+    // Die Kammer läuft noch voll und leer: überflutete Säulenreihen, in der Mitte die Pegelsäule der Schleusenwärter
+    D: chamber('Zweite Schleusenkammer', 16, 11.5, G.shallow, { mark: [9.2, 1.4], shape: (x) => { lay(x, pane(3, 12), G.tile, 0); lay(x, pane(13, 1.8, 0, 7.6), G.tile, 0); },
+      list: [['obelisk', -6.6, 7.6, 0, 1.35], ['rune_stone', -9.4, 7.4, 0.2], ['gearwork', 12, 6.6, -0.2, 1.3], ['pipes', 6.4, 7.6, 0], ['chain_link', 12.8, -3.4, 0.5, 0.9], ['pillar', -12.4, 4.6, 0, 1.15], ['pillar_broken', -9.6, 3.4], ['pillar_broken', -8.4, -5.4, 0, 1.1], ['pillar_broken', 8.4, -6.4, 0, 1.1], ['pillar_broken', 13.4, -7], ['anchor', 6.4, 3.8, 0.3], ['lantern', 9, 7.4], ['kelp', -12, -2.4, 0, 1.2], ['coral', -13.4, 0.2], ['reeds', 13.6, 2.6], ['reeds', -9.8, -7.6]] }),
+    // Rast über dem Tal: Von hier sieht man das große Tor
+    E: chamber('Oberes Wehr', 12.5, 9, G.stone, { shape: (x) => { lay(x, disc(5.4), G.tile, 0.1); basin(x, pane(2.4, 5.4, -10, 0)); },
+      list: [['sail_tent', 8.6, 3.6, -0.5], ['bridge_rail', -6.9, 2.6, HALF], ['bridge_rail', -6.9, -2.8, HALF], ['statue', -5.6, 7.4, 0, 1.25], ['statue', 5.6, 7.4, 0, 1.25], ['table', 9.6, -1.8, -0.7], ['sacks', 10.8, 0.6], ['crate', 6.4, 5.4, 0.3], ['brazier', -4.2, 5.6], ['chain_pillar', -10, 7.6, 0, 1.2], ['pillar_broken', 10.6, -6.6], ['weapon_rack', 4.4, -7, 2.6]] }),
+    // Das Tor, das alles zurückhält: zwei Riesenräder, Ketten, davor der Überlauf
+    F: chamber('Das große Schleusentor', 15.5, 11.5, G.stone, { mark: [8.4, -0.6], shape: (x) => { lay(x, pane(4, 6, 0, -5), G.tile, 0); lay(x, pane(12, 1.6, 0, 1.4), G.tile, 0); basin(x, pane(3.8, 2.4, -7.4, 5.4), pane(3.8, 2.4, 7.4, 5.4)); lay(x, pane(3, 2.6, -11.6, -5), G.shallow, 0); lay(x, pane(3, 2.6, 11.6, -5), G.shallow, 0); },
+      list: [['gearwork', -7.4, 5.4, 0, 1.55, { inSolid: true }], ['gearwork', 7.4, 5.4, 0, 1.55, { inSolid: true }], ['chain_pillar', -2.8, 9, 0, 1.5], ['chain_pillar', 2.8, 9, 0, 1.5], ['pipes', 0, 9.2, 0, 1.05], ['chain_pillar', -12.4, 7.4, 0, 1.3], ['chain_pillar', 12.4, 7.4, 0, 1.3], ['statue', -13.4, 0.6, 0.2, 1.2], ['statue', 13.4, 0.6, -0.2, 1.2], ['chain_link', -8.8, -0.8, 0.4], ['blocks', 5, -5.4, -0.3], ['lantern', -3.4, 6.4], ['reeds', -12.8, -5.6], ['reeds', 12.8, -5.8], ['crate', -9, -7.4], ['barrel', 8.4, -7.6]] }),
+    G: hall('Hütte des Schleusenwärters', pane(9.5, 7.5), G.wood, { rim: { fill: F.wall, w: 1.6, gaps: 0.3 }, rough: 0.08, shape: (x) => basin(x, pane(3, 2, 6, -5.4)), dress: (x) => view(x, [['stilt_hut', 0.6, 7.4, 0, 0.8], ['fish_rack', 6.6, 4.6, -0.3], ['net_rack', -7.6, 3.4, 0.5], ['boat', 6, -5.4, 1.5, 0.9, { inSolid: true }], ['mooring', 3.2, -3], ['table', 7.4, 0.8, -0.8], ['lantern', -4, 4.6], ['barrel', 8.2, 2.4], ['woodpile', -7.8, -0.6, 1.2]]) }),
   },
   end(c, p) {
-    // Schleusentore zwischen den Kammern: Bogen, Ketten, Zahnräder; davor Stufen
-    for (const [a, b] of [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['E', 'F']] as const) { const l = linkOf(p, a, b), way = between(c, l), m = l.pts[l.pts.length >> 1]!; steps(c, way, 3.4, G.stone, G.tile, 1.4); c.prop('arch', m.x, m.z, { rot: CAM, scale: 1.45, onLane: true, inSolid: true }); for (const k of [-1, 1]) c.prop('chain_pillar', m.x + k * 3.5, m.z - k * 3.5, { rot: CAM, scale: 1.2, inSolid: true }); }
+    mossy(c);
+    // Zwischen den Kammern geht es Stufe um Stufe durch einen Bogen mit Ketten
+    for (const [a, b] of [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['E', 'F']] as const) { const l = linkOf(p, a, b), way = between(c, l), m = way[way.length >> 1] ?? l.pts[l.pts.length >> 1]!; steps(c, way, 3.4, G.stone, G.tile, 1.4); c.prop('arch', m.x, m.z, { rot: CAM, scale: 1.45, onLane: true, inSolid: true }); for (const k of [-1, 1]) c.prop('chain_pillar', m.x + k * 3.5, m.z - k * 3.5, { rot: CAM, scale: 1.2, inSolid: true }); }
     // Wasserfälle und Pfeiler in den Kanälen
     for (const k of [-1, 1]) for (let i = 1; i < 9; i++) { const m = 14 + i * 17, d = k * 20, x = m + d, z = m - d; if (x > 6 && z > 6 && x < c.w - 6 && z < c.h - 6) yonder(c, [[i % 3 ? 'pillar' : 'gearwork', x, z, 0, 1.2], ['coral', x + 2.4, z + 1.4, 0, 1.1, { collide: 0 }], ['reeds', x - 2, z + 2, 0, 1.2]]); }
   },

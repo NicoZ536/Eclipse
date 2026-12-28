@@ -59,6 +59,11 @@ export const fillAll = (c: MapCanvas, fn: (x: number, z: number, i: number) => n
 export function moat(c: MapCanvas, p: Plan, d: number, fill: number) { for (const r of p.rooms) { const l = LOOKS.get(r), f = l ? l.form(r) : sdCircle(r.x, r.z, r.r); c.tint((x, z) => f(x, z) - d, r, r.r * 1.7 + d + 3, fill, 1); } for (const l of p.links) for (let i = 0; i < l.pts.length; i += 2) c.tint(sdCircle(l.pts[i]!.x, l.pts[i]!.z, d + 3.2), l.pts[i]!, d + 6, fill, 1); }
 /** Zahnräder, Rohre und Regale stammen aus den vereisten Orten der Frostkrone: Hier stehen sie ohne Schnee */
 export const thaw = (c: MapCanvas) => { for (const p of c.props) if (ICED.has(p.kind) && p.variant < THAWED) p.variant = THAWED + (p.kind === 'gearwork' ? 0 : p.variant); /* das vereiste Mühlrad gehört nicht hierher */ };
+/** Moos in den Fugen: Flecken im Pflaster, nie an einer gemauerten Wasserkante */
+export function mossy(c: MapCanvas, much = 0.7, from: number = G.stone, to: number = G.moss, size = 5) {
+  const wet = (i: number) => c.ground[i] === G.shallow || (!!c.solid[i] && c.fill[i] === SOLID.water);
+  for (let z = 3; z < c.h - 3; z++) for (let x = 3; x < c.w - 3; x++) { const i = z * c.w + x; if (c.solid[i] || c.ground[i] !== from || c.noise(x, z, size, 51) <= much) continue; let near = false; for (let b = -2; b <= 2 && !near; b++) for (let a = -2; a <= 2 && !near; a++) near = wet(i + b * c.w + a); if (!near) c.ground[i] = to; }
+}
 /** Stufen quer über den Weg: abwechselnd zwei Beläge, je `step` Meter tief */
 export function steps(c: MapCanvas, pts: Pt[], half: number, a: number, b: number, step = 1.5) {
   let run = 0; for (let i = 1; i < pts.length; i++) { const p = pts[i - 1]!, q = pts[i]!, l = dist(p.x, p.z, q.x, q.z), rot = exact.atan2(q.x - p.x, q.z - p.z); for (let d = 0; d < l; d += 0.5) { const m = { x: p.x + ((q.x - p.x) * d) / l, z: p.z + ((q.z - p.z) * d) / l }, g = Math.floor((run + d) / step) % 2 ? a : b; c.each(sdBox(m.x, m.z, half, 0.5, rot), m, half + 1, 0, (k) => { if (!c.solid[k] && !c.owner[k]) c.ground[k] = g; }); } run += l; }
@@ -67,6 +72,17 @@ export function steps(c: MapCanvas, pts: Pt[], half: number, a: number, b: numbe
 export const linkOf = (p: Plan, a: string, b: string): GenLink => p.links.find((l) => (l.a === p.byKey[a] && l.b === p.byKey[b]) || (l.a === p.byKey[b] && l.b === p.byKey[a]))!;
 /** Stück des Wegs, das außerhalb beider Räume liegt */
 export const between = (c: MapCanvas, l: GenLink): Pt[] => l.pts.filter((q) => !c.owner[c.idx(q.x, q.z)]);
+
+// ---------------------------------------------------------------- Bildmaße: `rt` Meter nach rechts, `up` Meter nach hinten im Bild. Das Handy zeigt quer etwa 13 m nach jeder Seite, 9 m nach hinten, 7 m nach vorn
+const D = Math.SQRT1_2;
+/** Stelle im Bild als Versatz von der Raummitte */ export const off = (rt: number, up: number): [number, number] => [(rt - up) * D, (-rt - up) * D];
+/** Rechteck, im Bild gerade */ export const pane = (hw: number, hd: number, rt = 0, up = 0, cut = 0): Shape => { const [x, z] = off(rt, up); return rect(hw, hd, Math.PI / 4, cut, x, z); };
+export const disc = (r: number, rt = 0, up = 0): Shape => { const [x, z] = off(rt, up); return round(r, x, z); };
+export const oval2 = (rx: number, ry: number, rt = 0, up = 0): Shape => { const [x, z] = off(rt, up); return oval(rx, ry, Math.PI / 4, x, z); };
+/** Wie `bits`, nur in Bildmaßen: [Art, rechts, hinten, Drehung, Größe, Sonstiges] */
+export const view = (x: RoomCtx, list: Bit[], rot = CAM) => bits(x, list.map(([k, rt, up, ...r]) => { const [a, b] = off(rt, up); return [k, a, b, ...r] as Bit; }), rot);
+/** Reihe in Bildmaßen */ export const file = (x: RoomCtx, a: [number, number], b: [number, number], every: number, kinds: (PropKind | null)[], o: PropOpts & { face?: number } = {}) => { const p = off(...a), q = off(...b); line(x, p[0], p[1], q[0], q[1], every, kinds, o); };
+/** Tiefes Becken mit gemauerter Kante; Laufwege bleiben frei */ export const basin = (x: RoomCtx, ...s: Shape[]) => { for (const f of s) sinkhole(x, f, SOLID.water, 0); };
 
 // ---------------------------------------------------------------- Einrichtung
 /** [Art, rechts, vorn, Drehung zur Kamera hin, Größe, Sonstiges] */ export type Bit = [PropKind, number, number, number?, number?, PropOpts?];
