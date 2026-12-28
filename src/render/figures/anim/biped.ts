@@ -102,7 +102,7 @@ export function layHands(S: BoneState, b: Body, bulk: Bulk, size: number, loose:
       v1.copy(h).sub(e).normalize(); palm.copy(h); tgt.copy(h); tgt.y += low; v2.copy(v1); const bent = down; LIMB[0] = b.armU; LIMB[1] = b.armL; LIMB[2] = 0.03; LIMB[3] = 0.32 * (b.armU + b.armL); twoBone(S, o0, o0 + 1, o0 + 2, tgt, pole, 1, right ? armRest.R : armRest.L); LIMB[3] = 0; palm.subVectors(h, palm); w.add(palm); for (const i of right ? S.atWeapon : S.atLeft) S.p[i]!.add(palm);
       bent.setFromUnitVectors(v2, v1.copy(h).sub(e).normalize()); S.q[o0 + 2]!.premultiply(bent); S.turnWeapon(bent, right); v1.copy(w).sub(h); v2.copy(v1).applyQuaternion(bent).sub(v1); w.add(v2); for (const i of right ? S.atWeapon : S.atLeft) S.p[i]!.add(v2); // die Hand geht mit dem Unterarm
     }
-    const E = right ? bulk.ends.R : bulk.ends.L; if (!E.length || !bulk.body) continue; const q = S.q[o0 + 3]!; down.copy(q); let held = -1; if (loose) for (let pass = 0; pass < 10; pass++) { /* Hebt sich ein Ende, senkt sich oft ein anderes: mehrere Durchgänge */
+    const E = right ? bulk.ends.R : bulk.ends.L; if (!E.length || !bulk.body) continue; const q = S.q[o0 + 3]!; down.copy(q); let held = -1; const span = right ? bulk.spanR! : bulk.spanL!, up = v3.set(0, 0, 1).applyQuaternion(q).y; if (loose && w.y + Math.min(up * span[0]!, up * span[1]!) - span[2]! < 0.015) for (let pass = 0; pass < 10; pass++) { /* Hebt sich ein Ende, senkt sich oft ein anderes: mehrere Durchgänge */
       let y = 0.015, x = -1; for (let i = 0; i < E.length; i += 3) { v3.set(E[i]!, E[i + 1]!, E[i + 2]!).applyQuaternion(down); if (w.y + v3.y < y - 1e-4) { y = w.y + v3.y; x = i; v2.copy(v3); } }
       if (x < 0 || y >= 0.0149) break; const l = v2.length(), was = held; held = x;
       if (was >= 0 && was !== x) { // Liegt schon ein Ende auf, rollt der Gegenstand darüber ab: Ein Sensenblatt legt sich flach, ohne dass das Stielende wieder eintaucht
@@ -206,19 +206,21 @@ function handOut(S: BoneState, bulk: Bulk, right: boolean, k: number) {
 const head = new V(), fix = new Q(), now = new Q();
 /** Was eine Hand hält (`q` = Lage am Griff), dreht sich um den Griff, bis es weder in Rumpf und Beinen noch im Kopf steckt */
 function weaponOut(S: BoneState, o: BipedOpts, o0: number, right: boolean, q: THREE.Quaternion, k: number) {
-  const bulk = o.bulk, body = bulk?.body; if (!body) return; const E = right ? bulk.ends.R : bulk.ends.L; if (!E.length) return; const h = S.p[o0 + 3]!, e = S.p[o0 + 2]!, l = S.palm / Math.max(1e-6, h.distanceTo(e)), gx = h.x + (h.x - e.x) * l, gy = h.y + (h.y - e.y) * l, gz = h.z + (h.z - e.z) * l;
+  const bulk = o.bulk, body = bulk?.body; if (!body) return; if (bulk.folk) k = Math.max(k, right ? 1 : k); const E = right ? bulk.ends.R : bulk.ends.L; if (!E.length) return; const span = right ? bulk.spanR! : bulk.spanL!, h = S.p[o0 + 3]!, e = S.p[o0 + 2]!, l = S.palm / Math.max(1e-6, h.distanceTo(e)), gx = h.x + (h.x - e.x) * l, gy = h.y + (h.y - e.y) * l, gz = h.z + (h.z - e.z) * l;
   head.set(bulk.x, bulk.y, bulk.z).applyQuaternion(S.q[B.head]!).add(S.p[B.head]!); fix.identity(); now.copy(q);
   for (let pass = 0; pass < 4; pass++) {
     let worst = 0.004, rx = 0, ry = 0, rz = 0, nx = 0, ny = 0, nz = 0;
-    for (let i = 0; i < E.length; i += 3) {
+    // Grobe Vorprüfung: Nur an Körperteilen, denen die umhüllende Kapsel der Waffe nahe kommt, zählen ihre Ecken einzeln
+    let near = 0, low = false; { v3.set(0, 0, 1).applyQuaternion(now); low = gy + Math.min(v3.y * span[0]!, v3.y * span[1]!) - span[2]! < 0.01; const lo = span[0]!, long = span[1]! - lo, x = gx + v3.x * lo, y = gy + v3.y * lo, z = gz + v3.z * lo, dx = v3.x * long, dy = v3.y * long, dz = v3.z * long; for (let c = -3, bit = 1; c < body.length; c += 3, bit <<= 1) if (c < 0 ? bulk.r > 0 && inside(head, head, bulk.r * (bulk.folk ? 1.2 : 0.85) + span[2]!, x, y, z, dx, dy, dz) > 0 : inside(S.p[body[c]!]!, S.p[body[c + 1]!]!, body[c + 2]! + 0.015 + span[2]!, x, y, z, dx, dy, dz) > 0) near |= bit; }
+    if (near) for (let i = 0; i < E.length; i += 3) {
       v3.set(E[i]!, E[i + 1]!, E[i + 2]!); const from = Math.min(0.9, (1.7 * S.palm) / v3.length()), to = 1 - from; v3.applyQuaternion(now); const x = v3.x * from, y = v3.y * from, z = v3.z * from, dx = v3.x * to, dy = v3.y * to, dz = v3.z * to; // die Faust selbst liegt am Leib an
-      for (let c = -3; c < body.length; c += 3) {
-        const deep = c < 0 ? (bulk.r > 0 ? inside(head, head, bulk.r * 0.85, gx + x, gy + y, gz + z, dx, dy, dz) : 0) : inside(S.p[body[c]!]!, S.p[body[c + 1]!]!, body[c + 2]! + 0.015, gx + x, gy + y, gz + z, dx, dy, dz);
+      for (let c = -3, bit = 1; c < body.length; c += 3, bit <<= 1) { if (!(near & bit)) continue;
+        const deep = c < 0 ? (bulk.r > 0 ? inside(head, head, bulk.r * (bulk.folk ? 1.2 : 0.85), gx + x, gy + y, gz + z, dx, dy, dz) : 0) : inside(S.p[body[c]!]!, S.p[body[c + 1]!]!, body[c + 2]! + 0.015, gx + x, gy + y, gz + z, dx, dy, dz);
         if (deep > worst) { worst = deep; const t = OUT[3]!; rx = x + dx * t; ry = y + dy * t; rz = z + dz * t; nx = OUT[0]!; ny = OUT[1]!; nz = OUT[2]!; }
       }
     }
     // Auch der Boden gibt nicht nach: Eine lange Stange stößt auf, statt in ihm zu verschwinden
-    if (S.floor) for (let i = 0; i < E.length; i += 3) { v3.set(E[i]!, E[i + 1]!, E[i + 2]!).applyQuaternion(now); const deep = 0.01 - gy - v3.y; if (deep > worst) { worst = deep; rx = v3.x; ry = v3.y; rz = v3.z; nx = 0; ny = 1; nz = 0; } }
+    if (S.floor && low) for (let i = 0; i < E.length; i += 3) { v3.set(E[i]!, E[i + 1]!, E[i + 2]!).applyQuaternion(now); const deep = 0.01 - gy - v3.y; if (deep > worst) { worst = deep; rx = v3.x; ry = v3.y; rz = v3.z; nx = 0; ny = 1; nz = 0; } }
     if (worst <= 0.004) break; const r2 = rx * rx + ry * ry + rz * rz, ax = ry * nz - rz * ny, ay = rz * nx - rx * nz, az = rx * ny - ry * nx, s2 = ax * ax + ay * ay + az * az, s = Math.sqrt(s2); if (s < 1e-4) break;
     q1.setFromAxisAngle(v3.set(ax / s, ay / s, az / s), Math.min(0.6, (worst * 1.05 * s) / Math.max(s2, 0.15 * r2))); now.premultiply(q1); fix.premultiply(q1);
   }

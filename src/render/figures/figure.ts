@@ -1,6 +1,6 @@
 /** Laufzeitfigur: verbindet Modell, Posenlogik, Nachschwingen, Material und Zustandsdarstellung. */
 import * as THREE from 'three';
-import type { AnimClip } from '../../contracts/ids';
+import { CLASS_IDS, type AnimClip } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
@@ -20,7 +20,7 @@ import { ChainSim, type Capsule } from './anim/chains';
 import { wornChains } from './anim/worn';
 import { bakeMove, fan, getClip, stancePose, variants } from './anim/clips';
 import { CARRY, RELAXED } from './anim/gestures';
-import { Folk } from './anim/folk';
+import { Folk , type Held } from './anim/folk';
 import { SIGNATURE } from './anim/people';
 import { bulkOf, emptyHands, hanging, type Hanging } from './anim/bulk';
 import { HURT, actsOf, listener, speech, stirsFor, type Act, type Stirs } from './anim/stir';
@@ -47,7 +47,7 @@ import { clearOf } from '../closeup';
 /** gemeinsames Material der Schattennetze (beidseitig, da Rückseiten entfallen) */
 const SHADOW_MAT = shadowOnly(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })), /** eigenes Tiefenmaterial: Teilten Figuren, Stapel und Netze eines, suchte Three.js bei jedem Wechsel das Programm neu */ SHADOW_DEPTH = new THREE.MeshDepthMaterial();
 /** Richtung zur Kamera aus dem letzten Bild (Weltraum) */
-const camDir = new THREE.Vector3(0, 0.82, 0.57), sling = new THREE.Vector3(), slope = new THREE.Vector3(), slingQ = new THREE.Quaternion(), FWD = new THREE.Vector3(0, 0, 1), BACK = new THREE.Vector3(0, 0.12, -1).normalize();
+const camDir = new THREE.Vector3(0, 0.82, 0.57), sling = new THREE.Vector3(), slope = new THREE.Vector3(), slingQ = new THREE.Quaternion(), slungP = new THREE.Vector3(), slungQ = new THREE.Quaternion(), FWD = new THREE.Vector3(0, 0, 1), BACK = new THREE.Vector3(0, 0.12, -1).normalize();
 const TAU = Math.PI * 2;
 const BIPED_CAPS = (rig: Rig): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.1 }, { a: B.legR, b: B.shinR, r: 0.1 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }]; };
 
@@ -96,19 +96,22 @@ export class RiggedFigure implements Figure {
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; if (m.pelt) u.uPelt.value.set(m.pelt); u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
     this.mesh.onBeforeRender = (_r, _s, cam, _g) => { this.drawn = this.frame; this.shown = true; const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); if (m.far) seeFrom(cam); const g = _g; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = (_r, _s, _c, g) => g.setDrawRange(0, Infinity);
-    this.gait = { ...GAIT, ...m.gait, ...gaitOf(m.key) }; this.body = new BodyDynamics(bodyOf(m.key)); this.legW.set(1); this.upW.set(1); this.restW.set(1); this.stillW.set(1); this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...(m.key.startsWith('film_') ? { tuck: true } : { bulk: bulkOf(m) }), empty: emptyHands(m), ...m.opts }; this.hung = hanging(m);
-    this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.A.set(this.stance); this.B.set(this.stance); const over = (k: Parameters<typeof poseOf>[0] | undefined) => { if (!k || this.quad || m.moves || m.stance?.R) return null; const p = poseOf(k, this.stance); for (let i = 0; i < C.N; i++) p[i]! -= this.stance[i]!; return p; }; this.carry = over(CARRY[m.style]); this.wound = over(HURT[m.style]); this.stirs = stirsFor(m); this.folk = m.key.startsWith('npc_'); this.ease = over(RELAXED[m.style]); this.stand(); this.status = new StatusVisuals(this);
+    this.gait = { ...GAIT, ...m.gait, ...gaitOf(m.key) }; this.body = new BodyDynamics(bodyOf(m.key)); this.legW.set(1); this.upW.set(1); this.restW.set(1); this.stillW.set(1); this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...(m.key.startsWith('film_') ? { tuck: true } : { bulk: bulkOf(m) }), empty: emptyHands(m), ...m.opts }; this.hung = hanging(m); this.lengthen();
+    this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.A.set(this.stance); this.B.set(this.stance); const over = (k: Parameters<typeof poseOf>[0] | undefined) => { if (!k || this.quad || m.moves || m.stance?.R) return null; const p = poseOf(k, this.stance); for (let i = 0; i < C.N; i++) p[i]! -= this.stance[i]!; return p; }; this.carry = over(m.carry ?? CARRY[m.style]); this.wound = over(HURT[m.style]); this.stirs = stirsFor(m); this.folk = m.key.startsWith('npc_'); this.ease = over(RELAXED[m.style]); this.stand(); this.status = new StatusVisuals(this);
   }
+  /** Leute halten ihre Waffen vom eigenen Körper frei; Gegner und Bosse haben eigens geschriebene Bewegungen, deren Treffer sitzen müssen */
+  /** Eigene Waffen sind länger, als die Grundform nennt: Die Spitze zählt aus dem Netz */
+  private lengthen() { const t = this.model.tip, E = this.opts.bulk?.ends.R; if (!E || !this.opts.bulk!.folk || !t || t[2] <= 0.2) return; let far = t[2]; for (let i = 2; i < E.length; i += 3) far = Math.max(far, E[i]!); this.opts.reach = far; }
   /** Alles, was an den Maßen des Skeletts hängt: Beinlänge, Füße, Ketten */
   private stand() {
     const m = this.model, rig = m.rig; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
-    if (this.quad) { const L = this.LL, r = rig.pos, at = [Q4.FL, Q4.FR, Q4.BL, Q4.BR]; this.feet = new Feet(QUAD_FEET, at.map((b) => r[b * 3]! / L), at.map((b, i) => (r[b * 3 + 2]! + (i < 2 ? 0.02 : 0.02 * L)) / L), false); } else if (!this.opts.hover) { const o = this.opts, L = this.LL, r = rig.pos; this.feet = new Feet([C.fR, C.fL], [r[B.footR * 3]! / L - o.wide, r[B.footL * 3]! / L + o.wide], [r[B.footR * 3 + 2]! / L, r[B.footL * 3 + 2]! / L], true); this.feet.ball = (r[B.toeR * 3 + 2]! - r[B.footR * 3 + 2]!) / L; this.feet.hub = clamp(0.75 / L, 1, 1.9); } this.chains = new ChainSim(this.S, wornChains(rig, m.solid ?? m.geometry), m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1;
+    if (this.quad) { const L = this.LL, r = rig.pos, at = [Q4.FL, Q4.FR, Q4.BL, Q4.BR]; this.feet = new Feet(QUAD_FEET, at.map((b) => r[b * 3]! / L), at.map((b, i) => (r[b * 3 + 2]! + (i < 2 ? 0.02 : 0.02 * L)) / L), false); } else if (!this.opts.hover) { const o = this.opts, L = this.LL, r = rig.pos; this.feet = new Feet([C.fR, C.fL], [r[B.footR * 3]! / L - o.wide, r[B.footL * 3]! / L + o.wide], [r[B.footR * 3 + 2]! / L, r[B.footL * 3 + 2]! / L], true); this.feet.ball = (r[B.toeR * 3 + 2]! - r[B.footR * 3 + 2]!) / L; this.feet.hub = clamp(0.75 / L, 1, 1.9); } this.chains = new ChainSim(this.S, wornChains(rig, m.solid ?? m.geometry), m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : BIPED_CAPS(rig))); this.chains.wind = m.wind ?? 1; if (this.feet) this.feet.steps = !!this.opts.bulk?.folk;
   }
   /** Hängendes, das am Boden liegen bleibt */ private hung: Hanging[] = [];
   /** Netz, mit dem die Figur zuletzt gebaut oder nachgezogen wurde */ private shape: THREE.BufferGeometry;
   /** Das Modell hat seine Netze getauscht, weil seine Datei erst jetzt kam (figures/index.ts, `refresh`) */
   private reshape() {
-    const m = this.model; this.unmix(); this.shape = this.mesh.geometry = m.geometry; this.stage = 1; this.S = new BoneState(m.rig); this._xc = undefined; this.feet = null; if (this.opts.bulk) this.opts.bulk = bulkOf(m); this.opts.empty = emptyHands(m); this.hung = hanging(m); this.stand(); // das neue Modell kann andere Körpermaße haben
+    const m = this.model; this.unmix(); this.shape = this.mesh.geometry = m.geometry; this.stage = 1; this.S = new BoneState(m.rig); this._xc = undefined; this.feet = null; if (this.opts.bulk) this.opts.bulk = bulkOf(m); this.opts.empty = emptyHands(m); this.hung = hanging(m); this.lengthen(); this.stand(); // das neue Modell kann andere Körpermaße haben
     if (this.pre) this.pre.geometry = m.geometry;
     if (this.shadow) this.shadow.geometry = shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34);
   }
@@ -125,7 +128,7 @@ export class RiggedFigure implements Figure {
     for (const i of this.stiff) S.follow(i); // Zusatzknochen starr; Ketten setzen ihre Knochen danach selbst
     if (this.feet && !this.quad) this.shoulder(S, dt);
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
-    applyRoot(S, this.P, this.LL, S.n); if (this.quad) layLegs(S, this.P, m.quad!); else { clearFloor(S, this.P, this.LL / 0.89); } if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed ? this.opts.bulk?.wide : 0, !this.quad && !!this.opts.bulk); if (!this.quad && this.opts.bulk) layHands(S, m.rig.body, this.opts.bulk, this.LL / 0.89, a.dead || a.downed || !this.clip?.phased); if (this.hung.length) layHanging(S, this.hung); this.root.updateWorldMatrix(true, false); this.chains.view(sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x)); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
+    applyRoot(S, this.P, this.LL, S.n); if (this.quad) layLegs(S, this.P, m.quad!); else { clearFloor(S, this.P, this.LL / 0.89); } if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed || this.opts.bulk?.folk ? this.opts.bulk?.wide : 0, !this.quad && !!this.opts.bulk); if (!this.quad && this.opts.bulk) layHands(S, m.rig.body, this.opts.bulk, this.LL / 0.89, a.dead || a.downed || !this.clip?.phased); if (this.hung.length) layHanging(S, this.hung); this.root.updateWorldMatrix(true, false); this.chains.view(sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x)); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
   }
   /** 0..1: weiches Erscheinen und Verschwinden, gesetzt von der Bühne */ presence = 1; /** wurde seit dem letzten Zurücksetzen gezeichnet */ shown = true;
   /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }
@@ -249,7 +252,7 @@ export class RiggedFigure implements Figure {
   }
   /** Schützling, Befreiter oder Träger: Haltung nach der Lage (folk.ts) */ private role: Folk | null = null;
   private act(P: Pose, dt: number, rest: number, still: number, speed: number, a: Actor, s: GameSession | null) {
-    if (this.quad || !this.feet) return; if (!this.role) { if (!Folk.wants(a, s, nameOf(this.model.key))) return; this.role = new Folk(this.stance, this.model.style, nameOf(this.model.key), (k, d) => this.emote(k, d)); }
+    if (this.quad || !this.feet) return; if (!this.role) { if (!Folk.wants(a, s, nameOf(this.model.key))) return; this.role = new Folk(this.stance, this.model.style, nameOf(this.model.key), (k, d) => this.emote(k, d), this.held()); }
     this.role.apply(P, dt, rest, still, speed, a, s); if (!this.role.busy && !Folk.wants(a, s, nameOf(this.model.key))) this.role = null;
   }
   private fought = -9; /** Clipebene steht in der Haltung, nichts zu tun */ private resting = false; private calm = false; private gesture: Clip | null = null; private gestT = 0; private gestW = new Spring(); private gestAt = this.time + 5 + Math.random() * 6; private lastGesture: Move | null = null; private carry: Pose | null; private ease: Pose | null; private G = newPose();
@@ -265,14 +268,19 @@ export class RiggedFigure implements Figure {
   /** Handlung außerhalb des Kampfs, in `delay` Sekunden; verfällt, wenn die Figur bis dahin nicht dazu kommt */
   /** Blickrichtung im Gespräch (Welt), null = frei */ face(dir: number | null) { this.gaze = dir; } private gaze: number | null = null;
   soften(lamp: number, hatch: number) { this.mat.u.uLamp.value = lamp; const e = this.mat.material.userData.engrave as { uEngHatch?: THREE.IUniform<number> } | undefined; if (e?.uEngHatch) e.uEngHatch.value = hatch; }
-  emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay, act }; }
+  /** volle Hände */ private held(): Held { const e = emptyHands(this.model), both = this.stance[C.two]! > 0.5; return { R: both || !e.R, L: both || !e.L }; }
+  emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act, this.held()); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay, act }; }
   /** letzte Handlung */ private doing: Act | undefined;
   /** Zum Streicheln wandern Waffe und Schild auf den Rücken: Beide Hände sind frei */ private slung = new Spring();
+  /** Was an einem Waffenknochen hängt (schwebender Kern, Splitter, Buch) */ private carried = new Map<number, number[]>(); private carriedOf: unknown;
+  private riders(i: number): number[] { const r = this.model.rig; if (this.carriedOf !== r) { this.carriedOf = r; this.carried.clear(); } let l = this.carried.get(i); if (!l) { const on = new Set([i]); l = []; for (let b = 0; b < r.parent.length; b++) if (on.has(r.parent[b]!)) { on.add(b); l.push(b); } this.carried.set(i, l); } return l; }
   private shoulder(S: BoneState, dt: number) {
     const pets = !!this.gesture && this.kind === 'act' && this.doing === 'pet' && this.gestT < this.gesture.dur - 0.35, w = clamp01(this.slung.step(pets ? 1 : 0, 9, 1, dt)); if (w < 0.004) return;
     const p = S.p[B.chest]!, q = S.q[B.chest]!, k = w * w * (3 - 2 * w), style = this.model.style; for (const [i, side] of [[B.wpnR, -1], [B.wpnL, 1]] as const) {
-      const board = i === B.wpnL && style === 'shield'; S.p[i]!.lerp(sling.set(board ? 0 : side * 0.16, board ? 0 : 0.2, board ? -0.36 : -0.27).applyQuaternion(q).add(p), k);
-      S.q[i]!.slerp(slingQ.setFromUnitVectors(FWD, board ? BACK : slope.set(-side * 0.5, -0.86, -0.06).normalize()).premultiply(q), k);
+      const board = i === B.wpnL && style === 'shield', floats = i === B.wpnL && style === 'focus', at = S.p[i]!, turn = S.q[i]!; slungP.copy(at); slungQ.copy(turn).invert();
+      at.lerp((floats ? sling.set(0.34, 0.02, -0.34) : sling.set(board ? 0 : side * 0.16, board ? 0 : 0.2, board ? -0.36 : -0.27)).applyQuaternion(q).add(p), k); // Fokus, Kristall und Buch schweben derweil hinter der Schulter
+      if (!floats) turn.slerp(slingQ.setFromUnitVectors(FWD, board ? BACK : slope.set(-side * 0.5, -0.86, -0.06).normalize()).premultiply(q), k);
+      slungQ.premultiply(turn); for (const c of this.riders(i)) { S.p[c]!.sub(slungP).applyQuaternion(slungQ).add(at); S.q[c]!.premultiply(slungQ); }
     }
   }
   /** Meldet die begonnene Geste, damit man sie an der Figur hört */
