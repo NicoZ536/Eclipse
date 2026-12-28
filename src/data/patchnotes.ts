@@ -10,11 +10,11 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
   { nr: 75, date: '2026-12-28', lines: [
-    'Schwere Hämmer schwingen sauber über den Kopf und bleiben fest in der Hand.',
-    'Das Lichtpferd setzt im Galopp richtig auf, statt über dem Boden zu gleiten.',
-    'Bäume tragen dichteres Laub, und auf vereisten Kohlenmeilern und Glocken liegt Schnee.',
-    'Objekte, die vorher schöner waren, haben ihre alte Form zurück.',
-    'Gegner und Bosse drehen sich aus dem Lauf ohne Ruck um.',
+    'Gegner erscheinen nicht mehr in Objekten oder in Lücken, aus denen sie nicht herauskommen.',
+    'Eingesteckte Aufzeichnungen verschwinden und liegen nicht mehr weiter da.',
+    'Durch Aldrics Schild könnt ihr von hinten nicht mehr hindurchsehen.',
+    'Schwere Hämmer schwingen sauber über den Kopf, und Gegner wenden aus dem Lauf ohne Ruck.',
+    'Bäume tragen dichteres Laub, und das Lichtpferd setzt im Galopp richtig auf.',
   ] },
   { nr: 74, date: '2026-12-28', lines: [
     'Fast alle Handschuhe, Beinteile und Stiefel sind neu geformt, dazu weitere Umhänge und Ringe.',
