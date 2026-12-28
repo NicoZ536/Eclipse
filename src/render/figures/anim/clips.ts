@@ -50,9 +50,13 @@ export function getClip(style: StyleId, clip: AnimClip, key = '', over?: Base): 
 export function variants(style: StyleId, clip: AnimClip, side: Side, kind: string): readonly Move[] {
   switch (clip) { case 'dodge': return (DODGES[kind] ?? DODGES.other!)[side]; case 'hit': return HITS[side]; case 'stagger': return (STANCE[style].two ? STAGGERS2 : STAGGERS)[side]; case 'death': return DEATHS[side]; }
   if (clip === 'interact' && style === 'shield') return INTERACT_COVERED;
+  if (clip === 'downed' && style === 'focus') return DOWNED_LADEN;
+  if (clip === 'interact' && style === 'focus') return INTERACT_LADEN;
   if (clip === 'stun' && style === 'focus') return STUN_LADEN; // mit Buch oder Kristall in der Hand greift sich niemand an den Kopf
   return REPERTOIRE[style][clip] ?? REPERTOIRE.common[clip] ?? STATES[clip] ?? NONE;
 }
+/** Buch, Fokus oder Kristall in der Linken: Kniend und hockend bleibt sie über dem vorderen Knie statt am Schienbein */
+const raised = (m: Move, L: [number, number, number]): Move => ({ ...m, k: m.k.map((q) => (q.L ? { ...q, L } : q)) }), DOWNED_LADEN = STATES.downed!.map((m) => raised(m, [0.3, -0.2, 0.6])), INTERACT_LADEN = STATES.interact!.map((m) => raised(m, [0.16, -0.2, 0.74]));
 const STUN_LADEN = STATES.stun!.slice(0, 1).map((m) => ({ ...m, k: m.k.map((q) => (q.L ? { ...q, L: [0.46, -0.62, 0.44] as [number, number, number] } : q)) })), NONE: readonly Move[] = [], baked = new WeakMap<Move, Map<Pose, Clip>>();
 /** Bäckt eine Fassung über der Haltung der Figur, einmal je Haltung */
 export function bakeMove(m: Move, stance: Pose, paws = false): Clip { let l = baked.get(m); if (!l) baked.set(m, (l = new Map())); let c = l.get(stance); if (!c) l.set(stance, (c = bakeClip(stance, m.k, m.o, paws))); return c; }
