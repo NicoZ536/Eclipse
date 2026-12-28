@@ -17,7 +17,7 @@ import { boxOf, faceNormals, pointNormals, refine, weld, type Mesh } from './net
 import { encodeModel } from './schreiben';
 import { takeOver, type SkeletonReport } from './uebernahme';
 import { strays, withoutSplinters } from './splitter';
-import { levelFaces, pieceFaces } from './stueck';
+import { levelFaces, pieceFaces, windowFaces } from './stueck';
 import { bindParts, separate } from './teile';
 import { stagesOf, type Stage } from './vereinfachen';
 import { templateOf, type Template } from './vorbild';
@@ -95,11 +95,12 @@ function slim(P: { [i: number]: number; length: number }, o: { above: number; de
     P[i + 2] = P[i + 2]! * (1 + (o.depth - 1) * share);
   }
 }
-/** Drückt alles oberhalb von `above` in der Höhe zusammen */
-function squash(list: { [i: number]: number; length: number }, above: number, scale: number) {
+/** Drückt alles oberhalb von `above` und unterhalb von `below` in der Höhe zusammen */
+function squash(list: { [i: number]: number; length: number }, { above = Infinity, below = -Infinity, scale }: NonNullable<Settings['squash']>) {
   for (let i = 1; i < list.length; i += 3) {
     const y = list[i]!;
     if (y > above) list[i] = above + (y - above) * scale;
+    else if (y < below) list[i] = below + (y - below) * scale;
   }
 }
 /** Zieht das Stück um seine Mitte in jede Richtung um ein eigenes Maß */
@@ -115,9 +116,10 @@ export async function convert(glb: Uint8Array, settings: Settings): Promise<{ fi
   let soup: Soup = await readGlb(glb); const source = soup.material.length;
   if (s.piece) soup = pickFaces(soup, Uint32Array.from(pieceFaces(soup.position, s.piece, s.facing, s.up)));
   if (s.level) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.level, s.facing, s.up)));
+  if (s.window) soup = pickFaces(soup, Uint32Array.from(windowFaces(soup.position, s.window, s.facing, s.up)));
   align(soup.position, s, template, soup.skeleton?.pos);
   if (s.drop) soup = trimmed(soup, s.drop);
-  if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash.above, s.squash.scale);
+  if (s.squash) for (const list of [soup.position, soup.skeleton?.pos ?? []]) squash(list, s.squash);
   if (s.stretch) stretch(soup.position, s.stretch);
   if (s.slim) slim(soup.position, s.slim);
   // Farbkanten der Textur brauchen Punkte: Große Dreiecke mit mehreren Farben werden geteilt

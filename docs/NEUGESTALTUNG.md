@@ -200,6 +200,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 |---|---|
 | `source` | GLB relativ zur Angabedatei, statt `--quelle` |
 | `piece` | Die GLB zeigt mehrere Gegenstände nebeneinander: `[2, 4]` nimmt den zweiten von vier, von vorn gesehen von links. Ein Satz kostet so viel wie ein einzelnes Stück |
+| `window` | `[links, rechts, unten, oben]` als Anteile, von vorn gesehen, nach `piece` und `level`: trennt verwachsene Nachbarn (mit `"piece": [1, 1]`) und schneidet Überstehendes ab, bevor die Größe gemessen wird |
 | `facing`, `up` | Blickrichtung und Oberseite in der GLB, z. B. `"-x"`, `"+z"` (Standard `+z`, `+y`) |
 | `rotate`, `height`, `offset` | Drehung in Grad, Höhe und Verschiebung in Metern. Ohne `height` gilt die Größe des bisherigen Modells |
 | `center` | `feet` (Figuren), `box` (alles andere), `none` = Lage der GLB behalten |
@@ -216,7 +217,7 @@ Nur `kind` und `id` sind Pflicht. Tippfehler meldet der Umwandler.
 | `crease` | ab diesem Winkel bleibt eine Kante hart |
 | `without` | Knochen, an die nichts gebunden wird; `cape*` meint alle mit diesem Anfang |
 | `drop` | Kästen (zwei Ecken in Metern), deren Dreiecke wegfallen: abstehende Zweige und Splitter, die vereinfacht in der Luft hingen |
-| `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast |
+| `squash` | `{ "above": 1.1, "scale": 0.4 }`: drückt alles über dieser Höhe zusammen, etwa eine zu hohe Schneelast; mit `below` ebenso alles darunter |
 | `slim` | `{ "above": 1.1, "depth": 0.76, "wide": 0.2 }`: macht Brust und Kragen flacher, die Arme bleiben |
 | `parts` | Teile einzeln an Spielknochen setzen, siehe „Tiere aus Teilen“ |
 | `flames` | Flammen einer Requisite: `[x, y, z, Größe]`; sie bewegen sich wie bisher |
