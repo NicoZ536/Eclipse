@@ -47,7 +47,7 @@ export const LINKS: Look = {
     D: ort('Gerissene Stelle', {
       floor: [[G.dirt, -5, 0, 5, 7, 1.4, 0, 'rund']],
       mass: [[SOLID.void, 9.4, 4.4, 3.6, 3, 1, 0, 'rund'], [SOLID.void, -10.4, -7.6, 3, 2.4, 1, 0, 'rund']],
-      tall: [['sun_link', -6.2, -1.6, 0.5, 1.1, 1], ['sun_link', -5.2, 6.4, 2.4, 1.1, 1]],
+      tall: [['sun_link', -6.2, -1.6, 0.5, 1.1, 1], ['sun_link', -5.6, 7, 2.2, 0.9, 1]],
       set: [['rubble', -1.4, -6.2, 0.3], ['rubble', 5.4, 5.4, 1, 0.9], ['rubble', -8, 2.4, 0.4], ['chain_pillar', 7, 0.6, -0.9, 1], ['banner_torn', -3.4, -8.2, 0.1], ['bones', -3.2, 1.6], ['obsidian', 0.6, -8.8, 0, 1.1], ['brazier', -3.6, -7, 0, 1.1], ['crate', -8.4, 5, 0.5, 1, 3]],
     }),
     // Schwarze Sonne im Boden, vier Anker, ein Stein mit den Namen der Schmiede
@@ -144,8 +144,8 @@ export const KARHAZ: Look = {
     // Das Heer, das vor den Helden kam, ist nur bis ans Ufer gelangt
     S: ort('Das Ufer', {
       floor: [[G.dirt, 0, 2, 8, 6, 1.4, 0, 'rund'], [G.path, 0, -5, 2.6, 5, 0.3]],
-      tall: [['charred_tree', -8.4, -4.4, 0.4, 1.7, 0]],
-      set: [['tent', -7.8, 1.2, 1.1, 0.9, 1], ['banner_torn', -5.4, -5.4, 0.1], ['banner_torn', 5.6, -5.6, -0.1], ['weapon_rack', 7.6, -2, -0.9], ['weapon_rack', 7.4, 1.4, -1.2], ['cart', 6.6, 5, 2.4, 1, 1], ['bones', -2, 6.4], ['bones', 2.4, 7, 2], ['skull_pile', -5.4, 5.8], ['gravestone', -4, 7.6, 0.2], ['gravestone', -2.2, 8.4, 0.1]],
+      tall: [['charred_tree', -8.4, -4.4, 0.4, 1.7, 0], ['tent', -9.2, 1.6, 1.1, 0.85, 1]],
+      set: [['banner_torn', -5.4, -5.4, 0.1], ['banner_torn', 5.6, -5.6, -0.1], ['weapon_rack', 7.6, -2, -0.9], ['weapon_rack', 7.4, 1.4, -1.2], ['cart', 6.6, 5, 2.4, 1, 1], ['bones', -2, 6.4], ['bones', 2.4, 7, 2], ['skull_pile', -5.4, 5.8], ['gravestone', -4, 7.6, 0.2], ['gravestone', -2.2, 8.4, 0.1]],
       more(_s, x) { posts(x, 8.2, 3.6, (t) => t.put('brazier', 0, 0, 0, { scale: 1.3 })); arch(x, 9.4, 1.7); },
     }),
     // Zuerst zeigt er sich, wie er war: ein König im Licht

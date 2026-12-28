@@ -27,7 +27,7 @@ export const WELLS: Look = {
     // Der Weg läuft hier über die Dachfirste, nicht zwischen den Häusern
     B: ort('Zwischen den Dächern', {
       floor: [[G.wood, 4.4, -5.6, 3, 2.4, 0.4, 0.2], [G.wood, 0.4, 6.8, 3, 1.8, 0.4], [G.dirt, 0, 0, 4, 3, 1, 0, 'rund']],
-      tall: [['roof_buried', 0.4, 9, 0.1, 0.9, 1], ['roof_buried', 3.8, -8, 0.2, 1.05, 0], ['roof_buried', 8.4, -5, -0.5, 1, 1], ['chimney', 1, -7, 0, 0.55, 1]],
+      tall: [['roof_buried', 0.4, 9, 0.1, 0.9, 1], ['roof_buried', 3.8, -8, 0.2, 1.05, 0], ['roof_buried', 8.4, -5, -0.5, 1, 1]],
       set: [['crate', 6, -2.8, 0.3, 1, 2], ['urn', 3.4, -3.8, 0, 1.2], ['urn', -4.4, 7.6, 0, 1.2], ['rubble', 5, 6.6, 0.4], ['banner_torn', -3, 7.4, 0.2], ['bones', 2.6, 5]],
     }),
     K: ort('Der Dachboden', {
@@ -39,7 +39,7 @@ export const WELLS: Look = {
     C: ort('Brunnen der Gerber', {
       mark: [3.4, -5.4],
       floor: [[G.tile, 3.4, -4.4, 5, 3.6, 0.6, 0, 'rund'], [G.shallow, -5.4, 4.4, 1.4, 1.1, 0.2, 0, 'rund'], [G.shallow, -2, 6.6, 1.4, 1.1, 0.2, 0, 'rund'], [G.dirt, -5, 5, 5, 4, 1, 0, 'rund']],
-      tall: [['roof_buried', 6.6, -8.4, -0.3, 1.05, 0], ['pelt_rack', 8.8, -1.6, -0.9, 1, 1020], ['pelt_rack', 8, 2, -1.1, 1, 1021]],
+      tall: [['roof_buried', 8.4, -7.6, -0.5, 0.9, 0], ['pelt_rack', 8.8, -1.6, -0.9, 1, 1020], ['pelt_rack', 8, 2, -1.1, 1, 1021]],
       set: [['pelt_rack', -8, 1.6, 0.9, 1, 1020], ['barrel', -7.4, 5, 0, 1, 1], ['barrel', -4.4, 7.4, 0, 1, 3], ['table', -5.6, 1.6, 0.8], ['lantern', 0.6, -7.6, 0, 1.1, 0], ['fence', -0.4, 9, 0.1, 1, 1], ['urn', 6.4, -2.6, 0, 1.2], ['bones', -3.4, 4]],
     }),
     // Ein Fuhrwerk blieb stecken und wurde selbst zum Hügel
@@ -243,7 +243,7 @@ export const GLAZIERS: Look = {
     A: ort('Die Lehmgrube', {
       mark: [-4.4, 4.6],
       floor: [[G.shallow, -6.4, -3.4, 3.6, 2.8, 0.8, 0, 'rund'], [G.wood, -4.4, 0.6, 2.2, 0.8, 0.1, 0.3]],
-      tall: [['house_ruin', -0.6, -8.6, 0.1, 0.9, 1]],
+      tall: [['house_ruin', -0.8, -9.4, 0.1, 0.85, 1]],
       set: [['cart', -7, -3.4, 0.8, 1, 1], ['barrel', -9, -0.6, 0, 1, 1], ['sacks', -8.8, 2.4, 0.6], ['rock_large', -4, -6.8, 0.3, 0.7], ['crate', 3, -6.4, 0.2, 1, 3], ['glass_orbs', 7.8, -1.2, -1, 1, 0], ['fence', 0.4, 9, 0.1, 1, 0], ['lantern', 7, 1.4, 0, 1.1, 0], ['stump', -7.4, 6.4]],
     }),
     // Der große Ofen brennt noch. Um ihn stehen vier Stände, als käme gleich jemand zurück
@@ -276,8 +276,8 @@ export const GLAZIERS: Look = {
     // Hinter dem letzten Zaun beginnt wieder die Asche
     X: ort('Hinter dem Dorf', {
       floor: [[G.moss, 0, 0, 8, 6, 1.6, 0, 'rund'], [G.ash, 5, 5, 5, 4, 1.4, 0, 'rund']],
-      tall: [['tent', 6.4, 5.4, -1.6, 0.85, 1], ['charred_tree', 3.4, -7.4, 0.2, 1.9, 0], ['tree_dead', -3.6, -7.6, 0.4, 1.3, 2]],
-      set: [['fence', 7.4, -4.6, -0.7, 1, 0], ['fence', 9, -1.4, -1.3, 1, 1], ['fence', 9, 2.2, -1.7, 1, 0], ['glass_orbs', 0.4, -6.6, 0, 0.9, 1], ['lantern', -1.4, -5.8, 0, 1.1, 0], ['stump', -4.6, 6.6, 0, 1.1], ['log', 0.8, 8.2, 0.2, 0.9, 1], ['gravestone', -7, -5, 0.4], ['bush', 6.4, -6.4]],
+      tall: [['charred_tree', 3.4, -7.4, 0.2, 1.9, 0], ['tree_dead', -3.6, -7.6, 0.4, 1.3, 2]],
+      set: [['fence', 7.4, -4.6, -0.7, 1, 0], ['fence', 9, -1.4, -1.3, 1, 1], ['fence', 9, 2.2, -1.7, 1, 0], ['glass_orbs', 0.4, -6.6, 0, 0.9, 1], ['lantern', -1.4, -5.8, 0, 1.1, 0], ['cart', 6.2, 5.2, 2.2, 1, 0], ['stump', -4.6, 6.6, 0, 1.1], ['log', 0.8, 8.2, 0.2, 0.9, 1], ['gravestone', -7, -5, 0.4], ['bush', 6.4, -6.4]],
     }),
   },
   legs(c, p) {

@@ -35,6 +35,7 @@ export function pin(s: Stage, plan: Plan, [kind, r, f, rot = 0, scale = 1, varia
   const q = s.w(r, f); if (!o.inSolid && !(o.core && exact.hypot(r, f) < o.core) && offWay(plan, q) < Math.max(2.5, 1.7 + (COLLIDE[kind] ?? 0) * scale)) { skipped.log?.push({ kind, ...q }); return null; }
   return s.put(kind, r, f, rot, { scale, onLane: true, ...(o.tall ? { tall: true } : {}), ...(o.inSolid ? { inSolid: true } : {}), ...(variant === undefined ? {} : { variant }) });
 }
+/** Groß genug, um den Ort auszumachen */ const grand = ([kind, , , , scale = 1]: Piece) => (COLLIDE[kind] ?? 0) * scale >= 0.85;
 export function ort(name: string, o: Place): RoomModule {
   const mark = o.mark;
   return {
@@ -47,11 +48,13 @@ export function ort(name: string, o: Place): RoomModule {
       for (const [kind, r, f, , scale = 1] of o.tall ?? []) { const q = s.w(r, f), reach = (COLLIDE[kind] ?? 0.5) * scale * 1.2 + 1.3; c.carve(sdCircle(q.x, q.z, reach), q, reach + 2, c.open(x.room.x, x.room.z) ? c.ground[c.idx(x.room.x, x.room.z)]! : GROUND.dirt, 0, x.room.id + 1); }
       for (const m of o.mass ?? []) { const { p, sd } = sdf(s, m); c.block(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0); }
       for (const m of o.floor ?? []) { const { p, sd } = sdf(s, m); c.paint(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0.4); }
+      // Wahrzeichen stehen vor allem anderen: Ziele und Abläufe suchen sich ihren Platz daneben
+      for (const p of o.tall ?? []) if (grand(p)) pin(s, x.plan, p, { tall: true, ...(o.core ? { core: o.core } : {}) });
     },
     dress(x) {
       const s = stageOf(x, o.view);
       for (const p of o.far ?? []) pin(s, x.plan, p, { tall: true, inSolid: true });
-      for (const p of o.tall ?? []) pin(s, x.plan, p, { tall: true, ...(o.core ? { core: o.core } : {}) });
+      for (const p of o.tall ?? []) if (!grand(p)) pin(s, x.plan, p, { tall: true, ...(o.core ? { core: o.core } : {}) });
       for (const p of o.set) pin(s, x.plan, p);
       o.more?.(s, x);
     },

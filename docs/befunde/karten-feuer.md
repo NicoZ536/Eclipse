@@ -2,9 +2,21 @@
 
 Zweig `claude/karten-feuer`. Auftrag: `karten-auftrag.md`. Die Karten sind der Reihe nach fertig; was hier nicht steht, ist noch beim Alten.
 
+## Stand
+
+| Gebiet | fertig | offen |
+|---|---|---|
+| Aschelande | 20 von 39 Auftragskarten | `ash_hammer`, `ash_bandages`, `ash_jester`, `ash_cellar`, `ash_treasure`, `ash_telescope`, `ash_salt`, `ash_bricks`, `ash_caravan`, `cit_beast`, `cit_coal`, `frost_stones`, `morning_glass`, `doors_chainforge`, `doors_kiln`, `doors_links`, `doors_toys`, `hunt_powder`, `hunt_chainer`, dazu die freie Karte |
+| Wüste | 0 von 14 | alle, dazu die freie Karte |
+| Land im Morgen | 0 von 14 | alle, dazu die freie Karte |
+
+Die Robotermessungen laufen mit Grundausrüstung und dem Wächter allein. Einzelne Läufe schwanken stark, zwei bis acht Startwerte zeigen nur grobe Unterschiede. Zu viert lief bisher nur der allgemeine Test `missions.four`. Bei den freien Aufträgen liegt der Roboter vor und nach dem Umbau meist über dem Soll von 6 bis 9 Minuten.
+
+Leistung, an 16 Räumen auf `high` gemessen (1600×900): höchstens 44 Zeichenaufrufe und rund 130.000 Dreiecke.
+
 ## Befund vor dem Umbau
 
-67 Auftragskarten: 37 in den Aschelanden, 14 in der Wüste, 16 im Land im Morgen (Aufträge aus anderen Etappen zählen dort, wo sie spielen). Betrachtet in der Spielansicht des iPhone quer (852×393), nicht in der Übersicht.
+67 Auftragskarten: 39 in den Aschelanden, 14 in der Wüste, 14 im Land im Morgen (Aufträge aus anderen Etappen zählen dort, wo sie spielen). Betrachtet in der Spielansicht des iPhone quer (852×393), nicht in der Übersicht.
 
 - **Alles steht am Rand.** Szenen lagen 9 bis 13 m von der Raummitte entfernt. Das Telefon zeigt nach hinten und vorn nur etwa 8 m, das Wahrzeichen stand also meist außerhalb des Bildes. Übrig blieb eine leere Fläche mit ein paar Kisten an der Kante.
 - **Die Räume glichen sich.** Dieselben Bausteine (Feuerkorb mit Waffenständer, Schlackenhalde, Kettenanker) standen in fast jedem Raum.
@@ -126,10 +138,225 @@ Roboter, Startwert 1: vorher verloren, jetzt gewonnen nach 21,0 Minuten mit drei
 
 ![Vorher und nachher](karten-feuer/ash_karhaz.jpg)
 
+### Die verschütteten Brunnen: An der verschütteten Brunnenstraße
+
+Lichtgedanke: eine Laterne je Hof, dort ist das Wasser.
+
+- **Das Straßenende:** Die letzten Dächer ragen aus der Asche, die Fuhrwerke blieben hier stehen.
+- **Brunnen der Färber:** Bottiche und Wäscheleinen zwischen den Dächern; nur an einem Brunnen wächst Moos.
+- **Zwischen den Dächern:** Der Weg läuft über die Firste, und man kämpft zwischen den Giebeln.
+- **Der Dachboden:** Dielen, Kisten und ein Bett unter einem halben Dach.
+- **Brunnen der Gerber:** Häute auf Rahmen um Laugengruben, hinten der zweite Brunnen.
+- **Die verwehte Kreuzung:** Ein steckengebliebenes Fuhrwerk versperrt die halbe Straße.
+- **Der Brunnenplatz:** Der geflieste Platz unter dem Standbild, frei für die Nester.
+
+Roboter, fünf Startwerte: vorher 2 Siege, jetzt 3; gewonnene Läufe 17 bis 21 Minuten wie bisher.
+
+![Vorher und nachher](karten-feuer/ash_wells.jpg)
+
+### Glas für die Laternen: In der Glasschlucht
+
+Lichtgedanke: nur die Splitter leuchten.
+
+- **Der Einstieg:** Hier lagerten die Glassucher.
+- **Die singende Wand:** Übermannshohe Splitter im Halbkreis, davor schlafen die Bestien.
+- **Der Spalt:** Kaum breiter als zwei Schilde, an der Außenseite fehlt der Fels.
+- **Splittergrund:** Der Boden liegt voller Scherben, und von oben kommen neue.
+- **Schwarzer Knick:** Kisten voller Glas und ein stehengelassener Wagen in der Kurve.
+- **Die Glaswand:** Fünf Splitter bilden eine Wand, außen bleibt die Runde für den Dieb frei.
+
+Roboter, acht Startwerte: vorher 2 Siege, jetzt 5.
+
+![Vorher und nachher](karten-feuer/ash_glass.jpg)
+
+### Ein Feuer für die Verirrten: Auf dem Feuerfelsen
+
+Lichtgedanke: der Wald ist dunkel, vorn brennt das Feuer.
+
+- **Der Hangweg:** Ein verlassener Karren am Rand des Brandwalds.
+- **Der Holzschlag:** Gestapelte Stämme, dazwischen schlafen die Bestien.
+- **Köhlerplatz:** Zwei Meiler am Abgrund.
+- **Verbrannter Hain:** Fünf glimmende Stämme stehen über dem Weg.
+- **Der Holzstapel:** Hütte und Wintervorrat, außen die Runde für den Dieb.
+- **Die Felsnase:** Der letzte Fels: Das Feuer steht so, dass man es im ganzen Tal sieht.
+
+Roboter, Startwerte 3 bis 5: vorher 14,9 Minuten im Mittel, jetzt 16,6. Das ist länger, vermutlich weil der Dieb jetzt eine freie Runde hat.
+
+![Vorher und nachher](karten-feuer/ash_signal.jpg)
+
+### Der vergessene Lohn: An der alten Erzbahn
+
+Lichtgedanke: Signallaternen am Gleis.
+
+- **Das Verladegleis:** Kran und Kisten an der Rampe.
+- **Die Weiche:** Zwei Gleise treffen sich vor dem Stellwerk.
+- **Das Lohnbüro:** Zwei Zahltische vor dem Kassenhaus, davor die Absperrung für die Schlange.
+- **Das Viadukt:** Unter den Schwellen ist nichts mehr.
+- **Der Sprengplatz:** Der aufgebrochene Berg, die Fässer stehen noch bereit.
+- **Die Endstation:** Prellbock, Schmelzofen und Kran: Weiter fuhr hier niemand.
+
+Roboter, drei Startwerte: vorher 2 Siege, jetzt 3; 13,7 bis 16,2 Minuten.
+
+![Vorher und nachher](karten-feuer/ash_pay.jpg)
+
+### Die Glassucher: Im Glasbläserdorf
+
+Lichtgedanke: Glaskugeln glimmen vor den Türen.
+
+- **Der Dorfweg:** Zäune, ein Apfelkarren und der alte Torbogen.
+- **Die Lehmgrube:** Der Karren steht bis zur Achse im Wasser.
+- **Platz am Kuppelofen:** Der große Ofen brennt noch, man kämpft um ihn herum.
+- **Das Sandlager:** Ein Haufen heller Sand und die Säcke dazu.
+- **Die Schleiferei:** Bänke, Schleifstein und drei Käfige, von denen einer besetzt ist.
+- **Der Trockenhof:** Regale voller heißer Kugeln in einer Reihe.
+- **Hinter dem Dorf:** Am letzten Zaun beginnt wieder die Asche.
+
+Roboter, zwei Startwerte: vorher 1 Sieg, jetzt 2 (11,5 und 10,7 Minuten). Der Kuppelofen stand vorher nur in den Daten; gezeichnet wurde er nicht, weil der Weg durch die Mitte ihn verdrängte.
+
+![Vorher und nachher](karten-feuer/ash_glaziers.jpg)
+
+### Der alte Bauernhof: Auf dem alten Bauernhof
+
+Lichtgedanke: der rauchende Schornstein am Ende.
+
+- **Der Feldweg:** Zäune auf beiden Seiten und ein beladener Karren.
+- **Das Stoppelfeld:** Das letzte Getreide steht in Reihen, zwischen ihnen schleicht man hindurch.
+- **Der verkohlte Obstgarten:** Nur die Reihen der Bäume sind geblieben.
+- **Die Scheune:** Heu, Holz und außen die Runde für den Dieb.
+- **Der Rübenacker:** Rübenreihen am Brunnen, dort graben sich die Nester ein.
+- **Das Wohnhaus:** Dielen, Bett und Tisch ohne Dach, und der Schornstein raucht.
+
+Roboter, zwei Startwerte: vorher 13,4 und 16,5 Minuten, jetzt 16,1 und 14,9.
+
+![Vorher und nachher](karten-feuer/ash_siblings.jpg)
+
+### Maera geht mit: Auf dem Urnenberg
+
+Lichtgedanke: Kerzen, nach oben immer mehr.
+
+- **Der Fuß des Berges:** Ein Bogen über der ersten Stufe.
+- **Untere Terrasse:** Reihen gleicher Urnen, dazwischen schlafen die Wächter.
+- **Die erste Treppe:** Eine Statue bewacht die Kurve.
+- **Mittlere Terrasse:** Drei gleiche Gräber, eines ohne Namen.
+- **Obere Terrasse:** Offene Königssärge zwischen Feuerkörben.
+- **Die Bergkapelle:** Altar und Bänke unter freiem Himmel.
+
+Roboter, drei Startwerte: vorher 1 Sieg, jetzt 3.
+
+![Vorher und nachher](karten-feuer/ash_blessing.jpg)
+
+### Die dunkle Stunde: Rund um den Ascheschlund
+
+Lichtgedanke: Violett aus der Tiefe, Kerzen nur am sicheren Rand.
+
+- **Der sichere Rand:** Tallas Lager mit Zaun zum Abgrund.
+- **Riss am Knochenfeld:** Rippen eines Tiers, das nicht mehr weglief.
+- **Geneigter Fels:** Rastplatz unter einem schiefen Runenstein.
+- **Riss im Steinkreis:** Einige Steine des Kreises hat der Riss schon geholt.
+- **Abgebrochene Straße:** Das Pflaster endet an einem Loch.
+- **Riss am Abgrund:** Zwei Ketten halten den Splitter im Rand.
+
+Roboter, fünf Startwerte: vorher 4 Siege, jetzt 5. Im ersten Entwurf hing ein Lauf an der abgebrochenen Straße fest, dort ist jetzt mehr Platz.
+
+![Vorher und nachher](karten-feuer/ash_dark.jpg)
+
+### Schwerter für die Toten: In Karhaz’ Kaserne
+
+Lichtgedanke: Feuerkörbe in den Hofecken.
+
+- **Vor dem Kasernentor:** Ein Kampfplatz vor dem Tor.
+- **Die Waffenkammer:** Ständer an allen Wänden, ein Schleifstein davor.
+- **Der Exerzierplatz:** Heller Sand mit Übungspfosten.
+- **Die Arrestzelle:** Käfige in der Ecke.
+- **Die Schlafbaracken:** Betten in Reihen, jedes gemacht.
+- **Der Fahnenhof:** Schwarze Sonne im Pflaster vor dem Feldherrn.
+- **Das Hintertor:** Zwei Türme, dahinter die Straße hinaus.
+
+Roboter, drei Startwerte: vorher 14,4 · 12,2 · 12,5 Minuten, jetzt 15,0 · 13,2 · 16,1. Etwas länger.
+
+![Vorher und nachher](karten-feuer/ash_arsenal.jpg)
+
+### Die Ascheschlote: Zwischen den Ascheschloten
+
+Lichtgedanke: die Ofenlöcher der Schlote.
+
+- **Der Ascheweg:** Ein toter Baum und ein Karren mit Säcken.
+- **Der hustende Krater:** Der Schlot spuckt Brocken, sie liegen überall.
+- **Verstopfter Schlot:** Ein Schuttring um den kalten Ofen.
+- **Kleiner Krater:** Drei Dampflöcher, um die man herumkämpft.
+- **Der Doppelschlot:** Zwei Schlote aus einem Fuß, daneben die Fässer.
+- **Schlot an der Schlucht:** Ketten halten ihn noch, bis man sie löst.
+- **Jenseits der Schlucht:** Lager am alten Turm.
+
+Roboter, drei Startwerte: vorher 2 Siege, jetzt 3.
+
+![Vorher und nachher](karten-feuer/ash_vents.jpg)
+
+### Die Seelen in den Urnen: In der Urnenhöhle
+
+Lichtgedanke: Kerzen, dann Violett, am Ende Tageslicht.
+
+- **Der Höhlenmund:** Eine Laterne am Fels, die ersten Urnen.
+- **Kammer der tausend Urnen:** Urnen in Reihen, aus einer flüstert es.
+- **Der Knochengang:** Ein Gerippe füllt die halbe Höhle.
+- **Die Heizkammer:** Hier verbrennen sie, was in den Urnen war.
+- **Tropfengang:** Ein Teich mit leuchtenden Pilzen.
+- **Das Seelengefängnis:** Käfige und Urnen um einen Runenstein.
+- **Der Ausgang ins Licht:** Gräber auf hellem Gras.
+
+Roboter, drei Startwerte: vorher 1 Sieg, jetzt 2.
+
+![Vorher und nachher](karten-feuer/ash_urns.jpg)
+
+### Rostzahn: In der Knochenschlucht
+
+Lichtgedanke: offener Himmel, nur eine Laterne am Eingang.
+
+- **Der letzte Karren:** Zerstreute Ladung.
+- **Rostzahns Futterplatz:** Zertrümmerte Wagen gegenüber einem Gerippe.
+- **Unter den Rippen:** Man geht an Riesenrippen entlang wie an Säulen.
+- **Der Rammplatz:** Keine Säule steht mehr gerade.
+- **Rostzahns Bau:** Der Eingang ist der Schädel seines Vorgängers.
+
+Roboter, fünf Startwerte jetzt: 4 Siege; auf 1 bis 3 vorher 9,0 Minuten im Mittel, jetzt 7,3. Bis zu 97 m ohne Ereignis, vorher 68.
+
+![Vorher und nachher](karten-feuer/ash_tusk.jpg)
+
+### Der Glutrufer: Auf den Glutinseln
+
+Lichtgedanke: überall Glut von unten.
+
+- **Das Schlackenufer:** Der letzte feste Boden.
+- **Insel der Rauchsäulen:** Vier Feuerschalen um einen Aschekreis.
+- **Die Schwarze Klippe:** Schwarzes Glas an der Außenseite.
+- **Insel im Rauch:** Ein Kreis aus Runensteinen.
+- **Die Knocheninsel:** Rast unter Rippen.
+- **Der Rufplatz:** Glutstrahlen laufen auf seinen Stein zu.
+
+Roboter, drei Startwerte: vorher kein Sieg, jetzt 1.
+
+![Vorher und nachher](karten-feuer/ash_caller.jpg)
+
+### Der Schlackenriese: Im alten Erztagebau
+
+Lichtgedanke: Grubenlampen an den Kanten, unten glüht es.
+
+- **Die Grubenkante:** Kran über der ersten Stufe.
+- **Erste Sohle:** Gleise und Loren vor der Felswand.
+- **Die Schrämwand:** In der Wand sieht man noch jeden Hieb.
+- **Zweite Sohle:** Kohle, Loren und der Aufseherturm.
+- **Die Förderrampe:** Lager der Fahrer unter dem Kran.
+- **Der Grubengrund:** Unter der Kruste ist es noch flüssig.
+
+Roboter, drei Startwerte: vorher 10,0 · 10,1 · 12,4 Minuten, jetzt 9,2 · 11,4 · 11,7.
+
+![Vorher und nachher](karten-feuer/ash_giant.jpg)
+
 ## Entscheidungen
 
 - Alle Kennungen, Ziele und Grundrisspunkte bleiben, geändert wird das Innere der Räume. Gespeicherte Läufe bauen die Karte aus dem Startwert neu.
 - **Dieb-Ablauf (`runner`):** Er rennt eine Runde bei zwei Dritteln des Raumradius. Stand dort etwas, lief er in den Nachbarraum, und die Last blieb liegen und gesperrt, solange im Zielraum noch Gegner standen. Die Auftragszeile sagt dann trotzdem „Hebt die Last wieder auf“. Die Runde bleibt deshalb in allen Dieb-Räumen frei. Die irreführende Zeile gehört zur Auftragslogik und ist hier nicht geändert.
+- **Wahrzeichen zuerst:** Große Dinge stehen, bevor Ziele und Abläufe ihren Platz suchen. Vorher verschwand je nach Startwert ausgerechnet das Wahrzeichen. `node e2e/fehlt.mjs <auftrag> --gross 1,2,3` prüft das.
 - Tore der Abläufe (hier das Zolltor) stehen auf dem Weg hinter dem Bogen, nicht mehr in ihm.
 
 ## Wünsche für neue Wahrzeichen (Zuteilung durch den Lead)
