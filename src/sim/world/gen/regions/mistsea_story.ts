@@ -34,7 +34,7 @@ export const STORY: Record<string, SeaLook> = {
       B: spot('Die Gasse der Räucheröfen', 'Po 0 0 5 4|D -5 5.6 3 1.8|D 5 5.6 3 1.8', 'smoke_hut -5 6.6 .1 .95|smoke_hut 5 6.6 -.1 .95|fish_rack -1.6 6 0|fish_rack 1.8 6.2 0|firewood -7 2.4 .7|firewood 7 2.4 -.7|barrel -5.6 0'),
       K: spot('Ein Tisch für zwei Söhne', 'Wo 0 0 5 4', 'table 0 4.6|stump -1.6 4|stump 1.6 4|candles 0 6|candles -3 5|candles 3 5|anchor -5.4 1 .4|shells 5 1'),
       // Stand neben Stand, und unter den Brettern hört man das Meer
-      C: spot('Der Fischmarkt auf Pfählen', 'W 0 0 14 14|P 0 0 3 2.4|B -8.6 -1 2.8 3', '~stilt_hut 0 9.6 0 1|@camp -5 6|table 3.4 6 -.1|fish_rack 6 5.4 -.2|table 8 3 -.6|fish_rack 8.4 .4 -.8|barrel 6.4 2|~boat -8.6 -1 .2|laundry -8 3.4 .7|lamp_line 1 4.6|@cargo 7 -4', [-1, 4.6]),
+      C: spot('Der Fischmarkt auf Pfählen', 'W 0 0 14 14|B -8.6 -1 2.8 3', '~stilt_hut 0 9.6 0 1|@camp -5 6|table 3.4 6 -.1|fish_rack 6 5.4 -.2|table 8 3 -.6|fish_rack 8.4 .4 -.8|barrel 6.4 2|~boat -8.6 -1 .2|laundry -8 3.4 .7|lamp_line 1 4.6|@cargo 7 -4', [-1, 4.6]),
       D: spot('Die Netze quer im Hafen', 'So 0 0 9 7|Wo 0 0 4 3.4|B 8 0 2.7 3', 'net_rack -5 5.6 .3 1.4|net_rack 0 7 0 1.4|net_rack 5 5.6 -.3 1.4|~buoy 8 0|mooring -5 -1|mooring 4.6 -2.4|kelp -6 1 0 1.3'),
       // Hundert Netze, damit niemand mehr hinausfährt
       E: spot('Sönkes Netzhof', 'Do 0 0 11 9|Bo -8.6 -2 3 3.4|So 8 -3 3.4 3|W 0 7.6 6 2', 'net_rack -4 7.4 .1 1.6|net_rack 1 8.4 0 1.6|net_rack 6 7.4 -.2 1.6|nets -8.4 3 .6|nets 8.6 2 -.7|@altar -7 6|~boat -8.6 -2 .2 1.1|anchor 7 -3 .4 1.2|~stilt_hut 10 8 -.3 .9|candles -2 5.4', [1.4, 5.4]),
@@ -107,7 +107,7 @@ export const STORY: Record<string, SeaLook> = {
       A: spot('Das erste Wachboot', 'Wo 0 0 7 6|Bo 8 -2 2.8 3', '~ship_stern 0 9.4 0 .95|@arms -6 5|banner -4 6.4 0 1.3|banner 4 6.4 0 1.3|@cargo 6 3.4|chain_link -7 0 .5|~buoy 8 -2'),
       // Hängematten, Karten, Würfel: Die Wache ist nie abgelöst worden
       B: spot('Das Quartier der toten Wache', 'W 0 0 14 14|B -8 -1 2.8 3', 'mast 0 8 0 1.3|@beds -5 6|@beds 6 5.6|table 7 1.6 -.5|@arms 7 -2|~chain_pillar -8 2.6 0 1|skull_pile -4 3|barrel 8.6 3.4|lamp_line 1 5'),
-      C: spot('Letztes Feuer vor der „Morgenstern“', 'So 5 -3 3.4 2.4|Do 0 0 4 3', '@camp -3 6|@graves 4 5.6|anchor 6.6 1 -.4 1.2|driftwood -6 -1 .7|@cargo -7 2'),
+      C: spot('Letztes Feuer vor der „Morgenstern“', 'So 6 -3 5 3.4|So -7 -5 4 2.6|Do 0 0 4 3', '@camp -3 6|@graves 4 5.6|anchor 6.6 1 -.4 1.2|driftwood -6 -1 .7|@cargo -7 2'),
       X: { name: 'Deck der „Morgenstern“', shape: deck, dress: (x) => { const r = x.room.r; for (const [a, k] of [[Math.PI + 0.78, 'ship_stern'], [Math.PI - 0.5, 'mast'], [Math.PI + 1.9, 'mast']] as const) x.at(a, r - 1.4).put(k, 0, 0, 0, { tall: true, inSolid: true }); x.rim(22, r - 0.7, (s, i) => { s.put(i % 3 ? 'bridge_rail' : 'lantern', 0, 0, 0, { onLane: false }); }, 0.34); } },
     },
     wayside(s, _l, i, side, half) { if (i % 3 === 0) s.put('bridge_rail', side * (half + 0.2), 0, Math.PI / 2, { inSolid: true }); else if (i % 4 === 1 && side > 0) s.put('lantern', half - 0.2, 0); },

@@ -31,7 +31,7 @@ export const FREE: Record<string, SeaLook> = {
       S: spot('Ysoldes Schreibtisch am Steg', 'W 0 0 8 5|So 7.6 -1 2.4 3', 'lectern -2 5.4|table 1 5.6|book_pile 3.6 5 .3|candles -4 4.6|lantern 5 4|bookshelf -6 4 .5|~boat 7.6 -1 .2|mooring 5 1'),
       // Jede Welle bringt eine Flasche, und in jeder steckt ein Brief
       A: spot('Der Strand der hundert Flaschen', 'So 6 -2 4 3|So -7 1 3 2.6', 'mast 4 7 -.1 1.1|urn -4 5.6 0 .9|urn -3.2 6.2 0 .8|urn -5 6.2|urn -4.4 4.6 1 .7|urn 6 -1.6 0 .9|urn 7 -2.4|urn -7 1 0 .8|urn -6.2 .4|@cargo 7 4|kelp 5 -3|driftwood -5 -4 .6', [0, 5]),
-      C: spot('Das Deck der halben „Nordlicht“', 'Wo 0 0 10 8|B -8 -2 2.8 2.8', '~ship_stern 0 9.6 0 1|@cargo 6 5|table -6 5 .3|chain_link 7.4 0 .5 .8|~driftwood -8 -2 .4|lantern -4 6|bookshelf 8 3 -.7', [.6, 5]),
+      C: spot('Das Deck der halben „Nordlicht“', 'Wo 0 0 10 8|B -8 -2 2.8 2.8', '~ship_stern 0 9.6 0 1|@cargo 6 5|table -6 5 .3|chain_link 7.4 0 .5 .8|~kelp -8 -2 0 1.4|lantern -4 6|bookshelf 8 3 -.7', [.6, 5]),
       E: spot('Die Insel der Möwennester', 'Eo 0 0 8 6|Bo -8 -2 3 3|Ho 7 -3 3.4 3', 'sea_stack -5 7 0 1.5|sea_stack 6 7 0 1.1|bones -7 2|bones 7.4 2|driftwood 7 -3 .5|@cargo 3 8|urn 8 -2|urn 7 -4 0 .8|shells 2 6', [0, 5]),
       K: spot('Die Hütte des Briefeschreibers', 'Wo 0 1 5 4', '~stilt_hut -1 7 0 .8|table 4 4 -.4|book_pile 5.4 2.6|candles 3 5.4|laundry -5.4 2 .7|barrel 6 .4'),
     },
@@ -143,7 +143,7 @@ export const FREE: Record<string, SeaLook> = {
       A: spot('Das kippende Deck der „Annegret“', 'Wo 0 0 9.6 7.4|S 8 -3 3 2.4', '~ship_stern -1 9.6 0 1.05|figurehead 5.6 6 -.2 1.2|candles 4 5|@cargo -6 5|chain_link 7.6 1 .5 .8|barrel -8 1|mast -7.6 -2 .3', [1, 5]),
       // Holzfrauen in einer Reihe, alle blicken aufs Meer hinaus
       B: spot('Der Strand der Holzfrauen', 'So 0 -4 7 2.4|D 0 5 6 1.8', 'figurehead -5 5.4 0 1.4|figurehead -2 6.4 0 1.4|figurehead 1.2 6.4 0 1.4|figurehead 4.4 5.4 0 1.4|candles -3.6 4.4|candles 3 4.4|shells 6.4 0 0 1.4|driftwood -7 1 .6'),
-      K: spot('Das Bett im Boot', 'So 0 5 3 1.8', '~boat 0 5 1.4 1.1|lantern -3 5.4|candles 3 4.6|shells -4.6 1|fur_rug 2 3.6'),
+      K: spot('Das Bett im Boot', 'So 4.6 1.6 2.8 2.8', '~boat 4.6 1.6 .5 1.1|lantern 3 5.4|candles -3 5|shells -4.6 1|fur_rug -2.6 3.4'),
       C: spot('Die Reihe der fünf Gesichter', 'Do 0 0 7 5|So 7 -3 3 2.4', 'figurehead -6 5 .3 1.2|figurehead -3 6.6 .1 1.2|figurehead 0 7.4 0 1.2|figurehead 3 6.6 -.1 1.2|figurehead 6 5 -.3 1.2|mast -8 1 .3 1.1|@graves 7 1.4|driftwood -6 -3 .6', [0, 4.6]),
       E: spot('Die alte Werft', 'Wo 0 0 10 8|B 8.4 -1 3 3.6|D -7 5 3 2', 'crane 5 6.6 -.4 1.2|~boat 8.4 -1 .1 1.3|~ship_rib 8 3.6 .1|figurehead -4 7.4 .1 1.5|woodpile -7 5 .3|woodpile -8.6 2.6 .6|@arms 0 8.4|anvil -7 0 .6|table -6 -3 .5|mooring 5 1|mooring 5 -3.4', [.4, 5.2]),
     },
