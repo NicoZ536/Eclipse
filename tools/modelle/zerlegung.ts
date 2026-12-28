@@ -84,7 +84,7 @@ function groups(net: Net, of: readonly number[], also: (f: number, g: number) =>
   const size = (l: number[]) => l.reduce((s, f) => s + net.area[f]!, 0); return out.map((l) => [l, size(l)] as const).sort((a, b) => b[1] - a[1]).map(([l]) => l);
 }
 
-export interface CutReport { joint: string; /** Dreiecke der Kappen und Länge der Schnittlinie (m) je Netzstufe nah, Spielansicht, fern */ caps: number[]; rim: number[]; loops: number[]; /** Haut (m²), die eindeutig zur einen Seite gehört und auf der anderen landet, je Netzstufe: Dann liegt der Schnitt falsch */ astray: number[] }
+export interface CutReport { joint: string; /** Dreiecke der Kappen und Länge der Schnittlinie (m) je Netzstufe nah, Spielansicht, fern */ caps: number[]; rim: number[]; loops: number[]; /** Haut (m²), die eindeutig zur einen Seite gehört und auf der anderen landet, je Netzstufe: Dann liegt der Schnitt falsch */ astray: number[]; /** Lage des Schnitts auf dem Glied je Netzstufe: 0 am Drehpunkt, 1 am nächsten Gelenk */ along: number[] }
 export interface Taken { file: Uint8Array; joints: CutReport[]; /** Dreiecke je Stufe vorher und nachher */ before: number[]; after: number[] }
 /** Zerlegt eine Datei. `parentOf`: Elternknochen im Skelett des Spiels, auch für Ketten */
 export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone: string) => string | null, /** Haltungen aus dem Spiel (posen.ts): Keine Kappe stößt darin durch die Haut des Nachbarteils */ poses: readonly Pose[] = []): Taken {
@@ -98,7 +98,7 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
   const under = known.map((j) => bones.map((b) => { for (let q: string | null = b; q; q = parentOf(q)) if (q === j.bone) return true; return false; }));
   const restOf = (bone: string) => V(d.rest!, bones.indexOf(bone)), pivots = known.map((j) => restOf(j.bone));
   /** Richtung des Glieds hinter dem Gelenk: zum nächsten Gelenk, sonst weg vom Elternknochen */
-  const along = known.map((j, i) => { const child = bones.find((b) => parentOf(b) === j.bone && !b.startsWith('x_') && !b.startsWith('wpn')), dir = child ? restOf(child).sub(pivots[i]!) : new Vector3(); if (dir.length() < 0.02) { const p = parentOf(j.bone); if (p && bones.includes(p)) dir.copy(pivots[i]!).sub(restOf(p)); } return dir.normalize(); });
+  const span = known.map(() => 0.3), along = known.map((j, i) => { const child = bones.find((b) => parentOf(b) === j.bone && !b.startsWith('x_') && !b.startsWith('wpn')), dir = child ? restOf(child).sub(pivots[i]!) : new Vector3(); if (dir.length() < 0.02) { const p = parentOf(j.bone); if (p && bones.includes(p)) dir.copy(pivots[i]!).sub(restOf(p)); } span[i] = Math.max(0.02, dir.length()); return dir.normalize(); });
 
   /** Drehungen des Teils hinter dem Gelenk gegen das davor, die im Spiel vorkommen: Ruhe und die am weitesten auseinanderliegenden */
   const turns = known.map((j) => {
@@ -121,7 +121,7 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
   /** Farbfläche einer Kappe: Kopie der Nachbarfarbe mit Vermerk, denn sie zählt nicht für die Richtungen am Rand */
   const capLooks = new Map<number, number>(), capLook = (l: number) => { let i = capLooks.get(l); if (i === undefined) { capLooks.set(l, (i = looks.length)); looks.push({ ...d.looks[l]!, cap: true }); } return i; };
 
-  const report: CutReport[] = known.map((j) => ({ joint: j.name, caps: [], rim: [], loops: [], astray: [] }));
+  const report: CutReport[] = known.map((j) => ({ joint: j.name, caps: [], rim: [], loops: [], astray: [], along: [] }));
   /** Teile der feinsten Stufe: Die gröberen schneiden an derselben Stelle, sonst bewegte sich die Figur je nach Entfernung anders */
   let finest: { net: Net; part: Int32Array } | null = null;
   const lists = d.lists.map((list, level) => {
@@ -153,7 +153,7 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
     known.forEach((j, i) => {
       const { loops, length } = rims[i]!; let made = 0;
       for (const loop of loops) for (const outer of [true, false]) made += close(loop, j, i, outer);
-      report[i]!.caps.push(made); report[i]!.rim.push(length); report[i]!.loops.push(loops.length);
+      report[i]!.caps.push(made); report[i]!.rim.push(length); report[i]!.loops.push(loops.length); const spots = loops.flat(); report[i]!.along.push(spots.reduce((s, r) => s + V(d.position, r.v).sub(pivots[i]!).dot(along[i]!), 0) / (spots.length || 1) / span[i]!);
     });
     seal();
     return Uint32Array.from(out);
