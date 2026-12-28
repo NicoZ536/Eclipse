@@ -58,6 +58,14 @@ export const cityVariant = (kind: PropKind, n: number): { variant: number } | nu
 const BODY: Partial<Record<PropKind, number>> = { blocks: 0.8, woodpile: 0.9, sacks: 0.6, boat: 1.1 };
 /** Wie `Stage.put`, für Wegbegleiter: in der Spielart, die zur Stadt passt */
 export const stand = (s: Stage, kind: PropKind, lx: number, lz: number, rot = 0, o: PropOpts = {}) => s.put(kind, lx, lz, rot, { ...cityVariant(kind, 0), ...o });
+/** Zierde am Weg: ohne Körper, und ohne eigenes Licht */
+const SOFT = new Set(['candles', 'wheat', 'cloth_line']), DIM = new Set(['candles', 'lantern']);
+/** Wegbegleiter reihum, durch Leerzeichen getrennt: `-` = nichts, `a/b` = links a, rechts b (`/b` nur rechts). `inset` = Abstand vom Wegrand nach innen, `wall` = darf in der Mauer stehen */
+export const trail = (text: string, inset = 0.6, scale = 0.9, wall = false) => {
+  const l = text.split(' ').map((w) => w.split('/'));
+  const at = (s: Stage, i: number, side: number, half: number) => { const w = l[i % l.length]!, kind = w[side > 0 ? w.length - 1 : 0]!; if (kind && kind !== '-') stand(s, kind as PropKind, side * (half - inset), 0, -side * Math.PI / 2, { scale, ...(wall ? { inSolid: true } : {}), ...(SOFT.has(kind) ? { collide: 0 } : {}), ...(DIM.has(kind) ? { light: false } : {}) }); };
+  return (s: Stage, ...a: [i: number, side: number, half: number] | [l: GenLink, i: number, side: number, half: number]) => { const [i, side, half] = a.slice(-3) as [number, number, number]; at(s, i, side, half); };
+};
 /**
  * Setzt Requisiten aus einer Zeichnung: `art u v [Grad] [Größe]`, getrennt durch `;`. 0° blickt nach vorn links (+z), 90° nach vorn rechts (+x).
  * `bath_tub:2` füllt den Bottich mit Farbe (0 Wasser, 1 Indigo, 2 Purpur, 3 Ocker).

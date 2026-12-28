@@ -38,3 +38,70 @@ Gemeinsame Dateien, nur ergänzt: `gen/room.ts` (`LANDMARKS`: Wahrzeichen bleibe
 Vorher links, nachher rechts:
 
 ![Marktplatz vorher und nachher](karten-stadt-markt.jpg)
+
+## Alle Karten
+
+58 Auftragskarten sind neu gezeichnet: 42 Karten in der Stadt, 14 Keller und die beiden Jagden (Torwache, Theater). Jeder Raum mit Wahrzeichen und Ort: [karten-stadt-raeume.md](karten-stadt-raeume.md). Oben vorher, unten nachher, jeweils in Laufrichtung:
+
+- [Valtheris, erster Teil](karten-stadt-geschichte.jpg) und [zweiter Teil](karten-stadt-auftraege.jpg)
+- [Rückwege, Türen und Jagden in Valtheris](karten-stadt-gaeste.jpg)
+- [Unterstadt](karten-stadt-keller.jpg)
+
+### Bewusst nicht neu gebaut
+
+| Ort | Warum |
+|---|---|
+| Orte hinter den Türen (Archiv, Glockenturm) | Schon eigens gebaut; Regel und Einrichtung hängen an festen Punkten (`data/doors/layout.ts`) |
+| Königshof, Osrics Ratssaal, Gasse der Vermauerten Türen, Sternwarte | Fertige Kampfplätze mit eigenem Bodenbild |
+| Freie Expeditionen beider Gebiete | Räume sind schon dicht und verschieden; in Valtheris helfen ihnen die getrennten Bodenfarben |
+
+Die Räume vor den beiden Türen haben Boden, Säulen und Schreibzeug bekommen. Die hintere Wand bleibt frei, dort steht die Tür.
+
+### Nach der Durchsicht geändert
+
+- Fast alle Kellereingänge hatten denselben Moosfleck in der Mitte. Jetzt hat jeder einen eigenen Boden.
+- Brunnen der Kinder und Brunnen der Soldaten sahen gleich aus. Bei den Soldaten steht nun ein Obelisk im langen Becken.
+- Die Grüfte der beiden Ritter sahen gleich aus. Die zweite steht unter Wasser.
+- Eintönige Böden aufgeteilt: Hof der Fahnen, Bastion der Hauptfrau, Große Esse, Brückenmarkt, Vorhalle des Palasts.
+
+## Spielroboter
+
+Vorher gegen nachher, gleiche Kartennummern, in Menschenminuten umgerechnet.
+
+| Messung | Vorher | Nachher |
+|---|---|---|
+| Zu viert, alle 58 Karten je einmal, Mittel | 10,7 min | 10,6 min |
+| Zu viert, verlorene Läufe davon | 2 (`doors_archive`, `cellar_hatches`) | 3 (dieselben und `hunt_drummer`) |
+| `doors_archive` zu viert, 7 Läufe | 2 Siege | 3 Siege |
+| `cellar_hatches` zu viert, 7 Läufe | 5 Siege | 5 Siege |
+| `hunt_drummer` zu viert | 11 von 13 gewonnen | 6 von 9 gewonnen |
+| `hunt_shield` allein | 15,6 min (6 Läufe) | 17,3 min (6 Läufe) |
+| 7 Keller allein, je 3 Läufe | alle gewonnen | 20 von 21 gewonnen |
+
+- **`hunt_drummer` beobachten:** Zu viert gehen etwas mehr Läufe verloren als vorher. Bei so wenigen Läufen kann das Zufall sein. Bänke und Säulen auf der Bühne habe ich schon ausgedünnt.
+- **`hunt_shield`:** Die Kämpfe je Raum dauern ähnlich lang. Der Roboter kämpft die Mauerstraße jetzt häufiger aus, statt an ihr vorbeizulaufen.
+- **`doors_archive`** geht zu viert auch auf dem alten Stand meist verloren. Das liegt nicht an der Karte und gehört in die Balance.
+- Die Läufe stammen von kurz vor dem letzten Feinschliff an einzelnen Requisiten und Böden.
+
+## Leistung
+
+Auf `high` am Handy 20 bis 44 Zeichenaufrufe und 67.000 bis 209.000 Dreiecke je Raum, Grenze 150 und 250.000.
+
+## Für den Lead: Dateigröße
+
+`tests/laden.test.ts` erlaubt dem Requisiten-Helfer (`props.worker`) 730 kB. Er enthält den ganzen Kartengenerator, also auch die Zeichnungen aller sechs Karten-Sessions. Dieser Zweig steht mit der eingemischten Fassung bei **729,9 kB** (Kartenhelfer rund 424 von 430). Gespart habe ich schon: Wegbegleiter in einen Baustein (`trail`), kaum sichtbare Kleinteile am vorderen Rand gestrichen.
+
+**Sobald eine weitere Karten-Session dazukommt, reißt die Grenze.** Vorschläge: die Zeichnungen je Gebiet nachladen, oder dem Requisiten-Helfer die fertige Karte schicken, statt sie dort ein zweites Mal zu erzeugen. Die Grenze selbst habe ich nicht verändert.
+
+## Wünsche nach neuen Wahrzeichen
+
+| Wahrzeichen | Wofür | Beschreibung |
+|---|---|---|
+| Druckerpresse | Druckerei (`valtheris_printers`) | Mannshohe Spindelpresse aus Holz mit Hebel, ein halb gezogener Bogen liegt noch darin |
+| Bühnenportal | Theater, `hunt_drummer` | Bogen mit gerafftem, zerschlissenem Vorhang, etwa 6 m breit |
+| Richterstuhl | Gericht (`valtheris_court`) | Erhöhtes Pult mit drei hohen Lehnen, die mittlere ist gespalten |
+| Trommelkreis | Tjarks Probenraum | Große Kesselpauke auf Gestell, zwei kleinere davor |
+| Weinpresse | Weinhof (`valtheris_wine`) | Korbpresse mit Holzschraube und Auffangbecken |
+| Fallgitter | Torwache, Tor (`valtheris_gate`) | Halb herabgelassenes Gitter im Mauerrahmen, eine Kette gerissen |
+| Taubenturm | `doors_belfry` | Schlanker Turm mit Einfluglöchern und Holzleiter |
+
