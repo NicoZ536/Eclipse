@@ -1,0 +1,28 @@
+{
+  "kind": "item",
+  "id": "a_legs_smith",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 2,
+  "triangles": [700,400,170],
+  "level": [1,2],
+  "sleeve": {"limb":"thigh","relief":0.6,"y":[-0.37,0.02]},
+  "areas": [
+    {"color":"#8b8683","within":0.09,"tone":"steel","tones":1},
+    {"color":"#626662","within":0.09,"tone":"steel","tones":1},
+    {"color":"#564e49","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8d6d66","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8f6e66","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5f362f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8e8985","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7a7574","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c46948","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a95640","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a86b59","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8c4d3c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c36549","within":0.09,"tone":"trim","tones":1},
+    {"color":"#a65540","within":0.09,"tone":"trim","tones":1},
+    {"color":"#aa6b5a","within":0.09,"tone":"trim","tones":1}
+  ]
+}

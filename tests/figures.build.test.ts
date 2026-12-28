@@ -1,5 +1,5 @@
 /** Modellbau in Schritten: gleiches Ergebnis wie am Stück, jederzeit abkürzbar, Vorbau und Hochladen verteilt über die Bilder. */
-import './packs.all';
+import './packs.all'; // bewusst ohne ./modelle.dateien: Geprüft wird der Bau der Baupläne in Schritten; Körper aus Dateien entstehen in imported.ts, und ihre Schritte prüft tests/modelle.laden.test.ts
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { GameSession } from '../src/contracts/app';

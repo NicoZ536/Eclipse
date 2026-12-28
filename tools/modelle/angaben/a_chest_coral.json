@@ -1,0 +1,27 @@
+{
+  "kind": "item",
+  "id": "a_chest_coral",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,500,220],
+  "level": [2,2],
+  "height": 0.255,
+  "stretch": [1.25,1,0.9],
+  "offset": [0,-0.05,0.008],
+  "areas": [
+    {"color":"#31a9f4","within":0.12,"box":[[-0.05,-0.08,0.012],[0.05,0.075,0.2]],"tone":"glow","tones":1},
+    {"color":"#31a9f4","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#7ea6d1","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#8faacf","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#31a8f3","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#f7b2ad","within":0.09,"paint":"#cf9a92","tones":1},
+    {"color":"#dcb4bd","within":0.09,"paint":"#cf9a92","tones":1},
+    {"color":"#f6b2ad","within":0.09,"paint":"#cf9a92","tones":1},
+    {"color":"#ceb3c3","within":0.09,"paint":"#cf9a92","tones":1},
+    {"color":"#bbced7","within":0.09,"paint":"#cf9a92","tones":1},
+    {"color":"#fad487","within":0.09,"tone":"bone","tones":1},
+    {"color":"#eee8db","within":0.09,"tone":"bone","tones":1}
+  ]
+}

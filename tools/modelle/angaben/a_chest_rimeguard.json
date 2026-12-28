@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "a_chest_rimeguard",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,500,220],
+  "level": [2,2],
+  "height": 0.255,
+  "stretch": [1.23,1,0.49],
+  "offset": [0,-0.02,0.002],
+  "areas": [
+    {"color":"#7d9ba7","within":0.09,"tone":"steel","tones":1},
+    {"color":"#94b5bd","within":0.09,"tone":"steel","tones":1},
+    {"color":"#636a62","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b2d0d5","within":0.09,"tone":"steel","tones":1},
+    {"color":"#93b5bd","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7d9ca8","within":0.09,"tone":"steel","tones":1},
+    {"color":"#b2d0d6","within":0.09,"tone":"steel","tones":1},
+    {"color":"#daf3f7","within":0.09,"tone":"edge","tones":1}
+  ]
+}

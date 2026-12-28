@@ -1,0 +1,24 @@
+{
+  "kind": "item",
+  "id": "a_chest_delver",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [1000,500,220],
+  "level": [2,2],
+  "height": 0.245,
+  "stretch": [1.11,1,0.8],
+  "offset": [0,0,0.002],
+  "areas": [
+    {"color":"#62451b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#63451b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#583320","within":0.09,"tone":"grip","tones":1},
+    {"color":"#583220","within":0.09,"tone":"grip","tones":1},
+    {"color":"#fbedc3","within":0.09,"tone":"bone","tones":1},
+    {"color":"#cab08f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#fbeec3","within":0.09,"tone":"bone","tones":1},
+    {"color":"#826b62","within":0.09,"tone":"steel","tones":1},
+    {"color":"#826c63","within":0.09,"tone":"steel","tones":1}
+  ]
+}
