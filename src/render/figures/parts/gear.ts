@@ -4,7 +4,7 @@ import { SEAM, noise3, type Paint, type PartOpt, type Sculpt, type Skin } from '
 import { armFrame, foreFrame, mantle, shell } from './body';
 
 const PI = Math.PI, lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-type ChainOpt = Partial<Pick<ChainDef, 'stiff' | 'gravity' | 'drag' | 'pad' | 'collide' | 'lift'>>;
+type ChainOpt = Partial<Pick<ChainDef, 'stiff' | 'gravity' | 'drag' | 'pad' | 'collide' | 'lift' | 'lid'>>;
 
 /** Gewichtung eines Tuchs auf nebeneinanderliegende Ketten; oberer Rand hängt am Elternknochen. */
 export const chainSkin = (rig: Rig, names: string[], closed = false, hold = 0.05): Skin => (_x, _y, _z, u, v) => {

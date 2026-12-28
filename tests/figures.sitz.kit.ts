@@ -6,7 +6,7 @@ import { CLASS_WEAPONS, type ClassId } from '../src/contracts/ids';
 import { ITEM_BASES } from '../src/data/items';
 import { bakeNow, Sculpt, withoutBody } from '../src/render/figures/core/sculpt';
 import type { Rig, V3 } from '../src/render/figures/core/rig';
-import { BodyFit, type Limb } from '../src/render/figures/gear/frames';
+import { BodyFit, type Build, type Limb } from '../src/render/figures/gear/frames';
 import { BUILDS, fitting, outfit, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, type Fitted } from '../src/render/figures/gear/wear';
 import { HERO_MODELS } from '../src/render/figures/models';
 import { drawItem, shiftMesh } from '../src/render/imported/build';
@@ -101,16 +101,20 @@ export function shows(piece: Piece, fit: BodyFit, limb: Limb, side: 1 | -1, slac
 export function outside(piece: Piece, fit: BodyFit, hem: number): number {
   let n = 0; for (let v = 0; v < piece.P.length / 3; v++) { const [x, y, z] = at(piece.P, v), shell = fit.shell('shin', x > 0 ? 1 : -1), q = shell.toLocal(x, y, z); if (y > hem + 0.01 && q[0] > 0.01 && Math.hypot(q[0], q[2]) > shell.reach(...q) + 0.002) n++; } return n;
 }
+/** Rückenteil auf Haar oder Mantel: Es liegt an deren Ebene an und reicht nicht hinein. Liefert die Abweichung (m), innerhalb von 1 cm null */
+export function offDrape(piece: Piece, d: MeshData, { lid, over }: NonNullable<Build['drape']>): number {
+  const c = d.bones!.indexOf('chest') * 3; let near = Infinity; for (let v = 0; v < piece.P.length / 3; v++) { const [, y, z] = at(piece.P, v); near = Math.min(near, d.rest![c + 2]! - z - (lid.at + over - lid.slope * (y - d.rest![c + 1]!))); } return Math.abs(near) > 0.01 ? near : 0;
+}
 /** jede Form einmal: Manche Stücke unterscheiden sich nur in den Farben */
 export function own(slot: GearSlot, name: string) { const seen = new Set<string>(); return ITEM_BASES.filter((b) => { if (b.slot !== slot || !b.look) return false; const l = b.look(), k = JSON.stringify(name === 'Schulter' ? l.spots?.shoulder : name === 'Rücken' ? l.spots?.back : l.main); return k !== undefined && !seen.has(k) && !!seen.add(k); }); }
 export const testFit = (ids: readonly ClassId[]) => { for (const id of ids) describe(`Sitz am ${id}`, () => {
   const d = body(id), cloud = new Cloud(d);
   for (const place of PLACES) if (place.name !== 'Rücken' || id !== 'guardian') /* dort sitzt der Strahlenkranz */ it(place.name, () => {
-    const loose: string[] = [], bare: string[] = [], close = 0.028 + (place.name === 'Rücken' ? BUILDS[id].cloak : 0);
+    const loose: string[] = [], bare: string[] = [], close = 0.028 + (place.name === 'Rücken' ? Math.max(BUILDS[id].cloak, BUILDS[id].drape ? 0.13 /* Haar oder Mantel dazwischen, genau misst offDrape */ : 0) : 0);
     for (const base of own(place.slot, place.name)) {
       const { piece, fit } = put(id, d, place.slot, base.id, place.draw); if (!piece.tris) continue;
       if (!hangs(piece)) loose.push(`${base.id} hängt an keinem Knochen`);
-      const skirt = place.limb === 'shin' ? BUILDS[id].skirt : undefined, gap = skirt ? 0 : loosest(piece, cloud, close);
+      const drape = place.name === 'Rücken' ? BUILDS[id].drape : undefined, skirt = place.limb === 'shin' ? BUILDS[id].skirt : undefined, gap = skirt ? 0 : (drape ? offDrape(piece, d, drape) : 0) || loosest(piece, cloud, close);
       if (gap) loose.push(`${base.id} ${(gap * 100).toFixed(1)} cm`);
       if (skirt) { const out = outside(piece, fit, skirt.hem); if (out) bare.push(`${base.id} ${out} Punkte durch den Rock`); }
       else if (place.limb !== 'trunk') for (const side of place.two ? [1, -1] as const : [1] as const) { const part = shows(piece, fit, place.limb, side, 0.002); if (part > 0.02) bare.push(`${base.id} ${(part * 100).toFixed(1)} %`); }

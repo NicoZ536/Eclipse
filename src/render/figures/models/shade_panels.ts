@@ -8,7 +8,7 @@ import { chainSkin } from '../parts/gear';
 
 type Fn = (u: number, v: number) => V3;
 export interface Panel { names: string[]; cols: V3[][]; /** Außenrichtung */ out: V3 }
-type ChainOpt = Partial<Pick<ChainDef, 'stiff' | 'gravity' | 'drag' | 'pad' | 'collide' | 'radial' | 'hair'>>;
+type ChainOpt = Partial<Pick<ChainDef, 'stiff' | 'gravity' | 'drag' | 'pad' | 'collide' | 'radial' | 'hair' | 'lid'>>;
 
 /** Legt je Stützlinie eine Kette an (gleichmäßig unterteilt). Vor dem Zeichnen aufrufen. */
 export function panelChains(rig: Rig, name: string, parent: string, cols: V3[][], segs: number, o: ChainOpt & { out: V3 }): Panel {
