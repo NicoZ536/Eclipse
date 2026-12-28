@@ -1,6 +1,6 @@
 # Vorbereitete Satzbeschreibungen (Beine, Stiefel)
 
-Stand: vor der Prüfung der Probesätze, noch nichts davon erzeugt. Zeigen die Probesätze Schwächen, erst hier nachbessern.
+Erzeugt sind davon set_sf_b_1 und set_sf_c_1. set_be_b_1 entstand mit anderem Rahmen (kurze, weite Ringe „like big wide beer mugs without handle or bottom“) und den Stücken banner, shell, kiln, court, crypt; smith und rimeguard kommen in einen späteren Satz. Die übrigen Beinsätze vor dem Erzeugen auf diesen Rahmen umstellen, falls er sich bewährt.
 
 Einstellungen und Ausschlüsse wie bei `set_be_a_1` und `set_sf_a_1`.
 
