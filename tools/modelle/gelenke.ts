@@ -1,4 +1,4 @@
-/** Gelenke, an denen zerlegen.ts Figuren schneidet, und die Angabe `modular` dazu */
+/** Gelenke, an denen zerlegung.ts Figuren schneidet, und die Angabe `modular` dazu */
 /** Gelenk → erster Knochen dahinter; die Reihenfolge geht vom Rumpf nach außen */
 export const JOINTS = {
   waist: ['chest'], neck: ['neck'], collar: ['shL', 'shR'], shoulder: ['armL', 'armR'], elbow: ['foreL', 'foreR'], wrist: ['handL', 'handR'], hip: ['legL', 'legR'], knee: ['shinL', 'shinR'], ankle: ['footL', 'footR'],
@@ -11,12 +11,13 @@ export interface Cut {
   /** Zug der Gewichte gegen die Länge der Schnittlinie, Standard 1, an der Schulter 0,1; kleiner = der Schnitt sucht weiter nach einer Kehle. An dünnen Gliedern rutscht er dann vom Gelenk */ pull?: number;
 }
 /** Je Gelenk, wahlweise nur einer Seite (`elbowL`): `soft` = nicht schneiden, sonst Feinangaben. Ohne Angabe werden nur die Arme geschnitten: Beine klaffen beim Beugen vorn am Knie auf, Taille, Hals und Schlüsselbein tragen Stoff und Kragen. */
-export type Modular = Partial<Record<JointName | `${JointName}${'L' | 'R'}`, 'soft' | 'cut' | Cut>>;
+export type Modular = Partial<Record<JointName | `${JointName}${'L' | 'R'}`, 'soft' | 'cut' | Cut>> & { /** Obergrenze der feinsten Stufe der Spieldatei samt Kappen: So viel, wie zu viel ist, gibt sie vorher auf glatten Flächen ab */ most?: number };
 const CUT_KEYS: Record<keyof Cut, true> = { shift: true, fill: true, paint: true, pull: true };
 export function checkModular(m: Modular | true, fail: (text: string) => never): void {
   if (m === true) return;
   const names = (Object.keys(JOINTS) as JointName[]).flatMap((n) => (JOINTS[n].length > 1 ? [n, `${n}L`, `${n}R`] : [n]));
   for (const [name, wish] of Object.entries(m)) {
+    if (name === 'most') { if (!(Number(wish) > 1000)) fail('modular.most: Zahl der Dreiecke'); continue; }
     if (!names.includes(name)) fail(`modular: unbekanntes Gelenk ${name}`);
     if (typeof wish === 'object') { for (const k of Object.keys(wish)) if (!(k in CUT_KEYS)) fail(`modular.${name}: unbekannte Angabe ${k}`); } else if (wish !== 'soft' && wish !== 'cut') fail(`modular.${name}: soft, cut oder Feinangaben`);
   }

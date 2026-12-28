@@ -56,7 +56,7 @@ export interface ModelHead {
   /** Kosinus des Winkels, ab dem eine Kante hart bleibt */ crease: number;
   looks: Look[]; charts: Chart[];
   /** benutzte Knochen und ihre Ruhelage, an der das Netz ausgerichtet ist (Figuren) */ bones?: string[]; rest?: number[]; /** eigene Körpermaße des Modells (Figuren mit Skelett aus dem Generator) */ fit?: Fit; /** so sind die Hände schon geschlossen (tools/modelle/haende.ts); 'flat' = absichtlich oder notgedrungen gelassen */ hands?: Partial<Record<'L' | 'R', Grip | 'flat'>>;
-  /** in Einzelteile zerlegt, geschnitten an diesen Gelenken (tools/modelle/zerlegen.ts): Orte an derselben Stelle gehören dann zu zwei Teilen und teilen sich die Richtungen */ cuts?: string[];
+  /** in Einzelteile zerlegt, geschnitten an diesen Gelenken (tools/modelle/zerlegung.ts): Orte an derselben Stelle gehören dann zu zwei Teilen und teilen sich die Richtungen */ cuts?: string[];
   flames?: Flame[]; live?: Live[]; motions?: Motion[]; panel?: Panel;
   /** aus dem Bauplan übernommene Teile (Requisiten) */ keep?: Keep[];
   /** Seitenflächen aufhellen (Faktor wie `relight` im Baukasten) und Hauch Eigenlicht (wie `soften`): Morgenland, Frost und Keller zeichnen ihre Dinge heller */ light?: [side: number, soft: number];

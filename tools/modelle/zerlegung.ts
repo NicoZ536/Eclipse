@@ -1,9 +1,11 @@
+/// <reference path="./meshopt.d.ts" />
 /**
  * Zerlegt eine fertige Figurendatei in Einzelteile: Jedes Teil sitzt starr an seinem Knochen, statt dass sich Platten über ein Gelenk ziehen. Aufruf: node tools/modelle/zerlegen.mjs, Angabe `modular`.
  * Geschnitten wird je Netzstufe entlang vorhandener Kanten, zuletzt, nach Händen und Entspannen: In der Ruhehaltung liegt jeder Punkt, wo er lag. Die Schnittlinie ist ein kleinster Schnitt: Die Gewichte sagen,
  * was zu welchem Teil gehört, dazwischen sucht sie den kürzesten Weg durch Kehlen und Farbkanten. Beide Schnittflächen schließt eine Kappe, gewölbt um den Drehpunkt (Kugelgelenk), die im Nachbarteil verschwindet.
  * Gelenke, die `soft` bleiben, werden nicht geschnitten: Dort gelten die bisherigen weichen Gewichte weiter.
  */
+import { MeshoptSimplifier } from 'three/examples/jsm/libs/meshopt_simplifier.module.js';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { THICK_STEP, type Look, type MeshData } from '../../src/render/imported/format';
 import type { Joint } from './gelenke';
@@ -136,7 +138,7 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
         for (const g of groups(net, own).slice(1)) if (size(g) < size(own) * 0.12) for (const f of g) inside.delete(f);
         const rest = shell.filter((f) => !inside.has(f)); for (const g of groups(net, rest).slice(1)) if (size(g) < size(rest) * 0.05) for (const f of g) inside.add(f); }
       behind = mine.filter((f) => inside.has(f)); before = mine.filter((f) => !inside.has(f)); if (!behind.length || !before.length) return; for (const f of behind) part[f] = i;
-      report[i]!.astray.push(mine.reduce((sum, f) => { const x = like ? 0.5 : share(f); return sum + ((inside.has(f) ? x < 0.03 : x > 0.97) ? net.area[f]! : 0); }, 0));
+      report[i]!.astray.push(mine.reduce((sum, f) => { const x = like ? 0.5 : share(f); return sum + ((inside.has(f) ? x < 0.2 : x > 0.8) ? net.area[f]! : 0); }, 0));
     });
     finest ??= { net, part };
     for (let f = 0; f < count; f++) for (let k = 0; k < 3; k++) out.push(copy(list[f * 3 + k]!, part[f]!));
@@ -217,6 +219,13 @@ export function takeApart(d: MeshData, joints: readonly Joint[], parentOf: (bone
   return { file, joints: report, before: d.lists.map((l) => l.length / 3), after: lists.map((l) => l.length / 3) };
 }
 
+/** Die feinste Stufe mit höchstens `target` Dreiecken. Sie behält ihre Punkte, Farbkanten und harten Kanten; es fallen nur die weg, deren Fehlen man am wenigsten sieht. */
+export async function slimmed(d: MeshData, target: number): Promise<MeshData> {
+  const list = d.lists[0]; if (list.length / 3 <= target) return d; await MeshoptSimplifier.ready;
+  const width = 6, extra = new Float32Array(d.n * width); for (let v = 0; v < d.n; v++) { extra.set(d.normal.subarray(v * 3, v * 3 + 3), v * width); extra.set(d.looks[d.look[v]!]!.c, v * width + 3); }
+  const [out] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(list), d.position, 3, extra, width, [0.3, 0.3, 0.3, 0.4, 0.4, 0.4], null, target * 3, 10, ['ErrorAbsolute']);
+  return { ...d, lists: [Uint32Array.from(out), d.lists[1], d.lists[2]] };
+}
 interface Rim { /** Punkt am Rand */ v: number; /** Farbfläche der Kante zum nächsten Randpunkt: hinter und vor dem Gelenk */ out: number; in: number }
 /** Ränder zwischen Teil `own` und dem davor, gegen den Umlauf der eigenen Dreiecke: So herum zeigt die Kappe des Teils nach außen */
 function rimsOf(d: MeshData, net: Net, part: Int32Array, own: number, before: number): { loops: Rim[][]; length: number } {
