@@ -153,3 +153,5 @@ blends.i_shrine = { extra(k) {
 blends.i_cursed = { extra(k) { moonRunes(k, 0.21, 1.0, 0.28, CURSE, [-1.35, -0.68, 0, 0.68, 1.35]); } };
 blends.i_lore_base = { extra(k) { loreRays(k, 0.71); } };
 blends.i_firebowl = { extra(k) { k.add(mound(0.5, 0.07, 0.44, 5), snow()); for (let i = 0; i < 3; i++) k.add(mound(0.22, 0.13, 0.2, i + 2, { sides: 9 }).move(...pol(i * 2.094 + 0.35, 0.62, 0)), snow()); } };
+/** Das goldene Zeichen steht vorn auf der Platte: Es verrät von oben, ob der Altar schon benutzt ist */
+blends.i_blood = { extra(k) { const c = carving(); rune(c, 4, 0, 0.74, 0.24, 0.72, 0.055); applyCarving(k, c, '#ffd58a', (p) => p, false); } };

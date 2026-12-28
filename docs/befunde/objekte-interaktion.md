@@ -13,10 +13,11 @@ Zweig `claude/objekte-interaktion`, Obergrenze 700 Credits.
 | `set_ia_e_1` | 40 | drei Schreine | Mondschrein und verfluchter Schrein; Altar siehe `set_ia_h_1` |
 | `set_ia_f_1` | 40 | Feuerschale, Sockel, Spiegelständer, Glutring, Wintersilberfels | Schale, Sockel, Glutring |
 | `set_ia_g_1` | 40 | Pferd, Frosch, Eicheln, Äpfel | alle vier |
-| `set_ia_h_1` | 40 | Muschel, Krallennest, Opferaltar, Glocke neu | bestellt |
-| `set_ia_j_1` | 40 | Lagerfeuer, Signalfeuer, Kohle, Tunneleingang | bestellt |
+| `set_ia_h_1` | 40 | Muschel, Krallennest, Opferaltar, Glocke neu | Muschel, Altar, Glocke; Krallen zeigen nach außen und sind zu flach |
+| `set_ia_j_1` | 40 | Lagerfeuer, Signalfeuer, Kohle, Tunneleingang | nicht übernommen, siehe unten |
+| `ia_horse_1` | 40 | Pferd einzeln, Mähne aus wenigen glatten Büscheln | bestellt |
 
-Summe: 360 von 700.
+Summe: 400 von 700.
 
 ## Eingebaut
 
@@ -28,20 +29,28 @@ Summe: 360 von 700.
 | `i_cursed` | 2600/1400/480 (1400) | 32,5 | fünf Runen |
 | `i_lore_base` | 599/300/180 (189) | 9,3 | Leuchtstrahlen |
 | `i_firebowl` | 2200/1500/480 (1819) | 27,8 | Schnee an den Füßen |
-| `i_horse` | 4661/1258/480 (1262) | 53,0 | |
+| `i_horse` | 4944/3400/888 (1262) | 63,0 | Zwischenstand bis `ia_horse_1` |
 | `i_frog` | 900/520/260 (520) | 12,2 | |
 | `i_apples` | 1098/796/356 (828) | 16,1 | |
 | `h_find/0` | 1498/1100/398 (1150) | 21,6 | |
 | `r_emberglass` | 1099/680/320 (686) | 16,3 | Funken |
 | `r_moonwood` | 899/450/239 (266) | 14,4 | Seitenwurzeln |
 | `r_dawnamber` | 999/559/279 (718) | 16,3 | Bernstein, Steine, Seitenwurzeln |
+| `r_tidepearl` | 1700/1300/450 (1370) | 26 | |
+| `r_bellbrass_x` | 1100/608/280 (372) | 15,5 | Funken |
+| `i_blood` | 1700/960/400 (948) | 24 | Schale, Kerzen, Dolch, goldenes Zeichen |
 
-Mondschrein, Schriftsockel und Mondholz liegen in der Spielansicht über dem bisherigen Modell, weil sie sonst zerfallen; auf einer Karte steht davon höchstens eine Handvoll. Das Pferd ist wegen der Mähne größer als 35 kB; es kommt nur im Land im Morgen vor.
+Mondschrein, Schriftsockel und Mondholz liegen in der Spielansicht über dem bisherigen Modell, weil sie sonst zerfallen; auf einer Karte steht davon höchstens eine Handvoll. Das Pferd ist wegen der Mähne größer als 35 kB; höchstens drei laufen gleichzeitig, nur im Land im Morgen.
 
 ## Beim Bauplan geblieben, mit Grund
 
 - `i_break/1`, `i_break/2` und ihre Trümmer: Kiste und Fass aus dem Generator verlieren bei gleicher Dreieckszahl Fugen, Leisten und Reifen und sind in der Spielansicht schlechter zu erkennen.
 - `i_chest*`: Die sechs Seltenheiten erkennt man an Bändern, Rand und Horn; das Generatormodell ist dort matter.
+- `s_signal`: Die dünnen Beine fallen in der Spielansicht weg.
+- `u_tunnel`: Pfosten und Leiter fallen zusammen, das Loch ist schlechter zu sehen.
+- `h_find/2`: runde Klumpen ohne erkennbare Glut.
+- `i_fire`: Der Holzstoß ist dreimal so hoch wie die Flamme erlaubt.
+- `r_voidcore`: Die Krallen umschließen den Kern nicht.
 - `i_stand_mirror`: Der Bogen aus dem Generator ist so dick, dass die Scheibe hindurchstieße.
 - `r_wintersilver`: abgebaut nicht mehr als Rohstoffrest zu erkennen.
 - `s_boat` samt Rudern, Leck und Laterne: vier Ausbaustufen, Dollen, Bänke und Wasserstand hängen auf den Zentimeter zusammen.
@@ -62,5 +71,4 @@ Bilder im Wald, in Frostkrone, Aschelanden und im Land im Morgen, dazu jeder Zus
 
 ## Bestellungen
 
-- set_ia_h_1.glb = 01a2bcf1-ebd9-7cf6-afa2-5bbecae84def
-- set_ia_j_1.glb = 01a2bcf2-6b6d-7415-902e-c904ae822683
+- ia_horse_1.glb = 01a2bd22-431a-703a-9065-a346377b7792
