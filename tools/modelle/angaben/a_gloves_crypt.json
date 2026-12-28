@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "a_gloves_crypt",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#565551","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3d3e3c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#6a6558","within":0.09,"tone":"dark","tones":1},
+    {"color":"#704916","within":0.09,"tone":"dark","tones":1},
+    {"color":"#383936","within":0.09,"tone":"dark","tones":1},
+    {"color":"#52514d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#8e6829","within":0.09,"tone":"dark","tones":1},
+    {"color":"#645d49","within":0.09,"tone":"dark","tones":1},
+    {"color":"#e9cf90","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c5b281","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a9894b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#8e8469","within":0.09,"tone":"bone","tones":1},
+    {"color":"#7f775f","within":0.09,"tone":"bone","tones":1},
+    {"color":"#ead091","within":0.09,"tone":"bone","tones":1},
+    {"color":"#9e9b94","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b59556","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c8b582","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a09473","within":0.09,"tone":"bone","tones":1}
+  ]
+}

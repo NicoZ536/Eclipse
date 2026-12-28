@@ -1,0 +1,33 @@
+{
+  "kind": "item",
+  "id": "a_gloves_iceweave",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#415174","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#5e6673","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#3e5172","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#626b77","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#e6e0d4","within":0.09,"tone":"edge","tones":1},
+    {"color":"#d9cfc0","within":0.09,"tone":"edge","tones":1},
+    {"color":"#bcbcba","within":0.09,"tone":"edge","tones":1},
+    {"color":"#cdccc8","within":0.09,"tone":"edge","tones":1},
+    {"color":"#777f88","within":0.09,"tone":"steel","tones":1},
+    {"color":"#888c90","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9c9fa1","within":0.09,"tone":"steel","tones":1},
+    {"color":"#878c90","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c2a685","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a4a7a8","within":0.09,"tone":"steel","tones":1},
+    {"color":"#1c1a1c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#333640","within":0.09,"tone":"dark","tones":1},
+    {"color":"#5e2f42","within":0.09,"tone":"dark","tones":1},
+    {"color":"#1c191c","within":0.09,"tone":"dark","tones":1},
+    {"color":"#3e4451","within":0.09,"tone":"dark","tones":1},
+    {"color":"#2a2c35","within":0.09,"tone":"dark","tones":1}
+  ]
+}

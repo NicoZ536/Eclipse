@@ -1,0 +1,15 @@
+{
+  "source": "set_hs_d_1",
+  "facing": "+x",
+  "loose": true,
+  "near": 0.5,
+  "all": {"triangles": [900, 450, 200]},
+  "pieces": [
+    {"id": "u_slag_hands", "piece": [1, 3], "level": [2, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"dark": "#211a1a #2f2c2f #5d5849 #472f28 #5e392a", "glow": "#fa8f07 #dc7b17 #ad5b15", "trim": "#84441c"}},
+    {"id": "u_marshal_chain", "piece": [2, 3], "level": [2, 2], "sleeve": {"limb": "fore", "y": [-0.25, 0.015]}, "tones": {"dark": "#333028 #51442b", "steel": "#a2a097 #87847a #65625a #ac9b7c", "trim": "#b58e3f #977837 #745c2c", "glow": "#f89a05 #cf911c"}},
+    {"id": "u_final_link", "piece": [3, 3], "level": [2, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"dark": "#4e4946 #2e2c29 #5b5752 #6b4f3c", "glow": "#fc9d05 #d57f1b #9b6024"}},
+    {"id": "s_kings_gate_gloves", "piece": [1, 3], "level": [1, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"steel": "#c9aa6a #e2c378 #a2854f", "trim": "#ad7f08 #ba8f25 #7a5f36 #5f4525"}},
+    {"id": "s_ash_chain_gloves", "piece": [2, 3], "level": [1, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"cloth": "#7f4325 #653422 #61491b #5f5415", "trim": "#cd7241 #a95b34 #b47145"}},
+    {"id": "s_gravediggers_gloves", "piece": [3, 3], "level": [1, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"bone": "#ecce7b #d6b971 #bc9f5e", "cloth": "#a4874d #987d5d #61523f", "dark": "#392b25 #44321b", "trim": "#633321"}}
+  ]
+}

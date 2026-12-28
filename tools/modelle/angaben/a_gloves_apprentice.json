@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "a_gloves_apprentice",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#944b20","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#7a563b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#763712","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#773813","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#9b5226","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#7a553b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4e3023","within":0.09,"tone":"dark","tones":1},
+    {"color":"#4e3024","within":0.09,"tone":"dark","tones":1},
+    {"color":"#dc7132","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ae6030","within":0.09,"tone":"trim","tones":1},
+    {"color":"#da7132","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9b7353","within":0.09,"tone":"trim","tones":1},
+    {"color":"#bf6934","within":0.09,"tone":"trim","tones":1},
+    {"color":"#d5a87d","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b98e68","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b98e67","within":0.09,"tone":"bone","tones":1}
+  ]
+}

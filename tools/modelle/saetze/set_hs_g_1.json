@@ -1,0 +1,15 @@
+{
+  "source": "set_hs_g_1",
+  "facing": "+x",
+  "loose": true,
+  "near": 0.5,
+  "all": {"triangles": [900, 450, 200]},
+  "pieces": [
+    {"id": "s_half_dark_gloves", "piece": [1, 3], "level": [2, 2], "sleeve": {"limb": "fore", "y": [-0.215, 0.02]}, "tones": {"cloth": "#503363 #553654 #2e1c30", "trim": "#d6993b #b6814d #906246", "steel": "#896f6b #705867 #a78d9e #8c7087"}},
+    {"id": "a_gloves_fernwitch", "piece": [2, 3], "level": [2, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"cloth": "#336035 #4c5e3e #4b7837 #638351 #8b9f6b", "bone": "#decaa0 #acb480 #a08c70", "wood": "#693522"}},
+    {"id": "a_gloves_leaf", "piece": [3, 3], "level": [2, 2], "sleeve": {"limb": "fore", "y": [-0.215, 0.035]}, "tones": {"cloth": "#464922 #4f591f", "wood": "#6d3f26 #583d24", "bone": "#b7b18f"}},
+    {"id": "a_gloves_mourner", "piece": [1, 3], "level": [1, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"bone": "#d8bda2 #b5a296 #9a8d89", "cloth": "#302d4b #444e67 #666673", "trim": "#ce881d #dba559 #87502c #996030"}},
+    {"id": "a_gloves_coral", "piece": [2, 3], "level": [1, 2], "sleeve": {"limb": "fore", "y": [-0.215, 0.035]}, "tones": {"cloth": "#1f7092 #678b97 #367371", "bone": "#f3e7c5 #d5e0ce", "#cf9a92": "#f6998a #c39897"}},
+    {"id": "a_gloves_kelp", "piece": [3, 3], "level": [1, 2], "sleeve": {"limb": "fore", "y": [-0.23, 0.015]}, "tones": {"cloth": "#174244", "trim": "#3e6a3d #497636 #5d8c3c #304a35 #2f5a3d #889d5f", "bone": "#f7e7b5 #b2af91"}}
+  ]
+}

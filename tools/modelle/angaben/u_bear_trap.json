@@ -1,0 +1,20 @@
+{
+  "kind": "item",
+  "id": "u_bear_trap",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.235,0]},
+  "areas": [
+    {"color":"#613920","within":0.09,"tone":"grip","tones":1},
+    {"color":"#704025","within":0.09,"tone":"grip","tones":1},
+    {"color":"#583e2d","within":0.09,"tone":"grip","tones":1},
+    {"color":"#7d8182","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6a6a67","within":0.09,"tone":"steel","tones":1},
+    {"color":"#5c554b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6a6865","within":0.09,"tone":"steel","tones":1}
+  ]
+}

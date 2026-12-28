@@ -1,0 +1,32 @@
+{
+  "kind": "item",
+  "id": "a_gloves_fernwitch",
+  "facing": "+x",
+  "piece": [2,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#336035","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4c5e3e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4b7837","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#638351","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#8b9f6b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#668652","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#336137","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4c7a36","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#7f5e40","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#505b34","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#8aa26b","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#decaa0","within":0.09,"tone":"bone","tones":1},
+    {"color":"#acb480","within":0.09,"tone":"bone","tones":1},
+    {"color":"#a08c70","within":0.09,"tone":"bone","tones":1},
+    {"color":"#abb681","within":0.09,"tone":"bone","tones":1},
+    {"color":"#ab916e","within":0.09,"tone":"bone","tones":1},
+    {"color":"#693522","within":0.09,"tone":"wood","tones":1},
+    {"color":"#693422","within":0.09,"tone":"wood","tones":1},
+    {"color":"#5f4227","within":0.09,"tone":"wood","tones":1}
+  ]
+}

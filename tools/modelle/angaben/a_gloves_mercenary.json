@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "a_gloves_mercenary",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#757676","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8b8c8c","within":0.09,"tone":"steel","tones":1},
+    {"color":"#525458","within":0.09,"tone":"steel","tones":1},
+    {"color":"#817267","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8c8d8d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#545659","within":0.09,"tone":"steel","tones":1},
+    {"color":"#404142","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c49931","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ac8844","within":0.09,"tone":"trim","tones":1},
+    {"color":"#c89c2f","within":0.09,"tone":"trim","tones":1},
+    {"color":"#9e885b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ae843b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#7b4028","within":0.09,"tone":"grip","tones":1},
+    {"color":"#855136","within":0.09,"tone":"grip","tones":1},
+    {"color":"#9a6441","within":0.09,"tone":"grip","tones":1},
+    {"color":"#9b6340","within":0.09,"tone":"grip","tones":1},
+    {"color":"#906d52","within":0.09,"tone":"grip","tones":1},
+    {"color":"#050606","within":0.09,"tone":"dark","tones":1}
+  ]
+}

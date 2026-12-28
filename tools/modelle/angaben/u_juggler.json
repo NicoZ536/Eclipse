@@ -1,0 +1,29 @@
+{
+  "kind": "item",
+  "id": "u_juggler",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [1,2],
+  "sleeve": {"limb":"fore","y":[-0.215,0.035]},
+  "areas": [
+    {"color":"#6a4c7d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6d3d7e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#77476d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#885f62","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6a4d7d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#855b63","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6e3d7e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#76456e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#cb9c1b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ac7d2c","within":0.09,"tone":"trim","tones":1},
+    {"color":"#956938","within":0.09,"tone":"trim","tones":1},
+    {"color":"#ad7c30","within":0.09,"tone":"trim","tones":1},
+    {"color":"#956745","within":0.09,"tone":"trim","tones":1},
+    {"color":"#6a6d6d","within":0.09,"tone":"steel","tones":1},
+    {"color":"#7c817f","within":0.09,"tone":"steel","tones":1},
+    {"color":"#6b6c6e","within":0.09,"tone":"steel","tones":1}
+  ]
+}

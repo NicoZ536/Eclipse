@@ -5,11 +5,11 @@
   "near": 0.5,
   "all": {"triangles": [1000, 500, 220]},
   "pieces": [
-    {"id": "a_chest_shell", "piece": [1, 3], "level": [2, 2], "height": 0.245, "stretch": [1.34, 1, 0.7], "offset": [-0.015, -0.04, 0.007], "tones": {"steel": "#5a9a8e #69b2a5 #498077 #3a6d66", "dark": "#2d5750", "bone": "#c7b187 #b9a176 #a18b65 #766f5b"}},
+    {"id": "a_chest_shell", "piece": [1, 3], "level": [2, 2], "height": 0.245, "stretch": [1.34, 1, 0.7], "offset": [-0.015, -0.04, 0.007], "tones": {"cloth": "#5a9a8e #69b2a5 #498077 #3a6d66 #2d5750", "bone": "#c7b187 #b9a176 #a18b65 #766f5b"}},
     {"id": "a_chest_tyrant", "piece": [2, 3], "level": [2, 2], "height": 0.24, "stretch": [1.18, 1, 0.64], "offset": [-0.0, -0.06, 0.012], "tones": {"trim": "#854024 #974d2e #70341c #aa5e3d #472110 #592b18", "dark": "#797877 #676464 #56514e #2a2623 #4d423e", "glow": "#da7207 #d78614 #c07414 #a55e14"}},
     {"id": "a_chest_mercenary", "piece": [3, 3], "level": [2, 2], "height": 0.245, "stretch": [1.42, 1, 0.94], "offset": [-0.0, 0.0, -0.003], "tones": {"steel": "#72716e #898986 #5d5b56", "trim": "#b1882a #996f19 #8c5f13 #87724d", "grip": "#612a12 #5b3f2f"}},
     {"id": "a_chest_hull", "piece": [1, 3], "level": [1, 2], "height": 0.265, "stretch": [1.31, 1, 0.86], "offset": [-0.0, 0.01, -0.003], "tones": {"wood": "#674916 #4a3013 #643c1a #534729 #7c5b19", "stone": "#58563a", "trim": "#8d6b1d #9e7b27", "glow": "#ee9a0b #c16208 #e17b07 #a7540b"}},
     {"id": "a_chest_noon", "piece": [2, 3], "level": [1, 2], "height": 0.21, "stretch": [1.25, 1, 0.94], "offset": [-0.005, -0.01, 0.012], "tones": {"dark": "#4b1373 #431957 #551d55 #482f48 #622a4a", "trim": "#cd8c1a #b06a20 #c07c1b #9c5d33 #74583c #766a58 #874b3f"}},
-    {"id": "a_chest_smith", "piece": [3, 3], "level": [1, 2], "height": 0.245, "stretch": [1.42, 1, 0.62], "offset": [-0.0, -0.01, 0.003], "tones": {"steel": "#7e7e7d #6f6f6d #5c5a55 #4a433d", "trim": "#9d5232 #824025 #672f19 #4b2312 #351e13"}}
+    {"id": "a_chest_smith", "piece": [3, 3], "level": [1, 2], "height": 0.245, "stretch": [1.42, 1, 0.62], "offset": [-0.0, -0.01, 0.003], "tones": {"dark": "#7e7e7d #6f6f6d #5c5a55 #4a433d", "trim": "#9d5232 #824025 #672f19 #4b2312 #351e13"}}
   ]
 }

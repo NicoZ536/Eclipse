@@ -1,0 +1,23 @@
+{
+  "kind": "item",
+  "id": "a_gloves_leaf",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.215,0.035]},
+  "areas": [
+    {"color":"#464922","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4f591f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#3d4221","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#3a5331","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#4d581f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#6d3f26","within":0.09,"tone":"wood","tones":1},
+    {"color":"#583d24","within":0.09,"tone":"wood","tones":1},
+    {"color":"#6d3e26","within":0.09,"tone":"wood","tones":1},
+    {"color":"#593d24","within":0.09,"tone":"wood","tones":1},
+    {"color":"#b7b18f","within":0.09,"tone":"bone","tones":1}
+  ]
+}

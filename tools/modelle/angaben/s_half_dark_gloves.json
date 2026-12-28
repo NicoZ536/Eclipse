@@ -1,0 +1,31 @@
+{
+  "kind": "item",
+  "id": "s_half_dark_gloves",
+  "facing": "+x",
+  "piece": [1,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.215,0.02]},
+  "areas": [
+    {"color":"#503363","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#553654","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#2e1c30","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#61445d","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#2f1d2f","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#492e5e","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#663f3c","within":0.09,"tone":"cloth","tones":1},
+    {"color":"#d6993b","within":0.09,"tone":"trim","tones":1},
+    {"color":"#b6814d","within":0.09,"tone":"trim","tones":1},
+    {"color":"#906246","within":0.09,"tone":"trim","tones":1},
+    {"color":"#8e6046","within":0.09,"tone":"trim","tones":1},
+    {"color":"#896f6b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#705867","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a78d9e","within":0.09,"tone":"steel","tones":1},
+    {"color":"#8c7087","within":0.09,"tone":"steel","tones":1},
+    {"color":"#886e6b","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a18698","within":0.09,"tone":"steel","tones":1},
+    {"color":"#846a7e","within":0.09,"tone":"steel","tones":1}
+  ]
+}

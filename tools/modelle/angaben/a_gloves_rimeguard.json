@@ -1,0 +1,22 @@
+{
+  "kind": "item",
+  "id": "a_gloves_rimeguard",
+  "facing": "+x",
+  "piece": [3,3],
+  "crease": 28,
+  "specks": 1.5,
+  "triangles": [900,450,200],
+  "level": [2,2],
+  "sleeve": {"limb":"fore","y":[-0.23,0.015]},
+  "areas": [
+    {"color":"#90b0ba","within":0.09,"tone":"steel","tones":1},
+    {"color":"#859aa4","within":0.09,"tone":"steel","tones":1},
+    {"color":"#92c4c8","within":0.09,"tone":"steel","tones":1},
+    {"color":"#a0d9db","within":0.09,"tone":"steel","tones":1},
+    {"color":"#9dd8da","within":0.09,"tone":"steel","tones":1},
+    {"color":"#717477","within":0.09,"tone":"steel","tones":1},
+    {"color":"#86aeb2","within":0.09,"tone":"steel","tones":1},
+    {"color":"#c2ecea","within":0.09,"tone":"edge","tones":1},
+    {"color":"#c2ebe9","within":0.09,"tone":"edge","tones":1}
+  ]
+}
