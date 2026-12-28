@@ -34,9 +34,22 @@ export function limits(list: readonly Shape[]): [number, number, number, number]
 function lay(list: Shape[], tilt: number, fat: number) { const s = Math.sin(tilt), c = Math.cos(tilt), turn = ([x, y]: P2): P2 => [x * fat * c + y * s, y * c - x * fat * s]; for (const e of list) { e.pts = e.pts.map(turn); if (e.hole) e.hole = e.hole.map(turn); if (e.halves) e.halves = [e.halves[0].map(turn), e.halves[1].map(turn)]; } }
 /** Ein Teil für sich, von hinten nach vorn; `ready` sind die Flächen aus seiner Modelldatei */
 export function traceSolids(items: readonly Solid[], tilt: number, fat: number, ready?: Shape[]): Shape[] { const list: Shape[] = ready ?? []; if (!ready) flatten(items, (p) => p, 1, list); lay(list, tilt, fat); return list.sort((a, b) => a.z - b.z); }
+/** Getragenes zeigt sein Zeichen samt Rumpf oder Hand aus dem Bauplan: Die Flächen der Modelldatei kommen dorthin, wo in `items` der Bauplan `main` steckt. `null`, wenn er nicht in einer Gruppe steckt. */
+function inBody(items: readonly Solid[], main: readonly Solid[], ready: readonly Shape[], at: Move = (p) => p, k = 1, deep = false): Shape[] | null {
+  if (items.some((q) => main.includes(q))) {
+    if (!deep) return null;
+    const out = ready.map((e): Shape => { const to = ([x, y]: P2): P2 => { const q = at([x, y, e.z]); return [q[0], q[1]]; }; return { ...e, pts: e.pts.map(to), z: at([0, 0, e.z])[2], ...(e.hole ? { hole: e.hole.map(to) } : {}), ...(e.halves ? { halves: [e.halves[0].map(to), e.halves[1].map(to)] as [P2[], P2[]] } : {}) }; });
+    flatten(items.filter((q) => !main.includes(q)), at, k, out); return out;
+  }
+  for (const s of items) {
+    if (s.k !== 'group') continue; const m = turned(s.rot), q = s.s ?? 1, inner: Move = (p) => { const [a, b, c] = m([p[0] * q, p[1] * q, p[2] * q]); return at([a + s.at[0], b + s.at[1], c + s.at[2]]); }, found = inBody(s.items, main, ready, inner, k * q, true);
+    if (found) { flatten(items.filter((e) => e !== s), at, k, found); return found; }
+  }
+  return null;
+}
 /** Alle Flächen eines Stücks in Vorderansicht, von hinten nach vorn, samt Grenzen */
 export function trace(look: ItemLook, tilt?: number, /** Schmales noch kräftiger */ stout = 1, /** Flächen aus der Modelldatei */ ready?: Shape[]): { list: Shape[]; box: readonly [number, number, number, number] } {
-  const list: Shape[] = ready ?? []; if (!ready) flatten([...standing(look), ...(look.side ?? [])], ([x, y, z]) => [x, squeezed(look, y), z], 1, list);
+  const list: Shape[] = ready ?? [], whole = ready && look.item && inBody(look.item, look.main, ready); if (whole) list.splice(0, Infinity, ...whole); else if (!ready) flatten([...standing(look), ...(look.side ?? [])], ([x, y, z]) => [x, squeezed(look, y), z], 1, list);
   else if (look.squeeze !== undefined) { const shrink = ([x, y]: P2): P2 => [x, squeezed(look, y)]; for (const e of list) { e.pts = e.pts.map(shrink); if (e.hole) e.hole = e.hole.map(shrink); if (e.halves) e.halves = [e.halves[0].map(shrink), e.halves[1].map(shrink)]; } }
   // Was der Bauplan frei um das Stück kreisen lässt, steckt nicht in der Datei
   if (ready && look.item && look.main.every((q) => look.item!.includes(q))) flatten(look.item.filter((q) => !look.main.includes(q)), (p) => p, 1, list);
