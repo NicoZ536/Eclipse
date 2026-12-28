@@ -58,8 +58,8 @@ Die meisten Stücke sind trotzdem brauchbar, weil der Umwandler sie zuschneidet:
 
 ## Stand der Stücke
 
-- **Helme eingebaut (39):** fünf aus dem Probesatz, 34 aus den Sätzen B bis J. Im Stand an allen vier Helden angesehen, im Lauf nur der Probesatz.
+- **Helme eingebaut (39):** fünf aus dem Probesatz, 34 aus den Sätzen B bis J. Im Stand an allen vier Helden angesehen, im Lauf an Wächter und Schatten.
 - **Neu erzeugt, noch einzubauen:** Flossenhaube, Augenreif, Widderhaube, Fürstenhelm, Rabenhaube.
 - **Beim Bauplan:** Blätterkapuze, Schutzbrille, Trauerschleier, Tanghaube, Eisschleier, Kopftuch, Augentuch, Apfelblütenkranz, Flutkrone, Südwester (Loch in der Krone am Wächter), Dienerperücke, Hauben von „Weiße Spur“ und „Rücken an Rücken“.
 - **Schultern eingebaut (6):** Wurzelharnisch, Hirschlederwams, Nebelgewand, Laubmantel, Sommergarten, Schlittenfahrt.
-- **Rücken eingebaut (2):** Köcher, Schlote.
+- **Rücken eingebaut (2):** Köcher, Schlote. Am Seelenrufer verschwinden sie fast ganz im Umhang, beim Bauplan ist es genauso.
