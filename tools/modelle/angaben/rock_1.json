@@ -1,0 +1,17 @@
+{
+  "kind": "prop",
+  "id": "rock/1",
+  "facing": "+x",
+  "piece": [2,5],
+  "crease": 28,
+  "specks": 400,
+  "triangles": [160,120,80],
+  "colors": 4,
+  "areas": [
+    {"box":[[-9,-9,-9],[9,9,9]],"stuff":"rock","tones":1},
+    {"color":"#515253","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#272728","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#626363","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#363638","within":0.09,"stuff":"stone","tones":2}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "prop",
+  "id": "rock_large/2",
+  "facing": "+x",
+  "piece": [5,5],
+  "crease": 28,
+  "specks": 400,
+  "triangles": [400,280,180],
+  "colors": 4,
+  "stretch": [0.7,1,0.64],
+  "areas": [
+    {"box":[[-9,-9,-9],[9,9,9]],"stuff":"rock","tones":1},
+    {"color":"#3f3f41","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#2c2d2d","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#5a5b5d","within":0.09,"stuff":"stone","tones":2},
+    {"color":"#4d4d4f","within":0.09,"stuff":"stone","tones":2}
+  ]
+}
