@@ -23,7 +23,7 @@ Geliefert: set_ge_a_1 bis set_ge_l_1. Offen:
 | set_ge_c_1 | brazier/0–2, torch/0, fire_bowl/0+1 | – | 40 |
 | set_ge_d_1 | chain_pillar/0+1, monolith/2 | chain_pillar/2 (Ring und Ketten gehen beim Vereinfachen verloren) | 40 |
 | set_ge_e_1 | – | crystal_blue, crystal_violet, obsidian (Bauplan hat klarere Facetten und breitere Gruppen) | 40 |
-| set_ge_g_1 | mooring/1, buoy/0+1 | mooring/0 (Tauwerk zerfällt), net_rack/1 (Netz zersplittert) | 40 |
+| set_ge_g_1 | mooring/1, buoy/1 | buoy/0 (Glockengestell steht neben dem Fass), mooring/0 (Tauwerk zerfällt), net_rack/1 (Netz zersplittert) | 40 |
 | set_ge_h_1 | firewood/1+2, coal_heap/0+1 | firewood/0 (Vorlage viel zu lang) | 40 |
 | set_ge_i_1 | brass_lamp/0–2, blind_mirror/0–2 | – | 40 |
 | set_ge_k_1 | figurehead/2, anchor/0 | figurehead/0+1 (Gesicht und Flossen unklarer als im Bauplan) | 40 |

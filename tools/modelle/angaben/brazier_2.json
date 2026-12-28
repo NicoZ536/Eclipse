@@ -4,7 +4,7 @@
   "facing": "+x",
   "crease": 28,
   "specks": 22,
-  "triangles": [1700,850,400],
+  "triangles": [1700,850,300],
   "live": ["flame","spark","shine"],
   "crop": [[0.8,-3.257,0.385],[1,6.515,0.643]],
   "piece": [1,1],
