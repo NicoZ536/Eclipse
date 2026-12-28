@@ -6,7 +6,7 @@
   "crease": 28,
   "specks": 1.5,
   "triangles": [1800,900,400],
-  "height": 0.71,
+  "height": 0.52,
   "window": [0,0.47,0,1],
   "areas": [
     {"color":"#cfac29","within":0.09,"tone":"glow","tones":1},

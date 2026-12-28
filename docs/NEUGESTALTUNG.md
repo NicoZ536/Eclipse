@@ -239,6 +239,7 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 - Dünne Anhänger verwachsen oder kommen zweireihig: „free-standing in empty air“, „one single straight row“, dazu „wall, board, plank, background panel, two rows“ ausschließen.
 - Schilde und Bücher kommen zu schmal (→ `stretch`), Griffe zu lang (→ `height`, `hold`, `drop`), Holz und Kupfer oft magenta (→ `tones`). Bücher weit offen verlangen, geschlossen zeigen sie den Schnitt.
 - Dunkle Töne unter `#404040` saufen ab: in `tones` heller zuordnen. Leuchtendes immer `glow`, Papier und Knochen `bone`.
+- Jede Änderung an `window`, `drop`, `stretch` oder `squash` verschiebt die Texturfarben: danach das Protokoll ohne `tones` neu lesen und neu zuordnen, sonst springen Flächen auf falsche Stoffe.
 - Sätze blicken fast immer nach `+x`. Was in der Hand auf der Spielkamera (steil von oben) nicht zu erkennen ist, zählt nicht als gelungen.
 
 **Augen in der Ferne.** Kleine, stark abgesetzte Flächen am Kopf (Augen, Mundstriche) hält der Umwandler in der Spielansicht fest. Fehlen Augen schon in der Nahstufe, ist der Bereich in `areas` falsch: Texturfarbe mit `--farben` ablesen, einen engen `box` darum legen, als erste Regel eintragen; `specks` nie über 0,25 setzen. Dünne Kennzeichen am Kopf (Brille, Reif) zerbrechen in der Spielansicht: `"keep": true` am Bereich hält ihre Form fest. Spiel- und Nahdatei immer zusammen neu umwandeln, sonst überspringt `haende.mjs` die neue.

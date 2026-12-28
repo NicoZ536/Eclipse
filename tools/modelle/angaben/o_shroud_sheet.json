@@ -9,23 +9,15 @@
   "height": 0.75,
   "stretch": [1.45,1,0.4],
   "areas": [
-    {"color":"#c3b7ad","within":0.09,"tone":"bone","tones":1},
-    {"color":"#b2a49d","within":0.09,"tone":"bone","tones":1},
-    {"color":"#efe7d5","within":0.09,"tone":"bone","tones":1},
-    {"color":"#595a4c","within":0.09,"tone":"dark","tones":1},
-    {"color":"#988c86","within":0.09,"tone":"dark","tones":1},
-    {"color":"#746d5f","within":0.09,"tone":"dark","tones":1},
+    {"color":"#f0e9d7","within":0.09,"tone":"bone","tones":1},
+    {"color":"#c8bcb2","within":0.09,"tone":"bone","tones":1},
+    {"color":"#b0a29b","within":0.09,"tone":"bone","tones":1},
+    {"color":"#726a5d","within":0.09,"tone":"dark","tones":1},
+    {"color":"#978b85","within":0.09,"tone":"dark","tones":1},
     {"color":"#55584a","within":0.09,"tone":"dark","tones":1},
-    {"color":"#946837","within":0.09,"tone":"wood","tones":1},
-    {"color":"#f4abb6","within":0.09,"paint":"#c08d97","tones":1},
-    {"color":"#c8bcb2","within":0.09,"tone":"steel","tones":1},
-    {"color":"#726a5d","within":0.09,"tone":"steel","tones":1},
-    {"color":"#b0a29b","within":0.09,"tone":"steel","tones":1},
-    {"color":"#978b85","within":0.09,"tone":"steel","tones":1},
-    {"color":"#f5a8b5","within":0.09,"paint":"#e4c1c5","tones":1},
-    {"color":"#f0bbbc","within":0.09,"paint":"#e4c1c5","tones":1},
-    {"color":"#f0e9d7","within":0.09,"tone":"trim","tones":1},
-    {"color":"#936735","within":0.09,"tone":"trim","tones":1},
-    {"color":"#a18059","within":0.09,"paint":"#a18059","tones":1}
+    {"color":"#936735","within":0.09,"tone":"wood","tones":1},
+    {"color":"#a18059","within":0.09,"tone":"wood","tones":1},
+    {"color":"#f5a8b5","within":0.09,"paint":"#c08d97","tones":1},
+    {"color":"#f0bbbc","within":0.09,"paint":"#c08d97","tones":1}
   ]
 }

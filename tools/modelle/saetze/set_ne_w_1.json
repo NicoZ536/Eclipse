@@ -7,7 +7,7 @@
     {"id": "-"},
     {"id": "o_bell_desk", "height": 0.42, "piece": [3, 5], "tones": {"trim": "#a55c06 #efa103 #d28305 #b96d07 #7e5717", "wood": "#552006 #55350a", "dark": "#2f2222"}},
     {"id": "o_urn_tall", "height": 0.59, "piece": [4, 5], "window": [0, 0.56, 0.2, 1], "stretch": [1.2, 1, 1], "tones": {"stone": "#6a675e", "trim": "#d1a021 #ba8e29 #a48239 #917842 #7f6e4c #c06a3d #a06c4b"}},
-    {"id": "o_urn_ash", "height": 0.54, "piece": [4, 5], "window": [0.665, 1, 0, 0.93], "stretch": [1.5, 1, 1], "tones": {"dark": "#38302f #56331a", "trim": "#8d553b #c16b3d #6b360b #6d422e #d6a324", "glow": "#bf590a #fea105 #fd8806 #f97505 #8f4310"}},
+    {"id": "-"},
     {"id": "o_urn_skull", "height": 0.48, "piece": [5, 5], "window": [0.67, 1, 0, 0.265], "tones": {"bone": "#ebcb85 #b08e4e", "trim": "#deaa51", "dark": "#906423 #563718 #674820"}}
   ]
 }
