@@ -41,6 +41,7 @@ export const ACTOR: Record<string, string> = {
   ...all('Takt unter zwei Sekunden', 'frostT sunT treadT outT calmHp interactHeld interactLock lastHp insight din dinAt'),
   ...all('nur Gegner und Begleiter', 'odd alert awakened resting fell brain broken den freeSlots homeX homeZ life named order partyDmg partyHp place risen steady stoke trapSide wary target ear hunch lure lastX lastZ'),
   ...all('nach dem Umzug kommt die Warnung höchstens einmal früher', 'burnTold'),
+  ...all('Ort der letzten Befreiung: Fehlt er, kommt eine zweite Hilfe an derselben Stelle anderthalb Sekunden später', 'freedX freedZ'),
   ...all('Belohnungen der Wüste: sandPerks setzt sie aus den Merkern neu', 'perkHold glare coolRate'), ...all('trägt beamCarry: Der Trank aus dem Wasserschlauch ist schon ausgeteilt', 'sandFlask'),
   ...all('Belohnungen der Unterstadt: folgen aus den Merkern des Helden', 'hush'), ...all('Takt von Sekunden', 'hushT'), ...all('nur Gegner: Sekunden ohne ein Geräusch, Überraschung', 'lull calmT caught'),
   ...all('nur in der Zuflucht: gut eine Sekunde Verwandlung am Altar', 'turn'), ...all('nur Zonen', 'hit'), ...all('nur die erste Mission', 'prolog'),
