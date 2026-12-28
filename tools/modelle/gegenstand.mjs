@@ -50,7 +50,7 @@ async function colours(load) {
 
 async function icons(load) {
   const [target, ...ids] = args; await bases(load);
-  const { wareArt } = await load('../../src/ui/icons/ware.ts'); await (await load('../../src/ui/icons/outline.ts')).gearShapes.whole();
+  const { wareArt } = await load('../../src/ui/icons/ware.ts'); await (await load('../../src/ui/icons/outline.ts')).allShapes();
   const cell = (id) => { const art = wareArt(id); return `<div style="background:#3a3346;margin:6px;color:#eee;font:12px sans-serif"><svg viewBox="0 0 96 96" width="300" height="300">${art}</svg><svg viewBox="0 0 96 96" width="56" height="56">${art}</svg><br>${id}</div>`; };
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1120, height: 330 * Math.ceil(ids.length / 3) + 20 } });
   await page.setContent(`<body style="margin:0;display:flex;flex-wrap:wrap">${ids.map(cell).join('')}`); writeFileSync(target, await page.screenshot()); await browser.close();

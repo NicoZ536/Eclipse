@@ -228,7 +228,7 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 
 **Sätze.** Gegenstände entstehen im Generator zu viert bis sechst in einer Reihe. `tools/modelle/saetze/<satz>.json` nennt die Stücke von links nach rechts, `node tools/modelle/satz.mjs <satz.json> <ordner mit GLB> [kennung …]` schreibt daraus alle Angaben und wandelt sie um. Stahl, Beschlag und Leuchtendes ordnet es von selbst der Farbtafel des Stücks zu (so wirkt die Seltenheit weiter), alles Übrige behält die Farbe der Vorlage. Das Protokoll nennt die Zuordnung je Farbe; wo sie danebenliegt, hilft `tones`. Steht ein Stück auf dem Kopf, `"turn": 180`. Ragt eine Parierstange über das Nachbarstück, trennt der Zusammenhang des Netzes; nur verwachsene Stücke müssen neu erzeugt werden.
 
-**Zeichen im Gepäck.** Nach jeder Umwandlung eines Gegenstands `node tools/modelle/umrisse.mjs` aufrufen: Es leitet die Umrisse je Stoff aus der Vorderansicht des Modells ab (`src/data/items/looks/outlines.json`), `src/ui/icons/ware.ts` zeichnet sie in den Farben des Stücks.
+**Zeichen im Gepäck.** Nach jeder Umwandlung eines Gegenstands `node tools/modelle/umrisse.mjs` aufrufen: Es leitet die Umrisse je Stoff aus der Vorderansicht des Modells ab (je Art eine Datei unter `src/data/items/looks/outlines/`: Waffen, Nebenhand, Rüstung, Schmuck), `src/ui/icons/ware.ts` zeichnet sie in den Farben des Stücks.
 
 **Werkzeug für Gegenstände.** `node tools/modelle/gegenstand.mjs` (Kopfkommentar nennt alle Aufrufe): `liste` (Arten und Kennungen), `soll` (Kasten des Bauplans; danach richten sich `height`, `stretch`, `drop`), `farben` (Texturfarben je Stück eines Satzes), `mass`, `zeichen` (Gepäck), `hand` (am Helden), `tabelle` (Schalttafel neu schreiben). Reihenfolge je Satz: Baupläne und Zeichen ansehen → Beschreibung → erzeugen → Rohansicht mit `zeigen.mjs` → `farben` → Satzdatei → `satz.mjs` → `tabelle` → `umrisse.mjs` → `zeichen` und `hand` ansehen → nachbessern.
 
@@ -275,7 +275,7 @@ Ein Bereich in `areas` wählt Flächen nach `color` (mit `within` als Farbabstan
 - **Entspannen (Pflicht nach jeder Umwandlung einer Figur):** `node tools/modelle/entspannen.mjs <name …>` stellt die Figur in alle Bewegungen des Spiels, misst, welche Kanten sich dabei zu weit dehnen, und gleicht dort die Hautgewichte aus (`data/` und `close/`, auch Filmfiguren). Röcke, Mäntel, Schürzen und Anbauteile reißen und ziehen sich sonst zwischen den Beinen oder an den Armen lang. `--messen` misst nur. `tests/modelle.spannung.test.ts` schlägt an, wenn es vergessen wurde.
 - Krabbenbeine, Lachen und andere Teile, die am Boden kleben, rechnen mit den bisherigen Maßen; solche Figuren mit `skeleton.fit: false` umwandeln.
 - Farbverläufe werden zu Stufen. Tücher und Pflanzen an Requisiten wehen nicht, nur Flammen bewegen sich.
-- Das Taschenzeichen eines Gegenstands zeigt weiter den alten Umriss. Die Stoßkörper einer Requisite bleiben, ihre Grundfläche muss also passen.
+- Die Stoßkörper einer Requisite bleiben, ihre Grundfläche muss also passen.
 - Farbsätze (`uDye`) greifen nur, wenn die Gewandfarben in ihrer Familie bleiben (`GRAFIKSTIL-UMSETZUNG.md`).
 
 ### Prüfmodelle

@@ -6,6 +6,7 @@ import type { ItemInstance } from '../../../contracts/meta';
 import { h } from '../../core/dom';
 import { itemIcon } from '../../core/format';
 import { engraved } from '../../icons/icon';
+import { whenSettled } from '../../icons/outline';
 import { hasMotif, motif } from './draw';
 
 const PX = 264, known = new Map<string, boolean>(); let sheet: CSSStyleSheet | null = null;
@@ -40,7 +41,8 @@ function work() {
 /** Merkt ein Bild vor; `false`, wenn es zu dieser Grundform keines gibt */
 function want(id: string): boolean {
   let ok = known.get(id); if (ok !== undefined) return ok; ok = /^\w+$/.test(id) && hasMotif(id); known.set(id, ok);
-  if (ok) { due.push(id); if (!busy) { busy = true; setTimeout(work); } } return ok;
+  // Fehlen die Umrisse seiner Art noch, reiht sich das Zeichen nach ihrer Ankunft ein und die Zelle füllt sich von selbst; eine spätere Regel ersetzt die frühere
+  if (ok) whenSettled(id, () => { due.push(id); if (!busy) { busy = true; setTimeout(work); } }); return ok;
 }
 /** Was gleich zu sehen ist, wird sofort gezeichnet: Leere Zellen fallen mehr auf als ein paar Millisekunden. Das Gepäck füllt nur sichtbare Zellen, der Rest kommt über `warmWares`. */
 function now(id: string): boolean {

@@ -1,0 +1,30 @@
+/** Umrisse der Gegenstände kommen nach Art getrennt und erst auf Verlangen; Zeichen, die darauf warten, erscheinen von selbst. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Outlines } from '../src/data/items/looks/outlines';
+
+const SWORD = 'w_greatsword_judge', RING = 'j_ring', SHAPE: Outlines = { [SWORD]: [{ m: 'steel', z: 0, pts: [0, 0, 100, 0, 0, 900] }] };
+/** Frischer Stand je Test: Einmal Geladenes bleibt sonst liegen */
+async function fresh() {
+  vi.resetModules(); const { IMPORTED } = await import('../src/render/imported/table'), shapes = await import('../src/ui/icons/outline'), { ITEM_BASES } = await import('../src/data/items');
+  const ring = ITEM_BASES.find((b) => b.slot === 'ring' && b.look)!.id; IMPORTED.items[SWORD] = SWORD; IMPORTED.items[ring] = RING; return { ...shapes, ring };
+}
+/** Ersetzt den Abruf einer Art */
+const loads = (late: unknown, load: () => Promise<Outlines>) => { (late as { load: () => Promise<Outlines> }).load = load; };
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+describe('Umrisse der Gegenstände', () => {
+  it('eine Klinge holt nur die Waffen, und ihr Zeichen wartet auf sie', async () => {
+    const m = await fresh(), asked: string[] = [], drawn: string[] = []; let give: (o: Outlines) => void = () => {};
+    for (const [kind, late] of Object.entries(m.gearShapes)) loads(late, () => { asked.push(kind); return new Promise((ok) => { give = ok; }); });
+    m.whenSettled('gibt es nicht', () => drawn.push('fremd')); m.whenSettled('a_helm_heavy_1', () => drawn.push('helm')); expect(drawn, 'ohne Modell sofort').toEqual(['fremd', 'helm']); expect(asked).toEqual([]);
+    m.whenSettled(SWORD, () => drawn.push('sword')); expect(asked).toEqual(['weapons']); expect([drawn.includes('sword'), m.settled(SWORD), m.outlined(SWORD)]).toEqual([false, false, undefined]);
+    give(SHAPE); await vi.advanceTimersByTimeAsync(200); expect(drawn).toEqual(['fremd', 'helm', 'sword']); expect(m.settled(SWORD)).toBe(true); expect(m.outlined(SWORD)![0]!.pts).toEqual([[0, 0], [0.1, 0], [0.1, 0.9]]);
+    expect([m.settled(m.ring), asked]).toEqual([false, ['weapons']]); m.whenSettled(m.ring, () => {}); expect(asked).toEqual(['weapons', 'jewels']); await vi.advanceTimersByTimeAsync(5000); expect(drawn).toHaveLength(3);
+  });
+  it('scheitert der Abruf, erscheint der Bauplan und später genau einmal das Richtige', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {}); const m = await fresh(); let n = 0; loads(m.gearShapes.weapons, async () => { if (++n < 5) throw new Error('Netz weg'); return SHAPE; });
+    const states: boolean[] = []; m.whenSettled(SWORD, () => states.push(m.settled(SWORD))); await vi.advanceTimersByTimeAsync(8000); expect(states).toEqual([false]);
+    await vi.advanceTimersByTimeAsync(60_000); expect([states, n]).toEqual([[false, true], 5]);
+  });
+});
