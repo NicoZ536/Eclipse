@@ -1,5 +1,6 @@
 /** Hauptleute aus Wäldern, Valtheris und Heiligtum, Kriegshund, Fahne und Flasche: jede Fähigkeit hat ihre Bewegung, die Waffe ist im Auslösebild am Ziel, Phase 2 verändert die Gestalt. */
 import './packs.all';
+import './modelle.dateien';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import '../src/sim/content';
@@ -18,7 +19,7 @@ const bone = (f: any, n: string): number => f.S.s[f.model.rig.id(n)], room = (ov
 describe('Hauptleute A', () => {
   it('sechs Hauptleute, Hund und zwei Dinge; Budget, Auftritt und Wandlung', () => {
     expect([...IDS].sort()).toEqual(['cap_banner', 'cap_drummer', 'cap_ferryman', 'cap_houndmaster', 'cap_shield', 'cap_surgeon', 'tonic_flask', 'war_banner', 'war_hound']);
-    for (const id of IDS) { const m = figureModel(id, null, 1), n = m.geometry.userData.body / 3; expect(n, id).toBeLessThan(CAPS.includes(id) ? 20000 : 6000); expect(m.key).toBe(id); if (CAPS.includes(id)) { for (const k of ['intro', 'phase']) expect(m.moves![k], `${id} ${k}`).toBeTruthy(); for (const k of ['stagger', 'death'] as const) expect(m.clips![k], `${id} ${k}`).toBeTruthy(); } }
+    for (const id of IDS) { const m = figureModel(id, null, 1), n = m.geometry.userData.body / 3; expect(n, id).toBeLessThan(CAPS.includes(id) ? 20000 : 7000 /* Vorgabe für Gegner; 6000 galt für den alten Bauplan des Hunds */); expect(m.key).toBe(id); if (CAPS.includes(id)) { for (const k of ['intro', 'phase']) expect(m.moves![k], `${id} ${k}`).toBeTruthy(); for (const k of ['stagger', 'death'] as const) expect(m.clips![k], `${id} ${k}`).toBeTruthy(); } }
   });
   it('jede Fähigkeit der Simulation hat eine eigene Bewegung unter ihrer Kennung', () => { for (const id of [...CAPS, 'war_hound']) { const l = Enemies.get(id as never).abilities; expect(l.length, id).toBeGreaterThan(1); for (const x of l) expect(figureModel(id, null, 1).moves![x], `${id} ${x}`).toBeTruthy(); } });
   it('bei jedem Treffer ist die Waffe vor der Figur', () => {

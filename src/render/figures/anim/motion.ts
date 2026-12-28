@@ -80,7 +80,7 @@ export class Heading {
   /** `p` ist eine Einheitsrichtung und wird an Ort und Stelle begrenzt */
   step(p: { x: number; y: number; z: number }, dt: number) {
     let x = p.x, y = p.y, z = p.z;
-    const most = Math.min(3, Math.max(0.42, this.turn * dt)), c = this.x * x + this.y * y + this.z * z;
+    const most = most1(this.turn, dt), c = this.x * x + this.y * y + this.z * z;
     if (this.on && c < 1 - most * most * 0.5) { const a = Math.acos(Math.max(-1, c)); if (a > most) { // Tangente vom alten zum neuen Ziel; genau gegenüber führt der Weg oben herum
       let tx = x - this.x * c, ty = y - this.y * c, tz = z - this.z * c, n = Math.sqrt(tx * tx + ty * ty + tz * tz); if (n < 0.05) { ty += 0.1; const k = ty * this.y + tx * this.x + tz * this.z; tx -= this.x * k; ty -= this.y * k; tz -= this.z * k; n = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; }
       const cs = Math.cos(most), sn = Math.sin(most) / n; x = this.x * cs + tx * sn; y = this.y * cs + ty * sn; z = this.z * cs + tz * sn; p.x = x; p.y = y; p.z = z; } }
@@ -93,8 +93,9 @@ export class Grip {
   reset() { this.on = false; }
   step(q: { x: number; y: number; z: number; w: number; set(x: number, y: number, z: number, w: number): unknown }, dt: number, /** gemächlich: die Hand löst sich oder greift zu */ easy = false) {
     let x = q.x, y = q.y, z = q.z, w = q.w, c = this.x * x + this.y * y + this.z * z + this.w * w; if (c < 0) { c = -c; x = -x; y = -y; z = -z; w = -w; }
-    const most = easy ? 40 * dt : Math.min(3, Math.max(0.42, TURN * dt)); if (this.on && c < 1 - (most * most) / 8) { const a = 2 * Math.acos(Math.min(1, c)); if (a > most) { const k = most / a, n = 1 / Math.sin(a / 2), p = Math.sin((a / 2) * (1 - k)) * n, r = Math.sin((a / 2) * k) * n; x = this.x * p + x * r; y = this.y * p + y * r; z = this.z * p + z * r; w = this.w * p + w * r; q.set(x, y, z, w); } }
+    const most = easy ? 40 * dt : most1(TURN, dt); if (this.on && c < 1 - (most * most) / 8) { const a = 2 * Math.acos(Math.min(1, c)); if (a > most) { const k = most / a, n = 1 / Math.sin(a / 2), p = Math.sin((a / 2) * (1 - k)) * n, r = Math.sin((a / 2) * k) * n; x = this.x * p + x * r; y = this.y * p + y * r; z = this.z * p + z * r; w = this.w * p + w * r; q.set(x, y, z, w); } }
     this.x = x; this.y = y; this.z = z; this.w = w; this.on = true;
   }
 }
 /** größtes Drehtempo einer Waffe (rad/s) */ const TURN = 60;
+/** Drehung je Bild: mindestens 0,42 bei 120 Bildern, bei noch mehr Bildern dasselbe Tempo. Im Trefferstopp steht die Zeit fast still, die Waffe muss trotzdem ankommen: Dort gilt wieder das volle Maß. */ const most1 = (turn: number, dt: number) => Math.min(3, Math.max(dt < 0.003 ? 0.42 : 0.42 * Math.min(1, dt * 120), turn * dt));
