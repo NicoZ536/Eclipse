@@ -6,15 +6,58 @@ Zweig `claude/objekte-natur`, Obergrenze 1200 Credits (30 Erzeugungen).
 
 | Nr. | Name | Credits | Summe | Inhalt | Stand |
 |---|---|---|---|---|---|
-| 1 | set_na_a_1 | 40 | 40 | Probesatz Fels: rock_large/1–3, bl_stack, bc_crag | erzeugt |
-| 2 | na_broad_1 | 40 | 80 | Probebaum Laubbaum: bt_broad, bf_broad | erzeugt |
+| 1 | set_na_a_1 | 40 | 40 | Probesatz Fels | zu hoch und schmal; verbreitert für rock_large/1 und /3 eingebaut |
+| 2 | na_broad_1 | 40 | 80 | Laubbaum | als tree_twisted/1 eingebaut; für bt_broad (790 Dreiecke) zu glatt |
+| 3 | na_pine_1 | 40 | 120 | Tanne: bt_pine | bei 550–620 Dreiecken schlechter als der Bauplan, nicht eingebaut |
+| 4 | na_broad_2 | 40 | 160 | Laubbaum: bt_broad | nicht gebraucht, bt_broad ist im Bauplan verbessert |
+| 5 | set_na_b_1 | 40 | 200 | niedrige Felsen: rock/0–3, rock_large/2 | eingebaut |
+| 6 | na_dead_1 | 40 | 240 | toter Baum: tree_dead/0–2 | eingebaut |
+| 7 | na_giant_1 | 40 | 280 | Riesenbaum: tree_giant/0+1 | eingebaut |
+| 8 | na_apple_1 | 40 | 320 | Apfelbaum | flach wie eine Kulisse, verworfen |
+| 9 | set_na_h_1 | 40 | 360 | stump/0+1 eingebaut; roots/0 zerfällt, driftwood/2 wirkt wie ein Holzstapel | teilweise eingebaut |
+| 10 | set_na_c_1 | 40 | 400 | Wüstentürme: bd_needle/0–3 | bestellt |
+| 11 | na_apple_2 | 40 | 440 | Apfelbaum, rundum: apple_tree | bestellt |
+| 12 | set_na_d_1 | 40 | 480 | Tempelreste: bh_column/0, 1, 3, bh_heap | bestellt |
+| 13 | set_na_e_1 | 40 | 520 | coral/0–2, giant_clam/0, shells/0 | bestellt |
+| 14 | na_log_1 | 40 | 560 | log/0+1 | bestellt |
+| 15 | na_palm_1 | 40 | 600 | bd_palm | bestellt |
+
+Ohne neue Credits aus vorhandenen Vorlagen: tree_pine/1+2 (tree_pine_1), tree_twisted/2 (tree_twisted_1).
+
+Im Bauplan verbessert statt ersetzt (`borders/forest.ts`): bt_broad und bf_broad haben jetzt kleinere, klar abgesetzte Laubballen, oben hell und unten dunkel; bf_pine und bf_broad mischen einen Dunst ein, der zur Hälfte aus dem Laubton des Gebiets kommt, statt reinem Violettgrau. bt_pine bleibt unverändert beim Bauplan. charred_tree aus na_dead_1 versucht (mit `live: ["shine"]`): Die Glut des Bauplans schwebt neben dem neuen Stamm, bleibt beim Bauplan.
 
 ## Bestellungen
 
-Offen (Probesätze):
+Geliefert und verarbeitet: Bestellung 1 und 2 (set_na_a_1, na_broad_1, na_pine_1, na_broad_2, set_na_b_1, na_dead_1, na_giant_1, na_apple_1, set_na_h_1).
 
-- set_na_a_1.glb = 01a2bcb8-81c3-7e91-9bab-0f1177aa15c2
-- na_broad_1.glb = 01a2bcba-ef24-7d45-8c3f-d447e4fc9898
+Offen (Bestellung 3):
+
+- set_na_c_1.glb = 01a2bcfa-fbee-7e51-91f6-6170b7f4215b
+- na_apple_2.glb = 01a2bcfb-b29a-78fd-86dc-f3bd76302e41
+- set_na_d_1.glb = 01a2bcfd-54c3-72c8-b5b9-9fa763fc4555
+- set_na_e_1.glb = 01a2bcfe-c185-7076-bdc2-97227b520635
+- na_log_1.glb = 01a2bcff-d45d-7523-8a17-c4c21e01f0e4
+- na_palm_1.glb = 01a2bd02-8abb-75cc-af7d-c789944858fe
+
+## Änderungen an gemeinsamen Dateien
+
+- `src/render/imported/build.ts`: Laub (`leafA`, `leafB`) bekommt dieselbe Aufhellung und denselben dunkelsten Tonwert wie im Bauplan der Bäume. Ohne das standen Tannen im Schatten fast schwarz da. Wirkt auch auf tree_pine/0 und tree_twisted/0.
+- `tools/modelle/vorbild.ts`: Der Umwandler kennt jetzt auch die Randkulissen (`bt_…`, `bw_…`).
+- `tools/modelle/rand.mjs` (neu): Spielbilder dicht vor den Kartenrändern, mit Zeichenlast.
+
+- `tools/modelle/laubsaum.ts` (neu), Angabe `fringe` in `angaben.ts` und `umwandler.ts`: hängende Blattspitzen an den Flanken des Laubs, je ein Dreieck. Beispiel: `"triangles": [1500, 900, 440], "fringe": {"size": 0.45, "count": 520, "gap": 0.5}`.
+- `src/render/imported/build.ts`: `leafA` hellt nach oben zu `leafB` auf, wie im Bauplan. Kronen darum als `leafA` angeben, nicht als `leafB`, sonst wird das Laub gelblich und der Schatten graubraun.
+
+## Erkenntnisse
+
+- Laub nur in der Spielansicht abnehmen (`szene.mjs`, `rand.mjs`), neben dem Bauplan. In der Vorschau sahen Kronen ohne Spitzen gut aus, im Spiel wie Felsen.
+- Unter rund 1200 Dreiecken schlägt der Bauplan bei Bäumen bisher jedes Modell aus einer fein gegliederten Vorlage.
+
+- Requisiten zeichnet das Spiel aus der **nahen** Liste der Datei und vergröbert sie selbst (`geo/stages.ts`). Für die Last zählt darum die erste Zahl in `triangles`; sie soll beim bisherigen Modell liegen.
+- Felsen: ein einziger Bereich `rock` über alles, `specks` 400. Farbflecken halten sonst Punkte fest (1609 statt 458 Dreiecke), Moos legt das Spiel selbst auf.
+- Laub unter 800 Dreiecken braucht in der Vorlage grobe Zacken am Saum, glatte Kissen sehen in der Spielansicht wie Steine aus.
+- Im Satz werden Felsen zu Säulen: „twice as wide as tall“ verlangen.
+- bc_* und bt_pine haben je Gebiet eigene Fassungen (Basalt, Schneelast, Sand); bc_* bleibt beim Bauplan. bf_* bleibt wegen der Dunstfarbe.
 
 ## Beobachtungen vor Beginn
 

@@ -3,6 +3,6 @@
   "kind": "prop",
   "facing": "+x",
   "pieces": [
-    {"id": "tree_twisted/0", "sway": 0.035, "base": "bark", "triangles": [2600, 1150, 460]}
+    {"id": "tree_twisted/0", "sway": 0.012, "base": "bark", "crease": 100, "tones": {"leafA": "#636c23 #605d29"}, "triangles": [1400, 900, 440], "fringe": {"size": 0.45, "count": 540, "gap": 0.5}}
   ]
 }

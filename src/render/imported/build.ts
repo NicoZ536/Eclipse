@@ -157,6 +157,7 @@ export function drawItem(s: Sculpt, skin: Skin, d: MeshData, tones?: Record<Tone
 export type GroundTones = (tone: Tone) => { c: [number, number, number]; glow: number; surf: number };
 /** Laub säuft im Schatten nicht ab: dieselbe Aufhellung und derselbe dunkelste Tonwert wie im Bauplan der Bäume (props/natureTrees.ts, `crown`) */
 const LEAF_GLOW = 0.09, LEAF_FLOOR = 0.42;
+/** So viel vom hellen Laubton liegt auf nach oben gerichteten Flächen des dunklen */ const LEAF_TOP = 0.3;
 /** Punkte einer Datei in das Netz einer Requisite übernehmen; `place` setzt Lage und Größe (Bodenstücke) */
 function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, number]) => [number, number, number] = (p) => p, tones?: GroundTones, dye?: (v: number, at: number) => void): void {
   const known = new Map<number, number>();
@@ -176,10 +177,11 @@ function pour(geo: Geo, d: MeshData, level: Level, place: (p: [number, number, n
 const COVER: Partial<Record<Stuff, number>> = { stone: 0.75, rock: 1, bark: 0.6 };
 /** Färbt die Stoffe nach dem Gebiet: jeder Punkt in seiner Farbe, oben aufliegend, was dort liegen bleibt. */
 function regional(geo: Geo, d: MeshData, looks: Look[], t: StuffColours) {
-  const own = looks.map((l) => (l.stuff ? (l.stuff === 'glow' || l.stuff === 'warm' ? new THREE.Color(t[l.stuff]).toArray() : washColor(t[l.stuff], l.stuff === 'cloth' || l.stuff === 'clothB')).map((c) => c * (l.k ?? 1)) : null)), moss = washColor(t.moss);
+  const own = looks.map((l) => (l.stuff ? (l.stuff === 'glow' || l.stuff === 'warm' ? new THREE.Color(t[l.stuff]).toArray() : washColor(t[l.stuff], l.stuff === 'cloth' || l.stuff === 'clothB')).map((c) => c * (l.k ?? 1)) : null)), moss = washColor(t.moss), sun = washColor(t.leafB);
   return (v: number, at: number) => {
     const n = d.look[v]!, c = own[n]; if (!c) return;
     const x = geo.pos[at * 3]!, y = geo.pos[at * 3 + 1]!, z = geo.pos[at * 3 + 2]!, spot = noise3(x * 2.1 + geo.seed, y * 2.1, z * 2.1) - 0.5, light = 1 + (looks[n]!.noise ?? 0.1) * spot * 1.2;
+    if (looks[n]!.stuff === 'leafA') { const up = LEAF_TOP * Math.max(0, geo.nor[at * 3 + 1]!); for (let i = 0; i < 3; i++) geo.col[at * 3 + i] = (c[i]! + (sun[i]! - c[i]!) * up) * light; return; }
     const amount = (COVER[looks[n]!.stuff!] ?? 0) * t.mossAmt, over = amount * Math.min(1, Math.max(0, (geo.nor[at * 3 + 1]! - 0.25 + spot * 0.9) * 2));
     for (let i = 0; i < 3; i++) geo.col[at * 3 + i] = c[i]! * light + (moss[i]! - c[i]! * light) * over;
   };

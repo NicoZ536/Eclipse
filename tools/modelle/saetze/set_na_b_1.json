@@ -1,0 +1,157 @@
+{
+  "source": "set_na_b_1",
+  "kind": "prop",
+  "facing": "+x",
+  "pieces": [
+    {
+      "id": "rock/0",
+      "triangles": [
+        160,
+        120,
+        80
+      ],
+      "specks": 400,
+      "colors": 4,
+      "areas": [
+        {
+          "box": [
+            [
+              -9,
+              -9,
+              -9
+            ],
+            [
+              9,
+              9,
+              9
+            ]
+          ],
+          "stuff": "rock",
+          "tones": 1
+        }
+      ]
+    },
+    {
+      "id": "rock/1",
+      "triangles": [
+        160,
+        120,
+        80
+      ],
+      "specks": 400,
+      "colors": 4,
+      "areas": [
+        {
+          "box": [
+            [
+              -9,
+              -9,
+              -9
+            ],
+            [
+              9,
+              9,
+              9
+            ]
+          ],
+          "stuff": "rock",
+          "tones": 1
+        }
+      ]
+    },
+    {
+      "id": "rock/2",
+      "triangles": [
+        168,
+        120,
+        80
+      ],
+      "specks": 400,
+      "colors": 4,
+      "areas": [
+        {
+          "box": [
+            [
+              -9,
+              -9,
+              -9
+            ],
+            [
+              9,
+              9,
+              9
+            ]
+          ],
+          "stuff": "rock",
+          "tones": 1
+        }
+      ]
+    },
+    {
+      "id": "rock/3",
+      "triangles": [
+        160,
+        120,
+        80
+      ],
+      "specks": 400,
+      "colors": 4,
+      "areas": [
+        {
+          "box": [
+            [
+              -9,
+              -9,
+              -9
+            ],
+            [
+              9,
+              9,
+              9
+            ]
+          ],
+          "stuff": "rock",
+          "tones": 1
+        }
+      ],
+      "stretch": [
+        0.72,
+        1,
+        0.52
+      ]
+    },
+    {
+      "id": "rock_large/2",
+      "triangles": [
+        400,
+        280,
+        180
+      ],
+      "specks": 400,
+      "colors": 4,
+      "areas": [
+        {
+          "box": [
+            [
+              -9,
+              -9,
+              -9
+            ],
+            [
+              9,
+              9,
+              9
+            ]
+          ],
+          "stuff": "rock",
+          "tones": 1
+        }
+      ],
+      "stretch": [
+        0.7,
+        1,
+        0.64
+      ]
+    }
+  ]
+}
