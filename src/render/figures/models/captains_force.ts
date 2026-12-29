@@ -9,7 +9,7 @@
 import { clamp, smoothstep } from '../../../core/math';
 import type { Key } from '../anim/pose';
 import { bakeClip, C, type ClipOpt } from '../anim/pose';
-import { join, type Move } from '../anim/strikes';
+import { join, lay, type Move } from '../anim/strikes';
 import { act, blow } from './captains_a_kit';
 
 export interface Force {
@@ -71,7 +71,7 @@ export const wilder = (keys: readonly Key[], k: { hip?: number; twist?: number; 
 export const hit = (k: Key[], heft: number, w: Force = {}, o: ClipOpt = {}): Move => force(blow(k, heft, { swing: 0.12 + 0.05 * heft, follow: 0.16 + 0.06 * heft, ...o }), w);
 /** Bewegung ohne Schlag mit denselben Schritten und demselben Ausklang */
 export const deed = (k: Key[], w: Force = {}, o: ClipOpt = {}): Move => force(act(k, o), { rest: 1.3, ...w });
-/** Zeitgleiche Schlüssel übernehmen nur die genannten Glieder */ export const over = (base: Key[], ...more: Key[][]): Key[] => join(base, ...more);
+/** Zeitgleiche Schlüssel übernehmen nur die genannten Glieder, dicht benachbarte treten ganz zurück (`lay`) */ export const over = (base: Key[], ...more: Key[][]): Key[] => more.reduce((k, m) => lay(k, m), base);
 /** So viele Sekunden nach dem Rumpf kommen die Glieder einer Szene an; die Waffenhand bleibt, wo Geräusche und Teile sie erwarten */
 const TRAIL: Partial<Record<Part, number>> = { fR: -0.05, fL: -0.05, hip: -0.05, hipR: -0.06, spine: -0.02, chest: 0.02, head: 0.07, L: 0.04, dL: 0.07 };
 /** Szene (Auftritt, Phasenwechsel, Taumeln): Die Hüfte beginnt, Kopf und freie Hand kommen zuletzt; wer den Platz wechselt, hebt die Füße. `main` wie bei `force` */
