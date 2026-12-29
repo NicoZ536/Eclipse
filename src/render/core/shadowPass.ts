@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { uploadBatch } from './uploads';
 
 const PV = new THREE.Matrix4(), DIR = new THREE.Vector3(), TIP = new THREE.Vector3();
-/** Tiefer liegt kein sichtbarer Boden (Grund der Abgründe, dort deckt der Nebel) */ const FLOOR = -20, /** Zuschlag für Wind und weichen Schattenrand in Metern */ SLACK = 0.5;
+/** Tiefer liegt kein sichtbarer Boden (Grund der Abgründe, dort deckt der Nebel) */ export const FLOOR = -20, /** Zuschlag für Wind und weichen Schattenrand in Metern */ SLACK = 0.5;
 
 /** Ausschnitt der Lampe, dazu die Frage, ob der Schatten der Kugel bis zum Boden das Bild streift */
 export class CastFrustum extends THREE.Frustum {
@@ -16,11 +16,10 @@ export class CastFrustum extends THREE.Frustum {
   aim(cam: THREE.Camera, dir: THREE.Vector3) { this.on = dir.y < -0.2; this.dir.copy(dir); this.view.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth); }
   override intersectsSphere(s: THREE.Sphere) { return super.intersectsSphere(s) && this.reaches(s); }
   /** Kugel samt Schattenweg: verworfen nur, wenn beide Enden hinter derselben Bildebene liegen */
-  reaches({ center, radius }: THREE.Sphere, /** genauer Halbmesser in Richtung der Bildseite k, siehe environment/sieve.ts */ of?: (k: number) => number) {
-    if (!this.on) return true; const tip = TIP.copy(center).addScaledVector(this.dir, Math.max(0, (center.y + radius - FLOOR) / -this.dir.y));
-    for (let k = 0; k < 6; k++) { const p = this.view.planes[k]!, d = Math.max(p.distanceToPoint(center), p.distanceToPoint(tip)) + SLACK; if (d < -radius || (of && d < 0 && k < 4 && d < -of(k))) return false; } return true;
+  reaches({ center, radius }: THREE.Sphere) {
+    if (!this.on) return true; const far = -radius - SLACK, tip = TIP.copy(center).addScaledVector(this.dir, Math.max(0, (center.y + radius - FLOOR) / -this.dir.y));
+    for (const p of this.view.planes) if (p.distanceToPoint(center) < far && p.distanceToPoint(tip) < far) return false; return true;
   }
-  /** Seiten des Bilds */ get sides(): readonly THREE.Plane[] { return this.view.planes; }
 }
 
 /** Karte wie die von Three.js (PCF), nur ist das ungenutzte Farbbild einkanalig */
