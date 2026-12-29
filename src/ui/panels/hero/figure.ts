@@ -119,5 +119,5 @@ function figureSvg(classId: ClassId, weapon: WeaponType, color: string, tint: st
 }
 function stageSvg(classId: ClassId, held: string): string {
   const halo = classId === 'guardian' ? corona : `<path d="${disc(80, classId === 'shade' ? 74 : 56, 58)}" fill="#0b0a10" stroke="${LINE}" stroke-width="1" opacity=".7"/>`;
-  return `<svg viewBox="-12 -42 184 290">${MASKS}${halo}<path d="M4 241C40 235 120 235 156 241 120 247 40 247 4 241Z" fill="${PAPER}" opacity=".5" mask="url(#fig-h1)"/>${held}</svg>`;
+  return `<svg viewBox="-12 -42 184 290" preserveAspectRatio="xMidYMax">${MASKS}${halo}<path d="M4 241C40 235 120 235 156 241 120 247 40 247 4 241Z" fill="${PAPER}" opacity=".5" mask="url(#fig-h1)"/>${held}</svg>`;
 }

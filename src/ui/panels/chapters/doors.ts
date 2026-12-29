@@ -28,7 +28,7 @@ export function doorPages(p: ProfileSave): DoorPage[] {
 }
 const NOTE: Record<DoorPage['state'], string> = { open: '', choice: 'Steht zur Wahl', later: 'Noch vereist', hidden: 'Unleserlich' };
 /** Liste der acht Seiten; `data-pick` wählt die Tür */
-export const doorList = (l: DoorPage[], pick: (d: DoorPage) => void): Child => h('div.dl-book', h('p.dl-intro', `Gunnars Buch: ${l.filter((d) => d.state === 'open').length} von ${l.length} Türen sind offen.`), h('div.dl-pages', l.map((d) => h('button.dl-page', { type: 'button', 'aria-pressed': 'false', 'data-pick': d.id, 'data-fk': 'door-' + d.id, class: d.state, onclick: () => pick(d), 'aria-label': `${d.name}, ${d.where}. ${d.state === 'open' ? `${d.who} befreit` : NOTE[d.state]}` },
+export const doorList = (l: DoorPage[], pick: (d: DoorPage) => void): Child => h('div.dl-book.scroll', { 'data-keep': 'doors' }, h('p.dl-intro', `Gunnars Buch: ${l.filter((d) => d.state === 'open').length} von ${l.length} Türen sind offen.`), h('div.dl-pages', l.map((d) => h('button.dl-page', { type: 'button', 'aria-pressed': 'false', 'data-pick': d.id, 'data-fk': 'door-' + d.id, class: d.state, onclick: () => pick(d), 'aria-label': `${d.name}, ${d.where}. ${d.state === 'open' ? `${d.who} befreit` : NOTE[d.state]}` },
   h('span.dl-face', d.state === 'open' ? portrait(`npc_guest_${d.id}`, '', true) ?? icon('star') : icon(d.state === 'hidden' ? 'lock' : 'ice')), h('span.dl-words', h('b', d.name), h('small', d.where), d.state === 'open' ? h('small.dl-free', `${d.who} befreit`) : h('em', NOTE[d.state])))))) as Child;
 /** Einzelheiten zu einer Tür, über die man gerade nicht aufbricht */
 export const doorText = (d: DoorPage): Child => d.state === 'hidden'
