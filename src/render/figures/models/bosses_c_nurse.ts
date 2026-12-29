@@ -1,6 +1,7 @@
 /** Edda, die Amme: große alte Frau im Glockenrock, Haube, Schultertuch, leere Kinderdecke; am Stab die Laterne mit allem Feuer der Burg. */
 import * as THREE from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
+import { glide } from '../anim/biped';
 import { Sculpt } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
 import { boot, fist, hairCap, torso } from '../parts/body';
@@ -19,12 +20,19 @@ const PLANT = new Set(['channel', 'summon', 'shout', 'stagger']);
 const BLAZE: Record<string, number> = { sweep: 0.7, throw: 0.8, cast: 0.8, castGround: 0.8, slam: 0.6, heavy: 0.6, attack3: 0.6, attack2: 0.6, castUp: 1.5 };
 const surge = (u: number) => ease(u, 0.45, 1) * (1 - ease(u, 1.5, 2.6));
 
+/** Halbmesser des Saums am Boden, samt Stab */ const HEM = 0.72, CLEAR = new THREE.Quaternion();
 function live(c: ExtraCtx, ids: Ids) {
   const S = c.S, m = mood(c), t = c.t, dt = c.dt, dead = c.clip === 'death' ? c.u : 0, phased = c.u, key = c.clip, storm = m.a * (1 - 0.55 * m.b), k = (r: number) => 1 - Math.exp(-r * dt);
   // ---- Stab: gleitet durch die Faust, steht beim Aufstoßen auf dem Boden, taucht nie ein
   const wp = S.p[ids.wpn]!, wq = S.q[ids.wpn]!; V.copy(Z).applyQuaternion(wq);
   const far = (m.b > 0.5 ? REACH3[key] : undefined) ?? REACH[key] ?? 0, want = far * ease(phased, 0.15, 0.8) * (1 - ease(phased, 2, 2.8)); m.slide += (want - m.slide) * k(26);
-  let push = m.slide; if (V.y > 0.45) { const foot = BUTT - wp.y / V.y, slam = (key === 'slam' || key === 'heavy' || key === 'attack3' || (key === 'summon' && m.b > 0.5)) && far === 0, down = slam ? ease(phased, 0.98, 1.05) * (1 - ease(phased, 2.1, 2.7)) : PLANT.has(key) ? 1 : 0; push = Math.max(push, foot); push += (foot - push) * down; }
+  const slam = (key === 'slam' || key === 'heavy' || key === 'attack3' || (key === 'summon' && m.b > 0.5)) && far === 0, stand = slam ? ease(phased, 0.98, 1.05) * (1 - ease(phased, 2.1, 2.7)) : PLANT.has(key) ? 1 : 0; m.plant += Math.max(-4 * dt, Math.min((slam ? 60 : 4) * dt, stand - m.plant)); // Beginnt oder endet die Handlung, gleitet der Stab, statt durch die Faust zu springen
+  let push = m.slide; if (V.y > 0.35) { const foot = BUTT - wp.y / V.y, up = ease(V.y, 0.35, 0.55); push += Math.max(0, foot - push) * up; push += (foot - push) * (slam ? m.plant : ease(m.plant, 0, 1)) * ease(V.y, 0.7, 0.88); /* schräg gehalten reichte er nur bis zur Laterne */ }
+  CLEAR.identity(); if (V.y > 0.4) { // Der Fuß des Stabs setzt neben dem Rock auf, nicht darin
+    U.copy(V).multiplyScalar(push - BUTT).add(wp); const hip = S.p[0]!, x = U.x - hip.x, z = U.z - hip.z, r = Math.hypot(x, z), hx = wp.x - hip.x, hz = wp.z - hip.z, h = Math.hypot(hx, hz) || 1, need = HEM * (1 - 0.55 * Math.min(1, Math.max(0, U.y))) * ease(V.y, 0.4, 0.75);
+    if (r < need) { const k = 0.35 * need, ox = x + (hx / h) * k, oz = z + (hz / h) * k, o = Math.hypot(ox, oz) || 1, out = need - r; U.x += (ox / o) * out; U.z += (oz / o) * out; U.subVectors(wp, U).normalize(); CLEAR.setFromUnitVectors(V, U); }
+  }
+  glide(m.clear, m.swing, CLEAR, dt, 40); wq.premultiply(m.clear); V.applyQuaternion(m.clear);
   const low = (CROOK + 0.03 - wp.y) / (push + LAMP); if (V.y < low) { const y = Math.min(0.9, low), f = Math.sqrt((1 - y * y) / (V.x * V.x + V.z * V.z || 1)); U.set(V.x * f, y, V.z * f); wq.premultiply(Q.setFromUnitVectors(V, U)); V.copy(U); } // die Krücke rollt über den Boden, statt darin zu versinken
   const lay = dead ? ease(dead, 0.43, 0.56) : 0; wp.addScaledVector(V, push);
   if (lay) { SPOT.set(-0.62, 0.345, 0.62); U.set(-0.62 + 0.25, 0.04, 0.62 - LAMP - BUTT + 0.03); V.copy(SPOT).sub(U).normalize(); LAID.setFromUnitVectors(Z, V); wq.slerp(LAID, lay); SPOT.addScaledVector(V, -LAMP); wp.lerp(SPOT, lay); } // die Laterne steht neben ihr am Boden

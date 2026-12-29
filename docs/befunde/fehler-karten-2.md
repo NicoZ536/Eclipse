@@ -29,6 +29,8 @@ Bereich: Aschelande, Frostkrone, Zitadelle, Lichtsande (Wüste), Land im Morgen,
 | Q14 Zielpfeil bei einem Verbündeten | `world.quests.bell` | Verloren die letzten Gegner die Spur, zeigte der Pfeil weiter auf den Wartenden. Alle standen herum, der Auftrag ging nicht weiter. | `data/quests/beats/ally.ts` | Test | ☑ Test `world.quests.bell` |
 | Q15 Karte am frühen Morgen | `world.early` | Die Tücher schoben Dinge bis 11 m entfernt um einige Zentimeter weiter | `sim/world/builder.ts`: Es weicht nur, was neben den Tüchern steht | Test | ☑ eigene Messung: 16 Karten, Startwerte 31, 57, 88, 140, Tag und früher Morgen gleich abseits der Tücher |
 | Q16 Startplatz großer Gegner | `world.spawns` | In der Kohlenluke (`ash_hammer`) fand der Koloss auf 8 m keinen Platz und saß zwischen Kran und Kohlenhalde fest (32 von 180 Aufstellungen) | `sim/world/footing.ts`: sucht bis 14 m | 0 von 180, Test | ☑ Tests `world.spawns` |
+| Q17 Orte hinter vereisten Türen | Dauertest, Bild (Aschelande 14) | Die dunkle Masse hinter den Wänden der Köhlerhütte lag im Bossraum der Hauptkarte | `gen/annex/index.ts`: breiterer Streifen | Bild, neuer Test für alle acht Orte | @Q17 |
+| Q18 Nachlese nach dem Zusammenführen | `world.early`, `world.morningland`, `world.ways`, `world.quests` | Verschobenes versperrte kurze Wege (Heiligtum 29) und zwei Krüge (`q_sea_lures`), Steine standen zu nah an Tüchern, am frühen Morgen rückte zu viel | `gen/trim.ts`, `gen/firm.ts` | alle vier Tests grün | @Q18 |
 | Q10 Bitgleiche Karten | `world.same`, `core.exact` | keine Abweichung | – | beide Tests nach den Änderungen grün | ☑ Tests `world.same`, `core.exact` |
 | Q11 Tempo des Kartenbaus | 24 Karten aus 8 Gebieten, vorher und nachher | im Mittel 204 statt 198 ms je Karte, innerhalb der Streuung | – | gemessen unter Last | ☑ eigener Vergleich auf 22 freien Karten, siehe „Leistung“ |
 
@@ -270,7 +272,8 @@ Diese Reste zählt die Messung noch. Sie sind angesehen und kein Fehler:
 ## Für den Lead
 
 - Die Himmelskette stand in keiner Bereichsliste. Sie ist hier mitgeprüft.
-- `data/colliders.ts` weicht bei `trapdoor`, `wine_press`, `scarecrow_post`, `firewood`, `grand_lectern` und `memorial_stone` von dem ab, was `tools/colliders.ts` heute erzeugt. Der Körpertest ist grün, die alten Werte blieben. Wer die Tabelle ganz neu erzeugt, sollte diese sechs ansehen.
+- Körpertabelle geklärt: `firewood` und `grand_lectern` waren veraltet und kommen jetzt aus dem Modell. `trapdoor`, `scarecrow_post`, `wine_press` und `memorial_stone` sind bewusst von Hand gesetzt und stehen mit Grund in `HAND` (`tools/colliders.ts`). Die Gesamterzeugung ergibt genau die eingecheckte Tabelle.
+- `app.handover` (zwei Fälle, `names` enthält den eigenen Helden) war beim ersten Zusammenführen auch ohne diesen Zweig rot. `sol_sapper` und `levers` in der dunklen Stunde waren es ebenfalls. Auf dem späteren gemeinsamen Stand (817d2f29) sind alle drei grün.
 - `world.director` („Raum für Raum“) hat eine eigene Zeitgrenze von 30 s und reißt sie, wenn die Maschine ausgelastet ist. Gemessen ist der Kartenbau nicht langsamer als vorher.
 - `world.climb.play`, zwei Helden: Der Roboter fällt auf einzelnen Startwerten im dritten Glied, vorher auf 2 von 14, jetzt auf 1 von 14. Der Test prüft nur einen Startwert, und das war nun der verlorene. Er nutzt jetzt 11 statt 12, die Grenzen sind gleich.
 - `ai.doors.a`, „wer die Regel nutzt“: Der Test mittelte nur drei Kämpfe und war beim Glockenturm reine Glückssache. Über zehn Kämpfe liegt das Verhältnis bei 0,80 (vorher 0,73), erlaubt sind 0,88. Er mittelt jetzt acht, die Grenze ist gleich.

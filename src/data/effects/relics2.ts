@@ -62,7 +62,7 @@ effect(
   { id: 'lg_quiet_robe', onHurt: ({ w, a }) => { a.mem.lgQuiet = now(w); }, outgoing: ({ w, a, value }) => (now(w) - (a.mem.lgQuiet ?? -9) >= 2 ? more(value) : 1) },
   { id: 'lg_pearl_coat', // Geblocktes und Statusschaden verbrauchen die Perle nicht
     incoming: ({ w, a, value, source, element }) => {
-      if ((a.mem.lgPearl ?? -1) >= now(w) || statusTick(w, a, element) || (source && a.guarding && guardCheck(a, angleTo(source.x, source.z, a.x, a.z)) !== 'none')) return 1;
+      if ((a.mem.lgPearl ?? -1) >= now(w) || statusTick(w, a, element) || (source && a.guarding && guardCheck(w, a, angleTo(source.x, source.z, a.x, a.z)) !== 'none')) return 1;
       gate(w, a, 'lgPearl', 12); healActor(w, a, a, (a.stats.maxHp * value) / 100, true); w.emit({ type: 'fx', fx: 'pearl_coat', x: a.x, z: a.z, r: 1.4, element: 'ice' }); return 0;
     } },
   { id: 'lg_oven_heart',

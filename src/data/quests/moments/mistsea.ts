@@ -53,7 +53,7 @@ show('sea_bells', {
 /** Harm holt aus und liest am Bug den Namen seines ersten Schiffs. Er kann nicht zuschlagen. */
 addMoment('sea_keel', { always(w, dt, m) {
   const r = endRoom(w), a = m.id ? w.actor(m.id) : cornered(w, 'wreck_bosun', 0.4, r), boat = w.mem.salvage?.cart as Interactable | undefined; if (!a || a.dead || !boat) return;
-  if (!m.id) { m.id = a.id; m.hold = 6.5; fx(w, boat, 'light_burn', 'fire', 3); say(w, 'Harm hebt die Axt und liest am Bug „Seeschwalbe“. Er lässt sie wieder sinken: „Auf der war ich Schiffsjunge …“', 'epic'); }
+  if (!m.id) { m.id = a.id; m.hold = 6.5; fx(w, boat, 'light_burn', 'fire', 3); say(w, 'Harm hebt die Axt und liest auf einem Balken „Seeschwalbe“. Er lässt sie wieder sinken: „Auf der war ich Schiffsjunge …“', 'epic'); }
   if (!(m.hold > 0)) return; m.hold -= dt; hold(w, a); walk(w, a, boat, 3.4, 5.5, dt); if (every(m, 'glint', dt, 1.4, 0.6)) fx(w, boat, 'light_burn', 'fire', 2); if (m.hold <= 0) say(w, 'Runas Befehl zieht ihm die Axt wieder hoch. „Schnell“, brummt Harm, „bevor ich sie doch noch zerlege!“', 'bad');
 } });
 

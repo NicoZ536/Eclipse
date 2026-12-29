@@ -5,7 +5,8 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, armFrame, bone, boot, cloth, fist, glow, leather, leg, metal, torso } from '../parts/body';
 import { belt, cape, capeChains, cowl, skirt, skirtChains, strap, vambrace } from '../parts/gear';
 import { arc, crew } from './bosses_stage';
-import { pose } from './bosses_b_parts';
+import { pose, soft } from './bosses_b_parts';
+import { wrapAngle } from '../../../core/math';
 import { gesture } from './bosses_gesture';
 import { C } from '../anim/pose';
 import { DECAY, PI, blow, clamp01, death, feather, lerp, lunge, shake, state, wide, type Mv, reel } from './midbosses_kit';
@@ -87,12 +88,12 @@ export function ravenHunter(detail: number): FigureModel {
   armFrame(s, () => s.plate((u, v) => { const a = lerp(-1.4, 1.4, u), e = lerp(1.1, -0.3, v); return [Math.cos(a) * Math.cos(e) * 0.11 - 0.01, Math.sin(e) * 0.1 + 0.02, Math.sin(a) * Math.cos(e) * 0.115]; }, HIDE, { skin: ['shL', 'armL'], trimPaint: IRON, nu: 5, nv: 2, trim: 0.14, from: [0, -0.03, 0], thick: 0.016 })); // Falknerleder unter dem Raben
 
   /** Raben: Der eine hockt und schlägt mit den Flügeln, wenn sein Herr ausholt; der andere kreist, nach der Wendung weiter und schneller. */
-  const extra = (c: ExtraCtx) => {
-    const S = c.S, wild = c.phase > 1 ? 1 : 0, out = c.act === 'rh_ravens' ? clamp01((c.u - 0.5) * 2) * (c.u > 2.2 ? clamp01(3 - c.u) : 1) : c.act === 'turn' ? clamp01(c.at - 0.7) : 0, gone = c.clip === 'death' ? clamp01(c.u * 2.5) : 0;
+  const K = soft(), extra = (c: ExtraCtx) => {
+    const S = c.S, wild = c.phase > 1 ? 1 : 0, out = c.act === 'rh_ravens' ? clamp01((c.u - 0.5) * 2) * clamp01((3 - c.u) * 1.25) : c.act === 'turn' ? clamp01(c.at - 0.7) : 0, gone = c.clip === 'death' ? clamp01(c.u * 2.5) : 0, startled = K(c, 'startled', c.act === 'stagger' ? 1 : 0, 12, 5);
     rav.forEach((q, i) => {
-      const flying = i ? 1 : clamp01(out + gone + (c.act === 'stagger' ? 0.8 : 0)), t = c.t * (i ? 1.25 + 0.35 * wild : 1.6) + i * 2, r = (i ? 0.62 + 0.18 * wild : 0.5) + gone * 1.6 + out * 0.3, flap = Math.sin(c.t * (9 + 3 * i)) * 0.85, idle = -1.15 + 0.1 * Math.sin(c.t * 2.1), up = gone * 1.4 + 0.12 * Math.sin(c.t * 2.3 + i);
+      const flying = i ? 1 : clamp01(out + gone + 0.8 * startled), t = c.t * (i ? 1.25 + 0.35 * wild : 1.6) + i * 2, r = (i ? 0.62 + 0.18 * wild : 0.5) + gone * 1.6 + out * 0.3, flap = Math.sin(c.t * (9 + 3 * i)) * 0.85, idle = -1.15 + 0.1 * Math.sin(c.t * 2.1), up = gone * 1.4 + 0.12 * Math.sin(c.t * 2.3 + i);
       if (flying > 0) { const x = Math.sin(t) * r, z = Math.cos(t) * r - 0.05; S.p[q.b]!.x += (x - (i ? 0 : 0.27)) * flying; S.p[q.b]!.z += (z - q.p[2]) * flying; S.p[q.b]!.y += (up + (i ? 0 : 0.4)) * flying; S.follow(q.l); S.follow(q.r); }
-      const yaw = flying > 0.5 ? t + PI / 2 : 0.5 * Math.sin(c.t * 0.9), w = lerp(idle, flap, flying); pose(S, q.b, 0, 0, 0, 0, yaw, 0); S.follow(q.l); S.follow(q.r); pose(S, q.l, 0, 0, 0, 0, 0, w); pose(S, q.r, 0, 0, 0, 0, 0, -w);
+      const calm = 0.5 * Math.sin(c.t * 0.9), yaw = calm + wrapAngle(t + PI / 2 - calm) * clamp01(flying * 1.6), /* dreht sich in den Flug */ w = lerp(idle, flap, flying); pose(S, q.b, 0, 0, 0, 0, yaw, 0); S.follow(q.l); S.follow(q.r); pose(S, q.l, 0, 0, 0, 0, 0, w); pose(S, q.r, 0, 0, 0, 0, 0, -w);
     });
   };
   const life = (c: ExtraCtx) => { // lauert: der Kopf ruckt wie bei seinen Vögeln

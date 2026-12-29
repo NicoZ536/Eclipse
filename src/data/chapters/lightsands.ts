@@ -115,7 +115,7 @@ export const lightsands: ChapterDef = {
       why: 'Tarik, der Lampenmacher, will drei Spiegel putzen, die hundert Jahre lang keiner geputzt hat. Passt auf ihn auf! Er schaut dabei nie hoch.',
       mark: { look: 'blind_mirror', prompt: '', npc: 'tarik' },
       goal: 'Begleitet Tarik zu den Spiegeln', found: ['Der erste Spiegel glänzt und wirft das Licht weit voraus. Tarik hat sich darin gekämmt.', 'Der zweite glänzt auch. Einer fehlt noch.', 'Alle drei glänzen! Tarik möchte jetzt nach Hause, und zwar zügig.'],
-      talk: ['„Ein guter Lappen ist wichtiger als ein gutes Schwert. Sagt das bitte nicht Brannoc.“', '„Hundert Jahre Sand! Ich habe schon Schlimmeres gesehen. Den Teekessel von Nesrin zum Beispiel.“', '„Habt ihr das gehört? Ach, das war mein Magen.“', '„Wenn die Wüste wieder hell ist, putze ich nur noch, wenn mir danach ist. Also jeden Tag.“'],
+      talk: ['„Ein guter Lappen ist wichtiger als ein gutes Schwert. Sagt das bitte nicht Brannoc.“', '„Hundert Jahre Sand! Ich habe schon Schlimmeres gesehen. Die Fenster von Nesrin zum Beispiel.“', '„Habt ihr das gehört? Ach, das war mein Magen.“', '„Wenn die Wüste wieder hell ist, putze ich nur noch, wenn mir danach ist. Also jeden Tag.“'],
       then: 'Bringt Tarik nach Hause', won: 'Tarik ist wieder in seinem Zelt. Seinen Lappen hat er unterwegs verloren, sonst nichts.',
     },
     {
@@ -214,7 +214,7 @@ export const lightsands: ChapterDef = {
         { count: 3, look: 'urn', call: 'Vier Krüge, aber nur in einem ist noch Türkis. Der Maler hat Fußspuren hinterlassen!', line: 'Folgt den Spuren des Malers', prompt: 'In den Krug sehen' },
         { call: 'Das bemalte Dach bröckelt! Holt das Rot und bleibt dabei in Bewegung.', line: 'Weicht den Steinen aus' },
       ],
-      why: 'Hundert Jahre lang hat Jorid nur Hauptleute gezeichnet, mit Kohle. Jetzt möchte sie etwas Schönes malen. Dafür fehlen ihr drei Farben.',
+      why: 'Seit sie frei ist, hat Jorid nur Hauptleute gezeichnet, mit Kohle. Jetzt möchte sie etwas Schönes malen. Dafür fehlen ihr drei Farben.',
       mark: { look: 'urn', prompt: 'Farbe einpacken', hold: 1.6 },
       goal: 'Sammelt Farben für Jorid', found: ['Gelb, so wie die Dünen. Zwei Farben fehlen noch.', 'Türkis, so wie der Rand des Turmlichts. Eine fehlt noch.', 'Rot, aus dem letzten Krug! Und da kommen die Besitzer des Krugs.'],
       then: 'Verteidigt die Farben', won: 'Jorid hat jetzt Gelb, Türkis und Rot. Sie weiß auch schon, was sie malt.',

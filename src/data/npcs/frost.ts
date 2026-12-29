@@ -25,7 +25,7 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
   },
   brannoc: {
     talk: talk('talk_brannoc_frost', after, {
-      a: { tone: 'surprised', text: 'Diese Laterne hat meine Familie gebaut. Unten ist unser Zeichen. Sie war für Linn, die Tochter von Karhaz, weil sie im Dunkeln Angst hatte.', options: [['Brennt sie deshalb noch immer?', 'fix'], ['Deine Familie hat für Karhaz gearbeitet?', 'linn']] },
+      a: { tone: 'surprised', text: 'Diese Laterne hat meine Familie gebaut. Unten ist unser Zeichen. Sie war für Linn, die Tochter von Karhaz, weil sie im Dunkeln Angst hatte.', options: [['Brennt sie deshalb noch immer?', 'fix'], ['Und deine Familie hat auch die Kette gebaut.', 'linn']] },
       linn: { tone: 'sad', text: 'Ja. Erst haben sie ihm diese Laterne gebaut und nach Linns Tod die Kette für die Sonne. Auf die Laterne bin ich stolz.', options: [['Das kannst du auch sein.', 'fix']] },
       fix: { tone: 'neutral', text: 'Sie ist gut gebaut, die hält noch hundert Jahre. Lernt im Archiv, wie man sie aufstellt. Dann legt ihr sie auf den Platz für Werkzeuge.', options: [['Danke, Brannoc.']] },
     }),
@@ -44,7 +44,7 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
     talk: talk('talk_maera_frost', after, {
       a: { tone: 'think', text: 'Seit ihr Karhaz besiegt habt, ist Linn wieder bei ihrem Vater, und beide haben Ruhe. Aber Edda wusste das nicht. Ich habe es ihr heute Nacht erzählt.', options: [['Was hat sie gesagt?', 'sum']] },
       sum: { tone: 'happy', text: 'Erst nichts. Dann hat sie gefragt, ob Linn warme Handschuhe anhatte. Ich habe Ja gesagt, und da hat sie zum ersten Mal gelacht.', options: [['Kommt sie noch öfter?', 'tell'], ['Das ist schön zu hören.']] },
-      tell: { tone: 'neutral', text: 'Sie kommt manchmal nachts vorbei, seit ihr sie befreit habt. Sie fragt dann, ob mir kalt ist. Mir ist nicht kalt, ich bin nur müde.', options: [['Schlaf ein bisschen, Maera.']] },
+      tell: { tone: 'neutral', text: 'Bestimmt. Sie hat auch gefragt, ob mir kalt ist. Mir ist nicht kalt, ich bin nur müde.', options: [['Schlaf ein bisschen, Maera.']] },
     }),
     idle: [{ ...rumor, tone: 'neutral', text: 'Von der Frostkrone kommt nie eine Seele zu mir. Die Leute dort oben haben vielleicht noch gar nicht gemerkt, dass sie tot sind.' }],
   },
@@ -54,7 +54,7 @@ const FROST: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
       lamp: { tone: 'think', text: 'Eine Kinderlaterne? Die kaufe ich nicht. So etwas behält man, und ich sage das wirklich nicht oft.', options: [['Wir behalten sie.']] },
       table: { tone: 'sad', text: 'Dann lasst ihn so. Ich verkaufe fast alles, aber keinen Teller, der für ein Kind gedeckt war.', options: [['Wir haben ihn stehen lassen.']] },
     }),
-    idle: [{ ...rumor, tone: 'laugh', text: 'Der Weg zur Frostkrone ist frei! Wintersilber gibt es nur dort oben. Bringt mir welches mit, ich zahle fast einen fairen Preis.' }],
+    idle: [{ ...rumor, tone: 'laugh', text: 'Zur Frostkrone kommt man endlich wieder hinauf! Wintersilber gibt es nur dort oben. Bringt mir welches mit, ich zahle fast einen fairen Preis.' }],
   },
   talla: {
     talk: talk('talk_talla_frost', after, {

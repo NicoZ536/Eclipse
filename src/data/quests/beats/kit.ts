@@ -1,4 +1,5 @@
 /** Handwerkszeug der Abläufe: Wellen, Meldungen, Fallen und die beiden kleinen Gehirne für Schlafende und Dinge. */
+import { rolls } from '../../../sim/combat/guard';
 import { exact } from '../../../core/exact';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, Interactable } from '../../../contracts/sim';
@@ -41,7 +42,7 @@ export function crush(w: World, a: Actor, share: number, element: Element, cap =
 /** Einschlag mit Vorwarnung, der alle trifft: Helden wenig und mit Zeit zum Ausweichen, Gegner schwer. `hurt` = Anteil am Leben der Helden. */
 export function strike(w: World, at: { x: number; z: number }, o: { look: string; element: Element; r: number; arm: number; hurt: number; foes: number }) {
   return w.spawnZone({ look: o.look, element: o.element, team: 'foes', ownerId: 0, x: at.x, z: at.z, shape: { k: 'circle', r: o.r }, arm: o.arm, life: 0.25, tags: ['beat'], mem: { onArm: (_w: World, z: { x: number; z: number }) => {
-    for (const a of w.query(z.x, z.z, o.r, (v) => w.isAlive(v))) if (a.team === 'foes') { if (o.foes) crush(w, a, o.foes, o.element); } else if (o.hurt && a.kind !== 'summon' && a.action?.id !== 'dodge') w.damage(null, a, { amount: a.stats.maxHp * o.hurt, flat: true, element: o.element, heavy: true, x: z.x, z: z.z, knockback: 0.6 });
+    for (const a of w.query(z.x, z.z, o.r, (v) => w.isAlive(v))) if (a.team === 'foes') { if (o.foes) crush(w, a, o.foes, o.element); } else if (o.hurt && a.kind !== 'summon' && !rolls(w, a)) w.damage(null, a, { amount: a.stats.maxHp * o.hurt, flat: true, element: o.element, heavy: true, x: z.x, z: z.z, knockback: 0.6 });
   } } });
 }
 

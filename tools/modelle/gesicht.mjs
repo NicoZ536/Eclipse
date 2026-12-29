@@ -13,12 +13,13 @@ export function eye(side, x, y, { w, h, slant = 0.15, iris, glow, lash, white })
 /**
  * Lebendiges Auge: Weiß, Iris an `x_gaze`, Oberlid und Wimpernkante an `x_lid`. Es blinzelt und blickt umher; der Bauplan der Figur braucht dafür `faceBones` oder `lively` (parts/character.ts).
  * `w`, `h` = halbe Breite und Höhe · `slant` hebt den äußeren Winkel · `peak` schiebt den höchsten Punkt nach außen (+) oder innen (−) · `round` 2 = rund, 3 = kantig · `droop` 0..0.6 = schweres Lid, das über der Iris hängt · `bag` 0..1 = Tränensack · `big` = Größe der Iris · `line` = Dicke der Wimpernkante · `lashes` = Zahl der Wimpern am äußeren Winkel · `cover` = Weg des Lids je Öffnung; mehr, wenn man die Figur von unten sieht
+ * `seal` = so weit senkt sich das Lid auch in den Winkeln (Anteil von `h`), sonst bleibt dort bei geschlossenem Auge schräg gesehen ein weißer Spalt
  * `n` = Feinheit: 8 statt 10 spart ein Drittel der Punkte, wo eine Datei an ihre Grenze stößt
  * Farben: `iris`, `lash`, `white`, `skin` (Ton des Lids, etwas dunkler als die Haut), dazu `glow` für eine leuchtende Iris, `shine` für leuchtendes Augenweiß, `pupil` und `spark`
  */
-export function liveEye(side, x, y, { w, h, slant = 0.12, peak = 0.12, round = 2.2, droop = 0, bag = 0, big = 1, line = 1, lashes = 0, cover = 1.08, iris, glow, lash, white, skin, pupil = '1a1220', spark = 'fdfaf4', n = 10, shine }) {
+export function liveEye(side, x, y, { w, h, slant = 0.12, peak = 0.12, round = 2.2, droop = 0, bag = 0, big = 1, line = 1, lashes = 0, cover = 1.08, seal = 0, iris, glow, lash, white, skin, pupil = '1a1220', spark = 'fdfaf4', n = 10, shine }) {
   const at = (u, v) => [x + side * u * w, y + v * h + slant * u * w], full = (u) => (1 - Math.abs(u) ** round) * (1 + peak * u), top = (u) => full(u) * (1 - droop * 0.8), low = (u) => -(1 - Math.abs(u) ** 2) * 0.72, clip = (u, v) => Math.min(full(u) - 0.02, Math.max(low(u) + 0.02, v));
-  const lidded = (u, part = 1) => (head) => { const k = Math.min(1, ((top(u) - low(u)) * h * cover) / (OPEN * head)) * part; return { x_lid: k, head: 1 - k }; }, gaze = () => ({ x_gaze: 1 }), fixed = () => () => ({ head: 1 });
+  const lidded = (u, part = 1) => (head) => { const k = Math.min(1, (((top(u) - low(u)) * cover + seal * (1 - Math.abs(u) ** 8)) * h) / (OPEN * head)) * part; return { x_lid: k, head: 1 - k }; }, gaze = () => ({ x_gaze: 1 }), fixed = () => () => ({ head: 1 });
   const disc = (r, dx = 0, dy = 0) => steps(n + 4, (t) => t * Math.PI * 2).slice(0, -1).map((a) => { const u = dx + (Math.cos(a) * r) / w, v = dy + (Math.sin(a) * r) / h; return at(u, clip(Math.max(-0.98, Math.min(0.98, u)), v)); });
   const us = steps(n, (t) => -1 + 2 * t), fold = (u) => full(u) + 0.1 + 0.5 * (1 - Math.abs(u) ** 2.5), falls = n < 10 ? [0, 0.45, 1] : [0, 0.3, 0.65, 1], levels = n < 10 ? [0, 0.35, 0.7, 1] : [0, 0.25, 0.5, 0.75, 1];
   const band = (wide, over, under) => levels.map((v) => us.map((u) => at(u * wide, low(u) - under + v * (full(u) + over - low(u) + under)))), R = h * 1.02 * big; // mehrere Linien, damit die Fläche der Rundung folgt

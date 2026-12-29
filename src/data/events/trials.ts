@@ -2,10 +2,10 @@
 import { whenTogether } from '../../sim/world/together';
 import type { EliteModId } from '../../contracts/ids';
 import { GROUND } from '../../contracts/ids';
-import type { Interactable } from '../../contracts/sim';
+import type { Actor, Interactable } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { dist } from '../../core/math';
-import { dropForAll, eliteMods, giveXp, healOrb, openChest, roomById, runEffect, spawnChest, startFight, startTrial, storyAll } from '../../sim/world/api';
+import { dropForAll, eliteMods, giveXp, xpFor, healOrb, openChest, roomById, runEffect, spawnChest, startFight, startTrial, storyAll } from '../../sim/world/api';
 import { int, num } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import { isGroup } from '../../sim/party';
@@ -14,7 +14,7 @@ import { EASED, banish, bleed, blessing, centerpiece, depthOf, everyone, foesLef
 // ---------------------------------------------------------------- Blutaltar: nach jeder Runde nehmen oder weiter wagen
 const BLOOD = 0.12, ROUNDS = 3, REWARD = 'Lohn holen oder weiterkämpfen';
 const PRIZE = ['', 'gewöhnliche Truhe', 'kostbare Truhe und ein Segen für jeden', 'prächtige Truhe und ein Segen mit einem Rang mehr für jeden'], PRIZE_XP = [0, 60, 80, 100];
-const prizeText = (w: World, n: number) => `${PRIZE[n]}, dazu ${scaled(w, PRIZE_XP[n]!)} Erfahrung`;
+const prizeText = (w: World, a: Actor, n: number) => `${PRIZE[n]}, dazu ${xpFor(w, a.id, PRIZE_XP[n]!)} Erfahrung`;
 const round = (i: Interactable) => (i.data.round ?? 0) as number;
 function bloodRound(w: World, i: Interactable, by: number) {
   const n = round(i) + 1; i.state = 1; i.prompt = ''; fx(w, i, 'blood_rite', 'shadow', 6); w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.5 });
@@ -28,11 +28,11 @@ function bloodPrize(w: World, i: Interactable) {
   everyone(w, (p) => { giveXp(w, p.id, PRIZE_XP[n]!); if (n > 1) blessing(w, p, { extra: n > 2 ? 1 : 0, title: 'Lohn des Blutaltars' }); });
 }
 /** Die Runde steckt in der Kennung: Ein Dialog aus einer früheren Runde gilt nicht mehr. */
-const bloodDeals = ({ w, i }: Ctx): Deal[] => round(i) === 0 ? [
-  { id: 'begin', label: 'Blut geben', tone: 'bad', desc: `Preis: ${BLOOD * 100} % deines Höchstlebens. Der Raum wird verschlossen, und zwei Wellen greifen an. Danach: ${prizeText(w, 1)}, oder ihr kämpft weiter.`, block: lacks.blood(BLOOD), run: ({ w, a, i }) => { bleed(w, a, BLOOD); bloodRound(w, i, a.id); } },
+const bloodDeals = ({ w, a, i }: Ctx): Deal[] => round(i) === 0 ? [
+  { id: 'begin', label: 'Blut geben', tone: 'bad', desc: `Preis: ${BLOOD * 100} % deines Höchstlebens. Der Raum wird verschlossen, und zwei Wellen greifen an. Danach: ${prizeText(w, a, 1)}, oder ihr kämpft weiter.`, block: lacks.blood(BLOOD), run: ({ w, a, i }) => { bleed(w, a, BLOOD); bloodRound(w, i, a.id); } },
 ] : [
-  { id: `take${round(i)}`, label: 'Den Lohn nehmen', tone: 'good', desc: `Ihr erhaltet: ${prizeText(w, round(i))}. Der Altar erlischt.`, run: ({ w, i }) => bloodPrize(w, i) },
-  { id: `more${round(i)}`, label: 'Weiterkämpfen', tone: 'bad', desc: `Zwei stärkere Wellen mit ${round(i)} Elite${round(i) > 1 ? 'n' : ''}. Danach stattdessen: ${prizeText(w, round(i) + 1)}.`, run: ({ w, a, i }) => bloodRound(w, i, a.id) },
+  { id: `take${round(i)}`, label: 'Den Lohn nehmen', tone: 'good', desc: `Ihr erhaltet: ${prizeText(w, a, round(i))}. Der Altar erlischt.`, run: ({ w, i }) => bloodPrize(w, i) },
+  { id: `more${round(i)}`, label: 'Weiterkämpfen', tone: 'bad', desc: `Zwei stärkere Wellen mit ${round(i)} Elite${round(i) > 1 ? 'n' : ''}. Danach stattdessen: ${prizeText(w, a, round(i) + 1)}.`, run: ({ w, a, i }) => bloodRound(w, i, a.id) },
 ];
 const askBlood = (c: Ctx) => offer(c, { text: round(c.i) === 0 ? 'Dieser Altar verlangt Blut. Gebt ihr ihm etwas von eurem Leben, greifen Gegner an, und danach bekommt ihr einen Lohn. Kämpft ihr weiter, wird der Lohn größer.' : 'Diese Runde habt ihr gewonnen! Nehmt ihr jetzt euren Lohn, oder kämpft ihr um einen größeren?', deals: bloodDeals(c), decline: round(c.i) === 0 ? 'Den Altar meiden' : 'Abwarten' });
 addEvent({

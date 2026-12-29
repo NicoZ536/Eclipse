@@ -122,7 +122,7 @@ export function statSheet(p: ProfileSave, c: CharacterSave): StatGroup[] {
     { title: 'Angriff', rows: [
       row('damage', 'Angriffswert', int(r.damage), 'Fasst Kraft, Tempo, kritische Treffer und Elemente zusammen.'),
       row('power', 'Kraft', int(s.power), 'Davon hängt dein gesamter Schaden ab.'), row('critChance', 'Kritische Trefferchance', pct(s.critChance), 'Höchstens 75 %.'),
-      row('critDamage', 'Kritischer Schaden', pct(s.critDamage), 'Schaden eines kritischen Treffers.'), row('attackSpeed', 'Angriffstempo', pct(s.attackSpeed), 'So schnell sind deine leichten Angriffe.'),
+      row('critDamage', 'Kritischer Schaden', pct(s.critDamage), 'Schaden eines kritischen Treffers.'), row('attackSpeed', 'Angriffstempo', pct(s.attackSpeed), 'So schnell sind deine leichten und schweren Angriffe.'),
       row('cdr', 'Abklingzeitverkürzung', pct(s.cdr), 'Höchstens 50 %.'), row('lifesteal', 'Lebensraub', pct(s.lifesteal), 'Anteil des Schadens, der dich heilt.'),
     ] },
     { title: 'Verteidigung', rows: [

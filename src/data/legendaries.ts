@@ -52,7 +52,7 @@ export const SETS: readonly SetDef[] = [
     pieces: [{ slot: 'helm', name: 'Haupt der Torwacht', base: 's_kings_gate_helm' }, { slot: 'chest', name: 'Mauer der Torwacht', base: 's_kings_gate_chest' }, { slot: 'gloves', name: 'Griff der Torwacht', base: 's_kings_gate_gloves' }, { slot: 'ring', name: 'Schwur der Torwacht', base: 's_kings_gate_ring' }],
     bonuses: [
       { count: 2, effect: { id: 'set_kings_gate_2', value: 15 }, text: '+15 % Rüstung und +20 % Haltung.' },
-      { count: 4, effect: { id: 'set_kings_gate_4', value: 12 }, text: 'Blockst oder parierst du, sammelst du einen Stein, höchstens fünf. Jeder verringert erlittenen Schaden um 3 %. Dein nächster schwerer Angriff verbraucht sie und verursacht je Stein 12 % mehr Schaden.' },
+      { count: 4, effect: { id: 'set_kings_gate_4', value: 12 }, text: 'Blockst oder parierst du, sammelst du einen Stein, höchstens fünf. Jeder verringert erlittenen Schaden um 3 %. Dein nächster schwerer Treffer verbraucht sie und verursacht je Stein 12 % mehr Schaden.' },
     ],
   },
   {
@@ -116,7 +116,7 @@ export const SETS: readonly SetDef[] = [
     pieces: [{ slot: 'helm', name: 'Spiegelkranz der Zunft', base: 's_lampwrights_helm' }, { slot: 'chest', name: 'Linsenmantel der Zunft', base: 's_lampwrights_chest' }, { slot: 'gloves', name: 'Schleifstulpen der Zunft', base: 's_lampwrights_gloves' }, { slot: 'ring', name: 'Gesellenring der Zunft', base: 's_lampwrights_ring' }],
     bonuses: [
       { count: 2, effect: { id: 'set_lampwrights_2', value: 6 }, text: '+6 % kritische Trefferchance und +10 % Feuerschaden.' },
-      { count: 4, effect: { id: 'set_lampwrights_4', value: 220 }, text: 'Im Kampf blitzen alle 8 s deine Spiegel auf und werfen eine Lichtbahn auf den nächsten Gegner, 10 m lang und 3 m breit. Gegner darin erleiden 220 % Feuerschaden und sind 2 s lang geblendet.' },
+      { count: 4, effect: { id: 'set_lampwrights_4', value: 220 }, text: 'Im Kampf blitzen alle 8 s deine Spiegel auf und werfen eine Lichtbahn auf den nächsten Gegner, 10 m lang und 3 m breit. Gegner darin erleiden 220 % Feuerschaden und sind 2 s lang geblendet, Bosse und Zwischengegner nur halb so lange.' },
     ],
   },
   {

@@ -19,7 +19,7 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
       sanctum: { tone: 'neutral', text: 'Alles steht unter Wasser. Achtet darauf, wo ihr hintretet, ich gehe voran.' },
       ashlands: { tone: 'neutral', text: 'Der Boden glüht. Bleibt weg von den hellen Rissen.' },
       citadel: { tone: 'threat', text: 'Hier wird die Sonne gefangen gehalten. Ich gehe erst wieder, wenn sie frei ist.' },
-      undercity: { tone: 'neutral', text: 'Hier hört uns jeder Schritt. Lauft auf Erde und Moos, dort ist es leiser.' },
+      undercity: { tone: 'neutral', text: 'Hier hört man jeden Schritt. Lauft auf Erde und Moos, dort ist es leiser.' },
       frostcrown: { tone: 'neutral', text: 'Hier friert alles fest, was stehen bleibt. Wir gehen von Feuer zu Feuer.' },
       lightsands: { tone: 'neutral', text: 'Der Strahl vom Leuchtturm verbrennt uns, wenn wir darin stehen bleiben. Wir gehen von Stein zu Stein.' },
       skychain: { tone: 'neutral', text: 'Haltet euch an den Ringen fest, wenn es rasselt. Ich passe auf, dass keiner abrutscht.' },

@@ -35,7 +35,7 @@ reg(Statuses,
   { ...s('aboard', 'An Bord', 'Deine Bewegung rudert das Boot. Angriffe und Ausweichen gehen erst wieder an Land.', 'physical', true), icon: 'oar' },
   s('daylit', 'Im Tageslicht', 'Heilt 1,2 % des maximalen Lebens je Sekunde.', 'fire', true),
   s('sunstruck', 'Erinnert sich', 'Steht im Tageslicht. Verursacht 25 % weniger Schaden und erleidet 25 % mehr. Gewöhnliche Gegner legen sich unter 25 % Leben hin und ruhen.', 'fire', false),
-  s('shaded', 'Im Dunkeln', 'Verursacht 15 % mehr Schaden und erleidet 15 % weniger. Öffnet Tücher und Läden.', 'shadow', true),
+  s('shaded', 'Im Dunkeln', 'Verursacht 15 % mehr Schaden und erleidet 15 % weniger. Öffne Tücher und Läden, dann endet das.', 'shadow', true),
   s('empower', 'Ermächtigt', 'Verursacht 30 % mehr Schaden.', 'arcane', true),
   s('enrage', 'Raserei', 'Verursacht 25 % mehr Schaden.', 'fire', true),
 );

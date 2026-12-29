@@ -147,7 +147,7 @@ export const citadelBack: QuestText[] = [
   {
     id: 'cit_coal', kind: 'traces', by: 'brannoc', name: 'Die heißeste Kohle', what: 'Kohlekisten', sites: ['q_cit_coal'], beats: ['falling', 'runner', 'lure'],
     acts: [{ line: 'Weicht den rutschenden Kohlen aus' }, { line: 'Holt den Dieb mit der Kohle ein' }, { look: 'barrel', line: 'Lockt die Gegner an die Fässer am Kohleturm' }],
-    why: 'Brannoc will eure Waffen vor dem letzten Kampf härten. Dafür braucht er die heißeste Kohle. Drei Kisten davon stehen noch auf Karhaz’ Kohlehalden.',
+    why: 'Brannoc will eure Waffen noch einmal härten. Dafür braucht er die heißeste Kohle. Drei Kisten davon stehen noch auf Karhaz’ Kohlehalden.',
     mark: { look: 'crate', prompt: 'Kohle einpacken', hold: 1.2 },
     goal: 'Holt die Kohle', found: ['Die erste Kiste ist voll. Eure Hände sind schwarz.', 'Zwei Kisten sind leer geräumt. Da kommt jemand!', 'Das ist genug Kohle! Aber jetzt seid ihr umzingelt.'],
     then: 'Besiegt die Verlorenen', won: 'Mit dieser Kohle wird jede Klinge hart. Brannoc fängt gleich an.',
@@ -163,7 +163,7 @@ export const citadelBack: QuestText[] = [
   {
     id: 'cit_forest', kind: 'seals', by: 'veyra', name: 'Risse im Wald', what: 'Risse', sites: ['q_cit_forest'], beats: ['bridge', 'nest', 'duel'],
     acts: [{ mode: 'veil', call: 'Ein Schleier versperrt den Weg zur nächsten Scholle. Brecht ihn!' }, { look: 'crystal_violet', line: 'Zerschlagt die Kristalle' }, { foe: 'cursed_knight', name: 'Der Wächter des Risses', mode: 'fury' }],
-    why: 'Das Herz der Eclipse wehrt sich. Drei Risse reißen den Wald in Stücke, ganz nah am Hof. Schließt sie, bevor noch mehr Verlorene kommen!',
+    why: 'Drei Risse reißen den Wald in Stücke, ganz nah am Hof. Schließt sie, bevor noch mehr Verlorene kommen!',
     mark: { look: 'rift', prompt: '' },
     goal: 'Schließt die Risse im Wald', found: ['Der erste Riss ist zu, und ein Stück Boden steigt wieder auf. Zwei fehlen noch.', 'Zwei Risse sind zu. Einer fehlt noch.', 'Alle Risse sind zu! Aber viele Verlorene sind noch da. Lauft zum festen Boden!'],
     then: 'Lauft zum festen Boden', won: 'Der Wald ist wieder ruhig. Der Hof kann schlafen.',
@@ -172,9 +172,9 @@ export const citadelBack: QuestText[] = [
     id: 'cit_crest', kind: 'traces', by: 'ysolde', name: 'Bilder für Ysoldes Buch', what: 'Banner', sites: ['q_cit_crest'],
     beats: ['levers', 'duel', 'runner'],
     acts: [{ count: 3, line: 'Löst die leuchtende Kette', call: 'Das Banner hängt an drei Ketten. Löst immer die, die gerade leuchtet!', prompt: 'Kette lösen' }, { foe: 'cursed_knight', name: 'Der Hauptmann der Nachtwache', mode: 'guard', line: 'Besiegt den Hauptmann der Nachtwache', call: 'Ein toter Hauptmann verbeugt sich: Er will ein Duell. Wartet, bis der Schein um ihn erlischt!', done: 'Er verbeugt sich noch einmal und zerfällt.' }, { foe: 'shadow_hunter', name: 'Der Lakai', line: 'Holt den Lakaien ein', call: 'Ein Lakai will das letzte Banner in Sicherheit bringen. Hinterher!', done: 'Er legt euch das Banner vor die Füße.' }],
-    why: 'Ysoldes Buch ist fast fertig, aber es hat noch keine Bilder. Im Königspalast von Valtheris hängen drei Banner mit dem alten Wappen der Stadt.',
+    why: 'Ysoldes Buch hat noch keine Bilder. Im Königspalast von Valtheris hängen drei Banner mit dem alten Wappen der Stadt.',
     mark: { look: 'banner_torn', prompt: 'Banner abnehmen', hold: 1.2 },
     goal: 'Holt die Banner', found: ['Auf dem ersten Banner ist eine Sonne mit Krone.', 'Das zweite Banner habt ihr. Ab jetzt sucht euch die ganze Nachtwache!', 'Das dritte Banner ist heil! Aber die Wache lässt euch nicht gehen.'],
-    then: 'Besiegt die Nachtwache', won: 'Drei schöne Bilder. Jetzt fehlt dem Buch nur noch das Ende.',
+    then: 'Besiegt die Nachtwache', won: 'Drei schöne Bilder. Ysolde klebt sie gleich ein.',
   },
 ];

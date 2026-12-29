@@ -130,10 +130,10 @@ export function shelter(c: Ctx): boolean {
   if (!navOf(w).fits(px, pz, a.radius)) return false; if (dist(a.x, a.z, px, pz) > 1.2) walkTo(w, a, px, pz); a.intent.face = c.dir; return true;
 }
 brain('tide_priest', (c) => {
-  const { a } = c, hurt = weakestAlly(c, 11, 0.7);
+  /* Trugbilder (quests/beats/clues) helfen niemandem: Zu dritt hielten sie sich sonst ohne Ende am Leben */ const { a } = c, real = !a.mem.phantom, hurt = real ? weakestAlly(c, 11, 0.7) : null;
   if (hurt && a.mem.next > c.now && hurt.hp < hurt.stats.maxHp * 0.5) a.mem.next = Math.min(a.mem.next, c.now + 0.2);
   if (hurt && use(c, 'tp_mend', [0.5, 1], { target: hurt })) return;
-  if (c.gap < 9 && weakestAlly(c, 7.5, 1.01) && use(c, 'tp_veil', [0.6, 1.2], { sight: false })) return;
+  if (real && c.gap < 9 && weakestAlly(c, 7.5, 1.01) && use(c, 'tp_veil', [0.6, 1.2], { sight: false })) return;
   if (c.gap < 3 && use(c, 'tp_wave', [0.4, 0.9])) return; if (sidestep(c, false)) return;
   if (requestSlot(c, true) && use(c, 'tp_bolt', [0.9, 1.8])) return; if (c.gap < 4 || !shelter(c)) keepDistance(c);
 });
