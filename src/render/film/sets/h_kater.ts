@@ -20,7 +20,7 @@ import type { Make } from './index';
 
 const T = THEMES.hub, floor = (x: number, z: number) => { const d = Math.hypot(x, z); return (noise3(x * 0.3, 1, z * 0.3, 3) - 0.5) * 0.5 * smooth(8, 15, d) + (noise3(x * 1.3, 2, z * 1.3, 4) - 0.5) * 0.04; };
 /** Corvins Theke: Mitte, Höhe der Platte, halbe Länge und Tiefe; Fußschale mit der Wurst; wo er steht */
-const STALL = { x: 5.4, z: -3.4, y: 0.94, w: 1.75, d: 0.38 }, DISH: V3 = [5.55, STALL.y, -3.4], CORVIN: V3 = [5.02, 0, -4.12];
+const UP = new THREE.Vector3(0, 1, 0), STALL = { x: 5.4, z: -3.4, y: 0.94, w: 1.75, d: 0.38 }, DISH: V3 = [5.55, STALL.y, -3.4], CORVIN: V3 = [5.02, 0, -4.12];
 /** Ysoldes Tisch, das Buch darauf, wo sie steht */
 const DESK = { x: -5.4, z: -3.2, y: 0.8, w: 0.95, d: 0.5 }, BOOK: V3 = [-5.22, DESK.y, -3.12], YSOLDE: V3 = [-5.8, 0, -3.9];
 /** Decke der Kater: Mitte; gut fünf Meter vom Feuer, und im Bild steht es nie hinter ihnen */
@@ -122,11 +122,13 @@ export class CatNightSet extends SetBase {
     if (cut === 'h_kater_3') { st.lampA.position.set(-4.2, 1.9, -1.4); st.lampA.distance = 6; st.lampA.intensity = 7 * puls; st.lampB.position.set(-6.1, 1.5, -3.2); st.lampB.distance = 4; st.lampB.intensity = 3 * puls; st.lights.set(1, -6.2, 1.36, -3.42, 0.35, '#ffc860', 0.8 * puls); }
     if (cut === 'h_kater_4' || cut === 'h_kater_5') { fire(); st.lampB.position.set(BED[0] - 0.5, 1.3, BED[1] + 2.1); st.lampB.distance = 6; st.lampB.intensity = 6.5; }
     // Die Wurst: auf der Schale, im Maul, auf der Decke
-    if (cut === 'h_kater_2') { const k = smooth(2.45, 2.7, t); if (k > 0) { this.a.set(DISH[0], DISH[1] + 0.182, DISH[2]); kuschel.carry(this.wurst); this.wurst.position.lerp(this.a, 1 - k); } }
-    if (cut === 'h_kater_4') { kuschel.carry(this.wurst); if (t > 2.5) { const k = smooth(2.5, 2.68, t); if (!this.dropped) this.dropped = this.wurst.position.clone(); this.a.set(this.dropped.x, MAT(this.dropped.x, this.dropped.z) + 0.028, this.dropped.z); this.wurst.position.copy(this.dropped).lerp(this.a, k); this.wurst.rotation.set(0, 1.35, 0); } else this.dropped = null; }
+    if (cut === 'h_kater_2') { const k = smooth(2.45, 2.7, t); if (k > 0) { this.a.set(DISH[0], DISH[1] + 0.182, DISH[2]); this.mouth(-0.75 * smooth(3.95, 3.3, t)); this.wurst.position.lerp(this.a, 1 - k); } }
+    if (cut === 'h_kater_4') { this.mouth(0.75); if (t > 2.5) { const k = smooth(2.5, 2.68, t); if (!this.dropped) this.dropped = this.wurst.position.clone(); this.a.set(this.dropped.x, MAT(this.dropped.x, this.dropped.z) + 0.028, this.dropped.z); this.wurst.position.copy(this.dropped).lerp(this.a, k); this.wurst.quaternion.slerp(this.turn.setFromAxisAngle(UP, PI - 0.16), k); } else this.dropped = null; }
     if (cut === 'h_kater_5') this.quilt.shape((u, v, o) => { this.quiltAt(u, v, t, o); });
   }
-  private dropped: THREE.Vector3 | null = null;
+  /** Er trägt sie schräg im Maul, damit man sie auch von der Seite der Länge nach sieht */
+  private mouth(yaw: number) { this.kuschel.carry(this.wurst); this.wurst.quaternion.multiply(this.turn.setFromAxisAngle(UP, yaw)); }
+  private turn = new THREE.Quaternion(); private dropped: THREE.Vector3 | null = null;
 }
 const Y1 = new THREE.Vector3(0, 1, 0);
 export const build: Make = (st) => CatNightSet.build(st);

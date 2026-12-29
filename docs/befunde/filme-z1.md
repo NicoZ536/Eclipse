@@ -23,6 +23,7 @@ Alle drei Filme sind gebaut, abgenommen und in `src/film/live.ts` freigegeben.
 
 - **Standbilder:** alle drei Filme alle 0,5 s bei 852×393. Dazu Gesichter und Hände vergrößert, 1600 Bildpunkte breit und hochkant 393×852 in Stichproben.
 - **Füße:** Eine Messung über jedes Bild zeigt beim Gehen 0 bis 9 % Gleiten. Beim Rennen sind es 8 bis 29 %, weil dort beide Füße kurz in der Luft sind; bei den springenden Hasen 23 bis 60 %. Ausnahme: Beim Anhalten vor dem Tor rutscht der Hauptmann rund eine Viertelsekunde lang ein paar Zentimeter; man sieht ihn dabei klein und hinter dem Gitter.
+- **Nach der Durchsicht:** In `h_kater` zeigt die letzte Einstellung jetzt beide Kater ganz, mit Pfoten und Decke, und Corvins Gesicht bis zum Abblenden. Die Wurst liegt schräg im Maul und längs auf der Decke. Danach bei 852×393 (`--dpr 2.4`) und 1600×900 angesehen.
 - **Durchlauf:** Jeder Film lief im echten Rahmen (`?debug&film=…`) ohne Skriptfehler bis zum Ende. Gerechnet wurde ohne Grafikkarte (Median 67 ms je Bild, drei Filme gleichzeitig). Über das Ruckeln auf echten Geräten sagt das nichts.
 - **Heldenklassen und Gruppen:** Vier Klassen mit 1, 2 und 4 Spielern, je drei Zeitpunkte, ohne Fehler und mit gleichen Kosten. In keinem der drei Filme treten Helden auf.
 - **Tests:** `tsc`, `film.test`, `film.late.test`, `film.cats.test`, `film.scenes.test` (die drei Filme) und `laden.test` sind grün, alle mit den drei Filmen freigegeben.
@@ -33,7 +34,7 @@ Kosten bei 1600×900, Klasse Schatten, Vierergruppe, alle 1,5 s gemessen:
 |---|---|---|
 | teuerster vorhandener (`kette`), vorher | 131 | 265.276 |
 | `b_woods` | 88 | 109.272 |
-| `h_kater` | 51 | 129.953 |
+| `h_kater` | 51 | 133.555 |
 | `b_valtheris` | 53 | 176.320 |
 
 ## Offen
