@@ -888,3 +888,4 @@ Session N1, unabhängig vom ersten Durchgang. Vergleichsstände: `9cb81dd` (vor 
 
 - L4 und L7 unverändert, keine Messung dazu.
 - Rechenzeit: Arkanistin bleibt rund 13 µs über dem Stand vor P1. Weniger ginge nur mit Verzicht auf eine der Korrekturen oder mit einem Umbau der Stoffketten; notiert in `leistung-notizen.md`.
+- `tests/bosses.waffe.pruefung.ts` (N4): Der letzte Stand prüft nicht mehr, ob die Waffe im Treffer unten in der Fläche ist; das sind 43 Prüfungen weniger. Ob das so gewollt ist, bitte mit N4 klären.
