@@ -136,18 +136,20 @@ function poles(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   return to.size ? swap(m, to) : m;
 }
 /** Überspannt Löcher und Kanten mit Absicht oder hängt */ const SPANS = /^(chain_link|bridge_rail|jetty|boat|rail_track|lamp_line|bunting|cloth_line|laundry|nets|rift|great_nail|cargo_basket)$/;
+/** Lagergut, das auf ebenem Grund steht */ const GOODS = /^(crate|barrel|urn|sacks|cart|sled|table|weapon_rack|brazier|torch|lantern|book_pile|garden_bench|firewood)$/;
 /** So viel seiner Standfläche darf über dem Abgrund liegen; wer weiter hinausragt, rückt bis hierhin auf festen Grund */ const HANG = 0.25, FIRM = 0.08;
 /** Festes, das zu einem guten Teil über einer Abbruchkante stünde, schwebte im Bild neben der Plattform: Es rückt auf den Grund oder entfällt. */
 function foothold(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   const abyss = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return !!m.solid[i] && m.fill[i] === SOLID.void; }, open = (x: number, z: number) => abyss(x, z) && abyss(x + 0.15, z) && abyss(x - 0.15, z) && abyss(x, z + 0.15) && abyss(x, z - 0.15);
   const hang = (s: Spot) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; let all = 0, over = 0; for (let i = 0; i < S.bits.length; i++) { if (!(S.bits[i]! & 1)) continue; all++; const a = S.xs[i]!, b = S.zs[i]!; if (open(s.x + a * c + b * n, s.z + b * c - a * n)) over++; } return all ? over / all : 0; };
-  const loosely: number[] = [], spots = m.props.map((p, n) => { const s = p.hidden ? null : propSpot(p, true); if (s && only(p) && p.collide > 0 && !SPANS.test(p.kind) && hang(s) > (p.kind in OPENWORK ? HANG / 2 : HANG) /* ein Bogen steht nur auf zwei Füßen */ && !m.interactables.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) loosely.push(n); return s; }); if (!loosely.length) return m;
+  /** Neben dem Abgrund fällt auch gesperrter Grund steil ab: Eine Tonne dort versänke an der Kante */ const slides = (p: PropPlacement) => { const i = Math.floor(p.z) * m.w + Math.floor(p.x); if (!GOODS.test(p.kind) || !m.solid[i]) return false; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (Math.abs(a) + Math.abs(b) < 3 && m.solid[i + a + b * m.w] && m.fill[i + a + b * m.w] === SOLID.void) return true; return false; };
+  const loosely: number[] = [], spots = m.props.map((p, n) => { const s = p.hidden ? null : propSpot(p, true); if (s && only(p) && p.collide > 0 && !SPANS.test(p.kind) && (slides(p) || hang(s) > (p.kind in OPENWORK ? HANG / 2 : HANG)) /* ein Bogen steht nur auf zwei Füßen */ && !m.interactables.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) loosely.push(n); return s; }); if (!loosely.length) return m;
   const all = new Around(); spots.forEach((s, n) => { if (s && !loosely.includes(n)) all.add(s); }); for (const i of m.interactables) { const s = thingSpot(i); if (s) all.add(s); } for (const g of m.gates) if (g.look !== 'tide') { const s = gateSpot(g); all.add({ ...s, shape: slab(s.shape.w * SIZE + 0.6, s.shape.h * SIZE + 0.6) }); }
   const to = new Map<number, PropPlacement | null>(), before = walked(m), used = m.interactables.filter((i) => nearby(m, before, i));
   for (const n of loosely) {
     const p = m.props[n]!, s = spots[n]!, x = s.x, z = s.z; to.set(n, null);
     search: for (let r = 0.3; r <= 3.6; r += 0.3) for (let k = 0; k < TURNS; k++) {
-      const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; if (abyss(s.x, s.z) || hang(s) > FIRM || !all.free(s, HINT)) continue;
+      const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; if (abyss(s.x, s.z) || slides({ ...p, x: s.x, z: s.z }) || hang(s) > FIRM || !all.free(s, HINT)) continue;
       // Kein Weg darf dadurch enger werden: Was an Laufwegen läge, sucht weiter
       const q = { ...p, x: s.x, z: s.z }, own = bodiesOf(q); if (own.some((b) => bodyDist(b, m.spawn.x, m.spawn.z) < 3 || used.some((i) => bodyDist(b, i.x, i.z) < 2.1)) || !passable(m, to, q, n, before, used)) continue;
       to.set(n, q); all.add(s); break search;
