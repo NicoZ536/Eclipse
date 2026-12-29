@@ -14,6 +14,7 @@ import { CAPS, MIB, TOTAL, postOf, type Post } from '../src/audio/bank';
 import { MANIFEST, PIECES, SOUNDS } from '../src/audio/manifest';
 import { levelOf, limitsOf } from '../src/audio/mix';
 import { CORE, CORE_LOOPS, DEEP, ELITE, RARE, START, bossSounds, foeSounds, kitSounds, fewSounds, placeSounds, regionSounds, scoreSounds, share } from '../src/audio/preload';
+import { soften } from '../src/audio/sounds';
 import { STEP_SOUNDS } from '../src/audio/steps';
 import { NPCS } from '../src/data/npcs';
 import '../src/sim/content';
@@ -53,6 +54,19 @@ describe('Audiodateien', () => {
   });
   it('das Verzeichnis entspricht dem Ordnerinhalt', () => { expect(() => execFileSync(process.execPath, [`${root}tools/audiomanifest.mjs`, '--check'], { stdio: 'pipe' })).not.toThrow(); });
   it('jedes Gebiet hat seine Umgebung', () => { for (const r of ['hub', ...EXPEDITION_REGIONS]) expect(MANIFEST.ambience[r], r).toBeTruthy(); });
+});
+
+describe('Sparen ohne hörbaren Verlust', () => {
+  it('Dauertöne und Rufe mit hörbaren Höhen behalten ihre Dekodierrate', () => {
+    for (const n of ['eclipse_bed', 'ak_ton_d', 'ak_puls_d', 'ak_puls_e', 'em_void', 'em_crystal', 'eclipse_shift', 'mill_grind', 'bell_tower']) expect(SOUNDS[n]!.rate, n).toBeGreaterThanOrEqual(24000);
+    for (const n of ['boss_hollow_stag_roar', 'do_gasp', 'elite_mark', ...Object.keys(SOUNDS).filter((x) => /^mb_(captain|smith)_|^mb_priest_(intro|turn)/.test(x))]) expect(SOUNDS[n]!.rate, n).toBeGreaterThanOrEqual(32000);
+  });
+  it('eine Datei, die im leisen Rest endet, klingt weich aus; was schon still endet, bleibt unberührt', () => {
+    const make = (end: number) => { const d = new Float32Array(24000).fill(end); d.fill(0.5, 0, 12000); return { length: d.length, numberOfChannels: 1, sampleRate: 24000, duration: 1, getChannelData: () => d } as unknown as AudioBuffer; };
+    const cut = make(0.002); soften(cut); const d: number[] = Array.from(cut.getChannelData(0) as Float32Array); expect(d.at(-1)).toBe(0); expect(Math.max(...d.slice(-289).map((v, i, a) => (i ? Math.abs(v - a[i - 1]!) : 0)))).toBeLessThan(2e-5); expect(d[24000 - 289]).toBeCloseTo(0.002, 6);
+    const calm = make(1e-4); soften(calm); expect(calm.getChannelData(0).at(-1)).toBeCloseTo(1e-4, 8);
+  });
+  it('Schleifen kehren weit genug vor dem Dateiende um, um davon nichts zu merken', () => { for (const [n, s] of Object.entries(SOUNDS)) s.loop?.forEach((l, i) => expect(measured[MANIFEST.sfx[n]![i]!]![0] - l[1], n).toBeGreaterThan(0.03)); });
 });
 
 describe('Laute der Personen', () => {

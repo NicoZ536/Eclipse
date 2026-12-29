@@ -120,7 +120,7 @@ export class Player {
   /** Sicherheitsnetz, falls onended ausbleibt */
   private sweep(now: number) { for (let i = this.voices.length - 1; i >= 0; i--) if (this.voices[i]!.until < now) this.drop(this.voices[i]!); }
   /** Weicht einem wichtigeren Klang; kurz ausgeblendet, damit es nicht knackt. */
-  private cut(v: Voice, now: number, fade = FADE) { this.voices.splice(this.voices.indexOf(v), 1); this.halt(v); const g = v.gain.gain; g.cancelScheduledValues(now); g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + fade); v.src.stop(now + fade + 0.005); }
+  private cut(v: Voice, now: number, fade = FADE) { this.voices.splice(this.voices.indexOf(v), 1); this.halt(v); const g = v.gain.gain; g.cancelScheduledValues(now); if (v.start >= now) g.setValueAtTime(0, now); /* noch nicht erklungen */ else { g.setValueAtTime(v.vol, now); g.linearRampToValueAtTime(0, now + fade); } v.src.stop(now + fade + 0.005); }
   /** Alles mit dieser Kennung endet in `fade` s; Geplantes erklingt gar nicht erst. */
   stop(id: string, fade = FADE) {
     for (let i = this.late.length - 1; i >= 0; i--) if (this.late[i]!.c.id === id) this.late.splice(i, 1);

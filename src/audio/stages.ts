@@ -33,10 +33,10 @@ export const STAGE_AIR: Record<string, [near: string, mid: string, far: string]>
 
 /** Wer braucht was? Gebiet, Boss oder Gegner -> Klänge, die mit ihm geladen werden */
 const NEEDS: Record<string, string> = {
-  frostcrown: 'fr_storm fr_bowl_on fr_bowl_off fr_snowfall td_thaw', frost_nurse: 'fr_storm fr_snowfall', snow_warden: 'fr_snowfall fr_storm', mill_warden: 'td_thaw mill_grind', belfry_warden: 'td_thaw bell_tower bell_knock',
+  frostcrown: 'fr_storm fr_bowl_on fr_bowl_off fr_snowfall td_thaw', frost_nurse: 'fr_storm fr_snowfall', snow_warden: 'fr_snowfall fr_storm', mill_warden: 'td_thaw mill_grind', belfry_warden: 'td_thaw bell_tower bell_knock', boat_warden: 'td_thaw td_reel', kiln_warden: 'td_bellows',
   sol_drum: 'hu_kettle hu_kettle_low', sol_crossbow: 'hu_crank', snow_lurker: 'fr_snowfall', glacier: 'fr_snowfall', cap_drummer: 'hu_kettle hu_kettle_low', cap_houndmaster: 'hu_whistle', cap_watcher: 'hu_crank', cap_quarter: 'hu_keys',
   lightsands: 'li_ping li_turn li_crank', light_keeper: 'li_ping li_turn', mirror_bearer: 'li_ping', skychain: 'ch_rattle ch_yank ch_free ch_bolt ch_anvil_hi', chain_daughter: 'ch_rattle ch_yank ch_free ch_bolt ch_anvil_hi ch_anvil_lo', chain_father: 'ch_rattle ch_yank ch_free ch_bolt ch_anvil_hi ch_anvil_lo',
-  mistsea: 'sea_horn_ebb sea_horn_flood sea_hull sea_fire sea_oar', fog_ringer: 'sea_bell sea_bell_low', wreck_bosun: 'sea_hull', storm_gull: 'sea_gull',
+  mistsea: 'sea_horn_ebb sea_horn_flood sea_hull sea_fire sea_oar sea_barrels', anchor_hauler: 'ch_yank', fleet_captain: 'un_crowd sea_barrels sea_hull', fog_ringer: 'sea_bell sea_bell_low', wreck_bosun: 'sea_hull', storm_gull: 'sea_gull',
   undercity: 'un_chime', tunnel_digger: 'un_dig', beam_carrier: 'un_dig', bell_bearer: 'un_chime', councilman: 'un_chime un_crowd un_gavel un_lock un_door hu_keys', town_crier: 'un_chime',
   morningland: 'mo_tear mo_shutter mo_light', shutter_guard: 'mo_shutter', bell_footman: 'mo_bell', house_steward: 'mo_tear mo_shutter mo_light mo_bell hu_keys', cloth_weaver: 'mo_tear mo_shutter mo_light',
 };
