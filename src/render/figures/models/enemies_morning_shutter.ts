@@ -72,7 +72,7 @@ export function shutterGuard(detail: number): FigureModel {
 
   // Im Licht sinkt der Laden: Er hängt seitlich am langen Arm, das Gesicht ist abgewandt
   const drop = slow(4.5), life = (x: ExtraCtx) => {
-    const P = x.P; shieldClear(P); const k = drop(x, x.lit && x.clip !== 'guard' ? 1 : 0); if (k < 0.01) return; const q = k * (x.clip && x.clip !== 'guard' ? 0.35 : 1), to = (i: number, v: number) => { P[i]! += (v - P[i]!) * q; };
+    const P = x.P; shieldClear(P, 0.86, -0.15); const k = drop(x, x.lit && x.clip !== 'guard' ? 1 : 0); if (k < 0.01) return; const q = k * (x.clip && x.clip !== 'guard' ? 0.35 : 1), to = (i: number, v: number) => { P[i]! += (v - P[i]!) * q; };
     to(C.L, 0.5); to(C.L + 1, -0.8); to(C.L + 2, 0.24); to(C.dL, 0.86); to(C.dL + 1, 0.12); to(C.dL + 2, 0.5); P[C.head]! += 0.26 * q; P[C.head + 1]! -= 0.55 * q; P[C.head + 2]! -= 0.12 * q; P[C.spine]! += 0.1 * q; P[C.chest + 1]! -= 0.16 * q; to(C.R, -0.16); to(C.R + 1, 0.1); to(C.R + 2, 0.56); to(C.dR, 0.75); to(C.dR + 1, 0.55); to(C.dR + 2, 0.1);
   };
   return {
