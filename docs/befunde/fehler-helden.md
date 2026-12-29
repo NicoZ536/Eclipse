@@ -61,6 +61,7 @@ Eigene Rückschritte, vom vollen Testlauf gefunden und behoben: Rauchmäntel ohn
 - `Sculpt.patch` (F3) zeichnet auch Aufnäher anderer Figuren. Deren Tests sind grün, angesehen habe ich sie nicht.
 - `anim/chains.ts`: `rod` gilt für Begleiter und Bewohner mit Stäben ab 30 cm Überstand, `seat` für jeden Umhang, dessen erste Kapsel der Rumpf ist, also auch bei Gegnern und Bossen (P2–P4). Tests grün, Bilder nicht angesehen.
 - `slashes.ts` (F16) ändert auch volle Kreise der Gegner.
+- `sol_sapper` (P3): `modelle.spannung` ist im Hauptzweig rot (`51d892b4`, Dehnung 0,481 statt unter 0,45), auch ohne diese Arbeit. Der Test nennt das Mittel: `node tools/modelle/entspannen.mjs sol_sapper`.
 
 ## Alle 763 Stücke
 
