@@ -43,7 +43,7 @@ const v = new THREE.Vector3(), ax = new THREE.Vector3(), face = new THREE.Vector
 export function rollWeapon() {
   const was = store(() => new THREE.Vector3()), angle = (a: THREE.Vector3) => Math.atan2(side.crossVectors(face, a).dot(ax), face.dot(a));
   return (c: ExtraCtx, up: V3, roll = 0, hold = false) => {
-    const wq = c.S.q[B.wpnR]!, w = was(c.S); ax.set(0, 0, 1).applyQuaternion(wq); face.set(0, 1, 0).applyQuaternion(wq); want.set(...up); want.addScaledVector(ax, -want.dot(ax)); const goal = want.lengthSq() > 0.01 ? angle(want) + roll : roll; let r = goal;
+    const wq = c.S.q[B.wpnR]!, w = was(c.S); ax.set(0, 0, 1).applyQuaternion(wq); face.set(0, 1, 0).applyQuaternion(wq); want.set(up[0], up[1], up[2]); want.addScaledVector(ax, -want.dot(ax)); const goal = want.lengthSq() > 0.01 ? angle(want) + roll : roll; let r = goal;
     if (w.lengthSq() > 0) { want.copy(w).addScaledVector(ax, -w.dot(ax)); if (want.lengthSq() > 0.02) { const a = angle(want); r = a + (hold ? 0 : wrapAngle(goal - a) * (1 - Math.exp(-16 * c.dt))); } }
     wq.multiply(q.setFromAxisAngle(zAxis, r)); w.set(0, 1, 0).applyQuaternion(wq);
   };
