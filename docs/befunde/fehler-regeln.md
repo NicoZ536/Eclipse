@@ -424,6 +424,7 @@ Unabhängig nachgemessen mit eigenen Startwerten (201 bis 240 und 301 bis 340, d
 | N8 | Brunnenschacht der Unterstadt | „Ein Viertel aller wartenden Gegner stürzt hinein“: auf 4 Karten kein einziger | Räume füllen sich erst, wenn jemand naht. Wachen, die danach erscheinen, sind jetzt um ein Viertel kleiner, auch nach dem Umzug auf den Server. | `events/under.ts`, `world/director.ts` |
 | N9 | Kasimirs Kette | 35 % versprochen, bis 82 % übertragen | Elementbonus und kritischer Treffer zählten doppelt. | `effects/relics4.ts` |
 | N10 | Das letzte Wort | tötete Zwischengegner unter 22 % Leben sofort | Sie galten nicht als Boss. | `effects/relics.ts`; Test |
+| N10a | Langer Frost | wirkte auf Zwischengegner gar nicht | Sie frieren nicht ein, und Unterkühlung zählte nur bei Bossen. | `effects/boons.ts` |
 | N11 | Seelentausch | heilte auch weit außerhalb der genannten 14 m | Ersatzziel ohne Reichweite | `abilities/soulcaller.ts` |
 | N12 | Atemnot im Auftrag `doors_kiln` | Zustand ohne Wirkung | Die Wirkung stand nur in der Türregel. | `quests/moments/doors.ts` |
 | N13 | Ziel „Volles Licht“ | galt auch ohne Runa als erreicht | Jeder Sieg mit drei Feuern zählte. | `meta/run.ts` |
