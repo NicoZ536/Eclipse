@@ -22,7 +22,7 @@ Bereich: alle 57 normalen Gegner und die elf Hauptleute. Auftrag: `fehlersuche-a
 | G1 | Laden, Schild und Spiegel fuhren beim Bücken und Zuschlagen durch die Beine | Die Haltung kannte die Breite des Schilds nicht | `anim/shield.ts` hält ihn vor den Beinen; der Laden schlägt mit der Unterkante vorn auf (99ecaaa, 0e3e66e). 60 Läufe mit zufälligem Beginn: Schild höchstens 0,146 unter dem Boden (Grenze 0,17), Laden steckt höchstens zu 3 % der Zeit (Grenze 60 %) |
 | G2 | Wärmedieb: dunkler Schlitz im Umhang | Das dunkle Unterkleid stößt beim Zurücklehnen durch | Es trägt dort die Farbe des Umhangs |
 | G3 | Schellenträger: braune und dunkle Flecken im Überwurf, auch im Lauf | Gewichte beider Schichten verschieden, dazu eingebackener Schatten der unteren | Gewichte angeglichen, Farbe und Schatten der unteren Schicht angepasst (0f1ba53) |
-| G4 | Schanzgräber: Pfähle durch die Schulterplatten | Die Pfähle hingen an den Armen | Sie hängen an der Brust (605f285) |
+| G4 | Schanzgräber: Pfähle durch die Schulterplatten | Die Pfähle hingen an den Armen | Sie hängen an der Brust (605f285, 5fccae1); ein Splitter an der linken Kappe ist weg |
 | G5 | Prielaal: beiger Fleck auf dem Rücken | Füllkörper ganz in Bauchfarbe ragte heraus | Unten Bauch, oben Rücken, unter der Haut (605f285) |
 | G6 | Verfluchter Ritter, Kettenwerfer: violette Kleckse | Farbreste der Vorlage | Umgefärbt (605f285, 3931bd4); alle Gegnerdateien nach demselben Ton durchsucht, sonst nirgends störend |
 | G7 | Nebelhexe: Riss im Rock wirkte wie ein Loch | Heller Unterrock hinter dem Spalt | In der Rockfarbe (605f285) |
@@ -98,7 +98,7 @@ G12 betraf auch frühere Läufe von `nachbessern.mjs`. Ob andere Figuren dadurch
 | `sol_hook` Kettenwerfer | B, G, S, L, W | G6 violette Kleckse auf Ärmel und Wappenrock; G10 wartete endlos hinter Ecken | 3931bd4, cc04bd4, f3f4d3f | Bild, Test |
 | `sol_medic` Feldhelfer | B, G, S, L, W | kein Fund | – | – |
 | `sol_pike` Pikenier | B, G, S, L, W | kein Fund | – | – |
-| `sol_sapper` Schanzgräber | B, G, S, L, W | G4 Pfähle stießen durch die Schulterplatten | 605f285, 3931bd4 | Bild |
+| `sol_sapper` Schanzgräber | B, G, S, L, W | G4 Pfähle stießen durch die Schulterplatten | 605f285, 3931bd4, 5fccae1 | Bild |
 | `sol_shield` Schildknecht | B, G, S, L, W | G1 Schild fuhr beim Bücken durch die Beine | 99ecaaa | Bild |
 | `soul_eater` Seelenfresser | B, G, S, L, W | kein Fund | – | – |
 | `storm_gull` Sturmmöwe | B, G, S, L, W | G10 kreiste endlos hinter Ecken | cc04bd4 | Bild, Test |
@@ -350,6 +350,10 @@ Ansage und Treffer nach dem Stand im Code, Längen in m. „Keine“ heißt: Die
 | `ws_slash` Entermesser | Ertrunkener Matrose | 0,5 | Kegel 2,4 m, 1,6 | 0 | B, L, M | kein Fund | – | – |
 
 68 Figuren, 230 Fähigkeiten.
+
+## Tests auf dem Endstand
+
+`npx tsc --noEmit` ohne Fehler. Jede Datei einzeln gelaufen: alle KI-, Boss-, Jagd- und Auftragstests samt `sim.speed`, alle `figures.*` und `modelle.*`, `render.motion`, `render.fx*`, `render.stage`, `render.visible`, `render.kosten` und `laden`. Nach der letzten Änderung (Schanzgräber) nur die Dateien wiederholt, die ihn prüfen. Übrige Tests (Oberfläche, Ton, Netz, Karten) liefen hier nicht.
 
 ## Bewusst so belassen
 
