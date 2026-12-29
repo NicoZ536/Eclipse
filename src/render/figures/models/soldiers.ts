@@ -4,6 +4,7 @@ import type { V3 } from '../core/rig';
 import { Sculpt, type Skin } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
 import { C } from '../anim/pose';
+import { shieldClear } from '../anim/shield';
 import { lock } from '../parts/body';
 import { strap } from '../parts/gear';
 import type { Builder } from './index';
@@ -47,7 +48,7 @@ function shieldman(detail: number): FigureModel {
     scraped(s, fn, [0.5, 0.42], [0.42, 0.235], { skin: k, lift: 0.03, k: 2.2, side: -1, from: [0, 0, -1] }); for (const y of [0.16, -0.24]) s.tube([[-W * 0.86, y, 0.03], [0, y, 0.09], [W * 0.86, y, 0.03]], 0.022, SOL.hide, { skin: k, seg: 4, steps: 3, caps: false, noOcc: true });
     for (const [u, v] of [[0.12, 0.1], [0.88, 0.1], [0.12, 0.9], [0.88, 0.9]] as const) { const q = fn(u, v); s.ball([q[0], q[1], q[2] + 0.04], 0.026, SOL.brass, { skin: k, seg: 5, rows: 3, noOcc: true }); } });
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.12, 0], [0, 0.1, 0]], 0.022, SOL.hide, { ...o, seg: 6, steps: 1 }); s.ball([0, -0.14, 0], 0.036, SOL.brass, { ...o, seg: 6, rows: 3 }); s.loft([{ p: [-0.12, 0.11, 0], r: 0.02 }, { p: [0.12, 0.11, 0], r: 0.02 }], SOL.brass, { ...o, seg: 4, caps: true }); s.blade([{ y: 0.12, w: 0.06, t: 0.02 }, { y: 0.52, w: 0.066, t: 0.018 }, { y: 0.72, w: 0.004, t: 0.006 }], SOL.edge, SOL.steel, o); });
-  return { ...FIX, key: 'sol_shield', geometry: s.finish(), rig: f.rig, style: 'shield', tip: [0, 0, 0.72], opts: { handL: 'up', wide: 0.05, reach: 0.72 }, clips: SHIELD, stance: { ...UPRIGHT, hip: [0, -0.08, 0], hipR: [0.03, -0.24, 0], spine: [0.05, 0.08, 0], chest: [0.04, 0.12, 0], head: [-0.06, 0.04, 0], R: [-0.46, -0.6, 0.16], dR: [-0.1, 0.62, 0.78], L: [-0.02, -0.5, 0.66], dL: [0.12, 0.04, 1] }, gait: { swingR: 0.3, swing: 0.1, sway: 0.8, bob: 1.1, lift: 0.8 } };
+  return { ...FIX, key: 'sol_shield', geometry: s.finish(), rig: f.rig, style: 'shield', tip: [0, 0, 0.72], opts: { handL: 'up', wide: 0.05, reach: 0.72 }, life: (c) => shieldClear(c.P, 0.84), clips: SHIELD, stance: { ...UPRIGHT, hip: [0, -0.08, 0], hipR: [0.03, -0.24, 0], spine: [0.05, 0.08, 0], chest: [0.04, 0.12, 0], head: [-0.06, 0.04, 0], R: [-0.46, -0.6, 0.16], dR: [-0.1, 0.62, 0.78], L: [-0.02, -0.5, 0.66], dL: [0.12, 0.04, 1] }, gait: { swingR: 0.3, swing: 0.1, sway: 0.8, bob: 1.1, lift: 0.8 } };
 }
 
 // ---------------------------------------------------------------- Armbrustschütze

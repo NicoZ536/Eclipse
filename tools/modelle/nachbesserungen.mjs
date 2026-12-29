@@ -27,6 +27,10 @@ export const FIXES = {
   npc_guest_chainforge: [{ fill: true, box: up(1.4, 1.7) }],
   npc_swantje: [{ drop: 120, box: up(1.4, 1.5) }, { fill: true, box: up(1.25, 1.5), tone: '5a8278' }],
   npc_talla: [{ from: 'a0583e', to: '8a6248' }, { box: [[0.13, 0.19], [1.23, 1.33], [0.12, 0.22]], loose: 90, to: { chest: 1 } }, { fill: true, box: [[-0.05, 0.12], [1.47, 1.5], [-0.1, 0.1]], tone: 'dcb192' }, { fill: true, box: up(1.1, 1.6) }],
+  // Lehnt er sich beim Wärmestehlen zurück, stößt der Rücken des Unterkleids durch den Umhang: Er trägt dort dessen Farbe, sonst klafft ein dunkler Schlitz
+  warmth_thief: [{ from: ['62607e', '494c44', '414e64', '646c86'], to: '7c885a', box: [[-0.24, 0.24], [1.02, 1.46], [-0.4, -0.04]] }],
+  // Dasselbe beim Schellenträger: braune Flecken im gelben Überwurf, wenn er sich beugt. Die offene Mitte vorn und die Seiten bleiben braun
+  bell_bearer: [[[-0.19, 0.19], [0.5, 1.36], [-0.3, -0.05]], [[0.085, 0.19], [0.5, 1.3], [0.05, 0.3]], [[-0.19, -0.085], [0.5, 1.3], [0.05, 0.3]]].map((box) => ({ from: '80684e', to: 'c4a55c', box })),
   npc_maera: [{ fill: true, box: up(1.25, 1.6) }],
   npc_merchant: [{ drop: 8, box: up(1.3, 1.45) }, { fill: true, box: up(1.25, 1.6) }],
   c_hunter: [{ cut: true, box: [[-0.08, 0.08], [1.63, 1.67], [0.085, 0.2]] }, { fill: true, box: up(1.5, 1.8) }, { from: '8b9343', to: '6c8052' }, { from: ['94603c', '896c28'], to: '6c8052', box: [[0.05, 0.4], [1.45, 1.63], [-0.3, 0.05]] }],
