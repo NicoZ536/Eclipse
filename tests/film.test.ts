@@ -2,6 +2,8 @@ import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FilmCast, FilmId, FilmTone } from '../src/contracts/film';
+import { FILM_PARTS } from '../src/film/late';
+import { releasedFilms } from '../src/film/live';
 import { createFilm } from '../src/app/film';
 import { FILM_FILES, plan, voiceFile } from '../src/audio/film';
 import { MANIFEST } from '../src/audio/manifest';
@@ -15,6 +17,7 @@ import type { FilmScreen, FilmScreenOpts } from '../src/ui/film';
 import type { SettingsSave } from '../src/contracts/meta';
 import { defaultSettings } from '../src/meta/profile';
 
+await Promise.all(releasedFilms().map((id) => FILM_PARTS[id].whole())); // Freigegebene Filme unterliegen allen Regeln hier
 const root = fileURLToPath(new URL('..', import.meta.url)), both = Object.values(SCRIPTS), flat = (s: string) => s.replace(/\s+/g, ' ').trim();
 const cast: FilmCast = { hero: { classId: 'guardian', look: {} as never }, mate: null };
 

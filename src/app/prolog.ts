@@ -6,13 +6,14 @@ import type { GameSession, LoadView, PrologApi, ScreenId } from '../contracts/ap
 import type { ClassId, CompanionId } from '../contracts/ids';
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import type { MapSpec } from '../contracts/sim';
-import { FILM_SEEN, type FilmApi, type FilmCast, type FilmId } from '../contracts/film';
+import { FILM_SEEN, type FilmApi, type FilmCast, type FilmId, type FilmPlay } from '../contracts/film';
 import { newCharacter } from '../meta/profile';
 import { PROLOG_REST, completeProlog, ownsFound, prologDone, prologState, seasoned } from '../meta/prolog';
 import { buildSetup } from '../meta/setup';
 import { Companions } from '../sim/registry';
 import { resumeProlog } from '../sim/world/prolog';
 import { charts } from './charts';
+import type { FilmDue } from './chapterFilm';
 import { LocalSession } from './LocalSession';
 
 /** Was die Ablaufsteuerung dafür hergibt */
@@ -21,7 +22,7 @@ export interface PrologHost {
   spec(seed: number): MapSpec; hubSpec(): MapSpec; /** Zuflucht für den aktiven Wanderer */ home(): LocalSession;
   /** Räumt die bisherige Welt und Reste einer gemeinsamen Mission ab. false = gerade nicht möglich */ clear(): boolean;
   /** Baut eine Welt auf und liefert den Schritt hinein. `quiet`: ohne Ladebild, ein Film deckt den Aufbau */ stage(view: LoadView, make: () => GameSession, quiet: boolean, spec: MapSpec | null): Promise<() => void>;
-  turn(s: ScreenId): void; failed(e: unknown): void; /** Spielstand geändert: melden und sichern */ changed(): void; /** Fragt, ob jetzt gespielt werden soll. false = niemand kann fragen */ offer(): boolean; enterHub(): void; prepareSounds(): void;
+  turn(s: ScreenId): void; failed(e: unknown): void; /** Spielstand geändert: melden und sichern */ changed(): void; /** Fragt, ob jetzt gespielt werden soll. false = niemand kann fragen */ offer(): boolean; enterHub(): void; prepareSounds(): void; /** Film bis zum Ende gesehen oder übersprungen */ filmed(id: FilmId): void;
 }
 /** Die Karte ist von Hand gebaut, der Startwert streut nur das Beiwerk. */ const SEED = 11;
 /** Nach dem Ende der Mission: so lange wird das Bild dunkel, s */ const FADE = 0.8;
@@ -61,7 +62,7 @@ export class Prolog implements PrologApi {
 
   private async road(film: boolean, again: boolean) {
     const { h } = this, c = h.character; if (!c || !h.clear()) return; const rest = again ? 0 : h.profile.story.flags[PROLOG_REST] ?? 0;
-    h.prepareSounds(); await this.cross(film ? 'kette' : null, { place: 'woods', scene: 'prolog' }, h.spec(SEED), () => {
+    h.prepareSounds(); await this.cross(film ? [{ id: 'kette', cast: this.cast }] : [], { place: 'woods', scene: 'prolog' }, h.spec(SEED), () => {
       const s = new LocalSession(h.spec(SEED), buildSetup(h.profile, c), mateOf(c)); if (rest > 0) resumeProlog(s.world, rest, !ownsFound(c)); return s;
     });
   }
@@ -69,17 +70,21 @@ export class Prolog implements PrologApi {
   interlude(id: FilmId, cast: FilmCast) { if (!this.film.playing) void this.show(id, cast); }
   /** Diesen Film schon vorbauen */
   ahead(id: FilmId, cast: FilmCast) { this.film.prepare(id, cast); }
-  /** Ende eines Kapitels: erst der Film, dahinter baut sich die Zuflucht auf. Jeder kehrt in seine eigene zurück. */
-  closing(id: FilmId, cast: FilmCast, spec: MapSpec | null, make: () => GameSession) { return this.cross(id, { place: 'hub' }, spec, make, cast); }
+  /** Film an einer Nahtstelle, dahinter baut sich die nächste Welt auf: nach einem Kapitel die eigene Zuflucht, beim Aufbruch das Gebiet. */
+  closing(due: FilmDue, view: LoadView, spec: MapSpec | null, make: () => GameSession) { const l: FilmDue[] = []; for (let f: FilmDue | undefined = due; f; f = f.then) l.push(f); return this.cross(l, view, spec, make); }
   /** Von hier in eine neue Welt, mit Film dazwischen oder ohne. */
-  private async cross(id: FilmId | null, view: LoadView, spec: MapSpec | null, make: () => GameSession, cast = this.cast) {
-    const { h, film } = this, nr = ++this.nr; let ready!: (f: () => void) => void, broken!: (e: unknown) => void, enter: (() => void) | null = null, inside = false; this.going = true;
+  private async cross(films: readonly FilmDue[], view: LoadView, spec: MapSpec | null, make: () => GameSession) {
+    const { h, film } = this, nr = ++this.nr, last = films.at(-1)?.id; let ready!: (f: () => void) => void, broken!: (e: unknown) => void, enter: (() => void) | null = null, inside = false; this.going = true;
     const next = new Promise<() => void>((a, b) => { ready = a; broken = b; }); next.then((f) => { enter = f; }, () => {});
-    const over = () => { if (inside || nr !== this.nr || !enter) return; inside = true; this.going = false; if (id === 'kette') this.seen(); enter(); };
-    const end = id ? film.play(id, cast, { next, handover: over }) : null, quiet = !!id && !!film.playing;
+    const over = () => { if (inside || nr !== this.nr || !enter) return; inside = true; this.going = false; if (last === 'kette') this.seen(); enter(); };
+    const end = films.length ? this.reel(films, { next, handover: over }, nr) : null, quiet = !!end && !!film.playing;
     if (quiet) { h.turn('film'); if (spec) await this.charted(spec, nr); if (nr !== this.nr) return; } h.stage(view, make, quiet, spec).then(ready, broken);
     await end; if (nr !== this.nr || inside) return; // übersprungen oder nicht zeigbar: sobald die Welt steht, geht es ohne Übergabe hinein
     try { await next; over(); } catch (e) { if (nr === this.nr) { this.nr++; this.going = false; film.stop(); h.failed(e); } }
+  }
+  /** Mehrere Filme laufen gleich nacheinander; erst der letzte gibt an die neue Welt ab. */
+  private async reel(films: readonly FilmDue[], how: FilmPlay, nr: number) {
+    for (const f of films) { if (nr !== this.nr) return; const end = await this.film.play(f.id, f.cast, f === films.at(-1) ? how : {}); if (nr === this.nr && end !== 'failed') this.h.filmed(f.id); }
   }
   /** Die Karte soll der Helfer rechnen, sonst stockt der Film. */
   private async charted(spec: MapSpec, nr: number) { charts.want(spec); for (const until = performance.now() + CHART_MS; !charts.has(spec) && !charts.off && nr === this.nr && performance.now() < until; ) await new Promise((ok) => setTimeout(ok, 60)); }
@@ -93,7 +98,7 @@ export class Prolog implements PrologApi {
     if (this.ending !== s) { this.ending = s; this.dusk = 0; this.book(); charts.plan([this.h.hubSpec()]); this.film.prepare('laterne', this.cast); } else if (this.dusk >= 0 && (this.dusk += dt) > FADE) { this.dusk = -1; void this.wake('laterne'); }
   }
   /** Aufwachen am Feuer; Reesa ist schon da. */
-  private wake(film: FilmId | null) { return this.cross(film, { place: 'hub' }, this.h.hubSpec(), () => { const s = this.h.home(); s.world.mem.wake = true; return s; }); }
+  private wake(film: FilmId | null) { return this.cross(film ? [{ id: film, cast: this.cast }] : [], { place: 'hub' }, this.h.hubSpec(), () => { const s = this.h.home(); s.world.mem.wake = true; return s; }); }
   /** Lohn und Merker, höchstens einmal */
   private book() {
     const { h } = this, c = h.character; if (!c || !completeProlog(h.profile, c)) return; const set = h.profile.settings; if (c.classId === 'guardian' && set.companion === 'c_guardian') set.companion = mateOf(c); // wer mitkam, bleibt
@@ -103,7 +108,7 @@ export class Prolog implements PrologApi {
 
   /** Den Anfangsfilm noch einmal ansehen; danach geht es dort weiter, wo man war. */
   watch() { if (this.canWatch) void this.show('kette', this.cast); }
-  private async show(id: FilmId, cast: FilmCast) { const { h, film } = this, nr = ++this.nr, from = h.screen, end = film.play(id, cast); if (film.playing) h.turn('film'); await end; if (nr === this.nr && h.screen === 'film') h.turn(from); }
+  private async show(id: FilmId, cast: FilmCast) { const { h, film } = this, nr = ++this.nr, from = h.screen, end = film.play(id, cast); if (film.playing) h.turn('film'); const e = await end; if (nr !== this.nr) return; if (e !== 'failed') h.filmed(id); if (h.screen === 'film') h.turn(from); }
 
   /** Es kommt anders (Einladung, Titel, anderer Spielstand): Der Film endet sofort, der Rest des Ablaufs verfällt. */
   stop() { this.nr++; this.going = false; if (this.film.playing) this.film.stop(); }

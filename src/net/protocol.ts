@@ -1,5 +1,5 @@
-import type { AnimClip } from '../contracts/ids';
-import type { MapSpec, PlayerInput, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
+import type { AnimClip, ClassId } from '../contracts/ids';
+import type { FigureLook, MapSpec, PlayerInput, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
 import type { MorningBrief } from './morning';
 import type { SlowPatch } from './replicate';
 
@@ -10,7 +10,7 @@ export type RunBrief = Pick<RunState, 'regionId' | 'difficulty' | 'seed' | 'time
 
 /** Weltnachrichten des Spielservers. Raum und Anmeldung stehen in contracts/net. */
 export type HostMsg =
-  | { t: 'start'; session: number; spec: MapSpec; playerId: number }
+  | { t: 'start'; session: number; spec: MapSpec; playerId: number; /** nur beim Aufbruch: alle, die mitgehen, in fester Reihenfolge. Fehlt nach einer Unterbrechung und beim Dazukommen. */ crew?: { classId: ClassId; look: FigureLook }[] }
   /** `all`: Änderungen für alle, einmal kodiert · `patch`: was nur diesen Spieler angeht */
   | { t: 'tick'; session: number; tick: number; all?: SlowPatch | null; patch: SlowPatch | null; ev: SimEvent[]; /** letzte vom Server verarbeitete Eingabe */ ack?: number }
   /** Abschluss des Laufs. `tick`: Reihenfolge gegenüber 'tick'-Nachrichten; `story`: alle Geschichts-Flags des Spielers aus dieser Welt */

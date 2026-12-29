@@ -136,7 +136,7 @@ export class Line {
       for (const x of pile) if (this.pile) (this.pile as string[]).push(x); else this.hear(x);
     });
   }
-  private build(m: Extract<RoomServerMsg, { t: 'start' }>) { const s = (this.world = new ClientSession(m.session, m.spec, m.playerId, this.h.setup(), this.t, this.h.map?.(m.spec))); this.h.world(s); this.h.changed(); }
+  private build(m: Extract<RoomServerMsg, { t: 'start' }>) { const s = (this.world = new ClientSession(m.session, m.spec, m.playerId, this.h.setup(), this.t, this.h.map?.(m.spec))); if (m.crew?.length) s.crew = m.crew; this.h.world(s); this.h.changed(); }
   private refused(code: RoomErrorCode, message: string) {
     if (code === 'outdated') { if (this.seated) this.lose('lost', message); if (this.h.outdated()) return; return this.dropped(REST); } // neu geladen wird erst im Hauptmenü, die Mission eines Einzelnen läuft weiter
     if (code === 'unauthorized') { if (this.seated) this.lose('lost', message); return this.dropped(REST); }

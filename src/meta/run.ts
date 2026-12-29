@@ -85,7 +85,7 @@ const stageXp = (c: CharacterSave) => Math.round(xpForLevel(c.level) * STAGE_FIR
  * Reist zum Boss nur mit: Im Bosskampf eines Kapitels steht das eigene noch nicht so weit, oder die freie Expedition stünde einem selbst noch nicht offen.
  * Der Sieg gehört dann den anderen, sonst wäre das eigene Kapitel mit einem Lauf vorbei.
  */
-export function visiting(p: ProfileSave, run: Pick<RunState, 'regionId' | 'difficulty' | 'quest'>): boolean {
+export function visiting(p: ProfileSave, run: Pick<RunState, 'regionId' | 'difficulty'> & { quest?: object | null }): boolean {
   const v = chapterView(p, run.regionId); if (!v || v.done) return false; return run.quest ? v.stage < v.stages.length : !canEnter(p, run.regionId, run.difficulty);
 }
 /** Stehen im eigenen Türen-Kapitel vor der letzten Tür noch andere aus? */
