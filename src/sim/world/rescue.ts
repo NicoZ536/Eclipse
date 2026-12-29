@@ -9,6 +9,7 @@ import { flood, reached, stampGates, walkMask } from './gen/walk';
 import { hypot } from '../../core/math';
 import { navOf } from '../ai/nav';
 import { footing, hasWayOut } from './footing';
+import { bars } from './shared';
 
 interface P { x: number; z: number }
 /** vom Start aus erreichbare Halbmeterzellen (Tore offen gedacht); einmal je Karte berechnet */
@@ -25,7 +26,7 @@ const reachable = (w: World) => terrain(w).reach;
 function interior(w: World, roomId: number): Uint8Array {
   const cache = (w.mem.interiors ??= {}) as Record<number, Uint8Array>; if (cache[roomId]) return cache[roomId]!;
   const r = w.map.rooms.find((o) => o.id === roomId)!, all = reachable(w), from = nearest(w, all, r, r.r * 0.9) ?? r;
-  return (cache[roomId] = flood(stampGates(terrain(w).mask.slice(), w.map, 0.45, w.state.gates.filter((g) => g.roomId === roomId || g.look === 'hidden')), w.map.w, from.x, from.z));
+  return (cache[roomId] = flood(stampGates(terrain(w).mask.slice(), w.map, 0.45, w.state.gates.filter((g) => bars(g, roomId) || g.look === 'hidden')), w.map.w, from.x, from.z));
 }
 /** Nächste Zelle einer Fläche; `ok` filtert, z. B. auf freien Platz. */
 function nearest(w: World, area: Uint8Array, a: P, reach: number, ok: (x: number, z: number) => boolean = () => true): P | null {

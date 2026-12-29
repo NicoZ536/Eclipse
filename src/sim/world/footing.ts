@@ -10,6 +10,7 @@ import { loose } from './gen/mingle';
 import { hasOutlines } from './gen/outlineTable';
 import { takenOf, type Taken } from './gen/room';
 import { isInside, isTrapped } from './rescue';
+import { bars } from './shared';
 
 /** Suchraster und Reichweite des Auswegs in Metern: So weit hinaus oder über so viel Fläche muss der Körper kommen */
 const STEP = 0.25, FAR = 9, ROOMY = 30, SPAN = Math.ceil(FAR / STEP) + 1, WIDE = SPAN * 2 + 1;
@@ -37,7 +38,7 @@ const solid = (i: Interactable) => !(i.kind === 'breakable' && i.state) && i.kin
 
 /** Nächster guter Startplatz. `from` wie bei `freeSpot`: geradlinig erreichbar. Mit `roomId` muss er auch von den Helden zu erreichen sein. Findet sich auf acht Meter (für Gegner eines Raums auf vierzehn: Ein Koloss passt nicht in jede Hälfte) nichts Gutes, bleibt es beim üblichen freien Platz. */
 export function footing(w: World, x: number, z: number, r: number, o: { from?: { x: number; z: number }; roomId?: number } = {}): { x: number; z: number } {
-  const { from, roomId = -1 } = o, shut = w.state.gates.some((g) => g.closed && g.roomId === roomId && g.look !== 'hidden') && w.map.rooms.some((q) => q.id === roomId);
+  const { from, roomId = -1 } = o, shut = w.state.gates.some((g) => g.closed && bars(g, roomId) && g.look !== 'hidden') && w.map.rooms.some((q) => q.id === roomId);
   const body: Spot | null = hasOutlines() ? { kind: 'person', x, z, rot: 0, scale: 1, shape: bodyOf(r), thing: true } : null, things = body ? w.state.interactables.filter((i) => solid(i) && Math.abs(i.x - x) < 14 && Math.abs(i.z - z) < 14).map(thingSpot).filter((s): s is Spot => !!s) : [];
   const clear = (px: number, pz: number) => { if (!body) return true; body.x = px; body.z = pz; return !propsOf(w.map).hit(body) && !things.some((t) => jammed(body, t)); };
   const sound = (px: number, pz: number) => isFree(w, px, pz, r) && (!from || pathClear(w, from.x, from.z, px, pz)) && (roomId < 0 || !isTrapped(w, { x: px, z: pz })) && (!shut || isInside(w, roomId, { x: px, z: pz })) && hasWayOut(w, px, pz, r);
