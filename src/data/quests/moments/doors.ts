@@ -117,7 +117,7 @@ show('doors_kiln', {
   tick(w, r, dt, m) {
     m.a += dt * 0.32; const z = zone(w, m, 'cloud'); if (z && every(m, 'drift', dt, 0.2)) { z.x = r.x + exact.sin(m.a) * r.r * 0.45; z.z = r.z + exact.cos(m.a) * r.r * 0.45; } if (!z || !every(m, 'cough', dt, 0.5)) return;
     for (const e of foes(w, z, CLOUD)) if ((e.mem.coughT ?? 0) < w.state.time) { e.mem.coughT = w.state.time + 4; w.status(e, 'stun', big(e) ? 0.8 : 2); w.status(e, 'vulnerable', 2.4); fx(w, e, 'soot_burst', 'shadow', 1.4); }
-    for (const h of up(w)) if (dist(h.x, h.z, z.x, z.z) < CLOUD) w.status(h, 'breathless', 0.6);
+    for (const h of up(w)) if (dist(h.x, h.z, z.x, z.z) < CLOUD) { w.status(h, 'breathless', 0.6); h.stamina = Math.max(0, h.stamina - h.stats.staminaRegen * 0.5); /* keine Luft, keine Ausdauer */ if (h.hp > h.stats.maxHp * 0.1) w.damage(null, h, { amount: h.stats.maxHp * 0.01, flat: true, element: 'shadow', secondary: true, unblockable: true }); }
   },
   end(w, r, m) { drop(w, m.cloud); fx(w, r, 'bellows_blow', 'physical', 8); },
 });

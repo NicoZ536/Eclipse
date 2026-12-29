@@ -1,4 +1,5 @@
 /** Fehlersuche Regeln (docs/befunde/fehler-regeln.md): Was dort gefunden wurde, kommt nicht wieder. */
+import { readFileSync, readdirSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import './helpers';
 import { arenaWorld, hero } from './ai.bot';
@@ -15,8 +16,13 @@ import { NPCS } from '../src/data/npcs';
 import { usePace } from '../src/data/pace';
 import { lure, raiseWard } from '../src/data/quests/ward';
 import { newCharacter, newProfile } from '../src/meta/profile';
-import { Classes, Enemies } from '../src/sim/registry';
+import { breather } from '../src/data/quests/crew';
+import { untended } from '../src/sim/party';
+import { Classes, Effects, Enemies } from '../src/sim/registry';
+import { giveXp, xpFor } from '../src/sim/world/api';
+import { scaleEnemy } from '../src/sim/world/director';
 import { World } from '../src/sim/World';
+import { startFight } from '../src/sim/world/encounters';
 import { navOf } from '../src/sim/ai/nav';
 import { lineClear } from '../src/sim/movement';
 import { bestiary } from '../src/ui/panels/buildings/library';
@@ -33,10 +39,22 @@ describe('Gegner', () => {
     }
   });
   it('erscheinen in jeder Welle dort, wo auch der Größte bis zum bewachten Ort kommt', () => {
-    const m = MISSIONS.find((x) => x.id === 'valtheris_beacon')!, s = specOf(m, 101), seen = new Set<number>(), shut: string[] = [];
-    playRun({ region: 'valtheris', seed: s.seed, cls: 'soulcaller', companion: 'c_guardian', level: m.level + 3, quest: s.quest, bot: NORMAL, watch: (w) => { const at = w.state.actors.find((a) => a.defId === 'ward_fire' && !a.dead); if (!at || w.state.tick % 30) return;
-      for (const a of w.state.actors) if (a.team === 'foes' && a.radius > 0.85 && !a.dead && a.mem.alert && !seen.has(a.id)) { seen.add(a.id); if (navOf(w).pathLength(a.x, a.z, at.x, at.z, a.radius) === Infinity) shut.push(`${a.defId} ${a.x.toFixed(1)},${a.z.toFixed(1)}`); } } });
+    const m = MISSIONS.find((x) => x.id === 'valtheris_beacon')!, seen = new Set<number>(), shut: string[] = [];
+    for (let n = 1; n < 6 && seen.size < 2; n++) { const s = specOf(m, n * 101); playRun({ region: 'valtheris', seed: s.seed, cls: 'soulcaller', companion: 'c_guardian', level: m.level + 3, quest: s.quest, bot: NORMAL, watch: (w) => { const at = w.state.actors.find((a) => a.defId === 'ward_fire' && !a.dead); if (!at || w.state.tick % 30) return;
+      for (const a of w.state.actors) if (a.team === 'foes' && a.radius > 0.85 && !a.dead && a.mem.alert && !seen.has(n * 1e5 + a.id)) { seen.add(n * 1e5 + a.id); if (navOf(w).pathLength(a.x, a.z, at.x, at.z, a.radius) === Infinity) shut.push(`${a.defId} ${a.x.toFixed(1)},${a.z.toFixed(1)}`); } } }); }
     expect(seen.size).toBeGreaterThan(0); expect(shut).toEqual([]);
+  }, 180000);
+  it('stehen auch in gewöhnlichen Kämpfen nie in einer Nische fest, aus der nur Kleinere herauskommen', () => {
+    // Fundstelle: Gruftwächter in „Kasimirs Spur“, bis zum Ende 14 m neben dem Helden
+    const m = MISSIONS.find((x) => x.id === 'sands_trail')!, shut: string[] = []; let seen = 0;
+    for (const seed of [207, 210, 211]) {
+      const s = specOf(m, seed * 101), w = new World({ ...spec('lightsands', s.seed), quest: s.quest }), p = hero(w, 'guardian', 28); p.stats.maxHp = p.hp = 1e9;
+      for (const r of w.map.rooms.filter((q) => q.type === 'combat')) for (let k = 0; k < 6; k++) {
+        const at = w.freeSpot(r.x, r.z, 0.5); p.x = p.px = at.x; p.z = p.pz = at.z; const f = startFight(w, r.id, { kind: 'ambush', waves: [[{ id: 'tomb_guard' }]] }), a = w.actor(f.ids[0]!)!; seen++;
+        if (navOf(w).pathLength(a.x, a.z, p.x, p.z, a.radius) === Infinity) shut.push(`${seed} Raum ${r.id}: ${a.x.toFixed(1)},${a.z.toFixed(1)}`); a.dead = true; w.mem.fights = []; w.state.tick++; // je Tick entstehen nur wenige Wegfelder
+      }
+    }
+    expect(seen).toBeGreaterThan(30); expect(shut).toEqual([]);
   }, 60000);
   it('kommen an einer Ecke vorbei, auch wenn der Held dabei umherläuft', () => {
     // Fundstelle: Der Ritter drückte im Hammerwerk ohne Ende gegen einen Amboss, weil jede Bewegung des Helden die Zählung seines Stillstands von vorn begann
@@ -90,4 +108,32 @@ describe('Geschichte', () => {
     expect(maera.talks.find((t) => t.id === 'talk_maera_after_oracle')!.needs).toEqual(['boss_drowned_oracle', 'talk_maera_start']);
   });
   it('lässt Peer genau so viele Wörter zählen, wie er gesagt hat', () => { const t = GUESTS.find((g) => g.id === 'guest_boathouse')!.idle.find((l) => /Wörter/.test(l.text))!.text; expect(t.split('.')[0]!.split(' ')).toHaveLength(8); expect(t).toContain('acht Wörter'); });
+});
+
+describe('Begleiter', () => {
+  const at = (mate: string | null, quest = true) => { const m = MISSIONS.find((x) => x.id === 'ash_links')!, s = specOf(m, 101), w = new World({ ...spec('ashlands', s.seed), ...(quest ? { quest: s.quest } : {}) }), p = hero(w, 'shade', 22); if (mate) w.addCompanion(p.id, mate as never, 22); return w; };
+  it('gleichen aus, dass nur die Heilerin heilt: gleich viele, gleich zähe Gegner, aber schwächere Schläge', () => {
+    const foe = (w: World) => { const e = w.spawnEnemy('cursed_knight', 40, 40, { level: 19 }); scaleEnemy(w, e); return e.stats; }, healer = foe(at('c_healer'));
+    expect(untended(at('c_healer'))).toBe(1); expect(untended(at('c_guardian'))).toBeCloseTo(0.7); for (const id of ['c_arcanist', 'c_hunter']) expect(untended(at(id))).toBeCloseTo(0.55);
+    const knight = foe(at('c_guardian')); expect(knight.maxHp).toBe(healer.maxHp); expect(knight.power).toBeLessThan(healer.power * 0.75); expect(untended(at('c_guardian', false))).toBe(1);
+  });
+  it('bekommen zwischen zwei Wellen eine Heilkugel, wenn niemand heilt', () => { for (const [mate, n] of [['c_healer', 0], ['c_guardian', 1], ['c_hunter', 1]] as const) { const w = at(mate); breather(w, w.map.spawn); expect(w.state.pickups.filter((p) => p.kind === 'health'), mate).toHaveLength(n); } });
+});
+
+describe('Texte und Programm', () => {
+  it('nennen in Ereignissen genau die Erfahrung, die es gibt, auch nach dem Herz der Eclipse', () => {
+    for (const region of ['woods', 'frostcrown'] as const) { const w = new World(spec(region, 7)), p = hero(w, 'guardian', 28); p.setup!.story = ['boss_eclipse_heart']; const told = xpFor(w, p.id, 80); giveXp(w, p.id, 80); expect(w.lootOf(p.id).xp).toBe(told); expect(told).toBeLessThan(30); }
+    const dir = 'src/data/events', all = readdirSync(dir).map((f) => readFileSync(`${dir}/${f}`, 'utf8')).join('\n'); expect(all).not.toMatch(/scaled\(w, [^)]*\)+\} Erfahrung/); expect(all.match(/xpFor\(w, a\.id/g)!.length).toBeGreaterThan(18);
+  });
+  it('kennen in den Tabellen der Käfige und Zielszenen nur Aufträge, die es gibt', () => {
+    const ids = new Set(MISSIONS.map((m) => m.id)), keys = (f: string, from: string) => { const s = readFileSync(f, 'utf8'), a = s.indexOf(from); return [...s.slice(a, s.indexOf('\n};', a)).matchAll(/\b([a-z]+_[a-z_]+): (?:'|set\()/g)].map((m) => m[1]!); };
+    const trades = keys('src/data/chapters/folk.ts', 'const TRADES'), scenes = keys('src/sim/world/quests/dress.ts', 'const VIGNETTES'); expect(trades.length).toBeGreaterThan(25); expect(scenes.length).toBeGreaterThan(20); expect([...trades, ...scenes].filter((k) => !ids.has(k))).toEqual([]);
+  });
+  it('bestrafen langsame Klassen in der Dunklen Stunde nicht: Allein endet die Gefahr bei 5', () => {
+    const m = MISSIONS.find((x) => x.id === 'cit_dark')!, s = specOf(m, 101), w = new World({ ...spec('citadel', s.seed), quest: s.quest }), p = hero(w, 'guardian', 28); p.stats.maxHp = p.hp = 1e9; w.mem.dark = { t: 2000, pack: 99, ids: [], busy: false }; for (let i = 0; i < 5; i++) { w.step(); w.drain(); } expect(w.state.run.quest!.danger).toBe(5);
+  });
+  it('lassen „Das letzte Wort“ Zwischengegner nicht auf der Stelle töten', () => {
+    const w = arenaWorld(), p = hero(w, 'shade', 20), e = w.spawnEnemy('raven_hunter', p.x, p.z + 2, { level: 20 }); expect(e.midboss).toBeTruthy(); e.hp = e.stats.maxHp * 0.1; e.boss = null; const fx = Effects.get('lg_last_word'); p.mem.lgWord = 0;
+    expect(fx.outgoing!({ w, a: p, value: 22, target: e } as never)).toBe(1.4); expect(p.mem.lgWord).toBe(0);
+  });
 });
