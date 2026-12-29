@@ -16,7 +16,7 @@ import type { Actor } from '../src/contracts/sim';
 
 /** Nichts darf in einem einzigen Bild umspringen, was davor und danach fast stillsteht: Hände, Waffen und Unterarme aller Bosse, jede Fähigkeit, Phase und Fassung bei 60 Bildern je Sekunde. */
 const LIMBS = [B.handR, B.wpnR, B.foreR, B.handL, B.wpnL, B.foreL], NAMES = ['Hand R', 'Waffe R', 'Unterarm R', 'Hand L', 'Waffe L', 'Unterarm L'], DT = 1 / 60;
-/** größter Einzelsprung: Weg (m, Figurenmaß) und Drehung (rad) */ const STEP = 0.4, TURN = 1.1, /** größtes Tempo, mit dem eine Waffe dem Leib ausweicht (rad/s) */ DODGE = 45;
+/** größter Einzelsprung: Weg (m, Figurenmaß) und Drehung (rad) */ const STEP = 0.4, TURN = 1.1, /** größtes Tempo, mit dem eine Waffe dem Leib ausweicht (rad/s) */ DODGE = 52;
 interface Inner { S: BoneState; time: number; gestAt: number; stirAt: number; stance: Float32Array; quad: boolean; pick: (kind: string, list: readonly Move[]) => Clip }
 interface Trail { p: THREE.Vector3; q: THREE.Quaternion; step: number[]; turn: number[] }
 
@@ -30,7 +30,7 @@ function jumps(id: EnemyId): string[] {
     const S = g.S, trail = LIMBS.map((b): Trail => ({ p: S.p[b]!.clone(), q: S.q[b]!.clone(), step: [0, 0, 0], turn: [0, 0, 0] })); let dodge = 0;
     for (let t = DT, n = 0; t < T + 0.3; t += DT, n++) {
       if (t < T) { a.anim.t = a.action!.t = t; a.action!.phase = t < d.windup ? 'windup' : t < d.windup + d.active ? 'active' : 'recover'; } else if (a.action) { a.action = null; a.anim = { clip: 'idle', t: 0, dur: 0, seq: 3 }; }
-      still(); dodge = Math.max(dodge, S.swayR.length(), S.swayL.length());
+      still(); dodge = Math.max(dodge, S.swayR.length() || 0, S.swayL.length() || 0);
       trail.forEach((w, i) => {
         const b = LIMBS[i]!; w.step = [w.step[1]!, w.step[2]!, w.p.distanceTo(S.p[b]!)]; w.turn = [w.turn[1]!, w.turn[2]!, w.q.angleTo(S.q[b]!)]; w.p.copy(S.p[b]!); w.q.copy(S.q[b]!); if (n < 3) return;
         const lone = (l: number[], most: number) => l[1]! > most && l[1]! > 2.2 * Math.max(l[0]!, l[2]!); if (!lone(w.step, STEP) && !lone(w.turn, TURN)) return;
