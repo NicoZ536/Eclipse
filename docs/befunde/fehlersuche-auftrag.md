@@ -67,3 +67,11 @@ Gemessen mit dem Spielroboter (Siege je Klasse, viele Startwerte), auch schon vo
 - Schattenläufer: Der Schal fliegt bei schnellen Hieben kurz über den Kopf.
 - Freie Wüste, kleine Berührungen auf 5 von 150 Zufallskarten: 11790 und 269249 Windstein/Fallgitter, 17423 Kurbel/Geheimwand, 308844 und 324682 Staffelei/Säule („Der Säulengang der Maler“).
 - `node tools/modelle/schwung.mjs <kennung>` nennt jetzt auch „Rumpf verdreht“ (Brust gegen Füße über 100°): Helden `greatsword_l1`, `hammer_l1`, `shadowblades_l3`, Bosse `to_swing`, `gu_swing`, `at_sweep`, `bo_swing` von allen Seiten ansehen.
+
+## Nachtrag Fassung 79: neun neue Filme (Bereich P2, gemeinsames Ansehen Bereich P8)
+- Filme: `b_woods`, `h_kater`, `b_valtheris`, `s_joren`, `b_ashlands`, `b_citadel`, `j_open`, `c_close`, `n_close`. Dazu alle älteren (`src/contracts/film.ts`).
+- Je Film alle halbe Sekunde ein Bild (`node e2e/film.mjs`, siehe `filme-anleitung.md`), vergrößert, auf Telefon quer und PC, Stufen niedrig, mittel und hoch: Hände am Gegenstand, Füße am Boden, Gesichter, angeschnittene Köpfe, Stoff, Schnitte ohne Sprung. Untertitel sagen genau, was zu sehen ist.
+- Kuschel und Gizmo kommen in keinem Film und in keinem Augenblick zu Schaden oder in Gefahr, auch nicht im Hintergrund.
+- Auslöser im echten Spiel: Jeder Film kommt genau einmal je Spielstand, zum richtigen Zeitpunkt, auch bei alten Spielständen. Danach geht es ohne schwarzes Bild weiter.
+- Zu mehreren: gleicher Beginn, Überspringen erst nach Zustimmung aller, Verlassen, Trennung, verdeckte Seite, hochkant gehaltenes Telefon. Die letzten beiden sind bisher nur durch Tests belegt.
+- Zwischen `k_sanctum` und `s_joren` steht auf langsamen Geräten kurz „Einen Moment …“: messen.
