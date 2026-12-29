@@ -295,3 +295,5 @@ FIXES.cap_shield = [
   { from: ['c0b9ab', 'b78b78', 'a06047', '170905', 'c9b09b', '7c5c48', 'b2a799', 'a3978a'], to: 'e7c8ac', box: [[-0.079, 0.06], [1.876, 1.9165], [0.03, 0.3]] },
   { draw: [...stern(-0.05, 1.897, -1, 'eye1'), ...stern(0.036, 1.897, 1, 'eye2')] },
 ];
+// Köpfe, die in der Vorlage zu ihrer linken Seite schauten (Grad, gemessen an der Spiegelachse des Gesichts): Sie sahen am Helden vorbei und kippten beim Nicken schräg weg
+for (const [name, straight] of Object.entries({ npc_onno: 19, shadow_hunter: 16, sol_hook: 13, kiln_warden: 10, wreck_bosun: 9, npc_joren: 9, npc_frauke: 11, chain_daughter: 11, npc_guest_archive: 7, lodge_warden: 9, fleet_captain: 8, cloth_weaver: 10, belfry_warden: 14, npc_mule: 27, lure_fisher: 13, ice_hound: 8, wreck_sailor: 12, tunnel_digger: 15, shutter_guard: 10 })) FIXES[name] = [...(FIXES[name] ?? []), { straight, ...(['npc_joren', 'npc_frauke', 'chain_daughter'].includes(name) ? { iris: 0.0004 } : {}) }];
