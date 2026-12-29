@@ -156,7 +156,7 @@ function dressNooks(scene: (salt: number, p: XZ, rot?: number) => Stage, l: numb
   // Steg: hier legten einst Boote an
   dress(j, l, [[0, 3, 'barrel', -2.6, -0.8], [0, 3, 'crate', -3.1, 0.4, 0.4], [1, 3, 'lantern', 2.3, -0.5], [2, 3, 'barrel', 3.9, -1.2], [0, 0, 'stump', 3.3, -1.1], [0, 0, 'bones', 2.6, -1.4]]);
   // Holzgeländer in ganzen Feldern; ein Feld bleibt gebrochen, bis der Platz belebt ist
-  for (const k of [-1, 1]) for (const z of [1.2, 4.5]) j.put('fence', k * 1.65, z, 1.57, { onLane: true, collide: 0, variant: l > 1 || k * z < 0 ? 0 : z > 2 || !l ? 2 : 0 });
+  for (const k of [-1, 1]) for (const z of [1.2, 4.5]) j.put('fence', k * 1.65, z, 1.57, { onLane: true, inSolid: true, collide: 0.3, variant: l > 1 || k * z < 0 ? 0 : z > 2 || !l ? 2 : 0 });
   if (l > 1) j.put('lantern', 1.3, 6.6, 0, { onLane: true, collide: 0 });
 }
 /** Licht und Leben entlang der Wege, versetzt auf beiden Seiten; am Heiligtum ein Kerzenweg. */
@@ -186,5 +186,5 @@ export function furnishDay(c: MapCanvas) {
   // Joren hat ein eigenes Grab, etwas abseits der anderen, wo morgens zuerst die Sonne hinscheint
   const grave = scene(63, [NOOKS[0]!.pos[0] - 5.6, NOOKS[0]!.pos[1] + 1.4]); grave.put('gravestone', 0, 0, 0.1); grave.put('candles', 0.8, 0.8); grave.put('bush', -1.1, 0.4, 0, { scale: 0.5, collide: 0 });
   // Waffen von Tallas alten Schülern über dem Sandplatz, dahinter Platz für die neuen
-  const wall = scene(64, SAND); wall.put('weapon_rack', -3.4, -7.6, 0); wall.put('banner', -5.4, -7.9, 0);
+  const wall = scene(64, SAND); wall.put('weapon_rack', -3.4, -7.6, 0); wall.put('banner', -1.5, -7.9, 0);
 }
