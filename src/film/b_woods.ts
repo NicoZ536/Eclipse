@@ -13,7 +13,7 @@ export const SCRIPT: Script = {
   ],
   cues: [
     ...steps('hoof_step', 0.22, 0.85, [1, 1.55, 2.1, 2.65, 3.2, 3.75, 4.3, 4.85, 5.4, 5.95]), { at: 0.8, snd: 'wx_gust', gain: 0.2 },
-    { at: AT[1]! + 0.9, snd: 'eclipse_shift', gain: 0.5 }, { at: AT[1]! + 2.05, snd: 'wx_gust', gain: 0.6, rate: 1.4 }, { at: AT[1]! + 2.56, snd: 'meteor_impact', gain: 0.8, rate: 1.15 }, { at: AT[1]! + 2.6, snd: 'mirror_break', gain: 0.5, rate: 0.7 }, /* Vögel fliegen auf */ { at: AT[1]! + 2.68, snd: 'mb_ravens_dive', gain: 0.35, rate: 1.2 }, { at: AT[1]! + 3, snd: 'hs_hooves', gain: 0.25, rate: 1.4 },
+    { at: AT[1]! + 0.9, snd: 'eclipse_shift', gain: 0.5 }, { at: AT[1]! + 2.05, snd: 'wx_gust', gain: 0.6, rate: 1.4 }, { at: AT[1]! + 2.56, snd: 'meteor_impact', gain: 0.8, rate: 1.15 }, { at: AT[1]! + 2.6, snd: 'mirror_break', gain: 0.5, rate: 0.7 }, /* Vögel fliegen auf */ { at: AT[1]! + 2.68, snd: 'mb_ravens_dive', gain: 0.35, rate: 1.2 }, { at: AT[1]! + 3, snd: 'hs_hooves', gain: 0.25, rate: 1.4, dur: 1.25 },
     ...steps('foot_grass', 0.25, 0.85, [0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((t) => AT[2]! + t)), { at: AT[2]! + 1.8, snd: 'hs_breath', gain: 0.5 },
     { at: AT[3]! + 1.25, snd: 'loot_beam', gain: 0.3, rate: 0.8, dur: 2.4 }, { at: AT[3]! + 2.85, snd: 'do_gurgle', gain: 0.4, rate: 0.8 }, { at: AT[3]! + 3.4, snd: 'soul_release', gain: 0.4, rate: 0.6 },
     { at: AT[4]! + 0.7, snd: 'hs_hurt', gain: 0.6 }, ...[1.15, 1.51, 1.87, 2.23, 2.59].map((t, i) => ({ at: AT[4]! + t, snd: 'sh_mark', gain: 0.3, rate: 0.7 + i * 0.06 })), { at: AT[4]! + 2.95, snd: 'boss_hollow_stag_roar', gain: 0.9 }, { at: AT[4]! + 3.05, snd: 'eclipse_blast', gain: 0.5, rate: 1.3 }, ...steps('foot_grass', 0.3, 1.1, [5, 5.25, 5.5, 5.75, 6, 6.25].map((t) => AT[4]! + t)),
