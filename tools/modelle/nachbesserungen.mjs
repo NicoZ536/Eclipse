@@ -31,6 +31,16 @@ export const FIXES = {
   npc_guest_chainforge: [{ from: 'b49a72', to: 'cc9b7f', box: [[-0.6, 0.6], [0.8, 1.35], [-0.4, 0.5]] }, { from: '5e6070', to: '4a3f44', box: [[-0.14, 0.1], [0.83, 1.0], [0.15, 0.25]] }, { fill: true, box: up(1.4, 1.7) }],
   npc_swantje: [{ from: 'a8853f', to: 'a87a4c', box: [[-0.34, -0.24], [0.68, 0.88], [-0.2, 0.2]] }, { drop: 120, box: up(1.4, 1.5) }, { fill: true, box: up(1.25, 1.5), tone: '5a8278' }],
   npc_talla: [{ from: 'a0583e', to: '8a6248' }, { box: [[0.13, 0.19], [1.23, 1.33], [0.12, 0.22]], loose: 90, to: { chest: 1 } }, { fill: true, box: [[-0.05, 0.12], [1.47, 1.5], [-0.1, 0.1]], tone: 'dcb192' }, { fill: true, box: up(1.1, 1.6) }],
+  // Lehnt er sich beim Wärmestehlen zurück, stößt der Rücken des Unterkleids durch den Umhang: Er trägt dort dessen Farbe, sonst klafft ein dunkler Schlitz
+  warmth_thief: [{ from: ['62607e', '494c44', '414e64', '646c86'], to: '7c885a', box: [[-0.24, 0.24], [1.02, 1.46], [-0.4, -0.04]] }],
+  // Dasselbe beim Schellenträger: braune Flecken im gelben Überwurf, wenn er sich beugt. Die offene Mitte vorn und die Seiten bleiben braun
+  bell_bearer: [[[-0.19, 0.19], [0.5, 1.36], [-0.3, -0.05]], [[0.085, 0.19], [0.5, 1.3], [0.05, 0.3]], [[-0.19, -0.085], [0.5, 1.3], [0.05, 0.3]]].flatMap((box) => [{ from: '80684e', to: 'c4a55c', box }, { clear: 172, box }]), // auch ihr eingebackener Schatten fiele dort als Fleck auf
+  // Die Pfähle auf dem Rücken hingen an den Armen und stießen beim Zuschlagen durch die Schulterplatten: Sie gehören an die Brust
+  sol_sapper: [[0.18, 0.8], [-0.8, -0.18]].flatMap((x) => ['8a6349', '6c6878', 'a37456', '706889'].map((tone) => ({ box: [x, [1.3, 2], [-0.3, 0.1]], tone, to: { chest: 1 } }))),
+  // Violette Kleckse der Vorlage im roten Schurz
+  cursed_knight: [{ from: '7a4478', to: '63362c', box: [[-0.32, 0.32], [0.5, 1.2], [-0.5, 0.5]] }],
+  // Heller Unterrock, der durch die Risse im Kleid wie ein Loch aussah
+  mist_witch: [{ from: ['a6c9c0', 'b4bfae', '63877c'], to: '477985', box: [[-0.6, 0.6], [0.1, 0.72], [-0.6, 0.6]] }],
   npc_maera: [{ fill: true, box: up(1.25, 1.6) }],
   npc_merchant: [{ from: ['b7ae4e', 'a69c40'], to: '7c7a50', box: up(0, 0.9) }, { drop: 8, box: up(1.3, 1.45) }, { fill: true, box: up(1.25, 1.6) }],
   c_hunter: [{ cut: true, box: [[-0.08, 0.08], [1.63, 1.67], [0.085, 0.2]] }, { fill: true, box: up(1.5, 1.8) }, { from: '8b9343', to: '6c8052' }, { from: ['94603c', '896c28'], to: '6c8052', box: [[0.05, 0.4], [1.45, 1.63], [-0.3, 0.05]] }],

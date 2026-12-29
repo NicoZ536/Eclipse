@@ -1,6 +1,7 @@
 /**
  * Bessert fertige Figuren- und Stückdateien nach, ohne die Rohvorlage: Farbflecken, falsch angebundene Kleinteile, Überstände. Spiel- und Nahdatei immer zusammen.
  *   node tools/modelle/nachbessern.mjs [name …]            wendet nachbesserungen.mjs an; was schon stimmt, bleibt, wie es ist. Nach jedem neuen Umwandeln einer Figur wieder aufrufen
+ *   Danach immer `node tools/modelle/rueckseiten.mjs <name …>`: Das Nachbessern wirft die Innenseiten offener Schalen weg, ohne sie klaffen Löcher
  *   LAGE=1 davor nennt je gezeichnetem Zug, wie weit er über der Haut steht: Mehr als 6 mm sieht man von der Seite
  *   node tools/modelle/nachbessern.mjs --inseln <name …>   nennt Farbinseln der Spieldatei: Farbe, umgebende Farbe, Fläche, Ort und Knochen
  */

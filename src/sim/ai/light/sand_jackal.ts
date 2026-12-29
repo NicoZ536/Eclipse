@@ -9,7 +9,7 @@ import { cone, darkSpot, enemy, lane, res } from './kit';
 
 reg(Abilities,
   foe('sj_bite', 'Biss', 1.9, 0.45, 1.4, { lunge: 0.7, recover: 0.4, hits: [cone(2.2, 1.3, 0.9, { knockback: 0.2 })] }),
-  foe('sj_leap', 'Sprung aus dem Dunkeln', 5.6, 0.6, 5, { anim: 'leap', lunge: 4.2, active: 0.3, recover: 0.7, telegraph: { k: 'rect', l: 5.6, w: 1.4 }, hits: [lane(2, 1.4, 1.25, { at: 0.24, status: [{ id: 'bleed', dur: 3, chance: 0.4 }] })] }),
+  foe('sj_leap', 'Sprung aus dem Dunkeln', 5.6, 0.6, 5, { anim: 'leap', lunge: 4.2, active: 0.3, recover: 0.7, telegraph: { k: 'rect', l: 5.4, w: 1.4 }, hits: [lane(2, 1.4, 1.25, { at: 0.24, status: [{ id: 'bleed', dur: 3, chance: 0.4 }] })] }),
   foe('sj_howl', 'Heulen', 12, 0.8, 17, { anim: 'roar', aim: 'self', telegraph: null, move: 0, recover: 0.5, tags: ['buff'], onActive: ({ w, a }) => { w.emit({ type: 'fx', fx: 'jackal_howl', x: a.x, z: a.z, r: 9, element: 'physical' }); for (const b of w.query(a.x, a.z, 9, (x) => x.team === a.team && x.defId === 'sand_jackal')) w.status(b, 'haste', 5, { src: a }); } }),
 );
 enemy('sand_jackal', 'Sandschakal', 'Er jagt im Rudel und springt dich aus dem Dunkeln an. Vor dem Turmlicht läuft er weg.', 'beast', 'skirmisher', { hp: 252, power: 29, speed: 5.6, radius: 0.5, poise: 32, xp: 15, abilities: ['sj_howl', 'sj_leap', 'sj_bite'], sense: 16, cost: 2, resist: res({ fire: 0.2, ice: -0.3 }) });

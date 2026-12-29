@@ -23,9 +23,9 @@ reg(Abilities,
     area(w, a, { x: prey.x, z: prey.z, shape: { k: 'circle', r: 1.2 }, look: 'fetch_mark', element: 'physical', arm: 0, life: wild ? 6 : 5, follow: prey.id, tags: ['mark'] });
     for (const h of hounds(w, a)) { w.status(h, 'taunt', wild ? 6 : 5, { src: prey }); w.status(h, 'haste', wild ? 6 : 5); }
   } }),
-  heavy('rk_snare', 'Leine werfen', 13, 0.9, 8, { anim: 'throw', turn: 2.4, recover: 0.6, telegraph: { k: 'rect', l: 13, w: 1 }, onActive: ({ w, a, aim }) => { shot(w, a, { look: 'leash_bolas', element: 'physical', dir: aim, speed: 15, dmg: 0.7, radius: 0.45, life: 0.9, heavy: true, status: [{ id: 'root', dur: 1.1 }] }); } }),
+  heavy('rk_snare', 'Leine werfen', 13, 0.9, 8, { anim: 'throw', turn: 2.4, recover: 0.6, telegraph: { k: 'rect', l: 15, w: 0.9 }, onActive: ({ w, a, aim }) => { shot(w, a, { look: 'leash_bolas', element: 'physical', dir: aim, speed: 15, dmg: 0.7, radius: 0.45, life: 0.9, heavy: true, status: [{ id: 'root', dur: 1.1 }] }); } }),
   // Versteck: Er rennt mitten unter seinen Hunden mit.
-  heavy('rk_run', 'Mit der Meute rennen', 11, 0.95, 8, { anim: 'dash', turn: 1.8, active: 0.9, lunge: 11, recover: 0.8, telegraph: { k: 'rect', l: 12.2, w: 2.4 }, tags: ['charge', 'heavy'], ...rush({ dmg: 1.2, width: 1.2, knockback: 2.4, stunOnWall: 2 }) }),
+  heavy('rk_run', 'Mit der Meute rennen', 11, 0.95, 8, { anim: 'dash', turn: 1.8, active: 0.9, lunge: 11, recover: 0.8, telegraph: { k: 'rect', l: 12.8, w: 2.4 }, tags: ['charge', 'heavy'], ...rush({ dmg: 1.2, width: 1.2, knockback: 2.4, stunOnWall: 2 }) }),
 );
 reg(Enemies, bossDef('cap_houndmaster', CAPTAINS.cap_houndmaster.name, 'Hetzt jeden, der wegläuft', CAPTAINS.cap_houndmaster.about, 'Seine Hunde laufen frei im Wald herum. Einer trägt noch das Halsband.', {
   hp: 5600, power: 23, armor: 20, speed: 3.6, radius: 0.85, scale: 1.65, poise: 360, xp: 230, abilities: ['rk_leash', 'rk_three', 'rk_whistle', 'rk_fetch', 'rk_snare', 'rk_run'],

@@ -4,6 +4,7 @@ import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint, type Skin } from '../core/sculpt';
 import type { ClipSet } from '../anim/clips';
 import { C } from '../anim/pose';
+import { shieldClear } from '../anim/shield';
 import type { FigureModel } from '../model';
 import { arm, leg } from '../parts/body';
 import { skirt, skirtChains } from '../parts/gear';
@@ -80,7 +81,7 @@ export function mirrorBearer(detail: number): FigureModel {
   s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, END, 0], [0, 0.1, 0], [0, TIP - 0.3, 0]], 0.024, W.wood, { ...o, seg: 6, steps: 3, hatch: 0 }); for (const y of [-0.06, 0.02, TIP - 0.34]) s.loft([[-0.03, 0.026], [-0.02, 0.038], [0.02, 0.038], [0.03, 0.026]].map(([d, r]) => ({ p: [0, y + d!, 0] as V3, r: r! })), y > 0.3 ? W.brass : W.strapD, { ...o, seg: 6, crease: 30 }); s.blade([{ y: TIP - 0.3, w: 0.03, t: 0.026 }, { y: TIP - 0.2, w: 0.09, t: 0.028 }, { y: TIP - 0.05, w: 0.05, t: 0.02 }, { y: TIP + 0.06, w: 0.004, t: 0.005 }], W.brass, W.brassL, o); s.ball([0, END, 0], 0.036, W.brassD, { ...o, seg: 6, rows: 3 }); tail(s, [[0.03, TIP - 0.32, 0], [0.1, TIP - 0.42, 0.02], [0.13, TIP - 0.58, 0.01]], 0.035, W.dye, k); });
   const K = soft();
   return {
-    key: 'mirror_bearer', geometry: s.finish(), rig, style: 'shield', height: 1.95, bound: 2.6, tip: [0, 0, TIP], clips: CLIPS, dissolve: '#f0d08a', wind: 0.6, capsules: [{ a: 0, b: 2, r: 0.16 }, { a: 15, b: 16, r: 0.1 }, { a: 19, b: 20, r: 0.1 }], opts: { handL: 'up', wide: 0.04, reach: TIP },
+    key: 'mirror_bearer', geometry: s.finish(), rig, style: 'shield', height: 1.95, bound: 2.6, tip: [0, 0, TIP], clips: CLIPS, dissolve: '#f0d08a', wind: 0.6, capsules: [{ a: 0, b: 2, r: 0.16 }, { a: 15, b: 16, r: 0.1 }, { a: 19, b: 20, r: 0.1 }], opts: { handL: 'up', wide: 0.04, reach: TIP }, life: (c) => shieldClear(c.P),
     stance: { hip: [0, -0.08, 0], hipR: [0.05, -0.1, 0], spine: [0.1, 0.03, 0], chest: [0.07, 0.05, 0], head: [-0.16, 0.04, 0.02], R: [-0.36, -0.66, 0.3], dR: [-0.04, 0.5, 0.86], ...ASIDE, fR: [-0.05, 0, -0.14], fL: [0.05, 0, 0.16] }, gait: { swing: 0.05, swingR: 0.25, sway: 1.2, bob: 1.1, lift: 0.85 },
     // Blitz auf dem Glas; der schwere Spiegel steht auf dem Boden, statt darin zu versinken
     extra: (c) => { const k = K(c, 'glanz', c.clip === 'cast' ? (c.u < 1 ? 0.55 * bump(c.u, 0.8, 0.22) : bump(c.u, 1.1, 0.24)) : 0, 40, 12); if (k < 0.12) hide(c, flare, 9); else c.S.s[flare] = 0.55 + 0.5 * k; const w = c.S.p[9]!, a = c.S.q[9]!, low = w.y - HH * Math.abs(1 - 2 * (a.x * a.x + a.z * a.z)) - WW * 0.8 * Math.abs(2 * (a.x * a.y + a.z * a.w)) - 0.16 * Math.abs(2 * (a.y * a.z - a.x * a.w)); if (low < 0.02) { w.y += 0.02 - low; c.S.p[flare]!.y += 0.02 - low; } },

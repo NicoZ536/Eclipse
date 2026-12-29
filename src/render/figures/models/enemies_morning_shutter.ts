@@ -3,6 +3,7 @@ import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Skin } from '../core/sculpt';
 import type { ClipSet } from '../anim/clips';
 import { C } from '../anim/pose';
+import { shieldClear } from '../anim/shield';
 import { strike } from '../anim/strikes';
 import type { ExtraCtx, FigureModel } from '../model';
 import { arm, boot, fist, neck, torso } from '../parts/body';
@@ -19,15 +20,15 @@ const CLIPS: ClipSet = {
   thrust: { o: { strike: true, heft: 0.8, gaze: 0.7, blend: 0.16, follow: 0.14 }, k: [
     { u: 0.5, L: [-0.06, -0.4, 0.46], dL: [0.05, 0.06, 1], hip: [0, -0.14, -0.1], hipR: [0.02, 0.24, 0], spine: [0.06, 0.14, 0], chest: [0.02, 0.2, 0], R: [-0.5, -0.6, 0] },
     { u: 0.86, L: [0.0, -0.36, 0.36], dL: [0.05, 0.1, 1], hip: [0, -0.2, -0.18], hipR: [-0.02, 0.36, 0], spine: [0.02, 0.2, 0], chest: [-0.06, 0.28, 0], head: [-0.05, -0.5, 0], R: [-0.54, -0.5, -0.1], fL: [0.05, 0.08, 0.04, -0.2], fR: [-0.05, 0, -0.24] },
-    { u: 1.06, L: [-0.12, -0.26, 0.94], dL: [0, 0.02, 1], hip: [0, -0.22, 0.26], hipR: [0.2, -0.22, 0], spine: [0.18, -0.1, 0], chest: [0.14, -0.12, 0], head: [-0.4, 0.3, 0], R: [-0.62, -0.5, -0.3], fL: [0.05, 0, 0.44], fR: [-0.06, 0, -0.36, 0.65] },
-    { u: 1.4, L: [-0.12, -0.24, 0.96], dL: [0, 0.02, 1], hip: [0, -0.24, 0.3], hipR: [0.22, -0.26, 0], spine: [0.2, -0.12, 0], chest: [0.16, -0.14, 0], head: [-0.42, 0.34, 0], R: [-0.62, -0.5, -0.34], fL: [0.05, 0, 0.44], fR: [-0.06, 0, -0.38, 0.7] },
+    { u: 1.06, L: [-0.12, -0.2, 0.94], dL: [0, 0.5, 0.87], hip: [0, -0.22, 0.26], hipR: [0.2, -0.22, 0], spine: [0.18, -0.1, 0], chest: [0.14, -0.12, 0], head: [-0.4, 0.3, 0], R: [-0.62, -0.5, -0.3], fL: [0.05, 0, 0.44], fR: [-0.06, 0, -0.36, 0.65] },
+    { u: 1.4, L: [-0.12, -0.18, 0.96], dL: [0, 0.54, 0.84], hip: [0, -0.24, 0.3], hipR: [0.22, -0.26, 0], spine: [0.2, -0.12, 0], chest: [0.16, -0.14, 0], head: [-0.42, 0.34, 0], R: [-0.62, -0.5, -0.34], fL: [0.05, 0, 0.44], fR: [-0.06, 0, -0.38, 0.7] },
     { u: 2.2, ...hold, hip: [0, -0.12, 0.1], hipR: [0.08, -0.1, 0], fL: [0.05, 0, 0.32], fR: [-0.05, 0, -0.24, 0.3] } ] },
   // Fallbeil: hebt den Laden über den Kopf und lässt die Unterkante niederkrachen
   slam: { o: { strike: true, heft: 1, gaze: 0.5, blend: 0.16, follow: 0.15 }, k: [
     { u: 0.4, L: [-0.06, -0.5, 0.52], dL: [0, 0.1, 1], hip: [0, -0.2, -0.06], hipR: [0.12, 0, 0], spine: [0.14, 0, 0], chest: [0.08, 0, 0], R: [-0.4, -0.6, 0.2] },
     { u: 0.86, L: [-0.16, 0.7, 0.36], dL: [0, 0.5, 0.86], R: [-0.24, 0.5, 0.4], dR: [0.7, 0.7, 0], hip: [0, 0.03, -0.12], hipR: [-0.14, 0, 0], spine: [-0.16, 0, 0], chest: [-0.24, 0.05, 0], head: [0.16, 0, 0], fR: [-0.07, 0, -0.24, 0.4], fL: [0.06, 0.1, 0.12, -0.1] },
-    { u: 1.06, L: [-0.12, -0.34, 0.9], dL: [0, -0.5, 0.86], R: [-0.3, -0.5, 0.6], dR: [0.6, 0.2, 0.7], hip: [0, -0.32, 0.16], hipR: [0.3, 0, 0], spine: [0.28, 0, 0], chest: [0.22, 0, 0], head: [-0.5, 0, 0], fR: [-0.09, 0, -0.3, 0.6], fL: [0.09, 0, 0.42] },
-    { u: 1.42, L: [-0.12, -0.42, 0.86], dL: [0, -0.46, 0.88], R: [-0.36, -0.6, 0.5], hip: [0, -0.38, 0.16], hipR: [0.34, 0, 0], spine: [0.3, 0, 0], chest: [0.24, 0, 0], head: [-0.54, 0, 0], fR: [-0.09, 0, -0.3, 0.65], fL: [0.09, 0, 0.42] },
+    { u: 1.06, L: [-0.12, -0.06, 0.88], dL: [0, 0.9, 0.44], R: [-0.62, -0.5, 0], dR: [-0.2, 0.3, 0.9], hip: [0, -0.26, 0.16], hipR: [0.22, 0, 0], spine: [0.2, 0, 0], chest: [0.16, 0, 0], head: [-0.4, 0, 0], fR: [-0.09, 0, -0.3, 0.6], fL: [0.09, 0, 0.42] },
+    { u: 1.42, L: [-0.12, -0.1, 0.86], dL: [0, 0.92, 0.4], R: [-0.62, -0.52, -0.06], dR: [-0.2, 0.3, 0.9], hip: [0, -0.31, 0.16], hipR: [0.25, 0, 0], spine: [0.22, 0, 0], chest: [0.17, 0, 0], head: [-0.43, 0, 0], fR: [-0.09, 0, -0.3, 0.65], fL: [0.09, 0, 0.42] },
     { u: 2.15, ...hold, hip: [0, -0.2, 0.08], hipR: [0.14, 0, 0], spine: [0.14, 0, 0], chest: [0.1, 0, 0], head: [-0.24, 0, 0], fR: [-0.06, 0, -0.22, 0.3], fL: [0.06, 0, 0.3] } ] },
   // Riegelstange: kommt seitlich am Laden vorbei
   attack1: strike({ load: [[-0.7, 0.3, -0.24], [-0.4, 0.7, -0.6]], hit: [[-0.24, -0.1, 0.92], [0.1, 0.05, 1]], end: [[0.3, -0.42, 0.62], [0.8, -0.4, 0.5]], off: [[-0.04, -0.4, 0.62], [0.12, -0.42, 0.56], [0.34, -0.44, 0.4]], offDir: [[0.05, 0.03, 1], [0.4, 0.03, 0.9], [0.7, 0.03, 0.7]], twist: 0.75, pitch: 0.12, heft: 0.6 }),
@@ -71,7 +72,7 @@ export function shutterGuard(detail: number): FigureModel {
 
   // Im Licht sinkt der Laden: Er hängt seitlich am langen Arm, das Gesicht ist abgewandt
   const drop = slow(4.5), life = (x: ExtraCtx) => {
-    const k = drop(x, x.lit && x.clip !== 'guard' ? 1 : 0), P = x.P; if (k < 0.01) return; const q = k * (x.clip && x.clip !== 'guard' ? 0.35 : 1), to = (i: number, v: number) => { P[i]! += (v - P[i]!) * q; };
+    const P = x.P; shieldClear(P); const k = drop(x, x.lit && x.clip !== 'guard' ? 1 : 0); if (k < 0.01) return; const q = k * (x.clip && x.clip !== 'guard' ? 0.35 : 1), to = (i: number, v: number) => { P[i]! += (v - P[i]!) * q; };
     to(C.L, 0.5); to(C.L + 1, -0.8); to(C.L + 2, 0.24); to(C.dL, 0.86); to(C.dL + 1, 0.12); to(C.dL + 2, 0.5); P[C.head]! += 0.26 * q; P[C.head + 1]! -= 0.55 * q; P[C.head + 2]! -= 0.12 * q; P[C.spine]! += 0.1 * q; P[C.chest + 1]! -= 0.16 * q; to(C.R, -0.16); to(C.R + 1, 0.1); to(C.R + 2, 0.56); to(C.dR, 0.75); to(C.dR + 1, 0.55); to(C.dR + 2, 0.1);
   };
   return {
