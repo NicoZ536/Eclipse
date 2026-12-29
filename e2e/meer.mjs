@@ -1,6 +1,6 @@
 /**
  * Nebelmeer zu zweit über den Spieldienst: Einer hat Runa schon besiegt, der andere sieht das Meer zum ersten Mal. Allein ablegen, auf See dazukommen, gemeinsam rudern,
- * auf See abreißen und zurückkehren, an Land gehen, während der andere weg ist, zwei Signalfeuer, Runa, Heimfahrt und Abrechnung. Die Etappen sind nur im eigenen Bau dieser Prüfung an.
+ * auf See abreißen und zurückkehren, an Land gehen, während der andere weg ist, zwei Signalfeuer, Runa, Heimfahrt und Abrechnung. Gespielt wird die freie Fahrt mit den Signalfeuern, die Aufträge des Kapitels prüft kapitel-gemeinsam. Die Etappen sind nur im eigenen Bau dieser Prüfung an.
  * node e2e/meer.mjs [--shots ordner] [--fertig: vorhandenen Bau benutzen]
  */
 import { spawnSync } from 'node:child_process';
@@ -21,7 +21,7 @@ const HEART = ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant',
 const view = (p) => p.evaluate(() => { const q = window.__app.session, st = q.state, b = st.interactables.find((i) => i.kind === 'boat'), me = st.actors.find((a) => a.id === q.localId); return { x: b.x, z: b.z, hull: b.data.hull, sail: b.state === 1, lit: [...st.run.sea.lit], sunk: st.run.sea.sunk, flood: st.run.sea.flood, objective: st.run.objective, seats: Object.fromEntries(st.actors.filter((a) => a.kind === 'player').map((a) => [a.name, a.statuses.find((o) => o.id === 'aboard')?.value ?? null])), me: { x: me.x, z: me.z } }; });
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** Rudern: der Bewegung nach zum Wegweiser. `null` = Hände weg */
-const pull = (p, on) => p.evaluate((x) => { window.__act = x ? (i, q) => { const r = q.state.run, b = q.state.interactables.find((o) => o.kind === 'boat'); if (!r.goal || b.state !== 1) return; const dx = r.goal.x - b.x, dz = r.goal.z - b.z, l = Math.hypot(dx, dz) || 1, k = l < 3 ? 0 : l < 8 ? 0.5 : 1; i.mx = (dx / l) * k; i.mz = (dz / l) * k; } : null; }, on);
+const pull = (p, on, dock = false) => p.evaluate(([x, d]) => { window.__act = x ? (i, q, n) => { const r = q.state.run, b = q.state.interactables.find((o) => o.kind === 'boat'); if (!r.goal || b.state !== 1) return; const dx = r.goal.x - b.x, dz = r.goal.z - b.z, l = Math.hypot(dx, dz) || 1, k = l < 3 ? 0 : l < 8 ? 0.5 : 1; i.mx = (dx / l) * k; i.mz = (dz / l) * k; if (d && l < 3.6 && n % 120 < 110) i.buttons |= 512; } : null; }, [on, dock]);
 /** Aktion halten, bis `done` beim Dienst gilt */
 const hold = async (p, what, done) => { await p.evaluate(() => { window.__act = (i) => { i.buttons |= 512; }; }); try { await soon(what, async () => done(await sea()), 60_000); } finally { await p.evaluate(() => { window.__act = null; }); } };
 const spot = async (kind, find = () => true) => { const l = await A.evaluate((k) => window.__app.session.state.interactables.filter((i) => i.kind === k).map((i) => ({ x: i.x, z: i.z, state: i.state, data: i.data })), kind); return l.find(find); };
@@ -30,10 +30,10 @@ const nameOf = (p) => (p === A ? 'Astra' : 'Boreas');
 const push = async (p) => { const q = await sea(), l = q.landings[q.boat.at]; await act({ do: 'strike' }); await act({ do: 'hop', name: nameOf(p), at: { x: l.x + (l.bx - l.x) * 0.3, z: l.z + (l.bz - l.z) * 0.3 } }); await wait(700);
   /* Der andere kann im Weg stehen: wie ein Mensch noch die letzten Schritte bis ans Boot gehen */ await p.evaluate(() => { window.__act = (i, q) => { const b = q.state.interactables.find((o) => o.kind === 'boat'), me = q.state.actors.find((a) => a.id === q.localId), dx = b.x - me.x, dz = b.z - me.z, l = Math.hypot(dx, dz) || 1; if (l > 3.2) { i.mx = dx / l; i.mz = dz / l; } }; }); await wait(1500);
   await hold(p, 'Boot legt ab', (x) => x.sail); };
-/** Zum nächsten Anleger rudern und an Land gehen; liefert die Insel */
+/** Zum nächsten Anleger rudern und an Land gehen; liefert die Insel, `null` nach einem Kentern. `by` hält am Steg die Aktion und rudert weiter: Strudel und Seetiere schieben das Boot noch einmal fort. */
 const land = async (crew, by = crew[0]) => {
-  for (const p of crew) await pull(p, true); let isle = null; await soon('Boot erreicht einen Anleger', async () => { const q = await sea(); if (!q.sail) return true; const l = q.landings.find((o) => o.isle !== 'pier' && !q.sea.lit.includes(o.isle) && (q.sea.lit.length >= 2) === (o.isle === 'watch') && Math.hypot(o.bx - q.boat.x, o.bz - q.boat.z) < 3.6); isle = l?.isle ?? null; return !!l; }, 600_000);
-  for (const p of crew) await pull(p, false); if (!isle) return null; await wait(500); await hold(by, 'an Land', (q) => !q.sail); return isle;
+  for (const p of crew) await pull(p, true, p === by); const near = (q) => q.landings.find((o) => o.isle !== 'pier' && !q.sea.lit.includes(o.isle) && (q.sea.lit.length >= 2) === (o.isle === 'watch') && Math.hypot(o.bx - q.boat.x, o.bz - q.boat.z) < 4.5)?.isle;
+  let isle = null; await soon('Boot legt an', async () => { const q = await sea(); if (q.sail) { isle = near(q) ?? null; return false; } isle = near(q) ?? isle; return true; }, 600_000); for (const p of crew) await pull(p, false); return isle;
 };
 /** Offene Karten beantworten: den ersten Segen nehmen, Gespräche schließen */
 const cards = async () => { for (const p of [A, B]) for (let n = 0; n < 6; n++) { const open = await p.evaluate(() => { const v = document.querySelector('.dialog-veil'); if (!v) return false; (v.querySelector('.gift:not(.off)') ?? v.querySelector('button[data-option]'))?.click(); return true; }); if (!open) break; await wait(900); } };
@@ -48,11 +48,11 @@ const fire = async (isle, by, look) => {
 let code = 0, A, B;
 try {
   A = await mk('Astra', 'guardian', 'quer', [...HEART, 'fleet_captain']); B = await mk('Boreas', 'shade', 'hoch', HEART); const a = await id(A), b = await id(B); await hub(A); await hub(B); for (const p of [A, B]) await until(p, () => window.__app.social.visitors.length === 1);
-  const port = (p) => p.evaluate(() => window.__app.session.state.interactables.filter((i) => i.kind === 'harbor' || ['swantje', 'onno'].includes(i.data.npc)).length); assert.deepEqual([await port(A), await port(B)], [3, 0]); await act({ do: 'hubs' }); await both('zuflucht'); ok('Nur wer Runa besiegt hat, sieht den Hafen');
+  const port = (p) => p.evaluate(() => window.__app.session.state.interactables.filter((i) => i.kind === 'harbor' || ['swantje', 'onno'].includes(i.data.npc)).length); /* Die Ankunft der beiden wird zuerst erzählt, dann stehen sie am Steg */ await soon('Astras Hafen', async () => (await port(A)) === 3, 60_000); assert.equal(await port(B), 0); await act({ do: 'hubs' }); await both('zuflucht'); ok('Nur wer Runa besiegt hat, sieht den Hafen');
 
   // ---- Allein ablegen, auf See dazukommen
   await A.evaluate((o) => window.__app.social.addFriend({ id: o }), b); await until(B, () => window.__app.social.state.incoming.length === 1); await B.evaluate((o) => window.__app.social.answerFriend(o, true), a);
-  assert.ok((await A.evaluate(() => window.__app.startExpedition('mistsea', 'wanderer'))).ok); await inside(A, 'mistsea'); await steer(A);
+  assert.ok((await A.evaluate(() => window.__app.startExpedition('mistsea', 'wanderer', 'free'))).ok); await inside(A, 'mistsea'); await steer(A);
   await A.evaluate(() => { const q = window.__app.session, w = q.world, me = w.players[0], l = q.map.sea.landings[0]; me.x = me.px = l.x; me.z = me.pz = l.z; window.__act = (i) => { i.buttons |= 512; }; }); await until(A, () => window.__app.session.state.interactables.find((i) => i.kind === 'boat').state === 1); await pull(A, true); await wait(9000); const alone = await view(A); assert.equal(alone.seats.Astra, 0); await snap(A, 'allein-auf-see-quer');
   await A.evaluate((o) => window.__app.social.invite(o), b); await until(B, () => window.__app.social.invites.length === 1); assert.equal(await B.evaluate(() => window.__app.social.invites[0].region), 'mistsea'); await snap(B, 'einladung-hoch'); await B.evaluate(() => window.__app.social.answerInvite(window.__app.social.invites[0].id, true)); for (const p of [A, B]) await inside(p, 'mistsea', 2);
   for (const p of [A, B]) { await steer(p); await until(p, () => window.__app.session.state.actors.filter((x) => x.kind === 'player' && x.statuses.some((q) => q.id === 'aboard')).length === 2); } await pull(A, false); await wait(2500); let [va, vb] = [await view(A), await view(B)]; assert.ok(va.sail && vb.sail); assert.deepEqual(va.seats, vb.seats); assert.notEqual(va.seats.Astra, va.seats.Boreas); assert.ok(far(va, vb) < 1.5, `Boot ${far(va, vb)}`); assert.ok(far(vb, vb.me) < 3); assert.equal(va.objective, vb.objective); assert.deepEqual(va.lit, []); await both('zu-zweit-auf-see'); ok('Auf See dazugekommen: gleicher Kurs, eigener Sitz');

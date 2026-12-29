@@ -69,7 +69,7 @@ describe('Schlechte Leitung', () => {
     it('lässt ihn nicht wieder auf ein älteres Bild zielen', () => {
       const r = rig(line(0, 0)), w = r.host.world, p = r.link.player, out = new Writer(); r.run(1); r.transport().onFast = () => {}; const e = w.spawnEnemy('lost', p.x + 2, p.z, { level: 1 }); w.status(e, 'stun', 100); let seq = 1e3;
       const put = (seen: number) => { r.link.receive(encodeInputs(out, 1, seen, [{ ...emptyInput(), seq: ++seq, aimX: p.x, aimZ: p.z }]).slice()); r.room.step(); }; const sent = () => { for (let i = 0; i < 3; i++) put(w.state.tick); let t = 0; for (const k of (r.room as any).views.keys()) t = k; return t; };
-      const old = sent(); e.x += 5; const late = sent(); put(late); expect(w.seenBy(p, e).x).toBeCloseTo(e.x, 1); put(old); expect(w.seenBy(p, e).x).toBeCloseTo(e.x, 1);
+      const old = sent(); e.x += 5; const late = sent(); for (let i = 0; i < 4; i++) put(late); expect(w.seenBy(p, e).x).toBeCloseTo(e.x, 1); for (let i = 0; i < 4; i++) put(old); expect(w.seenBy(p, e).x).toBeCloseTo(e.x, 1);
     });
   });
 });
