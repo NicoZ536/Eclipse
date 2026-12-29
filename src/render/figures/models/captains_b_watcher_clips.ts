@@ -2,7 +2,8 @@
 import { C, type Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
-import { HIT, bell, jar, pant, ramp, seen, tremble } from './captains_b_kit';
+import { bell, jar, pant, ramp, seen, tremble } from './captains_b_kit';
+import { deed, hit, over, wilder } from './captains_force';
 
 /** kniend im Anschlag; der Schaft liegt an der rechten Schulter */
 const AIMED: Omit<Key, 'u'> = { two: 1, hip: [0, -0.46, 0], hipR: [0.06, -0.34, 0], spine: [0.1, 0.06, 0], chest: [0.06, 0.02, 0], head: [-0.06, 0.24, -0.2], R: [0.06, -0.22, 0.56], dR: [0.16, -0.01, 0.98], fR: [-0.06, 0.03, -0.52, 1.35], fL: [0.1, 0, 0.34] };
@@ -42,13 +43,31 @@ const CALL: Key[] = [
   { u: 0.4, two: 0, hip: [0, -0.06, 0], hipR: [0.0, -0.1, 0], spine: [0.02, 0, 0], chest: [-0.04, 0, 0], head: [0.04, 0, 0], L: [-0.16, 0.12, 0.44], dL: [-0.7, 0.6, 0.1], R: [-0.3, -0.7, 0.3], dR: [-0.2, 0.7, 0.7] }, { u: 0.86, hip: [0, -0.02, 0], chest: [-0.12, 0, 0], head: [-0.16, 0, 0], L: [-0.18, 0.14, 0.44], R: [-0.3, -0.7, 0.3] },
   { u: 1.06, two: 0, hip: [0, -0.08, 0.04], hipR: [0.02, -0.2, 0], spine: [0.04, -0.1, 0], chest: [0.0, -0.1, 0], head: [-0.1, 0.1, 0], L: [0.34, 0.24, 0.9], dL: [0.1, 0.3, 0.95], R: [-0.3, -0.7, 0.2], dR: [-0.2, 0.7, 0.7] }, { u: 1.8, L: [0.86, 0.22, 0.34], dL: [0.8, 0.3, 0.4], hipR: [0.02, 0.2, 0], head: [-0.1, 0.2, 0], hip: [0, -0.06, 0] }, { u: 2.6, two: 1, hip: [0, -0.04, 0], R: [-0.14, -0.62, 0.46], dR: [0.42, 0.3, 0.86] },
 ];
+// Zielen: kniet sich ein, die Linke stellt am Fernrohr nach, die Wange sinkt an den Schaft; zuletzt atmet sie aus und wird still. Der Schlag kommt aus der Schulter
+const KICK: Key[] = [{ u: 1.14, ...AIMED, hip: [0, -0.42, -0.16], hipR: [-0.02, -0.4, 0], spine: [-0.08, -0.04, 0], chest: [-0.2, -0.1, 0], head: [0.18, 0.34, -0.1], R: [0.04, -0.08, 0.3], dR: [0.3, 0.34, 0.9] }, { u: 1.36, ...AIMED, hip: [0, -0.5, -0.04], spine: [0.08, 0.04, 0], chest: [0.02, 0, 0], head: [0, 0.26, -0.16], R: [0.06, -0.24, 0.5], dR: [0.2, -0.02, 0.98] }, { u: 1.56, ...AIMED, hip: [0, -0.45, -0.02], head: [-0.14, 0.28, -0.05] }];
+const MARK: Key[] = over(AIM.filter((k) => k.u !== 1.36), KICK, [
+  { u: 0.2, two: 1, hip: [0, -0.34, 0.06], hipR: [0.16, -0.3, 0.04], spine: [0.18, 0.04, 0], chest: [0.12, 0, 0], head: [-0.14, 0.2, -0.06], R: [0.0, -0.32, 0.56], dR: [0.18, 0.0, 0.98], fR: [-0.05, 0.03, -0.46, 1.1], fL: [0.1, 0, 0.34] }, { u: 0.4, ...AIMED, two: 0, L: [0.06, 0.02, 0.6], dL: [-0.4, 0.6, 0.6], head: [-0.02, 0.24, -0.1] }, { u: 0.5, ...AIMED, two: 0, L: [0.1, 0.06, 0.62], dL: [-0.1, 0.8, 0.6], head: [0, 0.24, -0.16] }, { u: 0.6, ...AIMED, hip: [0, -0.47, 0.01] }, { u: 0.72, ...AIMED, hip: [0, -0.46, 0], spine: [0.08, 0.06, 0], chest: [0.02, 0.02, 0], head: [-0.02, 0.24, -0.22] }, { u: 0.86, ...AIMED, hip: [0, -0.49, 0.01], spine: [0.12, 0.06, 0], chest: [0.08, 0.02, 0], head: [-0.06, 0.24, -0.26] },
+]);
+const RELOAD: Key[] = over(SNAP.filter((k) => k.u !== 1.36), KICK, [{ u: 0.36, ...AIMED, two: 0, L: [0.02, -0.4, 0.44], chest: [0.12, 0.06, 0], head: [0.26, 0.2, 0], dR: [0.27, -0.16, 0.95] }, { u: 0.44, ...AIMED, two: 0, hip: [0, -0.44, -0.08], L: [0.2, -0.3, 0.0], chest: [-0.12, 0.26, 0], head: [0.1, 0.16, 0], dR: [0.27, -0.16, 0.95] }]);
+/** Fächer im Stehen: Die Beine bleiben hoch, der Oberkörper fährt, jeder Bolzen stößt sie ein Stück zurück */
+const SPRAY: Key[] = over(FAN.map(({ hip, fR, fL, ...k }) => ({ ...k, ...(hip ? { hip: [hip[0], hip[1] * 0.4, hip[2]] as [number, number, number] } : {}), ...(fR ? { fR: [-0.09, 0, -0.26, 0.15] } : {}), ...(fL ? { fL: [0.09, 0, 0.24] } : {}) })), [
+  { u: 0.2, two: 1, hip: [0.03, -0.07, 0.02], hipR: [0.05, -0.06, 0.03], spine: [0.1, 0.05, 0], chest: [0.06, 0.08, 0], head: [-0.08, 0, 0], R: [-0.14, -0.5, 0.5], dR: [0.3, 0.1, 0.95] }, { u: 0.66, two: 1, hipR: [0.07, -0.5, 0], spine: [0.09, -0.18, 0], chest: [0.02, -0.24, 0], head: [-0.06, 0.7, 0] },
+  { u: 1.64, two: 1, hip: [0.02, -0.12, -0.06], hipR: [0.0, 0.36, 0], spine: [0.0, 0.18, 0], chest: [-0.1, 0.24, 0], head: [-0.02, -0.6, 0], R: [-0.08, -0.3, 0.44], dR: [0.3, 0.44, 0.86] },
+]);
+/** Rückstoß in schneller Folge */ const rattle = (p: Float32Array, t: number, u: number) => { const k = bell(u, 1.04, 1.08, 1.36, 1.5); if (k > 0) { const a = Math.max(0, Math.sin(t * 75)); p[C.R + 2]! -= 0.06 * a * k; p[C.chest]! -= 0.05 * a * k; p[C.head]! += 0.05 * a * k; p[C.hip + 2]! -= 0.02 * a * k; } };
+const RAMMER: Key[] = over(BUTT, [
+  { u: 0.2, two: 1, hip: [0, -0.1, 0.04], hipR: [0.08, -0.1, 0], spine: [0.12, 0, 0], chest: [0.06, 0, 0], head: [-0.12, 0.05, 0], R: [-0.16, -0.5, 0.5], dR: [0.3, 0.3, 0.9] }, { u: 0.66, two: 0, hip: [-0.02, -0.18, -0.12], hipR: [0.06, -0.56, 0], spine: [0.08, -0.28, 0], chest: [0, -0.38, 0], head: [-0.08, 0.92, 0], R: [-0.62, 0.0, 0.1], dR: [-0.5, 0.8, -0.3], L: [0.24, -0.2, 0.7], fR: [-0.08, 0, -0.36, 0.1], fL: [0.08, 0, 0.14] }, { u: 0.86, fL: [0.08, 0.13, 0.12, -0.2] }, { u: 0.98, R: [-0.5, -0.16, 0.5], dR: [-0.6, 0.5, -0.6] },
+  { u: 1.68, two: 0, hip: [0.02, -0.2, 0.2], hipR: [0.14, 0.36, 0], spine: [0.12, 0.18, 0], chest: [0.06, 0.26, 0], head: [-0.26, -0.5, 0], R: [-0.02, -0.16, 0.74], dR: [-0.7, 0.36, -0.5], fR: [-0.08, 0, -0.52, 0.6], fL: [0.1, 0, 0.5] },
+]);
+/** Versteck: Sie hasst es, wenn jemand so nah ist, und schlägt den Kolben aus der ganzen Drehung */
+const WHEEL: Key[] = over(RAMMER, [{ u: 0.5, root: [0, 0, 0, 0, 0] }, { u: 0.66, root: [-0.3, 0, 0, 0, 0] }, { u: 0.86, root: [Math.PI, 0, 0, 0.03, 0], hip: [0, -0.1, -0.06], fR: [-0.08, 0.06, 0.0, 0.4], fL: [0.08, 0.05, 0.05, 0.3] }, { u: 1.05, root: [Math.PI * 2, 0, 0, 0, 0] }, { u: 3, root: [Math.PI * 2, 0, 0, 0, 0] }]);
 /** kniet, die Armbrust steht mit dem Steigbügel am Boden */
 const CRANK: Omit<Key, 'u'> = { two: 0, hip: [0, -0.48, -0.02], hipR: [0.18, 0, 0], spine: [0.24, 0, 0], chest: [0.16, 0, 0], head: [0.12, 0, 0], R: [0.02, -0.32, 0.56], dR: [0.05, -0.86, 0.5], L: [0.02, -0.12, 0.56], dL: [-0.6, 0.1, 0.7], fR: [-0.08, 0.03, -0.52, 1.35], fL: [0.12, 0, 0.36] };
 const KNEEL: Omit<Key, 'u'> = { hip: [0, -0.56, -0.02], hipR: [0.12, 0, 0], spine: [0.26, 0, 0.02], chest: [0.22, 0, 0.03], head: [0.34, 0, 0.04], two: 0, fR: [-0.08, 0.02, -0.5, 1.35], fL: [0.1, 0.02, -0.44, 1.35] };
-const aim = { k: seen(AIM), o: { ...HIT, gaze: 0, heft: 0.5, add: jar(0.03) } }, butt = { k: seen(BUTT), o: { ...HIT, heft: 0.6 } }, call = { k: seen(CALL), o: { fullBody: true, blend: 0.16 } };
+const STEADY = { waves: 1.2, ring: 0.16 } as const, SHOT = { ring: 0, creep: 0, chain: 0 } as const, aim = hit(MARK, 0.5, SHOT, { gaze: 0, add: jar(0.03), swing: 0.085, follow: 0.13 }), butt = hit(RAMMER, 0.65, { ...STEADY, rest: 1.68 }, { swing: 0.14 }), call = deed(CALL, { ring: 0.1 });
 export const WATCHER_CLIPS: ClipSet = {
   ...heavyClips({ roarR: [-0.4, 0.3, 0.5], roarD: [0, 0.95, 0.3], roarL: [0.7, 0.3, 0.3] }), bow: aim, throw: aim, heavy: butt, attack1: butt, attack2: butt, attack3: butt, thrust: butt, sweep: butt, slam: butt, summon: call, shout: call, roar: call,
-  leap: { k: seen(SHIFT), o: { ...HIT, sustain: true, gaze: 0, heft: 0 } },
+  leap: hit(SHIFT, 0, { feet: 'raw', ring: 0.2, rest: 2.1, waves: 1.2, chain: 0.4 }, { sustain: true, gaze: 0, swing: 0.1, follow: 0.11 }),
   // Nachladen (5 s): Bügel auf den Boden, kurbeln, Bolzen auflegen, wieder hoch
   interact: { o: { phased: false, dur: 5, fix: true, fullBody: true, blend: 0.2, add: (p, t, u) => { const k = bell(u, 0.1, 0.15, 0.76, 0.82), a = t * 7; p[C.L + 1]! += 0.17 * Math.sin(a) * k; p[C.L + 2]! += 0.12 * Math.cos(a) * k; p[C.chest]! += 0.05 * Math.sin(a) * k; p[C.head]! += 0.03 * Math.sin(a) * k; const l = bell(u, 0.42, 0.46, 0.54, 0.58); p[C.head]! -= 0.44 * l; p[C.head + 1]! += 0.3 * l; } }, k: seen([ // sieht einmal gehetzt auf
     { u: 0.07, two: 0.5, hip: [0, -0.2, 0], hipR: [0.1, 0, 0], spine: [0.14, 0, 0], head: [0.2, 0, 0], R: [0, -0.4, 0.5], dR: [0.1, -0.3, 0.95], fR: [-0.06, 0.02, -0.4, 0.8], fL: [0.1, 0, 0.3] }, { u: 0.13, ...CRANK }, { u: 0.77, ...CRANK }, { u: 0.83, ...CRANK, L: [0.4, -0.8, 0.1], head: [0.2, 0.5, 0] }, { u: 0.89, ...CRANK, L: [0.02, -0.1, 0.6], head: [0.2, 0, 0] }, { u: 1, two: 1, hip: [0, -0.06, 0], hipR: [0.02, -0.2, 0], spine: [0.04, 0.05, 0], chest: [0.02, 0.07, 0], head: [-0.04, 0.12, 0], R: [-0.14, -0.6, 0.46], dR: [0.42, 0.3, 0.86], fR: [-0.03, 0, -0.14], fL: [0.03, 0, 0.14] } ]) },
@@ -63,7 +82,7 @@ export const WATCHER_CLIPS: ClipSet = {
     { u: 1, ...KNEEL, hip: [0, -0.62, -0.06], spine: [0.36, 0, 0.03], chest: [0.36, 0, 0.05], head: [0.5, 0.1, 0.12], R: [-0.36, -0.74, 0.46], dR: [-0.4, -0.3, 0.86], L: [0.3, -0.78, 0.44], dL: [0, 0, 1] } ]) },
 };
 export const WATCHER_MOVES: MoveSet = {
-  tw_snap: { k: seen(SNAP), o: { ...HIT, gaze: 0, heft: 0.5, add: jar(0.03) } }, tw_volley: { k: seen(FAN), o: { ...HIT, gaze: 0.4, heft: 0.5 } },
+  tw_snap: hit(RELOAD, 0.5, SHOT, { gaze: 0, add: jar(0.03), swing: 0.085, follow: 0.13 }), tw_volley: hit(SPRAY, 0.5, { ...STEADY, feet: 'raw' }, { gaze: 0.4, add: rattle }), 'tw_volley@2': hit(wilder(SPRAY, { twist: 1.22, hip: 1.6, bend: 1, arms: 1 }), 0.6, { ...STEADY, feet: 'raw' }, { gaze: 0.4, add: rattle, follow: 0.2 }), 'tw_butt@2': hit(WHEEL, 0.75, { ...STEADY, rest: 1.68 }, { swing: 0.19, gaze: 0.2 }),
   // Auftritt: liegt schon im Anschlag, schwenkt suchend, findet die Helden, erhebt sich
   intro: { o: { phased: false, dur: 2.6, fullBody: true, blend: 0.01 }, k: seen([ { u: 0, ...AIMED, hipR: [0.06, -0.9, 0], fR: [-0.06, 0.03, -0.52, 1.35], fL: [0.1, 0, 0.34] }, { u: 0.26, ...AIMED, hipR: [0.06, -0.1, 0] }, { u: 0.36, ...AIMED, hipR: [0.06, -0.12, 0] }, { u: 0.5, ...AIMED, hipR: [0.06, -0.34, 0] }, { u: 0.6, ...AIMED, head: [-0.2, 0.3, 0] }, { u: 0.8, two: 1, hip: [0, 0, 0], hipR: [0, -0.2, 0], spine: [0, 0, 0], chest: [-0.06, 0, 0], head: [-0.06, 0.1, 0], R: [-0.24, -0.2, 0.5], dR: [0.1, 0.9, 0.4], fR: [-0.03, 0, -0.12], fL: [0.03, 0, 0.14] }, { u: 0.97, two: 1, hip: [0, -0.04, 0], hipR: [0.02, -0.26, 0], spine: [0.04, 0.05, 0], chest: [0.02, 0.07, 0], head: [-0.02, 0.12, 0], R: [-0.14, -0.6, 0.46], dR: [0.42, 0.3, 0.86] } ]) },
   // Wandlung: Visier herunter (0,45 s), Rohr heraus (0,9 s), mit einem Ruck springt das zweite Bogenpaar auf (1,5 s), Anschlag zur Probe
