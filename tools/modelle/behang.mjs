@@ -5,7 +5,7 @@
  *
  *   hang     Ketten nebeneinander, `robe*` meint alle mit diesem Anfang. Eine einzelne Kette trägt Zopf, Bart, Schweif oder Schurz
  *   box      Kasten; tones: nur diese Farben; not: diese nicht; on: nur, was vor allem an diesen Knochen hängt; off: das nicht (Standard: Arme und Füße)
- *   top, low Höhe der Aufhängung und des Saums (Standard: höchster und tiefster Punkt der Auswahl)
+ *   top, low Höhe der Aufhängung und des Saums (Standard: höchster und tiefster Punkt der Auswahl, Bahnen enden über dem Boden)
  *   hold     Übergang aus den alten Anteilen unter der Aufhängung (m); blend: Runden, in denen der Rand der Auswahl ausläuft
  *   axis     Mitte [x, z], um die Bahnen nebeneinander liegen (Standard: Elternknochen); az: eigene Winkel der Ketten (Grad, 0 = vorn, 90 = links)
  *   shoes    Farben, die nur an den Füßen nicht dazugehören (Schuhe unter einem langen Saum); spare: Kästen, die frei bleiben
@@ -15,6 +15,7 @@
  *   share    höchster Anteil der Ketten: Was fast fest sitzt (kurzer Bart), schwingt damit nur wenig
  */
 const ARMS = ['armL', 'foreL', 'handL', 'armR', 'foreR', 'handR'], FEET = ['footL', 'toeL', 'footR', 'toeR'];
+/** Tiefer endet keine Bahn (m): Unter dem Boden müsste sich ihr letztes Glied immer umlegen */ const FLOOR = 0.06;
 const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
 const angleBetween = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
@@ -83,7 +84,7 @@ export function hang(d, f, rig, known, tools) {
   const chains = rig.chains.filter((c) => f.hang.some((h) => (h.endsWith('*') ? c.name.startsWith(h.slice(0, -1)) : c.name === h))); if (!chains.length) throw new Error(`Keine Kette heißt ${id}`);
   const own = chosen(d, f, tools), P = (v) => [d.position[v * 3], d.position[v * 3 + 1], d.position[v * 3 + 2]], mine = []; for (let v = 0; v < d.n; v++) if (own[v]) mine.push(P(v)); if (mine.length < 8) throw new Error(`${id}: Auswahl trifft nichts (${mine.length} Punkte)`);
   const parent = rig.names[chains[0].parent], fitAt = (b) => { const i = d.fit?.bones.indexOf(b) ?? -1; return i >= 0 ? d.fit.pos.slice(i * 3, i * 3 + 3) : [...rig.at(b)]; }, home = fitAt(parent), boneAt = d.bones.indexOf(parent), rest = boneAt >= 0 ? d.rest.slice(boneAt * 3, boneAt * 3 + 3) : home, shift = home.map((x, k) => x - rest[k]);
-  const along = f.along ?? 'y', axisAt = along === 'z' ? 2 : along === 'x' ? 0 : 1, sheet = chains.length > 1, back = f.flip ? -1 : 1, heights = mine.map((p) => p[axisAt] * back), top = f.top ?? quantile(heights, 1) * back, low = f.low ?? quantile(heights, 0.005) * back, axis = f.axis ?? [rest[0], rest[2]];
+  const along = f.along ?? 'y', axisAt = along === 'z' ? 2 : along === 'x' ? 0 : 1, sheet = chains.length > 1, back = f.flip ? -1 : 1, heights = mine.map((p) => p[axisAt] * back), top = f.top ?? quantile(heights, 1) * back, low = f.low ?? (sheet ? Math.max(FLOOR, quantile(heights, 0.005)) : quantile(heights, 0.005) * back), axis = f.axis ?? [rest[0], rest[2]];
   const angleOf = (p) => Math.atan2(p[0] - axis[0], p[2] - axis[1]);
   let plan = known.get(id);
   if (!plan) {

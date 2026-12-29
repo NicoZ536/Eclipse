@@ -22,7 +22,7 @@ describe('Hautgewichte', () => {
     const names = d.bones!, left = names.indexOf('legL'), right = names.indexOf('legR'), of = new Map<number, number[]>();
     for (let v = 0; v < d.n; v++) { const row = new Array<number>(names.length).fill(0); for (let j = 0; j < 4; j++) row[d.skinIndex[v * 4 + j]!]! += d.skinWeight[v * 4 + j]!; of.set(d.place[v]!, row); }
     // Der Rock hängt wieder abwechselnd an beiden Beinen
-    const torn = withWeights(file, d, (place) => { const row = of.get(place)!; if (row[left]! + row[right]! < 0.3) return row; const on = place % 2 ? left : right; return row.map((_, b) => (b === on ? 1 : 0)); });
+    const torn = withWeights(file, d, (place) => { const row = of.get(place)!; if (row[left]! + row[right]! + row.reduce((sum, w, b) => sum + (names[b]!.startsWith('gown') ? w : 0), 0) < 0.3) return row; const on = place % 2 ? left : right; return row.map((_, b) => (b === on ? 1 : 0)); });
     const bad = measure(torn, rig, poses); expect(bad.sum).toBeGreaterThan(good.sum * 3 + 5);
     const healed = relax(torn, rig, poses); expect(healed.before.sum).toBeCloseTo(bad.sum, 3); expect(healed.after.sum).toBeLessThan(bad.sum / 5); expect(measure(healed.file, rig, poses).sum).toBeLessThan(bad.sum / 4);
     const again = decodeModel(healed.file.slice().buffer); expect(again.n).toBe(d.n); expect([...again.position.slice(0, 300)]).toEqual([...d.position.slice(0, 300)]);

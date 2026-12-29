@@ -326,7 +326,7 @@ const HANGING = {
   cap_banner: [{ hang: ['rock*'], tones: ['77708e', 'a69db4'], box: all(0.4, 1.2) }, { hang: ['zopf'], tones: ['e0c070'], box: all(1.3, 1.82, [0.08, 1], [-0.2, -0.03]), off: [], hold: 0.1 }],
   cap_chainer: [{ hang: ['schurz*'], tones: ['46404e', '6a4a40'], box: all(0.55, 1.06), hold: 0.12 }],
   cap_drummer: [{ hang: ['schoss*'], not: ['4a3e44'], box: all(0.34, 0.74), hold: 0.08 }],
-  cap_ferryman: [{ hang: ['zopfa'], tones: ['6a4c3c', '4a3e44'], box: all(1.25, 1.74, [0, 1], [0.03, 0.3]), off: [], hold: 0.1, share: 0.45 /* an der Brust mit dem Hemd verwachsen */ }, { hang: ['zopfb'], tones: ['6a4c3c', '4a3e44'], box: all(1.25, 1.74, [0, 1], [-0.3, -0.03]), off: [], hold: 0.1, share: 0.45 }],
+  cap_ferryman: [{ hang: ['zopfa'], tones: ['6a4c3c', '4a3e44'], box: all(1.25, 1.74, [0, 1], [0.03, 0.3]), off: [], hold: 0.1, low: 1.42, share: 0.35 /* an der Brust mit dem Hemd verwachsen */ }, { hang: ['zopfb'], tones: ['6a4c3c', '4a3e44'], box: all(1.25, 1.74, [0, 1], [-0.3, -0.03]), off: [], hold: 0.1, low: 1.42, share: 0.35 }],
   cap_houndmaster: [{ hang: ['schoss*'], tones: ['5c6852'], box: all(0.6, 1.08), hold: 0.1 }],
   cap_powder: [{ hang: ['schoss*'], tones: ['7a5638', '4a4044', 'a8784c', '653321'], box: all(0.26, 0.68, [0.05, 1], [-0.24, 0.12]), hold: 0.08 }],
   cap_shield: [{ hang: ['schurz*'], tones: ['4c5a80'], box: all(0.36, 1.0) }],
@@ -341,10 +341,11 @@ const HANGING = {
   chain_smith: [{ hang: ['schurz'], tones: ['c08d4e'], box: all(0.46, 0.98, [0.05, 1]) }],
   cloth_weaver: [{ hang: ['rock*'], shoes: ['2e2740'], box: all(0.02, 0.98), hold: 0.16 }],
   councilman: [{ hang: ['rock*'], shoes: ['4a3c38'], box: all(0.03, 1.1) }],
-  drowned_oracle: [{ hang: ['robe*'], tones: ['558690', '48747c'], box: all(-0.1, 1.16), off: ARMS }, { hang: ['slvL'], tones: ['558690', '48747c'], on: ['foreL', 'handL'] }, { hang: ['slvR'], tones: ['558690', '48747c'], on: ['foreR', 'handR'] }, { hang: ['hair*'], tones: ['5d8a88', '558690', '48747c', '456a66'], box: all(1.24, 1.86, [-1, -0.3], [-0.17, 0.17]), low: 1.36, off: ARMS, hold: 0.12, axis: [0, -0.22], az: [150, -150, 165, -165, 180] }],
+  drowned_oracle: [{ hang: ['robe*'], tones: ['558690', '48747c'], box: all(-0.1, 1.16), off: ARMS }, { hang: ['slvL'], tones: ['558690', '48747c'], on: ['foreL', 'handL'] }, { hang: ['slvR'], tones: ['558690', '48747c'], on: ['foreR', 'handR'] }, { hang: ['hair*'], tones: ['5d8a88', '558690', '48747c', '456a66'], box: all(1.24, 1.86, [-1, -0.3], [-0.17, 0.17]), low: 1.46, off: ARMS, hold: 0.12, share: 0.6, axis: [0, -0.22], az: [150, -150, 165, -165, 180] }],
   eclipse_heart: [{ hang: ['robe*'], box: all(-0.1, 1.28), off: ARMS, hold: 0.18 }],
   forge_warden: [{ hang: ['mantel*'], not: ['76503a', '1c0c06', '5e453c'], box: all(0.12, 1.04) }],
-  frost_nurse: [{ hang: ['gown*'], shoes: ['0d0d0f', '111111', '4a332c'], box: all(-0.1, 1.2), hold: 0.16, axis: [0, -0.16] }, ...[['zopfl', [0.03, 0.3]], ['zopfr', [-0.3, -0.03]]].map(([strand, x]) => ({ hang: [strand], tones: ['eeebe4', 'fffaf0', 'c9c6cc'], box: all(1.5, 1.94, [-0.12, 1], x), off: [], hold: 0.12, share: 0.5 })),
+  // Der flache Boden innen in der Glocke hing an Schienbeinen und Saum zugleich und zog Fäden; zu sehen ist er nie
+  frost_nurse: [{ cut: true, any: true, box: [[-0.42, 0.42], [0.165, 0.32], [-0.42, 0.1]] }, { hang: ['gown*'], shoes: ['0d0d0f', '111111', '4a332c'], box: all(-0.1, 1.2), hold: 0.16, axis: [0, -0.16], low: 0.14 }, ...[['zopfl', [0.03, 0.3]], ['zopfr', [-0.3, -0.03]]].map(([strand, x]) => ({ hang: [strand], tones: ['eeebe4', 'fffaf0', 'c9c6cc'], box: all(1.5, 1.94, [-0.12, 1], x), off: [], hold: 0.12, share: 0.5 })),
     // Die Borte liegt auf dem Rock und muss genau mit ihm gehen, sonst zackt der Rock hindurch
     { follow: '43598a', tone: 'f6e8c4', box: all(0.45, 0.85, [-1, 0.1]) }],
   high_priest: [{ hang: ['robe*'], box: all(-0.1, 1.1), off: ARMS, hold: 0.16 }],

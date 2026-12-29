@@ -60,7 +60,7 @@ function live(c: ExtraCtx, ids: Ids) {
   // ---- Rock: der Sturm drückt die Glocke zur Seite und bläht sie
   m.gale += (storm * (dead ? 0 : 1) - m.gale) * k(3); if (m.gale > 0.01) { const g = m.gale; R.setFromEuler(E.set(-(0.07 + 0.045 * Math.sin(t * 2.3)) * g - 0.16 * c.speed * g, 0.05 * Math.sin(t * 1.7) * g, (0.1 + 0.05 * Math.sin(t * 1.9 + 1)) * g)); S.q[0]!.premultiply(R); S.s[0] = 1 + (0.05 + 0.03 * Math.sin(t * 3.1)) * g; }
   const slant = Math.acos(Math.max(0.2, Math.min(0.94, (S.p[0]!.y + 0.05) / 1.34))) - 0.348; // sinkt sie, legt sich die Glocke ringsum aus
-  for (let j = 0; j < COLS; j++) { i = ids.rock[j]!; S.follow(i); const a = (j / COLS) * 2 * Math.PI; S.q[i]!.multiply(Q.setFromAxisAngle(V.set(Math.cos(a), 0, -Math.sin(a)), -Math.max(0, slant) * 0.84)); }
+  for (let j = 0; j < COLS; j++) { i = ids.rock[j]!; S.follow(i); const a = (j / COLS) * 2 * Math.PI; S.q[i]!.multiply(Q.setFromAxisAngle(V.set(Math.cos(a), 0, -Math.sin(a)), -Math.max(0, slant) * 0.6)); }
 }
 interface Ids { wpn: number; lamp: number; roof: number; grid: number; burst: number; core: number; flame: number; cap: number; hair: number; head: number; lids: number; bundle: number; foreL: number; handL: number; ice: number; tail: number[]; rock: number[] }
 

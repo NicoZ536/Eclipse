@@ -172,9 +172,10 @@ function single(d, { box }) {
   return done;
 }
 /** Reste, die an einem größeren Stück hängen (alter Kinnrand unter einem gezeichneten Kopf): jedes Dreieck, dessen Mitte im Kasten liegt, fällt weg */
-function cutOut(d, { box }) {
+/** … `any`: auch Dreiecke, die nur mit einer Ecke in den Kasten ragen, sonst zählt ihre Mitte */
+function cutOut(d, { box, any = false }) {
   let done = 0; const P = d.position;
-  d.lists = d.lists.map((T) => T.filter((_, i, all) => { const t = i - (i % 3), gone = inBox([0, 1, 2].map((k) => (P[all[t] * 3 + k] + P[all[t + 1] * 3 + k] + P[all[t + 2] * 3 + k]) / 3), box); if (gone) done++; return !gone; }));
+  d.lists = d.lists.map((T) => T.filter((_, i, all) => { const t = i - (i % 3), at = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], ends = [at(all[t]), at(all[t + 1]), at(all[t + 2])], gone = any ? ends.some((p) => inBox(p, box)) : inBox([0, 1, 2].map((k) => (ends[0][k] + ends[1][k] + ends[2][k]) / 3), box); if (gone) done++; return !gone; }));
   return done / 3;
 }
 

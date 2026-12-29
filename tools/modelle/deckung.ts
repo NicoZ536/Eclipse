@@ -51,8 +51,8 @@ export function cover(file: Uint8Array, rig: ArrayLike<number>, poses: readonly 
   const seam = new Uint8Array(n); nodes.forEach((q, k) => { for (let t = 0; t < q.length; t += 3) if (falls(k, t)) for (let e = 0; e < 3; e++) seam[q[t + e]!] = 1; });
   const moved = Float64Array.from(d.position), dyed = Uint16Array.from(d.look), lit = Uint8Array.from(d.shade);
   for (let v = 0; v < d.n; v++) { const i = net.node[d.place[v]!]!, h = pairs[i]; if (!hidden[i] || !h || h.far >= TIGHT || (!dye && (whole[i] || !seam[i] || burst[i]! > GROW))) continue; if (seam[i] && !whole[i] && burst[i]! <= GROW) for (let k = 0; k < 3; k++) moved[v * 3 + k]! -= N[i * 3 + k]! * SINK; const o = d.lists[0][h.t * 3]!; dyed[v] = d.look[o]!; lit[v] = Math.max(lit[v]!, d.shade[o]!); }
-  const { n: _n, places: _p, origin: _o, step: _s, place, position: _x, look: _c, shade: _d, thick, normal: _q, hatch: _h, skinIndex, skinWeight, lists: _l, ...head } = d;
-  return { file: encodeModel({ head, place, position: moved, look: dyed, shade: Float64Array.from(lit, (v) => (v / 255) * 1.4), thick: Float64Array.from(thick, (v) => v * THICK_STEP), skinIndex, skinWeight, near: keep[0], mid: keep[1], far: keep[2] }), before, after, gone, open };
+  const { n: _n, places: _p, origin: _o, step, place, position: _x, look: _c, shade: _d, thick, normal: _q, hatch: _h, skinIndex, skinWeight, lists: _l, ...head } = d;
+  return { file: encodeModel({ head, step /* so fein wie gelesen, sonst rutschen gezeichnete Augen */, place, position: moved, look: dyed, shade: Float64Array.from(lit, (v) => (v / 255) * 1.4), thick: Float64Array.from(thick, (v) => v * THICK_STEP), skinIndex, skinWeight, near: keep[0], mid: keep[1], far: keep[2] }), before, after, gone, open };
 }
 
 function faces(P: Float32Array, T: Uint32Array): Float32Array {
