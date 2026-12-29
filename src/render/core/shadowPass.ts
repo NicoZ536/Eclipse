@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { uploadBatch } from './uploads';
 
 const PV = new THREE.Matrix4(), DIR = new THREE.Vector3(), TIP = new THREE.Vector3();
-/** Tiefer liegt kein sichtbarer Boden (Grund der Abgründe, dort deckt der Nebel) */ const FLOOR = -20, /** Zuschlag für Wind und weichen Schattenrand in Metern */ SLACK = 0.5;
+/** Tiefer liegt kein sichtbarer Boden (Grund der Abgründe, dort deckt der Nebel) */ export const FLOOR = -20, /** Zuschlag für Wind und weichen Schattenrand in Metern */ SLACK = 0.5;
 
 /** Ausschnitt der Lampe, dazu die Frage, ob der Schatten der Kugel bis zum Boden das Bild streift */
 export class CastFrustum extends THREE.Frustum {

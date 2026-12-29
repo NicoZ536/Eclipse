@@ -36,7 +36,7 @@ export function* propFieldSteps(ctx: EnvCtx, items: Placed[]): Steps<EnvModule> 
     for (const p of list) { const g = geo(p); if (geos.has(g) || !g.index!.count) continue; geos.set(g, -1); nv += g.attributes.position!.count; ni += g.index!.count; } if (!geos.size) return;
     const mat = mode === 'shadow' ? SHADOW_MAT : ctx.material({ firm: mode === 'tall', side: THREE.DoubleSide }), mesh = new THREE.BatchedMesh(list.length, nv, ni, mat);
     if (mode === 'shadow') { mesh.castShadow = true; mesh.customDepthMaterial = SHADOW_DEPTH; } mesh.receiveShadow = mode !== 'shadow'; for (const g of geos.keys()) { geos.set(g, mesh.addGeometry(g)); yield; }
-    const tiles = new Map<number, number[]>(), sieve = new Sieve(mesh, list.length, mode === 'shadow'), grades = new Map<number, Int32Array>(); if (mode !== 'shadow') { sieve.stages(worldView, plan); for (const [g, id] of geos) if (id >= 0) grades.set(id, addGrades(mesh, id, stageInfo(g)!)); } mesh.matrixAutoUpdate = false;
+    const tiles = new Map<number, number[]>(), sieve = new Sieve(mesh, list.length, mode === 'shadow', true), grades = new Map<number, Int32Array>(); if (mode !== 'shadow') { sieve.stages(worldView, plan); for (const [g, id] of geos) if (id >= 0) grades.set(id, addGrades(mesh, id, stageInfo(g)!)); } mesh.matrixAutoUpdate = false;
     for (const p of list) {
       const g = geo(p), gid = geos.get(g); if (gid === undefined) continue; const k = Math.floor(p.x / TILE) + 4 + (Math.floor(p.z / TILE) + 4) * 256, id = mesh.addInstance(gid), s = p.scale ?? 1, sy = p.sy ?? s;
       Q.setFromEuler(E.set(p.tx ?? 0, p.rot, p.tz ?? 0, 'YXZ')); mesh.setMatrixAt(id, M.compose(P.set(p.x, p.y ?? ctx.field.heightAt(p.x, p.z) - 0.03, p.z), Q, S.set(s, sy, s)));

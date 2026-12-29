@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ELEMENTS, type Element } from '../../contracts/ids';
 import type { Shape } from '../../contracts/sim';
 import { lin } from '../core/colors';
+import { writeList } from '../core/drawRuns';
 import { uploadBatch, uploadEarly } from '../core/uploads';
 import { worldMaterial } from '../core/world';
 import { worldView } from '../core/size';
@@ -167,7 +168,7 @@ export class SolidBatch {
     if (l) { /* Beute dreht sich: Unterseiten sind immer dabei */ const was = l.gradeIds.indexOf(this.kind[i]!); kind = l.gradeIds[gradeOf(l.stageInfo, M, worldView, stagePlan(this.ctx.q.tier), (was < 0 ? 0 : was >> 1) as Stage) | 1]!; } if (this.kind[i] !== kind) { this.kind[i] = kind; m.setGeometryIdAt(i, kind); } m.setMatrixAt(i, M); const t = this.tints, o = i * 3; if (t[o] !== Math.fround(tint.r) || t[o + 1] !== Math.fround(tint.g) || t[o + 2] !== Math.fround(tint.b)) { t[o] = tint.r; t[o + 1] = tint.g; t[o + 2] = tint.b; m.setColorAt(i, tint); } if (i >= this.shown) m.setVisibleAt(i, true);
   }
   end() { for (let i = Math.max(1, this.n); i < this.shown; i++) this.mesh.setVisibleAt(i, false); if (!this.n && this.shown) this.rest(); this.shown = this.n; if ((this.mesh.visible = this.n > 0)) uploadEarly(this.early); }
-  private early = (gl: THREE.WebGLRenderer) => { const m = this.mesh; if (!m.visible) return; m.onBeforeRender(gl, null as never, NO_CAM, m.geometry, this.mat, null as never); uploadBatch(gl, m); };
+  private early = (gl: THREE.WebGLRenderer) => { const m = this.mesh; if (!m.visible) return; writeList(m, gl, NO_CAM); uploadBatch(gl, m); };
   get count() { return this.n; }
   dispose() { this.ctx.scene.remove(this.mesh); this.mesh.dispose(); this.mat.dispose(); }
 }

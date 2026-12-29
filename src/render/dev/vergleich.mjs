@@ -1,6 +1,6 @@
 /**
  * Bildvergleich vorher/nachher: feste Szenen je Region mit festem Zufall und fester Uhr, Pixel für Pixel wiederholbar.
- * node src/render/dev/vergleich.mjs <ordner> [--baum pfad] [--regions woods,hub] [--q medium] [--szenen ruhe,lauf,fahrt,dinge,kampf,boss,fenster] [--geraet quer|handy|pc]   danach   python3 src/render/dev/vergleich.py <vorher> <nachher> [bogen.png]
+ * node src/render/dev/vergleich.mjs <ordner> [--baum pfad] [--regions woods,hub] [--q medium] [--szenen ruhe,lauf,fahrt,dinge,kampf,boss,fenster] [--geraet quer|handy|iphone|pc|hd]   danach   python3 src/render/dev/vergleich.py <vorher> <nachher> [bogen.png]
  * fahrt: zwölf Bilder eines Laufs mit Zoomfahrt. Gleichen sie Bild für Bild der alten Fassung, taucht auch in Bewegung nichts auf oder ab.
  * dinge: neben jeder Art Interaktionsobjekt der Karte einmal gestanden (höchstens zwölf).
  */
@@ -25,7 +25,7 @@ for (const region of regions) for (const party of [false, true]) {
   const names = want.filter((n) => (n === 'kampf' || n === 'boss') === party && !(party && region === 'hub')); if (!names.length) continue;
   for (const part of party ? names.map((n) => [n]) : [names]) { // Kämpfe je auf frischer Seite
     const page = await browser.newPage({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: size.dpr }); page.setDefaultTimeout(0); page.on('pageerror', (e) => { bad++; console.log('Fehler', region, e.message); }); page.on('console', (m) => { if (m.type() === 'error' && !/GPU stall/.test(m.text())) { bad++; console.log('Fehler', region, m.text().slice(0, 600)); } });
-    if (device === 'handy') await asPhone(page);
+    if (device === 'handy' || device === 'iphone') await asPhone(page);
     await page.addInitScript(() => { let s = 1, u = 1; Error.stackTraceLimit = 14; Math.random = () => { /* Kennungen neuer Three-Objekte, Probefiguren und Muster aus dem Laden dürfen den Zufall des Spiels nicht verschieben */ if (/generateUUID|warm\.ts|preload|createInteractables|createGates/.test(new Error().stack)) { u = (u * 16807) % 2147483647; return u / 2147483647; } s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; let n = 0; performance.now = () => (n += 0.01); });
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/environment.html?region=${region}&seed=7&real${party ? '&party' : ''}&q=${q}`, { timeout: 240000 }); await page.waitForFunction(() => window.__dev, null, { timeout: 240000 });
     for (const n of part.flatMap((n) => (n === 'fahrt' || n === 'dinge' ? Array.from({ length: 12 }, (_, i) => n + String(i).padStart(2, '0')) : [n]))) { await page.evaluate(() => { window.__post = __dev.render.post; __post.render = () => {}; }); if (n.startsWith('fahrt')) await page.evaluate(DRIVE, +n.slice(5)); else if (n.startsWith('dinge')) await page.evaluate(THING, +n.slice(5)); else await page.evaluate(SCENES[n]); /* im selben Zug lesen: ohne Umweg über die Seite, exakt das gezeichnete Bild */ const url = await page.evaluate(() => { delete __post.render; __dev.step(2, 1 / 30); return document.getElementById('game').toDataURL('image/png'); }); writeFileSync(`${out}/${region}-${n}.png`, Buffer.from(url.slice(22), 'base64')); } await page.close();

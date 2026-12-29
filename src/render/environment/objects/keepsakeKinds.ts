@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Interactable, InteractableKind } from '../../../contracts/sim';
 import { FACE, PRINTS, SIGN } from '../../../data/keepsake';
 import { closeUp } from '../../closeup';
+import { uploadEarly } from '../../core/uploads';
 import type { Rig, Spec } from './kinds';
 import { FRONT } from './keepsakeModels';
 
@@ -26,7 +27,7 @@ export const KEEPSAKE_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Intera
     const stand = new THREE.Group(); stand.rotation.x = -SIGN.lean; stand.scale.setScalar(SIGN.size); r.root.add(stand); r.part('keepsake', 0, r.solid(), stand);
     const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const lit = FAR.clone(), gap = new THREE.Vector4(), turn = { value: 0 }, geo = sheets(), mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tex: { value: tex }, uLit: { value: lit }, uGone: { value: gap }, uTurn: turn }, transparent: true, depthWrite: true }), face = new THREE.Mesh(geo, mat); face.visible = false; face.renderOrder = 1; stand.add(face);
     // Das Bild kommt nach und nach dazu; scheitert es am Netz, versucht es das nächste Lesen noch einmal
-    let busy = false, gone = false; const load = () => { if (busy || face.visible || typeof Image === 'undefined') return; busy = true; const img = new Image(); img.src = FILE; img.decode().then(() => { if (gone) return; tex.image = img; tex.needsUpdate = true; face.visible = true; }, () => { busy = false; }); }; load();
+    let busy = false, gone = false; const load = () => { if (busy || face.visible || typeof Image === 'undefined') return; busy = true; const img = new Image(); img.src = FILE; img.decode().then(() => { if (gone) return; tex.image = img; tex.needsUpdate = true; /* 10 MB samt Verkleinerungen: vor dem Bild hinüber, nicht mitten in den Durchgang */ uploadEarly((gl) => { if (gone) return; gl.initTexture(tex); face.visible = true; }); }, () => { busy = false; }); }; load();
     return { tint: '#ffe2a8', ring: 0, usable: () => false, dispose() { gone = true; geo.dispose(); mat.dispose(); tex.dispose(); }, draw(q, _dt, t) {
       if (!face.visible && (q.data.read as number[] | undefined)?.length) load(); const off = PRINTS[closeUp.print]; if (off) { gap.set(off.x, off.y, off.w / 2 + 0.02, off.h / 2 + 0.02); turn.value = off.turn; } else gap.set(0, 0, 0, 0); const k = closeUp.read, fire = 1 + (1 - k) * 0.05 * Math.sin(t * 7.3) * Math.sin(t * 3.1); lit.copy(FAR).lerp(NEAR, k).multiplyScalar(fire / r.ctx.theme.exposure);
     } };

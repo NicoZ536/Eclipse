@@ -60,6 +60,14 @@ describe('Sieb', () => {
     }
     expect(kept).toBeGreaterThan(5); expect(kept).toBeLessThan(all);
   });
+  it('misst stehende Dinge genau aus: nichts fehlt, was einen Punkt im Bild hat, und schiefe, lange Dinge außerhalb fallen weg', () => {
+    const n = 260, rod = new THREE.BoxGeometry(0.4, 9, 0.4).translate(0, 4.5, 0), make = (still: boolean) => { const m = new THREE.BatchedMesh(n, 24, 36, new THREE.MeshBasicMaterial()), g = m.addGeometry(rod), s = new Sieve(m, n, false, still); for (let i = 0; i < n; i++) { m.setMatrixAt(m.addInstance(g), new THREE.Matrix4().compose(new THREE.Vector3((i * 37) % 71 - 15, 0, (i * 53) % 73 - 15), new THREE.Quaternion().setFromEuler(new THREE.Euler((i % 5) * 0.3, i, 0)), new THREE.Vector3(1, 1 + (i % 3) * 0.4, 1))); s.add(i, g); s.reach(i, true); } return { m, s }; };
+    const a = make(true), b = make(false), M = new THREE.Matrix4(), V = new THREE.Vector3(), p = rod.attributes.position!; let less = 0;
+    for (let q = 0; q < 40; q++) {
+      const c = view(20 + q * 0.4, 20 + Math.sin(q) * 2); if (q % 9 === 4) { c.rotateZ(0.03); c.updateMatrixWorld(); } /* Beben */ a.s.look(c); b.s.look(c); const f = frustum(c);
+      for (let i = 0; i < n; i++) { const on = a.m.getVisibleAt(i); if (on) expect(b.m.getVisibleAt(i)).toBe(true); else if (b.m.getVisibleAt(i)) less++; if (on) continue; a.m.getMatrixAt(i, M); for (let v = 0; v < p.count; v++) expect(f.containsPoint(V.fromBufferAttribute(p, v).applyMatrix4(M))).toBe(false); }
+    } expect(less).toBeGreaterThan(200);
+  });
   it('das Vorwärmen lässt nichts unsichtbar zurück, was vor der Kamera steht', () => {
     const mesh = new THREE.BatchedMesh(3, 24, 36, new THREE.MeshBasicMaterial()), g = mesh.addGeometry(new THREE.BoxGeometry(2, 4, 2)), s = new Sieve(mesh, 3), scene = new THREE.Scene(); scene.add(mesh);
     [[20, 20], [21, 22], [400, 400]].forEach(([x, z], i) => { mesh.setMatrixAt(mesh.addInstance(g), new THREE.Matrix4().makeTranslation(x!, 2, z!)); s.add(i, g); s.reach(i, true); });
