@@ -71,13 +71,16 @@ Jetzt hängt bei 59 Figuren wieder, was sichtbar hängt. Vier behalten starre Kl
 
 - **Bilder:** jede geänderte Figur in Ruhe, Lauf, Hieb und Sturz von vorn, beiden Seiten und hinten. Gesprächsfiguren zusätzlich im feinen Netz beim Gehen. `anchor_hauler`, `fog_singer`, `ash_shaman` und `shadeling` in acht Einzelbildern beim Anhalten: Bart, Zopf und Mähne eilen nach und kommen zur Ruhe.
 - **Durchstoßen:** `node tools/modelle/ketten.mjs --stoss <name>` misst, wie viel vom Bein durch den Stoff kommt. Bei den meisten weniger als vorher, etwa `rime_walker`, `lost`, `lure_fisher` und `npc_merchant`. Bei Maera stach die Robe schon früher am Saum durch den Umhang, das ist behoben.
+- **Nachgang von hinten** (Blick 3,4 in Lauf, Angriff, Hieb, Niederlage, alle Figuren vergrößert): Bei `npc_guest_bath`, `npc_ysolde` und `film_linn` stieß der Schuh durch den Saum. Der Stoff weicht den Füßen dort jetzt weiter aus. Bei `c_arcanist` schien schon im Stand das Futter als dunkler Keil durch den Mantel; es liegt jetzt tiefer (`tuck` in `haengen.mjs`).
 - **Tests:** alle Dateien `tests/figures.*` und `tests/modelle.*`, dazu `tests/laden.test.ts` nach `npm run build`. Kein Test abgeschwächt, keine Paketgrenze angehoben. Neu: `tests/figures.ketten.leute.test.ts`.
 - **Bildnisse:** 47 neu gezeichnet.
 - Größte Spieldatei der Runde: `npc_frauke` mit gut 149 kB, unter der Grenze von 150 kB. Jede Figur bleibt unter 128 Knochen.
 
 ## Offen
 
-- Kommen im Kampf große Schritte und tiefe Ausfälle zusammen, zeigt sich bei `c_arcanist` ein Stiefel kurz am hinteren Mantelsaum. Vorher standen dort beide Beine hindurch.
+- Bei `c_arcanist` ist der angehobene Stiefel im Lauf und im tiefen Ausfall hinten am Mantel noch kurz zu sehen. Vorher stand dort das ganze Bein hindurch.
+- Im Knien zeigt sich bei einigen Mänteln der Absatz am hinteren Saum (`sol_crossbow`, `sol_pike`, `npc_ysolde`): Der Unterschenkel liegt dort flach auf dem Boden.
+- `film_linn` hat dunkle Hautflächen zwischen Ärmeln und Rumpf, sobald sie die Arme abspreizt. Sie stammen aus der Vorlage und waren schon vorher da.
 - Einige Röcke liegen im Sturz für einen Augenblick auf den Schienbeinen auf, statt ganz um sie herumzufallen (`npc_greta`, `mirror_bearer`).
 - Die Darsteller des Films sind einzeln geprüft, nicht im fertigen Filmablauf.
 - Bildrate ist nicht auf einem Gerät gemessen. Gerechnet werden nur Ketten, an denen etwas hängt; ein Rock kostet sechs bis acht kurze Bahnen je Figur.
