@@ -35,14 +35,19 @@ import { openView, placeMark, planQuest, questSite } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
 export function generateLevel(spec: MapSpec): LevelMap {
-  if (spec.regionId === 'hub') return trim(assemble(spec, bareLevel(spec)), { keep: (p) => p.collide > 0 && !p.soft, reach: 0.45 });
+  if (spec.regionId === 'hub') {
+    // Wechselnde Bilder eines Dings liegen auf demselben Körper: Rückt nur das Bild, stößt man daneben an
+    const m = assemble(spec, bareLevel(spec)), firm = (p: LevelMap['props'][number]) => p.collide > 0 && !p.soft, at = (p: { x: number; z: number }) => `${p.x} ${p.z}`, bodies = new Set(m.props.filter(firm).map(at));
+    return trim(m, { keep: (p) => firm(p) || bodies.has(at(p)), reach: 0.45 });
+  }
   if (!spec.early) return finish(assemble(spec, bareLevel(spec)));
   // Früher Morgen: erst die Tageskarte aufräumen, danach weicht den Tüchern (und einer Tür samt ihrem Raum) nur, was neben ihnen steht
-  const day = finish(bareLevel(spec)), map = assemble(spec, day), key = (i: { kind: string; x: number; z: number }) => `${i.kind} ${i.x} ${i.z}`, had = new Set(day.interactables.map(key)), fresh = map.interactables.filter((i) => !had.has(key(i)));
-  return finish(map, { only: (p: { x: number; z: number }) => p.z >= day.h || fresh.some((i) => hypot(i.x - p.x, i.z - p.z) < 5) });
+  const day = finish(bareLevel(spec)), map = assemble(spec, day), key = (i: { kind: string; x: number; z: number }) => `${i.kind} ${i.x} ${i.z}`, had = new Set([...day.interactables, ...day.props].map(key)), fresh = map.interactables.filter((i) => !had.has(key(i)));
+  /* Die Tür hängt auch am Tag dort: Um sie herum läuft alles wie im einzigen Gang der Tageskarte */ const doors = fresh.filter((i) => i.kind === 'ice_door');
+  return finish(map, { only: (p) => p.z >= day.h || fresh.some((i) => hypot(i.x - p.x, i.z - p.z) < 5), settled: (q) => had.has(key(q)) && !doors.some((i) => hypot(i.x - q.x, i.z - q.z) < 8) });
 }
 /** Letzte Handgriffe an jeder Karte außer der Zuflucht: Nachlese, feste Körper, trockene Füße, Spuren um alles herum */
-export const finish = (m: LevelMap, o: Omit<NonNullable<Parameters<typeof trim>[1]>, 'only'> & { only?: (p: { x: number; z: number }) => boolean } = {}): LevelMap => trodden(dryFeet(ashore(firm(trim(m, o)), o.only)));
+export const finish = (m: LevelMap, o: Parameters<typeof trim>[1] = {}): LevelMap => trodden(dryFeet(ashore(firm(trim(m, o)), o.only)));
 const assemble = (spec: MapSpec, bare: LevelMap): LevelMap => { const map = spec.early ? withCloths(bare) : bare; if (spec.early) map.early = true; return withDoorOf(spec) ? part('doors')(map, doorOf(spec), { empty: spec.door?.empty, shut: spec.door?.shut ?? (!!spec.quest && spec.quest.kind !== 'door'), goal: spec.quest?.kind === 'door' }) : map; };
 /** Dieselbe Karte ohne vereiste Tür */
 export function bareLevel(spec: MapSpec): LevelMap {

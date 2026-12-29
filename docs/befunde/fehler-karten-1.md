@@ -9,7 +9,7 @@ Zweig `claude/fehler-karten-1`, Ausgangsstand `9cb81dd`. Auftrag: `fehlersuche-a
 - **B** Raumbild in der echten Spielansicht (`e2e/orte.mjs`, 900×615, weiter Ausschnitt), auf Bögen durchgesehen, Verdächtiges vergrößert.
 - **T** Test in der Suite.
 
-Spalte „vorher → nachher“: Funde der Vollmessung am Ausgangsstand und am Endstand mit demselben Startwert. Was am Endstand übrig ist, ist nach Arten bewertet und unter „Für gut befunden“ erklärt. Jeder Raum der Auftragskarten wurde im Bild angesehen; nach der letzten Änderung an den Karten wurden die 29 Räume neu aufgenommen, die sich seitdem unterschieden. Den Haken setzt eine andere Session.
+Spalte „vorher → nachher“: Funde der Vollmessung am Ausgangsstand und am Endstand mit demselben Startwert. Was am Endstand übrig ist, ist nach Arten bewertet und unter „Für gut befunden“ erklärt. Den Haken setzt eine andere Session.
 
 ## 1. Funde
 
@@ -50,6 +50,8 @@ Spalte „vorher → nachher“: Funde der Vollmessung am Ausgangsstand und am E
 | 33 | Zuflucht, Bekanntes aus dem Auftrag: glatte Bodenkacheln in `altar.mjs quer` | kein Fehler des Spiels | `altar.mjs` unterdrückt das Zeichnen zwischen den Aufnahmen und damit das einmalige Backen der Bodenmuster. In derselben App ohne diese Bremse zeichnet niedrige Stufe Pflaster, kein Gerät sieht die Kacheln | – | B im echten Spiel, niedrig und hoch |
 | 34 | Wald | winzige Pfützenreste mitten auf dem Weg | Wege übermalen Tümpel bis auf ein paar Felder | `shore.ts` `drain`: Reste unter 7 Feldern verschwinden, zweiter Durchgang am Ende | M, B, T `karten.regeln` |
 | 35 | Wald (gemeldete Stellen), alle Gebiete | Zäune, Kisten, Fässer, Schilder und Tafeln stehen im Flachwasser oder auf der Uferkante | Wege und Tümpel legen sich erst nach dem Aufstellen darüber | `gen/ashore.ts`: rückt sie an Land, meidet Tore, Hänge und Sonnentücher und prüft den Weg; ohne Platz entfällt das Stück. Im Nebelmeer nur Aufzeichnungen, dort stehen Kisten im Watt mit Absicht | M (ufer), B, T `karten.regeln` |
+| 36 | früher Morgen, Wald | Krüge fernab der Tücher stehen anders als am Tag, Bewuchs rückt ohne Anlass; nach dem Zusammenführen rot | der zweite Aufräumgang fasste alles in der Nähe neu an, `ashore` kannte keine Eingrenzung | `ashore.ts` `only`, `trim.ts` `settled`: es rückt nur, was ein Tuch oder etwas eben Verschobenes berührt | T `world.early`, 4 bis 10 statt bis 22 Unterschiede |
+| 37 | Zuflucht, zerbrochene Säule am Archiv | man stößt 12 cm neben ihr an | das Bild rückte vor einem Farn weg, sein Körper blieb stehen | `builder.ts`: Bilder bleiben auf ihrem Körper | T `world.colliders` |
 
 ## 2. Auftragskarten
 
@@ -149,7 +151,7 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 
 | Auftrag | Räume im Bild | vorher | nachher | nachgeprüft |
 |---|---|---|---|---|
-| Dreimal kurz (`cellar_knocks`) | 6 | luft 11, durch 1 | luft 10 | M, B · N5 ☑ B |
+| Dreimal kurz (`cellar_knocks`) | 6 | luft 11, durch 1 | luft 11 | M, B · N5 ☑ B |
 | Der lauteste Mann der Stadt (`cellar_crier`) | 7 | durch 2 | sauber | M, B · N5 ☑ B |
 | Wer hat die Essensglocke? (`cellar_bell`) | 6 | sauber | sauber | M, B · N5 ☑ B |
 | Frisches Brot (`cellar_oven`) | 7 | luft 1, durch 2 | luft 1, leer 1 | M, B · N5 ☑ B |
@@ -274,18 +276,18 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 | 2 | versunken 4, durch 1 | versunken 4, licht 1 |
 | 3 | versunken 7, durch 1 | versunken 7, licht 2 |
 | 4 | steckt 1, schwebt 1, versunken 4, durch 1 | versunken 4, licht 2 |
-| 5 | schwebt 2, versunken 5, luft 2 | versunken 5, luft 2, licht 2 |
+| 5 | schwebt 2, versunken 5, luft 2 | versunken 5, luft 2, ufer 1, licht 2 |
 | 6 | schwebt 1, versunken 10, durch 1 | versunken 10, licht 2 |
 | 7 | schwebt 3, versunken 4, luft 2, durch 1 | versunken 4, luft 2, licht 1 |
 | 8 | schwebt 2, versunken 2, luft 2 | versunken 2, luft 2, licht 2 |
 | 9 | schwebt 2, versunken 2, luft 3 | versunken 2, luft 3, licht 2 |
-| 10 | versunken 4, luft 1 | versunken 4, licht 2 |
-| 11 | schwebt 1, versunken 6 | versunken 6, leer 1, licht 1 |
+| 10 | versunken 4, luft 1 | versunken 4, luft 1, licht 2 |
+| 11 | schwebt 1, versunken 6 | versunken 6, ufer 2, leer 1, licht 1 |
 | 12 | schwebt 2, versunken 4 | schwebt 1, versunken 4, licht 2 |
 | 13 | schwebt 2, versunken 5 | schwebt 1, versunken 5, licht 2 |
-| 14 | steckt 1, schwebt 1, versunken 3 | steckt 1, schwebt 1, versunken 3, leer 1, licht 2 |
-| 15 | schwebt 1, versunken 2 | versunken 2, licht 1 |
-| 16 | schwebt 2, versunken 1 | versunken 1, licht 1 |
+| 14 | steckt 1, schwebt 1, versunken 3 | steckt 1, schwebt 1, versunken 3, ufer 1, leer 1, licht 2 |
+| 15 | schwebt 1, versunken 2 | versunken 2, ufer 1, licht 1 |
+| 16 | schwebt 2, versunken 1 | versunken 1, ufer 1, licht 1 |
 | 17 | schwebt 1, versunken 4, luft 3 | versunken 4, luft 3, licht 2 |
 | 18 | schwebt 1, versunken 4, licht 1 | versunken 4, licht 2 |
 | 19 | schwebt 1, versunken 5 | versunken 5, licht 1 |
@@ -295,11 +297,11 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 | 23 | versunken 3, durch 1 | versunken 3, licht 1 |
 | 24 | schwebt 2, versunken 2 | versunken 2, leer 2, licht 1 |
 | 25 | schwebt 2, versunken 4 | schwebt 1, versunken 4, leer 1, licht 1 |
-| 26 | schwebt 3, versunken 2, luft 1 | versunken 2, luft 1, licht 1 |
-| 27 | schwebt 3, versunken 9 | schwebt 2, versunken 9, ufer 1, licht 2 |
+| 26 | schwebt 3, versunken 2, luft 1 | versunken 2, luft 1, ufer 1, licht 1 |
+| 27 | schwebt 3, versunken 9 | schwebt 2, versunken 9, ufer 2, licht 2 |
 | 28 | schwebt 1, versunken 9 | versunken 9, licht 3 |
 | 29 | schwebt 1, versunken 3 | versunken 3, licht 2 |
-| 30 | schwebt 2, versunken 4, luft 3 | schwebt 1, versunken 4, luft 3, licht 1 |
+| 30 | schwebt 2, versunken 4, luft 3 | schwebt 1, versunken 4, luft 3, ufer 1, licht 1 |
 
 ### Valtheris: 148 Orte im Bild
 
@@ -308,7 +310,7 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 | 1 | schwebt 6, luft 2, durch 3 | luft 2 |
 | 2 | schwebt 3, luft 9, durch 2 | luft 8 |
 | 3 | schwebt 2, luft 1, durch 6 | luft 4 |
-| 4 | schwebt 2, durch 4 | luft 1 |
+| 4 | schwebt 2, durch 4 | luft 1, ufer 1 |
 | 5 | schwebt 8, durch 2 | schwebt 1, luft 25 |
 | 6 | schwebt 10, luft 2, durch 4 | versunken 1, luft 1 |
 | 7 | schwebt 5, luft 15, durch 2 | schwebt 2, luft 16 |
@@ -325,14 +327,14 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 | 18 | schwebt 8, luft 1, durch 5 | schwebt 1 |
 | 19 | schwebt 8, luft 4, durch 2 | versunken 1 |
 | 20 | schwebt 5, versunken 1, luft 35, durch 6 | versunken 1, luft 1, leer 1 |
-| 21 | schwebt 4, luft 6, durch 5 | luft 9 |
+| 21 | schwebt 4, luft 6, durch 5 | luft 8, ufer 1 |
 | 22 | schwebt 4, durch 3 | sauber |
 | 23 | schwebt 6, luft 2, durch 4 | schwebt 1, luft 2 |
 | 24 | schwebt 1, versunken 1, luft 3, durch 6 | versunken 1, luft 3 |
 | 25 | schwebt 6, versunken 1, luft 6, durch 3 | versunken 1, luft 5 |
 | 26 | schwebt 4, luft 8, durch 3 | luft 8 |
 | 27 | schwebt 13, durch 3 | schwebt 1, luft 1 |
-| 28 | schwebt 7, luft 5, durch 6 | sauber |
+| 28 | schwebt 7, luft 5, durch 6 | ufer 1 |
 | 29 | schwebt 3, luft 14, durch 2 | sauber |
 | 30 | schwebt 2, luft 10, durch 5 | schwebt 1, luft 6 |
 
@@ -410,36 +412,36 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 
 | Startwert | vorher | nachher |
 |---|---|---|
-| 1 | steckt 1, versunken 5, durch 15 | leer 4 |
-| 2 | steckt 1, versunken 4, durch 11 | leer 4 |
-| 3 | steckt 1, versunken 4, durch 16 | leer 5 |
-| 4 | versunken 14, durch 15 | versunken 1, leer 4 |
+| 1 | steckt 1, versunken 5, durch 15 | ufer 1, leer 4 |
+| 2 | steckt 1, versunken 4, durch 11 | ufer 5, leer 4 |
+| 3 | steckt 1, versunken 4, durch 16 | ufer 4, leer 5 |
+| 4 | versunken 14, durch 15 | versunken 1, ufer 1, leer 4 |
 | 5 | versunken 9, durch 14 | leer 3 |
-| 6 | versunken 7, durch 16 | versunken 1, leer 4, licht 1 |
-| 7 | versunken 11, durch 18 | leer 4 |
+| 6 | versunken 7, durch 16 | versunken 1, ufer 2, leer 4, licht 1 |
+| 7 | versunken 11, durch 18 | ufer 2, leer 4 |
 | 8 | versunken 3, durch 19 | leer 2 |
-| 9 | versunken 13, durch 16 | versunken 1, leer 2 |
-| 10 | steckt 1, versunken 14, durch 13 | leer 1 |
-| 11 | versunken 15, durch 12 | versunken 2, leer 2 |
-| 12 | versunken 14, durch 19 | leer 5 |
-| 13 | versunken 5, durch 19 | leer 2 |
-| 14 | versunken 15, durch 17 | versunken 1, leer 5 |
-| 15 | versunken 15, durch 17 | versunken 1, leer 4 |
-| 16 | versunken 10, durch 15 | leer 2 |
-| 17 | versunken 12, durch 14 | leer 7 |
-| 18 | versunken 6, durch 16 | versunken 1, leer 8 |
-| 19 | versunken 6, durch 15 | versunken 1, leer 6, licht 1 |
-| 20 | versunken 3, durch 11 | leer 3 |
-| 21 | versunken 12, durch 16 | leer 3 |
-| 22 | versunken 8, durch 15 | leer 5 |
-| 23 | steckt 1, versunken 11, durch 14 | leer 5 |
-| 24 | versunken 11, durch 20 | leer 3 |
-| 25 | steckt 1, versunken 9, durch 16 | leer 2 |
-| 26 | versunken 7, durch 19 | leer 6 |
-| 27 | steckt 1, versunken 14, durch 15 | leer 5 |
-| 28 | versunken 6, durch 14 | leer 7 |
-| 29 | versunken 12, durch 19 | versunken 1, leer 6 |
-| 30 | versunken 12, durch 19 | versunken 3, leer 6 |
+| 9 | versunken 13, durch 16 | versunken 1, ufer 2, leer 2 |
+| 10 | steckt 1, versunken 14, durch 13 | ufer 1, leer 1 |
+| 11 | versunken 15, durch 12 | versunken 2, ufer 1, leer 2 |
+| 12 | versunken 14, durch 19 | ufer 4, leer 5 |
+| 13 | versunken 5, durch 19 | ufer 3, leer 2 |
+| 14 | versunken 15, durch 17 | versunken 1, ufer 2, leer 5 |
+| 15 | versunken 15, durch 17 | versunken 1, ufer 2, leer 4 |
+| 16 | versunken 10, durch 15 | ufer 2, leer 2 |
+| 17 | versunken 12, durch 14 | ufer 3, leer 7 |
+| 18 | versunken 6, durch 16 | versunken 1, ufer 3, leer 8 |
+| 19 | versunken 6, durch 15 | versunken 1, ufer 2, leer 6, licht 1 |
+| 20 | versunken 3, durch 11 | ufer 2, leer 3 |
+| 21 | versunken 12, durch 16 | ufer 2, leer 3 |
+| 22 | versunken 8, durch 15 | ufer 1, leer 5 |
+| 23 | steckt 1, versunken 11, durch 14 | ufer 2, leer 5 |
+| 24 | versunken 11, durch 20 | ufer 3, leer 3 |
+| 25 | steckt 1, versunken 9, durch 16 | ufer 4, leer 2 |
+| 26 | versunken 7, durch 19 | ufer 3, leer 6 |
+| 27 | steckt 1, versunken 14, durch 15 | ufer 3, leer 5 |
+| 28 | versunken 6, durch 14 | ufer 4, leer 7 |
+| 29 | versunken 12, durch 19 | versunken 1, ufer 3, leer 6 |
+| 30 | versunken 12, durch 19 | versunken 3, ufer 2, leer 6 |
 
 ### Himmelskette: 51 Orte im Bild
 
@@ -510,7 +512,7 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 - **Fehlende Wahrzeichen:** In den übrigen 122 Räumen fehlt ein Stück, das eine Szene wollte, weil es keinen freien Platz gibt. Im Bild ist keiner dieser Räume kahl oder unverständlich. Mehr Dinge hineinzuzwingen würde Wege verengen.
 - **Ufer:** Kerzen und Tafeln am Rand der weiten Becken im Heiligtum bleiben, sonst wäre das Becken trocken.
 - **Boot in „Onnos Sommerküche“** (`sea_dill`): liegt im Becken, das Heck berührt die Einfassung.
-- **Luft:** 492 Berührstellen auf 339 Karten, in der Mitte 0,40 m, neun von zehn unter 0,82 m, die weiteste 2,5 m. Es sind Rohre, Glockengestelle, Treibholz und Karren, deren sichtbares Modell flacher ausläuft als der Körper.
+- **Luft:** 495 Berührstellen auf 339 Karten, in der Mitte 0,39 m, neun von zehn unter 0,82 m, die weiteste 2,5 m. Es sind Rohre, Glockengestelle, Treibholz und Karren, deren sichtbares Modell flacher ausläuft als der Körper.
 - **Steckt, pfosten, weg:** Es bleiben ein Feuerbecken an einer Turmruine (Wald 14, 0,08 m² Berührung), drei Leinenpfosten an Bögen und einer Ruine (`valtheris_printers`, `sea_sailmakers`), im Bild unauffällig, und der Anfang der Fußspur in `sanctum_mushrooms`: Die Spur beginnt neben dem Käfig und muss nicht betreten werden, wie am Ausgangsstand.
 - **Schwebt:** Es bleiben Stücke, die zu gut der Hälfte über eine Kante reichen. Im Wald stehen sie in unbegehbarem Fels, Wald oder Ruinengelände, in Valtheris und an der Kette sind es Trümmer, Felsen, Standbilder und der große Nagel, die auf der Kante aufsitzen. 18 dieser Stellen sind vergrößert angesehen.
 - **Durch:** Einzelne Treppen, Altäre, Säcke bleiben ohne Körper, weil sonst ein Weg oder eine Fußspur versperrt wäre.
@@ -526,17 +528,14 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 
 - **Karten 2 (P6):** Die Regeln in `firm.ts`, `trim.ts` und `crown` wirken auch in Aschelande, Wüste, Zitadelle, Frostkrone und Morgenland. Still verlorene Wahrzeichen dort zeigt `GEBIET=ashlands npx vite-node tests/karten.verloren.ts`.
 - **Karten 2 (P6):** Gleisstücke mit Länge null am Knick mancher Strecken der Aschelande (`ashlands_kit.ts` `rails`), unsichtbar und ohne Folgen.
-- **Leute und Tiere:** Die Decke des Maultiers wirkt in Valtheris grell rot-orange.
+- **Leute und Tiere:** Die Decke des Maultiers wirkt in Valtheris grell rot-orange. Behoben in N5-11.
 
 ## 10. Für den Lead
 
-- **Gemeinsame Tore:** Seit `73e13ee0` gehört ein Tor manchmal zwei Räumen (`also`). Einige Tests suchten es nur über `roomId`; dadurch waren `world.generator`, `world.quests`, `world.climb` und `world.ways` nach dem Einmischen von `4bf43cc5` rot, die Karten selbst waren in Ordnung. `world.generator`, `world.quests`, `world.climb`, `world.events` und `world.director` sind wortgleich aus `claude/nach-karten-1` übernommen. `world.ways` ist genauso umgestellt (`bars`) und fehlt dort noch. Keine Grenze ist geändert.
-- Die 20 gemeldeten Waldstellen sind groß angesehen. Echte Fehler waren Zäune, Kisten und Schilder im Wasser und Pfützenreste (Nr. 34, 35). Kein Fehler: der Pilzstamm auf dem Ufer (`doors_mill`, Raum 4), der Stamm in `hunt_banner`, Raum 3 (er ist das Tor) und Dinge, die nah beieinanderstehen, sich am Modell aber nicht berühren.
-- Die Nachprüfung N5 arbeitet auf `claude/nach-karten-1` schon weiter an diesen Regeln (`shore.ts`, `ashore.ts`, `trim.ts`). Dieser Bericht beschreibt den Stand davor, einschließlich des Hauptzweigs `4bf43cc5`.
-- Die doppelten Gitter auf kurzen Wegen der Kette sind inzwischen im Hauptzweig gelöst (`73e13ee0`).
 - In `trim.ts` sind neu: `beds`, `moored`, `inLine` und die Wegprobe in `brim` (eigener Commit). `world.ways` sanctum und `world.quests` sea_lures sind damit grün.
 - Eine Nachricht an deine Session ließ sich von hier nicht zustellen (vertrauenswürdiges Gerät verlangt), darum steht alles hier.
-- Doppelte Gitter auf kurzen Wegen der Kette (freie Karte 3, Raum 7): Beide Räume setzen ihr Tor, dazwischen liegen 2 m. Es funktioniert, sieht aber doppelt aus. Ein Tor wegzulassen wäre ein Eingriff in die Kampfregeln, darum nicht geändert.
+- Die 20 gemeldeten Waldstellen sind groß angesehen. Echte Fehler waren Zäune, Kisten und Schilder im Wasser und Pfützenreste (Nr. 34, 35). Kein Fehler: der Pilzstamm auf dem Ufer (`doors_mill`, Raum 4), der Stamm in `hunt_banner`, Raum 3 (er ist das Tor) und Dinge, die nah beieinanderstehen, sich am Modell aber nicht berühren.
+- Die doppelten Gitter auf kurzen Wegen der Kette hat N5 gelöst (N5-1).
 
 ## 11. Nachprüfung (Session N5)
 
@@ -578,6 +577,10 @@ Zweig `claude/nach-karten-1`. Eigene Bilder mit anderem Startwert (11 statt 7), 
 - Die Frage nach leeren Räumen durch das Aufräumen: Kein Raum wirkt gestaltlos. Wo Zäune oder Kisten aus dem Wasser gerückt sind, stehen sie jetzt am Ufer.
 - Die Funde 1 bis 34 der ersten Session: In den eigenen Bildern keiner wieder aufgetaucht, außer Nr. 30 (Ringbecken, hier N5-4 und N5-5) und Nr. 34 (Pfützenreste, hier N5-7).
 
+### Früher Morgen und Zuflucht
+
+Die strengeren Regeln für Farn und Ufer rückten am frühen Morgen auch Dinge fern der Tücher und verschoben Farn in der Zuflucht. Beide Sessions haben das gefunden; es gilt die Fassung aus `claude/fehler-karten-1` (`settled` in `gen/trim.ts`).
+
 ### Nicht abgehakt
 
 - **Freie Karten 1 bis 30:** Die Werte der ersten Session sind nicht einzeln nachgemessen, statt dessen andere Startwerte.
@@ -586,7 +589,7 @@ Zweig `claude/nach-karten-1`. Eigene Bilder mit anderem Startwert (11 statt 7), 
 
 ### Für andere Bereiche
 
-- **Oberfläche:** `tests/app.recovery.test.ts` „nennt Geborgenes und Verlorenes in Klartext“ ist rot, auch auf `claude/kind-ptolemy-tos089` allein: Zwischen Zahl und „Gold“ steht ein anderes Leerzeichen als erwartet.
+- **Oberfläche:** Der rote Test „nennt Geborgenes und Verlorenes in Klartext“ ist auf dem Leitzweig inzwischen behoben.
 
 ### Für den Lead
 

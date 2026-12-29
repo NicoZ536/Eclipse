@@ -18,16 +18,16 @@ const STRAY = /^(fence|crate|barrel|urn|table|sacks|skull_pile|garden_bench|weap
 /** Luft bis zum Ufer, Suchweite in Metern, Richtungen */
 const SHORE = 0.35, /** und bis zum Hang */ BANK = 0.6, FAR = 5, /** Truhen und Fundstücke dürfen weiter: Sie entfallen nie */ WIDE = 9, TURNS = 16;
 
-/** `only`: Bei der Morgenkarte darf nur weichen, was neben einem Tuch steht */
-export function ashore(m: LevelMap, only: (p: { x: number; z: number }) => boolean = () => true): LevelMap {
+/** `only`: nur diese dürfen rücken (zweiter Gang am frühen Morgen, sonst sähe die Karte fern der Tücher anders aus als am Tag) */
+export function ashore(m: LevelMap, only: (q: { x: number; z: number }) => boolean = () => true): LevelMap {
   if (WET.has(m.regionId) || m.scene) return m;
   const { w } = m, sea = m.regionId === 'mistsea', wet = (x: number, z: number) => { const i = Math.floor(z) * w + Math.floor(x); return m.solid[i] ? m.fill[i] === SOLID.water : m.ground[i] === GROUND.shallow; }, open = (x: number, z: number) => !m.solid[Math.floor(z) * w + Math.floor(x)];
   /** Steht ein Fuß im Wasser oder auf der Kante? */
   const damp = (s: Spot, air: number) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; for (let i = 0; i < S.bits.length; i++) { if (!(S.bits[i]! & 3)) continue; const x = s.x + S.xs[i]! * c + S.zs[i]! * n, z = s.z + S.zs[i]! * c - S.xs[i]! * n; if (wet(x, z) || (air > 0 && (wet(x + air, z) || wet(x - air, z) || wet(x, z + air) || wet(x, z - air)))) return true; } return false; };
   /** Ganz auf offenem Grund, nicht an Hang oder Mauer */ const level = (s: Spot) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; for (let i = 0; i < S.bits.length; i++) { if (!(S.bits[i]! & 3)) continue; const x = s.x + S.xs[i]! * c + S.zs[i]! * n, z = s.z + S.zs[i]! * c - S.xs[i]! * n; for (const d of [-BANK, BANK]) if (!open(x + d, z) || !open(x, z + d)) return false; } return true; };
   const all = new Around(), late: { s: Spot; n: number; thing: boolean }[] = [], used = m.interactables.filter((i) => i.kind !== 'breakable');
-  m.props.forEach((p, n) => { const s = p.hidden ? null : propSpot(p, true); if (!s) return; if (!sea && only(p) && STRAY.test(p.kind) && open(p.x, p.z) && !used.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3) && damp(s, 0)) late.push({ s, n, thing: false }); else all.add(s); });
-  m.interactables.forEach((i, n) => { const s = thingSpot(i); if (!s) return; if (only(i) && (sea ? i.kind === 'lore' : FOUND.test(i.kind)) && !i.data.event && i.data.stack === undefined && open(i.x, i.z) && damp(s, 0)) late.push({ s, n, thing: true }); else all.add(s); });
+  m.props.forEach((p, n) => { const s = p.hidden ? null : propSpot(p, true); if (!s) return; if (!sea && STRAY.test(p.kind) && only(p) && open(p.x, p.z) && !used.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3) && damp(s, 0)) late.push({ s, n, thing: false }); else all.add(s); });
+  m.interactables.forEach((i, n) => { const s = thingSpot(i); if (!s) return; if ((sea ? i.kind === 'lore' : FOUND.test(i.kind)) && only(i) && !i.data.event && i.data.stack === undefined && open(i.x, i.z) && damp(s, 0)) late.push({ s, n, thing: true }); else all.add(s); });
   if (!late.length) return m;
   for (const g of m.gates) { const s = gateSpot(g); all.add({ ...s, shape: slab(s.shape.w * SIZE + 0.6, s.shape.h * SIZE + 0.6) }); }
   const props = new Map<number, PropPlacement | null>(), things = new Map<number, { x: number; z: number }>(), clear = offRoad(m);
