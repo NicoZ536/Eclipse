@@ -22,6 +22,20 @@ export function slim(w: number, h: number, on: (i: number) => boolean): Uint8Arr
   const out = new Uint8Array(w * h); for (let i = 0; i < out.length; i++) out[i] = on(i) ? 1 : 0; const full = out.slice();
   for (let z = 1; z < h - 1; z++) for (let x = 1; x < w - 1; x++) { let all = true; for (let b = -1; b <= 1 && all; b++) for (let a = -1; a <= 1; a++) if (!full[(z + b) * w + x + a]) { all = false; break; } if (all) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) out[(z + b) * w + x + a] = 0; } return out;
 }
+/** Große flache Bodenstücke und ihr Halbmesser (m): Der Boden wellt sich um bis zu 7 cm, sie sind nur 3 bis 9 cm hoch. Ohne ebenen Grund stieße er hindurch. */
+const LEVEL: Readonly<Record<string, number>> = { hammer_pad: 3.2, plinth: 2.1, straw_mat: 2.3, fur_rug: 2, rail_track: 2.3, path_altar: 2.2 };
+/** 0 = ganz eben, 1 = gewellt; `null`, wenn auf der Karte nichts davon liegt */
+function unevenness(m: LevelMap): Float32Array | null {
+  let out: Float32Array | null = null;
+  for (const p of m.props) {
+    const r = (LEVEL[p.kind] ?? 0) * (p.scale ?? 1); if (!r) continue; out ??= new Float32Array(m.w * m.h).fill(1);
+    // Ganz eben bis eine Zelle über den Rand hinaus, weil zwischen den Zellen gemittelt wird
+    for (let z = Math.max(0, Math.floor(p.z - r - 3)); z <= Math.min(m.h - 1, p.z + r + 3); z++) for (let x = Math.max(0, Math.floor(p.x - r - 3)); x <= Math.min(m.w - 1, p.x + r + 3); x++) {
+      const i = z * m.w + x; out[i] = Math.min(out[i]!, ss(r + 0.8, r + 2.4, Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z)));
+    }
+  }
+  return out;
+}
 export function buildField(m: LevelMap): Field {
   const { w, h } = m, n = w * h, dry = m.regionId === 'lightsands', under = m.regionId === 'frostcrown' ? SNOWED : dry ? SANDED : FILL_KIND, sd = new Float32Array(n), kind = new Uint8Array(n), near = new Uint8Array(n);
   // Zwei Chamfer-Durchläufe, die zugleich den nächsten Gegenpart merken
@@ -61,9 +75,10 @@ export function buildField(m: LevelMap): Field {
   for (let i = 0; i < n; i++) if (lane[i] && H[i]! > BED) H[i] = BED;
   const at = (a: Float32Array, x: number, z: number) => { x = Math.min(w - 1.001, Math.max(0, x - 0.5)); z = Math.min(h - 1.001, Math.max(0, z - 0.5)); const X = x | 0, Z = z | 0, u = x - X, v = z - Z, i = Z * w + X; return (a[i]! * (1 - u) + a[i + 1]! * u) * (1 - v) + (a[i + w]! * (1 - u) + a[i + w + 1]! * u) * v; };
   const cell = (x: number, z: number) => Math.min(h - 1, Math.max(0, Math.floor(z))) * w + Math.min(w - 1, Math.max(0, Math.floor(x)));
+  const uneven = unevenness(m);
   return { w, h, sd, kind, near, sdAt: (x, z) => at(sd, x, z), fillAt: (x, z) => near[cell(x, z)]!, kindAt: (x, z) => kind[cell(x, z)]!, solidAt: (x, z) => x < 0 || z < 0 || x >= w || z >= h || !!m.solid[cell(x, z)],
     heightAt(x, z) {
-      const s = at(sd, x, z), f = near[cell(x, z)]!, flat = (noise2(x * 0.7, z * 0.7, 3) - 0.5) * 0.07 * ss(-1.9, -1.1, s); if (s < -0.6) return flat;
+      const s = at(sd, x, z), f = near[cell(x, z)]!, flat = (noise2(x * 0.7, z * 0.7, 3) - 0.5) * 0.07 * ss(-1.9, -1.1, s) * (uneven ? at(uneven, x, z) : 1); if (s < -0.6) return flat;
       const k = ss(-0.5, 0.5, s); let y = at(H, x, z) * k + flat; if (f === SOLID.cliff) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 0.9 * k * ss(1.6, 3.4, s) * (dry ? mesa(x, z) : 1); else if (f === SOLID.void) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 1.5 * k * ss(0, 1.2, s); else y += (noise2(x * 1.1, z * 1.1, 8) - 0.5) * 0.25 * k; return y;
     } };
 }
@@ -71,7 +86,7 @@ export function buildField(m: LevelMap): Field {
 const PILED: ReadonlySet<string> = new Set(['mooring', 'jetty', 'buoy', 'net_rack']);
 /** Standhöhe einer Requisite: Gebäude auf Null. Festes versinkt nie an einer Kante, an der man noch dagegenläuft: auf Grund bleibt es oben, in Ufernähe steht der Sockel knapp unter dem Spiegel. */
 export function propY(f: Field, p: PropPlacement): number {
-  if (p.kind.startsWith('b_')) return 0; const y = f.heightAt(p.x, p.z); if (p.kind === 'boat' && (f.solidAt(p.x, p.z) || y < -0.12 || f.kindAt(p.x, p.z) === GROUND.shallow)) return -0.3; /* schwimmt: Spiegel bei -0,18; an Land steht der Rumpf auf dem Boden */
+  if (p.kind.startsWith('b_')) return 0; if (LEVEL[p.kind] && !f.solidAt(p.x, p.z)) return f.heightAt(p.x, p.z); const y = f.heightAt(p.x, p.z); if (p.kind === 'boat' && (f.solidAt(p.x, p.z) || y < -0.12 || f.kindAt(p.x, p.z) === GROUND.shallow)) return -0.3; /* schwimmt: Spiegel bei -0,18; an Land steht der Rumpf auf dem Boden */
   /* Fels und Wald neben einem Abgrund fallen mit ihm ab: Dort sänke jeder Halt ins Leere, das Stück schwebte */ const f0 = f.fillAt(p.x, p.z); if (y < -0.6 && f.solidAt(p.x, p.z) && f0 !== SOLID.water && f0 !== SOLID.lava && p.kind !== 'chain_link') return y - 0.03;
   const firm = (p.collide > 0 || (p.kind === 'chain_link' && p.variant === 1 && f.solidAt(p.x, p.z))) /* liegende Ketten überspannen Löcher und Kanten */ && f.sdAt(p.x, p.z) < 4.6 || (PILED.has(p.kind) && f.solidAt(p.x, p.z) && f.fillAt(p.x, p.z) === SOLID.water);
   return (firm ? Math.max(f.solidAt(p.x, p.z) ? -0.27 : -0.05, y) : y) - 0.03;
