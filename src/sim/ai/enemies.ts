@@ -9,7 +9,7 @@ import { navOf, walkTo } from './nav';
 import { area } from './kit';
 import { mendable } from '../combat/damage';
 
-export const brain = (id: string, think: (c: Ctx) => void, always?: (w: World, a: Actor, dt: number) => void) => Brains.add(id, (w, a, dt) => { always?.(w, a, dt); const c = begin(w, a, dt); if (!c) return; if (c.gap < 5 && c.def.keep < 4 && !lineClear(w, a.x, a.z, c.t.x, c.t.z)) approach(c); else think(c); }); // Wand oder Tor dazwischen: erst herumlaufen
+export const brain = (id: string, think: (c: Ctx) => void, always?: (w: World, a: Actor, dt: number) => void) => Brains.add(id, (w, a, dt) => { always?.(w, a, dt); const c = begin(w, a, dt); if (!c) return; if (c.gap < 7.5 && c.def.keep < 4 && !lineClear(w, a.x, a.z, c.t.x, c.t.z)) approach(c); else think(c); }); // Wand oder Tor dazwischen: erst herumlaufen. Reicht weiter als jeder Kreis (Kettenwerfer, Möwe: 6 m), sonst wartet einer hinter der Ecke, bis man kommt
 /** Wartet auf einen Angriffsplatz, umkreist solange das Ziel. */
 export const press = (c: Ctx, wait: number, speed = 1): boolean => { if (c.gap < 7 && !requestSlot(c)) { orbit(c, wait, 0.55); return false; } if (c.gap > 0.35) approach(c, speed); else c.a.intent.face = c.dir; return true; };
 /** eigene lebende Helfer */
