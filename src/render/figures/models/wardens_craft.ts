@@ -43,7 +43,7 @@ function stepping(keys: Key[], stance: Pose0, struck = false): Key[] {
 function bolder(q: Key, k: number, stance: Pose0): Key { const o: Key = { ...q }, far = (v: V3, n: 'hipR' | 'spine' | 'chest' | 'head'): V3 => { const s = stance[n] ?? [0, 0, 0]; return [v[0], s[1] + (v[1] - s[1]) * k, s[2] + (v[2] - s[2]) * k]; }; for (const n of ['hipR', 'spine', 'chest', 'head'] as const) if (q[n]) o[n] = far(q[n]!, n); if (q.hip) { const s = stance.hip ?? [0, 0, 0]; o.hip = q.hip.map((x, i) => s[i]! + (x - s[i]!) * (i === 1 && x > s[1] ? 1 : k)) as V3; } return o; }
 /** Ausschwingen nach der Berührung: erst die Hüfte, dann Brust, Kopf, freie Hand; `k` Stärke, `side` neigt den Leib mit. Die festen Zahlenpaare sind Kosinus und Sinus des jeweiligen Verzugs */
 export const ebb = (k: number, side = 0, free = true): Add => (p, _t, u) => {
-  const x = u - 1.3; if (x <= 0 || x > 1.7) return; const e = Math.exp(-1.5 * x) * smoothstep(x / 0.22) * (1 - smoothstep((x - 1.3) / 0.4)) * k, w = 6.4 * x, s = Math.sin(w), c = Math.cos(w);
+  const x = u - 1.3; if (x <= 0 || x > 1.7) return; const e = Math.exp(-1.5 * x) * smoothstep(x / 0.22) * (1 - 0.4 * smoothstep((x - 1.3) / 0.4)) * k, w = 6.4 * x, s = Math.sin(w), c = Math.cos(w);
   p[C.hip + 1]! -= 0.035 * s * e; p[C.spine]! += 0.05 * (0.9211 * s - 0.3894 * c) * e; p[C.chest]! += 0.09 * (0.6967 * s - 0.7174 * c) * e; p[C.chest + 1]! += 0.1 * side * Math.sin(w * 0.8 - 0.6) * e; p[C.hipR + 1]! += 0.05 * side * Math.sin(w * 0.8) * e; p[C.head]! += 0.12 * (-0.0292 * s - 0.9996 * c) * e; p[C.head + 2]! += 0.07 * side * (-0.3233 * s - 0.9463 * c) * e;
   if (free) { p[C.L + 1]! += 0.11 * (0.0707 * s - 0.9975 * c) * e; p[C.L + 2]! += 0.08 * (-0.3233 * s - 0.9463 * c) * e; }
 };
@@ -66,7 +66,7 @@ export interface Shop {
 /** Werkstatt einer Figur: kennt ihre Grundhaltung */
 export function shop(stance: Pose0): Shop {
   const blow = (keys: Key[], o: Work = {}): Move => {
-    const { ebb: k = 1, side = 0, lead = 1, done = 0.72, add, back: _b, raw = false, bold = 1, ...opt } = o, stepped = stepping(join(bold === 1 ? keys : keys.map((q) => bolder(q, bold, stance))), stance, true), seenKeys = raw ? stepped : seen(stepped), out: Key[] = [], two = keys.some((q) => q.two);
+    const { ebb: k = 1, side = 0, lead = 1, done = 0.45, add, back: _b, raw = false, bold = 1, ...opt } = o, stepped = stepping(join(bold === 1 ? keys : keys.map((q) => bolder(q, bold, stance))), stance, true), seenKeys = raw ? stepped : seen(stepped), out: Key[] = [], two = keys.some((q) => q.two);
     for (const key of seenKeys) { const near = key.u < 1.06 ? smoothstep((key.u - 0.62) / 0.24) : key.u < 1.12 ? 1 : 1 - smoothstep((key.u - 1.12) / 0.2); for (const [n, v] of Object.entries(key) as [Part | 'u', never][]) if (n !== 'u') out.push({ u: Math.round((key.u - lead * near * (LEAD[n] ?? 0)) * 1e4) / 1e4, [n]: v }); }
     // Waffe und Hand hängen nach: Auf halbem Weg ist erst ein Drittel geschafft
     for (const [n, part] of [['R', 0.4], ['dR', 0.3]] as const) { const l = seenKeys.filter((q) => q[n]), i = l.findIndex((q) => q.u >= 1 && q.u <= 1.12); if (i > 0 && l[i - 1]!.u >= 0.7 && l[i - 1]!.u < 0.9) out.push({ u: 0.965, [n]: mix(l[i - 1]![n]!, l[i]![n]!, part) as V3 }); }
