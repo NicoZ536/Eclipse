@@ -64,3 +64,4 @@ Steht bei MDN, bei uns zu prüfen:
 - Gleitkommatexturen verlangen auf iOS `highp sampler2D`. Das begrenzt Punkt 6 der Apple-Liste: Knochentextur bleibt `highp`.
 
 Aus three.js 19752: Vorab übersetzen hilft nur, wenn der Zustand beim Übersetzen dem beim Zeichnen gleicht (Lichter, Schatten, Ziel). Gemessen wurden dort 49 ms Blockade vorher, unter 2 ms danach, nicht auf Safari.
+- Stofflagen der Helden (`anim/chains.ts`: `lie`, `raise`, `rod`, `seat`): Haar über dem Umhang und Stab unter ihm kosten im Lauf rund 13 µs je Bild bei der Arkanistin, 5 beim Seelenrufer, 3 beim Wächter. Den größten Teil macht `lie`, es läuft zweimal je Bild. Einmal weniger prüfen ließ das Haar im Knien zittern (`figures.clothbody`).

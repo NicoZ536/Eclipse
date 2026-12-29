@@ -64,6 +64,8 @@ const raised = (m: Move, L: [number, number, number]): Move => ({ ...m, k: m.k.m
 const STUN_LADEN = STATES.stun!.slice(0, 1).map((m) => ({ ...m, k: m.k.map((q) => (q.L ? { ...q, L: [0.46, -0.62, 0.44] as [number, number, number] } : q)) })), NONE: readonly Move[] = [], baked = new WeakMap<Move, Map<Pose, Clip>>();
 /** Benommen mit langem Stab: Er steht vor ihr und stützt sie. Schleifte sein Kopf am Boden, ragte das hintere Ende quer durch Rücken und Umhang */
 export const STUN_STAFF: Own = (([a, b]) => ({ ...a!, more: [b!] }))(STATES.stun!.map((m) => ({ ...m, k: m.k.map((q) => (q.R ? { ...q, R: [-0.68, -0.4, 0.5] as [number, number, number], dR: [-0.3, 0.92, -0.2] as [number, number, number] } : q)) })));
+/** Dieselben Fassungen je Seite mit anderer Waffenhand */
+export const rehanded = (l: Record<Side, readonly Move[]>, to: (q: Key) => Partial<Key>): Own => { const one = (m: Move): Move => ({ ...m, k: m.k.map((q) => (q.R ? { ...q, ...to(q) } : q)) }), side = { front: l.front.map(one), back: l.back.map(one), left: l.left.map(one), right: l.right.map(one) }; return { ...side.front[0]!, side }; };
 /** Bäckt eine Fassung über der Haltung der Figur, einmal je Haltung */
 export function bakeMove(m: Move, stance: Pose, paws = false): Clip { let l = baked.get(m); if (!l) baked.set(m, (l = new Map())); let c = l.get(stance); if (!c) l.set(stance, (c = bakeClip(stance, m.k, m.o, paws))); return c; }
 /** Eine eigene Bewegung */ export interface Own extends Move { /** weitere Fassungen davon */ more?: readonly Move[]; /** andere Fassungen je Kampfstil: Derselbe Schildstoß geht mit dem Hammer anders */ by?: Partial<Record<StyleId, Own>>; /** statt dessen Fassungen je Seite, von der der Stoß kommt */ side?: Record<Side, readonly Move[]> }
