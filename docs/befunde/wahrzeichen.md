@@ -41,3 +41,47 @@ Summe: 120. Die Vorschaubilder des Generators liegen auf einem Host, den diese U
 | Teile je Karte | – | 4,2 bis 11,9 je Teil, zusammen 46,0 |
 | `worldParts` (Grenze 380) | 378,7 | 378,9 |
 | Requisitenhelfer, zuerst (Grenze 375) | 319,4 | 285,9 |
+
+## Schritt 2: Baukasten-Stücke
+
+26 neue Arten (29 Spielarten), jede mit Bauplan, Umriss, Körper und Standort. Sie liegen in drei neuen Teilen (`plan_city`, `plan_waste`, `plan_home`), geladen wird nur, was auf der Karte steht.
+
+| Art | Dreiecke | Steht in |
+|---|---|---|
+| `printing_press` | 2.014 | Druckerei, Halle der großen Presse |
+| `wine_press` | 2.542 | Kelterhof |
+| `kettledrums` | 2.324 | Tjarks Probenraum |
+| `judge_seat` | 1.868 | Gericht, großer Saal |
+| `stage_arch` 0 / 1 | 2.776 / 2.386 | Theater, Puppenbühne / Felsentheater |
+| `portcullis` | 2.722 | Tor am inneren Gitter |
+| `palanquin`, `gallows` | 1.866, 1.628 | freie Karte Valtheris |
+| `coal_tower` | 2.598 | Kohleturm |
+| `salt_hill` | 828 | zwischen den Salzbergen |
+| `donkey` 0 / 1 | 1.518 / 1.878 | Karawanserei; Kopf nickt, Ohren zucken, Schweif pendelt |
+| `toll_gate` | 5.484 | Alte Zollstraße |
+| `dome_ribs` | 3.866 | Sternwarte |
+| `tower_door` | 5.062 | Nesrins Arena, am Fuß des Leuchtturms |
+| `ship_hull` | 4.030 | zwischen den Kielen |
+| `veiled_mirror` | 1.403 | Nesrins Haus, Putzkammer |
+| `bread_oven` | 2.363 | Backhaus, Küche der Zuflucht (ab Ausbau 1, vorher Schutt) |
+| `memorial_stone` | 1.038 | Friedhof der Zuflucht |
+| `grand_lectern` | 1.382 | Halle der Zuflucht |
+| `scarecrow_post` 0 / 1 | 1.650 / 1.666 | der leere Pfahl / Reserve mit Vogelscheuche |
+| `coach`, `toy_dog`, `hammock` | 2.654, 1.426, 1.188 | Land im Morgen; Hängematte auch in der Himmelskette |
+| `great_nail` | 5.944 | unter dem großen Nagel, letzter Rastplatz |
+| `cargo_basket` | 1.677 | freie Karte Himmelskette |
+| `trapdoor` | 2.364 | freie Karte Unterstadt |
+
+**Beim Ansehen gefunden und behoben**
+
+- Presse, Richterstuhl, Bühnen, Pauken und Pfahl standen so weit hinten, dass der Bildrand sie abschnitt. Jetzt etwa 5 bis 7 m hinter der Raummitte.
+- Der Nagel am letzten Rastplatz stand über dem Abgrund und sackte 16 m ab. Er steht nun auf der Plattform.
+- Der Gedenkstein versperrte in der Zuflucht den Durchgang zu den hinteren Gräbern, der Ofen die Lücke zwischen Kiste und Säcken. Beide umgestellt; dafür entfielen zwei namenlose Grabsteine.
+- Esel zu hell, Schaufel auf dem Salzberg las sich als loses „T“ (entfernt).
+- Sechs Baupläne lagen über dem Budget von 2.800 Dreiecken und wurden erleichtert.
+
+**Geänderte gemeinsame Dateien:** `room.ts` (`FIXED`), `canvas.ts` (`COLLIDE`, `OPENWORK`, `LOW`), `mingle.ts`, `quests/mark.ts`, `chapters/citadel.ts` (`cit_bread` zeigt den Ofen), `hub_dress.ts`, `hub_body.ts`, `e2e/orte.mjs` (`--rooms` nimmt auch Namensteile). Körper bestehender Arten sind unverändert.
+
+**Tests:** In `render.environment.test.ts` zählt der Vertrag jetzt 205 statt 179 Arten. Fünf Bauwerke (`toll_gate`, `dome_ribs`, `tower_door`, `ship_hull`, `great_nail`) stehen in der vorhandenen Liste der Großbauten (6.500 Dreiecke). Die Zahlen der Grenzen sind unverändert.
+
+**Schon vorher rot, nicht von diesem Zweig:** `world.early.test.ts`, Wälder: „expected 814 to be less than or equal to 812“. Derselbe Fehler kommt im Ausgangsstand `34b47dcc`.

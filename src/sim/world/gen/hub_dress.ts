@@ -79,7 +79,7 @@ const ARCHIVE: Row[] = [
   [0, 0, 'pillar_broken', 2.4, -3.3], [1, 3, 'pillar', 2.4, -3.3], [0, 1, 'pillar_broken', 5.8, -3.3], [2, 3, 'pillar', 5.8, -3.3], [0, 3, 'pillar', 5.8, 3.3], [0, 2, 'pillar_broken', -1.6, -3.6], [3, 3, 'pillar', -1.6, -3.6],
   [0, 0, 'rubble', 4, -4.4], [0, 0, 'rubble', 7, 4.6], [0, 1, 'rubble', 0.6, 5.8], [0, 0, 'rubble', -0.8, -5], [0, 1, 'statue_broken', 7.4, -5.4, -0.6], [2, 3, 'statue', 7.4, -5.4, -0.6], [0, 1, 'roots', 3.4, 4.5], [0, 0, 'fern', 6.9, -2.9], [0, 1, 'fern', -5.9, 5.4], [0, 0, 'fern', 1.2, -4.7], [0, 0, 'vines', -5, -5.4],
   // Gelesen wird wieder: Pult zwischen den Säulen, dahinter Stapel geborgener Bände
-  [1, 3, 'grand_lectern', 0.5, -1.7, 0.15], [1, 3, 'book_pile', 2.45, -4.68, 0.3, 0.6, 1], [2, 3, 'book_pile', 6.5, -4.2, -0.4, 0.6, 1],
+  [2, 3, 'grand_lectern', 0.5, -1.7, 0.15], [1, 3, 'book_pile', 2.45, -4.68, 0.3, 0.6, 1], [2, 3, 'book_pile', 6.5, -4.2, -0.4, 0.6, 1],
   [1, 3, 'table', 0.4, -4.1, 0.1], [2, 3, 'table', 4.1, -4.3, -0.1], [0, 3, 'candles', 1.3, -4.6], [1, 3, 'candles', -0.6, -4.7], [2, 3, 'candles', 3.2, -4.9], [3, 3, 'candles', 5, -4.9], [1, 1, 'lantern', 3.9, -2.9], [2, 3, 'lantern', 4.1, -2.9], [2, 3, 'lantern', 3.8, 3.1], [3, 3, 'brazier', 7.8, 4.8], [2, 3, 'crate', 2.9, 6, 0.2], [3, 3, 'urn', 6.3, -4.8], [3, 3, 'banner', -1, -2.8, 1.57], [3, 3, 'banner', -4.6, 4.4, 0.8], [3, 3, 'rune_stone', 1.2, 5.9, 3],
 ];
 const SANCTUARY: Row[] = [
