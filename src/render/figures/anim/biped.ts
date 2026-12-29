@@ -236,6 +236,7 @@ function inside(a: THREE.Vector3, b: THREE.Vector3, r: number, x: number, y: num
   const ox = wx + dx * s - ex * t, oy = wy + dy * s - ey * t, oz = wz + dz * s - ez * t, d2 = ox * ox + oy * oy + oz * oz; if (d2 >= r * r) return 0;
   const d = Math.sqrt(d2) || 1e-6; OUT[0] = ox / d; OUT[1] = oy / d; OUT[2] = oz / d; OUT[3] = s; return r - d;
 }
+/** So lange (s) klingt die letzte Ausweichlage nach, von der die Suche ausgeht: Sonst wechselte eine Waffe mitten vor dem Leib von Bild zu Bild die günstigere Seite und zitterte. Nur rechts: Kniend hielte es das Gefäß der Linken in der Brust fest */ const STICK = 0.03;
 /** So schnell weicht eine Hand oder Waffe dem Leib aus (s): stetig, damit nichts springt */ const YIELD = 0.03;
 /** Liegt eine Kugel (Mitte, Halbmesser) sicher außerhalb der Kapsel? Billiger Vortest, am Ergebnis ändert er nichts */
 const clear = (a: THREE.Vector3, b: THREE.Vector3, r: number, x: number, y: number, z: number, size: number) => { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, mx = x - (a.x + b.x) / 2, my = y - (a.y + b.y) / 2, mz = z - (a.z + b.z) / 2, d2 = mx * mx + my * my + mz * mz, far = r + size, l2 = (dx * dx + dy * dy + dz * dz) / 4; /* (√l2 + far)² ≤ 2·(l2 + far²) */ return d2 > 2 * (l2 + far * far); };
@@ -248,7 +249,7 @@ const head = new V(), fix = new Q(), now = new Q();
 /** Was eine Hand hält (`q` = Lage am Griff), dreht sich um den Griff, bis es weder in Rumpf und Beinen noch im Kopf steckt */
 function weaponOut(S: BoneState, o: BipedOpts, o0: number, right: boolean, q: THREE.Quaternion, k: number) {
   const bulk = o.bulk, body = bulk?.body; if (!body) return; if (bulk.folk) k = Math.max(k, right ? 1 : k); const E = right ? bulk.ends.R : bulk.ends.L; if (!E.length) return; const span = right ? bulk.spanR! : bulk.spanL!, h = S.p[o0 + 3]!, e = S.p[o0 + 2]!, l = S.palm / Math.max(1e-6, h.distanceTo(e)), gx = h.x + (h.x - e.x) * l, gy = h.y + (h.y - e.y) * l, gz = h.z + (h.z - e.z) * l;
-  head.set(bulk.x, bulk.y, bulk.z).applyQuaternion(S.q[B.head]!).add(S.p[B.head]!); fix.identity(); now.copy(q);
+  head.set(bulk.x, bulk.y, bulk.z).applyQuaternion(S.q[B.head]!).add(S.p[B.head]!); fix.identity(); if (bulk.folk && right) { const was = S.dodgeR; if (was.w === was.w && was.w < 0.9999) fix.slerp(was, 1 - Math.min(1, S.dt / STICK)); } now.copy(q).premultiply(fix);
   for (let pass = 0; pass < 4; pass++) {
     let worst = 0.004, rx = 0, ry = 0, rz = 0, nx = 0, ny = 0, nz = 0;
     // Grobe Vorprüfung: Nur an Körperteilen, denen die umhüllende Kapsel der Waffe nahe kommt, zählen ihre Ecken einzeln

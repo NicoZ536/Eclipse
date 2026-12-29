@@ -170,14 +170,14 @@ export class BodyFit {
       return this.home(shell.toRest([Math.sin(a) * r, y, Math.cos(a) * r]), shell.hold(Math.sin(a), y, Math.cos(a)), shell.turn(Math.sin(a), 0, Math.cos(a)), p[2] < THIN);
     };
   }
-  /** Umhang auf dem Rücken: Das Tuch folgt der Rundung und beugt sich mit ihm, die Kapuze liegt im Nacken auf. Über `top` wird der Rumpf nicht mehr gemessen */
+  /** Umhang auf dem Rücken: Das Tuch folgt der Rundung und hängt starr am Brustkorb, die Kapuze liegt im Nacken auf. Über `top` wird der Rumpf nicht mehr gemessen */
   back({ y: y0, k, flat, off, top }: { y: number; k: number; flat: number; off: number; top: number }): Seat {
-    const shell = this.shell('trunk');
+    const shell = this.shell('trunk'), hold = shell.hold(0, 0, -1); // ein Halt für das ganze Tuch: Hinge jede Ecke an eigenen Knochen, spannte es im verdrehten Rumpf quer durch den Rücken
     return () => (p) => {
       const y = y0 + p[1] * k, at = Math.min(y, top), over = Math.max(0, y - top), x = -p[0] * k, dx = clamp(x / 0.2, -0.75, 0.75), dz = -Math.sqrt(1 - dx * dx); let deep = 0;
       for (const e of [0, 0.25, -0.25]) for (const h of [0, 0.06, -0.06]) { const u = clamp(dx + e, -0.9, 0.9), w = Math.sqrt(1 - u * u); deep = Math.max(deep, shell.spot(u, Math.min(top, at + h), -w).r * w - Math.abs(e) * 0.06); } // weiter gemessen als der einzelne Punkt: Tuch spannt sich über Mulden
-      const out = deep + AIR + off + Math.max(-0.004, p[2] * k * flat) + (p[2] > SEWN ? 0.014 : 0) + over * 0.35;
-      return this.home(shell.toRest([x, y, -out]), shell.hold(dx, at, dz), shell.turn(dx, 0, dz), p[2] < THIN);
+      const out = deep + AIR + off + Math.max(-0.004, p[2] * k * flat) + (p[2] > SEWN ? 0.04 : 0) + over * 0.35;
+      return this.home(shell.toRest([x, y, -out]), hold, shell.turn(dx, 0, dz), p[2] < THIN);
     };
   }
   /** Starr an einer Stelle der Oberfläche: rückt so weit heraus, dass kein Punkt im Körper steckt, und liegt dort an */
