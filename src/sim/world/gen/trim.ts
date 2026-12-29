@@ -1,6 +1,6 @@
 /**
  * Nachlese auf der fertigen Karte. Das Raster der Umrisse ist gröber als die Modelle: Was sich nach strengem Maß (`close`) noch berührt, rückt eine Handbreit, Kleines ohne Platz entfällt.
- * Verändert nur Zierrat. Gelände, Wege, Tore, Ziele, Fundstücke und Bauten bleiben, wie sie sind, und es wird nicht gewürfelt: Ein gespeicherter Lauf findet dieselbe Karte vor.
+ * Verändert nur Zierrat, dazu Fundstücke, an die sonst niemand herankäme (`atHand`). Gelände, Wege, Tore, Ziele und Bauten bleiben, wie sie sind, und es wird nicht gewürfelt: Ein gespeicherter Lauf findet dieselbe Karte vor.
  */
 import { exact } from '../../../core/exact';
 import type { LevelMap, PropPlacement } from '../../../contracts/sim';
@@ -21,7 +21,34 @@ class Around {
   /** größte Berührung */
   worst(s: Spot): number { let w = 0; this.each(s, (_, l) => { for (const o of l ?? []) if (apart(s, o)) w = Math.max(w, close(s, o)); }); return w; }
 }
-export function trim(m: LevelMap, o: { /** unverrückbar */ keep?: (p: PropPlacement) => boolean; /** höchstens so weit */ reach?: number } = {}): LevelMap {
+interface Limits { /** unverrückbar */ keep?: (p: PropPlacement) => boolean; /** höchstens so weit */ reach?: number }
+/** Wohin man vom Start aus zu Fuß kommt; auf See wird jede Insel von ihrem Anleger aus betreten */
+function walked(m: LevelMap): Uint8Array {
+  const mask = walkMask(m, 0.55), seen = flood(mask, m.w, m.spawn.x, m.spawn.z);
+  for (const l of m.sea?.landings ?? []) flood(mask, m.w, l.x, l.z).forEach((v, i) => { if (v) seen[i] = 1; });
+  return seen;
+}
+/** Kommt man bis auf Armlänge (1,75 m) an den Ort heran? */
+const open = (m: LevelMap, seen: Uint8Array, g: { x: number; z: number }) => { for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (hypot(dx, dz) <= 3.5 && seen[(Math.floor(g.z * 2) + dz) * m.w * 2 + Math.floor(g.x * 2) + dx]) return true; return false; };
+/** Abbaustellen und Aufzeichnungen, an die niemand herankommt, rücken an die nächste freie Stelle. Hinter einer vereisten Tür ist alles nur durch sie zu erreichen, dort bleibt es. */
+function atHand(m: LevelMap): LevelMap {
+  const shut = new Set(m.rooms.filter((r) => r.tags.includes('annex')).map((r) => r.id)), seen = walked(m), off = m.interactables.filter((i) => (i.kind === 'resource' || i.kind === 'lore') && !i.data.event && !shut.has(i.roomId) && !open(m, seen, i)); if (!off.length) return m;
+  const all = new Around(), to = new Map<LevelMap['interactables'][number], { x: number; z: number }>();
+  for (const p of m.props) { const s = p.hidden ? null : propSpot(p, true); if (s) all.add(s); }
+  for (const i of m.interactables) { const s = off.includes(i) ? null : thingSpot(i); if (s) all.add(s); }
+  for (const i of off) {
+    let at: { x: number; z: number } | null = null;
+    for (let r = 0.5; r <= 6 && !at; r += 0.5) for (let k = 0; k < TURNS && !at; k++) {
+      const a = (k / TURNS) * Math.PI * 2, x = i.x + exact.sin(a) * r, z = i.z + exact.cos(a) * r, s = thingSpot({ ...i, x, z });
+      if (seen[Math.floor(z * 2) * m.w * 2 + Math.floor(x * 2)] && (!s || all.free(s))) at = { x, z };
+    }
+    if (!at) continue;
+    to.set(i, at); const s = thingSpot({ ...i, ...at }); if (s) all.add(s);
+  }
+  return to.size ? { ...m, interactables: m.interactables.map((i) => ({ ...i, ...to.get(i) })) } : m;
+}
+export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(next); };
+function tidy(m: LevelMap, o: Limits): LevelMap {
   const all = new Around(), things = m.interactables, cell = (x: number, z: number) => Math.floor(z) * m.w + Math.floor(x), rest: { s: Spot; n: number; rank: number }[] = [];
   for (const g of m.gates) if (g.look !== 'tide') { const s = gateSpot(g); all.add({ ...s, shape: slab(s.shape.w * SIZE + 0.6, s.shape.h * SIZE + 0.6) }); }
   for (const i of things) { const s = thingSpot(i); if (s) all.add(s); /* Kurbeln und Hebel der Abläufe brauchen Platz für den Arm */ if (i.kind === 'beat' && (i.data.hand || i.data.arm)) all.add({ kind: 'griff', x: i.x, z: i.z, rot: 0, scale: 1, shape: slab(1.8, 1.8, true), thing: true }); }
@@ -47,7 +74,10 @@ export function trim(m: LevelMap, o: { /** unverrückbar */ keep?: (p: PropPlace
   };
   const next = build(to); if (!firm) return next;
   // Kein Schritt darf jemandem den Weg nehmen: Im Zweifel bleibt Festes stehen, wo es war
-  const reach = (q: LevelMap) => { const mask = walkMask(q, 0.55), seen = flood(mask, q.w, q.spawn.x, q.spawn.z); return seen; }, before = reach(m), after = reach(next); let cut = 0; for (let i = 0; i < before.length; i++) if (before[i] && !after[i]) cut++;
-  const goals = [...things, ...m.rooms], open = (seen: Uint8Array, g: { x: number; z: number }) => { for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (hypot(dx, dz) <= 3.5 && seen[(Math.floor(g.z * 2) + dz) * m.w * 2 + Math.floor(g.x * 2) + dx]) return true; return false; };
-  return cut < 400 && goals.every((g) => !open(before, g) || open(after, g)) ? next : build(new Map([...to].filter(([n, p]) => !p || m.props[n]!.collide <= 0)));
+  const goals = [...things, ...m.rooms];
+  const before = walked(m), shut = (after: Uint8Array) => goals.filter((g) => open(m, before, g) && !open(m, after, g)), lost = (after: Uint8Array) => { let cut = 0; for (let i = 0; i < before.length; i++) if (before[i] && !after[i]) cut++; return cut; };
+  const good = (after: Uint8Array) => lost(after) < 400 && !shut(after).length, after = walked(next); if (good(after)) return next;
+  // zuerst nur, was den versperrten Zielen nahe steht, sonst alles
+  const barred = shut(after), stays = (near: boolean) => build(new Map([...to].filter(([n, p]) => { const was = m.props[n]!; return !p || was.collide <= 0 || (near && !barred.some((g) => hypot(g.x - was.x, g.z - was.z) < 8)); }))), some = barred.length ? stays(true) : null;
+  return some && good(walked(some)) ? some : stays(false);
 }

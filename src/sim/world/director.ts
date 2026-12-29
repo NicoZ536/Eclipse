@@ -55,12 +55,13 @@ export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: n
 const eased = (w: World): boolean => !!GRIT[w.state.spec.regionId] && w.players.some((p) => p.setup?.story?.includes(easeFlag(w.state.spec.regionId)));
 /** Zuschlag auf das Leben in diesem Auftrag: der eigene des Kapitels oder keiner. Türen und die Rückwege der Wüste rechnen auch in älteren Gebieten damit, die der Winterburg wie das Gebiet. */
 const ownGrit = (w: World): { hp: number; boss?: number } | undefined => { const { quest, regionId } = w.state.spec; if (!quest) return undefined; if (quest.chapter === 'doors') return QUEST_GRIT.doors; const back = quest.chapter === undefined ? undefined : QUEST_GRIT[quest.chapter]?.back; return back ? { hp: back } : QUEST_GRIT[regionId]; };
+/** So viel breiter sind Elitegegner */ export const STOUT = 1.15;
 export function scaleEnemy(w: World, a: Actor) {
   const grade = DIFFICULTY[w.state.spec.difficulty], guard = w.mem.door || w.mem.huntSpawn, d = guard ? { hp: Math.max(grade.hp, GUARD_FLOOR.hp), dmg: Math.max(grade.dmg, GUARD_FLOOR.power) } : grade, k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, hunt = huntRun(w), own = hunt ? HUNT.grit : ownGrit(w), more = (own ? own.hp : questScale('foeHp', w.state.spec.quest, w.players.length, w.state.spec.regionId)) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? (own as { boss?: number } | undefined)?.boss ?? 1 + more / 2 : 1 + more, grit = hunt ? undefined /* Hauptleute und ihre Leute sind überall gleich zäh */ : gritFor(w.state.spec.regionId, eased(w));
   a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el * tough); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1) * (hunt ? (guard ? HUNT.fist : HUNT.grit.power) : 1); a.stats.power *= party.foeDamage * (hunt ? 1 /* steht schon darüber */ : (own as { power?: number } | undefined)?.power ?? 1); a.stats.armor *= k;
   if (grit) { a.stats.maxHp = Math.round(a.stats.maxHp * grit.hp); a.stats.power *= grit.power; }
   if (a.boss && isMini(a.defId) && w.state.spec.quest?.kind === 'boss') a.stats.maxHp = Math.round(a.stats.maxHp * 1.6); // Arnulf am Nagel ist ein ganzes Finale, im freien Aufstieg nur eine Station
-  if (a.elite.length) { a.scale *= 1.2; a.radius *= 1.15; a.maxPoise *= 2; a.poise = a.maxPoise; }
+  if (a.elite.length) { a.scale *= 1.2; a.radius *= STOUT; a.maxPoise *= 2; a.poise = a.maxPoise; }
   a.mem.partyHp = party.foeHp; a.mem.partyDmg = party.foeDamage; a.mem.steady = a.boss || a.midboss ? 1 : party.foePoise; // Bosse: siehe Auftritt in ai/bosses/core
 }
 

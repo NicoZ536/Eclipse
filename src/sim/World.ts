@@ -14,7 +14,7 @@ import { moveActors, isFree, pathClear, solidAt } from './movement';
 import { makeLevel } from './world/maker';
 import { roomFor } from './world/placing';
 import { footing } from './world/footing';
-import { updateDirector, initDirector, scaleEnemy } from './world/director';
+import { STOUT, updateDirector, initDirector, scaleEnemy } from './world/director';
 import { rescaleParty } from './world/leave';
 import { isWin } from './world/quiet';
 import { welcomePlayer } from './world/join';
@@ -212,7 +212,7 @@ export class World {
   }
 
   spawnEnemy(defId: EnemyId, x: number, z: number, o: SpawnOpts = {}): Actor {
-    const d = Enemies.get(defId); const at = footing(this, x, z, d.radius, { from: o.ownerId ? this.actor(o.ownerId) : undefined, roomId: o.roomId });
+    const d = Enemies.get(defId); const at = footing(this, x, z, d.radius * (o.elite?.length ? STOUT : 1), { from: o.ownerId ? this.actor(o.ownerId) : undefined, roomId: o.roomId });
     const stats = zeroStats();
     stats.maxHp = d.hp; stats.power = d.power; stats.armor = d.armor; stats.moveSpeed = d.speed; stats.maxStamina = 100;
     for (const k in d.resist ?? {}) stats.elem[k as Element] = 0;
