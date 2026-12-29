@@ -67,7 +67,7 @@ export const BOSS_FACES = {
     mouth: [-0.008, 1.6655, { w: 0.027, smile: 0.0015, up: 0.0025, low: 0.0055, bow: 0.2, open: 0.007, lip: '9f4f48', lipLow: 'bd6f62', rim: '572629' }] }),
   // ---- Nebelmeer
   // Sönke: der tote Fischer, der seine Söhne sucht; große traurige graublaue Augen, der Mund eine müde Linie im Bart
-  net_master: face({ hug: 1, deep: 0.022, skin: 'e6cab4', z: 0.14, clean: [[[-0.13, -0.052], [1.812, 1.8865]], [[0.022, 0.1], [1.812, 1.8865]], [[-0.075, 0.04], [1.672, 1.699], 'f8efd6']],
+  net_master: face({ hug: 0.4, deep: 0.022, skin: 'e6cab4', z: 0.14, clean: [[[-0.13, -0.052], [1.812, 1.8865]], [[0.022, 0.1], [1.812, 1.8865]], [[-0.075, 0.04], [1.672, 1.699], 'f8efd6']],
     eye: [-0.015, 1.8525, 0.0765, { w: 0.0275, h: 0.0175, slant: -0.18, peak: -0.12, round: 2.2, droop: 0.22, bag: 1, iris: '4f7490', lash: '39303a', white: 'eceae4', skin: 'c9a690' }],
     mouth: [-0.015, 1.681, { w: 0.032, smile: -0.005, up: 0.0015, low: 0.007, bow: 0.1, lip: '96645e', lipLow: 'ad7d72', rim: '503034' }] }),
   // Harm: zerschlägt Boote aus Wut und Angst; harte olivgrüne Augen, weit offen, gebleckte Zähne im braunen Bart
@@ -116,7 +116,8 @@ export const BOSS_FACES = {
     eye: [-0.0085, 1.6715, 0.054, { w: 0.0168, h: 0.0115, slant: 0.04, peak: 0, round: 3, droop: 0.18, bag: 1, big: 0.92, iris: '5a3626', lash: '2c1712', white: 'fbf2e4', skin: 'dda786' }, { left: { dx: 0.0055 } }],
     mouth: [-0.004, 1.5735, { w: 0.029, smile: -0.002, up: 0.002, low: 0.0105, bow: 0.1, lip: 'b05a4a', lipLow: 'cc7a66', rim: '672c26' }] }),
   // Imke: rücksichtslos und selbstsicher; meergrüne Augen mit Wetterfalten, breites schiefes Grinsen
-  cap_ferryman: face({ hug: 1, skin: 'cca684', z: 0.13, clean: [[[-0.082, -0.036], [1.7295, 1.7775]], [[0.033, 0.078], [1.7295, 1.7765]]], keep: ['6a4c3a'],
+  // `hug` nur so weit, dass die Iris im Seitenblick hinter dem halb geschlossenen Lid bleibt
+  cap_ferryman: face({ hug: 0.6, skin: 'cca684', z: 0.13, clean: [[[-0.082, -0.036], [1.7295, 1.7775]], [[0.033, 0.078], [1.7295, 1.7765]]], keep: ['6a4c3a'],
     eye: [-0.0025, 1.7545, 0.0535, { w: 0.0195, h: 0.013, slant: 0.06, peak: 0.1, round: 2.4, droop: 0.12, bag: 0.4, iris: '3f9486', lash: '2b1c1c', white: 'f3ebdd', skin: 'ab8465' }],
     mouth: [0.002, 1.6675, { w: 0.036, smile: 0.005, skew: 0.004, up: 0.0045, low: 0.0075, bow: 0.5, lip: '8f4d42', lipLow: 'aa6a59', rim: '512724' }] }),
   // Alma: Die Schutzbrille verdeckt die Augen. Breites, verwegenes Grinsen mit Zähnen
