@@ -43,6 +43,8 @@ export class Larder {
   }
 }
 
+/** Sperrbildschirm, Anruf, Hintergrund: Dann kann iOS das Dekodieren abbrechen, obwohl die Datei gut ist. */
+export const interrupted = (ctx: BaseAudioContext) => !!globalThis.document?.hidden || (ctx.state as string) === 'interrupted';
 /** Dekodierte Größe: 32-Bit-Werte je Kanal */
 const bytesOf = (b: AudioBuffer) => (b.length || 0) * (b.numberOfChannels || 1) * 4;
 const starts = new WeakMap<AudioBuffer, number>();
@@ -90,9 +92,10 @@ export class SoundCache {
   private async decode(url: string, rate?: number, now = false): Promise<AudioBuffer | null> {
     const raw = await this.larder.take(url); if (!raw) return null; if (!now && this.held()) { this.larder.put(url, raw); return null; } // der Kampf begann, während das Netz noch lieferte
     if (this.lasting) this.larder.put(url, raw.slice(0));
+    const cut = interrupted(this.ctx);
     try {
       const b = await decoder(this.ctx, rate).decodeAudioData(raw); this.retry.clear(url); soften(b); starts.set(b, findOnset(b)); if (b.duration < 3) tail(b); /* jetzt, nicht erst im Kampf */ this.ready.set(url, b); this.bytes += bytesOf(b); this.trim(url); return b;
-    } catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, true); return null; } // hier liegt der Fehler an der Datei, nicht am Netz
+    } catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, !cut && !interrupted(this.ctx)); return null; } // sonst liegt der Fehler an der Datei, nicht am Netz
   }
   private drop(url: string, b: AudioBuffer) { this.ready.delete(url); this.bytes -= bytesOf(b); }
   /** Belegt von dem, was nicht weicht, in Byte */

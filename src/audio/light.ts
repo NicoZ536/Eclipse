@@ -13,7 +13,7 @@ export const LIGHT_FX: Record<string, Fx> = {
   jackal_howl: ['en_beast_attack', 3, 0.4, 0.75], glass_clink: ['guard_hit', -7, 0.2, 1.5], prism_catch: ['by_magic', 5, 0.3, 1.3], mirror_ping: ['hit_metal', 0, 0.1, 1.5], oil_ignite: ['imp_fire', 5, 0.15, 0.8],
   scythe_slam: ['slam', -1, 0.2, 0.8], tomb_wake: ['wall_crumble', 2, 0.4, 0.7], tomb_sleep: ['wall_crumble', -6, 0.6, 0.6],
   // Kasimir
-  link_haul: ['mb_chain_hit', 0, 0.3, 1.05], jar_spill: ['sp_throw', -2, 0.12, 1.2], jar_fill: ['do_mirror_on', -8, 0.45, 1.4], jar_burst: ['mirror_break', 4, 0.5, 0.85], jar_shatter: ['mirror_break', 5, 0.5, 0.7], marshal_stomp: ['slam', 1, 0.2, 0.85], marshal_call: ['do_whip', 2, 0.6, 0.7],
+  link_haul: ['mb_chain_hit', 0, 0.3, 1.05], jar_spill: ['sp_throw', -2, 0.12, 1.2], jar_fill: ['do_mirror_on', -8, 0.45, 1.4], jar_burst: ['mirror_break', 4, 0.5, 0.85], jar_shatter: ['mirror_break', 5, 0.5, 0.7], marshal_stomp: ['slam', 1, 0.2, 0.85], /* schlägt Eisen an Eisen: Hierher! */ marshal_call: ['co_taunt', 8, 0.6, 0.85],
   // Nesrin
   keeper_slam: ['slam', -2, 0.2, 1.1], keeper_dazzled: ['expose_in', 2, 0.5], lens_open: ['gate_portcullis_open', 2, 1, 0.6], dawn_burst: ['beam_ignite', 5, 0.6, 0.7], moths_come: ['foe_summon', -2, 0.5, 1.25], blindfold_off: ['cloak_land', 4, 1, 0.65],
   // Ereignis Spiegelreihe: ein Spiegel wirft das Licht weiter (oil_flare und home_bell stehen in worldCues.ts)
@@ -27,7 +27,7 @@ export const LIGHT_HIT: Record<string, Zone> = {
   jar_beam: ['beam_ignite', 0.5, 0, 1.15], light_drop: ['imp_fire', 0.1, 4, 1.15], shard_line: ['beam_ignite', 0.15, -2, 1.35], wreath_ray: ['beam_ignite', 0.25, 0, 1.2], disc_flash: ['imp_arcane', 0.1, 4, 1.15], lens_spot: ['imp_fire', 0.1, 4, 1.2], hook_ring: ['at_land', 0.3, -5, 1.1],
 };
 /** Beim Legen der Fläche */
-export const LIGHT_LAID: Record<string, Zone> = { oil_puddle: ['step_water', 0.3, 6, 0.6], shell_open: ['mirror_break', 0.4, -8, 0.7], mirror_ray: ['pd_chime', 0.3, -6, 1.1], jar_shard: ['by_sharp', 0.5, 2, 0.8], tower_sweep: ['lever', 1, 0, 0.8], open_lens: ['shrine', 2, -6, 0.8], mirror_shade: ['do_mirror_off', 2, -8, 0.8] };
+export const LIGHT_LAID: Record<string, Zone> = { oil_puddle: ['step_water', 0.3, 6, 0.6], shell_open: ['mirror_break', 0.4, -8, 0.7], mirror_ray: ['pd_chime', 0.3, -6, 1.1], jar_shard: ['by_sharp', 0.5, 2, 0.8], /* der Turmkopf dreht sich */ tower_sweep: ['li_turn', 1, 2, 0.9], open_lens: ['shrine', 2, -6, 0.8], mirror_shade: ['do_mirror_off', 2, -8, 0.8] };
 /** Schleife, solange sie wirkt */ export const LIGHT_LOOP: Record<string, string> = { oil_fire: 'zl_fire', jar_beam: 'zl_beam', hand_mirror: 'zl_beam', moth_dust: 'zl_poison' };
 /** Zeichen der Fähigkeiten */
 export const LIGHT_SIGNS: Partial<Record<Sign, string>> = {

@@ -705,6 +705,9 @@ bed_mistsea region:mistsea stream 48 -20 -20.4 _ _ _
 fi_whistle selten demand 32 -8 -16.3 _ _ _
 bed_undercity region:undercity stream 48 -20 -23.9 _ _ _
 bed_morningland region:morningland stream 48 -20 -18.5 _ _ _
+td_bellows region:frostcrown demand 32 -1 -16.4 _ _ _
+td_reel region:frostcrown demand 32 -2 -16.4 _ _ _
+sea_barrels region:mistsea demand 32 1 -16.5 _ _ _
 ak_aufgerichtet_c ton:c demand 16 1 -16.1 263 _ _
 ak_aufgerichtet_d ton:d demand 16 1 -16.1 294.2 _ _
 ak_aufgerichtet_e ton:e demand 16 1 -16.1 327.8 _ _

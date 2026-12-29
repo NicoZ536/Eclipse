@@ -87,7 +87,7 @@ export function strangers(g: GameSession): string[] {
 export const strangerSounds = (g: GameSession): string[] => [...new Set(strangers(g).flatMap((id) => [...voicesOf(id), ...treadsOf(id)]))];
 /** Kurzform für den Schlüssel der Lage: wer kommt und wer nicht zum Gebiet gehört */
 export const waitsFor = (s: Scene): string => `${bossAhead(s) ?? ''}>${dueOf(s) ?? ''}>${strangers(s.g).join('+')}`;
-/** Häufig in den Einlagen der Aufträge, liegt dort undekodiert bereit */ const INSETS = ['wall_crumble', 'rune_on', 'rune_off', 'chain_break', 'mirror_break', 'campfire_rest', 'soul_release', 'chest_t3', 'do_gurgle', 'co_trap_set', 'co_trap_snap'];
+/** Häufig in den Einlagen der Aufträge, liegt dort undekodiert bereit */ const INSETS = ['wall_crumble', 'rune_on', 'rune_off', 'chain_break', 'mirror_break', 'campfire_rest', 'soul_release', 'chest_t3', 'do_gurgle', 'co_trap_set', 'co_trap_snap', 'mb_chain_hit', 'td_bellows'];
 /** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt, die eines Wärters vor seiner vereisten Tür. */
 /** Auf der Kette steht der nächste Schmied fest, sobald nur noch ein Glied davor liegt */
 const smithAhead = (g: GameSession): BossId | null => { const h = g.state.run.climb?.height; return h !== undefined && h % LEG >= LEG - 2 ? smithAt(Math.floor(h / LEG)) : null; };
@@ -128,7 +128,7 @@ export function firstFight(me: Actor | undefined, id: RegionId, boss: BossId | n
 /** Fund, Oberfläche, Truhen und Eliten im Lauf: liegen undekodiert im Vorrat und werden beim ersten Mal in wenigen Hundertsteln fertig (Player wartet darauf). Dekodiert wären es gut 2 MiB. */
 const SPARE = /^(room_locked|legendary|item_(rare|epic|mythic)|drop_(epic|legendary|mythic)|chest_(t3|t4|burst|creak)|chest|portal|portal_build|shrine|equip|seal_break|ui_(talent|boon_offer|dialog_next|map_open|map_close|map_zoom|map_slip|attribute|bag_open|bag_close|pick|wear_.*|unwear|lock|unlock)|break_(urn|barrel)|elite_(mark|death)|ambush_hit|pool_poison|foe_(heal|shield_on|summon|beam|heave)|harvest_.*|eclipse_shift|ak_boss_tod_.*|down_loop|ak_(aufstieg|segen|geraeumt|elite|siegel|letztes_siegel)_.*)$/;
 /** Davon in der Basis: was erst draußen vorkommt. Auch mit gewähltem Ziel genügt der Vorrat, der erste Kampf braucht nichts davon. */
-const AFIELD = /^(room_locked|el_(shield_pop|frenzy)|drop_(epic|legendary|mythic)|chest_(t3|t4|burst|creak)|break_(urn|barrel)|elite_(mark|death)|ambush_hit|pool_poison|foe_(heal|shield_on|summon|beam|heave))$/;
+const AFIELD = /^(room_locked|down_loop|el_(shield_pop|frenzy)|drop_(epic|legendary|mythic)|chest_(t3|t4|burst|creak)|break_(urn|barrel)|elite_(mark|death)|ambush_hit|pool_poison|foe_(heal|shield_on|summon|beam|heave))$/;
 /** Späte Klänge eines Bosses: Wandlung, Tod und Schleifen langer Kanäle. Am Tor im Vorrat, dekodiert in den ersten Sekunden seines Kampfes. */
 const TAIL = /^(ak_boss_(phase|tod)_.*|boss_(.*_(phase|death)|empower)|.._strain_loop|do_(drain|glide|gap|gap_loop|image_loop|pull_loop)|at_(rain_start|flood_go|forge_start|ward_on)|hs_ring_(grow|shut)|eh_seal_start|seal_appear|heart_collapse|eh_dark_loop|eh_sealed_loop|eh_light_fade|beam_out|at_bellows|do_weep|fg_judge_loop|fg_doom|at_white)$/, isTail = (n: string) => TAIL.test(n);
 /** Teilt die Wünsche einer Lage: `ready` muss dekodiert bereitliegen, `stock` nur undekodiert. In der Heimatbasis bleibt bereit, was dort klingen kann. */
