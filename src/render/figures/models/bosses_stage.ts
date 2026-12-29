@@ -1,5 +1,6 @@
 /** Spätere Phasen: dieselben Fähigkeiten, anders bewegt. Eine Überlagerung gilt für die ganze Phase, dazu kommen eigene Schlüssel einzelner Angriffe. Abgelegt als `id@2`, `id@3` (figure.ts, `play`). */
 import type { MoveSet } from '../anim/clips';
+import type { V3 } from '../core/rig';
 import { C, type Key } from '../anim/pose';
 import { join, type Move } from '../anim/strikes';
 import { versions, type Weight } from '../anim/weight';
@@ -22,3 +23,16 @@ export const settle = (k = 1, at = 1.42): Add => (p, _t, u) => {
   if (u < at || u > 2.96) return; const q = u - at, w = k * Math.min(1, (2.96 - u) * 4), wave = (lag: number) => { const x = q - lag; return x <= 0 ? 0 : Math.sin(x * 12) * Math.exp(-x * 2.5) * w; }, a = wave(0), b = wave(0.09), c = wave(0.18);
   p[C.hip + 1]! -= 0.06 * a; p[C.spine]! += 0.05 * b; p[C.chest]! += 0.085 * b; p[C.head]! += 0.13 * c; p[C.head + 2]! += 0.05 * c;
 };
+/**
+ * Eine Waffe steckt senkrecht im Boden, der Leib bewegt sich an ihr: rechnet aus Hüfte und Beugung, wo die Hand dafür liegt. Maße in Metern: Schulterhöhe und -breite in Ruhe, Rumpf ab der Hüfte, Arm- und Beinlänge,
+ * Höhe des Griffs über dem Boden, Abstand der Waffe vor der Hüfte.
+ */
+export function stuck(b: { shoulder: number; side: number; trunk: number; arm: number; leg: number; grip: number; ahead: number; /** seitlich, + = links */ aside?: number }) {
+  const n = (x: number) => Math.round(x * 100) / 100;
+  return (hip: V3, hipR: V3, spine: V3, chest: V3): Pick<Key, 'hip' | 'hipR' | 'spine' | 'chest' | 'R' | 'dR'> => {
+    const p = hipR[0] + spine[0] + chest[0], c = Math.cos(p), s = Math.sin(p), y = (b.grip - (b.shoulder + hip[1] * b.leg - (1 - Math.cos(p * 0.7)) * b.trunk)) / b.arm, z = (b.ahead - Math.sin(p * 0.7) * b.trunk - hip[2] * b.leg) / b.arm;
+    return { hip, hipR, spine, chest, R: [n((b.side + (b.aside ?? 0) - hip[0] * b.leg) / b.arm), n(y * c + z * s), n(z * c - y * s)], dR: [0, n(-c), n(s)] };
+  };
+}
+/** Richtung oder Handlage, wie man sie sieht (x, Höhe, vor dem Leib), umgerechnet in das Brustsystem eines um `p` rad vorgebeugten Rumpfs */
+export const seenAt = (p: number, x: number, y: number, z: number): V3 => { const c = Math.cos(p), s = Math.sin(p), n = (v: number) => Math.round(v * 100) / 100; return [x, n(y * c + z * s), n(z * c - y * s)]; };
