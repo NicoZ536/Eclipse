@@ -92,17 +92,19 @@ export function capWatcher(detail: number): FigureModel {
   });
 
   const roll = rollWeapon(), z = new THREE.Vector3(), a = new THREE.Vector3(), q0 = new THREE.Quaternion(), mem = store(() => ({ legs: 0, str: 0, bolt: 1, crank: 0 }));
+  // Feste Listen statt neuer je Bild
+  const riding = [...beine, sehne, tubus, ...flug, kurbel], GRIP: V3 = [0, 1, 0.15], SPREAD = [0.0, 2.25, -2.25] as const;
   const extra = (c: ExtraCtx) => {
-    const S = c.S, m = mem(S), k = (r: number) => 1 - Math.exp(-r * c.dt), wq = S.q[B.wpnR]!; roll(c, [0, 1, 0.15], 0, false); z.set(0, 0, 1).applyQuaternion(wq);
-    for (const i of [...beine, sehne, tubus, ...flug, kurbel]) S.follow(i);
+    const S = c.S, m = mem(S), k = (r: number) => 1 - Math.exp(-r * c.dt), wq = S.q[B.wpnR]!; roll(c, GRIP, 0, false); z.set(0, 0, 1).applyQuaternion(wq);
+    for (let i = 0; i < riding.length; i++) S.follow(riding[i]!);
     // Sehne schnellt vor, die Winde zieht sie zurück
     const st = stringAt(c.clip, c.act, c.u, c.at); m.str += (st - m.str) * k(st > m.str ? 90 : 12); pose(S, sehne, 0, 0, DRAW * m.str); S.follow(bolzen); m.bolt = boltOn(c.clip, c.act, c.u, c.at); if (m.bolt < 0.05) tuck(S, bolzen, B.wpnR); else S.s[bolzen] = m.bolt;
     if (c.clip === 'interact') m.crank += c.dt * 7 * ramp(c.at, 0.5, 0.8) * (1 - ramp(c.at, 3.9, 4.2)); pose(S, kurbel, 0, 0, 0, m.crank);
     // Rohr und Bogenpaar der zweiten Phase
-    pose(S, tubus, 0, 0, 0.2 * change(c, 0.9, 0.3)); const f = change(c, 1.5, 0.25), over = f < 1 ? 0.2 * Math.sin(f * PI) : 0; for (const i of [0, 1]) { pose(S, flug[i]!, 0, 0, 0, 0, (i ? -1 : 1) * (1.72 * (1 - f) - over), 0, 0.72 + 0.28 * f); }
+    pose(S, tubus, 0, 0, 0.2 * change(c, 0.9, 0.3)); const f = change(c, 1.5, 0.25), over = f < 1 ? 0.2 * Math.sin(f * PI) : 0; for (let i = 0; i < 2; i++) pose(S, flug[i]!, 0, 0, 0, 0, (i ? -1 : 1) * (1.72 * (1 - f) - over), 0, 0.72 + 0.28 * f);
     const vz = change(c, 0.45, 0.16); pose(S, visier, 0, h * 0.03 * (1 - vz), 0, -1.25 * (1 - vz), 0, 0);
     // Dreibein: angelegt am Schaft oder gespreizt auf dem Boden
-    const goal = legsOut(c.clip, c.act, c.u, c.at); m.legs += (goal - m.legs) * k(16); beine.forEach((id, i) => { const p = S.p[id]!; a.copy(p).addScaledVector(z, -1); pointAt(S, id, a); if (m.legs < 0.01) return; q0.copy(S.q[id]!); const an = [0.0, 2.25, -2.25][i]! + Math.atan2(z.x, z.z), r = Math.sqrt(Math.max(0.1, LEG * LEG - p.y * p.y)); a.set(p.x + Math.sin(an) * r, Math.max(0.01, p.y - LEG * 0.97), p.z + Math.cos(an) * r); pointAt(S, id, a); S.q[id]!.slerp(q0, 1 - m.legs); });
+    const goal = legsOut(c.clip, c.act, c.u, c.at); m.legs += (goal - m.legs) * k(16); const open = m.legs >= 0.01, way = open ? Math.atan2(z.x, z.z) : 0; for (let i = 0; i < 3; i++) { const id = beine[i]!, p = S.p[id]!; a.copy(p).addScaledVector(z, -1); pointAt(S, id, a); if (!open) continue; q0.copy(S.q[id]!); const an = SPREAD[i]! + way, r = Math.sqrt(Math.max(0.1, LEG * LEG - p.y * p.y)); a.set(p.x + Math.sin(an) * r, Math.max(0.01, p.y - LEG * 0.97), p.z + Math.cos(an) * r); pointAt(S, id, a); S.q[id]!.slerp(q0, 1 - m.legs); }
   };
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.5) * (c.phase > 1 ? 1.4 : 1); P[C.chest]! += -0.025 * b; P[C.R + 1]! += 0.012 * b; P[C.head + 1]! += 0.22 * Math.sin(t * 0.55) * (1 - w); P[C.hipR + 2]! += 0.02 * Math.sin(t * 0.7) * (1 - w);
