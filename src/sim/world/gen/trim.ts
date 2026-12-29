@@ -10,7 +10,7 @@ import { loose, rooted } from './mingle';
 import { COLLIDE, LOW } from './canvas';
 import { SIZE, apart, close, jammed, propSpot, slab, thingSpot, veil, veiled, type Spot } from './outline';
 import { FIXED, LANDMARKS, gateSpot, inWall } from './room';
-import { flood, walkMask } from './validate';
+import { flood, overhang, walkMask } from './validate';
 
 const BUCKET = 4, /** ab hier (m²) gilt es als Berührung */ TOUCH = 0.015, /** und so wenig bleibt, wenn schon gerückt wird: Auf einer Böschung reicht ein Hauch, damit sich die Modelle doch treffen */ HINT = 0.004, /** Schritte in Metern */ INCHES = [0.12, 0.25, 0.4, 0.6, 0.85, 1.2, 1.6, 2.1], /** Windsteine dürfen weiter: An ihrem Schatten hängt eine Regel, sie entfallen nie */ STRIDES = [...INCHES, 2.7, 3.4, 4.2], TURNS = 16;
 class Around {
@@ -91,7 +91,7 @@ function tidy(m: LevelMap, o: Limits): LevelMap {
     const p = m.props[n]!; if (!all.free(s)) {
       const x = s.x, z = s.z, i = cell(x, z), wild = rooted(p.kind) || !!m.solid[i], air = (ax: number, az: number, t: { x: number; z: number }) => Math.min(9, ...bodiesOf({ ...p, x: ax, z: az }).map((b) => bodyDist(b, t.x, t.z))); let ok = false;
       const room = () => p.collide <= 0 || !stand.some((t) => { if (Math.abs(t.x - s.x) > 6 || Math.abs(t.z - s.z) > 6) return false; const d = air(s.x, s.z, t); return d < 1.3 && d < air(x, z, t); });
-      for (const r of p.kind === 'wind_stone' ? STRIDES : INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && all.free(s, HINT) && (wild || !inWall(m, s)) && (p.collide <= 0 || !inward(x, z, s)) && room(); } }
+      for (const r of p.kind === 'wind_stone' ? STRIDES : INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && all.free(s, HINT) && (wild || (!inWall(m, s) && overhang(m, s) < 0.28)) && (p.collide <= 0 || !inward(x, z, s)) && room(); } }
       if (ok) { to.set(n, { ...p, x: s.x, z: s.z }); if (p.collide > 0) firm = true; }
       else { s.x = x; s.z = z; if (!o.keep && p.kind !== 'wind_stone' && all.worst(s) > (loose(p.kind) || p.collide < 0.45 ? 0.03 : 0.07)) { to.set(n, null); continue; } }
     }

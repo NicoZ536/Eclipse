@@ -21,8 +21,8 @@ function edt(on: Uint8Array): Float32Array {
 }
 const seg = (x: number, z: number, s: number[]) => { const bx = (s[3] ?? s[0]!) - s[0]!, bz = (s[4] ?? s[1]!) - s[1]!, l = bx * bx + bz * bz, t = l ? Math.min(1, Math.max(0, ((x - s[0]!) * bx + (z - s[1]!) * bz) / l)) : 0; return Math.hypot(x - s[0]! - bx * t, z - s[1]! - bz * t) - s[2]!; };
 
-/** Wedelspitzen der Palme und Hörner des Schädels hängen in Kopfhöhe weit vor dem Fuß: Man streift sie, am Boden steht dort nichts */
-const aloft = (kind: string, s: number[]) => (kind === 'dead_palm' && Math.hypot(s[0]!, s[1]!) > 1.5) || (kind === 'giant_skull' && Math.abs(s[0]!) > 3.5);
+/** Wedelspitzen der Palme hängen weit vor dem Fuß: Man streift sie, am Boden steht dort nichts */
+const aloft = (kind: string, s: number[]) => (kind === 'dead_palm' && Math.hypot(s[0]!, s[1]!) > 1.5);
 
 export function fit(kind: string, v: number): number[][] {
   const g = propGeometry(kind, v, THEMES.hub), top = g.boundingBox!.max.y, f = footprint(g, Math.min(0.3, top * 0.4), 1.7, C), on = new Uint8Array(N * N);
