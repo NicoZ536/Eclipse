@@ -48,7 +48,7 @@ function recolour(d, { from, to, box, keep = [], most = Infinity, near = 14, dot
     for (let k = 0; k < 3; k++) { const q = v[k]; let i = copy.get(q); if (i === undefined) { copy.set(q, (i = look.length)); place.push(d.place[q]); position.push(P[q * 3], P[q * 3 + 1], P[q * 3 + 2]); look.push(twin(d.look[q])); } l[t + k] = i; }
   }
   if (!done) return 0; const from4 = [...Array.from({ length: d.n }, (_, i) => i), ...copy.keys()], pick = (a, n) => { const o = new a.constructor(from4.length * n); from4.forEach((v, i) => { for (let k = 0; k < n; k++) o[i * n + k] = a[v * n + k]; }); return o; };
-  Object.assign(d, { shade: pick(d.shade, 1), thick: pick(d.thick, 1), skinIndex: pick(d.skinIndex, 4), skinWeight: pick(d.skinWeight, 4), place: Uint32Array.from(place), position: Float32Array.from(position), look: Uint16Array.from(look), looks, lists: T, n: from4.length });
+  Object.assign(d, { shade: pick(d.shade, 1), thick: pick(d.thick, 1), normal: pick(d.normal, 3), skinIndex: pick(d.skinIndex, 4), skinWeight: pick(d.skinWeight, 4), place: Uint32Array.from(place), position: Float32Array.from(position), look: Uint16Array.from(look), looks, lists: T, n: from4.length });
   return done;
 }
 /** Kleinteil: Alle Orte im Kasten (wahlweise nur der Farbe `tone` oder nur lose Teile bis `loose` Dreiecke) hängen danach an `to`: { Knochen: Anteil } */
@@ -101,7 +101,7 @@ function fill(d, { box, tone, most = Infinity, on }) {
     return Uint32Array.from(T);
   });
   if (!done) return 0; const pick = (a, n) => { const o = new a.constructor(from.length * n); from.forEach((v, i) => { for (let k = 0; k < n; k++) o[i * n + k] = a[v * n + k]; }); return o; };
-  Object.assign(d, { shade: pick(d.shade, 1), thick: pick(d.thick, 1), skinIndex: pick(d.skinIndex, 4), skinWeight: pick(d.skinWeight, 4), place: Uint32Array.from(place), position: Float32Array.from(position), look: Uint16Array.from(look), lists, n: from.length });
+  Object.assign(d, { shade: pick(d.shade, 1), thick: pick(d.thick, 1), normal: pick(d.normal, 3), skinIndex: pick(d.skinIndex, 4), skinWeight: pick(d.skinWeight, 4), place: Uint32Array.from(place), position: Float32Array.from(position), look: Uint16Array.from(look), lists, n: from.length });
   return done;
 }
 
@@ -292,10 +292,10 @@ function draw(d, { draw: shapes, bone = 'head', deep = 0.012, rise = 0.0105, flu
   return added.length;
 }
 
-/** Gleiche Farbflächen und Punkte, die sich danach in nichts unterscheiden, zusammenlegen: kleinere Datei, dasselbe Bild */
+/** Gleiche Farbflächen und Punkte, die sich danach in nichts unterscheiden, zusammenlegen: kleinere Datei, dasselbe Bild. Harte Kanten sind getrennte Punkte am selben Ort mit eigener Richtung: Sie bleiben getrennt, sonst werden sie rund */
 function tidy(d) {
   const first = new Map(), to = d.looks.map((l, i) => { const key = JSON.stringify(Object.entries(l).sort(([a], [b]) => (a < b ? -1 : 1))); if (!first.has(key)) first.set(key, i); return first.get(key); }), seen = new Map(), at = new Uint32Array(d.n);
-  for (let v = 0; v < d.n; v++) { d.look[v] = to[d.look[v]]; const key = `${d.place[v]},${d.look[v]}`; if (!seen.has(key)) seen.set(key, v); at[v] = seen.get(key); }
+  for (let v = 0; v < d.n; v++) { d.look[v] = to[d.look[v]]; const key = `${d.place[v]},${d.look[v]},${[0, 1, 2].map((k) => Math.round((d.normal[v * 3 + k] ?? 0) * 50))}`; if (!seen.has(key)) seen.set(key, v); at[v] = seen.get(key); }
   d.lists = d.lists.map((l) => l.map((v) => at[v]));
 }
 

@@ -40,6 +40,8 @@ export const FIXES = {
   sol_sapper: [[0.18, 0.8], [-0.8, -0.18]].flatMap((x) => ['8a6349', '6c6878', 'a37456', '706889'].map((tone) => ({ box: [x, [1.3, 2], [-0.3, 0.1]], tone, to: { chest: 1 } }))),
   // Violette Kleckse der Vorlage im roten Schurz
   cursed_knight: [{ from: '7a4478', to: '63362c', box: [[-0.32, 0.32], [0.5, 1.2], [-0.5, 0.5]] }],
+  // Dieselben Kleckse auf Ärmel und Wappenrock
+  sol_hook: [{ from: '714875', to: '706889' }],
   // Heller Unterrock, der durch die Risse im Kleid wie ein Loch aussah
   mist_witch: [{ from: ['a6c9c0', 'b4bfae', '63877c'], to: '477985', box: [[-0.6, 0.6], [0.1, 0.72], [-0.6, 0.6]] }],
   npc_maera: [{ fill: true, box: up(1.25, 1.6) }],
