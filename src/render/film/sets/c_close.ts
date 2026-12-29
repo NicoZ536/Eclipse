@@ -17,7 +17,8 @@ import type { FigureModel } from '../../figures/model';
 import { CHAIN_MODELS } from '../../figures/models/chain';
 import { blinkAt, type Mien } from '../../figures/parts/fineface';
 import { act, breathe, sample, shift, tremble, type Act } from '../act';
-import { boneAt, reindex } from '../cast/trim';
+import { EASY, Fingers, GRIP, mixHold, OPEN, type Hold } from '../cast/fingers';
+import { boneAt, filmOnly, reindex } from '../cast/trim';
 import { blendGrab, Touch, way, type Grab, type Plan } from '../cast/touch';
 import { DAWN, FIELD, MORNING } from '../moods';
 import type { Puppet, Role } from '../puppet';
@@ -37,7 +38,7 @@ const NIGHT: Mood = { ...FIELD, sky: { ...FIELD.sky, zen: '#111738', mid: '#3a44
 const GREY: Mood = { ...DAWN, sky: { ...DAWN.sky, zen: '#4a5a92', mid: '#a894b8', hor: '#f3b48c', sun: '#ffc27a', r: 0.062, halo: 0.55, stars: 0.25, clouds: 0.42, lit: '#f6c8b0', rays: 0.15 }, disc: [0.03, -0.075, -1], key: [0.1, 0.4, -1], keyC: '#d3cdf0', keyI: 1.7, amb: '#aab0dc', ambG: '#8a7c90', ambI: 1.1, fog: '#c39fae', near: 34, far: 230, wind: 0.8, drift: null };
 const SUN: Mood = { ...MORNING, sky: { ...MORNING.sky, zen: '#7fa3cc', mid: '#f1c79a', hor: '#ffd894', r: 0.062, clouds: 0.38, rays: 0.7 }, disc: [0.03, 0.06, -1], key: [0.1, 0.34, -1], keyI: 3.1, fog: '#f2cfa0', near: 40, far: 260, wind: 0.8, drift: { vel: [0.4, 0.05, 0.3], size: 0.011, color: '#ffe9ac', box: 9, sway: 0.3, light: 1, k: 0.5, long: 1, n: 0.25 } };
 /** in der Nähe streift das Licht die Gesichter von der Seite, damit sie Form behalten */
-const GREY_NEAR: Mood = { ...GREY, key: [0.95, 0.5, -0.62], keyI: 1.7, ambI: 0.8 }, SUN_NEAR: Mood = { ...SUN, key: [0.95, 0.45, -0.62], keyI: 2.2, ambI: 0.72 };
+const GREY_NEAR: Mood = { ...GREY, key: [-0.3, 0.42, -1], keyI: 1.7, ambI: 0.8 }, SUN_NEAR: Mood = { ...SUN, key: [-0.3, 0.38, -1], keyI: 2.2, ambI: 0.72 };
 /** Blick nach unten in die blaue Tiefe */
 const DEEP: Mood = { ...GREY, sky: { ...GREY.sky, zen: '#8f98cf', mid: '#8f98cf', hor: '#8d92c6', clouds: 0, stars: 0, r: 0, halo: 0 }, key: [0.5, 0.8, 0.4], keyC: '#ffe2c4', keyI: 2.4, amb: '#b9bfe8', ambG: '#8088b8', fog: '#8d92c6', near: 40, far: 430 };
 const MEADOW: Mood = { ...GREY, disc: [0.5, 0.02, -1], sky: { ...GREY.sky, halo: 0.35 }, near: 24, far: 120, keyI: 1.9, key: [-0.4, 0.62, 0.5] };
@@ -70,10 +71,10 @@ const PUT_BACK = act({ hip: [0, 0, 0], spine: [0.04, 0, 0], chest: [0.04, 0, 0],
 /** Frauke am Haken: anpacken, mit dem Rücken heben, ansehen, hinausstrecken, loslassen */
 const UNHOOK = act({ hip: [0, -0.02, 0.02], hipR: [0.04, 0, 0], spine: [0.12, 0, 0], chest: [0.12, 0, 0], head: [0.06, 0, 0], R: [-0.1, -0.4, 0.7], L: [0.1, -0.4, 0.7], dR: [0, 1, 0.1], dL: [0, 1, 0.1], fR: [-0.02, 0, -0.16, 0.12, 0], fL: [0.02, 0, 0.1, 0, 0] }, [
   { t: 0, head: [-0.04, 0.02, 0] }, { t: 0.55, head: [0.1, 0, 0], hip: [0, -0.03, 0.03] }, { t: 1.0, hip: [0, -0.1, 0.03], spine: [0.2, 0, 0], chest: [0.16, 0, 0], head: [0.02, 0, 0] },
-  { t: 1.45, hip: [0, 0.0, 0.0], hipR: [-0.02, 0, 0], spine: [-0.06, 0, 0], chest: [-0.06, 0, 0], head: [0.08, 0, 0] }, { t: 2.1, hip: [0, -0.03, -0.04], spine: [-0.08, 0, 0], chest: [-0.02, 0, 0], head: [0.34, 0.02, 0.02] },
-  { t: 3.0, hip: [0.01, -0.02, -0.03], spine: [-0.05, 0, 0], chest: [0, 0, 0], head: [0.36, -0.04, 0.05] }, { t: 3.4, hip: [0, -0.03, -0.05], spine: [-0.08, 0, 0], head: [0.16, 0, 0] },
-  { t: 4.0, hip: [0, -0.05, 0.05], spine: [0.16, 0, 0], chest: [0.16, 0, 0], head: [0.2, 0, 0] }, { t: 4.4, hip: [0, -0.05, 0.05], spine: [0.17, 0, 0], chest: [0.16, 0, 0], head: [0.22, 0, 0] },
-  { t: 4.75, spine: [0.13, 0, 0], chest: [0.1, 0, 0], head: [0.42, 0, 0], R: [-0.24, -0.36, 0.8], L: [0.24, -0.36, 0.8] }, { t: 5.6, spine: [0.13, 0, 0], chest: [0.12, 0, 0], head: [0.56, 0.02, 0.03], R: [-0.24, -0.62, 0.5], L: [0.24, -0.62, 0.5] },
+  { t: 1.45, hip: [0, -0.01, 0.0], hipR: [-0.02, 0, 0], spine: [-0.08, 0, 0], chest: [-0.08, 0, 0], head: [0.02, 0, 0] }, { t: 1.8, hip: [0, -0.14, -0.06], hipR: [0.03, 0, 0.03], spine: [-0.06, 0, 0.02], chest: [0.04, 0, 0.03], head: [0.2, 0.02, 0.03] }, { t: 2.2, hip: [0, -0.07, -0.09], spine: [-0.17, 0, 0], chest: [-0.1, 0, 0], head: [0.36, 0.02, 0.02] },
+  { t: 3.0, hip: [0.02, -0.06, -0.08], spine: [-0.15, 0, 0.02], chest: [-0.08, 0, 0], head: [0.38, -0.04, 0.05] }, { t: 3.4, hip: [0, -0.09, -0.08], spine: [-0.13, 0, 0], head: [0.16, 0, 0] },
+  { t: 4.0, hip: [-0.02, -0.08, -0.02], spine: [0.03, 0, 0], chest: [0.04, 0, 0], head: [0.24, 0, 0] }, { t: 4.4, hip: [-0.02, -0.08, -0.02], spine: [0.04, 0, 0], chest: [0.04, 0, 0], head: [0.28, 0, 0] },
+  { t: 4.75, hip: [0, -0.04, -0.05], spine: [0.0, 0, 0], chest: [0.02, 0, 0], head: [0.42, 0, 0], R: [-0.24, -0.36, 0.8], L: [0.24, -0.36, 0.8] }, { t: 5.6, spine: [0.03, 0, 0], chest: [0.05, 0, 0], head: [0.52, 0.02, 0.03], R: [-0.24, -0.62, 0.5], L: [0.24, -0.62, 0.5] },
 ]);
 const WATCH_HER = act({ hip: [0, 0, 0], spine: [0.05, 0, 0], chest: [0.05, 0, 0], head: [0.08, 0, 0.02], R: [-0.2, -0.86, 0.14], L: [0.2, -0.88, 0.12], dR: [0, 0, 1], dL: [0, 0, 1] }, [
   { t: 0 }, { t: 1.6, hip: [0.02, 0, 0.01], head: [0.12, 0.05, 0.02] }, { t: 3.6, head: [0.1, 0.02, 0.04], hip: [-0.01, -0.01, 0.02] }, { t: 4.5, spine: [0.1, 0, 0], head: [0.2, 0.04, 0] }, { t: 5.6, spine: [0.12, 0, 0], head: [0.26, 0.06, 0.02] },
@@ -87,7 +88,7 @@ const EXHALE = act({ hip: [0, -0.06, -0.05], spine: [0.02, 0, 0], chest: [-0.05,
   { t: 3.0, hip: [0, -0.02, 0], spine: [0.07, 0, 0], chest: [0.1, 0, 0], head: [0.12, 0, 0.02], R: [-0.2, -0.86, 0.12], L: [0.2, -0.86, 0.12], dR: [0, 0, 1], dL: [0, 0, 1] },
   { t: 3.8, hip: [0.01, 0, 0], spine: [0.02, 0, 0], chest: [0.02, 0, 0], head: [-0.04, 0.04, 0.03] }, { t: 4.7, hip: [0.02, 0, 0], head: [-0.02, 0.34, 0.06], chest: [0.01, 0.06, 0] }, { t: 5.6, head: [0, 0.4, 0.07] },
 ]);
-const CALM = act({ hip: [0, 0, 0], spine: [0.02, 0, 0], chest: [0, 0, 0], head: [-0.03, 0, 0], R: [-0.2, -0.87, 0.08], L: [0.2, -0.87, 0.08], dR: [0, 0, 1], dL: [0, 0, 1] }, [{ t: 0 }]);
+const CALM = act({ hip: [0, -0.05, 0], spine: [0.02, 0, 0], chest: [0, 0, 0], head: [-0.03, 0, 0], R: [-0.2, -0.87, 0.08], L: [0.2, -0.87, 0.08], dR: [0, 0, 1], dL: [0, 0, 1] }, [{ t: 0 }]);
 
 const add = (a: number, b: number, k: number) => a + (b - a) * k;
 const v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -95,14 +96,15 @@ const v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion
 class NailSet extends SetBase implements FilmSet {
   private deck = new THREE.Group(); private sky = new THREE.Group(); private field = new THREE.Group();
   private father!: Puppet; private girl!: Puppet; private fatherHands = new Touch((t) => this.fatherPlan(t), 0.22); private girlHands = new Touch((t) => this.girlPlan(t));
+  private fatherFingers!: Fingers; private girlFingers!: Fingers;
   private chain!: THREE.InstancedMesh; private hookEnd = new THREE.Group(); private loose!: THREE.Mesh; private big!: THREE.Mesh; private small!: THREE.Mesh; private crow = new THREE.Group(); private hat!: THREE.Mesh; private puffs!: THREE.InstancedMesh; private below!: THREE.Mesh; private dust: THREE.Mesh[] = []; private cut = '';
 
   static *build(st: FilmStage, _cast: FilmCast): Steps<NailSet> {
     const s = new NailSet(st); s.group.add(s.deck, s.sky, s.field);
     yield* s.buildDeck(); yield* s.buildSky(); yield* s.buildField();
     s.loose = new THREE.Mesh(st.own(freshLink()), st.mat); s.loose.scale.setScalar(LINK); s.loose.castShadow = true; s.group.add(s.loose);
-    s.father = s.fatherHands.bind(s.puppet(yield* arnulf(), s.fatherHands.role({ soft: 0.6, play: (P, t, dt) => s.playFather(P, t, dt), mien: (t) => s.fatherFace(t) }))); yield;
-    s.girl = s.girlHands.bind(s.puppet(yield* own(() => CHAIN_MODELS.npc_frauke!(null as never, 1), 'npc_frauke'), s.girlHands.role({ soft: 0.6, play: (P, t, dt) => s.playGirl(P, t, dt), mien: (t) => s.girlFace(t) }))); yield;
+    s.father = s.fatherHands.bind(s.puppet((s.fatherFingers = new Fingers(st, filmOnly(st, yield* arnulf()), ['R', 'L'], 1.28)).model, s.fatherHands.role({ soft: 0.6, play: (P, t, dt) => s.playFather(P, t, dt), mien: (t) => s.fatherFace(t) }))); yield;
+    s.girl = s.girlHands.bind(s.puppet((s.girlFingers = new Fingers(st, filmOnly(st, yield* own(() => CHAIN_MODELS.npc_frauke!(null as never, 1), 'npc_frauke')), ['R', 'L'], 1.18)).model, s.girlHands.role({ soft: 0.6, play: (P, t, dt) => s.playGirl(P, t, dt), mien: (t) => s.girlFace(t) }))); yield;
     return s;
   }
 
@@ -169,18 +171,27 @@ class NailSet extends SetBase implements FilmSet {
     if (this.cut === 'c_close_hammer') { const s = this.smallHammer(t), k = 1 - ease(2.75, 3.3, t); return { R: { at: s.grip, fingers: [0.2, -0.75, -0.62], palm: [-0.45, -0.7, 0.5], k, hollow: 0.02 } }; }
     if (this.cut === 'c_close_link') {
       const take = ease(0, 0.42, t), open = ease(LET_GO - 0.04, LET_GO + 0.2, t), off = 1 - ease(LET_GO + 0.25, LET_GO + 1, t), p = CARRY(Math.min(t, LET_GO)), lean = LEAN(Math.min(t, LET_GO));
-      const side = (g: 1 | -1): Grab => ({ at: [p[0] + g * (0.135 + 0.1 * open + 0.1 * (1 - take)), p[1] - 0.02 - 0.09 * HIGH_UP(t) + 0.05 * open + (g > 0 ? 0.03 : 0) - 0.12 * (1 - take), p[2] + 0.02 + 0.06 * open + 0.1 * (1 - take)], fingers: [-g * (0.34 - 0.5 * open), -0.12 + 0.1 * lean + 0.25 * open, -0.92], palm: [-g, 0.12 * open, -0.15], hollow: 0.03, along: 0.025, k: off });
+      // Von außen um die beiden Längsseiten des Glieds, Daumen oben; beim Loslassen drehen sich die Hände nach außen und öffnen sich
+      const side = (g: 1 | -1): Grab => ({ at: [p[0] + g * (0.113 + 0.13 * open + 0.1 * (1 - take)), p[1] - 0.02 - 0.09 * HIGH_UP(t) + 0.05 * open - 0.1 * (1 - take), p[2] + 0.03 * open + 0.06 * (1 - take)], fingers: [g * 0.12 * open - g * 0.1 * (1 - open), -0.05 + 0.1 * lean + 0.12 * open, -1], palm: [-g, 0.75 * open, -0.05], hollow: 0.03, k: off });
       return { R: side(1), L: side(-1) };
     }
     if (HOLDING.has(this.cut)) return { L: this.clasp(t, 'girl') };
     return {};
   }
-  /** Fraukes linke Hand kommt von vorn in Arnulfs rechte */
+  /** Hand in Hand: er hält seine offen hin (Handfläche nach vorn), ihre legt sich von vorn hinein; die Finger liegen über Kreuz und schließen sich um die andere Hand */
   private clasp(t: number, who: 'father' | 'girl'): Grab {
-    const close = this.cut === 'c_close_hand' ? ease(0.35, 1.35, t) : 1, squeeze = this.cut === 'c_close_hand' ? 0.5 * ease(1.5, 1.9, t) + 0.5 * ease(2.1, 2.5, t) : 1, live = this.live, swing = this.cut === 'c_close_hand' ? 0 : 0.012 * Math.sin(live * 0.9), mid: V3 = [MEET[0] + swing, MEET[1] + 0.03 * squeeze + 0.004 * Math.sin(live * 1.7), MEET[2]];
-    if (who === 'father') return { at: [mid[0] - 0.018, mid[1], mid[2] + 0.006], fingers: [0.1, -0.86 + 0.12 * squeeze, -0.46], palm: [0.93, 0.05, -0.3], hollow: 0.022 };
-    const from: V3 = [mid[0] + 0.24, mid[1] + 0.03, mid[2] + 0.1], at: V3 = [add(from[0], mid[0] + 0.062, close), add(from[1], mid[1] - 0.012, close) - 0.05 * Math.sin(close * PI), add(from[2], mid[2] - 0.03, close) - 0.07 * Math.sin(close * PI)];
-    return { at, fingers: [add(-0.05, -0.28, close), add(-0.96, -0.84, close), add(-0.2, -0.42, close)], palm: [-0.94, add(-0.1, 0.1, close), add(0.1, 0.3, close)], hollow: 0.024 };
+    const near = this.cut === 'c_close_hand', close = near ? ease(0.25, 1.15, t) : 1, squeeze = this.squeeze(t), live = this.live, swing = near ? 0 : 0.012 * Math.sin(live * 0.9), mid: V3 = [MEET[0] + swing, MEET[1] + 0.02 * squeeze + 0.004 * Math.sin(live * 1.7), MEET[2]];
+    if (who === 'father') return { at: [mid[0] + 0.02, mid[1] - 0.03, mid[2] + 0.006], fingers: [0.62, -0.78, 0.06], palm: [0.05, 0.02, -1], hollow: 0.03 };
+    const away = 1 - close; return { at: [mid[0] - 0.02 + 0.2 * away, mid[1] - 0.03 + 0.03 * away - 0.03 * Math.sin(close * PI), mid[2] - 0.006 - 0.05 * Math.sin(close * PI) - 0.03 * away], fingers: [-0.62 + 0.45 * away, -0.78, -0.06], palm: [-0.05 - 0.4 * away, 0.02, 1], hollow: 0.03 };
+  }
+  private squeeze(t: number) { return this.cut === 'c_close_hand' ? 0.5 * ease(1.3, 1.6, t) + 0.5 * ease(1.9, 2.2, t) : 1; }
+  /** Was die Finger tun: greifen, loslassen, Hand in Hand */
+  private pose(t: number) {
+    const { cut } = this, idle: Hold = { ...EASY, spread: 0.1 }; let fR = idle, gR = idle, gL = idle;
+    if (cut === 'c_close_link') { const grab = mixHold(OPEN, AROUND_LINK, ease(0.15, 0.45, t)), free = ease(LET_GO - 0.12, LET_GO + 0.1, t), k = ease(LET_GO + 0.5, LET_GO + 1.1, t); gR = gL = mixHold(mixHold(grab, { ...OPEN, spread: 0.9 }, free), idle, k); }
+    else if (cut === 'c_close_hammer') { fR = mixHold(mixHold({ curl: 0.62, thumb: 0.5 }, { curl: 0.16, spread: 0.45, out: 0.5 }, ease(2.75, 3.7, t)), idle, ease(5.2, 6, t)); gR = mixHold(GRIP, idle, ease(2.75, 3.3, t)); }
+    else if (HOLDING.has(cut)) { const c = cut === 'c_close_hand' ? ease(0.75, 1.3, t) : 1, q = this.squeeze(t), hold: Hold = { curl: 0.86 + 0.08 * q, joints: [1.35, 1.0, 0.35], thumb: 0.5, out: 0 }; fR = mixHold({ curl: [0.16, 0.18, 0.2, 0.24], spread: 0.35, out: 0.5 }, hold, c); gL = mixHold({ curl: [0.14, 0.16, 0.18, 0.2], spread: 0.35, out: 0.5 }, { ...hold, thumb: 0.85 }, c); }
+    this.fatherFingers.set('R', fR); this.girlFingers.set('R', gR); this.girlFingers.set('L', gL);
   }
   private smallHammer(t: number) { const p = SMALL(t), flat = ease(0.9, 2.5, t); return { at: p, grip: [p[0], p[1], p[2]] as V3, roll: 0.5 * (1 - flat) }; }
 
@@ -235,7 +246,7 @@ class NailSet extends SetBase implements FilmSet {
   update({ cut, t, dt, live }: Shot) {
     const { st, loose, big, small } = this; this.live = live;
     const h = this.bigHammer(cut === 'c_close_hammer' ? t : 99); big.position.set(h.x, h.y, h.z); big.rotation.set(0, 0, h.lean); const s = this.smallHammer(cut === 'c_close_hammer' ? t : 99); small.rotation.set(0, 0.06, -PI / 2 + s.roll, 'YXZ'); small.position.set(...s.at).sub(v.set(0, 0.52, 0).applyEuler(small.rotation));
-    for (const p of this.cast) if (p.root.visible) p.tick(t, dt);
+    this.pose(t); for (const p of this.cast) if (p.root.visible) p.tick(t, dt);
     if (cut === 'c_close_hammer') { this.linkAt(0, loose); this.night(live, 0.12); }
     else if (cut === 'c_close_link') { this.linkAt(t, loose); const f = Math.max(0, t - 1.45); this.hookEnd.rotation.x = 0.34 * Math.exp(-f * 0.9) * Math.sin(f * 5.2) * (f > 0 ? 1 : 0); this.night(live, 0.3 + 0.12 * ease(0, 5.6, t)); }
     else if (cut === 'c_close_fall') this.falling(t, live);
@@ -274,8 +285,9 @@ const mt = new THREE.Matrix4();
 /** Fuß des Krans */ const POST: V3 = [2.45, -0.02, -2.45];
 /** Ende der Kette */ const HOOK: V3 = [1.5, 1.72, -4.58];
 /** Frauke lässt los */ const LET_GO = 4.3;
+/** Finger um den runden Strang des Glieds */ const AROUND_LINK: Hold = { curl: 1, joints: [0.75, 1.05, 0.85], thumb: 0.55, spread: 0.1 };
 /** Mitte des Glieds: hängt am Haken, wird ausgehoben, betrachtet, über den Rand gehalten */
-const CARRY = way([0, 1.5, 1.27, -4.49], [0.75, 1.5, 1.27, -4.49], [1.0, 1.5, 1.26, -4.49], [1.45, 1.5, 1.425, -4.48], [1.85, 1.44, 1.36, -4.38], [2.35, 1.29, 1.14, -4.36], [3.1, 1.28, 1.15, -4.36], [3.45, 1.28, 1.1, -4.38], [4.05, 1.29, 1.03, -4.52], [LET_GO, 1.29, 1.02, -4.53]);
+const CARRY = way([0, 1.5, 1.27, -4.49], [0.75, 1.5, 1.27, -4.49], [1.0, 1.5, 1.26, -4.49], [1.45, 1.5, 1.425, -4.48], [1.82, 1.44, 1.2, -4.4], [2.3, 1.3, 1.17, -4.35], [3.1, 1.28, 1.15, -4.36], [3.45, 1.28, 1.1, -4.38], [4.05, 1.28, 1.04, -4.43], [LET_GO, 1.28, 1.03, -4.44]);
 /** beim Ausheben fassen die Hände tiefer */ const HIGH_UP = line([0, 0.6], [0.8, 1], [1.8, 1], [2.4, 0]);
 const LEAN = line([0, 0], [1, 0], [1.7, -0.12], [2.3, -0.42], [3.1, -0.4], [4, -0.05], [LET_GO, 0]);
 /** Arnulfs offene Hand vor der Brust */ const PALM = way([2.7, -0.8, 1.08, 1.0], [3.9, -0.6, 1.0, 0.98], [4.8, -0.58, 1.02, 0.98], [6, -0.6, 0.98, 0.95]);

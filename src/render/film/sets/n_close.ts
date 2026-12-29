@@ -17,6 +17,7 @@ import type { ExtraCtx } from '../../figures/model';
 import { blinkAt, type Mien } from '../../figures/parts/fineface';
 import { act, breathe, sample, shift, type Act } from '../act';
 import { HAT_BONE, runa } from '../cast/runa';
+import { EASY, Fingers, GRIP as FIST, mixHold, OPEN, type Hold } from '../cast/fingers';
 import { filmOnly, without } from '../cast/trim';
 import { around, blendGrab, Touch, way, type Grab, type Plan } from '../cast/touch';
 import { DAWN, FIELD, MORNING } from '../moods';
@@ -29,26 +30,26 @@ const T = THEMES.mistsea;
 /** Höhe des Decks über dem Wasser */ const D = 2.8;
 /** Signalfeuer liegen weit neben dem Schiff */ const ISLES = 300;
 /** Nabe des Steuerrads, Halbmesser bis zu den Griffen */ const HUB: V3 = [0, D + 1.16, 0.44], GRIP = 0.53;
-const HELM = [0, 1.06] as const, RAIL = [2.5, -2.5] as const;
+const HELM = [0, 1.06] as const, RAIL = [2.6, -2.5] as const;
 
 // ---------------------------------------------------------------- Licht
 const MIST: Mood = { ...FIELD, sky: { ...FIELD.sky, zen: '#2b3f5e', mid: '#5f7896', hor: '#93a6b4', line: '#16283c', sun: '#ffd9a0', r: 0, halo: 0.1, dark: 0, clouds: 0.15, lit: '#b8c6d0', stars: 0, rays: 0 }, disc: [0.24, 0.0, -1], key: [-0.5, 0.7, 0.45], keyC: '#b9d2ea', keyI: 1.9, amb: '#8fa8c4', ambG: '#5f6f80', ambI: 1.0, fog: '#8499ab', near: 7, far: 60, wind: 0.7, exposure: 1.02, lo: '#0f1f30', hi: '#eef6fb', sat: 0.98, drift: { vel: [0.5, 0.02, 0.35], size: 0.02, color: '#d4e2ea', box: 8, sway: 0.4, light: 0, k: 0.28, long: 1.6, n: 0.35 } };
 const CLEAR: Mood = { ...MORNING, sky: { ...MORNING.sky, zen: '#7db0d4', mid: '#f2d3a2', hor: '#ffe0a6', line: '#5b4a4a', r: 0.066, clouds: 0.4, rays: 0.75 }, disc: [0.24, 0.1, -1], key: [0.42, 0.42, -0.9], keyC: '#ffd99c', keyI: 3, amb: '#cfdcec', ambG: '#a99d8c', ambI: 1.15, fog: '#f1dcb4', near: 70, far: 480, wind: 1, drift: null };
-/** nah am Gesicht kommt die Sonne von der Seite und lässt ihm seine Form */ const CLEAR_NEAR: Mood = { ...CLEAR, key: [0.95, 0.42, -0.5], keyI: 2.3, ambI: 0.8 };
+/** nah am Gesicht kommt die Sonne von der Seite und lässt ihm seine Form */ const CLEAR_NEAR: Mood = { ...CLEAR, key: [-0.34, 0.4, -1], keyI: 2.4, ambI: 0.82 }, CLEAR_HAT: Mood = { ...CLEAR_NEAR, key: [0.34, 0.42, -1] };
 
 // ---------------------------------------------------------------- Spiel
 /** Runa am Steuer: seit hundert Jahren dieselbe Haltung */
-const STEER = act({ hip: [0, -0.01, 0], hipR: [0, 0, 0], spine: [0.03, 0, 0], chest: [0, 0, 0], head: [0.04, 0, 0], R: [-0.3, -0.5, 0.6], L: [0.3, -0.5, 0.6], dR: [0, 1, 0], dL: [0, 1, 0], fR: [-0.03, 0, -0.08, 0, 0], fL: [0.04, 0, 0.08, 0, 0] }, [{ t: 0 }]);
+const STEER = act({ hip: [0, -0.06, 0], hipR: [0, 0, 0], spine: [0.03, 0, 0], chest: [0, 0, 0], head: [0.04, 0, 0], R: [-0.3, -0.5, 0.6], L: [0.3, -0.5, 0.6], dR: [0, 1, 0], dL: [0, 1, 0], fR: [-0.03, 0, -0.08, 0, 0], fL: [0.04, 0, 0.08, 0, 0] }, [{ t: 0 }]);
 /** Etwas Helles: erst die Augen, dann der Kopf, dann richtet sie sich auf */
-const SEES = act({ hip: [0, -0.02, 0], spine: [0.05, 0, 0], chest: [0.03, 0, 0], head: [0.1, 0.03, 0], fR: [-0.03, 0, -0.08, 0, 0], fL: [0.04, 0, 0.08, 0, 0] }, [
-  { t: 0 }, { t: 1.4, head: [0.12, 0.05, 0.02] }, { t: 2.1, head: [0.0, -0.16, 0], chest: [0, -0.04, 0] }, { t: 2.9, hip: [0, 0, 0.01], spine: [0, 0, 0], chest: [-0.05, -0.07, 0], head: [-0.05, -0.26, 0.01] }, { t: 5, chest: [-0.06, -0.08, 0], head: [-0.07, -0.3, 0.03] },
+const SEES = act({ hip: [0, -0.07, 0], spine: [0.05, 0, 0], chest: [0.03, 0, 0], head: [0.1, 0.03, 0], fR: [-0.03, 0, -0.08, 0, 0], fL: [0.04, 0, 0.08, 0, 0] }, [
+  { t: 0 }, { t: 1.4, head: [0.12, 0.05, 0.02] }, { t: 2.1, head: [0.0, -0.16, 0], chest: [0, -0.04, 0] }, { t: 2.9, hip: [0, -0.05, 0.01], spine: [0, 0, 0], chest: [-0.05, -0.07, 0], head: [-0.05, -0.26, 0.01] }, { t: 5, chest: [-0.06, -0.08, 0], head: [-0.07, -0.3, 0.03] },
 ]);
 /** Hut ab: Sie sieht dem letzten Boot nach, hebt die Hand zum Hut, nimmt ihn vor die Brust, neigt den Kopf und sieht wieder auf */
-const SALUTE = act({ hip: [0, 0, 0], hipR: [0, -0.05, 0], spine: [0, 0, 0], chest: [-0.03, -0.08, 0], head: [0, -0.4, 0.03], R: [-0.3, -0.5, 0.6], L: [0.3, -0.5, 0.6], dR: [0, 1, 0], dL: [0, 1, 0], fR: [-0.03, 0, -0.08, 0, 0], fL: [0.04, 0, 0.08, 0, 0] }, [
-  { t: 0 }, { t: 1.3, head: [0.02, -0.34, 0.02] }, { t: 2.3, head: [0.14, -0.2, -0.03], chest: [0.02, -0.02, 0.03], hip: [-0.01, -0.01, 0] }, { t: 2.9, head: [0.12, -0.16, -0.02], chest: [0, 0, 0.03] },
-  { t: 3.7, head: [-0.02, -0.14, 0.05], chest: [-0.13, -0.04, 0], spine: [-0.08, 0, 0], hip: [0.02, 0, -0.03] }, { t: 4.4, head: [0.12, -0.18, 0], chest: [0.0, -0.06, 0], spine: [-0.02, 0, 0] }, { t: 5.2, head: [0.42, -0.14, 0.02], chest: [0.1, -0.05, 0], spine: [0.05, 0, 0] }, { t: 5.9, head: [0.4, -0.14, 0.02] }, { t: 6.8, head: [-0.04, -0.3, 0.05], chest: [-0.05, -0.08, 0], spine: [0, 0, 0] }, { t: 7.6, head: [-0.05, -0.34, 0.06] },
+const SALUTE = act({ hip: [0, -0.05, 0], hipR: [0, -0.05, 0], spine: [0, 0, 0], chest: [-0.03, -0.08, 0], head: [0, -0.4, 0.03], R: [-0.3, -0.5, 0.6], L: [0.3, -0.5, 0.6], dR: [0, 1, 0], dL: [0, 1, 0], fR: [-0.03, 0, -0.08, 0, 0], fL: [0.04, 0, 0.08, 0, 0] }, [
+  { t: 0 }, { t: 1.3, head: [0.02, -0.34, 0.02] }, { t: 2.3, head: [0.14, -0.2, -0.03], chest: [0.02, -0.02, 0.03], hip: [-0.01, -0.06, 0] }, { t: 2.9, head: [0.12, -0.16, -0.02], chest: [0, 0, 0.03] },
+  { t: 3.7, head: [-0.02, -0.14, 0.05], chest: [-0.13, -0.04, 0], spine: [-0.08, 0, 0], hip: [0.02, -0.05, -0.03] }, { t: 4.4, head: [0.12, -0.18, 0], chest: [0.0, -0.06, 0], spine: [-0.02, 0, 0] }, { t: 5.2, head: [0.42, -0.14, 0.02], chest: [0.1, -0.05, 0], spine: [0.05, 0, 0] }, { t: 5.9, head: [0.4, -0.14, 0.02] }, { t: 6.8, head: [-0.04, -0.3, 0.05], chest: [-0.05, -0.08, 0], spine: [0, 0, 0] }, { t: 7.6, head: [-0.05, -0.34, 0.06] },
 ]);
-const WATCH = act({ hip: [0.02, 0, 0], spine: [0, 0, 0], chest: [-0.02, 0, 0], head: [-0.03, 0, 0], L: [0.24, -0.62, 0.5], dL: [0, 0.4, 1], fR: [-0.02, 0, -0.06, 0, 0], fL: [0.03, 0, 0.05, 0, 0] }, [{ t: 0 }, { t: 3, head: [-0.05, 0.06, 0.03] }, { t: 6, head: [-0.04, 0.02, 0.05], hip: [-0.02, 0, 0] }]);
+const WATCH = act({ hip: [0.02, -0.05, 0], spine: [0, 0, 0], chest: [-0.02, 0, 0], head: [-0.03, 0, 0], L: [0.24, -0.62, 0.5], dL: [0, 0.4, 1], fR: [-0.02, 0, -0.06, 0, 0], fL: [0.03, 0, 0.05, 0, 0] }, [{ t: 0 }, { t: 3, head: [-0.05, 0.06, 0.03] }, { t: 6, head: [-0.04, 0.02, 0.05], hip: [-0.02, -0.05, 0] }]);
 /** Ruderzug: 0 = Blatt taucht ein, bis STROKE zieht sie durch, dann schwingt sie zurück */ const BEAT = 2.5, STROKE = 0.44;
 const SIT: Pick<Parameters<typeof act>[0], 'fR' | 'fL'> = { fR: [-0.06, 0.03, 0.62, 0, 0], fL: [0.06, 0.03, 0.62, 0, 0] };
 const ROW = act({ hip: [0, -0.43, 0], hipR: [0, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0], head: [0, 0, 0], R: [-0.2, -0.3, 0.7], L: [0.2, -0.3, 0.7], dR: [1, 0, 0], dL: [1, 0, 0], ...SIT }, [{ t: 0 }]);
@@ -63,7 +64,7 @@ const BOW = -15.1, STERN = 5.4;
 class ShipSet extends SetBase implements FilmSet {
   private ship = new THREE.Group(); private isles = new THREE.Group(); private open = new THREE.Group(); private wheel = new THREE.Group(); private lead = new THREE.Group(); private rest: { g: THREE.Group; oars: THREE.Mesh[]; x: number; z: number; ph: number }[] = [];
   private oars: THREE.Group[] = []; private fires: THREE.Mesh[] = []; private walls!: THREE.InstancedMesh; private glints!: THREE.InstancedMesh; private sea!: THREE.Mesh; private lamp!: THREE.Mesh; private bowLamp!: THREE.Mesh;
-  private captain!: Puppet; private rower!: Puppet; private kid!: Puppet; private cook!: Puppet; private hands = new Touch((t) => this.captainPlan(t), 0.16); private pull = new Touch((t) => this.oarPlan(t), 0.1); private cut = ''; private live = 0; private turn = 0; private taken = false;
+  private fingers!: Fingers; private captain!: Puppet; private rower!: Puppet; private kid!: Puppet; private cook!: Puppet; private hands = new Touch((t) => this.captainPlan(t), 0.16); private pull = new Touch((t) => this.oarPlan(t), 0.1); private cut = ''; private live = 0; private turn = 0; private taken = false;
   static *build(st: FilmStage, _cast: FilmCast): Steps<ShipSet> {
     const s = new ShipSet(st); s.group.add(s.ship, s.isles, s.open); s.ship.add(s.wheel); s.open.add(s.lead);
     yield* s.buildShip(); yield* s.buildSea(); yield* s.buildIsles(); yield* s.buildBoats(); yield* s.people(); return s;
@@ -95,8 +96,19 @@ class ShipSet extends SetBase implements FilmSet {
     // Nebelwand vor dem Bug: bauschige Bänke, die auseinandergleiten
     this.walls = st.own(new THREE.InstancedMesh(st.own(bank()), st.mat, BANKS.length)); this.walls.frustumCulled = false; this.group.add(this.walls); yield;
     // Küste: heller Strand, Dünen, dahinter Hügel und ein paar Dächer
-    const shore = kit(THEMES.woods, 74), sand = (x: number, z: number) => -0.7 + 1.5 * smooth(-104, -112, z + 4 * Math.sin(x * 0.05)) + 1.6 * noise3(x * 0.06, 2, z * 0.09, 5) * smooth(-108, -122, z) + 7 * smooth(-128, -165, z) * (0.6 + noise3(x * 0.02, 3, 0, 8)); shore.g.merge(st.land(sand, -150, 190, -186, -98, 80, 22, { c: '#f0dba6', lo: '#c7a56c', top: '#b7b878', topAmt: 0.0, vary: 0.05, surf: SURF.leaf, smooth: true })); for (let i = 0; i < 9; i++) { const x = [-36, -29, -4, 9, 16, 34, 58, 65, 88][i]!, z = -118 - ((i * 7) % 5) * 7, y = sand(x, z); const roof = new Part(); for (const [a, b, c] of [[-2.7, 2.4, 2.3], [2.7, 2.4, 2.3], [2.7, 2.4, -2.3], [-2.7, 2.4, -2.3], [-2.5, 4.7, 0], [2.5, 4.7, 0]] as const) roof.vert(a, b, c); roof.quad(0, 1, 5, 4).quad(2, 3, 4, 5).tri(1, 2, 5).tri(3, 0, 4).quad(3, 2, 1, 0); shore.g.add(box(4.6, 3.2, 3.6, 0.1).move(x, y - 0.7, z), shore.wood({ c: '#d8c3a0', lo: '#8f7a64' })); shore.g.add(roof.move(x, y, z), shore.wood({ c: ['#b0604a', '#8f6a52', '#a8764e'][i % 3]!, lo: '#5f3a34' })); if (i % 3 === 1) shore.smoke(x + 1, y + 5, z, 7, 0.3); } st.mesh(shore.g, this.open, false); yield;
+    const shore = kit(THEMES.woods, 74), sand = (x: number, z: number) => -0.7 + 1.5 * smooth(-104, -112, z + 4 * Math.sin(x * 0.05)) + 1.6 * noise3(x * 0.06, 2, z * 0.09, 5) * smooth(-108, -122, z) + 7 * smooth(-128, -165, z) * (0.6 + noise3(x * 0.02, 3, 0, 8)); shore.g.merge(st.land(sand, -150, 190, -186, -98, 80, 22, { c: '#f0dba6', lo: '#c7a56c', top: '#b7b878', topAmt: 0.0, vary: 0.05, surf: SURF.leaf, smooth: true })); this.village(shore, sand); st.mesh(shore.g, this.open, false); yield;
     this.prop('sea_stack', 0, -26, -0.5, -58, 0, 2.6, T, this.open); this.prop('sea_stack', 2, -36, -0.5, -74, 1, 3.2, T, this.open); yield;
+  }
+  /** Fischerdorf in drei Gruppen, dazwischen Kiefern und die Masten der Boote am Strand */
+  private village(k: ReturnType<typeof kit>, ground: (x: number, z: number) => number) {
+    const r = rng(58), house = (x: number, z: number, ry: number, w0: number, h: number, d: number, top: number, c: string, smoke: boolean) => {
+      const y = ground(x, z) - 0.5, put = (p: Part) => p.rotY(ry).move(x, y, z), a = w0 / 2 + 0.35, b = d / 2 + 0.4, roof = new Part(); for (const [u, t, q] of [[-a, h - 0.1, b], [a, h - 0.1, b], [a, h - 0.1, -b], [-a, h - 0.1, -b], [-a + 0.2, h + top, 0], [a - 0.2, h + top, 0]] as const) roof.vert(u, t, q); roof.quad(0, 1, 5, 4).quad(2, 3, 4, 5).tri(1, 2, 5).tri(3, 0, 4).quad(3, 2, 1, 0);
+      k.g.add(put(box(w0, h, d, 0.08)), k.wood({ c: '#e2cfab', lo: '#a08a70' })); k.g.add(put(roof), k.wood({ c, lo: '#6a4238' })); k.g.add(put(box(0.8, 1.5, 0.12, 0.02).move(-w0 * 0.2, 0.3, d / 2)), k.wood({ c: '#5f4a42' })); k.g.add(put(box(0.7, 0.65, 0.12, 0.02).move(w0 * 0.24, h * 0.5, d / 2)), k.glow('#ffd58a', 0.7)); k.g.add(put(box(0.55, 1.5, 0.55, 0.04).move(w0 * 0.28, h + top * 0.4, -0.2)), k.stone({ topAmt: 0 })); if (smoke) k.smoke(x + 1, y + h + top + 0.6, z, 7, 0.3);
+    };
+    const RED = '#b8644c', BROWN = '#9a7458', STRAW = '#c09a60', SLATE = '#7d7f92';
+    ([[-39, -121, 0.5, 5.2, 3.2, 4, 2.3, RED, 1], [-32.5, -117, -0.35, 3.6, 2.5, 3.2, 1.8, STRAW, 0], [-28, -124, 0.15, 6.4, 4.4, 4.2, 2.8, SLATE, 0], [-22, -118, 0.9, 3.8, 2.6, 3.2, 2, BROWN, 0], [6, -119, -0.6, 4.4, 2.8, 3.6, 2.1, BROWN, 0], [11.5, -125, 0.2, 5.6, 5.4, 4.4, 2.6, RED, 1], [18, -121, 0.75, 4, 2.6, 3.2, 1.9, STRAW, 0], [24, -128, -0.2, 6.2, 3.4, 4.4, 2.6, SLATE, 1], [28.5, -119, -0.9, 3.4, 2.3, 3, 1.7, RED, 0], [60, -120, 0.4, 5, 3, 4, 2.2, STRAW, 0], [67, -126, -0.3, 6, 4.2, 4.2, 2.7, BROWN, 1], [73, -119, 0.8, 3.8, 2.4, 3.2, 1.8, RED, 0]] as const).forEach(([x, z, a, w0, h, d, t, c, s]) => house(x, z, a, w0, h, d, t, c, !!s));
+    for (const [x, z, s] of [[-45, -124, 1.2], [-36, -130, 1.5], [-17, -122, 1], [-14.5, -127, 1.35], [1.5, -127, 1.3], [14.5, -133, 1.6], [33.5, -124, 1.1], [37, -130, 1.45], [47, -126, 1.2], [50, -132, 1.5], [55.5, -128, 1.05], [79, -125, 1.3]] as const) { const y = ground(x, z) - 0.4; k.g.add(lathe([[0.32 * s, 0], [0.22 * s, 2.4 * s]], 6).move(x, y, z), k.wood({ c: '#7a5f4a', lo: '#4a3a34' })); for (let i = 0; i < 4; i++) k.g.add(lathe([[(2.3 - i * 0.5) * s, 0], [(1.2 - i * 0.3) * s, 1.1 * s], [0.05, 2.2 * s]], 8).rough(0.16 * s, 1.2, i + x).move(x, y + (1.5 + i * 1.25) * s, z), { c: '#8c9a6c', lo: '#566449', vary: 0.08, surf: SURF.leaf }); }
+    for (const [x, z, h] of [[-25, -108.5, 6.4], [-3, -109, 5.4], [2.5, -108, 7.4], [33, -108.5, 6], [41, -109, 5.2], [57, -108, 6.6]] as const) { const tilt = r.range(-0.1, 0.1), y = 0.1; k.g.add(tube([[x, y, z], [x + tilt * h, y + h, z]], [0.13, 0.07], 5), k.wood({ c: '#7d6450' })); k.g.add(tube([[x - 1.3 + tilt * h * 0.75, y + h * 0.75, z], [x + 1.3 + tilt * h * 0.75, y + h * 0.78, z]], [0.07], 4), k.wood({ c: '#7d6450' })); k.g.add(lathe([[0.1, 0], [1.1, 0.5], [1.35, 1]], 9).scale(1, 1, 2.2).rotY(PI / 2 + tilt * 3).move(x, y - 0.3, z), k.wood({ c: '#8a6a50', lo: '#4c3a34' })); }
   }
   private *buildIsles(): Steps {
     const { st, isles } = this; isles.position.x = ISLES;
@@ -115,7 +127,7 @@ class ShipSet extends SetBase implements FilmSet {
   private *people(): Steps {
     const { st } = this;
     const cap = this.hands.role({ soft: 0.6, play: (P, t, dt) => this.playCaptain(P, t, dt), mien: (t) => this.captainFace(t) }), after = cap.after!; cap.after = (c, t) => { after(c, t); this.wearHat(c, t); };
-    this.captain = this.hands.bind(this.puppet(filmOnly(st, yield* runa()), cap, this.ship)); yield;
+    this.captain = this.hands.bind(this.puppet((this.fingers = new Fingers(st, filmOnly(st, yield* runa()), ['R', 'L'], 1.05)).model, cap, this.ship)); yield;
     this.rower = this.pull.bind(this.puppet(without(st, yield* named('npc_swantje', 1), /^wpnR$/, 'film_swantje'), this.pull.role({ soft: 0.5, play: (P, t, dt) => this.playRower(P, t, dt), mien: (t) => ({ lids: blinkAt(this.live, 1.4), smile: 0.45 + 0.35 * ease(1.4, 2.4, t), brows: 0.25, tilt: 0.3, talk: 0.12 * Math.max(0, Math.sin(TAU * this.beat())), look: [0.35, 0.25] }) }), this.lead)); yield;
     this.kid = this.puppet(yield* named('npc_kid', 0.85), { soft: 0.5, play: (P, t) => { sample(KID, t, P); breathe(P, this.live, 1.2, 0.4); const s = Math.sin(this.live * 8.4), on = ease(0.2, 0.9, t); P[C.R]! += 0.2 * s * on; P[C.R + 1]! += 0.18 * on; P[C.chest + 2]! += 0.05 * s * on; P[C.hipR + 1]! += 0.04 * s; P[C.head + 2]! += 0.05 * Math.sin(this.live * 4.2); }, mien: () => ({ lids: blinkAt(this.live, 3), smile: 0.95, talk: 0.35 + 0.25 * Math.sin(this.live * 6), brows: 0.6, look: [0, 0.3] }) }, this.lead); yield;
     this.cook = this.puppet(yield* named('npc_onno', 0.85), { soft: 0.4, play: (P, t) => { sample(COOK, t, P); breathe(P, this.live, 1.3, 0.24); P[C.head + 1]! += 0.18 * Math.sin(this.live * 0.7); P[C.R + 1]! += 0.05 * Math.sin(this.live * 2.5); } }, this.lead); yield;
@@ -129,7 +141,7 @@ class ShipSet extends SetBase implements FilmSet {
     if (this.cut === 'n_close_hands') { const k = ease(0.7, 1.15, t), off: Grab = { at: [L.at[0] - 0.05 * ease(0.7, 1, t) + 0.0, L.at[1] + 0.05 * k - 0.62 * ease(1.25, 2.4, t), L.at[2] + 0.1 * k + 0.5 * ease(1.2, 2.4, t)], fingers: [0.05, 0.1 - 0.95 * ease(1.2, 2.2, t), -0.95 + 0.7 * ease(1.2, 2.2, t)], palm: [0.85, -0.4 * k, 0], hollow: 0.02 }; return { R: HAT_HELD, L: { ...blendGrab(L, off, k), k: 1 - ease(2.2, 3, t) } }; }
     if (this.cut !== 'n_close_hat') return { R, L };
     const reach = ease(1.45, TAKE, t), lift = ease(TAKE + 0.15, TAKE + 1.8, t); if (lift <= 0) { const b = this.brim(), g = blendGrab({ ...R, at: this.toOwn(R.at), fingers: this.dirOwn(R.fingers), palm: this.dirOwn(R.palm), own: true }, b, reach); g.at = [g.at[0] - 0.2 * Math.sin(reach * PI), g.at[1] + 0.03 * Math.sin(reach * PI), g.at[2] + 0.12 * Math.sin(reach * PI)]; g.own = true; return { R: g, L }; }
-    const g = blendGrab(this.brim(), HAT_HELD, lift); /* seitlich am Gesicht vorbei */ g.at = [g.at[0] - 0.36 * Math.sin(Math.min(1, lift * 1.15) * PI), g.at[1] + 0.3 * Math.sin(Math.min(1, lift * 1.6) * PI), g.at[2] + 0.2 * Math.sin(lift * PI)]; g.own = true; return { R: g, L };
+    const g = blendGrab(this.brim(), HAT_HELD, lift); /* seitlich am Gesicht vorbei */ g.at = [g.at[0] - 0.4 * Math.sin(Math.min(1, lift * 1.1) * PI), g.at[1] + 0.22 * Math.sin(Math.min(1, lift * 1.6) * PI), g.at[2] + 0.2 * Math.sin(lift * PI)]; g.own = true; return { R: g, L };
   }
   private toOwn(p: V3): V3 { const r = this.captain.root; v.set(...p).sub(r.position).applyQuaternion(q.copy(r.quaternion).invert()).divideScalar(r.scale.x); return [v.x, v.y, v.z]; }
   private dirOwn(p: V3): V3 { v.set(...p).applyQuaternion(q.copy(this.captain.root.quaternion).invert()); return [v.x, v.y, v.z]; }
@@ -141,8 +153,13 @@ class ShipSet extends SetBase implements FilmSet {
     const k = off ? 1 : ease(TAKE + 0.4, TAKE + 1.35, t); q.copy(S.q[B.chest]!).multiply(AT_CHEST); S.q[i]!.slerp(q, k); // Griffpunkt des Huts liegt in der Faust
     v.set(...BRIM).add(S.rest[B.head]!).sub(S.rest[i]!).applyQuaternion(S.q[i]!); S.p[i]!.copy(S.p[B.wpnR]!).sub(v);
   }
+  /** Finger: am Rad geschlossen, an der Krempe zwischen Daumen und Fingern, sonst locker */
+  private pose(t: number) {
+    const { cut } = this; let R = AT_SPOKE, L = AT_SPOKE; if (cut === 'n_close_hat') R = mixHold(mixHold(AT_SPOKE, { ...OPEN, spread: 0.35 }, ease(1.45, 1.8, t)), AT_BRIM, ease(TAKE - 0.3, TAKE + 0.05, t));
+    if (cut === 'n_close_hands') { R = AT_BRIM; L = mixHold(mixHold(AT_SPOKE, { ...OPEN, spread: 0.6 }, ease(0.5, 1.0, t)), EASY, ease(1.6, 2.6, t)); } if (cut === 'n_close_end') { R = AT_BRIM; L = { curl: 0.4, joints: [0.5, 0.9, 0.7], thumb: 0.2, out: 0.3 }; } this.fingers.set('R', R); this.fingers.set('L', L);
+  }
   /** Stand im Ruderzug 0..1 */ private beat() { return (((this.live / BEAT) % 1) + 1) % 1; }
-  private sweep(u: number) { const pull = u < STROKE ? ease(0, STROKE, u) : 1 - ease(STROKE, 1, u); return { angle: mix(0.62, -0.42, pull), dip: u < STROKE ? 0.2 - 0.03 * Math.sin((u / STROKE) * PI) : 0.2 - 0.3 * Math.sin(((u - STROKE) / (1 - STROKE)) * PI) ** 0.8, pull }; }
+  private sweep(u: number) { const pull = u < STROKE ? ease(0, STROKE, u) : 1 - ease(STROKE, 1, u); return { angle: mix(0.62, -0.42, pull), dip: u < STROKE ? 0.36 + 0.02 * Math.sin((u / STROKE) * PI) : 0.36 - 0.42 * Math.sin(((u - STROKE) / (1 - STROKE)) * PI) ** 0.75, pull }; }
   private oarPlan(_t: number): ReturnType<Plan> {
     const { angle, dip } = this.sweep(this.beat()), at = (s: 1 | -1): V3 => { v.set(-s * INNER * Math.cos(angle) * Math.cos(dip), INNER * Math.sin(dip), INNER * Math.sin(angle)); return [s * PIVOT[0] + v.x, PIVOT[1] + v.y, PIVOT[2] + v.z]; };
     // Swantje sitzt mit dem Gesicht zum Heck (+z): Ihre Rechte liegt bei −x
@@ -182,7 +199,7 @@ class ShipSet extends SetBase implements FilmSet {
     if (fire) this.signal(t, live); else this.daylight(cut, t, live);
     if (lead.visible) { const go = BEAT * 0.5; const z = cut === 'n_close_row' ? -1.6 - go * t : cut === 'n_close_boats' ? -9 - go * t : -34 - go * t, x = cut === 'n_close_row' ? 6.4 : cut === 'n_close_boats' ? 6.2 : 13; this.float(lead, x, z, 0.4); lead.scale.setScalar(1); this.swing(this.oars, this.beat()); }
     for (const b of this.rest) { const z = cut === 'n_close_row' ? b.z - 6 - 1.2 * t : cut === 'n_close_end' ? b.z - 24 - 1.2 * t : b.z - 1.2 * t; this.float(b.g, b.x, z, b.ph); this.swing(b.oars, (((live + b.ph * 1.7) / BEAT) % 1 + 1) % 1); }
-    for (const p of this.cast) if (p.root.visible && p.root.parent?.visible) p.tick(t, dt);
+    this.pose(t); for (const p of this.cast) if (p.root.visible && p.root.parent?.visible) p.tick(t, dt);
     this.water(cut, live); this.curtain(torn, live, fire);
   }
   private float(g: THREE.Object3D, x: number, z: number, ph: number) { const l = this.live; g.position.set(x, -0.16 + 0.05 * Math.sin(l * 1.3 + ph) + 0.03 * Math.sin(l * 2.1 + ph * 2), z); g.rotation.set(0.016 * Math.sin(l * 1.5 + ph), 0.02 * Math.sin(l * 0.6 + ph) + (x > 8 ? -0.12 : -0.05), 0.018 * Math.sin(l * 1.15 + ph * 3), 'YXZ'); }
@@ -200,17 +217,18 @@ class ShipSet extends SetBase implements FilmSet {
     st.lampA.color.set('#ff9f4a'); st.lampA.position.set(ISLES + FIRES[0]![0], 4.6, FIRES[0]![1] + 1.2); st.lampA.distance = 17; st.lampA.intensity = 85 * (0.92 + 0.08 * Math.sin(live * 9) * Math.sin(live * 3.7)); st.lampB.intensity = 0;
   }
   private daylight(cut: string, t: number, live: number) {
-    const { st } = this, near = cut === 'n_close_hat' || cut === 'n_close_hands' || cut === 'n_close_wheel', day = cut === 'n_close_wheel' ? 0.34 * ease(1.6, 3.4, t) : cut === 'n_close_boats' ? 0.18 + 0.72 * ease(0.4, 4.6, t) : cut === 'n_close_row' ? 0.9 : cut === 'n_close_end' ? 0.94 + 0.06 * ease(0, 6, t) : 0.92; st.mood(MIST, near ? CLEAR_NEAR : CLEAR, day);
+    const { st } = this, near = cut === 'n_close_hat' || cut === 'n_close_hands' || cut === 'n_close_wheel', day = cut === 'n_close_wheel' ? 0.34 * ease(1.6, 3.4, t) : cut === 'n_close_boats' ? 0.18 + 0.72 * ease(0.4, 4.6, t) : cut === 'n_close_row' ? 0.9 : cut === 'n_close_end' ? 0.94 + 0.06 * ease(0, 6, t) : 0.92; st.mood(MIST, cut === 'n_close_hat' ? CLEAR_HAT : near ? CLEAR_NEAR : CLEAR, day);
     const f = 0.93 + 0.07 * Math.sin(live * 6.1) * Math.sin(live * 2.7), L = this.lamp.position; this.lamp.rotation.z = 0.05 * Math.sin(live * 1.1); st.lights.set(0, L.x, L.y - 0.4, L.z, 0.9, '#ffc860', 0.85 * f); st.lampA.color.set('#ffb45c'); st.lampA.position.set(L.x, L.y - 0.3, L.z - 0.4); st.lampA.distance = 9; st.lampA.intensity = 16 * f * (1 - 0.7 * day);
     // Das erste Licht der Sonne wandert über ihr Gesicht
     st.lampB.color.set('#ffd9a0'); if (cut === 'n_close_wheel') { st.lampB.position.set(2.4, D + 2.6, -2.2); st.lampB.distance = 8; st.lampB.intensity = 34 * ease(1.7, 3.2, t); } else st.lampB.intensity = 0;
     if (this.lead.visible) { this.lead.updateMatrixWorld(true); v.set(0, 1.3, -1.86).applyMatrix4(this.lead.matrixWorld); st.lights.set(1, v.x, v.y, v.z, 0.55, '#ffc860', 0.75 * f); } if (this.open.visible) this.rest.forEach((b, i) => st.lights.set(2 + i, b.g.position.x, b.g.position.y + 1.45, b.g.position.z - 1.9, 0.7, '#ffc860', 0.7 * f));
   }
 }
+const AT_SPOKE: Hold = { ...FIST, curl: 0.98, thumb: 0.9 }, AT_BRIM: Hold = { curl: [0.6, 0.62, 0.66, 0.72], joints: [1.35, 0.7, 0.5], thumb: 0.35, out: 0 };
 /** Zeitpunkt, zu dem die Hand den Hut hat */ const TAKE = 2.55;
 /** Griffstelle an der Krempe, vom Kopfgelenk aus */ const BRIM: V3 = [-0.245, 0.235, 0.11];
-/** Hut vor der Brust: Krone nach vorn, Spitze nach unten */ const AT_CHEST = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.25, 0.05, 0.12));
-const HAT_HELD: Grab = { ...around('R', [-0.24, 1.36, 0.365], [0.1, 1, 0.05], [0.93, 0.2, -0.12]), own: true };
+/** Hut rechts vor dem Leib: Krone nach vorn, er hängt an der Krempe aus ihrer Hand */ const AT_CHEST = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -1.62).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 1.3));
+const HAT_HELD: Grab = { at: [-0.43, 1.45, 0.47], fingers: [0.66, -0.3, 0.68], palm: [0.05, -0.88, -0.4], hollow: 0.015, own: true };
 /** Drehpunkt der Ruder im Boot, Länge innen */ const PIVOT: V3 = [0.78, 0.8, 0.5], INNER = 0.62;
 /** Feuer: Ort und Größe */ const FIRES: [number, number, number][] = [[2.2, -2, 1], [16, -30, 1.35], [-11, -54, 1.7]];
 /** übrige Boote */ const FLEET: [number, number][] = [[11.5, -17], [7.2, -27], [16.5, -34], [11, -46], [21, -52]];

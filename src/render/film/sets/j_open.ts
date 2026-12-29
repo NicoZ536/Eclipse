@@ -18,6 +18,7 @@ import { blinkAt, type Mien } from '../../figures/parts/fineface';
 import { beam } from '../../props/stonework';
 import { act, breathe, sample, shift, type Act } from '../act';
 import { poster, type Stage } from '../cast/posters';
+import { Fingers, GRIP, mixHold, type Hold } from '../cast/fingers';
 import { around, blendGrab, Touch, type Grab, type Plan } from '../cast/touch';
 import { without } from '../cast/trim';
 import { COURT, FIELD, GATE, THRONE } from '../moods';
@@ -71,6 +72,9 @@ const TEST = act({ hip: [0, -0.05, 0], spine: [0.02, 0, 0], chest: [0.02, -0.08,
 ]);
 const SMITH = act({ hip: [0, -0.05, 0], spine: [0.02, 0, 0], chest: [0, 0, 0], head: [0, 0, 0], R: [-0.2, -0.5, 0.5], L: [0.3, -0.86, 0.12], dR: [0.2, 0, 1], dL: [0, 0, 1], fR: [-0.03, 0, 0.03, 0, -0.1], fL: [0.04, 0, -0.02, 0, 0.1] }, [{ t: 0 }]);
 
+/** Eisen von Brannocs linker Hand */ const IRON: V3 = [0.5, 0.51, 0.56];
+/** Finger: flach an Papier oder Holz, den Nagel zwischen Daumen und Zeigefinger, ruhend */
+const FLAT: Hold = { curl: 0.08, spread: 0.55, thumb: 0, out: 0.8 }, PINCH: Hold = { curl: [0.62, 0.7, 0.78, 0.84], joints: [0.95, 1.0, 0.6], thumb: 0.62, out: 0 }, LOOSE: Hold = { curl: [0.28, 0.34, 0.4, 0.46], spread: 0.1, thumb: 0.2 }, SPREAD: Hold = { curl: 0.14, spread: 0.8, out: 0.9 }, MUG: Hold = { curl: [0.9, 0.95, 0.98, 1], thumb: 0.7 };
 const v = new THREE.Vector3(), m4 = new THREE.Matrix4();
 /** Schritte, bis eine Haltung samt Tuch und Haar steht */ const SETTLE = 14;
 /** Griff bis Hammerkopf */ const HAFT = 0.25, HALF = 0.052;
@@ -78,7 +82,7 @@ const v = new THREE.Vector3(), m4 = new THREE.Matrix4();
 
 class BoardSet extends SetBase implements FilmSet {
   private yard = new THREE.Group(); private board = new THREE.Group(); private props = new THREE.Group(); private sheets: THREE.Mesh[] = []; private nails!: THREE.InstancedMesh; private hammer!: THREE.Mesh; private cup!: THREE.Mesh; private roll!: THREE.Mesh; private lairs: Record<string, THREE.Group> = {};
-  private jorid!: Puppet; private smith!: Puppet; private foes: Record<string, Puppet[]> = {}; private work = new Touch((t) => this.joridPlan(t), 0.2); private mug = new Touch((t) => this.smithPlan(t), 0.1); private cut = ''; private live = 0; private tilt = 0;
+  private joridFingers!: Fingers; private smithFingers!: Fingers; private jorid!: Puppet; private smith!: Puppet; private foes: Record<string, Puppet[]> = {}; private work = new Touch((t) => this.joridPlan(t), 0.2); private mug = new Touch((t) => this.smithPlan(t), 0.1); private cut = ''; private live = 0; private tilt = 0;
   static *build(st: FilmStage, _cast: FilmCast): Steps<BoardSet> {
     const s = new BoardSet(st); s.group.add(s.yard); s.yard.add(s.board, s.props); s.board.position.z = PIVOT;
     yield* s.buildYard(); yield* s.buildBoard(); yield* s.buildTools(); yield* s.buildLairs(); yield* s.people(); return s;
@@ -125,8 +129,8 @@ class BoardSet extends SetBase implements FilmSet {
   }
   private *people(): Steps {
     const { st } = this;
-    this.jorid = this.work.bind(this.puppet(without(st, yield* named('npc_guest_lodge', 1), /^wpn[RL]$/, 'film_jorid'), this.work.role({ soft: 0.5, play: (P, t, dt) => this.playJorid(P, t, dt), mien: (t) => this.joridFace(t) }))); yield;
-    this.smith = this.mug.bind(this.puppet(without(st, yield* named('npc_brannoc', 1), /^wpnR$/, 'film_brannoc'), this.mug.role({ soft: 0.45, play: (P, t, dt) => this.playSmith(P, t, dt), mien: (t) => this.smithFace(t) }))); yield;
+    this.jorid = this.work.bind(this.puppet((this.joridFingers = new Fingers(st, without(st, yield* named('npc_guest_lodge', 1), /^wpn[RL]$/, 'film_jorid'), ['R', 'L'], 1.02)).model, this.work.role({ soft: 0.5, play: (P, t, dt) => this.playJorid(P, t, dt), mien: (t) => this.joridFace(t) }))); yield;
+    this.smith = this.mug.bind(this.puppet((this.smithFingers = new Fingers(st, without(st, yield* named('npc_brannoc', 1), /^wpnR$/, 'film_brannoc'), ['R', 'L'], 1.36, { sizeL: 1.72, colorL: IRON })).model, this.mug.role({ soft: 0.45, play: (P, t, dt) => this.playSmith(P, t, dt), mien: (t) => this.smithFace(t) }))); yield;
     this.jorid.hold(this.hammer, 'wpnR').hold(this.roll, 'wpnL', [0, 0, 0.04]); this.smith.hold(this.cup, 'wpnR');
     // Die Hauptleute stehen wie im Spiel. Der Film hält ihre Grundhaltung nach den ersten Schritten fest, sonst mischen sich Leerlaufgesten ein, und führt nur Kopf und Brust
     const foe = (cut: string, over: (P: Pose, t: number) => void): Role => { let still = new Float32Array(0), n = 0; return { soft: 0, play: (P, t) => { if (n < SETTLE) { n++; still = Float32Array.from(P); return; } P.set(still); if (this.cut !== cut) return; breathe(P, this.live, 1, 0.2); over(P, t); } }; };
@@ -173,8 +177,15 @@ class BoardSet extends SetBase implements FilmSet {
     const S = this.smith.fig.S, k = this.lifted(t), gulp = k > 0.98 ? 0.05 * Math.sin(this.live * 6.2) : 0, a = 0.08 + (1.12 + gulp) * ease(0.35, 1, k), u: V3 = [0, Math.cos(a), -Math.sin(a)], down: V3 = [0, -Math.sin(a), -Math.cos(a)], head = S.q[B.head]!; v.set(0, 0.045, 0.165).applyQuaternion(head).add(S.p[B.head]!);
     const lip: V3 = [v.x - (u[0] * CUP_H) / 2 - down[0] * CUP_R, v.y - (u[1] * CUP_H) / 2 - down[1] * CUP_R, v.z - (u[2] * CUP_H) / 2 - down[2] * CUP_R], rest: V3 = [-0.12, 1.02, 0.4], c: V3 = [rest[0] + (lip[0] - rest[0]) * k, rest[1] + (lip[1] - rest[1]) * k, rest[2] + (lip[2] - rest[2]) * k + 0.05 * Math.sin(k * PI)];
     const R: Grab = { ...around('R', [c[0] - CUP_GRIP, c[1], c[2]], u, [0, Math.sin(a), Math.cos(a)]), own: true }; let L: Grab | null = null;
-    if (this.cut === 'j_open_tip' || this.cut === 'j_open_hold') { const p = this.on(-0.9, 1.24, FACE + 0.02); L = { at: p, fingers: [0.55, 0.8, -0.1], palm: [0.05, 0.05, -1], hollow: 0.075, k: this.cut === 'j_open_hold' ? 1 : ease(CATCH - 0.42, CATCH - 0.06, t) }; }
+    if (this.cut === 'j_open_tip' || this.cut === 'j_open_hold') { const p = this.on(-0.93, 1.24, 0.1); L = { at: p, fingers: [0.93, 0.34, -0.12], palm: [-0.12, 0.05, -1], hollow: 0.05, along: 0, k: this.cut === 'j_open_hold' ? 1 : ease(CATCH - 0.42, CATCH - 0.06, t) }; }
     return { R, L };
+  }
+
+  private pose(t: number) {
+    const { cut } = this, i = BUSY[cut]; let R = GRIP, L = i === undefined ? LOOSE : PINCH, iron = LOOSE;
+    if (cut === 'j_open_nail') L = mixHold(mixHold(PINCH, FLAT, ease(1.85, 2.15, t)), LOOSE, ease(2.85, 3.4, t));
+    if (cut === 'j_open_tip') { L = mixHold(PINCH, FLAT, ease(0.55, 0.9, t)); iron = mixHold(LOOSE, SPREAD, ease(CATCH - 0.5, CATCH - 0.15, t)); } if (cut === 'j_open_hold') { L = FLAT; iron = SPREAD; }
+    if (cut === 'j_open_end') { R = mixHold(FLAT, LOOSE, ease(1.95, 2.6, t)); L = GRIP; } this.joridFingers.set('R', R); this.joridFingers.set('L', L); this.smithFingers.set('R', MUG); this.smithFingers.set('L', iron);
   }
 
   // ---------------------------------------------------------------- Haltung und Miene
@@ -210,7 +221,7 @@ class BoardSet extends SetBase implements FilmSet {
     if (lair) {
       const who = this.foes[cut]!; for (const p of who) p.root.visible = true; if (cut === 'j_open_camp') { who[0]!.at(CAMP - 0.5, 0, 0, 0.5); who[1]!.at(CAMP + 0.85, 0, -0.75, -0.2); st.reach(CAMP, 1, -0.4, 3); } else if (cut === 'j_open_gate') { who[0]!.at(GATEWAY, 0, 0, 0.1); st.reach(GATEWAY, 1, -0.4, 3); } else { who[0]!.at(ROAD, 0, 0, -0.15); st.reach(ROAD, 1, -0.4, 3); }
     } else {
-      const s = SHEETS[i ?? 10]!; if (end) jorid.at(1.44, 0, 0.66, -0.8); else jorid.at(s.x + 0.1, 0, cut === 'j_open_more3' ? 0.66 : 0.6, PI); smith.at(end ? -1.62 : -1.42, 0, end ? 0.7 : 0.46, end ? 0.5 : 0.16); st.reach(0, 1, 0, 3.6);
+      const s = SHEETS[i ?? 10]!; if (end) jorid.at(1.44, 0, 0.66, -0.8); else jorid.at(s.x + 0.1, 0, cut === 'j_open_more3' ? 0.66 : 0.6, PI); smith.at(end ? -1.62 : -1.68, 0, end ? 0.7 : 0.42, end ? 0.5 : 0.12); st.reach(0, 1, 0, 3.6);
     }
     for (let n = 0; n < SETTLE; n++) for (const p of this.cast) if (p.root.visible) p.tick(0, 1 / 30);
   }
@@ -218,7 +229,7 @@ class BoardSet extends SetBase implements FilmSet {
     const { st, board } = this; this.live = live; this.tilt = this.tiltAt(t); board.rotation.x = this.tilt; this.setNails(t);
     // Papier: jeder Schlag und das Kippen lassen die Blätter unten flattern
     const jolt = this.hits().reduce((a, h) => a + (t > h ? Math.exp(-(t - h) * 7) : 0), 0) * 0.5 + (cut === 'j_open_tip' && t > CATCH ? Math.exp(-(t - CATCH) * 3) : 0); this.sheets.forEach((m, n) => { m.rotation.x = -Math.max(0, this.tilt * 0.55 + 0.016 * Math.sin(live * 1.3 + n * 1.7) + 0.07 * jolt * (0.6 + 0.4 * Math.sin(t * 26 + n * 2.1))); });
-    for (const p of this.cast) if (p.root.visible) p.tick(t, dt); st.lights.clear(); const f = 0.92 + 0.08 * Math.sin(live * 8.3) * Math.sin(live * 3.1), lamp = (l: THREE.PointLight, c: string, x: number, y: number, z: number, d: number, k: number) => { l.color.set(c); l.position.set(x, y, z); l.distance = d; l.intensity = k; };
+    this.pose(t); for (const p of this.cast) if (p.root.visible) p.tick(t, dt); st.lights.clear(); const f = 0.92 + 0.08 * Math.sin(live * 8.3) * Math.sin(live * 3.1), lamp = (l: THREE.PointLight, c: string, x: number, y: number, z: number, d: number, k: number) => { l.color.set(c); l.position.set(x, y, z); l.distance = d; l.intensity = k; };
     if (cut === 'j_open_camp') { st.mood(WOOD); lamp(st.lampA, '#ff9a44', CAMP + 0.3, 0.7, 1.35, 7, 9 * f); lamp(st.lampB, '#ff9a44', CAMP, 1, 0, 1, 0); }
     else if (cut === 'j_open_gate') { st.mood(TOWN); lamp(st.lampA, '#ffb366', GATEWAY - 1.6, 1.6, 1.4, 7, 7 * f); lamp(st.lampB, '#ffb366', GATEWAY, 1, 0, 1, 0); }
     else if (cut === 'j_open_fuse') { st.mood(ASH); lamp(st.lampA, '#ff7a34', ROAD + 1.8, 1.2, -2.2, 8, 14 * f); lamp(st.lampB, '#ffb45c', ROAD + 0.2, 1.2, 0.8, 4, 4 * f * (0.8 + 0.2 * Math.sin(live * 31))); }
