@@ -1,6 +1,6 @@
 /**
  * Fehlersuche Regeln (docs/befunde/fehler-regeln.md): jeder Auftrag mit jeder Klasse und zu viert, viele Startwerte. Eine Zeile JSON je Lauf.
- * `SEEDS=1-6 WHO=guardian,arcanist,shade,soulcaller,four PART=1/2 OUT=lauf.jsonl npx vite-node tests/regeln.lauf.ts`; `QUEST=ash_links`, `REGION=woods` (Ort), `CHAPTER=doors` wählen aus.
+ * `SEEDS=1-6 WHO=guardian,arcanist,shade,soulcaller,four PART=1/2 OUT=lauf.jsonl npx vite-node tests/regeln.lauf.ts`; `QUEST=ash_links`, `REGION=woods` (Ort), `CHAPTER=doors` wählen aus, `MATE=c_guardian` den Begleiter.
  * Vorhandene Zeilen in `OUT` werden nicht noch einmal gespielt. `SUM=a.jsonl,b.jsonl` fasst zusammen.
  * Neben Sieg und Zeit: `stuck` Bot hängt; `foes` Gegner, die trotz Ziel lange nicht von der Stelle kommen; `aim` Sekunden ohne Pfeil oder mit Pfeil auf Unerreichbares; `blank` Sekunden ohne Auftragszeile; `by` wer die Helden zu Fall brachte.
  */
@@ -47,7 +47,7 @@ function play() {
     if ((env.REGION && !list(env.REGION)!.includes(m.site.region)) || (env.CHAPTER && !list(env.CHAPTER)!.includes(m.chapter)) || (env.QUEST && !list(env.QUEST)!.includes(m.id))) continue; if (job++ % parts !== part - 1 || had.has(`${m.id}|${cls}|${seed}`)) continue;
     const s = specOf(m, seed * 101), o = observer(), party = cls === 'four'; let row: Line;
     try {
-      const r = playRun({ region: m.site.region, seed: s.seed, ...(party ? { party: [...CLASS_IDS] } : { cls: cls as ClassId }), companion: cls === 'guardian' || cls === 'shade' ? 'c_healer' : 'c_guardian', level: m.level + Number(env.AHEAD ?? 3), boost: Number(env.BOOST ?? 1), bot: { ...(env.EXPERT ? {} : NORMAL), stages: m.chapter === 'hunts' }, maxMin: 25, quest: s.quest, watch: o.watch as never });
+      const r = playRun({ region: m.site.region, seed: s.seed, ...(party ? { party: [...CLASS_IDS] } : { cls: cls as ClassId }), companion: (env.MATE as never) ?? (cls === 'guardian' || cls === 'shade' ? 'c_healer' : 'c_guardian'), level: m.level + Number(env.AHEAD ?? 3), boost: Number(env.BOOST ?? 1), bot: { ...(env.EXPERT ? {} : NORMAL), stages: m.chapter === 'hunts' }, maxMin: 25, quest: s.quest, watch: o.watch as never });
       row = { id: m.id, who: cls, seed, phase: r.phase, bot: r.minutes, human: +humanMinutes(r).min.toFixed(1), downs: r.downs, deaths: r.deaths, stuck: r.stuck, foes: [...o.foes], aim: [...o.aim].filter(([, n]) => n > 1).map(([t, n]) => `${n}× ${t}`), blank: o.blank(), by: o.by, done: r.w.state.run.quest?.done ?? 0, lines: seed === 1 && cls === 'guardian' ? o.lines : [], tick: +r.tick.toFixed(3) };
     } catch (e) { row = { id: m.id, who: cls, seed, phase: 'FEHLER', bot: 0, human: 0, downs: 0, deaths: 0, stuck: String((e as Error).stack).slice(0, 400), foes: [], aim: [], blank: 0, by: {}, done: 0, lines: [], tick: 0 }; }
     if (out) appendFileSync(out, `${JSON.stringify(row)}\n`); else console.log(JSON.stringify(row));
