@@ -1,9 +1,9 @@
 /** Läuft in der Seite: misst die oberste sichtbare Ebene und nennt, was nicht stimmt. Keine Abhängigkeiten, wird als Text übertragen. */
 export function audit() {
   const out = [], W = innerWidth, H = innerHeight, root = getComputedStyle(document.documentElement), px = (k) => parseFloat(root.getPropertyValue(k)) || 0, safe = { l: px('--sl'), r: W - px('--sr'), t: px('--st'), b: H - px('--sb') };
-  const layers = ['.layer-system', '.layer-ask', '.acc-layer', '.layer-modal', '.layer-panel', '.layer-screen'].map((s) => document.querySelector(s)).filter(Boolean), top = layers.find((l) => [...l.children].some((c) => { const r = c.getBoundingClientRect(); return !c.hidden && r.width > 60 && r.height > 60; })) ?? document.querySelector('#ui');
+  const layers = ['.layer-system', '.layer-ask', '.layer-account', '.layer-modal', '.layer-panel', '.layer-screen'].map((s) => document.querySelector(s)).filter(Boolean), top = layers.find((l) => [...l.children].some((c) => { const r = c.getBoundingClientRect(); return !c.hidden && r.width > 60 && r.height > 60; })) ?? document.querySelector('#ui');
   const name = (e) => `${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/)[0] : ''} „${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 34)}“`;
-  const shown = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); if (!r.width || !r.height || s.visibility === 'hidden' || +s.opacity === 0) return false; for (let q = e; q && q !== document.body; q = q.parentElement) if (q.hidden || q.inert || +getComputedStyle(q).opacity === 0) return false; return true; };
+  const shown = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); if (!r.width || !r.height || s.visibility === 'hidden' || +s.opacity === 0) return false; for (let q = e; q && q !== document.body; q = q.parentElement) if (q.hidden || q.inert || +getComputedStyle(q).opacity === 0 || getComputedStyle(q).clipPath === 'inset(50%)' /* nur für Vorleser */) return false; return true; };
   /** Rollbarer Vorfahr: Was darin unten weitergeht, ist erreichbar. */
   const roller = (e, axis = 'Y') => { for (let q = e.parentElement; q && q !== document.body; q = q.parentElement) { const s = getComputedStyle(q); if (/(auto|scroll)/.test(s['overflow' + axis]) && (axis === 'Y' ? q.scrollHeight > q.clientHeight + 1 : q.scrollWidth > q.clientWidth + 1)) return q; } return null; };
   /** haftet im Rollbereich: Was darunter durchläuft, ist kein Fehler */ const sticks = (e) => { for (let q = e; q && q !== top; q = q.parentElement) if (getComputedStyle(q).position === 'sticky') return true; return false; };
@@ -16,7 +16,7 @@ export function audit() {
     if (e.matches('input:not([type=checkbox],[type=radio],[type=range]),textarea') && parseFloat(getComputedStyle(e).fontSize) < 16) add(`Feld unter 16 px (Safari zoomt): ${name(e)}`);
   }
   for (let i = 0; i < buttons.length; i++) for (let j = i + 1; j < buttons.length; j++) {
-    const a = buttons[i], b = buttons[j]; if (a.contains(b) || b.contains(a) || roller(a) !== roller(b)) continue; const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(), x = Math.min(p.right, q.right) - Math.max(p.left, q.left), y = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top); if (x > 2 && y > 2) add(`überlappen ${Math.round(x)}×${Math.round(y)}: ${name(a)} / ${name(b)}`);
+    const a = buttons[i], b = buttons[j]; if (a.contains(b) || b.contains(a) || roller(a) !== roller(b) || /* Knopf im Feld: Das Feld hält ihm rechts den Platz frei */ (a.matches('input') && a.parentElement === b.parentElement && parseFloat(getComputedStyle(a).paddingRight) >= b.offsetWidth)) continue; const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(), x = Math.min(p.right, q.right) - Math.max(p.left, q.left), y = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top); if (x > 2 && y > 2) add(`überlappen ${Math.round(x)}×${Math.round(y)}: ${name(a)} / ${name(b)}`);
   }
   /** Zeilen echter Textknoten */ const lines = [], walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   for (let t = walk.nextNode(); t; t = walk.nextNode()) {
@@ -41,6 +41,9 @@ export function audit() {
     const bg = getComputedStyle(over).backgroundColor.match(/[\d.]+/g) ?? []; if (over.matches('button,input,img') || (bg.length && +(bg[3] ?? 1) > 0.6)) if (+getComputedStyle(over).opacity) add(`verdeckt: ${name(e)} von ${name(over)}`);
   }
   for (const e of top.querySelectorAll('.ask,.window,.dialog')) { const r = e.getBoundingClientRect(); if (shown(e) && (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1)) add(`Rahmen ragt aus dem Bild: ${name(e)} ${Math.round(r.top)}–${Math.round(r.bottom)} von ${H}`); }
+  // Rückfragen rollen ohne Zeichen, und zwei Reiter müssen ganz zu sehen sein: Beides muss ohne Rollen passen
+  for (const e of top.querySelectorAll('.ask:not(.scroll)')) if (shown(e) && e.scrollHeight > e.clientHeight + 4) add(`rollt ohne Zeichen (${e.scrollHeight - e.clientHeight} px): ${name(e)}`);
+  for (const e of top.querySelectorAll('.acc-sheet .tabs')) if (shown(e) && e.scrollWidth > e.clientWidth + 1) add(`Reiter angeschnitten (${e.scrollWidth - e.clientWidth} px): ${name(e)}`);
   // Knöpfe und Reiter bleiben einzeilig; Zeilen einer Liste dürfen umbrechen
   for (const e of buttons.filter((q) => q.matches('.btn,.tab,.folio-tab,.menu-entry') && !q.closest('.acc-list-acts'))) { const by = new Map(); for (const l of lines) if (e.contains(l.e)) by.set(l.e, [...(by.get(l.e) ?? []), l.r.top]); if ([...by.values()].some((t) => Math.max(...t) - Math.min(...t) > 6)) add(`Umbruch im Knopf: ${name(e)}`); }
   // Zeichen untereinander stehender Knöpfe liegen in einer Flucht

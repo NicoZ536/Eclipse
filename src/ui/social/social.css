@@ -54,6 +54,8 @@
 .soc-gate>.icon{width:3.6rem;height:3.6rem;color:var(--line)}.soc-gate h3{font-size:1.45rem;color:var(--moon)}
 .soc-gate ul{text-align:left;display:grid;gap:.3rem;padding:.2rem 0 .5rem}.soc-gate li{position:relative;padding-left:1.4rem;color:var(--moon)}.soc-gate li::before{content:'';position:absolute;left:.25rem;top:.5em;width:.45rem;height:.45rem;transform:rotate(45deg);background:var(--line)}
 .soc-gate .btn{min-height:48px;white-space:normal}
+/* Kleines Telefon mit Adressleiste: Der einzige Knopf der Seite muss ohne Rollen zu sehen sein */
+@media(max-height:340px){.phone.land .soc-gate{gap:.3rem;padding:.2rem 1rem}.phone.land .soc-gate>.icon{display:none}.phone.land .soc-gate ul{gap:.1rem;padding-bottom:.2rem}}
 
 /* ---- Auswahl zu einem Spieler: am Telefon ein Blatt vom unteren Rand, dort wo der Daumen ist */
 #ui:not(.phone) .soc-person{width:min(100%,25rem)}

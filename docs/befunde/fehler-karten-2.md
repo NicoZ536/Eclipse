@@ -308,8 +308,10 @@ Diese Reste zählt die Messung noch. Sie sind angesehen und kein Fehler:
 | N10 | Zuflucht | Steinplatten trieben durch das Boot am Steg (Stände 3/3 bis 3/5); Blumenbeet, Pilgerkerzen, Urne und der Pilger standen im Wasser | Das Boot zählte im Wasser nur als halber Meter; Plätze lagen auf Wasserfeldern | `borders/common.ts`, `gen/hub_life.ts`, `gen/hub_dress.ts`. c45faf03, a23a67ae |
 | N11 | `hunt_shield` 23 | Rohstoff zu 89 % hinter dem Pfosten des Fallgitters | Das Gitter zählte beim Verdecken nur in seiner lichten Breite, ohne die Pfosten | `gen/trim.ts` (`atHand`). c458f26d |
 | N12 | `morning_beacon` 41 | Das Nest der Falter steckte ganz hinter einer Doppellaterne | Laternen galten nicht als hoch und wichen darum keinem Ziel | `gen/trim.ts` (`reveal`): trifft eine von 2014 Laternen auf 542 Auftragskarten. 606645e2 |
+| N13 | Zuflucht (Säulenstumpf am Archiv) | Man stieß neben der Säule an Luft | Durch das Zusammenführen neu: Das Bild rückte schon bei einem Hauch Berührung, sein fester Körper blieb stehen | `gen/trim.ts`: Bilder mit eigenem Körper behalten die alte Schwelle. 1b4809cd |
+| N14 | Wald am frühen Morgen, Startwerte 17 und 99 | Zerbrechliches bis 8 m und Bewuchs um einige Zentimeter verschoben, auch ohne Anlass | Durch das Zusammenführen neu: Die letzten Handgriffe laufen dort zweimal, der neue Schritt `ashore` hielt sich nicht an „nur neben den Tüchern“, `trim` rückte schon Gerücktes noch einmal | `gen/ashore.ts`, `gen/trim.ts`, `builder.ts`. 1b4809cd |
 
-Messbares hält `tests/karten.nachlese.test.ts` (neu, acht Tests) fest.
+Messbares hält `tests/karten.nachlese.test.ts` (neu, acht Tests) fest, N13 und N14 halten `world.colliders` und `world.early`.
 
 ## Die benannten Reste
 

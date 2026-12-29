@@ -2,6 +2,8 @@
 .layer-system{z-index:55}
 .sys-veil{padding:max(.5rem,var(--st)) max(1.2rem,var(--sr)) max(.5rem,var(--sb)) max(1.2rem,var(--sl))!important}
 .sys-veil .ask{width:min(100%,36rem)}.phone.land .sys-veil .ask h3{font-size:1.35rem}.phone.land .sys-veil .row{margin-top:.8rem}
+/* Quer am Telefon ist die Höhe knapp: breit genug, dass beide Erklärungen ohne Rollen dastehen */.phone.land .sys-veil .ask:has(.sys-choice){width:min(100%,52rem)}
+@media (max-height:345px){.phone.land .sys-veil .ask:has(.sys-choice){font-size:max(12px,.86em)}.phone.land .sys-veil .sys-choice{gap:.15rem 1rem;margin-top:.35rem!important}.phone.land .sys-veil .sys-choice dt{font-size:.9rem}}
 .sys-choice{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin-top:.8rem!important;text-align:left}
 .sys-choice dt{font:700 1rem/1.35 var(--display);color:var(--ember)}.sys-choice dd{color:var(--moon)}
 .sys-gains{margin:.7rem 0!important;padding:.55rem .2rem!important;border:solid var(--edge);border-width:1px 0;color:var(--moon);font-weight:500}.sys-gains li{padding:.12rem 0}
