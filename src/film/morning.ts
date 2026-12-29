@@ -23,8 +23,10 @@ const CLOSE: Script = {
     cap(6, 1.6, 4.2, 'Und dann geht die Sonne auf.'), cap(6, 4.6, 7.4, 'Ganz langsam, von Anfang an.'), cap(6, 7.8, 11, '„Diesmal habe ich richtig hingesehen“, sagt Reesa.'),
   ],
   cues: [
-    { at: 0.4, snd: 'wx_gust', gain: 0.22 }, { at: 2.6, snd: 'loot_beam', gain: 0.3, rate: 0.7, dur: 4 }, { at: AT[1]! + 6.2, snd: 'soul_release', gain: 0.5, rate: 0.7 }, ...steps('foot_dirt', 0.3, 0.7, [0.5, 1.05, 1.6, 2.15, 2.7, 3.25].map((t) => AT[2]! + t)),
+    { at: 0.4, snd: 'wx_gust', gain: 0.5 }, { at: 2.6, snd: 'loot_beam', gain: 0.3, rate: 0.7, dur: 4 }, { at: AT[1]! + 6.2, snd: 'soul_release', gain: 0.5, rate: 0.7 }, ...steps('foot_dirt', 0.3, 0.7, [0.5, 1.05, 1.6, 2.15, 2.7, 3.25].map((t) => AT[2]! + t)),
     { at: AT[2]! + 0.2, snd: 'wx_gust', gain: 0.3 }, { at: AT[6]! + 1.6, snd: 'loot_beam', gain: 0.5, rate: 0.6, dur: 5 }, { at: AT[6]! + 3.4, snd: 'soul_release', gain: 0.7, rate: 0.6 },
+    /* Brannoc pfeift; Corvins Decken; Ysolde schreibt; Tariks Lampen */ { at: AT[3]! + 0.5, snd: 'fi_whistle', gain: 0.3 }, { at: AT[4]! + 0.8, snd: 'mt_cloth', gain: 0.25, rate: 0.8 }, ...[4, 4.3, 4.65, 4.95, 5.35].map((t, i) => ({ at: AT[4]! + t, snd: 'ui_dialog_next', gain: 0.25, rate: 0.9 + (i % 3) * 0.12 })),
+    { at: AT[5]! + 0.8, snd: 'wx_gust', gain: 1, rate: 0.8 }, { at: AT[5]! + 4.7, snd: 'sc_lightsands_mid', gain: 0.6 },
   ],
   score: [{ at: 0, to: AT[2]! - 0.2, track: 'hub', gain: 0.9, fade: 1.6, out: 1.4 }, { at: AT[2]!, to: DUR, track: 'title', gain: 1.1, fade: 2, out: 1.2 }],
   beds: [{ at: 0, to: DUR, snd: 'bed_hub', gain: 0.35 }],

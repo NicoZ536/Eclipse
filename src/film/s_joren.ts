@@ -17,6 +17,7 @@ export const SCRIPT: Script = {
   cues: [
     ...steps('foot_stone', 0.34, 0.9, [1.05, 1.97, 2.9, 3.8, 4.7, AT[1]! + 0.85, AT[1]! + 1.8, AT[1]! + 2.75]), { at: 0.5, snd: 'step_water', gain: 0.25, rate: 0.7 }, { at: 3.2, snd: 'step_water', gain: 0.2, rate: 0.62 },
     ...steps('foot_stone', 0.3, 0.94, [0.52, 1.12, 1.72, 2.32, 2.92, 3.52, 4.1].map((t) => AT[3]! + t)), { at: AT[3]! + 2.2, snd: 'mt_cloth', gain: 0.25 }, { at: AT[3]! + 5, snd: 'mt_cloth', gain: 0.4, rate: 0.85 }, { at: AT[4]! + 1.3, snd: 'mt_cloth', gain: 0.25, rate: 1.1 },
+    /* Henkel und Gehäuse der Laterne: aufs Knie, später in ihre Hand */ { at: AT[3]! + 2.3, snd: 'sc_lightsands_mid', gain: 0.35 }, { at: AT[7]! + 0.1, snd: 'sc_lightsands_mid', gain: 0.3, rate: 1.1 },
     { at: AT[6]! + 1.9, snd: 'loot_beam', gain: 0.3, rate: 0.6, dur: 4 }, { at: AT[6]! + 3.1, snd: 'soul_release', gain: 0.55, rate: 0.65 },
   ],
   score: [{ at: 0, to: AT[6]! + 0.6, track: 'sanctum', gain: 0.75, fade: 1.6, out: 2 }, { at: AT[6]!, to: DUR, track: 'title', gain: 0.8, fade: 2.2, out: 1.6 }],

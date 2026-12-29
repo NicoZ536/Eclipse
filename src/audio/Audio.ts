@@ -10,6 +10,7 @@ import { Bank, type Post } from './bank';
 import { Combat } from './combat';
 import { DeckBus } from './decks';
 import { PRIO, type Cue, type Desk, type Part, type Scene } from './desk';
+import { Lead, miniDown } from './lead';
 import { Loops } from './loops';
 import { MANIFEST, PIECES } from './manifest';
 import { levelOf } from './mix';
@@ -21,7 +22,7 @@ import { FilmSound } from './film';
 import { gestureCues } from './gestures';
 import { Hearing } from './occlusion';
 import { BUDGET, Player } from './player';
-import { Preloader, START, midsOf, planFor } from './preload';
+import { Preloader, START, midsOf, planFor, waitsFor } from './preload';
 import { Reverb } from './reverb';
 import { RoomMap } from './rooms';
 import { DEATH, Score } from './score';
@@ -41,13 +42,13 @@ const BASE = `${import.meta.env?.BASE_URL ?? './'}audio/`;
 /** Der Weltgrund wird lauter, solange keine Musik spielt */ const ALONE = dbToGain(6);
 /** So viele Klänge laden zugleich */ const LANES = 4;
 /** Wer mitten in einen Kampf gerät (Neuladen, Beitritt), lädt so viele s weiter; sonst bliebe der ganze Kampf stumm. */ const THROWN = 8;
-/** So oft je s werden Raum und Hall geprüft */ const LOOK = 0.25;
+/** So oft je s werden Raum und Hall geprüft */ const LOOK = 0.25; /** … und in s, wer als Nächstes kommt */ const AHEAD = 0.5;
 
 /** Klangausgabe: hält AudioContext, Mischpult und Speicher am Leben und verteilt Ereignisse an die Teile der Klangregie (desk.ts). */
 class AudioEngine implements AudioApi {
   private ctx: AudioContext | null = null; private s: SettingsSave | null = null; private mixer!: Mixer;
   private bank!: Bank; private player!: Player; private loops!: Loops; private reverb!: Reverb; private utter!: Utter; private preload!: Preloader; private desk!: Desk;
-  private parts: Part[] = [new Combat(), new WorldPart()]; private score = new Score(Math.random, (name) => this.bank?.duration(name) ?? 4); private sensing = new Sensing(); private under: Under | null = null; /** hörbare Stufe der Kampfmusik */ private level = 0; private mood = new WorldMood(); private rooms: RoomMap | null = null; private hearing = new Hearing();
+  private parts: Part[] = [new Combat(), new WorldPart()]; private score = new Score(Math.random, (name) => this.bank?.duration(name) ?? 4); private sensing = new Sensing(); private under: Under | null = null; /** hörbare Stufe der Kampfmusik */ private level = 0; private mood = new WorldMood(); private rooms: RoomMap | null = null; private hearing = new Hearing(); private lead = new Lead();
   private decks: { music?: DeckBus; ambience?: DeckBus } = {}; private prevLevel = 0; /** Aufstieg wurde schon auf dem Ergebnisbild gefeiert */ private feted = false;
   /** zuletzt gesehene Sitzung */ private seen: GameSession | null = null; private screen: ScreenId = 'title'; /** wofür zuletzt vorgeladen wurde */ private kit: Actor['setup'] | string = null; private kits = 0; /** Lage, für die zuletzt geladen wurde */ private lot = ''; /** Die Sitzung begann mitten im Kampf */ private thrown = false; private calm = false; private age = 0; /** Der Boss fiel, Kontextzeit */ private fell = -99; /** gewähltes Ziel, solange die Basis noch steht */ private aim: RegionId | null = null;
   /** Kontext lief schon einmal */ private ran = false; private pulse = 0; private clock = -1; private looked = 0;
@@ -103,7 +104,7 @@ class AudioEngine implements AudioApi {
 
   /** Sitzungswechsel erkennen; auch vor Ereignissen nötig, da diese im selben Bild vor update() eintreffen. */
   private sync(g: GameSession | null) {
-    if (g === this.seen) return; this.seen = g; for (const p of this.parts) p.reset?.(); this.utter.reset(); this.mixer.duck.clear(); this.mood.reset(); this.score.reset(); this.loops.clear(); this.rooms = null; this.calm = this.thrown = false; this.age = 0; this.fell = -99; if (g && g.state.spec.regionId !== 'hub') this.aim = null; this.lot = '';
+    if (g === this.seen) return; this.seen = g; for (const p of this.parts) p.reset?.(); this.utter.reset(); this.mixer.duck.clear(); this.mood.reset(); this.score.reset(); this.lead.reset(); this.due = ''; this.loops.clear(); this.rooms = null; this.calm = this.thrown = false; this.age = 0; this.fell = -99; if (g && g.state.spec.regionId !== 'hub') this.aim = null; this.lot = '';
     const a = g?.state.actors.find((x) => x.id === g.localId); if (a) this.hear(a);
   }
   private hear(a: { x: number; z: number }) { this.player.ear.x = a.x; this.player.ear.z = a.z; }
@@ -120,9 +121,9 @@ class AudioEngine implements AudioApi {
     if (!this.ctx || this.screen !== 'game' || !this.seen || this.rests || this.tape?.on) return; const kind = BEING[n.who]; for (const c of gestureCues(n, this.player.ear, kind ? `fw_${kind}` : null)) this.play(c);
   }
   handle(e: SimEvent, g: GameSession) {
-    if (!this.ctx) return; this.sync(g); const me = g.localId;
-    if (e.type === 'bossDown') { this.fell = this.ctx.currentTime; this.player.silence(DEATH.cut); if (this.utter.dialog === null) this.utter.stop(); } this.score.handle(e, g, this.ctx.currentTime);
-    for (const p of this.parts) p.handle?.(e, g, this.desk);
+    if (!this.ctx) return; this.sync(g); const me = g.localId, mini = miniDown(e, g); this.lead.note(e);
+    if (e.type === 'bossDown' || mini) { this.fell = this.ctx.currentTime; this.player.silence(DEATH.cut); if (this.utter.dialog === null) this.utter.stop(); } this.score.handle(e, g, this.ctx.currentTime); if (mini) this.score.miniDown(mini, this.ctx.currentTime);
+    for (const p of this.parts) { p.handle?.(e, g, this.desk); if (mini) p.handle?.({ type: 'bossDown', bossId: mini }, g, this.desk); }
     if (e.type === 'dialog') { if (e.playerId === me) { const d = e.dialog; this.utter.say(personOf(d.who, d.speaker), d.tone ?? 'neutral', d.text, d.id); } }
     else if (e.type === 'dialogClose') { if (e.playerId === me) this.utter.close(e.id); }
     else if (e.type === 'runEnd') { this.utter.close(); }
@@ -138,7 +139,7 @@ class AudioEngine implements AudioApi {
     if (this.tape?.on) { this.mixer.dusk(0); this.tape.background(dt); this.mixer.duck.hold('speech', this.tape.speaking); this.mixer.clear(this.tape.speaking, 0); this.fetch(null, false, dt); return; }
     if (this.tape) { this.mixer.duck.hold('speech', false); this.mixer.clear(false); } // mitten im Satz übersprungen: Die Mischung geht wieder auf
     if (screen === 'title') { this.prevLevel = 0; this.feted = false; } // nur über den Titel lässt sich der Charakter wechseln; Lauf -> Hub behält die Fanfare
-    const me = playing ? s!.actors.find((x) => x.id === g!.localId) : undefined, boss = playing && s!.run.bossId ? s!.actors.find((x) => x.id === s!.run.bossId && !x.dead) ?? null : null;
+    const me = playing ? s!.actors.find((x) => x.id === g!.localId) : undefined, boss = playing ? this.lead.pick(g!, me) : null;
     const danger = playing ? s!.mood?.danger ?? 0 : 0, eclipse = playing ? s!.mood?.eclipse ?? 0 : 0, hold = !!boss || danger >= FIGHT; this.mood.update(danger, !!boss, dt); if (playing) { this.calm ||= !hold; this.thrown = !this.calm && (this.age += dt) < THROWN; }
     if (me) { this.hear(me); if (this.prevLevel && me.level > this.prevLevel && !this.feted) this.score.levelUp(s!.spec.regionId, now); if (me.level !== this.prevLevel) this.feted = false; this.prevLevel = me.level; }
     if (playing || (g && screen === 'loading')) this.surroundings(g!, dt, hold);
@@ -157,16 +158,17 @@ class AudioEngine implements AudioApi {
   }
   /** Hat sich etwas geändert, wonach geladen wird? Erst dann entsteht der Schlüssel: Das läuft in jedem Bild. */
   private moved(s: Scene | null): boolean {
-    let heroes = 0; if (s) for (const x of s.g.state.actors) if (x.kind === 'player' || x.kind === 'companion') heroes++; const { last } = this, region = s?.g.state.spec.regionId ?? '', boss = s?.boss?.boss?.id ?? (s ? midsOf(s.g.state.actors)[0] ?? '' : ''), cleared = s?.g.state.run.cleared?.length ?? 0;
-    if (last.region === region && last.boss === boss && last.cleared === cleared && last.kits === this.kits && last.heroes === heroes && last.speaker === this.speaker && last.aim === this.aim && last.some === !!s && this.lot) return false;
-    last.region = region; last.boss = boss; last.cleared = cleared; last.kits = this.kits; last.heroes = heroes; last.speaker = this.speaker; last.aim = this.aim; last.some = !!s; return true;
+    let heroes = 0; if (s) for (const x of s.g.state.actors) if (x.kind === 'player' || x.kind === 'companion') heroes++; const { last } = this, region = s?.g.state.spec.regionId ?? '', boss = s?.boss?.boss?.id ?? (s ? midsOf(s.g.state.actors)[0] ?? '' : ''), cleared = s?.g.state.run.cleared?.length ?? 0; /* wer sonst noch kommt, muss nicht in jedem Bild geprüft werden */ if (!s) this.due = ''; else if (s.now >= this.asked || s.now < this.asked - 1) { this.asked = s.now + AHEAD; this.due = waitsFor(s); }
+    if (last.region === region && last.boss === boss && last.cleared === cleared && last.kits === this.kits && last.heroes === heroes && last.speaker === this.speaker && last.aim === this.aim && last.due === this.due && last.some === !!s && this.lot) return false;
+    last.region = region; last.boss = boss; last.cleared = cleared; last.kits = this.kits; last.heroes = heroes; last.speaker = this.speaker; last.aim = this.aim; last.due = this.due; last.some = !!s; return true;
   }
-  private last: { some: boolean; region: string; boss: string; cleared: number; kits: number; heroes: number; speaker: boolean; aim: RegionId | null } = { aim: null, some: false, region: '', boss: '', cleared: 0, kits: 0, heroes: 0, speaker: false };
+  /** erwarteter Boss und auftragseigene Gegner, für die geladen wird; nächste Prüfung, Kontextzeit */ private due = ''; private asked = 0;
+  private last: { some: boolean; due: string; region: string; boss: string; cleared: number; kits: number; heroes: number; speaker: boolean; aim: RegionId | null } = { aim: null, some: false, due: '', region: '', boss: '', cleared: 0, kits: 0, heroes: 0, speaker: false };
   /** Klänge der neuen Lage im Hintergrund holen, alte freigeben. */
   private fetch(s: Scene | null, hold: boolean, dt: number) {
     const a = s?.me, region = s?.g.state.spec.regionId, kit = a?.setup ?? a?.defId ?? null; if (kit !== this.kit) { this.kit = kit; this.kits++; } if (a?.kind === 'player') this.bank.own = a.defId as ClassId; const held = (this.bank.held = hold && !this.thrown);
     if ((s && this.ctx!.currentTime - this.fell < DEATH.silence) || !this.moved(s)) { /* Der Boss fällt: Sein Paket bleibt, bis er verklungen ist */ if (this.ctx!.state === 'running') this.preload.pump(dt, held); return; }
-    const key = s ? `${region}/${s.boss?.boss?.id ?? ''}/${s.g.state.run.cleared?.length ?? 0}/${this.kits}/${s.g.state.actors.reduce((n, x) => n + +(x.kind === 'player' || x.kind === 'companion'), 0)}/${+this.speaker}/${+!!s.g.state.run.bossDown}/${this.aim ?? ''}/${midsOf(s.g.state.actors).join('+')}` : 'start';
+    const key = s ? `${region}/${s.boss?.boss?.id ?? ''}/${s.g.state.run.cleared?.length ?? 0}/${this.kits}/${s.g.state.actors.reduce((n, x) => n + +(x.kind === 'player' || x.kind === 'companion'), 0)}/${+this.speaker}/${+!!s.g.state.run.bossDown}/${this.aim ?? ''}/${midsOf(s.g.state.actors).join('+')}/${this.due}` : 'start';
     if (key !== this.lot) {
       this.lot = key; const p = s ? planFor(s, this.parts.map((x) => x.wants?.(s) ?? []), this.aim, this.speaker) : { names: START, later: [], first: [] };
       if (s) this.bank.want(p.names, p.later); /* Ergebnis und Titel behalten, was da ist */ this.preload.want(key, () => p.names, () => p.later, () => p.first);

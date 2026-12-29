@@ -1,11 +1,11 @@
 /**
- * Messstand für den Klang: node e2e/audio.mjs [szenen|<Szene>|treffer|musik|hinweise|filme|töne|speicher|pegel|absenken|boden|hall|verdichter|--handy|--zufall=2] …   ohne Angabe alles, einige Minuten.
+ * Messstand für den Klang: node e2e/audio.mjs [szenen|<Szene>|treffer|musik|hinweise|filme|töne|speicher|pegel|absenken|boden|hall|verdichter|--handy|--zufall=2|--film=b_woods,h_kater] …   ohne Angabe alles, einige Minuten.
  * Spielt echte Kämpfe der Simulation durch das Mischpult (OfflineAudioContext) und prüft die Abnahme aus docs/SOUNDDESIGN.md, 10.
  * Chromium, nicht Safari: Dort können die Verdichter etwas anders arbeiten. Kein Ersatz für Ohren.
  */
 import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
-const args = process.argv.slice(2), phone = args.includes('--handy'), seed = +(args.find((a) => a.startsWith('--zufall='))?.slice(9) ?? 1), what = args.filter((a) => !a.startsWith('--')), on = (n) => !what.length || what.includes(n), server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
+const args = process.argv.slice(2), phone = args.includes('--handy'), seed = +(args.find((a) => a.startsWith('--zufall='))?.slice(9) ?? 1), only = (args.find((a) => a.startsWith('--film='))?.slice(7) ?? '').split(',').filter(Boolean), what = args.filter((a) => !a.startsWith('--')), on = (n) => !what.length || what.includes(n), server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 /** So weit darf ein Laut höchstens unter allem Übrigen liegen, dB */ const UNDER = -5; /** So viel tritt die Welt zurück, solange ich am Boden liege, dB */ const LOWER = [6, 11]; /** Ziele der Musik in Kampf und Bosskampf (src/audio/music.ts), LUFS; so viel dB gewinnt sie, wenn ihr Regler so weit steht wie der der Klänge */ const FIGHT = -23.9, BOSS = -21.5, LEVEL = 40 * Math.log10(0.8 / 0.7); let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log(ok ? '✓' : '✗', text); };
 const browser = await chromium.launch();
 try {
@@ -13,7 +13,7 @@ try {
   const run = (fn, ...args) => p.evaluate(async ([f, a]) => (await import('/e2e/audio.lab.ts'))[f](...a), [fn, args]);
   if (on('verdichter')) for (const [n, [got, set]] of Object.entries(await run('makeup'))) check(Math.abs(got - set) < 0.1, `${n}: Eigenverstärkung ${got} dB, zurückgenommen ${set} dB`);
   if (on('absenken')) {
-    const rows = await run('ducks'), off = Math.max(...rows.map((r) => Math.abs(r.got - r.want))), late = Math.max(...rows.map((r) => Math.max(Math.abs(r.reach), Math.abs(r.back)))); check(off <= 0.5 && late <= 20 && rows.every((r) => r.got >= -14.01), `Absenktabelle: ${rows.length} Werte, größte Abweichung ${off.toFixed(2)} dB, ${late.toFixed(1)} ms`);
+    const rows = await run('ducks'), off = Math.max(...rows.map((r) => Math.abs(r.got - r.want))), late = Math.max(...rows.map((r) => Math.max(Math.abs(r.reach), Math.abs(r.back)))); check(off <= 0.5 && late <= 20 && rows.every((r) => r.got >= -14.01 || /* Katzen streicheln: darf tiefer, dort droht nichts (FLOOR in ducking.ts) */ (r.name === 'pet' && r.got >= -18.01)), `Absenktabelle: ${rows.length} Werte, größte Abweichung ${off.toFixed(2)} dB, ${late.toFixed(1)} ms`);
   }
   if (on('boden')) for (const [name, rows] of Object.entries(Object.groupBy(await run('fallen', phone), (r) => r.place))) { /* Die Obergrenze gilt für die Summe und die Musik. Weltgrund und Fremdes allein bestehen teils fast nur aus Höhen, die nimmt der Tiefpass (1,2 kHz) mit Absicht: dort zählt nur die Untergrenze. */
     check(rows.every((r) => r.deeper >= LOWER[0] && (r.deeper <= LOWER[1] || r.what === 'Welt' || r.what === 'Fremdes')), `Am Boden, ${name}: ${rows.map((r) => `${r.what} −${r.deeper}`).join(' · ')} dB gegen das Stehen (alles und Musik ${LOWER.join(' bis ')}, einzeln mindestens ${LOWER[0]})`); check(rows.every((r) => r.back <= 1), `   nach dem Aufstehen zurück in ${rows.map((r) => r.back.toFixed(2)).join(' · ')} s (höchstens 1)`); }
@@ -24,7 +24,7 @@ try {
   }
   /* Einzelnes muss über allem anderen stehen. Dauerklänge liegen in Lücken der Musik und tragen auch darunter; Boden und Wegweiser weniger tief als Atmosphäre. */ const FLOOR = { 'Nebelglocke, großer Schlag': -1, /* trägt vor allem unter 350 Hz, das zählt diese Messung nicht */ 'Pauke, vierter Schlag': -4, 'Portal baut sich auf': -5, 'Lücke ruft neben der Flut': -4, 'Sog des Orakels': -5, Dornenboden: -4, 'Spiegelbild klirrt': -7, 'Herz schwebt': -8, 'Feuer brennt im Kampf': -7 };
   if (on('hinweise')) for (const [n, r] of Object.entries(await run('clues', phone))) check(r.over >= (FLOOR[n] ?? 0) && r.side >= 3, `Hinweis „${n}“: ${r.over} dB über dem Übrigen (mindestens ${FLOOR[n] ?? 0}), ${r.side} dB zur richtigen Seite, ${r.loud} LUFS`);
-  if (on('filme')) for (const f of await run('films', phone)) {
+  if (on('filme')) for (const f of await run('films', phone, only)) {
     check(f.peak <= -1 && !f.missing.length && f.hush < 2.5, `Film ${f.id}: ${f.loud} LUFS, Spitze ${f.peak} dBTP, längste Stille ${f.hush} s ${f.missing.join(' ')}`);
     if (f.lines.length) check(f.lines.every((l) => l.over >= 8 && l.worst >= 2), `   Stimme über allem Übrigen (im Satz mindestens 8, engste halbe Sekunde mindestens 2 dB): ${f.lines.map((l) => `${l.name} ${l.over}/${l.worst} (${l.by} bei ${l.when})`).join(' · ')}`);
     const lost = f.cues.filter((c) => c.over < -8); console.log(`   ${f.cues.length} Geräusche, ${lost.length} tief unter der Musik: ${lost.map((c) => `${c.snd}@${c.at} ${c.over}`).join(' · ')}`);

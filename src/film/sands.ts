@@ -16,7 +16,7 @@ export const SANDS_SCRIPT: Script = {
   cues: [
     { at: 0.5, snd: 'wx_gust', gain: 0.45, rate: 0.8 }, { at: 2.2, snd: 'lever', gain: 0.3, rate: 0.8 }, { at: 5.6, snd: 'soul_release', gain: 0.5, rate: 0.7 },
     { at: 8.9, snd: 'imp_fire', gain: 0.5 }, { at: 9.8, snd: 'imp_fire', gain: 0.5, rate: 0.95 }, { at: 10.7, snd: 'imp_fire', gain: 0.45, rate: 0.9 }, { at: 11.6, snd: 'imp_fire', gain: 0.4, rate: 0.85 }, { at: 12.5, snd: 'imp_fire', gain: 0.35, rate: 0.8 }, { at: 13, snd: 'soul_release', gain: 0.4, rate: 0.8 },
-    { at: 16.4, snd: 'wx_gust', gain: 0.35, rate: 0.7 }, { at: 19.4, snd: 'loot_beam', gain: 0.3, rate: 0.6, dur: 4 },
+    { at: 16.4, snd: 'wx_gust', gain: 0.8, rate: 0.7 }, { at: 19.4, snd: 'loot_beam', gain: 0.3, rate: 0.6, dur: 4 },
   ],
   score: [{ at: 0, to: 15.8, track: 'title', gain: 0.9, fade: 1.6, out: 1.2 }, { at: 16, to: 24, track: 'hub', gain: 1.1, fade: 1.2, out: 1 }],
   beds: [{ at: 0, to: 8.4, snd: 'bed_ashlands', gain: 0.25 }, { at: 8.4, to: 16, snd: 'em_fire', gain: 0.3 }, { at: 16, to: 24, snd: 'bed_ashlands', gain: 0.2 }],

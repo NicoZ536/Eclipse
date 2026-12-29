@@ -60,7 +60,7 @@ export function friendsPanel(ui: Ui): View {
   };
   const rest = (): Child => { const { outgoing, blocked } = s.state; return [
     outgoing.length ? h('section.soc-part', title('Von dir angefragt'), outgoing.map((c) => h('div.soc-row', face(c, 'Wartet auf Antwort', { plain: true }), h('span.soc-acts', btn(ui, 'Zurückziehen', () => s.cancelRequest(c.id), { tone: 'quiet', cls: 'soc-act', fk: `cancel-${c.id}` }))))) : null,
-    blocked.length ? h('details.soc-part.soc-blocked', { open: more }, h('summary', { onclick: () => { more = !more; } }, `Blockiert (${blocked.length})`), blocked.map((b) => h('div.soc-row', face({ ...b, hero: null }, 'Kann dich weder einladen noch dir schreiben', { plain: true }), h('span.soc-acts', btn(ui, 'Freigeben', () => s.block(b.id, false), { tone: 'quiet', cls: 'soc-act', fk: `free-${b.id}` }))))) : null]; };
+    blocked.length ? h('details.soc-part.soc-blocked', { open: more }, h('summary', { onclick: () => { more = !more; ui.click(); } }, `Blockiert (${blocked.length})`), blocked.map((b) => h('div.soc-row', face({ ...b, hero: null }, 'Kann dich weder einladen noch dir schreiben', { plain: true }), h('span.soc-acts', btn(ui, 'Freigeben', () => s.block(b.id, false), { tone: 'quiet', cls: 'soc-act', fk: `free-${b.id}` }))))) : null]; };
   let more = false, gated: boolean | null = null;
 
   const draw = () => {
