@@ -53,6 +53,10 @@ describe('Vorrang: feste Plätze', () => {
     const full = (Object.keys(SLOTS) as (keyof typeof SLOTS)[]).flatMap((group) => Array.from({ length: SLOTS[group] }, () => v({ group, prio: 0, vol: 0.1 })));
     for (const group of Object.keys(SLOTS) as (keyof typeof SLOTS)[]) { const out = admit(full, v({ group, prio: 3, vol: 1, dist: 1 }), SLOTS, 1); expect(typeof out === 'object' ? out.group : out, group).toBe(group); }
   });
+  it('füllt ein einziges Bild alle eigenen Plätze, weicht sein noch nicht erklungenes Beiwerk dem Treffer; Gleichwertiges und schon Erklungenes bleibt', () => {
+    const now = 1, full = [...Array.from({ length: SLOTS_SMALL.own - 1 }, () => v({ start: now, prio: 2 })), v({ start: now, prio: 1 })], hit = v({ prio: 2 }); expect(admit(full, hit, SLOTS_SMALL, now)).toBe(full.at(-1)); expect(admit(full.map((x) => ({ ...x, prio: 2 as const })), hit, SLOTS_SMALL, now)).toBe(false);
+    expect(admit(full.map((x) => ({ ...x, start: now - 0.02 })), hit, SLOTS_SMALL, now)).toBe(false);
+  });
   it('nichts weicht in den ersten 80 ms', () => { const full = Array.from({ length: SLOTS.own }, () => v({ start: 1, prio: 0 })); expect(admit(full, v({ prio: 3 }), SLOTS, 1 + SAFE - 0.001)).toBe(false); expect(admit(full, v({ prio: 3 }), SLOTS, 1 + SAFE)).toBeTypeOf('object'); });
   it('bei Gefahr weicht die fernste, bei Fremdem die leiseste', () => {
     const d = Array.from({ length: SLOTS.danger }, (_, i) => v({ group: 'danger', prio: 3, dist: i })); expect(admit(d, v({ group: 'danger', prio: 3, dist: 2 }), SLOTS, 1)).toBe(d.at(-1)); expect(admit(d, v({ group: 'danger', prio: 3, dist: 20 }), SLOTS, 1)).toBe(false);

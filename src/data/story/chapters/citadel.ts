@@ -13,7 +13,7 @@ export const citadel: ChapterTalks = {
     }),
     talk('talk_veyra_cit_lanterns', { needs: [open('lanterns')], until: B.heart }, {
       a: { tone: 'sad', text: 'Darf ich mir etwas von euch wünschen? Es geht um die beiden Sonnenhüter. Sie sitzen seit hundert Jahren im Dunkeln und wissen nicht, ob noch jemand an sie denkt.', options: [['Was können wir für sie tun?', 'lamps']] },
-      lamps: { tone: 'happy', text: 'Ich habe drei Laternen mit unserem Feuer gefüllt. Stellt sie in der Zitadelle auf. Als ich klein war, stand abends auch eine bei uns im Fenster, damit alle nach Hause finden.', options: [['Wir zünden sie an.']] },
+      lamps: { tone: 'happy', text: 'In der Zitadelle stehen noch drei alte Laternen. Zündet sie mit unserem Feuer an. Als ich klein war, stand abends auch eine bei uns im Fenster, damit alle nach Hause finden.', options: [['Das machen wir.']] },
     }),
     talk('talk_veyra_cit_answer', { needs: [done('lanterns')], until: B.heart }, {
       a: { tone: 'surprised', text: 'Die Sonnenhüter haben die Laternen gesehen? Und geantwortet? Was haben sie gesagt?', options: [['Sie haben „Danke“ gerufen.', 'thanks']] },
@@ -61,7 +61,7 @@ export const citadel: ChapterTalks = {
       bolts: { tone: 'neutral', text: 'Gar nicht, die sind zu dick. Aber sie hängen an drei Bolzen in der Mauer. Schlagt die Bolzen heraus, dann fallen beide Anker von allein.', options: [['Halten unsere Waffen das aus?', 'hold'], ['Dann los.']] },
       hold: { tone: 'neutral', text: 'Ja. Ich habe sie gestern noch einmal nachgeschmiedet. Wenn sie brechen, dürft ihr mich beschimpfen. Aber sie brechen nicht.', alt: [[doneFlag('ash_hammer'), 'Ja. Ich habe sie mit dem Hammer von meinem Urgroßvater nachgeschmiedet. Damit hat er die Kette gemacht. Und damit geht sie jetzt kaputt.', 'happy']], options: [['Danke, Brannoc.']] },
     }),
-    talk('talk_brannoc_cit_sled', { needs: [doneFlag('ash_sled'), B.heart], until: adoptedFlag('ashlands'), later: 'talk_brannoc_after_heart' }, {
+    talk('talk_brannoc_cit_sled', { needs: [doneFlag('ash_sled'), B.heart], until: [adoptedFlag('ashlands'), doneFlag('frost_sled')], later: 'talk_brannoc_after_heart' }, {
       a: { tone: 'think', text: 'Linns Schlitten steht nicht mehr neben meinem Feuer. Ist euch das aufgefallen?', options: [['Wo ist er denn?', 'where']] },
       where: { tone: 'happy', text: 'Draußen, unter dem Vordach. Ich habe die Kufen gerade gebogen und neue Riemen gemacht. Wenn es wieder schneit, dürfen die Kinder damit den Hügel hinunterfahren.', options: [['Dann freust du dich auf den Winter?', 'winter']] },
       winter: { tone: 'neutral', text: 'Ja. Karhaz wollte nie wieder einen. Aber ein Winter ist nicht schlimm, wenn man weiß, dass danach die Sonne wiederkommt. Und Holz habe ich genug.', options: [['Das ist ein guter Platz für ihn.']] },

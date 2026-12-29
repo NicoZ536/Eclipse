@@ -8,7 +8,9 @@ import { C, newPose, sampleClip, type Key, type Pose } from '../anim/pose';
 import type { Move } from '../anim/strikes';
 import type { ExtraCtx } from '../model';
 import { cloth, leather, stone } from '../parts/body';
+import { live, type Temper } from '../parts/character';
 import { blend, headShape, shapeOf, type FaceOpt } from '../parts/face';
+import { faceBones } from '../parts/fineface';
 import { PI, add } from './npcs_parts';
 import { shard } from './enemies_c_bits';
 
@@ -51,7 +53,7 @@ export const pulse = (t: number, a: number, b: number) => (t <= a || t >= b ? 0 
 const K = 'k_';
 export interface Kid { /** Zeichner im Raum des Kindes; seine Knochen heißen dort wie beim Erwachsenen */ s: Sculpt; rig: Rig; base: number; at: V3 }
 /** Knochen des Kindes anlegen, vor dem Zeichnen. `at` = Standplatz neben dem Erwachsenen */
-export function kidBones(rig: Rig, b: Body, at: V3): Omit<Kid, 's'> { const r = bipedRig(b), base = rig.names.length; r.names.forEach((n, i) => rig.bone(K + n, i ? K + r.names[r.parent[i]!]! : 'hips', add(r.at(n), at))); return { rig: r, base, at }; }
+export function kidBones(rig: Rig, b: Body, at: V3): Omit<Kid, 's'> { const r = bipedRig(b), base = rig.names.length; faceBones(r); r.names.forEach((n, i) => rig.bone(K + n, i ? K + r.names[r.parent[i]!]! : 'hips', add(r.at(n), at))); return { rig: r, base, at }; }
 /**
  * Zweiter Zeichner auf demselben Netz: Bauteile fragen ihn nach Maßen und Knochen und bekommen die des Kindes.
  * Er reicht alles an den ersten weiter und übersetzt nur Knochennamen, Standplatz und Spiegelebene.
@@ -73,14 +75,14 @@ export function kidSculpt(s: Sculpt, k: Omit<Kid, 's'>, detail = s.detail): Kid 
 /** Alles, was `fn` zeichnet, steht am Platz des Kindes */
 export const inKid = (k: Kid, fn: (s: Sculpt) => void) => k.s.at(k.at, [0, 0, 0], 1, () => fn(k.s));
 
-export interface KidLife { stance: StanceOverride; /** Blickrichtung gegenüber dem Erwachsenen */ yaw: number; opts?: Partial<BipedOpts>; moves: Move[]; /** Pause dazwischen in s */ rest?: number; /** Hand, die einen Knochen des Erwachsenen festhält */ hold?: { hand: 'L' | 'R'; bone: number; off: V3 }; /** laufende Überlagerung */ add?: (p: Pose, t: number, c: ExtraCtx) => void }
-interface KidState { S: BoneState; P: Pose; G: Pose; t: number; n: number }
+export interface KidLife { stance: StanceOverride; /** Blickrichtung gegenüber dem Erwachsenen */ yaw: number; opts?: Partial<BipedOpts>; moves: Move[]; /** Pause dazwischen in s */ rest?: number; /** Hand, die einen Knochen des Erwachsenen festhält */ hold?: { hand: 'L' | 'R'; bone: number; off: V3 }; /** Miene: eigener Lidschlag und Blick, auch wenn der Erwachsene spricht */ mood: Temper; /** laufende Überlagerung */ add?: (p: Pose, t: number, c: ExtraCtx) => void }
+interface KidState { S: BoneState; /** eigener Kopf für die Miene */ face: ExtraCtx; P: Pose; G: Pose; t: number; n: number }
 const Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), q = new THREE.Quaternion(), qi = new THREE.Quaternion();
 /** Bewegung des Kindes: eigene Haltung, Atem und Gesten, über denselben Gliederlöser wie bei jeder Figur. Es steht auf dem Boden, nicht am Becken des Erwachsenen. */
 export function kidLife(key: string, k: Omit<Kid, 's'>, o: KidLife): (c: ExtraCtx) => void {
   const stance = stancePose('focus', K + key, o.stance), each = new WeakMap<BoneState, KidState>(), opts: BipedOpts = { handR: 'up', handL: 'up', grip2: 0, toeOut: 0.2, wide: 0.02, digi: false, hover: 0, reach: 0, ...o.opts }, b = k.rig.body, arm = b.armU + b.armL, yaw = turn(0, o.yaw, 0, new THREE.Quaternion());
   return (c) => {
-    let e = each.get(c.S); if (!e) each.set(c.S, (e = { S: new BoneState(k.rig), P: newPose(), G: newPose(), t: -2.5, n: 0 })); const { S, P, G } = e; e.t += c.dt; P.set(stance);
+    let e = each.get(c.S); if (!e) each.set(c.S, (e = { S: new BoneState(k.rig), face: { rig: k.rig, clip: '', act: '', u: 0, t: 0 } as unknown as ExtraCtx, P: newPose(), G: newPose(), t: -2.5, n: 0 })); const { S, P, G } = e; e.t += c.dt; P.set(stance);
     if (e.t >= 0) { const m = o.moves[e.n % o.moves.length]!, clip = bakeMove(m, stance); if (e.t >= clip.dur) { e.t = -(o.rest ?? 4) - 1.5 * ((e.n * 0.37) % 1); e.n++; } else { sampleClip(clip, e.t / clip.dur, G); P.set(G); } }
     const breath = Math.sin(c.t * 2.1); P[C.chest]! += 0.02 * breath; P[C.head]! -= 0.012 * breath; P[C.hip]! += 0.012 * Math.sin(c.t * 0.8 + 1); o.add?.(P, c.t, c); S.dt = c.dt; solveBiped(S, P, b, opts);
     if (o.hold) { // Ziel ist die Hand des Erwachsenen, in das Brustsystem des Kindes gerechnet
@@ -88,7 +90,8 @@ export function kidLife(key: string, k: Omit<Kid, 's'>, o: KidLife): (c: ExtraCt
       // Die gehaltene Hand folgt ohne Dämpfung: Zwei Lösungen je Bild zögen sie sonst hin und her.
       (R ? S.reachR : S.reachL).reset(); (R ? S.edgeR : S.edgeL).reset(); (R ? S.gripR : S.gripL).reset(); solveBiped(S, P, b, opts);
     }
-    for (let i = 0; i < B.COUNT; i++) { const j = k.base + i, s = c.S; s.p[j]!.copy(S.p[i]!).applyQuaternion(yaw); s.p[j]!.x += k.at[0]; s.p[j]!.y += k.at[1]; s.p[j]!.z += k.at[2]; s.q[j]!.copy(q.copy(yaw).multiply(S.q[i]!)); s.s[j] = 1; }
+    for (let i = B.COUNT; i < S.n; i++) S.follow(i); e.face.S = S; e.face.t = c.t; e.face.clip = c.clip === 'death' || c.clip === 'downed' ? c.clip : ''; live(e.face, o.mood);
+    for (let i = 0; i < S.n; i++) { const j = k.base + i, s = c.S; s.p[j]!.copy(S.p[i]!).applyQuaternion(yaw); s.p[j]!.x += k.at[0]; s.p[j]!.y += k.at[1]; s.p[j]!.z += k.at[2]; s.q[j]!.copy(q.copy(yaw).multiply(S.q[i]!)); s.s[j] = 1; }
   };
 }
 export { ARM_OUT, B, Y };

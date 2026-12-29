@@ -12,7 +12,7 @@ export const lightsands: ChapterTalks = {
       what: { tone: 'neutral', text: 'Alles, was verrät, wie er an das Licht im Turm kommen will. Ich habe euch die Lagerplätze aufgezeichnet. Fangt beim Suppentopf an, da sitzt immer jemand.', options: [['So machen wir es.']] },
     }),
     talk('talk_jorid_sands_camp', { needs: [doneFlag('sands_mirrors')], until: [doneFlag('sands_marshal'), B.keeper] }, {
-      a: { tone: 'surprised', text: 'Ihr habt sein Lager gefunden? Dann stimmt meine Karte ja doch! Ich hatte es nämlich genau auf der anderen Seite.', options: [['Kommst du mit?', 'come'], ['Wie kämpft Kasimir?', 'how']] },
+      a: { tone: 'surprised', text: 'Ihr habt sein Lager gefunden? Dann stimmt meine Karte, man muss sie nur umdrehen! Ich hatte es nämlich genau auf der anderen Seite.', options: [['Kommst du mit?', 'come'], ['Wie kämpft Kasimir?', 'how']] },
       come: { tone: 'think', text: 'Nein. Ich habe überlegt, was ich ihm sagen würde, und mir fiel nichts ein. Wenn einem nach hundert Jahren nichts mehr einfällt, ist es wohl gut.', options: [['Wie kämpft er?', 'how']] },
       how: { tone: 'neutral', text: 'Er trägt gestohlenes Licht in einem Glas und schießt damit. Dreht das große Turmlicht auf ihn! Dann wird das Glas zu voll und platzt. Aber zuerst müsst ihr an zwei Wachposten vorbei.', options: [['Wir bringen dir gute Nachrichten.']] },
     }),
@@ -24,7 +24,7 @@ export const lightsands: ChapterTalks = {
   veyra: [
     talk('talk_veyra_sands_lampers', { needs: [doneFlag('sands_trail')], until: [doneFlag('sands_lampers'), B.keeper] }, {
       a: { tone: 'think', text: 'Lampenmacher also. Ich habe herumgefragt: Drei von ihnen sind letzte Woche verschwunden, mitten aus ihren Zelten. Ihr Tee stand noch auf dem Tisch.', options: [['Wozu braucht Kasimir sie?', 'why']] },
-      why: { tone: 'neutral', text: 'Sonnenlicht läuft aus jedem gewöhnlichen Glas wieder heraus. Nur Nesrins Schüler können Gläser schleifen, die es festhalten. Sind die fertig, kann er den Turm leer räumen.', options: [['Dann beeilen wir uns.', 'go']] },
+      why: { tone: 'neutral', text: 'Sonnenlicht läuft aus jedem gewöhnlichen Glas wieder heraus. Nur wer bei Nesrins Schülern gelernt hat, kann Gläser schleifen, die es festhalten. Sind die fertig, kann er den Turm leer räumen.', options: [['Dann beeilen wir uns.', 'go']] },
       go: { tone: 'happy', text: 'Macht das. Ich finde heraus, wo die Käfige stehen. Und wenn ihr die drei gefunden habt, sagt ihnen, dass ich den Tee neu gekocht habe.', options: [['Das richten wir aus.']] },
     }),
     talk('talk_veyra_sands_lamps', { needs: [doneFlag('sands_marshal')], until: [doneFlag('sands_lamps'), B.keeper] }, {

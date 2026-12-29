@@ -1,6 +1,6 @@
 /**
  * Die Kette hinauf, das Kapitel nach der Wüste: Jemand flickt nachts die Kette der Sonne. Es sind Arnulf und Frauke aus Brannocs Familie, und sie glauben Karhaz' Lüge,
- * dass die Sonne ohne Kette auf das Land fällt. Frauke sieht es mit eigenen Augen, Arnulf glaubt nur dem Zeichen der Familie. Plan: docs/befunde/kapitel-kette.md.
+ * dass die Sonne ohne Kette auf das Land fällt. Frauke sieht es, zweifelt aber, weil ihr Vater weiterhämmert; Arnulf glaubt nur dem Zeichen der Familie. Plan: docs/befunde/kapitel-kette.md.
  * Danach beginnt der Aufstieg ohne Ende (data/chain, sim/world/climb).
  */
 import type { ChapterDef } from './types';
@@ -37,7 +37,7 @@ export const skychain: ChapterDef = {
         why: 'Oben schmiedet Frauke, die Nichte von Brannocs Urgroßvater. Sie hat ihren Gang mit drei Schlössern zugesperrt, weil sie euch für Räuber hält.',
         mark: { look: 'chain_link', prompt: '' },
         goal: 'Öffnet die Kettenschlösser', found: ['Das erste Schloss ist kalt und springt auf.', 'Das zweite Schloss ist offen. Weiter vorn schlägt ein Hammer, sehr schnell und sehr wütend.', 'Das letzte Schloss ist offen, und Frauke setzt sich auf ihren Amboss. Aber ihre Gesellen kommen! Lauft zum Balkon.'],
-        then: 'Lauft zum Balkon', won: 'Die Sonne ist aufgegangen, und sie ist nicht heruntergefallen. Frauke hat es mit eigenen Augen gesehen.',
+        then: 'Lauft zum Balkon', won: 'Die Sonne ist aufgegangen und nicht heruntergefallen. „Aber oben hämmert mein Vater noch“, sagt Frauke. „Vielleicht hält nur er sie fest.“',
       },
     },
     {

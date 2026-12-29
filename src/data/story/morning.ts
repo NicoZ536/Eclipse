@@ -11,16 +11,16 @@ const PAGES: [when: string, text: string][] = [
   ['die Abfahrt', 'Der Fürst schickt Linn in seine Winterburg am Pass, denn dort gibt es noch Brennholz. Den Tag soll ich bestimmen. Es schneit, und Halvar, der Kutscher, möchte warten. Ich habe gesagt: Fahrt los, das Wetter hält. Albrecht, Haushofmeister'],
   ['die Nachricht', 'Halvar ist zurück. Auf dem Pass kam ein Schneesturm, und Linn ist erfroren. Der Fürst weiß nicht, dass ich gesagt habe, sie sollen fahren. Halvar hat es ihm nicht erzählt. Ich auch nicht. Albrecht, Haushofmeister'],
   ['Frühling', 'Ich bin wieder im Sommerhaus. Sobald morgens die Sonne hereinscheint, sehe ich Linn im Garten und weiß wieder, was ich getan habe. Ich habe alle Läden geschlossen. Im Dunkeln ist es leichter. Albrecht, Haushofmeister'],
-  ['letzte Seite', 'Hundert Jahre war es dunkel, und ich hatte alles vergessen, sogar dass ich tot bin. Jetzt scheint die Sonne wieder. Ich habe Mechthild, der Weberin, gesagt, dass die Toten im Licht verschwinden. Das ist gelogen, aber nun webt sie Tücher für das ganze Tal. Albrecht'],
+  ['letzte Seite', 'Hundert Jahre war es dunkel, und ich wollte alles vergessen. Ich habe nicht einmal gemerkt, dass ich tot bin. Jetzt scheint die Sonne wieder. Ich habe Mechthild, der Weberin, gesagt, dass die Toten im Licht verschwinden. Das ist gelogen, aber nun webt sie Tücher für das ganze Tal. Albrecht'],
 ];
 export const MORNING_LORE: LoreDef[] = MORNING_READY ? PAGES.map(([when, text], i) => ({ id: `morning_${i + 1}`, region: 'morningland', title: `Albrechts Haushaltsbuch, ${when}`, text })) : [];
 
 /** Gleich nach dem ersten Sieg über Albrecht: Die vier, die Linn auf den Weg geschickt haben, stehen zum ersten Mal zusammen. Wer hier redet, steht auch da (sim/world/morningEnd). */
 export const MORNING_TRUTH = talk('morning_truth', { title: 'In der offenen Sonne' }, {
-  past: { who: 'Albrecht', sound: 'house_steward', tone: 'sad', text: 'Jetzt ist es heraus. Ich habe gesagt: Fahrt los, das Wetter hält. Und dann kam der Schlitten leer zurück. Hundert Jahre lang habe ich jeden Laden zugemacht, damit ich das nicht sehen muss.', options: [['Halvar, was sagst du dazu?', 'halvar']] },
+  past: { who: 'Albrecht', sound: 'house_steward', tone: 'sad', text: 'Jetzt ist es heraus. Ich habe gesagt: Fahrt los, das Wetter hält. Und dann kam Halvar ohne sie zurück. Hundert Jahre lang habe ich jeden Laden zugemacht, damit ich das nicht sehen muss.', options: [['Halvar, was sagst du dazu?', 'halvar']] },
   halvar: { who: 'Halvar', sound: 'snow_warden', tone: 'sad', text: 'Ich hatte die Zügel in der Hand, Albrecht. Ich hätte einfach Nein sagen können. Stattdessen habe ich hundert Jahre lang den Pass geräumt, für einen Schlitten, der nie wieder kam.', options: [['Und du, Edda?', 'edda']] },
-  edda: { who: 'Edda', sound: 'frost_nurse', tone: 'sad', text: 'Ich war Holz holen, nur zehn Minuten. Danach habe ich jedes Feuer im Land zu ihr getragen. Dabei war sie längst nicht mehr dort. Hier ist sie. In diesem Garten hat sie gelacht.', options: [['Wer von euch war denn nun schuld?', 'berta']] },
-  berta: { who: 'Berta', sound: 'maera', tone: 'neutral', text: 'Keiner allein. Der Fürst wollte, dass sie es warm hat, und ihr drei auch. Dann kam ein Schneesturm. So, und jetzt rückt ihr zusammen. Ich habe Pfannkuchen gemacht, sieben Stück. So viele hat sie immer geschafft.', options: [['Setzt euch zu ihr.', 'light']] },
+  edda: { who: 'Edda', sound: 'frost_nurse', tone: 'sad', text: 'Ich wollte nur kurz Holz holen und habe im Sturm nicht zurückgefunden. Danach habe ich jedes Feuer im Land zu ihr getragen. Dabei war sie längst nicht mehr dort. Hier ist sie. In diesem Garten hat sie gelacht.', options: [['Wer von euch war denn nun schuld?', 'berta']] },
+  berta: { who: 'Berta', sound: 'maera', tone: 'neutral', text: 'Keiner allein. Der Fürst wollte, dass sie es warm hat, und ihr drei auch. Dann kam ein Schneesturm. So, und jetzt rückt ihr zusammen. Ich habe Pfannkuchen gemacht, sieben Stück. Sechs hat sie immer geschafft, den siebten bekam der Hund.', options: [['Setzt euch zu ihr.', 'light']] },
   light: { who: '', text: 'Die vier setzen sich auf Linns Bank, und daneben steht ihre Laterne. Niemand muss sie mehr anzünden, so hell ist es. Morgen früh wollen sie auf den Hügel über dem Haus und zusehen, wie die Sonne aufgeht. Holt alle, die ihr kennt, und Reesa zuerst!', options: [['Bis morgen früh!']] },
 });
 
@@ -37,7 +37,7 @@ export const morningArrival: Record<string, TalkLine> = {
   morning_trail: { tone: 'think', text: 'Lauter Fußspuren, und alle gehen nach Osten. Hier hat heute Nacht jemand geschlafen.' },
   morning_looms: { tone: 'surprised', text: 'Hört ihr das Klappern? Drei Webstühle, und keiner macht Pause.' },
   morning_witness: { tone: 'neutral', text: 'Der Hof für das Personal. Hier hat früher ein ganzer Haushalt gefrühstückt.' },
-  morning_bell: { tone: 'happy', text: 'Da unten am Bach entlang geht es zur Kapelle. Man sieht schon den leeren Glockenstuhl.' },
+  morning_bell: { tone: 'happy', text: 'Da unten am Bach entlang geht es zur Kapelle. Man sieht schon die Glocke, aber kein Seil hängt daran.' },
   morning_lantern: { tone: 'happy', text: 'Brannoc hat die Laterne schon angezündet. Bleiben wir nah bei ihm, dann bleibt es hell.' },
   morning_albrecht: { tone: 'sad', text: 'Alle Läden sind zu. Er hat uns kommen sehen und trotzdem nicht das Gartentor abgeschlossen.' },
   morning_scarecrow: { tone: 'laugh', text: 'Ein Pfahl, ein Hut und sehr große Fußabdrücke. Die suchen wir wohl.' },

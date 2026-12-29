@@ -40,7 +40,7 @@ const CHAIN: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
   maera: {
     talks: [talk('talk_maera_chain_after', { needs: both }, {
       a: { tone: 'think', text: 'Frauke hat ihren Vater mitgebracht. Er hat drei Tassen Tee getrunken, und dann hat er gefragt, warum der Tee durch ihn hindurchläuft.', options: [['Oh. Und dann?', 'told']] },
-      told: { tone: 'happy', text: 'Dann war es kurz still. Und dann hat er gelacht, so laut, dass die Kater geflohen sind. „Ich habe mich schon gewundert, warum ich nie Hunger habe!“', options: [['Er nimmt es gut auf.', 'fine']] },
+      told: { tone: 'happy', text: 'Dann war es kurz still. Und dann hat er gelacht, so laut, dass man es bis in den Hof gehört hat. „Ich habe mich schon gewundert, warum ich nie Hunger habe!“', options: [['Er nimmt es gut auf.', 'fine']] },
       fine: { tone: 'neutral', text: 'Er sagt, er bleibt, bis der Nagel nachgibt. Danach möchte er schlafen, und zwar neben seinem Bruder. Ich habe ihm den Platz schon gezeigt.', options: [['Danke, Maera.']] },
     })],
     idle: [],

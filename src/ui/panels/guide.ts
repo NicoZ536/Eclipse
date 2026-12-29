@@ -72,7 +72,7 @@ function synergyRecipe(s: SynergyDef): Child {
   const from = [...(s.setup.status ?? []).map((id) => Statuses.find(id)?.name ?? id)].join(' oder '), by = [...(s.trigger.element ?? []).map((e) => ELEMENT_NAME[e]), s.trigger.heavy ? 'schwerer Treffer' : null].filter(Boolean).join(', ');
   return from && by ? h('em', `${from} + ${by}`) : null;
 }
-const ELEMENT_TEXT: Record<Element, string> = { physical: 'Wirkt gegen fast alles, wird aber durch Rüstung verringert.', fire: 'Setzt Gegner in Brand, sodass sie weiter Schaden erleiden.', ice: 'Kühlt Gegner aus, bis sie gefrieren.', lightning: 'Springt auf andere Gegner über, vor allem auf durchnässte.', shadow: 'Schwächt, markiert und verflucht Gegner.', arcane: 'Reine Magie. Überlädt Gegner, die ein Gefährte elektrisiert hat.', poison: 'Sammelt sich im Gegner und wirkt lange nach.', spirit: 'Heilt, bindet Seelen und ruft Tote herbei.' };
+const ELEMENT_TEXT: Record<Element, string> = { physical: 'Wirkt gegen fast alles, wird aber durch Rüstung verringert.', fire: 'Setzt Gegner in Brand, sodass sie weiter Schaden erleiden.', ice: 'Kühlt Gegner aus, bis sie gefrieren.', lightning: 'Springt von elektrisierten oder durchnässten Gegnern auf andere über.', shadow: 'Schwächt, markiert und verflucht Gegner.', arcane: 'Reine Magie. Überlädt Gegner, die ein Gefährte elektrisiert hat.', poison: 'Sammelt sich im Gegner und wirkt lange nach.', spirit: 'Heilt, bindet Seelen und ruft Tote herbei.' };
 function elementsPage(): Page {
   const all = Synergies.all();
   return page('elements', 'Elemente und Synergien', 'Triff einen Gegner mit zwei Elementen, und sie verstärken sich gegenseitig.', h('div.guide-grid.tight', ELEMENTS.map((e) => entry(e, ELEMENT_NAME[e], ELEMENT_TEXT[e], { element: e, coin: true }))),
@@ -82,7 +82,7 @@ function elementsPage(): Page {
 export const STATUS_HOME: Readonly<Record<string, RegionId>> = { cold: 'frostcrown', warm: 'frostcrown', heat: 'lightsands', dazzled: 'lightsands', aboard: 'mistsea', loud: 'undercity', daylit: 'morningland', sunstruck: 'morningland', shaded: 'morningland' };
 function statusPage(ui: Ui): Page {
   const known = knownRegions(ui.app.profile), all = Statuses.all().filter((s) => !STATUS_HOME[s.id] || known.includes(STATUS_HOME[s.id]!)), list = (good: boolean) => h('div.guide-grid.tight', all.filter((s) => s.good === good).map((s) => entry(s.icon || s.id, s.name, s.desc, { element: s.element, coin: true, aside: s.maxStacks > 1 ? h('small', ` bis ${s.maxStacks}-fach`) : null })));
-  return page('status', 'Zustände', 'Du siehst sie als kleine Zeichen über Gegnern und neben deiner Lebensleiste.', part('Nachteile', list(false)), part('Vorteile', list(true)));
+  return page('status', 'Zustände', 'Du siehst sie als kleine Zeichen über Gegnern und neben deiner Lebensleiste.', part('Nachteile', list(false)), part('Vorteile', list(true)), part('Gut zu wissen', h('p', firm('Betäuben, Festsetzen, Verstummen und Herausfordern wirken nicht auf Bosse und Zwischengegner. Statt einzufrieren werden sie nur unterkühlt. Wer mehr Schaden verursacht, tut das mit Treffern, nicht mit Schaden über Zeit.'))));
 }
 
 const COMMON_TEXT: Partial<Record<ResourceId, string>> = { gold: 'Gibt es überall. Damit bezahlst du Schmied, Händler und Ausbau.', essence: 'Von Elitegegnern, Bossen und aus Truhen, manchmal auch anderswo. Für Archiv, Heiligtum und Schmiede.', shards: 'Selten, von Bossen, Elitegegnern und aus guten Truhen. Für die höchsten Stufen.' };

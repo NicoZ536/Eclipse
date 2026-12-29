@@ -4,7 +4,7 @@ import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { TWO, pant, seen, shiver, whole } from './wardens_a_kit';
 import { later, shop } from './wardens_craft';
-import { join } from '../anim/strikes';
+import { lay } from '../anim/strikes';
 
 /** Grundhaltung: kerzengerade, den Stab lotrecht neben sich */
 export const SIGMAR: Omit<Key, 'u'> = { hip: [0, -0.02, 0], hipR: [0, -0.1, 0], spine: [0.05, 0.03, 0], chest: [0.05, 0.05, 0], head: [0.06, 0.02, 0.02], R: [-0.44, -0.34, 0.5], dR: [-0.06, 0.99, -0.04], L: [0.18, -0.56, 0.42], dL: [-0.6, 0.3, 0.7], two: 0, fR: [0, 0, -0.04], fL: [0, 0, 0.06] };
@@ -119,7 +119,7 @@ export const ARCHIVE_CLIPS: ClipSet = {
     { fix: true, hold: true, blend: 0.08 }),
 };
 export const ARCHIVE_MOVES: MoveSet = {
-  ...later(2, { sm_staff: blow(join(STAB, STAB2), { heft: 0.5, swing: 0.26, follow: 0.16, bold: 1.2 }), sm_sweep: blow(REAP2, { heft: 0.6, swing: 0.2, follow: 0.24, side: -1.2, ebb: 1.2 }), sm_snuff: blow(SNUFF2, { heft: 0.6, swing: 0.18, side: 1 }), sm_wax: blow(join(WAXES, WAXES2), { heft: 0.5, swing: 0.2, follow: 0.2, bold: 1.3, side: -1.2 }) }),
+  ...later(2, { sm_staff: blow(lay(STAB, STAB2), { heft: 0.5, swing: 0.26, follow: 0.16, bold: 1.2 }), sm_sweep: blow(REAP2, { heft: 0.6, swing: 0.2, follow: 0.24, side: -1.2, ebb: 1.2 }), sm_snuff: blow(SNUFF2, { heft: 0.6, swing: 0.18, side: 1 }), sm_wax: blow(lay(WAXES, WAXES2), { heft: 0.5, swing: 0.2, follow: 0.2, bold: 1.3, side: -1.2 }) }),
   // Auftritt (2,6 s): steht abgewandt, drückt eine Kerze auf dem Joch aus, dreht langsam den Löscher, dann den Leib und stößt den Stab auf
   intro: scene(2.6, [
     { u: 0, two: 0, hip: [0, 0, 0], hipR: [0, 0.9, 0], spine: [0.05, 0.16, 0], chest: [0.05, 0.16, 0], head: [0.1, 0.5, 0.1], R: [-0.46, -0.34, 0.46], dR: [-0.05, 1, 0], L: [0.44, 0.2, 0.3], dL: [0, 0.9, 0.2], fR: [0, 0, 0.1], fL: [0, 0, -0.1] },

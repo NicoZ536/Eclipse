@@ -18,7 +18,7 @@
   --cut:polygon(.7rem 0,100% 0,100% calc(100% - .7rem),calc(100% - .7rem) 100%,0 100%,0 .7rem);
   --hex:polygon(.7em 0,calc(100% - .7em) 0,100% 50%,calc(100% - .7em) 100%,.7em 100%,0 50%);
 }
-#ui{/* „Ar-kane“ und „Schattenjä-ger“ liest niemand gern: nur lange Wörter trennen, nie unter vier Buchstaben */-webkit-hyphenate-limit-before:4;-webkit-hyphenate-limit-after:4;hyphenate-limit-chars:10 4 4;font:400 1rem/1.38 var(--text);color:var(--moon);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+#ui{/* „Ar-kane“ und „Schattenjä-ger“ liest niemand gern: nur lange Wörter trennen, nie unter vier Buchstaben */-webkit-hyphenate-limit-before:4;-webkit-hyphenate-limit-after:4;hyphenate-limit-chars:11 4 4;font:400 1rem/1.38 var(--text);color:var(--moon);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 #ui.contrast{--moon:#fff8e6;--mist:#ece2cd;--faint:#d3c8b2;--edge:#a08a62;--edge-hi:#ffdf9f;--night:#0f0c17;--slate:#17131f;--slate-2:#241e32;--ink-2:#241b28;--ink-3:#3d3340}
 :where(#ui) *,:where(#ui) *::before,:where(#ui) *::after{box-sizing:border-box}
 :where(#ui) h1,:where(#ui) h2,:where(#ui) h3,:where(#ui) h4,:where(#ui) p,:where(#ui) ul,:where(#ui) dl,:where(#ui) dd{margin:0;padding:0}

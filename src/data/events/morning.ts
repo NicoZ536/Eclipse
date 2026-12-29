@@ -5,7 +5,7 @@ import { GROUND } from '../../contracts/ids';
 import type { Interactable } from '../../contracts/sim';
 import { dist } from '../../core/math';
 import type { World } from '../../sim/World';
-import { dropForAll, giveXp, healOrb, runEffect, spawnChest, storyAll, storyOf } from '../../sim/world/api';
+import { dropForAll, giveXp, xpFor, healOrb, runEffect, spawnChest, storyAll, storyOf } from '../../sim/world/api';
 import { addEvent } from '../../sim/world/events/registry';
 import { Stage } from '../../sim/world/gen/stage';
 import { apron, hang, house, pane } from '../../sim/world/gen/regions/morningland_cover';
@@ -26,7 +26,7 @@ const done = (w: World, i: Interactable, flag: string) => { i.state = 2; i.promp
 // ---------------------------------------------------------------- Die Schlafenden: wachen, bis die Sonne sie erreicht hat
 const SLEEP = 22, NEAR = 3.4;
 interface Watch { t?: number; wave?: number; foes?: number[] }
-const sleepDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'guard', label: 'Bei ihnen wachen', tone: 'fire', desc: `Reißt ihr Tuch herunter und haltet Gegner ${SLEEP} Sekunden lang von den Matten fern. Dafür: ein Segen und ${scaled(w, 70)} Erfahrung für jeden.`, block: () => (i.state === 0 ? null : 'ihr wacht schon'), run: () => {
+const sleepDeals = ({ w, a, i }: Ctx): Deal[] => [{ id: 'guard', label: 'Bei ihnen wachen', tone: 'fire', desc: `Reißt ihr Tuch herunter und haltet Gegner ${SLEEP} Sekunden lang von den Matten fern. Dafür: ein Segen und ${xpFor(w, a.id, 70)} Erfahrung für jeden.`, block: () => (i.state === 0 ? null : 'ihr wacht schon'), run: () => {
   i.state = 1; i.prompt = ''; Object.assign(memo<Watch>(w, i), { t: 0, wave: 0, foes: [] }); tell(w, 'Reißt das Tuch herunter und lasst niemanden an die Schlafenden heran!', 'info');
 } }];
 addEvent({
@@ -86,8 +86,8 @@ addEvent({
 });
 
 // ---------------------------------------------------------------- Linns Schaukel
-const swingDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'tell', label: 'Dem Gärtner von Linn erzählen', tone: 'fire', desc: `Er erfährt, dass Linn Frieden hat, und legt sich in die Sonne. Dafür: ${scaled(w, 80)} Erfahrung für jeden, und alle werden zu 40 % geheilt.`, run: () => { done(w, i, 'swing'); w.state.run.rested = (w.state.run.rested ?? 0) + 1; healAll(w, 0.4); everyone(w, (p) => giveXp(w, p.id, 80)); fx(w, i, 'soul_release', 'spirit', 3); tell(w, '„Dann muss ich nicht mehr auf sie warten. Danke, dass ihr es mir gesagt habt.“', 'epic'); } },
+const swingDeals = ({ w, a, i }: Ctx): Deal[] => [
+  { id: 'tell', label: 'Dem Gärtner von Linn erzählen', tone: 'fire', desc: `Er erfährt, dass Linn Frieden hat, und legt sich in die Sonne. Dafür: ${xpFor(w, a.id, 80)} Erfahrung für jeden, und alle werden zu 40 % geheilt.`, run: () => { done(w, i, 'swing'); w.state.run.rested = (w.state.run.rested ?? 0) + 1; healAll(w, 0.4); everyone(w, (p) => giveXp(w, p.id, 80)); fx(w, i, 'soul_release', 'spirit', 3); tell(w, '„Dann muss ich nicht mehr auf sie warten. Danke, dass ihr es mir gesagt habt.“', 'epic'); } },
   { id: 'sit', label: 'Dich auf die Schaukel setzen', tone: 'good', desc: 'Du allein: +6 % Lauftempo und +10 % Angriffstempo bis Laufende. Der Gärtner schubst dich an und lacht zum ersten Mal seit hundert Jahren.', run: (c) => { finish(c); runEffect(w, c.a, 'w_swift', 0.1); lived(w, 'swing'); w.toast(c.a.id, '„Höher? Linn wollte auch immer höher!“', 'good'); } },
   { id: 'board', label: 'Das Sitzbrett mitnehmen', tone: 'bad', desc: `Im Brett steckt Bernstein. Jeder von euch: ${scaled(w, 9)} Morgenbernstein. Der Gärtner ruft eine Vogelscheuche zu Hilfe.`, run: () => { done(w, i, 'swing'); dropForAll(w, 'dawnamber', 9, i.x, i.z); stalk(w, i, 'scarecrow', 1, 7, i.roomId); tell(w, '„Das ist Linns Schaukel! Gebt das Brett zurück!“', 'bad'); } },
 ];
@@ -115,7 +115,7 @@ addEvent({
 
 // ---------------------------------------------------------------- Der stille Hahn
 const cockDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'crow', label: 'Ihn krähen lassen', tone: 'fire', desc: 'Geht nur, wenn sein Tuch unten ist. Jeder von euch: Fähigkeiten laden 8 % schneller, bis Laufende. Aber auch Gegner hören ihn und kommen.', block: () => (bright(w, i) ? null : 'er sieht die Sonne nicht'), run: () => { done(w, i, 'rooster'); everyone(w, (p) => runEffect(w, p, 'w_haste', 0.08)); fx(w, i, 'howl', 'fire', 9); stalk(w, i, 'veil_walker', 1 + Math.min(4, w.players.length), 8, i.roomId); stalk(w, i, 'bell_footman', 1, 9, i.roomId); tell(w, 'Kikeriki! Das ganze Tal ist wach, auch die Diener von Albrecht.', 'epic'); } },
+  { id: 'crow', label: 'Ihn krähen lassen', tone: 'fire', desc: 'Geht nur, wenn sein Tuch unten ist. Jeder von euch: +8 % Abklingzeitverkürzung bis Laufende. Aber auch Gegner hören ihn und kommen.', block: () => (bright(w, i) ? null : 'er sieht die Sonne nicht'), run: () => { done(w, i, 'rooster'); everyone(w, (p) => runEffect(w, p, 'w_haste', 0.08)); fx(w, i, 'howl', 'fire', 9); stalk(w, i, 'veil_walker', 1 + Math.min(4, w.players.length), 8, i.roomId); stalk(w, i, 'bell_footman', 1, 9, i.roomId); tell(w, 'Kikeriki! Das ganze Tal ist wach, auch die Diener von Albrecht.', 'epic'); } },
   { id: 'feather', label: 'Eine Feder mitnehmen', tone: 'good', desc: 'Du allein: +5 % kritische Trefferchance bis Laufende. Der Hahn schläft dabei weiter.', run: (c) => { finish(c); runEffect(w, c.a, 'w_focus', 0.05); lived(w, 'rooster'); w.toast(c.a.id, 'Die Feder ist goldgelb und warm.', 'good'); } },
 ];
 addEvent({
@@ -149,8 +149,8 @@ addEvent({
 /** Linns eigene Laterne haben nur Gruppen, in denen jemand Edda besiegt hat. Allen anderen liegt eine neben der Bank bereit. */
 /** Hat Brannoc ihre Laterne schon hierhergetragen (Kapitel, fünfter Schritt)? */ const brought = (w: World) => !!w.state.spec.quest && w.players.some((p) => storyOf(w, p.id).has('done_morning_lantern'));
 const carried = (w: World) => w.players.some((p) => storyOf(w, p.id).has('boss_frost_nurse'));
-const lampDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'place', label: brought(w) ? 'Kurz dazusetzen' : 'Die Laterne hier abstellen', tone: 'fire', desc: `Dafür: ${scaled(w, 90)} Erfahrung und ${scaled(w, 8)} Morgenbernstein für jeden.${carried(w) && !brought(w) ? ' Ihr behaltet die zweite Laterne, die Brannoc nachgebaut hat, und könnt sie weiter benutzen.' : ''}`, run: () => { done(w, i, 'lantern'); fx(w, i, 'bowl_lit', 'fire', 3); dropForAll(w, 'dawnamber', 8, i.x, i.z); everyone(w, (p) => giveXp(w, p.id, 90)); tell(w, brought(w) ? 'Ihr sitzt auf Linns Bank in der Sonne. Ihre Laterne muss hier niemand mehr anzünden.' : 'Linns Laterne steht jetzt in der Sonne, an ihrem liebsten Platz.', 'epic'); } },
+const lampDeals = ({ w, a, i }: Ctx): Deal[] => [
+  { id: 'place', label: brought(w) ? 'Kurz dazusetzen' : 'Die Laterne hier abstellen', tone: 'fire', desc: `Dafür: ${xpFor(w, a.id, 90)} Erfahrung und ${scaled(w, 8)} Morgenbernstein für jeden.${carried(w) && !brought(w) ? ' Ihr behaltet die zweite Laterne, die Brannoc nachgebaut hat, und könnt sie weiter benutzen.' : ''}`, run: () => { done(w, i, 'lantern'); fx(w, i, 'bowl_lit', 'fire', 3); dropForAll(w, 'dawnamber', 8, i.x, i.z); everyone(w, (p) => giveXp(w, p.id, 90)); tell(w, brought(w) ? 'Ihr sitzt auf Linns Bank in der Sonne. Ihre Laterne muss hier niemand mehr anzünden.' : 'Linns Laterne steht jetzt in der Sonne, an ihrem liebsten Platz.', 'epic'); } },
   { id: 'sit', label: 'Dich kurz auf die Bank setzen', tone: 'good', desc: 'Du allein: Du wirst voll geheilt und siehst zu, wie die Sonne über dem Tal aufgeht.', run: ({ a }) => { memo(w, i, a.id).sat = true; lived(w, 'lantern'); w.heal(null, a, a.stats.maxHp); w.toast(a.id, 'Die Sonne steht über den Feldern. Unten im Dorf kräht ein Hahn.', 'good'); } },
 ];
 addEvent({

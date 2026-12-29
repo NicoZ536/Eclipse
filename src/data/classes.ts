@@ -30,10 +30,10 @@ reg(Classes,
     startAbilities: ['arcane_missiles', 'frost_nova', 'void_rift', 'flame_circle'], later: ['chain_lightning', 'phase_step', 'sky_tear', 'starfall'], ultimate: 'eclipse_nova', ultimate2: 'absolute_zero',
     weapons: [wp('staff', 'Magischer Stab', 'Gerade Geschosse und ein durchdringender Strahl.'), wp('runefocus', 'Runenfokus', 'Schnelle, zielsuchende Blitzfunken, die elektrisieren.'), wp('crystal', 'Arkaner Kristall', 'Langsame Ladungen, die ganze Gruppen treffen.')], color: '#4fb3ff', difficulty: 2 }),
   cls({ id: 'soulcaller', name: 'Der Seelenrufer', title: 'Freund der Geister', role: 'Unterstützung · Beschwörung · Heilung',
-    desc: 'Ruft Geister, bindet Seelen und hält die Gruppe am Leben. Geleit: Tötest du einen Gegner, heilt das nahe Verbündete um 2,5 % ihres Lebens.', lore: 'Er kann mit Geistern reden. Die meisten helfen gern, wenn man sie nett fragt.',
+    desc: 'Ruft Geister, bindet Seelen und hält die Gruppe am Leben. Geleit: Tötest du einen Gegner, heilt das dich und nahe Gefährten um 2,5 % eures Lebens.', lore: 'Er kann mit Geistern reden. Die meisten helfen gern, wenn man sie nett fragt.',
     primary: 'intelligence', base: base({ maxHp: 190, armor: 16, maxEnergy: 120, energyRegen: 8, healPower: 1.15, power: 18, resist: 0.1 }), perLevel: { maxHp: 18, maxEnergy: 3, power: 2.1, armor: 2 }, startAttributes: { strength: 5, dexterity: 6, intelligence: 13, vitality: 10 },
     startAbilities: ['soul_spark', 'spirit_guardian', 'soul_bind', 'life_return'], later: ['lament', 'soul_well', 'grave_grasp', 'soul_exchange'], ultimate: 'army_of_lost', ultimate2: 'requiem',
-    weapons: [wp('soulstaff', 'Seelenstab', 'Schnelle Geisterstrahlen. Die schwere Woge heilt Verbündete.'), wp('totem', 'Beschwörungsfokus', 'Nahkampf. Beschworene Geister sind 25 % stärker.'), wp('cursedbook', 'Verfluchtes Buch', 'Zielsuchende Buchseiten, die schwächen und verfluchen.')], color: '#4fe0b0', difficulty: 2 }),
+    weapons: [wp('soulstaff', 'Seelenstab', 'Schnelle Geisterstrahlen. Die schwere Woge heilt Gefährten.'), wp('totem', 'Beschwörungsfokus', 'Nahkampf. Beschworene Geister sind 25 % stärker.'), wp('cursedbook', 'Verfluchtes Buch', 'Zielsuchende Buchseiten, die schwächen. Der schwere Angriff verflucht.')], color: '#4fe0b0', difficulty: 2 }),
 );
 
 // Schattenläufer und Arkanist hängen am Tempo (data/pace.ts): Mit den Kapiteln kommen sie zäher daher.

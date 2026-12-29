@@ -378,6 +378,11 @@ Ansage und Treffer nach dem Stand im Code, Längen in m. „Keine“ heißt: Die
 
 ## Für den Lead
 
+- **Rot auf dem gemeinsamen Stand** (Hauptzweig, eingemischt am 29.12.; dieser Zweig weicht davon nur beim Schanzgräber und in diesem Protokoll ab):
+  - `figures.durchblick.beute.a` bis `.e`: sieben Umhänge zeigen Löcher von 189 bis 332 cm² (Grenze überschritten in allen drei Stufen): `o_shroud_leaf`, `_torn`, `_scales`, `_sheet`, `_raven`, `_net`, `_pelt`. Der Test nennt `rueckseiten.mjs --beute`.
+  - `figures.durchblick.e`: `film_keeper_s`, 292 cm² in Bewegung (Nahdatei).
+  - `ai.doors.a`, Wärter `belfry`: Mit der Regel dauert der Kampf 240,8 s, erlaubt sind 220,1 s.
+  - `ai.doors.a` und `figures.durchblick.e` waren vor dem Einmischen hier grün.
 - Kettenteile und Würfe der KI ändern den Ablauf ganzer Testläufe. Der Fall 303 oben trat erst durch einen anderen Kampfverlauf auf; auf dem Hauptzweig gelingt er. 30 Läufe mit verschiedenen Startwerten: alle gewonnen.
 - Der Testspieler (`tests/world.bot.ts`) wurde erweitert, keine Grenze verändert.
 

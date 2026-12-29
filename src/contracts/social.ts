@@ -96,7 +96,7 @@ export interface HandoverReply { runId: string }
 // ---------------------------------------------------------------- Zugang der Oberfläche
 export type SocialStatus = /** kein Konto */ 'guest' | 'connecting' | 'online' | 'offline';
 export interface SocialApi {
-  readonly status: SocialStatus; readonly state: SocialState; readonly party: PartyState | null; /** Einladungen an dich, älteste zuerst */ readonly invites: readonly Invite[]; /** Frage „Kommst du mit?“ */ readonly embark: { by: string; name: string; region: RegionId; difficulty: DifficultyId; /** Kennung des Auftrags */ quest?: string; until: number } | null;
+  readonly status: SocialStatus; /** Ohne Verbindung, weil es eine neuere Fassung gibt: Sie lädt sich im Hauptmenü, von selbst geht es hier nicht weiter */ readonly outdated?: boolean; readonly state: SocialState; readonly party: PartyState | null; /** Einladungen an dich, älteste zuerst */ readonly invites: readonly Invite[]; /** Frage „Kommst du mit?“ */ readonly embark: { by: string; name: string; region: RegionId; difficulty: DifficultyId; /** Kennung des Auftrags */ quest?: string; until: number } | null;
   /** Wartetafel des Aufbruchs, solange es eine gibt */ readonly muster?: Muster | null;
   /** andere in deiner Zuflucht */ readonly visitors: readonly Visitor[]; /** wer in Reichweite steht, nächster zuerst; null = niemand */ readonly nearby: Visitor | null; /** Nummer der Instanz, 0 = keine */ readonly instance: number;
   /** letzte Zeilen je Kanal, älteste zuerst; bei `friend` je Freund */ lines(ch: ChatChannel, peer?: string): readonly ChatLine[]; readonly unread: { near: number; party: number; friends: number };

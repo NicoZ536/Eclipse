@@ -1,3 +1,4 @@
+import { rolls } from './guard';
 import type { Actor, Projectile } from '../../contracts/sim';
 import type { World } from '../World';
 import { angleTo, turnTowards } from '../../core/math';
@@ -21,7 +22,7 @@ export function updateProjectiles(w: World, dt: number) {
       const h = w.nearest(p.x, p.z, p.radius, (a) => a.team !== p.team && !seen.includes(a.id));
       if (!h) continue; if (SHOT_TURN.get(h.defId)?.(w, h, p)) break;
       // Wer ausweicht, wird durchflogen – das Geschoss ist damit nicht verbraucht.
-      seen.push(h.id); const dodged = h.action?.id === 'dodge' && h.action.phase === 'active', parries = h.mem.parries;
+      seen.push(h.id); const dodged = rolls(w, h) && h.action!.phase === 'active', parries = h.mem.parries;
       strike(w, p, h); if (dodged) continue;
       if (h.mem.parries !== parries) { if (guardOf(h).reflect) reflect(p, h); else impact(w, p, h.id, false); break; }
       p.mem.onHit?.(w, p, h);

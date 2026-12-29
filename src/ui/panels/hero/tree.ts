@@ -56,7 +56,7 @@ export function effectSums(effects: EffectRef[]): Map<string, number> {
 /** Abklingzeit und Energie einer Fähigkeit nach Werten und Talenten; dieselbe Rechnung wie im Kampf. */
 export function castCost(d: Pick<AbilityDef, 'id' | 'cooldown' | 'energy'>, cdr: number, sum: ReadonlyMap<string, number>): { cooldown: number; energy: number } {
   const less = (v: number, max: number) => 1 - Math.max(0, Math.min(max, v)), of = (id: string) => (sum.get(id) ?? 0) / 100;
-  return { cooldown: d.cooldown * less(cdr, 0.5) * less(of(`cd_${d.id}`), 0.8), energy: Math.round((d.energy ?? 0) * less(of(`en_${d.id}`) + of('st_thrift'), 0.8)) };
+  return { cooldown: d.cooldown * Math.max(0.45, less(cdr, 0.5) * less(of(`cd_${d.id}`), 0.8)), energy: Math.round((d.energy ?? 0) * less(of(`en_${d.id}`) + of('st_thrift'), 0.8)) };
 }
 
 const TAG_WORD: Record<string, string> = {

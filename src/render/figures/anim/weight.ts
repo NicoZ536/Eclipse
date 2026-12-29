@@ -7,7 +7,7 @@ import { lerp, smoothstep } from '../../../core/math';
 import type { Key } from './pose';
 import type { MoveSet, Own } from './clips';
 import { mirrored } from './repertoire';
-import { join, type Move } from './strikes';
+import { join, lay, type Move } from './strikes';
 import { CONTACT, LOAD, THROUGH } from './timing';
 
 export interface Weight {
@@ -42,7 +42,7 @@ export function heavy(m: Move, w: Weight = {}, paws = false): Move {
 /** Vierbeiner spiegelverkehrt: Beine tauschen die Seite, Drehung und Neigung das Vorzeichen */
 export function mirrored4(m: Move): Move { const f = <T extends number[]>(v: T | undefined) => v && ([v[0], -v[1]!, -v[2]!] as unknown as T), g = <T extends number[]>(v: T | undefined) => v && ([-v[0]!, ...v.slice(1)] as unknown as T); return { ...m, k: m.k.map((k) => { const o: Key = { ...k }; for (const [n, v] of [['hip', g(k.hip)], ['hipR', f(k.hipR)], ['spine', f(k.spine)], ['chest', f(k.chest)], ['head', f(k.head)], ['fR', g(k.fL)], ['fL', g(k.fR)], ['dR', g(k.dL)], ['dL', g(k.dR)]] as [Part, never][]) if (v) o[n] = v; else delete o[n]; return o; }) }; }
 /** Eine Bewegung samt ihren weiteren Fassungen */
-export function versions(m: Move, w: Weight, paws = false): Own { const l = [m, ...(w.alts ?? []).map((a) => ({ ...m, k: join(m.k, a) }))], all = w.mirror ? [...l, ...l.map(paws ? mirrored4 : mirrored)] : l; const seen = new Set<string>(); return family((w.even ? all : all.map((v) => heavy(w.feet ? tread(v, w.feet) : v, w, paws))).filter((v) => { const id = JSON.stringify(v.k); return !seen.has(id) && !!seen.add(id); })); } // ebenmäßige Bewegungen gleichen ihrem Spiegelbild
+export function versions(m: Move, w: Weight, paws = false): Own { const l = [m, ...(w.alts ?? []).map((a) => ({ ...m, k: lay(m.k, a) }))], all = w.mirror ? [...l, ...l.map(paws ? mirrored4 : mirrored)] : l; const seen = new Set<string>(); return family((w.even ? all : all.map((v) => heavy(w.feet ? tread(v, w.feet) : v, w, paws))).filter((v) => { const id = JSON.stringify(v.k); return !seen.has(id) && !!seen.add(id); })); } // ebenmäßige Bewegungen gleichen ihrem Spiegelbild
 export const family = ([first, ...more]: readonly Move[]): Own => ({ ...first!, ...(more.length ? { more } : {}) });
 /** Wendet Gewicht und Fassungen auf einen Satz eigener Bewegungen an; was nicht in der Tafel steht, bleibt unverändert */
 export function weighted(own: Record<string, Move>, by: Record<string, Weight>, paws = false): MoveSet { const o: MoveSet = { ...own }; for (const [id, w] of Object.entries(by)) o[id] = versions(own[id]!, w, paws); return o; }

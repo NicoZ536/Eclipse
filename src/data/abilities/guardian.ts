@@ -68,7 +68,7 @@ reg(Abilities,
       w.emit({ type: 'fx', fx: 'unyielding', x: a.x, z: a.z, r: 1.6, element: 'physical' });
     } }),
 
-  ability({ id: 'challenge', name: 'Herausforderung', desc: 'Du zwingst alle Gegner im Umkreis von 8 m, dich 4 s lang anzugreifen. Nur Bosse widerstehen. Je Gegner erhältst du 6 s lang einen Schild in Höhe von 6 % deines maximalen Lebens, höchstens 30 %.',
+  ability({ id: 'challenge', name: 'Herausforderung', desc: 'Du zwingst alle Gegner im Umkreis von 8 m, dich 4 s lang anzugreifen. Nur Bosse und Zwischengegner widerstehen. Je Gegner erhältst du 6 s lang einen Schild in Höhe von 6 % deines maximalen Lebens, höchstens 30 %.',
     cooldown: 14, energy: 15, windup: 0.12, active: 0.1, recover: 0.2, anim: 'shout', move: 0.5, aim: 'self', range: 6, tags: ['aoe', 'taunt'],
     onActive: (c) => {
       const { w, a, def } = c, r = 8 * grow(c), foes = foesNear(w, a, a.x, a.z, r), roar = fv(a, 'g_roar_dmg') / 100;

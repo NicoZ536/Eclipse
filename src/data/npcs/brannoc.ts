@@ -19,7 +19,7 @@ export const brannoc: NpcDef = {
       shame: { tone: 'sad', text: 'Weil ich mich geschämt habe. Mein Urgroßvater hat sie gemacht und dafür viel Geld genommen. Ihr riskiert euer Leben, da will ich euch nicht länger belügen.', options: [['Und was hast du jetzt vor?', 'amends']] },
       amends: { tone: 'think', text: 'Ich will es wiedergutmachen. Meine Familie hat die Kette geschmiedet, also schmiede ich euch Waffen, die sie zerschlagen. Seid ihr mir böse?', options: [['Nein. Du kannst nichts dafür.', undefined, 'story_brannoc_spared'], ['Ein bisschen. Mach es wieder gut.', undefined, 'story_brannoc_blamed']] },
     }),
-    talk('talk_brannoc_after_oracle', { needs: [B.oracle, 'talk_brannoc_confession'] }, {
+    talk('talk_brannoc_after_oracle', { needs: [B.oracle, 'talk_brannoc_confession'], until: B.heart }, {
       plans: {
         tone: 'neutral', text: 'Ich habe die alten Baupläne der Kette gefunden. Seitdem sitze ich jede Nacht darüber.',
         alt: [
@@ -30,12 +30,12 @@ export const brannoc: NpcDef = {
       },
       weak: { tone: 'neutral', text: 'Wo die Kette schwach ist. Zwei Anker halten sie in der Zitadelle fest, und ganz am Ende zwei Siegel. Wenn ihr dort seid, zerschlagt zuerst die Anker.', options: [['Das hilft uns sehr.']] },
     }),
-    talk('talk_brannoc_after_tyrant', { needs: [B.tyrant, 'talk_brannoc_after_oracle'] }, {
+    talk('talk_brannoc_after_tyrant', { needs: [B.tyrant, 'talk_brannoc_after_oracle'], until: B.heart }, {
       a: { tone: 'think', text: 'Ihr habt mit Karhaz gekämpft. Hat er gesagt, wofür er die Kette wollte?', alt: [[doneFlag('ash_sled'), 'Ihr habt mit Karhaz gekämpft. Hat er am Ende noch etwas gesagt?', 'think']], options: [['Damit nie wieder ein Kind erfriert.', 'linn']] },
       linn: { tone: 'sad', text: 'Seine Tochter, ja. Mein Urgroßvater hat ihr einmal einen Schlitten gebaut, das steht in seinem Auftragsbuch. Es entschuldigt nichts. Aber jetzt verstehe ich es.', alt: [[doneFlag('ash_sled'), 'Seine Tochter, ja. Ihren Schlitten sehe ich jeden Tag, er steht ja neben meinem Feuer. Es entschuldigt nichts, was Karhaz getan hat. Aber jetzt verstehe ich es.', 'sad']], options: [['Als Nächstes gehen wir in die Zitadelle.', 'smash']] },
       smash: { tone: 'angry', text: 'Dann bringt mir vorher eure Waffen, ich mache sie so stark, wie ich kann. Und dann schlagt diese verdammte Kette kaputt!', options: [['Verlass dich auf uns.']] },
     }),
-    talk('talk_brannoc_after_heart', { needs: [B.heart, 'talk_brannoc_after_tyrant'] }, {
+    talk('talk_brannoc_after_heart', { needs: [B.heart] }, {
       a: { tone: 'happy', text: 'Die Kette ist gerissen. Das Klirren hat man bis hierher gehört. Ein schöneres Geräusch kenne ich nicht.', options: [['Ohne deine Waffen hätten wir es nicht geschafft.', 'proud'], ['Nachts wächst sie aber wieder zusammen.', 'again']] },
       proud: { tone: 'happy', text: 'Hm. Danke. Heute Nacht habe ich zum ersten Mal seit Jahren durchgeschlafen.', options: [['Das hast du dir verdient.']] },
       again: { tone: 'neutral', text: 'Dann schlagt ihr sie eben wieder kaputt. Das Schmiedefeuer bleibt an, solange ihr mich braucht.', options: [['Abgemacht.']] },

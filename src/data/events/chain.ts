@@ -2,17 +2,20 @@
 import { GROUND } from '../../contracts/ids';
 import type { Interactable } from '../../contracts/sim';
 import type { World } from '../../sim/World';
-import { giveXp, runEffect, storyAll } from '../../sim/world/api';
+import { giveXp, xpFor, runEffect, storyAll } from '../../sim/world/api';
 import { addBurden, dropBurden } from '../../sim/world/climb/burdens';
+import { hasMark } from '../../sim/world/climb/perks';
 import { flag } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
 import type { Stage } from '../../sim/world/gen/stage';
 import { BURDENS, burdenOf, LEG } from '../chain';
-import { offersAt } from '../climb';
+import { dayRoute, offersAt } from '../climb';
 import { SEA_READY } from '../stages';
 import { blessing, centerpiece, everyone, finish, fx, lacks, offer, payRes, price, scaled, settle, spent, type Ctx, type Deal } from './kit';
 
 const IN: ['skychain'] = ['skychain'];
+/** Strecken ohne Last, die am Rastplatz auf dieser Höhe zur Wahl stehen werden; am festen Tag die eine, die alle steigen */
+const ahead = (w: World, h: number) => { const k = w.state.run.climb, seed = w.state.spec.seed, rest = Math.floor(h / LEG); return k?.day ? [{ route: dayRoute(seed, rest) }] : offersAt(seed, rest, h, k?.route, k?.burdens ?? [], w.players.some((p) => hasMark(p, 'spyglass'))).filter((o) => !o.burden); };
 /** Pause der Kette: so viele Glieder lang zieht sie nur halb so oft */ export const LULL = LEG;
 /** `radius` richtet sich nach dem Körper des Dings, sonst käme man nicht heran */
 const spot = (s: Stage, event: string, prompt: string, radius: number) => { s.paint(2.4, GROUND.tile, 0.4); s.thing('event', 0, 0, { prompt, hold: 0.5, radius, data: { event } }); };
@@ -24,9 +27,9 @@ function simple(id: string, name: string, prompt: string, text: string, decline:
 
 // ---------------------------------------------------------------- Arnulfs Wetterbuch
 simple('chain_book', 'Das Wetterbuch', 'Im Wetterbuch lesen', SEA_READY ? 'Arnulf schreibt hier jede Nacht auf, was er von oben sieht. Auf der letzten Seite steht: „Der Nebel über dem Meer hat Löcher bekommen. Dahinter brennen Lichter. Wer wohnt denn da draußen?“'
-  : 'Arnulf schreibt hier jede Nacht auf, was er von oben sieht. Auf der letzten Seite steht: „Unten in der Zuflucht brennt wieder Licht. Erst war es eine Laterne, jetzt sind es zwanzig.“', 'Das Buch zuklappen', 'Du hast das Buch schon gelesen.', ({ w }) => [
-  { id: 'sea', label: 'Alles über die Lichter lesen', tone: 'arcane', desc: `Du allein: ${scaled(w, 70)} Erfahrung.`, run: (c) => { giveXp(w, c.a.id, 70); own(c, SEA_READY ? 'Die Lichter stehen in einer Reihe, wie Häuser an einem Hafen.' : 'Arnulf hat jede Laterne einzeln gezählt.'); } },
-  { id: 'plan', label: 'Den Arbeitsplan abschreiben', tone: 'neutral', desc: 'Du allein: Du erfährst, welche Strecken am nächsten Rastplatz beginnen, und bekommst 1 Trank, der im Buch versteckt war.', run: (c) => { const k = w.state.run.climb, h = k?.height ?? 0; c.a.potions++; own(c, `Der Plan sagt: Am nächsten Rastplatz geht es weiter über ${offersAt(w.state.spec.seed, Math.floor(h / LEG) + 1, h + LEG, k?.route, k?.burdens ?? []).slice(0, k?.day ? 1 : 2).map((o) => `„${o.route.name}“`).join(' oder ')}.`); } },
+  : 'Arnulf schreibt hier jede Nacht auf, was er von oben sieht. Auf der letzten Seite steht: „Unten in der Zuflucht brennt wieder Licht. Erst war es eine Laterne, jetzt sind es zwanzig.“', 'Das Buch zuklappen', 'Du hast das Buch schon gelesen.', ({ w, a }) => [
+  { id: 'sea', label: 'Alles über die Lichter lesen', tone: 'arcane', desc: `Du allein: ${xpFor(w, a.id, 70)} Erfahrung.`, run: (c) => { giveXp(w, c.a.id, 70); own(c, SEA_READY ? 'Die Lichter stehen in einer Reihe, wie Häuser an einem Hafen.' : 'Arnulf hat jede Laterne einzeln gezählt.'); } },
+  { id: 'plan', label: 'Den Arbeitsplan abschreiben', tone: 'neutral', desc: 'Du allein: Du erfährst, welche Strecken ohne Last am nächsten Rastplatz beginnen, und bekommst 1 Trank, der im Buch versteckt war.', run: (c) => { const h = w.state.run.climb?.height ?? 0; c.a.potions++; own(c, `Der Plan sagt: Am nächsten Rastplatz geht es weiter über ${ahead(w, h + LEG).map((o) => `„${o.route.name}“`).join(' oder ')}.`); } },
 ], (s) => { centerpiece(s, 'lectern'); s.put('book_pile', -1.7, -0.6); s.put('candles', 1.4, -0.4); s.put('crate', 2.2, -1.4, 0.3); });
 
 // ---------------------------------------------------------------- Der Korb am Seil
@@ -48,9 +51,9 @@ simple('chain_stew', 'Eintopf für die Schicht', 'An den Topf treten', 'Auf dem 
 ], (s) => { centerpiece(s, 'cold_forge'); s.put('table', 0, 2.1, 0); s.put('firewood', -2.1, -0.7); s.put('barrel', 2, -0.8); });
 
 // ---------------------------------------------------------------- Die Pausenglocke
-simple('chain_bell', 'Die Pausenglocke', 'Am Glockenseil stehen', 'Läutet diese Glocke, machen die Leute an den Winden Pause. Die Schmiede arbeiten trotzdem weiter, sie haben seit hundert Jahren keine Pause gemacht.', 'Nicht läuten', 'Die Leute an den Winden machen schon Pause.', ({ w, i }) => [
+simple('chain_bell', 'Die Pausenglocke', 'Am Glockenseil stehen', 'Läutet diese Glocke, machen die Leute an den Winden Pause. Die Schmiede arbeiten trotzdem weiter, denn nachts lässt die Kette sie nicht los.', 'Nicht läuten', 'Die Leute an den Winden machen schon Pause.', ({ w, a, i }) => [
   { id: 'ring', label: 'Zur Pause läuten', tone: 'good', desc: `Preis: 1 Trank. Dafür für alle: Auf den nächsten ${LULL} Gliedern zieht die Kette nur halb so oft an. An den Ambossen hilft das nicht.`, block: lacks.potion, run: ({ a }) => { a.potions--; if (w.mem.climb) w.mem.climb.lull = (w.state.run.climb?.height ?? 0) + LULL; fx(w, i, 'bolt_loose', 'fire', 6); both(w, i, 'Die Glocke läutet zur Pause. Die Winden stehen still.'); } },
-  { id: 'polish', label: 'Die Glocke putzen', tone: 'neutral', desc: `Du allein: ${scaled(w, 40)} Erfahrung. Auf der Glocke steht der Name von Brannocs Urgroßvater.`, run: (c) => { giveXp(w, c.a.id, 40); own(c, 'Auf der Glocke steht: „Gegossen von eurem Bruder. Macht auch mal Pause.“'); } },
+  { id: 'polish', label: 'Die Glocke putzen', tone: 'neutral', desc: `Du allein: ${xpFor(w, a.id, 40)} Erfahrung. Auf der Glocke steht der Name von Brannocs Urgroßvater.`, run: (c) => { giveXp(w, c.a.id, 40); own(c, 'Auf der Glocke steht: „Für Arnulf und Frauke. Macht auch mal Pause.“'); } },
 ], (s) => { centerpiece(s, 'bell_frame'); s.put('fur_rug', -1.9, 0.4); s.put('fur_rug', 1.9, 0.3, 0.4); }, 2);
 
 // ---------------------------------------------------------------- Die Lastwinde
@@ -58,5 +61,5 @@ const same = ({ w }: Ctx) => (w.state.run.climb?.day ? 'heute tragen alle diesel
 simple('chain_winch', 'Die Lastwinde', 'Die Winde ansehen', 'Mit dieser Winde ziehen die Gesellen schwere Lasten hinauf. Ihr könnt eine Last hier abstellen oder noch eine mitnehmen. Das gilt für euch alle.', 'Die Winde in Ruhe lassen', 'Die Winde steht wieder still.', ({ w, i }) => [
   { id: 'drop', label: 'Eine Last abstellen', tone: 'good', desc: `Für alle: ${w.state.run.climb?.burdens.length ? `Die Last „${burdenOf(w.state.run.climb.burdens[0]!).name}“ fällt weg` : 'Eine Last fällt weg'}, damit auch ihr Aufschlag auf euren Lohn.`, block: (c) => same(c) ?? (w.state.run.climb?.burdens.length ? null : 'ihr tragt keine Last'), run: () => { const b = dropBurden(w); both(w, i, `Ihr stellt die Last ab: ${b ? burdenOf(b).name : ''}.`); } },
   { id: 'load', label: 'Noch eine Last mitnehmen', tone: 'bad', desc: 'Für alle: eine weitere Last mit ihrem Aufschlag auf den Lohn. Dafür wählt jeder von euch einen Segen.', block: (c) => same(c) ?? (!w.state.run.climb || w.state.run.climb.burdens.length >= BURDENS.length ? 'mehr könnt ihr nicht tragen' : null), run: () => { addBurden(w); both(w, i, 'Die Winde zieht an. Jetzt habt ihr mehr zu tragen.'); everyone(w, (p) => blessing(w, p, { title: 'Dank der Gesellen' })); } },
-  { id: 'oil', label: 'Die Winde ölen', tone: 'physical', desc: 'Du allein: Du findest eine Dose Fett für deine Gelenke. Bis Laufende: +3 % Angriffstempo.', run: (c) => { runEffect(w, c.a, 'w_swift', 0.03); own(c, 'Jetzt quietscht nichts mehr: +3 % Angriffstempo.'); } },
+  { id: 'oil', label: 'Die Winde ölen', tone: 'physical', desc: 'Du allein: Du findest eine Dose Fett für deine Gelenke. Bis Laufende: +3 % Angriffstempo und etwas schnellere Beine.', run: (c) => { runEffect(w, c.a, 'w_swift', 0.03); own(c, 'Jetzt quietscht nichts mehr: +3 % Angriffstempo und etwas schnellere Beine.'); } },
 ], (s) => { centerpiece(s, 'gearwork'); s.put('chain_link', -2.2, -1, 0.4); s.put('crate', 2.1, -1, 0.2); });

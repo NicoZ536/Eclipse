@@ -3,7 +3,7 @@ import { GROUND } from '../../contracts/ids';
 import type { Interactable } from '../../contracts/sim';
 import { dist } from '../../core/math';
 import type { World } from '../../sim/World';
-import { dropForAll, giveXp, healOrb, runEffect, spawnChest, startFight, compose, storyAll, waveBudget } from '../../sim/world/api';
+import { dropForAll, giveXp, xpFor, healOrb, runEffect, spawnChest, startFight, compose, storyAll, waveBudget } from '../../sim/world/api';
 import { roomById } from '../../sim/world/encounters';
 import { flag } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
@@ -16,7 +16,7 @@ const tell = (w: World, text: string, tone: 'good' | 'bad' | 'info' | 'epic' = '
 
 // ---------------------------------------------------------------- Der Schlafsaal: leise zur Truhe
 const NEED = 9;
-const sleepDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'sneak', label: 'Leise suchen', tone: 'good', desc: `Bleibt ${NEED} Sekunden lang in der Nähe der Kiste, ohne laut zu sein. Dafür: eine Truhe und ${scaled(w, 50)} Erfahrung. Lauft oder kämpft ihr, wachen alle auf.`, block: () => (i.state === 0 ? null : 'ihr sucht schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo(w, i), { calm: 0 }); tell(w, 'Pst! Hebt die Deckung oder bleibt stehen.', 'info'); } }];
+const sleepDeals = ({ w, a, i }: Ctx): Deal[] => [{ id: 'sneak', label: 'Leise suchen', tone: 'good', desc: `Bleibt ${NEED} Sekunden lang in der Nähe der Kiste, ohne laut zu sein. Dafür: eine Truhe und ${xpFor(w, a.id, 50)} Erfahrung. Lauft oder kämpft ihr, wachen alle auf.`, block: () => (i.state === 0 ? null : 'ihr sucht schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo(w, i), { calm: 0 }); tell(w, 'Pst! Hebt die Deckung oder bleibt stehen.', 'info'); } }];
 addEvent({
   id: 'under_sleepers', name: 'Der Schlafsaal', room: 'event', weight: 5, regions: IN,
   keep: { /* sie schlafen wieder */ },
@@ -69,8 +69,8 @@ addEvent({
 });
 
 // ---------------------------------------------------------------- Die Namenswand
-const nameDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'read', label: 'Die Namen laut vorlesen', tone: 'spirit', desc: `Das hört man weit: Gegner kommen. Danach: ${scaled(w, 80)} Erfahrung und +8 % Schaden bis Laufende für jeden.`, block: () => (i.state === 0 ? null : 'ihr lest schon'), run: () => { i.state = 1; i.prompt = ''; noiseAt(w, i.x, i.z, 26); storyAll(w, 'event_under_names'); startFight(w, i.roomId, { kind: 'trial', waves: [compose(w, waveBudget(w, depthOf(w, i), 0.8), depthOf(w, i))], onDone: () => { i.state = 2; fx(w, i, 'soul_release', 'spirit', 4); everyone(w, (p) => { giveXp(w, p.id, 80); runEffect(w, p, 'w_might', 0.08); w.toast(p.id, 'Hinter jedem Namen steht jetzt ein kleiner Haken.', 'epic'); }); } }); } },
+const nameDeals = ({ w, a, i }: Ctx): Deal[] => [
+  { id: 'read', label: 'Die Namen laut vorlesen', tone: 'spirit', desc: `Das hört man weit: Gegner kommen. Danach: ${xpFor(w, a.id, 80)} Erfahrung und +8 % Schaden bis Laufende für jeden.`, block: () => (i.state === 0 ? null : 'ihr lest schon'), run: () => { i.state = 1; i.prompt = ''; noiseAt(w, i.x, i.z, 26); storyAll(w, 'event_under_names'); startFight(w, i.roomId, { kind: 'trial', waves: [compose(w, waveBudget(w, depthOf(w, i), 0.8), depthOf(w, i))], onDone: () => { i.state = 2; fx(w, i, 'soul_release', 'spirit', 4); everyone(w, (p) => { giveXp(w, p.id, 80); runEffect(w, p, 'w_might', 0.08); w.toast(p.id, 'Hinter jedem Namen steht jetzt ein kleiner Haken.', 'epic'); }); } }); } },
   { id: 'candle', label: 'Eine Kerze anzünden', tone: 'fire', desc: 'Du allein: Du wirst voll geheilt und erhältst +5 % Höchstleben bis Laufende. Es bleibt ruhig.', block: () => (i.state === 0 ? null : 'ihr lest schon'), run: (c) => { finish(c); runEffect(w, c.a, 'w_vigor', 0.05); w.heal(null, c.a, c.a.stats.maxHp); storyAll(w, 'event_under_names'); } },
 ];
 addEvent({
@@ -84,7 +84,7 @@ addEvent({
 // ---------------------------------------------------------------- Der verschüttete Gang: Graben ist laut
 const DIG = 22;
 interface Dig { dug?: number; wave?: number; foes?: number[] }
-const digDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'dig', label: 'Den Gang freigraben', tone: 'bad', desc: `Einer von euch muss ${DIG} Sekunden lang am Geröll stehen und graben. Das ist laut, und Gegner kommen. Dafür: ${scaled(w, 12)} Glockenmessing, ${scaled(w, 60)} Erfahrung und eine Truhe.`, block: () => (i.state === 0 ? null : 'ihr grabt schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Dig>(w, i), { dug: 0, wave: 0, foes: [] }); tell(w, 'Bleibt am Geröll, sonst geht es nicht voran!', 'info'); } }];
+const digDeals = ({ w, a, i }: Ctx): Deal[] => [{ id: 'dig', label: 'Den Gang freigraben', tone: 'bad', desc: `Einer von euch muss ${DIG} Sekunden lang am Geröll stehen und graben. Das ist laut, und Gegner kommen. Dafür: ${scaled(w, 12)} Glockenmessing, ${xpFor(w, a.id, 60)} Erfahrung und eine Truhe.`, block: () => (i.state === 0 ? null : 'ihr grabt schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Dig>(w, i), { dug: 0, wave: 0, foes: [] }); tell(w, 'Bleibt am Geröll, sonst geht es nicht voran!', 'info'); } }];
 addEvent({
   id: 'under_dig', name: 'Der verschüttete Gang', room: 'event', weight: 5, regions: IN,
   keep: { /* das Geröll liegt wieder da */ },
@@ -102,14 +102,14 @@ addEvent({
 // ---------------------------------------------------------------- Der Brunnenschacht: ein Stein lockt sie weg
 const wellDeals = ({ w, i }: Ctx): Deal[] => [
   { id: 'stone', label: 'Einen großen Stein hineinwerfen', tone: 'neutral', desc: 'Es kracht gewaltig. Ein Viertel aller Gegner, die auf der Karte noch warten, fällt auf den Lärm herein und stürzt in den Schacht.', run: () => {
-    i.state = 2; w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.6 }); fx(w, i, 'dirt_burst', 'physical', 3); storyAll(w, 'event_under_well');
+    i.state = 2; i.data.stone = true; w.emit({ type: 'shake', x: i.x, z: i.z, power: 0.6 }); fx(w, i, 'dirt_burst', 'physical', 3); storyAll(w, 'event_under_well');
     const idle = w.state.actors.filter((f) => f.team === 'foes' && !f.dead && !f.boss && !f.midboss && !f.elite.length && !f.mem.alert); for (const f of w.rng.shuffle([...idle]).slice(0, Math.ceil(idle.length / 4))) { f.hp = 0; f.dead = true; } tell(w, 'Tief unten poltert es. Und dann poltert es noch ein paar Mal.', 'good');
   } },
   { id: 'drink', label: 'Wasser heraufholen', tone: 'good', desc: 'Du allein: Deine Tränke werden auf mindestens 3 aufgefüllt.', block: ({ a }) => (a.potions >= 3 ? 'du hast schon genug Tränke' : null), run: (c) => { finish(c); c.a.potions = 3; storyAll(w, 'event_under_well'); w.toast(c.a.id, 'Das Wasser ist eiskalt und schmeckt nach Stein.', 'good'); } },
 ];
 addEvent({
   id: 'under_well', name: 'Der Brunnenschacht', room: 'event', weight: 4, regions: IN,
-  keep: { own: { done: flag } },
+  keep: { own: { done: flag }, data: { stone: flag } },
   place(s) { s.paint(3, GROUND.stone, 0.5); centerpiece(s, 'well', 0, { scale: 1.1 }); s.thing('event', 0, 0, { prompt: 'In den Brunnen schauen', hold: 0.4, radius: 1.5, data: { event: 'under_well' } }); s.put('rock', 2.2, -0.6); s.put('rock', 2.7, 0.4, 0, { scale: 0.8 }); s.put('barrel', -2.3, -0.9); s.put('urn', -2, 0.6); },
   use(w, i, a) { const c = { w, a, i }; if (i.state !== 2 && !spent(c, 'Du hast schon getrunken.')) offer(c, { text: 'Der Brunnen ist so tief, dass man den Grund nicht sieht. Flüstert ihr hinein, kommt ein lautes Echo zurück. Was hier hineinfällt, hört man überall.', deals: wellDeals(c), decline: 'Leise weitergehen' }); },
   choose(w, pid, option, i) { settle(w, pid, option, i, wellDeals); },
@@ -130,7 +130,7 @@ addEvent({
 
 // ---------------------------------------------------------------- Das Ratsbuch
 const voteDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'open', label: 'Für „Aufschließen“ stimmen', tone: 'good', desc: 'Jeder von euch: +10 % Bewegungstempo bis Laufende. Damals waren nur drei dafür, und das hat nicht gereicht.', run: () => { i.state = 2; everyone(w, (p) => runEffect(w, p, 'w_swift', 0.1)); storyAll(w, 'event_under_vote'); fx(w, i, 'seal_break', 'arcane', 3); tell(w, 'Auf der Seite steht jetzt: „Dafür: drei“ und darunter eure Stimmen.', 'epic'); } },
+  { id: 'open', label: 'Für „Aufschließen“ stimmen', tone: 'good', desc: 'Jeder von euch: +10 % Angriffstempo und +6 % Lauftempo bis Laufende. Damals waren nur drei dafür, und das hat nicht gereicht.', run: () => { i.state = 2; everyone(w, (p) => runEffect(w, p, 'w_swift', 0.1)); storyAll(w, 'event_under_vote'); fx(w, i, 'seal_break', 'arcane', 3); tell(w, 'Auf der Seite steht jetzt: „Dafür: drei“ und darunter eure Stimmen.', 'epic'); } },
   { id: 'share', label: 'Die Ratskasse mitnehmen', tone: 'neutral', desc: `Jeder von euch: ${scaled(w, 260)} Gold. Ein Balkenträger passt auf die Kasse auf.`, run: () => { i.state = 2; dropForAll(w, 'gold', 260, i.x, i.z); stalk(w, i, 'beam_carrier', 1, 8, i.roomId); storyAll(w, 'event_under_vote'); tell(w, '„Das gehört der Stadt!“, brummt es hinter euch.', 'bad'); } },
 ];
 addEvent({

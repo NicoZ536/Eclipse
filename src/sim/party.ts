@@ -33,12 +33,20 @@ export const partyScale = (players: number): PartyScale => PARTY[Math.max(1, Mat
 
 /** Werte für diese Welt. Es zählt jeder, dessen Platz im Lauf nicht endgültig frei wurde, auch Getrennte und Gefallene. */
 export const partyOf = (w: World): PartyScale => partyScale(w.players.length);
-/** Nachlass in Aufträgen zu zweit, zu dritt, zu viert ab Gebietslevel 16, davor anteilig: Ein einzelner Held hat einen Begleiter, der heilt, eine Gruppe nicht. Gemessen mit tests/quests.groups.ts. */
+/** Nachlass in Aufträgen zu zweit, zu dritt, zu viert ab Gebietslevel 16, davor anteilig: Ein einzelner Held mit der Heilerin wird geheilt, eine Gruppe nicht. Gemessen mit tests/quests.groups.ts. */
 const EASE = [0, 0.36, 0.28, 0.14]; /** Weiterer Nachlass, wenn sich Klassen wiederholen: Dann fehlen Schutz, Heilung oder Reichweite. */ const ALIKE = 0.46;
 /** Faktor auf die Truppenstärke aller Kämpfe eines Auftrags; freie Expeditionen kennen keinen. */
 export function aid(w: World): number {
   const n = Math.max(1, Math.min(4, w.players.length)); if (n < 2 || !w.state.spec.quest) return 1; return (1 - EASE[n - 1]! * lateness(w)) * alike(w);
 }
+/**
+ * Um so viel schwächer schlagen Gegner in Aufträgen zu, wenn allein ein Begleiter mitkommt, der niemanden heilt: Aldric zieht sie wenigstens auf sich, Ilvara und Renn halten Abstand.
+ * Zahl und Leben der Gegner bleiben, also auch Dauer und Lohn. Vorher siegte der Schattenläufer in `ash_links` mit dem Ritter 7-, mit der Heilerin 30-mal von 40 (docs/befunde/fehler-regeln.md, Nachprüfung).
+ */
+const UNTENDED: Partial<Record<string, number>> = { c_guardian: 0.3, c_arcanist: 0.45, c_hunter: 0.45 };
+const mateOf = (w: World): string | undefined => w.state.actors.find((a) => a.kind === 'companion')?.defId;
+export const untended = (w: World): number => (w.players.length > 1 || !w.state.spec.quest ? 1 : 1 - (UNTENDED[mateOf(w) ?? ''] ?? 0) * lateness(w));
+/** Kommt die Heilerin mit? Von den vier Begleitern heilt nur sie. */ export const tended = (w: World): boolean => mateOf(w) === 'c_healer';
 /** Rückwege führen in frühe Gebiete, spielen aber auf dem Level der laufenden Etappe */ const lateness = (w: World) => Math.min(1, Math.max(Regions.get(w.state.spec.regionId).level, w.state.spec.quest?.level ?? 0) / 16);
 /** Anteil des Nachlasses, den wiederholte Klassen ausmachen. Um ihn steigt die Erfahrung je Gegner: Wer dieselbe Klasse spielt, steigt nicht langsamer auf. */
 export function alike(w: World): number { const ps = w.players; return ps.length < 2 || !w.state.spec.quest ? 1 : 1 - (1 - new Set(ps.map((p) => p.defId)).size / ps.length) * ALIKE * (0.4 + 0.6 * lateness(w)); }

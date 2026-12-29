@@ -4,7 +4,7 @@ import { C, type Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { draw, tow } from './life_kit';
-import { join } from '../anim/strikes';
+import { lay } from '../anim/strikes';
 import { TWO, jar, pant, ramp, seen, shiver, whole } from './wardens_a_kit';
 import { later, shop } from './wardens_craft';
 
@@ -156,7 +156,7 @@ export const MILL_CLIPS: ClipSet = {
 const PALM: V3 = [0.12, -0.3, 0.62];
 export const MILL_MOVES: MoveSet = {
   gu_chain: blow(HAUL, { heft: 0.5, swing: 0.2, bold: 1.3, ebb: 0.5, add: draw(1.1) }),
-  ...later(2, { gu_swing: blow(join(SWEEP, SWEEP2), { heft: 1, swing: 0.3, follow: 0.24, bold: 1.3, side: 1.2, ebb: 1.4, add: tow(1) }), gu_slam: blow(FLOP, { heft: 1.2, swing: 0.26, follow: 0.16, dip: 0, add: jar(0.1) }), gu_chain: blow(HAUL2, { heft: 0.6, swing: 0.2, bold: 1.2, ebb: 0.5 }), gu_throw: blow(THROW2, { heft: 0.9, swing: 0.32, bold: 1.2, ebb: 1.4 }) }),
+  ...later(2, { gu_swing: blow(lay(SWEEP, SWEEP2), { heft: 1, swing: 0.3, follow: 0.24, bold: 1.3, side: 1.2, ebb: 1.4, add: tow(1) }), gu_slam: blow(FLOP, { heft: 1.2, swing: 0.26, follow: 0.16, dip: 0, add: jar(0.1) }), gu_chain: blow(HAUL2, { heft: 0.6, swing: 0.2, bold: 1.2, ebb: 0.5 }), gu_throw: blow(THROW2, { heft: 0.9, swing: 0.32, bold: 1.2, ebb: 1.4 }) }),
   // Auftritt (2,6 s): zählt noch das Geld in der Hand, blickt auf, steckt es weg, reißt den Stein an der Kette hoch und lässt ihn vor sich auf die Dielen krachen
   intro: scene(2.6, [
     { u: 0, two: 0, hip: [0.04, -0.08, 0], hipR: [0, 0.4, 0.03], spine: [0.08, 0.1, 0], chest: [0.1, 0.1, 0], head: [0.4, 0.1, 0.1], R: [-0.46, -0.62, 0.4], dR: [-0.4, -0.76, 0.5], L: PALM, dL: [-0.7, 0.5, 0.4], fR: [-0.08, 0, -0.08], fL: [0.08, 0, 0.1] },

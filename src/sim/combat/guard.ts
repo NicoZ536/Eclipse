@@ -27,12 +27,17 @@ export function guardOf(a: Actor): GuardProfile {
 }
 
 /** Ergebnis der Deckung gegen einen Treffer aus Richtung `dir` (Schlagrichtung). */
-export function guardCheck(a: Actor, dir: number): 'none' | 'block' | 'parry' {
+export function guardCheck(w: World, a: Actor, dir: number): 'none' | 'block' | 'parry' {
   if (!a.guarding) return 'none';
   const g = guardOf(a);
   if (Math.abs(angleDiff(a.facing, dir + Math.PI)) > g.arc) return 'none';
-  return a.mem.canParry && a.mem.guardT !== undefined && a.mem.guardT < g.parry ? 'parry' : 'block';
+  return !w.bare.has(a.id) && a.mem.canParry && a.mem.guardT !== undefined && a.mem.guardT < g.parry ? 'parry' : 'block';
 }
+
+/** Schützt gerade etwas, das nur eigene Schritte lang hält: eine Rolle oder das Fenster einer Parade? */
+export const sheltered = (a: Actor): boolean => a.action?.id === 'dodge' || (a.guarding && !!a.mem.canParry && a.mem.guardT !== undefined && a.mem.guardT < guardOf(a).parry);
+/** Rollt er gerade über das hinweg, was ihn träfe? */
+export const rolls = (w: World, a: Actor): boolean => a.action?.id === 'dodge' && !w.bare.has(a.id);
 
 /** Nach dem Loslassen muss die Deckung kurz ruhen, bevor wieder pariert werden kann – kein Dauertippen. */
 const REST = 0.35;

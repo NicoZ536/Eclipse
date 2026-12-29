@@ -18,10 +18,10 @@ export const morningland: ChapterDef = {
           { count: 3, look: 'straw_mat', call: 'Vier Strohmatten, aber nur auf einer hat heute Nacht jemand gelegen. Zu ihr führen Fußspuren!', line: 'Folgt den Spuren zum richtigen Lager', prompt: 'Matte ansehen' },
           { call: 'Über diesem Lager hängt alles voller Tücher! Reißt sie herunter, bis der ganze Platz hell ist.', line: 'Macht den ganzen Platz hell' },
         ],
-        why: 'Jede Nacht ziehen Verlorene ganz friedlich nach Osten. Reesa will wissen, warum sie dort nicht zur Ruhe kommen. Folgt ihren Lagerplätzen!',
+        why: 'Jede Nacht ziehen Verlorene ganz friedlich nach Osten. Reesa will wissen, wer ihnen dort die Sonne verhängt. Folgt ihren Lagerplätzen!',
         mark: { look: 'straw_mat', prompt: 'Lager ansehen', hold: 1.4 },
         goal: 'Seht euch die Lagerplätze an', found: ['Neun Paar Schuhe stehen ordentlich in einer Reihe. Hier haben sich Verlorene zum Schlafen hingelegt.', 'Ein Zettel liegt im Stroh: „Weckt mich, wenn die Sonne kommt.“ Darüber hing ein großes Tuch.', 'Die Knoten an den Tüchern sind ganz frisch. Jemand hängt sie mit Absicht auf, und seine Leute haben euch gesehen!'],
-        then: 'Besiegt die Tuchgänger', won: 'Jetzt wisst ihr es: Jemand hängt jede Nacht Tücher vor die Sonne, damit die Verlorenen nicht einschlafen.',
+        then: 'Besiegt die Tuchgänger', won: 'Die Tücher hängen mit Absicht dort, und jede Nacht kommen neue dazu. Die Verlorenen sollen nicht einschlafen!',
       },
     },
     {
@@ -76,7 +76,7 @@ export const morningland: ChapterDef = {
       },
     },
     {
-      level: 34, name: 'Der Weg zum Sommerhaus', perk: { icon: 'lantern', name: 'Brannocs Laterne', text: 'Im Land im Morgen machen dir Verlorene im Schatten keinen zusätzlichen Schaden mehr.' },
+      level: 34, name: 'Der Weg zum Sommerhaus', perk: { icon: 'lantern', name: 'Brannocs Laterne', text: 'Im Land im Morgen verursachen Verlorene im Schatten keinen zusätzlichen Schaden mehr an dir.' },
       story: {
         id: 'morning_lantern', kind: 'dawn', by: 'brannoc', name: 'Linns Laterne geht nach Hause', what: 'Wartende', sites: ['q_morning_lantern'], beats: ['lull', 'daybreak', 'duel'],
         acts: [
@@ -136,7 +136,7 @@ export const morningland: ChapterDef = {
         { call: 'Die zweite Ladung liegt unten am Steilhang. Dreht die Kurbel am Kran, dann kommt sie herauf!', line: 'Beschützt die Kurbel am Kran' },
         null,
       ],
-      why: 'Wer nachts ankommt, findet das Tal nicht. Runa hat Reesa erzählt, wie sie es auf dem Meer machen: ein großes Feuer, das man von überall sieht.',
+      why: 'Wer nachts ankommt, findet das Tal nicht. Swantje hat Reesa erzählt, wie sie es auf dem Meer machen: ein großes Feuer, das man von überall sieht.',
       mark: { look: 'firewood', prompt: 'Brennholz mitnehmen', hold: 1.2 },
       goal: 'Holt Brennholz', found: ['Das erste Holz habt ihr. Eine Ladung fehlt noch.', 'Das reicht. Tragt es auf den Hügel!', 'Unten im Dunst gehen kleine Lichter in eure Richtung.'],
       then: 'Haltet das Feuer am Brennen', won: 'Das Feuer brennt bis zum Morgen. Von hier oben sieht man zuerst, wenn es hell wird.',

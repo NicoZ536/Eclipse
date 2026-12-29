@@ -2,6 +2,7 @@
  * Schlagseite (Nebelmeer): Man kämpft auf einem halben Schiff, und das Deck kippt immer wieder. Dann rutschen alle zur tiefen Seite, und Fässer rollen in Bahnen darüber: erst drei, dann
  * die beiden dazwischen. Wer dagegen anläuft und die Lücke sucht, bleibt heil; die Ertrunkenen achten nicht darauf. Bei Flut kippt es stärker. So kämpft auch Runa in ihrer zweiten Phase.
  */
+import { rolls } from '../../../sim/combat/guard';
 import { exact } from '../../../core/exact';
 import type { Actor } from '../../../contracts/sim';
 import { TAU } from '../../../core/math';
@@ -36,5 +37,5 @@ function heel(w: World, b: Beat) {
   }
 }
 function hit(w: World, a: Actor, dir: number) {
-  if (a.team === 'foes') { crush(w, a, FOES, 'physical'); if (!a.dead) w.push(a, dir, 2.4); } else if (a.kind !== 'summon' && a.action?.id !== 'dodge') { w.damage(null, a, { amount: a.stats.maxHp * HURT, flat: true, element: 'physical', heavy: true, x: a.x, z: a.z, knockback: 0.4 }); w.push(a, dir, 1.4); }
+  if (a.team === 'foes') { crush(w, a, FOES, 'physical'); if (!a.dead) w.push(a, dir, 2.4); } else if (a.kind !== 'summon' && !rolls(w, a)) { w.damage(null, a, { amount: a.stats.maxHp * HURT, flat: true, element: 'physical', heavy: true, x: a.x, z: a.z, knockback: 0.4 }); w.push(a, dir, 1.4); }
 }

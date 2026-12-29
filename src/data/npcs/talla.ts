@@ -18,12 +18,12 @@ export const talla: NpcDef = {
       dead: { tone: 'sad', text: 'Sie sind losgezogen, um die Splitter zu holen, und keiner kam zurück. Das Feuer holt nur euch, weil es euch schon einmal gerettet hat. Darum traue ich mich überhaupt noch, jemanden auszubilden.', options: [['Wir kommen immer zurück.', 'promise']] },
       promise: { tone: 'happy', text: 'Das wollte ich hören! So, genug geheult. Ab auf den Sandplatz!', options: [['Jawohl!']] },
     }),
-    talk('talk_talla_after_oracle', { needs: [B.oracle] }, {
+    talk('talk_talla_after_oracle', { needs: [B.oracle], until: B.tyrant }, {
       a: { tone: 'think', text: 'Karhaz lebt also noch. Jetzt mal ganz ehrlich: Habt ihr Angst vor ihm?', options: [['Ja, ein bisschen.', 'scared'], ['Nein.', 'brave']] },
       scared: { tone: 'happy', text: 'Sehr gut! Wer Angst hat, passt auf. Karhaz schwingt einen riesigen Hammer und holt dafür weit aus. Wartet den Schlag ab, weicht aus, und dann haut drauf!', options: [['Danke, Talla.']] },
       brave: { tone: 'laugh', text: 'Ha! Dann passt wenigstens auf seinen Hammer auf. Er holt damit weit aus. Wartet den Schlag ab, weicht aus, und dann haut drauf!', options: [['Danke, Talla.']] },
     }),
-    talk('talk_talla_after_tyrant', { needs: [B.tyrant] }, {
+    talk('talk_talla_after_tyrant', { needs: [B.tyrant], until: B.heart }, {
       a: { tone: 'laugh', text: 'Ihr habt den Mann besiegt, der die Sonne geklaut hat! Ich habe es schon allen im Hof erzählt. Zweimal!', options: [['Jetzt kommt die Zitadelle.', 'ready']] },
       ready: { tone: 'neutral', text: 'Ich weiß. Prüft vorher, ob ihr noch freie Talentpunkte habt, und übt an den Puppen, bis jeder Schlag sitzt. Und dann holt uns die Sonne!', options: [['Das machen wir!']] },
     }),
