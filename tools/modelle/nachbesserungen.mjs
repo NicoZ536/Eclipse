@@ -12,6 +12,7 @@ const OSRIC = [
 ];
 /** Frauke, junge Schmiedin, fest und wach: Mandelaugen in Bernstein mit Wimpern, geschwungener Mund mit Amorbogen */
 const FRAUKE = [
+  { slim: 700, spare: [[-0.25, 0.25], [1.45, 2.0], [-0.4, 0.5]] }, // Platz für die harten Kanten in der Spieldatei
   { ease: 60, box: [[-0.12, 0.16], [0.42, 0.76], [0.06, 0.45]] }, // Kerben in der Schürze, durch die das Licht fiel
   ...[[-0.103, -0.043], [0.0, 0.056]].map((x) => ({ from: ['f7f1ee', '161010', 'e6cdc3', 'b67d6c', '765246', 'd9d4d2', '994a3f', 'efb89f'], to: 'ecc6ad', box: [x, [1.665, 1.722], [0.13, 0.2]], dots: true })),
   { from: 'a0503f', to: 'ecc6ad', box: [[-0.06, 0.04], [1.59, 1.63], [0.15, 0.24]] },

@@ -46,6 +46,15 @@ describe('Kuschel und Gizmo', () => {
     if (from === i) { expect(i.data.pat).toEqual([p.id]); expect(hypot(p.x - i.x, p.z - i.z)).toBeGreaterThan(0.6); expect(hypot(p.x - i.x, p.z - i.z)).toBeLessThan(1.2); expect(hypot(p.x - other.x, p.z - other.z)).toBeGreaterThan(hypot(p.x - i.x, p.z - i.z)); const look = Math.atan2(i.x - p.x, i.z - p.z); expect(Math.cos(p.facing - look)).toBeGreaterThan(0.97); }
     run(w, PAT); expect(from.data.pat).toEqual([]);
   });
+  it('egal, wo der Freund sitzt und woher man kommt: Wer streichelt, steht nie zwischen Kamera und Kater', () => {
+    let seen = 0;
+    for (const id of ['kuschel', 'gizmo'] as const) for (let n = 0; n < 8; n++) for (const from of [0, 2, 4]) {
+      const w = home(); alone(w); run(w, 13); const i = cat(w, id), mate = cat(w, id === 'kuschel' ? 'gizmo' : 'kuschel'), a = (n / 8) * Math.PI * 2, p = w.players[0]!, stay = (sec: number) => { for (let t = 0; t < sec; t += 0.05) { mate.x = i.x + Math.sin(a) * 0.75; mate.z = i.z + Math.cos(a) * 0.75; run(w, 0.05); } };
+      const b = a + (from / 4) * Math.PI + 0.7; p.x = p.px = i.x + Math.sin(b) * 0.7; p.z = p.pz = i.z + Math.cos(b) * 0.7; input(w, p.id, { buttons: BTN.interact }); stay(0.05); input(w, p.id, {}); if (!(i.data.pat as number[]).includes(p.id)) continue; stay(2.2); seen++;
+      const dx = p.x - i.x, dz = p.z - i.z, d = hypot(dx, dz); expect((dx + dz) / Math.SQRT2 / d, `${id}, Freund ${n}, Seite ${from}`).toBeLessThan(0.12); expect(hypot(p.x - mate.x, p.z - mate.z), `${id}, Freund ${n}, Seite ${from}: nicht im Freund`).toBeGreaterThan(0.5);
+    }
+    expect(seen).toBeGreaterThan(20);
+  }, 60_000);
   it('wer weggeht, hört auf zu streicheln; wer dreimal streichelt, bekommt den Bauch gezeigt oder getretelt', () => {
     const w = home(); alone(w); run(w, 13); for (const [id, pose] of [['gizmo', 'belly'], ['kuschel', 'loaf']] as const) {
       const out = id === 'kuschel' ? -1 : 1, i = cat(w, id), p = w.players[0]!, sit = () => { p.x = p.px = i.x + 0.75 * out; p.z = p.pz = i.z - 0.75 * out; }; sit(); for (let n = 0; n < 3; n++) { input(w, p.id, { buttons: BTN.interact }); run(w, 0.05); expect(i.data.pat, `${id} ${n}`).toEqual([p.id]); input(w, p.id, {}); run(w, PAT + 0.2); expect(i.data.pat).toEqual([]); } expect(i.data.pose).toBe(pose);

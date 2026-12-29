@@ -11,7 +11,8 @@ import { clamp, lerp, lerpAngle, hypot } from '../core/math';
 import { rideAlong } from '../sim/world/sea/boat';
 import { CLOGGED, type Transport } from './transport';
 import type { RoomClientMsg } from '../contracts/net';
-import { Writer, encodeInputs, type HostMsg } from './protocol';
+import { Writer, asSent, encodeInputs, type HostMsg } from './protocol';
+import { sanitizeInput } from './validate';
 import { applyBars, applyFast, applyPatch, decodeSnapshot, emptyState, foretell, fullEvent, runSoon, tickDerived, type Snapshot } from './replicate';
 
 type Tick = Extract<HostMsg, { t: 'tick' }>; type End = Extract<HostMsg, { t: 'end' }>;
@@ -114,7 +115,7 @@ export class ClientSession implements GameSession {
     const s = this.state; this.ahead += (clamp(this.offset === null ? 0 : this.hostNow() - s.time, 0, FORESIGHT) - this.ahead) * (1 - Math.exp(-3 * dt)); const now = s.time + this.ahead; for (const a of s.actors) if (a.team === 'foes') runSoon(a, now);
   }
   private predict(input: PlayerInput) {
-    const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), i = { ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }; this.pred.inputs.set(m.id, i); const cds = { ...m.cooldowns }; if (this.seq % 2 || !this.basis) this.basis = this.snaps[this.snaps.length - 1] ?? null;
+    const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), sent = asSent({ ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }), i = sanitizeInput(sent, m.x, m.z); this.pred.inputs.set(m.id, i); const cds = { ...m.cooldowns }; if (this.seq % 2 || !this.basis) this.basis = this.snaps[this.snaps.length - 1] ?? null;
     this.pred.state.time = this.clock + (this.offset ?? 0);
     try { this.pred.stepPredicted(this.bodies()); } catch (e) { console.warn('Vorhersage übersprungen', e); }
     this.hist.push({ seq: i.seq, x: m.x, z: m.z, energy: m.energy, stamina: m.stamina }); if (this.hist.length > 180) this.hist.shift();
@@ -123,7 +124,7 @@ export class ClientSession implements GameSession {
       if (e.type === 'cast' || e.type === 'dodge') { this.expect.push({ key: keyOf(e), seq: i.seq }); if (this.expect.length > 40) this.expect.shift(); this.out.push({ ...e, actorId: this.localId }); }
       else if (e.type === 'denied') { this.refused.push({ reason: e.reason, at: this.clock }); if (this.refused.length > 20) this.refused.shift(); this.out.push({ ...e, playerId: this.localId }); }
     }
-    this.pendingInputs.push(i); if (this.pendingInputs.length > 120) this.pendingInputs.shift();
+    this.pendingInputs.push(sent); if (this.pendingInputs.length > 120) this.pendingInputs.shift();
     // Die Leitung ist geordnet: Neues und eine kleine Wiederholung genügen. Staut sie sich, entfällt das Paket ganz; das nächste nimmt alles mit, was noch fehlt.
     const t = this.transport; if (this.seq % 2 === 0 && t && (t.backlog ?? 0) < CLOGGED) { t.sendFast(encodeInputs(this.w, this.sessionNo, this.basis?.tick ?? 0, this.pendingInputs.slice(-Math.min(32, Math.max(1, this.seq - this.told) + AGAIN)))); this.told = this.seq; }
   }
