@@ -11,7 +11,7 @@ import { gesture } from './bosses_gesture';
 import { PI, lerp, pose, tuck, type Fn } from './bosses_b_parts';
 import { braid, sleeve, trouser } from './npcs_parts';
 import { Strand, change, drawTrunk, link, ramp, raw, ring, store, trunkOf, wisp, type Row } from './wardens_b_kit';
-import { FORGE_CLIPS, FORGE_MOVES, STILL, whipAt, whipGrip } from './wardens_b_forge_clips';
+import { SIGRUN, FORGE_CLIPS, FORGE_MOVES, STILL, whipAt, whipGrip } from './wardens_b_forge_clips';
 
 const COAT = leather('#70594c', '#55443e', { ...raw, noise: 0.28 }), COATL = leather('#a5836a', '#8a6a54', raw), COATD = leather('#46373c', '#382d34', raw), SHIRT = cloth('#b5a68c', '#94866e', raw), PANTS = cloth('#5c5560', '#494350', raw), STEEL = metal('#8d929b', '#666b76', { ...raw, metal: 0.45 }), STEELD = metal('#575a66', '#3f424e', { ...raw, metal: 0.35 }), BRASS = metal('#b38c4e', '#86683c', { ...raw, metal: 0.5 }), HIDE = leather('#8f6440', '#6b4a34', raw);
 const HAIR = cloth('#d3c39a', '#b09d76', { raw: true, noise: 0.12 }), HOT = glow('#ff8a2c', 0.9, '#ffc062'), CORE = glow('#ffd08a', 0.95), HEAT = glow('#ff7a22', 0.8), SMOKE = { c: '#8d8792', c2: '#b0abb0', raw: true, noise: 0.05, ao: false, glow: 0.12 };
@@ -96,12 +96,13 @@ export function forgeWarden(detail: number): FigureModel {
   // Ruhe: Gewicht auf einem Bein, der Taktstock zählt mit
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.5), f = c.phase > 1 ? 1.7 : 1, beat = Math.max(0, Math.sin(t * PI * 0.8 * f)) ** 6 * (1 - w); P[C.chest]! += -0.03 * b; P[C.L + 1]! -= 0.07 * beat; P[C.dL + 1]! -= 0.5 * beat; P[C.head]! += 0.05 * beat; P[C.R + 1]! += 0.015 * b; P[C.hipR + 2]! += 0.02 * (1 - w);
+    if (c.phase > 1) { const k = 1 - w, a = t * PI * 1.36, s = Math.sin(a), up = Math.max(0, s) ** 2; P[C.hip]! += 0.045 * Math.sin(a * 0.5) * k; P[C.hip + 1]! -= 0.05 * (1 - up) * k; P[C.hipR + 1]! += 0.06 * Math.sin(a * 0.5) * k; P[C.fL + 3]! -= 0.22 * up * k; P[C.L + 1]! += 0.16 * up * k; P[C.dL + 1]! += 0.4 * up * k; P[C.spine]! += 0.06; P[C.head]! += 0.07 * (1 - up) * k; P[C.R]! -= 0.08 * k; } // der ganze Leib geht im doppelten Takt mit, der Fuß klopft
     const g = gesture(c, 5.5, 2.4), q = g.k; if (g.n % 2) { P[C.R]! -= 0.12 * q; P[C.R + 1]! += (0.1 + 0.1 * Math.sin(g.u * 12)) * q; P[C.dR + 1]! += 0.5 * Math.sin(g.u * 12) * q; P[C.head + 1]! -= 0.35 * q; } // lässt die Kette über den Boden zucken
     else { P[C.L]! += 0.12 * q; P[C.L + 1]! += 0.42 * q; P[C.dL + 1]! += 0.9 * q; P[C.head + 1]! += 0.7 * Math.sin(g.u * PI * 1.6) * q; P[C.head]! -= 0.1 * q; } // zeigt mit dem Stock und zählt nach
   };
   return {
     key: 'forge_warden', geometry: s.finish(), rig, style: 'sword', height: 2.35, size: 1.05, bound: 3.4, tip: [0, 0, 2.2], extra, life, clips: FORGE_CLIPS, moves: FORGE_MOVES, dissolve: '#ffb060', wind: 1.1, opts: { wide: 0.05, toeOut: 0.2, reach: 0.34 },
-    stance: { hip: [0.02, -0.04, 0], hipR: [0, -0.16, 0.03], spine: [0.0, 0.05, -0.02], chest: [-0.02, 0.07, -0.03], head: [0.02, 0.06, 0], R: [-0.5, -0.66, 0.24], dR: [-0.3, -0.45, 0.84], L: [0.34, -0.5, 0.56], dL: [-0.2, 0.5, 0.84], two: 0, fR: [-0.04, 0, -0.14], fL: [0.05, 0, 0.16] },
+    stance: SIGRUN,
     gait: { swing: 0.2, swingR: 0.06, sway: 0.9, bob: 0.8, stride: 1.05, lean: 0.8 },
   };
 }

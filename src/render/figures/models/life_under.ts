@@ -60,16 +60,6 @@ const WENZEL_DEATH = fallen(3, [
   { u: 0.74, two: 0, hip: [0, -0.74, -0.08], hipR: [0.08, 0, 0], spine: [0.32, 0, 0], chest: [0.3, 0, 0], head: [0.34, 0, 0.06], jaw: 0, R: [-0.24, -0.4, 0.56], dR: [0.4, 0.3, 0.86], L: [0.0, -0.3, 0.6], dL: [-0.7, 0, 0.7], fR: [-0.1, 0.02, -0.42, 1.4], fL: [0.1, 0.02, -0.36, 1.35] },
   { u: 1, two: 0, hip: [0, -0.76, -0.08], hipR: [0.1, 0, 0.02], spine: [0.38, 0, 0.03], chest: [0.36, 0, 0.04], head: [0.56, 0, 0.12], jaw: 0, R: [-0.24, -0.46, 0.5], dR: [0.4, 0.2, 0.9], L: [-0.02, -0.38, 0.54], dL: [-0.7, 0, 0.7], fR: [-0.1, 0.02, -0.42, 1.4], fL: [0.1, 0.02, -0.36, 1.35] },
 ]);
-/** Der Putz fällt: stößt den Stab dreimal gegen die Decke, beim dritten Mal mit ganzer Kraft, und zieht den Kopf ein */
-const PLASTER: Key[] = seen([
-  { u: 0.2, two: 1, hip: [0, -0.2, 0], hipR: [0, 0, 0], spine: [0.04, 0, 0], chest: [-0.04, 0, 0], head: [-0.3, 0, 0], R: [-0.1, 0.0, 0.56], dR: [0, 0.99, 0.1], fR: [-0.14, 0, -0.1], fL: [0.14, 0, 0.12] },
-  { u: 0.32, hip: [0, 0, 0], R: [-0.1, 0.44, 0.5] }, { u: 0.44, hip: [0, -0.18, 0], R: [-0.1, 0.02, 0.56] }, { u: 0.56, hip: [0, 0.02, 0], R: [-0.1, 0.5, 0.48] },
-  { u: 0.86, hip: [0, -0.38, 0], hipR: [0.06, 0, 0], spine: [0.1, 0, 0], chest: [0.02, 0, 0], head: [-0.4, 0, 0], R: [-0.1, -0.16, 0.6], dR: [0, 0.99, 0.1], fR: [-0.16, 0, -0.1, 0.2], fL: [0.16, 0, 0.12] },
-  { u: 1.06, hip: [0, 0.08, 0], hipR: [-0.06, 0, 0], spine: [-0.12, 0, 0], chest: [-0.2, 0, 0], head: [-0.4, 0, 0], jaw: 1, R: [-0.08, 0.86, 0.36], dR: [0, 1, 0], fR: [-0.14, 0, -0.1, 0.6], fL: [0.14, 0, 0.12, 0.6] },
-  { u: 1.5, two: 0.4, hip: [0, -0.3, -0.06], hipR: [0.14, 0, 0], spine: [0.24, 0, 0], chest: [0.24, 0, 0], head: [0.2, 0, 0], jaw: 0, R: [-0.3, 0.1, 0.46], dR: [-0.2, 0.96, 0.1], L: [0.1, 0.5, 0.3], dL: [-0.7, 0.6, 0.2], fR: [-0.14, 0, -0.1], fL: [0.14, 0, 0.14] },
-  { u: 2.2, two: 0, hip: [0, -0.1, 0], spine: [0.06, 0, 0], chest: [0.04, 0, 0], R: [-0.34, -0.3, 0.4], L: [0.24, -0.1, 0.4] },
-]);
-
 // ---------------------------------------------------------------- Osric
 const LOCK: Omit<Key, 'u'> = { two: 0, hip: [0, -0.2, 0.06], hipR: [0.2, -0.1, 0], spine: [0.26, 0, 0], chest: [0.24, 0, 0], head: [0, 0.1, 0.16], R: [-0.3, -0.5, 0.36], dR: [-0.3, 0.9, 0.2], L: [0.06, -0.24, 0.74], dL: [-0.2, 0, 1], fR: [-0.1, 0, -0.14], fL: [0.1, 0, 0.18] };
 /** Mit dem Rücken zu euch prüft er Schloss um Schloss, erschrickt, fährt herum und stellt sich mit ausgebreiteten Armen vor die Tür */
@@ -98,10 +88,6 @@ const OSRIC_DEATH = fallen(3.2, [
   { u: 0.76, two: 0, hip: [0, -0.68, -0.04], hipR: [0.1, 0, 0], spine: [0.22, 0, 0], chest: [0.14, 0, 0], head: [-0.24, 0, 0.05], jaw: 0.15, R: [-0.5, -0.86, 0.26], dR: [-0.6, -0.3, 0.7], L: [0.08, -0.16, 0.84], dL: [0, 0.3, 0.95] },
   { u: 1, two: 0, hip: [0, -0.74, -0.04], hipR: [0.12, 0, 0.02], spine: [0.4, 0, 0.03], chest: [0.38, 0, 0.03], head: [0.5, 0, 0.1], jaw: 0, R: [-0.46, -0.88, 0.26], dR: [-0.6, -0.3, 0.7], L: [0.1, -0.52, 0.72], dL: [0, -0.1, 1], fR: [-0.1, 0.02, -0.42, 1.4], fL: [0.1, 0.02, -0.36, 1.35] },
 ], { add: (p, t) => { const w = bell(t, 1.6, 1.9, 2.5, 2.8); p[C.L + 1]! += 0.022 * Math.sin(t * 31) * w; p[C.L]! += 0.015 * Math.sin(t * 27) * w; } });
-/** Mund und Stab im Takt der Wörter; setzt weich ein und aus */
-const speak: Add = (p, t, u) => { const w = bell(u, 0.7, 0.95, 1.95, 2.2); if (w <= 0) return; p[C.jaw]! += (0.35 + 0.65 * Math.abs(Math.sin(t * 7.3)) * (0.6 + 0.4 * Math.sin(t * 2.1)) - p[C.jaw]!) * w; p[C.head + 1]! += 0.35 * Math.sin(t * 1.4) * w; const b = Math.max(0, Math.sin(t * 4.2)); p[C.R + 1]! += 0.13 * b * b * w; p[C.chest]! += 0.06 * b * w; p[C.hip]! += 0.04 * Math.sin(t * 1.4 - 0.6) * w; p[C.L]! += 0.12 * Math.sin(t * 2.1) * w; p[C.L + 1]! += 0.1 * Math.max(0, Math.sin(t * 2.1 + 1)) * w; };
-/** Der Ruf wirft ihn selbst zurück */
-const shout: Add = (p, t, u) => { const w = bell(u, 0.96, 1.08, 1.12, 1.8), q = bell(u, 1.02, 1.12, 1.7, 2.1); p[C.chest]! += 0.24 * w; p[C.hip + 2]! -= 0.06 * w; p[C.chest + 2]! += 0.02 * Math.sin(t * 41) * q; p[C.head]! += 0.03 * Math.sin(t * 45) * q; };
 const flat = { strike: true, fullBody: true, blend: 0.18 } as const;
 
 export const UNDER_LIFE: Record<string, Life> = {
@@ -112,8 +98,7 @@ export const UNDER_LIFE: Record<string, Life> = {
   beam_carrier: { wind: { slam: heft(1.4), sweep: also(swing(1), tow(0.8, 4)), throw: also(swing(0.9), heft(0.5)) } },
   cave_bat: { tense: 0, wind: { leap: flit(1.2), attack1: flit(0.7) } },
   town_crier: {
-    usual: 0.9, wind: { castUp: also(cast(0.6, 1.5), peal(0.7)), sweep: also(swing(1), tow(0.8, 7)), thrust: draw(1), wz_shout: inhale(1.2), wz_gather: inhale(1), wz_plaster: () => {} },
-    clips: { stagger: stumble(true, 0.2), death: WENZEL_DEATH }, moves: { intro: WENZEL_INTRO, phase: WENZEL_PHASE, wz_proclaim: { o: { add: speak } }, wz_shout: { o: { add: shout } }, wz_gather: { o: { add: speak } }, wz_plaster: { k: PLASTER, o: { ...flat, heft: 0.4 } } }, stagger: reelAs('dizzy', 0.9), fall: 0.9,
+    usual: 0, clips: { stagger: stumble(true, 0.2), death: WENZEL_DEATH }, moves: { intro: WENZEL_INTRO, phase: WENZEL_PHASE }, stagger: reelAs('dizzy', 0.9), fall: 0.9, // seine Schläge: bosses_e_crier.ts
   },
   // Osric fürchtet sich: Er holt weit aus und zögert, jeder Schlag erschreckt ihn selbst
   councilman: {

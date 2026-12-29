@@ -37,11 +37,13 @@ export const downArc = (c: Cx, w: number, R: number, pal: Pal) => when(c, w - 0.
 /** Was an einer Stelle der Schlagbahn auffliegt: Ort, Richtung nach außen, laufende Nummer */
 export type Stuff = (c: Cx, x: number, z: number, q: number, i: number) => void;
 
-/** Flacher Rundschlag: zwei Schwungbögen, entlang der Kante fliegt der Stoff, der Boden behält den Fächer */
-export const sweep = (R: number, arc: number, pal: Pal, low: Pal, stuff: Stuff, mark: string): CastFx['active'] => (c) => {
-  const { a, f, k, aim } = c, h = arc / 2; f.add({ form: 'arc', x: a.x, y: 1.25, z: a.z, w: R * 1.03, life: 0.42, pal, on: 'flat', dir: aim, a: -h, b: h }); f.add({ form: 'arc', x: a.x, y: 0.55, z: a.z, w: R * 0.8, life: 0.4, delay: 0.03, pal: low, on: 'flat', dir: aim, a: -h * 0.9, b: h * 0.9, alpha: 0.7 });
-  for (let i = 0; i < 8; i++) { const q = aim - h * 0.92 + (i / 7) * arc * 0.92; when(c, 0.01 + i * 0.013, (b) => { const p = fwd(b, q, R * 0.84); stuff(c, p.x, p.z, q + 0.9, i); }); }
-  k.decal({ sprite: SPR.fan, x: a.x, z: a.z, r: R, rot: -aim, form: h * 0.94, color: mark, life: 0.9, from: 0.9, alpha: 0.6 }); k.ctx.shake(a.x, a.z, 0.24); k.ctx.kick(aim + 0.8, 0.14); weigh(c, 0.03);
+/** Laufrichtung eines Rundschlags: 1 = wie üblich, −1 = Rückhand. Ab Kampfphase `from` kommt der Hieb von der anderen Seite; 0 = nie */
+export const handOf = (a: Actor, from: number) => (from && (a.boss?.phase ?? a.midboss?.phase ?? 1) >= from ? -1 : 1);
+/** Flacher Rundschlag: zwei Schwungbögen, entlang der Kante fliegt der Stoff, der Boden behält den Fächer. `back`: ab dieser Kampfphase Rückhand */
+export const sweep = (R: number, arc: number, pal: Pal, low: Pal, stuff: Stuff, mark: string, back = 0): CastFx['active'] => (c) => {
+  const { a, f, k, aim } = c, s = handOf(a, back), h = (arc / 2) * s; f.add({ form: 'arc', x: a.x, y: 1.25, z: a.z, w: R * 1.03, life: 0.42, pal, on: 'flat', dir: aim, a: -h, b: h }); f.add({ form: 'arc', x: a.x, y: 0.55, z: a.z, w: R * 0.8, life: 0.4, delay: 0.03, pal: low, on: 'flat', dir: aim, a: -h * 0.9, b: h * 0.9, alpha: 0.7 });
+  for (let i = 0; i < 8; i++) { const q = aim - h * 0.92 + (i / 7) * arc * 0.92 * s; when(c, 0.01 + i * 0.013, (b) => { const p = fwd(b, q, R * 0.84); stuff(c, p.x, p.z, q + 0.9 * s, i); }); }
+  k.decal({ sprite: SPR.fan, x: a.x, z: a.z, r: R, rot: -aim, form: (arc / 2) * 0.94, color: mark, life: 0.9, from: 0.9, alpha: 0.6 }); k.ctx.shake(a.x, a.z, 0.24); k.ctx.kick(aim + 0.8 * s, 0.14); weigh(c, 0.03);
 };
 /** Stoß geradeaus: Lanze, Stern an der Spitze, Keile zur Seite, Riss entlang der Bahn */
 export const poke = (L: number, W: number, color: string, stuff: Stuff, mark = '#1d1520'): CastFx['active'] => (c) => {

@@ -12,7 +12,7 @@ import { PI, lerp, pose, tuck, type Fn } from './bosses_b_parts';
 import { beard, sleeve, trouser } from './npcs_parts';
 import { shard, sway } from './enemies_d_glacier';
 import { change, drawTrunk, ramp, raw, ring, rollWeapon, size, store, trunkOf, wisp, type Row } from './wardens_b_kit';
-import { KILN_CLIPS, KILN_MOVES, flare, kettleOff, lidUp, maskOff, pour } from './wardens_b_kiln_clips';
+import { EGIL, KILN_CLIPS, KILN_MOVES, flare, kettleOff, lidUp, maskOff, pour } from './wardens_b_kiln_clips';
 
 const SOOT = cloth('#5a525f', '#443e4b', { ...raw, noise: 0.35 }), SOOTL = cloth('#8b7d80', undefined, raw), SOOTD = cloth('#38323e', undefined, raw), HIDE = leather('#7c5c48', '#5c443a', raw), HIDEL = leather('#a98562', '#84664c', raw), IRON = metal('#737784', '#525663', { ...raw, metal: 0.4 }), IROND = metal('#4d505d', '#393b47', { ...raw, metal: 0.3 }), IRONL = metal('#9a9eaa', '#777b88', { ...raw, metal: 0.45 }), BRASS = metal('#a98552', '#80633e', { ...raw, metal: 0.45 }), MASK = bone('#ece1c4', '#cdbf9c', { raw: true, noise: 0.08, stipple: true, glow: 0.24, ao: false }), MASKD = leather('#8c7657', '#6c5a44', raw), SACK = cloth('#a4906e', '#857454', { ...raw, noise: 0.3 });
 const EMBER = glow('#ff8a2e', 0.9, '#ffbe62'), CORE = glow('#ffdd9a', 0.95), DEEP = glow('#d8601e', 0.6, '#ff9638'), VOID = { c: '#15111a', noise: 0, ao: false }, SMOKE = { c: '#7f7985', c2: '#aaa4ab', raw: true, noise: 0.05, ao: false, glow: 0.1 }, COAL = cloth('#3a3640', '#29262e', raw), HAIR = cloth('#8d8687', '#6e686c', { raw: true, noise: 0.2 });
@@ -126,12 +126,13 @@ export function kilnWarden(detail: number): FigureModel {
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t, ill = c.sig === 1 && c.clip !== 'death' ? Math.max(0, Math.sin(t * 2.1)) ** 2 : 0; if (ill) { P[C.chest]! += (0.16 + 0.09 * Math.sin(t * 19)) * ill; P[C.head]! += (0.12 + 0.12 * Math.sin(t * 19 + 1)) * ill; }
     if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 2) * (c.phase > 1 ? 1.4 : 1); P[C.chest]! += -0.05 * b; P[C.spine]! += 0.02 * b + 0.05 * w; P[C.R + 1]! += 0.02 * b; P[C.head]! += 0.04 * Math.sin(t * 2 - 0.8); P[C.head + 1]! += 0.14 * Math.sin(t * 0.7) * (1 - w);
+    if (c.phase > 1) { const n = 1 - 0.6 * w, a = Math.sin(t * 3.1), h = Math.max(0, Math.sin(t * 0.9)) ** 6; P[C.hip + 1]! -= 0.05 * n; P[C.hipR]! += 0.07; P[C.spine]! += 0.07; P[C.hip]! += 0.05 * Math.sin(t * 1.55) * n; P[C.chest + 1]! += 0.08 * Math.sin(t * 1.55 - 0.5) * n; P[C.chest + 2]! += (0.04 * a + 0.12 * h) * n; P[C.head]! -= 0.1; P[C.head + 1]! += 0.3 * h; P[C.L]! += 0.1 * n; P[C.L + 1]! += 0.05 * a * n; } // der brennende Kessel treibt ihn von einem Bein aufs andere, er wirft die Schultern herum
     const g = gesture(c, 5, 2.2), k = g.k; if (g.n % 2) { P[C.L]! -= 0.18 * k; P[C.L + 1]! += 0.62 * k; P[C.L + 2]! -= 0.16 * k; P[C.hip + 1]! += (0.05 * Math.abs(Math.sin(g.u * 9)) - 0.03) * k; P[C.chest]! -= 0.1 * k; P[C.chest + 2]! += 0.1 * Math.sin(g.u * 9) * k; } // schultert den Kessel neu
     else { P[C.dR + 1]! -= 0.35 * k; P[C.R + 2]! += (0.1 + 0.09 * Math.sin(g.u * 18)) * k; P[C.dR]! += 0.2 * Math.sin(g.u * 12) * k; P[C.head]! += 0.16 * k; }
   };
   return {
     key: 'kiln_warden', geometry: s.finish(), rig, style: 'maul', height: 2.05, size: 1.08, bound: 3.2, tip: [0, 0, TIP], extra, life, sense: (x) => (x.statuses.some((y) => y.id === 'vulnerable') ? 1 : 0), clips: KILN_CLIPS, moves: KILN_MOVES, dissolve: '#ffb060', wind: 0.8, opts: { grip2: -0.4, wide: 0.1, toeOut: 0.28 },
-    stance: { hip: [0, -0.12, -0.04], hipR: [0.12, -0.14, 0.03], spine: [0.26, 0.04, 0.02], chest: [0.24, 0.06, 0.03], head: [-0.36, 0.05, -0.04], R: [-0.34, -0.5, 0.5], dR: [0.16, 0.1, 0.96], L: [0.34, -0.5, 0.5], dL: [0, 0.2, 1], two: 0, fR: [-0.05, 0, -0.14], fL: [0.06, 0, 0.16] },
+    stance: EGIL,
     gait: { swing: 0.16, swingR: 0.05, sway: 1.5, bob: 1.3, stride: 0.82, lean: 0.7, lift: 0.9 },
   };
 }

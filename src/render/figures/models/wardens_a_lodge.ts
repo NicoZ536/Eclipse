@@ -12,7 +12,7 @@ import { PI, hash, lerp, pelt, phases, pose, tuck, type Fn } from './bosses_b_pa
 import { icicle, sway } from './enemies_d_glacier';
 import { lantern, sleeve, trouser } from './npcs_parts';
 import { BRASS, FROST, HIDE, HIDED, IRON, STEEL, STEELD, WOOD, band, crownMark, hull, ramp, raw, trunkOf } from './wardens_a_kit';
-import { LODGE_CLIPS, LODGE_MOVES, POLE_TIP, heldTrap, noose } from './wardens_a_lodge_clips';
+import { ULF, LODGE_CLIPS, LODGE_MOVES, POLE_TIP, heldTrap, noose } from './wardens_a_lodge_clips';
 
 const fur = (c: string, c2: string, g = 0.1): Paint => cloth(c, c2, { raw: true, noise: 0.3, stipple: true, glow: g });
 const WOLF = fur('#c4bdae', '#e8e2d4', 0.3), WOLFD = fur('#a29b8d', '#cfc8b8', 0.16), BROWN = fur('#95734f', '#c2a077'), DARK = fur('#6f5a49', '#94795f'), HARE = fur('#c9c0ad', '#e6dfcf'), COAT = cloth('#7d674f', '#614f3e', raw), PANTS = cloth('#575a45', '#444737', raw), RUST = metal('#a08b76', '#7a6554', { ...raw, metal: 0.4 }), ROPE = cloth('#cbb583', '#a8915f', { raw: true, noise: 0.2 }), BAIT = glow('#ffb347', 1, '#ffe0a0'), GREY = cloth('#8f8a82', '#c4beb2', { raw: true, noise: 0.15 }), TOOTH: Paint = { c: '#e6dcc2', raw: true, noise: 0.05, ao: false, glow: 0.15 }, VOID: Paint = { c: '#171216', raw: true, noise: 0, ao: false };
@@ -107,12 +107,13 @@ export function lodgeWarden(detail: number): FigureModel {
   // Ruhe: lauert auf die Stange gestützt, wittert und dreht den Kopf ruckartig; oder er prüft mit dem Daumen einen Fallenzahn
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.9) * (c.phase > 1 ? 1.4 : 1); P[C.chest]! += -0.035 * b; P[C.spine]! += 0.015 * b + 0.1 * w; P[C.head]! += 0.03 * Math.sin(t * 1.9 - 0.8) - 0.1 * w; P[C.L + 1]! += 0.02 * b; P[C.dR + 2]! += 1 * w; P[C.dR + 1]! -= 0.4 * w; P[C.R + 1]! -= 0.12 * w;
+    if (c.phase > 1) { const n = 1 - 0.4 * w, a = t * 2.6, s = Math.sin(a); P[C.hip]! += 0.06 * s * n; P[C.hip + 1]! -= (0.09 + 0.03 * Math.cos(a * 2)) * n; P[C.hipR]! += 0.08; P[C.hipR + 1]! += 0.1 * s * n; P[C.spine]! += 0.08; P[C.chest + 1]! += 0.1 * Math.sin(a - 0.5) * n; P[C.head]! -= 0.18; P[C.head + 1]! -= 0.14 * Math.sin(a - 0.7) * n; P[C.L]! += 0.16 * n; P[C.L + 1]! += 0.14 * n; } // wiegt sich geduckt von Bein zu Bein wie ein Wolf vor dem Sprung
     const g = gesture(c, 5, 2.2), q = g.k, snap = (x: number) => Math.tanh(Math.sin(x) * 5); if (g.n % 2) { P[C.head]! -= 0.22 * q; P[C.head + 1]! += (0.5 * snap(g.u * 9)) * q; P[C.head + 2]! += 0.12 * snap(g.u * 9 + 1) * q; P[C.hip + 1]! -= 0.05 * q; P[C.chest + 1]! += 0.12 * snap(g.u * 9) * q; }
     else { P[C.L]! += -0.34 * q; P[C.L + 1]! += (0.36 + 0.03 * Math.sin(g.u * 30)) * q; P[C.L + 2]! += 0.1 * q; P[C.head]! += 0.2 * q; P[C.head + 1]! += 0.2 * q; P[C.head + 2]! += 0.2 * q; P[C.spine]! += 0.06 * q; }
   };
   return {
     key: 'lodge_warden', geometry: s.finish(), rig, style: 'staff', height: 2.15, size: 1.06, bound: 3.4, tip: [0, 0, POLE_TIP], extra, life, clips: LODGE_CLIPS, moves: LODGE_MOVES, dissolve: '#d9c8a4', wind: 1.2, opts: { grip2: 0.42, wide: 0.07, toeOut: 0.24, reach: POLE_TIP },
-    stance: { hip: [0, -0.12, 0.02], hipR: [0.08, -0.26, 0.02], spine: [0.24, 0.06, 0], chest: [0.24, 0.08, 0.03], head: [-0.42, 0.1, 0.06], R: [-0.36, -0.34, 0.62], dR: [-0.3, 0.86, -0.42], L: [0.2, -0.36, 0.56], dL: [-0.5, 0.3, 0.8], two: 0, fR: [-0.06, 0, -0.2, 0.15], fL: [0.05, 0, 0.2] },
+    stance: ULF,
     gait: { swing: 0.35, swingR: 0.05, sway: 0.7, bob: 0.7, stride: 1.1, lean: 1.2, lift: 1.1 },
   };
 }

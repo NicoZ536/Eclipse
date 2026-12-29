@@ -12,7 +12,7 @@ import { PI, lerp, tuck, type Fn } from './bosses_b_parts';
 import { armBand, hoop, sleeve } from './npcs_parts';
 import { icicle, shard } from './enemies_d_glacier';
 import { ICE, change, drawTrunk, hanging, raw, ramp, ring, rollWeapon, size, store, trunkOf, type Row } from './wardens_b_kit';
-import { BATH_CLIPS, BATH_MOVES, bucketTip, bucketFull, ladleFull } from './wardens_b_bath_clips';
+import { WIEBKE, BATH_CLIPS, BATH_MOVES, bucketTip, bucketFull, ladleFull } from './wardens_b_bath_clips';
 
 
 const GOWN = cloth('#4f8087', '#386067', raw), GOWNL = cloth('#8fb5b4', undefined, raw), LINEN = cloth('#d9d2bd', '#bdb49e', { raw: true, noise: 0.12 }), HIDE = leather('#94694a', '#6d4a38', raw), HIDED = leather('#5e4438', '#4a362f', raw), COPPER = metal('#c98a5c', '#99603f', { ...raw, metal: 0.45 }), COPPERD = metal('#8a5a42', '#5f3e33', { ...raw, metal: 0.35 }), WOOD = leather('#b08c62', '#8a6844', { ...raw, noise: 0.35 }), IRON = metal('#78828e', '#58616e', { ...raw, metal: 0.35 });
@@ -113,26 +113,39 @@ export function bathWarden(detail: number): FigureModel {
   });
 
   const roll = rollWeapon(), hang = hanging(70, 4.5), at = new THREE.Vector3(), mouth = new THREE.Vector3(), fill = store(() => ({ b: 1, l: 1 })), hosts = HOSTS.map(([k]) => rig.id(k)), chestB = B.chest;
+  /** Der Eimer liegt am Rock an, statt darin zu stecken: Reicht sein Boden hinein, dreht er sich um den Bügel nach außen */
+  const down = new THREE.Vector3(), out = new THREE.Vector3(), turn = new THREE.Quaternion(), WIDEST = gown.r1[0] + 0.2;
+  const aside = (S: ExtraCtx['S']) => {
+    const hip = S.p[B.hips]!, q = S.q[eimer]!, x = 2 * (q.w * q.z - q.x * q.y), y = 2 * (q.x * q.x + q.z * q.z) - 1, z = -2 * (q.y * q.z + q.w * q.x), oy = at.y + 0.45 * y, below = hip.y + (gown.y0 - H) - oy; if (below < -0.25) return;
+    const hx = at.x - hip.x, hz = at.z - hip.z, dx = hx + 0.45 * x, dz = hz + 0.45 * z, d2 = dx * dx + dz * dz; if (d2 >= WIDEST * WIDEST) return;
+    const need = (lerp(gown.r0[0], gown.r1[0], Math.min(1, Math.max(0, below / (gown.y0 - gown.y1))) ** 0.7) + 0.2) * ramp(below, -0.25, 0); if (d2 >= need * need) return;
+    const nx = hx + dx * 0.3, nz = hz + dz * 0.3, k = need / (Math.sqrt(nx * nx + nz * nz) || 1); q.premultiply(turn.setFromUnitVectors(down.set(x, y, z), out.set(nx * k - hx, oy - at.y, nz * k - hz).normalize()));
+  };
+  const SKY: V3 = [0, 1, 0.25], FROZEN = 1.42 + eis.length * 0.09 + 0.3;
   const extra = (c: ExtraCtx) => {
     const S = c.S, m = fill(c.S), k = (r: number) => 1 - Math.exp(-r * c.dt); 
     // Kelle: Schale stets nach oben bzw. zum Himmel, solange sie voll ist
-    roll(c, [0, 1, 0.25], 0, (c.clip === 'castGround' || c.clip === 'slam') && c.u > 0.86 && c.u < 1.4); S.follow(kelle); const lf = ladleFull(c.clip, c.act, c.u); m.l += (lf - m.l) * k(lf < m.l ? 40 : 9); size(S, kelle, m.l, B.wpnR);
+    roll(c, SKY, 0, (c.clip === 'castGround' || c.clip === 'slam') && c.u > 0.86 && c.u < 1.4); S.follow(kelle); const lf = ladleFull(c.clip, c.act, c.u); m.l += (lf - m.l) * k(lf < m.l ? 40 : 9); size(S, kelle, m.l, B.wpnR);
     // Eimer: in der Faust; greift sie mit beiden Händen zu, rutscht der Bügel in die Armbeuge
     const two = Math.min(1, Math.max(0, c.P[C.two]!)), f = S.p[B.foreL]!, w = S.p[B.wpnL]!; at.copy(w).lerp(mouth.copy(f).lerp(w, 0.42), ramp(two, 0, 1)); const [tx, tz] = bucketTip(c.clip, c.act, c.u, c.at); hang(c, eimer, at, 0.35, tx, tz);
+    aside(S);
     S.follow(inhalt); const bf = bucketFull(c.clip, c.act, c.u, c.at); m.b += (bf - m.b) * k(bf < m.b ? 24 : 5); if (m.b < 0.04) tuck(S, inhalt, eimer); else { S.s[inhalt] = 0.8 + 0.2 * m.b; mouth.set(0, -0.2 * (1 - m.b), 0).applyQuaternion(S.q[eimer]!); S.p[inhalt]!.add(mouth); }
     // Eis wächst Stück für Stück, sobald das Wasser sie getroffen hat
-    for (let i = 0; i < eis.length; i++) { const g = change(c, 1.42 + i * 0.09, 0.3), over1 = 1 + 0.18 * Math.sin(Math.min(1, g) * PI); size(S, eis[i]!, c.clip === 'death' ? g * (1 - 0.35 * ramp(c.u, 0.3, 0.7)) : g * over1, hosts[i]!); }
-    for (let i = 0; i < guss.length; i++) { const t = c.act === 'phase' ? (c.at - 1.16 - i * 0.07) / 0.34 : -1; if (t <= 0 || t >= 1) { tuck(S, guss[i]!, chestB); continue; } mouth.set(0, -0.2, 0).applyQuaternion(S.q[eimer]!).add(S.p[eimer]!); S.p[guss[i]!]!.copy(mouth).lerp(at.copy(S.p[B.head]!), t); S.p[guss[i]!]!.y -= 0.5 * t * t - 0.12 * (i % 2); S.p[guss[i]!]!.x += 0.12 * Math.sin(i * 2.4) * t; S.q[guss[i]!]!.identity(); S.s[guss[i]!] = 0.6 + 0.8 * Math.sin(t * PI); }
+    if (c.phase > 1 && c.act !== 'phase' && c.clip !== 'death' && c.pt > FROZEN) for (const e of eis) S.s[e] = 1; // längst zugefroren
+    else for (let i = 0; i < eis.length; i++) { const g = change(c, 1.42 + i * 0.09, 0.3), over1 = 1 + 0.18 * Math.sin(Math.min(1, g) * PI); size(S, eis[i]!, c.clip === 'death' ? g * (1 - 0.35 * ramp(c.u, 0.3, 0.7)) : g * over1, hosts[i]!); }
+    if (c.act !== 'phase') for (const g of guss) tuck(S, g, chestB);
+    else for (let i = 0; i < guss.length; i++) { const t = (c.at - 1.16 - i * 0.07) / 0.34; if (t <= 0 || t >= 1) { tuck(S, guss[i]!, chestB); continue; } mouth.set(0, -0.2, 0).applyQuaternion(S.q[eimer]!).add(S.p[eimer]!); S.p[guss[i]!]!.copy(mouth).lerp(at.copy(S.p[B.head]!), t); S.p[guss[i]!]!.y -= 0.5 * t * t - 0.12 * (i % 2); S.p[guss[i]!]!.x += 0.12 * Math.sin(i * 2.4) * t; S.q[guss[i]!]!.identity(); S.s[guss[i]!] = 0.6 + 0.8 * Math.sin(t * PI); }
   };
   // Ruhe: Kelle über der Schulter ist zu bequem, sie hält sie bereit; dazwischen wringt sie die Finger oder klopft Eis von der Schürze
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.7) * (c.phase > 1 ? 1.5 : 1); P[C.chest]! += -0.045 * b; P[C.spine]! += 0.015 * b + 0.04 * w; P[C.R + 1]! += 0.02 * b; P[C.head]! += 0.03 * Math.sin(t * 1.7 - 0.8); P[C.hipR + 2]! += 0.03 * Math.sin(t * 0.8) * (1 - w);
+    if (c.phase > 1) { const k = 1 - 0.6 * w, s = Math.sin(t * 1.3), q2 = Math.max(0, Math.sin(t * 0.7)) ** 8; P[C.hip + 1]! -= 0.05 * k; P[C.hip]! += 0.05 * s * k; P[C.hipR + 2]! += 0.06 * s * k; P[C.chest + 2]! -= 0.07 * Math.sin(t * 1.3 - 0.5) * k; P[C.L]! += 0.16 * k; P[C.L + 1]! += (0.1 - 0.06 * s) * k; P[C.R]! -= 0.06 * k; P[C.chest]! += (0.05 + 0.02 * Math.sin(t * 41)) * q2; P[C.head]! += 0.03 * Math.sin(t * 47) * q2; } // balanciert auf dem Eis, die Arme zur Seite, und schlottert
     const g = gesture(c, 5.5, 2.2), q = g.k; if (g.n % 2) { P[C.head + 1]! += 0.5 * q; P[C.head]! += 0.25 * q; P[C.L]! += 0.2 * q; P[C.L + 1]! += (0.34 + 0.05 * Math.sin(g.u * 26)) * q; P[C.chest + 2]! += 0.08 * q; } // schüttelt den Eimer und prüft das Wasser
     else { P[C.R + 1]! += (0.12 + 0.12 * Math.abs(Math.sin(g.u * 10))) * q; P[C.chest]! -= 0.06 * q; P[C.head + 1]! -= 0.4 * q; P[C.hip + 1]! += 0.02 * Math.sin(g.u * 20) * q; } // klopft mit der Kelle den Takt
   };
   return {
     key: 'bath_warden', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.05, bound: 3, tip: [0, 0, TIP + R * 0.8], extra, life, clips: BATH_CLIPS, moves: BATH_MOVES, dissolve: '#bfe6f2', wind: 0.9, opts: { grip2: -0.38, wide: 0.08, toeOut: 0.28 },
-    stance: { hip: [0, -0.06, 0], hipR: [0.02, 0.1, 0.03], spine: [0.05, -0.04, -0.02], chest: [0.04, -0.06, -0.03], head: [-0.04, 0, 0.03], R: [-0.42, -0.5, 0.52], dR: [-0.12, 0.02, 0.98], L: [0.42, -0.72, 0.36], dL: [0, 0.2, 1], two: 0, fR: [-0.04, 0, -0.08], fL: [0.05, 0, 0.14] },
+    stance: WIEBKE,
     gait: { swing: 0.18, swingR: 0.05, sway: 1.5, bob: 1.3, stride: 0.8, lean: 0.8, lift: 0.9 },
   };
 }

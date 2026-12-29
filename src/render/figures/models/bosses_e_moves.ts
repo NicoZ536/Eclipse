@@ -3,7 +3,6 @@ import { C, type Key, type Pose } from '../anim/pose';
 import type { MoveSet } from '../anim/clips';
 import { forge, harder, on } from './force_kit';
 
-const hold = { fullBody: true, blend: 0.2, sustain: true } as const;
 /**
  * Osric hat Angst und versteckt sie hinter seinem Amt: Vor jedem Schlag zögert er, holt dann viel zu weit aus, und der Lärm seines eigenen Hammers lässt ihn zusammenfahren.
  * Er ist alt und trägt einen Mantel wie eine Glocke; seine Füße machen kleine, hastige Schritte darunter. Je mehr Leute an der Tür rütteln, desto weniger Ratsherr bleibt übrig.
@@ -97,17 +96,3 @@ export const OSRIC_MOVES: MoveSet = {
   'os_gavel@2': blow(harder(GAVEL, 0.05, 0.1, 0.9), { ...maul, main: 'R', swing: 0.17, follow: 0.14, lead: 0.9, add: wince(1.5) }), 'os_keys@2': blow(harder(KEYS, 0.06, 0.12, 0.9), { main: 'L', swing: 0.16, follow: 0.24, heft: 0.7, add: wince(1) }), 'os_decree@2': blow(harder(DECREE, 0.05, 0.1, 1), { main: 'L', swing: 0.15, follow: 0.24, heft: 0.6 }),
 };
 /** Szenen Osrics aus life_under.ts mit Schritten und Verzug der Glieder */ export const osricScene = revise;
-/** Stab senkrecht aufgestellt, Kopf im Nacken, die Linke am Mund: Er ruft und hört nicht auf. */
-const CALL: Key[] = [
-  { u: 0.4, two: 0, hip: [0, -0.02, 0], hipR: [0.04, 0, 0], spine: [0.1, 0, 0], chest: [0.12, 0, 0], head: [0.1, 0, 0], R: [-0.42, -0.1, 0.34], dR: [0, 1, 0.05], L: [0.24, -0.1, 0.5], dL: [-0.6, 0.2, 0.7], jaw: 0.2, fR: [-0.13, 0, -0.1], fL: [0.13, 0, 0.14] },
-  { u: 0.95, hip: [0, 0.03, 0.02], hipR: [-0.08, 0, 0], spine: [-0.16, 0, 0], chest: [-0.22, 0, 0], head: [-0.26, 0, 0], R: [-0.46, 0.06, 0.3], dR: [-0.08, 0.99, 0], L: [0.2, 0.16, 0.34], dL: [-0.5, 0.7, 0.4], jaw: 1 },
-  { u: 2, hip: [0, 0.03, 0.02], hipR: [-0.08, 0, 0], spine: [-0.16, 0, 0], chest: [-0.22, 0, 0], head: [-0.26, 0, 0], R: [-0.46, 0.06, 0.3], dR: [-0.08, 0.99, 0], L: [0.2, 0.16, 0.34], dL: [-0.5, 0.7, 0.4], jaw: 1 },
-  { u: 2.6, two: 0, hip: [0, -0.05, 0], hipR: [0, -0.1, 0], spine: [0, 0.04, 0], chest: [0, 0.06, 0], head: [-0.06, 0.08, 0], R: [-0.34, -0.34, 0.36], dR: [-0.05, 0.98, 0.15], L: [0.2, -0.26, 0.42], dL: [-0.55, 0.1, 0.8], jaw: 0, fR: [-0.13, 0, -0.1], fL: [0.13, 0, 0.14] },
-];
-/** Der Mund geht im Takt der Wörter, der Stab schlägt dazu auf. */
-const speak = (p: Pose, t: number, u: number) => { if (u < 0.8 || u > 2.1) return; p[C.jaw]! = 0.35 + 0.65 * Math.abs(Math.sin(t * 7.3)) * (0.6 + 0.4 * Math.sin(t * 2.1)); p[C.head + 1]! += Math.sin(t * 1.4) * 0.35; const b = Math.max(0, Math.sin(t * 4.2)); p[C.R + 1]! += b * b * 0.09; p[C.chest]! += b * 0.04; };
-export const CRIER_MOVES: MoveSet = {
-  wz_proclaim: { k: CALL, o: { ...hold, add: speak } },
-  wz_shout: { k: CALL, o: { fullBody: true, blend: 0.16, add: (p, _t, u) => { if (u > 0.9 && u < 2) p[C.chest]! += 0.3 * Math.exp(-(u - 0.9) * 4); } } },
-  wz_gather: { k: CALL, o: { fullBody: true, blend: 0.18, add: speak } },
-};

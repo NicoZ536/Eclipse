@@ -12,7 +12,7 @@ import { PI, hash, lerp, phases, pose, tuck } from './bosses_b_parts';
 import { icicle, sway } from './enemies_d_glacier';
 import { book, sleeve } from './npcs_parts';
 import { BRASS, FROST, HIDE, HIDED, IRON, STEELD, band, crownMark, hull, ramp, raw, trunkOf } from './wardens_a_kit';
-import { ARCHIVE_CLIPS, ARCHIVE_MOVES, STAFF_TIP, heldCandle } from './wardens_a_archive_clips';
+import { SIGMAR, ARCHIVE_CLIPS, ARCHIVE_MOVES, STAFF_TIP, heldCandle } from './wardens_a_archive_clips';
 
 const NIGHT = cloth('#51515c', '#3a3a45', raw), NIGHTL = cloth('#6f6f7c', '#53535f', raw), LINING = cloth('#a19a94', '#827b78', raw), EDGE = cloth('#bdb6b0', undefined, { raw: true, noise: 0.15 }), HAT = { ...IRON, c: '#6a6c78', c2: '#4b4d59' } as Paint, HATL = { ...STEELD, c: '#9296a3', c2: '#747986' } as Paint, WAX: Paint = { c: '#e9dfc2', c2: '#cdbf9c', raw: true, noise: 0.08, glow: 0.2, ao: false }, WICK: Paint = { c: '#1c1822', raw: true, noise: 0, ao: false }, SMOKE: Paint = { c: '#3b3552', c2: '#7a7099', raw: true, noise: 0.1, ao: false, glow: 0.12 };
 const WARM = glow('#ffc766', 1, '#ffe7ad'), CHILL = glow('#a98bff', 1, '#dccfff'), GLOVE = cloth('#8b8597', '#6c677a', raw);
@@ -98,13 +98,14 @@ export function archiveWarden(detail: number): FigureModel {
   // Ruhe: steht fast reglos; dann dreht sich der Löscher langsam zur Seite, oder er drückt mit zwei Fingern einen Docht auf dem Joch aus
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.1); P[C.chest]! += -0.02 * b + 0.05 * w; P[C.hip + 1]! += 0.012 * b; P[C.hip]! += 0.015 * Math.sin(t * 0.5) * (1 - w); P[C.head]! += 0.02 * Math.sin(t * 1.1 - 0.8); P[C.L + 1]! += 0.02 * b; P[C.hipR]! += 0.08 * w; P[C.R + 1]! += 0.015 * b;
+    if (c.phase > 1) { const k = 1 - 0.6 * w, a = t * 3.1, z = Math.sin(t * 0.8), n = Math.tanh(z * 6); P[C.hip + 1]! -= 0.05 * k; P[C.spine]! += 0.12 * k; P[C.chest]! += 0.1 * k + 0.03 * Math.sin(a); P[C.chest + 1]! += 0.12 * n * k; P[C.head]! -= 0.1 * k; P[C.head + 1]! += 0.4 * n * k; P[C.head + 2]! += 0.1 * Math.sin(t * 1.7) * k; P[C.L]! -= 0.1 * k; P[C.L + 1]! += (0.3 + 0.06 * Math.sin(a * 1.6)) * k; P[C.L + 2]! += 0.3 * k; } // tastet mit der freien Hand voraus und fährt bei jedem Lichtschein herum
     const g = gesture(c, 6.5, 3), q = g.k; if (g.n % 2) { P[C.head + 1]! += 0.9 * Math.sin(g.u * PI * 1.5) * q; P[C.chest + 1]! += 0.2 * Math.sin(g.u * PI * 1.5) * q; P[C.head + 2]! += 0.16 * q; }
     else { P[C.L]! += 0.26 * q; P[C.L + 1]! += (0.98 + 0.03 * Math.sin(g.u * 40)) * q; P[C.L + 2]! -= 0.28 * q; P[C.head + 1]! += 0.5 * q; P[C.head + 2]! += 0.1 * q; P[C.head]! -= 0.1 * q; }
   };
   return {
     key: 'archive_warden', geometry: s.finish(), rig, style: 'staff', height: 2.35, size: 1.02, bound: 3.2, tip: [0, 0, STAFF_TIP], extra, life, clips: ARCHIVE_CLIPS, moves: ARCHIVE_MOVES, dissolve: '#8f7fd0', wind: 1.5, opts: { grip2: 0.4, wide: 0.02, toeOut: 0.1, reach: STAFF_TIP },
     veil: (act, u) => (act === 'sm_glide' ? (u < 1 ? 1 - ramp(u, 0.55, 0.96) : ramp(u, 1.05, 2.3)) : 1),
-    stance: { hip: [0, -0.02, 0], hipR: [0, -0.1, 0], spine: [0.05, 0.03, 0], chest: [0.05, 0.05, 0], head: [0.06, 0.02, 0.02], R: [-0.44, -0.34, 0.5], dR: [-0.06, 0.99, -0.04], L: [0.18, -0.56, 0.42], dL: [-0.6, 0.3, 0.7], two: 0, fR: [0, 0, -0.04], fL: [0, 0, 0.06] },
+    stance: SIGMAR,
     gait: { swing: 0.06, swingR: 0.03, sway: 0.25, bob: 0.15, stride: 0.55, lean: 1.4, lift: 0.3 },
   };
 }

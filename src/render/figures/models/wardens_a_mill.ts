@@ -15,7 +15,7 @@ import { surface } from './enemies_a_util';
 import { icicle, snowPad } from './enemies_d_glacier';
 import { book, feather, sleeve, trouser } from './npcs_parts';
 import { BRASS, COLD, FLOUR, FROST, GOLD, HIDE, HIDED, IRON, STEEL, STEELD, WOOD, aimQ, band, crownMark, fling, hull, link, ramp, raw, trunkOf } from './wardens_a_kit';
-import { MILL_CLIPS, MILL_MOVES, stoneGone, stoneReach } from './wardens_a_mill_clips';
+import { GUNNAR, MILL_CLIPS, MILL_MOVES, stoneGone, stoneReach } from './wardens_a_mill_clips';
 
 const COAT = cloth('#747850', '#5b5f40', raw), COATL = cloth('#a9a57c', undefined, raw), PANTS = cloth('#5b5348', '#453f38', raw), SACK = cloth('#b79f74', '#94805b', raw), GRIT = stone('#b9ae9b', '#d2c8b5', { raw: true, noise: 0.22 }), GRITD = stone('#857b6e', '#6d655b', raw), RUFF = cloth('#efe8d8', '#d9cfba', { raw: true, noise: 0.06, glow: 0.34, ao: false }), HAIR = cloth('#6b5a4a', '#cfc6b4', { raw: true, noise: 0.15 });
 const FACE: FaceOpt = { tone: '#d0a184', deep: '#8a5a50', warm: '#cc7f66', iris: '#4a5a3c', nose: [1.2, 1.7, 0.2], brow: HAIR, browW: 1.7, browTilt: 0.9, lids: 0.55, age: 0.4, jaw: 1.5, cheek: 1.75, smile: -0.2, lit: 1.42 };
@@ -111,17 +111,18 @@ export function millWarden(detail: number): FigureModel {
     if (!gone) { S.p[block]!.copy(pos); seg.copy(pos).sub(hand); aimQ(seg, m.up, S.q[block]!); S.s[block] = m.k; const z = p.a * (c.act === 'phase' ? ramp(c.at, 1.3, 2.1) : 1); S.p[teeth]!.copy(pos); S.q[teeth]!.copy(S.q[block]!); if (z < 0.04) tuck(S, teeth, block); else S.s[teeth] = m.k * (0.72 + 0.28 * z); }
     // Glieder: gespannt eine Gerade, sonst hängen sie durch; ohne Stein baumelt nur der Rest
     if (gone) { seg.set(0, -0.62, 0).multiplyScalar(c.act ? 0.15 : 1).addScaledVector(dir, c.act ? 0.8 : 0.16); pos.copy(hand).add(seg); } const len = seg.length(), dist = gone ? len : Math.max(0.12, len - R - 0.1), sag = gone ? 0 : Math.sqrt(Math.max(0, 0.27 - dist * dist)) * 0.32; seg.normalize();
-    for (let i = 0; i < LINKS; i++) { const t = (i + 0.9) / (LINKS + 0.4), b = chain[i]!; S.p[b]!.copy(hand).addScaledVector(dir, 0.1 * (1 - t)).addScaledVector(seg, dist * t); S.p[b]!.y = Math.max(0.03, S.p[b]!.y - sag * 4 * t * (1 - t)); want.copy(seg); want.y += sag * 4 * (t * 2 - 1); aimQ(want, side.set(0.2, 1, 0.3), S.q[b]!); S.s[b] = 1; }
+    for (let i = 0; i < LINKS; i++) { const t = (i + 0.9) / (LINKS + 0.4), b = chain[i]!; S.p[b]!.copy(hand).addScaledVector(dir, 0.1 * (1 - t)).addScaledVector(seg, dist * t); S.p[b]!.y = Math.max(0.03, S.p[b]!.y - sag * 4 * t * (1 - t)); want.copy(seg); want.y += sag * 4 * (t * 2 - 1); aimQ(want, side.set(0.2, 1, 0.3), S.q[b]!); S.s[b] = Math.min(1.7, Math.max(1, dist * 1.35)); /* weit ausgefahren ziehen sich die Glieder lang, sonst klafften Lücken */ }
   };
   // Ruhe: Bauch vor, Daumen am Gürtel. Er wiegt den Geldsack in der Hand oder zwirbelt den Bart
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.7) * (c.phase > 1 ? 1.5 : 1); P[C.chest]! += -0.05 * b; P[C.spine]! += -0.02 * b + 0.05 * w; P[C.R + 1]! += 0.02 * b + 0.1 * w; P[C.head]! += 0.04 * Math.sin(t * 1.7 - 0.8); P[C.hip]! += 0.02 * Math.sin(t * 0.6) * (1 - w); P[C.hipR + 2]! += 0.02 * Math.sin(t * 0.6) * (1 - w);
+    if (c.phase > 1) { const a = t * 1.25, k = 1 - 0.5 * w; P[C.hip]! += 0.07 * Math.sin(a) * k; P[C.hipR + 2]! += 0.05 * Math.sin(a) * k; P[C.hipR]! -= 0.05; P[C.chest + 2]! += 0.06 * Math.sin(a - 0.5) * k; P[C.head + 2]! += 0.1 * Math.sin(a - 1) * k; P[C.head + 1]! += 0.12 * Math.cos(a - 1) * k; P[C.L]! += 0.14 * k; P[C.L + 1]! += 0.05 * Math.sin(a * 2) * k; } // nach dem vielen Drehen schwankt der Boden unter ihm
     const g = gesture(c, 6, 2.6), q = g.k; if (g.n % 2) { P[C.L]! += -0.05 * q; P[C.L + 1]! += (0.2 + 0.09 * Math.sin(g.u * 26)) * q; P[C.L + 2]! += 0.42 * q; P[C.dL + 1]! += 0.8 * q; P[C.head]! += 0.3 * q; P[C.head + 1]! += 0.42 * q; P[C.chest + 1]! += 0.1 * q; }
     else { P[C.L]! += -0.42 * q; P[C.L + 1]! += (0.86 + 0.02 * Math.sin(g.u * 34)) * q; P[C.L + 2]! += 0.44 * q; P[C.head]! -= 0.12 * q; P[C.head + 1]! -= 0.2 * q; P[C.head + 2]! += 0.1 * q; }
   };
   return {
     key: 'mill_warden', geometry: s.finish(), rig, style: 'maul', height: 2, size: 1.08, bound: 3.2, tip: [0, 0, REACH + 0.12], extra, life, clips: MILL_CLIPS, moves: MILL_MOVES, sense: stoneAway, dissolve: '#efe6cf', wind: 1, opts: { grip2: -0.24, wide: 0.12, toeOut: 0.42 },
-    stance: { hip: [0, -0.06, 0.02], hipR: [-0.04, -0.06, 0.01], spine: [-0.05, 0.02, 0], chest: [0.0, 0.03, 0.02], head: [0.04, 0.03, -0.03], R: [-0.42, -0.6, 0.44], dR: [-0.42, -0.72, 0.56], L: [0.24, -0.74, 0.26], dL: [-0.3, 0.4, 0.86], two: 0, fR: [-0.05, 0, -0.06], fL: [0.05, 0, 0.08] },
+    stance: GUNNAR,
     gait: { swing: 0.16, swingR: 0.06, sway: 1.9, bob: 1.4, stride: 0.74, lean: 0.5, lift: 0.9 },
   };
 }

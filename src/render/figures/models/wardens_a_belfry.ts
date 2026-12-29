@@ -12,7 +12,7 @@ import { surface } from './enemies_a_util';
 import { icicle, sway } from './enemies_d_glacier';
 import { sleeve, trouser } from './npcs_parts';
 import { BRASS, COLD, FROST, HIDE, HIDED, IRON, LINEN, STEELD, WOOD, band, crownMark, fling, hull, raw, trunkOf } from './wardens_a_kit';
-import { BELFRY_CLIPS, BELFRY_MOVES, CLAPPER_TIP, bellBlow, clapperFlight, waxOut } from './wardens_a_belfry_clips';
+import { TORGE, BELFRY_CLIPS, BELFRY_MOVES, CLAPPER_TIP, bellBlow, clapperFlight, waxOut } from './wardens_a_belfry_clips';
 
 const CLOTH = cloth('#557479', '#40595f', raw), CLOTHD = cloth('#4a5963', '#38454e', raw), PLATE = metal('#a5aaa6', '#7f8786', { ...raw, metal: 0.45 }), PATINA = metal('#86a698', '#64806f', { ...raw, metal: 0.3 }), BRONZE = metal('#cf9a50', '#a3763c', { ...raw, metal: 0.45, noise: 0.18, glow: 0.12 }), WAX: Paint = { c: '#ecd08a', c2: '#d6b264', raw: true, noise: 0.08, glow: 0.3, ao: false }, STRAW = cloth('#dccb95', '#c2ab6e', { raw: true, noise: 0.35, glow: 0.12 }), ROPE = cloth('#cdb78a', '#a48d60', raw), DARKB: Paint = { c: '#2b2420', raw: true, noise: 0.1, ao: false }, SHINE = glow('#ffcf6e', 1, '#ffeab8'), STUBBLE = cloth('#5c4c40', undefined, { raw: true });
 const FACE: FaceOpt = { tone: '#c99c7e', deep: '#7c554a', warm: '#c67f64', iris: '#3f5560', nose: [1.1, 1.7, 0.6], brow: STUBBLE, browW: 2.1, browTilt: 0.8, lids: 0.6, age: 0.6, jaw: 1.7, cheek: 1.2, stubble: 0.9, smile: -0.5, lit: 1.42 };
@@ -102,12 +102,13 @@ export function belfryWarden(detail: number): FigureModel {
   // Ruhe: stützt sich breit auf den Klöppel, schiebt das Wachs im Ohr zurecht oder rüttelt misstrauisch an der Glocke
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.5) * (c.phase > 1 ? 1.4 : 1); P[C.chest]! += -0.045 * b; P[C.spine]! += 0.015 * b + 0.06 * w; P[C.R + 1]! += 0.015 * b + 0.12 * w; P[C.dR + 1]! += 0.35 * w; P[C.head]! += 0.03 * Math.sin(t * 1.5 - 0.8); P[C.head + 1]! += 0.12 * Math.sin(t * 0.43) * (1 - w);
+    if (c.phase > 1) { const k = 1 - 0.5 * w, a = t * 1.9, h = Math.max(0, Math.sin(a)) ** 6; P[C.hip]! += 0.05 * Math.sin(a * 0.5) * k; P[C.hip + 1]! -= 0.05 * k + 0.05 * h; P[C.hipR + 2]! += 0.05 * Math.sin(a * 0.5) * k; P[C.chest]! += 0.12 * h + 0.03; P[C.head]! += 0.14 * h; P[C.head + 1]! += 0.18 * Math.sin(a * 0.5 - 0.6) * k; P[C.head + 2]! += 0.12 * Math.sin(a) * k; P[C.L]! += 0.1 * k; P[C.L + 1]! += 0.12 * k; } // Bei jedem Schwung der Glocke zuckt er zusammen und schüttelt den Kopf frei
     const g = gesture(c, 6, 2.4), q = g.k; if (g.n % 2) { P[C.L]! += -0.04 * q; P[C.L + 1]! += (0.86 + 0.03 * Math.sin(g.u * 44)) * q; P[C.L + 2]! += 0.12 * q; P[C.head + 2]! += 0.24 * q; P[C.head]! += 0.08 * q; P[C.head + 1]! += 0.2 * q; }
     else { P[C.L]! += 0.1 * q; P[C.L + 1]! += 1.05 * q; P[C.L + 2]! -= 0.3 * q; P[C.head + 1]! += 0.8 * q; P[C.chest + 1]! += (0.24 + 0.05 * Math.sin(g.u * 38)) * q; }
   };
   return {
     key: 'belfry_warden', geometry: s.finish(), rig, style: 'maul', height: 2.35, size: 1.04, bound: 3.2, tip: [0, 0, CLAPPER_TIP - 0.1], extra, life, clips: BELFRY_CLIPS, moves: BELFRY_MOVES, dissolve: '#ffe0a0', wind: 0.9, opts: { grip2: 0.32, wide: 0.12, toeOut: 0.3 },
-    stance: { hip: [0, -0.07, 0], hipR: [0.02, -0.06, 0], spine: [0.05, 0.02, 0], chest: [0.05, 0.03, 0.02], head: [-0.04, 0.03, 0], R: [-0.44, -0.62, 0.46], dR: [-0.3, -0.78, 0.6], L: [0.42, -0.74, 0.26], dL: [-0.1, 0.55, 0.83], two: 0, fR: [-0.05, 0, -0.08], fL: [0.05, 0, 0.12] },
+    stance: TORGE,
     gait: { swing: 0.14, swingR: 0.05, sway: 1.5, bob: 1.4, stride: 0.84, lean: 0.7, lift: 0.95 },
   };
 }

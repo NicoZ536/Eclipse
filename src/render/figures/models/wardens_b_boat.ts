@@ -13,7 +13,7 @@ import { PI, lerp, pose, tuck, type Fn } from './bosses_b_parts';
 import { beard, sleeve, trouser } from './npcs_parts';
 import { icicle, shard, sway } from './enemies_d_glacier';
 import { ICE, Strand, change, coil, cord, drawTrunk, hanging, ramp, raw, ring, size, trunkOf, type Row } from './wardens_b_kit';
-import { BOAT_CLIPS, BOAT_MOVES, SUNK, away, netHeld, slideOf } from './wardens_b_boat_clips';
+import { HAKON, BOAT_CLIPS, BOAT_MOVES, SUNK, away, netHeld, slideOf } from './wardens_b_boat_clips';
 
 const OIL = cloth('#b8964a', '#9a7a3e', { ...raw, noise: 0.2 }), OILD = cloth('#87693a', '#6d5534', raw), OILL = cloth('#d6bd7a', undefined, raw), WOOL = cloth('#50737c', '#3d5a65', raw), WOOLL = cloth('#8fabae', undefined, raw), HIDE = leather('#6b5648', '#4e4039', raw), ROPE = leather('#c3aa7c', '#a08558', { ...raw, noise: 0.35 }), WOOD = leather('#9a7a58', '#755a42', { ...raw, noise: 0.35 }), STEEL = metal('#9fb0bb', '#74848f', { ...raw, metal: 0.45 }), STEELD = metal('#5f707c', '#475560', { ...raw, metal: 0.35 }), BRASS = metal('#a88f5c', '#806a44', { ...raw, metal: 0.45 });
 const HAIR = cloth('#c4c1b4', '#a19f98', { raw: true, noise: 0.14 }), GLASS = glow('#58cfd0', 0.8, '#b4f0ea'), GLASSD = glow('#3f8f94', 0.35, '#79c4c2'), NET = leather('#8a8f7a', '#6d7364', raw);
@@ -121,12 +121,13 @@ export function boatWarden(detail: number): FigureModel {
   // Ruhe: federt in den Knien wie auf Deck, prüft die Leine oder späht unter dem Hutrand übers Eis
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t, sunk = under(c); if (sunk > 0) for (const [i, v] of SUNK) P[i]! += (v + (i === C.R + 1 || i === C.L + 1 ? 0.035 * Math.sin(t * 7 + i) : 0) - (i === C.L + 1 ? 0.17 : 0) - P[i]!) * sunk; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.6), r = Math.sin(t * 0.9) * (1 - w); P[C.chest]! += -0.035 * b; P[C.R + 1]! += 0.015 * b; P[C.hip]! += 0.035 * r; P[C.hipR + 2]! += 0.035 * r; P[C.chest + 2]! -= 0.05 * r; P[C.head + 2]! -= 0.03 * r; P[C.dR + 1]! += 0.12 * w; P[C.spine]! += 0.05 * w;
+    if (c.phase > 1) { const k = 1 - 0.6 * w, a = t * 2.2, s = Math.sin(a), up = Math.max(0, s) ** 3; P[C.hip + 1]! -= 0.09 * k; P[C.hip]! += 0.07 * s * k; P[C.hipR + 2]! += 0.05 * s * k; P[C.fL + 1]! += 0.05 * up * k; P[C.fR + 1]! += 0.05 * Math.max(0, -s) ** 3 * k; P[C.head]! += 0.12 * (0.5 + 0.5 * Math.sin(t * 0.8)) * k; P[C.L]! += 0.2 * k; P[C.L + 1]! += 0.12 * k; } // verlagert das Gewicht von Fuß zu Fuß und schielt aufs Eis unter sich
     const g = gesture(c, 5, 2.4), q = g.k; if (g.n % 2) { P[C.L]! -= 0.28 * q; P[C.L + 1]! += (0.24 + 0.09 * Math.sin(g.u * 22)) * q; P[C.L + 2]! += (0.1 - 0.08 * Math.sin(g.u * 22)) * q; P[C.head]! += 0.2 * q; P[C.head + 1]! += 0.3 * q; } // holt die Leine ein Stück ein
     else { P[C.head + 1]! += 0.75 * Math.sin(g.u * PI * 2) * q; P[C.head]! -= 0.12 * q; P[C.hip + 1]! -= 0.05 * q; P[C.chest + 1]! += 0.2 * Math.sin(g.u * PI * 2) * q; }
   };
   return {
     key: 'boat_warden', geometry: s.finish(), rig, capsules: coatCaps(rig, 0.2), style: 'maul', height: 2.2, size: 1.1, bound: 3, tip: [0, 0, TIP], extra, life, sense: (a, w) => (w.state.zones.some((q) => q.look === 'warden_sunk' && q.ownerId === a.id) ? 1 : 0), clips: BOAT_CLIPS, moves: BOAT_MOVES, dissolve: '#a8e0e0', wind: 1.2, opts: { grip2: -0.42, wide: 0.06, toeOut: 0.22 },
-    stance: { hip: [0, -0.1, 0], hipR: [0.06, -0.22, 0.02], spine: [0.14, 0.04, 0], chest: [0.1, 0.08, 0.02], head: [-0.2, 0.1, 0], R: [-0.42, -0.42, 0.42], dR: [0.3, 0.26, 0.92], L: [0.36, -0.5, 0.54], dL: [0, 0.1, 1], two: 0, fR: [-0.04, 0, -0.2], fL: [0.05, 0, 0.2] },
+    stance: HAKON,
     gait: { swing: 0.18, swingR: 0.06, sway: 1.2, bob: 1.1, stride: 1.05, lean: 1.1 },
   };
 }
