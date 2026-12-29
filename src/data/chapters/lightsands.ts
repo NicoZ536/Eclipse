@@ -1,7 +1,7 @@
 /**
  * Kapitel der Wüste am Leuchtturm (Etappe 4), nach dem Jagdbrett. Erst Kasimirs Spur, dann die Leute, die ihm helfen müssen, dann Licht, um sein Lager zu finden. Danach ist er selbst dran.
  * Zuletzt bringen die Helden Nesrin zurück, was er gestohlen hat. Sie sieht Fremde mit ihren Lampen und hält sie für Diebe.
- * Jeder Auftrag spielt mit Licht und Schatten: Räume in gen/regions/lightsands_{story,free}, Höhepunkte in quests/moments/lightsands. Belohnung je Etappe: `perk`, Wirkung in sim/world/sands.
+ * Jeder Auftrag spielt mit Licht und Schatten: Räume in gen/regions/lightsands_orte1–4, Höhepunkte in quests/moments/lightsands. Belohnung je Etappe: `perk`, Wirkung in sim/world/sands.
  * Bericht: docs/befunde/kapitel-wueste.md
  */
 import type { ChapterDef } from './types';
