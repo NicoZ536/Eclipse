@@ -37,5 +37,5 @@ export function sanitizeSetup(raw: any): PlayerSetup {
 }
 export function sanitizeInput(i: PlayerInput, x: number, z: number): PlayerInput {
   const l = hypot(i.mx, i.mz), k = l > 1 ? 1 / l : 1, f = (v: number, d: number) => (Number.isFinite(v) ? v : d);
-  return { seq: i.seq, mx: f(i.mx * k, 0), mz: f(i.mz * k, 0), aimX: clamp(f(i.aimX, x), x - 60, x + 60), aimZ: clamp(f(i.aimZ, z), z - 60, z + 60), buttons: i.buttons & 0x1fff, targetId: i.targetId };
+  return { seq: i.seq, mx: f(i.mx * k, 0), mz: f(i.mz * k, 0), aimX: clamp(f(i.aimX, x), x - 60, x + 60), aimZ: clamp(f(i.aimZ, z), z - 60, z + 60), buttons: i.buttons & 0x7fff, targetId: i.targetId };
 }

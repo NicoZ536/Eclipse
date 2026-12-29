@@ -3,7 +3,7 @@ import { haulOf } from '../sim/movement';
 import type { GameSession } from '../contracts/app';
 import type { Actor, GameCommand, MapSpec, PlayerInput, PlayerSetup, SimEvent, WorldState, LevelMap, RunPlayerLoot } from '../contracts/sim';
 import type { RegionId } from '../contracts/ids';
-import { TICK } from '../contracts/sim';
+import { BTN, TICK, TIRED, WINDED } from '../contracts/sim';
 import { World, emptyIntent } from '../sim/World';
 import { dodgeOf, playAnim, setAction } from '../sim/combat/actions';
 import { Abilities } from '../sim/registry';
@@ -120,9 +120,10 @@ export class ClientSession implements GameSession {
     try { this.pred.stepPredicted(this.bodies()); } catch (e) { console.warn('Vorhersage übersprungen', e); }
     this.hist.push({ seq: i.seq, x: m.x, z: m.z, energy: m.energy, stamina: m.stamina }); if (this.hist.length > 180) this.hist.shift();
     for (const k in m.cooldowns) if (m.cooldowns[k]! > (cds[k] ?? 0) + 0.001) this.cdSeq.set(k, i.seq);
+    if (m.mem.winded && !m.action && sent.buttons & BTN.sprint) sent.buttons |= WINDED;
     for (const e of this.pred.drain()) {
       if (e.type === 'cast' || e.type === 'dodge') { this.expect.push({ key: keyOf(e), seq: i.seq }); if (this.expect.length > 40) this.expect.shift(); this.out.push({ ...e, actorId: this.localId }); }
-      else if (e.type === 'denied') { this.refused.push({ reason: e.reason, at: this.clock }); if (this.refused.length > 20) this.refused.shift(); this.out.push({ ...e, playerId: this.localId }); }
+      else if (e.type === 'denied') { if (e.reason === 'stamina') sent.buttons |= TIRED; this.refused.push({ reason: e.reason, at: this.clock }); if (this.refused.length > 20) this.refused.shift(); this.out.push({ ...e, playerId: this.localId }); }
     }
     this.pendingInputs.push(sent); if (this.pendingInputs.length > 120) this.pendingInputs.shift();
     // Die Leitung ist geordnet: Neues und eine kleine Wiederholung genügen. Staut sie sich, entfällt das Paket ganz; das nächste nimmt alles mit, was noch fehlt.

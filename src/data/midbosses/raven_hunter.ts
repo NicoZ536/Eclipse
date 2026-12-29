@@ -1,4 +1,5 @@
 /** Der Rabenjäger: Fangeisen am Boden, Raben aus der Luft, der Sauspieß geradeaus. Wer stehen bleibt, sitzt in der Falle. */
+import { rolls } from '../../sim/combat/guard';
 import { Abilities, Enemies, reg } from '../../sim/registry';
 import { angleTo, dist } from '../../core/math';
 import { area, blink } from '../../sim/ai/kit';
@@ -16,7 +17,7 @@ import { chargeTick, foe, halt, heavy, midbossDef } from './kit';
 function snap(w: World, z: Zone) {
   const a = w.actor(z.ownerId); if (!a) { z.mem.done = true; return; } // Der Jäger ist fort (Flucht bei der Jagd): seine Eisen auch
   for (const h of visibleHeroes(w, a)) {
-    if (!shapeHits(z.shape, z.x, z.z, z.rot, h.x, h.z, h.radius * 0.5) || h.action?.id === 'dodge') continue; // darüber hinwegrollen geht
+    if (!shapeHits(z.shape, z.x, z.z, z.rot, h.x, h.z, h.radius * 0.5) || rolls(w, h)) continue; // darüber hinwegrollen geht
     w.damage(a, h, { amount: z.mem.bite, flat: true, element: 'physical', unblockable: true, tags: ['zone'], status: [{ id: 'root', dur: 1.1 }, { id: 'bleed', dur: 3 }] }); w.emit({ type: 'fx', fx: 'snare_snap', x: z.x, z: z.z, r: 1.2, element: 'physical' }); z.mem.done = true; return;
   }
 }
