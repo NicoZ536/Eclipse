@@ -23,6 +23,7 @@ const HOLD = 20;
 /** Sekunden ohne Schnappschuss, ab denen die eigene Figur ausläuft: Der Server hält sie dann auch an, sonst spränge sie danach um Meter zurück. */
 const FADE = 0.4;
 /** Rundung von Energie und Ausdauer im Schnappschuss (Anteil am Höchstwert); Kleineres ist keine Abweichung */ const GRAIN = 1.5 / 255;
+/** Rundung der Abklingzeiten auf der Leitung (s) */ const COOL_GRAIN = 0.012;
 /** Gegner bis hierher (m) kennt die Vorhersage */ const AROUND = 9;
 /** Eigene Treffer zeigt der Browser, sobald sie eintreffen, statt sie wie das Bild der anderen zurückzuhalten. Kommen so viele Nachrichten ohne ein Bild dazwischen, stand die Seite: Dann gilt wieder die Reihe. */ const PROMPT = 10;
 /** So weit eilen Warnflächen dem Bild höchstens voraus (s): Bei sehr schlechter Leitung soll Warnung und Schlag noch zusammengehören. */ const FORESIGHT = 0.35;
@@ -36,11 +37,11 @@ export class ClientSession implements GameSession {
   /** Alle, die gerade gemeinsam aufbrechen; fehlt, wer dazukommt oder zurückkehrt */ crew: Extract<HostMsg, { t: 'start' }>['crew'];
   /** Vorsprung des Servers vor dem Bild, geglättet, höchstens `FORESIGHT` */ ahead = 0;
   readonly role = 'client' as const; readonly state: WorldState; readonly map: LevelMap; reach?: RegionId[]; alpha = 1;
-  private pred: World; private me: Actor; private acc = 0; private seq = 0; private hist: { seq: number; x: number; z: number; energy: number; stamina: number }[] = []; private pendingInputs: PlayerInput[] = []; private ack = 0;
+  private pred: World; private me: Actor; private acc = 0; private seq = 0; private hist: { seq: number; x: number; z: number; energy: number; stamina: number; /** Abklingzeiten davor */ cd: Record<string, number> }[] = []; private pendingInputs: PlayerInput[] = []; private ack = 0;
   private snaps: Snapshot[] = []; private msgs: (Tick | End)[] = []; private out: SimEvent[] = [];
   private clock = 0; private offset: number | null = null; private jitter = 0.01; private offX = 0; private offZ = 0; private lastStagger = 0; private final: End | null = null;
   /** vorhergesagte Einsätze und Ablehnungen, die der Server noch bestätigen muss */ private expect: { key: string; seq: number }[] = []; private refused: { reason: string; at: number }[] = [];
-  /** Eingabe, mit der eine Abklingzeit lokal begann; bis zur Antwort des Servers gilt die Vorhersage */ private cdSeq = new Map<string, number>();
+  /** eigene Abklingzeiten, wie der Server sie zuletzt nannte (Serverzeit ihres Endes) */ private ends: Record<string, number> | null = null;
   /** eigene Zustände, wie der Server sie zuletzt nannte: Für die Vorhersage gelten sie beim Eintreffen, nicht erst im verspäteten Bild */ private states: (Actor['statuses'][number] & { end: number })[] | null = null; /** … und solche, die die Vorhersage selbst ausgelöst hat, bis der Server sie nennt */ private hoped = new Map<string, Actor['statuses'][number] & { end: number; seq: number }>();
   private flags = new Set<string>(); private dialogs = new Set<string>(); private closed = new Set<string>();
   private w = new Writer(); private lastSnapAt = 0; private entered = false; /** Der Spieler will hinein; die Meldung geht hinaus, sobald eine Leitung steht */ private wanted = false; private boons = ''; /** Nachrichten seit dem letzten Bild */ private unseen = 0; /** letzte abgeschickte Eingabe */ private told = 0; /** Schnappschuss, nach dem die Eingaben des nächsten Pakets die Gegner kennen. Das Paket nennt ihn, damit der Server mit denselben Orten rechnet. */ private basis: Snapshot | null = null;
@@ -50,7 +51,7 @@ export class ClientSession implements GameSession {
     // Getroffen wird nur auf dem Server: Die Abbilder der Gegner geben Ziel und Hindernis, mehr nicht
     const { status } = this.pred; this.pred.damage = () => 0; this.pred.status = (t, id, ...x) => { if (t !== this.me) return; status.call(this.pred, t, id, ...x); const s = this.me.statuses.find((q) => q.id === id); if (s) this.hoped.set(id, { ...s, end: this.hostNow() + s.t, seq: this.seq }); };
   }
-  attach(t: Transport) { this.transport = t; this.snaps = []; this.basis = null; this.msgs = []; this.expect = []; this.refused = []; this.cdSeq.clear(); this.states = null; this.hoped.clear(); this.offset = null; this.entered = false; if (this.wanted) this.enter(); }
+  attach(t: Transport) { this.transport = t; this.snaps = []; this.basis = null; this.msgs = []; this.expect = []; this.refused = []; this.ends = null; this.states = null; this.hoped.clear(); this.offset = null; this.entered = false; if (this.wanted) this.enter(); }
   detach() { this.transport = null; }
   private send(m: RoomClientMsg) { this.transport?.sendReliable(JSON.stringify(m)); }
   /** Meldet dem Server, dass der Spieler die Welt wirklich sieht; vorher ist seine Figur geschützt. */
@@ -61,7 +62,7 @@ export class ClientSession implements GameSession {
 
   onServer(m: HostMsg) {
     // Beides läuft durch dieselbe Warteschlange: Der Abschluss gilt erst nach allen Ereignissen davor.
-    if ((m.t !== 'tick' && m.t !== 'end') || m.session !== this.sessionNo) return; this.msgs.push(m); if (m.t === 'tick') { for (const e of m.ev) fullEvent(e); foretell(this.state, m.all); for (const o of m.all?.set?.actors ?? []) if (o.id === this.localId && o.st) this.states = o.st; }
+    if ((m.t !== 'tick' && m.t !== 'end') || m.session !== this.sessionNo) return; this.msgs.push(m); if (m.t === 'tick') { for (const e of m.ev) fullEvent(e); foretell(this.state, m.all); for (const o of m.all?.set?.actors ?? []) if (o.id === this.localId && o.st) this.states = o.st; for (const o of m.patch?.set?.actors ?? []) if (o.id === this.localId && o.cd) this.ends = o.cd; }
     if (m.t === 'tick' && ++this.unseen <= PROMPT && this.ready && m.ev.some((e) => this.mine(e))) { const now: SimEvent[] = [], later: SimEvent[] = []; for (const e of m.ev) (this.mine(e) ? now : later).push(e); m.ev = later; for (const e of now) this.emit(e); }
   }
   /** Treffer des eigenen Helden und an ihm */
@@ -90,7 +91,7 @@ export class ClientSession implements GameSession {
     if (s.ack <= this.ack && this.ack) return; this.ack = s.ack;
     let done = 0; while (done < this.pendingInputs.length && this.pendingInputs[done]!.seq <= s.ack) done++; if (done) this.pendingInputs.splice(0, done); const i = this.hist.findIndex((h) => h.seq === s.ack), h = this.hist[i];
     if (!h) { if (!this.hist.length || hypot(f.x - m.x, f.z - m.z) > 3) this.snapTo(f.x, f.z, f.f); return; }
-    this.hist.splice(0, i); const ex = f.x - h.x, ez = f.z - h.z, e = hypot(ex, ez);
+    this.hist.splice(0, i); this.coolDown(s.time); const ex = f.x - h.x, ez = f.z - h.z, e = hypot(ex, ez);
     if (e > 0.03) { for (const q of this.hist) { q.x += ex; q.z += ez; } m.x += ex; m.z += ez; m.px += ex; m.pz += ez; if (e < 3) { this.offX -= ex; this.offZ -= ez; } else this.offX = this.offZ = 0; }
     // Energie und Ausdauer wie der Ort: Verglichen wird mit dem, was zu dieser Eingabe vorhergesagt war. Der heutige Wert ist dem Schnappschuss um den ganzen Weg der Leitung voraus.
     const de = f.energy * m.stats.maxEnergy - h.energy, ds = f.stamina * m.stats.maxStamina - h.stamina, el = Math.abs(de) > m.stats.maxEnergy * GRAIN, sl = Math.abs(ds) > m.stats.maxStamina * GRAIN;
@@ -105,7 +106,7 @@ export class ClientSession implements GameSession {
     // Ohne Schnappschüsse läuft keine Uhr: Dann darf der Abschluss nicht warten.
     const flush = this.offset === null && this.msgs.some((m) => m.t === 'end');
     while (this.msgs.length) { const m = this.msgs[0]!; if (!flush && (m.tick ?? 0) > s.tick && !(m.t === 'tick' && m.all?.full)) break; this.msgs.shift(); if (m.t === 'end') this.finish(m); else this.apply(m); }
-    this.syncCooldowns(); this.interpolate(); tickDerived(s, dt, this.localId); this.foresee(dt); this.syncPrediction();
+    this.interpolate(); tickDerived(s, dt, this.localId); this.foresee(dt); this.syncPrediction();
     this.acc = Math.min(this.acc + dt, 0.12);
     while (this.acc >= TICK) { this.acc -= TICK; this.predict(input); }
     this.alpha = this.acc / TICK; const k = Math.exp(-12 * dt); this.offX *= k; this.offZ *= k; this.publish(); this.ride();
@@ -118,8 +119,7 @@ export class ClientSession implements GameSession {
     const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), sent = asSent({ ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }), i = sanitizeInput(sent, m.x, m.z); this.pred.inputs.set(m.id, i); const cds = { ...m.cooldowns }; if (this.seq % 2 || !this.basis) this.basis = this.snaps[this.snaps.length - 1] ?? null;
     this.pred.state.time = this.clock + (this.offset ?? 0);
     try { this.pred.stepPredicted(this.bodies()); } catch (e) { console.warn('Vorhersage übersprungen', e); }
-    this.hist.push({ seq: i.seq, x: m.x, z: m.z, energy: m.energy, stamina: m.stamina }); if (this.hist.length > 180) this.hist.shift();
-    for (const k in m.cooldowns) if (m.cooldowns[k]! > (cds[k] ?? 0) + 0.001) this.cdSeq.set(k, i.seq);
+    this.hist.push({ seq: i.seq, x: m.x, z: m.z, energy: m.energy, stamina: m.stamina, cd: cds }); if (this.hist.length > 180) this.hist.shift();
     if (m.mem.winded && !m.action && sent.buttons & BTN.sprint) sent.buttons |= WINDED;
     for (const e of this.pred.drain()) {
       if (e.type === 'cast' || e.type === 'dodge') { this.expect.push({ key: keyOf(e), seq: i.seq }); if (this.expect.length > 40) this.expect.shift(); this.out.push({ ...e, actorId: this.localId }); }
@@ -191,15 +191,17 @@ export class ClientSession implements GameSession {
     setAction(m, ac.id, 0, 0, ac.recover, ac.id as 'stagger' | 'hit'); m.action!.t = t; m.anim.dur = ac.recover - t;
   }
   private syncBoons() { const bj = JSON.stringify(this.state.run.boons[this.localId] ?? []); if (bj !== this.boons) { this.boons = bj; this.pred.state.run.boons[this.me.id] = JSON.parse(bj); this.me.mem.fx = undefined; } }
-  /** Abklingzeiten des Servers übernehmen. Eine eben lokal begonnene bleibt, bis er sie bestätigt oder die Eingabe sicher abgelehnt hat. */
-  private syncCooldowns() {
-    const cd = this.self()?.mem.cd as Record<string, number> | undefined; if (!cd || this.offset === null) return;
-    const m = this.me, now = this.hostNow(), ack = this.snaps[0]?.ack ?? 0;
-    for (const k in cd) this.syncCooldown(k, cd[k]! - now, ack); for (const k in m.cooldowns) if (!(k in cd)) this.syncCooldown(k, -now, ack);
-  }
-  private syncCooldown(k: string, left: number, ack: number) {
-    const c = this.me.cooldowns, own = this.cdSeq.get(k); if (own !== undefined) { if (left < 0.3 && ack < own + HOLD) return; this.cdSeq.delete(k); }
-    if (Math.abs(Math.max(0, left) - (c[k] ?? 0)) < 0.06) return; if (left > 0) c[k] = left; else delete c[k];
+  /**
+   * Abklingzeiten wie Ort und Energie: Verglichen wird mit dem, was nach derselben Eingabe vorhergesagt war (`hist[0]`), nicht mit einer geschätzten Uhr. Sie laufen auf beiden Seiten mit den
+   * Schritten der Figur; am Ende der Frist entscheidet ein Schritt, ob die Fähigkeit kommt. `time`: Zeit des Schnappschusses, zu dem `ends` gehört
+   */
+  private coolDown(time: number) {
+    const { ends, me: { cooldowns: now } } = this; if (!ends) return; const then = this.hist[1]?.cd ?? now;
+    for (const k of new Set([...Object.keys(ends), ...Object.keys(then)])) {
+      let left = Math.max(0, (ends[k] ?? 0) - time), was = then[k] ?? 0; if (Math.abs(left - was) < COOL_GRAIN) continue;
+      // Von dort an läuft die Frist neu, bis die Vorhersage die Fähigkeit wieder eingesetzt hat: Darüber urteilt erst eine spätere Antwort.
+      for (let i = 1; i <= this.hist.length; i++) { const c = i < this.hist.length ? this.hist[i]!.cd : now, v = c[k] ?? 0; if (v > was + 0.001) break; was = v; if (left > 0) c[k] = left; else delete c[k]; left = Math.max(0, left - TICK); }
+    }
   }
   /** Zustände, die gelten, wenn die jetzige Eingabe beim Server wirkt */
   private syncStates() {

@@ -52,6 +52,15 @@ describe('Schlechte Leitung', () => {
     r.run(20, () => { n++; const i = go(); return Math.floor(n / 240) % 2 ? { mx: Math.sin(n / 35), mz: Math.cos(n / 35), buttons: BTN.sprint | (n % 70 < 4 ? BTN.dodge : 0) } : { ...i, buttons: i.buttons! | (n % 50 < 4 ? BTN.dodge : 0) }; }, () => { if (r.link.player.stamina < 16) tired++; });
     expect(tired, 'er war oft erschöpft').toBeGreaterThan(200); expect(a()).toBeLessThan(1.5);
   });
+  it('kennt die Abklingzeiten genau so wie der Server, auch nach Aussetzern', () => {
+    // vorher auf Zehntel gerundet und nach geschätzter Uhr: An der Grenze setzte das Gerät eine Fähigkeit ein, die der Server ablehnte, und umgekehrt
+    const r = rig(line(120, 30, 0.01), 'guardian'); r.run(2); brawl(r); const go = fight(r), c = r.client as any, p = r.link.player; let n = 0, seen = 0, off = 0, last = -1;
+    r.run(25, () => { n++; const i = go(); return { ...i, buttons: i.buttons! | (n % 41 < 4 ? BTN.a1 << (Math.floor(n / 41) % 4) : 0) }; }, () => {
+      const at = (r.link as any).consumed as number, h = c.hist.find((q: any) => q.seq === at + 1); if (!h || at === last) return; last = at;
+      for (const k of new Set([...Object.keys(p.cooldowns), ...Object.keys(h.cd)])) { seen++; if (Math.abs((p.cooldowns[k] ?? 0) - (h.cd[k] ?? 0)) > 0.05) off++; }
+    });
+    expect(seen).toBeGreaterThan(500); expect(off / seen).toBeLessThan(0.01);
+  });
   describe('schenkt dem nichts, der Eingaben zurückhält', () => {
     /** Anteil der Schritte, in denen ihn ein Hieb von vorn nicht träfe, wenn nur alle `gap` Schritte eine Eingabe kommt */
     const safe = (gap: number, buttons: (n: number) => number) => {
