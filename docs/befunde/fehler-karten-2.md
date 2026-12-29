@@ -273,7 +273,7 @@ Diese Reste zählt die Messung noch. Sie sind angesehen und kein Fehler:
 
 - Die Himmelskette stand in keiner Bereichsliste. Sie ist hier mitgeprüft.
 - Körpertabelle geklärt: `firewood` und `grand_lectern` waren veraltet und kommen jetzt aus dem Modell. `trapdoor`, `scarecrow_post`, `wine_press` und `memorial_stone` sind bewusst von Hand gesetzt und stehen mit Grund in `HAND` (`tools/colliders.ts`). Die Gesamterzeugung ergibt genau die eingecheckte Tabelle.
-- `app.handover` (zwei Fälle, `names` enthält den eigenen Helden) war beim ersten Zusammenführen auch ohne diesen Zweig rot, danach nicht erneut geprüft. `sol_sapper` und `levers` in der dunklen Stunde waren es ebenfalls und sind auf dem späteren gemeinsamen Stand grün.
+- `app.handover` (zwei Fälle, `names` enthält den eigenen Helden) war beim ersten Zusammenführen auch ohne diesen Zweig rot. `sol_sapper` und `levers` in der dunklen Stunde waren es ebenfalls. Auf dem späteren gemeinsamen Stand (817d2f29) sind alle drei grün.
 - `world.director` („Raum für Raum“) hat eine eigene Zeitgrenze von 30 s und reißt sie, wenn die Maschine ausgelastet ist. Gemessen ist der Kartenbau nicht langsamer als vorher.
 - `world.climb.play`, zwei Helden: Der Roboter fällt auf einzelnen Startwerten im dritten Glied, vorher auf 2 von 14, jetzt auf 1 von 14. Der Test prüft nur einen Startwert, und das war nun der verlorene. Er nutzt jetzt 11 statt 12, die Grenzen sind gleich.
 - `ai.doors.a`, „wer die Regel nutzt“: Der Test mittelte nur drei Kämpfe und war beim Glockenturm reine Glückssache. Über zehn Kämpfe liegt das Verhältnis bei 0,80 (vorher 0,73), erlaubt sind 0,88. Er mittelt jetzt acht, die Grenze ist gleich.
