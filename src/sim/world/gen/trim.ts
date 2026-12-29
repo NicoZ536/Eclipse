@@ -58,7 +58,7 @@ function reveal(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
 /** Abbaustellen, Aufzeichnungen und Zerbrechliches, an die niemand herankommt oder die ganz hinter Hohem liegen, rücken an die nächste freie Stelle. Hinter einer vereisten Tür ist alles nur durch sie zu erreichen, dort bleibt es. */
 function atHand(m: LevelMap): LevelMap {
   const shut = new Set(m.rooms.filter((r) => r.tags.includes('annex')).map((r) => r.id)), seen = walked(m), high = m.props.flatMap((p) => { const s = p.hidden || loose(p.kind) ? null : propSpot(p); return s ? [s] : []; }),
-    grids = m.gates.filter((g) => g.look !== 'tide' && g.look !== 'hidden').map((g) => ({ ...gateSpot(g), shape: slab(g.len, 0.6) })),
+    /* samt der Pfosten an beiden Enden */ grids = m.gates.filter((g) => g.look !== 'tide' && g.look !== 'hidden').map((g) => ({ ...gateSpot(g), shape: slab(g.len + 1.9, 0.9) })),
     dim = (g: { x: number; z: number }) => { let bits = 0; for (const l of [high, grids]) for (const s of l) if (Math.abs(s.x - g.x) < 12 && Math.abs(s.z - g.z) < 12) bits |= veil(g, s); return veiled(bits) > LOST; },
     all = new Around(), to = new Map<LevelMap['interactables'][number], { x: number; z: number }>();
   /** Kurbeln, die in einem anderen Ding stecken, und Fallen der Abläufe hinter einem Bau (Bühne, Haus) */
@@ -186,12 +186,12 @@ function tidy(m: LevelMap, o: Limits): LevelMap {
   /** Hinter einer vereisten Tür steht eine gemauerte Halle, die der Kartenbau nicht kennt: Dort rückt nichts nach außen in die Wand */ const halls = m.rooms.filter((r) => r.tags.includes('annex')), walled = (x: number, z: number, t: { x: number; z: number }) => halls.some((r) => { const d = hypot(x - r.x, z - r.z); return d < r.r + 4 && hypot(t.x - r.x, t.z - r.z) > d + 0.02; });
   rest.sort((a, b) => b.rank - a.rank || a.n - b.n); const to = new Map<number, PropPlacement | null>(); let firm = false, /** nur wenn wirklich Festes rückt */ ways: ((p: PropPlacement) => boolean) | null = null;
   for (const { s, n } of rest) {
-    const p = m.props[n]!; if (!all.free(s) && RAILS.test(p.kind)) {
+    const p = m.props[n]!, /* Farnwedel ragen feiner aus, als das Raster zeigt */ free = (t: number) => all.free(p.kind === 'fern' ? { ...s, scale: s.scale * 1.25 } : s, t), /* Bewuchs, Fels und Bäume haben ringsum Platz und rücken schon bei weniger */ touch = rooted(p.kind) ? 0.01 : TOUCH; if (!free(touch) && RAILS.test(p.kind)) {
       if (inLine(s, (q) => all.free(q))) to.set(n, { ...p, x: s.x, z: s.z, scale: s.scale }); else if (all.worst(s) > 0.03) { to.set(n, null); continue; }
-    } else if (!all.free(s)) {
+    } else if (!free(touch)) {
       const x = s.x, z = s.z, i = cell(x, z), wild = rooted(p.kind) || !!m.solid[i], air = (ax: number, az: number, t: { x: number; z: number }) => Math.min(9, ...bodiesOf({ ...p, x: ax, z: az }).map((b) => bodyDist(b, t.x, t.z))); let ok = false;
       const room = () => p.collide <= 0 || (p.kind === 'wind_stone' /* steckt sonst im Tor fest; ob alle Wege bleiben, prüft der Schluss */ || (ways ??= offRoad(m))({ ...p, x: s.x, z: s.z })) && !stand.some((t) => { if (Math.abs(t.x - s.x) > 6 || Math.abs(t.z - s.z) > 6) return false; const d = air(s.x, s.z, t); return d < 1.3 && d < air(x, z, t); });
-      for (const r of p.kind === 'wind_stone' ? STRIDES : INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && all.free(s, HINT) && (wild || (!inWall(m, s) && overhang(m, s) < 0.28)) && !walled(x, z, s) && (p.collide <= 0 || !inward(x, z, s)) && room(); } }
+      for (const r of p.kind === 'wind_stone' ? STRIDES : INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && free(HINT) && (wild || (!inWall(m, s) && overhang(m, s) < 0.28)) && !walled(x, z, s) && (p.collide <= 0 || !inward(x, z, s)) && room(); } }
       if (ok) { to.set(n, { ...p, x: s.x, z: s.z }); if (p.collide > 0) firm = true; }
       else { s.x = x; s.z = z; if (!o.keep && p.kind !== 'wind_stone' && all.worst(s) > (loose(p.kind) || p.collide < 0.45 ? 0.03 : 0.07)) { to.set(n, null); continue; } }
     }

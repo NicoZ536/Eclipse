@@ -25,12 +25,12 @@ Bereich: Aschelande, Frostkrone, Zitadelle, Lichtsande (Wüste), Land im Morgen,
 | Q8 Verdorrte Palme, Fassung 2 | Messung „unsichtbar“ | Körper unter einer hoch hängenden Wedelspitze | `data/colliders.ts`, `tools/colliders.ts` | `world.colliders` | ☑ `world.colliders` |
 | Q12 Schnee auf Feuerholz, Kinderbett, Schlitten, Glockenstuhl und Zahnrädern | Bild (alter Punkt „weiße Kuppen“), `modelle.schnee` | Drei Dinge fehlten in der Liste der Winterdinge, ihre schneefreie Spielart blieb wirkungslos. In Zitadelle, Morgenland und Himmelskette taute gar nichts auf. | `gen/canvas.ts` (`ICED`), `render/props/index.ts` (`MILD`) | Bild, neuer Test | ☑ Bild, Morgenland und Himmelskette |
 | Q13 Mehl, Kohle, Bienenkörbe im Teich | Bild, Zählung | Trockene Ware stand im flachen Wasser | `gen/validate.ts` (`DRY` in `ashore`) | Bild, Dauertest | ☑ Messung 26, 29; galt nur für wenige Dinge, erweitert (N3) |
-| Q9 Feuer und Maschinen | alle 591 Paare aus Ding und Fassung, die auf diesen Karten stehen; `render.motion` | Alles, was brennt, hat bewegte Flammen, Funken, Rauch oder Glut. Mühlstein und Zahnrad drehen sich. Kalte oder kaputte Fassungen stehen still. | kein Fehler | Bildfolge über drei Zeitpunkte, `render.motion` | offen: nur Einzelbilder gesehen, `render.motion` siehe unten |
+| Q9 Feuer und Maschinen | alle 591 Paare aus Ding und Fassung, die auf diesen Karten stehen; `render.motion` | Alles, was brennt, hat bewegte Flammen, Funken, Rauch oder Glut. Mühlstein und Zahnrad drehen sich. Kalte oder kaputte Fassungen stehen still. | kein Fehler | Bildfolge über drei Zeitpunkte, `render.motion` | ☑ Bild, Test `render.motion` |
 | Q14 Zielpfeil bei einem Verbündeten | `world.quests.bell` | Verloren die letzten Gegner die Spur, zeigte der Pfeil weiter auf den Wartenden. Alle standen herum, der Auftrag ging nicht weiter. | `data/quests/beats/ally.ts` | Test | ☑ Test `world.quests.bell` |
 | Q15 Karte am frühen Morgen | `world.early` | Die Tücher schoben Dinge bis 11 m entfernt um einige Zentimeter weiter | `sim/world/builder.ts`: Es weicht nur, was neben den Tüchern steht | Test | ☑ eigene Messung: 16 Karten, Startwerte 31, 57, 88, 140, Tag und früher Morgen gleich abseits der Tücher |
 | Q16 Startplatz großer Gegner | `world.spawns` | In der Kohlenluke (`ash_hammer`) fand der Koloss auf 8 m keinen Platz und saß zwischen Kran und Kohlenhalde fest (32 von 180 Aufstellungen) | `sim/world/footing.ts`: sucht bis 14 m | 0 von 180, Test | ☑ Tests `world.spawns` |
-| Q17 Orte hinter vereisten Türen | Dauertest, Bild (Aschelande 14) | Die dunkle Masse hinter den Wänden der Köhlerhütte lag im Bossraum der Hauptkarte | `gen/annex/index.ts`: breiterer Streifen | Bild, neuer Test für alle acht Orte | @Q17 |
-| Q18 Nachlese nach dem Zusammenführen | `world.early`, `world.morningland`, `world.ways`, `world.quests` | Verschobenes versperrte kurze Wege (Heiligtum 29) und zwei Krüge (`q_sea_lures`), Steine standen zu nah an Tüchern, am frühen Morgen rückte zu viel | `gen/trim.ts`, `gen/firm.ts` | alle vier Tests grün | @Q18 |
+| Q17 Orte hinter vereisten Türen | Dauertest, Bild (Aschelande 14) | Die dunkle Masse hinter den Wänden der Köhlerhütte lag im Bossraum der Hauptkarte | `gen/annex/index.ts`: breiterer Streifen | Bild, neuer Test für alle acht Orte | ☑ Bild Aschelande 14 (Köhlerhütte und Bossraum), `world.doors` |
+| Q18 Nachlese nach dem Zusammenführen | `world.early`, `world.morningland`, `world.ways`, `world.quests` | Verschobenes versperrte kurze Wege (Heiligtum 29) und zwei Krüge (`q_sea_lures`), Steine standen zu nah an Tüchern, am frühen Morgen rückte zu viel | `gen/trim.ts`, `gen/firm.ts` | alle vier Tests grün | ☑ alle vier Tests im Endstand |
 | Q10 Bitgleiche Karten | `world.same`, `core.exact` | keine Abweichung | – | beide Tests nach den Änderungen grün | ☑ Tests `world.same`, `core.exact` |
 | Q11 Tempo des Kartenbaus | 24 Karten aus 8 Gebieten, vorher und nachher | im Mittel 204 statt 198 ms je Karte, innerhalb der Streuung | – | gemessen unter Last | ☑ eigener Vergleich auf 22 freien Karten, siehe „Leistung“ |
 
@@ -306,8 +306,10 @@ Diese Reste zählt die Messung noch. Sie sind angesehen und kein Fehler:
 | N8 | Aschelande 404, Wüste 9 | Runenplatte unter Obsidian; Siegel hinter einem Obelisken | Die Scheibe der Runenplatte saß im Raster 10 cm neben ihrer Mitte; Siegel zählten nicht als Ziel | `gen/outline.ts`, `gen/trim.ts`. 7cf1f056 |
 | N9 | Wüste 2626 | Windstein steckte wieder im Fallgitter | Durch das Zusammenführen neu kaputt: Die Rücksicht auf kurze Wege verbot dem Windstein das Ausweichen | `gen/trim.ts`. 0acf234a |
 | N10 | Zuflucht | Steinplatten trieben durch das Boot am Steg (Stände 3/3 bis 3/5); Blumenbeet, Pilgerkerzen, Urne und der Pilger standen im Wasser | Das Boot zählte im Wasser nur als halber Meter; Plätze lagen auf Wasserfeldern | `borders/common.ts`, `gen/hub_life.ts`, `gen/hub_dress.ts`. c45faf03, a23a67ae |
+| N11 | `hunt_shield` 23 | Rohstoff zu 89 % hinter dem Pfosten des Fallgitters | Das Gitter zählte beim Verdecken nur in seiner lichten Breite, ohne die Pfosten | `gen/trim.ts` (`atHand`). c458f26d |
+| N12 | `cit_crystals` | `missions.citadel` rot nach dem Zusammenführen: Umriss zweier Startwerte zu 69,9 % gleich, verlangt sind 70 % | Hinter zwei Spalten lag nur ein schmaler Sims, der seit einer Änderung der ersten Hälfte (5e34d6f5) wegbricht. Vorher lag der Wert bei 70,01 % | `citadel_free2.ts`: Felsspalt und Lichtschacht 0,4 bis 1 m größer, Spalten nach innen gerückt, jetzt 70,5 %. c458f26d |
 
-Messbares hält `tests/karten.nachlese.test.ts` (neu, acht Tests) fest.
+Messbares hält `tests/karten.nachlese.test.ts` (neu, acht Tests) fest; N12 hält `missions.citadel`.
 
 ## Die benannten Reste
 
@@ -316,7 +318,7 @@ Messbares hält `tests/karten.nachlese.test.ts` (neu, acht Tests) fest.
 - **Vier offene Räume der Frostkrone:** behoben, N1.
 - **`cit_dark`, `cit_treasure`, `sands_trail`:** Nachgespielt mit dem Roboter, allein, vier Klassen.
   - `cit_treasure` 20 von 20 (Startwerte 101 bis 105), `sands_trail` 56 von 60 (101 bis 115): keine Karte schuld. Zu `sands_trail` fand die Nachprüfung der Regeln eine eigene Ursache, Riesen in Nischen (`fehler-regeln.md`, N3).
-  - `cit_dark` war kein Zufall: 93 von 120 (101 bis 130), Wächter 19 von 30. Die Niederlagen ballten sich in den letzten zwei Kämpfen, Kreuzgang Nord und Oratorium. Gegenprobe mit denselben Räumen ganz ohne Löcher und Einbauten: 82 von 95. Das ist etwas besser, aber auch leer wurde weiter verloren; an der Einrichtung lag es höchstens zum kleinen Teil. Die Ursache fand die Nachprüfung der Regeln: Die Gefahr stieg mit der Uhr und traf langsame Klassen am letzten Riss (`fehler-regeln.md`, N4, dort behoben). @DARK
+  - `cit_dark` war kein Zufall: 93 von 120 (101 bis 130), Wächter 19 von 30. Die Niederlagen ballten sich in den letzten zwei Kämpfen, Kreuzgang Nord und Oratorium. Gegenprobe mit denselben Räumen ganz ohne Löcher und Einbauten: 82 von 95. Das ist etwas besser, aber auch leer wurde weiter verloren; an der Einrichtung lag es höchstens zum kleinen Teil. Die Ursache fand die Nachprüfung der Regeln: Die Gefahr stieg mit der Uhr und traf langsame Klassen am letzten Riss (`fehler-regeln.md`, N4, dort behoben). Mit den geänderten Regeln nachgespielt: 37 von 40 (101 bis 110), Wächter 9 von 10.
 
 ## Leistung
 

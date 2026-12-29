@@ -1,5 +1,5 @@
 /**
- * An Land: Zäune, Kisten, Fässer, Tafeln und Krüge, die beim Verstreuen im Flachwasser oder auf der Uferkante gelandet sind, rücken auf die nächste trockene Stelle.
+ * An Land: Zäune, Kisten, Fässer, Tafeln, Krüge, Truhen, Beete und Leuchtpilze, die beim Verstreuen im Flachwasser oder auf der Uferkante gelandet sind, rücken auf die nächste trockene Stelle.
  * Läuft vor der Uferregel (shore.ts): Was hier Platz findet, braucht dort kein Wasser zu verdrängen, und Tümpel behalten ihren Rand. Kein Würfeln.
  */
 import { exact } from '../../../core/exact';
@@ -14,9 +14,9 @@ import { Around } from './trim';
 import { flood, reached, walkMask } from './walk';
 
 /** Im Heiligtum steht alles im Wasser; im Watt des Nebelmeers gehört Treibgut dorthin, nur Aufzeichnungen nicht */ const WET: ReadonlySet<RegionId> = new Set(['sanctum', 'hub']);
-const STRAY = /^(fence|crate|barrel|urn|table|sacks|skull_pile|garden_bench|weapon_rack|firewood|book_pile)$/, FOUND = /^(lore|breakable|resource)$/;
+const STRAY = /^(fence|crate|barrel|urn|table|sacks|skull_pile|garden_bench|weapon_rack|firewood|book_pile|mushroom_glow|flower_bed|wheat|haystack)$/, FOUND = /^(lore|breakable|resource|chest)$/;
 /** Luft bis zum Ufer, Suchweite in Metern, Richtungen */
-const SHORE = 0.35, /** und bis zum Hang */ BANK = 0.6, FAR = 5, TURNS = 16;
+const SHORE = 0.35, /** und bis zum Hang */ BANK = 0.6, FAR = 5, /** Truhen und Fundstücke dürfen weiter: Sie entfallen nie */ WIDE = 9, TURNS = 16;
 
 export function ashore(m: LevelMap): LevelMap {
   if (WET.has(m.regionId) || m.scene) return m;
@@ -33,7 +33,7 @@ export function ashore(m: LevelMap): LevelMap {
   /* Auf See wird jede Insel von ihrem Anleger aus betreten */ const walk = (o: LevelMap) => { const mask = walkMask(o, 0.55), f = flood(mask, w, m.spawn.x, m.spawn.z); for (const l of m.sea?.landings ?? []) flood(mask, w, l.x, l.z).forEach((v, i) => { if (v) f[i] = 1; }); return f; }, seen = walk(m);
   for (const { s, n, thing } of late) {
     const { x, z } = s, p = thing ? null : m.props[n]!, solid = !!p && p.collide > 0; let ok = false;
-    for (let r = 0.4; r <= FAR && !ok; r += 0.4) for (let k = 0; k < TURNS && !ok; k++) {
+    for (let r = 0.4; r <= (thing ? WIDE : FAR) && !ok; r += 0.4) for (let k = 0; k < TURNS && !ok; k++) {
       const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; if (!open(s.x, s.z) || damp(s, SHORE) || !level(s) || !all.free(s, 0.004)) continue;
       if (thing) { ok = reached(seen, w, s.x, s.z, 0.6) && used.every((i) => i === m.interactables[n] || hypot(i.x - s.x, i.z - s.z) > 1.7); continue; }
       const q = { ...p!, x: s.x, z: s.z }; ok = !solid || (clear(q) && bodiesOf(q).every((b) => used.every((i) => bodyDist(b, i.x, i.z) > (WORK.test(i.kind) ? 2.6 : 1.3)) && bodyDist(b, m.spawn.x, m.spawn.z) > 3));

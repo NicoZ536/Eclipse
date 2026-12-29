@@ -1,4 +1,5 @@
 /** Betrieb auf dem Spielserver: viele Welten in einem Prozess, lange Laufzeit, feindliche Eingaben. Regeln in docs/SERVER.md, 1.3 und 3. */
+import { bars } from '../src/sim/world/shared';
 import { describe, expect, it } from 'vitest';
 import { input, run, setupFor, spec } from './helpers';
 import { arenaWorld, drive, hero } from './ai.bot';
@@ -48,7 +49,7 @@ describe('Raum abriegeln', () => {
   it('eingestempelte Tore ergeben dieselbe Fläche wie eine Neuberechnung', () => {
     for (const region of ['woods', 'citadel'] as const) {
       const m = generateLevel(spec(region, 5)), base = walkMask(m, 0.45);
-      for (const r of m.rooms) { const gates = m.gates.filter((g) => g.roomId === r.id); if (gates.length) expect(stampGates(base.slice(), m, 0.45, gates)).toEqual(walkMask(m, 0.45, gates)); }
+      for (const r of m.rooms) { const gates = m.gates.filter((g) => bars(g, r.id)); if (gates.length) expect(stampGates(base.slice(), m, 0.45, gates)).toEqual(walkMask(m, 0.45, gates)); }
     }
   });
 });

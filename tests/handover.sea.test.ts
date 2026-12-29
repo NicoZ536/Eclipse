@@ -1,4 +1,5 @@
 /** Umzug einer Fahrt im Nebelmeer auf den Server: Boot, Gezeiten, Feuer und Mahlzeit gehen mit, Erfundenes nicht. */
+import { bars } from '../src/sim/world/shared';
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../src/data/stages', async (load) => ({ ...(await load<object>()), SEA_READY: true }));
 import type { Handover } from '../src/contracts/social';
@@ -28,7 +29,7 @@ describe('Fahrt zieht um', () => {
   });
   it('brennende Feuer brennen weiter, gewonnene lassen sich noch anzünden, und zwei öffnen Runas Wacht', () => {
     const { w } = start(); win(w, 'holm', true); win(w, 'reef', false); const { n } = take(w, pack(w)), fire = (isle: string) => n.state.interactables.find((q) => q.kind === 'signal_fire' && q.data.isle === isle)!; expect(n.state.run.sea!.lit).toEqual(['holm']); expect(fire('holm')).toMatchObject({ state: 2, prompt: '' }); expect(fire('reef')).toMatchObject({ state: 1, prompt: 'Signalfeuer anzünden' }); expect(fire('wrecks').state).toBe(0); expect(n.mem.level).toBe(w.mem.level);
-    const boss = n.map.rooms.find((r) => r.type === 'boss')!, shut = () => n.state.gates.filter((g) => g.roomId === boss.id && g.look !== 'tide').some((g) => g.closed); expect(shut()).toBe(true); InteractableHandlers.get('signal_fire')!.use(n, fire('reef'), n.players[0]!); expect(n.mem.keysLeft).toBe(0); expect(shut()).toBe(false);
+    const boss = n.map.rooms.find((r) => r.type === 'boss')!, shut = () => n.state.gates.filter((g) => bars(g, boss.id) && g.look !== 'tide').some((g) => g.closed); expect(shut()).toBe(true); InteractableHandlers.get('signal_fire')!.use(n, fire('reef'), n.players[0]!); expect(n.mem.keysLeft).toBe(0); expect(shut()).toBe(false);
     const again = take(n, pack(n)).n; expect(again.mem.keysLeft).toBe(0); expect(again.state.gates.map((g) => g.closed)).toEqual(n.state.gates.map((g) => g.closed)); expect(again.state.run.sea!.lit).toEqual(['holm', 'reef']);
   });
   it('das Boot liegt am selben Anleger, auch bei Ebbe', () => {
