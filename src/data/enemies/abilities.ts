@@ -6,6 +6,7 @@ import type { AbilityDef, HitSpec } from '../../contracts/defs';
 import { Abilities, reg } from '../../sim/registry';
 import { angleTo, dist, hypot } from '../../core/math';
 import { stagger } from '../../sim/combat/damage';
+import { promised } from '../../sim/combat/actions';
 import { lineClear, resolveCircle } from '../../sim/movement';
 import { seen } from '../../sim/ai/senses';
 import type { World } from '../../sim/World';
@@ -35,7 +36,8 @@ export function chargeTick(hit: { dmg: number; width: number; knockback: number;
     // Die Warnfläche ist ein Versprechen: Nach der angekündigten Strecke ist Schluss, auch wenn Kälte die Aktion dehnt.
     if (m.chargeRun >= def.lunge! && a.action) { a.vx = a.vz = 0; a.action.phase = 'recover'; a.action.t = a.action.windup + a.action.active; return; }
     for (const b of w.enemiesOf(a, a.x + Math.sin(aim) * a.radius * 0.6, a.z + Math.cos(aim) * a.radius * 0.6, hit.width)) {
-      if (m.chargeSeen.includes(b.id)) continue; m.chargeSeen.push(b.id);
+      // Wird er unterwegs abgedrängt oder rollt er aus, trifft er trotzdem nur, wer in der angekündigten Bahn steht.
+      if (m.chargeSeen.includes(b.id) || !promised(a, def, aim, b)) continue; m.chargeSeen.push(b.id);
       const dealt = w.damage(a, b, { amount: hit.dmg, element: def.element, heavy: hit.heavy ?? true, knockback: hit.knockback, unblockable: def.unblockable, tags: def.tags }); if (dealt > 0) m.chargeHit.push(b.id);
     }
     if (t > dt * 2.5 && moved < (def.lunge! / def.active) * dt * 0.3) m.chargeStill++; else m.chargeStill = 0;

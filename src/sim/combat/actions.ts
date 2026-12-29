@@ -80,13 +80,19 @@ export function refundCast(a: Actor) {
   if ((a.cooldowns[c.id] ?? 0) > 1) a.cooldowns[c.id] = 1;
 }
 const ctx = (w: World, a: Actor, def: AbilityDef, act: ActionState): AbilityCtx => ({ w, a, def, aim: act.aim, aimX: act.aimX, aimZ: act.aimZ, target: act.targetId ? w.actor(act.targetId) ?? null : null });
-function begin(w: World, a: Actor, d: AbilityDef, c: AbilityCtx | null) { d.onActive?.(c!); w.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'active' }); }
+/**
+ * Vorstoß eines Gegners: Seine Warnfläche liegt vom Absprung aus fest am Boden (render/fx/telegraphs). Drängt ihn unterwegs etwas ab
+ * oder rollt er aus, trifft er trotzdem nur, wer darin steht.
+ */
+export function promised(a: Actor, d: AbilityDef, aim: number, t: Actor) { const o = a.mem.from as { id: string; x: number; z: number } | undefined; return !d.telegraph || o?.id !== d.id || shapeHits(d.telegraph, o.x, o.z, aim, t.x, t.z, t.radius); }
+function begin(w: World, a: Actor, d: AbilityDef, c: AbilityCtx | null) { if (d.slot === 'enemy' && d.lunge && d.telegraph) a.mem.from = { id: d.id, x: a.x, z: a.z }; d.onActive?.(c!); w.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'active' }); }
 
 /** Löst einen deklarativen Treffer aus und liefert die Getroffenen. */
 export function applyHit(w: World, a: Actor, def: AbilityDef, h: HitSpec, aim: number, aimX: number, aimZ: number): Actor[] {
   const x = h.origin === 'aim' ? aimX : a.x, z = h.origin === 'aim' ? aimZ : a.z, el = h.element ?? def.element;
   const grow = 1 + fv(a, `area_${def.id}`) / 100, shape = grow === 1 ? h.shape : h.shape.k === 'rect' ? { ...h.shape, l: h.shape.l * grow, w: h.shape.w * grow } : { ...h.shape, r: h.shape.r * grow };
-  const list = hitShape(w, a, shape, x, z, aim), tags = h.tags ? [...def.tags, ...h.tags] : def.tags;
+  let list = hitShape(w, a, shape, x, z, aim); const tags = h.tags ? [...def.tags, ...h.tags] : def.tags;
+  if (def.slot === 'enemy' && def.lunge && def.telegraph) list = list.filter((t) => promised(a, def, aim, t));
   if (h.fx) {
     const off = shape.k === 'circle' ? shape.offset ?? 0 : 0;
     w.emit({ type: 'fx', fx: h.fx, x: x + Math.sin(aim) * off, z: z + Math.cos(aim) * off, r: shape.k === 'rect' ? shape.l : shape.r, element: el, dir: aim });

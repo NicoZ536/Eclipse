@@ -66,7 +66,7 @@ export class CameraRig {
     if (s && me) {
       this.pos(me, s.alpha, a); let boss: Actor | undefined;
       for (const x of s.state.actors) {
-        if (x.dead) continue; if (x.id === s.state.run.bossId || (!boss && x.midboss && (x.hp < x.stats.maxHp || x.action?.id === 'intro'))) boss = x;
+        if (x.dead) continue; if (x.id === s.state.run.bossId || (!boss && (x.boss || x.midboss) && x.team === 'foes' && (x.hp < x.stats.maxHp || x.action?.id === 'intro'))) boss = x; /* Türwärter, Meister und Hauptleute sind Bosse ohne `bossId`, wie in der Bossleiste */
         if (x.kind === 'player' && x.id !== me.id) { this.pos(x, s.alpha, b); wide = Math.max(wide, this.room(b.x - a.x, b.y - a.y)); }
       }
       if (boss) { this.frameBoss(boss, a, s.alpha, dt); const d = this.pos(boss, s.alpha, b).distanceTo(a), w = 1 - smoothstep((d - 17) / 9); wide = Math.max(wide, Math.min(REACH, (0.2 + clamp((d - 8) / 16, 0, 1) * 0.14) * w + this.lift * 0.68)); } else this.lift = damp(this.lift, 0, 1.5, dt);
