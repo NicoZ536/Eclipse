@@ -73,13 +73,13 @@ describe('KI: Wegfindung', () => {
   });
   // Alle Lücken einer Karte, durch die der Körper laut genauer Probe im 10-cm-Raster passt. Sackgassen zählen nicht.
   it.each([['woods', 9011], ['woods', 9025], ['valtheris', 9009], ['sanctum', 9001], ['citadel', 9010], ['ashlands', 9004]] as const)('kommt durch jede Lücke, die breit genug ist: %s, Startwert %i', (region, seed) => {
-    const { w } = world({ region, seed, empty: true }), n = navOf(w), hung: string[] = []; let tried = 0; for (const g of w.state.gates) g.closed = false;
+    const { w } = world({ region, seed, empty: true }), hung: string[] = []; let tried = 0; for (const g of w.state.gates) g.closed = false; const n = navOf(w);
     for (const radius of [0.5, 0.6]) {
       const off = (x: number, z: number) => { const p = resolveAt(w.map, w.state.gates, x, z, radius); return dist(p.x, p.z, x, z); }, free = (x: number, z: number) => off(x, z) < 0.01;
       const fits = (ax: number, az: number, bx: number, bz: number) => { const step = 0.1, N = 120, W = 2 * N + 1, seen = new Uint8Array(W * W), todo = [N * W + N]; seen[todo[0]!] = 1; for (const k of todo) { const i = k % W, x = ax + (i - N) * step, z = az + (((k / W) | 0) - N) * step; if (dist(x, z, bx, bz) < 1.3) return true; for (const j of [k + 1, k - 1, k + W, k - W]) { if (j < 0 || j >= W * W || seen[j] || Math.abs((j % W) - i) > 1) continue; seen[j] = 1; if (off(ax + ((j % W) - N) * step, az + (((j / W) | 0) - N) * step) < 0.02) todo.push(j); } } return false; };
       for (let z = 2; z < w.map.h - 2; z++) for (let x = 2; x < w.map.w - 2; x++) {
         if (!free(x, z)) continue; const ew = !free(x - 0.9, z) && !free(x + 0.9, z); if (!ew && (free(x, z - 0.9) || free(x, z + 0.9))) continue;
-        const ax = ew ? x : x - 3, az = ew ? z - 3 : z, bx = ew ? x : x + 3, bz = ew ? z + 3 : z; if (!free(ax, az) || !free(bx, bz) || n.pathLength(ax, az, bx, bz, radius) > 14) continue; tried++;
+        const ax = ew ? x : x - 3, az = ew ? z - 3 : z, bx = ew ? x : x + 3, bz = ew ? z + 3 : z; if (!free(ax, az) || !free(bx, bz)) continue; w.state.tick++; navOf(w); /* je Takt rechnet das Netz nur wenige Felder */ if (n.pathLength(ax, az, bx, bz, radius) > 14) continue; tried++;
         const a = { id: 3, x: ax, z: az, vx: 0, vz: 0, kx: 0, kz: 0, radius, mem: {} } as unknown as Actor; let t = 0;
         for (; t < 60 * 20 && dist(a.x, a.z, bx, bz) > 1.8 /* Schlagweite */; t++) { w.state.tick++; const h = heading(w, a, bx, bz); if (typeof h === 'number') { a.vx = Math.sin(h) * 4; a.vz = Math.cos(h) * 4; } integrate(w.map, w.state.gates, a, 1 / 60); }
         if (t === 60 * 20 && fits(ax, az, bx, bz)) hung.push(`Radius ${radius}: ${ax},${az} → ${bx},${bz} hängt bei ${a.x.toFixed(1)},${a.z.toFixed(1)}`);
