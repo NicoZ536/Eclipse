@@ -16,6 +16,8 @@ const forged = async () => { const a = window.__app, c = a.character, { generate
 /** Erstmals erreichte Ziele melden sich nacheinander und lägen über dem Bild */
 const calm = (p) => p.addStyleTag({ content: '.toasts{visibility:hidden}' });
 /** Echte Fundstücke aus src/data/lore: die ersten zehn gefunden, eines fehlt; dazu zwei gesehene Visionen */
+/** Dazu schwache seltene Funde: Die Schnellwahl lässt Stärkeres liegen, die Rückfrage braucht aber Wertvolles in der Auswahl */
+const weakFinds = async () => { const c = window.__app.character, { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), rng = new Rng(77), mk = (rarity, slot, itemLevel) => generateItem(rng, { itemLevel, classId: c.classId, rarity, slot }); c.equipment.weapon = mk('mythic', 'weapon', 20); c.equipment.helm = mk('mythic', 'helm', 20); c.inventory = [mk('legendary', 'weapon', 1), mk('mythic', 'helm', 1), mk('rare', 'weapon', 1)]; window.__app.profile.hub.market.items = []; window.__app.profile.hub.market.seed = 5; };
 const found = async () => { const L = await import('/src/ui/panels/buildings/library.ts'), s = window.__app.profile.story; s.lore = L.loreShelf().slice(0, 10).filter((_, i) => i !== 4).map((x) => x.id); s.flags.vision_prolog = 1; s.flags.vision_stag = 1; };
 const wide = () => { const s = window.__app.profile.story; s.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; s.unlockedDifficulties = ['wanderer', 'veteran', 'nightmare']; s.bosses = { hollow_stag: 'veteran', fallen_guardian: 'wanderer', drowned_oracle: 'wanderer', ash_tyrant: 'wanderer' }; };
 export default {
@@ -51,9 +53,9 @@ export default {
     await open('smithy', 'works'); a = await S(); await twice('[data-fk="build"]'); b = await S(); must(b.smithy === a.smithy + 1, 'ausbauen'); await open('smithy', 'craft'); if (await p.locator('[data-fk="tab-craft"]').count()) await press(p, '[data-fk="tab-craft"]');
     a = await S(); await twice('[data-fk="act"]'); b = await S(); must(b.bag === a.bag + 1 && b.weapon === a.weapon && await p.locator('[data-fk="made-equip"]').count(), 'schmieden'); await open('market'); a = await S(); await twice('[data-fk="refresh"]'); b = await S(); must(a.gold - b.gold < 500 && a.gold > b.gold, 'neue Ware ' + (a.gold - b.gold));
   },
-  bFresh: (p) => at(p, 'smithy', { lvl: 1, prep: () => { const a = window.__app, p = a.profile; for (const k in p.resources) p.resources[k] = 0; for (const k in p.hub.buildings) p.hub.buildings[k] = 0; p.story.unlockedRegions = ['woods']; p.story.bosses = {}; a.character.inventory = []; }, tab: 'rework', click: ['.fo-shelf .cell'] }),
+  bFresh: (p) => at(p, 'smithy', { lvl: 1, prep: () => { const a = window.__app, p = a.profile; for (const k in p.resources) p.resources[k] = 0; for (const k in p.hub.buildings) p.hub.buildings[k] = 0; p.story.unlockedRegions = ['woods']; p.story.bosses = {}; a.character.inventory = []; }, home: true }),
   bFreshBag: (p) => at(p, 'smithy', { prep: () => { window.__app.character.inventory = []; }, tab: 'scrap' }), bFreshLore: (p) => at(p, 'archive', { tab: 'records' }),
-  bAsk: (p) => at(p, 'market', { prep: forged, tab: 'sell', click: ['[data-fk="q-legendary"]', '[data-fk="q-mythic"]', '[data-fk="act"]'] }),
+  bAsk: (p) => at(p, 'market', { prep: weakFinds, tab: 'sell', click: ['[data-fk="q-legendary"]', '[data-fk="q-mythic"]', '[data-fk="act"]'] }),
   bVow: (p) => at(p, 'sanctuary', { prep: () => { const p = window.__app.profile; p.hub.buildings.sanctuary = 1; p.hub.sanctuary = { vow_blood: 1 }; }, click: ['[data-fk="vow_stone"]'] }),
   bParty: (p) => group(p, 4, { states: ['ok', 'ok', 'lost'] }, 'portal'), bPartyTwo: (p) => group(p, 2, { states: [] }, 'portal'),
   bPartyMates: (p) => group(p, 4, { states: ['ok', 'ok', 'lost'] }, 'training', '[data-fk="c_healer"]'), bPartySyn: (p) => group(p, 3, { states: [] }, 'archive', '[data-fk="tab-syn"]'),
