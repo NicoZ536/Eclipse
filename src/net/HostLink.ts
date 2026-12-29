@@ -45,6 +45,7 @@ export class HostLink {
     if (this.queue.length > DEBT) { const old = this.queue.splice(0, this.queue.length - DEBT); this.queue[0]!.buttons |= old.reduce((b, i) => b | i.buttons, 0); } // Tastendrücke überstehen auch ein langes Loch
   }
   acknowledge(tick: unknown) { if (typeof tick === 'number' && tick > this.seen && tick <= this.world.state.tick) this.seen = tick; }
+  /** Der Dienst selbst hat Schritte versäumt */ credit(steps: number) { if (this.entered && this.connected) this.owed = Math.min(DEBT, this.owed + Math.max(0, steps)); }
   beforeTick() {
     const w = this.world, a = this.player; a.mem.absent = !this.entered || !this.connected; // solange zählen Siegel ihn nicht mit
     if (!!a.away !== a.mem.absent) a.away = a.mem.absent; // dasselbe für die Geräte der anderen
@@ -97,7 +98,7 @@ export class HostLink {
     if (this.over) this.sendEnd(end || !this.lastEnd);
     // Nach einem Funkloch soll der neueste Stand kommen, kein Film der Vergangenheit. Ein Webserver davor speichert zwischen, darum zählt auch die Bestätigung des Spielers.
     if ((t.backlog ?? 0) > FULL || (this.entered && this.sent - this.seen > LAG)) { this.skipped++; return; }
-    this.sent = s.tick; t.sendFast(stampAck(snapshot(), this.consumed));
+    this.sent = s.tick; t.sendFast(stampAck(snapshot(), this.consumed, this.player));
   }
   /** Sendet den Abschluss bei Änderung. `full` vergleicht alles, sonst zählen nur Funde (Schadenszahlen ändern sich laufend). */
   private sendEnd(full: boolean) {

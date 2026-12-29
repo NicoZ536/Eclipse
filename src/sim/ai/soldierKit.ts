@@ -1,6 +1,7 @@
 /** Handgriffe der Soldaten: Aufrichten, Marschtakt, Pfahlreihen. Ohne Bezug zu den Hirnen, damit die Daten sie benutzen können. */
 import type { SoldierId } from '../../contracts/ids';
 import type { Actor, Zone } from '../../contracts/sim';
+import { rolls } from '../combat/guard';
 import type { World } from '../World';
 import { angleDiff, angleTo, clamp, dist } from '../../core/math';
 import { playAnim } from '../combat/actions';
@@ -64,7 +65,7 @@ function holdLine(w: World, z: Zone, dt: number) {
   const m = z.mem; if (m.spec) { m.spec = undefined; z.tags.push('mark'); } // nach dem Aufbrechen nur noch ein Hindernis
   const len = z.shape.k === 'rect' ? z.shape.l : 0, fx = Math.sin(z.rot), fz = Math.cos(z.rot);
   for (const h of w.query(z.x + fx * len / 2, z.z + fz * len / 2, len / 2 + 0.5, (b) => b.team !== z.team)) {
-    if (h.action?.id === 'dodge') continue; const dx = h.x - z.x, dz = h.z - z.z, along = dx * fx + dz * fz, side = dx * fz - dz * fx; if (along < -0.2 || along > len + 0.2 || Math.abs(side) > 0.45 + h.radius) continue;
+    if (rolls(w, h)) continue; const dx = h.x - z.x, dz = h.z - z.z, along = dx * fx + dz * fz, side = dx * fz - dz * fx; if (along < -0.2 || along > len + 0.2 || Math.abs(side) > 0.45 + h.radius) continue;
     w.push(h, z.rot + (side >= 0 ? Math.PI / 2 : -Math.PI / 2), 2.2 * dt); if (!w.has(h, 'slow')) w.status(h, 'slow', 0.3);
   }
   for (const h of w.state.actors) {

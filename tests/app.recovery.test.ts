@@ -121,7 +121,7 @@ describe('Fenster für Störungen', () => {
   it('sagt vor dem Neuladen ehrlich, was es kostet', () => { expect(reloadText(true, 'solo')).toContain('zählt als aufgegeben'); expect(reloadText(true, 'group')).toContain('von selbst zu den anderen zurück'); expect(reloadText(false, 'solo')).toBe('Dein Fortschritt ist gesichert.'); });
   it('nennt Geborgenes und Verlorenes in Klartext', () => {
     const t = recoveredText({ hero: 'Astra', summary: { victory: false, regionId: 'woods', difficulty: 'wanderer', time: 1, kills: 4, damage: 0, secrets: 0, xpGained: 1900, levelsGained: 1, kept: { gold: 1325 }, lost: { gold: 10 }, itemsKept: ['A', 'B', 'C', 'D', 'E'].map((name) => ({ ...item({}), name })), itemsLost: 1, unlocked: ['Level 2 erreicht', 'Neue Region: Valtheris'] } });
-    expect(t.title).toBe('Expedition unterbrochen'); expect(t.intro).toContain('Astra'); expect(t.gains).toEqual(['1.900 Erfahrung, ein Aufstieg', '1.325 Gold', '5 Funde: A, B, C und 2 weitere', 'Neue Region: Valtheris']); expect(t.lost).toBe('10 Gold und ein Fund');
+    expect(t.title).toBe('Expedition unterbrochen'); expect(t.intro).toContain('Astra'); expect(t.gains).toEqual(['1.900 Erfahrung, ein Aufstieg', '1.325\u00a0Gold', '5 Funde: A, B, C und 2 weitere', 'Neue Region: Valtheris']); expect(t.lost).toBe('10\u00a0Gold und ein Fund');
   });
   it('verschweigt nicht, was bei vollem Gepäck zerlegt wurde', async () => {
     const a = await tab(), w = expedition(a, false), l = w.lootOf(a.session.localId); while (a.character.inventory.length < BAG_LIMIT) a.character.inventory.push(item({})); for (let i = 0; i < 6; i++) l.items.push(item({ rarity: 'uncommon' })); fire('pagehide'); kill(a);

@@ -112,12 +112,12 @@ export class OwnDiff {
 // ---------------------------------------------------------------- schneller Strom
 export interface FastActor { id: number; x: number; z: number; f: number; y: number; vx: number; vz: number; hp: number; shield: number; energy: number; stamina: number; ult: number; poise: number; revive: number; guarding: boolean; clip: number; seq: number; at: number; dur: number }
 export interface FastProjectile { id: number; x: number; z: number; dir: number; speed: number; y: number }
-export interface Snapshot { session: number; tick: number; time: number; runTime: number; endT: number; ack: number; actors: Map<number, FastActor>; projectiles: Map<number, FastProjectile> }
+export interface Snapshot { session: number; tick: number; time: number; runTime: number; endT: number; ack: number; /** eigener Ort, nicht auf Zentimeter gerundet */ x: number; z: number; actors: Map<number, FastActor>; projectiles: Map<number, FastProjectile> }
 
-/** Stelle der bestätigten Eingabenummer: das Einzige, was sich je Empfänger unterscheidet */ const ACK_AT = 18;
+/** Stelle der bestätigten Eingabenummer und des eigenen Orts: das Einzige, was sich je Empfänger unterscheidet */ const ACK_AT = 18;
 /** Ein Schnappschuss für alle Empfänger. `far`: auch, was keiner von ihnen aus der Nähe sieht. */
 export function encodeSnapshot(w: Writer, s: WorldState, session: number, viewers: readonly Actor[], far: boolean): Uint8Array {
-  w.reset(); w.u8(2); w.u8(session & 255); w.u32(s.tick); w.f32(s.time); w.f32(s.run.time); w.f32(s.run.endT); w.u32(0);
+  w.reset(); w.u8(2); w.u8(session & 255); w.u32(s.tick); w.f32(s.time); w.f32(s.run.time); w.f32(s.run.endT); w.u32(0); w.f32(0); w.f32(0);
   // Ultimate abrunden: 100 darf nur ankommen, wenn der Server sie wirklich zulässt.
   // Interessensgebiet: Weit entfernte Akteure ändern sich für niemanden sichtbar.
   const near = far ? s.actors : s.actors.filter((a) => a.team === 'heroes' || a.boss || viewers.some((v) => hypot(a.x - v.x, a.z - v.z) < 45));
@@ -129,11 +129,11 @@ export function encodeSnapshot(w: Writer, s: WorldState, session: number, viewer
   w.u16(s.projectiles.length); for (const p of s.projectiles) { w.u32(p.id); w.pos(p.x); w.pos(p.z); w.angle(p.dir); w.u8(p.speed * 4); w.u8(p.y * 50); }
   return w.done();
 }
-/** Eigene Abschrift für einen Empfänger */
-export function stampAck(b: Uint8Array, ack: number): Uint8Array { const c = b.slice(); new DataView(c.buffer, c.byteOffset).setUint32(ACK_AT, ack >>> 0); return c; }
+/** Eigene Abschrift für einen Empfänger. Sein Ort steht genau darin: Auf Zentimeter gerundet bliebe ein Rest, und an der nächsten Ecke gingen Gerät und Server verschiedene Wege, bis zu Metern. */
+export function stampAck(b: Uint8Array, ack: number, at: { x: number; z: number }): Uint8Array { const c = b.slice(), v = new DataView(c.buffer, c.byteOffset); v.setUint32(ACK_AT, ack >>> 0); v.setFloat32(ACK_AT + 4, at.x); v.setFloat32(ACK_AT + 8, at.z); return c; }
 export function decodeSnapshot(b: Uint8Array): Snapshot | null {
-  const r = new Reader(b); if (r.left < 24 || r.u8() !== 2) return null;
-  const s: Snapshot = { session: r.u8(), tick: r.u32(), time: r.f32(), runTime: r.f32(), endT: r.f32(), ack: r.u32(), actors: new Map(), projectiles: new Map() };
+  const r = new Reader(b); if (r.left < 32 || r.u8() !== 2) return null;
+  const s: Snapshot = { session: r.u8(), tick: r.u32(), time: r.f32(), runTime: r.f32(), endT: r.f32(), ack: r.u32(), x: r.f32(), z: r.f32(), actors: new Map(), projectiles: new Map() };
   for (let n = r.u16(); n > 0; n--) { const a: FastActor = { id: r.u32(), x: r.pos(), z: r.pos(), f: r.angle(), y: r.u8() / 25, vx: r.i16() / 100, vz: r.i16() / 100, hp: r.f32(), shield: r.u16(), energy: r.frac(), stamina: r.frac(), ult: r.u8() / 2, poise: r.frac(), revive: r.frac(), guarding: r.u8() === 1, clip: r.u8(), seq: r.u8(), at: r.u16() / 100, dur: r.u16() / 100 }; s.actors.set(a.id, a); }
   for (let n = r.u16(); n > 0; n--) { const p: FastProjectile = { id: r.u32(), x: r.pos(), z: r.pos(), dir: r.angle(), speed: r.u8() / 4, y: r.u8() / 50 }; s.projectiles.set(p.id, p); }
   return s;

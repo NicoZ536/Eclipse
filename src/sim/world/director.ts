@@ -13,7 +13,7 @@ import { keepRunEffects } from './effects';
 import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget, type Spawn } from './encounters';
 import { giveXp, healOrb, offerBoons, spawnChest, story, storyAll, storyOf } from './api';
 import { GRIT, GUARD_FLOOR, HUNT, QUEST_GRIT, easeFlag, gritFor } from '../../data/stages';
-import { questScale } from '../../data/pace';
+import { easeOf, questScale } from '../../data/pace';
 import { COMPANION_LINES } from '../../data/story/companions';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
@@ -55,7 +55,7 @@ export const DIFFICULTY: Record<DifficultyId, { name: string; hp: number; dmg: n
 /** Ist jemand aus der Gruppe hier zuletzt gescheitert? */
 const eased = (w: World): boolean => !!GRIT[w.state.spec.regionId] && w.players.some((p) => p.setup?.story?.includes(easeFlag(w.state.spec.regionId)));
 /** Zuschlag auf das Leben in diesem Auftrag: der eigene des Kapitels oder keiner. Türen und die Rückwege der Wüste rechnen auch in älteren Gebieten damit, die der Winterburg wie das Gebiet. */
-const ownGrit = (w: World): { hp: number; boss?: number } | undefined => { const { quest, regionId } = w.state.spec; if (!quest) return undefined; if (quest.chapter === 'doors') return QUEST_GRIT.doors; const back = quest.chapter === undefined ? undefined : QUEST_GRIT[quest.chapter]?.back; return back ? { hp: back } : QUEST_GRIT[regionId]; };
+const ownGrit = (w: World): { hp: number; boss?: number } | undefined => { const { quest, regionId } = w.state.spec; if (!quest) return undefined; const away = quest.chapter === undefined ? undefined : quest.chapter === 'doors' ? QUEST_GRIT.doors!.hp : QUEST_GRIT[quest.chapter]?.back; return away ? { hp: 1 + (away - 1) * easeOf(regionId) } : QUEST_GRIT[regionId]; };
 /** So viel breiter sind Elitegegner */ export const STOUT = 1.15;
 export function scaleEnemy(w: World, a: Actor) {
   const grade = DIFFICULTY[w.state.spec.difficulty], guard = w.mem.door || w.mem.huntSpawn, d = guard ? { hp: Math.max(grade.hp, GUARD_FLOOR.hp), dmg: Math.max(grade.dmg, GUARD_FLOOR.power) } : grade, k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, hunt = huntRun(w), own = hunt ? HUNT.grit : ownGrit(w), more = (own ? own.hp : questScale('foeHp', w.state.spec.quest, w.players.length, w.state.spec.regionId)) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? (own as { boss?: number } | undefined)?.boss ?? 1 + more / 2 : 1 + more, grit = hunt ? undefined /* Hauptleute und ihre Leute sind überall gleich zäh */ : gritFor(w.state.spec.regionId, eased(w));

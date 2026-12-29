@@ -1,3 +1,4 @@
+import { crownOf } from './crowns';
 import * as THREE from 'three';
 import type { GameSession } from '../contracts/app';
 import type { Actor } from '../contracts/sim';
@@ -10,7 +11,7 @@ import { clamp, damp, lerp, smoothstep } from '../core/math';
 
 /** Abstand beim Streicheln in m */ const LOW = 3.4;
 /** Tempo der Nachführung (1/s): gewöhnlich, und nach einem Wechsel der Sicht */ const FOLLOW = 14, GLIDE = 4.5, /** ab diesem Weg in einem Bild (m) ist es kein Laufen mehr, sondern ein Versetzen */ HOP = 1.5, /** so weit springt das Bild lieber, als zu gleiten */ CUT = 25;
-/** Gefährten: Wer so weit außen steht (Bildanteil), für den öffnet sich der Ausschnitt, höchstens um OPEN; Boss: höchstens um REACH */ const MATE = 0.92, OPEN = 0.36, REACH = 0.88;
+/** Gefährten: Wer so weit außen steht (Bildanteil), für den öffnet sich der Ausschnitt, höchstens um OPEN; Boss: höchstens um REACH, quer und hochkant */ const MATE = 0.92, OPEN = 0.36, REACH = [1.05, 0.88] as const;
 /** Weicher Weg 0..1 ohne Ruck an beiden Enden */ const ease = (k: number) => k * k * k * (k * (k * 6 - 15) + 10);
 /** Weg der Kamera, solange sie auf das feinste Netz wartet: im Gespräch, aber noch nicht losgefahren */ const WAIT = 1e-4;
 /** Verfolgerkamera nach docs/GRAFIKSTIL.md: 55° Neigung, 35° Bildwinkel, dreht sich nie; zoombar, Erschütterung.
@@ -30,7 +31,7 @@ export class CameraRig {
   private pos(a: Actor, al: number, o: THREE.Vector2) { return o.set(lerp(a.px, a.x, al), lerp(a.pz, a.z, al)); }
   /** Große Bosse ganz zeigen: Ragt der Kopf unter die Bossleiste, der Fuß unter den unteren Rand oder der Boss seitlich hinaus, öffnet sich der Ausschnitt nach und nach. Regelt langsam, damit nichts pumpt. */
   private frameBoss(boss: Actor, me: THREE.Vector2, al: number, dt: number) {
-    this.pos(boss, al, this.b); const h = clamp(boss.scale * 2.3, 2, 7), head = this.v.set(this.b.x, h, this.b.y).project(this.cam), top = head.y - 0.64, side = Math.abs(head.x) - 0.82, low = -this.v.set(this.b.x, 0, this.b.y).project(this.cam).y - 0.8, over = Math.max(top, side, low), far = this.b.distanceTo(me) > 26;
+    this.pos(boss, al, this.b); const h = crownOf(boss), head = this.v.set(this.b.x, h, this.b.y).project(this.cam), top = head.y - 0.64, side = Math.abs(head.x) - 0.82, low = -this.v.set(this.b.x, 0, this.b.y).project(this.cam).y - 0.8, over = Math.max(top, side, low), far = this.b.distanceTo(me) > 26;
     const want = far ? -1 : over > 0 ? over * 2.5 : Math.min(0, over + 0.14); this.lift = clamp(this.lift + clamp(want, -0.8, 1) * dt * 1.1, 0, 1);
   }
   /** Um so viel muss sich der Ausschnitt öffnen, damit ein Gefährte im Abstand x, z vom Gezeigten noch im Bild steht; wer weit weg ist, zählt nach und nach nicht mehr */
@@ -69,7 +70,7 @@ export class CameraRig {
         if (x.dead) continue; if (x.id === s.state.run.bossId || (!boss && (x.boss || x.midboss) && x.team === 'foes' && (x.hp < x.stats.maxHp || x.action?.id === 'intro'))) boss = x; /* Türwärter, Meister und Hauptleute sind Bosse ohne `bossId`, wie in der Bossleiste */
         if (x.kind === 'player' && x.id !== me.id) { this.pos(x, s.alpha, b); wide = Math.max(wide, this.room(b.x - a.x, b.y - a.y)); }
       }
-      if (boss) { this.frameBoss(boss, a, s.alpha, dt); const d = this.pos(boss, s.alpha, b).distanceTo(a), w = 1 - smoothstep((d - 17) / 9); wide = Math.max(wide, Math.min(REACH, (0.2 + clamp((d - 8) / 16, 0, 1) * 0.14) * w + this.lift * 0.68)); } else this.lift = damp(this.lift, 0, 1.5, dt);
+      if (boss) { this.frameBoss(boss, a, s.alpha, dt); const d = this.pos(boss, s.alpha, b).distanceTo(a), w = 1 - smoothstep((d - 17) / 9); wide = Math.max(wide, Math.min(REACH[this.cam.aspect > 1 ? 0 : 1], (0.2 + clamp((d - 8) / 16, 0, 1) * 0.14) * w + this.lift * (this.cam.aspect > 1 ? 0.86 : 0.68))); } else this.lift = damp(this.lift, 0, 1.5, dt);
       // Leuchtturm: Wer sich seinem Fuß nähert, sieht ihn aufragen; im Kampf gibt der Boss den Ausschnitt vor
       const t = s.map?.tower; if (t) wide = Math.max(wide, 0.46 * (1 - smoothstep((Math.hypot(t.x - a.x, t.z - a.y) - 13) / 13)) * (boss ? 0.45 : 1));
       let pet = 0; const read = this.studies && Math.hypot(me.vx, me.vz) < 0.5; this.kneels = this.studies = false; this.joins = 0; if (s.state.run?.phase === 'hub' && !me.dead) for (const i of s.state.interactables) if (i.kind === 'keepsake') { if (i.data.read?.includes(me.id)) { this.studies = true; this.sign.set(i.x, i.rot, i.z); } } else if (i.kind === 'cat' && i.data.cat) { if (read && i.data.rest) this.studies = true; /* wer stehen bleibt, sieht noch, wie sich die Flügel auflösen */ if (Math.hypot(i.x - this.sign.x, i.z - this.sign.z) < 1.1) this.joins++; pet = Math.max(pet, 1 - smoothstep((Math.hypot(i.x - a.x, i.z - a.y) - 1.8) / 1.8)); if (i.data.pat?.includes(me.id)) { this.kneels = true; if (this.kneel < 0.02) this.pets.set(i.x, i.z); else this.pets.set(damp(this.pets.x, i.x, 3, dt), damp(this.pets.y, i.z, 3, dt)); } } this.cosy = damp(this.cosy, pet, 1.9, dt);

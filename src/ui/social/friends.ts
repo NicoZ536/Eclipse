@@ -61,16 +61,16 @@ export function friendsPanel(ui: Ui): View {
   const rest = (): Child => { const { outgoing, blocked } = s.state; return [
     outgoing.length ? h('section.soc-part', title('Von dir angefragt'), outgoing.map((c) => h('div.soc-row', face(c, 'Wartet auf Antwort', { plain: true }), h('span.soc-acts', btn(ui, 'Zurückziehen', () => s.cancelRequest(c.id), { tone: 'quiet', cls: 'soc-act', fk: `cancel-${c.id}` }))))) : null,
     blocked.length ? h('details.soc-part.soc-blocked', { open: more }, h('summary', { onclick: () => { more = !more; ui.click(); } }, `Blockiert (${blocked.length})`), blocked.map((b) => h('div.soc-row', face({ ...b, hero: null }, 'Kann dich weder einladen noch dir schreiben', { plain: true }), h('span.soc-acts', btn(ui, 'Freigeben', () => s.block(b.id, false), { tone: 'quiet', cls: 'soc-act', fk: `free-${b.id}` }))))) : null]; };
-  let more = false, gated: boolean | null = null;
+  let more = false, gated: boolean | null = null; /** Fragen, die schon oben stehen */ let calls = '';
 
   const draw = () => {
     const gate = gateView(ui, 'Mit einem Konto spielt ihr zusammen und schreibt euch, auf jedem Gerät.'); if (gate) { gated = true; scroll.classList.add('gated'); add.remove(); tail.remove(); return redraw(host, [gate]); }
     if (gated !== false) { gated = false; scroll.classList.remove('gated'); scroll.append(add, tail); }
-    redraw(host, [linkLine(ui), h('div', { role: 'status', 'aria-live': 'polite' }, invites(), embark()), party(), requests(), friends()]); redraw(tail, [rest()]); add.toggleAttribute('inert', !signedIn(s.status));
+    redraw(host, [linkLine(ui), h('div', { role: 'status', 'aria-live': 'polite' }, invites(), embark()), party(), requests(), friends()]); redraw(tail, [rest()]); const calling = [...s.invites.map((i) => i.id), s.embark?.until ?? ''].join(); if (calling !== calls && calling.length >= calls.length) scroll.scrollTop = 0; calls = calling; /* eine neue Frage steht ganz oben */ add.toggleAttribute('inert', !signedIn(s.status));
     if (asked && s.state.outgoing.some((c) => c.name.toLowerCase() === asked.toLowerCase())) { ui.toast(`Anfrage an ${asked} ist unterwegs.`, 'good'); asked = ''; field.value = ''; }
   };
   const off = [onShift(s, () => socialKey(s), draw), s.on('sorry', (e) => { if (e.re === 'friend' || e.re === 'addFriend') { asked = ''; note.textContent = e.message; } })]; draw();
   let t = 0; const tick = () => { let over = false; for (const e of host.querySelectorAll<HTMLElement>('.soc-left')) { const left = secondsLeft(+e.dataset.until!, now()); e.textContent = ` noch ${left}\u00a0s`; over ||= left <= 0; } if (over) draw(); };
-  const el = frame(ui, { title: 'Freunde', icon: 'duo', cls: 'narrow soc-window' }, scroll);
+  const el = frame(ui, { title: 'Freunde', icon: 'duo', cls: 'narrow soc-window soc-friends' }, scroll);
   return { el, update: draw, frame: (dt) => { if ((t += dt) > 0.5) { t = 0; tick(); } }, dispose: () => { for (const f of off) f(); } };
 }

@@ -72,7 +72,7 @@ class UiShell implements Ui {
   private screen: View | null = null; private hud: View | null = null; private panelView: View | null = null; private dialog: { view: View; id: string } | null = null; private asking: ((v: boolean) => void) | null = null;
   /** Störungen: liegen über allem, auch über Rückfragen */ private system: SystemLayer;
   /** Fenster, aus dem ein weiteres geöffnet wurde (Pause → Einstellungen), samt Fokus darin */ private stack: { name: PanelName; arg?: string; focus: FocusMark | null }[] = [];
-  /** Fokus unter dem Fenster, unter der Rückfrage und unter einer Störung */ private below: Record<'panel' | 'ask' | 'system' | 'load', FocusMark | null> = { panel: null, ask: null, system: null, load: null };
+  /** Fokus unter dem Fenster, unter der Rückfrage und unter einer Störung */ private below: Record<'panel' | 'ask' | 'system' | 'load' | 'turn', FocusMark | null> = { panel: null, ask: null, system: null, load: null, turn: null };
   /** Ladebild: liegt über dem Spiel und allen Fenstern, nur Störungen und Meldungen bleiben davor */ private loading = new LoadScreen((up) => this.veiled(up));
   /** Telefon hochkant: Das Spiel wartet, bis es quer liegt */ private turn = new TurnSign();
   private guard: PressGuard; private hudFor: GameSession | null = null;
@@ -280,7 +280,7 @@ class UiShell implements Ui {
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
     this.phone = phone; this.portrait = portrait; document.documentElement.style.fontSize = `${Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)).toFixed(2)}px`;
     for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait]] as const) this.root.classList.toggle(c, on);
-    if (this.turn.show(mustTurn({ phone, portrait }), this.root) && this.guard) this.syncInput();
+    const held = markFocus(this.root); if (this.turn.show(mustTurn({ phone, portrait }), this.root) && this.guard) { if (this.turn.on) this.below.turn = held; this.syncInput(); if (!this.turn.on) { if (this.input.device !== 'touch') restoreFocus(this.root, this.below.turn); this.below.turn = null; } }
     this.ground(); if (was !== `${phone}${portrait}`) this.refresh();
   }
   /** `touch`/`mouse`/`gamepad` am Wurzelelement folgen dem zuletzt benutzten Gerät. */

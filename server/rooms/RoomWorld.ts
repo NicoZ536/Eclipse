@@ -27,6 +27,8 @@ export class RoomWorld {
     if (owner && have.some((a) => a.ownerId === owner.player.id && !a.dead)) return; for (const a of have) w.removeActor(a.id);
     if (owner) w.addCompanion(owner.player.id, id, owner.player.level);
   }
+  /** Der Dienst hat Schritte ausgelassen. Die Geräte haben sie schon gezeigt: Jeder darf die seinen nachholen, sonst verfielen seine Eingaben und die Figur spränge zurück. */
+  late(steps: number) { for (const l of this.links) l.credit(steps); }
   step() {
     const w = this.world, was = this.over; for (const l of this.links) l.beforeTick(); w.step(); const e: SimEvent[] = w.drain(); for (const l of this.links) l.collect(e);
     for (const x of e) if (x.type === 'revived' && x.byId && x.byId !== x.actorId) this.revives.set(x.byId, (this.revives.get(x.byId) ?? 0) + 1);
