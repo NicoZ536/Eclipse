@@ -4,7 +4,7 @@ import { Sculpt, type Paint } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
 import { arm, armFrame, bone, boot, cloth, fist, glow, leather, leg, metal, torso } from '../parts/body';
 import { belt, cape, capeChains, cowl, skirt, skirtChains, strap, vambrace } from '../parts/gear';
-import { weighted } from '../anim/weight';
+import { arc, crew } from './bosses_stage';
 import { pose } from './bosses_b_parts';
 import { gesture } from './bosses_gesture';
 import { C } from '../anim/pose';
@@ -23,6 +23,11 @@ function raven(s: Sculpt, c: V3, sk: string, wl: string, wr: string, k: number) 
 const T = (o: Partial<Parameters<typeof blow>[0][0]>, u: number) => ({ u, ...o });
 /** Der Mantel bebt immer stärker, bis der Schwarm daraus hervorbricht */
 const flutter = (m: Mv[string]): Mv[string] => ({ ...m, o: { ...m.o, add: (p, t, u) => { const w = clamp01((u - 0.15) / 0.7) * clamp01((1.1 - u) * 8); p[C.R + 1]! += 0.16 * Math.sin(t * 31) * w * w; p[C.L + 1]! += 0.16 * Math.sin(t * 31 + 1.4) * w * w; p[C.chest]! += 0.07 * Math.sin(t * 27) * w * w; p[C.head + 2]! += 0.14 * Math.sin(t * 22) * w; p[C.hip + 1]! -= 0.12 * w; } } });
+/** Vogelhaft: Er duckt sich in drei Rucken, der Kopf hackt mit; nach dem Schlag hüpft er zurück. `k` = wie hoch, `f` = wie sehr der Mantel schlägt */
+const perch = (k: number, f = 0, d = 1) => (p: Float32Array, t: number, u: number) => {
+  if (u < 1) { const q = u * 3.4, n = Math.floor(q), j = d * Math.min(1, (n + Math.min(1, (q - n) * 5)) / 3) * (1 - arc(u, 0.86, 0.98, 2, 3)); p[C.hip + 1]! -= 0.1 * j; p[C.root + 1]! += 0.07 * j; p[C.head]! -= 0.1 * j; p[C.head + 2]! += 0.2 * (n % 2 ? 1 : -1) * j * (1 - Math.min(1, (q - n) * 2)); p[C.chest + 2]! += f * 0.09 * Math.sin(t * 34) * j / d; return; }
+  const h = (u - 1.82) / 0.5; if (h > 0 && h < 1) { const y = Math.sin(h * PI); p[C.root + 3]! += k * y; p[C.fR + 3]! += 0.4 * d * y; p[C.fL + 3]! += 0.5 * d * y; p[C.hip + 1]! += 0.05 * y; p[C.chest + 2]! += f * 0.12 * Math.sin(h * 25); }
+};
 const MOVES: Mv = {
   intro: state(2.6, [ // hockt über der Spur, richtet sich langsam auf, weist mit der Feder auf die Beute
     { u: 0, hip: [0, -0.42, -0.02], hipR: [0.3, 0.2, 0], spine: [0.34, 0, 0], chest: [0.3, 0, 0], head: [0.2, 0, 0], R: [-0.3, -0.2, 0.66], dR: [0.1, 1, 0.05], L: [0.2, -0.9, 0.3], two: 0, fR: [-0.1, 0.02, -0.3, 0.9], fL: [0.1, 0, 0.26] }, { u: 0.3, hip: [0, -0.42, -0.02], hipR: [0.3, 0.2, 0], spine: [0.34, 0, 0], chest: [0.3, 0, 0], head: [-0.1, 0.5, 0.2], R: [-0.3, -0.2, 0.66], dR: [0.1, 1, 0.05], L: [0.2, -0.9, 0.3], fR: [-0.1, 0.02, -0.3, 0.9], fL: [0.1, 0, 0.26] },
@@ -90,12 +95,17 @@ export function ravenHunter(detail: number): FigureModel {
     });
   };
   const life = (c: ExtraCtx) => { // lauert: der Kopf ruckt wie bei seinen Vögeln
-    if (c.clip) return; const P = c.P, g = gesture(c, 4.2, 1.3), jerk = Math.round(Math.sin(c.t * 1.3) * 2) / 2; P[C.head + 1]! += 0.22 * jerk * (1 - Math.min(1, c.speed * 3)); P[C.head + 2]! += (g.n % 2 ? 0.45 : -0.45) * g.k; P[C.chest]! += 0.02 * Math.sin(c.t * 2.2);
+    if (c.clip) return; const P = c.P, g = gesture(c, 4.2, 1.3), jerk = Math.round(Math.sin(c.t * 1.3) * 2) / 2; P[C.head + 1]! += 0.22 * jerk * (1 - Math.min(1, c.speed * 3)); P[C.head + 2]! += (g.n % 2 ? 0.45 : -0.45) * g.k; P[C.chest]! += 0.02 * Math.sin(c.t * 2.2); const b = c.t % 1.9; P[C.hip + 1]! -= 0.05 * arc(b, 0, 0.1, 0.16, 0.7);
+    if (c.phase > 1) { const h = arc(c.t % 2.6, 0, 0.12, 0.13, 0.34) * (1 - Math.min(1, c.speed * 3)); P[C.root + 3]! += 0.09 * h; P[C.hip + 1]! += 0.05; P[C.spine]! -= 0.16; P[C.chest]! -= 0.1 + 0.14 * h; P[C.head]! += 0.2; P[C.head + 1]! += 0.2 * Math.sign(Math.sin(c.t * 3.1)); P[C.fR]! -= 0.04; P[C.fL]! += 0.04; } // im Schwarm: hoch aufgerichtet, hüpft auf der Stelle
   };
   return {
     key: 'raven_hunter', geometry: s.finish(), rig, style: 'staff', height: 2.0, size: 1.02, bound: 2.3, dissolve: '#7f8cc0', tip: [0, 0, tip], extra, life, wind: 1.2, decay: DECAY, clips: CLIPS, opts: { grip2: 0.4, wide: 0.06 }, gait: { swing: 0.3, swingR: 0.2, lean: 1.3 },
     veil: (act, u) => (act === 'rh_flock' ? 1 - clamp01((u - 0.7) * 3.2) + clamp01((u - 1.9) * 2) : 1),
     stance: { hip: [0, -0.12, 0], hipR: [0.06, -0.2, 0], spine: [0.24, 0.06, 0], chest: [0.18, 0.08, 0], head: [-0.38, 0, 0], R: [0.29, -0.5, 0.28], dR: [0.32, 0.51, 0.79], L: [-0.25, -0.4, 0.48], dL: [0.32, 0.51, 0.79], fR: [-0.04, 0, -0.2], fL: [0.04, 0, 0.2] },
-    moves: weighted(MOVES, { rh_thrust: { heft: 0.6, swing: 0.09, alts: [[{ u: 0.6, R: [-0.5, -0.1, -0.2], dR: [0.8, -0.08, 0.6] }, { u: 0.92, R: [-0.5, 0, -0.3], dR: [0.86, -0.1, 0.5] }]] }, rh_hook: { heft: 0.8, mirror: false }, rh_snares: { heft: 0.4 }, rh_ravens: { heft: 0.5 } }),
+    moves: crew(MOVES, { rh_thrust: { heft: 0.6, swing: 0.09, alts: [[{ u: 0.6, R: [-0.5, -0.1, -0.2], dR: [0.8, -0.08, 0.6] }, { u: 0.92, R: [-0.5, 0, -0.3], dR: [0.86, -0.1, 0.5] }]] }, rh_hook: { heft: 0.8, mirror: false }, rh_snares: { heft: 0.4 }, rh_ravens: { heft: 0.5 } }, { ebb: 0.8, add: perch(0.09), lead: { hip: [0.08, 0.02], hipR: [0.07, 0.01], head: [0.07, 0.03], chest: [0.02, -0.03] }, feet: [[-0.04, 0, -0.2], [0.04, 0, 0.2]] }, { add: perch(0.07, 1, 0.3), k: {
+      // wie ein Raubvogel: aus dem Sprung von oben
+      rh_thrust: [{ u: 0.5, root: [0, 0, 0, 0, 0] }, { u: 0.92, hip: [-0.03, 0, -0.2], R: [-0.5, 0.3, -0.24], dR: [0.7, -0.3, 0.64], hipR: [-0.12, -0.5, 0], spine: [-0.06, -0.3, 0], chest: [-0.16, -0.5, 0.08], root: [0, 0, 0, 0.2, 0], fR: [-0.05, 0, -0.24, 0.5], fL: [0.06, 0.2, 0.26, 0.4] }, { u: 1.05, hip: [0.02, -0.3, 0.26], root: [0, 0, 0, 0, 0] }],
+      rh_hook: [{ u: 0.6, root: [-0.3, 0, 0, 0, 0] }, { u: 0.92, root: [-0.5, 0, 0, 0, 0], hip: [-0.02, -0.3, -0.16] }, { u: 1.06, root: [0, 0, 0, 0, 0] }, { u: 1.5, root: [0.35, 0, 0, 0, 0] }, { u: 2.3, root: [0, 0, 0, 0, 0] }],
+      rh_ravens: [{ u: 0.55, L: [0.8, 0.5, 0.1], dL: [0.6, 0.7, 0.2], hip: [0, -0.02, 0], root: [0, 0, 0, 0, 0] }, { u: 0.92, L: [0.86, 0.66, 0], hip: [0, 0.03, -0.06], root: [0, 0, 0, 0.12, 0] }, { u: 1.06, L: [0.8, -0.5, -0.1], hip: [0, -0.34, 0.12], root: [0, 0, 0, 0, 0] }] } }),
   };
 }

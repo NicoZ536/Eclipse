@@ -3,7 +3,7 @@ import type { MoveSet } from '../anim/clips';
 import type { V3 } from '../core/rig';
 import { C, type Key } from '../anim/pose';
 import { join, type Move } from '../anim/strikes';
-import { versions, type Weight } from '../anim/weight';
+import { versions, weighted, type Lead, type Weight } from '../anim/weight';
 import { also, type Add } from './bosses_labour';
 
 export interface Stage { /** liegt über jedem Angriff dieser Phase */ add?: Add; /** Angriffe, die sie nicht betrifft */ but?: readonly string[]; /** Schlüssel über der Vorlage, je Angriff */ k?: Record<string, readonly Key[]>; /** abweichendes Gewicht, je Angriff */ w?: Record<string, Weight> }
@@ -36,3 +36,14 @@ export function stuck(b: { shoulder: number; side: number; trunk: number; arm: n
 }
 /** Richtung oder Handlage, wie man sie sieht (x, Höhe, vor dem Leib), umgerechnet in das Brustsystem eines um `p` rad vorgebeugten Rumpfs */
 export const seenAt = (p: number, x: number, y: number, z: number): V3 => { const c = Math.cos(p), s = Math.sin(p), n = (v: number) => Math.round(v * 100) / 100; return [x, n(y * c + z * s), n(z * c - y * s)]; };
+
+/** Zwischengegner: Schritte, Vorsprung der Glieder, Ausklang und Eigenart für alle Angriffe aus `by`, dazu ihre zweite Phase */
+export function crew(own: Record<string, Move>, by: Record<string, Weight>, all: Weight & { lead: Lead; ebb: number; add: Add }, two: Stage): MoveSet {
+  const { ebb, add, ...common } = all, base = { ...own }, w: Record<string, Weight> = {};
+  for (const [id, x] of Object.entries(by)) { const o = own[id]!.o; w[id] = { ...common, ...x }; base[id] = { ...own[id]!, o: { ...o, add: also(...(o?.add ? [o.add] : []), settle(ebb), add) } }; }
+  return { ...weighted(base, w), ...staged(base, w, { 2: two }) };
+}
+/** Der ganze Leib neigt sich um die Füße, [vor, seitlich, Höhe]: `a` beim Ausholen, `b` nach dem Schlag; an der Berührung null */
+export const sway = (a: V3, b: V3): Add => (p, _t, u) => { const x = arc(u, 0.05, 0.62, 0.84, 0.99), y = arc(u, 1.4, 2, 2.05, 2.8); for (let i = 0; i < 3; i++) p[C.root + 1 + i]! += a[i]! * x + b[i]! * y; };
+/** Eine Hand (`C.R`, `C.L`) wirbelt beim Ausholen ihre Kette im Kreis, die Hüfte geht dagegen */
+export const whirl = (h: number, r: number, v: number): Add => (p, t, u) => { const w = arc(u, 0.1, 0.35, 0.6, 0.9) * r; if (w) { p[h]! += w * Math.sin(t * v) * 0.5; p[h + 1]! += w * Math.cos(t * v); p[h + 2]! += w * Math.sin(t * v); p[C.hip]! -= 0.2 * w * Math.sin(t * v); p[C.chest + 2]! += 0.4 * w * Math.cos(t * v); } };
