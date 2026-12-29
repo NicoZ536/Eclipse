@@ -41,11 +41,18 @@ function stepping(keys: Key[], stance: Pose0, struck = false): Key[] {
 }
 /** Hüfte und Drehung weiter von der Grundhaltung weg; Beugung und Hände bleiben, wo sie sind */
 function bolder(q: Key, k: number, stance: Pose0): Key { const o: Key = { ...q }, far = (v: V3, n: 'hipR' | 'spine' | 'chest' | 'head'): V3 => { const s = stance[n] ?? [0, 0, 0]; return [v[0], s[1] + (v[1] - s[1]) * k, s[2] + (v[2] - s[2]) * k]; }; for (const n of ['hipR', 'spine', 'chest', 'head'] as const) if (q[n]) o[n] = far(q[n]!, n); if (q.hip) { const s = stance.hip ?? [0, 0, 0]; o.hip = q.hip.map((x, i) => s[i]! + (x - s[i]!) * (i === 1 && x > s[1] ? 1 : k)) as V3; } return o; }
-/** Ausschwingen nach der Berührung: erst die Hüfte, dann Brust, Kopf, freie Hand; `k` Stärke, `side` neigt den Leib mit */
+/** Ausschwingen nach der Berührung: erst die Hüfte, dann Brust, Kopf, freie Hand; `k` Stärke, `side` neigt den Leib mit. Die festen Zahlenpaare sind Kosinus und Sinus des jeweiligen Verzugs */
 export const ebb = (k: number, side = 0, free = true): Add => (p, _t, u) => {
-  const x = u - 1.3; if (x <= 0 || x > 1.7) return; const e = Math.exp(-1.5 * x) * smoothstep(x / 0.22) * (1 - smoothstep((x - 1.3) / 0.4)) * k, w = 6.4 * x;
-  p[C.hip + 1]! -= 0.035 * Math.sin(w) * e; p[C.spine]! += 0.05 * Math.sin(w - 0.4) * e; p[C.chest]! += 0.09 * Math.sin(w - 0.8) * e; p[C.chest + 1]! += 0.1 * side * Math.sin(w * 0.8 - 0.6) * e; p[C.hipR + 1]! += 0.05 * side * Math.sin(w * 0.8) * e; p[C.head]! += 0.12 * Math.sin(w - 1.6) * e; p[C.head + 2]! += 0.07 * side * Math.sin(w - 1.9) * e;
-  if (free) { p[C.L + 1]! += 0.11 * Math.sin(w - 1.5) * e; p[C.L + 2]! += 0.08 * Math.sin(w - 1.9) * e; }
+  const x = u - 1.3; if (x <= 0 || x > 1.7) return; const e = Math.exp(-1.5 * x) * smoothstep(x / 0.22) * (1 - smoothstep((x - 1.3) / 0.4)) * k, w = 6.4 * x, s = Math.sin(w), c = Math.cos(w);
+  p[C.hip + 1]! -= 0.035 * s * e; p[C.spine]! += 0.05 * (0.9211 * s - 0.3894 * c) * e; p[C.chest]! += 0.09 * (0.6967 * s - 0.7174 * c) * e; p[C.chest + 1]! += 0.1 * side * Math.sin(w * 0.8 - 0.6) * e; p[C.hipR + 1]! += 0.05 * side * Math.sin(w * 0.8) * e; p[C.head]! += 0.12 * (-0.0292 * s - 0.9996 * c) * e; p[C.head + 2]! += 0.07 * side * (-0.3233 * s - 0.9463 * c) * e;
+  if (free) { p[C.L + 1]! += 0.11 * (0.0707 * s - 0.9975 * c) * e; p[C.L + 2]! += 0.08 * (-0.3233 * s - 0.9463 * c) * e; }
+};
+
+/** Anlauf: Der Leib arbeitet mit jedem Schritt mit und wird schwerer, je länger er rennt. `hz` Schritte je Sekunde, `roll` Wanken, `toss` Wurf von Kopf und Händen */
+export const stride = (k: number, hz: number, roll = 1, toss = 1): Add => (p, t, u) => {
+  if (u <= 0.98 || u >= 2.12) return; const e = smoothstep((u - 0.98) / 0.12) * (1 - smoothstep((u - 1.94) / 0.18)) * k * (0.75 + 0.45 * Math.min(1, u - 1)), w = t * hz * Math.PI, s = Math.sin(w), c = Math.cos(w), up = Math.abs(s), late = Math.abs((0.8525 * s - 0.5227 * c));
+  p[C.hip]! += 0.03 * s * roll * e; p[C.hip + 1]! += (0.075 * up - 0.05) * e; p[C.hipR + 1]! += 0.13 * c * e; p[C.hipR + 2]! -= 0.07 * s * roll * e; p[C.spine + 1]! -= 0.07 * c * e; p[C.chest]! += (0.05 - 0.1 * late) * e; p[C.chest + 1]! -= 0.15 * c * e; p[C.chest + 2]! += 0.08 * (0.8776 * s - 0.4794 * c) * roll * e;
+  p[C.head]! -= (0.04 - 0.09 * late) * toss * e; p[C.head + 1]! += 0.09 * c * e; p[C.head + 2]! -= 0.05 * (0.6216 * s - 0.7833 * c) * roll * e; p[C.R + 1]! += (0.06 - 0.12 * late) * toss * e; p[C.L + 1]! += (0.06 - 0.12 * Math.abs((0.6967 * s - 0.7174 * c))) * toss * e; p[C.dR + 1]! += 0.09 * Math.sin(2 * w - 1.4) * toss * e;
 };
 
 export interface Work extends Omit<ClipOpt, 'phased'> {

@@ -3,7 +3,7 @@ import { C, type Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { TWO, jar, pant, ramp, seen, shiver, whole } from './wardens_a_kit';
-import { later, shop } from './wardens_craft';
+import { later, shop, stride } from './wardens_craft';
 import { join } from '../anim/strikes';
 
 /** Grundhaltung: breit unter der Glocke, der Klöppel ruht mit dem Kopf am Boden */
@@ -47,7 +47,10 @@ const CHARGE: Key[] = [
   { u: 0.4, two: 0, hip: [0, -0.18, -0.08], hipR: [0.12, -0.4, 0], spine: [0.14, -0.1, 0], chest: [0.06, -0.12, 0], head: [-0.2, 0.5, 0], R: [-0.56, -0.6, 0], dR: [-0.3, -0.5, -0.8], L: [0.2, -0.24, 0.56], dL: [-1, 0.2, 0.2], fR: [-0.1, 0, -0.26, 0.2], fL: [0.1, 0, 0.14] },
   { u: 0.6, fR: [-0.1, 0.1, -0.14, 0.2] }, { u: 0.8, two: 0, hip: [0, -0.3, -0.18], hipR: [0.24, -0.6, 0], spine: [0.2, -0.14, 0], chest: [0.08, -0.16, 0], head: [-0.36, 0.8, 0], R: [-0.6, -0.56, -0.2], dR: [-0.3, -0.35, -0.9], L: [0.14, -0.2, 0.56], fR: [-0.1, 0, -0.42, 0.7], fL: [0.1, 0, 0.14] },
   { u: 1.08, two: 0, hip: [0, -0.22, 0.14], hipR: [0.4, -0.5, 0], spine: [0.22, -0.1, 0], chest: [0.06, -0.12, 0], head: [-0.56, 0.6, 0], R: [-0.56, -0.5, -0.4], dR: [-0.2, -0.3, -0.94], L: [0.14, -0.16, 0.58], dL: [-1, 0.2, 0.2] },
-  { u: 1.95, two: 0, hip: [0, -0.22, 0.14], hipR: [0.4, -0.5, 0], spine: [0.22, -0.1, 0], chest: [0.06, -0.12, 0], head: [-0.56, 0.6, 0], R: [-0.56, -0.5, -0.4], dR: [-0.2, -0.3, -0.94], L: [0.14, -0.16, 0.58], dL: [-1, 0.2, 0.2] },
+  // richtet sich im Lauf auf und brüllt den Befehl, dann nimmt er den Kopf herunter und die Schulter vor
+  { u: 1.42, two: 0, hip: [0, -0.1, 0.12], hipR: [0.22, -0.24, 0], spine: [0.06, -0.04, 0], chest: [-0.12, -0.04, 0], head: [-0.42, 0.3, 0], R: [-0.7, -0.3, -0.3], dR: [-0.4, -0.2, -0.9], L: [0.44, 0.1, 0.6], dL: [-0.4, 0.8, 0.4], jaw: 1 },
+  { u: 1.72, two: 0, hipR: [0.42, -0.56, 0.04], chest: [0.1, -0.2, 0.05], jaw: 0.6 },
+  { u: 1.93, two: 0, hip: [0, -0.34, 0.26], hipR: [0.54, -0.66, 0.05], spine: [0.28, -0.16, 0], chest: [0.14, -0.22, 0.06], head: [-0.6, 0.8, 0], R: [-0.56, -0.46, -0.5], dR: [-0.2, -0.24, -0.96], L: [0.06, -0.12, 0.6], dL: [-1, 0.2, 0.2], jaw: 0 },
   { u: 2.15, two: 0, hip: [0, -0.28, -0.14], hipR: [-0.08, -0.3, 0], spine: [0, 0, 0], chest: [-0.06, 0, 0], head: [-0.1, 0.3, 0], R: [-0.7, -0.3, 0.2], dR: [-0.5, -0.4, 0.7], L: [0.7, -0.2, 0.3], fR: [-0.1, 0, -0.1], fL: [0.12, 0, 0.4, -0.3] }, { u: 2.6, two: 0, hip: [0, -0.1, 0], hipR: [0.02, -0.1, 0], head: [-0.05, 0.1, 0] },
 ];
 // Gegengewichte lösen: greift hoch ins Glockenseil, hängt sich mit dem ganzen Gewicht daran
@@ -114,7 +117,7 @@ const PULL2: Key[] = [{ u: 0.56, root: [0, 0, 0, 0, 0], hip: [0, -0.34, 0], spin
 export const BELFRY_CLIPS: ClipSet = {
   ...heavyClips({ roarR: [-0.7, 0.36, 0.3], roarD: [-0.3, 0.92, 0.1], roarL: [0.76, 0.1, 0.2] }),
   sweep: SW, attack1: SW, thrust: SH, attack2: SH, slam: DN, heavy: DN, attack3: DN, castGround: DN, castUp: PU, summon: PU, roar: RO, shout: RO,
-  dash: { k: seen(CHARGE), o: { run: true, blend: 0.16, add: (p, t, u) => { if (u > 1.05 && u < 2) p[C.R + 1]! += Math.sin(t * 41) * 0.018; } } },
+  dash: { k: seen(CHARGE), o: { run: true, blend: 0.16, add: stride(1.15, 3.4, 1.4) } },
   // Taumeln: Der Glockenschlag fährt ihm durch das Wachs, er presst beide Fäuste an die Ohren und geht in die Knie
   stagger: scene(1.1, [
     { u: 0.12, two: 0, hip: [0, -0.04, -0.2], hipR: [-0.22, 0, 0], spine: [-0.2, 0, 0], chest: [-0.26, 0, 0], head: [-0.5, 0, 0.1], R: [-0.6, 0.4, 0.4], dR: [-0.6, 0.6, 0.4], L: [0.6, 0.4, 0.4], jaw: 1, fR: [-0.12, 0, -0.36, 0.2], fL: [0.12, 0.05, 0.1, -0.2] },

@@ -4,7 +4,7 @@ import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { bell, jar, pant, ramp, seen, tremble } from './wardens_b_kit';
 import type { Add } from './bosses_labour';
-import { later, shop } from './wardens_craft';
+import { later, shop, stride } from './wardens_craft';
 import { join } from '../anim/strikes';
 
 /** Grundhaltung: breit wie auf Planken, die Harpune halb gesenkt */
@@ -74,7 +74,9 @@ const RUSH: Key[] = [
   { u: 0.45, ...TWO, hip: [0, -0.24, -0.1], hipR: [0.18, -0.2, 0], spine: [0.18, -0.08, 0], chest: [0.1, -0.1, 0], head: [-0.36, 0.3, 0], R: [-0.44, -0.44, 0.1], dR: [0.14, 0.02, 0.99], fR: [-0.08, 0, -0.32, 0.3], fL: [0.08, 0, 0.16] },
   { u: 0.66, hip: [0, -0.28, -0.14], fR: [-0.08, 0.1, -0.18, 0.2] }, { u: 0.84, hip: [0, -0.36, -0.2], hipR: [0.26, -0.24, 0], spine: [0.22, -0.1, 0], chest: [0.12, -0.12, 0], head: [-0.5, 0.36, 0], R: [-0.46, -0.44, -0.06], dR: [0.12, 0.02, 0.99], fR: [-0.08, 0, -0.46, 0.8], fL: [0.08, 0, 0.12] },
   { u: 1.08, ...TWO, hip: [0, -0.2, 0.14], hipR: [0.44, 0, 0], spine: [0.24, 0, 0], chest: [0.1, 0, 0], head: [-0.7, 0, 0], R: [-0.24, -0.4, 0.56], dR: [0.05, -0.12, 0.99] },
-  { u: 1.95, ...TWO, hip: [0, -0.2, 0.14], hipR: [0.44, 0, 0], spine: [0.24, 0, 0], chest: [0.1, 0, 0], head: [-0.7, 0, 0], R: [-0.24, -0.4, 0.56], dR: [0.05, -0.12, 0.99] },
+  // wie den Steg hinunter: Die Harpune wippt, dann senkt er sie und legt sich hinein
+  { u: 1.45, ...TWO, hip: [0, -0.14, 0.18], hipR: [0.36, -0.14, 0.03], spine: [0.2, -0.08, 0], chest: [0.06, -0.1, 0.03], head: [-0.56, 0.2, 0], R: [-0.34, -0.28, 0.44], dR: [0.1, 0.12, 0.99] },
+  { u: 1.92, ...TWO, hip: [0, -0.28, 0.24], hipR: [0.54, 0.08, 0], spine: [0.3, 0.05, 0], chest: [0.16, 0.06, 0], head: [-0.88, -0.1, 0], R: [-0.2, -0.36, 0.8], dR: [0.02, -0.16, 0.98] },
   { u: 2.15, two: 0.7, hip: [0, -0.26, -0.14], hipR: [-0.06, -0.3, 0], spine: [0.02, 0, 0], chest: [0.02, 0, 0], head: [-0.1, 0.3, 0], R: [-0.4, -0.3, 0.5], dR: [0.2, 0.3, 0.94], fR: [-0.08, 0, -0.16], fL: [0.08, 0, 0.4, -0.25] },
   { u: 2.6, two: 0, hip: [0, -0.14, -0.02], spine: [0.14, 0, 0], chest: [0.1, 0, 0], head: [-0.2, 0.1, 0], R: [-0.42, -0.42, 0.42], dR: [0.3, 0.26, 0.92] },
 ];
@@ -134,7 +136,7 @@ export const BOAT_CLIPS: ClipSet = {
   ...heavyClips({ roarR: [-0.54, 0.74, 0.17], roarD: [-0.1, 0.99, 0.05], roarL: [0.5, 0.2, 0.4] }),
   thrust: jab, sweep: swing, slam: stomp, castGround: spike, attack1: jab, attack2: swing, attack3: spike, heavy: spike,
   throw: blow(CAST, { heft: 0.5, add: REEL, swing: 0.16, follow: 0.18, bold: 1.1 }),
-  dash: { k: seen(RUSH), o: { run: true, blend: 0.16, add: (p, t, u) => { if (u > 1.05 && u < 2) p[C.dR + 1]! += Math.sin(t * 24) * 0.02; } } },
+  dash: { k: seen(RUSH), o: { run: true, blend: 0.16, add: stride(1.1, 4, 1.2) } },
   leap: blow(JUMP, { heft: 1, add: jar(0.06), swing: 0.2 }),
   roar: { k: seen(CALL), o: { fullBody: true, blend: 0.18, add: (p, t, u) => { if (u > 1.04 && u < 2.05) tremble(p, t, 0.8); } } },
   channel: { k: seen(HAUL), o: { fullBody: true, blend: 0.2, add: (p, t, u) => { const k = bell(u, 0.6, 1, 2.05, 2.4), a = Math.sin(t * 6); p[C.R + 2]! += 0.24 * a * k; p[C.L + 2]! -= 0.24 * a * k; p[C.R + 1]! += 0.08 * Math.cos(t * 6) * k; p[C.L + 1]! -= 0.08 * Math.cos(t * 6) * k; p[C.chest + 1]! += 0.16 * a * k; p[C.hip + 2]! += 0.03 * Math.cos(t * 12) * k; } } },

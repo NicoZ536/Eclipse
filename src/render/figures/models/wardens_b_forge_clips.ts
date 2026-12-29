@@ -3,7 +3,7 @@ import { C, type Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { bell, jar, pant, ramp, seen, tremble } from './wardens_b_kit';
-import { later, shop } from './wardens_craft';
+import { later, shop, stride } from './wardens_craft';
 import { join } from '../anim/strikes';
 
 /** Grundhaltung: gerade wie ein Lineal, der Taktstock erhoben, die Kette am Boden */
@@ -54,7 +54,11 @@ const DRIVE: Key[] = [
   { u: 0.45, hip: [0, -0.18, -0.08], hipR: [0.14, -0.3, 0], spine: [0.14, -0.14, 0], chest: [0.08, -0.16, 0], head: [-0.25, 0.4, 0], R: [-0.6, -0.5, -0.3], dR: [-0.3, -0.3, -0.9], L: [0.2, -0.3, 0.56], dL: [-0.7, 0.5, 0.4], fR: [-0.08, 0, -0.3, 0.3], fL: [0.08, 0, 0.16] },
   { u: 0.84, hip: [0, -0.32, -0.2], hipR: [0.24, -0.46, 0], spine: [0.2, -0.2, 0], chest: [0.1, -0.24, 0], head: [-0.4, 0.75, 0], R: [-0.6, -0.4, -0.5], dR: [-0.3, -0.2, -0.95], L: [0.1, -0.2, 0.56], fR: [-0.08, 0, -0.44, 0.8], fL: [0.08, 0, 0.12] },
   { u: 1.08, hip: [0, -0.18, 0.12], hipR: [0.4, -0.5, 0], spine: [0.22, -0.2, 0], chest: [0.1, -0.16, 0], head: [-0.6, 0.75, 0], R: [-0.6, -0.36, -0.5], dR: [-0.2, -0.1, -0.97], L: [0.06, -0.16, 0.54], dL: [-0.8, 0.5, 0.3] },
-  { u: 1.95, hip: [0, -0.18, 0.12], hipR: [0.4, -0.5, 0], spine: [0.22, -0.2, 0], chest: [0.1, -0.16, 0], head: [-0.6, 0.75, 0], R: [-0.6, -0.36, -0.5], dR: [-0.2, -0.1, -0.97], L: [0.06, -0.16, 0.54], dL: [-0.8, 0.5, 0.3] },
+  // treibt sich selbst an: schlägt im Lauf zweimal den Takt vor sich, die Kette schleift hinterher
+  { u: 1.26, hipR: [0.36, -0.3, 0.03], chest: [0.04, -0.06, 0.04], head: [-0.5, 0.5, 0], R: [-0.66, -0.2, -0.44], L: [0.3, 0.62, 0.42], dL: [0.1, 0.95, 0.2] },
+  { u: 1.42, hip: [0, -0.26, 0.16], hipR: [0.46, -0.5, 0], spine: [0.26, -0.2, 0], chest: [0.16, -0.16, 0], head: [-0.68, 0.75, 0], R: [-0.6, -0.4, -0.52], L: [0.24, -0.06, 0.82], dL: [0.05, 0.1, 0.99] },
+  { u: 1.64, hip: [0, -0.16, 0.14], hipR: [0.36, -0.3, 0.03], chest: [0.02, -0.06, 0.04], head: [-0.5, 0.5, 0], R: [-0.68, -0.1, -0.4], L: [0.32, 0.72, 0.36], dL: [0.1, 0.97, 0.1] },
+  { u: 1.92, hip: [0, -0.28, 0.22], hipR: [0.52, -0.5, 0], spine: [0.28, -0.2, 0], chest: [0.18, -0.16, 0], head: [-0.76, 0.75, 0], R: [-0.6, -0.36, -0.54], dR: [-0.2, -0.1, -0.97], L: [0.2, -0.1, 0.88], dL: [0.0, 0.05, 1] },
   { u: 2.15, hip: [0, -0.22, -0.14], hipR: [-0.06, -0.3, 0], spine: [0.0, 0, 0], chest: [-0.02, 0, 0], head: [-0.05, 0.3, 0], R: [-0.7, -0.4, 0.1], dR: [-0.5, -0.4, 0.6], L: [0.5, -0.2, 0.4], fR: [-0.08, 0, -0.16], fL: [0.08, 0, 0.4, -0.25] },
   { u: 2.6, hip: [0, -0.1, -0.02], spine: [0.02, 0, 0], chest: [0, 0, 0], head: [0, 0.1, 0], R: [-0.5, -0.64, 0.28], dR: [-0.3, -0.45, 0.84], L: [0.34, -0.5, 0.56], dL: [-0.2, 0.5, 0.84] },
 ];
@@ -110,7 +114,7 @@ export const FORGE_CLIPS: ClipSet = {
   ...heavyClips({ roarR: [-0.8, 0.44, 0.22], roarD: [-0.6, 0.76, 0.2], roarL: [0.92, 0.1, 0.2] }),
   thrust: lash, throw: lash, attack1: lash, slam: crack, castGround: crack, attack3: crack, heavy: crack, sweep, attack2: sweep,
   spin: blow(WHIRL, { gaze: 0, heft: 0.4, follow: 0.24, swing: 0.2, bold: 1.15 }), castUp: blow(BEAT, { gaze: 0, heft: 0.3, swing: 0.16, follow: 0.14, bold: 1.3, side: -0.6 }), cast: blow(BEAT, { gaze: 0, heft: 0.3, swing: 0.16, follow: 0.14, bold: 1.3, side: -0.6 }),
-  dash: { k: seen(DRIVE), o: { run: true, blend: 0.16 } }, leap: blow(JUMP, { gaze: 0, heft: 1, add: jar(0.06), swing: 0.2, follow: 0.18 }),
+  dash: { k: seen(DRIVE), o: { run: true, blend: 0.16, add: stride(0.9, 4, 0.8, 0.5) } }, leap: blow(JUMP, { gaze: 0, heft: 1, add: jar(0.06), swing: 0.2, follow: 0.18 }),
   roar: { k: seen(CALL), o: { fullBody: true, blend: 0.18, add: (p, t, u) => { if (u > 1.04 && u < 2.05) tremble(p, t, 0.7); } } },
   channel: { k: seen(TWIRL), o: { fullBody: true, blend: 0.2, add: (p, t, u) => { const k = bell(u, 0.4, 0.8, 2.1, 2.5), a = t * 9; p[C.R + 1]! += 0.12 * Math.sin(a) * k; p[C.R + 2]! += 0.12 * Math.cos(a) * k; p[C.L + 1]! += 0.1 * Math.sin(t * 5) * k; p[C.dL + 1]! += 0.4 * Math.sin(t * 5) * k; } } },
   // Taumeln: der Schlag staucht sie zusammen, sie geht in die Knie, hält sich den Kopf und findet den Takt nicht mehr

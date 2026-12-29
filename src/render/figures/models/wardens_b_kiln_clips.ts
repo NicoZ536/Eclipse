@@ -3,7 +3,7 @@ import { C, type Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { HIT, bell, jar, pant, ramp, seen, tremble } from './wardens_b_kit';
-import { later, shop } from './wardens_craft';
+import { later, shop, stride } from './wardens_craft';
 import { join } from '../anim/strikes';
 
 /** Grundhaltung: krumm unter dem Kessel, den Haken vor sich */
@@ -56,7 +56,10 @@ const HAUL: Key[] = [
   { u: 0.45, ...TWO, hip: [0, -0.28, -0.1], hipR: [0.26, 0, 0], spine: [0.34, 0, 0], chest: [0.24, 0, 0], head: [-0.6, 0, 0], R: [-0.3, -0.56, 0.4], dR: [0.3, -0.1, 0.94], fR: [-0.1, 0, -0.3, 0.3], fL: [0.1, 0, 0.14] },
   { u: 0.64, fR: [-0.1, 0.1, -0.16, 0.2], hip: [0, -0.32, -0.14] }, { u: 0.84, hip: [0, -0.4, -0.18], hipR: [0.34, 0, 0], spine: [0.36, 0, 0], chest: [0.24, 0, 0], head: [-0.7, 0, 0], R: [-0.3, -0.56, 0.36], dR: [0.3, -0.05, 0.95], fR: [-0.1, 0, -0.44, 0.75], fL: [0.1, 0, 0.12] },
   { u: 1.08, ...TWO, hip: [0, -0.26, 0.12], hipR: [0.5, 0, 0], spine: [0.34, 0, 0], chest: [0.2, 0, 0], head: [-0.85, 0, 0], R: [-0.24, -0.42, 0.62], dR: [0.35, -0.1, 0.93] },
-  { u: 1.95, ...TWO, hip: [0, -0.26, 0.12], hipR: [0.5, 0, 0], spine: [0.34, 0, 0], chest: [0.2, 0, 0], head: [-0.85, 0, 0], R: [-0.24, -0.42, 0.62], dR: [0.35, -0.1, 0.93] },
+  // der Kessel drückt ihn erst tief, dann schiebt er ihn: Egil kommt kaum hinterher
+  { u: 1.42, ...TWO, hip: [0.04, -0.38, 0.1], hipR: [0.58, 0.12, 0.06], spine: [0.4, 0.06, 0.04], chest: [0.26, 0.08, 0.06], head: [-1.0, -0.2, -0.06], R: [-0.3, -0.46, 0.52], dR: [0.3, 0.02, 0.95] },
+  { u: 1.68, ...TWO, hip: [-0.04, -0.2, 0.2], hipR: [0.44, -0.12, -0.07], spine: [0.3, -0.06, -0.04], chest: [0.12, -0.08, -0.06], head: [-0.74, 0.2, 0.08], R: [-0.28, -0.32, 0.66], dR: [0.3, 0.06, 0.95] },
+  { u: 1.92, ...TWO, hip: [0, -0.32, 0.22], hipR: [0.6, 0, 0], spine: [0.36, 0, 0], chest: [0.22, 0, 0], head: [-0.95, 0, 0], R: [-0.2, -0.38, 0.8], dR: [0.2, -0.14, 0.97] },
   { u: 2.15, two: 0.6, hip: [0, -0.28, -0.12], hipR: [0.02, 0, 0], spine: [0.14, 0, 0], chest: [0.12, 0, 0], head: [-0.3, 0, 0], R: [-0.4, -0.4, 0.5], dR: [0.1, 0.1, 0.99], fR: [-0.1, 0, -0.14], fL: [0.1, 0, 0.38, -0.2] },
   { u: 2.6, two: 0, hip: [0, -0.16, -0.04], hipR: [0.12, 0, 0], spine: [0.28, 0, 0], chest: [0.26, 0, 0], head: [-0.3, 0, 0], R: [-0.34, -0.5, 0.5], dR: [0.16, 0.1, 0.96] },
 ];
@@ -112,7 +115,7 @@ export const KILN_CLIPS: ClipSet = {
   ...heavyClips({ roarR: [-0.84, 0.36, 0.1], roarD: [-0.6, 0.76, 0.2], roarL: [0.9, 0.2, 0.06] }),
   thrust: poke, attack1: poke, sweep: rake, attack2: rake, slam: stoss, heavy: chop, attack3: chop, castGround: chop,
   throw: blow(SPILL, { gaze: 0, heft: 0.5, swing: 0.22, follow: 0.2 }), leap: blow(JUMP, { heft: 1, add: jar(0.08), swing: 0.2 }),
-  dash: { k: seen(HAUL), o: { run: true, blend: 0.16, add: (p, t, u) => { if (u > 1.05 && u < 2) { p[C.chest]! += Math.sin(t * 24) * 0.04; p[C.head]! -= Math.sin(t * 24) * 0.03; } } } },
+  dash: { k: seen(HAUL), o: { run: true, blend: 0.16, add: stride(1.2, 4.2, 1.5) } },
   roar: blow(STOKE, { gaze: 0, heft: 0.6, add: (p, t, u) => { if (u > 1.06 && u < 2) tremble(p, t, 0.8); }, swing: 0.18, follow: 0.18 }),
   channel: { k: seen([STOKE[0]!, STOKE[1]!, STOKE[1]!].map((k, i) => ({ ...k, u: [0.4, 1, 2.1][i]! }))), o: { fullBody: true, blend: 0.2, add: (p, t, u) => { const k = bell(u, 0.4, 0.9, 2.1, 2.5), a = Math.sin(t * 7); p[C.R + 1]! += 0.12 * a * k; p[C.R + 2]! += 0.1 * a * k; p[C.hip + 1]! += 0.03 * a * k; } } },
   // Taumeln: Die Luft bleibt weg, er bricht auf die Knie, der Kessel drückt ihn nieder, und er hustet sich durch
