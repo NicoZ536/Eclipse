@@ -1,0 +1,404 @@
+# Fehlersuche P9: Spielregeln und Geschichte
+
+Auftrag: `fehlersuche-auftrag.md`. Diese Liste entstand aus dem Code: jeder Auftrag, jede Textdatei, jedes Regelwerk eine Zeile. Gemessen wurde mit dem Spielroboter in der Übung eines durchschnittlichen Spielers (`tests/human.ts`), Held drei Level über dem Auftrag, Grundausrüstung. Einzelne Läufe streuen stark, nur Summen zählen.
+
+Werkzeug: `tests/regeln.lauf.ts` (jeder Auftrag, jede Klasse, zu viert; meldet Hänger, steckende Gegner, Zeit ohne Pfeil oder Zeile, wer die Helden zu Fall bringt). Bleibende Prüfungen: `tests/regeln.test.ts`.
+
+## 1. Gefunden und behoben
+
+| Nr. | Gegenstand | geprüft womit | Befund und Ursache | behoben in | nachgeprüft |
+|---|---|---|---|---|---|
+| 1 | Aufträge „Beschützt …“ | Roboter, Untätigkeit je Gegner am Ziel | **Gegner standen fast die ganze Zeit untätig neben dem Ziel** (Königstor der Zitadelle 406 von 412 s, Schaufler 108 von 121 s). Der bewachte Stein oder das Feuer verdeckte die Sichtlinie auf sich selbst, also galt das Ziel nie als sichtbar. | `src/sim/movement.ts` (`lineClear`, `onto`), `src/sim/ai/tactics.ts`, `src/sim/ai/enemies.ts` | dieselben 37 Aufträge: fast überall 0 s, höchstens 7 s; Test |
+| 2 | Härte derselben Aufträge | je 26 Läufe je Klasse | Mit echten Angreifern fiel das Ziel 47- statt 11-mal in 52 Läufen. | `src/data/quests/hold.ts`: Der Ort hält das 2,5-Fache aus | 96 von 104 Siegen (vorher 48 von 52), 33 Stürze des Ziels |
+| 3 | Gegner klemmt an einer Ecke | Roboter, `ash_hammer`, `valtheris_market` | Der Umweg für Klemmende startete nie, solange der Held umherlief: Jede Bewegung des Ziels setzte die Zählung zurück. Lief der Umweg, verfiel er nach 3 m Bewegung des Ziels. Neu zählt auch der eigene Platz, aber nur, wenn er gegen etwas Festes drückt. | `src/sim/ai/nav.ts` (`heading`) | Fundstelle nachgestellt, Ritter kommt heraus; Test. Härte: Wächter in 199 Läufen 162 Siege, vorher 156 |
+| 3a | Große Gegner in Verteidigungswellen | Roboter, `valtheris_beacon` | Ein Koloss erschien in einer Nische, aus der nur kleinere Gegner herauskommen, und stand dort bis zum Ende. | `src/data/quests/hold.ts` (`comeFrom`): Wer nicht bis zum Ziel kommt, nimmt eine andere Seite | Test, schlägt ohne die Änderung an |
+| 3b | Pfeil in `frost_shovels` | Roboter hing 25 Minuten | **Der Pfeil sprang ohne Ende vor und zurück.** Der Weg führt am Rand einer Seitenkammer entlang; dort galt man als in der Kammer, und der nächste Raum war der, aus dem man kam. | `src/sim/world/director.ts` (`keepHop`) | Roboter fertig nach 5,8 statt 25 Minuten; Messlauf meldet jetzt springende Pfeile; Test |
+| 3c | Pfeil in `cellar_knocks` | Roboter hing | In der Unterstadt sind Gegner blind. Hatten die letzten den Helden nicht gehört, kamen sie nicht, und der Pfeil zeigte auf die erledigte Stelle. | `src/data/quests/traces.ts` (`unheard`): Er zeigt auf den nächsten Gegner | derselbe Lauf gewonnen; Test |
+| 3d | Pfeil bei „Schickt die Loren …“ | Roboter, drei Aufträge | Solange alle Loren rollten, gab es keinen Pfeil. | `src/data/quests/beats/ore_cart.ts` | `ash_bricks` nachgespielt, keine Lücke |
+| 4 | Arkanist zu schwach | siehe Abschnitt 2 | einzige Klasse ohne eigene Heilung, dazu das wenigste Leben | `src/data/pace.ts`, `src/data/classes.ts` | Abschnitt 2; Test |
+| 5 | Doppelter Dank-Satz von Verbündeten | Quelltext, Roboter | Der Ablauf sagte den Satz und das Ende des Ablaufs noch einmal. | `src/data/quests/beats/ally.ts` | Test: keine Meldung zweimal im selben Takt |
+| 6 | Archiv, Gegnerliste | Spielstand mit allem | Jedes der 96 Wesen lässt sich beschreiben, die Zählung stimmt. 13 offene passen genau zu den fünf Zwischengegnern und acht Türwärtern; sie erscheinen erst nach der Begegnung. Aber **Sönke, Gesche, Harm und der Schattling fehlten ganz**. | `src/ui/panels/buildings/library.ts` | jetzt 100 Wesen, alle beschreibbar; Test |
+| 7 | „Kein begehbarer Weg“ im Wald, Startwert 1804785687 | Karte mit diesem Startwert, frei, früh und alle 34 Aufträge dort | 806 Ziele geprüft, alle erreichbar bis auf die Räume hinter vereisten Türen (die betritt man durch die Tür). Die Meldung stammt aus dem Browser-Roboter `e2e/solo/kit.mjs`, vermutlich als sich der Raum gerade zum Kampf schloss. Kein Fehler der Karte. | – | nicht wieder aufgetreten |
+
+### Textfehler
+
+| Nr. | Stelle | Befund | behoben in |
+|---|---|---|---|
+| 8 | Talla, erstes Gespräch; Trainingsplatz Stufe 0 | „Bei mir könnt ihr eure Klasse wechseln“: Das geht am Altar der vier Wege. | `npcs/talla.ts`, `src/meta/hub.ts` |
+| 9 | Feuerschalen in Valtheris | Kundschafter hält durch, „bis es hell ist“, die Welt ist aber dunkel | `chapters/valtheris.ts` |
+| 10 | Elins Hefte | Ysolde weiß nicht, welche Truhe Elins ist; im Auftrag gehören ihr alle drei | `story/chapters/sanctum.ts` |
+| 11 | Maera | fragte noch nach Joren, wenn man ihn schon gefunden hatte; ihr Dank kam nur, wenn man zwischendurch oft mit ihr sprach | `npcs/maera.ts` |
+| 12 | Linns Schlitten | „steht wieder auf dem Rodelhang“, bei Brannoc steht er aber neben dem Feuer | `chapters/ashlands.ts` |
+| 13 | Begleiterin Magierin | nannte zwei Siegel (es sind drei) und zwei Anker, bevor jemand davon wissen kann | `story/companions.ts` |
+| 14 | Jorid | Hund „weggelaufen“, später „Rurik hat ihn mitgenommen“ | `npcs/guests.ts` |
+| 15 | Peer | „elf Wörter“ waren acht; bat noch um Nachricht von Enno, als er sie längst hatte | `npcs/guests.ts`, `npcs/sea.ts` |
+| 16 | Bruna | angemalte Katze: In der Zuflucht gibt es nur Kuschel und Gizmo, und denen geschieht nichts | `npcs/guests.ts` |
+| 17 | Händler in der Wüste | Reesa verkauft Lampen; das ist Corvin | `chapters/lightsands.ts` |
+| 18 | Briefe des Urgroßvaters (vier Stellen) | „jedes Jahr, hundert Mal“: Er ist lange tot | `story/chain.ts`, `story/chapters/skychain.ts`, `chapters/skychain.ts` |
+| 19 | Wenzel | „kein Aus-Knopf“ passt nicht in diese Welt | `story/chapters/undercity.ts` |
+| 20 | Berta im Garten | „und wir drei auch“, gemeint sind Albrecht, Halvar und Edda | `story/morning.ts` |
+| 21 | Stallknecht im Land im Morgen | hieß Jost wie der Holzfäller der Waldbriefe, jetzt Henner | `chapters/morningland.ts`, `quests/moments/morningland.ts`, `patchnotesOlder.ts` |
+| 22 | Ysolde nach Albrecht | „der letzte Satz in meinem Buch“, im Schlussfilm ist es ein anderer | `npcs/morning.ts` |
+
+## 2. Arkanist
+
+Gemessen mit `tests/regeln.lauf.ts` bei gleichem Aufbau, vorher und nachher auf denselben Startwerten.
+
+**Ursache.** Abstand und Ausweichen sind in Ordnung: Der Arkanist erleidet in `ash_links` gemessen am eigenen Leben nur ein Drittel dessen, was der Wächter einsteckt. Er steht aber mit 19 % weniger Leben als der Seelenrufer da und ist die einzige Klasse ohne eigene Heilung (Wächter: Parade, Schattenläufer: Treffer, Seelenrufer: Geleit und Zauber). In 12 von 14 untersuchten Stürzen waren die Tränke leer und das Leben schon lange niedrig. Mehr Leben allein half kaum (4 bis 6 statt 3 von 14), erst Heilung je Treffer.
+
+**Behebung.** Wie früher beim Schattenläufer, nur im Tempo der Kapitel: 18 statt 14 Leben je Level (so viel wie der Seelenrufer) und 4 % Heilung je Treffer. Der Text der Klasse sagt es. Schaden und andere Klassen sind unverändert, alte Spielstände bekommen es von selbst.
+
+| Auftrag | Arkanist vorher | Arkanist nachher | Wächter | Seelenrufer |
+|---|---|---|---|---|
+| `ash_links` | 3/14 | **9/14** | 7/14 | 14/14 |
+| `doors_chainforge` | 0/14 | **12/14** | 5/14 | 12/14 |
+| `hunt_watcher` | 0/12 | **6/14** | 10/14 | 14/14 |
+| `hunt_twins` | 0/14 | **6/14** | 11/14 | 13/14 |
+| `cit_tower` | 2/12 | **12/14** | 13/14 | 14/14 |
+| Summe | 5/66 | **45/70** | 46/70 | 67/70 |
+
+Der Aufbau hier ist strenger als der im Auftrag genannte (dort 7 von 21 in `ash_links`), deshalb liegen alle Zahlen tiefer. Der Vergleich vorher zu nachher gilt.
+
+## 3. Regelwerke
+
+| Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
+|---|---|---|---|---|
+| Fähigkeiten aller Klassen: Werte und Texte | `combat.guardian`, `.shade`, `.arcanist`, `.soulcaller`, `.core`, `.beam`; alle Texte gelesen | in Ordnung | – | ja |
+| Talente, zwölf Zweige | dieselben und `combat.builds` | in Ordnung | – | ja |
+| Segen, alle Ränge | `combat.boons`, Texte gelesen | in Ordnung | – | ja |
+| Prägungen | `meta.traits`, `combat.traits` | in Ordnung | – | ja |
+| Legendäre und Sets | `combat.legendaries`, `.sets`, `.relics`, `.finds.under`, `meta.morningloot` | in Ordnung | – | ja |
+| Synergien und Zustände | `combat.core`, `party.combat`, Texte gelesen | in Ordnung | – | ja |
+| Heiligtum: Text gegen Wert | Quelltext Zeile für Zeile | in Ordnung | – | ja |
+| Belohnungen der Etappen (37) und Schmiedestücke der Jagd (11): Text gegen Wert | Quelltext, `stages.*chapter`, `meta.chapter.*`, `chapter.sea`, `world.hunts` | in Ordnung | – | ja |
+| Regeln am Jagdbrett (8) | Texte gelesen, `world.hunts.play`, `hunts.move` | in Ordnung | – | ja |
+| Klassen im Vergleich | `combat.balance`, Abschnitt 2 | Arkanist zu schwach | siehe Nr. 4 | ja |
+| Preise, Schmiede, Markt, Altar | `meta.actions`, `meta.balance`, `meta.paths`, `ui.forge`, `ui.wares` | in Ordnung | – | ja |
+| Beute und Pechschutz | `loot.*`, `meta.loot`, `meta.finds` | in Ordnung | – | ja |
+| Erfahrung und Kurve | `pace`, `stages.curve`, `meta.balance.chapters` | in Ordnung | – | ja |
+| Spielzeit bis zum Ende | `quests.career` je Klasse | 27,7 bis 31,5 Stunden bis zum Sieg über das Herz der Eclipse, Ziel 25 bis 35. Je Klasse ein ganzer Spielstand von Null an (Wächter 31,5, Seelenrufer 29,2, Arkanist 28,3, Schattenläufer 27,7), 147 Aufträge ohne Sackgasse, zusammen eine Niederlage | – | ja |
+| Spielstände: Laden, Reparieren, Sichern, zwei Fenster | `meta.save` | in Ordnung | – | ja |
+| Übernahme alter Stände | `meta.adopt`, `missions.saves`, `stages.release1`, `stages.carry` | in Ordnung | – | ja |
+| Freischaltung der acht Etappen | `stages.*`, `stages.*.off`, `stages78.guide`, `chapters.guide*` | in Ordnung | – | ja |
+| Wegweiser und Ziele in der Zuflucht | `chapters.guide*`, `world.hub` | in Ordnung | – | ja |
+| Ziele der Wanderer (`goals.ts`) | gelesen, `meta.*` | in Ordnung | – | ja |
+| Filme: genau einmal, richtiger Zeitpunkt, alte Stände (Nachtrag 79) | `film.chapters`, `film.late`; Auslöser in `src/app/chapterFilm.ts` gelesen | in Ordnung. Die neun neueren Filme merken sich je Spielstand, die älteren hängen am ersten Sieg. Wer ein Kapitel vor seinem Film beendet hat, sieht ihn nicht nachträglich; nur `h_kater` kommt noch, solange es im Hof Nacht ist. | – | ja |
+| Vier Spieler | `missions.four`, `party.*`, Abschnitt 5 | in Ordnung | – | ja |
+
+## 4. Texte
+
+Alles in Spielreihenfolge gelesen: Bezüge, Wissensstand, Doppeltes, Anrede „ihr“, Deutsch.
+
+| Gegenstand | Dateien | Befund | nachgeprüft |
+|---|---|---|---|
+| Prolog | `src/data/prolog` | in Ordnung | ja |
+| Bewohner | `npcs/veyra`, `brannoc`, `ysolde`, `maera`, `corvin`, `talla`, `wayside` | Nr. 8, 11 | ja |
+| Gerettete und Etappengäste | `npcs/guests`, `doors`, `frost`, `hunts`, `light`, `chain`, `sea`, `under`, `morning` | Nr. 14, 15, 16, 22 | ja |
+| Kapitelgespräche | `story/chapters/*`, `chapters/woods_talks`, `chapters/folk` | Nr. 10, 18, 19 | ja |
+| Auftragstexte | `chapters/*`, `data/hunts/*` | Nr. 9, 12, 17, 18, 21 | ja |
+| Ablauftexte und Überraschungen | `quests/*`, `quests/beats/*`, `quests/moments/*` | Nr. 5, 21 | ja |
+| Ankunft, Begleiter | `story/arrival`, `huntArrival`, `companions` | Nr. 13. Reesas Heimkehrsätze gelten nur, solange ihr Gespräch dazu aussteht | ja |
+| Worte der Bosse, Zwischengegner, Hauptleute, Wärter | `story/*Lines`, `midbossTales` | in Ordnung | ja |
+| Fundstücke und Bilder am Feuer | `lore`, `story/visions`, `frost`, `light`, `chain`, `sea`, `under`, `morning`, `ending` | Nr. 18, 20 | ja |
+| Ereignisse | `data/events/*` | in Ordnung | ja |
+| Filmuntertitel | `src/film/*` | nicht geändert, siehe „Für den Lead“ | ja |
+| Regeltexte | `boons`, `classes`, `traits`, `synergies`, `statuses`, `elites`, `affixes`, `sanctuary`, `specials`, `harbor`, `goals`, `regions`, `legendaries`, `talents/*`, `abilities/*` | in Ordnung | ja |
+
+## 5. Aufträge
+
+Alle 271 Aufträge, jede Klasse allein und alle vier zusammen, je zwei Startwerte: 2710 Läufe, **2589 gewonnen, kein Auftrag ohne Sieg**, ein Hänger (Nr. 3c). Siege: Wächter 481, Schattenläufer 518, Arkanist 520, Seelenrufer 538, zu viert 532 von je 542.
+
+| Auftrag | Kapitel | Art | Wächter | Schattenläufer | Arkanist | Seelenrufer | zu viert | Min. (Mensch) | Befund | nachgeprüft |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `woods_fog` | woods | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.6 | in Ordnung | ja |
+| `woods_cutters` | woods | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.7 | in Ordnung | ja |
+| `woods_hunter` | woods | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 6.9 | in Ordnung | ja |
+| `woods_thorns` | woods | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.8 | in Ordnung | ja |
+| `woods_stag` | woods | boss | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.2 | in Ordnung | ja |
+| `woods_letters` | woods | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 6.8 | in Ordnung | ja |
+| `woods_herbs` | woods | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 6.9 | in Ordnung | ja |
+| `woods_wagon` | woods | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.2 | in Ordnung | ja |
+| `woods_flour` | woods | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.4 | in Ordnung | ja |
+| `woods_scouts` | woods | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 6.9 | in Ordnung | ja |
+| `woods_graves` | woods | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.7 | in Ordnung | ja |
+| `woods_roots` | woods | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 6.9 | in Ordnung | ja |
+| `woods_greymaw` | woods | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 6.0 | in Ordnung | ja |
+| `woods_piper` | woods | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.2 | in Ordnung | ja |
+| `valtheris_camp` | valtheris | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.4 | in Ordnung | ja |
+| `valtheris_chronicle` | valtheris | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.9 | in Ordnung | ja |
+| `valtheris_wall` | valtheris | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.7 | in Ordnung | ja |
+| `valtheris_market` | valtheris | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.8 | in Ordnung | ja |
+| `valtheris_seals` | valtheris | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.6 | in Ordnung | ja |
+| `valtheris_guardian` | valtheris | boss | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.3 | in Ordnung | ja |
+| `valtheris_ore` | valtheris | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.0 | in Ordnung | ja |
+| `valtheris_names` | valtheris | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.8 | in Ordnung | ja |
+| `valtheris_theatre` | valtheris | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.3 | in Ordnung | ja |
+| `valtheris_brothers` | valtheris | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.9 | in Ordnung | ja |
+| `valtheris_masons` | valtheris | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.2 | in Ordnung | ja |
+| `valtheris_printers` | valtheris | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.4 | in Ordnung | ja |
+| `valtheris_rifts` | valtheris | dark | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.8 | in Ordnung | ja |
+| `valtheris_banners` | valtheris | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.0 | in Ordnung | ja |
+| `valtheris_wine` | valtheris | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.3 | in Ordnung | ja |
+| `valtheris_soap` | valtheris | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.0 | in Ordnung | ja |
+| `valtheris_jailer` | valtheris | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.3 | in Ordnung | ja |
+| `valtheris_glutton` | valtheris | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.3 | in Ordnung | ja |
+| `valtheris_gate` | valtheris | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.5 | in Ordnung | ja |
+| `valtheris_knights` | valtheris | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.7 | in Ordnung | ja |
+| `valtheris_traders` | valtheris | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.5 | in Ordnung | ja |
+| `valtheris_aqueduct` | valtheris | dark | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.6 | in Ordnung | ja |
+| `valtheris_giant` | valtheris | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 6.6 | in Ordnung | ja |
+| `valtheris_tools` | valtheris | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.5 | in Ordnung | ja |
+| `valtheris_toys` | valtheris | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.8 | in Ordnung | ja |
+| `valtheris_beacon` | valtheris | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.7 | in Ordnung | ja |
+| `valtheris_shields` | valtheris | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.4 | in Ordnung | ja |
+| `valtheris_court` | valtheris | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.8 | in Ordnung | ja |
+| `valtheris_carpenters` | valtheris | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.6 | in Ordnung | ja |
+| `valtheris_honey` | valtheris | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.8 | in Ordnung | ja |
+| `valtheris_ambush` | valtheris | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.5 | in Ordnung | ja |
+| `valtheris_post` | valtheris | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.5 | in Ordnung | ja |
+| `valtheris_poacher` | valtheris | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.1 | in Ordnung | ja |
+| `valtheris_corvin` | valtheris | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.4 | in Ordnung | ja |
+| `sanctum_sluices` | sanctum | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.3 | in Ordnung | ja |
+| `sanctum_brother` | sanctum | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.5 | in Ordnung | ja |
+| `sanctum_priest` | sanctum | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.0 | in Ordnung | ja |
+| `sanctum_notebooks` | sanctum | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.6 | in Ordnung | ja |
+| `sanctum_bells` | sanctum | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.1 | in Ordnung | ja |
+| `sanctum_oracle` | sanctum | boss | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.6 | in Ordnung | ja |
+| `sanctum_pearls` | sanctum | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.3 | in Ordnung | ja |
+| `sanctum_water` | sanctum | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.3 | in Ordnung | ja |
+| `sanctum_fishers` | sanctum | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.5 | in Ordnung | ja |
+| `sanctum_pilgrims` | sanctum | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.3 | in Ordnung | ja |
+| `sanctum_painters` | sanctum | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.6 | in Ordnung | ja |
+| `sanctum_altars` | sanctum | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.0 | in Ordnung | ja |
+| `sanctum_crystals` | sanctum | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.9 | in Ordnung | ja |
+| `sanctum_ferryman` | sanctum | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.3 | in Ordnung | ja |
+| `sanctum_liar` | sanctum | hunt | 1/2 | 1/2 | 2/2 | 2/2 | 2/2 | 9.3 | in Ordnung | ja |
+| `sanctum_shell` | sanctum | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 6.6 | in Ordnung | ja |
+| `sanctum_visit` | sanctum | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.2 | in Ordnung | ja |
+| `sanctum_boat` | sanctum | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 13.7 | in Ordnung | ja |
+| `sanctum_copper` | sanctum | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.1 | in Ordnung | ja |
+| `sanctum_blackwater` | sanctum | dark | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.1 | in Ordnung | ja |
+| `sanctum_wedding` | sanctum | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.6 | in Ordnung | ja |
+| `sanctum_organ` | sanctum | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.2 | in Ordnung | ja |
+| `sanctum_blankets` | sanctum | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.7 | in Ordnung | ja |
+| `sanctum_wells` | sanctum | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.1 | in Ordnung | ja |
+| `sanctum_seamarks` | sanctum | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.4 | in Ordnung | ja |
+| `sanctum_cook` | sanctum | hunt | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 7.4 | in Ordnung | ja |
+| `sanctum_salt` | sanctum | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.1 | in Ordnung | ja |
+| `sanctum_stars` | sanctum | dark | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.6 | in Ordnung | ja |
+| `sanctum_resin` | sanctum | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.7 | in Ordnung | ja |
+| `sanctum_mushrooms` | sanctum | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.9 | in Ordnung | ja |
+| `sanctum_gravedigger` | sanctum | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.0 | in Ordnung | ja |
+| `sanctum_books` | sanctum | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.0 | in Ordnung | ja |
+| `sanctum_market` | sanctum | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.8 | in Ordnung | ja |
+| `sanctum_talla` | sanctum | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.6 | in Ordnung | ja |
+| `ash_couriers` | ashlands | free | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 10.6 | in Ordnung | ja |
+| `ash_sled` | ashlands | salvage | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.1 | in Ordnung | ja |
+| `ash_smith` | ashlands | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.9 | in Ordnung | ja |
+| `ash_links` | ashlands | seals | 1/2 | 1/2 | 2/2 | 2/2 | 2/2 | 11.2 | in Ordnung | ja |
+| `ash_fires` | ashlands | traces | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 11.2 | in Ordnung | ja |
+| `ash_karhaz` | ashlands | boss | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 13.2 | in Ordnung | ja |
+| `ash_wells` | ashlands | traces | 2/2 | 1/2 | 2/2 | 1/2 | 2/2 | 12.9 | in Ordnung | ja |
+| `ash_glass` | ashlands | traces | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 11.9 | in Ordnung | ja |
+| `ash_signal` | ashlands | hold | 1/2 | 2/2 | 1/2 | 2/2 | 2/2 | 11.9 | in Ordnung | ja |
+| `ash_pay` | ashlands | salvage | 1/2 | 1/2 | 2/2 | 2/2 | 2/2 | 11.9 | in Ordnung | ja |
+| `ash_glaziers` | ashlands | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.0 | in Ordnung | ja |
+| `ash_siblings` | ashlands | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.1 | in Ordnung | ja |
+| `ash_blessing` | ashlands | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.3 | in Ordnung | ja |
+| `ash_dark` | ashlands | dark | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.7 | in Ordnung | ja |
+| `ash_caravan` | ashlands | dark | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.5 | in Ordnung | ja |
+| `ash_arsenal` | ashlands | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.8 | in Ordnung | ja |
+| `ash_vents` | ashlands | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.1 | in Ordnung | ja |
+| `ash_urns` | ashlands | seals | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.6 | in Ordnung | ja |
+| `ash_tusk` | ashlands | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 6.5 | in Ordnung | ja |
+| `ash_caller` | ashlands | hunt | 0/2 | 1/2 | 2/2 | 2/2 | 2/2 | 7.9 | in Ordnung | ja |
+| `ash_giant` | ashlands | hunt | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.2 | in Ordnung | ja |
+| `ash_jester` | ashlands | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.3 | in Ordnung | ja |
+| `ash_treasure` | ashlands | escort | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 9.1 | in Ordnung | ja |
+| `ash_cellar` | ashlands | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.8 | in Ordnung | ja |
+| `ash_telescope` | ashlands | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.7 | in Ordnung | ja |
+| `ash_salt` | ashlands | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.2 | in Ordnung | ja |
+| `ash_bandages` | ashlands | traces | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.0 | in Ordnung | ja |
+| `ash_bricks` | ashlands | seals | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 10.5 | behoben, Nr. 3d | ja |
+| `ash_corals` | ashlands | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.1 | in Ordnung | ja |
+| `ash_netman` | ashlands | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.9 | in Ordnung | ja |
+| `ash_friends` | ashlands | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 13.1 | in Ordnung | ja |
+| `ash_runes` | ashlands | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.6 | in Ordnung | ja |
+| `ash_colliers` | ashlands | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.9 | in Ordnung | ja |
+| `ash_hammer` | ashlands | traces | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.7 | in Ordnung | ja |
+| `cit_gate` | citadel | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 16.8 | in Ordnung | ja |
+| `cit_diary` | citadel | escort | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.9 | in Ordnung | ja |
+| `cit_master` | citadel | hunt | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 8.4 | in Ordnung | ja |
+| `cit_tower` | citadel | free | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 14.7 | in Ordnung | ja |
+| `cit_anchors` | citadel | seals | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.9 | in Ordnung | ja |
+| `cit_heart` | citadel | boss | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 14.5 | in Ordnung | ja |
+| `cit_seeds` | citadel | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 16.5 | in Ordnung | ja |
+| `cit_iron` | citadel | traces | 0/2 | 2/2 | 1/2 | 2/2 | 2/2 | 10.5 | in Ordnung | ja |
+| `cit_clocks` | citadel | traces | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 14.1 | in Ordnung | ja |
+| `cit_heralds` | citadel | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.4 | in Ordnung | ja |
+| `cit_band` | citadel | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.6 | in Ordnung | ja |
+| `cit_beacon` | citadel | hold | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 14.8 | in Ordnung | ja |
+| `cit_dark` | citadel | dark | 1/2 | 2/2 | 0/2 | 2/2 | 2/2 | 16.4 | in Ordnung | ja |
+| `cit_crystals` | citadel | seals | 2/2 | 2/2 | 2/2 | 2/2 | 1/2 | 12.9 | in Ordnung | ja |
+| `cit_poison` | citadel | seals | 1/2 | 2/2 | 1/2 | 2/2 | 2/2 | 12.2 | in Ordnung | ja |
+| `cit_altars` | citadel | seals | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.8 | in Ordnung | ja |
+| `cit_knight` | citadel | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.4 | in Ordnung | ja |
+| `cit_preacher` | citadel | hunt | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.7 | in Ordnung | ja |
+| `cit_prowler` | citadel | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.3 | in Ordnung | ja |
+| `cit_blankets` | citadel | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.8 | in Ordnung | ja |
+| `cit_mirrors` | citadel | dark | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.1 | in Ordnung | ja |
+| `cit_bread` | citadel | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.4 | in Ordnung | ja |
+| `cit_treasure` | citadel | escort | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.6 | in Ordnung | ja |
+| `cit_bride` | citadel | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.6 | in Ordnung | ja |
+| `cit_telescope` | citadel | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 13.0 | in Ordnung | ja |
+| `cit_novices` | citadel | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.8 | in Ordnung | ja |
+| `cit_puppets` | citadel | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.7 | in Ordnung | ja |
+| `cit_beast` | citadel | hunt | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.1 | in Ordnung | ja |
+| `cit_coal` | citadel | traces | 2/2 | 0/2 | 0/2 | 2/2 | 2/2 | 14.0 | in Ordnung | ja |
+| `cit_divers` | citadel | free | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.2 | in Ordnung | ja |
+| `cit_forest` | citadel | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.5 | in Ordnung | ja |
+| `cit_crest` | citadel | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 13.4 | in Ordnung | ja |
+| `cit_lanterns` | citadel | traces | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.5 | in Ordnung | ja |
+| `frost_flags` | frostcrown | traces | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.9 | in Ordnung | ja |
+| `frost_pass` | frostcrown | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.9 | in Ordnung | ja |
+| `frost_gate` | frostcrown | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.6 | in Ordnung | ja |
+| `frost_things` | frostcrown | salvage | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 10.7 | in Ordnung | ja |
+| `frost_sled` | frostcrown | sled | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.7 | in Ordnung | ja |
+| `frost_edda` | frostcrown | boss | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.8 | in Ordnung | ja |
+| `frost_heralds` | frostcrown | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.1 | in Ordnung | ja |
+| `frost_shovels` | frostcrown | hold | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.3 | in Ordnung | ja |
+| `frost_ice` | frostcrown | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.8 | in Ordnung | ja |
+| `frost_bells` | frostcrown | traces | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.0 | in Ordnung | ja |
+| `frost_giant` | frostcrown | hunt | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 8.4 | in Ordnung | ja |
+| `frost_dark` | frostcrown | dark | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.7 | in Ordnung | ja |
+| `frost_soup` | frostcrown | sled | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.1 | in Ordnung | ja |
+| `frost_resin` | frostcrown | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.9 | in Ordnung | ja |
+| `frost_stones` | frostcrown | salvage | 2/2 | 1/2 | 1/2 | 2/2 | 2/2 | 12.8 | in Ordnung | ja |
+| `frost_guestbook` | frostcrown | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.8 | in Ordnung | ja |
+| `doors_mill` | doors | door | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 15.3 | in Ordnung | ja |
+| `doors_archive` | doors | door | 1/2 | 2/2 | 1/2 | 2/2 | 1/2 | 15.4 | in Ordnung | ja |
+| `doors_belfry` | doors | door | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 15.1 | in Ordnung | ja |
+| `doors_bath` | doors | door | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 | 14.8 | in Ordnung | ja |
+| `doors_boathouse` | doors | door | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 | 15.5 | in Ordnung | ja |
+| `doors_chainforge` | doors | door | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 15.2 | behoben, Nr. 3d | ja |
+| `doors_kiln` | doors | door | 0/2 | 1/2 | 2/2 | 2/2 | 2/2 | 15.6 | in Ordnung | ja |
+| `doors_lodge` | doors | door | 0/2 | 1/2 | 2/2 | 2/2 | 1/2 | 12.6 | in Ordnung | ja |
+| `doors_dough` | doors | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.1 | in Ordnung | ja |
+| `doors_collector` | doors | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.9 | in Ordnung | ja |
+| `doors_books` | doors | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 14.1 | in Ordnung | ja |
+| `doors_night` | doors | dark | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 14.5 | in Ordnung | ja |
+| `doors_stove` | doors | hold | 1/2 | 2/2 | 2/2 | 2/2 | 1/2 | 15.4 | in Ordnung | ja |
+| `doors_couriers` | doors | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 13.0 | in Ordnung | ja |
+| `doors_links` | doors | seals | 2/2 | 1/2 | 2/2 | 2/2 | 1/2 | 8.8 | in Ordnung | ja |
+| `doors_toys` | doors | traces | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.6 | in Ordnung | ja |
+| `sands_trail` | lightsands | traces | 2/2 | 2/2 | 2/2 | 1/2 | 2/2 | 9.7 | in Ordnung | ja |
+| `sands_lampers` | lightsands | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.4 | in Ordnung | ja |
+| `sands_mirrors` | lightsands | light | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.7 | in Ordnung | ja |
+| `sands_marshal` | lightsands | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.3 | in Ordnung | ja |
+| `sands_lamps` | lightsands | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.9 | in Ordnung | ja |
+| `sands_nesrin` | lightsands | boss | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.1 | in Ordnung | ja |
+| `sands_village` | lightsands | light | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.8 | in Ordnung | ja |
+| `sands_polish` | lightsands | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.8 | in Ordnung | ja |
+| `sands_well` | lightsands | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.8 | in Ordnung | ja |
+| `sands_chains` | lightsands | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.5 | in Ordnung | ja |
+| `sands_moth` | lightsands | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.1 | in Ordnung | ja |
+| `sands_traders` | lightsands | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.9 | in Ordnung | ja |
+| `sands_dark` | lightsands | dark | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.2 | in Ordnung | ja |
+| `sands_polishing` | lightsands | traces | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 13.5 | in Ordnung | ja |
+| `sands_handles` | lightsands | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.4 | in Ordnung | ja |
+| `sands_colors` | lightsands | traces | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 9.3 | in Ordnung | ja |
+| `chain_tracks` | skychain | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.2 | in Ordnung | ja |
+| `chain_frauke` | skychain | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.3 | in Ordnung | ja |
+| `chain_foreman` | skychain | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.0 | in Ordnung | ja |
+| `chain_letters` | skychain | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.1 | in Ordnung | ja |
+| `chain_home` | skychain | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.4 | in Ordnung | ja |
+| `chain_nail` | skychain | boss | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.0 | in Ordnung | ja |
+| `chain_break` | skychain | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.3 | in Ordnung | ja |
+| `chain_crew` | skychain | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.0 | in Ordnung | ja |
+| `chain_night` | skychain | dark | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.3 | in Ordnung | ja |
+| `chain_rivets` | skychain | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.8 | behoben, Nr. 3d | ja |
+| `chain_worm` | skychain | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.6 | in Ordnung | ja |
+| `chain_workshop` | skychain | escort | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 | 15.4 | in Ordnung | ja |
+| `chain_lanterns` | skychain | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.7 | in Ordnung | ja |
+| `sea_pilot` | mistsea | pilot | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.3 | in Ordnung | ja |
+| `sea_net` | mistsea | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.9 | in Ordnung | ja |
+| `sea_bells` | mistsea | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.9 | in Ordnung | ja |
+| `sea_keel` | mistsea | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.2 | in Ordnung | ja |
+| `sea_beacon` | mistsea | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.1 | in Ordnung | ja |
+| `sea_runa` | mistsea | boss | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.8 | in Ordnung | ja |
+| `sea_nephews` | mistsea | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.0 | in Ordnung | ja |
+| `sea_bottles` | mistsea | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.6 | in Ordnung | ja |
+| `sea_dill` | mistsea | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.4 | in Ordnung | ja |
+| `sea_crab` | mistsea | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.5 | in Ordnung | ja |
+| `sea_families` | mistsea | pilot | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.1 | in Ordnung | ja |
+| `sea_lures` | mistsea | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.8 | in Ordnung | ja |
+| `sea_amber` | mistsea | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.9 | in Ordnung | ja |
+| `sea_dark` | mistsea | dark | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.9 | in Ordnung | ja |
+| `sea_sailmakers` | mistsea | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.6 | in Ordnung | ja |
+| `sea_charts` | mistsea | traces | 0/2 | 2/2 | 2/2 | 2/2 | 1/2 | 11.9 | in Ordnung | ja |
+| `sea_hearts` | mistsea | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.3 | in Ordnung | ja |
+| `cellar_knocks` | undercity | traces | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 10.4 | behoben, Nr. 3c | ja |
+| `cellar_crier` | undercity | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.1 | in Ordnung | ja |
+| `cellar_bell` | undercity | hunt | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.5 | in Ordnung | ja |
+| `cellar_oven` | undercity | hold | 1/2 | 1/2 | 2/2 | 2/2 | 2/2 | 12.7 | in Ordnung | ja |
+| `cellar_walk` | undercity | bell | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.9 | in Ordnung | ja |
+| `cellar_osric` | undercity | boss | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.4 | in Ordnung | ja |
+| `cellar_seekers` | undercity | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.7 | in Ordnung | ja |
+| `cellar_files` | undercity | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.7 | in Ordnung | ja |
+| `cellar_hinges` | undercity | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.3 | in Ordnung | ja |
+| `cellar_beams` | undercity | hunt | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 7.6 | in Ordnung | ja |
+| `cellar_dark` | undercity | dark | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 8.5 | in Ordnung | ja |
+| `cellar_family` | undercity | bell | 2/2 | 2/2 | 2/2 | 2/2 | 1/2 | 9.1 | in Ordnung | ja |
+| `cellar_bats` | undercity | seals | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.9 | in Ordnung | ja |
+| `cellar_moss` | undercity | salvage | 0/2 | 1/2 | 1/2 | 2/2 | 2/2 | 11.6 | in Ordnung | ja |
+| `cellar_hatches` | undercity | traces | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 13.3 | in Ordnung | ja |
+| `cellar_locks` | undercity | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.3 | in Ordnung | ja |
+| `morning_trail` | morningland | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.3 | in Ordnung | ja |
+| `morning_looms` | morningland | seals | 2/2 | 2/2 | 2/2 | 0/2 | 2/2 | 11.6 | in Ordnung | ja |
+| `morning_witness` | morningland | free | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 13.0 | in Ordnung | ja |
+| `morning_bell` | morningland | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.0 | in Ordnung | ja |
+| `morning_lantern` | morningland | dawn | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.4 | in Ordnung | ja |
+| `morning_albrecht` | morningland | boss | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 8.7 | in Ordnung | ja |
+| `morning_scarecrow` | morningland | hunt | 1/2 | 2/2 | 1/2 | 2/2 | 2/2 | 9.0 | in Ordnung | ja |
+| `morning_apples` | morningland | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.4 | in Ordnung | ja |
+| `morning_bells` | morningland | seals | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.2 | in Ordnung | ja |
+| `morning_beacon` | morningland | hold | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 13.4 | in Ordnung | ja |
+| `morning_dark` | morningland | dark | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.3 | in Ordnung | ja |
+| `morning_names` | morningland | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.6 | in Ordnung | ja |
+| `morning_sleepless` | morningland | dawn | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 10.2 | in Ordnung | ja |
+| `morning_glass` | morningland | salvage | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11.7 | in Ordnung | ja |
+| `morning_roses` | morningland | traces | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.7 | in Ordnung | ja |
+| `morning_nap` | morningland | escort | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 9.0 | in Ordnung | ja |
+| `hunt_houndmaster` | hunts | captain | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 16.1 | in Ordnung | ja |
+| `hunt_banner` | hunts | captain | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.1 | in Ordnung | ja |
+| `hunt_shield` | hunts | captain | 2/2 | 2/2 | 2/2 | 2/2 | 1/2 | 15.1 | in Ordnung | ja |
+| `hunt_drummer` | hunts | captain | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 16.5 | in Ordnung | ja |
+| `hunt_ferryman` | hunts | captain | 1/2 | 1/2 | 1/2 | 2/2 | 2/2 | 11.7 | in Ordnung | ja |
+| `hunt_surgeon` | hunts | captain | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 18.4 | in Ordnung | ja |
+| `hunt_powder` | hunts | captain | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.8 | in Ordnung | ja |
+| `hunt_chainer` | hunts | captain | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 12.9 | in Ordnung | ja |
+| `hunt_watcher` | hunts | captain | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 17.2 | in Ordnung | ja |
+| `hunt_twins` | hunts | captain | 2/2 | 2/2 | 1/2 | 2/2 | 1/2 | 18.8 | in Ordnung | ja |
+| `hunt_quarter` | hunts | captain | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 16.9 | in Ordnung | ja |
+| `hunt_last` | hunts | escort | 2/2 | 2/2 | 1/2 | 2/2 | 1/2 | 16.3 | in Ordnung | ja |
+
+Lesehilfe: Zahlen sind Siege von Läufen, mit Grundausrüstung ohne Talente. Ein echter Spieler hat zu diesem Zeitpunkt mehr. „in Ordnung“ heißt: kein Hänger, kein Absturz, immer eine Auftragszeile, der Pfeil führt immer auf etwas Erreichbares. Nach einem Bosssieg zeigt der Pfeil etwa vier Sekunden nirgendwohin, solange der Boss noch spricht und das Portal sich erst öffnet. Das ist gewollt.
+
+Kein steckender Gegner sind: Brutkerne (sie bewegen sich nie), Störer an der Kurbel und Belagerer am Feuer (sie sollen dort stehen) und Kolosse, die nicht unter niedrige Bögen passen und in ihrem Raum warten.
+
+## 6. Nicht prüfbar
+
+- Wie lange Menschen wirklich brauchen und wie oft sie verlieren. Die Stunden sind vom Roboter umgerechnet (`tests/human.ts`).
+
+## Für den Lead
+
+- **Film `c_close`:** Frauke hält beim Sonnenaufgang die Luft an („Gleich müsste die Sonne fallen“). Im Auftrag `chain_frauke` hat sie den Sonnenaufgang aber schon gesehen und weiß, dass nichts fällt. Die Sätze sind gesprochen, deshalb nicht geändert.
+- **Schattenläufer mit dem Ritter als Begleiter** fällt in den Aschelanden ähnlich oft wie früher der Arkanist, mit der Heilerin nicht (`ash_links` 9 statt 0 von 10). Das gilt für Grundausrüstung: In der ganzen Laufbahn mit dem Ritter und echter Ausrüstung verlor er nur einmal. Vorgabe war, keine andere Klasse zu ändern. Ein Hinweis bei Talla oder eine kleine Anpassung wäre eine Entscheidung wert.
+- **Wer ein Kapitel vor dessen Film beendet hat,** sieht den Film nicht nachträglich (Ausnahme `h_kater`). So ist es gebaut.
+- **Tote Einträge** `ash_buriers` und `cit_smiths` in der Tabelle der Händler sind harmlos und blieben stehen.
+
+- **Mit echter Ausrüstung ist die Geschichte leicht:** In vier ganzen Laufbahnen (588 Aufträge) gab es eine Niederlage. Ob das so gewollt ist, sollte der Lead entscheiden; ich habe nichts daran geändert.
+
+## Für andere Bereiche
+
+- Der Browser-Roboter `e2e/solo/kit.mjs` bricht mit „Kein begehbarer Weg“ ab, wenn sich ein Raum genau in diesem Moment schließt. Die Karte ist in Ordnung (Nr. 7).
