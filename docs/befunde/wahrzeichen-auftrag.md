@@ -24,9 +24,11 @@ Obergrenze Credits: **240** (höchstens sechs Erzeugungen zu 40, Fehlversuche z�
 
 Aus dem Baukasten, ohne Generator, weil dünne Tücher, Gitter und offene Bauten dort besser gelingen: Bühnenportal mit gerafftem Vorhang (6 m für Theater und Puppenbühne, 12 m offen für das Felsentheater), großes Zolltor mit zwei Türmen und 8 m Durchfahrt (Alte Zollstraße), Kuppelgerippe der Sternwarte aus drei bis vier Bögen (14 m), halb herabgelassenes Fallgitter (`valtheris_gate`), Hängematte.
 
+Ebenfalls aus dem Baukasten, Wünsche der letzten beiden Kartenpakete (Orte in `karten-wueste.md` und `karten-frei-2.md`): Tür des Leuchtturms mit Freitreppe (Nesrins Arena, etwa 5 m breit, 4 m hoch), aufgerissener Schiffsrumpf auf dem Trockenen (`sands_traders`, etwa 14 m), verhängter Standspiegel (Nesrins Haus), Sänfte und leeres Gerüst des Henkers (freie Karte Valtheris), offene Bodenklappe (freie Karte Unterstadt), Lastenkorb am Seil (freie Karte Himmelskette).
+
 Je Stück: neue Art im Vertrag (nur anfügen), Bauplan (darf schlicht sein, muss aber als Notlösung gut aussehen), Umriss, Stoßkörper nur für dieses Stück (`fit(kind, v)` aus `tools/colliders.ts`), Ferndarstellung. Danach den Stellvertreter am Ort ersetzen: Raum in Spielansicht ansehen, 852×393 und 1600×900, vorher und nachher. Wege, Ausgänge, Kampffläche und Auftragsziele bleiben frei. Die Esel stehen nicht starr: Ohren, Schweif oder Kopf bewegen sich leicht, sofern der vorhandene Weg für bewegte Requisiten das hergibt.
 
-Räume in der Wüste (K8) und die freien Karten von Wald, Valtheris, Unterstadt und Himmelskette (K11) werden gerade von anderen Sessions gezeichnet: dort nichts ändern.
+Alle Karten sind eingemischt; keine andere Session zeichnet gerade daran.
 
 ## Prüfen
 
