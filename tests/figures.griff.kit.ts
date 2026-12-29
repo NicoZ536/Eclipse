@@ -14,6 +14,7 @@ import { TRADES } from '../src/render/figures/anim/trades';
 import { IDLE_ACTOR } from '../src/render/figures/figure';
 import type { FigureModel } from '../src/render/figures/model';
 import type { Move } from '../src/render/figures/anim/strikes';
+import { madeOrder } from '../src/render/figures/core/order';
 import { filesOfFigure } from '../src/render/figures/imported';
 import { importedFile } from '../src/render/imported';
 import { qualityFor } from '../src/render/quality';
@@ -51,9 +52,9 @@ const loads = new WeakMap<object, Map<number, Load[]>>();
 export function loadOf(m: FigureModel, root: number): Load[] {
   const g = m.geometry; let by = loads.get(g); if (!by) loads.set(g, (by = new Map())); const old = by.get(root); if (old) return old;
   const on = new Set([root]); m.rig.parent.forEach((p, i) => { if (on.has(p) && !m.rig.chains.some((c) => i >= c.first && i < c.first + c.count)) on.add(i); });
-  const p = g.getAttribute('position'), s = g.getAttribute('skinIndex'), x = g.index!, seen = new Set<string>(), out: Load[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const p = g.getAttribute('position'), s = g.getAttribute('skinIndex'), x = madeOrder(g), seen = new Set<string>(), out: Load[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   for (let t = 0; t < (g.userData.body as number); t += 3) {
-    const i = [x.getX(t), x.getX(t + 1), x.getX(t + 2)] as const, k = s.getX(i[0]); if (!on.has(k)) continue; a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
+    const i = [x[t]!, x[t + 1]!, x[t + 2]!] as const, k = s.getX(i[0]); if (!on.has(k)) continue; a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
     const n = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / 0.03));
     for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const q = [0, 1, 2].map((e) => (a.getComponent(e) * (n - u - v) + b.getComponent(e) * u + c.getComponent(e) * v) / n - m.rig.pos[k * 3 + e]!) as [number, number, number], key = k + ':' + q.map((e) => Math.round(e / 0.025)).join(); if (!seen.has(key)) { seen.add(key); out.push({ bone: k, x: q[0], y: q[1], z: q[2] }); } }
   }

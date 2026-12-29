@@ -74,7 +74,7 @@ function* shape(id: string, look: FigureLook, detail: number): Steps<FigureModel
   const m = build(); yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, id, detail, !!look.gear); return yield* ordered(m);
 }
 /** Netze fürs Spiel so ordnen, dass die Grafikkarte jeden Eckpunkt möglichst einmal rechnet. Geister bleiben, bei Durchscheinendem zählt die Reihenfolge. */
-function* ordered(m: FigureModel): Steps<FigureModel> { if (m.ghost || !m.solid) return m; for (const g of new Set([m.geometry, m.far!, m.solid])) { yield; tidy(g, g === m.solid); } return m; }
+function* ordered(m: FigureModel): Steps<FigureModel> { if (m.ghost || !m.solid) return m; for (const g of new Set([m.geometry, m.far!, m.solid])) { yield; tidy(g); } return m; }
 /** Dasselbe Modell für Nahaufnahmen: alles, was der Bauplan kennt, und der feine Körper, wenn es einen gibt */
 function* closeShape(id: string, look: FigureLook): Steps<FigureModel> {
   const body = bodyFile(id, look); if (!body) return yield* shape(id, look, 1);

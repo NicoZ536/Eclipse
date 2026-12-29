@@ -27,11 +27,11 @@ export function orderFaces(ix: Uint16Array | Uint32Array | Int32Array, from: num
   }
   return moved;
 }
-/** Ordnet den Körper eines Figurennetzes; die Hülle dahinter wird fast nie gezeichnet und bleibt. `keep`: Aus dem Netz entstehen noch gröbere, siehe `madeOrder` */
-export function tidy(g: BufferGeometry, keep = false) {
-  const moved = orderFaces(g.index!.array as Uint16Array, 0, (g.userData.body as number | undefined) ?? g.index!.count, g.getAttribute('position').count); if (keep) g.userData.moved = moved;
+/** Ordnet den Körper eines Figurennetzes; die Hülle dahinter wird fast nie gezeichnet und bleibt. Die alte Folge bleibt vermerkt, siehe `madeOrder` */
+export function tidy(g: BufferGeometry) {
+  g.userData.moved = orderFaces(g.index!.array as Uint16Array, 0, (g.userData.body as number | undefined) ?? g.index!.count, g.getAttribute('position').count);
 }
-/** Index in der Reihenfolge, in der das Netz gebaut wurde: Schatten- und Gruppennetz wählen den ersten Punkt je Rasterfeld, sie sollen nicht von der Umstellung abhängen */
+/** Index in der Reihenfolge, in der das Netz gebaut wurde: Schatten- und Gruppennetz wählen den ersten Punkt je Rasterfeld, sie sollen nicht von der Umstellung abhängen; ebenso Prüfungen, die Flächen in Baufolge abtasten */
 export function madeOrder(g: BufferGeometry): Uint16Array | Uint32Array {
   const ix = g.index!.array as Uint16Array, moved = g.userData.moved as Uint16Array | undefined; if (!moved) return ix;
   const out = ix.slice(); for (let k = 0; k < moved.length; k++) { const f = moved[k]! * 3; out[f] = ix[k * 3]!; out[f + 1] = ix[k * 3 + 1]!; out[f + 2] = ix[k * 3 + 2]!; } return out;
