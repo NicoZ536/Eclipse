@@ -24,7 +24,7 @@ const up = (lo, hi) => [[-0.6, 0.6], [lo, hi], [-0.6, 0.6]];
 export const FIXES = {
   ...BOSS_FACES,
   // Das Futter hing mit anderen Anteilen an den Mantelketten als das Segeltuch und stieß beim Ausschreiten als dunkler Fleck hindurch
-  fleet_captain: [...BOSS_FACES.fleet_captain, { follow: 'f4ecd4', tone: 'd6c8a0', gap: 0.05, box: [[-0.8, 0.8], [0.1, 1.0], [-0.8, 0.8]] }],
+  fleet_captain: [...BOSS_FACES.fleet_captain, { follow: 'f4ecd4', tone: 'd6c8a0', gap: 0.12, box: [[-0.8, 0.8], [0.1, 1.0], [-0.8, 0.8]] }],
   // Wo der Kopf aus dem Bauplan kommt, schnitt das Umwandeln Kragen und Schultern waagrecht auf
   npc_guest_chainforge: [{ fill: true, box: up(1.4, 1.7) }],
   npc_swantje: [{ drop: 120, box: up(1.4, 1.5) }, { fill: true, box: up(1.25, 1.5), tone: '5a8278' }],

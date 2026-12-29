@@ -15,7 +15,7 @@ it('Futter der Kapitänin folgt dem Stoff darüber', () => {
   for (const v of T) {
     if (seen.has(d.place[v]!) || edge.has(d.place[v]!) || of(v) !== LINING || !low(v)) continue; seen.add(d.place[v]!); p.copy(at(v)); let near = 9, best = sail[0]!; for (const s of sail) { s[1].closestPointToPoint(p, q); const l = q.distanceTo(p); if (l < near) { near = l; best = s; } }
     best[1].closestPointToPoint(p, q); best[1].getBarycoord(q, b); best[1].getNormal(n); const want = new Map<number, number>(); best[0].forEach((x, k) => share(x).forEach((w, bone) => want.set(bone, (want.get(bone) ?? 0) + w * b.getComponent(k)))); const own = share(v);
-    count++; if (q.sub(p).dot(n) < 0.03) tight++; let sum = 0; for (const k of new Set([...want.keys(), ...own.keys()])) sum += Math.abs((want.get(k) ?? 0) - (own.get(k) ?? 0)); all += sum;
+    count++; if (q.sub(p).dot(n) < 0.08) tight++; let sum = 0; for (const k of new Set([...want.keys(), ...own.keys()])) sum += Math.abs((want.get(k) ?? 0) - (own.get(k) ?? 0)); all += sum;
   }
   expect(count).toBeGreaterThan(40); expect(all / count, 'hängt an anderen Ketten als der Stoff').toBeLessThan(0.25); expect(tight / count, 'zu dicht am Stoff').toBeLessThan(0.1);
 });
