@@ -334,4 +334,10 @@ Kartenbau abwechselnd alt und neu auf 22 freien Karten: 264 und 267 ms gegen 264
 
 - `ash_glaziers` 41: Eine Falle zwischen den Glasgestellen liegt zu 67 % hinter einem gleichen Gestell (Messung „verdeckt“). Im Bild ist sie am Warnring gut zu erkennen, das bleibt.
 - Freie Frostkrone 102 (Stumpf in Kiefer, 0,36 m²) und 119 (toter Baum in Kiefer, 0,21 m²), beide im gesperrten Waldrand am Hang. Die Bäume stehen auf verschiedenen Höhen, die der Kartenbau nicht kennt. Auf 34 weiteren freien Frostkronen trat es nicht auf.
-@SCHLUSS
+- Nach dem letzten Einmischen des Leitzweigs wurde alles neu getestet und die Karten mit den Startwerten 23, 41 (Aufträge) und 101 bis 104 (freie Karten) neu gemessen, aber nicht neu gezeichnet.
+
+## Tests auf dem Endstand
+
+Stand 0c0c80bd: `tsc` sauber. 111 Testdateien grün, 2647 Tests: alle `world.*` des Bereichs, `karten.*`, `render.kosten`, `render.motion`, `laden`, `core.exact`, dazu alle übrigen Tests, die Karten bauen. Vier Tests überspringen sich selbst, das war schon vorher so. Nicht gelaufen: Klang, Figuren, Filme, Server, Oberfläche.
+
+Ergebnis: Alle 173 Zeilen der Tabellen abgehakt, eine weitere gehört nicht zum Bereich. 14 neue Funde, alle behoben. Offen sind die Reste oben.
