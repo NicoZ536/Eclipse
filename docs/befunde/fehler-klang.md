@@ -6,7 +6,7 @@
 ## Funde
 | Nr. | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|---|
-| 1 | Hauptleute, Wärter, Bootsmann (`run.bossId` bleibt leer) | Durchspielen mit Mithörlauf, `lead.ts` | Kampf klang wie ein gewöhnlicher: keine Bossmusik, kein Arenahall, kein Atem, kein Knien | `ad8e691` | erneut gemessen: 108 bis 733 s als Boss geführt; `audio.lead.test.ts`. **N10:** ✓ im Spiel gemessen: alle 27 kleinen Bosse mit Musik und Arena |
+| 1 | Hauptleute, Wärter, Bootsmann (`run.bossId` bleibt leer) | Durchspielen mit Mithörlauf, `lead.ts` | Kampf klang wie ein gewöhnlicher: keine Bossmusik, kein Arenahall, kein Atem, kein Knien | `ad8e691` | erneut gemessen: 108 bis 733 s als Boss geführt; `audio.lead.test.ts`. **N10:** ✓ im Spiel gemessen: alle 28 kleinen Bosse mit Musik und Arena |
 | 2 | Fall der 28 kleinen Bosse | ebenso | kein Todeslaut, kein Schlussakkord: Für sie gibt es kein `bossDown` | `ad8e691` | je Sieg genau ein Todeslaut; Test. **N10:** ✓ im Spiel gemessen: je Sieg ein Todeslaut, ein Akkord |
 | 3 | Vorlauf der Bossklänge | ebenso, Zeit zwischen Planung und erstem Bedarf | Bossaufträge und Jagden 0 s Vorlauf, der erste Ruf konnte ausfallen. Jetzt von Beginn an im Vorrat, ab 45 m bereit; Wärter ab 70 m im Vorrat, ab 24 m bereit | `ad8e691` | Bossruf überall rechtzeitig; Test. **N10:** ✓ Test gelesen und gelaufen |
 | 4 | Auftragsfremde Gegner (Soldaten u. a.) | Mithörlauf, Spalte „nie geplant“ | Zeichen, Stimmen, Schritte erst beim ersten Bedarf geladen | `ad8e691` | Test. **N10:** ✓ Test gelesen und gelaufen |
@@ -36,9 +36,9 @@
 | 28 | Film `m_close` | Bild gegen Tonspur | Untertitel „Brannoc pfeift leise“, aber kein Pfeifen; drei Einstellungen nur Musik → `fi_whistle` (gerechnet), Decken, Feder, Lampen | `b3ad844` | −22,3 LUFS. **N10:** ✓ Messstand Filme, PC und Handy |
 | 29 | Filme `f_open`, `f_close`, `f_sands` | Messung | einzelne Böen 16 bis 21 dB unter der Musik → angehoben | `b3ad844` | jetzt −10 bis −15 dB. **N10:** ✓ Messstand Filme, PC und Handy |
 | 30 | Prüfung der Filme | Abgleich | Musik allein zählte als „klingt“ | `b3ad844` | `audio.film.mix.test.ts`: Geräusch oder Stimme je Einstellung. **N10:** ✓ Test gelesen und gelaufen; eine Lücke geschlossen (N5) |
-| 31 | Hall der Bossarena auf der Kette | Messstand `hall` | bei 4 kHz 16,7 % zu lang (Grenze 10): Feinabgleich fehlte | `b3ad844` | 9,3 %. **N10:** offen: Hall nicht erneut gemessen |
-| 32 | Messstand: Absenktabelle | Messstand | meldete das bewusst tiefe Absenken beim Streicheln als Fehler; Ausnahme nur für `pet`, bis −18 dB | `b3ad844` | 118 Werte ✓. **N10:** offen: nicht erneut gemessen |
-| 33 | Messstand: leichter Treffer | Messstand | sechs Ziehungen streuten um ±0,3 dB über die Grenze; jetzt 40, Grenze unverändert | Abschluss | dreimal +5,8 bis +5,9 dB (Grenze 6). **N10:** offen: nicht erneut gemessen |
+| 31 | Hall der Bossarena auf der Kette | Messstand `hall` | bei 4 kHz 16,7 % zu lang (Grenze 10): Feinabgleich fehlte | `b3ad844` | 9,3 %. **N10:** ✓ Messstand `hall`: alle Räume im Rahmen |
+| 32 | Messstand: Absenktabelle | Messstand | meldete das bewusst tiefe Absenken beim Streicheln als Fehler; Ausnahme nur für `pet`, bis −18 dB | `b3ad844` | 118 Werte ✓. **N10:** ✓ Messstand `absenken` |
+| 33 | Messstand: leichter Treffer | Messstand | sechs Ziehungen streuten um ±0,3 dB über die Grenze; jetzt 40, Grenze unverändert | Abschluss | dreimal +5,8 bis +5,9 dB (Grenze 6). **N10:** ✓ Messstand erneut |
 | 34 | Vermerk „bewusst stumm“ für Kuschel und Gizmo | gelesen | überholt: Sie haben eigene Aufnahmen | `b3ad844` | Abgleich. **N10:** ✓ gelesen |
 | 35 | Stummschalter am iPhone | `Audio.ts`, Entscheidung des Leads | `navigator.audioSession` war nicht gesetzt, das Verhalten hing vom laufenden Element ab. Jetzt `ambient` vor dem ersten Kontext: Bei stummem Schalter schweigt das Spiel, fremde Musik läuft weiter | Nachtrag | zwei Tests: Entsperren, Hintergrund, Anruf, fehlende oder ablehnende Schnittstelle. Nicht am Gerät. **N10:** ✓ gemessen und verschärft (N3); Gerät offen |
 | 36 | Speicher im teuersten Fall | Messstand `speicher` | 55,8 MB, nur 0,2 MB Reserve. 253 Dateien enden jetzt, wo sie 50 dB unter der Spitze liegen (Schnitt ohne neue Kodierung); 60 Klänge werden mit niedrigerer Rate dekodiert, weil oben nichts Hörbares liegt; was nur draußen vorkommt, liegt in der Basis undekodiert im Vorrat (`tools/audio/kuerzen.py`) | Nachtrag | 53,8 MB, Grenze im Test von 56 auf 54 gesenkt; Pegel aller 1569 Fassungen ±1,5 dB. **N10:** ✓ gemessen, zum Teil zurückgenommen (N1, N2) |
@@ -53,7 +53,7 @@
 | Musikstücke, Schleifen | Messstand `musik` | alle im Ziel | – | ✓ Schleifennähte aller 65 Schleifen selbst gemessen |
 | Hinweise | Messstand `hinweise`, PC und Handy | alle über dem Übrigen und auf der richtigen Seite | – | ✓ PC und Handy |
 | Alle Filme | Messstand `filme`, PC und Handy | Spitze unter −1 dBTP, keine Lücke über 2,5 s, Stimme überall verständlich | – | ✓ PC und Handy |
-| Einstimmen | Messstand `töne` | 110 Töne, höchstens 4 Cent daneben | – | offen: nicht erneut gemessen |
+| Einstimmen | Messstand `töne` | 110 Töne, höchstens 4 Cent daneben | – | ✓ Messstand erneut |
 | Speicher | Messstand `speicher`, `audio.start.test.ts` | teuerster Fall 35,3 MiB + 16 MiB = 53,8 MB (Grenze 54). Bis zur alten Grenze von 56 MB bleiben 2,2 MB | – | ✓ 53,8 MB |
 | Ort und Abstand | `audio.mix`, `audio.logic`, `audio.places`, Mithörlauf über 339 Klänge | 34 m, Wichtiges 60 m; ohne Ort nur Bossruf, Wandlung, Finsternis und Auftragsmeldung, so gewollt | – | ✓ Tests gelaufen, Besucher und Portal im Spiel |
 | Häufung, Abbruch | `audio.combat`, `audio.fight`, Szenen | 0 vor 80 ms verdrängt; Schleifen haben 2 dB Vorsprung, 0,6 s Blende | – | ✓ Tests gelaufen; Fund N4 |
@@ -104,7 +104,6 @@ Gemessen wurde gegen den Stand vor dem Kürzen (`bb15d76f^`), im Dekoder und Abs
 **Offen**
 - Echtes iPhone: Sperren, Anruf, Stummschalter. Hier nur nachgestellt.
 - Chat: Die Knöpfe sind gelesen, nicht gedrückt; ohne Verbindung geht das Fenster nicht auf.
-- Nicht erneut gemessen: Hall, Absenktabelle, Einstimmen, einzelner leichter Treffer. Daran wurde nichts geändert.
 
 **Für den Lead:** In der Unterstadt am Handy liegt die Musik mit −2,9 bis −3,2 dB an der Grenze (±3), je nach Startwert; vor der Nachprüfung war das genauso. Dort fallen besonders viele Warnzeichen, vor denen die Musik zurücktritt. Unverändert gelassen.
 
