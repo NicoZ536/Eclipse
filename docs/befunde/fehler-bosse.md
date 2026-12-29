@@ -12,7 +12,7 @@ Bereich: alle 32 Bosse und Zwischengegner außer den elf Hauptleuten (`cap_*`, S
 |---|---|
 | N | Nahansicht aus der Figurenschau: jede Fähigkeit zu fünf Zeitpunkten (0,5 und 0,12 s vor, 0,05, 0,2 und 0,5 s nach dem Auslösen), schräg von vorn links und von hinten in Phase 1, von vorn rechts in der letzten Phase. Szenen (in Phase 1) mit acht Zeitpunkten, Stand, Gehen und Laufen mit sechs, je von vorn und hinten |
 | S | Spielbild (`effektbogen.mjs`) in der eigenen Karte: jede Fähigkeit in jeder Phase, sechs Augenblicke von der Warnung bis zum Ausklang; Warnfläche, Effekte, Waffe |
-| K | Echter Kampf im Spielbild: 45 s mit der KI des Bosses gegen einen gesteuerten Helden, Leben sinkt gleichmäßig, alle Phasen, mehrfaches Taumeln, Tod; 35 Bilder je Boss. Welche Fähigkeit dabei fällt, entscheidet die KI; nicht jede kommt in jedem Kampf vor. Dass jede eingesetzt wird, prüfen die Tests `ai.boss.*` |
+| K | Echter Kampf im Spielbild: 45 s mit der KI des Bosses gegen einen gesteuerten Helden, Leben sinkt gleichmäßig, alle Phasen, mehrfaches Taumeln, Tod; 35 Bilder je Boss. Welche Fähigkeit dabei fällt, entscheidet die KI; nicht jede kommt in jedem Kampf vor. Was hier fehlt, ist unter S einzeln ausgelöst und angesehen |
 | M | Messung Kamera: Kopf unter der Bossleiste, Füße im Bild, vier Richtungen (`tests/render.camera.test.ts`) |
 | W | Messung Warnfläche gegen Trefferfläche: Probepunkte im Raster um den Boss, jede Fähigkeit, jede Phase (`tests/bosses.warnflaeche.test.ts`) |
 | T | Klang: je Fähigkeit ein Klang beim Ausholen und beim Auslösen, je Szene ein Klang (337 Messzeilen) |
@@ -52,7 +52,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 - **Wächter:** Beim Schattensturm der späteren Phasen (rund 10 % der Zeit), kurz bei den Ringen (0,2 s) und beim Sterben (rund 15 %) berührt ein Horn noch die Klinge. In den Bildern nicht als Durchstoßen zu erkennen.
 - **Schnelle Waffenwechsel:** Zieht eine Waffe dicht hinter oder über dem eigenen Körper auf die andere Seite, springt sie dort bis zu 1 rad je Bild (stärkste Fälle Wächter und Aschefürst, `hv_load`, `bw_smash`). Die Posen selbst laufen glatt; es ist die Ausweichrechnung in `biped.ts` an ihrer eingestellten Höchstgeschwindigkeit. Sie gilt für alle Figuren des Spiels, eine Änderung wäre ein Umbau. `ed_hounds` springt nur im Messpunkt.
 - **Kettenlängen:** `sg_whirl` reicht mit der Kette 1,2 m über den Warnkreis; die Kette schleift dort aus, getroffen wird nur im Kreis.
-- **Runa:** Im Ausfallschritt von hinten blitzt 0,2 s nach dem Stich für wenige Bilder ein Punkt der Hose durch den Mantel, im Spielbild nicht zu sehen. War vorher schon da.
+- **Runa:** Im Ausfallschritt von hinten blitzt 0,2 s nach dem Stich für wenige Bilder ein Punkt der Hose durch den Mantel, in der Nahansicht wenige Bildpunkte groß. War vorher schon da, nicht behoben.
 - **Fußgleiten:** Restwerte aus A3 und A6 (Schattensturm, `al_blind` bis 14 cm) hängen an der Drehung um die eigene Achse.
 - **Gunnar:** Das dunkle Feld vorn am grünen Rock ist eine Falte im Schatten, kein Loch.
 - **Frauke:** Knitterstelle am Schürzensaum. Das Rohmodell fehlt, die Datei darf nicht neu umgewandelt werden.
@@ -74,6 +74,10 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 - Wie die Klänge klingen: geprüft ist nur, dass und wann sie auslösen.
 - Kamerabewegung im Bild: Die Prüfseite führt die Kamera selbst. Der Ausschnitt des Spiels ist gerechnet (M), nicht im laufenden Film angesehen.
 - Kämpfe zu mehreren im Bild; dafür gibt es nur die Tests `party.boss.*`.
+
+## Tests auf dem Endstand
+
+`npx tsc --noEmit` ohne Fehler. `figures`, `modelle.spannung`, `render.motion`: 2592 bestanden. `ai`, `audio`, `bosses`, `party.boss`, `midboss`, `render`, `combat`, `laden`: 2884 bestanden. Kein Fehler, kein Test abgeschaltet.
 
 ## Prüfliste
 
