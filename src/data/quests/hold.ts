@@ -28,7 +28,7 @@ const FIRE: QuestKeep = {
 /** Was hier gehalten wird: das Feuer oder das, was der Auftragstext nennt */
 const keepOf = (w: World): QuestKeep => textOf(w)?.keep ?? FIRE;
 const wavesOf = (w: World) => keepOf(w).waves ?? WAVES;
-const look = (w: World) => { const k = keepOf(w); return { def: k.fire ? ('ward_fire' as const) : ('ward_site' as const), name: k.name, hp: 3.2, prompt: k.retry, fell: k.fell, lost: k.lost }; };
+const look = (w: World) => { const k = keepOf(w); return { def: k.fire ? ('ward_fire' as const) : ('ward_site' as const), name: k.name, hp: 8 /* bis die Angreifer ihn wirklich trafen, genügten 3,2 (docs/befunde/fehler-regeln.md) */, prompt: k.retry, fell: k.fell, lost: k.lost }; };
 const spark = (w: World, at: { x: number; z: number }, r: number) => (keepOf(w).fire ? fx(w, at, 'ignition', 'fire', r) : fx(w, at, 'seal_break', 'arcane', r));
 
 addQuest('hold', {
