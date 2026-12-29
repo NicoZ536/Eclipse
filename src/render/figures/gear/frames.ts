@@ -170,6 +170,16 @@ export class BodyFit {
       return this.home(shell.toRest([Math.sin(a) * r, y, Math.cos(a) * r]), shell.hold(Math.sin(a), y, Math.cos(a)), shell.turn(Math.sin(a), 0, Math.cos(a)), p[2] < THIN);
     };
   }
+  /** Umhang auf dem Rücken: Das Tuch folgt der Rundung und beugt sich mit ihm, die Kapuze liegt im Nacken auf. Über `top` wird der Rumpf nicht mehr gemessen */
+  back({ y: y0, k, flat, off, top }: { y: number; k: number; flat: number; off: number; top: number }): Seat {
+    const shell = this.shell('trunk');
+    return () => (p) => {
+      const y = y0 + p[1] * k, at = Math.min(y, top), over = Math.max(0, y - top), x = -p[0] * k, dx = clamp(x / 0.2, -0.75, 0.75), dz = -Math.sqrt(1 - dx * dx); let deep = 0;
+      for (const e of [0, 0.25, -0.25]) for (const h of [0, 0.06, -0.06]) { const u = clamp(dx + e, -0.9, 0.9), w = Math.sqrt(1 - u * u); deep = Math.max(deep, shell.spot(u, Math.min(top, at + h), -w).r * w - Math.abs(e) * 0.06); } // weiter gemessen als der einzelne Punkt: Tuch spannt sich über Mulden
+      const out = deep + AIR + off + Math.max(-0.004, p[2] * k * flat) + (p[2] > SEWN && flat < 1 ? 0.014 : 0) + over * 0.35;
+      return this.home(shell.toRest([x, y, -out]), shell.hold(dx, at, dz), shell.turn(dx, 0, dz), p[2] < THIN);
+    };
+  }
   /** Starr an einer Stelle der Oberfläche: rückt so weit heraus, dass kein Punkt im Körper steckt, und liegt dort an */
   pin(o: Pin): Seat {
     const shell = this.shell(o.limb, o.side ?? 1), [ax, , az] = shell.axes, dx = Math.sin(o.angle), dz = Math.cos(o.angle), hold = shell.hold(dx * ax, o.y, dz * az), turned = turner(o), air = AIR + (o.off ?? 0);
@@ -182,6 +192,7 @@ export class BodyFit {
   /** Schwebt neben der Figur: Lage zum Brustknochen */
   float(at: V3, o: Pick<Pin, 'k' | 'turn' | 'lean'>): Seat { const c = this.rest('chest'), turned = turner(o); return () => (p) => { const q = turned(p); return this.home([q[0] + at[0] + c[0], q[1] + at[1] + c[1], q[2] + at[2] + c[2]], [this.bone('chest'), 1]); }; }
 }
+/** Was am Bauplan eines Umhangs weiter vorn sitzt (m), ist aufgenäht und bleibt über dem Tuch, auch wenn es flach liegt */ const SEWN = 0.031;
 /** dreht und vergrößert ein starres Stück um seine Mitte: Rolle, Neigung, Drehung */
 function turner({ k, turn = 0, lean = 0, roll = 0 }: Pick<Pin, 'k' | 'turn' | 'lean' | 'roll'>): (p: V3) => V3 {
   const c = Math.cos(turn), s = Math.sin(turn), cl = Math.cos(lean), sl = Math.sin(lean), cr = Math.cos(roll), sr = Math.sin(roll);

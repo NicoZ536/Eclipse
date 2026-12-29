@@ -12,7 +12,7 @@ import type { ExtraCtx, FigureModel } from '../model';
 import { arm, boot, fist, foreFrame, glow, tinted, torso } from '../parts/body';
 import { belt, strap } from '../parts/gear';
 import type { Builder } from './index';
-import { BUILDS, fitting, outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
+import { BUILDS, cloakDepth, fitting, outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
 import { dagger, shadowblade, shortsword } from './shade_blades';
 import { VIOLET, bandolier, bootWraps, crowShoulder, dark, foldSleeve, goldTrim, halfWing, jerkin, lamellar, scarf, shadeHood, shadeMask, softCap, thighSheath, throwKnife, trousers, wrapGreave } from './shade_gear';
 import { keepUpright, panel, panelChains, type Panel } from './shade_panels';
@@ -35,9 +35,9 @@ interface Tail { P: Panel; w: number; phase: number; wear: number }
  * Schalenden: gebogene Bahnen vom Nacken weg nach hinten außen; schwache Rückstellung, damit Lauf und Wind sie ausstellen.
  * Sie hängen am Hilfsknochen x_nape, der Beugung und Sturz des Rumpfes nicht mitmacht: Tuch zeigt nie starr in die Luft.
  */
-function tails(rig: Rig, t: number): Tail[] {
-  const y = rig.at('neck')[1] - 0.06; rig.bone('x_nape', 'chest', [0, y, -0.13]); const k = [0.86, 0.94, 1, 1.06, 1.12, 1.18][t]!, opt = { out: [0, 0.6, -0.8] as V3, radial: null, stiff: 0.012, gravity: 2.4, drag: 3.4, pad: 0.085 };
-  const line = (x0: number, x1: number, len: number, drop: number): V3[] => { const pts: V3[] = []; for (let i = 0; i <= 5; i++) { const v = i / 5; pts.push([x0 + (x1 - x0) * v ** 1.2 + 0.05 * Math.sin(v * 5), y - drop * Math.sin(Math.min(1, v * 1.25) * Math.PI * 0.5) - 0.1 * v, -0.13 - 0.05 * Math.min(1, v * 6) - len * v ** 1.15]); } return pts; };
+function tails(rig: Rig, t: number, /** so dick ist, was auf dem Rücken liegt */ over = 0): Tail[] {
+  const y = rig.at('neck')[1] - 0.06; rig.bone('x_nape', 'chest', [0, y, -0.13 - over]); const k = [0.86, 0.94, 1, 1.06, 1.12, 1.18][t]!, opt = { out: [0, 0.6, -0.8] as V3, radial: null, stiff: 0.012, gravity: 2.4, drag: 3.4, pad: 0.085 + over * 0.6 };
+  const line = (x0: number, x1: number, len: number, drop: number): V3[] => { const pts: V3[] = []; for (let i = 0; i <= 5; i++) { const v = i / 5; pts.push([x0 + (x1 - x0) * v ** 1.2 + 0.05 * Math.sin(v * 5), y - drop * Math.sin(Math.min(1, v * 1.25) * Math.PI * 0.5) - 0.1 * v, -0.13 - over - 0.05 * Math.min(1, v * 6) - len * v ** 1.15]); } return pts; };
   const out: Tail[] = [{ P: panelChains(rig, 'ta', 'x_nape', [line(0.07, 0.5, 1.36 * k, 0.2)], 8, opt), w: 0.128, phase: 0, wear: 0.05 }, { P: panelChains(rig, 'tb', 'x_nape', [line(-0.08, -0.2, 0.94 * k, 0.42)], 6, opt), w: 0.108, phase: 2, wear: 0.06 }];
   if (t >= 5) out.push({ P: panelChains(rig, 'tc', 'x_nape', [line(0, 0.16, 1.14 * k, 0.02)], 7, opt), w: 0.085, phase: 4, wear: 0.04 });
   return out;
@@ -45,7 +45,7 @@ function tails(rig: Rig, t: number): Tail[] {
 
 function shade(look: FigureLook, detail: number): FigureModel {
   const g = outfit(look), t = look.armorTier, wt = look.weaponTier, w = look.weapon, rig = bipedRig(body({ shW: 0.186, hipW: 0.1, neckH: 0.212, neck: 0.085, head: 0.236, armU: 0.29, armL: 0.27, legU: 0.46, legL: 0.45 }));
-  const hip = rig.body.hipH, sh = rig.at('armL')[1], ends = tails(rig, t);
+  const hip = rig.body.hipH, sh = rig.at('armL')[1], ends = tails(rig, t, cloakDepth(g.offhand));
   // Lederschöße: links lang, rechts kurz
   const flap = (sg: number, y: number) => panelChains(rig, sg > 0 ? 'fl' : 'fr', 'hips', [[[sg * 0.06, hip + 0.03, 0.14], [sg * 0.09, hip - 0.18, 0.2], [sg * 0.12, y, 0.18]], [[sg * 0.18, hip + 0.03, -0.02], [sg * 0.25, hip - 0.18, -0.03], [sg * 0.27, y - 0.06, -0.06]]], 4, { out: [sg * 0.7, 0, 0.7], stiff: 0.1, pad: 0.085 });
   const FL = flap(1, 0.52 - t * 0.015), FR = flap(-1, 0.7);
