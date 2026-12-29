@@ -50,7 +50,7 @@ export const YARDS: Record<string, ChainLook> = {
   chain_night: {
     base: SOLID.void, floor: G.path, way: { half: 2.8, ground: G.path, rough: 0.5, trail: G.corrupted }, shape: { _: bare },
     rooms: {
-      S: deck('Die letzte helle Laterne', { form: pill(11.4, 8.6, 0.6), ground: G.path, floor(d) { d.on(G.stone, disc(4.4), 0.3); d.gap(disc(1.8, -4.8, -3.4)); d.light(0, -4, '#ffc45a', 18, 12); }, dress(d) { d.put('lantern', 0.8, -4.8, 0, { scale: 1.3 }); d.put('chain_pillar', 6, -5.8, -0.4, { scale: 1.3 }); d.put('garden_bench', 2.8, -5.6, -0.2); d.put('rubble', -6.4, 4.4); } }),
+      S: deck('Die letzte helle Laterne', { form: pill(11.4, 8.6, 0.6), ground: G.path, floor(d) { d.on(G.stone, disc(4.4), 0.3); d.gap(disc(1.8, -4.8, -3.4)); }, dress(d) { d.put('lantern', 1.9, -5.4, 0, { scale: 1.3 }); d.light(1.9, -5.2, '#ffc45a', 18, 12); d.put('chain_pillar', 6, -5.8, -0.4, { scale: 1.3 }); d.put('garden_bench', 2.8, -5.6, -0.2); d.put('rubble', -6.4, 4.4); } }),
       // Ein dunkler Kern, um den sich das Glied biegt
       A: deck('Das Glied ohne Schatten', { form: ngon(9, 13), ground: G.path, core: 3.2, mark: [2.2, -7.2], floor(d) { d.on(G.corrupted, minus(disc(7), disc(3.4)), 0.8); d.gap(disc(3.4), SOLID.void, 0.5); }, dress(d) { d.set(-7.6, -6, 0.8, ...black); d.put('lantern', -4, -9, 0.3, DARK); d.put('lantern', 6.4, -7.6, -0.4, DARK); d.put('bones', 8.4, 1.6); d.put('eclipse_shard', 9.6, -2.6, 0, { ...TALL, scale: 0.9 }); d.put('chain_link', -9.6, 5.2, 1.4); } }),
       K: deck('Der blinde Fleck', { form: disc(8.4), ground: G.stone, rough: 0.8, floor(d) { d.on(G.corrupted, disc(4.4), 1.2); d.gap(disc(1.6, 3.4, 3.4), SOLID.void, 0.5); }, dress(d) { d.set(-3.4, -4.8, 0.5, ...black); d.put('bones', 2, -4.6); } }),

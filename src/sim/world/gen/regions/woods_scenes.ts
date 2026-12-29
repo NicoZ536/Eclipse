@@ -168,7 +168,7 @@ export const GLADES: ((s: Stage) => void)[] = [
   (s) => { s.paint(2.6, G.dirt, 1); s.put('cart', 0, -1.2, 0.7); s.put('crate', 1.7, 0, 0.3); s.put('barrel', -1.8, -0.4); s.put('bones', 0.6, 0.9); },
   (s) => { s.paint(2.4, G.stone, 1.3); s.put('arch_broken', 0, -2.2, 0.1, { inSolid: true, scale: 0.9 }); s.put('statue_broken', -0.4, -1); s.put('candles', 0.9, -0.3); s.put('pillar_broken', 2.2, -1.2, 0.3); s.put('roots', -1.8, -0.4); },
   (s) => { s.paint(2.4, G.stone, 1.3); s.put('stairs', 0, -1.4, 0, { collide: 1.2, scale: 0.9 }); s.put('pillar', -2.1, -1.5, 0.2); s.put('rubble', 2, -0.6); s.put('lantern', 1.5, 0.3); s.put('fern', -1.4, 0.2); },
-  (s) => { s.paint(2.6, G.moss, 0.8); s.ring('mushroom_glow', 7, 1.9, { light: false }); s.c.light(s.x, s.z, '#4fd8e8', 8, 8, 0.8); s.put('tree_twisted', 0, -0.4, 0, { scale: 1.2 }); },
+  (s) => { s.paint(2.6, G.moss, 0.8); s.ring('mushroom_glow', 7, 1.9, { light: false }); if (s.c.solid[s.c.idx(s.x, s.z)] === 0) s.c.light(s.x, s.z, '#4fd8e8', 8, 8, 0.8); s.put('tree_twisted', 0, -0.4, 0, { scale: 1.2 }); },
   (s) => { s.paint(2.6, G.dirt, 1); s.put('cage', -0.9, -1.4, 0.3); s.put('cage', 1.2, -1.2, -0.4); s.put('skull_pile', 0.2, 0); s.put('banner_torn', 2.3, -0.4); },
   (s) => { s.paint(2.6, G.shallow, 0.8); s.put('well', 0, -1.2); s.put('fern', 1.8, -0.8); s.put('reeds', -1.8, -0.6); s.put('lantern', 1.6, 0.6); },
   (s) => { s.paint(2.6, G.dirt, 0.8); for (const i of [-1, 0, 1]) s.put('gravestone', i * 1.4, -1.4, i * -0.15); s.put('candles', 0, -0.5); s.put('tree_dead', 2.4, -1.6); },

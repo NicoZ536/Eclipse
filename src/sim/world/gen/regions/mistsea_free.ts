@@ -48,7 +48,7 @@ export const FREE: Record<string, SeaLook> = {
       B: spot('Der überflutete Steg', 'So 0 0 8 6|W 0 0 9 1.8', 'boat -5 5 1.2|boat 6 4.4 -.5|reeds -7 3|reeds -3 6.4|reeds 3 6|reeds 8 1|mooring -4 2.6|mooring 4 2.6|net_rack 0 7.4'),
       C: spot('Die Aalreusen im Schilf', 'So 6.6 -2 4 3|W -5 4 3 2|Bo -8 -2 2.8 2.8', '@fish -4 5.6|net_rack 5 6 -.2 1.1|barrel 7.4 4|barrel 8.2 3|boat 7 -2 .5|reeds 5 -4|reeds 9 0|~reeds -8 -2', [0, 5]),
       // Die Beete sind längst davongewachsen, das Haus gleich mit
-      E: spot('Das verwilderte Kräuterfeld', 'Do 0 0 7 5|D 6 4 3 2', '~stilt_hut -3 8.4 0 .95|flower_bed 4 5|flower_bed 6.4 4.4|flower_bed 5 3|bush -6 5|bush 8 1|fence -7.4 2.4 .8|beehive 8 5.6|beehive 9 4|@green -7 -2', [1, 4.8]),
+      E: spot('Das verwilderte Kräuterfeld', 'Do 0 0 7 5|D 6 4 3 2', '~stilt_hut -3 8.4 0 .95|flower_bed 6.6 6.4 .1|flower_bed 7 2.4 -.2|flower_bed -6.4 3.4 .3|bush -6 5|bush 8 1|fence -7.4 2.4 .8|beehive 8 5.6|beehive 9 4|@green -7 -2', [1, 4.8]),
       X: spot('Onnos Sommerküche', 'Wo 0 0 8 6|So 8 -3 2.6 2|Bc 0 0 3 2.8', '~boat 0 0 .5 1.5|@cook -2 6.8|long_table 5 5 -.3|feast 7.6 2.6 -.6|smoke_hut -7.4 4 .4 .9|lamp_line 3 6.6|firewood -7 0 .7|barrel 6 7'),
     },
     wayside(s, _l, i, side, half) { if (i % 2 === 0) s.put('reeds', side * (half + 0.5), 0, 0, { inSolid: true, scale: 1.2 }); else if (i % 5 === 1 && side > 0) s.put('lantern', half, 0); },
