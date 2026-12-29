@@ -32,6 +32,10 @@ const arnulf = (Z) => [
 
 export const FIXES = {
   ...BOSS_FACES,
+  // Bodenlange Bahnen endeten bis 47 cm unter dem Boden und legten sich beim Aufsetzen um
+  chain_master: [{ hem: ['robe'] }],
+  house_steward: [...BOSS_FACES.house_steward, { hem: ['vorhang'] }],
+  town_crier: [...BOSS_FACES.town_crier, { hem: ['mantel'] }],
   // Erst der Schlitz hinten im Mantel. Dann das Futter: Es hing mit anderen Anteilen an den Mantelketten als das Segeltuch und stieß beim Ausschreiten als dunkler Fleck hindurch
   fleet_captain: [{ fill: true, box: [[-0.3, 0.3], [0.4, 1.0], [-0.3, 0]] }, ...BOSS_FACES.fleet_captain, { follow: 'f4ecd4', tone: 'd6c8a0', gap: 0.12, box: [[-0.8, 0.8], [0.1, 1.0], [-0.8, 0.8]] }],
   // Wo der Kopf aus dem Bauplan kommt, schnitt das Umwandeln Kragen und Schultern waagrecht auf
