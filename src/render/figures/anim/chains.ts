@@ -67,7 +67,7 @@ export class ChainSim {
   /** Anfang und Achse aller Kapseln im Weltraum: jetzt, in diesem und im vorigen Bild */ private capsAt: Float64Array; private capsIs: Float64Array; private capsWas: Float64Array;
   /** Lagen aller Ketten hintereinander, je 15 Zahlen: So genügt ein Kopieraufruf je Figur */ private mAt: Float64Array; private mIs: Float64Array; private mWas: Float64Array;
   /** Kapseln des Körpers; dahinter steht höchstens ein Stab */ private bodies: number; /** die erste Kapsel ist der Rumpf */ private seated = false;
-  constructor(private S: BoneState, defs: ChainDef[], private caps: Capsule[]) {
+  constructor(private S: BoneState, defs: ChainDef[], private caps: Capsule[], /** Held, Begleiter, Bewohner: Wer fällt, dessen Stoff legt sich schlaff auf den Boden. Gegnern hält der Schnitt ihn in Form */ private limp = true) {
     this.bodies = caps.filter((c) => !c.tail).length;
     const all = () => new Float64Array(defs.length * 15), mAt = (this.mAt = all()), mIs = (this.mIs = all()), mWas = (this.mWas = all());
     this.sims = defs.map((def, at) => {
@@ -188,8 +188,8 @@ export class ChainSim {
   private swing(s: Sim) {
     const { n, def, m, rest, l1, v, x, go, air, late, pace } = s, { wind, beat: T } = this, near = s.hair ? this.near : 1, flow = FAR_FLOW + (1 - FAR_FLOW) * near, pull = s.pull * (FAR_HOLD + (1 - FAR_HOLD) * near), drift = s.drift * flow, F = s.phase, dx = m[12]!, dy = m[13]!, dz = m[14]!, fall = def.gravity * H * H, most = GUST * H * H; this.lead(s, rest, 0, x);
     // Aufrecht hält der Schnitt den Stoff in Form; liegt oder rollt die Figur, zählt fast nur noch die Schwere
-    const up = Math.min(1, Math.max(0, m[4]! / (Math.sqrt(m[3]! * m[3]! + m[4]! * m[4]! + m[5]! * m[5]!) || 1) / 0.6)), stand = up * up * (3 - 2 * up), form = pull * (0.02 + 0.98 * stand), tang = def.radial ? (def.radial[2] <= -1 ? 0.06 : 0.4) * stand /* auf der Seite liegend wäre seitlich senkrecht: Der Umhang stünde wie ein Brett */ : 0, wave = def.radial ? (def.parent === 0 ? WAVE_ROBE : WAVE) * H * H : 0, gust = wind * H * H, waft = s.hair ? BREEZE * near * near * (0.7 + 0.3 * this.lull) : 0, trail = def.radial && def.parent !== 0 ? TRAIL : 0;
-    s.damp = 0.84 + 0.16 * up; s.stand = stand;
+    const up = Math.min(1, Math.max(0, m[4]! / (Math.sqrt(m[3]! * m[3]! + m[4]! * m[4]! + m[5]! * m[5]!) || 1) / 0.6)), stand = up * up * (3 - 2 * up), form = pull * (this.limp ? 0.02 + 0.98 * stand : 0.12 + 0.88 * stand), tang = def.radial ? (def.radial[2] <= -1 ? 0.06 : 0.4) * (this.limp ? stand : 1) /* auf der Seite liegend wäre seitlich senkrecht: Der Umhang stünde wie ein Brett */ : 0, wave = def.radial ? (def.parent === 0 ? WAVE_ROBE : WAVE) * H * H : 0, gust = wind * H * H, waft = s.hair ? BREEZE * near * near * (0.7 + 0.3 * this.lull) : 0, trail = def.radial && def.parent !== 0 ? TRAIL : 0;
+    s.damp = this.limp ? 0.84 + 0.16 * up : 0.72 + 0.28 * up; s.stand = stand;
     for (let i = 1, j = 3, o = 8; i <= n; i++, j += 3, o += 8) {
       const rx = rest[j]!, ry = rest[j + 1]!, rz = rest[j + 2]!, ax = m[0]! * rx + m[3]! * ry + m[6]! * rz + m[9]!, ay = m[1]! * rx + m[4]! * ry + m[7]! * rz + m[10]!, az = m[2]! * rx + m[5]! * ry + m[8]! * rz + m[11]!; this.lead(s, l1, j, x); const ox = x[j]!, oy = x[j + 1]!, oz = x[j + 2]!;
       air[j]! += (go[j]! - air[j]!) * SOFT; air[j + 1]! += (go[j + 1]! - air[j + 1]!) * SOFT; air[j + 2]! += (go[j + 2]! - air[j + 2]!) * SOFT; let fx = -air[j]! * drift, fy = -air[j + 1]! * drift, fz = -air[j + 2]! * drift; if (trail) { const q = fx * dx + fz * dz; fx += (fx - dx * q) * trail; fz += (fz - dz * q) * trail; } const f = Math.sqrt(fx * fx + fy * fy + fz * fz); if (f > most) { const q = most / f; fx *= q; fy *= q; fz *= q; }
@@ -236,7 +236,7 @@ export class ChainSim {
   }
   /** Seitliche Nachbarn weder auseinanderreißen noch zusammenfallen lassen */
   private tie(s: Sim) {
-    const { scale } = this, { x, n } = s, q = s.def.side < 0 ? undefined : this.sims[s.def.side]; if (!q) return; const y = q.x, near = this.S.s[s.def.parent]!, least = 0.7 * (0.15 + 0.85 * s.stand) /* liegt die Figur auf der Seite, fällt die obere Bahn auf die untere */;
+    const { scale } = this, { x, n } = s, q = s.def.side < 0 ? undefined : this.sims[s.def.side]; if (!q) return; const y = q.x, near = this.S.s[s.def.parent]!, least = this.limp ? 0.7 * (0.15 + 0.85 * s.stand) : 0.7 /* liegt die Figur auf der Seite, fällt die obere Bahn auf die untere */;
     for (let i = 1, j = 3, m = Math.min(n, q.n); i <= m; i++, j += 3) {
       const want = (s.gap ? s.gap[i]! * near : this.apart(s, q, j, scale)) * scale, cx = x[j]! - y[j]!, cy = x[j + 1]! - y[j + 1]!, cz = x[j + 2]! - y[j + 2]!, l = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1, k = l > want * 1.12 ? want * 1.12 : l < want * least ? want * least : 0; if (!k) continue;
       const f = ((l - k) / l) * 0.5; x[j]! -= cx * f; x[j + 1]! -= cy * f; x[j + 2]! -= cz * f; y[j]! += cx * f; y[j + 1]! += cy * f; y[j + 2]! += cz * f;
