@@ -949,6 +949,9 @@ Vorgehen: das gebaute Spiel gegen den gebauten Spielserver, bedient mit Fingerti
 | 18 | „Als App“, Wegweiser, „Hier liegt schon ein Stand“ mit sehr großer Schrift | Schritt 2 ragte aus seinem Kasten, „5-/fach“ und „Morgen-/dämmerun/g“ brachen im Wort. | `install.css`, `talk.css`, `account.css` (`1b549fd4`) |
 | 19 | Schmiede, sehr große Schrift, 667 × 320 | Fehlte Material, war „Herstellen“ aus dem Bild geschoben; man sah nicht, wozu die Kosten gehören. | `src/ui/styles/tight.css`, gesetzt in `UI.measure` (`6a001430`) |
 | 20 | Dieselbe Größe: Hafen, Werte, Gepäck, Archiv, Tauschen, Rast, „Alles Stärkere anlegen“ | Namen und Zahlen lagen übereinander, Wörter brachen vor dem letzten Buchstaben („Leerenker-n“, „Beinschut-z“). Die Regeln greifen nur, wenn das Telefon schmaler als 40 Schriftgrößen ist; alle anderen Größen sind unverändert. | `tight.css` (`6a001430`) |
+| 21 | Sprechblasen am Bildrand (Zusatz vom Lead aus N2s Bericht) | Lief der Sprecher am Rand oder außerhalb, lag seine Blase bis zu 0,2 s auf Lebensleiste, Karte, Menütasten, Joystick oder Fähigkeiten; am Telefon war sie danach oft sekundenlang weg. Sie hing starr an der Figur und wich erst aus, wenn sie schon auf einer Anzeige lag. Jetzt gleitet sie an den Anzeigen entlang und blendet nur um, wenn sie nicht vorbeikommt. | `src/ui/hud/space.ts` (`perch`), `barks.ts`; Test in `tests/ui.hud.test.ts`, Szenen `hudBarkEdge`, `hudBarkEdgeFour`, `hudBarkEdgeProlog` |
+
+Zu 21: Je acht Wege um und durch das Bild, Bild für Bild gemessen, allein, zu viert und in der ersten Mission, auf 852 × 393, mit Adressleiste, 667 × 375, Tablet und PC: nichts verdeckt, kein Sprung, höchstens 7 % der Zeit kein lesbarer Ruf (vorher 31 % am Telefon). Wenn drei zugleich reden und alle aus dem Bild laufen, weichen die Blasen einander noch einzelne Male seitlich aus.
 
 Prüfszenen berichtigt: `sanctuary-licht` (tippte neben die Scheibe), `accOutside` (hielt das Tablet für ein Telefon), `mapHub`, `create`.
 

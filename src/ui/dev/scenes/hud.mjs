@@ -167,11 +167,40 @@ Object.assign(scenes, {
     }
     if (bad.length) throw new Error('Ruf verdeckt Auftragsmarke bei ' + bad.join(', '));
   },
+  /** Rufe am Bildrand: Die Sprecher laufen außen um das Bild und quer durch. Kein Ruf deckt Anzeigen oder Tasten, keiner springt, und man kann ihn lesen. */
+  hudBarkEdge: (p, v) => barkEdge(p, v, 1), hudBarkEdgeFour: (p, v) => barkEdge(p, v, 4), hudBarkEdgeProlog: (p, v) => barkEdge(p, v, 1, true),
   mapParty: async (p, v) => {
     await scenes.map(p, v); const m = await party(p, 4, { states: ['ok', 'fallen', 'lost'] });
     await sim(p, (w, me, ids) => { const l = w.map.rooms.filter((r) => w.state.run.discovered.includes(r.id) && Math.hypot(r.x - me.x, r.z - me.z) > 12); ids.forEach((id, i) => { const a = w.actor(id), r = l[i]; a.x = a.px = r.x + 5; a.z = a.pz = r.z + 3; window.__app.emit('sim', { type: 'ping', playerId: id, x: r.x - 8, z: r.z - 7 }); }); }, m.map((x) => x.id)); await p.waitForTimeout(6000);
   },
 });
+async function barkEdge(p, v, n, prolog = false) {
+  if (phone(v)) await notch(p); await quiet(p); await play(p); await sim(p, (w) => { w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); w.step = () => {}; });
+  if (n > 1) await party(p, n, { states: ['ok', 'ok', 'ok'] }); await freeze(p); await run(p, 7);
+  const r = await p.evaluate(async ([first]) => {
+    const a = window.__app, w = a.session.world, me = w.actor(a.session.localId), s = Math.sin(a.render.yaw), c = Math.cos(a.render.yaw), mates = w.state.actors.filter((q) => q !== me && q.team === 'heroes'), dt = 1 / 30, out = { over: {}, jumps: [], turns: [], dark: {}, hidden: 0, all: 0, worst: 0 };
+    if (first) w.state.run.prolog = { ...(w.state.run.prolog ?? {}), step: 0 };
+    /* Tausende Bilder am Stück stauen sich sonst in der Grafik, und die nächste Szene lädt minutenlang. Die Kamera steht, gemessen wird nur die Anzeige. */ a.render.frame = () => {};
+    const put = (q, X, Y) => { const x = me.x - X * c - Y * s, z = me.z + X * s - Y * c; q.x = q.px = x; q.z = q.pz = z; };
+    /* Wege in Metern, rechts und unten vom Helden */ const paths = { 'oben entlang': (t) => [-18 + t * 36, -13], 'oben hinaus': (t) => [-9, -2 - t * 22], 'oben links hinaus': (t) => [-3 - t * 20, -2 - t * 16], 'links entlang': (t) => [-20, -12 + t * 24], 'rechts entlang': (t) => [20, -12 + t * 24], 'unten entlang': (t) => [-18 + t * 36, 12], 'um den Helden': (t) => [Math.sin(t * 7) * 5, Math.cos(t * 7) * 4], 'pendelt am oberen Rand': (t) => [-7 + Math.sin(t * 12) * 2, -8 + Math.sin(t * 20) * 1.6] };
+    const TEXT = 'Bleibt dicht bei mir. In diesem Nebel verläuft man sich nach drei Schritten.', HUD = '.vitals,.partner,.hud-party>*,.minimap,.hud-menu,.objective,.bossbar.on,.v-extra,.soc-key.on,.t-btn:not(.off),.t-stick-ring';
+    for (const [name, at] of Object.entries(paths)) {
+      const steps = 170 /* solange der lange Ruf steht */, last = new Map(), way = new Map(); mates.forEach((q, i) => { const [X, Y] = at(0); put(q, X + i * 3, Y + i); }); for (let k = 0; k < 40; k++) a.__step(0.2); mates.forEach((q, i) => w.emit({ type: 'bark', actorId: q.id, text: i ? 'Hier entlang! Ich höre schon Wasser.' : TEXT }));
+      for (let k = 0; k < steps; k++) {
+        const [X, Y] = at(k / 180); mates.forEach((q, i) => put(q, X + i * 3, Y + i)); a.__step(dt); if (k % 30 === 0) await new Promise((ok) => setTimeout(ok)); if (k < 6) continue;
+        const bars = [...document.querySelectorAll(HUD)].map((e) => [e.classList[0] === 'pr' ? 'Gruppe' : e.className.toString().split(' ').slice(0, 2).join('.'), e.getBoundingClientRect(), e.matches('.t-btn,.t-stick-ring')]).filter((x) => x[1].width > 1);
+        const barks = [...document.querySelectorAll('.bark')].filter((e) => e.style.display !== 'none'); out.all++; if (!barks.some((e) => +(e.style.opacity || 1) > 0.6)) { out.hidden++; out.dark[name] = (out.dark[name] ?? 0) + 1; }
+        barks.forEach((e, i) => { if (+(e.style.opacity || 1) < 0.35) { last.delete(i); way.delete(i); return; } /* ausgeblendet umgezogen zählt nicht als Bewegung */ const b = e.getBoundingClientRect();
+          for (const [id, q, round] of bars) { const x = Math.min(b.right, q.right) - Math.max(b.left, q.left), y = Math.min(b.bottom, q.bottom) - Math.max(b.top, q.top); if (x <= 5 || y <= 5) continue; if (round) { const mx = q.left + q.width / 2, my = q.top + q.height / 2; if (Math.hypot(Math.max(b.left, Math.min(b.right, mx)) - mx, Math.max(b.top, Math.min(b.bottom, my)) - my) > q.width / 2 - 5) continue; } const key = `${name}: ${id}`; out.over[key] = (out.over[key] ?? 0) + 1; }
+          const was = last.get(i); if (was) { const d = Math.hypot(b.left + b.width / 2 - was[0], b.top + b.height / 2 - was[1]); out.worst = Math.max(out.worst, d); if (d > 45) out.jumps.push(`${name} ${k}: ${Math.round(d)}`); /* zurück, kaum dass sie weg war: hin und her */ const u = way.get(i) ?? { x: 0, k: 0, n: 0 }, vx = b.left + b.width / 2 - was[0]; if (Math.abs(vx) > 12) { if (u.x * vx < 0 && k - u.k < 20) out.turns.push(`${name} ${k}`); u.x = vx; u.k = k; way.set(i, u); } } last.set(i, [b.left + b.width / 2, b.top + b.height / 2]); });
+      }
+    }
+    mates.forEach((q, i) => put(q, -9 + i * 5, -16)); for (let k = 0; k < 40; k++) a.__step(0.2); mates.forEach((q, i) => w.emit({ type: 'bark', actorId: q.id, text: i ? 'Hier entlang! Ich höre schon Wasser.' : TEXT })); for (let k = 0; k < 30; k++) a.__step(dt); // fürs Bild: alle oben hinaus
+    return out;
+  }, [prolog]);
+  const over = Object.entries(r.over); console.log(`    verdeckt ${over.map(([k, x]) => `${k} (${x})`).join(', ') || 'nichts'}; Sprünge ${r.jumps.slice(0, 8).join(', ') || 'keine'}; weiteste Bewegung ${Math.round(r.worst)}; hin und her ${r.turns.slice(0, 8).join(', ') || 'nie'}; ohne Ruf ${r.hidden} von ${r.all} ${JSON.stringify(r.dark)}`);
+  need(!over.length && !r.jumps.length && r.turns.length < 3 * Math.min(3, Math.max(1, n - 1)) && r.hidden < r.all * 0.1, 'Rufe am Bildrand liegen frei, stehen ruhig und sind zu lesen');
+}
 const ALL = ['move', 'attack', 'heavy', 'dodge', 'abilities', 'potion', 'interact', 'block', 'revive', 'ultimate', 'inventory', 'map', 'target', 'mark'];
 const hintAt = async (p, id) => {
   await p.evaluate((l) => window.__app.updateSettings((s) => { s.seenHints = l; }), ALL.filter((x) => x !== id)); await fight(p); await party(p, 3, { states: ['ok', 'ok'] });
