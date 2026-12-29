@@ -4,12 +4,12 @@
  */
 import * as THREE from 'three';
 import type { RenderApi } from '../../contracts/app';
+import { runsOf } from '../core/drawRuns';
 
 /** Anteile beziehen sich auf die Dreiecke der Zeile; `tiny` = kleiner als zwei, `dust` = kleiner als ein halber Bildpunkt, `back` = abgewandt, `away` = in Dingen, die das Bild gar nicht berühren, `hidden` = in Dingen im Bild, die ganz verdeckt sind */
 export interface DetailRow { name: string; calls: number; items: number; tris: number; verts: number; out: number; back: number; tiny: number; dust: number; away: number; hidden: number }
 interface Peek { gl: THREE.WebGLRenderer; scene: THREE.Scene; rig: { cam: THREE.PerspectiveCamera }; env: { root: THREE.Object3D }; stage: { figs: Map<number, { root: THREE.Object3D }> }; post: { target: THREE.WebGLRenderTarget }; perf: { pixelRatio: number } }
 interface Drawn { obj: THREE.Mesh; mat: THREE.Material; shadow: boolean; calls: number; tris: number }
-interface Batch { _multiDrawCount: number; _multiDrawStarts: Int32Array; _multiDrawCounts: Int32Array; _indirectTexture: THREE.DataTexture }
 /** Ein gezeichnetes Ding: Lage und Abschnitt des Index */
 interface Item { m: THREE.Matrix4; from: number; count: number }
 
@@ -23,7 +23,7 @@ function nameOf(o: THREE.Mesh, m: THREE.Material, p: Peek): string {
 /** alles, was dieses Netz gerade zeichnet */
 function itemsOf(o: THREE.Mesh): Item[] {
   const g = o.geometry, whole = g.index?.count ?? g.attributes.position!.count, b = o as unknown as THREE.BatchedMesh, inst = o as THREE.InstancedMesh;
-  if (b.isBatchedMesh) { const q = b as unknown as Batch, ids = q._indirectTexture.image.data as unknown as Uint32Array, size = g.index!.array.BYTES_PER_ELEMENT; return Array.from({ length: q._multiDrawCount }, (_, i) => ({ m: b.getMatrixAt(ids[i]!, new THREE.Matrix4()).premultiply(o.matrixWorld), from: q._multiDrawStarts[i]! / size, count: q._multiDrawCounts[i]! })); }
+  if (b.isBatchedMesh) return runsOf(b).flatMap(({ start, count, ids }) => ids.map((i) => ({ m: b.getMatrixAt(i, new THREE.Matrix4()).premultiply(o.matrixWorld), from: start, count })));
   const from = g.drawRange.start, count = Math.min(whole - from, g.drawRange.count);
   if (inst.isInstancedMesh) return Array.from({ length: inst.count }, (_, i) => { const m = new THREE.Matrix4(); inst.getMatrixAt(i, m); return { m: m.premultiply(o.matrixWorld), from, count }; });
   return [{ m: o.matrixWorld.clone(), from, count }];

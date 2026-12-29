@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { listRuns } from '../core/drawRuns';
 import { CastFrustum } from '../core/shadowPass';
 import type { ViewSize } from '../core/size';
 import { gradeOf, type Stage, type StageInfo, type StagePlan } from '../geo/stages';
@@ -13,8 +14,8 @@ export class Sieve {
   /** in Reichweite, einzeln gezeichnet (offenes Sichtfenster), gerade sichtbar */ private near: Uint8Array; private out: Uint8Array; private seen: Uint8Array; private balls: Float64Array; private last = new Float64Array(32); private cast: CastFrustum | null; private stale = true; private shifted = false; /** was überhaupt in Frage kommt: nur dies wird bei neuer Kameralage geprüft */ private live: number[] = [];
   constructor(readonly mesh: THREE.BatchedMesh, readonly cap: number, cast = false) {
     this.cast = cast ? new CastFrustum() : null; this.near = new Uint8Array(cap); this.out = new Uint8Array(cap); this.seen = new Uint8Array(cap); this.balls = new Float64Array(cap * 4); this.now = new Uint8Array(cap); mesh.userData.sieve = this; mesh.sortObjects = mesh.perObjectFrustumCulled = mesh.frustumCulled = false;
-    mesh.onBeforeRender = (gl, scene, cam, geo, mat, group) => { this.look(cam); draw.onBeforeRender.call(mesh, gl, scene, cam, geo, mat, group); };
-    mesh.onBeforeShadow = (gl, scene, cam, light, geo, mat, group) => { this.look(light, cam); draw.onBeforeShadow.call(mesh, gl, scene, cam, light, geo, mat, group); };
+    mesh.onBeforeRender = (gl, scene, cam, geo, mat, group) => { this.look(cam); if (!listRuns(mesh)) draw.onBeforeRender.call(mesh, gl, scene, cam, geo, mat, group); };
+    mesh.onBeforeShadow = (gl, scene, cam, light, geo, mat, group) => { this.look(light, cam); if (!listRuns(mesh)) draw.onBeforeShadow.call(mesh, gl, scene, cam, light, geo, mat, group); };
   }
   /** Ding mit fertiger Lage aufnehmen, zunächst außer Reichweite */
   add(id: number, geometry: number) { this.move(id, geometry); this.mesh.setVisibleAt(id, false); this.seen[id] = 0; }
@@ -45,5 +46,5 @@ export class Sieve {
     } return changed;
   }
   /** Vor dem Bild prüfen und eine geänderte Liste gleich hochladen */
-  early(gl: THREE.WebGLRenderer, cam: THREE.Camera): boolean { if (!this.look(cam)) return false; const { mesh } = this; draw.onBeforeRender.call(mesh, gl, null as never, cam, mesh.geometry, mesh.material as THREE.Material, null as never); return true; }
+  early(gl: THREE.WebGLRenderer, cam: THREE.Camera): boolean { if (!this.look(cam)) return false; const { mesh } = this; if (!listRuns(mesh)) draw.onBeforeRender.call(mesh, gl, null as never, cam, mesh.geometry, mesh.material as THREE.Material, null as never); return true; }
 }
