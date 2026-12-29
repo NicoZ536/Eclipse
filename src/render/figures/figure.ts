@@ -131,12 +131,13 @@ export class RiggedFigure implements Figure {
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
     applyRoot(S, this.P, this.LL, S.n); if (this.quad) layLegs(S, this.P, m.quad!); else { clearFloor(S, this.P, this.LL / 0.89); } if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed || this.opts.bulk?.folk ? this.opts.bulk?.wide : 0, !this.quad && !!this.opts.bulk, !!this.opts.bulk?.folk); if (!this.quad && this.opts.bulk) layHands(S, m.rig.body, this.opts.bulk, this.LL / 0.89, a.dead || a.downed || !this.clip?.phased); if (this.hung.length) layHanging(S, this.hung); this.root.updateWorldMatrix(true, false); this.chains.view(sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x)); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); for (const i of this.onChain) { const k = S.s[i]!; S.follow(i); S.s[i] = k; } S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
   }
-  /** Bosse und Hauptleute: Neben ihrer Warnfläche schwingt die Waffe über den Köpfen (`overHeads` in biped.ts) */
+  /** Bosse und Hauptleute: Ein Schlag endet an seiner Warnfläche, und neben ihr schwingt die Waffe über den Köpfen (`keepWithin`, `overHeads` in biped.ts) */
   private fence(a: Actor) {
-    const F = this.S.fence, x = a.action, c = this.clip; F.on = 0; if (!x || !c?.strike || !(a.boss || a.midboss)) return;
-    const d = Abilities.find(x.id), h = d?.hits?.[0]; if (!d || !h || h.origin === 'aim') return; const s = d.telegraph ?? h.shape, front = s.k === 'cone' || s.k === 'rect' || (s.k === 'circle' && (s.offset ?? 0) >= s.r * 0.8); if (!front) return;
-    const u = this.u, on = smoothstep((u - (s.k === 'cone' ? 0.84 : CONTACT)) / 0.08) * (1 - smoothstep((u - 1.5) / 0.6)); if (on <= 0) return; const m = 1 / this.root.scale.x;
-    F.on = on; F.aim = angleDiff(this.root.rotation.y, x.aim) - this.P[C.root]!; F.half = s.k === 'cone' ? s.arc / 2 : 0; F.wide = s.k === 'rect' ? (s.w / 2) * m : s.k === 'circle' ? s.r * m : 0; F.high = 2.15 * m; F.body = 0.45 * m;
+    const F = this.S.fence, x = a.action, c = this.clip; F.on = F.hit = 0; if (!x || !c?.strike || !(a.boss || a.midboss)) return;
+    const d = Abilities.find(x.id), h = d?.hits?.[0]; if (!d || !h || h.origin === 'aim') return; const s = d.telegraph ?? h.shape, u = this.u, m = 1 / this.root.scale.x, gone = d.telegraph && d.lunge ? d.lunge * clamp01((x.t - x.windup) / Math.max(0.01, x.active)) : 0;
+    F.aim = angleDiff(this.root.rotation.y, x.aim) - this.P[C.root]!; F.half = s.k === 'cone' ? s.arc / 2 : 0; F.wide = s.k === 'rect' ? (s.w / 2) * m : s.k === 'circle' ? s.r * m : 0; F.high = 2.45 * m; F.body = 0.45 * m;
+    const ahead = s.k === 'rect' || s.k === 'circle' ? s.offset ?? 0 : 0; if (ahead < 0) return; F.far = ((s.k === 'rect' ? s.l : s.r) + ahead - gone + 0.3) * m; F.hit = smoothstep((u - 0.95) / 0.08) * (1 - smoothstep((u - 1.6) / 0.5));
+    if (s.k === 'cone' || s.k === 'rect' || (s.k === 'circle' && ahead >= s.r * 0.8)) { const past = x.t - x.windup - d.hits![d.hits!.length - 1]!.at - 0.12; F.mid = s.k === 'circle' ? ahead * m : 0; F.on = smoothstep((u - 0.86) / 0.08) * Math.max(1 - smoothstep(past / 0.3), 1 - smoothstep((u - 1.5) / 0.6)); }
   }
   /** 0..1: weiches Erscheinen und Verschwinden, gesetzt von der Bühne */ presence = 1; /** wurde seit dem letzten Zurücksetzen gezeichnet */ shown = true;
   /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }

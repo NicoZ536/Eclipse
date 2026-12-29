@@ -36,6 +36,8 @@ function edge(f: Rig): { bone: number; at: THREE.Vector3; part: string }[] {
   }
   return out;
 }
+/** Gibt es im Kampf nicht: Hannos dreifacher Stich gehört in Phase 1 nicht dazu, Gerlinds Säbelhieb kommt nur bei stehender Fahne (gl_sabre misst `figures.stoss`) */
+const possible = (act: string, phase: number) => act !== 'gl_sabre' && !(act === 'ha_feint' && phase < 2);
 /** Abstand eines Punkts zur nächsten Fläche, 0 = darin */
 function outside(l: readonly Seen[], x: number, z: number): number { const hit = (r: number) => l.some((v) => shapeHits(v.s, v.x, v.z, v.rot, x, z, r)); if (hit(0.01)) return 0; let a = 0.01, b = 8; if (!hit(b)) return 9; while (b - a > 0.02) { const m = (a + b) / 2; if (hit(m)) b = m; else a = m; } return b; }
 
@@ -50,7 +52,7 @@ export function weaponReach(id: EnemyId, only?: (act: string) => boolean): Reach
       p.hp = p.stats.maxHp; const an = 1 + k * 1.3 + nr * 0.7, d = 4.2; p.x = p.px = c.x + Math.sin(an) * d + (a.x - c.x) * 0.5; p.z = p.pz = c.z + Math.cos(an) * d + (a.z - c.z) * 0.5;
       if (a.boss) { a.mem.next = 1e9; const at = a.boss.phase - 1; if (i > 200) a.hp = a.stats.maxHp * (a.boss.phase < phase ? def.boss!.phases[at]! - (a.mem.transEnd ? 0 : 0.01) : (def.boss!.phases[at] ?? 0.05) + 0.03); } else a.hp = a.stats.maxHp * (phase > 1 && i > 200 ? 0.45 : 1);
       if (!run && i > 420 * phase && !a.action && i % 24 === 0 && !a.mem.transEnd) {
-        if (nr >= fans) { k++; nr = 0; fans = 1; tries = 0; if (k >= acts.length) break; } a.cooldowns = {}; a.energy = 999; seen = [];
+        if (nr >= fans) { k++; nr = 0; fans = 1; tries = 0; if (k >= acts.length) break; } a.cooldowns = {}; a.energy = 999; seen = []; if (!possible(acts[k]!, phase)) { k++; continue; } if (id === 'cap_banner') a.mem.flag = undefined;
         if (tryCast(w, a, acts[k]!, p.x, p.z, p.id)) { const x = Abilities.get(acts[k]!), h = x.hits ?? []; cur = { act: x.id, phase, nr, out: 0, at: 0, y: 0, far: 0, part: '', speed: 0, reach: 0, left: 0, right: 0 }; run = { act: x.id, hold: [], from: x.windup + (h[0]?.at ?? 0) - EARLY, until: x.windup + (h.length ? Math.max(...h.map((q) => q.at)) : x.active) + LATE }; if (x.lunge) run.from = x.windup; } else if (++tries > 8) { k++; nr = 0; tries = 0; }
       }
       w.step(); w.drain();
@@ -60,7 +62,7 @@ export function weaponReach(id: EnemyId, only?: (act: string) => boolean): Reach
         if (seen.length > 40) { const u = new Map(seen.map((v) => [JSON.stringify(v), v])); seen = [...u.values()]; }
       }
       f.root.position.set(a.x, a.y, a.z); f.root.rotation.y = a.facing; f.gestAt = f.stirAt = 1e9; f.update(a, DT, null); const s = f.root.scale.x, cs = Math.cos(a.facing), sn = Math.sin(a.facing), t = run && a.action?.id === run.act ? a.action.t : 99;
-      pts.forEach((q, j) => { const S = f.S; now.copy(q.at).multiplyScalar(S.s[q.bone]!).applyQuaternion(S.q[q.bone]!).add(S.p[q.bone]!).multiplyScalar(s); const x = now.x * cs + now.z * sn + a.x, z = -now.x * sn + now.z * cs + a.z, y = now.y + a.y, v = Math.hypot(x - was[j]!.x, y - was[j]!.y, z - was[j]!.z) / DT; was[j]!.set(x, y, z); if (run && t >= run.from && t <= run.until && y < BODY && v > SWING && Math.hypot(x - a.x, z - a.z) > a.radius + 0.9 /* dichter steht der Boss selbst */) run.hold.push({ x, y, z, t: t - Abilities.get(run.act).windup, v, part: q.part, bx: a.x, bz: a.z, aim: a.action!.aim }); });
+      pts.forEach((q, j) => { const S = f.S; now.copy(q.at).multiplyScalar(S.s[q.bone]!).applyQuaternion(S.q[q.bone]!).add(S.p[q.bone]!).multiplyScalar(s); const x = now.x * cs + now.z * sn + a.x, z = -now.x * sn + now.z * cs + a.z, y = now.y + a.y, v = Math.hypot(x - was[j]!.x, y - was[j]!.y, z - was[j]!.z) / DT; was[j]!.set(x, y, z); if (run && t >= run.from && t <= run.until && y < BODY && v > SWING && Math.hypot(x - a.x, z - a.z) > a.radius + 1.2 /* dichter steht der Boss selbst */) run.hold.push({ x, y, z, t: t - Abilities.get(run.act).windup, v, part: q.part, bx: a.x, bz: a.z, aim: a.action!.aim }); });
       if (run && t > run.until) { settle(); nr++; }
     }
     f.dispose();
