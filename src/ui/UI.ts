@@ -194,11 +194,11 @@ class UiShell implements Ui {
     if (this.app.screen === 'game') this.app.setPaused((busy || this.turn.on) && this.rests); this.hush();
     this.reveal(); this.render.calm?.(busy || veil); // auch in Gesellschaft, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
   }
-  /** Sekunden bis zum nächsten Blick, ob das offene Fenster das Spielbild ganz abdeckt */ private coverIn = COVER_S;
+  /** Sekunden bis zum nächsten Blick, ob das offene Fenster oder das Dreh-Schild das Spielbild ganz abdeckt */ private coverIn = COVER_S;
   /** Etwas an den Fenstern ändert sich: Ab sofort wird wieder gezeichnet */
   private reveal() { this.coverIn = COVER_S; this.render.cover?.(false); }
   /** Am Telefon füllt jedes Fenster den Bildschirm. Dahinter muss die Welt nicht gezeichnet werden: Das Gerät kühlt ab. Nachgemessen wird immer wieder, denn Größe und Gestaltung können sich ändern. */
-  private hide(dt: number) { if (!this.panelView || this.loading.up || (this.coverIn -= dt) > 0) return; this.coverIn = COVER_S; this.render.cover?.(hidesAll(this.panelView.el, this.root)); }
+  private hide(dt: number) { const top = this.turn.on ? this.turn.el : this.panelView?.el; if (!top || this.loading.up || (this.coverIn -= dt) > 0) return; this.coverIn = COVER_S; this.render.cover?.(hidesAll(top, this.root)); }
   /** Welt und Musik treten hinter Fenstern zurück, nicht aber hinter Gesprächen und den Einstellungen: Dort will man hören, was man regelt. */
   private hush() { const game = this.app.screen === 'game', p = this.panel; this.audio.focus?.(game && p && p !== 'settings' ? (p === 'pause' ? 'pause' : 'window') : null, game && this.app.paused); }
   /** Seitengrund in der Farbe dessen, was den Bildrand füllt (shell.css): Fenster füllen das Telefon, Rückfragen und Störungen verdunkeln es wieder. Safari bis 18 färbt seine Leisten nach `theme-color`, ab 26 nach dem Seitengrund. */
@@ -284,7 +284,7 @@ class UiShell implements Ui {
   private size = '';
   private measure() {
     const w = this.root.clientWidth || innerWidth, ht = this.root.clientHeight || viewH(), size = `${w}x${ht}`, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
-    if (size !== this.size) { this.size = size; hideTip(); if (scrollX || scrollY) scrollTo(0, 0); } // Kurzinfos hingen an der alten Stelle; nach dem Drehen lässt iOS die Seite mitunter verschoben stehen
+    if (size !== this.size) { this.size = size; hideTip(); this.reveal(); if (scrollX || scrollY) scrollTo(0, 0); } // Kurzinfos hingen an der alten Stelle; nach dem Drehen lässt iOS die Seite mitunter verschoben stehen
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
     this.phone = phone; this.portrait = portrait; const rem = Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)); document.documentElement.style.fontSize = `${rem.toFixed(2)}px`;
     for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait], /* sehr große Schrift auf schmalem Telefon, siehe tight.css */ ['tight', phone && !portrait && w < 40 * rem]] as const) this.root.classList.toggle(c, on);

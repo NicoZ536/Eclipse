@@ -37,6 +37,12 @@ describe('Bausteine der Shader', () => {
   it('bildet Ableitungen im Druckraster vor jeder Verzweigung', () => {
     for (const f of ['float engPrint(', 'float engHatchAt(']) { const b = body(ENGRAVE_GLSL, f), last = Math.max(b.lastIndexOf('fwidth'), b.lastIndexOf('dFd')); expect(last).toBeGreaterThan(0); expect(b.slice(last)).toContain('engLine('); expect(b.slice(0, last)).not.toContain('engLine('); expect(b).not.toContain('engLines('); }
   });
+  it('rechnet Turmlicht nur auf Karten mit Leuchtturm', () => {
+    for (const o of [{}, { ground: true }, { hole: true }] as WorldMatOpts[]) {
+      const lit = source(o).fragmentShader, dim = source({ ...o, dim: true }).fragmentShader; expect(lit).toContain('glowAdd+=beamInk('); expect(lit).not.toContain('#define WORLD_NO_BEAM'); expect(dim).not.toContain('beamInk(vWPos');
+      expect(dim.indexOf('#define WORLD_NO_BEAM')).toBeGreaterThanOrEqual(0); expect(dim.indexOf('#define WORLD_NO_BEAM')).toBeLessThan(dim.indexOf('#ifdef WORLD_NO_BEAM')); expect(worldMaterial(createWorldUniforms(), { value: 2 }, { ...o, dim: true }).customProgramCacheKey()).not.toBe(worldMaterial(createWorldUniforms(), { value: 2 }, o).customProgramCacheKey());
+    }
+  });
   it('gibt dem Gelände und der Welt keine doppelten Zwischenwerte mit', () => {
     const g = source({ ground: true, fragColor: 'float sickle=0.;' }), w = source(), l = source({ local: true });
     expect(g.vertexShader).not.toContain('vEng'); expect(g.fragmentShader).not.toContain('vEng'); expect(w.vertexShader).not.toContain('vEngN'); expect(w.fragmentShader).not.toContain('vEngN'); expect(l.vertexShader).toContain('vEngN=objectNormal'); expect(l.fragmentShader).toContain('normalize(vEngN)');

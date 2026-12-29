@@ -8,7 +8,7 @@ import type { Interactable, LevelMap, WorldState } from '../../contracts/sim';
 import { SOLID } from '../../contracts/ids';
 import { damp } from '../../core/math';
 import { beamHalf, SHADE_LEN, SHADES, WALL_SHADE } from '../../sim/world/beam';
-import { BEAM_RAYS, BEAM_VEILS } from '../core/world';
+import { beamRegion, BEAM_RAYS, BEAM_VEILS } from '../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import type { Steps } from '../figures/core/tables';
 import { ExtraDefs, propGeometry } from '../props';
@@ -56,7 +56,7 @@ void main(){ float x=abs(vQ.y),t=uTime*uMotion; float n=texture2D(uDetail,vec2(v
 
 const REACH = 34, OPEN = 'open_lens', VEIL = 'mirror_shade', RAY = 'mirror_ray';
 export function* beamSteps(ctx: EnvCtx): Steps<EnvModule> {
-  const { map, u, root } = ctx, K = u.uBeamK.value, quiet = () => { K.set(0, 0, 0, 0); u.uLens.value.set(0, 0, 0, 0); u.uRayN.value.set(0, 0); u.uBeamMap.value = null; }; quiet(); if (map.regionId !== 'lightsands') return { dispose() {} };
+  const { map, u, root } = ctx, K = u.uBeamK.value, quiet = () => { K.set(0, 0, 0, 0); u.uLens.value.set(0, 0, 0, 0); u.uRayN.value.set(0, 0); u.uBeamMap.value = null; }; quiet(); if (!beamRegion(map.regionId)) return { dispose() {} };
   const seat = map.tower ?? { x: 0, z: 0 }, base = yield* beamShadeSteps(map, seat), W = map.w * SHADE_RES, H = map.h * SHADE_RES, live = new Float32Array(base), data = new Uint8Array(W * H); for (let i = 0; i < data.length; i++) data[i] = encodeShade(base[i]!); yield;
   const tex = new THREE.DataTexture(data, W, H, THREE.RedFormat); tex.unpackAlignment = 1; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; u.uBeamMap.value = tex;
   // Linse über dem Turm der Karte; das Lichtband folgt dem Zustand allein im Shader

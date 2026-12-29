@@ -15,6 +15,8 @@ import type { FilmCast, FilmId } from '../contracts/film';
 import { CameraRig } from './camera';
 import { LightPool } from './core/lights';
 import { installDrawRuns } from './core/drawRuns';
+import { tuneContext } from './core/context';
+import { byTurn } from './core/order';
 import { installShadowOnly } from './core/shadowOnly';
 import { installShadowPass } from './core/shadowPass';
 import { flushUploads } from './core/uploads';
@@ -48,12 +50,12 @@ export class Renderer implements RenderApi {
 
   constructor(canvas: HTMLCanvasElement) {
     // Schatten entstehen in jedem Bild: Mit halber Rate ziehen sie Laufenden sichtbar nach, gespart wären nur 3 bis 10 Aufrufe
-    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false /* gezeichnet wird ins Bildziel der Nachbearbeitung, die Leinwand braucht keine eigene Tiefe */ })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl); this.scene.matrixAutoUpdate = false; gl.toneMapping = THREE.NeutralToneMapping;
+    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false /* gezeichnet wird ins Bildziel der Nachbearbeitung, die Leinwand braucht keine eigene Tiefe */ })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; tuneContext(gl); gl.setOpaqueSort(byTurn as never); installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl); this.scene.matrixAutoUpdate = false; gl.toneMapping = THREE.NeutralToneMapping;
     gl.debug.checkShaderErrors = !!import.meta.env?.DEV; // die Fehlerabfrage wartet auf jede Übersetzung einzeln
-    const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = this.govern(true, this.device); this.meter = new GpuMeter(gl.getContext() as WebGL2RenderingContext, (ms) => this.trace.measured(ms)); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl);
+    const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = this.govern(true, this.device); this.meter = new GpuMeter(gl.getContext() as WebGL2RenderingContext, (ms) => this.trace.measured(ms)); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl); this.pacer.thrifty = this.phone !== 'none';
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.stills.drop(); this.tellLost(true); });
-    canvas.addEventListener('webglcontextrestored', () => { installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl); /* der Schattendurchgang ist ein neuer */ this.tex.bake(gl); gl.shadowMap.needsUpdate = true; this.lost = false; this.gov.rest(3); this.sized = this.face = ''; this.resize(); this.tellLost(false); });
+    canvas.addEventListener('webglcontextrestored', () => { tuneContext(gl); installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl); /* der Schattendurchgang ist ein neuer */ this.tex.bake(gl); gl.shadowMap.needsUpdate = true; this.lost = false; this.gov.rest(3); this.sized = this.face = ''; this.resize(); this.tellLost(false); });
     this.stills = new Stills(gl, () => this.q); this.tex = createTextures(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(canvas);
   }
@@ -153,7 +155,7 @@ export class Renderer implements RenderApi {
   frame(s: GameSession | null, dt: number) {
     if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet || this.lifting ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier' && !this.back?.film) { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize(false);
     const { gl, rig, back, laps } = this; gl.info.reset(); laps?.start();
-    let danger = 0; if (this.covered && !back?.film) { this.behind(s, dt); this.cpu = performance.now() - now; this.measure(ms); return; }
+    let danger = 0; if (this.covered && !back?.film) { this.behind(s, dt); this.cpu = performance.now() - now; this.measure(ms, false); return; }
     if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); if (back.film) { this.post?.theme(back.theme); gl.toneMappingExposure = back.theme.exposure; } else films.idle(3); if (!s) this.ahead(); }
     else {
       if (s) { this.stage.sync(s, dt); laps?.lap('Figuren'); danger = s.state.mood.danger; } this.gov.busy = this.fight = danger > (this.fight ? 0.1 : 0.3);
@@ -188,12 +190,12 @@ export class Renderer implements RenderApi {
   }
   probe(extra: () => [string, string][]) { this.trace.extra = extra; return (this.laps = new Laps()); }
   private seen = 0; /** Speicherstand nur einmal je Sekunde: Die Abfrage selbst kostet Chrome bis zu 2 ms */
-  private measure(ms: number) {
-    const p = this.perf, r = this.gl.info.render; p.drawCalls = r.calls; p.triangles = r.triangles;
+  private measure(ms: number, /** false: hinter einem Fenster, nichts gezeichnet */ drawn = true) {
+    const p = this.perf, r = this.gl.info.render; if (drawn) { p.drawCalls = r.calls; p.triangles = r.triangles; }
     if (ms < 250) p.frameMs = lerp(p.frameMs, ms, 0.05); p.fps = 1000 / p.frameMs; p.held = this.gov.held && !this.backSpec;
     const { memory: m, programs } = this.gl.info;
     if (this.trace.frame(ms, Math.max(this.cpu, this.spent), this.pacer.tick * this.pacer.every, this.laps?.last)) this.trace.close({ stock: [m.geometries, m.textures, programs?.length ?? 0], hz: this.pacer.tick ? 1000 / this.pacer.tick : 0, every: this.pacer.every, scale: this.gov.scale, px: p.pixelRatio, tier: p.tier, held: this.gov.held, calls: r.calls, tris: r.triangles, fight: this.fight, place: this.backSpec ? 'Menü' : this.quiet ? 'Fenster' : 'Welt' });
-    if (p.frameMs > 21) this.meter.after(performance.now()); if (this.seen++ % 60 === 0) p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
+    if (drawn && (p.frameMs > 21 || this.laps /* Messblatt: auch im flüssigen Bild, dort zeigt sich die Reserve */)) this.meter.after(performance.now()); if (this.seen++ % 60 === 0) p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
   }
   screenToGround(px: number, py: number) { this.ray.setFromCamera(this.ndc.set((px / this.w) * 2 - 1, -(py / this.h) * 2 + 1), this.rig.cam); const o = this.ray.ray, t = -(o.origin.y - 0.9) / o.direction.y; return { x: o.origin.x + o.direction.x * t, z: o.origin.z + o.direction.z * t }; }
   worldToScreen(x: number, y: number, z: number) { const v = this.v.set(x, y, z).project(this.rig.cam); return { x: ((v.x + 1) / 2) * this.w, y: ((1 - v.y) / 2) * this.h, visible: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 }; }

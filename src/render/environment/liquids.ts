@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SOLID, type RegionId } from '../../contracts/ids';
 import { damp } from '../../core/math';
-import { WORLD_GLSL } from '../core/world';
+import { beamRegion, NO_BEAM, WORLD_GLSL } from '../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import { standNow } from '../core/size';
 import type { GameSession } from '../../contracts/app';
@@ -156,7 +156,7 @@ function tideSheet(c: EnvCtx, m: THREE.ShaderMaterial) {
 export const createLiquids = (c: EnvCtx): EnvModule => finishSteps(liquidSteps(c));
 export function* liquidSteps(c: EnvCtx): Steps<EnvModule> {
   const { w, h, sd, near } = c.field, T = 16, sheets: TileSheet[] = [], mats: THREE.ShaderMaterial[] = [], low = c.q.tier === 'low', C = (s: string) => ({ value: new THREE.Color(s) }), [deep, shallow] = c.map.dawn ? ['#3d6a8e', '#9cc6cc'] as const : WATER_TONE[c.theme.id];
-  const mat = (frag: string, u: Record<string, THREE.IUniform>, o: THREE.ShaderMaterialParameters = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: (low ? '#define LOW\n' : '') + frag, uniforms: Object.assign({}, c.u, engraveUniforms, u), ...o }); mats.push(m); return m; };
+  const mat = (frag: string, u: Record<string, THREE.IUniform>, o: THREE.ShaderMaterialParameters = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: (low ? '#define LOW\n' : '') + (beamRegion(c.map.regionId) ? '' : NO_BEAM) + frag, uniforms: Object.assign({}, c.u, engraveUniforms, u), ...o }); mats.push(m); return m; };
   /** Gewässergröße je Zelle, zwei Zellen über das Ufer hinaus; der Saum taucht unter das Gelände */
   const spread = (s: Shore, never: number) => { let m = s.size.map((v, i) => (s.wet[i] ? Math.max(0.01, v) : 0)); for (let p = 0; p < 2; p++) { const o = m.slice(); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = z * w + x; if (m[i] || near[i] === SOLID.void || near[i] === never) continue; let q = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X >= 0 && Z >= 0 && X < w && Z < h) q = Math.max(q, m[Z * w + X]!); } o[i] = q; } m = o; } return m; };
   /** Abgrund: Die tiefe Fläche läuft drei Zellen unter angrenzende Füllungen, damit deren Hang sie schneidet und keine Zellkante stehen bleibt */

@@ -4,6 +4,7 @@
  * Stofffall. Der Tuscherand liegt als umgestülpte Hülle in derselben Geometrie (hatchDir.z < 0): eine Figur = ein Zeichenaufruf.
  */
 import * as THREE from 'three';
+import { setTurn, TURN } from '../../core/order';
 import { engraveUniforms, engravedMaterial } from '../../style/engraving';
 
 export interface FigureUniforms {
@@ -157,5 +158,5 @@ export function createFigureMaterial(ghost = false, kit: FigureKit = {}): Figure
     base.call(material, s, r); Object.assign(s.uniforms, u, own); patch(s, ghost, cut, kit); texts.set(k, { vertexShader: s.vertexShader, fragmentShader: s.fragmentShader });
   };
   material.customProgramCacheKey = key;
-  return { material, u, kit, cut(on) { if (on !== cut) { cut = on; material.needsUpdate = true; } } };
+  return { material, u, kit, cut(on) { if (on !== cut) { cut = on; setTurn(material, on ? TURN.cut : TURN.whole); material.needsUpdate = true; } } };
 }

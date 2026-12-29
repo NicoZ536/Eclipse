@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import './lightChunks';
 import { MOVE_GLSL } from './move';
+import { setTurn, TURN } from './order';
 import { STAGE_GLSL } from '../geo/stages';
 
 /** Höchstzahl gleichzeitiger Sichtfenster */
@@ -50,17 +51,25 @@ vec3 beamLight(vec3 p,vec3 n){ float nd=dot(n,normalize(vec3(-uBeam.z,.75,-uBeam
 /* Säume, Lichtfäden und Vorankündigung, nur auf liegenden Flächen */
 vec3 beamInk(vec3 p,vec3 n){ float up=smoothstep(.55,.8,n.y),u=beamDust*7.,ln=abs(fract(u)-.5)*2.,w=.16*texture2D(uDetail,vec2(floor(u)*.137,length(p.xz-uBeam.xy)*.03-uTime*.012*uMotion)).a,f=fwidth(u)*2.; return up*(vec3(1.,.72,.32)*(beamHit.y*.6+beamHit.w*.55+beamHit.x*(.05+.17*(1.-smoothstep(w-f,w+f,ln))*(1.-smoothstep(.5,1.,f))))+vec3(.16,.72,.66)*beamHit.z*.6*(1.-smoothstep(.45,.6,p.y))); }
 `;
+/** Vor WORLD_GLSL: Shader für Karten ohne Leuchtturm. `beamHit` bleibt als feste Null */ export const NO_BEAM = '#define WORLD_NO_BEAM\n';
+/** Gebiete mit Turmlicht, siehe environment/beam.ts */ export const beamRegion = (id: string) => id === 'lightsands';
 /** Gemeinsame GLSL-Funktionen: Lichtkarte, Heldenlicht, Nebel. */
 export const WORLD_GLSL = /* glsl */`
 uniform float uTime,uMotion; uniform vec3 uHero,uHero2,uFocus; uniform sampler2D uLightMap,uDetail,uShadeMap; uniform vec2 uMapInv; uniform float uShadeK; uniform vec3 uFogCol,uFogDeep,uEast,uAccent,uHeroGlow,uRim,uMoon,uMoonCol; uniform vec4 uFogP,uMood,uArena;
-${BEAM_GLSL}/* Licht hat eine Form: Lichtkarte in Stufen mit klarem, leicht unruhigem Rand statt weichem Schein */
+#ifdef WORLD_NO_BEAM
+const vec4 beamHit=vec4(0.);
+#else
+${BEAM_GLSL}#endif
+/* Licht hat eine Form: Lichtkarte in Stufen mit klarem, leicht unruhigem Rand statt weichem Schein */
 vec3 worldLight(vec3 p,vec3 n){
  vec4 l=texture2D(uLightMap,(p.xz+n.xz*.6)*uMapInv); vec3 c=vec3(0.);
  if(l.r+l.g+l.b>1e-5){ c=l.rgb*(1.-l.a*uMotion*(.16+.1*sin(uTime*11.+p.x*.21)+.08*sin(uTime*17.3+p.z*.17)))*exp(-max(0.,p.y-2.4)*.3); }
  float m=max(c.r,max(c.g,c.b));
  if(m>.02){ float q=m*(.86+.28*texture2D(uDetail,p.xz*.11).a),r=.5/(.05+fwidth(q)); vec4 x=clamp((vec4(q)-vec4(.09,.26,.7,1.8))*(r*vec4(3.3333333,1.6666667,1.,.5))+.5,0.,1.); float s=dot(x*x*(3.-2.*x),vec4(.1,.2,.4,.8)); c*=s*(.75+.25*n.y)/m; }
  vec2 d=uHero.xz-p.xz; c+=uHeroGlow*exp(-dot(d,d)*.03)*.6;
+#ifndef WORLD_NO_BEAM
  if(uBeamK.z>0.){ beamAt(p); c+=beamLight(p,n); }
+#endif
  return c; }
 float worldHaze(vec3 p){ return smoothstep(uFogP.x,uFogP.y,distance(p.xz,uFocus.xz)); }
 /* h = worldHaze an dieser Stelle */
@@ -141,14 +150,14 @@ const CLEAR_GLSL = `if(uClear.z>0.){ mat4 cM=modelMatrix;
  cS-=.7;
 #endif
  wP.y-=7.*uClear.z*smoothstep(.8,1.,cS)*(1.-smoothstep(5.,5.6,cS))*(1.-smoothstep(1.9,2.3,cO)); }`;
-export interface WorldMatOpts { /** Sichtfenster: Fläche dünnt vor verdeckten Figuren aus. Enthält `discard`, darum nur für Dinge, in denen gerade eines offen steht: Es nimmt Apple-Chips das frühe Verwerfen verdeckter Flächen */ hole?: boolean; /** hohes Ding ohne offenes Fenster: weicht Figuren nicht aus */ firm?: boolean; /** Sichtfenster fein: Linien über Mehrfachabtastung geglättet, unregelmäßige Enden */ smooth?: boolean; side?: THREE.Side; /** eigenes Attributlayout (Gelände) */ ground?: boolean; /** Schraffur am Objekt statt an der Welt (bewegte Teile) */ local?: boolean; /** im Stapel, aber mit Wind und Anker eines Einzelnetzes */ lone?: boolean; /** Schraffurstärke 0..1 */ hatch?: number; transparent?: boolean; fragColor?: string; head?: string; vertex?: string; vhead?: string; key?: string }
+export interface WorldMatOpts { /** Sichtfenster: Fläche dünnt vor verdeckten Figuren aus. Enthält `discard`, darum nur für Dinge, in denen gerade eines offen steht: Es nimmt Apple-Chips das frühe Verwerfen verdeckter Flächen */ hole?: boolean; /** hohes Ding ohne offenes Fenster: weicht Figuren nicht aus */ firm?: boolean; /** Sichtfenster fein: Linien über Mehrfachabtastung geglättet, unregelmäßige Enden */ smooth?: boolean; side?: THREE.Side; /** eigenes Attributlayout (Gelände) */ ground?: boolean; /** Karte ohne Turmlicht: Dessen Rechnung, fast ein Fünftel des Shaders, kommt gar nicht erst hinein */ dim?: boolean; /** Schraffur am Objekt statt an der Welt (bewegte Teile) */ local?: boolean; /** im Stapel, aber mit Wind und Anker eines Einzelnetzes */ lone?: boolean; /** Schraffurstärke 0..1 */ hatch?: number; transparent?: boolean; fragColor?: string; head?: string; vertex?: string; vhead?: string; key?: string }
 
 /**
  * Lambert-Material mit Weltanpassung: gebackene Farben (aCol = Wurzel der Linearfarbe), Detailmuster, Lichtkarte statt vieler Lampen,
  * Wind, eigener Nebel und Sichtfenster in hohen Dingen. Die ersten `skip` Punktlichter gehören den Figuren und werden hier übersprungen.
  */
 export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: WorldMatOpts = {}): THREE.MeshLambertMaterial {
-  const m = new THREE.MeshLambertMaterial({ side: o.side ?? THREE.FrontSide, fog: false, transparent: !!o.transparent, alphaToCoverage: !!o.hole && !!o.smooth });
+  const m = new THREE.MeshLambertMaterial({ side: o.side ?? THREE.FrontSide, fog: false, transparent: !!o.transparent, alphaToCoverage: !!o.hole && !!o.smooth }); if (o.hole) setTurn(m, TURN.cut);
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, engraveUniforms);
     // Lage und Normale der Schraffur hängen am ruhenden Ding. Am Gelände sind es Weltlage und -normale; das Druckraster braucht von der Normale nur y, darum trägt vEng.w dort bloß,
@@ -189,7 +198,7 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  ${o.ground ? '' : CLEAR_GLSL}
  vWPos=wP.xyz; vWNor=wN; ${o.ground || whole ? '' : 'vEng.w-=wN.y;'} vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`)
       .replace('#include <normal_pars_vertex>', '').replace('#include <normal_vertex>', ''); // die Normale im Kameraraum entsteht unten aus wNor
-    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor; ${eng}\n${WORLD_GLSL}${INK_GLSL}${o.hole ? SIGHT_GLSL + sightPattern(!!o.smooth) : ''}${o.head ?? ''}`)
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.dim ? NO_BEAM : ''}${o.ground ? '' : 'varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor; ${eng}\n${WORLD_GLSL}${INK_GLSL}${o.hole ? SIGHT_GLSL + sightPattern(!!o.smooth) : ''}${o.head ?? ''}`)
       .replace('#include <color_fragment>', `
  vec3 wGeo=normalize(vWNor),wNor=wGeo${(o.side ?? THREE.FrontSide) === THREE.FrontSide ? '' : '*(gl_FrontFacing?1.:-1.)'}; vec3 glowAdd=vec3(0.); float glossK=0.,toneK=1.,inkK=0.,hatchK=${(o.hatch ?? 1).toFixed(2)}; vec3 alb=vec3(1.);
  ${o.ground ? o.fragColor ?? '' : `int sf=int(vSurf.z*255./40.+.5); vec4 dt=texture2D(uDetail,vDuv*(sf==2?.45:sf==1?.36:.8)); float dk=1.;
@@ -200,7 +209,7 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
       .replace('#include <normal_pars_fragment>', '').replace('#include <normal_fragment_begin>', '')
       .replace('#include <normal_fragment_maps>', 'vec3 normal=(viewMatrix*vec4(wNor,0.)).xyz; /* wNor hat Länge 1, die Kamera dreht nur */')
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('int i = 0; i < NUM_POINT_LIGHTS', `int i = ${skip.value}; i < NUM_POINT_LIGHTS`))
-      .replace('#include <opaque_fragment>', `${o.ground ? '' : 'vec3 wV=normalize(cameraPosition-vWPos);'} vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.02)); vec3 loc=worldLight(vWPos,wNor); if(uBeamK.z>0.) glowAdd+=beamInk(vWPos,wNor);
+      .replace('#include <opaque_fragment>', `${o.ground ? '' : 'vec3 wV=normalize(cameraPosition-vWPos);'} vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.02)); vec3 loc=worldLight(vWPos,wNor); ${o.dim ? '' : 'if(uBeamK.z>0.) glowAdd+=beamInk(vWPos,wNor);'}
  ${o.ground ? '' : `if(uRimInk>0.){ float nv=abs(dot(wGeo,wV)); inkK=max(inkK,uRimInk*.9*smoothstep(.32,.2,nv)); glowAdd+=uCorona*.4*smoothstep(.5,.4,nv)*smoothstep(.3,.36,nv)*step(.45,dot(wNor,uMoon)); }`}
  if(glossK>.01){ float sp=pow(max(0.,dot(wNor,normalize(${o.ground ? 'normalize(cameraPosition-vWPos)' : 'wV'}+uMoon))),30.); lit+=uMoonCol*smoothstep(.45,.55,sp)*glossK*1.2; }
  ${o.ground ? 'if(uShadeK>0.) lit*=1.-uShadeK*texture2D(uShadeMap,vWPos.xz*uMapInv).r; lit+=uMoonCol*sickle*.75;' : ''}
@@ -217,5 +226,5 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  ${o.hole ? 'gl_FragColor.a=seen;' : ''} ${o.ground ? '' : /* Luftiges (Rauch, Funken) meldet dem Kantenpass: keine Kontur */ 'if(sf==6&&gl_FragColor.a>.99) gl_FragColor.a=64.;'}`);
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => `w${skip.value}${o.hole ? (o.smooth ? 'hs' : 'h') : o.firm ? 'f' : ''}${o.local ? 'l' : ''}${o.hatch ?? 1}${o.key ?? ''}`; return m;
+  m.customProgramCacheKey = () => `w${skip.value}${o.hole ? (o.smooth ? 'hs' : 'h') : o.firm ? 'f' : ''}${o.local ? 'l' : ''}${o.dim ? 'd' : ''}${o.hatch ?? 1}${o.key ?? ''}`; return m;
 }

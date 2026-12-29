@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { LevelMap } from '../../contracts/sim';
 import type { WorldUniforms } from '../core/world';
-import { worldMaterial } from '../core/world';
+import { beamRegion, worldMaterial } from '../core/world';
 import { washColor } from '../geo/Geo';
 import { GROUND, SOLID } from '../../contracts/ids';
 import type { Field } from './field';
@@ -73,6 +73,7 @@ function builtEdges(m: LevelMap, kind: Uint8Array, pool: Float32Array, edge: Uin
 
 /** Nur Tiefe: Gelände wirft Schatten wie sein eigenes, einseitiges Material */ const CASTS = shadowOnly(new THREE.MeshBasicMaterial());
 
+/** Platz des Geländestoffs im Vorrat: mit Turmlicht ist es ein eigener */ export const groundKey = (m: LevelMap) => (beamRegion(m.regionId) ? 'ground-beam' : 'ground');
 export const createGround = (...a: Parameters<typeof groundSteps>) => finishSteps(groundSteps(...a));
 export function* groundSteps(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, skip: { value: number }, mats: Map<string, THREE.MeshLambertMaterial>, layers: THREE.Texture, /** Rasterweite in Metern */ fine: number, shadows: boolean) {
   const { w, h } = m, { kind, sd: pool, all } = shallows(m, f, t), edge = new Uint8Array(w * h * 4), B = (v: number) => Math.max(0, Math.min(255, Math.round((v + 0.5) * 255)));
@@ -88,9 +89,9 @@ export function* groundSteps(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
   const et = new THREE.DataTexture(edge, w, h, THREE.RGBAFormat); et.unpackAlignment = 1; et.minFilter = et.magFilter = THREE.LinearFilter; et.needsUpdate = true; u.uEdgeMap.value = et;
   const W = (h: string) => new THREE.Color(...washColor(h)).lerp(new THREE.Color(...washColor(h, true)), t.rich ?? 0), C = (i: 0 | 1 | 2, w: (k: number, g: Theme['ground'][number]) => number) => /* flach: Listen aus Farben packte Three.js bei jedem Zeichnen neu um */ new Float32Array(t.ground.flatMap((g, k) => [...W(g[i]).toArray(), w(k, g)])), /** Drehung je Bodenart, damit ihre Muster nicht parallel liegen; Holz (10) folgt den Achsen */ turn = (k: number) => (k === GROUND.wood || k === GROUND.field ? 0 : k === GROUND.snow ? 1.95 : k === GROUND.ice ? 0.35 : k === GROUND.sand ? 2.5 : k * 1.1), /** Schnee, Eis und Dünen liegen weiter gestreckt (10 m je Kachel) */ wide = (k: number) => (k === GROUND.snow && k <= GROUND.sand || k === GROUND.ice ? 0.6 : 1), extra = { uGround: { value: layers }, uKind: { value: kt }, uEdge: { value: et }, uLo: { value: C(0, (k) => Math.cos(turn(k)) * wide(k)) }, uHi: { value: C(1, (k) => Math.sin(turn(k)) * wide(k)) }, uGap: { value: C(2, (_, g) => g[3]) }, uGapRaw: { value: new Float32Array(t.ground.flatMap((g) => new THREE.Color(g[2]).toArray())) }, uSickle: { value: t.sickles }, uRock: { value: W(t.rock) }, uRockLo: { value: W(t.rockLo) }, uWatLo: { value: W((t.shoal ?? WATER_TONE[t.id])[0]) }, uWatHi: { value: W((t.shoal ?? WATER_TONE[t.id])[1]) }, uSeal: { value: t.id === 'frostcrown' ? new THREE.Vector3(0.3, 0.42, 0.62) : new THREE.Vector3(0.72, 0.55, 0.28) } };
   // Material bleibt über Karten hinweg bestehen, nur die Werte wechseln
-  let mat = mats.get('ground')!;
+  const dim = !beamRegion(m.regionId), name = groundKey(m); let mat = mats.get(name)!;
   if (mat) for (const [k, v] of Object.entries(extra)) (mat.userData.extra as Record<string, THREE.IUniform>)[k]!.value = v.value;
-  else { const m2 = (mat = worldMaterial(u, skip, { ground: true, hatch: 0.5, head: HEAD, fragColor: FRAG, key: 'ground' })), prev = m2.onBeforeCompile; m2.userData.extra = extra; m2.onBeforeCompile = (s, r) => { prev.call(m2, s, r); Object.assign(s.uniforms, extra); }; mats.set('ground', m2); }
+  else { const m2 = (mat = worldMaterial(u, skip, { ground: true, dim, hatch: 0.5, head: HEAD, fragColor: FRAG, key: 'ground' })), prev = m2.onBeforeCompile; m2.userData.extra = extra; m2.onBeforeCompile = (s, r) => { prev.call(m2, s, r); Object.assign(s.uniforms, extra); }; mats.set(name, m2); }
   // Gelände in Kacheln, 0,5-m-Raster nahe Rändern, sonst 1 m
   const tiles: Tile[] = [], T = 20, /** So weit sieht man bei weitestem Zoom über den Kartenrand hinaus */ pad = 20;
   for (let cz = -pad; cz < h + pad; cz += T) for (let cx = -pad; cx < w + pad; cx += T) {
