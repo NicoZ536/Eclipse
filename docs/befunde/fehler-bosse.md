@@ -171,7 +171,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `at_hammer`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `at_hammer_chain`, Phasen 1 bis 3 | N, S, K, W, T | F6 | 7a3f14c | ja: B, W, Ü · N1 |
+| `at_hammer_chain`, Phasen 1 bis 3 | N, S, K, W, T | F6 | 7a3f14c | ja: B, W, Ü · N1, N10 |
 | `at_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
 | `at_sparks`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `at_fissures`, Phasen 1 bis 3 | N, S, K, W, T | F19 | 747ad937 | ja: B, W, Ü |
@@ -401,7 +401,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `hv_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
-| `hv_push`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `hv_push`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1, N10 |
 | `hv_plow`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
 | `hv_slam`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `hv_load`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -436,7 +436,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `gu_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
-| `gu_chain`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `gu_chain`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N10 |
 | `gu_slam`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `gu_whirl`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `gu_throw`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -453,7 +453,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 |---|---|---|---|---|
 | `ul_jab`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ul_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
-| `ul_snare`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ul_snare`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N10 |
 | `ul_traps`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ul_pounce`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ul_back`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -623,7 +623,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `nm_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `nm_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N10 |
 | `nm_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
 | `nm_net`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `nm_drag`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
@@ -690,7 +690,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 ## Nachprüfung (Session N4)
 
-Alle 38 Bosse und fünf Zwischengegner, also auch die elf Hauptleute: 43 Figuren mit 299 Fähigkeiten in jeder Phase, dazu Auftritt, Phasenwechsel, Taumeln, Tod und Belohnung. Neun neue Funde, alle behoben. Was die Spalte „nachgeprüft“ bedeutet:
+Alle 38 Bosse und fünf Zwischengegner, also auch die elf Hauptleute: 43 Figuren mit 299 Fähigkeiten in jeder Phase, dazu Auftritt, Phasenwechsel, Taumeln, Tod und Belohnung. Zehn neue Funde, alle behoben. Was die Spalte „nachgeprüft“ bedeutet:
 
 | Zeichen | Prüfung |
 |---|---|
@@ -715,6 +715,7 @@ Klang ist nur über die Tests geprüft (`audio.boss*`), nicht angehört.
 | N7 | Leere Hände, auch bei Helden mit Zauberwaffen | Hand drehte sich zu Beginn des Schlags in einem Bild (Nebenwirkung der Ausweichfeder F17) | Drehung wächst stetig mit dem Schlag | 5c0056d7 | `figures.uebergang`, `figures.ruck` |
 | N8 | Kamera, sichtbar bei Orakel und Herz auf dem Telefon | Kopf stand trotz F14 hinter der Bossleiste | Kamera und Test schätzten die Höhe mit 2,3 mal Größe; Krone, Geweih und Hut ragen bis 2,9 mal Größe auf. `crowns.ts` enthält die am Modell gemessenen Scheitel | b0fef2a1 | `render.scheitel`, `render.camera` |
 | N9 | `cm_whirl` (Kettenmeister) | Die Schwungspur lag in der Schrägsicht hinten außerhalb der Warnfläche | Die Spur hing auf Brusthöhe der großen Figur. Bei Gegnern liegt sie höchstens 1,2 m hoch, wie bei den übrigen Wirbeln | 2a1cf9cd | `render.fx.wirbel` |
+| N10 | `gl_pole` (Gerlind), `at_hammer_chain` (Aschefürst), `tw_aim` (Selma), schwächer `gu_chain`, `ul_snare`, `nm_hook`, `hv_push` | Die Waffe zog beim Treffer über die Köpfe, statt in die Fläche zu schlagen (Nebenwirkung der ersten Fassung von N1) | Im Kreis und in der Mitte einer Bahn hebt nichts mehr, ein Hieb von oben fällt ungebremst, Schüsse sind ausgenommen. Gerlinds Stoß lag zudem 20° neben seiner Bahn und sticht jetzt in die Mitte | 9b4c0bfb6 | `bosses.waffe`, jetzt auch „im Treffer unten in der Fläche“, mit festem Startwert |
 
 ### Die bekannten Punkte
 
@@ -731,14 +732,14 @@ Sie fehlen in der Prüfliste oben (Bereich von P3). Jede Zeile gilt für alle Ph
 | Figur | Fähigkeiten | nachgeprüft | Fund |
 |---|---|---|---|
 | Rurik (`cap_houndmaster`) | `rk_leash`, `rk_three`, `rk_whistle`, `rk_fetch`, `rk_snare`, `rk_run` | ja: B, S, W, Ü, M | N1 |
-| Gerlind (`cap_banner`) | `gl_pole`, `gl_wave`, `gl_plant`, `gl_sabre`, `gl_pennant`, `gl_vault` | ja: B, S, W, Ü, M | N1, N8 |
+| Gerlind (`cap_banner`) | `gl_pole`, `gl_wave`, `gl_plant`, `gl_sabre`, `gl_pennant`, `gl_vault` | ja: B, S, W, Ü, M | N1, N8, N10 |
 | Baldur (`cap_shield`) | `bd_bash`, `bd_gate`, `bd_ram`, `bd_shove`, `bd_swing`, `bd_planks` | ja: B, S, W, Ü, M | – |
 | Tjark (`cap_drummer`) | `tj_mallet`, `tj_belly`, `tj_roll`, `tj_throw`, `tj_march` | ja: B, S, W, Ü, M | – |
 | Imke (`cap_ferryman`) | `im_pole`, `im_sweep`, `im_anchor`, `im_haul`, `im_glide`, `im_tide` | ja: B, S, W, Ü, M | N1 |
 | Veit (`cap_surgeon`) | `vt_scalpel`, `vt_saw`, `vt_syringe`, `vt_ether`, `vt_flasks`, `vt_step` | ja: B, S, W, Ü, M | N1 |
 | Alma (`cap_powder`) | `ap_poke`, `ap_barrel`, `ap_crackers`, `ap_fuse`, `ap_hop`, `ap_roll` | ja: B, S, W, Ü, M | – |
 | Bodo (`cap_chainer`) | `kn_swing`, `kn_lash`, `kn_shackle`, `kn_haul`, `kn_charge`, `kn_stomp` | ja: B, S, W, Ü, M | – |
-| Selma (`cap_watcher`) | `tw_aim`, `tw_snap`, `tw_volley`, `tw_butt`, `tw_shift`, `tw_baskets` | ja: B, S, W, Ü, M | – |
+| Selma (`cap_watcher`) | `tw_aim`, `tw_snap`, `tw_volley`, `tw_butt`, `tw_shift`, `tw_baskets` | ja: B, S, W, Ü, M | N10 |
 | Hanno (`cap_twins`) | `ha_lunge`, `ha_bow`, `ha_shards`, `ha_split`, `ha_feint`, `ha_swap` | ja: B, S, W, Ü, M | N1, N3 |
 | Ottmar (`cap_quarter`) | `ot_keys`, `ot_ladle`, `ot_belly`, `ot_stores`, `ot_tumble`, `ot_dress` | ja: B, S, W, Ü, M | N1 |
 
@@ -751,6 +752,7 @@ Sie fehlen in der Prüfliste oben (Bereich von P3). Jede Zeile gilt für alle Ph
 ### Für andere Bereiche
 
 - **N2 (Leute):** Begleiterin Arkanistin: im Lauf von hinten ein dunkler Fleck am Rock (Futter), vorn ein brauner Splitter.
+- **P1/N1 (Helden):** `figures.griff.stuecke.guardian.a` und `.b` sind auf dem Hauptzweig rot: `o_warhorn_ram` und `o_warhorn_stag` mit Großschwert, beim Ausweichen löst sich die zweite Hand um 5,3 (0,13 s nach Beginn). Ursache ist de8ae5c22 (Großschwert bleibt in der Rolle beidhändig gegriffen); ohne diese Änderung sind beide grün.
 - **P1/N1 (Helden):** Die schnellsten Heldenschläge legen je Bild über einen Meter zurück; das war vor P4 schon so.
 
 ### Für den Lead
@@ -759,3 +761,7 @@ Sie fehlen in der Prüfliste oben (Bereich von P3). Jede Zeile gilt für alle Ph
 - Der Kameratest „niemand zieht …“ lief auf langsamen Rechnern in seine Zeitgrenze, auch ohne meine Änderungen. Er ist nach Bildgröße in vier Tests geteilt, Umfang und Grenze sind gleich.
 - Die Kamera öffnet sich bei großen Bossen etwas weiter als vorher (N8).
 - Nicht geprüft: echte Telefone und Grafikkarten, alle Bilder stammen aus dem Prüfbrowser mit Software-Zeichnung.
+
+### Tests auf dem Endstand der Nachprüfung
+
+`npx tsc --noEmit` ohne Fehler. `ai`, `bosses`, `midboss`, `party`, `combat`: 2889 von 2889. `figures`, `modelle`, `render` (mit `render.kosten*`), `audio`, `laden`: 4520 von 4522; die zwei übrigen sind die Kriegshörner unter „Für andere Bereiche“. Kein Test abgeschaltet, keine Grenze gelockert.
