@@ -76,6 +76,7 @@
 #ui.in-game:not(.phone) .soc-chat{bottom:calc(max(1.15rem,var(--sb) + .35rem) + min(1rem,2.15vw)*8.7 + .6rem);height:min(30rem,62vh)}
 .layer-panel>.veil:has(>.soc-chat){padding:0}
 #ui.chatting .layer-panel>.veil{background:none}#ui.chatting .layer-hud{visibility:visible}#ui.chatting .hud :is(.soc-lines,.feed,.vitals,.v-extra){opacity:0}
+/* links steht der Chat: Meldungen rücken daneben */@media (min-width:1100px){#ui.chatting .toasts{left:62%}}
 .soc-chathead{display:flex;align-items:center;gap:.3rem;flex:none;min-height:3rem;padding:.3rem .5rem 0 .7rem;border-bottom:1px solid var(--edge)}
 .soc-chathead .tabs{flex:1;margin-bottom:-1px}.soc-chathead .tab{padding-inline:.7rem;min-height:44px}.soc-chathead .icon-btn{width:44px;height:44px}.soc-chathead .soc-crest{width:2.2rem;height:2.2rem}.soc-chathead .soc-crest .icon{width:1.2rem;height:1.2rem}
 .soc-chathead .soc-who b{font-size:1rem}.soc-chathead .soc-who small{-webkit-line-clamp:1}
