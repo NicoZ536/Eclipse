@@ -1,4 +1,5 @@
 import type { StirNote } from '../contracts/app';
+import { BOSS_IDS, MINI_BOSS_IDS } from '../contracts/ids';
 import { PRIO, type Cue, type Point } from './desk';
 
 /**
@@ -57,4 +58,4 @@ export function gestureCues(n: StirNote, ear: Point, being: string | null): Cue[
   const d = Math.hypot(n.x - ear.x, n.z - ear.z), boss = n.who in BOSSES; if (d > (boss ? BOSS : HEARD)) return [];
   return beatsOf(n).flatMap(([name, at, db, rate], i): Cue[] => { const real = name === 'being' ? being : name; return real ? [{ name: real, bus: boss ? 'boss' : being ? 'foe' : 'world', prio: PRIO.back, at: { x: n.x, z: n.z }, when: at, db, rate, limits: i ? FLAT : LIMIT }] : []; });
 }
-const BOSSES: Record<string, true> = { ash_tyrant: true, fallen_guardian: true, drowned_oracle: true, eclipse_heart: true, hollow_stag: true };
+const BOSSES: Record<string, true> = Object.fromEntries([...BOSS_IDS, ...MINI_BOSS_IDS].map((id) => [id, true]));

@@ -10,15 +10,15 @@ export const maera: NpcDef = {
       help: { tone: 'neutral', text: 'Ja. Bringt mir Seelenessenz, die lassen besiegte Gegner zurück. Dafür bekommt ihr hier im Heiligtum Verbesserungen, die für immer bleiben, zum Beispiel mehr Leben.', options: [['Können wir etwas für dich tun?', 'brother']] },
       brother: { tone: 'sad', text: 'Haltet bitte nach meinem Bruder Ausschau. Joren ist vor elf Jahren gestorben und läuft irgendwo als Verlorener herum. Er trägt einen roten Schal.', options: [['Wir achten darauf.']] },
     }),
-    talk('talk_maera_after_stag', { needs: [B.stag, 'talk_maera_start'] }, {
+    talk('talk_maera_after_stag', { needs: [B.stag, 'talk_maera_start'], until: doneFlag('sanctum_brother') }, {
       a: { tone: 'happy', text: 'Seit der Hirsch besiegt ist, kommen die Seelen aus dem Wald endlich heraus. Vierzig waren es in einer Nacht. Ich habe im Stehen gebetet, damit ich nicht einschlafe.', options: [['War dein Bruder dabei?', 'scarf']] },
       scarf: { tone: 'think', text: 'Nein. Aber eine der Seelen hat jemanden mit einem roten Schal gesehen. Er ist nach Valtheris gegangen.', options: [['Dann suchen wir ihn dort.']] },
     }),
-    talk('talk_maera_after_guardian', { needs: [B.guardian, 'talk_maera_after_stag'] }, {
+    talk('talk_maera_after_guardian', { needs: [B.guardian, 'talk_maera_after_stag'], until: doneFlag('sanctum_brother') }, {
       a: { tone: 'think', text: 'Habt ihr in Valtheris jemanden mit einem roten Schal gesehen? Meinen Bruder Joren?', options: [['Leider nicht.', 'below']] },
       below: { tone: 'neutral', text: 'Schon gut. Ein Soldat aus der Stadt hat mir gesagt, dass Joren hinunter ins Heiligtum gestiegen ist. Er wartet also nur noch eine Treppe tiefer.', options: [['Dort müssen wir sowieso hin.']] },
     }),
-    talk('talk_maera_after_oracle', { needs: [B.oracle, 'talk_maera_after_guardian'] }, {
+    talk('talk_maera_after_oracle', { needs: [B.oracle, 'talk_maera_start'] }, {
       a: { tone: 'happy', text: 'Ich habe meinen Bruder gefunden! Seit ihr das Orakel besiegt habt, steht im Heiligtum weniger Wasser, also bin ich hingegangen. Da saß Joren auf der Treppe, mit seinem roten Schal.', alt: [[doneFlag('sanctum_brother'), 'Ich war bei meinem Bruder! Seit ihr das Orakel besiegt habt, steht im Heiligtum weniger Wasser, und ich konnte endlich zu ihm. Joren saß unten an der Treppe, mit seinem roten Schal.', 'happy']], options: [['Hat er dich erkannt?', 'knew'], ['Wie geht es ihm jetzt?', 'rest']] },
       knew: { tone: 'laugh', text: 'Ja. Er hat gesagt, dass ich alt geworden bin. Da wusste ich, dass er es wirklich ist.', options: [['Und wie geht es ihm jetzt?', 'rest']] },
       rest: { tone: 'sad', text: 'Er schläft. Ich habe seine Hand gehalten und das Gebet gesprochen, und er steht nicht mehr auf. Danke. Ohne euch wäre ich nie zu ihm gekommen.', options: [['Das haben wir gern getan.']] },

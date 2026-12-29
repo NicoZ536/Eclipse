@@ -91,6 +91,8 @@ Die Rohaufnahmen vom 23.12.2026 liegen nicht im Repository, nur im ElevenLabs-Ve
 Jede Erzeugung kostet Guthaben des Kontos. Regietext kostet je nach Stimme 0,5 bis 1,2 Guthaben je Zeichen, ein Effekt rund 1 bis 2 je Sekunde.
 
 ## Stand der Prüfung
+
+Prüfliste und Funde: `docs/befunde/fehler-klang.md`. Werkzeuge: `node tools/audio/abgleich.mjs` (was stumm bleibt), `node e2e/audio.mjs` (Pegel), `node e2e/audio.knoepfe.mjs` (jeder Knopf klingt genau einmal).
 Alle Dateien sind gemessen (Pegel, Dauer, Ränder, Format), aber noch von niemandem angehört. Zuerst anhören:
 - Filme (`film/*`): Zwei Spracherkenner lesen alle 36 Aufnahmen wortgetreu; „Karhaz“ hören sie als „Kar Harz“, also mit klarem h und zwei Silben (gesprochen aus der Schreibung „Kar-Haaz“; in `k_ashlands_1` ist das Wort um ein Zehntel gedehnt, weil das h sonst verschwand), „Maera“ mit drei Silben (aus „Ma-era“). Wortlaut mit Regie und Stimme stehen in `tools/audio/film.json`, Einsatzzeiten, Geräusche und Musik in `src/film/script.ts` und `src/film/chapters.ts`, die Mischung in `src/audio/film.ts`.
 - Kampf: die zehn Gefahrenzeichen `dg_*`, eigener Treffer (`tx_*`, `bd_*`, `mt_*`), `pr_hit`/`pr_gold`, `hurt_*`; danach die Klassen (`gu_*`, `sh_*`, `ar_*`, `so_*`), Bosse und Welt.

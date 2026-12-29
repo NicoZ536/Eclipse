@@ -65,7 +65,7 @@ export function stationView(ui: Ui, place: BuildingId | Host, list: StageTab[], 
     const all = [...list.flatMap((t) => (t.choice ? [{ id: t.id, icon: t.icon, ...t.choice() }] : [])), build()].filter((c) => !!c), { big, small, shut, best } = arrange(all), first = best ?? big[0];
     const card = (c: (typeof all)[number]) => h('button.st-choice', { type: 'button', class: [c.minor ? 'minor' : '', c === best ? 'best' : '', c.note ? 'noted' : ''].join(' '), 'data-fk': 'tab-' + c.id, 'data-autofocus': c === first, onclick: () => { ui.audio.ui('ui_tab'); show(c.id, !!c.good); } },
       h('span.rune', icon(c.icon)), h('span.st-words', h('b', c.label), h('small', nbsp(c.text)), c.note ? h('i', { class: c === best ? 'good' : '' }, nbsp(c.note)) : null), c === best ? h('em', 'Lohnt sich gerade') : h('span.go', icon('next')));
-    return h('div.st-home.scroll', { 'data-keep': HOME }, h('p.st-purpose', nbsp(o.purpose!)), tip(HOME, best ? 'Golden umrandet ist, was sich für dich gerade lohnt. Tippe darauf.' : 'Tippe auf das, was du tun willst.'), h('div.st-choices', big.map(card)), small.length ? h('div.st-minors', small.map(card)) : null,
+    return h('div.st-home.scroll', { 'data-keep': HOME }, h('p.st-purpose', nbsp(o.purpose!)), tip(HOME, best ? 'Golden umrandet ist, was sich für dich gerade lohnt.' : 'Wähle, was du tun willst.'), h('div.st-choices', big.map(card)), small.length ? h('div.st-minors', small.map(card)) : null,
       shut.length ? h('p.st-later', icon('lock'), h('span', 'Kommt später dazu: ', shut.map((c, i) => [i ? ', ' : '', h('b', c.label), ` (${c.shut})`]), '.')) : null);
   };
   const drawSheet = () => {
@@ -83,7 +83,7 @@ export function stationView(ui: Ui, place: BuildingId | Host, list: StageTab[], 
   const draw = () => {
     const all = o.purpose ? [] : [...list.map((t) => ({ id: t.id, label: ui.phone && t.short ? t.short : t.label, icon: t.icon, badge: t.badge?.() })), ...(id ? [{ id: WORKS, label: 'Ausbauen', icon: 'hammerup', badge: undefined }] : [])]; if (tab !== HOME && tab !== WORKS && !cur()) tab = o.purpose ? HOME : list[0]!.id;
     const start = tab === HOME, t = cur(), d = t?.draw(); setClass(el, 'tabbed', !start && (!!o.purpose || all.length > 1)); el.querySelector('.window-title h2')!.textContent = !o.purpose || start ? host.title : t?.label ?? 'Ausbauen';
-    redraw(head, [start ? null : o.purpose ? h('button.st-back', { type: 'button', 'data-fk': HOME, onclick: () => { ui.click(); if (!stepBack()) ui.close(); } }, icon('next'), h('span', 'Zurück')) : all.length > 1 ? tabs(ui, all, tab, (v) => show(v)) : null]); head.querySelector('[data-fk="tab-works"]')?.classList.toggle('ready', !!id && canBuild(ui.app.profile, id)); redraw(tools, [host.purse()]);
+    redraw(head, [start ? null : o.purpose ? h('button.st-back', { type: 'button', 'data-fk': HOME, onclick: () => { if (stepBack()) ui.click(); else ui.close(); } }, icon('next'), h('span', 'Zurück')) : all.length > 1 ? tabs(ui, all, tab, (v) => show(v)) : null]); head.querySelector('[data-fk="tab-works"]')?.classList.toggle('ready', !!id && canBuild(ui.app.profile, id)); redraw(tools, [host.purse()]);
     el.dataset.tab = tab; el.className = el.className.replace(/ at-\S+/g, '') + (d?.cls ? ` at-${d.cls}` : start || tab === WORKS ? ` at-${tab}` : '');
     redraw(scene, d?.scene ? [d.scene] : o.scene ? [o.scene()] : [picture(), speech()]); redraw(main, start ? [home()] : d ? [tip(tab, t!.hint), d.list, d.foot] : [id && works(ui, id)]); drawSheet(); if (t?.eager) requestAnimationFrame(reveal);
   };

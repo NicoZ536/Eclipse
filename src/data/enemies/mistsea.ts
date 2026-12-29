@@ -9,7 +9,7 @@ import { navOf } from '../../sim/ai/nav';
 import { seen } from '../../sim/ai/senses';
 import { lineClear } from '../../sim/movement';
 import { Abilities, Enemies, reg } from '../../sim/registry';
-import { foe } from './abilities';
+import { chargeTick, foe, halt } from './abilities';
 import { haul } from './soldiers';
 
 const cone = (r: number, arc: number, damage: number, o = {}) => ({ at: 0, shape: { k: 'cone' as const, r, arc }, damage, knockback: 0.4, ...o });
@@ -44,13 +44,13 @@ function lureTick(w: World, z: Zone) {
 reg(Abilities,
   // ---------------------------------------------------------------- Ertrunkener Matrose
   foe('ws_slash', 'Entermesser', 2, 0.5, 1.5, { hits: [cone(2.4, 1.6, 1)] }),
-  foe('ws_hook', 'Enterhaken', 8.5, 0.85, 8, { anim: 'throw', move: 0, turn: 2.2, recover: 0.7, telegraph: { k: 'rect', l: 9, w: 0.8 }, onActive: ({ w, a, aim }) => { a.mem.caught = 0; shot(w, a, { look: 'boat_hook', element: 'physical', dir: aim, speed: 17, dmg: 0.6, radius: 0.4, life: 0.52 }).mem.onHit = haul; } }),
+  foe('ws_hook', 'Enterhaken', 8.5, 0.85, 8, { anim: 'throw', move: 0, turn: 2.2, recover: 0.7, telegraph: { k: 'rect', l: 10, w: 0.8 }, onActive: ({ w, a, aim }) => { a.mem.caught = 0; shot(w, a, { look: 'boat_hook', element: 'physical', dir: aim, speed: 17, dmg: 0.6, radius: 0.4, life: 0.52 }).mem.onHit = haul; } }),
   // ---------------------------------------------------------------- Panzerkrabbe
   foe('sc_pinch', 'Zukneifen', 2.3, 0.6, 2, { recover: 0.6, turn: 2, hits: [cone(2.9, 1.2, 1.05, { status: [{ id: 'slow', dur: 1.4 }] })] }),
   foe('sc_slam', 'Scherenschlag', 3, 1, 6, { anim: 'slam', armored: true, turn: 1.4, recover: 1.7, tags: ['heavy'], hits: [circle(2.1, 1.65, 1.9, { heavy: true, knockback: 1.2, fx: 'slam' })] }),
-  foe('sc_scuttle', 'Seitenlauf', 7, 0.7, 7, { anim: 'dash', lunge: 6, active: 0.5, recover: 0.6, telegraph: { k: 'rect', l: 7, w: 2 }, tags: ['charge'], hits: [{ at: 0.12, shape: { k: 'rect', l: 2.2, w: 2 }, damage: 0.8, knockback: 2.4 }] }),
+  foe('sc_scuttle', 'Seitenlauf', 7, 0.7, 7, { anim: 'dash', lunge: 6, active: 0.5, recover: 0.6, telegraph: { k: 'rect', l: 7.6, w: 2 }, tags: ['charge'], onTick: chargeTick({ dmg: 0.8, width: 1, knockback: 2.4, heavy: false, soft: true }), onEnd: halt }),
   // ---------------------------------------------------------------- Sturmmöwe
-  foe('sg_dive', 'Sturzflug', 9, 0.75, 4.5, { anim: 'dash', lunge: 8.4, active: 0.42, recover: 0.7, turn: 2.4, telegraph: { k: 'rect', l: 9, w: 1.3 }, hits: [{ at: 0.1, shape: { k: 'rect', l: 1.8, w: 1.3 }, damage: 0.95, knockback: 0.5 }, { at: 0.3, shape: { k: 'rect', l: 1.8, w: 1.3 }, damage: 0.95, knockback: 0.5 }] }),
+  foe('sg_dive', 'Sturzflug', 9, 0.75, 4.5, { anim: 'dash', lunge: 8.4, active: 0.42, recover: 0.7, turn: 2.4, telegraph: { k: 'rect', l: 9.4, w: 1.3 }, onTick: chargeTick({ dmg: 0.95, width: 0.65, knockback: 0.5, heavy: false, soft: true }), onEnd: halt }),
   foe('sg_cry', 'Kreischen', 11, 0.8, 15, { anim: 'roar', aim: 'self', telegraph: null, move: 0, recover: 0.5, tags: ['buff'], onActive: ({ w, a }) => { w.emit({ type: 'fx', fx: 'gull_cry', x: a.x, z: a.z, r: 8, element: 'physical' }); for (const b of w.query(a.x, a.z, 9, (x) => x.team === a.team && x.defId === 'storm_gull')) w.status(b, 'haste', 5, { src: a }); } }),
   foe('sg_peck', 'Schnabelhieb', 1.8, 0.45, 1.5, { hits: [cone(2.1, 1.2, 0.8, { status: [{ id: 'bleed', dur: 3, chance: 0.3 }] })] }),
   // ---------------------------------------------------------------- Ankerträger

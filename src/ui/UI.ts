@@ -56,6 +56,8 @@ import './social/social.css';
 import './cursor/cursor.css';
 import { installStandin } from './cursor/standin';
 
+/** Steht nur, bis das nachgeladene Fenster da ist */ const SOON = 'Einen Moment …';
+
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, result: resultScreen };
 /** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', board: 'ui_open_archive', harbor: 'ui_open_archive', altar: 'ui_open_sanctuary', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
 /** … und schließt sich so */ const SHUTS: Partial<Record<PanelName, UiSound>> = { map: 'ui_map_close', inventory: 'ui_bag_close' };
@@ -119,7 +121,6 @@ class UiShell implements Ui {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
     this.rebuilt = false; this.guard.cover(); if (s === 'result') this.endRun();
     this.screen?.dispose?.(); this.screen = null; this.clear();
-    if (s === 'result') this.wipeToasts();
     const make = SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput(); if (this.screen) this.startFocus(this.screen);
   }
@@ -140,7 +141,7 @@ class UiShell implements Ui {
   // ---- Fenster
   open(name: PanelName, arg?: string) {
     if (this.panel === name && !arg) return;
-    if (!panelReady(name)) { this.toast('Einen Moment …'); const { screen } = this.app, under = this.panel; void far.whole().then(() => { if (this.app.screen === screen && this.panel === under && !this.dialog) this.open(name, arg); }); return; }
+    if (!panelReady(name)) { this.toast(SOON); const { screen } = this.app, under = this.panel; void far.whole().then(() => { this.unsay(SOON); if (this.app.screen === screen && this.panel === under && !this.dialog) this.open(name, arg); }); return; }
     const focus = markFocus(this.root); if (this.panel) this.stackUp(name, focus); else { this.below.panel = focus; this.audio.ui(OPENS[name] ?? 'open'); }
     this.mountPanel(name, arg);
   }
@@ -238,8 +239,8 @@ class UiShell implements Ui {
     const fight = (this.app.session?.state.mood.danger ?? 0) > 0.3, rank = tone === 'bad' || tone === 'epic' ? 2 : 1;
     this.says.push({ key: `say ${text}`, rank, hold: readSec(text, fight), least: quickSec(text), wait: WAIT[rank], text, tone, world, make: () => h('div.zone.toast', { class: tone, 'data-t': text }, h('p', text)), cue: tone === 'epic' && text.startsWith('Ziel erreicht') ? () => this.audio.ui('ui_goal') : undefined });
   }
-  /** Die Auswertung beginnt ohne Reste aus dem Lauf: Eine lange Meldung läge sonst auf „Auftrag erfüllt!“. */
-  private wipeToasts() { this.says.clear(); this.epics.length = 0; this.toastBox.replaceChildren(); this.tally(); }
+  /** Eine Meldung hat sich erledigt, bevor ihre Zeit um ist. */
+  private unsay(text: string) { this.says.clear((n) => n.text === text); for (const e of this.toastBox.querySelectorAll<HTMLElement>('.toast')) if (e.dataset.t === text) e.remove(); this.tally(); }
   private epics: string[] = [];
   /** Das Ergebnis löst die Meldungen des Laufs ab; was die App selbst meldet, etwa zum Speichern, bleibt stehen. */
   private endRun() { this.says.clear((n) => !!n.world); this.epics = []; for (const e of this.toastBox.querySelectorAll('[data-world]')) e.remove(); this.tally(); }

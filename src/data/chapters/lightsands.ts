@@ -163,7 +163,7 @@ export const lightsands: ChapterDef = {
       why: 'Drei Händler sind ohne Lampe in die Wüste gezogen, weil ihnen die Lampe zu teuer war. Jetzt sitzen sie in Käfigen. Holt sie bitte trotzdem.',
       mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
       goal: 'Befreit die Händler', found: ['Der erste Händler ist frei. Er fragt, was die Rettung kostet.', 'Zwei sind frei. Sie streiten, wer schuld ist. Einer fehlt noch.', 'Alle drei sind frei! Vorn an der Mole liegt ihr Boot. Dort geht es hinaus.'],
-      then: 'Bringt die Händler zur Mole', won: 'Alle Händler sind in Sicherheit. Reesa hat jedem eine Lampe verkauft.',
+      then: 'Bringt die Händler zur Mole', won: 'Alle Händler sind in Sicherheit. Corvin hat jedem eine Lampe verkauft.',
     },
     {
       id: 'sands_dark', kind: 'dark', by: 'talla', name: 'Dunkler als dunkel', what: 'Risse', sites: ['q_sands_dark'], beats: ['nest', 'falling', 'clues'],

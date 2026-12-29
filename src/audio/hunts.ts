@@ -27,6 +27,7 @@ export const HUNT_FX: Record<string, Fx> = {
   // Bodo
   shackle_throw: ['mb_hook_throw', 1, 0.3], chain_strain: ['mb_chain_hit', -5, 0.5, 1.2], chain_trip: ['bd_heavy', 5, 0.4, 0.8], shackle_break: ['chain_break', 1, 0.4, 1.2], bodo_haul: ['mb_chain_hit', 1, 0.3, 0.8], chain_stomp: ['slam', 1, 0.2, 0.8],
   // Selma
+  /* Pfahlreihe der Soldaten: Holz */ stakes_hit: ['break_object', -7, 0.2, 1.25], stakes_break: ['break_barrel', 0, 0.2, 0.85], /* Faden, an dem ein Gefallener aufsteht */ raise_thread: ['foe_heal', -6, 0.7, 0.8],
   gabion_drop: ['harvest_stone', 0, 0.15, 0.8], gabion_hit: ['wall_crumble', -4, 0.2, 1.2], gabion_break: ['wall_crumble', 1, 0.2], scope_glint: ['by_magic', 4, 0.4, 1.4], tower_shot: ['pj_bow', 5, 0.2, 0.6], reload_start: ['lever', 1, 0.5],
   // Hanno
   mirror_split: ['do_mirror_on', 0, 0.5, 1.1], mirror_shatter: ['mirror_break', 1, 0.2], mirror_crack: ['mirror_break', -6, 0.2, 1.3], mirror_fade: ['do_mirror_off', -6, 0.4, 1.2], twin_found: ['expose_in', 2, 0.5], mirror_step: ['foe_blink', 1, 0.3, 1.1],

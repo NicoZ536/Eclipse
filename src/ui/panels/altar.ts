@@ -55,7 +55,7 @@ export function altarPanel(ui: Ui): View {
   };
   const list = (): Child => h('div.pa-ways.scroll', { 'data-keep': 'ways' }, h('p.pa-purpose', nbsp(`Hier kannst du für ${num(PATH_PRICE)} Gold deine Klasse wechseln. Dein Spielstand und deine Gegenstände bleiben.`)), h('div.pa-cards', CLASS_IDS.map(card)));
   async function change(id: ClassId) {
-    const name = pathName(id), ok = await ui.confirm({ title: `${name} werden?`, text: `Du bezahlst ${num(PATH_PRICE)} Gold. Zurück kannst du jederzeit, das kostet wieder ${num(PATH_PRICE)} Gold.`, yes: 'Wechseln' }); if (!ok) return;
+    ui.click(); const name = pathName(id), ok = await ui.confirm({ title: `${name} werden?`, text: `Du bezahlst ${num(PATH_PRICE)} Gold. Zurück kannst du jederzeit, das kostet wieder ${num(PATH_PRICE)} Gold.`, yes: 'Wechseln' }); if (!ok) return;
     const v = look(id), r = app.changeClass?.(id) ?? { ok: false }; if (!r.ok) { ui.audio.ui('error'); ui.toast(r.message ?? 'Das geht gerade nicht.', 'bad'); view.redraw(); return; }
     ui.audio.ui('ui_coin_pay'); ui.closeAll(); // Fenster zu: Die Verwandlung geschieht in der Welt
     const [own = '', ...goals] = (r.message ?? '').split(/(?: · |^)Ziel erreicht: /), free = v.attributePoints + v.talentPoints; ui.toast(`${own}.${free ? ` Unter „Charakter“ kannst du ${free === 1 ? 'einen freien Punkt' : `${free} freie Punkte`} verteilen.` : ''}`, 'good'); goals.forEach((g) => ui.toast(`Ziel erreicht: ${g}`, 'epic'));

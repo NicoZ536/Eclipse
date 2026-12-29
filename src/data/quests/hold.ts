@@ -17,6 +17,7 @@ import { crew } from './crew';
 import { banish, everyone, fx } from '../events/kit';
 import { SPARE, helpUp, lure, mend, raiseWard, tendWard, type Ward } from './ward';
 import { footing } from '../../sim/world/footing';
+import { navOf } from '../../sim/ai/nav';
 
 const WAVES = 6, /** So lange dauert die letzte Welle höchstens, s */ LAST = 80; /** So viel des Feuers verzehrt sich je Sekunde */ const BURN = 0.0022; /** Ein Scheit bringt so viel zurück */ const LOG = 0.4; /** Scheite beim Entzünden, auch wenn das Holz aus einem früheren Versuch stammt */ const STOCK = 5; /** Ab diesem Anteil sagt das Spiel einmal, dass man nachlegen kann */ const WEAK = 0.7;
 interface Hold extends Ward { lit: boolean; /** Scheite */ wood: number; pile: number; wave: number; /** Richtungen dieser Welle */ from: { x: number; z: number }[]; /** Pfeil zeigt dorthin bis */ until: number; ways: { x: number; z: number }[]; won: boolean; /** Zone, die die Flammen zeichnet */ glow: number; /** Zeit in der letzten Welle */ last: number; /** schon gesagt, dass man nachlegen muss */ told?: boolean }
@@ -28,7 +29,7 @@ const FIRE: QuestKeep = {
 /** Was hier gehalten wird: das Feuer oder das, was der Auftragstext nennt */
 const keepOf = (w: World): QuestKeep => textOf(w)?.keep ?? FIRE;
 const wavesOf = (w: World) => keepOf(w).waves ?? WAVES;
-const look = (w: World) => { const k = keepOf(w); return { def: k.fire ? ('ward_fire' as const) : ('ward_site' as const), name: k.name, hp: 3.2, prompt: k.retry, fell: k.fell, lost: k.lost }; };
+const look = (w: World) => { const k = keepOf(w); return { def: k.fire ? ('ward_fire' as const) : ('ward_site' as const), name: k.name, hp: 8 /* bis die Angreifer ihn wirklich trafen, genügten 3,2 (docs/befunde/fehler-regeln.md) */, prompt: k.retry, fell: k.fell, lost: k.lost }; };
 const spark = (w: World, at: { x: number; z: number }, r: number) => (keepOf(w).fire ? fx(w, at, 'ignition', 'fire', r) : fx(w, at, 'seal_break', 'arcane', r));
 
 addQuest('hold', {
@@ -94,4 +95,10 @@ function next(w: World, m: Hold, k: number) {
   m.wave = k; const n = m.ways.length; if (!n) return; m.from = k < 4 || n < 2 ? [m.ways[(k - 1) % n]!] : [m.ways[(k - 1) % n]!, m.ways[(k + Math.floor(n / 2)) % n]!].filter((v, i, l) => l.indexOf(v) === i); m.until = w.state.time + 5; for (const p of m.from) fx(w, p, 'eclipse_burst', 'shadow', 3); // dort brechen sie hervor
   tell(w, k === 1 ? keepOf(w).seen : m.from.length > 1 ? `Welle ${k}: Sie kommen von zwei Seiten!` : `Welle ${k}: Sie kommen aus einer anderen Richtung!`, 'bad');
 }
-function comeFrom(w: World, m: Hold, e: Actor, k: number) { const t = m.from[k % m.from.length]; if (!t) return; const p = footing(w, t.x + w.rng.range(-1.6, 1.6), t.z + w.rng.range(-1.6, 1.6), e.radius, { from: t, roomId: e.mem.roomId }); e.x = e.px = p.x; e.z = e.pz = p.z; }
+function comeFrom(w: World, m: Hold, e: Actor, k: number) {
+  const t = m.from[k % m.from.length], r = roomById(w, e.mem.roomId); if (!t || !r) return; const place = (o: { x: number; z: number }, wide: number) => footing(w, o.x + w.rng.range(-wide, wide), o.z + w.rng.range(-wide, wide), e.radius, { from: o, roomId: r.id });
+  // Große passen nicht überall hindurch: Kommt er von dort nicht bis zum Feuer, nimmt er eine andere Seite, notfalls erscheint er auf halbem Weg
+  let p = place(t, 1.6); const n = navOf(w), comes = (o: { x: number; z: number }) => n.pathLength(o.x, o.z, r.x, r.z, e.radius) < Infinity;
+  if (!comes(p)) { const half = m.ways.map((o) => ({ x: (o.x + r.x) / 2, z: (o.z + r.z) / 2 })); for (const o of [...m.ways, ...half]) { const q = footing(w, o.x, o.z, e.radius, { roomId: r.id }); if (comes(q)) { p = q; break; } } }
+  e.x = e.px = p.x; e.z = e.pz = p.z;
+}

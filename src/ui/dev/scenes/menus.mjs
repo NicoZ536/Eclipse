@@ -15,6 +15,6 @@ export default {
   /** Startbildschirm, wenn das Spiel nicht geladen werden kann oder lange braucht */
   bootFailed: async (p) => { await p.route('**/src/main.ts*', (r) => r.abort()); await p.reload(); await p.locator('#boot.stuck button').waitFor({ timeout: 5000 }); await p.unroute('**/src/main.ts*'); },
   /** main.ts selbst scheitert und schreibt seinen Fehler: Der Knopf muss sofort da sein */
-  bootThrows: async (p) => { await p.route('**/src/main.ts*', (r) => r.fulfill({ contentType: 'text/javascript', body: "document.getElementById('boot').textContent = 'Das Spiel konnte nicht gestartet werden: WebGL 2 fehlt.';" })); await p.reload(); await p.locator('#boot.stuck button').waitFor({ timeout: 5000 }); await p.unroute('**/src/main.ts*'); },
+  bootThrows: async (p) => { await p.route('**/src/main.ts*', (r) => r.fulfill({ contentType: 'text/javascript', body: "import('/src/app/startFault.ts').then((m) => window.bootFailed(m.startFault(new Error('Error creating WebGL context.'))));" })); await p.reload(); await p.locator('#boot.stuck button').waitFor({ timeout: 5000 }); await p.unroute('**/src/main.ts*'); },
   bootSlow: async (p) => { await p.clock.install(); await p.route('**/src/main.ts*', () => {}); await p.reload({ waitUntil: 'commit' }); await p.locator('#boot').waitFor(); await p.clock.runFor(21000); await p.locator('#boot button').waitFor({ timeout: 5000 }); },
 };

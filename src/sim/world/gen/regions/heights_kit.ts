@@ -59,7 +59,8 @@ export interface DeckSpec {
 export function deck(name: string, o: DeckSpec): RoomModule & { rings?: number; fires?: number } {
   return {
     name, ...(o.core ? { core: o.core } : {}), ...(o.rings === undefined ? {} : { rings: o.rings }), ...(o.fires === undefined ? {} : { fires: o.fires }),
-    shape(x) { const d = new Deck(x), sd = d.sd(o.form); lay(x, sd, o.ground ?? G.stone, o.rough ?? 0.1); tone(x, sd, o.ground ?? G.stone, o.rough ?? 0.1); o.floor?.(d); },
+    shape(x) { const { c, room: r } = x; /* Am Start hält der Kartenbau fast den ganzen Raum frei, dort fiele die Einrichtung still weg; vier Helden genügen 4,8 m, dazu die Wege hinaus */ if (r.slot === 'start' && !isFree(r)) { c.keep(sdCircle(r.x, r.z, r.r), r, r.r, 0); c.keep(sdCircle(r.x, r.z, 4.8), r, 8); for (const l of x.plan.links) if (l.a === r || l.b === r) c.keepPath(l.pts, 1.6); }
+      const d = new Deck(x), sd = d.sd(o.form); lay(x, sd, o.ground ?? G.stone, o.rough ?? 0.1); tone(x, sd, o.ground ?? G.stone, o.rough ?? 0.1); o.floor?.(d); },
     dress(x) { o.dress(new Deck(x)); },
     ...(o.mark ? { mark: (x: RoomCtx) => { const s = new Deck(x).s, p = s.w(o.mark![0], o.mark![1]); return new Stage(x.c, x.rng, p.x, p.z, CAM, x.room.id); } } : {}),
   };

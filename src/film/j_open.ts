@@ -27,7 +27,7 @@ export const SCRIPT: Script = {
   cues: [
     ...knock(0, 'j_open_nail'), ...knock(1, 'j_open_more1'), ...knock(2, 'j_open_more2'), ...knock(3, 'j_open_more3'), ...knock(4, 'j_open_tip'),
     { at: at(0, 2.2), snd: 'mt_cloth', gain: 0.25, rate: 1.3 }, { at: at(4, 1.0), snd: 'chest_creak', gain: 0.6, rate: 0.9 }, { at: at(4, CATCH), snd: 'foot_wood', gain: 0.9, rate: 0.7 }, { at: at(4, CATCH + 0.02), snd: 'mt_plate', gain: 0.3, rate: 0.9 }, { at: at(5, 0.35), snd: 'potion', gain: 0.25, rate: 0.8 },
-    { at: at(6, 3.2), snd: 'wx_gust', gain: 0.5, rate: 0.75 }, { at: at(7, 0.05), snd: 'slam', gain: 0.35, rate: 0.55 }, { at: at(8, 0.05), snd: 'slam', gain: 0.35, rate: 0.5 }, { at: at(9, 0.05), snd: 'slam', gain: 0.35, rate: 0.55 }, { at: at(9, 0.5), snd: 'dg_fuse', gain: 0.3 }, { at: at(10, 1.0), snd: 'foot_wood', gain: 0.4, rate: 0.8 },
+    { at: at(6, 3.2), snd: 'wx_gust', gain: 0.75, rate: 0.75 }, { at: at(7, 0.05), snd: 'slam', gain: 0.35, rate: 0.55 }, { at: at(8, 0.05), snd: 'slam', gain: 0.35, rate: 0.5 }, { at: at(9, 0.05), snd: 'slam', gain: 0.35, rate: 0.55 }, { at: at(9, 0.5), snd: 'dg_fuse', gain: 0.5 }, { at: at(10, 1.0), snd: 'foot_wood', gain: 0.4, rate: 0.8 },
   ],
   score: [{ at: 0, to: at(6, 2.6), track: 'hub', gain: 0.9, fade: 1, out: 1.4 }, { at: at(6, 2.2), to: at(10, 0.5), track: 'citadel', gain: 0.9, fade: 1.2, out: 1 }, { at: at(10, 0.2), to: DUR, track: 'hub', gain: 0.9, fade: 1.2, out: 1 }],
   beds: [{ at: 0, to: DUR, snd: 'bed_hub', gain: 0.3 }],

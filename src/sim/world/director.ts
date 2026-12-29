@@ -18,6 +18,7 @@ import { COMPANION_LINES } from '../../data/story/companions';
 import { REGION_TEXT, bossLine, type BossMoment } from '../../data/story/regions';
 import { initHub, updateHub } from './hub';
 import { midbossReward } from './midboss';
+import { navOf } from '../ai/nav';
 import { openGround, updateRescue } from './rescue';
 import { updateOrders } from './orders';
 import { arrivalLine, ownArrival, sceneAfter, tellsAfter } from './talk';
@@ -218,13 +219,22 @@ function byRooms(w: World) {
   const g = w.state.run.goal, p = w.players.find((o) => w.isAlive(o)); if (!g || !p || aboard(p)) return; const near = (q: { x: number; z: number }) => w.map.rooms.reduce((m, r) => (hypot(r.x - q.x, r.z - q.z) - r.r < hypot(m.x - q.x, m.z - q.z) - m.r ? r : m)), from = near(p), to = near(g);
   if (from.id === to.id) return; const r = nextRoom(w, from.id, [to.id]); if (r && r.id !== to.id) w.state.run.goal = { x: r.x, z: r.z };
 }
+/**
+ * Führt der Weg am Rand einer Seitenkammer entlang, gilt man kurz als dort, und der Pfeil zeigte zurück in den Raum, aus dem man kommt: vor, zurück, vor, ohne Ende.
+ * Er bleibt darum beim nächsten Raum, solange der wirkliche Weg dorthin klar kürzer ist als der Umweg zurück.
+ */
+function keepHop(w: World, p: { x: number; z: number }, from: number, r: MapRoom, targets: number[]): MapRoom {
+  const key = targets.join(), m = w.mem.signpost as { at: number; hop: number; key: string } | undefined;
+  if (m && m.key === key && m.at !== from && m.at === r.id && m.hop !== from) { const hop = roomById(w, m.hop); if (hop) { const n = navOf(w), len = (o: MapRoom) => n.pathLength(p.x, p.z, o.x, o.z, 0.45); if (len(hop) < len(r) + hypot(r.x - hop.x, r.z - hop.z) * 0.5) return hop; } }
+  w.mem.signpost = { at: from, hop: r.id, key }; return r;
+}
 function updateObjective(w: World) {
   if (w.mem.climb) { if (w.state.run.phase === 'active') climbObjective(w); return; }
   const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w)) return; if (isSea(w) && seaObjective(w)) { byRooms(w); /* auch solange ein Feuer wartet, wissen alle, in welchem Raum die Gruppe steht */ const p = w.players.find((o) => !o.dead), here = p ? w.room(p.x, p.z) : -1; if (here >= 0) w.mem.here = here; return; } const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = seaOpen(w) || isLeg(w) ? [] : keys.filter((r) => !run.cleared.includes(r.id));
   const quest = run.quest && run.quest.kind !== 'boss' ? questAim(w) : null;
   const aim = quest ? w.map.rooms.filter((r) => quest.rooms?.includes(r.id)) : w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];
   const p = (isGroup(w) ? guide(w, aim) : null) ?? w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;
-  const point = (targets: number[]) => { const r = nextRoom(w, from, targets); return r ? { x: r.x, z: r.z } : null; };
+  const point = (targets: number[]) => { const r = nextRoom(w, from, targets), h = r && keepHop(w, p, from, r, targets); return h ? { x: h.x, z: h.z } : null; };
   const fight = fightsOf(w).find((f) => f.locked && !f.done);
   const wave = fight && fight.waves.length > 1 ? `Welle ${fight.wave} von ${fight.waves.length}` : '';
   if (quest && (!fight || run.bossId || quest.own)) { run.objective = quest.text; run.goal = quest.at ? { x: quest.at.x, z: quest.at.z } : aim.length ? point(aim.map((r) => r.id)) : null; }

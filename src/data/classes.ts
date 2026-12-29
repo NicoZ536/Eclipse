@@ -25,7 +25,7 @@ reg(Classes,
     startAbilities: ['shadowstrike', 'deathblades', 'miststep', 'markprey'], later: ['venom_fan', 'shadow_snare', 'blade_storm', 'execution'], ultimate: 'dance_of_darkness', ultimate2: 'night_of_knives',
     weapons: [wp('daggers', 'Zwei Dolche', 'Rasend schnell, kurze Reichweite, verursacht Blutung.'), wp('shortsword', 'Kurzschwert', 'Präzise Stiche und ein Ausfall durch das Ziel hindurch.'), wp('shadowblades', 'Schattenklingen', 'Schattenschaden mit mehr Reichweite. Die Sicheln schwächen Gegner.')], color: '#8a5bd6', difficulty: 3 }),
   cls({ id: 'arcanist', name: 'Der Arkanist', title: 'Kennt alle Elemente', role: 'Magie · Fernkampf · Fläche',
-    desc: 'Verbindet Frost, Feuer und Leere zu starken Kombinationen. Resonanz: Wechselst du das Element, ist der Treffer 12 % stärker und gibt Energie.', lore: 'Sie hat das Zaubern aus Büchern gelernt und dabei nur zweimal das Dach angezündet.',
+    desc: 'Verbindet Frost, Feuer und Leere zu starken Kombinationen. Resonanz: Wechselst du das Element, ist der Treffer 12 % stärker und gibt Energie.', lore: 'Hat das Zaubern aus Büchern gelernt und dabei nur zweimal das Dach angezündet.',
     primary: 'intelligence', base: base({ maxHp: 165, armor: 12, maxEnergy: 130, energyRegen: 9, power: 22, resist: 0.12 }), perLevel: { maxHp: 14, maxEnergy: 3, power: 2.5, armor: 1.5 }, startAttributes: { strength: 4, dexterity: 7, intelligence: 15, vitality: 8 },
     startAbilities: ['arcane_missiles', 'frost_nova', 'void_rift', 'flame_circle'], later: ['chain_lightning', 'phase_step', 'sky_tear', 'starfall'], ultimate: 'eclipse_nova', ultimate2: 'absolute_zero',
     weapons: [wp('staff', 'Magischer Stab', 'Gerade Geschosse und ein durchdringender Strahl.'), wp('runefocus', 'Runenfokus', 'Schnelle, zielsuchende Blitzfunken, die elektrisieren.'), wp('crystal', 'Arkaner Kristall', 'Langsame Ladungen, die ganze Gruppen treffen.')], color: '#4fb3ff', difficulty: 2 }),
@@ -36,11 +36,11 @@ reg(Classes,
     weapons: [wp('soulstaff', 'Seelenstab', 'Schnelle Geisterstrahlen. Die schwere Woge heilt Verbündete.'), wp('totem', 'Beschwörungsfokus', 'Nahkampf. Beschworene Geister sind 25 % stärker.'), wp('cursedbook', 'Verfluchtes Buch', 'Zielsuchende Buchseiten, die schwächen und verfluchen.')], color: '#4fe0b0', difficulty: 2 }),
 );
 
-// Der Schattenläufer hängt am Tempo (data/pace.ts): Mit den Kapiteln kommt er zäher daher.
-{
-  const shade = Classes.get('shade'), { base: b, perLevel: up, desc } = shade;
-  Object.defineProperties(shade, {
-    base: { enumerable: true, get: () => ({ ...b, lifesteal: pace().shade.lifesteal }) }, perLevel: { enumerable: true, get: () => ({ ...up, maxHp: pace().shade.hp }) },
-    desc: { enumerable: true, get: () => `${desc.slice(0, -1)}${pace().shade.note}.` },
+// Schattenläufer und Arkanist hängen am Tempo (data/pace.ts): Mit den Kapiteln kommen sie zäher daher.
+for (const id of ['shade', 'arcanist'] as const) {
+  const c = Classes.get(id), { base: b, perLevel: up, desc } = c;
+  Object.defineProperties(c, {
+    base: { enumerable: true, get: () => ({ ...b, lifesteal: pace()[id].lifesteal }) }, perLevel: { enumerable: true, get: () => ({ ...up, maxHp: pace()[id].hp }) },
+    desc: { enumerable: true, get: () => `${desc.slice(0, -1)}${pace()[id].note}.` },
   });
 }

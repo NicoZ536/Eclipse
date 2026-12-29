@@ -12,7 +12,7 @@ export const huntNeed = (rule: JobRule, n: number): number => (rule === 'elites'
 export const HUNT_TIME = 180;
 /** Was die Regel verlangt, in einem Satz mit Zahl. Am Ziel steht der Boss oder, auf einer Jagd, der Hauptmann. */
 export const RULE_TEXT: Record<JobRule, (n: number) => string> = {
-  parcel: (n) => `Tragt ein zerbrechliches Paket bis zum Boss oder zu eurem Hauptmann und besiegt ihn. Jeder schwere Treffer macht einen Riss, jeder Sturz zwei. Beim ${n}. Riss ist es kaputt.`,
+  parcel: (n) => `Tragt ein zerbrechliches Paket bis zum Boss oder zu eurem Hauptmann und besiegt ihn. Jeder schwere Treffer macht einen Riss, jeder Sturz zwei. Beim ${n}.\u00a0Riss ist es kaputt.`,
   gather: (n) => `Am Weg liegen sechs Fundstücke. Sammelt mindestens ${n} und besiegt den Boss oder euren Hauptmann. Alle sechs bringen die Hälfte mehr.`,
   dry: () => 'Besiegt den Boss oder euren Hauptmann, ohne dass jemand einen Trank trinkt. Dafür heilt jeder geräumte Raum alle um 20 % ihres Lebens.',
   swift: (n) => `Besiegt den Boss, bevor die Zeit abläuft. Ihr startet mit ${clock(n)} Minuten, auf einer Jagd mit ${clock(n + HUNT_TIME)}. Jeder geräumte Raum bringt 40 Sekunden dazu.`,

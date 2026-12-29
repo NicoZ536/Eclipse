@@ -7,10 +7,11 @@ import type { PropKind } from '../../../../contracts/ids';
 import type { PropPlacement } from '../../../../contracts/sim';
 import { TAU, hypot, wrapAngle } from '../../../../core/math';
 import { bodiesOf, bodyDist } from '../../../colliders';
-import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
+import { COLLIDE, GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
 import { lay, tone } from './citadel_scenes';
+import { isFree } from './free_kit';
 import type { RoomModule } from './types';
 
 const G = GROUND;
@@ -43,6 +44,8 @@ export class Hall {
   put(kind: PropKind, lx: number, lz: number, rot = 0, o: PropOpts = {}, fixed = false) {
     const first = this.fit(kind, lx, lz, rot, o); if (first || fixed) return first;
     const away = exact.atan2(lx, lz); for (const d of [0.7, 1.4, 2.1]) for (const t of [0, 0.9, -0.9, 1.8, -1.8, 2.7, -2.7, Math.PI]) { const p = this.fit(kind, lx + exact.sin(away + t) * d, lz + exact.cos(away + t) * d, rot, o); if (p) return p; }
+    // Großes gibt dem Raum seinen Namen: lieber etwas kleiner oder weiter weg als gar nicht. In freien Karten sorgt `crown` für Ersatz
+    if (!isFree(this.x.room) && (COLLIDE[kind] ?? 0) * (o.scale ?? 1) >= 0.75) for (const k of [0.85, 0.7]) for (const d of [0, 1, 2, 3, 4]) for (let i = 0; i < (d ? 10 : 1); i++) { const t = away + (i * Math.PI) / 5, z = lz + exact.cos(t) * d; if (z < -9.6) continue; const p = this.fit(kind, lx + exact.sin(t) * d, z, rot, { ...o, scale: (o.scale ?? 1) * k }); if (p) return p; }
     return null;
   }
   /** Setzt es nur, wenn auch die wirklichen Körper der Modelle nicht ineinander stecken: Der runde Platzbedarf ist bei langen Dingen zu klein. */

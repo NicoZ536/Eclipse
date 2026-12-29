@@ -177,6 +177,8 @@ Für alle, die ab E5 mitbauen. Hüter dieser Datei, von `src/data/stages.ts` und
 ## 6. Offene Klänge
 Bis eigene Aufnahmen da sind, klingen vorhandene Dateien (`src/audio/standIns.ts`); eine eigene Datei gleichen Namens geht automatisch vor.
 
+Die Spalte „klingt vorerst wie“ nennt den Stand der Planung. Vieles daraus hat inzwischen einen eigenen, aus Vorhandenem gebauten Klang (`src/audio/stages.ts`), darunter Türen, Wüste, Kette, Nebelmeer, Unterstadt und Morgenland. Was wirklich noch geliehen ist, steht in `docs/befunde/klang-etappen.md` und `docs/befunde/fehler-klang.md`.
+
 **E1 · Frostkrone**
 | Datei | Was | klingt vorerst wie |
 |---|---|---|

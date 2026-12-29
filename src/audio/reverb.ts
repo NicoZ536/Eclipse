@@ -13,7 +13,7 @@ export interface RoomSound {
   /** Energie der Reflexionen gegen die Fahne in dB */ early: number; /** Anstieg der Fahne in ms */ rise: number; taps: readonly Tap[];
 }
 /** Feinabgleich je Band: Nachbarbänder und das feste Rauschen verschieben die gemessene Zeit um einige Prozent (e2e/audio.mjs hall). */
-const TUNE: Partial<Record<RoomClass, readonly number[]>> = { kammer: [1, 0.92, 1, 1, 1, 1], lavakessel: [1.1, 0.93, 1, 0.95, 0.94, 1], leere: [1, 0.95, 1, 0.95, 0.86, 0.95], arena_ashlands: [0.97, 1, 1, 0.93, 0.95, 1], arena_citadel: [1, 0.91, 1, 0.94, 0.85, 0.95] };
+const TUNE: Partial<Record<RoomClass, readonly number[]>> = { kammer: [1, 0.92, 1, 1, 1, 1], lavakessel: [1.1, 0.93, 1, 0.95, 0.94, 1], leere: [1, 0.95, 1, 0.95, 0.86, 0.95], arena_ashlands: [0.97, 1, 1, 0.93, 0.95, 1], arena_citadel: [1, 0.91, 1, 0.94, 0.85, 0.95], /* gleicher Himmel, gleiche Werte */ arena_skychain: [1, 0.91, 1, 0.94, 0.85, 0.95] };
 const T = (pre: number, rt: RoomSound['rt'], color: readonly number[], early: number, rise: number, taps: readonly Tap[]): RoomSound => ({ pre, rt, color, early, rise, taps });
 export const ROOMS: Record<RoomClass, RoomSound> = {
   platz: T(18, [0.5, 0.45, 0.3], [0, 0, 0, -1, -3, -6], -1, 11, [[18, 0, 0.96, 5000], [23.72, 1.4, -0.98, 5000], [37.8, -3.7, 0.11, 5000]]),

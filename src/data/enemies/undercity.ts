@@ -26,7 +26,7 @@ reg(Abilities,
   // ---------------------------------------------------------------- Horcherin
   foe('wl_poke', 'Trichterhieb', 1.9, 0.45, 2.4, { anim: 'thrust', hits: [cone(2.2, 1.2, 0.6, { knockback: 1.8 })] }),
   // Sie zeigt den anderen, wo ihr steht. Wer sie vorher ins Taumeln bringt, bleibt unentdeckt.
-  foe('wl_shriek', '„Da sind sie!“', 17, 1.7, 11, { ...spell, anim: 'channel', element: 'spirit', active: 0.2, recover: 0.8, tags: ['snuff'], onActive: ({ w, a, target }) => {
+  foe('wl_shriek', '„Da sind sie!“', 17, 1.7, 11, { ...spell, telegraph: { k: 'circle', r: 3.4 }, anim: 'channel', element: 'spirit', active: 0.2, recover: 0.8, tags: ['snuff'], onActive: ({ w, a, target }) => {
     if (!target) return; w.emit({ type: 'fx', fx: 'shriek', x: a.x, z: a.z, r: 8, element: 'spirit' }); callOut(w, a, target); area(w, a, { x: a.x, z: a.z, shape: { k: 'circle', r: 3.4 }, look: 'sound_ring', element: 'spirit', arm: 0.15, dmg: 0.6, status: [{ id: 'silence', dur: 2 }] });
   } }),
   foe('wl_throw', 'Blechnapf', 11, 0.75, 3, { ...spell, anim: 'throw', onActive: ({ w, a, aim }) => { shot(w, a, { look: 'tin_bowl', element: 'physical', dir: aim, speed: 12, dmg: 0.75, radius: 0.3, life: 1 }); noiseAt(w, a.x + Math.sin(aim) * 8, a.z + Math.cos(aim) * 8, 8); } }),
@@ -36,20 +36,20 @@ reg(Abilities,
   foe('td_dive', 'Eingraben', 15, 0.6, 9, { aim: 'self', anim: 'slam', telegraph: null, move: 0, active: 0.35, recover: 0.05, onTick: ({ a, def }, t) => { a.y = -2 * Math.min(1, t / def.active); }, onEnd: ({ w, a }) => { a.y = -2; a.mem.under = w.state.time; w.status(a, 'invulnerable', 6); w.spawnZone({ look: 'earth_mound', element: 'physical', team: a.team, ownerId: a.id, followId: a.id, x: a.x, z: a.z, shape: { k: 'circle', r: 1.1 }, life: 6, tags: ['mark', 'mound'] }); } }),
   foe('td_erupt', 'Hervorbrechen', 3, 0.85, 0, { aim: 'self', anim: 'spawn', unblockable: true, armored: true, turn: 0, move: 0, active: 0.25, recover: 0.9, tags: ['heavy', 'aoe'], hits: [circle(2.5, 1.65, 0, { heavy: true, knockback: 2.2, fx: 'dirt_burst' })], onTick: ({ a, def }, t) => { a.y = -2 * (1 - Math.min(1, t / def.active)); }, onEnd: ({ a }) => { a.y = 0; } }),
   // ---------------------------------------------------------------- Schellenträger
-  foe('bb_wave', 'Schallwelle', 12, 0.85, 2.6, { ...spell, element: 'spirit', turn: 2.4, telegraph: { k: 'rect', l: 11, w: 1.6 }, onActive: ({ w, a, aim }) => { shot(w, a, { look: 'sound_wave', element: 'spirit', dir: aim, speed: 9, dmg: 0.95, radius: 0.8, life: 1.3, pierce: 3, knockback: 1.2 }); } }),
+  foe('bb_wave', 'Schallwelle', 12, 0.85, 2.6, { ...spell, element: 'spirit', turn: 2.4, telegraph: { k: 'rect', l: 13.2, w: 1.6 }, onActive: ({ w, a, aim }) => { shot(w, a, { look: 'sound_wave', element: 'spirit', dir: aim, speed: 9, dmg: 0.95, radius: 0.8, life: 1.3, pierce: 3, knockback: 1.2 }); } }),
   // Drei Ringe laufen nach außen; zwischen ihnen ist es still.
-  foe('bb_toll', 'Sturmgeläut', 9, 1.1, 10, { ...spell, element: 'spirit', anim: 'castGround', aim: 'self', recover: 1, tags: ['aoe'], onActive: ({ w, a }) => { ringWave(w, a, { look: 'sound_ring', element: 'spirit', arm: 0.4, dmg: 0.8, radii: [1.6, 4.3, 7], width: 1.4, delay: 0.42, status: [{ id: 'silence', dur: 1.5 }] }); } }),
+  foe('bb_toll', 'Sturmgeläut', 9, 1.1, 10, { ...spell, element: 'spirit', anim: 'castGround', aim: 'self', recover: 1, tags: ['aoe'], onActive: ({ w, a }) => { ringWave(w, a, { look: 'sound_ring', element: 'spirit', arm: 0.5, dmg: 0.8, radii: [1.6, 4.3, 7], width: 1.4, delay: 0.42, status: [{ id: 'silence', dur: 1.5 }] }); } }),
   foe('bb_yoke', 'Jochstoß', 2, 0.5, 4, { anim: 'thrust', hits: [cone(2.4, 1.4, 0.65, { knockback: 2.4 })] }),
   // ---------------------------------------------------------------- Stollenfledermaus
   foe('cb_bite', 'Biss', 1.6, 0.45, 1.3, { lunge: 0.6, recover: 0.4, hits: [cone(1.9, 1.3, 0.85, { status: [{ id: 'bleed', dur: 3, chance: 0.3 }] })] }),
-  foe('cb_swoop', 'Sturzflug', 6, 0.6, 6, { anim: 'leap', lunge: 5.2, active: 0.3, recover: 0.6, telegraph: { k: 'rect', l: 6.2, w: 1.1 }, hits: [{ at: 0.24, shape: { k: 'rect', l: 1.8, w: 1.1 }, damage: 1.15, knockback: 0.4 }] }),
+  foe('cb_swoop', 'Sturzflug', 6, 0.6, 6, { anim: 'leap', lunge: 5.2, active: 0.3, recover: 0.6, telegraph: { k: 'rect', l: 6.1, w: 1.1 }, hits: [{ at: 0.24, shape: { k: 'rect', l: 1.8, w: 1.1 }, damage: 1.15, knockback: 0.4 }] }),
   // ---------------------------------------------------------------- Balkenträger
   foe('bc_sweep', 'Balken schwingen', 4.4, 1.05, 3, { anim: 'sweep', armored: true, turn: 1.4, recover: 0.9, tags: ['heavy'], hits: [cone(5.2, 3, 1, { heavy: true, knockback: 2.8 })] }),
   // Er stößt den Balken in den Boden, und die Decke gibt nach.
   foe('bc_ram', 'Die Decke bebt', 5, 1.2, 7, { anim: 'slam', armored: true, unblockable: true, turn: 1.1, recover: 1.2, tags: ['heavy', 'aoe'], hits: [circle(2.8, 1.4, 2.6, { heavy: true, knockback: 1.6, fx: 'dirt_burst' })], onActive: ({ w, a, target }) => {
     w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.7 }); const c = target ?? a; for (let i = 0; i < 5; i++) { const an = w.rng.range(0, 6.283), r = i ? w.rng.range(1.5, 5) : 0; area(w, a, { x: c.x + Math.sin(an) * r, z: c.z + Math.cos(an) * r, shape: { k: 'circle', r: 1.4 }, look: 'rockfall', element: 'physical', arm: 1 + i * 0.16, dmg: 0.8, heavy: true, knockback: 0.8 }); }
   } }),
-  foe('bc_hurl', 'Mauerbrocken', 14, 1.15, 9, { anim: 'throw', armored: true, turn: 1.6, recover: 1, telegraph: { k: 'rect', l: 13, w: 1.8 }, tags: ['heavy'], onActive: ({ w, a, aim }) => { shot(w, a, { look: 'boulder', element: 'physical', dir: aim, speed: 10, dmg: 1.3, radius: 0.8, life: 1.4, heavy: true, knockback: 2.4 }); } }),
+  foe('bc_hurl', 'Mauerbrocken', 14, 1.15, 9, { anim: 'throw', armored: true, turn: 1.6, recover: 1, telegraph: { k: 'rect', l: 16.3, w: 1.8 }, tags: ['heavy'], onActive: ({ w, a, aim }) => { shot(w, a, { look: 'boulder', element: 'physical', dir: aim, speed: 10, dmg: 1.3, radius: 0.8, life: 1.4, heavy: true, knockback: 2.4 }); } }),
 );
 
 type Row = Omit<EnemyDef, 'id' | 'name' | 'desc' | 'family' | 'role' | 'brain' | 'scale' | 'armor' | 'keep'> & Partial<Pick<EnemyDef, 'scale' | 'armor' | 'keep' | 'brain'>>;

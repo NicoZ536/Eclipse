@@ -18,6 +18,7 @@ import { chaptersByAddress } from './app/kapitel';
 import { theDeck } from './film/deck';
 import { filmsByAddress } from './film/live';
 import { Updater, browserEnv } from './app/update';
+import { startFault } from './app/startFault';
 import { updateSign } from './ui/updateSign';
 
 async function boot() {
@@ -40,7 +41,7 @@ async function boot() {
   let frame = (dt: number) => app.frame(dt); if (wanted()) frame = (await import('./app/messen')).mountMessen(app, render, audio, input)(frame);
   let last = performance.now();
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = render.pace ? render.pace(now) : Math.min(0.1, (now - last) / 1000); last = now; if (dt <= 0) return; const t = performance.now(); frame(dt); render.load?.(performance.now() - t); };
-  const updater = new Updater({ inMenu: () => app.inMenu, flush: () => app.flush(), sign: updateSign(root, app) }, browserEnv());
+  const updater = new Updater({ inMenu: () => app.inMenu, flush: () => app.flush(), sign: updateSign(root, app, () => audio.ui('close')) }, browserEnv());
   document.getElementById('boot')?.remove(); app.go('title'); previewFilm(film, render, root); previewMidboss(app); requestAnimationFrame(loop);
   // Mit der Anmeldung geht von selbst die Leitung zu den anderen auf; ein Platz in einer laufenden Mission kommt über sie zurück.
   void account.connect();
@@ -52,4 +53,4 @@ async function boot() {
   if (import.meta.env.DEV || location.search.includes('debug')) Object.assign(window, { __app: app, __deck: () => theDeck.now });
 }
 // Text und „Erneut versuchen“ kommen aus index.html: Dort werden auch Fehler gezeigt, bevor diese Datei überhaupt da ist.
-boot().catch((e) => { console.error(e); (window as { bootFailed?(text: string): void }).bootFailed?.('Das Spiel konnte nicht gestartet werden: ' + (e instanceof Error ? e.message : e)); });
+boot().catch((e) => { console.error(e); (window as { bootFailed?(text: string): void }).bootFailed?.(startFault(e)); });

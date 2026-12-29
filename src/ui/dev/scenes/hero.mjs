@@ -13,7 +13,7 @@ const outfit = (page, count = 46) => page.evaluate(async (n) => {
 }, count);
 /** Sichere Ränder eines iPhones mit Dynamic Island: quer 59/59/21, hochkant 59/34. Kleine Telefone haben keine. */
 const notch = (page) => page.evaluate(() => { const land = innerWidth > innerHeight; if (Math.max(innerWidth, innerHeight) < 800 || Math.min(innerWidth, innerHeight) > 480) return; for (const [k, v] of Object.entries(land ? { '--sl': 59, '--sr': 59, '--sb': 21 } : { '--st': 59, '--sb': 34 })) document.documentElement.style.setProperty(k, v + 'px'); });
-const open = async (page, panel = 'inventory', cls, lvl = 12, region = 'hub') => { await play(page, region, cls, lvl); await outfit(page); await page.evaluate((x) => window.__app.emit('panel', x), panel); await page.waitForTimeout(150); };
+const open = async (page, panel = 'inventory', cls, lvl = 12, region = 'hub') => { await play(page, region, cls, lvl); await outfit(page); await page.evaluate((x) => window.__app.emit('panel', x), panel); await page.locator('.window').first().waitFor({ timeout: 30000 }); /* Fenster laden beim ersten Mal nach */ await page.waitForTimeout(150); };
 /** In den Wäldern mit Funden im Bündel; `keep` lässt die Meldungen stehen. */
 const run = async (page, keep = false) => {
   await play(page, 'woods', 'guardian', 12); await outfit(page, 24); await page.waitForTimeout(600); await page.evaluate(async () => {
@@ -22,7 +22,7 @@ const run = async (page, keep = false) => {
     for (const item of all) { l.items.push(item); a.emit('sim', { type: 'pickup', playerId: s.localId, kind: 'item', item, amount: 1, x: 0, z: 0 }); } for (const resource of ['gold', 'essence', 'moonwood']) a.emit('sim', { type: 'pickup', playerId: s.localId, kind: 'resource', resource, amount: 12, x: 0, z: 0 });
   }); await page.waitForTimeout(keep ? 250 : 500);
 };
-const best = async (p) => { await pick(p, '.bag-grid .cell.fine'); await p.waitForTimeout(150); if (await p.locator('[data-fk="grip"][aria-expanded="false"]').count()) await p.locator('[data-fk="grip"]').click(); await p.waitForTimeout(300); };
+const best = async (p) => { await pick(p, '.bag-grid .cell.q-legendary'); await p.waitForTimeout(150); if (await p.locator('[data-fk="grip"][aria-expanded="false"]').count()) await p.locator('[data-fk="grip"]').click(); await p.waitForTimeout(300); };
 const pick = (page, sel) => page.evaluate((s) => document.querySelector(s)?.click(), sel);
 
 /** Verteilt Punkte über die echte Aktion in den ersten Baum (Reihe für Reihe) und ein paar in den zweiten. */
@@ -48,7 +48,7 @@ const SCENES = {
     for (const act of ['act-salvage', 'act-sell']) { await press(await plain(), 1, 600); const n = await bagSize(p); await press(`[data-fk="${act}"]`, 3, 250); await p.waitForTimeout(500); if ((await bagSize(p)) !== n - 1) console.log('    ', n, await bagSize(p), 'Rückfrage:', await p.locator('.ask').allInnerTexts()); need((await bagSize(p)) === n - 1, `Dreifachtipp auf ${act} trifft genau einen Gegenstand`); need(!(await p.locator('.bag-grid .cell.sel').count()), 'danach ist nichts vorgewählt'); }
     if (!s.touch) { await p.locator(await plain()).focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(450); const n = await bagSize(p); await p.locator('[data-fk="act-salvage"]').focus(); await p.keyboard.down('Enter'); for (let i = 0; i < 12; i++) { await p.keyboard.down('Enter'); await p.waitForTimeout(40); } await p.keyboard.up('Enter'); need((await bagSize(p)) === n - 1, 'gehaltenes Enter zerlegt einen Gegenstand'); need(await p.evaluate(() => document.activeElement?.matches('.bag-grid .cell')), 'Fokus steht auf der nächsten Zelle'); }
     const wrong = await p.evaluate(async () => { const { compareItem } = await import('/src/meta/actions.ts'), a = window.__app, c = a.character; return c.inventory.filter((i) => { const e = document.querySelector(`[data-fk="bag${i.uid}"]`), v = compareItem(a.profile, c, i); return e?.querySelector('.c-better:not(.odd)') && v?.current && v.damage + v.toughness <= 0; }).length; }); need(!wrong, 'kein Pfeil widerspricht den Vergleichszahlen');
-    await p.evaluate(() => { window.__app.character.attributePoints = 5; window.__app.emit('panel', 'character'); }); await p.waitForTimeout(500); await pick(p, '[data-fk="tab-stats"]'); await p.waitForTimeout(500); const own = () => p.evaluate(() => window.__app.character.attributes.dexterity), d = await own(); await press('[data-fk="dexterity+1"]', 4, 90); need((await own()) === d + 4, 'vier schnelle Tipps ergeben vier Punkte');
+    await p.evaluate(() => { window.__app.character.attributePoints = 5; window.__app.emit('panel', 'character'); }); await p.waitForTimeout(500); await pick(p, '[data-fk="tab-stats"]'); await p.waitForTimeout(500); const own = () => p.evaluate(() => window.__app.character.attributes.dexterity), d = await own(); await press('[data-fk="dexterity+"]', 4, 90); need((await own()) === d + 4, 'vier schnelle Tipps ergeben vier Punkte');
   },
   /** Meldung über offenem Inventar */
   invToast: async (p) => { await play(p, 'hub'); await p.evaluate(() => { window.__app.emit('panel', 'inventory'); window.__app.emit('toast', { text: 'Eidbrecher des Winters angelegt', tone: 'good' }); }); await p.waitForTimeout(300); },
@@ -87,7 +87,7 @@ const SCENES = {
   invItem: async (p) => { await open(p); await pick(p, '.bag-grid .cell:nth-child(2)'); },
   /** Prägungen: das erste Mythische oder Legendäre ganz aufgezogen, zu seinem Abschnitt und zum Vergleich gerollt */
   invTraits: async (p) => { await open(p); await best(p); await p.evaluate(() => document.querySelector('.inv-detail .item-traits').scrollIntoView({ block: 'start' })); },
-  invTraitsCmp: async (p) => { await open(p); await best(p); await p.evaluate(() => document.querySelector('.inv-detail .cmp-traits').scrollIntoView({ block: 'end' })); },
+  invTraitsCmp: async (p) => { await open(p); /* nicht jeder Fund unterscheidet sich in den Prägungen vom Getragenen: das erste Stück, das es tut */ for (let i = 1; i < 30 && !(await p.locator('.inv-detail .cmp-traits').count()); i++) { await pick(p, `.bag-grid .cell:nth-child(${i})`); await p.waitForTimeout(150); } await p.evaluate(() => document.querySelector('.inv-detail .cmp-traits').scrollIntoView({ block: 'end' })); },
   invHead: async (p) => { await open(p); await pick(p, '.bag-grid .cell:nth-child(4)'); },
   invRing: async (p) => { await open(p); await pick(p, '[data-fk="slot-ring2"]'); await pick(p, '.bag-grid .cell'); },
   invVacant: async (p) => { await open(p); await pick(p, '[data-fk="slot-legs"]'); },
@@ -97,7 +97,7 @@ const SCENES = {
   invTip: async (p, s) => { await open(p); if (s.touch) return; await p.locator('.bag-grid .cell').nth(3).hover(); },
   invEmpty: async (p) => { await char(p, 'arcanist', 1); await p.evaluate(() => window.__app.enterHub()); await p.waitForFunction(() => window.__app.screen !== 'loading' && !window.__app.curtain?.up, null, { timeout: 60000 }); await p.waitForTimeout(500); await p.evaluate(() => window.__app.emit('panel', 'inventory')); },
   invRun: async (p) => { await open(p, 'map', 'soulcaller', 8, 'woods'); await p.evaluate(async () => { const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, r = new Rng(5), l = a.session.state.run.loot[a.session.localId]; for (let i = 0; i < 5; i++) l.items.push(generateItem(r, { itemLevel: 9, classId: 'soulcaller', luck: 2 })); a.emit('panel', 'inventory'); }); await pick(p, '.run-finds .cell:nth-child(2)'); },
-  heroStats: async (p) => { await openHero(p, 'goals'); await pick(p, '[data-fk="tab-stats"]'); await pick(p, '[data-fk="strength+1"]'); },
+  heroStats: async (p) => { await openHero(p, 'goals'); await pick(p, '[data-fk="tab-stats"]'); await pick(p, '[data-fk="strength+"]'); },
   heroAbilities: async (p) => { await openHero(p, 'abilities'); },
   heroAbilityPick: async (p) => { await openHero(p, 'abilities', 'arcanist'); await pick(p, '[data-fk="slot-1"]'); },
   heroAbilityOpen: async (p) => { await openHero(p, 'abilities', 'arcanist', 4); await pick(p, '[data-fk="ab-void_rift"]'); },
