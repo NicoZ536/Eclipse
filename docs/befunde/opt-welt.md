@@ -4,7 +4,7 @@ Zweig `claude/opt-welt`. Ausgangsstand für alle Vergleiche: `d013a777` (Fassung
 
 ## Kurz
 - **Zeichenbefehle aus Stapeln: 40 bis 72 % weniger, je nach Szene.** Bisher zählten wir einen Stapel als einen Aufruf. Safari macht daraus je Ding einen eigenen Befehl an die Grafikkarte. Gleiche Dinge teilen sich jetzt einen.
-- **Nichts mehr gezeichnet, was ganz neben dem Bild steht:** je Karte im Mittel 8 % weniger Dreiecke der Umgebung.
+- **Nichts mehr gezeichnet, was ganz neben dem Bild steht:** im Mittel über alle Karten 8 % weniger Dreiecke der Umgebung.
 - **Filmschauplätze:** Gras und Steine sind ein Aufruf je Art statt eines je Bodenfeld.
 - **Das Bild ist gleich.** Wo etwas abweicht, sind es höchstens elf einzelne Bildpunkte von 1,7 Millionen (siehe „Bildvergleich“).
 - **Offen:** Was die gesparten Befehle auf dem Gerät bringen, lässt sich hier nicht messen (siehe „Am Gerät“).
@@ -20,7 +20,8 @@ Gelesen ist der Hauptzweig von ANGLE am 29.12.2026. Welchen Stand die Safari-Fas
 | 1 | Dinge mit derselben Dreiecksliste gehen als Exemplare eines Abschnitts hinüber (`multiDrawElementsInstancedWEBGL`). Gilt für Requisiten, ihre Schatten, benutzbare Dinge und die Körper der Effekte | `core/drawRuns.ts`, `environment/sieve.ts`, `fx/zonesGl.ts` |
 | 2 | Liegt die Hüllkugel eines stehenden Dings auf dem Bildrand, zählt seine wirkliche Ausdehnung samt Wind und Bewegung. Für Bild und Schatten getrennt | `Gate` in `environment/sieve.ts` |
 | 3 | Gras, Ähren und Steine der Filme: ein Netz je Art, in den Puffer kommt nur, was im Bild liegt | `film/flock.ts`, `film/stage.ts` |
-| 4 | Das Bild des Holzschilds (2304 Punkte breit, rund 14 MB mit Verkleinerungen) geht vor dem Bild auf die Grafikkarte statt mitten im Durchgang. Aussehen unverändert | `objects/keepsakeKinds.ts` |
+| 4 | Kommentare in Shadertexten werden nicht mehr ausgeliefert | `tools/bau.ts`, `vite.config.ts` |
+| 5 | Das Bild des Holzschilds (2304 Punkte breit, rund 14 MB mit Verkleinerungen) geht vor dem Bild auf die Grafikkarte statt mitten im Durchgang. Aussehen unverändert | `objects/keepsakeKinds.ts` |
 
 ## Vorher und nachher
 **Echte Befehle aus Stapeln je Bild** (`teilaufrufe` in `e2e/bildlast.mjs`, iPhone quer, Mittel):
@@ -42,16 +43,42 @@ Am PC auf Hoch (1920 × 1080) sind es in fünf Szenen 43 bis 56 % weniger.
 
 | Umgebung je Bild | vorher | nachher |
 |---|---|---|
-| Befehle im Bild, bei Stapeln je Ding | BEFEHLE_VOR | 58 |
-| Befehle im Schatten | SCHATTEN_VOR | 26 |
+| Befehle im Bild, bei Stapeln je Ding | 101 | 58 |
+| Befehle im Schatten | 57 | 26 |
 | Dreiecke im Bild | 61.570 | 56.832 |
 | Dreiecke im Schatten | 15.137 | 14.048 |
 | Dinge ganz außerhalb des Bilds | 9,5 | 0,8 |
 
-FILMTABELLE
+**Filme** (`filmvergleich.mjs`, 19 Filme zu je drei Zeitpunkten). Weniger wird es dort, wo Gras, Ähren oder Steine stehen:
+
+| Film, Zeitpunkt | Aufrufe | Dreiecke |
+|---|---|---|
+| Die Kette, 9 s | 60 → 25 | 165.674 → 134.409 |
+| Die Laterne, 12 s | 96 → 77 | 169.787 → 158.066 |
+| Kapitel 1 bis 3, 9 s | 69 bis 71 → 58 bis 60 | rund 167.000 → 165.000 |
+| Schlussfilm, 18 s | 31 → 22 | 101.052 → 65.724 |
+| Ende der Kette, 9 s | 43 → 36 | 176.399 → 124.319 |
+
+**Rechenzeit:** Die Auswahl kostet je Bild etwa gleich viel wie vorher: 0,08 ms gegen 0,08 bis 0,09 ms ohne das genaue Vermessen (Wald, im Lauf, Prüfrechner). Sie legt dabei keinen Speicher mehr an, den die Müllabfuhr einsammeln müsste.
+
+**Laden:** Die Weltdatei liegt wieder unter ihrer Grenze von 380 kB. Vorher war dort nur 0,5 kB frei. Kommentare in Shadertexten werden jetzt beim Bauen entfernt (`shaderPlain` in `tools/bau.ts`), allein in dieser Datei 15 kB unkomprimiert.
+
+**Kartenwechsel:** Nach zwei Runden durch Zuflucht, Wald, Zitadelle und Frostkrone sind Netze, Texturen, Programme und Speicher auf die Nachkommastelle gleich wie im Ausgangsstand.
 
 ## Bildvergleich
-BILDVERGLEICH
+Verglichen gegen `d013a777`, Punkt für Punkt, mit festem Startwert und angehaltener Zeit.
+
+| Was | Ergebnis |
+|---|---|
+| Neun Szenen, iPhone quer, Mittel (`e2e/bildlast.mjs`) | vier gleich, sonst 2 bis 11 von 1,69 Mio. Punkten |
+| Fünf Szenen, 1920 × 1080, Hoch | vier Szenen gleich oder 1 bis 5 Punkte; in der Zuflucht nur das Schildbild, das in einem der Läufe noch nicht geladen war |
+| Lauf mit Zoomfahrt in fünf Gebieten, 65 Bilder | 44 gleich, sonst höchstens 20 Punkte |
+| Lichtsand, Nebelmeer, Morgenland, 1920 × 1080, Hoch | sechs Bilder, größte Abweichung 11 von 255 |
+| 19 Filme, 57 Bilder bei einfacher Dichte | alle gleich |
+
+Die Abweichungen sind einzelne Punkte an Stoßkanten, an denen zwei Dinge genau gleich tief liegen: Dort gewinnt, wer zuletzt gezeichnet wird, und die Reihenfolge ist jetzt eine andere. Die stärksten Stellen sind achtfach vergrößert angesehen, ein Unterschied ist nicht zu erkennen. Am Bildrand fehlt nichts.
+
+**Nicht verglichen:** Mittel bei 1920 × 1080, Hoch auf dem iPhone, Türräume und einzelne Aufträge. Sie benutzen denselben Weg wie die geprüften Karten.
 
 ## Gemessen und nicht geändert
 - **Bodenshader:** Er ist im Softwarerenderer mit 40 bis 65 % der größte Posten, davon 57 % das Lesen der Bodentextur. Das Verhältnis ist nicht übertragbar, denn eine Grafikkarte liest Texturen mit eigenen Einheiten. Inkdruck, Lichtkarte, Schatten, Lampen, Arena und Wasser einzeln auszubauen, brachte je höchstens 4 %, also Rauschen. Ohne Bildverlust war nichts zu holen.
@@ -64,6 +91,8 @@ BILDVERGLEICH
 ## Für andere Bereiche
 - **L1, halbe Genauigkeit:** ANGLE übersetzt für Metal keine halbe Genauigkeit; `mediump` kommt in [EmitMetal.cpp](https://github.com/google/angle/blob/main/src/compiler/translator/msl/EmitMetal.cpp) nur bei `tanh` vor. Punkt 6 der Apple-Liste in `leistung-notizen.md` bringt in Safari also nichts.
 - **L1, Zusammenführen:** In `Renderer.ts` stoßen beide Zweige in denselben zwei Zeilen zusammen. Richtig ist beides: `tuneContext(gl); … installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl);`, beim Anlegen und nach einem Kontextverlust.
+- **L4, Bau:** `shaderPlain` steht in `tools/bau.ts` und in der Plugin-Liste von `tests/laden.test.ts`, weil der Test dort mit einer eigenen Kopie der Liste baut. Zum Prüfen in der Entwicklung: `SHADER_PLAIN=1`.
+- **L2 und L4, Speicher:** Eingelesene Modelldateien bleiben nach dem Bau im Speicher (`files` in `imported/index.ts`, `Late.now`); nur die Nahmodelle werden losgelassen. Auf der Entwicklungsseite, die alle Dateien lädt, sind das rund 140 von 236 MB. Im Spiel kommen sie nach und nach dazu, wie viel es dort wird, ist nicht gemessen.
 - **L2:** `aufrufe` allein reicht nicht zum Vergleichen, dazu gehört `teilaufrufe`.
 
 ## Für den Lead
