@@ -19,8 +19,8 @@ export const homePalette = (from: string): PaletteId => HOME[from] ?? 'road';
 const arm = (classId: ClassId, weapon: WeaponType, kind: string, rows: Row[]): ItemBase[] => rows.map(([id, name, g, from, mix, look]) => base('weapon', kind, [`w_${weapon}_${id}`, name, g, from], weaponStats(mix, worthOf(from)), () => ({ pal: homePalette(from), ...look() }), { classId, weapon }));
 const blades = (o: BladeSpec, side?: Solid[], tint?: Partial<Palette>): Look => ({ main: sword(o), ...(side ? { side } : {}), ...(tint ? { tint } : {}) });
 /** Zwei gleiche oder ungleiche Klingen; die linke liegt im Zeichen schräg daneben */
-const pair = (o: BladeSpec, left: Partial<BladeSpec> = {}, tint?: Partial<Palette>): Look => { const l = sword({ ...o, ...left }); return { main: sword(o), side: l, item: [group([0.1, 0, 0.03], sword(o), [0, 0, 0.42]), group([-0.1, 0, -0.03], l, [0, 0, -0.42])], ...(tint ? { tint } : {}) }; };
-const guarded = (o: BladeSpec, side: Solid[], tint?: Partial<Palette>): Look => ({ main: sword(o), side, item: [group([-0.12, 0, -0.06], sword(o), [0, 0, 0.35]), group([0.14, -0.02, 0.02], side, undefined, 0.92)], ...(tint ? { tint } : {}) });
+const pair = (o: BladeSpec, left: Partial<BladeSpec> = {}, tint?: Partial<Palette>): Look => ({ ...duo(sword(o), sword({ ...o, ...left })), ...(tint ? { tint } : {}) });
+const guarded = (o: BladeSpec, side: Solid[], tint?: Partial<Palette>): Look => ({ ...armed(sword(o), side), ...(tint ? { tint } : {}) });
 /** Klinge und Schild aus eigenen Körpern */
 const armed = (main: Solid[], side: Solid[]): Look => ({ main, side, item: [group([-0.12, 0, -0.06], main, [0, 0, 0.35]), group([0.14, -0.02, 0.02], side, undefined, 0.92)] });
 /** Zwei Stücke aus eigenen Körpern, im Zeichen gekreuzt */
