@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import './helpers';
 import { arenaWorld, hero } from './ai.bot';
 import { spec } from './helpers';
+import { NORMAL } from './human';
 import { MISSIONS, specOf } from './missions.rules';
 import { playRun } from './world.bot';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
@@ -16,6 +17,7 @@ import { lure, raiseWard } from '../src/data/quests/ward';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { Classes, Enemies } from '../src/sim/registry';
 import { World } from '../src/sim/World';
+import { navOf } from '../src/sim/ai/nav';
 import { lineClear } from '../src/sim/movement';
 import { bestiary } from '../src/ui/panels/buildings/library';
 
@@ -30,6 +32,12 @@ describe('Gegner', () => {
       for (let i = 0; i < 60 * 15; i++) { w.step(); w.drain(); } expect(site.hp, foe).toBeLessThan(site.stats.maxHp);
     }
   });
+  it('erscheinen in jeder Welle dort, wo auch der Größte bis zum bewachten Ort kommt', () => {
+    const m = MISSIONS.find((x) => x.id === 'valtheris_beacon')!, s = specOf(m, 101), seen = new Set<number>(), shut: string[] = [];
+    playRun({ region: 'valtheris', seed: s.seed, cls: 'soulcaller', companion: 'c_guardian', level: m.level + 3, quest: s.quest, bot: NORMAL, watch: (w) => { const at = w.state.actors.find((a) => a.defId === 'ward_fire' && !a.dead); if (!at || w.state.tick % 30) return;
+      for (const a of w.state.actors) if (a.team === 'foes' && a.radius > 0.85 && !a.dead && a.mem.alert && !seen.has(a.id)) { seen.add(a.id); if (navOf(w).pathLength(a.x, a.z, at.x, at.z, a.radius) === Infinity) shut.push(`${a.defId} ${a.x.toFixed(1)},${a.z.toFixed(1)}`); } } });
+    expect(seen.size).toBeGreaterThan(0); expect(shut).toEqual([]);
+  }, 60000);
   it('kommen an einer Ecke vorbei, auch wenn der Held dabei umherläuft', () => {
     // Fundstelle: Der Ritter drückte im Hammerwerk ohne Ende gegen einen Amboss, weil jede Bewegung des Helden die Zählung seines Stillstands von vorn begann
     const m = MISSIONS.find((x) => x.id === 'ash_hammer')!, w = new World({ ...spec('ashlands', specOf(m, 101).seed), quest: specOf(m, 101).quest }); w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); w.state.gates.forEach((g) => (g.closed = false)); w.state.actors = w.state.actors.filter((a) => a.team !== 'foes');
