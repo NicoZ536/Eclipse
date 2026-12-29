@@ -8,7 +8,7 @@ import * as L from './lightsands_scenes';
 import * as P from './lightsands_scenes2';
 import { cast, crown, denOf, isWhole, lamps } from './free_kit';
 import { EVENTS, LAMPERS_TENT } from './lightsands_frei';
-import { eigen, geregelt, ordnen, sands, type SandLook, type SandRoom } from './lightsands_kit';
+import { clearGates, eigen, geregelt, ordnen, sands, type SandLook, type SandRoom } from './lightsands_kit';
 import { SANDS_POOL } from './lightsands_vorrat';
 import type { Ort } from './orte_kit';
 import type { GenRoom, Plan } from '../plan';
@@ -79,6 +79,7 @@ export const lightsands: RegionGen = {
     scatter(c, 3.6, isWhole(p) ? 0.36 : 0.3, 9, 27, ['rock', 'bones', 'rock'], (g, x, z) => g === G.sand && !p.rooms.some((r) => dist(x, z, r.x, r.z) < r.r * (r === p.boss ? 1.1 : 0.6)), [0.22, 0.45]);
     L.arid(c); L.aroundStones(c); L.clearView(c); if (p.boss.slot === 'boss') L.stairway(c, p);
   },
+  last: clearGates,
 };
 /** Je Auftrag ein eigenes Stück der Wüste: Grundriss in gen/sections/lightsands, Räume in lightsands_orte1–4 */
 const ORTE: Record<string, SandLook> = { sands_trail: TRAIL, sands_lampers: LAMPERS, sands_mirrors: MIRRORS, sands_marshal: MARSHAL, sands_lamps: LAMPS, sands_nesrin: NESRIN, sands_village: VILLAGE, sands_polish: POLISH, sands_well: WELL, sands_chains: CHAINS, sands_moth: MOTH, sands_traders: TRADERS, sands_dark: DUNKEL, sands_colors: COLORS };

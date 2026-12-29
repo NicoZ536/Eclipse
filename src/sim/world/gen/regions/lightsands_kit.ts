@@ -3,7 +3,7 @@
  * tragen hier dieselben Zeichen. Was überall gilt, macht der Bausatz: Jeder Kampf- und Zielraum bekommt Windsteine und eine Kurbel, der Turm steht, wo der Grundriss ihn hinsetzt.
  */
 import { exact } from '../../../../core/exact';
-import type { PropPlacement } from '../../../../contracts/sim';
+import type { LevelMap, PropPlacement } from '../../../../contracts/sim';
 import { TAU, dist } from '../../../../core/math';
 import { bodiesOf } from '../../../colliders';
 import { SHADES, SHADE_LEN, WALL_SHADE } from '../../beam';
@@ -17,7 +17,7 @@ import * as L from './lightsands_scenes';
 import { isFlipped, isFree, isWhole, reserve } from './free_kit';
 import { ort, stageOf, type Ort, type Part, type Patch, type Piece, type Place } from './orte_kit';
 import { LANDMARKS } from '../room';
-import { flood, reached, walkMask } from '../walk';
+import { flood, gateOn, reached, walkMask } from '../walk';
 import type { RegionGen, RoomModule } from './types';
 
 export interface SandRoom extends RoomModule { /** Windsteine im Raum, sonst drei */ stones?: number; /** Mindestabstand der Steine von der Mitte, Anteil des Radius */ share?: number; /** ohne Kurbel: Der Ablauf bringt seine eigene mit, oder hier fällt kein Licht */ crank?: false; /** von Hand gesetzt */ eigen?: true; /** Raumform und Umland, wenn der Ort keinen eigenen Umriss hat (freie Expedition) */ form?: Shape; wand?: number }
@@ -97,13 +97,33 @@ export const geregelt = (m: SandRoom): SandRoom => ({ ...m, shape(x) {
   if (m.crank !== false && ![by / 2, 0].some((k) => apart(x, k, () => L.crank(x, false)))) L.crank(x);
 } });
 /** Nach allem anderen: Was flach in Kurbeln ragt, entfällt, und kein Krug hält ein Wahrzeichen für versperrt */
-export const ordnen = (c: MapCanvas, p: Plan) => { spread(c, p); untangle(c, p); reachable(c, p); };
+export const ordnen = (c: MapCanvas, p: Plan) => { const barred = gateLines(c, p); spread(c, p, barred); untangle(c, p, barred); unveil(c, p); unblock(c, p); reachable(c, p); };
+type Bar = Pt & { rot: number; len: number };
+/** Findet das Tor, das ein Ding mit Halbmesser `reach` berühren würde. Die Pfosten stehen etwas weiter außen als die Sperre. */
+const barredBy = (gates: readonly Bar[]) => (x: number, z: number, reach: number) => gates.find((g) => {
+  const dx = x - g.x, dz = z - g.z, u = exact.cos(g.rot), v = -exact.sin(g.rot), half = g.len / 2 + 0.9, k = Math.max(-half, Math.min(half, dx * u + dz * v));
+  return dist(dx, dz, u * k, v * k) < reach;
+});
+/** Tore entstehen erst nach allem hier, ihre Linie steht aber schon fast fest */
+const gateLines = (c: MapCanvas, p: Plan) => barredBy(p.rooms.filter((r) => r.lock).flatMap((r) => p.links.filter((l) => (l.a === r || l.b === r) && l.kind !== 'secret').flatMap((l) => gateOn(c, l, r, 'portcullis', r.slot === 'boss') ?? [])));
+/** Zwei Windsteine behält jeder Raum. Steht dieser hier darüber hinaus? */
+const spare = (props: readonly PropPlacement[], rooms: readonly (Pt & { r: number })[], p: Pt) => rooms.every((r) => dist(r.x, r.z, p.x, p.z) > r.r + 2 || props.filter((q) => q.kind === 'wind_stone' && dist(q.x, q.z, r.x, r.z) < r.r + 1).length > 2);
+/** Letzter Blick auf die fertige Karte: Rückte ein Tor beim Feinschliff doch noch an einen Windstein, entfällt der Stein, und eine Kurbel weicht einen Schritt aus */
+export function clearGates(m: LevelMap) {
+  const barred = barredBy(m.gates);
+  for (const q of [...m.props]) if (q.kind === 'wind_stone' && barred(q.x, q.z, q.collide + 1.3) && spare(m.props, m.rooms, q)) m.props = m.props.filter((o) => o !== q);
+  const free = (x: number, z: number) => !m.solid[Math.floor(z) * m.w + Math.floor(x)] && !barred(x, z, 1.5) && m.props.every((q) => q.collide <= 0 || dist(q.x, q.z, x, z) > q.collide + 1.1);
+  for (const i of m.interactables) {
+    if (i.kind !== 'crank' || !barred(i.x, i.z, 1.2)) continue; const { x, z } = i; let ok = false;
+    for (let d = 0.4; d <= 3 && !ok; d += 0.4) for (let k = 0; k < 12 && !ok; k++) { const a = (k / 12) * TAU, u = x + exact.sin(a) * d, v = z + exact.cos(a) * d; if (free(u, v)) { i.x = u; i.z = v; ok = true; } }
+  }
+}
 /** Abläufe stellen ihre Dinge nach der Kurbel auf. Steht ihr etwas zu nah, rückt sie an die nächste freie Stelle im Raum */
-function spread(c: MapCanvas, p: Plan) {
+function spread(c: MapCanvas, p: Plan, barred: ReturnType<typeof gateLines>) {
   const near = (i: Pt, x: number, z: number, d: number) => c.interactables.some((o) => o !== i && o.kind !== 'breakable' && dist(o.x, o.z, x, z) < d);
   for (const i of c.interactables) {
-    if (i.kind !== 'crank' || i.data.event || !near(i, i.x, i.z, 2.2)) continue; const r = p.rooms.find((q) => q.id === i.roomId); let at: Pt | null = null; if (!r) continue;
-    for (let d = 1; d < 9 && !at; d += 0.7) for (let k = 0; k < 16 && !at; k++) { const a = (k / 16) * TAU, x = i.x + exact.sin(a) * d, z = i.z + exact.cos(a) * d; if (dist(x, z, r.x, r.z) < r.r - 1.2 && c.clear(x, z, 1.3) && !near(i, x, z, 2.8)) at = { x, z }; }
+    if (i.kind !== 'crank' || i.data.event || !(near(i, i.x, i.z, 2.2) || barred(i.x, i.z, 1.4))) continue; const r = p.rooms.find((q) => q.id === i.roomId); let at: Pt | null = null; if (!r) continue;
+    for (let d = 1; d < 9 && !at; d += 0.7) for (let k = 0; k < 16 && !at; k++) { const a = (k / 16) * TAU, x = i.x + exact.sin(a) * d, z = i.z + exact.cos(a) * d; if (dist(x, z, r.x, r.z) < r.r - 1.2 && c.clear(x, z, 1.3) && !near(i, x, z, 2.8) && !barred(x, z, 1.8)) at = { x, z }; }
     if (at) { i.x = at.x; i.z = at.z; }
   }
 }
@@ -121,6 +141,40 @@ export function sands(l: SandLook, whole: RegionGen): RegionGen {
   };
 }
 
+/** Fallenkrüge eines Ablaufs treten hinter Windsteinen hervor, und lose Kisten stecken nicht in großen Dingen */
+function unveil(c: MapCanvas, p: Plan) {
+  const stones = c.props.filter((q) => q.kind === 'wind_stone'), big = c.props.filter((q) => !q.hidden && q.collide >= 0.7);
+  const veiled = (x: number, z: number) => stones.some((s) => { const dx = s.x - x, dz = s.z - z, along = (dx + dz) * 0.7071; return along > -0.4 && along < 4.8 && Math.abs(dx - dz) * 0.7071 < s.collide + 0.7; });
+  const alone = (i: Pt, x: number, z: number) => c.interactables.every((o) => o === i || o.data.trail || dist(o.x, o.z, x, z) > (o.data.role === 'trap' ? 4.2 : 2.4));
+  for (const i of c.interactables) {
+    if (i.data.role !== 'trap' || !veiled(i.x, i.z)) continue; const r = p.rooms.find((q) => q.id === i.roomId); let at: Pt | null = null; if (!r) continue;
+    for (let d = 1; d < 9 && !at; d += 0.7) for (let k = 0; k < 16 && !at; k++) { const a = (k / 16) * TAU, x = i.x + exact.sin(a) * d, z = i.z + exact.cos(a) * d; if (dist(x, z, r.x, r.z) < r.r - 1.6 && c.clear(x, z, 1.2) && !veiled(x, z) && alone(i, x, z)) at = { x, z }; }
+    if (at) { i.x = at.x; i.z = at.z; }
+  }
+  c.interactables = c.interactables.filter((i) => i.kind !== 'breakable' || !!i.data.stack || !big.some((q) => dist(q.x, q.z, i.x, i.z) < q.collide + 1.3));
+}
+
+/**
+ * Dinge der Aufträge sind unantastbar: Stehen sie in einer engen Mündung, räumt die Schlussprüfung vergeblich alles andere weg, und der Raum dahinter bleibt zu.
+ * Darum rücken sie hier an die nächste Stelle ihres Raums, an der jeder Raum erreichbar bleibt.
+ */
+function unblock(c: MapCanvas, p: Plan) {
+  const owner = (q: PropPlacement) => c.interactables.find((i) => (i.kind === 'beat' || i.kind === 'quest') && i.data.x === undefined && dist(i.x, i.z, q.x, q.z) < 0.3);
+  const fixed = c.props.filter((q) => q.collide > 0 && owner(q)); if (!fixed.length) return;
+  const cut = (props: PropPlacement[]) => { const seen = flood(walkMask({ w: c.w, h: c.h, solid: c.solid, props }, 0.6), c.w, p.start.x, p.start.z); return p.rooms.filter((r) => !reached(seen, c.w, r.x, r.z, r.core + 3)).length; };
+  const least = cut([]);
+  for (let turn = 0; turn < 4 && cut(fixed) > least; turn++) {
+    // Übrig bleibt nur, was wirklich zusammen sperrt
+    let block = fixed; for (const q of fixed) { const rest = block.filter((o) => o !== q); if (cut(rest) > least) block = rest; }
+    const q = block[0]!, i = owner(q)!, room = p.rooms.find((r) => r.id === i.roomId) ?? p.rooms.reduce((a, b) => (dist(b.x, b.z, q.x, q.z) - b.r < dist(a.x, a.z, q.x, q.z) - a.r ? b : a)), { x, z } = q; let ok = false;
+    for (let d = 1; d < room.r * 1.6 && !ok; d += 0.8) for (let k = 0; k < 16 && !ok; k++) {
+      const a = (k / 16) * TAU, u = x + exact.sin(a) * d, v = z + exact.cos(a) * d; if (dist(u, v, room.x, room.z) > room.r - 1.8 || dist(u, v, room.x, room.z) < room.r * 0.4) continue;
+      if (!c.clear(u, v, q.collide + 0.4, { lane: true }) || c.interactables.some((o) => o !== i && !o.data.trail && dist(o.x, o.z, u, v) < 3)) continue; q.x = u; q.z = v; ok = cut(fixed) <= least || (block.length > 1 && cut(block) <= least);
+    }
+    if (!ok) { q.x = x; q.z = z; return; } i.x = q.x; i.z = q.z;
+  }
+}
+
 /** Krüge und Funde hinter einem Wahrzeichen: Kommt dort niemand hin, müsste sonst das Wahrzeichen weichen. Krüge entfallen, Funde rücken an die nächste freie Stelle davor. */
 function reachable(c: MapCanvas, p: Plan) {
   const seen = flood(walkMask(c, 0.9), c.w, p.start.x, p.start.z), big = c.props.filter((q) => LANDMARKS.has(q) && q.collide >= 0.8);
@@ -134,13 +188,17 @@ function reachable(c: MapCanvas, p: Plan) {
 }
 
 /** Zuletzt: Was flach neben Kurbel, Spiegel oder Brunnen liegt und in sie hineinragt, entfällt. Ein Windstein, der zu dicht steht, rückt weg, denn seinen Schatten braucht der Raum. */
-function untangle(c: MapCanvas, plan: Plan) {
-  const things = c.interactables.flatMap((i) => (i.kind === 'breakable' ? [] : thingSpot(i) ?? [])), hit = (p: PropPlacement) => { const s = propSpot(p); return s ? things.find((t) => jammed(t, s)) : undefined; }, gone = new Set<PropPlacement>();
+function untangle(c: MapCanvas, plan: Plan, barred: ReturnType<typeof gateLines>) {
+  const things = c.interactables.flatMap((i) => (i.kind === 'breakable' ? [] : thingSpot(i) ?? []));
+  const hit = (p: PropPlacement) => { const s = propSpot(p); return (s ? things.find((t) => jammed(t, s)) : undefined) ?? (p.kind === 'wind_stone' ? barred(p.x, p.z, p.collide + 1.4) : undefined); }, gone = new Set<PropPlacement>();
   for (const p of c.props) {
     if (p.hidden) continue; const t = hit(p); if (!t) continue; if (p.kind !== 'wind_stone') { if (p.collide <= 0) gone.add(p); continue; }
-    const { x, z } = p, away = exact.atan2(x - t.x, z - t.z), mid = plan.rooms.find((r) => dist(r.x, r.z, x, z) < r.r + 3), free = () => !hit(p) && !(mid && dist(mid.x, mid.z, p.x, p.z) < mid.r * 0.4 + 1.1) && !c.lane[c.idx(p.x, p.z)] && c.props.every((o) => o === p || o.collide <= 0 || dist(o.x, o.z, p.x, p.z) > o.collide + p.collide); let ok = false;
-    for (let d = 0.3; d <= 1.8 && !ok; d += 0.3) for (const turn of [0, 0.5, -0.5, 1, -1]) { p.x = x + exact.sin(away + turn) * d; p.z = z + exact.cos(away + turn) * d; if ((ok = free())) break; }
-    if (!ok) { p.x = x; p.z = z; }
+    const { x, z } = p, away = exact.atan2(x - t.x, z - t.z), mid = plan.rooms.find((r) => dist(r.x, r.z, x, z) < r.r + 3), free = () => !hit(p) && !(mid && dist(mid.x, mid.z, p.x, p.z) < mid.r * 0.4 + 1.1) && !(mid && dist(mid.x, mid.z, x, z) < mid.r + 1.5 && dist(mid.x, mid.z, p.x, p.z) > mid.r + 1.3) && !c.lane[c.idx(p.x, p.z)] && c.props.every((o) => o === p || o.collide <= 0 || dist(o.x, o.z, p.x, p.z) > o.collide + p.collide); let ok = false;
+    const inGate = !!barred(x, z, p.collide + 1.4);
+    for (let d = 0.3; d <= (inGate ? 4.5 : 1.8) && !ok; d += 0.3) for (const turn of inGate ? [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2] : [0, 0.5, -0.5, 1, -1]) { p.x = x + exact.sin(away + turn) * d; p.z = z + exact.cos(away + turn) * d; if ((ok = free())) break; }
+    // Kein Platz neben dem Tor: irgendwo im selben Raum, wo man noch vorbeikommt
+    if (!ok && inGate && mid) for (let d = mid.r - 1.6; d > mid.r * 0.4 + 1.2 && !ok; d -= 0.8) for (let k = 0; k < 24 && !ok; k++) { const a = (k / 24) * TAU; p.x = mid.x + exact.sin(a) * d; p.z = mid.z + exact.cos(a) * d; ok = !c.solid[c.idx(p.x, p.z)] && free(); }
+    if (!ok) { p.x = x; p.z = z; if (inGate && spare(c.props.filter((q) => !gone.has(q)), plan.rooms, p)) gone.add(p); }
   }
   if (gone.size) c.props = c.props.filter((p) => !gone.has(p));
 }
