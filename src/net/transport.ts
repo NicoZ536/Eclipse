@@ -16,10 +16,10 @@ export class LoopbackTransport implements Transport {
   open = true; backlog = 0; peer!: LoopbackTransport;
   onOpen: Transport['onOpen'] = null; onReliable: Transport['onReliable'] = null; onFast: Transport['onFast'] = null; onClose: Transport['onClose'] = null;
   bytes = 0; private q: { at: number; seq: number; run: () => void }[] = []; private n = 0; private lastReliable = 0; private now = 0;
-  constructor(private o: { latency: number; jitter: number; loss: number; random: () => number }) {}
-  static pair(o = { latency: 0.05, jitter: 0.01, loss: 0.02, random: Math.random }) { const a = new LoopbackTransport(o), b = new LoopbackTransport(o); a.peer = b; b.peer = a; return [a, b] as const; }
+  constructor(private o: { latency: number; jitter: number; loss: number; random: () => number; /** auch Bilder und Eingaben in Reihenfolge, wie beim WebSocket über TCP */ ordered?: boolean; /** Anteil der Nachrichten, die alles dahinter aufhalten, bis sie wiederholt sind (s) */ stall?: { share: number; sec: number } }) {}
+  static pair(o: ConstructorParameters<typeof LoopbackTransport>[0] = { latency: 0.05, jitter: 0.01, loss: 0.02, random: Math.random }) { const a = new LoopbackTransport(o), b = new LoopbackTransport(o); a.peer = b; b.peer = a; return [a, b] as const; }
   sendReliable(t: string) { if (!this.open) return; this.bytes += t.length; const at = Math.max(this.lastReliable, this.now + this.o.latency + this.o.random() * this.o.jitter); this.lastReliable = at; this.q.push({ at, seq: this.n++, run: () => this.peer.onReliable?.(t) }); }
-  sendFast(d: Uint8Array) { if (!this.open) return; this.bytes += d.length; if (this.o.random() < this.o.loss) return; const c = d.slice(); this.q.push({ at: this.now + this.o.latency + this.o.random() * this.o.jitter, seq: this.n++, run: () => this.peer.onFast?.(c) }); }
+  sendFast(d: Uint8Array) { if (!this.open) return; this.bytes += d.length; if (this.o.random() < this.o.loss) return; const c = d.slice(); let at = this.now + this.o.latency + this.o.random() * this.o.jitter; if (this.o.stall && this.o.random() < this.o.stall.share) at += this.o.stall.sec; if (this.o.ordered) this.lastReliable = at = Math.max(at, this.lastReliable); this.q.push({ at, seq: this.n++, run: () => this.peer.onFast?.(c) }); }
   advance(dt: number) { this.now += dt; const due = this.q.filter((m) => m.at <= this.now).sort((a, b) => a.at - b.at || a.seq - b.seq); this.q = this.q.filter((m) => m.at > this.now); for (const m of due) if (this.peer.open) m.run(); }
   close() { if (!this.open) return; this.open = false; this.q = []; this.onClose?.('geschlossen'); if (this.peer.open) this.peer.close(); }
 }
