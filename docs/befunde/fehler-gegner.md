@@ -426,4 +426,5 @@ Zweite Session (N3). Alle 68 Figuren von acht Seiten im Stand und im Lauf, Händ
 
 ### Für den Lead (Nachprüfung)
 
+- Schanzgräber (`sol_sapper`), beide Hinweise erledigt: Der neuere Stand 5fccae12 reicht und ist hier wie auf dem Zielzweig drin. `modelle.spannung` und `figures.durchblick` sind grün; bei 20 Startwerten höchstens 80 cm² offen in Bewegung (Grenze 150). Ein neuer Lauf von `rueckseiten.mjs` ist nicht nötig.
 - F3 macht Sprünge etwas gefährlicher: Wer in der roten Bahn stehen bleibt, wird jetzt wirklich getroffen. Fächer und Geschosse zeigen weiter nur die Richtung.
