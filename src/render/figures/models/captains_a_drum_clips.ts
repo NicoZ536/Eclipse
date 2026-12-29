@@ -1,7 +1,8 @@
 /** Bewegungen Tjarks. Der Bauch führt, die Arme sind kurz und schnell; zwischen den Angriffen trommelt er weiter. Berührung bei u = 1,06. */
 import type { Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
-import { C, STAY, act, bell, blow, scene } from './captains_a_kit';
+import { C, STAY, bell, scene } from './captains_a_kit';
+import { deed, force, hit, over } from './captains_force';
 import { jar, pant, ramp, seen } from './wardens_b_kit';
 
 /** Der rechte Schlägel ist unterwegs, danach zieht er einen neuen aus dem Gürtel */ export const malletGone = (id: string, u: number) => id === 'tj_throw' && u > 1.05 && u < 2.1;
@@ -38,10 +39,47 @@ const MARCH: Key[] = [
   { u: 0.3, hip: [0.06, -0.08, 0], hipR: [-0.06, 0, 0.05], spine: [-0.1, 0, 0], chest: [-0.1, 0, 0], R: [-0.5, 0.3, 0.4], dR: [-0.1, 0.98, 0.1], fR: [-0.05, 0.3, 0.2, -0.1], fL: [0.04, 0, 0] }, { u: 0.5, hip: [0, -0.14, 0], fR: [-0.05, 0, 0.05] }, { u: 0.76, hip: [-0.06, -0.06, 0], R: [-0.44, 0.76, 0.3], dR: [-0.05, 0.99, 0.05], L: [0.3, 0.1, 0.6], dL: [-0.2, 0.9, 0.3], fL: [0.05, 0.4, 0.26, -0.1] }, { u: 0.94, fL: [0.05, 0.3, 0.26, 0] },
   { u: 1.06, hip: [0, -0.24, 0.08], hipR: [0.12, 0, 0], spine: [0.1, 0, 0], chest: [0.12, 0, 0], head: [-0.3, 0, 0], R: [-0.2, 0.1, 0.9], dR: [0, 0.1, 0.99], L: [0.02, -0.24, 0.7], dL: [-0.46, -0.3, 0.84], jaw: 1, fR: [-0.06, 0, -0.2, 0.3], fL: [0.06, 0, 0.26] }, { u: 1.8, hip: [0, -0.2, 0.06], hipR: [0.1, 0, 0], head: [-0.3, 0, 0], R: [-0.2, 0.06, 0.9], dR: [0, 0.1, 0.99], jaw: 0.7, fR: [-0.06, 0, -0.2, 0.2], fL: [0.06, 0, 0.26] }, { u: 2.5, hip: [0, -0.06, 0] },
 ];
+/** Schlägel auf dem Fell, rechts und links, darüber gehoben */ const DOWN_R = { R: [-0.02, -0.26, 0.7], dR: [0.46, -0.34, 0.82] } as const, DOWN_L = { L: [0.02, -0.26, 0.7], dL: [-0.46, -0.34, 0.82] } as const, UP_R = { R: [-0.3, 0.22, 0.54], dR: [0.3, 0.92, 0.2] } as const, UP_L = { L: [0.3, 0.22, 0.54], dL: [-0.3, 0.92, 0.2] } as const;
+/** Er zählt sich ein: eins rechts, und zwei links. Erst auf drei holt der ganze Bauch aus */
+const COUNT = [
+  { u: 0.1, ...UP_R, ...DOWN_L, hip: [0, -0.04, -0.04] }, { u: 0.21, ...DOWN_R, ...UP_L, hip: [0.02, -0.14, 0], chest: [0.08, 0.04, 0], head: [0.12, 0, 0.06] }, { u: 0.37, ...UP_R, ...DOWN_L, hip: [-0.02, -0.15, 0], chest: [0.08, -0.04, 0], head: [0.12, 0, -0.06] },
+] as unknown as Key[];
+const from = (k: Key[], u: number) => k.filter((q) => q.u >= u);
+// Zwei Hiebe auf eins und zwei; dazwischen schwingt ihn der Bauch herum
+const TWICE: Key[] = over(COUNT, from(MALLETS, 0.8), [
+  { u: 0.6, hip: [0, -0.1, -0.12], hipR: [-0.02, -0.5, 0], spine: [-0.08, -0.24, 0], chest: [-0.08, -0.3, 0.06], head: [0, 0.8, 0], R: [-0.62, 0.42, 0.06], dR: [-0.3, 0.84, -0.1], L: [0.22, -0.1, 0.74], dL: [-0.2, 0.3, 0.9], fR: [-0.08, 0, -0.26, 0, -0.3], fL: [0.08, 0, 0.12] },
+  { u: 0.86, hip: [-0.02, -0.06, -0.2], fR: [-0.08, 0, -0.32, 0.1, -0.4], fL: [0.08, 0.16, 0.16, -0.25] },
+  { u: 2.3, hip: [0, -0.16, 0.06], hipR: [-0.04, 0.1, 0], spine: [-0.02, 0.04, 0], chest: [0.02, 0.06, 0], head: [-0.1, -0.1, 0.06], R: [-0.3, 0.14, 0.6], dR: [0.2, 0.9, 0.3], ...DOWN_L } as unknown as Key,
+]);
+/** Versteck: Zwischen den Hieben dreht er sich einmal ganz um seine Trommel */
+const PIROUETTE: Key[] = over(TWICE, [
+  { u: 1.36, root: [0.5, 0, 0, 0, 0] }, { u: 1.6, hip: [0, -0.1, -0.06], hipR: [-0.1, 0.2, 0], spine: [-0.1, 0.1, 0], chest: [-0.1, 0.16, 0], head: [0, 0.5, 0], R: [-0.66, 0.2, 0.3], dR: [-0.5, 0.8, 0.2], root: [Math.PI * 1.15, 0, 0, 0.05, 0], fR: [-0.08, 0.07, 0.06, 0.4], fL: [0.08, 0, 0, 0.4] }, { u: 1.84, root: [Math.PI * 2, 0, 0, 0, 0] }, { u: 3, root: [Math.PI * 2, 0, 0, 0, 0] },
+]);
+// Bauchstoß: wippt zweimal an, der Kessel schwingt mit, dann geht das Becken vor. Danach federt der Bauch
+const BUMP: Key[] = over(BELLY, [
+  { u: 0.2, hip: [0, -0.1, 0.1], hipR: [-0.14, 0, 0], spine: [-0.1, 0, 0], chest: [-0.06, 0, 0], head: [0.06, 0, 0], R: [-0.6, -0.1, 0.4], L: [0.6, -0.1, 0.4] }, { u: 0.62, hip: [0, -0.18, -0.12], hipR: [0.08, 0, 0], spine: [0.1, 0, 0], chest: [0.08, 0, 0], head: [-0.24, 0, 0] },
+  { u: 0.86, hip: [0, -0.32, -0.34] }, { u: 1.5, hip: [0, -0.24, 0.16], hipR: [-0.14, 0, 0], spine: [-0.14, 0, 0], fR: [-0.1, 0.05, 0.3, 0.1], fL: [0.1, 0, -0.26, 0.6] },
+  { u: 2.24, hip: [0, -0.2, 0.06], hipR: [0.06, 0, 0], spine: [0.04, 0, 0], chest: [0.06, 0, 0], head: [-0.06, 0, 0], R: [-0.7, -0.1, 0.3], L: [0.7, -0.1, 0.3], fR: [-0.1, 0, 0.36], fL: [0.1, 0, -0.1, 0.1] }, { u: 2.46, hip: [0, -0.1, 0.1], hipR: [-0.12, 0, 0], spine: [-0.1, 0, 0], fR: [-0.1, 0, 0.36], fL: [0.1, 0, -0.1] },
+]);
+// Wurf: tippt den Takt mit der Linken weiter, während die Rechte ausholt, und dirigiert dem Schlägel hinterher
+const TOSS: Key[] = over(HURL, [
+  { u: 0.16, ...DOWN_L, R: [-0.4, 0.1, 0.5], dR: [0, 0.96, 0.2], hip: [0, -0.12, 0.02], head: [0.08, 0.1, 0] } as unknown as Key, { u: 0.62, hip: [-0.02, -0.18, -0.16], hipR: [-0.06, -0.62, 0], spine: [-0.12, -0.26, 0], chest: [-0.14, -0.32, 0.1], head: [0.04, 0.96, 0], R: [-0.6, 0.5, -0.24], dR: [-0.3, 0.8, -0.5] },
+  { u: 1.62, hip: [0.02, -0.18, 0.16], hipR: [0.1, 0.3, 0], spine: [0.08, 0.14, 0], chest: [0.06, 0.18, 0], head: [-0.24, -0.4, 0.08], R: [0.16, 0.2, 0.86], dR: [0.2, 0.7, 0.7], L: [0.6, 0.0, 0.2], fR: [-0.1, 0, -0.2, 0.2], fL: [0.1, 0, 0.36] },
+]);
+/** Versteck: kegelt ihn aus der Kniebeuge von unten herauf */
+const BOWL: Key[] = over(TOSS, [
+  { u: 0.62, hip: [0, -0.3, -0.12], hipR: [0.16, -0.6, 0], spine: [0.1, -0.26, 0], chest: [0.06, -0.3, 0], head: [-0.3, 0.96, 0], R: [-0.64, -0.6, -0.2], dR: [-0.3, -0.5, -0.7] }, { u: 0.86, hip: [-0.02, -0.4, -0.2], hipR: [0.18, -0.84, 0], spine: [0.12, -0.32, 0], chest: [0.08, -0.4, 0], head: [-0.36, 1.2, 0], R: [-0.6, -0.5, -0.5], dR: [-0.2, -0.3, -0.9] },
+  { u: 0.98, R: [-0.6, -0.84, 0.1], dR: [-0.1, -0.7, 0.6] }, { u: 1.06, hip: [0, -0.36, 0.2], hipR: [0.2, 0.14, 0], R: [-0.4, -0.2, 0.86], dR: [0, 0.2, 0.97] }, { u: 1.36, hip: [0, -0.18, 0.26], hipR: [-0.02, 0.36, 0], spine: [-0.06, 0.2, 0], chest: [-0.1, 0.26, 0], head: [-0.1, -0.5, 0], R: [-0.2, 0.66, 0.6], dR: [0.1, 0.9, 0.2] },
+]);
+// Gleichschritt: hebt die Knie bis an die Trommel, auf drei fahren beide Schlägel herab; im Ausklang tritt er weiter
+const PARADE: Key[] = over(MARCH, [
+  { u: 0.16, hip: [0.04, -0.1, 0], ...DOWN_L } as unknown as Key, { u: 0.3, hipR: [-0.1, 0, 0.1], chest: [-0.12, 0, -0.06], head: [0, 0, 0.1], fR: [-0.05, 0.36, 0.26, -0.1] }, { u: 0.5, hip: [0, -0.2, 0.02], hipR: [0.02, 0, 0], chest: [0.04, 0, 0], head: [0.1, 0, 0], ...DOWN_R, fL: [0.04, 0, 0] } as unknown as Key, { u: 0.76, hipR: [-0.12, 0, -0.1], chest: [-0.2, 0, 0.06], head: [-0.05, 0, -0.1], fR: [-0.05, 0, 0.05] },
+  { u: 1.02, fL: [0.06, 0, 0.26] }, { u: 2.1, fR: [-0.06, 0, -0.2], hip: [0.05, -0.12, 0], hipR: [-0.04, 0, 0.06], ...UP_R, ...DOWN_L } as unknown as Key, { u: 2.3, fR: [-0.06, 0.26, 0.06, -0.1], hip: [0.05, -0.1, 0] }, { u: 2.5, fR: [-0.06, 0, -0.05], hip: [0, -0.18, 0], ...DOWN_R, ...UP_L, fL: [0.06, 0, 0.2] } as unknown as Key, { u: 2.8, hip: [0, -0.07, 0], ...DOWN_L, R: [-0.06, 0, 0.66] } as unknown as Key,
+]);
 const SIT: Omit<Key, 'u'> = { hip: [0, -0.56, -0.1], hipR: [-0.12, 0, 0], spine: [0.12, 0, 0.03], chest: [0.16, 0, 0.04], head: [0.16, 0, 0.1], R: [-0.4, -0.66, 0.4], dR: [-0.2, -0.1, 0.95], L: [0.4, -0.66, 0.4], dL: [0.2, -0.1, 0.95], fR: [-0.14, 0.02, 0.46, -0.4], fL: [0.14, 0.02, 0.5, -0.4] };
 
 const flurry = (p: Float32Array, t: number, u: number) => { const k = bell(u, 0.98, 1.06, 2.0, 2.3), a = Math.sin(t * 26), b = Math.sin(t * 26 + 2.4); p[C.R + 1]! += 0.07 * a * k; p[C.dR + 1]! += 0.4 * a * k; p[C.L + 1]! += 0.07 * b * k; p[C.dL + 1]! += 0.4 * b * k; p[C.head]! += 0.03 * Math.sin(t * 52) * k; };
-const twice = blow(MALLETS, 0.5, { sustain: true }), roll = act(ROLL, { add: flurry }), hurl = blow(HURL, 0.4), march = act(MARCH, { add: (p, t, u) => jar(0.06)(p, t, u) }), belly = { k: seen(BELLY), o: { run: true, fullBody: true, blend: 0.16 } };
+const BEAT = { hits: [1.09, 1.85], main: 'both', rest: 2.1, waves: 1 } as const, SOFT = { sustain: true, follow: 0.11, swing: 0.13 } as const, twice = hit(TWICE, 0.55, BEAT, SOFT), roll = deed(ROLL, { ring: 0 }, { add: flurry }), hurl = hit(TOSS, 0.45, { waves: 1 }), march = deed(PARADE, { ring: 0 }, { add: (p, t, u) => jar(0.06)(p, t, u) }), belly = force({ k: seen(BUMP), o: { run: true, fullBody: true, blend: 0.16 } }, { rest: 1.98, ring: 0.5, waves: 1.3 });
 export const DRUM_CLIPS: ClipSet = {
   attack1: twice, attack2: twice, attack3: twice, sweep: twice, thrust: hurl, throw: hurl, dash: belly, castGround: roll, channel: roll, slam: roll, heavy: roll, summon: roll, roar: march, shout: march, castUp: march, cast: march, spin: twice, leap: roll,
   // Taumeln: aus dem Takt, er plumpst auf den Hosenboden, die Trommel im Schoß
@@ -50,6 +88,7 @@ export const DRUM_CLIPS: ClipSet = {
   death: scene(3.4, [{ u: 0.22, hip: [0.04, -0.06, -0.18], hipR: [-0.22, 0.1, 0.05], chest: [-0.2, 0.1, 0.08], head: [0.3, -0.2, 0.1], R: [-0.8, 0.2, 0.1], L: [0.8, 0.2, 0.1], fR: [-0.1, 0, -0.34, 0.3], fL: [0.1, 0.14, 0.2, -0.3] }, { u: 0.75, ...SIT, hip: [0, -0.6, -0.12] }, { u: 1.1, ...SIT, R: [-0.02, 0.0, 0.7], dR: [0.46, 0.4, 0.8] }, { u: 1.3, ...SIT, R: [-0.02, -0.24, 0.7], dR: [0.46, -0.3, 0.84] }, { u: 1.75, ...SIT, R: [-0.02, -0.1, 0.7], dR: [0.46, 0.2, 0.84], head: [0.2, 0, 0.06] }, { u: 2.0, ...SIT, R: [-0.02, -0.24, 0.7], dR: [0.46, -0.3, 0.84], head: [0.3, 0, 0.06] }, { u: 2.8, ...SIT, hipR: [0.1, 0, 0], spine: [0.3, 0, 0.04], chest: [0.3, 0, 0.06], head: [0.6, 0.2, 0.2], R: [-0.1, -0.4, 0.66], dR: [0.4, -0.2, 0.9] }, { u: 3.4, ...SIT, hipR: [0.12, 0, 0], spine: [0.34, 0, 0.05], chest: [0.34, 0, 0.08], head: [0.7, 0.24, 0.26], R: [-0.14, -0.46, 0.64], dR: [0.3, -0.3, 0.9] }], { ...STAY, add: (p, t) => { jar(0.08, 0)(p, t, t - 0.7); pant(p, t * 0.7, Math.max(0, 1 - t / 2.4)); } }),
 };
 export const DRUM_MOVES: MoveSet = {
+  'tj_mallet@2': hit(PIROUETTE, 0.6, BEAT, { ...SOFT, gaze: 0.2 }), 'tj_throw@2': hit(BOWL, 0.45, { waves: 1 }),
   // Auftritt (2,6 s): lässt die Schlägel kreisen, vier Schläge mit wachsender Wucht, der letzte mit beiden Händen
   intro: scene(2.6, [
     { u: 0, hip: [0, -0.05, -0.04], hipR: [-0.06, 0.2, 0], spine: [-0.08, 0.1, 0], chest: [-0.06, 0.1, 0], head: [0, -0.3, 0], R: [-0.5, 0.5, 0.3], dR: [0, 0.9, -0.4], L: [0.3, -0.1, 0.6], dL: [-0.2, 0.7, 0.6] }, { u: 0.3, R: [-0.02, -0.24, 0.7], dR: [0.46, -0.3, 0.84], L: [0.4, 0.3, 0.4], dL: [-0.2, 0.96, 0], hipR: [-0.04, 0.1, 0] }, { u: 0.65, L: [0.02, -0.24, 0.7], dL: [-0.46, -0.3, 0.84], R: [-0.5, 0.5, 0.3], dR: [0.2, 0.96, -0.1], hipR: [-0.04, -0.1, 0], head: [0, 0.2, 0] }, { u: 1.0, R: [-0.02, -0.24, 0.7], dR: [0.46, -0.3, 0.84], L: [0.5, 0.56, 0.3], dL: [-0.2, 0.96, -0.1], head: [0.05, 0, 0] },

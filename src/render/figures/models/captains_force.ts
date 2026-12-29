@@ -8,7 +8,7 @@
  */
 import { clamp, smoothstep } from '../../../core/math';
 import type { Key } from '../anim/pose';
-import { C, type ClipOpt } from '../anim/pose';
+import { bakeClip, C, type ClipOpt } from '../anim/pose';
 import { join, type Move } from '../anim/strikes';
 import { act, blow } from './captains_a_kit';
 
@@ -55,6 +55,10 @@ export function force(m: Move, w: Force = {}): Move {
   const keys = join(k), feet = (['fR', 'fL'] as const).map((n) => [C[n], keys.filter((q) => q[n]).map((q) => q.u)] as const);
   const post = (r: Raster) => {
     const { data, frames, end } = r, N = C.N, at = (u: number) => clamp(Math.round((u / end) * frames), 0, frames) * N;
+    if (strike && ch) { // Der Rumpf beugt sich früher als geschrieben; ohne Ausgleich tauchte jede Spitze kurz vor dem Stoß in den Boden
+      const own = bakeClip(r.stance, m.k, { ...m.o, phased: true }).data, bow = (d: Float32Array, b: number) => d[b + C.hipR]! + d[b + C.spine]! + d[b + C.chest]!;
+      for (let f = 0; f <= frames; f++) { const b = f * N, p = bow(data, b) - bow(own, b); if (Math.abs(p) < 1e-4) continue; const co = Math.cos(p), si = Math.sin(p); for (const o of [C.dR, C.dL]) { const y = data[b + o + 1]!, z = data[b + o + 2]!; data[b + o + 1] = y * co + z * si; data[b + o + 2] = z * co - y * si; } }
+    }
     if (w.feet !== 'raw') for (const [c, us] of feet) if (us.length) walk(r, c, us);
     if (strike && creep) { const a = at(0.84), b = at(hits[0]!); for (const [c, n, q] of TENSE) for (let i = c; i < c + n; i++) { const d = clamp(data[a + i]! - data[b + i]!, -1.2, 1.2) * q * creep; if (Math.abs(d) < 1e-4) continue; for (let f = 0; f <= frames; f++) { const u = (f / frames) * end, e = smoothstep((u - 0.45) / 0.42) * (1 - smoothstep((u - 0.86) / 0.13)); if (e > 0) data[f * N + i]! += d * e; } } }
     if (ring > 0) { const a = at(rest - 0.26), b = at(rest); for (const [c, n, lag, q, top] of RING) for (let i = c; i < c + n; i++) { const d = clamp((data[b + i]! - data[a + i]!) * q * ring * 2.2, -top, top); if (Math.abs(d) < 1e-4) continue; for (let f = 0; f <= frames; f++) { const u = (f / frames) * end, t = u - rest + 0.12 - lag; if (t > 0) data[f * N + i]! += d * Math.exp(-2.1 * t) * Math.sin(om * t) * (1 - smoothstep((u - 2.55) / 0.42)); } } }
