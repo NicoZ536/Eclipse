@@ -147,8 +147,8 @@ export class ChainSim {
     // Zeigen: zwischen den letzten beiden Schritten überblenden; die Beine bewegen sich auch dazwischen, darum zuletzt noch einmal nach außen schieben und die Längen halten
     this.part = Math.min(1, this.acc / H); const shown = this.near < SHOW ? this.near / SHOW : 1;
     for (const s of sims) { if (s.still) { this.calmed(s, 0); continue; } this.blend(s); this.fit(s, s.r); if (!s.top) this.ease(s, s.r); if (s.hair && shown < 1) this.calmed(s, shown * shown * (3 - 2 * shown)); }
-    if (this.under.length) for (const s of sims) if (s.top && !s.over && !s.still) { this.cover(s, this.under); this.hold(s, s.r); this.ease(s, s.r); }
-    if (this.capes.length) for (const s of sims) if (s.over && !s.still) { this.cover(s, this.under); this.cover(s, this.capes); this.hold(s, s.r); this.ease(s, s.r); }
+    if (this.under.length) for (const s of sims) if (s.top && !s.over && !s.still) { this.cover(s); this.hold(s, s.r); this.ease(s, s.r); }
+    if (this.capes.length) for (const s of sims) if (s.over && !s.still) { this.cover(s); this.lie(s); this.hold(s, s.r); this.lie(s); this.hold(s, s.r); this.ease(s, s.r); }
     this.write(world);
   }
   /** Gezeigte Punkte: Anteil k zwischen den letzten beiden Schritten, mit der heutigen Lage des Elternknochens in die Welt */
@@ -275,7 +275,26 @@ export class ChainSim {
     for (let j = 3; j <= end; j += 3) { const o = DEEP[j]!; x[j] = FLAT[j]! + dx * o; x[j + 1] = FLAT[j + 1]! + dy * o; x[j + 2] = FLAT[j + 2]! + dz * o; }
   }
   /** Umhang und langes Haar liegen auf der Robe: Jedes Glied der Bahnen darunter ist ein flacher Wulst */
-  private cover(s: Sim, under: readonly Sim[]) { const { scale } = this; for (const o of under) { const { r: y, n } = o, d = s.d, q = o.d; if (d[0]! * q[0]! + d[1]! * q[1]! + d[2]! * q[2]! < 0.2) continue; for (let j = 0; j < n * 3; j += 3) this.bump(s.r, s.n * 3, d, y, j, LAYER * scale, 4); } }
+  private cover(s: Sim) { const { scale } = this; for (const o of this.under) { const { r: y, n } = o, d = s.d, q = o.d; if (d[0]! * q[0]! + d[1]! * q[1]! + d[2]! * q[2]! < 0.2) continue; for (let j = 0; j < n * 3; j += 3) this.bump(s.r, s.n * 3, d, y, j, LAYER * scale, 4); } }
+  /** Anteil jeder Umhangbahn an der Linie, auf der eine Haarsträhne aufliegt, nach der Seitenlage in Ruhe */
+  private share(s: Sim): Float64Array {
+    const { capes, S } = this, x = S.rest[s.def.first]!.x + s.rest[s.n * 3]! * 0.5, at = capes.map((o) => S.rest[o.def.first]!.x + o.rest[o.n * 3]! * 0.5), gap = capes.length > 1 ? Math.abs(at[1]! - at[0]!) || 1 : 1, k = at.map((v) => Math.max(0, 1 - Math.abs(v - x) / gap)), sum = k.reduce((a, b) => a + b, 0) || 1; return Float64Array.from(k, (v) => v / sum);
+  }
+  private shares = new Map<Sim, Float64Array>(); private line = new Float64Array(0);
+  /** Langes Haar liegt auf dem Umhang, auch wenn der waagerecht weht: Jeder Punkt bleibt auf der Außenseite der Stofflinie unter ihm. Quer zur Bahn wandert nichts. */
+  private lie(s: Sim) {
+    const { capes, scale } = this, n = Math.min(...capes.map((o) => o.n)), d = s.d, x = s.r; if (this.line.length < n * 3 + 3) this.line = new Float64Array(n * 3 + 3); const c = this.line.fill(0);
+    let w = this.shares.get(s); if (!w) this.shares.set(s, (w = this.share(s))); for (let q = 0; q < capes.length; q++) { const r = capes[q]!.r, k = w[q]!; if (k) for (let j = 0; j <= n * 3 + 2; j++) c[j]! += r[j]! * k; }
+    const h = Math.hypot(d[0]!, d[2]!) || 1, bx = d[0]! / h, bz = d[2]! / h; // waagerecht nach hinten; gerechnet wird in der Ebene aus hinten und oben
+    for (let j = 3; j <= s.n * 3; j += 3) {
+      const py = x[j + 1]!, pb = x[j]! * bx + x[j + 2]! * bz; let best = Infinity, side = 0, nb = 0, ny = 0, k = 0;
+      for (let i = 0; i < n * 3; i += 3) {
+        const ab = c[i]! * bx + c[i + 2]! * bz, ay = c[i + 1]!, eb = c[i + 3]! * bx + c[i + 5]! * bz - ab, ey = c[i + 4]! - ay, l = Math.hypot(eb, ey) || 1, t = ((pb - ab) * eb + (py - ay) * ey) / (l * l), u = t < 0 ? 0 : t > 1 ? 1 : t, qb = pb - ab - eb * u, qy = py - ay - ey * u, far = qb * qb + qy * qy;
+        if (far < best) { best = far; nb = -ey / l; ny = eb / l; side = qb * nb + qy * ny; /* über dem Ansatz und hinter dem Saum liegt kein Stoff */ k = i === 0 && t < 0 ? 0 : i === n * 3 - 3 && t > 1 ? Math.max(0, 1 - ((t - 1) * l) / (LAYER * 2 * scale)) : 1; }
+      }
+      const push = (LAYER * scale - side) * k; if (push > 0) { x[j]! += bx * nb * push; x[j + 1]! += ny * push; x[j + 2]! += bz * nb * push; }
+    }
+  }
   /**
    * Punkte über eine Kapsel (Anfang a, Achse b) nach außen heben. Von außen gesehen ist sie ein sanfter Hügel, seitlich breiter als hoch; gemessen wird quer zur Außenrichtung zum nächsten Achsenpunkt.
    * Alles läuft am Rand auf null aus, auch der Weg eines Punkts, der hinter der Achse liegt: Ein Rand, an dem der Schub einsetzt, ließe den Stoff springen.

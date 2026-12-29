@@ -36,7 +36,7 @@ interface Tail { P: Panel; w: number; phase: number; wear: number }
  * Sie hängen am Hilfsknochen x_nape, der Beugung und Sturz des Rumpfes nicht mitmacht: Tuch zeigt nie starr in die Luft.
  */
 function tails(rig: Rig, t: number, /** so dick ist, was auf dem Rücken liegt */ over = 0): Tail[] {
-  const y = rig.at('neck')[1] - 0.06; rig.bone('x_nape', 'chest', [0, y, -0.13 - over]); const k = [0.86, 0.94, 1, 1.06, 1.12, 1.18][t]!, opt = { out: [0, 0.6, -0.8] as V3, radial: null, stiff: 0.012, gravity: 2.4, drag: 3.4, pad: 0.085 + over * 0.6 };
+  const y = rig.at('neck')[1] - 0.06; rig.bone('x_nape', 'chest', [0, y, -0.13 - over]); const k = [0.86, 0.94, 1, 1.06, 1.12, 1.18][t]!, opt = { out: [0, 0.6, -0.8] as V3, radial: null, stiff: 0.012, gravity: 2.4, drag: 3.4, pad: 0.085 + over * 0.6, lift: 1.72 /* weht waagerecht, schlägt aber nie über die Kapuze */ };
   const line = (x0: number, x1: number, len: number, drop: number): V3[] => { const pts: V3[] = []; for (let i = 0; i <= 5; i++) { const v = i / 5; pts.push([x0 + (x1 - x0) * v ** 1.2 + 0.05 * Math.sin(v * 5), y - drop * Math.sin(Math.min(1, v * 1.25) * Math.PI * 0.5) - 0.1 * v, -0.13 - over - 0.05 * Math.min(1, v * 6) - len * v ** 1.15]); } return pts; };
   const out: Tail[] = [{ P: panelChains(rig, 'ta', 'x_nape', [line(0.07, 0.5, 1.36 * k, 0.2)], 8, opt), w: 0.128, phase: 0, wear: 0.05 }, { P: panelChains(rig, 'tb', 'x_nape', [line(-0.08, -0.2, 0.94 * k, 0.42)], 6, opt), w: 0.108, phase: 2, wear: 0.06 }];
   if (t >= 5) out.push({ P: panelChains(rig, 'tc', 'x_nape', [line(0, 0.16, 1.14 * k, 0.02)], 7, opt), w: 0.085, phase: 4, wear: 0.04 });
