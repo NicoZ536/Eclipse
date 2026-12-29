@@ -36,7 +36,7 @@ const SWAPS: readonly (readonly [Life, Life, XZ, PropKind, PropKind | null, numb
 ];
 /** Leinen über Wegen und Wiesen: [ab, Art, Ort, Drehung]. Nur ihre dünnen Pfosten stehen am Boden, dort, wo niemand läuft. */
 const LINES: readonly (readonly [Life, PropKind, XZ, number])[] = [
-  [1, 'lamp_line', [8.9, -8.9], 0.79], [2, 'lamp_line', [-8.7, -1.9], 1.4], [2, 'laundry', [34.4, 11], 0.75], [3, 'lamp_line', [-6.4, 13], 0.6], [4, 'lamp_line', [17.6, 1.7], 0.1], [4, 'lamp_line', [2.4, -21.6], 0.1], [4, 'lamp_line', [20.5, -3.2], 0.1],
+  [1, 'lamp_line', [8.9, -8.9], 0.79], [2, 'lamp_line', [-8.7, -1.9], 1.4], [2, 'laundry', [35.2, 11.8], 0.75], [3, 'lamp_line', [-6.4, 13], 0.6], [4, 'lamp_line', [17.6, 1.7], 0.1], [4, 'lamp_line', [2.4, -21.6], 0.1], [4, 'lamp_line', [20.5, -3.2], 0.1],
   [5, 'bunting', [3.6, -11], 0.25], [5, 'bunting', [-10.6, 4.4], 1.9], [5, 'bunting', [12.2, -4.6], 1.45], [5, 'bunting', [-9.6, -9.6], 0.79], [5, 'bunting', [13.7, 10.1], 0.1],
 ];
 /** Auf dem Wasser und in unzugänglichem Gelände */
