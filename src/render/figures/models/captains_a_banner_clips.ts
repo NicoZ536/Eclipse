@@ -1,7 +1,9 @@
 /** Bewegungen Gerlinds. Mit der Fahne schreitet und schwingt sie weit aus, mit dem Säbel ficht sie kurz und seitlich gestellt. Berührung bei u = 1,06. */
 import type { Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
-import { C, STAY, act, bell, blow, scene } from './captains_a_kit';
+import { C, STAY, bell, scene as still } from './captains_a_kit';
+import { flow, deed, hit, over } from './captains_force';
+const scene: typeof still = (...a) => flow(still(...a)); // jede Szene beginnt in der Hüfte
 import { jar, pant, ramp } from './wardens_b_kit';
 
 /** Fahne steckt im Boden und gehört nicht mehr ihr: 0 oder 1 */ export const planted = (u: number) => (u > 1.4 ? 1 : 0);
@@ -64,11 +66,51 @@ const VAULT: Key[] = [
 const RAISE: Key[] = [
   { u: 0.5, ...ONE, hip: [0, -0.14, 0], hipR: [0.08, 0, 0], spine: [0.14, 0, 0], chest: [0.1, 0, 0], head: [0.05, 0, 0], R: [-0.4, -0.4, 0.5], dR: [0, 0.98, 0.1] }, { u: 1.06, hip: [0, 0, 0.02], hipR: [-0.06, 0, 0], spine: [-0.12, 0, 0], chest: [-0.2, 0, 0], head: [-0.2, 0, 0], R: [-0.44, 0.6, 0.34], dR: [-0.04, 0.99, 0.05], L: [0.7, -0.1, 0.36], dL: [0.4, 0.3, 0.86], jaw: 1, fR: [-0.1, 0, -0.14], fL: [0.1, 0, 0.16] }, { u: 2, hip: [0, 0, 0.02], hipR: [-0.06, 0, 0], spine: [-0.12, 0, 0], chest: [-0.2, 0, 0], head: [-0.24, 0, 0], R: [-0.44, 0.56, 0.34], dR: [-0.04, 0.99, 0.05], L: [0.7, -0.14, 0.36], dL: [0.4, 0.3, 0.86], jaw: 0.8, fR: [-0.1, 0, -0.14], fL: [0.1, 0, 0.16] },
 ];
+/** So beginnt sie alles: Hacken zusammen, Kinn hoch, die Fahne steht über ihr. Wie auf dem Platz, auf dem ihr alle zusehen mussten */
+const PARADE: Omit<Key, 'u'> = { hip: [0, 0.0, 0.02], hipR: [-0.04, -0.12, 0], spine: [-0.06, 0, 0], chest: [-0.14, 0.02, 0], head: [-0.14, 0.08, 0], R: [-0.5, 0.12, 0.42], dR: [0, 0.99, 0.08], L: [0.34, -0.6, -0.12] };
+const JAB: Key[] = over(POLE, [
+  { u: 0.17, ...PARADE, ...ONE }, // im Ausholen zeigt die Spitze schon auf den, der gleich getroffen wird
+  { u: 0.42, hip: [0, -0.14, -0.1], hipR: [0.04, -0.42, 0], spine: [0.06, -0.14, 0], chest: [0.02, -0.16, 0], head: [-0.1, 0.56, 0], dR: [0.6, 0.34, 0.74] }, { u: 0.64, hip: [-0.02, -0.16, -0.2], hipR: [0.04, -0.54, 0], spine: [0.04, -0.18, 0], chest: [-0.02, -0.2, 0], head: [-0.08, 0.74, 0], R: [-0.5, -0.26, -0.08], dR: [0.74, 0.1, 0.62] },
+  { u: 0.86, hipR: [0.04, -0.62, 0], spine: [0.04, -0.2, 0], chest: [-0.02, -0.22, 0], head: [-0.06, 0.86, 0], R: [-0.52, -0.24, -0.26], dR: [0.78, 0.04, 0.6] }, { u: 0.98, R: [-0.44, -0.12, 0.3], dR: [0.4, 0.03, 0.9] },
+  // dreht die Spitze in der Wunde, zieht zurück und richtet zuerst die Fahne wieder auf, dann sich
+  { u: 1.58, hip: [0.02, -0.28, 0.24], hipR: [0.26, 0.05, 0.04], chest: [0.1, 0, 0.08], R: [-0.32, 0.0, 0.76], dR: [0.06, 0.1, 0.99], fR: [-0.08, 0, -0.56, 0.8], fL: [0.1, 0, 0.5] }, { u: 2.1, hip: [0, -0.14, 0.08], hipR: [0.06, -0.2, 0], chest: [-0.02, 0, 0], head: [-0.16, 0.14, 0], R: [-0.5, -0.02, 0.5], dR: [-0.1, 0.8, 0.6], fL: [0.08, 0, 0.3] }, { u: 2.5, ...ONE, chest: [-0.12, 0.02, 0], R: [-0.62, -0.16, 0.36], dR: [-0.1, 0.98, 0.0] },
+]);
+/** Versteck: kein Gruß mehr. Sie springt aus der Hocke in den Stoß */
+const LUNGE: Key[] = over(JAB, [
+  { u: 0.17, hip: [0, -0.24, 0.02], hipR: [0.16, -0.2, 0], spine: [0.2, 0, 0], chest: [0.12, 0, 0], head: [-0.4, 0.16, 0], R: [-0.4, -0.5, 0.4], dR: [0, 0.6, 0.8], ...TWO }, { u: 0.64, hip: [-0.03, -0.34, -0.2], hipR: [0.16, -0.6, 0], spine: [0.16, -0.2, 0], chest: [0.08, -0.22, 0], head: [-0.36, 0.84, 0] }, { u: 0.86, hip: [-0.03, -0.42, -0.26], hipR: [0.18, -0.68, 0], spine: [0.18, -0.22, 0], chest: [0.08, -0.24, 0], head: [-0.4, 0.94, 0], fL: [0.08, 0.16, 0.16, -0.3] },
+  { u: 1.06, hip: [0, -0.36, 0.34] }, { u: 1.36, hip: [0, -0.42, 0.42], hipR: [0.4, 0.26, 0], fR: [-0.08, 0, -0.62, 1.1], fL: [0.1, 0, 0.56] },
+]);
+const CIRCLE: Key[] = over(WAVE, [
+  { u: 0.18, ...PARADE, ...TWO, R: [-0.34, 0.24, 0.5] }, { u: 0.64, hip: [0.05, -0.2, 0], hipR: [0.05, 0.62, 0.04], spine: [0.06, 0.26, 0], chest: [0.04, 0.36, 0], R: [0.22, -0.04, 0.6], dR: [0.84, 0.42, -0.34], root: [0.36, 0, 0, 0, 0] },
+  { u: 1.36, hip: [0, -0.24, -0.08], hipR: [-0.06, 0, 0], spine: [-0.02, 0, 0], chest: [-0.06, 0, 0.05] }, { u: 1.68, hip: [0, -0.2, -0.08], hipR: [-0.06, 0, 0] },
+  { u: 2.2, hip: [-0.05, -0.22, 0.02], hipR: [0.08, -0.4, -0.05], spine: [0.06, -0.16, 0], chest: [0.02, -0.2, -0.05], head: [-0.16, 0.5, 0], R: [-0.62, -0.08, 0.5], dR: [-0.8, 0.4, 0.44] },
+]);
+/** Versteck: tief über den Boden gemäht, der Stoff schleift durch den Dreck, auf den sie sonst nie einen Zipfel ließ */
+const REAP: Key[] = over(CIRCLE, [
+  { u: 0.18, hip: [0, -0.2, 0], hipR: [0.14, 0, 0], spine: [0.2, 0, 0], chest: [0.12, 0, 0], head: [-0.36, 0, 0], R: [-0.2, -0.4, 0.6], dR: [0.2, 0.9, 0.3] }, { u: 0.86, hip: [0.06, -0.42, 0], hipR: [0.2, 0.8, 0.05], spine: [0.2, 0.3, 0], chest: [0.12, 0.4, 0], head: [-0.4, -0.9, 0], R: [0.3, -0.4, 0.56], dR: [0.92, 0.1, -0.36] },
+  { u: 1.06, hip: [0, -0.46, 0], hipR: [0.2, 0.1, 0], spine: [0.22, 0.05, 0], chest: [0.14, 0.05, 0], head: [-0.46, 0, 0], R: [-0.1, -0.44, 0.76], dR: [0.1, -0.08, 1] }, { u: 1.36, hip: [0, -0.46, -0.04], R: [-0.24, -0.44, 0.76], dR: [-0.3, -0.08, 0.95] }, { u: 1.68, hip: [0, -0.42, -0.04] }, { u: 2, hip: [0, -0.36, 0], R: [-0.3, -0.36, 0.74], dR: [-0.5, -0.02, 0.86] },
+]);
+const RAMIT: Key[] = over(PLANT, [
+  { u: 0.18, ...PARADE, ...ONE }, { u: 0.64, hip: [0, -0.02, -0.06], hipR: [-0.06, 0, 0], spine: [-0.1, 0, 0], chest: [-0.16, 0, 0], head: [-0.2, 0, 0], R: [-0.16, 0.44, 0.54], dR: [0, 0.98, 0.18], fR: [-0.08, 0, -0.18, 0.3], fL: [0.08, 0, 0.12] }, { u: 0.86, hip: [0, 0.08, -0.1], fL: [0.08, 0.2, 0.22, -0.1] },
+  // lehnt sich mit dem ganzen Gewicht darauf, bis die Stange steht; dann der Säbel, quer vor dem Leib gezogen, und der Gruß
+  { u: 1.24, hip: [0, -0.42, 0.18], hipR: [0.34, 0, 0], spine: [0.32, 0, 0], chest: [0.24, 0, 0], head: [-0.5, 0, 0], R: [-0.12, -0.04, 0.86] }, { u: 1.4, hip: [0, -0.34, 0.16] },
+  { u: 2.36, hip: [0, -0.1, 0], hipR: [0, -0.2, 0], spine: [0, 0, 0], chest: [-0.08, 0.0, 0], head: [-0.1, 0.2, 0], R: [-0.3, 0.3, 0.6], dR: [-0.1, 0.96, 0.2], L: [0.36, -0.6, -0.2] }, { u: 2.6, hip: [0, -0.02, 0], hipR: [-0.02, -0.34, 0], chest: [-0.12, 0, 0], head: [-0.12, 0.3, 0], R: [-0.16, 0.06, 0.56], dR: [0, 1, 0.05], L: [0.34, -0.56, -0.3], ...ONE },
+]);
+/** Der linke Arm liegt beim Fechten im Rücken, wie sie es gelernt hat */ const BEHIND = [0.36, -0.52, -0.34] as [number, number, number];
+const CROSS: Key[] = over(SABRE, [
+  { u: 0.2, ...ONE, hip: [0, -0.04, -0.02], hipR: [0, -0.4, 0], chest: [-0.1, -0.06, 0], head: [-0.1, 0.44, 0], R: [-0.2, 0.06, 0.56], dR: [0, 1, 0.05], L: BEHIND, fR: [-0.06, 0, -0.2, 0, -0.4], fL: [0.04, 0, 0.14] }, { u: 0.42, L: BEHIND }, { u: 0.86, hip: [0, -0.12, -0.2], L: BEHIND, fL: [0.06, 0.16, 0.16, -0.25] }, { u: 1.12, L: BEHIND }, { u: 1.34, L: [0.5, -0.4, -0.3] }, { u: 1.58, L: [0.46, -0.46, -0.36] }, { u: 1.84, L: BEHIND },
+  { u: 2.06, L: BEHIND }, { u: 2.4, hip: [0, -0.14, 0.04], hipR: [0.02, -0.4, 0], spine: [0.02, -0.1, 0], chest: [-0.06, -0.1, 0], head: [-0.1, 0.5, 0], R: [-0.6, -0.02, 0.5], dR: [-0.3, 0.86, 0.4], L: BEHIND, fR: [-0.06, 0, 0.1], fL: [0.06, 0, -0.2, 0, 0.3] },
+]);
+/** Versteck: Sie vergisst die Schule, dreht sich in den zweiten Hieb und führt ihn mit beiden Händen */
+const FURY: Key[] = over(CROSS, [
+  { u: 1.34, root: [0.3, 0, 0, 0, 0], L: [0.7, -0.2, 0.1] }, { u: 1.58, hip: [0, -0.14, 0], root: [Math.PI * 1.1, 0, 0, 0.05, 0], hipR: [0.06, 0.3, 0], chest: [0, 0.2, 0], head: [-0.2, 0.3, 0], R: [-0.3, 0.6, 0.3], dR: [-0.3, 0.8, -0.5], L: [0.8, 0.0, 0.1], fR: [-0.08, 0.08, 0.0, 0.4], fL: [0.08, 0, 0.1, 0.4] },
+  { u: 1.84, root: [Math.PI * 2, 0, 0, 0, 0], hip: [0, -0.38, 0.26], hipR: [0.3, 0, 0], spine: [0.26, 0, 0], chest: [0.2, 0, 0], head: [-0.56, 0, 0], R: [-0.14, 0.1, 0.92], dR: [0, 0.06, 1], L: [0.5, -0.3, 0.3] }, { u: 2.06, hip: [0, -0.42, 0.28], hipR: [0.36, 0.2, 0], spine: [0.3, 0.1, 0], chest: [0.24, 0.14, 0], R: [0.1, -0.5, 0.8], dR: [0.2, -0.6, 0.76], L: [0.6, -0.4, -0.1] }, { u: 3, root: [Math.PI * 2, 0, 0, 0, 0] },
+]);
 const KNEEL: Omit<Key, 'u'> = { hip: [0, -0.52, 0], hipR: [0.14, 0.05, 0], spine: [0.26, 0, 0.03], chest: [0.22, 0, 0.05], head: [0.24, 0, 0.06], R: [-0.32, 0.2, 0.6], dR: [-0.05, 0.98, 0.14], two: 0, L: [0.3, -0.76, 0.4], fR: [-0.12, 0.02, -0.46, 1.35], fL: [0.14, 0, 0.26] };
 
-const thrust = blow(POLE, 0.5), sabre = blow(SABRE, 0.4, { sustain: true }), plant = blow(PLANT, 0.95), call = act(RAISE);
+const PROUD = { waves: 1.05, rest: 1.58 } as const, CUTS = { hits: [1.12, 1.84], rest: 2.08, waves: 1.35 } as const, thrust = hit(JAB, 0.55, PROUD, { swing: 0.13 }), sabre = hit(CROSS, 0.4, CUTS, { sustain: true, follow: 0.11 }), plant = hit(RAMIT, 0.95, { ring: 0.12, waves: 0.95 }, { swing: 0.15 }), call = deed(RAISE, { ring: 0.12 }), wave = hit(CIRCLE, 0.4, { rest: 2.2, waves: 0.95 }, { sustain: true, gaze: 0, swing: 0.17 }), fling = hit(FLING, 0.4, { waves: 1.1 }), vault = hit(VAULT, 0.9, { rest: 2.1, waves: 1, feet: 'raw' }, { sustain: true, add: jar(0.06, 2), swing: 0.12 });
 export const BANNER_CLIPS: ClipSet = {
-  thrust, attack1: thrust, sweep: blow(WAVE, 0.4, { sustain: true, gaze: 0 }), spin: blow(WAVE, 0.4, { sustain: true, gaze: 0 }), slam: plant, heavy: plant, castGround: plant, attack2: sabre, attack3: sabre, throw: blow(FLING, 0.4), leap: blow(VAULT, 0.9, { sustain: true, add: jar(0.06, 2) }), roar: call, shout: call, summon: call, castUp: call, cast: call,
+  thrust, attack1: thrust, sweep: wave, spin: wave, slam: plant, heavy: plant, castGround: plant, attack2: sabre, attack3: sabre, throw: fling, leap: vault, roar: call, shout: call, summon: call, castUp: call, cast: call,
   // Taumeln: ihr fehlen die Worte und die Fahne; sie sinkt auf ein Knie und greift ins Leere
   stagger: scene(1.1, [{ u: 0.12, two: 0, hip: [0.04, -0.06, -0.2], hipR: [-0.24, 0.2, 0.05], spine: [-0.18, 0.1, 0.05], chest: [-0.24, 0.16, 0.1], head: [0.36, -0.2, 0.1], R: [-0.7, 0.1, 0.3], dR: [-0.5, 0.7, 0.4], L: [0.8, 0.2, 0.2], fR: [-0.1, 0, -0.42, 0.3], fL: [0.1, 0.1, 0.2, -0.3] }, { u: 0.45, two: 0, hip: [0, -0.36, -0.02], hipR: [0.12, 0, 0], spine: [0.26, 0, 0.05], chest: [0.2, 0, 0.06], head: [0.2, 0, 0], R: [-0.34, 0.1, 0.6], dR: [-0.1, 0.97, 0.2], L: [0.4, -0.2, 0.6], fR: [-0.12, 0.02, -0.44, 1.1], fL: [0.14, 0, 0.24] }, { u: 0.75, ...KNEEL, hip: [0, -0.56, 0] }, { u: 1.1, ...KNEEL }], { ...STAY, add: (p, t) => { pant(p, t, ramp(t, 0.7, 1.3)); const k = bell(t, 1.5, 1.9, 2.5, 3); p[C.L + 1]! += 0.5 * k; p[C.L + 2]! += 0.3 * k; p[C.head]! -= 0.5 * k; } }),
   // Tod: hält sich an der Stange, bis die Hand abrutscht, senkt den Kopf davor
@@ -85,5 +127,5 @@ export const BANNER_MOVES: MoveSet = {
     { u: 0.35, two: 0, hip: [0, -0.24, -0.08], hipR: [0.1, 0.1, 0], spine: [0.24, 0, 0], chest: [0.2, 0.05, 0], head: [0.3, 0, 0], R: [-0.4, -0.2, 0.56], dR: [-0.05, 0.98, 0.15], L: [0.2, 0.16, 0.46], dL: [-0.6, 0.6, 0.2], fR: [-0.08, 0, -0.2], fL: [0.08, 0, 0.18] }, { u: 1.0, two: 0, hip: [0, -0.28, -0.04], spine: [0.28, 0, 0], chest: [0.26, 0.05, 0], head: [0.36, 0, 0], L: [0.1, 0.34, 0.4], dL: [-0.6, 0.6, 0.2] },
     { u: 1.2, hip: [0, -0.06, 0], hipR: [-0.06, 0.2, 0], spine: [-0.1, 0.1, 0], chest: [-0.22, 0.2, 0], head: [-0.3, -0.3, 0.1], L: [0.8, 0.46, 0.1], dL: [0.5, 0.8, 0] }, { u: 1.5, head: [-0.1, 0.4, 0.26], L: [0.6, -0.2, 0.3] }, { u: 1.72, head: [-0.16, -0.3, -0.2] },
     { u: 2.1, two: 0, hip: [0, -0.2, 0], hipR: [0.1, 0, 0], spine: [0.14, 0, 0], chest: [0.12, 0, 0], head: [-0.1, 0, 0], R: [-0.36, -0.36, 0.5], dR: [0, 0.98, 0.1], L: [0.4, -0.5, 0.3] }, { u: 2.45, hip: [0, 0.03, 0.02], hipR: [-0.08, 0, 0], spine: [-0.16, 0, 0], chest: [-0.26, 0, 0], head: [-0.3, 0, 0], R: [-0.4, 0.72, 0.3], dR: [-0.04, 0.99, 0.03], L: [0.8, 0.1, 0.2], jaw: 1, fR: [-0.12, 0, -0.1], fL: [0.12, 0, 0.12] }, { u: 2.8, hip: [0, 0.01, 0.02], hipR: [-0.08, 0, 0], spine: [-0.14, 0, 0], chest: [-0.24, 0, 0], head: [-0.3, 0, 0], R: [-0.4, 0.68, 0.3], dR: [-0.04, 0.99, 0.03], L: [0.8, 0.06, 0.2], jaw: 0.8, fR: [-0.12, 0, -0.1], fL: [0.12, 0, 0.12] } ]),
-  gl_pole: thrust, gl_wave: blow(WAVE, 0.4, { sustain: true, gaze: 0 }), gl_plant: plant, gl_sabre: sabre, gl_pennant: blow(FLING, 0.4), gl_vault: blow(VAULT, 0.9, { sustain: true, add: jar(0.06, 2) }),
+  gl_pole: thrust, 'gl_pole@2': hit(LUNGE, 0.7, { waves: 1.15, rest: 1.58 }, { swing: 0.13 }), gl_wave: wave, 'gl_wave@2': hit(REAP, 0.5, { rest: 2.2, waves: 0.95 }, { sustain: true, gaze: 0, swing: 0.17 }), gl_plant: plant, gl_sabre: sabre, 'gl_sabre@2': hit(FURY, 0.6, CUTS, { sustain: true, follow: 0.11, gaze: 0.3 }), gl_pennant: fling, gl_vault: vault,
 };

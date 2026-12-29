@@ -64,6 +64,7 @@ export interface ClipOpt {
   phased?: boolean; dur?: number; loop?: boolean; hold?: boolean; fullBody?: boolean; run?: boolean; blend?: number; fix?: boolean; add?: Clip['add'];
   /** Schlag mit eigener Zeitkarte, siehe `strikeU` in timing.ts */ strike?: boolean; /** Anteil, zu dem der Kopf gegen die Drehung des Rumpfs am Ziel bleibt */ gaze?: number; /** Wucht des Schlags 0..1: Ausschwingen des Körpers danach */ heft?: number; swing?: number; follow?: number; /** anhaltende Wirkung, siehe `sustainU` */ sustain?: boolean; back?: Clip['back']; settle?: number;
   /** Gegenbewegung vor dem Ausholen: Hüfte und Rumpf gehen erst um diesen Anteil in die andere Richtung */ dip?: number;
+  /** Nacharbeit am gebackenen Raster, einmal je Haltung (captains_force.ts) */ post?: (r: { data: Float32Array; frames: number; end: number; stance: Pose }) => void;
 }
 /** Liegen zwei Waffenrichtungen einander fast gegenüber, führt der Weg oben und außen herum: Geradewegs dazwischen liegt null, dort schlüge die Waffe um. `t` = Lage im Abschnitt von a nach b */
 function arch(d: Float32Array, o: number, a: number[], b: number[], t: number, out: number) {
@@ -87,6 +88,7 @@ export function bakeClip(stance: Pose, keys: Key[], o: ClipOpt = {}, paws = fals
       if (reach) { const l = Math.hypot(data[b]!, data[b + 1]!, data[b + 2]!) || 1, q = reach.at(u) / l - 1, k = 1 + 0.4 * Math.tanh(q / 0.4); data[b]! *= k; data[b + 1]! *= k; data[b + 2]! *= k; } else if (!paws && (n === 'dR' || n === 'dL')) { let i = 0; while (i < X.length - 2 && u > X[i + 1]!) i++; if (u > X[i]! && u < X[i + 1]!) arch(data, b, cols.map((y) => y[i]!), cols.map((y) => y[i + 1]!), (u - X[i]!) / (X[i + 1]! - X[i]!), n === 'dR' ? -1 : 1); } // Bogen statt Sehne, aber gedeckelt: Dicht an der Schulter vorbei schlüge die Hand sonst um
     }
   }
+  o.post?.({ data, frames, end, stance });
   if (o.gaze) for (let f = 0, rest = stance[C.hipR + 1]! + stance[C.spine + 1]! + stance[C.chest + 1]!; f <= frames; f++) { const b = f * C.N; data[b + C.head + 1]! -= o.gaze * (data[b + C.hipR + 1]! + data[b + C.spine + 1]! + data[b + C.chest + 1]! - rest); }
   const spin = o.strike ? data[Math.round((1.36 / 3) * frames) * C.N + C.chest + 1]! - data[Math.round((0.86 / 3) * frames) * C.N + C.chest + 1]! : 0;
   return { phased, data, frames, end, dur: o.dur ?? 0.6, loop, hold, fullBody: o.fullBody ?? false, run: o.run ?? false, blend: o.blend ?? 0.1, fix: o.fix ?? false, strike: o.strike ?? false, heft: o.heft ?? 0, spin, ...(o.add ? { add: o.add } : {}), ...(o.back ? { back: o.back } : {}), ...(o.swing ? { swing: o.swing } : {}), ...(o.follow ? { follow: o.follow } : {}), ...(o.sustain ? { sustain: true } : {}), ...(o.settle ? { settle: o.settle } : {}) };

@@ -5,10 +5,10 @@
  */
 import type { AnimClip } from '../../../contracts/ids';
 import { variants, type ClipSet, type MoveSet, type Own } from '../anim/clips';
-import { C, type ClipOpt, type Key } from '../anim/pose';
+import { C, type ClipOpt, type Key, type Pose } from '../anim/pose';
 import { join, type Move } from '../anim/strikes';
 import { family } from '../anim/weight';
-import type { FigureModel } from '../model';
+import type { ExtraCtx, FigureModel } from '../model';
 import type { Builder } from './index';
 import { also, shove, tries, within, type Add } from './bosses_labour';
 import { clamp01, PI, strain, thud } from './midbosses_kit';
@@ -104,6 +104,7 @@ export interface Life {
   /** Spannung und Nachschwung aller Schläge ohne eigene Angabe, 0 = keine */ tense?: number;
   clips?: Record<string, Twist>; moves?: Record<string, Twist>;
   stagger?: Add; /** Stärke des Aufpralls beim Sterben */ fall?: number;
+  /** andere Haltung in Stand und Gang ab der zweiten Bossphase; `w` = Tempo 0..1. Läuft über der Haltung des Modells */ late?: (p: Pose, t: number, k: number, w: number) => void;
 }
 /** Üblicher Anlauf je Clip */
 const USUAL: Record<string, (k: number) => Add> = { sweep: swing, attack1: swing, attack2: swing, spin: (k) => swing(k * 1.1), throw: (k) => swing(k * 0.8), thrust: draw, attack3: draw, slam: heft, heavy: heft, leap: (k) => heft(k * 0.8), dash: scrape, bow: aim, cast: (k) => cast(k * 0.8), castUp: (k) => cast(k * 0.8, 1.5), castGround: (k) => cast(k * 0.6, 1), roar: inhale, shout: inhale, summon: inhale };
@@ -126,13 +127,13 @@ export function enliven(m: FigureModel, L: Life): FigureModel {
     for (const set of [clips, moves]) for (const [id, o] of Object.entries(set)) {
       if (id === 'stagger') { if (L.stagger) set[id] = layered(o, L.stagger); continue; }
       if (id === 'death') { const at = landings(o); if (at.length && L.fall !== 0) set[id] = layered(o, thud(at, L.fall ?? 1)); continue; }
-      const like = set === moves ? L.moves?.[id]?.from ?? L.as?.[id] ?? '' : '', own = L.wind?.[id] ?? L.wind?.[like] ?? usual(id) ?? usual(like); if (o.o?.phased === false && !own) continue;
+      const first = id.replace(/@\d$/, ''), /* Fassung einer späteren Phase */ like = set === moves ? L.moves?.[id]?.from ?? L.as?.[first] ?? '' : '', own = L.wind?.[id] ?? L.wind?.[first] ?? L.wind?.[like] ?? usual(first) ?? usual(like); if (o.o?.phased === false && !own) continue;
       const key = own ?? NONE; let same = seen.get(o); if (!same) seen.set(o, (same = new Map())); let v = same.get(key); // attack1 und sweep teilen sich oft eine Bewegung, dann auch das gebackene Raster
       if (!v) { const l = [...(tense && o.o?.phased !== false ? [strain(tense)] : []), ...(own ? [own] : [])]; same.set(key, (v = l.length ? layered(o, also(...l)) : o)); } set[id] = v;
     }
     done.set(m.key, (r = { clips: clips as ClipSet, moves: Object.keys(moves).length ? moves : undefined }));
   }
-  return { ...m, clips: r.clips, ...(r.moves ? { moves: r.moves } : {}) };
+  const { late } = L, life = m.life; return { ...m, clips: r.clips, ...(r.moves ? { moves: r.moves } : {}), ...(late ? { life: (c: ExtraCtx) => { life?.(c); if (c.phase > 1 && !c.clip) late(c.P, c.t, soft((c.pt - 0.2) / 0.8), Math.min(1, c.speed * 3)); } } : {}) };
 }
 /** Alle Baupläne, für die eine Tafel vorliegt, liefern belebte Modelle */
 export const lively = (all: Record<string, Builder>, ...tables: readonly Record<string, Life>[]): Record<string, Builder> => { const o = { ...all }; for (const t of tables) for (const [id, L] of Object.entries(t)) { const b = o[id]; if (b) o[id] = (look, detail) => enliven(b(look, detail), L); } return o; };
