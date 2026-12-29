@@ -1,0 +1,96 @@
+/**
+ * Bildlast: zählt an festen Szenen, was ein Bild der Grafikkarte abverlangt, nimmt es auf und vergleicht zwei Bauten Bildpunkt für Bildpunkt. Gemeinsames Werkzeug der Optimierung.
+ *
+ *   node e2e/bildlast.mjs auf <ordner> [--baum pfad] [--szenen hub,woods,gefecht,boss:woods,film] [--geraet iphone|pc] [--q medium|high] [--alle] [--nur bild|zahl] [--shader] [--zugleich 3]
+ *   node e2e/bildlast.mjs gegen <vorher> <nachher>       vergleicht Bilder und Zahlen; Differenzbilder liegen danach in <nachher>/unterschied. Endet mit 1, wenn ein Bild abweicht.
+ *   node e2e/bildlast.mjs zeig <ordner> [szene]          Zahlen eines Ordners, mit Szene ausführlich (Durchgänge, Hochladen, Programme)
+ *
+ * --baum: anderer Arbeitsbaum, etwa `git worktree add ../alt 0c0c80bd && ln -s $PWD/node_modules ../alt/node_modules`. --alle: beide Geräte in beiden Stufen (rund viermal so lang).
+ * --zugleich: so viele Szenen nebeneinander; Zahlen und Bilder hängen davon nicht ab. --shader: Quelltexte der benutzten Programme mitschreiben.
+ * Zufall und Uhr sind fest: Jede Quelldatei zieht ihre eigene Zahlenfolge, ein Aufruf mehr in einer Datei verschiebt also nichts in den anderen. Zwei Läufe desselben Standes sind bildgleich.
+ * Gezählt wird über 15 bewegte Bilder, deren Zeichnen ausfällt (so schnell wie möglich, die Zahlen bleiben gleich), danach entsteht das eine Bild zum Vergleichen. Zeiten misst es nicht.
+ * Laden und Speichern sind gerechnet, wie ein kachelnder Grafikchip arbeitet: Was zu Beginn eines Durchgangs nicht gelöscht ist, wird geladen, was danach nicht verworfen ist, gespeichert.
+ */
+import { chromium } from './browser.mjs';
+import { createServer } from 'vite';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const a = process.argv.slice(2), take = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a.splice(i, 2)[1]; }, flag = (n) => { const i = a.indexOf('--' + n); return i >= 0 && !!a.splice(i, 1); };
+const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ALL = ['hub', 'woods', 'gefecht', 'boss:woods', 'boss:valtheris', 'boss:sanctum', 'boss:ashlands', 'boss:citadel', 'film'];
+const DEVICES = { iphone: { width: 852, height: 393, dpr: 3 }, pc: { width: 1920, height: 1080, dpr: 1 } }, file = (s) => s.replaceAll(':', '-');
+
+/** Fester Zufall je Quelldatei und eine Uhr, die nur mit den Fragen nach ihr läuft */
+const still = () => {
+  Error.stackTraceLimit = 6; const seeds = new Map(); Math.random = () => { const at = /(?:src|deps|node_modules)\/[^?:)]+/.exec(new Error().stack.split('\n').slice(2).join('\n'))?.[0].replace(/^.*deps\//, 'deps/') ?? ''; let s = seeds.get(at); if (s === undefined) { s = 2166136261; for (const c of at) s = Math.imul(s ^ c.charCodeAt(0), 16777619); } s = (s + 0x6d2b79f5) | 0; seeds.set(at, s); let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let n = 0; performance.now = () => (n += 0.01);
+};
+/** iPhone 15 Pro, quer gehalten: daraus folgen Schärfe und Bewuchsdichte wie auf dem Gerät */
+const phone = () => {
+  Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }); Object.defineProperty(screen, 'width', { get: () => 393 }); Object.defineProperty(screen, 'height', { get: () => 852 });
+  const get = WebGL2RenderingContext.prototype.getParameter; WebGL2RenderingContext.prototype.getParameter = function (k) { return k === 37446 ? 'Apple GPU' : get.call(this, k); };
+};
+const COUNT = 15;
+/** Szene: Adresse und die drei Abschnitte „hinstellen“, „weiterlaufen“ (gezählt) und „ein Bild“ */
+const SCENES = {
+  hub: { url: 'environment.html?region=hub&seed=7&real&alles', set: () => { const s = __dev.map.spawn; __dev.look([s.x, s.z], 1, 0, 90); }, run: (n) => __dev.step(n, 1 / 30) },
+  woods: { url: 'environment.html?region=woods&seed=7&real', set: () => __dev.look('r1', 1, 0, 90), run: (n) => __dev.step(n, 1 / 30) },
+  gefecht: { url: 'environment.html?region=woods&seed=7&real&party', set: () => { /* 18 Gegner stellt partyLoad, vier zähe kommen dazu */ __dev.partyLoad('crowd', { sec: 0.5, dry: true }); const w = __dev.session.world, foes = w.state.actors.filter((q) => q.kind === 'enemy' && !q.dead); for (let i = 0; i < 4; i++) { const f = foes[i], e = w.spawnEnemy(f.defId, f.x + 1.2, f.z + 1.2, { level: 10, roomId: -1 }); e.stats.maxHp = e.hp = 1e5; } __dev.partyLoad('crowd', { sec: 4, dry: true, setup: false, from: 30 }); }, run: (n) => __dev.partyLoad('crowd', { sec: n / 30, setup: false, from: 270 }) },
+  boss: (region) => ({ url: `environment.html?region=${region}&seed=7&real&party`, set: () => { __dev.partyLoad('boss', { sec: 4, dry: true }); }, run: (n) => __dev.partyLoad('boss', { sec: n / 30, setup: false, from: 240 }) }),
+  film: { url: 'film.html?film=laterne&cls=guardian', set: () => { __still(12); __still(12); }, run: (n) => { for (let i = 0; i < n; i++) { __still(12 + i / 30); } }, film: true },
+};
+const sceneOf = (n) => { const [k, v] = n.split(':'); return typeof SCENES[k] === 'function' ? SCENES[k](v) : SCENES[k]; };
+
+async function shoot(out) {
+  const root = take('baum', process.cwd()), names = take('szenen', ALL.join()).split(','), dev = take('geraet', 'iphone'), q = take('q', dev === 'pc' ? 'high' : 'medium'), only = take('nur', ''), source = flag('shader'), crew = +take('zugleich', '3'), looks = flag('alle') ? Object.keys(DEVICES).flatMap((d) => ['medium', 'high'].map((s) => [d, s])) : [[dev, q]]; mkdirSync(out, { recursive: true });
+  const cacheDir = `node_modules/.vite-last-${process.pid}`, server = await createServer({ root, configFile: `${root}/vite.config.ts`, server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir, logLevel: 'error' }); await server.listen(); let bad = 0;
+  const browser = await chromium.launch({ args: ARGS }), counter = readFileSync(fileURLToPath(new URL('./bildlast/zaehler.js', import.meta.url)), 'utf8');
+  try {
+    const jobs = looks.flatMap(([device, tier]) => names.map((name) => [device, tier, name])), one = async ([device, tier, name]) => {
+      const s = sceneOf(name); if (!s) throw new Error(`Unbekannte Szene ${name}`); const v = DEVICES[device], t0 = Date.now(), page = await browser.newPage({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr }); page.setDefaultTimeout(0);
+      page.on('pageerror', (e) => { bad++; console.log('Fehler', name, e.message.slice(0, 600)); }); page.on('console', (m) => { if (m.type() === 'error' && !/GPU stall/.test(m.text())) { bad++; console.log('Fehler', name, m.text().slice(0, 600)); } });
+      await page.addInitScript(still); if (device === 'iphone') await page.addInitScript(phone); await page.addInitScript(counter);
+      await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${s.url}&q=${tier}`, { timeout: 300000 }); await page.waitForFunction(() => window.__dev || window.__ready !== undefined, null, { timeout: 300000 });
+      const key = `${file(name)}-${device}-${tier}`; await page.evaluate(() => { __last.mute(true); }); await page.evaluate(s.set);
+      // Weiterlaufen und mitzählen; das letzte Bild entsteht im selben Zug wie das Auslesen, sonst wäre die Leinwand schon geleert
+      await page.evaluate(([film]) => { const r = film ? __render : __dev.render, f = r.frame.bind(r); r.frame = (...x) => { f(...x); __last.frame(); }; __last.start(); }, [!!s.film]); await page.evaluate(s.run, COUNT);
+      const report = await page.evaluate(([film, source]) => { __last.stop(); const r = film ? __render : __dev.render; return { ...__last.report([film ? r.back.scene : r.scene], source, r.gl.info.programs), leinwand: `${r.gl.domElement.width}x${r.gl.domElement.height}`, mass: r.perf.pixelRatio }; }, [!!s.film, source]);
+      if (only !== 'bild') writeFileSync(`${out}/${key}.json`, JSON.stringify(report, null, 1));
+      if (only !== 'zahl') { const url = await page.evaluate(([film]) => { __last.mute(false); if (film) { __still(12); __still(12); } else __dev.step(2, 1 / 30); return document.getElementById('game').toDataURL('image/png'); }, [!!s.film]); writeFileSync(`${out}/${key}.png`, Buffer.from(url.slice(22), 'base64')); }
+      await page.close(); console.log(brief(key, report), `${Math.round((Date.now() - t0) / 1000)} s`);
+    };
+    await Promise.all(Array.from({ length: crew }, async () => { while (jobs.length) await one(jobs.shift()); }));
+  } finally { await browser.close(); await server.close(); rmSync(cacheDir, { recursive: true, force: true }); }
+  return bad;
+}
+const brief = (key, r) => { const j = r.jeBild; return `${key.padEnd(30)} Durchgänge ${j.durchgaenge} · Aufrufe ${j.aufrufe} · Dreiecke ${Math.round(j.dreiecke / 1000)} k · Programme ${j.programmwechsel ?? 0} · Werte ${j.werte ?? 0} · hoch ${j.hochgeladenKB} KB in ${j.uebertragungen} · Punkte ${j.punkteMio} Mio · laden ${j.ladenMB} MB, speichern ${j.speichernMB} MB`; };
+
+/** Zahlen beider Ordner nebeneinander, nur was sich geändert hat */
+function figures(from, to, key) {
+  const read = (d) => { const f = `${d}/${key}.json`; return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; }, x = read(from), y = read(to); if (!x || !y) return; const l = [];
+  for (const k of new Set([...Object.keys(x.jeBild), ...Object.keys(y.jeBild)])) { const p = x.jeBild[k] ?? 0, q = y.jeBild[k] ?? 0; if (p !== q) l.push(`${k} ${p} -> ${q}`); } for (const k of ['puffer', 'texturen', 'ziele']) if (x.speicher[k].mb !== y.speicher[k].mb) l.push(`${k} ${x.speicher[k].mb} -> ${y.speicher[k].mb} MB`);
+  console.log(`  ${l.join(' · ') || 'alle Zahlen gleich'}`);
+}
+async function compare(from, to) {
+  const names = readdirSync(from).filter((f) => f.endsWith('.png')), browser = await chromium.launch(), page = await browser.newPage(); let bad = 0; mkdirSync(`${to}/unterschied`, { recursive: true });
+  for (const f of names) {
+    const key = f.slice(0, -4); if (!existsSync(`${to}/${f}`)) { console.log(`${key.padEnd(30)} fehlt`); bad++; continue; } const url = (d) => `data:image/png;base64,${readFileSync(`${d}/${f}`).toString('base64')}`;
+    const r = await page.evaluate(async ([p, q]) => {
+      const read = async (u) => { const b = await createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(b.width, b.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); return x.getImageData(0, 0, b.width, b.height); }, m = await read(p), n = await read(q);
+      if (m.width !== n.width || m.height !== n.height) return { size: `${m.width}x${m.height} gegen ${n.width}x${n.height}` }; const { data: d } = m, { data: e } = n, o = new ImageData(m.width, m.height); let off = 0, far = 0, top = 0, box = [1e9, 1e9, -1, -1];
+      for (let i = 0; i < d.length; i += 4) { const v = Math.max(Math.abs(d[i] - e[i]), Math.abs(d[i + 1] - e[i + 1]), Math.abs(d[i + 2] - e[i + 2])), g = (d[i] + d[i + 1] + d[i + 2]) / 12; o.data[i] = v ? 255 : g; o.data[i + 1] = v ? 255 - Math.min(255, v * 16) : g; o.data[i + 2] = v ? 0 : g; o.data[i + 3] = 255; if (v) { off++; if (v > 8) far++; top = Math.max(top, v); const k = i / 4, x = k % m.width, y = (k / m.width) | 0; box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)]; } }
+      let image = ''; if (off) { const c = new OffscreenCanvas(m.width, m.height); c.getContext('2d').putImageData(o, 0, 0); const b = new Uint8Array(await (await c.convertToBlob()).arrayBuffer()); for (let i = 0; i < b.length; i += 8192) image += String.fromCharCode(...b.subarray(i, i + 8192)); image = btoa(image); } return { off, far, top, box, all: d.length / 4, image };
+    }, [url(from), url(to)]);
+    if (r.size) { bad++; console.log(`${key.padEnd(30)} andere Größe: ${r.size}`); } else if (!r.off) console.log(`${key.padEnd(30)} gleich`); else { bad++; writeFileSync(`${to}/unterschied/${f}`, Buffer.from(r.image, 'base64')); console.log(`${key.padEnd(30)} ${r.off} von ${r.all} Punkten weichen ab (${((r.off / r.all) * 100).toFixed(3)} %), davon ${r.far} um mehr als 8, größte Abweichung ${r.top}, Ausschnitt ${r.box.join(',')}`); }
+    figures(from, to, key);
+  }
+  await browser.close(); return bad;
+}
+function show(dir, scene) {
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.json') && (!scene || f.startsWith(file(scene))))) {
+    const key = f.slice(0, -5), r = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')); console.log(brief(key, r)); if (!scene) continue;
+    console.log(`Leinwand ${r.leinwand}, Dichte ${r.mass}; je Bild`, JSON.stringify(r.jeBild)); console.table(r.durchgaenge); console.log('Abfragen', JSON.stringify(r.abfragen), 'Speicher', JSON.stringify(r.speicher)); console.table(r.hochladen.slice(0, 30)); console.table(r.programme.slice(0, 40).map(({ vs: _v, fs: _f, ...q }) => q));
+  }
+}
+const [mode, x, y] = a; let end = 0; if (mode === 'auf' && x) end = await shoot(x); else if (mode === 'gegen' && y) end = await compare(x, y); else if (mode === 'zeig' && x) show(x, y); else { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]); end = 1; }
+process.exit(end ? 1 : 0);
