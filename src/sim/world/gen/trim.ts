@@ -1,14 +1,15 @@
 /**
  * Nachlese auf der fertigen Karte. Das Raster der Umrisse ist gröber als die Modelle: Was sich nach strengem Maß (`close`) noch berührt, rückt eine Handbreit, Kleines ohne Platz entfällt.
- * Verändert nur Zierrat, dazu Fundstücke, an die sonst niemand herankäme (`atHand`). Gelände, Wege, Tore, Ziele und Bauten bleiben, wie sie sind, und es wird nicht gewürfelt: Ein gespeicherter Lauf findet dieselbe Karte vor.
+ * Verändert nur Zierrat, dazu Fundstücke, an die sonst niemand herankäme oder die niemand sähe (`atHand`). Was Hohes verdeckt, das man finden soll, macht `reveal` frei. Gelände, Wege, Tore, Ziele und Bauten bleiben, wie sie sind, und es wird nicht gewürfelt: Ein gespeicherter Lauf findet dieselbe Karte vor.
  */
 import { exact } from '../../../core/exact';
 import type { LevelMap, PropPlacement } from '../../../contracts/sim';
 import { hypot } from '../../../core/math';
 import { bodiesOf, bodyDist } from '../../colliders';
 import { loose, rooted } from './mingle';
-import { SIZE, apart, close, jammed, propSpot, slab, thingSpot, type Spot } from './outline';
-import { FIXED, gateSpot, inWall } from './room';
+import { COLLIDE, LOW } from './canvas';
+import { SIZE, apart, close, jammed, propSpot, slab, thingSpot, veil, veiled, type Spot } from './outline';
+import { FIXED, LANDMARKS, gateSpot, inWall } from './room';
 import { flood, walkMask } from './validate';
 
 const BUCKET = 4, /** ab hier (m²) gilt es als Berührung */ TOUCH = 0.015, /** und so wenig bleibt, wenn schon gerückt wird: Auf einer Böschung reicht ein Hauch, damit sich die Modelle doch treffen */ HINT = 0.004, /** Schritte in Metern */ INCHES = [0.12, 0.25, 0.4, 0.6, 0.85, 1.2], TURNS = 16;
@@ -30,9 +31,32 @@ function walked(m: LevelMap): Uint8Array {
 }
 /** Kommt man bis auf Armlänge (1,75 m) an den Ort heran? */
 const open = (m: LevelMap, seen: Uint8Array, g: { x: number; z: number }) => { for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (hypot(dx, dz) <= 3.5 && seen[(Math.floor(g.z * 2) + dz) * m.w * 2 + Math.floor(g.x * 2) + dx]) return true; return false; };
-/** Abbaustellen und Aufzeichnungen, an die niemand herankommt, rücken an die nächste freie Stelle. Hinter einer vereisten Tür ist alles nur durch sie zu erreichen, dort bleibt es. */
+/** Ab diesem verdeckten Anteil übersieht man ein Ding: Das Sichtfenster öffnet sich nur um Figuren */ const LOST = 0.6;
+/** Muss man es finden? Zerbrechliches ist Beiwerk, Geheimwände sind versteckt, Spuren und Tore haben kein eigenes Bild. */
+const sought = (i: LevelMap['interactables'][number]) => i.kind !== 'breakable' && i.kind !== 'secret_wall' && i.kind !== 'sealed_gate' && (i.kind !== 'beat' || !!i.data.look);
+const loot = (i: LevelMap['interactables'][number]) => (i.kind === 'resource' || i.kind === 'lore') && !i.data.event;
+/** Steht Hohes zwischen der Kamera und einem Ziel, tritt seine niedrige Fassung an die Stelle, ohne Platz dafür entfällt es. Bauten und Wahrzeichen bleiben; ihnen weichen Fundstücke in `atHand` aus. */
+function reveal(m: LevelMap): LevelMap {
+  const goals = m.interactables.filter(sought), to = new Map<PropPlacement, PropPlacement | null>();
+  for (const g of goals) {
+    const by: { p: PropPlacement; bits: number }[] = []; let all = 0;
+    for (const p of m.props) { if (p.hidden || !(p.kind in LOW) || Math.abs(p.x - g.x) > 9 || Math.abs(p.z - g.z) > 9 || (Math.abs(p.x - g.x) < 0.3 && Math.abs(p.z - g.z) < 0.3)) continue; const q = to.has(p) ? to.get(p) : p, s = q && propSpot(q), bits = s ? veil(g, s) : 0; if (bits) { by.push({ p, bits }); all |= bits; } }
+    if (veiled(all) <= LOST) continue;
+    for (const { p } of by.sort((a, b) => veiled(b.bits) - veiled(a.bits))) {
+      if (FIXED.test(p.kind) || LANDMARKS.has(p) || goals.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) continue;
+      const kind = LOW[p.kind], scale = Math.min(1.1, p.scale), low = kind ? { ...p, kind, scale, collide: p.collide > 0 ? (COLLIDE[kind] ?? 0) * scale : 0 } : null, s = low && propSpot(low);
+      to.set(p, s && veiled(veil(g, s)) <= LOST && !m.interactables.some((i) => { const t = thingSpot(i); return !!t && close(s, t) > TOUCH; }) && !m.props.some((o) => { if (o === p || o.hidden || Math.abs(o.x - p.x) > 8 || Math.abs(o.z - p.z) > 8) return false; const t = propSpot(o, true); return !!t && apart(s, t) && close(s, t) > TOUCH; }) ? low : null);
+      all = 0; for (const o of by) { const q = to.has(o.p) ? to.get(o.p) : o.p, t = q && propSpot(q); if (t) all |= veil(g, t); } if (veiled(all) <= LOST) break;
+    }
+  }
+  if (!to.size) return m; const dark = [...to.keys()].filter((p) => !to.get(p));
+  return { ...m, props: m.props.flatMap((p) => { const q = to.get(p); return q === undefined ? [p] : q ? [q] : []; }), lights: m.lights.filter((l) => !dark.some((p) => p.x === l.x && p.z === l.z)) };
+}
+/** Abbaustellen und Aufzeichnungen, an die niemand herankommt oder die ganz hinter Hohem liegen, rücken an die nächste freie Stelle. Hinter einer vereisten Tür ist alles nur durch sie zu erreichen, dort bleibt es. */
 function atHand(m: LevelMap): LevelMap {
-  const shut = new Set(m.rooms.filter((r) => r.tags.includes('annex')).map((r) => r.id)), seen = walked(m), off = m.interactables.filter((i) => (i.kind === 'resource' || i.kind === 'lore') && !i.data.event && !shut.has(i.roomId) && !open(m, seen, i)); if (!off.length) return m;
+  const shut = new Set(m.rooms.filter((r) => r.tags.includes('annex')).map((r) => r.id)), seen = walked(m), high = m.props.flatMap((p) => { const s = p.hidden || loose(p.kind) ? null : propSpot(p); return s ? [s] : []; }),
+    dim = (g: { x: number; z: number }) => { let bits = 0; for (const s of high) if (Math.abs(s.x - g.x) < 12 && Math.abs(s.z - g.z) < 12) bits |= veil(g, s); return veiled(bits) > LOST; },
+    off = m.interactables.filter((i) => loot(i) && !shut.has(i.roomId) && (!open(m, seen, i) || dim(i))); if (!off.length) return m;
   const all = new Around(), to = new Map<LevelMap['interactables'][number], { x: number; z: number }>();
   for (const p of m.props) { const s = p.hidden ? null : propSpot(p, true); if (s) all.add(s); }
   for (const i of m.interactables) { const s = off.includes(i) ? null : thingSpot(i); if (s) all.add(s); }
@@ -40,14 +64,14 @@ function atHand(m: LevelMap): LevelMap {
     let at: { x: number; z: number } | null = null;
     for (let r = 0.5; r <= 6 && !at; r += 0.5) for (let k = 0; k < TURNS && !at; k++) {
       const a = (k / TURNS) * Math.PI * 2, x = i.x + exact.sin(a) * r, z = i.z + exact.cos(a) * r, s = thingSpot({ ...i, x, z });
-      if (seen[Math.floor(z * 2) * m.w * 2 + Math.floor(x * 2)] && (!s || all.free(s))) at = { x, z };
+      if (seen[Math.floor(z * 2) * m.w * 2 + Math.floor(x * 2)] && (!s || all.free(s)) && !dim({ x, z })) at = { x, z };
     }
     if (!at) continue;
     to.set(i, at); const s = thingSpot({ ...i, ...at }); if (s) all.add(s);
   }
   return to.size ? { ...m, interactables: m.interactables.map((i) => ({ ...i, ...to.get(i) })) } : m;
 }
-export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(next); };
+export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(reveal(next)); };
 function tidy(m: LevelMap, o: Limits): LevelMap {
   const all = new Around(), things = m.interactables, cell = (x: number, z: number) => Math.floor(z) * m.w + Math.floor(x), rest: { s: Spot; n: number; rank: number }[] = [];
   for (const g of m.gates) if (g.look !== 'tide') { const s = gateSpot(g); all.add({ ...s, shape: slab(s.shape.w * SIZE + 0.6, s.shape.h * SIZE + 0.6) }); }

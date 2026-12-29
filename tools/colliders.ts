@@ -6,7 +6,7 @@ import '../src/sim/content';
 import { propGeometry, findDef } from '../src/render/props';
 import { footprint } from '../src/render/props/footprint';
 import { THEMES } from '../src/render/environment/theme';
-import { COLLIDE, OPENWORK } from '../src/sim/world/gen/canvas';
+import { COLLIDE, LATE_BODY, OPENWORK } from '../src/sim/world/gen/canvas';
 
 /** Stamm genügt: Äste, Laub und dünne Stäbe darüber streift man */
 const ROUND = /^(tree_(dead|pine|twisted)|apple_tree|charred_tree|stump|coral|crystal_|urn|torch|banner|lantern|brazier)/;
@@ -43,8 +43,6 @@ export function fit(kind: string, v: number): number[][] {
   }
   return S.map((s) => s.map((q) => Math.round(q * 100) / 100));
 }
-/** Arten ohne festen Radius, die Szenen mit eigenem Platzbedarf aufstellen */
-const OWN: [string, number][] = [['stairs', 1], ['rift', 1.1]];
 /** Passt der runde Radius: keine Lücke vor dem Modell und nichts Großes außerhalb? */
 function round(kind: string, v: number, R: number) {
   const g = propGeometry(kind, v, THEMES.hub), top = g.boundingBox!.max.y, f = footprint(g, Math.min(0.3, top * 0.4), 1.7, C); let worst = 0, far = 0;
@@ -53,9 +51,9 @@ function round(kind: string, v: number, R: number) {
 }
 export function table(): string {
   // Knochen, Ranken, Schnee- und Sandwehen halten nur Platz frei; flache Risse in der Asche überschreitet man
-  const rows = ['  bones: [[]],', '  vines: [[]],', '  snow_drift: [[]],', '  sand_drift: [[]],']; for (const [k, R] of [...Object.entries(COLLIDE), ...Object.entries(OPENWORK), ...OWN]) {
-    if (ROUND.test(k) || k === 'snow_drift' || k === 'sand_drift') continue; if (!R) continue; const n = findDef(k)!.n, q = Array.from({ length: n }, (_, v) => round(k, v, R)); if (q.every(Boolean)) continue;
-    rows.push(`  ${k}: [${Array.from({ length: n }, (_, v) => JSON.stringify(k === 'lava_vent' && v === 2 ? [] : q[v] ? [[0, 0, R]] : fit(k, v))).join(', ')}],`);
+  const rows = ['  bones: [[]],', '  vines: [[]],', '  snow_drift: [[]],', '  sand_drift: [[]],']; for (const [k, R] of [...Object.entries(COLLIDE), ...Object.entries(OPENWORK), ...Object.entries(LATE_BODY)]) {
+    if (ROUND.test(k) || k === 'snow_drift' || k === 'sand_drift') continue; if (!R) continue; const n = findDef(k)!.n, q = Array.from({ length: n }, (_, v) => round(k, v, R)); if (q.every(Boolean) && !(k in LATE_BODY)) continue; /* Dort setzen Szenen eigene Halbmesser: Es gilt immer die Form */
+    rows.push(`  ${k}: [${Array.from({ length: n }, (_, v) => JSON.stringify(k === 'lava_vent' && v === 2 ? [] : q[v] && !(k in LATE_BODY) ? [[0, 0, R]] : fit(k, v))).join(', ')}],`);
   }
   return `/** Erzeugt von tools/colliders.ts aus den Modellen – nicht von Hand ändern. */
 import type { PropKind } from '../contracts/ids';

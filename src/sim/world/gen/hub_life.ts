@@ -56,7 +56,7 @@ const RUN = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * TAU, r =
 
 const prop = (kind: PropKind, x: number, z: number, rot: number, scale = 1, variant = 0): PropPlacement => ({ kind, x, z, rot, scale, variant, collide: 0 });
 /** Körper der Bauplätze, auf jeder Stufe gleich */
-export const lotBodies = (): PropPlacement[] => LOTS.map((l) => { const p = at(...l.pos); return { ...prop('sacks', p.x, p.z, 0), collide: l.r, hidden: true as const }; });
+export const lotBodies = (): PropPlacement[] => LOTS.map((l) => { const p = at(...l.pos); /* Krug: hat keine eigene Form, der Halbmesser gilt */ return { ...prop('urn', p.x, p.z, 0), collide: l.r, hidden: true as const }; });
 
 /** Feste Stücke, an deren Stelle später etwas anderes oder jemand steht: Ihr Körper bleibt genau dort */
 export const stands = () => SWAPS.map((s) => at(...s[2]));

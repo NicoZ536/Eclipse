@@ -1,7 +1,7 @@
 /** Nachweis der Begehbarkeit und Tore, die Räume wirklich abschließen. */
 import { exact } from '../../../core/exact';
 import type { Gate, PropPlacement } from '../../../contracts/sim';
-import { OPENWORK, SOLID, type MapCanvas } from './canvas';
+import { LATE_BODY, OPENWORK, SOLID, type MapCanvas } from './canvas';
 import { COLLIDERS } from '../../../data/colliders';
 import { bodiesOf, bodyDist } from '../../colliders';
 import { makeRoom } from './room';
@@ -36,6 +36,8 @@ export function sink(c: MapCanvas) {
   const ashore = (p: PropPlacement) => bodiesOf(p).some((b) => { const d = b.r + 1; for (let z = Math.floor(b.z - d); z <= b.z + d; z++) for (let x = Math.floor(b.x - d); x <= b.x + d; x++) if (c.open(x, z)) return true; return false; });
   for (const p of c.props) { const i = c.idx(p.x, p.z), f = c.fill[i], wet = f === SOLID.water || f === SOLID.lava; if (p.collide > 0 && c.solid[i] && (f === SOLID.void || (wet && (LOW.has(p.kind) || (p.kind in OPENWORK && !ashore(p)))))) p.collide = 0; }
 }
+/** Säcke, Holzstapel, Treppen: Was ohne Platzbedarf aufgestellt wurde, aber fest aussieht, hält jetzt auch auf. Was dabei einen Weg versperrt, nimmt `finalize` wieder weg. */
+export function firm(c: Pick<MapCanvas, 'props' | 'open'>) { for (const p of c.props) { const r = LATE_BODY[p.kind]; if (r && p.collide <= 0 && !p.soft && !p.hidden && c.open(p.x, p.z)) p.collide = r * p.scale; } }
 
 /** Halbmesser der gezeichneten Truhe und der zerschlagbaren Dinge */ const BULK: Partial<Record<string, number>> = { chest: 0.62, breakable: 0.42 };
 /** Flache Ränder, über die man hinwegläuft, die aber in einer Kiste zu sehen wären */ const WIDE: Partial<Record<string, number>> = { rubble: 0.45, rune_stone: 0.35, crystal_violet: 0.3, crystal_blue: 0.3, pillar: 0.15, statue: 0.2, brazier: 0.1 };
@@ -65,7 +67,7 @@ const shownOn = (c: MapCanvas) => (q: { x: number; z: number; kind?: string }) =
 
 /** Füllt abgeschnittene Taschen, setzt Raumtore und entfernt Hindernisse, die etwas Wichtiges versperren. */
 export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number) {
-  settle(c); sink(c);
+  settle(c); sink(c); firm(c);
   // Schnürt das Gelände selbst einen Weg ein, wird er auf Laufbreite geöffnet (vor den Toren, die sich an der Öffnung ausrichten)
   const wide = flood(walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.8), c.w, p.start.x, p.start.z);
   for (const r of p.rooms) if (!reached(wide, c.w, r.x, r.z, r.core + 3)) for (const l of p.links) if (l.a === r || l.b === r) c.carvePath(l.pts, 1.6, c.ground[c.idx(r.x, r.z)]!);
