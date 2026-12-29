@@ -16,7 +16,7 @@ const OPEN: Script = {
     { from: 13, to: 16.9, text: 'Jemand löscht dort jedes Feuer.' }, { from: 17.8, to: 20.1, text: 'Es ist Edda, Linns Amme.' }, { from: 20.15, to: 22.9, text: 'Sie glaubt, dass Linn noch immer friert.' },
   ],
   cues: [
-    { at: 0.4, snd: 'wx_gust', gain: 0.25 }, { at: 3.6, snd: 'wx_gust', gain: 0.5, rate: 0.8 }, { at: 6.3, snd: 'wx_gust', gain: 0.9, rate: 0.75 }, { at: 9.4, snd: 'wx_gust', gain: 0.7, rate: 0.85 }, ...steps('foot_stone', 0.3, 0.8, [6.7, 7.25, 7.8, 8.35, 8.9, 9.45, 10, 10.55, 11.1, 11.65]),
+    { at: 0.4, snd: 'wx_gust', gain: 0.5 }, { at: 3.6, snd: 'wx_gust', gain: 0.9, rate: 0.8 }, { at: 6.3, snd: 'wx_gust', gain: 0.9, rate: 0.75 }, { at: 9.4, snd: 'wx_gust', gain: 0.7, rate: 0.85 }, ...steps('foot_stone', 0.3, 0.8, [6.7, 7.25, 7.8, 8.35, 8.9, 9.45, 10, 10.55, 11.1, 11.65]),
     { at: 12.5, snd: 'em_fire', gain: 0.6, dur: 2.2 }, { at: 14.6, snd: 'steam_hiss', gain: 0.7 }, { at: 14.8, snd: 'wx_gust', gain: 0.8, rate: 0.7 }, { at: 17.4, snd: 'em_fire', gain: 0.5, dur: 5 }, { at: 18.6, snd: 'sig_whisper', gain: 0.4 }, { at: 20.6, snd: 'wx_gust', gain: 0.6, rate: 0.65 },
   ],
   score: [{ at: 0, to: 6, track: 'hub', gain: 1, fade: 1, out: 1.2 }, { at: 6.2, to: 23.7, track: 'sanctum', gain: 1, fade: 1.6, out: 1 }],
@@ -33,7 +33,7 @@ const CLOSE: Script = {
   ],
   cues: [
     { at: 0.5, snd: 'wx_gust', gain: 0.5, rate: 0.75 }, { at: 3.4, snd: 'loot_beam', gain: 0.35, rate: 0.7, dur: 4 }, { at: 5.2, snd: 'soul_release', gain: 0.6, rate: 0.7 },
-    { at: 8, snd: 'imp_fire', gain: 0.5 }, { at: 8.8, snd: 'imp_fire', gain: 0.5, rate: 0.95 }, { at: 9.6, snd: 'imp_fire', gain: 0.45, rate: 0.9 }, { at: 10.4, snd: 'imp_fire', gain: 0.4, rate: 0.85 }, { at: 11.2, snd: 'soul_release', gain: 0.5 }, { at: 15.4, snd: 'wx_gust', gain: 0.25 },
+    { at: 8, snd: 'imp_fire', gain: 0.5 }, { at: 8.8, snd: 'imp_fire', gain: 0.5, rate: 0.95 }, { at: 9.6, snd: 'imp_fire', gain: 0.45, rate: 0.9 }, { at: 10.4, snd: 'imp_fire', gain: 0.4, rate: 0.85 }, { at: 11.2, snd: 'soul_release', gain: 0.5 }, { at: 15.4, snd: 'wx_gust', gain: 0.7 },
   ],
   score: [{ at: 0, to: 14.6, track: 'title', gain: 0.9, fade: 1.6, out: 1.2 }, { at: 14.8, to: 23.3, track: 'hub', gain: 1.1, fade: 1.2, out: 1 }],
   beds: [{ at: 0, to: 7.6, snd: 'bed_valtheris', gain: 0.35 }, { at: 7.6, to: 14.8, snd: 'em_fire', gain: 0.35 }, { at: 14.8, to: 23.3, snd: 'bed_hub', gain: 0.35 }],
@@ -60,8 +60,8 @@ export const FROST_CAMS: Record<string, CamPath> = {
     tall: [{ t: 0, p: [-2.0, 2.6, -5.8], l: [1.1, 4.1, -15.4], fov: 54 }, { t: 6, p: [-0.8, 3.3, -6.6], l: [1.3, 4.9, -15.4], fov: 48 }] },
   // Abschied: Edda am Schlitten, vorn Linns Laterne
   'p4': { hand: 0.01,
-    wide: [{ t: 0, p: [-1.6, 3.6, -6.4], l: [0.9, 4.4, -15.2], fov: 44 }, { t: 3.6, p: [-1.0, 3.6, -7.6], l: [0.5, 3.9, -14.4], fov: 40 }, { t: 7.6, p: [-0.5, 3.5, -9.0], l: [-0.95, 2.95, -12.8], fov: 34 }],
-    tall: [{ t: 0, p: [-1.0, 3.6, -5.0], l: [1.0, 4.5, -15.2], fov: 54 }, { t: 3.6, p: [-0.7, 3.6, -6.4], l: [0.6, 4.0, -14.4], fov: 50 }, { t: 7.6, p: [-0.6, 3.5, -8.4], l: [-1.05, 3.0, -12.8], fov: 42 }] },
+    wide: [{ t: 0, p: [-1.6, 3.6, -6.4], l: [0.9, 4.4, -15.2], fov: 44 }, { t: 3.6, p: [-1.0, 3.6, -7.6], l: [0.5, 4.35, -14.4], fov: 42 }, { t: 7.6, p: [-0.5, 3.5, -9.0], l: [-0.95, 2.95, -12.8], fov: 34 }],
+    tall: [{ t: 0, p: [-1.0, 3.6, -5.0], l: [1.0, 4.5, -15.2], fov: 54 }, { t: 3.6, p: [-0.7, 3.6, -6.4], l: [0.6, 4.4, -14.4], fov: 51 }, { t: 7.6, p: [-0.6, 3.5, -8.4], l: [-1.05, 3.0, -12.8], fov: 42 }] },
   // Feuer um Feuer den Weg hinauf bis zur Burg
   'p5': { hand: 0.016,
     wide: [{ t: 0, p: [1.4, 1.6, 9.5], l: [0, 2.6, -8], fov: 44 }, { t: 7.2, p: [0.4, 4.2, 6.2], l: [0, 6.2, -26], fov: 40 }],

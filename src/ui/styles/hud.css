@@ -296,7 +296,7 @@
 .titles:not(.big) .zone{max-width:min(var(--say-w,30rem),34rem)}.titles .zone.toast{padding:.3rem .9rem .36rem;background:#0b0a10e6;border:solid var(--fine);border-width:1px 0;-webkit-text-stroke:0;text-wrap:balance}.titles .toast p{font-size:1.02em;line-height:1.22;color:inherit;-webkit-text-stroke:0}
 .zone{position:absolute;left:50%;top:0;width:max-content;max-width:min(52rem,92vw);transform:translateX(-50%);text-align:center;animation:soft-in .3s ease-out;transition:opacity .25s}.zone.out{opacity:0}
 .zone h2{font-size:2.7em;-webkit-text-stroke-width:5px}.zone h3{font-size:1.55em;-webkit-text-stroke-width:4px}.zone p{color:var(--moon);font-weight:500;font-size:1.15em;-webkit-text-stroke-width:2px}
-.zone.note h3{font-size:1.3em}.zone.fallen h2{color:var(--gold)}
+.zone.note h3{font-size:1.3em}.zone.fallen h2{color:var(--gold)}.zone.fallen p{max-width:22em;margin-inline:auto;line-height:1.25;text-wrap:balance}/* Nachruf eines Bosses: umbrechen statt schrumpfen (moments.ts, settle) */
 .zone.phase h3{font-size:1.8em}.phase-n{display:block;font:700 1.4em/1 var(--display);color:var(--line);margin-bottom:.3rem}
 .zone-rule{display:flex;align-items:center;gap:.6rem;width:min(26em,70vw);margin:.5em auto .45em}.zone-rule::before,.zone-rule::after{content:'';flex:1;height:3px;border:solid var(--line);border-width:1px 0}.zone-rule i{width:.55rem;height:.55rem;border-radius:50%;background:#0b0a10;outline:1.4px solid var(--gold);outline-offset:1px}
 .intro{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .22s,visibility 0s .22s}.intro.on{visibility:visible;opacity:1;transition:opacity .22s}
@@ -358,6 +358,7 @@
 /* ---- Tablet: Auftrag und Bossleiste zwischen Leben und Karte, der Bossname über den Tasten */
 .touch:not(.phone) .hud-tc{left:calc(var(--left) + 14.4rem);right:calc(var(--right) + 12.3rem);width:auto;transform:none}
 .touch:not(.phone) .intro:not(.at-top) .intro-band{bottom:calc(var(--touch-h,340px) + 1rem)}.touch:not(.phone) .intro.at-top .intro-band{top:var(--say-y,8rem)}
+/* schmal bleibt zwischen Joystick und Tasten kein Platz: Der Hinweis steht darüber */ @media (max-width:1040px){.touch:not(.phone) .hint{bottom:calc(var(--touch-h,340px) + 1rem)}}
 
 .touch:not(.phone) .bb-head{flex-wrap:wrap;text-align:center;white-space:normal;justify-content:center;gap:0 .8rem}
 /* ---- Telefon: Leben | Auftrag/Boss | Tasten, Minimap in einer Zeile */
@@ -411,7 +412,7 @@
 /* Nacheinander statt übereinander: Während eines großen Titels tritt die Zielzeile zurück. */
 .hud .objective{transition:opacity .2s}.hud.titled .objective{opacity:0}
 /* In Fenstern liegen Meldungen auf der Kopfzeile statt über Filtern und Listen. */
-#ui.busy .toasts{top:calc(var(--st) + .3rem);z-index:1}#ui.busy .toast{background:var(--void);border:1px solid var(--line)}#ui.busy:not(.phone) .toasts{top:1.6rem}
+/* mittig im Kopf: Der schmale Platz der Spielanzeige (--say-x, --say-w) gilt hier nicht */#ui.busy .toasts{left:50%;top:calc(var(--st) + .3rem);width:min(92vw,34rem);z-index:1}#ui.busy .toast{background:var(--void);border:1px solid var(--line)}#ui.busy:not(.phone) .toasts{top:.5rem}
 /* Segenwahl quer am Telefon: Überschrift oben, Karten bis fast ganz unten; die Meldung vom selben Augenblick steht darunter */
 #ui.busy.phone.land:has(.layer-modal .gift) .toasts{top:auto;bottom:calc(var(--sb) + .2rem);width:min(92vw,46rem)}
 

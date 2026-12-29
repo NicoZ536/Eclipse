@@ -53,7 +53,7 @@ function hindered(a: Actor, d: AbilityDef): boolean {
 export function use(c: Ctx, id: string, rest: [number, number] = [0.8, 1.6], o: { min?: number; sight?: boolean; aim?: { x: number; z: number }; target?: Actor } = {}): boolean {
   const { w, a, now } = c, d = Abilities.get(id), t = o.target ?? c.t, gap = o.target ? Math.max(0, dist(a.x, a.z, t.x, t.z) - a.radius - t.radius) : c.gap;
   if (a.action || (a.mem.next ?? 0) > now || gap + a.radius > d.range || (o.min && gap < o.min) || canCast(w, a, d) !== 'ok' || hindered(a, d)) return false;
-  if ((o.sight ?? true) && !lineClear(w, a.x, a.z, t.x, t.z)) return false;
+  if ((o.sight ?? true) && !lineClear(w, a.x, a.z, t.x, t.z, 0.1, true)) return false;
   // Erst ausrichten, dann zuschlagen: kein Angriff aus dem Rücken heraus.
   const dir = angleTo(a.x, a.z, t.x, t.z); if (t.team !== a.team && d.aim !== 'self' && Math.abs(angleDiff(a.facing, dir)) > 0.9) { a.intent.face = dir; return false; }
   const i = a.intent; i.cast = id; i.targetId = t.id; i.aimX = o.aim?.x ?? t.x; i.aimZ = o.aim?.z ?? t.z; i.mx = i.mz = 0; i.face = null; i.guard = false;
@@ -82,7 +82,7 @@ export function orbit(c: Ctx, r: number, speed = 0.6) {
   if (m.orbitUntil === undefined || now > m.orbitUntil) { m.orbitUntil = now + w.rng.range(1.4, 3.2); m.orbitSide = w.rng.chance(0.5) ? 1 : -1; m.orbitPause = w.rng.chance(0.3); }
   const err = c.gap - r, radial = Math.max(-1, Math.min(1, err * 0.7)), side = m.orbitPause ? 0 : m.orbitSide * (1 - Math.abs(radial) * 0.6);
   const vx = Math.sin(c.dir) * radial + Math.cos(c.dir) * side, vz = Math.cos(c.dir) * radial - Math.sin(c.dir) * side;
-  if (side && now > (m.sightAt ?? 0) && !lineClear(w, a.x + Math.cos(c.dir) * Math.sign(side) * 0.8, a.z - Math.sin(c.dir) * Math.sign(side) * 0.8, c.t.x, c.t.z)) { m.orbitSide = -m.orbitSide; m.orbitUntil = now + 1.5; m.sightAt = now + 0.4; } // nicht um die Ecke kreisen
+  if (side && now > (m.sightAt ?? 0) && !lineClear(w, a.x + Math.cos(c.dir) * Math.sign(side) * 0.8, a.z - Math.sin(c.dir) * Math.sign(side) * 0.8, c.t.x, c.t.z, 0.1, true)) { m.orbitSide = -m.orbitSide; m.orbitUntil = now + 1.5; m.sightAt = now + 0.4; } // nicht um die Ecke kreisen
   stepSafely(c, vx, vz, speed); faceTarget(c); spread(c);
 }
 /** Geht in Richtung (vx, vz), sofern dort Boden ist; sonst kreist er andersherum und findet zurück zum Weg. */
@@ -92,7 +92,7 @@ function stepSafely(c: Ctx, vx: number, vz: number, speed: number) {
 }
 /** Hält Schussabstand und Sichtlinie. Liefert true, wenn die Stellung taugt. */
 export function keepDistance(c: Ctx, keep = c.def.keep, speed = 1): boolean {
-  const { w, a } = c, sight = lineClear(w, a.x, a.z, c.t.x, c.t.z); if (!sight) c.a.mem.closeUntil = c.now + 0.5; if (c.a.mem.closeUntil > c.now || c.gap > keep * 1.25) { approach(c, speed); return sight; }
+  const { w, a } = c, sight = lineClear(w, a.x, a.z, c.t.x, c.t.z, 0.1, true); if (!sight) c.a.mem.closeUntil = c.now + 0.5; if (c.a.mem.closeUntil > c.now || c.gap > keep * 1.25) { approach(c, speed); return sight; }
   if (c.gap < keep * 0.6) { retreat(c, speed); return true; }
   orbit(c, keep * 0.95, 0.5 * speed); return true;
 }

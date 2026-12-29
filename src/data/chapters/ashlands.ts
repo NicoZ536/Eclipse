@@ -28,7 +28,7 @@ export const ashlands: ChapterDef = {
         mark: { look: 'crate', prompt: 'Kiste aufheben', hold: 0.8 },
         cart: { look: 'sled', to: 'Zum Schlitten damit' },
         goal: 'Holt Linns Kisten', found: ['In der ersten Kiste liegen kleine Handschuhe. Innen ist „Linn“ eingestickt.', 'In der zweiten liegt ein Brief von Karhaz: „Es darf nie wieder Winter werden.“', 'Alles ist auf dem Schlitten! Darunter steht: „Gebaut in der Schmiede hinter dem Krater.“'],
-        then: 'Beschützt den Schlitten auf dem Rodelhang', won: 'Der Schlitten steht wieder auf Linns Rodelhang, und ihr wisst jetzt, wo die Schmiede ist.',
+        then: 'Beschützt den Schlitten auf dem Rodelhang', won: 'Linns Schlitten ist gerettet, und ihr wisst jetzt, wo die Schmiede ist. Bringt ihn Brannoc!',
       },
     },
     {

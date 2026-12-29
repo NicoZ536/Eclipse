@@ -2,7 +2,7 @@ import { BTN } from '../../contracts/sim';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { Abilities, Classes } from '../registry';
-import { canCast, canDodge } from './actions';
+import { canCast, canDodge, ownTime } from './actions';
 import { takeInput } from '../intake';
 import { fv } from './effects';
 import { angleTo, dist, hypot } from '../../core/math';
@@ -28,9 +28,9 @@ function patience(a: Actor): number {
 }
 
 /** Übersetzt Spielereingaben in Absichten: Flankenerkennung, Eingabepuffer, Angriffsketten. */
-export function controlPlayers(w: World, _dt: number) {
-  for (const a of w.state.actors) {
-    if (a.kind !== 'player') continue;
+export function controlPlayers(w: World, dt: number, list: readonly Actor[] = w.state.actors) {
+  for (const a of list) {
+    if (a.kind !== 'player' || w.held.has(a.id)) continue; a.mem.clock = ((a.mem.clock as number | undefined) ?? 0) + dt; const now = ownTime(w, a);
     const raw = w.inputs.get(a.id), inp = raw && takeInput(raw, a), i = a.intent; if (inp && inp !== raw) w.inputs.set(a.id, inp); i.cast = null; i.dodge = false;
     if (!inp || a.dead || a.downed) { i.mx = i.mz = 0; i.guard = i.sprint = false; a.mem.prev = inp?.buttons ?? 0; a.mem.buf = null; continue; }
     // An Bord wird gerudert: Die Bewegung gehört dem Boot, Angriffe und Rollen ruhen (world/sea)
@@ -50,12 +50,12 @@ export function controlPlayers(w: World, _dt: number) {
     let want: string | null = null;
     for (const [bit, get] of SLOTS) if (down & bit) { want = get(a); if (!want) w.emit({ type: 'denied', playerId: a.id, reason: 'none' }); break; }
     // Schnelles Klicken auf Angriff verdrängt keine bereits gepufferte Fähigkeit oder Rolle.
-    const kept = want === 'light' && a.mem.buf && a.mem.buf !== 'light' && w.state.time - a.mem.bufT <= patience(a);
-    if (want && !kept) { a.mem.buf = want; a.mem.bufT = w.state.time; }
+    const kept = want === 'light' && a.mem.buf && a.mem.buf !== 'light' && now - a.mem.bufT <= patience(a);
+    if (want && !kept) { a.mem.buf = want; a.mem.bufT = now; }
     if (down & BTN.potion) drinkPotion(w, a);
     // Gehaltene Angriffstaste führt die Kette von selbst fort.
-    if (!a.mem.buf && b & BTN.attack && !i.guard && (!a.action || a.action.phase === 'recover')) { a.mem.buf = 'light'; a.mem.bufT = w.state.time; }
-    if (a.mem.buf && w.state.time - a.mem.bufT > patience(a)) a.mem.buf = null;
+    if (!a.mem.buf && b & BTN.attack && !i.guard && (!a.action || a.action.phase === 'recover')) { a.mem.buf = 'light'; a.mem.bufT = now; }
+    if (a.mem.buf && now - a.mem.bufT > patience(a)) a.mem.buf = null;
     if (a.mem.buf) consume(w, a);
   }
 }
@@ -68,7 +68,7 @@ function drinkPotion(w: World, a: Actor) {
 
 /** Löst den gepufferten Befehl aus, sobald die laufende Aktion es zulässt. */
 function consume(w: World, a: Actor) {
-  const i = a.intent, act = a.action, def = act ? Abilities.find(act.id) : undefined;
+  const now = ownTime(w, a), i = a.intent, act = a.action, def = act ? Abilities.find(act.id) : undefined;
   if (w.has(a, 'stun') || w.has(a, 'freeze')) return; // der Druck kurz vor Ende der Betäubung zählt noch
   if (a.mem.buf === 'dodge') {
     if (act?.id === 'stagger' || act?.id === 'dodge') return;
@@ -87,10 +87,10 @@ function consume(w: World, a: Actor) {
     a.mem.buf = null; if (w.state.time >= (a.mem.lineT ?? 0)) { a.mem.lineT = w.state.time + AGAIN; w.emit({ type: 'denied', playerId: a.id, reason: 'none' }); hint(w, a, 'line'); } return;
   }
   // Kurz vor Ablauf der Abklingzeit wartet der Puffer, statt abzulehnen.
-  if (why === 'cooldown' && a.cooldowns[id]! < BUFFER - (w.state.time - a.mem.bufT)) return;
+  if (why === 'cooldown' && a.cooldowns[id]! < BUFFER - (now - a.mem.bufT)) return;
   const silent = a.mem.buf === 'light'; a.mem.buf = null;
   if (why !== 'ok') { if (!silent) w.emit({ type: 'denied', playerId: a.id, reason: why }); return; }
-  if (d.slot === 'light') { a.mem.lastLight = id; a.mem.lastLightT = w.state.time + d.windup + d.active + d.recover; }
+  if (d.slot === 'light') { a.mem.lastLight = id; a.mem.lastLightT = now + d.windup + d.active + d.recover; }
   i.cast = id;
 }
 
@@ -99,6 +99,6 @@ function resolve(w: World, a: Actor, running: string | null): string {
   const su = a.setup!, weapons = Classes.get(su.classId).weapons, wp = weapons.find((x) => x.type === su.weapon) ?? weapons[0]!;
   if (a.mem.buf === 'heavy') return wp.heavy;
   if (a.mem.buf !== 'light') return a.mem.buf;
-  const last = running ?? (a.mem.lastLight && w.state.time - a.mem.lastLightT < 0.45 ? a.mem.lastLight : null), cur = last ? Abilities.find(last) : undefined;
+  const last = running ?? (a.mem.lastLight && ownTime(w, a) - a.mem.lastLightT < 0.45 ? a.mem.lastLight : null), cur = last ? Abilities.find(last) : undefined;
   return cur?.slot === 'light' && cur.next ? cur.next : wp.light;
 }

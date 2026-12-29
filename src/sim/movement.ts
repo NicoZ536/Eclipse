@@ -62,18 +62,18 @@ export function pathClear(w: World, ax: number, az: number, bx: number, bz: numb
   return true;
 }
 
-/** Freie Gerade zwischen zwei Punkten (für Projektile und KI-Sicht). Hohe Hindernisse blockieren, Deko nicht. */
-export function lineClear(w: World, ax: number, az: number, bx: number, bz: number, r = 0.1): boolean {
+/** Freie Gerade zwischen zwei Punkten (für Projektile und KI-Sicht). Hohe Hindernisse blockieren, Deko nicht. `onto`: Worin das Ziel selbst steht, zählt nicht; ein bewachter Stein verdeckt sich sonst selbst. */
+export function lineClear(w: World, ax: number, az: number, bx: number, bz: number, r = 0.1, onto = false): boolean {
   const d = hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.5));
-  for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (blocksShot(w, x, z, r)) return false; }
+  for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (blocksShot(w, x, z, r, onto ? bx : NaN, bz)) return false; }
   return true;
 }
-/** Trifft ein Geschoss hier auf etwas? Wasser, Lava und Leere sind überfliegbar. */
-export function blocksShot(w: World, x: number, z: number, r = 0.1): boolean {
+/** Trifft ein Geschoss hier auf etwas? Wasser, Lava und Leere sind überfliegbar. Körper, in denen der Punkt `tx`/`tz` liegt, zählen nicht. */
+export function blocksShot(w: World, x: number, z: number, r = 0.1, tx = NaN, tz = NaN): boolean {
   const cx = Math.floor(x), cz = Math.floor(z), m = w.map;
   if (cx < 0 || cz < 0 || cx >= m.w || cz >= m.h) return true;
   const i = cz * m.w + cx; if (m.solid[i] === 1) { const f = m.fill[i]; if (f !== 1 && f !== 5 && f !== 6) return true; }
-  const near = bodiesNear(m, x, z), gates = w.state.gates; for (let i = 0; i < near.length; i++) if (near[i]!.cover && bodyDist(near[i]!, x, z) < r) return true; for (let i = 0, loose = looseOf(m); i < loose.length; i++) if (bodyDist(loose[i]!, x, z) < r) return true;
+  const near = bodiesNear(m, x, z), gates = w.state.gates; for (let i = 0; i < near.length; i++) if (near[i]!.cover && bodyDist(near[i]!, x, z) < r && !(bodyDist(near[i]!, tx, tz) < 0)) return true; for (let i = 0, loose = looseOf(m); i < loose.length; i++) if (bodyDist(loose[i]!, x, z) < r) return true;
   for (let i = 0; i < gates.length; i++) { const g = gates[i]!; if (!g.closed) continue; const ux = Math.cos(g.rot), uz = -Math.sin(g.rot), dx = x - g.x, dz = z - g.z, al = dx * ux + dz * uz; if (Math.abs(al) < g.len / 2 && Math.abs(dx * uz - dz * ux) < 0.4) return true; }
   return false;
 }
@@ -84,7 +84,7 @@ export interface MoveInputs { vx: number; vz: number; kx: number; kz: number }
 export function moveActors(w: World, dt: number) {
   const list = w.state.actors;
   for (const a of list) {
-    if (a.dead || seated(a)) continue;
+    if (a.dead || seated(a) || w.held.has(a.id)) continue;
     integrate(w.map, w.state.gates, a, dt);
   }
   // Weiche Trennung: Akteure überlappen nicht, Spieler werden von Gegnern nicht geschoben, Verbündete weichen aus.
@@ -103,6 +103,16 @@ export function moveActors(w: World, dt: number) {
     }
   }
   w.grid.give(near); if (w.mem.haul) makeWay(w, w.mem.haul);
+}
+/** Nachgeholter Schritt eines einzelnen Spielers (`World.catchUp`): Außer Wänden bremst ihn nur, was sich nicht schieben lässt. */
+export function moveOne(w: World, a: Actor, dt: number) {
+  if (a.dead || seated(a)) return; integrate(w.map, w.state.gates, a, dt); if (a.downed || a.y > 1 || a.action?.id === 'dodge') return;
+  const near = w.grid.take(), n = w.grid.collect(a.x, a.z, a.radius + 2, near);
+  for (let i = 0; i < n; i++) {
+    const b = near[i]!; if (b.team === a.team || !(b.boss || fixed(b)) || b.dead || b.downed || b.y > 1 || veiled(b)) continue;
+    const dx = b.x - a.x, dz = b.z - a.z, rr = (a.radius + b.radius) * 0.95, d = hypot(dx, dz); if (d < rr) separate(w, a, b, d ? dx / d : 1, d ? dz / d : 0, rr - d);
+  }
+  w.grid.give(near);
 }
 /** Etwas Rollendes, dem man ausweicht: eine Strecke vom Heck bis vor das Zugtier mit Halbmesser */ export interface Haul { x: number; z: number; dx: number; dz: number; r: number }
 /** Alles, was gerade rollt (`data.haul` = Halbmesser, `data.pole` = Länge bis zum Zugtier); auch die Vorhersage im Browser fragt danach */

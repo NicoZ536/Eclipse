@@ -5,7 +5,7 @@ import type { Actor, Zone } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { Abilities, Enemies, reg } from '../../sim/registry';
 import { angleTo, hypot } from '../../core/math';
-import { shapeHits } from '../../sim/combat/actions';
+import { promised, shapeHits } from '../../sim/combat/actions';
 import { area, callMinions, ringWave } from '../../sim/ai/kit';
 import { navOf } from '../../sim/ai/nav';
 import { aliveHeroes } from '../../sim/ai/util';
@@ -36,7 +36,8 @@ const rush = (o: RushOpts): NonNullable<AbilityDef['onTick']> => ({ w, a, def, a
   if (m.rush?.seq !== a.anim.seq) m.rush = { seq: a.anim.seq, seen: [], hits: 0, x: a.x, z: a.z, still: 0, way: 0, run: 0, skip: w.state.zones.filter((z) => ripe(z) && shapeHits(z.shape, z.x, z.z, z.rot, a.x, a.z, a.radius)).map((z) => z.id) };
   const r = m.rush, step = hypot(a.x - r.x, a.z - r.z), c = edge(w, a), px = a.x + fx * a.radius, pz = a.z + fz * a.radius; r.x = a.x; r.z = a.z; r.run += step;
   for (const b of w.enemiesOf(a, a.x + fx * a.radius * 0.6, a.z + fz * a.radius * 0.6, o.width)) {
-    if (r.seen.includes(b.id)) continue; r.seen.push(b.id);
+    // Auch abgedrängt trifft er nur, wer in der angekündigten Bahn steht.
+    if (r.seen.includes(b.id) || !promised(a, def, aim, b)) continue; r.seen.push(b.id);
     const shield = b.shield, hurt = w.damage(a, b, { amount: o.dmg, element: def.element, heavy: true, knockback: o.knockback, tags: def.tags }) > 0; if ((hurt || b.shield < shield) && b.kind === 'player') r.hits++;
   }
   if (o.sow && (r.way += step) >= 2.8) { r.way = 0; layThorns(w, a, aim); }

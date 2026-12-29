@@ -22,7 +22,7 @@ export const undercity: ChapterTalks = {
   talla: [
     talk('talk_talla_cellar_crier', { needs: [done('knocks')], until: [done('crier'), B.osric, old] }, {
       a: { tone: 'surprised', text: 'Da unten sind Leute, und sie klopfen zurück? Und warum kommen die dann nicht einfach zur Tür?', options: [['Jemand ruft, sie sollen unten bleiben.', 'crier']] },
-      crier: { tone: 'angry', text: 'Wenzel, der Ausrufer! Ein Mann, eine Stimme, kein Aus-Knopf! Damals hat er alle in den Keller geschickt, weil es dort sicher sei. Er ruft es heute noch, und die Braven gehorchen.', options: [['Dann bringen wir ihn zum Schweigen.', 'tip']] },
+      crier: { tone: 'angry', text: 'Wenzel, der Ausrufer! Ein Mann, eine Stimme, und die hört nie auf! Damals hat er alle in den Keller geschickt, weil es dort sicher sei. Er ruft es heute noch, und die Braven gehorchen.', options: [['Dann bringen wir ihn zum Schweigen.', 'tip']] },
       tip: { tone: 'happy', text: 'Reißt erst seine Aushänge ab, dann kommt er selbst! Und wenn er brüllt: Steht still! Dann fallen seine Zuhörer über ihn her und nicht über euch.', options: [['Stillstehen. Ausgerechnet von dir.']] },
     }),
     talk('talk_talla_cellar_awake', { needs: [done('oven')], until: [B.osric, old] }, {

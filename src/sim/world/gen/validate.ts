@@ -1,9 +1,11 @@
 /** Nachweis der Begehbarkeit und Tore, die Räume wirklich abschließen. */
 import { exact } from '../../../core/exact';
 import type { Gate, PropPlacement } from '../../../contracts/sim';
-import { OPENWORK, SOLID, type MapCanvas } from './canvas';
+import { COLLIDE, GROUND, LATE_BODY, OPENWORK, SOLID, type MapCanvas } from './canvas';
 import { COLLIDERS } from '../../../data/colliders';
 import { bodiesOf, bodyDist } from '../../colliders';
+import { rooted } from './mingle';
+import { propSpot, thingSpot, type Spot } from './outline';
 import { makeRoom } from './room';
 import { RES, flood, gateOn, reached, stampGates, walkMask } from './walk';
 import type { GenLink, GenRoom, Plan } from './plan';
@@ -31,11 +33,50 @@ export function settle(c: MapCanvas) {
 /** Niedriges, das im seichten Wasser schon untergeht */
 const LOW = new Set<string>(['rock', 'rubble', 'log', 'crate', 'barrel', 'coffin', 'gravestone', 'stump', 'lava_vent', 'obsidian', 'fence', 'table', 'campfire', 'urn', 'pillar_broken', 'coral']);
 /** Was in Abgrund oder Wasser versinkt, hält niemanden auf: Dort sperrt schon das Gelände, der Körper ragte nur unsichtbar über die Kante. Hohes bleibt Deckung. */
-export function sink(c: MapCanvas) {
+export function sink(c: MapCanvas): Map<PropPlacement, number> {
+  const was = new Map(c.props.filter((p) => p.collide > 0).map((p) => [p, p.collide]));
   // Bögen mitten im Wasser erreicht niemand: Sie behalten ihren Stand auf dem Grund
-  const ashore = (p: PropPlacement) => bodiesOf(p).some((b) => { const d = b.r + 1; for (let z = Math.floor(b.z - d); z <= b.z + d; z++) for (let x = Math.floor(b.x - d); x <= b.x + d; x++) if (c.open(x, z)) return true; return false; });
-  for (const p of c.props) { const i = c.idx(p.x, p.z), f = c.fill[i], wet = f === SOLID.water || f === SOLID.lava; if (p.collide > 0 && c.solid[i] && (f === SOLID.void || (wet && (LOW.has(p.kind) || (p.kind in OPENWORK && !ashore(p)))))) p.collide = 0; }
+  const landed = (p: PropPlacement) => bodiesOf(p).some((b) => { const d = b.r + 1; for (let z = Math.floor(b.z - d); z <= b.z + d; z++) for (let x = Math.floor(b.x - d); x <= b.x + d; x++) if (c.open(x, z)) return true; return false; });
+  for (const p of c.props) { const i = c.idx(p.x, p.z), f = c.fill[i], wet = f === SOLID.water || f === SOLID.lava; if (p.collide > 0 && c.solid[i] && (f === SOLID.void || (wet && (LOW.has(p.kind) || (p.kind in OPENWORK && !landed(p)))))) p.collide = 0;
+    // Fels und Wald fallen neben einem Abgrund mit ihm ab: Ein Stein rutscht mit, sein Körper bliebe unsichtbar an der Kante
+    else if (p.collide > 0 && p.collide < 1 && c.solid[i] && f !== SOLID.wall && !wet && slips(c, i)) p.collide = 0; }
+  return new Map([...was].filter(([p]) => p.collide <= 0));
 }
+/** Was zum Gelände oder über die Kante gehört: Gemäuer, Fels, Bewuchs, Geländer, Stege, Ketten */
+const OVERHANG = (k: string) => rooted(k) || CRAGGY.has(k), CRAGGY = new Set<string>(['bridge_rail', 'chain_link', /* hält seine Last über die Luke */ 'crane', 'jetty', 'boat', 'rail_track', 'eclipse_shard', 'rift', 'great_nail', 'plinth', 'cargo_basket', 'lighthouse', 'tower_door']);
+/** Lichter, Fahnen und Hausrat, die ganz im Leeren stünden: Ohne Platz an der Kante entfallen sie samt ihrem Licht */
+const HOME = new Set<string>(['torch', 'lantern', 'brazier', 'candles', 'campfire', 'brass_lamp', 'banner', 'banner_torn', 'urn', 'crate', 'barrel', 'table', 'weapon_rack', 'frozen_traveler', 'sacks', 'book_pile', 'lectern', 'flower_bed', 'garden_bench', 'child_bed', 'bunk', 'firewood', 'cage', 'easel']);
+type Rock = Pick<MapCanvas, 'w' | 'h' | 'solid' | 'fill'>;
+/** Fels und Wald fallen neben einem Abgrund mit ihm ab */
+const slips = (c: Rock, i: number) => { for (const [x, z] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const j = i + x! + z! * c.w; if (c.solid[j] && c.fill[j] === SOLID.void) return true; } return false; };
+const chasm = (c: Rock, x: number, z: number) => { if (x < 0 || z < 0 || x >= c.w || z >= c.h) return true; const i = Math.floor(z) * c.w + Math.floor(x), f = c.fill[i]; return !!c.solid[i] && (f === SOLID.void || (f !== SOLID.water && f !== SOLID.lava && f !== SOLID.wall && slips(c, i))); };
+/** Anteil des Fußes über der Tiefe. Der gezeichnete Rand fällt schon eine Handbreit vor der Zellkante ab. */
+export function overhang(c: Rock, o: Spot): number {
+  const cs = exact.cos(o.rot) * o.scale, sn = exact.sin(o.rot) * o.scale, { xs, zs, bits } = o.shape; let n = 0, over = 0;
+  for (let i = 0; i < xs.length; i++) { if (!(bits[i]! & 3)) continue; n++; const x = o.x + xs[i]! * cs + zs[i]! * sn, z = o.z + zs[i]! * cs - xs[i]! * sn; if (chasm(c, x + 0.3, z) || chasm(c, x - 0.3, z) || chasm(c, x, z + 0.3) || chasm(c, x, z - 0.3)) over++; }
+  return n ? over / n : 0;
+}
+/** Was im Wasser nichts verloren hat: Mehl, Kohle, Heu, Brennholz, Bienenkörbe, Glut */
+const DRY = new Set<string>(['flour_sacks', 'beehive', 'coal_heap', 'haystack', 'firewood', 'brazier']);
+/** Am Abgrund: Was mit dem Fuß weit über die Kante ragt, schwebte dort oder versänke. Es tritt auf den nächsten freien Grund; Großes ohne Platz bleibt, wo seine Szene es hinstellt. */
+export function ashore(c: MapCanvas, /** nur Kleines samt Krügen und Kisten: zweiter Gang, nachdem alles seinen Platz gesucht hat */ small = false) {
+  const lost = new Set<PropPlacement>(), deep = (x: number, z: number) => chasm(c, x, z);
+  const edge = (x: number, z: number, r: number) => [[r, 0], [-r, 0], [0, r], [0, -r], [0, 0]].map(([a, b]) => deep(x + a!, z + b!));
+  const pots = small ? c.interactables.filter((i) => i.kind === 'breakable' && !i.data.stack).map((i) => ({ at: i, kind: 'crate', rot: i.rot, scale: 1, s: thingSpot(i) })) : [];
+  for (const { at: p, kind, rot, scale, s } of [...c.props.filter((p) => !p.hidden && !OVERHANG(p.kind) && (!small || HOME.has(p.kind))).map((p) => ({ at: p, kind: p.kind as string, rot: p.rot, scale: p.scale, s: propSpot(p) })), ...pots]) {
+    if (!s) continue; const far = s.shape.reach * scale + 0.3, ring = edge(p.x, p.z, far), wet = DRY.has(kind) && c.ground[c.idx(p.x, p.z)] === GROUND.shallow; if (!wet && (!ring.includes(true) || ring.every(Boolean) && !HOME.has(kind))) continue;
+    if (c.interactables.some((i) => i !== p && Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) continue;
+    const hang = (x: number, z: number) => overhang(c, { ...s, x, z });
+    if (!wet && hang(p.x, p.z) <= 0.28) continue; const r = Math.max(0.25, ((COLLIDE as Record<string, number>)[kind] ?? 0.3) * scale * 0.85), lamps = c.lights.filter((l) => l.x === p.x && l.z === p.z); let at: { x: number; z: number } | null = null;
+    const free = (x: number, z: number, way = false) => { if (!c.open(x, z) || hang(x, z) > 0.1 || DRY.has(kind) && c.ground[c.idx(x, z)] === GROUND.shallow) return false; for (let k = 0; k < 8 && !way; k++) if (c.lane[c.idx(x + exact.sin((k * Math.PI) / 4) * r, z + exact.cos((k * Math.PI) / 4) * r)]) return false; return c.props.every((o) => o === p || o.hidden || o.collide <= 0 || Math.abs(o.x - x) > 5 || Math.abs(o.z - z) > 5 || hypot(o.x - x, o.z - z) > o.collide + r) && c.interactables.every((i) => i === p || hypot(i.x - x, i.z - z) > r + (i.kind === 'breakable' ? 0.5 : 1.2)); };
+    for (let d = 0.4; d <= (wet ? 8 : 5.2) && !at; d += 0.4) for (let k = 0; k < 16 && !at; k++) { const a = (k / 16) * Math.PI * 2, x = p.x + exact.sin(a) * d, z = p.z + exact.cos(a) * d; if (free(x, z)) at = { x, z }; }
+    /* Kleines darf notfalls am Rand des Laufwegs stehen */ if (r < 0.45) for (let d = 0.2; d <= 1.2 && !at; d += 0.2) for (let k = 0; k < 16 && !at; k++) { const a = (k / 16) * Math.PI * 2, x = p.x + exact.sin(a) * d, z = p.z + exact.cos(a) * d; if (free(x, z, true)) at = { x, z }; }
+    if (at) { p.x = at.x; p.z = at.z; for (const l of lamps) Object.assign(l, at); } else if ('scale' in p && HOME.has(kind) && deep(p.x, p.z)) { lost.add(p); for (const l of lamps) l.range = 0; }
+  }
+  c.lights = c.lights.filter((l) => l.range > 0); if (c.props.length) c.removeProps((p) => lost.has(p));
+}
+/** Säcke, Holzstapel, Treppen: Was ohne Platzbedarf aufgestellt wurde, aber fest aussieht, hält jetzt auch auf. Was dabei einen Weg versperrt, nimmt `finalize` wieder weg. */
+export function firm(c: Pick<MapCanvas, 'props' | 'open'>) { for (const p of c.props) { const r = LATE_BODY[p.kind]; if (r && p.collide <= 0 && !p.soft && !p.hidden && c.open(p.x, p.z)) p.collide = r * p.scale; } }
 
 /** Halbmesser der gezeichneten Truhe und der zerschlagbaren Dinge */ const BULK: Partial<Record<string, number>> = { chest: 0.62, breakable: 0.42 };
 /** Flache Ränder, über die man hinwegläuft, die aber in einer Kiste zu sehen wären */ const WIDE: Partial<Record<string, number>> = { rubble: 0.45, rune_stone: 0.35, crystal_violet: 0.3, crystal_blue: 0.3, pillar: 0.15, statue: 0.2, brazier: 0.1 };
@@ -65,10 +106,12 @@ const shownOn = (c: MapCanvas) => (q: { x: number; z: number; kind?: string }) =
 
 /** Füllt abgeschnittene Taschen, setzt Raumtore und entfernt Hindernisse, die etwas Wichtiges versperren. */
 export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number) {
-  settle(c); sink(c);
+  settle(c); ashore(c); const sunk = sink(c); firm(c);
   // Schnürt das Gelände selbst einen Weg ein, wird er auf Laufbreite geöffnet (vor den Toren, die sich an der Öffnung ausrichten)
   const wide = flood(walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.8), c.w, p.start.x, p.start.z);
   for (const r of p.rooms) if (!reached(wide, c.w, r.x, r.z, r.core + 3)) for (const l of p.links) if (l.a === r || l.b === r) c.carvePath(l.pts, 1.6, c.ground[c.idx(r.x, r.z)]!);
+  // Wurde der Grund unter etwas Versunkenem dabei geöffnet, steht es wieder und hält auf
+  for (const [p, r] of sunk) if (c.open(p.x, p.z)) p.collide = r;
   // Unerreichbare Taschen schließen
   const cells = new Uint8Array(c.solid.length), stack = [c.idx(p.start.x, p.start.z)]; cells[stack[0]!] = 1;
   while (stack.length) { const i = stack.pop()!; for (const n of [i - 1, i + 1, i - c.w, i + c.w]) if (!c.solid[n] && !cells[n]) { cells[n] = 1; stack.push(n); } }
@@ -103,7 +146,7 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
       const side = (m: Uint8Array, q: PropPlacement) => bodiesOf(q).some((b) => [0, 0.5, 1].some((u) => reached(m, c.w, b.x + b.dx * u, b.z + b.dz * u, b.r + 1.4))); if (lost.length) c.removeProps((q) => { const hit = q.collide > 0 && !shown(q) && side(seen, q) && lost.some((m) => side(m, q)); if (hit) cut++; return hit; }); if (cut) continue; }
     c.removeProps((q) => q.collide > 0 && !shown(q) && bad.some((g) => hypot(q.x - g.x, q.z - g.z) < 4 + (t % 4) * 3));
   }
-  clearRoads(c, p, shown); makeWay(c, unstick(c, p.start));
+  clearRoads(c, p, shown); makeWay(c, unstick(c, p.start)); ashore(c, true);
 }
 
 /** So viel länger als die Straße darf der Fußweg zwischen zwei verbundenen Räumen sein */ const DETOUR = 1.5, SLACK = 12;

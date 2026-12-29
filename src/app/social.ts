@@ -37,7 +37,7 @@ export class Social implements SocialApi {
   private reckon(until: number, ttl: number) { const left = until - this.now(); if (left > (ttl + 5) * 1000 || (!this.sure && left <= 0)) this.skew = until - ttl * 1000 - Date.now(); }
   get me(): PartyMember | null { const p = this.party; return p?.members.find((m) => m.id === p.you) ?? null; } get mates(): PartyMember[] { const p = this.party; return p ? p.members.filter((m) => m.id !== p.you) : []; }
   get waiting(): SocialApi['waiting'] {
-    const me = this.me, others = this.mates; if (me?.joining) return { kind: 'you', names: others.filter((m) => m.inRun).map((m) => m.name) };
+    const me = this.me, others = this.mates; if (me?.joining) { const there = others.filter((m) => m.inRun), host = others.filter((m) => m.id === this.party!.run?.owner); return { kind: 'you', names: (there.length ? there : host /* er spielt noch allein, der Server hat seine Mission noch nicht */).map((m) => m.name) }; }
     const names = this.callers.length ? this.callers : me?.inRun ? others.filter((m) => m.joining).map((m) => m.name) : []; return names.length ? { kind: 'others', names } : null;
   }
   get unread() { return { near: this.unseen.near, party: this.unseen.party, friends: this.state.friends.reduce((n, f) => n + (this.muted.has(f.id) ? 0 : f.unread), 0) }; }

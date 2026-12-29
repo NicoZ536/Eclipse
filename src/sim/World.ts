@@ -10,7 +10,7 @@ import { clamp, dist2, hypot } from '../core/math';
 import { Classes, Companions, DialogHandlers, Enemies, Summons } from './registry';
 import { ActorGrid } from './spatial';
 import { bodiesNear, bodyDist, syncLoose } from './colliders';
-import { moveActors, isFree, pathClear, solidAt } from './movement';
+import { moveActors, moveOne, isFree, pathClear, solidAt } from './movement';
 import { makeLevel } from './world/maker';
 import { roomFor } from './world/placing';
 import { footing } from './world/footing';
@@ -40,6 +40,7 @@ export const zeroStats = (): StatBlock => ({
   elem: { physical: 0, fire: 0, ice: 0, lightning: 0, shadow: 0, arcane: 0, poison: 0, spirit: 0 }, resist: 0,
 });
 
+/** Ort und Blickrichtung eines Gegners, wie ein Spieler sie sah */ export type Seen = Readonly<Pick<Actor, 'x' | 'z' | 'facing'>>;
 export interface SpawnOpts { level?: number; elite?: EliteModId[]; look?: 'emerge' | 'portal' | 'summon' | 'none'; ownerId?: number; roomId?: number }
 
 /**
@@ -56,6 +57,8 @@ export class World {
   /** Privater Speicher der Systeme (Director, Dialoge). Nicht synchronisiert. */
   mem: Record<string, any> = {};
   grid = new ActorGrid();
+  /** Nur auf dem Spielserver: Spieler, deren Eingabe für diesen Schritt noch unterwegs ist. Ihre Figur macht ihn nicht mit und holt ihn mit `catchUp` nach. */ readonly held = new Set<number>();
+  /** Nur auf dem Spielserver: wo der Spieler die Gegner sah, als er drückte. Daran richtet sich sein Vorstoß aus, im Browser ebenso; sonst endete er auf beiden Seiten woanders. */ readonly sight = new Map<number, ReadonlyMap<number, Seen>>();
   private byId = new Map<number, Actor>();
   private nextId = 1;
 
@@ -99,6 +102,12 @@ export class World {
     updatePickups(this, dt);
     updateDirector(this, dt);
     this.cleanup(dt);
+  }
+
+  /** Ein versäumter Schritt eines Spielers: Steuerung, Aktionen und Bewegung, genau wie in der Vorhersage seines Browsers. */
+  catchUp(a: Actor, dt = TICK) {
+    if (a.dead) return; const one = [a]; a.px = a.x; a.pz = a.z;
+    controlPlayers(this, dt, one); updateActions(this, dt, one); moveOne(this, a, dt);
   }
 
   /**
@@ -282,6 +291,16 @@ export class World {
     let best: Actor | null = null, bd = Infinity; const l = this.grid.take(), n = this.gather(x, z, r, filter, l);
     for (let i = 0; i < n; i++) { const a = l[i]!, d = dist2(a.x, a.z, x, z); if (d < bd) { bd = d; best = a; } }
     this.grid.give(l); return best;
+  }
+  /** Wo Spieler `a` den Gegner `b` sieht: auf dem Spielserver dort, wo er beim Tastendruck stand, sonst da, wo er ist. Alles, was die Figur zu einem Ziel hin bewegt, fragt hier. */
+  seenBy(a: Actor, b: Actor): Seen { return this.sight.get(a.id)?.get(b.id) ?? b; }
+  /** Sieht er ihn noch stehen? Was auf dem Server eben fiel, gilt weiter als Ziel: Das Bild des Spielers hat den Vorstoß schon gezeigt. */
+  standsFor(a: Actor, b: Actor): boolean { const s = b.team === a.team ? undefined : this.sight.get(a.id); return s ? s.has(b.id) : this.isAlive(b); }
+  /** Wie `nearest`, aus der Sicht von Spieler `a` */
+  nearestTo(a: Actor, x: number, z: number, r: number, filter: (b: Actor) => boolean): Actor | null {
+    if (!this.sight.has(a.id)) return this.nearest(x, z, r, filter); let best: Actor | null = null, bd = Infinity;
+    for (const b of this.state.actors) { if (b === a || !this.standsFor(a, b) || b.downed) continue; const p = this.seenBy(a, b), d = dist2(p.x, p.z, x, z); if (d < bd && d <= (r + b.radius) ** 2 && filter(b)) { bd = d; best = b; } }
+    return best;
   }
   /**
    * Nächster freier Platz. Mit `from` nur Plätze, die von dort geradlinig erreichbar sind (nicht hinter Wand oder geschlossenem Tor);

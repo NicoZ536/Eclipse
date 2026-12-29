@@ -1,10 +1,10 @@
 import type { LevelMap, MapSpec, PlayerSetup, SimEvent } from '../../src/contracts/sim';
 import type { CompanionId } from '../../src/contracts/ids';
-import { World } from '../../src/sim/World';
+import { World, type Seen } from '../../src/sim/World';
 import '../../src/sim/world/generator'; // Karten baut der Server selbst
 import '../../src/data/npcs'; // Gespräche der Bewohner, siehe sim/content
 import '../../src/data/quests/moments'; // Höhepunkte der Aufträge, siehe sim/content
-import { HostLink, personal } from '../../src/net/HostLink';
+import { HostLink, SIGHT, personal, type Sightings } from '../../src/net/HostLink';
 import { SNAP_EVERY, Writer } from '../../src/net/protocol';
 import { WorldDiff, encodeSnapshot, eventJson, fullPatch } from '../../src/net/replicate';
 
@@ -14,11 +14,12 @@ const writer = new Writer();
 export class RoomWorld {
   readonly world: World; links: HostLink[] = []; private diff = new WorldDiff(); private ev: string[] = []; private sentAt = 0; private farAt = 0; private endAt = 0;
   /** Akteur-ID → wen er alles aufgerichtet hat, gezählt für die Abrechnung */ readonly revives = new Map<number, number>();
+  /** Orte der Gegner je gesendetem Schnappschuss, gerundet wie auf der Leitung */ private views: Sightings = new Map();
   /** Schritte zwischen zwei Sendungen; bei Überlast mehr */ every = SNAP_EVERY;
   constructor(readonly session: number, spec: MapSpec, map?: LevelMap, /** versetzt das Senden der Räume gegeneinander */ private offset = 0) { if (spec.scene) throw new Error('Szenen gibt es nur allein im Browser'); this.world = new World(spec, map); }
   get state() { return this.world.state; }
   get over() { const p = this.state.run.phase; return p === 'victory' || p === 'failed'; }
-  add(setup: PlayerSetup, o?: ConstructorParameters<typeof HostLink>[3]): HostLink { const l = new HostLink(this.world, this.session, setup, o); this.links.push(l); return l; }
+  add(setup: PlayerSetup, o?: ConstructorParameters<typeof HostLink>[3]): HostLink { const l = new HostLink(this.world, this.session, setup, o); l.views = this.views; this.links.push(l); return l; }
   remove(l: HostLink) { l.dispose(); this.links = this.links.filter((x) => x !== l); }
   /** Einer allein bekommt seinen Begleiter, ab zweien ruht er. */
   companion(owner: HostLink | null, id: CompanionId) {
@@ -35,6 +36,8 @@ export class RoomWorld {
   private send() {
     const s = this.state, live = this.links.filter((l) => l.connected); if (!live.length) { this.ev.length = 0; return; }
     const p = this.diff.patch(s), all = p ? JSON.stringify(p) : 'null', ev = this.ev.join(','), end = s.tick - this.endAt >= 30; this.ev.length = 0; this.sentAt = s.tick; if (end) this.endAt = s.tick;
+    const seen = new Map<number, Seen>(); for (const a of s.actors) if (a.team === 'foes' && !a.dead) seen.set(a.id, { x: Math.round(a.x * 100) / 100, z: Math.round(a.z * 100) / 100, facing: Math.round(((((a.facing / (Math.PI * 2)) % 1) + 1) % 1) * 65535) / 65535 * Math.PI * 2 });
+    this.views.set(s.tick, seen); for (const t of this.views.keys()) if (t < s.tick - SIGHT) this.views.delete(t); else break;
     let full: string | null = null, snap: Uint8Array | null = null; const far = live.some((l) => l.fresh) || s.tick - this.farAt >= 30; if (far) this.farAt = s.tick;
     const snapshot = () => (snap ??= encodeSnapshot(writer, s, this.session, live.map((l) => l.player), far));
     for (const l of live) l.fresh ? l.send((full ??= JSON.stringify(fullPatch(s))), '', snapshot, true) : l.send(all, ev, snapshot, end);

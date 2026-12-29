@@ -49,6 +49,9 @@ function limb(s: Sculpt, g: Fitted, b: BodyFit | null, at: Limb & ('fore' | 'thi
 export function wearGloves(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { const L = s.rig.body.armL / 0.27; limb(s, g, b, 'fore', () => foreFrame(s, () => s.at([0, 0, 0], [0, 0, 0], [k, L, k], () => draw(s, 'foreL', g, g.look.main)))); }
 export function wearLegs(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { const L = s.rig.body.legU / 0.46; limb(s, g, b, 'thigh', () => s.at(s.rig.at('legL'), [0, 0, 0], [k, L, k], () => draw(s, 'legL', g, g.look.main))); }
 export function wearBoots(s: Sculpt, g: Fitted, b: BodyFit | null, k = 1) { const L = s.rig.body.legL / 0.45; limb(s, g, b, 'shin', () => s.at(s.rig.at('shinL'), [0, 0, 0], [k, L, k], () => draw(s, 'shinL', g, g.look.main))); }
+/** Umhang als Nebenhand: Die Kapuze ist für Zeichen und Boden rund gebaut, auf dem Rücken liegt sie flach. Schalenden setzen so weit hinter ihm an (m) */
+const CLOAK_FLAT = 0.42;
+export const cloakDepth = (g: Fitted | undefined): number => (g?.kind === 'Rauchmantel' ? 0.13 : 0);
 export const isShield = (g: Fitted | undefined): boolean => g?.kind === 'Schildbeschlag';
 /** Nebenhand dort, wo man sie von schräg oben sieht: Banner, Mantel und überzähliger Schild auf dem Rücken, Maske am Kopf, Zaubergerät schwebend auf der freien Seite, der Rest am Gürtel. */
 export function stow(s: Sculpt, g: Fitted, b: BodyFit | null, f: { hip: V3; back: number; /** freie Seite: 1 links, −1 rechts */ float?: 1 | -1; head?: number; /** Winkel ab vorn, an dem Beutel und Laternen hängen */ hang?: number }) {
@@ -56,7 +59,7 @@ export function stow(s: Sculpt, g: Fitted, b: BodyFit | null, f: { hip: V3; back
     const rigid = (o: Pin) => fit(s, g, g.look.main, b, o.limb, o.side ?? 1, () => b.pin(o), false), back = b.build.cloak, side = f.hip[0] > 0 ? 1 : -1;
     if (isShield(g)) return rigid({ limb: 'trunk', angle: Math.PI, y: 0.04, k: 0.92, turn: Math.PI, lean: 0.22, off: back, ...(s.rig.has('capeb0') ? { on: 'capeb0' } : {}) });
     if (g.kind === 'Feldzeichen') return rigid({ limb: 'trunk', angle: 2.5, y: 0.3, k: 1.25, turn: 0.25, lean: -0.12, roll: -0.16, off: back });
-    if (g.kind === 'Rauchmantel') return rigid({ limb: 'trunk', angle: Math.PI, y: 0, k: 1.05, turn: Math.PI, lean: 0.1, off: back });
+    if (g.kind === 'Rauchmantel') return fit(s, g, g.look.main, b, 'trunk', 1, () => b.back({ y: -0.04, k: 1.05, flat: importedName('items', g.id) ? 1 : CLOAK_FLAT, off: back, top: 0.16 }));
     if (g.kind === 'Maske') return rigid({ limb: 'head', angle: 1.3, y: 0.05, k: 0.56, turn: 1.3, lean: -0.2 });
     if (f.float) { const free = f.float; return fit(s, g, g.look.main, b, 'trunk', 1, () => b.float([free * 0.6, 0.12, 0.2], { k: 0.72, turn: free * 0.25, lean: -0.25 }), false); }
     const hang = () => rigid({ limb: 'thigh', side, angle: f.hang ?? 1.15, y: -0.12, k: 0.78, turn: 0.95 }); return side > 0 ? hang() : s.right(hang);

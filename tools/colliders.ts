@@ -6,7 +6,7 @@ import '../src/sim/content';
 import { propGeometry, findDef } from '../src/render/props';
 import { footprint } from '../src/render/props/footprint';
 import { THEMES } from '../src/render/environment/theme';
-import { COLLIDE, OPENWORK } from '../src/sim/world/gen/canvas';
+import { COLLIDE, LATE_BODY, OPENWORK } from '../src/sim/world/gen/canvas';
 
 /** Stamm genügt: Äste, Laub und dünne Stäbe darüber streift man */
 const ROUND = /^(tree_(dead|pine|twisted)|apple_tree|charred_tree|stump|coral|crystal_|urn|torch|banner|lantern|brazier)/;
@@ -20,6 +20,9 @@ function edt(on: Uint8Array): Float32Array {
   for (let x = 0; x < N; x++) line(x, N); for (let y = 0; y < N; y++) line(y * N, 1); return f;
 }
 const seg = (x: number, z: number, s: number[]) => { const bx = (s[3] ?? s[0]!) - s[0]!, bz = (s[4] ?? s[1]!) - s[1]!, l = bx * bx + bz * bz, t = l ? Math.min(1, Math.max(0, ((x - s[0]!) * bx + (z - s[1]!) * bz) / l)) : 0; return Math.hypot(x - s[0]! - bx * t, z - s[1]! - bz * t) - s[2]!; };
+
+/** Wedelspitzen der Palme hängen weit vor dem Fuß: Man streift sie, am Boden steht dort nichts */
+const aloft = (kind: string, s: number[]) => (kind === 'dead_palm' && Math.hypot(s[0]!, s[1]!) > 1.5);
 
 export function fit(kind: string, v: number): number[][] {
   const g = propGeometry(kind, v, THEMES.hub), top = g.boundingBox!.max.y, f = footprint(g, Math.min(0.3, top * 0.4), 1.7, C), on = new Uint8Array(N * N);
@@ -41,10 +44,8 @@ export function fit(kind: string, v: number): number[][] {
     for (;;) { const e = heap.pop()!, g = gain(e.c); if (!heap.length || g >= heap[heap.length - 1]!.g) { if (g >= 3) S.push(e.c); else heap.length = 0; break; } e.g = g; let lo = 0, hi = heap.length; while (lo < hi) { const m = (lo + hi) >> 1; if (heap[m]!.g < g) lo = m + 1; else hi = m; } heap.splice(lo, 0, e); }
     const best = S[S.length - 1]; if (!best || !heap.length) break; left = left.filter(([x, z]) => seg(x, z, best) > 0); if (far() < deep) break;
   }
-  return S.map((s) => s.map((q) => Math.round(q * 100) / 100));
+  return S.filter((s) => !aloft(kind, s)).map((s) => s.map((q) => Math.round(q * 100) / 100));
 }
-/** Arten ohne festen Radius, die Szenen mit eigenem Platzbedarf aufstellen */
-const OWN: [string, number][] = [['stairs', 1], ['rift', 1.1], ['woodpile', 0.8], ['sacks', 0.7], ['blocks', 0.7], ['boat', 0.8], ['easel', 0.5], ['feast', 0.8]];
 /** Passt der runde Radius: keine Lücke vor dem Modell und nichts Großes außerhalb? */
 function round(kind: string, v: number, R: number) {
   const g = propGeometry(kind, v, THEMES.hub), top = g.boundingBox!.max.y, f = footprint(g, Math.min(0.3, top * 0.4), 1.7, C); let worst = 0, far = 0;
@@ -53,9 +54,9 @@ function round(kind: string, v: number, R: number) {
 }
 export function table(): string {
   // Knochen, Ranken, Schnee- und Sandwehen halten nur Platz frei; flache Risse in der Asche überschreitet man
-  const rows = ['  bones: [[]],', '  vines: [[]],', '  snow_drift: [[]],', '  sand_drift: [[]],']; for (const [k, R] of [...Object.entries(COLLIDE), ...Object.entries(OPENWORK), ...OWN]) {
-    if (ROUND.test(k) || k === 'snow_drift' || k === 'sand_drift') continue; if (!R) continue; const n = findDef(k)!.n, q = Array.from({ length: n }, (_, v) => round(k, v, R)); if (q.every(Boolean)) continue;
-    rows.push(`  ${k}: [${Array.from({ length: n }, (_, v) => JSON.stringify(k === 'lava_vent' && v === 2 ? [] : q[v] ? [[0, 0, R]] : fit(k, v))).join(', ')}],`);
+  const rows = ['  bones: [[]],', '  vines: [[]],', '  snow_drift: [[]],', '  sand_drift: [[]],']; for (const [k, R] of [...Object.entries(COLLIDE), ...Object.entries(OPENWORK), ...Object.entries(LATE_BODY)]) {
+    if (ROUND.test(k) || k === 'snow_drift' || k === 'sand_drift') continue; if (!R) continue; const n = findDef(k)!.n, q = Array.from({ length: n }, (_, v) => round(k, v, R)); if (q.every(Boolean) && !(k in LATE_BODY)) continue; /* Dort setzen Szenen eigene Halbmesser: Es gilt immer die Form */
+    rows.push(`  ${k}: [${Array.from({ length: n }, (_, v) => JSON.stringify(k === 'lava_vent' && v === 2 ? [] : q[v] && !(k in LATE_BODY) ? [[0, 0, R]] : fit(k, v))).join(', ')}],`);
   }
   return `/** Erzeugt von tools/colliders.ts aus den Modellen – nicht von Hand ändern. */
 import type { PropKind } from '../contracts/ids';

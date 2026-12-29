@@ -49,7 +49,7 @@ export const sanctum: ChapterTalks = {
     }),
     talk('talk_ysolde_rooms', { needs: [due('notebooks')] }, {
       a: { tone: 'happy', text: 'Der Plan ist fertig! Hier sind die Zimmer, in denen die Schüler des Orakels gewohnt haben. Das da ist ein Bett und kein Fisch.', options: [['Und wo sind Elins Hefte?', 'trunks']] },
-      trunks: { tone: 'think', text: 'In den Truhen der Schüler. Es sind drei, und ich weiß leider nicht, welche Elins Truhe war. Ladet also alle auf den Karren. In einem Heft muss stehen, wie das Tor des Orakels aufgeht!', options: [['Wir bringen dir alle drei.']] },
+      trunks: { tone: 'think', text: 'In ihren Truhen. Es sind drei, und ich weiß leider nicht, in welcher das richtige Heft liegt. Ladet also alle auf den Karren. Darin muss stehen, wie das Tor des Orakels aufgeht!', options: [['Wir bringen dir alle drei.']] },
     }),
     talk('talk_ysolde_bells', { needs: [done('notebooks'), open('bells')] }, {
       a: { tone: 'sad', text: 'Ich lese gerade Elins Hefte. Das Orakel hat alle Schüler vor der Flut hinausgeschickt und ist selbst beim Splitter geblieben. Elin hat sie rufen hören, aber niemand hat sich hinuntergetraut.', options: [['Darum gibt sie allen die Schuld.', 'sorry']] },
