@@ -106,6 +106,7 @@
 .soc-card{pointer-events:auto;display:flex;align-items:center;gap:.7rem;padding:.55rem .5rem .55rem .7rem;background:linear-gradient(100deg,color-mix(in srgb,var(--partner) 14%,var(--night)),var(--night) 65%);border:1px solid color-mix(in srgb,var(--partner) 70%,var(--void));box-shadow:inset 0 0 0 2px var(--void),0 .5rem 1.6rem #0b0a10b8;animation:soc-in .24s ease-out}
 .soc-card .soc-who b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}.soc-card .soc-who small{line-height:1.2;-webkit-line-clamp:3}
 .soc-card .icon-btn{color:var(--moon)}
+#ui:has(.soc-friends) .soc-card.listed{display:none}
 .soc-dial{position:relative;flex:none;display:grid;place-items:center;width:2.9rem;height:2.9rem;color:var(--partner)}.soc-dial>.icon{width:1.45rem;height:1.45rem}.soc-dial>.load-ring{position:absolute;inset:0;width:100%;height:100%}
 .soc-ring{position:absolute;inset:0;color:var(--gold)}.soc-ring svg{width:100%;height:100%;display:block}
 .soc-sec{position:absolute;right:-.25rem;bottom:-.25rem;min-width:1.4rem;padding:.05rem .2rem;text-align:center;font:700 12px/1.25 var(--text);color:var(--gold);background:var(--void);border:1px solid var(--line)}
@@ -126,7 +127,7 @@
 .mu-face{position:relative;flex:none;display:grid;place-items:center;width:2.7rem;height:2.7rem;color:var(--c);border-radius:50%;background:radial-gradient(circle at 50% 38%,var(--slate-2),var(--void));box-shadow:0 0 0 2px var(--c)}
 .mu-face>.st-face{position:absolute;inset:2px;overflow:hidden;border-radius:50%}.mu-face .st-portrait{position:absolute;left:50%;top:50%;height:340%;width:auto;max-width:none;transform:translate(var(--x),var(--y))}.mu-face>.icon{width:1.5rem;height:1.5rem}
 .mu-sign{position:absolute;right:-.3rem;bottom:-.25rem;display:grid;place-items:center;width:1.2rem;height:1.2rem;border-radius:50%;color:var(--good);background:var(--void);box-shadow:0 0 0 1px var(--line)}.mu-sign .icon{width:.75rem;height:.75rem}.mu-sign .load-ring{width:.85rem;height:.85rem}
-.mu-name{min-width:0;line-height:1.15}.mu-name b{display:block;font:500 max(13px,1rem)/1.15 var(--display);color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mu-name b.long{font-size:max(12px,.82rem);white-space:normal;overflow-wrap:anywhere}
+.mu-name{min-width:0;line-height:1.15}.mu-name b{display:block;font:500 max(13px,1rem)/1.15 var(--display);color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mu-name b.long{font:700 max(12.5px,.88rem)/1.15 var(--text);white-space:normal;overflow-wrap:anywhere}
 .mu-name small{display:block;font-size:max(12px,.85rem);color:var(--mist)}
 :is([data-mark=yes],[data-mark=here],[data-mark=lead]) small{color:var(--good)}[data-mark=lead] .mu-sign{color:var(--gold)}
 :is([data-mark=no],[data-mark=lost]) .mu-face{filter:saturate(.25) brightness(.7)}:is([data-mark=no],[data-mark=lost]) .mu-sign{color:var(--mist)}
