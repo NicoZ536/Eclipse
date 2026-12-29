@@ -25,6 +25,10 @@ function sheets(dir: string): string[] { return readdirSync(dir, { withFileTypes
 
 describe('Stylesheets', () => {
   const files = sheets('src/ui').map((path) => ({ name: basename(path), css: readFileSync(path, 'utf8') }));
+  it('hängt kein :has() an die Wurzel: Jede kleine Änderung ließe den Browser den Stil der ganzen Anzeige neu rechnen', () => {
+    // Fünf solche Regeln kosteten im Kampf je Bild den Stil von 550 statt 26 Elementen. Die Ebene darunter trägt die Bedingung ebenso: `.layer-modal:has(.gift)~.layer-toast …`
+    const bad = files.flatMap((f) => splitList(f.css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, ',')).filter((s) => /(?:^|[\s>+~])(?:#ui|html|body|:root)(?:[.:[][^\s>+~]*)?:has\(/.test(s) || /^:has\(/.test(s)).map((s) => `${f.name}: ${s}`)); expect(bad).toEqual([]);
+  });
   it('gezeichnete Maustasten bleiben klein, obwohl Symbole der Anzeige ihren Platz füllen', () => {
     // `.hud svg` (100 %) schlägt eine einfache Klasse: Der Hinweis zum Blocken zeigte dadurch eine Maus von 300 × 386 Punkten
     const css = files.find((f) => f.name === 'hud.css')!.css; expect(css).toMatch(/\.hud svg\{[^}]*width:100%/); expect(css).toMatch(/\.hud \.mouse-key\{[^}]*height:1\.35em;width:auto/);

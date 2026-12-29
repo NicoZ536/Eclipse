@@ -34,7 +34,7 @@ export class QuickWheel {
     if (!down) { if (!this.open) return; const id = this.pick < 0 ? undefined : QUICK_PAGES[this.page]![this.pick]; this.close(); if (id) this.send(id); return; }
     if (this.open) return; if (!this.audible) return this.ui.toast('Gerade hört dich niemand. Lade jemanden ein.'); if (this.ui.input.device === 'touch') return this.toggleStrip();
     this.open = true; this.byPad = this.ui.input.device === 'gamepad'; this.page = 0; const r = Math.min(230, innerWidth / 2 - 8, viewH() / 2 - 8); this.cx = this.byPad ? innerWidth / 2 : Math.max(r, Math.min(innerWidth - r, this.mx)); this.cy = this.byPad ? viewH() / 2 : Math.max(r, Math.min(viewH() - r, this.my));
-    this.wheel.style.left = `${this.cx}px`; this.wheel.style.top = `${this.cy}px`; this.fill(); this.layer.append(this.wheel); this.pick = -2; this.aim(-1); if (this.byPad) this.poll();
+    this.wheel.style.left = `${this.cx}px`; this.wheel.style.top = `${this.cy}px`; this.fill(); this.layer.append(this.wheel); this.ui.root.classList.add('wheeling'); this.pick = -2; this.aim(-1); if (this.byPad) this.poll();
   }
   private fill() {
     this.items = QUICK_PAGES[this.page]!.map((id, i) => h('span.soc-spoke', { style: `--x:${Math.sin((i / 8) * Math.PI * 2).toFixed(3)};--y:${(-Math.cos((i / 8) * Math.PI * 2)).toFixed(3)}` }, icon(QUICK[id].icon), h('b', QUICK[id].short)));
@@ -43,7 +43,7 @@ export class QuickWheel {
   private turn() { this.turned = performance.now(); this.page = (this.page + 1) % QUICK_PAGES.length; const p = this.pick; this.fill(); this.pick = -2; this.aim(p); this.ui.audio.ui('ui_tab'); }
   private aim(i: number) { if (i === this.pick) return; this.pick = i; this.items.forEach((e, k) => setFlag(e, 'on', k === i)); setFlag(this.wheel, 'aimed', i >= 0); this.wheel.style.setProperty('--turn', `${i * 45}deg`); setText(this.mid, i < 0 ? 'Wähle' : QUICK[QUICK_PAGES[this.page]![i]!].text); if (i >= 0) this.ui.audio.ui('hover'); }
   private poll() { let held = true; const step = () => { if (!this.open) return; const p = currentPad(); if (p) { const x = p.axes[2] ?? 0, y = p.axes[3] ?? 0; if (Math.hypot(x, y) > 0.5) this.aim(sector(x, y, 8, 0)); const side = !!(p.buttons[14]?.pressed || p.buttons[15]?.pressed); if (side && !held) this.turn(); held = side; } this.raf = requestAnimationFrame(step); }; this.raf = requestAnimationFrame(step); }
-  close() { this.closeStrip(); if (!this.open) return; this.open = false; cancelAnimationFrame(this.raf); this.wheel.remove(); }
+  close() { this.closeStrip(); if (!this.open) return; this.open = false; cancelAnimationFrame(this.raf); this.wheel.remove(); this.ui.root.classList.remove('wheeling'); }
 
   // ---- Leiste am Telefon
   toggleStrip() {

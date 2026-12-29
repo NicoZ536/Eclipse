@@ -167,7 +167,7 @@ textarea.field:placeholder-shown{font-family:var(--text);word-break:normal}
 /* ---- Hinweise, Meldungen, Rückfragen */
 .toasts{position:absolute;left:50%;top:calc(var(--st) + 5.6rem);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.35rem;pointer-events:none!important;width:min(92vw,34rem)}
 /* am Telefon beginnt das Titelmenü weit oben */ .phone:not(.in-game) .toasts{top:calc(var(--st) + .4rem)}
-/* Auswertung: Oben stehen dort die Zahlen des Laufs */ #ui.phone.land:not(.busy):has(.layer-screen .result) .toasts{top:auto;bottom:calc(var(--sb) + .1rem)}
+/* Auswertung: Oben stehen dort die Zahlen des Laufs */ #ui.phone.land:not(.busy) .layer-screen:has(.result)~.layer-toast .toasts{top:auto;bottom:calc(var(--sb) + .1rem)}
 .toast{padding:.4rem 1.6rem;text-align:center;font-weight:500;background:linear-gradient(90deg,transparent,#0b0a10f2 18%,#0b0a10f2 82%,transparent);animation:toast-in .25s both}
 .toast.good{color:var(--good)}.toast.bad{color:#eba9a2}.toast.epic{color:var(--ember);font:500 1.02rem/1.2 var(--display)}
 .toast.out{opacity:0;transition:opacity .25s}
