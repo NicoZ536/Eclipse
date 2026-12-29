@@ -16,3 +16,4 @@ Sammelstelle bis zum Beginn. Ziel: auf dem iPhone 15 Pro dauerhaft flüssig, ohn
 - Archiv mit 161 MB: Ladezeit prüfen.
 - 30-Bilder-Hänger und Streifen am iPhone nach wilden Kämpfen: Ursache nie am Gerät bestätigt.
 - Serverspeicher: nach Fassung 73 rund 306 MiB statt 217 MiB kurz nach dem Start, ohne Änderung am Servercode.
+- Tote Knochen: Figuren mit Modelldatei rechnen und laden noch die Stoff- und Haarketten ihres alten gezeichneten Körpers mit, an denen kein Netz mehr hängt (Lichthüter 80 von 134, Frostpflegerin rund 80 von 129, Orakel rund 75 von 136 Knochen). Alle Figuren zählen, unbenutzte Ketten beim Bauen weglassen (Kinder und in `life`/`extra` angesprochene Knochen beachten). Zugleich prüfen, ob langes Haar dieser Figuren überhaupt noch schwingt.
