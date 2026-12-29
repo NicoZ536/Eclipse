@@ -65,7 +65,7 @@ export function stationView(ui: Ui, place: BuildingId | Host, list: StageTab[], 
     const all = [...list.flatMap((t) => (t.choice ? [{ id: t.id, icon: t.icon, ...t.choice() }] : [])), build()].filter((c) => !!c), { big, small, shut, best } = arrange(all), first = best ?? big[0];
     const card = (c: (typeof all)[number]) => h('button.st-choice', { type: 'button', class: [c.minor ? 'minor' : '', c === best ? 'best' : '', c.note ? 'noted' : ''].join(' '), 'data-fk': 'tab-' + c.id, 'data-autofocus': c === first, onclick: () => { ui.audio.ui('ui_tab'); show(c.id, !!c.good); } },
       h('span.rune', icon(c.icon)), h('span.st-words', h('b', c.label), h('small', nbsp(c.text)), c.note ? h('i', { class: c === best ? 'good' : '' }, nbsp(c.note)) : null), c === best ? h('em', 'Lohnt sich gerade') : h('span.go', icon('next')));
-    return h('div.st-home.scroll', { 'data-keep': HOME }, h('p.st-purpose', nbsp(o.purpose!)), tip(HOME, best ? 'Golden umrandet ist, was sich für dich gerade lohnt. Tippe darauf.' : 'Tippe auf das, was du tun willst.'), h('div.st-choices', big.map(card)), small.length ? h('div.st-minors', small.map(card)) : null,
+    return h('div.st-home.scroll', { 'data-keep': HOME }, h('p.st-purpose', nbsp(o.purpose!)), tip(HOME, best ? 'Golden umrandet ist, was sich für dich gerade lohnt.' : 'Wähle, was du tun willst.'), h('div.st-choices', big.map(card)), small.length ? h('div.st-minors', small.map(card)) : null,
       shut.length ? h('p.st-later', icon('lock'), h('span', 'Kommt später dazu: ', shut.map((c, i) => [i ? ', ' : '', h('b', c.label), ` (${c.shut})`]), '.')) : null);
   };
   const drawSheet = () => {
