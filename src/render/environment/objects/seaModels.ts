@@ -3,10 +3,10 @@ import { SURF, type Paint } from '../../geo/Geo';
 import { box, ico, lathe, Part, plate, tube, type V3 } from '../../geo/Part';
 import { ExtraDefs } from '../../props';
 import { sack } from '../../props/campGear';
-import { linen, oak, steel } from '../../props/doors';
+import { linen, oak, steel } from '../../props/doorKit';
 import type { Kit, PropDef } from '../../props/kit';
 import { flames } from '../../props/magicKit';
-import { HEMP, brass, pale, weed, wet } from '../../props/sea';
+import { HEMP, brass, pale, weed, wet } from '../../props/seaKit';
 import { beam, relight, rope } from '../../props/stonework';
 
 const add = (name: string, n: number, build: PropDef['build']) => { ExtraDefs[name] = { n, build(k, v) { build(k, v); relight(k, 1.9); } }; };

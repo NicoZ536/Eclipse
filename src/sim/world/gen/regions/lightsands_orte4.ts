@@ -82,10 +82,10 @@ export const TRADERS: SandLook = {
       tall: [['crane', 3.6, -5.4, -0.5, 1.3, 0], ['net_rack', 8.6, -4.4, -0.6, 1.05, 0]],
       set: [['mooring', -1.6, 7, 0, 1.2, 0], ['mooring', 7.4, 6.4, 0, 1.2, 1], ['barrel', 6.2, -5.6, 0, 1, 0], ['sacks', 0.8, -7, 0.3], ['crate', 9.8, 3.4, 0.3, 1, 2], ['boat_wreck', -8.6, 3.6, 0.9, 0.95, 1]],
     }, { stones: 2 }),
-    // Man geht durch ein Schiff. Oben war das Deck
+    // Aufgerissen liegt es da, und durch das Loch sieht man, was es geladen hatte: nichts
     B: raum('Zwischen den Kielen', {
       floor: [[G.dirt, 0, -2, 9, 6, 0.8, 0, 'rund'], [G.wood, 0, -5, 6, 1.4, 0.3], [G.path, -2, 4, 5, 2.4, 1, 0, 'rund']],
-      tall: [['ship_stern', 5.6, -5.8, -0.5, 0.8, 0], ...[-6.6, -4, -1.4, 1.2].map((r, i): Piece => ['ship_rib', r, -4.6, Math.PI, 1.15, i % 3]), ...[-5.4, -2.8, -0.2].map((r, i): Piece => ['ship_rib', r, -8, 0, 1.15, (i + 1) % 3])],
+      tall: [['ship_hull', 0, -7.6, 0.04, 1.5], ['ship_rib', 9.4, -5, 0.6, 1.15, 1]],
       set: [['anchor', 1.8, 5.6, 0.5, 1.1, 1], ['driftwood', -1.6, 6.6, 0.3, 1.1, 1], ['barrel', 8.6, -2.8, 0, 1, 0], ['nets', -7.4, -1.4, 0.4]],
     }, { stones: 2 }),
     // Das Heck steht noch gerade. Der Mast liegt quer über dem Ausgang

@@ -1,0 +1,2 @@
+import '../landmarksWaste';
+export {};

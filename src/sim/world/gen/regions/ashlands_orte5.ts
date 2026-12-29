@@ -177,8 +177,9 @@ export const JESTER: Look = {
     E: ort('Die große Bühne', {
       floor: [[G.wood, 0, -1, 14, 10.5, 0.1, 0, 'rund'], [G.tile, 0, 0, 5, 4.4, 0.1, 0, 'rund'], [G.stone, 0, 0, 3.6, 3.2, 0.1, 0, 'rund'], [G.moss, -9, -5, 4, 3, 0.4, 0, 'rund']],
       riss: [[SOLID.void, -10.4, 7.4, 4.4, 2.4, 0.35, 0, 'rund'], [SOLID.void, 10.4, 7.4, 4.4, 2.4, 0.35, 0, 'rund']],
-      tall: [['tree_twisted', -9, -6.4, 0.4, 1.1, 1], ['tree_dead', -12, -3.4, 0.8, 1.2, 0], ['tower_ruin', 10, -6.6, -0.4, 0.8, 1], ['statue', 6.4, -6.4, -0.3, 1.3, 0], ['banner', -5, -8.4, 0.2, 1.5], ['banner', 4, -9, -0.1, 1.5], ['pillar', -4, -11, 0, 1.4], ['pillar', 5.4, -11, 0, 1.4]],
+      tall: [['tree_twisted', -9, -6.4, 0.4, 1.1, 1], ['tree_dead', -12, -3.4, 0.8, 1.2, 0], ['tower_ruin', 10, -6.6, -0.4, 0.8, 1]],
       set: [...reihe('candles', 6, -4.6, 6.8, 4.6, 6.8), ['brazier', -8, 4, 0, 1.3], ['brazier', 8, 4, 0, 1.3], ['easel', -7, -3.6, 0.6, 1.4], ['rock_large', -13, 0.4, 0.4, 0.8], ['crate', 13, -1.4, -0.6, 1, 3], ['garden_bench', 12.4, 1.8, -1.4]],
+      more(s) { s.put('stage_arch', 0, -6, 0, { scale: 1.2, variant: 1, onLane: true, inSolid: true, tall: true }); },
     }),
   },
   legs(c, p) {

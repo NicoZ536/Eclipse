@@ -37,10 +37,10 @@ export function workerPlain(): Plugin {
   };
 }
 
-/** Beim Entwickeln, in Tests und Werkzeugen hängen der Kartenbau fest an der Welt, die Umrisse an ihrer Anmeldung und die Höhepunkte der Aufträge samt den Gesprächen der Bewohner an den Inhalten. Nur die gebaute Seite lässt all das weg: Karten rechnet dort der Helfer (sim/world/maker), der Rest kommt mit der ersten Karte, die ihn braucht (app/charts). */
+/** Beim Entwickeln, in Tests und Werkzeugen hängen der Kartenbau fest an der Welt, alle Baupläne an den Requisiten, die Umrisse an ihrer Anmeldung und die Höhepunkte der Aufträge samt den Gesprächen der Bewohner an den Inhalten. Nur die gebaute Seite lässt all das weg: Karten rechnet dort der Helfer (sim/world/maker), der Rest kommt mit der ersten Karte, die ihn braucht (app/charts). */
 export function makerAtHand(): Plugin {
   const line = "import { makeLevel } from './world/maker';";
-  return { name: 'kartenbau-dabei', apply: 'serve', enforce: 'pre', transform(code, id) { if (/\/src\/sim\/content\.ts$/.test(id)) return { code: `${code}\nimport '../data/npcs'; import '../data/quests/moments';`, map: null }; if (/\/src\/sim\/world\/gen\/outline\.ts$/.test(id)) return { code: `${code}\nimport './outlineData';`, map: null }; if (/\/src\/app\/maps\.ts$/.test(id)) return { code: `${code}\nimport '../sim/world/generator';`, map: null }; if (!/\/src\/sim\/World\.ts$/.test(id)) return null; if (!code.includes(line)) throw new Error('sim/World.ts: Zeile für den Kartenbau fehlt'); return { code: code.replace(line, `${line} import './world/generator';`), map: null }; } };
+  return { name: 'kartenbau-dabei', apply: 'serve', enforce: 'pre', transform(code, id) { if (/\/src\/render\/props\/index\.ts$/.test(id)) return { code: `${code}\nimport './parts/all';`, map: null }; if (/\/src\/sim\/content\.ts$/.test(id)) return { code: `${code}\nimport '../data/npcs'; import '../data/quests/moments';`, map: null }; if (/\/src\/sim\/world\/gen\/outline\.ts$/.test(id)) return { code: `${code}\nimport './outlineData';`, map: null }; if (/\/src\/app\/maps\.ts$/.test(id)) return { code: `${code}\nimport '../sim/world/generator';`, map: null }; if (!/\/src\/sim\/World\.ts$/.test(id)) return null; if (!code.includes(line)) throw new Error('sim/World.ts: Zeile für den Kartenbau fehlt'); return { code: code.replace(line, `${line} import './world/generator';`), map: null }; } };
 }
 
 /**

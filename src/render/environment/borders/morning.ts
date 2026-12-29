@@ -3,7 +3,7 @@ import { box, ico, lathe, rock, tube } from '../../geo/Part';
 import type { Kit } from '../../props/kit';
 import { ExtraDefs } from '../../props';
 import { calm, mixHex } from '../../props/foliage';
-import { APPLE, finish, linen, weave } from '../../props/morning';
+import { APPLE, finish, linen, weave } from '../../props/morningKit';
 import { barkPaint, crown } from '../../props/natureTrees';
 import { creeper, timber } from '../../props/stonework';
 import { hang, shade } from './shapes';

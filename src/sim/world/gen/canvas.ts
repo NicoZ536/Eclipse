@@ -44,11 +44,13 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   ship_rib: 0.7, mast: 0.5, ship_stern: 3, figurehead: 0.8, anchor: 0.8, stilt_hut: 2.6, fish_rack: 0.9, smoke_hut: 1.8, buoy: 0.6, driftwood: 0.7, giant_clam: 0.95, sea_stack: 1.5, bell_tower: 2.4, sail_tent: 1.4,
   /* Land im Morgen; durch Weizen und Beete geht man hindurch */ cloth_line: 1, haystack: 1.1, apple_tree: 0.35, farmhouse: 3.3, garden_bench: 0.7, loom: 1, long_table: 1.3, greenhouse_wall: 1.2, sundial: 0.55, swing: 0.3, beehive: 0.45,
   cellar_door: 1.7, prop_beam: 0.9, bunk: 0.95, candle_wall: 0.8, chalk_wall: 0.9, dug_earth: 0.8,
+  /* Wahrzeichen */ printing_press: 1.3, wine_press: 1.3, kettledrums: 1.4, judge_seat: 1.7, portcullis: 1.6, palanquin: 1.4, gallows: 1.7, coal_tower: 1.9, salt_hill: 2, donkey: 0.8, tower_door: 2.2, ship_hull: 1.9, veiled_mirror: 0.6,
+  bread_oven: 1.2, memorial_stone: 0.7, grand_lectern: 1, scarecrow_post: 0.3, coach: 1.6, toy_dog: 0.45, hammock: 1.3, great_nail: 1.5, cargo_basket: 1.2, trapdoor: 1.4,
   path_altar: 1.5, b_smithy: 3.4, b_archive: 3.6, b_sanctuary: 3.6, b_market: 3, b_portal: 2.2,
 };
 
 /** Durchgehbares: braucht beim Aufstellen keinen Platz, an Pfeilern und Palisade stößt man trotzdem an (Formen in data/colliders). */
-export const OPENWORK: Partial<Record<PropKind, number>> = { arch: 0.5, arch_broken: 0.5, sun_gate: 0.5, b_training: 0.5 };
+export const OPENWORK: Partial<Record<PropKind, number>> = { arch: 0.5, arch_broken: 0.5, sun_gate: 0.5, b_training: 0.5, stage_arch: 0.5, toll_gate: 0.5, dome_ribs: 0.5 };
 
 const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
   path_altar: { y: 1.4, color: '#ffd58a', intensity: 9, range: 7, flicker: 0.12 },
@@ -74,6 +76,8 @@ const LOW: Partial<Record<PropKind, PropKind | null>> = {
   ship_rib: 'driftwood', mast: 'driftwood', ship_stern: 'driftwood', figurehead: 'shells', stilt_hut: 'fish_rack', smoke_hut: 'crate', sea_stack: 'rock', bell_tower: 'rubble', sail_tent: 'crate',
   cellar_door: 'rubble', bunk: 'crate', candle_wall: 'candles', chalk_wall: 'rubble', prop_beam: 'rubble',
   gearwork: 'flour_sacks', pelt_rack: 'crate', hearth: 'firewood', archive_shelf: 'book_pile', bell_frame: 'crate', bell_rope: null, bath_stove: 'bath_tub', pipes: 'bath_tub', net_rack: 'mooring', drop_hammer: 'crate', cold_forge: 'crate', charcoal_kiln: 'firewood',
+  printing_press: 'crate', wine_press: 'barrel', kettledrums: 'crate', judge_seat: 'crate', stage_arch: null, portcullis: 'rubble', palanquin: 'crate', gallows: 'crate', coal_tower: 'coal_heap', salt_hill: 'snow_drift', toll_gate: null, dome_ribs: null, tower_door: null, ship_hull: 'driftwood', veiled_mirror: 'crate',
+  grand_lectern: 'book_pile', scarecrow_post: 'fence', coach: 'crate', great_nail: 'chain_link', cargo_basket: 'crate',
   haystack: 'wheat', apple_tree: 'flower_bed', farmhouse: 'flower_bed', cloth_line: null, sun_gate: null, loom: 'garden_bench', greenhouse_wall: 'flower_bed', swing: null,
 };
 

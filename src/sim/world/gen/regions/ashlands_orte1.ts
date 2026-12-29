@@ -1,5 +1,5 @@
 /** Handgesetzte Orte der Aschelande, erster Teil. Aufbau: orte_kit.ts. In `weg` liegt rechts bei Wegen nach Osten hinten im Bild. */
-import { F, G, SOLID, arch, band, blob, court, lake, posts, sdBox, sdCircle, square, type Look } from './ashlands_kit';
+import { F, G, SOLID, arch, band, blob, court, lake, out, posts, sdBox, sdCircle, square, type Look } from './ashlands_kit';
 import { amWeg, ort, type Patch, type Piece } from './orte_kit';
 
 const Q = Math.PI / 2;
@@ -69,7 +69,7 @@ export const COURIERS: Look = {
       view: 'bild', mark: [2.6, -6.6],
       floor: [[G.tile, 0, 0, 9, 8, 0.4], [G.stone, 0, 0, 4.4, 4, 0.5, 0, 'rund']],
       set: [['statue', -1.6, -8.6, 0, 1.4, 0], ['statue', 6.8, -8.2, 0, 1.4, 0], ['brazier', 5, -8.2, 0, 1.2], ['chain_pillar', 8.8, -4.6, 0.3, 1], ['weapon_rack', 9, -1.6, -0.9], ['crate', 9.4, 1.4, 0.3, 1, 3], ['barrel', 7.8, 3.8, 0.4, 1, 3], ['cart', 6.6, 6.4, 2.4, 1, 1], ['rubble', -1, 8.6, 0.2]],
-      more(_s, x) { posts(x, 12.4, 6.6, (t) => { t.put('tower_ruin', 0, 0, 0, { scale: 1.15, inSolid: true, tall: true }); }); arch(x, 8.6, 1.9); posts(x, 6.2, 4.8, (t) => { t.put('brazier', 0, 0, 0, { scale: 1.3 }); t.put('banner', 0.2, 2, 0); }); },
+      more(_s, x) { x.at(out(x), 9.4).put('toll_gate', 0, 0, 0, { scale: 1.25, onLane: true, inSolid: true, tall: true }); posts(x, 6.2, 4.8, (t) => { t.put('brazier', 0, 0, 0, { scale: 1.3 }); t.put('banner', 0.2, 2, 0); }); },
     }),
     // Hinter dem Tor liegt das Land offen: ein Rundblick über den Lavasee, davor das Standbild des Herrn, dem der Zoll gehörte
     X: ort('Hinter dem Tor', {

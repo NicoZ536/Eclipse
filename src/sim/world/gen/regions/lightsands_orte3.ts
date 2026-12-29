@@ -98,7 +98,7 @@ export const POLISH: SandLook = {
       view: 'karte', mark: [-3.4, -4.4],
       floor: [[G.slab, 0, 0, 12, 13, 0.6], [G.tile, -6, -1, 5, 6, 0.1], [G.wood, 3, 7, 5, 3, 0.2]],
       tall: [['cloth_line', -7.8, -3.4, Q, 1.1, 0], ['cloth_line', -7.8, 1.6, Q, 1.1, 1], ['cloth_line', -4.4, -8, 0, 1.1, 2], ['archive_shelf', -9.8, 5.4, Q, 1, 1]],
-      set: [['bath_tub', -5.4, 4, 0.5, 1, 1020], ['barrel', -6.6, 6.8, 0, 1, 0], ['barrel', -5.6, 7.6, 0, 0.9, 3], ['long_table', 2.6, 8, Math.PI, 1, 0], ['urn', 5.6, 7.4, 0, 1.2], ['blind_mirror', 8.6, 5, -1.3, 1.2, 0], ['crate', 8.4, 8, 0.2, 1, 3]],
+      set: [['bath_tub', -5.4, 4, 0.5, 1, 1020], ['barrel', -6.6, 6.8, 0, 1, 0], ['barrel', -5.6, 7.6, 0, 0.9, 3], ['long_table', 2.6, 8, Math.PI, 1, 0], ['urn', 5.6, 7.4, 0, 1.2], ['veiled_mirror', 7, -3.4, -1, 1.2], ['crate', 8.4, 8, 0.2, 1, 3]],
     }, { stones: 2 }),
     // Vier Lampen, ein großes Zelt, und der Tee ist fertig
     X: raum('Das Zelt der Lampenmacher am Turmweg', {

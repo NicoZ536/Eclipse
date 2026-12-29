@@ -41,11 +41,11 @@ export const LOOKS_HUNTS: Record<string, Look> = {
       // Ein halbes Haus aus bemaltem Holz, dahinter die Leinwand eines Waldes
       B: { name: 'Der Kulissenhof', foot: plus(box(11, 7), at(facing(7, 8, 7.4), -1, -1)), on: G.wood, plan: 'rect tile 0 3 11 2.5; disc grass 7 -4 3', props: '*house_ruin -6 -6 45 0.8; row easel 4 -6 9 -6 3 -15 1.2; row ~tree_pine 8 -8 10 -7 2 0 0.6; cloth_line -9 3 90; statue_broken -4 8 150; row urn -9 6 -7 7 2' },
       // Trommeln aus Fässern, im Kreis aufgestellt; der Boden bebt im Takt
-      C: { name: 'Tjarks Probenraum', foot: round(14), on: G.wood, mark: [6, -6.8], plan: 'ring tile 0 0 6 8.5; disc stone -7 -7 4', props: '*bell_frame -6.8 -6.8 45 1.6; row barrel -12 2 -8 10 4 0 1.2; row cask 8 -10 12 -5 3 -45 0.8; row banner -11 -4 -3 -12 2 45 1.4; row garden_bench 6 10 10 6 2 -135; weapon_rack 12 1 -90; row brazier -4 11 11 3 2' },
+      C: { name: 'Tjarks Probenraum', foot: round(14), on: G.wood, mark: [6, -6.8], plan: 'ring tile 0 0 6 8.5; disc stone -7 -7 4', props: '*kettledrums -5.4 -5.4 45 1.6; row barrel -12 2 -8 10 4 0 1.2; row cask 8 -10 12 -5 3 -45 0.8; row banner -11 -4 -3 -12 2 45 1.4; row garden_bench 6 10 10 6 2 -135; weapon_rack 12 1 -90; row brazier -4 11 11 3 2' },
       // Zwischen den Säulen warten die Spieler auf ihren Auftritt; Kostüme hängen an der Leine
       D: { name: 'Der Bühnengang', foot: facing(9.6, 11, 6.8), on: G.tile, plan: 'rect wood 0 0 3 11; disc stone 7 5 3', props: '*stairs -5.5 -5.5 45; row pillar 5 -9 5 -3 2 0 1.3; row pillar -6 3 -6 9 2 0 1.3; row cloth_line 8 -5 8 1 2 90; ~laundry 7 -2; blind_mirror -8 1 90;sacks -3 10; candles 3 -9' },
       // Die Bühne ragt in den Halbkreis; leere Ränge schauen zu
-      E: { name: 'Auf der Bühne', foot: round(17), floor: { base: G.stone, rim: G.moss, depth: 3 }, plan: 'disc wood 0 0 8; ring tile 0 0 8 10; line wood 3 -9 -9 0 0; disc stone 0 0 3', props: '*statue_giant -7 -7 45; row banner -13 -4 -4 -13 2 45 1.7; row pillar -15 1 -12 9 2 0 1.4; row pillar 1 -15 9 -12 2 0 1.4; row garden_bench 4 14 14 4 4 -135; row brazier -10 -2 -2 -10 2 0 1.3; urn -8 12; lantern 13 -6; lantern -6 13' },
+      E: { name: 'Auf der Bühne', foot: round(17), floor: { base: G.stone, rim: G.moss, depth: 3 }, plan: 'disc wood 0 0 8; ring tile 0 0 8 10; line wood 3 -9 -9 0 0; disc stone 0 0 3', props: '*stage_arch:0 -5.4 -5.4 45 1.3; row banner -14 -3 -3 -14 2 45 1.7; row pillar -15 1 -12 9 2 0 1.4; row pillar 1 -15 9 -12 2 0 1.4; row garden_bench 4 14 14 4 4 -135; row brazier -10 -2 -2 -10 2 0 1.3; urn -8 12; lantern 13 -6; lantern -6 13' },
     },
   },
 };

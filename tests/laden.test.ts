@@ -30,6 +30,7 @@ import { LOST } from '../src/app/chart';
 import { packMap } from '../src/app/mapPack';
 import { buildPropsOf } from '../src/render/environment/propsOf';
 import { clearPropCache, propCache } from '../src/render/props';
+import { PLAN_PARTS } from '../src/render/props/plans';
 import { filesOf, loadsOf } from '../src/app/update';
 import { MODELS } from '../src/render/figures/models';
 import { PACKS, hasFigure, packOf, type FigurePack } from '../src/render/figures/packs';
@@ -127,7 +128,12 @@ describe('Grenzen', { timeout: 180_000 }, () => {
     await same([...regionCases([5]), ...doorCases(), ...earlyCases(), ...hubCases(), ...prologCases()].map((c) => [c.name, c.spec]));
   });
   it('der gebaute Requisitenhelfer baut aus der gereichten Karte jedes Modell, das auch die Seite baut', async () => {
-    const q = { tier: 'low', shadows: false, detail: 0.55 } as const; for (const r of ['woods', 'citadel', 'mistsea', 'hub'] as const) { const map = generateLevel(spec(r, 5)); clearPropCache(); buildPropsOf(map, q); const h = await helper(on, '', 'props.worker'); try { expect(await h.map({ map: packMap(map), q }), r).toBe([...propCache.keys()].sort().join(' ')); } finally { await h.end(); } } clearPropCache();
+    const q = { tier: 'low', shadows: false, detail: 0.55 } as const; const coral = questText('ash_corals')!, quest: MapSpec = { ...spec('ashlands', 5), quest: { id: 'ash_corals', kind: coral.kind, step: 'free', stage: 1, level: 5, site: coral.sites[0]! } }; for (const s of [spec('woods', 5), spec('citadel', 5), spec('mistsea', 5), spec('hub', 5), spec('lightsands', 5), quest]) { const r = s.quest?.id ?? s.regionId, map = generateLevel(s); clearPropCache(); buildPropsOf(map, q); const h = await helper(on, '', 'props.worker'); try { expect(await h.map({ map: packMap(map), q }), r).toBe([...propCache.keys()].sort().join(' ')); } finally { await h.end(); } } clearPropCache();
+  });
+  it('Baupläne einzelner Karten lädt weder der Titel noch die Welt noch ein Helfer im Voraus; fehlt einer, liefert der Helfer nichts und die Seite baut selbst', async () => {
+    const plan = (f: string) => /\/render\/props\/(ashworks2?|desert|desertTower|sea|morning|valley|undercity|doors2?|landmarks\w*)\.ts$/.test(f); for (const b of [off, on]) { expect(b.start.flatMap((f) => b.out.get(f)!.mods).filter(plan)).toEqual([]); expect(b.out.get(b.named('worldParts'))!.mods.filter(plan)).toEqual([]); expect(b.out.get(b.named('worldParts'))!.imports.flatMap((f) => b.out.get(f)!.mods).filter(plan)).toEqual([]); }
+    const files = [...on.late.keys()].filter((f) => f.startsWith('plan_') && !on.out.has(`assets/${f}`)); expect(files.length).toBe(PLAN_PARTS.length); expect([...reach(on, on.helpers.get('props.worker')!)].filter((f) => f.startsWith('plan_'))).toEqual([]);
+    const map = generateLevel(spec('ashlands', 5)), h = await helper(on, files.find((f) => f.startsWith('plan_ash-'))!, 'props.worker'); try { expect(await h.map({ map: packMap(map), q: { tier: 'low', shadows: false, detail: 0.55 } })).toBe(''); } finally { await h.end(); }
   });
   it('jede Karte eines Gebiets gelingt auch einem Helfer, der vorher nichts geladen hat', async () => {
     const l: MapSpec[] = [...EXPEDITION_REGIONS.map((r) => spec(r, 9)), { ...spec('woods', 7), scene: 'prolog' }, ...EXPEDITION_REGIONS.flatMap((r) => { const m = MISSIONS.find((q) => specOf(q, 9).regionId === r); return m ? [specOf(m, 9)] : []; })]; expect(l.length).toBeGreaterThan(20);

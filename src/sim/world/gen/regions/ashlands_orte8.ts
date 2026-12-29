@@ -219,7 +219,7 @@ export const TOYS: Look = {
     // Eine Vogelscheuche ohne Vögel, vier Reihen ohne Rüben
     B: ort('Der Ascheacker', {
       floor: [[G.field, 0, -1, 8, 5.4, 0.4, 0.1], [G.ash, 4, 5, 4, 2.4, 1, 0, 'rund']],
-      tall: [['haystack', 5.6, -5.4, -0.4, 1.3], ['banner_torn', 0.6, -5, 0.2, 1.5]],
+      tall: [['haystack', 5.6, -5.4, -0.4, 1.3], ['scarecrow_post', 0.6, -5, 0.1, 1.35, 1]],
       set: [['fence', -5.4, -6, 0.3, 1, 0], ['fence', -2.4, -7, 0.1, 1, 1], ['fence', 2.4, -7.2, 0, 1, 0], ['cart', 7.6, -1.8, -0.9, 0.9, 0], ['sacks', 6, 5.4, 0.5], ['wheat', -3.4, -3.4], ['wheat', -1.4, -3], ['stump', 0.6, 6.8, 0, 1.2]],
     }),
     // Ein Hügel voller Löcher, daneben ein alter Baum. Nur in einem wohnt jemand aus Holz

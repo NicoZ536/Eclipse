@@ -169,8 +169,8 @@ export const NESRIN: SandLook = {
     D: raum('Der Hof der zugehängten Spiegel', {
       umriss: [[0, 0, 12, 9, 0], [0, 0, 11, 10, 0, 'rund']],
       floor: [[G.tile, 0, 0, 11, 8, 0.2], [G.slab, 6.4, -3, 5, 3.4, 0.6, 0, 'rund'], [G.stone, 0, 0, 4, 4, 0.1, 0, 'rund']],
-      tall: [['blind_mirror', 4.4, -6.8, -0.1, 1.7, 0], ['cloth_line', 4.6, -4, -0.1, 1, 0], ['blind_mirror', 9.4, -4, -0.6, 1.7, 1], ['cloth_line', 8, -1.8, -0.6, 1, 2], ['statue_giant', -8.8, -2.4, 0.9, 0.7, 1]],
-      set: [['blind_mirror', -8, 4.6, 1.2, 1.4, 0], ['urn', 1.8, -7, 0, 1.3], ['urn', 6.6, -6, 0, 1.2], ['pillar_broken', 9.6, 5.4, 0.3, 1.1, 0], ['brass_lamp', 4.6, 6.8, 0, 1.1, 0], ['bath_tub', 6.4, 2.4, -0.6, 0.9, 0]],
+      tall: [['veiled_mirror', 3.6, -6, -0.05, 1.75], ['veiled_mirror', 8.6, -3.6, -0.5, 1.55], ['statue_giant', -8.8, -2.4, 0.9, 0.7, 1]],
+      set: [['veiled_mirror', -8, 4.6, 1.2, 1.3], ['urn', 1.2, -7, 0, 1.3], ['urn', 6.6, -6, 0, 1.2], ['pillar_broken', 9.6, 5.4, 0.3, 1.1, 0], ['brass_lamp', 4.6, 6.8, 0, 1.1, 0], ['bath_tub', 6.4, 2.4, -0.6, 0.9, 0]],
     }, { stones: 3 }),
     // Hinter der Treppe ist es kühl. Hier trank jeder noch einmal, bevor er hinaufging
     C: raum('Im Schatten der alten Treppe', {

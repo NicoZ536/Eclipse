@@ -7,7 +7,7 @@ const GROWTH = set('fern bush roots vines mushroom_glow mushrooms reeds wheat fl
 const DRIFT = set('snow_drift sand_drift bt_drift');
 const GROUND = set('bt_bank bt_drift bd_dune bs_shore be_edge be_iron be_beam be_strand be_cloud be_vale bl_crust bl_seam bc_scree bc_wall bc_crag');
 const ROCK = set('rock rock_large obsidian sea_stack bc_wall bc_crag bl_stack be_chunk');
-const STONE = set('pillar pillar_broken wall_ruin arch arch_broken house_ruin tower_ruin gatehouse stairs rubble bridge_rail greenhouse_wall sun_gate bh_column bh_heap bh_arch bw_seg bw_post bw_back be_ruin bs_sunken bd_sunken');
+const STONE = set('pillar pillar_broken wall_ruin arch arch_broken house_ruin tower_ruin gatehouse stairs rubble bridge_rail greenhouse_wall sun_gate portcullis toll_gate stage_arch tower_door bh_column bh_heap bh_arch bw_seg bw_post bw_back be_ruin bs_sunken bd_sunken');
 const MONUMENT = set('obelisk monolith chain_pillar giant_ribs ice_spire wind_stone statue_giant buried_colossus statue statue_broken gravestone rune_stone');
 const CRYSTAL = set('crystal_blue crystal_violet eclipse_shard');
 const LITTER = set('bones rubble skull_pile shells');
@@ -28,6 +28,7 @@ const oneWay = (a: string, b: string, edge: boolean) =>
   /* Randgeröll liegt zwischen Wurzeln */ (edge && (a === 'rock' || a === 'rubble') && (TREE.has(b) || DEAD_WOOD.has(b))) ||
   /* Uferstufen, Erdwälle, Dünen und Felsstufen sind Gelände: Was dort steht, ragt daraus hervor */ (edge && GROUND.has(a) && (natural(b) || MONUMENT.has(b) || b === 'fence')) ||
   /* Tore schließen an Mauer, Geländer und Bewuchs an */ (a === 'gate' && (STONE.has(b) || GROWTH.has(b))) ||
+  /* Das Tor des Leuchtturms sitzt vor seinem Sockel */ (a === 'tower_door' && b === 'lighthouse') ||
   /* Fensterläden sitzen in ihrer Wand */ (a === 'shutter' && (STONE.has(b) || b === 'farmhouse' || b === 'shutter'));
 /** Darf am Rand auch in Mauer und Fels stehen */
 export const rooted = (k: string) => natural(k) || MONUMENT.has(k) || k === 'fence';

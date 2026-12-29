@@ -77,7 +77,9 @@ export const lightsands: RegionGen = {
     focus(c, p, G.sand, () => ({ kind: 'statue', size: 0.8, scale: 1.5 }), (r) => eigen.has(r)); lowFront(c); L.verge(c);
     // Steinchen und Knochen am Rand, die Mitte bleibt ruhig
     scatter(c, 3.6, isWhole(p) ? 0.36 : 0.3, 9, 27, ['rock', 'bones', 'rock'], (g, x, z) => g === G.sand && !p.rooms.some((r) => dist(x, z, r.x, r.z) < r.r * (r === p.boss ? 1.1 : 0.6)), [0.22, 0.45]);
-    L.arid(c); L.aroundStones(c); L.clearView(c); if (p.boss.slot === 'boss') L.stairway(c, p);
+    L.arid(c); L.aroundStones(c); L.clearView(c); if (p.boss.slot !== 'boss') return; L.stairway(c, p);
+    // Das große Tor vor dem Sockel: Seine Stufen führen aus der Arena hinauf
+    c.prop('tower_door', t.x - exact.sin(BACK) * 4.1, t.z - exact.cos(BACK) * 4.1, { rot: BACK + Math.PI, scale: 1, inSolid: true, tall: true, onLane: true, collide: 0.5 });
   },
   last: clearGates,
 };

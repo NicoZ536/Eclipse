@@ -100,7 +100,7 @@ describe('Heimatbasis: Karte', () => {
   });
   it('Wahrzeichen und Einrichtung stehen wirklich da: Was keinen Platz findet, fällt sonst ohne Meldung weg', () => {
     const count = (l: number, kind: string) => maps[l]!.props.filter((p) => !p.hidden && p.kind === kind).length;
-    for (const l of [0, 1, 2, 3]) { expect(count(l, 'well'), `Brunnen ${l}`).toBe(1); expect(count(l, 'tent'), `Zelte ${l}`).toBeGreaterThanOrEqual([3, 4, 5, 5][l]!); expect(count(l, 'campfire'), `Kessel ${l}`).toBe(l ? 2 : 1); expect(count(l, 'swing'), `Schaukel ${l}`).toBe(l ? 1 : 0); expect(count(l, 'long_table'), `Tafel ${l}`).toBe(l > 1 ? 1 : 0); expect(count(l, 'lectern'), `Lesepult ${l}`).toBe(l > 1 ? 1 : 0); }
+    for (const l of [0, 1, 2, 3]) { expect(count(l, 'well'), `Brunnen ${l}`).toBe(1); expect(count(l, 'tent'), `Zelte ${l}`).toBeGreaterThanOrEqual([3, 4, 5, 5][l]!); expect(count(l, 'campfire'), `Kessel ${l}`).toBe(l ? 2 : 1); expect(count(l, 'swing'), `Schaukel ${l}`).toBe(l ? 1 : 0); expect(count(l, 'long_table'), `Tafel ${l}`).toBe(l > 1 ? 1 : 0); expect(count(l, 'grand_lectern'), `Lesepult ${l}`).toBe(l > 1 ? 1 : 0); }
     for (const kind of ['garden_bench', 'flower_bed']) { expect(count(1, kind), kind).toBe(0); expect(count(2, kind), kind).toBeGreaterThan(4); } expect(count(3, 'flower_bed')).toBeGreaterThan(count(2, 'flower_bed') + 3);
   });
   it('lässt den Platz der beiden Kater und ihres Schilds auf jeder Stufe und nach jedem Kapitel, wie er ist', () => {

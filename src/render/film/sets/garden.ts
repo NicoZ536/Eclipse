@@ -1,4 +1,5 @@
 /** Schlussbild (Etappe 8): der Garten des Sommerhauses mit Linns Laterne und, bei z = −60, der Hügel darüber, auf dem alle aus der Zuflucht den Sonnenaufgang sehen. */
+import '../../props/parts/plan_morning';
 import * as THREE from 'three';
 import type { FilmCast } from '../../../contracts/film';
 import type { FigureLook } from '../../../contracts/sim';
