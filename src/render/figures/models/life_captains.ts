@@ -10,13 +10,6 @@ const roll = (k = 1): Add => (p, _t, u) => { if (u > 1) return; const w = bell(u
 /** Nachgedanke: späht nach dem Schuss über die Waffe, wo er saß */
 const peer = (k = 1): Add => (p, _t, u) => { const w = bell(u, 1.5, 1.8, 2.3, 2.8) * k; p[C.head + 1]! += 0.3 * Math.sin((u - 1.5) * 6) * w; p[C.head]! -= 0.12 * w; p[C.hip + 1]! += 0.06 * w; };
 
-/** Finte: stößt halb vor, zieht blitzschnell zurück, tritt um und kommt erst dann wirklich */
-const FEINT: Key[] = [
-  { u: 0.3, hip: [0, -0.24, 0.16], hipR: [0.1, 0.5, 0], chest: [0, 0.12, 0], head: [-0.1, -0.66, 0], R: [-0.44, -0.04, 0.66], dR: [-0.66, 0.12, 0.74], L: [0.5, 0.0, -0.6], fR: [0, 0, 0.46, 0, 0.2], fL: [0, 0, -0.36, 0.2, 0.85] },
-  { u: 0.45, hip: [0, -0.16, 0.04], R: [-0.3, 0.1, 0.5], dR: [-0.4, 0.6, 0.7], fR: [0, 0.1, 0.3, -0.1, 0.3], fL: [0, 0, -0.26, 0, 0.9] },
-  { u: 0.62, hip: [0.06, -0.2, -0.22], hipR: [-0.06, 0.66, -0.06], chest: [-0.12, 0.2, -0.06], head: [0.06, -0.86, 0.1], R: [-0.24, 0.24, 0.12], dR: [-0.5, 0.5, 0.8], L: [0.4, 0.4, -0.36], fR: [0, 0, 0.08, 0, 0.3], fL: [0, 0, -0.3, 0, 0.9] },
-];
-
 export const CAPTAIN_LIFE: Record<string, Life> = {
   cap_houndmaster: { usual: 1, wind: { shout: inhale(1.1), attack2: swing(1.1) }, as: { rk_leash: 'attack2', rk_three: 'sweep', rk_whistle: 'shout', rk_fetch: 'shout', rk_snare: 'throw', rk_run: 'dash' }, stagger: reelAs('rage', 0.8), fall: 1 },
   cap_banner: { wind: { gl_plant: heft(0.6), gl_pennant: swing(0.8), gl_vault: scrape(0.8) }, stagger: reelAs('rise', 1), fall: 1.1 },
@@ -27,11 +20,11 @@ export const CAPTAIN_LIFE: Record<string, Life> = {
   // Feldscher: dürr und genau, tupft die Luft ab, ehe er sticht
   cap_surgeon: { wind: { vt_ether: cast(0.8, 2.5), vt_flasks: cast(0.6, 2) }, stagger: reelAs('grope', 1.1), fall: 0.7 },
   // Pulvermeister: Zappelei in jedem Glied
-  cap_powder: { usual: 1.2, wind: { castGround: also(cast(0.6, 3), (p, t, u) => { const w = bell(u, 0.3, 0.5, 0.85, 0.96); p[C.R]! += 0.04 * Math.sin(t * 31) * w; p[C.head + 1]! += 0.12 * Math.sin(t * 17) * w; }), ap_crackers: swing(1.2) }, stagger: reelAs('shake', 0.9), fall: 0.8 },
-  cap_chainer: { usual: 1.1, wind: { thrust: also(draw(1.2), scrape(0.4)), slam: heft(1.2), throw: swing(1.2) }, as: { kn_stomp: 'slam' }, stagger: reelAs('rage', 1.1), fall: 1.4 },
+  cap_powder: { stagger: reelAs('shake', 0.9), fall: 0.8 },
+  cap_chainer: { wind: { dash: scrape(1.2) }, stagger: reelAs('rage', 1.1), fall: 1.4 },
   // Turmwart: ruhig bis zur Unruhe – sucht, findet, atmet nicht mehr
-  cap_watcher: { tense: 0, moves: { tw_volley: { each: ({ hip, fR, fL, ...k }) => ({ ...k, ...(hip ? { hip: [hip[0], hip[1] * 0.36, hip[2]] } : {}), ...(fR ? { fR: [-0.09, 0, -0.26, 0.15] } : {}), ...(fL ? { fL: [0.09, 0, 0.24] } : {}) }) } }, wind: { bow: also(aim(0.6), peer()), tw_snap: peer(1), tw_volley: also(aim(0.8), peer()), heavy: swing(0.9), leap: heft(0.6), summon: inhale(1) }, stagger: reelAs('rise', 0.9), fall: 0.8 },
+  cap_watcher: { tense: 0, wind: { bow: also(aim(0.35), peer()), tw_snap: peer(1), tw_volley: peer(), leap: heft(0.6), summon: inhale(0.7) }, stagger: reelAs('rise', 0.9), fall: 0.8 },
   // Zwillinge: Fechtmeister, kein Schritt zu viel
-  cap_twins: { tense: 0.5, usual: 0.7, wind: { thrust: fence(1), ha_feint: fence(0.4), sweep: fence(0.8), throw: also(fence(0.5), swing(0.6)), summon: inhale(0.9) }, moves: { ha_feint: { from: 'thrust', keys: FEINT } }, stagger: reelAs('shake', 0.7), fall: 0.7 },
-  cap_quarter: { usual: 1, wind: { heavy: heft(1.2), leap: scrape(0.9), dash: scrape(1.1) }, stagger: reelAs('dizzy', 0.7), fall: 1.5 },
+  cap_twins: { tense: 0.4, wind: { thrust: fence(0.5), sweep: fence(0.4), summon: inhale(0.9) }, stagger: reelAs('shake', 0.7), fall: 0.7 },
+  cap_quarter: { wind: { ot_belly: scrape(0.5), dash: scrape(1.1) }, stagger: reelAs('dizzy', 0.7), fall: 1.5 },
 };
