@@ -20,7 +20,7 @@ export class SealMarks implements HudPart {
     for (let i = 0; i < n; i++) {
       const z = f.seals[i]!, m = this.mark(i), c = f.cam.at(z.x, 0.05, z.z), R = z.shape.k === 'circle' ? z.shape.r : 1.9, e = f.cam.at(z.x - Math.cos(render.yaw) * R, 0.05, z.z + Math.sin(render.yaw) * R), r = Math.max(18, Math.hypot(e.x - c.x, e.y - c.y));
       setStyle(m.el, 'display', c.visible ? '' : 'none'); if (!c.visible) continue; part(m.ring, z.progress ?? 0); setFlag(m.el, 'full', full(z)); setFlag(m.el, 'held', held(f, z));
-      setPlace(m.el, c.x, c.y); setStyle(m.ring, 'transform', `scale(${(r / 22).toFixed(3)},${((r / 22) * TILT).toFixed(3)})`); setStyle(m.text, 'opacity', c.x < 40 || c.x > f.cam.wide - 40 ? '0' : ''); /* angeschnitten liest es niemand; der Pfeil am Rand zeigt hin */ setStyle(m.text, 'transform', `translate(-50%,${(r * TILT + 5).toFixed(0)}px)`); setText(m.text, full(z) ? 'Hält' : held(f, z) ? `${Math.round((z.progress ?? 0) * 100)} %` : 'Besetzen');
+      setPlace(m.el, c.x, c.y); setStyle(m.ring, 'transform', `scale(${(r / 22).toFixed(3)},${((r / 22) * TILT).toFixed(3)})`); const low = r * TILT + 5; setStyle(m.text, 'opacity', c.x < 40 || c.x > f.cam.wide - 40 || f.space.blocked(c.x, c.y + low + 18, 64, 18) ? '0' : ''); /* angeschnitten oder unter Bossleiste und Tasten liest es niemand; der Pfeil am Rand zeigt hin */ setStyle(m.text, 'transform', `translate(-50%,${low.toFixed(0)}px)`); setText(m.text, full(z) ? 'Hält' : held(f, z) ? `${Math.round((z.progress ?? 0) * 100)} %` : 'Besetzen');
     }
     for (let i = n; i < this.marks.length; i++) setStyle(this.marks[i]!.el, 'display', 'none');
   }

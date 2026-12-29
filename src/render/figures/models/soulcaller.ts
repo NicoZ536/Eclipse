@@ -12,6 +12,7 @@ import { STUN_STAFF, type ClipSet, type Own, type StanceOverride, type StyleId }
 import { bipedCaps } from '../anim/chains';
 import { STAGGERS, STAGGERS2, STATES, type Side } from '../anim/reactions';
 import type { Move } from '../anim/strikes';
+import { REPERTOIRE } from '../anim/repertoire';
 import { arm, bone, boot, cloth, fist, glow, leather, leg, neck, tinted, torso } from '../parts/body';
 import { belt, cape, capeChains, cowl, skirtChains } from '../parts/gear';
 import { BUILDS, fitting, outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
@@ -40,7 +41,11 @@ PULLED.castUp = PULLED.summon!;
 { const m = STATES.downed![0]!; PULLED.downed = { ...m, k: m.k.map((q) => (q.R ? { ...q, R: [-0.56, -0.56, 0.4] as V3, dR: [-0.22, 0.95, 0.12] as V3 } : q)) }; }
 /** Wankt er, hält er sein Gerät von sich: Die Kapuze sinkt tief, ein schwerer Kopf an Stab oder Totem steckte sonst darin */
 const reel = (l: Record<Side, readonly Move[]>): Own => { const wide = (m: Move): Move => ({ ...m, k: m.k.map((q) => (q.R ? { ...q, R: [Math.min(q.R[0], -0.78), q.R[1], q.R[2] * 0.7] as V3, dR: [-0.55, 0.8, 0.2] as V3 } : q)) }), side = { front: l.front.map(wide), back: l.back.map(wide), left: l.left.map(wide), right: l.right.map(wide) }; return { ...side.front[0]!, side }; };
-const TOTEM: ClipSet = { ...PULLED, stagger: reel(STAGGERS) }, PROPPED: ClipSet = { ...PULLED, stun: STUN_STAFF, stagger: reel(STAGGERS2) };
+/** Beim Werfen steht der Stab weit neben der Kapuze */
+const flung = (l: readonly Move[]): Own => { const wide = (m: Move): Move => ({ ...m, k: m.k.map((q) => (q.R ? { ...q, R: [Math.min(q.R[0], -0.66), q.R[1], q.R[2]] as V3, dR: [-0.3, 0.92, 0.2] as V3 } : q)) }); return { ...wide(l[0]!), more: l.slice(1).map(wide) }; };
+/** Benommen hängt das Totem neben dem Leib, nicht darin */
+const aside = (l: readonly Move[]): Own => { const wide = (m: Move): Move => ({ ...m, k: m.k.map((q) => (q.R ? { ...q, R: [-0.62, -0.72, 0.24] as V3, dR: [-0.45, -0.5, 0.75] as V3 } : q)) }); return { ...wide(l[0]!), more: l.slice(1).map(wide) }; };
+const TOTEM: ClipSet = { ...PULLED, stun: aside(STATES.stun!), stagger: reel(STAGGERS) }, PROPPED: ClipSet = { ...PULLED, stun: STUN_STAFF, stagger: reel(STAGGERS2), throw: flung(REPERTOIRE.common.throw!) };
 /** Das Buch liegt kniend neben dem vorderen Knie, breite Rollen reichten sonst in die Robe */
 const BOOK: ClipSet = { ...PULLED, downed: { ...PULLED.downed!, k: PULLED.downed!.k.map((q) => (q.L ? { ...q, L: [0.5, -0.3, 0.6] as V3 } : q)) } };
 

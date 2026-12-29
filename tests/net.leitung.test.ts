@@ -52,6 +52,12 @@ describe('Schlechte Leitung', () => {
     r.run(20, () => { n++; const i = go(); return Math.floor(n / 240) % 2 ? { mx: Math.sin(n / 35), mz: Math.cos(n / 35), buttons: BTN.sprint | (n % 70 < 4 ? BTN.dodge : 0) } : { ...i, buttons: i.buttons! | (n % 50 < 4 ? BTN.dodge : 0) }; }, () => { if (r.link.player.stamina < 16) tired++; });
     expect(tired, 'er war oft erschöpft').toBeGreaterThan(200); expect(a()).toBeLessThan(1.5);
   });
+  it('schaukelt eine Korrektur neben einer Wand nicht auf', () => {
+    // Der Weg nach der Korrektur wurde starr mitverschoben, auch in Wände: 11,3 m in 44 Rucken nach einer Sekunde Funkloch, in der er 5 m läuft
+    const r = rig(line(250, 40), 'guardian'), way = (t: number) => ({ mx: Math.sin(t * 1.3), mz: Math.cos(t * 1.3) }); r.run(2); const c = r.client as any, l: number[] = [], f = c.reconcile.bind(c); c.reconcile = (s: unknown) => { const { x, z } = c.me; f(s); const e = Math.hypot(c.me.x - x, c.me.z - z); if (e > 0.03) l.push(e); };
+    const t = r.transport(), receive = t.onFast!, kept: Uint8Array[] = []; r.run(1, way); t.onFast = (b) => kept.push(b); r.run(1, way); t.onFast = receive; for (const b of kept) receive(b); r.run(3, way);
+    expect(l.length, 'das Loch war länger als die Wartezeit').toBeGreaterThan(0); expect(l.length).toBeLessThan(5); expect(l.reduce((a, b) => a + b, 0)).toBeLessThan(2);
+  });
   it('kennt die Abklingzeiten genau so wie der Server, auch nach Aussetzern', () => {
     // vorher auf Zehntel gerundet und nach geschätzter Uhr: An der Grenze setzte das Gerät eine Fähigkeit ein, die der Server ablehnte, und umgekehrt
     const r = rig(line(120, 30, 0.01), 'guardian'); r.run(2); brawl(r); const go = fight(r), c = r.client as any, p = r.link.player; let n = 0, seen = 0, off = 0, last = -1;

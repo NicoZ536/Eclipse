@@ -109,7 +109,7 @@ function chart(spec: MapSpec, attempt: number): LevelMap {
     const { c, plan, dx, dz } = s, ids = map.rooms.length, gates = map.gates.length, move = <T extends Pt>(o: T): T => ({ ...o, x: o.x + dx, z: o.z + dz });
     for (let z = 1; z < c.h - 1; z++) for (let x = 1; x < c.w - 1; x++) { const i = z * c.w + x, j = (z + dz) * W + x + dx; if (c.solid[i] && c.fill[i] === SOLID.water) continue; map.solid[j] = c.solid[i]!; map.fill[j] = c.fill[i]!; map.ground[j] = c.ground[i]!; }
     for (const r of plan.rooms) map.rooms.push(settled(r, ids, dx, dz));
-    map.props.push(...c.props.map(move)); map.lights.push(...c.lights.map(move)); map.gates.push(...c.gates.map((g) => ({ ...move(g), roomId: g.roomId === undefined ? undefined : g.roomId + ids })));
+    map.props.push(...c.props.map(move)); map.lights.push(...c.lights.map(move)); map.gates.push(...c.gates.map((g) => ({ ...move(g), roomId: g.roomId === undefined ? undefined : g.roomId + ids, ...(g.also === undefined ? {} : { also: g.also + ids }) })));
     map.interactables.push(...c.interactables.map((i): Omit<Interactable, 'id' | 'progress'> => ({ ...move(i), roomId: i.roomId < 0 ? -1 : i.roomId + ids, data: { ...i.data, ...(i.data.gate === undefined ? {} : { gate: i.data.gate + gates }) } })));
     const { x, z, a } = s.landing, l = { isle: id, x: x + dx, z: z + dz, bx: x + dx + exact.sin(a) * BERTH, bz: z + dz + exact.cos(a) * BERTH, rot: a + Math.PI / 2 }; sea.landings.push(l); jetty(map, l, map.rooms[ids]!);
     /* Boote aus der Einrichtung liegen nie am Steg der Gruppe */ map.props = map.props.filter((o) => o.kind !== 'boat' || (dist(o.x, o.z, l.x, l.z) > 5 && dist(o.x, o.z, l.bx, l.bz) > 6));

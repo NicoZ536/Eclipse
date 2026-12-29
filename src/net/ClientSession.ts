@@ -1,5 +1,5 @@
 import { syncLoose } from '../sim/colliders';
-import { haulOf } from '../sim/movement';
+import { haulOf, integrate } from '../sim/movement';
 import type { GameSession } from '../contracts/app';
 import type { Actor, GameCommand, MapSpec, PlayerInput, PlayerSetup, SimEvent, WorldState, LevelMap, RunPlayerLoot } from '../contracts/sim';
 import type { RegionId } from '../contracts/ids';
@@ -37,7 +37,7 @@ export class ClientSession implements GameSession {
   /** Alle, die gerade gemeinsam aufbrechen; fehlt, wer dazukommt oder zurückkehrt */ crew: Extract<HostMsg, { t: 'start' }>['crew'];
   /** Vorsprung des Servers vor dem Bild, geglättet, höchstens `FORESIGHT` */ ahead = 0;
   readonly role = 'client' as const; readonly state: WorldState; readonly map: LevelMap; reach?: RegionId[]; alpha = 1;
-  private pred: World; private me: Actor; private acc = 0; private seq = 0; private hist: { seq: number; x: number; z: number; energy: number; stamina: number; /** Abklingzeiten davor */ cd: Record<string, number> }[] = []; private pendingInputs: PlayerInput[] = []; private ack = 0;
+  private pred: World; private me: Actor; private acc = 0; private seq = 0; private hist: { seq: number; x: number; z: number; energy: number; stamina: number; /** Abklingzeiten davor */ cd: Record<string, number>; /** Tempo und Stoß dieses Schritts */ vx: number; vz: number; kx: number; kz: number }[] = []; private pendingInputs: PlayerInput[] = []; private ack = 0;
   private snaps: Snapshot[] = []; private msgs: (Tick | End)[] = []; private out: SimEvent[] = [];
   private clock = 0; private offset: number | null = null; private jitter = 0.01; private offX = 0; private offZ = 0; private lastStagger = 0; private final: End | null = null;
   /** vorhergesagte Einsätze und Ablehnungen, die der Server noch bestätigen muss */ private expect: { key: string; seq: number }[] = []; private refused: { reason: string; at: number }[] = [];
@@ -92,10 +92,22 @@ export class ClientSession implements GameSession {
     let done = 0; while (done < this.pendingInputs.length && this.pendingInputs[done]!.seq <= s.ack) done++; if (done) this.pendingInputs.splice(0, done); const i = this.hist.findIndex((h) => h.seq === s.ack), h = this.hist[i];
     if (!h) { if (!this.hist.length || hypot(f.x - m.x, f.z - m.z) > 3) this.snapTo(f.x, f.z, f.f); return; }
     this.hist.splice(0, i); this.coolDown(s.time); const ex = f.x - h.x, ez = f.z - h.z, e = hypot(ex, ez);
-    if (e > 0.03) { for (const q of this.hist) { q.x += ex; q.z += ez; } m.x += ex; m.z += ez; m.px += ex; m.pz += ez; if (e < 3) { this.offX -= ex; this.offZ -= ez; } else this.offX = this.offZ = 0; }
+    if (e > 0.03) { const { x, z } = m; this.replay(f.x, f.z); if (e < 3) { this.offX += x - m.x; this.offZ += z - m.z; } else this.offX = this.offZ = 0; }
     // Energie und Ausdauer wie der Ort: Verglichen wird mit dem, was zu dieser Eingabe vorhergesagt war. Der heutige Wert ist dem Schnappschuss um den ganzen Weg der Leitung voraus.
     const de = f.energy * m.stats.maxEnergy - h.energy, ds = f.stamina * m.stats.maxStamina - h.stamina, el = Math.abs(de) > m.stats.maxEnergy * GRAIN, sl = Math.abs(ds) > m.stats.maxStamina * GRAIN;
     if (el || sl) { for (const q of this.hist) { if (el) q.energy += de; if (sl) q.stamina += ds; } if (el) m.energy = clamp(m.energy + de, 0, m.stats.maxEnergy); if (sl) m.stamina = clamp(m.stamina + ds, 0, m.stats.maxStamina); }
+  }
+  /**
+   * Geht den schon vorhergesagten Weg vom berichtigten Ort aus noch einmal, mit denselben Schritten und an denselben Wänden. Ihn starr zu verschieben führte neben einer Wand hinein: Jeder Schritt danach
+   * war wieder falsch, und nach einem Stoß oder Funkloch zitterte der Held dort eine Sekunde lang.
+   */
+  private replay(x: number, z: number) {
+    const m = this.me, l = this.hist, { gates } = this.pred.state, a = { x, z, vx: 0, vz: 0, kx: 0, kz: 0, radius: m.radius }; let fromX = l[0]!.x, fromZ = l[0]!.z, px = x, pz = z; l[0]!.x = x; l[0]!.z = z;
+    for (let i = 1; i < l.length; i++) {
+      const q = l[i]!, dx = q.x - fromX, dz = q.z - fromZ, far = hypot(dx, dz) > (hypot(q.vx, q.vz) + hypot(q.kx, q.kz)) * TICK + 0.3; fromX = q.x; fromZ = q.z; px = a.x; pz = a.z;
+      if (far) { a.x = q.x; a.z = q.z; } /* ein Sprung führt an einen Ort, nicht um eine Strecke weiter */ else { a.vx = q.vx; a.vz = q.vz; a.kx = q.kx; a.kz = q.kz; integrate(this.map, gates, a, TICK); } q.x = a.x; q.z = a.z;
+    }
+    m.x = a.x; m.z = a.z; m.px = px; m.pz = pz;
   }
   private snapTo(x: number, z: number, f: number) { const m = this.me; for (const q of this.hist) { q.x = x; q.z = z; } // sonst wendet der nächste Abgleich dieselbe Korrektur erneut an
     m.x = m.px = x; m.z = m.pz = z; m.facing = m.pf = f; m.vx = m.vz = m.kx = m.kz = 0; this.offX = this.offZ = 0; }
@@ -116,10 +128,10 @@ export class ClientSession implements GameSession {
     const s = this.state; this.ahead += (clamp(this.offset === null ? 0 : this.hostNow() - s.time, 0, FORESIGHT) - this.ahead) * (1 - Math.exp(-3 * dt)); const now = s.time + this.ahead; for (const a of s.actors) if (a.team === 'foes') runSoon(a, now);
   }
   private predict(input: PlayerInput) {
-    const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), sent = asSent({ ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }), i = sanitizeInput(sent, m.x, m.z); this.pred.inputs.set(m.id, i); const cds = { ...m.cooldowns }; if (this.seq % 2 || !this.basis) this.basis = this.snaps[this.snaps.length - 1] ?? null;
+    const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), sent = asSent({ ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }), i = sanitizeInput(sent, m.x, m.z); this.pred.inputs.set(m.id, i); const cds = { ...m.cooldowns }, { kx, kz } = m; if (this.seq % 2 || !this.basis) this.basis = this.snaps[this.snaps.length - 1] ?? null;
     this.pred.state.time = this.clock + (this.offset ?? 0);
     try { this.pred.stepPredicted(this.bodies()); } catch (e) { console.warn('Vorhersage übersprungen', e); }
-    this.hist.push({ seq: i.seq, x: m.x, z: m.z, energy: m.energy, stamina: m.stamina, cd: cds }); if (this.hist.length > 180) this.hist.shift();
+    this.hist.push({ seq: i.seq, x: m.x, z: m.z, energy: m.energy, stamina: m.stamina, cd: cds, vx: m.vx, vz: m.vz, kx, kz }); if (this.hist.length > 180) this.hist.shift();
     if (m.mem.winded && !m.action && sent.buttons & BTN.sprint) sent.buttons |= WINDED;
     for (const e of this.pred.drain()) {
       if (e.type === 'cast' || e.type === 'dodge') { this.expect.push({ key: keyOf(e), seq: i.seq }); if (this.expect.length > 40) this.expect.shift(); this.out.push({ ...e, actorId: this.localId }); }
