@@ -38,6 +38,8 @@ const late = Object.fromEntries((Object.keys(PACKS) as FigurePack[]).map((p) => 
 const PACK_MS = 20_000, until = new Map<FigurePack, number>();
 export function patienceFor(id: string): number { const p = HOME.get(id); if (!p || late[p].failed) return 0; const now = performance.now(); let t = until.get(p); if (t === undefined) until.set(p, (t = now + PACK_MS)); return Math.max(0, t - now); }
 /** Mehrmals gescheitert: Wer nicht länger unsichtbar bleiben darf, bekommt einen Stellvertreter. */ export const packFailed = (id: string): boolean => { const p = HOME.get(id); return !!p && late[p].failed; };
+/** Holt Bauplan und Modelldatei dieser Figuren, ohne zu warten */
+export function fetchFigures(ids: Iterable<string>) { for (const id of ids) { const name = importedName('figures', id); if (name) importedFile(name); figureReady(id); } }
 /** Holt alles, was diese Figuren brauchen, und wartet höchstens `ms`. */
 export function* packsFor(ids: Iterable<string>, ms: number): Steps { const all = [...ids]; for (const id of all) { const name = importedName('figures', id); if (name) importedFile(name); /* Modelldatei schon einmal holen */ } const need = [...new Set(all.flatMap((id) => HOME.get(id) ?? []))]; yield* waitFor(() => { let all = true; for (const p of need) if (!fetchPack(p)) all = false; return all; }, ms); }
 /** Alle Pakete, für Werkzeuge und Tests */ export const loadAllPacks = async () => { await Promise.all(Object.values(late).map((l) => l.whole())); };

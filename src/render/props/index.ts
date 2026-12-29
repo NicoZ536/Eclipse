@@ -33,11 +33,13 @@ export const importedProps: { of: ((kind: string, variant: number, t: Theme, /**
  */
 export interface Blend { as?(v: number): number; dye?(t: Theme, v: number): Partial<Theme>; extra?(k: Kit, v: number): void }
 export const blends: Record<string, Blend> = {};
+/** Länder ohne Winter und ohne vereiste Türen: Dort trägt keine Requisite Schnee oder Eis, gleich welche Spielart die Karte nennt */
+const MILD = new Set<string>(['citadel', 'morningland', 'skychain']);
 /** Modellgeometrie je Region, Art und Variante; wird über Kartenwechsel hinweg behalten. */
 export function propGeometry(kind: string, variant: number, t: Theme): THREE.BufferGeometry {
   const d = findDef(kind); if (!d) throw new Error(`Unbekanntes Modell: ${kind}`);
   const v = ((variant % d.n) + d.n) % d.n;
-  const thaw = variant >= THAWED && ICED.has(kind) /* Randgelände zählt seine Spielarten beliebig hoch */, dye = thaw ? Math.floor((variant - THAWED) / d.n) % DYES.length : -1, key = `${t.id}/${kind}/${v}${thaw ? `t${dye}` : ''}`;
+  const thaw = ICED.has(kind) && (variant >= THAWED /* Randgelände zählt seine Spielarten beliebig hoch */ || MILD.has(t.id)), dye = thaw ? Math.floor(Math.max(0, variant - THAWED) / d.n) % DYES.length : -1, key = `${t.id}/${kind}/${v}${thaw ? `t${dye}` : ''}`;
   const plan = () => { const geo = new Geo(hashString(kind) % 997), kit = new Kit(geo, t, hashString(kind) + v * 101, v); kit.thaw = thaw; season.dry = thaw || t.id === 'undercity'; season.dye = thaw ? DYES[dye]! : null; d.build(kit, v); season.dry = false; season.dye = null; return geo; };
   const file = importedProps.of?.(kind, v, t, ICED.has(kind) && !thaw && t.id !== 'undercity'); if (file) { const at = `${file.keeps ? key : `${t.id}/${kind}/${v}`}#${file.name}`; let made = cache.get(at); if (!made) cache.set(at, (made = file.build(plan))); return made; }
   let g = cache.get(key); if (!g) cache.set(key, (g = plan().build()));

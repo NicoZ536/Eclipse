@@ -41,7 +41,7 @@ const SPEED: Partial<Record<AnimClip, number>> = { walk: 2, run: 5.5, sprint: 7.
 const folkOf = (id: string) => (id.startsWith('npc_') ? ['', 'freed', 'home', 'caged'] : ['']);
 
 /** Haltungen aller Träger einer Datei in der Knochenfolge der Datei, dazu die Lage dieser Knochen im Skelett */
-export function posesOf(file: string, head: Pick<ModelHead, 'bones'>, /** nur diese Bewegungen, ohne Bossphasen und Lagen der Bewohner */ brief?: readonly AnimClip[]): { poses: Pose[]; rig: Float32Array } {
+export function posesOf(file: string, head: Pick<ModelHead, 'bones'>, /** nur diese Bewegungen, ohne Bossphasen und Lagen der Bewohner */ brief?: readonly AnimClip[], /** dazu jede eigene Fähigkeit eines Gegners mit ihren echten Zeiten (vorher `src/sim/content` laden) */ own?: (id: string) => readonly { id: string; anim: AnimClip; windup: number; active: number; recover: number }[]): { poses: Pose[]; rig: Float32Array } {
   const poses: Pose[] = []; let rig = new Float32Array(0), seed = 7; const chance = Math.random; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   try {
     for (const { id, look } of brief ? wearers(file).slice(0, 1) : wearers(file)) for (const phase of brief ? [1] : [1, 3]) for (const folk of brief ? [''] : folkOf(id)) {
@@ -60,6 +60,14 @@ export function posesOf(file: string, head: Pick<ModelHead, 'bones'>, /** nur di
           if (SPEED[clip] && clip !== 'dodge') yaw += (i > 48 ? 3.2 : 0) / 60; const v = SPEED[clip] ?? 0; x += (Math.sin(yaw) * v) / 60; z += (Math.cos(yaw) * v) / 60; a.facing = yaw;
           f.root.position.set(x, 0, z); f.root.rotation.y = yaw; f.update(a, 1 / 60, null);
           if (i % every) continue;
+          const M = f.skel.boneMatrices, pose = new Float32Array(at.length * 12); at.forEach((b, j) => pose.set(M.subarray(b * 12, b * 12 + 12), j * 12)); poses.push(pose);
+        }
+      }
+      for (const d of phase === 1 && !folk && own ? own(id) : []) {
+        const end = d.windup + d.active + d.recover; a.dead = false; (a as { downed: boolean }).downed = false; a.anim = { clip: d.anim, t: 0, dur: end, seq: ++seq } as Actor['anim'];
+        a.action = { id: d.id, phase: 'windup', t: 0, windup: d.windup, active: d.active, recover: d.recover, aim: yaw, aimX: x, aimZ: z + 3, targetId: 0, hit: 0 } as unknown as Actor['action'];
+        for (let i = 1; i <= Math.min(end, 5) * 60; i++) {
+          a.anim.t += 1 / 60; a.action!.t += 1 / 60; const t = a.action!.t; a.action!.phase = t < d.windup ? 'windup' : t < d.windup + d.active ? 'active' : 'recover'; f.update(a, 1 / 60, null); if (i % (Math.abs(t - d.windup) < 0.2 ? 4 : 12)) continue;
           const M = f.skel.boneMatrices, pose = new Float32Array(at.length * 12); at.forEach((b, j) => pose.set(M.subarray(b * 12, b * 12 + 12), j * 12)); poses.push(pose);
         }
       }

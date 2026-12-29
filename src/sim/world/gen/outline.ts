@@ -89,3 +89,17 @@ export function close(a: Spot, b: Spot): number {
 /** Dürfen sich die beiden nicht berühren? */ export const apart = (a: Spot, b: Spot): boolean => !!a.thing || !!b.thing || !mingles(a.kind, b.kind, !!(a.edge || b.edge));
 /** Stecken die beiden ineinander? */
 export const jammed = (a: Spot, b: Spot): boolean => apart(a, b) && shared(a, b) > TOUCH;
+
+/** Tangens der Kameraneigung (55°): So viel steigt der Blick je Meter Boden. Die Kamera steht fest in Richtung (+x, +z). */ const RISE = 1.428, AT = Math.SQRT1_2;
+/** Welche Stellen eines Dings die Requisite dem Blick entzieht: ein Bit je Messpunkt, drei nebeneinander in drei Höhen. Alles über der obersten Stufe zählt mit ihr. */
+export function veil(g: { x: number; z: number }, o: Spot): number {
+  const dx = o.x - g.x, dz = o.z - g.z, far = o.shape.reach * o.scale; if (Math.abs(dx - dz) * AT > far + 0.4 || (dx + dz) * AT < -far || (dx + dz) * AT > far + 4.2) return 0;
+  const c = exact.cos(o.rot) / (o.scale * SIZE), s = exact.sin(o.rot) / (o.scale * SIZE), T = o.shape, top = LAYERS.length - 2; let out = 0;
+  for (let k = 0; k < 9; k++) for (let d = 0.35; d < 4; d += 0.15) {
+    const side = ((k % 3) - 1) * 0.35, y = (0.25 + Math.floor(k / 3) * 0.43 + d * RISE) / o.scale; if (y > 6) break;
+    const x = g.x + (d + side) * AT - o.x, z = g.z + (d - side) * AT - o.z, u = Math.floor(x * c - z * s) - T.x0, v = Math.floor(x * s + z * c) - T.z0; if (u < 0 || v < 0 || u >= T.w || v >= T.h) continue;
+    let l = 0; while (l < top && y > LAYERS[l + 1]!) l++; if ((T.grid[v * T.w + u]! >> l) & 1) { out |= 1 << k; break; }
+  }
+  return out;
+}
+/** Anteil der Messpunkte in `bits` */ export const veiled = (bits: number): number => { let n = 0; for (; bits; bits &= bits - 1) n++; return n / 9; };

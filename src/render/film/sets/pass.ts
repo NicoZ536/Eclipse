@@ -50,7 +50,7 @@ export class PassSet extends SetBase {
     for (const x of [-2.9, 2.9]) w.g.add(box(0.5, 0.9, 0.3).move(x, Y + 2.6, Z + 0.95), lit); this.st.mesh(g, this.group, false); this.windows = this.st.mesh(w.g, this.group, false);
   }
   private *people(cast: FilmCast, climb: boolean): Steps {
-    const role: Role = { soft: 0.3, scale: 2.1, play: (P, t) => { P[C.head]! += 0.5 * this.bow; P[C.chest]! += 0.16 * this.bow; P[C.hip + 1]! -= 0.1 * this.bow; P[C.head + 1]! += 0.5 * (1 - this.rise) + 0.06 * Math.sin(t * 0.7); P[C.head]! -= 0.12 * this.rise; } };
+    const role: Role = { soft: 0.3, scale: 2.1, play: (P, t) => { P[C.R]! -= 0.34; P[C.R + 1]! -= 0.1; /* Laterne weit neben dem Gesicht */ P[C.L]! += 0.06; P[C.L + 1]! += 0.05; P[C.L + 2]! += 0.3; /* Decke frei vor dem Rock, sonst sticht er hindurch */ P[C.head]! += 0.5 * this.bow; P[C.chest]! += 0.16 * this.bow; P[C.hip + 1]! -= 0.1 * this.bow; P[C.head + 1]! += 0.5 * (1 - this.rise) + 0.06 * Math.sin(t * 0.7); P[C.head]! -= 0.12 * this.rise; } };
     this.nurse = this.puppet(yield* named('frost_nurse', 0.9), role); yield; if (!climb) return; // im Abschluss stehen die Helden hinter der Kamera
     const all: { id: string; look: FigureLook }[] = [{ id: cast.hero.classId, look: cast.hero.look }, ...(cast.mate ? [{ id: cast.mate.defId, look: cast.mate.look }] : []), ...(cast.more ?? []).map((m) => ({ id: m.classId, look: m.look }))].slice(0, 4);
     for (const [i, m] of all.entries()) { this.party.push(this.puppet(yield* named(m.id, 0.9, m.look), { tint: m.look.tint, soft: 0, play: (P, t) => { P[C.spine]! += 0.14; P[C.head]! += 0.08 - 0.22 * smooth(3.4, 5, t); P[C.head + 1]! += 0.12 * Math.sin(t * 0.8 + i * 2); } })); yield; }

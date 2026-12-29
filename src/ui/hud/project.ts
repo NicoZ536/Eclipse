@@ -10,6 +10,7 @@ export type Project = (x: number, y: number, z: number) => Point;
 const S = 5;
 export class Projector {
   private x0 = 0; private z0 = 0; private u: [number, number, number, number] = [0, 0, 0, 0]; private v: [number, number, number, number] = [0, 0, 0, 0]; private c: [number, number, number] = [0, 0, 0]; private w = 1; private h = 1;
+  /** Bildbreite dieses Bildes */ get wide() { return this.w; }
   /** Kamera um den Punkt (x, z) vermessen; `w`, `h` = Bildgröße. */
   read(to: Project, x: number, z: number, w: number, h: number) {
     this.x0 = x; this.z0 = z; this.w = w; this.h = h;

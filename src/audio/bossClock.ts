@@ -31,8 +31,8 @@ const ARRIVE: Record<string, string> = { mist_step: 'hs_mist_out', shadowstep: '
 /** Gleiten: ab diesem Tempo hörbar, volle Lautstärke bei diesem, m/s */ const GLIDE = [0.4, 3] as const;
 
 export class BossClock {
-  private id: BossId | null = null; private last = ''; private cause = { name: '', at: -9 }; private warned = false; private now = 0; private down = false; private open = false; private strokes = 0; private toll = 0; private mist = -9; private gap = 0; private bar = -9; private beat = 0; /** offene Herzschläge dieses Takts, Kontextzeit; negativ: leiser Nachschlag */ private beats: number[] = []; private seals = new Map<number, number>(); /** wann sich ein neues Siegel meldet */ private due = new Map<number, number>(); private images = new Set<number>(); private body = new BossBody(); private boss: Actor | null = null; private step = ''; /** wird wieder verwundbar */ private freed = false; private shield = 0; private mirrors = 0; private pace = 0; private hero: Actor | undefined;
-  reset() { this.body.reset(); this.hero = undefined; this.id = null; this.last = ''; this.cause = { name: '', at: -9 }; this.warned = this.down = this.open = false; this.strokes = this.toll = this.beat = 0; this.mist = this.bar = -9; this.gap = 0; this.beats.length = 0; this.seals.clear(); this.due.clear(); this.images.clear(); this.boss = null; this.step = ''; this.freed = false; this.shield = this.mirrors = this.pace = 0; }
+  private id: BossId | null = null; private last = ''; private cause = { name: '', at: -9 }; private warned = false; private now = 0; private down = false; private open = false; private strokes = 0; private toll = 0; private mist = -9; private gap = 0; private bar = -9; private beat = 0; /** offene Herzschläge dieses Takts, Kontextzeit; negativ: leiser Nachschlag */ private beats: number[] = []; private seals = new Map<number, number>(); /** wann sich ein neues Siegel meldet */ private due = new Map<number, number>(); private images = new Set<number>(); private body = new BossBody(); private boss: Actor | null = null; private step = ''; /** wird wieder verwundbar */ private freed = false; private shield = 0; private mirrors = 0; private pace = 0; private hero: Actor | undefined; /** gefallener Zwischenboss: Sein Ende meldet kein `bossDown` */ private fell: { id: BossId; x: number; z: number } | null = null;
+  reset() { this.body.reset(); this.fell = null; this.hero = undefined; this.id = null; this.last = ''; this.cause = { name: '', at: -9 }; this.warned = this.down = this.open = false; this.strokes = this.toll = this.beat = 0; this.mist = this.bar = -9; this.gap = 0; this.beats.length = 0; this.seals.clear(); this.due.clear(); this.images.clear(); this.boss = null; this.step = ''; this.freed = false; this.shield = this.mirrors = this.pace = 0; }
   /** Er liegt offen da: eigene Treffer klingen voller. */ get exposed() { return this.open; }
 
   /** true, wenn das Ereignis damit erledigt ist */
@@ -41,8 +41,8 @@ export class BossClock {
     switch (e.type) {
       case 'bossIntro': say(`boss_${e.bossId}_roar`, undefined, { prio: PRIO.key, when: CLOCK.roar }); desk.duck.trigger('bossCall', CLOCK.hush); return true;
       case 'bossPhase': desk.stop('heart', 0.05); desk.stop('fall', 0.1); say(`boss_${e.bossId}_phase`, undefined, { prio: PRIO.key }); say('eclipse_shift', undefined, { when: CLOCK.shift, db: 5 }); desk.duck.trigger('bossPhase'); this.cause.name = ''; return true;
-      case 'bossDown': this.down = true; desk.stop('heart', 0.05); say(`boss_${e.bossId}_death`, undefined, { prio: PRIO.key, when: CLOCK.death }); return true;
-      case 'death': if (e.defId !== 'mirror_image') return e.boss; say('do_mirror_off', e, { prio: PRIO.normal, limits: [{ key: 'mirror', every: 0.15 }] }); return true;
+      case 'bossDown': this.fell = null; this.down = true; desk.stop('heart', 0.05); say(`boss_${e.bossId}_death`, undefined, { prio: PRIO.key, when: CLOCK.death }); return true;
+      case 'death': if (e.boss && !this.down) this.fell = { id: e.defId as BossId, x: e.x, z: e.z }; if (e.defId !== 'mirror_image') return e.boss; say('do_mirror_off', e, { prio: PRIO.normal, limits: [{ key: 'mirror', every: 0.15 }] }); return true;
       case 'cast': {
         const a = find(e.actorId); if (!a?.boss) return a?.defId === 'mirror_image'; if (e.phase !== 'active') return true; const n = BOSS_CUES[e.ability]?.[1]; const how = BOSS_HOW[e.ability]; if (n) say(n, a, { limits: [{ key: n, every: 0.1 }], follow: RUSH.has(e.ability) ? a.id : undefined, ...how?.hit }); if (how?.more) for (const m of how.more) say(m.name, a, m); if (e.ability === 'hs_vanish') this.mist = this.now + MIST; return true;
       }
@@ -76,6 +76,7 @@ export class BossClock {
 
   update(s: Scene, landed: boolean, desk: Desk) {
     this.now = s.now; this.hero = s.me; if (this.down) { this.down = false; if (!landed) desk.play({ name: 'bd_kill', bus: 'own', prio: PRIO.key, limits: FLAT }); }
+    if (this.fell) { const { id, x, z } = this.fell; this.fell = null; desk.stop('heart', 0.05); desk.play({ name: `boss_${id}_death`, bus: 'boss', prio: PRIO.key, at: { x, z }, far: true, when: CLOCK.death, limits: FLAT }); }
     const b = s.boss, { duck } = desk; this.id = b?.boss?.id ?? null; this.boss = b; this.mirrors = 0; if (!b || !this.id) { this.freed = false; this.step = ''; this.open = false; duck.hold('mist', false); duck.hold('drown', false); duck.hold('bossChannel', false); return; }
     const act = b.action, at = { x: b.x, z: b.z }, id = act?.id ?? '', channel = act?.phase === 'windup' ? CHANNEL[id] : undefined;
     this.turn(b, id, desk);

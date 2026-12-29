@@ -18,8 +18,8 @@ const reaches = (w: World, a: Actor, t: Actor, extra = 1.2) => dist(a.x, a.z, t.
 function turnTo(a: Actor, dir: number) { a.facing = dir; if (a.action) a.action.aim = dir; }
 
 /** Schattensprung in den Rücken des Ziels. Ist dort kein Platz, daneben, notfalls davor. `turn` versetzt den Landepunkt seitlich. */
-function stepBehind(w: World, a: Actor, t: Actor, turn = 0) {
-  const gap = a.radius + t.radius + 0.25, back = t.facing + Math.PI;
+function stepBehind(w: World, a: Actor, foe: Actor, turn = 0) {
+  const t = w.seenBy(a, foe), gap = a.radius + foe.radius + 0.25, back = t.facing + Math.PI;
   const spot = (dir: number) => ({ x: t.x + Math.sin(dir) * gap, z: t.z + Math.cos(dir) * gap });
   const p = [turn, 0, 0.5, -0.5, 0.95, -0.95].map((o) => spot(back + o)).find((s) => isFree(w, s.x, s.z, a.radius) && lineClear(w, a.x, a.z, s.x, s.z)) ?? spot(angleTo(t.x, t.z, a.x, a.z));
   blink(w, a, p.x, p.z);
@@ -147,11 +147,11 @@ function executeHit(c: AbilityCtx, t: Actor, base: number) {
   if (t.dead) { delete a.cooldowns[def.id]; w.emit({ type: 'fx', fx: 'execution_reset', x: a.x, z: a.z, r: 1.4, element: 'shadow' }); }
 }
 function executionStart(c: AbilityCtx) {
-  const { w, a } = c, t = pickFoe(c), dir = t ? angleTo(a.x, a.z, t.x, t.z) : c.aim, sweep = fv(a, 's_verdict') > 0;
+  const { w, a } = c, t = pickFoe(c), at = t && w.seenBy(a, t), dir = at ? angleTo(a.x, a.z, at.x, at.z) : c.aim, sweep = fv(a, 's_verdict') > 0;
   turnTo(a, dir);
   a.mem.sExec = { targetId: t?.id ?? 0, sweep, seen: [] as number[], done: false };
   const upTo = (x: number, z: number, r: number) => clamp(dist(a.x, a.z, x, z) - a.radius - r - 0.3, 0, 7);
-  const gap = sweep ? 7 : t ? upTo(t.x, t.z, t.radius) : unknownTarget(c) ? upTo(c.aimX, c.aimZ, 0.45) : 3;
+  const gap = sweep ? 7 : t && at ? upTo(at.x, at.z, t.radius) : unknownTarget(c) ? upTo(c.aimX, c.aimZ, 0.45) : 3;
   if (gap > 0.1) dash(a, dir, gap, sweep ? 0.2 : 0.14);
   w.emit({ type: 'fx', fx: 'execution_dash', x: a.x, z: a.z, r: 1, element: 'shadow', dir });
 }

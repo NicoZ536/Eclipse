@@ -10,7 +10,7 @@ import { B } from '../../figures/core/rig';
 import { C, type Pose } from '../../figures/anim/pose';
 import type { Steps } from '../../figures/core/tables';
 import { act, breathe, tremble } from '../act';
-import { blink, noLamp } from '../cast/kit';
+import { blink, lowBowl, noLamp } from '../cast/kit';
 import { COURT, MORNING } from '../moods';
 import { acting, type Hands, type Puppet, type Role } from '../puppet';
 import type { FilmStage } from '../stage';
@@ -67,10 +67,10 @@ export class CourtSet extends SetBase {
       mien: (t) => (end ? { lids: this.cut === 's6' ? Math.max(blink(t, [5.4, 8.1], 0.06), smooth(3.3, 2.6, t) * 0.98) : blink(t, [3, 6], 0.1), smile: 0.2 + 0.75 * smooth(3.4, 7, t), brows: 0.3 + 0.3 * smooth(3, 4.4, t), tilt: 0.9, talk: Math.max(0.16 * smooth(3.2, 4, t) * smooth(6.4, 5.2, t), this.cut === 's6' ? smooth(4.02, 4.14, t) * smooth(4.98, 4.84, t) * (0.18 + 0.5 * Math.abs(Math.sin(t * 9.2))) : 0) } : { lids: blink(t, [1.3, 4.6, 6.2], 0.28 * smooth(3, 2.4, t)), smile: 0.25 + 0.5 * smooth(3.6, 5.6, t), look: [0, -0.6 * smooth(3, 2.4, t)] as [number, number], brows: 0.3, tilt: 0.7 }) };
     this.give = acting(GIVE, (P, t) => { breathe(P, t, 1.2, 0.25); tremble(P, t, 0.2 * smooth(3.4, 2.6, t)); }); this.dawn = acting(MORN, (P) => breathe(P, this.air, 1.5, 0.22)); this.folk.veyra = add(yield* mine('npc_veyra', reesa, 1), reesa);
     // Die anderen behalten ihre eigene Haltung aus dem Spiel und heben den Blick, wenn es hell wird
-    const n = (id: Who, arm: (t: number) => number = () => 0, low = 0): Role => ({ soft: 0.4, play: (P, t) => { const k = on(); lift(P, k, arm(now())); P[C.head]! += low * (1 - k); P[C.head + 1]! += 0.12 * Math.sin(t * 0.6 + id.length); } });
+    const n = (id: Who, arm: (t: number) => number = () => 0, low = 0): Role => ({ soft: 0.4, play: (P, t) => { const k = on(); lift(P, k, arm(now())); P[C.head]! += low * (1 - k); if (id === 'maera') lowBowl(P); P[C.head + 1]! += 0.12 * Math.sin(t * 0.6 + id.length); } });
     for (const [id, role] of [['talla', n('talla', (t) => (1 + 0.8 * Math.max(0, Math.sin(t * 7))) * smooth(1.7, 2.3, t) * smooth(6.6, 5.4, t)) /* bei „Ihr seid die Ersten“ */], ['brannoc', n('brannoc', undefined, 0.3)], ['maera', n('maera', undefined, 0.34)], ['corvin', n('corvin')], ['ysolde', n('ysolde')]] as const) { this.folk[id] = add(yield* mine('npc_' + id, role, end || id === 'maera' ? 0.8 : 0.6), role); yield; }
     const all = [{ id: cast.hero.classId as string, look: cast.hero.look }, ...(cast.mate ? [{ id: cast.mate.defId, look: cast.mate.look }] : []), ...(cast.more ?? []).map((m) => ({ id: m.classId as string, look: m.look }))].slice(0, 4);
-    for (const [i, m] of all.entries()) { const role: Role = { tint: m.look.tint, soft: 0, play: (P, t) => { lift(P, on() * 0.7); P[C.head + 1]! += 0.1 * Math.sin(t * 0.5 + i * 2); } }; this.party.push(add(yield* mine(m.id, role, 0.8, m.look), role)); yield; }
+    for (const [i, m] of all.entries()) { const role: Role = { tint: m.look.tint, soft: 0, ease: true, play: (P, t) => { lift(P, on() * 0.7); P[C.head + 1]! += 0.1 * Math.sin(t * 0.5 + i * 2); } }; this.party.push(add(yield* mine(m.id, role, 0.8, m.look), role)); yield; }
     if (this.won === 2) { const m = yield* named('lost', 0.65); for (let i = 0; i < 5; i++) this.lost.push(add(m, { soft: 0.8, play: acting(SHY, (P, t) => { breathe(P, t + i, 1.2, 0.4); tremble(P, t + i, 0.8); }) })); }
     if (end) { this.lamp = new THREE.Mesh(st.own(lanternGeo().build()), st.mat); this.lamp.scale.setScalar(1.15); this.group.add(this.lamp); }
   }

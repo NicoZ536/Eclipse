@@ -59,6 +59,8 @@ export class Score {
 
   bossIntro(id: BossId, now: number) { this.enter(id, 1, now); this.boss!.intro = now; this.boss!.start = now + ENTRY.music; this.accents.push('boss_auftritt', `ak_boss_auftritt_${id}`, now, { on: 'now', from: now + ENTRY.accent }); }
   bossDown(id: BossId, now: number) { this.fellAt = now; this.over = true; this.boss = null; this.pending = null; this.accents.clear(); this.accents.push('boss_tod', `ak_boss_tod_${id}`, now, { on: 'now', from: now + DEATH.chord }); }
+  /** Ein kleiner Boss mitten im Lauf: dieselbe Stille und derselbe Schlussakkord, danach geht die Musik des Gebiets weiter. */
+  miniDown(id: BossId, now: number) { this.bossDown(id, now); this.over = false; }
   /** Fanfare; nach dem Boss wartet sie die Stille ab */
   levelUp(region: RegionId | null, now: number) { this.accent('aufstieg', now, { from: Math.max(now, this.fellAt + DEATH.silence), key: this.boss ? this.key : KEY[region ?? 'hub'] }); }
   hitNow(now: number) { this.hit = now; if (now - this.clearedAt > 0.3) this.spent = false; }

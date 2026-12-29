@@ -27,7 +27,7 @@ export const sdBox = (cx: number, cz: number, hw: number, hd: number, rot = 0, c
 /** Spielart ab hier: dieselbe Requisite ohne Schnee und Eis (Einrichtung der Orte hinter vereisten Türen). Teilbar durch 2 bis 6, damit Körper und Modell zusammenbleiben. */
 export const THAWED = 1020;
 /** Requisiten, die von Haus aus Schnee oder Eis tragen */
-export const ICED = new Set<string>(['millstone', 'gearwork', 'pelt_rack', 'hearth', 'archive_shelf', 'lectern', 'book_pile', 'bell_frame', 'bath_stove', 'pipes', 'bath_tub', 'boat_wreck', 'net_rack', 'mooring', 'chain_link', 'drop_hammer', 'cold_forge', 'charcoal_kiln', 'bellows']);
+export const ICED = new Set<string>(['millstone', 'gearwork', 'pelt_rack', 'hearth', 'archive_shelf', 'lectern', 'book_pile', 'bell_frame', 'bath_stove', 'pipes', 'bath_tub', 'boat_wreck', 'net_rack', 'mooring', 'chain_link', 'drop_hammer', 'cold_forge', 'charcoal_kiln', 'bellows', 'firewood', 'child_bed', 'sledge']);
 /** Kollisionsradius (bei scale 1) und Platzbedarf der Requisiten. */
 export const COLLIDE: Partial<Record<PropKind, number>> = {
   thorns: 0.55, tree_dead: 0.4, tree_pine: 0.45, tree_twisted: 0.55, tree_giant: 2, stump: 0.5, log: 0.7, rock: 0.55, rock_large: 1.4, coral: 0.5,
@@ -52,6 +52,12 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
 /** Durchgehbares: braucht beim Aufstellen keinen Platz, an Pfeilern und Palisade stößt man trotzdem an (Formen in data/colliders). */
 export const OPENWORK: Partial<Record<PropKind, number>> = { arch: 0.5, arch_broken: 0.5, sun_gate: 0.5, b_training: 0.5, stage_arch: 0.5, toll_gate: 0.5, dome_ribs: 0.5 };
 
+/**
+ * Festes ohne eigenen Platzbedarf: Szenen dürfen es dicht an anderes stellen, aber es sieht nach Hindernis aus und hält deshalb auf (`firm` in gen/validate). Halbmesser bei scale 1, die Form steht in data/colliders.
+ * Wäsche, Lampen und Wimpel auf dünnen Pfosten, Hühner und Flaches bleiben durchlässig.
+ */
+export const LATE_BODY: Partial<Record<PropKind, number>> = { sacks: 0.6, woodpile: 0.8, blocks: 0.8, boat: 1.1, easel: 0.5, feast: 0.9, nets: 0.8, stairs: 1.35, rift: 1.1 };
+
 const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
   path_altar: { y: 1.4, color: '#ffd58a', intensity: 9, range: 7, flicker: 0.12 },
   campfire: { y: 1, color: '#ff9446', intensity: 26, range: 13, flicker: 0.35 }, torch: { y: 1.9, color: '#ffa04e', intensity: 13, range: 9, flicker: 0.3 },
@@ -69,7 +75,7 @@ const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
 /** Richtung zum oberen Bildrand. Die Kamera blickt immer entlang (-x, -z); vorn im Bild liegt (+x, +z). */
 export const BACK = exact.atan2(-1, -1);
 /** Hohes vorn im Raum würde die Bühne verdecken: Dort steht stattdessen die niedrige Fassung (null = nichts). */
-const LOW: Partial<Record<PropKind, PropKind | null>> = {
+export const LOW: Partial<Record<PropKind, PropKind | null>> = {
   tree_dead: 'stump', tree_pine: 'bush', tree_twisted: 'roots', tree_giant: 'roots', charred_tree: 'log', pillar: 'pillar_broken', statue: 'statue_broken', statue_giant: 'rubble', obelisk: 'rune_stone', monolith: 'rune_stone',
   house_ruin: 'rubble', tower_ruin: 'rubble', gatehouse: 'rubble', forge_ruin: 'obsidian', chain_pillar: 'rubble', giant_ribs: 'bones', chimney: 'rubble', glass_kiln: 'glass_orbs', crane: 'crate', roof_buried: 'rubble', trip_hammer: 'crate', giant_skull: 'skull_pile', toll_bar: null, fire_bowl: 'brazier', telescope: 'crate', cask: 'barrel', bookshelf: 'crate', banner: null, banner_torn: null, arch: null, arch_broken: 'rubble',
   ice_spire: 'snow_drift', frozen_fountain: 'snow_drift', child_bed: 'crate', buried_colossus: 'rubble', dune_tent: 'crate', drafting_table: 'crate', dead_palm: 'stump', /* Windsteine bleiben auch vorn hoch: Ihr Schatten ist die Regel */
@@ -207,7 +213,7 @@ export class MapCanvas {
   /** Steht zwischen diesem Punkt und der Kamera (+x,+z) etwas Hohes? */
   hidden(x: number, z: number): boolean { return this.props.some((p) => { if (!(p.kind in LOW) || p.kind in OPENWORK || p.collide <= 0) return false; const dx = p.x - x, dz = p.z - z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071; return along > -0.3 && along < 4 && side < p.collide + 0.9; }); }
   removeProps(filter: (p: PropPlacement) => boolean) {
-    this.props = this.props.filter((p) => !filter(p)); this.buckets.clear(); for (const p of this.props) if (p.collide > 0 && !(p.kind in OPENWORK)) this.index(p);
+    /* Ihr Licht geht mit, sonst schiene es aus dem Nichts */ const gone = new Set<string>(); this.props = this.props.filter((p) => { if (!filter(p)) return true; if (p.kind in LIGHT) gone.add(`${p.x},${p.z}`); return false; }); if (gone.size) this.lights = this.lights.filter((l) => !gone.has(`${l.x},${l.z}`)); this.buckets.clear(); for (const p of this.props) if (p.collide > 0 && !(p.kind in OPENWORK)) this.index(p);
   }
   light(x: number, z: number, color: string, intensity = 14, range = 10, y = 2, flicker = 0.05) { this.lights.push({ x, z, y, color, intensity, range, flicker }); }
 

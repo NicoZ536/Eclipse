@@ -88,12 +88,12 @@ export class BodyFit {
   tube(limb: 'fore' | 'thigh' | 'shin', side: 1 | -1, /** Stück aus einer Datei: Es bringt seinen eigenen Schuh mit, der den des Körpers ganz bedecken muss, und besteht aus wenigen großen Flächen */ shod = false): Seat {
     const outer = this.shell(limb, side), under = limb === 'shin' && this.build.skirt, shell = under ? this.shell('bare', side) : outer;
     const [from, to, nominal] = LONG[limb], a = this.rest(from), b = this.rest(to), long = hypot3(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / nominal, skin = SKIN[limb], half = limb === 'fore' ? -Infinity : (this.build.skirt ? 0.004 : -0.02) - shell.o[0], // nicht ins andere Bein
-       foot = limb === 'shin' ? this.foot(side, shod ? TOE : 0) : null, feet = ['foot', 'toe'].map((n) => this.bone(n + (side > 0 ? 'L' : 'R'))), apron = limb === 'thigh' ? this.build.apron ?? 0 : 0;
+       foot = limb === 'shin' ? this.foot(side, shod ? TOE : 0) : null, feet = ['foot', 'toe'].map((n) => this.bone(n + (side > 0 ? 'L' : 'R'))), apron = limb === 'thigh' ? this.build.apron ?? 0 : 0, /** unter einem Umhang liegt der Beinschutz hinten flach an */ tail = limb === 'thigh' && !!this.build.behind;
     const place: Place = (p) => {
-      const y = p[1] * long, r0 = hypot3(p[0], p[2], 0), was = skin(p[1]), r = shod && r0 < was && r0 > was * 0.5 ? was : r0 /* Mitte einer großen Fläche: läge als Sehne im Bein */, lap = apron && p[2] > 0 ? ease((apron + 0.03 - (shell.o[0] + p[0] * 1.2)) / 0.03) : 0, gap = (r - was) * (1 - 0.9 * lap), s = shell.spot(p[0], y, p[2]), cloth = under ? outer.exact(p[0], y, p[2]) : 0;
+      const y = p[1] * long, r0 = hypot3(p[0], p[2], 0), was = skin(p[1]), r = shod && r0 < was && r0 > was * 0.5 ? was : r0 /* Mitte einer großen Fläche: läge als Sehne im Bein */, lap = apron && p[2] > 0 ? ease((apron + 0.03 - (shell.o[0] + p[0] * 1.2)) / 0.03) : 0, gap = (r - was) * (1 - 0.9 * lap) * (tail && p[2] < 0 ? 1 - 0.75 * ease(-p[2] / 0.06) : 1), s = shell.spot(p[0], y, p[2]), cloth = under ? outer.exact(p[0], y, p[2]) : 0; let hidden = 0;
       let far = rise(s.r + (s.soft - s.r) * ease((gap - NEAR) / (WIDE - NEAR)), r, was, gap);
-      if (under && y + shell.o[1] > under.hem) { far = Math.min(far, Math.max(0.02, under.long ? cloth * 0.55 : cloth - 0.025)); } // Unter dem Rock kommt nichts durch den Stoff
-      const k = r0 > 1e-5 ? far / r0 : 0, leg: V3 = [Math.max(half, p[0] * k), y, p[2] * k], t = foot ? ease((FOOT.top + FOOT.blend - p[1]) / (2 * FOOT.blend)) : 0, hold = (under && under.long ? outer : shell).hold(leg[0], y, leg[2]);
+      if (under && y + shell.o[1] > under.hem) { far = Math.min(far, Math.max(0.02, under.long ? cloth * 0.55 : cloth - 0.03)); if (!under.long) hidden = ease((y + shell.o[1] - under.hem - 0.04) / 0.05) * ease((gap - 0.008) / 0.02); /* der Schaft selbst bleibt am Bein */ } // Unter dem Rock kommt nichts durch den Stoff
+      const k = r0 > 1e-5 ? far / r0 : 0, leg: V3 = [Math.max(half, p[0] * k), y, p[2] * k], t = foot ? ease((FOOT.top + FOOT.blend - p[1]) / (2 * FOOT.blend)) : 0, mine = (under && under.long ? outer : shell).hold(leg[0], y, leg[2]), hold = hidden ? [...mine.map((v, e) => (e % 2 ? v * (1 - hidden) : v)), ...outer.hold(leg[0], y, leg[2]).map((v, e) => (e % 2 ? v * hidden : v))] : mine; // … und bleibt darunter, wenn das Knie sich beugt: Was der Stoff bedeckt, geht mit ihm
       if (!t) return this.home(shell.toRest(leg), hold, shell.turn(p[0], 0, p[2]), gap < THIN);
       const own = foot!(p, long), shoe = shod ? this.over(side, own) : own, blend = leg.map((v, e) => v + (shoe[e]! - v) * t) as V3, mixed = shod ? this.over(side, blend) : blend; mixed[1] = shod && p[1] < FOOT.sole + 0.012 ? -0.005 - shell.o[1] /* unter der Sohle des Körpers, von unten sieht man sie bei der Rolle */ : Math.max(0.003 - shell.o[1], mixed[1]);
       if (under && mixed[1] + shell.o[1] > under.hem - 0.012) { const wide = hypot3(mixed[0], mixed[2], 0), k = Math.min(1, Math.max(0.02, outer.exact(mixed[0], mixed[1] + 0.02, mixed[2]) - 0.02) / (wide || 1)); mixed[0] *= k; mixed[2] *= k; }
@@ -170,6 +170,16 @@ export class BodyFit {
       return this.home(shell.toRest([Math.sin(a) * r, y, Math.cos(a) * r]), shell.hold(Math.sin(a), y, Math.cos(a)), shell.turn(Math.sin(a), 0, Math.cos(a)), p[2] < THIN);
     };
   }
+  /** Umhang auf dem Rücken: Das Tuch folgt der Rundung und beugt sich mit ihm, die Kapuze liegt im Nacken auf. Über `top` wird der Rumpf nicht mehr gemessen */
+  back({ y: y0, k, flat, off, top }: { y: number; k: number; flat: number; off: number; top: number }): Seat {
+    const shell = this.shell('trunk');
+    return () => (p) => {
+      const y = y0 + p[1] * k, at = Math.min(y, top), over = Math.max(0, y - top), x = -p[0] * k, dx = clamp(x / 0.2, -0.75, 0.75), dz = -Math.sqrt(1 - dx * dx); let deep = 0;
+      for (const e of [0, 0.25, -0.25]) for (const h of [0, 0.06, -0.06]) { const u = clamp(dx + e, -0.9, 0.9), w = Math.sqrt(1 - u * u); deep = Math.max(deep, shell.spot(u, Math.min(top, at + h), -w).r * w - Math.abs(e) * 0.06); } // weiter gemessen als der einzelne Punkt: Tuch spannt sich über Mulden
+      const out = deep + AIR + off + Math.max(-0.004, p[2] * k * flat) + (p[2] > SEWN && flat < 1 ? 0.014 : 0) + over * 0.35;
+      return this.home(shell.toRest([x, y, -out]), shell.hold(dx, at, dz), shell.turn(dx, 0, dz), p[2] < THIN);
+    };
+  }
   /** Starr an einer Stelle der Oberfläche: rückt so weit heraus, dass kein Punkt im Körper steckt, und liegt dort an */
   pin(o: Pin): Seat {
     const shell = this.shell(o.limb, o.side ?? 1), [ax, , az] = shell.axes, dx = Math.sin(o.angle), dz = Math.cos(o.angle), hold = shell.hold(dx * ax, o.y, dz * az), turned = turner(o), air = AIR + (o.off ?? 0);
@@ -182,6 +192,7 @@ export class BodyFit {
   /** Schwebt neben der Figur: Lage zum Brustknochen */
   float(at: V3, o: Pick<Pin, 'k' | 'turn' | 'lean'>): Seat { const c = this.rest('chest'), turned = turner(o); return () => (p) => { const q = turned(p); return this.home([q[0] + at[0] + c[0], q[1] + at[1] + c[1], q[2] + at[2] + c[2]], [this.bone('chest'), 1]); }; }
 }
+/** Was am Bauplan eines Umhangs weiter vorn sitzt (m), ist aufgenäht und bleibt über dem Tuch, auch wenn es flach liegt */ const SEWN = 0.031;
 /** dreht und vergrößert ein starres Stück um seine Mitte: Rolle, Neigung, Drehung */
 function turner({ k, turn = 0, lean = 0, roll = 0 }: Pick<Pin, 'k' | 'turn' | 'lean' | 'roll'>): (p: V3) => V3 {
   const c = Math.cos(turn), s = Math.sin(turn), cl = Math.cos(lean), sl = Math.sin(lean), cr = Math.cos(roll), sr = Math.sin(roll);

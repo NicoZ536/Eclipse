@@ -41,8 +41,8 @@ export const inMission = (s: Pick<GameSession, 'state'> | null) => !!s && s.stat
 export function inviteText(i: Pick<Invite, 'from' | 'region'>): { title: string; sub: string } { return { title: `${i.from.name} lädt dich ein`, sub: i.region ? `Mission läuft: ${regionName(i.region)}` : 'Zusammen spielen' }; }
 export const leaveMission = (who: string) => ({ title: 'Deine Mission verlassen?', text: `Wenn du zu ${who} gehst, endet deine Mission. Erfahrung und Funde behältst du, von den Vorräten einen Teil.`, yes: 'Mitkommen', no: 'Hierbleiben' });
 export function waitText(w: NonNullable<SocialApi['waiting']>): string {
-  const n = w.names.length, all = names(w.names) || 'Deine Gruppe'; if (w.kind === 'others') return `${all} ${n > 1 ? 'kommen' : 'kommt'} dazu, sobald keine Gegner mehr in Sicht sind.`;
-  return `Du kommst zu ${all}, sobald dort keine Gegner mehr in Sicht sind.`;
+  const n = w.names.length, all = names(w.names) ; if (w.kind === 'others') return `${all || 'Deine Gruppe'} ${n > 1 ? 'kommen' : 'kommt'} dazu, sobald keine Gegner mehr in Sicht sind.`;
+  return `Du kommst zu ${all || 'deiner Gruppe'}, sobald dort keine Gegner mehr in Sicht sind.`;
 }
 
 // ---------------------------------------------------------------- Was sich in der Gruppe getan hat

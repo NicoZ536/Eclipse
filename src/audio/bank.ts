@@ -4,9 +4,9 @@ import { MANIFEST } from './manifest';
 import { infoOf } from './mix';
 import { Larder, SoundCache } from './sounds';
 
-/** Deckel für dekodierte Klänge je Posten in MiB (docs/SOUNDDESIGN.md, 9.1). Mit Hall 2,2, Stimme 3 und Musik 10 bleiben alle zusammen unter 56 MB; ab 60 beendet Safari den Tab. */
+/** Deckel für dekodierte Klänge je Posten in MiB (docs/SOUNDDESIGN.md, 9.1). Mit Hall 2,2, Stimme 3 und Musik 10 bleiben alle zusammen unter 54 MB; ab 60 beendet Safari den Tab. */
 export const CAPS = { core: 13.3, kit: 3.7, party: 3.1, foes: 5, boss: 5.6, world: 2.9, ui: 4.4, fight: 6.4, loops: 4.8, demand: 5.6, air: 1.6 } as const;
-/** Obergrenze für alle Posten und den Vorrat zusammen: 55,8 MB samt Hall, Stimme und Musik. Was die Lage verlangt, passt immer hinein (tests/audio.bank.test.ts); den Rest teilen sich Vorrat, Zufallsklänge und Orte. */ export const TOTAL = 38;
+/** Obergrenze für alle Posten und den Vorrat zusammen: 53,7 MB samt Hall, Stimme und Musik. Was die Lage verlangt, passt immer hinein (tests/audio.bank.test.ts); den Rest teilen sich Vorrat, Zufallsklänge und Orte. */ export const TOTAL = 36;
 export type Post = keyof typeof CAPS;
 export const MIB = 1024 * 1024;
 

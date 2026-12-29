@@ -506,8 +506,8 @@ Ziel: höchstens 4 von 10 elektronisch, Artefakte höchstens 3 [H]. Heiligtum, Z
 
 ## 9. Technische Grenzen
 
-### 9.1 Dekodierter Speicher: höchstens 56 MB (53 MiB) gesamt
-Safari beendet den Tab bei rund 60 MB; 4 MB bleiben Reserve. Gerechnet aus den gemessenen Längen, Werte in MiB, teuerste Lage zu viert (`node e2e/audio.mjs speicher`):
+### 9.1 Dekodierter Speicher: höchstens 54 MB (51,5 MiB) gesamt
+Safari beendet den Tab bei rund 60 MB; 6 MB bleiben Reserve. Stand nach dem Kürzen (`tools/audio/kuerzen.py`): 53,8 MB; die Tabelle zeigt die Werte davor, nur der Deckel für alles zusammen ist neu. Gerechnet aus den gemessenen Längen, Werte in MiB, teuerste Lage zu viert (`node e2e/audio.mjs speicher`):
 
 | Posten | Basis, Ziel gewählt | unterwegs | am Bosstor | Bosskampf | Deckel |
 |---|---|---|---|---|---|
@@ -521,7 +521,7 @@ Safari beendet den Tab bei rund 60 MB; 4 MB bleiben Reserve. Gerechnet aus den g
 | Kampfschleifen | 2,6 | 4,6 | 5,8 | 6,1 | 6,4 |
 | Bedarf | 3,0 | 2,4 | 2,4 | 3,5 | 5,6 |
 | Ortsschleifen, Zufallsklänge, Vorrat | Rest | Rest | Rest | Rest | 4,8 / 1,6 / – |
-| **gewünscht zusammen** | **34,2** | **32,2** | **35,1** | **35,7** | **38,0** |
+| **gewünscht zusammen** | **34,2** | **32,2** | **35,1** | **35,7** | **36,0** |
 | Hall, Stimme, Musik | | | | | 2 + 3 + 10 |
 
 Die Zeilen sind Höchstwerte über alle Gebiete, die Summe ist die der teuersten Lage. **Was die Lage verlangt, weicht nie**, auch nicht zu viert: Platz machen nur Ortsschleifen, Zufallsklänge und der Vorrat. Der Vorrat sind geholte, noch nicht dekodierte Dateien:
@@ -599,7 +599,7 @@ Neue Effekte und Umgebungen: MP3, 48 kHz, Kampf und Gegner 96 kbit/s, Welt 72, W
 | Bossmusik samt Absenkung | −28,0 bis −27,4 | ≥ −25,5 LUFS |
 | Musik im Kampf, solange ich stehe: Verlust durch Absenken | nicht gemessen | ≤ 4 dB, jede Szene |
 | … Abstand unter Eigenem und Gefahr, Raumkämpfe, auf die ganze Schleife umgerechnet | nicht gemessen | ≤ 12 dB (hält den Stand fest, kein Hörziel) |
-| dekodierter Speicher | nicht gemessen | ≤ 56 MB |
+| dekodierter Speicher | nicht gemessen | ≤ 54 MB |
 
 **Von Menschen, durch nichts zu ersetzen:** zehn Gefahrenzeichen je dreimal am iPhone-Lautsprecher, nach fünf Minuten mindestens 80 % richtig. Danach 20 Minuten Spiel mit Lautsprecher und Kopfhörern.
 
@@ -745,7 +745,7 @@ Reihenfolge nach Wirkung. **Block A zuerst und allein ausliefern, dann neu messe
 | leichter Treffer, alle Schichten | −20 LUFS | −21,4; schwer +3,5, tödlich +4,9 dB |
 | Einzelpegel, 1044 Fassungen | ±1,5 dB | kein Ausreißer |
 | eingestimmte Töne, 110 | ≤ 10 Cent | höchstens 4 |
-| dekodierter Speicher, teuerster Fall | ≤ 56 MB | 54,6 |
+| dekodierter Speicher, teuerster Fall | ≤ 54 MB | 53,8 |
 | Klangregie je Bild | – | nur Abspielen und Schleifen: im Mittel 0,05 bis 0,15 ms, einzelne Bilder bis 15 ms auf ausgelastetem Rechner; samt Regie siehe 9.3 |
 
 **Stand mit Lauten und Vorrang der Warnzeichen (5.4), Kopfhörer / Handy:** Gefahr im Mittel 8,8 / 10,6 dB, „jetzt“ 9,7 / 12,5 dB, eigene schwere Treffer 6,4 / 6,7 dB. Schwächste Bosse am Kopfhörer: Gefahr beim Wächter 3,3 dB, „jetzt“ beim Orakel 3,8 dB.
@@ -799,7 +799,7 @@ Ohne Grafikkarte läuft das Spiel dort mit wenigen Bildern je Sekunde. Über Ruc
 
 **Offen**
 - **Gehört hat das niemand.** Blindprobe, Hallanteile, Schritttakt, Verstummen bei Gefahr und die als elektronisch gemeldeten Stücke brauchen Menschen mit einem iPhone.
-- **iPhone:** Speicher, Dekodierzeit, Verdichterverhalten, Anruf und Rückkehr aus dem Hintergrund sind auf echten Geräten ungeprüft, nur nachgestellt. Alle Schichten eines Stücks hängen an einem Zähler und setzen darum an derselben Stelle fort. Stummschalter: Safari behandelt reines Web Audio als Umgebungston, der Schalter bringt das Spiel zum Schweigen. Das bleibt so (`navigator.audioSession` wird nicht gesetzt); die Einstellungen sagen es.
+- **iPhone:** Speicher, Dekodierzeit, Verdichterverhalten, Anruf und Rückkehr aus dem Hintergrund sind auf echten Geräten ungeprüft, nur nachgestellt. Alle Schichten eines Stücks hängen an einem Zähler und setzen darum an derselben Stelle fort. Stummschalter: Das Spiel meldet sich als Umgebungston an (`navigator.audioSession.type = 'ambient'`, ab iOS 16.4). Der Schalter bringt es zum Schweigen, fremde Musik läuft weiter; die Einstellungen sagen es.
 - Akzente: Segen und Elite, Siegel und letztes Siegel, Gefallen und Aufgerichtet liegen im Mel-Abstand nur bei 3,6–5 dB.
 - Gefahrenzeichen untereinander: `dg_charge`/`dg_beam` 7,1, `dg_shot`/`dg_pull` 7,6, `dg_shot`/`dg_beam` 7,8 statt 8. `dg_magic_2` hebt sich im Getümmel um 2,8 statt 3 dB ab, `dg_fuse` nur während der Ticks.
 - Neue Aufnahmen vom 23.12.2026, die nicht im Spiel sind, weil die Messung keine Verbesserung zeigt (Klangerkennung an alter und neuer Datei, kein Hörurteil): `eh_strain_loop` (knisternd wie Papier), `eh_void_open` (Plopp), `fg_judge_start` und `fg_strain_loop` (musikalisch), `fg_void_fall`, `fg_void_grow` (Hufgetrappel), `portal_rise` (Motor), `foe_shield_on` (Schere), `pool_fire` (Bruch statt Auflodern), Fassung 2 von `do_idle` (Sprachanteil).
