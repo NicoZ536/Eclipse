@@ -237,7 +237,7 @@ function inside(a: THREE.Vector3, b: THREE.Vector3, r: number, x: number, y: num
   const ox = wx + dx * s - ex * t, oy = wy + dy * s - ey * t, oz = wz + dz * s - ez * t, d2 = ox * ox + oy * oy + oz * oz; if (d2 >= r * r) return 0;
   const d = Math.sqrt(d2) || 1e-6; OUT[0] = ox / d; OUT[1] = oy / d; OUT[2] = oz / d; OUT[3] = s; return r - d;
 }
-/** Springt die günstigste Ausweichlage von einem Bild zum nächsten um mehr als FLIP (rad), hält die Waffe ihre Seite, und die alte Lage klingt in STICK (s) ab: Sonst zitterte sie mitten vor dem Leib hin und her. Nur rechts: Kniend hielte es das Gefäß der Linken in der Brust fest */ const FLIP = 0.8, STICK = 0.03;
+/** Springt die günstigste Ausweichlage von einem Bild zum nächsten um mehr als FLIP (rad), hält die Waffe ihre Seite, und die alte Lage klingt in STICK (s) ab: Sonst zitterte sie mitten vor dem Leib hin und her. Nur rechts: Kniend hielte es das Gefäß der Linken in der Brust fest */ const FLIP = 0.85, STICK = 0.03;
 /** So schnell weicht eine Hand oder Waffe dem Leib aus (s): stetig, damit nichts springt */ const YIELD = 0.03;
 /** Liegt eine Kugel (Mitte, Halbmesser) sicher außerhalb der Kapsel? Billiger Vortest, am Ergebnis ändert er nichts */
 const clear = (a: THREE.Vector3, b: THREE.Vector3, r: number, x: number, y: number, z: number, size: number) => { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, mx = x - (a.x + b.x) / 2, my = y - (a.y + b.y) / 2, mz = z - (a.z + b.z) / 2, d2 = mx * mx + my * my + mz * mz, far = r + size, l2 = (dx * dx + dy * dy + dz * dz) / 4; /* (√l2 + far)² ≤ 2·(l2 + far²) */ return d2 > 2 * (l2 + far * far); };
