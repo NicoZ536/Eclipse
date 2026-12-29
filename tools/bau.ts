@@ -18,6 +18,15 @@ export function stagesFixed(want = process.env.VITE_ETAPPEN ?? ''): Plugin {
   };
 }
 
+/** Kommentare in Shadertexten bleiben im Quelltext: Ausgeliefert wären es rund 15 kB Prosa allein in der Weltdatei, die der Browser lädt und der Übersetzer der Grafikkarte jedes Mal mitliest. */
+export function shaderPlain(always = false): Plugin {
+  const GLSL = /\b(?:vec[234]|float|mat3)\b/, NOTE = /\/\*[^]*?\*\/|\/\/[^\n]*(?=\n)/g; interface Node { type: string; start: number; end: number; [k: string]: unknown }
+  return { name: 'shader-plain', enforce: 'post', ...(always ? {} : { apply: 'build' as const }), transform(code, id) {
+    if (!/\/src\/render\/.*\.ts$/.test(id.split('?')[0]!) || !GLSL.test(code)) return null; const cuts: [number, number, string][] = [];
+    const walk = (n: unknown): void => { if (Array.isArray(n)) { for (const q of n) walk(q); return; } if (!n || typeof n !== 'object') return; const q = n as Node; if (q.type === 'TemplateLiteral') { const parts = q.quasis as Node[]; if (parts.some((p) => GLSL.test(code.slice(p.start, p.end)))) for (const p of parts) { const old = code.slice(p.start, p.end), text = old.replace(NOTE, ' '); if (text !== old) cuts.push([p.start, p.end, text]); } } for (const k in q) if (k !== 'type') walk(q[k]); };
+    walk(this.parse(code)); if (!cuts.length) return null; let out = code; for (const [a, b, t] of cuts.sort((x, y) => y[0] - x[0])) out = out.slice(0, a) + t + out.slice(b); return { code: out, map: null };
+  } };
+}
 /**
  * Die Helfer für Karten und Requisiten würfeln Gegenstände nur aus, sie zeichnen keine. Das Aussehen der Ausrüstung (`data/items/looks`, rund ein Achtel des Kartenhelfers) und was Bosse im Kampf sagen und was in Rückblicken erzählt wird (`data/story/*Lines`, `visions`) wird dort durch leere Bausteine ersetzt:
  * Jeder Aufruf, jedes Feld und jede Aufzählung ergibt wieder nichts. `tests/laden.test.ts` vergleicht die Karten des gebauten Helfers mit denen des vollständigen Spiels.

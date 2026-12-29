@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Gate } from './gate';
 import { finishSteps, type Steps } from '../figures/core/tables';
 
 /** Netz einer Kachel; `cast` = wirft Schatten, `split` = in so viele Felder je Kante wird sie für die Sichtprüfung geteilt (Netz und Ecken bleiben, wie sie sind) */
@@ -19,11 +20,11 @@ function fields({ attrs: { position: p }, index, split: k = 1 }: Tile): number[]
  * eine hinzukommt oder wegfällt. Bis zur ersten Prüfung sind alle dabei, damit Vorwärmen und Einzelbilder nichts vermissen.
  */
 export class TileSheet {
-  readonly mesh: THREE.Mesh; private seen: Uint8Array; private last = new Float64Array(16); /** Hüllkugeln am Stück: Bei laufender Kamera prüft jedes Bild alle */ private balls: Float64Array; /** Beginn jedes Felds in der Dreiecksliste, wie sie zuletzt geschrieben wurde */ private starts: Uint32Array;
+  readonly mesh: THREE.Mesh; private seen: Uint8Array; private last = new Float64Array(16); /** Prüft bei laufender Kamera in jedem Bild alle Hüllkugeln */ private gate: Gate; /** Beginn jedes Felds in der Dreiecksliste, wie sie zuletzt geschrieben wurde */ private starts: Uint32Array;
   private constructor(attrs: THREE.BufferGeometry['attributes'], private pieces: Piece[], mat: THREE.Material) {
     const g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(attrs)) g.setAttribute(k, a);
     const n = pieces.reduce((s, p) => s + p.list.length, 0), index = new THREE.BufferAttribute(attrs.position!.count > 65535 ? new Uint32Array(n) : new Uint16Array(n), 1); index.setUsage(THREE.DynamicDrawUsage); g.setIndex(index); g.boundingSphere = new THREE.Sphere();
-    this.balls = Float64Array.from(pieces.flatMap((p) => [p.x, p.y, p.z, p.r])); this.starts = new Uint32Array(pieces.length); this.seen = new Uint8Array(pieces.length).fill(1); this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false; this.fill(0);
+     this.starts = new Uint32Array(pieces.length); this.seen = new Uint8Array(pieces.length).fill(1); this.mesh = new THREE.Mesh(g, mat); this.gate = new Gate(0, null, Float64Array.from(pieces.flatMap((p) => [p.x, p.y, p.z, p.r])), null); this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false; this.fill(0);
   }
   /** Kacheln zusammenlegen; mit `castMat` entsteht ein zweites Blatt über denselben Eckpunkten, das nur die Schattenwerfer enthält */
   static join(tiles: readonly Tile[], mat: THREE.Material, castMat?: THREE.Material) { return finishSteps(TileSheet.joining(tiles, mat, castMat)); }
@@ -46,8 +47,8 @@ export class TileSheet {
   /** Kacheln im Bild dieser Kamera; arbeitet nur, wenn sie sich bewegt hat */
   look(cam: THREE.Camera) {
     const m = PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, { last } = this; let same = true; for (let i = 0; i < 16; i++) if (last[i] !== m[i]) { last[i] = m[i]!; same = false; } if (same) return;
-    const { planes } = FR.setFromProjectionMatrix(PV, cam.coordinateSystem, cam.reversedDepth); const { balls, seen } = this; let first = -1;
-    for (let i = 0, o = 0; i < seen.length; i++, o += 4) { const x = balls[o]!, y = balls[o + 1]!, z = balls[o + 2]!, r = -balls[o + 3]!; let on = 1; for (let k = 0; k < 6; k++) { const p = planes[k]!, n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < r) { on = 0; break; } } if (on !== seen[i]) { seen[i] = on; if (first < 0) first = i; } } if (first >= 0) this.fill(first);
+    this.gate.aim(FR.setFromProjectionMatrix(PV, cam.coordinateSystem, cam.reversedDepth).planes); const { seen, gate } = this; let first = -1;
+    for (let i = 0; i < seen.length; i++) { const on = gate.hits(i) ? 1 : 0; if (on !== seen[i]) { seen[i] = on; if (first < 0) first = i; } } if (first >= 0) this.fill(first);
   }
   dispose() { this.mesh.geometry.dispose(); }
 }

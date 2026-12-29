@@ -8,14 +8,15 @@
  */
 import * as THREE from 'three';
 
-const from = 'return float( texelFetch( batchingIdTexture, ivec2( x, y ), 0 ).r );', old = THREE.ShaderChunk.batching_pars_vertex;
-THREE.ShaderChunk.batching_pars_vertex = old.replace(from, 'uint e = texelFetch( batchingIdTexture, ivec2( x, y ), 0 ).r; if ( e > 65535u ) { int k = int( e >> 16u ) - 1 + gl_InstanceID; e = texelFetch( batchingIdTexture, ivec2( k % size, k / size ), 0 ).r & 65535u; } return float( e );');
-if (THREE.ShaderChunk.batching_pars_vertex === old) throw new Error('Baustein batching_pars_vertex hat sich geändert');
-
 /** Felder des Stapels, die Three.js nicht nach außen gibt */
 interface Raw { _visibilityChanged: boolean; _instanceInfo: { visible: boolean; active: boolean; geometryIndex: number }[]; _geometryInfo: { start: number; count: number }[]; _multiDrawStarts: Int32Array; _multiDrawCounts: Int32Array; _multiDrawCount: number; _multiDrawBytesPerElement: number; _indirectTexture: THREE.DataTexture }
 interface MultiDraw { multiDrawElementsWEBGL(mode: number, counts: Int32Array, co: number, type: number, starts: Int32Array, so: number, n: number): void; multiDrawElementsInstancedWEBGL(mode: number, counts: Int32Array, co: number, type: number, starts: Int32Array, so: number, times: Int32Array, to: number, n: number): void }
 /** Exemplare je Abschnitt, zur Längenliste des Stapels */ const TIMES = new WeakMap<Int32Array, Int32Array>();
+/** Baustein der Nummerntafel ergänzen. Erst mit dem Renderer: Die Helfer bauen Modelle, aber keine Shader, ihnen fehlen die Bausteine */
+function patch() {
+  const c = THREE.ShaderChunk, was = c.batching_pars_vertex, from = 'return float( texelFetch( batchingIdTexture, ivec2( x, y ), 0 ).r );'; if (was.includes('gl_InstanceID')) return; if (!was.includes(from)) throw new Error('Baustein batching_pars_vertex hat sich geändert');
+  c.batching_pars_vertex = was.replace(from, 'uint e = texelFetch( batchingIdTexture, ivec2( x, y ), 0 ).r; if ( e > 65535u ) { int k = int( e >> 16u ) - 1 + gl_InstanceID; e = texelFetch( batchingIdTexture, ivec2( k % size, k / size ), 0 ).r & 65535u; } return float( e );');
+}
 /** Ohne die Erweiterung zeichnet Three.js jeden Abschnitt einzeln und ohne Exemplare; dann bleibt es bei der gewöhnlichen Liste */ export const runs = { on: false };
 
 /** Je Stapel: Zähler und Beginn je Dreiecksliste, wiederverwendet */ const DESKS = new WeakMap<THREE.BatchedMesh, { size: Int32Array; at: Int32Array; order: Int32Array; shown: Int32Array }>();
@@ -30,6 +31,8 @@ export function listRuns(mesh: THREE.BatchedMesh): boolean {
   for (let r = 0, s = 0; r < n; r++) { ids[r] = (ids[r]! & 65535) | ((s + 1) << 16); s += times[r]!; }
   b._indirectTexture.needsUpdate = true; b._multiDrawCount = n; b._multiDrawBytesPerElement = bytes; b._visibilityChanged = false; return true;
 }
+/** Liste schreiben, notfalls die gewöhnliche */
+export function writeList(mesh: THREE.BatchedMesh, gl: THREE.WebGLRenderer, cam: THREE.Camera) { if (!listRuns(mesh)) THREE.BatchedMesh.prototype.onBeforeRender.call(mesh, gl, null as never, cam, mesh.geometry, mesh.material as THREE.Material, null as never); }
 /** nur für Werkzeuge und Tests: Abschnitte des Mehrfachaufrufs mit den Nummern ihrer Dinge */
 export function runsOf(mesh: THREE.BatchedMesh): { start: number; count: number; ids: number[] }[] {
   const b = mesh as unknown as Raw, ids = b._indirectTexture.image.data as unknown as Uint32Array, times = TIMES.get(b._multiDrawCounts);
@@ -40,6 +43,7 @@ export function runsOf(mesh: THREE.BatchedMesh): { start: number; count: number;
  * Am Anfang und nach einem Kontextverlust. Three.js kennt nur den Mehrfachaufruf ohne Exemplare, darum wird er hier umgeleitet, wenn zur Längenliste Exemplare gehören.
  */
 export function installDrawRuns(gl: THREE.WebGLRenderer) {
+  patch();
   const ext = gl.extensions.has('WEBGL_multi_draw') ? (gl.extensions.get('WEBGL_multi_draw') as unknown as MultiDraw) : null; runs.on = !!ext?.multiDrawElementsInstancedWEBGL; if (!ext || !runs.on) return; const plain = ext.multiDrawElementsWEBGL;
   ext.multiDrawElementsWEBGL = function (mode, counts, co, type, starts, so, n) {
     const times = TIMES.get(counts); if (!times) return plain.call(ext, mode, counts, co, type, starts, so, n);
