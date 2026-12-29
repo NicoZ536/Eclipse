@@ -54,6 +54,8 @@ function island(id: IsleId, rng: Rng, order: number, taken: string[]): Sheet {
   for (const l of plan.links) c.keepPath(l.pts, 1.6); for (const r of plan.rooms) c.keep(sdCircle(r.x, r.z, r.slot === 'boss' ? r.r * 0.76 : r.r * 0.42), r, r.r);
   for (const r of plan.rooms) if (r.core) { c.keep(sdCircle(r.x, r.z, r.core + 2.4), r, r.core + 4); c.keep(sdCircle(r.x, r.z, r.core + 0.2), r, r.core + 2, 0); }
   for (const r of plan.rooms) { reserve(ctx.get(r.id)!); mods.get(r.id)!.shape?.(ctx.get(r.id)!); if (r.slot !== 'boss') lead(c, plan, r, isle.path, isle.path, [GROUND.grass, GROUND.sand, GROUND.dirt, GROUND.stone, GROUND.shallow], 1.6); }
+  // Ein Loch ins Leere stieße hier ans Meer, und die Wasserfläche endete ausgefranst: Auf der Seekarte ist jedes Loch tiefes Wasser
+  for (let i = 0; i < c.fill.length; i++) if (c.solid[i] && c.fill[i] === SOLID.void) c.fill[i] = SOLID.water;
   c.keep(sdCircle(landing.x, landing.z, 2.6), landing, 3);
   for (const r of plan.rooms) populate(ctx.get(r.id)!, sides.get(r.id), 'mistsea');
   // Das Signalfeuer steht hinten im Bild und so weit am Rand, dass der Kampf davor Platz hat

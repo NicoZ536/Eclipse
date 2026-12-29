@@ -21,7 +21,7 @@ Jedes Gebiet hält einen **Vorrat gezeichneter Orte** bereit, aus dem der Startw
 | Heiligtum | `sanctum_free.ts`, 14 Orte nur hier, sonst aus den Aufträgen | 23 → 78 | 23 % → 5 bis 6 % |
 | Zitadelle | `citadel_pool.ts`, 16 Orte nur hier | 25 → 97 | 25 % → 5 bis 6 % |
 | Frostkrone | `frostcrown_pool.ts`, 19 Orte nur hier | 29 → 83 | 20 % → 7 bis 9 % |
-| Nebelmeer | `gen/sea/pool.ts`, 22 Orte nur hier | 54 → 84 | 17 % → 13 % |
+| Nebelmeer | `gen/sea/pool.ts`, 22 Orte nur hier | 54 → 84 | 17 % → 12 bis 13 % |
 
 Vorher über 40, nachher über 60 bis 110 Startwerte gezählt (`tests/karten.frei.ts`).
 
@@ -63,6 +63,8 @@ Geändert in `src/data/quests/dark.ts`, **nur allein und zu zweit**: Die Uhr lä
 | Siege | 11 von 24 | 17 von 24 |
 | Ø Dauer der Siege | 12,6 min | 11,0 min |
 
+Andere Aufträge der Art, vier Klassen, Startwerte 1 und 2: `frost_dark` 8 von 8 (vorher 7), `sea_dark` 8 von 8 (vorher 7), `chain_night` 7 von 8 (vorher 8). Bei `chain_night` deshalb mit Wächter und Seelenruferin über Startwerte 1 bis 8 nachgemessen: vorher und nachher je 15 von 16 Siegen, Ø 6,2 → 5,0 min.
+
 Der Roboter schließt immer alle drei Risse. Der Auftrag ist schon nach dem ersten erfüllt; wer dann heimgeht, hat gewonnen. Ein Teil bleibt am Roboter: Er schlägt auf den nächsten Gegner statt gezielt auf die Brutkerne.
 
 ## 5. Gespielt mit den Robotern
@@ -75,7 +77,12 @@ Vier Klassen allein (Startwerte 4 bis 7) und zu viert (4 bis 6), passendes Level
 | Frostkrone | 8,4 | 8,5 | 7,7 | 7,7 |
 | Nebelmeer | 11,0 | 12,2 | 11,2 | 12,3 |
 
-Alle 76 Läufe vorher und alle 76 nachher gewonnen, keiner blieb hängen. Danach kamen noch kleine Änderungen an der Auswahl der Orte, an Wahrzeichen und an Gesches Platz dazu; sie sind nur mit den Tests geprüft. In einer früheren Runde ging eine Fahrt im Nebelmeer verloren (Wächter, Startwert 1).
+Alle 76 Läufe vorher und alle 76 nachher gewonnen, keiner blieb hängen. In einer früheren Runde ging eine Fahrt im Nebelmeer verloren (Wächter, Startwert 1).
+
+Danach kamen noch kleine Änderungen an Ortswahl, Wahrzeichen und Gesches Platz dazu. Darum auf dem Endstand noch einmal allein, Stufe 30, Startwerte 4 bis 7:
+- **Zitadelle:** 16 von 16 Siegen, Ø 5,1 min.
+- **Nebelmeer:** 16 von 16 Siegen, Ø 13,6 min statt vorher 11,9 min (gleiche Stufe). Die Fahrt dauert also rund 14 % länger. Vermutlich liegt es an den zusätzlichen Inselgrundrissen; im Einzelnen nachgemessen ist das nicht.
+- **Heiligtum und Frostkrone** sind auf dem Endstand nicht noch einmal gespielt, zu viert auch die anderen beiden nicht.
 
 ## 6. Zeichenlast (852 × 393, `high`, ganze Karten)
 | | Aufrufe Ø / höchstens vorher | nachher | Tsd. Dreiecke Ø / höchstens vorher | nachher |
@@ -86,12 +93,33 @@ Alle 76 Läufe vorher und alle 76 nachher gewonnen, keiner blieb hängen. Danach
 | Nebelmeer | 33 / 43 | 34 / 43 | 91 / 137 | 91 / 132 |
 
 ## 7. PC-Ansicht 1600 × 900
-Heiligtum, Zitadelle und Frostkrone ganz (Startwert 4), vom Nebelmeer die zweite Hälfte der Karte (Wrackstrand und Runas Wacht). Dazu je drei Räume aus Wald, Valtheris, Aschelande, Wüste, Kette, Land im Morgen und Unterstadt: keine Fehler gefunden.
+Heiligtum, Zitadelle und Frostkrone ganz (Startwert 4), Nebelmeer auch ganz; die drei Landgebiete teils vor den letzten kleinen Änderungen an der Ortswahl. Dabei gefunden und behoben:
+- **Nebelmeer:** Löcher ins Leere stießen ans Meer, und die Wasserfläche endete dort ausgefranst (fünf Orte). Auf der Seekarte ist jetzt jedes Loch tiefes Wasser, über 60 Startwerte nachgezählt. Denselben Fehler hatte die Auftragskarte `sea_lures` („Wo der Nebel wohnt“); dort ist aus dem Loch ein Becken geworden.
+- **Zitadelle:** Der Obelisk in der „Sternwarte ohne Himmel“ verdeckte den Kampf und ist jetzt niedriger.
+
+Dazu je drei Räume aus Wald, Valtheris, Aschelande, Wüste, Kette, Land im Morgen und Unterstadt: keine Fehler gefunden.
 
 **Hinweis:** Die freien Expeditionen dieser sieben Gebiete sind nicht Teil dieses Auftrags und haben weiter die alte Bauart mit viel ruhiger Fläche in der Mitte, am deutlichsten Kette und Land im Morgen. Der Baukasten `free_kit` lässt sich dort genauso einsetzen.
 
 ## 8. Geprüft
-@@PRUEF@@
+**Grün auf dem Endstand**
+- `npx tsc --noEmit`, `laden` (Grenzen unverändert) und `core.exact`.
+- `node e2e/karten-gleich.mjs`: 314 Karten (Startwert 7) in Node und Chromium gleich; kurz davor 596 Karten mit Startwerten 7 und 11.
+- Alle Auftragskarten waren bitgleich zum Ausgangsstand (Startwerte 7 und 23, dazu vier alte Kennungen). Danach wurde nur `sea_lures` geändert (Abschnitt 7): 8 von 8 Siegen mit den Robotern.
+- `tests/karten.frei.ts`, 61 Startwerte je Gebiet: alles erreichbar, nichts undicht. Die Zitadelle ist nach der letzten Änderung noch einmal gelaufen.
+
+**Voller Testlauf** (119 Dateien: `world`, `party`, `quests`, `missions`, `ai`, `stages.carry`, `laden`, `core.exact` und Verwandte): 3385 grün, 5 rot, 4 übersprungen (schon vorher so). Danach kamen noch der niedrigere Obelisk, das Wasser statt der Löcher und der berichtigte Umzugstest dazu. Die davon berührten Dateien liefen noch einmal: grün bis auf die zwei bekannten in `quests.exit`. Der volle Lauf wurde nicht wiederholt.
+
+**Vier Tests bleiben rot. Sie sind es im Ausgangsstand `cc397874` genauso**, dort einzeln nachgeprüft:
+- `quests.exit`: `valtheris_rifts` (5,17 statt unter 5) und `cellar_dark` (7,81 statt unter 5), Weg vom letzten Riss zum Portal
+- `ai.doors.a`: „zu 1“ (117,4 s statt unter 117)
+- `world.wagon`: „lure,bridge,runner“
+
+**Fünfter Test, behoben:** `stages.carry` im Nebelmeer. Der Test gab dem neuen Lauf nur die Geschichte vom Beginn des alten mit. Im Spiel lädt `App.handOver` den Spielstand vorher hoch, der Server liest daraus. Der Test macht das jetzt auch; geändert ist nur der Nachbau, keine Erwartung.
+
+**Geänderte Prüfung in `ai.nav`:** Startwert 9010 der Zitadelle hatte mit den neuen Karten die gesuchte Engstelle nicht mehr. Dafür stehen jetzt 9001, 9109 und 9203. Mit dem alten Wegesucher schlagen sie nachweislich fehl.
+
+**Nicht geprüft:** echte Telefone, Spiel zu viert über den Server auf den neuen Karten.
 
 ## 9. Werkzeuge
 - `GEBIET=sanctum VON=1 BIS=60 npx vite-node tests/karten.frei.ts`: Wege, Erreichbarkeit, Dichtheit, Vielfalt und Bauzeit vieler freier Karten.
@@ -103,3 +131,6 @@ Heiligtum, Zitadelle und Frostkrone ganz (Startwert 4), vom Nebelmeer die zweite
 | `regions/wasser_kit.ts`, `sanctum_own.ts`, `heights_kit.ts` | Orte lassen sich spiegeln; in freien Karten weichen Löcher den Wegen aus. Für Aufträge ändert sich nichts |
 | `regions/frostcrown_scenes.ts` | Feuerschalen am Weg dürfen in freien Karten über dem Abgrund stehen |
 | `gen/sea/water.ts` (neu) | Anleger und Fahrwasser aus `sea/index.ts` herausgelöst, damit sich Vorrat und Bootsstrecken nicht gegenseitig einbinden |
+| `src/sim/world/api.ts` | Truhen aus Kämpfen liegen auf ganzen Zentimetern, sonst verrutschten sie beim Umzug auf den Server |
+| `src/sim/world/director.ts` | Der Wegweiser kennt im Nebelmeer den Raum auch, solange ein Signalfeuer wartet; vorher konnte er dort stehen bleiben |
+| `tests/stages.carry.test.ts`, `tests/ai.nav.test.ts` | siehe Abschnitt 8 |
