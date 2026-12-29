@@ -28,9 +28,8 @@ export const settle = (k = 1, at = 1.85): Add => (p, _t, u) => {
  * Höhe des Griffs über dem Boden, Abstand der Waffe vor der Hüfte.
  */
 export function stuck(b: { shoulder: number; side: number; trunk: number; arm: number; leg: number; grip: number; ahead: number; /** seitlich, + = links */ aside?: number }) {
-  const n = (x: number) => Math.round(x * 100) / 100;
-  return (hip: V3, hipR: V3, spine: V3, chest: V3): Pick<Key, 'hip' | 'hipR' | 'spine' | 'chest' | 'R' | 'dR'> => {
-    const p = hipR[0] + spine[0] + chest[0], c = Math.cos(p), s = Math.sin(p), y = (b.grip - (b.shoulder + hip[1] * b.leg - (1 - Math.cos(p * 0.7)) * b.trunk)) / b.arm, z = (b.ahead - Math.sin(p * 0.7) * b.trunk - hip[2] * b.leg) / b.arm;
+  return (hip: V3, hipR: V3, spine: V3, chest: V3, /** je Bild gerechnet: ungerundet, sonst ruckelt es */ fine = false): Pick<Key, 'hip' | 'hipR' | 'spine' | 'chest' | 'R' | 'dR'> => {
+    const n = (x: number) => (fine ? x : Math.round(x * 100) / 100), p = hipR[0] + spine[0] + chest[0], c = Math.cos(p), s = Math.sin(p), y = (b.grip - (b.shoulder + hip[1] * b.leg - (1 - Math.cos(p * 0.7)) * b.trunk)) / b.arm, z = (b.ahead - Math.sin(p * 0.7) * b.trunk - hip[2] * b.leg) / b.arm;
     return { hip, hipR, spine, chest, R: [n((b.side + (b.aside ?? 0) - hip[0] * b.leg) / b.arm), n(y * c + z * s), n(z * c - y * s)], dR: [0, n(-c), n(s)] };
   };
 }
