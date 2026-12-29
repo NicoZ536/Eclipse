@@ -2,7 +2,13 @@
 import { C, type Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
-import { TWO, hit, jar, pant, ramp, seen, shiver, whole } from './wardens_a_kit';
+import { TWO, jar, pant, ramp, seen, shiver, whole } from './wardens_a_kit';
+import { later, shop } from './wardens_craft';
+import { join } from '../anim/strikes';
+
+/** Grundhaltung: geduckt, die Stange steht zwischen ihm und dem anderen */
+export const ULF: Omit<Key, 'u'> = { hip: [0, -0.12, 0.02], hipR: [0.08, -0.26, 0.02], spine: [0.24, 0.06, 0], chest: [0.24, 0.08, 0.03], head: [-0.42, 0.1, 0.06], R: [-0.36, -0.34, 0.62], dR: [-0.3, 0.86, -0.42], L: [0.2, -0.36, 0.56], dL: [-0.5, 0.3, 0.8], two: 0, fR: [-0.06, 0, -0.2, 0.15], fL: [0.05, 0, 0.2] };
+const { blow, scene } = shop(ULF);
 
 /** Schlingenspitze entlang des Stiels */ export const POLE_TIP = 1.78;
 
@@ -83,38 +89,75 @@ const PLANT: Key[] = [
 const CAUGHT: Omit<Key, 'u'> = { two: 0, hip: [0.02, -0.5, -0.1], hipR: [0.36, -0.1, 0], spine: [0.5, 0, 0], chest: [0.4, 0, 0], head: [-0.1, 0.1, 0.1], R: [-0.02, -0.56, 0.72], dR: [-0.95, 0.12, 0.3], L: [0.16, -0.6, 0.66], dL: [0, -0.5, 0.8], fR: [-0.02, 0, 0.26], fL: [0.2, 0.02, -0.42, 1.2] };
 /** kniet, die Stange aufrecht vor sich in beiden Händen */
 const HOLD: Omit<Key, 'u'> = { two: 1, hip: [0, -0.56, 0], hipR: [0.12, 0, 0], spine: [0.24, 0, 0.03], chest: [0.22, 0, 0.04], head: [0.1, 0, 0.06], R: [-0.08, -0.4, 0.7], dR: [0, 0.98, 0.14], fR: [-0.1, 0.02, -0.52, 1.35], fL: [0.14, 0.02, -0.4, 1.3] };
-const JA = { k: seen(JAB), o: { ...hit, heft: 0.5 } }, SW = { k: seen(SWEEP), o: { ...hit, swing: 0.13, heft: 0.6 } }, CA = { k: seen(CAST), o: { ...hit, heft: 0.4 } }, TO = { k: seen(TOSS), o: { ...hit, heft: 0.4 } }, PO = { k: seen(POUNCE), o: { ...whole, blend: 0.12, add: jar(0.05, 2.02) } }, AW = { k: seen(AWAY), o: { ...whole, blend: 0.08 } }, HO = { k: seen(HOWL), o: { ...whole, add: shiver(0.014, 1.04, 2.05, 31) } }, PL = { k: seen(PLANT), o: { ...hit, heft: 0.5, add: jar(0.04) } };
+const JA = blow(JAB, { heft: 0.5, swing: 0.15, follow: 0.12, bold: 1.2, ebb: 1.2 }), SW = blow(SWEEP, { heft: 0.6, swing: 0.22, follow: 0.18, bold: 1.2, side: 1 }), CA = blow(CAST, { heft: 0.4, swing: 0.2, follow: 0.16, bold: 1.3 }), TO = blow(TOSS, { heft: 0.4, swing: 0.17, follow: 0.16, bold: 1.2, side: -1 }), PO = { k: seen(POUNCE), o: { ...whole, blend: 0.12, add: jar(0.05, 2.02) } }, AW = { k: seen(AWAY), o: { ...whole, blend: 0.08 } }, HO = { k: seen(HOWL), o: { ...whole, add: shiver(0.014, 1.04, 2.05, 31) } }, PL = blow(PLANT, { heft: 0.5, add: jar(0.04), swing: 0.16 });
 
+// ---- Phase 2: die Wolfshaube ist unten, er täuscht, umkreist und schlägt von unten zu
+/** zwei Finten, ehe der Stoß kommt */
+const JAB2: Key[] = [
+  { u: 0.16, ...TWO, hip: [0, -0.26, 0.04], hipR: [0.2, -0.3, 0], spine: [0.24, -0.08, 0], chest: [0.2, -0.08, 0], head: [-0.5, 0.4, 0], R: [-0.28, -0.26, 0.8], dR: [-0.1, -0.04, 0.97] },
+  { u: 0.28, ...TWO, hip: [-0.05, -0.3, -0.12], hipR: [0.14, -0.62, 0.05], chest: [0.2, -0.2, 0.06], head: [-0.46, 0.85, 0.08], R: [-0.46, -0.36, 0.3], dR: [0.3, 0.1, 0.95] },
+  { u: 0.42, ...TWO, hip: [0.06, -0.34, 0.08], hipR: [0.24, -0.2, -0.04], spine: [0.24, -0.06, 0], chest: [0.2, -0.04, -0.05], head: [-0.56, 0.3, -0.06], R: [-0.22, -0.3, 0.84], dR: [0.1, -0.2, 0.96], fR: [-0.08, 0, -0.3, 0.2], fL: [0.12, 0, 0.28] },
+];
+/** Sichel von links, ganz tief über dem Boden: Er lässt sich in die Hocke fallen und wirft sich herum */
+const SWEEP2: Key[] = [
+  { u: 0.2, ...TWO, hip: [-0.06, -0.16, 0], hipR: [0.06, -0.4, 0.05], spine: [0.18, -0.16, 0], chest: [0.16, -0.2, 0.05], head: [-0.4, 0.5, 0], R: [-0.5, -0.2, 0.5], dR: [-0.6, 0.5, 0.5] },
+  { u: 0.5, ...TWO, hip: [0.1, -0.34, -0.04], hipR: [0.14, 0.5, -0.05], spine: [0.24, 0.3, -0.03], chest: [0.2, 0.36, -0.06], head: [-0.46, -0.8, 0], R: [0.3, -0.36, 0.56], dR: [0.86, 0.1, 0.3], fR: [-0.08, 0, 0.18, 0, -0.1], fL: [0.12, 0, -0.26, 0.1, 0.4] },
+  { u: 0.86, hip: [0.14, -0.58, -0.1], hipR: [0.2, 0.8, -0.08], spine: [0.28, 0.44, -0.04], chest: [0.24, 0.54, -0.1], head: [-0.54, -1.2, 0.05], R: [0.44, -0.4, 0.4], dR: [0.92, -0.1, -0.35], fR: [-0.1, 0.05, 0.14, -0.2, -0.1], fL: [0.12, 0, -0.32, 0.4, 0.5] },
+  { u: 0.97, R: [0.36, -0.46, 0.6], dR: [0.95, -0.22, 0.3] },
+  { u: 1.06, ...TWO, hip: [-0.04, -0.56, 0.14], hipR: [0.24, -0.18, 0], spine: [0.3, -0.06, 0], chest: [0.24, -0.02, 0], head: [-0.6, 0.1, 0], R: [0.06, -0.44, 0.8], dR: [0.1, -0.18, 0.98], fR: [-0.16, 0, 0.42], fL: [0.12, 0, -0.36, 0.7, 0.2] },
+  { u: 1.36, hip: [-0.16, -0.42, 0.12], hipR: [0.12, -0.56, 0.08], spine: [0.14, -0.34, 0.05], chest: [0.08, -0.42, 0.12], head: [-0.3, 0.85, -0.05], R: [-0.5, -0.1, 0.6], dR: [-0.9, 0.2, 0.4], fR: [-0.16, 0, 0.42, 0, -0.3], fL: [0.1, 0, -0.3, 0.95, 0] },
+  { u: 1.72, hip: [-0.12, -0.3, 0.08], hipR: [0.08, -0.6, 0.05], spine: [0.12, -0.34, 0.03], chest: [0.06, -0.46, 0.08], head: [-0.3, 0.95, 0], R: [-0.62, 0.06, 0.4], dR: [-0.9, 0.44, -0.1], fR: [-0.16, 0, 0.42, 0, -0.3], fL: [0.08, 0, -0.02, 0.2, 0] },
+  { u: 2.4, two: 0, hip: [0, -0.2, 0.02], hipR: [0.1, -0.3, 0], spine: [0.24, 0.02, 0], chest: [0.24, 0.02, 0], head: [-0.42, 0.2, 0], R: [-0.38, -0.32, 0.6], dR: [-0.3, 0.8, 0.1], fR: [-0.1, 0, 0.2], fL: [0.08, 0, 0.04] },
+];
+/** Die Schlinge kreist zweimal über dem Kopf wie ein Lasso, er federt dazu in den Knien */
+const CAST2: Key[] = [
+  { u: 0.14, two: 0, hip: [0.04, -0.12, 0], hipR: [0.02, -0.1, 0], spine: [0.1, 0, 0], chest: [0.06, 0, 0], head: [-0.3, 0.1, 0], R: [-0.4, 0.4, 0.5], dR: [0.7, 0.6, 0.5], L: [0.6, -0.2, 0.4] }, { u: 0.25, R: [-0.3, 0.7, 0.3], dR: [0.9, 0.4, -0.5], hip: [0.06, -0.2, 0.04], hipR: [0.02, 0.14, -0.05] }, { u: 0.36, R: [-0.36, 0.66, 0.2], dR: [-0.6, 0.4, -0.8], hip: [-0.05, -0.1, -0.04], hipR: [0, -0.2, 0.05] }, { u: 0.46, R: [-0.3, 0.68, 0.36], dR: [-0.6, 0.4, 0.8], hip: [-0.02, -0.2, 0.02] }, { u: 0.56, R: [-0.24, 0.74, 0.3], dR: [0.8, 0.4, 0.3], hip: [0.05, -0.1, 0.02], hipR: [0, 0.14, -0.04] }, { u: 0.68, R: [-0.3, 0.7, 0.2], dR: [0.2, 0.45, -0.9], two: 0, L: [0.5, 0, 0.6] },
+  { u: 0.86, two: 0.6, hip: [-0.04, -0.22, -0.26], hipR: [-0.08, -0.56, 0.03], spine: [-0.04, -0.24, 0], chest: [-0.1, -0.32, 0], head: [-0.1, 0.95, 0], R: [-0.44, 0.52, 0.02], dR: [-0.5, 0.4, -0.8], fR: [-0.1, 0, -0.38], fL: [0.08, 0.07, 0.12, -0.3] }, ...CAST.filter((q) => q.u > 0.9),
+];
+/** aus der Hocke flach über den Boden, mit einer halben Drehung dahinter */
+const TOSS2: Key[] = [
+  { u: 0.3, two: 0, hip: [0.04, -0.16, 0], hipR: [0.04, 0.3, 0], spine: [0.1, 0.14, 0], chest: [0.08, 0.18, 0], head: [-0.24, 0.4, 0.1], L: [0.5, 0.4, -0.14], dL: [0.2, 0.6, -0.6], R: [-0.5, -0.2, 0.5], dR: [-0.3, 0.9, 0.2], fR: [-0.08, 0, 0.1], fL: [0.1, 0, -0.1] }, { u: 0.5, two: 0, L: [0.44, 0.5, -0.24], dL: [0.2, 0.4, -0.9], hip: [0.04, -0.2, -0.04] },
+  { u: 0.86, two: 0, hip: [0.1, -0.56, -0.2], hipR: [0.2, 0.86, -0.06], spine: [0.26, 0.4, 0], chest: [0.2, 0.5, 0], head: [-0.5, -1.3, 0], L: [0.72, -0.5, -0.4], dL: [0.7, -0.5, -0.5], R: [-0.5, 0.0, 0.5], dR: [-0.4, 0.86, 0.2], fR: [-0.1, 0.05, 0.2, -0.2], fL: [0.12, 0, -0.42, 0.5, 0.3] },
+  { u: 1.06, two: 0, hip: [-0.04, -0.46, 0.18], hipR: [0.26, -0.14, 0], spine: [0.26, -0.1, 0], chest: [0.16, -0.12, 0], head: [-0.6, 0.2, 0], L: [0.06, -0.4, 0.9], dL: [0, -0.1, 1], R: [-0.66, -0.1, -0.1], dR: [-0.4, 0.86, -0.2], fR: [-0.14, 0, 0.46], fL: [0.1, 0, -0.46, 0.9] },
+  { u: 1.36, two: 0, hip: [-0.12, -0.3, 0.2], hipR: [0.12, -0.6, 0.06], spine: [0.12, -0.3, 0.04], chest: [0.06, -0.4, 0.08], head: [-0.36, 0.95, 0], L: [-0.46, 0.26, 0.76], dL: [-0.7, 0.5, 0.5], R: [-0.7, -0.2, -0.3], dR: [-0.3, 0.9, -0.3], fR: [-0.14, 0, 0.46, 0, -0.2], fL: [0.08, 0, -0.4, 1] },
+  { u: 2.0, two: 0, hip: [0, -0.22, 0.1], hipR: [0.1, -0.4, 0], spine: [0.22, 0, 0], chest: [0.2, 0, 0], head: [-0.42, 0.3, 0], L: [0.1, -0.4, 0.7], R: [-0.42, -0.34, 0.5], dR: [-0.2, 0.86, 0.2], fR: [-0.12, 0, 0.3], fL: [0.08, 0, 0.02, 0.1] },
+];
 export const LODGE_CLIPS: ClipSet = {
   ...heavyClips({ roarR: [-0.7, 0.2, 0.2], roarD: [-0.2, 1, 0], roarL: [0.8, 0, 0.1] }),
   thrust: JA, attack1: JA, attack3: JA, sweep: SW, attack2: SW, throw: CA, bow: CA, leap: PO, dodge: AW, roar: HO, shout: HO, castGround: PL, slam: PL, heavy: PL,
   dash: { o: { run: true, blend: 0.14 }, k: seen([{ u: 0.7, ...TWO, hip: [0, -0.4, -0.16], hipR: [0.3, 0, 0], spine: [0.3, 0, 0], chest: [0.2, 0, 0], head: [-0.64, 0, 0], R: [-0.36, -0.36, 0.44], dR: [0.1, -0.06, 1], fR: [-0.08, 0, -0.4, 0.6], fL: [0.08, 0, 0.12] }, { u: 1.08, ...TWO, hip: [0, -0.24, 0.12], hipR: [0.44, 0, 0], spine: [0.26, 0, 0], chest: [0.16, 0, 0], head: [-0.76, 0, 0], R: [-0.2, -0.2, 0.8], dR: [0, -0.1, 1] }, { u: 1.95, ...TWO, hip: [0, -0.24, 0.12], hipR: [0.44, 0, 0], spine: [0.26, 0, 0], chest: [0.16, 0, 0], head: [-0.76, 0, 0], R: [-0.2, -0.2, 0.8], dR: [0, -0.1, 1] }, { u: 2.4, two: 0, hip: [0, -0.2, -0.02], hipR: [0.06, 0, 0] }]) },
   // Taumeln: Die Falle schnappt um sein Bein. Er hüpft, reißt die Arme hoch und zerrt dann mit beiden Händen am Bügel
-  stagger: { o: { phased: false, dur: 1.1, fix: true, hold: true, fullBody: true, blend: 0.05, add: (p, t) => { if (t < 0.9) return; const k = Math.max(0, Math.sin(t * 6.5)) ** 3; p[C.hipR]! -= 0.16 * k; p[C.chest]! -= 0.1 * k; p[C.head]! -= 0.3 * k; p[C.R + 1]! += 0.1 * k; p[C.L + 1]! += 0.1 * k; p[C.hip + 2]! -= 0.05 * k; pant(p, t, 0.6, 5); } }, k: seen([
+  stagger: scene(1.1, [
     { u: 0.1, two: 0, hip: [0, 0.04, -0.04], hipR: [-0.2, 0, 0.06], spine: [-0.16, 0, 0.05], chest: [-0.24, 0, 0.06], head: [-0.6, 0, 0.1], R: [-0.8, 0.3, 0.2], dR: [-0.8, 0.5, 0.2], L: [0.8, 0.4, 0.2], jaw: 1, fR: [-0.02, 0, 0.26], fL: [0.14, 0.2, -0.2, 0.6] },
-    { u: 0.34, two: 0, hip: [0.04, -0.1, 0.06], hipR: [0.2, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [-0.2, 0, 0], R: [-0.5, -0.1, 0.7], dR: [-0.95, 0.2, 0.3], L: [0.5, 0.0, 0.7], fR: [-0.02, 0, 0.26], fL: [0.16, 0.12, -0.3, 0.7] }, { u: 0.7, ...CAUGHT }, { u: 1, ...CAUGHT } ]) },
+    { u: 0.34, two: 0, hip: [0.04, -0.1, 0.06], hipR: [0.2, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [-0.2, 0, 0], R: [-0.5, -0.1, 0.7], dR: [-0.95, 0.2, 0.3], L: [0.5, 0.0, 0.7], fR: [-0.02, 0, 0.26], fL: [0.16, 0.12, -0.3, 0.7] }, { u: 0.7, ...CAUGHT }, { u: 1, ...CAUGHT } ],
+    { fix: true, hold: true, blend: 0.05, add: (p, t) => { if (t < 0.9) return; const k = Math.max(0, Math.sin(t * 6.5)) ** 3; p[C.hipR]! -= 0.16 * k; p[C.chest]! -= 0.1 * k; p[C.head]! -= 0.3 * k; p[C.R + 1]! += 0.1 * k; p[C.L + 1]! += 0.1 * k; p[C.hip + 2]! -= 0.05 * k; pant(p, t, 0.6, 5); } }),
   // Tod: sinkt an der Stange herunter auf beide Knie, die Haube rutscht ihm wieder über das Gesicht
-  death: { o: { phased: false, dur: 3.2, fix: true, hold: true, fullBody: true, blend: 0.08, add: (p, t) => pant(p, t * 0.8, Math.max(0, 1 - t / 2.2), 4) }, k: seen([
+  death: scene(3.2, [
     { u: 0.07, two: 0, hip: [0.04, -0.1, -0.2], hipR: [-0.18, 0.16, 0.04], spine: [-0.1, 0.1, 0.04], chest: [-0.16, 0.1, 0.08], head: [-0.1, 0, 0.1], R: [-0.6, 0.0, 0.4], dR: [-0.4, 0.86, 0.3], L: [0.7, 0.1, 0.3], fR: [-0.1, 0, -0.4, 0.3], fL: [0.12, 0.05, 0.12, -0.2] },
     { u: 0.24, ...HOLD, hip: [0, -0.4, 0], R: [-0.1, -0.1, 0.72], head: [-0.2, 0, 0.05] }, { u: 0.36, ...HOLD, head: [-0.24, 0, 0.05], R: [-0.08, -0.2, 0.72] }, { u: 0.55, ...HOLD, head: [-0.3, 0.3, 0.05], R: [-0.08, -0.24, 0.72] },
-    { u: 0.82, ...HOLD, hip: [0, -0.62, -0.04], spine: [0.42, 0, 0.04], chest: [0.4, 0, 0.06], head: [0.3, 0.05, 0.12], R: [-0.08, -0.34, 0.6], dR: [0.1, 0.96, 0.3] }, { u: 1, ...HOLD, hip: [0, -0.64, -0.04], spine: [0.46, 0, 0.04], chest: [0.42, 0, 0.06], head: [0.4, 0.05, 0.14], R: [-0.08, -0.36, 0.58], dR: [0.12, 0.95, 0.32] } ]) },
+    { u: 0.82, ...HOLD, hip: [0, -0.62, -0.04], spine: [0.42, 0, 0.04], chest: [0.4, 0, 0.06], head: [0.3, 0.05, 0.12], R: [-0.08, -0.34, 0.6], dR: [0.1, 0.96, 0.3] }, { u: 1, ...HOLD, hip: [0, -0.64, -0.04], spine: [0.46, 0, 0.04], chest: [0.42, 0, 0.06], head: [0.4, 0.05, 0.14], R: [-0.08, -0.36, 0.58], dR: [0.12, 0.95, 0.32] } ],
+    { fix: true, hold: true, blend: 0.08, add: (p, t) => pant(p, t * 0.8, Math.max(0, 1 - t / 2.2), 4) }),
 };
 export const LODGE_MOVES: MoveSet = {
+  ...later(2, { ul_jab: blow(join(JAB, JAB2), { heft: 0.6, swing: 0.13, follow: 0.12, bold: 1.25, dip: 0, ebb: 1.3 }), ul_sweep: blow(SWEEP2, { heft: 0.7, swing: 0.24, follow: 0.2, side: -1.2, ebb: 1.3 }), ul_snare: blow(CAST2, { heft: 0.5, swing: 0.2, follow: 0.16, bold: 1.3 }), ul_traps: blow(TOSS2, { heft: 0.4, swing: 0.17, follow: 0.16, side: 1 }) }),
   ul_traps: TO, ul_back: AW,
   // Auftritt (2,6 s): kauert über einer Falle und spannt sie, hört etwas, wittert, springt auf und lässt die Stange einmal kreisen
-  intro: { o: { phased: false, dur: 2.6, fullBody: true, blend: 0.01, add: (p, t) => { if (t < 0.8) { p[C.L + 1]! += 0.05 * Math.sin(t * 17); p[C.chest]! += 0.03 * Math.sin(t * 17); } if (t > 2.1) jar(0.03, 0)(p, t, t - 2.1); } }, k: seen([
+  intro: scene(2.6, [
     { u: 0, two: 0, hip: [0, -0.58, 0.02], hipR: [0.36, 0.5, 0], spine: [0.42, 0.1, 0], chest: [0.32, 0.1, 0], head: [-0.1, 0, 0], R: [-0.46, 0.1, 0.5], dR: [-0.3, 0.9, 0.1], L: [0.1, -0.56, 0.8], dL: [0, -0.5, 0.8], fR: [-0.12, 0, -0.3, 0.8], fL: [0.12, 0, 0.2] },
-    { u: 0.3, two: 0, hip: [0, -0.58, 0.02], hipR: [0.36, 0.5, 0], spine: [0.42, 0.1, 0], chest: [0.32, 0.1, 0], head: [-0.1, 0, 0], R: [-0.46, 0.1, 0.5], dR: [-0.3, 0.9, 0.1], L: [0.1, -0.56, 0.8] },
+    { u: 0.1, hip: [0.04, -0.52, -0.06], hipR: [0.3, 0.5, 0], spine: [0.34, 0.1, 0], chest: [0.26, 0.14, 0], L: [0.12, -0.44, 0.72] }, { u: 0.19, hip: [0, -0.62, 0.04], hipR: [0.4, 0.5, 0], spine: [0.46, 0.1, 0], chest: [0.36, 0.06, 0], head: [0, 0.1, 0.1], L: [0.08, -0.6, 0.82] },
+  { u: 0.3, two: 0, hip: [0, -0.58, 0.02], hipR: [0.36, 0.5, 0], spine: [0.42, 0.1, 0], chest: [0.32, 0.1, 0], head: [-0.1, 0, 0], R: [-0.46, 0.1, 0.5], dR: [-0.3, 0.9, 0.1], L: [0.1, -0.56, 0.8] },
     { u: 0.36, head: [-0.8, -0.7, 0.2], chest: [0.24, 0, 0], L: [0.2, -0.5, 0.7] }, { u: 0.5, two: 0, hip: [0, -0.56, 0.02], hipR: [0.32, 0.4, 0], spine: [0.38, 0.05, 0], head: [-0.76, -0.5, -0.16], R: [-0.46, 0.1, 0.5], dR: [-0.3, 0.9, 0.1], fR: [-0.12, 0, -0.3, 0.8], fL: [0.12, 0, 0.2] },
     { u: 0.6, two: 0, hip: [0, -0.02, 0], hipR: [0, 0, 0], spine: [0.04, 0, 0], chest: [0.0, 0, 0], head: [-0.2, 0, 0], R: [-0.3, 0.6, 0.4], dR: [0.9, 0.4, 0.2], L: [0.6, -0.1, 0.4], fR: [-0.1, 0, -0.14, 0.3], fL: [0.1, 0, 0.14] }, { u: 0.68, R: [-0.26, 0.7, 0.3], dR: [0, 0.35, -1] }, { u: 0.75, R: [-0.3, 0.6, 0.4], dR: [-1, 0.3, 0.1] },
-    { u: 0.82, ...TWO, hip: [0, -0.36, 0.1], hipR: [0.2, -0.3, 0], spine: [0.26, 0, 0], chest: [0.22, 0, 0], head: [-0.6, 0.2, 0], R: [-0.24, -0.3, 0.76], dR: [0, -0.1, 1], fR: [-0.12, 0, -0.38, 0.4], fL: [0.12, 0, 0.32] }, { u: 0.95, ...TWO, hip: [0, -0.38, 0.1], hipR: [0.2, -0.3, 0], spine: [0.27, 0, 0], chest: [0.23, 0, 0], head: [-0.6, 0.24, 0.1], R: [-0.24, -0.3, 0.76], dR: [0, -0.06, 1], fR: [-0.12, 0, -0.38, 0.4], fL: [0.12, 0, 0.32] } ]) },
+    { u: 0.82, ...TWO, hip: [0, -0.36, 0.1], hipR: [0.2, -0.3, 0], spine: [0.26, 0, 0], chest: [0.22, 0, 0], head: [-0.6, 0.2, 0], R: [-0.24, -0.3, 0.76], dR: [0, -0.1, 1], fR: [-0.12, 0, -0.38, 0.4], fL: [0.12, 0, 0.32] }, { u: 0.95, ...TWO, hip: [0, -0.38, 0.1], hipR: [0.2, -0.3, 0], spine: [0.27, 0, 0], chest: [0.23, 0, 0], head: [-0.6, 0.24, 0.1], R: [-0.24, -0.3, 0.76], dR: [0, -0.06, 1], fR: [-0.12, 0, -0.38, 0.4], fL: [0.12, 0, 0.32] } ],
+    { blend: 0.01, add: (p, t) => { if (t < 0.8) { p[C.L + 1]! += 0.05 * Math.sin(t * 17); p[C.chest]! += 0.03 * Math.sin(t * 17); } if (t > 2.1) jar(0.03, 0)(p, t, t - 2.1); } }),
   // Phasenwechsel (3,2 s): wirft die Wolfshaube zurück, reißt an der Schnur auf dem Rücken, alle Fallen schnappen auf, und er heult
-  phase: { o: { phased: false, dur: 3.2, fullBody: true, blend: 0.16, add: (p, t) => { if (t > 1.42 && t < 2) { const k = Math.exp(-(t - 1.42) * 5) * 0.09; p[C.chest]! += Math.sin(t * 60) * k; p[C.head]! += Math.sin(t * 67) * k; } shiver(0.014, 2, 2.75, 31)(p, t, t); } }, k: seen([
+  phase: scene(3.2, [
     { u: 0.14, two: 0, hip: [0, -0.3, 0], hipR: [0.2, 0, 0], spine: [0.3, 0, 0], chest: [0.26, 0, 0], head: [0.2, 0, 0], R: [-0.4, -0.24, 0.5], dR: [-0.1, 0.96, 0.2], L: [-0.06, 0.3, 0.5], dL: [-0.5, 0.8, 0], fR: [-0.1, 0, -0.16], fL: [0.1, 0, 0.16] },
     { u: 0.27, two: 0, hip: [0, -0.1, -0.04], hipR: [0, 0, 0], spine: [0.02, 0, 0], chest: [-0.02, 0, 0], head: [-0.5, 0, 0], L: [0.24, 0.62, -0.1], dL: [0, 0.6, -0.8], R: [-0.44, -0.24, 0.5], dR: [-0.2, 0.96, 0.1] },
     { u: 0.38, two: 0, hip: [0, -0.24, 0], hipR: [0.12, 0.2, 0], spine: [0.2, 0.1, 0], chest: [0.18, 0.14, 0], head: [-0.4, 0.3, 0], L: [0.4, 0.44, -0.3], dL: [0.2, 0.2, -1] },
     { u: 0.45, two: 0, hip: [0, -0.34, 0.06], hipR: [0.26, -0.2, 0], spine: [0.34, -0.1, 0], chest: [0.28, -0.14, 0], head: [-0.6, 0, 0], L: [0.5, -0.4, 0.6], dL: [0, -0.4, 0.8], R: [-0.5, -0.2, 0.44], dR: [-0.2, 0.96, 0.1], fR: [-0.12, 0, -0.22, 0.2], fL: [0.12, 0, 0.2] },
-    { u: 0.64, two: 0, hip: [0, -0.04, 0.06], hipR: [-0.1, 0, 0], spine: [-0.12, 0, 0], chest: [-0.2, 0, 0], head: [-0.8, 0, 0], R: [-0.7, 0.24, 0.2], dR: [-0.2, 1, 0], L: [0.8, 0.06, 0.1], dL: [0.6, 0.6, 0.3], jaw: 1, fR: [-0.14, 0, -0.2], fL: [0.14, 0, 0.2] }, { u: 0.84, two: 0, hip: [0, -0.05, 0.06], hipR: [-0.1, 0, 0], spine: [-0.12, 0, 0], chest: [-0.2, 0, 0], head: [-0.84, 0, 0], R: [-0.7, 0.26, 0.2], dR: [-0.2, 1, 0], L: [0.8, 0.1, 0.06], dL: [0.6, 0.6, 0.3], jaw: 1, fR: [-0.14, 0, -0.2], fL: [0.14, 0, 0.2] } ]) },
+    { u: 0.64, two: 0, hip: [0, -0.04, 0.06], hipR: [-0.1, 0, 0], spine: [-0.12, 0, 0], chest: [-0.2, 0, 0], head: [-0.8, 0, 0], R: [-0.7, 0.24, 0.2], dR: [-0.2, 1, 0], L: [0.8, 0.06, 0.1], dL: [0.6, 0.6, 0.3], jaw: 1, fR: [-0.14, 0, -0.2], fL: [0.14, 0, 0.2] }, { u: 0.84, two: 0, hip: [0, -0.05, 0.06], hipR: [-0.1, 0, 0], spine: [-0.12, 0, 0], chest: [-0.2, 0, 0], head: [-0.84, 0, 0], R: [-0.7, 0.26, 0.2], dR: [-0.2, 1, 0], L: [0.8, 0.1, 0.06], dL: [0.6, 0.6, 0.3], jaw: 1, fR: [-0.14, 0, -0.2], fL: [0.14, 0, 0.2] } ],
+    { blend: 0.16, add: (p, t) => { if (t > 1.42 && t < 2) { const k = Math.exp(-(t - 1.42) * 5) * 0.09; p[C.chest]! += Math.sin(t * 60) * k; p[C.head]! += Math.sin(t * 67) * k; } shiver(0.014, 2, 2.75, 31)(p, t, t); } }),
 };
 /** Falle in der linken Hand: vom Griff ins Gestell bis zum Loslassen */
 export const heldTrap = (act: string, u: number): boolean => act === 'ul_traps' && u > 0.5 && u < 1.07;
