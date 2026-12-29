@@ -46,6 +46,15 @@ describe('Gegner', () => {
   }, 30000);
 });
 
+describe('Wegweiser', () => {
+  it('springt nicht vor und zurück, wenn der Weg am Rand einer Seitenkammer entlangführt', () => {
+    // Fundstelle: Am Schlafplatz im Schnee zeigte er in den Raum zurück, aus dem man kam, sobald man ihn streifte. Der Roboter lief dort ohne Ende im Kreis.
+    const m = MISSIONS.find((x) => x.id === 'frost_shovels')!, s = specOf(m, 101), seen: string[] = [];
+    const r = playRun({ region: m.site.region, seed: s.seed, cls: 'arcanist', companion: 'c_guardian', level: m.level + 3, quest: s.quest, bot: NORMAL, maxMin: 15, watch: (w) => { const g = w.state.run.goal, at = g ? `${w.state.run.objective}|${Math.round(g.x)},${Math.round(g.z)}` : ''; if (at.startsWith('Holt Brennholz') && at !== seen.at(-1)) seen.push(at); } });
+    expect(r.phase).not.toBe('active'); for (const at of new Set(seen)) expect(seen.filter((o) => o === at).length, at).toBeLessThan(4);
+  }, 60000);
+});
+
 describe('Meldungen', () => {
   it('stehen nie doppelt da, auch nicht der Dank eines Verbündeten', () => {
     const m = MISSIONS.find((x) => x.id === 'valtheris_camp')!, s = specOf(m, 101); const twice: string[] = []; let thanks = 0;

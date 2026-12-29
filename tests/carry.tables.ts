@@ -15,6 +15,7 @@ export const RUN: Record<keyof RunState, string> = {
 
 /** `w.mem` */
 export const WORLD: Record<string, string> = {
+  signpost: 'zuletzt gezeigter Raum: Drüben zeigt der Pfeil neu, vom Platz des Helden aus',
   ...all('trägt handover.ts', 'lastKind pity talkTurn loreRead runes events storyBefore keysLeft level arrived spawned'),
   ...all('entsteht aus dem Spielstand der Figur', 'story reward xpRate synPower'),
   ...all('Fahrlinie und Platz des Wagens: folgen aus der Karte und der Strecke im Merker', 'haul lane laneDraft'),
