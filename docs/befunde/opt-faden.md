@@ -86,7 +86,7 @@ Leitung mit 10 Mbit und 60 ms, nichts vorab gewartet (`nachladen.mjs --liste`):
 - Acht Ansichten der Oberfläche in 852×393 bei Dichte 3 und 1920×1080, alt gegen neu, Spielbild ausgeblendet: 13 von 16 gleich. Die drei übrigen sind erklärt: eine Meldung, die in einem der Läufe schon verschwunden war, die angezeigte Bildrate in den Einstellungen und eine Kante um 9 von 255 im Portalfenster.
 - Die 3D-Szene habe ich nicht verglichen. Solange kein Fenster sie abdeckt, läuft derselbe Zeichenweg wie vorher.
 
-- **Prüfungen:** Die ganze Testreihe ist grün: 12.320 bestanden, 8 übersprungen (von sich aus, daran ist nichts geändert). `npx tsc --noEmit` ist sauber. `karten-gleich.mjs --start 7`: 314 Karten in Node und Chromium gleich.
+- **Prüfungen:** Die ganze Testreihe ist grün: 12.320 bestanden, 8 übersprungen (von sich aus, daran ist nichts geändert). `npx tsc --noEmit` ist sauber. `karten-gleich.mjs --start 7`: 314 Karten in Node und Chromium gleich. Danach ist Fassung 81 eingemischt; dort liefen Typprüfung, Bau, `leerlauf.mjs` und die Tests zu Oberfläche, Netz, Dienst, App, Laden und Karten erneut (1.023 bestanden), nicht die ganze Reihe.
 
 ## Für andere Bereiche
 - **L1:** `Renderer.frame` hat einen Zweig `behind` für verdeckte Bilder, `Uploads.held` in `render/warm.ts` hält das Vorabladen an.
