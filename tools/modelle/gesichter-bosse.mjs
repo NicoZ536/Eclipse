@@ -9,11 +9,11 @@
  */
 import { brow, eyes, lips } from './gesicht.mjs';
 
-const face = ({ slim, deep, rise, skin, z, clean = [], keep = [], ease = [], eye, mouth, more = [] }) => [
+const face = ({ slim, deep, rise, hug, skin, z, clean = [], keep = [], ease = [], eye, mouth, more = [] }) => [
   ...(slim ? [{ slim: slim[0], spare: [[-0.25, 0.25], [slim[1], slim[1] + 0.5], [-0.4, 0.5]] }] : []),
   ...clean.map(([x, y, to = skin]) => ({ from: '*', to, keep, dots: true, box: [x, y, [z, 0.6]] })),
   ...ease.map(([x, y]) => ({ ease: 12, box: [x, y, [z, 0.6]] })),
-  { ...(deep ? { deep } : {}), ...(rise ? { rise } : {}), draw: [...(eye ? eyes(eye[0], eye[1], eye[2], { ...(slim ? { n: 8 } : {}), ...eye[3] }, eye[4]) : []), ...(mouth ? lips(mouth[0], mouth[1], { ...(slim ? { n: 10 } : {}), ...mouth[2] }) : []), ...more] },
+  { ...(deep ? { deep } : {}), ...(rise ? { rise } : {}), ...(hug ? { hug } : {}), draw: [...(eye ? eyes(eye[0], eye[1], eye[2], { ...(slim ? { n: 8 } : {}), ...eye[3] }, eye[4]) : []), ...(mouth ? lips(mouth[0], mouth[1], { ...(slim ? { n: 10 } : {}), ...mouth[2] }) : []), ...more] },
 ];
 /** nur das Auge der einen Seite (+1 = links der Figur) */ const only = (side, list) => list.filter((s) => s.group === `eye${side}`);
 /** Hanno: elegant und überlegen, tiefblaues Auge unter schwerem Lid mit Wimpern, der Mundwinkel auf der freien Seite hebt sich spöttisch. Links sitzt die Spiegelmaske. */
@@ -42,7 +42,7 @@ export const BOSS_FACES = {
     mouth: [0.009, 1.894, { w: 0.026, smile: -0.0015, up: 0.0035, low: 0.0055, bow: 0.6, lip: 'a5706c', lipLow: 'bd8a80', rim: '633c40' }],
     more: [1, -1].map((g) => brow(g, 0.008 + g * 0.062, 1.997, { w: 0.027, r: 0.0032, arch: 0.22, tone: '8f8b86' })) }),
   // Nesrin: uralt und wach, vom Licht fast blind; blassgoldene Iris, hellgraue Pupille, messingfarbene Lidkante, stiller weiser Mund
-  light_keeper: face({ rise: 0.015, skin: 'd9b296', z: -0.06, clean: [[[-0.128, -0.036], [2.008, 2.073]], [[0.026, 0.1], [2.008, 2.0625]]], keep: ['6e3818'],
+  light_keeper: face({ hug: 1, rise: 0.015, skin: 'd9b296', z: -0.06, clean: [[[-0.128, -0.036], [2.008, 2.073]], [[0.026, 0.1], [2.008, 2.0625]]], keep: ['6e3818'],
     eye: [-0.0095, 2.036, 0.0725, { w: 0.026, h: 0.0145, slant: 0.12, peak: 0.15, droop: 0.2, bag: 0.6, big: 1.05, iris: 'e2bb5c', glow: 0.35, lash: '5a3214', white: 'f6f0e2', skin: 'bd9276', pupil: '7d5f34' }],
     mouth: [-0.003, 1.902, { w: 0.029, smile: 0.002, up: 0.004, low: 0.006, bow: 0.5, lip: '9c5e50', lipLow: 'b47866', rim: '5a302c' }] }),
   // Karhaz: Herr der Esse; Glut in breiten, zornig geneigten Augen, dunkel wie Ruß, der Mund ein harter Strich im Bart
@@ -58,16 +58,16 @@ export const BOSS_FACES = {
     eye: [0.0125, 1.6215, 0.0445, { w: 0.0165, h: 0.0105, slant: -0.06, round: 2.4, droop: 0.24, bag: 0.6, iris: '7f6aa0', lash: '3b2a30', white: 'f2ebe2', skin: 'c8a48e' }],
     mouth: [-0.002, 1.523, { w: 0.024, smile: 0.001, up: 0.0025, low: 0.004, bow: 0.2, lip: 'a26459', lipLow: 'b97d6e', rim: '633834' }] }),
   // Kasimir: Feldherr, kalt berechnend; schmale stahlgraue Augen unter schweren Lidern, herabgezogener Mund unter dem Schnurrbart
-  chain_marshal: face({ skin: 'efb293', z: 0.03, keep: ['4c5068', '6a4c3c', '80684c'], clean: [[[-0.085, -0.052], [1.908, 1.9415]], [[0.015, 0.062], [1.908, 1.9425]]],
+  chain_marshal: face({ hug: 1, skin: 'efb293', z: 0.03, keep: ['4c5068', '6a4c3c', '80684c'], clean: [[[-0.085, -0.052], [1.908, 1.9415]], [[0.015, 0.062], [1.908, 1.9425]]],
     eye: [-0.016, 1.928, 0.0505, { w: 0.0195, h: 0.0105, slant: 0.1, peak: -0.12, round: 2.9, droop: 0.3, bag: 0.4, iris: '8b99a4', lash: '2a1c22', white: 'eee6dc', skin: 'cd8f72' }],
     mouth: [-0.02, 1.794, { w: 0.026, smile: -0.004, up: 0.0015, low: 0.006, bow: 0.1, lip: '9d5348', lipLow: 'b96f5e', rim: '552625' }] }),
   // Wenzel: ruft ohne Pause; runde grüne Augen, weit aufgerissen, der Mund steht offen
-  town_crier: face({ deep: 0.022, skin: 'e2c8b0', z: 0.04, clean: [[[-0.075, -0.04], [1.745, 1.786]], [[0.018, 0.055], [1.745, 1.786]], [[-0.035, 0.05], [1.652, 1.674]]], keep: ['4a3834'],
+  town_crier: face({ hug: 1, deep: 0.022, skin: 'e2c8b0', z: 0.04, clean: [[[-0.075, -0.04], [1.745, 1.786]], [[0.018, 0.055], [1.745, 1.786]], [[-0.035, 0.05], [1.652, 1.674]]], keep: ['4a3834'],
     eye: [-0.0105, 1.766, 0.0475, { w: 0.0195, h: 0.0145, slant: 0, peak: 0, round: 2, droop: 0, big: 0.78, bag: 0.3, iris: '5c9150', lash: '2e2224', white: 'f7f1e8', skin: 'c7a48c' }],
     mouth: [-0.008, 1.6655, { w: 0.027, smile: 0.0015, up: 0.0025, low: 0.0055, bow: 0.2, open: 0.007, lip: '9f4f48', lipLow: 'bd6f62', rim: '572629' }] }),
   // ---- Nebelmeer
   // Sönke: der tote Fischer, der seine Söhne sucht; große traurige graublaue Augen, der Mund eine müde Linie im Bart
-  net_master: face({ deep: 0.022, skin: 'e6cab4', z: 0.14, clean: [[[-0.13, -0.052], [1.812, 1.8865]], [[0.022, 0.1], [1.812, 1.8865]], [[-0.075, 0.04], [1.672, 1.699], 'f8efd6']],
+  net_master: face({ hug: 0.4, deep: 0.022, skin: 'e6cab4', z: 0.14, clean: [[[-0.13, -0.052], [1.812, 1.8865]], [[0.022, 0.1], [1.812, 1.8865]], [[-0.075, 0.04], [1.672, 1.699], 'f8efd6']],
     eye: [-0.015, 1.8525, 0.0765, { w: 0.0275, h: 0.0175, slant: -0.18, peak: -0.12, round: 2.2, droop: 0.22, bag: 1, iris: '4f7490', lash: '39303a', white: 'eceae4', skin: 'c9a690' }],
     mouth: [-0.015, 1.681, { w: 0.032, smile: -0.005, up: 0.0015, low: 0.007, bow: 0.1, lip: '96645e', lipLow: 'ad7d72', rim: '503034' }] }),
   // Harm: zerschlägt Boote aus Wut und Angst; harte olivgrüne Augen, weit offen, gebleckte Zähne im braunen Bart
@@ -80,11 +80,11 @@ export const BOSS_FACES = {
     mouth: [-0.01, 1.787, { w: 0.0235, smile: -0.003, up: 0.003, low: 0.0045, bow: 0.4, open: 0.0035, lip: '9f7074', lipLow: 'b68886', rim: '5e3c42' }] }),
   // ---- Wärter
   // Gunnar: Eintreiber mit Eis im Blick; kleine listige Augen, halb zu, breiter höhnischer Mund unter dem Schnurrbart
-  mill_warden: face({ deep: 0.022, rise: 0.02, skin: 'eab595', z: 0.14, keep: ['5e453c', '743b30', '8c97ae', '7f8c4c'], clean: [[[-0.112, -0.035], [1.915, 1.984]], [[0.022, 0.108], [1.921, 1.984]]],
+  mill_warden: face({ hug: 1, deep: 0.022, rise: 0.02, skin: 'eab595', z: 0.14, keep: ['5e453c', '743b30', '8c97ae', '7f8c4c'], clean: [[[-0.112, -0.035], [1.915, 1.984]], [[0.022, 0.108], [1.921, 1.984]]],
     eye: [-0.0045, 1.951, 0.0695, { w: 0.0235, h: 0.0145, slant: 0.14, peak: -0.1, round: 3, droop: 0.3, bag: 0.9, big: 0.95, iris: '4fb4d6', glow: 0.35, lash: '3a2320', white: 'eef0ec', skin: 'c98f72' }],
     mouth: [-0.012, 1.853, { w: 0.042, smile: 0.003, skew: 0.004, up: 0.002, low: 0.01, bow: 0.1, lip: 'a8564a', lipLow: 'c47463', rim: '5a2925' }] }),
   // Wiebke: streng, duldet keinen Widerspruch; petrolblaue Augen unter geraden Lidern, voller gespitzter Mund
-  bath_warden: face({ skin: 'efbd9a', z: 0.28, clean: [[[-0.115, -0.05], [1.7625, 1.7985]], [[0, 0.066], [1.7625, 1.7985]], [[-0.06, 0.005], [1.686, 1.704]]], keep: ['b8563a'],
+  bath_warden: face({ hug: 1, skin: 'efbd9a', z: 0.28, clean: [[[-0.115, -0.05], [1.7625, 1.7985]], [[0, 0.066], [1.7625, 1.7985]], [[-0.06, 0.005], [1.686, 1.704]]], keep: ['b8563a'],
     eye: [-0.0235, 1.781, 0.0585, { w: 0.0235, h: 0.0125, slant: 0.1, peak: 0.05, round: 2.7, droop: 0.22, bag: 0.3, lashes: 1, iris: '2f7f8c', lash: '38201c', white: 'f6eee4', skin: 'd09a7a' }],
     mouth: [-0.024, 1.6915, { w: 0.027, smile: -0.002, up: 0.0055, low: 0.008, bow: 0.7, lip: 'b0564c', lipLow: 'c96f60', rim: '6a2c2a' }] }),
   // Hakon: wettergegerbt, blinzelt gegen Schnee und Wasser; schmale tiefblaue Augen, trockener Mund im weißen Bart
@@ -95,11 +95,11 @@ export const BOSS_FACES = {
   belfry_warden: face({ skin: 'e9b094', z: 0.05, clean: [[[-0.083, -0.012], [1.996, 2.028]], [[0.049, 0.106], [1.9945, 2.0285]]],
     eye: [0.016, 2.0125, 0.0625, { w: 0.0215, h: 0.0105, slant: 0.08, round: 2.6, droop: 0.12, bag: 0.6, iris: 'b86a3a', lash: '2c1a1e', white: 'eee4d8', skin: 'c78c74' }] }),
   // Sigrun: Aufseherin, vom Feuer ausgelaugt und unnachgiebig; glutbraune Augen, gerade Lider, aufeinandergepresster Mund
-  forge_warden: face({ skin: 'f0c09f', z: 0.05, clean: [[[-0.12, -0.03], [1.932, 1.977]], [[0.004, 0.085], [1.932, 1.977]], [[-0.045, 0.02], [1.848, 1.866]]], keep: ['76503a'],
+  forge_warden: face({ hug: 1, skin: 'f0c09f', z: 0.05, clean: [[[-0.12, -0.03], [1.932, 1.977]], [[0.004, 0.085], [1.932, 1.977]], [[-0.045, 0.02], [1.848, 1.866]]], keep: ['76503a'],
     eye: [-0.0125, 1.9575, 0.0555, { w: 0.022, h: 0.012, slant: 0.05, peak: 0.08, round: 2.5, droop: 0.14, bag: 0.7, iris: 'a9562a', lash: '2b1816', white: 'f4eadd', skin: 'd09b7d' }],
     mouth: [-0.011, 1.8565, { w: 0.0275, smile: -0.0025, up: 0.003, low: 0.005, bow: 0.4, lip: 'a4604f', lipLow: 'bd7a67', rim: '5e302b' }] }),
   // Ulf: hager, lauert unter dem Wolfsschädel; schmale moosgrüne Augen, die ständig wandern, der Mund liegt unter dem Bart
-  lodge_warden: face({ skin: 'f5bb98', z: 0.02, clean: [[[-0.085, -0.045], [2.008, 2.052]], [[0.025, 0.068], [2.003, 2.036]]],
+  lodge_warden: face({ hug: 1, skin: 'f5bb98', z: 0.02, clean: [[[-0.085, -0.045], [2.008, 2.052]], [[0.025, 0.068], [2.003, 2.036]]],
     eye: [-0.009, 2.0265, 0.0565, { w: 0.0205, h: 0.0115, slant: 0.14, peak: -0.05, round: 2.4, droop: 0.18, bag: 0.5, iris: '6f8f3a', lash: '33201c', white: 'f2e8da', skin: 'c98d70' }] }),
   // ---- Hauptleute
   // Rurik: hager und wachsam wie seine Hunde; schmale hellgraue Wolfsaugen, dünner Mund
@@ -116,7 +116,8 @@ export const BOSS_FACES = {
     eye: [-0.0085, 1.6715, 0.054, { w: 0.0168, h: 0.0115, slant: 0.04, peak: 0, round: 3, droop: 0.18, bag: 1, big: 0.92, iris: '5a3626', lash: '2c1712', white: 'fbf2e4', skin: 'dda786' }, { left: { dx: 0.0055 } }],
     mouth: [-0.004, 1.5735, { w: 0.029, smile: -0.002, up: 0.002, low: 0.0105, bow: 0.1, lip: 'b05a4a', lipLow: 'cc7a66', rim: '672c26' }] }),
   // Imke: rücksichtslos und selbstsicher; meergrüne Augen mit Wetterfalten, breites schiefes Grinsen
-  cap_ferryman: face({ skin: 'cca684', z: 0.13, clean: [[[-0.082, -0.036], [1.7295, 1.7775]], [[0.033, 0.078], [1.7295, 1.7765]]], keep: ['6a4c3a'],
+  // `hug` nur so weit, dass die Iris im Seitenblick hinter dem halb geschlossenen Lid bleibt
+  cap_ferryman: face({ hug: 0.6, skin: 'cca684', z: 0.13, clean: [[[-0.082, -0.036], [1.7295, 1.7775]], [[0.033, 0.078], [1.7295, 1.7765]]], keep: ['6a4c3a'],
     eye: [-0.0025, 1.7545, 0.0535, { w: 0.0195, h: 0.013, slant: 0.06, peak: 0.1, round: 2.4, droop: 0.12, bag: 0.4, iris: '3f9486', lash: '2b1c1c', white: 'f3ebdd', skin: 'ab8465' }],
     mouth: [0.002, 1.6675, { w: 0.036, smile: 0.005, skew: 0.004, up: 0.0045, low: 0.0075, bow: 0.5, lip: '8f4d42', lipLow: 'aa6a59', rim: '512724' }] }),
   // Alma: Die Schutzbrille verdeckt die Augen. Breites, verwegenes Grinsen mit Zähnen

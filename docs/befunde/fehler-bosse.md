@@ -108,8 +108,8 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Kopf, Ohren, Geweih, Kiefer | Ü, T, Nahbilder von vorn und beiden Seiten | Beim ersten Durchgang übersehen, vom Auftraggeber gemeldet: Kopf im Rohmodell gut 50° zur Seite gedreht, Skelett gerade; Gesicht kippte bei jeder Kopfbewegung schräg weg, Schädelteile und Ohren hingen am Hals, Unterkiefer fest | Kopf vor dem Binden gerade gestellt (`skeleton.turn`), Knochen neu zugeordnet | ja: Lead, Stand, Gang, vier Angriffe, Film `b_woods` |
 | `hs_gore`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `hs_toss`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `hs_hoof`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
-| `hs_kick`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1, N2 |
+| `hs_hoof`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hs_kick`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N2 |
 | `hs_bound`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `hs_charge`, Phasen 1 bis 3 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
 | `hs_roots`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -128,12 +128,12 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `fg_cleave`, Phasen 1 bis 3 | N, S, K, W, T | F4, F20 | c7b97c6, 747ad937 | ja: B, W, Ü · N1, N4 |
+| `fg_cleave`, Phasen 1 bis 3 | N, S, K, W, T | F4, F20 | c7b97c6, 747ad937 | ja: B, W, Ü · N4 |
 | `fg_backswing`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `fg_overhead`, Phasen 1 bis 3 | N, S, K, W, T | F4 | c7b97c6 | ja: B, W, Ü · N1 |
+| `fg_overhead`, Phasen 1 bis 3 | N, S, K, W, T | F4 | c7b97c6 | ja: B, W, Ü |
 | `fg_wave`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `fg_shadowrush`, Phasen 1 bis 3 | N, S, K, W, T | F1, F23, F26 | add20bd, 1d355b53, 525933c7 | ja: B, W, Ü |
-| `fg_fade`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `fg_fade`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N14 |
 | `fg_pools`, Phasen 1 bis 3 | N, S, K, W, T | F5, F18, F23 | c7b97c6, 79dab241, 525933c7 | ja: B, W, Ü |
 | `fg_rings`, Phasen 1 bis 3 | N, S, K, W, T | F5, F23 | c7b97c6, 525933c7 | ja: B, W, Ü |
 | `fg_crescent`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -171,8 +171,8 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `at_hammer`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `at_hammer_chain`, Phasen 1 bis 3 | N, S, K, W, T | F6 | 7a3f14c | ja: B, W, Ü · N1, N10 |
-| `at_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `at_hammer_chain`, Phasen 1 bis 3 | N, S, K, W, T | F6 | 7a3f14c | ja: B, W, Ü |
+| `at_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `at_sparks`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `at_fissures`, Phasen 1 bis 3 | N, S, K, W, T | F19 | 747ad937 | ja: B, W, Ü |
 | `at_leap`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -216,7 +216,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `ed_swing`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `ed_swing`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ed_staff`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ed_icicles`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ed_embers`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -236,7 +236,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `lk_hook`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü · N1 |
+| `lk_hook`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
 | `lk_slam`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
 | `lk_rays`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
 | `lk_discs`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
@@ -255,7 +255,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `fc_saber`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja: B, W, Ü · N1 |
+| `fc_saber`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja: B, W, Ü |
 | `fc_lunge`, Phasen 1 bis 3 | N, S, K, W, T | F12, F25 | c3bea05, 2d7f44a, ef3f4054 | ja: B, W, Ü |
 | `fc_salvo`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja: B, W, Ü |
 | `fc_board`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja: B, W, Ü |
@@ -292,7 +292,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `al_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `al_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `al_thrust`, Phasen 1 bis 3 | N, S, K, W, T | F2, F13 | 0ef0b78, c3bea05 | ja: B, W, Ü |
 | `al_slam`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `al_wax`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -316,7 +316,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `rh_thrust`, Phasen 1 und 2 | N, S, K, W, T | F2 | 0ef0b78 | ja: B, W, Ü |
-| `rh_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `rh_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `rh_rush`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
 | `rh_snares`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `rh_ravens`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -350,7 +350,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `hp_lances`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `hp_staff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `hp_staff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `hp_basins`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `hp_surge`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `hp_tide`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -367,8 +367,8 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `cs_hammer`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `cs_hammer2`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
-| `cs_back`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `cs_hammer2`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `cs_back`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `cs_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `cs_lay`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `cs_mend`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -383,7 +383,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `cm_lash`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `cm_lash`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `cm_whirl`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N9 |
 | `cm_shackle`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `cm_cage`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -400,8 +400,8 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `hv_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
-| `hv_push`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1, N10 |
+| `hv_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hv_push`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `hv_plow`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
 | `hv_slam`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `hv_load`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -417,7 +417,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `wz_bell`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `wz_bell`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `wz_staff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `wz_shout`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `wz_toll`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -435,8 +435,8 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `gu_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
-| `gu_chain`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N10 |
+| `gu_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `gu_chain`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `gu_slam`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `gu_whirl`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `gu_throw`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -452,8 +452,8 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `ul_jab`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `ul_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
-| `ul_snare`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N10 |
+| `ul_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ul_snare`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ul_traps`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ul_pounce`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ul_back`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -469,7 +469,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `sm_staff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `sm_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `sm_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `sm_snuff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `sm_wax`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `sm_glide`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -485,8 +485,8 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `to_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
-| `to_shove`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `to_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `to_shove`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `to_slam`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `to_charge`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
 | `to_weights`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -502,7 +502,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `bw_ladle`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja: B, W, Ü · N1 |
+| `bw_ladle`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja: B, W, Ü · N6 |
 | `bw_smash`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja: B, W, Ü |
 | `bw_bucket`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja: B, W, Ü |
 | `bw_glaze`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja: B, W, Ü |
@@ -520,7 +520,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `bo_jab`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `bo_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `bo_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `bo_harpoon`, Phasen 1 und 2 | N, S, K, W, T | F7, F16 | bc4808b, b52f4cc | ja: B, W, Ü |
 | `bo_stomp`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `bo_rush`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
@@ -554,7 +554,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `kw_poke`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `kw_rake`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `kw_rake`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `kw_kettle`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `kw_embers`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `kw_haul`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
@@ -570,7 +570,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `ka_chain`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü · N1 |
+| `ka_chain`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
 | `ka_thrust`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
 | `ka_grab`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
 | `ka_stomp`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
@@ -607,9 +607,9 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `ar_slam`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `ar_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `ar_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ar_rings`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
-| `ar_whirl`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `ar_whirl`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ar_ingots`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `ar_tug`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
@@ -623,8 +623,8 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `nm_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N10 |
-| `nm_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `nm_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `nm_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `nm_net`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `nm_drag`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
 | `nm_rows`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -639,7 +639,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `fr_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `fr_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `fr_drop`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `fr_rings`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `fr_notes`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -656,7 +656,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `wb_chop`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `wb_chop`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `wb_split`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `wb_ram`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
 | `wb_hail`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -673,7 +673,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `me_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `me_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `me_flap`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `me_shuttle`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `me_lanes`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
@@ -690,11 +690,11 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 ## Nachprüfung (Session N4)
 
-Alle 38 Bosse und fünf Zwischengegner, also auch die elf Hauptleute: 43 Figuren mit 299 Fähigkeiten in jeder Phase, dazu Auftritt, Phasenwechsel, Taumeln, Tod und Belohnung. Zehn neue Funde, alle behoben. Was die Spalte „nachgeprüft“ bedeutet:
+Alle 38 Bosse und fünf Zwischengegner, also auch die elf Hauptleute: 43 Figuren mit 299 Fähigkeiten in jeder Phase, dazu Auftritt, Phasenwechsel, Taumeln, Tod und Belohnung. 14 Funde, alle behoben. Zwei davon (N6, N7) sind Nebenwirkungen von Ausbesserungen. Was die Spalte „nachgeprüft“ bedeutet:
 
 | Zeichen | Prüfung |
 |---|---|
-| B | Bilderbogen der letzten Phase auf dem Stand vor N10 (danach nur `gl_pole`, `at_hammer_chain`, `gu_chain`, `tw_aim` und `hv_push` erneut angesehen, der Rest neu gemessen): jede Fähigkeit kurz vor dem Treffer, beim Treffer und 0,26 s danach. Frühere Phasen sind gemessen, nicht einzeln angesehen |
+| B | Bilderbogen der letzten Phase auf dem Endstand (danach nur noch die Augenwinkel von Sönke und Imke angepasst): jede Fähigkeit kurz vor dem Treffer, beim Treffer und 0,26 s danach. Frühere Phasen sind gemessen, nicht einzeln angesehen |
 | S | Echtes Spiel mit Oberfläche auf 852x393 und 1600x900: Auftritt, Kampf in erster und späterer Phase, Phasenwechsel, Tod, Belohnung; sechs Bilder je Boss und Größe |
 | W | Messung in jeder Phase und Fassung: Waffe gegen Warnfläche und Warnfläche gegen Treffer in beide Richtungen, auch gegen Begleiter und zu viert |
 | Ü | Messung der Übergänge in Schritten von 1/120 s: Handlung in Handlung, Taumeln beim Ausholen und im Schlag, Phasenwechsel, Losgehen |
@@ -706,20 +706,25 @@ Klang ist nur über die Tests geprüft (`audio.boss*`), nicht angehört.
 
 | Nr. | Wo | Was | Ursache und Behebung | Commit | Test |
 |---|---|---|---|---|---|
-| N1 | 43 Fähigkeiten von 32 Figuren, am stärksten `fg_cleave`, `ed_swing`, `at_sweep`, `to_swing` | Die Waffe fuhr auf Körperhöhe bis zu 5 m neben der Warnfläche durch die Helden, ohne zu treffen | Ausholen und Ausschwingen reichen weiter als der angesagte Bogen. Die Figur kennt jetzt ihre Warnfläche (`fence` in `figure.ts`): Daneben schwingt die Waffe über Kopfhöhe (`overHeads`), und der Schlag endet an der Fläche (`keepWithin`, beide `biped.ts`). Einzelne Bewegungen sind steiler gelegt | 6c6bfc36, 3a1bc274, ae48db9e, 61898875 | `bosses.waffe` |
+| N1 | `gl_pole` (Gerlind), `im_pole` (Imke) | Die Spitze stach im Treffer rund 20° neben die Bahn | Die Schultern drehen im Stoß mit, die Waffenrichtung glich das nicht aus. Beide stechen jetzt in die Mitte | b72302bef | `bosses.waffe` |
 | N2 | `hs_kick` (Hirsch, Auskeilen), `hot_chain` (Kettenschmied) | Der Tritt nach hinten traf nie. Wer in seiner Warnfläche stand, blieb unversehrt | `shapeReach` zählte einen Versatz nach hinten als kürzere statt als längere Reichweite, die Suche fand hinter dem Hirsch niemanden. P4s Test prüfte nur „kein Treffer außerhalb“ | 3d4ee30f | `bosses.warnflaeche`, jetzt auch „innerhalb wird getroffen“ |
 | N3 | `ha_feint` (Hanno, zweite Phase) | Der dritte Stich reichte 2,3 m über die Bahn hinaus | Der Satz nach vorn kam zur Bahn hinzu. Satz 3 statt 4 m, Bahn 3,7 statt 2,8 m; er kommt so weit wie vorher | 61898875 | `bosses.waffe` |
 | N4 | `fg_cleave` (Wächter) | Die Klinge war länger als der gezeigte Kegel | Kegel 6,2 statt 5,6 m, das ist die Länge der Klinge | 3a1bc274 | `bosses.waffe` |
 | N5 | Hauptleute und Kettenmeister | Pose sprang in einem Bild (dieselbe Ursache wie F20) | Eine zweite Stelle legte Schlüssel dicht neben vorhandene (`over` in `captains_force.ts`), ersetzt sie jetzt | b794d609 | `figures.ruck` mit Hauptleuten, `figures.uebergang` |
-| N6 | Taumeln mitten im Schlag | Die gehobene Waffe klappte in einem Bild um (Nebenwirkung von N1) | Sie senkt sich weich | ae48db9e | `figures.uebergang` |
+| N6 | `bw_ladle` (Wiebke) | Hüfte kippte im Schlag zur Seite, Ruck 107 statt 67 | Eigener Fehler aus 61898875: ein Handwert stand in der Hüftdrehung. Zurückgenommen | b72302bef | `figures.ruck`, `schwung.mjs` |
 | N7 | Leere Hände, auch bei Helden mit Zauberwaffen | Hand drehte sich zu Beginn des Schlags in einem Bild (Nebenwirkung der Ausweichfeder F17) | Drehung wächst stetig mit dem Schlag | 5c0056d7 | `figures.uebergang`, `figures.ruck` |
 | N8 | Kamera, sichtbar bei Orakel und Herz auf dem Telefon | Kopf stand trotz F14 hinter der Bossleiste | Kamera und Test schätzten die Höhe mit 2,3 mal Größe; Krone, Geweih und Hut ragen bis 2,9 mal Größe auf. `crowns.ts` enthält die am Modell gemessenen Scheitel | b0fef2a1 | `render.scheitel`, `render.camera` |
 | N9 | `cm_whirl` (Kettenmeister) | Die Schwungspur lag in der Schrägsicht hinten außerhalb der Warnfläche | Die Spur hing auf Brusthöhe der großen Figur. Bei Gegnern liegt sie höchstens 1,2 m hoch, wie bei den übrigen Wirbeln | 2a1cf9cd | `render.fx.wirbel` |
-| N10 | `gl_pole` (Gerlind), `at_hammer_chain` (Aschefürst), `tw_aim` (Selma), schwächer `gu_chain`, `ul_snare`, `nm_hook`, `hv_push` | Die Waffe zog beim Treffer über die Köpfe, statt in die Fläche zu schlagen (Nebenwirkung der ersten Fassung von N1) | Im Kreis und in der Mitte einer Bahn hebt nichts mehr, ein Hieb von oben fällt ungebremst, Schüsse sind ausgenommen. Gerlinds Stoß lag zudem 20° neben seiner Bahn und sticht jetzt in die Mitte | 9b4c0bfb6 | `bosses.waffe`, jetzt auch „im Treffer unten in der Fläche“, mit festem Startwert |
+| N10 | Vorschau `figures.html` | Gedrehte Figuren schlugen im Bild schräg neben ihre Blickrichtung | `aim` stand fest auf 0, folgt jetzt der Drehung (`dev.ts`) | b72302bef | Nahansicht |
+| N11 | Kettenmeister, Haushofmeister, Ausrufer | Beim Kettenmeister klappten alle acht Bahnen des Rocks nach jedem Taumeln um, bis 169° | Die Ketten endeten 38, 47 und 8 cm unter dem Boden, jetzt darüber (`hem`) | 245d6442a | `figures.saum` |
+| N12 | Wächter, Mauerhauptmann, Oberpriester, Kettenschmied, Rußmann, Doktor Veit | Leuchtende Augen schrumpften in den groben Netzstufen, beim Wächter fehlten sie in der fernen ganz | Augen aus dem vollen Netz übernommen (`marks`) | 31d73971d | `modelle.augen` |
+| N13 | Sönke, Gunnar, Imke, Sigrun, Nesrin, Ulf, Wenzel, Kasimir, Wiebke | Augenwinkel standen im Halbprofil bis 32 mm vor der Haut | Gesichter vom ungemalten Stand neu gezeichnet, mit `hug` (Sönke 0,4 und Imke 0,6, mehr schöbe die Iris vor das halb geschlossene Lid); Dreiecke und Netz unverändert | 31d73971d | Nahansicht |
+| N14 | `fg_fade` (Wächter, zweite Phase) | Hörner berührten je nach Zufall die Klinge, bis 6,4 % der Bilder, erlaubt sind 5 % | Kopf dreht sich von der Klinge weg; über 30 Startwerte höchstens 2,1 % | 31d73971d | `figures.hoerner` |
 
 ### Die bekannten Punkte
 
-- **Kapitänin Runa, Nebelschritt (F24):** Der Säbel reicht jetzt 3,4 m weit, der Warnkreis 3,6 m. Kein Überstand mehr in Bild und Messung.
+- **Kapitänin Runa, Nebelschritt (F24):** Bis zum Treffer liegt der Säbel im Warnkreis, gemessen in allen drei Phasen ohne Überstand.
+- **Alle anderen Bosse:** Dieselbe Messung für jede Fähigkeit: Bis zum Treffer schlägt die Waffe nur, wo die Warnfläche liegt. Danach darf der Durchschwung neben der Fläche auslaufen; das ist Entscheidung des Leads, damit die Hiebe ihre Wucht behalten. Eine erste Fassung hob die Waffe neben der Fläche über die Köpfe (6c6bfc36 bis 9b4c0bfb) und ist ganz ausgebaut.
 - **Waffenspringen in Übergängen:** N5 bis N7. Danach findet die Messung bei keiner der 43 Figuren einen Einzelbildsprung. Ausgenommen sind die Armbrustschüsse `tw_aim` und `tw_snap`: Der Ruck der linken Hand ist der Rückstoß.
 - **Rammbahnen und Sprünge:** Gezeigte Fläche und Treffer decken sich in jeder Phase, auch gegen Begleiter und zu viert. Einziger Fehler war N2.
 - **Wärter `belfry`:** Seine Regel lohnt sich. Der Test ist mit vier verschiedenen Startwerten grün.
@@ -731,32 +736,33 @@ Sie fehlen in der Prüfliste oben (Bereich von P3). Jede Zeile gilt für alle Ph
 
 | Figur | Fähigkeiten | nachgeprüft | Fund |
 |---|---|---|---|
-| Rurik (`cap_houndmaster`) | `rk_leash`, `rk_three`, `rk_whistle`, `rk_fetch`, `rk_snare`, `rk_run` | ja: B, S, W, Ü, M | N1 |
-| Gerlind (`cap_banner`) | `gl_pole`, `gl_wave`, `gl_plant`, `gl_sabre`, `gl_pennant`, `gl_vault` | ja: B, S, W, Ü, M | N1, N8, N10 |
+| Rurik (`cap_houndmaster`) | `rk_leash`, `rk_three`, `rk_whistle`, `rk_fetch`, `rk_snare`, `rk_run` | ja: B, S, W, Ü, M | – |
+| Gerlind (`cap_banner`) | `gl_pole`, `gl_wave`, `gl_plant`, `gl_sabre`, `gl_pennant`, `gl_vault` | ja: B, S, W, Ü, M | N1, N8 |
 | Baldur (`cap_shield`) | `bd_bash`, `bd_gate`, `bd_ram`, `bd_shove`, `bd_swing`, `bd_planks` | ja: B, S, W, Ü, M | – |
 | Tjark (`cap_drummer`) | `tj_mallet`, `tj_belly`, `tj_roll`, `tj_throw`, `tj_march` | ja: B, S, W, Ü, M | – |
-| Imke (`cap_ferryman`) | `im_pole`, `im_sweep`, `im_anchor`, `im_haul`, `im_glide`, `im_tide` | ja: B, S, W, Ü, M | N1 |
-| Veit (`cap_surgeon`) | `vt_scalpel`, `vt_saw`, `vt_syringe`, `vt_ether`, `vt_flasks`, `vt_step` | ja: B, S, W, Ü, M | N1 |
+| Imke (`cap_ferryman`) | `im_pole`, `im_sweep`, `im_anchor`, `im_haul`, `im_glide`, `im_tide` | ja: B, S, W, Ü, M | N1, N13 |
+| Veit (`cap_surgeon`) | `vt_scalpel`, `vt_saw`, `vt_syringe`, `vt_ether`, `vt_flasks`, `vt_step` | ja: B, S, W, Ü, M | N12 |
 | Alma (`cap_powder`) | `ap_poke`, `ap_barrel`, `ap_crackers`, `ap_fuse`, `ap_hop`, `ap_roll` | ja: B, S, W, Ü, M | – |
 | Bodo (`cap_chainer`) | `kn_swing`, `kn_lash`, `kn_shackle`, `kn_haul`, `kn_charge`, `kn_stomp` | ja: B, S, W, Ü, M | – |
-| Selma (`cap_watcher`) | `tw_aim`, `tw_snap`, `tw_volley`, `tw_butt`, `tw_shift`, `tw_baskets` | ja: B, S, W, Ü, M | N10 |
-| Hanno (`cap_twins`) | `ha_lunge`, `ha_bow`, `ha_shards`, `ha_split`, `ha_feint`, `ha_swap` | ja: B, S, W, Ü, M | N1, N3 |
-| Ottmar (`cap_quarter`) | `ot_keys`, `ot_ladle`, `ot_belly`, `ot_stores`, `ot_tumble`, `ot_dress` | ja: B, S, W, Ü, M | N1 |
+| Selma (`cap_watcher`) | `tw_aim`, `tw_snap`, `tw_volley`, `tw_butt`, `tw_shift`, `tw_baskets` | ja: B, S, W, Ü, M | – |
+| Hanno (`cap_twins`) | `ha_lunge`, `ha_bow`, `ha_shards`, `ha_split`, `ha_feint`, `ha_swap` | ja: B, S, W, Ü, M | N3 |
+| Ottmar (`cap_quarter`) | `ot_keys`, `ot_ladle`, `ot_belly`, `ot_stores`, `ot_tumble`, `ot_dress` | ja: B, S, W, Ü, M | – |
 
 ### Bewusst so gelassen
 
-- **Restüberstände bis 1,2 m** in einzelnen Bildern der schnellsten Schwünge (`at_sweep`, `ul_sweep`, `wb_chop`). Die Spitze legt dort je Bild über einen Meter zurück; der Test erlaubt 0,9 m und einen halben Bildweg. Mehr Heben würde die Schläge verbiegen.
-- **Lose Ketten in der linken Hand** (`rk_leash`, `rk_three`, `cm_lash`): Sie pendeln neben der Fläche, geschlagen wird mit rechts.
+- **Durchschwung neben der Fläche:** siehe oben. `schwung.mjs` mit drei festen Startwerten gegen den Stand vor N4: kein Hieb langsamer. Gegen die Fassung 9cb81dd3 sind nur Spitzen kleiner, die P4 als Sprung beseitigt hat (`at_leap`, `bo_rush`, `wb_crew`, `ul_pounce`: von rund 1 auf bis zu 92 m/s in 4 ms) oder mit dem weichen Ausweichen (`at_ashrain`, `im_glide`, `fc_fogstep`), dazu `rk_leash`: Seine 221 m/s waren ein Einzelbildsprung 167 ms nach dem Treffer (N5).
+- **Die Hand, die nicht schlägt** (links bei `rk_leash`, `rk_three`, `cm_lash`, `cs_back`, `cs_hammer2`; der Schlüsselbund bei `ot_ladle`): schwingt als Gegengewicht neben der Fläche.
 - **`al_slam`, zweite Phase:** Der linke Unterarm dreht sich im Schlag schnell, das ist der Schlag selbst.
 
 ### Für andere Bereiche
 
 - **N2 (Leute):** Begleiterin Arkanistin: im Lauf von hinten ein dunkler Fleck am Rock (Futter), vorn ein brauner Splitter.
-- **P1/N1 (Helden):** `figures.griff.stuecke.guardian.a` und `.b` sind auf dem Hauptzweig rot: `o_warhorn_ram` und `o_warhorn_stag` mit Großschwert, beim Ausweichen löst sich die zweite Hand um 5,3 (0,13 s nach Beginn). Ursache ist de8ae5c22 (Großschwert bleibt in der Rolle beidhändig gegriffen); ohne diese Änderung sind beide grün.
 - **P1/N1 (Helden):** Die schnellsten Heldenschläge legen je Bild über einen Meter zurück; das war vor P4 schon so.
 
 ### Für den Lead
 
+- **Kopf- und Körperrichtung:** Alle 43 Figuren gemessen (Spiegelachse von Kopf, Brust und Becken) und von vorn, halb und von beiden Seiten angesehen. Kein Kopf ist mehr als 10° gedreht, keiner sitzt neben seinem Knochen; der Hirsch war der einzige Fall. Ausschläge an Brust und Becken kommen von einseitigen Taschen und Köchern.
+- **Säume bei `high_priest`, `light_keeper`, `drowned_oracle`, `councilman`:** Ihre Ketten enden in der Datei zwar unter dem Boden, tragen aber kein Netz und werden nie gerechnet. Dort ist nichts zu beheben.
 - Drei Dinge spürt man im Kampf: Der Hirsch trifft jetzt mit dem Auskeilen (N2), der Schwerthieb des Wächters zeigt und trifft 6,2 statt 5,6 m (N4), und Hannos dritter Stich beginnt weiter vorn (N3).
 - Der Kameratest „niemand zieht …“ lief auf langsamen Rechnern in seine Zeitgrenze, auch ohne meine Änderungen. Er ist nach Bildgröße in vier Tests geteilt, Umfang und Grenze sind gleich.
 - Die Kamera öffnet sich bei großen Bossen etwas weiter als vorher (N8).
@@ -764,4 +770,4 @@ Sie fehlen in der Prüfliste oben (Bereich von P3). Jede Zeile gilt für alle Ph
 
 ### Tests auf dem Endstand der Nachprüfung
 
-`npx tsc --noEmit` ohne Fehler. `ai`, `bosses`, `midboss`, `party`, `combat`: 2889 von 2889. `figures`, `modelle`, `render` (mit `render.kosten*`), `audio`, `laden`: 4520 von 4522; die zwei übrigen sind die Kriegshörner unter „Für andere Bereiche“. Kein Test abgeschaltet, keine Grenze gelockert.
+`npx tsc --noEmit` ohne Fehler. `ai`, `bosses`, `midboss`, `party`, `combat`: 2846 von 2846. `figures`, `modelle`, `render` (mit `render.kosten*`), `audio`, `laden`: 4530 von 4532; die zwei roten (`figures.blick` bei Sönke und Imke) sind danach behoben, `figures.blick` und alle Tests an Modelldateien sind auf dem Endstand grün. Kein Test abgeschaltet, keine Grenze gelockert. Entfallen ist auf Entscheidung des Leads nur die eigene, neue Prüfung, die das Anheben der Waffe neben der Fläche verlangte.
