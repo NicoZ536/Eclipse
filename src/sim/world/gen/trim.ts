@@ -116,7 +116,7 @@ function foothold(m: LevelMap): LevelMap {
     search: for (let r = 0.3; r <= 3.6; r += 0.3) for (let k = 0; k < TURNS; k++) {
       const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; if (abyss(s.x, s.z) || hang(s) > FIRM || !all.free(s, HINT)) continue;
       // Kein Weg darf dadurch enger werden: Was an Laufwegen läge, sucht weiter
-      const q = { ...p, x: s.x, z: s.z }, own = bodiesOf(q); if (own.some((b) => bodyDist(b, m.spawn.x, m.spawn.z) < 3 || used.some((i) => bodyDist(b, i.x, i.z) < 1.2)) || !passable(m, to, q, n, before, used)) continue;
+      const q = { ...p, x: s.x, z: s.z }, own = bodiesOf(q); if (own.some((b) => bodyDist(b, m.spawn.x, m.spawn.z) < 3 || used.some((i) => bodyDist(b, i.x, i.z) < 2.1)) || !passable(m, to, q, n, before, used)) continue;
       to.set(n, q); all.add(s); break search;
     }
   }
