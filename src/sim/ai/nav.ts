@@ -90,9 +90,9 @@ export class Nav {
     for (const b of allBodies(map)) this.carve(base, b.x + b.dx / 2, b.z + b.dz / 2, b.r + 2 + hypot(b.dx, b.dz) / 2, (x, z) => bodyDist(b, x, z));
     this.baseWide.set(base); this.baseSlim.set(base);
     for (let i = 0; i < base.length; i++) {
-      if (base[i]! < 0 || base[i]! >= 1.2) continue; const cx = (i % w) + 0.5, cz = ((i / w) | 0) + 0.5, props = bodiesNear(map, cx, cz); let best = base[i]!, room = best, at = 0;
-      for (let d = 0; d < 8; d++) { const c = this.pointClearance(cx + DX[d]! * 0.5, cz + DZ[d]! * 0.5, props); best = Math.max(best, c); const q = this.pointClearance(cx + DX[d]! * SPOT, cz + DZ[d]! * SPOT, props); if (q > room + 0.02) { room = q; at = d + 1; } }
-      if (base[i]! < CLASSES[1]! && base[i]! >= 0.2) { this.baseWide[i] = best; this.spot[i] = at; }
+      if (base[i]! < 0 || base[i]! >= CLASSES[1]!) continue; const wide = base[i]! >= 0.2, cx = (i % w) + 0.5, cz = ((i / w) | 0) + 0.5, props = bodiesNear(map, cx, cz); let best = base[i]!, room = best, at = 0;
+      for (let d = 0; d < 8; d++) { if (wide) best = Math.max(best, this.pointClearance(cx + DX[d]! * 0.5, cz + DZ[d]! * 0.5, props)); const q = this.pointClearance(cx + DX[d]! * SPOT, cz + DZ[d]! * SPOT, props); if (q > room + 0.02) { room = q; at = d + 1; } }
+      if (wide) { this.baseWide[i] = best; this.spot[i] = at; }
       if (base[i]! < CLASSES[0]!) { this.baseSlim[i] = room; this.spotSlim[i] = at; }
     }
     this.link(0, 0.45, this.baseSlim, this.jam); this.link(1, MID_BODY, this.baseWide, this.jamMid);
@@ -100,11 +100,12 @@ export class Nav {
   /** Mittlere Körper: Ein Schritt gilt nur, wenn der Körper wirklich von Standpunkt zu Standpunkt passt. */
   private link(cls: number, body: number, room: Float32Array, jam: Uint8Array) {
     const { w, h, base } = this, need = CLASSES[cls]!, roomy = body + 0.36;
+    /** Ohne Tore und vergängliche Körper sagt der Freiraum allein, wo sicher nichts anstößt */ const sure = !this.gates.length && !looseOf(this.map).length;
     // Auch Zellen, die nur am Ziel als offen gelten (Freiraum ab 0,25)
     const usable = (i: number) => room[i]! >= need || base[i]! >= 0.25;
     for (let i = 0; i < base.length; i++) if (usable(i)) for (const d of HALF) {
       const x = i % w, z = (i / w) | 0, nx = x + DX[d]!, nz = z + DZ[d]!; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (!usable(j) || (base[i]! >= roomy && base[j]! >= roomy)) continue;
-      const a = this.stand(x, z, cls), b = this.stand(nx, nz, cls); if (!this.sweep(a.x, a.z, b.x, b.z, body, GRAZE / 2, 0.12)) { jam[i]! |= 1 << d; jam[j]! |= 1 << (d < 4 ? d + 1 : 11 - d); }
+      this.place(x, z, cls); const ax = this.sx, az = this.sz; this.place(nx, nz, cls); if (!this.sweep(ax, az, this.sx, this.sz, body, GRAZE / 2, 0.12, sure)) { jam[i]! |= 1 << d; jam[j]! |= 1 << (d < 4 ? d + 1 : 11 - d); }
     }
   }
   private pointClearance(x: number, z: number, props: Body[]): number {
@@ -344,10 +345,11 @@ export class Nav {
     return bi;
   }
   /** Genaue Prüfung der Geraden mit dem Körperkreis; leichtes Streifen ist erlaubt, am Ziel auch Anstehen. Mit `graze` gilt genau diese Eindringtiefe, auch am Ziel. */
-  private sweep(ax: number, az: number, bx: number, bz: number, radius: number, graze = 0, step = 0.3): boolean {
+  private sweep(ax: number, az: number, bx: number, bz: number, radius: number, graze = 0, step = 0.3, /** `base` gilt hier ohne Einschränkung */ sure = false): boolean {
     const d = hypot(bx - ax, bz - az), n = Math.min(24, Math.ceil(d / step)), dx = (bx - ax) / (d || 1), dz = (bz - az) / (d || 1);
     for (let i = 1; i <= n; i++) {
-      const t = Math.min(d, i * step), x = ax + dx * t, z = az + dz * t, p = resolveAt(this.map, this.gates, x, z, radius);
+      const t = Math.min(d, i * step), x = ax + dx * t, z = az + dz * t; if (sure) { const cx = Math.floor(x), cz = Math.floor(z), mx = x - cx - 0.5, mz = z - cz - 0.5, room = this.base[cz * this.w + cx]! - radius - 1e-4; /* Dreiecksungleichung: Was der Zellmitte fern genug ist, berührt auch hier nicht */ if (room > 0 && mx * mx + mz * mz < room * room) continue; }
+      const p = resolveAt(this.map, this.gates, x, z, radius);
       // Zwischen zwei Körpern heben sich die Schübe auf, deshalb zählt auch der Abstand zu jedem einzelnen
       if (p.hit && (hypot(p.x - x, p.z - z) > (graze || 0.07) || pressed(bodiesNear(this.map, x, z), x, z, radius - (graze || 0.07)))) return !graze && t > d - radius - 0.4;
     }

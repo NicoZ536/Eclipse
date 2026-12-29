@@ -13,8 +13,8 @@ export const signShown = (s: UpdateSign, screen: ScreenId) => (s === 'available'
  */
 export function updateSign(root: HTMLElement, app: AppApi, /** Klang des Schließens */ tap: () => void = () => {}): (s: UpdateSign) => void {
   const ring = loadRing(), title = h('b'), text = h('span'), close = h('button.us-x', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => { tap(); hide(); } }, '×'), el = h('div.update-sign', { role: 'status', 'aria-live': 'polite' }, ring, h('div.us-t', title, text), close);
-  let state: UpdateSign = 'none', left = 0; root.append(el);
-  const hide = () => { left = 0; el.classList.remove('on'); root.classList.remove('renewing'); };
+  let state: UpdateSign = 'none', left = 0; ring.hidden = true; /* sonst dreht er sich unsichtbar das ganze Spiel lang, und die Anzeige kommt nie zur Ruhe */ root.append(el);
+  const hide = () => { left = 0; ring.hidden = true; el.classList.remove('on'); root.classList.remove('renewing'); };
   const show = () => {
     const load = state === 'loading'; if (!signShown(state, app.screen)) return hide(); el.classList.toggle('load', load); close.hidden = load; ring.hidden = !load;
     title.textContent = load ? 'Update lädt' : 'Update verfügbar'; text.textContent = load ? 'Neustart folgt.' : app.social.outdated ? 'Geh zum Titel zurück, dort lädt es von selbst. Bis dahin spielst du allein.' : 'Es lädt, sobald du zum Titel zurückgehst.'; left = STAY; el.classList.add('on'); root.classList.toggle('renewing', load);

@@ -77,13 +77,22 @@ function wide(s: Spot, base: number, sag: boolean): Uint8Array {
   for (let a = 0; a < n; a++) { const lo = (LAYERS[a]! * k + y) / 10 - (sag ? SAG : 0), hi = (LAYERS[a + 1]! * k + y) / 10; let m = 0; for (let b = 0; b < HIGH.length - 1; b++) if (Math.min(hi, HIGH[b + 1]!) - Math.max(lo, HIGH[b]!) > 0.06) m |= 1 << b; to.push(m); }
   for (let v = 0; v < t.length; v++) for (let a = 0; a < n; a++) if (v & (1 << a)) t[v] = t[v]! | to[a]!; wides.set(key, t); return t;
 }
-/** Halbe Zelle: so ungenau ist das Raster gegenüber dem Modell */ const BLUR = SIZE / 2, CORNERS = [[BLUR, BLUR], [-BLUR, BLUR], [BLUR, -BLUR], [-BLUR, -BLUR]] as const;
+/** Halbe Zelle: so ungenau ist das Raster gegenüber dem Modell */ const BLUR = SIZE / 2;
 /** Strenge Fassung von `shared`: Fläche samt der Unschärfe des Rasters. Null heißt, dass sich auch die Modelle nicht berühren. */
 export function close(a: Spot, b: Spot): number {
   const dx = a.x - b.x, dz = a.z - b.z, r = a.shape.reach * a.scale + b.shape.reach * b.scale + SIZE; if (dx * dx + dz * dz > r * r) return 0; if (a.shape.bits.length > b.shape.bits.length) return close(b, a);
   /* Auf einer Böschung steht mal das eine, mal das andere tiefer */ if (a.sag && b.sag) return Math.max(close({ ...a, sag: false }, b), close(a, { ...b, sag: false }));
-  const S = a.shape, T = b.shape, base = Math.max(a.y ?? 0, b.y ?? 0), up = wide(a, base, !!a.sag), over = wide(b, base, !!b.sag), ca = exact.cos(a.rot) * a.scale, sa = exact.sin(a.rot) * a.scale, cb = exact.cos(b.rot) / (b.scale * SIZE), sb = exact.sin(b.rot) / (b.scale * SIZE), high = crowns(a.kind, b.kind) ? 7 : 127; let n = 0;
-  for (let i = 0; i < S.bits.length; i++) { const lx = S.xs[i]!, lz = S.zs[i]!, x = dx + lx * ca + lz * sa, z = dz + lz * ca - lx * sa, m = up[S.bits[i]!]! & high; for (const [ox, oz] of CORNERS) { const u = Math.floor((x + ox) * cb - (z + oz) * sb) - T.x0, v = Math.floor((x + ox) * sb + (z + oz) * cb) - T.z0; if (u >= 0 && v >= 0 && u < T.w && v < T.h && m & over[T.grid[v * T.w + u]!]!) n++; } }
+  const S = a.shape, T = b.shape, base = Math.max(a.y ?? 0, b.y ?? 0), up = wide(a, base, !!a.sag), over = wide(b, base, !!b.sag), ca = exact.cos(a.rot) * a.scale, sa = exact.sin(a.rot) * a.scale, cb = exact.cos(b.rot) / (b.scale * SIZE), sb = exact.sin(b.rot) / (b.scale * SIZE), high = crowns(a.kind, b.kind) ? 7 : 127;
+  const { xs, zs, bits } = S, { x0, z0, w, h, grid } = T, size = bits.length; let n = 0;
+  for (let i = 0; i < size; i++) {
+    const m = up[bits[i]!]! & high; if (!m) continue; const lx = xs[i]!, lz = zs[i]!, x = dx + lx * ca + lz * sa, z = dz + lz * ca - lx * sa;
+    // Vier Ecken einer Zelle; alle Produkte einzeln vorab, damit die Rundung bleibt, wie sie war
+    const xa = (x + BLUR) * cb, xb = (x - BLUR) * cb, za = (z + BLUR) * sb, zb = (z - BLUR) * sb, xc = (x + BLUR) * sb, xd = (x - BLUR) * sb, zc = (z + BLUR) * cb, zd = (z - BLUR) * cb;
+    let u = Math.floor(xa - za) - x0, v = Math.floor(xc + zc) - z0; if (u >= 0 && v >= 0 && u < w && v < h && m & over[grid[v * w + u]!]!) n++;
+    u = Math.floor(xb - za) - x0; v = Math.floor(xd + zc) - z0; if (u >= 0 && v >= 0 && u < w && v < h && m & over[grid[v * w + u]!]!) n++;
+    u = Math.floor(xa - zb) - x0; v = Math.floor(xc + zd) - z0; if (u >= 0 && v >= 0 && u < w && v < h && m & over[grid[v * w + u]!]!) n++;
+    u = Math.floor(xb - zb) - x0; v = Math.floor(xd + zd) - z0; if (u >= 0 && v >= 0 && u < w && v < h && m & over[grid[v * w + u]!]!) n++;
+  }
   return (n / 4) * (SIZE * a.scale) ** 2;
 }
 /** Dürfen sich die beiden nicht berühren? */ export const apart = (a: Spot, b: Spot): boolean => !!a.thing || !!b.thing || !mingles(a.kind, b.kind, !!(a.edge || b.edge));

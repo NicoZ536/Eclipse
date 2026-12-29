@@ -48,12 +48,13 @@ const strip = <T extends { mem?: any }>(o: T): any => { const { mem, ...r } = o 
 
 /** Vergleicht mit dem zuletzt Gesendeten; in den Patch kommen nur geänderte Felder. */
 class Differ {
-  private sent = new Map<string, Map<string, string>>(); private alive = new Set<string>(); p: SlowPatch = {}; any = false;
+  private sent = new Map<string, Map<string, unknown>>(); private alive = new Set<string>(); p: SlowPatch = {}; any = false;
   begin() { this.p = {}; this.any = false; this.alive = new Set(); }
   /** `first` ergänzt einmalige Startwerte beim ersten Senden. */
   put(key: Key, id: number, o: any, first?: () => any) {
     const k = key + id; this.alive.add(k); let old = this.sent.get(k), diff: any = null; const fresh = !old; if (!old) this.sent.set(k, (old = new Map()));
-    for (const f in o) { const j = JSON.stringify(o[f]) ?? 'null'; if (old.get(f) !== j) { old.set(f, j); (diff ??= { id })[f] = o[f]; } }
+    // Einfache Werte vergleichen sich selbst, nur Listen und Objekte brauchen ihren Text; er steht hinter einem Zeichen, das kein Wert trägt
+    for (const f in o) { const v = o[f], j = typeof v === 'object' && v !== null ? `\u0000${JSON.stringify(v)}` : v === undefined || (typeof v === 'number' && !Number.isFinite(v)) ? null : v === 0 ? 0 : v; if (old.get(f) !== j) { old.set(f, j); (diff ??= { id })[f] = v; } }
     if (!diff) return; if (fresh && first) Object.assign(diff, first()); (((this.p.set ??= {})[key] ??= []) as any[]).push(diff); this.any = true;
   }
   /** Was nicht mehr vorkam, wird gelöscht. */

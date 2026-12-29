@@ -31,7 +31,8 @@ export function stencil(key: string, make: () => string): HTMLElement {
 const memo = Symbol('Stand'), spot = Symbol('Ort');
 type Marked = Element & { [memo]?: Map<string, unknown>; [spot]?: { x: number; y: number; tail: string } };
 function changed(el: Marked, key: string, v: unknown) { const m = (el[memo] ??= new Map()); if (m.get(key) === v) return false; m.set(key, v); return true; }
-export const setText = (el: Element, v: string) => { if (changed(el, 't', v)) el.textContent = v; };
+/** Ein vorhandener Text wird überschrieben statt ausgetauscht: Ein neuer Knoten hieße für den Browser, dass sich der Baum geändert hat. */
+export const setText = (el: Element, v: string) => { if (!changed(el, 't', v)) return; const c = el.firstChild; if (v && c && c === el.lastChild && c.nodeType === 3) (c as Text).data = v; else el.textContent = v; };
 export const setHtml = (el: Element, v: string) => { if (changed(el, 'h', v)) el.innerHTML = v; };
 export const setVar = (el: HTMLElement, name: string, v: string | number) => { if (changed(el, name, v)) el.style.setProperty(name, String(v)); };
 /** Ohne Gedächtnis: `className` wird mancherorts im Ganzen gesetzt, gemerkte Werte stimmten dann nicht mehr. */

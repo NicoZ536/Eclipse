@@ -152,8 +152,8 @@ export class Renderer implements RenderApi {
   frame(s: GameSession | null, dt: number) {
     if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet || this.lifting ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier' && !this.back?.film) { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize(false);
     const { gl, rig, back, laps } = this; gl.info.reset(); laps?.start();
-    let danger = 0;
-    if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); if (back.film) { this.post?.theme(back.theme); gl.toneMappingExposure = back.theme.exposure; } else films.idle(3); if (!s) { this.stage.idle(); /* was gleich nach dem Titel gebraucht wird, der Reihe nach */ if (theWorld.fetch() && fetchPack('foes')) fetchPack('lords'); } }
+    let danger = 0; if (this.covered && !back?.film) { this.behind(s, dt); this.cpu = performance.now() - now; this.measure(ms); return; }
+    if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); if (back.film) { this.post?.theme(back.theme); gl.toneMappingExposure = back.theme.exposure; } else films.idle(3); if (!s) this.ahead(); }
     else {
       if (s) { this.stage.sync(s, dt); laps?.lap('Figuren'); danger = s.state.mood.danger; } this.gov.busy = this.fight = danger > (this.fight ? 0.1 : 0.3);
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); const g = this.env?.regrade(); if (g) { this.post?.theme(g); gl.toneMappingExposure = g.exposure; } if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); laps?.lap('Umgebung'); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus); laps?.lap('Effekte');
@@ -162,6 +162,20 @@ export class Renderer implements RenderApi {
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger, back ? 1 : rig.stand); else { gl.setRenderTarget(null); gl.render(scene, cam); }
     this.programs.keep(scene); back?.drawn?.(gl.domElement); this.stills.work(); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
   }
+  /** Im Menü: was gleich nach dem Titel gebraucht wird, der Reihe nach */
+  private ahead() { this.stage.idle(); if (theWorld.fetch() && fetchPack('foes')) fetchPack('lords'); }
+  /**
+   * Hinter einem Fenster, das alles abdeckt: Die Grafikkarte ruht. Vorgebaut wird weiter, denn genau jetzt wählt jemand sein Ziel. Zu mehreren läuft die Welt; damit sich dort nichts aufstaut,
+   * altern Figuren und Effekte wie sonst. Steht die Welt, rechnet nur jedes vierte Bild, was ohnehin niemand sieht.
+   */
+  private behind(s: GameSession | null, dt: number) {
+    const { rig, env } = this; this.gov.busy = this.fight = false;
+    if (this.back) films.idle(3); if (!s) this.ahead();
+    else if (!this.back) { const rests = s.state.tick === this.stood; this.stood = s.state.tick; if (!rests || this.stage.building || ++this.dozed % 4 === 0) this.stage.sync(s, dt); if (!rests) { rig.update(s, dt); env?.update(dt, rig.focus, s, rig.cam); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus); } }
+    this.stills.work();
+  }
+  private covered = false; /** letzter Schritt der Welt hinter dem Fenster */ private stood = -1; private dozed = 0;
+  cover(on: boolean) { if (this.covered === on) return; this.covered = on; this.stage.hold(on); this.stood = -1; if (!on) { this.gov.rest(1); this.pacer.rest(1); } }
   /** Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = auslassen, siehe pacing.ts */
   pace(now: number) { return this.pacer.step(now, this.spent, this.fight, this.quiet); }
   /** Fenster, Gespräch oder Rückfrage offen: Die Oberfläche baut um, allein steht dazu die Welt. Beides sagt nichts über die Grafiklast. */

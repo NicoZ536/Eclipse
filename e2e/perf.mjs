@@ -75,10 +75,11 @@ async function phone(url, headers) {
 // ---- Aufzeichnung
 const EVENTS = { UpdateLayoutTree: 'stil', Layout: 'layout', PrePaint: 'malen', Paint: 'malen', Layerize: 'malen', Commit: 'malen', MinorGC: 'gc', MajorGC: 'gc' };
 async function trace(work) {
-  const list = []; const add = (e) => list.push(...e.value); cdp.on('Tracing.dataCollected', add); await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['-*', 'devtools.timeline', 'v8', 'blink.user_timing', 'disabled-by-default-devtools.timeline'] } });
+  const list = []; const add = (e) => list.push(...e.value); cdp.on('Tracing.dataCollected', add); await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: ['-*', 'devtools.timeline', 'v8', 'blink.user_timing', 'disabled-by-default-devtools.timeline', ...(STYLE ? ['disabled-by-default-blink.debug', 'disabled-by-default-devtools.timeline.invalidationTracking'] : [])] } });
   await work(); const end = new Promise((ok) => cdp.once('Tracing.tracingComplete', ok)); await cdp.send('Tracing.end'); await end; cdp.off('Tracing.dataCollected', add); return list;
 }
 /** `--anzeige`: Wer schreibt wie oft in die Oberfläche? Zahl der Änderungen je Bild und Element, dazu die Ereignisse des Browsers einzeln. */
+const STYLE = a.includes('--stil'); // `--stil`: Welche Regeln des Stylesheets kosten? Zahl der neu gerechneten Elemente, wer sie auslöst und die teuersten Selektoren; die Zählung selbst macht alles langsamer
 const WATCH = a.includes('--anzeige'), watch = () => {
   const W = (window.__writes = {}), name = (n) => { const e = n.nodeType === 1 ? n : n.parentElement; return e ? `${e.tagName.toLowerCase()}.${(e.getAttribute('class') ?? '').split(' ').slice(0, 2).join('.')} < ${(e.parentElement?.getAttribute('class') ?? '').split(' ')[0]}` : '?'; };
   window.__watcher = new MutationObserver((l) => { for (const m of l) { const k = `${m.attributeName ?? m.type} ${name(m.target)}`; W[k] = (W[k] ?? 0) + 1; } }); window.__watcher.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
@@ -112,6 +113,12 @@ async function measure(name) {
     const kinds = {}; for (const e of near) if (EVENTS[e.name]) { const k = (kinds[e.name] ??= [0, 0]); k[0]++; k[1] += cost(e); }
     console.log('Browser je Bild (Zahl, ms):', Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, v.map((x) => +(x / n).toFixed(3))]))); const w = await page.evaluate(() => window.__writes);
     console.log('Änderungen je Bild:\n' + Object.entries(w).sort((x, y) => y[1] - x[1]).slice(0, 45).map(([k, v]) => `  ${(v / n).toFixed(2)}  ${k}`).join('\n'));
+  }
+  if (STYLE) {
+    const trees = near.filter((e) => e.name === 'UpdateLayoutTree'), els = trees.map((e) => e.args?.elementCount ?? 0), sel = new Map(); for (const e of ev) if (e.name === 'SelectorStats') for (const s of e.args?.selector_stats?.selector_timings ?? []) { const o = sel.get(s.selector) ?? [0, 0, 0]; o[0] += s['elapsed (us)'] ?? 0; o[1] += s.match_attempts ?? 0; o[2] += s.match_count ?? 0; sel.set(s.selector, o); }
+    const why = new Map(); for (const e of ev) if (/Invalidation/.test(e.name) && e.args?.data) { const x = e.args.data, k = `${e.name.replace('InvalidationTracking', '')} ${x.nodeName ?? ''} ${x.reason ?? ''} ${x.extraData ?? ''} ${x.changedClass ?? x.changedAttribute ?? x.changedPseudo ?? ''} ${(x.selectors ?? []).slice(0, 2).map((s) => s.selector).join(' | ')}`; why.set(k, (why.get(k) ?? 0) + 1); }
+    console.log('Auslöser je Bild:\n' + [...why].sort((x, y) => y[1] - x[1]).slice(0, 30).map(([k, v]) => `  ${(v / n).toFixed(2)}  ${k.slice(0, 220)}`).join('\n'));
+    console.log(`Stil: ${(sum(els) / n).toFixed(1)} Elemente je Bild, höchstens ${Math.max(0, ...els)}`); console.log([...sel].sort((x, y) => y[1][0] - x[1][0]).slice(0, 25).map(([k, v]) => `  ${(v[0] / n).toFixed(1).padStart(6)} µs  ${(v[1] / n).toFixed(1).padStart(6)} Versuche  ${(v[2] / n).toFixed(1).padStart(5)} Treffer  ${k.slice(0, 150)}`).join('\n'));
   }
   const out = { szene: name, bilder: n, zeichnen: gl, rechenzeit: { p50: r1(q(all, 0.5)), p95: r1(q(all, 0.95)), p99: r1(q(all, 0.99)), max: r1(Math.max(0, ...all)) }, ohneBild: { p50: r1(q(own, 0.5)), p95: r1(q(own, 0.95)), p99: r1(q(own, 0.99)), max: r1(Math.max(0, ...own)) },
     teile: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, { mittel: +(sum(v) / n).toFixed(2), p99: r1(q([...v, ...Array(Math.max(0, n - v.length)).fill(0)], 0.99)), max: r1(Math.max(...v)) }])),

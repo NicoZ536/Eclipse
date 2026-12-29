@@ -15,6 +15,7 @@ import { btn } from './core/widgets';
 import { initialFocus, installFocusNav, markFocus, restoreFocus, topLayer, type FocusMark } from './core/focusnav';
 import { PressGuard } from './core/guard';
 import { ScrollEdges } from './core/edges';
+import { hidesAll } from './core/covers';
 import { worldRests } from './core/room';
 import { TurnSign, mustTurn } from './turn';
 import { warmFonts } from './core/fonts';
@@ -59,6 +60,7 @@ import { installStandin } from './cursor/standin';
 
 /** Steht nur, bis das nachgeladene Fenster da ist */ const SOON = 'Einen Moment …';
 
+/** So oft (s) prüft die Oberfläche, ob ein Fenster das Bild ganz abdeckt */ const COVER_S = 0.5;
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, result: resultScreen };
 /** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', board: 'ui_open_archive', harbor: 'ui_open_archive', altar: 'ui_open_sanctuary', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
 /** … und schließt sich so */ const SHUTS: Partial<Record<PanelName, UiSound>> = { map: 'ui_map_close', inventory: 'ui_bag_close' };
@@ -99,7 +101,7 @@ class UiShell implements Ui {
       // Zu mehreren läuft die Welt hinter dem Fenster weiter: Wer dabei zu Boden geht, soll es sehen
       if (e.type === 'downed' && e.actorId === app.session?.localId && this.panel && this.panel !== 'chat' && !this.rests) this.closeAll(); });
     // Geht der letzte Mitspieler, während ein Fenster offen ist, darf die Welt von da an ruhen. Gespräche regeln das selbst: Ihre Antwort braucht einen Schritt.
-    app.on('frame', ({ dt }) => { this.syncDevice(); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && this.rests) app.setPaused(true); if (this.loading.up && this.loading.solid) this.hud?.prepare?.(); else this.hud?.frame?.(dt); /* Titel und Hinweise beginnen erst, wenn man sie sieht */ this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
+    app.on('frame', ({ dt }) => { this.syncDevice(); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && this.rests) app.setPaused(true); if (this.loading.up && this.loading.solid) this.hud?.prepare?.(); else this.hud?.frame?.(dt); /* Titel und Hinweise beginnen erst, wenn man sie sieht */ this.panelView?.frame?.(dt); this.screen?.frame?.(dt); this.hide(dt); });
     input.onAction((a, down) => this.action(a, down));
     root.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = (e.target as Element).closest?.('button:not(:disabled)'); if (b && !b.contains(e.relatedTarget as Node | null)) audio.ui('hover'); }, { passive: true });
     installFocusNav(this, () => this.back());
@@ -190,8 +192,13 @@ class UiShell implements Ui {
     const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), veil = this.loading.up, game = this.app.screen === 'game' || (this.app.screen === 'loading' && !!this.hud);
     this.input.setEnabled(game && !busy && !veil && !this.turn.on); this.root.classList.toggle('busy', busy); this.root.classList.toggle('chatting', this.panel === 'chat' && !this.phone); if (busy || veil || !game) this.wheel?.close(); this.root.classList.toggle('in-game', game); this.root.classList.toggle('resting', this.panel === 'pause'); this.root.classList.toggle('asked', !!(this.asking || this.system.window)); document.body.classList.toggle('fight', game && !busy && !veil && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
     if (this.app.screen === 'game') this.app.setPaused((busy || this.turn.on) && this.rests); this.hush();
-    this.render.calm?.(busy || veil); // auch in Gesellschaft, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
+    this.reveal(); this.render.calm?.(busy || veil); // auch in Gesellschaft, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
   }
+  /** Sekunden bis zum nächsten Blick, ob das offene Fenster das Spielbild ganz abdeckt */ private coverIn = COVER_S;
+  /** Etwas an den Fenstern ändert sich: Ab sofort wird wieder gezeichnet */
+  private reveal() { this.coverIn = COVER_S; this.render.cover?.(false); }
+  /** Am Telefon füllt jedes Fenster den Bildschirm. Dahinter muss die Welt nicht gezeichnet werden: Das Gerät kühlt ab. Nachgemessen wird immer wieder, denn Größe und Gestaltung können sich ändern. */
+  private hide(dt: number) { if (!this.panelView || this.loading.up || (this.coverIn -= dt) > 0) return; this.coverIn = COVER_S; this.render.cover?.(hidesAll(this.panelView.el, this.root)); }
   /** Welt und Musik treten hinter Fenstern zurück, nicht aber hinter Gesprächen und den Einstellungen: Dort will man hören, was man regelt. */
   private hush() { const game = this.app.screen === 'game', p = this.panel; this.audio.focus?.(game && p && p !== 'settings' ? (p === 'pause' ? 'pause' : 'window') : null, game && this.app.paused); }
   /** Seitengrund in der Farbe dessen, was den Bildrand füllt (shell.css): Fenster füllen das Telefon, Rückfragen und Störungen verdunkeln es wieder. Safari bis 18 färbt seine Leisten nach `theme-color`, ab 26 nach dem Seitengrund. */
