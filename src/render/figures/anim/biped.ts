@@ -236,7 +236,7 @@ function inside(a: THREE.Vector3, b: THREE.Vector3, r: number, x: number, y: num
   const ox = wx + dx * s - ex * t, oy = wy + dy * s - ey * t, oz = wz + dz * s - ez * t, d2 = ox * ox + oy * oy + oz * oz; if (d2 >= r * r) return 0;
   const d = Math.sqrt(d2) || 1e-6; OUT[0] = ox / d; OUT[1] = oy / d; OUT[2] = oz / d; OUT[3] = s; return r - d;
 }
-/** So lange (s) klingt die letzte Ausweichlage nach, von der die Suche ausgeht: Sonst wechselte eine Waffe mitten vor dem Leib von Bild zu Bild die günstigere Seite und zitterte. Nur rechts: Kniend hielte es das Gefäß der Linken in der Brust fest */ const STICK = 0.03;
+/** Springt die günstigste Ausweichlage von einem Bild zum nächsten um mehr als FLIP (rad), hält die Waffe ihre Seite, und die alte Lage klingt in STICK (s) ab: Sonst zitterte sie mitten vor dem Leib hin und her. Nur rechts: Kniend hielte es das Gefäß der Linken in der Brust fest */ const FLIP = 0.8, STICK = 0.03;
 /** So schnell weicht eine Hand oder Waffe dem Leib aus (s): stetig, damit nichts springt */ const YIELD = 0.03;
 /** Liegt eine Kugel (Mitte, Halbmesser) sicher außerhalb der Kapsel? Billiger Vortest, am Ergebnis ändert er nichts */
 const clear = (a: THREE.Vector3, b: THREE.Vector3, r: number, x: number, y: number, z: number, size: number) => { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, mx = x - (a.x + b.x) / 2, my = y - (a.y + b.y) / 2, mz = z - (a.z + b.z) / 2, d2 = mx * mx + my * my + mz * mz, far = r + size, l2 = (dx * dx + dy * dy + dz * dz) / 4; /* (√l2 + far)² ≤ 2·(l2 + far²) */ return d2 > 2 * (l2 + far * far); };
@@ -249,7 +249,8 @@ const head = new V(), fix = new Q(), now = new Q();
 /** Was eine Hand hält (`q` = Lage am Griff), dreht sich um den Griff, bis es weder in Rumpf und Beinen noch im Kopf steckt */
 function weaponOut(S: BoneState, o: BipedOpts, o0: number, right: boolean, q: THREE.Quaternion, k: number) {
   const bulk = o.bulk, body = bulk?.body; if (!body) return; if (bulk.folk) k = Math.max(k, right ? 1 : k); const E = right ? bulk.ends.R : bulk.ends.L; if (!E.length) return; const span = right ? bulk.spanR! : bulk.spanL!, h = S.p[o0 + 3]!, e = S.p[o0 + 2]!, l = S.palm / Math.max(1e-6, h.distanceTo(e)), gx = h.x + (h.x - e.x) * l, gy = h.y + (h.y - e.y) * l, gz = h.z + (h.z - e.z) * l;
-  head.set(bulk.x, bulk.y, bulk.z).applyQuaternion(S.q[B.head]!).add(S.p[B.head]!); fix.identity(); if (bulk.folk && right) { const was = S.dodgeR; if (was.w === was.w && was.w < 0.9999) fix.slerp(was, 1 - Math.min(1, S.dt / STICK)); } now.copy(q).premultiply(fix);
+  head.set(bulk.x, bulk.y, bulk.z).applyQuaternion(S.q[B.head]!).add(S.p[B.head]!); fix.identity(); let again = !!bulk.folk && right && S.dodgeR.w < 0.9999; now.copy(q).premultiply(fix);
+  /** Fand die Suche die andere Seite des Leibs, beginnt sie einmal neu, von der letzten Lage aus */ const flipped = () => { if (!again) return false; again = false; if (fix.angleTo(S.dodgeR) < FLIP) return false; fix.identity().slerp(S.dodgeR, 1 - Math.min(1, S.dt / STICK)); now.copy(q).premultiply(fix); return true; };
   for (let pass = 0; pass < 4; pass++) {
     let worst = 0.004, rx = 0, ry = 0, rz = 0, nx = 0, ny = 0, nz = 0;
     // Grobe Vorprüfung: Nur an Körperteilen, denen die umhüllende Kapsel der Waffe nahe kommt, zählen ihre Ecken einzeln
@@ -263,8 +264,8 @@ function weaponOut(S: BoneState, o: BipedOpts, o0: number, right: boolean, q: TH
     }
     // Auch der Boden gibt nicht nach: Eine lange Stange stößt auf, statt in ihm zu verschwinden
     if (S.floor && low) for (let i = 0, lie = right ? sunk(S, v3.set(0, 0, 1).applyQuaternion(q).y) : 0; i < E.length; i += 3) { v3.set(E[i]!, E[i + 1]!, E[i + 2]!).applyQuaternion(now); const deep = 0.01 - lie - gy - v3.y; if (deep > worst) { worst = deep; rx = v3.x; ry = v3.y; rz = v3.z; nx = 0; ny = 1; nz = 0; } }
-    if (worst <= 0.004) break; const r2 = rx * rx + ry * ry + rz * rz, ax = ry * nz - rz * ny, ay = rz * nx - rx * nz, az = rx * ny - ry * nx, s2 = ax * ax + ay * ay + az * az, s = Math.sqrt(s2); if (s < 1e-4) break;
-    q1.setFromAxisAngle(v3.set(ax / s, ay / s, az / s), Math.min(0.6, (worst * 1.05 * s) / Math.max(s2, 0.15 * r2))); now.premultiply(q1); fix.premultiply(q1);
+    if (worst <= 0.004) { if (!flipped()) break; pass = -1; continue; } const r2 = rx * rx + ry * ry + rz * rz, ax = ry * nz - rz * ny, ay = rz * nx - rx * nz, az = rx * ny - ry * nx, s2 = ax * ax + ay * ay + az * az, s = Math.sqrt(s2); if (s < 1e-4) { if (!flipped()) break; pass = -1; continue; }
+    q1.setFromAxisAngle(v3.set(ax / s, ay / s, az / s), Math.min(0.6, (worst * 1.05 * s) / Math.max(s2, 0.15 * r2))); now.premultiply(q1); fix.premultiply(q1); if (pass === 3 && flipped()) pass = -1;
   }
   const give = right ? S.dodgeR : S.dodgeL; if (k < 1) fix.slerp(I, 1 - k); glide(give, right ? S.swayR : S.swayL, fix, S.dt, bulk.folk ? 130 : EASE); q.premultiply(give);
   const under = -0.1 - gy - (right ? sunk(S, -1) : 0); if (S.floor) for (let pass = 0; pass < 2; pass++) { // Der Boden gibt auch der Feder nur eine Handbreit nach, eine steckende Klinge darf so tief, wie sie steckt
