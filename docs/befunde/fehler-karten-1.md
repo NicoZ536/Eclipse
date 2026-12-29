@@ -60,69 +60,69 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 
 | Auftrag | Räume im Bild | vorher | nachher | nachgeprüft |
 |---|---|---|---|---|
-| Die Wegsteine (`woods_fog`) | 9 | schwebt 4, versunken 16 | schwebt 1, versunken 15 | M, B |
-| Die verschwundenen Holzfäller (`woods_cutters`) | 9 | sauber | ufer 1, licht 1 | M, B |
-| Der Rabenjäger (`woods_hunter`) | 9 | sauber | licht 1 | M, B |
-| Die Dornensiegel (`woods_thorns`) | 8 | sauber | licht 1 | M, B |
-| Der Hohle Hirsch (`woods_stag`) | 9 | versunken 2 | versunken 2, licht 1 | M, B |
-| Der verlorene Postsack (`woods_letters`) | 7 | luft 2 | luft 2, ufer 1 | M, B |
-| Kräuter für Maera (`woods_herbs`) | 7 | sauber | sauber | M, B |
-| Die gefangenen Fuhrleute (`woods_wagon`) | 7 | durch 1 | luft 2, licht 1 | M, B |
-| Mehl für den Hof (`woods_flour`) | 6 | sauber | sauber | M, B |
-| Tallas Späher (`woods_scouts`) | 6 | sauber | sauber | M, B |
-| Unruhige Gräber (`woods_graves`) | 6 | sauber | licht 1 | M, B |
-| Faule Wurzeln (`woods_roots`) | 8 | sauber | ufer 2 | M, B |
-| Graumähne (`woods_greymaw`) | 8 | sauber | licht 1 | M, B |
-| Die Nebelfrau (`woods_piper`) | 7 | durch 2 | durch 1, ufer 3, licht 1 | M, B |
-| Balken für den Hof (`valtheris_carpenters`) | 6 | durch 1 | sauber | M, B |
-| Honig gegen Husten (`valtheris_honey`) | 7 | sauber | sauber | M, B |
-| Der Weg zu uns (`valtheris_ambush`) | 7 | sauber | sauber | M, B |
-| Post für den Hof (`valtheris_post`) | 6 | sauber | sauber | M, B |
-| Der Wilderer (`valtheris_poacher`) | 7 | sauber | ufer 1 | M, B |
-| Harz für das Boot (`sanctum_resin`) | 7 | sauber | licht 1 | M, B |
-| Nur kurz Pilze sammeln (`sanctum_mushrooms`) | 7 | luft 43, weg 1 | weg 1, licht 1 | M, B |
-| Keine Kohle mehr (`ash_colliers`) | 6 | sauber | sauber | M, B |
-| Risse im Wald (`cit_forest`) | 7 | schwebt 21, versunken 12, durch 5 | schwebt 13, versunken 12 | M, B |
-| Holz, das im Schnee brennt (`frost_resin`) | 7 | durch 6 | leer 1, licht 1 | M, B |
-| Licht in der Mühle (`doors_mill`) | 9 | schwebt 1 | leer 1, licht 1 | M, B |
-| Die geschwärzte Zeile (`doors_lodge`) | 8 | sauber | sauber | M, B |
-| Der alte Sauerteig (`doors_dough`) | 6 | sauber | licht 1 | M, B |
-| Der Brennholzeintreiber (`doors_collector`) | 7 | luft 3, durch 4 | luft 4 | M, B |
-| Griffe für die Kurbeln (`sands_handles`) | 6 | sauber | leer 1 | M, B |
-| Moos unter den Sohlen (`cellar_moss`) | 6 | versunken 1, luft 39 | versunken 1, ufer 1 | M, B |
-| Rosen für den Garten (`morning_roses`) | 6 | sauber | sauber | M, B |
-| Der Mann mit den Hunden (`hunt_houndmaster`) | 7 | sauber | sauber | M, B |
-| Jubeln auf Befehl (`hunt_banner`) | 6 | sauber | leer 1 | M, B |
-| Dorthin, wo ich damals stand (`hunt_last`) | 7 | sauber | leer 1 | M, B |
+| Die Wegsteine (`woods_fog`) | 9 | schwebt 4, versunken 16 | schwebt 1, versunken 15 | M, B · N5 ☑ B |
+| Die verschwundenen Holzfäller (`woods_cutters`) | 9 | sauber | ufer 1, licht 1 | M, B · N5 ☑ B |
+| Der Rabenjäger (`woods_hunter`) | 9 | sauber | licht 1 | M, B · N5 ☑ B |
+| Die Dornensiegel (`woods_thorns`) | 8 | sauber | licht 1 | M, B · N5 ☑ B |
+| Der Hohle Hirsch (`woods_stag`) | 9 | versunken 2 | versunken 2, licht 1 | M, B · N5 ☑ B |
+| Der verlorene Postsack (`woods_letters`) | 7 | luft 2 | luft 2, ufer 1 | M, B · N5 ☑ B |
+| Kräuter für Maera (`woods_herbs`) | 7 | sauber | sauber | M, B · N5 ☑ B |
+| Die gefangenen Fuhrleute (`woods_wagon`) | 7 | durch 1 | luft 2, licht 1 | M, B · N5 ☑ B |
+| Mehl für den Hof (`woods_flour`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Tallas Späher (`woods_scouts`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Unruhige Gräber (`woods_graves`) | 6 | sauber | licht 1 | M, B · N5 ☑ B |
+| Faule Wurzeln (`woods_roots`) | 8 | sauber | ufer 2 | M, B · N5 ☑ B |
+| Graumähne (`woods_greymaw`) | 8 | sauber | licht 1 | M, B · N5 ☑ B |
+| Die Nebelfrau (`woods_piper`) | 7 | durch 2 | durch 1, ufer 3, licht 1 | M, B · N5 ☑ B |
+| Balken für den Hof (`valtheris_carpenters`) | 6 | durch 1 | sauber | M, B · N5 ☑ B |
+| Honig gegen Husten (`valtheris_honey`) | 7 | sauber | sauber | M, B · N5 ☑ B |
+| Der Weg zu uns (`valtheris_ambush`) | 7 | sauber | sauber | M, B · N5 ☑ B |
+| Post für den Hof (`valtheris_post`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Der Wilderer (`valtheris_poacher`) | 7 | sauber | ufer 1 | M, B · N5 ☑ B |
+| Harz für das Boot (`sanctum_resin`) | 7 | sauber | licht 1 | M, B · N5 ☑ B |
+| Nur kurz Pilze sammeln (`sanctum_mushrooms`) | 7 | luft 43, weg 1 | weg 1, licht 1 | M, B · N5 ☑ B |
+| Keine Kohle mehr (`ash_colliers`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Risse im Wald (`cit_forest`) | 7 | schwebt 21, versunken 12, durch 5 | schwebt 13, versunken 12 | M, B · N5 ☑ B |
+| Holz, das im Schnee brennt (`frost_resin`) | 7 | durch 6 | leer 1, licht 1 | M, B · N5 ☑ B |
+| Licht in der Mühle (`doors_mill`) | 9 | schwebt 1 | leer 1, licht 1 | M, B · N5 ☑ B |
+| Die geschwärzte Zeile (`doors_lodge`) | 8 | sauber | sauber | M, B · N5 ☑ B |
+| Der alte Sauerteig (`doors_dough`) | 6 | sauber | licht 1 | M, B · N5 ☑ B |
+| Der Brennholzeintreiber (`doors_collector`) | 7 | luft 3, durch 4 | luft 4 | M, B · N5 ☑ B |
+| Griffe für die Kurbeln (`sands_handles`) | 6 | sauber | leer 1 | M, B · N5 ☑ B |
+| Moos unter den Sohlen (`cellar_moss`) | 6 | versunken 1, luft 39 | versunken 1, ufer 1 | M, B · N5 ☑ B |
+| Rosen für den Garten (`morning_roses`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Der Mann mit den Hunden (`hunt_houndmaster`) | 7 | sauber | sauber | M, B · N5 ☑ B |
+| Jubeln auf Befehl (`hunt_banner`) | 6 | sauber | leer 1 | M, B · N5 ☑ B |
+| Dorthin, wo ich damals stand (`hunt_last`) | 7 | sauber | leer 1 | M, B · N5 ☑ B |
 
 ### Valtheris
 
 | Auftrag | Räume im Bild | vorher | nachher | nachgeprüft |
 |---|---|---|---|---|
-| Ein Lager in der Stadt (`valtheris_camp`) | 6 | sauber | sauber | M, B |
-| Die Stadtchronik (`valtheris_chronicle`) | 7 | schwebt 1, durch 3 | sauber | M, B |
-| Die Mauerhauptfrau (`valtheris_wall`) | 7 | schwebt 10, versunken 1, luft 7, durch 1 | schwebt 1, versunken 1, luft 4 | M, B |
-| Ein Portal am Marktplatz (`valtheris_market`) | 6 | luft 2 | luft 2, ufer 1 | M, B |
-| Die Torsiegel (`valtheris_seals`) | 7 | luft 1 | luft 1 | M, B |
-| Der Gefallene Wächter (`valtheris_guardian`) | 5 | schwebt 20, luft 13, durch 2 | schwebt 1, luft 13 | M, B |
-| Erz für Brannoc (`valtheris_ore`) | 6 | luft 6 | luft 4 | M, B |
-| Drei vergessene Namen (`valtheris_names`) | 6 | sauber | sauber | M, B |
-| Die letzte Vorstellung (`valtheris_theatre`) | 6 | luft 2, durch 3 | luft 2 | M, B |
-| Drei Brüder und ein Esel (`valtheris_brothers`) | 6 | luft 6 | leer 1 | M, B |
-| Steine für die Hofmauer (`valtheris_masons`) | 8 | luft 13, durch 1 | sauber | M, B |
-| Buchstaben aus Blei (`valtheris_printers`) | 6 | luft 5 | luft 5, pfosten 2 | M, B |
-| Risse im Boden (`valtheris_rifts`) | 7 | schwebt 1, luft 1 | luft 1 | M, B |
-| Karhaz’ Banner (`valtheris_banners`) | 6 | luft 2 | luft 1 | M, B |
-| Ein sehr alter Jahrgang (`valtheris_wine`) | 7 | durch 4 | luft 1 | M, B |
-| Seife für alle (`valtheris_soap`) | 7 | luft 2 | luft 2, ufer 1 | M, B |
-| Der Kerkermeister (`valtheris_jailer`) | 7 | versunken 1, luft 1, durch 1 | versunken 1, luft 1, durch 1 | M, B |
-| Der Nimmersatt (`valtheris_glutton`) | 5 | sauber | luft 24, ufer 1 | M, B |
-| Vierzig Leute vor dem Tor (`valtheris_gate`) | 6 | sauber | sauber | M, B |
-| Ritter ohne Schlaf (`valtheris_knights`) | 6 | durch 1 | sauber | M, B |
-| Corvins Kundschaft (`valtheris_traders`) | 6 | sauber | leer 1 | M, B |
-| Risse im Aquädukt (`valtheris_aqueduct`) | 7 | schwebt 13, durch 1 | schwebt 2, durch 1 | M, B |
-| Der Koloss (`valtheris_giant`) | 5 | schwebt 2 | schwebt 1 | M, B |
-| Brannoc sucht Werkzeug (`valtheris_tools`) | 5 | luft 2 | sauber | M, B |
+| Ein Lager in der Stadt (`valtheris_camp`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Die Stadtchronik (`valtheris_chronicle`) | 7 | schwebt 1, durch 3 | sauber | M, B · N5 ☑ B |
+| Die Mauerhauptfrau (`valtheris_wall`) | 7 | schwebt 10, versunken 1, luft 7, durch 1 | schwebt 1, versunken 1, luft 4 | M, B · N5 ☑ B |
+| Ein Portal am Marktplatz (`valtheris_market`) | 6 | luft 2 | luft 2, ufer 1 | M, B · N5 ☑ B |
+| Die Torsiegel (`valtheris_seals`) | 7 | luft 1 | luft 1 | M, B · N5 ☑ B |
+| Der Gefallene Wächter (`valtheris_guardian`) | 5 | schwebt 20, luft 13, durch 2 | schwebt 1, luft 13 | M, B · N5 ☑ B |
+| Erz für Brannoc (`valtheris_ore`) | 6 | luft 6 | luft 4 | M, B · N5 ☑ B |
+| Drei vergessene Namen (`valtheris_names`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Die letzte Vorstellung (`valtheris_theatre`) | 6 | luft 2, durch 3 | luft 2 | M, B · N5 ☑ B |
+| Drei Brüder und ein Esel (`valtheris_brothers`) | 6 | luft 6 | leer 1 | M, B · N5 ☑ B |
+| Steine für die Hofmauer (`valtheris_masons`) | 8 | luft 13, durch 1 | sauber | M, B · N5 ☑ B |
+| Buchstaben aus Blei (`valtheris_printers`) | 6 | luft 5 | luft 5, pfosten 2 | M, B · N5 ☑ B |
+| Risse im Boden (`valtheris_rifts`) | 7 | schwebt 1, luft 1 | luft 1 | M, B · N5 ☑ B |
+| Karhaz’ Banner (`valtheris_banners`) | 6 | luft 2 | luft 1 | M, B · N5 ☑ B |
+| Ein sehr alter Jahrgang (`valtheris_wine`) | 7 | durch 4 | luft 1 | M, B · N5 ☑ B |
+| Seife für alle (`valtheris_soap`) | 7 | luft 2 | luft 2, ufer 1 | M, B · N5 ☑ B |
+| Der Kerkermeister (`valtheris_jailer`) | 7 | versunken 1, luft 1, durch 1 | versunken 1, luft 1, durch 1 | M, B · N5 ☑ B |
+| Der Nimmersatt (`valtheris_glutton`) | 5 | sauber | luft 24, ufer 1 | M, B · N5 ☑ B |
+| Vierzig Leute vor dem Tor (`valtheris_gate`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Ritter ohne Schlaf (`valtheris_knights`) | 6 | durch 1 | sauber | M, B · N5 ☑ B |
+| Corvins Kundschaft (`valtheris_traders`) | 6 | sauber | leer 1 | M, B · N5 ☑ B |
+| Risse im Aquädukt (`valtheris_aqueduct`) | 7 | schwebt 13, durch 1 | schwebt 2, durch 1 | M, B · N5 ☑ B |
+| Der Koloss (`valtheris_giant`) | 5 | schwebt 2 | schwebt 1 | M, B · N5 ☑ B |
+| Brannoc sucht Werkzeug (`valtheris_tools`) | 5 | luft 2 | sauber | M, B · N5 ☑ B |
 | Elf Kinder, ein Holzpferd (`valtheris_toys`) | 6 | luft 25 | luft 15 | M, B |
 | Ein Licht für Verirrte (`valtheris_beacon`) | 5 | luft 1 | sauber | M, B |
 | Schilde für den Sandplatz (`valtheris_shields`) | 6 | sauber | sauber | M, B |
@@ -148,85 +148,85 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 
 | Auftrag | Räume im Bild | vorher | nachher | nachgeprüft |
 |---|---|---|---|---|
-| Dreimal kurz (`cellar_knocks`) | 6 | luft 11, durch 1 | luft 11 | M, B |
-| Der lauteste Mann der Stadt (`cellar_crier`) | 7 | durch 2 | sauber | M, B |
-| Wer hat die Essensglocke? (`cellar_bell`) | 6 | sauber | sauber | M, B |
-| Frisches Brot (`cellar_oven`) | 7 | luft 1, durch 2 | luft 1, leer 1 | M, B |
-| Alle an die Hand (`cellar_walk`) | 7 | durch 4 | sauber | M, B |
-| Osric, der Ratsherr (`cellar_osric`) | 6 | luft 1 | luft 1 | M, B |
-| Dreimal dieselbe Karte (`cellar_seekers`) | 7 | luft 1 | luft 2, leer 1 | M, B |
-| Akten, Akten, Akten (`cellar_files`) | 6 | sauber | sauber | M, B |
-| Drei Türen quietschen (`cellar_hinges`) | 6 | durch 2 | sauber | M, B |
-| Der Balkendieb (`cellar_beams`) | 6 | luft 10, durch 1 | sauber | M, B |
-| Wo keine Kerze brennt (`cellar_dark`) | 6 | sauber | sauber | M, B |
-| Besuch für Familie Lindner (`cellar_family`) | 6 | durch 3 | sauber | M, B |
-| Fledermäuse in den Glocken (`cellar_bats`) | 6 | luft 3, durch 4 | luft 3 | M, B |
-| Urgroßvaters Schlösser (`cellar_locks`) | 6 | luft 1 | luft 1 | M, B |
+| Dreimal kurz (`cellar_knocks`) | 6 | luft 11, durch 1 | luft 11 | M, B · N5 ☑ B |
+| Der lauteste Mann der Stadt (`cellar_crier`) | 7 | durch 2 | sauber | M, B · N5 ☑ B |
+| Wer hat die Essensglocke? (`cellar_bell`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Frisches Brot (`cellar_oven`) | 7 | luft 1, durch 2 | luft 1, leer 1 | M, B · N5 ☑ B |
+| Alle an die Hand (`cellar_walk`) | 7 | durch 4 | sauber | M, B · N5 ☑ B |
+| Osric, der Ratsherr (`cellar_osric`) | 6 | luft 1 | luft 1 | M, B · N5 ☑ B |
+| Dreimal dieselbe Karte (`cellar_seekers`) | 7 | luft 1 | luft 2, leer 1 | M, B · N5 ☑ B |
+| Akten, Akten, Akten (`cellar_files`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Drei Türen quietschen (`cellar_hinges`) | 6 | durch 2 | sauber | M, B · N5 ☑ B |
+| Der Balkendieb (`cellar_beams`) | 6 | luft 10, durch 1 | sauber | M, B · N5 ☑ B |
+| Wo keine Kerze brennt (`cellar_dark`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Besuch für Familie Lindner (`cellar_family`) | 6 | durch 3 | sauber | M, B · N5 ☑ B |
+| Fledermäuse in den Glocken (`cellar_bats`) | 6 | luft 3, durch 4 | luft 3 | M, B · N5 ☑ B |
+| Urgroßvaters Schlösser (`cellar_locks`) | 6 | luft 1 | luft 1 | M, B · N5 ☑ B |
 
 ### Heiligtum
 
 | Auftrag | Räume im Bild | vorher | nachher | nachgeprüft |
 |---|---|---|---|---|
-| Die alten Schleusen (`sanctum_sluices`) | 8 | versunken 14, durch 5 | versunken 14, durch 1, ufer 1 | M, B |
-| Der rote Schal (`sanctum_brother`) | 8 | versunken 1, luft 1, durch 1 | versunken 1, ufer 1 | M, B |
-| Der Oberpriester (`sanctum_priest`) | 8 | versunken 3 | versunken 2 | M, B |
-| Elins Hefte (`sanctum_notebooks`) | 8 | durch 8 | sauber | M, B |
-| Die drei Glocken (`sanctum_bells`) | 7 | versunken 3, luft 1, durch 1 | luft 2 | M, B |
-| Das Ertrunkene Orakel (`sanctum_oracle`) | 6 | versunken 12 | versunken 12, leer 1 | M, B |
-| Verkauft ist verkauft (`sanctum_pearls`) | 6 | luft 2, durch 3 | luft 2, durch 2, ufer 1 | M, B |
-| Wasser für die Toten (`sanctum_water`) | 6 | luft 1, durch 1 | luft 1, ufer 1 | M, B |
-| Das leere Boot (`sanctum_fishers`) | 6 | versunken 2, luft 7, durch 19 | versunken 2, luft 8 | M, B |
-| Sie wollten nur beten (`sanctum_pilgrims`) | 7 | versunken 2, durch 17 | versunken 4, durch 5 | M, B |
-| Ysoldes Zeichner (`sanctum_painters`) | 6 | durch 65 | sauber | M, B |
-| Altäre in der Tiefe (`sanctum_altars`) | 7 | durch 1 | luft 1 | M, B |
-| Eiskalte Kristalle (`sanctum_crystals`) | 7 | schwebt 3, versunken 7, durch 3 | versunken 6, ufer 1 | M, B |
-| Der Fährmann (`sanctum_ferryman`) | 6 | versunken 3, durch 5 | versunken 1 | M, B |
-| Der falsche Priester (`sanctum_liar`) | 6 | durch 2 | sauber | M, B |
-| Der Muschelriese (`sanctum_shell`) | 6 | luft 3, durch 3 | ufer 1 | M, B |
-| Ysoldes großer Ausflug (`sanctum_visit`) | 6 | versunken 12, durch 3 | versunken 15, ufer 3 | M, B |
-| Corvins Lieferung (`sanctum_boat`) | 5 | versunken 5, luft 2, durch 5 | luft 3, ufer 1 | M, B |
-| Ein Dach für die Schmiede (`sanctum_copper`) | 6 | durch 5 | sauber | M, B |
-| Schwarzes Wasser (`sanctum_blackwater`) | 6 | schwebt 1, versunken 5 | versunken 4, luft 2 | M, B |
-| Ein Paar für die Kapelle (`sanctum_wedding`) | 7 | versunken 1, durch 2 | versunken 1 | M, B |
-| Die Orgel, die nie schläft (`sanctum_organ`) | 8 | versunken 3, durch 2 | versunken 3, ufer 1 | M, B |
-| Decken für die Neuen (`sanctum_blankets`) | 9 | durch 7 | sauber | M, B |
-| Corvin zählt nach (`sanctum_wells`) | 7 | durch 1 | sauber | M, B |
-| Drei Feuer für die Boote (`sanctum_seamarks`) | 7 | luft 5, durch 12 | luft 3, durch 3, leer 1 | M, B |
-| Der Duft von frischem Brot (`sanctum_cook`) | 7 | luft 4, durch 19 | versunken 1, luft 1 | M, B |
-| Salz für den Winter (`sanctum_salt`) | 7 | schwebt 1, versunken 44, durch 26 | ufer 2, leer 1 | M, B |
-| Der gemalte Himmel (`sanctum_stars`) | 6 | schwebt 2, versunken 12 | versunken 12 | M, B |
-| Tallas alte Schüler (`sanctum_talla`) | 5 | versunken 1, luft 1, durch 3 | versunken 1, luft 1 | M, B |
-| Salbe gegen Brandwunden (`ash_corals`) | 8 | durch 11 | durch 3 | M, B |
-| Der Netzfischer (`ash_netman`) | 7 | versunken 10, durch 11 | versunken 4, durch 2 | M, B |
-| Drei Taucher (`cit_divers`) | 8 | schwebt 3, versunken 3, luft 1, durch 4 | schwebt 3, versunken 3, luft 1 | M, B |
-| Der gestohlene Ofen (`doors_bath`) | 8 | luft 7, durch 1 | luft 5 | M, B |
-| Kein Boot verlässt den Steg (`doors_boathouse`) | 8 | durch 4 | sauber | M, B |
-| Heißes Wasser für alle (`doors_stove`) | 6 | durch 4 | leer 1 | M, B |
-| Zum vierten Mal dieselben drei (`doors_couriers`) | 6 | versunken 3, durch 5 | versunken 3 | M, B |
-| Pulver für blinde Spiegel (`sands_polishing`) | 6 | versunken 2, durch 4 | versunken 2 | M, B |
-| Wohin das Wasser fließt (`sea_charts`) | 6 | luft 1, durch 1 | sauber | M, B |
-| Drei Boote im Weg (`hunt_ferryman`) | 7 | luft 2 | luft 2, ufer 2 | M, B |
-| Der Doktor lässt niemanden schlafen (`hunt_surgeon`) | 6 | sauber | sauber | M, B |
+| Die alten Schleusen (`sanctum_sluices`) | 8 | versunken 14, durch 5 | versunken 14, durch 1, ufer 1 | M, B · N5 ☑ B |
+| Der rote Schal (`sanctum_brother`) | 8 | versunken 1, luft 1, durch 1 | versunken 1, ufer 1 | M, B · N5 ☑ B |
+| Der Oberpriester (`sanctum_priest`) | 8 | versunken 3 | versunken 2 | M, B · N5 ☑ B |
+| Elins Hefte (`sanctum_notebooks`) | 8 | durch 8 | sauber | M, B · N5 ☑ B |
+| Die drei Glocken (`sanctum_bells`) | 7 | versunken 3, luft 1, durch 1 | luft 2 | M, B · N5 ☑ B |
+| Das Ertrunkene Orakel (`sanctum_oracle`) | 6 | versunken 12 | versunken 12, leer 1 | M, B · N5 ☑ B |
+| Verkauft ist verkauft (`sanctum_pearls`) | 6 | luft 2, durch 3 | luft 2, durch 2, ufer 1 | M, B · N5 ☑ B |
+| Wasser für die Toten (`sanctum_water`) | 6 | luft 1, durch 1 | luft 1, ufer 1 | M, B · N5 ☑ B |
+| Das leere Boot (`sanctum_fishers`) | 6 | versunken 2, luft 7, durch 19 | versunken 2, luft 8 | M, B · N5 ☑ B |
+| Sie wollten nur beten (`sanctum_pilgrims`) | 7 | versunken 2, durch 17 | versunken 4, durch 5 | M, B · N5 ☑ B |
+| Ysoldes Zeichner (`sanctum_painters`) | 6 | durch 65 | sauber | M, B · N5 ☑ B |
+| Altäre in der Tiefe (`sanctum_altars`) | 7 | durch 1 | luft 1 | M, B · N5 ☑ B |
+| Eiskalte Kristalle (`sanctum_crystals`) | 7 | schwebt 3, versunken 7, durch 3 | versunken 6, ufer 1 | M, B · N5 ☑ B |
+| Der Fährmann (`sanctum_ferryman`) | 6 | versunken 3, durch 5 | versunken 1 | M, B · N5 ☑ B |
+| Der falsche Priester (`sanctum_liar`) | 6 | durch 2 | sauber | M, B · N5 ☑ B |
+| Der Muschelriese (`sanctum_shell`) | 6 | luft 3, durch 3 | ufer 1 | M, B · N5 ☑ B |
+| Ysoldes großer Ausflug (`sanctum_visit`) | 6 | versunken 12, durch 3 | versunken 15, ufer 3 | M, B · N5 ☑ B |
+| Corvins Lieferung (`sanctum_boat`) | 5 | versunken 5, luft 2, durch 5 | luft 3, ufer 1 | M, B · N5 ☑ B |
+| Ein Dach für die Schmiede (`sanctum_copper`) | 6 | durch 5 | sauber | M, B · N5 ☑ B |
+| Schwarzes Wasser (`sanctum_blackwater`) | 6 | schwebt 1, versunken 5 | versunken 4, luft 2 | M, B · N5 ☑ B |
+| Ein Paar für die Kapelle (`sanctum_wedding`) | 7 | versunken 1, durch 2 | versunken 1 | M, B · N5 ☑ B |
+| Die Orgel, die nie schläft (`sanctum_organ`) | 8 | versunken 3, durch 2 | versunken 3, ufer 1 | M, B · N5 ☑ B |
+| Decken für die Neuen (`sanctum_blankets`) | 9 | durch 7 | sauber | M, B · N5 ☑ B |
+| Corvin zählt nach (`sanctum_wells`) | 7 | durch 1 | sauber | M, B · N5 ☑ B |
+| Drei Feuer für die Boote (`sanctum_seamarks`) | 7 | luft 5, durch 12 | luft 3, durch 3, leer 1 | M, B · N5 ☑ B |
+| Der Duft von frischem Brot (`sanctum_cook`) | 7 | luft 4, durch 19 | versunken 1, luft 1 | M, B · N5 ☑ B |
+| Salz für den Winter (`sanctum_salt`) | 7 | schwebt 1, versunken 44, durch 26 | ufer 2, leer 1 | M, B · N5 ☑ B |
+| Der gemalte Himmel (`sanctum_stars`) | 6 | schwebt 2, versunken 12 | versunken 12 | M, B · N5 ☑ B |
+| Tallas alte Schüler (`sanctum_talla`) | 5 | versunken 1, luft 1, durch 3 | versunken 1, luft 1 | M, B · N5 ☑ B |
+| Salbe gegen Brandwunden (`ash_corals`) | 8 | durch 11 | durch 3 | M, B · N5 ☑ B |
+| Der Netzfischer (`ash_netman`) | 7 | versunken 10, durch 11 | versunken 4, durch 2 | M, B · N5 ☑ B |
+| Drei Taucher (`cit_divers`) | 8 | schwebt 3, versunken 3, luft 1, durch 4 | schwebt 3, versunken 3, luft 1 | M, B · N5 ☑ B |
+| Der gestohlene Ofen (`doors_bath`) | 8 | luft 7, durch 1 | luft 5 | M, B · N5 ☑ B |
+| Kein Boot verlässt den Steg (`doors_boathouse`) | 8 | durch 4 | sauber | M, B · N5 ☑ B |
+| Heißes Wasser für alle (`doors_stove`) | 6 | durch 4 | leer 1 | M, B · N5 ☑ B |
+| Zum vierten Mal dieselben drei (`doors_couriers`) | 6 | versunken 3, durch 5 | versunken 3 | M, B · N5 ☑ B |
+| Pulver für blinde Spiegel (`sands_polishing`) | 6 | versunken 2, durch 4 | versunken 2 | M, B · N5 ☑ B |
+| Wohin das Wasser fließt (`sea_charts`) | 6 | luft 1, durch 1 | sauber | M, B · N5 ☑ B |
+| Drei Boote im Weg (`hunt_ferryman`) | 7 | luft 2 | luft 2, ufer 2 | M, B · N5 ☑ B |
+| Der Doktor lässt niemanden schlafen (`hunt_surgeon`) | 6 | sauber | sauber | M, B · N5 ☑ B |
 
 ### Nebelmeer
 
 | Auftrag | Räume im Bild | vorher | nachher | nachgeprüft |
 |---|---|---|---|---|
-| Lichter im Nebel (`sea_pilot`) | 5 | versunken 6, durch 5 | sauber | M, B |
-| Der Netzmeister (`sea_net`) | 7 | durch 5 | sauber | M, B |
-| Die Nebelglocken (`sea_bells`) | 6 | versunken 4, durch 6 | sauber | M, B |
-| Holz für die Heimfahrt (`sea_keel`) | 7 | luft 2, durch 16 | luft 5, leer 1 | M, B |
-| Das dritte Feuer (`sea_beacon`) | 6 | luft 2, durch 11 | luft 2 | M, B |
-| Kapitänin Runa (`sea_runa`) | 5 | versunken 3, durch 5 | sauber | M, B |
-| Onnos Neffen (`sea_nephews`) | 6 | durch 6 | luft 2 | M, B |
-| Flaschenpost (`sea_bottles`) | 5 | versunken 9, durch 3 | luft 1 | M, B |
-| Einmal nicht nur Hering (`sea_dill`) | 6 | durch 2 | luft 3, leer 1 | M, B |
-| Der alte Zwicker (`sea_crab`) | 6 | durch 4 | luft 9, ufer 3 | M, B |
-| Umzug mit Hühnern (`sea_families`) | 5 | versunken 6, durch 8 | sauber | M, B |
-| Falsche Laternen (`sea_lures`) | 5 | versunken 4, luft 2, durch 3 | luft 2 | M, B |
-| Schon ausgepreist (`sea_amber`) | 6 | luft 5, durch 10 | luft 4 | M, B |
-| Nacht über dem Riff (`sea_dark`) | 6 | luft 2, durch 3 | luft 3 | M, B |
-| Elskes Herzen (`sea_hearts`) | 6 | luft 10, durch 10 | luft 13 | M, B |
+| Lichter im Nebel (`sea_pilot`) | 5 | versunken 6, durch 5 | sauber | M, B · N5 ☑ B |
+| Der Netzmeister (`sea_net`) | 7 | durch 5 | sauber | M, B · N5 ☑ B |
+| Die Nebelglocken (`sea_bells`) | 6 | versunken 4, durch 6 | sauber | M, B · N5 ☑ B |
+| Holz für die Heimfahrt (`sea_keel`) | 7 | luft 2, durch 16 | luft 5, leer 1 | M, B · N5 ☑ B |
+| Das dritte Feuer (`sea_beacon`) | 6 | luft 2, durch 11 | luft 2 | M, B · N5 ☑ B |
+| Kapitänin Runa (`sea_runa`) | 5 | versunken 3, durch 5 | sauber | M, B · N5 ☑ B |
+| Onnos Neffen (`sea_nephews`) | 6 | durch 6 | luft 2 | M, B · N5 ☑ B |
+| Flaschenpost (`sea_bottles`) | 5 | versunken 9, durch 3 | luft 1 | M, B · N5 ☑ B |
+| Einmal nicht nur Hering (`sea_dill`) | 6 | durch 2 | luft 3, leer 1 | M, B · N5 ☑ B |
+| Der alte Zwicker (`sea_crab`) | 6 | durch 4 | luft 9, ufer 3 | M, B · N5 ☑ B |
+| Umzug mit Hühnern (`sea_families`) | 5 | versunken 6, durch 8 | sauber | M, B · N5 ☑ B |
+| Falsche Laternen (`sea_lures`) | 5 | versunken 4, luft 2, durch 3 | luft 2 | M, B · N5 ☑ B |
+| Schon ausgepreist (`sea_amber`) | 6 | luft 5, durch 10 | luft 4 | M, B · N5 ☑ B |
+| Nacht über dem Riff (`sea_dark`) | 6 | luft 2, durch 3 | luft 3 | M, B · N5 ☑ B |
+| Elskes Herzen (`sea_hearts`) | 6 | luft 10, durch 10 | luft 13 | M, B · N5 ☑ B |
 
 ### Himmelskette
 
@@ -529,3 +529,35 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 - In `trim.ts` sind neu: `beds`, `moored`, `inLine` und die Wegprobe in `brim` (eigener Commit). `world.ways` sanctum und `world.quests` sea_lures sind damit grün.
 - Eine Nachricht an deine Session ließ sich von hier nicht zustellen (vertrauenswürdiges Gerät verlangt), darum steht alles hier.
 - Doppelte Gitter auf kurzen Wegen der Kette (freie Karte 3, Raum 7): Beide Räume setzen ihr Tor, dazwischen liegen 2 m. Es funktioniert, sieht aber doppelt aus. Ein Tor wegzulassen wäre ein Eingriff in die Kampfregeln, darum nicht geändert.
+
+## 11. Nachprüfung (Session N5)
+
+Zweig `claude/nach-karten-1`. Eigene Bilder mit anderem Startwert (11 statt 7), anderem Ausschnitt (`--zoom 1.9`, der ganze Raum) und eigenen freien Karten (31 bis 42). „N5 ☑ B“ in den Tabellen heißt: jeder Raum des Auftrags von N5 selbst im Bild gesehen, Verdächtiges vergrößert.
+
+### Neu gefunden und behoben
+
+| Nr. | Wo | Was | Ursache | Behoben in |
+|---|---|---|---|---|
+| N5-1 | Kette 1, 3, 9; Nebelmeer 1, 4, 6, 7, 8, 9, 11; „Die Orgel, die nie schläft“; „Gift für unseren Brunnen“ | zwei Tore dicht hintereinander (0 bis 5 m), im Nebelmeer 7 genau aufeinander | jeder Kampfraum setzte sein eigenes Tor | ein gemeinsames Tor: `gen/validate.ts` `join`, Verhalten in `sim/world/shared.ts` |
+| N5-2 | Land im Morgen, freie Karte 11 | zwei Tore desselben Raums, 2 m auseinander | zwei Wege durch fast dieselbe Öffnung | `gen/validate.ts` |
+| N5-3 | „Die dunklen Kristalle“ (`cit_crystals`) | Karte je Startwert zu verschieden (0,6988) | Räume rückten bis 2,2 m, bei schmalen, zerklüfteten Höhlen macht das fast ein Drittel der Fläche aus; der Wert lag schon vorher bei 0,7001. Das neue Wegbrechen schmaler Simse gab den Rest | `Layout.sway` = 1,4 m für diese Karte; schlechtester Wert jetzt 0,81 |
+| N5-4 | Heiligtum, Ringbecken und Kanäle („Das Ertrunkene Orakel“, „Der Oberpriester“) | Kanäle sahen trocken aus, darin dunkle Flecken | Grund und Uferlinie wurden bei zwei Feldern Breite weggeglättet, der helle Ufersaum füllte den Rest | `environment/field.ts` `slim`, `liquids.ts` |
+| N5-5 | „Ysoldes großer Ausflug“ | vom Ringbecken stand nur noch ein Viertel, gerade abgeschnitten | Wasser wich nur dort, wo etwas stand | `gen/shore.ts`: Fällt ein Stück trocken, folgen die übrigen |
+| N5-6 | Jagd „Drei Boote im Weg“, „Imkes Ankerplatz“ | Zelt und brennendes Lagerfeuer stehen im Wasser | Lager der Jagd fehlte in der Uferregel | `gen/shore.ts` `FIRE` |
+| N5-7 | Wald | kleine ausgefranste Pfützen (bis drei mal drei Felder) mitten im Boden | Grenze für Reste zu niedrig | `gen/shore.ts` `HOLE` |
+| N5-8 | Wald | Beete, Weizen, Heuhaufen, Leuchtpilze, Truhen und Krüge stehen im Wasser | fehlten in der Regel aus dem letzten Stand | `gen/ashore.ts` |
+| N5-9 | „Der Netzmeister“ | zwei schmale Wasserkerben wie Risse in den Planken | Rest zwischen Raumrand und Weg | `gen/validate.ts` `settle` |
+| N5-10 | Valtheris 505, Heiligtum 202 | Farn an der Schaukel, Staffelei am Farn (bekannt) | dünne Beine fehlten im Umriss | `tools/outlines.ts` (genauer Umriss), `gen/trim.ts` |
+| N5-11 | überall, wo Karren mit Maultier stehen | Decke leuchtet orange (bekannt) | reines Rot im warmen Licht | `tools/modelle/nachbesserungen.mjs` |
+
+### Das gemeinsame Tor
+
+- Es steht nur dort, wo die beiden Tore weniger als 5 m auseinander wären und eines allein beide Räume dicht hält.
+- Es verhält sich wie zwei Tore hintereinander: Es öffnet erst, wenn keiner der beiden Räume es mehr geschlossen hält. Ein Bosstor bleibt darum nach dem Kampf nebenan versiegelt.
+- `tests/world.gates.test.ts` prüft beide Seiten, allein und zu zweit: Wer drin ist, kommt nicht hinaus, wer draußen steht, wird hereingeholt, nach dem Sieg ist offen.
+- Tests, die Tore eines Raums zählen, zählen jetzt auch das gemeinsame mit (`bars`). Keine Grenze wurde geändert.
+
+### Bekannte Punkte
+
+- **Nebelmeer 404 (Fässer), Runenplatten der Unterstadt, Wald 9014:** nachgemessen, keine Berührung mehr.
+- **Wald 9016:** Ein toter Baum lehnt mit 0,07 m² am Wurzelfuß eines Riesenbaums. Im Bild wächst er daneben, bleibt so.
