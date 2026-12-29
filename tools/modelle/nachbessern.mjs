@@ -325,7 +325,13 @@ function restore(d, { marks, box, most = 0.03 }) {
     for (const g of groups) {
       const over = []; for (const f of g.faces) for (const w of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [1 / 3, 1 / 3, 1 / 3]]) { const [x, y, z] = [0, 1, 2].map((k) => w.reduce((n, part, c) => n + part * P[f[c] * 3 + k], 0)); over.push(front(x, y) - z); }
       const dz = Math.min(most, Math.max(0, ...over) + 0.0015), twin = new Map(), at = new Map(); // eigene Orte, sonst zöge die gröbere Haut die Kante mit
-      for (const f of g.faces) out.push(...f.map((v) => { let i = twin.get(v); if (i === undefined) { const q = d.place[v]; if (!at.has(q)) at.set(q, next++); twin.set(v, (i = copy(v, at.get(q), d.look[v], dz))); } return i; }));
+      const edges = new Map();
+      for (const f of g.faces) {
+        const own = f.map((v) => { let i = twin.get(v); if (i === undefined) { const q = d.place[v]; if (!at.has(q)) at.set(q, next++); twin.set(v, (i = copy(v, at.get(q), d.look[v], dz))); } return i; }); out.push(...own);
+        own.forEach((a, k) => { const b = own[(k + 1) % 3], back = `${place[b]},${place[a]}`; if (edges.get(back)?.length) edges.get(back).pop(); else { const key = `${place[a]},${place[b]}`; edges.set(key, [...(edges.get(key) ?? []), [a, b]]); } });
+      }
+      // Zerlegte Figuren müssen überall geschlossen sein: Der Rand läuft hinter dem Zug in einem Punkt zusammen
+      if (d.cuts) { const v = g.faces[0][0], tip = copy(v, next++, d.look[v]), all = [...twin.values()]; for (let k = 0; k < 3; k++) position[tip * 3 + k] = all.reduce((n, q) => n + position[q * 3 + k], 0) / all.length - (k === 2 ? 0.02 : 0); for (const [a, b] of [...edges.values()].flat()) out.push(b, a, tip); }
     }
     return Uint32Array.from(out);
   });
