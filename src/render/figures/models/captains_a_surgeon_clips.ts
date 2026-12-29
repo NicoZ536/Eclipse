@@ -1,7 +1,8 @@
 /** Bewegungen Doktor Veits. Lange Glieder, sparsame, genaue Gesten; nur die Säge führt er mit aller Kraft. Berührung bei u = 1,06. */
 import type { Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
-import { C, STAY, act, bell, blow, scene } from './captains_a_kit';
+import { C, STAY, bell, scene } from './captains_a_kit';
+import { deed, hit, over } from './captains_force';
 import { jar, pant, ramp, tremble } from './wardens_b_kit';
 
 const pulls = (id: string) => id === 'vt_syringe' || id === 'vt_ether' || id === 'vt_flasks';
@@ -44,9 +45,35 @@ const BACK: Key[] = [
   { u: 0.7, hip: [0, -0.3, 0.02], hipR: [0.2, 0, 0], spine: [0.3, 0, 0], chest: [0.2, 0, 0], head: [-0.6, 0, 0], R: [-0.5, -0.4, 0.4], L: [0.4, -0.3, 0.5], fR: [-0.05, 0, -0.14, 0.3], fL: [0.05, 0, 0.14, 0.3] }, { u: 1.2, hip: [0, 0.02, -0.02], hipR: [-0.24, 0, 0], spine: [0.1, 0, 0], chest: [0.1, 0, 0], head: [-0.2, 0, 0], R: [-0.8, 0.1, 0.3], dR: [-0.6, 0.6, 0.5], L: [0.8, 0.1, 0.3], dL: [0.6, 0.6, 0.5], fR: [-0.04, 0.24, 0.3, 0.2], fL: [0.04, 0.2, 0.16, 0.6] }, { u: 1.7, hip: [0, -0.06, -0.06], hipR: [-0.16, 0, 0], fR: [-0.05, 0.08, -0.1, 0.4], fL: [0.05, 0.16, 0.3, -0.2] },
   { u: 2.1, hip: [0, -0.3, -0.12], hipR: [0.16, 0, 0], spine: [0.3, 0, 0], chest: [0.24, 0, 0], head: [-0.56, 0, 0.08], R: [-0.66, -0.3, 0.3], L: [0.6, -0.2, 0.4], dL: [0.2, 0.7, 0.6], fR: [-0.06, 0, -0.3, 0.4], fL: [0.06, 0, 0.26] },
 ];
+// Saubere Schnitte: Er misst erst mit der Spitze ab, wo er ansetzt, hebt die Brauen und schneidet dann ohne einen Schritt zu viel
+const INCISE: Key[] = over(CUTS, [
+  { u: 0.16, hip: [0, -0.1, 0.04], hipR: [0.12, 0.1, 0], spine: [0.28, 0.06, 0], chest: [0.2, 0.08, 0], head: [-0.5, -0.1, 0.16], L: [0.1, 0.2, 0.86], dL: [0, 0.1, 1] }, { u: 0.27, hip: [0, -0.1, 0.04], head: [-0.5, -0.1, -0.12], L: [-0.06, 0.24, 0.86], dL: [-0.1, 0.0, 1] },
+  { u: 0.64, hip: [0, -0.18, -0.12], hipR: [0.08, -0.42, 0], spine: [0.18, -0.2, 0], chest: [0.12, -0.34, 0], head: [-0.34, 0.66, 0.06], L: [-0.3, 0.0, 0.52], dL: [-0.88, 0.34, 0.2] }, { u: 0.86, R: [-0.62, -0.5, -0.24], fL: [0.04, 0.14, 0.14, -0.25] },
+  // streift die Klinge am Ärmel ab
+  { u: 2.36, hip: [0, -0.16, 0.06], hipR: [0.1, -0.1, 0], spine: [0.24, -0.04, 0], chest: [0.2, -0.04, 0], head: [-0.3, 0.1, 0.14], R: [-0.24, -0.34, 0.56], dR: [0.2, 0.1, 0.96], L: [0.0, -0.2, 0.6], dL: [-0.8, 0.2, 0.4], fR: [-0.05, 0, 0.2], fL: [0.05, 0, -0.2] }, { u: 2.56, L: [0.24, -0.2, 0.56], dL: [-0.6, 0.3, 0.7] },
+]);
+/** Versteck: überdosiert. Erst das Skalpell, dann reißt die Säge von der anderen Seite nach */
+const FRENZY: Key[] = over(CUTS, [
+  { u: 0.2, hip: [0, -0.24, 0], hipR: [0.2, 0.2, 0], spine: [0.34, 0.1, 0], chest: [0.26, 0.1, 0.1], head: [-0.5, -0.3, 0.3], L: [0.5, 0.1, 0.4], R: [-0.7, -0.2, 0.2] }, { u: 0.86, hip: [0, -0.32, -0.18], L: [-0.4, 0.14, 0.46], R: [-0.76, -0.1, -0.3], dR: [-0.6, 0.1, 0.8] },
+  { u: 1.34, R: [-0.7, 0.2, -0.2], dR: [-0.6, 0.7, -0.4] }, { u: 1.58, hip: [0.0, -0.2, 0.12], hipR: [0.1, -0.6, 0], spine: [0.14, -0.26, 0], chest: [0.02, -0.36, 0.08], head: [-0.36, 0.9, 0], R: [-0.62, 0.5, -0.24], dR: [-0.4, 0.7, -0.6], L: [0.6, 0.0, 0.5], fR: [-0.05, 0.07, -0.1, 0.4], fL: [0.05, 0, 0.36] },
+  { u: 1.84, hip: [0, -0.38, 0.3], hipR: [0.32, 0.1, 0], spine: [0.3, 0.06, 0], chest: [0.2, 0.08, 0], head: [-0.7, -0.1, 0], R: [-0.2, 0.2, 0.94], dR: [-0.1, -0.06, 0.99], L: [0.6, -0.2, 0.0], dL: [0.5, 0.4, 0.7] }, { u: 2.06, hip: [0.02, -0.4, 0.3], hipR: [0.34, 0.44, 0], spine: [0.3, 0.24, 0], chest: [0.2, 0.32, 0], head: [-0.7, -0.8, 0], R: [0.3, -0.3, 0.84], dR: [0.7, -0.3, 0.6], L: [0.7, -0.2, -0.2] }, { u: 2.4, hip: [0, -0.24, 0.06], head: [-0.4, 0.1, -0.3], R: [-0.4, -0.5, 0.4] },
+]);
+// Knochensäge: legt das Blatt an, misst, stemmt den Fuß auf und zieht dreimal durch
+const AMPUTATE: Key[] = over(SAW, [
+  { u: 0.18, two: 1, hip: [0, -0.14, 0.04], hipR: [0.14, 0, 0], spine: [0.26, 0, 0], chest: [0.2, 0, 0], head: [-0.44, 0, 0.2], R: [-0.1, 0.06, 0.82], dR: [0, 0.0, 1] }, { u: 0.36, two: 1, hip: [0, -0.16, -0.02], hipR: [0.1, -0.16, 0], spine: [0.2, -0.05, 0], chest: [0.12, -0.08, 0], head: [-0.36, 0.2, 0.1], R: [-0.26, 0.1, 0.62], dR: [-0.06, 0.7, 0.7] }, { u: 0.42, two: 1, R: [-0.3, 0.14, 0.56], dR: [-0.1, 0.8, 0.56] }, { u: 0.66, two: 1, hip: [0, -0.1, -0.12], hipR: [0, -0.24, 0], spine: [0, -0.08, 0], chest: [-0.06, -0.14, 0.05], head: [-0.16, 0.3, 0.06], R: [-0.36, 0.3, 0.42], dR: [-0.2, 0.97, 0.05] },
+  { u: 0.86, two: 1, hip: [0, -0.02, -0.18], R: [-0.28, 0.66, 0.22], dR: [-0.08, 0.86, -0.5], fL: [0.05, 0.12, 0.12, -0.2] }, { u: 1.24, hip: [0, 0.03, 0.02], hipR: [-0.08, 0, 0], spine: [-0.18, 0, 0], chest: [-0.28, 0, 0], head: [0, 0, 0], R: [-0.14, 0.9, 0.04], dR: [0, 0.5, -0.86], fL: [0.05, 0.16, 0.46, -0.3] },
+  { u: 2.16, hip: [0, -0.44, 0.1], hipR: [0.42, 0, 0], R: [-0.12, -0.26, 0.66], dR: [0, -0.26, 0.96], fR: [-0.06, 0, -0.44, 0.7], fL: [0.06, 0, 0.48] }, { u: 2.26, hip: [0, -0.44, 0.24], R: [-0.08, -0.18, 0.9] }, { u: 2.36, hip: [0, -0.43, 0.08], R: [-0.12, -0.3, 0.64], dR: [0, -0.26, 0.96] }, { u: 2.46, hip: [0, -0.42, 0.2], R: [-0.08, -0.22, 0.88], fR: [-0.06, 0, -0.44, 0.6], fL: [0.06, 0, 0.48] }, { u: 2.6, two: 1, hip: [0, -0.3, -0.06], hipR: [0.1, 0, 0], spine: [0.16, 0, 0], chest: [0.08, 0, 0], R: [-0.3, -0.1, 0.5], dR: [0, 0.3, 0.95] },
+]);
+// Spritzen: hält den Fächer gegen das Licht, prüft den Stand, dann aus dem Handgelenk
+const DOSE: Key[] = over(DARTS, [
+  { u: 0.2, L: [-0.26, -0.34, 0.34], dL: [-0.7, 0.5, 0.2] }, { u: 0.34, hip: [0, -0.06, 0], chest: [0.16, -0.14, 0] }, { u: 0.5, hip: [0, -0.04, -0.02], hipR: [0, 0.1, 0], spine: [0.08, 0.04, 0], chest: [0, 0.06, 0], head: [-0.36, -0.16, 0.22], R: [-0.46, -0.5, 0.4], L: [0.12, 0.5, 0.7], dL: [0, 0.95, 0.3], fR: [-0.05, 0, 0.1], fL: [0.05, 0, -0.14] }, { u: 0.62, head: [-0.34, -0.2, -0.12], L: [0.14, 0.52, 0.7], hipR: [0, 0.14, 0] }, { u: 0.86, hip: [0, -0.24, -0.22], fR: [-0.05, 0.14, 0.2, -0.25] },
+]);
+// Medizin: verteilt sie mit einer Drehung wie auf einem Ball und wischt sich die Handschuhe ab
+const WALTZ: Key[] = over(SERVE, [{ u: 1.06, L: [0.8, 0.34, 0.5] }, { u: 1.8, head: [-0.36, 0.1, 0.16] }, { u: 2.24, hip: [0, -0.12, 0], hipR: [0.06, 0, 0], spine: [0.24, 0, 0], chest: [0.18, 0, 0], head: [-0.3, 0, 0.12], L: [0.1, -0.2, 0.56], dL: [-0.6, 0.5, 0.5], R: [-0.24, -0.26, 0.54], dR: [0.4, 0, 0.9] }, { u: 2.42, L: [-0.04, -0.3, 0.56] }, { u: 2.6, L: [0.14, -0.24, 0.56], hip: [0, -0.1, 0] }]);
 const KNEEL: Omit<Key, 'u'> = { hip: [0, -0.54, 0], hipR: [0.18, 0, 0], spine: [0.4, 0, 0.03], chest: [0.32, 0, 0.05], head: [0.0, 0, 0.08], R: [-0.34, -0.84, 0.44], dR: [0.1, -0.05, 1], L: [0.14, -0.5, 0.36], dL: [-0.5, 0.3, 0.6], fR: [-0.08, 0.02, -0.46, 1.35], fL: [0.1, 0, 0.26] };
 
-const cuts = blow(CUTS, 0.3, { sustain: true }), saw = blow(SAW, 0.6, { sustain: true, add: (p, t, u) => { jar(0.05, 1.8)(p, t, u); p[C.R + 2]! += 0.12 * Math.sin(t * 26) * bell(u, 1.98, 2.1, 2.4, 2.6); } }), darts = blow(DARTS, 0.3), ether = blow(ETHER, 0.3), serve = act(SERVE), back = { k: BACK, o: { fullBody: true, blend: 0.07 } };
+const EXACT = { waves: 1.5, ring: 0.14 } as const, CUT = { sustain: true, follow: 0.11 } as const, cuts = hit(INCISE, 0.3, { ...EXACT, hits: [1.12, 1.84], main: 'L', rest: 2.08 }, CUT), saw = hit(AMPUTATE, 0.7, { hits: [1.8], rest: 2.02, ring: 0.06, waves: 1.2 }, { sustain: true, add: jar(0.05, 1.8) }), darts = hit(DOSE, 0.3, { ...EXACT, main: 'L' }), ether = hit(ETHER, 0.3, { ...EXACT, main: 'L' }), serve = deed(WALTZ, { ring: 0.1 }), back = { k: BACK, o: { fullBody: true, blend: 0.07 } };
+/** Nach der Medizin zuckt jede Bewegung */ const twitch = (p: Float32Array, t: number, u: number) => { const k = bell(u, 0.2, 0.4, 0.8, 0.94) + bell(u, 2.1, 2.2, 2.6, 2.9), a = Math.max(0, Math.sin(t * 21) - 0.7) * 3 * k; if (a > 0) { p[C.head + 1]! += 0.12 * a; p[C.head + 2]! -= 0.12 * a; p[C.chest + 2]! += 0.05 * a; p[C.R + 1]! += 0.05 * a; } };
 export const SURGEON_CLIPS: ClipSet = {
   attack1: cuts, attack2: cuts, attack3: cuts, sweep: cuts, thrust: cuts, heavy: saw, slam: saw, castGround: saw, spin: cuts, leap: saw, throw: darts, cast: ether, castUp: ether, summon: serve, roar: serve, shout: serve, channel: serve,
   // Taumeln: seine eigene Medizin; er hält sich den Leib, die Beine geben nach
@@ -55,6 +82,7 @@ export const SURGEON_CLIPS: ClipSet = {
   death: scene(3.4, [{ u: 0.22, hip: [0.04, -0.06, -0.18], hipR: [-0.2, 0.1, 0.05], spine: [-0.06, 0, 0.05], chest: [-0.16, 0.1, 0.08], head: [0.3, -0.2, 0.1], R: [-0.7, 0, 0.2], L: [0.6, 0.1, 0.3], fR: [-0.06, 0, -0.38, 0.3], fL: [0.08, 0, 0.12] }, { u: 0.9, ...KNEEL }, { u: 1.7, ...KNEEL, spine: [0.2, 0, 0], chest: [0.12, 0, 0], head: [-0.3, 0.1, 0.1], L: [0.16, 0.0, 0.42], dL: [-0.6, 0.7, 0.2] }, { u: 2.1, ...KNEEL, hip: [0, -0.62, -0.06], spine: [0.24, 0, 0.04], chest: [0.16, 0, 0.06], head: [0.0, 0.1, 0.24], L: [0.24, -0.6, 0.4], fL: [0.08, 0.02, -0.38, 1.3] }, { u: 2.8, ...KNEEL, hip: [0, -0.66, -0.08], spine: [0.36, 0, 0.1], chest: [0.3, 0, 0.14], head: [0.5, 0.16, 0.36], L: [0.24, -0.8, 0.4], fL: [0.08, 0.02, -0.38, 1.3] }, { u: 3.4, ...KNEEL, hip: [0, -0.67, -0.08], spine: [0.4, 0, 0.12], chest: [0.34, 0, 0.16], head: [0.6, 0.16, 0.42], L: [0.24, -0.82, 0.4], fL: [0.08, 0.02, -0.38, 1.3] }], { ...STAY, add: (p, t) => pant(p, t * 0.6, Math.max(0.15, 1 - t / 2.2), 2.4) }),
 };
 export const SURGEON_MOVES: MoveSet = {
+  'vt_scalpel@2': hit(FRENZY, 0.6, { waves: 1.5, hits: [1.12, 1.84], main: 'both', rest: 2.08 }, { ...CUT, add: twitch }),
   // Auftritt (2,6 s): prüft die Säge vor dem Spiegel, zieht das Skalpell und verbeugt sich höflich
   intro: scene(2.6, [
     { u: 0, hip: [0, -0.06, 0], hipR: [0.04, -0.3, 0], spine: [0.2, -0.1, 0], chest: [0.16, -0.1, 0], head: [0.0, 0.3, 0.16], R: [-0.1, 0.0, 0.66], dR: [0.6, 0.76, 0.2], L: [0.1, -0.1, 0.62], dL: [0, 0.6, 0.6] }, { u: 0.6, R: [-0.06, 0.04, 0.68], dR: [0.7, 0.66, 0.2], L: [-0.1, -0.02, 0.72], head: [0.0, 0.2, 0.2] }, { u: 1.0, R: [-0.4, -0.3, 0.5], dR: [-0.1, 0.7, 0.7], L: [0.3, -0.7, 0.2], hipR: [0.04, 0.1, 0], head: [-0.2, 0, 0] },
