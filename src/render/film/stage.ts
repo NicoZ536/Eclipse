@@ -5,6 +5,7 @@ import { THEMES, type Theme } from '../environment/theme';
 import { createWorldUniforms, worldMaterial } from '../core/world';
 import { Geo, type Paint } from '../geo/Geo';
 import { Part } from '../geo/Part';
+import { Flock } from './flock';
 import { Flakes, Lights, Streaks, type Drift } from './bits';
 import { aimSun, createFilmSky, createSkyUniforms, setSky, type SkyLook } from './sky';
 
@@ -40,7 +41,7 @@ export class FilmStage {
     const q = k < 0.5 ? a : b; if (this.theme.gradeLo !== q.lo || this.theme.gradeHi !== q.hi || this.theme.sat !== q.sat) this.theme = { ...THEMES.hub, gradeLo: q.lo, gradeHi: q.hi, sat: q.sat }; this.theme.exposure = m(a.exposure, b.exposure); this.flakes.set(q.drift ?? null); if (a.drift && b.drift === null) this.flakes.set(k < 0.99 ? a.drift : null);
   }
   /** Ende der Vorbereitung eines Bildes: Himmel, Nebelmitte und Zeit folgen der Kamera */
-  settle(live: number) { const { camera: c, u } = this; c.updateMatrixWorld(true); this.sky.uPInv.value.copy(c.projectionMatrixInverse); this.sky.uCamW.value.copy(c.matrixWorld); u.uFocus.value.copy(c.position); u.uTime.value = this.sky.uTime.value = live; this.flakes.update(live); this.lights.update(live); this.streaks.update(); }
+  settle(live: number) { const { camera: c, u } = this; c.updateMatrixWorld(true); this.sky.uPInv.value.copy(c.projectionMatrixInverse); this.sky.uCamW.value.copy(c.matrixWorld); u.uFocus.value.copy(c.position); u.uTime.value = this.sky.uTime.value = live; this.flakes.update(live); this.lights.update(live); this.streaks.update(); for (const f of this.flocks) f.look(c); }
   /** Boden aus einer Höhenfunktion, zur Mitte hin feiner */
   land(h: (x: number, z: number) => number, x0: number, x1: number, z0: number, z1: number, nx: number, nz: number, paint: Paint, g = new Geo(3)): Geo {
     const p = new Part(), sp = (a: number, b: number, t: number) => a + (b - a) * t; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = sp(x0, x1, i / nx), z = sp(z0, z1, j / nz); p.vert(x, h(x, z), z); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; p.quad(a, a + nx + 1, a + nx + 2, a + 1); } return g.add(p, { smooth: true, noAo: true, ...paint });
@@ -48,11 +49,13 @@ export class FilmStage {
   mesh(g: Geo | THREE.BufferGeometry, parent: THREE.Object3D, cast = true): THREE.Mesh { const m = new THREE.Mesh(this.own(g instanceof Geo ? g.build() : g), this.mat); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; }
   /** Viele gleiche Büschel: Ort, Drehung, Maßstab. `cell`: Kantenlänge der Felder, siehe flock */
   spread(g: Geo, parent: THREE.Object3D, at: { x: number; y: number; z: number; r: number; s: number; h?: number }[], cell = 9) { const o = new THREE.Object3D(); this.flock(this.own(g.build()), parent, at.map((p) => { o.position.set(p.x, p.y, p.z); o.rotation.y = p.r; o.scale.set(p.s, p.s * (p.h ?? 1), p.s); o.updateMatrix(); return o.matrix.clone(); }), cell); }
-  /** Viele gleiche Stücke, nach Feldern des Bodens getrennt: Was die Kamera nicht sieht, wird nicht gezeichnet. Jedes sichtbare Feld ist ein Aufruf. */
+  /** Viele gleiche Stücke, siehe flock.ts. Mit Schatten (`cast`) nach Feldern des Bodens getrennt, denn die Lampe sieht andere als die Kamera; dann ist jedes sichtbare Feld ein Aufruf. */
   flock(g: THREE.BufferGeometry, parent: THREE.Object3D, at: THREE.Matrix4[], cell: number, cast = false) {
+    if (!at.length) return; if (!cast) { const f = this.own(new Flock(g, this.mat, at)); this.flocks.push(f); parent.add(f.mesh); return; }
     const fields = new Map<string, THREE.Matrix4[]>(); for (const q of at) { const k = `${Math.floor(q.elements[12]! / cell)},${Math.floor(q.elements[14]! / cell)}`, l = fields.get(k); if (l) l.push(q); else fields.set(k, [q]); }
     for (const l of fields.values()) { const m = this.own(new THREE.InstancedMesh(g, this.mat, l.length)); l.forEach((q, i) => m.setMatrixAt(i, q)); m.computeBoundingSphere(); m.boundingSphere!.radius += 0.4; /* Wind */ m.castShadow = cast; m.receiveShadow = true; parent.add(m); }
   }
-  dispose() { for (const x of this.drop) x.dispose(); this.drop.length = 0; this.scene.clear(); }
+  private flocks: Flock[] = [];
+  dispose() { for (const x of this.drop) x.dispose(); this.drop.length = this.flocks.length = 0; this.scene.clear(); }
 }
 const tint = new THREE.Color();
