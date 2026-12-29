@@ -15,6 +15,6 @@ it('Karten von Aufträgen entstehen auch im Helfer', async () => {
   expect(unpackMap(sent[0] as ArrayBuffer), 'dieselbe Karte für den Requisitenhelfer').toEqual((sent[1] as Chart).map);
 });
 it('Requisiten von Aufträgen entstehen auch im Helfer', async () => {
-  const maps = await load('charts'); maps.port.onmessage!({ data: spec }); const map = maps.sent[0] as ArrayBuffer, { port, sent } = await load('props'); port.onmessage!({ data: { map, q: { tier: 'low', shadows: false, detail: 0.55 } } }); expect(sent.at(-2)).toBe('schluss');
+  const maps = await load('charts'); maps.port.onmessage!({ data: spec }); const map = maps.sent[0] as ArrayBuffer, { port, sent } = await load('props'); port.onmessage!({ data: { map, q: { tier: 'low', shadows: false, detail: 0.55 } } }); await vi.waitFor(() => expect(sent.at(-2)).toBe('schluss'), { timeout: 30_000 }); // der Helfer lädt erst die Baupläne der Karte
   const kinds = new Set((sent.filter(Array.isArray) as PackedProp[][]).flat().map((p) => p.key.split('/')[1])), want = unpackMap(map).props.map((p) => p.kind); expect(want.filter((k) => findDef(k) && !kinds.has(k)), 'jede Requisite der Karte').toEqual([]); expect(kinds.size).toBeGreaterThan(40);
 });
