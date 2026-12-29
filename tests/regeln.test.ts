@@ -38,6 +38,11 @@ describe('Gegner', () => {
       for (const a of w.state.actors) if (a.team === 'foes' && a.radius > 0.85 && !a.dead && a.mem.alert && !seen.has(a.id)) { seen.add(a.id); if (navOf(w).pathLength(a.x, a.z, at.x, at.z, a.radius) === Infinity) shut.push(`${a.defId} ${a.x.toFixed(1)},${a.z.toFixed(1)}`); } } });
     expect(seen.size).toBeGreaterThan(0); expect(shut).toEqual([]);
   }, 60000);
+  it('Riesen bleiben nicht hinter Requisiten eingesperrt, warten aber, solange der Held in einem anderen Raum ist', () => {
+    const go = (hx: number, small = false) => { const w = arenaWorld({ r: 16 }), ring = Array.from({ length: 14 }, (_, i) => ({ kind: 'rune_stone' as const, x: 40 + Math.sin((i / 14) * Math.PI * 2) * 4.2, z: 35 + Math.cos((i / 14) * Math.PI * 2) * 4.2, rot: 0, scale: 1, variant: 0, collide: 0.5 })); w.map = { ...w.map, props: ring }; if (small) w.map.rooms = [{ ...w.map.rooms[0]!, r: 8 }];
+      const p = hero(w, 'guardian', 10), e = w.spawnEnemy('colossus', 40, 35, { level: 5, roomId: 0 }); e.x = e.px = 40; e.z = e.pz = 35; e.mem.alert = true; p.stats.maxHp = p.hp = 1e7; let out = false; for (let i = 0; i < 60 * 14; i++) { p.x = p.px = hx; p.z = p.pz = 35; e.mem.alert = true; w.step(); w.drain(); out ||= dist(e.x, e.z, 40, 35) > 5; } return out; };
+    expect(go(51)).toBe(true); expect(go(51, true), 'Held außerhalb seines Raums: Er wartet').toBe(false);
+  });
   it('Nachtfalter flattern nicht ohne Ende vor einer hellen Bahn, die Welle an der Glocke geht zu Ende', () => {
     const m = MISSIONS.find((x) => x.id === 'morning_bell')!, s = specOf(m, 101), r = playRun({ region: m.site.region, seed: s.seed, cls: 'shade', companion: 'c_healer', level: m.level + 3, quest: s.quest, bot: NORMAL, maxMin: 16 });
     expect(r.phase).not.toBe('active');
