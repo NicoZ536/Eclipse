@@ -51,7 +51,7 @@ const GAITS: Record<string, Partial<Gait>> = {
   cloth_weaver: { lift: 0.35, bob: 0.3, stride: 0.6, cadence: 1.1, heel: 0.2, rise: 0, wobble: 0.35, sway: 0.9 }, house_steward: { stride: 1.05, lift: 0.8, bob: 0.4, cadence: 0.88, heel: 0.9, rise: 0.4, sway: 0.4, wobble: 0 },
 };
 const BODIES: Record<string, Partial<BodyTraits>> = {
-  guardian: { mass: 1.35, lean: 0.95 }, shade: { mass: 0.75, lean: 0.4, bounce: 1.3 }, arcanist: { mass: 1.5, lean: 0.5, bounce: 0.6 }, soulcaller: { mass: 1.25, lean: 0.85, bounce: 0.6, sway: 1.3 }, c_guardian: { mass: 1.35 }, c_hunter: { mass: 0.85 },
+  guardian: { mass: 1.35, lean: 1.5 }, shade: { mass: 0.75, lean: 0.9, bounce: 1.3 }, arcanist: { mass: 1.5, lean: 1.2, bounce: 0.6 }, soulcaller: { mass: 1.25, lean: 1.25, bounce: 0.6, sway: 1.3 }, c_guardian: { mass: 1.35 }, c_hunter: { mass: 0.85 },
   lost: { mass: 0.9, sway: 1.6, bounce: 0.5 }, drowned: { mass: 1.3, sway: 1.9, bounce: 0.35, breath: 1.4 }, shadeling: { mass: 0.5, lean: 1.3, bounce: 2 }, ember_fiend: { mass: 0.6, lean: 1.3, bounce: 1.8, breath: 1.5 }, shadow_hunter: { mass: 0.75, lean: 1.25, bounce: 1.1 },
   colossus: { mass: 5, lean: 0.6, breath: 1.6, bounce: 0.4, sway: 1.2 }, cursed_knight: { mass: 2.2, lean: 0.8, bounce: 0.5, breath: 1.2 }, training_dummy: { lean: 0, breath: 0, bounce: 0, sway: 0 },
   link_crawler: { mass: 1.2, lean: 1.2, bounce: 1.4, sway: 1.4 }, link_mender: { mass: 1.2, lean: 0.7, bounce: 0.6 }, chain_daughter: { mass: 1.3, lean: 0.9, bounce: 0.7 }, chain_father: { mass: 3, lean: 0.6, breath: 1.6, bounce: 0.25 },

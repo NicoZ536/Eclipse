@@ -11,7 +11,8 @@ import { nameOf } from './gaits';
 import { FOLK_ACTS, FREE, laden, type FolkAct } from './folk';
 import { PEOPLE } from './people';
 import { QUAD_GESTURES } from './quad';
-import type { Move } from './strikes';
+import { join, type Move } from './strikes';
+import type { Key } from './pose';
 
 // ---------------------------------------------------------------- im Gefecht, je Stil
 const roll: Move = g(1.3, { u: 0.3, chest: [-0.02, 0.12, 0.12], spine: [0.06, 0.04, 0.04], head: [0, -0.1, -0.16] }, { u: 0.62, chest: [-0.06, -0.1, -0.12], spine: [0.04, -0.04, -0.04], head: [0.02, 0.12, 0.18] }, { u: 0.95, head: [0.08, 0, 0] });
@@ -189,7 +190,20 @@ const help: Move = g(1.3, { u: 0.2, L: [0.16, -0.62, 0.74], dL: [0, -0.3, 0.95],
 type V3 = [number, number, number]; const PET: { two: number; hip: V3; hipR: V3; spine: V3; chest: V3; head: V3; R: V3 } = { two: 0, hip: [0, -0.52, 0.02], hipR: [0.16, 0, 0], spine: [0.24, 0, 0], chest: [0.1, -0.16, 0], head: [0.16, 0.05, 0], R: [-0.2, -0.62, 0.36] };
 const pet: Move = g(7.1, ...([{ u: 0.6, L: [0.02, -0.34, 0.78], dL: [0, -0.3, 0.95], ...PET }, ...[0.9, 1.9, 2.9, 4.6].flatMap((u) => [{ u, L: [0, -0.32, 0.86] as V3, dL: [0, -0.3, 0.95] as V3, ...PET }, { u: u + 0.6, L: [0.16, -0.46, 0.96] as V3, dL: [0.1, -0.45, 0.89] as V3, ...PET, hip: [0, -0.53, 0.06] as V3 }]), ...[3.85, 4, 4.15, 4.3, 5.5, 5.65, 5.8, 5.95].map((u, i) => ({ u, L: [i % 2 ? 0.05 : -0.03, -0.35, 0.86] as V3, dL: [0, -0.3, 0.95] as V3, ...PET })), { u: 6.65, L: [0.2, -0.5, 0.5], two: 0, hip: [0, -0.16, 0] }] as Parameters<typeof g>[1][]).sort((a, b) => a.u - b.u));
 const cheer: readonly Move[] = [g(2.4, { u: 0.3, L: [0.24, -0.3, 0.5], two: 0, hip: [0, -0.1, 0] }, { u: 0.55, L: [0.36, 0.86, 0.2], dL: [0, 1, 0.1], two: 0, chest: [-0.12, 0.05, 0], head: [-0.24, 0, 0], jaw: 0.5, hip: [0, 0, 0] }, { u: 0.9, L: [0.34, 0.7, 0.26], two: 0 }, { u: 1.2, L: [0.36, 0.88, 0.18], two: 0, head: [-0.28, 0.1, 0] }, { u: 1.7, L: [0.3, 0.1, 0.44], two: 0 })];
-export function actsOf(name: string, style: StyleId, act: Act, held = FREE): readonly Move[] { return act in FOLK_ACTS ? FOLK_ACTS[act as FolkAct].map((m) => laden(m, held)) : act === 'drink' ? [style === 'shield' ? drinkCovered : drink] : act === 'wear' ? wear : act === 'help' ? [name.startsWith('npc_') ? laden(help, held) : help] : act === 'pet' ? [pet] : (OWN[name]?.cheer ?? cheer); }
+/** Wie der Leib beim Trinken mitgeht; Hand und Dauer bleiben gleich, der Schluck darf niemanden aufhalten */
+const SIPS: Record<string, Key[]> = {
+  // breitbeinig, wirft den Kopf in den Nacken und schüttelt sich einmal durch
+  guardian: [{ u: 0.2, hip: [0, -0.1, 0.02], spine: [0.1, 0, 0] }, { u: 0.45, hip: [0, -0.03, -0.05], hipR: [-0.06, -0.24, 0], spine: [-0.12, 0.06, 0] }, { u: 0.66, hip: [0, -0.03, -0.05], hipR: [-0.06, -0.24, 0], spine: [-0.14, 0.06, 0] }, { u: 0.86, hip: [0, -0.13, 0.03], spine: [0.16, 0.06, 0.03] }],
+  // duckt sich weg, die rechte Klinge bleibt oben und zeigt nach vorn
+  shade: [{ u: 0.24, hip: [0.05, -0.2, -0.03], hipR: [0.1, -0.5, 0.03], spine: [0.12, 0.04, 0.05], R: [-0.44, -0.3, 0.6], dR: [0.2, 0.3, 0.94] }, { u: 0.64, hip: [0.06, -0.22, -0.04], hipR: [0.08, -0.54, 0.03], spine: [0.06, 0.04, 0.06], R: [-0.44, -0.26, 0.62], dR: [0.2, 0.3, 0.94] }, { u: 0.86, hip: [0, -0.18, 0.02], spine: [0.2, 0.06, 0] }],
+  // kerzengerade, das Gewicht auf einem Bein
+  arcanist: [{ u: 0.3, hip: [-0.05, -0.03, 0], hipR: [0, -0.06, 0.05], spine: [0, 0.02, -0.05] }, { u: 0.64, hip: [-0.05, -0.02, -0.01], hipR: [-0.02, -0.04, 0.05], spine: [-0.06, 0.02, -0.05] }, { u: 0.86, hip: [-0.02, -0.05, 0], spine: [0.06, 0.02, 0] }],
+  // beugt sich über die Flasche, schluckt hastig, dann läuft es ihm kalt den Rücken hinab
+  soulcaller: [{ u: 0.26, hip: [0, -0.1, 0.02], hipR: [0.1, 0, 0], spine: [0.24, 0, 0] }, { u: 0.5, hip: [0, -0.05, -0.02], hipR: [0, 0, 0], spine: [0.04, 0, 0] }, { u: 0.68, hip: [0, -0.05, -0.02], spine: [0.02, 0, 0] }, { u: 0.8, hip: [0.02, -0.12, 0.01], spine: [0.22, 0.05, 0.05] }, { u: 0.88, hip: [-0.02, -0.12, 0.01], spine: [0.22, -0.05, -0.05] }],
+};
+const sips = new Map<string, readonly Move[]>();
+function drinks(name: string, style: StyleId): readonly Move[] { const base = style === 'shield' ? drinkCovered : drink, own = SIPS[name]; if (!own) return [base]; const key = name + (base === drink ? '' : '|'); let l = sips.get(key); if (!l) sips.set(key, (l = [{ ...base, k: join(base.k, own) }])); return l; }
+export function actsOf(name: string, style: StyleId, act: Act, held = FREE): readonly Move[] { return act in FOLK_ACTS ? FOLK_ACTS[act as FolkAct].map((m) => laden(m, held)) : act === 'drink' ? drinks(name, style) : act === 'wear' ? wear : act === 'help' ? [name.startsWith('npc_') ? laden(help, held) : help] : act === 'pet' ? [pet] : (OWN[name]?.cheer ?? cheer); }
 
 /** Gespräch: Wo gerade gesprochen wird und bis wann die Zeile dauert (Uhr des Browsers in ms). Eine Zeile gilt dem Bewohner, vor dem der eigene Held steht. */
 export const speech = { until: 0 };

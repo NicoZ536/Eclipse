@@ -7,7 +7,7 @@ import { IDLE_ACTOR } from '../../src/render/figures/figure';
 import { HERO_MODELS } from '../../src/render/figures/models';
 import { qualityFor } from '../../src/render/quality';
 import '../../src/sim/content';
-import { Abilities, Enemies } from '../../src/sim/registry';
+import { Abilities, Classes, Enemies } from '../../src/sim/registry';
 
 const FPS = 120, DT = 1 / FPS, LEAD = 0.6, TAIL = 0.6;
 export interface Swing {
@@ -26,7 +26,8 @@ interface Fig { model: { rig: { names: string[]; kind?: string }; height: number
 export function actsOf(id: string): { def: AbilityDef; look: FigureLook | null }[] {
   if (id in HERO_MODELS && !id.startsWith('c_')) {
     const kits = CLASS_WEAPONS[id as ClassId] as readonly WeaponType[], look = (weapon: WeaponType) => ({ weapon, armorTier: 3, weaponTier: 2, tint: '#5a3fa0' }) as unknown as FigureLook;
-    return Abilities.all().filter((d) => (d.weapon ? kits.includes(d.weapon) : d.classId === id)).flatMap((def) => (def.weapon ? [def.weapon] : kits.slice(0, 1)).map((w) => ({ def, look: look(w) })));
+    const c = Classes.get(id as ClassId), own = new Set([...c.abilities, ...c.ultimates].map((a) => a.id)); // manche Fähigkeit nennt ihre Klasse nicht selbst
+    return Abilities.all().filter((d) => (d.weapon ? kits.includes(d.weapon) : own.has(d.id) || d.classId === id)).flatMap((def) => (def.weapon ? [def.weapon] : kits.slice(0, 1)).map((w) => ({ def, look: look(w) })));
   }
   return (Enemies.find(id)?.abilities ?? []).flatMap((n) => { const def = Abilities.find(n); return def ? [{ def, look: null }] : []; });
 }
