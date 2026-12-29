@@ -20,7 +20,7 @@ export const FACE: FaceOpt = { tone: '#dcc8b8', deep: '#96786c', warm: '#cf9a84'
 /** Halbmesser der Glocke: schnell weit, dann fallend, am Saum ausgestellt */
 const SPAN: [number, number][] = [[0, 0.165], [0.1, 0.27], [0.24, 0.385], [0.45, 0.45], [0.72, 0.525], [1, 0.645]];
 const span = (v: number) => { let i = 0; while (i < SPAN.length - 2 && v > SPAN[i + 1]![0]) i++; const a = SPAN[i]!, b = SPAN[i + 1]!, k = (v - a[0]) / (b[0] - a[0]); return lerp(a[1], b[1], k); };
-export const WAIST = 1.29, COLS = 9, SEGS = 4;
+export const WAIST = 1.29, COLS = 9, SEGS = 3;
 export const bellAt = (v: number, a: number, k = 1, out = 0): V3 => { const r = span(v) * k + out, z = Math.cos(a); return [Math.sin(a) * r, lerp(WAIST, 0.045, v), z * r * (z > 0 ? 0.92 : 1.02) - 0.13 * v * v * (0.55 - 0.45 * z)]; };
 /** Jede Bahn hängt an einem eigenen Knochen am Bund: So breitet sich der Rock beim Knien und Sitzen aus, statt sich zu stauchen */
 export function gownChains(rig: Rig): string[] {

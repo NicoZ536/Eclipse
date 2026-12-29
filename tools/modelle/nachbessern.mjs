@@ -9,6 +9,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { Quaternion, ShapeUtils, Triangle, Vector2, Vector3 } from 'three';
+import { hang } from './behang.mjs';
 import { FIXES } from './nachbesserungen.mjs';
 import { ROOT, withTools } from './start.mjs';
 
@@ -171,9 +172,10 @@ function single(d, { box }) {
   return done;
 }
 /** Reste, die an einem größeren Stück hängen (alter Kinnrand unter einem gezeichneten Kopf): jedes Dreieck, dessen Mitte im Kasten liegt, fällt weg */
-function cutOut(d, { box }) {
+/** … `any`: auch Dreiecke, die nur mit einer Ecke in den Kasten ragen, sonst zählt ihre Mitte */
+function cutOut(d, { box, any = false }) {
   let done = 0; const P = d.position;
-  d.lists = d.lists.map((T) => T.filter((_, i, all) => { const t = i - (i % 3), gone = inBox([0, 1, 2].map((k) => (P[all[t] * 3 + k] + P[all[t + 1] * 3 + k] + P[all[t + 2] * 3 + k]) / 3), box); if (gone) done++; return !gone; }));
+  d.lists = d.lists.map((T) => T.filter((_, i, all) => { const t = i - (i % 3), at = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], ends = [at(all[t]), at(all[t + 1]), at(all[t + 2])], gone = any ? ends.some((p) => inBox(p, box)) : inBox([0, 1, 2].map((k) => (ends[0][k] + ends[1][k] + ends[2][k]) / 3), box); if (gone) done++; return !gone; }));
   return done / 3;
 }
 
@@ -429,7 +431,7 @@ await withTools(async (load) => {
     for (const name of names) { console.log(`# ${name}`); const d = read([`data`, `close`].map((dir) => `src/render/imported/${dir}/${name}.bin`).find(existsSync)); /* Filmfiguren liegen nur in close */ for (const g of islands(d).filter((x) => x.area > 0.0002).sort((a, b) => b.area - a.area).slice(0, 70)) console.log(`${g.tone} in ${[...g.round].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => c).join('/')} ${(g.area * 1e4).toFixed(0)} cm² bei ${g.at.map((x) => x.toFixed(2)).join(' ')} ${d.bones[d.skinIndex[d.lists[0][g.tris[0] * 3] * 4]]}`); }
     return;
   }
-  const rigOf = async (name) => { const posen = await load('posen.ts'); await posen.loadFigures(); return posen.rigOf(name); };
+  const rigs = new Map(), rigOf = async (name) => { if (!rigs.has(name)) { const posen = await load('posen.ts'); await posen.loadFigures(); rigs.set(name, posen.rigOf(name)); } return rigs.get(name); }, /** Gelenke der Ketten aus der Spieldatei, siehe behang.mjs */ joints = new Map();
   /** Kopf des Skeletts, an dem die Datei hängt, und wohin jede Miene einen Punkt schiebt */
   const heads = new Map(), headOf = async (name) => { if (!heads.has(name)) heads.set(name, await makeHead(name)); return heads.get(name); }, makeHead = async (name) => {
     const { posen, setMien } = await (loaded ??= (async () => { const posen = await load('posen.ts'), { setMien } = await load('/../../src/render/figures/parts/fineface.ts'); await posen.loadFigures(); return { posen, setMien }; })()) /* einmal für den ganzen Lauf: Ändert sich nebenher eine Datei, lüde `load` die Figuren leer neu */; const rig = posen.rigOf(name); if (!rig?.has('x_lid')) throw new Error(`${name}: Der Bauplan hat keine Mimikknochen, \`lively\` (parts/character.ts) fehlt`);
@@ -456,6 +458,7 @@ await withTools(async (load) => {
     fill: (d, f) => fillUp(d, f),
     marks: (d, f) => restore(d, f),
     hem: (d, f) => seatHem(d, f),
+    hang: async (d, f, { name }) => { if (!joints.has(name)) joints.set(name, new Map()); return hang(d, f, await rigOf(name), joints.get(name), { hex, far, inBox, holds }); },
   };
   const fix = async (d, f, at) => { const use = Object.keys(TOOLS).find((k) => f[k]); return use ? TOOLS[use](d, f, at) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, at.drawn); };
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {

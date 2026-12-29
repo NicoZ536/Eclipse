@@ -9,10 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { ROOT, withTools } from './start.mjs';
 
 /** Zerfranste Modelle aus lauter losen Blättern brauchen so viele Rückseiten, dass ihr Deckel risse: Dafür wird das Netz selbst etwas gröber (Dreiecke nah, Spielansicht, fern). */
-const SLIM = { creek_eel: [5600, 2350, 1550] };
+const SLIM = { creek_eel: [5600, 2350, 1550], /* Kleid und Ärmel wehen auf */ drowned_oracle: [7500, 3650, 2200] };
 /** Erst ab so vielen offenen Bildpunkten: Beim Maultier liegen sie unter den Hufen der rechten Seite, dort blickt nur im Lauf jemand hin. Bei der Hexe zählt jeder, ihr Rock fällt jedes Mal anders */
 const LATER = { npc_mule: 40, mist_witch: 1 };
-/** So oft spielt die Messung alle Bewegungen durch */ const ROUNDS = 4; /** Weite Röcke fallen je nach Zufall anders, auch im Tod: so viele Durchgänge mit eigenem Startwert */ const MORE = { mist_witch: 48 };
+/** So oft spielt die Messung alle Bewegungen durch */ const ROUNDS = 4; /** Weite Röcke fallen je nach Zufall anders, auch im Tod: so viele Durchgänge mit eigenem Startwert */ const MORE = { mist_witch: 48, drowned_oracle: 10, twin_image: 16, cap_twins: 16 };
 /** Größe einer Spieldatei (Bytes) */
 const MOST = 150_000;
 
@@ -40,8 +40,7 @@ await withTools(async (load) => {
     for (const { id, look } of wearers(name)) {
       const who = { name: id, id, look }, stand = standOf(who); /* Hiebe wechseln von Mal zu Mal ihre Fassung: mehrere Durchgänge, sonst fehlt die Rückseite in einer davon */ for (let i = 1; i < (MORE[name] ?? ROUNDS); i++) stand.moves.push(...standOf(who, false, MORE[name] ? 7 + i * 7919 : undefined).moves);
       for (const [stage, g] of stagesOf(who, (n) => (n === name ? fine : read(path('close', n))))) {
-        if (stage === 'close' && !near) continue; // dort liegt die Spieldatei
-        const level = ['near', 'mid', 'far', 'close'].indexOf(stage), count = (level === 3 ? near.lists[0] : data.lists[level]).length / 3;
+        const level = stage === 'close' && !near ? 0 /* dort liegt die Spieldatei, nur das Zubehör des Bauplans ist feiner */ : ['near', 'mid', 'far', 'close'].indexOf(stage), count = (level === 3 ? near.lists[0] : data.lists[level]).length / 3;
         for (const [t, n] of openBacks(g, count, stand)) backs[level].set(t, (backs[level].get(t) ?? 0) + n);
       }
     }

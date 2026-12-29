@@ -49,6 +49,7 @@ export function ashTyrant(detail: number): FigureModel {
   const capeS = { w0: 0.36, w1: 0.6, y0: Y(0.12), y1: 0.08, z0: -0.36, z1: -0.62 }, cn = capeChains(rig, { ...capeS, parent: 'hips', cols: 4, segs: 4, stiff: 0.06 });
   const front: V3[] = [0, 1, 2, 3].map((i) => [0.02, hip + 0.02 - i * 0.2, 0.33 - i * 0.012]); rig.chain('tab', 'hips', front, { stiff: 0.1, gravity: 7, drag: 4, pad: 0.07 });
   rig.chain('kette', 'hips', [0, 1, 2, 3].map((i): V3 => [-0.31 - i * 0.012, hip - 0.02 - i * 0.14, 0.14 + i * 0.01]), { stiff: 0.05, gravity: 9, drag: 2, pad: 0.05 });
+  rig.chain('bart', 'head', [0.1, -0.35, -0.8, -1.25].map((y, i): V3 => [0, hd[1] + rig.body.head * y, hd[2] + rig.body.head * (0.62 + 0.06 * i)]), { hair: true, stiff: 0.12, gravity: 7, drag: 3, pad: 0.03, radial: [0, 0, 1], onto: 'chest' }); // hängt nur im Netz der Modelldatei
   // Basaltkamm: elf Säulen in drei Größen, schief um einen Gipfel rechts vom Kopf; sechs Gruppen heben sich in späteren Phasen
   const F: V3 = [0, Y(0.42), 0.02];
   const gd: V3[] = [[-0.6, 0.8, -0.2], [0, 1, -0.3], [0.6, 0.8, -0.2], [-0.5, 0.4, -0.8], [0, 0.4, -0.9], [0.5, 0.4, -0.8]], ridge = gd.map((_, i) => rig.bone('x_saeule' + i, 'chest', F));

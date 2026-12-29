@@ -60,14 +60,14 @@ function live(c: ExtraCtx, ids: Ids) {
   // ---- Rock: der Sturm drückt die Glocke zur Seite und bläht sie
   m.gale += (storm * (dead ? 0 : 1) - m.gale) * k(3); if (m.gale > 0.01) { const g = m.gale; R.setFromEuler(E.set(-(0.07 + 0.045 * Math.sin(t * 2.3)) * g - 0.16 * c.speed * g, 0.05 * Math.sin(t * 1.7) * g, (0.1 + 0.05 * Math.sin(t * 1.9 + 1)) * g)); S.q[0]!.premultiply(R); S.s[0] = 1 + (0.05 + 0.03 * Math.sin(t * 3.1)) * g; }
   const slant = Math.acos(Math.max(0.2, Math.min(0.94, (S.p[0]!.y + 0.05) / 1.34))) - 0.348; // sinkt sie, legt sich die Glocke ringsum aus
-  for (let j = 0; j < COLS; j++) { i = ids.rock[j]!; S.follow(i); const a = (j / COLS) * 2 * Math.PI; S.q[i]!.multiply(Q.setFromAxisAngle(V.set(Math.cos(a), 0, -Math.sin(a)), -Math.max(0, slant) * 0.84)); }
+  for (let j = 0; j < COLS; j++) { i = ids.rock[j]!; S.follow(i); const a = (j / COLS) * 2 * Math.PI; S.q[i]!.multiply(Q.setFromAxisAngle(V.set(Math.cos(a), 0, -Math.sin(a)), -Math.max(0, slant) * 0.6)); }
 }
 interface Ids { wpn: number; lamp: number; roof: number; grid: number; burst: number; core: number; flame: number; cap: number; hair: number; head: number; lids: number; bundle: number; foreL: number; handL: number; ice: number; tail: number[]; rock: number[] }
 
 const SKIRTED_CLIPS = gowned(CLIPS), SKIRTED = gowned(MOVES);
 export function frostNurse(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.56, legL: 0.55, ankle: 0.09, hipW: 0.11, spine: 0.15, chest: 0.2, neckH: 0.245, neck: 0.085, shH: 0.2, shW: 0.205, armU: 0.36, armL: 0.35, head: 0.31, foot: 0.17 }));
-  const cols = gownChains(rig); blanketChains(rig); lampBones(rig); const h = rig.at('head'), ch = rig.at('chest'); rig.bone('x_haube', 'head', [h[0], h[1] + 0.14, h[2]]); hairBones(rig); rig.bone('x_lider', 'head', [h[0], h[1] + 0.15, h[2] + 0.02]); rig.bone('x_buendel', 'chest', [0, ch[1] + 0.1, 0.35]); frostBones(rig);
+  const cols = gownChains(rig); blanketChains(rig); lampBones(rig); const h = rig.at('head'), ch = rig.at('chest'); rig.bone('x_haube', 'head', [h[0], h[1] + 0.14, h[2]]); hairBones(rig); for (const [n, m] of [['zopfl', 1], ['zopfr', -1]] as const) rig.chain(n, 'head', [0.05, -0.35, -0.75, -1.15].map((y): V3 => [h[0] + m * 0.13, h[1] + rig.body.head * y, h[2] + 0.12]), { hair: true, stiff: 0.05, gravity: 8, drag: 2.6, pad: 0.03, radial: [m * 0.3, 0, 1], onto: 'chest' }); /* hängen nur im Netz der Modelldatei */ rig.bone('x_lider', 'head', [h[0], h[1] + 0.15, h[2] + 0.02]); rig.bone('x_buendel', 'chest', [0, ch[1] + 0.1, 0.35]); frostBones(rig);
   const s = new Sculpt(rig, detail);
   gown(s, cols); s.both(() => boot(s, SHOE, { shaft: 0.35, size: 1.05 }));
   torso(s, BODICE, { chest: 0.98, waist: 1.1, hip: 1.05, depth: 1.02, bust: 0.7, muscle: 0.2 }); s.both(() => { sleeve(s, BODICE, { r0: 0.078, r1: 0.064, puff: 0.34, bell: 0.05, cuff: LINEN, cuffLen: 0.13, cuffR: 0.008, to: 0.95, lining: BODICE }); fist(s, limbPaint(FACE), { size: 1.22 }); });
