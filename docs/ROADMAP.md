@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: ☐ offen · ◐ in Arbeit · ☑ fertig und geprüft. Stand: Fassung 78.
+Status: ☐ offen · ◐ in Arbeit · ☑ fertig und geprüft. Stand: Fassung 79, 80 in Arbeit.
 
 ## Fertig
 | Bereich | Stand |
@@ -11,14 +11,13 @@ Status: ☐ offen · ◐ in Arbeit · ☑ fertig und geprüft. Stand: Fassung 78
 | Mehrspieler | ☑ eigener Spielserver mit Konten, Gruppen bis vier, gemeinsame Zuflucht, Freunde, Chat (`SERVER.md`, `ZUSAMMENSPIEL.md`) |
 | Neugestaltung | ☑ Figuren, Gegenstände, Objekte und Karten neu im selben Stil (`NEUGESTALTUNG.md`, Berichte in `befunde/`) |
 | Bewegungen | ☑ vier Helden und alle Bosse neu animiert (`befunde/animationen-A1.md` bis `A6.md`) |
-| Filme | ☑ Anfang, Kapitelanfänge und -enden, Anfang und Ende der ersten Gebiete (`ANFANG.md`, `KAPITELFILME.md`) |
+| Filme | ☑ Anfang, Kapitelanfänge und -enden, Anfang und Ende aller Gebiete, vier Bossfilme, ein Film mit den Katern; gemeinsames Überspringen (`ANFANG.md`, `KAPITELFILME.md`, `befunde/filme-z0.md` bis `z3.md`) |
 
 ## Als Nächstes, in dieser Reihenfolge
 | Schritt | Auftrag | Status |
 |---|---|---|
-| 1. Weitere Zwischensequenzen, gemeinsames Überspringen | `befunde/filme-auftrag.md` | ◐ |
-| 2. Große Fehlersuche: jede Figur, jeder Gegenstand, jede Karte, Oberfläche, Texte, Klang, Mehrspieler, Regeln | `befunde/fehlersuche-auftrag.md` | ☐ |
-| 3. Große Optimierung: Ziel ist ein Telefon, das dauerhaft flüssig bleibt und nicht heiß wird, ohne sichtbaren Bildverlust | `befunde/leistung-notizen.md` | ☐ |
+| 1. Große Fehlersuche: jede Figur, jeder Gegenstand, jede Karte, Oberfläche, Texte, Klang, Mehrspieler, Regeln | `befunde/fehlersuche-auftrag.md`, unabhängige Nachprüfung in `befunde/nachpruefung/` | ◐ |
+| 2. Große Optimierung: Ziel ist ein Telefon, das dauerhaft flüssig bleibt und nicht heiß wird, ohne sichtbaren Bildverlust | `befunde/leistung-notizen.md` | ☐ |
 
 ## Bleibt offen
 - Prüfung auf echten Geräten: Bildrate und Wärme am Telefon, Zielschwellen, Safari, Firefox und Edge.
