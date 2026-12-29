@@ -10,7 +10,7 @@ import { exact } from '../../../core/exact';
 import { RES, walkMask } from './walk';
 
 interface Pt { x: number; z: number }
-/** Ein Tritt samt seinem Abstand von der Mitte der Spur */ const FOOT = 0.35, /** So weit sucht der Umweg um das Stück herum (Felder) */ ROOM = 14, /** und so lang ist ein Stück davon höchstens (Meter) */ STEP = 1.5;
+/** Ein Tritt samt seinem Abstand von der Mitte der Spur */ const FOOT = 0.35, /** So weit sucht der Umweg um das Stück herum (Felder) */ ROOM = 14, /** und so lang ist ein Stück davon höchstens (Meter) */ STEP = 1.5, /** So lange Schleifen (Meter) werden abgekürzt */ LOOP = 24;
 /** Darüber geht man hinweg */ const FLAT = /^(rail_track|plinth|fur_rug|straw_mat|jetty|hammer_pad|chain_link|bridge_rail)$/;
 
 export function trodden(m: LevelMap): LevelMap {
@@ -26,10 +26,15 @@ export function trodden(m: LevelMap): LevelMap {
   for (const t of trails) {
     const raw = t.data.pts as number[], pts: Pt[] = []; for (let k = 0; k + 1 < raw.length; k += 2) pts.push({ x: raw[k]!, z: raw[k + 1]! }); if (pts.every((q, k) => !k || clear(pts[k - 1]!, q))) continue;
     const out: Pt[] = []; for (const q of pts.map((p) => free(p) ?? p)) { const a = out[out.length - 1]; if (a && !clear(a, q)) out.push(...detour(mask, W, a, q, clear)); out.push(q); }
+    // Ein Stützpunkt hinter dem Hindernis zöge die Spur einmal ganz herum: Geht es zwischen zwei Stellen deutlich kürzer, nimmt sie den kurzen Weg
+    for (let i = 0; i < out.length - 2; i++) { let j = i, way = 0; while (j + 1 < out.length && way < LOOP) { way += span(out[j]!, out[j + 1]!); j++; } for (; j > i + 1; way -= span(out[j - 1]!, out[j]!), j--) { const a = out[i]!, b = out[j]!; if (way < 4 || way < span(a, b) * 1.4) continue; const mid = clear(a, b) ? straight(a, b) : detour(mask, W, a, b, clear), short = [a, ...mid, b].reduce((n, q, k, l) => (k ? n + span(l[k - 1]!, q) : 0), 0); if ((mid.length || span(a, b) < STEP * 2) && way > short * 1.4) { out.splice(i + 1, j - i - 1, ...mid); break; } } }
     next.set(t, out.map(round).flatMap((q) => [q.x, q.z]));
   }
   return next.size ? { ...m, interactables: m.interactables.map((i) => { const pts = next.get(i); return pts ? { ...i, data: { ...i.data, pts } } : i; }) } : m;
 }
+const span = (a: Pt, b: Pt) => hypot(b.x - a.x, b.z - a.z);
+/** Zwischenpunkte einer geraden Strecke */
+const straight = (a: Pt, b: Pt): Pt[] => { const n = Math.ceil(span(a, b) / 2.5); return Array.from({ length: Math.max(0, n - 1) }, (_, k) => ({ x: a.x + ((b.x - a.x) * (k + 1)) / n, z: a.z + ((b.z - a.z) * (k + 1)) / n })); };
 /** Trägt den Fuß eines Modells samt Trittbreite ins Raster ein */
 function cover(mask: Uint8Array, W: number, s: Spot | null) {
   if (!s) return; const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape, half = 0.25 / RES;

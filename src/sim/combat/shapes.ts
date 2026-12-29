@@ -43,7 +43,7 @@ export function wallBetween(w: World, ax: number, az: number, bx: number, bz: nu
 }
 
 /** Größte Entfernung vom Anker, die eine Form erreicht. */
-export const shapeReach = (s: Shape) => (s.k === 'rect' ? s.l + s.w + (s.offset ?? 0) : s.r + (s.k === 'circle' ? s.offset ?? 0 : 0));
+export const shapeReach = (s: Shape) => (s.k === 'rect' ? Math.max(Math.abs(s.offset ?? 0), s.l + (s.offset ?? 0)) + s.w : s.r + (s.k === 'circle' ? Math.abs(s.offset ?? 0) : 0)) /* der Versatz kann auch nach hinten zeigen */;
 
 /** Alle lebenden Gegner von `a` innerhalb der Form, die nicht hinter einer Wand stehen. */
 export function hitShape(w: World, a: Actor, s: Shape, x: number, z: number, rot: number): Actor[] {

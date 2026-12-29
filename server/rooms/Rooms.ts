@@ -22,7 +22,7 @@ const /** Pakete über der Grenze, die eine stockende Leitung auf einmal nachrei
 const HELLO_MS = 5000, MAX_BACKLOG = 1_000_000, STUCK_MS = 10_000, /** wartende Wünsche je Leitung */ QUEUE = 40, /** Ortsmeldungen: etwas mehr als erlaubt, weil Funk sie bündelt */ MOVES = [30, 12] as const, MOVE = '{"t":"move"', MOVE_BYTES = 200, /** Auslastung, ab der keine neue Mission mehr beginnt */ BUSY = 0.7;
 type Said = Extract<RoomErrorCode, 'outdated' | 'unauthorized' | 'no_save' | 'no_character' | 'too_fast' | 'internal'>;
 const TEXT: Record<Said, string> = {
-  outdated: 'Es gibt eine neue Version des Spiels. Lade die Seite neu.', unauthorized: 'Melde dich an, um gemeinsam zu spielen.', no_save: 'Dein Wanderer ist noch nicht im Konto gesichert.', no_character: 'Diesen Wanderer gibt es in deinem Konto nicht.',
+  outdated: 'Es gibt ein Update. Geh zum Titel zurück, dort lädt es von selbst.', unauthorized: 'Melde dich an, um gemeinsam zu spielen.', no_save: 'Dein Wanderer ist noch nicht im Konto gesichert.', no_character: 'Diesen Wanderer gibt es in deinem Konto nicht.',
   too_fast: 'Zu viele Versuche. Warte einen Moment.', internal: 'Auf dem Server ist etwas schiefgegangen. Versuche es noch einmal.',
 };
 const num = (v: unknown, or = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : or); // nie `Number(v)`: Ein Objekt des Absenders wirft dabei

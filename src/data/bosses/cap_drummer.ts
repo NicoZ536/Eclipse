@@ -33,7 +33,7 @@ export function drumWave(w: World, a: Actor, gap: number, arm: number, open: num
 reg(Abilities,
   heavy('tj_mallet', 'Schlägelhieb', 3.6, 0.85, 2.4, { anim: 'attack1', turn: 2.2, active: 0.55, recover: 0.6, telegraph: { k: 'cone', r: 3.9, arc: 2 }, hits: [0.04, 0.45].map((at) => ({ at, shape: { k: 'cone' as const, r: 3.9, arc: 2 }, damage: 0.52, heavy: true, knockback: 1 })) }),
   // Der Bauch ist auch eine Waffe.
-  heavy('tj_belly', 'Bauchstoß', 5.5, 0.9, 6, { anim: 'dash', turn: 1.9, active: 0.35, lunge: 4, recover: 1, telegraph: { k: 'rect', l: 5.7, w: 4.4 }, hits: [{ at: 0.3, shape: { k: 'circle', r: 2.2 }, damage: 1.2, heavy: true, knockback: 4 }] }),
+  heavy('tj_belly', 'Bauchstoß', 5.5, 0.9, 6, { anim: 'dash', turn: 1.9, active: 0.35, lunge: 4, recover: 1, telegraph: { k: 'rect', l: 5.7, w: 4.4 }, hits: [{ at: 0.3, shape: { k: 'rect', l: 2.3, w: 4.4 }, damage: 1.2, heavy: true, knockback: 4 }] }),
   // Wirbel: kleine Schläge fallen nacheinander unter die Helden
   heavy('tj_roll', 'Trommelwirbel', 15, 0.8, 8, { anim: 'castGround', aim: 'self', turn: 0, recover: 0.7, telegraph: null, onActive: ({ w, a }) => {
     const all = visibleHeroes(w, a), hs = isGroup(w) ? inTurn(a, 'roll', all, 3) : all.slice(0, 2), n = (a.boss?.phase ?? 1) > 1 ? 4 : 3;

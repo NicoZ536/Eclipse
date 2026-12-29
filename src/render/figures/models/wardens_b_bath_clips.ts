@@ -4,7 +4,7 @@ import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { bell, jar, pant, ramp, seen, tremble } from './wardens_b_kit';
 import { later, shop, stride } from './wardens_craft';
-import { join } from '../anim/strikes';
+import { lay } from '../anim/strikes';
 
 /** Grundhaltung: Hüfte raus, den vollen Eimer links, die Kelle wie ein Zepter rechts */
 export const WIEBKE: Omit<Key, 'u'> = { hip: [0, -0.06, 0], hipR: [0.02, 0.1, 0.03], spine: [0.05, -0.04, -0.02], chest: [0.04, -0.06, -0.03], head: [-0.04, 0, 0.03], R: [-0.42, -0.5, 0.52], dR: [-0.12, 0.02, 0.98], L: [0.42, -0.72, 0.36], dL: [0, 0.2, 1], two: 0, fR: [-0.04, 0, -0.08], fL: [0.05, 0, 0.14] };
@@ -16,8 +16,8 @@ const SWEEP: Key[] = [
   { u: 0.4, ...TWO, hip: [-0.05, -0.12, -0.03], hipR: [0.06, -0.4, 0.03], spine: [0.1, -0.26, 0], chest: [0.08, -0.32, 0.04], head: [-0.1, 0.6, 0], R: [-0.6, -0.5, 0.12], dR: [-0.8, -0.3, -0.35], fR: [-0.1, 0, -0.2, 0, -0.3], fL: [0.1, 0, 0.2] },
   { u: 0.86, hip: [-0.1, -0.2, -0.08], hipR: [0.08, -0.66, 0.05], spine: [0.12, -0.42, 0], chest: [0.08, -0.54, 0.08], head: [-0.1, 1.05, 0], R: [-0.6, -0.42, -0.1], dR: [-0.72, -0.2, -0.68], fR: [-0.12, 0, -0.26, 0, -0.45], fL: [0.12, 0.02, 0.18, -0.1] },
   { u: 0.97, hip: [-0.02, -0.22, 0.02], hipR: [0.12, -0.18, 0.02], spine: [0.14, -0.24, 0], chest: [0.12, -0.36, 0.04], R: [-0.54, -0.5, 0.42], dR: [-0.95, -0.3, 0.2] },
-  { u: 1.06, ...TWO, hip: [0.04, -0.24, 0.12], hipR: [0.14, 0.16, 0], spine: [0.16, 0.04, 0], chest: [0.14, 0, 0], head: [-0.26, -0.1, 0], R: [-0.16, -0.48, 0.76], dR: [-0.12, -0.36, 0.93], fR: [-0.12, 0, -0.24, 0.35, -0.2], fL: [0.14, 0, 0.32] },
-  { u: 1.36, hip: [0.12, -0.22, 0.12], hipR: [0.1, 0.34, -0.05], spine: [0.1, 0.22, 0], chest: [0.02, 0.28, -0.08], head: [-0.1, -0.5, 0], R: [0.3, -0.26, 0.66], dR: [0.72, 0.1, 0.68], fR: [-0.1, 0, -0.2, 0.6, 0], fL: [0.16, 0, 0.32, 0, 0.2] },
+  { u: 1.06, ...TWO, hip: [0.04, -0.24, 0.12], hipR: [0.14, 0.16, 0], spine: [0.16, 0.04, 0], chest: [0.14, 0, 0], head: [-0.26, -0.1, 0], R: [-0.16, -0.43, 0.78], dR: [-0.12, -0.36, 0.93], fR: [-0.12, 0, -0.24, 0.35, -0.2], fL: [0.14, 0, 0.32] },
+  { u: 1.36, hip: [0.12, -0.22, 0.12], hipR: [0.3, -0.26, 0.66], spine: [0.1, 0.22, 0], chest: [0.02, 0.28, -0.08], head: [-0.1, -0.5, 0], R: [0.3, -0.24, 0.7], dR: [0.72, 0.1, 0.68], fR: [-0.1, 0, -0.2, 0.6, 0], fL: [0.16, 0, 0.32, 0, 0.2] },
   { u: 1.75, hip: [0.12, -0.18, 0.1], hipR: [0.06, 0.4, -0.05], spine: [0.06, 0.28, 0], chest: [-0.02, 0.34, -0.08], head: [-0.05, -0.6, 0], R: [0.36, -0.12, 0.56], dR: [0.88, 0.36, 0.3], fR: [-0.1, 0, -0.2, 0.6, 0], fL: [0.16, 0, 0.32, 0, 0.2] },
   { u: 2.35, ...TWO, hip: [0.04, -0.14, 0.03], hipR: [0.06, 0.2, 0], spine: [0.1, 0.12, 0], chest: [0.08, 0.1, 0], head: [-0.05, -0.3, 0], R: [0.0, -0.46, 0.62], dR: [0.35, -0.1, 0.9], fR: [-0.08, 0, -0.16, 0.2], fL: [0.12, 0, 0.24] },
 ];
@@ -153,7 +153,7 @@ export const BATH_CLIPS: ClipSet = {
     { fix: true, hold: true, blend: 0.08, add: (p, t, u) => { pant(p, t * 0.7, Math.max(0, 1 - t / 2)); tremble(p, t, 0.35 * ramp(u, 0.55, 0.7) * (1 - 0.6 * ramp(u, 0.9, 1))); } }),
 };
 export const BATH_MOVES: MoveSet = {
-  ...later(2, { bw_ladle: blow(SWEEP2, { heft: 0.8, swing: 0.22, follow: 0.22, side: -1.3, ebb: 1.4 }), bw_smash: blow(join(JUMP, JUMP2), { heft: 1.2, swing: 0.24, follow: 0.16, add: jar(0.09) }), bw_bucket: blow(TIP2, { heft: 0.8, swing: 0.24, follow: 0.22, side: -1.3, ebb: 1.3 }) }),
+  ...later(2, { bw_ladle: blow(SWEEP2, { heft: 0.8, swing: 0.22, follow: 0.22, side: -1.3, ebb: 1.4 }), bw_smash: blow(lay(JUMP, JUMP2), { heft: 1.2, swing: 0.24, follow: 0.16, add: jar(0.09) }), bw_bucket: blow(TIP2, { heft: 0.8, swing: 0.24, follow: 0.22, side: -1.3, ebb: 1.3 }) }),
   bw_pump: blow(PUMP, { heft: 0.8, gaze: 0, add: jar(0.04), swing: 0.18 }),
   // Auftritt (2,6 s): rührt noch im Becken, hebt die volle Kelle, kippt sie aus und stemmt sie neben sich auf
   intro: scene(2.6, [

@@ -4,7 +4,7 @@ Bereich: alle 32 Bosse und Zwischengegner außer den elf Hauptleuten (`cap_*`, S
 
 ## Kurzfassung
 
-16 Fehler gefunden, 16 behoben. Keine Zeile der Prüfliste ist offen. Was nicht prüfbar war, steht unter „Nicht geprüft“. Nach der gemeinsamen Regel bestätigt nicht der, der behebt: „nachgeprüft“ in der Tabelle heißt hier, dass P4 dasselbe Bild oder dieselbe Messung wiederholt hat. Der Haken einer zweiten Session steht noch aus.
+16 Fehler in der ersten Runde, 11 weitere in der Nachbesserung (F17 bis F27), alle behoben. Keine Zeile der Prüfliste ist offen. Was nicht prüfbar war, steht unter „Nicht geprüft“. Nach der gemeinsamen Regel bestätigt nicht der, der behebt: „nachgeprüft“ in der Tabelle heißt hier, dass P4 dasselbe Bild oder dieselbe Messung wiederholt hat. Der Haken einer zweiten Session steht noch aus.
 
 ## Womit geprüft wurde
 
@@ -40,6 +40,26 @@ Dazu zwei Messungen über alle Fähigkeiten, Phasen und Fassungen: Lage der Waff
 | F15 | Wiebke, zweite Phase | Eisplatte auf der Schürze steckte in Fetzen im Rock | Sie hing starr an der Hüfte und schwingt jetzt mit den Rockbahnen darunter. `figure.ts` legt Teile, die an einer Kette hängen, erst nach der Kette | Nahansicht |
 | F16 | `bo_harpoon` | Schwarzer Punkt schwebte neben Hakon, solange die Harpune flog | Die unsichtbar verkleinerte Harpune behielt draußen ihren Umriss, jetzt liegt sie im Leib versteckt | Nahansicht |
 
+### Nachbesserung
+
+Auftrag des Leads: die zuvor bewusst gelassenen Reste beheben.
+
+| Nr. | Wo | Was | Ursache und Behebung | Test |
+|---|---|---|---|---|
+| F17 | Alle Figuren | Waffen sprangen beim Ausweichen vor dem eigenen Leib | `weaponOut` folgte dem Ziel mit einem harten ersten Schritt. Jetzt eine gedämpfte Feder (`glide` in `biped.ts`), der Boden gibt ihr höchstens eine Handbreit nach. Über 4267 Abläufe aller Gegner: höchstes Tempo 87 auf 50 rad/s, Abläufe über 45 rad/s 112 auf 1, über 30 rad/s 293 auf 63. Mittlere Eindringtiefe unverändert (1,4 und 0,5 cm) | `figures.ruck`, `figures.alle.*` |
+| F18 | Alle Figuren mit langer Waffe | Spitze klappte am Boden in einem Bild von hinten nach vorn | Sie wandert jetzt im Bogen über den Boden (`liftTip`) | `figures.ruck` |
+| F19 | Aschefürst, Glockenwächter, Ringer, Schmied, Bootsmann | Hammer riss in einem Bild um bis zu 54° herum | `restHead` drückte auch den erhobenen Hammer nach unten; über Kopf schlägt die Drehachse um. Wirkt jetzt nur in Bodennähe und federnd | `figures.ruck` |
+| F20 | Bewegungen mit mehreren Fassungen | Ruck in der Pose, etwa am Ende von `fg_cleave` | 63 Schlüssel lagen dicht neben denen des Originals, statt sie zu ersetzen. `lay` in `strikes.ts` ersetzt sie | `figures.ruck` |
+| F21 | Amme Edda | Laternenstab sprang nach `ed_hounds`, `ed_sledge`, `ed_lullaby` in einem Bild rund 1,7 m durch die Faust und steckte beim Aufstoßen im Rock | Harter Schalter je Bewegung; gleitet jetzt, und der Fuß des Stabs setzt neben dem Saum auf | `figures.ruck`, Nahansicht |
+| F22 | Zweihändige Gegner, sichtbar bei Frauke | Zweite Hand drehte sich beim Greifen in einem Bild halb herum (`wk_tug`) | Sie bleibt auf dem einmal eingeschlagenen Weg | `figures.ruck` |
+| F23 | Wächter: Ringe, Risse, Urteil, Schattensturm, Taumeln, Tod | Klinge stach beim Aufschlag schräg durch den eigenen Leib; Hörner berührten sie | Die Hand rechnet den Griff aus der wirklichen Haltung nach. Hornberührung: Ringe 9 bis 22 auf 0 %, Schattensturm bis 11 auf 0 %, Tod 15 auf 0 %, Urteil bis 5 auf 0 %, Taumeln 2 % | `figures.hoerner` |
+| F24 | `sg_whirl`, `fc_fogstep` | Kette 1,2 m, Säbel 1,1 m über den Warnkreis hinaus | Die Kette läuft im Bogen nach und bleibt im Kreis. Der Säbel schlägt steiler auf die Planken und reicht noch 0,6 m darüber; der Kreis zählt den halben Leib des Getroffenen (0,45 m) mit | `figures.stoss` |
+| F25 | Runa, `fc_lunge` | Hose blitzte von hinten durch den Mantel | Stoßkörper der Waden und Stiefel größer | Nahansicht aus drei Richtungen von hinten |
+| F26 | `fg_shadowrush`, `al_blind` | Füße glitten | Der Wächter schwebt im Sturm und landet mit Schritten; der Haushofmeister dreht genau auf dem Ballen (Kreis von 31 auf 3 cm) | Messung |
+| F27 | Frauke, Schmiedin und Bewohnerin | Knitterstelle am Schürzensaum | Falte und Stufe in der fertigen Datei geglättet (`nachbesserungen.mjs`) | Nahansicht, `figures.durchblick` |
+
+Dazu kleinere Einzelbildsprünge in Zusatzteilen: Splitter der Finsternis, Schlüsselbund des Ratsherrn, Kettenrest Gunnars, Raben, Spiegel des Leuchtturms, Kettenbahn Kasimirs.
+
 Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der Zwischengegner. Truhe und Portal eines gefallenen Bosses standen in den Bildern der nächsten, das ist behoben.
 
 ![Mantel der Kapitänin, oben vorher, unten nachher](fehler-bosse-mantel.jpg)
@@ -49,13 +69,10 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 ## Angesehen und bewusst so gelassen
 
 - **Verdrehte Schwünge** `to_swing`, `gu_swing`, `at_sweep`, `bo_swing` (Nachtrag Fassung 78): von vorn, hinten und der Seite in allen Phasen angesehen. Der Rumpf dreht weit, aber nichts ist geknickt oder gestaucht.
-- **Wächter:** Beim Schattensturm der späteren Phasen (rund 10 % der Zeit), kurz bei den Ringen (0,2 s) und beim Sterben (rund 15 %) berührt ein Horn noch die Klinge. In den Bildern nicht als Durchstoßen zu erkennen.
-- **Schnelle Waffenwechsel:** Zieht eine Waffe dicht hinter oder über dem eigenen Körper auf die andere Seite, springt sie dort bis zu 1 rad je Bild (stärkste Fälle Wächter und Aschefürst, `hv_load`, `bw_smash`). Die Posen selbst laufen glatt; es ist die Ausweichrechnung in `biped.ts` an ihrer eingestellten Höchstgeschwindigkeit. Sie gilt für alle Figuren des Spiels, eine Änderung wäre ein Umbau. `ed_hounds` springt nur im Messpunkt.
-- **Kettenlängen:** `sg_whirl` reicht mit der Kette 1,2 m über den Warnkreis; die Kette schleift dort aus, getroffen wird nur im Kreis.
-- **Runa:** Im Ausfallschritt von hinten blitzt 0,2 s nach dem Stich für wenige Bilder ein Punkt der Hose durch den Mantel, in der Nahansicht wenige Bildpunkte groß. War vorher schon da, nicht behoben.
-- **Fußgleiten:** Restwerte aus A3 und A6 (Schattensturm, `al_blind` bis 14 cm) hängen an der Drehung um die eigene Achse.
+- **Schnelle Schläge:** `fg_wave` in der dritten Fassung bewegt die Klingenspitze im Schlag 4 m in einem Bild, der Hammer von `at_forge` fällt nach dem Rückprall in einem Bild. Das ist der Schlag selbst, kein Umklappen. Meine frühere Erklärung, nur die Ausweichrechnung springe und die Posen liefen glatt, war unvollständig, siehe F17 bis F22.
+- **Tuch- und Kettenenden:** Letzte Glieder drehen sich beim schnellen Umschlagen vereinzelt in einem Bild um die eigene Achse. Das kommt aus der Kettenrechnung aller Figuren (`chains.ts`).
+- **`ka_stomp`:** Kasimirs Kette liegt weiter als der Warnkreis am Boden; getroffen wird mit dem Fuß.
 - **Gunnar:** Das dunkle Feld vorn am grünen Rock ist eine Falte im Schatten, kein Loch.
-- **Frauke:** Knitterstelle am Schürzensaum. Das Rohmodell fehlt, die Datei darf nicht neu umgewandelt werden.
 - **Arnulf** (Hammer dicht am Gesicht) und **Oberpriester** (gezeichnete Faust): wie in `figuren-bosse.md` begründet.
 
 ## Für andere Bereiche
@@ -66,7 +83,10 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 ## Für den Lead
 
 - F12 kann bei anderen Figuren mit doppelt modellierten Mänteln stecken. `nachbessern.mjs` kann es jetzt überall beheben (`follow`, `tone`, `gap`); bei den übrigen 31 Bossen war nichts dergleichen zu sehen.
-- Soll die Ausweichrechnung der Waffen weicher werden, betrifft das jede Figur und braucht einen eigenen Auftrag.
+- Die gemeinsamen Teile aus F17, F18, F20 und F22 wirken auf alle Figuren. Helden und Leute sind über die Tests `figures.griff.*`, `figures.motion*` und `figures.alle.*` geprüft, nicht einzeln angesehen.
+
+- **Warnbahnen der Rammläufe** (Hinweis aus P3): Die Formel stimmt, Folgen hat sie keine mehr. Seit F1 trifft ein Sturmlauf nur in der gezeigten Bahn, und der Leib kommt vor ihrem Ende zum Stehen (`to_charge`: 11 m Sprung und 1,15 m Leib bei 12,4 m Bahn). `bosses.warnflaeche` prüft das für alle.
+- **`ai.doors.a`, Glockenwärter:** auf dem eingemischten Stand (817d2f29) grün. Über sieben Gruppen zu acht Kämpfen spart die Regel 19 bis 30 % der Zeit zu ohne Regel, verlangt sind 12 %. Die gemeldeten 240,8 s ließen sich nicht nachstellen.
 
 ## Nicht geprüft
 
@@ -77,7 +97,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 ## Tests auf dem Endstand
 
-`npx tsc --noEmit` ohne Fehler. `figures`, `modelle.spannung`, `render.motion`: 2592 bestanden. `ai`, `audio`, `bosses`, `party.boss`, `midboss`, `render`, `combat`, `laden`: 2884 bestanden. Kein Fehler, kein Test abgeschaltet.
+`npx tsc --noEmit` ohne Fehler. Vollständiger Lauf über `figures`, `modelle`, `render`, `ai`, `audio`, `bosses`, `party.boss`, `midboss`, `combat`, `laden`: 6273 von 6276 bestanden. Die drei übrigen: Runas Säbelweite und ihr Mantel in der mittleren Stufe sind danach behoben und einzeln grün; ein Kameratest lief unter der Last zweier Läufe in die Zeitgrenze und besteht allein (56 von 56). Kein Test abgeschaltet, keine Grenze gelockert.
 
 ## Prüfliste
 
@@ -107,16 +127,16 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `fg_cleave`, Phasen 1 bis 3 | N, S, K, W, T | F4 | c7b97c6 | ja |
+| `fg_cleave`, Phasen 1 bis 3 | N, S, K, W, T | F4, F20 | c7b97c6, 747ad937 | ja |
 | `fg_backswing`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
 | `fg_overhead`, Phasen 1 bis 3 | N, S, K, W, T | F4 | c7b97c6 | ja |
 | `fg_wave`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `fg_shadowrush`, Phasen 1 bis 3 | N, S, K, W, T | F1 | add20bd | ja |
+| `fg_shadowrush`, Phasen 1 bis 3 | N, S, K, W, T | F1, F23, F26 | add20bd, 1d355b53, 525933c7 | ja |
 | `fg_fade`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `fg_pools`, Phasen 1 bis 3 | N, S, K, W, T | F5 | c7b97c6 | ja |
-| `fg_rings`, Phasen 1 bis 3 | N, S, K, W, T | F5 | c7b97c6 | ja |
+| `fg_pools`, Phasen 1 bis 3 | N, S, K, W, T | F5, F18, F23 | c7b97c6, 79dab241, 525933c7 | ja |
+| `fg_rings`, Phasen 1 bis 3 | N, S, K, W, T | F5, F23 | c7b97c6, 525933c7 | ja |
 | `fg_crescent`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `fg_judgement`, Phasen 1 bis 3 | N, S, K, W, T | F5 | c7b97c6 | ja |
+| `fg_judgement`, Phasen 1 bis 3 | N, S, K, W, T | F5, F23 | c7b97c6, 525933c7 | ja |
 | Kamera im Kampf | M, K | in Ordnung | – | – |
 | Auftritt | N, S, K, T | F5 | c7b97c6 | ja |
 | Phasenwechsel | N, S, K, T | in Ordnung | – | – |
@@ -153,12 +173,12 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | `at_hammer_chain`, Phasen 1 bis 3 | N, S, K, W, T | F6 | 7a3f14c | ja |
 | `at_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
 | `at_sparks`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `at_fissures`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
+| `at_fissures`, Phasen 1 bis 3 | N, S, K, W, T | F19 | 747ad937 | ja |
 | `at_leap`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `at_ashrain`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
+| `at_ashrain`, Phasen 1 bis 3 | N, S, K, W, T | F19 | 747ad937 | ja |
 | `at_call`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
 | `at_forge`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `at_hunt`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
+| `at_hunt`, Phasen 1 bis 3 | N, S, K, W, T | F19 | 747ad937 | ja |
 | `at_flood`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
 | Kamera im Kampf | M, K | in Ordnung | – | – |
 | Auftritt | N, S, K, T | in Ordnung | – | – |
@@ -200,10 +220,10 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | `ed_icicles`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
 | `ed_embers`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
 | `ed_gather`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ed_storm`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ed_sledge`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ed_hounds`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ed_lullaby`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
+| `ed_storm`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja |
+| `ed_sledge`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja |
+| `ed_hounds`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja |
+| `ed_lullaby`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja |
 | Kamera im Kampf | M, K | in Ordnung | – | – |
 | Auftritt | N, S, K, T | in Ordnung | – | – |
 | Phasenwechsel | N, S, K, T | in Ordnung | – | – |
@@ -235,12 +255,12 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `fc_saber`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja |
-| `fc_lunge`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja |
+| `fc_lunge`, Phasen 1 bis 3 | N, S, K, W, T | F12, F25 | c3bea05, 2d7f44a, ef3f4054 | ja |
 | `fc_salvo`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja |
 | `fc_board`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja |
 | `fc_tilt`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja |
 | `fc_crew`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja |
-| `fc_fogstep`, Phasen 1 bis 3 | N, S, K, W, T | F8, F12 | 45d9275, c3bea05, 2d7f44a | ja |
+| `fc_fogstep`, Phasen 1 bis 3 | N, S, K, W, T | F8, F12, F24 | 45d9275, c3bea05, 2d7f44a, ef3f4054 | ja |
 | Kamera im Kampf | M, K | in Ordnung | – | – |
 | Auftritt | N, S, K, T | F12 | c3bea05, 2d7f44a | ja |
 | Phasenwechsel | N, S, K, T | F12 | c3bea05, 2d7f44a | ja |
@@ -281,7 +301,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | `al_staff`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
 | `al_keys`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
 | `al_curtain`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `al_blind`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
+| `al_blind`, Phasen 1 bis 3 | N, S, K, W, T | F26 | 1d355b53 | ja |
 | `al_grief`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
 | Kamera im Kampf | M, K | in Ordnung | – | – |
 | Auftritt | N, S, K, T | in Ordnung | – | – |
@@ -516,7 +536,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
 | `sg_lash`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `sg_whirl`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
+| `sg_whirl`, Phasen 1 und 2 | N, S, K, W, T | F24 | ef3f4054 | ja |
 | `sg_crack`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
 | `sg_drive`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja |
 | `sg_beat`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
@@ -573,7 +593,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 | `wk_throw`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
 | `wk_dash`, Phasen 1 bis 3 | N, S, K, W, T | F1 | add20bd | ja |
 | `wk_lanes`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `wk_tug`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
+| `wk_tug`, Phasen 1 bis 3 | N, S, K, W, T | F22 | 79dab241 | ja |
 | Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
 | Auftritt | N, S, K, T | in Ordnung | – | – |
 | Phasenwechsel | N, S, K, T | in Ordnung | – | – |

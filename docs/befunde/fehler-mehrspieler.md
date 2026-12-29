@@ -48,9 +48,9 @@ Stand der Spalte „Befund“: offen · gut · Fehler (siehe F-Nummer unten) · 
 | M10 | Abgerissene Leitung: kurz, lang, beide zugleich | `coop` (einer), `dinge-zuzweit absturz` (beide zugleich) | gut | | |
 | M11 | Sieg, Niederlage, Abrechnung je einmal, auch für Getrennte | `coop`, `gesamt`, `dinge-zuzweit heimkehr` | gut | | |
 | M12 | Neuladen direkt nach einer Mission | `dinge-zuzweit neuladen` | gut, siehe N7 | | |
-| M13 | Kapitel mit verschiedenen Ständen, Gäste, vier Spieler | `kapitel-gemeinsam` | offen | | |
+| M13 | Kapitel mit verschiedenen Ständen, Gäste, vier Spieler | `kapitel-gemeinsam`: 13 Aufträge und Bosse der fünf Kapitel, mit Dazukommen und Neuladen; dazu als Gast (3), zu viert (4) | gut | | |
 | M14 | Gleich noch eine Mission vom Ergebnis aus | `dinge-zuzweit heimkehr` | gut: Der andere sagt noch vom Ergebnis aus zu | | |
-| M15 | Sonderwege zu zweit: Frostkrone, Türen, Wüste, Kette, Nebelmeer, Unterstadt, Land im Morgen | `*-zuzweit`, `*koop`, `meer` | offen | | |
+| M15 | Sonderwege zu zweit: Frostkrone, Türen, Wüste, Kette, Nebelmeer, Unterstadt, Land im Morgen | `kapitel-gemeinsam`: 22 Aufträge und Bosse aller späteren Etappen zu zweit; `kette-zuzweit`, `tueren_koop` (alle Türen), `unterstadt.koop` zu zweit und zu viert | gut | | |
 | **Chat** | | | | | |
 | C1 | Umgebung, Gruppe, Freund; Schnellnachricht; Sprechblase | `coop`, `miteinander` | gut | | |
 | C2 | In der Mission zu mehreren, während gekämpft wird | `dinge-zuzweit chat` | gut | | |
@@ -60,7 +60,7 @@ Stand der Spalte „Befund“: offen · gut · Fehler (siehe F-Nummer unten) · 
 | Z1 | Sehen, laufen, ansprechen, jeder in der eigenen Zuflucht | `coop`, `miteinander` | gut | | |
 | Z2 | Altar: Klassenwechsel, beim anderen sofort zu sehen, gesperrt beim Aufbruch | `altar-zuzweit` | gut | | |
 | Z3 | 16 in einer Instanz, der 17. in der zweiten, leere verschwindet | `miteinander`: vier Fenster, dazu Leitungen ohne Bild | gut | | |
-| Z4 | Gruppe zieht in dieselbe Instanz | | offen | | |
+| Z4 | Gruppe zieht in dieselbe Instanz | `miteinander` | gut | | |
 | Z5 | Einstellung „Andere Spieler zeigen“ | `dinge-zuzweit gruppe` | gut | | |
 | **Filme** | | | | | |
 | V1 | Gleicher Beginn, Warten auf den Langsamen | `filme-gemeinsam`, drei Fenster | gut: 0,60 / 0,60 / 0,60 s | | |
@@ -71,9 +71,9 @@ Stand der Spalte „Befund“: offen · gut · Fehler (siehe F-Nummer unten) · 
 | V6 | Kapitelende zu dritt mit verschiedenen Ständen | `kapitelende`, drei Fenster | gut | | |
 | V7 | Alle 20 Filme zu zweit: Beginn, Lauf, Ende, danach Spielwelt | `filme-gemeinsam --alle`, zwei Fenster, alle 21 Filme bis zum Ende, Bilder | gut: Beginn höchstens 0,3 s auseinander, danach steht überall die Spielwelt | | |
 | **Leitung und Dienst** | | | | | |
-| L1 | Versatz der eigenen Figur bei 200 ± 50 ms | `netzprobe`, Test | Fehler F1 | | |
-| L2 | Aussetzer, 250 ± 60 ms mit 2 % | `netzprobe`, Test | Fehler F1 | | |
-| L3 | Mitspieler laufen glatt | `netzprobe` | offen | | |
+| L1 | Versatz der eigenen Figur bei 200 ± 50 ms | `netzprobe` zu zweit, Test `net.leitung` | Fehler N1 bis N5, N9 | `src/net/{HostLink,ClientSession,protocol}.ts`, `src/sim/{World,movement}.ts`, `src/sim/combat/{actions,control,kit}.ts`, `server/rooms/RoomWorld.ts` | ja: im Kampf vorher 6,8 bis 12 m in 6 s, jetzt 0 |
+| L2 | Aussetzer, 250 ± 60 ms mit 2 % | `netzprobe` zu zweit, Test `net.leitung` | Fehler N1, N9 | `src/net/{HostLink,ClientSession,protocol}.ts`, `src/sim/{World,movement}.ts`, `src/sim/combat/{actions,control,kit}.ts`, `server/rooms/RoomWorld.ts` | ja: 150 ± 40 ms mit 1 %: vorher bis 11,7 m, jetzt 0 in 56 Abschnitten; 250 ± 60 ms mit 2 %: vorher bis 14,7 m, jetzt 0 |
+| L3 | Mitspieler laufen glatt | `netzprobe` | gut bei 200 ± 50 ms (0 bis 6 % der Bilder stocken, wie vorher). Bei Aussetzern stehen Mitspieler kurz und holen auf (bis 20 % statt bis 10 %), siehe „Für den Lead“ | | |
 | L4 | Dienst startet mitten in der Mission neu (geordnet) | `gesamt` | gut | | |
 | L5 | Dienst stürzt mitten in der Mission ab | `dinge-zuzweit absturz` (Dienst hart beendet) | gut: Funde bis zum letzten Zwischenstand, einmal verbucht | | |
 | L6 | Neustart mit Gruppe in der Zuflucht: Gruppe steht wieder | `gesamt`, `dinge-zuzweit absturz` | gut | | |
@@ -90,8 +90,49 @@ Stand der Spalte „Befund“: offen · gut · Fehler (siehe F-Nummer unten) · 
 | N5 | Schattenstoß | Das Gerät zeigte den Sprung in den Rücken stets an die falsche Seite. | Die Abbilder der Gegner in der Vorhersage hatten keine Blickrichtung. | Blickrichtung ergänzt (`ClientSession.bodies`). | `net.leitung` |
 | N6 | Dazukommen zu jemandem, der noch allein spielt | „Du kommst zu Deine Gruppe, sobald …“: Name fehlt, falsch gebeugt. | Gesucht wurde nur unter denen, die schon in der gemeinsamen Mission stehen. | Der Name des Gastgebers; ohne Namen „deiner Gruppe“. | `social`, `ui.social`, `dinge-zuzweit warten` |
 | N7 | Bekannter Punkt „Neuladen nach einer Mission hängt“ | Kein Fehler des Spiels: Es lädt normal (0,6 bis 6 s). | Der Einladungslink nimmt die Zusätze aus der Adresse, auch `?debug`; danach fand die Prüfung `window.__app` nicht mehr. | Die Prüfung liest den Bildschirm. | `dinge-zuzweit neuladen` |
+| N9 | Eigene Figur beim Laufen, selten (etwa jeder 14. Abschnitt von 8 s) | Sprung um 1,3 bis 2,2 m ohne Anlass. | Die Laufrichtung geht auf Tausendstel gerundet über die Leitung, das Gerät rechnete ungerundet. An einer Ecke führte der winzige Unterschied auf die andere Seite. | Das Gerät rechnet mit der Eingabe, wie sie ankommt (`asSent`). | `net.leitung` |
 | N8 | Prüfwerkzeug `netzprobe` | Die nachgestellte Leitung vertauschte Nachrichten (Folge: „reading 'length'“ in jedem Bild, falsche Messwerte). | Zwei Zeitgeber überholten sich. TCP vertauscht nie. | Strenge Reihe. Ältere Messwerte der Probe sind dadurch etwas zu schlecht. | – |
 
-## 3. Für andere Bereiche
+## 3. Leitung in Zahlen
 
-## 4. Für den Lead
+`netzprobe` mit zwei Fenstern, je sechs Sekunden, vorher (9cb81dd3) und nachher mit derselben berichtigten Probe. Summe der Versetzungen der eigenen Figur in Metern, Astra / Boreas:
+
+| Leitung | Laufen vorher | Laufen nachher | Kampf vorher | Kampf nachher |
+|---|---|---|---|---|
+| 200 ± 50 ms | 0,5 / 0,2 und 0,2 / 0 | 0 / 0 und 0,2 / 0 | 9,2 / 6,9 und 12,0 / 6,8 | 0 / 0 und 0 / 0 |
+| 150 ± 40 ms, 1 % Aussetzer | 1,9 / 1,3 | 2,7 / 2,9, nach N9 in 56 Abschnitten 0 | 11,7 / 6,8 | 0 / 0 |
+| 250 ± 60 ms, 2 % Aussetzer | 2,0 / 0,3 | 0 / 0 | 9,0 / 14,7 | 0 / 0 |
+
+Datenmenge und Speicher des Dienstes sind gleich geblieben (31 kB/s je Spieler im Kampf, 266 und 277 MiB). Treffer der Gegner, Stöße und Taumeln versetzen den Helden weiterhin: Das weiß erst der Server.
+
+## 4. Was gelaufen ist
+
+- Vollständige Testreihe (rund 10 560 Tests) nach dem Umbau der Leitung: bestanden bis auf den fehlenden Eintrag `clock` in `tests/carry.tables.ts`, der ergänzt ist. Nach den letzten Änderungen (N9, Wartezeit) die 62 Testdateien zu Netz, Gruppe, Kampf, Übergabe und Mission noch einmal: bestanden.
+- Neu: `e2e/dinge-zuzweit.mjs` (14 Teile), `filme-gemeinsam --weg` und `--alle`, `tests/net.leitung.test.ts`. Alle 14 Teile liefen mit dem Endstand noch einmal durch.
+- Angepasst, weil das Spiel sich seither gewollt geändert hat: `unterstadt.koop` (Osrics Gespräch, Stärke im zweiten Gebiet, Bosssieg nur im eigenen Kapitel), `kapitel-gemeinsam` (nach der Frostkrone folgt ein Kapitel ohne Gebiet).
+
+## 5. Für andere Bereiche
+
+- **P9 oder Lead:** `e2e/meer.mjs`, `e2e/morgen-zuzweit.mjs` und `e2e/jagd-zuzweit.mjs` (auch `--wueste`) scheitern früh. Am unveränderten Ausgangsstand scheitern sie an derselben Stelle, sind also veraltet. Dieselben Etappen sind über `kapitel-gemeinsam` zu zweit geprüft.
+- **P7:** Liefert der Dienst eine neue Fassung aus, während jemand in der Zuflucht steht, steht seine Leitung auf „offline“, bis er ins Titelbild geht. Ob die Anzeige ihm das deutlich genug sagt, habe ich nicht beurteilt.
+
+- **Prüfzeit:** `tests/handover.test.ts`, „Blutprüfung zwischen zwei Runden …“, braucht allein rund 30 s, schon am Ausgangsstand. Laufen Browser nebenher, reißt er die Grenze von 60 s. Er sucht passende Startwerte und baut dafür viele Karten.
+
+## 6. Für den Lead
+
+- **Abwägung bei Aussetzern:** Der Server lässt eine Figur jetzt bis 0,75 s auf ihre Eingaben warten, statt sie weiterlaufen zu lassen. Der Spieler selbst merkt nichts mehr, seine Mitspieler sehen ihn dafür kurz stehen und dann aufholen. Verfliegen kann damit nichts, schneller wird niemand.
+- **Nicht prüfbar hier:** echte Telefone, echtes Mobilfunknetz, Safari und Firefox. Eine verdeckte Seite ist nachgestellt (der Browser meldet es und zeichnet nicht), nicht durch wirklichen Wechsel der App.
+- **Blick von außen:** Ich habe behoben und selbst nachgeprüft. Die Bestätigung durch eine zweite Session nach Punkt 5 des Auftrags steht aus.
+
+## 7. Nachprüfung (Session N8)
+
+Zweig `claude/nach-mehrspieler`. Andere Startwerte, Karten und Zeitpunkte als oben, eigene Messungen vor dem Lesen des Berichts. **LAUFEND**
+
+### Neue Funde
+
+| Nr. | Wo | Was | Ursache | Behebung | Test |
+|---|---|---|---|---|---|
+| NN1 | Neue Leitungsrechnung (N1) | Wer seine Eingaben absichtlich zurückhielt, blieb mitten in Rolle oder Parade unverwundbar: 63 % statt 29 % der Zeit bei einer Eingabe alle 45 Schritte, mit einer einzigen Rolle bis 13 s. | Die Figur wartet, die Welt nicht; der Schutz zählt in eigenen Schritten. | Beim Warten schützt eine Rolle oder Parade höchstens 20 Schritte (ein Funkloch), das Guthaben wächst langsam nach (`HostLink.grace`, `World.bare`, `rolls` in `combat/guard`). Jetzt 6 %. Ehrliche schlechte Leitungen merken davon nichts, die Figur bleibt an ihrem Ort. | `net.leitung` |
+| NN2 | dieselbe, Blick auf ältere Bilder | Ein Gerät durfte bei jeder Eingabe ein beliebiges Bild der letzten 1,5 s nennen und so dorthin zielen, wo ein Gegner einmal stand. | Die Angabe wurde ungeprüft übernommen. | Es zählt nie ein älteres Bild als das zuletzt genannte. | `net.leitung` |
+| NN3 | Eigene Figur, Wächter | Sprünge auf jeder Leitung, oben als „0“ gemeldet: 12 m in 30 s bei 120 ± 30 ms, bis 31 m bei 250 ± 60 ms mit Aussetzern. | Seine Hiebe geben Ausdauer. Das weiß der Server eine Leitungslänge früher als das Gerät: Es verweigerte die Rolle, der Server rollte trotzdem. | Das Gerät vermerkt an der Eingabe, dass ihm die Ausdauer für Rolle oder Sprint fehlte (`TIRED`, `WINDED`), der Server hält sich daran. | `net.leitung` |
+| NN4 | Neue Fassung, während jemand in der Zuflucht steht | „Keine Verbindung. Es geht von selbst weiter.“ und „Einen Moment bitte.“, obwohl es erst nach dem Hauptmenü weitergeht. Der Hinweis auf das Update kam bis zu fünf Minuten später oder gar nicht. | Die Leitung unterschied Störung und veraltete Fassung nicht. | Am Rand, im Fenster der Freunde und bei jedem Wunsch steht jetzt, dass es eine neue Fassung gibt und dass sie im Hauptmenü lädt; der Hinweis erscheint sofort (`Line.stale`, `SocialApi.outdated`). | `line`, `social`, `dinge-zuzweit fassung` |

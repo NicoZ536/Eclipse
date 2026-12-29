@@ -85,6 +85,11 @@ const ctx = (w: World, a: Actor, def: AbilityDef, act: ActionState): AbilityCtx 
  * oder rollt er aus, trifft er trotzdem nur, wer darin steht.
  */
 export function promised(a: Actor, d: AbilityDef, aim: number, t: Actor) { const o = a.mem.from as { id: string; x: number; z: number } | undefined; return !d.telegraph || o?.id !== d.id || shapeHits(d.telegraph, o.x, o.z, aim, t.x, t.z, t.radius); }
+/** Ebenso ehrlich in der Gegenrichtung: Auf der gezeigten Bahn trifft er auch, an wem er schon vorbei ist. Weiter als bis zu ihm selbst reicht das nicht, denn eine Wand kann ihn aufgehalten haben. */
+function passed(w: World, a: Actor, d: AbilityDef, aim: number, already: readonly Actor[]): Actor[] {
+  const o = a.mem.from as { id: string; x: number; z: number } | undefined, s = d.telegraph; if (o?.id !== d.id || s?.k !== 'rect') return [];
+  const way = (a.x - o.x) * Math.sin(aim) + (a.z - o.z) * Math.cos(aim); return way <= 0 ? [] : hitShape(w, a, { ...s, l: Math.min(s.l, way) }, o.x, o.z, aim).filter((t) => !already.includes(t));
+}
 function begin(w: World, a: Actor, d: AbilityDef, c: AbilityCtx | null) { if (d.slot === 'enemy' && d.lunge && d.telegraph) a.mem.from = { id: d.id, x: a.x, z: a.z }; d.onActive?.(c!); w.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'active' }); }
 
 /** Löst einen deklarativen Treffer aus und liefert die Getroffenen. */
@@ -92,7 +97,7 @@ export function applyHit(w: World, a: Actor, def: AbilityDef, h: HitSpec, aim: n
   const x = h.origin === 'aim' ? aimX : a.x, z = h.origin === 'aim' ? aimZ : a.z, el = h.element ?? def.element;
   const grow = 1 + fv(a, `area_${def.id}`) / 100, shape = grow === 1 ? h.shape : h.shape.k === 'rect' ? { ...h.shape, l: h.shape.l * grow, w: h.shape.w * grow } : { ...h.shape, r: h.shape.r * grow };
   let list = hitShape(w, a, shape, x, z, aim); const tags = h.tags ? [...def.tags, ...h.tags] : def.tags;
-  if (def.slot === 'enemy' && def.lunge && def.telegraph) list = list.filter((t) => promised(a, def, aim, t));
+  if (def.slot === 'enemy' && def.lunge && def.telegraph) list = [...list, ...passed(w, a, def, aim, list)].filter((t) => promised(a, def, aim, t));
   if (h.fx) {
     const off = shape.k === 'circle' ? shape.offset ?? 0 : 0;
     w.emit({ type: 'fx', fx: h.fx, x: x + Math.sin(aim) * off, z: z + Math.cos(aim) * off, r: shape.k === 'rect' ? shape.l : shape.r, element: el, dir: aim });

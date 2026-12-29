@@ -1,4 +1,4 @@
-import { BTN } from '../../contracts/sim';
+import { BTN, TIRED, WINDED } from '../../contracts/sim';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { Abilities, Classes } from '../registry';
@@ -38,7 +38,7 @@ export function controlPlayers(w: World, dt: number, list: readonly Actor[] = w.
     let b: number = inp.buttons, down = b & ~(a.mem.prev ?? 0); a.mem.prev = b;
     const l = hypot(inp.mx, inp.mz), n = l > 1 ? 1 / l : 1;
     i.mx = inp.mx * n; i.mz = inp.mz * n; i.speed = 1; i.face = null; i.aimX = inp.aimX; i.aimZ = inp.aimZ; i.targetId = inp.targetId;
-    i.sprint = !!(b & BTN.sprint); i.guard = !!(b & BTN.guard);
+    i.sprint = !!(b & BTN.sprint) && !(b & WINDED); i.guard = !!(b & BTN.guard);
 
     // In der Zuflucht wird nicht gekämpft: Übrig bleiben Waffe und Ausweichen, bei Kuschel und Gizmo nur das Ausweichen
     const home = handsAt(w.state, a.x, a.z);
@@ -73,7 +73,7 @@ function consume(w: World, a: Actor) {
   if (a.mem.buf === 'dodge') {
     if (act?.id === 'stagger' || act?.id === 'dodge') return;
     if (act?.phase === 'active' && !def?.dodgeCancel) return;
-    const why = canDodge(w, a); a.mem.buf = null;
+    const can = canDodge(w, a), why = can === 'ok' && (w.inputs.get(a.id)?.buttons ?? 0) & TIRED ? 'stamina' : can; a.mem.buf = null;
     if (why === 'ok') i.dodge = true; else w.emit({ type: 'denied', playerId: a.id, reason: why });
     return;
   }

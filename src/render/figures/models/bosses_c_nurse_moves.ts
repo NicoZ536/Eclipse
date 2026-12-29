@@ -2,6 +2,7 @@
  * Bewegungen der Amme: Phase 1 sparsam und freundlich, Phase 2 weit und vom Sturm getragen, Phase 3 über die Decke gekrümmt, der rechte Arm schlägt allein.
  * Grundfassung sind die Clips der ersten Phase; `shift` mischt die Fassungen der späteren Phasen darüber. Hände in Armlängen ab Schulter (rechts = -X), Blick nach links = +.
  */
+import * as THREE from 'three';
 import type { ClipSet, MoveSet, StanceOverride } from '../anim/clips';
 import { stancePose } from '../anim/clips';
 import { C, bakeClip, newPose, poseOf, sampleClip, type Clip, type ClipOpt, type Key, type Pose } from '../anim/pose';
@@ -208,9 +209,9 @@ function version(n: number, key: string, act: boolean): Clip | null {
   const m = BAKED[n]!; let c = m.get(key); if (c !== undefined) return c; const base = act ? MOVES[key] : CLIPS[key as keyof ClipSet], own = n ? (n > 1 ? THIRD : SECOND)[key] : undefined;
   if (!base) c = null; else { const { add: _a, ...o } = base.o ?? {}, k = own?.k ?? base.k; c = bakeClip(POSES[n]!, n === 2 && !own && !HOLD.has(key) ? k.map(({ L: _l, dL: _d, ...r }) => r) : k, o); } m.set(key, c); return c;
 }
-export interface Mood { /** Phase ≥ 2, Phase ≥ 3 (0..1) */ a: number; b: number; at: number; key: string; was: Pose; off: Pose; tail: number; /** Hüfthöhe im Gleiten */ low: number; /** Stabschub durch die Faust */ slide: number; /** Glut 0..2 */ fire: number; /** Bündel statt loser Decke */ wrap: number; lull: number; gale: number; /** Lage des Saums im letzten Bild */ hem: Float64Array; vx: number; vz: number; ax: number; az: number; px: number; pz: number }
+export interface Mood { /** Phase ≥ 2, Phase ≥ 3 (0..1) */ a: number; b: number; at: number; key: string; was: Pose; off: Pose; tail: number; /** Hüfthöhe im Gleiten */ low: number; /** Stabschub durch die Faust */ slide: number; /** so weit steht der Stab auf (0..1), geht gleichmäßig */ plant: number; /** so weit hält er den Rock frei, und das Drehtempo dabei */ clear: THREE.Quaternion; swing: THREE.Vector3; /** Glut 0..2 */ fire: number; /** Bündel statt loser Decke */ wrap: number; lull: number; gale: number; /** Lage des Saums im letzten Bild */ hem: Float64Array; vx: number; vz: number; ax: number; az: number; px: number; pz: number }
 const moods = new WeakMap<object, Mood>(), T0 = newPose(), TN = newPose(), D = newPose();
-export function mood(c: ExtraCtx): Mood { let m = moods.get(c.S); if (!m) moods.set(c.S, (m = { a: c.phase > 1 ? 1 : 0, b: c.phase > 2 ? 1 : 0, at: -1, key: '', was: newPose(), off: newPose(), tail: 0, low: NaN, slide: 0, fire: 1, wrap: c.phase > 2 ? 1 : 0, lull: 0, gale: 0, hem: new Float64Array(64).fill(NaN), vx: 0, vz: 0, ax: 0, az: 0, px: NaN, pz: NaN })); return m; }
+export function mood(c: ExtraCtx): Mood { let m = moods.get(c.S); if (!m) moods.set(c.S, (m = { a: c.phase > 1 ? 1 : 0, b: c.phase > 2 ? 1 : 0, at: -1, key: '', was: newPose(), off: newPose(), tail: 0, low: NaN, slide: 0, plant: 0, clear: new THREE.Quaternion(), swing: new THREE.Vector3(), fire: 1, wrap: c.phase > 2 ? 1 : 0, lull: 0, gale: 0, hem: new Float64Array(64).fill(NaN), vx: 0, vz: 0, ax: 0, az: 0, px: NaN, pz: NaN })); return m; }
 /** Mischt die Haltung und Bewegung der jetzigen Phase über die Grundfassung; beim Wechsel des Clips klingt der alte Versatz aus. */
 function shift(c: ExtraCtx, m: Mood) {
   const act = !!c.clip && !!MOVES[c.act] && (c.clip === 'roar' || c.clip === 'stagger' || c.clip === 'summon'), key = act ? c.act : c.clip, turn = key === 'phase' || key === 'roar', a = turn ? +(c.phase > 1) : m.a, b = turn ? +(c.phase > 2) : m.b, P = c.P;

@@ -62,6 +62,7 @@ export interface PlayerSetup {
 export const BTN = {
   attack: 1, heavy: 2, dodge: 4, sprint: 8, a1: 16, a2: 32, a3: 64, a4: 128, ult: 256, interact: 512, potion: 1024, special: 2048, guard: 4096,
 } as const;
+/** Steht neben den Tasten in `buttons`, nur auf der Leitung: Dem Spieler fehlte auf seinem Gerät die Ausdauer für die Rolle (`TIRED`) oder den Sprint (`WINDED`). Der Server weiß von frisch gewonnener Ausdauer etwas früher; ohne den Vermerk rollte er eine Figur, die im Bild stehen blieb. */ export const TIRED = 8192, WINDED = 16384;
 
 /** Eingabe eines Spielers für einen Tick. Bewegungs- und Zielrichtung in Weltkoordinaten. */
 export interface PlayerInput {
@@ -201,7 +202,7 @@ export interface Interactable {
 
 export interface Gate { id: number; x: number; z: number; rot: number; len: number; closed: boolean;
   /** `hidden`: Geheimwand – sichtbar ist nur das zugehörige Interaktionsobjekt `secret_wall` (data.len = Breite) */ look: 'thorns' | 'portcullis' | 'veil' | 'fire' | 'hidden' | /** überspülte Sandbank, sperrt bei Flut */ 'tide' | /** stürzen beim Schließen um und liegen dann quer: Baum und Wegkreuz */ 'trunk' | 'cross' | /** hochgezogene Brücke, fällt beim Öffnen herab · lose Mauer, bricht zusammen */ 'bridge' | 'wall' | /** Riesenbaum am Rand einer Kluft: fällt beim Öffnen nach vorn und liegt dann als Brücke darüber */ 'giant';
-  /** Raum, den dieses Tor im Kampf absperrt */ roomId?: number }
+  /** Raum, den dieses Tor im Kampf absperrt */ roomId?: number; /** zweiter Raum am selben kurzen Weg: Das Tor steht für beide und ist zu, solange es einer von ihnen braucht (world/shared.ts) */ also?: number }
 
 // ---------------------------------------------------------------- Karte
 

@@ -2,6 +2,7 @@
  * Höhepunkte des Türen-Kapitels, eine Zeile je Auftrag steht in docs/MISSIONEN.md. Bei den acht Türen zeigt der letzte Überfall davor die Regel des Ortes schon einmal
  * im Kleinen, und zwar an den Verlorenen: Drinnen erkennt man sie wieder und macht sie zur Waffe gegen den Wärter.
  */
+import { rolls } from '../../../sim/combat/guard';
 import { exact } from '../../../core/exact';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, Zone } from '../../../contracts/sim';
@@ -130,7 +131,7 @@ addMoment('doors_lodge', { always(w, _dt, m) {
   for (const z of traps(w)) {
     if (z.t < z.arm) continue; const e = foes(w, z, 1.4).find((a) => dist(a.x, a.z, z.x, z.z) < 0.7 + a.radius * 0.5 && a.mem.alert);
     if (e) { snap(w, z); w.status(e, 'root', HELD); w.status(e, 'vulnerable', HELD); crush(w, e, 0.3, 'physical', 0.06); if (!m.told) { m.told = true; say(w, 'Eine Bärenfalle hat einen von Ulfs Leuten erwischt! Lockt sie alle hinein.', 'epic'); } continue; }
-    const h = w.heroes.find((a) => w.isAlive(a) && a.y < 0.3 && a.kind === 'player' && a.action?.id !== 'dodge' && dist(a.x, a.z, z.x, z.z) < 0.55 + a.radius * 0.6); if (!h) continue;
+    const h = w.heroes.find((a) => w.isAlive(a) && a.y < 0.3 && a.kind === 'player' && !rolls(w, a) && dist(a.x, a.z, z.x, z.z) < 0.55 + a.radius * 0.6); if (!h) continue;
     snap(w, z); h.kx = h.kz = 0; w.damage(null, h, { amount: h.stats.maxHp * 0.07, flat: true, element: 'physical', unblockable: true, x: z.x, z: z.z, tags: ['trap'] }); w.status(h, 'root', 1.5); if (!m.warned) { m.warned = true; for (const p of w.players) w.toast(p.id, 'Eine Bärenfalle! Springt darüber oder geht außen herum.', 'bad'); }
   }
 } });

@@ -17,9 +17,10 @@ export function updateSign(root: HTMLElement, app: AppApi, /** Klang des Schlie�
   const hide = () => { left = 0; el.classList.remove('on'); root.classList.remove('renewing'); };
   const show = () => {
     const load = state === 'loading'; if (!signShown(state, app.screen)) return hide(); el.classList.toggle('load', load); close.hidden = load; ring.hidden = !load;
-    title.textContent = load ? 'Update l채dt' : 'Update verf체gbar'; text.textContent = load ? 'Neustart folgt.' : 'Es wird im Hauptmen체 geladen.'; left = STAY; el.classList.add('on'); root.classList.toggle('renewing', load);
+    title.textContent = load ? 'Update l채dt' : 'Update verf체gbar'; text.textContent = load ? 'Neustart folgt.' : app.social.outdated ? 'Geh zum Titel zur체ck, dort l채dt es von selbst. Bis dahin spielst du allein.' : 'Es l채dt, sobald du zum Titel zur체ckgehst.'; left = STAY; el.classList.add('on'); root.classList.toggle('renewing', load);
   };
   app.on('screen', show); app.on('session', (s) => { if (s?.state.run.phase === 'hub') show(); });
+  let old = false; app.social.on('change', () => { const was = old; if ((old = !!app.social.outdated) && !was) show(); }); // die Leitung bricht erst nach dem Fund ab: noch einmal sagen, jetzt mit den Folgen
   app.on('frame', ({ dt }) => { if (left > 0 && state === 'available' && (left -= dt) <= 0) hide(); });
   return (s) => { state = s; show(); };
 }

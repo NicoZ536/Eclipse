@@ -76,7 +76,7 @@ export class App implements AppApi {
       world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r, here) => void this.booked(r, here), stay: () => { if (this.beyond) this.turnBack(); else this.noWay = true; }, wornLate: (uid, rev) => this.wornLate(uid, rev), aimed: (m) => this.head(m.region), refused: (code, text) => { if (code === 'no_save' || code === 'no_character') { this.missed = this.told; this.told = this.knownHero = ''; this.tellIn = 30; } /* der Stand ist noch nicht oben: später noch einmal, ohne den Spieler damit zu behelligen */ else this.emit('toast', { text, tone: 'bad' }); }, outdated: () => this.inMenu && reloadOnce(() => this.flush()),
       soon: (spec) => this.roomSoon(spec), lapsed: () => this.unload(), map: (spec) => { if (this.continues(spec)) return this.session!.map; const c = charts.take(spec); return c ? settleChart(c) : undefined; }, // eine übergebene Mission behält ihre Karte, damit nichts neu gebaut wird
     }, env);
-    this.social = new Social({ send: (m) => this.line.send(m), status: () => this.lineStatus, ping: () => this.line.ping, name: () => this.account.state.name ?? '', follow: (into, then, failed) => this.follow(into, then, failed), quit: () => { if (this.line.seated) this.abandonRun(); }, shows: () => this.settings.showOthers !== false, store: env.store });
+    this.social = new Social({ send: (m) => this.line.send(m), status: () => this.lineStatus, stale: () => this.line.stale, ping: () => this.line.ping, name: () => this.account.state.name ?? '', follow: (into, then, failed) => this.follow(into, then, failed), quit: () => { if (this.line.seated) this.abandonRun(); }, shows: () => this.settings.showOthers !== false, store: env.store });
     this.social.redeem = (code) => { this.invite = linkCode(code) ?? this.invite; this.useInvite(); };
     if (store.volatile) this.system.saveError = 'Dieser Browser speichert nichts. Wenn du die Seite schließt, ist dein Fortschritt weg.';
     this.recover(); this.applySettings(); render.onLost?.((v) => this.imageLost(v)); this.on('account', () => { this.syncLine(); this.greet(); });
@@ -449,7 +449,7 @@ export class App implements AppApi {
     this.greeted = who; void this.collect();
   }
   private roomTime(dt: number) {
-    if (this.oldLink && this.screen === 'title' && !this.loader.busy) { this.oldLink = false; history.replaceState(null, '', location.pathname); this.emit('toast', { text: 'Diesen Raum gibt es nicht mehr. Spiel einfach los und lade Freunde unterwegs ein, oder bitte sie um einen neuen Link.', tone: 'info' }); }
+    if (this.oldLink && this.screen === 'title' && !this.loader.busy) { this.oldLink = false; history.replaceState(null, '', location.pathname); this.emit('toast', { text: 'Dieser alte Link gilt nicht mehr. Spiel einfach los und lade Freunde unterwegs ein, oder bitte sie um einen neuen Link.', tone: 'info' }); }
     if (this.watched.size) this.noteFilms(); this.social.films.expect(this.closing?.id ?? null); this.social.tick(); if (this.invite) this.useInvite(); if (this.departing && (this.departIn -= dt) <= 0) this.departAlone(); this.handTime(dt); this.doubtTime(dt); this.company(dt); this.tell(dt);
     if (this.beyond && (this.beyond.left -= dt) <= 0) this.turnBack();
     const w = this.awaiting, o = this.owed; if (this.pushIn > 0 && (this.pushIn -= dt) <= 0) void this.syncRoom();

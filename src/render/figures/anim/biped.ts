@@ -14,8 +14,8 @@ const q1 = new Q(), q2 = new Q(), q3 = new Q(), shaft = new Q(), v1 = new V(), v
 /** größtes Drehtempo eines Arms um die Schulter (rad/s) */ const ARM_TURN = 45;
 /** Knochenlagen im Modellraum einer Figur. */
 export class BoneState {
-  readonly p: THREE.Vector3[]; readonly q: THREE.Quaternion[]; readonly s: Float32Array; readonly rest: THREE.Vector3[]; readonly n: number; /** Ruhelage relativ zum Elternknochen */ private rel: Float64Array;
-  /** Waffenrichtung im letzten Bild, dazu dessen Dauer */ readonly edgeR = new Heading(); readonly edgeL = new Heading(); readonly gripR = new Grip(); readonly gripL = new Grip(); /** so weit gibt das Handgelenk gerade nach */ /** so weit kommt die Waffe der zweiten Hand entgegen (Brustsystem) */ readonly draw = new THREE.Vector3(); readonly giveR = new THREE.Quaternion(); readonly giveL = new THREE.Quaternion(); /** Winkel, in dem die zweite Hand um den Schaft liegt */ wrap = NaN; /** Handgelenk bis Faustmitte */ readonly palm: number; /** Lage der Hand selbst, nachdem das Gelenk nachgegeben hat */ readonly palmR = new Grip(); readonly palmL = new Grip(); /** Seite, auf der der Ellbogen steht */ readonly elbowR = new Heading(32); readonly elbowL = new Heading(32); /** Achse, um die ein überdehntes Handgelenk zurückgeht */ readonly hingeR = new THREE.Vector3(1, 0, 0); readonly hingeL = new THREE.Vector3(1, 0, 0); /** … und um wie viel */ overR = 0; overL = 0; /** so weit weichen Hand und Waffe gerade dem eigenen Leib aus */ readonly offR = new THREE.Vector3(); readonly offL = new THREE.Vector3(); readonly dodgeR = new THREE.Quaternion(); readonly dodgeL = new THREE.Quaternion(); /** so weit hebt der Boden an, was sie hält */ readonly layR = new THREE.Quaternion(); readonly layL = new THREE.Quaternion(); /** … Vorstufe: zweimal geglättet setzt die Bewegung sanft ein */ readonly preR = new THREE.Quaternion(); readonly preL = new THREE.Quaternion(); /** Waffe am Boden */ readonly gripW = new Grip(); /** Richtung von der Schulter zur Hand */ readonly reachR = new Heading(ARM_TURN); readonly reachL = new Heading(ARM_TURN); /** so weit hat die zweite Hand den Schaft losgelassen 0..1 */ loose = 0; /** … weil der Kopf im Weg ist 0..1 */ aside = 0; /** steht die Figur, gilt der Boden für ihre Waffen */ floor = false; /** so tief darf eine steile Klinge im Boden stecken (m) */ stake = 0; /** Um die Berührung zählt allein das Ziel 0..1: Dann weicht die Waffe dem eigenen Leib nicht aus */ exact = 0; /** wo am Schaft sie gerade greift (m ab der rechten Hand) */ slid = NaN; dt = 1 / 60;
+  readonly p: THREE.Vector3[]; readonly q: THREE.Quaternion[]; readonly s: Float32Array; /** Warnfläche des laufenden Schlags */ readonly fence: Fence = { on: 0, aim: 0, half: 0, wide: 0, high: 0, body: 0, hit: 0, far: 0, mid: 0, own: 0, upR: 0, upL: 0 }; readonly rest: THREE.Vector3[]; readonly n: number; /** Ruhelage relativ zum Elternknochen */ private rel: Float64Array;
+  /** Waffenrichtung im letzten Bild, dazu dessen Dauer */ readonly edgeR = new Heading(); readonly edgeL = new Heading(); readonly gripR = new Grip(); readonly gripL = new Grip(); /** so weit gibt das Handgelenk gerade nach */ /** so weit kommt die Waffe der zweiten Hand entgegen (Brustsystem) */ readonly draw = new THREE.Vector3(); readonly giveR = new THREE.Quaternion(); readonly giveL = new THREE.Quaternion(); /** Winkel, in dem die zweite Hand um den Schaft liegt */ wrap = NaN; /** Drehung, auf der sie gerade zugreift */ readonly round = new THREE.Quaternion(); /** Handgelenk bis Faustmitte */ readonly palm: number; /** Lage der Hand selbst, nachdem das Gelenk nachgegeben hat */ readonly palmR = new Grip(); readonly palmL = new Grip(); /** Seite, auf der der Ellbogen steht */ readonly elbowR = new Heading(32); readonly elbowL = new Heading(32); /** Achse, um die ein überdehntes Handgelenk zurückgeht */ readonly hingeR = new THREE.Vector3(1, 0, 0); readonly hingeL = new THREE.Vector3(1, 0, 0); /** … und um wie viel */ overR = 0; overL = 0; /** so weit weichen Hand und Waffe gerade dem eigenen Leib aus */ readonly offR = new THREE.Vector3(); readonly offL = new THREE.Vector3(); /** Spitze und Stabende am Boden */ readonly tipR = orbit(); readonly tipW = orbit(); readonly tailW = orbit(); /** Drehtempo dieses Ausweichens */ readonly swayR = new THREE.Vector3(NaN); readonly swayL = new THREE.Vector3(NaN); readonly dodgeR = new THREE.Quaternion(); readonly dodgeL = new THREE.Quaternion(); /** so weit hebt der Boden an, was sie hält */ readonly layR = new THREE.Quaternion(); readonly layL = new THREE.Quaternion(); /** … Vorstufe: zweimal geglättet setzt die Bewegung sanft ein */ readonly preR = new THREE.Quaternion(); readonly preL = new THREE.Quaternion(); /** Waffe am Boden */ readonly gripW = new Grip(); /** Richtung von der Schulter zur Hand */ readonly reachR = new Heading(ARM_TURN); readonly reachL = new Heading(ARM_TURN); /** so weit hat die zweite Hand den Schaft losgelassen 0..1 */ loose = 0; /** … weil der Kopf im Weg ist 0..1 */ aside = 0; /** steht die Figur, gilt der Boden für ihre Waffen */ floor = false; /** so tief darf eine steile Klinge im Boden stecken (m) */ stake = 0; /** … und so tief steckt sie höchstens schon */ sink = 0; /** sie wird gerade herausgezogen */ pull = false; /** Um die Berührung zählt allein das Ziel 0..1: Dann weicht die Waffe dem eigenen Leib nicht aus */ exact = 0; /** wo am Schaft sie gerade greift (m ab der rechten Hand) */ slid = NaN; dt = 1 / 60;
   constructor(readonly rig: Rig) { this.n = rig.names.length; this.rest = Array.from({ length: this.n }, (_, i) => new V(rig.pos[i * 3]!, rig.pos[i * 3 + 1]!, rig.pos[i * 3 + 2]!)); this.p = this.rest.map((v) => v.clone()); this.q = this.rest.map(() => new Q()); this.s = new Float32Array(this.n).fill(1); this.palm = rig.names[B.wpnL] === 'wpnL' ? this.rest[B.wpnL]!.distanceTo(this.rest[B.handL]!) : 0.07; this.rel = Float64Array.from(rig.pos, (v, k) => { const a = rig.parent[(k / 3) | 0]!; return a < 0 ? v : v - rig.pos[a * 3 + (k % 3)]!; }); }
   /** Alles, was an der Waffe rechts hängt, auch über mehrere Knochen */ private held?: readonly number[];
   get atWeapon(): readonly number[] { if (this.held) return this.held; const l: number[] = [], on = new Set<number>([B.wpnR]); for (let i = B.COUNT; i < this.n; i++) if (on.has(this.rig.parent[i]!)) { on.add(i); l.push(i); } return (this.held = l); }
@@ -37,6 +37,24 @@ export class BoneState {
       out[o + 8] = c; out[o + 9] = g; out[o + 10] = l; out[o + 11] = p.z - (c * r.x + g * r.y + l * r.z);
     }
   }
+}
+/** Fläche eines laufenden Schlags von der Figur aus (m im Figurenraum) */
+export interface Fence { /** 0 = kein Schlag, 1 = die Waffe schwingt */ on: number; /** Schlagrichtung vor der Gesamtdrehung */ aim: number; /** halber Winkel eines Kegels, sonst 0 */ half: number; /** halbe Breite einer Bahn oder eines Kreises vor der Figur */ wide: number; /** so hoch ist ein Held: Darüber geht die Waffe an ihm vorbei */ high: number; /** Halbmesser eines Helden */ body: number; /** 0..1: gleich trifft sie oder hat eben getroffen */ hit: number; /** so weit reicht die Fläche nach vorn */ far: number; /** Mitte eines Kreises vor der Figur, sonst 0 */ mid: number; /** Halbmesser der Figur: Dicht am eigenen Leib bleibt die Waffe, wo sie ist */ own: number; /** So weit ist jede Hand mit dem Heben, 0..1 */ upR: number; upL: number }
+/**
+ * Neben der Warnfläche geht die Waffe über den Köpfen hinweg: Ein weiter Durchschwung endet oft hinter dem Rand des Kegels, und dort darf sie niemanden mehr sichtbar durchfahren.
+ * Hebt ihre Richtung `d` (Länge 1) um die Hand bei `p`; auf der Fläche selbst ändert sich nichts.
+ */
+function overHeads(d: THREE.Vector3, p: THREE.Vector3, len: number, thick: number, f: Fence, right: boolean, dt: number, two: number) {
+  // In einem Bild risse das Heben der zweiten Hand den Schaft weg: Beidhändig beginnt es früher und dauert länger
+  const x = p.x + d.x * len, z = p.z + d.z * len, sn = Math.sin(f.aim), cs = Math.cos(f.aim), fore = x * sn + z * cs, side = Math.abs(x * cs - z * sn); let out: number;
+  if (f.half > 0) out = Math.hypot(x, z) * Math.sin(Math.max(-1.5, Math.min(1.5, Math.atan2(side, fore) - f.half))); else out = f.mid > 0 ? Math.hypot(side, fore - f.mid) - f.wide : Math.max(side - f.wide, -fore);
+  const lead = (f.half > 0 ? 3 : 1.2) + 1.4 * two, step = dt / (0.012 + 0.026 * two), to = f.on * smoothstep((out / f.body + lead) / (lead + 0.6)) * smoothstep((Math.hypot(x, z) - f.own) / (1.5 * f.body)), back = dt / 0.14, k = right ? (f.upR += Math.max(-back, Math.min(step, to - f.upR))) : (f.upL += Math.max(-back, Math.min(step, to - f.upL))); if (k <= 0) return; const want = Math.min(0.94, Math.max((f.high + thick - p.y) / len, (f.high - p.y) / (0.55 * len))); if (d.y >= want) return;
+  const y = d.y + (want - d.y) * k, flat = Math.hypot(d.x, d.z); if (flat < 0.05) return; const h = Math.sqrt(Math.max(0, 1 - y * y)) / flat; d.set(d.x * h, y, d.z * h);
+}
+/** Über das Ende der Warnfläche hinaus reicht der Schlag nicht: So weit nimmt der Arm die Hand (`tgt`) zurück. `d`: Richtung der Waffe */
+function keepWithin(d: THREE.Vector3, len: number, arm: number, f: Fence) {
+  const n = d.length(); if (n < 1e-6) return; const x = tgt.x + (d.x / n) * len, z = tgt.z + (d.z / n) * len, l = Math.hypot(x, z), over = l - f.far; if (over <= 0) return;
+  const back = (Math.min(over, 0.75 * arm) * f.hit) / l; tgt.x -= x * back; tgt.z -= z * back;
 }
 /** Zahlen reisen zwischen den Funktionen dieser Datei in festen Feldern: Als Argumente legt der Browser sie einzeln im Speicher ab, bei 30 Figuren einige tausend je Bild */
 const E = new Float64Array(3), AX = new Float64Array(9), LQ = new Float64Array(6), UP = new Float64Array(5); /** Längen beider Glieder, Anteil der weichen Streckung und kleinster Abstand der Enden für `twoBone` */ export const LIMB = new Float64Array(4);
@@ -79,15 +97,30 @@ export interface BipedOpts { handR: HandMode; handL: HandMode; /** Griffabstand 
 const armRest = { L: new Q(), R: new Q() };
 for (const [k, s] of [['L', 1], ['R', -1]] as const) armRest[k].setFromAxisAngle(new V(0, 0, 1), s * ARM_OUT).invert();
 
-/** Wie tief die Waffe bei dieser Neigung (Höhe ihrer Richtung) im Boden stecken darf */ const sunk = (S: BoneState, y: number) => (S.stake > 0 && y < -0.8 ? S.stake * smoothstep((-y - 0.8) / 0.12) : 0);
-/** Hebt eine Richtung so an, dass die Spitze über dem Boden bleibt. */
-function liftTip(d: THREE.Vector3, y: number, len: number) { const lim = clampY((0.03 - y) / len); if (d.y >= lim) return; let h = Math.hypot(d.x, d.z); if (h < 0.05) { d.z += 0.05; h = Math.hypot(d.x, d.z); } const k = Math.sqrt(1 - lim * lim) / h; d.set(d.x * k, lim, d.z * k); }
+/** Wie tief die Waffe bei dieser Neigung (Höhe ihrer Richtung) im Boden stecken darf */ const sunk = (S: BoneState, y: number) => (S.stake <= 0 ? 0 : S.floor ? Math.min(S.sink, S.stake * smoothstep(S.pull ? (-y - 0.8) / 0.12 : (-y - 0.72) / 0.18)) : y < -0.8 ? S.stake * smoothstep((-y - 0.8) / 0.12) : 0); /* aufrecht zählt die Richtung, die die Haltung will: Die schon angehobene Klinge wäre nie steil genug und fiele dann auf einmal durch */
+/** Größtes Tempo, mit dem sie eindringt (m/s): Neigt sie sich nur schnell ins Lot, fiele die Spitze sonst in einem Bild um die ganze Tiefe */ const PIERCE = 14;
+function pierce(S: BoneState, y: number) { if (S.stake <= 0) return; const to = y < -0.8 ? S.stake * smoothstep((-y - 0.8) / 0.12) : 0; S.pull = to < S.stake - 1e-4 && to <= S.sink; S.sink = to > S.sink ? Math.min(to, S.sink + PIERCE * S.dt) : to; }
+/** Umlauf einer Spitze am Boden: Versatz ihrer Himmelsrichtung (rad), dessen Tempo, letzte Richtung */ interface Orbit { off: number; v: number; was: number }
+const orbit = (): Orbit => ({ off: 0, v: 0, was: NaN }), /** größtes Drehtempo einer leeren Hand (rad/s): Kippt ihr Daumen auf die andere Seite, soll sie sich drehen und nicht umspringen */ IDLE_HAND = 22, /** so hart holt die Spitze auf (1/s) */ ROUND = 22, near1 = (x: number) => x - Math.PI * 2 * Math.round(x / (Math.PI * 2));
+/**
+ * Hebt eine Richtung so an, dass die Spitze über dem Boden bleibt. Läuft eine steile Waffe durch die Senkrechte, kippte die Spitze sonst in einem Bild von hinten nach vorn: Sie wandert stattdessen im Bogen über den Boden,
+ * bei halber Drehung außen am Bein vorbei. `side`: Himmelsrichtung nach außen
+ */
+function liftTip(d: THREE.Vector3, y: number, len: number, o: Orbit, dt: number, side: number) {
+  const lim = clampY((0.03 - y) / len), raw = Math.hypot(d.x, d.z); let part = 0;
+  if (d.y < lim) { let h = raw; if (h < 0.05) { d.z += 0.05; h = Math.hypot(d.x, d.z); } const flat = Math.sqrt(1 - lim * lim); part = clamp01(1 - raw / Math.max(1e-6, flat)); d.set((d.x * flat) / h, lim, (d.z * flat) / h); }
+  const now = Math.atan2(d.x, d.z), turn = o.was === o.was ? near1(now - o.was) : 0; o.was = now;
+  if (part > 0) { o.off = near1(o.off - turn * part); if (Math.abs(o.off) > 2.1 && Math.cos(now + o.off / 2 - side) < 0) o.off -= Math.sign(o.off) * Math.PI * 2; } // außen herum statt durch das Bein
+  if (Math.abs(o.off) < 1e-5 && Math.abs(o.v) < 1e-4) { o.off = o.v = 0; return; }
+  const e = Math.exp(-ROUND * dt), j = o.v + ROUND * o.off; o.off = (o.off + j * dt) * e; o.v = (o.v - ROUND * j * dt) * e; const cs = Math.cos(o.off), sn = Math.sin(o.off), x = d.x; d.x = x * cs + d.z * sn; d.z = d.z * cs - x * sn;
+}
 /** Nach unten bis genau senkrecht: Eine engere Grenze kippte eine Klinge, die frei nach unten zeigt, von einem Bild zum nächsten auf die andere Seite */ const clampY = (v: number) => Math.min(0.98, Math.max(-1, v));
+/** rechts vom Leib (Himmelsrichtung) */ const outer = (S: BoneState) => { const h = S.p[B.handR]!, c = S.p[B.hips]!; return Math.atan2(h.x - c.x, h.z - c.z); };
 /** Dasselbe nach der Gesamtdrehung (Sturz): dreht den Waffenknochen um den Griff. */
-export function groundWeapon(S: BoneState, reach: number, tail = 0, lie = 0, /** Hände hebt gleich `layHands` */ arms = false) {
+export function groundWeapon(S: BoneState, reach: number, tail = 0, lie = 0, /** Hände hebt gleich `layHands` */ arms = false, /** Die zweite Hand hat schon zugegriffen: Die Waffe darf ihr nicht mehr davonwandern */ held = false) {
   const q = S.q[B.wpnR]!, p = S.p[B.wpnR]!; if (p.y < 0.06 && !arms) { const up = 0.06 - p.y; p.y += up; S.p[B.handR]!.y += up; for (const i of S.atWeapon) S.p[i]!.y += up; }
-  const deep = sunk(S, 2 * (q.y * q.z - q.x * q.w)); if (deep) lie = -deep; q2.copy(q); if (p.y + 2 * (q.y * q.z - q.x * q.w) * reach <= 0.02 + lie) { v1.set(0, 0, 1).applyQuaternion(q); v2.copy(v1); liftTip(v2, p.y - lie, reach); q2.premultiply(q1.setFromUnitVectors(v1, v2)); }
-  if (tail > 0.1) { v1.set(0, 0, -1).applyQuaternion(q2); if (p.y + v1.y * tail < 0.02) { v2.copy(v1); liftTip(v2, p.y, tail); q2.premultiply(q1.setFromUnitVectors(v1, v2)); } } // liegt die Waffe, liegt auch ihr hinteres Ende
+  const deep = sunk(S, 2 * (q.y * q.z - q.x * q.w)); if (deep) lie = -deep; q2.copy(q); const out = outer(S); v1.set(0, 0, 1).applyQuaternion(q); v2.copy(v1); if (held) S.tipW.was = S.tailW.was = NaN; liftTip(v2, p.y - lie + 0.01, reach, S.tipW, S.dt, out); q2.premultiply(q1.setFromUnitVectors(v1, v2));
+  if (tail > 0.1) { v1.set(0, 0, -1).applyQuaternion(q2); v2.copy(v1); liftTip(v2, p.y + 0.01, tail, S.tailW, S.dt, out); q2.premultiply(q1.setFromUnitVectors(v1, v2)); } // liegt die Waffe, liegt auch ihr hinteres Ende
   S.gripW.step(q2, S.dt); if (Math.abs(q2.dot(q)) > 1 - 1e-12) return; // Zeigt die Waffe steil nach unten, kippte sie am Boden sonst in einem Bild zur anderen Seite
   S.turnWeapon(q1.copy(q).invert().premultiply(q2)); q.copy(q2);
 }
@@ -157,6 +190,7 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
     // Erst greift der Arm nach dem Schaft; wo dabei der Ellbogen liegt, bestimmt, wie sich die Hand um ihn dreht
     free.copy(tgt); tgt.copy(at); elbow(sh, sg); LIMB[0] = b.armU; LIMB[1] = b.armL; LIMB[2] = 0.03; twoBone(S, o0 + 1, o0 + 2, o0 + 3, tgt, pole, 1, armRest.L); wrapShaft(S, S.p[o0 + 2]!, o.handL === 'up'); tgt.copy(free).lerp(at, two);
   }
+  if (S.fence.hit > 0 && two < 0.001) { const E = right ? o.bulk?.spanR : o.bulk?.spanL; if (E && E[1]! > 0.3) keepWithin(turned(P[od]!, P[od + 1]!, P[od + 2]!, v1), E[1]!, arm, S.fence); }
   // Dicht an der eigenen Schulter vorbei führt der Weg der Hand vorn und außen herum, sonst schlüge der ganze Arm um
   const ex = tgt.x - sh.x, ey = tgt.y - sh.y, ez = tgt.z - sh.z, e2 = ex * ex + ey * ey + ez * ez, room = 0.52 * arm; if (e2 < room * room) { const k = (room - Math.sqrt(e2)) * (1 - two); turned(0.5 * sg * k, -0.35 * k, 0.79 * k, v1); tgt.add(v1); }
   if (o.bulk?.body && two < 0.999) handOut(S, o.bulk, right, right ? 1 : 1 - two);
@@ -181,13 +215,13 @@ function solveArm(S: BoneState, P: Pose, b: Body, o: BipedOpts, right: boolean) 
     if (l > 0.02 * arm) { const x = v1.x / l, y = v1.y / l, z = v1.z / l; v1.set(M[0]! * x + M[3]! * y + M[6]! * z, M[1]! * x + M[4]! * y + M[7]! * z, M[2]! * x + M[5]! * y + M[8]! * z); v2.copy(v1); (right ? S.elbowR : S.elbowL).step(v1, S.dt); if (v1.dot(v2) < 0.99999) { pole.copy(turned(v1.x, v1.y, v1.z, v3)); tgt.copy(h); twoBone(S, o0 + 1, o0 + 2, o0 + 3, tgt, pole, 1, right ? armRest.R : armRest.L); } }
   }
   // Hand: Waffenachse +Z entlang d, Knöchel (-Y) in Unterarmrichtung
-  const mode = right ? o.handR : o.handL, hand = o0 + 3, wpn = o0 + 4; turned(P[od]!, P[od + 1]!, P[od + 2]!, dir).normalize(); if (!Number.isFinite(dir.x)) dir.set(0, 0, 1); if (right && o.reach) liftTip(dir, S.p[hand]!.y + sunk(S, dir.y), o.reach); (right ? S.edgeR : S.edgeL).step(dir, S.dt);
+  const mode = right ? o.handR : o.handL, hand = o0 + 3, wpn = o0 + 4; turned(P[od]!, P[od + 1]!, P[od + 2]!, dir).normalize(); if (!Number.isFinite(dir.x)) dir.set(0, 0, 1); if (right) pierce(S, dir.y); if (right && o.reach) liftTip(dir, S.p[hand]!.y + sunk(S, dir.y), o.reach, S.tipR, S.dt, outer(S)); if (S.fence.on > 0 || (right ? S.fence.upR : S.fence.upL) > 0) { const E = right ? bulk?.spanR : bulk?.spanL; if (E && E[1]! > 0.3) overHeads(dir, S.p[hand]!, E[1]!, E[2]!, S.fence, right, S.dt, clamp01(P[C.two]!)); } (right ? S.edgeR : S.edgeL).step(dir, S.dt);
   const empty = mode === 'grip' && (right ? o.empty?.R : o.empty?.L);
-  if (empty && two < 0.001) { looseHand(S, o0); (right ? S.gripR : S.gripL).step(q2, S.dt, !right && S.loose > 0); (right ? S.giveR : S.giveL).identity(); forearm(S, o0); keepWrist(S, q2, right); (right ? S.palmR : S.palmL).step(q2, S.dt); S.q[hand]!.copy(q2).multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2); return; }
+  if (empty && two < 0.001) { looseHand(S, o0); (right ? S.gripR : S.gripL).step(q2, S.dt, S.exact > 0 ? 0 : IDLE_HAND); (right ? S.giveR : S.giveL).identity(); forearm(S, o0); keepWrist(S, q2, right); (right ? S.palmR : S.palmL).step(q2, S.dt); S.q[hand]!.copy(q2).multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2); return; }
   if (mode === 'grip') { // Knöchel zeigen in Unterarmrichtung, leicht nach unten
-    if (two >= 0.999) q2.copy(shaft); else { const h = S.p[hand]!, e = S.p[o0 + 2]!, x = h.x - e.x, y = h.y - e.y, z = h.z - e.z, l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); UP[0] = 0.35 * M[1]! - x * l; UP[1] = 0.35 * M[4]! - y * l; UP[2] = 0.35 * M[7]! - z * l; UP[3] = 0; UP[4] = 1; hold(q2); if (two > 0) { if (empty) looseHand(S, o0); q2.slerp(shaft, two); } }
+    if (two >= 0.999) q2.copy(shaft); else { const h = S.p[hand]!, e = S.p[o0 + 2]!, x = h.x - e.x, y = h.y - e.y, z = h.z - e.z, l = 1 / Math.max(1e-6, Math.sqrt(x * x + y * y + z * z)); UP[0] = 0.35 * M[1]! - x * l; UP[1] = 0.35 * M[4]! - y * l; UP[2] = 0.35 * M[7]! - z * l; UP[3] = 0; UP[4] = 1; hold(q2); if (two > 0) { if (empty) looseHand(S, o0); if (o.bulk?.folk) q2.slerp(shaft, two); else reachRound(S, two); } } if (!right && (two < 0.001 || two >= 0.999)) S.round.identity();
     if (two < 0.99) weaponOut(S, o, o0, right, q2, (1 - two) * (1 - S.exact));
-    (right ? S.gripR : S.gripL).step(q2, S.dt, !right && S.loose > 0);
+    (right ? S.gripR : S.gripL).step(q2, S.dt, !right && S.loose > 0 ? 40 : 0);
     S.q[hand]!.copy(q2); easeWrist(S, o0, right, two); S.q[hand]!.multiply(right ? armRest.R : armRest.L); S.follow(wpn); S.q[wpn]!.copy(q2);
   } else { S.q[hand]!.copy(S.q[o0 + 2]!); S.follow(wpn); UP[0] = 0.5 * M[1]!; UP[1] = 0.5 * M[4]! + 0.5; UP[2] = 0.5 * M[7]!; UP[3] = -1; UP[4] = 0; hold(S.q[wpn]!); if (two > 0) { const k = smoothstep(two), w = S.q[B.wpnR]!; S.q[hand]!.slerp(q1.copy(w).multiply(armRest.L), k); S.q[wpn]!.slerp(w, k); } /* die offene Hand schließt sich stetig um den Schaft */ if (two < 0.99) weaponOut(S, o, o0, right, S.q[wpn]!, (1 - two) * (1 - S.exact)); (right ? S.gripR : S.gripL).step(S.q[wpn]!, S.dt); }
 }
@@ -230,10 +264,27 @@ function weaponOut(S: BoneState, o: BipedOpts, o0: number, right: boolean, q: TH
     if (worst <= 0.004) break; const r2 = rx * rx + ry * ry + rz * rz, ax = ry * nz - rz * ny, ay = rz * nx - rx * nz, az = rx * ny - ry * nx, s2 = ax * ax + ay * ay + az * az, s = Math.sqrt(s2); if (s < 1e-4) break;
     q1.setFromAxisAngle(v3.set(ax / s, ay / s, az / s), Math.min(0.6, (worst * 1.05 * s) / Math.max(s2, 0.15 * r2))); now.premultiply(q1); fix.premultiply(q1);
   }
-  const give = right ? S.dodgeR : S.dodgeL; if (k < 1) fix.slerp(I, 1 - k); give.slerp(fix, 1 - Math.exp(-S.dt / YIELD)); q.premultiply(give);
+  const give = right ? S.dodgeR : S.dodgeL; if (k < 1) fix.slerp(I, 1 - k); glide(give, right ? S.swayR : S.swayL, fix, S.dt, bulk.folk ? 130 : EASE); q.premultiply(give);
+  const under = -0.1 - gy - (right ? sunk(S, -1) : 0); if (S.floor) for (let pass = 0; pass < 2; pass++) { // Der Boden gibt auch der Feder nur eine Handbreit nach, eine steckende Klinge darf so tief, wie sie steckt
+    let low = under, x = 0, z = 0, r = 0; for (let i = 0; i < E.length; i += 3) { v3.set(E[i]!, E[i + 1]!, E[i + 2]!).applyQuaternion(q); if (v3.y < low) { low = v3.y; x = v3.x; z = v3.z; r = Math.hypot(x, z); } }
+    if (r < 0.1) break; q.premultiply(q1.setFromAxisAngle(v3.set(-z / r, 0, x / r), Math.min(0.3, (under - low) / r)));
+  }
+}
+/** So hart zieht die Feder, mit der eine Waffe dem Leib ausweicht (1/s) */ const EASE = 50;
+/** Führt `q` dem Ziel nach, kritisch gedämpft: läuft weich an und aus. Wechselt die günstigere Seite des Leibs, schwingt die Waffe hinüber, statt im ersten Bild den halben Weg zu springen. `v`: Drehtempo (rad/s) */
+export function glide(q: THREE.Quaternion, v: THREE.Vector3, to: THREE.Quaternion, dt: number, ease = EASE) {
+  if (v.x !== v.x) { q.copy(to); v.set(0, 0, 0); return; } // erstes Bild
+  q3.copy(to).invert().premultiply(q); if (q3.w < 0) q3.set(-q3.x, -q3.y, -q3.z, -q3.w); const l = Math.sqrt(q3.x * q3.x + q3.y * q3.y + q3.z * q3.z), k = l > 1e-7 ? (2 * Math.atan2(l, q3.w)) / l : 2, e = Math.exp(-ease * dt);
+  const x = q3.x * k, y = q3.y * k, z = q3.z * k, jx = v.x + ease * x, jy = v.y + ease * y, jz = v.z + ease * z; v.set((v.x - ease * jx * dt) * e, (v.y - ease * jy * dt) * e, (v.z - ease * jz * dt) * e);
+  v3.set((x + jx * dt) * e, (y + jy * dt) * e, (z + jz * dt) * e); const a = v3.length(); q.copy(to); if (a > 1e-7) q.premultiply(q3.setFromAxisAngle(v3.multiplyScalar(1 / a), a));
 }
 /** Richtung des Unterarms nach `v1` */
 function forearm(S: BoneState, o0: number) { return v1.copy(S.p[o0 + 3]!).sub(S.p[o0 + 2]!).normalize(); }
+/** Dreht `q2` zum Anteil `k` in den Griff `shaft`. Liegen beide fast gegenüber, wechselte der kürzere Weg von Bild zu Bild und mit ihm die Seite der Hand: Sie bleibt auf dem Weg, den sie eingeschlagen hat */
+function reachRound(S: BoneState, k: number) {
+  const r = q3.copy(q2).invert().multiply(shaft), m = S.round; if (r.x * m.x + r.y * m.y + r.z * m.z + r.w * m.w < 0) r.set(-r.x, -r.y, -r.z, -r.w); m.copy(r);
+  const l = Math.sqrt(r.x * r.x + r.y * r.y + r.z * r.z); let a = Math.atan2(l, r.w); if (a > 1.85) { a -= Math.PI; m.set(-r.x, -r.y, -r.z, -r.w); } /* mehr als ein Stück über die Hälfte greift keine Hand herum */ if (l > 1e-6) q2.multiply(q1.setFromAxisAngle(v3.set(r.x / l, r.y / l, r.z / l), 2 * a * k));
+}
 /** Leere Hand: Die Finger verlängern den Unterarm und hängen eine Spur nach unten; `dir` dreht nur den Daumen dorthin, wohin die Handlung ihn wünscht. */
 function looseHand(S: BoneState, o0: number) {
   forearm(S, o0); v1.y -= 0.16; v1.normalize(); v2.set(0, 0, 1).applyQuaternion(S.q[o0 + 2]!).multiplyScalar(0.7); v3.copy(dir).addScaledVector(v1, -dir.dot(v1)); v2.add(v3); v2.addScaledVector(v1, -v2.dot(v1)); if (v2.lengthSq() < 1e-4) v2.set(M[2]!, M[5]!, M[8]!);
