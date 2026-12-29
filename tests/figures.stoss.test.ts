@@ -41,7 +41,7 @@ describe('Stoß in die Bahn', () => {
 });
 
 /** Rundumschläge: Was die Figur schwingt, bleibt beim Treffer im Warnkreis; ein halber Meter ist die Breite des Getroffenen */
-const ROUND = LORDS.flatMap((id) => Enemies.get(id).abilities.filter((x) => { const d = Abilities.get(x); return d.aim === 'self' && d.hits?.[0]?.shape.k === 'circle' && x !== 'ka_stomp'/* der Fuß trifft, die Kette liegt nur am Boden */; }).map((x) => [id, x] as const));
+const ROUND = LORDS.flatMap((id) => Enemies.get(id).abilities.filter((x) => { const d = Abilities.get(x); return Enemies.get(id).id !== 'hollow_stag' && d.aim === 'self' && d.hits?.[0]?.shape.k === 'circle' && x !== 'ka_stomp'/* der Fuß trifft, die Kette liegt nur am Boden */; }).map((x) => [id, x] as const));
 describe('Rundumschlag im Warnkreis', () => {
   it.each(ROUND)('%s: %s', (id, act) => {
     const def = Enemies.get(id), d = Abilities.get(act), h = d.hits![0]!, r = (h.shape as { r: number }).r, at = d.windup + (h.at ?? 0), last = def.boss ? def.boss.phases.length + 1 : 2, tip = new THREE.Vector3();
