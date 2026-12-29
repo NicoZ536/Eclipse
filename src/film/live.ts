@@ -22,7 +22,7 @@ const LIVE: Record<LateFilmId, boolean> = {
   // Paket Z3
   n_close: false,
   // Paket Z2
-  s_joren: false,
+  s_joren: true,
 };
 /** Nur in diesem Fenster freigegeben (Werkzeuge, Tests) */ const forced = new Set<string>();
 export const isLate = (id: string): id is LateFilmId => (LATE_FILMS as readonly string[]).includes(id);
