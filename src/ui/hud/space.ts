@@ -168,9 +168,11 @@ export function titleFits(s: Space, lines: readonly Rect[], avoid: readonly Rect
 }
 /** Fester Platz für die Worte eines Bosses, neben dem nichts frei ist: mittig in der ersten freien Zeile unter den Leisten. Darf Körper verdecken, aber weder Anzeigen noch andere Rufe (`held` wie bei `perch`: Mitte unten, Breite, Höhe). */
 export function underBars(s: Space, o: Spot, w: number, h: number, held: readonly Rect[]): boolean {
-  const calls = held.map((c) => ({ x0: c.x0 - c.x1 / 2, x1: c.x0 + c.x1 / 2, y0: c.y0 - c.y1, y1: c.y0 }));
-  const x0 = (s.w - w) / 2, y0 = s.safe.t + 4, line = [{ x0, x1: x0 + w, y0, y1: y0 + h }], known = [...calls, ...s.rects.filter((r) => r.text)], reach = s.h * 0.6;
-  /* neben Randpfeilen und Ringen, sonst wenigstens auf keiner Leiste */ const dy = titleFits(s, line, [...known, ...s.marked], reach) ?? titleFits(s, line, known, reach); if (dy === null) return false; o.x = s.w / 2; o.y = y0 + dy + h; return true;
+  const calls = held.map((c) => ({ x0: c.x0 - c.x1 / 2, x1: c.x0 + c.x1 / 2, y0: c.y0 - c.y1, y1: c.y0 })), y0 = s.safe.t + 4, known = [...calls, ...s.rects.filter(isText)];
+  const at = (x: number, avoid: readonly Rect[]) => { const dy = titleFits(s, [{ x0: x - w / 2, x1: x + w / 2, y0, y1: y0 + h }], avoid, s.h * 0.6); if (dy !== null) { o.x = x; o.y = y0 + dy + h; } return dy !== null; };
+  // Neben Randpfeilen und Ringen, dafür auch ein Stück aus der Mitte; sonst wenigstens auf keiner Leiste
+  const free = [...known, ...s.marked]; for (const aside of [0, -0.06, 0.06, -0.12, 0.12]) if (at(s.w * (0.5 + aside), free)) return true;
+  return at(s.w / 2, known);
 }
 /** Platz für einen Ruf: über dem Kopf, sonst neben der Figur, zuletzt darunter. `last` = bisherige Lage (bleibt möglichst), −1 = keine. */
 export interface Body { x: number; y: number; w: number; h: number }
