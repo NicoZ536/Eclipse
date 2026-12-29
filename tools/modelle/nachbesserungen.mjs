@@ -221,7 +221,7 @@ export const FIXES = {
     ...sockets(-0.0075, 1.6215, 0.0585, 0.032, 0.023), { draw: [...eyes(-0.0075, 1.6215, 0.0585, { w: 0.0245, h: 0.0138, slant: -0.13, peak: 0.08, round: 2.3, droop: 0.16, bag: 0.5, iris: '7a8648', lash: '45332a', white: 'f1e9db', skin: 'bf9273' }), ...lips(-0.0085, 1.51, { w: 0.041, bite: 0.0018, reach: 1, smile: 0.007, up: 0.0036, low: 0.0075, bow: 0.25, lip: 'a8644f', lipLow: 'c1806a', rim: '5c3227' })] },
   ],
 
-  npc_mule: [{ from: ['4a3d3b', '75645a'], to: '8d7a68', box: [[0.2, 0.35], [1.08, 1.17], [-0.4, -0.29]], dots: true }, { from: ['4a3d3b', '75645a'], to: '8d7a68', box: [[-0.35, -0.2], [1.08, 1.17], [-0.45, -0.29]], dots: true } /* dunkle Knubbel auf der Kruppe */, { from: '6e403f', to: '75645a' }],
+  npc_mule: [{ from: ['4a3d3b', '75645a'], to: '8d7a68', box: [[0.2, 0.35], [1.08, 1.17], [-0.4, -0.29]], dots: true }, { from: ['4a3d3b', '75645a'], to: '8d7a68', box: [[-0.35, -0.2], [1.08, 1.17], [-0.45, -0.29]], dots: true } /* dunkle Knubbel auf der Kruppe */, { from: '6e403f', to: '75645a' }, { from: 'b04a36', to: '74464a', exact: true } /* Decke: das reine Rot leuchtete im warmen Licht grell orange */],
   // Dunkle Kehlen unter den Schultern: Seit der Arm starr ist, liegen sie beim Ausholen frei und sähen aus wie ein Loch
   colossus: [{ from: '5c5674', to: '8d88a0', box: [[0.38, 0.95], [1.38, 1.95], [-0.6, 0.6]], dots: true }, { from: '5c5674', to: '8d88a0', box: [[-0.95, -0.38], [1.38, 1.95], [-0.6, 0.6]], dots: true }],
   tomb_guard: [{ from: '4d434b', to: 'a98e68', box: [[-0.8, 0.8], [1.0, 1.95], [-0.5, 0.5]], dots: true }],
