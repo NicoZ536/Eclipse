@@ -9,8 +9,8 @@ import { C } from '../../figures/anim/pose';
 import type { Steps } from '../../figures/core/tables';
 import { act, breathe, sample, tremble } from '../act';
 import { DEEP, GATE, GLADE, THRONE } from '../moods';
-import { without } from '../cast/trim';
-import type { Puppet } from '../puppet';
+import { around, Touch } from '../cast/touch';
+import type { Puppet, Role } from '../puppet';
 import type { FilmStage, Mood } from '../stage';
 import { kit, mix, named, PI, rng, SetBase, smooth, TAU, type Shot } from './common';
 import { newPose, type Pose } from '../../figures/anim/pose';
@@ -20,11 +20,18 @@ const tmp = newPose();
 /** Wächter: Schwert ruht vor ihm, er hebt es vors Gesicht */
 const SALUTE = act({ hip: [0, -0.04, 0], hipR: [0, -0.1, 0], spine: [0.08, 0, 0], chest: [0.1, 0.05, 0], head: [0.3, 0, 0], R: [0.3, -0.56, 0.6], dR: [0.02, -1, 0.1], L: [-0.28, -0.5, 0.62], dL: [0, -1, 0.1], two: 1, fR: [-0.1, 0, -0.08, 0, -0.2], fL: [0.12, 0, 0.12, 0, 0.2] }, [
   { t: 0 }, { t: 0.5, head: [0.34, 0, 0], spine: [0.12, 0, 0], hip: [0, -0.07, 0] }, { t: 1.15, R: [0.22, -0.3, 0.72], dR: [0.1, -0.35, 0.95], head: [0.12, 0, 0] }, { t: 1.7, R: [-0.16, -0.4, 0.66], dR: [-0.42, 0.84, 0.35], chest: [-0.06, -0.06, 0], spine: [-0.02, 0, 0], head: [-0.04, 0.04, 0], hip: [0, 0, 0] }, { t: 1.95, R: [-0.2, -0.38, 0.6], dR: [-0.5, 0.86, 0.16] }, { t: 2.9, R: [-0.2, -0.4, 0.6], dR: [-0.5, 0.86, 0.18], head: [-0.06, 0.05, 0] }]);
-/** Karhaz auf dem Thron: Hand liegt auf der Lehne, hebt sich mit dem Splitter, schließt sich */
-const SEAT = act({ hip: [0, -0.36, -0.02], hipR: [-0.06, 0, 0], spine: [0.1, 0, 0], chest: [0.12, 0.05, 0.03], head: [0.24, 0.05, 0.03], R: [-0.42, -0.62, 0.5], dR: [0, -0.1, 1], L: [0.5, -0.62, 0.5], dL: [0, -0.1, 1], fR: [-0.12, 0, 0.42, 0, -0.2], fL: [0.12, 0, 0.36, 0, 0.2] }, [
-  { t: 0 }, { t: 0.8, R: [-0.34, -0.5, 0.66], dR: [0.3, 0.3, 0.9] }, { t: 1.4, R: [-0.06, -0.12, 0.78], dR: [0.6, 0.6, 0.4], head: [0.1, -0.12, 0.02], chest: [0.08, 0.1, 0.02] }, { t: 1.68, R: [-0.06, -0.08, 0.78] }, { t: 1.8, R: [-0.04, -0.15, 0.72], dR: [0.7, 0.45, 0.3], chest: [0.12, 0.12, 0.03] }, { t: 2.4, head: [-0.02, 0, 0], R: [-0.05, -0.17, 0.7] }, { t: 3.3, head: [-0.06, 0.03, 0] }]);
+/** Karhaz auf dem Thron: Die Linke hält den aufgestellten Hammer, die Rechte hebt den Splitter vor die Brust und schließt sich */
+const SEAT = act({ hip: [0, -0.36, -0.02], hipR: [-0.06, 0, 0], spine: [0.1, 0, 0], chest: [0.12, 0.05, 0.03], head: [0.24, 0.05, 0.03], R: [-0.2, -0.62, 0.5], dR: [0, -0.1, 1], L: [0.5, -0.3, 0.62], dL: [0, -1, 0], fR: [-0.12, 0, 0.42, 0, -0.2], fL: [0.12, 0, 0.36, 0, 0.2] }, [
+  { t: 0 }, { t: 0.8, R: [-0.08, -0.5, 0.62], dR: [0.3, 0.3, 0.9] }, { t: 1.4, R: [0.2, -0.22, 0.72], dR: [0.6, 0.6, 0.4], head: [0.16, -0.12, 0.02], chest: [0.08, 0.1, 0.02] }, { t: 1.68, R: [0.2, -0.19, 0.72] }, { t: 1.8, R: [0.2, -0.27, 0.66], dR: [0.7, 0.6, 0.2], chest: [0.12, 0.12, 0.03] }, { t: 2.4, head: [-0.02, 0, 0], R: [0.2, -0.29, 0.64] }, { t: 3.3, head: [-0.06, 0.03, 0] }]);
+
+/** Sein Hammer steht aufrecht neben ihm, das Stielende FOOT auf dem Podest, der Kopf oben (TOP); die Linke greift den Stiel in der Höhe des Punktes GRIP. 0,555 m sind es vom Stielende bis zur Mitte des Griffleders */
+const FOOT = new THREE.Vector3(0.74, 0.5, 0.26), TOP = new THREE.Vector3(1.1, 2.33, 0.02), UP = TOP.clone().sub(FOOT).normalize(), GRIP = FOOT.clone().addScaledVector(UP, 0.72), MIDDLE = FOOT.clone().addScaledVector(UP, 0.555);
+/** Die Schlagfläche weist zu ihm und halb nach vorn, der Dorn nach außen */
+const SIDE = new THREE.Vector3(0.8, 0, -0.6).cross(UP).normalize(), STAND = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(SIDE, UP.clone().cross(SIDE), UP));
+const HOLD = around('L', GRIP.toArray(), UP.toArray(), [0.35, -0.2, 0.9]);
 
 export class LairSet extends SetBase {
+  private hammer = new Touch(() => (this.kind === 'throne' ? { L: HOLD } : {}));
   private boss!: Puppet; private e = new THREE.Vector3(); constructor(st: FilmStage, private kind: Kind, private look: Mood) { super(st); }
   static *build(st: FilmStage, kind: Kind): Steps<LairSet> { const s = new LairSet(st, kind, { glade: GLADE, gate: GATE, deep: DEEP, throne: THRONE }[kind]); yield* s[kind](); return s; }
   private floor(t: Theme, c: string, lo: string, amp = 0.35) { this.st.mesh(this.st.land((x, z) => (noise3(x * 0.3, 1, z * 0.3, 3) - 0.5) * amp * smooth(1.5, 4, Math.hypot(x, z)) + (noise3(x * 1.4, 2, z * 1.4, 4) - 0.5) * 0.06, -16, 16, -20, 10, 46, 42, { c, lo, vary: 0.1, surf: SURF.stone }), this.group, false); void t; }
@@ -58,13 +65,15 @@ export class LairSet extends SetBase {
     for (let i = 0; i < 19; i++) { const a = -1.25 + (i / 18) * 2.5, l = 1.5 + (i % 3) * 0.55; g.add(box(0.09, l, 0.035).taper(0, l, 1, 0.2).rotZ(-a * 0.8).rotX(-0.12 - (i % 2) * 0.1).move(Math.sin(a) * 0.7, 2.0 + Math.cos(a) * 0.6, -1.2 - (i % 2) * 0.12), k.metal({ c: i % 3 ? '#7a6e72' : '#a08048' })); } yield;
     for (const x of [-4.2, 4.2]) for (const z of [-1.5, -5, -8.5]) g.add(lathe([[0.7, 0], [0.55, 0.4], [0.48, 5.5], [0.75, 6]], 8).move(x, 0, z), stone); k.masonry(16, 8, 0.8, stone, { z: -10, bh: 0.7, bw: 1.4 }); for (let i = 0; i < 26; i++) { const x = r.range(-4, 4), z = r.range(-8, 3); if (Math.abs(x) < 1.4 && z > -2) continue; g.add(box(r.range(0.5, 1.6), 0.03, 0.07).rotY(r.range(0, 3)).move(x, 0.03, z), k.glow('#ff6a1c', 1, { flicker: true })); } k.sparks(40, 0, 0.1, -1.6, { r: 3, h: 4, s: 0.022 }); this.st.mesh(g, this.group); yield;
     for (const [kd, v, x, z, a, q] of [['brazier', 0, -2.2, -0.6, 0, 1.2], ['brazier', 1, 2.3, -0.6, 0, 1.2], ['skull_pile', 0, 1.5, 0.9, 0, 0.9], ['banner_torn', 0, -4, -3.2, 0.3, 1.4], ['banner_torn', 1, 4, -3.2, -0.3, 1.4]] as const) this.prop(kd, v, x, 0, z, a, q, T); yield;
-    this.boss = this.puppet(without(this.st, yield* named('ash_tyrant', 1), /^wpnR$/), { /* ohne Hammer: Die Hand schließt sich um den Splitter */ soft: 0.5, play: (P: Pose, t) => { sample(SEAT, t, tmp); P.set(tmp); breathe(P, t, 1.5, 0.26); tremble(P, t, 1.2 * smooth(1.75, 1.85, t) * smooth(3.2, 2.2, t)); } }); this.boss.at(0, 0.3, -0.42, 0);
+    const tyrant: Role = { soft: 0.5, play: (P: Pose, t) => { sample(SEAT, t, tmp); P.set(tmp); breathe(P, t, 1.5, 0.26); tremble(P, t, 1.2 * smooth(1.75, 1.85, t) * smooth(3.2, 2.2, t)); },
+      after: ({ S }) => { const { root } = this.boss; S.p[B.wpnR]!.copy(MIDDLE).sub(root.position).divideScalar(root.scale.x); S.q[B.wpnR]!.copy(STAND); } };
+    this.boss = this.hammer.bind(this.puppet({ ...(yield* named('ash_tyrant', 1)), key: 'film_ash_tyrant' }, this.hammer.role(tyrant))); this.boss.at(0, 0.3, -0.42, 0);
   }
-  enter() { this.boss.reset(); this.st.reach(0, 1.4, 0, 6); }
+  enter() { this.hammer.reset(); this.boss.reset(); this.st.reach(0, 1.4, 0, 6); }
   update({ t, dt, live }: Shot) {
     const { st, e, boss, kind } = this, l = st.lampA; st.mood(this.look); boss.tick(t, dt); const f = boss.fig, puls = 0.85 + 0.15 * Math.sin(live * 2.6); let c = '#ffc75e', size = 0.8, k = 1; l.distance = 7; l.color.set('#ffc060'); l.intensity = 7 * puls; st.lampB.intensity = 0;
     // Splitter: im Geweih, in der Brust, über der Hand, in der Faust
-    if (kind === 'glade') f.boneWorld(f.model.rig.id('head'), e, 0, 0.72, -0.12); else if (kind === 'gate') f.boneWorld(B.chest, e, 0, 0.12, 0.3); else if (kind === 'deep') { f.boneWorld(B.chest, e, 0, 0.02, 0.34); size = 1; } else { const q = smooth(1.55, 1.78, t); f.boneWorld(f.model.rig.id('wpnR'), e, 0, mix(-0.24, -0.03, q), 0.03); size = mix(0.8, 1.15, Math.exp(-Math.abs(t - 1.8) * 5)) * mix(1, 0.7, q); k = mix(1, 0.75, q); l.intensity = 14 * mix(1, 0.7, q) * puls + 14 * Math.exp(-Math.max(0, t - 1.75) * 5) * (t > 1.7 ? 1 : 0); st.lampB.color.set('#ff7a2c'); st.lampB.position.set(-1.9, 1.7, 0.5); st.lampB.distance = 9; st.lampB.intensity = 12; }
+    if (kind === 'glade') f.boneWorld(f.model.rig.id('head'), e, 0, 0.72, -0.12); else if (kind === 'gate') f.boneWorld(B.chest, e, 0, 0.12, 0.3); else if (kind === 'deep') { f.boneWorld(B.chest, e, 0, 0.02, 0.34); size = 1; } else { const q = smooth(1.55, 1.78, t); f.boneWorld(B.handR, e, 0, mix(-0.24, -0.16, q), 0.03); size = mix(0.8, 1.15, Math.exp(-Math.abs(t - 1.8) * 5)) * mix(1, 0.7, q); k = mix(1, 0.75, q); l.intensity = 14 * mix(1, 0.7, q) * puls + 14 * Math.exp(-Math.max(0, t - 1.75) * 5) * (t > 1.7 ? 1 : 0); st.lampB.color.set('#ff7a2c'); st.lampB.position.set(-1.9, 1.7, 0.5); st.lampB.distance = 9; st.lampB.intensity = 12; }
     if (kind === 'deep') { st.lampB.color.set('#8fe6ff'); st.lampB.position.set(1.6, 3.4, 2.2); st.lampB.distance = 10; st.lampB.intensity = 10; boss.root.position.y = 0.25 + 0.08 * Math.sin(live * 0.9); } if (kind === 'glade') { st.lampB.color.set('#ffd9a0'); st.lampB.position.set(2.6, 1.4, 3); st.lampB.distance = 7; st.lampB.intensity = 4; }
     l.position.copy(e); l.position.z += 0.15; st.lights.set(0, e.x, e.y, e.z, size * (0.95 + 0.05 * puls), c, k); c = '';
   }

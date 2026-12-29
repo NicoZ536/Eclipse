@@ -13,8 +13,10 @@ import type { QualitySettings } from './quality';
 import { engraveUniforms } from './style/engraving';
 
 interface Order { id: ClassId; look: FigureLook; tint: number; w: number; h: number; done: (c: HTMLCanvasElement | null) => void; steps: Steps<FigureModel> | null }
-/** Höhe des Bildes in Metern und Drehung des Helden, je Klasse nach Hörnern, Stab und Ausfallschritt. Die Füße stehen immer gleich hoch. */
-const FRAME: Record<ClassId, [tall: number, turn: number]> = { guardian: [2.56, 0.42], shade: [2.35, 0.78], arcanist: [3, 0.4], soulcaller: [2.98, 0.42] }, FEET = 0.045, FOV = 18;
+/** Drehung des Helden je Klasse; Waffen, die weit zur Seite ragen, drehen ihn so, dass sie mehr nach vorn zeigen und er groß bleibt */
+const TURN: Record<ClassId, number> = { guardian: 0.42, shade: 0.5, arcanist: 0.4, soulcaller: 0.42 }, WEAPON_TURN: Partial<Record<FigureLook['weapon'], number>> = { hammer: -0.1, greatsword: 0.8, daggers: 0.35, soulstaff: 0.66 };
+/** Höhe des Ausschnitts in Metern: reicht samt Breite für das ausladendste Stück jeder Klasse. Danach wird auf die Figur zugeschnitten, damit nichts fehlt und nichts leer bleibt. */
+const TALL = 3.4, FEET = 0.09, FOV = 18, /** Luft um die Figur, Bildpunkte */ RIM = 2;
 /** Schritte, bis Haltung, Umhang und Haar zur Ruhe gekommen sind */ const REST = 26;
 const VERT = 'varying vec2 vUv; void main(){ vUv=vec2(position.x,-position.y)*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 /** Anzeigefarben mit freiem Rand: Deckung aus dem Alpha, Farbe davon befreit, wie es ein Bild auf der Seite erwartet */
@@ -46,7 +48,7 @@ export class Stills {
   }
   private async draw(a: Actor, o: Order, q: QualitySettings): Promise<HTMLCanvasElement> {
     const { gl, scene, cam } = this, { w, h } = o; this.light(q); const fig: Figure & Partial<Pick<RiggedFigure, 'mesh' | 'model'>> = createFigure(a, { ...q, outline: 'hull' } as QualitySettings);
-    const [tall, turn] = FRAME[o.id], mid = tall * (0.5 - FEET); fig.root.rotation.y = turn; for (let i = 0; i < REST; i++) fig.tick(1 / 20, a); if (fig.mesh) { fig.mesh.receiveShadow = false; if (fig.model?.solid) fig.mesh.geometry = fig.model.solid; } scene.add(fig.root); fig.root.updateMatrixWorld(true);
+    const tall = TALL, mid = tall * (0.5 - FEET); fig.root.rotation.y = WEAPON_TURN[o.look.weapon] ?? TURN[o.id]; for (let i = 0; i < REST; i++) fig.tick(1 / 20, a); if (fig.mesh) { fig.mesh.receiveShadow = false; if (fig.model?.solid) fig.mesh.geometry = fig.model.solid; } scene.add(fig.root); fig.root.updateMatrixWorld(true);
     const d = tall / 2 / Math.tan((FOV * Math.PI) / 360); cam.aspect = w / h; cam.position.set(0, mid + d * 0.12, d); cam.lookAt(0, mid, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     const k = { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, hdr = new THREE.WebGLRenderTarget(w, h, { ...k, type: THREE.HalfFloatType, depthBuffer: true, samples: 4 }), out = new THREE.WebGLRenderTarget(w, h, k);
     const E = engraveUniforms, res = E.uResolution.value.clone(), line = E.uLinePx.value, rim = E.uOutlinePx.value, was = gl.getRenderTarget(), clear = gl.getClearColor(new THREE.Color()), alpha = gl.getClearAlpha();
@@ -56,8 +58,13 @@ export class Stills {
       const f = (this.flat ??= flat()); f.mat.uniforms.tex!.value = hdr.texture; gl.setRenderTarget(out); gl.clear(); gl.render(f.scene, f.cam); read = gl.readRenderTargetPixelsAsync(out, 0, 0, w, h, px);
     } finally { E.uResolution.value.copy(res); E.uLinePx.value = line; E.uOutlinePx.value = rim; gl.setClearColor(clear, alpha); gl.setRenderTarget(was); scene.remove(fig.root); fig.dispose(); }
     try { await read; } finally { hdr.dispose(); out.dispose(); }
-    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c;
+    const b = figureBox(px, w, h), c = document.createElement('canvas'); c.width = b.x1 - b.x0; c.height = b.y1 - b.y0; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), -b.x0, -b.y0, b.x0, b.y0, c.width, c.height); return c;
   }
+}
+/** Kleinster Ausschnitt, in dem die Figur ganz liegt; ein leeres Bild bleibt, wie es ist. */
+export function figureBox(px: Uint8Array, w: number, h: number): { x0: number; y0: number; x1: number; y1: number } {
+  let x0 = w, x1 = -1, y0 = -1, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) if (px[i]! > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y0 < 0) y0 = y; y1 = y; }
+  return x1 < 0 ? { x0: 0, y0: 0, x1: w, y1: h } : { x0: Math.max(0, x0 - RIM), y0: Math.max(0, y0 - RIM), x1: Math.min(w, x1 + 1 + RIM), y1: Math.min(h, y1 + 1 + RIM) };
 }
 /** Bildziele bekommen von Three.js keine Tonwertkurve; der Schlussgang bringt sie darum selbst mit. */
 function flat() {

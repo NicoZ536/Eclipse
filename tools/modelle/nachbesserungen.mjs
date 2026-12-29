@@ -295,3 +295,15 @@ FIXES.cap_shield = [
   { from: ['c0b9ab', 'b78b78', 'a06047', '170905', 'c9b09b', '7c5c48', 'b2a799', 'a3978a'], to: 'e7c8ac', box: [[-0.079, 0.06], [1.876, 1.9165], [0.03, 0.3]] },
   { draw: [...stern(-0.05, 1.897, -1, 'eye1'), ...stern(0.036, 1.897, 1, 'eye2')] },
 ];
+// Köpfe, die in der Vorlage zu ihrer linken Seite schauten (Grad, gemessen an der Spiegelachse des Gesichts): Sie sahen am Helden vorbei und kippten beim Nicken schräg weg
+for (const [name, straight] of Object.entries({ npc_onno: 19, shadow_hunter: 16, sol_hook: 13, kiln_warden: 10, wreck_bosun: 9, npc_joren: 9, npc_frauke: 11, chain_daughter: 11, npc_guest_archive: 7, lodge_warden: 9, fleet_captain: 8, cloth_weaver: 10, belfry_warden: 14, npc_mule: 33, thorn_beast: -6, lure_fisher: 13, ice_hound: 8, wreck_sailor: 12, tunnel_digger: 15, shutter_guard: 10 })) FIXES[name] = [...(FIXES[name] ?? []), { straight, ...(['npc_joren', 'npc_frauke', 'chain_daughter'].includes(name) ? { iris: 0.0004 } : {}) }];
+
+/** Schädel, Ohren und Geweih fest am Kopf: Schnittlinie [z, y] vom Nacken zur Kehle */
+for (const [name, firm, width, jaw] of [
+  ['hollow_stag', [[0.796, 1.9], [1.015, 1.42]], 0.16, true], ['sand_jackal', [[0.36, 1.223], [0.53, 0.963]], 0.1], ['npc_mule', [[0.86, 1.6], [0.86, 1]], 0.14], ['ice_hound', [[0.45, 1.15], [0.62, 0.93]], 0.1, true],
+  ['war_hound', [[0.5, 1.36], [0.64, 1.06]], 0.09, true], ['thorn_beast', [[0.62, 1.35], [0.74, 0.8]], 0.15], ['tide_priest', [[0, 1.62], [0.45, 1.45]], 0.15], ['eclipse_acolyte', [[-0.3, 1.7], [0.1, 1.6]], 0.12], ['beam_carrier', [[-0.2, 1.47], [0.28, 1.17]], 0.08],
+]) (FIXES[name] ??= []).push({ firm, width, jaw });
+// Eine Ranke hing von der linken Flanke bis zum Boden und sah wie ein fünftes Bein aus
+FIXES.thorn_beast.push({ cut: true, box: [[0.53, 1.2], [-0.2, 0.93], [-0.02, 0.6]] }, { fill: true, box: [[0.35, 0.7], [0.4, 1.05], [-0.1, 0.7]] });
+// Der rechte Unterarm der Vorlage steht nach hinten ab, seine Hand umschloss den Hammer nicht
+(FIXES.ash_tyrant ??= []).push({ mirror: 'L' });

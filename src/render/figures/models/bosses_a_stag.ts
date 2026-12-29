@@ -171,7 +171,10 @@ function life(c: ExtraCtx) {
   const g = gesture(c, 4.6, 1.5), w = g.u * Math.PI * 2; // abwechselnd: Geweih schütteln, Boden scharren
   if (g.n % 2) { p[C.head + 2]! += 0.34 * Math.sin(w * 3) * g.k; p[C.head + 1]! += 0.22 * Math.sin(w * 3 + 0.7) * g.k; p[C.chest + 1]! += 0.09 * Math.sin(w * 3 - 0.6) * g.k; p[C.head]! += 0.16 * g.k; p[C.chest]! += 0.1 * g.k; }
   else { const h = Math.max(0, Math.sin(w * 2)); p[C.fR + 1]! += 0.42 * h * g.k; p[C.fR + 2]! += 0.34 * Math.cos(w * 2) * g.k; p[C.chest]! += 0.24 * g.k; p[C.head]! += 0.2 * g.k; p[C.hip]! -= 0.05 * g.k; }
+  const down = p[C.hipR]! + 1.6 * p[C.spine]! + p[C.chest]! + p[C.head]!; if (down > TUCK) p[C.head]! -= (down - TUCK) * 0.85;
 }
+/** So weit (rad, von der Kruppe bis zum Haupt zusammen) neigt sich der Schädel: Dann steht das Gesicht senkrecht und das Geweih weist nach vorn. Weiter eingerollt tauchte die Schnauze ins Brustfell */
+const TUCK = 0.8;
 
 export function hollowStag(_l: unknown, detail: number): FigureModel {
   const rig = rigStag(), s = new Sculpt(rig, detail); for (const part of [trunk, coat, legs, skull, antlers]) part(s);
