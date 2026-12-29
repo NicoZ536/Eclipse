@@ -4,6 +4,7 @@
  * BG=bild.png legt ein stehendes Bild der Welt hinter die Oberfläche: Lesbarkeit prüfen ohne Wartezeit.
  * Telefongrößen tragen den sicheren Bereich ihres Geräts (Dynamic Island, Home-Leiste); SAFE=0 schaltet ihn ab, SCALE=0.85|1.3 setzt die Schriftgröße.
  * Gemeldet werden Knöpfe außerhalb des Bildes, von einem Rahmen abgeschnittene Knöpfe und Schrift unter 11,4 px in Fenstern.
+ * DANACH=se,tab zieht dieselbe Ansicht danach auf weitere Größen, statt sie je Größe neu zu spielen (prüft zugleich den Wechsel).
  * TEIL=2/4 nimmt jedes vierte ab dem zweiten (mehrere kurze Läufe), Namen mit `*` am Ende nehmen alle, die so beginnen.
  * MORE=1 prüft dazu Überlagertes, Tippflächen unter 44 px und abgeschnittene Schrift.
  * node src/ui/dev/shots.mjs <zielordner> <szenario,szenario|alle> [größe,größe|alle] – Szenarien stehen in scenes.mjs.
@@ -21,6 +22,7 @@ const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: f
 const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0;
+const then = process.env.DANACH?.split(',') ?? [];
 const [part, parts] = (process.env.TEIL ?? '1/1').split('/').map(Number), names = (want === 'alle' ? Object.keys(SCENES) : want.split(',').flatMap((w) => (w.endsWith('*') ? Object.keys(SCENES).filter((k) => k.startsWith(w.slice(0, -1))) : [w]))).filter((_, i) => i % parts === part - 1);
 for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
   const [width, height, touch] = SIZES[sz];
@@ -33,9 +35,12 @@ for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
       const inset = process.env.SAFE === '0' ? null : SAFE[sz]; if (inset) await page.addStyleTag({ content: `:root{${['l', 'r', 't', 'b'].map((k, i) => `--s${k}:${inset[i]}px`).join(';')}}` });
       await page.evaluate(([q, k]) => window.__app.updateSettings((s) => { s.quality = q; if (k) s.uiScale = k; }), [process.env.QUALITY ?? 'low', +(process.env.SCALE ?? 0)]);
       await SCENES[name](page, { width, height, touch: !!touch }); if (process.env.BG) await page.addStyleTag({ content: `#game{opacity:0!important}body{background:url(data:image/png;base64,${readFileSync(process.env.BG).toString('base64')}) center/cover!important}` });
-      await page.waitForTimeout(350);
-      const found = await inspect(page, !!process.env.MORE, !!process.env.MORE);
-      await page.screenshot({ path: `${dir}/${name}-${sz}.png` }); console.log(`${name}-${sz} ${((Date.now() - t0) / 1000).toFixed(1)} s`); for (const [what, where] of found) console.log(name, sz, `${what}:`, where.join(' ; '));
+      for (const now of [sz, ...then]) {
+        if (now !== sz) { const [w, h] = SIZES[now]; await page.setViewportSize({ width: w, height: h }); await page.addStyleTag({ content: `:root{${['l', 'r', 't', 'b'].map((k, i) => `--s${k}:${(process.env.SAFE === '0' ? null : SAFE[now])?.[i] ?? 0}px`).join(';')}}` }); await page.waitForTimeout(400); }
+        await page.waitForTimeout(350);
+        const found = await inspect(page, !!process.env.MORE, !!process.env.MORE);
+        await page.screenshot({ path: `${dir}/${name}-${now}.png` }); console.log(`${name}-${now} ${((Date.now() - t0) / 1000).toFixed(1)} s`); for (const [what, where] of found) console.log(name, now, `${what}:`, where.join(' ; '));
+      }
     } catch (e) { errors.push(String(e.message).slice(0, 300)); }
     if (errors.length) { bad++; console.log(name, sz, 'FEHLER', errors.slice(0, 3).join(' | ')); } await ctx.close();
   }
