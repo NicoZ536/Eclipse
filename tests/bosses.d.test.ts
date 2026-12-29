@@ -54,6 +54,7 @@ describe('Türwärter: Effekte', () => {
   });
   it('Auftritt, Wandlung, Taumeln und Ende sind eigene Szenen, fremde Bosse bleiben unberührt', () => {
     for (const boss of BOSSES_D) for (const e of [{ type: 'bossIntro', actorId: 1 }, { type: 'bossPhase', actorId: 1, phase: 2 }, { type: 'stagger', actorId: 1 }]) { const a = actor(boss), r = rig([a]); if (e.type === 'stagger') a.action = { id: 'stagger', phase: 'recover', t: 0, windup: 0, active: 0, recover: 3 } as Actor['action']; r.send(e); r.step(2.2); expect(r.count(), `${boss} ${e.type}`).toBeGreaterThan(12); }
+    /* Zwischenbosse fallen im Spiel ohne `bossDown` */ for (const boss of BOSSES_D) { const r = rig([]); r.send({ type: 'death', actorId: 1, defId: boss, boss: true, x: 0, z: 0 }); r.step(3); expect(r.count(), boss).toBeGreaterThan(12); }
     for (const boss of BOSSES_D) { const r = rig([]); r.send({ type: 'death', actorId: 1, defId: boss, boss: true, x: 0, z: 0 }); expect(r.send({ type: 'bossDown' })).toBe(true); r.step(3); expect(r.count(), boss).toBeGreaterThan(12); }
     const r = rig([actor('hollow_stag')]); for (const e of [{ type: 'bossIntro', actorId: 1 }, { type: 'bossDown' }, { type: 'fx', fx: 'wall_crash', x: 0, z: 0, r: 2 }, { type: 'step', actorId: 1 }]) expect(r.send(e)).toBe(false);
   });

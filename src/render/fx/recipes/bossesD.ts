@@ -125,7 +125,7 @@ const SELF: Record<string, Self> = {
 type Ev<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 
 export function createBossesD(st: Stage, f: BossShapes) {
-  const k = st.k, pace = new Pace(); let boss: Actor | null = null, down = '', dx = 0, dz = 0, side = 1;
+  const k = st.k, pace = new Pace(); let boss: Actor | null = null, down = '', side = 1;
   const cx = (a: Actor): Cx => ({ st, k, f, a, aim: a.action?.aim ?? a.facing, on: st.during(a), t: a.action?.t ?? 0 }), mine = (a: Actor | undefined | null): a is Actor => !!a && BOSSES_D.has(a.defId);
   /** Später am selben Wärter, solange er lebt */
   const then = (a: Actor, t: number, fn: (b: Actor) => void) => st.later(t, () => { const b = st.actor(a.id); if (b && !b.dead) fn(b); });
@@ -185,12 +185,12 @@ export function createBossesD(st: Stage, f: BossShapes) {
         case 'status': return e.on && e.status === 'invulnerable' && mine(st.actor(e.actorId)); // heller Umriss genügt; im Dunkeln verriete er Sigmar
         case 'cast': { const a = st.actor(e.actorId), r = CAST_D[e.ability]; if (!a || !r || !mine(a)) return false; if (e.phase === 'windup') r.windup(cx(a), a.action?.windup ?? 0.9); else r.active(cx(a), a.action?.active ?? 0.2); return true; }
         case 'fx': { const own = DOOR_FX[e.fx]; if (own) { own(st, e); return true; } return FX[e.fx]?.(e) ?? false; }
-        case 'bossIntro': { const a = st.actor(e.actorId); if (!mine(a)) return false; intro(a); return true; }
+        case 'bossIntro': { const a = st.actor(e.actorId); if (!mine(a)) return false; down = ''; intro(a); return true; }
         case 'bossPhase': { const a = st.actor(e.actorId); if (!mine(a)) return false; phase(a); return true; }
         case 'stagger': { const a = st.actor(e.actorId); if (mine(a)) staggered(a); return false; }
         case 'step': { const a = st.actor(e.actorId); if (!mine(a)) return false; if (hidden(a)) return true; const me = SELF[a.defId]!; side = -side; const p = fwd(a, a.facing, 0.3, side * 0.45); cloud(k, p.x, p.z, 2, 0.6, me.foot, { r: 0.4, speed: 1.4 }); if (a.defId !== 'archive_warden' && a.defId !== 'lodge_warden') { bits(k, p.x, p.z, 2, 0.1, me.foot, { speed: 1.4, up: 2 }); k.ctx.shake(p.x, p.z, 0.05); } if (me.pal === 'snow' || me.pal === 'water') k.decal({ sprite: SPR.splat, x: p.x, z: p.z, r: 0.55, color: me.mark, life: 1.6, alpha: 0.35, from: 0.8 }); return true; }
-        case 'death': if (e.boss && BOSSES_D.has(e.defId)) { down = e.defId; dx = e.x; dz = e.z; ropes.length = 0; } return false;
-        case 'bossDown': if (!down) return false; ended(down, dx, dz); down = ''; return true;
+        case 'death': if (e.boss && BOSSES_D.has(e.defId)) { down = e.defId; ropes.length = 0; ended(down, e.x, e.z); /* Türwärter fallen ohne `bossDown` */ } return false;
+        case 'bossDown': if (!down) return false; down = ''; return true;
         default: return false;
       }
     },
