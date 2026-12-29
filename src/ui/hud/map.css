@@ -27,7 +27,7 @@
 .mk.flag::before{content:'';position:absolute;left:-16px;top:-12px;width:32px;height:24px;border-radius:50%;border:2px solid #160f24;animation:ping 1.4s ease-out infinite}
 .rhumb{stroke:#160f24;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.16}.map-rose svg{overflow:visible;display:block}
 .map-rose{position:absolute;right:1rem;top:.9rem;width:4.6rem;height:4.6rem;pointer-events:none}
-.map-scale{position:absolute;z-index:2;left:1rem;bottom:.8rem;font-size:.9rem;color:var(--ink);pointer-events:none}.map-scale i{display:block;height:.4rem;border:1.3px solid var(--ink);background:repeating-linear-gradient(90deg,var(--ink) 0 25%,var(--paper) 25% 50%)}
+.map-scale{position:absolute;z-index:2;left:1rem;bottom:.8rem;font-size:.9rem;color:var(--ink);pointer-events:none;-webkit-text-stroke:3.5px var(--paper);paint-order:stroke fill;stroke-linejoin:round}.map-scale i{display:block;height:.4rem;border:1.3px solid var(--ink);background:repeating-linear-gradient(90deg,var(--ink) 0 25%,var(--paper) 25% 50%)}
 
 .phone .map-rose{width:3.2rem;height:3.2rem;right:.7rem;top:.6rem}
 .phone .pin-i{left:-.85rem;top:-.85rem;width:1.7rem!important;height:1.7rem!important}.phone .pin-t{font-size:max(12px,.92rem)}.phone .pin.house .pin-t{font-size:max(12px,.84rem)}
