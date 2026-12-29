@@ -105,6 +105,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
+| Kopf, Ohren, Geweih, Kiefer | Ü, T, Nahbilder von vorn und beiden Seiten | Beim ersten Durchgang übersehen, vom Auftraggeber gemeldet: Kopf im Rohmodell gut 50° zur Seite gedreht, Skelett gerade; Gesicht kippte bei jeder Kopfbewegung schräg weg, Schädelteile und Ohren hingen am Hals, Unterkiefer fest | Kopf vor dem Binden gerade gestellt (`skeleton.turn`), Knochen neu zugeordnet | ja: Lead, Stand, Gang, vier Angriffe, Film `b_woods` |
 | `hs_gore`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `hs_toss`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
 | `hs_hoof`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
