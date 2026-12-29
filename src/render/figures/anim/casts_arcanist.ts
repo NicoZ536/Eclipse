@@ -57,7 +57,7 @@ const RUNES: MoveSet = {
   runefocus_l1: cast([
     { u: 0.86, at: [-0.05, -0.08, -0.07], lean: [0.06, -0.7, 0.08], L: [-0.42, -0.16, 0.56], R: [-0.74, 0.08, 0.1], ...feet([-0.03, -0.14], [0.03, 0.12, -0.2], 0.04) },
     { u: 1.06, at: [0.02, -0.12, 0.1], lean: [0.12, 0.2, 0], L: [0.02, -0.08, 0.98], R: [-0.66, -0.12, 0.08], ...feet([-0.04, -0.18, 0.4], [0.04, 0.3]) },
-    { u: 1.36, at: [0.06, -0.12, 0.12], lean: [0.08, 0.8, -0.1], L: [0.8, 0.06, 0.5], R: [-0.66, 0, -0.36] },
+    { u: 1.36, at: [0.09, -0.13, 0.12], lean: [0.08, 1, -0.16], L: [0.8, 0.06, 0.5], R: [-0.66, 0, -0.36] },
     { u: 1.95, at: [0.05, -0.1, 0.1], lean: [0.05, 0.7, -0.08], L: [0.76, 0.02, 0.46], R: [-0.62, -0.1, -0.28] },
   ], { heft: 0.25, blend: 0.12 }),
   // holt sie von außen über den Kopf herein und schlägt sie von oben nach vorn
@@ -137,7 +137,7 @@ const CRYSTAL: MoveSet = {
 /** Salve: fünf Geschosse in 0,4 s, jedes schlägt in Stab und Schulter zurück, die Linke schnippt im Takt */
 const volley = (R: number, dR: number, L: number): NonNullable<Move['o']>['add'] => (P, t, u) => {
   if (u < 1.03 || u > 2.02) return; const b = (t - 0.1) / 0.08, i = Math.floor(b); if (i < 0 || i > 4) return; const f = b - i, k = Math.sin(Math.min(1, f * 3) * Math.PI * 0.5) * (1 - smooth(f)), side = i % 2 ? 1 : -1;
-  P[R + 2]! -= 0.13 * k; P[R + 1]! += 0.05 * k; P[dR + 1]! += 0.24 * k; P[C.chest]! -= 0.07 * k; P[C.hip + 2]! -= 0.02 * k; P[L]! += side * 0.2 * k; P[L + 1]! += 0.16 * k; P[L + 2]! -= 0.1 * k; P[C.chest + 1]! += side * 0.05 * k;
+  P[R + 2]! -= 0.24 * k; P[R + 1]! += 0.08 * k; P[dR + 1]! += 0.42 * k; P[C.chest]! -= 0.13 * k; P[C.spine]! -= 0.05 * k; P[C.head]! += 0.1 * k; P[C.hip + 2]! -= 0.035 * k; P[L]! += side * 0.34 * k; P[L + 1]! += 0.26 * k; P[L + 2]! -= 0.16 * k; P[C.chest + 1]! += side * 0.08 * k;
 };
 const smooth = (x: number) => x * x * (3 - 2 * x);
 const missiles: Beat[] = [
