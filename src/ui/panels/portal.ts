@@ -74,7 +74,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
     return h('div.rm-diff', h('div.rm-grades', { role: 'radiogroup', 'aria-label': 'Schwierigkeit' }, DIFFICULTY_IDS.map((d) => {
       const ok = canEnter(p, r, d), done = !!won && DIFFICULTY_IDS.indexOf(d) <= DIFFICULTY_IDS.indexOf(won);
       return h('button', { type: 'button', role: 'radio', 'aria-checked': String(d === diff), 'data-fk': 'df-' + d, class: ok ? '' : 'shut', 'aria-label': DIFFICULTY_NAME[d] + (ok ? (done ? ', hier bestanden' : '') : `, verschlossen: ${entryHint(p, r, d)}`), onclick: () => { ui.click(); diff = d; view.pick(r); } }, ok ? (done ? icon('crown') : null) : icon('lock'), h('span', DIFFICULTY_NAME[d]));
-    })), h('p.rm-effect', h('b', DIFFICULTY_TEXT[diff]), ' ', h('span', difficultyNotes(DIFFICULTY[diff]).join(', '))));
+    })), h('p.rm-effect', h('b', DIFFICULTY_TEXT[diff]), ' ', h('span', `${difficultyNotes(DIFFICULTY[diff]).join(', ')}.`)));
   };
   const daytime = (r: Goal): Child => !earlyOpen(app.profile, r) || (diff === 'wanderer' && openChapter(app.profile, r)) ? null : h('div.rm-diff', h('div.rm-grades', { role: 'radiogroup', 'aria-label': 'Tageszeit' }, ([[false, 'In der Nacht'], [true, 'Am frühen Morgen']] as const).map(([day, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(day === early(r)), 'data-fk': day ? 'day-early' : 'day-night', onclick: () => { ui.click(); if (day) mornings.add(r); else mornings.delete(r); aim(); view.pick(r); } }, h('span', label)))),
     early(r) ? h('p.rm-effect', h('b', 'Reißt Tücher herunter, dann bleibt es dort hell.'), ' ', h('span', 'Gegner aus dem Tal, so stark wie ihr, und eine Morgenaufgabe.')) : null);

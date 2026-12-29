@@ -411,7 +411,7 @@
 /* Nacheinander statt übereinander: Während eines großen Titels tritt die Zielzeile zurück. */
 .hud .objective{transition:opacity .2s}.hud.titled .objective{opacity:0}
 /* In Fenstern liegen Meldungen auf der Kopfzeile statt über Filtern und Listen. */
-#ui.busy .toasts{top:calc(var(--st) + .3rem);z-index:1}#ui.busy .toast{background:var(--void);border:1px solid var(--line)}#ui.busy:not(.phone) .toasts{top:1.6rem}
+/* mittig im Kopf: Der schmale Platz der Spielanzeige (--say-x, --say-w) gilt hier nicht */#ui.busy .toasts{left:50%;top:calc(var(--st) + .3rem);width:min(92vw,34rem);z-index:1}#ui.busy .toast{background:var(--void);border:1px solid var(--line)}#ui.busy:not(.phone) .toasts{top:.5rem}
 /* Segenwahl quer am Telefon: Überschrift oben, Karten bis fast ganz unten; die Meldung vom selben Augenblick steht darunter */
 #ui.busy.phone.land:has(.layer-modal .gift) .toasts{top:auto;bottom:calc(var(--sb) + .2rem);width:min(92vw,46rem)}
 

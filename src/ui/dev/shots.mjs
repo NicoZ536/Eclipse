@@ -4,6 +4,7 @@
  * BG=bild.png legt ein stehendes Bild der Welt hinter die Oberfläche: Lesbarkeit prüfen ohne Wartezeit.
  * Telefongrößen tragen den sicheren Bereich ihres Geräts (Dynamic Island, Home-Leiste); SAFE=0 schaltet ihn ab, SCALE=0.85|1.3 setzt die Schriftgröße.
  * Gemeldet werden Knöpfe außerhalb des Bildes, von einem Rahmen abgeschnittene Knöpfe und Schrift unter 11,4 px in Fenstern.
+ * TEIL=2/4 nimmt jedes vierte ab dem zweiten (mehrere kurze Läufe), Namen mit `*` am Ende nehmen alle, die so beginnen.
  * MORE=1 prüft dazu Überlagertes, Tippflächen unter 44 px und abgeschnittene Schrift.
  * node src/ui/dev/shots.mjs <zielordner> <szenario,szenario|alle> [größe,größe|alle] – Szenarien stehen in scenes.mjs.
  */
@@ -20,9 +21,10 @@ const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: f
 const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0;
+const [part, parts] = (process.env.TEIL ?? '1/1').split('/').map(Number), names = (want === 'alle' ? Object.keys(SCENES) : want.split(',').flatMap((w) => (w.endsWith('*') ? Object.keys(SCENES).filter((k) => k.startsWith(w.slice(0, -1))) : [w]))).filter((_, i) => i % parts === part - 1);
 for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
   const [width, height, touch] = SIZES[sz];
-  for (const name of want === 'alle' ? Object.keys(SCENES) : want.split(',')) {
+  for (const name of names) {
     const t0 = Date.now(), ctx = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: +(process.env.DPR ?? (touch ? 1.5 : 1)) }), page = await ctx.newPage(), errors = [];
     page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/api/')) errors.push(m.text()); });
     try {
