@@ -103,6 +103,7 @@ export class MapCanvas {
   private buckets = new Map<number, PropPlacement[]>();
   private nseed: number; private roughCache: Float32Array;
 
+  /** Um jede Plattform läuft ein Geländer (Himmelskette) */ railed = false;
   constructor(readonly w: number, readonly h: number, readonly rng: Rng, base: number, ground: number) {
     const n = w * h;
     this.solid = new Uint8Array(n).fill(1); this.fill = new Uint8Array(n).fill(base); this.ground = new Uint8Array(n).fill(ground);

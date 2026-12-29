@@ -28,6 +28,8 @@ export interface SkeletonSettings {
   /** false = Skelett der GLB übergehen und alles selbst binden */ use?: boolean;
   /** Knochen der GLB → Spielknochen, '' = gehört zum Elternknochen */ bones?: Record<string, string>;
   /** Spielknochen, die der Umwandler selbst bindet; `frontL*` meint alle, die so beginnen */ own?: string[];
+  /** Knochen der GLB → Drehung um die Hochachse in Grad, samt allem, was an ihnen hängt: stellt einen zur Seite gewendeten Kopf gerade, bevor gemessen und gebunden wird. Positiv dreht nach +x */ turn?: Record<string, number>;
+  /** Höhe (m), unter der `turn` nichts mitnimmt und ab der es ganz gilt: Ein Bein ohne eigene Kette hängt sonst am Hals */ turnAbove?: [none: number, full: number];
   /** false = Maße des Spiels behalten und das Modell darauf strecken */ fit?: boolean;
   /** true = der Kopf kommt aus dem Bauplan (`Sculpt.keep`): Was an ihm hängt, etwa Mimik und Haar, behält Abstand und Größe */ ownHead?: boolean;
 }
@@ -100,7 +102,7 @@ const KEYS: Record<keyof Settings, true> = { kind: true, id: true, source: true,
 const MOUTH_KEYS: Record<keyof Mouth, true> = { y: true, x: true, width: true, height: true, smile: true, paint: true };
 const PART_KEYS: Record<keyof Part, true> = { bones: true, boxes: true, areas: true, at: true, scale: true, turn: true };
 const AREA_KEYS: Record<keyof Area, true> = { color: true, within: true, box: true, paint: true, tones: true, metal: true, glow: true, tint: true, noise: true, stipple: true, angle: true, surf: true, vivid: true, keep: true, bones: true, tone: true, stuff: true, sway: true };
-const SKELETON_KEYS: Record<keyof SkeletonSettings, true> = { use: true, bones: true, own: true, fit: true, ownHead: true };
+const SKELETON_KEYS: Record<keyof SkeletonSettings, true> = { use: true, bones: true, own: true, turn: true, turnAbove: true, fit: true, ownHead: true };
 const AXES: readonly Axis[] = ['+x', '-x', '+y', '-y', '+z', '-z'];
 
 /** Prüft die Angaben; ein Tippfehler soll auffallen, statt still nichts zu bewirken. */

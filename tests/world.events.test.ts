@@ -1,3 +1,4 @@
+import { bars } from '../src/sim/world/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { input, run, setupFor, spec } from './helpers';
 import { EXPEDITION_REGIONS, type DifficultyId, type RegionId } from '../src/contracts/ids';
@@ -198,8 +199,8 @@ describe('Verlorene Seele', () => {
 // ------------------------------------------------------------ Prüfungen
 describe('Prüfungen', () => {
   it('Blutaltar steigert den Lohn über drei Runden', () => {
-    const s = scene('blood_altar'); expect(roomById(s.w, s.i.roomId)!.tags).toContain('lock'); const hp = s.p.hp; choose(s, s.p, 'begin'); expect(s.p.hp).toBeCloseTo(hp - s.p.stats.maxHp * 0.12, 0); expect(fightIn(s.w, s.i.roomId)).toBeTruthy(); step(s, 0.5); expect(s.w.state.gates.some((g) => g.roomId === s.i.roomId && g.closed)).toBe(true);
-    win(s); expect(s.w.state.gates.some((g) => g.roomId === s.i.roomId && g.closed)).toBe(false); expect(s.i.data.round).toBe(1); expect(chests(s.w, s.i)).toEqual([]); const d = lastDialog(s, s.p)!; pick(s, s.p, d, 'close'); expect(s.i.state).toBe(1); choose(s, s.q, 'more1'); win(s); expect(s.i.data.round).toBe(2); const still = lastDialog(s, s.q)!; expect(still.options[0]!.id).toBe('take2'); choose(s, s.p, 'more2'); win(s); expect(chests(s.w, s.i)).toEqual([3]);
+    const s = scene('blood_altar'); expect(roomById(s.w, s.i.roomId)!.tags).toContain('lock'); const hp = s.p.hp; choose(s, s.p, 'begin'); expect(s.p.hp).toBeCloseTo(hp - s.p.stats.maxHp * 0.12, 0); expect(fightIn(s.w, s.i.roomId)).toBeTruthy(); step(s, 0.5); expect(s.w.state.gates.some((g) => bars(g, s.i.roomId) && g.closed)).toBe(true);
+    win(s); expect(s.w.state.gates.some((g) => bars(g, s.i.roomId) && g.closed)).toBe(false); expect(s.i.data.round).toBe(1); expect(chests(s.w, s.i)).toEqual([]); const d = lastDialog(s, s.p)!; pick(s, s.p, d, 'close'); expect(s.i.state).toBe(1); choose(s, s.q, 'more1'); win(s); expect(s.i.data.round).toBe(2); const still = lastDialog(s, s.q)!; expect(still.options[0]!.id).toBe('take2'); choose(s, s.p, 'more2'); win(s); expect(chests(s.w, s.i)).toEqual([3]);
     // Der noch offene Altardialog hält den Segen zurück, bis er geschlossen ist.
     pick(s, s.q, still, 'close'); step(s, 0.1); expect(takeBoon(s, s.p)).toBe(2); expect(takeBoon(s, s.q)).toBe(2); expect(s.i.state).toBe(2);
   });

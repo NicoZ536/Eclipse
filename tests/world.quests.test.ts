@@ -1,3 +1,4 @@
+import { bars } from '../src/sim/world/shared';
 import { describe, expect, it } from 'vitest';
 import './helpers';
 import { blockedRoads, onFoot, run, setupFor, spec } from './helpers';
@@ -52,7 +53,7 @@ describe('Karten der Aufträge', () => {
       expect(blockedRoads(m), `${at} Straßen`).toEqual([]);
       expect(m.rooms.filter((r) => r.tags.some((v) => v.startsWith('mark:'))).length, at).toBe(t.kind === 'boss' ? 0 : 3); expect(m.rooms.length, at).toBeLessThanOrEqual(13);
       if (t.kind !== 'boss') expect(m.rooms.some((r) => r.type === 'boss' || r.tags.includes('key')), at).toBe(false);
-      for (const r of m.rooms.filter((q) => q.tags.includes('lock'))) { const g = m.gates.filter((q) => q.roomId === r.id || (q.closed && q.look === 'hidden')); expect(g.length, `${at} ${r.name}`).toBeGreaterThan(0); expect(r.tags, `${at} ${r.name}`).not.toContain('leaky'); const cut = flood(walkMask(m, 0.3, g), m.w, r.x, r.z); for (const o of m.rooms) if (o !== r && o.type !== 'secret') expect(reached(cut, m.w, o.x, o.z, 1), `${at} ${r.name} offen nach ${o.name}`).toBe(false); }
+      for (const r of m.rooms.filter((q) => q.tags.includes('lock'))) { const g = m.gates.filter((q) => bars(q, r.id) || (q.closed && q.look === 'hidden')); expect(g.length, `${at} ${r.name}`).toBeGreaterThan(0); expect(r.tags, `${at} ${r.name}`).not.toContain('leaky'); const cut = flood(walkMask(m, 0.3, g), m.w, r.x, r.z); for (const o of m.rooms) if (o !== r && o.type !== 'secret') expect(reached(cut, m.w, o.x, o.z, 1), `${at} ${r.name} offen nach ${o.name}`).toBe(false); }
       if (seed === 1) { const pack = (o: LevelMap) => JSON.stringify([o.props, o.interactables, o.gates, [...o.solid].join('')]); expect(pack(generateLevel(s))).toBe(pack(m)); const w = new World(s); expect(w.state.run.quest!.need).toBe(t.kind === 'boss' ? 1 : 3); expect(w.state.run.objective).not.toBe(''); }
     }
   });

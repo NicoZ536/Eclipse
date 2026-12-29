@@ -127,6 +127,27 @@ function stretch(P: { [i: number]: number; length: number }, by: readonly number
   const { min, max } = boxOf(P as Float32Array);
   for (let i = 0; i < P.length; i++) { const k = i % 3, mid = (min[k]! + max[k]!) / 2; P[i] = mid + (P[i]! - mid) * by[k]!; }
 }
+/** Dreht Knochen der GLB um die Hochachse und nimmt Kinder und Netz nach ihren Gewichten mit */
+export function turnBones(soup: Soup, turns: Record<string, number>, above?: [none: number, full: number]): void {
+  const { skeleton, skin } = soup; if (!skeleton || !skin) throw new Error('`skeleton.turn` braucht eine GLB mit Skelett');
+  const { names, parent, pos } = skeleton, old = pos.slice(), angle: number[] = [];
+  for (const name of Object.keys(turns)) if (!names.includes(name)) throw new Error(`skeleton.turn: Knochen \`${name}\` gibt es nicht`);
+  const angleOf = (i: number): number => (angle[i] ??= ((turns[names[i]!] ?? 0) * Math.PI) / 180 + (parent[i]! < 0 ? 0 : angleOf(parent[i]!)));
+  /** Punkt mit dem Knochen bewegen: um seine alte Lage drehen, an die neue setzen */
+  const carried = (i: number, x: number, y: number, z: number): Vec3 => {
+    const c = Math.cos(angleOf(i)), n = Math.sin(angleOf(i)), dx = x - old[i * 3]!, dz = z - old[i * 3 + 2]!;
+    return [placed(i)[0] + dx * c + dz * n, placed(i)[1] + y - old[i * 3 + 1]!, placed(i)[2] - dx * n + dz * c];
+  };
+  const spots: Vec3[] = [], placed = (i: number): Vec3 => (spots[i] ??= parent[i]! < 0 ? [old[i * 3]!, old[i * 3 + 1]!, old[i * 3 + 2]!] : carried(parent[i]!, old[i * 3]!, old[i * 3 + 1]!, old[i * 3 + 2]!));
+  for (let i = 0; i < names.length; i++) pos.set(placed(i), i * 3);
+  const P = soup.position;
+  for (let v = 0; v < P.length / 3; v++) {
+    const sum: Vec3 = [0, 0, 0], [x, y, z] = [P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!]; let total = 0;
+    for (let k = 0; k < SLOTS; k++) { const w = skin.weight[v * SLOTS + k]!; if (!w) continue; total += w; carried(skin.index[v * SLOTS + k]!, x, y, z).forEach((q, a) => { sum[a]! += q * w; }); }
+    const h = above ? Math.min(1, Math.max(0, (y - above[0]) / (above[1] - above[0]))) : 1, part = h * h * (3 - 2 * h), was = [x, y, z];
+    if (total) P.set(sum.map((q, a) => was[a]! + (q / total - was[a]!) * part), v * 3);
+  }
+}
 /** Höchstens so viel breiter oder schmaler wird ein Objekt, damit seine Grundfläche passt */
 const WIDER = 1.25;
 /** So viel mehr zählt eine Abweichung am Kopf als am Körper: Das Gesicht ist klein, aber dort sieht man hin */
@@ -141,6 +162,7 @@ export async function convert(glb: Uint8Array, settings: Settings, /** weitere V
   if (s.level) soup = pickFaces(soup, Uint32Array.from(levelFaces(soup.position, s.level, s.facing, s.up)));
   if (s.window) soup = pickFaces(soup, Uint32Array.from(windowFaces(soup.position, s.window, s.facing, s.up)));
   if (s.build) soup = await assemble(soup, s, others); else align(soup.position, s, template, soup.skeleton?.pos);
+  if (s.skeleton?.turn) turnBones(soup, s.skeleton.turn, s.skeleton.turnAbove);
   if (s.drop) soup = trimmed(soup, s.drop);
   for (const move of s.shift ?? []) shift(soup.position, move);
   if (s.least) soup = pickFaces(soup, Uint32Array.from(largestFaces(soup.position, s.least)));

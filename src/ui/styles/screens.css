@@ -12,7 +12,7 @@
 .select .screen-head,.create .screen-head{grid-column:1/-1}
 .class-list,.select-list{display:flex;flex-direction:column;gap:.55rem;align-self:center;min-height:0;max-height:100%}
 .class-row,.char-row{display:flex;align-items:center;gap:.8rem;text-align:left;padding:.65rem .8rem .65rem .55rem;background:var(--hatch-paper),#1d1928d9;border:0;border-left:3px double var(--edge);color:var(--mist);transition:background .15s}
-.class-row>span:nth-child(2),.char-row>span:nth-child(2){flex:1;min-width:0}
+.char-row{flex:none}/* lange Namen brechen um: Die Zeile wächst mit */.class-row>span:nth-child(2),.char-row>span:nth-child(2){flex:1;min-width:0}
 .class-row b,.char-row b{display:block;font:500 1.12rem/1.1 var(--display);color:var(--moon)}
 .class-row small,.char-row small{display:block;font-size:max(12px,.88rem);line-height:1.2;margin-top:.1rem}
 .class-row[aria-checked=true],.char-row[aria-pressed=true]{background:var(--hatch-paper),color-mix(in srgb,var(--c) 30%,#1d1928);border-left-color:var(--c)}
@@ -35,7 +35,7 @@
 .name-row{display:flex;gap:.35rem;align-items:center;flex:none}
 /* Der Würfel sitzt im Feld wie das Auge am Passwort: So bleibt Platz für den längsten Namen. */
 .name-field{display:flex;flex:1;min-width:0;background:#0e0c15;border:1px solid var(--edge)}.name-field:focus-within{border-color:var(--ember)}.name-field .field{flex:1;min-width:0;border:0;background:none;padding:.5rem 0 .5rem .5rem}.name-row .btn{padding-inline:.8rem}
-.facts,.sel-facts{display:grid;grid-template-columns:1fr auto;gap:.3rem 1rem}:is(.facts,.sel-facts) dt{color:var(--mist)}:is(.facts,.sel-facts) dd{text-align:right;font-weight:700}
+.facts,.sel-facts{display:grid;grid-template-columns:1fr auto;gap:.3rem 1rem}:is(.facts,.sel-facts) dt{color:var(--mist)}:is(.facts,.sel-facts) dd{text-align:right;font-weight:700}/* kleines Telefon mit Adressleiste: sonst ragt bei großer Schrift der Knopf hinaus */@media (max-height:345px){.phone.land .sel-facts{gap:.05rem 1rem}}
 .actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.8rem}
 .phone.land .select,.phone.land .create{grid-template-columns:minmax(0,14.6rem) minmax(0,1fr) minmax(0,21rem);gap:.35rem .8rem}
 .phone.land .class-list,.phone.land .select-list{gap:.3rem;align-self:stretch}

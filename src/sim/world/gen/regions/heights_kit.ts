@@ -35,7 +35,7 @@ export class Deck extends Hall {
   gap(f: Sdf, fill: number = SOLID.void, rough = 0.1) { const { c, room: r } = this.x, sd = this.sd(f);
     // In freien Expeditionen kommen die Wege von überall: Ein Loch am Rand weicht ihnen aus, und bliebe nur ein Rest davon, entfällt es
     if (isFree(r) && f(0, 0) > 0) { let all = 0, open = 0; c.each(sd, r, r.r * 1.6, 0, (i) => { all++; if (!c.lane[i]) open++; }); if (open < all * 0.62) return; } else c.keep(sd, r, r.r * 1.6, 0);
-    c.block(sd, r, r.r * 1.6, fill, rough); if (fill === SOLID.void) this.crumble(sd); }
+    c.block(sd, r, r.r * 1.6, fill, rough); if (fill === SOLID.void && c.railed) this.crumble(sd); }
   /** Bleibt zwischen Loch und Außenkante nur ein Sims von ein, zwei Feldern, bricht er mit weg: Sonst liefen zwei Geländer ineinander. */
   private crumble(sd: Sdf) { const { c, room: r } = this.x, W = c.w, near: number[] = [], drop = new Set<number>(); c.each((x, z) => sd(x, z) - 3, r, r.r * 1.6, 0, (i) => near.push(i));
     const air = (i: number) => !!c.solid[i] && c.fill[i] === SOLID.void, thin = (i: number, d: number) => { let run = 1, a = i + d, b = i - d; while (run < 3 && !c.solid[a]) { a += d; run++; } while (run < 3 && !c.solid[b]) { b -= d; run++; } return run < 3 && air(a) && air(b); };

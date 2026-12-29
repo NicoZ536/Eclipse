@@ -99,7 +99,7 @@ export const STATES = {
   },
   doppeltipp: async (p) => {
     await start(p); await wake(p, HERO); for (const fk of ['Einstellungen', 'Wegweiser']) { await twice(p, `.menu-entry[data-fk=${fk}]`, () => p.locator('.window').waitFor()); await sleep(400); await twice(p, '.window-tools .icon-btn'); await sleep(400); }
-    await twice(p, '.menu-entry[data-fk=Freunde]', () => p.locator('.acc-sheet').waitFor()); await sleep(400); await twice(p, '[data-fk=acc-close]'); await sleep(400); await twice(p, '[data-fk=Spielstände]', () => p.locator('.screen.select').waitFor()); await sleep(400); await twice(p, '.screen-head .icon-btn'); await sleep(400); await twice(p, '.menu-entry[data-fk="Neues Spiel"]', () => p.locator('.screen.create').waitFor());
+    await twice(p, '.menu-entry[data-fk=Freunde]', () => p.locator('.window').waitFor()); await sleep(400); await twice(p, '.window .btn.primary', () => p.locator('.acc-sheet').waitFor()); await sleep(400); await twice(p, '[data-fk=acc-close]'); await sleep(400); await twice(p, '.window-tools .icon-btn'); await sleep(400); await twice(p, '[data-fk=Spielstände]', () => p.locator('.screen.select').waitFor()); await sleep(400); await twice(p, '.screen-head .icon-btn'); await sleep(400); await twice(p, '.menu-entry[data-fk="Neues Spiel"]', () => p.locator('.screen.create').waitFor());
   },
   unterDemFinger: async (p) => {
     await start(p); await wake(p, HERO); for (const to of ['create', 'select', 'title']) { const b = await p.locator('.screen button').last().boundingBox(); await watchClicks(p); await p.finger('touchStart', [{ x: b.x + 10, y: b.y + b.height / 2 }]); await sleep(60); await app(p, (s) => window.__app.go(s), to); await sleep(120); await p.finger('touchEnd', []); await sleep(300); const hits = await app(p, () => window.__hits); if (hits.length) throw new Error(`Finger lag beim Wechsel nach ${to} auf, danach ausgelöst: ${hits}`); }
@@ -111,10 +111,10 @@ export const STATES = {
   // ---- Drehen, je Lage mit Rückweg zum Ausgangsbild
   drehenMenue: async (p) => { await member(p, MORE); await turning(p); }, drehenErst: async (p) => { await p.open(); await guest(p); await wake(p, HERO); await sleep(500); await p.turn('852x393'); await turning(p); },
   drehenEinstellungen: async (p) => { await member(p); await entry(p, 'Einstellungen'); await p.locator('.window').waitFor(); await turning(p); }, drehenRueckfrage: async (p) => { await STATES.wanderer(p); await tap(p, '.btn', 'Löschen'); await sleep(300); await turning(p); },
-  drehenErstellen: async (p) => { await start(p); await entry(p, 'Neues Spiel'); await p.locator('.name-row .field').fill('Morgenrot'); await turning(p); if (await p.locator('.name-row .field').inputValue() !== 'Morgenrot') throw new Error('Name beim Drehen verloren'); },
+  drehenErstellen: async (p) => { await start(p); await entry(p, 'Neues Spiel'); /* solange geladen wird, ist der Bildschirm gesperrt und nimmt nichts an */ await p.waitForFunction(() => { const f = document.querySelector('.name-row .field'); return f && !f.closest('[inert]'); }); await p.locator('.name-row .field').fill('Morgenrot'); if (await p.locator('.name-row .field').inputValue() !== 'Morgenrot') throw new Error('Namensfeld nimmt nichts an'); await turning(p); if (await p.locator('.name-row .field').inputValue() !== 'Morgenrot') throw new Error('Name beim Drehen verloren'); },
   drehenTastatur: async (p) => {
     await start(p); await tap(p, '.acc-door'); await p.locator('.acc-sheet input[name=username]').fill('Nachtfalke'); await p.locator('.acc-sheet input[name=password]').tap(); await keyboard(p); await turning(p);
-    const at = await app(p, () => [document.activeElement?.name, document.querySelector('.acc-sheet input[name=username]')?.value].join()); if (at !== 'password,Nachtfalke') throw new Error(`Feld oder Eingabe beim Drehen verloren: ${at}`);
+    /* der Drehhinweis deckt alles zu, das Feld braucht danach einen neuen Tipp */ const at = await app(p, () => document.querySelector('.acc-sheet input[name=username]')?.value); if (at !== 'Nachtfalke') throw new Error(`Eingabe beim Drehen verloren: ${at}`);
   },
   /** Fahrende Adressleiste: Der sichtbare Ausschnitt ist kurz niedriger als die Seite, ohne dass eine Tastatur offen ist. */
   leisteFaehrt: async (p) => { await start(p); await tap(p, '.acc-door'); await p.locator('.acc-sheet').waitFor(); await app(p, () => { const w = window.visualViewport; Object.defineProperty(w, 'height', { configurable: true, get: () => innerHeight - 56 }); w.dispatchEvent(new Event('resize')); }); },
@@ -123,8 +123,8 @@ export const STATES = {
   },
   /** Zurück aus dem Seitenspeicher: Inzwischen wurde gedreht, und die Meldung über die neue Größe kam nie an. */
   seitenspeicher: async (p) => {
-    await member(p); await p.turn('393x660'); await sleep(400); const want = await places(p); await p.turn('852x331'); await sleep(400);
-    await app(p, () => { window.__deaf = (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }; for (const t of ['resize', 'orientationchange']) addEventListener(t, window.__deaf, true); }); await p.turn('393x660'); await app(p, () => { for (const t of ['resize', 'orientationchange']) removeEventListener(t, window.__deaf, true); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); await sleep(400);
+    await member(p); await p.turn('852x331'); await sleep(400); const want = await places(p); await p.turn('667x375'); await sleep(400);
+    await app(p, () => { window.__deaf = (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }; for (const t of ['resize', 'orientationchange']) addEventListener(t, window.__deaf, true); }); await p.turn('852x331'); await app(p, () => { for (const t of ['resize', 'orientationchange']) removeEventListener(t, window.__deaf, true); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); await sleep(400);
     const off = (await places(p)).filter((x) => !want.includes(x)); if (off.length) throw new Error(`nach der Rückkehr verschoben: ${off.slice(0, 3).join(' | ')}`); await tap(p, '.menu-entry[data-fk=Einstellungen]'); await p.locator('.window').waitFor(); await tap(p, '.window-tools .icon-btn');
   },
   /** Zusammenziehen, Doppeltipp und Federn: Safari hört auf keine Angabe im Kopf der Seite, nur auf verhinderte Ereignisse. */
@@ -141,7 +141,7 @@ export const STATES = {
   // ---- Störungen über dem Menü
   stoerung: async (p) => {
     await member(p); await app(p, () => { const a = window.__app; a.system.conflict = true; a.emit('system', undefined); }); await p.locator('.sys-veil').waitFor(); await noRing(p, 'Störung');
-    const open = await app(p, () => [...document.querySelectorAll('#ui>.layer:not(.layer-system,.layer-toast),#ui>.touch-layer')].filter((e) => !e.inert).map((e) => e.className)); if (open.length) throw new Error(`unter der Störung noch bedienbar: ${open.join(', ')}`);
+    const open = await app(p, () => [...document.querySelectorAll('#ui>.layer:not(.layer-system,.layer-toast),#ui>.touch-layer')].filter((e) => !e.inert && /* leere und ausgeblendete Ebenen (Ladebild, Drehhinweis) halten nichts zum Tippen bereit */ [...e.children].some((c) => c.offsetWidth > 1 && c.checkVisibility() && getComputedStyle(c).pointerEvents !== 'none')).map((e) => e.className)); if (open.length) throw new Error(`unter der Störung noch bedienbar: ${open.join(', ')}`);
   },
   stoerungGross: async (p) => { await member(p); await app(p, () => { const a = window.__app; a.updateSettings((s) => { s.uiScale = 1.3; }); a.system.conflict = true; a.emit('system', undefined); }); },
   stoerungUeberFrage: async (p) => {

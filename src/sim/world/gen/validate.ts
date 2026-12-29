@@ -29,6 +29,13 @@ export function settle(c: MapCanvas) {
     for (let k = 0; k < part.length; k++) { const i = part[k]!, X = i % w, Z = (i / w) | 0; if (X < 1 || Z < 1 || X >= w - 1 || Z >= h - 1) continue; for (const d of ring) if (solid[i + d] && !seen[i + d]) { seen[i + d] = 1; part.push(i + d); } }
     if (part.length < 5) part.forEach(open);
   }
+  // Zwischen Raumrand und Weg bleibt manchmal eine Kerbe Wasser stehen, zwei Felder breit und ein paar lang: Im Boden sähe sie wie ein Riss aus. Längere Kanäle sind gezeichnet und bleiben
+  const water = (i: number) => solid[i] === 1 && c.fill[i] === SOLID.water, slim = new Uint8Array(solid.length); for (let i = w; i < solid.length - w; i++) slim[i] = water(i) ? 1 : 0;
+  for (let z = 1; z < h - 1; z++) for (let x = 1; x < w - 1; x++) { const i = z * w + x; if (water(i) && ring.every((d) => water(i + d))) { slim[i] = 0; for (const d of ring) slim[i + d] = 0; } }
+  for (let z = 3; z < h - 3; z++) for (let x = 3; x < w - 3; x++) {
+    const s = z * w + x; if (!slim[s]) continue; const part = [s]; slim[s] = 0; for (let k = 0; k < part.length; k++) for (const d of ring) if (slim[part[k]! + d]) { slim[part[k]! + d] = 0; part.push(part[k]! + d); }
+    if (part.length > 4 && part.length < 12) part.forEach(open);
+  }
 }
 /** Niedriges, das im seichten Wasser schon untergeht */
 const LOW = new Set<string>(['rock', 'rubble', 'log', 'crate', 'barrel', 'coffin', 'gravestone', 'stump', 'lava_vent', 'obsidian', 'fence', 'table', 'campfire', 'urn', 'pillar_broken', 'coral']);
