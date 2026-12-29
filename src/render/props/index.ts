@@ -5,28 +5,25 @@ import { detailLod, shadowProxy, shadowTwin } from '../geo/simplify';
 import { PLANS, stagedGeometry, stagePlan } from '../geo/stages';
 import { hashString } from '../../core/rng';
 import { Kit, PropDefs, type PropDef } from './kit';
+import { planOf } from './plans';
 import './nature';
 import './ruins';
 import './camp';
 import './magic';
-import './ashworks';
-import './ashworks2';
 import './homestead';
 import { DYES, season } from './frost';
 import { ICED, THAWED } from '../../sim/world/gen/canvas';
-import './valley';
-import './morning';
-import './undercity';
-import './doors';
-import './doors2';
-import './desert';
-import './sea';
 import './buildings';
 import './pathAltar';
 
 /** Zusätzliche, nicht im Vertrag stehende Modelle (Randmauern, Klippen, Interaktionsobjekte …). */
 export const ExtraDefs: Record<string, PropDef> = {};
-export const findDef = (kind: string): PropDef | undefined => (PropDefs as Record<string, PropDef>)[kind] ?? ExtraDefs[kind];
+/** `undefined`: Dieses Modell gibt es nicht. Fehlt nur sein nachgeladener Teil (./plans), wirft das: Ein Ding darf nie still wegbleiben. */
+export function findDef(kind: string): PropDef | undefined {
+  const d = (PropDefs as Record<string, PropDef>)[kind] ?? ExtraDefs[kind], plan = d ? null : planOf(kind);
+  if (plan) throw new Error(`Bauplan nicht geladen: ${kind} (${plan})`);
+  return d;
+}
 /** `Region/Art/Variante` → Modell; `ahead.ts` legt hier ab, was ein Helfer schon gebaut hat */ export const propCache = new Map<string, THREE.BufferGeometry>(); const cache = propCache;
 /** Modelle aus Dateien des Generators; setzt props/imported.ts, im Helfer bleibt es leer. `null`: bisheriges Modell */
 export const importedProps: { of: ((kind: string, variant: number, t: Theme, /** trägt Schnee, siehe ICED */ cold: boolean) => { name: string; /** hängt am Bauplan oder am Schnee: aufgetaut und vereist sind zwei Netze */ keeps: boolean; build(plan: () => Geo): THREE.BufferGeometry } | null) | null } = { of: null };

@@ -6,7 +6,7 @@ import { ExtraDefs } from '../../props';
 import { noise3 } from '../../core/noise';
 import type { Kit, PropDef } from '../../props/kit';
 import { gem, shard } from '../../props/magicKit';
-import { finish, gilt, ironSun, linen, weave, wrought } from '../../props/morning';
+import { finish, gilt, ironSun, linen, weave, wrought } from '../../props/morningKit';
 import { beam, creeper, rope, timber } from '../../props/stonework';
 
 const add = (name: string, n: number, build: PropDef['build']) => { ExtraDefs[name] = { n, build }; };

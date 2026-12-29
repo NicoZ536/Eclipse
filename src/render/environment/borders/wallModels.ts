@@ -5,7 +5,7 @@ import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../../geo/Par
 import { noise2 } from '../../core/noise';
 import { ashlar as cutStone, brass, brassLantern, LIFT, linen, patina, sunEye, teal, tileBlue } from '../../props/desertKit';
 import { lift } from '../../props/frost';
-import { finish } from '../../props/morning';
+import { finish } from '../../props/morningKit';
 import { dovecote, fieldKerb, fieldPost, fieldWall, framing, hayloft, plastered } from './morning';
 import { cellarBack, cellarPost, cellarSeg } from './cellarModels';
 import { hang, boulder, icicles, shade, snowCap, snowHeap, spike } from './shapes';

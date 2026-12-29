@@ -2,27 +2,17 @@ import { SURF, type Paint } from '../geo/Geo';
 import { box, ico, lathe, Part, plate, tube, type V3 } from '../geo/Part';
 import { noise3 } from '../core/noise';
 import { swing } from '../core/move';
-import { linen, make, oak, steel } from './doors';
-import { boat } from './doors2';
+import { linen, make, oak, steel } from './doorKit';
 import { mound } from './frost';
 import type { Kit } from './kit';
-import { flames, lanternBody, stroke } from './magicKit';
+import { lanternBody, stroke } from './magicKit';
+import { brass, HEMP, KELP, pale, rock, weed, wet } from './seaKit';
 import { beam, heap, loft, mix, rope } from './stonework';
 
 /** Requisiten des Nebelmeers: nasses Holz, Tau, Tang, Muscheln, Salz. Vorderseite +z. */
 const TAU = Math.PI * 2, pol = (a: number, r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r];
-/** nasses, dunkles Schiffsholz mit Algen auf allem, was nach oben zeigt */
-const wet = (k: Kit, o: Partial<Paint> = {}): Paint => oak(k, { c: '#86745c', lo: '#33302f', top: '#8b9a63', topAmt: 0.3, ...o });
-/** von Sonne und Salz gebleicht */
-const pale = (k: Kit, o: Partial<Paint> = {}): Paint => oak(k, { c: '#c2b293', lo: '#6d6253', ...o });
-export const HEMP: Paint = { c: '#cdb98a', lo: '#75643f', surf: SURF.cloth, vary: 0.14, edge: 0.3, noAo: true };
-const KELP: Paint = { c: '#7f9450', lo: '#2f4430', surf: SURF.leaf, vary: 0.2, edge: 0.2, noAo: true, smooth: true };
 const SHELL: Paint = { c: '#eadcc4', lo: '#97826c', vary: 0.12, edge: 0.6, surf: SURF.stone };
-const brass = (k: Kit): Paint => k.metal({ c: '#c09a55', lo: '#5a4526', edge: 0.9 });
 const dark: Paint = { c: '#241f29', lo: '#14101a', vary: 0.05, edge: 0, surf: SURF.wood };
-const rock = (k: Kit): Paint => k.rock({ top: '#8f9f6a', topAmt: 0.35 });
-/** Tangfetzen, der von einem Punkt herabhängt */
-function weed(k: Kit, x: number, y: number, z: number, l: number, n = 3, r = 0.14) { const p = new Part(); for (let i = 0; i < n; i++) { const a = (i / n) * TAU + x * 3, dx = Math.sin(a) * r, dz = Math.cos(a) * r, L = l * (0.7 + ((i * 0.618) % 1) * 0.5), w = 0.055, b = p.v.length / 3; for (let j = 0; j <= 4; j++) { const t = j / 4, s = Math.sin(t * 5 + i) * 0.05, q = w * (1 - t * 0.6); p.vert(x + dx * t + s - q, y - t * L, z + dz * t); p.vert(x + dx * t + s + q, y - t * L, z + dz * t + 0.02); } for (let j = 0; j < 4; j++) p.quad(b + j * 2, b + j * 2 + 1, b + j * 2 + 3, b + j * 2 + 2); } k.add(p.add(p.clone().flip()).autoUV(), KELP); }
 const barnacles = (k: Kit, n: number, at: (i: number) => V3, s = 0.05) => { const p = new Part(); for (let i = 0; i < n; i++) p.add(lathe([[s, 0], [s * 0.8, s * 0.8], [s * 0.4, s]], 6).rotX(k.rnd(-0.5, 0.5)).rotZ(k.rnd(-0.5, 0.5)).move(...at(i))); k.add(p, SHELL); };
 /** Planke zwischen zwei Punkten mit eigener Breite */
 const plank = (k: Kit, a: V3, b: V3, w: number, h: number, p: Paint, seed = 0) => k.add(beam(a, b, w, h, seed), p);
@@ -156,5 +146,3 @@ make('sail_tent', 2, (k, v) => {
   for (const s of [-1, 1]) { k.add(side(s), L); k.add(side(s).flip(), D); for (const z of [-1.3, 0, 1.35]) { k.add(rope([s * 1.45, 0.12, z], [s * 1.95, 0, z + 0.1], 0, 0.025), HEMP); k.add(tube([[s * 1.95, -0.05, z + 0.1], [s * 2, 0.24, z + 0.1]], [0.04], 5), P); } }
   const st = new Part(); for (let i = 0; i < 6; i++) stroke(st, -0.18 + i * 0.07, 0, -0.14 + i * 0.07, 0.14, 0.016, 0); k.add(st.rotX(-0.2).rotY(Math.PI / 2 - 0.5).move(0.85, 0.95, 0.6), { c: '#75643f', lo: '#4d4028' }); k.add(box(1.3, 0.1, 2, 0.03).move(0, 0.02, -0.2), D); k.add(ico(0.26, 1).scale(1.4, 0.6, 0.9).move(0, 0.2, -0.95), L);
 }, true);
-
-export { boat, flames, wet, pale, brass, weed, KELP, rock as seaRock };

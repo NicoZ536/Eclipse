@@ -11,7 +11,7 @@ import { def, type Kit } from './kit';
 import { stroke } from './magicKit';
 
 const TAU = Math.PI * 2, pol = (a: number, r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r];
-/** Höhe der Galerie und der Linsenmitte, Radius des Laternenhauses */ export const DECK = 6.1, LENS_Y = 7.5, ROOM = 1.75;
+/** Höhe der Galerie, Radius des Laternenhauses */ const DECK = 6.1, ROOM = 1.75;
 /** ebene Fläche ohne Dicke */ const flat = (q: [number, number][]) => { const p = new Part(); const [a, b, c, d] = q.map(([x, y]) => p.vert(x, y, 0)); return p.quad(a!, b!, c!, d!).autoUV(); };
 /** Halbmesser des Schafts in Höhe y */ const shaftR = (y: number) => 2.95 - Math.max(0, y - 0.9) * 0.155;
 
@@ -48,10 +48,4 @@ function banner(k: Kit, a: number, w: number, h: number) {
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= 4; i++) { const u = i / 2 - 1; body.vert(...at(u, Math.min(1, j / ny) - (j === ny ? Math.abs(u) * 0.1 : 0), 0)); } for (let j = 0; j < ny; j++) for (let i = 0; i < 4; i++) { const b = j * 5 + i; body.quad(b, b + 5, b + 6, b + 1); } k.add(body.autoUV(), linen(k, { move, lo: '#b5a688' }));
   const edge = new Part(); for (const s of [-1, 1]) for (let j = 0; j < ny; j++) { const q = j / ny, e = (j + 1) / ny - (j === ny - 1 ? 0.1 : 0), P = (u: number, t: number) => edge.vert(...at(u * s, t, 0.02)); edge.quad(P(0.72, q), P(0.72, e), P(0.94, e), P(0.94, q)); } k.add(edge.autoUV(), teal(k, { move })); const mark = new Part(); for (let i = 0; i < 8; i++) { const b = (i / 8) * TAU, d = (i + 1) / 8 * TAU; stroke(mark, Math.sin(b) * 0.17, Math.cos(b) * 0.17, Math.sin(d) * 0.17, Math.cos(d) * 0.17, 0.05, 0); stroke(mark, Math.sin(b) * 0.23, Math.cos(b) * 0.23, Math.sin(b) * 0.32, Math.cos(b) * 0.32, 0.045, 0); } k.add(mark.map((x, y) => at((x / w) * 2, 0.36 + y / h, 0.03)), brass(k, { move, noAo: true }));
   k.add(tube([pol(a - (w * 0.62) / R, R, y0 + 0.02), pol(a, R + 0.03, y0 + 0.03), pol(a + (w * 0.62) / R, R, y0 + 0.02)], [0.05], 5), brass(k));
-}
-/** Drehende Linse: zwei gestufte Glasringe mit heller Mitte, hinten eine polierte Schale. Licht geht nach +z, Achse im Ursprung */
-export function towerLens(k: Kit) {
-  const m = brass(k), glass = (g: number, c = '#fff0c4'): Paint => ({ c, lo: '#ffd27a', vivid: true, glow: g, noAo: true, vary: 0.04, edge: 0.4 }), face = (p: Part) => p.rotX(Math.PI / 2);
-  k.add(ico(0.36, 1), k.glow('#fff6dc', 1)); for (const [r, d, z, g] of [[0.34, 0.1, 0.92, 1], [0.6, 0.12, 0.84, 0.86], [0.84, 0.12, 0.72, 0.74], [1.04, 0.12, 0.56, 0.64]] as const) { k.add(face(lathe([[r - 0.18, d], [r, d * 0.4], [r + 0.02, 0], [r - 0.16, 0.02]], 18, 0, false)).move(0, 0, z), glass(g)); k.add(face(lathe([[r + 0.015, -0.02], [r + 0.045, 0.02], [r + 0.015, 0.05]], 18, 0, false)).move(0, 0, z), m); } k.add(face(lathe([[0.17, 0.06], [0.1, 0.13], [0.001, 0.15]], 14)).move(0, 0, 0.93), k.glow('#ffffff', 1));
-  k.add(face(lathe([[1.1, 0], [0.92, -0.42], [0.55, -0.66], [0.001, -0.74]].reverse() as [number, number][], 16, 0.02, false)), brass(k, { gloss: 0.9, glow: 0.3, c: '#e6bd68' })); for (const s of [-1, 1]) { k.add(tube([[s * 1.12, 0, 0], [s * 1.1, 0.02, 0.5], [s * 0.72, 0, 0.86]], [0.045], 5), m); k.add(tube([[s * 0.4, -1.0, 0], [s * 1.0, -0.62, 0], [s * 1.14, 0, 0], [s * 1.0, 0.62, 0], [s * 0.4, 1.0, 0]], [0.05, 0.055, 0.06, 0.055, 0.05], 5), m); } k.add(lathe([[0.5, -1.25], [0.52, -1.1], [0.3, -1.0], [0.18, -0.9]], 12), m); k.add(lathe([[0.42, 0.98], [0.3, 1.08], [0.001, 1.14]], 10), m);
 }

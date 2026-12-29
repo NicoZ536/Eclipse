@@ -8,7 +8,7 @@ import { ExtraDefs } from '../../props';
 import { box, ico, lathe, Part, plate, tube, type V3 } from '../../geo/Part';
 import { ashlar, brass, cedar, heap, LIFT, linen, patina, tileBlue } from '../../props/desertKit';
 import { lift } from '../../props/frost';
-import { mirrorDisc, mirrorStand, windStone } from '../../props/desert';
+import { mirrorDisc, mirrorStand, windStone } from '../../props/desertThings';
 import type { Rig, Spec } from './kinds';
 
 const TAU = Math.PI * 2;

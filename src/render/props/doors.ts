@@ -1,21 +1,16 @@
-import type { PropKind } from '../../contracts/ids';
 import { SURF, type Paint } from '../geo/Geo';
 import { box, ico, lathe, Part, plate, tube, type V3 } from '../geo/Part';
 import { flutter, swing } from '../core/move';
 import { bookStack } from './buildings/parts';
 import { openBook, sack } from './campGear';
-import { antlers, cog } from './doorKit';
-import { ICE, icicles, lift, mound, snow, soften } from './frost';
-import { def, type Kit, type PropDef } from './kit';
+import { antlers, cog, linen, make, oak, steel } from './doorKit';
+import { ICE, icicles, mound, snow } from './frost';
+import type { Kit } from './kit';
 import { shard, stroke } from './magicKit';
-import { beam, timber } from './stonework';
+import { beam } from './stonework';
 
 /** Einrichtung der acht Orte hinter vereisten Türen, Teil 1: Mühle, Jägerhaus, Archiv, Glockenturm. Vorderseite +z, Rückseite an der Wand. Teil 2: doors2.ts */
 const pol = (a: number, r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r];
-export const make = (kind: PropKind, n: number, build: PropDef['build'], tall = false) => def(kind, n, (k, v) => { build(k, v); lift(k, 1.9); soften(k, 0.12); }, tall);
-export const oak = (k: Kit, o: Partial<Paint> = {}) => timber(k, { c: '#8f6e4c', lo: '#3f2e24', ...o });
-export const steel = (k: Kit, o: Partial<Paint> = {}) => k.metal({ c: '#7d8290', lo: '#2a2d38', ...o });
-export const linen = (o: Partial<Paint> = {}): Paint => ({ c: '#d8cba8', lo: '#8c7f62', surf: SURF.cloth, vary: 0.08, edge: 0.2, smooth: true, ...o });
 const FLOUR: Paint = { c: '#f0e8d6', lo: '#c0b498', surf: SURF.leaf, vary: 0.03, edge: 0.1, smooth: true, noAo: true };
 
 // ------------------------------------------------------------ Mühle

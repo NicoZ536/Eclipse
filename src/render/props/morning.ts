@@ -4,27 +4,14 @@ import { SURF, type Paint } from '../geo/Geo';
 import { box, ico, lathe, Part, plate, rock, tube, type V3 } from '../geo/Part';
 import { soften } from './frost';
 import { def, type Kit } from './kit';
+import { basket, finish, gilt, ironSun, linen, LINEN_LO, straw, weave, wrought } from './morningKit';
 import { barkPaint, crown, rootFlare } from './natureTrees';
-import { beam, carved, creeper, disc, loft, mix, relight, rope, timber } from './stonework';
+import { beam, carved, creeper, disc, loft, mix, rope, timber } from './stonework';
 
 /** Requisiten im Land im Morgen: Leinen, Stroh, Obst, altes Holz und geschmiedetes Eisen. Äpfel und Blumen sind golden, weiß und lavendelblau, denn Rot gehört allein den Angriffen. */
 const TAU = Math.PI * 2;
-export const LINEN = '#eee4cf', LINEN_LO = '#a79fb0', STRAW = '#d9b566', STRAW_LO = '#80683f', APPLE = '#e2b04a';
-/** schweres, helles Leinen mit taubenblauer Schattenseite */
-export const linen = (o: Partial<Paint> = {}): Paint => ({ c: LINEN, lo: LINEN_LO, vary: 0.05, edge: 0.25, surf: SURF.cloth, smooth: true, noAo: true, glow: 0.2, ...o });
-export const straw = (o: Partial<Paint> = {}): Paint => ({ c: STRAW, lo: STRAW_LO, vary: 0.22, edge: 0.4, surf: SURF.wood, vivid: true, ...o });
-/** Schmiedeeisen, hell genug für die Stichlinien */
-export const wrought = (k: Kit, o: Partial<Paint> = {}): Paint => k.metal({ c: '#6c6a76', lo: '#2e2b3a', edge: 0.8, ...o });
-export const gilt = (k: Kit, o: Partial<Paint> = {}): Paint => k.metal({ c: '#d8ac54', lo: '#6a4c22', vivid: true, edge: 0.9, ...o });
-/** Seitenflächen lesbar machen: Hier ist es Morgen, die Schraffur im Schatten bleibt dünn */
-export const finish = (k: Kit, side: number, g = 0.1) => { relight(k, side); soften(k, g); };
 const pol = (a: number, r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r];
 
-/** Tuchfläche aus einem Raster; `at` liefert zu (u, v) in 0..1 den Punkt */
-export function weave(nx: number, ny: number, at: (u: number, v: number) => V3): Part {
-  const p = new Part(); for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) p.vert(...at(i / nx, j / ny));
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; p.quad(a, a + nx + 1, a + nx + 2, a + 1); } return p.autoUV();
-}
 /** Leintuch über einer Leine: hinten ein kurzer Umschlag, vorn die lange Bahn in Falten. `y(x)` = Höhe der Leine */
 function sheet(k: Kit, x: number, w: number, h: number, y: (x: number) => number, seed: number, o: { lift?: number; c?: string; lo?: string } = {}) {
   const top = y(x), n = Math.max(5, Math.round(w * 6)), fold = (u: number) => Math.sin(u * w * 7.5 + seed) * 0.5 + Math.sin(u * w * 13 + seed * 2.3) * 0.22;
@@ -33,8 +20,6 @@ function sheet(k: Kit, x: number, w: number, h: number, y: (x: number) => number
   // eingewebter Saum, damit die helle Fläche einen Rand hat
   k.add(weave(n, 1, (u, v) => { const X = x + (u - 0.5) * w * 0.965, q = 0.88 + v * 0.045; return [X, y(X) + 0.02 - q * h * (1 + (Math.abs(u - 0.5) * 2) ** 2 * 0.05), 0.032 + fold(u) * 0.09 * (0.25 + q) + (o.lift ?? 0) * q * q]; }), linen({ c: '#8f9cba', lo: '#6d7898', vary: 0, move: flutter(top, h, 0, x * 0.37 + seed * 0.13, 0.11) }));
 }
-/** Weidenkorb; gibt den Rand zurück */
-export function basket(k: Kit, x: number, z: number, r: number, h: number, y = 0) { const W = k.wood({ c: '#b08a58', lo: '#5e4630' }); k.add(lathe([[r * 0.74, 0], [r * 0.95, h * 0.55], [r, h], [r * 0.88, h], [r * 0.8, h * 0.6]], 11, 0.09, false).move(x, y, z), W); k.add(tube(Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * TAU; return [x + Math.sin(a) * r, y + h, z + Math.cos(a) * r] as V3; }), [0.032], 5), W); return y + h; }
 /** Apfel mit heller Wange */
 const apple = (k: Kit, x: number, y: number, z: number, s = 0.075, i = 0) => k.add(ico(s, 0).scale(1, 0.92, 1).rotY(i).move(x, y, z), { c: ['#e6b850', '#d8a43c', '#c8b458'][i % 3]!, lo: '#8a6428', vary: 0.12, edge: 0.4, vivid: true, noAo: true });
 /** Strohhalme als schmale, spitze Zungen entlang eines Kegelrands */
@@ -148,12 +133,6 @@ def('farmhouse', 2, (k, v) => {
 }, true);
 
 // ---- Gartentor: zwei Pfeiler, geschmiedeter Bogen mit goldener Sonne, Flügel stehen offen. Durchgang 2,2 m
-/** geschmiedete Sonne in der x/y-Ebene: Scheibe mit Gesichtslinien und abwechselnd geraden und gewellten Strahlen */
-export function ironSun(k: Kit, x: number, y: number, r: number, z = 0) {
-  const G = gilt(k), p = new Part(); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, l = r * (i % 2 ? 1.55 : 1.95), w = r * 0.16; p.add(plate([[-w, r * 0.96], [w, r * 0.96], [i % 2 ? 0 : w * 0.7, l]], 0.045, 0).rotZ(-a)); } k.add(p.move(x, y, z), G);
-  k.add(lathe([[r, -0.05], [r * 1.02, 0], [r * 0.86, 0.05], [r * 0.5, 0.085], [0.001, 0.1]], 16, 0, false).rotX(1.571).move(x, y, z), G); k.add(lathe([[r, -0.05], [r * 1.02, 0], [r * 0.86, 0.05], [0.001, 0.09]], 16, 0, false).rotX(-1.571).move(x, y, z), G);
-  const ring: V3[] = []; for (let i = 0; i <= 16; i++) ring.push([x + Math.sin((i / 16) * TAU) * r * 0.78, y + Math.cos((i / 16) * TAU) * r * 0.78, z + 0.075]); k.add(tube(ring, [r * 0.05], 4), wrought(k, { c: '#7a5a34', lo: '#4a3420' }));
-}
 const curl = (x: number, y: number, r: number, s: number, turn: number, z = 0): V3[] => Array.from({ length: 9 }, (_, i) => { const t = i / 8, a = turn + s * t * 4.6, q = r * (1 - t * 0.78); return [x + Math.cos(a) * q, y + Math.sin(a) * q, z] as V3; });
 def('sun_gate', 2, (k, v) => {
   const S = k.stone({ topAmt: 0.35 }), M = wrought(k), X = 1.42;

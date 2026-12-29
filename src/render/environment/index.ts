@@ -10,6 +10,7 @@ import { engraveUniforms } from '../style/engraving';
 import { depthShift } from '../core/size';
 import { aimStages, stagePlan } from '../geo/stages';
 import { clearPropCache } from '../props';
+import { fetchPlans, plansFor, planSteps } from '../props/plans';
 import { interactFiles, propFiles } from '../props/imported';
 import { buildingLights } from '../props/buildings';
 import { primerGeometry } from '../geo/primer';
@@ -58,6 +59,7 @@ export function* environmentSteps(d: EnvDeps, map: LevelMap): Steps<Environment>
   try { const env = yield* raise(d, map, undo); whole = true; return env; } finally { if (!whole) for (const f of undo.reverse()) f(); }
 }
 function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environment> {
+  yield* planSteps(plansFor(map));
   const { scene, u, q } = d, theme = themeOf(map), field = buildField(map), root = new THREE.Group(), mats = d.mats, placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(), occluders = new Occluders(); scene.add(root); clearPropCache([map.regionId, 'hub']); undo.push(() => { scene.remove(root); occluders.dispose(); }); yield;
   const ctx: EnvCtx = { root, map, field, theme, q, u, tex: d.tex, occluders, place: (p) => placed.push(p), light: (l) => lights.push(l),
     material(w: WorldMatOpts = {}) { const o = w.hole ? { ...w, smooth: q.tier !== 'low' } : w, k = JSON.stringify([o.hole, o.firm, o.side, o.key, o.transparent, o.local, o.hatch]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
@@ -73,7 +75,7 @@ function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environm
   engraveUniforms.uPaper.value.copy(theme.paper ? C(theme.paper) : PAPER); paperBy = theme.paper ? root : null;
   if (map.arena) u.uArena.value.set(map.arena.x, map.arena.z, map.arena.r, 0); else u.uArena.value.set(-1e4, -1e4, 1, 0);
   const ground = yield* groundSteps(map, field, theme, u, d.lights.skip, mats, d.tex.ground.texture, q.tier === 'high' ? 0.625 : 1.25, q.shadows); root.add(...ground.meshes); undo.push(() => ground.dispose()); yield;
-  mods.push(createGrass(ctx)); yield; mods.push(createWeather(ctx)); yield; yield* propFiles(placed, theme.id); /* samt Rändern */ mods.push(yield* propFieldSteps(ctx, placed)); yield; occluders.prepare();
+  mods.push(createGrass(ctx)); yield; mods.push(createWeather(ctx)); yield; yield* propFiles(placed, theme.id); /* samt Rändern */ mods.push(yield* propFieldSteps(ctx, placed)); yield; occluders.prepare(); fetchPlans(); // die übrigen Baupläne nebenher: Die nächste Karte findet sie vor
   // Nur fürs Vorwärmen (warm.ts): einseitiger Schattenwerfer direkt nach dem Schattenstapel. Three.js legt die Schattenfassung je nach Vorgänger an, sonst entstünde diese erst unterwegs
   const primer = new THREE.Mesh(primerGeometry(['position', 'normal']), mats.get('ground')); primer.visible = false; primer.castShadow = q.shadows; root.add(primer);
   const shade = q.shadows ? null : yield* shadeMapSteps(map.w, map.h, placed, theme); u.uShadeMap.value = shade; u.uShadeK.value = shade ? 0.56 : 0;

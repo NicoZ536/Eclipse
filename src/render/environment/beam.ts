@@ -12,7 +12,7 @@ import { BEAM_RAYS, BEAM_VEILS } from '../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import type { Steps } from '../figures/core/tables';
 import { ExtraDefs, propGeometry } from '../props';
-import { LENS_Y, towerLens } from '../props/desertTower';
+import { LENS_Y, towerLens } from '../props/towerLens';
 import type { EnvCtx, EnvModule } from './types';
 
 /** Texel je Meter; Wertebereich ±4 m um die Schattenkante */ export const SHADE_RES = 2, SHADE_SPAN = 8;
