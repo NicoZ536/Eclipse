@@ -137,6 +137,7 @@ function poles(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   return to.size ? swap(m, to) : m;
 }
 /** Überspannt Löcher und Kanten mit Absicht oder hängt */ const SPANS = /^(chain_link|bridge_rail|jetty|boat|rail_track|lamp_line|bunting|cloth_line|laundry|nets|rift|great_nail|cargo_basket)$/;
+/** Vor der Kante fällt der gezeichnete Grund schon ab: So weit bleibt Gerücktes davon weg */ const BRINK = [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]] as const;
 /** Lagergut, das auf ebenem Grund steht */ const GOODS = /^(crate|barrel|urn|sacks|cart|sled|table|weapon_rack|brazier|torch|lantern|book_pile|garden_bench|firewood)$/;
 /** So viel seiner Standfläche darf über dem Abgrund liegen; wer weiter hinausragt, rückt bis hierhin auf festen Grund */ const HANG = 0.25, FIRM = 0.08;
 /** Festes, das zu einem guten Teil über einer Abbruchkante stünde, schwebte im Bild neben der Plattform: Es rückt auf den Grund oder entfällt. */
@@ -150,7 +151,7 @@ function foothold(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   for (const n of loosely) {
     const p = m.props[n]!, s = spots[n]!, x = s.x, z = s.z; to.set(n, null);
     search: for (let r = 0.3; r <= 3.6; r += 0.3) for (let k = 0; k < TURNS; k++) {
-      const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; if (abyss(s.x, s.z) || slides({ ...p, x: s.x, z: s.z }) || hang(s) > FIRM || !all.free(s, HINT)) continue;
+      const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; if (abyss(s.x, s.z) || (GOODS.test(p.kind) && (!!m.solid[Math.floor(s.z) * m.w + Math.floor(s.x)] || BRINK.some(([a, b]) => abyss(s.x + a, s.z + b)))) || hang(s) > FIRM || !all.free(s, HINT)) continue;
       // Kein Weg darf dadurch enger werden: Was an Laufwegen läge, sucht weiter
       const q = { ...p, x: s.x, z: s.z }, own = bodiesOf(q); if (own.some((b) => bodyDist(b, m.spawn.x, m.spawn.z) < 3 || used.some((i) => bodyDist(b, i.x, i.z) < 2.1)) || !passable(m, to, q, n, before, used)) continue;
       to.set(n, q); all.add(s); break search;
