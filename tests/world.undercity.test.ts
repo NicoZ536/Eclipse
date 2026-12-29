@@ -31,7 +31,7 @@ describe('Karte der Unterstadt', () => {
   it('durch jeden Kampfraum führt weicher Boden, und lauter Stein ist auch da', () => {
     each((m, name) => { for (const r of m.rooms.filter((q) => q.type === 'combat' || q.type === 'elite')) { let soft = 0, hard = 0; for (let z = Math.floor(r.z - r.r); z < r.z + r.r; z++) for (let x = Math.floor(r.x - r.r); x < r.x + r.r; x++) { const i = z * m.w + x; if (m.solid[i]) continue; const g = m.ground[i]!; if (g === GROUND.moss || g === GROUND.dirt) soft++; else hard++; } expect(soft, `${name} ${r.name}`).toBeGreaterThan(40); expect(hard, `${name} ${r.name}`).toBeGreaterThan(30); } });
   });
-  it('alle Räume kommen vor', () => { const seen = new Set(maps.flatMap((m) => m.rooms.map((r) => r.name))); for (const l of [undercity.fights, undercity.keys, ...Object.values(undercity.sides)]) for (const r of l!) expect(seen.has(r.name), r.name).toBe(true); expect(seen.has('Wenzels Treppe')).toBe(true); });
+  it('alle Räume kommen vor', () => { const seen = new Set(maps.flatMap((m) => m.rooms.map((r) => r.name))); /* Der Vorrat ist groß, je Karte kommt nur ein Siegelraum daraus: Sechzig Karten genügen dafür nicht */ for (let seed = 1000; seed < 1200; seed++) for (const r of generateLevel(spec(seed)).rooms) seen.add(r.name); for (const l of [undercity.fights, undercity.keys, ...Object.values(undercity.sides)]) for (const r of l!) expect(seen.has(r.name), r.name).toBe(true); expect(seen.has('Wenzels Treppe')).toBe(true); });
 });
 
 /** Welt mit einem Helden und einem einzigen, ruhigen Kellerbewohner auf freier Fläche */
