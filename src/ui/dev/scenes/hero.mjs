@@ -97,7 +97,7 @@ const SCENES = {
   invTip: async (p, s) => { await open(p); if (s.touch) return; await p.locator('.bag-grid .cell').nth(3).hover(); },
   invEmpty: async (p) => { await char(p, 'arcanist', 1); await p.evaluate(() => window.__app.enterHub()); await p.waitForFunction(() => window.__app.screen !== 'loading' && !window.__app.curtain?.up, null, { timeout: 60000 }); await p.waitForTimeout(500); await p.evaluate(() => window.__app.emit('panel', 'inventory')); },
   invRun: async (p) => { await open(p, 'map', 'soulcaller', 8, 'woods'); await p.evaluate(async () => { const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, r = new Rng(5), l = a.session.state.run.loot[a.session.localId]; for (let i = 0; i < 5; i++) l.items.push(generateItem(r, { itemLevel: 9, classId: 'soulcaller', luck: 2 })); a.emit('panel', 'inventory'); }); await pick(p, '.run-finds .cell:nth-child(2)'); },
-  heroStats: async (p) => { await openHero(p, 'goals'); await pick(p, '[data-fk="tab-stats"]'); await pick(p, '[data-fk="strength+1"]'); },
+  heroStats: async (p) => { await openHero(p, 'goals'); await pick(p, '[data-fk="tab-stats"]'); await pick(p, '[data-fk="strength+"]'); },
   heroAbilities: async (p) => { await openHero(p, 'abilities'); },
   heroAbilityPick: async (p) => { await openHero(p, 'abilities', 'arcanist'); await pick(p, '[data-fk="slot-1"]'); },
   heroAbilityOpen: async (p) => { await openHero(p, 'abilities', 'arcanist', 4); await pick(p, '[data-fk="ab-void_rift"]'); },
