@@ -252,5 +252,8 @@ for (const [name, [marks, box, most]] of Object.entries(GLOW)) FIXES[name] = [..
 for (const [name, hem] of [['mist_witch', ['robe']], ['tide_priest', ['robe', 'cape']], ['eclipse_acolyte', ['robe']]]) FIXES[name] = [...(FIXES[name] ?? []), { hem }];
 // Farbreste der Vorlage: Kleckse von Kopfputz und Goldrand auf der linken Hälfte der Maske, Licht auf der Nase des Helms, ein heller Splitter im Brustpelz
 FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'd0a052', 'a99abf', 'cfc2dc', '8d7aa8'], to: 'fff8ec', box: [[-0.16, 0.17], [1.6, 1.9], [-0.18, 0.05]] });
+FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'a99abf', 'cfc2dc', 'eec8db'], to: 'fff8ec', box: [[0.07, 0.17], [1.84, 1.96], [-0.165, 0.05]] });
 FIXES.cursed_knight.unshift({ from: 'a35cff', to: 'dcb14a', box: [[-0.035, 0.02], [1.79, 1.84], [0.2, 0.35]] });
 FIXES.lamp_moth.unshift({ from: 'f2e8d0', to: 'b8925c', box: [[0.1, 0.25], [0.65, 0.8], [0.1, 0.25]] });
+// Eine Augenhöhle der Motte liegt doppelt: Die Tusche ihrer Kehrseite verdeckte von nah das Leuchten
+FIXES.lamp_moth.unshift({ single: true, box: [[-0.12, 0.12], [0.9, 1.0], [0.2, 0.3]] });

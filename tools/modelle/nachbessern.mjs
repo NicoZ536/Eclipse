@@ -121,6 +121,17 @@ function drop(d, { drop: most, box }) {
   return done;
 }
 
+/** Doppelt belegte Flächen im Kasten (`single`: vorn und hinten dieselben drei Orte) behalten nur die Seite, die nach vorn (+z) blickt. Die Kehrseite bekäme sonst eine eigene Tuschehülle, und die liegt schwarz vor der Vorderseite */
+function single(d, { box }) {
+  const P = d.position; let done = 0;
+  d.lists = d.lists.map((T) => {
+    const seen = new Map(), key = (t) => [0, 1, 2].map((k) => d.place[T[t + k]]).sort((a, b) => a - b).join(), ahead = (t) => { const [a, b, c] = [0, 1, 2].map((k) => T[t + k] * 3); return (P[b] - P[a]) * (P[c + 1] - P[a + 1]) - (P[b + 1] - P[a + 1]) * (P[c] - P[a]) > 0; };
+    for (let t = 0; t < T.length; t += 3) if (ahead(t)) seen.set(key(t), t);
+    const keep = []; for (let t = 0; t < T.length; t += 3) { const mid = [0, 1, 2].map((k) => (P[T[t] * 3 + k] + P[T[t + 1] * 3 + k] + P[T[t + 2] * 3 + k]) / 3); if (!ahead(t) && inBox(mid, box) && seen.has(key(t))) done++; else keep.push(T[t], T[t + 1], T[t + 2]); }
+    return Uint32Array.from(keep);
+  });
+  return done;
+}
 /** Reste, die an einem größeren Stück hängen (alter Kinnrand unter einem gezeichneten Kopf): jedes Dreieck, dessen Mitte im Kasten liegt, fällt weg */
 function cutOut(d, { box }) {
   let done = 0; const P = d.position;
@@ -371,6 +382,7 @@ await withTools(async (load) => {
     shorten: (d, f) => shorten(d, f),
     drop: (d, f) => drop(d, f),
     cut: (d, f) => cutOut(d, f),
+    single: (d, f) => single(d, f),
     fill: (d, f) => fillUp(d, f),
     marks: (d, f) => restore(d, f),
     hem: (d, f) => seatHem(d, f),

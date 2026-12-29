@@ -27,4 +27,9 @@ describe('Leuchtende Augen', () => {
     expect(Math.min(seen[0]!.left, seen[0]!.right), 'volles Netz').toBeGreaterThan(0);
     for (const s of [1, 2]) for (const side of ['left', 'right'] as const) expect(seen[s]![side], `Stufe ${s}, ${side}`).toBeGreaterThanOrEqual(seen[0]![side] * 0.8);
   });
+  // Liegt die Haut am Auge doppelt, bekommt die Kehrseite eine eigene Tuschehülle, und die kann von nah schwarz vor dem Leuchten stehen
+  it.each(Object.entries(FIXES as Record<string, (Marks & { single?: boolean })[]>).flatMap(([name, l]) => l.filter((f) => f.single).map((f) => [name, f.box] as const)))('%s: die Haut um die Augen liegt nicht doppelt', (name, box) => {
+    const d = decodeModel(new Uint8Array(readFileSync(`src/render/imported/data/${name}.bin`)).slice().buffer), P = d.position;
+    for (const T of d.lists) { const often = new Map<string, number>(); for (let t = 0; t < T.length; t += 3) { const v = [T[t]!, T[t + 1]!, T[t + 2]!]; if (!box.every(([lo, hi], k) => { const m = v.reduce((n, q) => n + P[q * 3 + k]!, 0) / 3; return m >= lo && m <= hi; })) continue; const key = v.map((q) => d.place[q]!).sort((a, b) => a - b).join(); often.set(key, (often.get(key) ?? 0) + 1); } expect(Math.max(...often.values())).toBe(1); }
+  });
 });
