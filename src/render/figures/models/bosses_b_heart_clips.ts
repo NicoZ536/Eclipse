@@ -13,7 +13,7 @@ const shiver = (from: number, to: number, amp: number) => (p: Pose, t: number, u
 const lift = (h: number, pitch = 0, yaw = 0, roll = 0): Pick<P, 'root'> => ({ root: [yaw * 1.25, pitch * 2, roll * 1.8, h > 0 ? h * 1.3 : h, 0.9] });
 
 /** Die Scheibe ist schwer: Sie schwingt nach und zieht den Leib in zwei langen Bögen mit */
-const sag: Add = (p, _t, u) => { const q = u - 1.55; if (q < 0) return; const k = Math.min(1, (3 - u) * 2.5), v = (lag: number) => (q < lag ? 0 : Math.sin((q - lag) * 6.8) * Math.exp((lag - q) * 1.6) * k), a = v(0), b = v(0.15); p[C.root + 1]! += 0.09 * a; p[C.root + 3]! -= 0.07 * a; p[C.chest]! += 0.08 * b; p[C.head]! += 0.12 * v(0.26); p[C.L + 1]! -= 0.16 * v(0.32); p[C.R + 1]! -= 0.12 * v(0.22); };
+const sag: Add = (p, _t, u) => { const q = u - 1.8; if (q < 0) return; const k = Math.min(1, (3.4 - u) * 2), v = (lag: number) => (q < lag ? 0 : Math.sin((q - lag) * 6.8) * Math.exp((lag - q) * 1.6) * k), a = v(0), b = v(0.15); p[C.root + 1]! += 0.09 * a; p[C.root + 3]! -= 0.07 * a; p[C.chest]! += 0.08 * b; p[C.head]! += 0.12 * v(0.26); p[C.L + 1]! -= 0.16 * v(0.32); p[C.R + 1]! -= 0.12 * v(0.22); };
 const S1 = beat(0.9, 0.2, 0.5), S2 = beat(0.95, 0.2, 0.6), S3 = beat(1, 0.2, 0.8), S4 = beat(0.9, 3.2, 0.9), S5 = beat(0.9, 0.2, 0.7), S6 = beat(0.85, 0.1, 0.5), S7 = beat(0.85, 0.2, 0.6), S8 = beat(1, 0.2, 0.6), S9 = beat(0.9, 0.2, 0.6), SA = beat(1.4, 0.2, 0.6), SB = beat(1.1, 0.2, 0.6), SC = beat(13, 0.3, 1.4);
 /** ganz geöffnet: Arme und Brust aufgerissen */
 const BURST: P = { hip: [0, 0.02, 0.04], hipR: [-0.14, 0, 0], spine: [-0.24, 0, 0], chest: [-0.4, 0, 0], head: [-0.45, 0, 0], R: [-0.94, 0.28, 0.05], L: [0.94, 0.28, 0.05], dR: [-1, 0.4, 0.1], dL: [1, 0.4, 0.1], jaw: 1 };
@@ -90,7 +90,7 @@ const HEFT: Record<string, Weight> = {
   eh_echo_tyrant: { heft: 1, follow: 0.14, mirror: true }, eh_echo_oracle: { even: true, mirror: true },
 };
 /** Die Scheibe geht voraus, der Leib folgt, rechts vor links */
-const LEAD: Lead = { root: [0.06, 0.02], hipR: [0.09, 0.03], hip: [0.08, 0.03], L: [-0.03, -0.12], dL: [-0.03, -0.12] };
+const LEAD: Lead = { root: [0.06, 0.02], hipR: [0.13, 0.04], hip: [0.12, 0.04], L: [-0.03, -0.12], dL: [-0.03, -0.12] };
 const HELD = ['eh_fold', 'eh_sealed', 'eh_spiral']; for (const [id, w] of Object.entries(HEFT)) if (!HELD.includes(id)) { Object.assign(w, { lead: LEAD, swing: id === 'eh_lash' ? 0.12 : Math.max(w.swing ?? 0, 0.15) }); BASE[id]!.o = { ...BASE[id]!.o, add: BASE[id]!.o?.add ? also(BASE[id]!.o!.add!, sag) : sag }; }
 /** Phase 2: Der Bruder holt aus, die Schwester fällt ihm in den Arm; zweimal reißt die Kette den ganzen Leib zurück */
 const strife: Add = (p, t, u) => {

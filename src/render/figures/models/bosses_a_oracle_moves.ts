@@ -146,10 +146,10 @@ const DRIFT: Record<string, Key[]> = {
   do_mirrors: [{ u: 0.5, root: w(0, 0.08, 0.12, 0) }, { u: 0.72, root: w(0, 0.12, -0.16, 0) }, { u: 0.94, root: w(0, 0.16, 0.06, -0.04) }, { u: 1.05, root: w(0, -0.04, 0, 0.1) }, { u: 1.5, root: w(0, -0.2, 0, 0.3) }, { u: 2.3, root: w(0, -0.12, 0, 0.18) }],
 };
 /** Austreiben: Der Leib wiegt sich in zwei langen Wellen aus, zuletzt Kopf und Hände */
-const ebb: Add = (p, _t, u) => { if (u < 1.5) return; const q = u - 1.5, k = Math.min(1, (3 - u) * 2.5), v = (lag: number) => { const x = q - lag; return x <= 0 ? 0 : Math.sin(x * 6.5) * Math.exp(-x * 1.5) * k; }, a = v(0), b = v(0.14), c = v(0.28); p[C.hip + 1]! += 0.07 * a; p[C.root + 2]! += 0.06 * a; p[C.spine + 2]! -= 0.06 * b; p[C.chest]! += 0.06 * b; p[C.head + 2]! -= 0.12 * c; p[C.R + 1]! += 0.14 * c; p[C.L + 1]! += 0.12 * c; };
+const ebb: Add = (p, _t, u) => { if (u < 1.8) return; const q = u - 1.8, k = Math.min(1, (3.4 - u) * 2), v = (lag: number) => { const x = q - lag; return x <= 0 ? 0 : Math.sin(x * 6.5) * Math.exp(-x * 1.5) * k; }, a = v(0), b = v(0.14), c = v(0.28); p[C.hip + 1]! += 0.07 * a; p[C.root + 2]! += 0.06 * a; p[C.spine + 2]! -= 0.06 * b; p[C.chest]! += 0.06 * b; p[C.head + 2]! -= 0.12 * c; p[C.R + 1]! += 0.14 * c; p[C.L + 1]! += 0.12 * c; };
 const BASE: Record<string, Move> = Object.fromEntries(Object.entries(POSES).map(([id, m]) => { const d = DRIFT[id]; return [id, d ? { k: join(m.k, d), o: { ...m.o, add: m.o?.add ? also(m.o.add, ebb) : ebb } } : m]; }));
 /** Die Welle geht voraus, der Leib folgt, die Hände kommen zuletzt */
-const WAVE: Lead = { root: [0.05, 0.02], hip: [0.08, 0.03], hipR: [0.07, 0.02], spine: [0.04, 0], chest: [0.03, -0.03], head: [-0.01, -0.09], L: [0, -0.05] };
+const WAVE: Lead = { root: [0.05, 0.02], hip: [0.12, 0.04], hipR: [0.13, 0.04], spine: [0.04, 0], chest: [0.03, -0.03], head: [-0.01, -0.09], L: [0, -0.05] };
 /** Gewicht und weitere Fassungen; der Leib ist beiderseits gleich, darum darf sie vieles auch spiegelverkehrt */
 const HEFT: Record<string, Weight> = {
   do_tears: { heft: 0.45, follow: 0.18, mirror: true, alts: [

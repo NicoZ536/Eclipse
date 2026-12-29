@@ -18,9 +18,9 @@ export function staged(base: Record<string, Move>, by: Record<string, Weight>, s
 }
 /** 0 vor a, 1 zwischen b und c, 0 ab d */
 export const arc = (x: number, a: number, b: number, c: number, d: number) => { const s = (q: number) => { const t = Math.min(1, Math.max(0, q)); return t * t * (3 - 2 * t); }; return s((x - a) / (b - a)) * (1 - s((x - c) / (d - c))); };
-/** Nach dem Schlag setzt sich der Leib in drei abklingenden Wellen: Hüfte zuerst, dann Brust, zuletzt der Kopf und die freie Hand. `at` = Clipzeit, ab der er fällt */
-export const settle = (k = 1, at = 1.42): Add => (p, _t, u) => {
-  if (u < at || u > 2.96) return; const q = u - at, w = k * Math.min(1, (2.96 - u) * 4), wave = (lag: number) => { const x = q - lag; return x <= 0 ? 0 : Math.sin(x * 12) * Math.exp(-x * 2.5) * w; }, a = wave(0), b = wave(0.09), c = wave(0.18);
+/** Nach dem Schlag setzt sich der Leib in drei abklingenden Wellen: Hüfte zuerst, dann Brust, zuletzt der Kopf und die freie Hand. `at` = Clipzeit, ab der er fällt: nach dem Treffer, denn dort vergeht die Clipzeit am schnellsten. Er endet nicht mit der Handlung, der Übergang in den Stand trägt den Rest aus */
+export const settle = (k = 1, at = 1.85): Add => (p, _t, u) => {
+  if (u < at) return; const q = u - at, w = k * Math.min(1, (3.4 - u) * 2), wave = (lag: number) => { const x = q - lag; return x <= 0 ? 0 : Math.sin(x * 9) * Math.exp(-x * 1.4) * w; }, a = wave(0), b = wave(0.09), c = wave(0.18);
   p[C.hip + 1]! -= 0.06 * a; p[C.spine]! += 0.05 * b; p[C.chest]! += 0.085 * b; p[C.head]! += 0.13 * c; p[C.head + 2]! += 0.05 * c;
 };
 /**
@@ -44,6 +44,6 @@ export function crew(own: Record<string, Move>, by: Record<string, Weight>, all:
   return { ...weighted(base, w), ...staged(base, w, { 2: two }) };
 }
 /** Der ganze Leib neigt sich um die Füße, [vor, seitlich, Höhe]: `a` beim Ausholen, `b` nach dem Schlag; an der Berührung null */
-export const sway = (a: V3, b: V3): Add => (p, _t, u) => { const x = arc(u, 0.05, 0.62, 0.84, 0.99), y = arc(u, 1.4, 2, 2.05, 2.8); for (let i = 0; i < 3; i++) p[C.root + 1 + i]! += a[i]! * x + b[i]! * y; };
+export const sway = (a: V3, b: V3): Add => (p, _t, u) => { const x = arc(u, 0.05, 0.62, 0.84, 0.99), y = arc(u, 1.75, 2.3, 2.4, 3.6); for (let i = 0; i < 3; i++) p[C.root + 1 + i]! += a[i]! * x + b[i]! * y; };
 /** Eine Hand (`C.R`, `C.L`) wirbelt beim Ausholen ihre Kette im Kreis, die Hüfte geht dagegen */
 export const whirl = (h: number, r: number, v: number): Add => (p, t, u) => { const w = arc(u, 0.1, 0.35, 0.6, 0.9) * r; if (w) { p[h]! += w * Math.sin(t * v) * 0.5; p[h + 1]! += w * Math.cos(t * v); p[h + 2]! += w * Math.sin(t * v); p[C.hip]! -= 0.2 * w * Math.sin(t * v); p[C.chest + 2]! += 0.4 * w * Math.cos(t * v); } };

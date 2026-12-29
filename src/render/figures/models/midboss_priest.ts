@@ -17,7 +17,7 @@ const LIME = cloth('#efe0c4', '#cbb694', raw), SEA = cloth('#5b8ba0', '#3e6478',
 
 const up: V3 = [0.02, 0.98, 0.16];
 /** Ebbe und Flut: Der ganze Leib lehnt zurück, wiegt und verneigt sich; `k` = Andacht oder Wahn */
-const tidal = (k: number, f = 0) => { const s = sway([-0.12 * k, 0.03 * k, 0], [0.11 * k, -0.05 * k, 0]); return (p: Float32Array, t: number, u: number) => { s(p, t, u); const w = arc(u, 0, 0.4, 0.7, 0.97) + arc(u, 1.4, 1.8, 2, 2.9); p[C.root + 2]! += 0.05 * k * Math.sin(t * 3.1) * w; p[C.chest + 1]! += 0.08 * k * Math.sin(t * 3.1 - 0.6) * w; if (f) p[C.head + 1]! += 0.09 * Math.sin(t * 31) * w; }; };
+const tidal = (k: number, f = 0) => { const s = sway([-0.12 * k, 0.03 * k, 0], [0.11 * k, -0.05 * k, 0]); return (p: Float32Array, t: number, u: number) => { s(p, t, u); const w = arc(u, 0, 0.4, 0.7, 0.97) + arc(u, 1.8, 2.2, 2.6, 3.5); p[C.root + 2]! += 0.05 * k * Math.sin(t * 3.1) * w; p[C.chest + 1]! += 0.08 * k * Math.sin(t * 3.1 - 0.6) * w; if (f) p[C.head + 1]! += 0.09 * Math.sin(t * 31) * w; }; };
 const MOVES: Mv = {
   intro: state(2.6, [ // betet, hebt den Kopf, breitet die Arme wie zum Segen
     { u: 0, hip: [0, -0.12, 0], hipR: [0.1, 0, 0], spine: [0.28, 0, 0], chest: [0.26, 0, 0], head: [0.42, 0, 0], R: [-0.1, -0.24, 0.6], dR: up, L: [0.1, -0.2, 0.62], dL: [-0.3, 0.8, 0.4], two: 0 }, { u: 0.34, hip: [0, -0.12, 0], spine: [0.28, 0, 0], chest: [0.26, 0, 0], head: [0.36, 0, 0], R: [-0.1, -0.24, 0.6], dR: up, L: [0.1, -0.2, 0.62], dL: [-0.3, 0.8, 0.4] }, { u: 0.5, head: [-0.2, 0, 0] },
