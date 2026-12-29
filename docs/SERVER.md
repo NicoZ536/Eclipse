@@ -140,7 +140,7 @@ WebSocket unter `api/raum`. Text = geordnet, Binär = Eingaben (hinauf) und Schn
 | `entered {session}` | Karte ist gebaut | bis dahin ist die Figur geschützt |
 | `cmd` (`dialog`, `ping`) | Welt | `setup` und `abandon` werden auf diesem Weg nie angenommen |
 | `ping {at}`, `leave` | jede Sekunde; beim Gehen | |
-| Binär: letzte 8 Eingaben | 30-mal je Sekunde | `sanitizeInput`, höchstens 30 wartende |
+| Binär: letzte 8 Eingaben | 30-mal je Sekunde | `sanitizeInput`, höchstens 45 wartende |
 
 | Server → Browser | Inhalt |
 |---|---|
@@ -170,6 +170,8 @@ Grenzen: Text 8 KB, Eingabepaket 1 KB, 30 Textnachrichten je Sekunde (`LIMITS`).
 Unverändert aus `ClientSession`, nun für jeden Mitspieler: Die eigene Figur wird vorhergesagt und gegen die bestätigte Eingabenummer abgeglichen, alles Fremde läuft interpoliert um 80 bis 250 ms verzögert (die Verzögerung folgt der gemessenen Schwankung). Anpassungen:
 
 - **Gegner in der Vorhersage:** `World.stepPredicted` bekommt Abbilder der Gegner bis 9 m aus dem neuesten Schnappschuss. Nur so dreht und endet der Vorstoß wie auf dem Server. Getroffen wird allein dort, `damage` ist in dieser Welt stumm.
+- **Ein Schritt je Eingabe:** Auf dem Server macht eine Figur genau einen Schritt je Eingabe ihres Spielers, wie in der Vorhersage. Fehlt eine, wartet sie (`World.held`, höchstens 0,5 s, danach läuft sie aus) und holt den Schritt nach, sobald sie eintrifft (`World.catchUp`, höchstens zwei je Schritt der Welt und nie mehr, als versäumt wurden: Schneller wird dadurch niemand). Eingabepuffer, Schlagketten und Rollen zählen dabei mit der Uhr der Figur (`ownTime`), nicht mit der Weltzeit.
+- **Gezielt wird auf das Gesehene:** Jedes Eingabepaket nennt den Schnappschuss, nach dem es entstand (`seen`). Vorstoß und Fähigkeiten, die die Figur zu einem Gegner bewegen, nehmen auf dem Server dessen Ort aus genau diesem Schnappschuss (`World.seenBy`, höchstens 1,5 s alt). Getroffen wird, wer wirklich dort steht. Ohne diese beiden Regeln versetzte der Server den Helden bei 200 ± 50 ms im Kampf um 8 bis 19 m in sechs Sekunden, jetzt meist gar nicht (`tests/net.leitung.test.ts`).
 - **Energie und Ausdauer** werden wie der Ort gegen den Wert verglichen, der zur bestätigten Eingabe vorhergesagt war.
 - **Eigene Treffer** gibt der Browser beim Eintreffen weiter, alles andere im Takt des verspäteten Bilds.
 - **Warnflächen** laufen um `GameSession.ahead` voraus (höchstens 0,35 s, `Actor.soon`): Sie enden, wenn die jetzige Eingabe auf dem Server zählt. Das Bild der Figur bleibt verspätet.

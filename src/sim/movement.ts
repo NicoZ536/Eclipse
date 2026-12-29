@@ -84,7 +84,7 @@ export interface MoveInputs { vx: number; vz: number; kx: number; kz: number }
 export function moveActors(w: World, dt: number) {
   const list = w.state.actors;
   for (const a of list) {
-    if (a.dead || seated(a)) continue;
+    if (a.dead || seated(a) || w.held.has(a.id)) continue;
     integrate(w.map, w.state.gates, a, dt);
   }
   // Weiche Trennung: Akteure überlappen nicht, Spieler werden von Gegnern nicht geschoben, Verbündete weichen aus.
@@ -103,6 +103,16 @@ export function moveActors(w: World, dt: number) {
     }
   }
   w.grid.give(near); if (w.mem.haul) makeWay(w, w.mem.haul);
+}
+/** Nachgeholter Schritt eines einzelnen Spielers (`World.catchUp`): Außer Wänden bremst ihn nur, was sich nicht schieben lässt. */
+export function moveOne(w: World, a: Actor, dt: number) {
+  if (a.dead || seated(a)) return; integrate(w.map, w.state.gates, a, dt); if (a.downed || a.y > 1 || a.action?.id === 'dodge') return;
+  const near = w.grid.take(), n = w.grid.collect(a.x, a.z, a.radius + 2, near);
+  for (let i = 0; i < n; i++) {
+    const b = near[i]!; if (b.team === a.team || !(b.boss || fixed(b)) || b.dead || b.downed || b.y > 1 || veiled(b)) continue;
+    const dx = b.x - a.x, dz = b.z - a.z, rr = (a.radius + b.radius) * 0.95, d = hypot(dx, dz); if (d < rr) separate(w, a, b, d ? dx / d : 1, d ? dz / d : 0, rr - d);
+  }
+  w.grid.give(near);
 }
 /** Etwas Rollendes, dem man ausweicht: eine Strecke vom Heck bis vor das Zugtier mit Halbmesser */ export interface Haul { x: number; z: number; dx: number; dz: number; r: number }
 /** Alles, was gerade rollt (`data.haul` = Halbmesser, `data.pole` = Länge bis zum Zugtier); auch die Vorhersage im Browser fragt danach */

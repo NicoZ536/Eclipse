@@ -40,15 +40,16 @@ export class ClientSession implements GameSession {
   private clock = 0; private offset: number | null = null; private jitter = 0.01; private offX = 0; private offZ = 0; private lastStagger = 0; private final: End | null = null;
   /** vorhergesagte Einsätze und Ablehnungen, die der Server noch bestätigen muss */ private expect: { key: string; seq: number }[] = []; private refused: { reason: string; at: number }[] = [];
   /** Eingabe, mit der eine Abklingzeit lokal begann; bis zur Antwort des Servers gilt die Vorhersage */ private cdSeq = new Map<string, number>();
+  /** eigene Zustände, wie der Server sie zuletzt nannte: Für die Vorhersage gelten sie beim Eintreffen, nicht erst im verspäteten Bild */ private states: (Actor['statuses'][number] & { end: number })[] | null = null; /** … und solche, die die Vorhersage selbst ausgelöst hat, bis der Server sie nennt */ private hoped = new Map<string, Actor['statuses'][number] & { end: number; seq: number }>();
   private flags = new Set<string>(); private dialogs = new Set<string>(); private closed = new Set<string>();
-  private w = new Writer(); private lastSnapAt = 0; private entered = false; /** Der Spieler will hinein; die Meldung geht hinaus, sobald eine Leitung steht */ private wanted = false; private boons = ''; /** Nachrichten seit dem letzten Bild */ private unseen = 0; /** letzte abgeschickte Eingabe */ private told = 0;
+  private w = new Writer(); private lastSnapAt = 0; private entered = false; /** Der Spieler will hinein; die Meldung geht hinaus, sobald eine Leitung steht */ private wanted = false; private boons = ''; /** Nachrichten seit dem letzten Bild */ private unseen = 0; /** letzte abgeschickte Eingabe */ private told = 0; /** Schnappschuss, nach dem die Eingaben des nächsten Pakets die Gegner kennen. Das Paket nennt ihn, damit der Server mit denselben Orten rechnet. */ private basis: Snapshot | null = null;
   constructor(readonly sessionNo: number, spec: MapSpec, readonly localId: number, setup: PlayerSetup, private transport: Transport | null, /** schon vorhandene Karte */ map?: LevelMap) {
     this.pred = new World(spec, map); this.map = this.pred.map; this.state = emptyState(spec);
     this.pred.state.interactables = []; this.me = this.pred.addPlayer(setup); this.pred.drain();
     // Getroffen wird nur auf dem Server: Die Abbilder der Gegner geben Ziel und Hindernis, mehr nicht
-    const { status } = this.pred; this.pred.damage = () => 0; this.pred.status = (t, ...x) => { if (t === this.me) status.call(this.pred, t, ...x); };
+    const { status } = this.pred; this.pred.damage = () => 0; this.pred.status = (t, id, ...x) => { if (t !== this.me) return; status.call(this.pred, t, id, ...x); const s = this.me.statuses.find((q) => q.id === id); if (s) this.hoped.set(id, { ...s, end: this.hostNow() + s.t, seq: this.seq }); };
   }
-  attach(t: Transport) { this.transport = t; this.snaps = []; this.msgs = []; this.expect = []; this.refused = []; this.cdSeq.clear(); this.offset = null; this.entered = false; if (this.wanted) this.enter(); }
+  attach(t: Transport) { this.transport = t; this.snaps = []; this.basis = null; this.msgs = []; this.expect = []; this.refused = []; this.cdSeq.clear(); this.states = null; this.hoped.clear(); this.offset = null; this.entered = false; if (this.wanted) this.enter(); }
   detach() { this.transport = null; }
   private send(m: RoomClientMsg) { this.transport?.sendReliable(JSON.stringify(m)); }
   /** Meldet dem Server, dass der Spieler die Welt wirklich sieht; vorher ist seine Figur geschützt. */
@@ -59,7 +60,7 @@ export class ClientSession implements GameSession {
 
   onServer(m: HostMsg) {
     // Beides läuft durch dieselbe Warteschlange: Der Abschluss gilt erst nach allen Ereignissen davor.
-    if ((m.t !== 'tick' && m.t !== 'end') || m.session !== this.sessionNo) return; this.msgs.push(m); if (m.t === 'tick') { for (const e of m.ev) fullEvent(e); foretell(this.state, m.all); }
+    if ((m.t !== 'tick' && m.t !== 'end') || m.session !== this.sessionNo) return; this.msgs.push(m); if (m.t === 'tick') { for (const e of m.ev) fullEvent(e); foretell(this.state, m.all); for (const o of m.all?.set?.actors ?? []) if (o.id === this.localId && o.st) this.states = o.st; }
     if (m.t === 'tick' && ++this.unseen <= PROMPT && this.ready && m.ev.some((e) => this.mine(e))) { const now: SimEvent[] = [], later: SimEvent[] = []; for (const e of m.ev) (this.mine(e) ? now : later).push(e); m.ev = later; for (const e of now) this.emit(e); }
   }
   /** Treffer des eigenen Helden und an ihm */
@@ -113,7 +114,7 @@ export class ClientSession implements GameSession {
     const s = this.state; this.ahead += (clamp(this.offset === null ? 0 : this.hostNow() - s.time, 0, FORESIGHT) - this.ahead) * (1 - Math.exp(-3 * dt)); const now = s.time + this.ahead; for (const a of s.actors) if (a.team === 'foes') runSoon(a, now);
   }
   private predict(input: PlayerInput) {
-    const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), i = { ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }; this.pred.inputs.set(m.id, i); const cds = { ...m.cooldowns };
+    const m = this.me, go = clamp(1 - (this.silence - FADE) / 0.2, 0, 1), i = { ...input, mx: input.mx * go, mz: input.mz * go, seq: ++this.seq }; this.pred.inputs.set(m.id, i); const cds = { ...m.cooldowns }; if (this.seq % 2 || !this.basis) this.basis = this.snaps[this.snaps.length - 1] ?? null;
     this.pred.state.time = this.clock + (this.offset ?? 0);
     try { this.pred.stepPredicted(this.bodies()); } catch (e) { console.warn('Vorhersage übersprungen', e); }
     this.hist.push({ seq: i.seq, x: m.x, z: m.z, energy: m.energy, stamina: m.stamina }); if (this.hist.length > 180) this.hist.shift();
@@ -124,16 +125,16 @@ export class ClientSession implements GameSession {
     }
     this.pendingInputs.push(i); if (this.pendingInputs.length > 120) this.pendingInputs.shift();
     // Die Leitung ist geordnet: Neues und eine kleine Wiederholung genügen. Staut sie sich, entfällt das Paket ganz; das nächste nimmt alles mit, was noch fehlt.
-    const t = this.transport; if (this.seq % 2 === 0 && t && (t.backlog ?? 0) < CLOGGED) { t.sendFast(encodeInputs(this.w, this.sessionNo, this.seen, this.pendingInputs.slice(-Math.min(32, Math.max(1, this.seq - this.told) + AGAIN)))); this.told = this.seq; }
+    const t = this.transport; if (this.seq % 2 === 0 && t && (t.backlog ?? 0) < CLOGGED) { t.sendFast(encodeInputs(this.w, this.sessionNo, this.basis?.tick ?? 0, this.pendingInputs.slice(-Math.min(32, Math.max(1, this.seq - this.told) + AGAIN)))); this.told = this.seq; }
   }
   private near: Actor[] = []; /** wiederverwendete Abbilder, damit je Schritt nichts Neues entsteht */ private ghosts: Actor[] = [];
   /** Gegner ringsum, an ihrem neuesten bekannten Ort. Das Bild zeigt sie etwas später; ihr Tempo weiterzurechnen macht es schlechter, weil sie vor dem Helden stehen bleiben (gemessen). */
   private bodies(): readonly Actor[] {
-    const l = this.near, s = this.snaps[this.snaps.length - 1], m = this.me; let n = 0; if (!s || m.dead || m.downed) return [];
+    const l = this.near, s = this.basis, m = this.me; let n = 0; if (!s || m.dead || m.downed) return [];
     for (const a of this.state.actors) {
-      if ((a.team !== 'foes' && !a.defId.startsWith('ward_')) || a.dead || a.downed) continue; const f = s.actors.get(a.id), x = f ? f.x : a.x, z = f ? f.z : a.z; if (hypot(x - m.x, z - m.z) > AROUND) continue;
+      if ((a.team !== 'foes' && !a.defId.startsWith('ward_')) || a.dead || a.downed) continue; const f = s.actors.get(a.id); if (f && f.hp <= 0) continue; /* gefallen, im verspäteten Bild steht er noch */ const x = f ? f.x : a.x, z = f ? f.z : a.z; if (hypot(x - m.x, z - m.z) > AROUND) continue;
       const b = (this.ghosts[n] ??= { mem: {}, cooldowns: {}, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, intent: emptyIntent(), action: null, setup: null, look: null, elite: [], guarding: false, ownerId: 0, energy: 0, stamina: 0, ult: 0, poise: 0, shield: 0, dead: false, downed: false, vx: 0, vz: 0, facing: 0, pf: 0 } as unknown as Actor);
-      b.id = a.id; b.kind = a.kind; b.team = a.team; b.defId = a.defId; b.radius = a.radius; b.stats = a.stats; b.statuses = a.statuses; b.boss = a.boss; b.midboss = a.midboss; b.maxPoise = a.maxPoise; b.level = a.level; b.scale = a.scale; b.hp = Math.max(1, a.hp); b.x = b.px = x; b.z = b.pz = z; b.y = f ? f.y : a.y; b.vx = b.vz = b.kx = b.kz = 0; b.dead = b.downed = false; l[n++] = b;
+      b.id = a.id; b.kind = a.kind; b.team = a.team; b.defId = a.defId; b.radius = a.radius; b.stats = a.stats; b.statuses = a.statuses; b.boss = a.boss; b.midboss = a.midboss; b.maxPoise = a.maxPoise; b.level = a.level; b.scale = a.scale; b.hp = Math.max(1, a.hp); b.x = b.px = x; b.z = b.pz = z; b.y = f ? f.y : a.y; b.facing = b.pf = f ? f.f : a.facing; /* der Schattenstoß landet im Rücken */ b.vx = b.vz = b.kx = b.kz = 0; b.dead = b.downed = false; l[n++] = b;
     }
     l.length = n; return l;
   }
@@ -198,7 +199,12 @@ export class ClientSession implements GameSession {
     const c = this.me.cooldowns, own = this.cdSeq.get(k); if (own !== undefined) { if (left < 0.3 && ack < own + HOLD) return; this.cdSeq.delete(k); }
     if (Math.abs(Math.max(0, left) - (c[k] ?? 0)) < 0.06) return; if (left > 0) c[k] = left; else delete c[k];
   }
-  private syncPrediction() { const a = this.self(); if (a && (a.statuses.length || this.me.statuses.length)) this.me.statuses = a.statuses.map((x) => ({ ...x })); this.pred.state.gates = this.state.gates; syncLoose(this.map, this.state.interactables); this.pred.mem.haul = haulOf(this.state.interactables); this.pred.state.run.phase = this.state.run.phase; }
+  /** Zustände, die gelten, wenn die jetzige Eingabe beim Server wirkt */
+  private syncStates() {
+    const l: Actor['statuses'] = [], m = this.me, now = this.hostNow(); for (const x of this.states ?? []) if (x.end > now) l.push({ ...x, t: x.end - now });
+    for (const [id, x] of this.hoped) if (this.ack >= x.seq + HOLD || x.end <= now || this.states?.some((q) => q.id === id)) this.hoped.delete(id); else l.push({ ...x, t: x.end - now }); if (l.length || m.statuses.length) m.statuses = l;
+  }
+  private syncPrediction() { this.syncStates(); this.pred.state.gates = this.state.gates; syncLoose(this.map, this.state.interactables); this.pred.mem.haul = haulOf(this.state.interactables); this.pred.state.run.phase = this.state.run.phase; }
   private interpolate() {
     const s = this.state, l = this.snaps; if (!l.length) return; while (l.length > 2 && l[1]!.time <= s.time) l.shift();
     const p = l[0]!, n = l[1] ?? p, k = n === p ? 0 : clamp((s.time - p.time) / (n.time - p.time), 0, 1.25); s.run.time = lerp(p.runTime, n.runTime, k); s.run.endT = s.run.phase === 'victory' || s.run.phase === 'failed' ? n.endT : 0;

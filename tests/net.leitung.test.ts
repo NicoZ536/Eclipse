@@ -1,0 +1,42 @@
+/** Schlechte Leitung: Die eigene Figur steht beim Server dort, wo ihr Browser sie vorhersagte. Die Leitung ist hier geordnet wie der WebSocket über TCP; ein Aussetzer hält alles dahinter auf. */
+import { describe, expect, it } from 'vitest';
+import { BTN, type PlayerInput } from '../src/contracts/sim';
+import type { ClassId } from '../src/contracts/ids';
+import { me, rig } from './net.rig';
+
+type Rig = ReturnType<typeof rig>;
+const CLASSES: ClassId[] = ['guardian', 'shade', 'arcanist', 'soulcaller'];
+const line = (rtt: number, jitter: number, stall = 0) => ({ latency: rtt / 2000, jitter: jitter / 1000, loss: 0, ordered: true, ...(stall ? { stall: { share: stall, sec: 0.2 + rtt / 1000 } } : {}) });
+/** Meter, um die der Server die eigene Figur versetzt */
+const shifted = (r: Rig) => { const c = r.client as any, l: number[] = [], f = c.reconcile.bind(c); c.reconcile = (s: unknown) => { const { x, z } = c.me; f(s); const e = Math.hypot(c.me.x - x, c.me.z - z); if (e > 0.03) l.push(e); }; return () => l.reduce((a, b) => a + b, 0); };
+const walk = (t: number): Partial<PlayerInput> => ({ mx: Math.sin(t * 1.3), mz: Math.cos(t * 1.3), buttons: Math.floor(t * 10) % 15 === 0 ? BTN.dodge : 0 });
+const fight = (r: Rig) => { let n = 0; return (): Partial<PlayerInput> => { n++; const m = me(r.client), e = r.client.state.actors.filter((x) => x.kind === 'enemy' && !x.dead).sort((x, y) => Math.hypot(x.x - m.x, x.z - m.z) - Math.hypot(y.x - m.x, y.z - m.z))[0]; if (!e) return {}; const d = Math.hypot(e.x - m.x, e.z - m.z), go = d > 1.8 ? 1 / d : 0; return { aimX: e.x, aimZ: e.z, mx: (e.x - m.x) * go, mz: (e.z - m.z) * go, buttons: (d < 2 && n % 8 < 4 ? BTN.attack : 0) | (n % 90 < 4 ? BTN.dodge : 0) }; }; };
+const brawl = (r: Rig) => { r.host.world.status(r.link.player, 'invulnerable', 100); for (let i = 0; i < 6; i++) { const e = r.host.world.spawnEnemy('lost', r.link.player.x + Math.sin(i) * 4, r.link.player.z + Math.cos(i) * 4, { level: 1 }); e.stats.maxHp = e.hp = 1e5; } };
+
+describe('Schlechte Leitung', () => {
+  it.each(CLASSES)('versetzt %s bei 200 ms und 50 ms Schwankung nicht, weder beim Laufen und Rollen noch im Kampf', (cls) => {
+    // vorher in 12 s Kampf: 8 bis 9 m auf dem Prüfstand, bis 19 m im Browser
+    const w = rig(line(200, 50), cls); w.run(2); const a = shifted(w); w.run(12, walk); expect(a(), 'Laufen').toBeLessThan(0.1);
+    const r = rig(line(200, 50), cls); r.run(2); brawl(r); const b = shifted(r); r.run(12, fight(r)); expect(r.hostEvents.some((e) => e.type === 'hit' && e.srcId === r.link.player.id)).toBe(true); expect(b(), 'Kampf').toBeLessThan(0.5);
+  });
+  it.each([['guardian', 0.5], ['shade', 4 /* der Schattenstoß versetzt ihn in den Rücken des wirklichen Gegners */], ['arcanist', 0.5], ['soulcaller', 0.5]] as const)('bleibt auch in einer Horde mit Fähigkeiten, fallenden Gegnern und Rollen beieinander: %s', (cls, most) => {
+    // vorher in 20 s: 4 bis 36 m. Vorstoß, Ketten und Rollen müssen auf beiden Seiten im selben Schritt und auf dasselbe Ziel gehen.
+    const r = rig(line(200, 50), cls); r.run(2); const w = r.host.world, p = r.link.player; w.status(p, 'invulnerable', 100);
+    for (let i = 0; i < 14; i++) { const e = w.spawnEnemy((['lost', 'thorn_beast', 'shadow_hunter', 'mist_witch'] as const)[i % 4]!, p.x + Math.sin(i * 2.4) * 5, p.z + Math.cos(i * 2.4) * 5, { level: 1 }); e.stats.maxHp = e.hp = 1e5; }
+    r.run(0.5); /* eben erst Erschienene kennt der Browser noch nicht */ const go = fight(r), a = shifted(r); let n = 0; r.run(20, () => { const i = go(), t = Math.floor(n++ / 6); return { ...i, buttons: (i.buttons ?? 0) | (t % 31 === 0 ? BTN.a1 << (Math.floor(n / 60) % 4) : 0) }; }); expect(a()).toBeLessThan(most);
+  });
+  it('hält auch Aussetzern stand: Die Figur wartet auf ihre Eingaben und holt sie nach', () => {
+    const r = rig(line(150, 40, 0.01), 'shade'); r.run(2); const a = shifted(r); let held = 0; r.run(20, walk, () => { if (r.host.world.held.has(r.link.player.id)) held++; }); expect(held, 'es gab Aussetzer').toBeGreaterThan(30); expect(a()).toBeLessThan(0.3);
+  });
+  it('schenkt niemandem Schritte: Wer eine Lücke nachholt, war danach nicht weiter als ohne sie', () => {
+    const go = (hold: boolean) => { const r = rig(line(60, 0)), t = r.transport(); r.run(1.5); const from = { x: r.link.player.x, z: r.link.player.z }, receive = t.onFast!, kept: Uint8Array[] = []; const walkOn = () => ({ mx: 0.3 }); if (hold) t.onFast = (b) => kept.push(b); r.run(0.35, walkOn); if (hold) { t.onFast = receive; for (const b of kept) receive(b); } r.run(1.5, walkOn); return Math.hypot(r.link.player.x - from.x, r.link.player.z - from.z); };
+    const free = go(false), late = go(true); expect(free).toBeGreaterThan(1.5); expect(late).toBeLessThanOrEqual(free + 0.05); expect(late).toBeGreaterThan(free - 0.15);
+  });
+  it('lässt keinen schneller laufen, der mehr Eingaben schickt als Zeit vergeht', () => {
+    const r = rig(line(0, 0)); r.run(1.5, () => ({ mx: 0.3 })); const c = r.client as any, x = r.link.player.x, up = c.update.bind(c); c.update = (dt: number, i: PlayerInput) => { up(dt, i); up(dt, i); }; r.run(3, () => ({ mx: 0.3 })); expect(r.link.player.x - x).toBeLessThan(3.3 * 0.3 * r.link.player.stats.moveSpeed);
+  });
+  it('friert niemanden ein: Schweigt die Leitung länger, läuft die Figur aus und handelt nicht weiter', () => {
+    const r = rig(line(0, 0)), t = r.transport(), p = r.link.player; r.run(1.5, () => ({ mx: 0.5 })); t.onFast = () => {}; r.run(0.4, () => ({ mx: 0.5 })); expect(r.host.world.held.has(p.id)).toBe(true); r.run(1, () => ({ mx: 0.5 })); expect(r.host.world.held.has(p.id)).toBe(false); expect(Math.hypot(p.vx, p.vz)).toBeLessThan(0.05);
+    r.drop(); r.run(0.1); expect(r.host.world.held.size + r.host.world.sight.size).toBe(0);
+  });
+});

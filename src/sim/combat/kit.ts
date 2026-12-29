@@ -41,12 +41,12 @@ export const foesNear = (w: World, a: Pick<Actor, 'team'>, x: number, z: number,
 
 /** Bestes gegnerisches Ziel: gewähltes Ziel, sonst nahe am Zielpunkt, sonst das nächste in Blickrichtung. */
 export function pickFoe(c: AbilityCtx, range = c.def.range): Actor | null {
-  const { w, a, target } = c, hostile = (b: Actor) => b.team !== a.team && !wallBetween(w, a.x, a.z, b.x, b.z);
-  if (target && w.isAlive(target) && hostile(target) && dist(a.x, a.z, target.x, target.z) <= range + target.radius + 1) return target;
-  const inRange = (b: Actor) => hostile(b) && dist(a.x, a.z, b.x, b.z) <= range + b.radius;
-  return w.nearest(c.aimX, c.aimZ, 3, inRange)
-    ?? w.nearest(a.x, a.z, range, (b) => inRange(b) && Math.abs(angleDiff(c.aim, angleTo(a.x, a.z, b.x, b.z))) < 0.9)
-    ?? w.nearest(a.x, a.z, Math.min(range, 5), hostile);
+  const { w, a, target } = c, hostile = (b: Actor) => { const p = w.seenBy(a, b); return b.team !== a.team && w.isAlive(b) && !wallBetween(w, a.x, a.z, p.x, p.z); }, away = (b: Actor) => { const p = w.seenBy(a, b); return dist(a.x, a.z, p.x, p.z); };
+  if (target && hostile(target) && away(target) <= range + target.radius + 1) return target;
+  const inRange = (b: Actor) => hostile(b) && away(b) <= range + b.radius;
+  return w.nearestTo(a, c.aimX, c.aimZ, 3, inRange)
+    ?? w.nearestTo(a, a.x, a.z, range, (b) => { const p = w.seenBy(a, b); return inRange(b) && Math.abs(angleDiff(c.aim, angleTo(a.x, a.z, p.x, p.z))) < 0.9; })
+    ?? w.nearestTo(a, a.x, a.z, Math.min(range, 5), hostile);
 }
 /** Gewählter Verbündeter oder der am schwersten verletzte in Reichweite (auch der Anwender selbst). Das Autoziel der Steuerung kennt Getrennte nicht, daher gilt auch die Wahl nur für Anwesende. */
 export function pickAlly(c: AbilityCtx, range = c.def.range): Actor {

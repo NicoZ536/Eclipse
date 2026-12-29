@@ -41,10 +41,10 @@ const ASSIST = 0.6;
 /** Nahkampf-Hilfe: dreht leicht zum Ziel und endet kurz davor. Ziele hinter Wänden oder außerhalb der Schlagrichtung zählen nicht. */
 function assistMelee(w: World, a: Actor, d: AbilityDef, aim: number, target: Actor | null): { aim: number; lunge: number; targetId: number } {
   const lunge = d.lunge ?? 0, reach = d.range + lunge + 0.6;
-  const fits = (b: Actor) => b.team !== a.team && dist(a.x, a.z, b.x, b.z) < reach + b.radius && Math.abs(angleDiff(aim, angleTo(a.x, a.z, b.x, b.z))) < ASSIST && lineClear(w, a.x, a.z, b.x, b.z);
-  const t = target && w.isAlive(target) && fits(target) ? target : w.nearest(a.x, a.z, reach, fits);
+  const fits = (b: Actor) => { const p = w.seenBy(a, b); return b.team !== a.team && dist(a.x, a.z, p.x, p.z) < reach + b.radius && Math.abs(angleDiff(aim, angleTo(a.x, a.z, p.x, p.z))) < ASSIST && lineClear(w, a.x, a.z, p.x, p.z); };
+  const t = target && w.standsFor(a, target) && fits(target) ? target : w.nearestTo(a, a.x, a.z, reach, fits);
   if (!t) return { aim, lunge, targetId: 0 };
-  return { aim: angleTo(a.x, a.z, t.x, t.z), lunge: clamp(dist(a.x, a.z, t.x, t.z) - a.radius - t.radius - 0.35, 0, lunge * 1.8), targetId: t.id };
+  const p = w.seenBy(a, t); return { aim: angleTo(a.x, a.z, p.x, p.z), lunge: clamp(dist(a.x, a.z, p.x, p.z) - a.radius - t.radius - 0.35, 0, lunge * 1.8), targetId: t.id };
 }
 
 /** Startet eine Fähigkeit, wenn erlaubt. Bricht eine laufende Aktion nur in deren Ausklang ab. */
@@ -112,6 +112,9 @@ export function dodgeOf(a: Actor): typeof DODGE {
   const base = a.setup ? { ...DODGE, ...DODGE_BY_CLASS[a.setup.classId] } : DODGE;
   return { ...base, stamina: base.stamina * (1 - Math.min(0.6, fv(a, 'dodge_cost') / 100)), dist: base.dist * (1 + fv(a, 'dodge_dist') / 100) };
 }
+/** Eigene Uhr eines Spielers: Sie zählt seine Schritte, nicht die der Welt. Auf schlechter Leitung holt der Server Schritte nach (`World.catchUp`); nur so laufen Eingabepuffer, Ketten und Rollen dort genauso ab wie in der Vorhersage seines Browsers. */
+export const ownTime = (w: World, a: Actor): number => (a.mem.clock as number | undefined) ?? w.state.time;
+
 /** Warum gerade nicht ausgewichen werden kann. */
 export function canDodge(w: World, a: Actor): 'ok' | 'stamina' | 'none' {
   if (a.dead || a.downed || w.has(a, 'root') || w.has(a, 'stun') || w.has(a, 'freeze') || a.action?.id === 'dodge' || a.action?.id === 'stagger') return 'none';
@@ -121,9 +124,9 @@ export function startDodge(w: World, a: Actor, dir: number): boolean {
   if (canDodge(w, a) !== 'ok') return false;
   const d = dodgeOf(a);
   // Kettenrollen: Wer sofort wieder rollt, ist nur kurz unverwundbar.
-  const chained = w.state.time - (a.mem.dodgeEnd ?? -9) < 0.35, iframes = chained ? d.iframes * 0.5 : d.iframes;
+  const now = ownTime(w, a), chained = now - (a.mem.dodgeEnd ?? -9) < 0.35, iframes = chained ? d.iframes * 0.5 : d.iframes;
   refundCast(a); a.stamina = Math.max(0, a.stamina - d.stamina);
-  setAction(a, 'dodge', 0, iframes, d.time - iframes, 'dodge', dir); a.mem.dodge = d; a.mem.dodgeEnd = w.state.time + d.time; a.facing = dir; a.guarding = false;
+  setAction(a, 'dodge', 0, iframes, d.time - iframes, 'dodge', dir); a.mem.dodge = d; a.mem.dodgeEnd = now + d.time; a.facing = dir; a.guarding = false;
   w.emit({ type: 'dodge', actorId: a.id }); runEffects(w, a, 'onDodge', {}); return true;
 }
 
@@ -165,8 +168,9 @@ function closing(w: World, a: Actor, h: HitSpec, act: ActionState): boolean {
 }
 
 /** Führt Absichten aus, treibt Aktionen voran, setzt Wunschgeschwindigkeit, regeneriert Werte. */
-export function updateActions(w: World, dt: number) {
-  for (const a of w.state.actors) {
+export function updateActions(w: World, dt: number, list: readonly Actor[] = w.state.actors) {
+  for (const a of list) {
+    if (w.held.has(a.id)) continue;
     a.anim.t += dt; if (a.dead) continue;
     for (const k in a.cooldowns) { const v = a.cooldowns[k]! - dt; if (v <= 0) delete a.cooldowns[k]; else a.cooldowns[k] = v; }
     if (a.downed) { a.vx = a.vz = 0; a.action = null; endDash(a); continue; }
