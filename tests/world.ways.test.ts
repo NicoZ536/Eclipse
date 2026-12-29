@@ -3,6 +3,7 @@
  * Dazu jede Verbindung und jeder Durchgangsraum ohne Umweg, weil der Wegweiser immer nur bis zum nächsten Raum zeigt.
  * Standard sind die Startwerte 1 bis 30 je Gebiet und frühere Problemfälle; WAYS=200 oder WAYS=1000-1200 prüft andere Bereiche (200 Karten: rund eine halbe Minute je Gebiet).
  */
+import { bars } from '../src/sim/world/shared';
 import { describe, expect, it } from 'vitest';
 import { spec } from './helpers';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';
@@ -103,7 +104,7 @@ function duties(m: LevelMap): string[] {
 
 /** Verbindungen und Durchgangsräume: Bosstor und Geheimwand gelten als geöffnet, jedes andere geschlossene Tor als Sperre. */
 function detours(m: LevelMap): string[] {
-  const boss = m.rooms.find((r) => r.type === 'boss')!, g = new Ground(m, m.gates.filter((q) => q.closed && q.look !== 'hidden' && q.roomId !== boss.id)), bad: string[] = [];
+  const boss = m.rooms.find((r) => r.type === 'boss')!, g = new Ground(m, m.gates.filter((q) => q.closed && q.look !== 'hidden' && !bars(q, boss.id))), bad: string[] = [];
   const near = new Map(m.rooms.map((r) => [r.id, g.around(r, ARRIVED)])), room = (id: number) => m.rooms.find((r) => r.id === id)!;
   for (const a of m.rooms) {
     const steps = g.steps(near.get(a.id)!), length = (b: MapRoom) => near.get(b.id)!.reduce((best, c) => (steps[c]! >= 0 ? Math.min(best, steps[c]! / 2) : best), Infinity);
