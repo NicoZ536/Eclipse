@@ -65,6 +65,7 @@ Hinter einem Fenster auf dem Telefon: 1 gezeichnetes Bild je Sekunde statt des v
 - **Bildvergleich, Endstand:** zehn Szenen iPhone Mittel und vier Szenen 1920x1080 Hoch: 14 von 14 bildpunktgleich. Dazu der Boss in der Wüste am Leuchtturm, das einzige Gebiet mit Turmlicht: gleich (Stand `ad4f35cf`).
 - **Erster Eckpunkt für `flat`:** Der Prüfbrowser kennt die Erweiterung nicht, der Bildvergleich sagt darüber also nichts. Geprüft ist es anders: Beginnen die Dreiecke der 17 betroffenen Netze mit einer anderen Ecke (`--ecke`), weichen 0, 1 und 10 Bildpunkte um eine Stufe ab, das ist Rundung.
 - **Kontextverlust:** nach Verlust und Wiederherstellung dasselbe Bild.
+- **Tests:** ganze Suite grün, 12.327 bestanden, 8 ausgelassen (schon vorher so angelegt). Typprüfung und Bau sauber.
 
 ## Geprüft und nicht geändert
 - **`discard`,** der erste Kandidat der Notizen, war schon erledigt: In heilen Figuren und Dingen kommt es nicht vor. Es steht nur in Fassungen zum Auflösen, im offenen Sichtfenster, im Wassersaum und in Effekten.
