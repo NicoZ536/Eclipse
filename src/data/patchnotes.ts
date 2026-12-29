@@ -9,6 +9,12 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 78, date: '2026-12-29', lines: [
+    'Alle vier Klassen bewegen sich neu: eigene Schläge, Zauber und Haltungen mit spürbarem Gewicht.',
+    'Alle Bosse, Wärter und Hauptleute haben eigene Bewegungen, viele kämpfen später anders weiter.',
+    'Neue Wahrzeichen, von der Druckerei bis zur Weinpresse, machen Orte unverwechselbar.',
+    'Lange Röcke drehen bei Schlägen richtig mit, und Baldur bleibt hinter seinem Tor.',
+  ] },
   { nr: 77, date: '2026-12-29', lines: [
     'Aschelande, Wüste und Land im Morgen: Jeder Raum ist jetzt ein eigener Ort mit Geschichte.',
     'Freie Expeditionen führen in jedem Gebiet durch viele neue, jedes Mal andere Orte.',
@@ -54,13 +60,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Der Eintreiber der Mühle ist neu gestaltet.',
     'Neue Formen für mehrere Runenfoki und Zauberbücher.',
     'Figuren und Waffen erscheinen beim Laden deutlich schneller.',
-  ] },
-  { nr: 70, date: '2026-12-27', lines: [
-    'Über 140 Waffen und Schilde sind neu geformt, in der Hand, am Boden und im Gepäck.',
-    'Fast alle Gegner und Bosse sind überarbeitet: sauberes Gesicht, saubere Farben, fester Griff.',
-    'Waffen fallen mit ihrem Träger zu Boden, Ketten schwingen nach, Mäntel weichen den Beinen aus.',
-    'Finn hält jetzt wirklich die Hand seiner Großmutter.',
-    'Auf dem Smartphone sind Joystick und Tasten nach dem Laden jetzt immer da.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
