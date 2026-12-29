@@ -152,7 +152,7 @@ export class ChainSim {
     this.part = Math.min(1, this.acc / H); const shown = this.near < SHOW ? this.near / SHOW : 1;
     for (const s of sims) { if (s.still) { this.calmed(s, 0); continue; } this.blend(s); this.fit(s, s.r); if (!s.top) this.ease(s, s.r); if (s.hair && shown < 1) this.calmed(s, shown * shown * (3 - 2 * shown)); }
     if (this.under.length) for (const s of sims) if (s.top && !s.over && !s.still) { this.cover(s); this.hold(s, s.r); this.ease(s, s.r); }
-    if (this.capes.length) for (const s of sims) if (s.over && !s.still) { this.cover(s); this.lie(s, false); this.hold(s, s.r); this.lie(s, true); this.hold(s, s.r); this.ease(s, s.r); }
+    if (this.capes.length) for (const s of sims) if (s.over && !s.still) { this.cover(s); this.lie(s); this.hold(s, s.r); this.lie(s); this.hold(s, s.r); this.ease(s, s.r); }
     this.write(world);
   }
   /** Gezeigte Punkte: Anteil k zwischen den letzten beiden Schritten, mit der heutigen Lage des Elternknochens in die Welt */
@@ -311,7 +311,7 @@ const o = near, to = (near = x[j]! * dx + x[j + 1]! * dy + x[j + 2]! * dz); if (
   }
   private shares = new Map<Sim, Float64Array>(); private line = new Float64Array(0);
   /** Langes Haar liegt auf dem Umhang, auch wenn der waagerecht weht: Jeder Punkt bleibt auf der Außenseite der Stofflinie unter ihm. Quer zur Bahn wandert nichts. */
-  private lie(s: Sim, /** auch die Knicke des Umhangs zwischen zwei Haarpunkten */ folds: boolean) {
+  private lie(s: Sim) {
     const { capes, scale } = this, n = Math.min(...capes.map((o) => o.n)), d = s.d, x = s.r; if (this.line.length < n * 3 + 3) this.line = new Float64Array(n * 3 + 3); const c = this.line.fill(0);
     let w = this.shares.get(s); if (!w) this.shares.set(s, (w = this.share(s))); for (let q = 0; q < capes.length; q++) { const r = capes[q]!.r, k = w[q]!; if (k) for (let j = 0; j <= n * 3 + 2; j++) c[j]! += r[j]! * k; }
     const h = Math.sqrt(d[0]! * d[0]! + d[2]! * d[2]!) || 1, bx = d[0]! / h, bz = d[2]! / h, E = EDGES; // waagerecht nach hinten; gerechnet wird in der Ebene aus hinten und oben
@@ -324,7 +324,7 @@ const o = near, to = (near = x[j]! * dx + x[j + 1]! * dy + x[j + 2]! * dz); if (
       const push = (LAYER * scale - side) * k; if (push > 0) { x[j]! += bx * nb * push; x[j + 1]! += ny * push; x[j + 2]! += bz * nb * push; }
     }
     const share = Math.min(1, Math.max(0, 1 + d[1]! / 0.4)); // nicht auf dem Rücken liegend
-    if (folds && share > 0) for (let i = 0; i < n * 3; i += 3) for (let f = 0.5; f <= 1; f += 0.5) this.raise(s, x, c[i]! + (c[i + 3]! - c[i]!) * f, c[i + 1]! + (c[i + 4]! - c[i + 1]!) * f, c[i + 2]! + (c[i + 5]! - c[i + 2]!) * f, LAYER * scale, share); // knickt der Umhang zwischen zwei Haarpunkten, hebt der Knick sie mit
+    if (share > 0) for (let i = 0; i < n * 3; i += 3) for (let f = 0.5; f <= 1; f += 0.5) this.raise(s, x, c[i]! + (c[i + 3]! - c[i]!) * f, c[i + 1]! + (c[i + 4]! - c[i + 1]!) * f, c[i + 2]! + (c[i + 5]! - c[i + 2]!) * f, LAYER * scale, share); // knickt der Umhang zwischen zwei Haarpunkten, hebt der Knick sie mit
   }
   /**
    * Punkte über eine Kapsel (Anfang a, Achse b) nach außen heben. Von außen gesehen ist sie ein sanfter Hügel, seitlich breiter als hoch; gemessen wird quer zur Außenrichtung zum nächsten Achsenpunkt.
