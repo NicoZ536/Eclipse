@@ -19,6 +19,11 @@ describe('Zeichen getragener Stücke', () => {
     expect(seen).toBeGreaterThan(40);
   });
 });
+it('Beschläge eines Horns sind Reifen, keine Kugeln', () => {
+  const horns = ITEM_BASES.filter((b) => b.slot === 'offhand' && /horn$/.test(b.name) && b.look); expect(horns.length).toBeGreaterThan(3);
+  const round = (l: Shape['pts']) => { const [x, y] = [0, 1].map((k) => l.reduce((n, p) => n + p[k]!, 0) / l.length) as [number, number], r = l.map((p) => Math.hypot(p[0] - x, p[1] - y)); return Math.min(...r) > Math.max(...r) * 0.97 ? r[0]! : 0; };
+  for (const b of horns) for (const s of trace(b.look!()).list) if (s.pts.length > 12) expect(round(s.pts), b.name).toBeLessThan(0.03); // nur die Kugel am Mundstück
+});
 /** Datei aus `n` gleichen Dreiecken in der Größe des Stücks */
 const sheet = (n: number): MeshData => { const list = Array.from({ length: n * 3 }, (_, i) => i % 3); return { position: Float32Array.from([-0.1, -0.1, 0.02, 0.1, -0.1, 0.02, 0, 0.1, 0.02]), look: Uint8Array.from([0, 0, 0]), looks: [{ c: [1, 1, 1], chart: 0, tone: 'steel' }], lists: [[], list, list] } as unknown as MeshData; };
 describe('Bodenstück getragener Stücke', () => {

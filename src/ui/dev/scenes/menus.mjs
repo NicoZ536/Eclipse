@@ -5,7 +5,7 @@ const back = (p) => p.locator('.screen-head .icon-btn').click();
 export default {
   title: async (p) => { await go(p, 'title'); },
   titleSaved: async (p) => { await char(p); await go(p, 'title'); },
-  create: async (p) => { await go(p, 'create'); await p.getByRole('radio', { name: /Arkanist/ }).click(); },
+  create: async (p, s) => { await go(p, 'create'); await p.getByRole('radio', { name: /Arkanist/ }).click(); if (s.touch) return; await p.locator('input.field').fill('Orin'); await p.keyboard.press('Enter'); const at = await p.evaluate(() => [window.__app.screen, document.activeElement?.textContent.trim()].join()); if (at !== 'create,Erstellen') throw new Error(`Enter im Namensfeld führt nach ${at}`); },
   /** „Zurück“ führt dorthin, woher man kam: Titel, Auswahl oder laufende Zuflucht */
   createBack: async (p) => {
     await char(p); await go(p, 'create'); await back(p); await on(p, 'title', 'vom Titel'); await go(p, 'select'); await p.getByRole('button', { name: 'Neues Spiel' }).click(); await on(p, 'create', 'Auswahl'); await back(p); await on(p, 'select', 'aus der Auswahl');
