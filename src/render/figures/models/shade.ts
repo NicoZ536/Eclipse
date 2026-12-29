@@ -2,6 +2,7 @@
  * Schattenläufer, „gespannte Feder“: tief geduckt, Schnabelkapuze und Schal in Spielerfarbe, zwei Klingen, lange flatternde Schalenden.
  * Körper fast schwarzes Leder mit Goldkante, Krähenschulter nur links. Drei Waffen, Rüstungsstufen 0–5.
  */
+import { SHADE as SHADE_ARMS } from '../anim/arms_shade';
 import type { FigureLook } from '../../../contracts/sim';
 import type { StanceOverride, StyleId } from '../anim/clips';
 import type { Key } from '../anim/pose';
@@ -102,6 +103,6 @@ function shade(look: FigureLook, detail: number): FigureModel {
   };
   // Rüstungsstufen am Körper aus der Datei: Leder und Goldkante wechseln den Ton
   const dye = { '#8c80a4': LEATHER[t]![0], '#62596f': LEATHER[t]![1], '#2a2236': INNER[t]![1], '#d8ac52': t >= 1 ? String(tr.c) : '#8b8396' };
-  return { key: `shade|${w}|${t}|${wt}`, dye, geometry: s.finish(), rig, style, height: 1.78, size: 1.15, bound: 2.6, wind: 9, tip: [0, 0, len], extra, gait: { lean: 1.9, swing: 0.4, swingR: 0.35, stride: 1.15, bob: 0.8 }, opts: { wide: 0.04 }, clips: GUARD, stance: style === 'sword' ? CROUCH_SWORD : CROUCH };
+  return { key: `shade|${w}|${t}|${wt}`, dye, geometry: s.finish(), rig, style, height: 1.78, size: 1.15, bound: 2.6, wind: 9, tip: [0, 0, len], extra, gait: { lean: 1.9, swing: 0.4, swingR: 0.35, stride: 1.15, bob: 0.8 }, opts: { wide: 0.04 }, clips: { ...GUARD, attack1: SHADE_ARMS.daggers_l1!, attack2: SHADE_ARMS.daggers_l2! }, /* Schnitte im Tanz der Finsternis */ stance: style === 'sword' ? CROUCH_SWORD : CROUCH };
 }
 export const SHADE: Record<string, Builder> = { shade };
