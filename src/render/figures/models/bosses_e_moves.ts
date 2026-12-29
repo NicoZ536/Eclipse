@@ -9,7 +9,7 @@ const hold = { fullBody: true, blend: 0.2, sustain: true } as const;
  * Er ist alt und trägt einen Mantel wie eine Glocke; seine Füße machen kleine, hastige Schritte darunter. Je mehr Leute an der Tür rütteln, desto weniger Ratsherr bleibt übrig.
  */
 export const OSRIC_STANCE = { hip: [0, -0.04, 0], hipR: [0, -0.18, 0], spine: [0.12, 0.05, 0], chest: [0.14, 0.05, 0], head: [-0.18, 0.12, 0], R: [-0.26, -0.5, 0.36], dR: [-0.55, 0.78, 0.25], two: 0, L: [0.18, -0.44, 0.34], dL: [-0.6, 0.2, 0.7] } satisfies Omit<Key, 'u'>;
-const { blow } = forge('maul', OSRIC_STANCE), REST: Omit<Key, 'u'> = { hip: [0, -0.06, 0], hipR: [0, -0.16, 0], spine: [0.14, 0.05, 0], chest: [0.16, 0.05, 0], head: [-0.16, 0.12, 0], R: [-0.28, -0.5, 0.38], dR: [-0.55, 0.78, 0.25], L: [0.18, -0.44, 0.36], dL: [-0.6, 0.2, 0.7], jaw: 0 };
+const { blow, revise } = forge('maul', OSRIC_STANCE), REST: Omit<Key, 'u'> = { hip: [0, -0.06, 0], hipR: [0, -0.16, 0], spine: [0.14, 0.05, 0], chest: [0.16, 0.05, 0], head: [-0.16, 0.12, 0], R: [-0.28, -0.5, 0.38], dR: [-0.55, 0.78, 0.25], L: [0.18, -0.44, 0.36], dL: [-0.6, 0.2, 0.7], jaw: 0 };
 /** Fährt über den eigenen Lärm zusammen */ const wince = (k = 1) => (p: Pose, _t: number, u: number) => { const w = Math.max(0, 1 - Math.abs(u - 1.72) / 0.26) * k; if (w <= 0) return; const s = w * w * (3 - 2 * w); p[C.head]! += 0.2 * s; p[C.head + 1]! += 0.34 * s; p[C.L + 1]! += 0.3 * s; p[C.L + 2]! -= 0.1 * s; p[C.spine]! += 0.08 * s; p[C.hip + 1]! -= 0.05 * s; };
 // Mit dem Hammer aufs Pult: zieht ihn mit beiden Händen hinter die Schulter, bleibt oben einen Augenblick zu lang stehen und lässt sich fallen
 const GAVEL: Key[] = [
@@ -96,6 +96,7 @@ export const OSRIC_MOVES: MoveSet = {
   os_hush: blow(LISTEN, { ...cast, sustain: true, lead: 0, settle: 0, swing: 0.2, add: hark }), os_crowd: blow(BRACE, { ...cast, swing: 0.16, follow: 0.2, lead: 0.6, add: rattled }), os_shut: blow(CURL, { ...cast, swing: 0.3, follow: 0.2, lead: 0.3, dip: 0, gaze: 0, add: huddle }),
   'os_gavel@2': blow(harder(GAVEL, 0.05, 0.1, 0.9), { ...maul, main: 'R', swing: 0.17, follow: 0.14, lead: 0.9, add: wince(1.5) }), 'os_keys@2': blow(harder(KEYS, 0.06, 0.12, 0.9), { main: 'L', swing: 0.16, follow: 0.24, heft: 0.7, add: wince(1) }), 'os_decree@2': blow(harder(DECREE, 0.05, 0.1, 1), { main: 'L', swing: 0.15, follow: 0.24, heft: 0.6 }),
 };
+/** Szenen Osrics aus life_under.ts mit Schritten und Verzug der Glieder */ export const osricScene = revise;
 /** Stab senkrecht aufgestellt, Kopf im Nacken, die Linke am Mund: Er ruft und hört nicht auf. */
 const CALL: Key[] = [
   { u: 0.4, two: 0, hip: [0, -0.02, 0], hipR: [0.04, 0, 0], spine: [0.1, 0, 0], chest: [0.12, 0, 0], head: [0.1, 0, 0], R: [-0.42, -0.1, 0.34], dR: [0, 1, 0.05], L: [0.24, -0.1, 0.5], dL: [-0.6, 0.2, 0.7], jaw: 0.2, fR: [-0.13, 0, -0.1], fL: [0.13, 0, 0.14] },

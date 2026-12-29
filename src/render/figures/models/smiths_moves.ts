@@ -99,15 +99,15 @@ const ARNULF_DEATH = fallen(3, [
 ]);
 
 const heavySwing = { main: 'both', heft: 1 } as const;
-export const ARNULF_CLIPS: ClipSet = { stagger: stumble(true, 0.15, 0.04), death: ARNULF_DEATH };
+export const ARNULF_CLIPS: ClipSet = { stagger: old.revise(stumble(true, 0.15, 0.04)), death: old.revise(ARNULF_DEATH) };
 export const ARNULF_MOVES: MoveSet = {
-  intro: ARNULF_INTRO, phase: ARNULF_PHASE, ar_slam: old.blow(SLAM, { ...heavySwing, swing: 0.19, follow: 0.12, lead: 0.9 }), ar_sweep: old.blow(SWEEP, { ...heavySwing, swing: 0.21, follow: 0.26 }), ar_rings: old.blow(RINGS, { ...heavySwing, swing: 0.17, follow: 0.12, lead: 0.7 }),
+  intro: old.revise(ARNULF_INTRO), phase: old.revise(ARNULF_PHASE), ar_slam: old.blow(SLAM, { ...heavySwing, swing: 0.19, follow: 0.12, lead: 0.9 }), ar_sweep: old.blow(SWEEP, { ...heavySwing, swing: 0.21, follow: 0.26 }), ar_rings: old.blow(RINGS, { ...heavySwing, swing: 0.17, follow: 0.12, lead: 0.7 }),
   ar_ingots: old.blow(INGOTS, { ...heavySwing, swing: 0.2, follow: 0.22, heft: 0.8 }), ar_whirl: WHEEL, ar_tug: old.blow(TUG(1.1), { main: 'L', swing: 0.2, follow: 0.24, heft: 0.7 }),
   'ar_slam@2': old.blow(harder(SLAM, 0.04, 0.1, 0.9), { ...heavySwing, swing: 0.17, follow: 0.12, lead: 0.9 }), 'ar_sweep@2': old.blow(harder(SWEEP, 0.07, 0.12, 0.9), { ...heavySwing, swing: 0.18, follow: 0.3 }), 'ar_ingots@2': old.blow(harder(INGOTS, 0.05, 0.12, 0.9), { ...heavySwing, swing: 0.18, follow: 0.24 }),
 };
 
 // ---------------------------------------------------------------- Frauke
-export const FRAUKE_STANCE = { hip: [0, -0.07, 0], hipR: [0, -0.34, 0], spine: [0.08, 0.06, 0], chest: [0.04, 0.12, 0], head: [-0.04, 0.12, 0], R: [-0.26, -0.42, 0.5], dR: [-0.5, 0.8, 0.34], two: 1, fR: [-0.08, 0, -0.18], fL: [0.08, 0, 0.18] } satisfies Omit<Key, 'u'>;
+export const FRAUKE_STANCE = { hip: [0, -0.07, 0], hipR: [0, -0.34, 0], spine: [0.08, 0.06, 0], chest: [0.04, 0.12, 0], head: [-0.04, 0.12, 0], R: [-0.3, -0.42, 0.5], dR: [-0.8, 0.6, 0.12], two: 1, fR: [-0.08, 0, -0.18], fL: [0.08, 0, 0.18] } satisfies Omit<Key, 'u'>;
 const young = forge('great', FRAUKE_STANCE);
 /** Hammerschwung: lässt den Kopf nach hinten fallen, geht mit der Hüfte darunter durch und fängt ihn mit einem Nachstellschritt */
 const SWING: Key[] = [
@@ -126,7 +126,7 @@ const STRIKE: Key[] = [
   { u: 0.88, hip: [0, 0.05, -0.05], hipR: [-0.22, -0.16, 0], spine: [-0.22, -0.06, 0], chest: [-0.32, -0.1, 0], head: [0.24, 0.2, 0], R: [-0.12, 0.84, 0.08], dR: [-0.1, 0.36, -0.93], root: [0, 0, 0, 0.17, 0], fR: [-0.1, 0.12, -0.4, 1.1], fL: [0.12, 0.2, 0.16, 0.1], jaw: 0.6 },
   { u: 1.06, hip: [0, -0.42, 0.13], hipR: [0.36, 0.08, 0], spine: [0.32, 0.04, 0], chest: [0.24, 0.04, 0], head: [-0.5, -0.06, 0], R: [-0.06, -0.42, 0.82], dR: [0, -0.5, 0.86], root: [0, 0, 0, 0, 0], fR: [-0.14, 0, -0.38, 0.7], fL: [0.15, 0, 0.4], jaw: 0.3 },
   { u: 1.36, hip: [0, -0.47, 0.14], hipR: [0.4, 0.08, 0], spine: [0.34, 0.04, 0], chest: [0.26, 0.04, 0], head: [-0.6, -0.06, 0], R: [-0.06, -0.4, 0.8], dR: [0, -0.44, 0.9], fR: [-0.14, 0, -0.38, 0.8], fL: [0.15, 0, 0.4] },
-  { u: 1.85, hip: [-0.02, -0.26, 0.08], hipR: [0.16, -0.1, 0], spine: [0.2, 0, 0], chest: [0.14, 0.02, 0], head: [-0.3, 0.1, 0.05], R: [-0.14, -0.44, 0.74], dR: [-0.1, -0.1, 0.98], fR: [-0.13, 0, -0.34, 0.4], fL: [0.14, 0, 0.36], jaw: 0 }, { u: 2.4, hip: [0, -0.1, 0], R: [-0.26, -0.36, 0.56], dR: [-0.5, 0.76, 0.4] },
+  { u: 1.85, hip: [-0.02, -0.26, 0.08], hipR: [0.16, -0.1, 0], spine: [0.2, 0, 0], chest: [0.14, 0.02, 0], head: [-0.3, 0.1, 0.05], R: [-0.14, -0.44, 0.74], dR: [-0.1, -0.1, 0.98], fR: [-0.13, 0, -0.34, 0.4], fL: [0.14, 0, 0.36], jaw: 0 }, { u: 2.4, hip: [0, -0.1, 0], R: [-0.3, -0.38, 0.54], dR: [-0.76, 0.62, 0.2] },
 ];
 /** Hämmer werfen: Der große liegt derweil auf der Schulter; die Linke pflückt die kleinen aus dem Gürtel und schleudert sie flach aus der Drehung */
 const TOSS: Key[] = [
@@ -181,9 +181,9 @@ const FRAUKE_DEATH = fallen(2.7, [
 ]);
 
 const quick = { main: 'both', heft: 0.7 } as const;
-export const FRAUKE_CLIPS: ClipSet = { stagger: stumble(false, 0.25), death: FRAUKE_DEATH };
+export const FRAUKE_CLIPS: ClipSet = { stagger: young.revise(stumble(false, 0.25)), death: young.revise(FRAUKE_DEATH) };
 export const FRAUKE_MOVES: MoveSet = {
-  intro: FRAUKE_INTRO, phase: FRAUKE_PHASE, wk_swing: young.blow(SWING, { ...quick, swing: 0.16, follow: 0.18, step: 1.2 }), wk_strike: young.blow(STRIKE, { ...quick, swing: 0.15, follow: 0.12, heft: 0.9, lead: 0.7 }), wk_throw: young.blow(TOSS, { main: 'L', swing: 0.14, follow: 0.17, heft: 0.5 }),
+  intro: young.revise(FRAUKE_INTRO), phase: young.revise(FRAUKE_PHASE), wk_swing: young.blow(SWING, { ...quick, swing: 0.16, follow: 0.18, step: 1.2 }), wk_strike: young.blow(STRIKE, { ...quick, swing: 0.15, follow: 0.12, heft: 0.9, lead: 0.7 }), wk_throw: young.blow(TOSS, { main: 'L', swing: 0.14, follow: 0.17, heft: 0.5 }),
   wk_dash: young.blow(DASH, { ...quick, swing: 0.16, follow: 0.15, sustain: true, lead: 0.5, heft: 0.6, settle: 0, step: 0.6 }), wk_lanes: young.blow(LANES, { ...quick, swing: 0.17, follow: 0.18 }), wk_tug: young.blow(TUG(0.9), { main: 'L', swing: 0.16, follow: 0.2, heft: 0.6 }),
   'wk_swing@2': young.blow(harder(SWING, 0.07, 0.14, 0.7), { ...quick, swing: 0.14, follow: 0.22, step: 1.3 }), 'wk_strike@2': young.blow(harder(STRIKE, 0.03, 0.08, 0.9), { ...quick, swing: 0.13, follow: 0.12, heft: 1, lead: 0.7 }), 'wk_throw@2': young.blow(harder(TOSS, 0.06, 0.12, 0.7), { main: 'L', swing: 0.12, follow: 0.2, heft: 0.7 }),
 };

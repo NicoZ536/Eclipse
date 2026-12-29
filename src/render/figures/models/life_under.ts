@@ -2,6 +2,7 @@
  * Leben der Unterstadt. Die Leute hier unten sehen nichts mehr: Sie tasten, lauschen, erschrecken und fahren dann auf das Geräusch los. Wenzel ruft, damit ihm jemand zuhört; Osric hält eine Tür zu, vor der er sich fürchtet.
  */
 import { C, type Key } from '../anim/pose';
+import { osricScene } from './bosses_e_moves';
 import { also, type Add } from './bosses_labour';
 import { bell, cast, draw, fallen, flit, heft, inhale, reelAs, scene, stumble, swing, tow, type Life } from './life_kit';
 import { seen } from './wardens_a_kit';
@@ -116,6 +117,6 @@ export const UNDER_LIFE: Record<string, Life> = {
   },
   // Osric fürchtet sich: Er holt weit aus und zögert, jeder Schlag erschreckt ihn selbst
   councilman: {
-    tense: 0.7, clips: { stagger: stumble(true, 0.12), death: OSRIC_DEATH }, moves: { intro: OSRIC_INTRO, phase: OSRIC_PHASE }, stagger: reelAs('grope', 0.9), fall: 0.8,
+    tense: 0.7, clips: { stagger: osricScene(stumble(true, 0.12)), death: osricScene(OSRIC_DEATH) }, moves: { intro: osricScene(OSRIC_INTRO), phase: osricScene(OSRIC_PHASE) }, stagger: reelAs('grope', 0.9), fall: 0.8,
   },
 };

@@ -111,7 +111,7 @@ export function fleetCaptain(detail: number): FigureModel {
     const g = gesture(c, 6, 3), k = g.k; if (g.n % 2) { P[C.L]! -= 0.32 * k; P[C.L + 1]! += 0.44 * k; P[C.L + 2]! += 0.34 * k; P[C.dL]! -= 0.7 * k; P[C.dL + 1]! += 0.5 * k; P[C.head]! += 0.2 * k; } else { P[C.L]! -= 0.12 * k; P[C.L + 1]! += 1.12 * k; P[C.L + 2]! += 0.3 * k; P[C.dL + 1]! += 0.6 * k; P[C.head]! += 0.1 * Math.sin(g.u * PI * 2) * k; P[C.head + 1]! -= 0.22 * k; }
   };
   return {
-    key: 'fleet_captain', geometry: s.finish(), rig, capsules: coatCaps(rig, 0.23), style: 'sword', height: 2.35, size: 1.02, bound: 3.2, tip: [0, 0.14, TIP], extra, life, clips: CAPTAIN_CLIPS, moves: CAPTAIN_MOVES, dissolve: '#ffe0a0', wind: 1.5, opts: { grip2: -0.1, wide: 0.02, toeOut: 0.22 },
+    key: 'fleet_captain', geometry: s.finish(), rig, capsules: coatCaps(rig, 0.23).map((c) => (c.a === B.shinL || c.a === B.shinR ? { ...c, r: 0.31 } : c)) /* der Mantel hängt an acht Ketten: Zwischen zweien träte die Wade sonst hindurch */, style: 'sword', height: 2.35, size: 1.02, bound: 3.2, tip: [0, 0.14, TIP], extra, life, clips: CAPTAIN_CLIPS, moves: CAPTAIN_MOVES, dissolve: '#ffe0a0', wind: 1.5, opts: { grip2: -0.1, wide: 0.02, toeOut: 0.22 },
     stance: CAPTAIN_STANCE,
     gait: { swing: 0.16, swingR: 0.1, sway: 0.7, bob: 0.7, stride: 1.02, lean: 0.4 },
   };
