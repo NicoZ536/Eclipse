@@ -66,11 +66,13 @@ function trail(pts: number[]): { x: number; z: number }[] {
 }
 /** Kürzeste Fußwege von Raummitte zu Raummitte, in Feldern von einem halben Meter: Was darauf stünde, machte aus dem Weg einen Umweg */
 function roads(m: LevelMap): Uint8Array {
-  const W = m.w * 2, mask = walkMask(m, HERO), on = new Uint8Array(mask.length), prev = new Int32Array(mask.length), mids = new Map<number, number>();
+  const W = m.w * 2, mask = walkMask(m, HERO), on = new Uint8Array(mask.length), prev = new Int32Array(mask.length), queue = new Int32Array(mask.length), mids = new Map<number, number>();
   const mid = (r: LevelMap['rooms'][number]) => { const known = mids.get(r.id); if (known !== undefined) return known; let best = -1, far = 1e9; const x = Math.floor(r.x * 2), z = Math.floor(r.z * 2); for (let j = -14; j <= 14; j++) for (let i = -14; i <= 14; i++) { const k = (z + j) * W + x + i, d = i * i + j * j; if (k >= 0 && k < mask.length && !mask[k] && d < far) { far = d; best = k; } } mids.set(r.id, best); return best; };
   for (const a of m.rooms) {
     const to = new Set(a.links.filter((id) => id > a.id).map((id) => m.rooms.find((r) => r.id === id)).filter((r) => !!r).map((r) => mid(r!)).filter((k) => k >= 0)), from = mid(a); if (!to.size || from < 0) continue;
-    prev.fill(-1); prev[from] = from; const queue = [from]; for (let k = 0; k < queue.length && to.size; k++) { const i = queue[k]!; if (to.delete(i)) for (let c = i; c !== from; c = prev[c]!) on[c] = 1; for (const d of [1, -1, W, -W]) { const n = i + d; if (n >= 0 && n < mask.length && !mask[n] && prev[n]! < 0) { prev[n] = i; queue.push(n); } } }
+    let tail = 0; const step = (i: number, n: number) => { if (n >= 0 && n < mask.length && !mask[n] && prev[n]! < 0) { prev[n] = i; queue[tail++] = n; } };
+    prev.fill(-1); prev[from] = from; queue[tail++] = from;
+    for (let k = 0; k < tail && to.size; k++) { const i = queue[k]!; if (to.delete(i)) for (let c = i; c !== from; c = prev[c]!) on[c] = 1; step(i, i + 1); step(i, i - 1); step(i, i + W); step(i, i - W); }
   }
   return on;
 }

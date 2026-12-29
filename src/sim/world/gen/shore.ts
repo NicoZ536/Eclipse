@@ -20,17 +20,17 @@ const AIR = 1, MOST = 0.3, SMALL = 14, BROAD = 60, /** kleinere Pfützen (Felder
 export const dryFeet = (m: LevelMap): LevelMap => { const next = drain(m); return next === m ? m : drain(next); };
 function drain(m: LevelMap): LevelMap {
   if (!LAND.has(m.regionId) || m.scene) return m;
-  const { w } = m, wet = (i: number) => m.ground[i] === GROUND.shallow && !m.solid[i], pool = new Int32Array(m.ground.length), size: number[] = [0];
-  for (let s = 0; s < pool.length; s++) { if (pool[s] || !wet(s)) continue; const id = size.length, part = [s]; pool[s] = id; for (let k = 0; k < part.length; k++) for (const d of [1, -1, w, -w]) { const j = part[k]! + d; if (!pool[j] && wet(j)) { pool[j] = id; part.push(j); } } size.push(part.length); }
+  const { w } = m, sides = [1, -1, w, -w] as const, wet = (i: number) => m.ground[i] === GROUND.shallow && !m.solid[i], pool = new Int32Array(m.ground.length), size: number[] = [0];
+  for (let s = 0; s < pool.length; s++) { if (pool[s] || !wet(s)) continue; const id = size.length, part = [s]; pool[s] = id; for (let k = 0; k < part.length; k++) for (const d of sides) { const j = part[k]! + d; if (!pool[j] && wet(j)) { pool[j] = id; part.push(j); } } size.push(part.length); }
   if (size.length < 2) return m;
   /** Pfützenreste: Wo ein Weg über einen Tümpel gemalt ist, blieben ein, zwei Felder Wasser mitten auf dem Boden stehen */
-  const crumb = size.map((v, id) => id > 0 && v < (m.regionId === 'woods' ? HOLE : CRUMB)); for (let i = w; i < pool.length - w; i++) if (crumb[pool[i]!] && [1, -1, w, -w].some((d) => m.solid[i + d] && m.fill[i + d] === SOLID.water)) crumb[pool[i]!] = false;
+  const crumb = size.map((v, id) => id > 0 && v < (m.regionId === 'woods' ? HOLE : CRUMB)); for (let i = w; i < pool.length - w; i++) if (crumb[pool[i]!] && sides.some((d) => m.solid[i + d] && m.fill[i + d] === SOLID.water)) crumb[pool[i]!] = false;
   /** Loses am Rand eines größeren Gewässers: Hier weicht das Ding, sonst risse ein Kerzenstummel einen Kanal auf */
   const adrift = new Set(m.props.filter((p) => !p.hidden && p.collide <= 0 && /^(candles|book_pile|firewood|flour_sacks|glass_orbs)$/.test(p.kind) && size[pool[Math.floor(p.z) * w + Math.floor(p.x)]!]! > BROAD));
   if (adrift.size) { const at = new Set([...adrift].map((p) => `${p.x},${p.z}`)); m = { ...m, props: m.props.filter((p) => !adrift.has(p)), lights: m.lights.filter((l) => !at.has(`${l.x},${l.z}`)) }; }
   const spots: Spot[] = m.props.flatMap((p) => { const s = !p.hidden && (DRY.test(p.kind) || GOODS.test(p.kind) || (EITHER.test(p.kind) && p.collide > 0)) ? propSpot(p) : null; return s ? [s] : []; });
   for (const i of m.interactables) { const s = i.kind === 'lore' || i.kind === 'campfire' || i.kind === 'hunt_camp' || i.kind === 'merchant' || i.kind === 'npc' || i.kind === 'shrine' || i.kind === 'ice_door' || i.kind === 'breakable' || i.kind === 'chest' || ((i.kind === 'quest' || i.kind === 'beat') && (FLOODED.has(m.regionId) || !!i.data.look)) ? thingSpot(i) : null; if (s) spots.push(DRY.test(String(i.data.look ?? '')) || i.data.look === 'pipes' ? { ...s, kind: String(i.data.look) } : s); }
-  const flooded = FLOODED.has(m.regionId), deep = new Set<number>(); for (let i = w; i < pool.length - w; i++) if (pool[i]) for (const d of [1, -1, w, -w]) if (m.solid[i + d] && m.fill[i + d] === SOLID.water) deep.add(pool[i]!);
+  const flooded = FLOODED.has(m.regionId), deep = new Set<number>(); for (let i = w; i < pool.length - w; i++) if (pool[i]) for (const d of sides) if (m.solid[i + d] && m.fill[i + d] === SOLID.water) deep.add(pool[i]!);
   const dry = new Set<number>(), whole = new Set<number>();
   /** Weite Becken im Heiligtum gehören zum Raum: Dort bleibt das Wasser, wie es gemalt ist */ const kept = (s: Spot) => { if (!FLOODED.has(m.regionId) || FIRE.test(s.kind)) return false; const at = pool[Math.floor(s.z) * w + Math.floor(s.x)]!; return size[at]! > BROAD; };
   for (const s of spots) {
