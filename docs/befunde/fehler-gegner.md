@@ -405,6 +405,10 @@ Zweite Session (N3). Alle 68 Figuren von acht Seiten im Stand und im Lauf, Händ
 
 ![Augen des Verfluchten Ritters in der Spielstufe: oben vorher, unten nachher](fehler-gegner-augen.jpg)
 
+### Tests der Nachprüfung
+
+`npx tsc --noEmit` ohne Fehler. Auf dem gemeinsamen Stand (Zielzweig eingemischt) 171 Dateien mit 5.727 Tests: KI, Kampf, Bosse, Jagden, Aufträge, Figuren, Modelle, `render.kosten`, `render.fx`, `laden`. 5.724 grün; die drei roten schlagen auf dem Zielzweig ohne diese Änderungen genauso fehl und stehen unten bei den anderen Bereichen. Keine Grenze verändert, kein Test abgeschaltet.
+
 ### Offen
 
 - Wegnetz: Ab 0,6 m Halbmesser ist die Lücke derselben Nische schlicht zu eng, solche Gegner bleiben darin stehen. Auf heutigen Karten kam der Fall nicht mehr vor. Über alle Karten hängen rund 0,1 % der Wege, so viele wie vorher.
@@ -416,6 +420,7 @@ Zweite Session (N3). Alle 68 Figuren von acht Seiten im Stand und im Lauf, Händ
 - **Bosse, Bewohner:** Dieselbe Ursache wie F4 steckt in weiteren Figuren mit bodenlangem Stoff: `high_priest` (Spitze 59 cm unter dem Boden), `chain_master`, `light_keeper`, `soulcaller`, `councilman`, `npc_osric`, `house_steward`, `drowned_oracle`, `npc_maera`. Abhilfe: Eintrag `hem` in `nachbesserungen.mjs`, danach `rueckseiten.mjs`.
 - **Bosse, Bewohner:** Ob ihre Augen in den groben Stufen schrumpfen (F2), ist nicht gemessen. Abhilfe wäre `marks`.
 - **Bosse, roter Test auf dem gemeinsamen Stand:** `figures.durchblick.e.test.ts`, `fleet_captain`: 163 cm² offen in Bewegung (Grenze 150). Schon auf dem Zielzweig ohne diese Änderungen so, vermutlich dieselbe Ursache wie F9. Abhilfe: Eintrag in `MORE` in `rueckseiten.mjs`, dann das Werkzeug für ihn neu laufen lassen.
+- **Bosse, roter Test auf dem gemeinsamen Stand:** `figures.seabosses.test.ts`, `fc_fogstep` reicht beim Auslösen nur 1,27 m vor, verlangt sind mehr als 1,5 m. Ebenso auf dem Zielzweig ohne diese Änderungen.
 - **Karten, roter Test auf dem gemeinsamen Stand:** `missions.citadel.test.ts`, `cit_crystals`: Umriss zu 0,6988 gleich, verlangt sind mehr als 0,7. Ebenso auf dem Zielzweig ohne diese Änderungen.
 - **Oberfläche:** Im Kampf mit Hauptleuten liegt „Kein Weg zurück“ über Ansagen („Baldur stellt seinen Schild quer!“). Hinweise laufen in der Warteschlange auch nach dem Sieg weiter: „Imke wirft den Anker und dreht sich um!“ erschien, als sie schon besiegt war. Gesehen im langsamen Prüfbrowser, 852 × 393.
 
