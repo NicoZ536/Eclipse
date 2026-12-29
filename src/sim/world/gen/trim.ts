@@ -58,7 +58,7 @@ function reveal(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
 /** Abbaustellen, Aufzeichnungen und Zerbrechliches, an die niemand herankommt oder die ganz hinter Hohem liegen, rücken an die nächste freie Stelle. Hinter einer vereisten Tür ist alles nur durch sie zu erreichen, dort bleibt es. */
 function atHand(m: LevelMap): LevelMap {
   const shut = new Set(m.rooms.filter((r) => r.tags.includes('annex')).map((r) => r.id)), seen = walked(m), high = m.props.flatMap((p) => { const s = p.hidden || loose(p.kind) ? null : propSpot(p); return s ? [s] : []; }),
-    grids = m.gates.filter((g) => g.look !== 'tide' && g.look !== 'hidden').map((g) => ({ ...gateSpot(g), shape: slab(g.len, 0.6) })),
+    /* samt der Pfosten an beiden Enden */ grids = m.gates.filter((g) => g.look !== 'tide' && g.look !== 'hidden').map((g) => ({ ...gateSpot(g), shape: slab(g.len + 1.9, 0.9) })),
     dim = (g: { x: number; z: number }) => { let bits = 0; for (const l of [high, grids]) for (const s of l) if (Math.abs(s.x - g.x) < 12 && Math.abs(s.z - g.z) < 12) bits |= veil(g, s); return veiled(bits) > LOST; },
     all = new Around(), to = new Map<LevelMap['interactables'][number], { x: number; z: number }>();
   /** Kurbeln, die in einem anderen Ding stecken, und Fallen der Abläufe hinter einem Bau (Bühne, Haus) */
