@@ -248,7 +248,7 @@ export class RiggedFigure implements Figure {
   }
   /** Kampfbereitschaft und Erschöpfung */
   private mood(a: Actor, dt: number, s: GameSession | null) {
-    if (a.action && a.action.id !== 'interact') this.fought = this.time; const foe = a.team === 'foes', heat = this.time - this.fought < 3.5 || (foe ? !!a.intent?.targetId : (s?.state.mood.danger ?? 0) > 0.05), max = a.stats?.maxHp ?? 0; this.calm = !!s && !foe;
+    if (a.action && a.action.id !== 'interact') this.fought = this.time; const foe = a.team === 'foes', heat = this.time - this.fought < 3.5 || (foe ? !!a.intent?.targetId : (s?.state.mood.danger ?? 0) > 0.05), max = a.stats?.maxHp ?? 0; this.calm = this.atEase || (!!s && !foe);
     this.body.mood(heat ? 1 : 0, max > 0 && !a.boss && !a.dead ? clamp01((0.32 - a.hp / max) * 6) : 0, dt);
   }
   /** Schützling, Befreiter oder Träger: Haltung nach der Lage (folk.ts) */ private role: Folk | null = null;
@@ -264,12 +264,12 @@ export class RiggedFigure implements Figure {
     const hurt = B0.tired * rest * (1 - 0.6 * run), H = this.wound; if (H && hurt > 0.01) for (let i = C.L; i < C.fR; i++) P[i]! += H[i]! * hurt; // hält sich die Seite
     this.eased = ease;
   }
-  private eased = 0; /** Haltung eines Verletzten */ private wound: Pose | null = null; private stirs: Stirs;
+  /** Ruhegesten für den Film anstelle der eigenen (gleiche Nummern, null = entfällt); ohne Angabe alle */ rests: readonly (Move | null)[] | null = null; /** Steht im Film unter Freunden: Die Waffe ist gesenkt wie in der Zuflucht */ atEase = false; private eased = 0; /** Haltung eines Verletzten */ private wound: Pose | null = null; private stirs: Stirs;
   /** laufende Geste: Ruhe, Gefecht, Handlung (trinken, anlegen …) oder Gespräch */ private kind: 'calm' | 'alert' | 'act' | 'talk' = 'calm'; private stirAt = 0; private wish: { m: Move; at: number; act: Act } | null = null;
   /** Handlung außerhalb des Kampfs, in `delay` Sekunden; verfällt, wenn die Figur bis dahin nicht dazu kommt */
   /** Blickrichtung im Gespräch (Welt), null = frei */ face(dir: number | null) { this.gaze = dir; } private gaze: number | null = null;
   soften(lamp: number, hatch: number) { this.mat.u.uLamp.value = lamp; const e = this.mat.material.userData.engrave as { uEngHatch?: THREE.IUniform<number> } | undefined; if (e?.uEngHatch) e.uEngHatch.value = hatch; }
-  /** volle Hände */ private held(): Held { const e = emptyHands(this.model), both = this.stance[C.two]! > 0.5; return { R: both || !e.R, L: both || !e.L }; }
+  /** volle Hände */ held(): Held { const e = emptyHands(this.model), both = this.stance[C.two]! > 0.5; return { R: both || !e.R, L: both || !e.L }; }
   emote(act: Act, delay = 0) { if (this.quad || !this.feet) return; const l = actsOf(nameOf(this.model.key), this.model.style, act, this.held()); this.wish = { m: l[Math.floor(Math.random() * l.length)]!, at: this.time + delay, act }; }
   /** letzte Handlung */ private doing: Act | undefined;
   /** Zum Streicheln wandern Waffe und Schild auf den Rücken: Beide Hände sind frei */ private slung = new Spring();
@@ -286,7 +286,7 @@ export class RiggedFigure implements Figure {
   }
   /** Meldet die begonnene Geste, damit man sie an der Figur hört */
   private announce(m: Move, kind: RiggedFigure['kind']) {
-    const at = this.root.matrixWorld.elements, i = kind === 'act' ? 0 : this.stirs[kind].indexOf(m), shared = kind === 'act' ? 0 : this.stirs.shared[kind], own = i >= shared;
+    const at = this.root.matrixWorld.elements, i = kind === 'act' ? 0 : ((kind === 'calm' && this.rests) || this.stirs[kind]).indexOf(m), shared = kind === 'act' ? 0 : this.stirs.shared[kind], own = i >= shared;
     listener.tell!({ who: nameOf(this.model.key), style: this.quad ? 'quad' : this.model.style, kind, nr: own ? i - shared : i, own, act: kind === 'act' ? this.doing : undefined, x: at[12]!, z: at[14]!, dur: this.gesture!.dur });
   }
   private start(m: Move | undefined, kind: RiggedFigure['kind']) { if (!m) return; this.lastGesture = m; this.kind = kind; this.gesture = bakeMove(m, this.stance, this.quad); this.gestT = 0; if (listener.tell) this.announce(m, kind); }
@@ -298,7 +298,7 @@ export class RiggedFigure implements Figure {
     if (!quiet) this.gestAt = Math.max(this.gestAt, this.time + 3.5); if (!fight) this.stirAt = Math.max(this.stirAt, this.time + (a.boss ? 0.25 : 0.7));
     if (W && this.time >= W.at) { if (this.time > W.at + 3 || gone) this.wish = null; else if (!busy && (!this.gesture || this.kind !== 'act')) { if (this.gesture) this.gestW.set(0); this.doing = W.act; this.start(W.m, 'act'); this.wish = null; } }
     else if (talks && this.kind !== 'talk' && this.gesture) this.kind = 'talk'; // was gerade läuft, geht im Gespräch auf
-    else if (!this.gesture) { if (talks) { if (this.time > this.talkAt) this.start(this.from(this.stirs.talk), 'talk'); } else if (quiet && this.time > this.gestAt) this.start(this.from(this.stirs.calm), 'calm'); else if (fight && this.time > this.stirAt) this.start(this.from(this.stirs.alert), 'alert'); }
+    else if (!this.gesture) { if (talks) { if (this.time > this.talkAt) this.start(this.from(this.stirs.talk), 'talk'); } else if (quiet && this.time > this.gestAt) this.start(this.from(this.rests ? this.rests.filter((m) => m !== null) : this.stirs.calm), 'calm'); else if (fight && this.time > this.stirAt) this.start(this.from(this.stirs.alert), 'alert'); }
     const G = this.gesture; if (!G) return; const kind = this.kind, on = !busy && !gone && (kind === 'calm' ? quiet : kind === 'alert' ? fight : kind === 'talk' ? still > 0.9 : /* wer beim Streicheln losläuft, steht auf */ this.doing !== 'pet' || this.gestT < 1.4 || still > 0.4); this.gestT += dt; const w = this.gestW.step(on ? 1 : 0, on ? 9 : 14, 1, dt), over = this.gestT >= G.dur;
     if (over || (!on && w < 0.01)) { this.gesture = null; this.gestW.set(0); this.gestAt = this.time + (this.folk ? 2.5 : 6) + Math.random() * (this.folk ? 5 : 8); this.stirAt = this.time + (a.boss ? 0.7 : a.kind === 'player' ? 3 : 1.4) + Math.random() * (a.boss ? 1.6 : 3.2); this.talkAt = this.time + 0.15 + Math.random() * 0.7; return; }
     sampleClip(G, this.gestT / G.dur, this.G); const st = this.stance, k = w * rest * (kind === 'calm' ? 1 - this.eased * 0.5 : 1), legs = k * still; for (let i = 0; i < C.N; i++) P[i]! += (this.G[i]! - st[i]!) * (i < C.spine || (i >= C.fR && i < C.two) || (i >= C.root && i < C.jaw) ? legs : k); // im Gehen nur der Oberkörper

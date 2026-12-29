@@ -10,7 +10,7 @@ import { blade } from '../../geo/Part';
 import { C, type Pose } from '../../figures/anim/pose';
 import type { Steps } from '../../figures/core/tables';
 import { breathe } from '../act';
-import { noLamp } from '../cast/kit';
+import { lowBowl, noLamp } from '../cast/kit';
 import { DAWN, MORNING } from '../moods';
 import type { Puppet, Role } from '../puppet';
 import type { FilmStage } from '../stage';
@@ -50,10 +50,10 @@ export class GardenSet extends SetBase {
   private *people(cast: FilmCast): Steps {
     const lift = (P: Pose, k: number) => { P[C.head]! -= 0.16 * k; P[C.chest]! -= 0.08 * k; };
     for (const [i, [id, , , , , size]] of BENCH.entries()) { const role: Role = { scale: size, soft: 0.5, play: (P, t) => { breathe(P, t + i, 0.9, 0.25); P[C.head]! += 0.34 * (1 - this.glad); P[C.head + 1]! += 0.08 * Math.sin(t * 0.5 + i * 2); lift(P, this.glad); } }; this.bench.push(this.puppet(yield* named(id, 0.85), role, this.garden)); yield; }
-    for (const [i, [id]] of ROW.entries()) { const me = id === 'npc_veyra', role: Role = { soft: me ? 0.7 : 0.45, ...(me ? { after: noLamp } : {}), play: (P, t) => { breathe(P, t + i, 1.1, me ? 0.3 : 0.2); lift(P, this.glad * (me ? 1.2 : 1)); P[C.head + 1]! += 0.1 * Math.sin(t * 0.55 + i * 1.7) * (1 - 0.7 * this.glad); } }; this.row.push(this.puppet(yield* named(id, me ? 1 : 0.85), role, this.hill)); yield; }
+    for (const [i, [id]] of ROW.entries()) { const me = id === 'npc_veyra', role: Role = { soft: me ? 0.7 : 0.45, ...(me ? { after: noLamp } : {}), play: (P, t) => { breathe(P, t + i, 1.1, me ? 0.3 : 0.2); if (id === 'npc_maera') lowBowl(P); lift(P, this.glad * (me ? 1.2 : 1)); P[C.head + 1]! += 0.1 * Math.sin(t * 0.55 + i * 1.7) * (1 - 0.7 * this.glad); } }; this.row.push(this.puppet(yield* named(id, me ? 1 : 0.85), role, this.hill)); yield; }
     for (const [i, [id]] of FRIENDS.entries()) { this.friends.push(this.puppet(yield* named(id, 0.8), { soft: 0.45, play: (P, t) => { breathe(P, t + i, 1.1, 0.2); lift(P, this.glad + (id === 'npc_greta' ? 1.1 * this.greta : 0)); P[C.head + 1]! += 0.1 * Math.sin(t * 0.55 + i * 1.7) * (id === 'npc_greta' ? 0.2 : 1); } }, this.hill)); yield; }
     const all: { id: string; look: FigureLook }[] = [{ id: cast.hero.classId, look: cast.hero.look }, ...(cast.mate ? [{ id: cast.mate.defId, look: cast.mate.look }] : []), ...(cast.more ?? []).map((m) => ({ id: m.classId, look: m.look }))].slice(0, 4);
-    for (const [i, m] of all.entries()) { this.party.push(this.puppet(yield* named(m.id, 0.8, m.look), { tint: m.look.tint, soft: 0, play: (P, t) => { lift(P, 0.7 * this.glad); P[C.head + 1]! += 0.09 * Math.sin(t * 0.5 + i * 2); } }, this.hill)); yield; }
+    for (const [i, m] of all.entries()) { this.party.push(this.puppet(yield* named(m.id, 0.8, m.look), { tint: m.look.tint, soft: 0, ease: true, play: (P, t) => { lift(P, 0.7 * this.glad); P[C.head + 1]! += 0.09 * Math.sin(t * 0.5 + i * 2); } }, this.hill)); yield; }
   }
   enter(cut: string) {
     const { st } = this, below = cut === 'm1' || cut === 'm2'; for (const p of this.cast) p.reset(); this.garden.visible = below; this.hill.visible = !below; for (const p of this.bench) p.root.visible = cut === 'm2'; const late = cut === 'm7'; for (const p of [...this.row, ...this.party]) p.root.visible = !late; for (const p of this.friends) p.root.visible = late; st.front.value.set(0, 1, -1e5, 6); st.lampA.intensity = st.lampB.intensity = 0;

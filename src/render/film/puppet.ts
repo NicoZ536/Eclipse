@@ -8,6 +8,9 @@ import { Feet } from '../figures/anim/feet';
 import { GAIT, Locomotion, type Gait } from '../figures/anim/locomotion';
 import { C, type Pose } from '../figures/anim/pose';
 import { RiggedFigure } from '../figures/figure';
+import { laden, type Held } from '../figures/anim/folk';
+import { stirsFor } from '../figures/anim/stir';
+import type { Move } from '../figures/anim/strikes';
 import type { ExtraCtx, FigureModel } from '../figures/model';
 import type { Mien } from '../figures/parts/fineface';
 import { Follow, sample, type Act } from './act';
@@ -19,16 +22,20 @@ export interface Role {
   /** Hände greifen nach festen Punkten, nachdem der Rumpf steht */ hands?: (t: number, out: Hands) => void;
   /** Knochen nachträglich (Lider, Zusatzteile) */ after?: (c: ExtraCtx, t: number) => void;
   /** Mienenspiel feiner Gesichter zur Szenenzeit */ mien?: (t: number) => Mien;
-  /** Stärke des Nachschwingens 0..1 */ soft?: number; gait?: Partial<Gait>; scale?: number; tint?: string; actor?: Partial<Actor>;
+  /** Stärke des Nachschwingens 0..1 */ soft?: number; gait?: Partial<Gait>; scale?: number; tint?: string; /** Waffe gesenkt wie in der Zuflucht statt kampfbereit */ ease?: boolean; actor?: Partial<Actor>;
   /** Geschwindigkeit nach vorn (m/s) zur Szenenzeit: treibt den Gang, damit Füße haften */ pace?: (t: number) => number;
 }
+/** Ruhegesten des Spiels, die im Film entfallen (Nummern aus people.ts): Dort stehen alle dicht beieinander, und Tallas Hieb und Brannocs Hammerschläge gingen durch den Nachbarn. */
+const NOT_IN_FILM: Readonly<Record<string, readonly number[]>> = { npc_talla: [0], npc_brannoc: [0, 2] };
+/** Was von den Ruhegesten im Film bleibt: Volle Hände behalten ihre Haltung. Sonst höbe Maera die Feuerschale vor ihr Gesicht, und Helden hielten dem Nachbarn die Klinge hin. */
+export const filmRests = (m: FigureModel, held: Held): (Move | null)[] => stirsFor(m).calm.map((g, i) => (NOT_IN_FILM[m.key]?.includes(i) ? null : laden(g, held)));
 export class Puppet {
   readonly fig: RiggedFigure; readonly root: THREE.Object3D; readonly loco = new Locomotion(); /** Schrittstand für den Gang; festhalten muss sie niemand, die Figur geht genau so schnell, wie die Füße tragen */ private feet = new Feet([C.fR, C.fL], [0, 0], [0, 0], true); t = 0; private role: Role; private follow = new Follow(); private step = 0; private h: Hands = {}; private body: Body; private opts: BipedOpts; private held: { o: THREE.Object3D; bone: number; off: THREE.Vector3; turn: THREE.Quaternion }[] = [];
   constructor(model: FigureModel, quality: QualitySettings, role: Role) {
     this.role = role; this.body = model.rig.body; this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: 0, ...model.opts };
     const own = model.life, after = model.extra, biped = model.rig.kind === 'biped';
     const m: FigureModel = { ...model, life: (c) => { own?.(c); if (biped) this.pose(c); else this.role.play?.(c.P, this.t, c.dt, this); }, extra: (c) => { if (this.role.mien) c.mien = this.role.mien(this.t); after?.(c); this.role.after?.(c, this.t); } };
-    this.fig = new RiggedFigure(m, quality, role.tint ?? model.tint); this.root = this.fig.root; this.loco.phase = 0;
+    this.fig = new RiggedFigure(m, quality, role.tint ?? model.tint); this.root = this.fig.root; this.loco.phase = 0; if (biped) this.fig.rests = filmRests(this.fig.model, this.fig.held()); this.fig.atEase = !!role.ease;
   }
   /** Neue Rolle, z. B. in der nächsten Einstellung */
   cast(role: Partial<Role>) { this.role = { ...this.role, ...role }; }

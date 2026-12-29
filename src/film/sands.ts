@@ -11,7 +11,7 @@ export const SANDS_SCRIPT: Script = {
   captions: [
     { from: 0.9, to: 4.1, text: 'Zum ersten Mal seit hundert Jahren verlässt Nesrin ihren Turm.' }, { from: 4.15, to: 8.1, text: '„Ihr habt mir Lampen gebracht, und ich nenne euch Diebe. Entschuldigt.“' },
     { from: 9.1, to: 12, text: 'Eine Lampe nach der anderen geht wieder an.' }, { from: 12.05, to: 15.4, text: 'Wer jetzt noch in der Wüste unterwegs ist, findet nach Hause.' },
-    { from: 16.8, to: 19.5, text: 'Tarik packt schon den Koffer. Er kommt mit euch.' }, { from: 19.55, to: 22.8, text: 'Und ganz hinten über den Dünen wird es ein bisschen heller.' },
+    { from: 16.8, to: 19.5, text: 'Tarik hat schon gepackt. Er kommt mit euch.' }, { from: 19.55, to: 22.8, text: 'Und ganz hinten über den Dünen wird es ein bisschen heller.' },
   ],
   cues: [
     { at: 0.5, snd: 'wx_gust', gain: 0.45, rate: 0.8 }, { at: 2.2, snd: 'lever', gain: 0.3, rate: 0.8 }, { at: 5.6, snd: 'soul_release', gain: 0.5, rate: 0.7 },
