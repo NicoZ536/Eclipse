@@ -322,7 +322,8 @@ export class ChainSim {
       }
       const push = (LAYER * scale - side) * k; if (push > 0) { x[j]! += bx * nb * push; x[j + 1]! += ny * push; x[j + 2]! += bz * nb * push; }
     }
-    for (let i = 3; i <= n * 3; i += 3) this.raise(s, x, c[i]!, c[i + 1]!, c[i + 2]!, LAYER * scale, s.stand); // knickt der Umhang zwischen zwei Haarpunkten, hebt der Knick sie mit
+    const share = Math.min(1, Math.max(0, 1 + d[1]! / 0.4)); // nicht auf dem Rücken liegend
+    if (share > 0) for (let i = 0; i < n * 3; i += 3) for (let f = 0.5; f <= 1; f += 0.5) this.raise(s, x, c[i]! + (c[i + 3]! - c[i]!) * f, c[i + 1]! + (c[i + 4]! - c[i + 1]!) * f, c[i + 2]! + (c[i + 5]! - c[i + 2]!) * f, LAYER * scale, share); // knickt der Umhang zwischen zwei Haarpunkten, hebt der Knick sie mit
   }
   /**
    * Punkte über eine Kapsel (Anfang a, Achse b) nach außen heben. Von außen gesehen ist sie ein sanfter Hügel, seitlich breiter als hoch; gemessen wird quer zur Außenrichtung zum nächsten Achsenpunkt.

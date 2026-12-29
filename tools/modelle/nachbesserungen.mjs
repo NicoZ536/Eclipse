@@ -197,6 +197,7 @@ export const FIXES = {
     { from: ['d8ac52', 'a98448', 'f0d9c8', 'dcbfae', 'f6e6d6'], to: 'c0aedd', box: [[-0.27, 0.27], [1.2, 1.6], [-0.3, 0.03]] }, // hinterer Saum des Schulterkragens: zackiges Gold mit Hautsplittern, jetzt wie die Kante vorn
     // ruhig und überlegen: große, leicht ansteigende Mandelaugen mit leuchtend violetter Iris, schmaler voller Mund
     { flush: true, draw: [...eyes(0.007, 1.7845, 0.047, { w: 0.0205, h: 0.0099, slant: 0.17, peak: 0.24, round: 2.3, droop: 0.12, big: 1.02, line: 0.9, cover: 1.25, iris: '7f60e2', glow: 0.45, pupil: '1c1134', lash: '2c2046', white: 'f3edf5', spark: 'fcfaff', skin: 'e8cabd' }), ...[1, -1].flatMap((g) => brow(g, 0.007 + g * 0.047, 1.807, { w: 0.023, r: 0.0032, tone: '8d88a6' })), ...lips(0.006, 1.697, { w: 0.0235, smile: 0.0015, up: 0.0052, low: 0.0078, bow: 0.75, lip: 'b56f7e', lipLow: 'c98693', rim: '6e3e4d' })] },
+    { cling: '8d88a6', box: up(1.78, 1.84), outward: [0.007, 0.012, 0.05] }, // das äußere Brauenende stand an der Schläfe ab
   ],
   // Reste des Helmbuschs auf der Kuppel: blaue Flecken und ein schwarzer Schlitz; ringsum ist sie Stahl
   guardian: [{ from: ['c4c4d0', '130e11', '3a3a48', '555c6c', '6b7284', 'b5a78c'], to: 'ebdfc6', box: [[-0.2, 0.2], [1.8, 2.1], [-0.3, 0.14]] }, { from: ['c4c4d0', '130e11', '3a3a48', '555c6c', '6b7284'], to: 'ebdfc6', box: [[-0.2, 0.2], [1.87, 2.1], [0.1, 0.3]] },

@@ -112,6 +112,13 @@ function shorten(d, { shorten: r, box }) {
   return done;
 }
 
+/** Aufgezeichnete Züge der Farbe `cling`, die über einer gewölbten Stelle abstehen, legen sich auf die Haut dahinter: 1 mm darüber. `outward` [Mitte, von, bis] in x: Erst ab `bis` ganz, bis `von` bleibt der Zug, wie er ist */
+function cling(d, { cling: tone, box, outward }) {
+  const P = d.position, T = d.lists[0], own = d.looks.map((l) => hex(l.c) === tone); let done = 0;
+  const skin = (x, y) => { let best = -Infinity; for (let t = 0; t < T.length; t += 3) { if (own[d.look[T[t]]]) continue; const [a, b, c] = [0, 1, 2].map((k) => T[t + k] * 3), u = P[b] - P[a], v = P[c] - P[a], p = P[b + 1] - P[a + 1], q = P[c + 1] - P[a + 1], det = u * q - v * p; if (Math.abs(det) < 1e-12) continue; const dx = x - P[a], dy = y - P[a + 1], s = (dx * q - v * dy) / det, r = (u * dy - dx * p) / det; if (s < 0 || r < 0 || s + r > 1) continue; best = Math.max(best, P[a + 2] + s * (P[b + 2] - P[a + 2]) + r * (P[c + 2] - P[a + 2])); } return best; };
+  for (let v = 0; v < d.n; v++) { const i = v * 3; if (!own[d.look[v]] || !inBox([P[i], P[i + 1], P[i + 2]], box)) continue; const z = skin(P[i], P[i + 1]); const share = outward ? Math.min(1, Math.max(0, (Math.abs(P[i] - outward[0]) - outward[1]) / (outward[2] - outward[1]))) : 1, most = share ? 0.0075 - 0.0065 * share : Infinity; if (z > -Infinity && P[i + 2] - z > most + 0.0008) { if (process.env.LAGE) console.log(`    ${tone}: ${((P[i + 2] - z) * 1000).toFixed(1)} mm über der Haut bei ${P[i].toFixed(3)} ${P[i + 1].toFixed(3)}`); P[i + 2] = z + most; done++; } }
+  return done;
+}
 /** Knubbel am Rücken: Orte im Kasten rücken in der Tiefe bis `flat` heran */
 function flatten(d, { flat, box }) {
   let done = 0; const P = d.position; for (let v = 0; v < d.n; v++) { const i = v * 3; if (P[i + 2] < flat - 0.001 && inBox([P[i], P[i + 1], P[i + 2]], box)) { P[i + 2] = flat; done++; } }
@@ -285,7 +292,7 @@ await withTools(async (load) => {
   }; let loaded;
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
     const path = `src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) continue; const d = read(path), notes = []; let sum = 0;
-    for (const f of FIXES[name] ?? []) { const n = f.slim ? (dir === 'data' ? await slim(d, f) : 0) : f.ease ? ease(d, f) : f.level ? level(d, f) : f.clear ? clearUp(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.cut ? cutOut(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
+    for (const f of FIXES[name] ?? []) { const n = f.slim ? (dir === 'data' ? await slim(d, f) : 0) : f.ease ? ease(d, f) : f.level ? level(d, f) : f.clear ? clearUp(d, f) : f.flat ? flatten(d, f) : f.cling ? cling(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.cut ? cutOut(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
     if (!sum) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
     tidy(d);
     const { n, places, origin, step, place, position, normal, look, shade, thick, hatch, skinIndex, skinWeight, lists, ...head } = d;
