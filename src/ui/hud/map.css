@@ -30,7 +30,7 @@
 .map-scale{position:absolute;z-index:2;left:1rem;bottom:.8rem;font-size:.9rem;color:var(--ink);pointer-events:none}.map-scale i{display:block;height:.4rem;border:1.3px solid var(--ink);background:repeating-linear-gradient(90deg,var(--ink) 0 25%,var(--paper) 25% 50%)}
 
 .phone .map-rose{width:3.2rem;height:3.2rem;right:.7rem;top:.6rem}
-.phone .pin-i{left:-.85rem;top:-.85rem;width:1.7rem!important;height:1.7rem!important}.phone .pin-t{font-size:.92rem}.phone .pin.house .pin-t{font-size:.84rem}
+.phone .pin-i{left:-.85rem;top:-.85rem;width:1.7rem!important;height:1.7rem!important}.phone .pin-t{font-size:max(12px,.92rem)}.phone .pin.house .pin-t{font-size:max(12px,.84rem)}
 .phone .mk.me svg{left:-12px;top:-12px;width:24px;height:24px}
 
 /* Zettel auf der Karte: Auftrag oben links, Legende unten links, Werkzeuge am rechten Daumen */

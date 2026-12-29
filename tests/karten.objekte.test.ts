@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { generateLevel } from '../src/sim/world/generator';
 import { GROUND, LATE_BODY } from '../src/sim/world/gen/canvas';
 import { probe } from './karten.kit';
-import { hubCases, questCases, regionCases, type Case } from './overlap.maps';
+import { thingsOf } from './overlap.kit';
+import { doorCases, hubCases, questCases, regionCases, type Case } from './overlap.maps';
 
 const MINE = ['ashlands', 'frostcrown', 'citadel', 'lightsands', 'morningland', 'skychain'] as const, CHECKS = ['steckt', 'im Gelände', 'schwebt', 'verdeckt', 'unerreichbar', 'außerhalb', 'durchlaufen'];
 /** Mit Grund erlaubt */
@@ -28,4 +29,7 @@ describe('Objekte stehen fest, frei und sichtbar', () => {
     const wet = [...regionCases([26, 29], ['morningland']), ...questCases(7).filter((c) => c.name.startsWith('ash_fires'))].flatMap((c) => { const m = generateLevel(c.spec); return m.props.filter((p) => ['flour_sacks', 'beehive', 'coal_heap', 'haystack'].includes(p.kind) && m.ground[Math.floor(p.z) * m.w + Math.floor(p.x)] === GROUND.shallow).map((p) => `${c.name}: ${p.kind} bei ${p.x.toFixed(1)},${p.z.toFixed(1)}`); });
     expect(wet).toEqual([]);
   });
+  it('die Wände der Orte hinter vereisten Türen ragen nicht in die Karte davor', () => {
+    for (const c of doorCases()) { const m = generateLevel(c.spec), room = m.rooms.find((r) => r.tags.includes('annex'))!, top = room.z - 38; expect(m.solid.length).toBe(m.w * m.h); const walls = thingsOf(m).things.filter((t) => t.kind.startsWith('hall_')); expect(walls.length, c.name).toBeGreaterThan(20); for (const t of walls) expect(t.z - t.solid.reach * t.scale, c.name).toBeGreaterThan(top); }
+  }, 60000);
 });

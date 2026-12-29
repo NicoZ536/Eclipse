@@ -37,7 +37,7 @@ export const FIXES = {
   // Dasselbe beim Schellenträger: braune Flecken im gelben Überwurf, wenn er sich beugt. Die offene Mitte vorn und die Seiten bleiben braun
   bell_bearer: [[[-0.19, 0.19], [0.5, 1.36], [-0.3, -0.05]], [[0.085, 0.19], [0.5, 1.3], [0.05, 0.3]], [[-0.19, -0.085], [0.5, 1.3], [0.05, 0.3]]].flatMap((box) => [{ from: '80684e', to: 'c4a55c', box }, { clear: 172, box }]), // auch ihr eingebackener Schatten fiele dort als Fleck auf
   // Die Pfähle auf dem Rücken hingen an den Armen und stießen beim Zuschlagen durch die Schulterplatten: Sie gehören an die Brust
-  sol_sapper: [[0.18, 0.8], [-0.8, -0.18]].flatMap((x) => ['8a6349', '6c6878', 'a37456', '706889'].map((tone) => ({ box: [x, [1.3, 2], [-0.3, 0.1]], tone, to: { chest: 1 } }))),
+  sol_sapper: [{ cut: true, box: [[0.712, 0.76], [1.625, 1.66], [-0.045, -0.01]] }, ...[[0.18, 0.8], [-0.8, -0.18]].flatMap((x) => ['8a6349', '6c6878', 'a37456'].map((tone) => ({ box: [x, [1.3, 2], [-0.3, 0.1]], tone, to: { chest: 1 } })))], // dazu ein Splitter an der linken Kappe
   // Violette Kleckse der Vorlage im roten Schurz
   cursed_knight: [{ from: '7a4478', to: '63362c', box: [[-0.32, 0.32], [0.5, 1.2], [-0.5, 0.5]] }],
   // Dieselben Kleckse auf Ärmel und Wappenrock
