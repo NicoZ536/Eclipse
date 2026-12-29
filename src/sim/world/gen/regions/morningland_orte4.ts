@@ -85,7 +85,7 @@ export const BELLS: ValeLook = {
       mark: [2.4, -4.4],
       floor: [[G.wood, 0, 0, 14, 10, 0], [G.tile, 2.4, -4.4, 2.6, 2, 0], [G.path, 0, 0, 2, 12, 0.3, 0.78]],
       tall: [['bunk', 6, -6.4, 0, 1.3, 0], ['bunk', 9.4, -6.2, 0, 1.3, 2], ['bunk', -10.8, 1.4, Q, 1.25, 0], ['bunk', -10.8, 4.6, Q, 1.25, 2]],
-      set: [['fur_rug', 7.8, -3.6, 0.2, 0.7, 1021], ['candles', 8, -4.4, 0, 1.1, 2], ['candles', -8.4, 3, 0, 1.1, 2], ['crate', 11, 0.4, 0.2, 1, 0], ['urn', -8.8, 6.4, 0, 1.2], ['table', -5.4, 6.2, 0.1, 1, 0]],
+      set: [['fur_rug', 7.8, -3.6, 0.2, 0.7, 1020], ['candles', 8, -4.4, 0, 1.1, 2], ['candles', -8.4, 3, 0, 1.1, 2], ['crate', 11, 0.4, 0.2, 1, 0], ['urn', -8.8, 6.4, 0, 1.2], ['table', -5.4, 6.2, 0.1, 1, 0]],
       laden: [[-0.8, -7, 0], [11.4, 3, -Q]], tuch: [[-6, 3.6], [1.6, 5.4]],
     }),
     // Für jedes Zimmer eine Schnur. An dreien zieht noch jemand
@@ -93,15 +93,15 @@ export const BELLS: ValeLook = {
       rand: [SOLID.wall, 2.8], umriss: [[0, 0, 10, 7, 0]], rau: 0,
       floor: [[G.tile, 0, 0, 12, 9, 0], [G.wood, 4.6, -4.6, 6, 1.8, 0], [G.path, -1.4, 2, 2, 7, 0.4, 0.5]],
       tall: [...[1.2, 3.4, 5.6, 7.8].map((r, i): Piece => ['bell_rope', r, -5.6, 0, 1.15, i % 2]), ['pillar', 9.4, -5.6, 0, 1, 1]],
-      set: [['bell_frame', 7, 1.6, -0.6, 1, 1021], ['bookshelf', 9, -2, -Q, 1, 2], ['candles', 2.4, -4.2, 0, 1.1, 2], ['candles', 6.6, -4.2, 0, 1.1, 2], ['garden_bench', -8.4, 1.6, Q, 1, 1], ['urn', 8.8, 5, 0, 1.3], ['crate', 4.4, 5.8, 0.2, 1, 2]],
-      tuch: [[3, -1.8], [-6, 2.4], [3, 4.4]],
+      set: [['bell_frame', 7, 1.6, -0.6, 1, 1021], ['bookshelf', -8.8, 4.6, Q, 1, 2], ['candles', 2.4, -4.2, 0, 1.1, 2], ['candles', 6.6, -4.2, 0, 1.1, 2], ['garden_bench', -8.4, 1.6, Q, 1, 1], ['urn', 8.8, 5, 0, 1.3], ['crate', 4.4, 5.8, 0.2, 1, 2]],
+      laden: [[9.4, -1.6, -Q]], tuch: [[-6, 2.4], [2.6, 4.4]],
     }),
     // Zwölf Teller mit Goldrand, zwölf leere Stühle und eine Klingel, die man bis in den Keller hört
     C: platz('Der Saal des guten Geschirrs', {
       rand: [SOLID.wall, 3], umriss: [[0, 0, 12.8, 9, 0]], rau: 0,
       mark: [7, 1],
       floor: [[G.tile, 0, 0, 15, 11, 0], [G.wood, -1.6, 4.6, 6.4, 2, 0], [G.stone, -0.8, -5.4, 3, 3, 0]],
-      tall: [['hearth', -0.8, -7.2, 0, 1.4, 1020], ['archive_shelf', -12, -0.6, Q, 1, 1020], ['archive_shelf', -12, 2.6, Q, 1, 1021]],
+      tall: [['hearth', -0.8, -7.2, 0, 1.4, 1020], ['archive_shelf', -12, -3, Q, 1, 1020], ['archive_shelf', -12, 0.2, Q, 1, 1021]],
       set: [['long_table', -5, 4.6, 0, 1.2, 0], ['long_table', -0.8, 4.6, 0, 1.2, 1], ['garden_bench', -5, 6.6, Math.PI, 1, 1], ['garden_bench', -0.8, 6.8, Math.PI, 1, 1], ['candles', -2.9, 4.4, 0, 1.3, 2], ['candles', 1.8, 4.6, 0, 1.3, 2], ['bookshelf', 12, 4, -Q, 1.1, 2], ['urn', -11.4, 5.4, 0, 1.4], ['urn', 11.6, 6.4, 0, 1.4]],
       laden: [[12.2, 0.8, -Q], [-12.2, 6.6, Q]], tuch: [[-6, 0.6], [2.4, 1.6]],
     }),
@@ -161,8 +161,8 @@ export const NAMES: ValeLook = {
       mark: [-6.4, 2.2],
       floor: [[G.moss, 6.8, -4.4, 6.4, 2.6, 0.8, 0, 'rund'], [G.path, 3, 1.4, 8, 2.2, 0.9, 0.3, 'rund'], [G.moss, -7, 3, 4, 3.4, 1.2, 0, 'rund']],
       tall: [['apple_tree', 8, -7.4, 0.4, 1.8, 1], ['pillar', 1.8, -6.8, 0, 1, 1]],
-      set: [['gravestone', 3.2, -5, 0, 1.4, 1], ['gravestone', 5.4, -5, 0, 1.35, 3], ['gravestone', 7.4, -4.8, 0, 1.05, 0], ['gravestone', 9, -4.8, 0, 0.9, 0], ['gravestone', 10.4, -4.8, 0, 0.75, 0], ['blocks', 11.6, -3, -0.5, 0.6, 0], ['candles', 6.4, -3.4, 0, 1, 0], ['flower_bed', 4.4, -3, 0, 0.8, 1], ['flower_bed', 8.4, -3, 0, 0.8, 2], ['garden_bench', -10.6, -2, 1.2, 1.1, 0], ['fence', 12.4, -6, -0.8, 1, 1]],
-      tuch: [[1, -3.2], [-4.4, 5.6], [9.8, -0.8]],
+      set: [['gravestone', 3.2, -5, 0, 1.4, 1], ['gravestone', 5.4, -5, 0, 1.35, 3], ['gravestone', 7.4, -4.8, 0, 1.05, 0], ['gravestone', 9, -4.8, 0, 0.9, 0], ['gravestone', 10.4, -4.8, 0, 0.75, 0], ['blocks', 11.6, -3, -0.5, 0.6, 0], ['candles', 6.4, -3.4, 0, 1, 0], ['flower_bed', 4.4, -3, 0, 0.8, 1], ['flower_bed', 8.4, -3, 0, 0.8, 2], ['garden_bench', -11, 0, 1.4, 1.1, 0], ['fence', 12.4, -6, -0.8, 1, 1]],
+      tuch: [[-8.6, -4], [-4.4, 5.6], [9.8, -0.8]],
     }),
     // Zwei Leute passen darauf, und zwischen ihnen ein sehr kleiner Hund
     D: platz('Die Bank mit dem Holzhund', {
@@ -211,7 +211,7 @@ export const NAP: ValeLook = {
       umriss: [[0, 0, 10.4, 6.8, 0], [-3, -3, 7.4, 4.6, 0]], rau: 0.7,
       floor: [[G.path, 0, -3.4, 10, 1.6, 0.4], [G.path, 1, 2, 7, 2.4, 0.9, 0.2, 'rund'], [G.moss, -7, 3, 3, 3, 1.2, 0, 'rund']],
       tall: [['statue', -8.4, -6, 0.1, 1.6, 0], ['statue', 0.4, -6.4, 0, 1.6, 2], ['statue', 8.6, -5.6, -0.2, 1.6, 0]],
-      set: [['garden_bench', -5.6, -5.4, 0, 1.2, 2], ['garden_bench', -2.6, -5.6, 0, 1.2, 0], ['garden_bench', 3.6, -5.4, 0, 1.2, 2], ['garden_bench', 6, -5.2, -0.1, 1.2, 1], ['fur_rug', -6.6, 2.4, 0.3, 0.9, 1021], ['crate', -8.2, 3.4, 0.4, 0.8, 1], ['urn', -4.8, 3.4, 0, 1], ['lantern', -9, -3, 0, 1.1, 0]],
+      set: [['garden_bench', -5.6, -5.4, 0, 1.2, 2], ['garden_bench', -2.6, -5.6, 0, 1.2, 0], ['garden_bench', 3.6, -5.4, 0, 1.2, 2], ['garden_bench', 6, -5.2, -0.1, 1.2, 1], ['fur_rug', -6.6, 2.4, 0.3, 0.9, 1020], ['crate', -8.2, 3.4, 0.4, 0.8, 1], ['urn', -4.8, 3.4, 0, 1], ['lantern', -9, -3, 0, 1.1, 0]],
       tuch: [[2, -2.6], [-6, -0.4], [2.8, 5.4]],
     }),
     // Moos, dick wie eine Matratze. Leider hat sich das herumgesprochen
@@ -229,7 +229,7 @@ export const NAP: ValeLook = {
       mark: [5.6, 0.2],
       floor: [[G.moss, 7, -1, 6, 5, 1, 0, 'rund'], [G.dirt, 8.6, -4, 2.6, 1.6, 0.8, 0, 'rund'], [G.path, -5, 0, 7, 2.6, 0.9, 0, 'rund']],
       tall: [['apple_tree', 8.6, -4.6, 0.3, 2.3, 2]],
-      set: [['fur_rug', 10, 1.4, 0.3, 0.9, 1021], ['crate', 11.4, -2, 0.3, 1, 1], ['crate', 11.8, -0.6, 0.8, 1, 1], ['flower_bed', 9.6, 4.6, 0.3, 1.1, 0], ['flower_bed', 6.4, 6.2, 0.1, 1.1, 1], ['garden_bench', 1, 6.4, 2.8, 1.1, 0], ['bush', -7, 5.6], ['laundry', -4.4, 7, 0.1, 1]],
+      set: [['fur_rug', 10, 1.4, 0.3, 0.9, 1020], ['crate', 11.4, -2, 0.3, 1, 1], ['crate', 11.8, -0.6, 0.8, 1, 1], ['flower_bed', 9.6, 4.6, 0.3, 1.1, 0], ['flower_bed', 6.4, 6.2, 0.1, 1.1, 1], ['garden_bench', 1, 6.4, 2.8, 1.1, 0], ['bush', -7, 5.6], ['laundry', -4.4, 7, 0.1, 1]],
       tuch: [[-4, 4.4], [2.6, 3.6], [10.6, 2.8], [5.4, -6.6]],
     }),
     // Honigbrot, Eier, Tee. Alles ist fertig, nur der Gast schläft noch
@@ -237,7 +237,7 @@ export const NAP: ValeLook = {
       umriss: [[0, 0, 13, 8.4, 0, 'rund'], [0, -4, 11, 4.8, 0]], rau: 0.8,
       floor: [[G.moss, 0, -3, 11, 4, 1, 0, 'rund'], [G.stone, 0, -5, 8, 1.8, 0.4], [G.path, 2, 3, 3, 5, 0.9, -0.2, 'rund']],
       tall: [['bunting', -4.2, -6.6, 0.03, 1.1, 0], ['bunting', 4.2, -6.6, -0.03, 1.1, 0], ['apple_tree', -11.6, -4.4, 0.4, 1.4, 1], ['apple_tree', 11.8, -4.8, 1.4, 1.4, 0]],
-      set: [['long_table', -4.4, -4.8, 0, 1.25, 0], ['feast', -0.4, -5, 0, 1.3, 0], ['long_table', 3.8, -4.8, 0, 1.25, 1], ['garden_bench', -8, -4, 0.8, 1.1, 1], ['beehive', 8.4, -5, -0.3, 1.2, 0], ['beehive', 9.8, -3.8, -0.6, 1.2, 1], ['flower_bed', -9.6, 1.6, 1.4, 1.1, 2], ['flower_bed', 9.6, 1.4, -1.4, 1.1, 0], ['fur_rug', -6, 4.4, 0.4, 1, 1021], ['urn', 6.6, -3.4, 0, 1.1]],
+      set: [['long_table', -4.4, -4.8, 0, 1.25, 0], ['feast', -0.4, -5, 0, 1.3, 0], ['long_table', 3.8, -4.8, 0, 1.25, 1], ['garden_bench', -8, -4, 0.8, 1.1, 1], ['beehive', 8.4, -5, -0.3, 1.2, 0], ['beehive', 9.8, -3.8, -0.6, 1.2, 1], ['flower_bed', -9.6, 1.6, 1.4, 1.1, 2], ['flower_bed', 9.6, 1.4, -1.4, 1.1, 0], ['fur_rug', -6, 4.4, 0.4, 1, 1020], ['urn', 6.6, -3.4, 0, 1.1]],
       tuch: [[-6, -1], [6.4, 0.6], [-3, 5]],
     }),
   },

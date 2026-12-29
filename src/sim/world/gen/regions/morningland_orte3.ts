@@ -180,9 +180,9 @@ export const DARK: ValeLook = {
       umriss: [[0, 0, 13.8, 9, 0], [4, 3, 9.4, 7, 0]], rau: 1,
       riss: [[SOLID.void, 0, 8.4, 4.4, 1.8, 0.4, 0, 'rund']],
       mark: [8.6, -2.4],
-      floor: [[G.corrupted, 7, -1, 7, 6, 1.4, 0, 'rund'], [G.tile, 9.6, -4, 4.4, 2.4, 0.4, -0.2], [G.field, 5, 5, 3, 1.4, 0.3], [G.field, 10.6, 4.4, 2.4, 1.6, 0.3]],
-      tall: [['greenhouse_wall', 7.6, -6.4, 0.05, 1.3, 1], ['greenhouse_wall', 11.6, -5.6, -0.4, 1.3, 1], ['tree_dead', 13, -1.4, 0.3, 1.1, 0]],
-      set: [['crystal_violet', 5.4, -4.6, 0.4, 1.1, 2], ['crystal_violet', 12, 0.8, 1, 1, 0], ['thorns', 4.4, 5, 0, 1.2, 0], ['thorns', 6.6, 5.2, 1, 1.2, 1], ['thorns', 10, 4.6, 2, 1.2, 2], ['urn', 8, 2.4, 0, 1.3], ['garden_bench', 12.4, 3, -Q, 1.1, 0], ['stump', -8, 5, 0.4, 1.2, 1], ['fence', -10.6, 4.6, 0.8, 1, 2]],
+      floor: [[G.corrupted, 7, -1, 7, 6, 1.4, 0, 'rund'], [G.tile, 9.6, -4, 4.4, 2.4, 0.4, -0.2], [G.field, -7.4, 5, 4, 2, 0.3], [G.corrupted, -10, -1, 4, 4, 1.6, 0, 'rund'], [G.field, 5, 5, 3, 1.4, 0.3], [G.field, 10.6, 4.4, 2.4, 1.6, 0.3]],
+      tall: [['greenhouse_wall', 9.4, -5.6, 0.1, 1.3, 1], ['greenhouse_wall', 12.8, -4, -0.6, 1.3, 1]],
+      set: [['crystal_violet', 5.4, -4.6, 0.4, 1.1, 2], ['crystal_violet', 12, 0.8, 1, 1, 0], ['thorns', 4.4, 5, 0, 1.2, 0], ['thorns', 6.6, 5.2, 1, 1.2, 1], ['thorns', 10, 4.6, 2, 1.2, 2], ['urn', 8, 2.4, 0, 1.3], ['garden_bench', 12.4, 3, -Q, 1.1, 0], ['well', -6.6, 5.4, 0.3, 1.2, 1], ['thorns', -9.6, 5, 0, 1.2, 0], ['thorns', -4, 6.6, 1, 1.1, 2], ['crystal_violet', -12, 2, 0.3, 1, 1], ['fence', -10.6, 6.6, 0.8, 1, 2]],
       tuch: [[5, 1.6], [10.4, 2], [-6, 4.6], [3, -2.4]],
     }),
   },
@@ -214,9 +214,9 @@ export const SLEEPLESS: ValeLook = {
     B: platz('Der Platz mit der Hängematte', {
       umriss: [[0, 0, 10.4, 7, 0, 'rund'], [5, -4, 6, 4, 0]],
       floor: [[G.moss, 5, -4, 6, 3, 1.2, 0, 'rund'], [G.dirt, -7, 3, 3, 2.4, 1, 0, 'rund'], [G.path, 3, 2, 6, 2, 0.9, 0.2, 'rund']],
-      tall: [['apple_tree', 2.4, -6.8, 0.2, 1.4, 1], ['apple_tree', 9.6, -6, 1, 1.4, 0], ['laundry', 6, -4.4, -0.1, 1]],
-      set: [['fur_rug', 6, -2.8, 0.2, 0.9, 1021], ['urn', 8.4, -3, 0, 1], ['campfire', -7.4, 2.4, 0, 0.9, 1], ['log', -9.4, 1.4, 1, 0.7, 0], ['log', -5.8, 4.8, 0.3, 0.7, 1], ['lantern', -8, -3, 0, 1.1, 0], ['stump', -9, 4.6, 0.3, 1, 0]],
-      tuch: [[2, -2.6], [-4.4, 0.4], [2.2, 5.4]],
+      tall: [['apple_tree', 2.4, -6.8, 0.2, 1.4, 1], ['apple_tree', 9.6, -6, 1, 1.4, 0], ['laundry', 5.8, -4.6, -0.1, 1]],
+      set: [['fur_rug', 6, -2.8, 0.2, 0.9, 1020], ['urn', 8.4, -3, 0, 1], ['campfire', -7.4, 2.4, 0, 0.9, 1], ['log', -9.4, 1.4, 1, 0.7, 0], ['log', -5.8, 4.8, 0.3, 0.7, 1], ['lantern', -8, -3, 0, 1.1, 0], ['stump', -9, 4.6, 0.3, 1, 0]],
+      tuch: [[10, -2.4], [-4.4, 0.4], [2.2, 5.4]],
     }),
     // Ordentlich nach Länge gestapelt. Er zählt jede Nacht nach, für wen es reicht
     C: platz('Egils Holzstapel', {

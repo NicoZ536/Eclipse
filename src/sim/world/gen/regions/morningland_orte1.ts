@@ -175,7 +175,7 @@ export const WITNESS: ValeLook = {
       mark: [-6.4, 2.2],
       floor: [[G.dirt, 0, 0, 14, 10, 0.2], [G.wood, 2.6, -5.6, 8.6, 2.6, 0.1], [G.stone, 0, 0.6, 12, 1.6, 0.2]],
       tall: [...([-3, 1, 5, 9] as const).map((r, i): Piece => ['prop_beam', r + 1.4, -6.6, 0, 1.3, i % 2])],
-      set: [...([-1.2, 2.8, 6.8] as const).map((r): Piece => ['fence', r + 0.6, -5, Q, 0.9, 0]), ['haystack', 9.6, -5.4, 0.4, 0.8, 0], ['weapon_rack', -10.8, 1, Q, 1, 2], ['barrel', 11, 2, 0, 1.1, 1], ['sacks', 11, 4, 0.4, 1], ['lantern', -8, -6.6, 0, 1.2, 0], ['sacks', 8.6, 6.6, 0.6, 1.1]],
+      set: [...([-1.2, 2.8, 6.8] as const).map((r): Piece => ['fence', r + 0.6, -5, Q, 0.9, 0]), ['haystack', 9.6, -5.4, 0.4, 0.8, 0], ['barrel', 11, 2, 0, 1.1, 1], ['sacks', 11, 4, 0.4, 1], ['lantern', -8, -6.6, 0, 1.2, 0], ['sacks', 8.6, 6.6, 0.6, 1.1]],
       laden: [[-12.2, -4, Q], [12.2, -1, -Q]], tuch: [[-3, 5.6], [5, 2.4]],
     }),
     // Drei Wagen unter dem Dach, und in der Mitte ein leerer Platz mit einer Kerze

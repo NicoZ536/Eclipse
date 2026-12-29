@@ -51,7 +51,7 @@ function covers(x: RoomCtx, o: Platz) {
 const FEST: Partial<Record<PropKind, number>> = { woodpile: 0.95, sacks: 0.55, blocks: 0.7, feast: 0.8 };
 /** Ein Ort mit eigenem Umriss, Rand und Licht. `cloths: 0`: Der Bausatz hängt nichts dazu. */
 export function platz(name: string, o: Platz): ValeRoom {
-  const m = ort(name, o.haus ? { ...o, tall: [...o.haus.map(([r, f, turn, k], i): Piece => ['farmhouse', r, f, turn, k, i % 2]), ...o.tall ?? []] } : o), { umriss } = m;
+  const m = ort(name, o.haus ? { ...o, tall: [...o.haus.map(([r, f, turn, k, ...sides], i): Piece => ['farmhouse', r, f, turn, k, /* Fassung 0 hat rechts einen Vorbau, dort passt kein Laden */ sides.includes(1) ? 1 : i % 2]), ...o.tall ?? []] } : o), { umriss } = m;
   return { ...m, cloths: 0, ...(umriss ? { umriss(c: MapCanvas, r: GenRoom, floor: number) { if (o.rand) hem(c, r, o.umriss!, ...o.rand); umriss(c, r, floor); } } : {}), shape(x) {
     walled.add(x.room); /* hier stellt der Gebietsbau keinen Blickfang dazu */ const had = x.c.props.length; m.shape?.(x); for (const p of x.c.props.slice(had)) LANDMARKS.add(p); covers(x, o);
     /* Fundstücke liegen nicht im Teich */ const s = stageOf(x); for (const [fill, r, f, hw, hd, , rot = 0] of o.riss ?? []) if (fill === SOLID.water) { const q = s.w(r, f); x.c.keep(sdEllipse(q.x, q.z, hw + 1, hd + 1, s.rot + rot), q, hw + hd + 3); }
@@ -59,7 +59,6 @@ export function platz(name: string, o: Platz): ValeRoom {
     const had = x.c.props.length; m.dress(x); for (const p of x.c.props.slice(had)) { const r = FEST[p.kind]; if (r && !p.collide) p.collide = r * p.scale; }
     const s = stageOf(x, o.view), high = new Set(o.tall?.map((p) => p[0])); for (const p of x.c.props.slice(had)) if (high.has(p.kind) && o.tall!.some((q) => { const a = s.w(q[1], q[2]); return exact.hypot(a.x - p.x, a.z - p.z) < 0.1; })) LANDMARKS.add(p); } };
 }
-export const lit = (c: MapCanvas, id: number) => c.interactables.filter((i) => isCover(i) && i.roomId === id).length;
 
 // ------------------------------------------------------------ Dinge in Reihen
 /** kleine, immer gleiche Abweichung je Stück: Nichts steht ganz gerade */ const off = (i: number, k: number) => (((i * 37 + k * 53) % 17) / 16 - 0.5) * 2;

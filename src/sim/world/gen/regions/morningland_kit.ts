@@ -14,7 +14,6 @@ import type { Shape } from './ashlands_kit';
 import { cloths, homes, panes, yard } from './morningland_light';
 import * as S from './morningland_scenes';
 import * as T from './morningland_scenes2';
-import type { Geformt } from './orte_kit';
 import { lining } from './shared';
 import type { RegionGen, RoomModule } from './types';
 
@@ -48,7 +47,6 @@ function stream(c: MapCanvas, lines: [number, number][][], wide: number): Uint8A
 function open(m: ValeRoom, x: RoomCtx) {
   const s = x.room.slot, goal = s === 'key'; m.shape?.(x); let n = m.cloths ?? (goal ? 4 : s === 'fight' ? 3 : s === 'camp' ? 1 : 0);
   if (m.walls) { const w = m.walls, y = yard(x, w.ground, { cut: w.cut ?? 0.3, fill: w.hedge ? SOLID.forest : SOLID.wall, ...(w.rot === undefined ? {} : { rot: w.rot }) }), k = w.panes ?? 0; if (k) { panes(x, y, k); n = m.cloths ?? Math.max(1, n - k); } }
-  (m as Geformt).figur?.(x); // der Hof hat den Raum eben neu geöffnet
   if (m.homes) { homes(x, m.homes, S.doorstep); n = m.cloths ?? Math.max(1, n - m.homes.reduce((a, b) => a + b, 0)); }
   if (n) cloths(x, n);
 }

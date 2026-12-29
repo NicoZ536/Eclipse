@@ -1,6 +1,6 @@
 /** Handgesetzte Orte im Land im Morgen, zweiter Teil: Kapelle am Mühlbach, Weg der Laternen, Sommerhaus. Aufbau: morningland_platz.ts. */
-import { G, SOLID, arch, bowl, lake, type ValeLook } from './morningland_kit';
-import { matten, platz, zaun, type Piece } from './morningland_platz';
+import { G, SOLID, bowl, lake, type ValeLook } from './morningland_kit';
+import { platz, type Piece } from './morningland_platz';
 import { amWeg } from './orte_kit';
 
 const Q = Math.PI / 2;
@@ -193,4 +193,3 @@ export const ALBRECHT: ValeLook = {
     amWeg(c, p, 'C', 'X', 0.4, ['statue', 3.4, 0, -Q, 1.2, 1], ['statue', -3.4, 0, Q, 1.2, 1]);
   },
 };
-void [arch, matten, zaun];
