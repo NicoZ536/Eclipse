@@ -1,5 +1,4 @@
-/** Handgesetzte Orte der Aschelande, vierter Teil: Urnenberg, Schlund, Kaserne, Schlote, Urnenhöhle, Knochenschlucht, Glutinseln, Tagebau. Aufbau: orte_kit.ts.
- * Fertig, aber noch nicht eingehängt: Mit ihnen überschreitet der Requisitenhelfer seine Größe (tests/laden). Einhängen heißt, in ashlands_look2 und ashlands_look3 den alten Eintrag durch den hier zu ersetzen (docs/befunde/karten-feuer.md). */
+/** Handgesetzte Orte der Aschelande, vierter Teil: Urnenberg, Schlund, Kaserne, Schlote, Urnenhöhle, Knochenschlucht, Glutinseln, Tagebau. Aufbau: orte_kit.ts. */
 import { F, G, SOLID, arch, band, blob, bowl, fwd, lake, rails, sample, sdBox, sdCircle, square, type Look } from './ashlands_kit';
 import { amWeg, ort, reihe, type Piece } from './orte_kit';
 

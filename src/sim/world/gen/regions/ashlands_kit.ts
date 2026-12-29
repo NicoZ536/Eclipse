@@ -2,7 +2,7 @@
 import { exact } from '../../../../core/exact';
 import type { PropKind } from '../../../../contracts/ids';
 import { dist, wrapAngle, hypot } from '../../../../core/math';
-import { BACK, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
+import { BACK, GROUND, ICED, SOLID, THAWED, sdBox, sdCircle, sdEllipse, type MapCanvas, type PropOpts, type Pt, type Sdf } from '../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
 import type { RoomCtx, Stage } from '../stage';
 import { siteOf } from '../sites';
@@ -46,6 +46,11 @@ export const court = (long = 1, wide = 0.9, cut = 0.2, rough = 0): Shape => (c, 
 export const square = (w = 1, h = 1, cut = 0): Shape => (c, r, _x, floor) => c.carve(sdBox(r.x, r.z, r.r * w, r.r * h, 0, r.r * cut), r, r.r * (w + h) + 2, floor, 0, r.id + 1);
 /** Genauer Kreis, mit aufgeworfenem Rand aus `fill` */
 export const bowl = (fill: number, rim = 3): Shape => (c, r, _x, floor) => { c.tint(sdCircle(r.x, r.z, r.r + rim), r, r.r + rim + 2, fill, 0.4); c.carve(sdCircle(r.x, r.z, r.r), r, r.r + 1, floor, 0.25, r.id + 1); };
+/** Knick: Fels in der Innenecke, damit der Weg durch die Mitte des Raums führt und niemand am Kampf vorbeiläuft */
+export const bend = (base: Shape, k = 0.55): Shape => (c, r, x, floor) => {
+  base(c, r, x, floor); let dx = 0, dz = 0; for (const l of x.plan.links) if (l.kind === 'main' && (l.a === r || l.b === r)) { const o = l.a === r ? l.b : l.a, d = dist(o.x, o.z, r.x, r.z); dx += (o.x - r.x) / d; dz += (o.z - r.z) / d; }
+  const n = hypot(dx, dz) || 1, at = { x: r.x + (dx / n) * r.r, z: r.z + (dz / n) * r.r }; c.block(sdCircle(at.x, at.z, r.r * k), at, r.r, SOLID.cliff, 0.4);
+};
 /** Loch in der Raummitte; der Baustein braucht dazu `core` */
 export const hole = (fill: number, k = 0.2) => (x: RoomCtx) => { x.c.block(sdCircle(x.room.x, x.room.z, x.room.core), x.room, x.room.core + 2, fill, k); };
 
@@ -81,6 +86,8 @@ export function posts(x: RoomCtx, d: number, gap: number, fn: (s: Stage, side: n
 export const arch = (x: RoomCtx, d: number, scale = 1.5, kind: PropKind = 'arch') => { const s = x.at(out(x), d); s.put(kind, 0, 0, 0, { onLane: true, scale }); };
 /** Gleis entlang eines Linienzugs, alle vier Meter ein Stück */
 export function rails(c: MapCanvas, pts: Pt[], old = 0.12) { const q = sample(pts, 4); for (let i = 0; i + 1 < q.length; i++) { const a = q[i]!, b = q[i + 1]!; c.prop('rail_track', (a.x + b.x) / 2, (a.z + b.z) / 2, { rot: exact.atan2(b.x - a.x, b.z - a.z), scale: dist(a.x, a.z, b.x, b.z) / 4, variant: c.rng.chance(old) ? 1 : 0, collide: 0 }); } }
+/** Einrichtung aus den verschneiten Häusern steht hier ohne Eis */
+export const thaw = (c: MapCanvas) => { for (const p of c.props) if (ICED.has(p.kind) && p.variant < THAWED) p.variant = THAWED + (p.kind === 'gearwork' ? 0 : p.variant); };
 export const room = (name: string, dress: (x: RoomCtx) => void, o: Partial<RoomModule> = {}): RoomModule => ({ name, dress, ...o });
 
 // ------------------------------------------------------------ Zusammenbau
