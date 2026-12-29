@@ -14,6 +14,7 @@ const OSRIC = [
 const FRAUKE = [
   { slim: 700, spare: [[-0.25, 0.25], [1.45, 2.0], [-0.4, 0.5]] }, // Platz für die harten Kanten in der Spieldatei
   { ease: 60, box: [[-0.12, 0.16], [0.42, 0.76], [0.06, 0.45]] }, // Kerben in der Schürze, durch die das Licht fiel
+  { ease: 40, box: [[-0.07, 0.09], [0.7, 0.87], [0.19, 0.3]] }, { ease: 25, box: [[0.11, 0.23], [0.66, 0.86], [0.13, 0.26]] }, // Falte darüber, deren Flanke hell aufblitzte, und die Stufe im Saum
   ...[[-0.103, -0.043], [0.0, 0.056]].map((x) => ({ from: ['f7f1ee', '161010', 'e6cdc3', 'b67d6c', '765246', 'd9d4d2', '994a3f', 'efb89f'], to: 'ecc6ad', box: [x, [1.665, 1.722], [0.13, 0.2]], dots: true })),
   { from: 'a0503f', to: 'ecc6ad', box: [[-0.06, 0.04], [1.59, 1.63], [0.15, 0.24]] },
   { draw: [...eyes(-0.019, 1.6945, 0.0495, { w: 0.0215, h: 0.013, slant: 0.14, peak: 0.16, round: 2.4, droop: 0.04, lashes: 2, iris: 'c07f2c', lash: '3a1a16', white: 'f9f3ec', skin: 'd3a08a' }, { left: { w: 0.019 } }), ...lips(-0.0085, 1.614, { w: 0.029, smile: 0.0025, up: 0.0055, low: 0.0075, bow: 0.7, lip: 'b05c50', lipLow: 'c47566', rim: '60292a' })] },

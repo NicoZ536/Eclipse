@@ -12,7 +12,7 @@ import { floatClips } from './bosses_b_clips';
 import { HEART_CLIPS, HEART_MOVES } from './bosses_b_heart_clips';
 import { about } from './enemies_b_bits';
 import { DEEP, EDGE, GLASS, GOLD, SEAM, VOID, blackSun, crystalHeart, facelessMask, glassArm, shard } from './bosses_b_heart_parts';
-import { PI, hash, jag, lerp, onto, phases, pose, relic, swell, tuck, type Fn } from './bosses_b_parts';
+import { PI, hash, jag, lerp, onto, phases, pose, relic, soft, swell, tuck, type Fn } from './bosses_b_parts';
 
 const ROBE = cloth('#54477c', '#33294e', { raw: true, noise: 0.2 }), VEIL = cloth('#b3a2cc', '#6c5890', { raw: true, noise: 0.2 }), RIFT: Paint = { c: '#c0b2da', raw: true, metal: 0.4, noise: 0.2 }, GILT: Paint = { c: '#dcae5c', raw: true, noise: 0.3 };
 
@@ -101,9 +101,9 @@ export function eclipseHeart(detail: number): FigureModel {
   s.keep(() => { blackSun(s, SC, 0.8, cuts, pieces, 'x_sonnenherz'); hub(s, SC, HUB, 0.8, cuts, pieces, 'x_sonnenherz'); });
   s.keep(() => orbit.forEach((_, i) => { const n = 'x_splitter' + i, l = 0.14 + 0.09 * hash(i); s.at(rig.at(n), [0.4 * hash(i), i, 0.5], 1.35, () => { s.loft([{ p: [0, -l, 0], r: [0.005, 0.005] }, { p: [0.01, -l * 0.2, 0], r: [0.07, 0.03] }, { p: [0, l * 0.4, 0], r: [0.055, 0.028] }, { p: [-0.01, l * 1.3, 0], r: [0.004, 0.004] }], GLASS, { skin: n, seg: 5, crease: 10 }); s.tube([[0.03, -l * 0.6, 0.026], [0.015, l * 0.2, 0.034], [0, l * 0.9, 0.012]], 0.018, GOLD, { skin: n, seg: 4, noOcc: true }); }); }));
 
-  const restC = rig.at('chest');
+  const restC = rig.at('chest'), glow = soft();
   const extra = (c: ExtraCtx) => {
-    const p = phases(c), S = c.S, t = c.t, b_ = turnOf(c), hot = c.clip && c.clip !== 'hit' && c.clip !== 'death' && c.clip !== 'stagger' ? 1 : 0, rate = 0.85 + (c.phase >= 2 ? 0.3 : 0) + (c.phase >= 3 ? 0.45 : 0), q = (c.clock * rate) % 1, beat = (c.clip === 'stagger' ? 0.5 : 1) * (Math.exp(-(((q - 0.08) / 0.06) ** 2)) + 0.65 * Math.exp(-(((q - 0.3) / 0.07) ** 2))), dead = c.clip === 'death' ? Math.max(0, 1 - c.u * 1.2) : 1;
+    const p = phases(c), S = c.S, t = c.t, b_ = turnOf(c), hot = glow(c, 'hot', c.clip && c.clip !== 'hit' && c.clip !== 'death' && c.clip !== 'stagger' ? 1 : 0, 9), rate = 0.85 + (c.phase >= 2 ? 0.3 : 0) + (c.phase >= 3 ? 0.45 : 0), q = (c.clock * rate) % 1, beat = (c.clip === 'stagger' ? 0.5 : 1) * (Math.exp(-(((q - 0.08) / 0.06) ** 2)) + 0.65 * Math.exp(-(((q - 0.3) / 0.07) ** 2))), dead = c.clip === 'death' ? Math.max(0, 1 - c.u * 1.2) : 1;
     S.s[heart] = (0.94 + 0.3 * beat + 0.08 * p.a + 0.1 * p.b) * (0.6 + 0.4 * dead); S.s[halo] = (0.92 + 0.5 * beat + 0.1 * p.a + 0.14 * p.b) * (0.4 + 0.6 * dead);
     const seal = c.act === 'eh_sealed' && c.u < 1 ? Math.min(1, c.u * 1.15) : 0, burst = c.pt < 9 ? Math.exp(-(((c.pt - 1.6) / 0.35) ** 2)) : 0, fold = c.act === 'eh_fold' ? foldAt(c.u) : 0, o = (0.16 * beat + 0.5 * p.a + 0.5 * p.b + 0.2 * hot + 0.6 * burst + (c.clip === 'stagger' ? 0.7 : 0)) * (1 - 0.9 * seal); pose(S, doorL, 0.02 * o, 0, 0, 0, o * 0.95, 0.1 * p.b); pose(S, doorR, -0.02 * o, 0, 0, 0, -o * 0.95, -0.1 * p.b);
     // Maske: feiner Sprung, dann klafft sie, zuletzt treiben die Stücke
