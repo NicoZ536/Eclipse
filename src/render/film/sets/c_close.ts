@@ -17,6 +17,7 @@ import type { FigureModel } from '../../figures/model';
 import { CHAIN_MODELS } from '../../figures/models/chain';
 import { blinkAt, type Mien } from '../../figures/parts/fineface';
 import { act, breathe, sample, shift, tremble, type Act } from '../act';
+import { boneAt, reindex } from '../cast/trim';
 import { blendGrab, Touch, way, type Grab, type Plan } from '../cast/touch';
 import { DAWN, FIELD, MORNING } from '../moods';
 import type { Puppet, Role } from '../puppet';
@@ -44,12 +45,8 @@ const MEADOW: Mood = { ...GREY, disc: [0.5, 0.02, -1], sky: { ...GREY.sky, halo:
 // ---------------------------------------------------------------- Darsteller
 /** Arnulf ohne den Hammer, der im Spiel fest neben seinem Fuß steht: Der Film führt einen eigenen */
 function* arnulf(): Steps<FigureModel> {
-  const m = yield* own(() => CHAIN_MODELS.npc_arnulf!(null as never, 1), 'npc_arnulf'), g = m.geometry, p = g.getAttribute('position'), idx = g.index!, keep: number[] = [];
-  const aside = (i: number) => p.getX(i) < -0.3;
-  const bones = g.getAttribute('skinIndex'), foot = m.rig.id('footR');
-  for (let i = 0; i < idx.count; i += 3) { const v = [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)]; if (!v.every((n) => aside(n) && (!bones || bones.getX(n) === foot))) keep.push(...v); }
-  g.setIndex(keep);
-  return m;
+  const m = yield* own(() => CHAIN_MODELS.npc_arnulf!(null as never, 1), 'npc_arnulf'), p = m.geometry.getAttribute('position'), of = boneAt(m), tool = (i: number) => p.getX(i) < -0.3 && of(i) === 'footR';
+  reindex(m.geometry, (a, b, c) => tool(a) && tool(b) && tool(c)); return m;
 }
 
 /** Arnulf: stützt sich auf den Stiel, lehnt ihn an den Amboss und sieht seine leere Hand an */

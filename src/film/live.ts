@@ -20,7 +20,7 @@ const LIVE: Record<LateFilmId, boolean> = {
   // Paket Z3
   j_open: false,
   // Paket Z3
-  n_close: false,
+  n_close: true,
   // Paket Z2
   s_joren: false,
 };

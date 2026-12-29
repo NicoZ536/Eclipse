@@ -14,13 +14,15 @@ export interface Grab {
   /** Richtung der Finger und der Handfläche (Szene) */ fingers: V3; palm: V3;
   /** Anteil 0..1; 0 = Haltung der Pose */ k?: number;
   /** Abstand der Handmitte vom Berührpunkt entgegen der Handfläche (m) */ hollow?: number;
+  /** Punkt und Richtungen gelten im Raum der Figur selbst */ own?: boolean;
   /** Berührpunkt so weit hinter der Handmitte zu den Fingern hin (m) */ along?: number;
 }
 export type Side = 'R' | 'L';
+/** Punkte und Richtungen gelten im Raum, in dem die Figur steht: in der Szene oder, wenn sie in einem Boot sitzt, im Boot. */
 /** Was die Hände zur Zeit `t` tun; `null` = frei */
 export type Plan = (t: number) => Partial<Record<Side, Grab | null>>;
 
-const up = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), basis = new THREE.Matrix4(), turn = new THREE.Quaternion();
+const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), basis = new THREE.Matrix4(), turn = new THREE.Quaternion();
 const REST: Record<Side, THREE.Quaternion> = { L: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -ARM_OUT), R: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), ARM_OUT) };
 
 export class Touch {
@@ -55,14 +57,14 @@ export class Touch {
       this.weight[side] = 0;
       if (!p || !g || k <= 0) continue;
       const { root, fig } = p, scale = root.scale.x, q = this.grip[side], s = side === 'L' ? -1 : 1;
-      turn.setFromAxisAngle(up, -root.rotation.y);
+      if (g.own) turn.identity(); else turn.copy(root.quaternion).invert();
       Y.set(-g.fingers[0], -g.fingers[1], -g.fingers[2]).normalize();
       X.set(s * g.palm[0], s * g.palm[1], s * g.palm[2]).addScaledVector(Y, -s * (g.palm[0] * Y.x + g.palm[1] * Y.y + g.palm[2] * Y.z)).normalize();
       Z.crossVectors(X, Y);
       q.setFromRotationMatrix(basis.makeBasis(X, Y, Z)).premultiply(turn);
       // vom Berührpunkt zurück zum Handgelenk: Griffmitte der Hand, dazu Tiefe der hohlen Hand
       const w = this.wrist[side], rest = fig.S.rest, hand = rest[side === 'R' ? B.handR : B.handL]!, mid = rest[side === 'R' ? B.wpnR : B.wpnL]!;
-      w.set(g.at[0], g.at[1], g.at[2]).sub(root.position).applyQuaternion(turn).divideScalar(scale);
+      w.set(g.at[0], g.at[1], g.at[2]); if (!g.own) w.sub(root.position).applyQuaternion(turn).divideScalar(scale);
       q.multiply(REST[side]);
       Z.copy(mid).sub(hand).applyQuaternion(q); w.sub(Z);
       Z.set(g.palm[0], g.palm[1], g.palm[2]).normalize().applyQuaternion(turn); w.addScaledVector(Z, -(g.hollow ?? 0.02) / scale);
@@ -81,6 +83,10 @@ export class Touch {
     }
     if (n) this.short.divideScalar(n);
   }
+}
+/** Faust um eine Stange: `rod` zeigt zum Daumen hin, `fingers` in Richtung des Unterarms */
+export function around(side: Side, at: V3, rod: V3, fingers: V3, k = 1, hollow = 0): Grab {
+  const s = side === 'R' ? 1 : -1; return { at, fingers, palm: [s * (rod[1] * fingers[2] - rod[2] * fingers[1]), s * (rod[2] * fingers[0] - rod[0] * fingers[2]), s * (rod[0] * fingers[1] - rod[1] * fingers[0])], k, hollow };
 }
 /** Weg durch Stützpunkte [Zeit, x, y, z], weich an jedem Punkt und ohne Überschwingen */
 export function way(...keys: [t: number, x: number, y: number, z: number][]): (t: number) => V3 {
