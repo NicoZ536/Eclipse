@@ -25,7 +25,7 @@ const pairOf = (w: World, a: Actor): [Actor, Actor] | null => { const p = a.mem.
 effect(
   { id: 'lg_marshal_chain', // der übertragene Schaden ist Folgeschaden und springt nicht zurück
     onHit: ({ w, a, value, target, heavy, amount }) => {
-      const p = pairOf(w, a), other = p && (p[0] === target ? p[1] : p[1] === target ? p[0] : null); if (other) w.damage(a, other, { amount: (amount * value) / 100, flat: true, element: 'physical', secondary: true, poise: 4 });
+      const p = pairOf(w, a), other = p && (p[0] === target ? p[1] : p[1] === target ? p[0] : null); if (other) w.damage(a, other, { amount: (amount * value) / 100, flat: true, raw: true, canCrit: false, element: 'physical', secondary: true, poise: 4 });
       if (!heavy || p || !w.isAlive(target)) return; const next = foesNear(w, a, target.x, target.z, BIND.r, (b) => b !== target).sort((x, y) => dist2(x.x, x.z, target.x, target.z) - dist2(y.x, y.z, target.x, target.z) || x.id - y.id)[0]; if (!gate(w, a, 'lgPairT', BIND.every)) return;
       // Allein: Die Kette schlägt um ihn selbst
       if (!next) { w.emit({ type: 'fx', fx: 'chain_bind', x: a.x, z: a.z, r: 1, element: 'physical', x2: target.x, z2: target.z }); w.damage(a, target, { amount: BIND.lone, element: 'physical', secondary: true, poise: 8 }); return; }

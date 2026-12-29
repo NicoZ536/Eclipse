@@ -93,7 +93,7 @@ export const cellarArrival: Record<string, TalkLine> = {
   cellar_files: { tone: 'surprised', text: 'Regale bis zur Decke! Ysolde darf das nie sehen, sonst zieht sie hier ein.' },
   cellar_hinges: { tone: 'neutral', text: 'Quietsch. Da war die erste Tür. Brannoc hat recht, das hält kein Mensch aus.' },
   cellar_beams: { tone: 'think', text: 'Hier fehlt eine Stütze. Und da auch. Wir sollten nirgends lange stehen bleiben.' },
-  cellar_dark: { tone: 'sad', text: 'Eine Kerze brennt noch. Eigentlich müssten es sechzig sein.' },
+  cellar_dark: { tone: 'sad', text: 'Keine einzige Kerze brennt mehr. Eigentlich müssten es sechzig sein.' },
   cellar_family: { tone: 'happy', text: 'Eine Fußmatte, mitten im Keller! „Bei Lindners bitte klopfen“ steht darauf.' },
   cellar_bats: { tone: 'think', text: 'Unter diesen Glocken schläft etwas, und zwar kopfüber. Seid leise.' },
   cellar_locks: { tone: 'happy', text: 'Brannoc ist schon vorgegangen. Er sagt, er schaut nur. Er hat drei Zangen in der Hand.' },

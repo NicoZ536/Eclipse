@@ -41,7 +41,7 @@ export const ashlands: ChapterTalks = {
       a: { tone: 'surprised', text: 'Ihr habt mir ein Stück von der Kette mitgebracht, und es ist kalt. Wisst ihr, wie lange es geglüht hat? Hundert Jahre!', options: [['Sind Karhaz’ Feuer jetzt aus?', 'fires']] },
       fires: { tone: 'neutral', text: 'Nein, aber sie brennen nur noch mit Kohle, wie meins. Und so ein Feuer kann man löschen. Es sind drei. Danach steht zwischen euch und Karhaz nichts mehr.', options: [['Wir löschen sie.']] },
     }),
-    talk('talk_brannoc_ash_hammer', { needs: [doneFlag('ash_hammer')] }, {
+    talk('talk_brannoc_ash_hammer', { needs: [doneFlag('ash_hammer')], until: B.heart }, {
       a: { tone: 'surprised', text: 'Der Hammer. Ich kenne ihn nur von einem Bild. Da hält mein Urgroßvater ihn im Arm wie ein kleines Kind.', options: [['Wir haben auch einen Zettel von ihm gefunden.', 'note']] },
       note: { tone: 'sad', text: '„So etwas schmiede ich nie wieder.“ Dann hat es ihm also doch leidgetan. Das hat bei uns zu Hause nie jemand erzählt.', options: [['Was machst du jetzt mit dem Hammer?', 'use']] },
       use: { tone: 'happy', text: 'Mit dem Hammer wurde die Kette gebaut. Jetzt schmiede ich damit eure Waffen, bis sie die Kette zerschlagen. Danke. Und nun raus hier, ich habe Ruß im Auge.', options: [['Natürlich. Ruß.']] },
@@ -85,7 +85,7 @@ export const ashlandsIdle: Record<string, TalkLine[]> = {
     { tone: 'neutral', text: 'Die Feuer am Krater sind schwach geworden. Löscht alle drei, dann ist der Weg zu Karhaz frei.', needs: [dueFlag('ash_fires')] },
   ],
   brannoc: [
-    { tone: 'think', text: 'Linns Schlitten steht neben meinem Feuer. Ich habe die Kufen geölt. Warum, weiß ich auch nicht.', needs: [doneFlag('ash_sled')], until: adoptedFlag('ashlands') },
+    { tone: 'think', text: 'Linns Schlitten steht neben meinem Feuer. Ich habe die Kufen geölt. Warum, weiß ich auch nicht.', needs: [doneFlag('ash_sled')], until: [adoptedFlag('ashlands'), B.heart] },
     { tone: 'neutral', text: 'Der Hammer von meinem Urgroßvater muss noch irgendwo in den Aschelanden liegen. Wenn ihr Zeit habt, sucht danach.', needs: [openFlag('ash_hammer')] },
     { tone: 'happy', text: 'Der Hammer von meinem Urgroßvater liegt gut in der Hand. Besser als meiner. Das sage ich aber nur euch.', needs: [doneFlag('ash_hammer')] },
   ],

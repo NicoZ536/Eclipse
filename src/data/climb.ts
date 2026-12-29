@@ -78,6 +78,6 @@ export const markFlag = (id: MarkId) => `high_${id}`;
 export const nextMark = (best: number): MarkDef | undefined => MARKS.find((m) => m.at > best);
 /** Was man vom Rastplatz aus sieht, je Höhe einmal */
 export const VIEWS: Record<number, string> = {
-  5: 'Unter euch liegt die Zitadelle, klein wie ein Spielzeug.', 10: 'Ihr seid über den Wolken. Zum ersten Mal hört ihr die Hämmer von ganz oben.', 15: 'Von hier seht ihr über den Nebel. Weit draußen brennen Lichter!',
+  5: 'Unter euch liegt die Zitadelle, klein wie ein Spielzeug.', 10: 'Ihr seid über den Wolken. Von ganz oben hört ihr die Hämmer.', 15: 'Von hier seht ihr über den Nebel. Weit draußen brennen Lichter!',
   20: 'Die Lichter draußen stehen in einer Reihe, und eines davon bewegt sich.', 25: 'Die Zuflucht ist nur noch ein heller Punkt. Dort schwenkt jemand eine Laterne für euch.', 30: 'Über euch glänzt der große Nagel. Bis dorthin sind es noch sehr viele Glieder.',
 };

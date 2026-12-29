@@ -27,7 +27,7 @@ const scaleDeals = (x: Ctx): Deal[] => {
     { id: 'potion', label: 'Ein Trank gegen einen Segen', desc: 'Preis: 1 Trank. Dafür: wähle einen Segen.', tone: 'spirit', block: lacks.potion, run: weigh(({ a }) => { a.potions--; blessing(w, a, { title: 'Getauscht gegen einen Trank' }); }) },
     { id: 'life', label: 'Leben gegen Beute', desc: `Preis: 10 % Höchstleben bis Laufende. Dafür: ${scaled(w, 12)} Seelenessenz und ${scaled(w, 5)} Rohstoffe dieser Gegend.`, tone: 'fire', run: weigh(({ a }) => { runEffect(w, a, 'w_frail', 0.1); gain(w, a, 'essence', scaled(w, 12)); gain(w, a, res, scaled(w, 5)); }) },
     { id: 'gold', label: 'Gold gegen Rüstung', desc: `Preis: ${price(w, 60)} Gold. Dafür bis Laufende: +20 % Rüstung, +5 % Widerstand.`, tone: 'physical', block: lacks.gold(price(w, 60)), run: weigh(({ a }) => { payRes(w, a, 'gold', price(w, 60)); runEffect(w, a, 'w_ward', 0.1); }) },
-    { id: 'memory', label: 'Erfahrung gegen schnellere Fähigkeiten', desc: `Preis: ${memoryText(x, 0.25)}. Dafür: Fähigkeiten laden bis Laufende 8 % schneller.`, tone: 'arcane', block: lacks.memory, run: weigh((c) => { forget(c, 0.25); runEffect(w, c.a, 'w_haste', 0.08); }) },
+    { id: 'memory', label: 'Erfahrung gegen schnellere Fähigkeiten', desc: `Preis: ${memoryText(x, 0.25)}. Dafür: +8 % Abklingzeitverkürzung bis Laufende.`, tone: 'arcane', block: lacks.memory, run: weigh((c) => { forget(c, 0.25); runEffect(w, c.a, 'w_haste', 0.08); }) },
   ];
 };
 addEvent({
@@ -93,7 +93,7 @@ const wellDeals = (x: Ctx): Deal[] => {
   const { w } = x, wish = (fn: (c: Ctx) => void, text: string) => (c: Ctx) => { finish(c); fn(c); fx(w, c.i, 'wish', 'spirit', 2); w.toast(c.a.id, text, 'good'); };
   return [
     { id: 'gold', label: 'Gold für mehr Schaden', desc: `Preis: ${price(w, 55)} Gold. Dafür bis Laufende: +8 % Schaden.`, block: lacks.gold(price(w, 55)), run: wish(({ a }) => { payRes(w, a, 'gold', price(w, 55)); runEffect(w, a, 'w_might', 0.08); }, 'Dein Wunsch geht in Erfüllung: +8 % Schaden bis Laufende.') },
-    { id: 'potion', label: 'Ein Trank für schnellere Fähigkeiten', desc: 'Preis: 1 Trank. Dafür bis Laufende: Fähigkeiten laden 8 % schneller.', tone: 'arcane', block: lacks.potion, run: wish(({ a }) => { a.potions--; runEffect(w, a, 'w_haste', 0.08); }, 'Dein Wunsch geht in Erfüllung: Deine Fähigkeiten laden bis Laufende 8 % schneller.') },
+    { id: 'potion', label: 'Ein Trank für schnellere Fähigkeiten', desc: 'Preis: 1 Trank. Dafür bis Laufende: +8 % Abklingzeitverkürzung.', tone: 'arcane', block: lacks.potion, run: wish(({ a }) => { a.potions--; runEffect(w, a, 'w_haste', 0.08); }, 'Dein Wunsch geht in Erfüllung: +8 % Abklingzeitverkürzung bis Laufende.') },
     { id: 'memory', label: 'Erfahrung für eine Heilung für alle', desc: `Preis: ${memoryText(x, 0.2)}. Dafür: Ihr alle werdet voll geheilt. Jeder erhält bis Laufende +10 % Heilkraft und mehr Energie- und Lebensregeneration.`, tone: 'spirit', block: lacks.memory, run: wish((c) => { forget(c, 0.2); for (const p of w.players) runEffect(w, p, 'w_soul', 0.1); healPair(w); }, 'Dein Wunsch geht in Erfüllung: Ihr seid alle voll geheilt.') },
   ];
 };
