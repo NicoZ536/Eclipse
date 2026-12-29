@@ -1,4 +1,4 @@
-/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { cut: true, box } für Reste an einem größeren Stück, { from, to, box, keep, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { clear, box } für eingebackene Schatten, { follow, tone, box } für Futter, das wie der Stoff darüber hängen soll, { draw, flush } für Gesichtszüge, { marks, box } für leuchtende Augen, die in den gröberen Netzstufen verloren gingen. Alle Maße in der Grundhaltung (m). */
+/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { cut: true, box } für Reste an einem größeren Stück, { from, to, box, keep, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { clear, box } für eingebackene Schatten, { follow, tone, box } für Futter, das wie der Stoff darüber hängen soll, { draw, flush } für Gesichtszüge, { marks, box } für leuchtende Augen, die in den gröberen Netzstufen verloren gingen, { hem } für Säume, deren Kette unter dem Boden endet. Alle Maße in der Grundhaltung (m). */
 import { brow, eye, eyes, light, lips, mouth, shut, slit, sockets } from './gesicht.mjs';
 import { BOSS_FACES } from './gesichter-bosse.mjs';
 
@@ -259,3 +259,23 @@ const GLOW = {
   ash_shaman: ['ff941a', head(0.2, 1.55, 1.72)], lamp_moth: ['7fe8d8', head(0.15, 0.9, 1.05)], oil_carrier: ['6fe0d0', head(0.15, 1.52, 1.68)], dune_walker: ['6ad4d8', head(0.2, 1.6, 1.78)], cursed_knight: ['a35cff', [[-0.13, 0.12], [1.835, 1.9], [0.14, 0.4]], 0.09 /* sie liegen tief hinter der Maske */],
 };
 for (const [name, [marks, box, most]] of Object.entries(GLOW)) FIXES[name] = [...(FIXES[name] ?? []), { marks, box, most }];
+// Saum der bodenlangen Roben: Die Kettenspitzen lagen 18 bis 54 cm unter dem Boden, der Rock klappte im Stand zufällig um
+for (const [name, hem] of [['mist_witch', ['robe']], ['tide_priest', ['robe', 'cape']], ['eclipse_acolyte', ['robe']]]) FIXES[name] = [...(FIXES[name] ?? []), { hem }];
+// Farbreste der Vorlage: Kleckse von Kopfputz und Goldrand auf der linken Hälfte der Maske, Licht auf der Nase des Helms, ein heller Splitter im Brustpelz
+FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'd0a052', 'a99abf', 'cfc2dc', '8d7aa8'], to: 'fff8ec', box: [[-0.16, 0.17], [1.6, 1.9], [-0.18, 0.05]] });
+FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'a99abf', 'cfc2dc', 'eec8db'], to: 'fff8ec', box: [[0.07, 0.17], [1.84, 1.96], [-0.165, 0.05]] });
+FIXES.cursed_knight.unshift({ from: 'a35cff', to: 'dcb14a', box: [[-0.035, 0.02], [1.79, 1.84], [0.2, 0.35]] });
+FIXES.lamp_moth.unshift({ from: 'f2e8d0', to: 'b8925c', box: [[0.1, 0.25], [0.65, 0.8], [0.1, 0.25]] });
+// Eine Augenhöhle der Motte liegt doppelt: Die Tusche ihrer Kehrseite verdeckte von nah das Leuchten
+FIXES.lamp_moth.unshift({ single: true, box: [[-0.12, 0.12], [0.9, 1.0], [0.2, 0.3]] });
+// Baldur: Das Weiß der Augen lief über die Wangen, die Pupillen waren Kleckse am Rand. Schmale, strenge Augen in Stahlblau unter schwerem Lid
+const stern = (x, y, side, group) => { const at = (l) => l.map(([u, v]) => [x + side * u, y + v]), turn = (l) => (side < 0 ? [...l].reverse() : l); return [
+  { pts: turn(at([[-0.0145, -0.002], [-0.005, -0.0065], [0.006, -0.006], [0.0145, 0.0005], [0.0085, 0.0055], [-0.004, 0.0045]])), tone: 'ece2d6' },
+  { pts: turn(at([[-0.0065, 0.004], [-0.0055, -0.003], [0, -0.0062], [0.0055, -0.003], [0.006, 0.005]])), tone: '4d7ba3' },
+  { pts: turn(at([[-0.0028, 0.0035], [-0.0024, -0.0012], [0, -0.0028], [0.0024, -0.0012], [0.0028, 0.004]])), tone: '1c1622' },
+  { pts: turn(at([[-0.0165, -0.0015], [-0.004, 0.0038], [0.0085, 0.0046], [0.017, 0.0005], [0.0095, 0.0085], [-0.0045, 0.0078]])), tone: '4b3530' },
+].map((shape) => ({ lift: 0.0015, group, plane: true, ...shape })); };
+FIXES.cap_shield = [
+  { from: ['c0b9ab', 'b78b78', 'a06047', '170905', 'c9b09b', '7c5c48', 'b2a799', 'a3978a'], to: 'e7c8ac', box: [[-0.079, 0.06], [1.876, 1.9165], [0.03, 0.3]] },
+  { draw: [...stern(-0.05, 1.897, -1, 'eye1'), ...stern(0.036, 1.897, 1, 'eye2')] },
+];
