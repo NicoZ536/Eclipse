@@ -51,7 +51,7 @@ async function shoot(out) {
       page.on('pageerror', (e) => { bad++; console.log('Fehler', name, e.message.slice(0, 600)); }); page.on('console', (m) => { if (m.type() === 'error' && !/GPU stall/.test(m.text())) { bad++; console.log('Fehler', name, m.text().slice(0, 600)); } });
       await page.addInitScript(still); if (device === 'iphone') await page.addInitScript(phone); await page.addInitScript(counter);
       await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${s.url}&q=${tier}`, { timeout: 300000 }); await page.waitForFunction(() => window.__dev || window.__ready !== undefined, null, { timeout: 300000 });
-      const key = `${file(name)}-${device}-${tier}`; await page.evaluate(() => { __last.mute(true); }); await page.evaluate(s.set);
+      const key = `${file(name)}-${device}-${tier}`; await page.evaluate(() => { __last.mute(true); }); await page.evaluate(s.set); await page.evaluate(s.run, 4); /* erste Bilder: Was dabei einmalig hochgeladen wird, zählt nicht je Bild */
       // Weiterlaufen und mitzählen; das letzte Bild entsteht im selben Zug wie das Auslesen, sonst wäre die Leinwand schon geleert
       await page.evaluate(([film]) => { const r = film ? __render : __dev.render, f = r.frame.bind(r); r.frame = (...x) => { f(...x); __last.frame(); }; __last.start(); }, [!!s.film]); await page.evaluate(s.run, COUNT);
       const report = await page.evaluate(([film, source, folge]) => { __last.stop(); const r = film ? __render : __dev.render; return { ...__last.report([film ? r.back.scene : r.scene], source, r.gl.info.programs, folge), leinwand: `${r.gl.domElement.width}x${r.gl.domElement.height}`, mass: r.perf.pixelRatio }; }, [!!s.film, source, folge]);
@@ -89,7 +89,7 @@ async function compare(from, to) {
 function show(dir, scene) {
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.json') && (!scene || f.startsWith(file(scene))))) {
     const key = f.slice(0, -5), r = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')); console.log(brief(key, r)); if (!scene) continue;
-    console.log(`Leinwand ${r.leinwand}, Dichte ${r.mass}; je Bild`, JSON.stringify(r.jeBild)); console.table(r.durchgaenge.map(({ folge: _, ...q }) => q)); for (const q of r.durchgaenge) if (q.folge && q.aufrufe > 1) console.log(q.was, q.folge); console.log('Abfragen', JSON.stringify(r.abfragen), 'Speicher', JSON.stringify(r.speicher)); console.table(r.hochladen.slice(0, 30)); console.table(r.programme.slice(0, 40).map(({ vs: _v, fs: _f, ...q }) => q));
+    console.log(`Leinwand ${r.leinwand}, Dichte ${r.mass}; je Bild`, JSON.stringify(r.jeBild)); console.table(r.durchgaenge.map(({ folge: _, ...q }) => q)); for (const q of r.durchgaenge) if (q.folge && q.aufrufe > 1) console.log(q.was, q.folge); console.log('Aufrufe an die Grafik', JSON.stringify(r.rufe)); console.log('Abfragen', JSON.stringify(r.abfragen), 'Speicher', JSON.stringify(r.speicher)); console.table(r.hochladen.slice(0, 30)); console.table(r.programme.slice(0, 40).map(({ vs: _v, fs: _f, ...q }) => q));
   }
 }
 const [mode, x, y] = a; let end = 0; if (mode === 'auf' && x) end = await shoot(x); else if (mode === 'gegen' && y) end = await compare(x, y); else if (mode === 'zeig' && x) show(x, y); else { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]); end = 1; }
