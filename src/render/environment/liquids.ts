@@ -99,7 +99,7 @@ void main(){ vec2 P=vW.xz*(uLayer>.5?1.25:1.); float t=uTime*(uLayer>.5?1.5:1.);
 /** Wassertöne je Region, gedämpft (Umgebung bleibt unter 25 % Sättigung) */
 export const WATER_TONE: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#2f3f6c', '#8190b6'], woods: ['#3a526a', '#879fa8'], valtheris: ['#2f3560', '#7f86ae'], sanctum: ['#345a74', '#86a8b4'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'], morningland: ['#5a6a80', '#b4b8a8'], frostcrown: ['#4c607c', '#a2b4c8'], lightsands: ['#2f6470', '#8fb8ac'], skychain: ['#3e4c78', '#93a2c4'], mistsea: ['#2c4650', '#7d9a98'], undercity: ['#3c4a48', '#7f8f80'] };
 const CRUST = '#6a5c5e';
-/** Überstand über den Kartenrand wie beim Gelände */ const PAD = 8;
+/** Überstand über den Kartenrand wie beim Gelände */ const PAD = 20;
 /** Nebelmeer: Das Boot fährt bis an den Kartenrand, dahinter geht die See weiter */ const PAD_SEA = 40;
 /** Abgrund: weiter, weil die tiefe Fläche schräg eingesehen wird */ const PAD_VOID = 32;
 
