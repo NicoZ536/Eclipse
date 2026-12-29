@@ -6,7 +6,7 @@ const REST = 430;
 const at = async (p, panel, o = {}) => {
   if (o.scale) await p.evaluate((x) => window.__app.updateSettings((s) => { s.uiScale = x; }), o.scale);
   await play(p, 'hub', o.cls ?? 'guardian', o.lvl ?? 7); if (o.prep) await p.evaluate(o.prep);
-  await p.evaluate((x) => window.__app.emit('panel', x), panel); await p.waitForTimeout(150); if (!o.home) await into(p, o.tab);
+  await p.evaluate((x) => window.__app.emit('panel', x), panel); await p.locator('.window').first().waitFor({ timeout: 30000 }); /* Fenster laden beim ersten Mal nach */ await p.waitForTimeout(150); if (!o.home) await into(p, o.tab);
   for (const s of o.click ?? []) { await press(p, s); await p.waitForTimeout(60); }
 };
 /** Gruppe in der Zuflucht, dann ein Gebäude */

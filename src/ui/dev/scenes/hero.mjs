@@ -13,7 +13,7 @@ const outfit = (page, count = 46) => page.evaluate(async (n) => {
 }, count);
 /** Sichere Ränder eines iPhones mit Dynamic Island: quer 59/59/21, hochkant 59/34. Kleine Telefone haben keine. */
 const notch = (page) => page.evaluate(() => { const land = innerWidth > innerHeight; if (Math.max(innerWidth, innerHeight) < 800 || Math.min(innerWidth, innerHeight) > 480) return; for (const [k, v] of Object.entries(land ? { '--sl': 59, '--sr': 59, '--sb': 21 } : { '--st': 59, '--sb': 34 })) document.documentElement.style.setProperty(k, v + 'px'); });
-const open = async (page, panel = 'inventory', cls, lvl = 12, region = 'hub') => { await play(page, region, cls, lvl); await outfit(page); await page.evaluate((x) => window.__app.emit('panel', x), panel); await page.waitForTimeout(150); };
+const open = async (page, panel = 'inventory', cls, lvl = 12, region = 'hub') => { await play(page, region, cls, lvl); await outfit(page); await page.evaluate((x) => window.__app.emit('panel', x), panel); await page.locator('.window').first().waitFor({ timeout: 30000 }); /* Fenster laden beim ersten Mal nach */ await page.waitForTimeout(150); };
 /** In den Wäldern mit Funden im Bündel; `keep` lässt die Meldungen stehen. */
 const run = async (page, keep = false) => {
   await play(page, 'woods', 'guardian', 12); await outfit(page, 24); await page.waitForTimeout(600); await page.evaluate(async () => {

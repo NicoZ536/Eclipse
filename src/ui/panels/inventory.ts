@@ -177,7 +177,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
   };
   const count = h('small.bag-count');
   const draw = () => {
-    if (!app.character) return; const n = hero().inventory.length; hideTip(); const k = runItems().length; setText(count, `${n} von ${INVENTORY_CAP}${k ? ` + ${k} ${k === 1 ? 'Fund' : 'Funde'}` : ''}`); setClass(count, 'bad', n >= INVENTORY_CAP - 5);
+    if (!app.character) return; const n = hero().inventory.length; hideTip(); const k = runItems().length; setText(count, `${n}${k && ui.phone ? '' /* sonst schiebt die Zahl den letzten Reiter aus der Kopfzeile */ : ` von ${INVENTORY_CAP}`}${k ? ` + ${k} ${k === 1 ? 'Fund' : 'Funde'}` : ''}`); setClass(count, 'bad', n >= INVENTORY_CAP - 5);
     if (multi) for (const u of [...multi]) if (!hero().inventory.some((i) => i.uid === u && !i.locked)) multi.delete(u);
     if (sel && !lookup(sel)) sel = null; redraw(purseHost, [purse(ui)]); redraw(nav, [bookTabs(ui, 'bag', (t) => ui.open('character', t))]); drawDoll(); drawBag(); drawDetail(); signature = sign();
   };
