@@ -21,7 +21,7 @@ export function dryFeet(m: LevelMap): LevelMap {
   for (let s = 0; s < pool.length; s++) { if (pool[s] || !wet(s)) continue; const id = size.length, part = [s]; pool[s] = id; for (let k = 0; k < part.length; k++) for (const d of [1, -1, w, -w]) { const j = part[k]! + d; if (!pool[j] && wet(j)) { pool[j] = id; part.push(j); } } size.push(part.length); }
   if (size.length < 2) return m;
   const spots: Spot[] = m.props.flatMap((p) => { const s = !p.hidden && (DRY.test(p.kind) || GOODS.test(p.kind) || (EITHER.test(p.kind) && p.collide > 0)) ? propSpot(p) : null; return s ? [s] : []; });
-  for (const i of m.interactables) { const s = i.kind === 'lore' || i.kind === 'campfire' || i.kind === 'breakable' || i.kind === 'chest' || (i.kind === 'quest' && (FLOODED.has(m.regionId) || DRY.test(String(i.data.look ?? '')))) ? thingSpot(i) : null; if (s) spots.push(s); }
+  for (const i of m.interactables) { const s = i.kind === 'lore' || i.kind === 'campfire' || i.kind === 'merchant' || i.kind === 'npc' || i.kind === 'shrine' || i.kind === 'breakable' || i.kind === 'chest' || (i.kind === 'quest' && (FLOODED.has(m.regionId) || DRY.test(String(i.data.look ?? '')))) ? thingSpot(i) : null; if (s) spots.push(s); }
   const flooded = FLOODED.has(m.regionId), deep = new Set<number>(); for (let i = w; i < pool.length - w; i++) if (pool[i]) for (const d of [1, -1, w, -w]) if (m.solid[i + d] && m.fill[i + d] === SOLID.water) deep.add(pool[i]!);
   const dry = new Set<number>(), whole = new Set<number>();
   for (const s of spots) {
