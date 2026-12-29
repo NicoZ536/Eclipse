@@ -4,6 +4,7 @@
  * Die Zeiten kommen aus der Simulation; kurze Ausholbewegungen bleiben darum klein, damit nichts schnalzt.
  */
 import type { V3 } from '../core/rig';
+import { GUARDIAN } from './arms_guardian';
 import type { MoveSet } from './clips';
 import type { Key } from './pose';
 import { join, spell, strike, type Move } from './strikes';
@@ -81,4 +82,4 @@ const BOOK: MoveSet = {
   // Bannkapitel: hält das Buch von sich, liest es und schlägt mit der flachen Hand auf die Seite
   cursedbook_h: family([spell({ L: [[0.1, -0.2, 0.76], [0.02, -0.4, 0.7], [0.02, -0.36, 0.7]], dL: [[-0.1, 0.96, 0.2], [0, 0.8, 0.6], [0, 0.8, 0.6]], R: [[-0.2, 0.8, 0.2], [0.24, -0.24, 0.66], [0.24, -0.22, 0.66]], dR: [[0, 0.9, -0.4], [0.5, -0.5, 0.7], [0.5, -0.5, 0.7]], twist: 0.3, pitch: 0.24, sink: 0.18, drive: 0.7, jaw: 0.8 })]),
 };
-export const ARMS: Record<'shade' | 'arcanist' | 'soulcaller', MoveSet> = { shade: SCYTHES, arcanist: { ...FOCUS, ...CRYSTAL }, soulcaller: { ...CROOK, ...BOOK } };
+export const ARMS: Record<'guardian' | 'shade' | 'arcanist' | 'soulcaller', MoveSet> = { guardian: GUARDIAN, shade: SCYTHES, arcanist: { ...FOCUS, ...CRYSTAL }, soulcaller: { ...CROOK, ...BOOK } };
