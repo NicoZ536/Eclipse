@@ -98,7 +98,7 @@ const strife: Add = (p, t, u) => {
 };
 /** Phase 3: Beide zerren auseinander, der Leib pendelt weit, und nach jedem Schlag hängt er einen Augenblick wie abgerissen da */
 const torn: Add = (p, t, u) => {
-  const w = arc(u, 0.05, 0.28, 0.7, 0.88), e = arc(u, 1.7, 2.1, 2.3, 2.75), a = Math.sin(u * 14), b = Math.sin(u * 14 - 0.9); p[C.root + 2]! += 0.36 * a * w; p[C.root + 3]! += 0.12 * w - 0.2 * e; p[C.chest + 2]! -= 0.24 * b * w; p[C.head + 2]! += 0.36 * b * w + 0.2 * e; p[C.R]! -= 0.3 * Math.max(0, a) * w; p[C.L]! += 0.34 * Math.max(0, -a) * w; p[C.R + 1]! -= 0.4 * a * w; p[C.L + 1]! += 0.4 * a * w;
+  const w = arc(u, 0.05, 0.28, 0.7, 0.88), e = arc(u, 2, 2.22, 2.4, 2.8), a = Math.sin(u * 14), b = Math.sin(u * 14 - 0.9); p[C.root + 2]! += 0.36 * a * w; p[C.root + 3]! += 0.12 * w - 0.2 * e; p[C.chest + 2]! -= 0.24 * b * w; p[C.head + 2]! += 0.36 * b * w + 0.2 * e; p[C.R]! -= 0.3 * Math.max(0, a) * w; p[C.L]! += 0.34 * Math.max(0, -a) * w; p[C.R + 1]! -= 0.4 * a * w; p[C.L + 1]! += 0.4 * a * w;
   p[C.spine]! += 0.16 * e; p[C.chest]! += 0.2 * e; p[C.head]! += 0.4 * e; p[C.chest]! += 0.02 * Math.sin(t * 47) * w; for (const h of [C.R, C.L]) p[h + 1]! += (-0.92 - p[h + 1]!) * e * 0.7;
 };
 export const HEART_MOVES: MoveSet = { ...weighted(BASE, HEFT), ...staged(BASE, HEFT, { 2: { add: strife, but: HELD }, 3: { add: torn, but: HELD } }) };

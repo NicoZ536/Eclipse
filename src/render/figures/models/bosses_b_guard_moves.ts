@@ -102,6 +102,7 @@ const BASE: Record<string, Move> = {
     { u: 2.5, R: [0.4, -0.3, 0.5], dR: [0.8, 0, 0.3], hip: [0, -0.18, 0], root: [TURN, 0, 0, 0, 0] }, { u: 3, root: [TURN, 0, 0, 0, 0] }] },
   // Urteil: über die ganze Dauer hebt er die Klinge gegen die Finsternis, dann rammt er sie in den Boden
   fg_judgement: { o: { fullBody: true, blend: 0.3, add: (p, t, u) => { if (u < 1) { const k = u * u; const b = 1.5 * Math.sin(t * 2.5), h = Math.max(0, Math.sin(t * 1.05)) ** 3 * arc(u, 0.2, 0.4, 0.86, 0.95); p[C.chest]! += b * 0.05 - 0.1 * h; p[C.hip + 1]! += b * 0.02 + 0.07 * h; p[C.R + 1]! += 0.08 * h; p[C.head]! -= 0.12 * h; p[C.hip]! += Math.sin(t * 0.8) * 0.04; p[C.hipR + 2]! += Math.sin(t * 1.7) * 0.05; p[C.chest + 1]! += Math.sin(t * 1.7 - 0.5) * 0.07; /* stemmt sie Stoß um Stoß höher */ p[C.R]! += Math.sin(t * 47) * 0.022 * k; p[C.R + 2]! += Math.sin(t * 39) * 0.022 * k; p[C.head + 2]! += Math.sin(t * 43) * 0.02 * k; } } }, k: [
+    { u: 0.024, R: [0, 0.1, 0.7] }, // vor der Schulter hinauf, nicht mitten durch sie
     { u: 0.05, ...at([0, -0.64, 0.04], [0.14, 0, 0], [0.27, 0, 0], [0.21, 0, 0]), head: [0.35, -0.45, 0.3], fR: [-0.12, 0.02, -0.52, 1.1], fL: [0.12, 0, 0.36] },
     { u: 0.12, ...at([0, -0.64, 0.04], [0.15, 0, 0], [0.26, 0, 0], [0.21, 0, 0]), head: [0.3, -0.45, 0.3], fR: [-0.12, 0.02, -0.52, 1.1], fL: [0.12, 0, 0.36] },
     { u: 0.3, R: [0.2, -0.1, 0.72], dR: [0, 0.96, 0.24], hip: [0, -0.3, 0], hipR: [0.06, 0, 0], spine: [0.08, 0, 0], chest: [0, 0, 0], head: [0, 0, 0], fR: [-0.14, 0, -0.26, 0.4], fL: [0.14, 0, 0.26] },
@@ -110,7 +111,7 @@ const BASE: Record<string, Move> = {
     { u: 0.985, R: [0.16, 0.9, 0.2], dR: [0, -0.4, -0.9], hip: [0, 0.12, -0.06], root: [0, 0, 0, 0.1, 0] },
     { u: 1.015, ...at([0, -0.5, 0.06], [0.19, 0, 0], [0.23, 0, 0], [0.19, 0, 0]), head: [0, -0.45, 0.3], fR: [-0.14, 0, -0.5, 1], fL: [0.14, 0, 0.36], root: [0, 0, 0, 0, 0] },
     { u: 1.4, ...at([0, -0.64, 0.05], [0.15, 0, 0], [0.26, 0, 0], [0.21, 0, 0]), head: [0.4, -0.45, 0.3], fR: [-0.12, 0.02, -0.54, 1.15], fL: [0.12, 0, 0.36] },
-    { u: 2.5, ...at([0, -0.64, 0.04], [0.16, 0, 0], [0.26, 0, 0], [0.2, 0, 0]), head: [0.2, -0.45, 0.3], fR: [-0.12, 0.02, -0.52, 1.1], fL: [0.12, 0, 0.36] }, ...grab(0.04, 2.6)] },
+    { u: 2.5, ...at([0, -0.64, 0.04], [0.16, 0, 0], [0.26, 0, 0], [0.2, 0, 0]), head: [0.2, -0.45, 0.3], fR: [-0.12, 0.02, -0.52, 1.1], fL: [0.12, 0, 0.36] }, { u: 2.74, R: [0.06, 0.2, 0.66] }, ...grab(0.04, 2.6)] },
   // Auftritt: kniet auf das Schwert gestützt, hebt den Kopf, reißt die Klinge aus dem Stein, geht in Stellung
   intro: { o: { phased: false, dur: 2.6, fullBody: true, blend: 0.02, add: (p, t, u) => { if (u > 0.4 && u < 0.56) p[C.chest + 1]! += Math.sin(t * 52) * 0.02; } }, k: [
     { u: 0.01, ...at([0, -0.64, 0.04], [0.13, 0, 0], [0.27, 0, 0], [0.22, 0, 0]), head: [0.5, -0.45, 0.3], fR: [-0.12, 0.02, -0.54, 1.15], fL: [0.12, 0, 0.36], two: 1 },
@@ -181,7 +182,7 @@ const shadow: Add = (p, t, u) => {
 };
 /** Phase 3, die Schwingen reißen ihn hoch: Er hängt in ihnen wie an Fäden, die Klinge schleppt nach; ist der Schlag vorbei, bricht er ein und wird wieder aufgezogen */
 const broken: Add = (p, t, u) => {
-  const w = arc(u, 0.1, 0.36, 0.7, 0.9), e = arc(u, 1.75, 2.05, 2.2, 2.5), s = Math.sin(t * 7); const stem = 1 - 0.7 * planted(p); p[C.R + 1]! += 0.3 * e * (1 - stem); p[C.hip + 1]! += (0.09 + 0.02 * s) * w - 0.14 * e * stem; p[C.hipR]! += 0.06 * w; p[C.spine]! -= 0.12 * w - 0.12 * e * stem; p[C.chest]! -= 0.2 * w - 0.14 * e * stem; p[C.chest + 2]! += 0.1 * w; p[C.head]! += 0.3 * w + 0.3 * e; p[C.head + 2]! += (0.34 + 0.04 * s) * w - 0.2 * e; p[C.L]! += 0.2 * w; p[C.L + 1]! += 0.3 * w; p[C.L + 2]! -= 0.24 * w; p[C.fR + 3]! += 0.4 * w; p[C.fL + 3]! += 0.4 * w;
+  const w = arc(u, 0.1, 0.36, 0.7, 0.9), e = arc(u, 1.98, 2.18, 2.3, 2.6), s = Math.sin(t * 7); const stem = 1 - 0.7 * planted(p); p[C.R + 1]! += 0.3 * e * (1 - stem); p[C.hip + 1]! += (0.09 + 0.02 * s) * w - 0.14 * e * stem; p[C.hipR]! += 0.06 * w; p[C.spine]! -= 0.12 * w - 0.12 * e * stem; p[C.chest]! -= 0.2 * w - 0.14 * e * stem; p[C.chest + 2]! += 0.1 * w; p[C.head]! += 0.3 * w + 0.3 * e; p[C.head + 2]! += (0.34 + 0.04 * s) * w - 0.2 * e; p[C.L]! += 0.2 * w; p[C.L + 1]! += 0.3 * w; p[C.L + 2]! -= 0.24 * w; p[C.fR + 3]! += 0.4 * w; p[C.fL + 3]! += 0.4 * w;
 };
 export const GUARD_MOVES: MoveSet = { ...weighted(BASE, HEFT), ...staged(BASE, HEFT, {
   2: { add: shadow },
