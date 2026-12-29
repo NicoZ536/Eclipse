@@ -3,6 +3,7 @@ import type { Actor, SimEvent } from '../../contracts/sim';
 import type { Ui, View } from '../core/ctx';
 import { posing } from '../../input/targeting';
 import { h, setClass, setFlag, setStyle, setText } from '../core/dom';
+import { num1 } from '../core/format';
 import { awayMates, memberFor, readParty } from '../core/party';
 import { BossBar } from './boss';
 import { BoardLines, MenuButtons, Objective } from './corner';
@@ -86,7 +87,7 @@ export function createHud(ui: Ui): View {
   const survey = () => { measureSpace(space, ui.root); slot(); active().measured?.(f); for (const p of parts) p.measured?.(f); };
   const slow = () => {
     f.calm = calm(); setFlag(el, 'calm', f.calm); setFlag(el, 'hub', session.state.run.phase === 'hub'); setFlag(el, 'crowd', inRows(f)); const show = app.settings.showFps, p = ui.render.perf; setStyle(fps, 'display', show ? '' : 'none');
-    if (show) setText(fps, `${Math.round(p.fps)} B/s · ${p.frameMs.toFixed(1)} ms · ${p.drawCalls} Aufrufe · ${Math.round(p.triangles / 1000)}k`);
+    if (show) setText(fps, `${Math.round(p.fps)} Bilder/s · ${num1(p.frameMs)} ms · ${p.drawCalls} Aufrufe · ${Math.round(p.triangles / 1000)}k`);
     active().slow?.(f); for (const x of parts) x.slow?.(f); if ((spaceT -= SLOW) <= 0) { spaceT = 0.3; space.stale = true; }
   };
   return {
