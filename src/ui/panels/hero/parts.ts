@@ -4,7 +4,7 @@ import { RARITY_COLOR, RESOURCE_IDS, RESOURCE_NAME } from '../../../contracts/id
 import { canAfford, costText, type Cost } from '../../../meta/actions';
 import type { Ui } from '../../core/ctx';
 import { h, type Child } from '../../core/dom';
-import { num } from '../../core/format';
+import { nbsp, num } from '../../core/format';
 import { icon } from '../../icons/icon';
 import { rarityMark } from './raritymark';
 
@@ -15,7 +15,7 @@ export const costRow = (c: Cost): HTMLElement => h('span.res-row', RESOURCE_IDS.
 export function confirmReset(ui: Ui, what: string, cost: Cost): Promise<boolean> {
   const free = !costText(cost), poor = !canAfford(ui.app.profile, cost);
   if (poor) { ui.audio.ui('error'); ui.toast(`Zurücksetzen kostet ${costText(cost)}.`, 'bad'); return Promise.resolve(false); }
-  return ui.confirm({ title: `${what} zurücksetzen?`, text: free ? 'Du bekommst alle Punkte zurück. Mit deinem Trainingsplatz kostet das nichts.' : `Du bekommst alle Punkte zurück.\nPreis: ${costText(cost)}`, yes: 'Zurücksetzen' });
+  return ui.confirm({ title: `${what} zurücksetzen?`, text: free ? 'Du bekommst alle Punkte zurück. Mit deinem Trainingsplatz kostet das nichts.' : `Du bekommst alle Punkte zurück.\nPreis: ${nbsp(costText(cost))}`, yes: 'Zurücksetzen' });
 }
 /** Punktestand als Rauten, ab sieben als Zahl. */
 export const points = (n: number, one: string, many: string): Child => h('p.points', { class: n ? 'has' : '' }, n && n <= 6 ? Array.from({ length: n }, () => h('i')) : n ? h('b', n) : null, h('span', n ? `${n <= 6 ? n + ' ' : ''}${n === 1 ? one : many} frei` : `Keine freien ${many}`));

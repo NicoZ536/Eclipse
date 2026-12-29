@@ -1,4 +1,5 @@
 /** Regeln, die den Karten nach dem Bau den letzten Schliff geben (gen/trim, firm, shore, regions/free_kit): was sich an fertigen Karten messen lässt. */
+import { buildField, slim } from '../src/render/environment/field';
 import { describe, expect, it } from 'vitest';
 import './helpers';
 import { GROUND, SOLID, type RegionId } from '../src/contracts/ids';
@@ -40,6 +41,27 @@ describe('Kartenregeln', () => {
     }
     expect(seen).toBeGreaterThan(40); expect(bad).toEqual([]);
   }, 240000);
+  it('Zäune, Kisten, Fässer und Tafeln stehen an Land, und es bleiben keine Pfützenreste', () => {
+    const bad: string[] = [], crumbs: string[] = []; let seen = 0, things = 0, wetThings = 0;
+    const dry = regionCases([1, 5, 9], ['ashlands', 'citadel', 'frostcrown', 'lightsands', 'morningland']).map((c) => ({ name: c.name, m: generateLevel(c.spec) }));
+    for (const { name, m } of [...maps(), ...dry]) {
+      if (m.regionId === 'sanctum' || m.regionId === 'mistsea') continue; const wet = (x: number, z: number) => { const i = cell(m, x, z); return !m.solid[i] && m.ground[i] === GROUND.shallow; };
+      for (const p of m.props) if (open(m, p) && /^(fence|crate|barrel|urn|table|sacks|garden_bench)$/.test(p.kind) && !m.interactables.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) { seen++; if (feet(propSpot(p)!).some(([x, z]) => wet(x, z))) bad.push(`${name}: ${at(p)}`); }
+      for (const i of m.interactables) if ((i.kind === 'lore' || i.kind === 'breakable') && !i.data.event) { things++; if (wet(i.x, i.z)) wetThings++; }
+      const done = new Uint8Array(m.ground.length), pool = (i: number) => m.ground[i] === GROUND.shallow && !m.solid[i];
+      for (let s = 0; s < done.length; s++) { if (done[s] || !pool(s)) continue; const part = [s]; let lake = false; done[s] = 1; for (let k = 0; k < part.length; k++) for (const d of [1, -1, m.w, -m.w]) { const j = part[k]! + d; if (m.solid[j] && m.fill[j] === SOLID.water) lake = true; if (!done[j] && pool(j)) { done[j] = 1; part.push(j); } } if (part.length < 7 && !lake) crumbs.push(`${name}: ${s % m.w},${Math.floor(s / m.w)} ${part.length} Felder`); }
+    }
+    expect(seen).toBeGreaterThan(300); expect(bad).toEqual([]); expect(crumbs).toEqual([]); /* Mitten in einem weiten Becken gibt es keine trockene Stelle in der Nähe */ expect(wetThings / things).toBeLessThan(0.02);
+  }, 240000);
+  it('Feuer und Lager der Jagd brennen nie im Wasser', () => {
+    const bad: string[] = []; let seen = 0;
+    for (const c of questCases(11).filter((o) => /^(hunt|sanctum|woods)_/.test(o.name))) { const m = generateLevel(c.spec); for (const i of m.interactables) if (i.kind === 'campfire' || i.kind === 'hunt_camp') { seen++; if (open(m, i as never) && m.ground[cell(m, i.x, i.z)] === GROUND.shallow) bad.push(`${c.name}: ${i.kind} ${i.x.toFixed(1)},${i.z.toFixed(1)}`); } }
+    expect(seen).toBeGreaterThan(15); expect(bad).toEqual([]);
+  }, 60000);
+  it('schmale Kanäle behalten ihr Bett: Ihr Grund liegt überall unter dem Wasserspiegel', () => {
+    const m = generateLevel(questCases(11).find((c) => c.name.startsWith('sanctum_oracle@'))!.spec), f = buildField(m), lane = slim(m.w, m.h, (i) => !!m.solid[i] && f.near[i] === SOLID.water), bad: string[] = []; let seen = 0;
+    lane.forEach((v, i) => { if (!v) return; seen++; const x = (i % m.w) + 0.5, z = Math.floor(i / m.w) + 0.5; if (f.heightAt(x, z) > -0.3) bad.push(`${x},${z}`); }); expect(seen).toBeGreaterThan(60); expect(bad).toEqual([]);
+  });
   it('Gleise brechen nicht: Zwei Stücke in einer Flucht liegen nie knapp nebeneinander', () => {
     const bad: string[] = []; let pairs = 0;
     for (const { name, m } of maps().concat(questCases(7).filter((c) => /^(chain_rivets|doors_links|ash_pay)@/.test(c.name)).map((c) => ({ name: c.name, m: generateLevel(c.spec) })))) {

@@ -129,6 +129,13 @@ describe('Begleiter', () => {
   it('bekommen zwischen zwei Wellen eine Heilkugel, wenn niemand heilt', () => { for (const [mate, n] of [['c_healer', 0], ['c_guardian', 1], ['c_hunter', 1]] as const) { const w = at(mate); breather(w, w.map.spawn); expect(w.state.pickups.filter((p) => p.kind === 'health'), mate).toHaveLength(n); } });
 });
 
+describe('Rückwege in alte Gebiete', () => {
+  const hp = (id: string, foe: 'drowned' | 'lost') => { const m = MISSIONS.find((x) => x.id === id)!, s = specOf(m, 101), w = new World({ ...spec(m.site.region, s.seed), quest: s.quest }); hero(w, 'guardian', 30); const e = w.spawnEnemy(foe, 40, 40, { level: 20 }), was = e.stats.maxHp; scaleEnemy(w, e); return e.stats.maxHp / was / (1 + 19 * 0.12) / 1.25; };
+  it('machen Gegner höchstens doppelt so zäh, im Heiligtum weniger, wie in den Aufträgen dort', () => {
+    expect(hp('chain_workshop', 'lost')).toBeCloseTo(2, 1); expect(hp('sea_sailmakers', 'lost')).toBeCloseTo(2, 1); for (const id of ['sea_charts', 'doors_bath']) expect(hp(id, 'drowned'), id).toBeCloseTo(1.65, 1);
+  });
+});
+
 describe('Trugbilder', () => {
   it('vergehen schnell: Kein Heilzauber holt sie zurück, und der falsche Priester ist in endlicher Zeit besiegt', () => {
     const m = MISSIONS.find((x) => x.id === 'sanctum_liar')!, s = specOf(m, 301 * 101); let seen = 0;

@@ -8,9 +8,11 @@ const up = (lo, hi) => [[-0.6, 0.6], [lo, hi], [-0.6, 0.6]];
 const OSRIC = [
   ...[[-0.093, -0.028], [0.021, 0.076]].map((x) => ({ from: ['f7f1eb', '2a2024', 'a8967c', 'bd8d79', '86765f'], to: 'd2c9b3', box: [x, [1.757, 1.838], [0.15, 0.225]], dots: true })),
   { clear: 168, box: [[-0.105, 0.09], [1.755, 1.835], [0.16, 0.222]] },
-  { draw: [...eyes(-0.007, 1.8005, 0.0555, { w: 0.0235, h: 0.0145, slant: -0.17, peak: -0.06, round: 2.3, droop: 0.1, bag: 0.6, big: 0.82, iris: '8a9a94', lash: '4a3a36', white: 'f3ece0', skin: 'c0b09a' }, { left: { w: 0.0205 } }), ...lips(-0.004, 1.6605, { w: 0.034, smile: -0.004, up: 0.003, low: 0.006, bow: 0.3, lip: '9a6a60', lipLow: 'b08272', rim: '4d302e' })] },
+  { draw: [...eyes(-0.007, 1.8005, 0.0555, { w: 0.0235, h: 0.0145, slant: -0.17, peak: -0.06, round: 2.3, droop: 0.1, bag: 0.6, big: 0.82, cover: 1.24, seal: 0.22, iris: '8a9a94', lash: '4a3a36', white: 'f3ece0', skin: 'c0b09a' }, { left: { w: 0.0205 } }), ...lips(-0.004, 1.6605, { w: 0.034, smile: -0.004, up: 0.003, low: 0.006, bow: 0.3, lip: '9a6a60', lipLow: 'b08272', rim: '4d302e' })] },
 ];
 /** Frauke, junge Schmiedin, fest und wach: Mandelaugen in Bernstein mit Wimpern, geschwungener Mund mit Amorbogen */
+/** Fraukes Brauen: kräftig, innen breit, nach außen schmaler. Die Vorlage hatte sie mit gezackter Unterkante */
+const BROWS = [[[[-0.0985, -0.0945, -0.086, -0.076, -0.066, -0.056, -0.046, -0.038, -0.0325, -0.0305], [1.7315, 1.7288, 1.7283, 1.7278, 1.7275, 1.7277, 1.7284, 1.7297, 1.7322, 1.736], [1.7338, 1.7378, 1.7423, 1.7457, 1.7482, 1.7496, 1.7503, 1.7494, 1.7472, 1.744]]], [[[-0.0005, 0.002, 0.007, 0.014, 0.021, 0.028, 0.034, 0.0405], [1.7345, 1.7307, 1.7278, 1.7262, 1.7256, 1.7253, 1.726, 1.7285], [1.7378, 1.7403, 1.7418, 1.7422, 1.7416, 1.7402, 1.738, 1.735]]]].map(([[xs, low, high]], i) => ({ rows: [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => xs.map((x, k) => [x, low[k] + v * (high[k] - low[k])])), us: xs.map((_, k) => (2 * k) / (xs.length - 1) - 1), bind: [0, 1, 2, 3, 4, 5].map(() => () => ({ head: 1 })), lift: [0.0008, 0.0016, 0.002, 0.002, 0.0016, 0.0008], tight: true, tone: '7d3b34' /* nicht der Ton der Vorlage: Gezeichnetes färbt das Werkzeug nicht um */, group: `brow${i}` }));
 const FRAUKE = [
   { from: '696566', to: '30355a', box: [[-0.2, 0.2], [1.03, 1.12], [-0.12, 0.04]], dots: true }, // graue Flecken hinten auf der Hose
   { slim: 700, spare: [[-0.25, 0.25], [1.45, 2.0], [-0.4, 0.5]] }, // Platz für die harten Kanten in der Spieldatei
@@ -18,7 +20,8 @@ const FRAUKE = [
   { ease: 40, box: [[-0.07, 0.09], [0.7, 0.87], [0.19, 0.3]] }, { ease: 25, box: [[0.11, 0.23], [0.66, 0.86], [0.13, 0.26]] }, // Falte darüber, deren Flanke hell aufblitzte, und die Stufe im Saum
   ...[[-0.103, -0.043], [0.0, 0.056]].map((x) => ({ from: ['f7f1ee', '161010', 'e6cdc3', 'b67d6c', '765246', 'd9d4d2', '994a3f', 'efb89f'], to: 'ecc6ad', box: [x, [1.665, 1.722], [0.13, 0.2]], dots: true })),
   { from: 'a0503f', to: 'ecc6ad', box: [[-0.06, 0.04], [1.59, 1.63], [0.15, 0.24]] },
-  { draw: [...eyes(-0.019, 1.6945, 0.0495, { w: 0.0215, h: 0.013, slant: 0.14, peak: 0.16, round: 2.4, droop: 0.04, lashes: 2, iris: 'c07f2c', lash: '3a1a16', white: 'f9f3ec', skin: 'd3a08a' }, { left: { w: 0.019 } }), ...lips(-0.0085, 1.614, { w: 0.029, smile: 0.0025, up: 0.0055, low: 0.0075, bow: 0.7, lip: 'b05c50', lipLow: 'c47566', rim: '60292a' })] },
+  ...[[-0.0985, -0.028], [-0.001, 0.0345]].map((x) => ({ from: ['7c3a33', '994a3f'], to: 'ecc6ad', box: [x, [1.718, 1.7535], [0.165, 0.21]], dots: true })), // gezackte Brauen der Vorlage: Haut darüber, darauf neu gezeichnet
+  { draw: [...eyes(-0.019, 1.6945, 0.0495, { w: 0.0215, h: 0.013, slant: 0.14, peak: 0.16, round: 2.4, droop: 0.04, lashes: 2, iris: 'c07f2c', lash: '3a1a16', white: 'f9f3ec', skin: 'd3a08a' }, { left: { w: 0.019 } }), ...lips(-0.0085, 1.614, { w: 0.029, smile: 0.0025, up: 0.0055, low: 0.0075, bow: 0.7, lip: 'b05c50', lipLow: 'c47566', rim: '60292a' }), ...BROWS] },
 ];
 /** Arnulf, ihr Vater, seit hundert Jahren am Amboss: schmale, müde Augen in mattem Bernstein, schwere Lider, tiefe Tränensäcke. Der Bart verdeckt den Mund. `Z`: Tiefe des Gesichts, je Datei anders */
 const arnulf = (Z) => [
@@ -145,6 +148,7 @@ export const FIXES = {
   ],
   // Zimmermädchen, das lieber zuhört: große graublaue Augen mit Wimpern, kleiner Mund mit klarem Bogen
   npc_lore: [
+    { from: 'dccfb4', to: 'deb394', box: [[-0.12, 0.12], [1.555, 1.66], [0.07, 0.13]], dots: true }, { from: '8a5a3b', to: '4a3426', box: [[-0.12, 0.12], [1.59, 1.68], [0.055, 0.085]], dots: true }, // helle Splitter über den Brauen und an den Schläfen, orange Flecken am Haubenrand
     { ease: 14, box: [[-0.32, 0.32], [0.3, 0.82], [0.08, 0.5]] }, { from: ['5e6c92', '4c5c86'], to: 'f6f0e2', box: [[-0.12, 0.1], [0.4, 0.62], [0.08, 0.5]] }, // Kerben in der Schürze, durch die das Kleid schaute
     { from: ['170605', '4a3426', '6e4e38', 'dccfb4', 'bea389'], to: 'deb394', box: [[-0.07, 0.072], [1.532, 1.569], [0.09, 0.14]] },
     { from: 'a45a4e', to: 'deb394', box: [[-0.04, 0.035], [1.46, 1.49], [0.09, 0.15]] },
@@ -158,6 +162,7 @@ export const FIXES = {
   ],
   // Der Kräftige: dunkle, ruhige Augen unter dem Hutrand, breit und kantig, gerader Mund im Bart
   npc_woodcutter: [
+    { from: 'a4493c', to: 'c89978', box: [[-0.08, 0.03], [1.51, 1.64], [0.1, 0.2]] }, // rote Hemdsplitter an Wange, Nase und Braue
     { from: ['a4493c', '6f2f2a'], to: '54423a', box: [[0.19, 0.32], [0.86, 0.99], [0.05, 0.26]] }, { from: '82766b', to: '4f4c55', box: up(0.3, 0.6) }, // Tasche und Hose
     { from: ['3a2c26', '6b4a30'], to: 'c89978', box: [[-0.056, 0.047], [1.556, 1.5885], [0.09, 0.16]] },
     { from: ['c89978', 'b68a69'], to: '6b4a30', box: [[-0.055, 0.05], [1.474, 1.497], [0.14, 0.21]] },
@@ -221,7 +226,7 @@ export const FIXES = {
     ...sockets(-0.0075, 1.6215, 0.0585, 0.032, 0.023), { draw: [...eyes(-0.0075, 1.6215, 0.0585, { w: 0.0245, h: 0.0138, slant: -0.13, peak: 0.08, round: 2.3, droop: 0.16, bag: 0.5, iris: '7a8648', lash: '45332a', white: 'f1e9db', skin: 'bf9273' }), ...lips(-0.0085, 1.51, { w: 0.041, bite: 0.0018, reach: 1, smile: 0.007, up: 0.0036, low: 0.0075, bow: 0.25, lip: 'a8644f', lipLow: 'c1806a', rim: '5c3227' })] },
   ],
 
-  npc_mule: [{ from: ['4a3d3b', '75645a'], to: '8d7a68', box: [[0.2, 0.35], [1.08, 1.17], [-0.4, -0.29]], dots: true }, { from: ['4a3d3b', '75645a'], to: '8d7a68', box: [[-0.35, -0.2], [1.08, 1.17], [-0.45, -0.29]], dots: true } /* dunkle Knubbel auf der Kruppe */, { from: '6e403f', to: '75645a' }],
+  npc_mule: [{ from: ['4a3d3b', '75645a'], to: '8d7a68', box: [[0.2, 0.35], [1.08, 1.17], [-0.4, -0.29]], dots: true }, { from: ['4a3d3b', '75645a'], to: '8d7a68', box: [[-0.35, -0.2], [1.08, 1.17], [-0.45, -0.29]], dots: true } /* dunkle Knubbel auf der Kruppe */, { from: '6e403f', to: '75645a' }, { from: 'b04a36', to: '74464a', exact: true } /* Decke: das reine Rot leuchtete im warmen Licht grell orange */],
   // Dunkle Kehlen unter den Schultern: Seit der Arm starr ist, liegen sie beim Ausholen frei und sähen aus wie ein Loch
   colossus: [{ from: '5c5674', to: '8d88a0', box: [[0.38, 0.95], [1.38, 1.95], [-0.6, 0.6]], dots: true }, { from: '5c5674', to: '8d88a0', box: [[-0.95, -0.38], [1.38, 1.95], [-0.6, 0.6]], dots: true }],
   tomb_guard: [{ from: '4d434b', to: 'a98e68', box: [[-0.8, 0.8], [1.0, 1.95], [-0.5, 0.5]], dots: true }],
@@ -238,7 +243,7 @@ export const FIXES = {
     { cling: '8d88a6', box: up(1.78, 1.84), outward: [0.007, 0.012, 0.05] }, // das äußere Brauenende stand an der Schläfe ab
   ],
   // Reste des Helmbuschs auf der Kuppel: blaue Flecken und ein schwarzer Schlitz; ringsum ist sie Stahl
-  guardian: [{ from: ['c4c4d0', '130e11', '3a3a48', '555c6c', '6b7284', 'b5a78c'], to: 'ebdfc6', box: [[-0.2, 0.2], [1.8, 2.1], [-0.3, 0.14]] }, { from: ['c4c4d0', '130e11', '3a3a48', '555c6c', '6b7284'], to: 'ebdfc6', box: [[-0.2, 0.2], [1.87, 2.1], [0.1, 0.3]] },
+  guardian: [{ from: ['c4c4d0', '130e11', '3a3a48', '555c6c', '6b7284', 'b5a78c'], to: 'ebdfc6', box: [[-0.2, 0.2], [1.8, 2.1], [-0.3, 0.14]] }, { from: ['c4c4d0', '3a3a48', '555c6c', '6b7284'], to: 'ebdfc6', box: [[-0.06, 0.06], [1.66, 1.8], [-0.3, -0.12]] } /* blaues Dreieck am Hinterkopf */, { from: ['c4c4d0', '130e11', '3a3a48', '555c6c', '6b7284'], to: 'ebdfc6', box: [[-0.2, 0.2], [1.87, 2.1], [0.1, 0.3]] },
     // Der Sehschlitz bestand aus verwaschenen Lichtflecken
     { from: ['ffd58a', 'b5a78c', '3a3a48', '555c6c', '6b7284'], to: 'ebdfc6', box: [[-0.16, 0.16], [1.74, 1.87], [0, 0.3]] }, { draw: [1, -1].flatMap((g) => slit(g, 0.003, 1.838, { from: 0.03, to: 0.108, h: 0.0095, tone: 'ffe3ae', glow: 0.8, frame: '2b2530' })) }],
   soulcaller: [{ flat: -0.078, box: [[-0.14, 0.14], [0.98, 1.15], [-0.2, -0.078]] } /* Gürtelknoten am Rücken stach durch den Umhang */, { from: '5ff0dc', to: '160f24' },
@@ -260,7 +265,7 @@ const GLOW = {
 };
 for (const [name, [marks, box, most]] of Object.entries(GLOW)) FIXES[name] = [...(FIXES[name] ?? []), { marks, box, most }];
 // Saum der bodenlangen Roben: Die Kettenspitzen lagen 18 bis 54 cm unter dem Boden, der Rock klappte im Stand zufällig um
-for (const [name, hem] of [['mist_witch', ['robe']], ['tide_priest', ['robe', 'cape']], ['eclipse_acolyte', ['robe']]]) FIXES[name] = [...(FIXES[name] ?? []), { hem }];
+for (const [name, hem, floor] of [['mist_witch', ['robe'], 0.09], ['tide_priest', ['robe', 'cape']], ['eclipse_acolyte', ['robe']], ['npc_maera', ['cope']], ['c_healer', ['robe']], ['fleet_captain', ['schoss']], ['soulcaller', ['cape', 'robe', 'front']], ['arcanist', ['cape', 'robe', 'fp'], 0.02 /* höher kürzte es den Umhang, und im Sprung flöge er durchs Haar */]]) FIXES[name] = [...(FIXES[name] ?? []), { hem, ...(floor && { floor }) }];
 // Farbreste der Vorlage: Kleckse von Kopfputz und Goldrand auf der linken Hälfte der Maske, Licht auf der Nase des Helms, ein heller Splitter im Brustpelz
 FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'd0a052', 'a99abf', 'cfc2dc', '8d7aa8'], to: 'fff8ec', box: [[-0.16, 0.17], [1.6, 1.9], [-0.18, 0.05]] });
 FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'a99abf', 'cfc2dc', 'eec8db'], to: 'fff8ec', box: [[0.07, 0.17], [1.84, 1.96], [-0.165, 0.05]] });

@@ -341,7 +341,7 @@
 .finale{position:absolute;inset:0;display:none;place-content:center;justify-items:center;text-align:center}
 .finale.on{display:grid;animation:soft-in .6s ease-out}
 .finale::before{content:'';position:absolute;inset:0;background:var(--hatch-paper),#0b0a10b8}.finale.lost::before{background:var(--hatch-paper),#0b0a10de}
-.finale>*{position:relative}.finale h2{font-size:3rem;color:var(--gold);-webkit-text-stroke-width:6px}.finale.lost h2{color:var(--mist)}.finale p{font-size:1.2rem;color:var(--moon);max-width:min(68vh,44vw);text-wrap:balance}.finale .zone-rule{width:min(20rem,60vw)}
+.finale>*{position:relative}.finale h2{font-size:3rem;color:var(--gold);-webkit-text-stroke-width:6px}.finale.lost h2{color:var(--mist)}/* hochkant ist der Kreis nur gut halb so breit wie das Bild */@media (max-width:1040px){#ui:not(.phone) .finale h2{font-size:min(3rem,4.6vw)}}.finale p{font-size:1.2rem;color:var(--moon);max-width:min(68vh,44vw);text-wrap:balance}.finale .zone-rule{width:min(20rem,60vw)}
 /* schwarze Sonne hinter dem Schlusswort */
 .fin-sun{position:absolute;left:50%;top:50%;width:min(190vh,120vw);aspect-ratio:1;transform:translate(-50%,-50%)}.fin-sun svg{position:absolute;inset:0}.fin-sun path{fill:#a9772f}.finale.lost .fin-sun path{fill:#3d3447}
 .fin-sun::before{content:'';position:absolute;inset:29%;border-radius:50%;background:var(--hatch-paper),#0b0a10;border:1.5px solid var(--line)}.finale.lost .fin-sun::before{border-color:#57493a}

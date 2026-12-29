@@ -38,9 +38,10 @@ describe('Altar der vier Wege in der Zuflucht', () => {
   it('öffnet sein Fenster und trägt bis dahin das Zeichen für Neues', () => {
     const { w, a, altar, run, log } = home(); run(0.1); expect(altar.data).toMatchObject({ path: 'guardian', news: [a.id] }); InteractableHandlers.get('path_altar').use!(w, altar, a); run(0.1); expect(log).toContainEqual({ type: 'panel', playerId: a.id, panel: 'altar' }); expect(altar.data.news).toEqual([]);
   });
-  it('weist genau einmal auf sich hin und nie vor der ersten Mission', () => {
+  it('weist genau einmal auf sich hin, nie vor der ersten Mission und nicht mitten im ersten Rundgang', () => {
     const says = (flags: string[]) => { const h = home('shade', flags); h.run(20); return h.log.filter((e) => e.type === 'toast' && e.text.includes('Altar der vier Wege')).length; };
-    expect(says(['prolog_done', 'talk_veyra_start'])).toBe(1); expect(says(['prolog_done', 'told_path_altar'])).toBe(0); expect(says(['prolog_done', 'saw_path_altar'])).toBe(0); expect(says([])).toBe(0); expect(says(['boss_hollow_stag'])).toBe(1);
+    const toured = ['prolog_done', 'talk_veyra_start', 'talk_talla_start', 'talk_brannoc_start'];
+    expect(says(toured)).toBe(1); /* erst nach dem Rundgang: Bis dahin schickt ihn das Ziel zu Talla und Brannoc, und Gold hat er noch keins */ for (const n of [1, 2, 3]) expect(says(toured.slice(0, n))).toBe(0); expect(says(['prolog_done', 'told_path_altar'])).toBe(0); expect(says(['prolog_done', 'saw_path_altar'])).toBe(0); expect(says([])).toBe(0); expect(says(['boss_hollow_stag'])).toBe(1);
   });
   it('tauscht die Figur im Leuchten, nicht vorher', () => {
     const { w, a, setup, run, log, altar } = home(); run(0.1); w.command(a.id, { cmd: 'setup', setup: setup('arcanist'), turn: true }); run(GATHER * 0.6); expect([a.defId, altar.data.path, altar.data.turn]).toEqual(['guardian', 'arcanist', true]); expect(fx(log)).toEqual(['path_gather']);

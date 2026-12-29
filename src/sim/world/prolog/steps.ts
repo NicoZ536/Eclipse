@@ -17,7 +17,7 @@ import { FIRST_BOONS, restore } from './things';
 import { footing } from '../footing';
 
 export interface Step {
-  id: string; place: PlaceId; /** hier steht man nach einem Sturz oder Neustart wieder auf */ back: [number, number]; /** Wegweiser */ goal: [number, number];
+  id: string; place: PlaceId; /** hier steht man nach einem Sturz oder Neustart wieder auf */ back: [number, number]; /** Wegweiser */ goal: [number, number]; /** Wegweiser zu etwas Beweglichem, solange es das gibt */ seek?: (c: Ctx) => { x: number; z: number } | null;
   aim(c: Ctx): string; /** Rastpunkt, den dieser Schritt eröffnet */ rest?: number;
   /** true = geschafft */ tick(c: Ctx): boolean; /** Was dieser Schritt an der Welt ändert, auch beim Fortsetzen */ done?(c: Ctx): void; /** zurück auf Anfang */ undo?(c: Ctx): void;
   /** Was hier weiterhilft */ need?(c: Ctx): Lesson | null;
@@ -118,7 +118,7 @@ export const STEPS: Step[] = [
     need: near,
   },
   {
-    id: 'ambush', place: 'windfall', back: [175.5, -3.4], goal: [195, 2.2], aim: (c) => (c.f.on < 0 ? GOALS.shrine : alive(c).length ? GOALS.ambush : GOALS.help.replace('{mate}', c.mate?.name ?? 'ihm')),
+    id: 'ambush', place: 'windfall', back: [175.5, -3.4], goal: [195, 2.2], aim: (c) => (c.f.on < 0 ? GOALS.shrine : alive(c).length ? GOALS.ambush : GOALS.help.replace('{mate}', c.mate?.name ?? 'ihm')), seek: (c) => (c.f.on >= 0 && c.mate?.downed && !alive(c).length ? { x: c.mate.x, z: c.mate.z } : null),
     tick(c) {
       const { w, f, mate } = c;
       if (f.on < 0) {

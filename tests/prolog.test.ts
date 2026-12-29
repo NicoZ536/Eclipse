@@ -62,6 +62,13 @@ describe('Erste Mission: niemand bleibt hängen', () => {
     const at: [string, number][] = [], { w, p } = prologWorld({}); for (let i = 0; i < 60 * 12; i++) { input(w, p.id, i < 60 * 3 ? { mx: -0.7, mz: -0.7 } : {}); w.step(); for (const e of w.drain()) if (e.type === 'bark') at.push([e.text, w.state.time]); }
     expect(at[0]![0]).toBe(prologLines('c_guardian').road.text); expect(at[0]![1]).toBeGreaterThan(4.6);
   });
+  it('„Hilf … auf“ weist den Weg zum Gefährten, danach wieder die Straße entlang', () => {
+    const off: number[] = []; let after = 0;
+    playProlog({ cls: 'guardian', seed: 2, also: (w) => {
+      const { goal, objective } = w.state.run, mate = w.state.actors.find((a) => a.kind === 'companion'), id = STEPS[flowOf(w).i]!.id;
+      if (w.state.tick % 15 === 0 && /^Hilf /.test(objective ?? '') && mate?.downed) off.push(Math.hypot(goal!.x - mate.x, goal!.z - mate.z)); else if (id === 'cross' && mate) after = Math.max(after, Math.hypot(goal!.x - mate.x, goal!.z - mate.z));
+    } }); expect(off.length).toBeGreaterThan(0); expect(Math.max(...off)).toBeLessThan(1.5); expect(after).toBeGreaterThan(3);
+  }, 30000);
   it('der Gefährte rafft sich irgendwann selbst auf', () => {
     const r = playProlog({ cls: 'arcanist', seed: 2, also: (w, p) => { if (STEPS[flowOf(w).i]!.id !== 'ambush' || w.state.actors.some((a) => a.team === 'foes' && !a.dead) || !w.heroes.some((h) => h.downed)) return; input(w, p.id, {}); return true; } }); expect(r.phase).toBe('victory');
   }, 30000);

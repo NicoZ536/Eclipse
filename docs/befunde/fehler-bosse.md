@@ -4,7 +4,7 @@ Bereich: alle 32 Bosse und Zwischengegner außer den elf Hauptleuten (`cap_*`, S
 
 ## Kurzfassung
 
-16 Fehler in der ersten Runde, 11 weitere in der Nachbesserung (F17 bis F27), alle behoben. Keine Zeile der Prüfliste ist offen. Was nicht prüfbar war, steht unter „Nicht geprüft“. Nach der gemeinsamen Regel bestätigt nicht der, der behebt: „nachgeprüft“ in der Tabelle heißt hier, dass P4 dasselbe Bild oder dieselbe Messung wiederholt hat. Der Haken einer zweiten Session steht noch aus.
+16 Fehler in der ersten Runde, 11 weitere in der Nachbesserung (F17 bis F27), alle behoben. Keine Zeile der Prüfliste ist offen. Was nicht prüfbar war, steht unter „Nicht geprüft“. Nach der gemeinsamen Regel bestätigt nicht der, der behebt: „nachgeprüft“ in der Tabelle heißt hier, dass P4 dasselbe Bild oder dieselbe Messung wiederholt hat. Session N4 hat alles unabhängig nachgeprüft; die Spalte „nachgeprüft“ in der Prüfliste zeigt seitdem ihre Prüfung, Zeichen und Funde stehen unter „Nachprüfung“.
 
 ## Womit geprüft wurde
 
@@ -53,7 +53,7 @@ Auftrag des Leads: die zuvor bewusst gelassenen Reste beheben.
 | F21 | Amme Edda | Laternenstab sprang nach `ed_hounds`, `ed_sledge`, `ed_lullaby` in einem Bild rund 1,7 m durch die Faust und steckte beim Aufstoßen im Rock | Harter Schalter je Bewegung; gleitet jetzt, und der Fuß des Stabs setzt neben dem Saum auf | `figures.ruck`, Nahansicht |
 | F22 | Zweihändige Gegner, sichtbar bei Frauke | Zweite Hand drehte sich beim Greifen in einem Bild halb herum (`wk_tug`) | Sie bleibt auf dem einmal eingeschlagenen Weg | `figures.ruck` |
 | F23 | Wächter: Ringe, Risse, Urteil, Schattensturm, Taumeln, Tod | Klinge stach beim Aufschlag schräg durch den eigenen Leib; Hörner berührten sie | Die Hand rechnet den Griff aus der wirklichen Haltung nach. Hornberührung: Ringe 9 bis 22 auf 0 %, Schattensturm bis 11 auf 0 %, Tod 15 auf 0 %, Urteil bis 5 auf 0 %, Taumeln 2 % | `figures.hoerner` |
-| F24 | `sg_whirl`, `fc_fogstep` | Kette 1,2 m, Säbel 1,1 m über den Warnkreis hinaus | Die Kette läuft im Bogen nach und bleibt im Kreis. Der Säbel schlägt steil auf die Planken: 0,56 m darüber, das ist etwa die Breite des Getroffenen | `figures.stoss` |
+| F24 | `sg_whirl`, `fc_fogstep` | Kette 1,2 m, Säbel 1,1 m über den Warnkreis hinaus | Die Kette läuft im Bogen nach und bleibt im Kreis. Der Säbel schlägt steiler auf die Planken und reicht noch 0,6 m darüber; der Kreis zählt den halben Leib des Getroffenen (0,45 m) mit | `figures.stoss` |
 | F25 | Runa, `fc_lunge` | Hose blitzte von hinten durch den Mantel | Stoßkörper der Waden und Stiefel größer | Nahansicht aus drei Richtungen von hinten |
 | F26 | `fg_shadowrush`, `al_blind` | Füße glitten | Der Wächter schwebt im Sturm und landet mit Schritten; der Haushofmeister dreht genau auf dem Ballen (Kreis von 31 auf 3 cm) | Messung |
 | F27 | Frauke, Schmiedin und Bewohnerin | Knitterstelle am Schürzensaum | Falte und Stufe in der fertigen Datei geglättet (`nachbesserungen.mjs`) | Nahansicht, `figures.durchblick` |
@@ -85,6 +85,9 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 - F12 kann bei anderen Figuren mit doppelt modellierten Mänteln stecken. `nachbessern.mjs` kann es jetzt überall beheben (`follow`, `tone`, `gap`); bei den übrigen 31 Bossen war nichts dergleichen zu sehen.
 - Die gemeinsamen Teile aus F17, F18, F20 und F22 wirken auf alle Figuren. Helden und Leute sind über die Tests `figures.griff.*`, `figures.motion*` und `figures.alle.*` geprüft, nicht einzeln angesehen.
 
+- **Warnbahnen der Rammläufe** (Hinweis aus P3): Die Formel stimmt, Folgen hat sie keine mehr. Seit F1 trifft ein Sturmlauf nur in der gezeigten Bahn, und der Leib kommt vor ihrem Ende zum Stehen (`to_charge`: 11 m Sprung und 1,15 m Leib bei 12,4 m Bahn). `bosses.warnflaeche` prüft das für alle.
+- **`ai.doors.a`, Glockenwärter:** auf dem eingemischten Stand (817d2f29) grün. Über sieben Gruppen zu acht Kämpfen spart die Regel 19 bis 30 % der Zeit zu ohne Regel, verlangt sind 12 %. Die gemeldeten 240,8 s ließen sich nicht nachstellen.
+
 ## Nicht geprüft
 
 - Echte Telefone und echte Grafikkarten: alle Bilder stammen aus dem Prüfbrowser mit Software-Zeichnung.
@@ -94,7 +97,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 ## Tests auf dem Endstand
 
-`npx tsc --noEmit` ohne Fehler. `figures`, `modelle.spannung`, `render.motion`: 2592 bestanden. `ai`, `audio`, `bosses`, `party.boss`, `midboss`, `render`, `combat`, `laden`: 2884 bestanden. Kein Fehler, kein Test abgeschaltet.
+`npx tsc --noEmit` ohne Fehler. Vollständiger Lauf über `figures`, `modelle`, `render`, `ai`, `audio`, `bosses`, `party.boss`, `midboss`, `combat`, `laden`: 6273 von 6276 bestanden. Die drei übrigen: Runas Säbelweite und ihr Mantel in der mittleren Stufe sind danach behoben und einzeln grün; ein Kameratest lief unter der Last zweier Läufe in die Zeitgrenze und besteht allein (56 von 56). Kein Test abgeschaltet, keine Grenze gelockert.
 
 ## Prüfliste
 
@@ -102,584 +105,657 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `hs_gore`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `hs_toss`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `hs_hoof`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `hs_kick`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `hs_bound`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `hs_charge`, Phasen 1 bis 3 | N, S, K, W, T | F1 | add20bd | ja |
-| `hs_roots`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `hs_call`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `hs_vanish`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `hs_mistrun`, Phasen 1 bis 3 | N, S, K, W, T | F1 | add20bd | ja |
-| `hs_stampede`, Phasen 1 bis 3 | N, S, K, W, T | F1 | add20bd | ja |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | in Ordnung | – | – |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| Kopf, Ohren, Geweih, Kiefer | Ü, T, Nahbilder von vorn und beiden Seiten | Beim ersten Durchgang übersehen, vom Auftraggeber gemeldet: Kopf im Rohmodell gut 50° zur Seite gedreht, Skelett gerade; Gesicht kippte bei jeder Kopfbewegung schräg weg, Schädelteile und Ohren hingen am Hals, Unterkiefer fest | Kopf vor dem Binden gerade gestellt (`skeleton.turn`), Knochen neu zugeordnet | ja: Lead, Stand, Gang, vier Angriffe, Film `b_woods` |
+| `hs_gore`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hs_toss`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hs_hoof`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `hs_kick`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1, N2 |
+| `hs_bound`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hs_charge`, Phasen 1 bis 3 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| `hs_roots`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hs_call`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hs_vanish`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hs_mistrun`, Phasen 1 bis 3 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| `hs_stampede`, Phasen 1 bis 3 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M · N8 |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | in Ordnung | – | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Der Gefallene Wächter (`fallen_guardian`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `fg_cleave`, Phasen 1 bis 3 | N, S, K, W, T | F4, F20 | c7b97c6, 747ad937 | ja |
-| `fg_backswing`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `fg_overhead`, Phasen 1 bis 3 | N, S, K, W, T | F4 | c7b97c6 | ja |
-| `fg_wave`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `fg_shadowrush`, Phasen 1 bis 3 | N, S, K, W, T | F1, F23, F26 | add20bd, 1d355b53, 525933c7 | ja |
-| `fg_fade`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `fg_pools`, Phasen 1 bis 3 | N, S, K, W, T | F5, F18, F23 | c7b97c6, 79dab241, 525933c7 | ja |
-| `fg_rings`, Phasen 1 bis 3 | N, S, K, W, T | F5, F23 | c7b97c6, 525933c7 | ja |
-| `fg_crescent`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `fg_judgement`, Phasen 1 bis 3 | N, S, K, W, T | F5, F23 | c7b97c6, 525933c7 | ja |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | F5 | c7b97c6 | ja |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | F5 | c7b97c6 | ja |
-| Tod | N, S, K, T | F5 | c7b97c6 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `fg_cleave`, Phasen 1 bis 3 | N, S, K, W, T | F4, F20 | c7b97c6, 747ad937 | ja: B, W, Ü · N1, N4 |
+| `fg_backswing`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `fg_overhead`, Phasen 1 bis 3 | N, S, K, W, T | F4 | c7b97c6 | ja: B, W, Ü · N1 |
+| `fg_wave`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `fg_shadowrush`, Phasen 1 bis 3 | N, S, K, W, T | F1, F23, F26 | add20bd, 1d355b53, 525933c7 | ja: B, W, Ü |
+| `fg_fade`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `fg_pools`, Phasen 1 bis 3 | N, S, K, W, T | F5, F18, F23 | c7b97c6, 79dab241, 525933c7 | ja: B, W, Ü |
+| `fg_rings`, Phasen 1 bis 3 | N, S, K, W, T | F5, F23 | c7b97c6, 525933c7 | ja: B, W, Ü |
+| `fg_crescent`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `fg_judgement`, Phasen 1 bis 3 | N, S, K, W, T | F5, F23 | c7b97c6, 525933c7 | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M · N8 |
+| Auftritt | N, S, K, T | F5 | c7b97c6 | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | F5 | c7b97c6 | ja: Ü |
+| Tod | N, S, K, T | F5 | c7b97c6 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Das Ertrunkene Orakel (`drowned_oracle`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `do_tears`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `do_lash`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `do_geysers`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `do_tide`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `do_crosstide`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `do_undertow`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `do_fade`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `do_mirrors`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `do_drown`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `do_gaze`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | in Ordnung | – | – |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `do_tears`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `do_lash`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `do_geysers`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `do_tide`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `do_crosstide`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `do_undertow`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `do_fade`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `do_mirrors`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `do_drown`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `do_gaze`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M · N8 |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | in Ordnung | – | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Karhaz, der Aschefürst (`ash_tyrant`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `at_hammer`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `at_hammer_chain`, Phasen 1 bis 3 | N, S, K, W, T | F6 | 7a3f14c | ja |
-| `at_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `at_sparks`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `at_fissures`, Phasen 1 bis 3 | N, S, K, W, T | F19 | 747ad937 | ja |
-| `at_leap`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `at_ashrain`, Phasen 1 bis 3 | N, S, K, W, T | F19 | 747ad937 | ja |
-| `at_call`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `at_forge`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `at_hunt`, Phasen 1 bis 3 | N, S, K, W, T | F19 | 747ad937 | ja |
-| `at_flood`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | in Ordnung | – | – |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `at_hammer`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `at_hammer_chain`, Phasen 1 bis 3 | N, S, K, W, T | F6 | 7a3f14c | ja: B, W, Ü · N1 |
+| `at_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `at_sparks`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `at_fissures`, Phasen 1 bis 3 | N, S, K, W, T | F19 | 747ad937 | ja: B, W, Ü |
+| `at_leap`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `at_ashrain`, Phasen 1 bis 3 | N, S, K, W, T | F19 | 747ad937 | ja: B, W, Ü |
+| `at_call`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `at_forge`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `at_hunt`, Phasen 1 bis 3 | N, S, K, W, T | F19 | 747ad937 | ja: B, W, Ü |
+| `at_flood`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M · N8 |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | in Ordnung | – | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Das Herz der Eclipse (`eclipse_heart`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `eh_lash`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_thorns`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_nova`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_spiral`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_rifts`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_fold`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_echo_stag`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_echo_guardian`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_echo_oracle`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_echo_tyrant`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_dusk`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_beams`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `eh_sealed`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | in Ordnung | – | – |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `eh_lash`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_thorns`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_nova`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_spiral`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_rifts`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_fold`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_echo_stag`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_echo_guardian`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_echo_oracle`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_echo_tyrant`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_dusk`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_beams`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `eh_sealed`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M · N8 |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | in Ordnung | – | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Edda, die Amme (`frost_nurse`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `ed_swing`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ed_staff`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ed_icicles`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ed_embers`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ed_gather`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ed_storm`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja |
-| `ed_sledge`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja |
-| `ed_hounds`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja |
-| `ed_lullaby`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | in Ordnung | – | – |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `ed_swing`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `ed_staff`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ed_icicles`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ed_embers`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ed_gather`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ed_storm`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja: B, W, Ü |
+| `ed_sledge`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja: B, W, Ü |
+| `ed_hounds`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja: B, W, Ü |
+| `ed_lullaby`, Phasen 1 bis 3 | N, S, K, W, T | F21 | 747ad937 | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M · N8 |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | in Ordnung | – | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Nesrin, die Lichtwärterin (`light_keeper`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `lk_hook`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| `lk_slam`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| `lk_rays`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| `lk_discs`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| `lk_spots`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| `lk_moths`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `lk_turn`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `lk_dawn`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | in Ordnung | – | – |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `lk_hook`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü · N1 |
+| `lk_slam`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
+| `lk_rays`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
+| `lk_discs`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
+| `lk_spots`, Phasen 1 bis 3 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
+| `lk_moths`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `lk_turn`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `lk_dawn`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | in Ordnung | – | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Kapitänin Runa (`fleet_captain`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `fc_saber`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja |
-| `fc_lunge`, Phasen 1 bis 3 | N, S, K, W, T | F12, F25 | c3bea05, 2d7f44a, ef3f4054 | ja |
-| `fc_salvo`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja |
-| `fc_board`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja |
-| `fc_tilt`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja |
-| `fc_crew`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja |
-| `fc_fogstep`, Phasen 1 bis 3 | N, S, K, W, T | F8, F12, F24 | 45d9275, c3bea05, 2d7f44a, ef3f4054 | ja |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | F12 | c3bea05, 2d7f44a | ja |
-| Phasenwechsel | N, S, K, T | F12 | c3bea05, 2d7f44a | ja |
-| Taumeln | N, K, T | F12 | c3bea05, 2d7f44a | ja |
-| Tod | N, S, K, T | F12 | c3bea05, 2d7f44a | ja |
-| Stand und Gang | N, K | F12 | c3bea05, 2d7f44a | ja |
+| `fc_saber`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja: B, W, Ü · N1 |
+| `fc_lunge`, Phasen 1 bis 3 | N, S, K, W, T | F12, F25 | c3bea05, 2d7f44a, ef3f4054 | ja: B, W, Ü |
+| `fc_salvo`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja: B, W, Ü |
+| `fc_board`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja: B, W, Ü |
+| `fc_tilt`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja: B, W, Ü |
+| `fc_crew`, Phasen 1 bis 3 | N, S, K, W, T | F12 | c3bea05, 2d7f44a | ja: B, W, Ü |
+| `fc_fogstep`, Phasen 1 bis 3 | N, S, K, W, T | F8, F12, F24 | 45d9275, c3bea05, 2d7f44a, ef3f4054 | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M |
+| Auftritt | N, S, K, T | F12 | c3bea05, 2d7f44a | ja: S |
+| Phasenwechsel | N, S, K, T | F12 | c3bea05, 2d7f44a | ja: S, Ü |
+| Taumeln | N, K, T | F12 | c3bea05, 2d7f44a | ja: Ü |
+| Tod | N, S, K, T | F12 | c3bea05, 2d7f44a | ja: S |
+| Stand und Gang | N, K | F12 | c3bea05, 2d7f44a | ja: S, Ü |
 
 ### Osric, der Ratsherr (`councilman`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `os_gavel`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `os_keys`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `os_decree`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `os_locks`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `os_hush`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `os_crowd`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `os_witness`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `os_shut`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | in Ordnung | – | – |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `os_gavel`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `os_keys`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `os_decree`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `os_locks`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `os_hush`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `os_crowd`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `os_witness`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `os_shut`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | in Ordnung | – | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Albrecht, der Haushofmeister (`house_steward`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `al_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `al_thrust`, Phasen 1 bis 3 | N, S, K, W, T | F2, F13 | 0ef0b78, c3bea05 | ja |
-| `al_slam`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `al_wax`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `al_rows`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `al_close`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `al_curfew`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `al_staff`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `al_keys`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `al_curtain`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `al_blind`, Phasen 1 bis 3 | N, S, K, W, T | F26 | 1d355b53 | ja |
-| `al_grief`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | in Ordnung | – | – |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `al_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `al_thrust`, Phasen 1 bis 3 | N, S, K, W, T | F2, F13 | 0ef0b78, c3bea05 | ja: B, W, Ü |
+| `al_slam`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `al_wax`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `al_rows`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `al_close`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `al_curfew`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `al_staff`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `al_keys`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `al_curtain`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `al_blind`, Phasen 1 bis 3 | N, S, K, W, T | F26 | 1d355b53 | ja: B, W, Ü |
+| `al_grief`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | in Ordnung | – | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Der Rabenjäger (`raven_hunter`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `rh_thrust`, Phasen 1 und 2 | N, S, K, W, T | F2 | 0ef0b78 | ja |
-| `rh_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `rh_rush`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja |
-| `rh_snares`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `rh_ravens`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `rh_flock`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `rh_thrust`, Phasen 1 und 2 | N, S, K, W, T | F2 | 0ef0b78 | ja: B, W, Ü |
+| `rh_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `rh_rush`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| `rh_snares`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `rh_ravens`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `rh_flock`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Die Mauerhauptfrau (`wall_captain`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `wc_thrust`, Phasen 1 und 2 | N, S, K, W, T | F2 | 0ef0b78 | ja |
-| `wc_bash`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wc_plant`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wc_salvo`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wc_hunt`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wc_call`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `wc_thrust`, Phasen 1 und 2 | N, S, K, W, T | F2 | 0ef0b78 | ja: B, W, Ü |
+| `wc_bash`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wc_plant`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wc_salvo`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wc_hunt`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wc_call`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Der Oberpriester (`high_priest`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `hp_lances`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `hp_staff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `hp_basins`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `hp_surge`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `hp_tide`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `hp_guard`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `hp_lances`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hp_staff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `hp_basins`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hp_surge`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hp_tide`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hp_guard`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M · N8 |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Der Kettenschmied (`chain_smith`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `cs_hammer`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `cs_hammer2`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `cs_back`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `cs_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `cs_lay`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `cs_mend`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `cs_hammer`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `cs_hammer2`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `cs_back`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `cs_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `cs_lay`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `cs_mend`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Der Kettenmeister (`chain_master`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `cm_lash`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `cm_whirl`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `cm_shackle`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `cm_cage`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `cm_clock`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `cm_rain`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | in Ordnung | – | – |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `cm_lash`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `cm_whirl`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N9 |
+| `cm_shackle`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `cm_cage`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `cm_clock`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `cm_rain`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | in Ordnung | – | ja: S, M · N8 |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Halvar, der Schneeräumer (`snow_warden`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `hv_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `hv_push`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `hv_plow`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja |
-| `hv_slam`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `hv_load`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `hv_avalanche`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `hv_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `hv_push`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `hv_plow`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| `hv_slam`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hv_load`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `hv_avalanche`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Wenzel, der Ausrufer (`town_crier`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `wz_bell`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wz_staff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wz_shout`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wz_toll`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wz_plaster`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wz_gather`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wz_proclaim`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `wz_bell`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `wz_staff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wz_shout`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wz_toll`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wz_plaster`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wz_gather`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wz_proclaim`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Gunnar, der Eintreiber (`mill_warden`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `gu_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `gu_chain`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `gu_slam`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `gu_whirl`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `gu_throw`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `gu_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `gu_chain`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `gu_slam`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `gu_whirl`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `gu_throw`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Ulf, der Fallensteller (`lodge_warden`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `ul_jab`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `ul_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `ul_snare`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `ul_traps`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `ul_pounce`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `ul_back`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `ul_jab`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ul_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `ul_snare`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ul_traps`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ul_pounce`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ul_back`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Sigmar, der Verdunkler (`archive_warden`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `sm_staff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `sm_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `sm_snuff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `sm_wax`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `sm_glide`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `sm_blackout`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `sm_staff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `sm_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `sm_snuff`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `sm_wax`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `sm_glide`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `sm_blackout`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M · N8 |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Torge, der Turmwächter (`belfry_warden`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `to_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `to_shove`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `to_slam`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `to_charge`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja |
-| `to_weights`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `to_toll`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `to_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `to_shove`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `to_slam`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `to_charge`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| `to_weights`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `to_toll`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Wiebke, die Badewächterin (`bath_warden`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `bw_ladle`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja |
-| `bw_smash`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja |
-| `bw_bucket`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja |
-| `bw_glaze`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja |
-| `bw_slide`, Phasen 1 und 2 | N, S, K, W, T | F1, F15 | add20bd, 168747d | ja |
-| `bw_pump`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `bw_ladle`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja: B, W, Ü · N1 |
+| `bw_smash`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja: B, W, Ü |
+| `bw_bucket`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja: B, W, Ü |
+| `bw_glaze`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja: B, W, Ü |
+| `bw_slide`, Phasen 1 und 2 | N, S, K, W, T | F1, F15 | add20bd, 168747d | ja: B, W, Ü |
+| `bw_pump`, Phasen 1 und 2 | N, S, K, W, T | F15 | 168747d | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Hakon, der Harpunier (`boat_warden`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `bo_jab`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `bo_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `bo_harpoon`, Phasen 1 und 2 | N, S, K, W, T | F7, F16 | bc4808b, b52f4cc | ja |
-| `bo_stomp`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `bo_rush`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja |
-| `bo_net`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `bo_jab`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `bo_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `bo_harpoon`, Phasen 1 und 2 | N, S, K, W, T | F7, F16 | bc4808b, b52f4cc | ja: B, W, Ü |
+| `bo_stomp`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `bo_rush`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| `bo_net`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Sigrun, die Aufseherin (`forge_warden`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `sg_lash`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `sg_whirl`, Phasen 1 und 2 | N, S, K, W, T | F24 | ef3f4054 | ja |
-| `sg_crack`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `sg_drive`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja |
-| `sg_beat`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `sg_links`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `sg_lash`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `sg_whirl`, Phasen 1 und 2 | N, S, K, W, T | F24 | ef3f4054 | ja: B, W, Ü |
+| `sg_crack`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `sg_drive`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| `sg_beat`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `sg_links`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3, F9 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Egil, der Rußmann (`kiln_warden`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `kw_poke`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `kw_rake`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `kw_kettle`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `kw_embers`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `kw_haul`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja |
-| `kw_stoke`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3, F9, F11 | 6f8bbe9, 516d3a5 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `kw_poke`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `kw_rake`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `kw_kettle`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `kw_embers`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `kw_haul`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| `kw_stoke`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3, F9, F11 | 6f8bbe9, 516d3a5 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Kasimir, der Kettenführer (`chain_marshal`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `ka_chain`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| `ka_thrust`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| `ka_grab`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| `ka_stomp`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| `ka_call`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `ka_jar`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| `ka_drops`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| `ka_links`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `ka_chain`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü · N1 |
+| `ka_thrust`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
+| `ka_grab`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
+| `ka_stomp`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
+| `ka_call`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ka_jar`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
+| `ka_drops`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
+| `ka_links`, Phasen 1 und 2 | N, S, K, W, T | F10 | 516d3a5 | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Frauke, die Schmiedin (`chain_daughter`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `wk_swing`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `wk_strike`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `wk_throw`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `wk_dash`, Phasen 1 bis 3 | N, S, K, W, T | F1 | add20bd | ja |
-| `wk_lanes`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `wk_tug`, Phasen 1 bis 3 | N, S, K, W, T | F22 | 79dab241 | ja |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `wk_swing`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wk_strike`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wk_throw`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wk_dash`, Phasen 1 bis 3 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| `wk_lanes`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wk_tug`, Phasen 1 bis 3 | N, S, K, W, T | F22 | 79dab241 | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Arnulf, der alte Schmied (`chain_father`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `ar_slam`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ar_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ar_rings`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ar_whirl`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ar_ingots`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| `ar_tug`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `ar_slam`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ar_sweep`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `ar_rings`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ar_whirl`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `ar_ingots`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `ar_tug`, Phasen 1 bis 3 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Sönke, der Netzmeister (`net_master`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `nm_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `nm_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `nm_net`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `nm_drag`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja |
-| `nm_rows`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `nm_hook`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `nm_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `nm_net`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `nm_drag`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| `nm_rows`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Gesche, die Glöcknerin (`fog_ringer`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `fr_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `fr_drop`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `fr_rings`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `fr_notes`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `fr_toll`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `fr_echo`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `fr_swing`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `fr_drop`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `fr_rings`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `fr_notes`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `fr_toll`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `fr_echo`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Harm, der Bootsmann (`wreck_bosun`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `wb_chop`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wb_split`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wb_ram`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja |
-| `wb_hail`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wb_masts`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `wb_crew`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `wb_chop`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `wb_split`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wb_ram`, Phasen 1 und 2 | N, S, K, W, T | F1 | add20bd | ja: B, W, Ü |
+| `wb_hail`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wb_masts`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `wb_crew`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
 
 ### Mechthild, die Weberin (`cloth_weaver`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `me_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `me_flap`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `me_shuttle`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `me_lanes`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `me_threads`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `me_shroud`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `me_mend`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| `me_call`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | – |
-| Kamera im Kampf | M, K | F14 | cfa8e75 | ja |
-| Auftritt | N, S, K, T | in Ordnung | – | – |
-| Phasenwechsel | N, S, K, T | in Ordnung | – | – |
-| Taumeln | N, K, T | in Ordnung | – | – |
-| Tod | N, S, K, T | F3 | 6f8bbe9 | ja |
-| Stand und Gang | N, K | in Ordnung | – | – |
+| `me_sweep`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü · N1 |
+| `me_flap`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `me_shuttle`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `me_lanes`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `me_threads`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `me_shroud`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `me_mend`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| `me_call`, Phasen 1 und 2 | N, S, K, W, T | in Ordnung | – | ja: B, W, Ü |
+| Kamera im Kampf | M, K | F14 | cfa8e75 | ja: S, M |
+| Auftritt | N, S, K, T | in Ordnung | – | ja: S |
+| Phasenwechsel | N, S, K, T | in Ordnung | – | ja: S, Ü |
+| Taumeln | N, K, T | in Ordnung | – | ja: Ü |
+| Tod | N, S, K, T | F3 | 6f8bbe9 | ja: S |
+| Stand und Gang | N, K | in Ordnung | – | ja: S, Ü |
+
+## Nachprüfung (Session N4)
+
+Alle 38 Bosse und fünf Zwischengegner, also auch die elf Hauptleute: 43 Figuren mit 299 Fähigkeiten in jeder Phase, dazu Auftritt, Phasenwechsel, Taumeln, Tod und Belohnung. Neun neue Funde, alle behoben. Was die Spalte „nachgeprüft“ bedeutet:
+
+| Zeichen | Prüfung |
+|---|---|
+| B | Bilderbogen der letzten Phase auf dem ausgebesserten Stand: jede Fähigkeit kurz vor dem Treffer, beim Treffer und 0,26 s danach. Frühere Phasen sind gemessen, nicht einzeln angesehen |
+| S | Echtes Spiel mit Oberfläche auf 852x393 und 1600x900: Auftritt, Kampf in erster und späterer Phase, Phasenwechsel, Tod, Belohnung; sechs Bilder je Boss und Größe |
+| W | Messung in jeder Phase und Fassung: Waffe gegen Warnfläche und Warnfläche gegen Treffer in beide Richtungen, auch gegen Begleiter und zu viert |
+| Ü | Messung der Übergänge in Schritten von 1/120 s: Handlung in Handlung, Taumeln beim Ausholen und im Schlag, Phasenwechsel, Losgehen |
+| M | Messung Kamera mit der wirklichen Scheitelhöhe jedes Modells |
+
+Klang ist nur über die Tests geprüft (`audio.boss*`), nicht angehört.
+
+### Funde
+
+| Nr. | Wo | Was | Ursache und Behebung | Commit | Test |
+|---|---|---|---|---|---|
+| N1 | 41 Fähigkeiten von 32 Figuren, am stärksten `fg_cleave`, `ed_swing`, `at_sweep`, `to_swing` | Die Waffe fuhr auf Körperhöhe bis zu 5 m neben der Warnfläche durch die Helden, ohne zu treffen | Ausholen und Ausschwingen reichen weiter als der angesagte Bogen. Die Figur kennt jetzt ihre Warnfläche (`fence` in `figure.ts`): Daneben schwingt die Waffe über Kopfhöhe (`overHeads`), und der Schlag endet an der Fläche (`keepWithin`, beide `biped.ts`). Einzelne Bewegungen sind steiler gelegt | 6c6bfc36, 3a1bc274, ae48db9e, 61898875 | `bosses.waffe` |
+| N2 | `hs_kick` (Hirsch, Auskeilen), `hot_chain` (Kettenschmied) | Der Tritt nach hinten traf nie. Wer in seiner Warnfläche stand, blieb unversehrt | `shapeReach` zählte einen Versatz nach hinten als kürzere statt als längere Reichweite, die Suche fand hinter dem Hirsch niemanden. P4s Test prüfte nur „kein Treffer außerhalb“ | 3d4ee30f | `bosses.warnflaeche`, jetzt auch „innerhalb wird getroffen“ |
+| N3 | `ha_feint` (Hanno, zweite Phase) | Der dritte Stich reichte 2,3 m über die Bahn hinaus | Der Satz nach vorn kam zur Bahn hinzu. Satz 3 statt 4 m, Bahn 3,7 statt 2,8 m; er kommt so weit wie vorher | 61898875 | `bosses.waffe` |
+| N4 | `fg_cleave` (Wächter) | Die Klinge war länger als der gezeigte Kegel | Kegel 6,2 statt 5,6 m, das ist die Länge der Klinge | 3a1bc274 | `bosses.waffe` |
+| N5 | Hauptleute und Kettenmeister | Pose sprang in einem Bild (dieselbe Ursache wie F20) | Eine zweite Stelle legte Schlüssel dicht neben vorhandene (`over` in `captains_force.ts`), ersetzt sie jetzt | b794d609 | `figures.ruck` mit Hauptleuten, `figures.uebergang` |
+| N6 | Taumeln mitten im Schlag | Die gehobene Waffe klappte in einem Bild um (Nebenwirkung von N1) | Sie senkt sich weich | ae48db9e | `figures.uebergang` |
+| N7 | Leere Hände, auch bei Helden mit Zauberwaffen | Hand drehte sich zu Beginn des Schlags in einem Bild (Nebenwirkung der Ausweichfeder F17) | Drehung wächst stetig mit dem Schlag | 5c0056d7 | `figures.uebergang`, `figures.ruck` |
+| N8 | Kamera, sichtbar bei Orakel und Herz auf dem Telefon | Kopf stand trotz F14 hinter der Bossleiste | Kamera und Test schätzten die Höhe mit 2,3 mal Größe; Krone, Geweih und Hut ragen bis 2,9 mal Größe auf. `crowns.ts` enthält die am Modell gemessenen Scheitel | b0fef2a1 | `render.scheitel`, `render.camera` |
+| N9 | `cm_whirl` (Kettenmeister) | Die Schwungspur lag in der Schrägsicht hinten außerhalb der Warnfläche | Die Spur hing auf Brusthöhe der großen Figur. Bei Gegnern liegt sie höchstens 1,2 m hoch, wie bei den übrigen Wirbeln | 2a1cf9cd | `render.fx.wirbel` |
+
+### Die bekannten Punkte
+
+- **Kapitänin Runa, Nebelschritt (F24):** Der Säbel reicht jetzt 3,4 m weit, der Warnkreis 3,6 m. Kein Überstand mehr in Bild und Messung.
+- **Waffenspringen in Übergängen:** N5 bis N7. Danach findet die Messung bei keiner der 43 Figuren einen Einzelbildsprung. Ausgenommen sind die Armbrustschüsse `tw_aim` und `tw_snap`: Der Ruck der linken Hand ist der Rückstoß.
+- **Rammbahnen und Sprünge:** Gezeigte Fläche und Treffer decken sich in jeder Phase, auch gegen Begleiter und zu viert. Einziger Fehler war N2.
+- **Wärter `belfry`:** Seine Regel lohnt sich. Der Test ist mit vier verschiedenen Startwerten grün.
+- **Waffen weichen dem Leib weich aus (F17):** Alle zwölf Heldenwaffen und die vier Begleiter in Lauf, Ketten, Ausweichen, Treffern und Übergängen gegen den Stand vor P4 gemessen und angesehen. Kein Zittern, keine gelöste Hand, die Waffe steckt nirgends tiefer im Leib als vorher. Einzige Nebenwirkung war N7.
+
+### Hauptleute
+
+Sie fehlen in der Prüfliste oben (Bereich von P3). Jede Zeile gilt für alle Phasen.
+
+| Figur | Fähigkeiten | nachgeprüft | Fund |
+|---|---|---|---|
+| Rurik (`cap_houndmaster`) | `rk_leash`, `rk_three`, `rk_whistle`, `rk_fetch`, `rk_snare`, `rk_run` | ja: B, S, W, Ü, M | N1 |
+| Gerlind (`cap_banner`) | `gl_pole`, `gl_wave`, `gl_plant`, `gl_sabre`, `gl_pennant`, `gl_vault` | ja: B, S, W, Ü, M | N1, N8 |
+| Baldur (`cap_shield`) | `bd_bash`, `bd_gate`, `bd_ram`, `bd_shove`, `bd_swing`, `bd_planks` | ja: B, S, W, Ü, M | – |
+| Tjark (`cap_drummer`) | `tj_mallet`, `tj_belly`, `tj_roll`, `tj_throw`, `tj_march` | ja: B, S, W, Ü, M | – |
+| Imke (`cap_ferryman`) | `im_pole`, `im_sweep`, `im_anchor`, `im_haul`, `im_glide`, `im_tide` | ja: B, S, W, Ü, M | N1 |
+| Veit (`cap_surgeon`) | `vt_scalpel`, `vt_saw`, `vt_syringe`, `vt_ether`, `vt_flasks`, `vt_step` | ja: B, S, W, Ü, M | N1 |
+| Alma (`cap_powder`) | `ap_poke`, `ap_barrel`, `ap_crackers`, `ap_fuse`, `ap_hop`, `ap_roll` | ja: B, S, W, Ü, M | – |
+| Bodo (`cap_chainer`) | `kn_swing`, `kn_lash`, `kn_shackle`, `kn_haul`, `kn_charge`, `kn_stomp` | ja: B, S, W, Ü, M | – |
+| Selma (`cap_watcher`) | `tw_aim`, `tw_snap`, `tw_volley`, `tw_butt`, `tw_shift`, `tw_baskets` | ja: B, S, W, Ü, M | – |
+| Hanno (`cap_twins`) | `ha_lunge`, `ha_bow`, `ha_shards`, `ha_split`, `ha_feint`, `ha_swap` | ja: B, S, W, Ü, M | N1, N3 |
+| Ottmar (`cap_quarter`) | `ot_keys`, `ot_ladle`, `ot_belly`, `ot_stores`, `ot_tumble`, `ot_dress` | ja: B, S, W, Ü, M | N1 |
+
+### Bewusst so gelassen
+
+- **Restüberstände bis 1,2 m** in einzelnen Bildern der schnellsten Schwünge (`at_sweep`, `ul_sweep`, `wb_chop`). Die Spitze legt dort je Bild über einen Meter zurück; der Test erlaubt 0,9 m und einen halben Bildweg. Mehr Heben würde die Schläge verbiegen.
+- **Lose Ketten in der linken Hand** (`rk_leash`, `rk_three`, `cm_lash`): Sie pendeln neben der Fläche, geschlagen wird mit rechts.
+- **`al_slam`, zweite Phase:** Der linke Unterarm dreht sich im Schlag schnell, das ist der Schlag selbst.
+
+### Für andere Bereiche
+
+- **N2 (Leute):** Begleiterin Arkanistin: im Lauf von hinten ein dunkler Fleck am Rock (Futter), vorn ein brauner Splitter.
+- **P1/N1 (Helden):** Die schnellsten Heldenschläge legen je Bild über einen Meter zurück; das war vor P4 schon so.
+
+### Für den Lead
+
+- Drei Dinge spürt man im Kampf: Der Hirsch trifft jetzt mit dem Auskeilen (N2), der Schwerthieb des Wächters zeigt und trifft 6,2 statt 5,6 m (N4), und Hannos dritter Stich beginnt weiter vorn (N3).
+- Der Kameratest „niemand zieht …“ lief auf langsamen Rechnern in seine Zeitgrenze, auch ohne meine Änderungen. Er ist nach Bildgröße in vier Tests geteilt, Umfang und Grenze sind gleich.
+- Die Kamera öffnet sich bei großen Bossen etwas weiter als vorher (N8).
+- Nicht geprüft: echte Telefone und Grafikkarten, alle Bilder stammen aus dem Prüfbrowser mit Software-Zeichnung.
