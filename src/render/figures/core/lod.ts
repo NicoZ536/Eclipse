@@ -3,6 +3,7 @@
  * Punkte am selben Ort und Knochen (Farb- und Kantennähte) wandern immer gemeinsam: es entstehen keine Risse. Leuchtende Teile, der Kopf und dünne Einzelteile werden feiner gerastert.
  */
 import * as THREE from 'three';
+import { madeOrder } from './order';
 import { borrowTable, finishSteps, hypot3, pickPoints, returnTable, type KeyTable, type Steps } from './tables';
 
 export interface ThinOpts { /** Rasterweite des Körpers in Metern; 0 = unverändert */ body: number; /** Rasterweite der Umrisshülle */ hull: number; /** Anteil der Fläche, den jedes Einzelteil behalten muss */ keep: number; /** Einzelteile mit weniger Oberfläche (m²) entfallen, sofern sie nicht leuchten oder an einem feinen Knochen sitzen (Brauen, Lippen) */ drop?: number; /** Knochen mit halber Rasterweite */ fine?: Set<number>; /** Auftrag in Metern: So weit rückt die Oberfläche nach außen, dünne Teile um mehr, breite um weniger. Die Kontur der Nachbearbeitung frisst am Rand zwei Bildpunkte, dünne Glieder und Klingen wären sonst nur noch Tusche. */ swell?: number; /** Teile mit kleinerem mittleren Halbmesser verlieren die Umrisshülle: Auf Horn, Stab und Klinge deckte sie im Spielbild die ganze Farbe zu, der Tuscherand der Nachbearbeitung genügt dort */ bare?: number; /** Feiner als dieser Anteil der Rasterweite wird kein kurzes Teil gerastert, auch wenn es dabei Fläche verliert; 0 = notfalls unverändert */ least?: number }
@@ -21,10 +22,10 @@ function area2(Q: Float32Array | Float64Array, a: number, b: number, c: number):
 
 /** Vorlage und entstehendes Netz */
 class Thinner {
-  readonly src: Uint16Array; readonly P: Float32Array; readonly N: Float32Array; readonly C: Float32Array; readonly H: Float32Array; readonly M: Uint8Array; readonly B: Uint8Array; readonly nv: number;
+  readonly src: Uint16Array | Uint32Array; readonly P: Float32Array; readonly N: Float32Array; readonly C: Float32Array; readonly H: Float32Array; readonly M: Uint8Array; readonly B: Uint8Array; readonly nv: number;
   /** je neuem Punkt seine Vorlage und Lage; je Punkt der Vorlage sein neuer Punkt */ readonly from: Int32Array; readonly pos: Float32Array; readonly idOf: Int32Array; readonly index: Int32Array; n = 0; ni = 0; /** Zelle je neuem Punkt */ readonly cell: Int32Array; /** Gewichte der Vorlage; Vorlage für die Knochenbindung je neuem Punkt */ readonly W: Float32Array; readonly tie: Int32Array;
   constructor(readonly g: THREE.BufferGeometry) {
-    const arr = <T>(n: string) => g.getAttribute(n).array as unknown as T; this.src = g.index!.array as Uint16Array; this.P = arr('position'); this.N = arr('normal'); this.C = arr('color'); this.H = arr('hatchDir'); this.M = arr('aMat'); this.B = arr('skinIndex');
+    const arr = <T>(n: string) => g.getAttribute(n).array as unknown as T; this.src = madeOrder(g); this.P = arr('position'); this.N = arr('normal'); this.C = arr('color'); this.H = arr('hatchDir'); this.M = arr('aMat'); this.B = arr('skinIndex');
     const nv = (this.nv = this.P.length / 3); this.from = new Int32Array(nv); this.pos = new Float32Array(nv * 3); this.idOf = new Int32Array(nv).fill(-1); this.index = new Int32Array(this.src.length); this.cell = new Int32Array(nv); this.W = arr('skinWeight'); this.tie = new Int32Array(nv);
   }
   result(body: number): THREE.BufferGeometry {
