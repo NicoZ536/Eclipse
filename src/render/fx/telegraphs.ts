@@ -63,7 +63,7 @@ export const isSafe = (z: Zone) => z.team === 'heroes' && z.look !== 'hand_mirro
  * Trefferformen rücken um das Stück vor (`ahead`), das der Angreifer bis zum Treffer zurücklegt.
  */
 const shapes = new WeakMap<AbilityDef, { shape: Shape; aim: boolean; at: number; ahead: number }[]>();
-function warnShapes(d: AbilityDef) {
+export function warnShapes(d: AbilityDef) {
   let l = shapes.get(d); if (l) return l; const hits = d.hits ?? NO_HITS; l = [];
   if (d.telegraph) l.push({ shape: d.telegraph, aim: hits[0]?.origin === 'aim', at: hits[0]?.at ?? 0, ahead: 0 });
   else if (d.telegraph !== null) for (const h of hits) { const aim = h.origin === 'aim'; if (l.length < 4 && !l.some((o) => o.aim === aim && JSON.stringify(o.shape) === JSON.stringify(h.shape))) l.push({ shape: h.shape, aim, at: h.at, ahead: aim || !d.lunge || d.active <= 0 ? 0 : d.lunge * Math.min(1, h.at / d.active) }); }

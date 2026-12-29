@@ -37,7 +37,7 @@ reg(Abilities,
   // Der Anker kommt am Seil zurück und bringt mit, wer im Weg steht.
   heavy('im_haul', 'Anker einholen', 12, 0.9, 9, { anim: 'attack2', turn: 0.8, recover: 0.7, hits: [{ at: 0.05, shape: { k: 'rect', l: LEN, w: 2.2 }, damage: 0.7, heavy: true, knockback: -4, fx: 'anchor_haul' }] }),
   // Nur auf nassem Boden: Sie stößt sich ab und rutscht quer durch den Raum.
-  heavy('im_glide', 'Leinen los', 14, 0.95, 4, { anim: 'dash', turn: 1.6, active: 1, lunge: 14, recover: 0.7, unblockable: true, telegraph: { k: 'rect', l: 15.2, w: 2.6 }, tags: ['charge', 'heavy'], onActive: ({ a }) => { a.mem.gliding = true; }, ...rush({ dmg: 1.4, width: 1.3, knockback: 3 }) }),
+  heavy('im_glide', 'Leinen los', 14, 0.95, 4, { anim: 'dash', turn: 1.6, active: 1, lunge: 14, recover: 0.7, unblockable: true, telegraph: { k: 'rect', l: 16, w: 2.6 }, tags: ['charge', 'heavy'], onActive: ({ a }) => { a.mem.gliding = true; }, ...rush({ dmg: 1.4, width: 1.3, knockback: 3 }) }),
   heavy('im_tide', 'Bugwelle', 13, 1, 9, { element: 'ice', anim: 'slam', turn: 2, recover: 0.8, telegraph: null, onActive: ({ w, a, aim }) => { for (const o of [-0.45, 0, 0.45]) groundWave(w, a, aim + o, { look: 'bow_wave', element: 'ice', len: 11, width: 2, speed: 9, from: 1.5, arm: 0.8, dmg: 0.8, knockback: 2, status: [{ id: 'wet', dur: 5 }] }); } }),
 );
 /** Führt der Weg zu (x, z) über nassen Boden? Sie selbst muss darauf stehen. */

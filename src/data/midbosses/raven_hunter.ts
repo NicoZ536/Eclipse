@@ -29,10 +29,10 @@ function snares(w: World, a: Actor) {
 const dive = (w: World, a: Actor, dir: number, n: number, gap: number, arm: number) => { for (let i = 0; i < n; i++) { const d = dir + (i - (n - 1) / 2) * gap; area(w, a, { x: a.x, z: a.z, rot: d, shape: { k: 'rect', l: 13, w: 1.7, offset: a.radius * 0.6 }, look: 'raven_dive', element: 'shadow', arm: arm + Math.abs(i - (n - 1) / 2) * 0.08, dmg: 0.85, knockback: 0.6 }); } };
 
 reg(Abilities,
-  foe('rh_thrust', 'Spießstoß', 3.6, 0.6, 1.6, { anim: 'thrust', lunge: 0.8, active: 0.18, recover: 0.5, turn: 3, telegraph: { k: 'rect', l: 4.6, w: 1.3 }, hits: [{ at: 0.04, shape: { k: 'rect', l: 3.9, w: 1.3 }, damage: 1.05, knockback: 0.8 }] }),
+  foe('rh_thrust', 'Spießstoß', 3.6, 0.6, 1.6, { anim: 'thrust', lunge: 0.8, active: 0.18, recover: 0.5, turn: 3, telegraph: { k: 'rect', l: 4.1, w: 1.3 }, hits: [{ at: 0.04, shape: { k: 'rect', l: 3.9, w: 1.3 }, damage: 1.05, knockback: 0.8 }] }),
   foe('rh_hook', 'Hakenschwung', 2.9, 0.65, 2.4, { anim: 'sweep', turn: 3, recover: 0.6, hits: [{ at: 0.02, shape: { k: 'cone', r: 3.4, arc: 2.5 }, damage: 1, knockback: 1.4, status: [{ id: 'bleed', dur: 3 }] }] }),
   // Die Jagd geradeaus: Wer ihn gegen einen Baum lockt, bekommt ihn taumelnd.
-  heavy('rh_rush', 'Sauhatz', 9, 0.95, 8, { anim: 'dash', turn: 2.2, active: 0.55, recover: 0.8, lunge: 8.5, unblockable: true, tags: ['charge', 'heavy'], telegraph: { k: 'rect', l: 10.2, w: 1.8 }, onTick: chargeTick({ dmg: 1.45, width: 0.85, knockback: 2.2, stunOnWall: 2 }), onEnd: halt }),
+  heavy('rh_rush', 'Sauhatz', 9, 0.95, 8, { anim: 'dash', turn: 2.2, active: 0.55, recover: 0.8, lunge: 8.5, unblockable: true, tags: ['charge', 'heavy'], telegraph: { k: 'rect', l: 9.9, w: 1.8 }, onTick: chargeTick({ dmg: 1.45, width: 0.85, knockback: 2.2, stunOnWall: 2 }), onEnd: halt }),
   heavy('rh_snares', 'Fangeisen', 12, 0.8, 11, { anim: 'throw', turn: 3, recover: 0.6, telegraph: null, tags: ['trap'], onActive: ({ w, a }) => { snares(w, a); call({ w, a }, 'snare', 20); } }),
   heavy('rh_ravens', 'Rabensturz', 13, 0.85, 7, { element: 'shadow', anim: 'castUp', turn: 3, recover: 0.8, telegraph: null, onActive: ({ w, a, aim }) => { const two = a.midboss!.phase > 1; dive(w, a, aim, 3, 0.5, 0.95); if (two) dive(w, a, aim, 4, 0.5, 1.75); } }),
   // Im Schwarm verschwinden, neben der Beute wieder auftauchen: Die Hatz folgt sofort, mit voller Vorwarnung.
