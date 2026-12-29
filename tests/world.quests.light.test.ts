@@ -19,7 +19,7 @@ import { beatAt, endBeat, startBeat } from '../src/sim/world/quests/beats';
 import { run, setupFor, spec } from './helpers';
 import { MISSIONS, specOf } from './missions.rules';
 import { calm } from './quests.suite';
-import { playRun } from './world.bot';
+import { playRun, playWon } from './world.bot';
 
 usePace(true);
 const ch = CHAPTERS.lightsands!, LIGHTS = ['sands_mirrors', 'sands_village'];
@@ -107,7 +107,7 @@ describe('Licht fangen: gespielt', () => {
   const quest = (id: string) => at(id).quest, play = (id: string, o: object) => playRun({ region: 'lightsands', seed: 101, level: 32, maxMin: 20, quest: quest(id), ...o } as never);
   it.each(LIGHTS.flatMap((id, k) => [[id, CLASS_IDS[k]!], [id, CLASS_IDS[k + 2]!]] as [string, ClassId][]))('%s allein mit %s', (id, cls) => { const r = play(id, { cls, boost: 1.2, companion: cls === 'guardian' ? 'c_healer' : 'c_guardian' }); expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); expect(questOf(r.w).done).toBe(3); }, 90000);
   it.each([[2, false], [3, true], [4, false]] as const)('zu %i, einer geht: %s', (n, leaves) => {
-    let gone = false; const r = play('sands_mirrors', { party: CLASS_IDS.slice(0, n), watch: (w: World) => { const p = w.players[2]; if (leaves && p && !gone && w.state.time > 90) { gone = true; w.playerLeft(p.id); } } }); expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); expect(gone).toBe(leaves);
+    let gone = false; const r = playWon({ region: 'lightsands', seed: 101, level: 32, maxMin: 20, quest: quest('sands_mirrors'), party: CLASS_IDS.slice(0, n), watch: (w: World) => { const p = w.players[2]; if (leaves && p && !gone && w.state.time > 90) { gone = true; w.playerLeft(p.id); } } }, () => { gone = false; }); expect(r.stuck).toBe(''); expect(r.phase).toBe('victory'); expect(gone).toBe(leaves);
   }, 120000);
   it('verläuft bei gleichem Start gleich', () => { const one = () => { const r = play('sands_village', { cls: 'shade', seed: 303 }), p = r.w.players[0]!; return JSON.stringify([r.minutes, r.xp, p.x, p.z, p.hp, r.w.state.tick]); }; expect(one()).toBe(one()); }, 120000);
 });

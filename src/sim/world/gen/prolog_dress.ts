@@ -31,7 +31,7 @@ function cart(p: Put) {
   const n = p(28.2, 0.3); n.put('cart', -1, 0, 1.25, { variant: 1, onLane: true, inSolid: true, tall: true }); n.put('rock', 6.5, 0.2, 0, { onLane: true, inSolid: true, scale: 1.1 }); n.put('barrel', -1.5, 1.6, 0.4); n.put('bones', 1.2, 2.4); n.put('rubble', 6, -1.4, 0, { inSolid: true });
   p(31.8, 7.6).put('lantern', 0, 0, -0.4); // das Licht hinter dem Karren
   const m = p(38, 5); m.paint(3, G.path, 2); const d = p(36, -3.6); d.put('reeds', -1.4, 1.4); d.put('reeds', -1.2, -1.2); d.put('reeds', 0.8, -3.4); d.put('sacks', -0.4, -4.6, 0.4, { variant: 0 }); d.put('crate', 1.4, 2.8, 0.7);
-  const w = p(42.2, 8.4, -0.35); w.put('cart', 0, 0, 0.35, { variant: 0, inSolid: true, scale: 1.15 }); w.put('sacks', 2, 0.4, 0.3); w.put('crate', -1.8, 0.4, 0.3); w.put('crate', -2.6, -0.5, 0.9); w.put('barrel', -1.9, -1.4); w.put('bones', -0.9, 3); w.put('banner_torn', 2.5, -1.2, 0.1);
+  const w = p(42.2, 8.4, -0.35); w.put('cart', 0, 0, 0.35, { variant: 0, inSolid: true, scale: 1.15 }); w.put('sacks', 2, 0.4, 0.3); w.put('crate', -1.8, 0.4, 0.3); w.put('crate', -2.6, -0.5, 0.9); w.put('barrel', -3, 0.95); w.put('bones', -0.9, 3); w.put('banner_torn', 2.5, -1.2, 0.1);
   const t = p(45, 0.4, 0.2); t.put('tent', 0.6, -1.2, 0.35, { variant: 0, inSolid: true, scale: 0.9 }); p(41, -4.6).put('tree_dead', 0, 0, 0.4); p(38.6, 10.6).put('log', 0, 0, 1.2, { variant: 0 });
 }
 /** Wer hier durch will, muss unter dem Wachturm hindurch: ein altes Räubernest in der Felswand */
