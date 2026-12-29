@@ -16,11 +16,11 @@ const STAFF: MoveSet = {
   // Fächerhieb von rechts, die freie Hand zeigt erst das Ziel und reißt dann als Gegengewicht zurück
   staff_l1: cast([
     { u: 0.86, at: [-0.05, -0.07, -0.1], lean: [-0.08, -0.85, 0.08], R: [-0.7, 0.02, -0.25], dR: [-0.7, 0.6, -0.4], L: [0.3, -0.2, 0.75], ...feet([-0.03, -0.16], [0.02, 0.12, -0.2], 0.05) },
-    { u: 0.97, R: [-0.72, -0.16, 0.42], dR: [-0.9, 0.35, 0.3] },
+    { u: 1, R: [-0.72, -0.16, 0.42], dR: [-0.9, 0.35, 0.3] },
     { u: 1.06, at: [0.02, -0.12, 0.13], lean: [0.16, 0.35, -0.05], R: [-0.1, -0.24, 0.9], dR: [-0.12, 0.18, 0.98], L: [0.6, -0.3, 0.1], ...feet([-0.04, -0.2, 0.4], [0.04, 0.36]) },
     { u: 1.36, at: [0.05, -0.14, 0.19], lean: [0.2, 0.85, -0.1], R: [0.42, -0.2, 0.72], dR: [0.88, 0.28, 0.36], L: [0.66, -0.22, -0.42], ...feet([-0.05, -0.26, 0.7, -0.2], [0.04, 0.36]) },
     { u: 1.9, at: [0.04, -0.12, 0.17], lean: [0.14, 0.75, -0.08], R: [0.38, -0.2, 0.66], dR: [0.82, 0.4, 0.36], L: [0.62, -0.32, -0.34] },
-  ], { heft: 0.4 }),
+  ], { creep: 0, heft: 0.4 }),
   // Rückschlag von oben links: der Stab kippt ihr über die Schulter und fährt in eine tiefe Ausfallhaltung
   staff_l2: cast([
     { u: 0.3, R: [0.1, 0.05, 0.62], dR: [0.45, 0.86, 0.1] },
@@ -28,7 +28,7 @@ const STAFF: MoveSet = {
     { u: 1.06, at: [-0.02, -0.13, 0.13], lean: [0.2, -0.2, 0.06], R: [-0.14, -0.12, 0.92], dR: [-0.02, 0.16, 0.98], L: [0.36, -0.02, 0.66], ...feet([-0.04, 0.34], [0.04, -0.2, 0.4]) },
     { u: 1.36, at: [-0.06, -0.17, 0.18], lean: [0.24, -0.8, 0.12], R: [-0.84, -0.38, 0.48], dR: [-0.5, -0.1, 0.86], L: [0.2, 0.12, 0.86], ...feet([-0.05, 0.36], [0.05, -0.26, 0.7, 0.2]) },
     { u: 1.9, at: [-0.05, -0.14, 0.16], lean: [0.16, -0.7, 0.1], R: [-0.8, -0.38, 0.42], dR: [-0.5, 0.2, 0.84], L: [0.24, 0.04, 0.8] },
-  ], { heft: 0.4 }),
+  ], { creep: 0, heft: 0.4 }),
   // Lanze: ein Ausfall wie mit dem Degen, die linke Hand steigt hinter ihr hoch
   staff_l3: cast([
     { u: 0.86, at: [-0.03, -0.2, -0.16], lean: [0.02, -1, 0.05], R: [-0.48, -0.26, -0.42], dR: [0.1, 0.06, 1], L: [0.12, -0.04, 0.88], dL: [0, 0.5, 0.86], ...feet([-0.05, -0.18, 0, -0.5], [0.02, 0.1, -0.3], 0.07) },
@@ -59,21 +59,21 @@ const RUNES: MoveSet = {
     { u: 1.06, at: [0.02, -0.12, 0.1], lean: [0.12, 0.2, 0], L: [0.02, -0.08, 0.98], R: [-0.66, -0.12, 0.08], ...feet([-0.04, -0.18, 0.4], [0.04, 0.3]) },
     { u: 1.36, at: [0.09, -0.13, 0.12], lean: [0.08, 1, -0.16], L: [0.8, 0.06, 0.5], R: [-0.66, 0, -0.36] },
     { u: 1.95, at: [0.05, -0.1, 0.1], lean: [0.05, 0.7, -0.08], L: [0.76, 0.02, 0.46], R: [-0.62, -0.1, -0.28] },
-  ], { heft: 0.25, blend: 0.12 }),
+  ], { creep: 0, heft: 0.25, blend: 0.12 }),
   // holt sie von außen über den Kopf herein und schlägt sie von oben nach vorn
   runefocus_l2: cast([
     { u: 0.86, at: [0.05, 0, -0.06], lean: [-0.16, 0.6, -0.1], L: [0.6, 0.6, 0.2], R: [-0.4, -0.1, 0.62], ...feet([-0.03, 0.1, -0.2], [0.03, -0.1], -0.04) },
     { u: 1.06, at: [0, -0.14, 0.12], lean: [0.26, 0.05, 0], L: [-0.04, 0.02, 0.98], R: [-0.6, -0.36, 0.2], ...feet([-0.04, 0.3], [0.04, -0.18, 0.4]) },
     { u: 1.36, at: [-0.05, -0.18, 0.14], lean: [0.36, -0.6, 0.1], L: [-0.4, -0.5, 0.62], R: [-0.74, 0.1, -0.2] },
     { u: 1.95, at: [-0.04, -0.14, 0.12], lean: [0.26, -0.5, 0.08], L: [-0.36, -0.46, 0.6], R: [-0.7, 0, -0.1] },
-  ], { heft: 0.3, blend: 0.12 }),
+  ], { creep: 0, heft: 0.3, blend: 0.12 }),
   // von rechts unten steil hinauf
   runefocus_l3: cast([
     { u: 0.86, at: [-0.04, -0.2, -0.05], lean: [0.34, -0.5, 0.1], L: [-0.26, -0.72, 0.4], R: [-0.56, -0.1, 0.4], ...feet([-0.04, -0.14], [0.04, 0.12, -0.2], 0.04) },
     { u: 1.06, at: [0, -0.1, 0.1], lean: [0, 0.1, 0], L: [0.02, -0.06, 0.97], R: [-0.6, -0.5, 0.1], ...feet([-0.04, -0.18, 0.5], [0.04, 0.28]) },
     { u: 1.36, at: [0.02, 0, 0.08], lean: [-0.3, 0.45, -0.08], L: [0.22, 0.72, 0.6], R: [-0.6, -0.6, -0.24] },
     { u: 1.95, at: [0.02, -0.03, 0.07], lean: [-0.22, 0.4, -0.06], L: [0.24, 0.62, 0.6], R: [-0.56, -0.6, -0.16] },
-  ], { heft: 0.25, blend: 0.12 }),
+  ], { creep: 0, heft: 0.25, blend: 0.12 }),
   // zieht sie an die Brust und stößt sie mit beiden Händen auf: drei Funken fliegen, der Stoß wirft ihr die Arme auseinander
   runefocus_l4: cast([
     { u: 0.86, at: [0, -0.18, -0.14], lean: [0.2, 0, 0], look: [0.05, 0, 0], L: [0, -0.3, 0.42], R: [0, -0.24, 0.44], ...feet([-0.05, -0.2], [0.04, 0.1, -0.25], 0.05) },
@@ -219,8 +219,8 @@ const halt: Beat[] = [
 ];
 /** Mit dem Stab führt die Rechte */
 export const ARCANIST_CASTS: MoveSet = {
-  arcane_missiles: cast(missiles, { heft: 0.2, sustain: true, follow: 0.1, add: volley(C.R, C.dR, C.L) }), frost_nova: cast(nova, { heft: 0.6, follow: 0.14 }), void_rift: cast(rift, { heft: 0.3, follow: 0.14 }), flame_circle: cast(flames, { heft: 0.3, follow: 0.14 }),
-  chain_lightning: cast(bolt, { heft: 0.4 }), phase_step: cast(phase, { heft: 0.2, fullBody: true }), sky_tear: cast(tear, { heft: 0.7, follow: 0.16 }), starfall: cast(star, { heft: 0.3, swing: 0.11, follow: 0.18 }),
+  arcane_missiles: cast(missiles, { creep: 0, heft: 0.2, sustain: true, follow: 0.1, add: volley(C.R, C.dR, C.L) }), frost_nova: cast(nova, { creep: 0, heft: 0.6, follow: 0.14 }), void_rift: cast(rift, { heft: 0.3, follow: 0.14 }), flame_circle: cast(flames, { heft: 0.3, follow: 0.14 }),
+  chain_lightning: cast(bolt, { creep: 0, heft: 0.4 }), phase_step: cast(phase, { creep: 0, heft: 0.2, fullBody: true }), sky_tear: cast(tear, { heft: 0.7, follow: 0.16 }), starfall: cast(star, { heft: 0.3, swing: 0.11, follow: 0.18 }),
   eclipse_nova: cast(eclipse, { heft: 0.2, sustain: true, swing: 0.16, fullBody: true, gaze: 0.4, add: quake(1.6, 1.3, 1.93) }), absolute_zero: cast(halt, { heft: 0.1, swing: 0.16, follow: 0.12, fullBody: true, gaze: 0.3 }),
 };
 /** Scheibe und Kristall schweben über der Linken: Sie führt, die Rechte hilft. Dieselbe Geste, vom anderen Arm getragen. */
