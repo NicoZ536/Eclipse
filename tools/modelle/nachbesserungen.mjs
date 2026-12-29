@@ -36,6 +36,13 @@ export const FIXES = {
   chain_master: [{ hem: ['robe'] }],
   house_steward: [...BOSS_FACES.house_steward, { hem: ['vorhang'] }],
   town_crier: [...BOSS_FACES.town_crier, { hem: ['mantel'] }],
+  // Leuchtende Augen, die in der mittleren und fernen Netzstufe schrumpften oder verschwanden
+  fallen_guardian: [...(BOSS_FACES.fallen_guardian ?? []), { marks: 'a46cf0', box: [[-0.14, 0.12], [2.19, 2.31], [0.1, 0.3]] }],
+  wall_captain: [...(BOSS_FACES.wall_captain ?? []), { marks: 'c9a2ff', box: [[-0.14, 0.14], [1.5, 1.62], [0.1, 0.4]] }],
+  high_priest: [...(BOSS_FACES.high_priest ?? []), { marks: '7fe0ff', box: [[-0.16, 0.14], [2.02, 2.14], [0.1, 0.3]] }],
+  chain_smith: [...(BOSS_FACES.chain_smith ?? []), { marks: 'ffb04a', box: [[-0.14, 0.14], [1.84, 1.96], [0.3, 0.6]] }],
+  kiln_warden: [...(BOSS_FACES.kiln_warden ?? []), { marks: 'ff9c3c', box: [[-0.16, 0.16], [1.7, 1.95], [0.2, 0.6]] }],
+  cap_surgeon: [...(BOSS_FACES.cap_surgeon ?? []), { marks: '9fe07a', box: [[-0.12, 0.12], [2.03, 2.11], [0.12, 0.26]] }],
   // Erst der Schlitz hinten im Mantel. Dann das Futter: Es hing mit anderen Anteilen an den Mantelketten als das Segeltuch und stieß beim Ausschreiten als dunkler Fleck hindurch
   fleet_captain: [{ fill: true, box: [[-0.3, 0.3], [0.4, 1.0], [-0.3, 0]] }, ...BOSS_FACES.fleet_captain, { follow: 'f4ecd4', tone: 'd6c8a0', gap: 0.12, box: [[-0.8, 0.8], [0.1, 1.0], [-0.8, 0.8]] }],
   // Wo der Kopf aus dem Bauplan kommt, schnitt das Umwandeln Kragen und Schultern waagrecht auf
