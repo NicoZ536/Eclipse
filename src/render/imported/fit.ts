@@ -3,7 +3,10 @@ import type * as THREE from 'three';
 import { B, type Rig, type V3 } from '../figures/core/rig';
 import type { FigureModel } from '../figures/model';
 
+/** Kette, die nur das Modell braucht (Bart, Mähne, Rock einer neuen Vorlage). Gelenke `name0` … stehen in `bones` und `pos`, die Spitze in `tips` */
+export interface OwnChain { name: string; parent: string; count: number; hair?: boolean; stiff?: number; gravity?: number; drag?: number; pad?: number; collide?: boolean; radial?: V3; side?: string; onto?: string }
 export interface Fit {
+  chains?: OwnChain[];
   /** Ruhelage (m) der Knochen, die sich anders verschieben als ihr Elternknochen; alle übrigen gehen mit ihm */ bones: string[]; pos: number[];
   /** Spitzen von Ketten, die sich anders verschieben als ihr letzter Knochen */ tips?: Record<string, V3>;
   /** Halbmesser (m) von Schenkel, Unterschenkel und Fuß unter hängendem Stoff: Rock und Mantel weichen ihnen aus */ legs?: [number, number, number];
@@ -12,6 +15,10 @@ export interface Fit {
 
 /** Setzt das Skelett auf die Maße des Modells; liefert die Verschiebung je Knochen (x, y, z). */
 export function fitRig(rig: Rig, fit: Fit): Float64Array {
+  for (const { name, parent, count, ...o } of fit.chains ?? []) {
+    if (rig.has(name + 0)) continue; const joint = (i: number): V3 => { const at = fit.bones.indexOf(name + i) * 3; return [fit.pos[at]!, fit.pos[at + 1]!, fit.pos[at + 2]!]; };
+    rig.chain(name, parent, [...Array.from({ length: count }, (_, i) => joint(i)), fit.tips![name]!], o);
+  }
   const was = Float64Array.from(rig.pos), shift = new Float64Array(was.length), given = new Map(fit.bones.map((name, i) => [name, i]));
   rig.names.forEach((name, b) => {
     const own = given.get(name), parent = rig.parent[b]!;

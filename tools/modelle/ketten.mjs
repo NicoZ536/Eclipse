@@ -6,7 +6,7 @@ import { ROOT, withTools } from './start.mjs';
 
 const args = process.argv.slice(2), all = args.includes('--alle'), names = args.filter((a) => !a.startsWith('--')); process.chdir(ROOT);
 await withTools(async (load) => {
-  const { loadFigures, figureFiles, wearers, modelOf } = await load('posen.ts'); await loadFigures(); const { hung } = await load('ketten.ts'); let none = 0, some = 0;
+  const { loadFigures, figureFiles, wearers, modelOf } = await load('posen.ts'); await loadFigures(); const { hung } = await load('kettenflaeche.ts'); let none = 0, some = 0;
   for (const name of names.length ? names : figureFiles()) for (const who of wearers(name).slice(0, names.length ? 9 : 1)) {
     const m = modelOf(who.id, who.look); if (!m.rig.chains.length) continue; some++; const rows = hung(m.geometry, m.rig), dead = rows.every((r) => r.area < 1);
     if (dead) none++; if (!all && !names.length && !rows.some((r) => r.area < 1)) continue;
