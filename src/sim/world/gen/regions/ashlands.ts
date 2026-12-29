@@ -1,20 +1,20 @@
 /** Die Aschelande: Lavaströme fließen vom Krater durch Terrassen, Schmiederuinen und die Reste der Sonnenkette. */
 import { exact } from '../../../../core/exact';
-import { TAU, dist } from '../../../../core/math';
+import { TAU, dist, wrapAngle } from '../../../../core/math';
 import { BACK, GROUND, SOLID, sdCircle, sdEllipse } from '../canvas';
 import * as S from '../scenes';
-import type { RoomCtx } from '../stage';
+import type { RoomCtx, Stage } from '../stage';
 import * as A from './ashlands_scenes';
 import * as F from './ashlands_scenes2';
-import { build } from './ashlands_kit';
+import { build, thaw } from './ashlands_kit';
 import { STORY } from './ashlands_look1';
 import { FREE1 } from './ashlands_look2';
 import { FREE2 } from './ashlands_look3';
 import { FREE3 } from './ashlands_look4';
+import { ASH_POOL } from './ashlands_pool';
 import { DOOR_LOOKS } from './doors_ashlands';
+import { cast, crown, isWhole, lamps } from './free_kit';
 import { MORNING_LOOK } from './ashlands_look_morning';
-import { FORMEN } from './ashlands_formen';
-import { geformt } from './orte_kit';
 import { edge, focus, landmark, lowFront, scatter, type Focus } from './shared';
 import type { RegionGen, RoomModule } from './types';
 
@@ -124,7 +124,11 @@ const keys: RoomModule[] = [
 /** Was hinter einem Raum aufragt, dessen Szenen keinen Blickfang haben; sonst ein ausgebrannter Schlot */
 const LOOM: Record<string, Focus> = { 'Haus am Schlot': { kind: 'house_ruin', size: 2.8, scale: 1 }, 'Hain der Kohlebäume': { kind: 'charred_tree', size: 0.7, scale: 2.4 }, 'Nest im Brustkorb': { kind: 'giant_ribs', size: 1, scale: 1.8 }, 'Windschatten der Riesenrippe': { kind: 'giant_ribs', size: 1, scale: 1.8 }, 'Kammer des Ersten Hammers': { kind: 'forge_ruin', size: 2.4, scale: 0.7 }, 'Obsidiangrotte': { kind: 'monolith', size: 1.1, scale: 1.3 }, 'Prüfplatz der Meister': { kind: 'statue', size: 0.8, scale: 1.6 } };
 
+/** Freie Karte: Steht das Wahrzeichen eines Orts einem Ausgang im Weg, kommt eines davon an die nächste gute Stelle */
+const CROWNS = [['statue', 1.7], ['chimney', 1], ['obelisk', 1.4], ['chain_pillar', 1.5], ['rock_large', 1.8], ['charred_tree', 1.8], ['monolith', 1.4], ['tower_ruin', 0.8]] as const;
+
 export const ashlands: RegionGen = {
+  module: (p, r) => (isWhole(p) ? cast(p, ASH_POOL).get(r) : undefined),
   glow: ['#ff7a26', '#8f7bd8'],
   route: 'organic', base: SOLID.cliff, ground: G.ash, gate: 'fire', fights, keys,
   land(c, p) {
@@ -142,6 +146,7 @@ export const ashlands: RegionGen = {
       for (const a of A.niches(x)) { const p = { x: r.x + exact.sin(a) * (r.r + 0.6), z: r.z + exact.cos(a) * (r.r + 0.6) }; c.carve(sdCircle(p.x, p.z, 3.9), p, 5, G.stone, 0, r.id + 1); }
       return;
     }
+    if (isWhole(x.plan)) { c.carve(sdCircle(r.x, r.z, 5), r, 7, G.ash, 0.4, r.id + 1); return; } // Umriss und Boden bringt der gezogene Ort mit
     c.carve(sdEllipse(r.x, r.z, r.r * 1.05, r.r * c.rng.range(0.92, 1), c.rng.range(0, 3)), r, r.r + 4, G.ash, r.r > 9 ? 1.8 : 1.1, r.id + 1);
     // angeschnittene Nebenterrasse, damit Räume nicht gestanzt wirken
     if (r.slot === 'fight') { const a = c.rng.range(0, TAU), p = { x: r.x + exact.sin(a) * r.r * 0.6, z: r.z + exact.cos(a) * r.r * 0.6 }; c.carve(sdCircle(p.x, p.z, r.r * 0.55), p, r.r, G.ash, 1.3, r.id + 1); }
@@ -185,9 +190,19 @@ export const ashlands: RegionGen = {
         const s = x.at(a, r + 1); if (i % 2) { s.put('chain_pillar', 0, 0, 0, { scale: 1.7 }); s.put('brazier', -1.8, 0.6); if (i > 1) s.put('brazier', 1.8, 0.6); s.put('skull_pile', 0.4, 2); } else { s.put('forge_ruin', 0, 0, 0, { scale: 0.95 }); s.put('weapon_rack', -2.6, 2.4, 0.5); s.put('altar', 2.2, 2.6, 0, { scale: 0.6 }); }
       });
       F.keepTowers(x);
-      // Die Kette umspannt den Krater in der Lava; einzelne Pfähle sind gestürzt
-      x.rim(34, r + 7, (s, i) => { if (c.fill[c.idx(s.x, s.z)] === SOLID.lava && s.rng.chance(0.8)) s.put(i % 4 === 3 ? 'obsidian' : 'chain_pillar', 0, s.rng.range(-0.8, 0.8), 1.57, { scale: i % 4 === 3 ? 1.5 : 1.1, inSolid: true }); }, 0.18);
-      x.rim(20, r - 1, (s, i) => F.broken(s, ['obsidian', 'bones', 'rubble', 'banner_torn'], i), 0.32);
+      // Die Sonnenkette liegt in der Lava um den Krater: glühende Glieder zwischen den Pfählen, die sie hielten
+      x.rim(24, r + 7.4, (s, i) => { if (c.fill[c.idx(s.x, s.z)] !== SOLID.lava || c.props.some((q) => q.collide > 0 && dist(q.x, q.z, s.x, s.z) < q.collide + 3.4)) return; if (i % 3) s.put('sun_link', 0, 0, 1.57 + (i % 3 === 1 ? 0.16 : -0.16), { scale: 1.35, inSolid: true, light: false }); else s.put('chain_pillar', 0, 0, 1.57, { scale: 1.5, inSolid: true }); }, 0.2);
+      // Am Rand erzählt jede Stelle etwas anderes: wer vor den Helden hier war, und für wen er das alles tat
+      const busy = [...x.exits, ...A.niches(x)], spots = Array.from({ length: 16 }, (_, i) => BACK + (i % 2 ? 1 : -1) * (Math.ceil(i / 2) * 0.39 + 0.2)).filter((a) => busy.every((e) => Math.abs(wrapAngle(e - a)) > 0.3));
+      const tales: ((s: Stage) => void)[] = [
+        /* Linns Schlitten. Er hat ihn mitgebracht */ (s) => { s.paint(2.2, G.wood, 0.4, 0, -0.4); s.put('sled', 0, -0.4, 0.5, { scale: 1.1, variant: 0 }); s.put('candles', -1.5, 0.2); s.put('urn', 1.7, -0.2); },
+        /* Das Heer, das vor den Helden kam */ (s) => { s.put('weapon_rack', 0, -0.6, 0.1, { scale: 1.1, variant: 2 }); s.put('banner_torn', -1.8, -0.4, 0.2, { scale: 1.4 }); s.put('skull_pile', 1.6, 0); s.put('bones', 0.4, 1); },
+        (s) => { s.put('obsidian', 0, -0.4, 0.4, { scale: 1.7 }); s.put('bones', 1.6, 0.4); },
+        /* Eine Bank mit Blick in die Glut, darauf ein Buch */ (s) => { s.put('garden_bench', 0, -0.4, Math.PI); s.put('lantern', 1.6, -0.4, 0, { scale: 1.1 }); s.put('skull_pile', -1.7, 0, 0, { scale: 0.9 }); },
+        (s) => { s.put('statue_broken', 0, -0.4, 0.3, { scale: 1.3, variant: 1 }); s.put('rubble', 1.8, 0, 0.4); s.put('banner_torn', -1.7, -0.3, -0.2, { scale: 1.3 }); },
+        (s) => { s.put('cage', 0, -0.4, 0.3, { scale: 1.2, variant: 1 }); s.put('bones', 1.4, 0.4); s.put('rubble', -1.7, 0, 1); },
+      ];
+      spots.slice(0, 9).forEach((a, i) => tales[i % tales.length]!(x.at(a, r - 2.3)));
     },
   },
   sides: {
@@ -217,7 +232,8 @@ export const ashlands: RegionGen = {
     else if (l.kind === 'side' && i % 4 === 2 && side > 0) s.put('lava_vent', half, 0, 0, { scale: 0.7 });
   },
   finish(c, p) {
-    F.drifts(c, p); F.roads(c, p); c.speckle(G.path, G.dirt, 4, 0.76, 21); A.calm(c, 1); A.emberShore(c); F.towers(c); focus(c, p, G.ash, (r) => LOOM[r.name] ?? { kind: 'tower_ruin', size: 2.6, scale: 1 }); lowFront(c);
+    const whole = isWhole(p); if (whole) thaw(c); else { F.drifts(c, p); F.roads(c, p); }
+    c.speckle(G.path, G.dirt, 4, 0.76, 21); A.calm(c, 1); A.emberShore(c); F.towers(c); if (whole) { lamps(c, p, 'brazier'); crown(c, p, CROWNS); } else focus(c, p, G.ash, (r) => LOOM[r.name] ?? { kind: 'tower_ruin', size: 2.6, scale: 1 }); lowFront(c);
     edge(c, 3, 0.4, ['rock', 'charred_tree', 'rock_large', 'charred_tree', 'obsidian'], { fill: [SOLID.cliff], scale: [0.8, 1.35] });
     edge(c, 3, 0.3, ['obsidian', 'rock'], { fill: [SOLID.lava] }); edge(c, 3, 0.4, ['rubble', 'pillar_broken', 'urn'], { fill: [SOLID.ruin] });
     A.clearRibs(c); A.lavaRelics(c); A.lavaGlow(c, 36);
@@ -226,4 +242,4 @@ export const ashlands: RegionGen = {
 };
 
 // Je Auftrag ein eigenes Stück der Aschelande (gen/sections/ashlands)
-ashlands.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE1, ...FREE2, ...FREE3, ...DOOR_LOOKS, ...MORNING_LOOK }).map(([id, l]) => [`q_${id}`, build({ ...l, rooms: geformt(l.rooms, FORMEN[id]) }, ashlands)]));
+ashlands.sections = Object.fromEntries(Object.entries({ ...STORY, ...FREE1, ...FREE2, ...FREE3, ...DOOR_LOOKS, ...MORNING_LOOK }).map(([id, l]) => [`q_${id}`, build(l, ashlands)]));

@@ -1,5 +1,7 @@
 # Karten neu: Aschelande, Wüste, Land im Morgen (K4)
 
+> Die Aschelande sind inzwischen ganz fertig, samt freier Karte: siehe `karten-asche.md`. Die Angaben zu den 19 Karten mit Einrichtung aus dem Baukasten und zu `ashlands_formen.ts` unten sind damit überholt.
+
 Zweig `claude/karten-feuer`. Auftrag: `karten-auftrag.md`. Die Karten sind der Reihe nach fertig; was hier nicht steht, ist noch beim Alten.
 
 ## Stand

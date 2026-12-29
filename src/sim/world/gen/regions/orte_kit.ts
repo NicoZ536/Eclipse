@@ -11,6 +11,7 @@ import { COLLIDE, GROUND, SOLID, sdBox, sdCircle, sdEllipse, type MapCanvas, typ
 import type { GenRoom, Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
 import { fwd } from './ashlands_kit';
+import { isFlipped, isFree } from './free_kit';
 import type { RoomModule } from './types';
 
 /** [Art, rechts, vorn, Drehung, Größe, Fassung] */
@@ -20,7 +21,7 @@ export type Patch = [fill: number, right: number, front: number, hw: number, hd:
 /** Teil eines Umrisses in Bildachsen: rechts, vorn, halbe Breite, halbe Tiefe, Drehung; `rund` = Ellipse */
 export type Part = [right: number, front: number, hw: number, hd: number, rot?: number, form?: 'rund'];
 /** Baustein mit eigenem Umriss; der Bausatz des Gebiets legt ihn an Stelle der üblichen Raumform an */
-export interface Ort extends RoomModule { umriss?(c: MapCanvas, r: GenRoom, floor: number): void }
+export interface Ort extends RoomModule { /** Stellen im Bild [rechts, hinten], an denen Großes steht (free_kit) */ hero?: (readonly [number, number])[]; umriss?(c: MapCanvas, r: GenRoom, floor: number): void }
 export interface Place {
   /** Umriss des Raums aus mehreren Flächen, immer in Bildachsen; dahinter kommt das Umland zum Vorschein */ umriss?: Part[]; /** wie zerklüftet der Umriss ist, sonst 0,9 */ rau?: number;
   /** Durchbrüche, immer in Bildachsen: Lava, Schacht, Fels oder Mauer quer durch den Raum, auch durch die Mitte. Der Laufweg führt außen herum oder über die Lücke dazwischen. Reicht einer über die Mitte, braucht der Raum `core`. */ riss?: Patch[];
@@ -45,10 +46,12 @@ export function pin(s: Stage, plan: Plan, [kind, r, f, rot = 0, scale = 1, varia
 }
 /** Gelände durchbrechen (`wet` falsch) oder seichte Teiche malen: Kleine tiefe Becken sähen aus wie Löcher, darum ist Wasser im Raum begehbar */
 function cut(x: RoomCtx, riss: readonly Patch[], wet: boolean) {
-  const { c } = x;
+  const { c } = x, free = isFree(x.room);
   for (const m of riss) {
     if ((m[0] === SOLID.water) !== wet) continue;
-    const { p, sd } = sdf(stageOf(x), m), reach = m[3] + m[4] + 5;
+    const { p, sd } = sdf(stageOf(x), m), reach = m[3] + m[4] + 5, middle = x.room.core > 0 && exact.hypot(m[1], m[2]) < 1;
+    // Freie Expedition: Wo die Wege laufen, steht erst jetzt fest. Quer durch ein Becken führt keiner, dann entfällt es
+    if (free && !middle) { let all = 0, open = 0; c.each(sd, p, reach, 0, (i) => { all++; if (!c.lane[i] && !c.solid[i]) open++; }); if (open < 14 || open < all * 0.62) continue; if (!wet) { c.block(sd, p, reach, m[0], m[5] ?? 0.25); continue; } }
     // Das Ufer weicht vor Tüchern, Zielen und anderem Benutzbaren zurück
     const dry = c.interactables.filter((i) => i.kind !== 'breakable' && dist(i.x, i.z, p.x, p.z) < reach + 2);
     if (wet) c.paint((a, b) => dry.reduce((d, i) => Math.max(d, 1.9 - dist(a, b, i.x, i.z)), sd(a, b) - 1.2), p, reach, GROUND.shallow, 0.4); else { c.keep(sd, p, reach, 0); c.block(sd, p, reach, m[0], m[5] ?? 0.25); }
@@ -77,14 +80,20 @@ export function geformt<R extends RoomModule>(rooms: Record<string, R>, figuren:
   return Object.fromEntries(Object.entries(rooms).map(([k, m]) => [k, figuren[k] ? made(m, figuren[k]!) : m]));
 }
 /** Groß genug, um den Ort auszumachen */ const grand = ([kind, , , , scale = 1]: Piece) => (COLLIDE[kind] ?? 0) * scale >= 0.85;
+/** Derselbe Ort spiegelverkehrt: rechts und links im Bild vertauscht */
+function mirror(o: Place): Place {
+  const turn = (l?: Piece[]) => l?.map(([k, r, f, rot = 0, ...more]): Piece => [k, -r, f, -rot, ...more] as Piece), flat = (l?: Patch[]) => l?.map(([g, r, f, hw, hd, rough, rot = 0, form]): Patch => [g, -r, f, hw, hd, rough, -rot, form]);
+  return { ...o, set: turn(o.set)!, tall: turn(o.tall), far: turn(o.far), floor: flat(o.floor), mass: flat(o.mass), open: flat(o.open), riss: flat(o.riss) };
+}
 export function ort(name: string, o: Place): Ort {
-  const mark = o.mark;
+  const mark = o.mark; let back: Place | undefined; /** Nur Räume in Bildachsen lassen sich spiegeln */
+  const as = (x: RoomCtx) => (isFlipped(x.room) && (o.view ?? 'bild') === 'bild' ? (back ??= mirror(o)) : o);
   return {
-    name, ...(o.core ? { core: o.core } : {}),
+    name, ...((o.view ?? 'bild') === 'bild' ? { hero: (o.tall ?? []).filter(grand).map((q) => [q[1], -q[2]] as const) } : {}), ...(o.core ? { core: o.core } : {}),
     ...(o.umriss ? { umriss: (c: MapCanvas, r: GenRoom, floor: number) => { for (const [rt, f, hw, hd, rot = 0, form] of o.umriss!) { const p = inView(r, rt, f); c.carve(form ? sdEllipse(p.x, p.z, hw, hd, EYE + rot) : sdBox(p.x, p.z, hw, hd, EYE + rot, 1), p, hw + hd + 3, floor, o.rau ?? 0.9, r.id + 1); } } } : {}),
     ...(mark ? { mark: (x: RoomCtx) => { const p = stageOf(x, o.view).w(...mark); return new Stage(x.c, x.rng, p.x, p.z, EYE, x.room.id); } } : {}),
     shape(x) {
-      const s = stageOf(x, o.view), { c } = x;
+      const o = as(x), s = stageOf(x, o.view), { c } = x;
       for (const m of o.open ?? []) { const { p, sd } = sdf(s, m); c.carve(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0, x.room.id + 1); }
       // Großes höhlt sich seine Nische in Fels und Mauer; fremde Wege und Räume bleiben zu
       for (const [kind, r, f, , scale = 1] of o.tall ?? []) { const q = s.w(r, f), reach = (COLLIDE[kind] ?? 0.5) * scale * 1.2 + 1.3; c.carve(sdCircle(q.x, q.z, reach), q, reach + 2, c.open(x.room.x, x.room.z) ? c.ground[c.idx(x.room.x, x.room.z)]! : GROUND.dirt, 0, x.room.id + 1); }
@@ -93,10 +102,11 @@ export function ort(name: string, o: Place): Ort {
       for (const m of o.floor ?? []) { const { p, sd } = sdf(s, m); c.paint(sd, p, m[3] + m[4] + 3, m[0], m[5] ?? 0.4); }
       cut(x, o.riss ?? [], true);
       // Wahrzeichen stehen vor allem anderen: Ziele und Abläufe suchen sich ihren Platz daneben
-      for (const p of o.tall ?? []) if (grand(p)) pin(s, x.plan, p, { tall: true, ...(o.core ? { core: o.core } : {}) });
+      // Beim Aufräumen rücken sie nicht (canvas: `held`), das Übrige weicht
+      for (const p of o.tall ?? []) if (grand(p)) { const q = pin(s, x.plan, p, { tall: true, ...(o.core ? { core: o.core } : {}) }); if (q) (c.held ??= new Set()).add(q); }
     },
     dress(x) {
-      const s = stageOf(x, o.view);
+      const o = as(x), s = stageOf(x, o.view);
       for (const p of o.far ?? []) pin(s, x.plan, p, { tall: true, inSolid: true });
       for (const p of o.tall ?? []) if (!grand(p)) pin(s, x.plan, p, { tall: true, ...(o.core ? { core: o.core } : {}) });
       for (const p of o.set) pin(s, x.plan, p);
@@ -117,3 +127,7 @@ export function amWeg(c: MapCanvas, p: Plan, from: string, to: string, t: number
   const s = unterwegs(c, p, from, to, t), floor = c.ground[c.idx(s.x + 0.1, s.z + 0.1)]!;
   for (const q of pieces) { const at = s.w(q[1], q[2]), reach = (COLLIDE[q[0]] ?? 0.3) * (q[4] ?? 1) + 0.7; c.carve(sdCircle(at.x, at.z, reach), at, reach + 2, floor); pin(s, p, q); }
 }
+/** Bogen gleicher Dinge um die Raummitte, Blick nach innen; Winkel 0 = hinten im Bild, plus = rechts. `kinds` der Reihe nach, `null` lässt eine Lücke */
+export const bogen = (kinds: PropKind | readonly (PropKind | null)[], n: number, rad: number, from: number, to: number, scale = 1, /** gestauchte Tiefe */ flat = 1): Piece[] => Array.from({ length: n }, (_, i): Piece | null => {
+  const a = from + ((to - from) * i) / Math.max(1, n - 1), k = typeof kinds === 'string' ? kinds : kinds[i % kinds.length]!; return k && [k, exact.sin(a) * rad, -exact.cos(a) * rad * flat, -a, scale, i % 3];
+}).filter((p): p is Piece => !!p);
