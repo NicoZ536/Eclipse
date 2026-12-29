@@ -15,7 +15,7 @@ type Part = keyof Omit<Key, 'u'>; type Pose0 = Omit<Key, 'u'>;
 export interface Force {
   /** Sekunden von der Spannung zum Ziel und bis ans Ende des Durchschwungs: Was groß und schwer ist, schwingt länger */ swing?: number; follow?: number;
   /** Wucht 0..1 */ heft?: number; /** wie weit sich die Glieder voneinander lösen */ lead?: number; /** Hand, die den Schlag führt; die andere schwingt nach */ main?: 'R' | 'L' | 'both';
-  /** Stärke des Setzens danach */ settle?: number; /** Gegenbewegung vor dem Ausholen */ dip?: number; /** Höhe der Schritte */ step?: number; gaze?: number; blend?: number; sustain?: boolean; add?: ClipOpt['add'];
+  /** Stärke des Setzens danach */ settle?: number; /** Gegenbewegung vor dem Ausholen */ dip?: number; /** Höhe der Schritte */ step?: number; gaze?: number; blend?: number; sustain?: boolean; add?: ClipOpt['add']; /** Richtungen stehen schon im Brustsystem */ raw?: boolean;
 }
 /** Zeiten je Glied: Spannung, Ankunft, Anteil des Wegs bei der Ankunft (der Rest kommt bis zur Berührung nach), Ende des Durchschwungs */
 const BEAT: Record<string, readonly [number, number, number, number]> = {
@@ -67,7 +67,7 @@ export const forge = (style: StyleId, rest: Pose0) => {
     return { k: merge([...k, ...steps(feet, step, false)]), o: { phased: false, dur, fullBody: true, blend: 0.16, ...o } };
   };
   const blow = (keys: Key[], f: Force = {}): Move => {
-    const src = seen(keys), main = f.main ?? 'R', lead = f.lead ?? 1, k: Key[] = [], role = (n: Part): string => (n === 'fR' || n === 'fL' ? 'foot' : n === 'R' || n === 'L' ? (main === 'both' || n === main ? 'hand' : 'free') : n === 'dR' || n === 'dL' ? (main === 'both' || n[1] === main ? 'edge' : 'free') : n), feet: Record<string, Knot[]> = {};
+    const src = f.raw ? keys : seen(keys), main = f.main ?? 'R', lead = f.lead ?? 1, k: Key[] = [], role = (n: Part): string => (n === 'fR' || n === 'fL' ? 'foot' : n === 'R' || n === 'L' ? (main === 'both' || n === main ? 'hand' : 'free') : n === 'dR' || n === 'dL' ? (main === 'both' || n[1] === main ? 'edge' : 'free') : n), feet: Record<string, Knot[]> = {};
     for (const n of PARTS) {
       let l: Knot[] = src.filter((q) => q[n] !== undefined).sort((a, b) => a.u - b.u).map((q) => { const v = q[n]!; return [q.u, typeof v === 'number' ? [v] : v]; }); if (!l.length) continue;
       const b = BEAT[role(n)]; if (b) {
@@ -97,5 +97,5 @@ export const harder = (l: Key[], low = 0.05, roll = 0.09, jaw = 0.7): Key[] => l
   if (k.hip) q.hip = [k.hip[0] * 1.15, k.hip[1] - low * w, k.hip[2] * 1.2]; if (k.hipR) q.hipR = [k.hipR[0] + 0.05 * w, k.hipR[1] * 1.12, k.hipR[2] + roll * 0.4 * w];
   if (k.chest) q.chest = [k.chest[0] + 0.05 * w, k.chest[1] * 1.12, k.chest[2] + roll * w]; if (k.head) q.head = [k.head[0] - 0.08 * w, k.head[1], k.head[2] - roll * w]; if (jaw && k.u > 0.5 && k.u < 1.5) q.jaw = Math.max(jaw, k.jaw ?? 0); return q;
 });
-/** Dieselben Haltungen weiter ausgespielt: Hüfte, Rumpf und Schritte um `k` größer, die Hände bleiben am Ziel */
-export const bolder = (l: Key[], k: number): Key[] => l.map((q) => { const o: Key = { ...q }, m = (v: V3): V3 => [v[0] * k, v[1] * k, v[2] * k], f = (v: number[]) => v.map((x, i) => (i === 2 ? x * k : x)); for (const n of ['hip', 'hipR', 'spine', 'chest'] as const) if (q[n]) o[n] = m(q[n]!); if (q.fR) o.fR = f(q.fR); if (q.fL) o.fL = f(q.fL); return o; });
+/** Dieselben Haltungen weiter ausgespielt: Hüfte, Drehung, Neigung und Schritte um `k` größer, die Beugung um `bend` */
+export const bolder = (l: Key[], k: number, bend = k): Key[] => l.map((q) => { const o: Key = { ...q }, m = (v: V3, n: string): V3 => [v[0] * (n === 'hip' ? k : bend), v[1] * k, v[2] * k], f = (v: number[]) => v.map((x, i) => (i === 2 ? x * k : x)); for (const n of ['hip', 'hipR', 'spine', 'chest'] as const) if (q[n]) o[n] = m(q[n]!, n); if (q.fR) o.fR = f(q.fR); if (q.fL) o.fL = f(q.fL); return o; });

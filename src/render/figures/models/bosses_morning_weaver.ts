@@ -14,7 +14,7 @@ import { gesture } from './bosses_gesture';
 import { phases, pose, tuck } from './bosses_b_parts';
 import { sway } from './enemies_d_glacier';
 import { PI, clamp01, lerp, type Surf } from './enemies_a_util';
-import { LOOMS, REST_LOOM, WEAVER_CLIPS, WEAVER_MOVES, type Loom } from './bosses_morning_weaver_moves';
+import { LOOMS, REST_LOOM, WEAVER_CLIPS, WEAVER_MOVES, WEAVER_STANCE, type Loom } from './bosses_morning_weaver_moves';
 import { MORNING as M, ease, slow } from './morning_kit';
 import { hoop, lathe, sleeve } from './npcs_parts';
 
@@ -127,7 +127,7 @@ export function clothWeaver(detail: number): FigureModel {
   const p0 = 0.46;
   return {
     key: 'cloth_weaver', geometry: s.finish(), rig, style: 'focus', height: 2.2, size: 1.06, bound: 3.2, tip: [0, 0, TIP], extra, life, clips: WEAVER_CLIPS, moves: WEAVER_MOVES, dissolve: '#ffdf9e', wind: 0.9, opts: { toeOut: 0.14, reach: TIP, skirt: 0.5 },
-    stance: { hip: [0, -0.05, 0], hipR: [0.06, -0.06, 0], spine: [0.24, 0, 0.02], chest: [0.2, 0.02, 0.03], head: [-0.42, 0.06, 0.08], R: W0(p0, -0.4, -0.6, 0.42), dR: [-0.1, 0.4, 0.9], L: W0(p0, 0.24, -0.42, 0.56), dL: [-0.3, 0.4, 0.8], fR: [0, 0, -0.06], fL: [0.01, 0, 0.1] },
+    stance: WEAVER_STANCE,
     gait: { swing: 0.06, swingR: 0.05, lean: 0.4, sway: 0.8, bob: 0.4, stride: 0.6, lift: 0.4 },
   };
 }
