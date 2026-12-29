@@ -35,7 +35,7 @@ describe('Abschnittsweise Wiedergabe', () => {
     const run = async (s: number) => { for (const end = ctx.currentTime + s; ctx.currentTime < end; ctx.currentTime += 0.1) { t.tick(); await new Promise((r) => setImmediate(r)); } };
     await vi.waitFor(() => expect((t as any).done || errors.length).toBeTruthy()); return { t, ctx, srcs, errors, run, /** Dateistelle in Abtastwerten */ pos: (s: Src) => Math.round(s.buffer.first * 1152 + s.offset * 48000), max: () => srcs.filter((s) => !s.stopped && s.at + s.len > ctx.currentTime).length };
   };
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it('reiht Abschnitte lückenlos und springt genau vom Ende zum Anfang der Schleife', async () => {
     const loop = [100_003, 1_000_001] as const, x = await make(30, loop); await x.t.play(); let most = 0; for (let i = 0; i < 60; i++) { await x.run(1); most = Math.max(most, x.max()); }
@@ -45,6 +45,11 @@ describe('Abschnittsweise Wiedergabe', () => {
       expect(s.offset + s.len).toBeLessThan((s.buffer.frames * 1152) / 48000); if (next) expect(next.at).toBeCloseTo(s.at + n / 48000, 9);
     }
     expect(jumps).toBeGreaterThanOrEqual(2);
+  });
+  it('bricht ein Anruf das Dekodieren ab, geht das Stück danach an derselben Stelle weiter; eine kaputte Datei wird gemeldet', async () => {
+    let ms = 1000; vi.spyOn(performance, 'now').mockImplementation(() => ms); const x = await make(30, [0, 1_200_000]), good = x.ctx.decodeAudioData, bad = async () => { throw new Error('EncodingError'); }; await x.t.play(); await x.run(4); const n = x.srcs.length, next = x.pos(x.srcs.at(-1)!) + Math.round((x.srcs.at(-1)!.len - 0.01) * 48000);
+    x.ctx.state = 'interrupted'; x.ctx.decodeAudioData = bad; await x.run(4); expect([x.srcs.length, x.errors]).toEqual([n, []]); x.ctx.state = 'running'; x.ctx.decodeAudioData = good; ms += 600; await x.run(1); expect(x.pos(x.srcs[n]!)).toBe(next);
+    x.ctx.decodeAudioData = bad; await x.run(6); expect(x.errors.length).toBeGreaterThan(0); expect(x.errors[0]![1]).toBe(true);
   });
   it('setzt nach einer Pause an derselben Stelle fort', async () => {
     const x = await make(30, [0, 1_200_000]); await x.t.play(); await x.run(11); const now = x.ctx.currentTime, start = x.srcs[0]!.at; x.t.pause(); expect(x.srcs.every((s) => s.stopped)).toBe(true); const n = x.srcs.length; await x.run(5); expect(x.srcs).toHaveLength(n);

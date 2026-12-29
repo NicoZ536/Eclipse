@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { listener, stirsFor } from '../src/render/figures/anim/stir';
 import { OF_STYLE, OF_WHO, beatsOf, gestureCues } from '../src/audio/gestures';
 import { GIFTS, giftSounds } from '../src/audio/gifts';
-import { MANIFEST } from '../src/audio/manifest';
+import { MANIFEST, SOUNDS } from '../src/audio/manifest';
 import { LAID } from '../src/audio/zones';
 import { MODELS, HERO_MODELS } from '../src/render/figures/models';
 import { figureModel } from '../src/render/figures';
@@ -27,6 +27,7 @@ describe('Abgleich', () => {
   it('jeder Effekt, jede Fläche, jedes Geschoss, jede Fähigkeit und jeder Zustand klingt oder ist mit Grund still', () => {
     expect(rows.filter((r) => !r.heard.length && !r.quiet).map((r) => `${r.kind}:${r.name}`)).toEqual([]); const n = (k: string) => rows.filter((r) => r.kind === k).length; expect([n('Effekt') > 140, n('Fläche') > 85, n('Geschoss') > 20, n('Fähigkeit') > 200, n('Auftrag') > 35, n('Oberfläche') > 50]).toEqual([true, true, true, true, true, true]);
   });
+  it('keine Schleife spielt als Einzelklang: Sie liefe viele Sekunden und risse am Dateiende ab', () => { expect(Bench.struck.size).toBeGreaterThan(300); expect([...Bench.struck].filter((n) => SOUNDS[n]?.loop)).toEqual([]); });
   it('kein Vermerk ist überholt: Was als still gilt, gibt es und es ist still', () => { const mute = new Set(rows.filter((r) => !r.heard.length).flatMap((r) => [`${r.kind}:${r.name}`, r.name])); expect(Object.keys(QUIET).filter((k) => !mute.has(k))).toEqual([]); });
   it('alles, was klingen soll, hat eine Datei oder ein Rezept', () => { expect([...new Set(rows.flatMap((r) => r.heard))].filter((n) => !known(n) && /* Laute einer Person */ !MANIFEST.voice[n.split(': ')[0]!] && !MANIFEST.music[n] && !MANIFEST.ambience[n.replace(/^bed_/, '')])).toEqual([]); });
 });

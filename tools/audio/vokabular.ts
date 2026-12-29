@@ -99,8 +99,9 @@ const boss = (id: string, o: object = {}) => actor(9, { defId: id, boss: { id, p
 
 /** Kleine Bühne: ein Held, ein Gegner, sechzig Bilder je Sekunde. */
 export class Bench {
+  /** Alles, was als Einzelklang in voller Länge angefordert wurde */ static readonly struck = new Set<string>();
   cues: Cue[] = []; /** Laute von Personen */ cries: string[] = []; loops = new Set<string>(); /** Kennungen der Schleifen */ ids = new Set<string>(); parts = [new Combat(), new WorldPart()]; t = 10; danger = 0.5; readonly state: any; private g: any;
-  desk = { play: (c: Cue) => { this.cues.push(c); }, loop: (id: string, l: LoopCue) => { this.loops.add(l.name); this.ids.add(id); }, stop() {}, retime() {}, cry: (who: string, tone: string) => { this.cries.push(`${who}: ${tone}`); }, lift() {}, ready: () => true, duck: { trigger: () => null, hold() {}, release() {}, level: () => 0 } } as unknown as Desk;
+  desk = { play: (c: Cue) => { this.cues.push(c); if (c.len === undefined) Bench.struck.add(c.name); }, loop: (id: string, l: LoopCue) => { this.loops.add(l.name); this.ids.add(id); }, stop() {}, retime() {}, cry: (who: string, tone: string) => { this.cries.push(`${who}: ${tone}`); }, lift() {}, ready: () => true, duck: { trigger: () => null, hold() {}, release() {}, level: () => 0 } } as unknown as Desk;
   constructor(readonly me: any, readonly others: any[] = [], region = 'woods', readonly mood = new WorldMood()) {
     this.state = { time: 10, spec: { regionId: region }, actors: [me, ...others], zones: [], projectiles: [], pickups: [], interactables: [], gates: [], run: { cleared: [], phase: 'run', bossId: 0 }, mood: { danger: 0, eclipse: 0, arena: 0 } }; this.g = { localId: me.id, state: this.state };
     this.frame(); this.clear();

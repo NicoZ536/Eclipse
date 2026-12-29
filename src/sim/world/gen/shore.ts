@@ -8,26 +8,29 @@ import type { LevelMap } from '../../../contracts/sim';
 import { propSpot, thingSpot, type Spot } from './outline';
 
 /** Hier ist Überflutetes gewollt: Hausrat darf im Wasser stehen, nur nicht quer auf der Kante. Im Nebelmeer brennt trotzdem kein Feuer im Watt */
-const FLOODED: ReadonlySet<RegionId> = new Set(['sanctum']), SEA: ReadonlySet<RegionId> = new Set(['mistsea']), LAND: ReadonlySet<RegionId> = new Set(['woods', 'valtheris', 'undercity', ...FLOODED, ...SEA]);
-/** Kleines Gut: überall nur von der Kante herunter */ const GOODS = /^(crate|barrel|cask|cart|urn|table|sacks)$/;
+const FLOODED: ReadonlySet<RegionId> = new Set(['sanctum']), SEA: ReadonlySet<RegionId> = new Set(['mistsea']), LAND: ReadonlySet<RegionId> = new Set(['woods', 'valtheris', 'undercity', 'ashlands', 'citadel', 'frostcrown', 'lightsands', 'morningland', 'skychain', ...FLOODED, ...SEA]);
+/** Kleines Gut: überall nur von der Kante herunter */ const GOODS = /^(crate|barrel|cask|cart|ore_cart|sled|lava_vent|pipes|urn|table|sacks)$/;
 const DRY = /^(well|flower_bed|wheat|haystack|candles|candle_wall|table|long_table|feast|bunk|child_bed|tent|dune_tent|sail_tent|campfire|torch|lantern|firewood|bookshelf|archive_shelf|book_pile|lectern|easel|drafting_table|garden_bench|cloth_line|laundry|bunting|lamp_line|bath_tub|glass_orbs|loom|sacks|flour_sacks|beehive|farmhouse|smoke_hut|hearth|chimney|bread_oven|wine_press|weapon_rack|pelt_rack|swing|veiled_mirror|memorial_stone)$/;
-/** Darf mitten im Becken stehen, nur nicht auf dessen Kante */ const EITHER = /^(statue|statue_giant|obelisk|monolith|cage|blind_mirror|frozen_fountain|altar|gearwork|stairs|boat|figurehead|giant_clam|bell_frame|brazier|pillar|rune_stone|rock_large|crystal_blue|crystal_violet)$/;
+/** Darf mitten im Becken stehen, nur nicht auf dessen Kante */ const EITHER = /^(statue|statue_giant|obelisk|monolith|cage|blind_mirror|frozen_fountain|altar|gearwork|stairs|boat|figurehead|giant_clam|tower_ruin|lighthouse|house_ruin|gatehouse|chimney|bell_frame|brazier|pillar|rune_stone|rock_large|crystal_blue|crystal_violet)$/;
 /** Luft bis zum Ufer in Metern; deckt das Ding so viel vom Tümpel zu, verschwindet er ganz statt als Rest hervorzuschauen; ebenso kleinere Reste (Felder) */
-const AIR = 1, MOST = 0.3, SMALL = 14;
+const AIR = 1, MOST = 0.3, SMALL = 14, BROAD = 60;
 
 export function dryFeet(m: LevelMap): LevelMap {
   if (!LAND.has(m.regionId) || m.scene) return m;
   const { w } = m, wet = (i: number) => m.ground[i] === GROUND.shallow && !m.solid[i], pool = new Int32Array(m.ground.length), size: number[] = [0];
   for (let s = 0; s < pool.length; s++) { if (pool[s] || !wet(s)) continue; const id = size.length, part = [s]; pool[s] = id; for (let k = 0; k < part.length; k++) for (const d of [1, -1, w, -w]) { const j = part[k]! + d; if (!pool[j] && wet(j)) { pool[j] = id; part.push(j); } } size.push(part.length); }
   if (size.length < 2) return m;
+  /** Loses am Rand eines größeren Gewässers: Hier weicht das Ding, sonst risse ein Kerzenstummel einen Kanal auf */
+  const adrift = new Set(m.props.filter((p) => !p.hidden && p.collide <= 0 && /^(candles|book_pile|firewood|flour_sacks|glass_orbs)$/.test(p.kind) && size[pool[Math.floor(p.z) * w + Math.floor(p.x)]!]! > BROAD));
+  if (adrift.size) { const at = new Set([...adrift].map((p) => `${p.x},${p.z}`)); m = { ...m, props: m.props.filter((p) => !adrift.has(p)), lights: m.lights.filter((l) => !at.has(`${l.x},${l.z}`)) }; }
   const spots: Spot[] = m.props.flatMap((p) => { const s = !p.hidden && (DRY.test(p.kind) || GOODS.test(p.kind) || (EITHER.test(p.kind) && p.collide > 0)) ? propSpot(p) : null; return s ? [s] : []; });
-  for (const i of m.interactables) { const s = i.kind === 'lore' || i.kind === 'campfire' || i.kind === 'merchant' || i.kind === 'npc' || i.kind === 'shrine' || i.kind === 'breakable' || i.kind === 'chest' || (i.kind === 'quest' && (FLOODED.has(m.regionId) || DRY.test(String(i.data.look ?? '')))) ? thingSpot(i) : null; if (s) spots.push(s); }
+  for (const i of m.interactables) { const s = i.kind === 'lore' || i.kind === 'campfire' || i.kind === 'merchant' || i.kind === 'npc' || i.kind === 'shrine' || i.kind === 'ice_door' || i.kind === 'breakable' || i.kind === 'chest' || ((i.kind === 'quest' || i.kind === 'beat') && (FLOODED.has(m.regionId) || !!i.data.look)) ? thingSpot(i) : null; if (s) spots.push(DRY.test(String(i.data.look ?? '')) ? { ...s, kind: String(i.data.look) } : s); }
   const flooded = FLOODED.has(m.regionId), deep = new Set<number>(); for (let i = w; i < pool.length - w; i++) if (pool[i]) for (const d of [1, -1, w, -w]) if (m.solid[i + d] && m.fill[i + d] === SOLID.water) deep.add(pool[i]!);
   const dry = new Set<number>(), whole = new Set<number>();
   for (const s of spots) {
     const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape, hit = new Set<number>(); let stands = false, land = 0, feet = 0;
     for (let k = 0; k < S.bits.length; k++) { if (!(S.bits[k]! & 1)) continue; const x = s.x + S.xs[k]! * c + S.zs[k]! * n, z = s.z + S.zs[k]! * c - S.xs[k]! * n; feet++; if (pool[Math.floor(z) * w + Math.floor(x)]) stands = true; else land++; for (const dx of [-AIR, 0, AIR]) for (const dz of [-AIR, 0, AIR]) { const i = Math.floor(z + dz) * w + Math.floor(x + dx); if (pool[i]) hit.add(i); } }
-    if (!stands || (land < feet * 0.12 && (EITHER.test(s.kind) || GOODS.test(s.kind) || s.kind === 'breakable' || s.kind === 'chest' || s.kind === 'quest' || flooded))) continue; if (s.kind === 'boat' && [...hit].some((i) => deep.has(pool[i]!))) continue; /* Boote liegen halb am Ufer, nur nicht in einer Pfütze */ const share = new Map<number, number>(); for (const i of hit) { dry.add(i); share.set(pool[i]!, (share.get(pool[i]!) ?? 0) + 1); }
+    if (!stands || (land < feet * 0.12 && (EITHER.test(s.kind) || GOODS.test(s.kind) || s.kind === 'breakable' || s.kind === 'chest' || s.kind === 'quest' || s.kind === 'beat' || flooded))) continue; if (s.kind === 'boat' && [...hit].some((i) => deep.has(pool[i]!))) continue; /* Boote liegen halb am Ufer, nur nicht in einer Pfütze */ const share = new Map<number, number>(); for (const i of hit) { dry.add(i); share.set(pool[i]!, (share.get(pool[i]!) ?? 0) + 1); }
     for (const [id, k] of share) if (k > size[id]! * MOST && !deep.has(id)) whole.add(id);
   }
   if (!dry.size) return m;

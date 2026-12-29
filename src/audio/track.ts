@@ -1,4 +1,5 @@
 import { firstFrom } from './raster';
+import { interrupted } from './sounds';
 
 /** Länge eines MP3-Rahmens in Abtastwerten */ const FRAME = 1152;
 /** Vor- und Nachlauf je Abschnitt in Rahmen: der Decoder braucht Anlauf, die Blende etwas Überstand */ const PRE = 4, POST = 4;
@@ -29,7 +30,7 @@ export class SliceTrack {
   /** nächster Abschnitt: Stelle in der Datei und Zeit im Kontext (0 = sofort) */ private next = 0; private at = 0;
   /** `at` ist fest verabredet (Einsatz oder Sprung): Kommt das Dekodieren zu spät, wird der Anfang übersprungen statt verschoben. */ private fixed = false;
   /** vorgemerkter Sprung hinter dem Eingeplanten */ private leap: { loop: NonNullable<Loop>; at: number; out: AudioNode | undefined } | null = null;
-  private busy = false; /** zählt hoch, sobald laufende Dekodierungen ungültig werden */ private gen = 0;
+  private busy = false; /** nach einer Unterbrechung: vorher nicht wieder dekodieren, performance.now() */ private again = 0; /** zählt hoch, sobald laufende Dekodierungen ungültig werden */ private gen = 0;
   private live = new Set<{ src: AudioBufferSourceNode; gain: GainNode; from: number; start: number; len: number; bytes: number }>();
   /** Je Datei ein Ausgang. `from`: Einstieg in Abtastwerten, etwa der Abschnitt einer späteren Bossphase. */
   constructor(private ctx: AudioContext, out: AudioNode | AudioNode[], url: string | string[], private loop: Loop, private onError: (message: string, forever: boolean) => void, from = 0) {
@@ -85,16 +86,16 @@ export class SliceTrack {
 
   /** In jedem Bild aufrufen: hält mindestens einen Abschnitt Vorrat. */
   tick() {
-    const bed = this.layers[0]!; if (this.paused || this.busy || !bed.bytes || this.at - this.ctx.currentTime > SLICE) return;
+    const bed = this.layers[0]!; if (this.paused || this.busy || !bed.bytes || (this.again && performance.now() < this.again) || this.at - this.ctx.currentTime > SLICE) return;
     const { leap } = this, room = leap ? Math.round((leap.at - this.at) * 48000) : Infinity; if (leap && room < BLEND * 48000) this.land(leap);
     const frames = Math.floor(bed.have / bed.bytes), end = this.loop ? this.loop[1] : bed.done ? frames * FRAME : Infinity, from = this.next;
     if (from >= end) { if (this.ctx.currentTime >= this.at) this.paused = this.ended = true; return; }
     let to = from + SLICE * 48000; if (end - to < 48000) to = end; /* kein kurzer Rest */ if (this.leap && from + room < to) to = from + room;
     const a = Math.max(0, Math.floor(from / FRAME) - PRE), b = Math.ceil(to / FRAME) + POST; if (b > frames && !bed.done) return; // noch nicht geladen
-    const gen = this.gen, bytes = Math.round((b - a) * FRAME * 8 * ((this.ctx.sampleRate || 48000) / 48000)); this.busy = true;
+    const gen = this.gen, cut = interrupted(this.ctx), bytes = Math.round((b - a) * FRAME * 8 * ((this.ctx.sampleRate || 48000) / 48000)); this.busy = true;
     // Eine Schicht, die noch nicht so weit geladen ist, setzt für diesen Abschnitt aus
     const ready = this.layers.filter((l) => l === bed || (!l.lost && l.bytes && (l.done || b * l.bytes <= l.have)));
-    Promise.all(ready.map((l) => { const d = this.ctx.decodeAudioData(l.data.slice(a * l.bytes, Math.min(b * l.bytes, l.have)).buffer); return l === bed ? d : d.catch(() => { l.lost = true; return null; }); })).then((bufs) => {
+    Promise.all(ready.map((l) => { const d = this.ctx.decodeAudioData(l.data.slice(a * l.bytes, Math.min(b * l.bytes, l.have)).buffer); return l === bed ? d : d.catch(() => { l.lost = !cut && !interrupted(this.ctx); return null; }); })).then((bufs) => {
       if (gen !== this.gen) return; this.busy = false;
       const soon = this.ctx.currentTime + 0.03, start = this.at > soon ? this.at : soon, skip = this.fixed && this.at > 0 ? Math.min(start - this.at, (to - from) / 48000 - BLEND * 2) : 0, len = Math.max(BLEND * 2, Math.min((to - from) / 48000 - skip, (this.leap?.at ?? Infinity) - start)), stop = start + len, enter = this.fixed && !skip ? ENTER : BLEND; // nach einem Aussetzer sofort weiter
       for (const [i, buf] of bufs.entries()) {
@@ -103,6 +104,6 @@ export class SliceTrack {
         const l = { src, gain, from: from + skip * 48000, start, len, bytes }; this.live.add(l); src.onended = () => { src.disconnect(); gain.disconnect(); this.live.delete(l); };
       }
       this.at = stop; this.fixed = false; this.next = this.loop && to >= end ? this.loop[0] : to; this.ready = true;
-    }, (e) => { if (gen === this.gen) this.onError(String(e), true); });
+    }, (e) => { if (gen !== this.gen) return; if (!cut && !interrupted(this.ctx)) return this.onError(String(e), true); this.busy = false; this.again = performance.now() + 500; }); // Anruf oder Sperre: Die Datei ist gut, gleich noch einmal
   }
 }
