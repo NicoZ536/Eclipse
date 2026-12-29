@@ -123,26 +123,26 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 | Risse im Aquädukt (`valtheris_aqueduct`) | 7 | schwebt 13, durch 1 | schwebt 2, durch 1 | M, B · N5 ☑ B |
 | Der Koloss (`valtheris_giant`) | 5 | schwebt 2 | schwebt 1 | M, B · N5 ☑ B |
 | Brannoc sucht Werkzeug (`valtheris_tools`) | 5 | luft 2 | sauber | M, B · N5 ☑ B |
-| Elf Kinder, ein Holzpferd (`valtheris_toys`) | 6 | luft 25 | luft 15 | M, B |
-| Ein Licht für Verirrte (`valtheris_beacon`) | 5 | luft 1 | sauber | M, B |
-| Schilde für den Sandplatz (`valtheris_shields`) | 6 | sauber | sauber | M, B |
-| Der tote Richter (`valtheris_court`) | 7 | sauber | sauber | M, B |
-| Corvins Kasse (`valtheris_corvin`) | 5 | luft 1 | luft 1 | M, B |
-| Der Totengräber (`sanctum_gravedigger`) | 6 | sauber | sauber | M, B |
-| Drei Bücher über Wasser (`sanctum_books`) | 5 | durch 2 | sauber | M, B |
-| Gefahr am Marktplatz (`sanctum_market`) | 6 | luft 25 | luft 4 | M, B |
-| Brannocs alte Freunde (`ash_friends`) | 6 | schwebt 2 | sauber | M, B |
-| Die roten Steine (`ash_runes`) | 6 | schwebt 18, luft 6 | schwebt 1, luft 6 | M, B |
-| Bilder für Ysoldes Buch (`cit_crest`) | 5 | versunken 1, durch 3 | versunken 1 | M, B |
-| Wer löscht hier das Licht? (`doors_archive`) | 8 | sauber | leer 1 | M, B |
-| Wo jemand zurückklopft (`doors_belfry`) | 9 | schwebt 1, luft 5, durch 1 | leer 1 | M, B |
-| Umzug mit Büchern (`doors_books`) | 6 | sauber | leer 1 | M, B |
-| Die Nacht im Färberviertel (`doors_night`) | 6 | sauber | sauber | M, B |
-| So breit ist kein Fluss (`chain_workshop`) | 7 | luft 2, durch 1 | leer 1 | M, B |
-| Stoff für neue Segel (`sea_sailmakers`) | 6 | durch 3 | pfosten 1 | M, B |
-| Frische Luft (`cellar_hatches`) | 6 | sauber | sauber | M, B |
-| Ein Tor als Schild (`hunt_shield`) | 7 | sauber | sauber | M, B |
-| Zweitausend im Takt (`hunt_drummer`) | 6 | durch 4 | sauber | M, B |
+| Elf Kinder, ein Holzpferd (`valtheris_toys`) | 6 | luft 25 | luft 15 | M, B · N5 ☑ B |
+| Ein Licht für Verirrte (`valtheris_beacon`) | 5 | luft 1 | sauber | M, B · N5 ☑ B |
+| Schilde für den Sandplatz (`valtheris_shields`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Der tote Richter (`valtheris_court`) | 7 | sauber | sauber | M, B · N5 ☑ B |
+| Corvins Kasse (`valtheris_corvin`) | 5 | luft 1 | luft 1 | M, B · N5 ☑ B |
+| Der Totengräber (`sanctum_gravedigger`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Drei Bücher über Wasser (`sanctum_books`) | 5 | durch 2 | sauber | M, B · N5 ☑ B |
+| Gefahr am Marktplatz (`sanctum_market`) | 6 | luft 25 | luft 4 | M, B · N5 ☑ B |
+| Brannocs alte Freunde (`ash_friends`) | 6 | schwebt 2 | sauber | M, B · N5 ☑ B |
+| Die roten Steine (`ash_runes`) | 6 | schwebt 18, luft 6 | schwebt 1, luft 6 | M, B · N5 ☑ B |
+| Bilder für Ysoldes Buch (`cit_crest`) | 5 | versunken 1, durch 3 | versunken 1 | M, B · N5 ☑ B |
+| Wer löscht hier das Licht? (`doors_archive`) | 8 | sauber | leer 1 | M, B · N5 ☑ B |
+| Wo jemand zurückklopft (`doors_belfry`) | 9 | schwebt 1, luft 5, durch 1 | leer 1 | M, B · N5 ☑ B |
+| Umzug mit Büchern (`doors_books`) | 6 | sauber | leer 1 | M, B · N5 ☑ B |
+| Die Nacht im Färberviertel (`doors_night`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| So breit ist kein Fluss (`chain_workshop`) | 7 | luft 2, durch 1 | leer 1 | M, B · N5 ☑ B |
+| Stoff für neue Segel (`sea_sailmakers`) | 6 | durch 3 | pfosten 1 | M, B · N5 ☑ B |
+| Frische Luft (`cellar_hatches`) | 6 | sauber | sauber | M, B · N5 ☑ B |
+| Ein Tor als Schild (`hunt_shield`) | 7 | sauber | sauber | M, B · N5 ☑ B |
+| Zweitausend im Takt (`hunt_drummer`) | 6 | durch 4 | sauber | M, B · N5 ☑ B |
 
 ### Unterstadt
 
@@ -232,33 +232,33 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 
 | Auftrag | Räume im Bild | vorher | nachher | nachgeprüft |
 |---|---|---|---|---|
-| Wer flickt da oben? (`chain_tracks`) | 6 | versunken 4, luft 1 | versunken 4, luft 1 | M, B |
-| Die Schmiedin am Amboss (`chain_frauke`) | 7 | luft 1 | luft 1, leer 1 | M, B |
-| Der Mann mit dem Zettel (`chain_foreman`) | 7 | versunken 10, durch 1 | versunken 10, luft 1 | M, B |
-| Nicht zugestellt (`chain_letters`) | 7 | versunken 2, durch 16 | versunken 2, leer 2 | M, B |
-| Brannoc steigt hinauf (`chain_home`) | 7 | versunken 2, durch 1 | versunken 2, licht 1 | M, B |
-| Arnulf am großen Nagel (`chain_nail`) | 6 | versunken 6, luft 1 | versunken 6, luft 1 | M, B |
-| Pause ist Pflicht (`chain_break`) | 6 | versunken 7 | versunken 7 | M, B |
-| Drei, die Feierabend wollten (`chain_crew`) | 7 | versunken 6 | versunken 6 | M, B |
-| Hinter dem Mondschein (`chain_night`) | 7 | sauber | leer 1 | M, B |
-| Goldene Nieten (`chain_rivets`) | 7 | schwebt 2, versunken 3, durch 1 | versunken 3, leer 2 | M, B |
-| Der Ringfresser (`chain_worm`) | 6 | luft 1 | luft 1 | M, B |
-| Laternen für ganz oben (`chain_lanterns`) | 7 | schwebt 1, versunken 10 | versunken 10 | M, B |
+| Wer flickt da oben? (`chain_tracks`) | 6 | versunken 4, luft 1 | versunken 4, luft 1 | M, B · N5 ☑ B |
+| Die Schmiedin am Amboss (`chain_frauke`) | 7 | luft 1 | luft 1, leer 1 | M, B · N5 ☑ B |
+| Der Mann mit dem Zettel (`chain_foreman`) | 7 | versunken 10, durch 1 | versunken 10, luft 1 | M, B · N5 ☑ B |
+| Nicht zugestellt (`chain_letters`) | 7 | versunken 2, durch 16 | versunken 2, leer 2 | M, B · N5 ☑ B |
+| Brannoc steigt hinauf (`chain_home`) | 7 | versunken 2, durch 1 | versunken 2, licht 1 | M, B · N5 ☑ B |
+| Arnulf am großen Nagel (`chain_nail`) | 6 | versunken 6, luft 1 | versunken 6, luft 1 | M, B · N5 ☑ B |
+| Pause ist Pflicht (`chain_break`) | 6 | versunken 7 | versunken 7 | M, B · N5 ☑ B |
+| Drei, die Feierabend wollten (`chain_crew`) | 7 | versunken 6 | versunken 6 | M, B · N5 ☑ B |
+| Hinter dem Mondschein (`chain_night`) | 7 | sauber | leer 1 | M, B · N5 ☑ B |
+| Goldene Nieten (`chain_rivets`) | 7 | schwebt 2, versunken 3, durch 1 | versunken 3, leer 2 | M, B · N5 ☑ B |
+| Der Ringfresser (`chain_worm`) | 6 | luft 1 | luft 1 | M, B · N5 ☑ B |
+| Laternen für ganz oben (`chain_lanterns`) | 7 | schwebt 1, versunken 10 | versunken 10 | M, B · N5 ☑ B |
 
 ## 3. Prolog und Türen
 
 | Karte | vorher | nachher | nachgeprüft |
 |---|---|---|---|
-| Tür archive | schwebt 2, luft 1, durch 6 | luft 4 | M, B |
-| Tür bath | schwebt 1, versunken 20, durch 25 | versunken 20 | M, B |
-| Tür belfry | schwebt 2, luft 1, durch 6 | luft 4 | M, B |
-| Tür boathouse | schwebt 1, versunken 20, durch 25 | versunken 20 | M, B |
+| Tür archive | schwebt 2, luft 1, durch 6 | luft 4 | M, B · N5 ☑ B |
+| Tür bath | schwebt 1, versunken 20, durch 25 | versunken 20 | M, B · N5 ☑ B |
+| Tür belfry | schwebt 2, luft 1, durch 6 | luft 4 | M, B · N5 ☑ B |
+| Tür boathouse | schwebt 1, versunken 20, durch 25 | versunken 20 | M, B · N5 ☑ B |
 | Tür chainforge | schwebt 3, durch 6, licht 2 | schwebt 1, durch 1, leer 1, licht 11 | M (Aschelande, Bilder bei Karten 2) |
 | Tür kiln | schwebt 3, durch 6, licht 2 | schwebt 1, durch 1, leer 1, licht 11 | M (Aschelande, Bilder bei Karten 2) |
-| Tür lodge | versunken 7, durch 1 | versunken 7, licht 2 | M, B |
-| Tür mill | versunken 7, durch 1 | versunken 7, licht 2 | M, B |
+| Tür lodge | versunken 7, durch 1 | versunken 7, licht 2 | M, B · N5 ☑ B |
+| Tür mill | versunken 7, durch 1 | versunken 7, licht 2 | M, B · N5 ☑ B |
 | erste Mission 1 | schwebt 1, versunken 4, durch 2, licht 4 | versunken 4, durch 1, licht 4 | M |
-| erste Mission 11 | schwebt 1, versunken 4, durch 2, licht 4 | versunken 4, durch 1, licht 4 | M, B |
+| erste Mission 11 | schwebt 1, versunken 4, durch 2, licht 4 | versunken 4, durch 1, licht 4 | M, B · N5 ☑ B |
 | erste Mission 2 | schwebt 1, versunken 4, durch 2, licht 4 | versunken 4, durch 1, licht 4 | M |
 
 ## 4. Freie Karten
@@ -532,7 +532,7 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 
 ## 11. Nachprüfung (Session N5)
 
-Zweig `claude/nach-karten-1`. Eigene Bilder mit anderem Startwert (11 statt 7), anderem Ausschnitt (`--zoom 1.9`, der ganze Raum) und eigenen freien Karten (31 bis 42). „N5 ☑ B“ in den Tabellen heißt: jeder Raum des Auftrags von N5 selbst im Bild gesehen, Verdächtiges vergrößert.
+Zweig `claude/nach-karten-1`. Eigene Bilder mit anderem Startwert (11 statt 7), anderem Ausschnitt (`--zoom 1.9`, der ganze Raum) und eigenen freien Karten (41 und 42 im Bild, 31 bis 42 für Wald, Valtheris und Heiligtum vermessen). „N5 ☑ B“ in den Tabellen heißt: jeder Raum des Auftrags von N5 selbst im Bild gesehen, Verdächtiges vergrößert.
 
 ### Neu gefunden und behoben
 
@@ -549,6 +549,7 @@ Zweig `claude/nach-karten-1`. Eigene Bilder mit anderem Startwert (11 statt 7), 
 | N5-9 | „Der Netzmeister“ | zwei schmale Wasserkerben wie Risse in den Planken | Rest zwischen Raumrand und Weg | `gen/validate.ts` `settle` |
 | N5-10 | Valtheris 505, Heiligtum 202 | Farn an der Schaukel, Staffelei am Farn (bekannt) | dünne Beine fehlten im Umriss | `tools/outlines.ts` (genauer Umriss), `gen/trim.ts` |
 | N5-11 | überall, wo Karren mit Maultier stehen | Decke leuchtet orange (bekannt) | reines Rot im warmen Licht | `tools/modelle/nachbesserungen.mjs` |
+| N5-12 | Unterstadt, freie Karte 42 „Raum 10“ u. a. | flaches Wasser blau, direkt daneben tiefes grün | Flachwasser kühlt beim Zeichnen ab, die Unterstadt hatte keinen eigenen Ton | `environment/theme.ts` `shoal` |
 
 ### Das gemeinsame Tor
 
@@ -559,5 +560,27 @@ Zweig `claude/nach-karten-1`. Eigene Bilder mit anderem Startwert (11 statt 7), 
 
 ### Bekannte Punkte
 
-- **Nebelmeer 404 (Fässer), Runenplatten der Unterstadt, Wald 9014:** nachgemessen, keine Berührung mehr.
+- **Nebelmeer 404 (Fässer), Wald 9014:** nachgemessen, keine Berührung mehr.
+- **Runenplatten der Unterstadt:** Abstand jetzt 2,3 m bei 2,2 m Breite, am Datensatz nachgesehen (`data/events/under.ts`), nicht eigens im Bild.
 - **Wald 9016:** Ein toter Baum lehnt mit 0,07 m² am Wurzelfuß eines Riesenbaums. Im Bild wächst er daneben, bleibt so.
+
+### Umfang
+
+- 159 von 159 Aufträgen, jeder Raum im Bild (rund 1040 Räume). Prolog, sechs Türen, zehn freie Karten (je Ort einmal).
+- Die Frage nach leeren Räumen durch das Aufräumen: Kein Raum wirkt gestaltlos. Wo Zäune oder Kisten aus dem Wasser gerückt sind, stehen sie jetzt am Ufer.
+- Die Funde 1 bis 34 der ersten Session: In den eigenen Bildern keiner wieder aufgetaucht, außer Nr. 30 (Ringbecken, hier N5-4 und N5-5) und Nr. 34 (Pfützenreste, hier N5-7).
+
+### Nicht abgehakt
+
+- **Freie Karten 1 bis 30:** Die Werte der ersten Session sind nicht einzeln nachgemessen, statt dessen andere Startwerte.
+- **Türen `chainforge` und `kiln`:** Aschelande, nicht im Bild geprüft (Karten 2).
+- **Tore 5,7 bis 7 m auseinander** (Kette 3, 5, 7; `cit_crystals`; `valtheris_banners`; Unterstadt 11, 12): bleiben zwei Tore, dazwischen passt eine Gruppe.
+
+### Für andere Bereiche
+
+- **Oberfläche:** `tests/app.recovery.test.ts` „nennt Geborgenes und Verlorenes in Klartext“ ist rot, auch auf `claude/kind-ptolemy-tos089` allein: Zwischen Zahl und „Gold“ steht ein anderes Leerzeichen als erwartet.
+
+### Für den Lead
+
+- `Gate` hat das neue Feld `also` (nur ergänzt). Wer Tore eines Raums sucht, nimmt `bars(tor, raum)` aus `sim/world/shared.ts` statt `tor.roomId === raum`.
+- `Layout.sway` ist neu und nur für „Die dunklen Kristalle“ gesetzt. `cit_novices` (0,70) und `cit_puppets` (0,71) liegen ebenfalls knapp über der Grenze; hier würde derselbe Wert helfen, falls sie später kippen.

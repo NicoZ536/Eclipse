@@ -98,7 +98,7 @@ export class HostLink {
     if (this.over) this.sendEnd(end || !this.lastEnd);
     // Nach einem Funkloch soll der neueste Stand kommen, kein Film der Vergangenheit. Ein Webserver davor speichert zwischen, darum zählt auch die Bestätigung des Spielers.
     if ((t.backlog ?? 0) > FULL || (this.entered && this.sent - this.seen > LAG)) { this.skipped++; return; }
-    this.sent = s.tick; t.sendFast(stampAck(snapshot(), this.consumed));
+    this.sent = s.tick; t.sendFast(stampAck(snapshot(), this.consumed, this.player));
   }
   /** Sendet den Abschluss bei Änderung. `full` vergleicht alles, sonst zählen nur Funde (Schadenszahlen ändern sich laufend). */
   private sendEnd(full: boolean) {
