@@ -13,7 +13,7 @@ Stand der Spalte „Befund“: offen · gut · Fehler (siehe F-Nummer unten) · 
 | K2 | Zweites Gerät: anmelden, gleicher Stand | `gesamt`, `altar-zuzweit`, drei Fenster | gut | | |
 | K3 | Dasselbe Konto in zwei Fenstern: Das zweite übernimmt, das erste sagt es | `dinge-zuzweit fenster`, drei Fenster | gut: Das zweite steht sofort in der Mission, das erste sagt „Du spielst jetzt in einem anderen Fenster weiter“ und holt sie sich bei der nächsten Taste zurück | | |
 | K4 | Abmelden: Gemeinsames ist fort, Spiel geht allein weiter | `coop` | gut | | |
-| K5 | Alte Spielstände: gemeinsam spielen mit einem Stand aus früheren Fassungen | | offen | | |
+| K5 | Alte Spielstände: gemeinsam spielen mit einem Stand aus früheren Fassungen | `dinge-zuzweit alt`, drei Fenster: Stände aus Fassung 44, zwei mitten in einem Auftrag, einer noch ohne Kapitel | gut: je genau eine Reise mehr, kein Stück fehlt | | |
 | K6 | Verschiedene Baustände: veraltetes Fenster lädt neu | `dinge-zuzweit fassung` | gut: Im Titelbild lädt es sich von selbst neu, in der Zuflucht stört es nicht | | |
 | **Freunde** | | | | | |
 | F1 | Anfrage in der Zuflucht (Kennung) und per Kontoname, annehmen | `coop`, `miteinander`, `dinge-zuzweit freunde` | gut | | |
@@ -69,7 +69,7 @@ Stand der Spalte „Befund“: offen · gut · Fehler (siehe F-Nummer unten) · 
 | V4 | Verdeckte Seite: zählt nicht mit, zählt danach wieder | `filme-gemeinsam --weg`; das Verdecken ist nachgestellt (Meldung des Browsers, keine Bilder) | gut | | |
 | V5 | Hochkant gehaltenes Telefon: steht still, zählt nicht, zählt danach wieder | `filme-gemeinsam --weg`, Fenster wirklich hochkant | gut | | |
 | V6 | Kapitelende zu dritt mit verschiedenen Ständen | `kapitelende`, drei Fenster | gut | | |
-| V7 | Alle 20 Filme zu zweit: Beginn, Lauf, Ende, danach Spielwelt | | offen | | |
+| V7 | Alle 20 Filme zu zweit: Beginn, Lauf, Ende, danach Spielwelt | `filme-gemeinsam --alle`, zwei Fenster, alle 21 Filme bis zum Ende, Bilder | gut: Beginn höchstens 0,3 s auseinander, danach steht überall die Spielwelt | | |
 | **Leitung und Dienst** | | | | | |
 | L1 | Versatz der eigenen Figur bei 200 ± 50 ms | `netzprobe`, Test | Fehler F1 | | |
 | L2 | Aussetzer, 250 ± 60 ms mit 2 % | `netzprobe`, Test | Fehler F1 | | |
