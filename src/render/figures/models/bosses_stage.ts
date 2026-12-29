@@ -1,0 +1,24 @@
+/** Spätere Phasen: dieselben Fähigkeiten, anders bewegt. Eine Überlagerung gilt für die ganze Phase, dazu kommen eigene Schlüssel einzelner Angriffe. Abgelegt als `id@2`, `id@3` (figure.ts, `play`). */
+import type { MoveSet } from '../anim/clips';
+import { C, type Key } from '../anim/pose';
+import { join, type Move } from '../anim/strikes';
+import { versions, type Weight } from '../anim/weight';
+import { also, type Add } from './bosses_labour';
+
+export interface Stage { /** liegt über jedem Angriff dieser Phase */ add?: Add; /** Schlüssel über der Vorlage, je Angriff */ k?: Record<string, readonly Key[]>; /** abweichendes Gewicht, je Angriff */ w?: Record<string, Weight> }
+export function staged(base: Record<string, Move>, by: Record<string, Weight>, stages: Record<number, Stage>, paws = false): MoveSet {
+  const out: MoveSet = {};
+  for (const [n, s] of Object.entries(stages)) for (const [id, m] of Object.entries(base)) {
+    const k = s.k?.[id], state = m.o?.phased === false; if (!k && (state || !s.add)) continue; const adds = [m.o?.add, state ? undefined : s.add].filter((a): a is Add => !!a);
+    const own: Move = { k: k ? join(m.k, [...k]) : m.k, o: { ...m.o, ...(adds.length ? { add: also(...adds) } : {}) } }, w = { ...by[id], ...(k ? { alts: [] } : {}), ...s.w?.[id] };
+    out[`${id}@${n}`] = by[id] ? versions(own, w, paws) : own;
+  }
+  return out;
+}
+/** 0 vor a, 1 zwischen b und c, 0 ab d */
+export const arc = (x: number, a: number, b: number, c: number, d: number) => { const s = (q: number) => { const t = Math.min(1, Math.max(0, q)); return t * t * (3 - 2 * t); }; return s((x - a) / (b - a)) * (1 - s((x - c) / (d - c))); };
+/** Nach dem Schlag setzt sich der Leib in drei abklingenden Wellen: Hüfte zuerst, dann Brust, zuletzt der Kopf und die freie Hand. `at` = Clipzeit, ab der er fällt */
+export const settle = (k = 1, at = 1.42): Add => (p, _t, u) => {
+  if (u < at || u > 2.96) return; const q = u - at, w = k * Math.min(1, (2.96 - u) * 4), wave = (lag: number) => { const x = q - lag; return x <= 0 ? 0 : Math.sin(x * 12) * Math.exp(-x * 2.5) * w; }, a = wave(0), b = wave(0.09), c = wave(0.18);
+  p[C.hip + 1]! -= 0.06 * a; p[C.spine]! += 0.05 * b; p[C.chest]! += 0.085 * b; p[C.head]! += 0.13 * c; p[C.head + 2]! += 0.05 * c;
+};
