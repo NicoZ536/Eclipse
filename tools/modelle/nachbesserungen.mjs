@@ -313,8 +313,8 @@ const all = (lo, hi, z = [-2, 2], x = [-2, 2]) => [x, [lo, hi], z];
 /** Farben des Mooses und Fells, das am Hirsch herabhängt */ const STAG_COAT = ['61784a', '50643e', '414116', '9ddcb8'], ARMS = ['armL', 'foreL', 'handL', 'armR', 'foreR', 'handR'];
 /** Schurz des Schmieds und sein Bart: als Boss und als Bewohner dasselbe, nur die Tiefe `z` der Datei ist anders */
 const father = (z) => [
-  { hang: ['schurz*'], tones: ['8a6248', '54403c'], box: all(0.26, 0.86, [0.0 + z, 1], [-0.33, 0.31]), hold: 0.14 },
-  { hang: ['latz*'], tones: ['8a6248', '54403c'], box: all(0.26, 0.86, [-1, 0.0 + z], [-0.33, 0.31]), hold: 0.14 },
+  { hang: ['schurz*'], az: [-80, 0, 80], tones: ['8a6248', '54403c'], box: all(0.26, 0.86, [0.0 + z, 1], [-0.33, 0.31]), hold: 0.14 },
+  { hang: ['latz*'], az: [102, 180, -102], tones: ['8a6248', '54403c'], box: all(0.26, 0.86, [-1, 0.0 + z], [-0.33, 0.31]), hold: 0.14 },
   { hang: ['bart'], tones: ['efe8d8'], box: all(0.98, 1.44, [0.08 + z, 1], [-0.16, 0.16]), top: 1.4, hold: 0.16 },
 ];
 const HANGING = {
