@@ -14,8 +14,8 @@ const HOVER = 0.5, fly = { fullBody: true, blend: 0.12 } as const;
 const dive = (reach: number): NonNullable<ClipSet['attack1']> => ({ o: { ...fly, strike: true, heft: 0.4, follow: 0.12 }, k: [
   { u: 0.5, hip: [0, 0.5, -0.5], hipR: [0.2, 0, 0], spine: [-0.1, 0, 0], chest: [-0.1, 0, 0], head: [-0.1, 0, 0] },
   { u: 0.86, hip: [0, 0.8, -0.7], hipR: [0.1, 0, 0], spine: [-0.16, 0, 0], chest: [-0.2, 0, 0], head: [0.2, 0, 0], R: [-0.5, 0.2, 0.6], L: [0.5, 0.2, 0.6] },
-  { u: 1.06, hip: [0, -0.35, 0.96 * reach], hipR: [1.55, 0, 0], spine: [0.12, 0, 0], chest: [0.1, 0, 0], head: [-0.6, 0, 0], R: [-0.2, 0.5, 0.7], L: [0.2, 0.5, 0.7] },
-  { u: 1.4, hip: [0, -0.5, 1.1 * reach], hipR: [1.45, 0, 0], spine: [0.1, 0, 0], chest: [0.08, 0, 0], head: [-0.6, 0, 0], R: [-0.2, 0.4, 0.7], L: [0.2, 0.4, 0.7] },
+  { u: 1.06, hip: [0, -0.35, 1.14 * reach], hipR: [1.55, 0, 0], spine: [0.12, 0, 0], chest: [0.1, 0, 0], head: [-0.6, 0, 0], R: [-0.2, 0.5, 0.7], L: [0.2, 0.5, 0.7] },
+  { u: 1.4, hip: [0, -0.5, 1.2 * reach], hipR: [1.45, 0, 0], spine: [0.1, 0, 0], chest: [0.08, 0, 0], head: [-0.6, 0, 0], R: [-0.2, 0.4, 0.7], L: [0.2, 0.4, 0.7] },
   { u: 2.1, hip: [0, 0.3, 0.3], hipR: [0.5, 0.2, 0], spine: [0, 0, 0], chest: [0, 0, 0], head: [-0.4, 0, 0] } ] });
 const CLIPS: ClipSet = {
   attack1: dive(1), leap: dive(0.6), dash: { ...dive(0.7), o: { ...fly, run: true } }, thrust: dive(1.1), slam: dive(0.8),

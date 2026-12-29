@@ -6,9 +6,9 @@ import { LATE_FILMS, type FilmId, type LateFilmId } from '../contracts/film';
 
 const LIVE: Record<LateFilmId, boolean> = {
   // Paket Z2
-  b_ashlands: false,
+  b_ashlands: true,
   // Paket Z2
-  b_citadel: false,
+  b_citadel: true,
   // Paket Z1
   b_valtheris: true,
   // Paket Z1
@@ -22,7 +22,7 @@ const LIVE: Record<LateFilmId, boolean> = {
   // Paket Z3
   n_close: true,
   // Paket Z2
-  s_joren: false,
+  s_joren: true,
 };
 /** Nur in diesem Fenster freigegeben (Werkzeuge, Tests) */ const forced = new Set<string>();
 export const isLate = (id: string): id is LateFilmId => (LATE_FILMS as readonly string[]).includes(id);

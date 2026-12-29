@@ -1,7 +1,7 @@
 /** Filme am Ende der Kapitel: wann sie kommen, wer mitspielt, wie es danach ans Feuer geht. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/sim/content';
-import type { FilmApi, FilmCast, FilmEnd, FilmId, FilmPlay } from '../src/contracts/film';
+import { filmFlag, type FilmApi, type FilmCast, type FilmEnd, type FilmId, type FilmPlay } from '../src/contracts/film';
 import type { RegionId } from '../src/contracts/ids';
 import { usePace } from '../src/data/pace';
 import { CHAPTERS } from '../src/data/chapters';
@@ -12,7 +12,7 @@ import { createSaveStore } from '../src/meta/save';
 import { buildSetup } from '../src/meta/setup';
 import { emptyInput } from '../src/sim/World';
 import { ClientSession } from '../src/net/ClientSession';
-import { filmDue, filmFits, talkFilm } from '../src/app/chapterFilm';
+import { DEPART_FILM, filmDue, filmFits, talkFilm } from '../src/app/chapterFilm';
 import { npcById } from '../src/data/npcs';
 import { updateUnlocks } from '../src/meta/run';
 import { openTalk } from '../src/sim/world/talk';
@@ -39,6 +39,7 @@ function app(reel: Reel): any {
 /** Kapitelstand kurz vor dem Boss, dann hinein und gewinnen */
 async function boss(a: any, region: RegionId, o: { win?: boolean; free?: boolean } = {}) {
   const c = CHAPTERS[region]!, last = c.stages.length; a.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; a.profile.story.chapters = { [region]: { stage: o.free ? 0 : last, free: o.free ? 0 : 99, have: 0, fails: 0, n: 9, log: [] } }; a.character.level = 40;
+  /* Hier geht es um das Kapitelende; die Filme beim Aufbruch prüft film.late.test.ts */ for (const id of Object.values(DEPART_FILM)) a.profile.story.flags[filmFlag(id)] = 1;
   a.enterHub(); await calm(); const offers = a.startExpedition(region, 'wanderer', o.free ? undefined : c.boss.id); expect(offers.ok, offers.message).toBe(true); await calm(); const run = a.session.state.run;
   expect(run.quest.step).toBe(o.free ? 'free' : 'boss'); if (run.quest) Object.assign(run.quest, { done: run.quest.need, complete: o.win !== false }); run.bossDown = !o.free && o.win !== false; a.session.world.endRun(o.win !== false); for (let i = 0; i < 260; i++) a.frame(1 / 60); await calm(); expect(a.screen).toBe('result'); return a.session;
 }
@@ -47,6 +48,7 @@ describe('Kapitelende', () => {
   it.each(['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'] as const)('%s: nach dem Boss läuft der Film, dahinter entsteht die Zuflucht', async (region) => {
     const reel = new Reel(), a = app(reel), id = `k_${region}` as FilmId; await boss(a, region); expect(reel.ready).toContain(id); expect(reel.seen).toEqual([]);
     a.returnToHub(); await calm(); expect(reel.seen).toEqual([id]); expect(a.screen).toBe('film'); expect(reel.cast!.hero.classId).toBe('guardian'); expect(reel.cast!.mate).toBeTruthy();
+    if (region === 'sanctum') { /* gleich danach geht Maera zu Joren; erst dieser Film übergibt an die Zuflucht */ expect(reel.how.handover).toBeUndefined(); reel.end(); await calm(); expect(reel.seen).toEqual([id, 's_joren']); }
     await reel.how.next; expect(a.screen).toBe('film'); reel.how.handover!(); expect(a.screen).toBe('game'); expect(a.session.state.run.phase).toBe('hub'); reel.end(); await calm(); expect(a.screen).toBe('game');
   });
   it('übersprungen geht es genauso ans Feuer, und der Film kommt nicht wieder', async () => { const reel = new Reel(), a = app(reel); await boss(a, 'woods'); a.returnToHub(); await calm(); reel.end('skipped'); await calm(); expect(a.screen).toBe('game'); expect(a.session.state.run.phase).toBe('hub'); a.enterHub(); await calm(); expect(reel.seen).toEqual(['k_woods']); });
