@@ -1,5 +1,5 @@
 /**
- * Abschnitte des Wüstenkapitels. Je Auftrag einer (docs/MISSIONEN.md): eigener Ort, eigener Umriss, eigenes Wahrzeichen. Räume dazu: gen/regions/lightsands_{story,free}.ts.
+ * Abschnitte des Wüstenkapitels. Je Auftrag einer (docs/MISSIONEN.md): eigener Ort, eigener Umriss, eigenes Wahrzeichen. Räume dazu: gen/regions/lightsands_orte1–4.ts.
  * `tower` = Fuß des Leuchtturms. Er steht immer hinten oder seitlich im Bild und außerhalb der Räume: Von dort kommt das Licht, und dorthin zeigen alle Schatten zurück.
  * Koordinaten in Metern, links und oben liegt hinten. Nichts wird gespiegelt oder gedreht. Zuletzt die beiden Rückwege im Heiligtum und in den Wäldern.
  */
