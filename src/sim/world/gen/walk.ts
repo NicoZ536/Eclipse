@@ -9,12 +9,17 @@ import type { GenLink, GenRoom } from './plan';
 /** Felder je Meter: Halbmeterraster */ export const RES = 2;
 /** Begehbare Halbmeterzellen für einen Akteur mit Radius r, geschlossene `gates` blockieren. */
 export function walkMask(m: Pick<MapCanvas, 'w' | 'h' | 'solid' | 'props'>, r: number, gates: Pick<Gate, 'x' | 'z' | 'rot' | 'len'>[] = []): Uint8Array {
-  const W = m.w * RES, H = m.h * RES, b = new Uint8Array(W * H), rim: { i: number; j: number }[] = [];
+  const { w, h, solid } = m, W = w * RES, H = h * RES, b = new Uint8Array(W * H), rim: { i: number; j: number }[] = [];
   // Welche Halbmeterzellen rund um eine blockierte Zelle liegen näher als r? Für jede Zelle gleich, also nur einmal rechnen.
   for (let j = -1; j <= RES; j++) for (let i = -1; i <= RES; i++) { const px = (i + 0.5) / RES, pz = (j + 0.5) / RES, dx = Math.max(-px, 0, px - 1), dz = Math.max(-pz, 0, pz - 1); if (dx * dx + dz * dz < r * r) rim.push({ i, j }); }
-  for (let z = 0; z < m.h; z++) for (let x = 0; x < m.w; x++) if (m.solid[z * m.w + x]) { // Zelle plus Rand r
-    const near = x && z && x < m.w - 1 && z < m.h - 1 && m.solid[z * m.w + x - 1] && m.solid[z * m.w + x + 1] && m.solid[(z - 1) * m.w + x] && m.solid[(z + 1) * m.w + x];
-    if (near) { const at = z * RES * W + x * RES; for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) b[at + j * W + i] = 1; continue; }
+  // Zuerst jede Meterzelle doppelt so breit in ihre erste Zeile, als Paar geschrieben, dann die Zeile verdoppeln. Den Rand r brauchen nur Zellen an der Grenze.
+  const pairs = new Uint16Array(b.buffer);
+  for (let z = 0; z < h; z++) {
+    const row = z * w, at = row * RES; let any = false; for (let x = 0; x < w; x++) if (solid[row + x]) { pairs[at + x] = 0x0101; any = true; } if (!any) continue;
+    b.copyWithin(at * RES + W, at * RES, at * RES + W);
+  }
+  for (let z = 0, k = 0; z < h; z++) for (let x = 0; x < w; x++, k++) if (solid[k]) {
+    if (x && z && x < w - 1 && z < h - 1 && solid[k - 1] && solid[k + 1] && solid[k - w] && solid[k + w]) continue;
     for (const o of rim) { const i = x * RES + o.i, j = z * RES + o.j; if (i >= 0 && j >= 0 && i < W && j < H) b[j * W + i] = 1; }
   }
   for (const p of m.props) for (const q of bodiesOf(p)) {
