@@ -3,7 +3,14 @@ import type { V3 } from '../core/rig';
 import { C, type Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
-import { TWO, hit, jar, pant, ramp, seen, shiver, whole } from './wardens_a_kit';
+import { draw, tow } from './life_kit';
+import { join } from '../anim/strikes';
+import { TWO, jar, pant, ramp, seen, shiver, whole } from './wardens_a_kit';
+import { later, shop } from './wardens_craft';
+
+/** Grundhaltung: Bauch vor, der Stein hängt an der langen Kette */
+export const GUNNAR: Omit<Key, 'u'> = { hip: [0, -0.06, 0.02], hipR: [-0.04, -0.06, 0.01], spine: [-0.05, 0.02, 0], chest: [0.0, 0.03, 0.02], head: [0.04, 0.03, -0.03], R: [-0.42, -0.6, 0.44], dR: [-0.42, -0.72, 0.56], L: [0.24, -0.74, 0.26], dL: [-0.3, 0.4, 0.86], two: 0, fR: [-0.05, 0, -0.06], fL: [0.05, 0, 0.08] };
+const { blow, scene } = shop(GUNNAR);
 
 // Rundschwung: Stein von rechts hinten flach über den Boden nach links vorn, der Leib lehnt sich dagegen
 const SWEEP: Key[] = [
@@ -12,13 +19,17 @@ const SWEEP: Key[] = [
   { u: 0.97, hip: [0.02, -0.22, -0.02], hipR: [-0.02, -0.2, 0], spine: [0, -0.2, 0], chest: [0, -0.32, 0], R: [-0.6, -0.36, 0.5], dR: [-0.95, -0.16, 0.25] },
   { u: 1.06, ...TWO, hip: [-0.03, -0.22, -0.06], hipR: [-0.02, 0.14, 0], spine: [0, 0.04, 0], chest: [0.02, 0.02, 0], head: [-0.08, -0.1, 0], R: [-0.12, -0.36, 0.8], dR: [-0.1, -0.2, 0.97], fR: [-0.12, 0, -0.18, 0.3, -0.2], fL: [0.14, 0, 0.26] },
   { u: 1.36, hip: [-0.08, -0.2, -0.04], hipR: [-0.02, 0.42, 0.06], spine: [-0.02, 0.24, 0.05], chest: [0, 0.32, 0.06], head: [-0.04, -0.6, 0], R: [0.38, -0.26, 0.66], dR: [0.78, 0, 0.6], fR: [-0.1, 0, -0.16, 0.55, 0], fL: [0.16, 0, 0.28, 0, 0.2] },
-  { u: 1.7, hip: [-0.09, -0.18, -0.04], hipR: [-0.02, 0.5, 0.06], spine: [-0.02, 0.32, 0.05], chest: [0, 0.42, 0.06], head: [-0.02, -0.75, 0], R: [0.46, -0.22, 0.52], dR: [0.96, 0.02, 0.05], fR: [-0.1, 0, -0.16, 0.55, 0], fL: [0.16, 0, 0.28, 0, 0.2] },
-  { u: 2.35, ...TWO, hip: [0, -0.12, 0], hipR: [-0.02, 0.2, 0], spine: [0.02, 0.12, 0], chest: [0.02, 0.12, 0], head: [0, -0.3, 0], R: [0, -0.56, 0.62], dR: [0.3, -0.7, 0.6], fR: [-0.08, 0, -0.1, 0.2], fL: [0.12, 0, 0.18] },
+  { u: 1.7, hip: [-0.11, -0.2, -0.05], hipR: [-0.02, 0.54, 0.08], spine: [-0.04, 0.34, 0.08], chest: [-0.02, 0.44, 0.1], head: [-0.02, -0.75, -0.06], R: [0.46, -0.16, 0.52], dR: [0.96, 0.08, 0.05], fR: [-0.1, 0, -0.16, 0.55, 0], fL: [0.16, 0, 0.28, 0, 0.2] },
+  // der Stein zieht ihn mit: Er tritt über, bis er wieder unter ihm steht
+  { u: 2.02, hip: [0.08, -0.16, 0.06], hipR: [0, 0.4, -0.04], spine: [0.04, 0.24, -0.04], chest: [0.04, 0.3, -0.05], head: [0, -0.5, 0.08], R: [0.3, -0.44, 0.6], dR: [0.7, -0.5, 0.5], fR: [-0.02, 0, 0.06, 0.1, 0.1], fL: [0.16, 0, 0.28, 0, 0.2] },
+  { u: 2.45, ...TWO, hip: [0, -0.12, 0], hipR: [-0.02, 0.2, 0], spine: [0.02, 0.12, 0], chest: [0.02, 0.12, 0], head: [0, -0.3, 0], R: [0, -0.56, 0.62], dR: [0.3, -0.7, 0.6], fR: [-0.08, 0, -0.1, 0.2], fL: [0.12, 0, 0.18] },
 ];
 // Mühlschlag: Stein im Bogen über den Kopf, flach vor die Füße, dann reißt er ihn an der Kette wieder los
 const SLAM: Key[] = [
-  { u: 0.36, ...TWO, hip: [0, -0.2, -0.02], hipR: [0.1, 0, 0], spine: [0.14, 0, 0], chest: [0.1, 0, 0], head: [-0.1, 0, 0], R: [-0.1, -0.66, 0.5], dR: [0, -0.8, 0.5], fR: [-0.12, 0, -0.1], fL: [0.12, 0, 0.12] },
-  { u: 0.64, hip: [0, 0.0, -0.08], hipR: [-0.12, 0, 0], spine: [-0.12, 0, 0], chest: [-0.16, 0, 0], head: [0.1, 0, 0], R: [-0.1, 0.36, 0.72], dR: [0, 0.75, 0.66] },
+  { u: 0.3, ...TWO, hip: [-0.06, -0.24, -0.04], hipR: [0.14, -0.3, 0.05], spine: [0.16, -0.16, 0.03], chest: [0.1, -0.2, 0.05], head: [-0.1, 0.4, 0], R: [-0.44, -0.62, 0.36], dR: [-0.6, -0.7, 0.2], fR: [-0.16, 0, -0.14, 0, -0.2], fL: [0.14, 0, 0.12] },
+  // geht unter die Last, dann hebt er sie mit den Knien und wirft den Bauch vor
+  { u: 0.5, hip: [-0.02, -0.4, -0.06], hipR: [0.26, -0.14, 0.02], spine: [0.22, -0.08, 0], chest: [0.16, -0.1, 0], head: [-0.3, 0.2, 0], R: [-0.24, -0.7, 0.46], dR: [-0.2, -0.76, 0.6] },
+  { u: 0.68, hip: [0, -0.14, 0.02], hipR: [-0.06, 0, 0], spine: [-0.1, 0, 0], chest: [-0.14, 0, 0], head: [0.05, 0, 0], R: [-0.12, 0.12, 0.76], dR: [0, 0.4, 0.92] },
   { u: 0.86, hip: [0, 0.06, -0.12], hipR: [-0.18, 0, 0], spine: [-0.2, 0, 0], chest: [-0.24, 0, 0], head: [0.26, 0, 0], R: [-0.08, 0.76, 0.3], dR: [0, 0.6, -0.8], fR: [-0.12, 0, -0.12, 0.55], fL: [0.12, 0, 0.12, 0.45] },
   { u: 0.97, R: [-0.08, 0.5, 0.66], dR: [0, 0.75, 0.66], hip: [0, -0.06, 0.02], hipR: [0.06, 0, 0] },
   { u: 1.06, ...TWO, hip: [0, -0.34, 0.06], hipR: [0.26, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [-0.4, 0, 0], R: [-0.08, -0.42, 0.78], dR: [0, -0.46, 0.88], fR: [-0.16, 0, -0.26, 0.4], fL: [0.16, 0, 0.24] },
@@ -100,46 +111,69 @@ const WHIRL: Key[] = [
   { u: 0.7, two: 0, hip: [0, -0.16, 0], hipR: [-0.04, 0, 0], spine: [-0.06, 0, 0], chest: [-0.04, 0, 0], head: [0.05, 0, 0], R: [-0.24, 0.74, 0.3], dR: [-1, 0.25, 0], L: [0.7, -0.1, 0.3], fR: [-0.16, 0, -0.1], fL: [0.16, 0, 0.14] },
   { u: 2.05, two: 0, hip: [0, -0.16, 0], hipR: [-0.04, 0, 0], spine: [-0.06, 0, 0], chest: [-0.04, 0, 0], head: [0.05, 0, 0], R: [-0.24, 0.74, 0.3], dR: [-1, 0.25, 0], L: [0.7, -0.1, 0.3], fR: [-0.16, 0, -0.1], fL: [0.16, 0, 0.14] },
 ];
+// ---- Phase 2: aus den Riemen geplatzt, lachend und schwindlig vom eigenen Schwung
+/** dreht sich mit dem Stein einmal ganz um sich selbst, ehe er zuschlägt */
+const SWEEP2: Key[] = [{ u: 0, root: [0, 0, 0, 0, 0] }, { u: 0.46, root: [0.2, 0, 0, 0, 0] },
+  { u: 0.62, root: [-1.3, 0, 0, 0, 0], ...TWO, hip: [0.02, -0.18, -0.08], hipR: [-0.08, -0.2, 0], spine: [-0.08, -0.1, 0], chest: [-0.04, -0.16, 0], head: [0, 0.3, 0], R: [-0.5, -0.4, 0.6], dR: [-0.95, -0.2, 0.3], fR: [-0.16, 0.06, -0.02, 0.3], fL: [0.16, 0, 0.08] }, { u: 0.74, root: [-2.7, 0, 0, 0, 0], fR: [-0.16, 0, 0.1], fL: [0.16, 0.08, -0.06, 0.4] },
+  { u: 0.86, root: [-4.1, 0, 0, 0, 0], hip: [0.04, -0.24, -0.1], hipR: [-0.08, -0.36, -0.05], spine: [-0.08, -0.2, -0.04], chest: [-0.04, -0.3, -0.04], head: [0, 0.6, 0], R: [-0.6, -0.36, 0.5], dR: [-0.96, -0.1, 0.05], fR: [-0.16, 0.05, -0.06, 0.4], fL: [0.16, 0, 0.12] },
+  { u: 0.97, root: [-5.5, 0, 0, 0, 0] }, { u: 1.06, root: [-TURN, 0, 0, 0, 0] }, { u: 3, root: [-TURN, 0, 0, 0, 0] }];
+/** Lasso: Der Stein kreist über dem Kopf, dann schnellt er an der Kette vor */
+const HAUL2: Key[] = [...THROW.filter((q) => q.u < 0.86), { u: 0.86, two: 0, hip: [-0.06, -0.2, -0.2], hipR: [-0.06, -0.56, 0], spine: [-0.1, -0.3, 0], chest: [-0.1, -0.4, 0], head: [0.05, 0.95, 0], R: [-0.6, 0.36, -0.1], dR: [-0.4, 0.3, -0.9], L: [0.3, 0.1, 0.8], fR: [-0.12, 0, -0.3], fL: [0.12, 0.07, 0.16, -0.25] }, { ...HAUL.find((q) => q.u === 1.06)!, two: 0.4 }, ...HAUL.filter((q) => q.u > 1.1)];
+/** Kegelwurf: Stein zwischen den Knien weit nach hinten, dann von unten heraus */
+const THROW2: Key[] = [
+  { u: 0.24, ...TWO, hip: [0, -0.06, 0.04], hipR: [-0.06, 0, 0], spine: [-0.08, 0, 0], chest: [-0.1, 0, 0], head: [0.05, 0, 0], R: [-0.14, 0.0, 0.8], dR: [0, 0.1, 1], fR: [-0.18, 0, -0.08], fL: [0.18, 0, 0.1] },
+  { u: 0.56, ...TWO, hip: [0, -0.34, -0.12], hipR: [0.36, 0, 0], spine: [0.26, 0, 0], chest: [0.16, 0, 0], head: [-0.5, 0, 0], R: [-0.14, -0.74, 0.36], dR: [0, -0.6, -0.6], fR: [-0.24, 0, -0.1], fL: [0.24, 0, 0.1] },
+  { u: 0.86, ...TWO, hip: [0, -0.42, -0.2], hipR: [0.5, 0, 0], spine: [0.32, 0, 0], chest: [0.2, 0, 0], head: [-0.7, 0, 0], R: [-0.14, -0.72, 0.22], dR: [0, -0.35, -0.94], fR: [-0.24, 0, -0.1, 0.1], fL: [0.24, 0, 0.1] },
+  { u: 0.93, R: [-0.14, -0.72, 0.42], dR: [0, -0.86, -0.5] }, { u: 0.985, R: [-0.14, -0.56, 0.68], dR: [0, -0.86, 0.5] },
+  { u: 1.06, ...TWO, hip: [0, -0.12, 0.16], hipR: [-0.02, 0, 0], spine: [-0.04, 0, 0], chest: [-0.06, 0, 0], head: [0, 0, 0], R: [-0.16, 0.0, 0.9], dR: [0, 0.06, 1], fR: [-0.2, 0, -0.14, 0.6], fL: [0.2, 0, 0.3] },
+  { u: 1.36, two: 0, hip: [0, 0.02, 0.16], hipR: [-0.2, 0, 0], spine: [-0.24, 0, 0], chest: [-0.26, 0, 0], head: [0.1, 0, 0], R: [-0.4, 0.7, 0.4], dR: [-0.2, 1, 0.1], L: [0.44, 0.66, 0.4], fR: [-0.2, 0, -0.14, 0.8], fL: [0.2, 0, 0.3] },
+  { u: 1.85, two: 0, hip: [0.05, -0.12, 0.02], hipR: [-0.12, 0, 0.05], spine: [-0.12, 0, 0.05], chest: [-0.1, 0, 0.06], head: [0.05, 0.1, 0.1], R: [-0.7, 0.1, 0.3], dR: [-0.4, 0.3, 0.6], L: [0.74, 0, 0.2], fR: [-0.12, 0, -0.02, 0.1], fL: [0.2, 0, 0.3] },
+];
 /** auf den Hosenboden geplumpst, die Beine von sich gestreckt */
 const SEAT: Omit<Key, 'u'> = { two: 0, hip: [0, -0.8, -0.24], hipR: [-0.06, 0.05, 0.04], spine: [0.06, 0, 0.04], chest: [0.12, 0.04, 0.06], head: [0.16, 0, 0.12], R: [-0.62, -0.72, 0.1], dR: [-0.5, -0.3, 0.8], L: [0.62, -0.76, -0.04], dL: [0.3, 0, 1], fR: [-0.24, 0, 0.46, -0.5, -0.3], fL: [0.24, 0, 0.5, -0.5, 0.3] };
 /** Zeichen für das Ende: beide Arme auf dem stehenden Stein */
 const REST: Omit<Key, 'u'> = { two: 1, hip: [0, -0.52, 0.02], hipR: [0.16, 0.04, 0], spine: [0.2, 0, 0.02], chest: [0.2, 0, 0.04], head: [0.1, 0, 0.05], R: [-0.1, -0.38, 0.72], dR: [0, -0.9, 0.42], fR: [-0.16, 0.02, -0.5, 1.35], fL: [0.2, 0, 0.26] };
-const SW = { k: seen(SWEEP), o: { ...hit, heft: 0.9, swing: 0.13, follow: 0.2 } }, SL = { k: seen(SLAM), o: { ...hit, heft: 1, swing: 0.12, follow: 0.14, add: jar(0.07) } }, BU = { k: seen(BUMP), o: { ...hit, heft: 0.7 } }, RO = { k: seen(ROAR), o: { ...whole, add: shiver(0.014, 1.04, 2.05) } }, ST = { k: seen(STOMP), o: { ...hit, heft: 0.8, add: jar(0.06) } };
+const SW = blow(SWEEP, { heft: 0.9, swing: 0.24, follow: 0.22, bold: 1.35, side: 1 }), SL = blow(SLAM, { heft: 1, swing: 0.22, follow: 0.16, bold: 1.2, add: jar(0.08) }), BU = blow(BUMP, { heft: 0.7, bold: 1.2 }), RO = { k: seen(ROAR), o: { ...whole, add: shiver(0.014, 1.04, 2.05) } }, ST = blow(STOMP, { heft: 0.8, add: jar(0.06) });
 
 export const MILL_CLIPS: ClipSet = {
   ...heavyClips({ roarR: [-0.72, 0.46, 0.26], roarD: [-0.3, -0.9, 0.2], roarL: [0.3, 0, 0.9] }),
-  sweep: SW, attack1: SW, slam: SL, heavy: SL, attack3: SL, thrust: BU, attack2: BU, castGround: ST, roar: RO, shout: RO, throw: { k: seen(THROW), o: { ...hit, heft: 0.7 } }, spin: { k: seen(SPIN), o: whole }, leap: { k: seen(FLOP), o: { ...whole, add: jar(0.07) } },
+  sweep: SW, attack1: SW, slam: SL, heavy: SL, attack3: SL, thrust: BU, attack2: BU, castGround: ST, roar: RO, shout: RO, throw: blow(THROW, { heft: 0.7, swing: 0.2, bold: 1.35, side: 0.6 }), spin: { k: seen(SPIN), o: { ...whole, add: (p, t, u) => { if (u > 2.25) { const k = Math.min(1, (u - 2.25) * 4) * Math.min(1, (3 - u) * 4), a = t * 5; p[C.hip]! += 0.08 * Math.sin(a) * k; p[C.chest + 2]! += 0.12 * Math.sin(a - 0.5) * k; p[C.head + 2]! += 0.2 * Math.sin(a - 1) * k; p[C.head + 1]! += 0.2 * Math.cos(a - 1) * k; } } } }, leap: { k: seen(FLOP), o: { ...whole, add: jar(0.07) } },
   dash: { k: seen(ROLL), o: { run: true, blend: 0.16, add: (p, t, u) => { if (u > 1.05 && u < 2) { p[C.hipR + 2]! += Math.sin(t * 13) * 0.07; p[C.hip]! += Math.sin(t * 13) * 0.03; } } } },
   channel: { k: seen(WHIRL), o: { ...whole, add: (p, t, u) => { const k = Math.min(1, Math.max(0, (u - 0.4) * 3)) * Math.min(1, Math.max(0, (2.4 - u) * 3)); if (k <= 0) return; const a = t * 7; p[C.dR]! += (-Math.cos(a) - p[C.dR]!) * k; p[C.dR + 2]! += (Math.sin(a) - p[C.dR + 2]!) * k; p[C.hip]! += 0.04 * Math.cos(a) * k; p[C.hip + 2]! -= 0.04 * Math.sin(a) * k; } } },
   // Taumeln: Der eigene Stein trifft ihn vor den Bauch, er rudert mit den Armen und plumpst auf den Hosenboden
-  stagger: { o: { phased: false, dur: 1.3, fix: true, hold: true, fullBody: true, blend: 0.06, add: (p, t) => { pant(p, t, Math.min(1, Math.max(0, t - 0.8) * 1.6)); if (t > 1) { const w = Math.min(1, (t - 1) * 3); p[C.head]! += 0.05 * Math.sin(t * 4) * w; p[C.head + 2]! += 0.16 * Math.sin(t * 2.9) * w; p[C.head + 1]! += 0.14 * Math.cos(t * 2.9) * w; } } }, k: seen([
+  stagger: scene(1.3, [
     { u: 0.1, two: 0, hip: [0, -0.12, -0.26], hipR: [0.2, 0.1, 0], spine: [0.3, 0.05, 0], chest: [0.2, 0.05, 0], head: [-0.3, 0, 0], R: [-0.5, 0.1, 0.7], dR: [-0.3, -0.4, 0.9], L: [0.5, 0.1, 0.74], fR: [-0.12, 0, -0.3, 0.2], fL: [0.12, 0.05, 0.16, -0.3] },
     { u: 0.34, two: 0, hip: [0.04, -0.06, -0.22], hipR: [-0.3, 0, 0.08], spine: [-0.24, 0, 0.06], chest: [-0.2, 0, 0.08], head: [0.3, 0, 0], R: [-0.8, 0.5, 0.2], dR: [-0.7, -0.3, 0.5], L: [0.84, 0.44, 0.1], fR: [-0.14, 0, -0.34, 0], fL: [0.14, 0.16, 0.2, -0.4] },
-    { u: 0.56, ...SEAT, hip: [0, -0.86, -0.26], head: [0.4, 0, 0], R: [-0.7, -0.3, 0.4], L: [0.7, -0.3, 0.4] }, { u: 0.68, ...SEAT, hip: [0, -0.76, -0.24] }, { u: 0.8, ...SEAT }, { u: 1, ...SEAT } ]) },
+    { u: 0.56, ...SEAT, hip: [0, -0.86, -0.26], head: [0.4, 0, 0], R: [-0.7, -0.3, 0.4], L: [0.7, -0.3, 0.4] }, { u: 0.68, ...SEAT, hip: [0, -0.76, -0.24] }, { u: 0.8, ...SEAT }, { u: 1, ...SEAT } ],
+    { fix: true, hold: true, blend: 0.06, add: (p, t) => { pant(p, t, Math.min(1, Math.max(0, t - 0.8) * 1.6)); if (t > 1) { const w = Math.min(1, (t - 1) * 3); p[C.head]! += 0.05 * Math.sin(t * 4) * w; p[C.head + 2]! += 0.16 * Math.sin(t * 2.9) * w; p[C.head + 1]! += 0.14 * Math.cos(t * 2.9) * w; } } }),
   // Tod: Er sinkt vor dem Stein auf die Knie, stützt sich auf ihn wie auf einen Tisch und lässt den Kopf in den Kragen fallen
-  death: { o: { phased: false, dur: 3.2, fix: true, hold: true, fullBody: true, blend: 0.08, add: (p, t) => pant(p, t * 0.7, Math.max(0, 1 - t / 2.5)) }, k: seen([
+  death: scene(3.2, [
     { u: 0.07, two: 0, hip: [0.04, -0.08, -0.2], hipR: [-0.24, 0.1, 0.04], spine: [-0.16, 0.08, 0.04], chest: [-0.2, 0.1, 0.06], head: [0.26, 0, 0.1], R: [-0.66, -0.1, 0.4], dR: [-0.5, -0.75, 0.4], L: [0.8, 0.0, 0.2], fR: [-0.1, 0, -0.36, 0.2], fL: [0.12, 0.05, 0.14, -0.2] },
     { u: 0.26, ...REST, hip: [0, -0.46, 0], head: [-0.05, 0, 0.05] }, { u: 0.42, ...REST, spine: [0.1, 0, 0], chest: [0.04, 0, 0.02], head: [-0.2, 0.4, 0] }, { u: 0.62, ...REST, spine: [0.1, 0, 0], chest: [0.04, 0, 0.02], head: [-0.22, -0.3, 0.04] },
-    { u: 0.86, ...REST, hip: [0, -0.56, 0.04], spine: [0.34, 0, 0.02], chest: [0.34, 0, 0.05], head: [0.5, 0.06, 0.12], R: [-0.1, -0.24, 0.6] }, { u: 1, ...REST, hip: [0, -0.57, 0.04], spine: [0.36, 0, 0.02], chest: [0.36, 0, 0.05], head: [0.56, 0.06, 0.14], R: [-0.1, -0.22, 0.58] } ]) },
+    { u: 0.86, ...REST, hip: [0, -0.56, 0.04], spine: [0.34, 0, 0.02], chest: [0.34, 0, 0.05], head: [0.5, 0.06, 0.12], R: [-0.1, -0.24, 0.6] }, { u: 1, ...REST, hip: [0, -0.57, 0.04], spine: [0.36, 0, 0.02], chest: [0.36, 0, 0.05], head: [0.56, 0.06, 0.14], R: [-0.1, -0.22, 0.58] } ],
+    { fix: true, hold: true, blend: 0.08, add: (p, t) => pant(p, t * 0.7, Math.max(0, 1 - t / 2.5)) }),
 };
 const PALM: V3 = [0.12, -0.3, 0.62];
 export const MILL_MOVES: MoveSet = {
-  gu_chain: { k: seen(HAUL), o: { ...hit, heft: 0.5, swing: 0.13 } },
+  gu_chain: blow(HAUL, { heft: 0.5, swing: 0.2, bold: 1.3, ebb: 0.5, add: draw(1.1) }),
+  ...later(2, { gu_swing: blow(join(SWEEP, SWEEP2), { heft: 1, swing: 0.3, follow: 0.24, bold: 1.3, side: 1.2, ebb: 1.4, add: tow(1) }), gu_slam: blow(FLOP, { heft: 1.2, swing: 0.26, follow: 0.16, dip: 0, add: jar(0.1) }), gu_chain: blow(HAUL2, { heft: 0.6, swing: 0.2, bold: 1.2, ebb: 0.5 }), gu_throw: blow(THROW2, { heft: 0.9, swing: 0.32, bold: 1.2, ebb: 1.4 }) }),
   // Auftritt (2,6 s): zählt noch das Geld in der Hand, blickt auf, steckt es weg, reißt den Stein an der Kette hoch und lässt ihn vor sich auf die Dielen krachen
-  intro: { o: { phased: false, dur: 2.6, fullBody: true, blend: 0.01, add: (p, t) => { if (t < 0.7) p[C.L + 1]! += 0.05 * Math.abs(Math.sin(t * 11)); if (t > 1.79) jar(0.06, 0)(p, t, (t - 1.79) * 1.2); } }, k: seen([
+  intro: scene(2.6, [
     { u: 0, two: 0, hip: [0.04, -0.08, 0], hipR: [0, 0.4, 0.03], spine: [0.08, 0.1, 0], chest: [0.1, 0.1, 0], head: [0.4, 0.1, 0.1], R: [-0.46, -0.62, 0.4], dR: [-0.4, -0.76, 0.5], L: PALM, dL: [-0.7, 0.5, 0.4], fR: [-0.08, 0, -0.08], fL: [0.08, 0, 0.1] },
     { u: 0.25, two: 0, hip: [0.04, -0.08, 0], hipR: [0, 0.4, 0.03], chest: [0.1, 0.1, 0], head: [0.4, 0.16, 0.12], L: PALM, dL: [-0.7, 0.5, 0.4] }, { u: 0.33, head: [-0.12, -0.36, 0], hipR: [0, 0.3, 0], chest: [0.02, 0.06, 0] },
     { u: 0.44, two: 0, hip: [0, -0.14, 0], hipR: [0.06, -0.1, 0], spine: [0.06, 0, 0], chest: [0.06, 0, 0], head: [-0.06, 0, 0], L: [0.34, -0.8, 0.26], R: [-0.34, -0.66, 0.5], dR: [-0.2, -0.85, 0.5] },
     { u: 0.52, ...TWO, hip: [0, -0.2, 0], spine: [0.12, 0, 0], chest: [0.1, 0, 0], R: [-0.14, -0.62, 0.56], dR: [0, -0.84, 0.5] }, { u: 0.62, hip: [0, 0.04, -0.08], hipR: [-0.14, 0, 0], spine: [-0.14, 0, 0], chest: [-0.18, 0, 0], head: [0.06, 0, 0], R: [-0.12, 0.6, 0.5], dR: [0, 0.7, 0.7], fR: [-0.12, 0, -0.12, 0.4], fL: [0.12, 0, 0.12, 0.3] },
     { u: 0.69, ...TWO, hip: [0, -0.34, 0.04], hipR: [0.22, 0, 0], spine: [0.2, 0, 0], chest: [0.16, 0, 0], head: [-0.4, 0, 0], R: [-0.08, -0.42, 0.76], dR: [0, -0.46, 0.88], fR: [-0.16, 0, -0.2, 0.3], fL: [0.16, 0, 0.2] }, { u: 0.76, hip: [0, -0.36, 0.04] },
-    { u: 0.95, two: 0, hip: [0, -0.06, 0.06], hipR: [-0.1, 0, 0], spine: [-0.12, 0, 0], chest: [-0.12, 0, 0], head: [0, 0, 0], R: [-0.4, -0.5, 0.56], dR: [-0.2, -0.7, 0.68], L: [0.36, -0.66, 0.14], dL: [-0.6, 0, 0.6], jaw: 0.8, fR: [-0.12, 0, -0.1], fL: [0.12, 0, 0.14] } ]) },
+    { u: 0.95, two: 0, hip: [0, -0.06, 0.06], hipR: [-0.1, 0, 0], spine: [-0.12, 0, 0], chest: [-0.12, 0, 0], head: [0, 0, 0], R: [-0.4, -0.5, 0.56], dR: [-0.2, -0.7, 0.68], L: [0.36, -0.66, 0.14], dL: [-0.6, 0, 0.6], jaw: 0.8, fR: [-0.12, 0, -0.1], fL: [0.12, 0, 0.14] } ],
+    { blend: 0.01, add: (p, t) => { if (t < 0.8) { const k = Math.min(1, (0.8 - t) * 6), b = Math.abs(Math.sin(t * 8)); p[C.L + 1]! += 0.13 * b * k; p[C.head]! -= 0.08 * b * k; p[C.hip]! += 0.05 * Math.sin(t * 4) * k; p[C.chest + 2]! += 0.05 * Math.sin(t * 4 - 0.5) * k; p[C.hip + 1]! -= 0.02 * b * k; } if (t > 1.79) jar(0.06, 0)(p, t, (t - 1.79) * 1.2); } }),
   // Phasenwechsel (3,2 s): Der Panzer spannt, er presst die Hand darauf und hält die Luft an, dann platzt er aus den Riemen und schlägt sich lachend auf die Münzen
-  phase: { o: { phased: false, dur: 3.2, fullBody: true, blend: 0.18, add: (p, t) => { const k = t < 1.34 ? 0.008 + 0.035 * (t / 1.34) ** 2 : 0; p[C.chest]! += Math.sin(t * 47) * k; p[C.head]! += Math.sin(t * 55) * k; if (t > 2.05) { p[C.L + 1]! += 0.09 * Math.sin(t * 13) * Math.min(1, (t - 2.05) * 3); p[C.chest]! += 0.04 * Math.sin(t * 13); p[C.head]! += 0.05 * Math.sin(t * 13 - 1); } } }, k: seen([
+  phase: scene(3.2, [
     { u: 0.12, two: 0, hip: [0, -0.18, -0.04], hipR: [0.1, 0, 0], spine: [0.2, 0, 0], chest: [0.16, 0, 0], head: [0.36, 0, 0], R: [-0.56, -0.5, 0.36], dR: [-0.4, -0.8, 0.4], L: [-0.02, -0.5, 0.66], dL: [-0.8, 0.3, 0.3], fR: [-0.14, 0, -0.1], fL: [0.14, 0, 0.12] },
     { u: 0.38, two: 0, hip: [0, -0.26, -0.06], hipR: [0.14, 0, 0], spine: [0.28, 0, 0], chest: [0.24, 0, 0], head: [0.44, 0, 0], R: [-0.54, -0.46, 0.4], L: [-0.04, -0.46, 0.66] },
     { u: 0.435, two: 0, hip: [0, 0.03, 0.12], hipR: [-0.22, 0, 0], spine: [-0.28, 0, 0], chest: [-0.26, 0, 0], head: [-0.1, 0, 0], R: [-0.8, 0.2, 0.1], dR: [-0.6, -0.5, 0.4], L: [0.84, 0.2, 0.05], dL: [0.8, 0.4, 0.2], jaw: 1, fR: [-0.18, 0, -0.12], fL: [0.18, 0, 0.16] },
     { u: 0.58, hip: [0, 0, 0.12], hipR: [-0.2, 0, 0], spine: [-0.24, 0, 0], chest: [-0.22, 0, 0], head: [-0.06, 0, 0], R: [-0.78, 0.06, 0.14], L: [0.82, 0.04, 0.1] },
-    { u: 0.7, two: 0, hip: [0, -0.06, 0.1], hipR: [-0.14, 0, 0], spine: [-0.16, 0, 0], chest: [-0.14, 0, 0], head: [-0.02, 0, 0], R: [-0.56, -0.5, 0.36], dR: [-0.4, -0.76, 0.5], L: [0.08, -0.5, 0.7], dL: [-0.8, 0.3, 0.3], jaw: 0.8 }, { u: 0.9, two: 0, hip: [0, -0.07, 0.08], hipR: [-0.12, 0, 0], spine: [-0.14, 0, 0], chest: [-0.12, 0, 0], head: [-0.02, 0, 0], R: [-0.5, -0.56, 0.4], dR: [-0.4, -0.74, 0.54], L: [0.08, -0.5, 0.7], dL: [-0.8, 0.3, 0.3], jaw: 0.6, fR: [-0.14, 0, -0.1], fL: [0.14, 0, 0.12] } ]) },
+    { u: 0.7, two: 0, hip: [0, -0.06, 0.1], hipR: [-0.14, 0, 0], spine: [-0.16, 0, 0], chest: [-0.14, 0, 0], head: [-0.02, 0, 0], R: [-0.56, -0.5, 0.36], dR: [-0.4, -0.76, 0.5], L: [0.08, -0.5, 0.7], dL: [-0.8, 0.3, 0.3], jaw: 0.8 }, { u: 0.9, two: 0, hip: [0, -0.07, 0.08], hipR: [-0.12, 0, 0], spine: [-0.14, 0, 0], chest: [-0.12, 0, 0], head: [-0.02, 0, 0], R: [-0.5, -0.56, 0.4], dR: [-0.4, -0.74, 0.54], L: [0.08, -0.5, 0.7], dL: [-0.8, 0.3, 0.3], jaw: 0.6, fR: [-0.14, 0, -0.1], fL: [0.14, 0, 0.12] } ],
+    { blend: 0.18, add: (p, t) => { const k = t < 1.34 ? 0.008 + 0.035 * (t / 1.34) ** 2 : 0; p[C.chest]! += Math.sin(t * 47) * k; p[C.head]! += Math.sin(t * 55) * k; if (t > 2.05) { p[C.L + 1]! += 0.09 * Math.sin(t * 13) * Math.min(1, (t - 2.05) * 3); p[C.chest]! += 0.04 * Math.sin(t * 13); p[C.head]! += 0.05 * Math.sin(t * 13 - 1); } } }),
 };
 /** Ab dem Loslassen gehört der Stein der Spielwelt */
 export const stoneGone = (clip: string, u: number): boolean => clip === 'throw' && u > 1.07;
