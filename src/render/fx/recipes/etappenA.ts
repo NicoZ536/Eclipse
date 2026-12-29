@@ -18,7 +18,7 @@ const plaster = strew('bits', PUTZ, 0.18, STAUB), sheets = strew('flakes', PAPIE
 
 // ------------------------------------------------------------ Wenzel
 const CRIER: Record<string, CastFx> = {
-  wz_bell: { windup: (c, w) => { resound(c, w); brace(c, w * 0.35, STAUB); flash(c, w, GOLD); }, active: (c, t) => { sweep(5.2, 2.3, 'gold', 'dust', sheets, '#a8946a')(c, t); const p = tip(c.st, c.a); peal(c.k, c.a.x, p.y, c.a.z, 4.4, 2); } },
+  wz_bell: { windup: (c, w) => { resound(c, w); brace(c, w * 0.35, STAUB); flash(c, w, GOLD); }, active: (c, t) => { sweep(5.2, 2.3, 'gold', 'dust', sheets, '#a8946a', 2)(c, t); const p = tip(c.st, c.a); peal(c.k, c.a.x, p.y, c.a.z, 4.4, 2); } },
   wz_staff: { windup: (c, w) => { brace(c, w * 0.25, STAUB); papers(c, w, 0.3, 0.9, 0.16); flash(c, w); }, active: poke(5.8, 2, '#f0e2c4', sheets) },
   wz_shout: { windup: (c, w) => { inhale(c, w, STAUB); resound(c, w, GOLD, 0.4, 0.13); }, active: (c) => { shout(c, 7.4, 0.45, GOLD, 4); flakes(c.k, c.a.x, c.a.z, 6, 0.26, PAPIER, { y: 1.8, dir: c.aim, spread: 0.4, speed: 9, up: 2 }); c.k.ctx.kick(c.aim, 0.14); } },
   wz_toll: { windup: (c, w) => { closing(c, w, 6, GOLD); resound(c, w, GOLD, 0.05, 0.12); flash(c, w, GOLD); }, active: (c) => { const p = tip(c.st, c.a); peal(c.k, c.a.x, p.y, c.a.z, 5, 3); glint(c.k, p.x, p.y, p.z, 2, '#fff2c8'); c.k.ctx.shake(c.a.x, c.a.z, 0.18); } },
