@@ -1,16 +1,19 @@
-/** Bewegungen des Herzens der Eclipse. Es schwebt: Gewicht liegt in Steigen, Sinken und Drehen des ganzen Leibs, jede Aktion hat ihre eigene Silhouette. Zeiten in Sekunden ab dem Auslösen. */
-import { shove, tries, within } from './bosses_labour';
+/** Bewegungen des Herzens der Eclipse: zwei angekettete Hüter in einem Leib. Der rechte Arm schlägt, der linke folgt widerwillig, und die Sonnenscheibe auf dem Rücken wirft ihr Gewicht in jede Neigung. Es schwebt: Gewicht liegt in Steigen, Sinken und Drehen des ganzen Leibs, jede Aktion hat ihre eigene Silhouette. Zeiten in Sekunden ab dem Auslösen. */
+import { also, shove, tries, within, type Add } from './bosses_labour';
+import { arc, staged } from './bosses_stage';
 import { C, type Key, type Pose } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
 import type { Move } from '../anim/strikes';
-import { weighted } from '../anim/weight';
+import { weighted, type Lead, type Weight } from '../anim/weight';
 import { beat } from './bosses_b_tyrant_clips';
 
 type P = Omit<Key, 'u'>;
 const full = { fullBody: true, blend: 0.14 } as const;
 const shiver = (from: number, to: number, amp: number) => (p: Pose, t: number, u: number) => { if (u < from || u > to) return; const k = amp * Math.min(1, (u - from) / Math.max(0.05, 1 - from)); p[C.chest]! += Math.sin(t * 43) * k; p[C.head]! += Math.sin(t * 51 + 1) * k * 1.4; p[C.R + 1]! += Math.sin(t * 47 + 2) * k; p[C.L + 1]! += Math.sin(t * 49) * k; };
-const lift = (h: number, pitch = 0, yaw = 0, roll = 0): Pick<P, 'root'> => ({ root: [yaw, pitch, roll, h, 0.9] });
+const lift = (h: number, pitch = 0, yaw = 0, roll = 0): Pick<P, 'root'> => ({ root: [yaw * 1.25, pitch * 2, roll * 1.8, h > 0 ? h * 1.3 : h, 0.9] });
 
+/** Die Scheibe ist schwer: Sie schwingt nach und zieht den Leib in zwei langen Bögen mit */
+const sag: Add = (p, _t, u) => { const q = u - 1.8; if (q < 0) return; const k = Math.min(1, (3.4 - u) * 2), v = (lag: number) => (q < lag ? 0 : Math.sin((q - lag) * 6.8) * Math.exp((lag - q) * 1.6) * k), a = v(0), b = v(0.15); p[C.root + 1]! += 0.09 * a; p[C.root + 3]! -= 0.07 * a; p[C.chest]! += 0.08 * b; p[C.head]! += 0.12 * v(0.26); p[C.L + 1]! -= 0.16 * v(0.32); p[C.R + 1]! -= 0.12 * v(0.22); };
 const S1 = beat(0.9, 0.2, 0.5), S2 = beat(0.95, 0.2, 0.6), S3 = beat(1, 0.2, 0.8), S4 = beat(0.9, 3.2, 0.9), S5 = beat(0.9, 0.2, 0.7), S6 = beat(0.85, 0.1, 0.5), S7 = beat(0.85, 0.2, 0.6), S8 = beat(1, 0.2, 0.6), S9 = beat(0.9, 0.2, 0.6), SA = beat(1.4, 0.2, 0.6), SB = beat(1.1, 0.2, 0.6), SC = beat(13, 0.3, 1.4);
 /** ganz geöffnet: Arme und Brust aufgerissen */
 const BURST: P = { hip: [0, 0.02, 0.04], hipR: [-0.14, 0, 0], spine: [-0.24, 0, 0], chest: [-0.4, 0, 0], head: [-0.45, 0, 0], R: [-0.94, 0.28, 0.05], L: [0.94, 0.28, 0.05], dR: [-1, 0.4, 0.1], dL: [1, 0.4, 0.1], jaw: 1 };
@@ -48,8 +51,8 @@ const BASE: Record<string, Move> = {
   eh_dusk: { o: { ...full, add: shiver(0.5, 2.2, 0.024) }, k: [SA(-1.05, { hipR: [0.16, 0, 0], spine: [0.24, 0, 0], chest: [0.24, 0, 0], head: [0.4, 0, 0], R: [-0.5, -0.86, 0.3], L: [0.5, -0.86, 0.3], dR: [-0.3, -0.6, 0.6], dL: [0.3, -0.6, 0.6], ...lift(-0.16, 0.04) }), SA(-0.6, { hipR: [0, 0, 0], spine: [-0.05, 0, 0], chest: [-0.12, 0, 0], head: [0, 0, 0], R: [-0.98, 0.1, 0.1], L: [0.98, 0.1, 0.1], dR: [-1, 0.4, 0.1], dL: [1, 0.4, 0.1], ...lift(0.12) }), SA(-0.16, { hipR: [-0.12, 0, 0], spine: [-0.22, 0, 0], chest: [-0.4, 0, 0], head: [-0.4, 0, 0], R: [-0.78, 0.78, -0.16], L: [0.78, 0.78, -0.16], dR: [-0.3, 1, 0], dL: [0.3, 1, 0], jaw: 0.4, ...lift(0.36, -0.08) }),
     SA(0.01, { hipR: [0.02, 0, 0], spine: [-0.05, 0, 0], chest: [-0.1, 0, 0], head: [-0.6, 0, 0], R: [-0.08, 0.94, 0.26], L: [0.08, 0.94, 0.26], dR: [0.9, 0.5, 0], dL: [-0.9, 0.5, 0], jaw: 1, ...lift(0.2, 0.02) }), SA(0.09, { hipR: [0.08, 0, 0], spine: [0.06, 0, 0], chest: [0.02, 0, 0], head: [-0.62, 0, 0], R: [-0.02, 0.84, 0.36], L: [0.02, 0.84, 0.36], dR: [0.9, 0.4, 0.1], dL: [-0.9, 0.4, 0.1], jaw: 1, ...lift(0.08, 0.05) }), SA(0.4, { hipR: [-0.06, 0, 0], spine: [-0.12, 0, 0], chest: [-0.24, 0, 0], head: [-0.55, 0, 0], R: [-0.16, 0.96, 0.1], L: [0.16, 0.96, 0.1], dR: [0.8, 0.6, 0], dL: [-0.8, 0.6, 0], jaw: 0.6, ...lift(0.3, -0.03) }), SA(0.62, { R: [-0.5, 0.4, 0.3], L: [0.5, 0.4, 0.3], chest: [-0.1, 0, 0], spine: [-0.05, 0, 0], head: [-0.2, 0, 0], ...lift(0.12) })] },
   // Sonnenstrahlen: windet sich auf wie eine Feder, beide Klauen am Herzen; dann stößt eine nach vorn, eine zurück, und der Leib steht als Achse dazwischen
-  eh_beams: { o: { ...full, add: shiver(0.4, 1.9, 0.026) }, k: [SB(-0.7, { ...CURL, ...lift(-0.04, 0, -0.35) }), SB(-0.14, { hipR: [0.1, -0.4, 0], spine: [0.16, -0.36, 0], chest: [0.14, -0.5, 0], head: [0.1, 0.8, 0], R: [-0.16, -0.24, 0.42], dR: [0.3, 0.2, 0.9], L: [-0.04, -0.3, 0.44], dL: [-0.3, 0.2, -0.6], ...lift(-0.14, 0.04, -0.6) }),
-    SB(0.01, { hipR: [0.04, 0.34, 0], spine: [0, 0.32, 0], chest: [-0.1, 0.5, 0], head: [-0.1, -0.7, 0], R: [-0.3, 0.06, 0.96], dR: [0, 0, 1], L: [0.42, 0.06, -0.9], dL: [0, 0, -1], jaw: 1, ...lift(0.12, 0.04, 0.05) }), SB(0.08, { hipR: [0.06, 0.46, 0], spine: [0, 0.42, 0], chest: [-0.14, 0.66, 0], head: [-0.1, -0.95, 0], R: [-0.24, 0.12, 1.0], L: [0.4, 0.14, -0.98], jaw: 1, ...lift(0.24, 0.06, 0.16) }), SB(0.4, { hipR: [0, 0.3, 0], spine: [-0.05, 0.3, 0], chest: [-0.2, 0.5, 0], head: [-0.05, -0.7, 0], R: [-0.4, 0.1, 0.9], dR: [0, 0, 1], L: [0.45, 0.1, -0.88], dL: [0, 0, -1], jaw: 0.6, ...lift(0.18) }), SB(0.62, { hipR: [0, 0.1, 0], spine: [0, 0.1, 0], chest: [-0.1, 0.16, 0], head: [0, -0.2, 0], R: [-0.5, -0.2, 0.6], L: [0.6, -0.3, -0.2], ...lift(0.06) })] },
+  eh_beams: { o: { ...full, add: shiver(0.4, 1.9, 0.026) }, k: [SB(-0.7, { ...CURL, ...lift(-0.04, 0, -0.35) }), SB(-0.14, { hipR: [0.1, -0.4, 0], spine: [0.16, -0.36, 0], chest: [0.14, -0.5, 0], head: [0.1, 0.8, 0], R: [-0.16, -0.24, 0.42], dR: [0.3, 0.2, 0.9], L: [-0.04, -0.3, 0.44], dL: [-0.3, 0.2, -0.6], ...lift(-0.2, 0.06, -0.7, -0.16) }),
+    SB(0.01, { hipR: [0.04, 0.34, 0], spine: [0, 0.32, 0], chest: [-0.1, 0.5, 0], head: [-0.1, -0.7, 0], R: [-0.3, 0.06, 0.96], dR: [0, 0, 1], L: [0.42, 0.06, -0.9], dL: [0, 0, -1], jaw: 1, ...lift(0.12, 0.04, 0.05) }), SB(0.08, { hipR: [0.06, 0.46, 0], spine: [0, 0.42, 0], chest: [-0.14, 0.66, 0], head: [-0.1, -0.95, 0], R: [-0.24, 0.12, 1.0], L: [0.4, 0.14, -0.98], jaw: 1, ...lift(0.26, 0.06, 0.3, 0.14) }), SB(0.4, { hipR: [0, 0.3, 0], spine: [-0.05, 0.3, 0], chest: [-0.2, 0.5, 0], head: [-0.05, -0.7, 0], R: [-0.4, 0.1, 0.9], dR: [0, 0, 1], L: [0.45, 0.1, -0.88], dL: [0, 0, -1], jaw: 0.6, ...lift(0.3, 0, 0.5, 0.18) }), SB(0.62, { hipR: [0, 0.1, 0], spine: [0, 0.1, 0], chest: [-0.1, 0.16, 0], head: [0, -0.2, 0], R: [-0.5, -0.2, 0.6], L: [0.6, -0.3, -0.2], ...lift(0.06) })] },
   // Versiegelung: birgt das Herz mit beiden Armen, bebt immer stärker, reißt sich zuletzt auf
   eh_sealed: { o: { ...full, blend: 0.4, add: (p, t, u) => { if (u < 1) { const k = 0.006 + 0.05 * u * u; p[C.chest]! += Math.sin(t * (26 + 22 * u)) * k; p[C.head]! += Math.sin(t * 41) * k; p[C.root + 3]! += 0.03 * Math.sin(t * 1.5) + 0.2 * u; /* stemmt sich gegen die Hülle, in immer kürzeren Abständen, mal nach links, mal nach rechts */ const [q, n] = shove(t, SHOVES), s = n % 2 ? 1 : -1, h = q * (0.6 + 0.4 * Math.min(1, t / 9)); p[C.R]! -= (s < 0 ? 0.75 : 0.35) * h; p[C.L]! += (s > 0 ? 0.75 : 0.35) * h; p[C.R + 1]! += 0.4 * h; p[C.L + 1]! += 0.4 * h; p[C.spine]! -= 0.24 * h; p[C.chest]! -= 0.32 * h; p[C.chest + 1]! += 0.3 * s * h; p[C.head]! -= 0.5 * h; p[C.root + 2]! -= 0.2 * s * h; p[C.root + 3]! += 0.12 * h; p[C.jaw]! += 0.8 * h; } } }, k: [SC(-12, { ...CURL, ...lift(0) }), SC(-6, { ...CURL, spine: [0.36, 0.1, 0], head: [0.4, 0.15, 0], ...lift(0.0, 0, 0.15) }), SC(-0.6, { ...CURL, ...lift(0.05) }), SC(-0.1, { ...CURL, chest: [0.36, 0, 0], ...lift(-0.05) }), SC(0.06, { ...BURST, ...RISEN, ...lift(0.5, -0.1) }), SC(0.2, { ...BURST, ...RISEN, ...lift(0.56, -0.12) }), SC(0.9, { chest: [0.3, 0, 0], spine: [0.3, 0, 0], head: [0.5, 0, 0], R: [-0.5, -0.75, 0.3], L: [0.5, -0.75, 0.3], ...lift(-0.2, 0.1) })] },
 
@@ -70,7 +73,7 @@ const BASE: Record<string, Move> = {
     { u: 0.08, hipR: [-0.3, 0.2, 0.1], spine: [-0.35, 0.1, 0.1], chest: [-0.45, 0.2, 0.15], head: [-0.6, -0.2, 0.2], R: [-0.9, 0.3, 0.2], L: [0.9, 0.45, 0.1], jaw: 1, ...lift(0.12, -0.35, 0.3, 0.15) }, { u: 0.4, hipR: [0.2, 0, 0], spine: [0.24, 0, 0.12], chest: [0.24, 0, 0.18], head: [0.5, 0, 0.25], R: [-0.4, -0.85, 0.25], L: [0.4, -0.88, 0.2], ...lift(-0.4, 0.2, 0.1, 0.05) }, { u: 0.65, hipR: [0.24, 0, 0], spine: [0.26, 0, 0.12], chest: [0.26, 0, 0.18], head: [0.6, 0, 0.28], R: [-0.35, -0.92, 0.25], L: [0.35, -0.94, 0.2], dR: [0, -1, 0.2], dL: [0, -1, 0.2], jaw: 0.4, ...lift(-0.34, 0.12, 0.08, 0.04) }, { u: 1, hipR: [0.24, 0, 0], spine: [0.26, 0, 0.12], chest: [0.26, 0, 0.18], head: [0.6, 0, 0.28], R: [-0.35, -0.92, 0.25], L: [0.35, -0.94, 0.2], dR: [0, -1, 0.2], dL: [0, -1, 0.2], jaw: 0.4, ...lift(-0.38, 0.12, 0.08, 0.04) }] },
 };
 /** Gewicht und weitere Fassungen; der Peitschenhieb behält seine Seite, alles andere darf auch spiegelverkehrt */
-export const HEART_MOVES: MoveSet = weighted(BASE, {
+const HEFT: Record<string, Weight> = {
   eh_lash: { heft: 0.8, hit: 1.25, through: 1.65, swing: 0.13, follow: 0.18, alts: [
     [S1(-0.45, { R: [-0.72, -0.56, -0.34], dR: [-0.6, -0.4, -0.7], ...lift(-0.16, 0.05, -0.5, -0.06) }), S1(-0.08, { R: [-0.8, -0.3, -0.52], dR: [-0.6, -0.1, -0.8], ...lift(-0.12, 0.04, -0.62, -0.08) }), S1(0.4, { R: [0.5, 0.3, 0.6], ...lift(0.1, 0, 0.5, -0.1) })],
     [S1(-0.65, { R: [-0.1, 0.6, 0.6], dR: [0.2, 0.9, 0.3], ...lift(0.1, -0.05, 0, 0) }), S1(-0.45, { R: [-0.4, 0.88, -0.1], dR: [-0.1, 0.8, -0.6], ...lift(0.2, -0.08, -0.4, 0.08) }), S1(-0.25, { R: [-0.72, 0.6, -0.44] })] ] },
@@ -85,7 +88,20 @@ export const HEART_MOVES: MoveSet = weighted(BASE, {
   eh_echo_stag: { heft: 0.8, hit: 1.25, follow: 0.18, mirror: true, alts: [[S7(-0.4, { chest: [0, -0.3, 0.1], head: [0.3, -0.2, 0.2], ...lift(0.1, -0.12, -0.2, 0.1) }), S7(-0.06, { chest: [-0.1, -0.34, 0.12], head: [0.35, -0.24, 0.24], ...lift(0.14, -0.22, -0.24, 0.12) }), S7(0.35, { chest: [0.16, 0.2, 0], head: [0, 0.2, -0.2], ...lift(0.04, 0.1, 0.1, -0.08) })]] },
   eh_echo_guardian: { heft: 1, follow: 0.14, mirror: true, alts: [[S8(-0.45, { R: [-0.4, 0.5, -0.1], L: [-0.36, 0.44, 0.3], dR: [-0.5, 0.6, -0.6], dL: [-0.5, 0.6, -0.6], chest: [-0.12, -0.35, 0.1], ...lift(0.1, 0, -0.2) })]] },
   eh_echo_tyrant: { heft: 1, follow: 0.14, mirror: true }, eh_echo_oracle: { even: true, mirror: true },
-});
+};
+/** Die Scheibe geht voraus, der Leib folgt, rechts vor links */
+const LEAD: Lead = { root: [0.06, 0.02], hipR: [0.13, 0.04], hip: [0.12, 0.04], L: [-0.03, -0.12], dL: [-0.03, -0.12] };
+const HELD = ['eh_fold', 'eh_sealed', 'eh_spiral']; for (const [id, w] of Object.entries(HEFT)) if (!HELD.includes(id)) { Object.assign(w, { lead: LEAD, swing: id === 'eh_lash' ? 0.12 : Math.max(w.swing ?? 0, 0.15) }); BASE[id]!.o = { ...BASE[id]!.o, add: BASE[id]!.o?.add ? also(BASE[id]!.o!.add!, sag) : sag }; }
+/** Phase 2: Der Bruder holt aus, die Schwester fällt ihm in den Arm; zweimal reißt die Kette den ganzen Leib zurück */
+const strife: Add = (p, t, u) => {
+  const w = arc(u, 0.08, 0.3, 0.66, 0.86), [q, n] = shove(u, [0.24, 0.5], 0.16), s = n % 2 ? 1 : -1; p[C.L]! += (-0.3 - p[C.L]!) * w * 0.75; p[C.L + 1]! += (0.12 - p[C.L + 1]!) * w * 0.75; p[C.L + 2]! += (0.62 - p[C.L + 2]!) * w * 0.75; p[C.root + 2]! += 0.34 * s * q; p[C.root]! += 0.3 * s * q; p[C.chest + 1]! -= 0.3 * s * q; p[C.head + 2]! -= 0.4 * s * q; p[C.R + 1]! += 0.02 * Math.sin(t * 43) * w;
+};
+/** Phase 3: Beide zerren auseinander, der Leib pendelt weit, und nach jedem Schlag hängt er einen Augenblick wie abgerissen da */
+const torn: Add = (p, t, u) => {
+  const w = arc(u, 0.05, 0.28, 0.7, 0.88), e = arc(u, 1.7, 2.1, 2.3, 2.75), a = Math.sin(u * 14), b = Math.sin(u * 14 - 0.9); p[C.root + 2]! += 0.36 * a * w; p[C.root + 3]! += 0.12 * w - 0.2 * e; p[C.chest + 2]! -= 0.24 * b * w; p[C.head + 2]! += 0.36 * b * w + 0.2 * e; p[C.R]! -= 0.3 * Math.max(0, a) * w; p[C.L]! += 0.34 * Math.max(0, -a) * w; p[C.R + 1]! -= 0.4 * a * w; p[C.L + 1]! += 0.4 * a * w;
+  p[C.spine]! += 0.16 * e; p[C.chest]! += 0.2 * e; p[C.head]! += 0.4 * e; p[C.chest]! += 0.02 * Math.sin(t * 47) * w; for (const h of [C.R, C.L]) p[h + 1]! += (-0.92 - p[h + 1]!) * e * 0.7;
+};
+export const HEART_MOVES: MoveSet = { ...weighted(BASE, HEFT), ...staged(BASE, HEFT, { 2: { add: strife, but: HELD }, 3: { add: torn, but: HELD } }) };
 
 /** Tod in 2,6 s: das Licht hebt sie an und reißt sie auf (Scheibe birst bei 1,15 s), dann fällt sie haltlos, schlägt auf und sinkt um das erloschene Herz zusammen. */
 const down = (h: number, k: P): P => ({ ...k, hip: [0, h, 0.02], ...lift(0) });

@@ -1,12 +1,14 @@
 /**
- * Bewegungen des Ertrunkenen Orakels: schwebend, alles fließt – der Leib gibt den Zug vor, Arme und Kopf folgen, danach treibt er nach.
+ * Bewegungen des Ertrunkenen Orakels: Es steht nicht, es treibt. Jede Handlung kippt, dreht und trägt den ganzen Leib wie eine Welle; Arme und Kopf folgen, danach treibt er aus.
  * Ausholen 0..1, Wirkteil 1..2, Erholung 2..3; Hände in Armlängen ab Schulter (rechts = -X), root = [Drehung, Neigung, Rolle, Höhe, Drehpunkt].
  */
-import { tries, within } from './bosses_labour';
+import { also, tries, within, type Add } from './bosses_labour';
+import { arc, seenAt, staged } from './bosses_stage';
+import { join } from '../anim/strikes';
 import type { MoveSet } from '../anim/clips';
 import type { Move } from '../anim/strikes';
-import { weighted } from '../anim/weight';
-import { C, type Key, type Pose } from '../anim/pose';
+import { weighted, type Lead, type Weight } from '../anim/weight';
+import { C, poseOf, type Key, type Pose } from '../anim/pose';
 import type { ExtraCtx } from '../model';
 import { gesture } from './bosses_gesture';
 import type { V3 } from '../core/rig';
@@ -16,7 +18,7 @@ const quake = (p: Pose, t: number, k: number) => { p[C.R]! += Math.sin(t * 41) *
 /** beide Arme gespiegelt */
 const both = (R: V3, d: V3 = [0, 0.3, 1]) => ({ R, dR: d, L: [-R[0], R[1], R[2]] as V3, dL: [-d[0], d[1], d[2]] as V3 });
 
-const BASE: Record<string, Move> = {
+const POSES: Record<string, Move> = {
   // Tränen: Hände sammeln das Wasser vor dem Auge, der Kopf stößt vor
   do_tears: { o: { blend: 0.16, add: (p, _t, u) => sway(p, u, 1.3, C.chest, 0.1) }, k: [
     { u: 0.5, ...both([-0.16, 0.3, 0.6], [0.3, 0.9, 0.1]), hip: [0, 0.02, -0.12], spine: [-0.1, 0, 0], chest: [-0.18, 0, 0], head: [-0.2, 0, 0] },
@@ -129,8 +131,27 @@ const BASE: Record<string, Move> = {
     { u: 0.78, R: [-0.42, -0.84, 0.32], dR: [0, -0.8, 0.5], L: [0.38, -0.86, 0.36], dL: [0, -0.8, 0.5], hip: [0, -0.68, 0], hipR: [0.26, 0, 0], spine: [0.42, 0, -0.06], chest: [0.4, 0, -0.08], head: [0.42, 0, -0.16], jaw: 0.3 },
     { u: 0.9, ...both([-0.7, 0.1, 0.4], [-0.3, 0.6, 0.5]), hip: [0, 0.12, 0], hipR: [0, 0, 0], spine: [-0.06, 0, 0], chest: [-0.12, 0, 0], head: [-0.3, 0, 0], jaw: 0 }] },
 };
+/** Was die Strömung mit dem ganzen Leib macht: Drehung, Neigung, Rolle, Höhe um einen Drehpunkt an der Hüfte; dazu weiter ausholende Haltungen */
+const TURN = Math.PI * 2, w = (yaw: number, pitch: number, roll: number, up: number) => [yaw, pitch, roll, up, 0.9];
+/** Beide Handflächen schieben eine Wand vor sich her */
+const push = (p: number, z: number, y: number) => both(seenAt(p, -0.4, y, z), seenAt(p, 0, 1, 0));
+const DRIFT: Record<string, Key[]> = {
+  do_tears: [{ u: 0.5, root: w(0, -0.16, 0.05, 0.08) }, { u: 0.92, root: w(0, -0.34, 0.08, 0.14) }, { u: 1.06, root: w(0, 0.24, 0, 0), ...both(seenAt(0.7, -0.56, 0.1, 0.8), seenAt(0.7, -0.4, 0.5, 0.8)) }, { u: 1.5, root: w(0, 0.44, -0.04, -0.04), ...both(seenAt(0.75, -0.94, 0.2, 0.3), seenAt(0.75, -0.8, 0.6, 0.3)), chest: [-0.02, 0, 0], head: [-0.62, 0, 0] }, { u: 2.05, root: w(0, 0.2, -0.05, 0) }, { u: 2.5, root: w(0, -0.06, 0, 0.03) }],
+  do_lash: [{ u: 0.5, root: w(-0.4, -0.1, 0.14, 0.04) }, { u: 0.94, root: w(-0.8, -0.16, 0.26, 0.08), R: [-0.86, 0.5, -0.5] }, { u: 1.04, root: w(-0.1, 0.12, 0, 0), R: [-0.78, 0.1, 0.62] }, { u: 1.3, root: w(0.6, 0.22, -0.2, -0.04), R: [0.42, -0.16, 0.9], L: [0.9, 0.24, -0.4] }, { u: 1.8, root: w(0.95, 0.12, -0.26, 0), R: [0.72, 0.1, 0.5], L: [0.86, 0.3, -0.44] }, { u: 2.4, root: w(0.35, 0, -0.08, 0) }],
+  do_geysers: [{ u: 0.55, root: w(0, 0.2, 0, -0.06) }, { u: 0.94, root: w(0, 0.3, 0, -0.08), hip: [0, -0.56, 0], head: [-0.34, 0, 0] }, { u: 1.06, root: w(0, 0, 0, 0.14) }, { u: 1.4, root: w(0, -0.18, 0, 0.46) }, { u: 2.05, root: w(0, -0.1, 0.05, 0.34) }, { u: 2.5, root: w(0, 0.08, 0, 0.02) }],
+  do_tide: [{ u: 0.55, root: w(-0.3, -0.16, 0.1, 0.02) }, { u: 0.95, root: w(-0.5, -0.3, 0.16, 0.04), R: [-0.6, 0.24, -0.5], L: [0.1, 0.3, 0.1] }, { u: 1.08, root: w(0, 0.18, 0, 0), ...push(0.68, 0.84, 0) }, { u: 1.4, root: w(0.08, 0.42, -0.04, 0), ...push(1.1, 0.96, 0.04) }, { u: 2.1, root: w(0.04, 0.26, 0, 0), ...push(0.8, 0.86, -0.1) }, { u: 2.5, root: w(0, -0.06, 0, 0) }],
+  do_crosstide: [{ u: 0.5, root: w(0, -0.08, 0, 0.16) }, { u: 0.95, root: w(0, -0.2, 0, 0.36), ...both([-0.96, 0.5, -0.24], [-0.6, 0.8, -0.2]) }, { u: 1.07, root: w(0, 0.16, 0, 0.1), ...both(seenAt(0.64, -0.22, 0.02, 0.94), seenAt(0.64, 0.2, 0.96, 0)) }, { u: 1.4, root: w(0, 0.36, 0, -0.06), R: seenAt(0.95, 0.16, -0.06, 0.88), L: seenAt(0.95, -0.16, 0.06, 0.92) }, { u: 2.1, root: w(0, 0.18, 0, 0) }, { u: 2.5, root: w(0, -0.05, 0, 0.04) }],
+  // ein Strudel: Sie dreht sich mit dem Sog, zuletzt immer schneller, und öffnet sich wie eine Blüte
+  do_undertow: [{ u: 0.2, root: w(-0.3, 0, 0.1, 0) }, { u: 0.5, root: w(0.7, 0.1, 0.16, -0.02) }, { u: 0.75, root: w(2.6, 0.16, 0.18, -0.04) }, { u: 0.92, root: w(4.7, 0.18, 0.1, -0.06) }, { u: 1.05, root: w(TURN, 0, 0, 0.1) }, { u: 1.5, root: w(TURN + 0.2, -0.16, 0, 0.42) }, { u: 2.1, root: w(TURN + 0.1, -0.08, 0, 0.24) }, { u: 2.5, root: w(TURN, 0.06, 0, 0) }, { u: 3, root: w(TURN, 0, 0, 0) }],
+  do_mirrors: [{ u: 0.5, root: w(0, 0.08, 0.12, 0) }, { u: 0.72, root: w(0, 0.12, -0.16, 0) }, { u: 0.94, root: w(0, 0.16, 0.06, -0.04) }, { u: 1.05, root: w(0, -0.04, 0, 0.1) }, { u: 1.5, root: w(0, -0.2, 0, 0.3) }, { u: 2.3, root: w(0, -0.12, 0, 0.18) }],
+};
+/** Austreiben: Der Leib wiegt sich in zwei langen Wellen aus, zuletzt Kopf und Hände */
+const ebb: Add = (p, _t, u) => { if (u < 1.8) return; const q = u - 1.8, k = Math.min(1, (3.4 - u) * 2), v = (lag: number) => { const x = q - lag; return x <= 0 ? 0 : Math.sin(x * 6.5) * Math.exp(-x * 1.5) * k; }, a = v(0), b = v(0.14), c = v(0.28); p[C.hip + 1]! += 0.07 * a; p[C.root + 2]! += 0.06 * a; p[C.spine + 2]! -= 0.06 * b; p[C.chest]! += 0.06 * b; p[C.head + 2]! -= 0.12 * c; p[C.R + 1]! += 0.14 * c; p[C.L + 1]! += 0.12 * c; };
+const BASE: Record<string, Move> = Object.fromEntries(Object.entries(POSES).map(([id, m]) => { const d = DRIFT[id]; return [id, d ? { k: join(m.k, d), o: { ...m.o, add: m.o?.add ? also(m.o.add, ebb) : ebb } } : m]; }));
+/** Die Welle geht voraus, der Leib folgt, die Hände kommen zuletzt */
+const WAVE: Lead = { root: [0.05, 0.02], hip: [0.12, 0.04], hipR: [0.13, 0.04], spine: [0.04, 0], chest: [0.03, -0.03], head: [-0.01, -0.09], L: [0, -0.05] };
 /** Gewicht und weitere Fassungen; der Leib ist beiderseits gleich, darum darf sie vieles auch spiegelverkehrt */
-export const ORACLE_MOVES: MoveSet = weighted(BASE, {
+const HEFT: Record<string, Weight> = {
   do_tears: { heft: 0.45, follow: 0.18, mirror: true, alts: [
     [{ u: 0.5, R: [-0.72, -0.3, 0.4], dR: [-0.3, 0.2, 0.9], L: [0.05, 0.3, 0.66], dL: [-0.4, 0.9, 0.1], hipR: [-0.04, -0.3, 0], spine: [-0.1, -0.2, 0.06], chest: [-0.16, -0.3, 0.1], head: [-0.2, 0.6, 0.1] }, { u: 1.5, R: [-0.6, 0.3, 0.8], dR: [-0.3, 0.6, 0.8] }]] },
   do_lash: { heft: 0.8, swing: 0.13, follow: 0.2, alts: [
@@ -148,7 +169,13 @@ export const ORACLE_MOVES: MoveSet = weighted(BASE, {
     [{ u: 0.3, R: [0.2, 0.4, 0.44], dR: [0.6, 0.8, 0], L: [-0.2, 0.46, 0.46], dL: [-0.6, 0.8, 0], hip: [0, -0.06, -0.06], head: [-0.2, 0, 0], chest: [0.06, 0, 0] }, { u: 0.5, R: [0.26, 0.5, 0.36], dR: [0.6, 0.8, 0], L: [-0.26, 0.56, 0.38], dL: [-0.6, 0.8, 0], hip: [0, -0.16, -0.12], chest: [0.1, 0, 0], spine: [0.1, 0, 0] }, { u: 0.93, R: [0.3, 0.52, 0.34], dR: [0.6, 0.8, 0], L: [-0.3, 0.58, 0.36], dL: [-0.6, 0.8, 0], hip: [0, -0.24, -0.16], spine: [0.12, 0, 0], chest: [0.14, 0, 0], head: [-0.3, 0, 0] }]] }, // verhüllt das Auge mit beiden Armen und reißt sie auf
   do_fade: { even: true, mirror: true, alts: [[{ u: 0.4, R: [-0.9, 0.1, 0.2], dR: [-0.8, 0.4, 0], L: [0.9, 0.1, 0.2], dL: [0.8, 0.4, 0], hip: [0, 0.2, 0.04], chest: [-0.3, 0, 0], head: [-0.6, 0, 0] }, { u: 0.7, R: [-0.4, 0.86, 0], L: [0.4, 0.86, 0] }]] },
   do_echo: { heft: 0.3, alts: [[{ u: 0.5, R: [-0.6, -0.4, 0.2], hip: [0, -0.06, -0.06] }, { u: 0.9, R: [-0.56, -0.1, -0.2], dR: [-0.2, 0.4, 0.6] }]] },
-});
+};
+for (const id of Object.keys(DRIFT)) Object.assign(HEFT[id]!, { lead: WAVE, swing: Math.max(HEFT[id]!.swing ?? 0, id === 'do_undertow' ? 0.2 : 0.15) });
+/** Phase 2, zwischen den Spiegeln: Sie pendelt im Ausholen von einem Abbild zum anderen, die Hände laufen gegeneinander */
+const mirror: Add = (p, _t, u) => { const k = arc(u, 0.06, 0.3, 0.66, 0.88), a = Math.sin(u * 17), b = Math.sin(u * 17 - 1); p[C.root + 2]! += 0.24 * a * k; p[C.hip]! += 0.16 * a * k; p[C.spine + 2]! -= 0.14 * b * k; p[C.head + 2]! += 0.26 * b * k; p[C.R + 1]! += 0.3 * b * k; p[C.L + 1]! -= 0.3 * b * k; };
+/** Phase 3, das Auge führt: Es hebt sie am Nacken aus dem Wasser, der Leib hängt schlaff daran und wird erst im Schlag wieder gespannt; danach fällt sie in sich zusammen */
+const strung: Add = (p, t, u) => { const k = arc(u, 0.06, 0.32, 0.62, 0.86), e = arc(u, 1.8, 2.15, 2.3, 2.75), s = Math.sin(t * 2.2); p[C.root + 3]! += 0.26 * k - 0.1 * e; p[C.root + 2]! += 0.1 * s * k; p[C.hipR]! += 0.12 * k; p[C.spine]! += 0.2 * k + 0.16 * e; p[C.chest]! += 0.14 * k + 0.16 * e; p[C.head]! -= 0.24 * k - 0.4 * e; p[C.head + 2]! += (0.24 + 0.08 * s) * k; for (const [h, m] of [[C.R, -1], [C.L, 1]] as const) { p[h]! += (0.36 * m - p[h]!) * k * 0.8; p[h + 1]! += (-0.92 - p[h + 1]!) * k * 0.8; p[h + 2]! += (0.06 * s - p[h + 2]!) * k * 0.8; } };
+export const ORACLE_MOVES: MoveSet = { ...weighted(BASE, HEFT), ...staged(BASE, HEFT, { 2: { add: mirror, but: ['do_fade'] }, 3: { add: strung, but: ['do_fade', 'do_gaze'] } }) };
 /** Tod: bäumt sich auf, greift nach oben und sinkt drehend in sich selbst zurück; das Auge bleibt bis zuletzt offen */
 export const ORACLE_DEATH: Key[] = [
   { u: 0.049, ...both([-0.76, 0.4, 0.1], [-0.5, 0.8, 0]), hip: [0, 0.16, -0.08], hipR: [-0.12, 0, 0], spine: [-0.24, 0, 0], chest: [-0.42, 0, 0], head: [-0.6, 0, 0], jaw: 1, root: [0, 0, 0, 0, 0] },
@@ -158,9 +185,13 @@ export const ORACLE_DEATH: Key[] = [
   { u: 0.76, R: [-0.1, 0.96, 0.16], dR: [0, 1, 0.1], L: [0.4, -0.4, 0.4], hip: [0, -1.46, 0], spine: [0.1, 0, 0.12], chest: [0, 0, 0.14], head: [-0.5, 0, 0.16], jaw: 0.5, root: [2.7, 0, 0, 0, 0] },
   { u: 1, R: [-0.06, 0.9, 0.2], dR: [0.5, 0.6, 0.5], L: [0.4, -0.6, 0.3], hip: [0, -2.3, 0], spine: [0.16, 0, 0.14], chest: [0.1, 0, 0.14], head: [-0.2, 0, 0.2], jaw: 0.1, root: [3, 0, 0, 0, 0] },
 ];
+export const ORACLE_STANCE: Omit<Key, 'u'> = { hipR: [0.06, 0.12, 0], spine: [0.02, 0.02, 0.03], chest: [-0.04, 0.04, 0.02], head: [-0.44, -0.06, -0.05], R: [-0.52, -0.42, 0.56], L: [0.56, -0.06, 0.62] };
+/** Phase 3: hängt schlaff am Auge (Abstand zur Grundhaltung) */
+const LIMP = poseOf({ ...ORACLE_STANCE, hipR: [0.2, 0.12, 0.04], spine: [0.22, 0.02, 0.08], chest: [0.16, 0.04, 0.1], head: [-0.62, -0.06, 0.26], R: [-0.34, -0.94, 0.08], L: [0.38, -0.9, 0.02] }), FREE = poseOf(ORACLE_STANCE); for (let i = 0; i < C.N; i++) LIMP[i]! -= FREE[i]!;
 /** Lebenszeichen: treibt spürbar auf und ab, Arme und Kopf folgen versetzt; beim Blick dreht der ganze Leib mit dem Strahl */
 export function oracleLife(c: ExtraCtx) {
   const P = c.P, t = c.t, k = c.act ? 0.35 : 1, a = Math.sin(t * 1.25), b = Math.sin(t * 1.25 - 0.8), d = Math.sin(t * 1.25 - 1.6), s = Math.sin(t * 0.6);
+  if (!c.act && !c.clip) { if (c.phase === 2) { const m = Math.sin(t * 0.8), f = 1 - c.speed; P[C.root + 2]! += 0.1 * m * f; P[C.R]! -= 0.24 * f; P[C.R + 1]! += (0.42 + 0.3 * m) * f; P[C.L]! += 0.16 * f; P[C.L + 1]! -= (0.1 + 0.3 * m) * f; P[C.chest + 1]! += 0.2 * m * f; P[C.head + 1]! -= 0.3 * m * f; } else if (c.phase > 2) { const f = 0.35 + 0.65 * (1 - c.speed), m = Math.sin(t * 0.9); for (let i = 0; i < C.fR; i++) P[i]! += LIMP[i]! * f; P[C.root + 3]! += (0.12 + 0.05 * a) * f; P[C.root + 2]! += 0.07 * m * f; P[C.head + 2]! += 0.1 * Math.sin(t * 0.9 - 1.2) * f; P[C.R + 2]! += 0.12 * Math.sin(t * 0.9 - 0.8) * f; P[C.L + 2]! += 0.12 * Math.sin(t * 0.9 - 1.4) * f; } }
   if (c.clip !== 'death') { P[C.hip + 1]! += 0.12 * a * k; P[C.hip]! += 0.05 * s * k; P[C.hipR + 2]! += 0.05 * s * k; P[C.spine]! += 0.04 * b * k; P[C.chest]! += 0.05 * d * k; P[C.chest + 2]! -= 0.05 * Math.sin(t * 0.6 - 0.8) * k; P[C.R + 1]! -= 0.12 * b * k; P[C.L + 1]! -= 0.12 * d * k; P[C.R]! -= 0.06 * d * k; P[C.L]! += 0.06 * b * k; P[C.head]! -= 0.05 * d * k; P[C.head + 2]! += (0.07 * Math.sin(t * 0.9) + 0.05 * Math.sin(t * 0.37)) * k; }
   const g = gesture(c, 5.2, 2), w = g.u * Math.PI * 2; // kreuzt langsam die Arme und legt das Haupt schief, als lausche sie
   P[C.R]! += 0.5 * g.k; P[C.L]! -= 0.5 * g.k; P[C.R + 1]! += 0.42 * g.k; P[C.L + 1]! += 0.34 * g.k; P[C.R + 2]! += 0.24 * g.k; P[C.L + 2]! += 0.24 * g.k; P[C.head + 2]! += (g.n % 2 ? 0.42 : -0.42) * g.k; P[C.head + 1]! += 0.18 * Math.sin(w) * g.k; P[C.chest]! += 0.12 * g.k; P[C.hip + 1]! += 0.14 * g.k;

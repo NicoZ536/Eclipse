@@ -1,6 +1,7 @@
 /**
  * Misst alle Handlungen einer Figur (Angriffe, Zauber, Fähigkeiten) und nennt, wo sie steif, ruckig oder ohne Gewicht wirken:
  *   node tools/modelle/schwung.mjs <kennung …> [--nur <handlung,…>] [--auffaellig] [--json ziel.json]
+ * PHASE=2 davor misst eine spätere Phase.
  * Helden: guardian shade arcanist soulcaller (alle Waffen). Spalten siehe schwung.ts. Vorher und nachher vergleichen, dann im Bild ansehen (bewegung.mjs, figures.html?act=…).
  */
 import { writeFileSync } from 'node:fs';

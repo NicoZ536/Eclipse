@@ -8,7 +8,7 @@ import { arm, armFrame, boot, cloth, fist, foreFrame, glow, leather, leg } from 
 import { capeChains, gauntlet, greave, sash, vambrace } from '../parts/gear';
 import { about } from './enemies_b_bits';
 import { heavyClips } from './bosses_b_clips';
-import { TYRANT_CLIPS, TYRANT_MOVES, hammerDown } from './bosses_b_tyrant_clips';
+import { TYRANT_CLIPS, TYRANT_MOVES, TYRANT_POSES, TYRANT_STANCE, hammerDown } from './bosses_b_tyrant_clips';
 import { PI, chainLinks, hash, jag, lerp, onto, phases, pose, relic, restHead, swell, tatters, tuck, type Fn } from './bosses_b_parts';
 import { BASALT, CAP, EDGE, EMBER, GLUT, HOT, IRON, RIM, CLEFT, RUST, SLAG, anvil, emberBed, forgeHammer, furnace, pillar, slagBack, tyrantHead } from './bosses_b_tyrant_parts';
 
@@ -35,7 +35,7 @@ const HEAT: Record<string, number> = { at_ashrain: 1, at_call: 0.9, at_forge: 0.
 /** geglättet und einmal je Bild: Hammer am Boden, Hitze, Atem */
 function mood(c: ExtraCtx): Mood {
   let m = moods.get(c.S); if (!m) moods.set(c.S, (m = { press: 1, heat: 0, breath: 0, at: -1 })); if (m.at === c.t) return m; m.at = c.t;
-  const want = hammerDown(c.act || c.clip, c.clip, c.u), k = want > m.press ? 34 : 7; m.press += (want - m.press) * (1 - Math.exp(-k * c.dt));
+  const want = hammerDown(c.act || c.clip, c.clip, c.u, c.phase), k = want > m.press ? 34 : 7; m.press += (want - m.press) * (1 - Math.exp(-k * c.dt));
   const intro = c.act === 'intro' ? Math.min(1, Math.max(0, (c.at - 0.55) * 4)) * 1.1 - 0.9 * Math.max(0, 1 - c.at * 1.8) : 0, h = c.act === 'intro' ? intro : HEAT[c.act] ? HEAT[c.act]! * (c.u < 1 ? c.u : Math.max(0, 1.6 - 0.6 * c.u)) : 0; m.heat += (h - m.heat) * (1 - Math.exp(-9 * c.dt));
   m.breath = Math.sin(c.t * 1.9) * (1 + 0.6 * Math.min(1, m.heat)); return m;
 }
@@ -117,7 +117,8 @@ export function ashTyrant(detail: number): FigureModel {
   // Lebenszeichen: schwerer Atem, Gewicht von Fuß zu Fuß, beim Gehen zieht er den Hammer hinter sich her
   const life = (c: ExtraCtx) => {
     const P = c.P, m = mood(c), t = c.t; if (c.clip) { if (c.clip !== 'death' && c.clip !== 'stagger') P[C.chest]! += -0.035 * m.breath; return; }
-    const w = Math.min(1, c.speed * 2.6), sway = Math.sin(t * 0.8) * (1 - w); P[C.chest]! += -0.12 * m.breath; P[C.spine]! += 0.05 * m.breath + 0.07 * w; P[C.R + 1]! += 0.05 * m.breath; P[C.L + 1]! += 0.06 * m.breath; P[C.head]! += 0.05 * Math.sin(t * 1.9 - 0.8);
+    const own = c.act ? undefined : TYRANT_POSES[c.phase - 2]; if (own) { const f = 1 - 0.8 * Math.min(1, c.speed * 1.6); for (let i = 0; i < C.two; i++) P[i]! += own[i]! * (i < C.spine || i >= C.fR ? f : 1); if (c.phase > 2) { const b = Math.sin(t * 3.4); P[C.hip + 1]! -= 0.02 * b; P[C.chest]! -= 0.09 * b; P[C.head]! += 0.07 * Math.sin(t * 3.4 - 0.9); P[C.hip]! += 0.05 * Math.sin(t * 1.3); P[C.head + 2]! += 0.1 * Math.sin(t * 1.3 - 0.6); } }
+    const w = c.phase === 2 ? 0 : Math.min(1, c.speed * 2.6), sway = Math.sin(t * 0.8) * (1 - w); P[C.chest]! += -0.12 * m.breath; P[C.spine]! += 0.05 * m.breath + 0.07 * w; P[C.R + 1]! += 0.05 * m.breath; P[C.L + 1]! += 0.06 * m.breath; P[C.head]! += 0.05 * Math.sin(t * 1.9 - 0.8);
     P[C.hip]! += 0.1 * sway; P[C.hipR + 2]! += 0.08 * sway; P[C.hipR + 1]! += 0.12 * Math.sin(t * 0.8 + 0.6) * (1 - w); P[C.spine + 2]! -= 0.06 * sway; P[C.hip + 1]! -= 0.03 * (1 + m.breath) * (1 - w);
     P[C.R]! += 0.1 * w; P[C.R + 1]! += 0.0; P[C.R + 2]! -= 0.62 * w; P[C.dR]! += 0.42 * w; P[C.dR + 2]! -= 0.86 * w; P[C.chest + 1]! -= 0.14 * w;
     const g = gesture(c, 5.4, 1.9), v = g.u * PI * 2; // abwechselnd: Asche abschnauben, den Nacken knacken lassen
@@ -125,5 +126,5 @@ export function ashTyrant(detail: number): FigureModel {
     else { P[C.head + 2]! += 0.42 * Math.sin(v) * g.k; P[C.head + 1]! += 0.3 * Math.sin(v + 1) * g.k; P[C.chest + 1]! += 0.18 * Math.sin(v) * g.k; P[C.L + 1]! += 0.3 * g.k; P[C.L + 2]! += 0.36 * g.k; P[C.chest + 2]! += 0.12 * Math.sin(v) * g.k; }
   };
   return { key: 'ash_tyrant', geometry: s.finish(), rig, style: 'maul', height: 2.25, size: 1.06, bound: 2.9, tip: [0, 0, tip], extra, life, moves: TYRANT_MOVES, armour: '#ffe0a8', dissolve: '#ff8a2a', wind: 0.9, clips: { ...heavyClips({ roarR: [-0.75, -0.5, 0.15], roarD: [-0.55, 0.75, 0.2], roarL: [0.82, -0.3, 0.2] }), ...TYRANT_CLIPS }, gait: { swing: 0.16, swingR: 0.06, sway: 1.7, bob: 1.9, stride: 0.82, lean: 0.7, lift: 1.05 }, opts: { grip2: -0.36, wide: 0.13, toeOut: 0.36 },
-    stance: { hip: [0, -0.07, 0], hipR: [-0.02, -0.12, 0], spine: [0.02, 0.02, 0], chest: [0.03, 0.05, 0], head: [-0.2, 0.05, 0], R: [-0.56, -0.56, 0.3], dR: [-0.86, -0.5, 0.12], L: [0.52, -0.74, 0.3], dL: [0, 0, 1], two: 0, fR: [-0.05, 0, -0.14], fL: [0.05, 0, 0.18] } };
+    stance: TYRANT_STANCE };
 }
