@@ -7,16 +7,21 @@ import type { PropKind } from '../../../../../contracts/ids';
 import { hypot, wrapAngle } from '../../../../../core/math';
 import { BACK, COLLIDE, GROUND as G, SOLID, sdCircle, type Pt } from '../../canvas';
 import { Stage, type RoomCtx } from '../../stage';
-import { inView, sealed, sdLine, type Spot } from './kit';
+import type { GenRoom } from '../../plan';
+import { isFlipped, isFree } from '../free_kit';
+import { inView as seen, sealed, sdLine, type Spot } from './kit';
 
+/** Bildmaße -> Welt; in freien Expeditionen manchmal spiegelverkehrt */ const inView = (r: GenRoom, v: number, u: number): Pt => seen(r, isFlipped(r) ? -v : v, u);
 const spot = (q: Pt): Spot => [q.x, q.z];
 /** Zunge vom Rand bis zur Spitze (v, u). Liegt dort ein Ausgang, weicht sie zur Seite aus; findet sie keinen Platz, entfällt sie. */
-function tongue(x: RoomCtx, fill: number, v: number, u: number, half: number, bend = 0): boolean {
+export function tongue(x: RoomCtx, fill: number, v: number, u: number, half: number, bend = 0): boolean {
   const { c, room: r } = x, d = Math.max(Math.min(hypot(v, u) * r.r, 7.4), r.r * 0.42 + half * 0.6), base = exact.atan2(v, u);
   for (const turn of [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]) {
     const a = base + turn, at = (k: number, s = 0): Pt => inView(r, exact.sin(a + s) * k, exact.cos(a + s) * k), tip = at(d), far = at(r.r * 1.35, bend), gone = at(r.r * 1.7, bend * 1.6), world = exact.atan2(tip.x - r.x, tip.z - r.z);
     if (x.exits.some((e) => Math.abs(wrapAngle(e - world)) < 0.42 + half / r.r)) continue;
     const seal = sealed(c), id = r.id + 1, mid = { x: (tip.x + gone.x) / 2, z: (tip.z + gone.z) / 2 };
+    // In freien Expeditionen kommen die Wege von überall: Bliebe von der Zunge nur ein Rest, sucht sie eine andere Richtung
+    if (isFree(r)) { let all = 0, lane = 0; c.each(sdLine([spot(tip), spot(far), spot(gone)], half), mid, r.r + half + 4, 0.9, (i) => { if (c.solid[i] || c.owner[i] !== id) return; all++; if (c.lane[i]) lane++; }); if (lane > all * 0.3) continue; }
     c.each(sdLine([spot(tip), spot(far), spot(gone)], half), mid, r.r + half + 4, 0.9, (i) => { if (c.solid[i]) { if (c.fill[i] !== SOLID.wall && !c.owner[i]) c.fill[i] = fill; return; } if (c.lane[i] || c.owner[i] !== id) return; c.solid[i] = 1; c.fill[i] = fill; seal[i] = 1; });
     if (fill === SOLID.water) c.paint(sdLine([spot(tip), spot(far)], half + 1.5), mid, r.r + half + 4, G.shallow, 0.8);
     if (fill === SOLID.void) c.paint(sdLine([spot(at(d - 2.2)), spot(tip)], half * 0.5 + 0.4), tip, half + 5, G.dirt, 1);
@@ -25,18 +30,18 @@ function tongue(x: RoomCtx, fill: number, v: number, u: number, half: number, be
   return false;
 }
 /** Streifen quer durch den Raum, `off` = Abstand von der Mitte in m, `a` = Richtung (0 = von links nach rechts) */
-function band(x: RoomCtx, ground: number, a: number, off: number, half: number, rough = 0.7, bow = 0) {
+export function band(x: RoomCtx, ground: number, a: number, off: number, half: number, rough = 0.7, bow = 0) {
   const r = x.room, R = r.r * 1.2, p = (t: number, s: number) => spot(inView(r, exact.cos(a) * t - exact.sin(a) * s, exact.sin(a) * t + exact.cos(a) * s)); x.c.paint(sdLine([p(-R, off), p(-R * 0.4, off + bow), p(R * 0.4, off - bow), p(R, off)], half), r, r.r * 1.4 + 4, ground, rough);
 }
-const blot = (x: RoomCtx, ground: number, v: number, u: number, k: number, rough = 0.9) => { const q = inView(x.room, v * x.room.r, u * x.room.r); x.c.paint(sdCircle(q.x, q.z, k), q, k + 3, ground, rough); };
+export const blot = (x: RoomCtx, ground: number, v: number, u: number, k: number, rough = 0.9) => { const q = inView(x.room, v * x.room.r, u * x.room.r); x.c.paint(sdCircle(q.x, q.z, k), q, k + 3, ground, rough); };
 /** Niedrige Deckung am Rand der freien Mitte: hüfthoch, nie auf Laufwegen */
-function cover(x: RoomCtx, list: [kind: PropKind, v: number, u: number, rot?: number, scale?: number, variant?: number][]) {
+export function cover(x: RoomCtx, list: [kind: PropKind, v: number, u: number, rot?: number, scale?: number, variant?: number][]) {
   for (const [kind, v, u, rot = 0, scale = 1, variant] of list) { const q = inView(x.room, v * x.room.r, u * x.room.r); if (x.c.clear(q.x, q.z, (COLLIDE[kind] ?? 0.4) * scale + 0.9)) new Stage(x.c, x.rng, q.x, q.z, BACK + Math.PI, x.room.id).put(kind, 0, 0, rot, { scale, ...(variant === undefined ? {} : { variant }) }); }
 }
 const W = SOLID.water, K = SOLID.cliff, V = SOLID.void, F = SOLID.forest, R = SOLID.ruin;
 
 export type ReliefId = 'brook' | 'pond' | 'twin' | 'nose' | 'neck' | 'rift' | 'fingers' | 'court' | 'ruts' | 'leaves' | 'fields' | 'marsh' | 'quarry' | 'embers' | 'veins' | 'terrace' | 'boards';
-interface Relief { land(x: RoomCtx): void; /** kommt nach den Szenen, damit es ihnen keinen Platz nimmt */ low?(x: RoomCtx): void }
+export interface Relief { land(x: RoomCtx): void; /** kommt nach den Szenen, damit es ihnen keinen Platz nimmt */ low?(x: RoomCtx): void }
 const RELIEFS: Record<ReliefId, Relief> = {
   /** Bachlauf quer durch die Lichtung, darin Trittsteine; an beiden Rändern wird er tief */
   brook: {

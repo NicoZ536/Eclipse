@@ -13,7 +13,9 @@ import { Court, QUARTER, REAR, VIOLET } from './valtheris_scenes';
 import * as W from './valtheris_scenes2';
 import { bends, built, grown, octDist, street, ways } from './valtheris_scenes2';
 import { LOOK_OF, carveRoom, drawAt, carveWay, layLook, moduleOf } from './valtheris_draw';
-import { brush, pave } from './valtheris_plan';
+import { LANDMARKS } from '../room';
+import { cast, isFree, lamps } from './free_kit';
+import { cityPool, crownCity, footOf } from './valtheris_free';
 import { lookOf } from './valtheris_looks';
 
 const G = GROUND;
@@ -305,6 +307,9 @@ function ramparts(c: MapCanvas) {
   for (let x = 5; x < c.w - 8; x += c.rng.range(26, 44)) put(x, 5); for (let z = 5 + c.rng.range(26, 44); z < c.h - 8; z += c.rng.range(26, 44)) put(5, z);
 }
 
+/** Ort einer freien Expedition; vier Plätze des alten Vorrats sind fertige Bilder und bleiben darin */
+const LASTING = new Set(['Platz der Schwüre', 'Gasse der Vermauerten Türen', 'Der Zisternenhof', 'Allee der Hundert Könige']);
+const drawnOf = (p: Plan, r: GenRoom) => (p.free ? cast(p, cityPool({ start, keys, fights: fights.filter((m) => LASTING.has(m.name)), secret: valtheris.secret, camp: valtheris.camp }), true).get(r) : undefined);
 /** Schauplätze der Kapitelschritte */
 const extra: RoomModule[] = [
   {
@@ -321,10 +326,11 @@ export const valtheris: RegionGen = {
   extra,
   glow: ['#ffd58a', '#9a6bff'],
   route: 'ortho', base: SOLID.ruin, ground: G.stone, gate: 'portcullis', fights, keys, land, link, start, boss,
-  module: (p, r) => { const look = lookOf(p.layout); return look && moduleOf(look, keyOf(p, r), (name) => [...fights, ...keys, ...extra, boss].find((m) => m.name === name)); },
+  module: (p, r) => { const look = lookOf(p.layout); if (!look) return drawnOf(p, r); return look && moduleOf(look, keyOf(p, r), (name) => [...fights, ...keys, ...extra, boss].find((m) => m.name === name)); },
   room(c, r, ctx) {
     const fresh = new RoomCtx(c, ctx.plan, r, ctx.rng); ctx.exits = fresh.exits; ctx.spots = fresh.spots; // die Straßen liegen seit land() neu
     const look = LOOK_OF.get(c); if (look) { carveRoom(c, r, look, keyOf(ctx.plan, r)); return; }
+    const own = drawnOf(ctx.plan, r), foot = own && footOf(r, own); if (foot) { carveRoom(c, r, { land, rooms: { it: { foot } } } as never, 'it'); return; }
     const { x, z } = r, jitter = () => Math.min(13, Math.round(r.r * c.rng.range(0.94, 1.06))), oct = r.slot === 'boss' || r.type === 'puzzle'; // Rätselkammern bleiben innerhalb r, sonst läge das Siegeltor im Raum
     const hw = oct || r.slot === 'start' || r.slot === 'secret' ? Math.floor(r.r) : r.slot === 'key' ? 13 : jitter(), hd = oct || r.slot === 'start' || r.slot === 'secret' ? hw : r.slot === 'key' ? 13 : jitter(), cut = oct ? hw * OCT : r.slot === 'side' ? 0 : r.slot === 'start' ? 3 : c.rng.pick([0, 0, 2, 3]);
     // Hinten steht die Hofmauer, vorn hat sie Lücken oder der Hof endet als Terrasse über der Tiefe
@@ -371,11 +377,12 @@ export const valtheris: RegionGen = {
   },
   finish(c, p) {
     const look = LOOK_OF.get(c); if (look?.worldProps) drawAt(c, c.rng, { x: 0, z: 0, id: -1 }, look.worldProps);
-    seep(c, p);
+    seep(c, p); const drawn = new Set(p.free ? p.rooms.filter((r) => { const m = isFree(r) && drawnOf(p, r); return m && footOf(r, m); }).map((r) => r.id + 1) : []);
     // Bewuchs zwischen den Platten; Siegel und Höfe mit `tile` bleiben klar
-    for (let i = 0; i < c.ground.length; i++) { if (c.solid[i] || c.owner[i] === p.boss.id + 1 || (look && c.owner[i])) continue; /* gezeichnete Räume haben ihr Bodenbild: In einer Bibliothek wächst kein Gras */ if (c.ground[i] === G.stone) { if (W.grain(c, i, 7, 21) > 0.76) c.ground[i] = G.moss; } else if (c.ground[i] === G.tile && !c.owner[i] && W.grain(c, i, 5, 23) > 0.8) c.ground[i] = G.stone; }
+    for (let i = 0; i < c.ground.length; i++) { if (c.solid[i] || c.owner[i] === p.boss.id + 1 || (look && c.owner[i]) || drawn.has(c.owner[i]!)) continue; /* gezeichnete Räume haben ihr Bodenbild: In einer Bibliothek wächst kein Gras */ if (c.ground[i] === G.stone) { if (W.grain(c, i, 7, 21) > 0.76) c.ground[i] = G.moss; } else if (c.ground[i] === G.tile && !c.owner[i] && W.grain(c, i, 5, 23) > 0.8) c.ground[i] = G.stone; }
     c.speckle(G.path, G.dirt, 5, 0.76, 25); c.speckle(G.dirt, G.grass, 9, 0.74, 26);
-    focus(c, p, G.stone, () => { const kind = LOOK_OF.get(c)?.accent ?? 'statue'; return { kind, size: COLLIDE[kind] ?? 0.8, scale: kind === 'statue' ? 1.5 : 1 }; }); facades(c); ramparts(c); lowFront(c);
+    if (p.free) { lamps(c, p, 'lantern'); crownCity(c, p); }
+    focus(c, p, G.stone, () => { const kind = LOOK_OF.get(c)?.accent ?? 'statue'; return { kind, size: COLLIDE[kind] ?? 0.8, scale: kind === 'statue' ? 1.5 : 1 }; }, (r) => !!p.free && c.props.some((q) => LANDMARKS.has(q) && dist(q.x, q.z, r.x, r.z) < r.r + 3)); facades(c); ramparts(c); lowFront(c);
     // Raummitten bleiben ruhig: dort nur vereinzelt kleiner Farn, Büsche erst am Rand
     const calm = (x: number, z: number) => p.rooms.some((r) => dist(x, z, r.x, r.z) < r.r * 0.62), green = (g: number) => g === G.grass || g === G.moss;
     scatter(c, 3, 0.55, 7, 27, ['fern', 'bush', 'fern', 'fern'], (g, x, z) => green(g) && !calm(x, z), [0.6, 1.1]); scatter(c, 4, 0.4, 7, 27, ['fern'], (g, x, z) => green(g) && calm(x, z), [0.45, 0.65]);

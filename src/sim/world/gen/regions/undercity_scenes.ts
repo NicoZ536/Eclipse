@@ -20,11 +20,11 @@ const hang = (c: MapCanvas, p: Pt, roomId: number, data = {}) => { c.thing('chim
 const isChime = (i: { kind: string }) => i.kind === 'chime';
 /** Hängt `n` Glocken neben Laufwege und Kampffläche. Zwei hängen weit auseinander, damit man die Gegner von einer zur anderen locken kann. */
 export function chimes(x: RoomCtx, n: number) {
-  const { c, room: r } = x, ways = mouths(x), marks = c.props.filter((m) => LANDMARKS.has(m)), set: number[] = [], least = r.core ? r.core + 2.6 : r.slot === 'start' ? 5 : r.r * 0.4 + 1;
+  const { c, room: r } = x, /* Platz des Ereignisses, freie Expedition */ aim = x.plan.free && r.slot === 'side' ? x.at(x.spots[0]!, r.r - 3.6) : null, ways = mouths(x), marks = c.props.filter((m) => LANDMARKS.has(m)), set: number[] = [], least = r.core ? r.core + 2.6 : r.slot === 'start' ? 5 : r.r * 0.4 + 1;
   for (let k = 0; k < n; k++) {
     let best = null as (Pt & { a: number }) | null, top = -Infinity;
     for (let i = 0; i < 40; i++) for (const f of [0.58, 0.68, 0.76]) {
-      const a = (i / 40) * TAU, d = Math.max(least, r.r * f), p = around(r, a, d), way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z))); if (way < 2.6 || !c.clear(p.x, p.z, 1.4, { lane: true }) || marks.some((m) => blocks(m, p))) continue;
+      const a = (i / 40) * TAU, d = Math.max(least, r.r * f), p = around(r, a, d), way = Math.min(...ways.map((q) => dist(q.x, q.z, p.x, p.z))); if (way < 2.6 || !c.clear(p.x, p.z, 1.4, { lane: true }) || marks.some((m) => blocks(m, p)) || (aim && dist(aim.x, aim.z, p.x, p.z) < 3.4)) continue;
       const s = exact.cos(a - FRONT) * (k ? 0.2 : 1) + Math.min(way, 6) * 0.12 + (k ? Math.min(...set.map((o) => apart(o, a))) * 1.6 : 0); if (s > top) { top = s; best = { ...p, a }; }
     }
     if (best) { set.push(best.a); hang(c, best, r.id); }

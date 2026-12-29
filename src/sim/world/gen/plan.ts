@@ -11,7 +11,7 @@ export interface GenRoom extends MapRoom {
   /** Tore schließen beim Kampf */ lock: boolean;
 }
 export interface GenLink { a: GenRoom; b: GenRoom; kind: 'main' | 'side' | 'secret'; pts: Pt[]; /** Verlauf ohne die Raummitten, für sichtbare Spuren */ trail: Pt[]; width: number; /** Nebelmeer: Hier rudert man. Beim Bau gewöhnlicher Boden, zuletzt geflutet (gen/sea/launch) */ sail?: true }
-export interface Plan { w: number; h: number; rooms: GenRoom[]; links: GenLink[]; start: GenRoom; /** Bossraum, bei Aufträgen das Ende der Karte */ boss: GenRoom; layout: string; /** Räume nach ihrem Zeichen im Grundriss */ byKey: Record<string, GenRoom>; /** Fuß des Leuchtturms, wenn der Abschnitt ihn selbst setzt */ tower?: Pt }
+export interface Plan { w: number; h: number; rooms: GenRoom[]; links: GenLink[]; start: GenRoom; /** Bossraum, bei Aufträgen das Ende der Karte */ boss: GenRoom; layout: string; /** Räume nach ihrem Zeichen im Grundriss */ byKey: Record<string, GenRoom>; /** Fuß des Leuchtturms, wenn der Abschnitt ihn selbst setzt */ tower?: Pt; /** freie Expedition ohne Auftrag */ free?: true }
 
 const FIXED: Record<Exclude<Slot, 'side'>, RoomType> = { start: 'start', fight: 'combat', key: 'elite', camp: 'camp', secret: 'secret', boss: 'boss' };
 

@@ -4,6 +4,8 @@
  */
 import { exact } from '../../../../core/exact';
 import { GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Sdf } from '../canvas';
+import type { GenRoom } from '../plan';
+import { flipped, isFlipped, isFree } from './free_kit';
 import type { Foot } from './valtheris_draw';
 
 // ------------------------------------------------------------ Raumformen
@@ -34,8 +36,14 @@ export function pave(text: string, ox: number, oz: number, b: Brush) {
     else throw new Error(`Unbekannter Befehl: ${cmd}`);
   }
 }
-/** Pinsel für eine Zeichenfläche; `owner` = nur Zellen dieses Raums, 0 = überall außer in Räumen */
-export const brush = (c: MapCanvas, owner: number): Brush => ({
-  ground: (sd, x, z, reach, g) => c.each(sd, { x, z }, reach + 1, 0, (i) => { if (!c.solid[i] && (c.owner[i] ?? 0) === owner) c.ground[i] = g; }),
-  solid: (sd, x, z, reach, f) => c.each(sd, { x, z }, reach + 1, 0, (i) => { if (c.solid[i]) { if (!owner) c.fill[i] = f; return; } if (c.lane[i] || (c.owner[i] ?? 0) !== owner) return; c.solid[i] = 1; c.fill[i] = f; }),
-});
+/** Pinsel für eine Zeichenfläche; `owner` = nur Zellen dieses Raums, 0 = überall außer in Räumen. `r` = Raum: In freien Expeditionen malt er manchmal spiegelverkehrt, und Löcher, die ein Weg bis auf einen Rest auffräße, entfallen. */
+export const brush = (c: MapCanvas, owner: number, r?: GenRoom): Brush => {
+  const free = !!r && isFree(r), turn = !!r && isFlipped(r), form = (sd: Sdf) => (turn ? flipped(r, sd) : sd), mid = (x: number, z: number) => (turn ? { x: r.x + z - r.z, z: r.z + x - r.x } : { x, z });
+  return {
+    ground: (sd, x, z, reach, g) => c.each(form(sd), mid(x, z), reach + 1, 0, (i) => { if (!c.solid[i] && (c.owner[i] ?? 0) === owner) c.ground[i] = g; }),
+    solid: (sd, x, z, reach, f) => {
+      if (free) { let all = 0, lane = 0; c.each(form(sd), mid(x, z), reach + 1, 0, (i) => { if (c.solid[i] || c.owner[i] !== owner) return; all++; if (c.lane[i]) lane++; }); if (lane > all * 0.34) return; }
+      c.each(form(sd), mid(x, z), reach + 1, 0, (i) => { if (c.solid[i]) { if (!owner) c.fill[i] = f; return; } if (c.lane[i] || (c.owner[i] ?? 0) !== owner) return; c.solid[i] = 1; c.fill[i] = f; });
+    },
+  };
+};

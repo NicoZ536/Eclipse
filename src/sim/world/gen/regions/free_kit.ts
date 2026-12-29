@@ -36,8 +36,8 @@ function clash(p: Plan, r: GenRoom, hero: NonNullable<Piece['hero']>, side: numb
 }
 /** Siegelraum des Zwischenbosses: der tiefere von beiden (dieselbe Regel wie im Kartenbau) */ export const denOf = (p: Plan) => p.rooms.filter((r) => r.slot === 'key').reduce((a, b) => (b.depth > a.depth ? b : a));
 /** Verteilt die Orte auf einen Grundriss. Reiner Zufall aus der Lage der Räume, die der Startwert schon verschoben hat. */
-export function cast(p: Plan, pool: Pool): Map<GenRoom, RoomModule> {
-  const known = CASTS.get(p); if (known) return known; const out = new Map<GenRoom, RoomModule>(), kin = new Map<GenRoom, string>(), rng = new Rng(p.rooms.reduce((h, r) => hash2(h, r.x * 1024 + r.z), 0x0f4e)); CASTS.set(p, out);
+export function cast(p: Plan, pool: Pool, /** auch die Raumgrößen mischen: Bei rechtwinkligen Grundrissen liegen die Räume auf festen Punkten, sonst gäbe es dort nur eine Handvoll Karten */ sizes = false): Map<GenRoom, RoomModule> {
+  const known = CASTS.get(p); if (known) return known; const out = new Map<GenRoom, RoomModule>(), kin = new Map<GenRoom, string>(), rng = new Rng(p.rooms.reduce((h, r) => hash2(h, r.x * 1024 + r.z + (sizes ? Math.round(r.r * 4096) * 7919 : 0)), 0x0f4e)); CASTS.set(p, out);
   const decks = new Map<Piece[], Piece[]>(), listOf = (r: GenRoom): Piece[] => (r.slot === 'side' ? pool.sides[r.type] ?? pool.sides.treasure! : pool[r.slot] ?? []);
   for (const r of [...p.rooms].sort((a, b) => a.depth - b.depth || a.id - b.id)) {
     if (!pool.chief && r.tags.some((t) => t.startsWith('mini:'))) continue; // Der Zwischenboss hat seinen eigenen Raum
@@ -68,10 +68,10 @@ const SPOTS: readonly (readonly [number, number])[] = [[-7, 4.4], [7, 4.4], [-4.
 /** Stünde hier etwas Hohes zwischen der Kamera und einem Ding zum Benutzen? */
 const veils = (c: MapCanvas, x: number, z: number) => c.interactables.some((i) => { if (i.kind === 'breakable') return false; const dx = x - i.x, dz = z - i.z, along = (dx + dz) * D; return along > -0.5 && along < 5 && Math.abs(dx - dz) * D < 2.4; });
 /** Jeder Ort braucht etwas, woran man ihn erkennt. Stand sein Wahrzeichen einem Ausgang im Weg, kommt eines aus `kinds` an die nächste gute Stelle im Bild. */
-export function crown(c: MapCanvas, p: Plan, kinds: readonly (readonly [PropKind, number])[], /** auch ins Wasser oder über den Abgrund; nicht im Nebelmeer, dort hielte das Boot es für eine Klippe */ inSolid = true) {
+export function crown(c: MapCanvas, p: Plan, kinds: readonly (readonly [PropKind, number])[], /** auch ins Wasser oder über den Abgrund; nicht im Nebelmeer, dort hielte das Boot es für eine Klippe */ inSolid = true, /** hat schon eines, das hier nicht als hoch gilt */ has: (r: GenRoom) => boolean = () => false) {
   const used = kinds.map(() => 0);
   for (const r of p.rooms) {
-    if (!FREE.has(r)) continue; const seen = c.props.some((q) => { const min = TALL[q.kind]; if (min === undefined || q.scale < min - 0.01) return false; const dx = q.x - r.x, dz = q.z - r.z, rt = (dx - dz) * D, up = (-dx - dz) * D; return Math.abs(rt) < 11 && up > -3 && up < 8.2; }); if (seen) continue;
+    if (!FREE.has(r) || has(r)) continue; const seen = c.props.some((q) => { const min = TALL[q.kind]; if (min === undefined || q.scale < min - 0.01) return false; const dx = q.x - r.x, dz = q.z - r.z, rt = (dx - dz) * D, up = (-dx - dz) * D; return Math.abs(rt) < 11 && up > -3 && up < 8.2; }); if (seen) continue;
     const start = (r.id * 5 + (r.x & 7)) % kinds.length, turn = kinds.map((_, i) => (start + i) % kinds.length).sort((a, b) => used[a]! - used[b]!) /* zuerst, was auf dieser Karte noch nicht steht */, first = r.x & 1;
     spot: for (let i = 0; i < SPOTS.length; i++) { const [rt, up] = SPOTS[i ^ (i < 10 ? first : 0)]!, x = r.x + (rt - up) * D, z = r.z + (-rt - up) * D; if (veils(c, x, z)) continue; for (const n of turn) { const [kind, scale] = kinds[n]!; if (c.prop(kind, x, z, { rot: BACK + Math.PI - Math.sign(rt) * 0.25, scale, tall: true, inSolid })) { used[n]!++; break spot; } } }
   }
@@ -81,6 +81,32 @@ export function tidy(c: MapCanvas) {
   const wet = (i: number) => c.ground[i] === GROUND.shallow && !c.solid[i], keep = new Uint8Array(c.w * c.h);
   for (let z = 2; z < c.h - 4; z++) for (let x = 2; x < c.w - 4; x++) { let all = true; for (let b = 0; b < 3 && all; b++) for (let a = 0; a < 3 && all; a++) all = wet((z + b) * c.w + x + a); if (all) for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) keep[(z + b) * c.w + x + a] = 1; }
   for (let i = 0; i < keep.length; i++) if (wet(i) && !keep[i] && c.owner[i]) c.ground[i] = GROUND.stone;
+}
+/** Taschen, die ein Einschnitt bis auf einen Spalt vom Raum trennt, wachsen zu: Dort käme niemand hin, wohl aber ein Rohstoff zu liegen. */
+export function plug(c: MapCanvas, r: GenRoom) {
+  const id = r.id + 1, k = Math.ceil(r.r * 1.7), x0 = Math.max(3, r.x - k), x1 = Math.min(c.w - 4, r.x + k), z0 = Math.max(3, r.z - k), z1 = Math.min(c.h - 4, r.z + k), W = c.w, seen = new Set<number>(), queue: number[] = [];
+  const wide = (i: number) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (c.solid[i + a + b * W]) return false; return true; }, put = (i: number) => { const x = i % W, z = (i / W) | 0; if (x < x0 || x > x1 || z < z0 || z > z1 || seen.has(i) || !wide(i)) return; seen.add(i); queue.push(i); };
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const i = z * W + x; if (c.lane[i] && c.owner[i] === id && (x - r.x) ** 2 + (z - r.z) ** 2 < (r.r * 0.75) ** 2) put(i); }
+  for (let n = 0; n < queue.length; n++) for (const d of [1, -1, W, -W]) put(queue[n]! + d);
+  if (!seen.size) return; const shut: number[] = [];
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const i = z * W + x; if (c.solid[i] || c.owner[i] !== id || c.lane[i]) continue; let near = false; for (let b = -1; b <= 1 && !near; b++) for (let a = -1; a <= 1 && !near; a++) near = seen.has(i + a + b * W); if (!near) shut.push(i); }
+  // von außen nach innen: jede Zelle übernimmt, was neben ihr liegt
+  for (let left = shut, go = true; go && left.length;) { const rest: number[] = []; for (const i of left) { const j = [1, -1, W, -W].map((d) => i + d).find((o) => c.solid[o] && c.fill[o] !== SOLID.none); if (j === undefined) rest.push(i); else { c.solid[i] = 1; c.fill[i] = c.fill[j]!; } } go = rest.length < left.length; left = rest; }
+}
+/** Ein Loch, das ans Wasser stößt, läuft voll: Sonst endete die Wasserfläche an der Kante wie abgeschnitten */
+export function drown(c: MapCanvas) {
+  const seen = new Uint8Array(c.fill.length), near = [1, -1, c.w, -c.w, 2, -2, 2 * c.w, -2 * c.w];
+  for (let i = 3 * c.w; i < seen.length - 3 * c.w; i++) {
+    if (seen[i] || !c.solid[i] || c.fill[i] !== SOLID.void) continue; const part = [i]; seen[i] = 1; let wet = false;
+    for (let k = 0; k < part.length; k++) for (const d of near) { const j = part[k]! + d; if (j < 0 || j >= seen.length || !c.solid[j]) continue; if (c.fill[j] === SOLID.water) wet = true; else if (c.fill[j] === SOLID.void && !seen[j]) { seen[j] = 1; part.push(j); } }
+    if (wet) for (const j of part) c.fill[j] = SOLID.water;
+  }
+}
+/** Rinnen, die nur eine Zelle breit auslaufen, sehen zerfranst aus: Sie werden Boden wie daneben */
+export function trim(c: MapCanvas) {
+  const { w } = c, wet = (i: number) => !!c.solid[i], thin: number[] = [];
+  for (let i = 2 * w; i < c.fill.length - 2 * w; i++) if (c.solid[i] && c.fill[i] === SOLID.water && ![0, 1, w, w + 1].some((o) => wet(i - o) && wet(i - o + 1) && wet(i - o + w) && wet(i - o + w + 1))) thin.push(i);
+  for (const i of thin) { const j = [1, -1, w, -w].map((d) => i + d).find((k) => !c.solid[k]); if (j === undefined) continue; c.solid[i] = 0; c.ground[i] = c.ground[j]!; if (!c.owner[i]) c.owner[i] = c.owner[j]!; }
 }
 /** Licht an jeder Mündung eines Hauptwegs, auf der hinteren Seite: So zeigt schon der Blick aus der Raummitte, wo es weitergeht. */
 export function lamps(c: MapCanvas, p: Plan, kind: PropKind) {

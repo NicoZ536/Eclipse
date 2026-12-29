@@ -8,6 +8,7 @@ import { dist, hypot, wrapAngle } from '../../../../../core/math';
 import { BACK, COLLIDE, GROUND, ICED, SOLID, THAWED, sdBox, sdCircle, sdEllipse, type MapCanvas, type Pt, type Sdf } from '../../canvas';
 import { sample, type GenLink, type GenRoom, type Plan } from '../../plan';
 import { Stage, type RoomCtx } from '../../stage';
+import { isFlipped, isFree } from '../free_kit';
 import { landmark, lining, place, wall } from '../shared';
 import type { RoomModule } from '../types';
 import type { Track } from '../woods_scenes';
@@ -130,8 +131,8 @@ const seals = new WeakMap<MapCanvas, Uint8Array>();
 /** Zellen, die das Gelände eines Raums bewusst verschließt: Szenen graben dort keine Nische */
 export const sealed = (c: MapCanvas): Uint8Array => { let s = seals.get(c); if (!s) seals.set(c, (s = new Uint8Array(c.w * c.h))); return s; };
 /** Platz für eine Szene nahe der gewünschten Bildstelle: weg von Laufwegen, Wasser und schon Gebautem. Fels und Wald dahinter dürfen weichen, fremde Räume nie. */
-function berth(x: RoomCtx, v0: number, u0: number, r: number, reach = 6, /** Fuß des Wahrzeichens in der Szene: [rechts, vorn, Halbmesser]; er darf nie auf einem Laufweg liegen */ foot?: [number, number, number]): (Pt & { v: number }) | null {
-  const { c, room } = x, id = room.id + 1, shut = sealed(c); let best: (Pt & { v: number }) | null = null, least = r * r * 0.9;
+function berth(x: RoomCtx, v0: number, u0: number, r: number, reach = 6, /** Fuß des Wahrzeichens in der Szene: [rechts, vorn, Halbmesser]; er darf nie auf einem Laufweg liegen */ foot?: [number, number, number]): (Pt & { v: number; cost: number }) | null {
+  const { c, room } = x, id = room.id + 1, shut = sealed(c); let best: (Pt & { v: number; cost: number }) | null = null, least = r * r * 0.9;
   for (let du = -Math.min(reach, 4); du <= (foot ? 2 : reach); du++) for (let dv = -reach; dv <= reach; dv++) {
     const u = u0 + du, v = v0 + dv, q = inView(room, v, u); if (!c.inside(q.x, q.z, r + 3)) continue; let cost = dv * dv * 0.07 + du * du * (du > 0 ? 0.3 : 0.12);
     for (let a = -r; a <= r && cost < least; a++) for (let b = -r; b <= r; b++) {
@@ -140,7 +141,7 @@ function berth(x: RoomCtx, v0: number, u0: number, r: number, reach = 6, /** Fu�
     }
     for (const p of c.props) if (p.collide > 0 && cost < least) { const e = r + p.collide - hypot(p.x - q.x, p.z - q.z); if (e > 0) cost += e * 2.5; }
     if (foot && cost < least) { const f = inView(q, foot[0], -foot[1]), n = foot[2]; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (a * a + b * b <= n * n + 0.5) { const k = c.idx(f.x + a, f.z + b); if (c.lane[k] || (!c.solid[k] && c.owner[k] !== id)) cost += 4; } }
-    if (cost < least) { least = cost; best = { ...q, v }; }
+    if (cost < least) { least = cost; best = { ...q, v, cost }; }
   }
   return best;
 }
@@ -149,19 +150,26 @@ function level(x: RoomCtx, q: Pt, r: number) {
   const { c, room } = x, id = room.id + 1; let shut = true; c.each(sdCircle(q.x, q.z, r + 1.8), q, r + 3, 0, (i) => { if ((!c.solid[i] && c.owner[i] !== id) || sealed(c)[i]) shut = false; if (c.solid[i] && (c.fill[i] === SOLID.water || c.fill[i] === SOLID.void)) shut = false; }); if (!shut) return;
   const near = c.ground[c.idx(room.x, room.z)]!; c.each(sdCircle(q.x, q.z, r), q, r + 2, 0.7, (i) => { if (c.solid[i]) { c.solid[i] = 0; c.fill[i] = SOLID.none; c.ground[i] = near; c.owner[i] = id; } });
 }
+/** Auf welcher Seite das hohe Wahrzeichen eines freien Raums steht */ const placed = new WeakMap<RoomCtx, number>();
 /** Eine Szene mit gewünschter Stelle im Bild, als Anteil des Raumradius: rechts, oben; `size` = Halbmesser der Szene in m */
 export type Seat = [scene: Scene, v: number, u: number, size?: number];
+/** So hoch, dass es hinten in der Mitte oben aus dem Bild ragte: In freien Expeditionen steht es seitlich, wo man es ganz sieht. Zahl = Höhe im Bild als Anteil des Raumradius */
+const LOFTY: Partial<Record<PropKind, number>> = { statue_giant: 0.26, tower_ruin: 0.3, bell_tower: 0.26, sun_gate: 0.3, gatehouse: 0.34, stilt_hut: 0.32, farmhouse: 0.36, house_ruin: 0.36, giant_ribs: 0.36, arch: 0.34, obelisk: 0.34, statue: 0.36, stairs: 0.36, monolith: 0.4, crane: 0.36, drop_hammer: 0.36, prop_beam: 0.4, tree_giant: 0.46, tree_twisted: 0.46, tree_dead: 0.44, tree_pine: 0.46, apple_tree: 0.44, smoke_hut: 0.4, sail_tent: 0.42 };
 /** Baut einen Raum als Bild: Szenen blicken zur Kamera. Die erste ist das Wahrzeichen und steht so nah hinter der Mitte, dass man sie von dort aus sieht. */
 export const compose = (seats: Seat[], line?: [n: number, margin: number, kinds: (PropKind | null)[], scale?: number], /** alles nur Nebenszenen */ aside = false) => (x: RoomCtx) => {
-  const { c, room: r } = x; seats.forEach(([s, v, u, size], k) => {
+  const { c, room: r } = x, taken = placed.get(x) ?? 0; let aloft = taken; seats.forEach(([s, v0, u, size], k) => {
+    let v = isFlipped(r) ? -v0 : v0; /* freie Expeditionen bauen manche Orte spiegelverkehrt */
     const n = aside ? k + 1 : k;
     // Das Wahrzeichen steht dicht hinter der freien Mitte: Weiter hinten läge es außerhalb des Bildes
     const m = s.main, lx = m?.[1] ?? 0, lz = m?.[2] ?? -1, foot = m ? Math.min(3, (COLLIDE[m[0].slice(1) as PropKind] ?? 1) * (m[4] ?? 1)) + 0.4 : 1.6, reach = size ?? 3.4, at = n ? u * r.r : Math.min(u * r.r, Math.max(6, r.r * 0.4 + foot + 0.4)) + lz;
-    const q = berth(x, v * r.r, at, reach, n ? 5 : 9, n ? undefined : [lx, lz, foot]) ?? (n ? null : berth(x, v * r.r, at, 2.4, 9)); if (!q) return;
+    const high = !n && m && isFree(r) ? LOFTY[m[0].slice(1) as PropKind] : undefined; let seat: ReturnType<typeof berth> = null;
+    if (high !== undefined) for (const wide of [reach, 2.4]) if (!seat) for (const side of [1, -1]) { const b = berth(x, side * (0.62 * r.r - lx), high * r.r + lz, wide, 3, [lx, lz, foot]); if (b && (!seat || b.cost < seat.cost)) { seat = b; aloft = side; } }
+    if (n && aloft && Math.sign(v) === aloft && Math.abs(v) > 0.55) { v = -aloft * 0.12; } // der seitliche Platz ist vergeben, dafür ist hinten frei
+    const q = seat ?? berth(x, v * r.r, v !== v0 && Math.abs(v) < 0.2 && n ? r.r * 0.62 : at, reach, n ? 5 : 9, n ? undefined : [lx, lz, foot]) ?? (n ? null : berth(x, v * r.r, at, 2.4, 9)); if (!q) return;
     const had = c.props.length; level(x, q, reach * 0.85); s(new Stage(c, x.rng, q.x, q.z, BACK + Math.PI, r.id)); if (!n) { const l = sights.get(c); if (l) l.push(q); else sights.set(c, [q]); }
     if (!n && m) { const kind = m[0].slice(1), f = inView(q, lx, -lz); for (let i = c.props.length; i-- > had;) { const p = c.props[i]!; if (p.kind === kind && hypot(p.x - f.x, p.z - f.z) < 3.4) { (c.held ??= new Set()).add(p); r.tags.includes(SEEN) || r.tags.push(SEEN); break; } } }
   });
-  if (line) lining(x, line[0], line[1], (s, i) => { const k = line[2][i % line[2].length]; if (k) s.put(k, 0, 0, 0, { scale: line[3] ?? 1, ...firm(k, line[3] ?? 1) }); });
+  if (aloft) placed.set(x, aloft); if (line) lining(x, line[0], line[1], (s, i) => { const k = line[2][i % line[2].length]; if (k) s.put(k, 0, 0, 0, { scale: line[3] ?? 1, ...firm(k, line[3] ?? 1) }); });
 };
 /** Niedriges vorn im Bild: Es rahmt den Raum, ohne jemanden zu verdecken */
 const LOW: Scene[] = [
@@ -189,9 +197,9 @@ export const floor = (ground: number, r: number, rough = 2) => (x: RoomCtx) => x
 /** Fernes im Umland: steht außerhalb jeder begehbaren Stelle und wird nie im Weg sein */
 export function far(c: MapCanvas, items: [kind: PropKind, x: number, z: number, rot?: number, scale?: number][]) { for (const [k, x, z, rot = 0, scale = 1] of items) if (c.solid[c.idx(x, z)]) c.prop(k, x, z, { rot, scale, inSolid: true, light: false }); }
 /** Stellt Festes zwischen Raummitte und Rand auf. Laufwege und Zielplätze bleiben von selbst frei. */
-export function strew(c: MapCanvas, p: Plan, o: NonNullable<Place['strew']>) {
+export function strew(c: MapCanvas, p: Plan, o: NonNullable<Place['strew']>, /** nur in diesen Räumen */ rooms: readonly GenRoom[] = p.rooms) {
   const [lo, hi] = o.scale ?? [0.8, 1.15];
-  for (const r of p.rooms) {
+  for (const r of rooms) {
     if (r.slot !== 'fight' && r.slot !== 'key') continue; const n = Math.ceil((r.r * 1.3) / o.gap);
     for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
       const jig = o.rows ? 0.12 : 0.38, x = r.x + (i + c.rng.range(-jig, jig)) * o.gap, z = r.z + (j + c.rng.range(-jig, jig)) * o.gap, hit = c.rng.chance(o.chance), kind = c.rng.pick(o.kinds), scale = c.rng.range(lo, hi);

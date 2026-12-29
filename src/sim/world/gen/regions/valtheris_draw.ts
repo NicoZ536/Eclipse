@@ -9,6 +9,7 @@ import { sample, type GenLink, type GenRoom, type Plan } from '../plan';
 import { propSpot } from '../outline';
 import { LANDMARKS, inWall } from '../room';
 import { RoomCtx, Stage } from '../stage';
+import { isFlipped, isFree } from './free_kit';
 import type { RoomModule } from './types';
 import { built, grown, plaza } from './valtheris_scenes2';
 import { brush, pave } from './valtheris_plan';
@@ -54,6 +55,11 @@ export interface Look {
 const RAD = Math.PI / 180;
 /** Stellt eine Requisite so auf, wie sie in Valtheris aussieht */
 export const cityVariant = (kind: PropKind, n: number): { variant: number } | null => (ICED.has(kind) ? { variant: THAWED + n } : null);
+/** Ab dieser Größe ragt es hinten in der Mitte oben aus dem Bild. In freien Expeditionen steht es darum rechts oder links von der Mitte, und was dort stehen sollte, kommt nach hinten */
+const LOFTY: Partial<Record<PropKind, number>> = { statue_giant: 0, tower_ruin: 0, bell_tower: 0, gatehouse: 0, house_ruin: 0, farmhouse: 0, roof_buried: 1, arch: 1, obelisk: 1, monolith: 1.2, statue: 1.3, statue_broken: 1.5, stairs: 1, crane: 0, prop_beam: 1.4, gearwork: 1.4, bell_frame: 1.2, greenhouse_wall: 1.3, drop_hammer: 1.2, bookshelf: 1.3, archive_shelf: 1.2, eclipse_shard: 1.6, glass_kiln: 0, loom: 1.2, plinth: 1.5, candle_wall: 1.3, tree_giant: 0, tree_dead: 1, tree_twisted: 1, apple_tree: 1, buried_colossus: 0, chimney: 0, mast: 0, smoke_hut: 0, stilt_hut: 0, rock_large: 1.7, cellar_door: 1.6, hearth: 1.6, cold_forge: 1.6 };
+/** Ausweichplätze: [weiter weg von der Mitte, zur Seite] in Metern */ const NUDGE = [[0, 1.4], [0, -1.4], [-1.2, 0], [1.2, 0], [-1.2, 2], [-1.2, -2], [0, 2.8], [0, -2.8], [-2.4, 0], [0, 4.2], [0, -4.2]] as const;
+/** Seite, auf die das Wahrzeichen gerückt ist: Drehung um die Raummitte und neue Stelle */
+const swapped = new WeakMap<GenRoom, { turn: number; x: number; z: number }>();
 /** Körper für Arten, die in der Zuflucht nur Zierde sind, hier aber im Weg stehen */
 const BODY: Partial<Record<PropKind, number>> = { blocks: 0.8, woodpile: 0.9, sacks: 0.6, boat: 1.1 };
 /** Wie `Stage.put`, für Wegbegleiter: in der Spielart, die zur Stadt passt */
@@ -72,17 +78,22 @@ export const trail = (text: string, inset = 0.6, scale = 0.9, wall = false) => {
  * `!art` darf in der Mauer stehen, `~art` hat keinen Körper, `^art` überspannt einen Laufweg (Bögen, Leinen), `*art` ist das Wahrzeichen: Es kommt vor Zielen und Truhen an seinen Platz und darf in der Mauer stehen, `row art u0 v0 u1 v1 n [Grad] [Größe]` stellt eine Reihe,
  * `paar art u v [Größe]` zwei Stücke zu beiden Seiten der Blickachse (u v und v u), der Kamera zugewandt.
  */
-export function draw(x: RoomCtx, text: string) { drawAt(x.c, x.rng, x.room, text, { ways: x.plan.links.filter((l) => l.a === x.room || l.b === x.room).flatMap((l) => l.pts), free: x.room.slot === 'start' ? 7 : 4 }); }
-export function drawAt(c: MapCanvas, rng: RoomCtx['rng'], r: Pt & { id: number }, text: string, /** Wege des Raums und der Kreis um die Mitte, den auch ein Wahrzeichen frei lässt */ hall?: { ways: Pt[]; free: number }) {
-  const put = (word: string, u: number, v: number, deg: number, scale: number) => {
+export function draw(x: RoomCtx, text: string) { drawAt(x.c, x.rng, x.room, text, { ways: x.plan.links.filter((l) => l.a === x.room || l.b === x.room).flatMap((l) => l.pts), free: x.room.slot === 'start' ? 7 : isFree(x.room) && x.room.type === 'puzzle' ? x.room.r * 0.72 : 4, turn: isFlipped(x.room), ...(isFree(x.room) ? { own: x.room, ...(x.room.slot === 'side' || x.room.slot === 'secret' ? { aim: x.at(x.spots[0]!, x.room.r - 3.4) } : {}) } : {}) }); }
+export function drawAt(c: MapCanvas, rng: RoomCtx['rng'], r: Pt & { id: number }, text: string, /** Wege des Raums und der Kreis um die Mitte, den auch ein Wahrzeichen frei lässt */ hall?: { ways: Pt[]; free: number; /** spiegelverkehrt: links und rechts im Bild vertauscht */ turn?: boolean; /** Raum einer freien Expedition */ own?: GenRoom; /** Platz für Truhe, Schrein, Händler oder Ereignis */ aim?: Pt }) {
+  const put = (word: string, u0: number, v0: number, deg0: number, scale: number) => {
+    const [u, v, deg] = hall?.turn ? [v0, u0, 90 - deg0] : [u0, v0, deg0];
     const mark = word[0]!, solid = mark === '!' || mark === '*', [name, dye] = ('!*~^'.includes(mark) ? word.slice(1) : word).split(':'), kind = name as PropKind, variant = cityVariant(kind, dye ? Number(dye) * 2 : rng.int(0, 1));
-    const set = (back: number, size: number, turn = 0) => {
-      const k = 1 + back / (exact.hypot(u, v) || 1), cs = exact.cos(turn), sn = exact.sin(turn), s = new Stage(c, rng, r.x + (u * cs + v * sn) * k, r.z + (v * cs - u * sn) * k, deg * RAD + turn, r.id), o = { scale: scale * size, ...variant };
+    const set = (back: number, size: number, turn = 0, face = turn) => {
+      const k = 1 + back / (exact.hypot(u, v) || 1), cs = exact.cos(turn), sn = exact.sin(turn), s = new Stage(c, rng, r.x + (u * cs + v * sn) * k, r.z + (v * cs - u * sn) * k, deg * RAD + face, r.id), o = { scale: scale * size, ...variant };
       if (mark === '*') { const spot = propSpot({ kind, x: s.x, z: s.z, rot: s.rot, scale: o.scale, variant: variant?.variant ?? 0 }); if (!c.solid[c.idx(s.x, s.z)] && spot && inWall(c, spot)) return null; /* ganz im Raum oder ganz in der Mauer, nie halb */
-        const wide = (COLLIDE[kind] ?? 0) * o.scale; if (hall && exact.hypot(s.x - r.x, s.z - r.z) - wide >= hall.free && hall.ways.every((q) => near(q, s) > wide + 1.8)) return s.put(kind, 0, 0, 0, { ...o, inSolid: true, onLane: true }); /* näher an der Kampfmitte als alles andere, damit es im Bild steht */ }
+        const wide = (COLLIDE[kind] ?? 0) * o.scale; if (hall?.aim && exact.hypot(s.x - hall.aim.x, s.z - hall.aim.z) < Math.max(wide, 1.2) + 2) return null;
+        if (hall && exact.hypot(s.x - r.x, s.z - r.z) - wide >= hall.free && hall.ways.every((q) => near(q, s) > wide + 1.8)) return s.put(kind, 0, 0, 0, { ...o, inSolid: true, onLane: true }); /* näher an der Kampfmitte als alles andere, damit es im Bild steht */ }
       return s.put(kind, 0, 0, 0, { ...o, ...(solid ? { inSolid: true } : {}), ...(mark === '^' ? { onLane: true } : {}), ...(mark === '~' ? { collide: 0 } : BODY[kind] ? { collide: BODY[kind]! * o.scale } : {}) });
     };
-    if (mark !== '*') { set(0, 1); return; }
+    if (mark !== '*') { const side = hall?.own && swapped.get(hall.own), turn = side && mark !== '^' && exact.hypot(r.x + u - side.x, r.z + v - side.z) < 5.4 ? -side.turn : 0;
+      // In freien Expeditionen kommen die Wege von überall: Ist der Platz vergeben, rückt es ein Stück, statt zu fehlen
+      if (!set(0, 1, turn) && hall?.own && mark !== '^' && (COLLIDE[kind] ?? 0) > 0.3) for (const [back, side2] of NUDGE) if (set(back, 1, turn + side2 / Math.max(5, exact.hypot(u, v)), turn)) break; return; }
+    if (hall?.own && scale >= (LOFTY[kind] ?? Infinity) && u + v < -6) for (const size of [1, 0.85]) for (const turn of [1.45, -1.45, 1.25, -1.25, 1.7, -1.7]) for (let back = -0.8; back <= 2.4; back += 0.4) { const p = set(back, size, turn, turn * 0.25); if (p) { LANDMARKS.add(p); swapped.set(hall.own, { turn, x: p.x, z: p.z }); return; } }
     // Ein Wahrzeichen entfällt nie: Ragt es in die freie Mitte oder den Weg, rückt es nach hinten; führt dort ein Weg hinaus, weicht es zur Seite, notfalls etwas kleiner
     for (const size of [1, 0.8]) for (const turn of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) for (let back = -1.6; back <= 2.8; back += 0.4) { const p = set(back, size, turn); if (p) { LANDMARKS.add(p); return; } }
   };
@@ -101,7 +112,7 @@ export function moduleOf(look: Look, key: string, known: (name: string) => RoomM
   const o = look.rooms[key]!; if (o.mod) { const m = known(o.mod); if (!m) throw new Error(`Unbekannter Raumbaustein: ${o.mod}`); return m; }
   const f = o.floor ?? { base: o.on ?? GROUND.stone, rim: o.on ?? GROUND.stone }; return {
     name: o.name!, core: o.core, ...(o.mark ? { mark: o.mark } : {}),
-    shape: (x) => { if (look.worldPlan && !x.room.id) pave(look.worldPlan, 0, 0, brush(x.c, 0)); /* einmal je Karte, sobald die Laufwege feststehen */ (f.built ? built : grown)(f.base, f.rim, f.depth ?? 3)(x); if (f.plaza) plaza(x, f.plaza[0], f.plaza[1]); if (o.plan) pave(o.plan, x.room.x, x.room.z, brush(x.c, x.room.id + 1)); o.shape?.(x); draw(x, marks(o.props, true)); },
+    shape: (x) => { if (look.worldPlan && !x.room.id) pave(look.worldPlan, 0, 0, brush(x.c, 0)); /* einmal je Karte, sobald die Laufwege feststehen */ (f.built ? built : grown)(f.base, f.rim, f.depth ?? 3)(x); if (f.plaza) plaza(x, f.plaza[0], f.plaza[1]); if (o.plan) pave(o.plan, x.room.x, x.room.z, brush(x.c, x.room.id + 1, x.room)); o.shape?.(x); draw(x, marks(o.props, true)); },
     dress: (x) => draw(x, marks(o.props, false)),
   };
 }
