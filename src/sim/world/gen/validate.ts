@@ -7,7 +7,7 @@ import { bodiesOf, bodyDist } from '../../colliders';
 import { rooted } from './mingle';
 import { propSpot, thingSpot, type Spot } from './outline';
 import { makeRoom } from './room';
-import { RES, flood, gateOn, reached, stampGates, walkMask } from './walk';
+import { RES, flood, gateOn, gatesOn, reached, stampGates, walkMask } from './walk';
 import type { GenLink, GenRoom, Plan } from './plan';
 import { hypot } from '../../../core/math';
 
@@ -125,11 +125,14 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
   const ground = walkMask({ w: c.w, h: c.h, solid: c.solid, props: [] }, 0.3); // Ab hier ändert sich das Gelände nicht mehr, je Raum kommen nur die Tore dazu
   for (const r of p.rooms) {
     if (!r.lock) continue;
-    const gates = p.links.filter((l) => (l.a === r || l.b === r) && l.kind !== 'secret').map((l) => gateOn(c, l, r, r.slot === 'boss' ? 'veil' : look, r.slot === 'boss')), fixed = c.gates.filter((g) => g.closed);
+    const links = p.links.filter((l) => (l.a === r || l.b === r) && l.kind !== 'secret'), style = r.slot === 'boss' ? 'veil' : look, gates = links.map((l) => gateOn(c, l, r, style, r.slot === 'boss')), fixed = c.gates.filter((g) => g.closed && g.roomId !== r.id);
     // Teilen sich zwei Wege eine Öffnung, genügt ein Tor.
-    const all = gates.filter((g): g is Omit<Gate, 'id'> => !!g).sort((a, b) => b.len - a.len).filter((g, i, l) => !l.slice(0, i).some((o) => hypot(o.x - g.x, o.z - g.z) < 1.6 && Math.abs(exact.sin(o.rot - g.rot)) < 0.35)), seen = flood(stampGates(ground.slice(), c, 0.3, [...fixed.filter((g) => g.roomId !== r.id), ...all]), c.w, r.x, r.z);
-    const out = p.rooms.find((o) => o !== r && o.slot !== 'secret' && reached(seen, c.w, o.x, o.z, 1));
-    if (gates.every((g) => g) && !out) c.gates.push(...all); else { r.lock = false; r.tags.push('leaky'); }
+    const once = (l: Omit<Gate, 'id'>[]) => [...l].sort((a, b) => b.len - a.len).filter((g, i, l) => !l.slice(0, i).some((o) => hypot(o.x - g.x, o.z - g.z) < 1.6 && Math.abs(exact.sin(o.rot - g.rot)) < 0.35));
+    const tight = (l: Omit<Gate, 'id'>[]) => { const seen = flood(stampGates(ground.slice(), c, 0.3, [...fixed, ...l]), c.w, r.x, r.z); return !p.rooms.some((o) => o !== r && o.slot !== 'secret' && reached(seen, c.w, o.x, o.z, 1)); };
+    let all: Omit<Gate, 'id'>[] | null = gates.every((g) => g) ? once(gates as Omit<Gate, 'id'>[]) : null; if (all && !tight(all)) all = null;
+    // Gabelt sich ein Weg gleich vor dem Raum um ein Mauerstück, steht sein Tor erst hinter der Gabel. Wo der Entwurf neu gezogen wird (Boss, Siegel), lohnt die Suche nicht
+    if (!all && r.type !== 'boss' && r.type !== 'elite' && r.slot !== 'key') search: for (const [n, l] of links.entries()) for (const g of gatesOn(c, l, r, style, false, 9, [0, 0.25, -0.25, 0.5, -0.5])) { const next = gates.map((o, k) => (k === n ? g : o)); if (next.some((o) => !o)) continue; const set = once(next as Omit<Gate, 'id'>[]); if (tight(set)) { all = set; break search; } }
+    if (all) c.gates.push(...all); else { r.lock = false; r.tags.push('leaky'); }
   }
   const shown = shownOn(c), { moved } = makeRoom(c, c, c.held ? { keep: (q) => c.held!.has(q) } : {}); // Jetzt stehen auch die Tore, und die Region hat letzte Hand angelegt: Was ineinandersteckt, rückt auseinander
   // Alle Räume und Objekte müssen erreichbar sein: einmal mit offenen Toren, einmal ohne den Umweg durch Boss- und Geheimtore; notfalls weichen Hindernisse.

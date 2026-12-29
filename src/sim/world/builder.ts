@@ -24,6 +24,7 @@ import './gen/outlineData';
 import { firm } from './gen/firm';
 import { dryFeet } from './gen/shore';
 import { trim } from './gen/trim';
+import { trodden } from './gen/trodden';
 import { setMaker } from './maker';
 import { questText } from '../../data/chapters';
 import { beatWays, questTrails } from './quests/beatmap';
@@ -39,8 +40,8 @@ export function generateLevel(spec: MapSpec): LevelMap {
   const day = finish(bareLevel(spec)), map = assemble(spec, day), key = (i: { kind: string; x: number; z: number }) => `${i.kind} ${i.x} ${i.z}`, had = new Set(day.interactables.map(key)), fresh = map.interactables.filter((i) => !had.has(key(i)));
   return finish(map, { only: (p) => p.z >= day.h || fresh.some((i) => hypot(i.x - p.x, i.z - p.z) < 5) });
 }
-/** Letzte Handgriffe an jeder Karte außer der Zuflucht: Nachlese, feste Körper, trockene Füße */
-export const finish = (m: LevelMap, o: Parameters<typeof trim>[1] = {}): LevelMap => dryFeet(firm(trim(m, o)));
+/** Letzte Handgriffe an jeder Karte außer der Zuflucht: Nachlese, feste Körper, trockene Füße, Spuren um alles herum */
+export const finish = (m: LevelMap, o: Parameters<typeof trim>[1] = {}): LevelMap => trodden(dryFeet(firm(trim(m, o))));
 const assemble = (spec: MapSpec, bare: LevelMap): LevelMap => { const map = spec.early ? withCloths(bare) : bare; if (spec.early) map.early = true; return withDoorOf(spec) ? part('doors')(map, doorOf(spec), { empty: spec.door?.empty, shut: spec.door?.shut ?? (!!spec.quest && spec.quest.kind !== 'door'), goal: spec.quest?.kind === 'door' }) : map; };
 /** Dieselbe Karte ohne vereiste Tür */
 export function bareLevel(spec: MapSpec): LevelMap {
