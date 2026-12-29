@@ -135,7 +135,7 @@ export const valtheris: ChapterDef = {
       id: 'valtheris_rifts', kind: 'dark', by: 'veyra', name: 'Risse im Boden', what: 'Risse', sites: ['q_valtheris_rifts'],
       beats: ['nest', 'falling', 'duel'],
       acts: [{ look: 'crystal_violet', count: 3, line: 'Zerschlagt die leuchtenden Kerne', call: 'Aus drei Kristallen kriechen Schattlinge. Zerschlagt ihre Kerne!' }, { line: 'Weicht den Trümmern aus', call: 'Der Riss reißt die Häuser herunter. Achtet auf die Kreise am Boden!' }, { foe: 'soul_eater', name: 'Der Schatten aus der Tiefe', mode: 'fury', line: 'Besiegt den Schatten aus der Tiefe', call: 'Aus dem Loch steigt ein Schatten! Vor seinem Rundschlag holt er aus. Weicht dann zurück.' }],
-      why: 'In Valtheris ist ein ganzes Viertel in die Tiefe gestürzt. Aus drei Rissen am Rand kommen Schattlinge bis zu uns. Schließt sie, aber es wird schnell dunkler!',
+      why: 'In Valtheris ist ein Viertel in die Tiefe gestürzt. Aus drei Rissen am Rand kommen Schattlinge bis zu uns. Schließt sie, aber es wird schnell dunkler!',
       mark: { look: 'rift', prompt: 'Riss schließen', hold: 2 },
       goal: 'Schließt die Risse', found: ['Ein Riss ist zu. Geht am Loch entlang zum nächsten.', 'Zwei Risse sind zu. Einer ist noch offen.', 'Alle drei Risse sind zu!'],
       then: 'Schließt weitere Risse oder kehrt heim', won: 'Hier kommen keine Schattlinge mehr heraus.',
