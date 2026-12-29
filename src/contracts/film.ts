@@ -10,8 +10,12 @@ export type StageFilmId = 'f_open' | 'f_close' | 'f_sands';
 export type UnderFilmId = 'u_close';
 /** Schlussbild nach Albrecht (Etappe 8) */
 export type MorningFilmId = 'm_close';
+/** Filme an den Nahtstellen dazwischen (docs/befunde/filme-auftrag.md): b_* Aufbruch zum Boss · h_* Rückkehr · s_* nach einem Kapitelende · j_* nach einem Gespräch · c_*, n_* Ende von Kette und Nebelmeer.
+ * Jeder kommt je Spielstand einmal und liegt samt Schauplatz in eigenen Programmteilen (src/film/late.ts). Alphabetisch. */
+export const LATE_FILMS = ['b_ashlands', 'b_citadel', 'b_valtheris', 'b_woods', 'c_close', 'h_kater', 'j_open', 'n_close', 's_joren'] as const;
+export type LateFilmId = (typeof LATE_FILMS)[number];
 /** kette: Anfangsfilm · laterne: Rettung am Ende der ersten Mission · k_*: Ende eines Kapitels */
-export type FilmId = 'kette' | 'laterne' | ChapterFilmId | StageFilmId | UnderFilmId | MorningFilmId;
+export type FilmId = 'kette' | 'laterne' | ChapterFilmId | StageFilmId | UnderFilmId | MorningFilmId | LateFilmId;
 /** Wer in der Szene mitspielt: so, wie der Spieler ihn erstellt hat */
 export interface FilmCast { hero: { classId: ClassId; look: FigureLook }; mate: { defId: string; look: FigureLook } | null; /** weitere Mitspieler einer Gruppe */ more?: { classId: ClassId; look: FigureLook }[] }
 /** done: bis zum Ende gesehen · skipped: übersprungen · failed: ließ sich nicht zeigen, es geht ohne ihn weiter */
@@ -39,5 +43,7 @@ const CHAPTER_FILMS = { woods: 'k_woods', valtheris: 'k_valtheris', sanctum: 'k_
 /** Film am Ende eines Kapitels; Orte nach dem Ende haben keines */
 export const chapterFilm = (region: RegionId): ChapterFilmId | null => (region in CHAPTER_FILMS ? CHAPTER_FILMS[region as keyof typeof CHAPTER_FILMS] : null);
 
+/** Merker je Spielstand: diesen Film schon gesehen (`story.flags`) */
+export const filmFlag = (id: LateFilmId): string => `film_${id}`;
 /** Merker in `story.flags` */
 export const PROLOG_DONE = 'prolog_done', FILM_SEEN = 'film_seen';

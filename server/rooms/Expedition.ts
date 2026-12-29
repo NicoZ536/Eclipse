@@ -2,6 +2,7 @@ import { DAILY } from '../../src/data/chain';
 import type { ClassId, CompanionId, DifficultyId, EquipSlot, RegionId } from '../../src/contracts/ids';
 import { EQUIP_SLOTS } from '../../src/contracts/ids';
 import { LIMITS, type LeaveReason, type RoomServerMsg, type RunReceipt, type RunResult } from '../../src/contracts/net';
+import type { FigureLook } from '../../src/contracts/sim';
 import { SOCIAL, type Tint } from '../../src/contracts/social';
 import type { HostLink } from '../../src/net/HostLink';
 import { sweep } from '../../src/sim/loot';
@@ -51,8 +52,8 @@ export class Mission implements Expedition {
     link.player.mem.called = seat.account.name; this.seats.push(seat); this.crew.set(account.id, { slot, name: account.name || hero.setup.name, classId: hero.setup.classId, ...(tint ? { tint } : {}), ids: [...(was?.ids ?? []), id] }); return seat;
   }
   /** Nach dem Aufstellen aller: Begleiter für einen Einzelnen, dann bekommt jeder seine Welt gezeigt. */
-  begin() { this.balance(); for (const s of this.seats) this.show(s); this.tell(); }
-  private show(s: Seat) { if (!s.line) return; s.link.attach(s.line.t); s.line.send({ t: 'start', session: s.link.session, spec: this.world.state.spec, playerId: s.link.player.id }); }
+  begin() { this.balance(); const crew = this.seats.map((s) => ({ classId: s.hero.setup.classId, look: s.hero.setup.look })); for (const s of this.seats) this.show(s, crew); this.tell(); }
+  private show(s: Seat, crew?: { classId: ClassId; look: FigureLook }[]) { if (!s.line) return; s.link.attach(s.line.t); s.line.send({ t: 'start', session: s.link.session, spec: this.world.state.spec, playerId: s.link.player.id, ...(crew ? { crew } : {}) }); }
   private balance() { const [s, more] = this.seats; this.world.companion(s && !more ? s.link : null, s?.companion ?? 'c_guardian'); }
 
   join(who: Traveler, beside: string): boolean {

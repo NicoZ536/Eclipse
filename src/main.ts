@@ -15,11 +15,13 @@ import { createFilm } from './app/film';
 import { previewFilm } from './app/filmPreview';
 import { previewMidboss } from './app/midbossPreview';
 import { chaptersByAddress } from './app/kapitel';
+import { theDeck } from './film/deck';
+import { filmsByAddress } from './film/live';
 import { Updater, browserEnv } from './app/update';
 import { updateSign } from './ui/updateSign';
 
 async function boot() {
-  chaptersByAddress(); // vor dem Laden des Spielstands
+  filmsByAddress(); chaptersByAddress(); // vor dem Laden des Spielstands
   watchViewport();
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
   // Stand von der bisherigen Seite: aus der Adresse nehmen, bevor irgendetwas sie weitergibt
@@ -28,7 +30,7 @@ async function boot() {
   const account = new Account({ api: createApi(), stores: (owner) => createSaveStore(browserBackends(owner), { onConflict: () => app?.conflict() }), forget: forgetPlace, local }), store = account.store, profile = await account.start(moved);
   const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw);
   render.onStir?.((note) => audio.stir?.(note));
-  const film = createFilm({ render, audio, root, settings: () => app?.profile.settings ?? null, rests: () => root.classList.contains('turning') });
+  const film = createFilm({ render, audio, root, settings: () => app?.profile.settings ?? null, rests: () => root.classList.contains('turning'), crew: () => app?.social.films ?? null });
   app = new App(profile, store, render, input, audio, account, undefined, film); render.seats = () => app.seats; render.aiming = () => input.aiming;
   account.attach({ get profile() { return app.profile; }, useProfile: (p, quiet) => app.useProfile(p, quiet), get idle() { return app.idle; }, flush: () => app.flush(), leave: () => { if (app.session) app.quitToTitle(); }, changed: () => app.emit('account', undefined), toast: (text, tone) => app.emit('toast', { text, tone }) });
   mountUI(root, app, input, render, audio);
@@ -47,7 +49,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) return account.leaving(); updater.wake(); void account.wake(true); }); addEventListener('pagehide', () => account.leaving());
   if (movedFault) app.emit('toast', { text: movedFault, tone: 'bad' });
   if (store.report.message) app.emit('toast', { text: store.report.message, tone: store.report.source === 'main' ? 'info' : 'bad' });
-  if (import.meta.env.DEV || location.search.includes('debug')) (window as any).__app = app;
+  if (import.meta.env.DEV || location.search.includes('debug')) Object.assign(window, { __app: app, __deck: () => theDeck.now });
 }
 // Text und „Erneut versuchen“ kommen aus index.html: Dort werden auch Fehler gezeigt, bevor diese Datei überhaupt da ist.
 boot().catch((e) => { console.error(e); (window as { bootFailed?(text: string): void }).bootFailed?.('Das Spiel konnte nicht gestartet werden: ' + (e instanceof Error ? e.message : e)); });

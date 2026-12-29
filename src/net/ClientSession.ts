@@ -32,6 +32,7 @@ const FADE = 0.4;
  * Die Vorhersage nutzt denselben Steuerungs-, Aktions- und Bewegungscode wie der Server; Abweichungen werden weich ausgeglichen.
  */
 export class ClientSession implements GameSession {
+  /** Alle, die gerade gemeinsam aufbrechen; fehlt, wer dazukommt oder zurückkehrt */ crew: Extract<HostMsg, { t: 'start' }>['crew'];
   /** Vorsprung des Servers vor dem Bild, geglättet, höchstens `FORESIGHT` */ ahead = 0;
   readonly role = 'client' as const; readonly state: WorldState; readonly map: LevelMap; reach?: RegionId[]; alpha = 1;
   private pred: World; private me: Actor; private acc = 0; private seq = 0; private hist: { seq: number; x: number; z: number; energy: number; stamina: number }[] = []; private pendingInputs: PlayerInput[] = []; private ack = 0;

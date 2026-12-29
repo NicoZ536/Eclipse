@@ -92,7 +92,7 @@ export class Rooms {
       case 'hero': { if (!isId(m.characterId)) return; const waits = !!c.hero; c.hero = m; return waits ? undefined : this.queue(c, c.play, () => this.hero(c)); }
       case 'presence': { if (!isId(m.characterId)) return; const waits = !!c.place; c.place = m; return waits ? undefined : this.queue(c, c.play, () => this.place(c)); }
       case 'wear': return this.queue(c, c.play, () => this.wear(c, m));
-      case 'embark': case 'embark.answer': case 'embark.cancel': case 'embark.now': case 'embark.busy': case 'join': case 'invite.answer': case 'invite.use': case 'party.leave': case 'party.remove': return this.queue(c, c.play, () => this.society.play(p, m as SocialClientMsg)); // „join“ heißt hier: in die Mission der Gruppe
+      case 'embark': case 'embark.answer': case 'embark.cancel': case 'embark.now': case 'embark.busy': case 'film': case 'join': case 'invite.answer': case 'invite.use': case 'party.leave': case 'party.remove': return this.queue(c, c.play, () => this.society.play(p, m as SocialClientMsg)); // „join“ heißt hier: in die Mission der Gruppe
       case 'friend': case 'invite': case 'invite.link': case 'chat': case 'quick': case 'chat.read': case 'chat.history': case 'report': return this.queue(c, c.talk, () => this.society.talk(p, m));
     }
   }

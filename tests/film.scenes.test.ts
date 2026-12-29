@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { FilmId } from '../src/contracts/film';
 import { previewCast } from '../src/app/filmPreview';
+import { FILM_PARTS } from '../src/film/late';
+import { releasedFilms } from '../src/film/live';
 import { makeDeck } from '../src/film/deck';
 import '../src/film/morning';
 import { cutAt, SCRIPTS } from '../src/film/script';
@@ -23,7 +25,7 @@ afterAll(() => { for (const s of scenes.values()) s.dispose(); });
 function roll(id: FilmId, from: number, to: number, each: (p: Puppet[], t: number, s: FilmScene) => void, fps = 30) {
   const s = built(id), k = makeDeck(id, previewCast('guardian')); k.rolling = true; k.clock.seek(from); for (; k.clock.t < to; k.clock.step(1 / fps, null)) { if (k.clock.t >= k.script.hold && k.lift === Infinity) k.lift = k.clock.t; s.show(k, 1 / fps, 393 / 852); const set = (s as unknown as Inside).sets.get(cutAt(k.script, k.clock.t).set)!; each(set.cast, k.clock.t, s); }
 }
-await filmSets.whole(); // im Spiel kommen die Kulissen, sobald ein Film ansteht
+await Promise.all(releasedFilms().map((id) => FILM_PARTS[id].whole())); { const { SET_PARTS } = await filmSets.whole(); await Promise.all(releasedFilms().map((id) => SET_PARTS[id].whole())); } // im Spiel kommen die Kulissen, sobald ein Film ansteht
 describe('Schauplätze', () => {
   for (const id of Object.keys(SCRIPTS) as FilmId[]) it(`${id}: jede Haltung, jeder Stoff und die Kamera bleiben in jedem Bild gültig`, () => {
     let shown = 0; roll(id, 0, SCRIPTS[id].dur, (cast, t, s) => { for (const p of cast) { if (!p.root.visible) continue; shown++; const { S, model } = p.fig; for (let i = 0; i < S.n; i++) { const v = S.p[i]!; if (!(Math.abs(v.x) + Math.abs(v.y) + Math.abs(v.z) < 12)) throw new Error(`${model.key} ${model.rig.names[i]} bei ${t.toFixed(2)}: ${v.toArray()}`); } } expect(s.camera.matrix.elements.every(Number.isFinite)).toBe(true); }); expect(shown).toBeGreaterThan(300);

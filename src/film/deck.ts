@@ -1,6 +1,7 @@
 /** Gemeinsamer Stand eines laufenden Films: Die Steuerung stellt die Uhr, Bild, Ton und Oberfläche lesen sie. */
 import type { FilmCast, FilmId } from '../contracts/film';
-import { SCRIPTS, type Script } from './script';
+import { scriptOf } from './late';
+import type { Script } from './script';
 
 /** Uhr nach der Tonspur: Das Bild läuft gleichmäßig und gleicht kleine Abweichungen unmerklich aus; nach einem Stocken springt es auf den Ton. */
 export class FilmClock {
@@ -22,5 +23,6 @@ export type StageState = 'building' | 'ready' | 'failed';
 export interface Deck { id: FilmId; cast: FilmCast; script: Script; clock: FilmClock; /** Zustand der Bühne, von der Bildseite gesetzt */ stage: StageState; /** getane Schritte des Vorbaus: Solange die Zahl steigt, lohnt das Warten */ steps: number; /** Beginn des Hebens in die Spielsicht; Infinity = noch nicht */ lift: number; calm: boolean; zoom: number; /** läuft (die Uhr geht) */ rolling: boolean; /** Bildseite ruft das in jedem Bild vor dem Zeichnen auf */ onFrame: (dt: number) => void; /** Bildseite ruft das direkt nach dem Zeichnen auf, solange das Bild noch lesbar ist */ onDrawn: ((picture: HTMLCanvasElement) => void) | null; /** ganz abgeschaltet: Bildschirm gehört der Spielwelt */ over: boolean }
 /** Der laufende Film; null = keiner. Es gibt nie zwei. */
 export const theDeck: { now: Deck | null } = { now: null };
-export const makeDeck = (id: FilmId, cast: FilmCast): Deck => ({ id, cast, script: SCRIPTS[id], clock: new FilmClock(), stage: 'building', steps: 0, lift: Infinity, calm: false, zoom: 1, rolling: false, onFrame: () => {}, onDrawn: null, over: false });
+/** Steht für ein Drehbuch, das noch lädt: Es rollt nie. */ const blank = (id: FilmId): Script => ({ id, dur: Infinity, hold: Infinity, handover: Infinity, bars: 1, cuts: [], voice: [], captions: [], cues: [], score: [], beds: [], veils: [] });
+export const makeDeck = (id: FilmId, cast: FilmCast): Deck => ({ id, cast, script: scriptOf(id) ?? blank(id), clock: new FilmClock(), stage: 'building', steps: 0, lift: Infinity, calm: false, zoom: 1, rolling: false, onFrame: () => {}, onDrawn: null, over: false });
 export const castKey = (id: FilmId, c: FilmCast) => JSON.stringify([id, c.hero.classId, c.hero.look, c.mate?.defId ?? null, c.mate?.look ?? null, c.more ?? null]);

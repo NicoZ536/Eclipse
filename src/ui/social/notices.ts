@@ -46,7 +46,7 @@ export class Notices {
   private known: Set<string> | null = null;
   sync() {
     this.crew(); this.friends(); const { app } = this.ui, s = app.social, now = serverNow(s), filming = app.screen === 'film', want: { key: string; /** Inhalt: Ändert er sich, wird die Karte an ihrer Stelle neu gezeichnet */ look?: string; until: number; span: number; make(): { el: HTMLElement; ring: HTMLElement | null; say: string } }[] = [], quietly = app.screen === 'loading', m = s.muster; this.layer.classList.toggle('over', filming || quietly);
-    if (showsMuster(m, s.party)) want.push({ key: `muster-${m.by}-${m.region}-${m.phase}`, look: JSON.stringify([m, s.party?.members.map((x) => [x.id, x.name, x.hero?.classId, x.tint])]), until: m.until || Infinity, span: SOCIAL.embarkTtl, make: () => musterCard(this.ui, m, m.until ? dial() : null) });
+    if (showsMuster(m, s.party, this.ui.app.screen === 'film')) want.push({ key: `muster-${m.by}-${m.region}-${m.phase}`, look: JSON.stringify([m, s.party?.members.map((x) => [x.id, x.name, x.hero?.classId, x.tint])]), until: m.until || Infinity, span: SOCIAL.embarkTtl, make: () => musterCard(this.ui, m, m.until ? dial() : null) });
     if (!quietly) {
       const e = s.embark; if (e && e.until > now && e.by !== s.party?.you) want.push({ key: `embark-${e.by}-${e.until}`, until: e.until, span: SOCIAL.embarkTtl, make: () => this.embark(e) }); this.occupied(!!e);
       for (const i of s.invites) if (i.until > now) want.push({ key: `invite-${i.id}`, until: i.until, span: SOCIAL.inviteTtl, make: () => this.invite(i) });

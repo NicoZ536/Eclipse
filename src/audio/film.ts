@@ -39,6 +39,7 @@ export class FilmSound implements FilmTone {
   private get at() { return this.on && !this.held && this.desk!.ctx.state === 'running' ? this.desk!.ctx.currentTime - this.zero : null; }
   /** Es spricht jemand: Musik und Geräusche weichen */ get speaking() { const t = this.at; return t !== null && this.s!.voice.some((v) => t > v.at - 0.15 && t < v.at + v.dur + 0.1); }
   prepare(id: FilmId) {
+    if (!SCRIPTS[id]) return; // lädt noch; die Steuerung ruft wieder
     if (this.s?.id !== id) { this.stop(0); this.s = SCRIPTS[id]; this.pieces = plan(this.s); this.loaded = 0; } const d = (this.desk = this.open()); if (!d || this.loaded || !this.s) return; this.cache ??= new SoundCache(d.base, d.ctx, Infinity, BYTES);
     const nr = ++this.nr, files = new Map(this.pieces.map((p) => [p.file, p.rate])), want = this.pieces; let left = files.size; this.loaded = 0.001; this.lost = false; const keep = this.cache;
     for (const [f, rate] of files) void keep.load(f, rate, true).then((b) => { if (!b && want === this.pieces && want.some((p) => p.file === f && p.bus === 'voice')) this.lost = true; if (nr === this.nr && want === this.pieces) this.loaded = --left ? 1 - left / files.size : 1; });

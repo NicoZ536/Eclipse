@@ -1,5 +1,5 @@
 /** Drehbuch: Schnitte, Texte, Stimme, Klang und Musik auf einer Zeitachse in Sekunden. Rein, ohne DOM und Three.js. */
-import type { FilmId } from '../contracts/film';
+import type { FilmId, LateFilmId } from '../contracts/film';
 import type { CamPath, Jolt } from './camera';
 import { CHAPTER_SCRIPTS } from './chapters';
 import { cutList, steps } from './cuts';
@@ -10,7 +10,7 @@ import { CHAPTER_CAMS } from './shotsChapters';
 import { UNDER_CAMS, UNDER_SCRIPTS } from './under';
 
 /** Schauplätze; jeder wird einmal gebaut, manche dienen mehreren Schnitten */
-export type SetId = 'hill' | 'yard' | 'forge' | 'sky' | 'tower' | 'field' | 'glade' | 'gate' | 'deep' | 'throne' | 'dark' | 'lamp' | 'road' | 'court' | 'pass' | 'dunes' | 'cellar' | 'garden';
+export type SetId = 'hill' | 'yard' | 'forge' | 'sky' | 'tower' | 'field' | 'glade' | 'gate' | 'deep' | 'throne' | 'dark' | 'lamp' | 'road' | 'court' | 'pass' | 'dunes' | 'cellar' | 'garden' | /** eigener Schauplatz eines nachgeladenen Films */ LateFilmId;
 export interface Cut { id: string; /** Einstellung im Bauplan */ shot: number; set: SetId; at: number; dur: number; /** Erschütterungen in Schnittzeit */ jolts?: Jolt[] }
 /** Gesprochenes: `name` ist die Datei in public/audio/film */
 export interface Spoken { name: string; at: number; dur: number }
