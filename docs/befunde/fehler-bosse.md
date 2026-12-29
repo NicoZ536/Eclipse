@@ -53,7 +53,7 @@ Auftrag des Leads: die zuvor bewusst gelassenen Reste beheben.
 | F21 | Amme Edda | Laternenstab sprang nach `ed_hounds`, `ed_sledge`, `ed_lullaby` in einem Bild rund 1,7 m durch die Faust und steckte beim Aufstoßen im Rock | Harter Schalter je Bewegung; gleitet jetzt, und der Fuß des Stabs setzt neben dem Saum auf | `figures.ruck`, Nahansicht |
 | F22 | Zweihändige Gegner, sichtbar bei Frauke | Zweite Hand drehte sich beim Greifen in einem Bild halb herum (`wk_tug`) | Sie bleibt auf dem einmal eingeschlagenen Weg | `figures.ruck` |
 | F23 | Wächter: Ringe, Risse, Urteil, Schattensturm, Taumeln, Tod | Klinge stach beim Aufschlag schräg durch den eigenen Leib; Hörner berührten sie | Die Hand rechnet den Griff aus der wirklichen Haltung nach. Hornberührung: Ringe 9 bis 22 auf 0 %, Schattensturm bis 11 auf 0 %, Tod 15 auf 0 %, Urteil bis 5 auf 0 %, Taumeln 2 % | `figures.hoerner` |
-| F24 | `sg_whirl`, `fc_fogstep` | Kette 1,2 m, Säbel 1,1 m über den Warnkreis hinaus | Die Kette läuft im Bogen nach und bleibt im Kreis. Der Säbel schlägt steil auf die Planken: 0,56 m darüber, das ist etwa die Breite des Getroffenen | `figures.stoss` |
+| F24 | `sg_whirl`, `fc_fogstep` | Kette 1,2 m, Säbel 1,1 m über den Warnkreis hinaus | Die Kette läuft im Bogen nach und bleibt im Kreis. Der Säbel schlägt steiler auf die Planken und reicht noch 0,6 m darüber; der Kreis zählt den halben Leib des Getroffenen (0,45 m) mit | `figures.stoss` |
 | F25 | Runa, `fc_lunge` | Hose blitzte von hinten durch den Mantel | Stoßkörper der Waden und Stiefel größer | Nahansicht aus drei Richtungen von hinten |
 | F26 | `fg_shadowrush`, `al_blind` | Füße glitten | Der Wächter schwebt im Sturm und landet mit Schritten; der Haushofmeister dreht genau auf dem Ballen (Kreis von 31 auf 3 cm) | Messung |
 | F27 | Frauke, Schmiedin und Bewohnerin | Knitterstelle am Schürzensaum | Falte und Stufe in der fertigen Datei geglättet (`nachbesserungen.mjs`) | Nahansicht, `figures.durchblick` |
@@ -85,6 +85,9 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 - F12 kann bei anderen Figuren mit doppelt modellierten Mänteln stecken. `nachbessern.mjs` kann es jetzt überall beheben (`follow`, `tone`, `gap`); bei den übrigen 31 Bossen war nichts dergleichen zu sehen.
 - Die gemeinsamen Teile aus F17, F18, F20 und F22 wirken auf alle Figuren. Helden und Leute sind über die Tests `figures.griff.*`, `figures.motion*` und `figures.alle.*` geprüft, nicht einzeln angesehen.
 
+- **Warnbahnen der Rammläufe** (Hinweis aus P3): Die Formel stimmt, Folgen hat sie keine mehr. Seit F1 trifft ein Sturmlauf nur in der gezeigten Bahn, und der Leib kommt vor ihrem Ende zum Stehen (`to_charge`: 11 m Sprung und 1,15 m Leib bei 12,4 m Bahn). `bosses.warnflaeche` prüft das für alle.
+- **`ai.doors.a`, Glockenwärter:** auf dem eingemischten Stand (817d2f29) grün. Über sieben Gruppen zu acht Kämpfen spart die Regel 19 bis 30 % der Zeit zu ohne Regel, verlangt sind 12 %. Die gemeldeten 240,8 s ließen sich nicht nachstellen.
+
 ## Nicht geprüft
 
 - Echte Telefone und echte Grafikkarten: alle Bilder stammen aus dem Prüfbrowser mit Software-Zeichnung.
@@ -94,7 +97,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 ## Tests auf dem Endstand
 
-`npx tsc --noEmit` ohne Fehler. `figures`, `modelle.spannung`, `render.motion`: 2592 bestanden. `ai`, `audio`, `bosses`, `party.boss`, `midboss`, `render`, `combat`, `laden`: 2884 bestanden. Kein Fehler, kein Test abgeschaltet.
+`npx tsc --noEmit` ohne Fehler. Vollständiger Lauf über `figures`, `modelle`, `render`, `ai`, `audio`, `bosses`, `party.boss`, `midboss`, `combat`, `laden`: 6273 von 6276 bestanden. Die drei übrigen: Runas Säbelweite und ihr Mantel in der mittleren Stufe sind danach behoben und einzeln grün; ein Kameratest lief unter der Last zweier Läufe in die Zeitgrenze und besteht allein (56 von 56). Kein Test abgeschaltet, keine Grenze gelockert.
 
 ## Prüfliste
 
