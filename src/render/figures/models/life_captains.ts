@@ -21,7 +21,7 @@ export const CAPTAIN_LIFE: Record<string, Life> = {
   cap_houndmaster: { usual: 1, wind: { shout: inhale(1.1), attack2: swing(1.1) }, as: { rk_leash: 'attack2', rk_three: 'sweep', rk_whistle: 'shout', rk_fetch: 'shout', rk_snare: 'throw', rk_run: 'dash' }, stagger: reelAs('rage', 0.8), fall: 1 },
   cap_banner: { usual: 0.9, wind: { slam: heft(1.2), spin: swing(1.3), attack3: fence(0.9) }, as: { gl_pole: 'thrust', gl_wave: 'spin', gl_plant: 'slam', gl_sabre: 'attack3', gl_pennant: 'throw', gl_vault: 'leap' }, stagger: reelAs('rise', 1), fall: 1.1 },
   // Schildträger: das Tor wiegt so viel wie er
-  cap_shield: { usual: 1.1, wind: { slam: heft(1.5), dash: scrape(1.4), bd_shove: scrape(0.9), thrust: also(draw(1.1), scrape(0.4)) }, as: { bd_bash: 'thrust', bd_gate: 'slam', bd_ram: 'dash', bd_swing: 'spin', bd_planks: 'throw' }, stagger: reelAs('rise', 1.1), fall: 1.5 },
+  cap_shield: { wind: { bd_ram: scrape(1.2) }, stagger: reelAs('rise', 1.1), fall: 1.5 },
   cap_drummer: { usual: 0.9, wind: { attack1: roll(0.8), castGround: roll(1.2), shout: also(roll(0.7), inhale(0.9)), dash: scrape(1.2) }, as: { tj_mallet: 'attack1', tj_belly: 'dash', tj_roll: 'castGround', tj_throw: 'throw', tj_march: 'shout' }, stagger: reelAs('dizzy', 1), fall: 1.4 },
   cap_ferryman: { usual: 1, wind: { attack2: heft(1), throw: swing(1.1), slam: heft(1.2) }, as: { im_pole: 'thrust', im_sweep: 'sweep', im_anchor: 'throw', im_haul: 'attack2', im_glide: 'dash', im_tide: 'slam' }, stagger: reelAs('shake', 1), fall: 0.9 },
   // Feldscher: dürr und genau, tupft die Luft ab, ehe er sticht

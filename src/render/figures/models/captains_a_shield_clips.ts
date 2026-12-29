@@ -1,7 +1,8 @@
 /** Bewegungen Baldurs. Alles geht langsam an und kommt mit dem ganzen Gewicht des Tors; danach braucht er Zeit. Berührung bei u = 1,06. */
 import type { Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
-import { C, STAY, act, bell, blow, scene } from './captains_a_kit';
+import { C, STAY, bell, scene } from './captains_a_kit';
+import { deed, force, hit, over } from './captains_force';
 import { jar, pant, ramp, seen, tremble } from './wardens_b_kit';
 
 /** Größe des Bretts in der Rechten */ export const plankHeld = (id: string, u: number) => (id === 'bd_planks' ? ramp(u, 0.34, 0.5) * (u < 1.06 ? 1 : 0) : 0);
@@ -43,14 +44,64 @@ const PLANK: Key[] = [
   { u: 0.34, hip: [0, -0.18, 0], hipR: [0.1, 0.24, 0], spine: [0.14, 0.12, 0], chest: [0.1, 0.2, 0], head: [-0.1, -0.2, 0], R: [0.2, -0.24, 0.72], dR: [0.3, 0.3, 0.8], L: [0.1, -0.34, 0.66], fR: [-0.08, 0, -0.2], fL: [0.08, 0, 0.16] }, { u: 0.86, hip: [-0.02, -0.24, -0.16], hipR: [0.0, -0.7, 0], spine: [0, -0.3, 0], chest: [-0.08, -0.4, 0.1], head: [-0.1, 1, 0], R: [-0.6, 0.36, -0.36], dR: [-0.4, 0.4, 0.8], L: [0.3, -0.36, 0.6], dL: [0.4, 0.05, 0.9], fR: [-0.1, 0, -0.4, 0, -0.5], fL: [0.08, 0.06, 0.2, -0.2] },
   { u: 1.06, hip: [0, -0.3, 0.18], hipR: [0.24, 0.2, 0], spine: [0.2, 0.14, 0], chest: [0.14, 0.2, 0], head: [-0.4, -0.3, 0], R: [-0.24, 0.24, 0.92], dR: [0.1, 0, 1], L: [0.4, -0.36, 0.56], dL: [0.5, 0.05, 0.86], fR: [-0.1, 0, -0.44, 0.7], fL: [0.1, 0, 0.38] }, { u: 1.36, hip: [0, -0.32, 0.22], hipR: [0.3, 0.4, 0], spine: [0.24, 0.2, 0], chest: [0.16, 0.3, 0], head: [-0.5, -0.5, 0], R: [0.06, -0.3, 0.86], dR: [0.3, -0.3, 0.9], fR: [-0.1, 0, -0.46, 0.9], fL: [0.1, 0, 0.38] }, { u: 2, hip: [0, -0.2, 0.06], R: [-0.3, -0.5, 0.6], L: [0.1, -0.34, 0.7], fR: [-0.08, 0, -0.32, 0.3], fL: [0.08, 0, 0.3] }, { u: 2.6, hip: [0, -0.14, 0] },
 ];
+/** Das Tor führt, er hängt daran: linke Hand als Waffe, langsame Wellen */ const DOOR = { main: 'L', waves: 0.85, ring: 0.26 } as const;
+// Schildstoß: schleift die Kante erst zurück, wirft sich dahinter und wird von der Masse noch einen Schritt mitgenommen
+const SHUNT: Key[] = over(BASH, [
+  { u: 0.2, hip: [0.02, -0.26, 0.04], hipR: [0.16, 0.05, 0], spine: [0.2, 0, 0.03], chest: [0.14, 0, 0], head: [-0.3, -0.05, 0], R: [-0.3, -0.6, 0.46], L: [-0.2, -0.44, 0.7], dL: [0.05, 0.12, 1] },
+  { u: 0.62, hip: [0.02, -0.27, -0.2], hipR: [0.06, 0.52, -0.04], spine: [0.1, 0.2, 0], chest: [0.02, 0.26, 0.04], head: [-0.2, -0.78, 0], R: [-0.2, -0.4, 0.46], dR: [0.5, 0.2, 0.9], L: [0.18, -0.28, 0.4], dL: [0.04, 0.12, 1], fR: [-0.08, 0, 0.16], fL: [0.08, 0, -0.34, 0, 0.45] },
+  { u: 0.86, hip: [0.02, -0.34, -0.28], dL: [-0.02, 0.1, 1], fR: [-0.08, 0.13, 0.2, -0.25] },
+  { u: 0.98, L: [0.0, -0.28, 0.42], dL: [0, 0.1, 1] },
+  { u: 1.62, hip: [0.02, -0.38, 0.34], hipR: [0.36, -0.04, 0.03], spine: [0.26, 0, 0.02], chest: [0.18, -0.04, 0], head: [-0.56, 0.05, 0], R: [-0.3, -0.3, 0.76], L: [-0.36, -0.26, 0.9], dL: [0.02, -0.12, 1], fR: [-0.1, 0, 0.5], fL: [0.12, 0, 0.02, 0.2, 0.2] },
+  { u: 2.0, hip: [0, -0.3, 0.2], hipR: [0.26, 0.05, 0], L: [-0.34, -0.36, 0.78], dL: [0.05, 0.06, 1], fR: [-0.1, 0, 0.5], fL: [0.12, 0, 0.02, 0, 0.2] },
+]);
+/** Versteck: Die Bretter fehlen, das Tor ist leichter. Er schaufelt es von unten herauf */
+const SCOOP: Key[] = over(SHUNT, [
+  { u: 0.62, hip: [0.03, -0.34, -0.14], hipR: [0.2, 0.6, -0.06], spine: [0.18, 0.2, 0], chest: [0.12, 0.26, 0.06], head: [-0.36, -0.8, 0], L: [0.2, -0.3, 0.76], dL: [0.1, 0.1, 0.99] }, { u: 0.86, hip: [0.04, -0.4, -0.2], hipR: [0.22, 0.74, -0.08], spine: [0.2, 0.26, 0], chest: [0.12, 0.32, 0.08], head: [-0.4, -1.05, 0], L: [0.2, -0.36, 0.74], dL: [0.1, 0.08, 0.99] }, { u: 0.98, L: [0.0, -0.5, 0.7], dL: [0, -0.1, 1] },
+  { u: 1.06, hip: [0, -0.2, 0.28], hipR: [0.12, -0.05, 0], spine: [0.04, 0, 0], chest: [-0.06, -0.06, 0], head: [-0.2, 0.05, 0], L: [-0.3, 0.12, 0.94], dL: [0, 0.24, 0.97] }, { u: 1.36, hip: [0, -0.08, 0.32], hipR: [-0.04, -0.14, 0], spine: [-0.08, -0.05, 0], chest: [-0.2, -0.12, 0], head: [0, 0.2, 0], R: [-0.5, -0.1, 0.5], L: [-0.3, 0.5, 0.8], dL: [0, 0.6, 0.8] },
+  { u: 1.62, hip: [0, -0.3, 0.24], hipR: [0.2, -0.05, 0], spine: [0.14, 0, 0], chest: [0.06, 0, 0], head: [-0.36, 0, 0], L: [-0.34, 0.06, 0.88], dL: [0, 0.14, 1] },
+]);
+// Tor zuschlagen: Der erste Hub reicht nur bis zum Knie, er sackt zurück und stemmt es erst dann mit einem Ausfallschritt über sich
+const DROP: Key[] = over(GATE, [
+  { u: 0.16, hip: [0, -0.4, 0.06], hipR: [0.34, 0, 0], spine: [0.32, 0, 0], chest: [0.24, 0, 0], head: [-0.46, 0, 0], R: [0.06, -0.7, 0.62], dR: [0.3, 0.3, 0.9], L: [-0.36, -0.36, 0.84], dL: [0, 0.08, 1], fR: [-0.12, 0, -0.1], fL: [0.12, 0, 0.1] },
+  { u: 0.32, hip: [0, -0.2, -0.04], hipR: [0.14, 0, 0.03], spine: [0.12, 0, 0.03], chest: [0.04, 0, 0], head: [-0.24, 0, 0], R: [0.06, -0.3, 0.68], L: [-0.36, -0.12, 0.82], dL: [0, 0.14, 1] }, { u: 0.4, hip: [0, -0.24, 0], L: [-0.36, -0.2, 0.8], R: [0.06, -0.32, 0.7] },
+  { u: 0.52, hip: [0, -0.46, 0.04], hipR: [0.34, 0, -0.03], spine: [0.32, 0, -0.03], chest: [0.24, 0, 0], head: [-0.4, 0, 0], R: [0.06, -0.54, 0.62], L: [-0.36, -0.34, 0.84], dL: [0, 0.08, 1], fR: [-0.12, 0, -0.1], fL: [0.12, 0, 0.1] },
+  { u: 0.74, hip: [0, -0.06, -0.06], hipR: [-0.04, 0, 0.03], spine: [-0.08, 0, 0.03], chest: [-0.14, 0, 0], head: [0, 0, 0], R: [0.02, 0.52, 0.54], dR: [0.2, 0.9, 0.3], L: [-0.36, 0.5, 0.64], dL: [0, 0.3, 0.95], fR: [-0.12, 0, -0.1, 0.2], fL: [0.12, 0, 0.1] },
+  { u: 0.86, hip: [0, 0.05, -0.14], hipR: [-0.16, 0, -0.03], spine: [-0.2, 0, -0.03], chest: [-0.26, 0, 0], head: [0.1, 0, 0], fR: [-0.14, 0, -0.32, 0.4], fL: [0.12, 0.14, 0.16, -0.1] },
+  { u: 1.9, hip: [0.03, -0.48, 0.16], hipR: [0.44, 0.06, 0.03], spine: [0.34, 0, 0.05], L: [-0.36, -0.48, 0.88], R: [-0.2, -0.46, 0.86] }, { u: 2.1, hip: [-0.02, -0.42, -0.04], hipR: [0.28, -0.05, -0.03], spine: [0.22, 0, -0.05], chest: [0.12, 0, 0], head: [-0.4, 0, 0] }, { u: 2.26, hip: [0.02, -0.46, 0.06], hipR: [0.36, 0.05, 0.02], spine: [0.3, 0, 0.03], chest: [0.2, 0, 0], L: [-0.36, -0.44, 0.88], dL: [0, -0.97, 0.22] },
+  { u: 2.5, hip: [0, -0.2, -0.2], hipR: [-0.06, 0, 0], spine: [-0.04, 0, 0], chest: [-0.12, 0, 0.04], head: [0.0, 0, 0], R: [0.0, -0.1, 0.66], L: [-0.36, 0.06, 0.66], dL: [0, 0.1, 1], fR: [-0.12, 0, -0.42, 0.2], fL: [0.12, 0, 0.2] }, { u: 2.72, hip: [0, -0.24, -0.02], L: [-0.3, -0.4, 0.72], dL: [0.04, 0.02, 1] },
+]);
+// Kurzer Anlauf: kein Scharren, er lässt sich einfach in das Tor fallen
+const LEAN: Key[] = over(RAM, [
+  { u: 0.4, hip: [0, -0.12, -0.12], hipR: [-0.02, 0.3, 0], spine: [0, 0.1, 0], chest: [-0.06, 0.14, 0], head: [-0.1, -0.4, 0], L: [-0.1, -0.2, 0.56], dL: [0, 0.16, 1], fR: [-0.08, 0, -0.2], fL: [0.08, 0, 0.14] }, { u: 0.55, hip: [0, -0.18, -0.18], hipR: [0.0, 0.4, 0], fR: [-0.08, 0, -0.34, 0.3] }, { u: 0.68, fR: [-0.08, 0, -0.34, 0.5] }, { u: 0.86, hip: [0, -0.42, -0.1], hipR: [0.4, 0.3, 0], fR: [-0.08, 0, -0.4, 0.9], fL: [0.08, 0.12, 0.24, -0.2] },
+]);
+// Herumreißen: pendelt das Tor einmal zur falschen Seite, dann hängt er sich wie ein Hammerwerfer dagegen
+const HURL: Key[] = over(TURN, [
+  { u: 0.26, hip: [-0.05, -0.2, 0], hipR: [0.08, 0.36, 0.05], spine: [0.1, 0.16, 0], chest: [0.06, 0.24, 0], head: [-0.2, -0.3, 0], R: [-0.1, -0.4, 0.6], L: [0.24, -0.34, 0.74], dL: [0.6, 0, 0.8], root: [0.12, 0, 0, 0, 0], fR: [-0.14, 0, -0.1], fL: [0.14, 0, 0.14] },
+  { u: 0.54, hip: [0.05, -0.28, -0.02], hipR: [0.1, -0.56, -0.05], root: [-0.2, 0, 0, 0, 0] },
+  { u: 1.2, hip: [0, -0.3, -0.14], hipR: [-0.1, 0.1, 0], spine: [-0.06, 0.05, 0], chest: [-0.1, 0.05, 0] }, { u: 1.66, hip: [0, -0.28, -0.16], hipR: [-0.14, 0.1, 0], spine: [-0.08, 0.05, 0], chest: [-0.12, 0.05, 0], head: [-0.05, 0.1, 0] },
+  // das Tor will weiter, er stolpert ihm nach
+  { u: 2.18, hip: [0.08, -0.32, 0.08], hipR: [0.18, 0.5, 0.06], spine: [0.16, 0.2, 0.05], chest: [0.1, 0.26, 0], head: [-0.2, -0.3, 0.1], L: [0.5, -0.36, 0.66], dL: [0.8, -0.05, 0.6], R: [-0.6, -0.3, 0.3], root: [Math.PI * 2, 0, 0, 0, 0], fR: [-0.1, 0, 0.12, 0.2], fL: [0.16, 0, 0.2] },
+]);
+// Bretter: stemmt den Fuß gegen das Tor, reißt zweimal am Brett, beim zweiten Mal bricht es
+const RIP: Key[] = over(PLANK, [
+  { u: 0.2, hip: [0, -0.24, 0.02], hipR: [0.16, 0.3, 0], spine: [0.2, 0.14, 0], chest: [0.16, 0.2, 0], head: [0, -0.2, 0], R: [0.16, -0.3, 0.74], dR: [0.3, 0.3, 0.8], L: [0.04, -0.34, 0.68] }, { u: 0.3, hip: [0, -0.18, -0.06], hipR: [0.04, 0.1, 0], chest: [0, 0.0, 0], R: [0.08, -0.22, 0.64] }, { u: 0.38, hip: [0, -0.24, 0.0], hipR: [0.14, 0.3, 0], chest: [0.12, 0.2, 0], R: [0.18, -0.28, 0.74] },
+  { u: 0.54, hip: [0, -0.16, -0.16], hipR: [-0.1, -0.3, 0], spine: [-0.08, -0.14, 0], chest: [-0.14, -0.2, 0.06], head: [-0.1, 0.5, 0], R: [-0.5, 0.1, 0.3], dR: [-0.3, 0.6, 0.7], fR: [-0.1, 0, -0.34, 0, -0.3] },
+]);
+/** Versteck: wirft gleich aus der Drehung nach, das Brett kommt flach aus der Hüfte */
+const RIP2: Key[] = over(RIP, [{ u: 0.86, hip: [-0.04, -0.36, -0.12], hipR: [0.12, -0.9, 0.06], spine: [0.14, -0.36, 0], chest: [0.06, -0.46, 0.05], head: [-0.24, 1.25, 0], R: [-0.74, -0.2, -0.3], dR: [-0.7, 0.1, 0.6] }, { u: 1.06, hip: [0, -0.36, 0.2], R: [-0.36, 0.06, 0.92], dR: [0, 0, 1] }, { u: 1.36, hipR: [0.26, 0.6, 0], spine: [0.2, 0.28, 0], chest: [0.12, 0.4, 0], head: [-0.4, -0.9, 0], R: [0.4, 0.1, 0.74], dR: [0.7, 0, 0.7] }]);
+/** Stampfender Lauf hinter dem Tor: jeder Tritt geht durch Schulter und Holz */
+const pound = (p: Float32Array, t: number, u: number) => { const k = bell(u, 1.02, 1.14, 1.9, 2.02); if (k <= 0) return; const a = t * 11, s = Math.abs(Math.sin(a)), c = Math.sin(a); p[C.hip + 1]! += (0.06 * s - 0.03) * k; p[C.hipR + 2]! += 0.07 * c * k; p[C.hipR + 1]! += 0.06 * c * k; p[C.chest]! += (0.07 - 0.1 * s) * k; p[C.chest + 2]! -= 0.05 * c * k; p[C.head]! += (0.08 * s - 0.04) * k; p[C.L + 1]! += (0.07 * Math.abs(Math.sin(a - 0.5)) - 0.03) * k; p[C.dL]! += 0.07 * Math.sin(a - 0.5) * k; p[C.R + 1]! += 0.05 * c * k; };
+/** Prellt am Ende gegen sein eigenes Tor */
+const STOP: Key[] = [{ u: 2.12, hip: [0, -0.34, 0.12], hipR: [0.3, 0, 0], spine: [0.26, 0, 0], chest: [0.22, 0, 0], head: [-0.2, 0, 0], R: [-0.46, -0.36, 0.2], L: [-0.36, -0.36, 0.78], dL: [0, 0.02, 1], fR: [-0.1, 0, -0.2, 0.3], fL: [0.1, 0, 0.42, -0.2] }, { u: 2.34, hip: [0, -0.2, -0.14], hipR: [-0.06, 0, 0.03], spine: [-0.04, 0, 0], chest: [-0.12, 0, 0.04], head: [0.12, 0.1, 0.05], R: [-0.6, -0.2, 0.4], L: [-0.3, -0.34, 0.76], dL: [0.05, 0.1, 1], fR: [-0.1, 0, -0.34, 0.1], fL: [0.1, 0, 0.42] }, { u: 2.7, hip: [0, -0.18, 0], fR: [-0.06, 0, -0.26], fL: [0.05, 0, 0.18] }];
 const TAUNT: Key[] = [
   { u: 0.5, hip: [0, -0.24, 0], hipR: [0.14, 0, 0], spine: [0.2, 0, 0], chest: [0.14, 0, 0], head: [0, 0, 0], R: [-0.2, -0.3, 0.4], dR: [0.4, 0.4, 0.7], L: [0.1, -0.36, 0.7] }, { u: 0.9, R: [-0.5, 0.0, 0.2], chest: [0, -0.2, 0], hipR: [0.05, -0.16, 0] }, { u: 1.06, hip: [0, -0.22, 0.06], hipR: [0.12, 0.1, 0], chest: [0.14, 0.16, 0], R: [0.14, -0.2, 0.72], head: [-0.3, 0, 0], jaw: 1 }, { u: 1.4, R: [-0.36, -0.1, 0.4], chest: [0.02, -0.1, 0] }, { u: 1.6, R: [0.14, -0.2, 0.72], chest: [0.14, 0.14, 0], head: [-0.34, 0, 0] }, { u: 2.1, R: [-0.3, -0.4, 0.5] },
 ];
 const KNEEL: Omit<Key, 'u'> = { hip: [0, -0.46, 0], hipR: [0.2, 0, 0], spine: [0.3, 0, 0.03], chest: [0.24, 0, 0.05], head: [0.2, 0, 0.05], R: [-0.3, -0.8, 0.5], dR: [0.2, -0.1, 1], L: [0.24, -0.5, 0.7], dL: [0.1, 0.4, 0.9], fR: [-0.12, 0.02, -0.4, 1.3], fL: [0.14, 0, 0.24] };
 
-const bash = blow(BASH, 0.8), slam = blow(GATE, 1), swing = blow(TURN, 0.5, { sustain: true, gaze: 0 }), ram = { k: seen(RAM), o: { run: true, blend: 0.16, add: (p: Float32Array, t: number, u: number) => { if (u > 1.05 && u < 2) p[C.L + 1]! += Math.sin(t * 27) * 0.02; } } }, knock = act(TAUNT);
+const HEAVY = { swing: 0.17, follow: 0.24 } as const, bash = hit(SHUNT, 0.85, { ...DOOR, rest: 1.62 }, HEAVY), slam = hit(DROP, 1, { ...DOOR, ring: 0.1, rest: 1.36 }, { swing: 0.2, follow: 0.16 }), swing = hit(HURL, 0.55, { ...DOOR, rest: 2.2 }, { sustain: true, gaze: 0, swing: 0.18 });
+const charge = (k: Key[]) => force({ k: seen(over(k, STOP)), o: { run: true, blend: 0.16, add: pound } }, { ring: 0 }), ram = charge(RAM), shove = charge(LEAN), planks = hit(RIP, 0.6, { waves: 0.95 }), knock = deed(TAUNT, { ring: 0 });
 export const SHIELD_CLIPS: ClipSet = {
-  thrust: bash, attack1: bash, attack2: bash, attack3: bash, sweep: swing, spin: swing, slam, heavy: slam, castGround: slam, dash: ram, throw: blow(PLANK, 0.6), roar: knock, shout: knock, summon: knock, castUp: knock, cast: knock, leap: slam,
+  thrust: bash, attack1: bash, attack2: bash, attack3: bash, sweep: swing, spin: swing, slam, heavy: slam, castGround: slam, dash: ram, throw: planks, roar: knock, shout: knock, summon: knock, castUp: knock, cast: knock, leap: slam,
   // Taumeln: das Tor reißt ihn herum, der Rücken liegt frei; er stützt sich mit der Faust ab
   stagger: scene(1.1, [{ u: 0.12, hip: [0.05, -0.1, -0.2], hipR: [-0.2, 0.2, 0.06], spine: [-0.14, 0.1, 0.05], chest: [-0.2, 0.16, 0.1], head: [0.3, -0.2, 0.1], R: [-0.8, 0.1, 0.2], L: [0.6, 0.0, 0.5], dL: [0.7, 0.4, 0.5], fR: [-0.12, 0, -0.38, 0.3], fL: [0.12, 0.1, 0.2, -0.3] }, { u: 0.45, hip: [0, -0.36, 0], hipR: [0.14, 0, 0], spine: [0.26, 0, 0.05], chest: [0.22, 0, 0.06], head: [0.1, 0, 0], R: [-0.4, -0.7, 0.44], L: [0.4, -0.4, 0.66], dL: [0.4, 0.3, 0.86], fR: [-0.12, 0.02, -0.4, 1.1], fL: [0.14, 0, 0.22] }, { u: 0.8, ...KNEEL, hip: [0, -0.5, 0] }, { u: 1.1, ...KNEEL }], { ...STAY, add: (p, t) => { pant(p, t, 1.3 * ramp(t, 0.7, 1.3), 2.6); p[C.head + 2]! += 0.16 * Math.sin(t * 2.2) * ramp(t, 1, 1.5); } }),
   // Tod: das Tor kippt nach vorn um, er sinkt auf beide Knie und legt die Hände darauf
@@ -66,5 +117,5 @@ export const SHIELD_MOVES: MoveSet = {
   phase: scene(3.2, [
     { u: 0.4, hip: [0, -0.26, -0.06], hipR: [0.1, 0, 0], spine: [0.1, 0, 0], chest: [0.05, 0, 0], head: [-0.1, 0, 0], R: [0.1, -0.3, 0.62], L: [0.04, -0.3, 0.64], dL: [0, 0.04, 1], fR: [-0.12, 0, -0.24], fL: [0.12, 0, 0.2] }, { u: 0.78, hip: [0, -0.16, -0.18], hipR: [-0.14, 0, 0], spine: [-0.16, 0, 0], chest: [-0.24, 0, 0], head: [-0.3, 0, 0], R: [0.1, -0.24, 0.6], L: [0.04, -0.24, 0.66] }, { u: 0.95, hip: [0, -0.34, 0.12], hipR: [0.3, 0, 0], spine: [0.3, 0, 0], chest: [0.26, 0, 0], head: [0.4, 0, 0], R: [0.1, -0.34, 0.6], L: [0.02, -0.34, 0.66] },
     { u: 1.25, hip: [0, -0.3, 0.06], hipR: [0.24, -0.3, 0], spine: [0.24, -0.1, 0], chest: [0.2, -0.2, 0], head: [0.1, 0.2, 0], R: [-0.4, -0.3, 0.4], L: [0.06, -0.3, 0.7] }, { u: 1.8, hip: [0, 0.0, 0], hipR: [-0.06, 0, 0], spine: [-0.14, 0, 0], chest: [-0.26, 0, 0], head: [-0.3, 0, 0], R: [-0.8, 0.1, 0.3], dR: [-0.3, 0.7, 0.6], L: [0.2, -0.2, 0.74], dL: [0.3, 0.1, 0.94], jaw: 1, fR: [-0.14, 0, -0.14], fL: [0.14, 0, 0.14] }, { u: 2.5, hip: [0, -0.02, 0], hipR: [-0.06, 0, 0], spine: [-0.12, 0, 0], chest: [-0.24, 0, 0], head: [-0.3, 0.05, 0], R: [-0.8, 0.06, 0.3], dR: [-0.3, 0.7, 0.6], L: [0.2, -0.22, 0.74], dL: [0.3, 0.1, 0.94], jaw: 0.8, fR: [-0.14, 0, -0.14], fL: [0.14, 0, 0.14] } ], { add: (p, t) => { jar(0.12, 0)(p, t, t - 0.95); tremble(p, t, 1.2 * bell(t, 1.7, 1.9, 2.4, 2.6)); } }),
-  bd_bash: bash, bd_gate: slam, bd_ram: ram, bd_shove: ram, bd_swing: swing, bd_planks: blow(PLANK, 0.6),
+  bd_bash: bash, bd_gate: slam, bd_ram: ram, 'bd_bash@2': hit(SCOOP, 0.85, { ...DOOR, rest: 1.5 }, HEAVY), bd_shove: shove, bd_swing: swing, bd_planks: planks, 'bd_planks@2': hit(RIP2, 0.6, { waves: 1 }),
 };
