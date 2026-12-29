@@ -1,8 +1,9 @@
 /** Bewegungen Gerlinds. Mit der Fahne schreitet und schwingt sie weit aus, mit dem Säbel ficht sie kurz und seitlich gestellt. Berührung bei u = 1,06. */
 import type { Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
-import { C, STAY, bell, scene } from './captains_a_kit';
-import { deed, hit, over } from './captains_force';
+import { C, STAY, bell, scene as still } from './captains_a_kit';
+import { flow, deed, hit, over } from './captains_force';
+const scene: typeof still = (...a) => flow(still(...a)); // jede Szene beginnt in der Hüfte
 import { jar, pant, ramp } from './wardens_b_kit';
 
 /** Fahne steckt im Boden und gehört nicht mehr ihr: 0 oder 1 */ export const planted = (u: number) => (u > 1.4 ? 1 : 0);

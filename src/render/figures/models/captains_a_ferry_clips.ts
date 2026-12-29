@@ -1,8 +1,9 @@
 /** Bewegungen Imkes. Sie steht breit wie auf dem Floß, stößt aus den Beinen und zieht mit dem Rücken. Berührung bei u = 1,06. */
 import type { Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
-import { C, STAY, bell, scene } from './captains_a_kit';
-import { deed, force, hit, over } from './captains_force';
+import { C, STAY, bell, scene as still } from './captains_a_kit';
+import { flow, deed, force, hit, over } from './captains_force';
+const scene: typeof still = (...a) => flow(still(...a)); // jede Szene beginnt in der Hüfte
 import { jar, pant, ramp, seen } from './wardens_b_kit';
 
 const TWO = { two: 1 } as const, ONE = { two: 0 } as const;

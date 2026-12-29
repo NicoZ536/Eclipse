@@ -1,8 +1,9 @@
 /** Bewegungen Ruriks. Er geht geduckt wie seine Hunde, holt mit der Peitsche weit hinter dem Rücken aus und hält die Linke mit dem Beißärmel vor. Berührung bei u = 1,06. */
 import { C, type Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
-import { STAY, bell, blow, scene } from './captains_a_kit';
-import { deed, force, hit, over } from './captains_force';
+import { STAY, bell, blow, scene as still } from './captains_a_kit';
+import { flow, deed, force, hit, over } from './captains_force';
+const scene: typeof still = (...a) => flow(still(...a)); // jede Szene beginnt in der Hüfte
 import { jar, pant, ramp, seen, tremble } from './wardens_b_kit';
 
 /** Die Schnur streckt sich 0..1 */

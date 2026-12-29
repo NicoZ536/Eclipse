@@ -72,3 +72,11 @@ export const hit = (k: Key[], heft: number, w: Force = {}, o: ClipOpt = {}): Mov
 /** Bewegung ohne Schlag mit denselben Schritten und demselben Ausklang */
 export const deed = (k: Key[], w: Force = {}, o: ClipOpt = {}): Move => force(act(k, o), { rest: 1.3, ...w });
 /** Zeitgleiche Schlüssel übernehmen nur die genannten Glieder */ export const over = (base: Key[], ...more: Key[][]): Key[] => join(base, ...more);
+/** So viele Sekunden nach dem Rumpf kommen die Glieder einer Szene an; die Waffenhand bleibt, wo Geräusche und Teile sie erwarten */
+const TRAIL: Partial<Record<Part, number>> = { fR: -0.05, fL: -0.05, hip: -0.05, hipR: -0.06, spine: -0.02, chest: 0.02, head: 0.07, L: 0.04, dL: 0.07 };
+/** Szene (Auftritt, Phasenwechsel, Taumeln): Die Hüfte beginnt, Kopf und freie Hand kommen zuletzt; wer den Platz wechselt, hebt die Füße. `main` wie bei `force` */
+export function flow<T extends Move>(m: T, k = 1, main?: 'L' | 'both'): T {
+  const dur = m.o?.dur ?? 1, l: Key[] = []; for (const key of m.k) for (const [n, v] of Object.entries(key) as [Part | 'u', never][]) { if (n === 'u') continue; const held = main && (n === 'L' || n === 'dL'), at = key.u <= 0 || key.u >= 1 ? key.u : clamp(key.u + ((held ? 0 : TRAIL[n] ?? 0) * k) / dur, 0.004, 0.996); l.push({ u: Math.round(at * 1e4) / 1e4, [n]: v }); }
+  const keys = join(l), feet = (['fR', 'fL'] as const).map((n) => [C[n], keys.filter((q) => q[n]).map((q) => q.u)] as const);
+  return { ...m, k: keys, o: { ...m.o, post: (r: Raster) => { for (const [c, us] of feet) if (us.length) walk(r, c, us); } } };
+}

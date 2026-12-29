@@ -1,8 +1,9 @@
 /** Bewegungen Doktor Veits. Lange Glieder, sparsame, genaue Gesten; nur die Säge führt er mit aller Kraft. Berührung bei u = 1,06. */
 import type { Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
-import { C, STAY, bell, scene } from './captains_a_kit';
-import { deed, hit, over } from './captains_force';
+import { C, STAY, bell, scene as still } from './captains_a_kit';
+import { flow, deed, hit, over } from './captains_force';
+const scene: typeof still = (...a) => flow(still(...a), 1, 'L'); // jede Szene beginnt in der Hüfte
 import { jar, pant, ramp, tremble } from './wardens_b_kit';
 
 const pulls = (id: string) => id === 'vt_syringe' || id === 'vt_ether' || id === 'vt_flasks';
@@ -32,8 +33,8 @@ const DARTS: Key[] = [
 ];
 // Schlafmittel: Flasche übers Gestell gegriffen und in hohem Bogen geworfen
 const ETHER: Key[] = [
-  { u: 0.36, hip: [0, -0.06, 0], hipR: [0, 0.1, 0], spine: [0.12, 0.05, 0], chest: [0.06, 0.1, -0.1], head: [-0.2, -0.1, 0.1], L: [0.2, 0.44, -0.3], dL: [0, 0.6, -0.8], R: [-0.44, -0.6, 0.3] }, { u: 0.86, hip: [0, -0.24, -0.1], hipR: [0.12, 0.4, 0], spine: [0.26, 0.16, 0], chest: [0.2, 0.26, -0.05], head: [-0.36, -0.6, 0], L: [0.5, -0.66, -0.2], dL: [0.2, 0.2, 0.9], R: [-0.6, -0.4, 0.4], fR: [-0.05, 0.03, 0.18], fL: [0.05, 0, -0.26, 0, 0.4] },
-  { u: 1.06, hip: [0, -0.04, 0.12], hipR: [-0.04, 0.0, 0], spine: [0.04, 0, 0], chest: [-0.06, 0, 0], head: [-0.36, 0, 0], L: [0.2, 0.4, 0.84], dL: [0, 0.7, 0.7], R: [-0.6, -0.5, 0.1], fR: [-0.05, 0, 0.36], fL: [0.05, 0, -0.32, 0.5] }, { u: 1.36, hip: [0, 0.01, 0.14], hipR: [-0.08, -0.1, 0], spine: [-0.02, 0, 0], chest: [-0.14, -0.06, 0], head: [-0.4, 0.1, 0], L: [0.12, 0.8, 0.44], dL: [0, 0.98, 0.1], fR: [-0.05, 0, 0.36], fL: [0.05, 0.02, -0.34, 0.8] }, { u: 2, hip: [0, -0.1, 0.02], L: [0.3, 0.0, 0.6], fR: [-0.05, 0, 0.2], fL: [0.05, 0, -0.26, 0.2] }, { u: 2.6, hip: [0, -0.1, 0] },
+  { u: 0.36, hip: [0, -0.06, 0], hipR: [0, 0.1, 0], spine: [0.12, 0.05, 0], chest: [0.06, 0.1, -0.1], head: [-0.2, -0.1, 0.1], L: [0.2, 0.44, -0.3], dL: [0, 0.6, -0.8], R: [-0.44, -0.6, 0.3] }, { u: 0.86, hip: [0, -0.24, -0.1], hipR: [0.06, 0.62, -0.04], spine: [0.14, 0.24, 0], chest: [0.06, 0.32, -0.1], head: [-0.3, -0.96, 0], L: [0.74, -0.4, -0.5], dL: [0.2, 0.2, 0.9], R: [-0.6, -0.4, 0.4], fR: [-0.05, 0.03, 0.18], fL: [0.05, 0, -0.26, 0, 0.4] },
+  { u: 1.06, hip: [0, -0.04, 0.12], hipR: [-0.04, 0.0, 0], spine: [0.04, 0, 0], chest: [-0.06, 0, 0], head: [-0.36, 0, 0], L: [0.2, 0.4, 0.84], dL: [0, 0.7, 0.7], R: [-0.6, -0.5, 0.1], fR: [-0.05, 0, 0.36], fL: [0.05, 0, -0.32, 0.5] }, { u: 1.36, hip: [0, -0.06, 0.24], hipR: [0.16, -0.46, 0.04], spine: [0.14, -0.2, 0], chest: [0.12, -0.26, 0.08], head: [-0.4, 0.8, 0], L: [0.0, 0.2, 0.94], dL: [-0.4, 0.3, 0.86], R: [-0.94, 0.1, -0.3], fR: [-0.05, 0, 0.36], fL: [0.05, 0.02, -0.34, 0.8] }, { u: 2, hip: [0, -0.1, 0.02], L: [0.3, 0.0, 0.6], fR: [-0.05, 0, 0.2], fL: [0.05, 0, -0.26, 0.2] }, { u: 2.6, hip: [0, -0.1, 0] },
 ];
 // Medizin aufstellen: beugt sich über seine Flasche wie ein Kellner, dann verteilt er sie mit gebreiteten Armen
 const SERVE: Key[] = [

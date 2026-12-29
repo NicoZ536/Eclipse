@@ -1,8 +1,9 @@
 /** Bewegungen Tjarks. Der Bauch führt, die Arme sind kurz und schnell; zwischen den Angriffen trommelt er weiter. Berührung bei u = 1,06. */
 import type { Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
-import { C, STAY, bell, scene } from './captains_a_kit';
-import { deed, force, hit, over } from './captains_force';
+import { C, STAY, bell, scene as still } from './captains_a_kit';
+import { flow, deed, force, hit, over } from './captains_force';
+const scene: typeof still = (...a) => flow(still(...a), 1, 'both'); // jede Szene beginnt in der Hüfte
 import { jar, pant, ramp, seen } from './wardens_b_kit';
 
 /** Der rechte Schlägel ist unterwegs, danach zieht er einen neuen aus dem Gürtel */ export const malletGone = (id: string, u: number) => id === 'tj_throw' && u > 1.05 && u < 2.1;
@@ -58,7 +59,9 @@ const PIROUETTE: Key[] = over(TWICE, [
 // Bauchstoß: wippt zweimal an, der Kessel schwingt mit, dann geht das Becken vor. Danach federt der Bauch
 const BUMP: Key[] = over(BELLY, [
   { u: 0.2, hip: [0, -0.1, 0.1], hipR: [-0.14, 0, 0], spine: [-0.1, 0, 0], chest: [-0.06, 0, 0], head: [0.06, 0, 0], R: [-0.6, -0.1, 0.4], L: [0.6, -0.1, 0.4] }, { u: 0.62, hip: [0, -0.18, -0.12], hipR: [0.08, 0, 0], spine: [0.1, 0, 0], chest: [0.08, 0, 0], head: [-0.24, 0, 0] },
-  { u: 0.86, hip: [0, -0.32, -0.34] }, { u: 1.5, hip: [0, -0.24, 0.16], hipR: [-0.14, 0, 0], spine: [-0.14, 0, 0], fR: [-0.1, 0.05, 0.3, 0.1], fL: [0.1, 0, -0.26, 0.6] },
+  { u: 0.86, hip: [0, -0.36, -0.34], R: [-0.6, -0.3, -0.4], L: [0.6, -0.3, -0.4], root: [0, 0, 0, 0] }, { u: 1.2, root: [0, 0, 0, 0.02] },
+  // hebt mit beiden Füßen ab: Der Bauch fliegt voraus, Arme und Schlägel stehen wie Flügel ab, dann landet alles auf einmal
+  { u: 1.52, hip: [0, -0.02, 0.24], hipR: [-0.3, 0, 0], spine: [-0.24, 0, 0], chest: [-0.16, 0, 0], head: [0.2, 0, 0], R: [-0.9, 0.44, -0.1], L: [0.9, 0.44, -0.1], root: [0, 0, 0, 0.3], fR: [-0.14, 0.04, 0.3, -0.3], fL: [0.14, 0.02, 0.06, 0.5] }, { u: 1.86, root: [0, 0, 0, 0.06], fR: [-0.12, 0, 0.36], fL: [0.12, 0, 0.02, 0.1] }, { u: 2.0, hip: [0, -0.34, 0.16], hipR: [0.02, 0, 0], root: [0, 0, 0, 0] },
   { u: 2.24, hip: [0, -0.2, 0.06], hipR: [0.06, 0, 0], spine: [0.04, 0, 0], chest: [0.06, 0, 0], head: [-0.06, 0, 0], R: [-0.7, -0.1, 0.3], L: [0.7, -0.1, 0.3], fR: [-0.1, 0, 0.36], fL: [0.1, 0, -0.1, 0.1] }, { u: 2.46, hip: [0, -0.1, 0.1], hipR: [-0.12, 0, 0], spine: [-0.1, 0, 0], fR: [-0.1, 0, 0.36], fL: [0.1, 0, -0.1] },
 ]);
 // Wurf: tippt den Takt mit der Linken weiter, während die Rechte ausholt, und dirigiert dem Schlägel hinterher
