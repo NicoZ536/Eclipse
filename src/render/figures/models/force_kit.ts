@@ -57,9 +57,14 @@ export const forge = (style: StyleId, rest: Pose0) => {
   const merge = (k: Key[]): Key[] => { const m = new Map<number, Key>(); for (const q of k) m.set(q.u, { ...(m.get(q.u) ?? { u: q.u }), ...q }); return [...m.values()].sort((a, b) => a.u - b.u); };
   /** Szene mit eigener Dauer (Auftritt, Wandlung, Taumeln, Tod): Der Blick geht voraus, Hüfte, Brust und Hände folgen; Standwechsel sind Schritte */
   const act = (dur: number, keys: Key[], o: ClipOpt & { step?: number } = {}): Move => {
-    const { step, ...rest } = o, src = seen(keys), k: Key[] = [], feet: Record<string, Knot[]> = {}, first = Math.min(...src.map((q) => q.u));
+    const { step, ...rest } = o; return timed(dur, seen(keys), rest, step ?? 1);
+  };
+  /** Fertige Szene (Richtungen stehen schon im Brustsystem) mit Schritten und Verzug der Glieder */
+  const revise = (m: Move, step = 1): Move => timed(m.o?.dur ?? 1, m.k, m.o ?? {}, step);
+  const timed = (dur: number, src: Key[], o: ClipOpt, step: number): Move => {
+    const k: Key[] = [], feet: Record<string, Knot[]> = {}, first = Math.min(...src.map((q) => q.u));
     for (const q of src) for (const [n, v] of Object.entries(q) as [Part | 'u', never][]) { if (n === 'u') continue; if (n === 'fR' || n === 'fL') { (feet[n] ??= q.u > 0 ? [[0, start(n)]] : []).push([q.u, v]); continue; } const at = q.u <= first || q.u >= 1 ? q.u : Math.min(0.995, Math.max(first + 0.004, q.u + (DRAG[n] ?? 0) / dur)); k.push({ u: round(at), [n]: v } as Key); }
-    return { k: merge([...k, ...steps(feet, step ?? 1, false)]), o: { phased: false, dur, fullBody: true, blend: 0.16, ...rest } };
+    return { k: merge([...k, ...steps(feet, step, false)]), o: { phased: false, dur, fullBody: true, blend: 0.16, ...o } };
   };
   const blow = (keys: Key[], f: Force = {}): Move => {
     const src = seen(keys), main = f.main ?? 'R', lead = f.lead ?? 1, k: Key[] = [], role = (n: Part): string => (n === 'fR' || n === 'fL' ? 'foot' : n === 'R' || n === 'L' ? (main === 'both' || n === main ? 'hand' : 'free') : n === 'dR' || n === 'dL' ? (main === 'both' || n[1] === main ? 'edge' : 'free') : n), feet: Record<string, Knot[]> = {};
@@ -81,7 +86,7 @@ export const forge = (style: StyleId, rest: Pose0) => {
     const swing = f.swing ?? 0.17, set = settling(f.settle ?? f.heft ?? 0.7, main), own = f.add;
     return { k: merge(k), o: { strike: true, fullBody: true, gaze: f.gaze ?? 0.7, blend: f.blend ?? 0.2, heft: f.heft ?? 0.7, swing, follow: f.follow ?? 0.2, dip: f.dip ?? 0.14, ...(f.sustain ? { sustain: true } : {}), add: own ? (p, t, u) => { set(p, t, u); own(p, t, u); } : set } };
   };
-  return { blow, act };
+  return { blow, act, revise };
 };
 /** Haltung, auf die nur Abweichungen gelegt werden */ export const on = (p: Pose0, u: number, o: Pose0 = {}): Key => ({ u, ...p, ...o });
 /** Seiten tauschen */
@@ -92,3 +97,5 @@ export const harder = (l: Key[], low = 0.05, roll = 0.09, jaw = 0.7): Key[] => l
   if (k.hip) q.hip = [k.hip[0] * 1.15, k.hip[1] - low * w, k.hip[2] * 1.2]; if (k.hipR) q.hipR = [k.hipR[0] + 0.05 * w, k.hipR[1] * 1.12, k.hipR[2] + roll * 0.4 * w];
   if (k.chest) q.chest = [k.chest[0] + 0.05 * w, k.chest[1] * 1.12, k.chest[2] + roll * w]; if (k.head) q.head = [k.head[0] - 0.08 * w, k.head[1], k.head[2] - roll * w]; if (jaw && k.u > 0.5 && k.u < 1.5) q.jaw = Math.max(jaw, k.jaw ?? 0); return q;
 });
+/** Dieselben Haltungen weiter ausgespielt: Hüfte, Rumpf und Schritte um `k` größer, die Hände bleiben am Ziel */
+export const bolder = (l: Key[], k: number): Key[] => l.map((q) => { const o: Key = { ...q }, m = (v: V3): V3 => [v[0] * k, v[1] * k, v[2] * k], f = (v: number[]) => v.map((x, i) => (i === 2 ? x * k : x)); for (const n of ['hip', 'hipR', 'spine', 'chest'] as const) if (q[n]) o[n] = m(q[n]!); if (q.fR) o.fR = f(q.fR); if (q.fL) o.fL = f(q.fL); return o; });

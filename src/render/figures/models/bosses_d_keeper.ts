@@ -14,7 +14,7 @@ import { chainSkin, skirtChains } from '../parts/gear';
 import { gesture } from './bosses_gesture';
 import { hoop, lathe, sleeve, trunk } from './npcs_parts';
 import { change, raw, ring, store } from './wardens_b_kit';
-import { KEEPER_CLIPS, KEEPER_MOVES } from './bosses_d_keeper_moves';
+import { KEEPER_CLIPS, KEEPER_MOVES, KEEPER_STANCE } from './bosses_d_keeper_moves';
 import { PI, W, bump, has, lerp, ramp, soft, tower, type Surf } from './desert_kit';
 
 type SkinFn = (x: number, y: number, z: number, u: number, v: number) => (string | number)[];
@@ -115,6 +115,6 @@ export function lightKeeper(detail: number): FigureModel {
   };
   return {
     key: 'light_keeper', geometry: s.finish(), rig, style: 'staff', height: 2.4, size: 1.06, bound: 3.4, tip: [0, 0, TOP + 0.1], extra, life, clips: KEEPER_CLIPS, moves: KEEPER_MOVES, dissolve: '#ffe6b0', decay: [30, 3], wind: 1, opts: { grip2: -0.42, toeOut: 0.12 },
-    stance: { hip: [0, -0.03, 0], hipR: [0, 0.04, 0], spine: [0, 0.01, 0], chest: [-0.01, 0.01, 0], head: [-0.02, 0, 0.04], R: [-0.42, -0.4, 0.46], dR: [-0.02, 1, 0.03], L: [0.14, -0.52, 0.46], dL: [-0.5, 0.2, 0.8], fR: [-0.02, 0, -0.05], fL: [0.03, 0, 0.06] }, gait: { swing: 0.05, swingR: 0.03, lean: 0.4, sway: 0.5 },
+    stance: KEEPER_STANCE, gait: { swing: 0.05, swingR: 0.03, lean: 0.4, sway: 0.5 },
   };
 }
