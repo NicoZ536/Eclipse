@@ -16,9 +16,9 @@ const strain = (p: Pose, t: number, u: number, a = 0.012) => { const k = u < 1 ?
 const grab = (a: number, b: number, out = 0.5): Key[] => [{ u: 0, two: 0 }, { u: a, two: 1 }, { u: b, two: 1 }, { u: Math.min(3, b + out), two: 0 }];
 const TURN = Math.PI * 2;
 /** Klinge steckt senkrecht vor ihm im Boden und bleibt dort, wie tief der Leib auch sinkt: Schulterhöhe, Rumpf und Klinge aus dem Bauplan (m) */
-const at = stuck({ shoulder: 1.86, side: 0.41, trunk: 0.75, arm: 0.9, leg: 1.07, grip: 1.84, ahead: 0.66 });
+const at = stuck({ shoulder: 1.86, side: 0.41, trunk: 0.75, arm: 0.9, leg: 1.07, grip: 2.02, ahead: 0.66 });
 /** dieselbe Klinge einhändig, rechts neben ihm */
-const spike = stuck({ shoulder: 1.86, side: 0.41, trunk: 0.75, arm: 0.9, leg: 1.07, grip: 1.84, ahead: 0.6, aside: -0.3 });
+const spike = stuck({ shoulder: 1.86, side: 0.41, trunk: 0.75, arm: 0.9, leg: 1.07, grip: 2.02, ahead: 0.6, aside: -0.3 });
 
 const BASE: Record<string, Move> = {
   // Bodennaher Kehrschwung von weit rechts hinten nach links; die Hüfte läuft der Klinge voraus
@@ -170,14 +170,16 @@ const HEFT: Record<string, Weight> = {
 /** Schwere Schritte: Der Fuß tritt in den Schlag, statt zu gleiten */
 const FEET = [[-0.05, 0, -0.18], [0.05, 0, 0.2]] as const;
 for (const id of ['fg_cleave', 'fg_backswing', 'fg_wave', 'fg_pools', 'fg_rings']) HEFT[id]!.feet = FEET;
+/** Zeigt die Klinge senkrecht nach unten (1), steckt sie: Sackt der Leib, bleibt die Hand am Griff oben */
+const planted = (p: Pose) => { const a = p[C.hipR]! + p[C.spine]! + p[C.chest]!, y = p[C.dR + 1]! * Math.cos(a) - p[C.dR + 2]! * Math.sin(a); return Math.min(1, Math.max(0, (-y - 0.8) / 0.12)); };
 /** Phase 2, der Schatten führt ihn: geduckt, die Linke lässt den Griff los und greift nach der Beute */
 const shadow: Add = (p, t, u) => {
-  const w = arc(u, 0.12, 0.4, 0.68, 0.88), q = w * 0.02; p[C.two]! *= 1 - w; p[C.L]! += (0.24 - p[C.L]!) * w; p[C.L + 1]! += (0.02 + 0.05 * Math.sin(t * 3) - p[C.L + 1]!) * w; p[C.L + 2]! += (0.86 - p[C.L + 2]!) * w; p[C.dL + 1]! += 0.5 * w; p[C.L]! += Math.sin(t * 37) * q; p[C.L + 1]! += Math.sin(t * 31) * q;
+  const w = arc(u, 0.12, 0.4, 0.68, 0.88), q = w * 0.02; p[C.R + 1]! += 0.24 * w * planted(p); p[C.two]! *= 1 - w; p[C.L]! += (0.24 - p[C.L]!) * w; p[C.L + 1]! += (0.02 + 0.05 * Math.sin(t * 3) - p[C.L + 1]!) * w; p[C.L + 2]! += (0.86 - p[C.L + 2]!) * w; p[C.dL + 1]! += 0.5 * w; p[C.L]! += Math.sin(t * 37) * q; p[C.L + 1]! += Math.sin(t * 31) * q;
   p[C.hip + 1]! -= 0.13 * w; p[C.spine]! += 0.1 * w; p[C.chest]! += 0.08 * w; p[C.chest + 1]! -= 0.12 * w; p[C.head]! -= 0.2 * w; p[C.head + 2]! += 0.16 * w;
 };
 /** Phase 3, die Schwingen reißen ihn hoch: Er hängt in ihnen wie an Fäden, die Klinge schleppt nach; ist der Schlag vorbei, bricht er ein und wird wieder aufgezogen */
 const broken: Add = (p, t, u) => {
-  const w = arc(u, 0.1, 0.36, 0.7, 0.9), e = arc(u, 1.75, 2.05, 2.2, 2.5), s = Math.sin(t * 7); p[C.hip + 1]! += (0.09 + 0.02 * s) * w - 0.14 * e; p[C.hipR]! += 0.06 * w; p[C.spine]! -= 0.12 * w - 0.12 * e; p[C.chest]! -= 0.2 * w - 0.14 * e; p[C.chest + 2]! += 0.1 * w; p[C.head]! += 0.3 * w + 0.3 * e; p[C.head + 2]! += (0.34 + 0.04 * s) * w - 0.2 * e; p[C.L]! += 0.2 * w; p[C.L + 1]! += 0.3 * w; p[C.L + 2]! -= 0.24 * w; p[C.fR + 3]! += 0.4 * w; p[C.fL + 3]! += 0.4 * w;
+  const w = arc(u, 0.1, 0.36, 0.7, 0.9), e = arc(u, 1.75, 2.05, 2.2, 2.5), s = Math.sin(t * 7); const stem = 1 - 0.7 * planted(p); p[C.R + 1]! += 0.3 * e * (1 - stem); p[C.hip + 1]! += (0.09 + 0.02 * s) * w - 0.14 * e * stem; p[C.hipR]! += 0.06 * w; p[C.spine]! -= 0.12 * w - 0.12 * e * stem; p[C.chest]! -= 0.2 * w - 0.14 * e * stem; p[C.chest + 2]! += 0.1 * w; p[C.head]! += 0.3 * w + 0.3 * e; p[C.head + 2]! += (0.34 + 0.04 * s) * w - 0.2 * e; p[C.L]! += 0.2 * w; p[C.L + 1]! += 0.3 * w; p[C.L + 2]! -= 0.24 * w; p[C.fR + 3]! += 0.4 * w; p[C.fL + 3]! += 0.4 * w;
 };
 export const GUARD_MOVES: MoveSet = { ...weighted(BASE, HEFT), ...staged(BASE, HEFT, {
   2: { add: shadow },
