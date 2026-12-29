@@ -18,10 +18,10 @@ import { covers, setCover } from '../src/sim/world/light';
 /** öffnet mitten im Kampf: alle 6 s fällt ein Tuch im Raum der Gegner */
 const inFight = (w: World) => { if (w.state.tick % 360) return; const e = w.state.actors.find((a) => a.team === 'foes' && !a.dead && a.mem.alert), c = e && covers(w).find((i) => i.state === 0 && i.roomId === e.mem.roomId); if (c) setCover(w, c, true); };
 
-/** Dieselben Requisiten; nur in der Nähe eines Tuchs weicht etwas oder rückt eine Handbreit (gen/trim) */
+/** Dieselben Requisiten; nur in der Nähe eines Tuchs weicht etwas oder rückt eine Handbreit (gen/trim). Hängt ein Tuch dort, wo sonst etwas zum Benutzen stünde (eine Eistür), sucht sich das einen anderen Platz: Dann weicht am neuen Platz etwas, und am alten bleibt etwas stehen. */
 function sameButTrimmed(a: LevelMap, b: LevelMap) {
-  const key = (p: object) => JSON.stringify(p), was = new Set(a.props.map(key)), now = new Set(b.props.map(key)), cloths = b.interactables.filter((i) => i.kind === 'sun_cloth'), odd = [...a.props.filter((p) => !now.has(key(p))), ...b.props.filter((p) => !was.has(key(p)))];
-  expect(b.props.length).toBeLessThanOrEqual(a.props.length); expect(odd.length).toBeLessThan(a.props.length * 0.02); for (const p of odd) expect(Math.min(...cloths.map((c) => Math.hypot(c.x - p.x, c.z - p.z))), `${p.kind} ${p.x},${p.z}`).toBeLessThan(6);
+  const key = (p: object) => JSON.stringify(p), was = new Set(a.props.map(key)), now = new Set(b.props.map(key)), had = new Set(a.interactables.map(key)), has = new Set(b.interactables.map(key)), gone = a.interactables.filter((i) => !has.has(key(i))), cloths = [...b.interactables.filter((i) => !had.has(key(i))), ...gone], odd = [...a.props.filter((p) => !now.has(key(p))), ...b.props.filter((p) => !was.has(key(p)))];
+  expect(gone.length, 'höchstens ein Ding weicht').toBeLessThanOrEqual(1); if (!gone.length) expect(b.props.length).toBeLessThanOrEqual(a.props.length); expect(odd.length).toBeLessThan(a.props.length * 0.02); for (const p of odd) expect(Math.min(...cloths.map((c) => Math.hypot(c.x - p.x, c.z - p.z))), `${p.kind} ${p.x},${p.z}`).toBeLessThan(6);
 }
 describe('Am frühen Morgen', () => {
   it('steht erst nach Albrecht und nach dem Boss des Gebiets zur Wahl', () => { const p = newProfile(); expect(earlyOpen(p, 'woods')).toBe(false); p.story.bosses.hollow_stag = 'wanderer'; expect(earlyOpen(p, 'woods')).toBe(false); p.story.bosses.house_steward = 'wanderer'; expect(earlyOpen(p, 'woods')).toBe(false); /* als Gast, der eigene Weg ist noch nicht zu Ende */ p.story.bosses.eclipse_heart = 'wanderer'; expect(earlyOpen(p, 'woods')).toBe(true); expect(earlyOpen(p, 'valtheris')).toBe(false); expect(earlyOpen(p, 'morningland')).toBe(false); });

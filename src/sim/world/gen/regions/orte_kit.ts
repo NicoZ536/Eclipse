@@ -27,6 +27,7 @@ export interface Place {
   /** Durchbrüche, immer in Bildachsen: Lava, Schacht, Fels oder Mauer quer durch den Raum, auch durch die Mitte. Der Laufweg führt außen herum oder über die Lücke dazwischen. Reicht einer über die Mitte, braucht der Raum `core`. */ riss?: Patch[];
   /** Blickrichtung der Koordinaten */ view?: 'bild' | 'weg' | 'karte';
   /** Beläge, der Reihe nach übereinander */ floor?: Patch[]; /** Unbegehbares im Raum: Mauerblock, Becken, Fels */ mass?: Patch[]; /** zusätzlich geöffnete Flächen: Nebenhof, Rampe, Aussicht */ open?: Patch[];
+  /** Der Bausatz des Gebiets spiegelt selbst: Der Ort steht immer so, wie er hier beschrieben ist */ starr?: true;
   /** Dinge; was auf dem Laufweg stünde, entfällt */ set: Piece[]; /** steht auch vorn in voller Höhe */ tall?: Piece[]; /** steht in Mauer, Wasser oder Lava */ far?: Piece[];
   /** Platz des Auftragsziels */ mark?: [number, number]; core?: number; /** was sich nicht als Liste schreiben lässt */ more?(s: Stage, x: RoomCtx): void;
 }
@@ -87,7 +88,7 @@ function mirror(o: Place): Place {
 }
 export function ort(name: string, o: Place): Ort {
   const mark = o.mark; let back: Place | undefined; /** Nur Räume in Bildachsen lassen sich spiegeln */
-  const as = (x: RoomCtx) => (isFlipped(x.room) && (o.view ?? 'bild') === 'bild' ? (back ??= mirror(o)) : o);
+  const as = (x: RoomCtx) => (!o.starr && isFlipped(x.room) && (o.view ?? 'bild') === 'bild' ? (back ??= mirror(o)) : o);
   return {
     name, ...((o.view ?? 'bild') === 'bild' ? { hero: (o.tall ?? []).filter(grand).map((q) => [q[1], -q[2]] as const) } : {}), ...(o.core ? { core: o.core } : {}),
     ...(o.umriss ? { umriss: (c: MapCanvas, r: GenRoom, floor: number) => { for (const [rt, f, hw, hd, rot = 0, form] of o.umriss!) { const p = inView(r, rt, f); c.carve(form ? sdEllipse(p.x, p.z, hw, hd, EYE + rot) : sdBox(p.x, p.z, hw, hd, EYE + rot, 1), p, hw + hd + 3, floor, o.rau ?? 0.9, r.id + 1); } } } : {}),

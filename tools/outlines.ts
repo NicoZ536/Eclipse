@@ -21,7 +21,7 @@ import { BAND, C, FLOOR, PERSON, solidOf, weld } from './solid';
 const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 /** [x, z, Breite, Zellen]: Ecke in Zellen, je Zelle ein Zeichen mit den belegten Höhenstufen */
 export type Row = [number, number, number, string];
-/** Dünnes und Lichtes: Hier zählt schon ein Viertel einer Zelle */ const THIN = /^(roots|fern|bush|reeds|vines|thorns|bones|skull_pile|candles|fence|weapon_rack|banner|banner_torn|lantern|torch|kelp|coral|mushroom_glow|flower_bed|wheat|charred_tree|eclipse_shard|crystal_violet|crystal_blue)$/;
+/** Dünnes und Lichtes, dazu Deichseln: Hier zählt schon ein Viertel einer Zelle */ const THIN = /^(cart|roots|fern|bush|reeds|vines|thorns|bones|skull_pile|candles|fence|weapon_rack|banner|banner_torn|lantern|torch|kelp|coral|mushroom_glow|flower_bed|wheat|charred_tree|eclipse_shard|crystal_violet|crystal_blue)$/;
 export const shareOf = (kind: string) => (THIN.test(kind) ? 0.25 : 0.5);
 export function outline(list: THREE.BufferGeometry[], scale = 1, share = 0.5): Row {
   const hits = new Map<number, number[]>(), K = 4096; for (const g of new Set(list)) { const s = solidOf(g), own = new Map<number, number[]>();

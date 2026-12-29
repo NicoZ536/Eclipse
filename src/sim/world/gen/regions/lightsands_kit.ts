@@ -5,7 +5,7 @@
 import { exact } from '../../../../core/exact';
 import type { LevelMap, PropPlacement } from '../../../../contracts/sim';
 import { TAU, dist } from '../../../../core/math';
-import { bodiesOf } from '../../../colliders';
+import { bodiesOf, bodyDist } from '../../../colliders';
 import { SHADES, SHADE_LEN, WALL_SHADE } from '../../beam';
 import { BACK, GROUND, SOLID, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import { jammed, propSpot, thingSpot } from '../outline';
@@ -35,7 +35,7 @@ const signOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey
 export const room = (name: string, dress: (x: RoomCtx) => void, o: Partial<SandRoom> = {}): SandRoom => ({ name, dress, ...o });
 /** Von Hand gesetzter Ort (orte_kit) mit den Regeln der Wüste. Erst steht alles, was ihn ausmacht; Windsteine, Kurbel, Ziele und Funde suchen sich danach ihren Platz. Windsteine aus der Liste zählen mit. */
 export const raum = (name: string, o: Place, more: Partial<SandRoom> = {}): SandRoom => {
-  type Fassung = { o: Place; m: Ort }; const m = ort(name, o), fest: Fassung = { o, m }; let frei: Fassung | null = null, other: Fassung | null = null; const neu = (q: Place): Fassung => ({ o: q, m: ort(name, q) });
+  type Fassung = { o: Place; m: Ort }; const m = ort(name, { ...o, starr: true }), fest: Fassung = { o, m }; let frei: Fassung | null = null, other: Fassung | null = null; const neu = (q: Place): Fassung => ({ o: q, m: ort(name, { ...q, starr: true }) });
   /** Freie Expeditionen bauen Orte auch spiegelverkehrt, und der Turm steht dort woanders: Windsteine sucht immer der Bausatz aus */
   const as = (r: GenRoom, p?: Plan) => (isFlipped(r) ? (other ??= neu(gespiegelt(ohne(o)))) : isFree(r) || (p && isWhole(p)) ? (frei ??= neu(ohne(o))) : fest);
   return {
@@ -48,11 +48,17 @@ export const raum = (name: string, o: Place, more: Partial<SandRoom> = {}): Sand
   };
 };
 /** Ort, in dem ein Ereignis zuerst seinen Platz sucht: Vorab gibt es nur Boden und Umriss */
-export const spaet = (name: string, o: Place, more: Partial<SandRoom> = {}): SandRoom => { const m = ort(name, { ...o, tall: [], set: [] }); return { ...m, eigen: true, dress(x) { build(x, o, null, x.c.props.length); }, ...more }; };
+export const spaet = (name: string, o: Place, more: Partial<SandRoom> = {}): SandRoom => { const m = ort(name, { ...o, tall: [], set: [], starr: true }); return { ...m, eigen: true, dress(x) { build(x, daneben(x, o), null, x.c.props.length); }, ...more }; };
+/** Truhe, Hebel und Leute stehen dort schon: Was in ihnen steckte, rückt im Bild zur Seite, und findet es keinen Platz, entfällt es */
+function daneben(x: RoomCtx, o: Place): Place {
+  const s = stageOf(x, o.view), spots = x.c.interactables.flatMap((i) => thingSpot(i) ?? []), free = ([kind, r, f, rot = 0, scale = 1, variant = 0]: Piece) => { const q = propSpot({ kind, variant, ...s.w(r, f), rot: s.rot + rot, scale }); return !q || !spots.some((t) => jammed(q, t)); };
+  const move = (p: Piece): Piece[] => { for (const d of [0, 1.2, -1.2, 2, -2, 2.8, -2.8]) { const q = [p[0], p[1] + d, ...p.slice(2)] as unknown as Piece; if (free(q)) return [q]; } return []; };
+  return { ...o, tall: o.tall?.flatMap(move), set: o.set.flatMap(move) };
+}
 function build(x: RoomCtx, o: Place, m: Ort | null, n: number) {
   // Einbrüche und Vorsprünge rücken nie in den Laufweg, wo immer er auf dieser Karte liegt
   const ways = () => { if (!o.core) for (const l of x.plan.links) if (l.a === x.room || l.b === x.room) { const pts = l.pts.filter((q) => dist(q.x, q.z, x.room.x, x.room.z) < x.room.r + 14); x.c.carvePath(pts, 2.2, GROUND.sand); x.c.keepPath(pts, 1.6); } };
-  const s = stageOf(x, o.view), { c } = x, rest: Ort = m ?? ort('', { ...o, riss: [], mass: [], floor: [], open: [] });
+  const s = stageOf(x, o.view), { c } = x, rest: Ort = m ?? ort('', { ...o, riss: [], mass: [], floor: [], open: [], starr: true });
   for (const p of o.tall ?? []) niche(x, s, p); if (m) { m.shape!(x); ways(); for (const p of o.set) niche(x, s, p); } else { for (const p of o.set) niche(x, s, p); rest.shape!(x); } rest.dress(x);
   for (const p of c.props.slice(n)) {
     if (o.tall?.some((t) => t[0] === p.kind)) LANDMARKS.add(p);
@@ -108,15 +114,44 @@ const barredBy = (gates: readonly Bar[]) => (x: number, z: number, reach: number
 const gateLines = (c: MapCanvas, p: Plan) => barredBy(p.rooms.filter((r) => r.lock).flatMap((r) => p.links.filter((l) => (l.a === r || l.b === r) && l.kind !== 'secret').flatMap((l) => gateOn(c, l, r, 'portcullis', r.slot === 'boss') ?? [])));
 /** Zwei Windsteine behält jeder Raum. Steht dieser hier darüber hinaus? */
 const spare = (props: readonly PropPlacement[], rooms: readonly (Pt & { r: number })[], p: Pt) => rooms.every((r) => dist(r.x, r.z, p.x, p.z) > r.r + 2 || props.filter((q) => q.kind === 'wind_stone' && dist(q.x, q.z, r.x, r.z) < r.r + 1).length > 2);
+/** Musste ein Windstein einem versperrten Weg weichen, steht in seinem Raum nur noch einer: Dann kommt an anderer Stelle einer dazu, wo ringsum genug Platz zum Vorbeigehen bleibt */
+function restone(m: LevelMap) {
+  const t = m.tower; if (!t) return; const open = (x: number, z: number) => m.solid[Math.floor(z) * m.w + Math.floor(x)] === 0;
+  for (const r of m.rooms) {
+    if (r.type !== 'combat' && r.type !== 'elite') continue; const left = m.props.filter((p) => p.kind === 'wind_stone' && dist(p.x, p.z, r.x, r.z) < r.r + 1.5); if (left.length !== 1) continue;
+    const one = left[0]!, near = m.props.filter((p) => !p.hidden && p.collide > 0 && dist(p.x, p.z, r.x, r.z) < r.r + 6).flatMap(bodiesOf); let best: Pt | null = null, top = -Infinity;
+    /* findet sich nichts Gutes, genügt ein kürzerer Schatten */ for (const least of [0.4, 0.15]) for (let d = r.r * 0.4 + 1.2; d < r.r - 1 && (least > 0.2 || !best); d += 0.8) for (let k = 0; k < 32; k++) {
+      const a = (k / 32) * TAU, x = r.x + exact.sin(a) * d, z = r.z + exact.cos(a) * d, use = L.shadeUse(open, t, { x, z }); if (use < least || dist(x, z, one.x, one.z) < 4.5) continue;
+      // Hinter ihm liegt kein Ausgang, und zwischen ihm und allem anderen kommt jeder hindurch
+      if ([-0.4, -0.2, 0, 0.2, 0.4].some((o) => [2, 3.5].some((e) => open(r.x + exact.sin(a + o) * (r.r + e), r.z + exact.cos(a + o) * (r.r + e))))) continue;
+      if (near.some((b) => bodyDist(b, x, z) < one.collide + 1.3) || m.gates.some((g) => dist(g.x, g.z, x, z) < g.len / 2 + 2.6) || m.interactables.some((i) => dist(i.x, i.z, x, z) < one.collide + 2)) continue;
+      let clear = true; for (let q = 0; q < 12 && clear; q++) clear = open(x + exact.sin((q / 12) * TAU) * (one.collide + 1.2), z + exact.cos((q / 12) * TAU) * (one.collide + 1.2)); if (!clear) continue;
+      const score = use * 3 + Math.min(9, dist(x, z, one.x, one.z)) * 0.16; if (score > top) { top = score; best = { x, z }; }
+    }
+    if (best) m.props = [...m.props, { ...one, x: best.x, z: best.z, rot: one.rot + 1.3 }];
+  }
+}
 /** Letzter Blick auf die fertige Karte: Rückte ein Tor beim Feinschliff doch noch an einen Windstein, entfällt der Stein, und eine Kurbel weicht einen Schritt aus */
 export function clearGates(m: LevelMap) {
   const barred = barredBy(m.gates);
-  for (const q of [...m.props]) if (q.kind === 'wind_stone' && barred(q.x, q.z, q.collide + 1.3) && spare(m.props, m.rooms, q)) m.props = m.props.filter((o) => o !== q);
+  for (const q of [...m.props]) if (q.kind === 'wind_stone' && barred(q.x, q.z, q.collide + 1.3)) {
+    const before = m.props, safe = spare(before, m.rooms, q); m.props = before.filter((o) => o !== q); if (safe) continue;
+    // Braucht der Raum ihn, muss erst ein anderer Platz gefunden sein
+    const n = m.props.length; restone(m); if (m.props.length > n) continue;
+    // Sonst rückt er dort, wo er steht, vom Pfosten ab
+    let at: Pt | null = null; const near = m.props.filter((p) => !p.hidden && p.collide > 0 && dist(p.x, p.z, q.x, q.z) < 12).flatMap(bodiesOf);
+    for (let d = 0.3; d < 3 && !at; d += 0.3) for (let k = 0; k < 24 && !at; k++) {
+      const x = q.x + exact.sin((k / 24) * TAU) * d, z = q.z + exact.cos((k / 24) * TAU) * d; if (barred(x, z, q.collide + 0.9) || near.some((b) => bodyDist(b, x, z) < q.collide + 0.5) || m.interactables.some((i) => dist(i.x, i.z, x, z) < q.collide + 1.4)) continue;
+      let free = true; for (let e = 0; e < 12 && free; e++) free = m.solid[Math.floor(z + exact.cos((e / 12) * TAU) * q.collide) * m.w + Math.floor(x + exact.sin((e / 12) * TAU) * q.collide)] === 0; if (free) at = { x, z };
+    }
+    m.props = at ? before.map((o) => (o === q ? { ...q, ...at } : o)) : before;
+  }
   const free = (x: number, z: number) => !m.solid[Math.floor(z) * m.w + Math.floor(x)] && !barred(x, z, 1.5) && m.props.every((q) => q.collide <= 0 || dist(q.x, q.z, x, z) > q.collide + 1.1);
   for (const i of m.interactables) {
     if (i.kind !== 'crank' || !barred(i.x, i.z, 1.2)) continue; const { x, z } = i; let ok = false;
     for (let d = 0.4; d <= 3 && !ok; d += 0.4) for (let k = 0; k < 12 && !ok; k++) { const a = (k / 12) * TAU, u = x + exact.sin(a) * d, v = z + exact.cos(a) * d; if (free(u, v)) { i.x = u; i.z = v; ok = true; } }
   }
+  restone(m);
 }
 /** Abläufe stellen ihre Dinge nach der Kurbel auf. Steht ihr etwas zu nah, rückt sie an die nächste freie Stelle im Raum */
 function spread(c: MapCanvas, p: Plan, barred: ReturnType<typeof gateLines>) {
