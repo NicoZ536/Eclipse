@@ -6,8 +6,8 @@ import './hallModels';
 
 /** Orte hinter vereisten Türen sind Innenräume: hinten hohe Wände im Bau des Ortes, seitlich halbhohe, vorn nur ein Sockel. Dahinter liegt Tusche statt Landschaft. */
 export const hallOf = (c: EnvCtx): MapRoom | undefined => c.map.rooms.find((r) => r.tags.includes('annex'));
-/** Der Streifen des Ortes beginnt 26 m über seiner Mitte (STRIP in sim/world/gen/annex) */
-export const hallTop = (r: MapRoom) => r.z - 26;
+/** Der Streifen des Ortes beginnt 38 m über seiner Mitte (MID in sim/world/gen/annex) */
+export const hallTop = (r: MapRoom) => r.z - 38;
 /** Kühles Licht unter den Fenstern: Draußen ist Winter */
 const PANE = '#bcd9f2';
 /** Fensterlose Orte und wie oft sonst ein Fenster kommt */
