@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 82, date: '2026-12-30', lines: [
+    'Das Spiel zeichnet viel sparsamer: weniger Ruckeln, weniger Wärme, dasselbe Bild.',
+    'Auf dem Telefon bleibt der Bildtakt gleichmäßig und richtet sich danach, was euer Gerät schafft.',
+    'Röcke, Umhänge, Bärte und Zöpfe schwingen jetzt bei allen Figuren mit.',
+    'Das Spiel startet schneller, und Karten sind früher fertig.',
+    'Über dem Land im Morgen fliegen Schwalben.',
+  ] },
   { nr: 81, date: '2026-12-29', lines: [
     'Geweih und Schädel des Hohlen Hirschs bewegen sich jetzt als ein Stück.',
     'Karhaz hat im Anfangsfilm seinen Hammer zurück und umfasst ihn auch im Kampf richtig.',
@@ -55,13 +62,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Durch Aldrics Schild könnt ihr von hinten nicht mehr hindurchsehen.',
     'Schwere Hämmer schwingen sauber über den Kopf, und Gegner wenden aus dem Lauf ohne Ruck.',
     'Bäume tragen dichteres Laub, und das Lichtpferd setzt im Galopp richtig auf.',
-  ] },
-  { nr: 74, date: '2026-12-28', lines: [
-    'Fast alle Handschuhe, Beinteile und Stiefel sind neu geformt, dazu weitere Umhänge und Ringe.',
-    'Viele Objekte sind neu: Statuen, Altäre, Treppen, Tische, Bäume mit vollem Laub.',
-    'Umhänge und Köcher liegen frei auf Haar und Mantel und stecken nicht mehr darin.',
-    'Gegner halten Schilde und Geräte vor dem Körper und über dem Boden.',
-    'Wölfe, Hirsche und andere Vierbeiner wenden aus dem Lauf ohne Ruck.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

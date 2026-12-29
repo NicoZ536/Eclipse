@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 74, date: '2026-12-28', lines: [
+    'Fast alle Handschuhe, Beinteile und Stiefel sind neu geformt, dazu weitere Umhänge und Ringe.',
+    'Viele Objekte sind neu: Statuen, Altäre, Treppen, Tische, Bäume mit vollem Laub.',
+    'Umhänge und Köcher liegen frei auf Haar und Mantel und stecken nicht mehr darin.',
+    'Gegner halten Schilde und Geräte vor dem Körper und über dem Boden.',
+    'Wölfe, Hirsche und andere Vierbeiner wenden aus dem Lauf ohne Ruck.',
+  ] },
   { nr: 73, date: '2026-12-28', lines: [
     'Rund 100 weitere Ausrüstungsteile sind neu geformt, vor allem Brustteile, Amulette und Ringe.',
     'Neue Kisten, Fässer, Laternen, Fackeln, Felsen, Tannen und Brückengeländer in der Welt.',

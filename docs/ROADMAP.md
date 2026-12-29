@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: ☐ offen · ◐ in Arbeit · ☑ fertig und geprüft. Stand: Fassung 80, 81 in Arbeit.
+Status: ☐ offen · ◐ in Arbeit · ☑ fertig und geprüft. Stand: Fassung 81, 82 in Arbeit.
 
 ## Fertig
 | Bereich | Stand |
@@ -17,7 +17,7 @@ Status: ☐ offen · ◐ in Arbeit · ☑ fertig und geprüft. Stand: Fassung 80
 | Schritt | Auftrag | Status |
 |---|---|---|
 | 1. Große Fehlersuche: jede Figur, jeder Gegenstand, jede Karte, Oberfläche, Texte, Klang, Mehrspieler, Regeln | `befunde/fehlersuche-auftrag.md`, unabhängige Nachprüfung in `befunde/nachpruefung/` | ◐ |
-| 2. Große Optimierung: Ziel ist ein Telefon, das dauerhaft flüssig bleibt und nicht heiß wird, ohne sichtbaren Bildverlust | `befunde/leistung-notizen.md` | ☐ |
+| 2. Große Optimierung: Ziel ist ein Telefon, das dauerhaft flüssig bleibt und nicht heiß wird, ohne sichtbaren Bildverlust | `befunde/leistung-notizen.md`, `befunde/opt-bild.md`, `opt-figuren.md`, `opt-welt.md`, `opt-faden.md` | ◐ |
 
 ## Bleibt offen
 - Prüfung auf echten Geräten: Bildrate und Wärme am Telefon, Zielschwellen, Safari, Firefox und Edge.
