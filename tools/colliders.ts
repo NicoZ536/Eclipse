@@ -21,6 +21,9 @@ function edt(on: Uint8Array): Float32Array {
 }
 const seg = (x: number, z: number, s: number[]) => { const bx = (s[3] ?? s[0]!) - s[0]!, bz = (s[4] ?? s[1]!) - s[1]!, l = bx * bx + bz * bz, t = l ? Math.min(1, Math.max(0, ((x - s[0]!) * bx + (z - s[1]!) * bz) / l)) : 0; return Math.hypot(x - s[0]! - bx * t, z - s[1]! - bz * t) - s[2]!; };
 
+/** Wedelspitzen der Palme und Hörner des Schädels hängen in Kopfhöhe weit vor dem Fuß: Man streift sie, am Boden steht dort nichts */
+const aloft = (kind: string, s: number[]) => (kind === 'dead_palm' && Math.hypot(s[0]!, s[1]!) > 1.5) || (kind === 'giant_skull' && Math.abs(s[0]!) > 3.5);
+
 export function fit(kind: string, v: number): number[][] {
   const g = propGeometry(kind, v, THEMES.hub), top = g.boundingBox!.max.y, f = footprint(g, Math.min(0.3, top * 0.4), 1.7, C), on = new Uint8Array(N * N);
   for (let i = 0; i < f.pts.length; i += 2) { const x = Math.round(f.pts[i]! / C + HALF - 0.5), z = Math.round(f.pts[i + 1]! / C + HALF - 0.5); if (x > 0 && z > 0 && x < N - 1 && z < N - 1) on[z * N + x] = 1; }
@@ -41,7 +44,7 @@ export function fit(kind: string, v: number): number[][] {
     for (;;) { const e = heap.pop()!, g = gain(e.c); if (!heap.length || g >= heap[heap.length - 1]!.g) { if (g >= 3) S.push(e.c); else heap.length = 0; break; } e.g = g; let lo = 0, hi = heap.length; while (lo < hi) { const m = (lo + hi) >> 1; if (heap[m]!.g < g) lo = m + 1; else hi = m; } heap.splice(lo, 0, e); }
     const best = S[S.length - 1]; if (!best || !heap.length) break; left = left.filter(([x, z]) => seg(x, z, best) > 0); if (far() < deep) break;
   }
-  return S.map((s) => s.map((q) => Math.round(q * 100) / 100));
+  return S.filter((s) => !aloft(kind, s)).map((s) => s.map((q) => Math.round(q * 100) / 100));
 }
 /** Passt der runde Radius: keine Lücke vor dem Modell und nichts Großes außerhalb? */
 function round(kind: string, v: number, R: number) {

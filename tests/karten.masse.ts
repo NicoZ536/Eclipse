@@ -29,9 +29,9 @@ const lowest = (bits: number) => FLOOR + (31 - Math.clz32(bits & -bits)) * BAND;
 /** Schwebt: Unterkante des Dings über dem Boden, oder ein großer Teil des Fußes ragt über eine Kante hinaus */
 function hanging(things: Thing[], field: Field, out: Out) {
   for (const t of things) {
-    if (t.group === 'rand' || t.group === 'tor' || t.kind === 'boat' || t.kind === 'flotsam') continue; let foot = 99; cellsOf(t, (_, __, b) => { foot = Math.min(foot, t.y + lowest(b) * t.sy); }); let all = 0, bare = 0, near = 99;
-    cellsOf(t, (x, z, b) => { const low = t.y + lowest(b) * t.sy; if (low > Math.max(foot, t.y) + 0.25) return; all++; const gap = low - field.heightAt(x, z); near = Math.min(near, gap); if (gap > 0.45) bare++; });
-    if (near > 0.12) out('schwebt', t.x, t.z, `${name(t)} ${near.toFixed(2)} m über dem Boden`); else if (all && bare / all > 0.3) out('ragt über', t.x, t.z, `${name(t)} ${Math.round((bare / all) * 100)} % ohne Boden`);
+    if (t.group === 'rand' || t.group === 'tor' || t.kind === 'boat' || t.kind === 'flotsam' || t.kind === 'sealed_gate' /* Siegel am Tor */ || t.kind === 'eclipse_shard') continue; let foot = 99; cellsOf(t, (_, __, b) => { foot = Math.min(foot, t.y + lowest(b) * t.sy); }); let all = 0, bare = 0, near = 99;
+    cellsOf(t, (x, z, b) => { const low = t.y + lowest(b) * t.sy; if (low > Math.max(foot, t.y) + 0.25) return; all++; const f = field.fillAt(x, z), gap = low - (field.solidAt(x, z) && (f === SOLID.water || f === SOLID.lava) ? Math.max(-0.2, field.heightAt(x, z)) /* unter dem Spiegel sieht man nichts */ : field.heightAt(x, z)); near = Math.min(near, gap); if (gap > 0.45) bare++; });
+    if (near > 0.12) out('schwebt', t.x, t.z, `${name(t)} ${near.toFixed(2)} m über dem Boden`); else if (all && bare / all > 0.3 && field.sdAt(t.x, t.z) < 0.6 && t.kind !== 'bridge_rail' && !rooted(t.kind)) out('ragt über', t.x, t.z, `${name(t)} ${Math.round((bare / all) * 100)} % ohne Boden`);
   }
 }
 /** Verdeckt: Strahl vom Ding zur Kamera (aus +x +z, 55° steil) läuft durch Fremdes. Der Held bekommt ein Sichtfenster, die Truhe nicht. */

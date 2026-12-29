@@ -25,7 +25,7 @@ const lane = async () => {
       r.setLevel(s.world.map); window.__karte = { s, me, view, r }; return at ? at.split(';').map((q, i) => { const [x, z] = q.split(',').map(Number); return { name: `stelle${i}`, text: '', x, z }; }) : s.world.map.rooms.map((q) => ({ name: String(q.id).padStart(2, '0'), text: `${q.name} (${q.type})`, x: q.x, z: q.z }));
     }, j);
     for (const q of list) {
-      await page.evaluate(([x, z, zoom, exact]) => { const { s, me, view, r } = __karte, p = exact ? { x, z } : s.world.freeSpot(x, z, 0.5) ?? { x, z }; me.x = me.px = p.x; me.z = me.pz = p.z; void zoom; for (let i = 0; i < 3; i++) r.frame(view, i ? 0.033 : 0.5); }, [q.x, q.z, +opt('zoom', '1'), a.includes('--genau')]);
+      await page.evaluate(([x, z, zoom, exact]) => { const { s, me, view, r } = __karte, p = exact ? { x, z } : s.world.freeSpot(x, z, 0.5) ?? { x, z }; me.x = me.px = p.x; me.z = me.pz = p.z; void zoom; for (let i = 0; i < 4; i++) r.frame(view, i ? 0.2 : 0.5); /* Zeit genug, dass sich das Sichtfenster öffnet */ }, [q.x, q.z, +opt('zoom', '1'), a.includes('--genau')]);
       const name = `${j.id}-${j.stand ? j.stand.replace('/', '_') : j.seed}-${q.name}`; await page.screenshot({ path: `${out}/${name}.png` }); appendFileSync(`${out}/raeume.txt`, `${name}\t${q.x.toFixed(0)},${q.z.toFixed(0)}\t${q.text}\n`);
     }
     console.log(`${Math.round((Date.now() - T0) / 1000)} s ${j.id} ${j.stand ?? j.seed}: ${list.length}`);

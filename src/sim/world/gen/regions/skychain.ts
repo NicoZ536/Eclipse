@@ -1,4 +1,5 @@
 /** Die Kette hinauf: riesige Glieder über dem Abgrund. Jeder Platz ist ein Glied, dazwischen spannt sich ein Steg aus Kettenplatten. */
+import { exact } from '../../../../core/exact';
 import { allEvents, eventDef } from '../../events/registry';
 import { BACK, SOLID, sdCircle } from '../canvas';
 import type { RoomCtx } from '../stage';
@@ -24,7 +25,7 @@ export const skychain: RegionGen = {
   link: plates,
   start: POOL.start[0]!.m, camp: POOL.camp[0]!.m,
   boss: { name: 'Unbenutzt', dress: () => {} }, secret: { name: 'Unbenutzt', dress: () => {} },
-  wayside(s, l, i, side) { if (i % 2) return; const c = s.c, q = s.w(side * 3.6, 0); if (c.inside(q.x, q.z) && !c.open(q.x, q.z)) s.put('bridge_rail', side * 3, 0, Math.PI / 2, { inSolid: true }); if (i % 6 === 2 && side > 0) c.light(s.x, s.z, '#ffc45a', 9, 9, 1, 0.06); void l; },
+  wayside(s, l, i, side) { if (i % 2) return; const c = s.c, q = s.w(side * 3.6, 0); if (c.inside(q.x, q.z) && !c.open(q.x, q.z)) s.put('bridge_rail', side * 3, 0, Math.PI / 2, { inSolid: true }); if (i % 6 === 2 && side > 0) /* Das Licht braucht seine Laterne am Wegrand */ { const at = [2.5, 2.1, 2.9, 3.4].find((d) => { const p = s.w(side * d, 0); return c.open(p.x, p.z) && c.clear(p.x, p.z, 0.3, { lane: true }) && l.pts.every((o) => exact.hypot(o.x - p.x, o.z - p.z) > 1.7); }); if (at) s.put('lantern', side * at, 0, -side * Math.PI / 2, { variant: i % 2, onLane: true }); } void l; },
   finish(c, p) { if (p.free) { lamps(c, p, 'lantern'); crownChain(c, p); } },
 };
 // Je Auftrag ein eigenes Stück der Kette (gen/sections/skychain)

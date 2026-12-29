@@ -59,5 +59,6 @@ export function buildField(m: LevelMap): Field {
 /** Standhöhe einer Requisite: Gebäude auf Null. Festes versinkt nie an einer Kante, an der man noch dagegenläuft: auf Grund bleibt es oben, in Ufernähe steht der Sockel knapp unter dem Spiegel. */
 export function propY(f: Field, p: PropPlacement): number {
   if (p.kind.startsWith('b_')) return 0; if (p.kind === 'boat') return -0.3; /* schwimmt: Spiegel bei -0,18 */ const y = f.heightAt(p.x, p.z), firm = (p.collide > 0 || (p.kind === 'chain_link' && p.variant === 1 && f.solidAt(p.x, p.z))) /* liegende Ketten überspannen Löcher und Kanten */ && f.sdAt(p.x, p.z) < 4.6;
+  /* Fels und Wald neben einem Abgrund fallen mit ihm ab: Dort sänke jeder Halt ins Leere, das Stück schwebte */ const f0 = f.fillAt(p.x, p.z); if (y < -0.6 && f.solidAt(p.x, p.z) && f0 !== SOLID.water && f0 !== SOLID.lava && p.kind !== 'chain_link') return y - 0.03;
   return (firm ? Math.max(f.solidAt(p.x, p.z) ? -0.27 : -0.05, y) : y) - 0.03;
 }
