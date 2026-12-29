@@ -53,6 +53,11 @@ describe('Wegweiser', () => {
     const r = playRun({ region: m.site.region, seed: s.seed, cls: 'arcanist', companion: 'c_guardian', level: m.level + 3, quest: s.quest, bot: NORMAL, maxMin: 15, watch: (w) => { const g = w.state.run.goal, at = g ? `${w.state.run.objective}|${Math.round(g.x)},${Math.round(g.z)}` : ''; if (at.startsWith('Holt Brennholz') && at !== seen.at(-1)) seen.push(at); } });
     expect(r.phase).not.toBe('active'); for (const at of new Set(seen)) expect(seen.filter((o) => o === at).length, at).toBeLessThan(4);
   }, 60000);
+  it('zeigt in der Unterstadt auf Gegner, die einen nicht gehört haben und darum nicht kommen', () => {
+    // Fundstelle: Nach dem letzten Klopfen standen vier Lauscher ahnungslos im Raum, der Pfeil zeigte auf die erledigte Stelle, und der Roboter wartete dort ohne Ende
+    const m = MISSIONS.find((x) => x.id === 'cellar_knocks')!, s = specOf(m, 202), r = playRun({ region: m.site.region, seed: s.seed, cls: 'arcanist', companion: 'c_guardian', level: m.level + 3, quest: s.quest, bot: NORMAL, maxMin: 15 });
+    expect(r.stuck).toBe(''); expect(r.phase).not.toBe('active');
+  }, 60000);
 });
 
 describe('Meldungen', () => {
