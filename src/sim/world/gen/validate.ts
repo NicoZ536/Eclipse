@@ -1,7 +1,7 @@
 /** Nachweis der Begehbarkeit und Tore, die Räume wirklich abschließen. */
 import { exact } from '../../../core/exact';
 import type { Gate, PropPlacement } from '../../../contracts/sim';
-import { COLLIDE, LATE_BODY, OPENWORK, SOLID, type MapCanvas } from './canvas';
+import { COLLIDE, GROUND, LATE_BODY, OPENWORK, SOLID, type MapCanvas } from './canvas';
 import { COLLIDERS } from '../../../data/colliders';
 import { bodiesOf, bodyDist } from '../../colliders';
 import { rooted } from './mingle';
@@ -43,7 +43,7 @@ export function sink(c: MapCanvas): Map<PropPlacement, number> {
   return new Map([...was].filter(([p]) => p.collide <= 0));
 }
 /** Was zum Gelände oder über die Kante gehört: Gemäuer, Fels, Bewuchs, Geländer, Stege, Ketten */
-const OVERHANG = (k: string) => rooted(k) || CRAGGY.has(k), CRAGGY = new Set<string>(['bridge_rail', 'chain_link', 'jetty', 'boat', 'rail_track', 'eclipse_shard', 'rift', 'great_nail', 'plinth', 'cargo_basket', 'lighthouse', 'tower_door']);
+const OVERHANG = (k: string) => rooted(k) || CRAGGY.has(k), CRAGGY = new Set<string>(['bridge_rail', 'chain_link', /* hält seine Last über die Luke */ 'crane', 'jetty', 'boat', 'rail_track', 'eclipse_shard', 'rift', 'great_nail', 'plinth', 'cargo_basket', 'lighthouse', 'tower_door']);
 /** Lichter, Fahnen und Hausrat, die ganz im Leeren stünden: Ohne Platz an der Kante entfallen sie samt ihrem Licht */
 const HOME = new Set<string>(['torch', 'lantern', 'brazier', 'candles', 'campfire', 'brass_lamp', 'banner', 'banner_torn', 'urn', 'crate', 'barrel', 'table', 'weapon_rack', 'frozen_traveler', 'sacks', 'book_pile', 'lectern', 'flower_bed', 'garden_bench', 'child_bed', 'bunk', 'firewood', 'cage', 'easel']);
 type Rock = Pick<MapCanvas, 'w' | 'h' | 'solid' | 'fill'>;
@@ -56,18 +56,20 @@ export function overhang(c: Rock, o: Spot): number {
   for (let i = 0; i < xs.length; i++) { if (!(bits[i]! & 3)) continue; n++; const x = o.x + xs[i]! * cs + zs[i]! * sn, z = o.z + zs[i]! * cs - xs[i]! * sn; if (chasm(c, x + 0.3, z) || chasm(c, x - 0.3, z) || chasm(c, x, z + 0.3) || chasm(c, x, z - 0.3)) over++; }
   return n ? over / n : 0;
 }
+/** Was im Wasser nichts verloren hat: Mehl, Kohle, Heu, Brennholz, Bienenkörbe, Glut */
+const DRY = new Set<string>(['flour_sacks', 'beehive', 'coal_heap', 'haystack', 'firewood', 'brazier']);
 /** Am Abgrund: Was mit dem Fuß weit über die Kante ragt, schwebte dort oder versänke. Es tritt auf den nächsten freien Grund; Großes ohne Platz bleibt, wo seine Szene es hinstellt. */
 export function ashore(c: MapCanvas, /** nur Kleines samt Krügen und Kisten: zweiter Gang, nachdem alles seinen Platz gesucht hat */ small = false) {
   const lost = new Set<PropPlacement>(), deep = (x: number, z: number) => chasm(c, x, z);
   const edge = (x: number, z: number, r: number) => [[r, 0], [-r, 0], [0, r], [0, -r], [0, 0]].map(([a, b]) => deep(x + a!, z + b!));
   const pots = small ? c.interactables.filter((i) => i.kind === 'breakable' && !i.data.stack).map((i) => ({ at: i, kind: 'crate', rot: i.rot, scale: 1, s: thingSpot(i) })) : [];
   for (const { at: p, kind, rot, scale, s } of [...c.props.filter((p) => !p.hidden && !OVERHANG(p.kind) && (!small || HOME.has(p.kind))).map((p) => ({ at: p, kind: p.kind as string, rot: p.rot, scale: p.scale, s: propSpot(p) })), ...pots]) {
-    if (!s) continue; const far = s.shape.reach * scale + 0.3, ring = edge(p.x, p.z, far); if (!ring.includes(true) || ring.every(Boolean) && !HOME.has(kind)) continue;
+    if (!s) continue; const far = s.shape.reach * scale + 0.3, ring = edge(p.x, p.z, far), wet = DRY.has(kind) && c.ground[c.idx(p.x, p.z)] === GROUND.shallow; if (!wet && (!ring.includes(true) || ring.every(Boolean) && !HOME.has(kind))) continue;
     if (c.interactables.some((i) => i !== p && Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) continue;
     const hang = (x: number, z: number) => overhang(c, { ...s, x, z });
-    if (hang(p.x, p.z) <= 0.28) continue; const r = Math.max(0.25, ((COLLIDE as Record<string, number>)[kind] ?? 0.3) * scale * 0.85), lamps = c.lights.filter((l) => l.x === p.x && l.z === p.z); let at: { x: number; z: number } | null = null;
-    const free = (x: number, z: number, way = false) => { if (!c.open(x, z) || hang(x, z) > 0.1) return false; for (let k = 0; k < 8 && !way; k++) if (c.lane[c.idx(x + exact.sin((k * Math.PI) / 4) * r, z + exact.cos((k * Math.PI) / 4) * r)]) return false; return c.props.every((o) => o === p || o.hidden || o.collide <= 0 || Math.abs(o.x - x) > 5 || Math.abs(o.z - z) > 5 || hypot(o.x - x, o.z - z) > o.collide + r) && c.interactables.every((i) => i === p || hypot(i.x - x, i.z - z) > r + (i.kind === 'breakable' ? 0.5 : 1.2)); };
-    for (let d = 0.4; d <= 5.2 && !at; d += 0.4) for (let k = 0; k < 16 && !at; k++) { const a = (k / 16) * Math.PI * 2, x = p.x + exact.sin(a) * d, z = p.z + exact.cos(a) * d; if (free(x, z)) at = { x, z }; }
+    if (!wet && hang(p.x, p.z) <= 0.28) continue; const r = Math.max(0.25, ((COLLIDE as Record<string, number>)[kind] ?? 0.3) * scale * 0.85), lamps = c.lights.filter((l) => l.x === p.x && l.z === p.z); let at: { x: number; z: number } | null = null;
+    const free = (x: number, z: number, way = false) => { if (!c.open(x, z) || hang(x, z) > 0.1 || DRY.has(kind) && c.ground[c.idx(x, z)] === GROUND.shallow) return false; for (let k = 0; k < 8 && !way; k++) if (c.lane[c.idx(x + exact.sin((k * Math.PI) / 4) * r, z + exact.cos((k * Math.PI) / 4) * r)]) return false; return c.props.every((o) => o === p || o.hidden || o.collide <= 0 || Math.abs(o.x - x) > 5 || Math.abs(o.z - z) > 5 || hypot(o.x - x, o.z - z) > o.collide + r) && c.interactables.every((i) => i === p || hypot(i.x - x, i.z - z) > r + (i.kind === 'breakable' ? 0.5 : 1.2)); };
+    for (let d = 0.4; d <= (wet ? 8 : 5.2) && !at; d += 0.4) for (let k = 0; k < 16 && !at; k++) { const a = (k / 16) * Math.PI * 2, x = p.x + exact.sin(a) * d, z = p.z + exact.cos(a) * d; if (free(x, z)) at = { x, z }; }
     /* Kleines darf notfalls am Rand des Laufwegs stehen */ if (r < 0.45) for (let d = 0.2; d <= 1.2 && !at; d += 0.2) for (let k = 0; k < 16 && !at; k++) { const a = (k / 16) * Math.PI * 2, x = p.x + exact.sin(a) * d, z = p.z + exact.cos(a) * d; if (free(x, z, true)) at = { x, z }; }
     if (at) { p.x = at.x; p.z = at.z; for (const l of lamps) Object.assign(l, at); } else if ('scale' in p && HOME.has(kind) && deep(p.x, p.z)) { lost.add(p); for (const l of lamps) l.range = 0; }
   }

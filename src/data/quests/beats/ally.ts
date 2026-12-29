@@ -7,7 +7,7 @@ import type { World } from '../../../sim/World';
 import { Summons, reg } from '../../../sim/registry';
 import { addBeat, endBeat, targetOf, type Beat } from '../../../sim/world/quests/beats';
 import { everyone, fx } from '../../events/kit';
-import { battle, running, say, troops } from './kit';
+import { battle, foes, running, say, thingNear, troops } from './kit';
 
 reg(Summons, { id: 'beat_friend', name: 'Verbündeter', brain: 'summon_melee', hp: 260, power: 0.62, speed: 5.6, radius: 0.45, scale: 1, life: 1e9, abilities: ['sg_guard', 'sg_strike'] });
 const nameOf = (b: Beat) => b.opts.name ?? b.looks.friend;
@@ -33,5 +33,6 @@ addBeat('ally', {
     if (!b.mem.id || w.state.run.quest?.complete || tend(w, b, dt)) return; b.mem.wait = (b.mem.wait ?? 12) - dt; if (b.mem.wait > 0) return; const p = w.players.find((o) => w.isAlive(o)); if (!p || w.nearest(p.x, p.z, 14, (o) => o.team === 'foes' && !!o.mem.alert)) return; b.mem.wait = undefined; const at = w.freeSpot(p.x - exact.sin(p.facing) * 2, p.z - exact.cos(p.facing) * 2, 0.5, p); call(w, b, at.x, at.z, 0.6);
   },
   resume(w, b) { if (b.phase === 'done') { const p = w.players[0]; if (p) { const at = w.freeSpot(p.x + 1.5, p.z, 0.5, p); call(w, b, at.x, at.z); } } },
-  aim: (_w, b) => (b.quarry ? null : { text: b.opts.line ?? `Helft: ${nameOf(b)}`, at: b.mem.at ?? b.room }),
+  /** Haben die letzten Gegner alle aus den Augen verloren, zeigt der Pfeil auf sie statt auf den Wartenden */
+  aim: (w, b) => { if (b.quarry) return null; const left = foes(w, b), at = b.mem.at ?? b.room; return { text: b.opts.line ?? `Helft: ${nameOf(b)}`, at: left.length && !left.some((a) => a.mem.alert) ? thingNear(left, at) ?? at : at }; },
 });
