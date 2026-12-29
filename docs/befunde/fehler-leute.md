@@ -178,8 +178,8 @@ Zweite Session (N2), Zweig `claude/nach-leute`, Auftrag `nachpruefung/N2.md`. Ei
 
 - **Oberfläche, Umgebung:** Der Fehler L20 steckte in `sightContour.ts` und betraf jede Kamera, die halb in einem Hindernis steht, nicht nur Gespräche.
 - **Bosse:** `fleet_captain`, `chain_father` und `chain_daughter` haben geänderte Modelldateien (L19, L27, L29). Mit der Nachprüfung auch `councilman` (N1, N13) und die Klasse `arcanist` (harte Kanten); G12 ist damit für alle bekannten Dateien erledigt.
-- **Bosse, rot auf dem Hauptzweig auch ohne diesen Zweig:** `figures.seabosses`, „trifft im Bild der Auslösung nach vorn“: `fc_fogstep` reichte 1,27 m vor, verlangt sind 1,5 m (fünf von fünf Läufen).
-- **Gegner, rot auf dem Hauptzweig auch ohne diesen Zweig:** `figures.durchblick.e`, `mist_witch`: 239 cm² offen in Bewegung, seit der Saum der Gewänder geändert ist (`242cc5b2`). Vermutlich fehlt der Lauf von `rueckseiten.mjs mist_witch`.
+- **Bosse, erledigt:** `figures.seabosses` (`fc_fogstep` reichte 1,27 m statt 1,5 m vor) war zwischenzeitlich rot und ist auf dem heutigen gemeinsamen Stand grün.
+- **Gegner, erledigt:** `figures.durchblick.e` (`mist_witch`, 239 cm² offen in Bewegung) war zwischenzeitlich rot und ist auf dem heutigen gemeinsamen Stand grün.
 - **Helden:** `soulcaller` und `arcanist` haben Ketten bis 39 und 14 cm unter dem Boden; beim Seelenrufer klappten Umhang und Vorderbahn in 12 von 40 Proben über 60° um. Abhilfe: Eintrag `hem`.
 - **Karten, rot auf dem Hauptzweig auch ohne diesen Zweig:** `render.kosten`, Dreiecke: Frostkrone 97.731, erlaubt sind 96.714 (Wald mal 1,1). Vermutlich seit den letzten Kartenänderungen.
 - **Bosse, schwankt:** `figures.hoerner`, `fg_fade`, fiel einmal im großen Lauf durch und war danach sechsmal grün. Der Körper startet mit zufälliger Phase (`Math.random` in `anim/body.ts`), die Grenze von 5 % liegt wohl knapp.
