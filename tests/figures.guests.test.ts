@@ -31,6 +31,9 @@ describe('Gerettete', () => {
   it('die Gesten laufen im Stand auch wirklich ab', () => {
     for (const id of IDS) { const f = live(id); f.tick(0.05); f.gestAt = f.time; let n = 0; const low = new THREE.Vector3(1e9, 1e9, 1e9), high = low.clone().negate(); for (let i = 0; i < 400; i++) { f.tick(1 / 60); if (f.gesture) n++; for (const b of [B.head, B.handL, B.handR]) { const q = f.S.p[b]!; expect(Number.isFinite(q.x + q.y + q.z)).toBe(true); if (b === B.handR) { low.min(q); high.max(q); } } } expect(n, id).toBeGreaterThan(60); f.dispose(); }
   });
+  it('Svea und Finn blinzeln selbst, das Lid schließt ganz und geht wieder auf', () => {
+    for (const id of KIDS) { const f = live(id), r = f.model.rig, H = r.at('k_head'), rest = r.at('k_x_lid').map((v, k) => v - H[k]!), full = new THREE.Vector3(...(rest as [number, number, number])).length(); let shut = 0, open = 0, was = false; for (let i = 0; i < 1500; i++) { f.tick(1 / 60); const d = f.S.p[r.id('k_x_lid')]!.distanceTo(f.S.p[r.id('k_head')]!), on = full - d > 0.006; if (on && !was) shut++; if (!on) open++; was = on; } expect(shut, id).toBeGreaterThan(3); expect(open, id).toBeGreaterThan(1200); }
+  });
   it('Kinder stehen auf dem Boden, Finn hält die Hand seiner Großmutter', () => {
     for (const id of KIDS) { const f = live(id), r = f.model.rig, at = (n: string) => f.S.p[r.id(n)]!; for (let i = 0; i < 900; i++) { f.tick(1 / 60); if (i < 60 || i % 30) continue; expect(Math.min(at('k_footL').y, at('k_footR').y), id).toBeLessThan(0.13); expect(at('k_head').y).toBeLessThan(at('head').y - 0.25); if (id === 'npc_guest_kiln') expect(at('k_handR').distanceTo(at('wpnL'))).toBeLessThan(0.07); } f.dispose(); }
   });
