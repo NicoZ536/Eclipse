@@ -62,7 +62,7 @@ const { blow, revise } = forge('maul', NET_STANCE);
 const gaff = blow(GAFF, { main: 'both', swing: 0.17, follow: 0.18, heft: 0.7 }), leads = blow(LEADS, { main: 'L', swing: 0.2, follow: 0.24, heft: 0.8 }), draw = blow(DRAW, { main: 'both', swing: 0.18, follow: 0.18, gaze: 0, heft: 0.8, lead: 0.8, add: jar(0.05) }), cast = blow(CAST, { main: 'L', swing: 0.19, follow: 0.22, heft: 0.5 });
 export const NET_CLIPS: ClipSet = {
   ...heavyClips({ roarR: [-0.54, 0.5, 0.3], roarD: [-0.1, 0.99, 0.05], roarL: [0.5, 0.5, 0.4] }), thrust: gaff, sweep: leads, attack1: leads, attack2: gaff, throw: cast, roar: draw, shout: draw,
-  dash: { k: seen(HAUL), o: { run: true, blend: 0.16, add: (p, t, u) => { if (u > 1.05 && u < 2) { const z = Math.sin(t * 10.5), r = Math.max(0, z); p[C.L + 1]! -= 0.16 * r; p[C.L + 2]! += 0.2 * r; p[C.chest]! += 0.14 * r; p[C.spine]! += 0.07 * r; p[C.head]! -= 0.12 * r; p[C.chest + 2]! += 0.09 * z; p[C.chest + 1]! += 0.12 * z; p[C.R + 1]! += 0.06 * Math.sin(t * 10.5 - 0.7); /* reißt die Leine Schritt für Schritt nach */ } } } },
+  dash: { k: seen(HAUL), o: { run: true, blend: 0.16, add: (p, t, u) => { const k = bell(u, 1.04, 1.16, 1.86, 1.99); if (k > 0) { const z = Math.sin(t * 10.5) * k, r = Math.max(0, z); p[C.L + 1]! -= 0.16 * r; p[C.L + 2]! += 0.2 * r; p[C.chest]! += 0.14 * r; p[C.spine]! += 0.07 * r; p[C.head]! -= 0.12 * r; p[C.chest + 2]! += 0.09 * z; p[C.chest + 1]! += 0.12 * z; p[C.R + 1]! += 0.06 * Math.sin(t * 10.5 - 0.7) * k; /* reißt die Leine Schritt für Schritt nach */ } } } },
   ...knelt(KNEEL),
 };
 const scenes: MoveSet = {

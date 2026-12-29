@@ -39,10 +39,11 @@ function tread(l: Knot[], late: (a: number, b: number) => boolean, high: number,
   }); return out;
 }
 /** Sekunden seit der Berührung, geschätzt aus der Clipzeit */ const since = (u: number) => (u < THROUGH ? (u - CONTACT) * 0.6 : 0.18 + (u - THROUGH) * 0.43);
+/** Eine abklingende Schwingung, `q` Sekunden nach ihrem Beginn */ const ebb = (q: number, f: number, slow: number) => (q <= 0 ? 0 : Math.sin(q * f) * Math.exp(-q * slow) * Math.min(1, q * 14));
 /** Setzen nach dem Schlag: Hüfte, Brust, Kopf und freie Hand schwingen nacheinander aus */
 export const settling = (k: number, main: 'R' | 'L' | 'both' = 'R'): NonNullable<ClipOpt['add']> => (p, _t, u) => {
-  if (u < 1.1 || u > 2.9) return; const s = since(u), w = (at: number, f: number, slow: number) => { const q = s - at; return q <= 0 ? 0 : Math.sin(q * f) * Math.exp(-q * slow) * Math.min(1, q * 14) * k; };
-  const a = w(0.02, 15, 4.6), b = w(0.08, 13, 4), c = w(0.15, 12, 3.6), d = w(0.2, 10.5, 3.2); p[C.hip + 1]! -= 0.06 * a; p[C.spine]! += 0.055 * b; p[C.chest]! += 0.075 * b; p[C.head]! += 0.13 * c; p[C.head + 2]! += 0.05 * d; if (main !== 'both') { const o = main === 'R' ? C.L : C.R; p[o + 1]! += 0.15 * d; p[o + 2]! += 0.08 * c; }
+  if (u < 1.1 || u > 2.9) return; const s = since(u);
+  const a = ebb(s - 0.02, 15, 4.6) * k, b = ebb(s - 0.08, 13, 4) * k, c = ebb(s - 0.15, 12, 3.6) * k, d = ebb(s - 0.2, 10.5, 3.2) * k; p[C.hip + 1]! -= 0.06 * a; p[C.spine]! += 0.055 * b; p[C.chest]! += 0.075 * b; p[C.head]! += 0.13 * c; p[C.head + 2]! += 0.05 * d; if (main !== 'both') { const o = main === 'R' ? C.L : C.R; p[o + 1]! += 0.15 * d; p[o + 2]! += 0.08 * c; }
 };
 
 /** Baut aus ganzen Haltungen eine Handlung mit Kraftkette. `rest`: Grundhaltung der Figur */
