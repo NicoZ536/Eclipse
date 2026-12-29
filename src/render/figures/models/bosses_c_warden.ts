@@ -12,7 +12,7 @@ import { gesture } from './bosses_gesture';
 import { PI, hash, lerp, pelt, phases, pose, tuck, type Fn } from './bosses_b_parts';
 import { beard, lantern, sleeve, trouser } from './npcs_parts';
 import { SNOW, icicle, snowPad, sway } from './enemies_d_glacier';
-import { WARDEN_CLIPS, WARDEN_MOVES, bladeLoad, bladeRoll } from './bosses_c_warden_clips';
+import { HALVAR, WARDEN_CLIPS, WARDEN_MOVES, bladeLoad, bladeRoll } from './bosses_c_warden_clips';
 
 const raw = { raw: true, noise: 0.25 };
 const COAT = cloth('#5b6d8c', '#46567a', raw), COATL = cloth('#7f90ab', undefined, raw), STEEL = metal('#93a0ad', '#6d7a8a', { ...raw, metal: 0.45 }), STEELD = metal('#667484', '#4c596b', { ...raw, metal: 0.35 }), BRASS = metal('#b49a62', '#8a7448', { ...raw, metal: 0.5 }), HIDE = leather('#7a6552', '#5d4c40', raw), WOOD = leather('#a3825c', '#80633f', { ...raw, noise: 0.35 }), FUR = cloth('#75665a', '#5b4e46', { raw: true, noise: 0.35, stipple: true }), TIPS = cloth('#8f8274', '#bdb8b0', { raw: true, noise: 0.25, stipple: true }), SCARF = cloth('#c2a052', '#a5853e', raw);
@@ -132,7 +132,7 @@ export function snowWarden(detail: number): FigureModel {
     const hot = c.phase < 2 || c.clip === 'death' ? 0 : c.act === 'phase' ? Math.min(1, Math.max(0, late * 2)) * 1.25 : p.a; for (let i = 0; i < damp.length; i++) { const f = (c.t * (0.42 + 0.05 * i) + i * 0.37) % 1, k = Math.sin(f * PI) ** 0.7 * hot; if (k < 0.05) { tuck(S, damp[i]!, chestB); continue; } pose(S, damp[i]!, 0.06 * Math.sin(f * 4 + i), f * 0.42, -0.1 * f, -c.P[C.chest]! * 0.8, f * 2.2 + i, 0, k * (0.7 + 0.45 * f)); }
     // Blatt drehen und beladen
     // Mulde stets nach oben bzw. vorn, dazu die Drehung des Handgriffs. Sie folgt der eigenen letzten Lage, nicht der des Arms, und bleibt im Wurf, wie sie ist
-    const wq = S.q[B.wpnR]!, was = faces.get(S); ax.set(0, 0, 1).applyQuaternion(wq); face.set(0, 1, 0).applyQuaternion(wq); want.set(0, 1, 0.6); want.addScaledVector(ax, -want.dot(ax)); const goal = turnTo(want) + bladeRoll(c.clip, c.u); let r = goal;
+    const wq = S.q[B.wpnR]!, was = faces.get(S); ax.set(0, 0, 1).applyQuaternion(wq); face.set(0, 1, 0).applyQuaternion(wq); want.set(0, 1, 0.6); want.addScaledVector(ax, -want.dot(ax)); const goal = turnTo(want) + bladeRoll(c.clip, c.u) * (c.phase > 1 ? -1 : 1); let r = goal;
     if (was) { want.copy(was).addScaledVector(ax, -was.dot(ax)); if (want.lengthSq() > 0.02) { const a = turnTo(want); r = a + (c.clip === 'throw' && c.u > 0.86 && c.u < 1.4 ? 0 : wrapAngle(goal - a) * (1 - Math.exp(-16 * c.dt))); } }
     wq.multiply(rollQ.setFromAxisAngle(rollV, r)); if (was) was.set(0, 1, 0).applyQuaternion(wq); else faces.set(S, new THREE.Vector3(0, 1, 0).applyQuaternion(wq)); S.p[load]!.copy(S.p[B.wpnR]!); S.q[load]!.copy(S.q[B.wpnR]!); const l = bladeLoad(c.clip, c.act, c.u); if (l < 0.03) tuck(S, load, B.wpnR); else S.s[load] = 1;
     if (l >= 0.03 && l < 1) { S.s[load] = l; S.p[load]!.add(rollV.set(0, 0, 1.03 * (1 - l)).applyQuaternion(S.q[load]!)); rollV.set(0, 0, 1); }
@@ -141,13 +141,15 @@ export function snowWarden(detail: number): FigureModel {
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.5) * (c.phase > 1 ? 1.5 : 1), k = 1 - w; P[C.chest]! += -0.05 * b; P[C.spine]! += 0.02 * b + 0.06 * w; P[C.R + 1]! += 0.02 * b; P[C.head]! += 0.04 * Math.sin(t * 1.5 - 0.8);
     P[C.R + 1]! -= 0.3 * w; P[C.R + 2]! += 0.06 * w; P[C.dR + 1]! += 0.42 * w; P[C.dR + 2]! += 0.6 * w; P[C.chest + 2]! += 0.03 * Math.sin(t * 0.5) * k;
+    // Ohne das Eis steht er breiter und tiefer, die Schultern gehen mit jedem Schnaufen, und der Kopf ruckt ungeduldig zur Seite
+    if (c.phase > 1) { const n = Math.sin(t * 0.9) ** 3; P[C.hip + 1]! -= 0.05 + 0.015 * b; P[C.hipR]! += 0.05; P[C.spine]! += 0.07; P[C.chest]! += 0.05 * b; P[C.R + 1]! += 0.05 * b; P[C.head]! -= 0.1; P[C.head + 1]! += 0.22 * n * k; P[C.chest + 1]! += 0.07 * n * k; P[C.hipR + 1]! -= 0.1 * k; P[C.hip]! += 0.03 * Math.sin(t * 0.9 - 0.5) * k; }
     const g = gesture(c, 6, 2.6), q = g.k; if (g.n % 2) { // lehnt sich auf den Stiel, reckt den Hals und schaut den Weg hinunter
       P[C.hip + 1]! -= 0.05 * q; P[C.hip + 2]! += 0.07 * q; P[C.spine]! += 0.14 * q; P[C.head]! -= 0.3 * q; P[C.head + 1]! += (0.75 + 0.12 * Math.sin(g.u * 9)) * q; P[C.chest + 1]! += 0.16 * q; P[C.hipR + 2]! += 0.05 * q; P[C.R + 1]! -= 0.04 * q; }
     else { P[C.two]! *= 1 - q; P[C.L]! += -0.3 * q; P[C.L + 1]! += (0.42 + 0.05 * Math.sin(g.u * 20)) * q; P[C.L + 2]! -= 0.1 * q; P[C.head]! += 0.16 * q; P[C.head + 2]! += 0.14 * q; P[C.chest]! += 0.05 * q; } // streicht sich Reif aus dem Bart
   };
   return {
     key: 'snow_warden', geometry: s.finish(), rig, style: 'maul', height: 2.25, size: 1.04, bound: 3, tip: [0, 0, TIP], extra, life, clips: WARDEN_CLIPS, moves: WARDEN_MOVES, dissolve: '#cfe6f4', wind: 1.1, opts: { grip2: -0.3, wide: 0.1, toeOut: 0.3 },
-    stance: { hip: [0, -0.07, 0], hipR: [0.02, -0.08, 0.02], spine: [0.08, 0.02, 0], chest: [0.08, 0.03, 0.03], head: [-0.08, 0.04, -0.04], R: [-0.28, -0.5, 0.6], dR: [0.04, -0.86, 0.5], L: [0.2, -0.3, 0.6], dL: [0, 0, 1], two: 1, fR: [-0.05, 0, -0.1], fL: [0.05, 0, 0.14] },
+    stance: HALVAR,
     gait: { swing: 0.1, swingR: 0.05, sway: 1.5, bob: 1.5, stride: 0.82, lean: 0.8, lift: 0.95 },
   };
 }
