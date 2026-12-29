@@ -1,6 +1,6 @@
 /**
  * Karten in der echten Spielansicht festhalten: jeder Raum, dazu auf Wunsch der Laufweg als Bilderreihe. Jedes Bild wird gerechnet statt abgewartet, darum ist eine Karte in Sekunden fertig.
- * node e2e/orte.mjs <ordner> woods_fog,prolog,woods@5 (freie Karte, Startwert 5),tuer:mill [--size 852x393] [--dpr 1] [--rooms 0,2 (auch Teile des Namens: Zolltor,Mole)] [--weg 14 (alle 14 m ein Bild vom Start zum Ende)] [--nur-weg] [--at x,z[;x,z] (feste Stellen)] [--uv u,v[;u,v] (nur prolog: Straßenmaße)] [--quality high] [--seed 7] [--neben 3 (Seiten zugleich)] [--zoom 1 (1.9 zeigt den ganzen Raum)] [--je-ort (gleichnamige Räume nur einmal)]
+ * node e2e/orte.mjs <ordner> woods_fog,prolog,woods@5 (freie Karte, Startwert 5),tuer:mill [--size 852x393] [--dpr 1] [--rooms 0,2 (auch Teile des Namens: Zolltor,Mole)] [--weg 14 (alle 14 m ein Bild vom Start zum Ende)] [--nur-weg] [--at x,z[;x,z] (feste Stellen)] [--uv u,v[;u,v] (nur prolog: Straßenmaße)] [--quality high] [--seed 7] [--neben 3 (Seiten zugleich)] [--zoom 1 (1.9 zeigt den ganzen Raum)] [--je-ort (gleichnamige Räume nur einmal)] [--zu (alle Tore geschlossen)]
  * Unter den Bildern stehen Zeichenaufrufe und Dreiecke sowie begehbare Stellen, an denen Hohes den Helden verdeckt (--verdeckt).
  */
 import { mkdirSync } from 'node:fs';
@@ -27,6 +27,7 @@ const lane = async () => {
       for (let k = 0; k < q.length; k++) { const i = q[k], d = Math.hypot((i % row) / 2 - end.x, Math.floor(i / row) / 2 - end.z); if (d < best) { best = d; goal = i; } for (const o of [1, -1, row, -row, row + 1, row - 1, 1 - row, -1 - row]) { const n = i + o; if (!mask[n] && prev[n] < 0) { prev[n] = i; q.push(n); } } }
       const line = []; for (let i = goal; i !== start; i = prev[i]) line.push([(i % row) / 2, Math.floor(i / row) / 2]); line.reverse(); const out = []; let d = gap; for (let i = 1; i < line.length; i++) { d += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]); if (d >= gap) { d = 0; out.push(line[i]); } } return out;
     }, +opt('weg', '14'))).forEach(([x, z], i) => spots.push({ x, z, name: `weg${String(i).padStart(2, '0')}` }));
+    if (a.includes('--zu')) await page.evaluate(() => { for (const g of __dev.session.world.state.gates) if (g.look !== 'tide' && g.look !== 'hidden') g.closed = true; });
     for (const q of spots) {
       const f = await page.evaluate(([x, z, zoom]) => { const p = __dev.session.world.freeSpot(x, z, 0.5) ?? { x, z }; return { ...__dev.look([p.x, p.z], zoom, 0, 4) }; }, [q.x, q.z, +opt('zoom', '1')]);
       await page.screenshot({ path: `${a[0]}/${id.replace(':', '_')}-${q.name}.png` }); console.log(`${Math.round((Date.now() - T0) / 1000)} s`, id, q.name, q.text ?? '', `(${q.x.toFixed(0)}, ${q.z.toFixed(0)})`, `${f.drawCalls} Aufrufe, ${f.triangles} Dreiecke`);

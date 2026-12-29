@@ -34,7 +34,7 @@ function place(c: Ctx, [u, v]: [number, number]) {
 }
 /** Der Gefährte beginnt dort, wo ihn das letzte Bild des Films zeigt. */
 function beside(w: World, p: Actor, m: Actor) { const s = w.freeSpot(p.x + 1.4, p.z, m.radius, p); m.x = m.px = s.x; m.z = m.pz = s.z; m.facing = m.pf = p.facing; m.vx = m.vz = 0; }
-function aim(w: World, f: Flow) { const s = STEPS[f.i]; if (!s) return; const run = w.state.run, c = ctx(w, 0), q = at(...s.goal); view(w).step = s.id; if (c) run.objective = s.aim(c); if (run.goal?.x !== q.x || run.goal.z !== q.z) run.goal = q; }
+function aim(w: World, f: Flow) { const s = STEPS[f.i]; if (!s) return; const run = w.state.run, c = ctx(w, 0), q = (c && s.seek?.(c)) ?? at(...s.goal); view(w).step = s.id; if (c) run.objective = s.aim(c); if (run.goal?.x !== q.x || run.goal.z !== q.z) run.goal = q; }
 
 export function updateProlog(w: World, dt: number) {
   const c = ctx(w, dt); if (!c) return; const { f, p, mate } = c, run = w.state.run, v = view(w);

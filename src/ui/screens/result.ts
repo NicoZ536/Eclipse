@@ -9,7 +9,7 @@ import { pace } from '../../data/pace';
 import { MAX_LEVEL, costText, nextSteps, onward as stageAhead, xpForLevel } from '../../meta/actions';
 import type { Ui, View } from '../core/ctx';
 import { append, h, setText, type Child } from '../core/dom';
-import { clock, DIFFICULTY_NAME, itemIcon, num } from '../core/format';
+import { clock, DIFFICULTY_NAME, itemIcon, nbsp, num } from '../core/format';
 import { attachTip } from '../core/tip';
 import { loadLine } from '../core/ring';
 import { bar, btn } from '../core/widgets';
@@ -92,12 +92,12 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   const risky = !!storageOf(app)?.mayExpire && !tipSeen(app, 'tip_keep'), keep = risky ? later(h('div.result-keep', icon('save'), h('p', KEEP.afterRun), btn(ui, 'Spielstand sichern', () => void saveCopy(ui), { cls: 'quiet', fk: 'keep' }))) : null;
   const body = h('div.result-body.scroll', facts, chapter ? later(chapter) : null, level, group, keep,
     lines.length || goals.length ? h('section.result-news', h('h3', 'Erreicht'), h('ul', lines.map((t) => later(h('li', engraved(newsSign(t)), h('div', h('b', t))))),
-      goals.map((g) => later(h('li', engraved(g.icon), h('div', h('b', g.name), h('small', g.desc), ' ', h('small.prize', costText(g.reward)))))))) : null,
+      goals.map((g) => later(h('li', engraved(g.icon), h('div', h('b', g.name), h('small', g.desc), ' ', h('small.prize', nbsp(costText(g.reward))))))))) : null,
     h('div.result-cols',
       h('section', h('h3', ending === 'lost' ? 'Gerettet' : 'Heimgebracht'), resources.length ? h('ul.res-list', resources.map(supply)) : h('p.dim', 'Keine Vorräte mitgebracht.')),
       h('section', h('h3', found ? `Funde (${found})` : 'Funde'), r.itemsKept.length ? pile(r.itemsKept) : found ? null : h('p.dim', 'Keine Ausrüstung gefunden.'), worn.length ? [later(h('p.dim', 'Schon unterwegs angelegt:')), pile(worn)] : null,
         r.itemsLost ? later(h('p.bad', r.itemsGone?.length ? `Verloren: ${names_(r.itemsGone)}.` : `${r.itemsLost} ${r.itemsLost === 1 ? 'Fund blieb' : 'Funde blieben'} unterwegs zurück.`)) : null,
-        r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${costText(r.salvageGain)}.` : ''}`)) : null)),
+        r.autoSalvaged ? later(h('p.dim', `Gepäck übervoll, zerlegt: ${r.salvagedItems?.length ? names_(r.salvagedItems) : `${r.autoSalvaged} ${r.autoSalvaged === 1 ? 'Fund' : 'Funde'}`}.${r.salvageGain ? ` Dafür erhältst du ${nbsp(costText(r.salvageGain))}.` : ''}`)) : null)),
     next.length ? h('section.result-news', h('h3', 'Als Nächstes'), h('ul', next.map((s) => later(h('li', engraved(s.icon), h('div', h('b', s.title), h('small', s.text))))))) : null);
   const title = r.quest ? questHeading(r.quest, ending) : r.hunted ? 'Die Jagd ist geschafft!' : HEADING[ending], word = questWord(r.quest); /* beim Boss steht der Satz schon in der Überschrift */
   return { head: headOf(title, r.regionId, r.quest ? questTitle(r.quest.id) : r.climb?.day ? 'Kette des Tages' : r.difficulty, r.climb ? h('p.result-word', ascentLine(r.climb)) : null, crew.length > 1 ? h('p.dim', `mit ${names(crew)}`) : null, ending === 'won' && word && word !== title ? h('p.result-word', word) : null, ending === 'cut' ? h('p.result-word', 'Du behältst alles, was du gefunden hast.') : null), body, look: ending, stages, risky };

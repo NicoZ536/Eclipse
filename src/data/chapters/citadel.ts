@@ -223,7 +223,7 @@ export const citadel: ChapterDef = {
         { mode: 'arrow_mark', line: 'Weicht den Speeren aus', call: 'Von den Tribünen fliegen Speere! Achtet auf den Boden!' },
         { foe: 'black_knight', call: 'Der Schwarze Ritter wartet auf der Turnierbahn!' },
       ], foe: 'black_knight',
-      why: 'Ein Ritter in schwarzer Rüstung wartet auf dem Turnierplatz. Vor Jahren hat er draußen vor der Mauer Tallas beste Schülerin getötet. Lasst ihn nicht davonkommen!',
+      why: 'Ein Ritter in schwarzer Rüstung wartet auf dem Turnierplatz. Vor Jahren hat er draußen Tallas beste Schülerin getötet. Lasst ihn nicht davonkommen!',
       goal: 'Findet den Schwarzen Ritter', found: ['Er weicht zurück! Folgt ihm über das Feld der Banner.', 'Sein Schild ist zerbrochen! Jetzt reitet er zur Turnierbahn. Hinterher!'],
       won: 'Der Schwarze Ritter ist besiegt. Talla wird heute laut singen.',
     },
