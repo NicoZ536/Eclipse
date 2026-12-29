@@ -43,11 +43,11 @@ function reveal(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   const goals = m.interactables.filter(sought), to = new Map<PropPlacement, PropPlacement | null>();
   for (const g of goals) {
     const by: { p: PropPlacement; bits: number }[] = []; let all = 0;
-    for (const p of m.props) { if (p.hidden || !(p.kind in LOW) || Math.abs(p.x - g.x) > 9 || Math.abs(p.z - g.z) > 9 || (Math.abs(p.x - g.x) < 0.3 && Math.abs(p.z - g.z) < 0.3)) continue; const q = to.has(p) ? to.get(p) : p, s = q && propSpot(q), bits = s ? veil(g, s) : 0; if (bits) { by.push({ p, bits }); all |= bits; } }
+    for (const p of m.props) { if (p.hidden || !(p.kind in LOW || (p.kind === 'lantern' && worked(g))) || Math.abs(p.x - g.x) > 9 || Math.abs(p.z - g.z) > 9 || (Math.abs(p.x - g.x) < 0.3 && Math.abs(p.z - g.z) < 0.3)) continue; const q = to.has(p) ? to.get(p) : p, s = q && propSpot(q), bits = s ? veil(g, s) : 0; if (bits) { by.push({ p, bits }); all |= bits; } }
     if (veiled(all) <= LOST) continue;
     for (const { p } of by.sort((a, b) => veiled(b.bits) - veiled(a.bits))) {
       if (!only(p) || FIXED.test(p.kind) || (LANDMARKS.has(p) && !worked(g)) || goals.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) continue;
-      const kind = LOW[p.kind], scale = Math.min(1.1, p.scale), low = kind ? { ...p, kind, scale, collide: p.collide > 0 ? (COLLIDE[kind] ?? 0) * scale : 0 } : null, s = low && propSpot(low);
+      /* Laternen werden schlank statt niedrig */ const slim = p.kind === 'lantern', kind = slim ? p.kind : LOW[p.kind], scale = Math.min(1.1, p.scale), low = kind ? { ...p, kind, scale, ...(slim ? { variant: 0 } : {}), collide: p.collide > 0 ? (COLLIDE[kind] ?? 0) * scale : 0 } : null, s = low && propSpot(low);
       to.set(p, s && veiled(veil(g, s)) <= LOST && !m.interactables.some((i) => { const t = thingSpot(i); return !!t && close(s, t) > TOUCH; }) && !m.props.some((o) => { if (o === p || o.hidden || Math.abs(o.x - p.x) > 8 || Math.abs(o.z - p.z) > 8) return false; const t = propSpot(o, true); return !!t && apart(s, t) && close(s, t) > TOUCH; }) ? low : null);
       all = 0; for (const o of by) { const q = to.has(o.p) ? to.get(o.p) : o.p, t = q && propSpot(q); if (t) all |= veil(g, t); } if (veiled(all) <= LOST) break;
     }

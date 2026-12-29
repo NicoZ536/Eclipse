@@ -52,9 +52,10 @@ describe('Karten, Nachlese', () => {
     }
     expect(bad).toEqual([]);
   }, 120000);
-  it('einzelne Fundstellen bleiben frei: Windstein am Fallgitter, Runenplatte am Obsidian, Siegel hinter dem Obelisken, Rohstoff hinter dem Pfosten', () => {
+  it('einzelne Fundstellen bleiben frei: Windstein am Fallgitter, Runenplatte am Obsidian, Siegel hinter dem Obelisken, Rohstoff hinter dem Pfosten, Nest hinter der Laterne', () => {
     const bad = (seeds: number[], r: RegionId, check: string) => regionCases(seeds, [r]).flatMap((c) => probe(c, [check]).map((f) => `${c.name}: ${f.text}`));
     expect(bad([2626, 11790, 17423], 'lightsands', 'steckt')).toEqual([]); expect(bad([404], 'ashlands', 'steckt')).toEqual([]); expect(bad([9], 'lightsands', 'verdeckt')).toEqual([]);
+    /* Nest der Falter hinter einer Doppellaterne */ expect(probe(questCases(41).find((c) => c.name.startsWith('morning_beacon'))!, ['verdeckt']).map((f) => f.text)).toEqual([]);
     /* Rohstoff hinter dem Pfosten des Fallgitters */ expect(probe(questCases(23).find((c) => c.name.startsWith('hunt_shield'))!, ['verdeckt']).map((f) => f.text)).toEqual([]);
   }, 120000);
   it('Zuflucht: Hausrat und Leute stehen an Land, Trümmer treiben nicht durch die Boote', () => {
