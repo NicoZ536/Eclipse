@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 69, date: '2026-12-27', lines: [
+    'Ausrüstung sitzt an allen vier Helden wieder richtig, auch in Bewegung.',
+    'Hände greifen richtig zu, nichts wird mehr lang gezogen, und nah ist sofort alles scharf.',
+    'Am Weiher steht ein Altar: Für 2.500 Gold wechselt ihr die Klasse und behaltet alles.',
+    'Beim gemeinsamen Aufbruch seht ihr, auf wen noch gewartet wird.',
+    'Viele Fehler im Zusammenspiel sind behoben.',
+  ] },
   { nr: 68, date: '2026-12-26', lines: [
     'Neues Kapitel „Das Land im Morgen“: der Schluss der Geschichte mit 16 Aufträgen und Film.',
     'Albrecht hält das ganze Tal dunkel. Reißt die Tücher herunter und lasst die Sonne herein!',

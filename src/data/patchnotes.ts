@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 77, date: '2026-12-29', lines: [
+    'Aschelande, Wüste und Land im Morgen: Jeder Raum ist jetzt ein eigener Ort mit Geschichte.',
+    'Freie Expeditionen führen in jedem Gebiet durch viele neue, jedes Mal andere Orte.',
+    'Begleiter helfen euch auf, ohne dabei selbst im Feuer zu sterben.',
+    'Maera, Ragna und sechs Bildnisse in den Häusern sind überarbeitet.',
+    'Schwere Schläge kommen bei Helden und Bossen spürbar aus der Hüfte.',
+  ] },
   { nr: 76, date: '2026-12-29', lines: [
     'Wer spricht, hat jetzt eigene Augen und einen eigenen Mund, blinzelt und bewegt die Lippen.',
     'Über Reesas Augen schiebt sich kein heller Rand mehr, und Corvin ist überarbeitet.',
@@ -54,13 +61,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Waffen fallen mit ihrem Träger zu Boden, Ketten schwingen nach, Mäntel weichen den Beinen aus.',
     'Finn hält jetzt wirklich die Hand seiner Großmutter.',
     'Auf dem Smartphone sind Joystick und Tasten nach dem Laden jetzt immer da.',
-  ] },
-  { nr: 69, date: '2026-12-27', lines: [
-    'Ausrüstung sitzt an allen vier Helden wieder richtig, auch in Bewegung.',
-    'Hände greifen richtig zu, nichts wird mehr lang gezogen, und nah ist sofort alles scharf.',
-    'Am Weiher steht ein Altar: Für 2.500 Gold wechselt ihr die Klasse und behaltet alles.',
-    'Beim gemeinsamen Aufbruch seht ihr, auf wen noch gewartet wird.',
-    'Viele Fehler im Zusammenspiel sind behoben.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
