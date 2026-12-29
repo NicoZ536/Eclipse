@@ -350,7 +350,7 @@ export class Sculpt {
   /** Aufnäher auf einer Flächenfunktion: Umriss um eine Mitte, in Ringe und kurze Stücke geteilt; jeder Punkt liegt auf dem Stoff. So folgt er den Falten, statt in ihnen zu verschwinden. */
   patch(fn: (u: number, v: number) => V3, mid: [number, number], outline: [number, number][], paint: Paint, o: CrackOpt) {
     this.later(() => {
-      const part = this.begin({ ...o, noOcc: true, line: false }), sd = o.side ?? (o.from ? facing(fn, o.from) : 1), e = 0.14, k = (o.lift ?? 0.014) * sd; // weite Spanne: Richtung der Bahn, nicht der einzelnen Falte
+      const part = this.begin({ crease: 100, ...o, noOcc: true, line: false }), sd = o.side ?? (o.from ? facing(fn, o.from) : 1), e = 0.14, k = (o.lift ?? 0.014) * sd; // weite Spanne: Richtung der Bahn, nicht der einzelnen Falte
       const put = ([u, v]: [number, number]) => { const p = fn(u, v), n = norm(cross(sub(fn(u + e, v), fn(u - e, v)), sub(fn(u, v + e), fn(u, v - e)))); return this.vert([p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k], paint, o.skin, u, v); };
       // Fächer um `mid`; zu lange Kanten werden geteilt und die neuen Punkte liegen wieder auf dem Tuch. So folgt auch eine lange, schmale Zacke jeder Falte, statt sie als Sehne zu durchschneiden
       type P = [number, number]; const step = this.close ? 0.085 : 0.095, ids = new Map<string, number>(), name = (p: P) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`, at = (p: P) => { const n = name(p); let i = ids.get(n); if (i === undefined) ids.set(n, (i = put(p))); return i; };
@@ -362,7 +362,10 @@ export class Sculpt {
         if (rp && !qr) return lay(r, p, q); // die ungeteilte ans Ende
         const a = half(p, q); if (!qr) { lay(p, a, r); lay(a, q, r); return; } const b = half(q, r); lay(a, q, b); lay(p, a, b); lay(p, b, r);
       };
-      outline.forEach((p, i) => lay(mid, p, outline[(i + 1) % outline.length]!));
+      // Zacken werden zuerst an ihrem Fuß abgetrennt: Sonst liefen lauter schmale Splitter von der Mitte bis in die Spitze, und das gröbere Netz der Spielansicht zerknitterte sie
+      const n = outline.length, twice = (p: P, q: P, r: P) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]), foot = (i: number): boolean => { const a = outline[(i + n - 1) % n]!, p = outline[i]!, b = outline[(i + 1) % n]!, whole = Math.abs(twice(mid, a, b)); return Math.sign(twice(a, p, b)) === Math.sign(twice(mid, a, b)) && Math.abs(twice(a, p, b)) > whole * 0.15 && whole > 0; };
+      const spikes = outline.map((_, i) => n > 4 && foot(i) && !foot((i + n - 1) % n) && !foot((i + 1) % n)), core = outline.filter((_, i) => !spikes[i]);
+      outline.forEach((p, i) => { if (spikes[i]) lay(outline[(i + n - 1) % n]!, p, outline[(i + 1) % n]!); }); core.forEach((p, i) => lay(mid, p, core[(i + 1) % core.length]!));
       this.turned(part.f0); // ein Aufnäher spannt sich über die Falten: Von der Kante her sieht man dort seine Unterseite
       this.end(part);
     });
