@@ -154,7 +154,7 @@ export const TYRANT_MOVES: MoveSet = { ...weighted(BASE, HEFT), ...staged(BASE, 
   3: { add: spent, but: ['at_forge', 'at_leap', 'at_flood'], k: {
     // reißt den Hammer einhändig im vollen Kreis herum
     at_hammer: [H(-0.86, { root: [-0.3, 0, 0, 0, 0], two: 0 }), H(-0.62, { R: [-0.7, 0.1, -0.3], dR: [-0.7, 0.3, -0.64], two: 0 }), H(-0.42, { root: [-0.5, 0, 0, 0, 0], two: 0.2 }), H(-0.12, { root: [-0.16, 0, 0, 0.1, 0] }), H(0.012, { root: [0, 0, 0, 0, 0] })],
-    at_sweep: [W(-0.1, { root: [-0.75, 0, 0, 0, 0] }), W(-0.3, { fL: [0.13, 0.1, 0.2] }), W(0, { root: [-0.3, 0, 0, 0, 0] }), W(0.06, { fL: [0.16, 0.12, 0.02, 0.1, 0.2] }), W(0.14, { root: [0.6, 0, 0, 0, 0] }), W(0.22, { fR: [-0.1, 0.1, 0.3, 0.2, 0.2], fL: [0.18, 0, -0.16, 0, 0.3] }), W(0.3, { root: [0.85, 0, 0, 0, 0], hip: [0.16, -0.46, 0.1] }), W(0.6, { root: [0.7, 0, 0, 0, 0] })] } },
+    at_sweep: [W(-0.1, { root: [-0.5, 0, 0, 0, 0] }), W(-0.3, { fL: [0.13, 0.1, 0.2] }), W(0, { root: [-0.2, 0, 0, 0, 0] }), W(0.06, { fL: [0.16, 0.12, 0.02, 0.1, 0.2] }), W(0.14, { root: [0.36, 0, 0, 0, 0] }), W(0.22, { fR: [-0.1, 0.1, 0.3, 0.2, 0.2], fL: [0.18, 0, -0.16, 0, 0.3] }), W(0.3, { root: [0.5, 0, 0, 0, 0], hip: [0.16, -0.46, 0.1] }), W(0.6, { root: [0.42, 0, 0, 0, 0] })] } },
 }) };
 /** Haltung je Phase, Abstand zur Grundhaltung: glühend den Hammer auf der Schulter; am Ende krumm, die Hand auf dem offenen Ofen */
 const far = (k: Omit<Key, 'u'>) => { const a = poseOf({ ...TYRANT_STANCE, ...k }), b = poseOf(TYRANT_STANCE); for (let i = 0; i < C.N; i++) a[i]! -= b[i]!; return a; };
