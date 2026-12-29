@@ -3,7 +3,8 @@
  * Mehr Startwerte: tests/karten.masse.ts.
  */
 import { describe, expect, it } from 'vitest';
-import { LATE_BODY } from '../src/sim/world/gen/canvas';
+import { generateLevel } from '../src/sim/world/generator';
+import { GROUND, LATE_BODY } from '../src/sim/world/gen/canvas';
 import { probe } from './karten.kit';
 import { hubCases, questCases, regionCases, type Case } from './overlap.maps';
 
@@ -23,4 +24,8 @@ describe('Objekte stehen fest, frei und sichtbar', () => {
   it.each(MINE)('%s: freie Karten', (r) => { expect(bad(regionCases([1, 2, 3, 14], [r]))).toEqual([]); }, 120000);
   it('Jagden in allen Gebieten', () => { const l = questCases(7).filter((c) => c.name.startsWith('hunt_')); expect(l.length).toBeGreaterThan(10); expect(bad(l)).toEqual([]); }, 120000);
   it('Zuflucht in jedem Stand', () => { expect(bad(hubCases())).toEqual([]); }, 120000);
+  it('Mehl, Kohle, Heu und Bienenkörbe stehen nicht im Teich', () => {
+    const wet = [...regionCases([26, 29], ['morningland']), ...questCases(7).filter((c) => c.name.startsWith('ash_fires'))].flatMap((c) => { const m = generateLevel(c.spec); return m.props.filter((p) => ['flour_sacks', 'beehive', 'coal_heap', 'haystack'].includes(p.kind) && m.ground[Math.floor(p.z) * m.w + Math.floor(p.x)] === GROUND.shallow).map((p) => `${c.name}: ${p.kind} bei ${p.x.toFixed(1)},${p.z.toFixed(1)}`); });
+    expect(wet).toEqual([]);
+  });
 });
