@@ -9,7 +9,7 @@ Zweig `claude/fehler-karten-1`, Ausgangsstand `9cb81dd`. Auftrag: `fehlersuche-a
 - **B** Raumbild in der echten Spielansicht (`e2e/orte.mjs`, 900×615, weiter Ausschnitt), auf Bögen durchgesehen, Verdächtiges vergrößert.
 - **T** Test in der Suite.
 
-Spalte „vorher → nachher“: Funde der Vollmessung am Ausgangsstand und am Endstand mit demselben Startwert. Zahlen am Endstand sind einzeln angesehen und stehen unter „Für gut befunden“. Den Haken setzt eine andere Session.
+Spalte „vorher → nachher“: Funde der Vollmessung am Ausgangsstand und am Endstand mit demselben Startwert. Was am Endstand übrig ist, ist nach Arten bewertet und unter „Für gut befunden“ erklärt. Jeder Raum der Auftragskarten wurde im Bild angesehen; nach der letzten Änderung an den Karten wurden die 29 Räume neu aufgenommen, die sich seitdem unterschieden. Den Haken setzt eine andere Session.
 
 ## 1. Funde
 
@@ -23,7 +23,7 @@ Spalte „vorher → nachher“: Funde der Vollmessung am Ausgangsstand und am E
 | 6 | Nebelmeer, Heiligtum | Poller, Stege, Bojen, Netze stehen am Grund statt am Spiegel; Boote an Land schweben | eine Höhenregel für alles | `render/environment/field.ts` | B |
 | 7 | Prolog | Flachwasser leuchtet nachts wie am Tag | fehlende Nachtfarbe | `theme.ts`, `ground.ts` | B |
 | 8 | Türen Jägerhaus, Bad, Bootshaus | Lücken in der Hauswand | Wandstücke wichen Requisiten | `borders/hall.ts`, Kamin des Jägerhauses vorgerückt | B, T `world.doors` |
-| 9 | Heiligtum, Nebelmeer, Kette | namensgebende Dinge fehlen still (Hütten, Boote, Glockenturm, letzte Laterne, Brunnen, Netzgestelle …); 224 Stellen in allen Gebieten | Platz belegt, Szene gab ohne Meldung auf | `wasser_kit.ts`, `citadel_halls.ts`, `heights_kit.ts` suchen Ersatzplatz oder kleineres Stück; Einzelräume | V (Heiligtum und Nebelmeer 117 → 27, Kette 16 → 7), B |
+| 9 | Heiligtum, Nebelmeer, Kette | namensgebende Dinge fehlen still (Hütten, Boote, Glockenturm, letzte Laterne, Brunnen, Netzgestelle …) | Platz belegt, Szene gab ohne Meldung auf | `wasser_kit.ts`, `citadel_halls.ts`, `heights_kit.ts` suchen Ersatzplatz oder kleineres Stück; Einzelräume | V: Räume mit fehlendem Stück Heiligtum 82 → 21, Nebelmeer 35 → 5, Kette 17 → 6. Wald (59), Valtheris (29 → 28) und Unterstadt (3) praktisch unverändert, siehe „Für gut befunden“; B |
 | 10 | Aufträge mit Erzbahn | Gleise brechen, Stücke liegen bis 1 m daneben | Aufräumen schob einzelne Stücke zur Seite | `trim.ts` `inLine`, `room.ts`: Stücke rutschen nur längs | B, T `karten.regeln` |
 | 11 | alle | Lichtschein ohne Lampe | entfernte Dinge ließen ihr Licht zurück | `canvas.ts` `removeProps`, `trim.ts` `swap`; Hexenring im Wasser | M |
 | 12 | Unterstadt, Ereignis „Klopfzeichen“ | drei Runenplatten berühren sich (bekannt aus `karten-frei-2.md`) | Abstand 2 m bei 2,2 m Breite | `data/events/under.ts` | M |
@@ -48,7 +48,8 @@ Spalte „vorher → nachher“: Funde der Vollmessung am Ausgangsstand und am E
 | 31 | Kette (`chain_letters`, `chain_worm`, `chain_night`) | zwei Geländer laufen ineinander | zwischen Loch und Außenkante blieb ein Sims von einem Feld | `heights_kit.ts` `crumble` | B, T `world.climb` |
 | 32 | früher Morgen, Heiligtum | Karte unterscheidet sich zu stark von der Tageskarte | Nachlese lief ein zweites Mal über alles | `trim.ts` | T `world.early` |
 | 33 | Zuflucht, Bekanntes aus dem Auftrag: glatte Bodenkacheln in `altar.mjs quer` | kein Fehler des Spiels | `altar.mjs` unterdrückt das Zeichnen zwischen den Aufnahmen und damit das einmalige Backen der Bodenmuster. In derselben App ohne diese Bremse zeichnet niedrige Stufe Pflaster, kein Gerät sieht die Kacheln | – | B im echten Spiel, niedrig und hoch |
-| 34 | Wald | winzige Pfützenreste mitten auf dem Weg | Wege übermalen Tümpel bis auf ein paar Felder | `shore.ts` | M |
+| 34 | Wald | winzige Pfützenreste mitten auf dem Weg | Wege übermalen Tümpel bis auf ein paar Felder | `shore.ts` `drain`: Reste unter 7 Feldern verschwinden, zweiter Durchgang am Ende | M, B, T `karten.regeln` |
+| 35 | Wald (gemeldete Stellen), alle Gebiete | Zäune, Kisten, Fässer, Schilder und Tafeln stehen im Flachwasser oder auf der Uferkante | Wege und Tümpel legen sich erst nach dem Aufstellen darüber | `gen/ashore.ts`: rückt sie an Land, meidet Tore, Hänge und Sonnentücher und prüft den Weg; ohne Platz entfällt das Stück. Im Nebelmeer nur Aufzeichnungen, dort stehen Kisten im Watt mit Absicht | M (ufer), B, T `karten.regeln` |
 
 ## 2. Auftragskarten
 
@@ -61,24 +62,24 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 | Auftrag | Räume im Bild | vorher | nachher | nachgeprüft |
 |---|---|---|---|---|
 | Die Wegsteine (`woods_fog`) | 9 | schwebt 4, versunken 16 | schwebt 1, versunken 15 | M, B |
-| Die verschwundenen Holzfäller (`woods_cutters`) | 9 | sauber | ufer 1, licht 1 | M, B |
+| Die verschwundenen Holzfäller (`woods_cutters`) | 9 | sauber | licht 1 | M, B |
 | Der Rabenjäger (`woods_hunter`) | 9 | sauber | licht 1 | M, B |
 | Die Dornensiegel (`woods_thorns`) | 8 | sauber | licht 1 | M, B |
 | Der Hohle Hirsch (`woods_stag`) | 9 | versunken 2 | versunken 2, licht 1 | M, B |
-| Der verlorene Postsack (`woods_letters`) | 7 | luft 2 | luft 2, ufer 1 | M, B |
+| Der verlorene Postsack (`woods_letters`) | 7 | luft 2 | luft 2 | M, B |
 | Kräuter für Maera (`woods_herbs`) | 7 | sauber | sauber | M, B |
-| Die gefangenen Fuhrleute (`woods_wagon`) | 7 | durch 1 | luft 2, licht 1 | M, B |
+| Die gefangenen Fuhrleute (`woods_wagon`) | 7 | durch 1 | licht 1 | M, B |
 | Mehl für den Hof (`woods_flour`) | 6 | sauber | sauber | M, B |
 | Tallas Späher (`woods_scouts`) | 6 | sauber | sauber | M, B |
 | Unruhige Gräber (`woods_graves`) | 6 | sauber | licht 1 | M, B |
-| Faule Wurzeln (`woods_roots`) | 8 | sauber | ufer 2 | M, B |
+| Faule Wurzeln (`woods_roots`) | 8 | sauber | sauber | M, B |
 | Graumähne (`woods_greymaw`) | 8 | sauber | licht 1 | M, B |
-| Die Nebelfrau (`woods_piper`) | 7 | durch 2 | durch 1, ufer 3, licht 1 | M, B |
+| Die Nebelfrau (`woods_piper`) | 7 | durch 2 | durch 1, ufer 2, licht 1 | M, B |
 | Balken für den Hof (`valtheris_carpenters`) | 6 | durch 1 | sauber | M, B |
 | Honig gegen Husten (`valtheris_honey`) | 7 | sauber | sauber | M, B |
 | Der Weg zu uns (`valtheris_ambush`) | 7 | sauber | sauber | M, B |
 | Post für den Hof (`valtheris_post`) | 6 | sauber | sauber | M, B |
-| Der Wilderer (`valtheris_poacher`) | 7 | sauber | ufer 1 | M, B |
+| Der Wilderer (`valtheris_poacher`) | 7 | sauber | sauber | M, B |
 | Harz für das Boot (`sanctum_resin`) | 7 | sauber | licht 1 | M, B |
 | Nur kurz Pilze sammeln (`sanctum_mushrooms`) | 7 | luft 43, weg 1 | weg 1, licht 1 | M, B |
 | Keine Kohle mehr (`ash_colliers`) | 6 | sauber | sauber | M, B |
@@ -89,7 +90,7 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 | Der alte Sauerteig (`doors_dough`) | 6 | sauber | licht 1 | M, B |
 | Der Brennholzeintreiber (`doors_collector`) | 7 | luft 3, durch 4 | luft 4 | M, B |
 | Griffe für die Kurbeln (`sands_handles`) | 6 | sauber | leer 1 | M, B |
-| Moos unter den Sohlen (`cellar_moss`) | 6 | versunken 1, luft 39 | versunken 1, ufer 1 | M, B |
+| Moos unter den Sohlen (`cellar_moss`) | 6 | versunken 1, luft 39 | versunken 1 | M, B |
 | Rosen für den Garten (`morning_roses`) | 6 | sauber | sauber | M, B |
 | Der Mann mit den Hunden (`hunt_houndmaster`) | 7 | sauber | sauber | M, B |
 | Jubeln auf Befehl (`hunt_banner`) | 6 | sauber | leer 1 | M, B |
@@ -114,9 +115,9 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 | Risse im Boden (`valtheris_rifts`) | 7 | schwebt 1, luft 1 | luft 1 | M, B |
 | Karhaz’ Banner (`valtheris_banners`) | 6 | luft 2 | luft 1 | M, B |
 | Ein sehr alter Jahrgang (`valtheris_wine`) | 7 | durch 4 | luft 1 | M, B |
-| Seife für alle (`valtheris_soap`) | 7 | luft 2 | luft 2, ufer 1 | M, B |
+| Seife für alle (`valtheris_soap`) | 7 | luft 2 | luft 2 | M, B |
 | Der Kerkermeister (`valtheris_jailer`) | 7 | versunken 1, luft 1, durch 1 | versunken 1, luft 1, durch 1 | M, B |
-| Der Nimmersatt (`valtheris_glutton`) | 5 | sauber | luft 24, ufer 1 | M, B |
+| Der Nimmersatt (`valtheris_glutton`) | 5 | sauber | luft 24 | M, B |
 | Vierzig Leute vor dem Tor (`valtheris_gate`) | 6 | sauber | sauber | M, B |
 | Ritter ohne Schlaf (`valtheris_knights`) | 6 | durch 1 | sauber | M, B |
 | Corvins Kundschaft (`valtheris_traders`) | 6 | sauber | leer 1 | M, B |
@@ -148,7 +149,7 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 
 | Auftrag | Räume im Bild | vorher | nachher | nachgeprüft |
 |---|---|---|---|---|
-| Dreimal kurz (`cellar_knocks`) | 6 | luft 11, durch 1 | luft 11 | M, B |
+| Dreimal kurz (`cellar_knocks`) | 6 | luft 11, durch 1 | luft 10 | M, B |
 | Der lauteste Mann der Stadt (`cellar_crier`) | 7 | durch 2 | sauber | M, B |
 | Wer hat die Essensglocke? (`cellar_bell`) | 6 | sauber | sauber | M, B |
 | Frisches Brot (`cellar_oven`) | 7 | luft 1, durch 2 | luft 1, leer 1 | M, B |
@@ -173,7 +174,7 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 | Elins Hefte (`sanctum_notebooks`) | 8 | durch 8 | sauber | M, B |
 | Die drei Glocken (`sanctum_bells`) | 7 | versunken 3, luft 1, durch 1 | luft 2 | M, B |
 | Das Ertrunkene Orakel (`sanctum_oracle`) | 6 | versunken 12 | versunken 12, leer 1 | M, B |
-| Verkauft ist verkauft (`sanctum_pearls`) | 6 | luft 2, durch 3 | luft 2, durch 2, ufer 1 | M, B |
+| Verkauft ist verkauft (`sanctum_pearls`) | 6 | luft 2, durch 3 | luft 2, durch 2 | M, B |
 | Wasser für die Toten (`sanctum_water`) | 6 | luft 1, durch 1 | luft 1, ufer 1 | M, B |
 | Das leere Boot (`sanctum_fishers`) | 6 | versunken 2, luft 7, durch 19 | versunken 2, luft 8 | M, B |
 | Sie wollten nur beten (`sanctum_pilgrims`) | 7 | versunken 2, durch 17 | versunken 4, durch 5 | M, B |
@@ -183,7 +184,7 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 | Der Fährmann (`sanctum_ferryman`) | 6 | versunken 3, durch 5 | versunken 1 | M, B |
 | Der falsche Priester (`sanctum_liar`) | 6 | durch 2 | sauber | M, B |
 | Der Muschelriese (`sanctum_shell`) | 6 | luft 3, durch 3 | ufer 1 | M, B |
-| Ysoldes großer Ausflug (`sanctum_visit`) | 6 | versunken 12, durch 3 | versunken 15, ufer 3 | M, B |
+| Ysoldes großer Ausflug (`sanctum_visit`) | 6 | versunken 12, durch 3 | versunken 15, ufer 2 | M, B |
 | Corvins Lieferung (`sanctum_boat`) | 5 | versunken 5, luft 2, durch 5 | luft 3, ufer 1 | M, B |
 | Ein Dach für die Schmiede (`sanctum_copper`) | 6 | durch 5 | sauber | M, B |
 | Schwarzes Wasser (`sanctum_blackwater`) | 6 | schwebt 1, versunken 5 | versunken 4, luft 2 | M, B |
@@ -221,7 +222,7 @@ Jeder Auftrag mit Startwert 7, jeder Raum im Bild. Gebiet = Schauplatz. Alle Kar
 | Onnos Neffen (`sea_nephews`) | 6 | durch 6 | luft 2 | M, B |
 | Flaschenpost (`sea_bottles`) | 5 | versunken 9, durch 3 | luft 1 | M, B |
 | Einmal nicht nur Hering (`sea_dill`) | 6 | durch 2 | luft 3, leer 1 | M, B |
-| Der alte Zwicker (`sea_crab`) | 6 | durch 4 | luft 9, ufer 3 | M, B |
+| Der alte Zwicker (`sea_crab`) | 6 | durch 4 | luft 9, ufer 2 | M, B |
 | Umzug mit Hühnern (`sea_families`) | 5 | versunken 6, durch 8 | sauber | M, B |
 | Falsche Laternen (`sea_lures`) | 5 | versunken 4, luft 2, durch 3 | luft 2 | M, B |
 | Schon ausgepreist (`sea_amber`) | 6 | luft 5, durch 10 | luft 4 | M, B |
@@ -273,18 +274,18 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 | 2 | versunken 4, durch 1 | versunken 4, licht 1 |
 | 3 | versunken 7, durch 1 | versunken 7, licht 2 |
 | 4 | steckt 1, schwebt 1, versunken 4, durch 1 | versunken 4, licht 2 |
-| 5 | schwebt 2, versunken 5, luft 2 | versunken 5, luft 2, ufer 1, licht 2 |
+| 5 | schwebt 2, versunken 5, luft 2 | versunken 5, luft 2, licht 2 |
 | 6 | schwebt 1, versunken 10, durch 1 | versunken 10, licht 2 |
 | 7 | schwebt 3, versunken 4, luft 2, durch 1 | versunken 4, luft 2, licht 1 |
 | 8 | schwebt 2, versunken 2, luft 2 | versunken 2, luft 2, licht 2 |
 | 9 | schwebt 2, versunken 2, luft 3 | versunken 2, luft 3, licht 2 |
-| 10 | versunken 4, luft 1 | versunken 4, luft 1, licht 2 |
-| 11 | schwebt 1, versunken 6 | versunken 6, ufer 2, leer 1, licht 1 |
+| 10 | versunken 4, luft 1 | versunken 4, licht 2 |
+| 11 | schwebt 1, versunken 6 | versunken 6, leer 1, licht 1 |
 | 12 | schwebt 2, versunken 4 | schwebt 1, versunken 4, licht 2 |
 | 13 | schwebt 2, versunken 5 | schwebt 1, versunken 5, licht 2 |
-| 14 | steckt 1, schwebt 1, versunken 3 | steckt 1, schwebt 1, versunken 3, ufer 1, leer 1, licht 2 |
-| 15 | schwebt 1, versunken 2 | versunken 2, ufer 1, licht 1 |
-| 16 | schwebt 2, versunken 1 | versunken 1, ufer 1, licht 1 |
+| 14 | steckt 1, schwebt 1, versunken 3 | steckt 1, schwebt 1, versunken 3, leer 1, licht 2 |
+| 15 | schwebt 1, versunken 2 | versunken 2, licht 1 |
+| 16 | schwebt 2, versunken 1 | versunken 1, licht 1 |
 | 17 | schwebt 1, versunken 4, luft 3 | versunken 4, luft 3, licht 2 |
 | 18 | schwebt 1, versunken 4, licht 1 | versunken 4, licht 2 |
 | 19 | schwebt 1, versunken 5 | versunken 5, licht 1 |
@@ -294,11 +295,11 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 | 23 | versunken 3, durch 1 | versunken 3, licht 1 |
 | 24 | schwebt 2, versunken 2 | versunken 2, leer 2, licht 1 |
 | 25 | schwebt 2, versunken 4 | schwebt 1, versunken 4, leer 1, licht 1 |
-| 26 | schwebt 3, versunken 2, luft 1 | versunken 2, luft 1, ufer 1, licht 1 |
-| 27 | schwebt 3, versunken 9 | schwebt 2, versunken 9, ufer 2, licht 2 |
+| 26 | schwebt 3, versunken 2, luft 1 | versunken 2, luft 1, licht 1 |
+| 27 | schwebt 3, versunken 9 | schwebt 2, versunken 9, ufer 1, licht 2 |
 | 28 | schwebt 1, versunken 9 | versunken 9, licht 3 |
 | 29 | schwebt 1, versunken 3 | versunken 3, licht 2 |
-| 30 | schwebt 2, versunken 4, luft 3 | schwebt 1, versunken 4, luft 3, ufer 1, licht 1 |
+| 30 | schwebt 2, versunken 4, luft 3 | schwebt 1, versunken 4, luft 3, licht 1 |
 
 ### Valtheris: 148 Orte im Bild
 
@@ -307,7 +308,7 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 | 1 | schwebt 6, luft 2, durch 3 | luft 2 |
 | 2 | schwebt 3, luft 9, durch 2 | luft 8 |
 | 3 | schwebt 2, luft 1, durch 6 | luft 4 |
-| 4 | schwebt 2, durch 4 | luft 1, ufer 1 |
+| 4 | schwebt 2, durch 4 | luft 1 |
 | 5 | schwebt 8, durch 2 | schwebt 1, luft 25 |
 | 6 | schwebt 10, luft 2, durch 4 | versunken 1, luft 1 |
 | 7 | schwebt 5, luft 15, durch 2 | schwebt 2, luft 16 |
@@ -324,14 +325,14 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 | 18 | schwebt 8, luft 1, durch 5 | schwebt 1 |
 | 19 | schwebt 8, luft 4, durch 2 | versunken 1 |
 | 20 | schwebt 5, versunken 1, luft 35, durch 6 | versunken 1, luft 1, leer 1 |
-| 21 | schwebt 4, luft 6, durch 5 | luft 8, ufer 1 |
+| 21 | schwebt 4, luft 6, durch 5 | luft 9 |
 | 22 | schwebt 4, durch 3 | sauber |
 | 23 | schwebt 6, luft 2, durch 4 | schwebt 1, luft 2 |
 | 24 | schwebt 1, versunken 1, luft 3, durch 6 | versunken 1, luft 3 |
 | 25 | schwebt 6, versunken 1, luft 6, durch 3 | versunken 1, luft 5 |
 | 26 | schwebt 4, luft 8, durch 3 | luft 8 |
 | 27 | schwebt 13, durch 3 | schwebt 1, luft 1 |
-| 28 | schwebt 7, luft 5, durch 6 | ufer 1 |
+| 28 | schwebt 7, luft 5, durch 6 | sauber |
 | 29 | schwebt 3, luft 14, durch 2 | sauber |
 | 30 | schwebt 2, luft 10, durch 5 | schwebt 1, luft 6 |
 
@@ -409,36 +410,36 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 
 | Startwert | vorher | nachher |
 |---|---|---|
-| 1 | steckt 1, versunken 5, durch 15 | ufer 1, leer 4 |
-| 2 | steckt 1, versunken 4, durch 11 | ufer 5, leer 4 |
-| 3 | steckt 1, versunken 4, durch 16 | ufer 4, leer 5 |
-| 4 | versunken 14, durch 15 | versunken 1, ufer 1, leer 4 |
+| 1 | steckt 1, versunken 5, durch 15 | leer 4 |
+| 2 | steckt 1, versunken 4, durch 11 | leer 4 |
+| 3 | steckt 1, versunken 4, durch 16 | leer 5 |
+| 4 | versunken 14, durch 15 | versunken 1, leer 4 |
 | 5 | versunken 9, durch 14 | leer 3 |
-| 6 | versunken 7, durch 16 | versunken 1, ufer 2, leer 4, licht 1 |
-| 7 | versunken 11, durch 18 | ufer 2, leer 4 |
+| 6 | versunken 7, durch 16 | versunken 1, leer 4, licht 1 |
+| 7 | versunken 11, durch 18 | leer 4 |
 | 8 | versunken 3, durch 19 | leer 2 |
-| 9 | versunken 13, durch 16 | versunken 1, ufer 2, leer 2 |
-| 10 | steckt 1, versunken 14, durch 13 | ufer 1, leer 1 |
-| 11 | versunken 15, durch 12 | versunken 2, ufer 1, leer 2 |
-| 12 | versunken 14, durch 19 | ufer 4, leer 5 |
-| 13 | versunken 5, durch 19 | ufer 3, leer 2 |
-| 14 | versunken 15, durch 17 | versunken 1, ufer 2, leer 5 |
-| 15 | versunken 15, durch 17 | versunken 1, ufer 2, leer 4 |
-| 16 | versunken 10, durch 15 | ufer 2, leer 2 |
-| 17 | versunken 12, durch 14 | ufer 3, leer 7 |
-| 18 | versunken 6, durch 16 | versunken 1, ufer 3, leer 8 |
-| 19 | versunken 6, durch 15 | versunken 1, ufer 2, leer 6, licht 1 |
-| 20 | versunken 3, durch 11 | ufer 2, leer 3 |
-| 21 | versunken 12, durch 16 | ufer 2, leer 3 |
-| 22 | versunken 8, durch 15 | ufer 1, leer 5 |
-| 23 | steckt 1, versunken 11, durch 14 | ufer 2, leer 5 |
-| 24 | versunken 11, durch 20 | ufer 3, leer 3 |
-| 25 | steckt 1, versunken 9, durch 16 | ufer 4, leer 2 |
-| 26 | versunken 7, durch 19 | ufer 3, leer 6 |
-| 27 | steckt 1, versunken 14, durch 15 | ufer 3, leer 5 |
-| 28 | versunken 6, durch 14 | ufer 4, leer 7 |
-| 29 | versunken 12, durch 19 | versunken 1, ufer 3, leer 6 |
-| 30 | versunken 12, durch 19 | versunken 3, ufer 2, leer 6 |
+| 9 | versunken 13, durch 16 | versunken 1, leer 2 |
+| 10 | steckt 1, versunken 14, durch 13 | leer 1 |
+| 11 | versunken 15, durch 12 | versunken 2, leer 2 |
+| 12 | versunken 14, durch 19 | leer 5 |
+| 13 | versunken 5, durch 19 | leer 2 |
+| 14 | versunken 15, durch 17 | versunken 1, leer 5 |
+| 15 | versunken 15, durch 17 | versunken 1, leer 4 |
+| 16 | versunken 10, durch 15 | leer 2 |
+| 17 | versunken 12, durch 14 | leer 7 |
+| 18 | versunken 6, durch 16 | versunken 1, leer 8 |
+| 19 | versunken 6, durch 15 | versunken 1, leer 6, licht 1 |
+| 20 | versunken 3, durch 11 | leer 3 |
+| 21 | versunken 12, durch 16 | leer 3 |
+| 22 | versunken 8, durch 15 | leer 5 |
+| 23 | steckt 1, versunken 11, durch 14 | leer 5 |
+| 24 | versunken 11, durch 20 | leer 3 |
+| 25 | steckt 1, versunken 9, durch 16 | leer 2 |
+| 26 | versunken 7, durch 19 | leer 6 |
+| 27 | steckt 1, versunken 14, durch 15 | leer 5 |
+| 28 | versunken 6, durch 14 | leer 7 |
+| 29 | versunken 12, durch 19 | versunken 1, leer 6 |
+| 30 | versunken 12, durch 19 | versunken 3, leer 6 |
 
 ### Himmelskette: 51 Orte im Bild
 
@@ -484,7 +485,7 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 | Verstecke, Geheimräume | M (weg), T `world.quests`, B | keiner | – | ja |
 | Portale, Bogentore | B, T `karten.regeln` | Nr. 13, 14 | `free_kit.ts` | ja |
 | Kartenränder | Messung der Sichtweite, B | Nr. 16 | `ground.ts`, `liquids.ts` | ja |
-| Wasser, Becken, Flut | M (ufer), B | Nr. 4, 6, 7, 17, 18, 21, 24, 30, 34 | `shore.ts`, `liquids.ts`, `field.ts` | ja |
+| Wasser, Becken, Flut | M (ufer), B | Nr. 4, 6, 7, 17, 18, 21, 24, 30, 34, 35 | `shore.ts`, `ashore.ts`, `liquids.ts`, `field.ts` | ja |
 | Abgrund, Löcher, Geländer | M (schwebt), B | Nr. 2, 3, 15, 22, 29, 31 | `trim.ts`, `heights_kit.ts` | ja |
 | Licht | M (licht), B | Nr. 11 | `canvas.ts` | ja |
 | Feuer, Räder, Hämmer in Bewegung | T `render.motion`, B als Standbild | keiner | – | ja |
@@ -497,7 +498,7 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 
 ## 6. Neue Tests und Werkzeuge
 
-- `tests/karten.regeln.test.ts`: Festes hält auf, nichts hängt über Kanten, Einrichtung steht trocken, Gleise fluchten, Bögen sind frei.
+- `tests/karten.regeln.test.ts`: Festes hält auf, nichts hängt über Kanten, Einrichtung, Zäune, Kisten und Tafeln stehen trocken, keine Pfützenreste, Gleise fluchten, Bögen sind frei.
 - `tests/karten.messen.ts`: Vollmessung beliebiger Karten, `tests/karten.verloren.ts`: still verlorene Wahrzeichen.
 - `e2e/orte.mjs`: freie Karten (`woods@5`), Türen (`tuer:mill`), `--je-ort`.
 
@@ -506,7 +507,12 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 - **Gleise, Kettenglieder:** U-förmige Glieder und das feine Gitter im Abgrund der Kette sind Absicht.
 - **Versunken:** Pilze, Ruinen und Wrackteile unter Wasser oder tief im Abgrund sind Kulisse außerhalb der Laufwege.
 - **Leer:** Die gemeldeten Räume haben nichts Hohes, sind im Bild aber durch Boden, Wasser oder Kleinteile unterscheidbar.
-- **Luft:** 495 Berührstellen auf 339 Karten, in der Mitte 0,39 m, neun von zehn unter 0,82 m, die weiteste 2,5 m. Es sind Rohre, Glockengestelle, Treibholz und Karren, deren sichtbares Modell flacher ausläuft als der Körper.
+- **Fehlende Wahrzeichen:** In den übrigen 122 Räumen fehlt ein Stück, das eine Szene wollte, weil es keinen freien Platz gibt. Im Bild ist keiner dieser Räume kahl oder unverständlich. Mehr Dinge hineinzuzwingen würde Wege verengen.
+- **Ufer:** Kerzen und Tafeln am Rand der weiten Becken im Heiligtum bleiben, sonst wäre das Becken trocken.
+- **Boot in „Onnos Sommerküche“** (`sea_dill`): liegt im Becken, das Heck berührt die Einfassung.
+- **Luft:** 492 Berührstellen auf 339 Karten, in der Mitte 0,40 m, neun von zehn unter 0,82 m, die weiteste 2,5 m. Es sind Rohre, Glockengestelle, Treibholz und Karren, deren sichtbares Modell flacher ausläuft als der Körper.
+- **Steckt, pfosten, weg:** Es bleiben ein Feuerbecken an einer Turmruine (Wald 14, 0,08 m² Berührung), drei Leinenpfosten an Bögen und einer Ruine (`valtheris_printers`, `sea_sailmakers`), im Bild unauffällig, und der Anfang der Fußspur in `sanctum_mushrooms`: Die Spur beginnt neben dem Käfig und muss nicht betreten werden, wie am Ausgangsstand.
+- **Schwebt:** Es bleiben Stücke, die zu gut der Hälfte über eine Kante reichen. Im Wald stehen sie in unbegehbarem Fels, Wald oder Ruinengelände, in Valtheris und an der Kette sind es Trümmer, Felsen, Standbilder und der große Nagel, die auf der Kante aufsitzen. 18 dieser Stellen sind vergrößert angesehen.
 - **Durch:** Einzelne Treppen, Altäre, Säcke bleiben ohne Körper, weil sonst ein Weg oder eine Fußspur versperrt wäre.
 - **Licht:** Pilzringe leuchten aus ihrer Mitte, der Balkon am großen Nagel aus der Glut im Boden.
 - **Feuer und Maschinen:** Flammen, Räder und Hämmer laufen im Takt, Tests `render.motion` und `render.environment`.
@@ -518,14 +524,15 @@ Je Gebiet die Startwerte 1 bis 30, alle vermessen (M). Im Bild ist jeder Ort je 
 
 ## 9. Für andere Bereiche
 
-- **Karten 2 (P6):** `quests.beats.run` „levers in einem Auftrag der Art dark (Gebiet 4)“, Zitadelle, Startwert 101: 174 s bei Grenze 130. Eingegrenzt auf den Merge `5bdcd5a1` („karten-2, Zwischenstand“): davor 112 s, danach 182 s. Auf diesem Zweig war der Fall vor dem Einmischen grün (114 s).
 - **Karten 2 (P6):** Die Regeln in `firm.ts`, `trim.ts` und `crown` wirken auch in Aschelande, Wüste, Zitadelle, Frostkrone und Morgenland. Still verlorene Wahrzeichen dort zeigt `GEBIET=ashlands npx vite-node tests/karten.verloren.ts`.
 - **Karten 2 (P6):** Gleisstücke mit Länge null am Knick mancher Strecken der Aschelande (`ashlands_kit.ts` `rails`), unsichtbar und ohne Folgen.
-- **Bosse:** `ai.doors.a` „belfry: wer die Regel nutzt, gewinnt spürbar schneller“: 240,8 s statt höchstens 220,1 s. Rot auch auf dem zusammengeführten Stand `51d892b4`, vor dem Einmischen hier grün.
 - **Leute und Tiere:** Die Decke des Maultiers wirkt in Valtheris grell rot-orange.
 
 ## 10. Für den Lead
 
+- **Gemeinsame Tore:** Seit `73e13ee0` gehört ein Tor manchmal zwei Räumen (`also`). Einige Tests suchten es nur über `roomId`; dadurch waren `world.generator`, `world.quests`, `world.climb` und `world.ways` nach dem Einmischen von `4bf43cc5` rot, die Karten selbst waren in Ordnung. `world.generator`, `world.quests`, `world.climb`, `world.events` und `world.director` sind wortgleich aus `claude/nach-karten-1` übernommen. `world.ways` ist genauso umgestellt (`bars`) und fehlt dort noch. Keine Grenze ist geändert.
+- Die 20 gemeldeten Waldstellen sind groß angesehen. Echte Fehler waren Zäune, Kisten und Schilder im Wasser und Pfützenreste (Nr. 34, 35). Kein Fehler: der Pilzstamm auf dem Ufer (`doors_mill`, Raum 4), der Stamm in `hunt_banner`, Raum 3 (er ist das Tor) und Dinge, die nah beieinanderstehen, sich am Modell aber nicht berühren.
+- Die Nachprüfung N5 arbeitet auf `claude/nach-karten-1` schon weiter an diesen Regeln (`shore.ts`, `ashore.ts`, `trim.ts`). Dieser Bericht beschreibt den Stand davor, einschließlich des Hauptzweigs `4bf43cc5`.
+- Die doppelten Gitter auf kurzen Wegen der Kette sind inzwischen im Hauptzweig gelöst (`73e13ee0`).
 - In `trim.ts` sind neu: `beds`, `moored`, `inLine` und die Wegprobe in `brim` (eigener Commit). `world.ways` sanctum und `world.quests` sea_lures sind damit grün.
 - Eine Nachricht an deine Session ließ sich von hier nicht zustellen (vertrauenswürdiges Gerät verlangt), darum steht alles hier.
-- Doppelte Gitter auf kurzen Wegen der Kette (freie Karte 3, Raum 7): Beide Räume setzen ihr Tor, dazwischen liegen 2 m. Es funktioniert, sieht aber doppelt aus. Ein Tor wegzulassen wäre ein Eingriff in die Kampfregeln, darum nicht geändert.
