@@ -37,7 +37,7 @@ Neue Ketten im Bauplan: Bart (Aschetyrann, Bootswärter, Jäger, Netzmeister, Sc
 | high_priest | nichts | Robe | Kragen und Überwurf auf den Armen |
 | raven_hunter | nichts | zerfetzter Rocksaum | Federkragen |
 | archive_warden | Löschhütchen | Robe samt Enden der Stola | – |
-| bath_warden | nichts | Kleid mit Schürze, Handtuch vorn und hinten, Haarknoten | – |
+| bath_warden | nichts | Kleid mit Schürze, Handtuch vorn und hinten, Pferdeschwanz | – |
 | belfry_warden | Glockenseil | Stofflatz | Beinplatten, kurzer Bart |
 | boat_warden | Netz | Ölmantel, Bart | – |
 | forge_warden | nichts | Mantel | kurzes Haar unter dem Helm |
@@ -62,8 +62,16 @@ Neue Ketten im Bauplan: Bart (Aschetyrann, Bootswärter, Jäger, Netzmeister, Sc
 | cap_twins, twin_image | Hutfeder | Rockschöße beider Farben | – |
 | cap_watcher | Umhang | Rock | Haar unter der Kapuze |
 
+## Geprüft
+
+Jede Figur in Ruhe, Gang, zwei Angriffen, Taumeln und Sturz von vorn, seitlich und hinten; Hirsch, Schmied und Orakel zusätzlich vergrößert mit sechs Bildern je Bewegung. Erst dabei gefunden und behoben: Hosen vor dem Schurz (Schmied, Bootsmann), zackende Borte der Frostamme, falsch verteilte Rockbahnen, verrutschte Pupillen, offene Innenseiten bei Orakel, Jäger und Aschetyrann. Es rechnen nur Ketten, an denen etwas hängt (`anim/worn.ts`).
+
 ## Offen
 
+- **bath_warden:** Im letzten Bild des Sturzes blitzt vor der Schürze kurz ein kleiner Splitter des eingeklappten Eises aus Phase 2 auf.
+- **forge_warden, bath_warden:** Beim weiten Schritt nach hinten steht der Stiefel kurz am Saum heraus.
+
+- **hollow_stag, Test `bosses.a` (hs_kick):** Der Tritt trifft laut Test zu ungenau. Das war schon auf dem Ausgangsstand `70b2a712` so.
 - **cap_ferryman:** Die Zöpfe sind in der Vorlage mit dem Hemd verwachsen. Sie schwingen deshalb nur zu gut einem Drittel mit, sonst zögen sich Fäden.
 - **cap_quarter:** Der Bauplan hat keine Ketten; die drei Pelze bewegt er über eigene Knochen. Sie wirken schwer und schwingen kaum. Nicht Teil dieses Auftrags.
 - **npc_osric, npc_frauke:** Dieselben Personen wie councilman und chain_daughter, aber Dateien von H2. Damit beide gleich schwingen, dieselben `hang`-Einträge übernehmen.
