@@ -150,6 +150,9 @@ Zweite Session (N2), Zweig `claude/nach-leute`, Auftrag `nachpruefung/N2.md`. Ei
 | N15 | Dorfleute als Fischer | Das Seil schwebte vorn eine Handbreit vor der Brust und versank hinten im Rücken | Es folgt jetzt dem Leib von der Schulter zur Hüfte. Test | `56c3a636` |
 | N16 | Holzfäller als Spielmann, sitzend | Das gelbe Hemd stach hinten durch die Weste | Weste unten weiter | `56c3a636` |
 | N17 | `fleet_captain` | In Bewegung blickte man an einer Stelle durch das mittlere Netz, der Test `figures.durchblick` war auf dem Hauptzweig rot | `rueckseiten.mjs` erneut gerechnet | `fc4acf52` |
+| N18 | Frauke und `chain_daughter`, Brauen | Unterkante gezackt, heller Splitter an der Schläfe, dunkler Zacken innen (Hinweis des Leads) | Farbkanten der Vorlage. Haut darüber, Brauen neu gezeichnet; sie folgen Punkt für Punkt der Stirn (neue Angabe `tight` in `nachbessern.mjs`). Alle übrigen Gesichter angesehen: keine weitere Figur betroffen. Test | `23775e73` |
+| N19 | Lore; Holzfäller | helle Splitter um Lores Brauen und orange Flecken am Haubenrand; rote Splitter an Wange und Braue des Holzfällers | umgefärbt, Tests | `23775e73` |
+| N20 | Maera (Umhang), Seraphe (Rock), Runa (Mantelschöße) | Der Saum klappte bei manchen Startwerten um, bei Runa bis 168°, bei Maera 64°, bei Seraphe 61° (N3, Fund F4) | Kettenspitzen lagen bis 16 cm unter dem Boden; Eintrag `hem`. Danach höchstens 44°. `figures.saum` prüft die drei mit | `23775e73` |
 
 ### Bleibt so
 
@@ -157,6 +160,12 @@ Zweite Session (N2), Zweig `claude/nach-leute`, Auftrag `nachpruefung/N2.md`. Ei
 - Finns Rußfleck steht im Profil einen Hauch vor der Wange.
 - Bei Onno ist hinten links an der Hüfte ein kleiner Streifen anders eingefärbt als das Hemd.
 - Mit `outline=hull` zeigt `figures.html` schwarze Keile an manchen Figuren. Im Spiel gibt es sie nicht, dort entsteht der Umriss aus der Tiefe.
+
+### Nachgemessen, ohne Befund
+
+- **Saum bei `councilman` und Osric:** Die Ketten enden zwar 38 cm unter dem Boden, aber kein Punkt der Modelldatei hängt an ihnen. Der Rock ist fest und kann nicht umklappen. Ebenso bei Bruna, Henrike, Ysolde (Rock), Onno, Arnulf und der verlorenen Seele.
+- **Augen in den groben Stufen (N3, Fund F2):** Bei allen Bewohnern, Begleitern und Hauptfiguren mit gezeichneten Augen bleiben mittlere und ferne Stufe bei mindestens 80 % der Augenfläche des vollen Netzes. `marks` ist hier nicht nötig.
+- **`film_keeper_s`:** `figures.durchblick.e` meldet die Figur nicht mehr.
 
 ## Offen
 
@@ -169,8 +178,10 @@ Zweite Session (N2), Zweig `claude/nach-leute`, Auftrag `nachpruefung/N2.md`. Ei
 
 - **Oberfläche, Umgebung:** Der Fehler L20 steckte in `sightContour.ts` und betraf jede Kamera, die halb in einem Hindernis steht, nicht nur Gespräche.
 - **Bosse:** `fleet_captain`, `chain_father` und `chain_daughter` haben geänderte Modelldateien (L19, L27, L29). Mit der Nachprüfung auch `councilman` (N1, N13) und die Klasse `arcanist` (harte Kanten); G12 ist damit für alle bekannten Dateien erledigt.
-- **Bosse, rot auf dem Hauptzweig auch ohne diesen Zweig:** `figures.seabosses`, „trifft im Bild der Auslösung nach vorn“: `fc_fogstep` reicht 1,27 m vor, verlangt sind 1,5 m (fünf von fünf Läufen).
-- **Gegner, rot auf dem Hauptzweig auch ohne diesen Zweig:** `figures.durchblick.e`, `mist_witch`: 239 cm² offen in Bewegung, seit der Saum der Gewänder geändert ist (`242cc5b2`). Vermutlich fehlt der Lauf von `rueckseiten.mjs mist_witch`.
+- **Bosse, erledigt:** `figures.seabosses` (`fc_fogstep` reichte 1,27 m statt 1,5 m vor) war zwischenzeitlich rot und ist auf dem heutigen gemeinsamen Stand grün.
+- **Gegner, erledigt:** `figures.durchblick.e` (`mist_witch`, 239 cm² offen in Bewegung) war zwischenzeitlich rot und ist auf dem heutigen gemeinsamen Stand grün.
+- **Helden:** `soulcaller` und `arcanist` haben Ketten bis 39 und 14 cm unter dem Boden; beim Seelenrufer klappten Umhang und Vorderbahn in 12 von 40 Proben über 60° um. Abhilfe: Eintrag `hem`.
+- **Karten, rot auf dem Hauptzweig auch ohne diesen Zweig:** `render.kosten`, Dreiecke: Frostkrone 97.731, erlaubt sind 96.714 (Wald mal 1,1). Vermutlich seit den letzten Kartenänderungen.
 - **Bosse, schwankt:** `figures.hoerner`, `fg_fade`, fiel einmal im großen Lauf durch und war danach sechsmal grün. Der Körper startet mit zufälliger Phase (`Math.random` in `anim/body.ts`), die Grenze von 5 % liegt wohl knapp.
 - **Bosse:** Gemalte Gesichter einiger Bosse stehen von der Seite 15 bis 40 mm vor der Haut, z. B. `net_master` und `mill_warden` (gemessen, nicht angesehen). Abhilfe wäre `hug: 1` wie bei N4.
 - **Oberfläche:** Ist der Begleiter oben außerhalb des Bilds, liegt seine Sprechblase über der Lebensleiste (Prolog, Rasthaus, 852×393).
