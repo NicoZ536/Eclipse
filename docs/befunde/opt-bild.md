@@ -25,7 +25,7 @@ node e2e/bildlast.mjs zeig /tmp/nachher gefecht            # Durchgänge, Hochla
 - **Kein Warten mehr auf die Grafikeinheit:** Beim Laufen musste Safaris Grafikprozess 0,54-mal je Bild warten, bis die Grafikeinheit alles davor fertig hatte, also rund 32-mal je Sekunde. Im Kampf auf der Stelle war es 0,2-mal je Bild. Vorbereiten und Zeichnen liefen dann nacheinander statt nebeneinander. Ursache waren Indexlisten, deren Teilstücke nicht auf 4 Byte ausgerichtet waren. Jetzt kommt das in keiner Szene mehr vor.
 - **Weniger Speicherverkehr:** Je Bild entfallen auf dem iPhone rechnerisch 27,5 von 105 MB, die der Grafikchip nur lud, um sie sofort zu überschreiben.
 - **Hinter Fenstern ruht die Welt:** Tasche, Held, Karte, Läden und alle anderen Fenster füllen das Telefon lückenlos. Dahinter wurde trotzdem mit vollem Bildtakt gezeichnet, jetzt einmal je Sekunde.
-- **Im Kampf 60 Bilder auf dem Telefon**, auch wenn die Anzeige 120 könnte. Betroffen ist nur, wer in Safari 120 eigens eingeschaltet hat.
+- **120 Bilder nur mit Reserve:** Ein Telefon bleibt auch im schweren Gefecht bei 120, solange die gemessene Zeit reicht. Sonst läuft die ganze Karte gleichmäßig mit 60. Betroffen ist nur, wer in Safari 120 eigens eingeschaltet hat. Siehe „Bildtakt auf dem Telefon“.
 - **Bild unverändert:** Alle Vergleiche sind bildpunktgleich (Abschnitt „Abnahme“).
 - **30 Bilder nach wildem Kampf:** Das Spiel begrenzt an einer 60-Hz-Anzeige nie selbst auf 30. Einrasten kann es trotzdem, siehe „Die 30 Bilder“.
 - **Nichts davon ist auf einem iPhone gemessen.** Alle Zahlen sind gezählte oder gerechnete Arbeit. Wie Safari damit umgeht, ist im Quelltext von ANGLE und WebKit (Stand 29.12.) nachgelesen. Das iPhone kann eine ältere Fassung haben.
@@ -36,7 +36,7 @@ node e2e/bildlast.mjs zeig /tmp/nachher gefecht            # Durchgänge, Hochla
 | 1 | Hochladen von Teilstücken | Sind Anfang oder Länge nicht durch 4 Byte teilbar, schreibt ANGLE auf Apple-Chips unmittelbar in den Puffer. Es wartet dafür auf die Grafikeinheit und beendet den laufenden Durchgang. | auf das Raster erweitert (`core/context.ts`), Listen mit gerader Länge (`tileSheet.ts`, `sightCut.ts`) |
 | 2 | Laden der Puffer | Das Auflösen der Kantenglättung ist auf Metal ein eigener Durchgang, der Farbe, Tiefe und Stencil seines Ziels erst lädt. Auch die Leinwand wurde vor dem Schlussbild geladen. | gelöscht statt geladen (`core/context.ts`, `post.ts`) |
 | 3 | Bilder, die niemand sieht | Welt hinter bildschirmfüllenden Fenstern und hinter dem Dreh-Schild | ruht (`Renderer.cover`, `UI.look`) |
-| 4 | Bildtakt | Auf 120-Hz-Anzeigen kämpfte das Telefon mit bis zu 120 Bildern, bis es nicht mehr ging | im Kampf 60 (`pacing.ts`, `thrifty`) |
+| 4 | Bildtakt | Auf 120-Hz-Anzeigen wechselte das Telefon mit jedem schweren Kampf zwischen 120 und 60 | nach Reserve, je Karte gleichmäßig (`pacing.ts`, `reserve.ts`) |
 | 5 | `flat`-Werte in den Effekt-Shadern | WebGL nimmt den letzten Eckpunkt, Metal nur den ersten: ANGLE baut dafür eigene Indexlisten in einem Rechendurchgang | auf den ersten Eckpunkt gestellt (`core/context.ts`) |
 | 6 | Turmlicht im Weltshader | nur in der Wüste am Leuchtturm gebraucht, stand aber überall in jedem Welt- und Bodenshader | nur noch dort. Welt 1530 → 1257 Befehle und 12 → 9 Texturzugriffe, Boden 1957 → 1685 und 30 → 27, über alle Zweige gezählt. Gerechnet wurde es auch vorher nur dort; kleiner wird vor allem, was übersetzt werden muss. |
 | 7 | Goldkante im Figurenshader | für jeden Bildpunkt gerechnet, dann mit 0 malgenommen, weil die Nachbearbeitung sie zeichnet | übersprungen, 32 von 1406 Befehlen |
@@ -86,9 +86,20 @@ Hinter einem Fenster auf dem Telefon: 1 gezeichnetes Bild je Sekunde statt des v
 - **Was am ehesten dahintersteckt:** das Warten aus Punkt 1. Solange die Kamera sich bewegt, addieren sich das Vorbereiten im Grafikprozess und das Zeichnen. Passt beides nur nebeneinander in 16,7 ms, fällt das Bild auf 30. Das ist ein Schluss aus dem Quelltext, kein Messwert vom Gerät.
 - Das Modell zum Einrasten nimmt an, wie iOS taktet. Weniger Arbeit je Bild macht es in jedem Fall unwahrscheinlicher.
 
+## Bildtakt auf dem Telefon
+Gilt nur für Anzeigen über 60 Hz und die Einstellung „Auto“. „60“ geht immer vor.
+- **Genug Reserve:** Es bleibt bei 120, auch im schweren Gefecht.
+- **Zu wenig:** Braucht das mittlere Bild über acht Sekunden mehr als die halbe Taktzeit zum Rechnen (4,2 ms) oder mehr als drei Viertel zum Zeichnen (6,3 ms), oder verfehlt das Bild anhaltend den Takt, gilt 60 bis zum Ende der Karte. Beim Betreten und Verlassen eines Kampfs wechselt nichts.
+- **Erwärmung:** Braucht dieselbe Art Szene nach mindestens zwei Minuten 30 % und wenigstens 0,8 ms länger zum Zeichnen als am Anfang, geht es ebenso auf 60, in der Rechnung bevor ein Bild den Takt verfehlt.
+- **Zurück auf 120** nur mit der nächsten Karte. Hielt eine Mission die 120 nicht, beginnt die nächste gleich mit 60, bei wiederholtem Scheitern die nächsten zwei, vier, acht. So fällt der Wechsel nicht in jede Mission.
+- **Unter 60** nur, wenn das System selbst bremst.
+- Beim Zeichnen gilt drei Viertel statt der Hälfte, weil Safari nur die Fertigmeldung samt Umweg über den Grafikprozess liefert. Mit der Hälfte fiele das Bild womöglich ohne Not auf 60. Der richtige Wert zeigt sich erst am Gerät (Spalte „Grafik ms“ mit `?messen`).
+- Gemessen wird einmal je Sekunde und nur, solange es über den Takt entscheidet.
+- Geprüft in `tests/render.reserve.test.ts`, mit einem gerechneten Telefon.
+
 ## Der Auflösungsregler
 - Unverändert ist, wie er senkt und zurückkehrt. Seine Regeln sind durch Tests festgelegt, und die Modellrechnung gab keinen Anlass, daran zu drehen.
-- „Vorher verhindern“ heißt hier: weniger Arbeit je Bild (Punkte 1, 2, 5), keine Bilder, die niemand sieht (3), und im Kampf kein doppelter Bildtakt (4). Das wirkt immer und ist nie zu sehen.
+- „Vorher verhindern“ heißt hier: weniger Arbeit je Bild (Punkte 1, 2, 5), keine Bilder, die niemand sieht (3), und ein doppelter Bildtakt nur mit Reserve (4). Das wirkt immer und ist nie zu sehen.
 - Ein Regler, der nach gemessener Wärme vorsorgt, braucht ein Signal vom Gerät. Dafür schreibt das Messblatt jetzt jede Sekunde die Grafikzeit mit, nicht nur in stockenden Bildern.
 
 ## Am Gerät
@@ -104,7 +115,7 @@ Mit `?messen` öffnen, 15 bis 20 Minuten spielen, darin ein wilder Kampf und dan
 - **L4:** Geändert habe ich `ui/UI.ts` (`look`, `reveal`) und `contracts/app.ts` (`cover`, freiwillig).
 
 ## Für den Lead
-- Im Kampf zeichnet das Telefon jetzt höchstens 60 Bilder, auch in der Einstellung „Auto“. Wer 120 ausdrücklich will, bräuchte eine dritte Einstellung. Ich halte sie für unnötig.
+- Die Bildrate hat jetzt drei Einstellungen: „Auto“, „60“ und „So hoch wie möglich“. Die dritte ist für alle, die 120 auch ohne Reserve wollen. Alte Spielstände passen unverändert, ohne Angabe gilt „Auto“.
 - Rauminhalt, Schatten, Leuchthof, Kantenglättung und Schärfe sind unverändert.
 
 ## Quellen

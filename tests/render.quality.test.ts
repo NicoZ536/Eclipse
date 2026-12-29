@@ -175,10 +175,6 @@ describe('Bildtakt', () => {
     for (const hz of [60, 90, 120]) { const T = 1000 / hz, s = new Screen(new Pacer(), hz); s.run(3, () => 5, { whole: true }); const r = s.run(60, () => 5, { whole: true, wake: 3 }); expect(Math.abs(r.drift)).toBeLessThan(T * 1.5); expect(Math.max(...r.steps.map((x) => Math.abs(x - T)))).toBeLessThan(0.75); }
     const s = new Screen(new Pacer(), 107); expect(Math.abs(s.run(60, () => 4).drift)).toBeLessThan(15); // unbekannter Takt: Die Zeit stimmt trotzdem
   });
-  it('kämpft auf dem Telefon mit gleichmäßig 60 und ist davor und danach sofort wieder bei 120; 60-Hz-Anzeigen bleiben bei 60', () => {
-    const count = (hz: number, thrifty: boolean) => { const p = new Pacer(), n = [0, 0, 0]; p.thrifty = thrifty; for (let i = 0; i < 30 * hz; i++) { const s = i / hz; if (p.step((i * 1000) / hz, 4, s >= 10 && s < 20) > 0) n[Math.floor(s / 10)]!++; } return n; };
-    const [before, fight, after] = count(120, true) as [number, number, number]; expect(before).toBeGreaterThan(1150); expect(fight).toBeGreaterThan(590); expect(fight).toBeLessThan(612); expect(after).toBeGreaterThan(1190); expect(count(120, false)[1]).toBeGreaterThan(1190); expect(count(60, true)).toEqual(count(60, false));
-  });
   it('überspringt Pausen ohne Sprung', () => { const p = new Pacer(); for (let t = 0; t < 2000; t += T120) p.step(t); expect(p.step(9000)).toBe(0.1); expect(p.step(9000 + T120)).toBeLessThan(0.02); });
   it('senkt auf 120 Hz erst den Takt, die Schärfe nur, wenn auch 60 nicht zu halten sind', () => {
     let g = strong(), s = new Screen(new Pacer(), 120); s.run(120, () => 14, { each: (ms) => g.frame(ms, 4) }); expect(g.scale).toBe(1); expect(s.p.every).toBe(2);
