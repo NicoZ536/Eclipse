@@ -80,7 +80,7 @@
 .gift-art{position:relative;display:grid;place-items:center;width:8.4rem;height:8.4rem;color:var(--c)}
 .gift-art::before{content:'';position:absolute;inset:14%;border-radius:50%;background:var(--void);border:1.5px solid var(--c)}
 .gift-art .icon{position:relative;width:44%;height:44%}.gift-rays{opacity:.6}
-.gift>b{max-width:100%;hyphens:auto;-webkit-hyphens:auto;align-self:center;font:500 1.4rem/1.12 var(--display);text-wrap:balance}
+.gift>b{max-width:100%;overflow-wrap:anywhere;align-self:center;font:500 1.4rem/1.12 var(--display);text-wrap:balance}/* große Schrift am Tablet: Das längste Wort bestimmt die Größe, getrennt wird nicht */@media (max-width:1040px){#ui:not(.phone) .gift>b{font-size:min(1.4rem,2.6vw)}}
 .gift-marks{display:flex;flex-wrap:wrap;justify-content:center;font-size:.98rem;line-height:1.2;color:var(--mist)}.gift-marks>*{font-style:normal;font-weight:500}/* der Punkt bleibt beim Umbruch am Zeilenende */.gift-marks>:not(:last-child)::after{content:'·';color:var(--faint);margin:0 .4em}.gift-marks em{color:var(--r)}.gift-marks i{color:var(--c)}.gift-marks strong{color:var(--gold)}
 .gift-desc{font-size:1.1rem;line-height:1.36;color:var(--mist);text-wrap:pretty}
 @media(hover:hover){.gift:hover{background:var(--slate)}}
