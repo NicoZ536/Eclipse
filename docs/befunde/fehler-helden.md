@@ -69,6 +69,7 @@ Eigene Rückschritte, vom vollen Testlauf gefunden und behoben: Rauchmäntel ohn
 - `Sculpt.patch` (F3) zeichnet auch Aufnäher anderer Figuren. Deren Tests sind grün, angesehen habe ich sie nicht.
 - `anim/chains.ts`: `rod` gilt für Begleiter und Bewohner mit Stäben ab 30 cm Überstand, `seat` für jeden Umhang, dessen erste Kapsel der Rumpf ist, also auch bei Gegnern und Bossen (P2–P4). Tests grün, Bilder nicht angesehen.
 - `slashes.ts` (F16) ändert auch volle Kreise der Gegner.
+- Im Hauptzweig (Stand der letzten Einmischung, ohne meine Änderungen nachgemessen) sind drei Tests rot, alle bei Gegnern: `figures.durchblick.e` für `fleet_captain` (161 cm² offene Rückseite) und `mist_witch` (239 cm²), dazu `figures.seabosses`: `fc_fogstep` reicht im Bild der Auslösung nur 1,27 statt 1,5 nach vorn (P3/P4).
 
 ## Alle 763 Stücke
 

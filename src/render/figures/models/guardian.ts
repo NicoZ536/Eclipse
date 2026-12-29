@@ -20,7 +20,7 @@ const IVORY: [string, string][] = [['#a0968a', '#7a7066'], ['#c0b5a2', '#8f8574'
 const GOLD = ['#806a48', '#a8854c', '#c49a52', '#deb056', '#eebc58', '#ffd474'];
 
 /** Beidhändig geführt bleibt die Waffe beim Ausweichen vor dem Leib: Am Rücken käme die zweite Hand nicht mehr an den Griff */
-const duck = (R: V3): ClipSet => ({ castUp: aloft, dodge: rehanded(DODGES.guardian!, () => ({ R, dR: [-0.62, 0.78, -0.05], L: [0.1, -0.38, 0.54] })) }), BOTH_HANDS = { hammer: duck([-0.04, -0.46, 0.46]), greatsword: duck([0.02, -0.34, 0.54]) };
+const duck = (R: V3): ClipSet => ({ castUp: aloft, dodge: rehanded(DODGES.guardian!, () => ({ R, dR: [-0.62, 0.78, -0.05], L: [0.1, -0.38, 0.54] })) }), BOTH_HANDS = { hammer: duck([-0.04, -0.46, 0.46]), greatsword: duck([-0.04, -0.34, 0.56]) };
 /** Strahlenkranz: flacher Reif mit Zacken um eine leere, dunkle Mitte; Stufe 0 ist ein Bruchstück, Stufe 5 ein doppelter Kranz. */
 function sunWheel(s: Sculpt, c: V3, t: number, gold: Paint) {
   const n = 16, have = [7, 10, 13, 16, 16, 16][t]!, R = 0.27 + t * 0.012, sk = 'x_sun'; s.at(c, [0, 0, 0], 1, () => {
