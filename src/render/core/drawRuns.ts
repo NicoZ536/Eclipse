@@ -18,15 +18,15 @@ interface MultiDraw { multiDrawElementsWEBGL(mode: number, counts: Int32Array, c
 /** Exemplare je Abschnitt, zur Längenliste des Stapels */ const TIMES = new WeakMap<Int32Array, Int32Array>();
 /** Ohne die Erweiterung zeichnet Three.js jeden Abschnitt einzeln und ohne Exemplare; dann bleibt es bei der gewöhnlichen Liste */ export const runs = { on: false };
 
-/** Je Stapel: Zähler und Beginn je Dreiecksliste, wiederverwendet */ const DESKS = new WeakMap<THREE.BatchedMesh, { size: Int32Array; at: Int32Array; order: Int32Array }>();
+/** Je Stapel: Zähler und Beginn je Dreiecksliste, wiederverwendet */ const DESKS = new WeakMap<THREE.BatchedMesh, { size: Int32Array; at: Int32Array; order: Int32Array; shown: Int32Array }>();
 /** Liste der sichtbaren Dinge schreiben wie `BatchedMesh._updateDrawParameters`, gleiche Dreieckslisten zusammengefasst. Nur für Stapel ohne eigene Sichtprüfung und Sortierung; true = erledigt */
 export function listRuns(mesh: THREE.BatchedMesh): boolean {
   const b = mesh as unknown as Raw, info = b._instanceInfo, geo = b._geometryInfo; if (!runs.on || info.length > 65534 || mesh.sortObjects || mesh.perObjectFrustumCulled || (mesh.material as THREE.MeshBasicMaterial).wireframe) return false; if (!b._visibilityChanged) return true;
-  let d = DESKS.get(mesh); if (!d || d.size.length < geo.length) DESKS.set(mesh, (d = { size: new Int32Array(geo.length), at: new Int32Array(geo.length), order: new Int32Array(geo.length) }));
-  const { size, at, order } = d, starts = b._multiDrawStarts, counts = b._multiDrawCounts, ids = b._indirectTexture.image.data as unknown as Uint32Array, bytes = mesh.geometry.index!.array.BYTES_PER_ELEMENT; let times = TIMES.get(counts); if (!times) TIMES.set(counts, (times = new Int32Array(counts.length)));
-  let n = 0; for (const i of info) if (i.visible && i.active) { const g = i.geometryIndex; if (!size[g]!) order[n++] = g; size[g]!++; }
+  let d = DESKS.get(mesh); if (!d || d.size.length < geo.length || d.shown.length < info.length) DESKS.set(mesh, (d = { size: new Int32Array(geo.length), at: new Int32Array(geo.length), order: new Int32Array(geo.length), shown: new Int32Array(info.length) }));
+  const { size, at, order, shown } = d, starts = b._multiDrawStarts, counts = b._multiDrawCounts, ids = b._indirectTexture.image.data as unknown as Uint32Array, bytes = mesh.geometry.index!.array.BYTES_PER_ELEMENT; let times = TIMES.get(counts); if (!times) TIMES.set(counts, (times = new Int32Array(counts.length)));
+  let n = 0, m = 0; for (let i = 0; i < info.length; i++) { const q = info[i]!; if (!q.visible || !q.active) continue; const g = q.geometryIndex; shown[m++] = i; if (!size[g]!) order[n++] = g; size[g]!++; }
   let k = 0; for (let r = 0; r < n; r++) { const g = order[r]!; starts[r] = geo[g]!.start * bytes; counts[r] = geo[g]!.count; times[r] = size[g]!; at[g] = k; k += size[g]!; size[g] = 0; }
-  for (let i = 0; i < info.length; i++) { const q = info[i]!; if (q.visible && q.active) ids[at[q.geometryIndex]!++] = i; }
+  for (let j = 0; j < m; j++) { const i = shown[j]!; ids[at[info[i]!.geometryIndex]!++] = i; }
   for (let r = 0, s = 0; r < n; r++) { ids[r] = (ids[r]! & 65535) | ((s + 1) << 16); s += times[r]!; }
   b._indirectTexture.needsUpdate = true; b._multiDrawCount = n; b._multiDrawBytesPerElement = bytes; b._visibilityChanged = false; return true;
 }
@@ -38,8 +38,8 @@ export function runsOf(mesh: THREE.BatchedMesh): { start: number; count: number;
 
 /**
  * Am Anfang und nach einem Kontextverlust. Three.js kennt nur den Mehrfachaufruf ohne Exemplare, darum wird er hier umgeleitet, wenn zur Längenliste Exemplare gehören.
- * Dazu gilt für `flat` übergebene Werte die erste Ecke eines Dreiecks statt der letzten: Metal kennt nur die erste, ANGLE schriebe sonst jede Dreiecksliste solcher Effekte
- * in einem eigenen Rechendurchgang um und bräche dafür den laufenden Durchgang ab (`requiresIndexRewrite` in ContextMtl.mm). Unsere Werte sind an allen drei Ecken gleich.
+ * Dazu gilt für `flat` übergebene Werte die erste Ecke eines Dreiecks statt der letzten: Metal kennt nur die erste. ANGLE schriebe sonst zu jeder Dreiecksliste solcher Effekte
+ * beim ersten Zeichnen eine umsortierte Fassung, mit eigenem Rechenprogramm und Puffer (`requiresIndexRewrite` in ContextMtl.mm). Unsere Werte sind an allen drei Ecken gleich.
  */
 export function installDrawRuns(gl: THREE.WebGLRenderer) {
   const ctx = gl.getContext(), first = ctx.getExtension('WEBGL_provoking_vertex') as { provokingVertexWEBGL(m: number): void; FIRST_VERTEX_CONVENTION_WEBGL: number } | null; first?.provokingVertexWEBGL(first.FIRST_VERTEX_CONVENTION_WEBGL);

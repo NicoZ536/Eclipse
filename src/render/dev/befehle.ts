@@ -7,7 +7,7 @@ import '../../../tests/packs.all';
 import '../../sim/content';
 import type { GameSession } from '../../contracts/app';
 import type { LevelMap, MapSpec } from '../../contracts/sim';
-import { runs, runsOf } from '../core/drawRuns';
+import { listRuns, runs, runsOf } from '../core/drawRuns';
 import { LightPool } from '../core/lights';
 import { standOff } from '../core/size';
 import { createWorldUniforms } from '../core/world';
@@ -53,7 +53,7 @@ export function countMap(name: string, spec: MapSpec, tier: Tier = 'medium', asp
     pass(false); pass(true); out.spots++; out.maxCmds = Math.max(out.maxCmds, cmds); out.maxTris = Math.max(out.maxTris, tris);
   }
   // Rechenzeit der Umgebung im Lauf von Raum zu Raum
-  const way = map.rooms.slice(0, 6); if (way.length > 1) { const ms: number[] = []; let [x, z] = [way[0]!.x, way[0]!.z], to = 1; const cam = look(x, z, aspect), f = new THREE.Vector3(); for (let i = 0; i < 900; i++) { const w = way[to % way.length]!, dx = w.x - x, dz = w.z - z, l = Math.hypot(dx, dz); if (l < 1) to++; else { x += (dx / l) * 0.092; z += (dz / l) * 0.092; } const c = look(x, z, aspect); cam.position.copy(c.position); cam.quaternion.copy(c.quaternion); cam.updateMatrixWorld(); f.set(x, 0, z); const t = performance.now(); env.update(1 / 60, f, s, cam); env.root.traverse((o) => { const q = o.userData.sieve as Sieve | undefined; if (q) q.look(o.castShadow ? sun.shadow.camera : cam, o.castShadow ? cam : undefined); }); if (i > 100) ms.push(performance.now() - t); } ms.sort((a, b) => a - b); out.cpuMs = +ms[ms.length >> 1]!.toFixed(4); }
+  const way = map.rooms.slice(0, 6); if (way.length > 1) { const ms: number[] = []; let [x, z] = [way[0]!.x, way[0]!.z], to = 1; const cam = look(x, z, aspect), f = new THREE.Vector3(); for (let i = 0; i < 900; i++) { const w = way[to % way.length]!, dx = w.x - x, dz = w.z - z, l = Math.hypot(dx, dz); if (l < 1) to++; else { x += (dx / l) * 0.092; z += (dz / l) * 0.092; } const c = look(x, z, aspect); cam.position.copy(c.position); cam.quaternion.copy(c.quaternion); cam.updateMatrixWorld(); f.set(x, 0, z); sun.shadow.camera.position.set(x, 30, z); sun.shadow.camera.updateMatrixWorld(); env.update(1 / 60, f, s, cam); const t = performance.now(); env.root.traverse((o) => { const q = o.userData.sieve as Sieve | undefined; if (q) { q.look(o.castShadow ? sun.shadow.camera : cam, o.castShadow ? cam : undefined); listRuns(q.mesh); } }); if (i > 100) ms.push(performance.now() - t); } ms.sort((a, b) => a - b); out.cpuMs = +ms[ms.length >> 1]!.toFixed(4); }
   env.root.traverse((o) => { const m = o as THREE.Mesh, g = m.geometry as THREE.BufferGeometry | undefined; if (!g || !m.layers.isEnabled(0)) return; const n = (m as unknown as THREE.BatchedMesh).isBatchedMesh ? (m.castShadow ? 'Schattenstapel' : 'Stapel') : (m as THREE.InstancedMesh).isInstancedMesh ? 'Instanzen' : 'einzeln'; for (const [k, a] of [...Object.entries(g.attributes), ['index', g.index] as const]) { const buf = (a as THREE.BufferAttribute | null)?.array?.buffer; if (buf && !known.has(buf)) { known.add(buf); const mb = buf.byteLength / 1048576; out.mb += mb; const key = `${n}.${k}`; out.parts[key] = (out.parts[key] ?? 0) + mb; } } });
   env.dispose(); propCache.clear(); for (const t of [out.image, out.shadow]) for (const k of Object.keys(t) as (keyof Tally)[]) t[k] = +(t[k] / out.spots).toFixed(1); return out;
 }
