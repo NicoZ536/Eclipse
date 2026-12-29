@@ -11,7 +11,7 @@ export interface Field {
 const FILL_KIND: Record<number, number> = { [SOLID.void]: GROUND.stone, [SOLID.cliff]: GROUND.moss, [SOLID.forest]: GROUND.moss, [SOLID.water]: GROUND.shallow, [SOLID.lava]: GROUND.stone, [SOLID.ruin]: GROUND.dirt };
 /** Frostkrone: jenseits des Wegs liegt überall Schnee */ const SNOWED: Record<number, number> = { ...FILL_KIND, [SOLID.void]: GROUND.snow, [SOLID.cliff]: GROUND.snow, [SOLID.forest]: GROUND.snow, [SOLID.ruin]: GROUND.snow };
 /** Mindestabstand der Randzellen zur gezeichneten Kante */
-const EDGE = 0.25; /** Breite des Damms zwischen See und Abgrund */ const DAM = 3;
+const EDGE = 0.25; /** Grund schmaler Kanäle, der Spiegel liegt bei -0,18 */ const BED = -0.62; /** Breite des Damms zwischen See und Abgrund */ const DAM = 3;
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Wüste: 0 = Dünen, 1 = Tafelberg. Geländehöhe und Randmodelle lesen dieselbe Karte */
@@ -50,7 +50,11 @@ export function buildField(m: LevelMap): Field {
   }
   // Die Kamera steht fest im Südosten (+x+z): was vor der begehbaren Fläche liegt, darf sie nicht verdecken
   for (let i = 0; i < n; i++) { if (hc[i]! < 0.4) continue; const x = i % w, z = (i / w) | 0; for (let d = 1; d <= 9; d++) { const X = Math.round(x - d * 0.707), Z = Math.round(z - d * 0.707); if (X < 0 || Z < 0) break; if (!m.solid[Z * w + X]) { hc[i] = Math.min(hc[i]!, 0.25 + Math.max(0, d - 0.6) * 0.95); break; } } }
-  const H = blur(hc), at = (a: Float32Array, x: number, z: number) => { x = Math.min(w - 1.001, Math.max(0, x - 0.5)); z = Math.min(h - 1.001, Math.max(0, z - 0.5)); const X = x | 0, Z = z | 0, u = x - X, v = z - Z, i = Z * w + X; return (a[i]! * (1 - u) + a[i + 1]! * u) * (1 - v) + (a[i + w]! * (1 - u) + a[i + w + 1]! * u) * v; };
+  const H = blur(hc);
+  // Schmale Kanäle glättet das zu einer flachen Mulde, deren Grund stellenweise über den Spiegel ragt: Sie behalten ihr Bett
+  const deepest = (i: number) => { let d = 0; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) d = Math.max(d, toWalk.d[i + dx + dz * w] ?? 0); return d; };
+  for (let i = 0; i < n; i++) if (m.solid[i] && near[i] === SOLID.water && H[i]! > BED && deepest(i) <= 2) H[i] = BED;
+  const at = (a: Float32Array, x: number, z: number) => { x = Math.min(w - 1.001, Math.max(0, x - 0.5)); z = Math.min(h - 1.001, Math.max(0, z - 0.5)); const X = x | 0, Z = z | 0, u = x - X, v = z - Z, i = Z * w + X; return (a[i]! * (1 - u) + a[i + 1]! * u) * (1 - v) + (a[i + w]! * (1 - u) + a[i + w + 1]! * u) * v; };
   const cell = (x: number, z: number) => Math.min(h - 1, Math.max(0, Math.floor(z))) * w + Math.min(w - 1, Math.max(0, Math.floor(x)));
   return { w, h, sd, kind, near, sdAt: (x, z) => at(sd, x, z), fillAt: (x, z) => near[cell(x, z)]!, kindAt: (x, z) => kind[cell(x, z)]!, solidAt: (x, z) => x < 0 || z < 0 || x >= w || z >= h || !!m.solid[cell(x, z)],
     heightAt(x, z) {

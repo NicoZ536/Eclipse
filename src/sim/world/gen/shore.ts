@@ -13,7 +13,7 @@ const FLOODED: ReadonlySet<RegionId> = new Set(['sanctum']), SEA: ReadonlySet<Re
 const DRY = /^(flower_bed|wheat|haystack|candles|candle_wall|table|long_table|feast|bunk|child_bed|tent|dune_tent|sail_tent|campfire|torch|lantern|firewood|bookshelf|archive_shelf|book_pile|lectern|easel|drafting_table|garden_bench|cloth_line|laundry|bunting|lamp_line|bath_tub|glass_orbs|loom|sacks|flour_sacks|beehive|farmhouse|smoke_hut|hearth|chimney|bread_oven|wine_press|weapon_rack|pelt_rack|swing|veiled_mirror|memorial_stone)$/;
 /** Darf mitten im Becken stehen, nur nicht auf dessen Kante */ const EITHER = /^(well|statue|statue_giant|obelisk|monolith|cage|blind_mirror|frozen_fountain|altar|gearwork|stairs|boat|figurehead|giant_clam|tower_ruin|lighthouse|house_ruin|gatehouse|chimney|bell_frame|brazier|pillar|rune_stone|rock_large|crystal_blue|crystal_violet)$/;
 /** Luft bis zum Ufer in Metern; deckt das Ding so viel vom Tümpel zu, verschwindet er ganz statt als Rest hervorzuschauen; ebenso kleinere Reste (Felder) */
-const AIR = 1, MOST = 0.3, SMALL = 14, BROAD = 60, /** kleinere Pfützen (Felder) sind Reste */ CRUMB = 7;
+const AIR = 1, MOST = 0.3, SMALL = 14, BROAD = 60, /** kleinere Pfützen (Felder) sind Reste; im Wald, wo Wasser nie eingefasst ist, sieht auch ein Fleck von drei mal drei Feldern wie ein Loch aus */ CRUMB = 7, HOLE = 10;
 
 /** Weicht das Wasser vor einem Beet, kann der Brunnen daneben neu auf der Kante stehen: darum ein zweiter Durchgang */
 export const dryFeet = (m: LevelMap): LevelMap => { const next = drain(m); return next === m ? m : drain(next); };
@@ -23,7 +23,7 @@ function drain(m: LevelMap): LevelMap {
   for (let s = 0; s < pool.length; s++) { if (pool[s] || !wet(s)) continue; const id = size.length, part = [s]; pool[s] = id; for (let k = 0; k < part.length; k++) for (const d of [1, -1, w, -w]) { const j = part[k]! + d; if (!pool[j] && wet(j)) { pool[j] = id; part.push(j); } } size.push(part.length); }
   if (size.length < 2) return m;
   /** Pfützenreste: Wo ein Weg über einen Tümpel gemalt ist, blieben ein, zwei Felder Wasser mitten auf dem Boden stehen */
-  const crumb = size.map((v, id) => id > 0 && v < CRUMB); for (let i = w; i < pool.length - w; i++) if (crumb[pool[i]!] && [1, -1, w, -w].some((d) => m.solid[i + d] && m.fill[i + d] === SOLID.water)) crumb[pool[i]!] = false;
+  const crumb = size.map((v, id) => id > 0 && v < (m.regionId === 'woods' ? HOLE : CRUMB)); for (let i = w; i < pool.length - w; i++) if (crumb[pool[i]!] && [1, -1, w, -w].some((d) => m.solid[i + d] && m.fill[i + d] === SOLID.water)) crumb[pool[i]!] = false;
   /** Loses am Rand eines größeren Gewässers: Hier weicht das Ding, sonst risse ein Kerzenstummel einen Kanal auf */
   const adrift = new Set(m.props.filter((p) => !p.hidden && p.collide <= 0 && /^(candles|book_pile|firewood|flour_sacks|glass_orbs)$/.test(p.kind) && size[pool[Math.floor(p.z) * w + Math.floor(p.x)]!]! > BROAD));
   if (adrift.size) { const at = new Set([...adrift].map((p) => `${p.x},${p.z}`)); m = { ...m, props: m.props.filter((p) => !adrift.has(p)), lights: m.lights.filter((l) => !at.has(`${l.x},${l.z}`)) }; }

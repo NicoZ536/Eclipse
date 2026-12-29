@@ -186,9 +186,9 @@ function tidy(m: LevelMap, o: Limits): LevelMap {
   /** Hinter einer vereisten Tür steht eine gemauerte Halle, die der Kartenbau nicht kennt: Dort rückt nichts nach außen in die Wand */ const halls = m.rooms.filter((r) => r.tags.includes('annex')), walled = (x: number, z: number, t: { x: number; z: number }) => halls.some((r) => { const d = hypot(x - r.x, z - r.z); return d < r.r + 4 && hypot(t.x - r.x, t.z - r.z) > d + 0.02; });
   rest.sort((a, b) => b.rank - a.rank || a.n - b.n); const to = new Map<number, PropPlacement | null>(); let firm = false, /** nur wenn wirklich Festes rückt */ ways: ((p: PropPlacement) => boolean) | null = null;
   for (const { s, n } of rest) {
-    const p = m.props[n]!; if (!all.free(s) && RAILS.test(p.kind)) {
+    const p = m.props[n]!, /* Bewuchs, Fels und Bäume haben ringsum Platz und rücken schon bei weniger */ touch = rooted(p.kind) ? 0.01 : TOUCH; if (!all.free(s, touch) && RAILS.test(p.kind)) {
       if (inLine(s, (q) => all.free(q))) to.set(n, { ...p, x: s.x, z: s.z, scale: s.scale }); else if (all.worst(s) > 0.03) { to.set(n, null); continue; }
-    } else if (!all.free(s)) {
+    } else if (!all.free(s, touch)) {
       const x = s.x, z = s.z, i = cell(x, z), wild = rooted(p.kind) || !!m.solid[i], air = (ax: number, az: number, t: { x: number; z: number }) => Math.min(9, ...bodiesOf({ ...p, x: ax, z: az }).map((b) => bodyDist(b, t.x, t.z))); let ok = false;
       const room = () => p.collide <= 0 || (p.kind === 'wind_stone' /* steckt sonst im Tor fest; ob alle Wege bleiben, prüft der Schluss */ || (ways ??= offRoad(m))({ ...p, x: s.x, z: s.z })) && !stand.some((t) => { if (Math.abs(t.x - s.x) > 6 || Math.abs(t.z - s.z) > 6) return false; const d = air(s.x, s.z, t); return d < 1.3 && d < air(x, z, t); });
       for (const r of p.kind === 'wind_stone' ? STRIDES : INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && all.free(s, HINT) && (wild || (!inWall(m, s) && overhang(m, s) < 0.28)) && !walled(x, z, s) && (p.collide <= 0 || !inward(x, z, s)) && room(); } }

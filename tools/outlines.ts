@@ -36,7 +36,7 @@ export function outline(list: THREE.BufferGeometry[], scale = 1, share = 0.5): R
 /** Farbwelten, deren Schnee, Sand oder Laub ein Modell verändern kann */
 const LOOKS = [THEMES.woods, THEMES.valtheris, THEMES.sanctum, THEMES.ashlands, THEMES.citadel, THEMES.frostcrown, THEMES.lightsands, THEMES.undercity];
 /** Ausladendes mit dünnen Ästen oder Streben: Die Nachlese (gen/trim) sieht es genauer als der Kartenbau */
-export const TWIGGY = ['tree_twisted', 'tree_dead', 'tree_pine', 'charred_tree', 'bridge_rail', 'gearwork'];
+export const TWIGGY = ['tree_twisted', 'tree_dead', 'tree_pine', 'charred_tree', 'bridge_rail', 'gearwork', 'swing', 'easel'];
 export const propRows = (kind: string, share = shareOf(kind)): Row[] => Array.from({ length: PropDefs[kind as keyof typeof PropDefs].n }, (_, v) => outline(LOOKS.map((t) => propGeometry(kind, v, t)), 1, share));
 
 const RES = ['seaamber', 'moonwood', 'valtherite', 'tidepearl', 'emberglass', 'voidcore', 'wintersilver', 'sunglass', 'dawnamber', 'bellbrass'];
