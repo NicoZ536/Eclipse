@@ -4,7 +4,7 @@ import { cutList, steps } from './cuts';
 import type { Script } from './script';
 
 /** am Feuer · Brannoc schleift · Talla gibt Brot · Reesa und die Sonne · Kuschel · Gizmo auf dem Umhang · das Portal · die beiden Kater */
-const D = [5.6, 4, 5.8, 5, 7.8, 7, 6.2, 7.4] as const, AT = D.map((_, i) => D.slice(0, i).reduce((a, b) => a + b, 0)), DUR = AT[7]! + D[7], S = 'b_citadel';
+const D = [5.6, 4, 5.8, 5, 7.8, 8, 6.2, 7.4] as const, AT = D.map((_, i) => D.slice(0, i).reduce((a, b) => a + b, 0)), DUR = AT[7]! + D[7], S = 'b_citadel';
 const cap = (cut: number, from: number, to: number, text: string) => ({ from: AT[cut]! + from, to: AT[cut]! + to, text });
 const NAMES = ['feuer', 'schleifstein', 'brot', 'sonne', 'kuschel', 'gizmo', 'portal', 'warten'];
 export const SCRIPT: Script = {
@@ -13,7 +13,7 @@ export const SCRIPT: Script = {
   captions: [
     cap(0, 1.2, 4.8, 'Der letzte Abend, bevor es zur Zitadelle geht.'), cap(1, 0.5, 3.6, 'Brannoc schleift eure Waffen, jede zweimal.'),
     cap(2, 0.5, 4.6, 'Talla verteilt Brot: „Esst! Hungrig zieht hier keiner los!“'), cap(3, 0.6, 4.4, 'Morgen soll die schwarze Sonne wieder hell werden.'),
-    cap(4, 3.4, 7, 'Kuschel legt sich zu euch ans Feuer.'), cap(5, 0.6, 3.6, 'Talla wollte gerade ihren Umhang anziehen.'), cap(5, 4.4, 6.5, 'Jetzt liegt Gizmo darauf.'),
+    cap(4, 2.6, 6.2, 'Kuschel setzt sich zu euch ans Feuer.'), cap(5, 0.8, 4.2, 'Talla wollte gerade ihren Umhang anziehen.'), cap(5, 4.9, 7.2, 'Jetzt liegt Gizmo darauf.'),
     cap(6, 0.8, 4.2, 'Am Morgen öffnet Reesa das Portal zur Zitadelle.'), cap(7, 1.4, 5.2, 'Kuschel und Gizmo halten euch den Platz am Feuer frei.'),
   ],
   cues: [...steps('foot_stone', 0.3, 0.9, [0.6, 1.2])],

@@ -6,14 +6,14 @@ import { line } from '../../../film/curve';
 import { noise3 } from '../../core/noise';
 import { THEMES } from '../../environment/theme';
 import { SURF, type Paint } from '../../geo/Geo';
-import { box, ico, lathe, Part, plate, tube } from '../../geo/Part';
-import { flutter } from '../../core/move';
+import { box, ico, lathe, plate, tube } from '../../geo/Part';
 import { C, type Pose } from '../../figures/anim/pose';
 import type { ExtraCtx } from '../../figures/model';
 import type { Mien } from '../../figures/parts/fineface';
 import type { Steps } from '../../figures/core/tables';
 import { act, breathe, tremble, type Hold } from '../act';
 import { B } from '../../figures/core/rig';
+import { Sheet } from '../cast/cloth';
 import { karhaz } from '../cast/karhaz';
 import { blink, carry, setBrows } from '../cast/kit';
 import { along, lay, wristFor } from '../cast/palm';
@@ -36,18 +36,20 @@ const LAND: Mood = { ...ROOM, sky: { ...ROOM.sky, zen: '#4a1c1c', mid: '#c4562a'
 /** Knien vor dem Schlitten, rechtes Knie am Boden */
 const KNEEL: Hold = { hip: [0, -0.47, 0], hipR: [0.2, 0, 0], spine: [0.42, 0, 0], chest: [0.3, 0, 0], head: [0.3, 0, 0], R: [0.05, -0.5, 0.62], L: [-0.05, -0.5, 0.62], dR: [0.6, 0, 0.8], dL: [-0.6, 0, 0.8], fR: [0.02, 0.07, -0.56, 1.25, 0], fL: [0.03, 0, 0.3, 0, 0.1] };
 /** Hand fährt über das Holz, der Blick folgt; dann greifen beide zu, und er hebt an */
-const FIND = act(KNEEL, [{ t: 0 }, { t: 1, chest: [0.32, -0.14, 0.02], head: [0.3, -0.12, 0.04] }, { t: 2, chest: [0.34, -0.08, 0], head: [0.34, -0.2, 0.03] }, { t: 2.9, head: [0.42, -0.1, 0.05], chest: [0.32, -0.04, 0] }, { t: 3.7, head: [0.1, 0, 0.02], chest: [0.36, 0, 0], spine: [0.56, 0, 0], hipR: [0.34, 0, 0] }, { t: 4.4, chest: [0.44, 0, 0], spine: [0.64, 0, 0], head: [-0.05, 0, 0], hipR: [0.42, 0, 0], hip: [0, -0.5, 0.02] }, { t: 6.05, chest: [0.06, 0, 0], spine: [0.1, 0, 0], head: [0.4, 0, 0.02], hip: [0, -0.42, 0.02], hipR: [0.04, 0, 0] }, { t: 6.2, head: [0.38, 0, 0.04], chest: [0.02, 0, 0], hip: [0, -0.4, 0.03] }]);
+const FIND = act(KNEEL, [{ t: 0 }, { t: 1, chest: [0.28, -0.14, 0.02], head: [0.14, -0.28, 0.04] }, { t: 2, chest: [0.3, -0.08, 0], head: [0.16, -0.36, 0.05] }, { t: 2.9, head: [0.16, -0.4, 0.05], chest: [0.28, -0.06, 0] }, { t: 3.7, head: [-0.12, -0.42, 0.02], chest: [0.34, 0, 0], spine: [0.5, 0, 0], hipR: [0.34, 0, 0] }, { t: 4.4, chest: [0.42, 0, 0], spine: [0.6, 0, 0], head: [-0.34, -0.36, 0], hipR: [0.4, 0, 0], hip: [0, -0.5, 0.02] }, { t: 6.05, chest: [0.06, 0, 0], spine: [0.1, 0, 0], head: [0.4, 0, 0.02], hip: [0, -0.42, 0.02], hipR: [0.04, 0, 0] }, { t: 6.2, head: [0.38, 0, 0.04], chest: [0.02, 0, 0], hip: [0, -0.4, 0.03] }]);
 const STAND: Hold = { hip: [0, -0.02, 0], spine: [0.04, 0, 0], chest: [0.02, 0, 0], head: [0.16, 0, 0], R: [-0.16, -0.9, 0.14], L: [0.16, -0.9, 0.14], dR: [0.2, -0.3, 0.9], dL: [-0.2, -0.3, 0.9] };
 /** Er kommt herein und bleibt stehen */
 const ENTER = act(STAND, [{ t: 0 }, { t: 3.6, head: [0.18, 0.1, 0] }, { t: 4.5, head: [0.26, 0.24, 0.03], chest: [0.08, 0.04, 0] }, { t: 5.2, head: [0.3, 0.26, 0.04], chest: [0.1, 0.05, 0] }]);
-/** Am Ofen: die Hand prüft die Kacheln und schließt die kleine Tür */
-const STOVE = act({ ...STAND, spine: [0.52, 0, 0], chest: [0.36, -0.1, 0], head: [0.1, 0, 0], hip: [0, -0.24, -0.16], hipR: [0.2, 0, 0] }, [{ t: 0 }, { t: 1.4, chest: [0.4, -0.2, 0], head: [0.14, 0.05, 0.03] }, { t: 2.6, chest: [0.4, 0.02, 0] }, { t: 3.4, chest: [0.32, 0, 0], head: [0.2, 0, 0.03] }]);
+/** Am Ofen: Er kniet davor, sieht hinein und drückt die kleine Tür zu */
+const STOVE = act({ ...KNEEL, spine: [0.26, 0, 0], chest: [0.2, -0.05, 0], head: [0.2, 0.1, 0] }, [{ t: 0 }, { t: 1.3, chest: [0.24, -0.02, 0], head: [0.26, 0.16, 0.05] }, { t: 2.6, spine: [0.32, 0, 0], chest: [0.26, 0.1, 0], head: [0.16, 0.12, 0.02] }, { t: 3.4, spine: [0.28, 0, 0], chest: [0.2, 0.08, 0], head: [0.32, 0.1, 0.06] }]);
 /** Er trägt ihn ans Fenster und setzt ihn ab, ganz behutsam */
 const PLACE = act({ ...STAND, spine: [-0.06, 0, 0], chest: [-0.06, 0, 0], head: [0.3, 0, 0] }, [{ t: 0 }, { t: 1.8, head: [0.24, 0, 0] }, { t: 2.5, spine: [0.08, 0, 0], chest: [0.06, 0, 0] }, { t: 3.4, spine: [0.46, 0, 0], chest: [0.36, 0, 0], head: [0.04, 0, 0], hip: [0, -0.12, -0.12], hipR: [0.16, 0, 0] }, { t: 4, spine: [0.46, 0, 0], chest: [0.34, 0, 0], hip: [0, -0.12, -0.12], hipR: [0.16, 0, 0] }, { t: 5.2, spine: [0.02, 0, 0], chest: [0.02, 0, 0], head: [0.02, -0.06, 0], hip: [0, -0.02, 0], hipR: [0, 0, 0] }]);
 /** Am Vorhang: Das Licht tut weh, er greift zu, zieht ein Stück, sieht noch einmal hin und lässt los */
 const LOOK = act({ ...STAND, head: [0.06, 0, 0] }, [{ t: 0 }, { t: 0.7, head: [0.1, 0.12, 0.03], chest: [0.02, 0.06, 0] }, { t: 1.5, head: [0.04, -0.1, 0], chest: [0.02, -0.12, 0] }, { t: 2.3, head: [0.14, -0.16, 0.03], chest: [0.08, -0.06, 0] }, { t: 3.1, head: [0.02, 0.04, 0] }, { t: 4.1, head: [-0.04, 0.06, 0], chest: [-0.04, -0.02, 0] }, { t: 5.2, head: [-0.08, 0.04, -0.02], chest: [-0.06, 0.02, 0] }, { t: 6.4, head: [-0.09, 0.03, -0.02] }]);
 /** So weit ist der rechte Vorhang vorgezogen (Anteil seiner Breite) */
 const DRAWN = line([0, 0.42], [1.5, 0.42], [2.5, 0.74], [3.3, 0.76], [4.6, 0.46], [6.4, 0.44]);
+/** Vorhang: Zahl der Falten und Länge (m) */ const FOLDS = 7, DROP = 2.84, GRIP = 1.42, /** Lage in der Falte (Bogenmaß) an der Stelle u quer, v längs */ folds = (u: number, v: number) => u * FOLDS * 2 * PI + 0.7 * Math.sin(v * 2.2 + u * 6);
+/** So weit steht die Ofentür offen (Bogenmaß) */ const AJAR = 1.05;
 const at = (x: number, z: number, a = PI): Spot => ({ x, y: 0, z, a });
 /** gemütliche Schritte: Fersen rollen ab, der letzte schließt auf */
 const strideTo = (from: [number, number], to: [number, number], a: number, n: number, t0: number, beat: number) => {
@@ -57,7 +59,7 @@ const strideTo = (from: [number, number], to: [number, number], a: number, n: nu
 };
 
 class LinnSet extends SetBase {
-  private lord!: Puppet; private front!: Puppet; private behind!: Puppet; private room = new THREE.Group(); private land = new THREE.Group(); private sled!: THREE.Mesh; private door = new THREE.Group(); private hatch = new THREE.Group(); private curtain: THREE.Group[] = []; private glare!: THREE.Mesh; private links!: THREE.InstancedMesh; private cut = ''; private walk: Record<string, Tread> = {}; private a = new THREE.Vector3(); private b = new THREE.Vector3(); private e = new THREE.Vector3(); private last = -1; private more = 0; /** Brandherde für den Lichtschein */ private hot: [number, number, number, number][] = [];
+  private lord!: Puppet; private front!: Puppet; private behind!: Puppet; private room = new THREE.Group(); private land = new THREE.Group(); private sled!: THREE.Mesh; private door = new THREE.Group(); private hatch = new THREE.Group(); private curtain: Sheet[] = []; private glare!: THREE.Mesh; private links!: THREE.InstancedMesh; private cut = ''; private walk: Record<string, Tread> = {}; private a = new THREE.Vector3(); private b = new THREE.Vector3(); private e = new THREE.Vector3(); private last = -1; private more = 0; /** Brandherde für den Lichtschein */ private hot: [number, number, number, number][] = [];
   static *build(st: FilmStage): Steps<LinnSet> { const s = new LinnSet(st); s.group.add(s.room, s.land); yield* s.chamber(); yield* s.outside(); yield* s.people(); return s; }
   private *chamber(): Steps {
     const { st, room } = this, k = kit(T, 21), g = k.g, r = rng(5), plaster: Paint = { c: '#e2d0b4', lo: '#9a8070', vary: 0.05, surf: SURF.stone, glow: 0.1 }, plank = k.wood({ c: '#9a7350', lo: '#4a3226' }), dark = k.wood({ c: '#6a4a36', lo: '#30201a' }), stone = k.stone({ c: '#b8aca4', topAmt: 0 }), blue: Paint = { c: '#6f8fc0', lo: '#3f5680', surf: SURF.wood, vary: 0.08, edge: 0.5, vivid: true };
@@ -73,14 +75,14 @@ class LinnSet extends SetBase {
     g.add(box(WW * 2 + 0.3, SEAT - 0.07, 0.72, 0.02).move(WX, 0, Z0 + 0.3), blue); g.add(box(WW * 2 + 0.42, 0.07, 1.36, 0.02).move(WX, SEAT - 0.07, Z0 + 0.02), dark); yield;
     // Kleiner Kachelofen mit offener Tür, darin nur Asche
     { const o = kit(T, 8), G = o.g, tile: Paint = { c: '#7fa0a0', lo: '#3f5a62', surf: SURF.stone, vary: 0.12, edge: 0.6, vivid: true }, iron = o.metal({ c: '#5c5a60', lo: '#26242a' }); G.add(box(0.95, 0.24, 0.95, 0.03), stone); G.add(box(0.78, 1.55, 0.78, 0.02).move(0, 0.24, 0), { ...tile, c: '#4f6a70' }); for (let y = 0; y < 5; y++) for (let i = 0; i < 3; i++) { const p = -0.26 + i * 0.26, h = 0.3 + y * 0.295; if (!(i === 1 && y < 2)) G.add(box(0.24, 0.275, 0.05, 0.022).move(p, h, 0.4), tile); G.add(box(0.05, 0.275, 0.24, 0.022).move(0.4, h, p), tile); } G.add(box(0.92, 0.12, 0.92, 0.03).move(0, 1.79, 0), tile); G.add(lathe([[0.36, 1.9], [0.32, 2.02], [0.12, 2.16], [0.1, 3.3]], 10), iron);
-      G.add(box(0.3, 0.42, 0.06, 0.01).move(0, 0.4, 0.375), { c: '#17120f', lo: '#0c0908', noAo: true }); for (const [x, y, w, h] of [[-0.17, 0.38, 0.04, 0.48], [0.17, 0.38, 0.04, 0.48], [0, 0.83, 0.38, 0.04], [0, 0.36, 0.38, 0.04]] as const) G.add(box(w, h, 0.09, 0.01).move(x, y, 0.4), iron); G.add(box(0.26, 0.05, 0.1, 0.02).rough(0.02, 6, 1).move(0, 0.4, 0.37), { c: '#a39a94', lo: '#5c5450', vary: 0.2 });
-      const m = st.mesh(G, room); m.position.set(-2.52, 0, -0.35); m.rotation.y = PI / 2; const d = kit(T, 9); d.g.add(box(0.33, 0.43, 0.035, 0.01).move(0.165, 0, 0), iron); d.g.add(ico(1, 1).scale(0.075, 0.075, 0.012).move(0.165, 0.22, 0.022), d.metal({ c: '#c09a50', vivid: true })); d.g.add(tube([[0.27, 0.16, 0.03], [0.27, 0.16, 0.07], [0.27, 0.27, 0.07], [0.27, 0.27, 0.03]], [0.012], 5), iron); st.mesh(d.g, this.hatch); this.hatch.position.set(-2.095, 0.39, -0.185); room.add(this.hatch); } yield;
+      G.add(box(0.3, 0.42, 0.06, 0.01).move(0, 0.4, 0.375), { c: '#0b0f16', lo: '#05070b', noAo: true, vary: 0, vivid: true }); for (const [x, y, w, h] of [[-0.17, 0.38, 0.04, 0.48], [0.17, 0.38, 0.04, 0.48], [0, 0.83, 0.38, 0.04], [0, 0.36, 0.38, 0.04]] as const) G.add(box(w, h, 0.09, 0.01).move(x, y, 0.4), iron); G.add(box(0.26, 0.05, 0.1, 0.02).rough(0.02, 6, 1).move(0, 0.4, 0.37), { c: '#a39a94', lo: '#5c5450', vary: 0.2 });
+      const m = st.mesh(G, room); m.position.set(-2.52, 0, -0.35); m.rotation.y = PI / 2; const d = kit(T, 9); d.g.add(box(0.33, 0.43, 0.035, 0.01).move(0.165, 0, 0), iron); d.g.add(ico(1, 1).scale(0.075, 0.075, 0.012).move(0.165, 0.22, -0.034), d.metal({ c: '#c09a50', vivid: true })); d.g.add(tube([[0.27, 0.16, -0.03], [0.27, 0.16, -0.07], [0.27, 0.27, -0.07], [0.27, 0.27, -0.03]], [0.012], 5), iron); st.mesh(d.g, this.hatch); this.hatch.position.set(-2.095, 0.39, -0.515); room.add(this.hatch); } yield;
     st.mesh(g, room); yield; this.prop('child_bed', 0, 2.35, 0, -1.92, 0, 0.92, { ...T, moss: '#d6c3a8', mossAmt: 0 }, room); yield; this.prop('toy_dog', 0, 2.2, 0, -0.35, -2.2, 0.8, T, room); yield;
     // Tür rechts: dunkler Flur dahinter
     { const d = kit(T, 4), f = kit(T, 6); for (let i = 0; i < 4; i++) d.g.add(box(0.05, 2.15, 0.25, 0.012).move(0, 0, -0.13 - i * 0.255), d.wood({ c: '#7a5438', lo: '#38241a' })); for (const y of [0.35, 1.7]) d.g.add(box(0.075, 0.1, 0.96, 0.01).move(0, y, -0.5), d.metal()); st.mesh(d.g, this.door); this.door.position.set(RX - 0.02, 0, 2.3); room.add(this.door); f.g.add(box(0.06, 2.25, 1.15).move(RX - 0.015, 0, 1.78), { c: '#140e12', lo: '#0c080a', noAo: true }); for (const z of [1.16, 2.4]) f.g.add(box(0.14, 2.32, 0.14, 0.02).move(RX - 0.03, 0, z), dark); f.g.add(box(0.14, 0.14, 1.4, 0.02).move(RX - 0.03, 2.25, 1.78), dark); st.mesh(f.g, room); } yield;
     // Vorhänge: hängen an einer Stange, falten sich beim Zusammenschieben
-    { const c = kit(T, 3); c.g.add(tube([[WX - WW - 0.35, 2.92, Z0 + HANG], [WX + WW + 0.35, 2.92, Z0 + HANG]], [0.025], 6), c.metal({ c: '#c09a50' })); st.mesh(c.g, room); for (const s of [-1, 1]) { const q = kit(T, 12 + s), h = new THREE.Group(), p = new Part(), nx = 40, ny = 10, L = 2.84; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny; p.vert(-s * u * 1.5, -v * L, 0.075 * Math.sin(u * 44 + 0.7 * Math.sin(v * 2.4 + u * 5)) * (0.55 + 0.45 * v) + 0.03 * Math.sin(v * 3 + u * 9)); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; p.quad(a, a + nx + 1, a + nx + 2, a + 1); }
-        q.g.add(p.autoUV(), { ...q.cloth({ c: '#4a69a8', lo: '#22335e', smooth: true, noAo: true }), move: flutter(0, L, 0, s, 0.022) }); q.g.add(box(1.5, 0.05, 0.02).move(-s * 0.75, -L + 0.03, 0), { c: '#d8b868', lo: '#93763a', noAo: true, move: flutter(0, L, 0, s, 0.022) }); st.mesh(q.g, h); h.position.set(WX + s * (WW + 0.32), 2.92, Z0 + HANG); room.add(h); this.curtain.push(h); } }
+    { const c = kit(T, 3); c.g.add(tube([[WX - WW - 0.35, 2.92, Z0 + HANG], [WX + WW + 0.35, 2.92, Z0 + HANG]], [0.025], 6), c.metal({ c: '#c09a50' })); st.mesh(c.g, room); const blue2: Paint = { c: '#4a69a8', lo: '#22335e', surf: SURF.cloth, smooth: true, vivid: true }, hem: Paint = { ...blue2, c: '#d8b868', lo: '#93763a' };
+      for (let i = 0; i < 2; i++) { const q = new Sheet(st, room, FOLDS * 12, 16, 1.5, DROP, (v) => (v > 0.96 ? hem : blue2)), g2 = q.mesh.geometry, P = g2.getAttribute('position'), K = g2.getAttribute('aCol'); /* jede Falte hat eine helle und eine dunkle Flanke */ for (let j = 0; j < P.count; j++) { const f = Math.sin(folds(P.getX(j) / 1.5, P.getZ(j) / DROP)), m = 0.52 + 0.5 * smooth(-0.75, 0.55, f); K.setXYZ(j, K.getX(j) * m, K.getY(j) * m, K.getZ(j) * (0.25 + 0.75 * m)); } q.mesh.receiveShadow = false; this.curtain.push(q); } } yield;
     this.sled = this.prop('sled', 0, 0, 0, 0, 0, SCALE, { ...T, wood: '#a4764c', woodLo: '#553522' }, this.group); { const w = kit(T, 2); w.g.add(box(WW * 2, WHI - WLO, 0.02).move(WX, WLO, Z0 - 0.62), { ...w.glow('#ffe09a', 0.42), surf: SURF.air }); this.glare = st.mesh(w.g, room, false); } yield;
   }
   /** Verbranntes Land unter dem Turm: Felder in Flammen, ein Dorf, dahinter die Zitadelle mit der Kette zur Sonne */
@@ -98,7 +100,7 @@ class LinnSet extends SetBase {
     // Von hinten gesehen stieß die Hose beim Gehen durch den Rock: Dort fehlt dieses verdeckte Stück
     this.front = this.puppet(whole, role); this.behind = this.puppet(without(whole, (v) => v.y > 0.42 && v.y < 0.95 && v.z < 0 && v.r < 0.22 && v.g > v.r * 0.4), role); this.lord = this.front; const b = this.lord.fig.model.rig.body;
     const e = strideTo([RX + 0.1, 1.78], [1.75, 1.35], -PI / 2 - 0.3, 4, 1.9, 0.72), w = strideTo([0.35, 0.35], [WX + 0.05, Z0 + 1.12], PI, 5, 0, 0.66); this.walk[ID + 'zimmer'] = new Tread(e.start, e.steps, b, 1, 0.035, 0.36); this.walk[ID + 'fenster'] = new Tread(w.start, w.steps, b, 1, 0.035, 0.34);
-    const still = (x: number, z: number, a: number, wide = 0.13) => new Tread({ R: { x: x - Math.cos(a) * wide, y: 0, z: z + Math.sin(a) * wide, a: a - 0.18 }, L: { x: x + Math.cos(a) * wide, y: 0, z: z - Math.sin(a) * wide + 0.04, a: a + 0.18 } }, [], b, 1, 0.035); this.walk[ID + 'ofen'] = still(-1.5, -0.5, -PI / 2); this.walk[ID + 'vorhang'] = still(WX + 0.28, Z0 + 1.28, PI + 0.1); yield;
+    const still = (x: number, z: number, a: number, wide = 0.13) => new Tread({ R: { x: x - Math.cos(a) * wide, y: 0, z: z + Math.sin(a) * wide, a: a - 0.18 }, L: { x: x + Math.cos(a) * wide, y: 0, z: z - Math.sin(a) * wide + 0.04, a: a + 0.18 } }, [], b, 1, 0.035); this.walk[ID + 'vorhang'] = still(WX + 0.28, Z0 + 1.28, PI + 0.1); yield;
   }
   private get n() { return this.cut.slice(ID.length); }
   private pose(P: Pose, t: number, dt: number, me: Puppet) {
@@ -113,15 +115,25 @@ class LinnSet extends SetBase {
   private grip(g: number, out: THREE.Vector3) { return out.set(0.45, 0.42, g * 0.62).applyEuler(this.sled.rotation).multiplyScalar(SCALE).add(this.sled.position); }
   private hands(t: number, o: Hands) {
     const n = this.n, root = this.lord.root, fig = this.lord.fig; o.kR = o.kL = 0; const to = (v: THREE.Vector3) => root.worldToLocal(v);
-    if (n === 'ofen') { const k = smooth(0.3, 1.1, t), shut = smooth(1.5, 2.6, t), a = mix(1.9, 0, shut); this.e.set(-2.095 + Math.sin(a) * 0.27, 0.62, -0.185 - Math.cos(a) * 0.27); o.R = to(wristFor(fig, 'R', this.e, this.a, 0.1, 0.02)); o.kR = k; }
+    if (n === 'ofen') { // Finger um die freie Kante der Tür, die Linke ruht auf dem Knie
+      this.hatch.updateMatrixWorld(true); this.e.set(0.325, 0.27, -0.01).applyMatrix4(this.hatch.matrixWorld); o.R = to(wristFor(fig, 'R', this.e, this.a, 0.085, 0.01)); o.kR = 1; o.L = to(fig.boneWorld(B.shinL, this.b, -0.01, 0.055, 0.03)); o.kL = 1; }
     else if (n === 'schlitten') { // erst streicht die Rechte über die Lehne, dann fassen beide die Holme
-      const wipe = smooth(0.3, 0.9, t) * smooth(3.3, 2.7, t), sweep = 0.17 * Math.sin((t - 0.9) * 2.6) * smooth(0.8, 1.1, t); this.sled.updateMatrixWorld(true); this.e.set(sweep * 1.6, 1.0, -1.1).applyMatrix4(this.sled.matrixWorld); const hold = smooth(3.4, 4.2, t); this.grip(-1, this.b); this.e.lerp(this.b, hold); o.R = to(wristFor(fig, 'R', this.e, this.a, 0.09, 0.02)); o.kR = Math.max(wipe, hold, smooth(0.3, 0.9, t)); this.grip(1, this.b); o.L = to(wristFor(fig, 'L', this.b, this.b, 0.09, 0.0)); o.kL = smooth(3.2, 4.1, t); }
+      const wipe = smooth(0.3, 0.9, t) * smooth(3.3, 2.7, t), sweep = 0.17 * Math.sin((t - 0.9) * 2.6) * smooth(0.8, 1.1, t); this.sled.updateMatrixWorld(true); this.e.set(sweep * 1.6, 0.93, -1.1).applyMatrix4(this.sled.matrixWorld); const hold = smooth(3.4, 4.2, t); this.grip(-1, this.b); this.e.lerp(this.b, hold); o.R = to(wristFor(fig, 'R', this.e, this.a, 0.07, 0.005)); o.kR = Math.max(wipe, hold, smooth(0.3, 0.9, t)); this.grip(1, this.b); wristFor(fig, 'L', this.b, this.b, 0.09, 0); o.L = to(fig.boneWorld(B.shinL, this.e, 0.02, 0.09, 0.05)).lerp(to(this.b), smooth(3.2, 4.1, t)); o.kL = 1; }
     else if (n === 'fenster') { const k = smooth(4.5, 3.95, t); this.grip(-1, this.e); o.R = to(wristFor(fig, 'R', this.e, this.a, 0.09, 0)); this.grip(1, this.e); o.L = to(wristFor(fig, 'L', this.e, this.b, 0.09, 0)); o.kR = o.kL = k; }
-    else if (n === 'vorhang') { const k = smooth(0.8, 1.5, t) * smooth(5.2, 4.6, t); this.e.set(this.edge(t) + 0.03, 1.42, Z0 + HANG + 0.1); o.L = to(wristFor(fig, 'L', this.e, this.b, 0.09, 0)); o.kL = 0; o.R = to(wristFor(fig, 'R', this.e, this.a, 0.09, 0)); o.kR = 0; if (this.e.x > root.position.x) { o.L = to(wristFor(fig, 'L', this.e, this.b, 0.09, 0)); } o.kR = k; }
+    else if (n === 'vorhang') { const k = smooth(0.8, 1.5, t) * smooth(5.2, 4.6, t); this.e.set(this.edge(t) + 0.035, GRIP, Z0 + HANG - 0.05); o.L = to(wristFor(fig, 'L', this.e, this.b, 0.09, 0)); o.kL = 0; o.R = to(wristFor(fig, 'R', this.e, this.a, 0.09, 0)); o.kR = 0; if (this.e.x > root.position.x) { o.L = to(wristFor(fig, 'L', this.e, this.b, 0.09, 0)); } o.kR = k; }
   }
-  /** Kante des rechten Vorhangs (Welt-x) */ private edge(t: number) { return WX + WW + 0.32 - 1.5 * DRAWN(t); }
+  /** Breite des rechten Vorhangs in der Höhe `v` (0 = Stange): Der Saum kommt später nach und schwingt aus */
+  private wide(t: number, v: number) { const at = DRAWN(t - 0.34 * v * v), pull = DRAWN(t) - DRAWN(t - 0.3); return at + 0.012 * v * Math.sin(t * 5 - v * 2.6) * smooth(1.4, 2.4, t) * smooth(6.6, 4.8, t) - 0.12 * pull * v * v; }
+  /** Kante des rechten Vorhangs auf Griffhöhe (Welt-x) */ private edge(t: number) { return WX + WW + 0.32 - 1.5 * this.wide(t, (2.92 - GRIP) / DROP); }
+  /** Stoff legen: `s` Seite, `k` Anteil der Breite je Höhe, `hold` = Hand rafft die Kante */
+  private hang(s: number, k: (v: number) => number, live: number, hold: number) {
+    this.curtain[s < 0 ? 0 : 1]!.shape((u, v, o) => {
+      const w = k(v), f = folds(u, v), y = 2.92 - v * DROP, near = hold * Math.exp(-(((y - GRIP) / 0.3) ** 2)) * smooth(0.62, 1, u), deep = (0.03 + 0.085 * Math.min(1, v * 5)) * (1.25 - w * 0.55) * (1 - 0.8 * near);
+      o.set(WX + s * (WW + 0.32) - s * (u * 1.5 * w + deep * 0.32 * Math.sin(f * 2) + 0.035 * v * u * (1 - near) * Math.sin(v * 7 + live * 1.1)), y + 0.022 * v * Math.cos(f), Z0 + HANG + deep * Math.cos(f) + 0.025 * v * Math.sin(live * 0.9 + u * 4 + s)); });
+  }
   private palms(c: ExtraCtx, t: number) {
-    const n = this.n; if (n === 'ofen') lay(c, 'R', along(c, 'R', 0.4), smooth(0.4, 1, t), [0, 0, 1]); else if (n === 'schlitten') { lay(c, 'R', along(c, 'R', 0.4), smooth(0.3, 0.9, t) * smooth(4, 3.4, t)); const k = smooth(3.4, 4.1, t); carry(c, 'R', [0.5, 0.05, 0.85], k); carry(c, 'L', [-0.5, 0.05, 0.85], k); } else if (n === 'fenster') { const k = smooth(4.5, 3.95, t); carry(c, 'R', [0.5, 0.05, 0.85], k); carry(c, 'L', [-0.5, 0.05, 0.85], k); }
+    const n = this.n; if (n === 'ofen') { lay(c, 'R', along(c, 'R', 0.7), 1, [1, 0, 0.2]); lay(c, 'L', [-0.85, -0.45, 0.5]); } else if (n === 'schlitten') { lay(c, 'R', [-1, -0.2, 0.12], smooth(0, 0.7, t) * smooth(4, 3.4, t)); lay(c, 'L', [-0.5, -0.45, 0.7], smooth(3.9, 3.3, t)); const k = smooth(3.4, 4.1, t); carry(c, 'R', [0.5, 0.05, 0.85], k); carry(c, 'L', [-0.5, 0.05, 0.85], k); } else if (n === 'fenster') { const k = smooth(4.5, 3.95, t); carry(c, 'R', [0.5, 0.05, 0.85], k); carry(c, 'L', [-0.5, 0.05, 0.85], k); }
+    if (n === 'vorhang') lay(c, 'R', along(c, 'R', 0.5), smooth(0.7, 1.4, t) * smooth(5.2, 4.7, t), [0, 0.1, -1]);
     setBrows(c, n === 'vorhang' ? mix(0.3, 0.02, smooth(3.4, 5, t)) : 0.32);
   }
   private face(t: number): Mien {
@@ -133,13 +145,13 @@ class LinnSet extends SetBase {
   }
   enter(cut: string) {
     this.cut = cut; const n = this.n, { st } = this, out = n === 'land'; this.front.root.visible = this.behind.root.visible = false; const lord = (this.lord = n === 'fenster' ? this.behind : this.front); lord.reset(); lord.root.visible = !out; this.land.visible = out; this.glare.visible = !out && n !== 'vorhang'; if (n === 'vorhang') this.land.visible = false; this.last = -1;
-    if (n === 'schlitten') lord.at(0.5, 0, -0.2, PI); this.hatch.rotation.y = PI / 2 - (n === 'zimmer' || n === 'ofen' ? 1.9 : 0); st.reach(0, 1.2, 0, 4.4);
+    if (n === 'schlitten') lord.at(0.5, 0, -0.2, PI); this.hatch.rotation.y = -PI / 2 + (n === 'zimmer' || n === 'ofen' ? AJAR : 0); if (n === 'ofen') lord.at(-1.5, 0, -1.0, -0.72); st.reach(0, 1.2, 0, 4.4);
   }
   update({ cut, t: now, dt, live }: Shot) {
     this.more = now === this.last ? this.more + dt : 0; this.last = now; const t = now + this.more, { st, lord } = this, n = cut.slice(ID.length), heat = 0.95 + 0.05 * Math.sin(live * 3.7) * Math.sin(live * 1.9); st.mood(n === 'land' ? LAND : ROOM); st.sun.intensity *= heat;
     if (n === 'land') this.hot.slice(0, 22).forEach(([x, y, z, q], i) => st.lights.set(i, x, y, z, q * 2.6, '#ff8a34', 0.42 + 0.14 * Math.sin(live * (6 + (i % 5)) + i * 2)));
     this.walk[cut]?.place(lord.root, t); this.carryAt(t); if (lord.root.visible) lord.tick(t, dt);
-    this.door.rotation.y = n === 'zimmer' ? -1.75 * smooth(1.1, 2.3, t) : 0; if (n === 'ofen') this.hatch.rotation.y = PI / 2 - mix(1.9, 0, smooth(1.5, 2.6, t)); this.curtain[0]!.scale.x = 0.4 + 0.01 * Math.sin(live * 0.9); this.curtain[1]!.scale.x = n === 'vorhang' ? DRAWN(t) : 0.42 + 0.012 * Math.sin(live * 0.8 + 1);
+    this.door.rotation.y = n === 'zimmer' ? -1.75 * smooth(1.1, 2.3, t) : 0; if (n === 'ofen') this.hatch.rotation.y = -PI / 2 + AJAR * smooth(2.7, 1.6, t); if (n !== 'land') { this.hang(-1, () => 0.4 + 0.01 * Math.sin(live * 0.9), live, 0); this.hang(1, n === 'vorhang' ? (v) => this.wide(t, v) : () => 0.42 + 0.012 * Math.sin(live * 0.8 + 1), live, n === 'vorhang' ? smooth(1.2, 1.6, t) * smooth(4.9, 4.5, t) : 0); }
     st.lampA.color.set('#ffd48a'); st.lampA.distance = 10; st.lampA.position.set(WX, 1.7, Z0 + 0.7); st.lampA.intensity = n === 'land' ? 0 : (n === 'vorhang' ? 34 * (1 - 1.9 * Math.max(0, DRAWN(t) - 0.44)) : 26) * heat; if (n === 'vorhang') { st.lampB.color.set('#ff9a4a'); st.lampB.distance = 5; st.lampB.position.set(WX - 0.2, 1.1, Z0 + 0.3); } else { /* die Sonne auf den Dielen wirft Licht zurück an die Wände */ st.lampB.color.set('#ffc890'); st.lampB.distance = 9; st.lampB.position.set(0.2, 0.7, 0.2); } st.lampB.intensity = n === 'land' ? 0 : 17 * heat; if (n === 'vorhang') st.lampB.intensity = 15 * (1 - 1.6 * Math.max(0, DRAWN(t) - 0.44)) * (0.85 + 0.15 * Math.sin(live * 7.3) * Math.sin(live * 4.1));
   }
 }
