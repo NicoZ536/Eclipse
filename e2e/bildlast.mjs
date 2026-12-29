@@ -1,14 +1,14 @@
 /**
  * Bildlast: zählt an festen Szenen, was ein Bild der Grafikkarte abverlangt, nimmt es auf und vergleicht zwei Bauten Bildpunkt für Bildpunkt. Gemeinsames Werkzeug der Optimierung.
  *
- *   node e2e/bildlast.mjs auf <ordner> [--baum pfad] [--szenen hub,woods,gefecht,boss:woods,film] [--geraet iphone|pc] [--q medium|high] [--alle] [--nur bild|zahl] [--shader] [--folge] [--ecke] [--zugleich 3]
+ *   node e2e/bildlast.mjs auf <ordner> [--baum pfad] [--szenen hub,woods,lauf,gefecht,boss:woods,film] [--geraet iphone|pc] [--q medium|high] [--alle] [--nur bild|zahl] [--shader] [--folge] [--ecke] [--zugleich 3]
  *   node e2e/bildlast.mjs gegen <vorher> <nachher>       vergleicht Bilder und Zahlen; Differenzbilder liegen danach in <nachher>/unterschied. Endet mit 1, wenn ein Bild abweicht.
  *   node e2e/bildlast.mjs zeig <ordner> [szene]          Zahlen eines Ordners, mit Szene ausführlich (Durchgänge, Hochladen, Programme)
  *
  * --baum: anderer Arbeitsbaum, etwa `git worktree add ../alt 0c0c80bd && ln -s $PWD/node_modules ../alt/node_modules`. --alle: beide Geräte in beiden Stufen (rund viermal so lang).
  * --zugleich: so viele Szenen nebeneinander; Zahlen und Bilder hängen davon nicht ab. --shader: Quelltexte der benutzten Programme mitschreiben. --folge: Reihenfolge der Aufrufe je Durchgang (o deckend, d mit discard, b durchscheinend; Programm; Dreiecke). --ecke: Dreiecke der Shader mit `flat` beginnen mit einer anderen Ecke; das Bild muss gleich bleiben (core/context.ts).
  * Zufall und Uhr sind fest: Jede Quelldatei zieht ihre eigene Zahlenfolge, ein Aufruf mehr in einer Datei verschiebt also nichts in den anderen. Zwei Läufe desselben Standes sind bildgleich.
- * Gezählt wird über 15 bewegte Bilder, deren Zeichnen ausfällt (so schnell wie möglich, die Zahlen bleiben gleich), danach entsteht das eine Bild zum Vergleichen. Zeiten misst es nicht.
+ * Gezählt wird über 15 bewegte Bilder (im Lauf 90), deren Zeichnen ausfällt (so schnell wie möglich, die Zahlen bleiben gleich), danach entsteht das eine Bild zum Vergleichen. Zeiten misst es nicht.
  * Laden und Speichern sind gerechnet, wie ein kachelnder Grafikchip arbeitet: Was zu Beginn eines Durchgangs nicht gelöscht ist, wird geladen, was danach nicht verworfen ist, gespeichert.
  */
 import { chromium } from './browser.mjs';
@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { fileURLToPath } from 'node:url';
 
 const a = process.argv.slice(2), take = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a.splice(i, 2)[1]; }, flag = (n) => { const i = a.indexOf('--' + n); return i >= 0 && !!a.splice(i, 1); };
-const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ALL = ['hub', 'woods', 'gefecht', 'boss:woods', 'boss:valtheris', 'boss:sanctum', 'boss:ashlands', 'boss:citadel', 'film'];
+const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ALL = ['hub', 'woods', 'lauf', 'gefecht', 'boss:woods', 'boss:valtheris', 'boss:sanctum', 'boss:ashlands', 'boss:citadel', 'film'];
 const DEVICES = { iphone: { width: 852, height: 393, dpr: 3 }, pc: { width: 1920, height: 1080, dpr: 1 } }, file = (s) => s.replaceAll(':', '-');
 
 /** Fester Zufall je Quelldatei und eine Uhr, die nur mit den Fragen nach ihr läuft */
@@ -35,6 +35,7 @@ const COUNT = 15;
 const SCENES = {
   hub: { url: 'environment.html?region=hub&seed=7&real&alles', set: () => { const s = __dev.map.spawn; __dev.look([s.x, s.z], 1, 0, 90); }, run: (n) => __dev.step(n, 1 / 30) },
   woods: { url: 'environment.html?region=woods&seed=7&real', set: () => __dev.look('r1', 1, 0, 90), run: (n) => __dev.step(n, 1 / 30) },
+  lauf: { url: 'environment.html?region=woods&seed=7&real', count: 90, /* quer durch die ersten Räume, 5,4 m je Sekunde: Kacheln kommen ins Bild und verlassen es */ set: () => { const way = [__dev.map.spawn, ...__dev.map.rooms.slice(1, 7)]; let [x, z] = [way[0].x, way[0].z], to = 1; window.__walk = (n) => { for (let i = 0; i < n; i++) { const q = way[to % way.length], d = Math.hypot(q.x - x, q.z - z); if (d < 1) to++; else { x += ((q.x - x) / d) * 0.18; z += ((q.z - z) / d) * 0.18; } __dev.go(x, z); __dev.step(1, 1 / 30); } }; __dev.look([x, z], 1, 0, 60); __walk(60); }, run: (n) => __walk(n) },
   gefecht: { url: 'environment.html?region=woods&seed=7&real&party', set: () => { /* 18 Gegner stellt partyLoad, vier zähe kommen dazu */ __dev.partyLoad('crowd', { sec: 0.5, dry: true }); const w = __dev.session.world, foes = w.state.actors.filter((q) => q.kind === 'enemy' && !q.dead); for (let i = 0; i < 4; i++) { const f = foes[i], e = w.spawnEnemy(f.defId, f.x + 1.2, f.z + 1.2, { level: 10, roomId: -1 }); e.stats.maxHp = e.hp = 1e5; } __dev.partyLoad('crowd', { sec: 4, dry: true, setup: false, from: 30 }); }, run: (n) => __dev.partyLoad('crowd', { sec: n / 30, setup: false, from: 270 }) },
   boss: (region) => ({ url: `environment.html?region=${region}&seed=7&real&party`, set: () => { __dev.partyLoad('boss', { sec: 4, dry: true }); }, run: (n) => __dev.partyLoad('boss', { sec: n / 30, setup: false, from: 240 }) }),
   film: { url: 'film.html?film=laterne&cls=guardian', set: () => { __still(12); __still(12); }, run: (n) => { for (let i = 0; i < n; i++) { __still(12 + i / 30); } }, film: true },
@@ -53,7 +54,7 @@ async function shoot(out) {
       await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${s.url}&q=${tier}`, { timeout: 300000 }); await page.waitForFunction(() => window.__dev || window.__ready !== undefined, null, { timeout: 300000 });
       const key = `${file(name)}-${device}-${tier}`; await page.evaluate(() => { __last.mute(true); }); await page.evaluate(s.set); await page.evaluate(s.run, 4); /* erste Bilder: Was dabei einmalig hochgeladen wird, zählt nicht je Bild */
       // Weiterlaufen und mitzählen; das letzte Bild entsteht im selben Zug wie das Auslesen, sonst wäre die Leinwand schon geleert
-      await page.evaluate(([film]) => { const r = film ? __render : __dev.render, f = r.frame.bind(r); r.frame = (...x) => { f(...x); __last.frame(); }; __last.start(); }, [!!s.film]); await page.evaluate(s.run, COUNT);
+      await page.evaluate(([film]) => { const r = film ? __render : __dev.render, f = r.frame.bind(r); r.frame = (...x) => { f(...x); __last.frame(); }; __last.start(); }, [!!s.film]); await page.evaluate(s.run, s.count ?? COUNT);
       const report = await page.evaluate(([film, source, folge]) => { __last.stop(); const r = film ? __render : __dev.render; return { ...__last.report([film ? r.back.scene : r.scene], source, r.gl.info.programs, folge), leinwand: `${r.gl.domElement.width}x${r.gl.domElement.height}`, mass: r.perf.pixelRatio }; }, [!!s.film, source, folge]);
       if (only !== 'bild') writeFileSync(`${out}/${key}.json`, JSON.stringify(report, null, 1));
       if (only !== 'zahl') { const url = await page.evaluate(([film, corner]) => { /* jedes Dreieck beginnt mit der zweiten Ecke: gleiche Fläche, aber eine andere gibt die `flat`-Werte */ const turn = (scene) => { let n = 0; const done = new Set(); scene.traverse((o) => { const g = o.geometry; if (!g?.index || !/flat varying/.test(o.material?.vertexShader ?? '') || done.has(g)) return; done.add(g); const a = g.index.array, b = a.slice(); for (let i = 0; i + 2 < a.length; i += 3) { b[i] = a[i + 1]; b[i + 1] = a[i + 2]; b[i + 2] = a[i]; } const q = g.index.clone(); q.array = b; g.setIndex(q); n++; }); return n; }; __last.mute(false); if (corner) window.__turned = turn((film ? __render.back : __dev.render).scene); if (film) { __still(12); __still(12); } else __dev.step(2, 1 / 30); return document.getElementById('game').toDataURL('image/png'); }, [!!s.film, corner]); if (corner) console.log(name, 'gedrehte Netze', await page.evaluate(() => window.__turned)); writeFileSync(`${out}/${key}.png`, Buffer.from(url.slice(22), 'base64')); }
