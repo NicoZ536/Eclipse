@@ -5,9 +5,11 @@ import type { Actor, MapRoom } from '../../contracts/sim';
 import type { EnemyDef } from '../../contracts/defs';
 import type { World } from '../World';
 import { dist } from '../../core/math';
+import { navOf } from '../ai/nav';
 import { solidAt } from '../movement';
 import { isInside, moveTo, spotInside } from './rescue';
 import { isStill } from './noise';
+import { hold } from './shared';
 import { hushed } from './together';
 import { EliteMods, Enemies, Regions } from '../registry';
 import { questScale } from '../../data/pace';
@@ -121,7 +123,16 @@ function appear(w: World, f: Fight, q: Waiting, heroes: Actor[]) {
     const a = base + (i / of) * Math.PI * 2 + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12), x = room.x + Math.sin(a) * room.r * d, z = room.z + Math.cos(a) * room.r * d; if (solidAt(w.map, x, z)) continue;
     const near = Math.min(99, ...heroes.map((h) => dist(h.x, h.z, x, z))), sc = Math.min(near, 5) * 10 - k * 0.1; if (sc > bs) { bs = sc; best = { x, z }; }
   }
-  const a = w.spawnEnemy(s.id, best.x, best.z, { level: w.mem.level as number, elite: s.elite, look: visible ? 'none' : 'emerge', roomId: room.id }); if (!visible || f.active) a.mem.alert = true; f.ids.push(a.id); if (f.onSpawn) { a.mem.place = i; f.onSpawn(w, a, i); } if (q.hp) a.hp = a.stats.maxHp * q.hp; if (q.risen) a.mem.risen = true; if (a.boss) a.mem.den = { x: room.x, z: room.z, r: room.r };
+  const a = w.spawnEnemy(s.id, best.x, best.z, { level: w.mem.level as number, elite: s.elite, look: visible ? 'none' : 'emerge', roomId: room.id }); if (a.radius > BROAD) wayOut(w, room, a, heroes); if (!visible || f.active) a.mem.alert = true; f.ids.push(a.id); if (f.onSpawn) { a.mem.place = i; f.onSpawn(w, a, i); } if (q.hp) a.hp = a.stats.maxHp * q.hp; if (q.risen) a.mem.risen = true; if (a.boss) a.mem.den = { x: room.x, z: room.z, r: room.r };
+}
+/** Ab dieser Breite passt ein Gegner nicht mehr überall hindurch */ const BROAD = 0.85;
+/** Wer in einer Nische erscheint, aus der nur Kleinere herauskommen, stünde dort bis zum Ende: Er rückt an eine Stelle, von der ein Weg zu den Helden führt. Stehen sie noch vor dem Raum, zählt dessen Mitte. Alle Fragen gelten einem Ziel, sonst wären es zu viele Wegfelder in einem Tick (ai/nav). */
+function wayOut(w: World, r: MapRoom, a: Actor, heroes: Actor[]) {
+  const n = navOf(w), to = heroes.find((h) => inRoom(r, h)) ?? r, comes = (p: { x: number; z: number }) => n.pathLength(p.x, p.z, to.x, to.z, a.radius) < Infinity; if (comes(a)) return;
+  for (const d of [0.72, 0.5, 0.3, 0]) for (let k = 0; k < 12; k++) {
+    const an = (k / 12) * Math.PI * 2, p = spotInside(w, r.id, { x: r.x + Math.sin(an) * r.r * d, z: r.z + Math.cos(an) * r.r * d }, a.radius, 0); if (heroes.some((h) => dist(h.x, h.z, p.x, p.z) < 4) || !comes(p)) continue;
+    a.x = a.px = p.x; a.z = a.pz = p.z; return;
+  }
 }
 /** Ein Platz wurde endgültig frei: Kommende Wellen schrumpfen auf das, was die Verbliebenen erwartet hätte. */
 export function shrinkFights(w: World, from: number, to: number) {
@@ -147,7 +158,7 @@ function callIn(w: World, r: MapRoom, a: Actor) {
 const living = (w: World, f: Fight): Actor[] => f.ids.map((id) => w.actor(id)).filter((a): a is Actor => !!a && !a.dead);
 
 export function setRoomGates(w: World, roomId: number, closed: boolean) {
-  for (const g of w.state.gates) if (g.roomId === roomId && g.look !== 'hidden' && !w.mem.keepGate?.[g.id] && g.closed !== closed) { g.closed = closed; w.emit({ type: 'gate', gateId: g.id, closed }); }
+  for (const g of w.state.gates) if (g.look !== 'hidden' && ((g.roomId === roomId && !w.mem.keepGate?.[g.id]) || (g.also !== undefined && g.also === roomId))) hold(w, g, roomId, closed);
 }
 /** Schließt den Raum und holt Nachzügler herein: niemand kämpft vor verschlossenem Tor. */
 export function lockRoom(w: World, roomId: number) {

@@ -23,8 +23,8 @@ export const BLESSING: Look = {
     // Reihe um Reihe, jede Urne gleich. Dazwischen schlafen die, die sie bewachen
     A: ort('Untere Terrasse', {
       riss: [[SOLID.void, -10, 5, 6, 3, 0.35, 0, 'rund']],
-      mark: [-4.6, 2.4],
-      floor: [[G.tile, -4.6, 2.4, 3.4, 2.8, 0.3, 0, 'rund'], [G.moss, 7, -4, 4, 3, 1, 0, 'rund']],
+      mark: [-3, 1.4],
+      floor: [[G.tile, -3, 1.4, 3.4, 2.8, 0.3, 0, 'rund'], [G.moss, 7, -4, 4, 3, 1, 0, 'rund']],
       tall: [['pillar', 7, -7.8, 0, 1], ['pillar', 10, -4.4, 0, 1], ['statue', 5.6, -5.4, -0.4, 1.2, 0]],
       set: [...urnen(5, 7.8, -2.6, 1.05, 1), ...urnen(5, 9.6, -0.6, 1.05, 1), ...urnen(4, -8.4, 6.6, 1.05, 1), ['candles', 6.4, -0.8], ['candles', -8, 3.6], ['gravestone', -8.8, 0.8, 0.6], ['pillar_broken', -4.4, 8.6, 0.2, 0.9, 1], ['bones', 3.4, 5.6]],
     }),

@@ -52,10 +52,17 @@ function round(kind: string, v: number, R: number) {
   for (let i = 0; i < 48; i++) { const a = (i / 48) * 6.283, x = Math.sin(a) * (R + 0.45), z = Math.cos(a) * (R + 0.45); let b = 99; for (let j = 0; j < f.pts.length; j += 2) b = Math.min(b, Math.hypot(f.pts[j]! - x, f.pts[j + 1]! - z)); worst = Math.max(worst, b - 0.45); }
   const hi = footprint(g, Math.min(0.45, top * 0.6), 1.7, C).pts; for (let j = 0; j < hi.length; j += 2) if (Math.hypot(hi[j]!, hi[j + 1]!) > R + 0.25) far++; return worst < 0.15 && far * C * C < 0.08;
 }
+/** Von Hand festgelegt, wo die Ableitung aus dem Modell nicht das Richtige träfe. Sie stehen so in der erzeugten Tabelle. */
+export const HAND: Record<string, number[][][]> = {
+  /* Die Luke steht offen: Über das Loch läuft niemand */ trapdoor: [[[0,-0.55,0.95,0,0.5],[1.5,-1.1,0.18,1.5,1.2],[-2,-0.8,0.18,-2,0.8],[1.3,-1.1,0.13,1.3,1.2],[-2.1,-1.1,0.13,-2.1,1.2]]],
+  /* Nur der Pfosten hält auf, unter den Armen geht man durch */ scarecrow_post: [[[-0.45,-0.05,0.26,0.45,-0.05]], [[0,0,0.52]]],
+  /* Die Spindel samt Hebel ragt aus dem runden Bottich */ wine_press: [[[0,0,1.23],[0,-0.9,0.28,0,1.9]]],
+  /* Stein und Kerzen in einem, damit die Wege der Zuflucht frei bleiben */ memorial_stone: [[[-0.15,-0.07,0.58,0.1,0.1],[-0.3,0.3,0.33,0.34,-0.34],[0.31,0.54,0.19,0.6,0.6]]],
+};
 export function table(): string {
   // Knochen, Ranken, Schnee- und Sandwehen halten nur Platz frei; flache Risse in der Asche überschreitet man
   const rows = ['  bones: [[]],', '  vines: [[]],', '  snow_drift: [[]],', '  sand_drift: [[]],']; for (const [k, R] of [...Object.entries(COLLIDE), ...Object.entries(OPENWORK), ...Object.entries(LATE_BODY)]) {
-    if (ROUND.test(k) || k === 'snow_drift' || k === 'sand_drift') continue; if (!R) continue; const n = findDef(k)!.n, q = Array.from({ length: n }, (_, v) => round(k, v, R)); if (q.every(Boolean) && !(k in LATE_BODY)) continue; /* Dort setzen Szenen eigene Halbmesser: Es gilt immer die Form */
+    if (ROUND.test(k) || k === 'snow_drift' || k === 'sand_drift') continue; if (!R) continue; if (HAND[k]) { rows.push(`  ${k}: ${JSON.stringify(HAND[k])/* Leerzeichen zwischen den Fassungen wie bei den übrigen */.replace(/\]\],\[\[/g, ']], [[')},`); continue; } const n = findDef(k)!.n, q = Array.from({ length: n }, (_, v) => round(k, v, R)); if (q.every(Boolean) && !(k in LATE_BODY)) continue; /* Dort setzen Szenen eigene Halbmesser: Es gilt immer die Form */
     rows.push(`  ${k}: [${Array.from({ length: n }, (_, v) => JSON.stringify(k === 'lava_vent' && v === 2 ? [] : q[v] && !(k in LATE_BODY) ? [[0, 0, R]] : fit(k, v))).join(', ')}],`);
   }
   return `/** Erzeugt von tools/colliders.ts aus den Modellen – nicht von Hand ändern. */

@@ -25,6 +25,7 @@ const TAP = 9, MAX_ZOOM = 15, /** Millisekunden, die das Zeichnen je Bild höchs
 /** Gilt, bis das Spiel neu geladen wird: Wer einen Zettel wegklappt, findet ihn beim nächsten Öffnen so wieder. Ohne Wahl entscheidet der Platz. */
 const slips: { task: boolean | null; key: boolean | null } = { task: null, key: null };
 interface Pin { el: HTMLElement; u: number; v: number; w: number; rank: number; label: HTMLElement | null; /** Breite am fertigen Schild gemessen statt aus der Zeichenzahl geschätzt */ true?: boolean }
+/** Breite der Schrift selbst: Das Schild ist fest 18rem breit, damit es unter dem Zeichen mittig steht */ const textWidth = (e: HTMLElement) => { const r = document.createRange(); r.selectNodeContents(e); return Math.ceil(r.getBoundingClientRect().width); };
 export function mapPanel(ui: Ui): View {
   const { app } = ui, s = app.session; if (!s) return { el: frame(ui, { title: 'Karte', icon: 'map' }, h('div')) };
   const map = s.map, run = s.state.run, hub = run.phase === 'hub', region = Regions.find(run.regionId), fog = fogOf(map); fog.sync(run.discovered);
@@ -76,7 +77,7 @@ export function mapPanel(ui: Ui): View {
   const flag = (x: number, z: number, by: number) => { const p = at(x, z), from = memberOf(group(), by), f = { el: h('div.mk.flag', { style: `--c:${from?.color ?? (by === s.localId ? '#ffd58a' : '#44e6cf')}`, html: iconSvg('ping') }, from && party.length > 1 ? h('i.icon.mk-by', { html: iconSvg(from.glyph) }) : null), u: p.x, v: p.y, by }, old = flags.findIndex((o) => o.by === by); if (old >= 0) flags.splice(old, 1)[0]!.el.remove(); flags.push(f); live.append(f.el); put(f.el, f.u, f.v); };
   /** Beschriftungen weichen einander aus: wichtige Orte zuerst. */
   const place = () => {
-    for (const p of list) if (p.label && !p.true && p.label.offsetWidth) { p.w = p.label.offsetWidth + 8; p.true = true; }
+    for (const p of list) if (p.label && !p.true && p.label.offsetWidth) { p.w = textWidth(p.label) + 8; p.true = true; }
     const taken: number[][] = [], X = (u: number) => view.w / 2 + (u - view.u) * view.k, Y = (v: number) => view.h / 2 + (v - view.v) * view.k;
     const free = (r: number[]) => !taken.some((t) => r[0]! < t[2]! && r[2]! > t[0]! && r[1]! < t[3]! && r[3]! > t[1]!), claim = (r: number[]) => { const ok = free(r); if (ok) taken.push(r); return ok; };
     /* Zettel liegen über der Karte: Darunter wäre ein Name nur halb zu lesen */ const box = host.getBoundingClientRect(); for (const e of [task, signs, tools]) { const r = e.getBoundingClientRect(); if (r.width) taken.push([r.left - box.left, r.top - box.top, r.right - box.left, r.bottom - box.top]); }

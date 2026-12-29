@@ -22,8 +22,10 @@ import { finalize } from './gen/validate';
 import { withCloths } from './early';
 import './gen/outlineData';
 import { firm } from './gen/firm';
+import { ashore } from './gen/ashore';
 import { dryFeet } from './gen/shore';
 import { trim } from './gen/trim';
+import { trodden } from './gen/trodden';
 import { setMaker } from './maker';
 import { questText } from '../../data/chapters';
 import { beatWays, questTrails } from './quests/beatmap';
@@ -39,8 +41,8 @@ export function generateLevel(spec: MapSpec): LevelMap {
   const day = finish(bareLevel(spec)), map = assemble(spec, day), key = (i: { kind: string; x: number; z: number }) => `${i.kind} ${i.x} ${i.z}`, had = new Set(day.interactables.map(key)), fresh = map.interactables.filter((i) => !had.has(key(i)));
   return finish(map, { only: (p) => p.z >= day.h || fresh.some((i) => hypot(i.x - p.x, i.z - p.z) < 5) });
 }
-/** Letzte Handgriffe an jeder Karte außer der Zuflucht: Nachlese, feste Körper, trockene Füße */
-export const finish = (m: LevelMap, o: Parameters<typeof trim>[1] = {}): LevelMap => dryFeet(firm(trim(m, o)));
+/** Letzte Handgriffe an jeder Karte außer der Zuflucht: Nachlese, feste Körper, trockene Füße, Spuren um alles herum */
+export const finish = (m: LevelMap, o: Parameters<typeof trim>[1] = {}): LevelMap => trodden(dryFeet(ashore(firm(trim(m, o)))));
 const assemble = (spec: MapSpec, bare: LevelMap): LevelMap => { const map = spec.early ? withCloths(bare) : bare; if (spec.early) map.early = true; return withDoorOf(spec) ? part('doors')(map, doorOf(spec), { empty: spec.door?.empty, shut: spec.door?.shut ?? (!!spec.quest && spec.quest.kind !== 'door'), goal: spec.quest?.kind === 'door' }) : map; };
 /** Dieselbe Karte ohne vereiste Tür */
 export function bareLevel(spec: MapSpec): LevelMap {
@@ -71,7 +73,7 @@ const charted = (g: RegionGen, p: Plan): Plan => { g.chart?.(p); return p; };
 function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number): LevelMap {
   const site = spec.quest && questSite(spec.quest), whole = part(region), g = (site && (whole.sections?.[site.id] ?? (isHunt(site.id) ? part('hunts')(site.id, whole) : undefined))) ?? whole, rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
   if (site && isSection(site) && !site.layout) throw new Error(`Abschnitt ohne Grundriss: ${site.id}`); // sonst entstünde still ein ganz anderer Ort
-  const plan = charted(g, { ...makePlan(site?.layout ?? rng.pick(LAYOUTS[region as Exclude<RegionId, 'hub' | 'mistsea'>].filter((l) => !l.quest)), rng, site?.layout?.route ?? g.route), ...(site ? {} : { free: true as const }) }), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
+  const plan = charted(g, { ...makePlan(site?.layout ?? rng.pick(LAYOUTS[region as Exclude<RegionId, 'hub' | 'mistsea'>].filter((l) => !l.quest)), rng, site?.layout?.route ?? g.route), ...(site ? {} : { free: true as const }) }), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground); c.railed = region === 'skychain';
   c.stages = plan.rooms; const sides = planSides(c, plan, region);
   const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
 

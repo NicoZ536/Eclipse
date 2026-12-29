@@ -44,6 +44,7 @@ export const tarik: Builder = (_l, detail) => {
   });
   // Rechts ein Putztuch, links die Lampe, an der er gerade arbeitet
   s.held('R', (k) => { s.cloth((u, v) => { const a = u * 2 * PI; return [Math.sin(a) * (0.05 + 0.03 * v), 0.04 - v * 0.17 - 0.03 * Math.sin(a * 2) * v, Math.cos(a) * (0.05 + 0.02 * v) + 0.01]; }, W.linenL, { skin: k, nu: 6, nv: 3, thick: 0.01, noOcc: true, wear: 0.2 }); }); s.keep(() => s.at(rig.at('wpnL'), [0, 0, 0], 1, () => { const k = 'x_handlampe'; hoop(s, [0, 0.0, 0], [0.05, 0.06], 0.008, gold, k, { n: 12, seg: 5 }); s.at([0, -0.045, 0], [0, 0.4, 0], 1, () => lamp(s, 1.25, GLASS[1]!, k)); }));
+  rig.lidLean = 0.55; // Lidweg folgt der vorspringenden Wange der Modelldatei
   return lively({ key: 'npc_tarik', geometry: s.finish(), rig, style: 'focus', height: 1.84, bound: 1.7, gait: { sway: 1, bob: 1.1, swing: 0.24, swingR: 0.3 }, opts: { handL: 'up', toeOut: 0.22 },
     life: (c) => { const p = c.P, t = c.t; if (c.clip) return; p[C.head + 1]! += 0.04 * Math.sin(t * 0.9); p[C.hip]! += 0.01 * Math.sin(t * 0.7); p[C.L + 1]! += 0.012 * Math.sin(t * 1.9); },
     extra: (c) => { v.set(0, 0, 1).applyQuaternion(c.S.q[B.chest]!); c.S.q[own]!.setFromEuler(e.set(0.05 * Math.sin(c.t * 1.7) - 0.3 * c.speed * 0.2, Math.atan2(v.x, v.z), 0.06 * Math.sin(c.t * 1.3))); }, // die Lampe hängt immer lotrecht

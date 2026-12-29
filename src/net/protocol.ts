@@ -48,6 +48,8 @@ export function encodeInputs(w: Writer, session: number, seen: number, list: Pla
   for (const i of list) { w.u32(i.seq); w.i16(i.mx * 1000); w.i16(i.mz * 1000); w.f32(i.aimX); w.f32(i.aimZ); w.u16(i.buttons); w.u32(i.targetId); }
   return w.done();
 }
+/** Die Eingabe, wie sie nach der Leitung aussieht. Das Gerät rechnet damit statt mit der ungerundeten: Schon ein halber Zentimeter Unterschied führt an einer Ecke manchmal auf die andere Seite, und dann springt der Held um Meter. */
+export function asSent(i: PlayerInput): PlayerInput { return { ...i, mx: Math.round(i.mx * 1000) / 1000, mz: Math.round(i.mz * 1000) / 1000, aimX: Math.fround(i.aimX), aimZ: Math.fround(i.aimZ), buttons: i.buttons & 0xffff }; }
 export function decodeInputs(b: Uint8Array): { session: number; seen: number; list: PlayerInput[] } | null {
   const r = new Reader(b); if (r.left < 7 || r.u8() !== 3) return null; const session = r.u8(), seen = r.u32(), n = r.u8(); if (n > 32 || r.left !== n * 22) return null;
   const list: PlayerInput[] = []; for (let k = 0; k < n; k++) list.push({ seq: r.u32(), mx: r.i16() / 1000, mz: r.i16() / 1000, aimX: r.f32(), aimZ: r.f32(), buttons: r.u16(), targetId: r.u32() }); return { session, seen, list };

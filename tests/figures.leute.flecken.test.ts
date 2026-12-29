@@ -1,6 +1,6 @@
 /** Fehlersuche Leute (docs/befunde/fehler-leute.md): Farbreste, Risse und falsche Haltungen, die es schon gab, kommen nicht zurück. */
 import './packs.all';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decodeModel, type MeshData } from '../src/render/imported/format';
 import { finishSteps as finish } from '../src/render/figures/core/tables';
@@ -19,15 +19,27 @@ const within = (d: MeshData, v: number, box: Box) => box.every(([lo, hi], k) => 
 /** Dreiecke der feinsten Stufe im Kasten in einer dieser Farben */
 const spots = (d: MeshData, tones: string[], box: Box) => { const T = d.lists[0]!; let n = 0; for (let t = 0; t < T.length; t += 3) { const v = T[t]!; if (within(d, v, box) && tones.some((c) => far(hex(d.looks[d.look[v]!]!.c), c) < 10)) n++; } return n; };
 
+describe('Harte Kanten', () => {
+  /** Getrennte Punkte derselben Farbe am selben Ort: Nur an ihnen bleibt eine Kante hart. Werkzeuge, die Punkte zusammenlegen, machten sie rund */
+  const hard = (d: MeshData) => { const used = new Set<number>(), spots = new Set<string>(); for (const T of d.lists) for (const v of T) used.add(v); for (const v of used) spots.add(`${d.place[v]},${d.look[v]}`); return used.size - spots.size; };
+  for (const dir of ['data', 'close']) it(`keine Figurendatei hat sie verloren (${dir})`, () => {
+    const soft: string[] = []; for (const f of readdirSync(new URL(`${dir}/`, root)).filter((n) => n.endsWith('.bin'))) { const d = read(dir, f.slice(0, -4)); if (d.kind === 'figure' && !f.includes('cat_') && hard(d) < 500) soft.push(`${f} ${hard(d)}`); }
+    expect(soft).toEqual([]);
+  });
+});
+
 describe('Farbreste an den Leuten', () => {
   const CASES: [string, string, string[], Box][] = [
+    ['npc_lore', 'helle Splitter um die Brauen', ['dccfb4'], [[-0.1, 0.1], [1.57, 1.65], [0.08, 0.12]]], ['npc_lore', 'orange Flecken am Haubenrand', ['8a5a3b'], [[-0.1, 0.1], [1.6, 1.67], [0.06, 0.08]]], ['npc_woodcutter', 'rote Splitter an der Wange', ['a4493c'], [[-0.075, 0.025], [1.514, 1.63], [0.11, 0.19]]],
+    ['npc_frauke', 'gezackte Brauen der Vorlage', ['994a3f'], [[-0.09, 0.03], [1.722, 1.75], [0.17, 0.2]]], ['chain_daughter', 'gezackte Brauen der Vorlage', ['994a3f'], [[-0.09, 0.03], [1.722, 1.75], [0.17, 0.2]]],
     ['npc_onno', 'Hemdfarbe auf der Hose', ['3f706c'], [[-0.33, -0.24], [0.68, 0.76], [-0.22, -0.12]]], ['npc_arnulf', 'blauer Rest am Gürtel', ['5a5c74'], [[-0.3, -0.24], [0.79, 0.87], [0.12, 0.22]]], ['chain_father', 'blauer Rest am Gürtel', ['5a5c74'], [[-0.3, -0.24], [0.79, 0.87], [0.12, 0.22]]],
     ['npc_merchant', 'gelbgrüne Kleckse am Saum', ['b7ae4e', 'a69c40'], [[-0.6, 0.6], [0, 0.85], [-0.6, 0.6]]], ['npc_guest_chainforge', 'ocker auf den Unterarmen', ['b49a72'], [[-0.6, 0.6], [0.85, 1.3], [-0.3, 0.4]]],
-    ['npc_brannoc', 'Haut in der Eisenhand', ['dca98f'], [[0.2, 0.45], [0.65, 1.0], [-0.2, 0.2]]], ['npc_woodcutter2', 'Ärmelsaum, der beim Umfärben blau blieb', ['6289a4', '2c3c4d'], [[-0.5, 0.5], [0.95, 1.35], [-0.5, 0.5]]],
+    ['npc_brannoc', 'Haut in der Eisenhand', ['dca98f'], [[0.2, 0.45], [0.65, 1.0], [-0.2, 0.2]]], ['npc_guest_boathouse', 'rote Strähne im Bart', ['9c5030', 'a39a90'], [[-0.11, 0.11], [1.54, 1.69], [0.01, 0.2]]], ['npc_woodcutter2', 'bläulicher Fleck auf der Wange', ['d3c3b2'], [[0.05, 0.12], [1.52, 1.6], [0, 0.14]]], ['npc_guest_shepherd', 'braune Splitter am Bartrand', ['6e5138'], [[-0.14, 0.12], [1.46, 1.58], [0.01, 0.21]]],
+    ['npc_woodcutter2', 'Ärmelsaum, der beim Umfärben blau blieb', ['6289a4', '2c3c4d'], [[-0.5, 0.5], [0.95, 1.35], [-0.5, 0.5]]],
   ];
   for (const [id, what, tones, box] of CASES) it(`${id}: ${what}`, () => { for (const dir of ['data', 'close']) if (existsSync(path(dir, id))) expect(spots(read(dir, id), tones, box), dir).toBe(0); });
   it('Ysolde: kein Ärmelstoff hängt am Bein und ragt aus der Hüfte', () => { for (const dir of ['data', 'close']) { const d = read(dir, 'npc_ysolde'); let n = 0; for (let v = 0; v < d.n; v++) if (/^leg/.test(mainBone(d, v)) && d.position[v * 3 + 1]! > 0.58 && d.position[v * 3 + 1]! < 0.86 && Math.abs(d.position[v * 3 + 2]! + 0.05) < 0.08 && Math.hypot(d.position[v * 3]!, d.position[v * 3 + 2]!) > 0.29) n++; expect(n, dir).toBe(0); } });
-  it('Kapitänin Runa: hinten im Mantel klafft kein Schlitz', () => {
+  it('Kapitänin Runa: durch den Gehschlitz im Mantel sieht man nicht hindurch', () => {
     const d = read('data', 'fleet_captain'), T = d.lists[0]!, edges = new Set<string>(); for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) edges.add(`${d.place[T[t + k]!]},${d.place[T[t + ((k + 1) % 3)]!]}`);
     let open = 0; for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const a = T[t + k]!, b = T[t + ((k + 1) % 3)]!; if (d.place[a] !== d.place[b] && !edges.has(`${d.place[b]},${d.place[a]}`) && within(d, a, [[-0.25, 0.1], [0.5, 0.9], [-0.3, 0]])) open += Math.hypot(...[0, 1, 2].map((i) => d.position[a * 3 + i]! - d.position[b * 3 + i]!)); } expect(open).toBeLessThan(0.3);
   });

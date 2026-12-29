@@ -21,7 +21,7 @@ export function makePlan(layout: Layout, rng: Rng, style: 'organic' | 'ortho' | 
   // Jeder Lauf: Schatz, Ereignis, Händler; dann Schrein und Rätsel, darüber hinaus Zugaben.
   const sides: RoomType[] = ['treasure', 'event', 'merchant', ...rng.shuffle(['shrine', 'puzzle'] as RoomType[]), ...rng.shuffle(['event', 'treasure'] as RoomType[])];
   const rooms = keys.map((k, id): GenRoom => {
-    const [slot, x0, z0, r] = layout.nodes[k]!, j = slot === 'boss' || slot === 'start' || style === 'ortho' ? 0 : 2.2;
+    const [slot, x0, z0, r] = layout.nodes[k]!, j = slot === 'boss' || slot === 'start' || style === 'ortho' ? 0 : layout.sway ?? 2.2;
     let x = (mx ? layout.w - x0 : x0) + rng.range(-j, j), z = (mz ? layout.h - z0 : z0) + rng.range(-j, j); if (swap) [x, z] = [z, x];
     return (byKey[k] = {
       id, slot, type: slot === 'side' ? 'path' : FIXED[slot], x: clamp(Math.round(x), r + 5, w - r - 5), z: clamp(Math.round(z), r + 5, h - r - 5),

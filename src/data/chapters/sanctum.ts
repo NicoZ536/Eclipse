@@ -43,7 +43,7 @@ export const sanctum: ChapterDef = {
       level: 15, name: 'Die Zimmer der Schüler',
       story: {
         id: 'sanctum_notebooks', kind: 'salvage', by: 'ysolde', name: 'Elins Hefte', what: 'Truhen', sites: ['q_sanctum_notebooks'], beats: ['sleepers', 'clues', 'runner'],
-        acts: [{ foe: 'drowned', line: 'Schleicht an den schlafenden Schülern vorbei', call: 'Im Schlafsaal schlafen ertrunkene Schüler. Geht langsam, dann wachen sie nicht auf.' }, { look: 'crate', line: 'Findet die Truhe mit Elins Namen' }, { line: 'Holt den Dieb mit Elins Truhe ein' }],
+        acts: [{ foe: 'drowned', line: 'Schleicht an den schlafenden Ertrunkenen vorbei', call: 'In den Betten der Schüler schlafen jetzt Ertrunkene. Geht langsam, dann wachen sie nicht auf.' }, { look: 'crate', line: 'Findet die Truhe mit Elins Namen' }, { line: 'Holt den Dieb mit Elins Truhe ein' }],
         why: 'Das Orakel lässt niemanden an sich heran. Ihre Schülerin Elin hat aufgeschrieben, wie man zu ihr kommt. Ihre Hefte liegen in drei Truhen im Kreuzgang.',
         mark: { look: 'crate', prompt: 'Truhe hochheben', hold: 0.8 },
         goal: 'Bringt die Truhen zum Wagen', found: ['Die erste Truhe ist auf dem Wagen. „Elin“ steht auf dem Deckel!', 'Die zweite Truhe ist auf dem Wagen. Die letzte steht in Elins Kammer.', 'Alle Truhen sind verladen. Bringt den Wagen in den Hof!'],
@@ -181,7 +181,7 @@ export const sanctum: ChapterDef = {
     {
       id: 'sanctum_wedding', kind: 'free', by: 'veyra', name: 'Ein Paar für die Kapelle', what: 'Gäste', sites: ['q_sanctum_wedding'], beats: ['ally', 'runner', 'duel'],
       acts: [{ npc: 'woodcutter', name: 'Der Brautvater', line: 'Helft dem Brautvater', call: 'Der Brautvater hat sich allein befreit und haut mit einer Gartenbank um sich!', done: 'Der Brautvater: „Heute wird geheiratet! Ich komme mit.“' }, { foe: 'drowned', name: 'Der Ringdieb', look: 'crate', line: 'Holt den Ringdieb ein', call: 'Der da hat die Ringe und den Käfigschlüssel! Hinterher!', done: 'Beide Ringe sind noch da.' }, { foe: 'drowned', name: 'Der tote Küster', mode: 'fury', line: 'Besiegt den toten Küster', call: 'Der tote Küster hat etwas gegen die Hochzeit! Holt er weit aus, dann weicht zurück.' }],
-      why: 'Zwei von uns wollten in der Kapelle heiraten, in der schon ihre Großeltern getraut wurden. Jetzt sitzen sie mit dem Trauzeugen in Käfigen.',
+      why: 'Zwei von uns wollten in der Kapelle heiraten, in der schon ihre Urgroßeltern getraut wurden. Jetzt sitzen sie mit dem Trauzeugen in Käfigen.',
       mark: CAGE,
       goal: 'Befreit die Hochzeitsgesellschaft', found: ['Der Trauzeuge ist frei. Seine Rede hat er noch in der Tasche.', 'Der Bräutigam ist frei! Die Braut sitzt beim Küster im Käfig.', 'Die Braut ist frei. Bringt alle zum Traualtar!'],
       then: 'Bringt das Paar zum Traualtar', won: 'Die beiden sind verheiratet. Heute Abend wird im Hof gefeiert!',

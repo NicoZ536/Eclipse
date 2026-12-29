@@ -507,7 +507,7 @@ Ziel: höchstens 4 von 10 elektronisch, Artefakte höchstens 3 [H]. Heiligtum, Z
 ## 9. Technische Grenzen
 
 ### 9.1 Dekodierter Speicher: höchstens 54 MB (51,5 MiB) gesamt
-Safari beendet den Tab bei rund 60 MB; 6 MB bleiben Reserve. Stand nach dem Kürzen (`tools/audio/kuerzen.py`): 53,8 MB; die Tabelle zeigt die Werte davor, nur der Deckel für alles zusammen ist neu. Gerechnet aus den gemessenen Längen, Werte in MiB, teuerste Lage zu viert (`node e2e/audio.mjs speicher`):
+Safari beendet den Tab bei rund 60 MB; 6 MB bleiben Reserve. Stand: 53,8 MB; die Tabelle zeigt die Werte vor dem Sparen, nur der Deckel für alles zusammen ist neu. Gespart wird am Ausklang (50 dB unter der Spitze, `tools/audio/kuerzen.py`) und am Vorrat, nicht an hörbaren Höhen. Gerechnet aus den gemessenen Längen, Werte in MiB, teuerste Lage zu viert (`node e2e/audio.mjs speicher`):
 
 | Posten | Basis, Ziel gewählt | unterwegs | am Bosstor | Bosskampf | Deckel |
 |---|---|---|---|---|---|
@@ -526,7 +526,7 @@ Safari beendet den Tab bei rund 60 MB; 6 MB bleiben Reserve. Stand nach dem Kür
 
 Die Zeilen sind Höchstwerte über alle Gebiete, die Summe ist die der teuersten Lage. **Was die Lage verlangt, weicht nie**, auch nicht zu viert: Platz machen nur Ortsschleifen, Zufallsklänge und der Vorrat. Der Vorrat sind geholte, noch nicht dekodierte Dateien:
 - in der Basis Gegner, Schritte, Tore und Böden aller Gebiete (die Warnzeichen aller Gegner sind schon dekodiert),
-- im Lauf Fund, Truhen, Aufstieg, Oberfläche, Eliten und Hinterhalt (`SPARE` in `preload.ts`). Der Auftrag wartet beim ersten Mal ein bis wenige Bilder auf das Dekodieren,
+- im Lauf Fund, Truhen, Aufstieg, Oberfläche, Eliten, die Schleife am Boden und die Akzente, die ihren Schlag oder den Tod des Bosses abwarten (`SPARE` in `preload.ts`). Liegt ein Akzent noch nicht bereit, nimmt er den nächsten Schlag nach 0,15 s (`accents.ts`). Der Auftrag wartet beim ersten Mal ein bis wenige Bilder auf das Dekodieren,
 - am Bosstor die späten Klänge des Bosses: Wandlung, Tod, Schleifen langer Kanäle, alles, was erst nach den ersten Angriffen kommt (`TAIL`). Sie werden in den ersten Sekunden seines Kampfes dekodiert.
 
 Vor dem Bosstor macht das Gebiet Platz: Schmerz- und Todesrufe seiner Gegner entfallen dort, der Tod klingt allgemein. Ist der Boss gefallen und verklungen, geht sein Paket, und die Gegner kehren zurück. Passt eine Ortsschleife nicht mehr hinein, bleibt der Ort still (zu viert höchstens in 1 von 84 Räumen, allein nie).
@@ -536,7 +536,7 @@ Vor dem Bosstor macht das Gebiet Platz: Schmerz- und Todesrufe seiner Gegner ent
 2. `bedarf`: komprimiert im Speicher, dekodiert beim Annähern oder beim Auslöser. Schleifen, Seltenes, Zufallsklänge, Akzente. Eigene Deckel.
 3. `strom`: Weltgrund über Audio-Element, Musik in Abschnitten von **3 s**, höchstens drei je Datei.
 
-**Dekodierrate** (Feld `dekodierrate_hz`): 48 kHz nur für Anriss, Element, Lohn und Oberfläche; 32 kHz für das meiste (die vorhandenen Dateien enthalten über 16 kHz kaum etwas [M]); 24 kHz für Körper und Schleifen; 65 dumpfe Klänge ohne Hörbares über 7,6 kHz mit 16 kHz. Umsetzung mit `OfflineAudioContext(1, 1, rate).decodeAudioData`, Ersatzweg: selbst herunterrechnen und `createBuffer(1, n, rate)`. Ungetestet auf Safari: ob das Hochrechnen beim Abspielen hörbar stört. Dann zuerst Körper und Gefahr auf 48 kHz heben und dafür `sofort` auf drei Fassungen begrenzen.
+**Dekodierrate** (Feld `dekodierrate_hz`): 48 kHz nur für Anriss, Element, Lohn und Oberfläche; 32 kHz für das meiste (die vorhandenen Dateien enthalten über 16 kHz kaum etwas [M]); 24 kHz für Körper und Schleifen; dumpfe Klänge ohne Hörbares über 5,7 kHz mit 16 kHz. Maßstab ist die Hörschwelle samt Verdeckung (`lost` in `kuerzen.py`), nicht der Anteil an der Energie: 40 dB unter einem tiefen Ton ist ein Zischen noch zu hören. Umsetzung mit `OfflineAudioContext(1, 1, rate).decodeAudioData`, Ersatzweg: selbst herunterrechnen und `createBuffer(1, n, rate)`. Ungetestet auf Safari: ob das Hochrechnen beim Abspielen hörbar stört. Dann zuerst Körper und Gefahr auf 48 kHz heben und dafür `sofort` auf drei Fassungen begrenzen.
 Ohne diese Regeln wären es rund 80 MiB.
 
 ### 9.2 Download

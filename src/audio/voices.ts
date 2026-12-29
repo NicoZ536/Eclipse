@@ -23,6 +23,6 @@ export function admit<T extends Running>(running: readonly T[], c: Wish, slots: 
   const mine = (v: T) => v.group === c.group;
   if (c.group === 'danger') return pick((v) => mine(v) && v.dist >= c.dist, (a, b) => a.dist > b.dist || (a.dist === b.dist && older(a, b))) ?? false;
   // Eigenes: erst Beiwerk (Element, Material, Schritte), unter Gleichen das älteste. Übrige: das leiseste.
-  if (c.group === 'own') return pick((v) => mine(v) && v.prio <= c.prio, (a, b) => a.prio < b.prio || (a.prio === b.prio && older(a, b))) ?? false;
+  if (c.group === 'own') return pick((v) => mine(v) && v.prio <= c.prio, (a, b) => a.prio < b.prio || (a.prio === b.prio && older(a, b))) ?? /* Alles eben erst bestellt, etwa drei Synergien im selben Bild wie der Treffer: Beiwerk dieses Bildes ist noch nicht erklungen und weicht lautlos */ running.reduce<T | null>((m, v) => (mine(v) && v.start >= now && v.prio < c.prio && (!m || v.prio < m.prio) ? v : m), null) ?? false;
   return pick((v) => mine(v) && (v.prio < c.prio || (v.prio === c.prio && v.vol <= c.vol)), (a, b) => a.prio < b.prio || (a.prio === b.prio && a.vol < b.vol)) ?? false;
 }

@@ -7,7 +7,9 @@ import type { World } from '../World';
 import { isFree } from '../movement';
 import { flood, reached, stampGates, walkMask } from './gen/walk';
 import { hypot } from '../../core/math';
+import { navOf } from '../ai/nav';
 import { footing, hasWayOut } from './footing';
+import { bars } from './shared';
 
 interface P { x: number; z: number }
 /** vom Start aus erreichbare Halbmeterzellen (Tore offen gedacht); einmal je Karte berechnet */
@@ -24,7 +26,7 @@ const reachable = (w: World) => terrain(w).reach;
 function interior(w: World, roomId: number): Uint8Array {
   const cache = (w.mem.interiors ??= {}) as Record<number, Uint8Array>; if (cache[roomId]) return cache[roomId]!;
   const r = w.map.rooms.find((o) => o.id === roomId)!, all = reachable(w), from = nearest(w, all, r, r.r * 0.9) ?? r;
-  return (cache[roomId] = flood(stampGates(terrain(w).mask.slice(), w.map, 0.45, w.state.gates.filter((g) => g.roomId === roomId || g.look === 'hidden')), w.map.w, from.x, from.z));
+  return (cache[roomId] = flood(stampGates(terrain(w).mask.slice(), w.map, 0.45, w.state.gates.filter((g) => bars(g, roomId) || g.look === 'hidden')), w.map.w, from.x, from.z));
 }
 /** Nächste Zelle einer Fläche; `ok` filtert, z. B. auf freien Platz. */
 function nearest(w: World, area: Uint8Array, a: P, reach: number, ok: (x: number, z: number) => boolean = () => true): P | null {
@@ -47,6 +49,16 @@ export function spotInside(w: World, roomId: number, near: P, radius: number, ga
 }
 export function moveTo(w: World, a: Actor, p: P, fx: string) { a.x = a.px = p.x; a.z = a.pz = p.z; a.vx = a.vz = a.kx = a.kz = 0; w.emit({ type: 'fx', fx, x: p.x, z: p.z, r: 1.2, element: 'arcane' }); }
 
+/** ab diesem Halbmesser passt jemand nicht mehr überall hindurch, wo Helden gehen */ const BULKY = 0.85, /** so lange ohne Weg, s */ PENNED = 4;
+/**
+ * Ein Riese hinter Stämmen und Ständern: genug Platz zum Stehen, aber kein Weg hinaus, obwohl das Ziel im selben Raum ist. Dann kommt er an die nächste Stelle, von der er es erreicht.
+ * Ist das Ziel in einem anderen Raum, bleibt er: Unter niedrigen Bögen soll er nicht hindurch.
+ */
+function letOut(w: World, a: Actor): boolean {
+  const m = a.mem, t = m.target ? w.actor(m.target) : undefined, r = w.map.rooms.find((o) => o.id === m.roomId), n = navOf(w), way = (p: P) => n.pathLength(p.x, p.z, t!.x, t!.z, a.radius, t!.id) < Infinity;
+  const shut = !!t && !!r && !a.action && hypot(t.x - r.x, t.z - r.z) < r.r && !way(a); m.penT = shut ? (m.penT ?? 0) + EVERY : a.action ? m.penT : 0; if (!((m.penT ?? 0) >= PENNED)) return false; m.penT = 0;
+  const p = nearest(w, interior(w, r!.id), a, 12, (x, z) => isFree(w, x, z, a.radius) && way({ x, z })); if (!p) return false; moveTo(w, a, p, 'blink'); m.trapT = m.jamT = 0; return true;
+}
 const EVERY = 0.5, PATIENCE = 1.5, JAM = 3, STILL = 1.5;
 export function updateRescue(w: World, dt: number) {
   if ((w.mem.rescueT = (w.mem.rescueT ?? 0) - dt) > 0) return; w.mem.rescueT = EVERY;
@@ -57,6 +69,7 @@ export function updateRescue(w: World, dt: number) {
     m.jamT = pushing && moved < 0.06 ? (m.jamT ?? 0) + EVERY : 0; m.trapT = isTrapped(w, a) ? (m.trapT ?? 0) + EVERY : 0;
     // Große Gegner passen nicht durch jede Lücke, die das Raster kennt: Wer im Kampf still steht, muss mit dem eigenen Körper hinauskommen.
     if (a.kind === 'enemy') { m.stillT = moved < 0.1 && !a.action ? (m.stillT ?? 0) + EVERY : 0; if (m.stillT >= STILL) { m.stillT = 0; if (!hasWayOut(w, a.x, a.z, a.radius)) { const p = footing(w, a.x, a.z, a.radius, { roomId: m.roomId }); if (hypot(p.x - a.x, p.z - a.z) > 0.2) { moveTo(w, a, p, 'blink'); m.trapT = m.jamT = 0; continue; } } } }
+    if (a.kind === 'enemy' && a.radius > BULKY && letOut(w, a)) continue;
     // Zum zweiten Mal an derselben Stelle: Die nächste freie Zelle liegt in derselben Nische, etwa hinter Requisiten, zwischen denen es fast hindurchgeht. Dann rascher und hinaus auf breiten Grund.
     const again = hypot(a.x - (m.freedX ?? Infinity), a.z - (m.freedZ ?? Infinity)) < 2; if (m.trapT < PATIENCE && m.jamT < (again ? PATIENCE : JAM)) continue; m.trapT = m.jamT = 0; m.freedX = a.x; m.freedZ = a.z;
     const p = (again ? nearest(w, terrain(w).wide, a, 14, (x, z) => isFree(w, x, z, a.radius)) : null) ?? nearest(w, reachable(w), a, 9, (x, z) => isFree(w, x, z, a.radius)); if (p) moveTo(w, a, p, 'blink');

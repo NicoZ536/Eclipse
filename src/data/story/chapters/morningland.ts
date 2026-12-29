@@ -10,7 +10,7 @@ export const morningland: ChapterTalks = {
   veyra: [
     talk('talk_veyra_morning_trail', { needs: [due('trail'), 'talk_veyra_morningway'], until: [done('trail'), ...end] }, {
       a: { tone: 'think', text: 'Letzte Nacht sind wieder welche am Hof vorbeigegangen, bestimmt zwanzig. Ganz leise, alle nach Osten. Einer hat mir sogar zugewinkt.', options: [['Hattest du keine Angst?', 'fear']] },
-      fear: { tone: 'happy', text: 'Hundert Jahre lang hatte ich Angst vor ihnen. Die hier wollen nur schlafen. Geht ihnen nach und seht euch ihre Lagerplätze an. Dann wissen wir, was sie dort wach hält.', options: [['Wir gehen ihnen nach.']] },
+      fear: { tone: 'happy', text: 'Hundert Jahre lang hatte ich Angst vor ihnen. Die hier wollen nur schlafen. Geht ihnen nach und seht euch ihre Lagerplätze an. Dann wissen wir, wer ihnen dort die Sonne verhängt.', options: [['Wir gehen ihnen nach.']] },
     }),
     talk('talk_veyra_morning_last', { needs: [done('lantern')], until: end }, {
       a: { tone: 'surprised', text: 'Brannoc hat es mir erzählt. Halvar, Edda und Berta stehen im Garten, und jeder von ihnen hat gesagt, er sei schuld an dem, was mit Linn passiert ist.', options: [['Und Albrecht?', 'he']] },
@@ -74,13 +74,13 @@ export const morningland: ChapterTalks = {
 /** Alltagszeilen, solange das Kapitel läuft: was man im Hof davon merkt */
 export const morninglandIdle: Record<string, TalkLine[]> = {
   veyra: [
-    { needs: [due('trail')], tone: 'neutral', text: 'Seht euch im Land im Morgen die Lagerplätze der Verlorenen an. Ich möchte wissen, warum sie dort nicht einschlafen.' },
+    { needs: [due('trail')], tone: 'neutral', text: 'Seht euch im Land im Morgen die Lagerplätze der Verlorenen an. Ich möchte wissen, wer dort die Tücher aufhängt.' },
     { needs: [due('looms')], tone: 'neutral', text: 'Im Weberdorf laufen nachts drei Webstühle. Haltet sie an, sonst hängt jeden Morgen alles wieder zu.' },
     { needs: [due('witness')], tone: 'neutral', text: 'Albrecht hat drei Leute eingesperrt, die sich erinnern. Befreit sie, dann erfahren wir mehr über ihn.' },
     { needs: [due('bell')], tone: 'neutral', text: 'Maera braucht die Morgenglocke in der Kapelle. Sucht das Seil und den Klöppel und läutet sie.' },
     { needs: [due('lantern')], tone: 'neutral', text: 'Brannoc wartet mit Linns Laterne auf euch. Geht mit ihm durch das Tal, und bleibt in seinem Licht.' },
     { needs: [due('albrecht')], tone: 'sad', text: 'Albrecht sitzt allein im Wintergarten des Sommerhauses. Macht ihm die Fenster auf, dann ist es geschafft.' },
-    { needs: [done('bell')], until: end, tone: 'happy', text: 'Seit die Glocke läutet, werde ich jeden Morgen davon wach, ganz weit weg im Osten. Ich habe noch nie so gern früh aufgestanden.' },
+    { needs: [done('bell')], until: end, tone: 'happy', text: 'Seit im Osten die Glocke läutet, werde ich jeden Morgen davon wach, obwohl sie so weit weg ist. Ich habe noch nie so gern früh aufgestanden.' },
   ],
   corvin: [{ needs: [done('looms')], until: end, tone: 'think', text: 'Zweihundertzwölf Tücher! Ich habe gestern Nacht davon geträumt. Es war ein sehr ordentlicher Traum.' }],
   brannoc: [{ needs: [done('bell')], until: end, tone: 'neutral', text: 'Der Klöppel in der Kapelle war in Leintücher gewickelt. Wer eine Glocke so behandelt, hat Angst vor ihr.' }],

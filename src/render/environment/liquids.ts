@@ -6,7 +6,7 @@ import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import { standNow } from '../core/size';
 import type { GameSession } from '../../contracts/app';
 import { WARN } from '../../sim/world/sea/clock';
-import type { Field } from './field';
+import { slim, type Field } from './field';
 import { finishSteps, type Steps } from '../figures/core/tables';
 import { reachOf } from './borders/quay';
 import { TileSheet, type Tile } from './tileSheet';
@@ -33,10 +33,10 @@ const TAIL = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\
 /** Offene See: Kantenlänge der großen Felder, Abstand vom Ufer */ const BLOCK = 4, OPEN = 10;
 const WATER = HEAD + /* glsl */`uniform vec3 uSunRef; uniform float uSunOn; uniform sampler2D uEdgeMap;
 void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(P*.117-t*vec2(.011,.005)), c=nz(P*.29+t*vec2(.013,.02));
- /* kleine Becken: weniger Ringe, ruhige Stufen, die Mitte immer tief */ float big=smoothstep(4.5,8.,vSize); float s=max(vSd-.08,0.), q=max(s-.17,0.)+(a-.5)*mix(.5,1.5,big)+(b-.5)*mix(.3,.5,big), qw=fwidth(q)+.01;
+ /* kleine Becken: weniger Ringe, ruhige Stufen, die Mitte immer tief */ float big=smoothstep(4.5,8.,vSize); float s=max(vSd-.08,0.), calm=smoothstep(.6,1.9,vSize); /* schmale Kanäle: Die Tiefe schwankt dort kaum, sonst zerfiele ihre Mitte in dunkle Flecken */ float q=max(s-.17,0.)+((a-.5)*mix(.5,1.5,big)+(b-.5)*mix(.3,.5,big))*mix(.12,1.,calm), qw=fwidth(q)+.01;
  vec3 loc=worldLight(vec3(P.x,0.,P.y),vec3(0.,1.,0.)); float ll=dot(loc,vec3(.33));
  float dp=mix(clamp(vSize*.55,.5,1.75),2.9,big),md=min(.95,dp*.5); /* Flachwasser davor (ground.ts): dort kein Ufersaum */ float shoal=smoothstep(-.1,.4,(texture2D(uEdgeMap,P*uMapInv).g-.5)*8.);
- vec3 col=mix(mix(uShallow,uDeep,.5),uShallow,1.-smoothstep(md-qw,md+qw,q)); col=mix(col,uDeep,smoothstep(dp-qw,dp+qw,q));
+ vec3 col=mix(mix(uShallow,uDeep,.5),uShallow,1.-smoothstep(md-qw,md+qw,q)); col=mix(col,uDeep,smoothstep(dp-qw,dp+qw,q)); /* Mitte eines Teichs: dieselbe Kühlung wie das Flachwasser ringsum (ground.ts), sonst liegt sie als brauner Fleck darin */ col*=mix(vec3(1.),vec3(.78,.96,1.2),smoothstep(-3.6,-1.6,(texture2D(uEdgeMap,P*uMapInv).g-.5)*8.)*(1.-big));
  // Küstenlinien: Abstand wächst seewärts, Strich schwillt an und reißt ab
  float near=1.-smoothstep(mix(.55,2.4,big),mix(1.15,5.6,big),q); float shore=inkLine(pow(max(q,0.)+.05,.7)*3.4-t*.1,(.08+.36*smoothstep(.36,.72,c))*near);
  // Wellenstriche, im Bild annähernd waagerecht (Kamera dreht nie)
@@ -54,7 +54,7 @@ void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(
  vec3 rl=worldLight(vec3(P.x+(b-.5)*3.,0.,P.y+(c-.5)*3.),vec3(0.,1.,0.)); float rm=max(rl.r,max(rl.g,rl.b)); /* entsättigt: sonst stehen rote Striche im Wasser */ o+=mix(vec3(rm*.8),rl,.45)*smoothstep(.1,.35,rm)*inkLine(ph*1.5+b*2.,.32)*.4;
 #endif
  // Ufersaum: heller, gezackter Streifen mit Tuschekante
- float f=s+(c-.5)*.55+sin(t*.8+a*9.)*.06; float fw=fwidth(f)+.01; float g=vSd-.08+(c-.5)*.4+(b-.5)*.3; if(g<-.03) discard; /* sonst endet der Saum an den geraden Zellkanten des Netzes */ o=mix(o,hi,(1.-smoothstep(.16-fw,.16+fw,f))*.7*(1.-shoal)); o=mix(o,uInk,(1.-smoothstep(.0,fw*1.6+.012,abs(f-.19)))*.8*(1.-shoal*.75));
+ float f=s*mix(2.2,1.,calm)+((c-.5)*.55+sin(t*.8+a*9.)*.06)*mix(.3,1.,calm); float fw=fwidth(f)+.01; float g=vSd-.08+((c-.5)*.4+(b-.5)*.3)*mix(.3,1.,calm); if(g<-.03) discard; /* sonst endet der Saum an den geraden Zellkanten des Netzes */ o=mix(o,hi,(1.-smoothstep(.16-fw,.16+fw,f))*.7*(1.-shoal)); o=mix(o,uInk,(1.-smoothstep(.0,fw*1.6+.012,abs(f-.19)))*.8*(1.-shoal*.75));
  o+=uAccent*uMood.x*crest*.35; o=mix(o,uFogDeep*1.2,smoothstep(12.,20.,vSd)*.6);
  gl_FragColor=vec4(worldFog(o,vec3(P.x,-.1,P.y)),1.);${TAIL}}`;
 
@@ -99,7 +99,7 @@ void main(){ vec2 P=vW.xz*(uLayer>.5?1.25:1.); float t=uTime*(uLayer>.5?1.5:1.);
 /** Wassertöne je Region, gedämpft (Umgebung bleibt unter 25 % Sättigung) */
 export const WATER_TONE: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#2f3f6c', '#8190b6'], woods: ['#3a526a', '#879fa8'], valtheris: ['#2f3560', '#7f86ae'], sanctum: ['#345a74', '#86a8b4'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'], morningland: ['#5a6a80', '#b4b8a8'], frostcrown: ['#4c607c', '#a2b4c8'], lightsands: ['#2f6470', '#8fb8ac'], skychain: ['#3e4c78', '#93a2c4'], mistsea: ['#2c4650', '#7d9a98'], undercity: ['#3c4a48', '#7f8f80'] };
 const CRUST = '#6a5c5e';
-/** Überstand über den Kartenrand wie beim Gelände */ const PAD = 8;
+/** Überstand über den Kartenrand wie beim Gelände */ const PAD = 20;
 /** Nebelmeer: Das Boot fährt bis an den Kartenrand, dahinter geht die See weiter */ const PAD_SEA = 40;
 /** Abgrund: weiter, weil die tiefe Fläche schräg eingesehen wird */ const PAD_VOID = 32;
 
@@ -116,8 +116,12 @@ export function shoreOf(c: EnvCtx, fill: number = SOLID.water, /** Zellen, die b
     for (let z = h - 1; z >= 0; z--) for (let x = w - 1; x >= 0; x--) { const i = z * w + x; o[i] = Math.min(o[i]!, g(x + 1, z, 1), g(x, z + 1, 1), g(x + 1, z + 1, S), g(x - 1, z + 1, S)); } return o; };
   const a = chamfer(1), b = chamfer(0); let sd = new Float32Array(n); for (let i = 0; i < n; i++) sd[i] = wet[i] ? a[i]! - 0.5 : 0.5 - b[i]!;
   for (let p = 0; p < 2; p++) { const o = new Float32Array(n); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { let s = 0, m = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; const k = (dx ? 1 : 2) * (dz ? 1 : 2); s += sd[Z * w + X]! * k; m += k; } o[z * w + x] = s / m; } sd = o; }
+  // Zwei Felder breite Kanäle glättet das fast weg: Ihre Mitte bleibt Wasser, sonst stünde dort nackter Grund mit ein paar Lachen
+  const lane = slim(w, h, (i) => !!wet[i]); for (let i = 0; i < n; i++) if (lane[i] && solid[i] && near[i] === fill) sd[i] = Math.max(sd[i]!, 0.9);
   // zusammenhängende Gewässer und ihre Größe
   const size = new Float32Array(n), seen = new Uint8Array(n); for (const s of q) { if (seen[s]) continue; seen[s] = 1; const comp = [s]; let mx = 0; for (let k = 0; k < comp.length; k++) { const i = comp[k]!, x = i % w, z = (i / w) | 0; mx = Math.max(mx, sd[i]!); for (let d = 0; d < 8; d += 2) { const X = x + D4[d]!, Z = z + D4[d + 1]!, j = Z * w + X; if (X >= 0 && Z >= 0 && X < w && Z < h && wet[j] && !seen[j]) { seen[j] = 1; comp.push(j); } } } for (const i of comp) size[i] = mx; }
+  // Ein schmaler Arm eines großen Gewässers (Kanal, Ringbecken) ist so flach, wie er breit ist
+  const ARM = [1.1, 2.1] as const, reach = 3; for (let i = 0; i < n; i++) { if (!wet[i] || sd[i]! >= ARM[1] || size[i]! < ARM[1]) continue; if (lane[i]) { size[i] = 0.9; continue; } const x = i % w, z = (i / w) | 0; let d = 0; for (let Z = Math.max(0, z - reach); Z <= Math.min(h - 1, z + reach); Z++) for (let X = Math.max(0, x - reach); X <= Math.min(w - 1, x + reach); X++) if (wet[Z * w + X]) d = Math.max(d, sd[Z * w + X]!); const t = Math.min(1, Math.max(0, (d - ARM[0]) / (ARM[1] - ARM[0]))); size[i] = d + (size[i]! - d) * t; }
   const cell = (x: number, z: number) => Math.min(h - 1, Math.max(0, Math.floor(z))) * w + Math.min(w - 1, Math.max(0, Math.floor(x)));
   const at = (x: number, z: number) => { x = Math.min(w - 1.001, Math.max(0, x - 0.5)); z = Math.min(h - 1.001, Math.max(0, z - 0.5)); const X = x | 0, Z = z | 0, u = x - X, v = z - Z, i = Z * w + X; return (sd[i]! * (1 - u) + sd[i + 1]! * u) * (1 - v) + (sd[i + w]! * (1 - u) + sd[i + w + 1]! * u) * v; };
   const r: Shore = { wet, sd, size, at, isWet: (x, z) => !!wet[cell(x, z)] }; memo.set(slot, r); return r;
@@ -135,10 +139,11 @@ export const inSunSpot = (c: EnvCtx, x: number, z: number, pad = 0) => c.map.roo
  */
 export const TIDE_Y = { low: -0.62, high: 0.1 };
 function tideSheet(c: EnvCtx, m: THREE.ShaderMaterial) {
-  const { w, h } = c.map, bar = c.map.sea!.bar, shore = shoreOf(c, SOLID.water, bar)!, REACH = 6, pos: number[] = [], as: number[] = [], idx: number[] = [], seen = new Map<number, number>(), near = new Uint8Array(w * h);
+  const { w, h } = c.map, bar = c.map.sea!.bar, shore = shoreOf(c, SOLID.water, bar)!, sea = shoreOf(c), REACH = 6, pos: number[] = [], as: number[] = [], idx: number[] = [], seen = new Map<number, number>(), near = new Uint8Array(w * h);
   for (let i = 0; i < bar.length; i++) if (bar[i]) { const x = i % w, z = (i / w) | 0; for (let dz = -REACH; dz <= REACH; dz++) for (let dx = -REACH; dx <= REACH; dx++) if (dx * dx + dz * dz <= REACH * REACH) { const X = x + dx, Z = z + dz; if (X >= 0 && Z >= 0 && X < w && Z < h) near[Z * w + X] = 1; } }
-/** Zum Rand hin taucht die Platte sanft ins Meer, sonst zöge sich die Zellkante als Treppe durchs Wasser */ const far = reachOf(w, h, (i) => !!bar[i]), dip = (x: number, z: number) => { const at = (a: number, b: number) => far[Math.min(h - 1, Math.max(0, b)) * w + Math.min(w - 1, Math.max(0, a))]!, d = Math.max(at(x, z), at(x - 1, z), at(x, z - 1), at(x - 1, z - 1)), t = Math.min(1, Math.max(0, (d - 2.5) / 3)); return -0.36 * t * t * (3 - 2 * t); };
-  const size = (x: number, z: number) => Math.max(...[[0, 0], [-1, 0], [0, -1], [-1, -1]].map(([a, b]) => shore.size[Math.max(0, z + b!) * w + Math.max(0, x + a!)]!)), v = (x: number, z: number) => { const k = z * (w + 1) + x; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = as.length / 2)); pos.push(x, dip(x, z), z); as.push(shore.at(x, z), Math.max(9, size(x, z))); } return i; };
+/** Zum Rand hin taucht die Platte sanft ins Meer, sonst zöge sich die Zellkante als Treppe durchs Wasser */ const far = reachOf(w, h, (i) => !!bar[i]), away = (x: number, z: number) => { const at = (a: number, b: number) => far[Math.min(h - 1, Math.max(0, b)) * w + Math.min(w - 1, Math.max(0, a))]!; return Math.max(at(x, z), at(x - 1, z), at(x, z - 1), at(x - 1, z - 1)); }, dip = (x: number, z: number) => { const t = Math.min(1, Math.max(0, (away(x, z) - 2.5) / 3)); return -0.36 * t * t * (3 - 2 * t); };
+  /** Dort gilt schon der Uferabstand des Meeres, sonst brächen die Küstenlinien an der Schnittkante beider Flächen ab */ const reach = (x: number, z: number) => { const own = shore.at(x, z), k = sea ? Math.min(1, Math.max(0, (away(x, z) - 0.8) / 2)) : 0; return k ? own + (Math.min(sea!.at(x, z), Math.max(c.field.sdAt(x, z), -0.6)) - own) * k : own; };
+  const size = (x: number, z: number) => Math.max(...[[0, 0], [-1, 0], [0, -1], [-1, -1]].map(([a, b]) => shore.size[Math.max(0, z + b!) * w + Math.max(0, x + a!)]!)), v = (x: number, z: number) => { const k = z * (w + 1) + x; let i = seen.get(k); if (i === undefined) { seen.set(k, (i = as.length / 2)); pos.push(x, dip(x, z), z); as.push(reach(x, z), Math.max(9, size(x, z))); } return i; };
   for (let i = 0; i < near.length; i++) { const x = i % w, z = (i / w) | 0; if (!near[i] || shore.at(x + 0.5, z + 0.5) < -0.9) continue; const a = v(x, z), b = v(x + 1, z), d = v(x + 1, z + 1), e = v(x, z + 1); idx.push(a, e, b, b, e, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSd', new THREE.Float32BufferAttribute(as, 2)); g.setIndex(idx); const mesh = new THREE.Mesh(g, m); mesh.renderOrder = ORDER.liquid + 0.1; mesh.position.y = TIDE_Y.high; c.root.add(mesh); let k = 1;
   return {

@@ -2,6 +2,12 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 72, date: '2026-12-28', lines: [
+    'Über 200 Ausrüstungsteile sind neu geformt: Nebenhände, Helme, Schultern, Stiefel, Schmuck.',
+    'Die ersten neuen Objekte stehen in der Welt: Tannen, Säulen, Statuen, Fässer, Grabsteine.',
+    'Gefaltete Arme und Beine springen bei Gegnern und Bossen nicht mehr um.',
+    'Brannoc hält seinen Hammer richtig, und Rollen und Kehrtwenden wirken sauberer.',
+  ] },
   { nr: 71, date: '2026-12-28', lines: [
     'Aldric hat ein neues Aussehen: grauer Bart, Pelzkragen, klarer Blick.',
     'Augen und Gesichter von über 40 Figuren sind jetzt auch von weiter weg gut zu erkennen.',
@@ -30,7 +36,7 @@ export const OLDER_NOTES: readonly PatchNote[] = [
     'Die Kamera findet im Gespräch jetzt immer den, der gerade spricht.',
   ] },
   { nr: 67, date: '2026-12-26', lines: [
-    'Fast alle Figuren sind neu: Helden, Begleiter, Bewohner, Gegner, Bosse und auch König Karhaz.',
+    'Fast alle Figuren sind neu: Helden, Begleiter, Bewohner, Gegner, Bosse und auch Fürst Karhaz.',
     'Sprecht ihr mit jemandem, fährt die Kamera heran, und ihr seht euch ins Gesicht.',
     'Aus der Nähe zeigen Figuren jetzt ihr volles Detail. Reesas Gesicht und Haare sind neu.',
     'Lange Haare bewegen sich weich mit, beim Laufen und im Wind.',

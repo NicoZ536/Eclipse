@@ -144,7 +144,7 @@ addMoment('morning_beacon', { always(w, dt, m) {
 
 /** Wer läutet da: Sobald alle Klingeln still sind, schlafen die Diener im Rennen ein. */
 addMoment('morning_bells', { always(w, dt, m) {
-  if (w.mem.chase === undefined || questOf(w).complete) return; const lead = up(w)[0]; if (!lead) return; if (!m.told) { m.told = true; say(w, 'Hundert Jahre lang hat das Läuten sie wach gehalten. Jetzt ist es still, und die Diener schlafen mitten im Rennen ein!'); }
+  if (w.mem.chase === undefined || questOf(w).complete) return; const lead = up(w)[0]; if (!lead) return; if (!m.told) { m.told = true; say(w, 'Jede Nacht hat das Läuten auch sie wach gehalten. Jetzt ist es still, und die Diener schlafen mitten im Rennen ein!'); }
   if (!every(m, 'nap', dt, 1.8, 2)) return; const l = foes(w, lead, 16).filter((e) => e.mem.alert).sort((a, b) => dist(b.x, b.z, lead.x, lead.z) - dist(a.x, a.z, lead.x, lead.z)); doze(w, l.slice(0, 1 + Math.ceil(w.players.length / 2)), 1 + Math.ceil(w.players.length / 2));
 } });
 

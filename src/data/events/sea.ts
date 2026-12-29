@@ -2,7 +2,7 @@
 import { exact } from '../../core/exact';
 import { GROUND } from '../../contracts/ids';
 import type { World } from '../../sim/World';
-import { dropForAll, giveXp, healOrb, pay, runEffect, spawnChest, storyAll } from '../../sim/world/api';
+import { dropForAll, giveXp, xpFor, healOrb, pay, runEffect, spawnChest, storyAll } from '../../sim/world/api';
 import { addEvent } from '../../sim/world/events/registry';
 import { flag, int, num } from '../../sim/world/events/keep';
 import { ebbing } from '../enemies/mistsea';
@@ -13,9 +13,9 @@ const say = (w: World, text: string, tone: 'info' | 'good' | 'bad' | 'epic' = 'i
 const crowd = (w: World, n: number) => Math.min(5, n + w.players.length);
 
 // ---------------------------------------------------------------- Flaschenpost
-const bottleDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'dig', label: 'Am Kreuz graben', tone: 'good', desc: 'Dafür: eine Truhe. Drei Matrosen liegen dort und wollen sie behalten.', run: () => { i.state = 2; storyAll(w, 'event_sea_bottle'); fx(w, i, 'salvage', 'physical', 2); spawnChest(w, i.roomId, i.x + 1.6, i.z + 1.6, depthOf(w, i) > 0.5 ? 3 : 2); stalk(w, i, 'wreck_sailor', crowd(w, 2), 6, i.roomId); say(w, '„Das ist unsere Kiste!“', 'bad'); } },
-  { id: 'keep', label: 'Den Brief mitnehmen', tone: 'neutral', desc: `Jeder von euch: ${scaled(w, 45)} Erfahrung. Reesa gibt ihn der Familie, wenn sie jemanden findet.`, run: () => { i.state = 2; storyAll(w, 'event_sea_bottle'); everyone(w, (p) => giveXp(w, p.id, 45)); say(w, 'Ihr steckt den Brief ein.', 'good'); } },
+const bottleDeals = ({ w, a, i }: Ctx): Deal[] => [
+  { id: 'dig', label: 'Am Kreuz graben', tone: 'good', desc: `Dafür: eine Truhe. ${['Drei', 'Vier', 'Fünf'][Math.min(3, w.players.length) - 1]} Matrosen liegen dort und wollen sie behalten.`, run: () => { i.state = 2; storyAll(w, 'event_sea_bottle'); fx(w, i, 'salvage', 'physical', 2); spawnChest(w, i.roomId, i.x + 1.6, i.z + 1.6, depthOf(w, i) > 0.5 ? 3 : 2); stalk(w, i, 'wreck_sailor', crowd(w, 2), 6, i.roomId); say(w, '„Das ist unsere Kiste!“', 'bad'); } },
+  { id: 'keep', label: 'Den Brief mitnehmen', tone: 'neutral', desc: `Jeder von euch: ${xpFor(w, a.id, 45)} Erfahrung. Reesa gibt ihn der Familie, wenn sie jemanden findet.`, run: () => { i.state = 2; storyAll(w, 'event_sea_bottle'); everyone(w, (p) => giveXp(w, p.id, 45)); say(w, 'Ihr steckt den Brief ein.', 'good'); } },
 ];
 addEvent({
   id: 'sea_bottle', name: 'Flaschenpost', room: 'event', weight: 5, regions: IN,
@@ -61,7 +61,7 @@ addEvent({
 const smokeDeals = ({ w, i }: Ctx): Deal[] => [
   { id: 'eat', label: 'Einen Hering essen', tone: 'good', desc: 'Du allein: Du wirst zu 60 % geheilt und erhältst +8 % Höchstleben bis Laufende.', run: (c) => { finish(c); runEffect(w, c.a, 'w_vigor', 0.08); w.heal(null, c.a, c.a.stats.maxHp * 0.6); storyAll(w, 'event_sea_smoke'); w.toast(c.a.id, 'Der Hering ist hervorragend. Du riechst jetzt sehr nach Hering.', 'good'); } },
   { id: 'pack', label: 'Proviant einpacken', tone: 'neutral', desc: `Preis: ${price(w, 40)} Gold in die Schale. Du allein: 2 Tränke.`, block: lacks.gold(price(w, 40)), run: (c) => { if (!pay(w, c.a.id, 'gold', price(w, 40))) return; finish(c); c.a.potions += 2; storyAll(w, 'event_sea_smoke'); w.toast(c.a.id, 'Der Räuchermeister hat Kräutersud danebengestellt. (+2 Tränke)', 'good'); } },
-  { id: 'smoke', label: 'Dich in den Rauch stellen', tone: 'fire', desc: 'Du allein: bis Laufende +10 % Rüstung und Widerstand, aber −5 % Höchstleben.', run: (c) => { finish(c); runEffect(w, c.a, 'w_ward', 0.05); runEffect(w, c.a, 'w_frail', 0.05); storyAll(w, 'event_sea_smoke'); w.toast(c.a.id, 'Du hustest, aber deine Jacke ist jetzt so zäh wie Leder.', 'good'); } },
+  { id: 'smoke', label: 'Dich in den Rauch stellen', tone: 'fire', desc: 'Du allein: bis Laufende +10 % Rüstung und +2,5 % Widerstand, aber −5 % Höchstleben.', run: (c) => { finish(c); runEffect(w, c.a, 'w_ward', 0.05); runEffect(w, c.a, 'w_frail', 0.05); storyAll(w, 'event_sea_smoke'); w.toast(c.a.id, 'Du hustest, aber deine Jacke ist jetzt so zäh wie Leder.', 'good'); } },
 ];
 addEvent({
   id: 'sea_smoke', name: 'Die warme Räucherhütte', room: 'event', weight: 4, regions: IN,
@@ -72,8 +72,8 @@ addEvent({
 });
 
 // ---------------------------------------------------------------- Der Steuermann, der auf Befehl wartet
-const mateDeals = ({ w, i }: Ctx): Deal[] => [
-  { id: 'truth', label: 'Ihm sagen, dass die Küste sicher ist', tone: 'good', desc: `Dafür: ein Segen und ${scaled(w, 50)} Erfahrung für jeden. Er geht danach nach Hause.`, run: () => { i.state = 2; i.prompt = ''; storyAll(w, 'event_sea_mate'); fx(w, i, 'soul_release', 'spirit', 3); everyone(w, (p) => { giveXp(w, p.id, 50); blessing(w, p, { title: 'Der letzte Befehl' }); }); } },
+const mateDeals = ({ w, a, i }: Ctx): Deal[] => [
+  { id: 'truth', label: 'Ihm sagen, dass die Küste sicher ist', tone: 'good', desc: `Dafür: ein Segen und ${xpFor(w, a.id, 50)} Erfahrung für jeden. Er geht danach nach Hause.`, run: () => { i.state = 2; i.prompt = ''; storyAll(w, 'event_sea_mate'); fx(w, i, 'soul_release', 'spirit', 3); everyone(w, (p) => { giveXp(w, p.id, 50); blessing(w, p, { title: 'Der letzte Befehl' }); }); } },
   { id: 'chart', label: 'Seine Seekarte erklären lassen', tone: 'neutral', desc: 'Dafür: Ihr seht bis Laufende die ganze Karte, und jeder erhält +5 % kritische Trefferchance.', run: () => { i.state = 2; i.prompt = ''; storyAll(w, 'event_sea_mate'); w.state.run.discovered = w.map.rooms.map((r) => r.id); everyone(w, (p) => runEffect(w, p, 'w_focus', 0.05)); fx(w, i, 'soul_release', 'spirit', 2); say(w, 'Er zeigt euch jede Sandbank. Auf eurer Karte sind jetzt alle Orte eingezeichnet.', 'epic'); } },
 ];
 addEvent({
@@ -126,7 +126,7 @@ addEvent({
 
 // ---------------------------------------------------------------- Das Kind im Laderaum: Fiete lebt und will nach Hause
 interface Guard { wave?: number; foes?: number[]; rest?: number }
-const kidDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'guard', label: 'Den Jungen beschützen', tone: 'good', desc: `Drei Gruppen von Ertrunkenen kommen, um ihn zu holen. Haltet sie auf. Dafür: ein Segen, ${scaled(w, 70)} Erfahrung und Heilung für alle.`, block: () => (i.state === 0 ? null : 'der Kampf läuft schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Guard>(w, i), { wave: 0, foes: [], rest: 1.2 }); say(w, 'Fiete zieht die Luke zu. „Sagt Bescheid, wenn sie weg sind!“'); } }];
+const kidDeals = ({ w, a, i }: Ctx): Deal[] => [{ id: 'guard', label: 'Den Jungen beschützen', tone: 'good', desc: `Drei Gruppen von Ertrunkenen kommen, um ihn zu holen. Haltet sie auf. Dafür: ein Segen, ${xpFor(w, a.id, 70)} Erfahrung und Heilung für alle.`, block: () => (i.state === 0 ? null : 'der Kampf läuft schon'), run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Guard>(w, i), { wave: 0, foes: [], rest: 1.2 }); say(w, 'Fiete zieht die Luke zu. „Sagt Bescheid, wenn sie weg sind!“'); } }];
 const SQUADS = [['wreck_sailor', 2], ['storm_gull', 2], ['wreck_sailor', 3]] as const;
 addEvent({
   id: 'sea_child', name: 'Der Junge im Laderaum', room: 'event', weight: 4, regions: IN,

@@ -40,7 +40,7 @@ export class BorderKit {
   readonly r: Rng; /** Requisiten, Tore und Objekte der Karte */ readonly keep = new Spacing(4); /** dieselben als Umrisse */ private readonly taken: Taken; private readonly end: number = Infinity;
   constructor(readonly c: EnvCtx, /** Innenraum hinter einer vereisten Tür: Dort streut keine Landschaft */ hall?: { z: number }) { if (hall) this.end = Math.floor(hall.z - 26) * c.map.w;
     const m = c.map; this.r = new Rng(hash2(m.seed, 0x51ab)); this.taken = takenOf(m, (p) => propY(c.field, p));
-    for (const p of m.props) this.keep.add(p.x, p.z, p.kind.startsWith('b_') ? 4.6 : Math.max(0.5, p.collide));
+    for (const p of m.props) this.keep.add(p.x, p.z, p.kind.startsWith('b_') ? 4.6 : p.kind === 'boat' ? 1.9 /* liegt frei im Wasser */ : Math.max(0.5, p.collide));
     for (const i of m.interactables) this.keep.add(i.x, i.z, i.kind === 'building' ? 3 : i.kind === 'ice_door' ? 1.9 : Math.max(0.8, i.radius * 0.7));
     for (const g of m.gates) for (let t = -g.len / 2; t <= g.len / 2; t += 1) this.keep.add(g.x + Math.cos(g.rot) * t, g.z - Math.sin(g.rot) * t, 0.7);
   }

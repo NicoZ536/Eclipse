@@ -37,3 +37,31 @@ Gelesen im Original: Apple „Tailor your apps for Apple GPUs and tile-based def
 7. Puffer, die gerade gezeichnet werden, nicht im selben Bild überschreiben (Knochentextur, Teilchen): zwei oder drei im Wechsel, Wartezeit messen.
 
 **Noch zu recherchieren:** Kosten von Knochenfiguren in three.js, Zusammenfassen gleicher Figuren, Texturformate und Speicher am iPhone, Pausen beim ersten Zeichnen eines Shaders, Müllabfuhr in Safari.
+
+## Recherche, zweiter Teil (29.12.)
+
+Nur Suchergebnisse, die Seiten selbst sind noch nicht ganz gelesen. Alles davon vor der Umsetzung bei uns messen.
+
+- **Shaderpausen:** Safari meldet `KHR_parallel_shader_compile`, ein WebKit-Fehlerbericht von 2023 sagt aber, dass das Übersetzen trotzdem blockiert ([WebKit 251514](https://www2.webkit.org/show_bug.cgi?id=251514)). Ob das heute noch gilt, ist offen. Folge: sich nicht auf `compileAsync` ([three.js 19752](https://github.com/mrdoob/three.js/pull/19752)) verlassen, sondern alle Shader hinter dem Ladebild einmal wirklich zeichnen und die Zahl der Varianten klein halten.
+- **Uniform-Puffer unter Metal:** Mehrere Berichte über langsames `bufferSubData` auf dem iPhone, vor allem bei großen Puffern ([WebKit 228012](https://bugs.webkit.org/show_bug.cgi?id=228012), [Babylon-Forum](https://forum.babylonjs.com/t/high-cpu-usage-in-buffersubdata-on-safari-v5-32-1/35730)). Zu prüfen: was wir je Bild hochladen (Knochentextur, Instanzen, Teilchen), nur geänderte Bereiche, Größe nie ändern, Puffer im Wechsel.
+- **Knochenfiguren:** three.js fasst Figuren mit Knochen nicht von selbst zusammen; üblich sind Knochentextur und weniger Knochen in der Ferne ([three.js-Forum](https://discourse.threejs.org/t/optimization-of-large-amounts-100-1000-of-skinned-meshes-cpu-bottlenecks/58196), [mit Fernstufen](https://discourse.threejs.org/t/animated-instanced-skinned-meshes-gltf/41958)). Die Knochentextur haben wir. Zu messen: gleiche Gegner in einem Aufruf zeichnen, Fernstufen mit weniger Knochen.
+- **Texturen:** GPU-eigene Formate brauchen laut [Don McCurdy](https://www.donmccurdy.com/2024/02/11/web-texture-formats/) etwa ein Viertel bis ein Achtel des Speichers und sparen das Entpacken. Zuerst zählen, wie viel Texturspeicher wir überhaupt haben; unsere Figuren tragen Farbe an den Punkten, der Gewinn kann klein sein.
+- **Müllabfuhr:** Safaris Speicherbereinigung läuft nebenher, Pausen laut WebKit meist um 1 ms ([Riptide](https://webkit.org/blog/7122/)). Einzelne lange Aussetzer kommen also eher von Shadern, Laden oder Hochladen. Neuanlagen je Bild trotzdem messen.
+- **Hitze:** Das iPhone 15 Pro drosselt bei Dauerlast früh ([Notebookcheck](https://www.notebookcheck.net/Severe-Apple-iPhone-15-Pro-Max-thermal-throttling-reported-as-A17-Pro-appears-to-push-surface-temperatures-to-48-C-during-gaming.753143.0.html)). Auflösung und Bildrate gemeinsam regeln, bevor das Gerät drosselt ([Netmarble](https://developer.android.com/stories/games/netmarble-got-adpf)). Ziel ist deutlich Luft im Bildbudget, nicht knapp 16 ms. Gemessen werden muss über 20 bis 30 Minuten, nicht nur am Anfang.
+
+## Recherche, dritter Teil (29.12.)
+
+Ganz gelesen: [MDN, WebGL best practices](https://raw.githubusercontent.com/mdn/content/main/files/en-us/web/api/webgl_api/webgl_best_practices/index.md) (über GitHub erreichbar, ohne Datum). Zum größten Teil gelesen: [three.js 19752](https://github.com/mrdoob/three.js/pull/19752) (gemischt am 14.10.2023, r158). Von hier aus gesperrt und weiter **nur als Suchauszug bekannt**: three.js-Forum, Babylon-Forum, donmccurdy.com, webkit.org.
+
+Steht bei MDN, bei uns zu prüfen:
+- `invalidateFramebuffer`, sobald Tiefe, Stencil oder Mehrfachabtastung nicht mehr gebraucht werden, ausdrücklich für kachelweise zeichnende Mobilgrafik. Passt zu Punkt 1 und 5 der Apple-Liste oben: nachsehen, wo three.js das von selbst tut und wo nicht.
+- Stencil nur anfordern, wenn er benutzt wird: Auf Apple-Grafik liegt er als 8 Bit zusätzlich zu 32 Bit Tiefe.
+- Im laufenden Bild nichts zurückfragen (`getError`, `getParameter`, `checkFramebufferStatus`, `readPixels`): schon einfache Abfragen können 1 ms kosten. Einmal im Kampf alle Aufrufe mitzählen.
+- Übersetzungsstand eines Shaders nur abfragen, wenn das Verbinden scheitert (three.js: `debug.checkShaderErrors` in der Auslieferung aus).
+- Hochladen von Texturen und Puffern vor dem Zeichnen bündeln, nicht zwischen zwei Durchgängen.
+- `alpha: false` ist auf manchen Plattformen teuer; stattdessen Deckkraft 1 schreiben. Am Gerät gegeneinander messen.
+- Verkleinerte Texturen brauchen Mipmaps (ein Drittel mehr Speicher), sonst leidet der Texturzwischenspeicher.
+- Gleitkommatexturen verlangen auf iOS `highp sampler2D`. Das begrenzt Punkt 6 der Apple-Liste: Knochentextur bleibt `highp`.
+
+Aus three.js 19752: Vorab übersetzen hilft nur, wenn der Zustand beim Übersetzen dem beim Zeichnen gleicht (Lichter, Schatten, Ziel). Gemessen wurden dort 49 ms Blockade vorher, unter 2 ms danach, nicht auf Safari.
+- Stofflagen der Helden (`anim/chains.ts`: `lie`, `raise`, `rod`, `seat`): Haar über dem Umhang und Stab unter ihm kosten im Lauf rund 13 µs je Bild bei der Arkanistin, 5 beim Seelenrufer, 3 beim Wächter. Den größten Teil macht `lie`, es läuft zweimal je Bild. Einmal weniger prüfen ließ das Haar im Knien zittern (`figures.clothbody`).

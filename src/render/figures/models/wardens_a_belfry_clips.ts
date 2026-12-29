@@ -4,7 +4,7 @@ import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { TWO, jar, pant, ramp, seen, shiver, whole } from './wardens_a_kit';
 import { later, shop, stride } from './wardens_craft';
-import { join } from '../anim/strikes';
+import { lay } from '../anim/strikes';
 
 /** Grundhaltung: breit unter der Glocke, der Klöppel ruht mit dem Kopf am Boden */
 export const TORGE: Omit<Key, 'u'> = { hip: [0, -0.07, 0], hipR: [0.02, -0.06, 0], spine: [0.05, 0.02, 0], chest: [0.05, 0.03, 0.02], head: [-0.04, 0.03, 0], R: [-0.44, -0.62, 0.46], dR: [-0.3, -0.78, 0.6], L: [0.42, -0.74, 0.26], dL: [-0.1, 0.55, 0.83], two: 0, fR: [-0.05, 0, -0.08], fL: [0.05, 0, 0.12] };
@@ -132,7 +132,7 @@ export const BELFRY_CLIPS: ClipSet = {
     { fix: true, hold: true, blend: 0.08, add: (p, t) => pant(p, t * 0.7, Math.max(0, 1 - t / 2)) }),
 };
 export const BELFRY_MOVES: MoveSet = {
-  ...later(2, { to_swing: blow(SWING2, { heft: 1.1, swing: 0.24, follow: 0.24, side: -1.4, ebb: 1.4 }), to_shove: blow(RAM, { heft: 1, swing: 0.22, follow: 0.2 }), to_slam: blow(DOWN2, { heft: 1.3, swing: 0.24, follow: 0.16, add: jar(0.11) }), to_weights: blow(join(PULL, PULL2), { heft: 0.8, swing: 0.2, follow: 0.22, bold: 1.2 }) }),
+  ...later(2, { to_swing: blow(SWING2, { heft: 1.1, swing: 0.24, follow: 0.24, side: -1.4, ebb: 1.4 }), to_shove: blow(RAM, { heft: 1, swing: 0.22, follow: 0.2 }), to_slam: blow(DOWN2, { heft: 1.3, swing: 0.24, follow: 0.16, add: jar(0.11) }), to_weights: blow(lay(PULL, PULL2), { heft: 0.8, swing: 0.2, follow: 0.22, bold: 1.2 }) }),
   to_toll: blow(TOLL, { heft: 0.4, swing: 0.24, follow: 0.18 }),
   // Auftritt (2,6 s): dreht sich das Wachs fester ins Ohr, bemerkt die Helden erst spät, klatscht den Klöppel zweimal in die Hand und stellt ihn vor sich auf
   intro: scene(2.6, [

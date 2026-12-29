@@ -45,8 +45,8 @@ export function gateView(ui: Ui, what: string): HTMLElement | null {
     btn(ui, gate === 'choice' ? 'Spielstand wählen' : 'Anmelden oder Konto anlegen', () => void together(ui, () => {}), { tone: 'primary', icon: 'character', fk: 'soc-signin' }), h('small', 'Dein Spielstand bleibt dabei erhalten.'));
 }
 /** Alles, was Fenster von Freunden und Gruppe zeigen. Besucher laufen ständig umher; ohne diesen Vergleich zeichnete sich jedes Fenster mehrmals je Sekunde neu, auch unter dem Finger. */
-export const socialKey = (s: Pick<SocialApi, 'status' | 'state' | 'party' | 'invites' | 'embark'>) => JSON.stringify([s.status, s.state, s.party, s.invites, s.embark]);
+export const socialKey = (s: Pick<SocialApi, 'status' | 'outdated' | 'state' | 'party' | 'invites' | 'embark'>) => JSON.stringify([s.status, s.outdated, s.state, s.party, s.invites, s.embark]);
 /** Ruft `draw` nur, wenn sich `key` geändert hat. */
 export function onShift(s: SocialApi, key: () => string, draw: () => void): () => void { let was = key(); return s.on('change', () => { const k = key(); if (k === was) return; was = k; draw(); }); }
 /** Leise Zeile, solange die Leitung fehlt */
-export const linkLine = (ui: Ui): Child => { const s = ui.app.social.status; return s === 'offline' || s === 'connecting' ? h('p.soc-link', { role: 'status' }, loadLine(s === 'offline' ? 'Keine Verbindung. Es geht von selbst weiter.' : 'Verbinde …')) : null; };
+export const linkLine = (ui: Ui): Child => { const { status: s, outdated } = ui.app.social; if (outdated) return h('p.soc-link', { role: 'status' }, 'Es gibt ein Update. Geh zum Titel zurück, dort lädt es von selbst.'); return s === 'offline' || s === 'connecting' ? h('p.soc-link', { role: 'status' }, loadLine(s === 'offline' ? 'Keine Verbindung. Es geht von selbst weiter.' : 'Verbinde …')) : null; };

@@ -18,13 +18,13 @@ export const MORNING_FX: Record<string, Fx> = {
 };
 /** Beim Legen der Fläche: Name, Mindestabstand, dB, Rate */
 export const MORNING_LAID: Record<string, [name: string, every: number, db: number, rate?: number]> = {
-  daylight_pool: ['pt_light', 0.3, -4, 0.9], daylight_beam: ['pt_light', 0.3, -4, 1.1], /* hier wird gleich zugehängt */ shade_falling: ['mt_cloth', 0.6, 5, 0.65], curtain_pull: ['do_glide', 0.6, 1, 0.8],
+  daylight_pool: ['pt_light', 0.3, -4, 0.9], daylight_beam: ['pt_light', 0.3, -4, 1.1], /* hier wird gleich zugehängt */ shade_falling: ['mt_cloth', 0.6, 5, 0.65], curtain_pull: ['gate_veil_close', 0.6, -3, 0.75],
 };
 /** Beim Scharfwerden der Fläche: Name, Mindestabstand, dB, Rate */
 export const MORNING_ZONE: Record<string, [name: string, every: number, db: number, rate?: number]> = {
   wing_dust: ['sp_smoke_burst', 0.15, -5, 1.35], wax_pool: ['imp_poison', 0.1, 1, 0.75], bell_tone: ['pd_chime', 0.1, 3, 0.8], straw_drop: ['slam', 0.12, -6, 1.2],
   thread_lane: ['swing_big', 0.12, 1, 1.15], floor_thread: ['co_trap_set', 0.2, -2, 1.2], thread_snap: ['by_sharp', 0.12, 5, 1.1], falling_cloth: ['slam', 0.12, -8, 0.7], cloth_gust: ['swing_big', 0.2, 0, 0.65],
-  wax_run: ['imp_poison', 0.12, 1, 0.65], wax_drop: ['imp_poison', 0.1, 4, 0.6], carpet_run: ['swing_big', 0.3, 4, 0.5], keys_landing: ['hit_metal', 0.2, 5, 1.25], curtain_snap: ['swing_big', 0.3, 5, 0.6], blind_swing: ['swing_big', 0.15, 1, 0.75], grief_ring: ['imp_ice', 0.3, 5, 0.6],
+  wax_run: ['imp_poison', 0.12, 1, 0.65], wax_drop: ['imp_poison', 0.1, 4, 0.6], carpet_run: ['swing_big', 0.3, 4, 0.5], keys_landing: ['hu_keys', 0.2, 4, 0.95], curtain_snap: ['swing_big', 0.3, 5, 0.6], blind_swing: ['swing_big', 0.15, 1, 0.75], grief_ring: ['imp_ice', 0.3, 5, 0.6],
 };
 /** Zustände am eigenen Helden: Name, dB, Rate */
 export const MORNING_STATUS = { daylit: ['campfire_rest', -14, 1.25] } as const;

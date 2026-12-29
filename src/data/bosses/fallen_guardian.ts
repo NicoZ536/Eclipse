@@ -9,7 +9,7 @@ import { bossDef, doom, heavy } from './kit';
 
 const wave = { look: 'ground_wave', element: 'physical' as const, len: 13, width: 2.2, speed: 11, arm: 0.38, dmg: 1.1, heavy: true, knockback: 1.2 };
 reg(Abilities,
-  heavy('fg_cleave', 'Schwerthieb', 4.6, 1, 2, { anim: 'sweep', lunge: 0.8, hits: [{ at: 0.04, shape: { k: 'cone', r: 5.6, arc: 2.4 }, damage: 1.25, heavy: true, knockback: 1.6 }] }),
+  heavy('fg_cleave', 'Schwerthieb', 4.6, 1, 2, { anim: 'sweep', lunge: 0.8, hits: [{ at: 0.04, shape: { k: 'cone', r: 6.2, arc: 2.4 }, damage: 1.25, heavy: true, knockback: 1.6 }] }),
   heavy('fg_backswing', 'Rückhandhieb', 4.8, 0.8, 0, { anim: 'sweep', lunge: 1.4, turn: 3.2, hits: [{ at: 0.04, shape: { k: 'cone', r: 5.6, arc: 2.2 }, damage: 1.15, heavy: true, knockback: 1.6 }] }),
   heavy('fg_overhead', 'Richtschlag', 6, 1.2, 6, { unblockable: true, turn: 1.6, recover: 1.2, hits: [{ at: 0, shape: { k: 'rect', l: 7.2, w: 2.4 }, damage: 1.8, heavy: true, knockback: 1, fx: 'slam' }], onActive: ({ w, a }) => w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.8 }) }),
   // Bodenwelle: in Phase 1 eine, danach drei Bahnen

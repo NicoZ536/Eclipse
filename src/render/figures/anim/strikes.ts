@@ -18,6 +18,11 @@ export interface Blow {
 const mul = (v: V3, k: number): V3 => [v[0] * k, v[1] * k, v[2] * k], mix = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 /** Führt Schlüssel gleicher Zeit zusammen, spätere Angaben gehen vor. */
 export const join = (...l: Key[][]): Key[] => { const m = new Map<number, Key>(); for (const k of l.flat()) m.set(k.u, { ...(m.get(k.u) ?? { u: k.u }), ...k }); return [...m.values()].sort((a, b) => a.u - b.u); };
+/** Legt eine Fassung über das Original. Hat sie ein Glied dicht neben dessen Schlüssel neu gesetzt, tritt es an seine Stelle: Beide zugleich rissen es in einem Bild von der einen Haltung in die andere. Um den Treffer herum stehen Schlüssel absichtlich so dicht */
+export function lay(base: readonly Key[], over: readonly Key[]): Key[] {
+  const free = (u: number) => u < 0.84 || u > 1.24, near = (k: Key, n: string) => over.some((o) => o.u !== k.u && Math.abs(o.u - k.u) <= 0.07 && free(o.u) && n in o) && !over.some((o) => o.u === k.u && n in o);
+  return join(base.map((k) => { if (!free(k.u)) return k; const o: Key = { ...k }; for (const n of Object.keys(k) as (keyof Key)[]) if (n !== 'u' && near(k, n)) delete o[n]; return o; }), [...over]);
+}
 const TAU = Math.PI * 2;
 
 /** Beine eines Schlags: Gewicht auf das hintere Bein, ein Fuß löst sich, tritt mit dem Schlag auf und trägt den Körper nach vorn. */

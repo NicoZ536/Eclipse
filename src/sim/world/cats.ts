@@ -91,7 +91,11 @@ function chat(m: CatMem, its: readonly Interactable[]) {
 
 /** Wer streichelt, rückt neben den Kater, auf die Seite ohne Freund: So sieht man beide, und niemand verdeckt sie */
 function kneel(w: World, o: One, i: Interactable, h: Actor, dt: number) {
-  const mate = itemOf(w, memOf(w)!.all.find((q) => q !== o)!)!, a = angleTo(mate.x, mate.z, i.x, i.z), goal = angleTo(0, 0, Math.sin(a) - 0.3 * Math.sin(FACE), Math.cos(a) - 0.3 * Math.cos(FACE));
+  const mate = itemOf(w, memOf(w)!.all.find((q) => q !== o)!)!, a = angleTo(mate.x, mate.z, i.x, i.z), fx = Math.sin(FACE), fz = Math.cos(FACE);
+  let gx = Math.sin(a) - 0.3 * fx, gz = Math.cos(a) - 0.3 * fz;
+  // Sitzt der Freund weiter hinten, läge dieser Platz vor der Kamera und verdeckte den Kater: dann daneben, auf der Seite, zu der man ohnehin steht
+  if (gx * fx + gz * fz > -0.1) { const far = gx * fz - gz * fx, side = (Math.abs(far) > 0.15 ? far : (h.x - i.x) * fz - (h.z - i.z) * fx) < 0 ? -1 : 1; gx = side * fz - 0.25 * fx; gz = -side * fx - 0.25 * fz; }
+  const goal = angleTo(0, 0, gx, gz);
   // Im Bogen um den Kater herum, nie über ihn oder seinen Freund hinweg
   const now = angleTo(i.x, i.z, h.x, h.z), off = angleDiff(now, goal), b = now + clamp(off, -0.6, 0.6), x = i.x + Math.sin(b) * PAT_REACH, z = i.z + Math.cos(b) * PAT_REACH, d = hypot(x - h.x, z - h.z);
   if (d > 0.03) w.push(h, angleTo(h.x, h.z, x, z), Math.min(3.2, 0.3 + d * 7, d / dt) * dt); face(h, angleTo(h.x, h.z, i.x, i.z), 7, dt);

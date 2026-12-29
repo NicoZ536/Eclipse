@@ -28,7 +28,7 @@ export function draw(s: Sculpt, sk: Skin, g: Fitted, items: readonly Solid[], /*
 
 /** Körpermaße der Helden mit Modelldatei */
 export const BUILDS: Record<'guardian' | 'shade' | 'arcanist' | 'soulcaller', Build> = {
-  guardian: { skull: { y: 0.12, z: -0.02 }, crest: 1.2, shoulder: 1.2, chest: 1.3, back: 1.1, chestY: 0.1, apron: 0.13, cloak: 0.08 },
+  guardian: { skull: { y: 0.12, z: -0.02 }, crest: 1.2, shoulder: 1.2, chest: 1.3, back: 1.1, chestY: 0.1, apron: 0.13, cloak: 0.08, drape: { lid: { at: 0.27, slope: 0.16, down: 0.3 }, over: 0.05, y: -0.09 } },
   shade: { skull: { y: 0.03, z: -0.01, tilt: 0.28 }, crest: 1.2, shoulder: 1.06, chest: 1.05, back: 0.95, chestY: 0.04, cloak: 0.02 },
   arcanist: { skull: { y: 0.09, z: 0 }, crest: 1.05, shoulder: 1.05, chest: 0.9, back: 0.9, chestY: 0.08, skirt: { hem: 0.07, leg: 0.055, long: true }, cloak: 0.08, drape: { lid: { at: 0.265, slope: 0.2, down: 0.32 }, over: 0.075, under: 0.065 } },
   soulcaller: { skull: { y: 0.15, z: -0.03 }, crest: 1.3, shoulder: 1.08, chest: 1, back: 0.85, chestY: 0.02, skirt: { hem: 0.27, leg: 0.085 }, apron: 0.1, behind: 0.15, cloak: 0, drape: { lid: { at: 0.235, slope: 0.165, down: 0.36 }, over: 0.04, y: -0.08 } },
@@ -54,12 +54,13 @@ const CLOAK_FLAT = 0.42;
 export const cloakDepth = (g: Fitted | undefined): number => (g?.kind === 'Rauchmantel' ? 0.13 : 0);
 export const isShield = (g: Fitted | undefined): boolean => g?.kind === 'Schildbeschlag';
 /** Nebenhand dort, wo man sie von schräg oben sieht: Banner, Mantel und überzähliger Schild auf dem Rücken, Maske am Kopf, Zaubergerät schwebend auf der freien Seite, der Rest am Gürtel. */
-export function stow(s: Sculpt, g: Fitted, b: BodyFit | null, f: { hip: V3; back: number; /** freie Seite: 1 links, −1 rechts */ float?: 1 | -1; head?: number; /** Winkel ab vorn, an dem Beutel und Laternen hängen */ hang?: number }) {
+export function stow(s: Sculpt, g: Fitted, b: BodyFit | null, f: { hip: V3; back: number; /** freie Seite: 1 links, −1 rechts */ float?: 1 | -1; head?: number; /** Winkel ab vorn, an dem Beutel und Laternen hängen */ hang?: number; /** so weit rückt der Schild hinaus, weil unter ihm noch ein Rückenstück sitzt (m) */ over?: number; /** hinter dem Kopf steht schon etwas: Das Feldzeichen lehnt seitlich daran vorbei */ aside?: boolean }) {
   if (b) {
     const rigid = (o: Pin) => fit(s, g, g.look.main, b, o.limb, o.side ?? 1, () => b.pin(o), false), back = b.build.cloak, side = f.hip[0] > 0 ? 1 : -1;
-    if (isShield(g)) return rigid({ limb: 'trunk', angle: Math.PI, y: 0.04, k: 0.92, turn: Math.PI, lean: 0.22, off: back, ...(s.rig.has('capeb0') ? { on: 'capeb0' } : {}) });
-    if (g.kind === 'Feldzeichen') return rigid({ limb: 'trunk', angle: 2.5, y: 0.3, k: 1.25, turn: 0.25, lean: -0.12, roll: -0.16, off: back });
-    if (g.kind === 'Rauchmantel') return fit(s, g, g.look.main, b, 'trunk', 1, () => b.back({ y: -0.04, k: 1.05, flat: importedName('items', g.id) ? 1 : CLOAK_FLAT, off: back, top: 0.16 }));
+    if (isShield(g)) return rigid({ limb: 'trunk', angle: Math.PI, y: 0.04, k: 0.92, turn: Math.PI, lean: 0.22, off: back + (f.over ?? 0), ...(s.rig.has('capeb0') ? { on: 'capeb0' } : {}) });
+    if (g.kind === 'Feldzeichen') return rigid({ limb: 'trunk', ...(f.aside ? { angle: 2.1, y: 0.22, roll: -0.5, off: back + 0.05 } : { angle: 2.5, y: 0.3, roll: -0.16, off: back }), k: 1.25, turn: 0.25, lean: -0.12 });
+    // Netze aus einer Datei sitzen starr: Gebogen klafften ihre Kanten. Die Baupläne folgen dem Rücken, mit Innenseite, denn neben Armen und Beinen sieht man sie von vorn
+    if (g.kind === 'Rauchmantel') return importedName('items', g.id) ? rigid({ limb: 'trunk', angle: Math.PI, y: 0, k: 1.05, turn: Math.PI, lean: 0.1, off: back }) : fit(s, g, g.look.main, b, 'trunk', 1, () => b.back({ y: -0.04, k: 1.05, flat: CLOAK_FLAT, off: back, top: 0.16 }), false);
     if (g.kind === 'Maske') return rigid({ limb: 'head', angle: 1.3, y: 0.05, k: 0.56, turn: 1.3, lean: -0.2 });
     if (f.float) { const free = f.float; return fit(s, g, g.look.main, b, 'trunk', 1, () => b.float([free * 0.6, 0.12, 0.2], { k: 0.72, turn: free * 0.25, lean: -0.25 }), false); }
     const hang = () => rigid({ limb: 'thigh', side, angle: f.hang ?? 1.15, y: -0.12, k: 0.78, turn: 0.95 }); return side > 0 ? hang() : s.right(hang);

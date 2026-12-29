@@ -35,7 +35,12 @@ export class Deck extends Hall {
   gap(f: Sdf, fill: number = SOLID.void, rough = 0.1) { const { c, room: r } = this.x, sd = this.sd(f);
     // In freien Expeditionen kommen die Wege von überall: Ein Loch am Rand weicht ihnen aus, und bliebe nur ein Rest davon, entfällt es
     if (isFree(r) && f(0, 0) > 0) { let all = 0, open = 0; c.each(sd, r, r.r * 1.6, 0, (i) => { all++; if (!c.lane[i]) open++; }); if (open < all * 0.62) return; } else c.keep(sd, r, r.r * 1.6, 0);
-    c.block(sd, r, r.r * 1.6, fill, rough); }
+    c.block(sd, r, r.r * 1.6, fill, rough); if (fill === SOLID.void && c.railed) this.crumble(sd); }
+  /** Bleibt zwischen Loch und Außenkante nur ein Sims von ein, zwei Feldern, bricht er mit weg: Sonst liefen zwei Geländer ineinander. */
+  private crumble(sd: Sdf) { const { c, room: r } = this.x, W = c.w, near: number[] = [], drop = new Set<number>(); c.each((x, z) => sd(x, z) - 3, r, r.r * 1.6, 0, (i) => near.push(i));
+    const air = (i: number) => !!c.solid[i] && c.fill[i] === SOLID.void, thin = (i: number, d: number) => { let run = 1, a = i + d, b = i - d; while (run < 3 && !c.solid[a]) { a += d; run++; } while (run < 3 && !c.solid[b]) { b -= d; run++; } return run < 3 && air(a) && air(b); };
+    // Bis nichts mehr nachgibt: Ein einziger Durchgang ließe einzelne Felder als Zacken in der Luft stehen
+    for (let more = true; more; ) { drop.clear(); for (const i of near) if (!c.solid[i] && !c.lane[i] && [1, W].some((d) => thin(i, d))) drop.add(i); for (const i of drop) { c.solid[i] = 1; c.fill[i] = SOLID.void; } more = drop.size > 0; } }
   /** Mehrere Dinge auf einmal, Lage bezogen auf (rechts, unten) und mitgedreht */
   set(lx: number, lz: number, rot: number, ...bits: Bit[]) { const c = exact.cos(rot), s = exact.sin(rot); for (const [k, x, z, turn = 0, scale = 1, variant, o] of bits) this.put(k, lx + x * c + z * s, lz - x * s + z * c, rot + turn, { scale, ...(variant === undefined ? {} : { variant }), ...o }); }
   /** Bogen gleicher Dinge um die Mitte: Winkel 0 ist unten im Bild, positiv nach rechts, π oben. Ausgänge und Belegtes lässt er frei. */

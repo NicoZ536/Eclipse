@@ -38,8 +38,8 @@ const TALKS: ChapterTalks = {
   ],
   maera: [
     talk('talk_maera_sea_net', { needs: [doneFlag('sea_net')], until }, {
-      a: { tone: 'think', text: 'Heute Nacht hat es bei mir getropft. Da stand Sönke, klatschnass, und hat nach seinen Söhnen gefragt. Sie sind doch damals ertrunken, darum fängt er jeden ein.', options: [['Konntest du ihm helfen?', 'sons']] },
-      sons: { tone: 'happy', text: 'Die beiden haben schon auf ihn gewartet. Sie haben geschimpft, weil er so spät kommt, und dann sind sie zu dritt gegangen. Ich habe danach den Boden gewischt und ein bisschen geweint.', options: [['Das ist gut ausgegangen, Maera.']] },
+      a: { tone: 'think', text: 'Heute Nacht hat es bei mir getropft. Da stand Sönke, klatschnass, zwischen zwei jungen Männern. Das waren seine Söhne. Sie sind damals ertrunken, darum hat er jeden eingefangen.', options: [['Konntest du ihm helfen?', 'sons']] },
+      sons: { tone: 'happy', text: 'Das musste ich gar nicht. Die beiden haben geschimpft, weil er sie so lange warten ließ, und dann sind sie zu dritt gegangen. Ich habe danach den Boden gewischt und ein bisschen geweint.', options: [['Das ist gut ausgegangen, Maera.']] },
     }),
   ],
   talla: [

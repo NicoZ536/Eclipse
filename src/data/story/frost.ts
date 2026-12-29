@@ -8,7 +8,7 @@ const PAGES: string[] = [
   'Linn ist sechs und hustet. Sie hält eine kleine Laterne fest, die der Schmied für sie gebaut hat. Alle zehn Minuten fragt sie, ob wir bald da sind. Ich sage jedes Mal Ja. Halvar, Kutscher',
   'Auf dem Pass hat uns ein Schneesturm erwischt, und der Schlitten steckt fest. Edda sucht Holz für ein Feuer. Ich laufe ins Tal und hole Hilfe. Linn passt so lange auf die Laterne auf. Halvar, Kutscher',
   'Ich kam mit acht Männern zurück, aber der Pass war zugeschneit. Wir haben die ganze Nacht geschaufelt. Als wir den Schlitten fanden, war Linn erfroren. Edda saß neben ihr und hielt ihre Hand. Halvar, Kutscher',
-  'Ich habe es dem Fürsten gesagt. Er hat lange nichts geantwortet. Dann hat er gesagt: „Es darf nie wieder Winter werden.“ Am nächsten Tag hat er eine Kette für die Sonne bestellt. Halvar, Kutscher',
+  'Ich habe es dem Fürsten gesagt. Er hat lange nichts geantwortet. Dann hat er gesagt: „Es darf nie wieder Winter werden.“ Bald danach hat er eine Kette für die Sonne bestellt. Halvar, Kutscher',
   'Edda ist oben in der Burg geblieben. Sie trägt jedes Feuer hinaus in den Hof zu dem leeren Schlitten. Ich habe ihr gesagt, dass Linn nicht mehr friert. Sie hat mich nicht gehört. Halvar, Kutscher',
   'Die Sonne ist fort, und hier hört es nicht mehr auf zu schneien. Ich räume den Pass jetzt jeden Tag. Wenn noch einmal ein Kind hier hinaufmuss, soll der Weg frei sein. Halvar, Kutscher',
   'Ich glaube, ich bin heute Nacht gestorben. Es hat kaum wehgetan. Aber der Pass ist schon wieder zugeschneit, also stehe ich besser auf und mache weiter. Halvar, Kutscher',

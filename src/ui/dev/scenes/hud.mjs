@@ -127,7 +127,7 @@ const scenes = {
   }); await p.evaluate(() => window.__app.emit('panel', 'map')); await p.waitForTimeout(900); },
   mapAll: async (p, v) => { await scenes.map(p, v, 'valtheris'); await sim(p, (w) => { w.state.run.discovered = w.map.rooms.map((r) => r.id); }); await p.waitForTimeout(800); },
   mapZoom: async (p, v) => { await scenes.map(p, v, 'sanctum'); const b = await p.locator('.map-view').boundingBox(); await p.locator('.map-tools button').nth(2).click(); await p.locator('.map-tools button').nth(0).click(); await p.waitForTimeout(500); await p.mouse.click(b.x + b.width * 0.4, b.y + b.height * 0.4); await p.waitForTimeout(400); },
-  mapHub: async (p) => { await play(p, 'hub'); await p.evaluate(() => window.__app.emit('panel', 'map')); await p.waitForTimeout(900); },
+  mapHub: async (p) => { await play(p, 'hub'); await p.evaluate(() => window.__app.emit('panel', 'map')); await p.waitForTimeout(900); const bare = await p.evaluate(() => [...document.querySelectorAll('.pin.house')].filter((e) => e.querySelector('.pin-t')?.classList.contains('off')).map((e) => e.textContent.trim())); if (bare.length) throw new Error(`Häuser ohne Namen: ${bare.join(', ')}`); },
   hudEnd: async (p) => { await play(p); await sim(p, (w) => w.endRun(true)); await p.waitForTimeout(1200); },
   hudFail: async (p) => { await play(p, 'valtheris'); await sim(p, (w) => w.endRun(false)); await p.waitForTimeout(1200); },
   hudBossDown: async (p) => { await fight(p, 'valtheris'); await quiet(p); await p.waitForTimeout(4800); await sim(p, (w) => { w.emit({ type: 'bossDown', bossId: 'fallen_guardian' }); w.state.run.objective = 'Kehrt heim oder erkundet die Ruinen'; w.state.actors = w.state.actors.filter((a) => a.team !== 'foes'); }); await p.waitForTimeout(900); },

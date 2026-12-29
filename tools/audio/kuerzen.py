@@ -3,8 +3,8 @@
 Spart Speicher ohne hörbaren Verlust. Schreibt nichts, solange `--schreiben` fehlt.
     python3 tools/audio/kuerzen.py [--schreiben]        braucht ffmpeg, numpy, scipy
 1. Ausklang: Was mehr als 50 dB unter der Spitze liegt, wird an der MP3-Rahmengrenze abgeschnitten, ohne neu zu kodieren.
-2. Dekodierrate (`rate` in listen/): so niedrig, dass darüber höchstens −40 dB der gehörrichtig bewerteten Energie fehlen, im Ganzen und in jedem
-   Augenblick, gemessen am lautesten.
+2. Dekodierrate (`rate` in listen/): so niedrig, dass in keinem Augenblick etwas fehlt, das über der Hörschwelle läge (Ruhe und Verdeckung
+   durch den Klang selbst). Ein Anteil an der Gesamtenergie genügt nicht: 40 dB unter einem tiefen Ton ist ein Zischen noch deutlich zu hören.
 Schleifen behalten ihre Länge; Kuschel und Gizmo (cat_*) bleiben, wie sie sind. Danach: messen.py, node tools/audiomanifest.mjs.
 """
 import glob, json, os, re, subprocess, sys
@@ -12,20 +12,24 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from messen import AUDIO, HERE, SR, decode
 
-QUIET, LOST, SPARE, WORTH = 50, -40, 0.03, 0.05
+QUIET, LOST, LOUD, SPARE, WORTH = 50, 0, 72, 0.03, 0.05
 # Der Browser dämpft beim Umrechnen schon unterhalb der halben Rate (gemessen an at_lift: 9 kHz bei 22 050 Hz)
 USABLE = 0.36
-# Tiefe Dauertöne, die immer unter Musik und Kampf liegen: Bei ihnen darf oben etwas mehr fehlen
-GROUND, LOST_GROUND = re.compile(r'eclipse_bed$|ak_(ton|puls)_'), -30
 RATES = (16000, 22050, 24000, 32000)
 
 
+def bark(f): return 13 * np.arctan(.00076 * f) + 3.5 * np.arctan((f / 7500) ** 2)
+
+
 def lost(x):
-    """Anteil der Energie oberhalb dessen, was eine Rate trägt, in dB je Rate; A-bewertet. Der hellste Augenblick zählt gegen den lautesten, sonst ginge ein kurzes Zischen im Mittel unter"""
-    n, f = 2048, np.fft.rfftfreq(2048, 1 / SR); q = f ** 2; w = np.hanning(n); y = np.pad(x, (0, n))
-    a = (12194 ** 2 * q ** 2) / ((q + 20.6 ** 2) * np.sqrt((q + 107.7 ** 2) * (q + 737.9 ** 2)) * (q + 12194 ** 2) + 1e-9)
-    p = np.array([np.abs(np.fft.rfft(y[i:i + n] * w)) ** 2 for i in range(0, len(x), n // 2)]) * a ** 2; top = p.sum(1).max()
-    return {r: float(10 * np.log10(max(p[:, f > r * USABLE].sum() / p.sum(), p[:, f > r * USABLE].sum(1).max() / top) + 1e-20)) for r in RATES}
+    """Wie weit ragt das, was eine Rate nicht trägt, über die Hörschwelle? In dB je Rate, im hellsten Augenblick. Schwelle: Ruhehörschwelle bei LOUD dB für den lautesten Augenblick
+    und was der übrige Klang im selben Augenblick verdeckt (halbe Bark, 10 dB je Bark nach oben, 27 nach unten)."""
+    n, f = 2048, np.fft.rfftfreq(2048, 1 / SR); w = np.hanning(n); y = np.pad(x, (n // 2, n)); k = np.floor(bark(f) * 2).astype(int); many = k.max() + 1
+    p = np.array([np.bincount(k, np.abs(np.fft.rfft(y[i:i + n] * w)) ** 2, many) for i in range(0, len(x), n // 4)]); level = 10 * np.log10(p + 1e-12) + LOUD - 10 * np.log10(p.sum(1).max())
+    hz = np.bincount(k, f, many) / np.maximum(1, np.bincount(k)); q = np.maximum(hz, 20) / 1000; still = 3.64 * q ** -.8 - 6.5 * np.exp(-.6 * (q - 3.3) ** 2) + 1e-3 * q ** 4; d = bark(hz)[None, :] - bark(hz)[:, None]; spread = np.where(d >= 0, -10 * d, 27 * d) - 8; out = {}
+    for r in RATES:
+        keep = hz <= r * USABLE; mask = np.maximum(10 * np.log10((10 ** ((level[:, keep, None] + spread[None, keep]) / 10)).sum(1) + 1e-12), still); out[r] = float((level - mask)[:, ~keep].max())
+    return out
 
 
 def look(job):
@@ -48,7 +52,7 @@ def main():
     for f, (_, end) in seen.items():
         if end: print(cut(f, end) if write else f'{f}: Ausklang ab {end:.2f} s')
     for n, (p, e) in entries.items():
-        rate = next((r for r in RATES if r < e['rate'] and all(seen[f][0][r] < (LOST_GROUND if GROUND.match(n) else LOST) for f in e['dateien'])), None)
+        rate = next((r for r in RATES if r < e['rate'] and all(seen[f][0][r] < LOST for f in e['dateien'])), None)
         if not rate or e['rate'] < 24000: continue
         print(f'{n}: {e["rate"]} -> {rate} Hz'); s = texts[p]; at = re.search(rf'"{re.escape(n)}"\s*:\s*\{{', s).end(); texts[p] = s[:at] + re.sub(r'"rate"\s*:\s*\d+', f'"rate": {rate}', s[at:], count=1)
     if write:

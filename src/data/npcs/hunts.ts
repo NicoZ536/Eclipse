@@ -55,7 +55,7 @@ const HUNT: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
         good: { tone: 'neutral', text: 'Ja. Mein Urgroßvater hat das Geld genommen und geschwiegen. Ich nehme die Glieder und rede. Ist ein Anfang.', options: [['Ein guter sogar.']] },
       }),
       talk('talk_brannoc_links_all', { needs: ['links_11', 'talk_brannoc_links_half'] }, {
-        a: { tone: 'surprised', text: 'Elf Barren. Ich habe zweimal gezählt. Wisst ihr, was ich daraus mache? Eine Glocke. Für Anselm, für den ersten Morgen.', options: [['Aus der Kette für die Sonne wird eine Glocke?', 'bell']] },
+        a: { tone: 'surprised', text: 'Elf Barren. Ich habe zweimal gezählt. Wisst ihr, was ich daraus mache? Eine Glocke. Für Anselm, für jeden Morgen.', options: [['Aus der Kette für die Sonne wird eine Glocke?', 'bell']] },
         bell: { tone: 'happy', text: LIGHT_READY ? 'Ja. Etwas, worüber sich die Leute freuen, wenn es laut ist. Das zwölfte Glied fehlt noch, das wird der Klöppel. Holt es, wenn ihr so weit seid.' : 'Ja. Etwas, worüber sich die Leute freuen, wenn es laut ist. So eine Glocke gießt man nicht an einem Tag. Aber ich habe Zeit.', alt: [['links_12', 'Ja. Etwas, worüber sich die Leute freuen, wenn es laut ist. Und das zwölfte Glied habt ihr ja auch schon dabei. Das wird der Klöppel.']], options: [['Versprochen, Brannoc.']] },
       }),
     ],

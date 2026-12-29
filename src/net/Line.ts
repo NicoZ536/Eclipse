@@ -47,7 +47,7 @@ export function browserLineEnv(): LineEnv {
  * Kennt den Platz in der gemeinsamen Mission und ihre Welt, aber weder Spielstand noch Bildschirme noch die Regeln von Gruppe und Chat.
  */
 export class Line {
-  status: LineStatus = 'off'; ping = 0; draining = false; /** Welt der gemeinsamen Mission */ world: ClientSession | null = null;
+  status: LineStatus = 'off'; ping = 0; draining = false; /** Der Dienst hat eine neuere Fassung: Verbunden wird erst wieder nach dem Neuladen, und das geschieht im Hauptmenü */ stale = false; /** Welt der gemeinsamen Mission */ world: ClientSession | null = null;
   /** Hat einen Platz in einer Mission, auch während einer kurzen Unterbrechung */ seated = false;
   private t: Transport | null = null; private up = false; private gen = 0; private stopBeat: (() => void) | null = null; /** Die Welt ist vorbei, nur die Abrechnung fehlt noch */ private ended = false;
   private heardAt = 0; private beatAt = 0; private pingAt = 0; private openedAt = 0; private wakeBy = 0; private retryAt = 0; private tries = 0; private asking = false;
@@ -66,7 +66,7 @@ export class Line {
   /** Ein Konto ist angemeldet. Steht die Leitung schon oder ruht sie wegen eines anderen Fensters, bleibt es dabei. */
   start() { if (this.stopBeat) return; this.lostAt = this.beatAt = this.env.now(); this.tries = 0; this.stopBeat = this.env.every(BEAT, () => this.beat()); this.set('connecting'); this.dial(); }
   /** Abgemeldet oder ein anderes Konto: Alles, was daran hing, ist fort. */
-  stop() { if (!this.stopBeat) return; this.stopBeat(); this.stopBeat = null; this.gen++; this.retryAt = this.lostAt = this.quit = 0; this.hang(); this.vacate(); this.draining = false; this.set('off'); }
+  stop() { if (!this.stopBeat) return; this.stopBeat(); this.stopBeat = null; this.gen++; this.retryAt = this.lostAt = this.quit = 0; this.hang(); this.vacate(); this.draining = this.stale = false; this.set('off'); }
   private vacate() { this.world?.detach(); this.world = null; this.seated = this.ended = false; }
   private dial() {
     this.retryAt = 0; this.hang(); this.gen++; let t: Transport; try { t = this.t = this.env.connect(); } catch { return this.dropped(); /* gesperrt: Anmelden und Spielen dürfen daran nicht scheitern */ } const hello = () => { if (this.t !== t || this.up) return; this.up = true; this.heardAt = this.env.now(); this.send({ t: 'hello', v: ROOM_PROTOCOL, build: this.h.build }); };
@@ -123,7 +123,7 @@ export class Line {
   }
   private greet(m: Extract<RoomServerMsg, { t: 'welcome' }>) {
     const own = this.h.account(); if (own && m.accountId && m.accountId !== own) { /* In einem anderen Fenster hat sich jemand anders angemeldet: Dessen Gruppe und Freunde gehören nicht hierher. */ if (this.seated) this.lose('lost', 'In einem anderen Fenster ist ein anderes Konto angemeldet.'); return this.rest(); }
-    this.tries = this.lostAt = 0; this.draining = m.draining; this.set('online');
+    this.tries = this.lostAt = 0; this.stale = false; this.draining = m.draining; this.set('online');
     if (!m.seated) { this.quit = 0; if (this.seated && !this.ended) this.lose('timeout', 'Dein Platz in der Mission ist verfallen. Deine Funde sind verbucht.'); else if (this.seated) this.vacate(); } else if (!this.quit) this.seated = true;
     this.h.up(m.now); this.h.changed();
   }
@@ -138,7 +138,7 @@ export class Line {
   }
   private build(m: Extract<RoomServerMsg, { t: 'start' }>) { const s = (this.world = new ClientSession(m.session, m.spec, m.playerId, this.h.setup(), this.t, this.h.map?.(m.spec))); if (m.crew?.length) s.crew = m.crew; this.h.world(s); this.h.changed(); }
   private refused(code: RoomErrorCode, message: string) {
-    if (code === 'outdated') { if (this.seated) this.lose('lost', message); if (this.h.outdated()) return; return this.dropped(REST); } // neu geladen wird erst im Hauptmenü, die Mission eines Einzelnen läuft weiter
+    if (code === 'outdated') { if (this.seated) this.lose('lost', message); if (this.h.outdated()) return; const news = !this.stale; this.stale = true; this.dropped(REST); if (news) this.h.changed(); return; } // neu geladen wird erst im Hauptmenü, die Mission eines Einzelnen läuft weiter
     if (code === 'unauthorized') { if (this.seated) this.lose('lost', message); return this.dropped(REST); }
     if (code === 'server_full' && !this.online) return this.dropped(); this.h.refused?.(code, message);
   }

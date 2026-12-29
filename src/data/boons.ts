@@ -77,7 +77,7 @@ reg(Boons, ...([
     text: 'Tötest du einen Gegner, kämpft 6 s lang ein Schattenbild mit {0} % Stärke für dich. Höchstens zwei zugleich.' },
   // ---------------------------------------------------------- Arkanist
   { id: 'b_deep_winter', name: 'Langer Frost', element: 'ice', rarity: 'common', classId: 'arcanist', fx: [['b_deep_winter', [20, 30, 40]], ['dur_freeze', [20, 35, 50]]],
-    text: 'Eingefrorene Gegner erleiden {0} % mehr Schaden von dir, auch noch 3 s nach dem Auftauen. Sie bleiben {1} % länger eingefroren. Bosse frieren nicht ein, bei ihnen zählt Unterkühlung.' },
+    text: 'Eingefrorene Gegner erleiden {0} % mehr Schaden von dir, auch noch 3 s nach dem Auftauen. Sie bleiben {1} % länger eingefroren. Bosse und Zwischengegner frieren nicht ein, bei ihnen zählt Unterkühlung.' },
   { id: 'b_prism_tear', name: 'Prismenriss', element: 'arcane', rarity: 'rare', classId: 'arcanist', fx: [['b_prism_tear', [50, 65]]],
     text: 'Triffst du mit einem anderen Element als zuvor, öffnet sich am Ziel ein Riss mit {0} % Schaden im Umkreis von 2,2 m. Höchstens alle 0,7 s.' },
   { id: 'b_third_verse', name: 'Der dritte Vers', element: 'arcane', rarity: 'epic', classId: 'arcanist', fx: [['b_third_verse', [110, 135]]],

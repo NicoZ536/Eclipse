@@ -16,7 +16,6 @@
 .port .update-sign.load{right:auto;left:calc(50vw - var(--t-w)/2);top:calc(var(--t-top) + 46px + .6rem)}
 .port.signed-off .update-sign.load{top:calc(var(--t-top) + 46px + 3.4rem)}
 /* Gleich startet das Spiel neu: Der einmalige Hinweis wartet. Ein offenes Fenster hält das Neuladen an, dann stimmt auch die Ansage nicht. */
-
-#ui.busy .update-sign.load{visibility:hidden}
+#ui.busy .update-sign{visibility:hidden}
 .update-sign .load-ring{color:var(--gold);margin-right:.5rem}
 @media (prefers-reduced-motion:reduce){.update-sign,.update-sign.on{transition:none}}

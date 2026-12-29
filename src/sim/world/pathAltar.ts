@@ -5,12 +5,14 @@ import type { World } from '../World';
 import { InteractableHandlers } from '../registry';
 import { story, storyOf } from './api';
 import { pendingDialogs } from './dialogs';
+import { hasNews } from './talk';
 
 /** s, in denen sich das Licht sammelt; dann tauscht die Figur */ export const GATHER = 1.15;
 /** s Ruhe in der Zuflucht, bis der eine Hinweis kommt */ const QUIET = 7;
 /** Der Hinweis stand da · jemand hat den Altar schon einmal benutzt */ const TOLD = 'told_path_altar', USED = 'saw_path_altar';
 /** Farbe der Verwandlung über ihr Element */ const GLEAM: Record<ClassId, Element> = { guardian: 'physical', shade: 'shadow', arcanist: 'arcane', soulcaller: 'spirit' };
 /** Die erste Mission liegt hinter ihm; Stände von vor der Einführung erkennt man am Hirsch */ const played = (s: Set<string>) => s.has('prolog_done') || s.has('boss_hollow_stag');
+/** Wer im ersten Rundgang noch wartet */ const TOUR = ['veyra', 'talla', 'brannoc'] as const;
 interface Turn { setup: PlayerSetup; t: number }
 interface PathMem { quiet: number }
 
@@ -35,7 +37,8 @@ export function tendPaths(w: World, dt: number) {
   const fresh = w.players.filter((x) => { const s = storyOf(w, x.id); return played(s) && !s.has(USED); }).map((x) => x.id), old = i.data.news as number[] | undefined; if ((old ?? []).join() !== fresh.join()) i.data = { ...i.data, news: fresh };
   // Einmal in Worten, sobald nach der Ankunft Ruhe ist
   const m = (w.mem.paths ??= { quiet: 0 }) as PathMem, known = storyOf(w, p.id); if (known.has(TOLD) || known.has(USED) || !played(known)) return;
-  m.quiet = pendingDialogs(w) || turning ? 0 : m.quiet + dt; if (m.quiet < QUIET) return;
+  const touring = !known.has('boss_hollow_stag') && TOUR.some((id) => hasNews(w, p.id, id)); // Der erste Rundgang schickt ihn gerade zu Talla und Brannoc: ein Ziel nach dem anderen
+  m.quiet = pendingDialogs(w) || turning || touring ? 0 : m.quiet + dt; if (m.quiet < QUIET) return;
   story(w, p.id, TOLD); w.toast(p.id, 'Am Weiher steht der Altar der vier Wege. Dort kannst du für 2.500 Gold deine Klasse wechseln.');
 }
 InteractableHandlers.add('path_altar', { use(w, _i, by) { if (by.mem.turn) return; story(w, by.id, USED); w.emit({ type: 'panel', playerId: by.id, panel: 'altar' }); } });
