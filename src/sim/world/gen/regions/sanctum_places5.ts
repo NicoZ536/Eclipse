@@ -14,7 +14,7 @@ const wedding: Place = {
   green: 0.35, way: { main: G.moss, inner: G.tile, half: 3.8, rough: 0.7, edge: (s, _l, i, side, half) => { s.put(i % 3 === 0 ? 'lantern' : 'flower_bed', side * (half - 0.2), 0, 0, { inSolid: true }); } },
   land(c, p) { fillAll(c, (x, z) => (c.noise(x, z, 13, 61) > 0.36 ? F.forest : F.ruin)); mass(c, sdEllipse(74, 91, 21, 17), { x: 74, z: 91 }, 28, F.water, 1.6); mass(c, sdCircle(74, 20, 12), { x: 74, z: 20 }, 16, F.water, 3); moat(c, p, 1.5, F.forest); },
   rooms: {
-    S: bower('Gartenpforte', oct(11), undefined, 'T 0 0 3 9', 'arch 0 6.6 0 1.4|@green -6 3.4|@green 6.4 3|lantern -3 4.6|cart 7 -1 -.6 .9|bunting -3 7.6'),
+    S: bower('Gartenpforte', oct(11), undefined, 'T 0 0 3 9', 'arch 0 6.6 0 1.4|@green -6 3.4|@green 6.4 3|lantern -3 4.6|cart 7 -1 -.6 .9|bunting -6.8 6.4 .1'),
     A: bower('Laubengang der Gäste', oval(12.4, 11, 0.5), undefined, 'To 0 0 5|Bo 7 0 2.7 2.7|Bc 0 0 3.2 3', '~statue 0 0 0 2|cloth_line 0 7|garden_bench -4.4 5.4 .3|garden_bench 4.4 5.6 -.3|~reeds 7 0|flower_bed -7 2 .7|@green -6.4 -1|urn 7 3.6'),
     // Rosen im Kreis, in der Mitte der trockene Platz zum Tanzen
     B: bower('Rosenrondell', round(13), [0, 5.4], 'To 0 0 4|Pr 0 0 8.4 6.6', 'flower_bed -4 5 .5|flower_bed -6.4 2 .9|flower_bed 4.4 5 -.5|flower_bed 6.4 2 -.9|statue 0 8.4 0 1.4|garden_bench -9.4 1 .9|garden_bench 9.4 1 -.9|flower_bed 5.4 -3.4 .8|flower_bed -5.4 -3.4 -.8|bunting 4 7.6'),

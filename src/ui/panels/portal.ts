@@ -6,6 +6,7 @@ import { climbOf } from '../../meta/climb';
 import { doorsAt } from '../../meta/doors';
 import { MORNING } from '../../data/stages';
 import { EARLY, earlyOpen } from '../../meta/early';
+import { CAPTAINS } from '../../data/hunts/captains';
 import { huntSpec } from '../../meta/board';
 import { FREE, climbOpen } from '../../meta/chapters';
 import { BAG_FULL, BAG_LIMIT, INVENTORY_CAP, boardIn, boardRegion, canEnter, entryHint, waitingHere } from '../../meta/actions';
@@ -73,7 +74,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
     return h('div.rm-diff', h('div.rm-grades', { role: 'radiogroup', 'aria-label': 'Schwierigkeit' }, DIFFICULTY_IDS.map((d) => {
       const ok = canEnter(p, r, d), done = !!won && DIFFICULTY_IDS.indexOf(d) <= DIFFICULTY_IDS.indexOf(won);
       return h('button', { type: 'button', role: 'radio', 'aria-checked': String(d === diff), 'data-fk': 'df-' + d, class: ok ? '' : 'shut', 'aria-label': DIFFICULTY_NAME[d] + (ok ? (done ? ', hier bestanden' : '') : `, verschlossen: ${entryHint(p, r, d)}`), onclick: () => { ui.click(); diff = d; view.pick(r); } }, ok ? (done ? icon('crown') : null) : icon('lock'), h('span', DIFFICULTY_NAME[d]));
-    })), h('p.rm-effect', h('b', DIFFICULTY_TEXT[diff]), ' ', h('span', difficultyNotes(DIFFICULTY[diff]).join(', '))));
+    })), h('p.rm-effect', h('b', DIFFICULTY_TEXT[diff]), ' ', h('span', `${difficultyNotes(DIFFICULTY[diff]).join(', ')}.`)));
   };
   const daytime = (r: Goal): Child => !earlyOpen(app.profile, r) || (diff === 'wanderer' && openChapter(app.profile, r)) ? null : h('div.rm-diff', h('div.rm-grades', { role: 'radiogroup', 'aria-label': 'Tageszeit' }, ([[false, 'In der Nacht'], [true, 'Am frühen Morgen']] as const).map(([day, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(day === early(r)), 'data-fk': day ? 'day-early' : 'day-night', onclick: () => { ui.click(); if (day) mornings.add(r); else mornings.delete(r); aim(); view.pick(r); } }, h('span', label)))),
     early(r) ? h('p.rm-effect', h('b', 'Reißt Tücher herunter, dann bleibt es dort hell.'), ' ', h('span', 'Gegner aus dem Tal, so stark wie ihr, und eine Morgenaufgabe.')) : null);
@@ -113,7 +114,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
   const land = (r: Goal): Sheet => {
     const hunt = huntSpec(app.profile, r), roam = roams.has(r); if (!hunt) return tour(r); const cards = huntList(hunt, app.character!.level, roam, (on) => { ui.audio.ui('ui_map_slip'); if (on) roams.add(r); else roams.delete(r); aim(); view.pick(r); });
     if (roam) { const s = tour(r); return { ...s, key: `roam-${s.key}`, brief: [cards, s.brief] }; }
-    const d = Regions.get(r); return { key: 'hunt-' + r, head: sheetHead(null, d.name, hunt.foe ? 'Hier versteckt sich ein Hauptmann' : 'Jorid kommt diesmal mit'), brief: [cards, fromBoard(r)], more: [DIFFICULTY_IDS.some((g) => g !== 'wanderer' && canEnter(app.profile, r, g)) ? grades(r) : null], foot: foot() };
+    const d = Regions.get(r), foe = Object.values(CAPTAINS).find((c) => c.id === hunt.foe); return { key: 'hunt-' + r, head: sheetHead(null, d.name, foe ? `Hier versteckt sich ${foe.name.split(',')[0]}` : 'Jorid kommt diesmal mit'), brief: [cards, fromBoard(r)], more: [DIFFICULTY_IDS.some((g) => g !== 'wanderer' && canEnter(app.profile, r, g)) ? grades(r) : null], foot: foot() };
   };
   const tour = (r: Goal): Sheet => {
     const p = app.profile, own = app.character!.level, d = Regions.get(r), v = chapter(), about = [perkCard(p, r), bossCard(r), h('p', d.desc), foes(r)];

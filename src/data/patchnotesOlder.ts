@@ -26,7 +26,7 @@ export const OLDER_NOTES: readonly PatchNote[] = [
   { nr: 68, date: '2026-12-26', lines: [
     'Neues Kapitel „Das Land im Morgen“: der Schluss der Geschichte mit 16 Aufträgen und Film.',
     'Albrecht hält das ganze Tal dunkel. Reißt die Tücher herunter und lasst die Sonne herein!',
-    'Neue Leute mit eigenen Gesichtern: Berta, Jost, Lore und ein Dachdecker ohne Namen.',
+    'Neue Leute mit eigenen Gesichtern: Berta, Henner, Lore und ein Dachdecker ohne Namen.',
     'Die Kamera findet im Gespräch jetzt immer den, der gerade spricht.',
   ] },
   { nr: 67, date: '2026-12-26', lines: [

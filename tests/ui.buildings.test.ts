@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { hero, item } from './meta.helpers';
 import { existsSync } from 'node:fs';
-import { EXPEDITION_REGIONS, MIDBOSS_IDS, RARITIES } from '../src/contracts/ids';
+import { BOSS_IDS, CAPTAIN_IDS, DOOR_IDS, EXPEDITION_REGIONS, MIDBOSS_IDS, MINI_BOSS_IDS, RARITIES } from '../src/contracts/ids';
 import { beatenFlag, metFlag } from '../src/data/story/midbossTales';
 import type { EnemyDef, SynergyDef } from '../src/contracts/defs';
 import { exchangeYield } from '../src/meta/actions';
@@ -17,6 +17,7 @@ import { INK } from '../src/ui/icons/engraving';
 import { nightInk, vignetteSvg } from '../src/ui/panels/buildings/vignettes';
 import { Classes, Enemies, Regions } from '../src/sim/registry';
 import { KEEPER } from '../src/ui/panels/buildings/keepers';
+import { resourceHomes } from '../src/ui/panels/guide';
 import { portraitUrl } from '../src/ui/panels/stations/portrait';
 import { fitStep, fromTo, precious, someOf, toggleRarity } from '../src/ui/panels/buildings/goods';
 import { fellows, travelText } from '../src/ui/panels/buildings/partner';
@@ -95,6 +96,12 @@ describe('Bestiarium', () => {
     expect(mids(true).map((b) => b.def.id)).toEqual([...MIDBOSS_IDS]); expect(mids(true).every((b) => !b.known && b.rank === 'mid' && b.regions.length === 1 && b.tale!.tips.length > 0)).toBe(true);
     p.story.flags[metFlag('high_priest')] = 1; expect(mids(true).filter((b) => b.known).map((b) => b.def.id)).toEqual(['high_priest']); expect(mids(true).some((b) => b.tale!.beaten)).toBe(false);
     p.story.flags[beatenFlag('high_priest')] = 1; expect(mids(true).filter((b) => b.tale!.beaten)).toHaveLength(1); for (const b of mids(true)) expect(existsSync('public/' + b.tale!.image), b.def.id).toBe(true);
+  });
+  it('nennt für jeden Rohstoff alle Gebiete, aus denen er kommt', () => { const { p } = hero(); p.story.unlockedRegions = [...EXPEDITION_REGIONS]; const homes = resourceHomes(p); expect(homes.get('voidcore')).toEqual(['Die Zitadelle der Eclipse', 'Die Kette hinauf']); expect([...homes.values()].flat()).toHaveLength(EXPEDITION_REGIONS.length); });
+  it('kann ganz voll werden: Wer alles gespielt hat, kennt jedes Wesen', () => {
+    const { p } = hero(), f = p.story.flags; p.story.unlockedRegions = [...EXPEDITION_REGIONS]; for (const b of BOSS_IDS) p.story.bosses[b] = 'wanderer';
+    for (const id of [...BOSS_IDS, ...MINI_BOSS_IDS]) f[`boss_${id}`] = 1; for (const id of MIDBOSS_IDS) f[metFlag(id)] = 1; for (const id of CAPTAIN_IDS) f[`hunt_${id}`] = 1; for (const d of DOOR_IDS) f[`door_${d}`] = f[`talk_guest_${d}`] = 1;
+    const all = bestiary(p); expect(all.length).toBeGreaterThan(90); expect(all.filter((b) => !b.known).map((b) => b.def.id)).toEqual([]);
   });
   it('ordnet gewöhnliche Gegner vor Bosse und misst sie in fünf Stufen', () => { const all = bestiary(hero().p), ranks = all.map((b) => b.rank); expect(ranks.lastIndexOf('common')).toBeLessThan(ranks.indexOf('boss')); expect(rankOf(Enemies.get('hollow_stag'))).toBe('boss'); for (const b of all) for (const t of traitsOf(b.def)) { expect(t.n).toBeGreaterThanOrEqual(1); expect(t.n).toBeLessThanOrEqual(5); } });
   it('hat für jeden Gegner, Begleiter und Hüter ein Bildnis oder kommt ohne aus', () => { expect(portraitUrl('lost')).toBeTruthy(); expect(portraitUrl('gibt_es_nicht')).toBeUndefined(); for (const k of Object.values(KEEPER)) expect(portraitUrl('npc_' + k.npc), k.name).toBeTruthy(); });

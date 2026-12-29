@@ -66,6 +66,10 @@ describe('HUD: Platzordnung', () => {
     s.edge(o, 426, 196, 0, 0, 17); expect(Number.isFinite(o.x + o.y)).toBe(true);
     for (let a = 0; a < 6.28; a += 0.1) { s.edge(o, 426, 196, Math.cos(a), Math.sin(a), 17); expect(s.blocked(o.x, o.y + 17, 34, 34)).toBe(false); s.begin(); expect(o.x).toBeGreaterThan(20); expect(o.x).toBeLessThan(832); expect(o.y).toBeGreaterThan(20); expect(o.y).toBeLessThan(373); }
   });
+  it('Pfeile weichen Meldungen aus, statt darunter zu verschwinden; ist sonst nichts frei, bleiben sie trotzdem', () => {
+    const s = space(), o = { x: 0, y: 0 }, said = { x0: 260, y0: 10, x1: 590, y1: 100, text: true }; s.rects.push(said); s.begin(); s.edge(o, 426, 220, 0, -1, 17, 15); expect(s.cramped).toBe(false); expect(o.x + 17 <= said.x0 || o.x - 17 >= said.x1 || o.y - 17 >= said.y1).toBe(true);
+    const t = space(); t.rects.push({ x0: 0, y0: 0, x1: 852, y1: 393, text: true }); t.begin(); t.edge(o, 426, 220, 0, -1, 17, 15); expect(t.cramped).toBe(false);
+  });
   it('zwei Pfeile in dieselbe Richtung liegen nicht aufeinander', () => { const s = space(), a = { x: 0, y: 0 }, b = { x: 0, y: 0 }; s.begin(); s.edge(a, 426, 196, 0, -1, 17); s.edge(b, 426, 196, 0, -1, 17); expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(34); });
   it('Randpfeile gleiten neben einen Ruf und melden, wenn nirgends Platz ist', () => {
     const s = space(), o = { x: 0, y: 0 }; s.begin(); s.hold(300, 220, 200, 50); s.edge(o, 426, 196, -1, 0, 17, 15); expect(s.cramped).toBe(false); expect(o.x + 17 <= 200 || o.x - 17 >= 400 || o.y + 32 <= 170 || o.y - 17 >= 220).toBe(true);
@@ -145,6 +149,7 @@ describe('HUD: Platzordnung', () => {
     const s = new Space(), o = { x: 0, y: 0 }; s.w = 393; s.h = 660; s.rects.push({ x0: 0, y0: 0, x1: 393, y1: 172 }); s.discs.push({ x: 330, y: 400, r: 30 });
     expect(underBars(s, o, 340, 60, [])).toBe(true); expect(o.x).toBe(196.5); expect(o.y - 60).toBeGreaterThanOrEqual(172); expect(o.y).toBeLessThan(250);
     s.rects.push({ x0: 100, y0: 185, x1: 290, y1: 210, text: true }); expect(underBars(s, o, 340, 60, [{ x0: 190, y0: 260, x1: 200, y1: 45 }])).toBe(true); expect(o.y - 60).toBeGreaterThanOrEqual(260); // Titel und Rufe bleiben lesbar
+    const wide = new Space(); wide.w = 852; wide.h = 393; wide.rects.push({ x0: 300, y0: 0, x1: 560, y1: 40 }); wide.begin(); wide.hold(426, 100, 44, 44); expect(underBars(wide, o, 200, 60, [])).toBe(true); expect(o.y - 60).toBeGreaterThanOrEqual(100); // auch Randpfeile bleiben frei
     s.rects.push({ x0: 0, y0: 0, x1: 393, y1: 660 }); expect(underBars(s, o, 340, 60, [])).toBe(false);
   });
   it('Titel rücken unter die Leiste und melden, wenn der Platz nicht reicht', () => {

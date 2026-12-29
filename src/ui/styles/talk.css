@@ -52,7 +52,7 @@
 .port .dlg-talk.dlg-talk:has(.talk-close){padding-right:0}.port .dlg-talk:has(.talk-close) .talk-body{padding-right:1.6rem}
 .port .dlg-talk{grid-template:auto minmax(0,auto)/auto minmax(0,1fr);gap:.9rem 1rem}.port .dlg-talk .talk-options{grid-column:1/-1}.port .dlg-talk .dlg-seal{align-self:start}
 /* Entscheidung und Handel: Frage links, Angebote rechts */
-.dlg-fate{width:min(100%,64rem);display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,.72fr) minmax(0,1fr);gap:.8rem 1.8rem;padding:.2rem .5rem}
+.dlg-fate{width:min(100%,64rem);display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,.72fr) minmax(0,1fr);gap:.8rem 1.8rem;padding:.2rem .5rem}
 .dlg-fate header{display:flex;align-items:center;gap:.9rem}.dlg-fate header .dlg-seal{width:5rem;height:5rem}.dlg-fate h2{font-size:1.6rem}
 .dlg-fate .talk-options{grid-area:1/2/4/3;align-self:center}.dlg-fate footer{grid-area:3/1;align-self:end;display:flex;flex-direction:column;align-items:flex-start;gap:.6rem}
 .dlg-fate:not(:has(.talk-options)){width:min(100%,36rem);grid-template-columns:minmax(0,1fr)}

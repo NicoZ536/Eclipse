@@ -20,12 +20,27 @@ describe('Zeichen getragener Stücke', () => {
   });
 });
 /** Datei aus `n` gleichen Dreiecken in der Größe des Stücks */
-const sheet = (n: number): MeshData => ({ position: Float32Array.from([-0.1, -0.1, 0.02, 0.1, -0.1, 0.02, 0, 0.1, 0.02]), look: Uint8Array.from([0, 0, 0]), looks: [{ c: [1, 1, 1], chart: 0, tone: 'steel' }], lists: [[], Array.from({ length: n * 3 }, (_, i) => i % 3), []] }) as unknown as MeshData;
+const sheet = (n: number): MeshData => { const list = Array.from({ length: n * 3 }, (_, i) => i % 3); return { position: Float32Array.from([-0.1, -0.1, 0.02, 0.1, -0.1, 0.02, 0, 0.1, 0.02]), look: Uint8Array.from([0, 0, 0]), looks: [{ c: [1, 1, 1], chart: 0, tone: 'steel' }], lists: [[], list, list] } as unknown as MeshData; };
 describe('Bodenstück getragener Stücke', () => {
   it('liegt mit Modelldatei an Rumpf und Hand, Beinschutz an beiden Beinen', () => {
     for (const slot of ['chest', 'gloves', 'legs', 'boots']) for (const b of ITEM_BASES.filter((e) => e.slot === slot && e.look)) {
       const look = b.look!(); expect(inBody(look), b.id).toBe(true);
-      const [one, two] = [1, 2].map((n) => gearGeometry(look, 1, sheet(n)).index!.count); expect((two! - one!) / 3, b.id).toBe(slot === 'legs' ? 2 : 1);
+      const [one, two] = [1, 2].map((n) => gearGeometry(look, 1, { main: sheet(n) }).index!.count); expect((two! - one!) / 3, b.id).toBe(slot === 'legs' ? 2 : 1);
     }
+  });
+});
+describe('Bodenstück mit Gegenstück', () => {
+  const count = (g: { index: { count: number } | null }) => g.index!.count / 3, paired = ITEM_BASES.filter((b) => b.look?.().side);
+  it('zeichnet jedes Paar, Schild und jeden Ring genau einmal', () => {
+    expect(paired.length).toBeGreaterThan(60);
+    for (const b of paired) { const look = b.look!(); expect(count(gearGeometry(look)), b.id).toBe(count(gearGeometry({ ...look, item: look.item ?? [...look.main, ...look.side!], side: undefined }))); }
+  });
+  it('setzt bei Modelldateien beide Hände ein', () => {
+    for (const b of ITEM_BASES.filter((e) => ['sword_shield', 'daggers', 'shadowblades'].includes(e.weapon ?? '') && e.look)) {
+      const look = b.look!(), [one, two] = [1, 2].map((n) => count(gearGeometry(look, 1, { main: sheet(n), side: sheet(n) }))); expect(two! - one!, b.id).toBe(2);
+    }
+  });
+  it('trägt die Zierde einer Datei am Helm, nicht lose', () => {
+    for (const b of ITEM_BASES.filter((e) => e.slot === 'helm' && e.look)) { const look = b.look!(); expect(count(gearGeometry(look, 1, { main: sheet(1) })), b.id).toBeGreaterThan(20); }
   });
 });

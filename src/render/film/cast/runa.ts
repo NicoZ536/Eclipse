@@ -22,7 +22,9 @@ export function* runa(): Steps<FigureModel> {
   // Zur Kontur gehören eigene, fast schwarze Punkte dicht über der Fläche: Sie folgen dem, was unter ihnen liegt
   const hatty = new Uint8Array(n), near: number[] = [], black = (i: number) => C[i * 3]! + C[i * 3 + 1]! + C[i * 3 + 2]! < 0.12; for (let i = 0; i < n; i++) if (onHat(i)) { hatty[i] = 1; near.push(i); } else if (main(i) === headId && !black(i) && P[i * 3 + 1]! > top - 0.12) near.push(i); yield;
   for (let i = 0; i < n; i++) { if (!black(i) || main(i) !== headId || P[i * 3 + 1]! < top - 0.02) continue; let best = Infinity, on = 0; for (const k of near) { const d = (P[k * 3]! - P[i * 3]!) ** 2 + (P[k * 3 + 1]! - P[i * 3 + 1]!) ** 2 + (P[k * 3 + 2]! - P[i * 3 + 2]!) ** 2; if (d < best) { best = d; on = hatty[k]!; } } if (on) hatty[i] = 2; } yield;
-  for (let i = 0; i < n; i++) if (key(i)) { C.set([0.05, 0.12, 0.12], i * 3); P[i * 3 + 2]! -= 0.035; } // Wo der Schlüssel hing, bleibt die Weste
+  // Wo der Schlüssel hing, bleibt die Weste. An der Farbgrenze liegen mehrere Punkte aufeinander: alle rücken mit, sonst klafft dort ein Loch
+  const spot = (i: number) => `${P[i * 3]!.toFixed(4)},${P[i * 3 + 1]!.toFixed(4)},${P[i * 3 + 2]!.toFixed(4)}`, held = new Set<string>(); for (let i = 0; i < n; i++) if (key(i)) held.add(spot(i));
+  for (let i = 0; i < n; i++) if (held.has(spot(i))) { if (key(i)) C.set([0.05, 0.12, 0.12], i * 3); P[i * 3 + 2]! -= 0.035; }
   // Das gelbliche Band am Haaransatz gehörte zum Hutfutter; ohne Hut wird es Haar
   for (let i = 0; i < n; i++) { if (hatty[i] || main(i) !== headId || P[i * 3 + 1]! < head[1] + 0.4 * H) continue; const r = C[i * 3]!, y = C[i * 3 + 1]!, b = C[i * 3 + 2]!; if (r > 0.5 && y > 0.78 * r && r - b > 0.16) C.set([0.72, 0.71, 0.7], i * 3); }
   for (let i = 0; i < n; i++) if (hatty[i]) { J.set([hat, 0, 0, 0], i * 4); W.set([1, 0, 0, 0], i * 4); }

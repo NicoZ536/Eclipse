@@ -15,6 +15,7 @@ export const RUN: Record<keyof RunState, string> = {
 
 /** `w.mem` */
 export const WORLD: Record<string, string> = {
+  signpost: 'zuletzt gezeigter Raum: Drüben zeigt der Pfeil neu, vom Platz des Helden aus',
   ...all('trägt handover.ts', 'lastKind pity talkTurn loreRead runes events storyBefore keysLeft level arrived spawned'),
   ...all('entsteht aus dem Spielstand der Figur', 'story reward xpRate synPower'),
   ...all('Fahrlinie und Platz des Wagens: folgen aus der Karte und der Strecke im Merker', 'haul lane laneDraft'),
@@ -49,7 +50,7 @@ export const ACTOR: Record<string, string> = {
 
 /** `mem` der Heldenfigur, wie der Kampf es anlegt: Sperren und Zähler von Sekunden. Umgezogen wird in Ruhe, dann beginnen sie neu. */
 export const HERO = new RegExp(`^(${[
-  'bot\\w*', 'jam\\w*', 'b[A-Z]\\w*', 'g_\\w+', 'lg[A-Z]\\w*', 'ult\\w*', 'dodge\\w*', 'evade\\w*', 'last\\w+', 'buf\\w*', 'fxv?', 'sip', 'prev', 'row', 'cc', 'shy', 'dots', 'cost', 'lunge', 'givers', 'shieldT', 'poiseT', 'armored', 'threat', 'alert', 'outT', 'healAcc', 'interact\\w+', 'calmHp', 'guardT', 'winded', 'trapT', 'shadeTo', 'flask\\w*', 'parr\\w+',
+  'bot\\w*', 'jam\\w*', 'b[A-Z]\\w*', 'g_\\w+', 'lg[A-Z]\\w*', 'ult\\w*', 'dodge\\w*', 'evade\\w*', 'last\\w+', 'buf\\w*', 'clock', 'fxv?', 'sip', 'prev', 'row', 'cc', 'shy', 'dots', 'cost', 'lunge', 'givers', 'shieldT', 'poiseT', 'armored', 'threat', 'alert', 'outT', 'healAcc', 'interact\\w+', 'calmHp', 'guardT', 'winded', 'trapT', 'shadeTo', 'flask\\w*', 'parr\\w+',
 ].join('|')})$`);
 
 /** Dinge: Der Typ verlangt jede Art. `simple` = steht in `SIMPLE` (handover.ts), `carry` = `things` eines Eintrags, `event` = Merker stehen neben dem Ereignis (`keep`), sonst der Grund. */

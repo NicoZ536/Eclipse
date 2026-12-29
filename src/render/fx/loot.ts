@@ -13,7 +13,7 @@ import { DOORS_READY, doorsOf } from '../../data/doors';
 import type { Source } from '../../data/items/sources';
 import type { RegionId } from '../../contracts/ids';
 import { stagedGeometry, stagePlan } from '../geo/stages';
-import { gearGeometry, groundSize, groundTones, inBody } from './lootGear';
+import { gearGeometry, groundSize, groundTones } from './lootGear';
 import { importedFile, importedName, importedSettled } from '../imported';
 import { itemModel, LOOT, lootGeometries, resourceModel, type LootModel } from './lootModels';
 import { TINT } from './palette';
@@ -53,6 +53,14 @@ const PULL = 0.3, POP = 0.5;
 /** Gebiete mit vereisten Türen halten auch deren Stücke bereit */
 const stocked = (r: RegionId): Source[] => [...sourcesOf(r), ...(DOORS_READY && doorsOf(r).length ? ['doors' as const] : [])];
 
+/** Dateien eines Bodenstücks: das Stück und, falls eigens gebaut, sein Gegenstück der linken Hand */
+const filesOf = (id: string): string[] => [id, `${id}#side`].map((k) => importedName('items', k)).filter(Boolean);
+/** Form eines Stücks am Boden, aus seinen Dateien oder aus dem Bauplan. Hat das Stück eine eigene Anordnung für den Boden (gekreuztes Paar, Schwert mit Schild, Zierde am Helm), treten die Dateien dort an die Stelle ihrer Körper. */
+export function pieceOf(e: { id: string; look: ItemLook }, seed: number): THREE.BufferGeometry {
+  const get = (id: string) => { const name = importedName('items', id); return name ? importedFile(name) : null; }, file = get(e.id);
+  return !file ? gearGeometry(e.look, seed) : e.look.item ? gearGeometry(e.look, seed, { main: file.data, side: get(`${e.id}#side`)?.data }) : file.make.groundMesh(file.data, seed, groundSize, groundTones(e.look), (y) => squeezed(e.look, y));
+}
+
 export function createLoot(kit: FxKit): FxModule {
   const { ctx } = kit, /** mit Detailstufen */ fine = (g: THREE.BufferGeometry) => stagedGeometry(g, stagePlan(ctx.q.tier)), time = { value: 0 }, light = new InstMesh(ctx.scene, unitQuad(), drawMaterial(zoneUniforms(ctx, time), VERT, FRAG), 150, ['iPos', 'iSz', 'iCol'], 5), D = light.data, solids = new SolidBatch(ctx, lootGeometries().map(fine), 90, ctx.q.tier === 'high');
   // Bodenstücke des Gebiets: Beim Betreten entstehen sie in kleinen Schritten, fertig gehen sie Feld für Feld auf die Grafikkarte. Bis dahin und für Fremdes vertritt das Modell der Art.
@@ -61,13 +69,8 @@ export function createLoot(kit: FxKit): FxModule {
   function stock(s: GameSession) {
     const region = s.state.spec.regionId, me = s.state.actors.find((a) => a.id === s.localId), cls = me?.setup?.classId; if (!cls) return; const key = `${region}|${cls}`;
     if (key !== place) { place = key; clearGear(); todo = localBases(stocked(region), cls).map((b) => ({ id: b.id, look: b.look!() })); }
-    if (coming) { if (!coming.lay()) { gear = coming; coming = null; gear.begin(); } return; } if (!todo.length) return; if (todo.map((e) => importedName('items', e.id)).filter((name) => name && !importedSettled(name)).length) return; /* fragt alle zugleich an, nicht eine nach der anderen */ const t = performance.now(); do { const e = todo.pop()!; slots.set(e.id, done.push(fine(pieceOf(e, done.length + 40))) - 1); } while (todo.length && performance.now() - t < STOCK_MS);
+    if (coming) { if (!coming.lay()) { gear = coming; coming = null; gear.begin(); } return; } if (!todo.length) return; if (todo.flatMap((e) => filesOf(e.id)).filter((name) => !importedSettled(name)).length) return; /* fragt alle zugleich an, nicht eine nach der anderen */ const t = performance.now(); do { const e = todo.pop()!; slots.set(e.id, done.push(fine(pieceOf(e, done.length + 40))) - 1); } while (todo.length && performance.now() - t < STOCK_MS);
     if (!todo.length) { coming = new SolidBatch(ctx, done, GEAR_CAP, ctx.q.tier === 'high'); done = []; }
-  }
-  /** Form eines Stücks am Boden, aus seiner Datei oder aus dem Bauplan */
-  function pieceOf(e: { id: string; look: ItemLook }, seed: number): THREE.BufferGeometry {
-    const name = importedName('items', e.id), file = name ? importedFile(name) : null;
-    return file && inBody(e.look) ? gearGeometry(e.look, seed, file.data) : file ? file.make.groundMesh(file.data, seed, groundSize, groundTones(e.look), (y) => squeezed(e.look, y)) : gearGeometry(e.look, seed);
   }
   const body = (l: Look, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color) => { const k = gear && l.base ? slots.get(l.base) : undefined; if (k === undefined) solids.put(LOOT[l.model], x, y, z, ry, rx, rz, s, tint); else gear!.put(k, x, y, z, ry, rx, rz, s * 1.08, tint); };
   const live = new Map<number, Vis>(); let tick = 0;
