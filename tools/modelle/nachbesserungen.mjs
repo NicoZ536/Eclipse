@@ -307,3 +307,68 @@ for (const [name, firm, width, jaw] of [
 FIXES.thorn_beast.push({ cut: true, box: [[0.53, 1.2], [-0.2, 0.93], [-0.02, 0.6]] }, { fill: true, box: [[0.35, 0.7], [0.4, 1.05], [-0.1, 0.7]] });
 // Der rechte Unterarm der Vorlage steht nach hinten ab, seine Hand umschloss den Hammer nicht
 (FIXES.ash_tyrant ??= []).push({ mirror: 'L' });
+
+// ───── Stoff und Haar der Bosse, Wärter, Hauptleute und Zwischengegner an ihren Ketten (behang.mjs, Bericht docs/befunde/haar-bosse.md) ─────
+const all = (lo, hi, z = [-2, 2], x = [-2, 2]) => [x, [lo, hi], z];
+/** Farben des Mooses und Fells, das am Hirsch herabhängt */ const STAG_COAT = ['61784a', '50643e', '414116', '9ddcb8'], ARMS = ['armL', 'foreL', 'handL', 'armR', 'foreR', 'handR'];
+/** Schurz des Schmieds und sein Bart: als Boss und als Bewohner dasselbe, nur die Tiefe `z` der Datei ist anders */
+const father = (z) => [
+  { hang: ['schurz*'], tones: ['8a6248', '54403c'], box: all(0.26, 0.86, [0.0 + z, 1], [-0.33, 0.31]), hold: 0.14 },
+  { hang: ['latz*'], tones: ['8a6248', '54403c'], box: all(0.26, 0.86, [-1, 0.0 + z], [-0.33, 0.31]), hold: 0.14 },
+  { hang: ['bart'], tones: ['efe8d8'], box: all(0.98, 1.44, [0.08 + z, 1], [-0.16, 0.16]), top: 1.4, hold: 0.16 },
+];
+const HANGING = {
+  archive_warden: [{ hang: ['robe*'], box: all(-0.1, 1.16), shoes: ['33364a'] }],
+  ash_tyrant: [{ hang: ['cape*'], tones: ['8f5e44', '80583e'], box: all(0.48, 1.06, [-1, -0.1]), hold: 0.12 }, { hang: ['bart'], tones: ['e0d2b8', 'bdb09a', 'ecd8b8'], box: all(1.5, 2.06, [0.0, 1], [-0.22, 0.22]), top: 2.02, hold: 0.2, off: [] }],
+  bath_warden: [{ hang: ['rock*'], box: all(0.18, 1.12), not: ['deb192', '7a4c38'], pin: [5, 6, 7, 8, 9, 10].map((i) => 'x_eis' + i) }, { hang: ['tuch'], tones: ['f4e4c0'], box: all(1.1, 1.52, [0.22, 1]) }, { hang: ['tuchb'], tones: ['f4e4c0'], box: all(1.1, 1.52, [-1, 0.08]) }, { hang: ['zopf'], tones: ['c05a3c'], box: all(1.45, 1.72, [-1, 0.06]), off: [], hold: 0.08 }],
+  belfry_warden: [{ hang: ['latz'], tones: ['6f9a8c', '86ae9e', '4d7268'], box: all(0.5, 1.08, [0.02, 1], [-0.15, 0.15]) }],
+  boat_warden: [{ hang: ['schoss*'], tones: ['d6a43a', 'dcab3c', 'a07434', 'b88a34', 'b08234', 'ecc050'], box: all(0.5, 1.2) }, { hang: ['bart'], tones: ['f8f6f0', 'dcdce4'], box: all(1.5, 1.85, [0.12, 1], [-0.16, 0.16]), hold: 0.12, off: [] }],
+  cap_banner: [{ hang: ['rock*'], tones: ['77708e', 'a69db4'], box: all(0.4, 1.2) }, { hang: ['zopf'], tones: ['e0c070'], box: all(1.3, 1.82, [0.08, 1], [-0.2, -0.03]), off: [], hold: 0.1 }],
+  cap_chainer: [{ hang: ['schurz*'], tones: ['46404e', '6a4a40'], box: all(0.55, 1.06), hold: 0.12 }],
+  cap_drummer: [{ hang: ['schoss*'], not: ['4a3e44'], box: all(0.34, 0.74), hold: 0.08 }],
+  cap_ferryman: [{ hang: ['zopfa'], tones: ['6a4c3c', '4a3e44'], box: all(1.25, 1.74, [0, 1], [0.03, 0.3]), off: [], hold: 0.1, share: 0.45 /* an der Brust mit dem Hemd verwachsen */ }, { hang: ['zopfb'], tones: ['6a4c3c', '4a3e44'], box: all(1.25, 1.74, [0, 1], [-0.3, -0.03]), off: [], hold: 0.1, share: 0.45 }],
+  cap_houndmaster: [{ hang: ['schoss*'], tones: ['5c6852'], box: all(0.6, 1.08), hold: 0.1 }],
+  cap_powder: [{ hang: ['schoss*'], tones: ['7a5638', '4a4044', 'a8784c', '653321'], box: all(0.26, 0.68, [0.05, 1], [-0.24, 0.12]), hold: 0.08 }],
+  cap_shield: [{ hang: ['schurz*'], tones: ['4c5a80'], box: all(0.36, 1.0) }],
+  cap_surgeon: [{ hang: ['kittel*', 'schurz'], tones: ['5e4638'], box: all(0.5, 1.22) }],
+  cap_twins: [{ hang: ['schossl*', 'schossr*'], not: ['463a42'], box: all(0.48, 1.12), spare: [[[-0.14, 0.14], [0.4, 1.1], [0.04, 0.4]], [[-0.2, 0.2], [0.4, 0.64], [-0.1, 0.4]]] }],
+  cap_watcher: [{ hang: ['rock*'], tones: ['827d98', '716c80', '565160', '8d8998'], box: all(0.64, 1.14) }],
+  chain_daughter: [{ hang: ['schurz*'], tones: ['a46336', '8f562d'], box: all(0.64, 1.06, [0.1, 1]), hold: 0.12 }, { hang: ['zopf'], tones: ['c4552f', 'ab5046'], box: all(1.3, 1.66, [-1, 1], [0.05, 0.3]), off: [], hold: 0.08 }],
+  chain_father: father(0),
+  npc_arnulf: father(0.07),
+  chain_marshal: [{ hang: ['schoss*'], tones: ['a08458', '6a4c3c', '80684c'], box: all(0.5, 1.16), spare: [[[-0.2, 0.2], [0.4, 1.0], [-0.12, 0.12]]] }],
+  chain_master: [{ hang: ['robe*'], not: ['cbbfe2', 'dcb878', 'eec25e', 'a999c0', 'f0c052'], box: all(0.12, 1.06) }],
+  chain_smith: [{ hang: ['schurz'], tones: ['c08d4e'], box: all(0.46, 0.98, [0.05, 1]) }],
+  cloth_weaver: [{ hang: ['rock*'], shoes: ['2e2740'], box: all(0.02, 0.98), hold: 0.16 }],
+  councilman: [{ hang: ['rock*'], shoes: ['4a3c38'], box: all(0.03, 1.1) }],
+  drowned_oracle: [{ hang: ['robe*'], tones: ['558690', '48747c'], box: all(-0.1, 1.16), off: ARMS }, { hang: ['slvL'], tones: ['558690', '48747c'], on: ['foreL', 'handL'] }, { hang: ['slvR'], tones: ['558690', '48747c'], on: ['foreR', 'handR'] }, { hang: ['hair*'], tones: ['5d8a88', '558690', '48747c', '456a66'], box: all(1.24, 1.86, [-1, -0.3], [-0.17, 0.17]), low: 1.36, off: ARMS, hold: 0.12, axis: [0, -0.22], az: [150, -150, 165, -165, 180] }],
+  eclipse_heart: [{ hang: ['robe*'], box: all(-0.1, 1.28), off: ARMS, hold: 0.18 }],
+  forge_warden: [{ hang: ['mantel*'], not: ['76503a', '1c0c06', '5e453c'], box: all(0.12, 1.04) }],
+  frost_nurse: [{ hang: ['gown*'], shoes: ['0d0d0f', '111111', '4a332c'], box: all(-0.1, 1.2), hold: 0.16, axis: [0, -0.16] }, ...[['zopfl', [0.03, 0.3]], ['zopfr', [-0.3, -0.03]]].map(([strand, x]) => ({ hang: [strand], tones: ['eeebe4', 'fffaf0', 'c9c6cc'], box: all(1.5, 1.94, [-0.12, 1], x), off: [], hold: 0.12, share: 0.5 })),
+    // Die Borte liegt auf dem Rock und muss genau mit ihm gehen, sonst zackt der Rock hindurch
+    { follow: '43598a', tone: 'f6e8c4', box: all(0.45, 0.85, [-1, 0.1]) }],
+  high_priest: [{ hang: ['robe*'], box: all(-0.1, 1.1), off: ARMS, hold: 0.16 }],
+  house_steward: [{ hang: ['frack*'], tones: ['5c5678'], box: all(0.7, 1.18, [-1, 0.06]) }],
+  kiln_warden: [{ hang: ['kittel*'], box: all(0.5, 0.94), spare: [all(0.4, 0.59, [-1, 0.17])], tones: ['96643f', '544c60', '62586e', 'c48a48', 'b47e44', 'bc9058', 'a26e48'], hold: 0.1 }],
+  light_keeper: [{ hang: ['kleid*'], box: all(0.05, 1.14), not: ['d8b294', 'd9b294'] }],
+  lodge_warden: [{ hang: ['mantel*'], tones: ['ad7c4e', 'f0d8a8', 'd6b07a', '80624a'], box: all(0.48, 1.1) }, { hang: ['bart'], tones: ['c8c4c0', '918d83'], box: all(1.4, 1.95, [-0.02, 1], [-0.2, 0.2]), hold: 0.16, off: [] }],
+  mill_warden: [{ hang: ['schoss*'], tones: ['7f8c4c', '8d9670', '4a4d26'], box: all(0.28, 0.84), hold: 0.1 }],
+  net_master: [{ hang: ['schoss*'], tones: ['4a777c', '4f746c'], box: all(0.44, 1.04) }, { hang: ['bart'], tones: ['f8efd6'], box: all(1.15, 1.72, [0.06, 1], [-0.22, 0.22]), top: 1.68, hold: 0.18, off: [] }],
+  raven_hunter: [{ hang: ['robe*'], tones: ['7e8a5a', '454a5c'], box: all(0.46, 0.84), hold: 0.08 }],
+  snow_warden: [{ hang: ['rock*'], tones: ['53719a', 'a88a6c', '9c7c60', '716360', '5e5a68'], box: all(0.53, 1.1), hold: 0.1 }, { hang: ['bart'], tones: ['f4f6fa'], box: all(1.4, 1.93, [0.06, 1], [-0.17, 0.14]), hold: 0.16, off: [] }],
+  town_crier: [{ hang: ['rock*'], tones: ['a07c42', '4e767c', 'c69c50'], box: all(0.6, 1.02), hold: 0.08 }],
+  wreck_bosun: [{ hang: ['schurz*'], tones: ['8c6a50', '6a4c3e'], box: all(0.46, 1.0, [0.02, 1]) }, { hang: ['zopf'], tones: ['689088'], box: all(1.6, 1.95, [-1, -0.14]), along: 'z', hold: 0.08, off: [] }],
+  fog_ringer: [{ hang: ['robe*'], not: ['bc9860'], box: all(-0.1, 1.06), off: ARMS, spare: [all(0.24, 1.1, [-1, -0.13])] }, { hang: ['haar*'], tones: ['fbf6ea', 'dcd6c4'], box: all(0.2, 1.24, [-1, -0.1], [-0.4, 0.4]), hold: 0.2 }],
+  hollow_stag: [
+    ...[['L', [0.06, 0.5]], ['R', [-0.5, -0.06]]].flatMap(([side, x]) => [
+      { hang: ['mane' + side], tones: STAG_COAT, box: [x, [0.95, 1.5], [0.44, 0.92]], hold: 0.16, off: [] },
+      { hang: ['drape' + side], tones: STAG_COAT, box: [x, [0.95, 1.45], [0.02, 0.44]], hold: 0.14, off: [] },
+      { hang: ['loin' + side], tones: STAG_COAT, box: [x, [1.1, 1.45], [-0.6, 0.02]], hold: 0.14, off: [] },
+    ]),
+    { hang: ['beard'], tones: STAG_COAT, box: [[-0.08, 0.08], [0.9, 1.5], [0.5, 1.2]], hold: 0.14, off: [] },
+    { hang: ['tail'], box: [[-0.12, 0.12], [0.9, 1.6], [-1, -0.58]], along: 'z', hold: 0.06, off: [] },
+  ],
+};
+// Das Spiegelbild der Zwillinge ist eine eigene Datei
+HANGING.twin_image = HANGING.cap_twins;
+for (const [name, list] of Object.entries(HANGING)) FIXES[name] = [...(FIXES[name] ?? []), ...list];

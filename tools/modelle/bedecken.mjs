@@ -14,8 +14,8 @@ await withTools(async (load) => {
   const { loadFigures, posesOf } = await load('posen.ts'), { cover, soften, line, holes } = await load('deckung.ts'), { decodeModel } = await load('/../../src/render/imported/format.ts');
   await loadFigures(); if (acts) await load('/../../src/sim/content.ts');
   const reg = acts ? await load('/../../src/sim/registry.ts') : null, own = reg ? (id) => (reg.Enemies.find(id)?.abilities ?? []).map((k) => reg.Abilities.get(k)) : undefined;
-  for (const name of names) {
-    const path = `${ROOT}src/render/imported/data/${name}.bin`; if (!existsSync(path)) { console.log(`${name}: keine Datei`); continue; }
+  for (const name of names) for (const dir of ['data', 'close']) {
+    const path = `${ROOT}src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) { if (dir === 'data') console.log(`${name}: keine Datei`); continue; }
     let file = new Uint8Array(readFileSync(path)); const was = file, d = decodeModel(file.slice().buffer), { poses, rig } = posesOf(name, d, undefined, own); if (soft) { const s = soften(file, rig, poses); file = s.file; console.log(`${name}: angeglichen, durchgestoßen ${s.before} → ${s.after}`); }
     if (lining) { const r = line(file, rig, poses), seen = (f) => { const h = holes(f, rig, poses); return `${h.mean.toFixed(1)}/${h.most.toFixed(0)}`; }; if (!only && r.file !== was) writeFileSync(path, r.file); console.log(`${name}: Löcher ${seen(was)} → ${seen(r.file)} ‰, Dreiecke ${r.added.map((a) => (a < 0 ? "" : "+") + a).join('/')}, ${was.length} → ${r.file.length} Bytes`); continue; }
     const r = cover(file, rig, poses, dye);

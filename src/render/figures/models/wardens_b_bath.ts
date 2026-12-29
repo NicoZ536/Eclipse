@@ -53,6 +53,7 @@ export function bathWarden(detail: number): FigureModel {
   const gown = { y0: Y(0.22), y1: 0.3, r0: [0.3, 0.27] as [number, number], r1: [0.52, 0.5] as [number, number], n: 8, segs: 2, name: 'rock' }, gn = skirtChains(rig, { ...gown, stiff: 0.1, gravity: 8, drag: 4, pad: 0.05 });
   const TW: V3[] = [[0.34, sh + 0.12, 0.14], [0.36, sh - 0.12, 0.3], [0.36, sh - 0.46, 0.34]]; rig.chain('tuch', 'chest', TW, { stiff: 0.07, gravity: 7, drag: 3, pad: 0.06, radial: [0.3, 0, 1] });
   const TB: V3[] = [[0.34, sh + 0.12, -0.12], [0.35, sh - 0.14, -0.3], [0.34, sh - 0.5, -0.33]]; rig.chain('tuchb', 'chest', TB, { stiff: 0.07, gravity: 7, drag: 3, pad: 0.06, radial: [0.3, 0, -1] });
+  rig.chain('zopf', 'head', [0.1, -0.2, -0.5].map((y, i): V3 => [0, hd[1] + h * y, hd[2] - h * (0.6 + 0.05 * i)]), { hair: true, stiff: 0.07, gravity: 8, drag: 2.6, pad: 0.04, radial: [0, 0, -1] }); // hängt nur im Netz der Modelldatei
   const hand = rig.at('wpnL'), eimer = rig.bone('x_eimer', 'foreL', hand), inhalt = rig.bone('x_inhalt', 'x_eimer', [hand[0], hand[1] - 0.27, hand[2]]), WP = rig.at('wpnR'), LAD: V3 = [WP[0], WP[1] - 0.0, WP[2] + TIP], kelle = rig.bone('x_kelle', 'wpnR', LAD);
   // Eis der zweiten Phase: Krone, beide Schultern, Rücken, Unterarm, Saum; dazu drei Wasserbrocken beim Übergießen
   const SHEET = ['rocka0', 'rocka1', 'rockb0', 'rockb1', 'rockh0', 'rockh1'] /* die Eisplatte schwingt mit den Bahnen unter der Schürze */;

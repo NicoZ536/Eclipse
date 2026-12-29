@@ -1,0 +1,142 @@
+/**
+ * Hängt Stoff und Haar fertiger Figurendateien nachträglich an die Ketten des Bauplans (`hang` in nachbesserungen.mjs) und rückt die Ketten dafür an das Netz.
+ * Beim Umwandeln ging diese Bindung oft verloren: Der Rock hing an den Beinen, Umhang und Haar starr an Brust und Kopf.
+ * Das Netz bleibt in Ruhe, wie es ist. Neu sind nur Anteile, Drehpunkte (`fit`) und der Merker `hung` im Kopf der Datei, denn ein zweiter Lauf zöge den Übergang weiter in den Körper.
+ *
+ *   hang     Ketten nebeneinander, `robe*` meint alle mit diesem Anfang. Eine einzelne Kette trägt Zopf, Bart, Schweif oder Schurz
+ *   box      Kasten; tones: nur diese Farben; not: diese nicht; on: nur, was vor allem an diesen Knochen hängt; off: das nicht (Standard: Arme und Füße)
+ *   top, low Höhe der Aufhängung und des Saums (Standard: höchster und tiefster Punkt der Auswahl)
+ *   hold     Übergang aus den alten Anteilen unter der Aufhängung (m); blend: Runden, in denen der Rand der Auswahl ausläuft
+ *   axis     Mitte [x, z], um die Bahnen nebeneinander liegen (Standard: Elternknochen); az: eigene Winkel der Ketten (Grad, 0 = vorn, 90 = links)
+ *   shoes    Farben, die nur an den Füßen nicht dazugehören (Schuhe unter einem langen Saum); spare: Kästen, die frei bleiben
+ *   shell    Bahnen: Was näher an der Mitte liegt als dieser Anteil des Stoffs dort, ist Bein oder Hose und bleibt (Standard 0,6)
+ *   path     Verlauf einer einzelnen Kette [[x, y, z], …] statt der Mitte ihrer Scheiben; along: Achse, der sie folgt ('y' oder 'z')
+ *   pin      Knochen des Bauplans an diesen Ketten, die beim Verschieben an ihrem alten Platz bleiben (eingeklapptes Eis im Rock)
+ *   share    höchster Anteil der Ketten: Was fast fest sitzt (kurzer Bart), schwingt damit nur wenig
+ */
+const ARMS = ['armL', 'foreL', 'handL', 'armR', 'foreR', 'handR'], FEET = ['footL', 'toeL', 'footR', 'toeR'];
+const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a + (b - a) * t;
+const angleBetween = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+const round = (x) => Math.round(x * 1e5) / 1e5;
+/** Wert an der Stelle `share` (0..1) der sortierten Liste */
+const quantile = (list, share) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * share))];
+
+/** Orte des Netzes, verschweißt: Teile, die sich an derselben Stelle treffen, gelten als ein Knoten */
+function weld(d) {
+  const node = new Int32Array(d.n), known = new Map(), first = [];
+  for (let v = 0; v < d.n; v++) {
+    const key = [0, 1, 2].map((k) => Math.round(d.position[v * 3 + k] / 0.0009)).join();
+    if (!known.has(key)) { known.set(key, first.length); first.push(v); }
+    node[v] = known.get(key);
+  }
+  const near = first.map(() => new Set());
+  for (const T of d.lists) for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const a = node[T[t + k]], b = node[T[t + ((k + 1) % 3)]]; if (a !== b) { near[a].add(b); near[b].add(a); } }
+  return { node, first, near };
+}
+
+/** Auswahl: welche Punkte zu Stoff oder Haar gehören */
+function chosen(d, f, tools) {
+  const off = f.off ?? (f.on ? [] : f.shoes ? ARMS : [...ARMS, ...FEET]), near = (tone, list) => list.some((c) => tools.far(tone, c) < 14), tones = d.looks.map((l) => tools.hex(l.c));
+  return Uint8Array.from({ length: d.n }, (_, v) => {
+    const at = [0, 1, 2].map((k) => d.position[v * 3 + k]), tone = tones[d.look[v]];
+    return +(tools.inBox(at, f.box) && (!f.tones || near(tone, f.tones)) && !(f.not && near(tone, f.not)) && (!f.on || tools.holds(d, v, f.on)) && !(off.length && tools.holds(d, v, off)) && !(f.shoes && near(tone, f.shoes) && tools.holds(d, v, FEET)) && !f.spare?.some((b) => tools.inBox(at, b)));
+  });
+}
+
+/** Gelenke jeder Bahn auf der Außenseite des Stoffs: je Winkel und Höhe der Abstand von der Mitte */
+function sheetJoints(spots, chains, f, angles, top, low, axis) {
+  const gap = angles.length > 1 ? Math.min(0.6, Math.max(0.2, ...angles.map((a, i) => (i ? Math.abs(angleBetween(a, angles[i - 1])) * 0.6 : 0)))) : 0.5;
+  return chains.map((c, i) => {
+    const step = (top - low) / c.count, reach = Array.from({ length: c.count + 1 }, (_, j) => {
+      const y = top - step * j, l = spots.filter((s) => Math.abs(s.y - y) < step * 0.4 && Math.abs(angleBetween(s.a, angles[i])) < gap).map((s) => s.r);
+      return l.length > 2 ? quantile(l, 0.8) : null;
+    });
+    if (reach.every((r) => r === null)) return null;
+    for (let j = 1; j < reach.length; j++) reach[j] ??= reach[j - 1]; // Bahn endet höher: gerade weiter
+    for (let j = reach.length - 2; j >= 0; j--) reach[j] ??= reach[j + 1];
+    return reach.map((r, j) => [axis[0] + Math.sin(angles[i]) * r, top - step * j, axis[1] + Math.cos(angles[i]) * r]);
+  });
+}
+/** Gelenke einer einzelnen Kette: Mitte der Scheiben von der Aufhängung bis zur Spitze */
+function strandJoints(points, count, along, top, low) {
+  const k = along === 'z' ? 2 : along === 'x' ? 0 : 1, step = (top - low) / count, all = Array.from({ length: count + 1 }, (_, j) => {
+    const at = top - step * j, l = points.filter((p) => Math.abs(p[k] - at) < Math.abs(step) * 0.35); if (!l.length) return null;
+    const mid = [0, 1, 2].map((i) => l.reduce((s, p) => s + p[i], 0) / l.length); mid[k] = at; return mid;
+  });
+  for (let j = 1; j < all.length; j++) all[j] ??= all[j - 1].map((x, i) => (i === k ? top - step * j : x));
+  return all;
+}
+/** Stelle auf einer Kette in Gliedern (0 = Aufhängung) */
+function placeOn(joints, p) {
+  let best = 0, far = Infinity;
+  for (let j = 0; j + 1 < joints.length; j++) {
+    const a = joints[j], b = joints[j + 1], way = [0, 1, 2].map((k) => b[k] - a[k]), len = way.reduce((s, x) => s + x * x, 0) || 1, raw = way.reduce((s, x, k) => s + x * (p[k] - a[k]), 0) / len, t = Math.min(1, Math.max(0, raw));
+    const off = Math.hypot(...way.map((x, k) => p[k] - a[k] - x * t)); if (off < far - 1e-9) { far = off; best = j + (j === 0 && raw < 0 ? raw : t); }
+  }
+  return best;
+}
+
+/** `rig`: Skelett des Bauplans; `known`: Gelenke aus der Spieldatei, die Nahdatei bekommt dieselben */
+export function hang(d, f, rig, known, tools) {
+  const id = f.hang.join(); if (d.hung?.includes(id)) return 0;
+  const chains = rig.chains.filter((c) => f.hang.some((h) => (h.endsWith('*') ? c.name.startsWith(h.slice(0, -1)) : c.name === h))); if (!chains.length) throw new Error(`Keine Kette heißt ${id}`);
+  const own = chosen(d, f, tools), P = (v) => [d.position[v * 3], d.position[v * 3 + 1], d.position[v * 3 + 2]], mine = []; for (let v = 0; v < d.n; v++) if (own[v]) mine.push(P(v)); if (mine.length < 8) throw new Error(`${id}: Auswahl trifft nichts (${mine.length} Punkte)`);
+  const parent = rig.names[chains[0].parent], fitAt = (b) => { const i = d.fit?.bones.indexOf(b) ?? -1; return i >= 0 ? d.fit.pos.slice(i * 3, i * 3 + 3) : [...rig.at(b)]; }, home = fitAt(parent), boneAt = d.bones.indexOf(parent), rest = boneAt >= 0 ? d.rest.slice(boneAt * 3, boneAt * 3 + 3) : home, shift = home.map((x, k) => x - rest[k]);
+  const along = f.along ?? 'y', axisAt = along === 'z' ? 2 : along === 'x' ? 0 : 1, sheet = chains.length > 1, back = f.flip ? -1 : 1, heights = mine.map((p) => p[axisAt] * back), top = f.top ?? quantile(heights, 1) * back, low = f.low ?? quantile(heights, 0.005) * back, axis = f.axis ?? [rest[0], rest[2]];
+  const angleOf = (p) => Math.atan2(p[0] - axis[0], p[2] - axis[1]);
+  let plan = known.get(id);
+  if (!plan) {
+    if (sheet) {
+      const angles = chains.map((c, i) => (f.az ? (f.az[i] * Math.PI) / 180 : c.radial ? Math.atan2(c.radial[0], c.radial[2]) : angleOf(c.tip))), spots = mine.map((p) => ({ y: p[1], a: angleOf(p), r: Math.hypot(p[0] - axis[0], p[2] - axis[1]) }));
+      plan = { angles, joints: sheetJoints(spots, chains, f, angles, top, low, axis) };
+    } else plan = { angles: null, joints: [f.path ?? strandJoints(mine, chains[0].count, along, top, low)] };
+    known.set(id, plan);
+  }
+  const live = chains.map((_, i) => i).filter((i) => plan.joints[i]); if (!live.length) throw new Error(`${id}: keine Bahn getroffen`);
+  // Skelett: Gelenke und Spitzen an das Netz rücken, im Maß der Datei und im Maß der Figur
+  d.fit ??= { bones: [], pos: [] }; d.fit.tips ??= {}; const slot = chains.map(() => []);
+  for (const i of live) {
+    const c = chains[i], joints = plan.joints[i];
+    for (let j = 0; j < c.count; j++) {
+      const name = c.name + j, at = joints[j]; let b = d.bones.indexOf(name); if (b < 0) { b = d.bones.push(name) - 1; d.rest.push(0, 0, 0); } at.forEach((x, k) => { d.rest[b * 3 + k] = round(x); }); slot[i].push(b);
+      let q = d.fit.bones.indexOf(name); if (q < 0) { q = d.fit.bones.push(name) - 1; d.fit.pos.push(0, 0, 0); } at.forEach((x, k) => { d.fit.pos[q * 3 + k] = round(x + shift[k]); });
+    }
+    d.fit.tips[c.name] = joints[c.count].map((x, k) => round(x + shift[k]));
+  }
+  for (const name of f.pin ?? []) if (!d.fit.bones.includes(name)) { d.fit.bones.push(name); d.fit.pos.push(...rig.at(name).map(round)); }
+  // Beine und Hose unter dem Stoff: deutlich näher an der Mitte als die Gelenke der Bahnen dort
+  if (sheet) for (let v = 0; v < d.n; v++) {
+    if (!own[v]) continue; const p = P(v); let sum = 0, all = 0;
+    for (const i of live) { const w = Math.max(0, 1 - Math.abs(angleBetween(plan.angles[i], angleOf(p))) / 1.2), l = plan.joints[i], s = Math.min(l.length - 1.001, Math.max(0, ((l[0][1] - p[1]) / (l[0][1] - l.at(-1)[1])) * (l.length - 1))), j = Math.floor(s), reach = (q) => Math.hypot(q[0] - axis[0], q[2] - axis[1]); sum += w * mix(reach(l[j]), reach(l[j + 1]), s - j); all += w; }
+    if (all && Math.hypot(p[0] - axis[0], p[2] - axis[1]) < (f.shell ?? 0.6) * (sum / all)) own[v] = 0;
+  }
+  // Rand der Auswahl läuft über die Nachbarn aus
+  const { node, first, near } = weld(d); let mask = Float32Array.from(first, () => 0); for (let v = 0; v < d.n; v++) if (own[v]) mask[node[v]] = 1;
+  for (let r = 0; r < (f.blend ?? 1); r++) mask = mask.map((m, i) => { let sum = m * 2, n = 2; for (const o of near[i]) { sum += mask[o]; n++; } return sum / n; });
+  const order = [...live].sort((a, b) => (plan.angles ? plan.angles[a] - plan.angles[b] : 0)), wide = sheet && order.length > 2 && order.every((i, k) => Math.abs(angleBetween(plan.angles[i], plan.angles[order[(k + 1) % order.length]])) < 1.4), hold = f.hold ?? 0.12, most = f.share ?? 1;
+  const beside = (p) => {
+    if (!sheet || order.length === 1) return [[order[0], 1]];
+    const a = angleOf(p); let left = -1, right = -1, dl = Infinity, dr = Infinity;
+    for (const i of order) { const x = angleBetween(plan.angles[i], a); if (x <= 0 && -x < dl) { dl = -x; left = i; } if (x > 0 && x < dr) { dr = x; right = i; } }
+    if (left < 0) return [[right, 1]]; if (right < 0) return [[left, 1]];
+    if (!wide && dl + dr > 1.75) return [[dl < dr ? left : right, 1]]; // Schlitz im Mantel: keine Bahn quer darüber
+    return [[left, dr / (dl + dr)], [right, dl / (dl + dr)]];
+  };
+  let done = 0; const wOut = d.skinWeight, iOut = d.skinIndex, shares = first.map((v, q) => {
+    if (mask[q] < 0.01) return null; const p = P(v), sum = new Map(); let used = 0;
+    for (const [i, part] of beside(p)) {
+      const c = chains[i], joints = plan.joints[i], length = joints.slice(1).reduce((s, x, j) => s + Math.hypot(...x.map((y, k) => y - joints[j][k])), 0);
+      const s = sheet ? ((joints[0][1] - p[1]) / (joints[0][1] - joints[c.count][1])) * c.count : placeOn(joints, p), m = mask[q] * most * smooth((s * length) / c.count / hold); if (m <= 0) continue;
+      const r = Math.min(c.count - 1, Math.max(0, s - 0.5)), a = Math.floor(r), b = Math.min(c.count - 1, a + 1), t = r - a; used += part * m;
+      for (const [j, w] of [[a, 1 - t], [b, t]]) if (w > 0) sum.set(slot[i][j], (sum.get(slot[i][j]) ?? 0) + part * m * w);
+    }
+    return used > 0.004 ? { sum, used } : null;
+  });
+  for (let v = 0; v < d.n; v++) {
+    const s = shares[node[v]]; if (!s) continue; const all = new Map(s.sum); for (let k = 0; k < 4; k++) { const w = wOut[v * 4 + k] * (1 - s.used); if (w > 0) all.set(iOut[v * 4 + k], (all.get(iOut[v * 4 + k]) ?? 0) + w); }
+    const best = [...all].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 4).filter(([, w]) => w > 0.01), total = best.reduce((n, [, w]) => n + w, 0); done++;
+    for (let k = 0; k < 4; k++) { iOut[v * 4 + k] = best[k]?.[0] ?? 0; wOut[v * 4 + k] = best[k] ? best[k][1] / total : 0; }
+  }
+  (d.hung ??= []).push(id); return done;
+}
