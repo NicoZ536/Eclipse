@@ -1,5 +1,6 @@
 import type { DifficultyId, RegionId } from '../contracts/ids';
 import { SOCIAL, type Busy, type Muster, type ChatChannel, type ChatLine, type Friend, type Invite, type PartyMember, type PartyState, type PlayerCard, type QuickId, type ReportReason, type SocialApi, type SocialClientMsg, type SocialErrorCode, type SocialEvents, type SocialServerMsg, type SocialState, type SocialStatus } from '../contracts/social';
+import { FilmCrew } from './filmCrew';
 import { Visitors } from './visitors';
 
 /** Was das Zusammenspiel vom Spiel braucht */
@@ -26,6 +27,7 @@ export class Social implements SocialApi {
   /** Eigene Zusage, die der Server noch nicht bestätigt hat: Bis dahin steht sie hier schon auf der Tafel. */ private agreed = false;
   private log = new Map<string, ChatLine[]>(); private unseen = { near: 0, party: 0 }; private echoes: { id: string; key: string; quick: boolean; until: number }[] = []; private serial = 0; /** Vorgeschichte: läuft gerade, ganz geladen */ private past = new Map<string, 'asked' | 'all'>();
   private link: { done(url: string | null): void } | null = null; /** Uhr des Servers minus Uhr des Geräts */ private skew = 0; /** Der Server hat seine Uhr genannt */ private sure = false; private ls = new Map<string, Set<(e: never) => void>>();
+  /** Filme, die mehrere zugleich sehen */ readonly films: FilmCrew = new FilmCrew({ send: (m) => this.h.send(m), shared: () => this.status === 'online' && this.mates.some((m) => m.online) });
   constructor(private h: SocialHost) { let ids: unknown = []; try { ids = JSON.parse(h.store?.getItem(MUTED) ?? '[]'); } catch { /* unlesbar: niemand stumm */ } this.muted = new Set(Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : []); }
 
   get status() { return this.h.status(); } get ping() { return Math.round(this.h.ping()); } get instance() { return this.guests.instance; }
@@ -41,14 +43,14 @@ export class Social implements SocialApi {
   get unread() { return { near: this.unseen.near, party: this.unseen.party, friends: this.state.friends.reduce((n, f) => n + (this.muted.has(f.id) ? 0 : f.unread), 0) }; }
   on<K extends keyof SocialEvents>(t: K, fn: (e: SocialEvents[K]) => void) { let s = this.ls.get(t); if (!s) this.ls.set(t, (s = new Set())); s.add(fn as never); return () => { s!.delete(fn as never); }; }
   private emit<K extends keyof SocialEvents>(t: K, e: SocialEvents[K]) { for (const f of [...(this.ls.get(t) ?? [])]) (f as unknown as (x: SocialEvents[K]) => void)(e); }
-  changed() { this.emit('change', undefined); }
+  changed() { this.films.changed(); this.emit('change', undefined); }
   private sorry(code: SocialErrorCode, message: string, re: string) { this.emit('sorry', { code, message, re }); }
   /** Sendet oder sagt, warum es nicht ging */
   private ask(m: SocialClientMsg): boolean { if (this.h.send(m)) return true; this.sorry('offline', this.status === 'guest' ? 'Melde dich an, um mit anderen zu spielen.' : NO_LINE, m.t); return false; }
 
   // ------------------------------------------------------------ Verbindung
   /** Der Server hat uns begrüßt und schickt gleich alles neu. Chat und Vorgeschichte bleiben, was in der Lücke gesagt wurde, holt die Vorgeschichte nach. */
-  greeted(now?: number) { if (typeof now === 'number' && Number.isFinite(now)) { this.skew = now - Date.now(); this.sure = true; } this.guesses = []; this.joinWish = null; this.callers = []; this.past.clear(); this.invites = []; this.embark = this.muster = null; this.agreed = false; this.changed(); }
+  greeted(now?: number) { if (typeof now === 'number' && Number.isFinite(now)) { this.skew = now - Date.now(); this.sure = true; } this.guesses = []; this.joinWish = null; this.callers = []; this.past.clear(); this.invites = []; this.embark = this.muster = null; this.agreed = false; this.films.again(); this.changed(); }
   /** Länger ohne Leitung: Wer gerade hier stand, ist nicht mehr zu sehen; Gruppe und Freunde bleiben als letzter Stand stehen. */
   lost() { this.guests.leave(); this.embark = this.muster = null; this.agreed = false; this.callers = []; this.joinWish = null; this.link?.done(null); this.changed(); }
   /** Anderes Konto oder abgemeldet: nichts davon gehört dem Nächsten. */
@@ -72,6 +74,7 @@ export class Social implements SocialApi {
       case 'embark': this.reckon(m.until, SOCIAL.embarkTtl); this.embark = { by: m.by, name: m.name, region: m.region, difficulty: m.difficulty, ...(m.quest ? { quest: m.quest } : {}), until: m.until }; break;
       case 'embark.gone': this.embark = null; this.agreed = false; break;
       case 'embark.muster': if (m.muster?.until) this.reckon(m.muster.until, SOCIAL.embarkTtl); this.muster = m.muster; if (m.muster?.phase === 'load') this.agreed = false; this.mark(); break;
+      case 'film': return this.films.hear(m);
       case 'handover': this.callers = m.who; break;
       case 'handover.cancel': this.callers = []; break;
       case 'hub': this.guests.enter(m.instance, m.visitors); break; case 'hub.in': this.guests.add(m.visitor); break; case 'hub.out': this.guests.drop(m.n); break; case 'hub.move': this.guests.move(m.m); return;

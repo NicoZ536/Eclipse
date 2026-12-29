@@ -28,9 +28,9 @@ export function musterTitle(m: Muster, rows: readonly MusterRow[]): string {
 export function hurryLabel(rows: readonly MusterRow[]): string | null {
   if (!rows.some((r) => !r.you && (r.mark === 'ask' || r.mark === 'lost'))) return null; return rows.some((r) => !r.you && r.mark === 'yes') ? 'Jetzt aufbrechen' : 'Allein aufbrechen';
 }
-/** Steht die Tafel gerade im Bild? Gefragte sehen stattdessen ihre Frage; wer in der Welt steht, sieht sie, solange andere noch laden. */
-export function showsMuster(m: Muster | null | undefined, party: PartyState | null): m is Muster {
-  const own = ownMark(m, party); if (!m || !own) return false; return m.phase === 'ask' ? own === 'lead' || own === 'yes' : m.members.some((x) => x.mark === 'load');
+/** Steht die Tafel gerade im Bild? Gefragte sehen stattdessen ihre Frage; wer in der Welt steht, sieht sie, solange andere noch laden. `film`: Deckt ein Film das Laden zu, hat die Tafel darüber nichts zu suchen. */
+export function showsMuster(m: Muster | null | undefined, party: PartyState | null, film = false): m is Muster {
+  const own = ownMark(m, party); if (!m || !own || (film && m.phase === 'load')) return false; return m.phase === 'ask' ? own === 'lead' || own === 'yes' : m.members.some((x) => x.mark === 'load');
 }
 /** Womit der Gefragte beschäftigt ist */
 export const busyWith = (at: { film: boolean; run: boolean; panel: boolean; talk: boolean }): Busy | null => (at.film ? 'film' : at.run ? 'run' : at.panel ? 'panel' : at.talk ? 'talk' : null);

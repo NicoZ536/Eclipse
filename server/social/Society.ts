@@ -99,6 +99,7 @@ export class Society implements ExpeditionEvents {
       case 'embark.cancel': return this.parties.cancel(p);
       case 'embark.now': return this.parties.hurry(p);
       case 'embark.busy': return this.parties.occupied(p, BUSY.find((b) => b === m.what) ?? null);
+      case 'film': return this.parties.reels.tell(p, m);
       case 'join': { const me = p.member; return m.v !== true ? (me ? this.parties.unwish(me) : undefined) : this.limits.take('party', p.id) ? this.parties.want(p, null) : rush(m.t); }
     }
   }

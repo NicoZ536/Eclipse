@@ -450,7 +450,7 @@ export class App implements AppApi {
   }
   private roomTime(dt: number) {
     if (this.oldLink && this.screen === 'title' && !this.loader.busy) { this.oldLink = false; history.replaceState(null, '', location.pathname); this.emit('toast', { text: 'Diesen Raum gibt es nicht mehr. Spiel einfach los und lade Freunde unterwegs ein, oder bitte sie um einen neuen Link.', tone: 'info' }); }
-    if (this.watched.size) this.noteFilms(); this.social.tick(); if (this.invite) this.useInvite(); if (this.departing && (this.departIn -= dt) <= 0) this.departAlone(); this.handTime(dt); this.doubtTime(dt); this.company(dt); this.tell(dt);
+    if (this.watched.size) this.noteFilms(); this.social.films.expect(this.closing?.id ?? null); this.social.tick(); if (this.invite) this.useInvite(); if (this.departing && (this.departIn -= dt) <= 0) this.departAlone(); this.handTime(dt); this.doubtTime(dt); this.company(dt); this.tell(dt);
     if (this.beyond && (this.beyond.left -= dt) <= 0) this.turnBack();
     const w = this.awaiting, o = this.owed; if (this.pushIn > 0 && (this.pushIn -= dt) <= 0) void this.syncRoom();
     if (this.behind && !this.wearing && (this.behind.in -= dt) <= 0) void this.catchUp().then(() => this.syncSetup());

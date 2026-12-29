@@ -9,6 +9,7 @@ import type { Hubs } from './Hubs';
 import type { Limits } from './limits';
 import { freeTint, type People, type Person } from './Person';
 import type { Expedition, Expeditions, Tickets, Traveler } from './ports';
+import { Reels } from './Reels';
 
 type Reason = 'left' | 'removed' | 'timeout';
 /** Wunsch, dazuzukommen: zu einer Mission auf dem Server oder zu jemandem, der noch allein spielt */
@@ -42,8 +43,8 @@ export const isRegion = (v: unknown): v is RegionId => EXPEDITION_REGIONS.includ
 
 /** Gruppen: Einladen, Links, Aufbruch, Dazukommen, Tickets für die Übergabe einer allein begonnenen Mission. */
 export class Parties implements Tickets {
-  readonly all = new Set<Party>(); /** Mission → Anschluss, von dem aus sie begann */ readonly origins = new Map<Expedition, string>(); private invites = new Map<string, Pending>(); private links = new Map<string, Link>(); private tickets = new Map<Person, Ticket>(); private rest = new Map<Person, number>(); private serial = 0;
-  constructor(private d: PartyDeps) {}
+  readonly all = new Set<Party>(); /** Mission → Anschluss, von dem aus sie begann */ readonly origins = new Map<Expedition, string>(); private invites = new Map<string, Pending>(); private links = new Map<string, Link>(); private tickets = new Map<Person, Ticket>(); private rest = new Map<Person, number>(); private serial = 0; /** gemeinsame Filme */ readonly reels: Reels;
+  constructor(private d: PartyDeps) { this.reels = new Reels(d.now); }
 
   // ------------------------------------------------------------ Zustand
   /** Meldet die Gruppe an alle in ihr, mehrere Änderungen in einem Zug nur einmal. */
@@ -121,12 +122,12 @@ export class Parties implements Tickets {
 
   // ------------------------------------------------------------ Gehen
   leave(p: Person, why: Reason) {
-    const party = p.party, m = p.member; if (!party || !m) return; this.unwish(m); this.quit(p); this.unembark(party, p); party.members.splice(party.members.indexOf(m), 1); p.party = null; p.send({ t: 'party', party: null });
+    const party = p.party, m = p.member; if (!party || !m) return; this.reels.gone(p); this.unwish(m); this.quit(p); this.unembark(party, p); party.members.splice(party.members.indexOf(m), 1); p.party = null; p.send({ t: 'party', party: null });
     if (party.host === p) party.host = null; if (this.tickets.has(p) || party.members.some((o) => o.wish && 'owner' in o.wish && o.wish.owner === p)) this.forsake(p, `${p.name} hat die Gruppe verlassen.`);
     if (party.lead === p && party.members.length) { const l = [...party.members].sort((a, b) => a.joinedAt - b.joinedAt); party.lead = (l.find((x) => x.p.online) ?? l[0]!).p; } // den Wechsel melden die Geräte selbst
     /* Bleibt die Gruppe, zeigt der Browser den Weggang selbst an; sonst fehlte der Grund für ihr Ende */ if (party.members.length < 2) { for (const o of party.members) o.p.notice(GONE[why](p.name)); this.dissolve(party); } this.post(party); this.moved(party, p); this.changed(party);
   }
-  private dissolve(party: Party) { if (party.embark) this.close(party); party.gone = true; this.post(party); this.all.delete(party); for (const m of party.members) { this.unwish(m); m.p.party = null; m.p.send({ t: 'party', party: null }); this.d.hubs.refresh(m.p); this.d.hubs.review(m.p); this.d.touched(m.p); if (this.tickets.has(m.p)) this.forsake(m.p, ''); } party.members = []; }
+  private dissolve(party: Party) { this.reels.drop(party); if (party.embark) this.close(party); party.gone = true; this.post(party); this.all.delete(party); for (const m of party.members) { this.unwish(m); m.p.party = null; m.p.send({ t: 'party', party: null }); this.d.hubs.refresh(m.p); this.d.hubs.review(m.p); this.d.touched(m.p); if (this.tickets.has(m.p)) this.forsake(m.p, ''); } party.members = []; }
   /** Verlässt die Mission auf dem Server; verbucht wird dort, wie beim Abbrechen */
   private quit(p: Person) { const e = p.mission; if (!e) return; p.mission = null; p.where = 'menu'; e.leave(p.id); }
   remove(p: Person, publicId: string) {
@@ -247,7 +248,7 @@ export class Parties implements Tickets {
 
   // ------------------------------------------------------------ Trennung und Zeit
   lost(p: Person) {
-    const m = p.member; if (m) { m.lostAt ||= this.d.now(); if (m.wish) { if ('expedition' in m.wish) m.wish.expedition.unjoin(p.id); else this.sync(m.wish.owner); } p.party!.posted.delete(p); this.post(p.party!); /* Er bekommt sie bei der Rückkehr neu */ }
+    this.reels.gone(p); const m = p.member; if (m) { m.lostAt ||= this.d.now(); if (m.wish) { if ('expedition' in m.wish) m.wish.expedition.unjoin(p.id); else this.sync(m.wish.owner); } p.party!.posted.delete(p); this.post(p.party!); /* Er bekommt sie bei der Rückkehr neu */ }
     if (!p.line) for (const l of this.links.values()) l.waiting.delete(p); this.changed(p.party);
   }
   back(p: Person) {
@@ -262,7 +263,7 @@ export class Parties implements Tickets {
   care() {
     const now = this.d.now(), date = this.d.date(); for (const i of [...this.invites.values()]) if (i.end <= now) this.withdraw(i); for (const [k, l] of this.links) if (l.until <= date) this.links.delete(k); for (const [p, t] of this.rest) if (t <= now) { this.rest.delete(p); this.sync(p); }
     for (const [o, t] of [...this.tickets]) if (t.takenAt && now - t.takenAt > HANDOVER) this.failed(t.id);
-    for (const x of [...this.all]) { this.careEmbark(x); for (const m of [...x.members]) if (m.lostAt && !m.p.mission && now - m.lostAt > SOCIAL.partyGrace * 1000) this.leave(m.p, 'timeout'); }
+    this.reels.care(); for (const x of [...this.all]) { this.careEmbark(x); for (const m of [...x.members]) if (m.lostAt && !m.p.mission && now - m.lostAt > SOCIAL.partyGrace * 1000) this.leave(m.p, 'timeout'); }
   }
   /** Wird dieser Spieler noch gebraucht, obwohl er nicht verbunden ist? */
   needs(p: Person) { if (p.party) return true; for (const i of this.invites.values()) if (i.from === p || i.to === p) return true; for (const l of this.links.values()) if (l.by === p) return true; return false; }
