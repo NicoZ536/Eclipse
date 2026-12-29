@@ -24,7 +24,7 @@ export class Around {
   /** größte Berührung */
   worst(s: Spot): number { let w = 0; this.each(s, (_, l) => { for (const o of l ?? []) if (apart(s, o)) w = Math.max(w, close(s, o)); }); return w; }
 }
-interface Limits { /** unverrückbar */ keep?: (p: PropPlacement) => boolean; /** höchstens so weit */ reach?: number; /** nur diese dürfen weichen */ only?: (p: PropPlacement) => boolean }
+interface Limits { /** unverrückbar */ keep?: (p: PropPlacement) => boolean; /** höchstens so weit */ reach?: number; /** nur diese dürfen weichen */ only?: (p: PropPlacement) => boolean; /** schon in einem früheren Durchgang aufgeräumt: weicht nur echten Überschneidungen */ settled?: (p: PropPlacement) => boolean }
 /** Wohin man vom Start aus zu Fuß kommt; auf See wird jede Insel von ihrem Anleger aus betreten */
 function walked(m: LevelMap): Uint8Array {
   const mask = walkMask(m, 0.55), seen = flood(mask, m.w, m.spawn.x, m.spawn.z);
@@ -187,7 +187,7 @@ function tidy(m: LevelMap, o: Limits): LevelMap {
   rest.sort((a, b) => b.rank - a.rank || a.n - b.n); const to = new Map<number, PropPlacement | null>(); let firm = false, /** nur wenn wirklich Festes rückt */ ways: ((p: PropPlacement) => boolean) | null = null;
   const cloths = o.only ? things.filter((i) => i.kind === 'sun_cloth') : [];
   for (const { s, n } of rest) {
-    const p = m.props[n]!, /* nicht in der Zuflucht (dort steht alles von Hand) und nicht neben den Tüchern des Morgens (dort steht schon alles gut) */ fine = !o.keep && !(o.only && cloths.some((i) => hypot(i.x - p.x, i.z - p.z) < 5)), /* Farnwedel ragen feiner aus, als das Raster zeigt */ free = (t: number) => all.free(p.kind === 'fern' && fine ? { ...s, scale: s.scale * 1.25 } : s, t), /* Bewuchs, Fels und Bäume haben ringsum Platz und rücken schon bei weniger */ touch = fine && rooted(p.kind) ? 0.01 : TOUCH; if (!free(touch) && RAILS.test(p.kind)) {
+    const p = m.props[n]!, /* nicht in der Zuflucht (dort steht alles von Hand) und nicht neben den Tüchern des Morgens (dort steht schon alles gut) */ fine = !o.keep && !(o.only && cloths.some((i) => hypot(i.x - p.x, i.z - p.z) < 5)), /* Farnwedel ragen feiner aus, als das Raster zeigt */ free = (t: number) => all.free(p.kind === 'fern' && fine ? { ...s, scale: s.scale * 1.25 } : s, t), /* Bewuchs, Fels und Bäume haben ringsum Platz und rücken schon bei weniger */ touch = fine && rooted(p.kind) && !p.soft /* Bild über einem festen Körper: Rückte es, stieße man daneben an */ ? 0.01 : TOUCH; if (!free(touch) && RAILS.test(p.kind)) {
       if (inLine(s, (q) => all.free(q))) to.set(n, { ...p, x: s.x, z: s.z, scale: s.scale }); else if (all.worst(s) > 0.03) { to.set(n, null); continue; }
     } else if (!free(touch)) {
       const x = s.x, z = s.z, i = cell(x, z), wild = rooted(p.kind) || !!m.solid[i], air = (ax: number, az: number, t: { x: number; z: number }) => Math.min(9, ...bodiesOf({ ...p, x: ax, z: az }).map((b) => bodyDist(b, t.x, t.z))); let ok = false;
