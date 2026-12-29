@@ -41,10 +41,10 @@ const ASSIST = 0.6;
 /** Nahkampf-Hilfe: dreht leicht zum Ziel und endet kurz davor. Ziele hinter Wänden oder außerhalb der Schlagrichtung zählen nicht. */
 function assistMelee(w: World, a: Actor, d: AbilityDef, aim: number, target: Actor | null): { aim: number; lunge: number; targetId: number } {
   const lunge = d.lunge ?? 0, reach = d.range + lunge + 0.6;
-  const fits = (b: Actor) => b.team !== a.team && dist(a.x, a.z, b.x, b.z) < reach + b.radius && Math.abs(angleDiff(aim, angleTo(a.x, a.z, b.x, b.z))) < ASSIST && lineClear(w, a.x, a.z, b.x, b.z);
-  const t = target && w.isAlive(target) && fits(target) ? target : w.nearest(a.x, a.z, reach, fits);
+  const fits = (b: Actor) => { const p = w.seenBy(a, b); return b.team !== a.team && dist(a.x, a.z, p.x, p.z) < reach + b.radius && Math.abs(angleDiff(aim, angleTo(a.x, a.z, p.x, p.z))) < ASSIST && lineClear(w, a.x, a.z, p.x, p.z); };
+  const t = target && w.standsFor(a, target) && fits(target) ? target : w.nearestTo(a, a.x, a.z, reach, fits);
   if (!t) return { aim, lunge, targetId: 0 };
-  return { aim: angleTo(a.x, a.z, t.x, t.z), lunge: clamp(dist(a.x, a.z, t.x, t.z) - a.radius - t.radius - 0.35, 0, lunge * 1.8), targetId: t.id };
+  const p = w.seenBy(a, t); return { aim: angleTo(a.x, a.z, p.x, p.z), lunge: clamp(dist(a.x, a.z, p.x, p.z) - a.radius - t.radius - 0.35, 0, lunge * 1.8), targetId: t.id };
 }
 
 /** Startet eine Fähigkeit, wenn erlaubt. Bricht eine laufende Aktion nur in deren Ausklang ab. */
@@ -80,13 +80,19 @@ export function refundCast(a: Actor) {
   if ((a.cooldowns[c.id] ?? 0) > 1) a.cooldowns[c.id] = 1;
 }
 const ctx = (w: World, a: Actor, def: AbilityDef, act: ActionState): AbilityCtx => ({ w, a, def, aim: act.aim, aimX: act.aimX, aimZ: act.aimZ, target: act.targetId ? w.actor(act.targetId) ?? null : null });
-function begin(w: World, a: Actor, d: AbilityDef, c: AbilityCtx | null) { d.onActive?.(c!); w.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'active' }); }
+/**
+ * Vorstoß eines Gegners: Seine Warnfläche liegt vom Absprung aus fest am Boden (render/fx/telegraphs). Drängt ihn unterwegs etwas ab
+ * oder rollt er aus, trifft er trotzdem nur, wer darin steht.
+ */
+export function promised(a: Actor, d: AbilityDef, aim: number, t: Actor) { const o = a.mem.from as { id: string; x: number; z: number } | undefined; return !d.telegraph || o?.id !== d.id || shapeHits(d.telegraph, o.x, o.z, aim, t.x, t.z, t.radius); }
+function begin(w: World, a: Actor, d: AbilityDef, c: AbilityCtx | null) { if (d.slot === 'enemy' && d.lunge && d.telegraph) a.mem.from = { id: d.id, x: a.x, z: a.z }; d.onActive?.(c!); w.emit({ type: 'cast', actorId: a.id, ability: d.id, phase: 'active' }); }
 
 /** Löst einen deklarativen Treffer aus und liefert die Getroffenen. */
 export function applyHit(w: World, a: Actor, def: AbilityDef, h: HitSpec, aim: number, aimX: number, aimZ: number): Actor[] {
   const x = h.origin === 'aim' ? aimX : a.x, z = h.origin === 'aim' ? aimZ : a.z, el = h.element ?? def.element;
   const grow = 1 + fv(a, `area_${def.id}`) / 100, shape = grow === 1 ? h.shape : h.shape.k === 'rect' ? { ...h.shape, l: h.shape.l * grow, w: h.shape.w * grow } : { ...h.shape, r: h.shape.r * grow };
-  const list = hitShape(w, a, shape, x, z, aim), tags = h.tags ? [...def.tags, ...h.tags] : def.tags;
+  let list = hitShape(w, a, shape, x, z, aim); const tags = h.tags ? [...def.tags, ...h.tags] : def.tags;
+  if (def.slot === 'enemy' && def.lunge && def.telegraph) list = list.filter((t) => promised(a, def, aim, t));
   if (h.fx) {
     const off = shape.k === 'circle' ? shape.offset ?? 0 : 0;
     w.emit({ type: 'fx', fx: h.fx, x: x + Math.sin(aim) * off, z: z + Math.cos(aim) * off, r: shape.k === 'rect' ? shape.l : shape.r, element: el, dir: aim });
@@ -106,6 +112,9 @@ export function dodgeOf(a: Actor): typeof DODGE {
   const base = a.setup ? { ...DODGE, ...DODGE_BY_CLASS[a.setup.classId] } : DODGE;
   return { ...base, stamina: base.stamina * (1 - Math.min(0.6, fv(a, 'dodge_cost') / 100)), dist: base.dist * (1 + fv(a, 'dodge_dist') / 100) };
 }
+/** Eigene Uhr eines Spielers: Sie zählt seine Schritte, nicht die der Welt. Auf schlechter Leitung holt der Server Schritte nach (`World.catchUp`); nur so laufen Eingabepuffer, Ketten und Rollen dort genauso ab wie in der Vorhersage seines Browsers. */
+export const ownTime = (w: World, a: Actor): number => (a.mem.clock as number | undefined) ?? w.state.time;
+
 /** Warum gerade nicht ausgewichen werden kann. */
 export function canDodge(w: World, a: Actor): 'ok' | 'stamina' | 'none' {
   if (a.dead || a.downed || w.has(a, 'root') || w.has(a, 'stun') || w.has(a, 'freeze') || a.action?.id === 'dodge' || a.action?.id === 'stagger') return 'none';
@@ -115,9 +124,9 @@ export function startDodge(w: World, a: Actor, dir: number): boolean {
   if (canDodge(w, a) !== 'ok') return false;
   const d = dodgeOf(a);
   // Kettenrollen: Wer sofort wieder rollt, ist nur kurz unverwundbar.
-  const chained = w.state.time - (a.mem.dodgeEnd ?? -9) < 0.35, iframes = chained ? d.iframes * 0.5 : d.iframes;
+  const now = ownTime(w, a), chained = now - (a.mem.dodgeEnd ?? -9) < 0.35, iframes = chained ? d.iframes * 0.5 : d.iframes;
   refundCast(a); a.stamina = Math.max(0, a.stamina - d.stamina);
-  setAction(a, 'dodge', 0, iframes, d.time - iframes, 'dodge', dir); a.mem.dodge = d; a.mem.dodgeEnd = w.state.time + d.time; a.facing = dir; a.guarding = false;
+  setAction(a, 'dodge', 0, iframes, d.time - iframes, 'dodge', dir); a.mem.dodge = d; a.mem.dodgeEnd = now + d.time; a.facing = dir; a.guarding = false;
   w.emit({ type: 'dodge', actorId: a.id }); runEffects(w, a, 'onDodge', {}); return true;
 }
 
@@ -159,8 +168,9 @@ function closing(w: World, a: Actor, h: HitSpec, act: ActionState): boolean {
 }
 
 /** Führt Absichten aus, treibt Aktionen voran, setzt Wunschgeschwindigkeit, regeneriert Werte. */
-export function updateActions(w: World, dt: number) {
-  for (const a of w.state.actors) {
+export function updateActions(w: World, dt: number, list: readonly Actor[] = w.state.actors) {
+  for (const a of list) {
+    if (w.held.has(a.id)) continue;
     a.anim.t += dt; if (a.dead) continue;
     for (const k in a.cooldowns) { const v = a.cooldowns[k]! - dt; if (v <= 0) delete a.cooldowns[k]; else a.cooldowns[k] = v; }
     if (a.downed) { a.vx = a.vz = 0; a.action = null; endDash(a); continue; }

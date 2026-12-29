@@ -24,6 +24,6 @@ export const UNDER_CUES: Record<string, [say: string, hit: string]> = {
 };
 const heard = (...fx: string[]) => [...new Set(fx.map((f) => ownName(f) ?? UNDER_FX[f]?.[0] ?? UNDER_LAID[f]?.[0] ?? f))];
 /** Was vor dem Kampf bereitliegen soll */
-export const UNDER_EXTRA = { councilman: heard('chime_ring', 'crowd_grab', 'chains_open', 'door_slam', 'fg_slab', 'wall_crash', 'fg_seal_done', 'lock_snap', 'crowd_run', 'gavel_fall'), town_crier: heard('chime_ring', 'sound_ring', 'wall_crumble') };
+export const UNDER_EXTRA = { councilman: heard('fg_fade_in', 'chime_ring', 'crowd_grab', 'chains_open', 'door_slam', 'fg_slab', 'wall_crash', 'fg_seal_done', 'lock_snap', 'crowd_run', 'gavel_fall'), town_crier: heard('chime_ring', 'sound_ring', 'wall_crumble') };
 /** Eigenheiten der Gegner */
 export const UNDER_OWN: Record<string, string[]> = { wall_listener: heard('shriek', 'sound_ring'), tunnel_digger: heard('dirt_spray', 'dirt_burst'), bell_bearer: heard('chime_ring', 'sound_ring'), beam_carrier: heard('dirt_burst', 'foe_heave') };

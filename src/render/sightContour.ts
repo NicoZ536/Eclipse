@@ -14,18 +14,19 @@ const SLOTS = 8, /** Dreiecke, bis zu denen der Umriss viermal versetzt gezeichn
  * So deckt die Figur sie von selbst ab: Gesicht, Körper und Waffe bleiben frei, daneben läuft der Umriss durch.
  */
 const VERT = (line: boolean, turn = false) => /* glsl */`
-attribute vec4 aMat; attribute vec2 aUv; uniform float uTime,uOutlinePx; uniform vec4 uMood; uniform vec2 uResolution; varying vec3 vP,vT;
+attribute vec4 aMat; attribute vec2 aUv; uniform float uTime,uOutlinePx; uniform vec4 uMood; uniform vec2 uResolution; varying vec3 vP,vT;${line ? ' varying float vNear;' : ''}
 ${MOVE_GLSL}
 ${STAGE_GLSL}
 ${line ? SIGHT_GLSL : ''}
 void main(){ vec4 wP=modelMatrix*vec4(stagePos(position,modelMatrix),1.); vec3 wA=modelMatrix[3].xyz; if(aMat.y>0.){ ${WIND_GLSL} } if(aMove.x>0.&&aMove.x<.0412){ vec3 mN=vec3(0.,1.,0.); moveVert(wP.xyz,mN,wA,mat3(modelMatrix),aUv*32.); }
  vec4 v=viewMatrix*wP; vP=wP.xyz; vT=vec3(v.xy,-v.z); gl_Position=projectionMatrix*v; if(aMove.x>.0294&&aMove.x<.0412){ gl_Position=vec4(0.,0.,2.,1.); return; } /* Rauch und Funken ohne Umriss */
- ${line ? `vec2 n=(mat3(viewMatrix)*mat3(modelMatrix)*normal).xy,w=sightAt(vT.xy/vT.z,vP); if(w.y>0.){
+ ${line ? `vNear=projectionMatrix[3][2]/(projectionMatrix[2][2]-1.); vec2 n=(mat3(viewMatrix)*mat3(modelMatrix)*normal).xy,w=sightAt(vT.xy/vT.z,vP); if(w.y>0.){
   vec3 d=normalize(vP-cameraPosition); float r=1.,s=dot(vP.xz,sightB.xy)-sightB.z,t=min((s+r)/max(-dot(d.xz,sightB.xy),.05),(vP.y-.12)/max(-d.y,.05)); vec4 q=projectionMatrix*viewMatrix*vec4(vP+d*max(t,0.),1.); gl_Position.z=q.z/q.w*gl_Position.w;
   gl_Position.xy+=${turn ? 'vec2(gl_InstanceID<2?-.75:.75,(gl_InstanceID&1)==0?-.75:.75)' : 'n/max(length(n),.05)'}*max(1.,uOutlinePx*mix(1.6,.85,smoothstep(0.,.6,w.x))*(aMat.y>0.?.8:1.))*smoothstep(0.,.35,w.y)*2./uResolution*gl_Position.w; }` : ''} }`;
 /** Nur was vor der Figur steht, zählt zum Umriss; Dahinterliegendes würde die Kante verschlucken */
 const MASK = `varying vec3 vP,vT; ${SIGHT_GLSL} void main(){ if(sightAt(vT.xy/vT.z,vP).x<-.25) discard; gl_FragColor=vec4(0.); }`;
-const LINE = `uniform vec3 uInk; varying vec3 vP,vT; ${SIGHT_GLSL} void main(){ vec2 w=sightAt(vT.xy/vT.z,vP); if(w.y<.02||w.x<-.05) discard; gl_FragColor=vec4(uInk,1.); }`;
+/** Was vor der vorderen Bildebene liegt, fehlt in der Maske; die Linie liegt in der Tiefe weiter hinten und würde dort sonst die ganze Fläche füllen (Kamera halb in einem Banner, beim Gespräch) */
+const LINE = `uniform vec3 uInk; varying vec3 vP,vT; varying float vNear; ${SIGHT_GLSL} void main(){ if(vT.z<vNear*1.02) discard; vec2 w=sightAt(vT.xy/vT.z,vP); if(w.y<.02||w.x<-.05) discard; gl_FragColor=vec4(uInk,1.); }`;
 
 /**
  * Tuschekontur der Dinge, in denen ein Sichtfenster offen steht: Umriss als Stencil, dann das um Linienbreite geweitete Modell außerhalb davon.

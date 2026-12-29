@@ -12,7 +12,7 @@ const cone = (r: number, arc: number, damage: number, o: Partial<HitSpec> = {}):
 
 reg(Abilities,
   // Rollt sich ein und schnellt in gerader Bahn vor. Danach liegt er flach da.
-  foe('crawler_spring', 'Schnellen', 8.5, 0.95, 5.5, { anim: 'dash', turn: 1.6, lunge: 7.6, active: 0.34, recover: SPENT, telegraph: { k: 'rect', l: 8.8, w: 1.4 }, tags: ['charge', 'heavy'],
+  foe('crawler_spring', 'Schnellen', 8.5, 0.95, 5.5, { anim: 'dash', turn: 1.6, lunge: 7.6, active: 0.34, recover: SPENT, telegraph: { k: 'rect', l: 8.9, w: 1.9 }, tags: ['charge', 'heavy'],
     onTick: chargeTick({ dmg: 1.25, width: 0.95, knockback: 1.6 }), onEnd: ({ w, a }) => { halt({ w, a } as Parameters<typeof halt>[0]); a.mem.spent = w.state.time + SPENT; } }),
   foe('crawler_lash', 'Peitschen', 2, 0.5, 1.8, { anim: 'sweep', recover: 0.5, hits: [cone(2.4, 2, 0.85, { knockback: 0.8 })] }),
   // Glühende Niete im Bogen: Wo sie liegen bleibt, brennt der Boden kurz.

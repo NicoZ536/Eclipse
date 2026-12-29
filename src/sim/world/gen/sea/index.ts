@@ -81,7 +81,7 @@ function berth(c: MapCanvas, s: GenRoom, mid: Pt): Sheet['landing'] {
 /** Der Steg, an dem die Reise beginnt */
 function pier(rng: Rng): Sheet {
   const n = AT.pier.size, layout: Layout = { name: 'Steg', w: n, h: n, nodes: { S: ['start', n / 2, n / 2, 8.5] }, links: '' }, room: GenRoom = { id: 0, slot: 'start', type: 'start', x: n / 2, z: n / 2, r: layout.nodes.S![3], name: PIER.name, links: [], depth: 0, tags: ['isle:pier'], core: 0, lock: false };
-  const plan: Plan = { w: n, h: n, rooms: [room], links: [], start: room, boss: room, layout: layout.name, byKey: { S: room } }, c = new MapCanvas(n, n, rng.fork(3), SOLID.water, GROUND.grass); c.stages = [room];
+  const plan: Plan = { w: n, h: n, rooms: [room], links: [], start: room, boss: room, layout: layout.name, byKey: { S: room }, free: true }, c = new MapCanvas(n, n, rng.fork(3), SOLID.water, GROUND.grass); c.stages = [room];
   c.tint(sdCircle(room.x, room.z + 4, 12), room, 18, SOLID.cliff, 1.6); c.carve(sdCircle(room.x, room.z, room.r), room, room.r + 3, GROUND.grass, 0.9, 1);
   const a = Math.PI, at = { x: room.x, z: room.z - room.r + 1.4, a }; c.block(sdCircle(at.x, at.z - BERTH, ROOM), at, BERTH + ROOM + 2, SOLID.water); for (let z = 2; z < at.z - 2; z++) for (let x = 2; x < n - 2; x++) { const i = z * n + x; if (c.solid[i]) c.fill[i] = SOLID.water; }
   c.keep(sdCircle(room.x, room.z, room.r * 0.6), room, room.r); c.keep(sdCircle(at.x, at.z, 2.6), at, 3);

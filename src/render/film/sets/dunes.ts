@@ -39,7 +39,7 @@ export class DuneSet extends SetBase {
     s.nesrin = s.puppet(yield* named('light_keeper', 0.9), { soft: 0.3, scale: 1.7, play: (P, t) => { P[C.head]! += 0.34 * s.bow; P[C.chest]! += 0.2 * s.bow; P[C.head + 1]! += 0.05 * Math.sin(t * 0.7); } }); yield;
     s.tarik = s.puppet(yield* named('npc_tarik', 0.9), { soft: 0.2, play: (P, t) => { P[C.head + 1]! += 0.4 * smooth(2.6, 3.8, t) + 0.05 * Math.sin(t); P[C.spine]! += 0.1 * (1 - smooth(1.4, 2.8, t)); } }); yield;
     const all: { id: string; look: FigureLook }[] = [{ id: cast.hero.classId, look: cast.hero.look }, ...(cast.mate ? [{ id: cast.mate.defId, look: cast.mate.look }] : []), ...(cast.more ?? []).map((m) => ({ id: m.classId, look: m.look }))].slice(0, 4);
-    for (const [i, m] of all.entries()) { s.party.push(s.puppet(yield* named(m.id, 0.9, m.look), { tint: m.look.tint, soft: 0, play: (P, t) => { P[C.head]! -= 0.16; P[C.head + 1]! += 0.05 * Math.sin(t * 0.8 + i * 2); } })); yield; } void B; return s;
+    for (const [i, m] of all.entries()) { s.party.push(s.puppet(yield* named(m.id, 0.9, m.look), { tint: m.look.tint, soft: 0, ease: true, play: (P, t) => { P[C.head]! -= 0.16; P[C.head + 1]! += 0.05 * Math.sin(t * 0.8 + i * 2); } })); yield; } void B; return s;
   }
   enter(cut: string) {
     const { st, nesrin, tarik } = this; for (const p of this.cast) p.reset(); nesrin.root.visible = cut !== 'l2'; tarik.root.visible = cut === 'l3'; for (const p of this.party) p.root.visible = cut === 'l1';

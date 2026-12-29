@@ -16,7 +16,7 @@ const copper: Place = {
   rooms: {
     S: yard('Vor dem Tempeltor', oct(11), G.stone, 'T 0 0 4 9|Mo -7 0 2.6 4|So 7.4 -1 2 3', 'pillar -5 6.4 0 1.5|pillar -2.4 7.4 0 1.5|pillar 2.4 7.4 0 1.5|pillar_broken 5 6.4 0 1.5|lantern -3.4 4.6|@cargo -7 1|rubble 7 3 0 1.2', { rough: 0.3, rim: { fill: F.wall, w: 2, gaps: 0.3 } }),
     // Der Hauptbalken hält noch. Darunter stapelt sich, was er nicht mehr hielt
-    A: ruinHall('Halle unter dem Balken', 15, 11.4, [-1.4, 5], 'So 8.4 -1 3 2.4|M -8 -3 2.6 2', 'prop_beam 4.6 6 -.1 1.3|prop_beam 7.6 4.6 -.3 1.2|@ruin -6 6|drop_hammer -9 2 .5 .9|rubble 8 1.4 0 1.3|blocks -5 -5 .3'),
+    A: ruinHall('Halle unter dem Balken', 15, 11.4, [-1.4, 5], 'So 8.4 -1 3 2.4|M -8 -3 2.6 2', 'prop_beam 4.6 6 -.1 1.3|prop_beam 7.6 4.6 -.3 1.2|@ruin -6 6|drop_hammer -9.4 2.2 .5 .75|rubble 8 1.4 0 1.3|blocks -5 -5 .3'),
     // Der Himmel steht offen, der König liegt quer durch die Halle
     B: ruinHall('Halle des Gestürzten Königs', 16, 12.4, [3.4, 5], 'Bo -8 0 3.4 3|M 8 -2 3 3', '~statue_giant -7 7.6 .5 1.2|statue_broken -2.6 7 .8 1.9|log 8.6 4 1.1 1.4|log 7 -2 .3 1.2|@ruin 9 7|~reeds -8 0|rubble -4 -5 0 1.2'),
     C: ruinHall('Halle der Kupferplatten', 12.4, 15, [-1.6, 5], 'A 6.4 4 3.4 2.4', 'forge_ruin 5.6 6.4 0 .8|@cargo -6 5.4|sun_link -7.6 0 .4 .7|crate 7.6 1 .3|prop_beam -4 8 .2 1.2|blocks 7 -3 .4|barrel 8.4 -.6'),
@@ -90,9 +90,9 @@ const netman: Place = {
     B: deckOf('Platz der Hängenden Netze', join(rect(12.4, 9.6, 0.1), rect(8, 12.6, 0.1, 0, 1, 0)), [0, 5], 'B 7.4 0 2.8 2.8', 'net_rack -4.4 6.6 .1 1.3|net_rack 4.6 6.6 -.1 1.3|net_rack -8 2.4 .7 1.2|nets -6.6 -2 .8|~buoy 7.4 0|mast 0 9 0 .9|@cargo 7 4'),
     C: deckOf('Räucherhaus', rect(9, 8.4, 0.2), undefined, '', 'smoke_hut -1.6 6 0 .95|fish_rack 3.6 5 -.2|firewood 5.6 3 -.5|fish_rack -6 2 .6|barrel 6 .4'),
     D: deckOf('Fischmarkt auf Pfählen', join(rect(12.6, 9.4, -0.1), rect(7.6, 12.4, -0.1, 0, -2, 0)), [2, 5], 'B -7.6 -1 2.8 2.8|Bc 0 2.1 3.4 3', '~boat 0 2.1 .5 1.6|@camp -4 6.4|table 5.4 5.6 -.2|fish_rack 7.8 4 -.4|table 8 1 -.7|barrel 7 -1|@fish -7.4 3|~boat -7.6 -1 .3 .9'),
-    E: deckOf('Bootsschuppen', rect(9, 8.4, -0.2), undefined, 'B 0 6 3 2.7', '~boat 0 6 1.5|~stilt_hut -5 6.4 .2 .75|woodpile 5.6 4 -.4|barrel 6 1|nets -5.6 1 .8'),
+    E: deckOf('Bootsschuppen', rect(9, 8.4, -0.2), undefined, 'B 0 6 3 2.7', '~boat 0 6 1.5|~stilt_hut 6 6.4 -.2 .75|woodpile -5.4 1.6 .8|barrel 6 1|nets -5.6 1 .8'),
     // Hier hängt das größte Netz von allen. Man geht darunter durch
-    F: deckOf('Haus des Netzfischers', join(rect(13.6, 10.6, 0.1), rect(9.4, 13.4, 0.1)), [-1, 5], 'B 8 -2 2.8 3', '~stilt_hut 0 10.4 0 1.1|net_rack -5 6.6 .2 1.4|net_rack 5.4 6.6 -.2 1.4|nets -8 1.4 .8|skull_pile 7.6 2.4|anchor -8 -2 .5|~kelp 8 -2 0 1.3'),
+    F: deckOf('Haus des Netzfischers', join(rect(13.6, 10.6, 0.1), rect(9.4, 13.4, 0.1)), [-1, 5], 'B 8 -2 2.8 3', '~stilt_hut -6.6 8.4 .1 1.1|net_rack -9.4 3 .6 1.4|net_rack 5.4 6.6 -.2 1.4|nets -8 1.4 .8|skull_pile 7.6 2.4|anchor -8 -2 .5|~kelp 8 -2 0 1.3'),
   },
   end(c) { yonder(c, [['stilt_hut', 98, 36, 0, 1.1], ['stilt_hut', 118, 52, 0.2, 1], ['stilt_hut', 24, 92, 0.1, 1.1], ['stilt_hut', 98, 112, 0, 1], ['stilt_hut', 20, 64, 0.3, 0.9], ['net_rack', 92, 56, 0, 1.4], ['net_rack', 34, 104, 0.3, 1.4], ['boat', 84, 20, 0.8, 1.2], ['boat', 126, 74, 0.3, 1.2], ['jetty', 108, 40, 0.4], ['buoy', 48, 110]]); row(c, { x: 88, z: 30 }, { x: 128, z: 30 }, 6, ['mooring', 'kelp'], { inSolid: true, collide: 0 }); },
 };

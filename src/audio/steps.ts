@@ -1,5 +1,5 @@
 import { ownSteps } from './stages';
-import { GROUND, type ClassId, type CompanionId, type EnemyId } from '../contracts/ids';
+import { GROUND, type BossId, type ClassId, type CompanionId, type EnemyId } from '../contracts/ids';
 import type { Actor, LevelMap } from '../contracts/sim';
 import { PRIO, type Cue, type Desk, type Limit, type Point, type Scene } from './desk';
 
@@ -38,13 +38,26 @@ export const GEAR: Record<ClassId, string> = { guardian: 'gear_guardian', shade:
 const AS_CLASS: Record<CompanionId, ClassId> = { c_guardian: 'guardian', c_arcanist: 'arcanist', c_hunter: 'shade', c_healer: 'soulcaller' };
 /** Rüstung ab Stufe 0 leiser, ab Stufe 3 voll; Sprint trägt stärker auf */ const gearDb = (a: Actor) => Math.min(1.5, ((a.look?.armorTier ?? 1) - 3) * 1.5) + (sprints(a) ? 2 : 0);
 /** Eigener Klang je Gegner: Name (null = Sohle nach Boden), dB, Strecke je Fuß, Rate */
-const FOES: Partial<Record<EnemyId, [name: string | null, db: number, stride: number, rate?: number]>> = {
+const FOES: Partial<Record<EnemyId | BossId, [name: string | null, db: number, stride: number, rate?: number]>> = {
   lost: ['bone_step', 0, 1.1], ruin_archer: ['bone_step', 0, 1.2], cursed_knight: ['knight_step', 0, 1.3], thorn_beast: ['paw_step', 0, 0.75], drowned: ['wet_step', 0, 1.1], colossus: ['heavy_step', 0, 1.9], 
   /* Man soll hören, woher er kommt */ fallen_guardian: ['fg_step', 0, 2], ash_tyrant: ['at_step', 0, 2], hollow_stag: ['hoof_step', 5, 0.95, 0.9],
   /** sucht den ungeschützten Rücken: fast lautlos */ shadow_hunter: [null, -14, 1.5], mist_witch: [null, -6, 1.2], tide_priest: [null, -4, 1.2], ember_fiend: [null, -4, 1.3], ash_shaman: [null, -4, 1.2],
+  // Etappen, nach Gangart (render/figures/anim/gaits.ts). Ohne Schritt: Motten, Fledermaus und Möwe fliegen, der Aal kriecht
+  rime_walker: ['bone_step', 0, 1.1, 0.92], crown_archer: ['knight_step', -3, 1.3, 1.08], frost_weaver: [null, -6, 1.1], warmth_thief: [null, -3, 1], ice_hound: ['paw_step', 0, 0.8, 0.94], snow_lurker: ['paw_step', 1, 0.95, 0.82], glacier: ['heavy_step', 0, 1.9, 0.86],
+  sol_pike: ['knight_step', -1, 1.35, 1.04], sol_shield: ['knight_step', 0, 1.25, 0.94], sol_crossbow: ['knight_step', -4, 1.3, 1.1], sol_drum: ['knight_step', -4, 1.25, 1], sol_medic: [null, 0, 1.25], sol_hook: ['knight_step', -1, 1.3, 0.98], sol_sapper: ['heavy_step', -3, 1.5, 1.12], war_hound: ['paw_step', 0, 0.8],
+  dune_walker: [null, 0, 1.15], sand_jackal: ['paw_step', -2, 0.8, 1.12], /* sechs harte Beine */ glass_beetle: ['bone_step', 2, 0.6, 1.4], mirror_bearer: ['knight_step', -4, 1.2, 1.06], oil_carrier: [null, 1, 1.05], tomb_guard: ['heavy_step', 0, 1.8, 0.92],
+  link_crawler: ['knight_step', -5, 0.8, 1.35], link_mender: [null, 0, 1.2],
+  wreck_sailor: ['wet_step', 0, 1.1, 0.96], shell_crab: ['bone_step', 2, 0.55, 1.5], anchor_hauler: ['heavy_step', -1, 1.8, 0.95], fog_singer: [null, -7, 1.1], lure_fisher: ['wet_step', -2, 1.15, 1.06],
+  cellar_dweller: [null, -2, 1.1], wall_listener: [null, -6, 1], tunnel_digger: [null, 1, 1.15], bell_bearer: [null, 0, 1.15], beam_carrier: ['heavy_step', -1, 1.8, 0.98],
+  veil_walker: [null, -5, 1.1], shutter_guard: ['knight_step', 0, 1.25, 0.92], candle_snuffer: [null, -2, 1.3], /* aufgezogen, auf Absätzen */ bell_footman: ['foot_wood', 2, 0.75, 1.15], /* humpelt auf seinem Pfahl */ scarecrow: ['foot_wood', 6, 1.5, 0.72],
+  // Bosse der Etappen: gepanzert, massig, in Stiefeln oder in Tuch
+  snow_warden: ['fg_step', 0, 1.8, 0.95], mill_warden: ['fg_step', -1, 1.7, 0.9], belfry_warden: ['fg_step', -1, 1.7, 1], chain_marshal: ['fg_step', -1, 1.75, 1.03], cap_shield: ['fg_step', 0, 1.6, 0.92], cap_chainer: ['fg_step', -1, 1.6, 0.97], cap_banner: ['knight_step', 3, 1.5, 0.98], forge_warden: ['knight_step', 3, 1.6, 0.9],
+  chain_father: ['heavy_step', 3, 1.7, 0.94], chain_daughter: [null, 7, 1.45], net_master: ['heavy_step', 2, 1.6, 1], wreck_bosun: ['heavy_step', 2, 1.6, 1.05], kiln_warden: ['heavy_step', 1, 1.5, 1.06], cap_quarter: ['heavy_step', 2, 1.5, 0.98], cap_drummer: ['heavy_step', 0, 1.4, 1.1],
+  /* Holzschuhe */ bath_warden: ['foot_wood', 8, 1.5, 0.84], boat_warden: [null, 7, 1.5], cap_ferryman: [null, 6, 1.45], cap_houndmaster: [null, 5, 1.55], cap_surgeon: [null, 6, 1.6], cap_powder: [null, 6, 1.2], cap_twins: [null, 5, 1.45], town_crier: [null, 7, 1.45], councilman: [null, 3, 1.1], lodge_warden: [null, 3, 1.55], fleet_captain: [null, 6, 1.35], fog_ringer: [null, 4, 1.2],
+  /* schreiten und gleiten: kaum mehr als der Saum */ frost_nurse: [null, 0, 1], light_keeper: [null, 0, 1.05], cloth_weaver: [null, 0, 1], house_steward: [null, -2, 1.5], cap_watcher: [null, -5, 1.5], archive_warden: [null, -4, 1],
   raven_hunter: [null, -3, 1.3], wall_captain: ['knight_step', 0, 1.4], high_priest: ['wet_step', 0, 1.2], chain_smith: ['heavy_step', 0, 1.7], chain_master: ['knight_step', 1, 1.5, 0.86],
 };
-/** Schattlinge, Akolythen, Seelenfresser, Orakel und Herz schweben oder huschen: keine Schritte. */ export const foeStep = (id: string) => FOES[id as EnemyId] ?? null;
+/** Schattlinge, Akolythen, Seelenfresser, Orakel und Herz schweben oder huschen: keine Schritte. */ export const foeStep = (id: string) => FOES[id as EnemyId] ?? null; /** Bewusst ohne Schritt */ export const AFLOAT = ['shadeling', 'eclipse_acolyte', 'soul_eater', 'drowned_oracle', 'eclipse_heart', 'night_moth', 'lamp_moth', 'cave_bat', 'storm_gull', 'creek_eel'];
 /** Klänge seiner Schritte */ export const treadsOf = (id: string): string[] => { const n = foeStep(id)?.[0]; return n ? [n] : []; };
 /** Schritte je Gebiet, die aus Gegnerpaketen stammen und vorab liegen sollen */ export const WET = 'wet_step', LAND = 'cloak_land';
 

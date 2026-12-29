@@ -7,7 +7,7 @@ import type { PropKind } from '../../../../contracts/ids';
 import type { RoomType } from '../../../../contracts/sim';
 import { exact } from '../../../../core/exact';
 import { hash2, Rng } from '../../../../core/rng';
-import { BACK, GROUND, SOLID, sdCircle, type MapCanvas, type Pt, type Sdf } from '../canvas';
+import { BACK, GROUND, OPENWORK, SOLID, sdCircle, type MapCanvas, type Pt, type Sdf } from '../canvas';
 import type { GenRoom, Plan } from '../plan';
 import type { RoomCtx } from '../stage';
 import type { RoomModule } from './types';
@@ -67,13 +67,15 @@ const TALL: Partial<Record<PropKind, number>> = {
 const SPOTS: readonly (readonly [number, number])[] = [[-7, 4.4], [7, 4.4], [-4.8, 5.8], [4.8, 5.8], [-8.8, 2], [8.8, 2], [-9.6, -0.6], [9.6, -0.6], [-6, 7.2], [6, 7.2], [0, 6.4]];
 /** Stünde hier etwas Hohes zwischen der Kamera und einem Ding zum Benutzen? */
 const veils = (c: MapCanvas, x: number, z: number) => c.interactables.some((i) => { if (i.kind === 'breakable') return false; const dx = x - i.x, dz = z - i.z, along = (dx + dz) * D; return along > -0.5 && along < 5 && Math.abs(dx - dz) * D < 2.4; });
+/** Steht hier nichts Festes? Ein Bogen braucht eine freie Öffnung, sonst klemmt Hausrat unter ihm */
+const clear = (c: MapCanvas, x: number, z: number, r: number) => !c.props.some((q) => q.collide > 0 && Math.abs(q.x - x) < r + q.collide && Math.abs(q.z - z) < r + q.collide);
 /** Jeder Ort braucht etwas, woran man ihn erkennt. Stand sein Wahrzeichen einem Ausgang im Weg, kommt eines aus `kinds` an die nächste gute Stelle im Bild. */
 export function crown(c: MapCanvas, p: Plan, kinds: readonly (readonly [PropKind, number])[], /** auch ins Wasser oder über den Abgrund; nicht im Nebelmeer, dort hielte das Boot es für eine Klippe */ inSolid = true, /** hat schon eines, das hier nicht als hoch gilt */ has: (r: GenRoom) => boolean = () => false) {
   const used = kinds.map(() => 0);
   for (const r of p.rooms) {
     if (!FREE.has(r) || has(r)) continue; const seen = c.props.some((q) => { const min = TALL[q.kind]; if (min === undefined || q.scale < min - 0.01) return false; const dx = q.x - r.x, dz = q.z - r.z, rt = (dx - dz) * D, up = (-dx - dz) * D; return Math.abs(rt) < 11 && up > -3 && up < 8.2; }); if (seen) continue;
     const start = (r.id * 5 + (r.x & 7)) % kinds.length, turn = kinds.map((_, i) => (start + i) % kinds.length).sort((a, b) => used[a]! - used[b]!) /* zuerst, was auf dieser Karte noch nicht steht */, first = r.x & 1;
-    spot: for (let i = 0; i < SPOTS.length; i++) { const [rt, up] = SPOTS[i ^ (i < 10 ? first : 0)]!, x = r.x + (rt - up) * D, z = r.z + (-rt - up) * D; if (veils(c, x, z)) continue; for (const n of turn) { const [kind, scale] = kinds[n]!; if (c.prop(kind, x, z, { rot: BACK + Math.PI - Math.sign(rt) * 0.25, scale, tall: true, inSolid })) { used[n]!++; break spot; } } }
+    spot: for (let i = 0; i < SPOTS.length; i++) { const [rt, up] = SPOTS[i ^ (i < 10 ? first : 0)]!, x = r.x + (rt - up) * D, z = r.z + (-rt - up) * D; if (veils(c, x, z)) continue; for (const n of turn) { const [kind, scale] = kinds[n]!; if (kind in OPENWORK && !clear(c, x, z, 2.4 * scale)) continue; if (c.prop(kind, x, z, { rot: BACK + Math.PI - Math.sign(rt) * 0.25, scale, tall: true, inSolid })) { used[n]!++; break spot; } } }
   }
 }
 /** Flachwasser, das nach dem Malen der Wege nur noch ein schmaler Streifen ist, wird wieder Boden: Sonst sähe es aus wie ein Riss */
