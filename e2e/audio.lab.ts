@@ -11,8 +11,9 @@ import { Loops } from '../src/audio/loops';
 import { LOUDNESS, trimOf } from '../src/audio/music';
 import { FilmSound } from '../src/audio/film';
 import '../src/film/morning';
+import { whenScript } from '../src/film/late';
 import { SCRIPTS } from '../src/film/script';
-import type { FilmId } from '../src/contracts/film';
+import { LATE_FILMS, type FilmId } from '../src/contracts/film';
 import { Hits } from '../src/audio/hits';
 import { Self } from '../src/audio/self';
 import { Player } from '../src/audio/player';
@@ -246,10 +247,12 @@ export async function makeup() {
 export const targets = { levelOf };
 
 /** Filme durch die echte Tonspur und das Mischpult. `over`: So viel liegt jeder gesprochene Satz über allem anderen (über 350 Hz, solange gesprochen wird), `worst` die engste halbe Sekunde darin; `cues`: Geräusche gegen Musik und Bett in ihren ersten 0,6 s. */
-export async function films(speaker = false) {
+export async function films(speaker = false, only: string[] = []) {
+  await Promise.all(LATE_FILMS.map(whenScript));
   const out: { id: string; loud: number; peak: number; missing: string[]; lines: { name: string; over: number; worst: number; /** wo und wodurch */ when: number; by: string; at: number }[]; cues: { snd: string; at: number; over: number }[]; hush: number }[] = [], raw = new SoundCache(BASE, new OfflineAudioContext(2, 1, SR));
   const band = present, mean = (p: Float64Array, a: number, b: number) => { let s = 0; const i = Math.round(a * SR), e = Math.min(p.length, Math.round(b * SR)); for (let k = i; k < e; k++) s += p[k]!; return s / Math.max(1, e - i); }, ratio = (a: number, b: number) => round(10 * Math.log10((a + 1e-12) / (b + 1e-12)), 1);
   for (const [id, s] of Object.entries(SCRIPTS)) {
+    if (only.length && !only.includes(id)) continue;
     const render = async (what: 'alles' | 'stimme' | 'musik' | 'geraeusche') => {
       const ctx = offline(2, s.dur + 0.5), mixer = new Mixer(ctx, ctx.destination), none = ctx.createGain(); mixer.setOutput(speaker);
       const say = what === 'alles' || what === 'stimme', fx = what === 'alles' || what === 'geraeusche', tone = what === 'alles' || what === 'musik', film = new FilmSound(() => ({ ctx: ctx as unknown as AudioContext, base: BASE, voice: say ? mixer.voice : none, hall: say ? mixer.hall : none, input: (b) => (fx ? mixer.input(b) : none), decks: {} }));

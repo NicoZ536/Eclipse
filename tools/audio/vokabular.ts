@@ -14,9 +14,13 @@ import { CHAPTERS, questsOf } from '../../src/data/chapters';
 import { QuestKinds } from '../../src/sim/world/quests';
 import { BOSS_IDS, MINI_BOSS_IDS, MIDBOSS_IDS } from '../../src/contracts/ids';
 import '../../src/film/morning';
+import { LATE_FILMS } from '../../src/contracts/film';
+import { whenScript } from '../../src/film/late';
 import { SCRIPTS } from '../../src/film/script';
 import type { SimEvent } from '../../src/contracts/sim';
 import { Abilities, Boons, Effects, Enemies, Statuses, Summons, Synergies, Talents } from '../../src/sim/registry';
+
+/* Nachgeladene Filme gehören dazu, sonst bleiben sie ungeprüft */ await Promise.all(LATE_FILMS.map(whenScript));
 
 export interface Row { kind: string; name: string; /** wo es herkommt oder wer es auslöst */ from: string; heard: string[]; /** warum es still bleiben darf */ quiet?: string }
 type Sources = Record<string, string>;
