@@ -2,7 +2,8 @@
 import { C, type Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
-import { HIT, bell, jar, pant, ramp, seen, tremble } from './captains_b_kit';
+import { bell, jar, pant, ramp, seen, tremble } from './captains_b_kit';
+import { deed, hit, over } from './captains_force';
 
 // Stich mit dem glimmenden Ende, ganzer Körper dahinter
 const POKE: Key[] = [
@@ -54,6 +55,34 @@ const KICK: Key[] = [
   { u: 1.4, hip: [0.02, -0.06, 0.1], hipR: [-0.3, 0.3, 0], fR: [0.06, 0.46, 0.76, -0.5], fL: [0.1, 0, -0.04, 0.4], L: [0.74, 0, -0.2], R: [-0.74, 0.2, 0.1] },
   { u: 1.9, hip: [0, -0.2, 0.1], hipR: [0.1, 0, 0], spine: [0.1, 0, 0], chest: [0, 0, 0], head: [-0.2, 0, 0], fR: [-0.1, 0, 0.4], fL: [0.1, 0, -0.2, 0.3], L: [0.5, 0.3, 0.4], dL: [0, 0.9, 0.3], R: [-0.5, -0.3, 0.4], dR: [-0.2, 0.7, 0.6] }, { u: 2.6, two: 0, hip: [0, -0.1, 0], L: [0.36, -0.5, 0.44] },
 ];
+/** Die Fässer wiegen mehr als sie: Nach jedem Stoß zieht die Last sie zurück, sie rudert und fängt sich einen Schritt weiter hinten */
+const SAG = (at: number): Key[] => [{ u: at, two: 0, hip: [0.03, -0.12, -0.12], hipR: [-0.2, 0.1, 0.05], spine: [-0.08, 0, 0.03], chest: [-0.1, 0, 0.04], head: [0.1, 0, -0.08], R: [-0.7, 0.1, 0.3], dR: [-0.4, 0.8, 0.4], L: [0.74, 0.16, 0.2], fR: [-0.08, 0, -0.44, 0.1], fL: [0.1, 0.1, 0.3, -0.3] }, { u: at + 0.34, hip: [-0.02, -0.22, 0.02], hipR: [0.14, 0, -0.02], spine: [0.18, 0, 0], chest: [0.12, 0, 0], head: [-0.2, 0, 0.06], R: [-0.5, -0.3, 0.46], dR: [-0.2, 0.7, 0.66], L: [0.5, -0.4, 0.4], fR: [-0.08, 0, -0.3], fL: [0.08, 0, 0.12] }];
+// Zündstab: pustet die Glut an, zielt mit ihr und springt hinterher
+const PRICK: Key[] = over(POKE, [
+  { u: 0.18, two: 1, hip: [0, -0.08, 0], hipR: [0.02, 0.06, 0], spine: [0.1, 0, 0], chest: [-0.02, 0, 0], head: [0.1, 0, 0.12], R: [-0.24, -0.26, 0.5], dR: [0.1, 0.8, 0.6] }, { u: 0.3, two: 1, hip: [0, -0.14, 0.02], spine: [0.24, 0, 0], chest: [0.16, 0, 0], head: [0.14, 0, 0.04], R: [-0.24, -0.3, 0.44], dR: [0.1, 0.8, 0.6] },
+  { u: 0.45, hipR: [0.08, -0.3, 0], spine: [0.14, -0.1, 0], chest: [0.06, -0.12, 0], head: [-0.14, 0.44, 0], dR: [0.5, 0.2, 0.84] }, { u: 0.66, two: 1, hip: [0, -0.2, -0.18], hipR: [0.1, -0.4, 0], spine: [0.14, -0.14, 0], chest: [0.04, -0.16, 0], head: [-0.14, 0.6, 0.08], R: [-0.5, -0.34, 0.0], dR: [0.62, 0.08, 0.77], fR: [-0.08, 0, -0.42, 0.1], fL: [0.08, 0, 0.14] },
+  { u: 0.86, hip: [0, -0.3, -0.26], hipR: [0.12, -0.46, 0], spine: [0.14, -0.16, 0], chest: [0.02, -0.18, 0], head: [-0.14, 0.7, 0], dR: [0.68, 0.04, 0.72], fL: [0.08, 0.14, 0.08, -0.25] }, { u: 1.4, hip: [0, -0.34, 0.4] },
+], SAG(1.85));
+/** Versteck: ein Satz nach vorn, der ganze Stab voraus */
+const POUNCE: Key[] = over(PRICK, [{ u: 0.66, hip: [0, -0.34, -0.14] }, { u: 0.86, hip: [0, -0.44, -0.16], root: [0, 0, 0, 0, 0], fL: [0.08, 0, 0.08] }, { u: 0.98, hip: [0, -0.1, 0.2], root: [0, 0, 0, 0.13, 0], fR: [-0.08, 0.1, -0.5, 1.1], fL: [0.1, 0.2, 0.44, -0.2] }, { u: 1.08, root: [0, 0, 0, 0, 0] }]);
+/** Hände auf die Ohren, Knie zusammen: gleich knallt es */
+const EARS: Key[] = [{ u: 1.75, hip: [0, -0.24, -0.02], hipR: [0.14, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [0.06, 0, 0.1], L: [0.34, 0.26, 0.2], dL: [-0.5, 0.8, 0.2], R: [-0.44, 0.16, 0.3], dR: [-0.3, 0.9, 0.2], fR: [-0.04, 0, -0.04, 0, 0.3], fL: [0.05, 0, 0.06, 0, -0.3] }, { u: 2.25, hip: [0, -0.26, -0.02], spine: [0.26, 0, 0], chest: [0.2, 0, 0], head: [0.0, 0.1, 0.16], L: [0.34, 0.26, 0.2], dL: [-0.5, 0.8, 0.2], R: [-0.44, 0.14, 0.3], dR: [-0.3, 0.9, 0.2] }, { u: 2.62, two: 0, hip: [0, -0.1, 0], L: [0.36, -0.5, 0.4], R: [-0.42, -0.4, 0.46] }];
+const LOB: Key[] = over(TOSS.filter((k) => k.u < 2), EARS, [{ u: 0.68, hip: [0.03, -0.26, -0.08], hipR: [0.14, 0.36, 0], spine: [0.2, 0.18, 0], chest: [0.1, 0.22, 0], head: [0, -0.5, 0.1], L: [0.26, -0.6, 0.3], R: [-0.6, 0.0, 0.36], dR: [0.2, 0.4, 0.8] }]);
+/** Versteck: dreht sich mit dem Fass im Kreis wie mit einem Tanzpartner und lässt im Schwung los */
+const DANCE: Key[] = over(LOB, [{ u: 0.55, root: [0, 0, 0, 0, 0] }, { u: 0.68, root: [-0.3, 0, 0, 0, 0] }, { u: 0.86, root: [Math.PI, 0, 0, 0.05, 0], hip: [0.02, -0.14, -0.1], L: [0.5, -0.4, 0.4], fR: [-0.1, 0.06, 0.1, 0.4], fL: [0.12, 0.04, -0.1, 0.4] }, { u: 1.05, root: [Math.PI * 2, 0, 0, 0, 0] }, { u: 3, root: [Math.PI * 2, 0, 0, 0, 0] }]);
+// Knallfrösche: schüttelt die Hand voll wie Würfel, streut und hüpft kichernd zurück
+const DICE: Key[] = over(SCATTER.filter((k) => k.u < 2), [
+  { u: 0.24, L: [0.24, -0.82, 0.14], hip: [0, -0.2, 0] }, { u: 0.4, hip: [0, -0.1, 0], spine: [0.06, 0.1, 0], chest: [0, 0.1, 0], head: [0.05, -0.1, -0.1], L: [0.22, 0.0, 0.6], dL: [0, 0.3, 0.95] }, { u: 0.48, L: [0.26, 0.12, 0.6], hip: [0, -0.14, 0] }, { u: 0.56, L: [0.22, 0.0, 0.6], hip: [0, -0.1, 0] }, { u: 0.64, L: [0.3, 0.1, 0.52], head: [0.05, -0.2, 0.1] },
+  { u: 1.85, hip: [0, 0.0, -0.06], hipR: [-0.06, 0, 0], spine: [0.04, 0, 0], chest: [0, 0, 0], head: [-0.1, 0, 0.1], root: [0, 0, 0, 0.08, 0], L: [0.6, 0.3, 0.3], R: [-0.64, 0.24, 0.3], dR: [-0.3, 0.9, 0.2], fR: [-0.1, 0.08, 0.0, 0.5], fL: [0.1, 0.1, 0.0, 0.5] }, { u: 1.6, root: [0, 0, 0, 0, 0] }, { u: 2.1, hip: [0, -0.24, 0], root: [0, 0, 0, 0, 0], fR: [-0.1, 0, -0.1], fL: [0.1, 0, 0.1] }, { u: 2.5, two: 0, hip: [0, -0.1, 0] },
+]);
+const FUSE: Key[] = over(LIGHT, [
+  { u: 0.24, hip: [0, -0.18, 0.02], hipR: [0.1, 0, 0], spine: [0.2, 0, 0], chest: [0.12, 0, 0], head: [0.1, 0, 0.1], R: [-0.4, -0.3, 0.5], dR: [-0.1, 0.6, 0.8], L: [0.2, -0.5, 0.5] }, { u: 0.66, hip: [0, -0.06, -0.06], hipR: [-0.04, -0.26, 0], spine: [-0.06, 0, 0], chest: [-0.14, -0.1, 0], head: [-0.05, 0.24, 0], R: [-0.42, 0.52, 0.36], dR: [-0.1, 0.98, 0.1], L: [0.5, -0.1, 0.46] },
+  { u: 1.36, hip: [0, -0.56, 0.12], hipR: [0.44, 0, 0], head: [-0.64, 0, 0.1] },
+]);
+// Rollfass: Nach dem Tritt hüpft sie auf einem Bein, der Fuß tut weh
+const PUNTED: Key[] = over(KICK, [
+  { u: 1.62, hip: [0.02, -0.1, 0.0], hipR: [0.1, 0.1, 0.06], spine: [0.24, 0, 0.04], chest: [0.18, 0, 0], head: [0.16, 0, 0.1], fR: [0.0, 0.34, 0.3, 0.2], fL: [0.1, 0.05, -0.04, 0.3], L: [0.1, -0.76, 0.46], R: [-0.7, 0.1, 0.2] }, { u: 1.78, hip: [0.02, -0.2, 0.0], fR: [0.0, 0.32, 0.3, 0.2], fL: [0.1, 0, -0.08, 0.1] }, { u: 1.9, hip: [0.02, -0.1, 0.0], hipR: [0.08, 0.05, 0.06], spine: [0.22, 0, 0.04], chest: [0.14, 0, 0], head: [0.1, 0, -0.1], fR: [0.0, 0.32, 0.28, 0.2], fL: [0.1, 0.05, -0.08, 0.3], L: [0.14, -0.7, 0.46] }, { u: 2.04, hip: [0.02, -0.2, 0.0], fR: [0, 0.26, 0.24, 0.1], fL: [0.1, 0, -0.1, 0.1] }, { u: 2.3, hip: [0, -0.16, 0.02], fR: [-0.08, 0, 0.14], fL: [0.1, 0, -0.1], L: [0.4, -0.3, 0.44] }, { u: 2.6, fR: [-0.07, 0.05, 0.02, 0.1], fL: [0.08, 0, -0.1] }, { u: 2.8, fR: [-0.05, 0, -0.1], fL: [0.08, 0.04, 0.04] },
+]);
 const CHEER: Key[] = [
   { u: 0.55, two: 0, hip: [0, -0.24, 0], hipR: [0.16, 0, 0], spine: [0.26, 0, 0], chest: [0.2, 0, 0], head: [0.1, 0, 0], R: [-0.4, -0.5, 0.4], dR: [0, 0.6, 0.8], L: [0.4, -0.5, 0.4] },
   { u: 1.06, two: 0, hip: [0, 0.04, 0.02], hipR: [-0.08, 0, 0], spine: [-0.14, 0, 0], chest: [-0.2, 0, 0], head: [-0.3, 0, 0], R: [-0.5, 0.74, 0.2], dR: [-0.2, 0.97, 0.1], L: [0.6, 0.66, 0.2], dL: [0.2, 0.9, 0.2], jaw: 1, fR: [-0.12, 0, -0.1], fL: [0.12, 0, 0.12] },
@@ -62,9 +91,10 @@ const CHEER: Key[] = [
 /** auf dem Rücken, die Fässer unter sich */
 const BEETLE: Omit<Key, 'u'> = { hip: [0, -0.66, -0.2], hipR: [-0.62, 0, 0], spine: [-0.06, 0, 0], chest: [0.02, 0, 0], head: [0.5, 0, 0.05], R: [-0.8, 0.1, 0.36], dR: [-0.6, 0.6, 0.4], L: [0.8, 0.12, 0.36], dL: [0.4, 0.6, 0.4], two: 0, fR: [-0.16, 0.42, 0.6, -0.4], fL: [0.18, 0.36, 0.62, -0.3] };
 const KNEEL: Omit<Key, 'u'> = { hip: [0, -0.56, 0], hipR: [0.1, 0, 0], spine: [0.26, 0, 0.02], chest: [0.24, 0, 0.03], head: [0.3, 0, 0.04], two: 0, fR: [-0.1, 0.02, -0.5, 1.35], fL: [0.12, 0.02, -0.44, 1.35] };
-const poke = { k: seen(POKE), o: { ...HIT, heft: 0.5 } }, toss = { k: seen(TOSS), o: { ...HIT, heft: 0.4 } }, light = { k: seen(LIGHT), o: { ...HIT, heft: 0.4 } }, kick = { k: seen(KICK), o: { ...HIT, heft: 0.5 } }, cheer = { k: seen(CHEER), o: { fullBody: true, blend: 0.18, add: (p: Float32Array, t: number, u: number) => { if (u > 1 && u < 2.1) { p[C.hip + 1]! += 0.05 * Math.abs(Math.sin(t * 9)); p[C.chest]! += 0.05 * Math.sin(t * 18); } } } };
+const TOPHEAVY = { waves: 1.25, ring: 0.24 } as const, poke = hit(PRICK, 0.55, TOPHEAVY, { swing: 0.12 }), toss = hit(LOB, 0.4, { ...TOPHEAVY, main: 'L' }), light = hit(FUSE, 0.4, TOPHEAVY), kick = hit(PUNTED, 0.5, { ...TOPHEAVY, ring: 0.1, feet: 'raw', main: 'foot', chain: 0.6 }), hop = hit(HOP, 0, { feet: 'raw', ring: 0, chain: 0 }, { sustain: true, gaze: 0, swing: 0.085, follow: 0.11 });
+const cheer = deed(CHEER, { ring: 0 }, { add: (p: Float32Array, t: number, u: number) => { if (u > 1 && u < 2.1) { p[C.hip + 1]! += 0.05 * Math.abs(Math.sin(t * 9)); p[C.chest]! += 0.05 * Math.sin(t * 18); } } });
 export const POWDER_CLIPS: ClipSet = {
-  ...heavyClips({ roarR: [-0.5, 0.7, 0.2], roarD: [-0.2, 0.97, 0.1], roarL: [0.6, 0.6, 0.2] }), thrust: poke, attack1: poke, attack2: kick, attack3: light, throw: toss, castGround: light, slam: light, heavy: kick, leap: { k: seen(HOP), o: { ...HIT, sustain: true, gaze: 0, heft: 0 } }, roar: cheer, shout: cheer, summon: cheer,
+  ...heavyClips({ roarR: [-0.5, 0.7, 0.2], roarD: [-0.2, 0.97, 0.1], roarL: [0.6, 0.6, 0.2] }), thrust: poke, attack1: poke, attack2: kick, attack3: light, throw: toss, castGround: light, slam: light, heavy: kick, leap: hop, roar: cheer, shout: cheer, summon: cheer,
   stagger: { o: { phased: false, dur: 1.0, fix: true, hold: true, fullBody: true, blend: 0.06, add: (p, t, u) => { const k = ramp(t, 0.5, 0.8), w = Math.sin(t * 5.2); if (u > 0.4) { p[C.fR + 1]! += 0.12 * Math.sin(t * 13) * k; p[C.fL + 1]! -= 0.12 * Math.sin(t * 13) * k; p[C.hipR + 2]! += 0.16 * w * k; p[C.hip]! += 0.05 * w * k; p[C.R + 1]! += 0.16 * Math.sin(t * 11) * k; p[C.L + 1]! -= 0.16 * Math.sin(t * 11) * k; p[C.head + 1]! += 0.2 * w * k; } } }, k: seen([
     { u: 0.14, hip: [0, -0.02, -0.2], hipR: [-0.3, 0, 0.04], spine: [-0.14, 0, 0], chest: [-0.1, 0, 0], head: [0.3, 0, 0], R: [-0.8, 0.3, 0.2], dR: [-0.5, 0.7, 0.4], L: [0.8, 0.3, 0.2], two: 0, fR: [-0.1, 0.1, 0.3, -0.4], fL: [0.12, 0, 0.1, -0.2] }, { u: 0.4, ...BEETLE, hip: [0, -0.7, -0.24] }, { u: 0.55, ...BEETLE, hip: [0, -0.6, -0.2] }, { u: 1, ...BEETLE } ]) },
   // Tod: pustet die Glut aus, sinkt auf die Knie, hält den Ring hoch und lässt den Kopf hängen
@@ -74,7 +104,7 @@ export const POWDER_CLIPS: ClipSet = {
     { u: 0.62, ...KNEEL, R: [-0.4, -0.76, 0.46], dR: [-0.55, -0.42, 0.7], L: [0.16, 0.06, 0.6], dL: [0, 0.6, 0.8], head: [0, 0.2, 0.08] }, { u: 1, ...KNEEL, hip: [0, -0.62, -0.06], spine: [0.4, 0, 0.03], chest: [0.4, 0, 0.05], head: [0.56, 0.1, 0.1], R: [-0.38, -0.74, 0.44], dR: [-0.55, -0.42, 0.7], L: [0.24, -0.8, 0.44], dL: [0, 0, 1] } ]) },
 };
 export const POWDER_MOVES: MoveSet = {
-  ap_crackers: { k: seen(SCATTER), o: { ...HIT, heft: 0.4 } },
+  ap_crackers: hit(DICE, 0.4, { ...TOPHEAVY, main: 'L' }), 'ap_poke@2': hit(POUNCE, 0.7, TOPHEAVY, { swing: 0.15 }), 'ap_barrel@2': hit(DANCE, 0.5, { ...TOPHEAVY, main: 'L' }, { swing: 0.17, gaze: 0 }),
   // Auftritt: bläst in die Glut, bis sie auflodert, wirbelt den Stock und verbeugt sich grinsend
   intro: { o: { phased: false, dur: 2.6, fullBody: true, blend: 0.01, add: (p, t) => { p[C.chest]! += 0.05 * Math.sin(t * 16) * bell(t, 0.1, 0.25, 0.65, 0.8); } }, k: seen([
     { u: 0, two: 0, hip: [0, -0.2, 0], hipR: [0.1, 0.1, 0], spine: [0.26, 0, 0], chest: [0.22, 0, 0], head: [0.16, -0.1, 0], R: [-0.24, -0.5, 0.36], dR: [0.2, 0.92, 0.3], L: [0.2, -0.3, 0.5] }, { u: 0.28, head: [0.1, -0.1, 0], R: [-0.24, -0.48, 0.36], dR: [0.2, 0.92, 0.3], spine: [0.24, 0, 0] },

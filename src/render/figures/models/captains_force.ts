@@ -16,7 +16,7 @@ export interface Force {
   /** Clipzeiten der Treffer; ohne Angabe einer bei 1,06 */ hits?: readonly number[]; /** Vorsprung der Hüfte vor der Waffe, 1 = üblich */ chain?: number;
   /** Anteil des Wegs, um den sich der Leib zuletzt noch weiter spannt */ creep?: number;
   /** Stärke des Ausklangs */ ring?: number; /** Beginn des Ausklangs (Clipzeit) */ rest?: number; /** Wellen je Clipzeit: schwer ≈ 0,8, leicht ≈ 1,4 */ waves?: number;
-  /** Welche Hand trägt, was trifft: 'L' etwa ein Schild. Ohne Angabe die rechte */ main?: 'L' | 'both';
+  /** Welche Hand trägt, was trifft: 'L' etwa ein Schild. 'foot' = Tritt oder Stampfen: Der Fuß kommt genau zum Treffer. Ohne Angabe die rechte Hand */ main?: 'L' | 'both' | 'foot';
   /** Gegenbewegung vor dem Ausholen */ dip?: number; /** Füße übernehmen, wie sie geschrieben sind (Sprung, Rutschen, Tritt) */ feet?: 'raw';
 }
 type Part = keyof Omit<Key, 'u'>;
@@ -50,7 +50,7 @@ export function force(m: Move, w: Force = {}): Move {
   const hits = w.hits ?? [1.06], ch = w.chain ?? 1, rest = w.rest ?? hits[hits.length - 1]! + 0.28, ring = w.ring ?? 0.2, creep = w.creep ?? 1, om = (w.waves ?? 1.1) * Math.PI * 2, k: Key[] = [], strike = !!m.o?.strike;
   for (const key of m.k) {
     const u = key.u; let near = 0; if (strike) for (const h of hits) near = Math.max(near, u <= h ? smoothstep((u - h + 0.36) / 0.16) : 1 - smoothstep((u - h) / 0.22)); const late = strike ? smoothstep((u - rest + 0.24) / 0.16) * (1 - smoothstep((u - rest - 0.3) / 0.6)) : 0;
-    for (const [n, v] of Object.entries(key) as [Part | 'u', never][]) { if (n === 'u') continue; const like = !w.main ? n : n === 'L' || n === 'dL' ? 'R' : w.main === 'L' && n === 'R' ? 'L' : w.main === 'L' && n === 'dR' ? 'dL' : n, by = ch * ((LEAD[like] ?? 0) * near - (LAG[like] ?? 0) * late), at = u <= 0 || u >= 3 ? u : clamp(u - by, 0.02, 2.98); k.push({ u: Math.round(at * 1e4) / 1e4, [n]: v }); }
+    for (const [n, v] of Object.entries(key) as [Part | 'u', never][]) { if (n === 'u') continue; const like = !w.main ? n : w.main === 'foot' ? (n === 'fR' || n === 'fL' ? 'R' : n) : n === 'L' || n === 'dL' ? 'R' : w.main === 'L' && n === 'R' ? 'L' : w.main === 'L' && n === 'dR' ? 'dL' : n, by = ch * ((LEAD[like] ?? 0) * near - (LAG[like] ?? 0) * late), at = u <= 0 || u >= 3 ? u : clamp(u - by, 0.02, 2.98); k.push({ u: Math.round(at * 1e4) / 1e4, [n]: v }); }
   }
   const keys = join(k), feet = (['fR', 'fL'] as const).map((n) => [C[n], keys.filter((q) => q[n]).map((q) => q.u)] as const);
   const post = (r: Raster) => {
