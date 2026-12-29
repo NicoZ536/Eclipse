@@ -27,8 +27,8 @@ export class Taken {
 }
 /** Geschlossenes Tor samt Pfosten und dem, was daran angeweht ist, als Riegel über die ganze Höhe */
 export function gateSpot(g: Yard['gates'][number]): Spot { const hidden = g.look === 'hidden'; return { kind: 'gate', x: g.x, z: g.z, rot: g.rot, scale: 1, shape: slab(g.len + (hidden ? 0 : 2.6), hidden ? 1.2 : 1.8) }; }
-/** Alles, was auf einer fertigen Karte steht: Danach richten sich die Randbilder. */
-export function takenOf(m: Yard, /** Standhöhe, wo das Gelände bekannt ist */ y?: (p: PropPlacement) => number): Taken { const t = new Taken(); for (const p of m.props) { const s = p.hidden ? null : propSpot(p); if (s) t.add(y ? { ...s, y: y(p) } : s); } for (const i of m.interactables) { const s = thingSpot(i); if (s) t.add(s); } return t; }
+/** Alles, was auf einer fertigen Karte steht: Danach richten sich die Randbilder. Dort (`y`) zählen auch Äste und Streben. */
+export function takenOf(m: Yard, /** Standhöhe, wo das Gelände bekannt ist */ y?: (p: PropPlacement) => number): Taken { const t = new Taken(); for (const p of m.props) { const s = p.hidden ? null : propSpot(p, !!y); if (s) t.add(y ? { ...s, y: y(p) } : s); } for (const i of m.interactables) { const s = thingSpot(i); if (s) t.add(s); } return t; }
 /** Was nicht in Wand und Fels gehört, hält mit seinem Fuß Abstand davon: höchstens so viele m² dürfen hineinragen */ const LEAN = 0.09, /** Mauern folgen begradigten Linien und treten so weit vor die Zellkante */ GAP = 0.3;
 export function inWall(g: Pick<Ground, 'w' | 'h' | 'solid'>, s: Spot): boolean {
   const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, { xs, zs, bits } = s.shape; let hit = 0;
