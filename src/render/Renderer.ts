@@ -160,6 +160,7 @@ export class Renderer implements RenderApi {
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); const g = this.env?.regrade(); if (g) { this.post?.theme(g); gl.toneMappingExposure = g.exposure; } if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); laps?.lap('Umgebung'); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus); laps?.lap('Effekte');
     }
     flushUploads(gl); if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1); gl.info.reset(); }
+    if (this.covered && !back?.film && (this.unseen += dt) < 1) { this.stills.work(); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms, false); return; } this.unseen = 0;
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger, back ? 1 : rig.stand); else { gl.setRenderTarget(null); gl.render(scene, cam); }
     this.programs.keep(scene); back?.drawn?.(gl.domElement); this.stills.work(); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
   }
@@ -167,6 +168,9 @@ export class Renderer implements RenderApi {
   pace(now: number) { return this.pacer.step(now, this.spent, this.fight, this.quiet); }
   /** Fenster, Gespräch oder Rückfrage offen: Die Oberfläche baut um, allein steht dazu die Welt. Beides sagt nichts über die Grafiklast. */
   calm(on: boolean) { this.quiet = on; this.gov.still(2.5); this.resize(false); }
+  /** Hinter einem deckenden Fenster sieht niemand die Welt. Ein Bild je Sekunde bleibt, damit sich nichts Hochzuladendes staut; beim Aufdecken folgt sofort eines. */
+  cover(on: boolean) { this.covered = on; this.unseen = on ? 0 : Infinity; }
+  private covered = false; /** Sekunden seit dem letzten Bild hinter dem Fenster */ private unseen = Infinity;
   load(ms: number) { this.spent = ms; }
   report() {
     const d = deviceInfo(this.gl.getContext()), { q, perf } = this;
@@ -174,12 +178,12 @@ export class Renderer implements RenderApi {
   }
   probe(extra: () => [string, string][]) { this.trace.extra = extra; return (this.laps = new Laps()); }
   private seen = 0; /** Speicherstand nur einmal je Sekunde: Die Abfrage selbst kostet Chrome bis zu 2 ms */
-  private measure(ms: number) {
-    const p = this.perf, r = this.gl.info.render; p.drawCalls = r.calls; p.triangles = r.triangles;
+  private measure(ms: number, /** false: hinter einem Fenster, nichts gezeichnet */ drawn = true) {
+    const p = this.perf, r = this.gl.info.render; if (drawn) { p.drawCalls = r.calls; p.triangles = r.triangles; }
     if (ms < 250) p.frameMs = lerp(p.frameMs, ms, 0.05); p.fps = 1000 / p.frameMs; p.held = this.gov.held && !this.backSpec;
     const { memory: m, programs } = this.gl.info;
     if (this.trace.frame(ms, Math.max(this.cpu, this.spent), this.pacer.tick * this.pacer.every, this.laps?.last)) this.trace.close({ stock: [m.geometries, m.textures, programs?.length ?? 0], hz: this.pacer.tick ? 1000 / this.pacer.tick : 0, every: this.pacer.every, scale: this.gov.scale, px: p.pixelRatio, tier: p.tier, held: this.gov.held, calls: r.calls, tris: r.triangles, fight: this.fight, place: this.backSpec ? 'Menü' : this.quiet ? 'Fenster' : 'Welt' });
-    if (p.frameMs > 21) this.meter.after(performance.now()); if (this.seen++ % 60 === 0) p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
+    if (drawn && p.frameMs > 21) this.meter.after(performance.now()); if (this.seen++ % 60 === 0) p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
   }
   screenToGround(px: number, py: number) { this.ray.setFromCamera(this.ndc.set((px / this.w) * 2 - 1, -(py / this.h) * 2 + 1), this.rig.cam); const o = this.ray.ray, t = -(o.origin.y - 0.9) / o.direction.y; return { x: o.origin.x + o.direction.x * t, z: o.origin.z + o.direction.z * t }; }
   worldToScreen(x: number, y: number, z: number) { const v = this.v.set(x, y, z).project(this.rig.cam); return { x: ((v.x + 1) / 2) * this.w, y: ((1 - v.y) / 2) * this.h, visible: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 }; }

@@ -99,7 +99,7 @@ class UiShell implements Ui {
       // Zu mehreren läuft die Welt hinter dem Fenster weiter: Wer dabei zu Boden geht, soll es sehen
       if (e.type === 'downed' && e.actorId === app.session?.localId && this.panel && this.panel !== 'chat' && !this.rests) this.closeAll(); });
     // Geht der letzte Mitspieler, während ein Fenster offen ist, darf die Welt von da an ruhen. Gespräche regeln das selbst: Ihre Antwort braucht einen Schritt.
-    app.on('frame', ({ dt }) => { this.syncDevice(); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && this.rests) app.setPaused(true); if (this.loading.up && this.loading.solid) this.hud?.prepare?.(); else this.hud?.frame?.(dt); /* Titel und Hinweise beginnen erst, wenn man sie sieht */ this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
+    app.on('frame', ({ dt }) => { this.syncDevice(); this.look(dt); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && this.rests) app.setPaused(true); if (this.loading.up && this.loading.solid) this.hud?.prepare?.(); else this.hud?.frame?.(dt); /* Titel und Hinweise beginnen erst, wenn man sie sieht */ this.panelView?.frame?.(dt); this.screen?.frame?.(dt); });
     input.onAction((a, down) => this.action(a, down));
     root.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = (e.target as Element).closest?.('button:not(:disabled)'); if (b && !b.contains(e.relatedTarget as Node | null)) audio.ui('hover'); }, { passive: true });
     installFocusNav(this, () => this.back());
@@ -190,7 +190,16 @@ class UiShell implements Ui {
     const busy = !!(this.panel || this.dialog || this.asking || this.desk.open || this.system.window), veil = this.loading.up, game = this.app.screen === 'game' || (this.app.screen === 'loading' && !!this.hud);
     this.input.setEnabled(game && !busy && !veil && !this.turn.on); this.root.classList.toggle('busy', busy); this.root.classList.toggle('chatting', this.panel === 'chat' && !this.phone); if (busy || veil || !game) this.wheel?.close(); this.root.classList.toggle('in-game', game); this.root.classList.toggle('resting', this.panel === 'pause'); this.root.classList.toggle('asked', !!(this.asking || this.system.window)); document.body.classList.toggle('fight', game && !busy && !veil && this.app.session?.map.regionId !== 'hub'); this.ground(); this.seal();
     if (this.app.screen === 'game') this.app.setPaused((busy || this.turn.on) && this.rests); this.hush();
-    this.render.calm?.(busy || veil); // auch in Gesellschaft, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
+    this.reveal(); this.render.calm?.(busy || veil); // auch in Gesellschaft, wo die Welt weiterläuft: Umbauten der Oberfläche dürfen die Bildschärfe nie senken
+  }
+  /** Sekunden, die das Fenster schon steht; -1 = nichts mehr zu prüfen */ private standing = -1;
+  /** Etwas an den Ebenen hat sich geändert: Die Welt wird wieder gezeichnet, bis feststeht, dass ein Fenster sie ganz deckt */
+  private reveal() { this.standing = this.phone && this.panel ? 0 : -1; this.render.cover?.(false); }
+  /** Telefone füllt ein Fenster ganz. Nachgemessen wird einmal, sobald es steht: Dann ist der Umbruch längst gerechnet und die Frage kostet nichts. */
+  private look(dt: number) {
+    if (this.standing < 0 || (this.standing += dt) < 0.4) return; this.standing = -1; const el = this.panelView?.el, world = document.getElementById('game'); if (!el?.isConnected || !world) return;
+    const { backgroundColor, opacity, clipPath, borderRadius } = getComputedStyle(el), a = el.getBoundingClientRect(), b = world.getBoundingClientRect(), solid = /^rgb\(/.test(backgroundColor) && opacity === '1' && clipPath === 'none' && parseFloat(borderRadius || '0') === 0;
+    if (solid && a.left <= b.left + 0.5 && a.top <= b.top + 0.5 && a.right >= b.right - 0.5 && a.bottom >= b.bottom - 0.5) this.render.cover?.(true);
   }
   /** Welt und Musik treten hinter Fenstern zurück, nicht aber hinter Gesprächen und den Einstellungen: Dort will man hören, was man regelt. */
   private hush() { const game = this.app.screen === 'game', p = this.panel; this.audio.focus?.(game && p && p !== 'settings' ? (p === 'pause' ? 'pause' : 'window') : null, game && this.app.paused); }
@@ -277,7 +286,7 @@ class UiShell implements Ui {
   private size = '';
   private measure() {
     const w = this.root.clientWidth || innerWidth, ht = this.root.clientHeight || viewH(), size = `${w}x${ht}`, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
-    if (size !== this.size) { this.size = size; hideTip(); if (scrollX || scrollY) scrollTo(0, 0); } // Kurzinfos hingen an der alten Stelle; nach dem Drehen lässt iOS die Seite mitunter verschoben stehen
+    if (size !== this.size) { this.size = size; hideTip(); this.reveal(); if (scrollX || scrollY) scrollTo(0, 0); } // Kurzinfos hingen an der alten Stelle; nach dem Drehen lässt iOS die Seite mitunter verschoben stehen
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
     this.phone = phone; this.portrait = portrait; const rem = Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)); document.documentElement.style.fontSize = `${rem.toFixed(2)}px`;
     for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait], /* sehr große Schrift auf schmalem Telefon, siehe tight.css */ ['tight', phone && !portrait && w < 40 * rem]] as const) this.root.classList.toggle(c, on);
