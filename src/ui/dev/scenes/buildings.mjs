@@ -6,7 +6,7 @@ const REST = 430;
 const at = async (p, panel, o = {}) => {
   if (o.scale) await p.evaluate((x) => window.__app.updateSettings((s) => { s.uiScale = x; }), o.scale);
   await play(p, 'hub', o.cls ?? 'guardian', o.lvl ?? 7); if (o.prep) await p.evaluate(o.prep);
-  await p.evaluate((x) => window.__app.emit('panel', x), panel); await p.waitForTimeout(150); if (!o.home) await into(p, o.tab);
+  await p.evaluate((x) => window.__app.emit('panel', x), panel); await p.locator('.window').first().waitFor({ timeout: 30000 }); /* Fenster laden beim ersten Mal nach */ await p.waitForTimeout(150); if (!o.home) await into(p, o.tab);
   for (const s of o.click ?? []) { await press(p, s); await p.waitForTimeout(60); }
 };
 /** Gruppe in der Zuflucht, dann ein Gebäude */
@@ -16,7 +16,9 @@ const forged = async () => { const a = window.__app, c = a.character, { generate
 /** Erstmals erreichte Ziele melden sich nacheinander und lägen über dem Bild */
 const calm = (p) => p.addStyleTag({ content: '.toasts{visibility:hidden}' });
 /** Echte Fundstücke aus src/data/lore: die ersten zehn gefunden, eines fehlt; dazu zwei gesehene Visionen */
-const found = async () => { const L = await import('/src/ui/panels/buildings/library.ts'), s = window.__app.profile.story; s.lore = L.loreShelf().slice(0, 10).filter((_, i) => i !== 4).map((x) => x.id); s.flags.vision_prolog = 1; s.flags.vision_stag = 1; };
+/** Dazu schwache seltene Funde: Die Schnellwahl lässt Stärkeres liegen, die Rückfrage braucht aber Wertvolles in der Auswahl */
+const weakFinds = async () => { const c = window.__app.character, { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), rng = new Rng(77), mk = (rarity, slot, itemLevel) => generateItem(rng, { itemLevel, classId: c.classId, rarity, slot }); c.equipment.weapon = mk('mythic', 'weapon', 20); c.equipment.helm = mk('mythic', 'helm', 20); c.inventory = [mk('legendary', 'weapon', 1), mk('mythic', 'helm', 1), mk('rare', 'weapon', 1)]; window.__app.profile.hub.market.items = []; window.__app.profile.hub.market.seed = 5; };
+const found = async () => { const L = await import('/src/ui/panels/buildings/library.ts'), s = window.__app.profile.story; s.lore = L.loreShelf().slice(0, 10).filter((_, i) => i !== 4).map((x) => x.id); s.flags.vision_rescue = 1; s.flags.vision_deer = 1; };
 const wide = () => { const s = window.__app.profile.story; s.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; s.unlockedDifficulties = ['wanderer', 'veteran', 'nightmare']; s.bosses = { hollow_stag: 'veteran', fallen_guardian: 'wanderer', drowned_oracle: 'wanderer', ash_tyrant: 'wanderer' }; };
 export default {
   /** Ablaufprobe: jede Kernhandlung einmal über die Oberfläche; Abweichungen erscheinen als Fehler */
@@ -51,9 +53,9 @@ export default {
     await open('smithy', 'works'); a = await S(); await twice('[data-fk="build"]'); b = await S(); must(b.smithy === a.smithy + 1, 'ausbauen'); await open('smithy', 'craft'); if (await p.locator('[data-fk="tab-craft"]').count()) await press(p, '[data-fk="tab-craft"]');
     a = await S(); await twice('[data-fk="act"]'); b = await S(); must(b.bag === a.bag + 1 && b.weapon === a.weapon && await p.locator('[data-fk="made-equip"]').count(), 'schmieden'); await open('market'); a = await S(); await twice('[data-fk="refresh"]'); b = await S(); must(a.gold - b.gold < 500 && a.gold > b.gold, 'neue Ware ' + (a.gold - b.gold));
   },
-  bFresh: (p) => at(p, 'smithy', { lvl: 1, prep: () => { const a = window.__app, p = a.profile; for (const k in p.resources) p.resources[k] = 0; for (const k in p.hub.buildings) p.hub.buildings[k] = 0; p.story.unlockedRegions = ['woods']; p.story.bosses = {}; a.character.inventory = []; }, tab: 'rework', click: ['.fo-shelf .cell'] }),
+  bFresh: (p) => at(p, 'smithy', { lvl: 1, prep: () => { const a = window.__app, p = a.profile; for (const k in p.resources) p.resources[k] = 0; for (const k in p.hub.buildings) p.hub.buildings[k] = 0; p.story.unlockedRegions = ['woods']; p.story.bosses = {}; a.character.inventory = []; }, home: true }),
   bFreshBag: (p) => at(p, 'smithy', { prep: () => { window.__app.character.inventory = []; }, tab: 'scrap' }), bFreshLore: (p) => at(p, 'archive', { tab: 'records' }),
-  bAsk: (p) => at(p, 'market', { prep: forged, tab: 'sell', click: ['[data-fk="q-legendary"]', '[data-fk="q-mythic"]', '[data-fk="act"]'] }),
+  bAsk: (p) => at(p, 'market', { prep: weakFinds, tab: 'sell', click: ['[data-fk="q-legendary"]', '[data-fk="q-mythic"]', '[data-fk="act"]'] }),
   bVow: (p) => at(p, 'sanctuary', { prep: () => { const p = window.__app.profile; p.hub.buildings.sanctuary = 1; p.hub.sanctuary = { vow_blood: 1 }; }, click: ['[data-fk="vow_stone"]'] }),
   bParty: (p) => group(p, 4, { states: ['ok', 'ok', 'lost'] }, 'portal'), bPartyTwo: (p) => group(p, 2, { states: [] }, 'portal'),
   bPartyMates: (p) => group(p, 4, { states: ['ok', 'ok', 'lost'] }, 'training', '[data-fk="c_healer"]'), bPartySyn: (p) => group(p, 3, { states: [] }, 'archive', '[data-fk="tab-syn"]'),
@@ -70,7 +72,7 @@ export default {
   bVisions: async (p) => { await at(p, 'archive', { prep: found, tab: 'story' }); await p.locator('.lib-visions').evaluate((e) => e.scrollIntoView()); },
   /** Übungsplatz und Lehren je Klasse mit echten Waffenketten */
   bYardShade: (p) => at(p, 'training', { cls: 'shade', tab: 'yard' }), bYardArc: (p) => at(p, 'training', { cls: 'arcanist', tab: 'yard' }), bYardSoul: (p) => at(p, 'training', { cls: 'soulcaller', tab: 'yard' }),
-  bTeachG: (p) => at(p, 'archive', { cls: 'guardian', click: ['[data-fk="teachwarding_banner"]'] }), bTeachS: (p) => at(p, 'archive', { cls: 'shade', click: ['[data-fk="teachdance_of_darkness"]'] }), bTeachC: (p) => at(p, 'archive', { cls: 'soulcaller', click: ['[data-fk="teachlament"]'] }),
+  bTeachG: (p) => at(p, 'archive', { cls: 'guardian', lvl: 20, click: ['[data-fk="teachwarding_banner"]'] }), bTeachS: (p) => at(p, 'archive', { cls: 'shade', click: ['[data-fk="teachdance_of_darkness"]'] }), bTeachC: (p) => at(p, 'archive', { cls: 'soulcaller', lvl: 20, click: ['[data-fk="teachlament"]'] }),
   bBoss: (p) => at(p, 'archive', { tab: 'beasts', click: ['[data-fk="beastfallen_guardian"]'] }),
   bForge: (p) => at(p, 'smithy', { prep: forged, click: ['.fo-shelf .cell'] }),
   /** Kopfzeile und Handlungsleiste bei „Sehr groß“ */
@@ -78,7 +80,7 @@ export default {
   bForgeIdle: (p) => at(p, 'smithy', { prep: forged }),
   bRework: (p) => at(p, 'smithy', { prep: forged, tab: 'rework', click: ['.fo-shelf .cell', '[data-fk="act"]'] }).then(() => calm(p)),
   /** Umschmieden einer Prägung: die letzte Zeile gewählt */
-  bReworkTrait: async (p) => { await at(p, 'smithy', { prep: forged, tab: 'rework', click: ['.fo-shelf .cell'] }); await calm(p); await p.evaluate(() => { const l = document.querySelectorAll('.bl-affixes .bl-row'); l[l.length - 1].click(); }); await p.waitForTimeout(150); await p.evaluate(() => { document.querySelector('[data-fk="act"]').click(); }); await p.waitForTimeout(700); await p.evaluate(() => { const l = document.querySelectorAll('.bl-affixes .bl-row'); l[l.length - 1].scrollIntoView({ block: 'end' }); }); },
+  bReworkTrait: async (p) => { await at(p, 'smithy', { prep: forged, tab: 'rework', click: ['.fo-shelf .cell'] }); await calm(p); await p.evaluate(() => { const l = document.querySelectorAll('.fo-lines .fo-line'); l[l.length - 1].click(); }); await p.waitForTimeout(150); await p.evaluate(() => { document.querySelector('[data-fk="act"]').click(); }); await p.waitForTimeout(700); await p.evaluate(() => { const l = document.querySelectorAll('.fo-lines .fo-line'); l[l.length - 1].scrollIntoView({ block: 'end' }); }); },
   bCraft: (p) => at(p, 'smithy', { prep: forged, tab: 'craft' }),
   bMade: (p) => at(p, 'smithy', { prep: forged, tab: 'craft', click: ['[data-fk="act"]'] }).then(() => calm(p)),
   bScrap: (p) => at(p, 'smithy', { prep: forged, tab: 'scrap', click: ['[data-fk="q-rare"]', '[data-fk="q-uncommon"]'] }),

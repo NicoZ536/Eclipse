@@ -31,7 +31,7 @@ export const BUILDING_EFFECT: Record<BuildingId, [string, string, string, string
   archive: ['Fähigkeiten bis Level 8 erlernen.', 'Fähigkeiten bis Level 14 und weitere ultimative Fähigkeiten, 10 % günstiger, +3 % Erfahrung.', 'Alle Fähigkeiten, 20 % günstiger, +6 % Erfahrung.', '30 % günstiger, +9 % Erfahrung.'],
   sanctuary: ['Erste Verbesserungen und Tausch mit hohem Verlust.', 'Weitere Ränge der Verbesserungen, besserer Tausch.', 'Höhere Ränge, Gelübde, besserer Tausch.', 'Alle Verbesserungen, bester Tausch.'],
   market: ['4 Angebote bis Selten.', '6 Angebote bis Episch.', '8 Angebote, 10 % günstiger.', '10 Angebote bis Legendär, 20 % günstiger.'],
-  training: ['Klasse und Begleiter wählen.', '+5 % Erfahrung, Zurücksetzen zum halben Preis.', '+10 % Erfahrung, Zurücksetzen kostenlos.', '+15 % Erfahrung.'],
+  training: ['Begleiter wählen und kämpfen üben.', '+5 % Erfahrung, Zurücksetzen zum halben Preis.', '+10 % Erfahrung, Zurücksetzen kostenlos.', '+15 % Erfahrung.'],
   portal: ['Reise in freigeschaltete Gebiete.', '+5 % Vorräte bei einem Sieg, +7 % gerettete Vorräte bei einer Niederlage.', '+10 % Vorräte bei einem Sieg, +14 % gerettete Vorräte bei einer Niederlage.', '+15 % Vorräte bei einem Sieg, +21 % gerettete Vorräte bei einer Niederlage.'],
 };
 const paced = (c: Cost | undefined, i: number): Cost | null => { if (!c) return null; const out: Cost = {}; for (const k in c) { const r = k as ResourceId; out[r] = Math.round(c[r]! * pace().building[r === 'gold' ? 'gold' : 'goods'][i]!); } return out; };

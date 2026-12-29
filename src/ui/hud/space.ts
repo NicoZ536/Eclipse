@@ -13,6 +13,7 @@ export interface Spot { x: number; y: number }
 /** Zeigt der Pfeil nach unten, steht die Entfernung über der Marke, sonst darunter. */
 export const labelAbove = (dx: number, dy: number) => dy > 0.25 * Math.hypot(dx, dy);
 
+const isText = (r: Rect) => !!r.text;
 /** Seitlicher Versatz beim Suchen in Halbmessern der Marke */ const SIDES = [[0, 2.3, -2.3], [4.4, -4.4]], FAR_SIDES = [[0], [2.3, -2.3, 4.4, -4.4]];
 export class Space {
   /** Eine feste Tafel kam dazu oder verschwand: vor dem nächsten Bild neu messen */ stale = false;
@@ -20,7 +21,7 @@ export class Space {
   /** in diesem Bild bereits vergebene Felder */ private taken: Rect[] = []; private n = 0; private px = 0; private py = 0;
   /** Der zuletzt gesetzte Randpfeil fand keinen freien Platz */ cramped = false;
   /** in diesem Bild gesetzte Randpfeile */ private marks: Spot[] = []; private m = 0;
-  /** in diesem Bild fest belegt: hier weicht jede Schrift, auch Namen */ private firm: Rect[] = []; private fn = 0;
+  /** in diesem Bild fest belegt: hier weicht jede Schrift, auch Namen */ private firm: Rect[] = []; private fn = 0; /** was in diesem Bild so belegt ist */ get marked(): readonly Rect[] { return this.firm.slice(0, this.fn); }
   begin() { this.n = this.m = this.fn = 0; }
   /** Zahl der vergebenen Felder; Zurücksetzen gibt später vergebene wieder frei */ get used() { return this.n; } set used(n: number) { this.n = n; }
   hold(x: number, y: number, w: number, h: number) { const r = (this.firm[this.fn] ??= { x0: 0, y0: 0, x1: 0, y1: 0 }); this.fn++; r.x0 = x - w / 2; r.x1 = x + w / 2; r.y0 = y - h; r.y1 = y; }
@@ -49,7 +50,7 @@ export class Space {
     if (m === L) this.px = -l - 0.5; else if (m === R) this.px = ri + 0.5; else if (m === T) this.py = -t - 0.5; else this.py = b + 0.5; return true;
   }
   /** Liegt das Feld (Mitte unten bei x, y) in einer festen Zone? */
-  blocked(x: number, y: number, w: number, h: number): boolean { return this.push(x - w / 2, y - h, x + w / 2, y, false, false); }
+  blocked(x: number, y: number, w: number, h: number, text = false): boolean { return this.push(x - w / 2, y - h, x + w / 2, y, false, text); }
   /** Was liegt unter einer Sprechblase? 0 = nichts, 1 = eine Figur oder Marke, 2 = Leisten, Tasten oder eine andere Blase. Streifen am Rand zählt nicht. */
   clash(x: number, y: number, w: number, h: number, held: readonly Rect[]): 0 | 1 | 2 {
     const x0 = x - w / 2 + 4, x1 = x + w / 2 - 4, y0 = y - h + 4, y1 = y - 4; for (const r of held) if (x0 < r.x0 + r.x1 / 2 && x1 > r.x0 - r.x1 / 2 && y0 < r.y0 && y1 > r.y0 - r.y1) return 2;
@@ -83,10 +84,13 @@ export class Space {
   edge(o: Spot, cx: number, cy: number, dx: number, dy: number, half: number, label = 0, tip = half, must = false, step = 7): Spot {
     if (!dx && !dy) dy = -1; const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, { safe, pad } = this, mx = pad + Math.max(half, tip * Math.abs(ux)), m = pad + Math.max(half, tip * Math.abs(uy)), above = labelAbove(ux, uy), up = above ? label : 0, down = above ? 0 : label, left = mx + safe.l, right = this.w - safe.r - mx, top = (above ? pad + half + up : m) + safe.t, bot = this.h - safe.b - (above ? m : pad + half + down);
     const tx = ux > 0 ? (right - cx) / ux : ux < 0 ? (left - cx) / ux : Infinity, ty = uy > 0 ? (bot - cy) / uy : uy < 0 ? (top - cy) / uy : Infinity, far = Math.max(half * 2, Math.min(tx, ty));
-    const tm = (half + tip) / 2, tr = (tip - half) / 2; this.cramped = false; const free = () => !this.covered(o, half, up, down) && !this.blocked(o.x, o.y + half + down, half * 2, half * 2 + label) && !this.thumb(o, half, up, down) && !this.near(o, half * 2.2 + label * 0.5) && !this.blocked(o.x + ux * tm, o.y + uy * tm + tr, tr * 2, tr * 2); // zuletzt die Pfeilspitze
+    const tm = (half + tip) / 2, tr = (tip - half) / 2; this.cramped = false; let text = false; const free = () => !this.covered(o, half, up, down) && !this.blocked(o.x, o.y + half + down, half * 2, half * 2 + label, text) && !this.thumb(o, half, up, down) && !this.near(o, half * 2.2 + label * 0.5) && !this.blocked(o.x + ux * tm, o.y + uy * tm + tr, tr * 2, tr * 2, text); // zuletzt die Pfeilspitze
     // Erst auf dem Strahl und knapp daneben, dann weiter seitlich. Findet sich nichts, gilt `cramped`: Die Marke soll dann schweigen und belegt nichts.
-    for (const sides of this.m || this.fn ? SIDES : FAR_SIDES) for (let t = far; t > half * 2.6; t -= step) for (const s of sides) {
-      const side = s * half; o.x = cx + ux * t - uy * side; o.y = cy + uy * t + ux * side; if (o.x >= left && o.x <= right && o.y >= top && o.y <= bot && free()) return this.mark(o);
+    // Zuerst neben Meldungen und Ortsnamen, denn die lägen darüber; erst wenn dort nichts frei ist, auch darunter
+    for (let pass = this.rects.some(isText) ? 0 : 1; pass < 2; pass++) {
+      text = pass === 0; for (const sides of this.m || this.fn ? SIDES : FAR_SIDES) for (let t = far; t > half * 2.6; t -= step) for (const s of sides) {
+        const side = s * half; o.x = cx + ux * t - uy * side; o.y = cy + uy * t + ux * side; if (o.x >= left && o.x <= right && o.y >= top && o.y <= bot && free()) return this.mark(o);
+      }
     }
     if (must) { o.x = Math.max(left, Math.min(right, cx + ux * far)); o.y = Math.max(top, Math.min(bot, cy + uy * far)); if (this.nearest(o, Math.max(tip, half + label), Math.atan2(-uy, -ux))) return this.mark(o); }
     this.cramped = true; const t = Math.min(far, half * 2.6); o.x = cx + ux * t; o.y = cy + uy * t; return o;
@@ -113,13 +117,13 @@ export function pastKey(key: Rect | null, w: number, x0: number, x1: number, y0:
 const PARTS = '.vitals,.v-extra,.partner,.minimap,.hud-menu,.hud-ping,.objective,.sea-strip,.bossbar,.hint,.linkbar,.intro-band,.downed,.wt,.wings,.medals,.disc,.dial-top>*,.hud-party,.feed,.titles,.soc-near,.soc-key,.soc-lines', LISTS = ['hud-party', 'feed', 'titles', 'soc-lines'];
 /** Diese gelten nur, solange sie (oder ihre Hülle) `on` tragen */ const GATED = '.hud-ping,.bossbar,.hint,.linkbar,.downed,.wt,.soc-near,.soc-key', TEXTS = '.zone,.intro-band,.downed';
 interface Part { el: Element; gate: Element | null; text: boolean; list: boolean }
-interface Known { hud: Element; touch: Element | null; probe: Element | null; /** Meldungen am oberen Rand */ toasts: Element | null; parts: Part[]; pills: Part[]; /** Tastenfeld liegt im Baum vor der Anzeige */ first: boolean; keys: { el: Element; size: number }[]; rings: { el: Element; size: number }[] }
+interface Known { hud: Element; touch: Element | null; probe: Element | null; /** Meldungen am oberen Rand */ toasts: Element | null; /** „Nicht gesichert“ am Rand */ sign: Element | null; parts: Part[]; pills: Part[]; /** Tastenfeld liegt im Baum vor der Anzeige */ first: boolean; keys: { el: Element; size: number }[]; rings: { el: Element; size: number }[] }
 /** Welche Elemente es sind, ändert sich nur mit einer neuen Anzeige oder Tastenebene; gesucht wird darum einmal, gemessen immer wieder. */
 const known = new WeakMap<Element, Known>();
 function lookup(root: HTMLElement): Known | null {
   const old = known.get(root); if (old && old.hud.isConnected && (old.touch ? old.touch.isConnected : !root.querySelector('.touch-layer'))) return old; const hud = root.querySelector('.hud'); if (!hud) return null;
   const touch = root.querySelector('.touch-layer'), part = (el: Element): Part => ({ el, gate: el.matches(GATED) ? el : el.matches('.intro-band') ? el.closest('.intro') : null, text: el.matches(TEXTS), list: LISTS.some((c) => el.classList.contains(c)) });
-  const k: Known = { hud, touch, probe: root.querySelector('.touch-probe'), toasts: root.querySelector('.toasts'), parts: [...hud.querySelectorAll(PARTS)].map(part), pills: touch ? [...touch.querySelectorAll('.t-pill')].map((el) => ({ el, gate: el, text: false, list: false })) : [], first: !!touch && !!(touch.compareDocumentPosition(hud) & 4),
+  const k: Known = { hud, touch, probe: root.querySelector('.touch-probe'), toasts: root.querySelector('.toasts'), sign: root.querySelector('.sys-sign'), parts: [...hud.querySelectorAll(PARTS)].map(part), pills: touch ? [...touch.querySelectorAll('.t-pill')].map((el) => ({ el, gate: el, text: false, list: false })) : [], first: !!touch && !!(touch.compareDocumentPosition(hud) & 4),
     keys: touch ? [...touch.querySelectorAll('.t-btn')].map((el) => ({ el, size: el.matches('.t-ult') ? 1.2 : 1 })) : [], rings: touch ? [...touch.querySelectorAll('.t-stick-ring')].map((el) => ({ el, size: 1 })) : [] };
   known.set(root, k); return k;
 }
@@ -132,6 +136,7 @@ export function measureSpace(s: Space, root: HTMLElement, without = '') {
   const add = (el: Element, text: boolean) => { const r = el.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && el.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text, chat: el.classList.contains('soc-heard') }); };
   const all = (list: Part[]) => { for (const p of list) { if (p.gate && !p.gate.classList.contains('on')) continue; if (p.list) { for (const e of p.el.children) if (!e.matches('.zone.out')) add(e, e.matches(TEXTS)); } else { const n = s.rects.length; add(p.el, p.text); if (s.rects.length > n && p.el.classList.contains('soc-key')) s.talk = s.rects[n]!; } } };
   if (k.first) all(k.pills); all(k.parts); if (!k.first) all(k.pills); if (k.toasts) for (const t of k.toasts.children) if (!t.matches('.out')) add(t, true);
+  if (k.sign) add(k.sign, false);
   if (!root.classList.contains('touch') || k.hud.classList.contains('dead')) return; // Zuschauer haben weder Joystick noch Tasten
   for (const list of [k.keys, k.rings]) {
     const b: Rect = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
@@ -164,8 +169,11 @@ export function titleFits(s: Space, lines: readonly Rect[], avoid: readonly Rect
 }
 /** Fester Platz für die Worte eines Bosses, neben dem nichts frei ist: mittig in der ersten freien Zeile unter den Leisten. Darf Körper verdecken, aber weder Anzeigen noch andere Rufe (`held` wie bei `perch`: Mitte unten, Breite, Höhe). */
 export function underBars(s: Space, o: Spot, w: number, h: number, held: readonly Rect[]): boolean {
-  const calls = held.map((c) => ({ x0: c.x0 - c.x1 / 2, x1: c.x0 + c.x1 / 2, y0: c.y0 - c.y1, y1: c.y0 }));
-  const x0 = (s.w - w) / 2, y0 = s.safe.t + 4, dy = titleFits(s, [{ x0, x1: x0 + w, y0, y1: y0 + h }], [...calls, ...s.rects.filter((r) => r.text)], s.h * 0.6); if (dy === null) return false; o.x = s.w / 2; o.y = y0 + dy + h; return true;
+  const calls = held.map((c) => ({ x0: c.x0 - c.x1 / 2, x1: c.x0 + c.x1 / 2, y0: c.y0 - c.y1, y1: c.y0 })), y0 = s.safe.t + 4, known = [...calls, ...s.rects.filter(isText)];
+  const at = (x: number, avoid: readonly Rect[]) => { const dy = titleFits(s, [{ x0: x - w / 2, x1: x + w / 2, y0, y1: y0 + h }], avoid, s.h * 0.6); if (dy !== null) { o.x = x; o.y = y0 + dy + h; } return dy !== null; };
+  // Neben Randpfeilen und Ringen, dafür auch ein Stück aus der Mitte; sonst wenigstens auf keiner Leiste
+  const free = [...known, ...s.marked]; for (const aside of [0, -0.06, 0.06, -0.12, 0.12]) if (at(s.w * (0.5 + aside), free)) return true;
+  return at(s.w / 2, known);
 }
 /** Platz für einen Ruf: über dem Kopf, sonst neben der Figur, zuletzt darunter. `last` = bisherige Lage (bleibt möglichst), −1 = keine. */
 export interface Body { x: number; y: number; w: number; h: number }
@@ -212,6 +220,6 @@ export function perch(s: Space, o: Spot, p: Perch, b: Body, w: number, h: number
     const at = { x: ax, y: ay + b.h, w: b.w, h: b.h }; let side = p.side < 0 ? -1 : besideBody(s, o, at, w + 24, h + 16, p.side); if (side >= 0) o.y -= 8; /* mit Luft ringsum, damit sie nicht gleich wieder weichen muss */ else side = besideBody(s, o, at, w, h, p.side);
     if (side >= 0) { p.side = side; p.tx = o.x - ax; p.ty = o.y - ay; p.worn = slip = 0; edge = p.ty; if (p.seen <= 0) { p.x = p.tx; p.y = p.ty; } } else if (hit === 1) p.worn = 0; /* nirgends besser */ else p.side = -1;
   }
-  const k = 1 - Math.exp(-dt * (slip ? 14 : 7)); p.x += (p.tx - p.x) * k; if (slip && (p.y - edge) * slip < 0) p.y = edge; p.y += ((slip ? edge + slip : p.ty) - p.y) * k; p.seen = between(p.seen + (p.side >= 0 && !(hit === 2 && p.worn > 0.35) ? dt : -dt) * 8, 0, 1); put(p.x, p.y);
+  const k = 1 - Math.exp(-dt * (slip ? 14 : 7)); p.x += (p.tx - p.x) * k; if (slip && (p.y - edge) * slip < 0) p.y = edge; p.y += ((slip ? edge + slip : p.ty) - p.y) * k; p.seen = between(p.seen + (p.side >= 0 && !(hit === 2 && p.worn > 0.35) ? dt * 8 : -dt * 12) /* schneller weg als da: Unter einem Ortsnamen soll nichts stehen bleiben */, 0, 1); put(p.x, p.y);
   const m = s.own, over = !!m && Math.abs(o.x - m.x) < (w + m.w) / 2 - 4 && o.y > m.y - m.h + 4 && o.y - h < m.y - 4; p.thin += ((over ? 0.28 : 1) - p.thin) * (1 - Math.exp(-dt * 12)); return p.side >= 0;
 }

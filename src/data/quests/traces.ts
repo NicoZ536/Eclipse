@@ -8,14 +8,22 @@ import { breather, crew } from './crew';
 import { QUEST_USE } from '../../sim/world/quests/use';
 import { roomById } from '../../sim/world/encounters';
 import { fx, stalk } from '../events/kit';
+import { dist } from '../../core/math';
+import { isStill } from '../../sim/world/noise';
+import type { World } from '../../sim/World';
 
+/** In der Unterstadt kommt niemand, der die Helden nicht hört: Dann zeigt der Pfeil auf den nächsten Gegner statt auf die erledigte Stelle. */
+function unheard(w: World): { x: number; z: number } | undefined {
+  if (!isStill(w)) return; const p = w.players.find((h) => w.isAlive(h) && !h.mem.absent), left = w.state.actors.filter((a) => a.team === 'foes' && !a.dead && a.mem.roomId === w.mem.here); if (!p || !left.length || left.some((a) => a.mem.alert)) return;
+  const a = left.reduce((b, o) => (dist(o.x, o.z, p.x, p.z) < dist(b.x, b.z, p.x, p.z) ? o : b)); return { x: a.x, z: a.z };
+}
 addQuest('traces', {
   setup() {},
   update() {},
   finale: (w) => w.mem.lastTrace !== undefined,
   aim(w) {
     const last = w.mem.lastTrace as number | undefined; if (last === undefined) return seekAim(w, w.mem.here ?? -1);
-    return { text: textOf(w)?.then ?? 'Besiegt alle Gegner', at: questOf(w).marks[last] };
+    return { text: textOf(w)?.then ?? 'Besiegt alle Gegner', at: unheard(w) ?? questOf(w).marks[last] };
   },
 });
 QUEST_USE.traces = {

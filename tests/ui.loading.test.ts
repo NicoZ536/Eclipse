@@ -1,3 +1,5 @@
+import { lockHelp } from '../src/ui/turn';
+import { startFault } from '../src/app/startFault';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/sim/content';
@@ -48,5 +50,19 @@ describe('Bewegung beim Laden', () => {
   it('hält bei weniger Bewegung nicht ganz still', () => {
     expect(css).toMatch(/#ui\.reduced :is\(\.load-rays,\.load-orbit,\.load-ring>i\)\{animation:load-breathe [^}]*infinite[^}]*!important\}/); expect(css).toMatch(/prefers-reduced-motion:reduce\)\{:is\([^)]*\)\{animation:load-breathe [^}]*infinite/); expect(/@keyframes load-breathe\{(.*)\}/.exec(css)![1]).not.toContain('transform');
     expect(readFileSync(new URL('../index.html', import.meta.url), 'utf8')).not.toMatch(/prefers-reduced-motion[^}]*animation:none/);
+  });
+});
+
+describe('Start scheitert', () => {
+  it('sagt es auf Deutsch und ohne technische Meldung', () => {
+    const gl = startFault(new Error('Error creating WebGL context.')), other = startFault(new TypeError("Cannot read properties of undefined (reading 'x')"));
+    expect(gl).toContain('3D-Grafik'); for (const t of [gl, other, startFault('kaputt')]) { expect(t).toContain('Spielstand'); expect(t).not.toMatch(/Error|WebGL|undefined|kaputt/); }
+  });
+});
+
+describe('Drehhinweis', () => {
+  it('nennt den Schalter des eigenen Geräts', () => {
+    expect(lockHelp('Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)')).toContain('Kontrollzentrum');
+    const android = lockHelp('Mozilla/5.0 (Linux; Android 15; Pixel 9)'); expect(android).toContain('Schnelleinstellungen'); expect(android).not.toContain('Kontrollzentrum');
   });
 });

@@ -6,7 +6,7 @@ import '../src/sim/content';
 import { propGeometry, findDef } from '../src/render/props';
 import { footprint } from '../src/render/props/footprint';
 import { THEMES } from '../src/render/environment/theme';
-import { COLLIDE, OPENWORK } from '../src/sim/world/gen/canvas';
+import { COLLIDE, LATE_BODY, OPENWORK } from '../src/sim/world/gen/canvas';
 
 /** Stamm genügt: Äste, Laub und dünne Stäbe darüber streift man */
 const ROUND = /^(tree_(dead|pine|twisted)|apple_tree|charred_tree|stump|coral|crystal_|urn|torch|banner|lantern|brazier)/;
@@ -20,6 +20,9 @@ function edt(on: Uint8Array): Float32Array {
   for (let x = 0; x < N; x++) line(x, N); for (let y = 0; y < N; y++) line(y * N, 1); return f;
 }
 const seg = (x: number, z: number, s: number[]) => { const bx = (s[3] ?? s[0]!) - s[0]!, bz = (s[4] ?? s[1]!) - s[1]!, l = bx * bx + bz * bz, t = l ? Math.min(1, Math.max(0, ((x - s[0]!) * bx + (z - s[1]!) * bz) / l)) : 0; return Math.hypot(x - s[0]! - bx * t, z - s[1]! - bz * t) - s[2]!; };
+
+/** Wedelspitzen der Palme hängen weit vor dem Fuß: Man streift sie, am Boden steht dort nichts */
+const aloft = (kind: string, s: number[]) => (kind === 'dead_palm' && Math.hypot(s[0]!, s[1]!) > 1.5);
 
 export function fit(kind: string, v: number): number[][] {
   const g = propGeometry(kind, v, THEMES.hub), top = g.boundingBox!.max.y, f = footprint(g, Math.min(0.3, top * 0.4), 1.7, C), on = new Uint8Array(N * N);
@@ -41,21 +44,26 @@ export function fit(kind: string, v: number): number[][] {
     for (;;) { const e = heap.pop()!, g = gain(e.c); if (!heap.length || g >= heap[heap.length - 1]!.g) { if (g >= 3) S.push(e.c); else heap.length = 0; break; } e.g = g; let lo = 0, hi = heap.length; while (lo < hi) { const m = (lo + hi) >> 1; if (heap[m]!.g < g) lo = m + 1; else hi = m; } heap.splice(lo, 0, e); }
     const best = S[S.length - 1]; if (!best || !heap.length) break; left = left.filter(([x, z]) => seg(x, z, best) > 0); if (far() < deep) break;
   }
-  return S.map((s) => s.map((q) => Math.round(q * 100) / 100));
+  return S.filter((s) => !aloft(kind, s)).map((s) => s.map((q) => Math.round(q * 100) / 100));
 }
-/** Arten ohne festen Radius, die Szenen mit eigenem Platzbedarf aufstellen */
-const OWN: [string, number][] = [['stairs', 1], ['rift', 1.1]];
 /** Passt der runde Radius: keine Lücke vor dem Modell und nichts Großes außerhalb? */
 function round(kind: string, v: number, R: number) {
   const g = propGeometry(kind, v, THEMES.hub), top = g.boundingBox!.max.y, f = footprint(g, Math.min(0.3, top * 0.4), 1.7, C); let worst = 0, far = 0;
   for (let i = 0; i < 48; i++) { const a = (i / 48) * 6.283, x = Math.sin(a) * (R + 0.45), z = Math.cos(a) * (R + 0.45); let b = 99; for (let j = 0; j < f.pts.length; j += 2) b = Math.min(b, Math.hypot(f.pts[j]! - x, f.pts[j + 1]! - z)); worst = Math.max(worst, b - 0.45); }
   const hi = footprint(g, Math.min(0.45, top * 0.6), 1.7, C).pts; for (let j = 0; j < hi.length; j += 2) if (Math.hypot(hi[j]!, hi[j + 1]!) > R + 0.25) far++; return worst < 0.15 && far * C * C < 0.08;
 }
+/** Von Hand festgelegt, wo die Ableitung aus dem Modell nicht das Richtige träfe. Sie stehen so in der erzeugten Tabelle. */
+export const HAND: Record<string, number[][][]> = {
+  /* Die Luke steht offen: Über das Loch läuft niemand */ trapdoor: [[[0,-0.55,0.95,0,0.5],[1.5,-1.1,0.18,1.5,1.2],[-2,-0.8,0.18,-2,0.8],[1.3,-1.1,0.13,1.3,1.2],[-2.1,-1.1,0.13,-2.1,1.2]]],
+  /* Nur der Pfosten hält auf, unter den Armen geht man durch */ scarecrow_post: [[[-0.45,-0.05,0.26,0.45,-0.05]], [[0,0,0.52]]],
+  /* Die Spindel samt Hebel ragt aus dem runden Bottich */ wine_press: [[[0,0,1.23],[0,-0.9,0.28,0,1.9]]],
+  /* Stein und Kerzen in einem, damit die Wege der Zuflucht frei bleiben */ memorial_stone: [[[-0.15,-0.07,0.58,0.1,0.1],[-0.3,0.3,0.33,0.34,-0.34],[0.31,0.54,0.19,0.6,0.6]]],
+};
 export function table(): string {
   // Knochen, Ranken, Schnee- und Sandwehen halten nur Platz frei; flache Risse in der Asche überschreitet man
-  const rows = ['  bones: [[]],', '  vines: [[]],', '  snow_drift: [[]],', '  sand_drift: [[]],']; for (const [k, R] of [...Object.entries(COLLIDE), ...Object.entries(OPENWORK), ...OWN]) {
-    if (ROUND.test(k) || k === 'snow_drift' || k === 'sand_drift') continue; if (!R) continue; const n = findDef(k)!.n, q = Array.from({ length: n }, (_, v) => round(k, v, R)); if (q.every(Boolean)) continue;
-    rows.push(`  ${k}: [${Array.from({ length: n }, (_, v) => JSON.stringify(k === 'lava_vent' && v === 2 ? [] : q[v] ? [[0, 0, R]] : fit(k, v))).join(', ')}],`);
+  const rows = ['  bones: [[]],', '  vines: [[]],', '  snow_drift: [[]],', '  sand_drift: [[]],']; for (const [k, R] of [...Object.entries(COLLIDE), ...Object.entries(OPENWORK), ...Object.entries(LATE_BODY)]) {
+    if (ROUND.test(k) || k === 'snow_drift' || k === 'sand_drift') continue; if (!R) continue; if (HAND[k]) { rows.push(`  ${k}: ${JSON.stringify(HAND[k])/* Leerzeichen zwischen den Fassungen wie bei den übrigen */.replace(/\]\],\[\[/g, ']], [[')},`); continue; } const n = findDef(k)!.n, q = Array.from({ length: n }, (_, v) => round(k, v, R)); if (q.every(Boolean) && !(k in LATE_BODY)) continue; /* Dort setzen Szenen eigene Halbmesser: Es gilt immer die Form */
+    rows.push(`  ${k}: [${Array.from({ length: n }, (_, v) => JSON.stringify(k === 'lava_vent' && v === 2 ? [] : q[v] && !(k in LATE_BODY) ? [[0, 0, R]] : fit(k, v))).join(', ')}],`);
   }
   return `/** Erzeugt von tools/colliders.ts aus den Modellen – nicht von Hand ändern. */
 import type { PropKind } from '../contracts/ids';

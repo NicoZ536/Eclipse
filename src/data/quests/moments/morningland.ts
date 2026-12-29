@@ -62,7 +62,7 @@ addMoment('morning_looms', { always(w, dt, m) {
 /** Drei, die sich erinnern: Jost pfeift, und drei alte Kutschpferde galoppieren als Lichter durch die Diener. */
 const HORSES = 3, GALLOP = 13;
 show('morning_witness', {
-  room: endRoom, text: 'Jost pfeift auf zwei Fingern, und seine drei Kutschpferde kommen! Sie rennen nur die Diener um.',
+  room: endRoom, text: 'Henner pfeift auf zwei Fingern, und seine drei Kutschpferde kommen! Sie rennen nur die Diener um.',
   tick(w, r, dt, m) {
     if (!m.herd?.length && m.n < 5 && every(m, 'whistle', dt, 5, 0.2)) { // jedes Mal aus einer anderen Richtung, dorthin, wo die meisten stehen
       const l = foes(w, r, r.r + 2).filter((e) => e.mem.alert), mid = l.length ? { x: l.reduce((n, e) => n + e.x, 0) / l.length, z: l.reduce((n, e) => n + e.z, 0) / l.length } : r, a = m.n++ * 2.2 + 0.7, side = { x: exact.cos(a), z: -exact.sin(a) }; m.dir = a + Math.PI; m.left = (r.r * 2 + 4) / GALLOP; m.hit = {}; shake(w, r, 0.5);

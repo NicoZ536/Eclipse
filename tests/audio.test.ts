@@ -60,6 +60,15 @@ describe('Musik und Ambiente (iOS-Regel: Geste je Element)', () => {
     const a = createAudio(); a.unlock(); await flush(); await frames(a, null, 'title', 3); expect(playing()).toEqual([]); // pointerdown gilt bei Touch nicht als Geste
     await tap(a); expect(playing()).toEqual(['title.mp3']);
   });
+  describe('Umgebungston am iPhone', () => {
+    const phone = (session: object | undefined) => { let before: unknown = null; const C = FakeCtx; vi.stubGlobal('navigator', { audioSession: session }); vi.stubGlobal('window', Object.assign(new EventTarget(), { Audio: FakeAudio, AudioContext: class extends C { constructor() { super(); before = (session as any)?.type; } } })); return () => before; };
+    it('meldet sich vor dem ersten Kontext als Umgebungston an; Entsperren, Hintergrund und Anruf gehen weiter', async () => {
+      const session = { type: 'auto' }, before = phone(session), a = createAudio(); expect(session.type).toBe('auto'); await tap(a); expect(before()).toBe('ambient'); await frames(a, null, 'title', 3); expect(playing()).toEqual(['title.mp3']);
+      await hide(true); expect([ctx.state, playing()]).toEqual(['suspended', []]); await hide(false); expect([ctx.state, playing()]).toEqual(['running', ['title.mp3']]);
+      els.forEach((e) => e.pause()); ctx.refuse = true; ctx.set('interrupted'); await frames(a, null, 'title', 20); ctx.refuse = false; await frames(a, null, 'title', 20); expect([ctx.state, playing(), session.type]).toEqual(['running', ['title.mp3'], 'ambient']);
+    });
+    it('ohne diese Schnittstelle, oder wenn sie ablehnt, klingt alles wie bisher', async () => { for (const s of [undefined, { get type() { return 'auto'; }, set type(_v) { throw new TypeError(); } }]) { els = []; phone(s); const a = createAudio(); await tap(a); await frames(a, null, 'title', 3); expect(playing()).toEqual(['title.mp3']); } });
+  });
   it('setzt ein von iOS angehaltenes Element bei der nächsten Berührung fort', async () => {
     const a = createAudio(); await tap(a); await frames(a, null, 'title', 3); els.forEach((e) => e.pause()); await tap(a); expect(playing()).toEqual(['title.mp3']);
   });

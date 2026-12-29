@@ -103,7 +103,8 @@ describe('Heilung sucht den Richtigen', () => {
 });
 
 describe('Synergien in der Gruppe', () => {
-  const overload = (w: World, by: Actor, from: Actor, e: Actor) => { w.status(e, 'shock', 5, { src: from }); w.damage(by, e, { amount: 5, element: 'arcane' }); return w.drain().filter((x) => x.type === 'synergy'); };
+  /** Gemessen wird nur die Synergie, nicht die eigene Heilung je Treffer */
+  const overload = (w: World, by: Actor, from: Actor, e: Actor) => { by.stats.lifesteal = 0; w.status(e, 'shock', 5, { src: from }); w.damage(by, e, { amount: 5, element: 'arcane' }); return w.drain().filter((x) => x.type === 'synergy'); };
   it('Einklang heilt Auslöser und Vorbereiter, nicht den Dritten', () => {
     const { w, all: [a, b, c] } = party('arcanist', 'guardian', 'shade'), e = foe(w, a, 3); grantBoon(w, a.id, 'b_accord'); place(w, b, a.x - 1, a.z); for (const h of [a, b, c]) hurt(h, 0.5);
     expect(overload(w, a, c, e)).toHaveLength(1); expect(share(a)).toBeCloseTo(0.55); expect(share(c)).toBeCloseTo(0.55); expect(share(b)).toBeCloseTo(0.5);

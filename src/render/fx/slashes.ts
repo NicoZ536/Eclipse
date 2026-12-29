@@ -6,7 +6,7 @@ const VERT = /* glsl */`
 attribute vec4 a0,a1,a2,a3; uniform float uFxT; varying vec4 vP; flat varying vec4 vC,vL;
 void main(){ float t=uFxT-a0.w,u=t/a1.w; if(t<0.||u>=a2.w){ gl_Position=vec4(2.,2.,2.,1.); return; }
  float full=smoothstep(4.6,6.,a1.z),T=mix(.75,.9,full),h=min((1.+T)*(1.-pow(1.-min(u,1.),1.9)),1.+T*mix(1.,.45,step(1.1,a2.w))),s=position.x,v=position.y; float an=a3.x*(s-.5)*a1.z;
- float prof=mix(pow(max(0.,sin(3.1416*clamp(s*.92+.04,0.,1.))),.55),1.,full*.7)*clamp(1.-(h-s)/T*.65,.2,1.)*mix(.12,1.,pow(clamp((h-s)/.2,0.,1.),.7)); float rr=a1.y*(1.+.05*min(u,1.4)); float r=rr*(1.-a3.z*prof*(1.-v));
+ float prof=mix(pow(max(0.,sin(3.1416*clamp(s*.92+.04,0.,1.))),.55),1.,full*.7)*clamp(1.-(h-s)/T*.65,.2,1.)*mix(.12,1.,pow(clamp((h-s)/.2,0.,1.),.7)); prof*=mix(1.,sqrt(smoothstep(0.,.17,min(s,1.-s))),full); /* auch die Rundumklinge läuft an ihrer Naht spitz aus, statt gerade abzubrechen */ float rr=a1.y*(1.+.05*min(u,1.4)); float r=rr*(1.-a3.z*prof*(1.-v));
  float ct=cos(a3.y),st=sin(a3.y); vec3 F=vec3(sin(a1.x),0.,cos(a1.x)),R=vec3(F.z,0.,-F.x); vec3 q=F*cos(an)*r+(R*ct+vec3(0.,-st,0.))*sin(an)*r; vec3 p=a0.xyz+q; p.y=max(p.y,.08);
  vP=vec4(s,v,h,T); vC=vec4(a2.rgb,full); vL=vec4(max(0.,u-1.)/max(a2.w-1.,.01),a3.w,a1.z*a1.y,a1.y*a3.z); gl_Position=fxProject(viewMatrix*vec4(p,1.),.55); }`;
 const FRAG = FX_LINE + /* glsl */`

@@ -10,8 +10,9 @@ export function btn(ui: Ui, label: Child, onclick: (e: MouseEvent) => void, o: B
     onclick: (e: MouseEvent) => { if (o.sound !== false) ui.click(); onclick(e); },
   }, o.icon ? icon(o.icon) : null, label ? h('span', label) : null);
 }
-export const iconBtn = (ui: Ui, name: string, title: string, onclick: () => void, cls = '', sound?: UiSound) =>
-  h<HTMLButtonElement>('button.icon-btn', { type: 'button', title, 'aria-label': title, class: cls, onclick: () => { if (sound) ui.audio.ui(sound); else ui.click(); onclick(); } }, icon(name));
+/** `sound`: eigener Klang; null, wenn schon die Handlung klingt */
+export const iconBtn = (ui: Ui, name: string, title: string, onclick: () => void, cls = '', sound?: UiSound | null) =>
+  h<HTMLButtonElement>('button.icon-btn', { type: 'button', title, 'aria-label': title, class: cls, onclick: () => { if (sound) ui.audio.ui(sound); else if (sound === undefined) ui.click(); onclick(); } }, icon(name));
 
 export function toggle(ui: Ui, value: boolean, set: (v: boolean) => void, label: string) {
   const b = h<HTMLButtonElement>('button.toggle', { type: 'button', role: 'switch', 'aria-checked': String(value), 'aria-label': label, 'data-fk': 'tg-' + label, onclick: () => { value = !value; ui.audio.ui(value ? 'ui_toggle_on' : 'ui_toggle_off'); b.setAttribute('aria-checked', String(value)); set(value); } }, h('i'));
@@ -34,7 +35,7 @@ export function tabs<T extends string>(ui: Ui, list: { id: T; label: string; ico
  * als Leiste an den unteren Rand (`.framed` in base.css): Beides braucht der Daumen am häufigsten.
  */
 export function frame(ui: Ui, o: { title: string; icon: string; cls?: string; tools?: Child; tabs?: Child; close?: () => void }, body: Child): HTMLElement {
-  return h('section.window.framed', { class: [o.cls ?? '', o.tabs ? 'tabbed' : ''].join(' '), role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title }, h('header.window-head', h('div.window-title', icon(o.icon), h('h2', o.title)), o.tabs ? h('div.window-tabs', o.tabs) : h('div.grow'), h('div.window-tools', o.tools, h('button.icon-btn.window-shut', { type: 'button', title: 'Schließen', 'aria-label': 'Schließen', onclick: () => { ui.click(); (o.close ?? (() => ui.close()))(); } }, icon('close'), h('span', 'Schließen')))), h('div.window-body', body));
+  return h('section.window.framed', { class: [o.cls ?? '', o.tabs ? 'tabbed' : ''].join(' '), role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title }, h('header.window-head', h('div.window-title', icon(o.icon), h('h2', o.title)), o.tabs ? h('div.window-tabs', o.tabs) : h('div.grow'), h('div.window-tools', o.tools, h('button.icon-btn.window-shut', { type: 'button', title: 'Schließen', 'aria-label': 'Schließen', onclick: () => { /* ui.close() klingt selbst */ if (o.close) { ui.click(); o.close(); } else ui.close(); } }, icon('close'), h('span', 'Schließen')))), h('div.window-body', body));
 }
 export const bar = (frac: number, cls = '') => h('div.meter', { class: cls }, h('i', { style: `transform:scaleX(${Math.max(0, Math.min(1, frac))})` }));
 export const empty = (glyph: string, title: string, text: string, action?: Child) => h('div.empty', icon(glyph), h('h3', title), h('p', text), action);

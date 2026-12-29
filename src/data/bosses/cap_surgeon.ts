@@ -11,7 +11,7 @@ import { bossDef, heavy } from './kit';
 /** So lange reicht der Inhalt der Flaschen */ export const FULL = 16;
 reg(Abilities,
   heavy('vt_scalpel', 'Saubere Schnitte', 3, 0.8, 2, { anim: 'attack3', turn: 2.8, active: 0.5, recover: 0.5, lunge: 1.4, telegraph: { k: 'cone', r: 4.2, arc: 1.5 }, hits: [0.1, 0.4].map((at) => ({ at, shape: { k: 'cone' as const, r: 3.1, arc: 1.5 }, damage: 0.6, heavy: true, status: [{ id: 'bleed' as const, dur: 3 }] })) }),
-  heavy('vt_saw', 'Knochensäge', 5.6, 1.1, 6, { anim: 'heavy', turn: 1.7, active: 0.3, lunge: 2.6, recover: 1.1, unblockable: true, telegraph: { k: 'rect', l: 6.6, w: 1.9 }, hits: [{ at: 0.24, shape: { k: 'rect', l: 4, w: 1.9 }, damage: 1.4, heavy: true, knockback: 1.2 }] }),
+  heavy('vt_saw', 'Knochensäge', 5.6, 1.1, 6, { anim: 'heavy', turn: 1.7, active: 0.3, lunge: 2.6, recover: 1.1, unblockable: true, telegraph: { k: 'rect', l: 6.1, w: 1.9 }, hits: [{ at: 0.24, shape: { k: 'rect', l: 4, w: 1.9 }, damage: 1.4, heavy: true, knockback: 1.2 }] }),
   heavy('vt_syringe', 'Spritzen werfen', 14, 0.8, 4, { element: 'poison', anim: 'throw', turn: 2.6, recover: 0.6, telegraph: null, onActive: ({ w, a, aim }) => { const n = (a.boss?.phase ?? 1) > 1 ? 5 : 3; fan(w, a, n, n * 0.2, { look: 'syringe', element: 'poison', dir: aim, speed: 12, dmg: 0.42, radius: 0.35, life: 1.3, status: [{ id: 'weaken', dur: 3 }] }); } }),
   // Schlafmittel: Die Wolke bleibt liegen und macht müde Beine.
   heavy('vt_ether', 'Schlafmittel', 15, 0.9, 9, { element: 'poison', anim: 'castUp', turn: 2.4, recover: 0.6, telegraph: null, onActive: ({ w, a }) => {

@@ -18,8 +18,8 @@ function volley(w: World, a: Actor, dir: number, odd: number, arm: number) {
 const squad = (w: World) => Math.max(1, Math.min(3, w.players.length));
 
 reg(Abilities,
-  foe('wc_thrust', 'Spießstoß', 3.9, 0.6, 1.6, { anim: 'thrust', turn: 2.8, lunge: 0.7, active: 0.18, recover: 0.55, telegraph: { k: 'rect', l: 4.8, w: 1.4 }, hits: [{ at: 0.04, shape: { k: 'rect', l: 4.2, w: 1.4 }, damage: 1.05, knockback: 0.8 }] }),
-  foe('wc_bash', 'Setzschild', 2.4, 0.55, 3.5, { anim: 'attack2', turn: 3, lunge: 0.9, recover: 0.5, hits: [{ at: 0.02, shape: { k: 'cone', r: 3, arc: 1.6 }, damage: 0.75, knockback: 2.6, poise: 30, status: [{ id: 'slow', dur: 1.2 }] }] }),
+  foe('wc_thrust', 'Spießstoß', 3.9, 0.6, 1.6, { anim: 'thrust', turn: 2.8, lunge: 0.7, active: 0.18, recover: 0.55, telegraph: { k: 'rect', l: 4.4, w: 1.4 }, hits: [{ at: 0.04, shape: { k: 'rect', l: 4.2, w: 1.4 }, damage: 1.05, knockback: 0.8 }] }),
+  foe('wc_bash', 'Setzschild', 2.4, 0.55, 3.5, { anim: 'attack2', turn: 3, lunge: 0.9, recover: 0.5, telegraph: { k: 'cone', r: 3.2, arc: 1.6 }, hits: [{ at: 0.02, shape: { k: 'cone', r: 3, arc: 1.6 }, damage: 0.75, knockback: 2.6, poise: 30, status: [{ id: 'slow', dur: 1.2 }] }] }),
   heavy('wc_plant', 'Mauerbrecher', 4.6, 1, 6, { anim: 'slam', turn: 1.8, recover: 0.9, unblockable: true, tags: ['heavy', 'aoe'], hits: [{ at: 0, shape: { k: 'circle', r: 2.7, offset: 2.5 }, damage: 1.45, heavy: true, knockback: 1.8, fx: 'slam' }] }),
   // Salve: erst die eine Hälfte der Bahnen, dann die andere. Nach der Wendung folgt eine dritte quer dazu.
   heavy('wc_salvo', 'Salve', 14, 0.9, 11, { anim: 'shout', turn: 2, recover: 0.7, telegraph: null, onActive: ({ w, a, aim }) => { call({ w, a }, 'salvo', 6); const odd = a.mem.odd = a.mem.odd ? 0 : 1; volley(w, a, aim, odd, 1.15); volley(w, a, aim, 1 - odd, 2.35); if (a.midboss!.phase > 1) volley(w, a, aim + Math.PI / 2, odd, 3.55); } }),

@@ -2,7 +2,7 @@
 import { exact } from '../../../../core/exact';
 import { G, SOLID, blob, bowl, court, flats, ridge, shore, spot, square, type RoomCtx, type SeaLook } from './mistsea_kit';
 
-const deck = (x: RoomCtx) => { x.mid().paint(x.room.r * 0.92, G.wood, 0.4); x.mid().paint(3, G.tile, 0.2); };
+const deck = (x: RoomCtx) => { x.mid().paint(x.room.r * 0.92, G.wood, 0.4); };
 
 const grey: SeaLook['crumbs'] = [[['shells', 'kelp', 'rock'], 0.2, [0.4, 0.8], [G.dirt, G.stone, G.shallow]]];
 export const STORY: Record<string, SeaLook> = {
@@ -34,10 +34,10 @@ export const STORY: Record<string, SeaLook> = {
       B: spot('Die Gasse der Räucheröfen', 'Po 0 0 5 4|D -5 5.6 3 1.8|D 5 5.6 3 1.8', 'smoke_hut -5 6.6 .1 .95|smoke_hut 5 6.6 -.1 .95|fish_rack -1.6 6 0|fish_rack 1.8 6.2 0|firewood -7 2.4 .7|firewood 7 2.4 -.7|barrel -5.6 0'),
       K: spot('Ein Tisch für zwei Söhne', 'Wo 0 0 5 4', 'table 0 4.6|stump -1.6 4|stump 1.6 4|candles 0 6|candles -3 5|candles 3 5|anchor -5.4 1 .4|shells 5 1'),
       // Stand neben Stand, und unter den Brettern hört man das Meer
-      C: spot('Der Fischmarkt auf Pfählen', 'W 0 0 14 14|B -8.6 -1 2.8 3', '~stilt_hut 0 9.6 0 1|@camp -5 6|table 3.4 6 -.1|fish_rack 6 5.4 -.2|table 8 3 -.6|fish_rack 8.4 .4 -.8|barrel 6.4 2|~boat -8.6 -1 .2|laundry -8 3.4 .7|lamp_line 1 4.6|@cargo 7 -4', [-1, 4.6]),
+      C: spot('Der Fischmarkt auf Pfählen', 'W 0 0 14 14|B -8.6 -1 2.8 3', '~stilt_hut 0 9.6 0 1|@camp -5 6|table 3.4 6 -.1|fish_rack 6 5.4 -.2|table 8 3 -.6|fish_rack 8.4 .4 -.8|barrel 6.4 2|~boat -8.6 -1 .75 .8|laundry -8 3.4 .7|lamp_line 1 4.6|@cargo 7 -4', [-1, 4.6]),
       D: spot('Die Netze quer im Hafen', 'Wo 0 0 4 3.4|B 8 0 2.7 3|Bc 0 0 3.2 3', '~mast 0 0 .1 1.5|net_rack -5 5.6 .3 1.4|net_rack 0 7 0 1.4|net_rack 5 5.6 -.3 1.4|~buoy 8 0|mooring -5 -1|mooring 4.6 -2.4|kelp -6 1 0 1.3'),
       // Hundert Netze, damit niemand mehr hinausfährt
-      E: spot('Sönkes Netzhof', 'Do 0 0 11 9|Bo -8.6 -2 3 3.4|So 8 -3 3.4 3|W 0 7.6 6 2', 'net_rack -4 7.4 .1 1.6|net_rack 1 8.4 0 1.6|net_rack 6 7.4 -.2 1.6|nets -8.4 3 .6|nets 8.6 2 -.7|@altar -7 6|~boat -8.6 -2 .2 1.1|anchor 7 -3 .4 1.2|~stilt_hut 10 8 -.3 .9|candles -2 5.4', [1.4, 5.4]),
+      E: spot('Sönkes Netzhof', 'Do 0 0 11 9|Bo -8.6 -2 3 3.4|So 8 -3 3.4 3|W 0 7.6 6 2', 'net_rack -4 7.4 .1 1.6|net_rack 1 8.4 0 1.6|net_rack 6 7.4 -.2 1.6|nets -8.4 3 .6|nets 8.6 2 -.7|@altar -7 6|~boat -8.6 -2 .75 .8|anchor 7 -3 .4 1.2|~stilt_hut 10 8 -.3 .9|candles -2 5.4', [1.4, 5.4]),
     },
     wayside(s, _l, i, side, half) { if (i % 3 === 0) s.put('mooring', side * (half - 0.1), 0); else if (i % 3 === 1 && side > 0) s.put('lantern', half - 0.1, 0); },
     rims: [[SOLID.forest, ['reeds', 'bush', 'fence'], 0.3], [SOLID.water, ['reeds'], 0.12]], crumbs: [[['shells', 'reeds'], 0.2, [0.5, 0.9], [G.grass, G.dirt]]],

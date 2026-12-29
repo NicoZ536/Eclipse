@@ -36,8 +36,8 @@ const tell = (w: World, text: string, tone: 'info' | 'good' | 'bad' | 'epic' = '
 export function initSea(w: World) {
   startTide(w); if (isLeg(w)) { w.mem.lastPort = 0; w.mem.keysLeft = 0; return; } w.mem.keysLeft = NEED; w.mem.lastPort = 0; const rng = w.rng, L = w.map.sea!.landings;
   // Strudel liegen mitten auf den kürzesten Strecken, nie vor einem Anleger
-  const spots: { x: number; z: number }[] = []; for (let i = 0; i < 60 && spots.length < 3; i++) {
-    const a = rng.pick(L), b = rng.pick(L); if (a === b) continue; const t = rng.range(0.35, 0.65), x = a.bx + (b.bx - a.bx) * t + rng.range(-6, 6), z = a.bz + (b.bz - a.bz) * t + rng.range(-6, 6); if (float(w.map, false, x, z, 5).hit || L.some((l) => dist(l.bx, l.bz, x, z) < 24) || spots.some((s) => dist(s.x, s.z, x, z) < 34)) continue; spots.push({ x, z });
+  const spots: { x: number; z: number }[] = []; for (let i = 0; i < 240 && spots.length < 3; i++) {
+    const a = rng.pick(L), b = rng.pick(L); if (a === b) continue; const t = rng.range(0.35, 0.65), x = a.bx + (b.bx - a.bx) * t + rng.range(-6, 6), z = a.bz + (b.bz - a.bz) * t + rng.range(-6, 6); if (float(w.map, false, x, z, POOL.r - 1.5 /* der Sog reicht nicht über Kai und Strand */).hit || L.some((l) => dist(l.bx, l.bz, x, z) < 24) || spots.some((s) => dist(s.x, s.z, x, z) < 34)) continue; spots.push({ x, z });
   }
   for (const s of spots) w.spawnZone({ look: 'whirlpool', element: 'physical', team: 'foes', ownerId: 0, x: s.x, z: s.z, shape: { k: 'circle', r: POOL.r }, life: 1e5, tags: ['mark'] });
 }

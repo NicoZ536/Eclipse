@@ -17,7 +17,7 @@ reg(Abilities,
     const put = (x: number, z: number, arm: number): Zone => area(w, a, { x, z, shape: { k: 'circle', r: 2.2 }, look: 'moth_dust', element: 'poison', arm, life: 3, every: 0.6, dmg: 0.2, status: [{ id: 'slow', dur: 0.9 }] });
     put(aimX, aimZ, 0.7); if (standsLit(a)) put(aimX + Math.cos(aim) * 3.4 * (a.id % 2 ? 1 : -1), aimZ - Math.sin(aim) * 3.4 * (a.id % 2 ? 1 : -1), 0.9);
   } }),
-  foe('lm_dive', 'Sturzflug', 6, 0.65, 4.5, { anim: 'dash', lunge: 5, active: 0.32, recover: 0.8, telegraph: { k: 'rect', l: 6.4, w: 1.3 }, hits: [lane(1.9, 1.3, 1.15, { at: 0.26, knockback: 0.8 })] }),
+  foe('lm_dive', 'Sturzflug', 6, 0.65, 4.5, { anim: 'dash', lunge: 5, active: 0.32, recover: 0.8, telegraph: { k: 'rect', l: 6.1, w: 1.3 }, hits: [lane(1.9, 1.3, 1.15, { at: 0.26, knockback: 0.8 })] }),
 );
 enemy('lamp_moth', 'Lichtmotte', 'Eine Motte, so groß wie ein Hund. Das Turmlicht macht sie nicht schwach, sondern stärker. Lock sie ins Dunkle.', 'beast', 'skirmisher', { hp: 322, power: 28, speed: 4.3, radius: 0.5, poise: 28, xp: 19, abilities: ['lm_dust', 'lm_dive'], sense: 15, keep: 2.6, cost: 2.5, resist: res({ poison: 0.5, fire: -0.4 }) });
 onLit('lamp_moth', (w: World, a, s) => { if (s.lit) for (const id of ['empower', 'haste'] as const) { const cur = a.statuses.find((x) => x.id === id); if (!cur || cur.t < 0.5) w.status(a, id, 1.5); } return true; });
