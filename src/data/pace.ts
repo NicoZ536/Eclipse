@@ -61,7 +61,9 @@ export const CURVES: Record<number, { level(l: number): number; afterglow: numbe
   2: { level: (l) => ten(480 * l ** 1.32), afterglow: 50000 },
 };
 /** Zuschlag eines Auftrags auf diesem Gebietslevel; ohne Auftrag 1. In Gruppen gelten nur drei Zehntel: Zahl und Leben der Gegner steigen dort schon durch `PARTY` (sim/party), und der Begleiter, der heilt, fehlt. */
-export const questScale = (k: 'foeHp' | 'foes', quest?: { level: number }, players = 1, region?: RegionId): number => (quest ? 1 + ((current.quest[k] - 1) * (players > 1 ? 0.3 : 1)) * (k === 'foeHp' && region ? current.quest.ease?.[region] ?? 1 : 1) * Math.min(1.6, (quest.level - 1) / 10) : 1);
+export const questScale = (k: 'foeHp' | 'foes', quest?: { level: number }, players = 1, region?: RegionId): number => (quest ? 1 + ((current.quest[k] - 1) * (players > 1 ? 0.3 : 1)) * (k === 'foeHp' && region ? easeOf(region) : 1) * Math.min(1.6, (quest.level - 1) / 10) : 1);
+/** Anteil des Zuschlags auf das Leben, den ein Gebiet verträgt. Gilt auch auf Rückwegen und hinter Türen dort. */
+export const easeOf = (region: RegionId): number => current.quest.ease?.[region] ?? 1;
 /** Erfahrung für den Aufstieg von `level` auf `level + 1`. */
 export const xpForLevel = (level: number): number => CURVES[current.curve]!.level(level);
 export const afterglowXp = (): number => CURVES[current.curve]!.afterglow;

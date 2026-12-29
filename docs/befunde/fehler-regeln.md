@@ -431,6 +431,7 @@ Unabhängig nachgemessen mit eigenen Startwerten (201 bis 240 und 301 bis 340, d
 | N14 | Anzeige im Kampf | Kurztext 8 s, wirklich 6,7 s; Verstummt sperrte im Bild auch Waffe und Deckung | Talente und die Grenze von 55 % fehlten; gesperrt sind nur Fähigkeiten. | `ui/hud/dial.ts`, `ui/panels/hero/tree.ts` |
 | N15 | Arbeitsplan auf der Kette | nannte mit Arnulfs Fernrohr nicht alle Strecken | eigene Rechnung statt der des Rastplatzes | `events/chain.ts` |
 | N16 | „Der falsche Priester“ | Startwert 301, Wächter: nach 25 Minuten noch im zweiten Kampf | Die zwei Trugbilder hatten 6 % Leben, aber das volle Höchstleben: Eine Heilung hob sie auf 28 %, dann auf 60 %. Zu dritt schützten und heilten sie einander schneller, als der Wächter Schaden macht. Sie haben jetzt auch nur 6 % Höchstleben und helfen niemandem. Gilt für alle elf Jagden mit Trugbildern. | `quests/beats/clues.ts`, `ai/enemies.ts`; Test. Danach 6 von 6 Siegen, 10,5 min |
+| N17 | Rückwege der Kette und des Nebelmeers | Wächter `sea_charts` 0 von 10, `chain_workshop` 4 von 10 | Für Rückwege in alte Gebiete gilt sonst doppeltes Leben. Bei der Kette fehlte der Wert, also galt der volle Zuschlag (2,9-fach), beim Nebelmeer stand 2,3. Außerdem fehlte im Heiligtum der Nachlass, den dort alle übrigen Aufträge haben, auch hinter den Türen. | `data/stages.ts`, `data/pace.ts` (`easeOf`), `world/director.ts`; Test. Danach `sea_charts` 8 von 8, `chain_workshop` 7 von 10, `doors_bath` 6 von 8, `doors_boathouse` 2 von 8 |
 
 ## B. Regeltexte gegen das Programm
 
@@ -460,3 +461,319 @@ Einmal von Anfang bis Ende gelesen, samt Filmen, Fundstücken, Ankunftssätzen, 
 - **Kater:** Kuschel und Gizmo geschieht in keinem Text etwas. Der Scherz, sie seien vor Arnulfs Lachen geflohen, ist vorsichtshalber ersetzt.
 - **Filme:** Gesprochene Zeilen unverändert. In `b_citadel` (ohne Stimme) sagten zwei Untertitel, es gehe jetzt erst zur Zitadelle; der Film läuft aber vor dem letzten Kampf.
 
+## D. Dauer und Lohn
+
+Gemessen über alle 271 Aufträge (Abschnitt E), umgerechnet auf einen Menschen.
+
+| Gebiet | Aufträge | Dauer im Mittel | kürzester | Funde je Minute | Gold je Minute |
+|---|---|---|---|---|---|
+| Wälder | 14 | 6,7 min | 5,4 `woods_greymaw` | 0,75 | 61 |
+| Valtheris | 34 | 8,4 | 6,0 `valtheris_giant` | 0,57 | 54 |
+| Heiligtum | 34 | 9,7 | 5,9 `sanctum_visit` | 0,52 | 60 |
+| Aschelande | 34 | 10,5 | 6,3 `ash_netman` | 0,48 | 64 |
+| Zitadelle | 33 | 12,0 | 7,7 `cit_beast` | 0,44 | 63 |
+| Frostkrone | 16 | 10,0 | 8,0 `frost_giant` | 0,54 | 95 |
+| Türen | 16 | 13,1 | 9,2 `doors_collector` | 0,47 | 77 |
+| Wüste | 16 | 9,3 | 6,9 `sands_moth` | 0,60 | 110 |
+| Kette | 13 | 9,6 | 7,3 `chain_worm` | 0,58 | 112 |
+| Nebelmeer | 17 | 10,2 | 7,4 `sea_families` | 0,51 | 110 |
+| Unterstadt | 16 | 10,5 | 7,3 `cellar_beams` | 0,50 | 104 |
+| Land im Morgen | 16 | 10,7 | 8,5 `morning_nap` | 0,53 | 106 |
+| Jagdbrett | 12 | 16,2 | 11,9 `hunt_ferryman` | 0,23 | 83 |
+
+- **Wüste, Unterstadt und Nebelmeer liegen nicht mehr am unteren Rand:** 9,3 bis 10,5 Minuten im Mittel, das Ziel ist 8 bis 12 für die Geschichte und 6 bis 9 für freie Aufträge.
+- **Unter sechs Minuten** liegen nur noch zwei von 271, `woods_greymaw` (5,4) und `sanctum_visit` (5,9). Beide bringen je Minute mehr Funde als der Durchschnitt ihres Gebiets. Nichts geändert.
+- **Lohn und Dauer passen zusammen:** Kurze Jagden bringen je Minute etwas mehr Funde, lange Aufträge mehr insgesamt. Das Jagdbrett gibt je Minute am wenigsten Funde; die Kettenglieder und Schmiedestücke, um die es dort geht, stehen nicht in dieser Zahl.
+
+## E. Aufträge, nachgemessen
+
+Startwerte 301 und 302, Held drei Level über dem Auftrag, Grundausrüstung, Übung eines durchschnittlichen Spielers: 2710 Läufe, **2632 gewonnen**, kein Hänger, kein Absturz, kein Auftrag ohne Sieg. Von je 542: Wächter 500, Schattenläufer 521, Arkanist 539, Seelenrufer 541, zu viert 531. Ein Lauf des Wächters (`hunt_quarter`) endete an der Zeitgrenze des Roboters von 25 Minuten; nachgespielt war Ottmar genau dann besiegt. Die acht Aufträge aus N17 sind mit der neuen Härte gemessen. Neu ist, dass der Messroboter sich verletzt Heilkugeln holt, wie ein Mensch es täte. „Steckende Gegner“ in den Läufen waren Störer an der Kurbel, Wartende im Dunkeln und Riesen, die nicht unter Bögen passen.
+
+Siege von je zwei Läufen in der Reihenfolge Wächter, Schattenläufer, Arkanist, Seelenrufer, zu viert. Minuten, Funde und Gold im Mittel der gewonnenen Läufe allein.
+
+| Auftrag | Siege | Minuten | Funde | Gold |
+|---|---|---|---|---|
+| `woods_fog` | 2 2 2 2 2 | 7.0 | 4.5 | 429 |
+| `woods_cutters` | 2 2 2 2 2 | 7.8 | 6.1 | 514 |
+| `woods_hunter` | 2 2 2 2 2 | 6.5 | 6.5 | 461 |
+| `woods_thorns` | 2 2 2 2 2 | 7.1 | 3.3 | 363 |
+| `woods_stag` | 2 2 2 2 2 | 8.2 | 7.5 | 579 |
+| `woods_letters` | 2 2 2 2 2 | 6.4 | 4.3 | 368 |
+| `woods_herbs` | 2 2 2 2 2 | 6.3 | 4.1 | 418 |
+| `woods_wagon` | 2 2 2 2 2 | 6.6 | 4.5 | 387 |
+| `woods_flour` | 2 2 2 2 2 | 6.8 | 4.9 | 356 |
+| `woods_scouts` | 2 2 2 2 2 | 6.5 | 5.6 | 481 |
+| `woods_graves` | 2 2 2 2 2 | 6.8 | 3.9 | 353 |
+| `woods_roots` | 2 2 2 2 2 | 6.4 | 4.0 | 343 |
+| `woods_greymaw` | 2 2 2 2 2 | 5.4 | 5.0 | 304 |
+| `woods_piper` | 2 2 2 2 2 | 6.6 | 6.4 | 380 |
+| `valtheris_camp` | 2 2 2 2 2 | 7.4 | 4.6 | 385 |
+| `valtheris_chronicle` | 2 2 2 2 2 | 10.4 | 3.9 | 447 |
+| `valtheris_wall` | 2 2 2 2 2 | 7.7 | 7.1 | 539 |
+| `valtheris_market` | 2 2 2 2 2 | 12.5 | 4.3 | 530 |
+| `valtheris_seals` | 2 2 2 2 2 | 6.4 | 1.4 | 182 |
+| `valtheris_guardian` | 2 2 2 2 2 | 9.2 | 6.5 | 651 |
+| `valtheris_ore` | 2 2 2 2 2 | 10.4 | 4.5 | 439 |
+| `valtheris_names` | 2 2 2 2 2 | 8.4 | 4.8 | 416 |
+| `valtheris_theatre` | 2 2 2 2 2 | 7.6 | 6.1 | 435 |
+| `valtheris_brothers` | 2 2 2 2 2 | 8.5 | 5.4 | 636 |
+| `valtheris_masons` | 2 2 2 2 2 | 8.3 | 5.9 | 601 |
+| `valtheris_printers` | 2 2 2 2 2 | 8.5 | 4.6 | 609 |
+| `valtheris_rifts` | 2 2 2 2 2 | 11.3 | 10.9 | 733 |
+| `valtheris_banners` | 2 2 2 2 2 | 8.8 | 3.4 | 325 |
+| `valtheris_wine` | 2 2 2 2 2 | 9.3 | 4.6 | 435 |
+| `valtheris_soap` | 2 2 2 2 2 | 9.5 | 3.0 | 336 |
+| `valtheris_jailer` | 2 2 2 2 2 | 7.3 | 5.1 | 391 |
+| `valtheris_glutton` | 2 2 2 2 2 | 7.2 | 4.4 | 313 |
+| `valtheris_gate` | 2 2 2 2 2 | 10.2 | 3.6 | 343 |
+| `valtheris_knights` | 2 2 2 2 2 | 8.5 | 3.4 | 324 |
+| `valtheris_traders` | 2 2 2 2 2 | 7.9 | 4.5 | 577 |
+| `valtheris_aqueduct` | 2 2 2 2 2 | 7.8 | 8.5 | 565 |
+| `valtheris_giant` | 2 2 2 2 2 | 6.0 | 4.1 | 321 |
+| `valtheris_tools` | 2 2 2 2 2 | 6.5 | 1.6 | 317 |
+| `valtheris_toys` | 2 2 2 2 2 | 7.6 | 1.9 | 222 |
+| `valtheris_beacon` | 2 2 2 2 2 | 9.2 | 3.8 | 415 |
+| `valtheris_shields` | 2 2 2 2 2 | 10.1 | 2.8 | 312 |
+| `valtheris_court` | 2 2 2 2 2 | 6.8 | 4.6 | 353 |
+| `valtheris_carpenters` | 2 2 2 2 2 | 6.9 | 3.4 | 509 |
+| `valtheris_honey` | 2 2 2 2 2 | 8.7 | 5.6 | 616 |
+| `valtheris_ambush` | 2 2 2 2 2 | 7.1 | 5.3 | 547 |
+| `valtheris_post` | 2 2 2 2 2 | 8.5 | 4.6 | 430 |
+| `valtheris_poacher` | 2 2 2 2 2 | 6.6 | 5.3 | 441 |
+| `valtheris_corvin` | 2 2 2 2 2 | 9.2 | 6.4 | 525 |
+| `sanctum_sluices` | 2 2 2 2 2 | 11.4 | 4.8 | 599 |
+| `sanctum_brother` | 2 2 2 2 2 | 10.4 | 5.5 | 794 |
+| `sanctum_priest` | 2 2 2 2 2 | 7.2 | 6.1 | 512 |
+| `sanctum_notebooks` | 2 2 2 2 2 | 13.5 | 4.3 | 578 |
+| `sanctum_bells` | 2 1 2 2 2 | 11.1 | 3.0 | 422 |
+| `sanctum_oracle` | 2 2 2 2 2 | 10.3 | 6.6 | 757 |
+| `sanctum_pearls` | 2 2 2 2 2 | 10.4 | 4.4 | 514 |
+| `sanctum_water` | 2 2 2 2 2 | 10.4 | 3.6 | 411 |
+| `sanctum_fishers` | 2 2 2 2 1 | 8.1 | 2.5 | 539 |
+| `sanctum_pilgrims` | 2 2 2 2 2 | 9.8 | 5.1 | 738 |
+| `sanctum_painters` | 2 2 2 2 2 | 9.5 | 5.1 | 775 |
+| `sanctum_altars` | 2 2 2 2 2 | 8.1 | 2.9 | 283 |
+| `sanctum_crystals` | 1 2 2 2 2 | 9.0 | 3.3 | 500 |
+| `sanctum_ferryman` | 2 2 2 2 2 | 6.2 | 4.4 | 371 |
+| `sanctum_liar` | 2 2 2 2 2 | 8.4 | 4.8 | 419 |
+| `sanctum_shell` | 2 2 2 2 2 | 6.5 | 4.5 | 363 |
+| `sanctum_visit` | 2 2 2 2 2 | 5.9 | 3.4 | 579 |
+| `sanctum_boat` | 2 2 2 2 2 | 13.5 | 4.4 | 470 |
+| `sanctum_copper` | 1 2 2 2 2 | 9.7 | 5.4 | 567 |
+| `sanctum_blackwater` | 2 2 2 2 2 | 10.5 | 9.0 | 720 |
+| `sanctum_wedding` | 2 2 2 2 2 | 9.1 | 3.4 | 628 |
+| `sanctum_organ` | 2 2 2 2 2 | 7.0 | 2.4 | 270 |
+| `sanctum_blankets` | 2 2 2 2 2 | 10.6 | 4.9 | 605 |
+| `sanctum_wells` | 2 2 2 2 2 | 9.7 | 3.8 | 718 |
+| `sanctum_seamarks` | 2 2 2 2 2 | 8.8 | 4.4 | 707 |
+| `sanctum_cook` | 2 2 2 2 2 | 7.0 | 5.1 | 446 |
+| `sanctum_salt` | 2 2 2 2 2 | 11.2 | 5.9 | 650 |
+| `sanctum_stars` | 2 2 2 2 2 | 8.0 | 6.9 | 480 |
+| `sanctum_resin` | 2 2 2 2 2 | 11.0 | 4.9 | 599 |
+| `sanctum_mushrooms` | 2 2 2 2 2 | 9.3 | 4.3 | 881 |
+| `sanctum_gravedigger` | 2 2 2 2 2 | 12.5 | 7.8 | 691 |
+| `sanctum_books` | 2 2 2 2 2 | 10.3 | 6.0 | 602 |
+| `sanctum_market` | 2 2 2 2 2 | 11.7 | 6.4 | 635 |
+| `sanctum_talla` | 2 2 2 2 2 | 12.3 | 6.8 | 698 |
+| `ash_couriers` | 1 2 2 2 2 | 11.2 | 5.0 | 1023 |
+| `ash_sled` | 2 2 2 2 2 | 12.9 | 6.5 | 624 |
+| `ash_smith` | 2 2 2 2 2 | 8.2 | 5.6 | 620 |
+| `ash_links` | 1 1 2 2 2 | 11.4 | 4.5 | 674 |
+| `ash_fires` | 2 2 2 2 2 | 11.5 | 4.4 | 598 |
+| `ash_karhaz` | 2 2 2 2 2 | 13.0 | 6.6 | 875 |
+| `ash_wells` | 1 1 2 2 2 | 13.2 | 4.5 | 683 |
+| `ash_glass` | 0 1 2 2 2 | 10.4 | 6.4 | 743 |
+| `ash_signal` | 0 1 2 2 2 | 11.6 | 4.2 | 704 |
+| `ash_pay` | 2 2 2 2 2 | 12.6 | 4.4 | 579 |
+| `ash_glaziers` | 2 2 2 2 2 | 10.6 | 4.9 | 1025 |
+| `ash_siblings` | 2 2 2 2 2 | 12.1 | 3.4 | 771 |
+| `ash_blessing` | 2 1 2 2 2 | 11.3 | 5.1 | 1019 |
+| `ash_dark` | 2 2 2 2 2 | 9.7 | 9.4 | 847 |
+| `ash_caravan` | 2 2 2 2 2 | 9.3 | 9.0 | 882 |
+| `ash_arsenal` | 2 2 2 2 2 | 10.4 | 2.9 | 355 |
+| `ash_vents` | 2 1 2 2 2 | 9.7 | 5.0 | 591 |
+| `ash_urns` | 1 2 2 2 2 | 11.9 | 4.6 | 642 |
+| `ash_tusk` | 2 2 2 2 2 | 6.4 | 4.4 | 398 |
+| `ash_caller` | 1 1 2 2 2 | 6.8 | 5.8 | 522 |
+| `ash_giant` | 2 1 2 2 2 | 8.5 | 5.1 | 522 |
+| `ash_jester` | 2 2 2 2 2 | 8.1 | 5.8 | 578 |
+| `ash_treasure` | 2 2 2 2 2 | 9.0 | 3.6 | 692 |
+| `ash_cellar` | 1 2 2 2 2 | 11.4 | 5.1 | 632 |
+| `ash_telescope` | 2 2 2 2 2 | 9.9 | 5.0 | 555 |
+| `ash_salt` | 2 2 2 2 2 | 8.8 | 3.1 | 792 |
+| `ash_bandages` | 2 2 2 2 2 | 10.5 | 3.3 | 456 |
+| `ash_bricks` | 2 2 1 2 2 | 10.3 | 2.7 | 404 |
+| `ash_corals` | 2 2 2 2 2 | 12.0 | 5.1 | 562 |
+| `ash_netman` | 1 2 2 2 2 | 6.3 | 4.0 | 435 |
+| `ash_friends` | 2 2 2 2 2 | 12.5 | 4.6 | 1084 |
+| `ash_runes` | 2 2 2 2 2 | 12.8 | 3.3 | 477 |
+| `ash_colliers` | 2 2 2 2 2 | 11.7 | 3.6 | 676 |
+| `ash_hammer` | 2 2 2 2 2 | 11.4 | 3.6 | 501 |
+| `cit_gate` | 1 2 2 2 2 | 17.0 | 4.7 | 803 |
+| `cit_diary` | 2 2 2 2 2 | 10.5 | 5.8 | 1104 |
+| `cit_master` | 2 2 2 2 2 | 8.2 | 6.5 | 695 |
+| `cit_tower` | 2 2 2 2 2 | 14.6 | 5.1 | 1150 |
+| `cit_anchors` | 1 2 2 2 2 | 12.5 | 3.9 | 590 |
+| `cit_heart` | 2 2 2 2 2 | 14.5 | 6.1 | 892 |
+| `cit_seeds` | 1 2 2 2 2 | 15.7 | 4.4 | 687 |
+| `cit_iron` | 2 2 2 2 2 | 11.4 | 3.5 | 458 |
+| `cit_clocks` | 2 2 2 2 2 | 15.8 | 5.1 | 675 |
+| `cit_heralds` | 2 2 2 2 2 | 10.3 | 4.9 | 930 |
+| `cit_band` | 2 2 2 2 2 | 9.3 | 3.8 | 902 |
+| `cit_beacon` | 2 2 2 2 2 | 15.7 | 5.4 | 817 |
+| `cit_dark` | 0 2 2 2 2 | 14.9 | 10.2 | 1024 |
+| `cit_crystals` | 2 2 2 2 2 | 11.5 | 2.6 | 381 |
+| `cit_poison` | 2 2 2 2 2 | 11.9 | 3.9 | 440 |
+| `cit_altars` | 2 2 2 2 2 | 12.3 | 5.4 | 593 |
+| `cit_knight` | 2 2 2 2 2 | 8.1 | 5.0 | 545 |
+| `cit_preacher` | 2 2 2 2 2 | 8.7 | 6.1 | 609 |
+| `cit_prowler` | 2 2 2 2 2 | 10.5 | 7.9 | 751 |
+| `cit_blankets` | 2 2 2 2 2 | 13.9 | 4.6 | 662 |
+| `cit_mirrors` | 2 2 2 2 2 | 11.6 | 9.6 | 898 |
+| `cit_bread` | 2 2 2 2 2 | 11.0 | 2.3 | 395 |
+| `cit_treasure` | 2 2 2 2 2 | 10.9 | 3.4 | 919 |
+| `cit_bride` | 2 2 2 2 2 | 12.0 | 4.6 | 931 |
+| `cit_telescope` | 2 2 2 2 2 | 12.9 | 5.0 | 703 |
+| `cit_novices` | 2 2 2 2 2 | 10.8 | 4.6 | 1043 |
+| `cit_puppets` | 2 2 2 2 2 | 10.5 | 6.0 | 586 |
+| `cit_beast` | 1 2 2 2 2 | 7.7 | 5.4 | 544 |
+| `cit_coal` | 1 2 2 2 2 | 13.0 | 5.1 | 806 |
+| `cit_divers` | 1 2 2 2 2 | 12.2 | 4.3 | 999 |
+| `cit_forest` | 2 2 2 2 2 | 11.0 | 2.8 | 501 |
+| `cit_crest` | 2 2 2 2 2 | 14.1 | 3.4 | 609 |
+| `cit_lanterns` | 1 1 2 2 2 | 10.8 | 5.7 | 704 |
+| `frost_flags` | 2 1 2 2 2 | 10.5 | 4.9 | 789 |
+| `frost_pass` | 2 2 2 2 1 | 8.9 | 4.6 | 730 |
+| `frost_gate` | 2 2 2 2 2 | 9.2 | 7.1 | 893 |
+| `frost_things` | 2 2 2 2 2 | 10.8 | 3.4 | 739 |
+| `frost_sled` | 2 2 2 2 2 | 11.0 | 4.4 | 1244 |
+| `frost_edda` | 2 2 2 2 2 | 9.7 | 6.4 | 1009 |
+| `frost_heralds` | 2 2 2 2 2 | 10.6 | 5.6 | 1285 |
+| `frost_shovels` | 2 2 2 2 2 | 11.1 | 5.6 | 916 |
+| `frost_ice` | 2 2 2 2 2 | 10.4 | 5.0 | 963 |
+| `frost_bells` | 2 2 2 2 2 | 9.2 | 5.1 | 705 |
+| `frost_giant` | 1 1 2 2 2 | 8.0 | 6.0 | 627 |
+| `frost_dark` | 1 2 2 2 2 | 9.2 | 9.1 | 1052 |
+| `frost_soup` | 2 2 2 2 2 | 9.6 | 4.4 | 1213 |
+| `frost_resin` | 2 2 2 2 2 | 11.7 | 5.5 | 984 |
+| `frost_stones` | 1 2 2 2 2 | 11.5 | 4.1 | 813 |
+| `frost_guestbook` | 2 2 2 2 2 | 9.1 | 4.0 | 1176 |
+| `doors_mill` | 2 2 2 2 2 | 15.1 | 9.0 | 1338 |
+| `doors_archive` | 2 2 2 2 2 | 14.4 | 4.9 | 650 |
+| `doors_belfry` | 2 2 2 2 2 | 14.2 | 6.9 | 1013 |
+| `doors_bath` | 2 2 2 2 2 | 15.2 | 5.4 | 733 |
+| `doors_boathouse` | 2 2 2 2 2 | 14.6 | 6.8 | 944 |
+| `doors_chainforge` | 2 1 1 2 2 | 15.1 | 5.3 | 838 |
+| `doors_kiln` | 1 2 2 2 1 | 16.3 | 9.0 | 1144 |
+| `doors_lodge` | 1 1 2 2 1 | 13.9 | 6.8 | 875 |
+| `doors_dough` | 2 2 2 2 2 | 9.9 | 4.9 | 1349 |
+| `doors_collector` | 2 2 2 2 2 | 9.2 | 7.4 | 1020 |
+| `doors_books` | 2 2 2 2 2 | 14.3 | 3.9 | 781 |
+| `doors_night` | 2 2 2 2 2 | 12.9 | 8.3 | 1144 |
+| `doors_stove` | 1 2 2 2 2 | 13.8 | 5.1 | 809 |
+| `doors_couriers` | 2 2 2 2 2 | 11.4 | 5.5 | 1216 |
+| `doors_links` | 2 2 2 2 1 | 9.6 | 3.6 | 694 |
+| `doors_toys` | 0 2 2 2 2 | 10.1 | 4.8 | 910 |
+| `sands_trail` | 2 2 2 2 2 | 9.0 | 5.5 | 883 |
+| `sands_lampers` | 2 2 2 2 2 | 9.0 | 4.1 | 1260 |
+| `sands_mirrors` | 2 2 2 2 2 | 8.1 | 4.3 | 808 |
+| `sands_marshal` | 2 2 2 2 2 | 9.9 | 5.8 | 923 |
+| `sands_lamps` | 2 2 2 2 2 | 12.5 | 5.4 | 1214 |
+| `sands_nesrin` | 2 2 2 2 2 | 9.8 | 8.3 | 1208 |
+| `sands_village` | 2 2 2 2 2 | 8.8 | 3.0 | 672 |
+| `sands_polish` | 2 2 2 2 2 | 8.0 | 4.8 | 1368 |
+| `sands_well` | 2 2 2 2 2 | 9.6 | 5.0 | 1021 |
+| `sands_chains` | 2 2 2 2 2 | 8.7 | 4.5 | 748 |
+| `sands_moth` | 2 2 2 2 2 | 6.9 | 6.8 | 761 |
+| `sands_traders` | 2 2 2 2 2 | 7.7 | 4.1 | 1197 |
+| `sands_dark` | 2 2 2 2 2 | 10.8 | 9.3 | 1112 |
+| `sands_polishing` | 1 2 2 2 2 | 11.2 | 6.1 | 971 |
+| `sands_handles` | 2 2 2 2 2 | 10.9 | 7.1 | 1238 |
+| `sands_colors` | 2 2 2 2 2 | 8.2 | 4.5 | 869 |
+| `chain_tracks` | 2 2 2 2 2 | 9.8 | 4.9 | 981 |
+| `chain_frauke` | 2 2 2 2 2 | 9.8 | 4.8 | 976 |
+| `chain_foreman` | 2 2 2 2 2 | 8.4 | 5.5 | 695 |
+| `chain_letters` | 2 2 2 2 2 | 10.7 | 5.3 | 1086 |
+| `chain_home` | 2 2 2 2 2 | 8.3 | 3.9 | 1362 |
+| `chain_nail` | 2 2 2 2 2 | 7.8 | 6.5 | 965 |
+| `chain_break` | 2 2 2 2 2 | 8.6 | 5.8 | 903 |
+| `chain_crew` | 2 2 2 2 2 | 9.9 | 5.1 | 1609 |
+| `chain_night` | 2 2 2 2 2 | 9.3 | 7.9 | 1062 |
+| `chain_rivets` | 2 2 2 2 2 | 11.4 | 5.9 | 1112 |
+| `chain_worm` | 1 2 2 2 2 | 7.3 | 5.0 | 648 |
+| `chain_workshop` | 1 1 2 2 2 | 12.7 | 3.2 | 1346 |
+| `chain_lanterns` | 2 2 2 2 2 | 10.1 | 6.1 | 1076 |
+| `sea_pilot` | 2 2 2 2 2 | 10.7 | 5.0 | 1558 |
+| `sea_net` | 2 2 2 2 2 | 11.0 | 5.5 | 973 |
+| `sea_bells` | 2 2 2 2 2 | 11.0 | 4.8 | 932 |
+| `sea_keel` | 2 2 2 2 2 | 12.0 | 3.8 | 798 |
+| `sea_beacon` | 2 2 2 2 2 | 11.8 | 4.5 | 911 |
+| `sea_runa` | 2 2 2 2 2 | 9.7 | 6.5 | 1066 |
+| `sea_nephews` | 2 2 2 2 2 | 8.7 | 5.1 | 1444 |
+| `sea_bottles` | 2 2 2 2 2 | 8.8 | 3.6 | 909 |
+| `sea_dill` | 2 2 2 2 2 | 10.4 | 5.0 | 1772 |
+| `sea_crab` | 2 2 2 2 2 | 8.0 | 4.3 | 561 |
+| `sea_families` | 2 2 2 2 2 | 7.4 | 3.6 | 1277 |
+| `sea_lures` | 2 2 2 2 2 | 9.0 | 3.6 | 722 |
+| `sea_amber` | 2 2 2 2 2 | 12.5 | 6.9 | 1044 |
+| `sea_dark` | 2 2 2 2 2 | 11.1 | 10.5 | 1463 |
+| `sea_sailmakers` | 2 2 2 2 2 | 11.0 | 5.6 | 1448 |
+| `sea_charts` | 1 2 2 2 2 | 11.2 | 5.1 | 908 |
+| `sea_hearts` | 2 2 2 2 2 | 9.8 | 6.1 | 1115 |
+| `cellar_knocks` | 2 2 2 2 2 | 10.2 | 5.8 | 1198 |
+| `cellar_crier` | 2 2 2 2 2 | 10.9 | 2.0 | 651 |
+| `cellar_bell` | 2 2 2 2 2 | 8.9 | 5.9 | 842 |
+| `cellar_oven` | 2 2 2 1 2 | 13.9 | 6.0 | 1231 |
+| `cellar_walk` | 2 2 2 2 2 | 10.8 | 4.5 | 1222 |
+| `cellar_osric` | 2 2 2 2 1 | 10.2 | 6.3 | 1087 |
+| `cellar_seekers` | 2 2 2 2 2 | 9.5 | 5.9 | 1610 |
+| `cellar_files` | 2 2 2 2 2 | 10.2 | 4.0 | 890 |
+| `cellar_hinges` | 2 2 2 2 2 | 12.5 | 5.9 | 1374 |
+| `cellar_beams` | 2 2 2 2 2 | 7.3 | 4.0 | 733 |
+| `cellar_dark` | 2 2 2 2 2 | 9.4 | 7.6 | 878 |
+| `cellar_family` | 2 2 2 2 2 | 9.2 | 3.6 | 748 |
+| `cellar_bats` | 2 2 2 2 2 | 10.5 | 4.8 | 1099 |
+| `cellar_moss` | 1 1 2 2 1 | 10.9 | 5.2 | 973 |
+| `cellar_hatches` | 1 2 2 2 2 | 13.6 | 5.7 | 1077 |
+| `cellar_locks` | 2 2 2 2 2 | 10.0 | 5.5 | 1638 |
+| `morning_trail` | 2 2 2 2 2 | 9.8 | 5.0 | 920 |
+| `morning_looms` | 1 2 2 2 2 | 10.6 | 5.0 | 867 |
+| `morning_witness` | 2 2 2 2 2 | 12.9 | 6.9 | 2358 |
+| `morning_bell` | 1 2 2 2 2 | 11.9 | 5.4 | 1118 |
+| `morning_lantern` | 2 2 2 2 2 | 10.7 | 4.0 | 902 |
+| `morning_albrecht` | 2 2 2 2 2 | 9.8 | 6.0 | 983 |
+| `morning_scarecrow` | 2 2 2 2 2 | 9.3 | 5.5 | 926 |
+| `morning_apples` | 2 2 2 2 2 | 11.4 | 4.9 | 1075 |
+| `morning_bells` | 2 2 2 2 2 | 8.8 | 4.9 | 991 |
+| `morning_beacon` | 2 2 2 2 2 | 13.3 | 6.5 | 1371 |
+| `morning_dark` | 2 2 2 2 2 | 10.7 | 10.5 | 1247 |
+| `morning_names` | 2 2 2 2 2 | 11.1 | 6.6 | 1205 |
+| `morning_sleepless` | 2 2 2 2 2 | 10.2 | 4.5 | 795 |
+| `morning_glass` | 2 2 2 2 2 | 11.1 | 4.6 | 875 |
+| `morning_roses` | 1 2 2 2 2 | 11.2 | 5.0 | 921 |
+| `morning_nap` | 2 2 2 2 2 | 8.5 | 4.4 | 1517 |
+| `hunt_houndmaster` | 1 2 2 2 1 | 19.1 | 4.1 | 1148 |
+| `hunt_banner` | 2 2 2 2 2 | 13.4 | 3.8 | 1197 |
+| `hunt_shield` | 2 2 2 2 2 | 13.1 | 2.4 | 997 |
+| `hunt_drummer` | 2 2 2 2 0 | 18.7 | 5.1 | 1480 |
+| `hunt_ferryman` | 2 1 2 2 2 | 11.9 | 3.4 | 1159 |
+| `hunt_surgeon` | 2 2 2 2 2 | 19.4 | 4.0 | 1239 |
+| `hunt_powder` | 2 0 2 2 2 | 15.0 | 3.7 | 1217 |
+| `hunt_chainer` | 2 2 2 2 2 | 13.1 | 3.0 | 1170 |
+| `hunt_watcher` | 2 1 2 2 2 | 19.2 | 2.9 | 1159 |
+| `hunt_twins` | 1 2 2 2 1 | 20.1 | 3.1 | 1153 |
+| `hunt_quarter` | 1 2 1 2 2 | 16.4 | 3.5 | 1279 |
+| `hunt_last` | 2 1 2 2 2 | 14.9 | 4.1 | 2347 |
+
+## F. Nicht prüfbar
+
+- Wie oft und wie lange echte Menschen spielen und verlieren (Roboter, umgerechnet).
+- Die Härte ist mit Grundausrüstung gemessen. Mit der Ausrüstung, die man dann wirklich trägt, ist alles deutlich leichter (Laufbahn im ersten Bericht).
+
+## Für den Lead (Nachprüfung)
+
+- **`c_close` ist nicht vertont.** Auch `f_open`, `f_close`, `f_sands`, `j_open` und die `b_*`-Filme haben nur Untertitel. Sollte `c_close` noch gesprochen werden, passt der Text jetzt.
+- **Begleiter:** Der Ausgleich für Aldric, Ilvara und Renn gilt in allen Aufträgen, nicht nur in den Aschelanden. Freie Expeditionen sind unverändert.
+- **Wächter** gewinnt mit Grundausrüstung am seltensten (500 von 542), am seltensten `ash_glass` mit 1 von 8 weiteren Läufen. Mit 30 % mehr Kraft und Leben, also schon mäßiger Ausrüstung, sind es dort 7 von 8, mit 60 % alle. An der Klasse ist nichts geändert.
+- **Onnos Neffen und die Segelmacher** sind schon unterwegs, bevor Sönke besiegt ist, obwohl „niemand hinausfahren darf“. Lesbar als Leichtsinn, deshalb gelassen.
+- **Aufträge für Fassungsnotizen:** Begleiter-Ausgleich, Dunkle Stunde und falscher Priester sind für Spieler spürbar.
