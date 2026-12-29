@@ -1,4 +1,5 @@
 /** Baldur, der Schildherr: ein Klotz von einem Mann im kantigen, geschwärzten Vollpanzer, der Kopf steckt in einem Topfhelm mit Sehschlitz. Vor sich her schiebt er einen Flügel des Stadttors von Valtheris: Eichenbohlen, Eisenbänder, eine zerbrochene Angel. Das Glied der Kette geht mitten durch das Tor, vorn Klopfer, hinten Griff. In der zweiten Phase brechen Bretter aus dem Tor und seine linke Schulterplatte springt ab. */
+import { clamp } from '../../../core/math';
 import * as THREE from 'three';
 import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Skin } from '../core/sculpt';
@@ -70,19 +71,21 @@ export function shieldLord(detail: number): FigureModel {
   s.held('L', () => gate(s, 'x_tor', ['x_brett0', 'x_brett1'])); s.held('R', () => { const j = jag(4, 0.12, 3), q = jag(11, 0.14, 3); s.plate((u, v) => [(u - 0.5) * 0.2, lerp(0.42 - j(u), -0.42 + q(u), v), 0.03], OAK, { skin: 'x_wurfbrett', side: -1, nu: 2, nv: 3, trim: 0.06, thick: 0.05, inner: true, hatch: 0, crease: 25, noOcc: true }); for (const y of [0.18, -0.2]) s.ball([0, y, 0.09], [0.03, 0.03, 0.03], STEEL, { skin: 'x_wurfbrett', seg: 5, rows: 3, noOcc: true }); });
 
   const z = new THREE.Vector3(), up = new THREE.Vector3(), low = new THREE.Vector3(), chest = new THREE.Vector3();
-  // Knie und Fußspitzen bleiben hinter dem Tor: Reichen sie hindurch, rückt es bis zu 34 cm vor, erst danach schwingt seine Unterkante nach vorn
-  const legs = (['shinL', 'shinR', 'toeL', 'toeR'] as const).map((n) => [rig.id(n), n[0] === 's' ? 0.2 : 0.16] as const), to = new THREE.Vector3(), down = new THREE.Vector3();
-  const clearLegs = (S: ExtraCtx['S'], out: THREE.Vector3) => {
-    const upright = 1 - ramp(-out.y, 0.3, 0.6); if (upright <= 0) return 0; down.set(0, -1, 0).addScaledVector(out, out.y).normalize(); let shift = 0, tilt = 0;
-    for (const pass of [0, 1]) for (const [b, room] of legs) {
-      to.copy(S.p[b]!).sub(S.p[B.wpnL]!); const below = to.dot(down), over = to.dot(out) + room - 0.1 - shift, near = ramp(below, 0, 0.3); if (over <= 0) continue;
-      if (pass) tilt = Math.max(tilt, Math.atan2(over, Math.max(below, 0.35)) * near); else shift = Math.max(shift, Math.min(0.34, over + shift) * near);
-    }
-    tilt = Math.min(tilt, 0.4) * upright; out.multiplyScalar(Math.cos(tilt)).addScaledVector(down, -Math.sin(tilt)).normalize(); return shift * upright;
+  // Kopf, Knie und Fußspitzen bleiben hinter dem Tor: Reichen sie hindurch, rückt es vor. Genügt das nicht, schwingt die Unterkante nach vorn, aber nur so weit, wie die Oberkante den Kopf nicht trifft.
+  const legs = (['shinL', 'shinR', 'toeL', 'toeR'] as const).map((n) => [rig.id(n), n[0] === 's' ? 0.2 : 0.16] as const), skull = [[0.13, 0.02], [0.13, 0.17], [0.2, 0.14], [0.03, 0.15], [0.25, 0.04]] as const, to = new THREE.Vector3(), rise = new THREE.Vector3();
+  const FAR = 0.34, STEEP = 0.4;
+  const clear = (S: ExtraCtx['S'], out: THREE.Vector3) => {
+    // Hält er es unter Kinnhöhe, lehnt es sich höchstens wenig zurück: Sonst läge es auf ihm. Über dem Kopf darf es liegen
+    const lean = lerp(1, 0.2, ramp(S.p[B.head]!.y - S.p[B.wpnL]!.y, -0.15, 0.25)); if (out.y > lean) { const k = Math.sqrt((1 - lean * lean) / Math.max(1e-4, 1 - out.y * out.y)); out.set(out.x * k, lean, out.z * k); }
+    const upright = 1 - ramp(Math.abs(out.y), 0.45, 0.75); if (upright <= 0) return 0; rise.set(0, 1, 0).addScaledVector(out, -out.y).normalize(); let foot = 0, drop = 1, brow = 0, high = 0.5;
+    for (const [b, room] of legs) { to.copy(S.p[b]!).sub(S.p[B.wpnL]!); const below = -to.dot(rise), over = (to.dot(out) + room - 0.1) * ramp(below, 0, 0.3); if (over > foot) { foot = over; drop = Math.max(below, 0.35); } }
+    for (const [y, z0] of skull) { to.set(0, y, z0).applyQuaternion(S.q[B.head]!).add(S.p[B.head]!).sub(S.p[B.wpnL]!); const h = to.dot(rise), over = (to.dot(out) - 0.06) * (1 - ramp(h, HIGH - 0.1, HIGH + 0.1)); if (over > brow) { brow = over; high = Math.max(h, 0.3); } }
+    let shift = Math.min(FAR, Math.max(foot, brow)), tilt = Math.max(0, foot - shift) / drop; const most = Math.min(STEEP, (shift - brow) / high); if (tilt > most) { tilt = clamp((foot - brow) / (drop + high), -STEEP, STEEP); shift = Math.min(0.5, brow + Math.max(0, tilt) * high); }
+    const a = Math.atan(tilt) * upright; out.multiplyScalar(Math.cos(a)).addScaledVector(rise, Math.sin(a)).normalize(); return shift * upright;
   };
   const extra = (c: ExtraCtx) => {
     const S = c.S, q = S.q[tor]!, p = S.p[tor]!, t = c.act === 'phase' ? c.at : c.pt; // Das Tor weist mit der Außenseite in Waffenrichtung; seine Oberkante zeigt nach oben, umgelegt nach vorn
-    z.set(0, 0, 1).applyQuaternion(S.q[B.wpnL]!).normalize(); chest.set(0, 0, 1).applyQuaternion(S.q[B.chest]!); up.set(0, 1, 0.62); const ahead = 0.1 + clearLegs(S, z); aimQ(z, up, q); p.copy(S.p[B.wpnL]!).addScaledVector(z, ahead); const flat = ramp(-z.y, 0.45, 0.95); p.z += 0.5 * flat; // umgelegt reicht es vor seine Füße
+    z.set(0, 0, 1).applyQuaternion(S.q[B.wpnL]!).normalize(); chest.set(0, 0, 1).applyQuaternion(S.q[B.chest]!); up.set(0, 1, 0.62); const ahead = 0.1 + clear(S, z); aimQ(z, up, q); p.copy(S.p[B.wpnL]!).addScaledVector(z, ahead); const flat = ramp(-z.y, 0.45, 0.95); p.z += 0.5 * flat; // umgelegt reicht es vor seine Füße
     // Es steht auf dem Boden oder schleift darüber, nie darin
     let y = 9; for (const [x, d] of [[-GW, LOW], [GW, LOW], [-GW, HIGH - 0.3], [GW, HIGH - 0.4], [0, HIGH]] as const) { low.set(x, d, 0.05).applyQuaternion(q); y = Math.min(y, p.y + low.y); } if (y < 0.03) p.y += 0.03 - y; else p.y -= (y - 0.03) * flat;
     for (const [i, d, at] of [[0, [1.1, 1.3, 0.9], 0.95], [1, [-1.2, 0.8, 1.1], 1.1]] as const) { const b = bits[i]!; S.follow(b); shed(S, b, B.wpnL, c.phase, t, at, d as unknown as V3, 4); } shed(S, plate, B.chest, c.phase, t, 1.25, [1.4, 1.1, -0.3], 5);
