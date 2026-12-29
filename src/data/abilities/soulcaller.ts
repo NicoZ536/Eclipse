@@ -133,7 +133,7 @@ function soulExchange(c: AbilityCtx) {
   a.hp = Math.max(1, a.hp * 0.85);
   w.emit({ type: 'fx', fx: 'soul_exchange', x: a.x, z: a.z, r, element: 'spirit' }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 0.4 });
   for (const t of foesNear(w, a, a.x, a.z, r)) sum += w.damage(a, t, { amount: 4.8, element: 'spirit', knockback: 0.8, poise: 32, tags: def.tags, ability: def.id });
-  const p = woundedMate(w, a, 14) ?? partnerOf(w, a);
+  const p = woundedMate(w, a, 14);
   if (p && sum > 0 && w.isAlive(p)) { beam(w, 'life_return', a, p); mend(w, a, p, Math.min(sum * 0.5, (p.stats.maxHp * 0.3) / healFactor(w, a, p))); }
 }
 
@@ -173,15 +173,15 @@ function requiem(c: AbilityCtx) {
 reg(Abilities,
   ability({ id: 'soul_spark', name: 'Seelenfunke', desc: 'Ein zielsuchender Funke verursacht 230 % Geistschaden. Trifft er, erhältst du 14 Energie und der nächste Gefährte 6.',
     classId: 'soulcaller', element: 'spirit', cooldown: 3, energy: 0, windup: 0.12, active: 0.06, recover: 0.18, anim: 'cast', move: 0.5, range: 11, tags: ['ranged', 'spirit'], onActive: soulSpark }),
-  ability({ id: 'spirit_guardian', name: 'Geisterwächter', desc: 'Du rufst für 20 s einen Geisterwächter, höchstens einen zugleich. Bei seiner Ankunft erleiden Gegner im Umkreis von 4 m 160 % Geistschaden. Alle außer Bossen greifen dann 2 s lang ihn an.',
+  ability({ id: 'spirit_guardian', name: 'Geisterwächter', desc: 'Du rufst für 20 s einen Geisterwächter, höchstens einen zugleich. Bei seiner Ankunft erleiden Gegner im Umkreis von 4 m 160 % Geistschaden. Alle außer Bossen und Zwischengegnern greifen dann 2 s lang ihn an.',
     classId: 'soulcaller', element: 'spirit', cooldown: 14, energy: 35, windup: 0.26, active: 0.1, recover: 0.26, anim: 'summon', aim: 'point', range: 7, tags: ['summon', 'aoe'], onActive: spiritGuardian }),
   ability({ id: 'soul_bind', name: 'Seelenbindung', desc: 'Du verbindest das Ziel 8 s lang mit dem nächsten Gegner im Umkreis von 8 m. Beide erleiden 160 % Geistschaden und teilen 40 % von allem weiteren Schaden. Ohne zweiten Gegner erleidet das Ziel 4 s lang 25 % mehr Schaden.',
     classId: 'soulcaller', element: 'spirit', cooldown: 12, energy: 20, windup: 0.18, active: 0.08, recover: 0.22, anim: 'cast', aim: 'target', move: 0.3, range: 11, tags: ['ranged', 'spirit'], onActive: soulBind }),
   ability({ id: 'life_return', name: 'Lebensrückgabe', desc: 'Du heilst den gewählten Helden im Umkreis von 14 m, sonst den am schwersten verletzten. Er erhält 22 % seines Lebens plus 120 % deiner Kraft. Liegt ein Gefährte am Boden, richtest du ihn stattdessen zu 50 % auf. Dieser Fortschritt bleibt 12 s lang erhalten.',
     classId: 'soulcaller', element: 'spirit', cooldown: 10, energy: 35, windup: 0.22, active: 0.08, recover: 0.22, anim: 'castUp', aim: 'target', move: 0.4, range: 14, tags: ['heal'], onActive: lifeReturn }),
-  ability({ id: 'lament', name: 'Klagelied', desc: 'Dein Schrei trifft alle Gegner in einem Kegel von 6 m. Sie erleiden 380 % Schattenschaden, sind 5 s lang geschwächt und können 2 s lang keine Magie wirken. Wer gerade ausholt, wird unterbrochen. Bei Bossen und besonders standfesten Angriffen gelingt das nicht.',
+  ability({ id: 'lament', name: 'Klagelied', desc: 'Dein Schrei trifft alle Gegner in einem Kegel von 6 m. Sie erleiden 380 % Schattenschaden, sind 5 s lang geschwächt und können 2 s lang keine Magie wirken. Wer gerade ausholt, wird unterbrochen. Bosse und Zwischengegner verstummen nicht, und besonders standfeste Angriffe laufen weiter.',
     classId: 'soulcaller', element: 'shadow', cooldown: 9, energy: 25, windup: 0.18, active: 0.12, recover: 0.24, anim: 'shout', range: 6, tags: ['aoe'], onActive: lament }),
-  ability({ id: 'soul_well', name: 'Seelenbrunnen', desc: 'Du öffnest am Zielpunkt für 8 s einen Brunnen mit 4,5 m Radius. Verbündete darin erhalten je Sekunde 3 % Leben und 4 Energie.',
+  ability({ id: 'soul_well', name: 'Seelenbrunnen', desc: 'Du öffnest am Zielpunkt für 8 s einen Brunnen mit 4,5 m Radius. Du und Gefährten darin erhaltet je Sekunde 3 % Leben und 4 Energie.',
     classId: 'soulcaller', element: 'spirit', cooldown: 18, energy: 35, windup: 0.24, active: 0.1, recover: 0.24, anim: 'castGround', aim: 'point', range: 8, tags: ['protect', 'heal'], onActive: soulWell }),
   ability({ id: 'grave_grasp', name: 'Griff der Gräber', desc: 'Totenhände brechen am Zielpunkt aus dem Boden und verursachen 200 % Geistschaden im Umkreis von 3,2 m. Gegner sind 1,8 s lang festgesetzt und 5 s lang verflucht. Danach schlagen die Hände 2 s lang noch viermal mit je 60 % zu.',
     classId: 'soulcaller', element: 'spirit', cooldown: 12, energy: 30, windup: 0.26, active: 0.1, recover: 0.26, anim: 'castGround', aim: 'point', range: 9, tags: ['aoe'], onActive: graveGrasp }),
@@ -190,6 +190,6 @@ reg(Abilities,
 
   ultimate({ id: 'army_of_lost', name: 'Armee der Verlorenen', desc: 'Der Boden bricht auf und verursacht 300 % Geistschaden im Umkreis von 5 m. Innerhalb von 1 s steigen sechs Verlorene Seelen heraus und kämpfen 12 s lang für dich.',
     classId: 'soulcaller', element: 'spirit', windup: 0.42, active: 0.2, recover: 0.35, anim: 'summon', aim: 'self', move: 0.35, range: 8, tags: ['summon', 'aoe'], onActive: armyOfLost }),
-  ultimate({ id: 'requiem', name: 'Requiem', desc: 'Dein Lied erklingt im Umkreis von 12 m. Verbündete erhalten 50 % ihres Lebens, und ein Gefährte am Boden steht sofort mit 60 % wieder auf. Gegner erleiden als schweren Treffer 800 % Geistschaden und sind 5 s lang geschwächt.',
+  ultimate({ id: 'requiem', name: 'Requiem', desc: 'Dein Lied erklingt im Umkreis von 12 m. Du und Gefährten erhaltet 50 % eures maximalen Lebens, und ein Gefährte am Boden steht sofort mit 60 % wieder auf. Gegner erleiden als schweren Treffer 800 % Geistschaden und sind 5 s lang geschwächt.',
     classId: 'soulcaller', element: 'spirit', windup: 0.55, active: 0.25, recover: 0.4, anim: 'castUp', aim: 'self', range: 10, tags: ['aoe', 'heavy', 'heal'], onActive: requiem }),
 );

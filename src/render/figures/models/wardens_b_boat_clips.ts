@@ -5,7 +5,7 @@ import { heavyClips } from './bosses_b_clips';
 import { bell, jar, pant, ramp, seen, tremble } from './wardens_b_kit';
 import type { Add } from './bosses_labour';
 import { later, shop, stride } from './wardens_craft';
-import { join } from '../anim/strikes';
+import { lay } from '../anim/strikes';
 
 /** Grundhaltung: breit wie auf Planken, die Harpune halb gesenkt */
 export const HAKON: Omit<Key, 'u'> = { hip: [0, -0.1, 0], hipR: [0.06, -0.22, 0.02], spine: [0.14, 0.04, 0], chest: [0.1, 0.08, 0.02], head: [-0.2, 0.1, 0], R: [-0.42, -0.42, 0.42], dR: [0.3, 0.26, 0.92], L: [0.36, -0.5, 0.54], dL: [0, 0.1, 1], two: 0, fR: [-0.04, 0, -0.2], fL: [0.05, 0, 0.2] };
@@ -153,7 +153,7 @@ export const BOAT_CLIPS: ClipSet = {
     { fix: true, hold: true, blend: 0.08, add: (p, t) => pant(p, t * 0.7, Math.max(0, 1 - t / 2.4)) }),
 };
 export const BOAT_MOVES: MoveSet = {
-  ...later(2, { bo_jab: blow(join(JAB, JAB2), { heft: 0.6, swing: 0.15, follow: 0.14, bold: 1.25, dip: 0, ebb: 1.2 }), bo_swing: blow(SWING2, { heft: 0.9, swing: 0.24, follow: 0.22, side: -1.4, ebb: 1.4 }), bo_harpoon: blow(join(CAST, CAST2), { heft: 0.7, swing: 0.17, follow: 0.18, add: REEL }), bo_stomp: blow(STOMP2, { heft: 1.3, gaze: 0, swing: 0.2, follow: 0.16, add: jar(0.1) }) }),
+  ...later(2, { bo_jab: blow(lay(JAB, JAB2), { heft: 0.6, swing: 0.15, follow: 0.14, bold: 1.25, dip: 0, ebb: 1.2 }), bo_swing: blow(SWING2, { heft: 0.9, swing: 0.24, follow: 0.22, side: -1.4, ebb: 1.4 }), bo_harpoon: blow(lay(CAST, CAST2), { heft: 0.7, swing: 0.17, follow: 0.18, add: REEL }), bo_stomp: blow(STOMP2, { heft: 1.3, gaze: 0, swing: 0.2, follow: 0.16, add: jar(0.1) }) }),
   bo_net: blow(NETCAST, { heft: 0.5, swing: 0.22, follow: 0.24, bold: 1.2, side: -1.2, ebb: 1.3 }),
   // Auftritt (2,6 s): holt die Harpune an der Leine aus dem Eis, fängt sie, wirbelt sie herum und stellt sie auf
   intro: scene(2.6, [

@@ -22,7 +22,7 @@ export const merchant: NpcDef = {
 export const lostSoul: NpcDef = {
   id: 'lost_soul', name: 'Verlorene Seele', role: 'Sucht ihr Grab', bye: 'Wir müssen weiter.',
   talks: [
-    talk('talk_soul_hello', {}, {
+    talk('talk_soul_hello', { until: B.heart }, {
       a: { tone: 'sad', text: 'Bitte habt keine Angst! Ich bin tot, aber ich tue euch nichts. Ich suche mein Grab, denn nur dort finde ich Ruhe.', options: [['Warum findest du es nicht?', 'dark'], ['Können wir dir helfen?', 'help']] },
       dark: { tone: 'sad', text: 'Weil es so dunkel ist. Früher hätte mir die Sonne den Weg gezeigt.', options: [['Können wir dir helfen?', 'help']] },
       help: { tone: 'happy', text: 'Ja! Bringt mich zu meinem Grab, dann schenke ich euch einen Segen. Aber passt auf: Schattlinge sind hinter mir her.', options: [['Gut, wir überlegen es uns.']] },

@@ -8,7 +8,7 @@
 import { smoothstep } from '../../../core/math';
 import type { V3 } from '../core/rig';
 import { C, type ClipOpt, type Key } from '../anim/pose';
-import { join, type Move } from '../anim/strikes';
+import { join, lay, type Move } from '../anim/strikes';
 import { also, type Add } from './bosses_labour';
 import { seen } from './wardens_a_kit';
 
@@ -78,7 +78,7 @@ export function shop(stance: Pose0): Shop {
     const out: Key[] = []; for (const key of seen(stepping(join(keys), stance))) for (const [n, v] of Object.entries(key) as [Part | 'u', never][]) if (n !== 'u') out.push({ u: key.u <= 0 || key.u >= 1 ? key.u : Math.min(0.999, Math.round((key.u + (DRAG[n] ?? 0) / dur) * 1e4) / 1e4), [n]: v });
     return { k: join(out), o: { phased: false, dur, fullBody: true, blend: 0.16, ...o } };
   };
-  return { blow, scene, over: (k, more, o) => blow(join(k, more), o) };
+  return { blow, scene, over: (k, more, o) => blow(lay(k, more), o) };
 }
 /** Grenzen, ab denen eine spätere Phase ihre eigenen Bewegungen hat: `x@2` gilt ab Phase 2 */
 export const later = (phase: number, l: Record<string, Move>): Record<string, Move> => Object.fromEntries(Object.entries(l).map(([id, m]) => [`${id}@${phase}`, m]));

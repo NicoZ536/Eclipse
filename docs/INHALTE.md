@@ -179,6 +179,32 @@ Bis eigene Aufnahmen da sind, klingen vorhandene Dateien (`src/audio/standIns.ts
 
 Die Spalte „klingt vorerst wie“ nennt den Stand der Planung. Vieles daraus hat inzwischen einen eigenen, aus Vorhandenem gebauten Klang (`src/audio/stages.ts`), darunter Türen, Wüste, Kette, Nebelmeer, Unterstadt und Morgenland. Was wirklich noch geliehen ist, steht in `docs/befunde/klang-etappen.md` und `docs/befunde/fehler-klang.md`.
 
+**Stand nach der Nachprüfung (Dezember 2026).** Geprüft ist jeder Klang der Gebiete ohne eigene Aufnahmen. Klangteppich, Umgebung nah, mittel und fern sowie die Hauptzeichen haben überall eigene, aus Vorhandenem gebaute Klänge. Neu zugeordnet, weil die Leihgabe nicht passte:
+| Wo | Vorher | Jetzt |
+|---|---|---|
+| Laterne angezündet (Archiv, Wüste, Nebelmeer, Unterstadt, Zitadelle) | Feuerschleife, 8 s, am Ende abgerissen | Auflodern des Lagerfeuers, kurz |
+| Türen: Blasebalg, Harpune einholen, Gleiten im Archiv | Schleifen als Einzelklang | `td_bellows`, `td_reel` (gebaut), Zerfließen |
+| Türen: Loch im Eis · Schuldkette, Kette von oben | brechender Stein · Blech | reißendes Eis · Kette |
+| Wüste: Turmkopf dreht sich · Kasimir ruft Soldaten | Hebel · Wasserpeitsche | Stein auf Stein · Eisen schlägt zweimal an |
+| Nebelmeer: Fässer rollen · Entern · Mast fällt · Anker schleift · Schallschutz | Hufe · Hufe · Mauerbruch · Blech · Siegelschleife | `sea_barrels` (gebaut) · viele Stiefel · Planken · Ruck der Kette · Schutz schließt sich |
+| Land im Morgen: Schlüsselbund landet · Vorhang zieht | Blech · Gleiten des Orakels | Schlüsselbund · Schleier spannt sich |
+
+**Dafür gibt es nichts Passendes, hier fehlen Aufnahmen** (nach Wichtigkeit, trocken, mono, ohne Worte):
+| Wo | Was | Länge | klingt bis dahin wie |
+|---|---|---|---|
+| alle fünf | eigene Musik je Gebiet und Boss | siehe `docs/befunde/klang-etappen.md`, 1 bis 7 | verwandtes Gebiet, verwandter Boss |
+| Unterstadt | Schrei der Horcherin (`shriek`) | 1 s, 2 Fassungen | Schmerzlaut der Zauberer, höher |
+| Unterstadt | Fledermaus: Flügel und Piepen | 0,4 s, 3 Fassungen | Bestie |
+| Wüste | Heulen des Schakals (`jackal_howl`) | 1,5 s, 2 Fassungen | Bestie, tiefer |
+| Wüste | Gruftwächter erwacht: Steindeckel schiebt sich auf (`tomb_wake`) | 1,5 s | bröckelnde Mauer |
+| Nebelmeer | Lied der Nebelsängerin (`fog_song`) | 6 s, Schleife | Sog |
+| Nebelmeer | Breitseite: Kanonen auf Holzdeck (`broadside`, `cannon_fall`) | 1,2 s, 3 Fassungen | kleine Explosion, tiefer |
+| Nebelmeer | Krabbenpanzer (`shell_clang`) | 0,3 s, 3 Fassungen | geblockter Schlag, tiefer |
+| Land im Morgen | Kerzenständer auf Stein (`candle_slam`) | 0,6 s, 2 Fassungen | Schwertknauf auf Stein |
+| Land im Morgen | Webstuhl: Schiffchen, gespannter Faden (`thread_lane`, `floor_thread`) | 0,4 s, 3 Fassungen | Hieb, Fangeisen |
+| Türen | Mühlstein rollt und schlägt auf (`millstone_throw`, `millstone_drop`) | 1 s, 2 Fassungen | Felswurf, schwere Landung |
+| Türen | Husten im Rauch, Schöpfkelle, Holzeimer (`ladle_smash`, `bucket_throw`) | 0,4 s, 2 Fassungen | Aufschlag, Schritt im Wasser |
+
 **E1 · Frostkrone**
 | Datei | Was | klingt vorerst wie |
 |---|---|---|

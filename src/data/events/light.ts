@@ -4,7 +4,7 @@ import { GROUND } from '../../contracts/ids';
 import type { Actor, Interactable, Zone } from '../../contracts/sim';
 import { TAU, dist, wrapAngle } from '../../core/math';
 import type { World } from '../../sim/World';
-import { dropForAll, giveXp, healOrb, runEffect, spawnChest, startFight, storyAll } from '../../sim/world/api';
+import { dropForAll, giveXp, xpFor, healOrb, runEffect, spawnChest, startFight, storyAll } from '../../sim/world/api';
 import { COOLER, CRANK_PROMPT, MIRROR_STEP, WALL_SHADE, coolDown, inBeam, isLit, isShaded } from '../../sim/world/beam';
 import { roomById } from '../../sim/world/encounters';
 import { flag, some } from '../../sim/world/events/keep';
@@ -75,8 +75,8 @@ addEvent({
 // ---------------------------------------------------------------- Karawane im Dunkeln: von Lampe zu Lampe
 const LEGS = 4, SAFE = 3.4, PACE = 2.3, NERVE = 2.5;
 interface Walk { /** Lampe, an der er steht; -1 = noch am Anfang */ at?: number; /** so viele Lampen brennen */ lit?: number; fear?: number; lights?: Zone[]; foes?: number[] }
-const caravanDeals = ({ w, i }: Ctx): Deal[] => fresh([
-  { id: 'guide', label: 'Vorausgehen und die Lampen anzünden', tone: 'fire', desc: `Stellt euch an die nächste Lampe, dann brennt sie, und er kommt nach. Sandschakale greifen an. Nach ${LEGS} Lampen erhält jeder einen Segen und ${scaled(w, 60)} Erfahrung.`, run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Walk>(w, i), { at: -1, lit: 0, fear: 0, lights: [], foes: [] }); tell(w, 'Zündet die nächste Lampe an! Er geht nur, wo es hell ist.'); } },
+const caravanDeals = ({ w, a, i }: Ctx): Deal[] => fresh([
+  { id: 'guide', label: 'Vorausgehen und die Lampen anzünden', tone: 'fire', desc: `Stellt euch an die nächste Lampe, dann brennt sie, und er kommt nach. Sandschakale greifen an. Nach ${LEGS} Lampen erhält jeder einen Segen und ${xpFor(w, a.id, 60)} Erfahrung.`, run: () => { i.state = 1; i.prompt = ''; Object.assign(memo<Walk>(w, i), { at: -1, lit: 0, fear: 0, lights: [], foes: [] }); tell(w, 'Zündet die nächste Lampe an! Er geht nur, wo es hell ist.'); } },
   { id: 'potion', label: 'Ihm einen Trank mitgeben', tone: 'good', desc: `Preis: 1 Trank. Dafür traut er sich allein weiter und schenkt jedem von euch ${scaled(w, 5)} Sonnenglas.`, block: lacks.potion, run: ({ a }) => { a.potions--; i.state = 2; dropForAll(w, 'sunglass', 5, i.x, i.z); storyAll(w, 'event_light_caravan'); fx(w, i, 'soul_release', 'spirit', 3); tell(w, 'Der Karawanenführer sagt: „Danke! Mit etwas Warmem im Bauch schaffe ich das.“', 'good'); } },
 ]);
 addEvent({
@@ -118,10 +118,10 @@ addEvent({
 // ---------------------------------------------------------------- Die Schreibstube: Karhaz’ Pläne liest man nur im Turmlicht
 const PLANS = ['Der Spiegel am Fenster', 'Die Kette bis zum Himmel', 'Der Ofen für zweihundert Schmiede'];
 interface Read { read?: boolean }
-const studyDeals = ({ w, i }: Ctx): Deal[] => {
+const studyDeals = ({ w, a, i }: Ctx): Deal[] => {
   const known = !!memo<Read>(w, i).read, turn = (i.data.turn as number) % PLANS.length;
   return fresh([
-    ...PLANS.map((_, k) => (k + turn) % PLANS.length).map((k): Deal => ({ id: `plan${k}`, label: PLANS[k]!, tone: 'arcane', desc: `Stimmt es, erhält jeder von euch einen Segen und ${scaled(w, 50)} Erfahrung. Stimmt es nicht, greifen Verlorene an.`, block: () => (memo<Read>(w, i).read ? null : 'zu dunkel zum Lesen'), run: () => {
+    ...PLANS.map((_, k) => (k + turn) % PLANS.length).map((k): Deal => ({ id: `plan${k}`, label: PLANS[k]!, tone: 'arcane', desc: `Stimmt es, erhält jeder von euch einen Segen und ${xpFor(w, a.id, 50)} Erfahrung. Stimmt es nicht, greifen Verlorene an.`, block: () => (memo<Read>(w, i).read ? null : 'zu dunkel zum Lesen'), run: () => {
       i.state = 2; i.prompt = ''; storyAll(w, 'event_light_study'); if (k === 0) { fx(w, i, 'obelisk_right', 'arcane'); everyone(w, (p) => { giveXp(w, p.id, 50); w.toast(p.id, 'Richtig! Nesrin hat ihm nur einen Spiegel für ein Kinderzimmer gezeigt.', 'epic'); blessing(w, p, { title: 'Nesrins erste Zeichnung' }); }); return; }
       fx(w, i, 'obelisk_wrong', 'arcane'); stalk(w, i, 'dune_walker', Math.min(6, 2 + w.players.length), 7, i.roomId); tell(w, k === 1 ? 'Falsch. Die Kette hat Karhaz erst nach Linns Tod gezeichnet.' : 'Falsch. Der Ofen war für die Schmiede der Kette.', 'bad');
     } })),
@@ -142,8 +142,8 @@ addEvent({
 const KEEP = 24, SIP = 0.065, POUR = 0.35;
 interface Moths { t?: number; oil?: number; wave?: number; foes?: number[]; glow?: Zone; low?: boolean }
 function lampOut(w: World, i: Interactable, m: Moths) { putOut(m.glow); m.glow = undefined; banish(w, m.foes ?? [], 'fire'); m.foes = []; i.progress = 0; }
-const mothDeals = ({ w, i }: Ctx): Deal[] => fresh([
-  { id: 'guard', label: 'Die Laterne bewachen', tone: 'fire', desc: `Haltet sie ${KEEP} Sekunden lang am Brennen. Jede Motte an der Laterne trinkt Öl, das ihr nachgießen könnt. Zum Turmlicht fliegen Motten noch lieber. Lohn: eine kostbare Truhe und ${scaled(w, 60)} Erfahrung für jeden.`, run: () => { i.state = 1; i.prompt = 'Öl nachgießen'; i.hold = 0.8; Object.assign(memo<Moths>(w, i), { t: 0, oil: 1, wave: 0, foes: [], glow: lampLight(w, i, 4.2), low: false }); fx(w, i, 'bowl_lit', 'fire', 3); tell(w, 'Haltet die Motten von der Laterne fern und gießt Öl nach!'); } },
+const mothDeals = ({ w, a, i }: Ctx): Deal[] => fresh([
+  { id: 'guard', label: 'Die Laterne bewachen', tone: 'fire', desc: `Haltet sie ${KEEP} Sekunden lang am Brennen. Jede Motte an der Laterne trinkt Öl, das ihr nachgießen könnt. Zum Turmlicht fliegen Motten noch lieber. Lohn: eine kostbare Truhe und ${xpFor(w, a.id, 60)} Erfahrung für jeden.`, run: () => { i.state = 1; i.prompt = 'Öl nachgießen'; i.hold = 0.8; Object.assign(memo<Moths>(w, i), { t: 0, oil: 1, wave: 0, foes: [], glow: lampLight(w, i, 4.2), low: false }); fx(w, i, 'bowl_lit', 'fire', 3); tell(w, 'Haltet die Motten von der Laterne fern und gießt Öl nach!'); } },
   { id: 'glass', label: 'Das Glas ausbauen', desc: `Die Laterne bleibt aus, und es kommen keine Motten. Jeder von euch erhält ${scaled(w, 4)} Sonnenglas.`, run: () => { i.state = 2; i.prompt = ''; dropForAll(w, 'sunglass', 4, i.x, i.z); storyAll(w, 'event_light_moths'); tell(w, 'Ihr habt das Glas der Laterne ausgebaut.', 'info'); } },
 ]);
 addEvent({

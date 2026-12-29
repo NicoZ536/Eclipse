@@ -19,6 +19,12 @@ describe('Warnfläche und Trefferfläche', () => {
     const lane = s.list.find((q) => q.shape.k === 'rect'); if (!lane || lane.shape.k !== 'rect' || lane.shape.l + lane.ahead > 15.5) return;
     const o = s.at(0, lane.ahead + lane.shape.l + s.r - TIP); expect(o.hit, 'die Spitze der Bahn trifft').toBeGreaterThanOrEqual(0);
   });
+  // Gegenrichtung: Wo die Bahn eines Sprungs rot ist, trifft er auch, seitlich in der Mitte ebenso wie an der Landung
+  it.each(drawn.filter((a) => { const d = defOf(a); return d.lunge && d.telegraph?.k === 'rect' && d.hits?.length; }).map((a) => [name(a), a] as const))('%s trifft auf der ganzen gezeigten Bahn', (_n, a) => {
+    const s = stage(a), lane = s.list[0]!.shape as { l: number; w: number }, empty: string[] = [];
+    for (let z = 1; z <= lane.l - 0.3; z += 0.5) for (const x of [0, lane.w / 4, lane.w / 2]) if (Math.hypot(x, z) >= s.near && s.at(x, z).hit < 0) empty.push(`${x}/${z}`);
+    expect(empty).toEqual([]);
+  });
   it.each(ATTACKS.map((a) => [name(a), a] as const))('%s sagt sich rechtzeitig an', (_n, a) => {
     const s = stage(a); for (const [x, z] of [[0, 2.2], [1.5, 2.5], [0, 4], [2.5, 4], [0, 7], [4, 6]] as const) {
       const o = s.at(x, z, true); if (o.hit < 0) continue;

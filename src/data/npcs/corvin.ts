@@ -9,7 +9,7 @@ export const corvin: NpcDef = {
       cart: { tone: 'neutral', text: 'Verlorene haben meinen Wagen überfallen, genau wie euch. Ich wollte nur eine Nacht hierbleiben. Das ist jetzt drei Jahre her.', options: [['Und was verkaufst du?', 'goods']] },
       goods: { tone: 'happy', text: 'Waffen und Rüstung. Nach jeder eurer Reisen habe ich neue Ware. Und was ihr nicht mehr braucht, kaufe ich euch ab. Zu einem fairen Preis, also fair für mich.', options: [['Wir schauen es uns an.']] },
     }),
-    talk('talk_corvin_after_stag', { needs: [B.stag] }, {
+    talk('talk_corvin_after_stag', { needs: [B.stag], until: B.guardian }, {
       a: { tone: 'happy', text: 'Der Weg durch den Wald ist wieder frei! Wisst ihr, was das für einen Händler heißt? Ich kann endlich weiterziehen und reich werden!', options: [['Wann gehst du?', 'when']] },
       when: { tone: 'think', text: 'Morgen. Oder nächste Woche. Ich will vorher noch sehen, wie es bei euch in Valtheris läuft. Rein geschäftlich natürlich.', options: [['Natürlich.']] },
     }),
@@ -18,12 +18,12 @@ export const corvin: NpcDef = {
       blankets: { tone: 'think', text: 'Ich habe ihnen sechs Decken verkauft. Sehr günstig. Für nichts, um genau zu sein.', options: [['Du bist ja nett!', 'secret']] },
       secret: { tone: 'angry', text: 'Psst! Wenn sich das herumspricht, will jeder Decken für nichts!', options: [['Wir verraten nichts.']] },
     }),
-    talk('talk_corvin_after_oracle', { needs: [B.oracle] }, {
+    talk('talk_corvin_after_oracle', { needs: [B.oracle], until: B.heart }, {
       a: { tone: 'think', text: 'Mal unter uns: Wenn die Sonne wieder da ist, braucht niemand mehr diesen Hof. Was wird dann aus uns allen?', options: [['Wir bleiben hier. Das ist unser Zuhause.', 'home', 'story_corvin_hope'], ['Dann kann jeder gehen, wohin er will.', 'leave']] },
       home: { tone: 'happy', text: 'Zuhause. So, so. Das hatte ich noch nie, ein Zuhause. Klingt teuer. Aber schön.', options: [['Du gehörst auch dazu, Corvin.']] },
       leave: { tone: 'sad', text: 'Ja, klar. Weiterziehen. Das wollte ich ja auch immer. Glaube ich.', options: [['Du kannst auch einfach bleiben.']] },
     }),
-    talk('talk_corvin_after_tyrant', { needs: [B.tyrant] }, {
+    talk('talk_corvin_after_tyrant', { needs: [B.tyrant], until: B.heart }, {
       a: { tone: 'neutral', text: 'Ihr geht jetzt in die Zitadelle, oder? Heute Abend koche ich für den ganzen Hof. Es kostet nichts.', alt: [[doneFlag('valtheris_corvin'), 'Ihr geht jetzt in die Zitadelle, oder? Heute Abend koche ich für den ganzen Hof, aus dem Kochbuch von meiner Mutter. Es kostet nichts.', 'neutral']], options: [['Umsonst? Bist du krank?', 'sick'], ['Das ist sehr nett von dir.', 'kind']] },
       sick: { tone: 'laugh', text: 'Wahrscheinlich! Aber wenn euch etwas passiert, nützt mir mein ganzes Gold nichts. Also kommt gefälligst wieder.', options: [['Wir kommen wieder.']] },
       kind: { tone: 'think', text: 'Ich bin nicht nett, ich habe Angst um euch. Und wenn ich Angst habe, koche ich. Also kommt gefälligst wieder.', options: [['Wir kommen wieder.']] },

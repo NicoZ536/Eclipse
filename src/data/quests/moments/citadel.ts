@@ -50,7 +50,7 @@ function waylay(w: World, m: MomentMem, room: string, text: string) {
 addMoment('cit_gate', {
   tick(w, _dt, m) {
     waylay(w, m, 'Wachhof', 'Hinter euch kommen Schattlinge aus dem Wachhof!'); const h = w.mem.hold as { lit?: boolean; wave?: number } | undefined, r = mid(w, 2); if (!h?.lit || !h.wave || h.wave % 2 || m.beam === h.wave) return; m.beam = h.wave;
-    const n = h.wave / 2; tell(w, n === 1 ? 'Das Tor steht einen Spalt offen. Dahinter ist Sonnenlicht!' : n === 2 ? 'Das Tor ist halb offen, und das Licht wird stärker!' : 'Nur noch ein Stück! Das Licht verbrennt sie!', 'good'); shake(w, r.x, r.z - 11, 0.5);
+    const n = h.wave / 2; tell(w, n === 1 ? 'Das Tor steht einen Spalt offen. Die Splitter leuchten auf!' : n === 2 ? 'Das Tor ist halb offen, und ihr Licht wird stärker!' : 'Nur noch ein Stück! Das Licht der Splitter verbrennt sie!', 'good'); shake(w, r.x, r.z - 11, 0.5);
     for (let i = -n; i <= n; i++) aid(w, { x: r.x, z: r.z - 11.5, rot: i * 0.3, shape: { k: 'rect', l: 25, w: 2.6 }, look: 'prism_ray', arm: 1 + (i + n) * 0.22, hit: 2.6, status: [{ id: 'dazzled', dur: 5 }] });
   },
 });
@@ -82,7 +82,7 @@ addMoment('cit_anchors', {
   },
 });
 /** Auf dem Weg leuchtet an jeder Station ein Splitter auf. Mit allen vieren im Rücken betreten die Helden das Auge. */
-const VOICES = ['„Bruder, hörst du das? Schritte!“', '„Sie haben die Splitter dabei. Alle vier!“', '„Kommt näher. Aber passt auf, die Kette zwingt uns zu kämpfen.“', '„Wir halten uns zurück, so lange wir können.“'];
+const VOICES = ['„Bruder, hörst du das? Schritte!“', '„Siehst du das Leuchten? Das sind die Splitter. Alle vier!“', '„Kommt näher. Aber passt auf, die Kette zwingt uns zu kämpfen.“', '„Wir halten uns zurück, so lange wir können.“'];
 addMoment('cit_heart', {
   tick(w, _dt, m) {
     waylay(w, m, 'Letzte Rast vor dem Herzen', 'Schattlinge! Sie wollen euch nicht zum Herzen lassen.');
@@ -105,7 +105,7 @@ addMoment('cit_clocks', {
 addMoment('cit_heralds', {
   tick(w, dt, m) {
     const q = questOf(w), e = endRoom(w); if (q.done < q.need || !atEnd(w) || !foes(w, e.x, e.z, e.r + 4).length || !every(m, 'cry', dt, 9, 1.5)) return; const p = up(w)[0]; if (!p) return;
-    if (once(m, 'told')) tell(w, '„Die Sonne kommt zurück!“, rufen alle drei Boten zugleich.', 'good'); for (let i = 0; i < 3; i++) aid(w, { x: p.x, z: p.z, shape: { k: 'ring', inner: i * 3, r: i * 3 + 3 }, look: 'sound_ring', element: 'physical', arm: 0.2 + i * 0.18, hit: 0.5, push: 4, status: [{ id: 'stun', dur: 1 }] });
+    if (once(m, 'told')) tell(w, '„Auf zur Sonne!“, rufen alle drei Boten zugleich.', 'good'); for (let i = 0; i < 3; i++) aid(w, { x: p.x, z: p.z, shape: { k: 'ring', inner: i * 3, r: i * 3 + 3 }, look: 'sound_ring', element: 'physical', arm: 0.2 + i * 0.18, hit: 0.5, push: 4, status: [{ id: 'stun', dur: 1 }] });
   },
 });
 /** Mit jedem befreiten Musikanten kommt ein Instrument dazu: erst schneller laufen, dann heilen, zuletzt müssen die Verlorenen tanzen. */

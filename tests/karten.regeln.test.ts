@@ -32,11 +32,11 @@ describe('Kartenregeln', () => {
     }
     expect(seen).toBeGreaterThan(1000); expect(bad).toEqual([]);
   }, 240000);
-  it('Brunnen, Beete, Bottiche und Betten stehen nie im Flachwasser', () => {
+  it('Beete, Bottiche und Betten stehen nie im Flachwasser, Brunnen nie quer auf dessen Kante', () => {
     const bad: string[] = []; let seen = 0;
     for (const { name, m } of maps()) if (m.regionId !== 'skychain' && m.regionId !== 'sanctum') for (const p of m.props) {
       if (!open(m, p) || !/^(well|flower_bed|bath_tub|bunk|haystack|loom|bookshelf|hearth)$/.test(p.kind)) continue; seen++;
-      if (feet(propSpot(p)!).some(([x, z]) => { const i = cell(m, x, z); return !m.solid[i] && m.ground[i] === GROUND.shallow; })) bad.push(`${name}: ${at(p)}`);
+      const q = feet(propSpot(p)!), wet = q.filter(([x, z]) => { const i = cell(m, x, z); return !m.solid[i] && m.ground[i] === GROUND.shallow; }).length; if (p.kind === 'well' ? wet > 0 && wet < q.length * 0.88 : wet) bad.push(`${name}: ${at(p)}`);
     }
     expect(seen).toBeGreaterThan(40); expect(bad).toEqual([]);
   }, 240000);

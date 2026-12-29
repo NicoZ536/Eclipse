@@ -18,7 +18,7 @@ const GOODS: Good[] = [
   { id: 'breath', label: 'Schnelle, aber anstrengende Stiefel', cost: () => `bis Laufende 15 % weniger Erholung von Ausdauer und Energie ${EASED}`, gift: () => '+10 % Angriffstempo und +6 % Lauftempo bis Laufende', trade: ({ w, a }) => { runEffect(w, a, 'w_weary', 0.15); runEffect(w, a, 'w_swift', 0.1); } },
   { id: 'skin', label: 'Eclipse-Splitter, etwas giftig', cost: () => `bis Laufende 8 % mehr erlittener Schaden ${EASED}`, gift: ({ w }) => `${scaled(w, 3)} Eclipse-Splitter`, trade: ({ w, a }) => { runEffect(w, a, 'w_brittle', 0.08); gain(w, a, 'shards', scaled(w, 3)); } },
   { id: 'flask', label: 'Ein Heiltrank', cost: ({ w }) => `${price(w, 45)} Gold`, gift: () => '1 Trank', lack: (c) => lacks.gold(price(c.w, 45))(c), trade: ({ w, a }) => { payRes(w, a, 'gold', price(w, 45)); a.potions++; } },
-  { id: 'clock', label: 'Eine Zauberuhr', cost: ({ w }) => `${price(w, 90)} Gold`, gift: () => 'Fähigkeiten laden 8 % schneller bis Laufende', lack: (c) => lacks.gold(price(c.w, 90))(c), trade: ({ w, a }) => { payRes(w, a, 'gold', price(w, 90)); runEffect(w, a, 'w_haste', 0.08); } },
+  { id: 'clock', label: 'Eine Zauberuhr', cost: ({ w }) => `${price(w, 90)} Gold`, gift: () => '+8 % Abklingzeitverkürzung bis Laufende', lack: (c) => lacks.gold(price(c.w, 90))(c), trade: ({ w, a }) => { payRes(w, a, 'gold', price(w, 90)); runEffect(w, a, 'w_haste', 0.08); } },
 ];
 const PATTER: { text: string; tone: Tone }[] = [
   { tone: 'happy', text: 'Willkommen! Sucht euch etwas aus. Bei jedem Stück steht, was es kostet und was ihr dafür bekommt.' },

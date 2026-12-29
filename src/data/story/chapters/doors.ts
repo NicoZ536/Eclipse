@@ -12,27 +12,27 @@ const END = freed('lodge');
 export const doors: ChapterTalks = {
   veyra: [
     talk('talk_veyra_doors_feast', { needs: [END, 'chapter_doors_done'] }, {
-      a: { tone: 'happy', text: 'Ich habe nachgezählt. Acht Türen, vierzehn Menschen. Heute Abend reichen zum ersten Mal die Teller nicht, und das ist das Schönste, was mir seit hundert Jahren passiert ist.', options: [['Alle sind bei uns.', 'jorid']] },
+      a: { tone: 'happy', text: 'Ich habe nachgezählt. Acht Türen, vierzehn Menschen. Heute Abend reichen die Teller wieder nicht, und das ist das Schönste, was mir seit hundert Jahren passiert ist.', options: [['Alle sind bei uns.', 'jorid']] },
       jorid: { tone: 'think', text: 'Ja. Nur Jorid setzt sich nie mit dem Rücken zum Tor. Karhaz hat sie nicht wegen Holz eingesperrt, sondern weil sie etwas gesehen hat. Fragt sie danach, aber lasst ihr Zeit.', options: [['Wir reden mit ihr.']] },
     }),
   ],
   ysolde: [
     talk('talk_ysolde_doors_book', { needs: [done('mill')], until: END }, {
-      a: { tone: 'happy', text: 'Gunnars Buch ist großartig! Acht Häuser, jedes mit Datum, Summe und einer kleinen Zeichnung vom Schloss. Die Mühle könnt ihr durchstreichen, bleiben sieben.', options: [['Wohin zuerst?', 'where'], ['Warum ist die letzte Zeile schwarz?', 'black']] },
-      where: { tone: 'neutral', text: 'Das entscheidet ihr. Sechs Adressen kann ich lesen: zwei in Valtheris, zwei im Heiligtum, zwei in den Aschelanden. Ich habe das Buch ans Portal gehängt. Jeder, den ihr befreit, hilft euch bei den nächsten Türen.', options: [['Und die letzte Zeile?', 'black'], ['Dann suchen wir uns eine aus.']] },
-      black: { tone: 'think', text: 'Die hat jemand mit Absicht überstrichen. Ein Eintreiber macht so etwas nicht, der ist stolz auf jede Zeile. Holt zuerst die anderen heraus. Vielleicht weiß jemand von ihnen mehr.', options: [['Gibt es einen Rat für die Wärter?', 'rule']] },
+      a: { tone: 'happy', text: 'Gunnars Buch ist großartig! Acht Häuser, jedes mit Datum, Summe und einer kleinen Zeichnung vom Schloss. Was ihr aufgetaut habt, streiche ich gleich durch.', options: [['Wohin zuerst?', 'where'], ['Warum ist die letzte Zeile schwarz?', 'black']] },
+      where: { tone: 'neutral', text: 'Das entscheidet ihr. Außer der Mühle kann ich sechs Adressen lesen: zwei in Valtheris, zwei im Heiligtum, zwei in den Aschelanden. Ich habe das Buch ans Portal gehängt. Jeder, den ihr befreit, hilft euch bei den nächsten Türen.', options: [['Und die letzte Zeile?', 'black'], ['Dann suchen wir uns eine aus.']] },
+      black: { tone: 'think', text: 'Die hat jemand mit Absicht überstrichen. Ein Eintreiber macht so etwas nicht, der ist stolz auf jede Zeile. Holt zuerst die anderen heraus. Vielleicht weiß jemand von ihnen mehr.', alt: [[freed('archive'), 'Die hat Sigmar überstrichen, der Wärter im Archiv, sagt Henrike. Wer dahintersteckt, weiß sie auch nicht. Holt zuerst die anderen heraus, bis dahin finde ich etwas.']], options: [['Gibt es einen Rat für die Wärter?', 'rule']] },
       rule: { tone: 'neutral', text: 'Ja! In jedem Haus gilt eine eigene Regel, und meistens seht ihr sie schon auf dem Weg dorthin. Merkt sie euch und lockt den Wärter in seine eigene Falle. Er ist dann viel leichter zu treffen.', options: [['Das merken wir uns.']] },
     }),
     talk('talk_ysolde_doors_line', { needs: SEVEN.map(done), until: END }, {
       a: { tone: 'surprised', text: 'Ich habe es! Ich habe alles versucht, Milch, Essig, Brannocs Bart. Dann stand eure Laterne hinter der Seite, und plötzlich war die Schrift zu sehen. Ihr Licht geht durch die Tinte!', options: [['Was steht dort?', 'read']] },
       read: { tone: 'think', text: '„Jägerhaus, Verlorene Wälder. Eine Person. Die Zeugin.“ Keine Summe. Sie sollte nichts bezahlen, sie sollte verschwinden. Und bewacht wird sie von Ulf, dem Fallensteller.', options: [['Wie finden wir das Haus?', 'way']] },
-      way: { tone: 'neutral', text: 'Jäger ritzen Zeichen ins Holz, für ihre Freunde. Folgt den Tieren, aber seht auf den Boden! Bis das Jägerhaus an der Reihe ist, helft noch denen, die am Portal um etwas gebeten haben.', options: [['Wir holen sie da raus.']] },
+      way: { tone: 'neutral', text: 'Jäger ritzen Zeichen ins Holz, für ihre Freunde. Folgt den Tieren, aber seht auf den Boden! Bis das Jägerhaus an der Reihe ist, helft noch denen, die am Portal um etwas gebeten haben.', alt: [[due('lodge'), 'Jäger ritzen Zeichen ins Holz, für ihre Freunde. Folgt den Tieren, aber seht auf den Boden! Das Jägerhaus steht jetzt am Portal zur Wahl.']], options: [['Wir holen sie da raus.']] },
     }),
   ],
   brannoc: [
     talk('talk_brannoc_doors_ragna', { needs: [done('chainforge')], until: END }, {
       a: { tone: 'think', text: 'Ragna steht seit gestern an meinem Amboss. Sie hat meinen Hammer genommen und gesagt, er ist falsch ausbalanciert.', options: [['Und? Ist er das?', 'well']] },
-      well: { tone: 'sad', text: 'Ja. Seit vierzig Jahren. Keiner hat sich getraut, es mir zu sagen. Sie hat auch Glieder für die Kette geschmiedet. Es tut gut, wenn man damit nicht der Einzige ist.', options: [['Ihr passt gut zusammen.']] },
+      well: { tone: 'sad', text: 'Ja. Seit dreißig Jahren. Keiner hat sich getraut, es mir zu sagen. Sie hat auch Glieder für die Kette geschmiedet. Es tut gut, wenn man damit nicht der Einzige ist.', options: [['Ihr passt gut zusammen.']] },
     }),
   ],
   talla: [
@@ -71,7 +71,7 @@ export const doorsIdle: Record<string, TalkLine[]> = {
 };
 /** Erster Satz auf der Karte: Was der Trupp hier will, ist nicht der alte Boss, also passt der übliche Satz des Gebiets nicht (sim/world/talk) */
 export const doorsArrival: Record<string, TalkLine> = {
-  doors_mill: { tone: 'think', text: 'Hört ihr den Bach? Da muss die Mühle sein. Und irgendwo hier liegen die Zahnräder, die Gunnar herausgerissen hat.' },
+  doors_mill: { tone: 'think', text: 'Hört ihr den Bach? Da muss die Mühle sein. Und irgendwo hier liegen die Zahnräder, die Karhaz’ Eintreiber Gunnar herausgerissen hat.' },
   doors_archive: { tone: 'think', text: 'Alle Laternen sind aus, nur unsere brennt noch. Haltet sie fest, falls jemand pustet!' },
   doors_belfry: { tone: 'happy', text: 'So viele Türme! Läuten wir einfach und horchen, welcher antwortet.' },
   doors_bath: { tone: 'threat', text: 'Wer baut Kranken den Ofen ab? Die Teile holen wir uns zurück, alle drei!' },

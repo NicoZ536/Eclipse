@@ -46,7 +46,7 @@ export function thingKey(i: Pick<Interactable, 'kind' | 'data'>): string | null 
   }
 }
 export function thingSpot(i: Pick<Interactable, 'kind' | 'data' | 'x' | 'z' | 'rot'>): Spot | null {
-  if (i.kind === 'rune_plate') return { kind: i.kind, x: i.x, z: i.z, rot: 0, scale: 1, shape: slab(2.2, 2.2, true), thing: true }; // flach, aber man muss die Rune sehen
+  if (i.kind === 'rune_plate') return { kind: i.kind, x: i.x, z: i.z, rot: 0, scale: 1, shape: slab(2.4, 2.4, true) /* gerade Zellenzahl: sonst sitzt die Scheibe 10 cm neben ihrer Mitte */, thing: true }; // flach, aber man muss die Rune sehen
   const { OUTLINES, THINGS } = outlines(), k = thingKey(i), scale = Number(i.data?.scale) || 1, o = k ? THINGS[k] : i.kind === 'quest' && !i.data?.help ? OUTLINES[String(i.data?.look ?? 'rune_stone')]?.[0] : i.kind === 'beat' && i.data?.look ? OUTLINES[String(i.data.look)]?.[0] : undefined;
   if (o && i.kind === 'sun_shutter') return { kind: 'shutter', x: i.x, z: i.z, rot: i.rot, scale, shape: decode(o) };
   // Der Käfig dreht seine Lücke zur Kamera, gleich wie er steht

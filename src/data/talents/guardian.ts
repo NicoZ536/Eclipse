@@ -10,7 +10,7 @@ spec('guardian', { id: 'g_bollwerk', name: 'Bollwerk', desc: 'Du hältst mehr au
   { id: 'g_bw_thorns', name: 'Dornenwall', row: 3, col: 0, kind: 'passive', max: 2, requires: ['g_bw_parry'], text: 'Wer dich aus höchstens 4 m Entfernung verletzt, erleidet {0} % Schaden. Höchstens alle 0,5 s.', fx: [['g_thorns', 30]] },
   { id: 'g_bw_share', name: 'Geteilter Schutz', row: 3, col: 2, kind: 'upgrade', max: 2, requires: ['g_bw_will'], text: 'Unerschütterlich schützt auch den nächsten Gefährten im Umkreis von 10 m. Er erhält {0} % deines Schilds.', fx: [['g_uny_share', 35]] },
   { id: 'g_bw_standard', name: 'Getragene Standarte', row: 4, col: 0, kind: 'alternate', requires: ['g_bw_banner'], text: 'Du trägst das Banner der Wacht auf dem Rücken. Sein Schutzfeld folgt dir, ist aber 25 % kleiner. Statt Ausdauer erhalten Verbündete darin 1 % Leben je Sekunde.', fx: [['g_banner_carried', 1]] },
-  { id: 'g_bw_wave', name: 'Schildwelle', row: 5, col: 1, kind: 'synergy', requires: ['g_bw_banner'], text: 'Bollwerk-Aufladung wirkt {0} % stärker. Stellst du Banner oder Bollwerk auf, erhalten Verbündete darin 6 s lang einen Schild in Höhe von {1} % ihres maximalen Lebens.', fx: [['syn_charged_bulwark', 50], ['g_ward_shield', 8]] },
+  { id: 'g_bw_wave', name: 'Schildwelle', row: 5, col: 1, kind: 'synergy', requires: ['g_bw_banner'], text: 'Bollwerk-Aufladung wirkt {0} % stärker. Stellst du Banner oder Bollwerk auf, erhalten Helden darin 6 s lang einen Schild in Höhe von {1} % ihres maximalen Lebens.', fx: [['syn_charged_bulwark', 50], ['g_ward_shield', 8]] },
   { id: 'g_bw_stand', name: 'Letzter Stand', row: 6, col: 1, kind: 'keystone', requires: ['g_bw_wave'], text: 'Du überlebst tödlichen Schaden mit 1 Lebenspunkt und bist danach 3 s lang unverwundbar. Höchstens alle {0} s.', fx: [['g_last_stand', 120]] },
 ]);
 
@@ -24,7 +24,7 @@ spec('guardian', { id: 'g_zorn', name: 'Zorn', desc: 'Du schlägst härter zu, m
   { id: 'g_zo_trail', name: 'Glutspur', row: 3, col: 2, kind: 'upgrade', max: 2, requires: ['g_zo_scar'], text: 'Eiserner Ansturm hinterlässt 3 s lang eine Feuerspur, die alle 0,5 s {0} % Feuerschaden verursacht.', fx: [['g_charge_fire', 15]] },
   { id: 'g_zo_endless', name: 'Endloser Zorn', row: 4, col: 1, kind: 'upgrade', max: 2, requires: ['g_zo_toll'], text: 'Zorn des Eides hält {1} s länger, und jede Schockwelle verursacht am Ziel zusätzlich {0} % Schaden.', fx: [['g_wrath_wave', 10], ['g_wrath_dur', 1]] },
   { id: 'g_zo_fracture', name: 'Sollbruchstelle', row: 5, col: 1, kind: 'synergy', requires: ['g_zo_toll'], text: 'Zerschmettern und Erdrutsch wirken {0} % stärker. Betäubte, festgesetzte und eingefrorene Gegner erleiden durch deine Angriffe {2} % mehr Schaden.', fx: [['syn_shatter', 40], ['syn_landslide', 40], ['g_dmg_controlled', 12]] },
-  { id: 'g_zo_fury', name: 'Eid der Raserei', row: 6, col: 1, kind: 'keystone', requires: ['g_zo_fracture'], text: 'Trifft dein schwerer Schlag, sind deine Angriffe 6 s lang {0} % stärker, bis zu fünfmal. Dafür hast du 20 % weniger Rüstung.', fx: [['g_fury', 5], ['st_armor', -20]] },
+  { id: 'g_zo_fury', name: 'Eid der Raserei', row: 6, col: 1, kind: 'keystone', requires: ['g_zo_fracture'], text: 'Landest du einen schweren Treffer, sind deine Angriffe 6 s lang {0} % stärker, bis zu fünfmal. Dafür hast du 20 % weniger Rüstung.', fx: [['g_fury', 5], ['st_armor', -20]] },
 ]);
 
 spec('guardian', { id: 'g_beben', name: 'Erschütterung', desc: 'Du bringst Gegner ins Taumeln, betäubst sie und ziehst sie zusammen.' }, [

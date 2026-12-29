@@ -13,7 +13,7 @@ import { boardPick } from '../data/hunts/jobs';
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /** Weiter zielt niemand; darüber würden Sichtprüfungen endlos lang. */
-const AIM = 200, BUTTONS = 0x1fff;
+const AIM = 200, BUTTONS = 0x7fff;
 
 export function takeInput(raw: PlayerInput, a: Actor): PlayerInput {
   const i: Partial<PlayerInput> = raw && typeof raw === 'object' ? raw : {};

@@ -4,7 +4,7 @@ import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { bell, jar, pant, ramp, seen, tremble } from './wardens_b_kit';
 import { later, shop, stride } from './wardens_craft';
-import { join } from '../anim/strikes';
+import { lay } from '../anim/strikes';
 
 /** Grundhaltung: Hüfte raus, den vollen Eimer links, die Kelle wie ein Zepter rechts */
 export const WIEBKE: Omit<Key, 'u'> = { hip: [0, -0.06, 0], hipR: [0.02, 0.1, 0.03], spine: [0.05, -0.04, -0.02], chest: [0.04, -0.06, -0.03], head: [-0.04, 0, 0.03], R: [-0.42, -0.5, 0.52], dR: [-0.12, 0.02, 0.98], L: [0.42, -0.72, 0.36], dL: [0, 0.2, 1], two: 0, fR: [-0.04, 0, -0.08], fL: [0.05, 0, 0.14] };
@@ -153,7 +153,7 @@ export const BATH_CLIPS: ClipSet = {
     { fix: true, hold: true, blend: 0.08, add: (p, t, u) => { pant(p, t * 0.7, Math.max(0, 1 - t / 2)); tremble(p, t, 0.35 * ramp(u, 0.55, 0.7) * (1 - 0.6 * ramp(u, 0.9, 1))); } }),
 };
 export const BATH_MOVES: MoveSet = {
-  ...later(2, { bw_ladle: blow(SWEEP2, { heft: 0.8, swing: 0.22, follow: 0.22, side: -1.3, ebb: 1.4 }), bw_smash: blow(join(JUMP, JUMP2), { heft: 1.2, swing: 0.24, follow: 0.16, add: jar(0.09) }), bw_bucket: blow(TIP2, { heft: 0.8, swing: 0.24, follow: 0.22, side: -1.3, ebb: 1.3 }) }),
+  ...later(2, { bw_ladle: blow(SWEEP2, { heft: 0.8, swing: 0.22, follow: 0.22, side: -1.3, ebb: 1.4 }), bw_smash: blow(lay(JUMP, JUMP2), { heft: 1.2, swing: 0.24, follow: 0.16, add: jar(0.09) }), bw_bucket: blow(TIP2, { heft: 0.8, swing: 0.24, follow: 0.22, side: -1.3, ebb: 1.3 }) }),
   bw_pump: blow(PUMP, { heft: 0.8, gaze: 0, add: jar(0.04), swing: 0.18 }),
   // Auftritt (2,6 s): rührt noch im Becken, hebt die volle Kelle, kippt sie aus und stemmt sie neben sich auf
   intro: scene(2.6, [

@@ -13,7 +13,7 @@ export const HUNT_PERKS: Record<CaptainId, HuntPerk> = {
   cap_powder: { icon: 'fire', name: 'Zündring', text: 'Auf Jagden verursachst du 6 % mehr Schaden.', fx: ['w_might', 0.06] },
   cap_drummer: { icon: 'haste', name: 'Taktschläger', text: 'Auf Jagden greifst du 6 % schneller an und läufst etwas schneller.', fx: ['w_swift', 0.06] },
   cap_ferryman: { icon: 'potion', name: 'Ankerknoten', text: 'Jeder geräumte Raum einer Jagd heilt dich um 8 % deines maximalen Lebens.', rule: 'mend' },
-  cap_chainer: { icon: 'chain', name: 'Offene Schelle', text: 'Auf Jagden hältst du mehr aus: 12 % mehr Rüstung.', fx: ['w_ward', 0.06] },
+  cap_chainer: { icon: 'chain', name: 'Offene Schelle', text: 'Auf Jagden hältst du mehr aus: +12 % Rüstung und +3 % Widerstand.', fx: ['w_ward', 0.06] },
   cap_watcher: { icon: 'eye', name: 'Fernrohrlinse', text: 'Auf Jagden steigt deine kritische Trefferchance um 4 %.', fx: ['w_focus', 0.04] },
   cap_surgeon: { icon: 'potion', name: 'Leere Flasche', text: 'Du hast auf jeder Jagd einen Trank mehr dabei.', rule: 'potion' },
   cap_twins: { icon: 'duo', name: 'Halbe Maske', text: 'Auf Jagden hast du 5 % Abklingzeitverkürzung.', fx: ['w_haste', 0.05] },

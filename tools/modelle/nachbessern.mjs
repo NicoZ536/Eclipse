@@ -121,6 +121,17 @@ function drop(d, { drop: most, box }) {
   return done;
 }
 
+/** Doppelt belegte Flächen im Kasten (`single`: vorn und hinten dieselben drei Orte) behalten nur die Seite, die nach vorn (+z) blickt. Die Kehrseite bekäme sonst eine eigene Tuschehülle, und die liegt schwarz vor der Vorderseite */
+function single(d, { box }) {
+  const P = d.position; let done = 0;
+  d.lists = d.lists.map((T) => {
+    const seen = new Map(), key = (t) => [0, 1, 2].map((k) => d.place[T[t + k]]).sort((a, b) => a - b).join(), ahead = (t) => { const [a, b, c] = [0, 1, 2].map((k) => T[t + k] * 3); return (P[b] - P[a]) * (P[c + 1] - P[a + 1]) - (P[b + 1] - P[a + 1]) * (P[c] - P[a]) > 0; };
+    for (let t = 0; t < T.length; t += 3) if (ahead(t)) seen.set(key(t), t);
+    const keep = []; for (let t = 0; t < T.length; t += 3) { const mid = [0, 1, 2].map((k) => (P[T[t] * 3 + k] + P[T[t + 1] * 3 + k] + P[T[t + 2] * 3 + k]) / 3); if (!ahead(t) && inBox(mid, box) && seen.has(key(t))) done++; else keep.push(T[t], T[t + 1], T[t + 2]); }
+    return Uint32Array.from(keep);
+  });
+  return done;
+}
 /** Reste, die an einem größeren Stück hängen (alter Kinnrand unter einem gezeichneten Kopf): jedes Dreieck, dessen Mitte im Kasten liegt, fällt weg */
 function cutOut(d, { box }) {
   let done = 0; const P = d.position;
@@ -296,6 +307,57 @@ function draw(d, { draw: shapes, bone = 'head', deep = 0.012, rise = 0.0105, flu
   return added.length;
 }
 
+/**
+ * Augen, die beim Vereinfachen schrumpften, zerrissen oder verschwanden: Spielansicht und Fernstufe bekommen die Fläche der Töne `marks` im Kasten `box` aus dem vollen Netz zurück.
+ * Der Rest in der gröberen Stufe nimmt die Farbe ringsum an; die zurückgegebene Fläche rückt als Ganzes so weit vor, dass die gröbere Haut sie nirgends verdeckt (höchstens `most`). Merker `marked` im Kopf der Datei
+ */
+function restore(d, { marks, box, most = 0.03 }) {
+  const id = [marks].flat().join(); if (d.marked?.includes(id)) return 0;
+  const P = d.position, tone = d.looks.map((l) => hex(l.c)), mine = (T, t) => [marks].flat().includes(tone[d.look[T[t]]]) && inBox([0, 1, 2].map((k) => (P[T[t] * 3 + k] + P[T[t + 1] * 3 + k] + P[T[t + 2] * 3 + k]) / 3), box);
+  const full = d.lists[0], own = [], spots = new Set(); for (let t = 0; t < full.length; t += 3) if (mine(full, t)) { own.push([full[t], full[t + 1], full[t + 2]]); for (let k = 0; k < 3; k++) spots.add(d.place[full[t + k]]); }
+  if (!own.length) throw new Error(`Kein Zug in ${id}`);
+  // Haut: was im vollen Netz am häufigsten an die Züge grenzt
+  const round = new Map(); for (let t = 0; t < full.length; t += 3) if (!mine(full, t) && [0, 1, 2].some((k) => spots.has(d.place[full[t + k]]))) round.set(d.look[full[t]], (round.get(d.look[full[t]]) ?? 0) + 1);
+  const skin = [...round].sort((a, b) => b[1] - a[1])[0][0], from = [], place = Array.from(d.place), position = Array.from(P), look = Array.from(d.look); let next = place.reduce((m, q) => Math.max(m, q), 0) + 1;
+  const copy = (v, q, l, dz = 0) => { place.push(q); position.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2] + dz); look.push(l); from.push(v); return place.length - 1; };
+  // Zusammenhängende Züge (linkes und rechtes Auge) rücken je für sich
+  const groups = []; for (const f of own) { const q = f.map((v) => d.place[v]), hit = groups.filter((g) => q.some((x) => g.at.has(x))), g = hit[0] ?? { at: new Set(), faces: [] }; if (!hit.length) groups.push(g); for (const o of hit.slice(1)) { o.at.forEach((x) => g.at.add(x)); g.faces.push(...o.faces); groups.splice(groups.indexOf(o), 1); } q.forEach((x) => g.at.add(x)); g.faces.push(f); }
+  d.lists = d.lists.map((T, step) => {
+    if (!step) return T; const out = [], blank = new Map(), rest = [];
+    for (let t = 0; t < T.length; t += 3) { const f = [T[t], T[t + 1], T[t + 2]]; if (mine(T, t)) { for (const v of f) if (!blank.has(v)) blank.set(v, copy(v, place[v], skin)); out.push(...f.map((v) => blank.get(v))); } else out.push(...f); rest.push(f); }
+    const front = (x, y) => { let best = -Infinity; for (const [a, b, c] of rest) { const [ax, ay, bx, by, cx, cy] = [a, b, c].flatMap((v) => [P[v * 3], P[v * 3 + 1]]), D = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (D < 1e-10) continue; const u = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / D, v = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / D, w = 1 - u - v; if (u >= 0 && v >= 0 && w >= 0) best = Math.max(best, u * P[a * 3 + 2] + v * P[b * 3 + 2] + w * P[c * 3 + 2]); } return best; };
+    for (const g of groups) {
+      const over = []; for (const f of g.faces) for (const w of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [1 / 3, 1 / 3, 1 / 3]]) { const [x, y, z] = [0, 1, 2].map((k) => w.reduce((n, part, c) => n + part * P[f[c] * 3 + k], 0)); over.push(front(x, y) - z); }
+      const dz = Math.min(most, Math.max(0, ...over) + 0.0015), twin = new Map(), at = new Map(); // eigene Orte, sonst zöge die gröbere Haut die Kante mit
+      const edges = new Map();
+      for (const f of g.faces) {
+        const own = f.map((v) => { let i = twin.get(v); if (i === undefined) { const q = d.place[v]; if (!at.has(q)) at.set(q, next++); twin.set(v, (i = copy(v, at.get(q), d.look[v], dz))); } return i; }); out.push(...own);
+        own.forEach((a, k) => { const b = own[(k + 1) % 3], back = `${place[b]},${place[a]}`; if (edges.get(back)?.length) edges.get(back).pop(); else { const key = `${place[a]},${place[b]}`; edges.set(key, [...(edges.get(key) ?? []), [a, b]]); } });
+      }
+      // Zerlegte Figuren müssen überall geschlossen sein: Der Rand läuft hinter dem Zug in einem Punkt zusammen
+      if (d.cuts) { const v = g.faces[0][0], tip = copy(v, next++, d.look[v]), all = [...twin.values()]; for (let k = 0; k < 3; k++) position[tip * 3 + k] = all.reduce((n, q) => n + position[q * 3 + k], 0) / all.length - (k === 2 ? 0.02 : 0); for (const [a, b] of [...edges.values()].flat()) out.push(b, a, tip); }
+    }
+    return Uint32Array.from(out);
+  });
+  const grow = (a, n) => { const o = new a.constructor((d.n + from.length) * n); o.set(a); from.forEach((v, i) => { for (let k = 0; k < n; k++) o[(d.n + i) * n + k] = a[v * n + k]; }); return o; };
+  Object.assign(d, { shade: grow(d.shade, 1), thick: grow(d.thick, 1), skinIndex: grow(d.skinIndex, 4), skinWeight: grow(d.skinWeight, 4), place: Uint32Array.from(place), position: Float32Array.from(position), look: Uint16Array.from(look), n: d.n + from.length, marked: [...(d.marked ?? []), id] });
+  return own.length;
+}
+
+/**
+ * Bodenlange Bahnen (`hem` = Namensanfänge der Ketten): Endet die Spitze unter dem Boden, muss sich das letzte Glied immer umlegen, und der Saum klappt mal hierhin, mal dorthin.
+ * Die Gelenke rücken entlang der Bahn zusammen, bis die Spitze auf der Höhe `floor` endet. Das Netz bleibt in Ruhe, wie es ist: Es versetzt nur die Drehpunkte.
+ */
+function seatHem(d, { hem, floor = 0.05 }) {
+  let done = 0; const { bones, pos, tips = {} } = d.fit;
+  for (const [name, tip] of Object.entries(tips)) {
+    if (!hem.some((h) => name.startsWith(h)) || tip[1] >= floor - 1e-4) continue; const own = bones.flatMap((b, i) => (b.startsWith(name) && /^\d+$/.test(b.slice(name.length)) ? [i] : [])), root = pos.slice(own[0] * 3, own[0] * 3 + 3), k = (root[1] - floor) / (root[1] - tip[1]), near = (v, a) => Math.round((root[a] + (v - root[a]) * k) * 1e5) / 1e5;
+    for (const i of own.slice(1)) { const at = d.bones.indexOf(bones[i]); for (let a = 0; a < 3; a++) { pos[i * 3 + a] = near(pos[i * 3 + a], a); if (at >= 0) d.rest[at * 3 + a] = pos[i * 3 + a]; } }
+    tips[name] = tip.map(near); done++;
+  }
+  return done;
+}
+
 /** Gleiche Farbflächen und Punkte, die sich danach in nichts unterscheiden, zusammenlegen: kleinere Datei, dasselbe Bild. Harte Kanten sind getrennte Punkte am selben Ort mit eigener Richtung: Sie bleiben getrennt, sonst werden sie rund */
 function tidy(d) {
   const first = new Map(), to = d.looks.map((l, i) => { const key = JSON.stringify(Object.entries(l).sort(([a], [b]) => (a < b ? -1 : 1))); if (!first.has(key)) first.set(key, i); return first.get(key); }), seen = new Map(), at = new Uint32Array(d.n);
@@ -330,7 +392,10 @@ await withTools(async (load) => {
     shorten: (d, f) => shorten(d, f),
     drop: (d, f) => drop(d, f),
     cut: (d, f) => cutOut(d, f),
+    single: (d, f) => single(d, f),
     fill: (d, f) => fillUp(d, f),
+    marks: (d, f) => restore(d, f),
+    hem: (d, f) => seatHem(d, f),
   };
   const fix = async (d, f, at) => { const use = Object.keys(TOOLS).find((k) => f[k]); return use ? TOOLS[use](d, f, at) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, at.drawn); };
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {

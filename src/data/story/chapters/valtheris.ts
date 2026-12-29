@@ -44,11 +44,11 @@ export const valtheris: ChapterTalks = {
   ysolde: [
     talk('talk_ysolde_chronicle', { needs: [done('camp'), open('chronicle')] }, {
       a: { tone: 'happy', text: 'Ihr sucht den Weg zum Königstor? Dafür gibt es ein Buch! Die Stadtchronik von Valtheris hat drei Bände, und in einem klebt ein Stadtplan.', options: [['Wo finden wir die Chronik?', 'where'], ['Steht darin auch etwas über den Wächter?', 'oath']] },
-      where: { tone: 'think', text: 'Als Karhaz’ Soldaten kamen, haben drei Archivare je einen Band versteckt. Ich suche gerade heraus, wo sie gewohnt haben. Gebt mir etwas Zeit, bei den anderen gibt es ja genug zu tun!', options: [['Gut, wir kommen wieder.']] },
+      where: { tone: 'think', text: 'Als Karhaz’ Soldaten kamen, haben drei Archivare je einen Band versteckt. Ich suche gerade heraus, wo das war. Gebt mir etwas Zeit, bei den anderen gibt es ja genug zu tun!', options: [['Gut, wir kommen wieder.']] },
       oath: { tone: 'happy', text: 'Ganz bestimmt! Er war Hauptmann der Stadt und hat dem König etwas geschworen. Ich will wissen, was genau! Ich suche gerade heraus, wo die Bände versteckt sind. Helft bis dahin den anderen.', options: [['Gut, wir kommen wieder.']] },
     }),
     talk('talk_ysolde_trunks', { needs: [due('chronicle')] }, {
-      a: { tone: 'surprised', text: 'Ich habe die drei Häuser gefunden! In jedem steht eine Truhe mit einem Band der Stadtchronik. Zusammen zeigen sie uns den Weg zum Königstor.', options: [['Dann tragen wir sie her.', 'cart']] },
+      a: { tone: 'surprised', text: 'Ich habe die drei Verstecke gefunden! In jedem steht eine Truhe mit einem Band der Stadtchronik. Zusammen zeigen sie uns den Weg zum Königstor.', options: [['Dann tragen wir sie her.', 'cart']] },
       cart: { tone: 'think', text: 'Tragen? Habt ihr eine Ahnung, was Pergament wiegt? Nehmt den Karren mit! Wer eine Truhe trägt, kann nicht kämpfen, also stellt sie ab, wenn jemand kommt. Aber sanft!', options: [['Wir stellen sie ganz sanft ab.']] },
     }),
     talk('talk_ysolde_oath', { needs: [done('chronicle'), open('wall')] }, {
@@ -62,7 +62,7 @@ export const valtheris: ChapterTalks = {
       wait: { tone: 'happy', text: 'Noch nicht, aber ich habe drei Bände Chronik und eine Kanne Tee. Morgen weiß ich es! Macht euch bis dahin woanders nützlich.', options: [['Viel Spaß beim Lesen.']] },
     }),
     talk('talk_ysolde_break', { needs: [due('seals')] }, {
-      a: { tone: 'triumph', text: 'Seite vierhundertzwölf! Die drei Siegel am Königstor halten nur, solange jemand sie bewacht. Besiegt die Wachen, dann brechen sie von allein.', options: [['Das klingt machbar.', 'loud']] },
+      a: { tone: 'triumph', text: 'Seite vierhundertzwölf! Solche Siegel halten nur, solange jemand sie bewacht. Besiegt die drei Wachen am Königstor, dann brechen sie von allein.', options: [['Das klingt machbar.', 'loud']] },
       loud: { tone: 'think', text: 'Ist es auch. Nur steht da noch, dass es beim letzten Siegel in der ganzen Stadt kracht. Danach kommen also alle auf einmal. Lauft dann sofort zum Portal!', options: [['Wachen besiegen, dann rennen.']] },
     }),
   ],

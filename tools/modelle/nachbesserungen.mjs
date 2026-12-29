@@ -1,4 +1,4 @@
-/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { cut: true, box } für Reste an einem größeren Stück, { from, to, box, keep, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { clear, box } für eingebackene Schatten, { follow, tone, box } für Futter, das wie der Stoff darüber hängen soll, { draw, flush } für Gesichtszüge. Alle Maße in der Grundhaltung (m). */
+/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { cut: true, box } für Reste an einem größeren Stück, { from, to, box, keep, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { clear, box } für eingebackene Schatten, { follow, tone, box } für Futter, das wie der Stoff darüber hängen soll, { draw, flush } für Gesichtszüge, { marks, box } für leuchtende Augen, die in den gröberen Netzstufen verloren gingen, { hem } für Säume, deren Kette unter dem Boden endet. Alle Maße in der Grundhaltung (m). */
 import { brow, eye, eyes, light, lips, mouth, shut, slit, sockets } from './gesicht.mjs';
 import { BOSS_FACES } from './gesichter-bosse.mjs';
 
@@ -15,6 +15,7 @@ const FRAUKE = [
   { from: '696566', to: '30355a', box: [[-0.2, 0.2], [1.03, 1.12], [-0.12, 0.04]], dots: true }, // graue Flecken hinten auf der Hose
   { slim: 700, spare: [[-0.25, 0.25], [1.45, 2.0], [-0.4, 0.5]] }, // Platz für die harten Kanten in der Spieldatei
   { ease: 60, box: [[-0.12, 0.16], [0.42, 0.76], [0.06, 0.45]] }, // Kerben in der Schürze, durch die das Licht fiel
+  { ease: 40, box: [[-0.07, 0.09], [0.7, 0.87], [0.19, 0.3]] }, { ease: 25, box: [[0.11, 0.23], [0.66, 0.86], [0.13, 0.26]] }, // Falte darüber, deren Flanke hell aufblitzte, und die Stufe im Saum
   ...[[-0.103, -0.043], [0.0, 0.056]].map((x) => ({ from: ['f7f1ee', '161010', 'e6cdc3', 'b67d6c', '765246', 'd9d4d2', '994a3f', 'efb89f'], to: 'ecc6ad', box: [x, [1.665, 1.722], [0.13, 0.2]], dots: true })),
   { from: 'a0503f', to: 'ecc6ad', box: [[-0.06, 0.04], [1.59, 1.63], [0.15, 0.24]] },
   { draw: [...eyes(-0.019, 1.6945, 0.0495, { w: 0.0215, h: 0.013, slant: 0.14, peak: 0.16, round: 2.4, droop: 0.04, lashes: 2, iris: 'c07f2c', lash: '3a1a16', white: 'f9f3ec', skin: 'd3a08a' }, { left: { w: 0.019 } }), ...lips(-0.0085, 1.614, { w: 0.029, smile: 0.0025, up: 0.0055, low: 0.0075, bow: 0.7, lip: 'b05c50', lipLow: 'c47566', rim: '60292a' })] },
@@ -246,3 +247,35 @@ export const FIXES = {
   // Dunkle Splitter auf der Maske
   shade: [{ from: ['62596f', '8c80a4', 'c0bba1', 'c9bfae', '2a2236'], to: 'f2eaf8', box: [[-0.06, 0.06], [1.57, 1.69], [0.205, 0.3]] }],
 };
+// Linkes Auge des Matrosen: Ein Eck fehlte, seine Kante lag am Rand der Höhle. Jetzt das Gegenstück des rechten, gespiegelt an der Mitte des Schädels
+FIXES.wreck_sailor = [{ from: '7fe8d8', to: 'f8efd2', box: [[0, 0.12], [1.49, 1.62], [0, 0.3]] }, { draw: [{ pts: [[0.092, 1.572], [0.062, 1.592], [0.022, 1.577], [0.03, 1.537], [0.063, 1.524], [0.099, 1.555]], tone: '80e9d9', glow: 0.9, lift: 0.0015, group: 'eye1', plane: true }] }];
+/** Leuchtende Augen, die beim Vereinfachen schrumpften oder verschwanden: Ton und Kasten am Kopf. Am Telefon ist die Spielansicht (mittel, fern) der Normalfall, dort waren viele Gesichter leer. */
+const head = (x, lo, hi) => [[-x, x], [lo, hi], [0, 0.8]];
+const GLOW = {
+  snow_lurker: ['8fdcff', head(0.2, 0.85, 1.0)], warmth_thief: ['8fe6ff', head(0.15, 1.8, 1.95)], night_moth: ['ffc070', head(0.1, 0.7, 0.82)], cave_bat: ['ffd070', head(0.1, 1.38, 1.45)],
+  sol_pike: ['b98cff', head(0.2, 1.6, 1.8)], sol_crossbow: ['b98cff', head(0.2, 1.7, 1.86)], sol_drum: ['b98cff', head(0.2, 1.6, 1.78)], sol_medic: ['b98cff', head(0.2, 1.75, 1.92)], sol_hook: ['b98cff', head(0.2, 1.65, 1.82)],
+  wreck_sailor: [['7fe8d8', '80e9d9'], head(0.2, 1.45, 1.65)], shell_crab: ['7fe8d8', [[-0.25, 0.25], [0.5, 0.7], [0.5, 0.9]]], storm_gull: ['8fe6f0', head(0.15, 1.5, 1.7)], anchor_hauler: ['7fe8d8', head(0.2, 1.5, 1.7)], fog_singer: ['8ff0e4', head(0.12, 1.6, 1.7)],
+  lure_fisher: ['7fe8d8', head(0.25, 1.4, 1.62)], shadow_hunter: ['c07dff', head(0.25, 1.88, 2)], shadeling: ['c9a2ff', head(0.25, 0.65, 0.88)], ruin_archer: ['b98cff', head(0.15, 1.7, 1.88)], drowned: ['3fb4e6', head(0.2, 1.7, 1.9)],
+  ash_shaman: ['ff941a', head(0.2, 1.55, 1.72)], lamp_moth: ['7fe8d8', head(0.15, 0.9, 1.05)], oil_carrier: ['6fe0d0', head(0.15, 1.52, 1.68)], dune_walker: ['6ad4d8', head(0.2, 1.6, 1.78)], cursed_knight: ['a35cff', [[-0.13, 0.12], [1.835, 1.9], [0.14, 0.4]], 0.09 /* sie liegen tief hinter der Maske */],
+};
+for (const [name, [marks, box, most]] of Object.entries(GLOW)) FIXES[name] = [...(FIXES[name] ?? []), { marks, box, most }];
+// Saum der bodenlangen Roben: Die Kettenspitzen lagen 18 bis 54 cm unter dem Boden, der Rock klappte im Stand zufällig um
+for (const [name, hem] of [['mist_witch', ['robe']], ['tide_priest', ['robe', 'cape']], ['eclipse_acolyte', ['robe']]]) FIXES[name] = [...(FIXES[name] ?? []), { hem }];
+// Farbreste der Vorlage: Kleckse von Kopfputz und Goldrand auf der linken Hälfte der Maske, Licht auf der Nase des Helms, ein heller Splitter im Brustpelz
+FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'd0a052', 'a99abf', 'cfc2dc', '8d7aa8'], to: 'fff8ec', box: [[-0.16, 0.17], [1.6, 1.9], [-0.18, 0.05]] });
+FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'a99abf', 'cfc2dc', 'eec8db'], to: 'fff8ec', box: [[0.07, 0.17], [1.84, 1.96], [-0.165, 0.05]] });
+FIXES.cursed_knight.unshift({ from: 'a35cff', to: 'dcb14a', box: [[-0.035, 0.02], [1.79, 1.84], [0.2, 0.35]] });
+FIXES.lamp_moth.unshift({ from: 'f2e8d0', to: 'b8925c', box: [[0.1, 0.25], [0.65, 0.8], [0.1, 0.25]] });
+// Eine Augenhöhle der Motte liegt doppelt: Die Tusche ihrer Kehrseite verdeckte von nah das Leuchten
+FIXES.lamp_moth.unshift({ single: true, box: [[-0.12, 0.12], [0.9, 1.0], [0.2, 0.3]] });
+// Baldur: Das Weiß der Augen lief über die Wangen, die Pupillen waren Kleckse am Rand. Schmale, strenge Augen in Stahlblau unter schwerem Lid
+const stern = (x, y, side, group) => { const at = (l) => l.map(([u, v]) => [x + side * u, y + v]), turn = (l) => (side < 0 ? [...l].reverse() : l); return [
+  { pts: turn(at([[-0.0145, -0.002], [-0.005, -0.0065], [0.006, -0.006], [0.0145, 0.0005], [0.0085, 0.0055], [-0.004, 0.0045]])), tone: 'ece2d6' },
+  { pts: turn(at([[-0.0065, 0.004], [-0.0055, -0.003], [0, -0.0062], [0.0055, -0.003], [0.006, 0.005]])), tone: '4d7ba3' },
+  { pts: turn(at([[-0.0028, 0.0035], [-0.0024, -0.0012], [0, -0.0028], [0.0024, -0.0012], [0.0028, 0.004]])), tone: '1c1622' },
+  { pts: turn(at([[-0.0165, -0.0015], [-0.004, 0.0038], [0.0085, 0.0046], [0.017, 0.0005], [0.0095, 0.0085], [-0.0045, 0.0078]])), tone: '4b3530' },
+].map((shape) => ({ lift: 0.0015, group, plane: true, ...shape })); };
+FIXES.cap_shield = [
+  { from: ['c0b9ab', 'b78b78', 'a06047', '170905', 'c9b09b', '7c5c48', 'b2a799', 'a3978a'], to: 'e7c8ac', box: [[-0.079, 0.06], [1.876, 1.9165], [0.03, 0.3]] },
+  { draw: [...stern(-0.05, 1.897, -1, 'eye1'), ...stern(0.036, 1.897, 1, 'eye2')] },
+];

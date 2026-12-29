@@ -4,7 +4,7 @@ import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { HIT, bell, jar, pant, ramp, seen, tremble } from './wardens_b_kit';
 import { later, shop, stride } from './wardens_craft';
-import { join } from '../anim/strikes';
+import { lay } from '../anim/strikes';
 
 /** Grundhaltung: krumm unter dem Kessel, den Haken vor sich */
 export const EGIL: Omit<Key, 'u'> = { hip: [0, -0.12, -0.04], hipR: [0.12, -0.14, 0.03], spine: [0.26, 0.04, 0.02], chest: [0.24, 0.06, 0.03], head: [-0.36, 0.05, -0.04], R: [-0.34, -0.5, 0.5], dR: [0.16, 0.1, 0.96], L: [0.34, -0.5, 0.5], dL: [0, 0.2, 1], two: 0, fR: [-0.05, 0, -0.14], fL: [0.06, 0, 0.16] };
@@ -132,7 +132,7 @@ export const KILN_CLIPS: ClipSet = {
     { fix: true, hold: true, blend: 0.08, add: (p, t, u) => { pant(p, t * 0.8, Math.max(0, 1 - t / 1.8)); const d = bell(u, 0.62, 0.72, 0.76, 0.88); p[C.chest]! -= 0.16 * d; p[C.head]! -= 0.12 * d; } }),
 };
 export const KILN_MOVES: MoveSet = {
-  ...later(2, { kw_poke: blow(join(POKE, POKE2), { heft: 0.7, swing: 0.15, follow: 0.14, bold: 1.25, dip: 0, ebb: 1.3 }), kw_rake: blow(RAKE2, { heft: 0.8, swing: 0.23, follow: 0.22, side: -1.4, ebb: 1.4 }), kw_kettle: blow(join(KETTLE, KETTLE2), { heft: 1.3, gaze: 0, swing: 0.24, follow: 0.18, add: jar(0.11) }), kw_embers: blow(join(SPILL, SPILL2), { gaze: 0, heft: 0.8, swing: 0.24, follow: 0.2, dip: 0, ebb: 1.3 }) }),
+  ...later(2, { kw_poke: blow(lay(POKE, POKE2), { heft: 0.7, swing: 0.15, follow: 0.14, bold: 1.25, dip: 0, ebb: 1.3 }), kw_rake: blow(RAKE2, { heft: 0.8, swing: 0.23, follow: 0.22, side: -1.4, ebb: 1.4 }), kw_kettle: blow(lay(KETTLE, KETTLE2), { heft: 1.3, gaze: 0, swing: 0.24, follow: 0.18, add: jar(0.11) }), kw_embers: blow(lay(SPILL, SPILL2), { gaze: 0, heft: 0.8, swing: 0.24, follow: 0.2, dip: 0, ebb: 1.3 }) }),
   // Auftritt (2,6 s): kniet am Meiler und stochert, dreht den Schnabel zu den Helden, stemmt sich samt Kessel hoch
   intro: scene(2.6, [
     { u: 0, ...TWO, hip: [0, -0.5, 0], hipR: [0.3, -0.5, 0], spine: [0.4, -0.1, 0], chest: [0.32, -0.1, 0], head: [-0.2, 0, 0], R: [-0.26, -0.56, 0.66], dR: [0.05, -0.2, 0.98], fR: [-0.12, 0.02, -0.4, 1.2, -0.3], fL: [0.14, 0, 0.24] }, { u: 0.24, ...TWO, hip: [0, -0.5, 0], hipR: [0.3, -0.4, 0], head: [-0.2, 0, 0], R: [-0.26, -0.56, 0.66], dR: [0.05, -0.2, 0.98] }, { u: 0.36, head: [-0.5, 0.5, 0.2], hipR: [0.3, -0.3, 0] }, { u: 0.46, ...TWO, hip: [0, -0.5, 0], head: [-0.55, 0.3, -0.15], R: [-0.3, -0.5, 0.6], dR: [0.05, -0.1, 0.98] },

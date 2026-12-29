@@ -136,10 +136,10 @@ effect(
       w.emit({ type: 'fx', fx: 'needle_thread', x: target.x, z: target.z, r: 1.2, element: 'physical' });
       w.damage(a, target, { amount: value / 100, element: 'physical', secondary: true, poise: 10, status: [{ id: 'bleed', dur: 4 }] });
     } },
-  { id: 'lg_last_word', // entscheidend ist das Leben vor dem Treffer; Elite und Bosse sterben nicht sofort, spüren die Grenze aber auch
+  { id: 'lg_last_word', // entscheidend ist das Leben vor dem Treffer; Elite, Bosse und Zwischengegner sterben nicht sofort, spüren die Grenze aber auch
     outgoing: ({ a, value, target }) => {
       a.mem.lgWord = 0; if (life(target) >= value / 100 || target.defId === 'training_dummy') return 1;
-      if (target.boss || target.elite.length) return 1.4; a.mem.lgWord = target.id; return 1;
+      if (target.boss || target.midboss || target.elite.length) return 1.4; a.mem.lgWord = target.id; return 1;
     },
     onHit: ({ w, a, target }) => { if (a.mem.lgWord === target.id && w.isAlive(target)) kill(w, target, a); },
     onKill: ({ w, a, target }) => {
