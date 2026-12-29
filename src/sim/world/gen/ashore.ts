@@ -14,13 +14,14 @@ import { flood, reached, walkMask } from './walk';
 /** Im Heiligtum und im Watt des Nebelmeers gehört Treibgut ins Wasser */ const WET: ReadonlySet<RegionId> = new Set(['sanctum', 'mistsea', 'hub']);
 const STRAY = /^(fence|crate|barrel|urn|table|sacks|skull_pile|garden_bench|weapon_rack|firewood|book_pile)$/, FOUND = /^(lore|breakable|resource)$/;
 /** Luft bis zum Ufer, Suchweite in Metern, Richtungen */
-const SHORE = 0.35, FAR = 5, TURNS = 16;
+const SHORE = 0.35, /** und bis zum Hang */ BANK = 0.6, FAR = 5, TURNS = 16;
 
 export function ashore(m: LevelMap): LevelMap {
   if (WET.has(m.regionId) || m.scene) return m;
   const { w } = m, wet = (x: number, z: number) => { const i = Math.floor(z) * w + Math.floor(x); return m.solid[i] ? m.fill[i] === SOLID.water : m.ground[i] === GROUND.shallow; }, open = (x: number, z: number) => !m.solid[Math.floor(z) * w + Math.floor(x)];
   /** Steht ein Fuß im Wasser oder auf der Kante? */
   const damp = (s: Spot, air: number) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; for (let i = 0; i < S.bits.length; i++) { if (!(S.bits[i]! & 3)) continue; const x = s.x + S.xs[i]! * c + S.zs[i]! * n, z = s.z + S.zs[i]! * c - S.xs[i]! * n; if (wet(x, z) || (air > 0 && (wet(x + air, z) || wet(x - air, z) || wet(x, z + air) || wet(x, z - air)))) return true; } return false; };
+  /** Ganz auf offenem Grund, nicht an Hang oder Mauer */ const level = (s: Spot) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; for (let i = 0; i < S.bits.length; i++) { if (!(S.bits[i]! & 3)) continue; const x = s.x + S.xs[i]! * c + S.zs[i]! * n, z = s.z + S.zs[i]! * c - S.xs[i]! * n; for (const d of [-BANK, BANK]) if (!open(x + d, z) || !open(x, z + d)) return false; } return true; };
   const all = new Around(), late: { s: Spot; n: number; thing: boolean }[] = [], used = m.interactables.filter((i) => i.kind !== 'breakable');
   m.props.forEach((p, n) => { const s = p.hidden ? null : propSpot(p, true); if (!s) return; if (STRAY.test(p.kind) && open(p.x, p.z) && !used.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3) && damp(s, 0)) late.push({ s, n, thing: false }); else all.add(s); });
   m.interactables.forEach((i, n) => { const s = thingSpot(i); if (!s) return; if (FOUND.test(i.kind) && !i.data.event && i.data.stack === undefined && open(i.x, i.z) && damp(s, 0)) late.push({ s, n, thing: true }); else all.add(s); });
@@ -30,7 +31,7 @@ export function ashore(m: LevelMap): LevelMap {
   for (const { s, n, thing } of late) {
     const { x, z } = s, p = thing ? null : m.props[n]!, solid = !!p && p.collide > 0; let ok = false;
     for (let r = 0.4; r <= FAR && !ok; r += 0.4) for (let k = 0; k < TURNS && !ok; k++) {
-      const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; if (!open(s.x, s.z) || damp(s, SHORE) || !all.free(s, 0.004)) continue;
+      const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; if (!open(s.x, s.z) || damp(s, SHORE) || !level(s) || !all.free(s, 0.004)) continue;
       if (thing) { ok = reached(seen, w, s.x, s.z, 0.6); continue; }
       const q = { ...p!, x: s.x, z: s.z }; ok = !solid || (clear(q) && bodiesOf(q).every((b) => used.every((i) => bodyDist(b, i.x, i.z) > 1.3) && bodyDist(b, m.spawn.x, m.spawn.z) > 3));
     }
