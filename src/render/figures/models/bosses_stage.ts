@@ -6,11 +6,11 @@ import { join, type Move } from '../anim/strikes';
 import { versions, type Weight } from '../anim/weight';
 import { also, type Add } from './bosses_labour';
 
-export interface Stage { /** liegt über jedem Angriff dieser Phase */ add?: Add; /** Schlüssel über der Vorlage, je Angriff */ k?: Record<string, readonly Key[]>; /** abweichendes Gewicht, je Angriff */ w?: Record<string, Weight> }
+export interface Stage { /** liegt über jedem Angriff dieser Phase */ add?: Add; /** Angriffe, die sie nicht betrifft */ but?: readonly string[]; /** Schlüssel über der Vorlage, je Angriff */ k?: Record<string, readonly Key[]>; /** abweichendes Gewicht, je Angriff */ w?: Record<string, Weight> }
 export function staged(base: Record<string, Move>, by: Record<string, Weight>, stages: Record<number, Stage>, paws = false): MoveSet {
   const out: MoveSet = {};
   for (const [n, s] of Object.entries(stages)) for (const [id, m] of Object.entries(base)) {
-    const k = s.k?.[id], state = m.o?.phased === false; if (!k && (state || !s.add)) continue; const adds = [m.o?.add, state ? undefined : s.add].filter((a): a is Add => !!a);
+    const k = s.k?.[id], state = m.o?.phased === false || !!s.but?.includes(id); if (!k && (state || !s.add)) continue; const adds = [m.o?.add, state ? undefined : s.add].filter((a): a is Add => !!a);
     const own: Move = { k: k ? join(m.k, [...k]) : m.k, o: { ...m.o, ...(adds.length ? { add: also(...adds) } : {}) } }, w = { ...by[id], ...(k ? { alts: [] } : {}), ...s.w?.[id] };
     out[`${id}@${n}`] = by[id] ? versions(own, w, paws) : own;
   }

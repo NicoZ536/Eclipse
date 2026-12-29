@@ -1,7 +1,7 @@
 /** Das Ertrunkene Orakel: schwebende Riesin, deren Augenkranz mit der Perle in der Mitte selbst ein großes Auge bildet; Rock, Haar und Flossen wie unter Wasser. */
 import type { Actor } from '../../../contracts/sim';
 import type { GameSession } from '../../../contracts/app';
-import { ORACLE_DEATH, ORACLE_MOVES, oracleLife } from './bosses_a_oracle_moves';
+import { ORACLE_DEATH, ORACLE_MOVES, ORACLE_STANCE, oracleLife } from './bosses_a_oracle_moves';
 import * as THREE from 'three';
 import type { FigureLook } from '../../../contracts/sim';
 import type { ExtraCtx, FigureModel } from '../model';
@@ -124,7 +124,7 @@ function build(detail: number, lite: boolean): FigureModel {
   LOCKS.forEach((p, i) => wisps(s, lite ? [MIST_HAIR] : i % 2 ? [HAIR, HAIR2] : [HAIR2, HAIR, HAIR], p, 0.074, lite ? 3 : 5, chainOf(s, `hair${i}_`), { spread: 1.5, seg: 4, steps: 7 }));
   about(s, rig.at('head'), 1.12, () => crown(s, lite)); s.keep(() => { halo(s, lite); fins(s, lite); if (!lite) shards(s); });
   return { key: 'drowned_oracle', geometry: s.finish(), rig, style: 'float', height: 2.5, size: 0.95, bound: 2.8, extra: live, clips: CLIPS, moves: ORACLE_MOVES, life: oracleLife, sense: gazeYaw, decay: [2, 1.4], wind: 1.2, dissolve: '#7cc6ff', capsules: [{ a: 0, b: 2, r: 0.11 }, { a: 2, b: 3, r: 0.11 }],
-    stance: { hipR: [0.06, 0.12, 0], spine: [0.02, 0.02, 0.03], chest: [-0.04, 0.04, 0.02], head: [-0.44, -0.06, -0.05], R: [-0.52, -0.42, 0.56], L: [0.56, -0.06, 0.62] }, opts: { hover: 0.36, handR: 'up', handL: 'up' }, tip: [0, 0, 0.12] };
+    stance: ORACLE_STANCE, opts: { hover: 0.36, handR: 'up', handL: 'up' }, tip: [0, 0, 0.12] };
 }
 export const drownedOracle = (_l: FigureLook, detail: number): FigureModel => build(detail, false);
 /** Spiegelbild: blasse, durchscheinende Kopie ohne Scherben, mit weniger Fangarmen */
