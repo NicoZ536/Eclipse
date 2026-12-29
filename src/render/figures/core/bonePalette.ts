@@ -10,9 +10,39 @@ import { uploadEarly } from '../../core/uploads';
 /** Zahlen und Bildpunkte je Knochen: drei Zeilen einer Matrix, die vierte ist immer 0 0 0 1. Ein Viertel weniger Hochladen und Nachschlagen je Eckpunkt */ const BONE = 12, TEXELS = BONE / 4;
 /** Knochen je Block, Blöcke je Zeile (Breite 2016 Bildpunkte), Zeilen */
 const BLOCK = 16, PER_ROW = 42, ROWS = 4, BLOCKS = PER_ROW * ROWS, OFFSET = 3, STRIDE = BLOCK * BONE, LINE = PER_ROW * STRIDE;
-const chunk = THREE.ShaderChunk as { skinning_pars_vertex: string }, READ = /int j = int\( i \) \* 4;([\s\S]*?)vec4 v4 = [^;]+;\s*return mat4\( v1, v2, v3, v4 \);/;
-if (!READ.test(chunk.skinning_pars_vertex)) throw new Error('Knochentextur: Three.js liest Knochen anders als erwartet');
-chunk.skinning_pars_vertex = chunk.skinning_pars_vertex.replace(READ, (_, rest: string) => `int j = ( int( i ) + int( bindMatrixInverse[ 0 ][ ${OFFSET} ] ) ) * ${TEXELS};${rest}return mat4( v1.x, v2.x, v3.x, 0.0, v1.y, v2.y, v3.y, 0.0, v1.z, v2.z, v3.z, 0.0, v1.w, v2.w, v3.w, 1.0 );`);
+/** Breite der gemeinsamen Textur in Knochen */ const WIDE = PER_ROW * BLOCK;
+/**
+ * Three.js holt je Eckpunkt vier ganze Matrizen, rechnet für jeden Knochen Spalte und Zeile mit zwei Ganzzahlteilungen aus und multipliziert Punkt und Normale einzeln durch.
+ * Hier liegen die Knochen einer Figur immer in einer Zeile, und jede Matrix besteht aus drei Zeilen: Sie werden nach Gewicht gemischt, danach genügen je drei Skalarprodukte.
+ * Mehr als die Hälfte der Punkte hängt starr an einem Knochen oder an zweien. Gewichte ohne Anteil holen nichts; das Ergebnis ist dasselbe.
+ */
+const chunk = THREE.ShaderChunk as Record<'skinning_pars_vertex' | 'skinbase_vertex' | 'skinnormal_vertex' | 'skinning_vertex', string>;
+for (const [name, part] of [['skinning_pars_vertex', 'uniform highp sampler2D boneTexture;'], ['skinbase_vertex', 'mat4 boneMatX = getBoneMatrix( skinIndex.x );'], ['skinnormal_vertex', 'objectNormal = vec4( skinMatrix * vec4( objectNormal, 0.0 ) ).xyz;'], ['skinning_vertex', 'transformed = ( bindMatrixInverse * skinned ).xyz;']] as const) if (!chunk[name].includes(part)) throw new Error(`Knochentextur: Three.js rechnet ${name} anders als erwartet`);
+chunk.skinning_pars_vertex = /* glsl */ `
+#ifdef USE_SKINNING
+  uniform mat4 bindMatrixInverse; uniform highp sampler2D boneTexture;
+  // Spalte und Zeile des ersten Knochens dieser Figur
+  ivec2 firstBone() { int first = int( bindMatrixInverse[ 0 ][ ${OFFSET} ] ); return ivec2( ( first % ${WIDE} ) * ${TEXELS}, first / ${WIDE} ); }
+  // drei Matrixzeilen des Knochens i, nach Gewicht w dazu
+  void addBone( const in ivec2 at, const in float i, const in float w, inout vec4 a, inout vec4 b, inout vec4 c ) {
+    int x = at.x + int( i ) * ${TEXELS}; a += texelFetch( boneTexture, ivec2( x, at.y ), 0 ) * w; b += texelFetch( boneTexture, ivec2( x + 1, at.y ), 0 ) * w; c += texelFetch( boneTexture, ivec2( x + 2, at.y ), 0 ) * w;
+  }
+#endif
+`;
+chunk.skinbase_vertex = /* glsl */ `
+#ifdef USE_SKINNING
+  vec4 boneRow0 = vec4( 0.0 ), boneRow1 = vec4( 0.0 ), boneRow2 = vec4( 0.0 );
+  {
+    ivec2 at = firstBone();
+    addBone( at, skinIndex.x, skinWeight.x, boneRow0, boneRow1, boneRow2 );
+    if ( skinWeight.y > 0.0 ) addBone( at, skinIndex.y, skinWeight.y, boneRow0, boneRow1, boneRow2 );
+    if ( skinWeight.z > 0.0 ) addBone( at, skinIndex.z, skinWeight.z, boneRow0, boneRow1, boneRow2 );
+    if ( skinWeight.w > 0.0 ) addBone( at, skinIndex.w, skinWeight.w, boneRow0, boneRow1, boneRow2 );
+  }
+#endif
+`;
+chunk.skinnormal_vertex = '\n#ifdef USE_SKINNING\n  objectNormal = vec3( dot( boneRow0.xyz, objectNormal ), dot( boneRow1.xyz, objectNormal ), dot( boneRow2.xyz, objectNormal ) );\n#endif\n';
+chunk.skinning_vertex = '\n#ifdef USE_SKINNING\n  { vec4 at = vec4( transformed, 1.0 ); transformed = vec3( dot( boneRow0, at ), dot( boneRow1, at ), dot( boneRow2, at ) ); }\n#endif\n';
 
 const boneTexture = (data: Float32Array<ArrayBuffer>, w: number, h: number) => { const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
 const data = new Float32Array(LINE * ROWS), shared = boneTexture(data, LINE / 4, ROWS), used = new Uint8Array(BLOCKS);
@@ -36,7 +66,7 @@ export class FlatSkeleton extends THREE.Skeleton {
   constructor(n: number) {
     super([], []); const need = (this.blocks = Math.ceil(n / BLOCK)), at = gap(need);
     if (at >= 0) { used.fill(1, at, at + need); this.first = at * BLOCK; this.boneMatrices = data.subarray(at * STRIDE, (at + need) * STRIDE); this.boneTexture = shared; this.boneMatrices.fill(0); change(at, need); } // Reste einer früheren Figur dürfen nicht aufblitzen
-    else { const size = Math.ceil(Math.sqrt(n * TEXELS) / TEXELS) * TEXELS, m = new Float32Array(size * size * 4); this.own = true; this.boneMatrices = m; this.boneTexture = boneTexture(m, size, size); } // alles belegt: eigene Textur
+    else { const m = new Float32Array(n * BONE); this.own = true; this.boneMatrices = m; this.boneTexture = boneTexture(m, n * TEXELS, 1); } // alles belegt: eigene Textur, ebenfalls eine Zeile
   }
   /** Matrizen haben sich geändert */ touch() { if (this.own) this.fresh = true; else { change(this.first / BLOCK, this.blocks); uploadEarly(upload); } }
   /** ruft Three.js vor dem Zeichnen auf; meist ist dann schon hochgeladen */ override update() { if (!this.own) mark(true); else if (this.fresh) { this.fresh = false; this.boneTexture!.needsUpdate = true; } }
