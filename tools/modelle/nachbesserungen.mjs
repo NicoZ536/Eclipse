@@ -350,7 +350,7 @@ const LOOSE_FOLK = {
   npc_merchant: [{ hang: 'coat*', tone: ['b89c62', '7c7a50', '967c50'] }],
   npc_onno: [{ hang: 'schuerze*', tone: ['3f706c', 'ece0c4'], on: ['leg*', 'hips', 'spine'] }],
   npc_swantje: [{ hang: 'schurz*', tone: ['8a6040'] }],
-  npc_talla: [{ hang: 'kilt*', tone: ['8a6248'], on: ['leg*', 'hips', 'spine'], most: 0.8, soft: 0.06 }],
+  npc_talla: [{ hang: 'schurz*', idle: ['kilt*'], chain: skirt('schurz', 6, 1), tone: ['8a6248'], on: ['leg*', 'hips', 'spine'] }],
   npc_ysolde: [{ hang: 'robe*', tone: ['4c5a7c', 'a08a5e', '434e6c', '8f7650', 'f4ead4', 'be9d6c'], inner: 0.06, off: ['hand*', 'fore*', 'arm*'] }],
   c_guardian: [{ hang: 'schoss*', chain: skirt('schoss', 6, 2), tone: ['b98d42'], inner: 0.06 }, { hang: 'cape*', tone: ['7a5a42'], box: [[-0.5, 0.5], [0.8, 1.32], [-0.4, -0.04]], top: 1.32, most: 0.6 }],
   crown_archer: [{ hang: 'schoss*', idle: ['coat*', 'cape*'], chain: skirt('schoss', 6, 2), tone: ['6c84b0', '98a2ba', 'c2c8d8', 'e0d8c4'], on: ['leg*', 'hips', 'spine'], box: [[-0.4, 0.4], [0.45, 1.1], [-0.4, 0.4]] }],
