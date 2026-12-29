@@ -12,6 +12,7 @@ Sammelstelle bis zum Beginn. Ziel: auf dem iPhone 15 Pro dauerhaft flüssig, ohn
 - Laubzeichnung rechnet je Bildpunkt anders als früher, am Gerät nicht gemessen.
 - Heiligtum: Schattierung behaltener Bauplanteile entstand beim Laden auf dem Hauptfaden; seit der Rückkehr zum Bauplan voraussichtlich erledigt, prüfen.
 - Helden: rund 4 µs mehr Rechenzeit je Figur seit den neuen Ausweichverfahren.
+- Helden, Stoffketten (N1, `tools/modelle/rechenzeit.mjs`, µs je Figur und Bild im Prüfrechner, vor P1 / P1 / jetzt): Arkanistin 50–52 / 69–74 / 64, Seelenrufer 43 / 51–61 / 45–53, Wächter 38–39 / 42–46 / 41–44, Schattenläufer 45 / 46 / 45. Vorgerechnete Hindernisse statt Rechnung je Glied brachten rund die Hälfte des Zuwachses zurück; Rest: Haar über Umhang, Stabende, Ferse.
 - Film „Die Laterne“ quer kurz 263.992 Dreiecke.
 - Archiv mit 161 MB: Ladezeit prüfen.
 - 30-Bilder-Hänger und Streifen am iPhone nach wilden Kämpfen: Ursache nie am Gerät bestätigt.
