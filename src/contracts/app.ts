@@ -155,7 +155,7 @@ export interface RenderApi {
   /** Held als Standbild auf durchsichtigem Grund, einmal gezeichnet; `null`, wenn gerade nicht gezeichnet werden kann oder eine neuere Bestellung kam */ still?(classId: ClassId, look: FigureLook, w: number, h: number, /** Farbsatz (data/tints.ts) */ tint?: number): Promise<HTMLCanvasElement | null>;
   /** Plätze der Gruppe: Bodenringe folgen damit demselben Platz wie die Gruppenanzeige */ seats?: () => readonly LobbyPlayer[];
   /** Zielanzeige des eigenen Spielers */ aiming?: () => Aiming | null | undefined;
-  /** Irgendein Fenster, Gespräch oder eine Rückfrage ist offen: Die Qualitätsmessung ruht so lange und kurz danach */ calm?(on: boolean): void; /** Rechenzeit des ganzen letzten Bildes in ms (Simulation, Oberfläche, Bild) */ load?(ms: number): void;
+  /** Irgendein Fenster, Gespräch oder eine Rückfrage ist offen: Die Qualitätsmessung ruht so lange und kurz danach */ calm?(on: boolean): void; /** Die Oberfläche deckt das Bild ganz und undurchsichtig ab: Gezeichnet wird erst wieder, wenn man es sieht */ cover?(on: boolean): void; /** Rechenzeit des ganzen letzten Bildes in ms (Simulation, Oberfläche, Bild) */ load?(ms: number): void;
   /** Bei jedem Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = diesen Takt auslassen. Fehlt die Funktion, wird jeder Takt gezeichnet. */ pace?(now: number): number;
   /** Bericht der letzten zehn Minuten als Text: Bildrate, Rechen- und Grafikzeit je Abschnitt. Ohne Namen, Konto oder Spielstand. */ report?(): string;
   /** Nur für das Messblatt (app/messen.ts): Rechenzeit nach Teilen mitschreiben und eigene Zähler in den Bericht geben */ probe?(extra: () => [string, string][]): Laps;

@@ -43,10 +43,11 @@ export class Uploads {
   private list: THREE.BufferGeometry[] = []; private known = new WeakSet<THREE.BufferGeometry>(); private carrier: THREE.SkinnedMesh | null = null;
   constructor(private scene: THREE.Scene) {}
   add(g: THREE.BufferGeometry) { if (this.known.has(g)) return; this.known.add(g); this.list.push(g); }
+  /** Es wird gerade nicht gezeichnet: Was jetzt an die Reihe käme, ginge nie hinüber und fehlte später mitten im Kampf */ held = false;
   /** Von vorn beginnen: Ausstehendes verwerfen, alles darf erneut angemeldet werden (zwischen zwei Karten wird die Grafikkarte geleert) */
   clear() { this.known = new WeakSet(); this.list.length = 0; this.carrier?.removeFromParent(); }
   /** Das nächste Netz mit dem kommenden Bild hochladen; false, wenn nichts aussteht. */
-  next(): boolean { const g = this.list.shift(); if (!g) { this.carrier?.removeFromParent(); return false; } const c = (this.carrier ??= makeCarrier()); c.geometry = g; this.scene.add(c); return true; }
+  next(): boolean { if (this.held) return false; const g = this.list.shift(); if (!g) { this.carrier?.removeFromParent(); return false; } const c = (this.carrier ??= makeCarrier()); c.geometry = g; this.scene.add(c); return true; }
 }
 function makeCarrier(): THREE.SkinnedMesh {
   const mesh = new THREE.SkinnedMesh(undefined, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })), skel = new THREE.Skeleton([], []), size = 33;
