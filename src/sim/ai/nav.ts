@@ -216,7 +216,7 @@ export class Nav {
   private jamFor(cls: number) { return cls >= TIGHT ? null : cls === 1 ? this.jamMid : this.jam; }
   /** Weglänge in Metern oder Infinity; `astray` siehe `route` */
   pathLength(ax: number, az: number, bx: number, bz: number, radius: number, key = 0, astray = false): number {
-    const r = this.route(ax, az, bx, bz, radius, key, astray); return r ? r.f.cost[r.i]! / 10 : Infinity;
+    const r = this.route(ax, az, bx, bz, radius, key, astray) ?? (astray ? this.snug(null, ax, az, bx, bz, radius, key) : null); return r ? r.f.cost[r.i]! / 10 : Infinity;
   }
   /** Hängt diese Stelle selbst am Wegenetz zu b? Anders als `pathLength`, das von einer Nische aus auch die nächste offene Zelle nimmt: Dort kommt man heraus, aber nicht wieder hinein. */
   reachable(x: number, z: number, bx: number, bz: number, radius: number): boolean {
@@ -228,6 +228,14 @@ export class Nav {
     for (const c of TRIES[cls]!) { const f = this.field(bx, bz, c, key); if (!f) return f; const i = this.start(f, ax, az, radius); if (i >= 0) return { f, i }; }
     if (astray) for (const c of TRIES[cls]!) { const f = this.field(bx, bz, c, key); if (!f) return f; const i = this.start(f, ax, az, radius, ASTRAY); if (i >= 0) return { f, i }; }
     return null;
+  }
+  /**
+   * Letzter Ausweg für mittlere Körper in einer Tasche außerhalb ihres Netzes: Ihre Startzelle läge hinter einer Mauerecke, oder sie hätten gar keinen Weg und blieben stehen.
+   * Dort führt sie das kleine Netz; ob sie durch die Lücken passen, prüfen `waypoint` und `detour` mit dem wahren Halbmesser. `null`, solange das eigene Netz sie trägt.
+   */
+  private snug(r: { f: Field; i: number } | null, ax: number, az: number, bx: number, bz: number, radius: number, key: number): { f: Field; i: number } | null {
+    const own = Math.floor(az) * this.w + Math.floor(ax); if (sizeClass(radius) !== 1 || (r && r.f.cost[own]! < INF)) return null;
+    const f = this.field(bx, bz, 0, key); return f && f.cost[own]! < INF ? { f, i: own } : null;
   }
   /** Liegt zwischen zwei nahen Punkten weder Wand noch geschlossenes Tor? */
   private touches(ax: number, az: number, bx: number, bz: number): boolean {
@@ -260,7 +268,12 @@ export class Nav {
    */
   waypoint(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): { x: number; z: number } | null | undefined {
     if (this.walkable(ax, az, bx, bz, radius) && this.sweep(ax, az, bx, bz, radius)) return { x: bx, z: bz };
-    const r = this.route(ax, az, bx, bz, radius, key, true); if (!r) return r; const f = r.f, { w, h } = this, cost = f.cost; if (cost[r.i] === 0) return { x: bx, z: bz };
+    const r = this.route(ax, az, bx, bz, radius, key, true); if (r === undefined) return r; if (r) return this.follow(r, ax, az, bx, bz, radius);
+    const s = this.snug(r, ax, az, bx, bz, radius, key); return s && this.follow(s, ax, az, bx, bz, radius);
+  }
+  /** Wegpunkt auf einem gegebenen Feld */
+  private follow(r: { f: Field; i: number }, ax: number, az: number, bx: number, bz: number, radius: number): { x: number; z: number } {
+    const f = r.f, { w, h } = this, cost = f.cost; if (cost[r.i] === 0) return { x: bx, z: bz };
     this.near = 0; this.here = Infinity;
     // Der Weg selbst, so weit man sieht
     let i = r.i, has = false, fx = 0, fz = 0;
@@ -297,8 +310,12 @@ export class Nav {
    * wirklich näher ist, und liefert die Ecken des Weges dorthin. Kostet einige Millisekunden, deshalb nur nach langem Stillstand und höchstens zehnmal je Sekunde.
    */
   detour(ax: number, az: number, bx: number, bz: number, radius: number, key = 0): number[] | null {
-    if (this.tick - this.searched < 6) return null; const r = this.route(ax, az, bx, bz, radius, key, true); if (!r) return null; this.searched = this.tick;
-    const step = 0.2, N = 34, S = N * 2 + 1, cost = r.f.cost, close = cost[r.i]! <= 10, goal = Math.max(10, cost[r.i]! - 15), from = new Int16Array(S * S).fill(-1), walk = new Uint16Array(S * S), todo = [N * S + N], at = (k: number) => ({ x: ax + ((k % S) - N) * step, z: az + (((k / S) | 0) - N) * step });
+    if (this.tick - this.searched < 6) return null; const r = this.route(ax, az, bx, bz, radius, key, true); if (r === undefined) return null; this.searched = this.tick; const s = this.snug(r, ax, az, bx, bz, radius, key);
+    return (r && this.probe(r, ax, az, bx, bz, radius)) ?? (s && (this.probe(s, ax, az, bx, bz, radius, 60) /* gleich ganz hinaus, sonst zöge ihn das eigene Netz zurück */ ?? this.probe(s, ax, az, bx, bz, radius, 30) ?? this.probe(s, ax, az, bx, bz, radius)));
+  }
+  /** `gain`: um so viel (in Zehntelmetern) muss der Restweg am Ende des Umwegs kürzer sein */
+  private probe(r: { f: Field; i: number }, ax: number, az: number, bx: number, bz: number, radius: number, gain = 15): number[] | null {
+    const step = 0.2, N = 34, S = N * 2 + 1, cost = r.f.cost, close = cost[r.i]! <= 10, goal = Math.max(10, cost[r.i]! - gain), from = new Int16Array(S * S).fill(-1), walk = new Uint16Array(S * S), todo = [N * S + N], at = (k: number) => ({ x: ax + ((k % S) - N) * step, z: az + (((k / S) | 0) - N) * step });
     from[todo[0]!] = todo[0]!; let best = -1, bv = Infinity;
     for (const k of todo) {
       const w = walk[k]!; if (w * 2 >= bv) break; const p = at(k), cx = Math.floor(p.x), cz = Math.floor(p.z), e = hypot(p.x - bx, p.z - bz);

@@ -12,7 +12,7 @@ import { propGeometry } from '../src/render/props';
 import { footprint } from '../src/render/props/footprint';
 import { bodiesOf, bodyDist } from '../src/sim/colliders';
 import { resolveCircle } from '../src/sim/movement';
-import { table } from '../tools/colliders';
+import { HAND, table } from '../tools/colliders';
 import { HERO, survey } from './karten.survey';
 import { generateLevel } from '../src/sim/world/generator';
 
@@ -46,6 +46,7 @@ describe('Hindernisse sind sichtbar', () => {
 
 describe('Kollisionsformen', () => {
   it.runIf(process.env.COLLIDERS)('erzeugt die Tabelle neu', () => { writeFileSync('src/data/colliders.ts', table()); }, 1800000);
+  it('von Hand festgelegte Körper stehen in der Tabelle', () => { for (const [k, f] of Object.entries(HAND)) expect(COLLIDERS[k as PropKind], k).toEqual(f); });
   const forms = Object.entries(COLLIDERS).flatMap(([kind, list]) => list!.map((f, variant) => ({ name: `${kind} ${variant}`, kind: kind as PropKind, variant, f })));
   const prop = (kind: PropKind, variant: number, o: Partial<PropPlacement> = {}): PropPlacement => ({ kind, variant, x: 0, z: 0, rot: 0, scale: 1, collide: 1, ...o });
   it('decken sich mit den gezeichneten Modellen', () => {

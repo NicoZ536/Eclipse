@@ -292,7 +292,7 @@
 
 /* ---- Titel und große Augenblicke */
 /* Ansagen: ein fester Platz unter Auftrag und Bossleiste, gemessen in hud.ts (--say-*). Großes steht in der Bildmitte. */
-.titles{position:absolute;left:var(--say-x,50%);top:var(--say-y,6.4rem);width:0;transition:opacity .2s}.titles.big{left:0;right:0;width:auto;top:20%}.titles.held{opacity:0!important}
+.titles{position:absolute;left:var(--say-x,50%);top:var(--say-y,6.4rem);width:0;transition:opacity .2s}.titles.big{left:0;right:0;width:auto;top:20%}/* schmal reicht der Ortsname bis unter die Karte und ihre Tasten */@media (max-width:1040px){#ui:not(.phone) .titles.big{top:max(20%,20rem)}}.titles.held{opacity:0!important}
 .titles:not(.big) .zone{max-width:min(var(--say-w,30rem),34rem)}.titles .zone.toast{padding:.3rem .9rem .36rem;background:#0b0a10e6;border:solid var(--fine);border-width:1px 0;-webkit-text-stroke:0;text-wrap:balance}.titles .toast p{font-size:1.02em;line-height:1.22;color:inherit;-webkit-text-stroke:0}
 .zone{position:absolute;left:50%;top:0;width:max-content;max-width:min(52rem,92vw);transform:translateX(-50%);text-align:center;animation:soft-in .3s ease-out;transition:opacity .25s}.zone.out{opacity:0}
 .zone h2{font-size:2.7em;-webkit-text-stroke-width:5px}.zone h3{font-size:1.55em;-webkit-text-stroke-width:4px}.zone p{color:var(--moon);font-weight:500;font-size:1.15em;-webkit-text-stroke-width:2px}
@@ -331,7 +331,7 @@
 .rd-all{position:absolute;inset:0;width:100%;padding:0;background:none;border:0;cursor:inherit;-webkit-tap-highlight-color:transparent}/* Die Oberfläche lässt Berührungen sonst zum Spiel durch */.reading:is(.ready,.held) .rd-all,.reading.ready .rd-pick{pointer-events:auto;touch-action:manipulation}
 .rd-pick{position:absolute;left:0;top:0;display:none;padding:0;background:none;border:0;cursor:inherit;-webkit-tap-highlight-color:transparent}.reading.ready .rd-pick{display:block}@media(hover:hover){.rd-pick:hover{box-shadow:0 0 0 2px var(--moon),0 0 18px 2px #ffe2a899}}
 .rd-shade{position:absolute;inset:0;background:#0b0a10;opacity:0;pointer-events:none}.rd-photo{position:absolute;left:0;top:0;max-width:none;opacity:0;pointer-events:none;will-change:transform;backface-visibility:hidden}.rd-photo img{display:block;width:100%;height:100%}.rd-taken{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;color:#3b3340;font-family:'Caveat Brush',var(--text);line-height:1;white-space:nowrap}.reading.held .rd-photo{filter:drop-shadow(0 14px 22px #000a)}
-.rd-hint{position:absolute;left:calc(var(--sl) + 1rem);bottom:calc(var(--sb) + 1rem);margin:0;padding:.5rem .8rem;color:var(--moon);background:var(--void);font:600 .95rem/1.2 var(--text);opacity:0;transition:opacity .4s;pointer-events:none}.reading.ready:not(.tried) .rd-hint{opacity:1}
+.rd-hint{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:60vw;bottom:calc(var(--sb) + 1rem);margin:0;padding:.5rem .8rem;color:var(--moon);background:var(--void);font:600 .95rem/1.2 var(--text);opacity:0;transition:opacity .4s;pointer-events:none}.reading.ready:not(.tried) .rd-hint{opacity:1}
 .rd-back{position:absolute;right:calc(var(--sr) + 1rem);bottom:calc(var(--sb) + 1rem);display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 1.1rem;color:var(--moon);background:var(--void);border:1px solid var(--fine);font:700 1rem/1.1 var(--text);pointer-events:none}
 @media(orientation:portrait){.rd-back{right:50%;transform:translateX(50%);bottom:calc(var(--sb) + 3.5rem)}.rd-hint{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 7.2rem);width:max-content;max-width:90vw}}
 /* Beim Streicheln gehört das Bild den Katern; Stick und Tasten bleiben bedienbar */
@@ -350,7 +350,7 @@
 .hud.cinema :is(.barks,.hud-tc,.titles,.hud-tr,.partner,.hud-party,.feed,.v-extra,.soc-lines,.soc-key){opacity:0;transition:opacity .2s}
 .hint{position:absolute;left:50%;bottom:calc(var(--sb) + 13.2rem);transform:translateX(-50%);width:max-content;max-width:min(38rem,92vw);padding:.4rem 1.1rem;text-align:center;text-wrap:balance;font-size:1.08rem;line-height:1.3;background:var(--pl-2);border:solid var(--line);border-width:1px 0;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}.hint.on{opacity:1;visibility:visible;transition:opacity .2s}
 .hint kbd{font-size:.9rem;margin:0 .12rem;vertical-align:middle;background:var(--paper);color:var(--ink)}.busy :is(.hint,.prompt,.barks){visibility:hidden}
-.fps{position:absolute;left:var(--left);bottom:.5rem;margin-left:6rem;font-size:.86rem;color:var(--mist)}
+.fps{position:absolute;left:var(--left);bottom:.5rem;margin-left:6rem;font-size:.86rem;color:var(--mist)}/* schmal reichen die Plätze bis an den Rand */@media (max-width:1040px){#ui:not(.phone,.touch) .fps{bottom:auto;top:calc(var(--top) + 9rem);margin-left:0}}
 .touch .hud.dead .fps{left:var(--left);transform:none}.touch .fps{margin:0;left:50%;bottom:max(.3rem,var(--sb));transform:translateX(-50%)}
 .in-game .toasts{left:var(--say-x,50%);top:var(--say-y,calc(var(--st) + 6.4rem));width:min(var(--say-w,34rem),34rem)}
 

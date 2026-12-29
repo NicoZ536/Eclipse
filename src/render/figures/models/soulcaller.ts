@@ -8,9 +8,10 @@ import type { FigureLook } from '../../../contracts/sim';
 import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
-import { STUN_STAFF, type ClipSet, type StanceOverride, type StyleId } from '../anim/clips';
+import { STUN_STAFF, type ClipSet, type Own, type StanceOverride, type StyleId } from '../anim/clips';
 import { bipedCaps } from '../anim/chains';
-import { STATES } from '../anim/reactions';
+import { STAGGERS, STAGGERS2, STATES, type Side } from '../anim/reactions';
+import type { Move } from '../anim/strikes';
 import { arm, bone, boot, cloth, fist, glow, leather, leg, neck, tinted, torso } from '../parts/body';
 import { belt, cape, capeChains, cowl, skirtChains } from '../parts/gear';
 import { BUILDS, fitting, outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
@@ -37,7 +38,11 @@ const PULLED: ClipSet = {
 PULLED.castUp = PULLED.summon!;
 /** Auf dem Knie stützt er sich auf sein Gerät und hält es neben der Kapuze, statt es quer davor zu legen */
 { const m = STATES.downed![0]!; PULLED.downed = { ...m, k: m.k.map((q) => (q.R ? { ...q, R: [-0.56, -0.56, 0.4] as V3, dR: [-0.22, 0.95, 0.12] as V3 } : q)) }; }
-const PROPPED: ClipSet = { ...PULLED, stun: STUN_STAFF };
+/** Wankt er, hält er sein Gerät von sich: Die Kapuze sinkt tief, ein schwerer Kopf an Stab oder Totem steckte sonst darin */
+const reel = (l: Record<Side, readonly Move[]>): Own => { const wide = (m: Move): Move => ({ ...m, k: m.k.map((q) => (q.R ? { ...q, R: [Math.min(q.R[0], -0.78), q.R[1], q.R[2] * 0.7] as V3, dR: [-0.55, 0.8, 0.2] as V3 } : q)) }), side = { front: l.front.map(wide), back: l.back.map(wide), left: l.left.map(wide), right: l.right.map(wide) }; return { ...side.front[0]!, side }; };
+const TOTEM: ClipSet = { ...PULLED, stagger: reel(STAGGERS) }, PROPPED: ClipSet = { ...PULLED, stun: STUN_STAFF, stagger: reel(STAGGERS2) };
+/** Das Buch liegt kniend neben dem vorderen Knie, breite Rollen reichten sonst in die Robe */
+const BOOK: ClipSet = { ...PULLED, downed: { ...PULLED.downed!, k: PULLED.downed!.k.map((q) => (q.L ? { ...q, L: [0.5, -0.3, 0.6] as V3 } : q)) } };
 
 function soulcaller(look: FigureLook, detail: number): FigureModel {
   const g = outfit(look), t = look.armorTier, wt = look.weaponTier, w = look.weapon;
@@ -99,7 +104,7 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   else s.weapon('R', (k) => { if (g.weapon) { s.at([0, 0, 0], [0, 0, 0], [1.3, 1, 1.3], () => wield(s, k, g.weapon!, g.weapon!.look.main, [0, PI / 2, 0], 1.08)); tip = 0.96; } else s.at([0, 0, 0], [0, 0, 0], [1.3, 1, 1.7], () => { tip = soulstaff(s, k, wt, rags); }); });
   const id = { hang: rig.id('x_hang'), fanL: rig.id('x_fanL'), fanR: rig.id('x_fanR'), soul: rig.id('x_soul0'), book: rig.has('x_book') ? rig.id('x_book') : -1, lay: style === 'staff' ? 2.3 : 0 };
   const hand: StanceOverride = style === 'staff' ? { R: [-0.74, -0.18, 0.42], dR: [-0.2, 0.82, -0.52] } : style === 'focus' ? { L: [0.14, -0.4, 0.62], dL: [0.1, 0.05, 1], R: [-0.42, -0.78, 0.44] } : { R: [-0.66, -0.48, 0.5], dR: [-0.5, 0.84, -0.12] };
-  return { key: `soulcaller|${w}|${t}|${wt}`, dye: { '#6c6a78': ROBE[t]![0], '#4a4a58': ROBE[t]![1] }, geometry: s.finish(), rig, capsules: bipedCaps(rig, 0.12), style, height: 1.95, size: 1.1, tip: [0, 0, tip], clips: w === 'soulstaff' ? PROPPED : PULLED, stance: { ...STANCE, ...hand }, gait: { swing: 0.55, swingR: w === 'soulstaff' ? 0.1 : w === 'cursedbook' ? 0.2 : 0.4, sway: 1.35, bob: 0.55, lift: 0.7, stride: 0.95, lean: 0.8 }, opts: { handL: w === 'cursedbook' ? 'up' : 'grip', wide: -0.005, reach: tip + (style === 'staff' ? 0.9 : style === 'totem' ? 0.14 : 0) }, extra: (x) => haunt(x, id) };
+  return { key: `soulcaller|${w}|${t}|${wt}`, dye: { '#6c6a78': ROBE[t]![0], '#4a4a58': ROBE[t]![1] }, geometry: s.finish(), rig, capsules: bipedCaps(rig, 0.12), style, height: 1.95, size: 1.1, tip: [0, 0, tip], clips: w === 'soulstaff' ? PROPPED : w === 'totem' ? TOTEM : BOOK, stance: { ...STANCE, ...hand }, gait: { swing: 0.55, swingR: w === 'soulstaff' ? 0.1 : w === 'cursedbook' ? 0.2 : 0.4, sway: 1.35, bob: 0.55, lift: 0.7, stride: 0.95, lean: 0.8 }, opts: { handL: w === 'cursedbook' ? 'up' : 'grip', wide: -0.005, reach: tip + (style === 'staff' ? 0.9 : style === 'totem' ? 0.14 : 0) }, extra: (x) => haunt(x, id) };
 }
 const q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 const CASTS = new Set(['cast', 'castUp', 'castGround', 'channel', 'summon', 'shout', 'heavy', 'attack1', 'attack2', 'attack3']);

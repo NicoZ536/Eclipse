@@ -30,6 +30,13 @@ describe('Zustände der Musik', () => {
   });
 });
 
+describe('Akzente auf dem Schlag', () => {
+  const beats = (now: number) => (_u: unknown, lead: number) => Math.ceil((now + lead) / 0.5 - 1e-9) * 0.5;
+  it('liegt die Datei noch undekodiert im Vorrat, kommt der Akzent auf dem nächsten Schlag, der zu schaffen ist, statt daneben; fehlt sie ganz, wartet er nur einmal', () => {
+    for (const [ready, at] of [[true, 1], [false, 1.5]] as const) { const s = new Score(() => 0); s.cleared('geraeumt', 0.95); let got = null; for (let now = 0.95; now < 3 && !got; now += 1 / 60) got = s.take(now, beats(now), undefined, () => ready); expect(got?.at).toBeCloseTo(at, 6); }
+  });
+});
+
 describe('Musik der Aufträge', () => {
   it('Geleit: ruhiges Bett ohne lange Stille; steht es schlecht um den Schützling, bleibt Spannung', () => {
     const m = make(); for (let i = 0; i < 40; i++) { const r = m.run({ quest: 'calm' }, 10); expect(r).toMatchObject({ state: 'roam', level: 0, bed: -4 }); } expect(m.run({ quest: 'chase' }, 6).state).toBe('tense'); expect(m.run({ quest: 'calm', danger: 0.4 }, 1).level).toBe(1);

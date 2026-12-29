@@ -59,7 +59,8 @@ export function stow(s: Sculpt, g: Fitted, b: BodyFit | null, f: { hip: V3; back
     const rigid = (o: Pin) => fit(s, g, g.look.main, b, o.limb, o.side ?? 1, () => b.pin(o), false), back = b.build.cloak, side = f.hip[0] > 0 ? 1 : -1;
     if (isShield(g)) return rigid({ limb: 'trunk', angle: Math.PI, y: 0.04, k: 0.92, turn: Math.PI, lean: 0.22, off: back, ...(s.rig.has('capeb0') ? { on: 'capeb0' } : {}) });
     if (g.kind === 'Feldzeichen') return rigid({ limb: 'trunk', angle: 2.5, y: 0.3, k: 1.25, turn: 0.25, lean: -0.12, roll: -0.16, off: back });
-    if (g.kind === 'Rauchmantel') return fit(s, g, g.look.main, b, 'trunk', 1, () => b.back({ y: -0.04, k: 1.05, flat: importedName('items', g.id) ? 1 : CLOAK_FLAT, off: back, top: 0.16 }));
+    // Netze aus einer Datei sitzen starr: Gebogen klafften ihre Kanten. Die Baupläne folgen dem Rücken, mit Innenseite, denn neben Armen und Beinen sieht man sie von vorn
+    if (g.kind === 'Rauchmantel') return importedName('items', g.id) ? rigid({ limb: 'trunk', angle: Math.PI, y: 0, k: 1.05, turn: Math.PI, lean: 0.1, off: back }) : fit(s, g, g.look.main, b, 'trunk', 1, () => b.back({ y: -0.04, k: 1.05, flat: CLOAK_FLAT, off: back, top: 0.16 }), false);
     if (g.kind === 'Maske') return rigid({ limb: 'head', angle: 1.3, y: 0.05, k: 0.56, turn: 1.3, lean: -0.2 });
     if (f.float) { const free = f.float; return fit(s, g, g.look.main, b, 'trunk', 1, () => b.float([free * 0.6, 0.12, 0.2], { k: 0.72, turn: free * 0.25, lean: -0.25 }), false); }
     const hang = () => rigid({ limb: 'thigh', side, angle: f.hang ?? 1.15, y: -0.12, k: 0.78, turn: 0.95 }); return side > 0 ? hang() : s.right(hang);
