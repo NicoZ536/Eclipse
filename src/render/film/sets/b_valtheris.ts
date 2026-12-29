@@ -1,6 +1,145 @@
-/** Schauplatz `b_valtheris`: Aufbruch zum Gefallenen Wächter. Paket Z1, noch Gerüst: Das Paket ersetzt `draftSet` durch seinen eigenen Bau (docs/befunde/filme-anleitung.md). */
-import { DAWN } from '../moods';
-import { draftSet } from './draft';
+/** Schauplatz `b_valtheris`: das Königstor am Abend des Angriffs und hundert Jahre später. Das Tor steht bei z = −5, die Stadt liegt vorn (+z), hinter dem Tor führt ein Gang zu den Kellern (−z). */
+import * as THREE from 'three';
+import { noise3 } from '../../core/noise';
+import { THEMES } from '../../environment/theme';
+import { SURF } from '../../geo/Geo';
+import { box, ico, lathe, plate, tube } from '../../geo/Part';
+import { C, type Pose } from '../../figures/anim/pose';
+import type { Steps } from '../../figures/core/tables';
+import type { FigureModel } from '../../figures/model';
+import { act, breathe, tremble } from '../act';
+import { living } from '../cast/beasts';
+import { captains, guardBody, type Glut } from '../cast/captain';
+import { asActor, wake } from '../cast/kit';
+import { GATE } from '../moods';
+import { acting, type Hands, type Puppet, type Role } from '../puppet';
+import type { FilmStage, Mood } from '../stage';
+import { kit, mix, named, own, PI, rng, SetBase, smooth, type Shot } from './common';
 import type { Make } from './index';
 
-export const build: Make = (st, cast) => draftSet(st, cast, DAWN);
+const T = THEMES.valtheris, BIG = 0.93, DOOR = -5, HALF = 2.1, BASE = 2.7;
+/** Der Abend des Angriffs: Rauch, darunter der Schein der brennenden Stadt */
+const FIRE: Mood = { ...GATE, sky: { ...GATE.sky, zen: '#1c1730', mid: '#6b3440', hor: '#e8813a', lit: '#e08a52', clouds: 0.8, stars: 0.1, r: 0.075, halo: 0.5 }, disc: [0.42, 0.5, -1], key: [0.62, 0.62, 0.75], keyC: '#ffb46c', keyI: 2.7, amb: '#8a7ab0', ambG: '#8a4c34', ambI: 0.85, fog: '#7a4038', near: 12, far: 52, wind: 1.3, exposure: 1.02, lo: '#1c0d1a', hi: '#ffe8c4', sat: 1.1, drift: { vel: [0.5, 0.9, -0.3], size: 0.013, color: '#ffa544', box: 8, sway: 0.4, light: 1, k: 1, long: 1.5, n: 0.7 } };
+/** Hundert Jahre Stille: kalt, blass, Staub in der Luft */
+const DUST: Mood = { ...GATE, sky: { ...GATE.sky, zen: '#171530', mid: '#4a4068', hor: '#8c7490', clouds: 0.45, stars: 0.6 }, disc: [0.42, 0.5, -1], key: [0.62, 0.62, 0.75], keyC: '#cfc8f0', keyI: 2, amb: '#8580b4', ambG: '#5a5068', ambI: 0.85, fog: '#6a5f84', near: 7, far: 36, wind: 0.5, sat: 0.86, drift: { vel: [0.12, -0.12, 0.08], size: 0.013, color: '#cfc4b4', box: 6, sway: 0.5, light: 0, k: 1, long: 1, n: 1 } };
+
+/** Wer flieht: Modell, Spur (x), Start (z), Tempo. Der Vorletzte hält das Kind an der Hand, der Letzte bleibt stehen */
+type Run = { id: string; x: number; z: number; v: number; look?: number };
+const FOLK: Run[] = [{ id: 'npc_woodcutter_painter', x: 0.45, z: -0.6, v: 3 }, { id: 'woman', x: 1.55, z: 1.6, v: 3.1, look: 1 }, { id: 'npc_woodcutter_pilgrim', x: 0.3, z: 3.5, v: 2.75 }, { id: 'npc_woodcutter2', x: 1.05, z: 6.2, v: 3 }, { id: 'npc_kid1', x: 0.42, z: 6.2, v: 3 }, { id: 'npc_woodcutter_smith1', x: 1.6, z: 9.2, v: 3.3, look: -1 }, { id: 'npc_kid', x: 0.5, z: 11.5, v: 2.6 }];
+const KID = 6, LEAD = 3, SMALL = 4;
+/** Hauptmann neben dem Tor: winkt die Leute durch. Links von ihm (+x) ist der Weg */
+const STAND = { hip: [0, -0.05, 0], hipR: [0, 0, 0], spine: [0.02, 0, 0], chest: [0.02, 0.05, 0], head: [0.02, 0, 0], R: [-0.32, -0.42, 0.52], dR: [-0.05, -1, 0.03], L: [0.42, -0.62, 0.3], dL: [0, 0.5, 0.9], fR: [-0.08, 0, -0.06, 0, -0.2], fL: [0.1, 0, 0.1, 0, 0.25] } as const, st0 = STAND as unknown as Parameters<typeof act>[0];
+const WAVE = act(st0, [
+  { t: 0, head: [0, 0.5, 0], L: [0.72, -0.05, 0.6], chest: [0.02, 0.25, 0] }, { t: 0.55, L: [0.98, -0.02, -0.1], dL: [0.4, 0.4, -0.6], chest: [0, 0.42, 0.03], head: [0, 0.75, 0.04] }, { t: 1.25, L: [0.66, -0.12, 0.66], dL: [0, 0.5, 0.9], chest: [0.03, 0.2, 0], head: [0.05, 0.35, 0] },
+  { t: 1.85, L: [0.99, 0, -0.14], dL: [0.4, 0.4, -0.6], chest: [0, 0.45, 0.04], head: [0, 0.8, 0.05] }, { t: 2.7, L: [0.64, -0.2, 0.62], dL: [0, 0.5, 0.9], chest: [0.04, 0.12, 0], head: [0.03, 0.1, 0] }, { t: 3.3, L: [0.97, 0.02, -0.05], dL: [0.4, 0.4, -0.6], chest: [0, 0.4, 0.03], head: [0.02, 0.55, 0.04] }, { t: 4.3, L: [0.6, -0.4, 0.5], dL: [0, 0.5, 0.9], chest: [0.05, 0.1, 0], head: [0.06, 0.2, 0] }, { t: 6.4, head: [0.12, 0.3, 0] }]);
+/** Kniet vor dem Kind, spricht mit ihm, schickt es los */
+const KNEEL = act({ ...st0, hip: [0, -0.46, 0.02], spine: [0.12, 0, 0], chest: [0.1, 0.05, 0], head: [0.12, 0, 0], R: [-0.36, -0.12, 0.58], L: [0.1, -0.35, 0.75], dL: [0, 0.2, 1], fR: [-0.08, 0.07, -0.42, 1.25, -0.1], fL: [0.12, 0, 0.36, 0, 0.12] }, [
+  { t: 0 }, { t: 0.9, head: [0.2, 0.04, 0.05], chest: [0.14, 0.05, 0] }, { t: 1.7, head: [0.14, -0.04, -0.03] }, { t: 2.3, head: [0.24, 0, 0], spine: [0.16, 0, 0] }, { t: 2.65, head: [0.12, 0, 0.02] }, { t: 3.4, chest: [0.04, 0.3, 0], L: [0.72, -0.5, 0.45], dL: [0.6, 0.2, 0.4], head: [0.04, 0.35, 0] }, { t: 4.8, head: [0, 0.55, 0], L: [0.6, -0.4, 0.4] }]);
+/** Der Gang vor das Tor: Schwert geschultert neben sich, dann stellt er es ab */
+const TURN = act({ ...st0, R: [-0.42, -0.5, 0.4], dR: [-0.1, 0.92, -0.3], L: [0.3, -0.85, 0.12] }, [{ t: 0, head: [0, 0.35, 0] }, { t: 0.7, head: [0, 0.8, 0], chest: [0, 0.3, 0] }, { t: 1.5, head: [0, 0.1, 0], chest: [0.02, 0, 0] }, { t: 2.1 }, { t: 2.55, R: [-0.36, -0.1, 0.6], dR: [-0.05, 0.3, 0.9], spine: [-0.04, 0, 0] }, { t: 2.95, R: [-0.34, -0.36, 0.56], dR: [-0.05, -1, 0.03], hip: [0, -0.12, 0], spine: [0.12, 0, 0], head: [0.18, 0, 0] }, { t: 3.4, hip: [0, -0.05, 0], spine: [0.02, 0, 0], head: [-0.03, 0, 0], L: [0.36, -0.75, 0.2] }, { t: 4.4 }]);
+/** Der Schwur; am Ende genau die Haltung, in der er hundert Jahre später noch steht */
+const OATH = act({ ...st0, L: [0.12, -0.55, 0.62], dL: [-0.3, 0.9, 0.3], head: [0.34, 0.08, 0], chest: [0.06, 0.05, 0] }, [{ t: 0 }, { t: 1, head: [0.38, 0.1, 0.02] }, { t: 1.7, head: [0.1, 0.02, 0], chest: [-0.02, 0, 0] }, { t: 2.3, head: [-0.03, 0, 0], chest: [-0.05, 0, 0], spine: [-0.02, 0, 0] }, { t: 4.4, head: [-0.02, 0.02, 0] }, { t: 5.8, head: [0.1, 0, 0], chest: [0.02, 0, 0], spine: [0.02, 0, 0] }]);
+/** Jahre haben ihn sinken lassen, dann hebt er den Kopf */
+const WAKE = act({ ...st0, L: [0.12, -0.55, 0.62], dL: [-0.3, 0.9, 0.3], head: [0.24, 0, 0.03], chest: [0.07, 0, 0], spine: [0.04, 0, 0], hip: [0, -0.07, 0] }, [{ t: 0 }, { t: 3.7 }, { t: 4.05, head: [0.2, 0.03, 0.06] }, { t: 5, head: [-0.02, 0, 0], chest: [-0.02, 0, 0], spine: [0, 0, 0], hip: [0, -0.04, 0] }, { t: 7.5, head: [-0.05, 0.02, 0], chest: [-0.04, 0, 0] }]);
+/** Das Kind: bleibt stehen, sieht hoch, nickt, läuft los */
+const CHILD = act({ hip: [0, -0.02, 0], spine: [0.02, 0, 0], chest: [-0.02, 0, 0], head: [-0.12, 0, 0], R: [-0.16, -0.72, 0.45], dR: [0, 0.4, 0.9], L: [0.16, -0.72, 0.45], dL: [0, 0.4, 0.9], fR: [-0.03, 0, -0.03, 0, -0.1], fL: [0.03, 0, 0.03, 0, 0.1] }, [{ t: 0 }, { t: 1.2, head: [-0.16, 0, 0.06] }, { t: 2.3, head: [-0.1, 0, 0] }, { t: 2.6, head: [0.14, 0, 0] }, { t: 2.85, head: [-0.1, 0, 0] }, { t: 3.1 }]);
+/** durch die Stäbe schauen */
+const PEER = act({ hip: [0, -0.02, 0], spine: [0.02, 0, 0], chest: [0, 0, 0], head: [-0.14, 0, 0], R: [-0.17, -0.85, 0.2], dR: [0, 0, 1], L: [0.17, -0.85, 0.2], dL: [0, 0, 1], fR: [-0.03, 0, -0.03, 0, -0.1], fL: [0.03, 0, 0.03, 0, 0.1] }, [{ t: 0 }, { t: 1.25, head: [-0.16, 0, 0] }, { t: 1.45, head: [0.12, 0, 0], hip: [0, -0.1, -0.08], chest: [0.12, 0, 0], R: [-0.2, -0.45, 0.4], L: [0.2, -0.45, 0.4] }, { t: 2.3, head: [-0.14, 0, 0], hip: [0, -0.02, 0], chest: [0, 0, 0], R: [-0.17, -0.7, 0.35], L: [0.17, -0.7, 0.35] }]);
+/** Soldaten mit Fackel in der Linken */
+const MARCH = act({ hip: [0, -0.03, 0], spine: [0.08, 0, 0], chest: [0.06, 0, 0], head: [0, 0, 0], R: [-0.24, -0.5, 0.42], dR: [-0.1, 0.95, 0.2], L: [0.36, 0.34, 0.62], dL: [0, 1, 0.1], fR: [-0.08, 0, -0.1, 0, -0.2], fL: [0.08, 0, 0.12, 0, 0.2] }, [{ t: 0 }]);
+const FOES: [string, number, number][] = [['sol_pike', -2.1, 12.6], ['sol_crossbow', 0.2, 13.8], ['sol_pike', 2.2, 12.9], ['sol_pike', 3.9, 14.4]];
+/** Wann das Fallgitter in Einstellung 3 unten aufschlägt */ const DROP = 1.3;
+
+/** Kleid und Haube in anderen Farben: eine Bürgerin von Valtheris */
+function townswoman(m: FigureModel): FigureModel {
+  const g = m.geometry.clone(), col = g.getAttribute('color') as THREE.BufferAttribute, c = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 }, ix = g.getAttribute('skinIndex'), names = m.rig.names;
+  for (let i = 0; i < col.count; i++) { c.setRGB(col.getX(i), col.getY(i), col.getZ(i)).getHSL(hsl); if (hsl.h > 0.55 && hsl.h < 0.75 && hsl.s > 0.08) c.setHSL(0.03, 0.42, hsl.l * 0.95); else if (names[ix.getX(i)] === 'head' && hsl.l > 0.72) c.setHSL(0.1, 0.5, hsl.l * 0.62); else continue; col.setXYZ(i, c.r, c.g, c.b); }
+  return { ...asActor(m), key: 'film_townswoman', geometry: g };
+}
+
+export class KingsGateSet extends SetBase {
+  private alive!: Puppet; private dead!: Puppet; private folk: Puppet[] = []; private foes: Puppet[] = []; private torch: THREE.Mesh[] = []; private grid!: THREE.Mesh; private then = new THREE.Group(); private now = new THREE.Group(); private hall = new THREE.Group(); private town = new THREE.Group(); private shard!: THREE.Mesh; private cellar!: THREE.Mesh; private motes!: THREE.InstancedMesh; private glut: Glut = { heart: 0, eyes: 0, blade: 0 }; private cut = ''; private live = 0; private a = new THREE.Vector3(); private b = new THREE.Vector3(); private q = new THREE.Quaternion(); private e = new THREE.Euler();
+  static *build(st: FilmStage): Steps<KingsGateSet> {
+    const s = new KingsGateSet(st), r = rng(23), k = kit(T, 9), g = k.g, stone = k.stone({ topAmt: 0.25 }); s.group.add(s.then, s.now, s.hall, s.town);
+    st.mesh(st.land((x, z) => (noise3(x * 1.3, 2, z * 1.3, 4) - 0.5) * 0.05, -22, 22, -18, 26, 44, 44, { c: '#8a8496', lo: '#3c364c', vary: 0.1, surf: SURF.stone }), s.group, false); yield;
+    // Platten auf dem Platz, Tor mit Bogen, Flügelmauern und zwei Türmen
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 10; j++) { const x = (i - 4) * 1.3 + (j % 2 ? 0.4 : 0), z = 5.4 - j * 1.15; g.add(box(1.24, 0.1, 1.08, 0.025).rough(0.012, 3, i * 9 + j).rotY(r.range(-0.015, 0.015)).move(x, -0.075 + r.range(-0.012, 0.012), z), stone); }
+    for (const x of [-1, 1]) { k.masonry(2.6, 8, 2, stone, { x: x * (HALF + 1.3), z: DOOR, bh: 0.62, bw: 1.05 }); g.add(box(0.5, BASE + 0.1, 2.3, 0.05).move(x * (HALF + 0.12), 0, DOOR), stone); g.add(box(0.8, 0.34, 2.5, 0.06).move(x * (HALF + 0.18), BASE, DOOR), stone); g.add(lathe([[2.5, -0.2], [2.25, 0.5], [2.1, 9.4], [2.5, 10], [2.5, 11]], 14).move(x * 6.9, 0, DOOR - 0.6), stone); for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2; g.add(box(0.8, 0.8, 0.5, 0.05).rotY(a).move(x * 6.9 + Math.sin(a) * 2.2, 11, DOOR - 0.6 + Math.cos(a) * 2.2), stone); } k.masonry(14, 6.6, 1.6, stone, { x: x * 15.6, z: DOOR - 0.6, bh: 0.7, bw: 1.3 }); } yield;
+    for (let i = 0; i < 13; i++) { const a = (i / 12) * PI; g.add(box(0.6, 0.72, 2.3, 0.05).rotZ(a - PI / 2).move(Math.cos(a) * HALF, BASE + 0.3 + Math.sin(a) * HALF, DOOR), stone); } k.masonry(HALF * 2 + 1, 3.4, 1.9, stone, { y: 4.7, z: DOOR, bh: 0.56, bw: 1, hole: (x, y) => Math.hypot(x, y + 4.7 - BASE - 0.3) < HALF + 0.55 }); for (let i = 0; i < 6; i++) g.add(box(0.95, 0.9, 1.9, 0.06).move(-4 + i * 1.6, 8, DOOR), stone); g.add(box(9.8, 0.3, 2.3, 0.06).move(0, 7.8, DOOR), stone);
+    { const m = k.metal({ c: '#c79a4c' }); for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2, l = i % 2 ? 0.34 : 0.5; g.add(plate([[-0.07, 0.34], [0.07, 0.34], [0, 0.34 + l]], 0.06, 0.01).rotZ(a).move(0, 6.55, DOOR + 1.02), m); } g.add(lathe([[0, 0.1], [0.24, 0.08], [0.32, 0]], 16).rotX(PI / 2).move(0, 6.55, DOOR + 1), m); } st.mesh(g, s.group); yield; // die Sonne über dem Tor
+    // Fallgitter, eigenes Netz
+    const f = kit(T, 4), iron = f.metal({ c: '#6d6a78', lo: '#2b2836' }); for (let i = 0; i < 9; i++) f.g.add(box(0.1, 4.9, 0.1, 0.012).move(-1.92 + i * 0.48, 0.16, 0), iron); for (let i = 0; i < 9; i++) f.g.add(box(0.1, 0.2, 0.1).taper(0, 0.2, 0.05, 1).move(-1.92 + i * 0.48, -0.03, 0), iron); for (let i = 0; i < 6; i++) f.g.add(box(HALF * 2, 0.11, 0.07, 0.012).move(0, 0.55 + i * 0.78, 0.045), iron); s.grid = st.mesh(f.g, s.group); s.grid.position.z = DOOR + 0.1; yield;
+    // Gang hinter dem Tor
+    const h = kit(T, 6), dark = h.stone({ topAmt: 0, c: '#857c88' }); for (const x of [-1, 1]) h.masonry(9, 3, 0.8, dark, { x: x * (HALF + 0.42), z: DOOR - 5.4, ry: PI / 2, bh: 0.55, bw: 1 }); for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) { const a = (i / 8) * PI; h.g.add(box(0.95, 0.3, 1.84, 0.03).rotZ(a - PI / 2).move(Math.cos(a) * (HALF + 0.2), 3 + Math.sin(a) * (HALF + 0.2), DOOR - 1.9 - j * 1.8), dark); } h.masonry(6, 5.6, 0.5, dark, { z: DOOR - 10.2, bh: 0.55, bw: 1, hole: (x, y) => Math.abs(x) < 1.1 && y < 2.5 }); h.g.add(box(4, 4, 0.2).move(0, -0.2, DOOR - 13.6), { c: '#120d18', lo: '#0a0810', noAo: true }); st.mesh(h.g, s.hall); yield;
+    const low = kit(T, 8); low.g.add(box(2.6, 2.8, 0.2).move(0, 0, DOOR - 13.4), low.glow('#a8481c', 0.5)); s.cellar = st.mesh(low.g, s.then, false); /* unten in den Kellern brennt Licht */ const lamp = kit(T, 7); for (const [x, z] of [[-1.98, -7.4], [1.98, -9.6]] as const) { lamp.g.add(tube([[x, 1.75, z], [x - Math.sign(x) * 0.2, 2.02, z]], [0.03, 0.04], 6), lamp.wood()); lamp.flame(x - Math.sign(x) * 0.22, 2, z, 0.19, '#ff9a34'); lamp.flame(x - Math.sign(x) * 0.2, 2, z + 0.03, 0.12, '#ffc258'); } st.mesh(lamp.g, s.then, false); yield;
+    // Die Stadt davor: Giebelhäuser, aus denen es brennt (nur im Blick aus dem Gang)
+    const t = kit(T, 12), wall = t.stone({ c: '#6e6072', lo: '#2a2230', topAmt: 0 }), roof = { c: '#4a3346', lo: '#1c1222', surf: SURF.stone }, glow = t.glow('#ff9a3c', 1, { flicker: true }); for (const [x, z, w, y, a] of [[-9, 15, 5, 4.6, 0.3], [-4.2, 21, 4.6, 6.2, 0.1], [1.6, 24, 5, 5, -0.1], [6.8, 20, 4.8, 6.6, -0.2], [11, 14, 5, 4.4, -0.4], [-14, 21, 6, 7.6, 0.2], [15.4, 22, 6, 7, -0.2]] as const) { const at = (p: ReturnType<typeof box>) => p.rotY(a + PI).move(x, 0, z); t.g.add(at(box(w, y, 4.4, 0.05)), wall); t.g.add(at(box(w + 0.5, 2.9, 4.9).taper(0, 2.9, 1, 0.05).move(0, y, 0)), roof); for (let i = 0; i < 6; i++) if ((i * 7 + Math.round(x)) % 3) t.g.add(at(box(0.62, 1, 0.12).move(-w * 0.3 + (i % 3) * w * 0.3, 1.2 + Math.floor(i / 3) * 1.9, 2.24)), glow); }
+    for (const [x, y, z, q] of [[-4.6, 8.2, 20, 1.5], [-3.6, 7.6, 19.6, 1], [6.4, 8.8, 19.4, 1.7], [7.6, 8, 19.2, 1.1], [1.8, 7, 23, 1.2], [-9.4, 6.4, 14.6, 1.2], [11, 6.2, 13.6, 1]] as const) { t.flame(x, y, z, q, '#ff8a2c'); t.flame(x + 0.4, y, z - 0.3, q * 0.66, '#ffc050'); } st.mesh(t.g, s.town, false); yield;
+    // Damals: ganze Banner, Feuerkörbe, umgestürzte Sachen. Heute: Trümmer, Gras, Fetzen
+    const w = kit(T, 14), cl = { c: '#3f5494', lo: '#1f2848', surf: SURF.cloth }, gold = { c: '#d8aa52', lo: '#8a6228', surf: SURF.cloth }; for (const x of [-3.4, 3.4]) { w.g.add(tube([[x - 0.75, 5.7, DOOR + 1.45], [x + 0.75, 5.7, DOOR + 1.45]], [0.04, 0.04], 6), w.wood()); w.g.add(plate([[-0.58, 0], [0.58, 0], [0.58, -2.7], [0, -3.2], [-0.58, -2.7]], 0.03, 0.005).move(x, 5.66, DOOR + 1.45), { ...cl, sway: 0.03, y0: 5.6, y1: 2.4 }); w.g.add(lathe([[0, 0.03], [0.2, 0.025], [0.22, 0]], 14).rotX(PI / 2).move(x, 4.4, DOOR + 1.47), gold); for (let i = 0; i < 8; i++) w.g.add(plate([[-0.04, 0.24], [0.04, 0.24], [0, 0.4]], 0.02, 0.004).rotZ((i / 8) * PI * 2).move(x, 4.4, DOOR + 1.48), gold); } st.mesh(w.g, s.then); yield;
+    for (const [kd, v, x, z, a, q] of [['brazier', 0, -3.3, -2.9, 0, 1], ['brazier', 1, 3.4, -2.9, 0, 1], ['cart', 0, 5.6, 0.6, 0.9, 1], ['barrel', 0, 4.3, 1.9, 0, 1], ['crate', 0, -5.2, -1.2, 0.5, 1], ['sacks', 0, -4.6, 0.2, 0.5, 1]] as const) { s.prop(kd, v, x, 0, z, a, q, T, s.then); yield; }
+    for (const [kd, v, x, z, a, q] of [['banner_torn', 0, -3.3, -3.3, 0, 1.3], ['banner_torn', 1, 3.4, -3.4, 0, 1.3], ['rubble', 0, 3.7, -1.6, 0.8, 1], ['rubble', 1, -4.4, -1.5, 0, 1.1], ['bones', 0, 2.3, 0.4, 1, 1], ['pillar_broken', 0, 5.2, 0.2, 0.4, 1], ['bush', 0, -5.3, 0.4, 0, 0.8]] as const) { s.prop(kd, v, x, 0, z, a, q, T, s.now); yield; }
+    { const d = kit(T, 21); d.debris(26, 4.4, d.stone({ topAmt: 0.7 }), 0.08, 0.3, 0, -0.6); for (let i = 0; i < 44; i++) { const a = r.range(0, PI * 2), q = 0.55 + r.range(0, 3.6), x = Math.sin(a) * q, z = Math.cos(a) * q - 1; for (let j = 0; j < 4; j++) d.g.add(plate([[-0.012, 0], [0.012, 0], [0, r.range(0.14, 0.34)]], 0.004).rotX(r.range(-0.5, 0.5)).rotZ(r.range(-0.5, 0.5)).rotY(j * 1.7 + i).move(x + r.range(-0.08, 0.08), 0, z + r.range(-0.08, 0.08)), { c: '#8f8a6c', lo: '#4a4640', surf: SURF.leaf, noAo: true }); } st.mesh(d.g, s.now); } yield;
+    const p = kit(T, 5); p.g.add(ico(1, 0).scale(0.05, 0.16, 0.045).rough(0.014, 20, 5), p.glow('#ffd27a', 1)); s.shard = st.mesh(p.g, s.group, false);
+    s.motes = st.own(new THREE.InstancedMesh(st.own((() => { const m = kit(T, 3); m.g.add(ico(0.016, 0), { c: '#d8ccb8', lo: '#a89c8a', surf: SURF.plain, noAo: true }); return m.g.build(); })()), st.mat, 60)); s.motes.frustumCulled = false; s.now.add(s.motes); yield;
+    yield* s.people(); return s;
+  }
+  private *people(): Steps {
+    const { st } = this, body = yield* own(guardBody, 'fallen_guardian'); yield; const both = yield* captains(body, this.glut); st.own(both.alive.geometry); st.own(both.dead.geometry); yield;
+    const spots: Record<string, Role['play']> = { b_valtheris_1: acting(WAVE), b_valtheris_2: acting(KNEEL), b_valtheris_3: acting(TURN), b_valtheris_4: acting(OATH, (P, t) => { P[C.chest]! -= 0.03 * smooth(1.6, 2.4, t) * smooth(3.4, 2.6, t); }) };
+    this.alive = this.puppet(both.alive, { soft: 0.4, scale: BIG, play: (P, t, dt, me) => { spots[this.cut]?.(P, t, dt, me); breathe(P, this.live, 1.1, 0.34); tremble(P, this.live, this.cut === 'b_valtheris_4' ? 0.35 : 0.15); }, hands: (t, o) => this.reach(t, o), pace: (t) => (this.cut === 'b_valtheris_3' ? 1.1 * smooth(0.4, 0.8, t) * smooth(2.45, 1.75, t) : 0), mien: (t) => this.face(t), after: (c) => { c.S.s[c.rig.id('wpnR')] = 0.84; } });
+    this.dead = this.puppet(both.dead, { soft: 0.25, scale: BIG, play: acting(WAKE, (P, t) => { const up = smooth(4, 5, t); breathe(P, t, 0.9 * up, 0.24); tremble(P, t, 0.7 * smooth(3.8, 4.1, t) * smooth(5.2, 4.6, t)); }), hands: (t, o) => this.reach(t, o), after: (c) => { c.S.s[c.rig.id('wpnR')] = 0.84; } }); yield;
+    for (const [i, f] of FOLK.entries()) { const m = f.id === 'woman' ? townswoman(yield* named('npc_lore', 1)) : asActor(yield* named(f.id, 1)); if (f.id === 'woman') st.own(m.geometry); this.folk.push(this.puppet(m, { soft: 0, play: (P, t) => this.flee(P, t, i), hands: (_t, o) => this.hold(i, o) })); yield; }
+    const men = new Map<string, FigureModel>(); for (const [i, [id]] of FOES.entries()) { let m = men.get(id); if (!m) { m = living(asActor(yield* named(id, 1))); st.own(m.geometry); men.set(id, m); } this.foes.push(this.puppet(m, { soft: 0.6, play: acting(MARCH, (P) => { breathe(P, this.live + i, 1, 0.3); P[C.head + 1]! += 0.1 * Math.sin(this.live + i * 2); }), pace: () => 1.3 })); const f = kit(T, 30 + i); f.g.add(tube([[0, -0.2, 0], [0.01, 0.42, 0]], [0.02, 0.028], 7), f.wood()); f.g.add(lathe([[0.045, 0.38], [0.055, 0.42], [0.05, 0.5], [0.02, 0.52]], 8), f.metal()); f.flame(0, 0.46, 0, 0.17, '#ff9a34'); f.flame(0.03, 0.45, 0.02, 0.11, '#ffc258'); this.torch.push(st.mesh(f.g, this.group, false)); yield; }
+  }
+  /** Leute: Lauf aus dem Spiel, dazu Vorlage und ein Blick zurück; das Kind spielt eigene Bilder */
+  private flee(P: Pose, t: number, i: number) {
+    if (i === KID && this.cut !== 'b_valtheris_1') { const go = this.cut === 'b_valtheris_2' ? smooth(3, 3.25, t) : 0; if (go < 1) { const run = P.slice(); acting(this.cut === 'b_valtheris_2' ? CHILD : PEER)!(P, t, 0, this.folk[i]!); if (go > 0) for (let j = 0; j < C.N; j++) P[j]! += (run[j]! - P[j]!) * go; breathe(P, this.live, 1.3, 0.5); return; } }
+    P[C.spine]! += 0.12; P[C.head]! -= 0.08; const f = FOLK[i]!; if (f.look) { const k = Math.max(0, Math.sin(this.live * 1.1 + i)) ** 2; P[C.head + 1]! += f.look * 0.9 * k; P[C.chest + 1]! += f.look * 0.3 * k; }
+  }
+  /** Zwei halten sich im Lauf an der Hand */
+  private hold(i: number, o: Hands) {
+    if (i !== LEAD && i !== SMALL) return; const big = this.folk[LEAD]!, small = this.folk[SMALL]!; if (!big.root.visible || !small.root.visible) return;
+    this.a.copy(big.root.position).lerp(small.root.position, 0.56); this.a.y = 0.86 + 0.02 * Math.sin(this.live * 11); this.a.z -= 0.02; const me = i === LEAD ? big : small; me.root.updateMatrixWorld(true); const p = me.root.worldToLocal(this.a.clone()); p.x += i === LEAD ? 0.03 : -0.03; if (i === LEAD) o.R = p; else o.L = p; // beide laufen nach −z: Ihre Rechte liegt bei +x
+  }
+  /** Linke des Hauptmanns: Schulter des Kindes, später die Faust mit dem Splitter an der Brust */
+  private reach(t: number, o: Hands) {
+    const c = this.cut, me = c === 'b_valtheris_5' ? this.dead : this.alive;
+    if (c === 'b_valtheris_2') { const kid = this.folk[KID]!, k = smooth(0.45, 0.95, t) * smooth(3.25, 2.75, t); if (k > 0) { kid.fig.boneWorld(kid.fig.model.rig.id('armR'), this.a, -0.03, 0.07, 0); this.a.lerp(this.b.set(me.root.position.x, this.a.y, me.root.position.z), 0.2); me.root.updateMatrixWorld(true); o.L = me.root.worldToLocal(this.a.clone()); o.L.x += 0.05; o.kL = k; } }
+    if (c === 'b_valtheris_4' || c === 'b_valtheris_5') { const k = c === 'b_valtheris_5' ? 1 : smooth(1.5, 2.25, t), h = me.fig.model.rig.at('x_kern'); o.L = new THREE.Vector3(h[0] + 0.13, h[1] - 0.06, h[2] + 0.13); const S = me.fig.S, id = me.fig.model.rig.id('x_kern'); if (S.p[id]) { o.L.add(S.p[id]!).sub(this.b.set(...h)); } o.kL = k; }
+  }
+  private face(t: number) {
+    const c = this.cut; if (c === 'b_valtheris_1') { const call = Math.max(0, Math.sin(t * 9)) * (smooth(0.3, 0.6, t) * smooth(1.6, 1.3, t) + smooth(2.8, 3.1, t) * smooth(4.1, 3.7, t)); return { talk: 0.75 * call, brows: -0.2, tilt: 0.15, lids: 0.05 }; }
+    if (c === 'b_valtheris_2') { const say = smooth(1, 1.15, t) * smooth(2.25, 2.1, t), soft = smooth(0.3, 1.1, t); return { talk: say * (0.2 + 0.3 * Math.max(0, Math.sin(t * 13)) * Math.max(0.2, Math.sin(t * 5.1))), smile: 0.42 * soft * smooth(3.3, 2.7, t), tilt: 0.55 * soft, lids: Math.max(0.18, blinkOf(t, [0.7, 2.45, 3.7])), look: [0, -0.35] as [number, number] }; }
+    if (c === 'b_valtheris_4') { const say = smooth(2.7, 2.8, t) * smooth(5.2, 5, t) * (t > 3.55 && t < 3.85 ? 0 : 1); return { talk: say * (0.16 + 0.34 * Math.max(0, Math.sin(t * 12.3)) * (0.5 + 0.5 * Math.sin(t * 4.7))), brows: -0.2 * smooth(1.7, 2.4, t), tilt: mix(0.35, -0.45, smooth(1.5, 2.4, t)), lids: Math.max(mix(0.38, 0.24, smooth(1.4, 1.9, t)), blinkOf(t, [1.55, 3.7, 5.35])), look: [0, mix(-0.5, 0, smooth(1.4, 1.9, t))] as [number, number] }; }
+    return { lids: 0.1, brows: -0.2 };
+  }
+  enter(cut: string) {
+    this.cut = cut; const n = +cut.slice(-1), { st, alive, dead } = this; for (const p of this.cast) { p.reset(); wake(p.fig); }
+    alive.root.visible = n < 5; dead.root.visible = n === 5; this.then.visible = n < 5; this.now.visible = n === 5; this.town.visible = n === 2 || n === 3; this.cellar.visible = n === 1;
+    if (n === 1) alive.at(-1.75, 0, -2.9, 0.25); else if (n === 2) alive.at(-1.35, 0, -2.75, 1.05); else if (n === 3) alive.at(-1.5, 0, -2.7, 0.62); else alive.at(0, 0, -2, 0); dead.at(0, 0, -2, 0);
+    this.folk.forEach((p, i) => { const f = FOLK[i]!; p.root.visible = n === 1 || (n === 2 && i === KID) || (n === 3 && i === KID); p.at(f.x, 0, f.z, PI); if (n === 2 && i === KID) p.at(-0.47, 0, -2.27, 1.05 + PI); if (n === 3) p.at(1.2, 0, DOOR - 1.35, -0.3); });
+    this.foes.forEach((p, i) => { p.root.visible = n === 3; this.torch[i]!.visible = n === 3; const [, x, z] = FOES[i]!; p.at(x, 0, z, PI); });
+    if (n >= 4 || n === 2) for (const p of [alive, dead, this.folk[KID]!]) for (let i = 0; i < 24; i++) p.tick(0, 1 / 30);
+    if (n === 1) st.reach(0, 1.2, -1.5, 7); else if (n === 2) st.reach(-0.6, 1, -2.4, 3.2); else if (n === 3) st.reach(0, 1, -2, 7); else st.reach(0, 1.2, -2, 4);
+  }
+  update({ cut, t, dt, live }: Shot) {
+    const { st, a, b, alive, dead, shard } = this, n = +cut.slice(-1), puls = 0.9 + 0.1 * Math.sin(live * 7.1) * Math.sin(live * 2.9); this.live = live; const late = n === 5; st.mood(late ? DUST : FIRE);
+    this.grid.position.y = n < 3 ? 3.3 : n > 3 ? 0 : t < DROP ? 3.3 * (1 - smooth(0.55, 1, 0.55 + 0.45 * Math.min(1, Math.max(0, (t - 0.72) / (DROP - 0.72)) ** 2))) : 0.09 * Math.abs(Math.sin((t - DROP) * 14)) * Math.exp(-(t - DROP) * 9);
+    if (n < 3) this.folk.forEach((p, i) => { if (!p.root.visible) return; const f = FOLK[i]!; if (n === 2 && i === KID) { const go = Math.max(0, t - 3), yaw = 1.05 + PI, turn = smooth(3, 3.4, t); p.root.rotation.y = mix(yaw, PI, turn); const run = 2.9 * smooth(0, 0.35, go) * dt; p.root.position.x += Math.sin(p.root.rotation.y) * run + 0.35 * dt * turn; p.root.position.z += Math.cos(p.root.rotation.y) * run; } else { p.root.position.z -= f.v * dt; const z = p.root.position.z; p.root.position.x = f.x * mix(1, 0.6, smooth(-8, -14, z)); p.root.position.y = -0.62 * Math.max(0, DOOR - 10 - z); /* die Treppe hinunter */ if (z < DOOR - 13) p.root.visible = false; } });
+    if (n === 3) { const y0 = 0.62; alive.root.rotation.y = t < 2 ? mix(mix(y0, 1.15, smooth(0.2, 0.6, t)), 0.12, smooth(1, 1.75, t)) : 0.12; }
+    if (late) { const up = smooth(3.9, 4.6, t); this.glut.heart = smooth(3.0, 3.9, t) * (1 + 0.05 * Math.sin(live * 5)); this.glut.eyes = smooth(3.95, 4.15, t) * (1 + 0.5 * Math.exp(-(((t - 4.2) / 0.14) ** 2))); this.glut.blade = smooth(4.4, 5.3, t); void up; }
+    for (const p of this.cast) if (p.root.visible) p.tick(t, dt); const me = late ? dead : alive; me.root.updateMatrixWorld(true);
+    // Splitter in der Faust des Hauptmanns
+    const hand = me.fig.model.rig.id('handL'), core = me.fig.model.rig.id('x_kern'); shard.visible = n === 4; st.lampA.distance = 9; st.lampA.intensity = 0; st.lampB.distance = 10; st.lampB.intensity = 0; for (let i = 0; i < 12; i++) st.lights.set(i, 0, 0, 0, 0, '#fff', 0);
+    if (n === 4) { me.fig.boneWorld(hand, a, -0.02, -0.12, 0.03); shard.position.copy(a); me.root.getWorldQuaternion(this.q); shard.quaternion.copy(this.q).multiply(me.fig.S.q[hand]!).multiply(new THREE.Quaternion().setFromEuler(this.e.set(PI / 2, 0, 0.3))); const vow = smooth(2.1, 2.6, t); st.lights.set(0, a.x + 0.01, a.y + 0.07, a.z + 0.1, 0.5 + 0.15 * vow, '#ffd27a', 0.55 * puls); st.lampA.color.set('#ffc860'); st.lampA.position.set(a.x + 0.15, a.y + 0.12, a.z + 0.55); st.lampA.intensity = (4 + 1.5 * vow) * puls; }
+    if (n < 4) { st.lampA.color.set('#ff9a44'); if (n === 2) st.lampA.position.set(1.1, 2.2, -5.4); else st.lampA.position.set(0.2, 2.3, n === 3 ? -8 : -7.4); st.lampA.intensity = (n === 3 ? 12 : n === 2 ? 20 : 26) * puls; for (const [i, [x, z]] of ([[-1.76, -7.4], [1.78, -9.6]] as const).entries()) st.lights.set(1 + i, x, 2.2, z, 0.9, '#ff9a3c', 0.6 * puls); }
+    if (n < 5 && n !== 3) for (const [i, x] of [-3.3, 3.4].entries()) st.lights.set(3 + i, x, 1.35, -2.9, 1.2, '#ff9a3c', 0.55 * puls);
+    if (late) { const { heart, eyes } = this.glut; me.fig.boneWorld(core, a); st.lights.set(5, a.x, a.y, a.z + 0.14, 0.55 * heart, '#a46cf0', 0.6 * heart * puls); for (const [i, nme] of ['x_glutL', 'x_glutR'].entries()) { me.fig.boneWorld(me.fig.model.rig.id(nme), b); st.lights.set(6 + i, b.x, b.y, b.z + 0.03, 0.2 + 0.25 * Math.exp(-(((t - 4.2) / 0.2) ** 2)), '#7d35ff', Math.min(1, eyes) * (0.25 + 0.5 * Math.exp(-(((t - 4.2) / 0.2) ** 2)))); } st.lampA.color.set('#9a5cff'); st.lampA.position.set(a.x + 0.1, a.y - 0.25, a.z + 0.7); st.lampA.intensity = 1.8 * heart * puls; this.dust(t); }
+    if (n === 3) { const q = this.q; this.foes.forEach((p, i) => { const m = this.torch[i]!, id = p.fig.model.rig.id('handL'); p.root.updateMatrixWorld(true); p.fig.boneWorld(id, m.position, 0, -0.08, 0.02); p.root.getWorldQuaternion(m.quaternion); m.quaternion.multiply(q.setFromEuler(this.e.set(0.1 * Math.sin(live * 2 + i), 0, 0.12 * Math.sin(live * 1.7 + i)))); st.lights.set(8 + i, m.position.x, m.position.y + 0.62, m.position.z - 0.05, 1.1, '#ff9a3c', 0.75 * (0.85 + 0.15 * Math.sin(live * 9 + i * 2))); }); st.lampB.color.set('#ff8a3a'); st.lampB.position.set(0.5, 2.6, 3.5); st.lampB.intensity = 22 * puls; }
+  }
+  /** Staub rieselt von Schultern und Hörnern, sobald er sich rührt */
+  private dust(t: number) { const o = new THREE.Object3D(), f = this.dead.fig, rig = f.model.rig, from = ['shL', 'shR', 'head', 'handR'].map((n) => rig.id(n)); for (let i = 0; i < 60; i++) { const s = 4.02 + (i % 15) * 0.05 + (i % 4) * 0.03, d = t - s, u = i * 0.618; if (d < 0 || d > 1.7) { o.scale.setScalar(0); } else { f.boneWorld(from[i % 4]!, this.b, (((u * 7) % 1) - 0.5) * 0.5, 0.18, (((u * 3.3) % 1) - 0.5) * 0.3); o.position.set(this.b.x + 0.12 * Math.sin(i * 5 + d * 2), Math.max(0.02, this.b.y - 0.35 * d - 0.75 * d * d), this.b.z + 0.1 * d + 0.06 * Math.cos(i * 3)); o.scale.setScalar(smooth(0, 0.1, d) * smooth(1.7, 1.1, d) * (0.5 + ((u * 11) % 1))); } o.updateMatrix(); this.motes.setMatrixAt(i, o.matrix); } this.motes.instanceMatrix.needsUpdate = true; }
+}
+const blinkOf = (t: number, at: number[]) => { let k = 0; for (const a of at) { const d = t - a; if (d > -0.07 && d < 0.17) k = Math.max(k, d < 0 ? 1 + d / 0.07 : d < 0.05 ? 1 : 1 - (d - 0.05) / 0.12); } return k; };
+export const build: Make = (st) => KingsGateSet.build(st);

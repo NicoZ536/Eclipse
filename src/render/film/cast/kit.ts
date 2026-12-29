@@ -2,7 +2,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { V3, Rig } from '../../figures/core/rig';
 import type { Paint, Sculpt } from '../../figures/core/sculpt';
-import type { ExtraCtx } from '../../figures/model';
+import type { ExtraCtx, FigureModel } from '../../figures/model';
 import { INK } from '../../figures/parts/face';
 
 /** Lidknochen im Augapfel; vor dem Zeichnen anlegen */
@@ -34,3 +34,12 @@ export function carry(c: ExtraCtx, side: 'L' | 'R', f: V3, k = 1) {
   if (k <= 0) return; const g = side === 'L' ? 1 : -1; HY.set(-f[0], -f[1], -f[2]).normalize(); HX.set(0, -g, 0).addScaledVector(HY, g * HY.y).normalize(); HZ.crossVectors(HX, HY);
   c.S.q[c.rig.id('hand' + side)]!.slerp(HQ.setFromRotationMatrix(HM.makeBasis(HX, HY, HZ)), k);
 }
+/** Hand liegt flach auf: Finger entlang `f` (Raum der Figur), Handfläche nach unten; `k` = Anteil */
+export function press(c: ExtraCtx, side: 'L' | 'R', f: V3, k = 1) {
+  if (k <= 0) return; const g = side === 'L' ? 1 : -1; HY.set(-f[0], -f[1], -f[2]).normalize(); HX.set(0, g, 0).addScaledVector(HY, -g * HY.y).normalize(); HZ.crossVectors(HX, HY);
+  c.S.q[c.rig.id('hand' + side)]!.slerp(HQ.setFromRotationMatrix(HM.makeBasis(HX, HY, HZ)), k);
+}
+/** Nach dem Schnitt gleich im ersten Bild richtig stehen: Wer länger nicht zu sehen war, rechnete sonst nur jedes vierte Bild (figure.ts) und zeigte einen Augenblick die alte Haltung. Nach `reset()` aufrufen. */
+export function wake(fig: object) { const f = fig as { drawn: number; frame: number; time: number; gesture: null; gestAt: number; stirAt: number; rest(): void }; f.drawn = f.frame; f.time = 7; f.gesture = null; f.gestAt = f.stirAt = Infinity; /* keine zufälligen Ruhegesten aus dem Spiel dazwischen */ f.rest(); }
+/** Bewohner als Darsteller: dasselbe Netz, aber ohne die Gesten und das Ausweichen der Hände aus dem Spiel, und er darf knien und sitzen */
+export const asActor = (m: FigureModel): FigureModel => ({ ...m, key: 'film_' + m.key, worn: 0, opts: { ...m.opts, tuck: true } });
