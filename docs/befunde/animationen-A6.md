@@ -132,6 +132,7 @@ Daneben behoben: Griff vor dem Auge beim Ausholen von `fc_fogstep`, Leuchter vor
 ## Angesehen
 
 - **Vorschau, vergrößert, in engen Zeitschritten:** jede Fähigkeit in Phase 1 von schräg vorn; Auftritt, Wandlung, Taumeln und Tod aller elf; Stand und Gang von vorn bis zur Seite.
+- **Rein seitlich:** alle elf, die Hauptschläge.
 - **Spätere Phasen:** alle elf in Phase 2 von hinten mit je einer Fähigkeit, acht zusätzlich von vorn mit je drei.
 - **Laufendes Spiel, Bild für Bild:** je Boss mindestens zwei Fähigkeiten von 0,3 s vor bis 0,5 s nach der Auslösung. Waffe und Warnfläche stimmen bei der Auslösung überein. Bei `wb_split` traf Harm jedes Mal einen Rumpf; dort verkeilt sich das Beil, wie es die Simulation vorsieht. Den freien Schlag auf den Boden habe ich deshalb nur in der Vorschau gesehen.
 
@@ -140,7 +141,7 @@ Daneben behoben: Griff vor dem Auge beim Ausholen von `fc_fogstep`, Leuchter vor
 - **al_blind:** Der tragende Fuß rutscht bei den Vierteldrehungen noch bis 14 cm. `me_lanes` bleibt bei 9 cm, unter dem Rock kaum zu sehen.
 - **Kurzer Ausklang:** Bei 13 Handlungen bemängelt das Werkzeug weiter den Ausklang, vor allem bei Schlägen, nach denen die Waffe am Boden liegen bleibt (`ar_slam`, `os_gavel`, `fr_drop`, `wb_split`).
 - **Ruck:** `wb_split` (79) und `al_slam` (74) liegen an der Hand, wenn der Schlag den Boden trifft.
-- **Kapitänin:** Im Lauf tritt der Stiefel beim Abstoßen am Saum noch wenige Zentimeter durch.
+- **Kapitänin:** Bei `fc_fogstep` blitzt seitlich am Mantel ein handgroßer dunkler Fleck des Futters auf. Er entsteht, wenn das Knie die Mantelketten auseinanderdrückt; im Ausgangsstand gab es ihn seltener (dort bei `fc_saber`), dafür stach der Stiefel durch. Kleinere Stoßkörper lassen den Stiefel wieder durch, größere den Fleck wachsen.
 - **Nicht in jeder Ansicht geprüft:** Nicht jede Fähigkeit wurde aus allen vier Richtungen angesehen, von hinten und in späteren Phasen nur die oben genannten Stichproben. Echte Geräte und Zuspiel über das Netz wurden nicht geprüft.
 
 ## Prüfungen
