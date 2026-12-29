@@ -42,6 +42,7 @@ async function boot() {
   let last = performance.now();
   const loop = (now: number) => { requestAnimationFrame(loop); const dt = render.pace ? render.pace(now) : Math.min(0.1, (now - last) / 1000); last = now; if (dt <= 0) return; const t = performance.now(); frame(dt); render.load?.(performance.now() - t); };
   const updater = new Updater({ inMenu: () => app.inMenu, flush: () => app.flush(), sign: updateSign(root, app, () => audio.ui('close')) }, browserEnv());
+  let old = false; app.social.on('change', () => { if (old !== (old = !!app.social.outdated) && old) updater.look(); });
   document.getElementById('boot')?.remove(); app.go('title'); previewFilm(film, render, root); previewMidboss(app); requestAnimationFrame(loop);
   // Mit der Anmeldung geht von selbst die Leitung zu den anderen auf; ein Platz in einer laufenden Mission kommt über sie zurück.
   void account.connect();

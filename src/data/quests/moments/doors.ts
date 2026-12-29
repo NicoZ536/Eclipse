@@ -2,6 +2,7 @@
  * Höhepunkte des Türen-Kapitels, eine Zeile je Auftrag steht in docs/MISSIONEN.md. Bei den acht Türen zeigt der letzte Überfall davor die Regel des Ortes schon einmal
  * im Kleinen, und zwar an den Verlorenen: Drinnen erkennt man sie wieder und macht sie zur Waffe gegen den Wärter.
  */
+import { rolls } from '../../../sim/combat/guard';
 import { exact } from '../../../core/exact';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, Zone } from '../../../contracts/sim';
@@ -117,7 +118,7 @@ show('doors_kiln', {
   tick(w, r, dt, m) {
     m.a += dt * 0.32; const z = zone(w, m, 'cloud'); if (z && every(m, 'drift', dt, 0.2)) { z.x = r.x + exact.sin(m.a) * r.r * 0.45; z.z = r.z + exact.cos(m.a) * r.r * 0.45; } if (!z || !every(m, 'cough', dt, 0.5)) return;
     for (const e of foes(w, z, CLOUD)) if ((e.mem.coughT ?? 0) < w.state.time) { e.mem.coughT = w.state.time + 4; w.status(e, 'stun', big(e) ? 0.8 : 2); w.status(e, 'vulnerable', 2.4); fx(w, e, 'soot_burst', 'shadow', 1.4); }
-    for (const h of up(w)) if (dist(h.x, h.z, z.x, z.z) < CLOUD) w.status(h, 'breathless', 0.6);
+    for (const h of up(w)) if (dist(h.x, h.z, z.x, z.z) < CLOUD) { w.status(h, 'breathless', 0.6); h.stamina = Math.max(0, h.stamina - h.stats.staminaRegen * 0.5); /* keine Luft, keine Ausdauer */ if (h.hp > h.stats.maxHp * 0.1) w.damage(null, h, { amount: h.stats.maxHp * 0.01, flat: true, element: 'shadow', secondary: true, unblockable: true }); }
   },
   end(w, r, m) { drop(w, m.cloud); fx(w, r, 'bellows_blow', 'physical', 8); },
 });
@@ -130,7 +131,7 @@ addMoment('doors_lodge', { always(w, _dt, m) {
   for (const z of traps(w)) {
     if (z.t < z.arm) continue; const e = foes(w, z, 1.4).find((a) => dist(a.x, a.z, z.x, z.z) < 0.7 + a.radius * 0.5 && a.mem.alert);
     if (e) { snap(w, z); w.status(e, 'root', HELD); w.status(e, 'vulnerable', HELD); crush(w, e, 0.3, 'physical', 0.06); if (!m.told) { m.told = true; say(w, 'Eine Bärenfalle hat einen von Ulfs Leuten erwischt! Lockt sie alle hinein.', 'epic'); } continue; }
-    const h = w.heroes.find((a) => w.isAlive(a) && a.y < 0.3 && a.kind === 'player' && a.action?.id !== 'dodge' && dist(a.x, a.z, z.x, z.z) < 0.55 + a.radius * 0.6); if (!h) continue;
+    const h = w.heroes.find((a) => w.isAlive(a) && a.y < 0.3 && a.kind === 'player' && !rolls(w, a) && dist(a.x, a.z, z.x, z.z) < 0.55 + a.radius * 0.6); if (!h) continue;
     snap(w, z); h.kx = h.kz = 0; w.damage(null, h, { amount: h.stats.maxHp * 0.07, flat: true, element: 'physical', unblockable: true, x: z.x, z: z.z, tags: ['trap'] }); w.status(h, 'root', 1.5); if (!m.warned) { m.warned = true; for (const p of w.players) w.toast(p.id, 'Eine Bärenfalle! Springt darüber oder geht außen herum.', 'bad'); }
   }
 } });

@@ -178,7 +178,7 @@ export const ashlands: ChapterDef = {
       acts: [{ line: 'Findet den echten Glutrufer im Rauch' }, { line: 'Weicht der Glut aus, die er vom Himmel ruft' }, null],
       why: 'Auf den Inseln im Glutfluss ruft ein Schamane jede Nacht Glutteufel. Ysolde hat gestern vierzig gezählt. Es dürfen nicht mehr werden.',
       goal: 'Findet den Glutrufer', found: ['Er verschwindet im Rauch und taucht auf der nächsten Insel auf!', 'Er wird schwächer und flieht zu seinem Rufplatz!'],
-      won: 'Der Glutrufer ist besiegt. Aus dem Krater kommen keine neuen Glutteufel mehr.',
+      won: 'Der Glutrufer ist besiegt. Aus dem Glutfluss kommen keine neuen Glutteufel mehr.',
     },
     {
       id: 'ash_giant', kind: 'hunt', by: 'brannoc', name: 'Der Schlackenriese', what: 'Kämpfe', sites: ['q_ash_giant'], beats: ['ore_cart', 'falling', 'duel'], foe: 'slag_giant',

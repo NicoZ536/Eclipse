@@ -36,7 +36,7 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
       }),
     ],
     idle: [
-      { ...rumor, tone: 'think', text: 'Meine Großeltern hießen Falk. Eine Schwester ist damals auf ein Schiff gestiegen. Falls ihr da draußen jemanden trefft, fragt bitte nach dem Namen.' },
+      { ...rumor, until: ['talk_swantje_falk', B.captain], tone: 'think', text: 'Mein Großvater hieß Falk. Seine Schwester ist damals auf ein Schiff gestiegen. Falls ihr da draußen jemanden trefft, fragt bitte nach dem Namen.' },
       { needs: ['talk_corvin_family'], tone: 'happy', text: 'Sonntags esse ich jetzt bei Swantje. Sie kocht furchtbar, und trotzdem war ich noch nie so gern irgendwo zum Essen.' },
     ],
   },
@@ -45,7 +45,7 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
       talk('talk_ysolde_sea', after, {
         a: { tone: 'happy', text: 'Neunzehn Schiffe, vier Inseln, und die Leute haben ihre eigenen Lieder! Ich habe schon drei Hefte voll geschrieben, und das war nur der erste Vormittag.', options: UNDERCITY_READY ? [['Was hast du herausgefunden?', 'key']] : [['Lass uns die Lieder hören!']] },
         ...(UNDERCITY_READY ? {
-        key: { tone: 'think', text: 'In Valtheris haben vierhundertsechzig Bürger gelebt, aber nur vierhundert sind herausgekommen. Sechzig stehen auf keiner Liste, und keiner weiß, wo sie geblieben sind.', options: [['Wir haben einen Schlüssel zur Unterstadt.', 'names']] },
+        key: { tone: 'think', text: 'In Valtheris haben vierhundertsechzig Bürger gelebt, aber nur vierhundert sind herausgekommen. Sechzig hat danach niemand mehr gesehen, und keiner weiß, wo sie geblieben sind.', options: [['Wir haben einen Schlüssel zur Unterstadt.', 'names']] },
         names: { tone: 'surprised', text: 'Zur Unterstadt? Dann schreibe ich die Namen der Vermissten lieber sorgfältig ab. Ich habe das Gefühl, dass wir sie noch brauchen.', options: [['Gute Idee, Ysolde.']] },
         } : {}),
       }),
@@ -88,7 +88,7 @@ export const ISLANDERS: NpcDef[] = [
       { until: B.captain, tone: 'neutral', text: 'Haltet auf dem Wasser Abstand zu den Felsen! Und wenn sich unter euch etwas Großes bewegt, rudert zur Seite, nicht zurück.' },
       { until: B.captain, tone: 'think', text: 'Bei Ebbe könnt ihr über die Sandbank zur Nachbarinsel laufen. Aber geht rechtzeitig herunter, sonst spült euch die Flut ans Ufer.' },
       { until: B.captain, tone: 'happy', text: 'Meine Großmutter hat gesagt, Boote sind wie Pferde: Man muss sie loben, dann laufen sie besser. Lobt eures ruhig ein bisschen!' },
-      { until: B.captain, tone: 'sad', text: 'Harm hat mir vierzehn Boote zerlegt. Er entschuldigt sich jedes Mal dabei. Das macht es nicht besser.' },
+      { until: [B.captain, doneFlag('sea_keel')], tone: 'sad', text: 'Harm hat mir vierzehn Boote zerlegt. Er entschuldigt sich jedes Mal dabei. Das macht es nicht besser.' },
       { ...after, tone: 'laugh', text: 'Corvin wollte mir ein Boot verkaufen. Es war mein eigenes, er hatte nur das Schild vertauscht. Der gehört eindeutig zur Familie.' },
       { ...after, tone: 'neutral', text: 'Ein gutes Boot erkennt ihr am Klang. Klopft auf die Planken: Klingt es hohl, ist es dicht. Klingt es nass, dann schwimmt ihr besser an Land.' },
       { ...after, tone: 'think', text: 'Brannoc hat mir vierhundert Nägel gemacht. Bestellt hatte ich dreihundert. Ist das hier so üblich, oder mag er mich?' },
@@ -104,7 +104,7 @@ export const ISLANDERS: NpcDef[] = [
         runa: { tone: 'think', text: 'Da kommt ihr erst hin, wenn zwei Feuer brennen, vorher ist der Nebel zu dicht. Brennen alle drei, dann seht ihr auf ihrem Deck auch besser. Aber erst essen!', options: [['Danke für den Rat.']] },
       }),
       talk('talk_onno_harbor', after, {
-        a: { tone: 'surprised', text: 'Ihr habt hier Zwiebeln! Und Mehl! Hundert Jahre lang gab es bei uns nur Hering. Ich habe vorhin geweint, und das lag nicht nur an den Zwiebeln.', options: [['Kochst du jetzt für uns?', 'cook']] },
+        a: { tone: 'surprised', text: 'Ihr habt hier Zwiebeln! Und Butter! Hundert Jahre lang gab es bei uns nur Hering. Ich habe vorhin geweint, und das lag nicht nur an den Zwiebeln.', options: [['Kochst du jetzt für uns?', 'cook']] },
         cook: { tone: 'happy', text: 'Vor jeder Abfahrt, wenn ihr wollt! Sucht euch am Bootssteg etwas aus. Die Mahlzeit hält eine ganze Expedition lang, egal, wohin ihr geht.', options: [['Das klingt gut, Onno.']] },
       }),
     ],

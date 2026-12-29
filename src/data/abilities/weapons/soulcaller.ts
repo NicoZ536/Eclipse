@@ -38,7 +38,7 @@ reg(
     ],
     heavy: {
       name: 'Seelenwoge',
-      desc: 'Eine Woge aus Geisterlicht rollt 6,5 m weit. Gegner erleiden 175 % Schaden, Verbündete vor dir heilt sie um 80 % deiner Kraft.',
+      desc: 'Eine Woge aus Geisterlicht rollt 6,5 m weit. Gegner erleiden 175 % Schaden, Gefährten vor dir heilt sie um 80 % deiner Kraft.',
       t: [0.34, 0.12, 0.3],
       anim: 'cast',
       range: 6,

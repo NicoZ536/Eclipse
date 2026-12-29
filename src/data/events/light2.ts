@@ -6,7 +6,7 @@ import { GROUND, type EnemyId } from '../../contracts/ids';
 import type { Actor, Interactable } from '../../contracts/sim';
 import { TAU, dist } from '../../core/math';
 import type { World } from '../../sim/World';
-import { dropForAll, eliteMods, giveXp, runEffect, spawnChest, startFight, storyAll } from '../../sim/world/api';
+import { dropForAll, eliteMods, giveXp, xpFor, runEffect, spawnChest, startFight, storyAll } from '../../sim/world/api';
 import { aimBeam, inBeam, isLit, standsLit } from '../../sim/world/beam';
 import { flag } from '../../sim/world/events/keep';
 import { addEvent } from '../../sim/world/events/registry';
@@ -92,8 +92,8 @@ addEvent({
 const SCORCH = 3, CUT = 0.15, SQUAD: EnemyId[] = ['sol_pike', 'sol_crossbow', 'sol_pike', 'sol_shield', 'sol_medic', 'sol_hook'];
 interface Stores { t?: number; cut?: boolean; done?: boolean; told?: boolean }
 const squad = (w: World, i: Interactable) => startFight(w, i.roomId, { kind: 'ambush', waves: [SQUAD.slice(0, Math.min(SQUAD.length, 2 + w.players.length)).map((id) => ({ id }))] });
-const storeDeals = ({ w, i }: Ctx): Deal[] => fresh([
-  { id: 'burn', label: 'Alles mit Lampenöl übergießen', tone: 'fire', desc: `Soldaten greifen an. Haltet das Turmlicht ${SCORCH} Sekunden lang auf den Stapel, dann brennt er. Kasimir hat danach ${CUT * 100} % weniger Leben, und jeder von euch erhält ${scaled(w, 60)} Erfahrung.`, run: () => { i.state = 1; i.prompt = ''; memo<Stores>(w, i).t = 0; fx(w, i, 'splash', 'physical', 2); squad(w, i); tell(w, 'Dreht mit der Kurbel das Turmlicht auf den Stapel!', 'info'); } },
+const storeDeals = ({ w, a, i }: Ctx): Deal[] => fresh([
+  { id: 'burn', label: 'Alles mit Lampenöl übergießen', tone: 'fire', desc: `Soldaten greifen an. Haltet das Turmlicht ${SCORCH} Sekunden lang auf den Stapel, dann brennt er. Kasimir hat danach ${CUT * 100} % weniger Leben, und jeder von euch erhält ${xpFor(w, a.id, 60)} Erfahrung.`, run: () => { i.state = 1; i.prompt = ''; memo<Stores>(w, i).t = 0; fx(w, i, 'splash', 'physical', 2); squad(w, i); tell(w, 'Dreht mit der Kurbel das Turmlicht auf den Stapel!', 'info'); } },
   { id: 'loot', label: 'Die Vorräte mitnehmen', tone: 'good', desc: `Jeder von euch erhält 1 Trank und ${scaled(w, 60)} Gold. Soldaten greifen an, und Kasimir bleibt so stark, wie er ist.`, run: () => { i.state = 2; i.prompt = ''; dropForAll(w, 'gold', 60, i.x, i.z); everyone(w, (p) => { p.potions++; }); storyAll(w, 'event_light_stores'); squad(w, i); tell(w, 'Ein Soldat ruft: „Finger weg! Das gehört Kasimir!“', 'bad'); } },
 ]);
 addEvent({
@@ -137,8 +137,8 @@ addEvent({
 const SIGNS = 3, MISSES = 4, FLASH = 3;
 interface Pier { n?: number; miss?: number; wait?: number; open?: boolean; given?: boolean; side?: number }
 const next = (w: World, i: Interactable, m: Pier) => { m.open = m.given = false; m.wait = w.rng.range(2.6, 4.2); m.side = -(m.side ?? 1); lookAway(w, i, m.side, m.wait + 0.5); };
-const pierDeals = ({ w, i }: Ctx): Deal[] => fresh([
-  { id: 'signal', label: 'Dem Turm ein Zeichen geben', tone: 'fire', desc: `Hebt die Lampe genau dann, wenn der Strahl auf den Steg fällt, ${SIGNS}-mal nacheinander. Hebt ihr sie im Dunkeln, kommen Schakale. Lohn: ein Segen und ${scaled(w, 50)} Erfahrung für jeden.`, run: () => { i.state = 1; i.prompt = 'Lampe heben'; i.hold = 0; const m = memo<Pier>(w, i); Object.assign(m, { n: 0, miss: 0 }); next(w, i, m); tell(w, 'Wartet auf den Strahl und hebt dann sofort die Lampe!'); } },
+const pierDeals = ({ w, a, i }: Ctx): Deal[] => fresh([
+  { id: 'signal', label: 'Dem Turm ein Zeichen geben', tone: 'fire', desc: `Hebt die Lampe genau dann, wenn der Strahl auf den Steg fällt, ${SIGNS}-mal nacheinander. Hebt ihr sie im Dunkeln, kommen Schakale. Lohn: ein Segen und ${xpFor(w, a.id, 50)} Erfahrung für jeden.`, run: () => { i.state = 1; i.prompt = 'Lampe heben'; i.hold = 0; const m = memo<Pier>(w, i); Object.assign(m, { n: 0, miss: 0 }); next(w, i, m); tell(w, 'Wartet auf den Strahl und hebt dann sofort die Lampe!'); } },
   { id: 'glass', label: 'Die Lampe auseinanderbauen', desc: `Jeder von euch erhält ${scaled(w, 5)} Sonnenglas. Der Turm antwortet dann nicht mehr.`, run: () => { i.state = 2; i.prompt = ''; dropForAll(w, 'sunglass', 5, i.x, i.z); storyAll(w, 'event_light_pier'); tell(w, 'Ihr habt das Glas aus der Lampe genommen.', 'info'); } },
 ]);
 addEvent({
@@ -154,7 +154,7 @@ addEvent({
   choose(w, pid, option, i) { settle(w, pid, option, i, pierDeals); },
   tick(w, i, dt) {
     if (i.state !== 1) return; const m = memo<Pier>(w, i) as Required<Pier>; i.progress = 0;
-    if (m.n >= SIGNS) { i.state = 2; i.prompt = ''; lampLight(w, i, 4.5); storyAll(w, 'event_light_pier'); fx(w, i, 'vigil_done', 'fire', 5); everyone(w, (p) => { giveXp(w, p.id, 50); w.toast(p.id, 'Der Turm blinkt dreimal zurück. Nesrin hat euch gegrüßt!', 'epic'); blessing(w, p, { title: 'Gruß vom Leuchtturm' }); }); return; }
+    if (m.n >= SIGNS) { i.state = 2; i.prompt = ''; lampLight(w, i, 4.5); storyAll(w, 'event_light_pier'); fx(w, i, 'vigil_done', 'fire', 5); everyone(w, (p) => { giveXp(w, p.id, 50); w.toast(p.id, 'Der Turm blinkt dreimal zurück. Jemand hat euch gesehen!', 'epic'); blessing(w, p, { title: 'Gruß vom Leuchtturm' }); }); return; }
     const lit = isLit(w, i.x, i.z); if (m.wait > 0) { m.wait -= dt; if (m.wait <= 0) aimBeam(w, i.x, i.z, { hold: FLASH }); return; }
     if (lit) { m.open = true; if (m.given) next(w, i, m); return; } if (!m.open) { if ((m.wait -= dt) < -6) aimBeam(w, i.x, i.z, { hold: FLASH }), m.wait = 0; return; }
     if (!m.given && ++m.miss >= MISSES) { i.state = 0; i.prompt = 'Die Lampe am Steg ansehen'; i.hold = 0.4; tell(w, 'Der Turm hat keine Antwort bekommen und schaut weg. Versucht es noch einmal.', 'bad'); return; } if (!m.given) tell(w, 'Verpasst! Der Strahl kommt gleich noch einmal.', 'info'); next(w, i, m);

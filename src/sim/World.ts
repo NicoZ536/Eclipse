@@ -58,6 +58,7 @@ export class World {
   mem: Record<string, any> = {};
   grid = new ActorGrid();
   /** Nur auf dem Spielserver: Spieler, deren Eingabe für diesen Schritt noch unterwegs ist. Ihre Figur macht ihn nicht mit und holt ihn mit `catchUp` nach. */ readonly held = new Set<number>();
+  /** Nur auf dem Spielserver: Wartende, die Rolle und Parade nicht mehr schützen (net/HostLink). Sonst bliebe unverwundbar, wer mitten darin keine Eingaben mehr schickt. */ readonly bare = new Set<number>();
   /** Nur auf dem Spielserver: wo der Spieler die Gegner sah, als er drückte. Daran richtet sich sein Vorstoß aus, im Browser ebenso; sonst endete er auf beiden Seiten woanders. */ readonly sight = new Map<number, ReadonlyMap<number, Seen>>();
   private byId = new Map<number, Actor>();
   private nextId = 1;

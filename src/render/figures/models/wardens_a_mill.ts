@@ -10,7 +10,7 @@ import { armFrame, boot, cloth, fist, foreFrame, stone } from '../parts/body';
 import { visage, type FaceOpt } from '../parts/face';
 import { pauldron, skirt, skirtChains } from '../parts/gear';
 import { gesture } from './bosses_gesture';
-import { PI, hash, lerp, phases, tuck } from './bosses_b_parts';
+import { PI, hash, lerp, phases, soft, tuck } from './bosses_b_parts';
 import { surface } from './enemies_a_util';
 import { icicle, snowPad } from './enemies_d_glacier';
 import { book, feather, sleeve, trouser } from './npcs_parts';
@@ -99,7 +99,7 @@ export function millWarden(detail: number): FigureModel {
   });
 
   // ---- Stein und Kette bewegen
-  interface Swing { up: THREE.Vector3; k: number } const mem = new WeakMap<object, Swing>(), dir = new THREE.Vector3(), want = new THREE.Vector3(), pos = new THREE.Vector3(), seg = new THREE.Vector3(), side = new THREE.Vector3(), chestB = rig.id('chest');
+  interface Swing { up: THREE.Vector3; k: number } const mem = new WeakMap<object, Swing>(), dir = new THREE.Vector3(), want = new THREE.Vector3(), pos = new THREE.Vector3(), seg = new THREE.Vector3(), side = new THREE.Vector3(), chestB = rig.id('chest'), K = soft();
   const extra = (c: ExtraCtx) => {
     const S = c.S, p = phases(c), hand = S.p[B.wpnR]!, wq = S.q[B.wpnR]!; let m = mem.get(S); if (!m) mem.set(S, (m = { up: new THREE.Vector3(0, 1, 0), k: 1 }));
     // Panzerstücke: fest, beim Wechsel fliegen sie nach außen davon
@@ -110,7 +110,7 @@ export function millWarden(detail: number): FigureModel {
     pos.copy(hand).addScaledVector(dir, REACH * lerp(0.6, 1, m.k) * stoneReach(c.act, c.u)); const flat = Math.abs(m.up.y), low = R * Math.sqrt(Math.max(0, 1 - flat * flat)) + TH * flat + 0.01; if (pos.y < low) pos.y = low;
     if (!gone) { S.p[block]!.copy(pos); seg.copy(pos).sub(hand); aimQ(seg, m.up, S.q[block]!); S.s[block] = m.k; const z = p.a * (c.act === 'phase' ? ramp(c.at, 1.3, 2.1) : 1); S.p[teeth]!.copy(pos); S.q[teeth]!.copy(S.q[block]!); if (z < 0.04) tuck(S, teeth, block); else S.s[teeth] = m.k * (0.72 + 0.28 * z); }
     // Glieder: gespannt eine Gerade, sonst hängen sie durch; ohne Stein baumelt nur der Rest
-    if (gone) { seg.set(0, -0.62, 0).multiplyScalar(c.act ? 0.15 : 1).addScaledVector(dir, c.act ? 0.8 : 0.16); pos.copy(hand).add(seg); } const len = seg.length(), dist = gone ? len : Math.max(0.12, len - R - 0.1), sag = gone ? 0 : Math.sqrt(Math.max(0, 0.27 - dist * dist)) * 0.32; seg.normalize();
+    const pull = K(c, 'pull', gone && c.act ? 1 : 0, 26, 9); /* eben geworfen fliegt der Rest der Kette noch nach vorn */ const back = gone ? 0 : ramp(m.k, 0, 0.6), full = seg.length(), loose = gone ? 0 : Math.max(0.12, full - R - 0.1); if (!gone) seg.multiplyScalar(loose / Math.max(1e-6, full)); if (back < 1) { want.set(0, -0.62, 0).multiplyScalar(lerp(1, 0.15, pull)).addScaledVector(dir, lerp(0.16, 0.8, pull)); if (gone) seg.copy(want); else seg.lerp(want, 1 - back); } /* kommt der Stein zurück, zieht er die Kette erst straff */ const dist = Math.max(0.12, seg.length()), sag = Math.sqrt(Math.max(0, 0.27 - dist * dist)) * 0.32 * back; seg.normalize();
     for (let i = 0; i < LINKS; i++) { const t = (i + 0.9) / (LINKS + 0.4), b = chain[i]!; S.p[b]!.copy(hand).addScaledVector(dir, 0.1 * (1 - t)).addScaledVector(seg, dist * t); S.p[b]!.y = Math.max(0.03, S.p[b]!.y - sag * 4 * t * (1 - t)); want.copy(seg); want.y += sag * 4 * (t * 2 - 1); aimQ(want, side.set(0.2, 1, 0.3), S.q[b]!); S.s[b] = Math.min(1.7, Math.max(1, dist * 1.35)); /* weit ausgefahren ziehen sich die Glieder lang, sonst klafften Lücken */ }
   };
   // Ruhe: Bauch vor, Daumen am Gürtel. Er wiegt den Geldsack in der Hand oder zwirbelt den Bart
