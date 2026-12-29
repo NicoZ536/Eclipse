@@ -46,7 +46,7 @@ export class Rooms {
   readonly society: Society; readonly expeditions: Expeditions; readonly clock: Clock; private links = new Map<string, Link>(); private all = new Set<Link>(); /** Konto → gesperrt bis */ private banned = new Map<string, number>(); private o: RoomsOptions;
   draining = false; private halted = false; private every = 3; private drained: (() => void) | null = null; /** zuletzt abgelegte Gruppen */ private kept = ''; private keptAt = 0; private lookedAt = 0;
   constructor(private backend: RoomBackend, store: SocialStore, missions: (env: ExpeditionEnv) => Expeditions, o: Partial<RoomsOptions> = {}) {
-    this.o = { build: '', maxRooms: 4, perAddress: 2, page: '/', now: () => performance.now(), date: Date.now, log: (t, e) => console.error(t, e ?? ''), ...o }; this.clock = new Clock(() => this.step(), () => this.care()); const self = this, { now, log } = this.o;
+    this.o = { build: '', maxRooms: 4, perAddress: 2, page: '/', now: () => performance.now(), date: Date.now, log: (t, e) => console.error(t, e ?? ''), ...o }; this.clock = new Clock(() => this.step(), () => this.care(), (n) => this.expeditions.late?.(n)); const self = this, { now, log } = this.o;
     this.society = new Society({ backend, store, now, date: this.o.date, log, page: this.o.page, expeditions: () => this.expeditions, closed: (p) => this.closed(p) });
     this.expeditions = missions({ backend, now, log, max: this.o.maxRooms, get draining() { return self.draining || self.halted; }, events: { changed: (e) => this.society.changed(e), turned: (e, who) => this.society.turned(e, who), ended: (e) => { this.society.ended(e); this.checkDrain(); } } });
   }

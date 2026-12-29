@@ -45,6 +45,7 @@ export class HostLink {
     if (this.queue.length > DEBT) { const old = this.queue.splice(0, this.queue.length - DEBT); this.queue[0]!.buttons |= old.reduce((b, i) => b | i.buttons, 0); } // Tastendrücke überstehen auch ein langes Loch
   }
   acknowledge(tick: unknown) { if (typeof tick === 'number' && tick > this.seen && tick <= this.world.state.tick) this.seen = tick; }
+  /** Der Dienst selbst hat Schritte versäumt */ credit(steps: number) { if (this.entered && this.connected) this.owed = Math.min(DEBT, this.owed + Math.max(0, steps)); }
   beforeTick() {
     const w = this.world, a = this.player; a.mem.absent = !this.entered || !this.connected; // solange zählen Siegel ihn nicht mit
     if (!!a.away !== a.mem.absent) a.away = a.mem.absent; // dasselbe für die Geräte der anderen

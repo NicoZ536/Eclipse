@@ -33,7 +33,7 @@ export interface Expeditions {
   /** Aufbruch einer Gruppe. Text = warum es nicht geht, für den Spieler */ open(leader: Traveler, others: Traveler[], region: RegionId, difficulty: DifficultyId, quest?: string): Promise<Expedition | string>;
   /** Übernimmt die allein begonnene Mission von `owner` und holt die anderen dazu */ adopt(owner: Traveler, others: Traveler[], h: Handover): Promise<Expedition | string>;
   /** Mission, in der dieses Konto noch einen Platz hat */ of(accountId: string): Expedition | null; readonly count: number; readonly max: number;
-  /** Takt der Leitung: ein Schritt aller Welten (60/s); false = keine lief */ step(): boolean;
+  /** Takt der Leitung: ein Schritt aller Welten (60/s); false = keine lief */ step(): boolean; /** Der Dienst kam nicht nach, so viele Schritte entfallen für alle Welten */ late?(steps: number): void;
   /** Fristen, Abrechnung, Zwischenstände, alle 250 ms. `every`: Schnappschuss nur jeden so vielten Schritt (Überlast) */ care(every: number): void;
   /** Der Dienst hält an: laufende Missionen als „getrennt“ verbuchen; löst sich auf, wenn alles geschrieben ist */ halt(): Promise<void>;
 }
