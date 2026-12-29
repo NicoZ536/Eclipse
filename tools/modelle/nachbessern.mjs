@@ -202,10 +202,11 @@ function still(d) { const head = d.bones.indexOf('head'); d.skinIndex.forEach((b
 /**
  * Gesichtszüge als saubere Flächen: Jede Fläche aus `draw` ({ pts, tone, lift, glow, group }, Vieleck in x/y des Modells) legt sich von vorn auf das Netz der feinsten Stufe, `lift` Meter davor, und hängt am Knochen `bone`.
  * Alle lebendigen Züge einer Figur gehören in ein `draw`: Ein zweites löste die Mimikknochen des ersten wieder.
+ * `hug` (0..1): Augen- und Mundwinkel schmiegen sich an die Haut, statt als ebene Scheibe über Schläfe, Nasenwurzel und Wange zu stehen: im Halbprofil am abgewandten Auge zu sehen.
  * `flush`: Die Haut weicht auch bei kleinen Buckeln, damit nichts seitlich absteht.
  * Sie kommt in alle Netzstufen (`fine`: nicht in die fernste); was schon gezeichnet ist, bleibt. `rows`: Band aus mehreren Linien statt eines Vielecks. `live`: gleitet bei Mimik über das Gesicht. `bind` nennt je Punkt die Anteile weiterer Knochen, abhängig von der Kopfhöhe des Skeletts.
  */
-function draw(d, { draw: shapes, bone = 'head', deep = 0.012, rise = 0.0105, flush = false }, skeleton) {
+function draw(d, { draw: shapes, bone = 'head', deep = 0.012, rise = 0.0105, flush = false, hug = 0 }, skeleton) {
   const P = d.position, spans = [0, 1].map((k) => { const all = shapes.flatMap((s) => (s.pts ?? s.rows.flat()).map((p) => p[k])); return [Math.min(...all) - 0.1, Math.max(...all) + 0.1]; });
   /** nur Dreiecke in der Nähe der Züge, der Rest kann keinen Punkt darunter stellen */ const near = d.lists[0].filter((_, i, T) => spans.every(([lo, hi], k) => { const q = [0, 1, 2].map((c) => P[T[i - (i % 3) + c] * 3 + k]); return Math.min(...q) < hi && Math.max(...q) > lo; })); if (!d.bones.includes(bone)) throw new Error(`Knochen ${bone} fehlt`);
   // Dreiecke nach Feldern von 5 mm in x/y; beim Zeichnen ändert sich nur die Tiefe, darum gilt die Einteilung bis zuletzt
@@ -257,7 +258,7 @@ function draw(d, { draw: shapes, bone = 'head', deep = 0.012, rise = 0.0105, flu
    * Lebendige Flächen gleiten über das Gesicht: Jeder Punkt liegt so weit vorn, dass er in keiner Miene unter die Haut taucht, höchstens aber `MOST`: Unter Nase und Bart darf ein Mund verschwinden.
    * Was zusammen gleitet (`sheet`), bekommt je Spalte denselben Zuschlag (`share`: Anteil je Linie), sonst vertauschten sich die Lagen; insgesamt höchstens `rise`, mehr nur, wo die Haut steil steht.
    */
-  const MOST = 0.0035, sheets = new Map(), /** so weit tritt die Iris hinter dem Lid vor */ bulge = new Map(), depth = ({ group, sheet, us, share }, k) => { const s = sheets.get(`${group} ${sheet}`), own = us && s.size > 1 ? s.get(k % us.length) ?? 0 : Math.max(...s.values()), iris = sheet === 'lid' ? Math.max(0, ...(sheets.get(`${group} gaze`)?.values() ?? [])) + (bulge.get(group) ?? 0) : 0; return iris + own * (share?.[Math.floor(k / us.length)] ?? 1); };
+  const MOST = 0.0035, sheets = new Map(), /** so weit tritt die Iris hinter dem Lid vor */ bulge = new Map(), depth = ({ group, sheet, us, share }, k) => { const s = sheets.get(`${group} ${sheet}`), own = us && s.size > 1 ? s.get(k % us.length) ?? 0 : Math.max(...s.values()), iris = sheet === 'lid' ? Math.max(0, ...(sheets.get(`${group} gaze`)?.values() ?? [])) + (bulge.get(group) ?? 0) : 0; return iris * (us ? 1 - 0.8 * hug * rim(us[k % us.length]) : 1) + own * (share?.[Math.floor(k / us.length)] ?? 1); };
   const measure = (shape, nodes, bound, ground) => { // größter Zuschlag je Spalte
     const { group, sheet, us, share, inset = 0 } = shape, key = `${group} ${sheet}`, s = sheets.get(key) ?? sheets.set(key, new Map()).get(key);
     nodes.forEach(([x, y, z, lift], i) => {
@@ -266,7 +267,9 @@ function draw(d, { draw: shapes, bone = 'head', deep = 0.012, rise = 0.0105, flu
     });
   };
   if (shapes.some((s) => s.live)) { still(d); skeleton.seat(d); }
-  const grounds = new Map([...new Set(shapes.map((s) => s.group))].map((g) => { const own = shapes.filter((s) => s.group === g), live = own.some((s) => s.live), all = live ? own.flatMap(rings) : null; return [g, smooth(live ? all.flat() : own.flatMap(outline), own.some((s) => s.plane), live && within(all), own.find((s) => s.steep !== undefined)?.steep)]; })); // `steep`: Unter dem Mund weicht ein vorspringender Bart zurück, sonst tauchte die sprechende Unterlippe hinein
+  const bases = new Map([...new Set(shapes.map((s) => s.group))].map((g) => { const own = shapes.filter((s) => s.group === g), live = own.some((s) => s.live), all = live ? own.flatMap(rings) : null; return [g, smooth(live ? all.flat() : own.flatMap(outline), own.some((s) => s.plane), live && within(all), own.find((s) => s.steep !== undefined)?.steep)]; })); // `steep`: Unter dem Mund weicht ein vorspringender Bart zurück, sonst tauchte die sprechende Unterlippe hinein
+  /** Anteil des Wegs vom Lidspalt zum Winkel: 0 in der Mitte, 1 am Rand */ const rim = (t) => { const k = Math.min(1, Math.max(0, (Math.abs(t) - 0.45) / 0.55)); return k * k * (3 - 2 * k); };
+  const grounds = new Map([...bases].map(([g, base]) => { if (!hug || !/^(eye|mouth)/.test(g)) return [g, base]; const xs = shapes.filter((s) => s.group === g).flatMap(outline).map((p) => p[0]), mid = (Math.min(...xs) + Math.max(...xs)) / 2, half = (Math.max(...xs) - Math.min(...xs)) / 2; return [g, (x, y) => { const z = base(x, y), skin = Math.max(...[-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => front(x + i * 0.0015, y + j * 0.0015, true)))); return skin === -Infinity ? z : z - hug * rim((x - mid) / half) * Math.max(0, z - skin - 0.0008); }]; }));
   P.forEach((x, i) => { position[i] = x; }); // samt zurückgewichener Haut
   const planned = shapes.map(({ pts, rows, lift, group, bind, us }) => {
     const ground = grounds.get(group);
@@ -282,6 +285,7 @@ function draw(d, { draw: shapes, bone = 'head', deep = 0.012, rise = 0.0105, flu
     const held = weightsOf(bind?.()), bound = nodes.map(() => held); return { faces, nodes: nodes.map(([x, y]) => [x, y, ground(x, y) + lift, lift]), bound, ground };
   });
   shapes.forEach((s, i) => { if (s.sheet) measure(s, planned[i].nodes, planned[i].bound, planned[i].ground); });
+  if (process.env.LAGE) for (const [k, s] of sheets) console.log(`    ${k}: Zuschlag ${[...s].sort(([a], [b]) => a - b).map(([, v]) => (v * 1000).toFixed(1)).join(' ')} mm${/lid/.test(k) ? `, Iris ${(Math.max(0, ...(sheets.get(k.replace('lid', 'gaze'))?.values() ?? [])) * 1000).toFixed(1)} + ${((bulge.get(k.slice(0, -4)) ?? 0) * 1000).toFixed(1)}` : ''}`);
   shapes.forEach(({ tone, glow, stipple, fine }, i) => {
     const { chart, angle } = d.looks[d.look[near[0]]], id = looks.push({ c: linear(tone), noise: stipple ? 0.05 : 0, chart, angle, ...(stipple ? { stipple } : {}), ...(glow ? { glow } : {}) }) - 1, first = place.length;
     planned[i].nodes.forEach((p, k) => { place.push(next++); position.push(p[0], p[1], p[2] + (shapes[i].sheet ? depth(shapes[i], k) : 0)); look.push(id); added.push(planned[i].bound[k]); });

@@ -61,7 +61,7 @@ export const FIXES = {
     { ease: 10, box: [[-0.085, 0.06], [1.59, 1.675], [0.13, 0.24]] },
     ...[[-0.085, -0.036], [0.012, 0.062]].map((x) => ({ from: ['170705', '504336', 'beb2a1', 'd1af93', '46363c', '2a2a2e', '745240'], to: 'e5bc9b', box: [x, [1.7, 1.768], [0.08, 0.2]] })),
     { from: ['f6eedc', 'f2e9df', 'e8d7c9', 'beb2a1', 'dec4a7', 'd1af93', 'e5bc9b', 'b88e74', 'd3bcab', 'dcc89a', 'a18574'], to: '46363c', box: [[-0.08, 0.055], [1.59, 1.672], [0.14, 0.24]] },
-    { draw: [...eyes(-0.012, 1.742, 0.048, { w: 0.0195, h: 0.0115, slant: 0.08, droop: 0.12, iris: '8a6428', lash: '2c2024', white: 'f3ebe0', skin: 'cf9d80' }), ...lips(-0.012, 1.647, { w: 0.037, smile: 0.004, skew: 0.002, open: 0.004, up: 0.003, low: 0.005, lip: '8f4f49', lipLow: 'b87a68', rim: '5b2c33', teeth: 'fffaf4' })] },
+    { draw: [...eyes(-0.012, 1.742, 0.048, { w: 0.0195, h: 0.0115, slant: 0.08, droop: 0.12, cover: 1.24, seal: 0.22, iris: '8a6428', lash: '2c2024', white: 'f3ebe0', skin: 'cf9d80' }), ...lips(-0.012, 1.647, { w: 0.037, smile: 0.004, skew: 0.002, open: 0.004, up: 0.003, low: 0.005, lip: '8f4f49', lipLow: 'b87a68', rim: '5b2c33', teeth: 'fffaf4' })] },
   ],
   // Aldric, alter Ritter: brummig und treu. Kleine stahlblaue Augen unter schwerem Lid, tiefe Tränensäcke, schmaler Mund im Bart
   c_guardian: [
@@ -101,14 +101,14 @@ export const FIXES = {
     { from: '3f706c', to: '6a5044', box: [[-0.34, -0.23], [0.66, 0.785], [-0.24, -0.1]] }, { from: '3f706c', to: '6a5044', box: [[0.14, 0.3], [0.66, 0.785], [-0.24, -0.02]] }, { from: '365a26', to: '6a5044', box: up(0.3, 0.8) }, // Hemdfarbe auf der Hose
     ...[[-0.048, 0.0], [0.045, 0.086]].map((x) => ({ from: ['46383a', '170507', '5d2b17', '9e5f41', '6a5044', 'b87350', 'cf8468', 'd0b79c', 'abad96'], to: 'e4bb9b', box: [x, [1.41, 1.47], [0.12, x[0] > 0 ? 0.166 : 0.195]], dots: true })),
     { ease: 14, box: [[-0.066, 0.012], [1.395, 1.485], [0.12, 0.21]] }, { ease: 14, box: [[0.04, 0.105], [1.395, 1.485], [0.09, 0.172]] }, { clear: 172, box: [[-0.05, 0.004], [1.405, 1.47], [0.12, 0.2]] }, { clear: 172, box: [[0.05, 0.1], [1.405, 1.47], [0.09, 0.166]] }, // Wölbung der alten Knopfaugen
-    { draw: eyes(0.022, 1.451, 0.0485, { w: 0.0208, h: 0.0125, slant: -0.02, peak: 0, round: 2, droop: 0.16, big: 0.92, iris: '5b8c80', lash: '3b2a26', white: 'f8f1e6', skin: 'dcae90' }, { left: { dx: -0.003, w: 0.0175, dy: 0.002 } }) },
+    { draw: eyes(0.022, 1.451, 0.0485, { w: 0.0208, h: 0.0125, slant: -0.02, peak: 0, round: 2, droop: 0.16, big: 0.92, cover: 1.24, seal: 0.22, iris: '5b8c80', lash: '3b2a26', white: 'f8f1e6', skin: 'dcae90' }, { left: { dx: -0.003, w: 0.0175, dy: 0.002 } }) },
   ],
   // Lampenmacher, jung und neugierig: große, offene Augen in warmem Braun mit Wimpern, breites Lachen mit Zähnen
   npc_tarik: [
     ...[[-0.075, -0.01], [0.015, 0.075]].map((x) => ({ from: ['f0e6cc', 'd5b6a5', 'eee0d6', '4c3e3c', '9b7557'], to: 'c08a64', box: [x, [1.55, 1.605], [0.05, 0.13]], dots: true })),
     { from: ['f0e6cc', 'aa6d4a'], to: 'c08a64', box: [[-0.055, 0.06], [1.455, 1.505], [0.05, 0.14]] },
     { ease: 24, box: [[-0.08, 0.08], [1.435, 1.515], [0.03, 0.14]] }, { clear: 176, box: [[-0.05, 0.05], [1.45, 1.503], [0.07, 0.14]] },
-    { draw: [...eyes(0.0025, 1.579, 0.0435, { w: 0.022, h: 0.0145, slant: 0.1, peak: 0.1, round: 2.3, line: 0.7, iris: '8a5226', lash: '24140f', white: 'faf3e8', skin: 'a87350' }), ...lips(0.002, 1.484, { w: 0.041, smile: 0.0085, skew: 0.0015, open: 0.0085, up: 0.0032, low: 0.0055, bow: 0.25, lip: 'ae7053', lipLow: 'c28465', rim: '5a2f22', bite: 0.0017, teeth: 'fff8ec' })] },
+    { hug: 1, draw: [...eyes(0.0025, 1.579, 0.0435, { w: 0.022, h: 0.0145, slant: 0.1, peak: 0.1, round: 2.3, line: 0.7, cover: 1.24, seal: 0.22, iris: '8a5226', lash: '24140f', white: 'faf3e8', skin: 'a87350' }), ...lips(0.002, 1.484, { w: 0.041, smile: 0.0085, skew: 0.0015, open: 0.0085, up: 0.0032, low: 0.0055, bow: 0.25, lip: 'ae7053', lipLow: 'c28465', rim: '5a2f22', bite: 0.0017, teeth: 'fff8ec' })] },
   ],
   // Maeras toter Bruder, traurig: blasse Augen, deren äußere Winkel fallen, müde Lider, ein schmaler, gesenkter Mund in der Farbe der Haut
   npc_joren: [
@@ -130,14 +130,14 @@ export const FIXES = {
     { from: '4c626d', to: '5f7a86', box: up(0, 1.35) },
     { from: ['160c08', '2e2427', '49372d', '481c10', 'd8c6b0', 'a0503f'], to: 'dbae92', box: [[-0.11, 0.11], [1.37, 1.51], [0.12, 0.27]] },
     { ease: 14, box: [[-0.11, 0.1], [1.345, 1.43], [0.1, 0.28]] }, // Kerben der alten Mundwinkel
-    { draw: [...eyes(-0.002, 1.476, 0.062, { w: 0.0215, h: 0.0135, slant: -0.1, peak: 0, round: 2.6, droop: 0.1, bag: 0.7, iris: '94602f', lash: '33211c', white: 'f6efe4', skin: 'c89a80' }), ...lips(-0.004, 1.388, { w: 0.032, smile: 0.008, up: 0.006, low: 0.0095, bow: 0.3, lip: 'b5645a', lipLow: 'c67c6e', rim: '6a322e' })] },
+    { hug: 1, draw: [...eyes(-0.002, 1.476, 0.062, { w: 0.0215, h: 0.0135, slant: -0.1, peak: 0, round: 2.6, droop: 0.1, bag: 0.7, cover: 1.24, seal: 0.22, iris: '94602f', lash: '33211c', white: 'f6efe4', skin: 'c89a80' }), ...lips(-0.004, 1.388, { w: 0.032, smile: 0.008, up: 0.006, low: 0.0095, bow: 0.3, lip: 'b5645a', lipLow: 'c67c6e', rim: '6a322e' })] },
   ],
 
   // Stallknecht, der auf zwei Fingern pfeift: offene grünbraune Augen, die außen hochziehen, schiefes Grinsen
   npc_jost: [
     { from: ['2e2427'], to: 'd9aa8e', box: [[-0.07, 0.056], [1.535, 1.57], [0.03, 0.12]] }, { from: '8a5a34', to: 'd9aa8e', box: [[-0.07, 0.056], [1.533, 1.5675], [0.055, 0.12]] },
     { from: ['a0503f', 'b26a51'], to: 'd9aa8e', box: [[-0.06, 0.04], [1.45, 1.48], [0.07, 0.15]] },
-    { level: [-0.0105, 1.465, 0.048, 0.016] }, ...sockets(-0.007, 1.553, 0.045, 0.024, 0.021), { draw: [...eyes(-0.007, 1.553, 0.045, { w: 0.0185, h: 0.0122, slant: 0.12, peak: 0.2, droop: 0.04, iris: '6c7a3a', lash: '33221a', white: 'f5eee2', skin: 'c4937a' }), ...lips(-0.0105, 1.4655, { w: 0.032, bite: 0.0018, smile: 0.0055, skew: 0.0035, up: 0.0045, low: 0.007, bow: 0.35, lip: 'b0604f', lipLow: 'c47a66', rim: '6b332b' })] },
+    { level: [-0.0105, 1.465, 0.048, 0.016] }, ...sockets(-0.007, 1.553, 0.045, 0.024, 0.021), { hug: 1, draw: [...eyes(-0.007, 1.553, 0.045, { w: 0.0185, h: 0.0122, slant: 0.12, peak: 0.2, droop: 0.04, cover: 1.24, seal: 0.22, iris: '6c7a3a', lash: '33221a', white: 'f5eee2', skin: 'c4937a' }), ...lips(-0.0105, 1.4655, { w: 0.032, bite: 0.0018, smile: 0.0055, skew: 0.0035, up: 0.0045, low: 0.007, bow: 0.35, lip: 'b0604f', lipLow: 'c47a66', rim: '6b332b' })] },
   ],
   // Zimmermädchen, das lieber zuhört: große graublaue Augen mit Wimpern, kleiner Mund mit klarem Bogen
   npc_lore: [
@@ -168,6 +168,7 @@ export const FIXES = {
   ],
   // Der Junge mit dem roten Schopf: leuchtend grüne, wache Augen, ein Mundwinkel schon oben
   npc_woodcutter2: [
+    { from: 'd3c3b2', to: 'ddb398', box: [[0.05, 0.12], [1.52, 1.6], [0, 0.14]], dots: true }, // bläulicher Fleck auf der linken Wange
     { from: '6289a4', to: '5f7a86', box: up(0.9, 1.4) }, { from: '2c3c4d', to: '40555f', box: up(0.9, 1.1) }, // sonst bleiben sie beim Umfärben blau
     { from: ['3a2c26', 'd3c3b2', 'c9a994', 'c0927b'], to: 'ddb398', box: [[-0.062, 0.062], [1.566, 1.5945], [0.1, 0.16]] },
     { level: [-0.0015, 1.508, 0.042, 0.015] }, ...sockets(-0.0015, 1.5815, 0.0385, 0.022, 0.021), { draw: [...eyes(-0.0015, 1.5815, 0.0385, { w: 0.0172, h: 0.0122, slant: 0.18, peak: 0.25, round: 2.2, iris: '4f8f52', lash: '4a2417', white: 'f6f0e6', skin: 'c79a80' }), ...lips(-0.0015, 1.5075, { w: 0.0265, bite: 0.0018, reach: 1, smile: 0.003, skew: 0.003, up: 0.0042, low: 0.0062, bow: 0.5, lip: 'bb6d5c', lipLow: 'cc8672', rim: '743c31' })] },
@@ -191,6 +192,7 @@ export const FIXES = {
   ],
   // Fischer, der wenig redet: zusammengekniffene Augen in blassem Seegrau, gerader Mund im Bart
   npc_guest_boathouse: [
+    { from: ['9c5030', 'a39a90', '947d48', 'd2b490', 'd1b9a6'], to: '64483c', box: [[-0.12, 0.12], [1.53, 1.7], [0, 0.2]], dots: true }, // rote Strähne und graue Splitter in Bart, Brauen und Schläfen
     { from: '996e22', to: '827658' },
     { from: ['582113', '64483c', 'ab8362'], to: 'c8946e', box: [[-0.062, 0.057], [1.632, 1.6655], [0.09, 0.14]] },
     { from: ['e6d8b8', 'f7ebdb'], to: '64483c', box: [[-0.055, 0.055], [1.555, 1.582], [0.11, 0.18]] },
@@ -204,6 +206,7 @@ export const FIXES = {
   ],
   // Hirte: moosgrüne Augen, vom Wetter schmal, mit Lachfältchen; breites, gutmütiges Lächeln
   npc_guest_shepherd: [
+    { from: '6e5138', to: 'b4aca0', box: [[-0.15, 0.13], [1.44, 1.59], [0, 0.22]], dots: true }, { from: 'b67455', to: 'd6ab8c', box: [[-0.13, 0.12], [1.55, 1.7], [0.05, 0.15]], dots: true }, // braune Splitter am Bartrand, dunkle Kante an der Schläfe
     { from: '170605', to: 'd6ab8c', box: [[0.03, 0.06], [1.63, 1.66], [0.1, 0.15]] }, { ease: 10, box: [[-0.045, 0.035], [1.575, 1.655], [0.12, 0.23]] }, // schwarzer Punkt über dem linken Auge, Knitter am Nasenrücken
     { from: '7f9079', to: '9a7a44', box: [[-0.1, 0.1], [0.66, 0.96], [0.19, 0.4]] }, // Gürtelschnalle in Hemdfarbe
     { from: ['6b5c40', 'bba48f', '5b2313', 'cabda6', '8c7a54', 'b67455'], to: 'd6ab8c', box: [[-0.09, 0.0725], [1.594, 1.6485], [0.1, 0.17]] },
