@@ -110,6 +110,7 @@ function chart(spec: MapSpec, attempt: number): LevelMap {
     map.props.push(...c.props.map(move)); map.lights.push(...c.lights.map(move)); map.gates.push(...c.gates.map((g) => ({ ...move(g), roomId: g.roomId === undefined ? undefined : g.roomId + ids })));
     map.interactables.push(...c.interactables.map((i): Omit<Interactable, 'id' | 'progress'> => ({ ...move(i), roomId: i.roomId < 0 ? -1 : i.roomId + ids, data: { ...i.data, ...(i.data.gate === undefined ? {} : { gate: i.data.gate + gates }) } })));
     const { x, z, a } = s.landing, l = { isle: id, x: x + dx, z: z + dz, bx: x + dx + exact.sin(a) * BERTH, bz: z + dz + exact.cos(a) * BERTH, rot: a + Math.PI / 2 }; sea.landings.push(l); jetty(map, l, map.rooms[ids]!);
+    /* Boote aus der Einrichtung liegen nie am Steg der Gruppe */ map.props = map.props.filter((o) => o.kind !== 'boat' || (dist(o.x, o.z, l.x, l.z) > 5 && dist(o.x, o.z, l.bx, l.bz) > 6));
     for (let k = 0; k < 8 && !afloat(map, l.bx, l.bz); k++) { l.bx += exact.sin(a) * 0.4; l.bz += exact.cos(a) * 0.4; }
     map.interactables.push({ kind: 'landing', x: l.x, z: l.z, rot: a, radius: 1.2, state: 0, prompt: '', hold: 0, roomId: ids + plan.start.id, data: { isle: id, n: sea.landings.length - 1 } });
   };

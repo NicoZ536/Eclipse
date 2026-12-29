@@ -188,7 +188,7 @@ const drawn = new WeakMap<MapCanvas, Drawn>();
 const keyOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
 
 /** Orte der freien Expeditionen: Den Umriss legt der gezogene Ort selbst, dazu kommen die Platten des Hauptwegs */
-const CROWNS = [['statue', 1.7], ['crystal_violet', 2.4], ['monolith', 1.5], ['obelisk', 1.5], ['chain_pillar', 1.6], ['pillar', 1.7], ['statue_broken', 1.9], ['gearwork', 1.5], ['bell_frame', 1.4]] as const, opened = new WeakMap<RoomModule, RoomModule>();
+const CROWNS = [['statue', 1.7], ['crystal_violet', 2.4], ['monolith', 1.5], ['obelisk', 1.2], ['chain_pillar', 1.6], ['pillar', 1.7], ['statue_broken', 1.9], ['gearwork', 1.5], ['bell_frame', 1.4]] as const, opened = new WeakMap<RoomModule, RoomModule>();
 const free = (m: RoomModule): RoomModule => { let o = opened.get(m); if (!o) opened.set(m, (o = { ...m, mark: undefined, shape(x) { reserve(x); m.shape?.(x); if (x.room.slot !== 'secret') lead(x.c, x.plan, x.room, G.tile, G.stone, [G.stone, G.dirt, G.ash, G.moss, G.field], 1.5, 0.2); } })); return o; };
 
 export const citadel: RegionGen = {
