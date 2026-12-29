@@ -32,11 +32,11 @@ export default {
     await open(p, 'inventory'); await p.evaluate(() => { window.__clicks.length = 0; }); const cells = p.locator('.bag-grid .cell'), a = await cells.nth(0).boundingBox(), b = await cells.nth(2).boundingBox();
     await f.down(3, a.x + 20, a.y + 20); await f.down(4, b.x + 20, b.y + 20); await f.up(3); await f.up(4); await wait(p, 450); const got = await p.evaluate(() => window.__clicks); need(got.length === 2 && new Set(got.map((x) => x.split(':')[1])).size === 2, 'überlappende Tipper zählen je einmal: ' + got.join(' '));
   },
-  /** Wann die Welt ruht: allein ja, zu zweit nein, nach dem Weggang des anderen bei offenem Fenster wieder; auf dem Spielserver nie */
+  /** Wann die Welt ruht: allein ja, zu zweit nein, auf dem Spielserver nie (nach dem Weggang des anderen: tests/ui.talk.test.ts) */
   baseHold: async (p) => {
     const paused = () => p.evaluate(() => window.__app.paused), shut = async () => { await p.evaluate(() => document.querySelector('.window [aria-label="Schließen"]').click()); await wait(p, 450); };
     await play(p, 'woods'); await open(p, 'inventory'); need(await paused(), 'allein ruht die Welt'); await shut(); need(!(await paused()), 'und läuft nach dem Schließen weiter');
-    const [m] = await party(p, 2, { states: ['ok'] }); await open(p, 'pause'); need(!(await paused()), 'zu zweit läuft sie hinter der Rast weiter'); await sim(p, (w, me, id) => w.removeActor(id), m.id); await shut(); await open(p, 'pause'); need(await paused(), 'ist der andere fort, ruht sie beim nächsten Öffnen'); await shut();
+    await party(p, 2, { states: ['ok'] }); await open(p, 'pause'); need(!(await paused()), 'zu zweit läuft sie hinter der Rast weiter'); await shut();
     await p.evaluate(() => { Object.defineProperty(window.__app.session, 'role', { configurable: true, value: 'client' }); }); await open(p, 'pause'); await wait(p, 200); need(!(await paused()), 'auf dem Spielserver läuft sie auch allein weiter');
   },
   /** Doppeltipp auf zahlende Knöpfe, Regler ziehen, rollen mit dem zweiten Finger */
