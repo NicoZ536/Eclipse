@@ -33,7 +33,8 @@ export class CellarSet extends SetBase {
     // Draußen: Stufen zwischen Mauern, oben die Straße und die Ruinen im Morgenlicht
     const o = kit(V, 9), og = o.g, step = o.stone({ topAmt: 0.15 }); for (let i = 0; i < STEP.n; i++) og.add(box(4.6, 0.6, STEP.d + 0.06, 0.03).rough(0.012, 2, i).move(0, (i + 1) * STEP.h - 0.6, STEP.from - (i + 0.5) * STEP.d), step); og.add(box(4.6, 0.3, 1.9, 0.02).move(0, -0.3, STEP.from + 0.95), step);
     for (const x of [-1, 1]) for (let i = 0; i < 7; i++) og.add(box(0.8, 3.7 - r.range(0, 0.25), 1.5, 0.05).rough(0.03, 2, i + 9 * x).move(x * 2.75, -0.4, -0.9 - i * 1.5), step);
-    og.add(box(7, 7, 0.2).move(0, -1, 1.1), { c: '#14141f', lo: '#0b0b14', noAo: true }); // dahinter bleibt es dunkel
+    // Dahinter bleibt es dunkel: Die Normalen zeigen nach unten, sonst macht die Morgensonne aus dem Türloch eine glatte graue Wand
+    const dark = og.nor.length; og.add(box(7, 7, 0.2).move(0, -1, 1.1), { c: '#14141f', lo: '#0b0b14', noAo: true, surf: SURF.stone }); for (let i = dark; i < og.nor.length; i += 3) { og.nor[i] = 0; og.nor[i + 1] = -1; og.nor[i + 2] = 0; }
     const top = STEP.n * STEP.h; st.mesh(st.land((x, z) => (Math.abs(x) < 3 && z > -10.4 ? -1.2 : top - 0.05 + 0.08 * Math.sin(x * 1.7 + z) * Math.cos(z * 1.3)), -26, 26, -40, 0.4, 52, 40, { ...o.stone({ topAmt: 0.2 }), surf: SURF.stone }), s.outside, false); st.mesh(og, s.outside); yield;
     for (const [kd, v, x, z, a, q] of [['house_ruin', 0, -8.4, -5.4, 0.5, 1.2], ['house_ruin', 1, 8.8, -5, -0.6, 1.2], ['wall_ruin', 0, 4.6, -1.5, 0, 1.3], ['wall_ruin', 1, -4.9, -1.6, 0, 1.3], ['arch_broken', 0, 0.4, 0.6, 0, 1.5], ['pillar_broken', 0, 4.2, -9.6, 0.3, 1], ['rubble', 0, -4.1, -9.4, 0.8, 1], ['bush', 0, 5.2, -7.6, 0, 1], ['bush', 1, -5.6, -7.4, 0, 1.1], ['tower_ruin', 0, -14, 2, 0, 1.4]] as const) { s.prop(kd, v, x, top - 0.05, z, a, q, V, s.outside); yield; }
     // Morgenlicht hinter der Tür, solange die Kamera drinnen steht
