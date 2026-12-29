@@ -47,4 +47,16 @@ describe('Stofflagen der Helden', () => {
       for (let i = 1; i < s.n; i++) { const c = f.S.p[s.def.first + i]!; for (const [hip, knee] of [[B.legL, B.shinL], [B.legR, B.shinR]] as const) { const a = f.S.p[hip]!, b = f.S.p[knee]!, k = Math.min(1, Math.max(0, (a.y - c.y) / (a.y - b.y || 1))); p.lerpVectors(a, b, k); if (Math.abs(p.x - c.x) < 0.12) expect(c.z - p.z, `Glied ${i}`).toBeGreaterThan(0.08); } }
     }, true);
   }, 60_000);
+  it('Wer gefallen ist, bei dem liegen Umhang und Haar auf dem Boden: weder wie ein Brett aufrecht noch darin versunken', () => {
+    for (const [id, weapon] of [['guardian', 'sword_shield'], ['arcanist', 'staff'], ['soulcaller', 'soulstaff']] as const) for (const seed of [3, 7, 11]) { // die Fassungen des Sturzes sind gewürfelt
+      const random = Math.random; let r = seed; Math.random = () => (r = (r * 16807) % 2147483647) / 2147483647;
+      try {
+        const a = heroActor({ id, look: { weapon, armorTier: 3, weaponTier: 3, tint: '#5a3fa0' } }) as unknown as Record<string, any>, f = createFigure(a as never, qualityFor('high')) as unknown as Peek;
+        for (let i = 0; i < 40; i++) f.update(a, 1 / 60, null); a.dead = true; a.deadT = 0; a.anim = { clip: 'death', t: 0, dur: 1.2, seq: 5 };
+        for (let i = 0; i < 300; i++) { a.deadT += 1 / 60; a.anim.t += 1 / 60; f.update(a, 1 / 60, null); }
+        for (const s of f.chains.sims.filter((e) => /^(cape|hb)/.test(e.def.name))) { const tip = f.S.p[s.def.first + s.n - 1]!.y, note = `${id} ${seed} ${s.def.name}`; expect(tip, note).toBeLessThan(0.3); expect(tip, note).toBeGreaterThan(-0.15); }
+        f.dispose();
+      } finally { Math.random = random; }
+    }
+  }, 60_000);
 });
