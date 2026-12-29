@@ -257,3 +257,14 @@ FIXES.cursed_knight.unshift({ from: 'a35cff', to: 'dcb14a', box: [[-0.035, 0.02]
 FIXES.lamp_moth.unshift({ from: 'f2e8d0', to: 'b8925c', box: [[0.1, 0.25], [0.65, 0.8], [0.1, 0.25]] });
 // Eine Augenhöhle der Motte liegt doppelt: Die Tusche ihrer Kehrseite verdeckte von nah das Leuchten
 FIXES.lamp_moth.unshift({ single: true, box: [[-0.12, 0.12], [0.9, 1.0], [0.2, 0.3]] });
+// Baldur: Das Weiß der Augen lief über die Wangen, die Pupillen waren Kleckse am Rand. Schmale, strenge Augen in Stahlblau unter schwerem Lid
+const stern = (x, y, side, group) => { const at = (l) => l.map(([u, v]) => [x + side * u, y + v]), turn = (l) => (side < 0 ? [...l].reverse() : l); return [
+  { pts: turn(at([[-0.0145, -0.002], [-0.005, -0.0065], [0.006, -0.006], [0.0145, 0.0005], [0.0085, 0.0055], [-0.004, 0.0045]])), tone: 'ece2d6' },
+  { pts: turn(at([[-0.0065, 0.004], [-0.0055, -0.003], [0, -0.0062], [0.0055, -0.003], [0.006, 0.005]])), tone: '4d7ba3' },
+  { pts: turn(at([[-0.0028, 0.0035], [-0.0024, -0.0012], [0, -0.0028], [0.0024, -0.0012], [0.0028, 0.004]])), tone: '1c1622' },
+  { pts: turn(at([[-0.0165, -0.0015], [-0.004, 0.0038], [0.0085, 0.0046], [0.017, 0.0005], [0.0095, 0.0085], [-0.0045, 0.0078]])), tone: '4b3530' },
+].map((shape) => ({ lift: 0.0015, group, plane: true, ...shape })); };
+FIXES.cap_shield = [
+  { from: ['c0b9ab', 'b78b78', 'a06047', '170905', 'c9b09b', '7c5c48', 'b2a799', 'a3978a'], to: 'e7c8ac', box: [[-0.079, 0.06], [1.876, 1.9165], [0.03, 0.3]] },
+  { draw: [...stern(-0.05, 1.897, -1, 'eye1'), ...stern(0.036, 1.897, 1, 'eye2')] },
+];
