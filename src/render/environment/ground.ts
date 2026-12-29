@@ -92,10 +92,10 @@ export function* groundSteps(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
   if (mat) for (const [k, v] of Object.entries(extra)) (mat.userData.extra as Record<string, THREE.IUniform>)[k]!.value = v.value;
   else { const m2 = (mat = worldMaterial(u, skip, { ground: true, hatch: 0.5, head: HEAD, fragColor: FRAG, key: 'ground' })), prev = m2.onBeforeCompile; m2.userData.extra = extra; m2.onBeforeCompile = (s, r) => { prev.call(m2, s, r); Object.assign(s.uniforms, extra); }; mats.set('ground', m2); }
   // Gelände in Kacheln, 0,5-m-Raster nahe Rändern, sonst 1 m
-  const tiles: Tile[] = [], T = 20, pad = 8;
+  const tiles: Tile[] = [], T = 20, /** So weit sieht man bei weitestem Zoom über den Kartenrand hinaus */ pad = 20;
   for (let cz = -pad; cz < h + pad; cz += T) for (let cx = -pad; cx < w + pad; cx += T) {
-    let mn = 1e9, mx = -1e9; for (let z = 0; z <= T; z += 2) for (let x = 0; x <= T; x += 2) { const s = f.sdAt(cx + x, cz + z); mn = Math.min(mn, s); mx = Math.max(mx, s); } if (mn > 22) continue; yield;
-    const st = mx < -2 ? 2 : mn > 9 ? 2 : fine, n = Math.round(T / st), P = new Float32Array((n + 1) ** 2 * 3), N = new Int8Array((n + 1) ** 2 * 4), I: number[] = []; let top = 0;
+    let mn = 1e9, mx = -1e9; for (let z = 0; z <= T; z += 2) for (let x = 0; x <= T; x += 2) { const s = f.sdAt(cx + x, cz + z); mn = Math.min(mn, s); mx = Math.max(mx, s); } if (mn > 25) continue; yield;
+    const beyond = cx + T <= 0 || cz + T <= 0 || cx >= w || cz >= h, st = beyond ? 4 : mx < -2 ? 2 : mn > 9 ? 2 : fine, n = Math.round(T / st), P = new Float32Array((n + 1) ** 2 * 3), N = new Int8Array((n + 1) ** 2 * 4), I: number[] = []; let top = 0;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const k = j * (n + 1) + i, x = cx + i * st, z = cz + j * st, y = f.heightAt(x, z), e = 0.3, nx = f.heightAt(x - e, z) - f.heightAt(x + e, z), nz = f.heightAt(x, z - e) - f.heightAt(x, z + e), l = Math.hypot(nx, 2 * e, nz); P[k * 3] = x; P[k * 3 + 1] = y; top = Math.max(top, y); P[k * 3 + 2] = z; N[k * 4] = (nx / l) * 127; N[k * 4 + 1] = ((2 * e) / l) * 127; N[k * 4 + 2] = (nz / l) * 127; if (i < n && j < n) I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); }
     tiles.push({ attrs: { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true) }, index: I, cast: top > 1.2 && mn < 6, split: 2 });
   }

@@ -49,7 +49,7 @@ function atHand(m: LevelMap): LevelMap {
   }
   return to.size ? { ...m, interactables: m.interactables.map((i) => ({ ...i, ...to.get(i) })) } : m;
 }
-export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(poles(brim(foothold(next)))); };
+export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(beds(poles(brim(foothold(next))))); };
 
 /** An der Kette läuft um jede Plattform ein Geländer. Was auf der Kante steht, drängt es hinaus in die Luft oder reißt eine Lücke: Kleines Gut rückt bis hinter die Schiene. */
 const RAIL = 0.5, CURB = [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]] as const;
@@ -65,6 +65,12 @@ function brim(m: LevelMap): LevelMap {
   things.forEach((s, n) => { const i = m.interactables[n]!; if (!s) return; if ((i.kind === 'breakable' || i.kind === 'resource' || i.kind === 'lore') && !i.data.event && home(i) && (near(s) || used.some((o) => o !== i && o.kind === 'landing' && jammed(s, thingSpot(o)!)))) late.push({ s, put: (x, z) => moved.set(i, { x, z }) }); else all.add(s); }); if (!late.length) return m;
   for (const { s, put } of late) { const { x, z } = s; let ok = false; for (const r of s.thing ? [...INCHES, 1.7, 2.3, 3] : INCHES) { for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; ok = home(s) && !near(s) && all.free(s, HINT); } if (ok) break; } if (ok) put(s.x, s.z); else { s.x = x; s.z = z; } all.add(s); }
   const next = to.size ? swap(m, to) : m; return moved.size ? { ...next, interactables: next.interactables.map((i) => ({ ...i, ...moved.get(i) })) } : next;
+}
+/** Bewuchs darf ineinander wachsen, eingefasste Beete nicht: Ein verstreutes, das in ein anderes ragt, entfällt. Schilf wächst nicht mitten aus Dielen. */
+function beds(m: LevelMap): LevelMap {
+  const kept: Spot[] = [], gone = new Map<number, null>(), planks = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return !m.solid[i] && m.ground[i] === GROUND.wood; };
+  m.props.forEach((p, n) => { if ((p.kind === 'reeds' || p.kind === 'kelp') && !p.hidden && [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([a, b]) => planks(p.x + a!, p.z + b!))) { gone.set(n, null); return; } const s = p.kind === 'flower_bed' && !p.hidden ? propSpot(p, true) : null; if (!s) return; if (kept.some((o) => close(o, s) > 0.12)) gone.set(n, null); else kept.push(s); });
+  return gone.size ? swap(m, gone) : m;
 }
 /** Leinen und Wimpel stehen auf zwei dünnen Pfosten. Die Umrisse sind dafür zu grob: Hier darf kein Pfosten in einem Tisch, Bogen oder Bottich stecken, sonst rückt die ganze Leine oder entfällt. */
 const LINE = /^(bunting|laundry|lamp_line|cloth_line)$/;
