@@ -39,7 +39,7 @@ export function hang(d, wish, rig, name = '') {
   const chains = rig.chains.filter((c) => matching(f.hang)(c.name)); if (!chains.length) throw new Error(`Keine Kette ${f.hang}`);
   const spots = clothOf(d, f), P = d.position, at = new Map(); for (let v = 0; v < d.n; v++) if (spots.has(d.place[v])) at.set(d.place[v], [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]);
   for (const [q, p] of at) if (p[1] > f.top) at.delete(q); const points = [...at.values()]; if (points.length < 6) throw new Error(`${f.hang}: zu wenig Stoff (${points.length} Orte)`);
-  const low = Math.max(f.low ?? Math.min(...points.map((p) => p[1])), f.floor ?? 0.05), soft = f.soft ?? (f.path ? 0.08 : (f.top - low) * 0.3), most = +(process.env.MOST ?? f.most ?? 0.7);
+  const low = Math.max(f.low ?? Math.min(...points.map((p) => p[1])), f.floor ?? 0.05), soft = f.soft ?? (f.path ? 0.08 : (f.top - low) * 0.3), most = f.most ?? 0.7;
   const tris = []; { const T = d.lists[0]; for (let t = 0; t < T.length; t += 3) { const q = [0, 1, 2].map((k) => d.place[T[t + k]]); if (q.filter((x) => spots.has(x)).length > 1) tris.push([0, 1, 2].map((k) => [0, 1, 2].map((a) => P[T[t + k] * 3 + a]))); } }
   /** Schnitt des Stoffs in der Höhe y: Strecken in x/z */
   const slice = (y) => tris.flatMap((tri) => { const hit = []; for (let k = 0; k < 3; k++) { const a = tri[k], b = tri[(k + 1) % 3]; if (a[1] > y !== b[1] > y) { const s = (y - a[1]) / (b[1] - a[1]); hit.push([a[0] + (b[0] - a[0]) * s, a[2] + (b[2] - a[2]) * s]); } } return hit.length === 2 ? [hit] : []; });
