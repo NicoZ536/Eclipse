@@ -79,7 +79,7 @@
 .phone.land .acc-veil.tight .window-body{padding-top:0}
 .phone.land .acc-veil.tight .acc-side{--first:calc(1.63rem + 1px)!important;justify-content:flex-start}
 
-.window.acc-signin{width:min(100%,36rem)}
+.window.acc-signin{width:min(100%,38rem)}
 
 /* ---- Wiederherstellungscode */
 .window.acc-code-sheet{width:min(100%,40rem)}
