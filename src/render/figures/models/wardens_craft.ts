@@ -27,6 +27,8 @@ function stepping(keys: Key[], stance: Pose0, struck = false): Key[] {
   // Schlag: Der Fuß, der weiter ausgreift, tritt vor; der andere hält den Boden und zieht erst danach nach
   const span = (l: { u: number; f: number[] }[]) => { const i = l.findIndex((k) => k.u > 0.96 && k.u < 1.16); return i > 0 ? i : -1; }, [r, l] = feet as [typeof feet[0], typeof feet[0]], ir = span(r.l), il = span(l.l);
   if (struck && ir > 0 && il > 0) { const dr = far(r.l[ir]!.f, r.l[ir - 1]!.f), dl = far(l.l[il]!.f, l.l[il - 1]!.f); if (Math.min(dr, dl) > 0.05) { const [w, i] = dr < dl ? [r.l, ir] as const : [l.l, il] as const, at = w[i]!, was = w[i - 1]!; w.splice(i, 0, { u: at.u, f: [was.f[0]!, 0, was.f[2]!, at.f[3]!, was.f[4]!] }); at.u = Math.min(1.36, (w[i + 2]?.u ?? 3) - 0.05); w.sort((a, b) => a.u - b.u); if (w[i + 2] && w[i + 2]!.u - at.u < 0.06) w.splice(i + 1, 1); } }
+  // zuletzt tritt jeder Fuß in den Stand zurück, sonst zöge ihn die Überblendung über den Boden
+  if (struck) for (const { n, l } of feet) { const last = l[l.length - 1], home = [...(stance[n] ?? [0, 0, 0]), 0, 0, 0].slice(0, 5); if (last && last.u < 2.75 && last.f[1]! < 0.03 && far(last.f, home) > 0.05) { if (last.u < 2.35) l.push({ u: 2.35, f: last.f }); l.push({ u: 2.92, f: home }); } }
   for (const { n, l } of feet) l.forEach((b, i) => {
     out.push({ u: b.u, [n]: b.f }); const a = l[i - 1]; if (!a) return; const d = far(a.f, b.f);
     if (d > 0.05 && b.u - a.u > 0.05 && a.f[1]! > 0.03 !== b.f[1]! > 0.03) { const up = b.f[1]! > 0.03, f = mix(a.f, b.f, up ? 0.08 : 0.95); f[1] = Math.max(a.f[1]!, b.f[1]!) * 0.55; out.push({ u: a.u + (b.u - a.u) * (up ? 0.36 : 0.66), [n]: f }); return; } // hebt erst ab und fliegt dann; kommt über der Stelle herunter

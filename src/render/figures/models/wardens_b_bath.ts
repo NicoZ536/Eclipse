@@ -113,12 +113,21 @@ export function bathWarden(detail: number): FigureModel {
   });
 
   const roll = rollWeapon(), hang = hanging(70, 4.5), at = new THREE.Vector3(), mouth = new THREE.Vector3(), fill = store(() => ({ b: 1, l: 1 })), hosts = HOSTS.map(([k]) => rig.id(k)), chestB = B.chest;
+  /** Der Eimer liegt am Rock an, statt darin zu stecken: Reicht sein Boden hinein, dreht er sich um den Bügel nach außen */
+  const down = new THREE.Vector3(), out = new THREE.Vector3(), turn = new THREE.Quaternion();
+  const aside = (S: ExtraCtx['S']) => {
+    const hip = S.p[B.hips]!; down.set(0, -1, 0).applyQuaternion(S.q[eimer]!); out.copy(down).multiplyScalar(0.45).add(at);
+    const below = hip.y + (gown.y0 - H) - out.y; if (below < -0.25) return;
+    const need = (lerp(gown.r0[0], gown.r1[0], Math.min(1, Math.max(0, below / (gown.y0 - gown.y1))) ** 0.7) + 0.2) * ramp(below, -0.25, 0), dx = out.x - hip.x, dz = out.z - hip.z, d = Math.hypot(dx, dz); if (d >= need) return;
+    const hx = at.x - hip.x + dx * 0.3, hz = at.z - hip.z + dz * 0.3, n = Math.hypot(hx, hz) || 1; out.set(hip.x + (hx / n) * need, out.y, hip.z + (hz / n) * need).sub(at).normalize(); S.q[eimer]!.premultiply(turn.setFromUnitVectors(down, out));
+  };
   const extra = (c: ExtraCtx) => {
     const S = c.S, m = fill(c.S), k = (r: number) => 1 - Math.exp(-r * c.dt); 
     // Kelle: Schale stets nach oben bzw. zum Himmel, solange sie voll ist
     roll(c, [0, 1, 0.25], 0, (c.clip === 'castGround' || c.clip === 'slam') && c.u > 0.86 && c.u < 1.4); S.follow(kelle); const lf = ladleFull(c.clip, c.act, c.u); m.l += (lf - m.l) * k(lf < m.l ? 40 : 9); size(S, kelle, m.l, B.wpnR);
     // Eimer: in der Faust; greift sie mit beiden Händen zu, rutscht der Bügel in die Armbeuge
     const two = Math.min(1, Math.max(0, c.P[C.two]!)), f = S.p[B.foreL]!, w = S.p[B.wpnL]!; at.copy(w).lerp(mouth.copy(f).lerp(w, 0.42), ramp(two, 0, 1)); const [tx, tz] = bucketTip(c.clip, c.act, c.u, c.at); hang(c, eimer, at, 0.35, tx, tz);
+    aside(S);
     S.follow(inhalt); const bf = bucketFull(c.clip, c.act, c.u, c.at); m.b += (bf - m.b) * k(bf < m.b ? 24 : 5); if (m.b < 0.04) tuck(S, inhalt, eimer); else { S.s[inhalt] = 0.8 + 0.2 * m.b; mouth.set(0, -0.2 * (1 - m.b), 0).applyQuaternion(S.q[eimer]!); S.p[inhalt]!.add(mouth); }
     // Eis wächst Stück für Stück, sobald das Wasser sie getroffen hat
     for (let i = 0; i < eis.length; i++) { const g = change(c, 1.42 + i * 0.09, 0.3), over1 = 1 + 0.18 * Math.sin(Math.min(1, g) * PI); size(S, eis[i]!, c.clip === 'death' ? g * (1 - 0.35 * ramp(c.u, 0.3, 0.7)) : g * over1, hosts[i]!); }

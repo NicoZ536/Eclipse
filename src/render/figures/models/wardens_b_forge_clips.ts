@@ -86,7 +86,7 @@ const JUMP: Key[] = [
   { u: 2.5, hip: [0, -0.1, 0], R: [-0.46, -0.6, 0.34], dR: [-0.3, -0.4, 0.86] },
 ];
 /** auf ein Knie gestaucht, die Linke am dröhnenden Kopf */
-const DAZED: Omit<Key, 'u'> = { hip: [0, -0.52, 0], hipR: [0.14, 0.06, 0], spine: [0.24, 0, 0.04], chest: [0.24, 0, 0.08], head: [0.34, 0, 0.12], R: [-0.56, -0.76, 0.3], dR: [-0.4, -0.3, 0.8], L: [-0.02, 0.32, 0.42], dL: [-0.6, 0.7, 0.2], fR: [-0.12, 0.02, -0.46, 1.35], fL: [0.14, 0, 0.28] };
+const DAZED: Omit<Key, 'u'> = { hip: [0, -0.52, 0], hipR: [0.14, 0.06, 0], spine: [0.24, 0, 0.04], chest: [0.24, 0, 0.08], head: [0.34, 0, 0.12], R: [-0.56, -0.76, 0.3], dR: [-0.4, -0.3, 0.8], L: [0.06, 0.32, 0.46], dL: [0.8, 0.5, 0.35], fR: [-0.12, 0.02, -0.46, 1.35], fL: [0.14, 0, 0.28] };
 
 const lash = blow(LASH, { heft: 0.4, swing: 0.16, follow: 0.16, bold: 1.2, side: 0.5 }), crack = blow(CRACK, { heft: 0.8, gaze: 0, add: jar(0.04), swing: 0.18, follow: 0.18, bold: 1.2 }), sweep = blow(SWEEP, { heft: 0.5, swing: 0.2, follow: 0.2, bold: 1.2, side: 1 });
 // ---- Phase 2: doppeltes Tempo. Sie tanzt den Takt selbst mit
@@ -116,12 +116,12 @@ export const FORGE_CLIPS: ClipSet = {
   // Taumeln: der Schlag staucht sie zusammen, sie geht in die Knie, hält sich den Kopf und findet den Takt nicht mehr
   stagger: scene(1.1, [
     { u: 0.1, hip: [0, -0.4, 0.04], hipR: [0.3, 0.1, 0], spine: [0.36, 0, 0.05], chest: [0.36, 0, 0.08], head: [0.5, 0, 0.1], R: [-0.6, -0.5, 0.4], dR: [-0.5, -0.2, 0.8], L: [0.5, -0.4, 0.5], dL: [0.3, 0.2, 0.9], fR: [-0.12, 0, -0.1], fL: [0.14, 0, 0.12] },
-    { u: 0.34, hip: [0.04, -0.2, -0.12], hipR: [-0.04, 0.2, 0.06], spine: [0.02, 0.1, 0.06], chest: [0.02, 0.12, 0.12], head: [0.2, -0.1, 0.16], R: [-0.7, -0.3, 0.3], dR: [-0.5, -0.4, 0.7], L: [0.2, 0.3, 0.5], dL: [-0.4, 0.8, 0.3], fR: [-0.12, 0, -0.34, 0.3], fL: [0.12, 0, 0.14] }, { u: 0.7, ...DAZED, hip: [0, -0.56, 0] }, { u: 1, ...DAZED } ],
+    { u: 0.34, hip: [0.04, -0.2, -0.12], hipR: [-0.04, 0.2, 0.06], spine: [0.02, 0.1, 0.06], chest: [0.02, 0.12, 0.12], head: [0.2, -0.1, 0.16], R: [-0.7, -0.3, 0.3], dR: [-0.5, -0.4, 0.7], L: [0.2, 0.3, 0.5], dL: [0.7, 0.6, 0.4], fR: [-0.12, 0, -0.34, 0.3], fL: [0.12, 0, 0.14] }, { u: 0.7, ...DAZED, hip: [0, -0.56, 0] }, { u: 1, ...DAZED } ],
     { fix: true, hold: true, blend: 0.06, add: (p, t) => { const k = Math.min(1, Math.max(0, t - 0.5) * 1.6); pant(p, t, k * 0.8); p[C.head + 2]! += 0.1 * Math.sin(t * 2.3) * k; p[C.chest + 2]! += 0.06 * Math.sin(t * 2.3 - 0.5) * k; p[C.hip]! += 0.03 * Math.sin(t * 2.3) * k; } }),
   // Tod: die Kette fällt zuerst, dann der Stock; sie schiebt die Maske hoch und setzt sich auf die Fersen, als wäre endlich Feierabend
   death: scene(3.4, [
     { u: 0.07, hip: [0.03, -0.08, -0.18], hipR: [-0.2, 0.1, 0.03], spine: [-0.14, 0.08, 0.03], chest: [-0.2, 0.1, 0.06], head: [0.3, 0, 0.1], R: [-0.7, -0.2, 0.4], dR: [-0.5, -0.4, 0.7], L: [0.76, -0.1, 0.3], dL: [0.4, 0.3, 0.8], fR: [-0.1, 0, -0.38, 0.3], fL: [0.12, 0, 0.12] },
-    { u: 0.26, ...DAZED, hip: [0, -0.5, 0], L: [0.4, -0.5, 0.5], dL: [0.2, -0.3, 0.9], head: [0.3, 0, 0.06] }, { u: 0.42, ...DAZED, L: [0.04, 0.5, 0.42], dL: [-0.7, 0.6, 0.2], head: [0.16, 0, 0.04] }, { u: 0.52, ...DAZED, L: [0.04, 0.54, 0.4], head: [0.1, 0, 0.04] }, { u: 0.62, ...DAZED, L: [0.1, 0.66, 0.24], head: [-0.1, 0, 0.04], spine: [0.16, 0, 0.02], chest: [0.1, 0, 0.04] },
+    { u: 0.26, ...DAZED, hip: [0, -0.5, 0], L: [0.4, -0.5, 0.5], dL: [0.2, -0.3, 0.9], head: [0.3, 0, 0.06] }, { u: 0.42, ...DAZED, L: [0.04, 0.5, 0.42], dL: [0.8, 0.5, 0.35], head: [0.16, 0, 0.04] }, { u: 0.52, ...DAZED, L: [0.04, 0.54, 0.4], head: [0.1, 0, 0.04] }, { u: 0.62, ...DAZED, L: [0.1, 0.66, 0.24], head: [-0.1, 0, 0.04], spine: [0.16, 0, 0.02], chest: [0.1, 0, 0.04] },
     { u: 0.8, ...DAZED, hip: [0, -0.62, -0.06], spine: [0.24, 0, 0.03], chest: [0.2, 0, 0.04], head: [0.2, 0.2, 0.06], L: [0.42, -0.8, 0.36], dL: [0.3, -0.2, 0.9], R: [-0.46, -0.84, 0.3] }, { u: 1, ...DAZED, hip: [0, -0.66, -0.08], spine: [0.34, 0, 0.03], chest: [0.34, 0, 0.06], head: [0.56, 0.16, 0.12], L: [0.4, -0.84, 0.3], dL: [0.3, -0.25, 0.9], R: [-0.44, -0.86, 0.26], dR: [-0.4, -0.35, 0.8] } ],
     { fix: true, hold: true, blend: 0.08, add: (p, t) => pant(p, t * 0.6, Math.max(0, 1 - t / 2.8)) }),
 };
