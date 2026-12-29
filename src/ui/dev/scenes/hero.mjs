@@ -13,7 +13,7 @@ const outfit = (page, count = 46) => page.evaluate(async (n) => {
 }, count);
 /** Sichere Ränder eines iPhones mit Dynamic Island: quer 59/59/21, hochkant 59/34. Kleine Telefone haben keine. */
 const notch = (page) => page.evaluate(() => { const land = innerWidth > innerHeight; if (Math.max(innerWidth, innerHeight) < 800 || Math.min(innerWidth, innerHeight) > 480) return; for (const [k, v] of Object.entries(land ? { '--sl': 59, '--sr': 59, '--sb': 21 } : { '--st': 59, '--sb': 34 })) document.documentElement.style.setProperty(k, v + 'px'); });
-const open = async (page, panel = 'inventory', cls, lvl = 12, region = 'hub') => { await play(page, region, cls, lvl); await outfit(page); await page.evaluate((x) => window.__app.emit('panel', x), panel); await page.waitForTimeout(150); };
+const open = async (page, panel = 'inventory', cls, lvl = 12, region = 'hub') => { await play(page, region, cls, lvl); await outfit(page); await page.evaluate((x) => window.__app.emit('panel', x), panel); await page.locator('.window').first().waitFor({ timeout: 30000 }); /* Fenster laden beim ersten Mal nach */ await page.waitForTimeout(150); };
 /** In den Wäldern mit Funden im Bündel; `keep` lässt die Meldungen stehen. */
 const run = async (page, keep = false) => {
   await play(page, 'woods', 'guardian', 12); await outfit(page, 24); await page.waitForTimeout(600); await page.evaluate(async () => {
@@ -22,7 +22,7 @@ const run = async (page, keep = false) => {
     for (const item of all) { l.items.push(item); a.emit('sim', { type: 'pickup', playerId: s.localId, kind: 'item', item, amount: 1, x: 0, z: 0 }); } for (const resource of ['gold', 'essence', 'moonwood']) a.emit('sim', { type: 'pickup', playerId: s.localId, kind: 'resource', resource, amount: 12, x: 0, z: 0 });
   }); await page.waitForTimeout(keep ? 250 : 500);
 };
-const best = async (p) => { await pick(p, '.bag-grid .cell.fine'); await p.waitForTimeout(150); if (await p.locator('[data-fk="grip"][aria-expanded="false"]').count()) await p.locator('[data-fk="grip"]').click(); await p.waitForTimeout(300); };
+const best = async (p) => { await pick(p, '.bag-grid .cell.q-legendary'); await p.waitForTimeout(150); if (await p.locator('[data-fk="grip"][aria-expanded="false"]').count()) await p.locator('[data-fk="grip"]').click(); await p.waitForTimeout(300); };
 const pick = (page, sel) => page.evaluate((s) => document.querySelector(s)?.click(), sel);
 
 /** Verteilt Punkte über die echte Aktion in den ersten Baum (Reihe für Reihe) und ein paar in den zweiten. */
@@ -87,7 +87,7 @@ const SCENES = {
   invItem: async (p) => { await open(p); await pick(p, '.bag-grid .cell:nth-child(2)'); },
   /** Prägungen: das erste Mythische oder Legendäre ganz aufgezogen, zu seinem Abschnitt und zum Vergleich gerollt */
   invTraits: async (p) => { await open(p); await best(p); await p.evaluate(() => document.querySelector('.inv-detail .item-traits').scrollIntoView({ block: 'start' })); },
-  invTraitsCmp: async (p) => { await open(p); await best(p); await p.evaluate(() => document.querySelector('.inv-detail .cmp-traits').scrollIntoView({ block: 'end' })); },
+  invTraitsCmp: async (p) => { await open(p); /* nicht jeder Fund unterscheidet sich in den Prägungen vom Getragenen: das erste Stück, das es tut */ for (let i = 1; i < 30 && !(await p.locator('.inv-detail .cmp-traits').count()); i++) { await pick(p, `.bag-grid .cell:nth-child(${i})`); await p.waitForTimeout(150); } await p.evaluate(() => document.querySelector('.inv-detail .cmp-traits').scrollIntoView({ block: 'end' })); },
   invHead: async (p) => { await open(p); await pick(p, '.bag-grid .cell:nth-child(4)'); },
   invRing: async (p) => { await open(p); await pick(p, '[data-fk="slot-ring2"]'); await pick(p, '.bag-grid .cell'); },
   invVacant: async (p) => { await open(p); await pick(p, '[data-fk="slot-legs"]'); },

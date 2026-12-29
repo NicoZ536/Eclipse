@@ -12,7 +12,7 @@ const late = async ({ open = 99, links = 11, picks = null, goods = 1 } = {}) => 
 };
 const at = async (p, panel, { o = {}, tab, click = [], cls, wait = 300 } = {}) => {
   await play(p, 'hub', cls ?? 'guardian', 34); await p.evaluate(`(${late})(${JSON.stringify(o)})`); await p.addStyleTag({ content: '.toasts{visibility:hidden}' }); await p.waitForTimeout(700); await p.waitForFunction(() => window.__app.screen !== 'loading' && !window.__app.curtain?.up, null, { timeout: 60000 });
-  await p.evaluate((x) => window.__app.emit('panel', x), panel); await p.waitForTimeout(400); await into(p, tab ?? (click.some((s) => /dish-/.test(s)) ? 'food' : undefined)); for (const s of click) { await press(p, s); await p.waitForTimeout(250); } await p.waitForTimeout(wait);
+  await p.evaluate((x) => window.__app.emit('panel', x), panel); await p.locator('.window').first().waitFor({ timeout: 30000 }); /* Fenster laden beim ersten Mal nach */ await p.waitForTimeout(400); await into(p, tab ?? (click.some((s) => /dish-/.test(s)) ? 'food' : undefined)); for (const s of click) { await press(p, s); await p.waitForTimeout(250); } await p.waitForTimeout(wait);
 };
 const region = (id, more = []) => (p) => at(p, 'portal', { click: [`[data-fk="rg-${id}"]`, ...more] });
 /** Mitten in einem Gebiet, dann die Karte */
