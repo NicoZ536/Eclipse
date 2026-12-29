@@ -31,7 +31,7 @@ export const TRAIL: ValeLook = {
       umriss: [[0, 0, 11, 8, -0.1]], rau: 0.8,
       floor: [[G.field, 0, 0, 12, 10, 0.4], [G.dirt, -2, -4, 5, 2, 0.8, 0.2, 'rund']],
       tall: [['cart', -4.6, -5.8, 1.2, 1.5, 0], ['haystack', -9.6, -6.4, 0.3, 1.3, 1]],
-      set: [...korn(2.6, 2.6, 10.6, 7.6), ...korn(-10.6, 4, -6, 7.4), ['weapon_rack', -0.6, -6, -0.2, 1, 2], ['haystack', -8.8, 1.4, 0.4, 1, 1], ['haystack', -1.8, 5.2, 0.9, 1, 1], ['sacks', 0.6, 5.8, 0.4], ['stump', 9.6, -1.4, 0.3]],
+      set: [...korn(2.6, 2.6, 10.6, 7.6), ...korn(-10.6, 4, -6, 7.4), ['weapon_rack', -0.6, -6, -0.2, 1, 2], ['haystack', -8.8, 1.4, 0.4, 1, 1], ['sacks', 0.6, 5.8, 0.4], ['stump', 9.6, -1.4, 0.3]],
       tuch: [[1.6, -3], [-5.6, 2.6], [7.8, 0.2]],
     }),
     // Neun Paar Schuhe standen unter der Eiche, ordentlich nebeneinander
@@ -40,7 +40,7 @@ export const TRAIL: ValeLook = {
       mark: [6.8, -2.6],
       floor: [[G.moss, 0, -4, 10, 5, 1.2, 0, 'rund'], [G.dirt, 0, -5, 4, 2.4, 0.8, 0, 'rund'], [G.path, 0, 3.4, 7, 2.4, 1, 0, 'rund']],
       tall: [['apple_tree', -1.4, -5.6, 0.2, 1.9, 1]],
-      set: [['garden_bench', -4.4, -4.6, 0.5, 1, 2], ['garden_bench', 2, -4.8, -0.3, 1, 0], ['lantern', 4.2, -6, -0.3, 1.1, 0], ['laundry', -9.6, -3.4, 0.8, 1], ['flower_bed', -11, 2.6, Q, 1, 1], ['rock_large', 11.4, -4.4, 0.3, 0.8, 2], ['bush', -9.6, 5.4], ['log', 10.4, 2.6, 0.5, 0.8, 1]],
+      set: [['garden_bench', -4.4, -4.6, 0.5, 1, 2], ['garden_bench', 2, -4.8, -0.3, 1, 0], ['lantern', 4.2, -6, -0.3, 1.1, 0], ['laundry', -10.4, -4.6, 0.8, 1], ['flower_bed', -11, 2.6, Q, 1, 1], ['rock_large', 11.4, -4.4, 0.3, 0.8, 2], ['bush', -9.6, 5.4], ['log', 10.4, 2.6, 0.5, 0.8, 1]],
       tuch: [[-5.6, -1], [11, 0], [-8.4, 4], [2.4, 6.6]],
     }),
     // Ein Dach auf Pfosten, darunter Tisch und Fass: Hier wurde Pause gemacht, wenn es regnete
@@ -94,18 +94,18 @@ export const LOOMS: ValeLook = {
       umriss: [[0, 0, 10.6, 7, 0], [-1, -5, 9.6, 3, 0]], rau: 0.4,
       floor: [[G.stone, 0, 0, 11, 8, 0.5], [G.path, 1, 1.4, 9, 1.8, 0.5, 0.1], [G.dirt, -5, 5, 4, 2.4, 1, 0, 'rund']],
       haus: [[-5.6, -7.2, 0.1, 1, 1], [1.4, -7.6, -0.05, 0.95]],
-      set: [['sacks', -1.4, -3.4, 0.2, 1.2], ['sacks', 0.4, -4.4, 0.9, 1.1], ['sacks', 2, -4.8, 1.6, 1.2], ['table', -9.4, 4.4, 1, 1.1, 1], ['cart', -8.6, 1.4, 0.4, 1.2, 0], ['crate', 8, 4.6, 0.2, 1, 2], ['laundry', 4.4, 6, 0.1, 1], ['lantern', -2.4, -4.6, 0, 1.1, 0], ['barrel', -8.4, -3.2, 0, 1, 1], ['garden_bench', -6, 5, 2.6, 1, 1]],
+      set: [['sacks', -1.4, -3.4, 0.2, 1.2], ['sacks', 0.4, -4.4, 0.9, 1.1], ['sacks', 2, -4.8, 1.6, 1.2], ['table', -9.4, 4.4, 1, 1.1, 1], ['cart', -8.6, 1.4, 0.4, 1.2, 0], ['crate', 8, 4.6, 0.2, 1, 2], ['laundry', 4.4, 6, 0.1, 1], ['lantern', -7.4, -4, 0, 1.1, 0], ['barrel', -9, -2.6, 0, 1, 1], ['garden_bench', -6, 5, 2.6, 1, 1]],
       tuch: [[-4.6, 3], [6, 3.4]],
     }),
     // Bottiche in Weiß, Grau und Taubenblau. Der Boden hat von allem etwas abbekommen
     C: platz('Der Hof der Färberei', {
       rand: [SOLID.wall, 2.6], umriss: [[0, 0, 13, 7.6, 0], [0, -4, 9, 5, 0]], rau: 0.2,
-      riss: [[SOLID.water, 0.6, 5.6, 5, 1.5, 0.35, 0, 'rund']],
+      riss: [[SOLID.water, 0.6, 6, 4, 1.4, 0.35, 0, 'rund']],
       mark: [5.4, -3],
       floor: [[G.stone, 0, 0, 14, 10, 0.2], [G.tile, -3, -4.6, 5, 2.6, 0.3], [G.path, 0, 1.6, 13, 1.6, 0.6], [G.moss, -10, -3, 2.4, 2, 1, 0, 'rund']],
       tall: [['cloth_line', -4.4, -7, 0.05, 1.6, 0], ['cloth_line', 2.8, -7.2, -0.05, 1.6, 2]],
-      set: [['bath_tub', -5.6, -4, 0.1, 1.5, 1020], ['bath_tub', -2, -4.6, 0.8, 1.5, 1022], ['bath_tub', 1.4, -4, 1.4, 1.3, 1020], ['barrel', -8.4, -4.6, 0, 1.3, 1], ['well', 11, -4.8, -0.3, 1.2, 0], ['barrel', 7.4, 5.4, 0, 1.2, 1], ['barrel', 8.8, 5, 0, 1.2, 1], ['laundry', -8.4, 6, 0, 1]],
-      laden: [[8.2, -7, 0], [-10, -7, 0]], tuch: [[-3.6, 6], [7, 5.4]],
+      set: [['bath_tub', -5.6, -4, 0.1, 1.5, 1020], ['bath_tub', -2, -4.6, 0.8, 1.5, 1022], ['bath_tub', 1.4, -4, 1.4, 1.3, 1020], ['barrel', -8.4, -4.6, 0, 1.3, 1], ['well', 11, -4.8, -0.3, 1.2, 0], ['barrel', 10.6, 4.4, 0, 1.2, 1], ['barrel', 11.6, 3, 0, 1.2, 1], ['laundry', -8.4, 6, 0, 1]],
+      laden: [[8.2, -7, 0], [-10, -7, 0]], tuch: [[-7, 3.6], [8, 2.6]],
     }),
     // Hier trocknen sie, was am Morgen wieder hängen muss
     D: platz('Die Trockenwiese am Teich', {

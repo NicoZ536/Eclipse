@@ -12,10 +12,10 @@ export const BELL: ValeLook = {
   rooms: {
     // Vier Säcke warten auf den Müller, seit gestern Abend
     S: platz('Die Mühlwiese im Dunst', {
-      umriss: [[0, 0, 10, 7.2, 0.1, 'rund'], [1, -3.6, 9.6, 3.8, 0]],
+      umriss: [[0, 0, 10.6, 7.6, 0.1, 'rund'], [1, -4, 9.6, 4, 0]],
       floor: [[G.moss, -5, 3, 4, 3, 1.2, 0, 'rund'], [G.dirt, -3, -5, 5, 2.6, 0.9, 0, 'rund'], [G.path, 3, 1.4, 5, 1.8, 0.8, -0.5, 'rund']],
       tall: [['millstone', -2.6, -7, 0.2, 1.15, 1020]],
-      set: [['flour_sacks', -7, -4, 0.5, 1.2, 1], ['flour_sacks', 1.6, -6.8, -0.3, 1.2, 0], ['cart', 7.4, -4.6, 0.8, 1.2, 1], ['reeds', -9, 1.4], ['reeds', -8.4, 3.2], ['reeds', -6.8, 5], ['lantern', 4, -7, 0, 1.1, 0], ['haystack', 9.2, -1.4, 0.3, 1.1, 1], ['fence', -7.6, -1.4, 1.3, 1, 2]],
+      set: [['flour_sacks', -6, -3.8, 0.5, 1.2, 1], ['flour_sacks', 3, -6, -0.3, 1.1, 0], ['cart', 7, -3.8, 0.8, 1.1, 1], ['reeds', -9, 1.4], ['reeds', -8.4, 3.2], ['reeds', -6.8, 5], ['lantern', 5.4, -5, 0, 1.1, 0], ['haystack', 8, 1.6, 0.3, 1, 1], ['fence', -7.6, -1.4, 1.3, 1, 2]],
     }),
     // Ein Seil, dick wie ein Arm, läuft vom Kran über das Wehr bis zur alten Zugbrücke
     A: platz('Das Wehr mit dem langen Seil', {
@@ -31,8 +31,8 @@ export const BELL: ValeLook = {
     B: platz('Das Haus des Müllers', {
       umriss: [[0, 0, 10.2, 7.4, 0], [4, -4.4, 7, 4, 0]], rau: 0.7,
       floor: [[G.dirt, 3, -2.4, 6, 3, 0.8, 0, 'rund'], [G.wood, 7, 3.6, 3, 2.4, 0.1, 0.2], [G.path, -3, 0, 5, 2, 0.8, 0.3, 'rund']],
-      haus: [[3.4, -6.8, 0, 1.05, -1]],
-      set: [['millstone', 8.2, 0.4, -0.6, 1, 1021], ['flour_sacks', 7.4, -3, 0.2, 1.1, 0], ['cart', 8.4, 5, -0.8, 1.2, 0], ['lantern', -1.4, -5.2, 0, 1.1, 0], ['garden_bench', 9.6, -1.6, -Q, 1, 2], ['hen', 4.4, 1, 0.4], ['hen', 5, 4, 2], ['hen', 2, -3.2, 4]],
+      haus: [[5.4, -6.8, 0, 1.05, -1]],
+      set: [['millstone', 8.2, 0.4, -0.6, 1, 1021], ['flour_sacks', 7.4, -3, 0.2, 1.1, 0], ['cart', 8.4, 5, -0.8, 1.2, 0], ['lantern', -1.4, -5.2, 0, 1.1, 0], ['garden_bench', 9.6, -1.6, -Q, 1, 2], ['hen', 4.4, 1, 0.4], ['hen', 5, 4, 2], ['hen', 2.4, -2.8, 4]],
       tuch: [[-6, -3.4], [0.6, 5.4]],
     }),
     // Hundert Jahre Gärung. Aus den Spundlöchern pfeift es schon
@@ -40,8 +40,8 @@ export const BELL: ValeLook = {
       rand: [SOLID.wall, 2.8], umriss: [[0, 0, 12.6, 8.4, 0], [0, 3, 9, 7, 0]], rau: 0.1,
       mark: [0.6, -3.6],
       floor: [[G.stone, 0, 0, 14, 11, 0.1], [G.tile, 0, -4.6, 6, 3, 0.1], [G.dirt, 7, 4, 4, 3, 1, 0, 'rund']],
-      tall: [['cask', -1, -7.4, 0, 1.2, 0], ['cask', -11.4, 3.8, Q, 1.1, 0], ['cask', 11, 4, -Q, 1.1, 0]],
-      set: [['millstone', 7.4, 6.4, -0.4, 1, 1021], ['crate', 5, 5, 0.7, 1, 1], ['table', -6.6, 6.6, 0.3, 1.1, 1], ['candles', 1, -6.6, 0, 1.1, 2], ['barrel', 4.6, 7.6, 0, 1, 2], ['sacks', -8.8, -1.4, 0.4, 0.9]],
+      tall: [['cask', 3, -7.4, 0, 1.2, 0], ['cask', -11, 5.4, Q, 1.1, 0], ['cask', 10.6, 5.6, -Q, 1.1, 0]],
+      set: [['millstone', 7, 7.8, -0.4, 1, 1021], ['crate', 5, 5, 0.7, 1, 1], ['table', -6.6, 6.6, 0.3, 1.1, 1], ['candles', 5, -6.4, 0, 1.1, 2], ['barrel', 4.6, 7.6, 0, 1, 2], ['sacks', -8.8, -1.4, 0.4, 0.9]],
       laden: [[-12, -1.8, Q], [12, -1.4, -Q]], tuch: [[-5, 3.8], [1.4, 5.4]],
     }),
     // Die Mauer der Kapelle, und davor liegen die, die ihr Lied kannten
@@ -78,8 +78,8 @@ export const LANTERN: ValeLook = {
     S: platz('Vor der Kapelle, noch vor Tag', {
       umriss: [[0, 0, 9.6, 7, 0], [-3, -5, 6, 4, 0]], rau: 0.5,
       floor: [[G.stone, 1.6, 0, 7.4, 5.6, 0.4], [G.path, -2, -3.4, 2, 6, 0.6, 0.35], [G.moss, -8, 3, 3, 3, 1, 0, 'rund']],
-      tall: [['arch', 5.6, -7, -0.2, 1, 0], ['statue', 9.2, -4.4, -0.5, 1.5, 1]],
-      set: [['candles', 3, -6.4, 0, 1.2, 0], ['candles', 8.2, -2, 0, 1.2, 1], ['lantern', 7.8, 1.4, 0, 1.1, 0], ['lantern', -7.4, -1.6, 0, 1.1, 0], ['garden_bench', 6.6, 4.6, -2.2, 1, 1], ['urn', -6.4, 3.8, 0, 1.2], ['flower_bed', -8.2, 1.4, Q, 1, 2]],
+      tall: [['arch', 5.2, -6, -0.2, 1, 0], ['statue', 9.8, -4.2, -0.5, 1.5, 1]],
+      set: [['candles', 1.6, -5.6, 0, 1.2, 0], ['candles', 7.4, -3.4, 0, 1.2, 1], ['lantern', 7.8, 1.4, 0, 1.1, 0], ['lantern', -7.4, -1.6, 0, 1.1, 0], ['garden_bench', 6.6, 4.6, -2.2, 1, 1], ['urn', -6.4, 3.8, 0, 1.2], ['flower_bed', -8.2, 1.4, Q, 1, 2]],
     }),
     // Die letzte Kutsche ist längst fort. Die Leute sitzen immer noch da
     A: platz('Die Haltestelle der Kutschen', {
@@ -166,9 +166,9 @@ export const ALBRECHT: ValeLook = {
     // Zwölf Gedecke, jeden Morgen neu. Gegessen hat hier seit hundert Jahren niemand
     B: platz('Der Speisesaal ohne Gäste', {
       rand: [SOLID.wall, 3], umriss: [[0, 0, 11.6, 8, 0]], rau: 0,
-      floor: [[G.tile, 0, 0, 13, 10, 0], [G.wood, -6, -5.6, 6, 2, 0], [G.wood, 8.6, 3, 2.6, 3.4, 0]],
+      floor: [[G.tile, 0, 0, 13, 10, 0], [G.wood, -2, -5.4, 8, 2, 0], [G.wood, 8.6, 3, 2.6, 3.4, 0]],
       tall: [['hearth', -1.6, -6.8, 0, 1.3, 1020]],
-      set: [['long_table', -9.6, -5.6, 0, 1.15, 0], ['long_table', -5.6, -5.6, 0, 1.15, 1], ['garden_bench', -8.6, -7.2, 0, 0.95, 1], ['garden_bench', -5.6, -7.2, 0, 0.95, 1], ['candles', -7.6, -5.4, 0, 1.3, 2], ['long_table', 8.6, 2.2, -Q, 1.15, 0], ['garden_bench', 10.4, 2.2, -Q, 0.95, 1], ['urn', 10.6, 0, 0, 1.4], ['urn', -10.4, 2, 0, 1.4], ['pillar_broken', -9, 7, 0, 1, 0]],
+      set: [['long_table', 1.8, -5.2, 0, 1.15, 0], ['long_table', -5.8, -5, 0, 1.15, 1], ['garden_bench', -5.6, -7.2, 0, 0.95, 1], ['candles', -8.6, -4.6, 0, 1.3, 2], ['long_table', 8.6, 2.2, -Q, 1.15, 0], ['garden_bench', 10.4, 2.2, -Q, 0.95, 1], ['urn', 10.6, 0, 0, 1.4], ['urn', -10.4, 2, 0, 1.4], ['pillar_broken', -9, 7, 0, 1, 0]],
       laden: [[-10.8, 4.6, Q], [10.8, 6, -Q]], tuch: [[-6, 2.6], [5, 5]],
     }),
     // Bauklötze, ein halber Turm. Jemand staubt ihn ab, aber niemand baut weiter

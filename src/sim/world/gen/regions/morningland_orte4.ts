@@ -15,7 +15,7 @@ export const BEACON: ValeLook = {
       umriss: [[0, 0, 9.8, 7, 0, 'rund'], [0, -5, 8, 3.4, 0]], rau: 1.2,
       floor: [[G.stone, -2, -5, 4, 2, 0.6], [G.moss, 6, -2, 4, 4, 1.4, 0, 'rund'], [G.path, -1, 2, 3, 5, 0.9, 0.1, 'rund']],
       tall: [['stairs', -1.6, -7.2, 0, 1.3, 0], ['rock_large', -7.8, -5.4, 0.3, 1.3, 3], ['rock_large', 4.2, -7.2, 0.9, 1.1, 1]],
-      set: [['cart', 7.8, -2.6, -0.7, 1.1, 0], ['firewood', 8, 0.4, -1, 1.1, 0], ['rune_stone', 6.4, 3.6, -0.6, 1.2, 0], ['lantern', -6.4, -2.2, 0, 1.1, 0], ['bush', -8.2, 2], ['log', 6, 5.4, 0.7, 0.8, 0]],
+      set: [['firewood', 8, 0.4, -1, 1.1, 0], ['rune_stone', 6.4, 3.6, -0.6, 1.2, 0], ['lantern', -6.4, -2.2, 0, 1.1, 0], ['bush', -8.2, 2]],
     }),
     // Sie fressen kein Holz, sie mögen nur, wie es riecht
     A: platz('Der Holzstapel der Falter', {
@@ -50,7 +50,7 @@ export const BEACON: ValeLook = {
       umriss: [[0, 0, 11, 7.4, 0, 'rund'], [5, -2, 6.4, 6, 0]], rau: 1,
       floor: [[G.moss, 6, -1, 5, 5, 1.2, 0, 'rund'], [G.dirt, 6.4, -3.4, 3.4, 2, 1, 0, 'rund'], [G.path, -3, 1, 3, 6, 1, 0.3, 'rund']],
       tall: [['tent', 6.6, -5.4, -0.2, 1.2, 1]],
-      set: [['campfire', 7.6, -1.2, 0, 0.9, 1], ['log', 9.6, -0.4, 1.6, 0.7, 0], ...zaun(10.6, 1.6, 7.4, 6, 0), ...zaun(2.6, 6.8, 6, 6.8, 0), ['bath_tub', 5.6, 3.6, 0.3, 1, 1021], ['haystack', 9, 3, 0.4, 0.9, 1], ['fence', 2.2, -6.6, 0.1, 1, 2]],
+      set: [['campfire', 7.6, -1.2, 0, 0.9, 1], ['log', 9.6, -0.4, 1.6, 0.7, 0], ...zaun(10.6, 1.6, 7.4, 6, 0), ...zaun(2.6, 6.8, 6, 6.8, 0), ['bath_tub', 5.6, 3.6, 0.3, 1, 1021], ['haystack', 8.6, 2.2, 0.4, 0.8, 1], ['fence', 2.2, -6.6, 0.1, 1, 2]],
       tuch: [[3, -2.8], [2.6, 4.2], [-6, 2.6]],
     }),
     // Eine Bank, eine Schale und der ganze Osten. Hier hat ein Kind den letzten Morgen gesehen
@@ -93,7 +93,7 @@ export const BELLS: ValeLook = {
       rand: [SOLID.wall, 2.8], umriss: [[0, 0, 10, 7, 0]], rau: 0,
       floor: [[G.tile, 0, 0, 12, 9, 0], [G.wood, 4.6, -4.6, 6, 1.8, 0], [G.path, -1.4, 2, 2, 7, 0.4, 0.5]],
       tall: [...[1.2, 3.4, 5.6, 7.8].map((r, i): Piece => ['bell_rope', r, -5.6, 0, 1.15, i % 2]), ['pillar', 9.4, -5.6, 0, 1, 1]],
-      set: [['bell_frame', 7, 1.6, -0.6, 1, 1021], ['bookshelf', -8.8, 4.6, Q, 1, 2], ['candles', 2.4, -4.2, 0, 1.1, 2], ['candles', 6.6, -4.2, 0, 1.1, 2], ['garden_bench', -8.4, 1.6, Q, 1, 1], ['urn', 8.8, 5, 0, 1.3], ['crate', 4.4, 5.8, 0.2, 1, 2]],
+      set: [['candles', 2.4, -4.2, 0, 1.1, 2], ['candles', 6.6, -4.2, 0, 1.1, 2], ['garden_bench', -8.4, 1.6, Q, 1, 1], ['urn', 8.8, 5, 0, 1.3], ['crate', 4.4, 5.8, 0.2, 1, 2]],
       laden: [[9.4, -1.6, -Q]], tuch: [[-6, 2.4], [2.6, 4.4]],
     }),
     // Zwölf Teller mit Goldrand, zwölf leere Stühle und eine Klingel, die man bis in den Keller hört
@@ -151,8 +151,8 @@ export const NAMES: ValeLook = {
     B: platz('Der Platz des Steinmetzen', {
       umriss: [[0, 0, 10.4, 7, 0, 'rund'], [3, -5, 7, 3.4, 0]], rau: 0.9,
       floor: [[G.stone, 4, -5, 5, 2.4, 0.6, 0, 'rund'], [G.dirt, 0, 4.6, 6, 2.4, 1, 0, 'rund'], [G.path, 0, -1, 9, 2, 0.9, 0, 'rund']],
-      tall: [['monolith', 3.6, -7, 0.1, 1.1, 0], ['obelisk', 8, -7, -0.4, 0.8, 1]],
-      set: [['blocks', 0.8, -7, 0.2, 1.2, 0], ['blocks', -5.4, 4.6, 0.6, 1.1, 0], ['gravestone', -2.8, 4.6, 0.2, 1.2, 0], ['gravestone', -0.6, 5.2, 0, 1.2, 0], ['table', 2.2, 5, -0.2, 1, 2], ['weapon_rack', 5.4, 4.4, -0.5, 0.9, 2], ['rubble', 7.6, 3.4, 0.4, 0.8], ['lantern', 5.8, -5, 0, 1.1, 0]],
+      tall: [['monolith', 3.6, -7, 0.1, 1.1, 0], ['obelisk', 6.6, -5.6, -0.4, 0.8, 1]],
+      set: [['blocks', 0.8, -7, 0.2, 1.2, 0], ['blocks', -5.4, 4.6, 0.6, 1.1, 0], ['gravestone', -2.8, 4.6, 0.2, 1.2, 0], ['gravestone', -0.6, 5.2, 0, 1.2, 0], ['table', 2.2, 5, -0.2, 1, 2], ['weapon_rack', 5.4, 4.4, -0.5, 0.9, 2], ['rubble', 7.6, 3.4, 0.4, 0.8], ['lantern', 9, -4.4, 0, 1.1, 0]],
       tuch: [[1.4, -4.2], [-5, 2], [4.4, 2.2]],
     }),
     // Vater, Mutter und drei kleine. Vor dem kleinsten Stein sitzt ein Hund aus Holz

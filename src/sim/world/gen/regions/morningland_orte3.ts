@@ -24,7 +24,7 @@ export const SCARECROW: ValeLook = {
       umriss: [[0, 0, 13, 9, 0]], rau: 0.8,
       floor: [[G.path, 0, 0, 5, 3, 1, 0, 'rund'], ...stapfen(8, -10, 6.4, 10, 1.6)],
       tall: [['haystack', -1.2, -6.8, 0.2, 1.9, 0]],
-      set: [...korn(-12.4, 4, -4, 8.6, 5), ...korn(2.4, 4, 12.4, 8.6, 6), ...korn(10.4, -3, 12.6, 1), ['haystack', 2, -7.4, 0.8, 1, 1], ['haystack', -11.6, 1.8, 0.3, 1, 1], ['cart', 9.4, -0.6, -0.5, 1.1, 1]],
+      set: [...korn(-12.4, 4, -4, 8.6, 5), ...korn(2.4, 4, 12.4, 8.6, 6), ...korn(10.4, -3, 12.6, 1), ['haystack', 2, -7.4, 0.8, 1, 1], ['haystack', -11.6, 1.8, 0.3, 1, 1], ['cart', 8.6, -3.4, -0.5, 1.1, 1]],
       tuch: [[-6, 2], [2.6, -4], [-3, 6.6], [8.4, 3.4]],
     }),
     // Der einzige Baum weit und breit gehört ihnen
@@ -32,7 +32,7 @@ export const SCARECROW: ValeLook = {
       umriss: [[0, 0, 10.4, 7, 0, 'rund'], [-4, -4, 6, 4, 0]], rau: 1.2,
       floor: [[G.dirt, -4, -3.4, 5, 3, 1, 0, 'rund'], [G.moss, -7, 3, 3, 3, 1.2, 0, 'rund'], [G.path, 3, 2, 6, 2, 0.9, 0.2, 'rund']],
       tall: [['tree_dead', -4.4, -5.6, 0.3, 1.35, 1], ['rock_large', -9, -2.4, 0.5, 1.1, 0]],
-      set: [['bones', -2.2, -3.8, 0.4, 0.9, 2], ['bones', -6.6, -2.4, 1.6, 0.8, 1], ['fence', 1.4, -6, -0.1, 1, 2], ['fence', 4.8, -5.8, 0.1, 1, 0], ['haystack', 8.4, -4.8, 0.4, 0.8, 1], ['stump', -7.6, 1.6, 0.3, 1.1, 1], ['rock', -6, 5.4, 0, 1.1, 2]],
+      set: [['bones', -2.2, -3.8, 0.4, 0.9, 2], ['bones', -6.6, -2.4, 1.6, 0.8, 1], ['fence', 1.4, -6, -0.1, 1, 2], ['fence', 4.8, -5.8, 0.1, 1, 0], ['haystack', 7.4, -3, 0.4, 0.8, 1], ['stump', -7.6, 1.6, 0.3, 1.1, 1], ['rock', -6, 5.4, 0, 1.1, 2]],
       tuch: [[3.4, -3.2], [-5.4, 2.4], [6, 4.6]],
     }),
     // Auf der Tenne liegt noch das Stroh vom letzten Schlag
@@ -96,7 +96,7 @@ export const APPLES: ValeLook = {
       umriss: [[0, 0, 10.4, 7, 0], [3, -4, 8, 4, 0]], rau: 0.8,
       floor: [[G.dirt, 5, -3.6, 6, 2.4, 0.8, 0, 'rund'], [G.moss, -7, 1, 3.4, 4, 1, 0, 'rund'], [G.path, 1, 1, 6, 2, 0.9, 0.2, 'rund']],
       tall: [['bunting', 4.6, -5.9, -0.05, 1.1, 0], ['apple_tree', 11.4, -5, 0.5, 1.3, 1], ['apple_tree', -8.4, -4.8, 0.2, 1.6, 0]],
-      set: [['long_table', 3.2, -4.4, -0.05, 1.15, 0], ['feast', 6.8, -4.5, 0.05, 1.2, 0], ['long_table', -7.6, 0.6, 1.3, 1.1, 1], ['barrel', -5.4, 4.4, 0, 1.1, 2], ['crate', -8, 4.4, 0.3, 1, 1], ['haystack', 9, -1.8, 0.4, 0.7, 1]],
+      set: [['long_table', 4, -4.4, -0.05, 1.15, 0], ['feast', 7.6, -4.5, 0.05, 1.2, 0], ['long_table', -7.6, 0.6, 1.3, 1.1, 1], ['barrel', -5.4, 4.4, 0, 1.1, 2], ['crate', -8, 4.4, 0.3, 1, 1], ['haystack', 9, -1.8, 0.4, 0.7, 1]],
       tuch: [[2, -1.8], [-4.4, 2], [3.4, 5.6]],
     }),
     // Ein Mahlgang, höher als ein Haus. Was darunterkommt, wird Most
@@ -155,8 +155,8 @@ export const DARK: ValeLook = {
     B: platz('Der Steinbruch im Halbdunkel', {
       umriss: [[0, 0, 10.2, 7, 0], [-4, -4, 6.4, 4, 0]], rau: 1.3,
       floor: [[G.stone, -4, -3.4, 6, 3.4, 0.6], [G.corrupted, 6, 4, 4, 3, 1.4, 0, 'rund'], [G.dirt, 1, 1, 5, 3, 1.2, 0, 'rund']],
-      tall: [['crane', -1.8, -5.4, 0.5, 1.25, 1], ['stairs', -7.4, -5.6, 0.1, 1.05, 1]],
-      set: [['blocks', -4.4, -4, 0.2, 1.2, 0], ['blocks', 1.4, -5.2, 0.1, 1.3, 0], ['rock_large', -9.4, -2.4, 0.5, 0.9, 2], ['rock_large', 8.6, 3.2, 0.7, 0.8, 1], ['crystal_violet', 8, 1.2, 0.2, 0.9, 0], ['cart', 6.4, 5.6, -0.6, 1, 1]],
+      tall: [['crane', -1.8, -5.4, 0.5, 1.25, 1]],
+      set: [['blocks', -4.4, -4, 0.2, 1.2, 0], ['blocks', 1.4, -5.2, 0.1, 1.3, 0], ['rock_large', 8.6, 3.2, 0.7, 0.8, 1], ['crystal_violet', 8, 1.2, 0.2, 0.9, 0], ['cart', 6.4, 5.6, -0.6, 1, 1]],
       tuch: [[-4.4, -1.8], [6.4, -1], [2.4, 5]],
     }),
     // In einem Turm ohne Dach sitzen neun Eulen und warten auf die Nacht, die nie aufhört
@@ -183,7 +183,7 @@ export const DARK: ValeLook = {
       floor: [[G.corrupted, 7, -1, 7, 6, 1.4, 0, 'rund'], [G.tile, 9.6, -4, 4.4, 2.4, 0.4, -0.2], [G.field, -7.4, 5, 4, 2, 0.3], [G.corrupted, -10, -1, 4, 4, 1.6, 0, 'rund'], [G.field, 5, 5, 3, 1.4, 0.3], [G.field, 10.6, 4.4, 2.4, 1.6, 0.3]],
       tall: [['greenhouse_wall', 9.4, -5.6, 0.1, 1.3, 1], ['greenhouse_wall', 12.8, -4, -0.6, 1.3, 1]],
       set: [['crystal_violet', 5.4, -4.6, 0.4, 1.1, 2], ['crystal_violet', 12, 0.8, 1, 1, 0], ['thorns', 4.4, 5, 0, 1.2, 0], ['thorns', 6.6, 5.2, 1, 1.2, 1], ['thorns', 10, 4.6, 2, 1.2, 2], ['urn', 8, 2.4, 0, 1.3], ['garden_bench', 12.4, 3, -Q, 1.1, 0], ['well', -6.6, 5.4, 0.3, 1.2, 1], ['thorns', -9.6, 5, 0, 1.2, 0], ['thorns', -4, 6.6, 1, 1.1, 2], ['crystal_violet', -12, 2, 0.3, 1, 1], ['fence', -10.6, 6.6, 0.8, 1, 2]],
-      tuch: [[5, 1.6], [10.4, 2], [-6, 4.6], [3, -2.4]],
+      tuch: [[5, 1.6], [10.4, 2], [-6, 4.6], [-1.4, -4]],
     }),
   },
   legs(c, p) { for (const [a, b] of [['S', 'A'], ['B', 'C'], ['C', 'E']] as const) amWeg(c, p, a, b, 0.5, ['crystal_violet', 3.2, 0, 0.3, 0.9, 0], ['rock_large', -3.9, 0, 0.5, 0.7, 2]); },
@@ -212,11 +212,11 @@ export const SLEEPLESS: ValeLook = {
     }),
     // Wer hier liegt, schläft auch nicht, aber er schaukelt
     B: platz('Der Platz mit der Hängematte', {
-      umriss: [[0, 0, 10.4, 7, 0, 'rund'], [5, -4, 6, 4, 0]],
+      umriss: [[-0.6, 0, 11.8, 8, 0, 'rund'], [5, -4, 7, 4.4, 0]],
       floor: [[G.moss, 5, -4, 6, 3, 1.2, 0, 'rund'], [G.dirt, -7, 3, 3, 2.4, 1, 0, 'rund'], [G.path, 3, 2, 6, 2, 0.9, 0.2, 'rund']],
-      tall: [['apple_tree', 2.4, -6.8, 0.2, 1.4, 1], ['apple_tree', 9.6, -6, 1, 1.4, 0], ['laundry', 5.8, -4.6, -0.1, 1]],
-      set: [['fur_rug', 6, -2.8, 0.2, 0.9, 1020], ['urn', 8.4, -3, 0, 1], ['campfire', -7.4, 2.4, 0, 0.9, 1], ['log', -9.4, 1.4, 1, 0.7, 0], ['log', -5.8, 4.8, 0.3, 0.7, 1], ['lantern', -8, -3, 0, 1.1, 0], ['stump', -9, 4.6, 0.3, 1, 0]],
-      tuch: [[10, -2.4], [-4.4, 0.4], [2.2, 5.4]],
+      tall: [['laundry', 5.6, -4, -0.1, 1.15], ['apple_tree', 1, -6.6, 0.2, 1.4, 1], ['apple_tree', 10.4, -6, 1, 1.4, 0]],
+      set: [['fur_rug', 5.6, -1.8, 0.2, 0.9, 1020], ['urn', 8.6, -2.4, 0, 1], ['campfire', -7.4, 2.4, 0, 0.9, 1], ['log', -8.8, -0.6, 0.6, 0.7, 0], ['log', -6, 4.8, 0.3, 0.7, 1], ['lantern', -8, -3, 0, 1.1, 0], ['stump', -9, 3.8, 0.3, 1, 0]],
+      tuch: [[10, 0.4], [-4.4, 0.4], [2.2, 5.4]],
     }),
     // Ordentlich nach Länge gestapelt. Er zählt jede Nacht nach, für wen es reicht
     C: platz('Egils Holzstapel', {
