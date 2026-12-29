@@ -55,7 +55,8 @@ export function bathWarden(detail: number): FigureModel {
   const TB: V3[] = [[0.34, sh + 0.12, -0.12], [0.35, sh - 0.14, -0.3], [0.34, sh - 0.5, -0.33]]; rig.chain('tuchb', 'chest', TB, { stiff: 0.07, gravity: 7, drag: 3, pad: 0.06, radial: [0.3, 0, -1] });
   const hand = rig.at('wpnL'), eimer = rig.bone('x_eimer', 'foreL', hand), inhalt = rig.bone('x_inhalt', 'x_eimer', [hand[0], hand[1] - 0.27, hand[2]]), WP = rig.at('wpnR'), LAD: V3 = [WP[0], WP[1] - 0.0, WP[2] + TIP], kelle = rig.bone('x_kelle', 'wpnR', LAD);
   // Eis der zweiten Phase: Krone, beide Schultern, Rücken, Unterarm, Saum; dazu drei Wasserbrocken beim Übergießen
-  const HOSTS: [string, V3][] = [['head', [0, HC[1] + h * 0.6, HC[2] - 0.06]], ['shR', [-0.33, sh + 0.06, 0]], ['shL', [0.34, sh + 0.1, 0]], ['chest', [0, Y(0.75), -0.26]], ['foreR', rig.at('foreR')], ['hips', [0, Y(0.1), 0.3]]], eis = HOSTS.map(([k, p], i) => rig.bone('x_eis' + i, k, p)), guss = [0, 1, 2, 3].map((i) => rig.bone('x_guss' + i, 'chest', [0, sh + 0.4, 0]));
+  const SHEET = ['rocka0', 'rocka1', 'rockb0', 'rockb1', 'rockh0', 'rockh1'] /* die Eisplatte schwingt mit den Bahnen unter der Schürze */;
+  const HOSTS: [string, V3][] = [['head', [0, HC[1] + h * 0.6, HC[2] - 0.06]], ['shR', [-0.33, sh + 0.06, 0]], ['shL', [0.34, sh + 0.1, 0]], ['chest', [0, Y(0.75), -0.26]], ['foreR', rig.at('foreR')], ...SHEET.map((k): [string, V3] => [k, [0, Y(0.1), 0.3]])], eis = HOSTS.map(([k, p], i) => rig.bone('x_eis' + i, k, p)), guss = [0, 1, 2, 3].map((i) => rig.bone('x_guss' + i, 'chest', [0, sh + 0.4, 0]));
   const s = new Sculpt(rig, detail), mid: V3 = [0, Y(0.5), 0];
 
   // ---- Leib: breites Kreuz, fülliger Busen unter dem Latz
@@ -109,8 +110,9 @@ export function bathWarden(detail: number): FigureModel {
     s.both((sd) => { const q: V3 = [0.36, sh + (sd > 0 ? 0.12 : 0.05), 0]; for (const [x, z, dx, dz, l, r] of [[0.0, 0.0, 0.7, 0.0, 0.42, 0.1], [-0.04, 0.12, 0.45, 0.6, 0.3, 0.085], [-0.04, -0.13, 0.45, -0.7, 0.34, 0.09], [-0.13, -0.02, -0.05, -0.2, 0.28, 0.07]] as const) shard(s, [q[0] + x, q[1] - 0.05, q[2] + z], [dx, 1, dz], l * (sd > 0 ? 0.8 : 1.15), [r, r * 0.8], ICE, sd > 0 ? 'x_eis2' : 'x_eis1', { seed: x * 30 + z * 9 + sd * 3 + 5, sides: 5, tip: 0.5 }); });
     for (const [x, y, l] of [[-0.12, 0.8, 0.36], [0.1, 0.68, 0.3], [-0.02, 0.5, 0.26]] as const) E(3, [x, Y(y), -0.22], [x, 0.6, -1], l, 0.085, x * 20 + y * 7);
     s.right(() => foreFrame(s, () => { for (let i = 0; i < 4; i++) { const a = i * 1.5 + 0.3; shard(s, [Math.cos(a) * 0.05, -0.08 - i * 0.045, Math.sin(a) * 0.05], [Math.cos(a), 0.9, Math.sin(a)], 0.22, [0.05, 0.04], ICE, 'x_eis4', { seed: i + 3, sides: 5, tip: 0.5 }); } }));
-    s.plate((u, v) => { const [f] = wrapU(u, 0.7), q = over(f, 0.06 + v * 0.5); return [q[0] * 1.12, q[1] - 0.05 * Math.abs(Math.sin(u * 9)) * v, q[2] * 1.12 + 0.03]; }, ICE, { skin: 'x_eis5', trimPaint: ICE, nu: 7, nv: 3, trim: 0.1, from: [0, 0.7, 0], thick: 0.035, noOcc: true, inner: true, crease: 12, ridge: (u, v) => 0.03 * Math.sin(u * 23 + v * 9) });
-    for (let i = 0; i < 6; i++) { const q = over(wrapU(0.05 + i * 0.18, 0.7)[0], 0.54); icicle(s, [q[0] * 1.13, q[1] + 0.03, q[2] * 1.13 + 0.04], [q[0] * 1.14, q[1] - 0.16 - 0.06 * (i % 2), q[2] * 1.14 + 0.05], 0.036, ICE, 'x_eis5'); }
+    const onSheet = (u: number, v: number) => rk(0, 0, 0, wrapU(u, 0.7)[0], v).map((b) => (typeof b === 'string' ? 'x_eis' + (5 + SHEET.indexOf(b)) : b));
+    s.plate((u, v) => { const [f] = wrapU(u, 0.7), q = over(f, 0.06 + v * 0.5); return [q[0] * 1.17, q[1] - 0.05 * Math.abs(Math.sin(u * 9)) * v, q[2] * 1.17 + 0.09]; }, ICE, { skin: (_x: number, _y: number, _z: number, u: number, v: number) => onSheet(u, 0.06 + v * 0.5), trimPaint: ICE, nu: 7, nv: 3, trim: 0.1, from: [0, 0.7, 0], thick: 0.035, noOcc: true, inner: true, crease: 12, ridge: (u, v) => 0.03 * Math.sin(u * 23 + v * 9) });
+    for (let i = 0; i < 6; i++) { const q = over(wrapU(0.05 + i * 0.18, 0.7)[0], 0.54); icicle(s, [q[0] * 1.18, q[1] + 0.03, q[2] * 1.18 + 0.1], [q[0] * 1.19, q[1] - 0.16 - 0.06 * (i % 2), q[2] * 1.19 + 0.11], 0.036, ICE, () => onSheet(0.05 + i * 0.18, 0.54)); }
     guss.forEach((_, i) => { const p = rig.at('x_guss' + i); s.ball(p, [0.13, 0.17, 0.12], i % 2 ? FOAM : WATER, { skin: 'x_guss' + i, seg: 7, rows: 5, noOcc: true, line: false }); s.horn([[p[0], p[1] + 0.08, p[2]], [p[0] + 0.03, p[1] + 0.26, p[2]], [p[0] - 0.02, p[1] + 0.42, p[2] - 0.02]], 0.1, WATER, { skin: 'x_guss' + i, seg: 6, steps: 4, noOcc: true, line: false }); });
   });
 
@@ -123,7 +125,7 @@ export function bathWarden(detail: number): FigureModel {
     const need = (lerp(gown.r0[0], gown.r1[0], Math.min(1, Math.max(0, below / (gown.y0 - gown.y1))) ** 0.7) + 0.2) * ramp(below, -0.25, 0); if (d2 >= need * need) return;
     const nx = hx + dx * 0.3, nz = hz + dz * 0.3, k = need / (Math.sqrt(nx * nx + nz * nz) || 1); q.premultiply(turn.setFromUnitVectors(down.set(x, y, z), out.set(nx * k - hx, oy - at.y, nz * k - hz).normalize()));
   };
-  const SKY: V3 = [0, 1, 0.25], FROZEN = 1.42 + eis.length * 0.09 + 0.3;
+  const SKY: V3 = [0, 1, 0.25], FROZEN = 1.42 + 6 * 0.09 + 0.3;
   const extra = (c: ExtraCtx) => {
     const S = c.S, m = fill(c.S), k = (r: number) => 1 - Math.exp(-r * c.dt); 
     // Kelle: Schale stets nach oben bzw. zum Himmel, solange sie voll ist
@@ -134,7 +136,7 @@ export function bathWarden(detail: number): FigureModel {
     S.follow(inhalt); const bf = bucketFull(c.clip, c.act, c.u, c.at); m.b += (bf - m.b) * k(bf < m.b ? 24 : 5); if (m.b < 0.04) tuck(S, inhalt, eimer); else { S.s[inhalt] = 0.8 + 0.2 * m.b; mouth.set(0, -0.2 * (1 - m.b), 0).applyQuaternion(S.q[eimer]!); S.p[inhalt]!.add(mouth); }
     // Eis wächst Stück für Stück, sobald das Wasser sie getroffen hat
     if (c.phase > 1 && c.act !== 'phase' && c.clip !== 'death' && c.pt > FROZEN) for (const e of eis) S.s[e] = 1; // längst zugefroren
-    else for (let i = 0; i < eis.length; i++) { const g = change(c, 1.42 + i * 0.09, 0.3), over1 = 1 + 0.18 * Math.sin(Math.min(1, g) * PI); size(S, eis[i]!, c.clip === 'death' ? g * (1 - 0.35 * ramp(c.u, 0.3, 0.7)) : g * over1, hosts[i]!); }
+    else for (let i = 0; i < eis.length; i++) { const g = change(c, 1.42 + Math.min(i, 5) * 0.09, 0.3), over1 = 1 + 0.18 * Math.sin(Math.min(1, g) * PI); size(S, eis[i]!, c.clip === 'death' ? g * (1 - 0.35 * ramp(c.u, 0.3, 0.7)) : g * over1, hosts[i]!); }
     if (c.act !== 'phase') for (const g of guss) tuck(S, g, chestB);
     else for (let i = 0; i < guss.length; i++) { const t = (c.at - 1.16 - i * 0.07) / 0.34; if (t <= 0 || t >= 1) { tuck(S, guss[i]!, chestB); continue; } mouth.set(0, -0.2, 0).applyQuaternion(S.q[eimer]!).add(S.p[eimer]!); S.p[guss[i]!]!.copy(mouth).lerp(at.copy(S.p[B.head]!), t); S.p[guss[i]!]!.y -= 0.5 * t * t - 0.12 * (i % 2); S.p[guss[i]!]!.x += 0.12 * Math.sin(i * 2.4) * t; S.q[guss[i]!]!.identity(); S.s[guss[i]!] = 0.6 + 0.8 * Math.sin(t * PI); }
   };
