@@ -66,13 +66,13 @@ describe('KI: Wegfindung', () => {
     expect(stuck).toEqual([]);
   });
   // Stellen, an denen das Zellnetz mehr verspricht, als der Körper kann: Dort pendelten Gegner, ohne je anzukommen
-  it.each([['citadel', 9002, 0.5, 178.4, 35.7, 182.5, 28.9], /* Nischen, deren Anschluss ans Netz drei Zellen weit weg liegt: Ohne die weitere Suche (ASTRAY) blieb man hier stehen */ ['citadel', 9001, 0.5, 119.2, 138.6, 120.2, 144.3], ['citadel', 9109, 0.5, 133.3, 96.9, 140.3, 95.3], ['citadel', 9203, 0.5, 173.1, 117.3, 171.4, 123.8], ['valtheris', 9007, 0.6, 83.1, 89.2, 87.7, 90.7], ['ashlands', 9009, 0.5, 120.3, 132.8, 114, 142], ['ashlands', 9010, 0.6, 18.5, 28.8, 17.4, 21.4]] as const)('pendelt nicht an engen Stellen: %s, Startwert %i', (region, seed, radius, x, z, tx, tz) => {
+  it.each([['citadel', 9002, 0.5, 178.4, 35.7, 182.5, 28.9], /* Nischen, deren Anschluss ans Netz drei Zellen weit weg liegt: Ohne die weitere Suche (ASTRAY) blieb man hier stehen */ ['citadel', 9001, 0.5, 119.2, 138.6, 120.2, 144.3], ['citadel', 9109, 0.5, 133.3, 96.9, 140.3, 95.3], ['citadel', 9203, 0.5, 173.1, 117.3, 171.4, 123.8], ['valtheris', 9002, 0.6, 97, 14, 103, 14], ['valtheris', 9010, 0.6, 157, 97, 163, 97], ['ashlands', 9009, 0.5, 120.3, 132.8, 114, 142], ['ashlands', 9010, 0.6, 18.5, 28.8, 17.4, 21.4]] as const)('pendelt nicht an engen Stellen: %s, Startwert %i', (region, seed, radius, x, z, tx, tz) => {
     const { w } = world({ region, seed, empty: true }), a = { id: 3, x, z, vx: 0, vz: 0, kx: 0, kz: 0, radius, mem: {} } as unknown as Actor; for (const g of w.state.gates) g.closed = false; let t = 0;
     for (; t < 60 * 20 && dist(a.x, a.z, tx, tz) > 1.4; t++) { w.state.tick++; const h = heading(w, a, tx, tz); if (typeof h === 'number') { a.vx = Math.sin(h) * 4; a.vz = Math.cos(h) * 4; } integrate(w.map, w.state.gates, a, 1 / 60); }
     expect(dist(a.x, a.z, tx, tz), `nach ${(t / 60).toFixed(1)} s`).toBeLessThan(1.5);
   });
   // Alle Lücken einer Karte, durch die der Körper laut genauer Probe im 10-cm-Raster passt. Sackgassen zählen nicht.
-  it.each([['woods', 9011], ['valtheris', 9009], ['sanctum', 9001], ['citadel', 9010], ['ashlands', 9004]] as const)('kommt durch jede Lücke, die breit genug ist: %s, Startwert %i', (region, seed) => {
+  it.each([['woods', 9019], ['woods', 9009], ['valtheris', 9009], ['sanctum', 9001], ['citadel', 9010], ['ashlands', 9004]] as const)('kommt durch jede Lücke, die breit genug ist: %s, Startwert %i', (region, seed) => {
     const { w } = world({ region, seed, empty: true }), n = navOf(w), hung: string[] = []; let tried = 0; for (const g of w.state.gates) g.closed = false;
     for (const radius of [0.5, 0.6]) {
       const off = (x: number, z: number) => { const p = resolveAt(w.map, w.state.gates, x, z, radius); return dist(p.x, p.z, x, z); }, free = (x: number, z: number) => off(x, z) < 0.01;

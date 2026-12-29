@@ -11,12 +11,16 @@ import * as W from './woods_scenes';
 import * as T from './woods_scenes2';
 import { PLACES } from './woods_places';
 import { reliefOf } from './woods_places/relief';
+import { cast, lamps } from './free_kit';
+import { carveFree, crownFree, woodsPool } from './woods_places/free';
 import { SEEN, chart, clearSights, cutCourses, outline, pose, spanCourses, strew, type Cut, type Place } from './woods_places/kit';
 
 const G = GROUND;
 /** Was `land` und `link` festlegen und spätere Schritte brauchen */
 interface Memo { plan: Plan; water: Uint8Array; track: Map<GenLink, W.Track>; glade: Map<GenLink, Pt & { ang: number }>; dressed: Set<GenLink>; first: number; /** Ort eines Auftrags */ place?: Place; cuts: Cut[] }
 const memo = new WeakMap<MapCanvas, Memo>();
+/** Ort einer freien Expedition; Ausschnitte für alte Aufträge ziehen weiter aus `fights` und `keys` */
+const drawnOf = (p: Plan, r: GenRoom) => (p.free ? cast(p, woodsPool({ start: woods.start, camp: woods.camp, secret: woods.secret, puzzle: woods.sides.puzzle![0]! })).get(r) : undefined);
 const keyOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
 const trackOf = (o: Place, p: Plan, l: GenLink): W.Track => (l.kind === 'secret' ? 'moss' : o.tracks?.[`${keyOf(p, l.a)}-${keyOf(p, l.b)}`] ?? o.tracks?.[`${keyOf(p, l.b)}-${keyOf(p, l.a)}`] ?? o.track);
 
@@ -115,7 +119,7 @@ export const woods: RegionGen = {
   route: 'organic', base: SOLID.forest, ground: G.grass, gate: 'thorns', fights, keys,
   chart(p) { const o = PLACES[p.layout]; if (!o) return; if (o.via) chart(p, o.via); if (o.wide) for (const l of p.links) if (l.kind === 'main') l.width = o.wide; },
   module: (p, r) => {
-    const key = keyOf(p, r), m = PLACES[p.layout]?.rooms[key], relief = m && reliefOf(p.layout, key); if (!m || !relief) return m;
+    const key = keyOf(p, r), m = PLACES[p.layout]?.rooms[key], relief = m && reliefOf(p.layout, key); if (!m) return drawnOf(p, r); if (!relief) return m;
     return { ...m, shape: (x) => { relief.land(x); m.shape?.(x); }, dress: (x) => { m.dress(x); relief.low?.(x); } };
   },
   land(c, p) {
@@ -129,6 +133,7 @@ export const woods: RegionGen = {
     const m = memo.get(c)!, soil = m.place?.soil ?? G.grass, form = m.place?.forms?.[keyOf(m.plan, r)];
     if (form) { const o = outline(r, form); c.carve(o.sd, r, o.reach, soil, o.rough, r.id + 1); return; }
     if (r.slot === 'boss') { c.carve(sdCircle(r.x, r.z, r.r), r, r.r + 3, soil, 1.2, r.id + 1); return; }
+    const free = drawnOf(m.plan, r); if (free && carveFree(c, r, free)) return;
     const rot = c.rng.range(0, 3), k = c.rng.range(0.9, 1);
     c.carve(sdEllipse(r.x, r.z, r.r * 1.06, r.r * k, rot), r, r.r + 5, soil, r.r > 9 ? 2.6 : 1.4, r.id + 1);
     // Ausbuchtung: lässt Lichtungen gewachsen statt gestanzt wirken
@@ -194,11 +199,12 @@ export const woods: RegionGen = {
     const o = memo.get(c)!.place; if (o) return finishPlace(c, p, o, memo.get(c)!.track);
     const calm = (x: number, z: number) => p.rooms.every((r) => (x - r.x) ** 2 + (z - r.z) ** 2 > (r.r * (r === p.boss ? 0.68 : 0.5)) ** 2);
     const back = p.rooms.filter((r) => r.slot === 'fight' || r.slot === 'key'); for (const r of back) T.backdrop(new RoomCtx(c, p, r, c.rng), 3);
-    c.speckle(G.grass, G.moss, 9, 0.62, 21); c.speckle(G.grass, G.dirt, 6, 0.8, 22); T.paving(c, p, memo.get(c)!.track);
-    focus(c, p, G.moss, (r) => (r.type === 'puzzle' || r.type === 'shrine' ? { kind: 'statue_broken', size: 0.8, scale: 1.5 } : { kind: 'tree_twisted', size: 0.55, scale: 1.8 }));
+    c.speckle(G.grass, G.moss, 9, 0.62, 21); c.speckle(G.grass, G.dirt, 6, 0.8, 22); const whole = !!p.free; T.paving(c, p, memo.get(c)!.track, whole);
+    if (whole) { lamps(c, p, 'lantern'); crownFree(c, p); }
+    focus(c, p, G.moss, (r) => (r.type === 'puzzle' || r.type === 'shrine' ? { kind: 'statue_broken', size: 0.8, scale: 1.5 } : { kind: 'tree_twisted', size: 0.55, scale: 1.8 }), (r) => whole && r.tags.includes(SEEN)); if (whole) for (const r of p.rooms) r.tags = r.tags.filter((t) => t !== SEEN);
     edge(c, 3, 0.36, ['tree_pine', 'tree_dead', 'tree_pine', 'tree_twisted', 'bush'], { fill: [SOLID.forest], scale: [0.85, 1.3] }); edge(c, 3, 0.35, ['rock', 'rock_large', 'rock'], { fill: [SOLID.cliff] }); edge(c, 3, 0.3, ['pillar_broken', 'rubble', 'roots', 'bush'], { fill: [SOLID.ruin] }); edge(c, 2.4, 0.4, ['reeds'], { fill: [SOLID.water] });
     scatter(c, 2.4, 0.34, 8, 23, ['fern', 'fern', 'bush', 'fern'], (g, x, z) => (g === G.grass || g === G.moss) && calm(x, z)); scatter(c, 6, 0.22, 14, 24, ['mushroom_glow'], (g, x, z) => g === G.moss && calm(x, z), [0.6, 1]);
-    lowFront(c); T.lowNear(c); T.dim(c, 118);
+    if (whole) clearSights(c); lowFront(c); T.lowNear(c); T.dim(c, 118);
   },
 };
 
