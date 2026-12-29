@@ -5,6 +5,8 @@
  */
 import type { StirNote } from '../../../contracts/app';
 import type { FigureModel } from '../model';
+import { ARCANIST_ALERT, ARCANIST_CALM } from './casts_arcanist';
+import { SOULCALLER_ALERT, SOULCALLER_CALM } from './casts_soulcaller';
 import type { StanceOverride, StyleId } from './clips';
 import { GESTURES, g, stay } from './gestures';
 import { nameOf } from './gaits';
@@ -61,14 +63,18 @@ const ARCANIST: Stir = {
   calm: [
     g(3.4, { u: 0.5, L: [0.3, 0.02, 0.7], dL: [0, 0.4, 0.9], head: [-0.04, 0.2, 0], chest: [0, 0.08, 0] }, { u: 0.8, L: [0.42, 0.22, 0.64] }, { u: 1.1, L: [0.22, 0.32, 0.68] }, { u: 1.4, L: [0.04, 0.1, 0.74] }, { u: 1.7, L: [0.24, -0.06, 0.74] }, { u: 2.05, L: [0.36, 0.16, 0.68], head: [-0.1, 0.16, 0] }, { u: 2.6, L: [0.3, -0.4, 0.5], head: [0.1, 0.1, 0] }), // zeichnet eine Glyphe in die Luft
     g(3, ...stay({ u: 0.6, L: [0.02, -0.06, 0.44], dL: [-0.2, 0.9, 0.2], head: [0.14, 0.06, 0.1], chest: [0.05, 0, 0] }, 2, { L: [0.02, -0.04, 0.42], head: [0.08, -0.06, 0.12] })), // grübelt, Hand am Kinn
+    ...ARCANIST_CALM,
   ],
+  alert: ARCANIST_ALERT,
   cheer: [g(2.6, { u: 0.4, L: [0.12, -0.3, 0.6], head: [0.1, 0, 0] }, { u: 0.75, R: [-0.36, 0.2, 0.6], dR: [0, 1, 0.05], L: [0.62, 0.7, 0.3], dL: [0.3, 1, 0.2], chest: [-0.14, 0, 0], head: [-0.3, 0.1, 0] }, { u: 1.4, R: [-0.36, 0.14, 0.6], L: [0.66, 0.64, 0.26], head: [-0.26, -0.1, 0] }, { u: 1.95, R: [-0.3, -0.46, 0.5], L: [0.36, -0.3, 0.5] })],
 };
 const SOULCALLER: Stir = {
   calm: [
     g(3.6, ...stay({ u: 0.7, L: [0.2, -0.02, 0.4], dL: [-0.3, 0.9, 0], head: [0.05, 0.36, 0.3], chest: [0.04, 0.12, 0.05], spine: [0.08, 0.05, 0.03] }, 2.4, { head: [0.1, 0.3, 0.34] }), { u: 3, L: [0.26, -0.5, 0.36] }), // lauscht den Stimmen, Hand am Ohr
     g(3.2, { u: 0.6, L: [0.34, -0.62, 0.52], dL: [0.2, -0.3, 0.9], head: [0.26, 0.2, 0], spine: [0.14, 0.05, 0] }, { u: 1.1, L: [0.14, -0.66, 0.6], head: [0.3, -0.05, 0] }, { u: 1.6, L: [0.4, -0.6, 0.5], head: [0.28, 0.25, 0] }, { u: 2.2, L: [0.24, -0.34, 0.6], dL: [0, 0.6, 0.8], head: [-0.05, 0.1, 0] }), // streicht über etwas, das nur er sieht
+    ...SOULCALLER_CALM,
   ],
+  alert: SOULCALLER_ALERT,
   cheer: [g(3, { u: 0.6, R: [-0.3, -0.36, 0.58], L: [0.26, -0.3, 0.6], head: [0.3, 0, 0], spine: [0.14, 0, 0] }, { u: 1.1, L: [0.4, 0.6, 0.46], dL: [0, 1, 0.2], head: [-0.24, 0.1, 0.05], chest: [-0.1, 0.05, 0], spine: [0, 0, 0] }, { u: 1.9, L: [0.44, 0.66, 0.4], head: [-0.28, -0.05, 0] })], // entlässt eine Seele nach oben
 };
 const OWN: Record<string, Stir> = {

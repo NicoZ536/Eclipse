@@ -21,7 +21,7 @@ import { wornChains } from './anim/worn';
 import { bakeMove, fan, getClip, stancePose, suited, variants } from './anim/clips';
 import { CARRY, RELAXED } from './anim/gestures';
 import { Folk , type Held } from './anim/folk';
-import { SIGNATURE } from './anim/people';
+import { signatureOf } from './anim/people';
 import { bulkOf, emptyHands, hanging, type Hanging } from './anim/bulk';
 import { HURT, actsOf, listener, speech, stirsFor, type Act, type Stirs } from './anim/stir';
 import type { Side } from './anim/reactions';
@@ -175,7 +175,7 @@ export class RiggedFigure implements Figure {
   private away = false; private high = 0; /** Ausdauer im letzten Bild */ private wind = 0; /** letztes Bild, in dem die Figur im Blick war; außerhalb rechnet sie nur jedes vierte */ private drawn = -1;
   private inserted = false; private other = false; private resumed = false;
   private play(name: AnimClip, a: Actor, resume = false) {
-    const m = this.model, mv = a.dead || a.downed ? undefined : m.moves ?? SIGNATURE[nameOf(m.key)], x = a.action, id = x?.id ?? '';
+    const m = this.model, mv = a.dead || a.downed ? undefined : m.moves ?? signatureOf(m.key), x = a.action, id = x?.id ?? '';
     // Eigene Bewegung der Aktion; ein eingeschobener Clip (Hammerschlag mitten im Schmieden) erkennt sich an seiner abweichenden Dauer
     let own: Clip | null = null; this.inserted = false; this.resumed = resume; const move = (n: string) => (mv![n] ? this.pick('#' + n, fan(suited(mv![n]!, m.style))) : null);
     if (mv && x) { const main = resume || Math.abs((a.anim.dur || 0) - x.windup - x.active - x.recover) < 0.06; if (!main) this.inserted = !!(own = move(`${id}:${name}`)); else { if (mv[id + '~']) this.other = !this.other; own = move(this.other && mv[id + '~'] ? id + '~' : id); } }
@@ -339,7 +339,7 @@ export class RiggedFigure implements Figure {
   boneWorld(i: number, out: THREE.Vector3, x = 0, y = 0, z = 0) { const S = this.S; if (x || y || z) out.set(x, y, z).multiplyScalar(S.s[i]!).applyQuaternion(S.q[i]!).add(S.p[i]!); else out.copy(S.p[i]!); return out.applyMatrix4(this.root.matrixWorld); }
   bone(name: string, out: THREE.Vector3): THREE.Vector3 | null { const i = this.model.rig.names.indexOf(name); if (i < 0) return null; this.root.updateWorldMatrix(true, false); return this.boneWorld(i, out); }
   socket(name: 'hand' | 'offhand' | 'weaponTip' | 'chest' | 'head', out: THREE.Vector3): THREE.Vector3 {
-    this.root.updateWorldMatrix(true, false); const q = this.quad, m = this.model, r = m.rig, tip = m.tip;
+    this.root.updateWorldMatrix(true, false); const q = this.quad, m = this.model, r = m.rig, tip = m.tip; if (m.core !== undefined && (name === 'hand' || name === 'weaponTip')) return this.boneWorld(m.core, out);
     switch (name) { case 'hand': return this.boneWorld(q ? Q4.head : B.wpnR, out); case 'offhand': return this.boneWorld(q ? Q4.chest : B.wpnL, out); case 'weaponTip': return tip ? this.boneWorld(q ? Q4.head : B.wpnR, out, tip[0], tip[1], tip[2]) : this.boneWorld(q ? Q4.head : B.wpnR, out, 0, 0, 0.15); case 'chest': return this.boneWorld(2, out, 0, q ? 0 : 0.08, 0); default: return this.boneWorld(r.id('head'), out, 0, r.body.head * 0.5, 0); }
   }
   private left = false;
@@ -348,7 +348,7 @@ export class RiggedFigure implements Figure {
 /** Bewegungen, die im ersten Gefecht gebraucht werden, bäckt die Bühne vorher: Eine kostet 0,3 bis 1 ms, und eine ganze Gruppe holt oft im selben Bild aus. Ein Schritt je Bewegung. */
 export function* rehearse(m: FigureModel): Steps {
   const quad = m.rig.kind === 'quad', st = quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance), all = new Set<Move>();
-  for (const o of [...Object.values(m.moves ?? SIGNATURE[nameOf(m.key)] ?? {}), ...Object.values(m.clips ?? {})]) if (o) for (const s of SIDES) for (const v of fan(o, s)) all.add(v);
+  for (const o of [...Object.values(m.moves ?? signatureOf(m.key) ?? {}), ...Object.values(m.clips ?? {})]) if (o) for (const s of SIDES) for (const v of fan(o, s)) all.add(v);
   for (const c of FIRST) if (!m.clips?.[c]) for (const s of SIDES) for (const v of quad ? quadVariants(c, s) : variants(m.style, c, s, nameOf(m.key))) all.add(v);
   for (const v of stirsFor(m).alert) all.add(v);
   for (const v of all) { bakeMove(v, st, quad); yield; }
