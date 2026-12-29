@@ -94,7 +94,7 @@ export const DRESS: Record<DoorId, (x: RoomCtx) => void> = {
   kiln(x) {
     hold(x, 'kiln', 'bellows', 1.6); paint(x, ring(x, 11.6, 1.4), G.dirt, 0.7); paint(x, sdCircle(x.room.x, x.room.z, 2.4), G.dirt, 0.4);
     set(x, 'charcoal_kiln', -2.36, 2.15, 0, { variant: 0, scale: 1.12 }); const s = at(x, -2.36, 1.1); s.put('firewood', 3.1, 0.2, -0.3); s.put('firewood', -3.1, 0.2, 0.3); set(x, 'charcoal_kiln', 2.5, 2, 0, { variant: 0, scale: 0.98 }); set(x, 'charcoal_kiln', -1.24, 1.3, 0, { variant: 1 }); set(x, 'charcoal_kiln', 2.86, 1.2, 0, { variant: 1, scale: 0.95 });
-    set(x, 'firewood', 2.14, 1); set(x, 'barrel', -2.86, 1); lamp(x, -1.88, 1); lamp(x, -2.95, 1); lamp(x, 2.7, 0.9); sleepers(x, 'kiln', [[-0.98, 1.4, 1], [-0.78, 1.6, 2]]); for (const [a, k] of [[0.42, 'firewood'], [0.72, 'charcoal_kiln'], [1.06, 'firewood'], [1.32, 'crate'], [-0.45, 'log']] as [number, PropKind][]) set(x, k, a, k === 'charcoal_kiln' ? 1.4 : 1, 0, { variant: 1, tall: true, scale: k === 'charcoal_kiln' ? 0.9 : 1 });
+    set(x, 'firewood', 2.14, 1); set(x, 'barrel', -2.86, 1); lamp(x, -1.88, 1); lamp(x, -2.95, 1.3); lamp(x, 2.7, 1.2); sleepers(x, 'kiln', [[-0.98, 1.4, 1], [-0.78, 1.6, 2]]); for (const [a, k] of [[0.42, 'firewood'], [0.72, 'charcoal_kiln'], [1.06, 'firewood'], [1.32, 'crate'], [-0.45, 'log']] as [number, PropKind][]) set(x, k, a, k === 'charcoal_kiln' ? 1.4 : 1, 0, { variant: 1, tall: true, scale: k === 'charcoal_kiln' ? 0.9 : 1 });
     fill(x, 0.17, [['firewood', 0], ['charcoal_kiln', 1, 0.75], ['stump', 0], ['firewood', 1, 1.1], ['barrel', 0]]);
   },
 };
