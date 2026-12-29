@@ -9,6 +9,7 @@ import { JOBS } from '../src/data/hunts/jobs';
 import { repairItem } from '../src/meta/saving/repair';
 import { World } from '../src/sim/World';
 import { Boons, InteractableHandlers, Regions } from '../src/sim/registry';
+import { storyOf } from '../src/sim/world/api';
 import { chipStone, heatOf, holdBeam } from '../src/sim/world/beam';
 import { CARRIES } from '../src/sim/world/carry';
 import { covers, isCover, setCover } from '../src/sim/world/light';
@@ -26,7 +27,7 @@ const hunted = Object.values(CAPTAINS).find((c) => c.region === 'woods')!, gathe
 const begin = (region: string, board: object, seed = 3) => { const w = new World(spec(region as never, seed)), a = w.addPlayer({ ...setupFor('guardian'), board } as never); for (let k = 0; k < 200; k++) w.step(); return { w, a }; };
 function move(w: World, id: number, forge?: (m: any) => void, steps = 5) {
   const raw = JSON.parse(JSON.stringify({ v: 1, ticket: 't', characterId: 'c', rev: 1, openRun: 'r', ...giveHandover(w, id) })) as Handover; forge?.((raw.world as any).mem);
-  const n = new World({ ...w.state.spec }, w.map), b = n.addPlayer(structuredClone(w.actor(id)!.setup!)); takeHandover(n, b, readHandover(raw)!, { repair: repairItem, known: new Set() }); for (let k = 0; k < steps; k++) n.step(); return { n, b };
+  const n = new World({ ...w.state.spec }, w.map), b = n.addPlayer({ ...structuredClone(w.actor(id)!.setup!), story: [...storyOf(w, id)] /* App.handOver lädt den Spielstand vorher hoch, der Server liest daraus */ }); takeHandover(n, b, readHandover(raw)!, { repair: repairItem, known: new Set() }); for (let k = 0; k < steps; k++) n.step(); return { n, b };
 }
 
 describe('Umzug der Etappen', () => {
