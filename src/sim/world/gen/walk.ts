@@ -45,17 +45,21 @@ export function reached(seen: Uint8Array, w: number, x: number, z: number, d: nu
 
 /** Tor quer über eine Verbindung, direkt außerhalb des Raums. */
 export function gateOn(c: MapCanvas, l: GenLink, room: GenRoom, look: Gate['look'], closed: boolean): Omit<Gate, 'id'> | null {
+  let best: Omit<Gate, 'id'> | null = null; for (const g of gatesOn(c, l, room, look, closed)) if (!best || g.len < best.len - 0.8) best = g; return best;
+}
+/** Alle Stellen für dieses Tor bis `steps` Wegpunkte vor dem Raum, die nächste zuerst */
+export function gatesOn(c: MapCanvas, l: GenLink, room: GenRoom, look: Gate['look'], closed: boolean, steps = 3, turns: readonly number[] = [0, 0.25, -0.25]): Omit<Gate, 'id'>[] {
   const pts = l.a === room ? l.pts : [...l.pts].reverse(); let last = 0;
   for (let i = 0; i < pts.length; i++) { const q = pts[i]!; if (c.owner[c.idx(q.x, q.z)] === room.id + 1) last = i; else if (i > last + 2) break; }
-  let best: Omit<Gate, 'id'> | null = null;
-  for (let k = 1; k <= 3; k++) {
+  const out: Omit<Gate, 'id'>[] = [];
+  for (let k = 1; k <= steps; k++) {
     const p = pts[last + k], q = pts[last + k + 1] ?? pts[last + k], o = pts[last + k - 1]; if (!p || !q || !o) break;
     const base = exact.atan2(q.x - o.x, q.z - o.z);
-    for (const t of [0, 0.25, -0.25]) {
+    for (const t of turns) {
       const rot = base + t, ux = exact.cos(rot), uz = -exact.sin(rot), scan = (s: number) => { let d = 0; while (d < 14 && c.open(p.x + ux * d * s, p.z + uz * d * s)) d += 0.25; return d; };
       const l1 = scan(1), l2 = scan(-1), len = l1 + l2 + 1.6; if (len > 20) continue;
-      if (!best || len < best.len - 0.8) best = { x: p.x + (ux * (l1 - l2)) / 2, z: p.z + (uz * (l1 - l2)) / 2, rot, len, closed, look, roomId: room.id };
+      out.push({ x: p.x + (ux * (l1 - l2)) / 2, z: p.z + (uz * (l1 - l2)) / 2, rot, len, closed, look, roomId: room.id });
     }
   }
-  return best;
+  return out;
 }

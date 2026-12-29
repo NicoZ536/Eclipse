@@ -34,7 +34,7 @@
  "boss_fallen_guardian_roar": {"paket": "boss:fallen_guardian", "ladeart": "sofort", "rate": 32000, "rel_db": 6, "dateien": ["sfx/boss_fallen_guardian_roar_1.mp3"]},
  "boss_hollow_stag_death": {"paket": "boss:hollow_stag", "ladeart": "sofort", "rate": 24000, "rel_db": 6, "dateien": ["sfx/boss_hollow_stag_death_1.mp3"]},
  "boss_hollow_stag_phase": {"paket": "boss:hollow_stag", "ladeart": "sofort", "rate": 16000, "rel_db": 6, "dateien": ["sfx/boss_hollow_stag_phase_1.mp3"]},
- "boss_hollow_stag_roar": {"paket": "boss:hollow_stag", "ladeart": "sofort", "rate": 16000, "rel_db": 6, "dateien": ["sfx/boss_hollow_stag_roar_1.mp3"]},
+ "boss_hollow_stag_roar": {"paket": "boss:hollow_stag", "ladeart": "sofort", "rate": 32000, "rel_db": 6, "dateien": ["sfx/boss_hollow_stag_roar_1.mp3"]},
  "boss_hollow_stag_roots": {"paket": "boss:hollow_stag", "ladeart": "sofort", "rate": 32000, "rel_db": 2, "dateien": ["sfx/boss_hollow_stag_roots_1.mp3", "sfx/boss_hollow_stag_roots_2.mp3"]},
  "bow": {"paket": "kern", "ladeart": "sofort", "rate": 32000, "rel_db": -5, "dateien": ["sfx/bow_1.mp3", "sfx/bow_2.mp3", "sfx/bow_3.mp3"]},
  "break_object": {"paket": "kern", "ladeart": "sofort", "rate": 32000, "rel_db": -8, "dateien": ["sfx/break_object_1.mp3", "sfx/break_object_2.mp3", "sfx/break_object_3.mp3", "sfx/break_object_4.mp3"]},

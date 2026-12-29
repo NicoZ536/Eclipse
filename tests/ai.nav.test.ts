@@ -75,6 +75,15 @@ describe('KI: Wegfindung', () => {
     for (; t < 60 * 20 && dist(a.x, a.z, tx, tz) > 1.4; t++) { w.state.tick++; const h = heading(w, a, tx, tz); if (typeof h === 'number') { a.vx = Math.sin(h) * 4; a.vz = Math.cos(h) * 4; } integrate(w.map, w.state.gates, a, 1 / 60); }
     expect(dist(a.x, a.z, tx, tz), `nach ${(t / 60).toFixed(1)} s`).toBeLessThan(1.5);
   });
+  // Kammer, deren einziger Ausgang für mittlere Körper schmaler ist, als ihr Netz verlangt: Sie blieben drinnen stehen oder liefen gegen die Mauerecke
+  it.each([0.5, 0.55] as const)('findet aus einer Kammer mit schmalem Ausgang heraus, Halbmesser %d', (radius) => {
+    const w = arenaWorld({ r: 16 }), W = w.map.w; for (let z = 28; z <= 42; z++) for (let x = 32; x <= 46; x++) if (x === 32 || x === 46 || z === 28 || z >= 41) w.map.solid[z * W + x] = z >= 41 && (x === 38 || x === 39) ? 0 : 1;
+    w.map = { ...w.map, props: [41.2, 42, 42.8].map((z) => ({ kind: 'rock' as const, x: 40.2, z, rot: 0, scale: 1, variant: 0, collide: 1 })) }; const n = navOf(w); expect(n.reachable(39, 35, 39, 50, radius), 'das eigene Netz endet an der Lücke').toBe(false);
+    for (const [x, z] of [[39, 35], [34, 30], [44.5, 39.5], [33.6, 39.6]] as const) {
+      const a = { id: 3, x, z, vx: 0, vz: 0, kx: 0, kz: 0, radius, mem: {} } as unknown as Actor; let t = 0;
+      for (; t < 60 * 20 && dist(a.x, a.z, 39, 50) > 1.4; t++) { w.state.tick++; const h = heading(w, a, 39, 50); if (typeof h === 'number') { a.vx = Math.sin(h) * 4; a.vz = Math.cos(h) * 4; } else a.vx = a.vz = 0; integrate(w.map, w.state.gates, a, 1 / 60); } expect(dist(a.x, a.z, 39, 50), `von ${x}/${z}, steht bei ${a.x.toFixed(1)}/${a.z.toFixed(1)}`).toBeLessThan(1.5);
+    }
+  });
   // Alle Lücken einer Karte, durch die der Körper laut genauer Probe im 10-cm-Raster passt. Sackgassen zählen nicht.
   it.each([['woods', 9011], ['woods', 9025], ['valtheris', 9009], ['sanctum', 9001], ['citadel', 9010], ['ashlands', 9004]] as const)('kommt durch jede Lücke, die breit genug ist: %s, Startwert %i', (region, seed) => {
     const { w } = world({ region, seed, empty: true }), hung: string[] = []; let tried = 0; for (const g of w.state.gates) g.closed = false; const n = navOf(w);
