@@ -96,6 +96,20 @@ Ebenso `world.lightsands.test.ts` (Startwert 538495, „Kamm der verwehten Karre
 - Neue Teile gepackt (gzip): `plan_city` 5,4 kB, `plan_waste` 6,8 kB, `plan_home` 7,7 kB. `worldParts` bleibt unter der Grenze von 380 kB, der Requisitenhelfer unter 375 kB (Maß des Tests).
 - Spielansicht 852×393 für jeden Standort, 1600×900 als Stichprobe an sieben Orten. In der Himmelskette sind Zeichenaufrufe (28) nach dem Versetzen des Nagels unverändert.
 
+## Satz a: umgerechnet, verglichen, nicht eingebaut
+
+Geliefert mit Blick nach +x, die Reihe steht leicht im Bogen. Pauke, Richterstuhl und eine kleine Trommel sind zu einem Teil verwachsen. Alle fünf Stücke wurden umgerechnet, eingefärbt und mit `duell.mjs` in Valtheris gegen den Bauplan gestellt. Der Bauplan bleibt überall:
+
+| Stück | Dreiecke Modell (nah / Spiel / fern) | Datei | Warum der Bauplan bleibt |
+|---|---|---|---|
+| Druckerpresse | 2.000 / 1.500 / 450 | rund 29 kB | Modell schmal, im Schatten fast schwarz; Farbwalze, Hebel und bedruckter Bogen des Bauplans fehlen |
+| Weinpresse | 3.126 / 1.899 / 480 | 45,9 kB | liest sich als Brunnen: Fass ohne Rinne, Most und Lattenkorb; Querholz wird zu Zacken |
+| Kesselpauken | 3.440 / 2.195 / 500 | 53,5 kB | andere Trommel (Fell zur Seite statt Kesselpauke), nach dem Schnitt Splitter in der Luft |
+| Richterstuhl | 1.998 / 1.500 / 449 | 26,3 kB | nur ein Stuhl, der Bauplan zeigt Podest und Richtertisch; Reste der verwachsenen Trommel am Schnitt |
+| Brotofen | 1.998 / 1.500 / 450 | 24,1 kB | am knappsten; Sockel und Schattenseite sehr dunkel, Brote, Schieber und offener Schornstein fehlen |
+
+Tabelle und Umrisse bleiben dadurch unverändert, im Repo liegt nichts von diesem Satz.
+
 ## Offen
 
-- Die drei bestellten Sätze: ansehen, umrechnen, neben den Bauplan stellen, nur einbauen, was besser ist.
+- `set_wz_b_1` und `set_wz_c_1`: noch nicht geliefert. Verbraucht bleiben 120 Credits.
