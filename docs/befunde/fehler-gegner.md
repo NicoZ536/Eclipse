@@ -22,7 +22,7 @@ Bereich: alle 57 normalen Gegner und die elf Hauptleute. Auftrag: `fehlersuche-a
 | G1 | Laden, Schild und Spiegel fuhren beim Bücken und Zuschlagen durch die Beine | Die Haltung kannte die Breite des Schilds nicht | `anim/shield.ts` hält ihn vor den Beinen; der Laden schlägt mit der Unterkante vorn auf (99ecaaa, 0e3e66e). 60 Läufe mit zufälligem Beginn: Schild höchstens 0,146 unter dem Boden (Grenze 0,17), Laden steckt höchstens zu 3 % der Zeit (Grenze 60 %) |
 | G2 | Wärmedieb: dunkler Schlitz im Umhang | Das dunkle Unterkleid stößt beim Zurücklehnen durch | Es trägt dort die Farbe des Umhangs |
 | G3 | Schellenträger: braune und dunkle Flecken im Überwurf, auch im Lauf | Gewichte beider Schichten verschieden, dazu eingebackener Schatten der unteren | Gewichte angeglichen, Farbe und Schatten der unteren Schicht angepasst (0f1ba53) |
-| G4 | Schanzgräber: Pfähle durch die Schulterplatten | Die Pfähle hingen an den Armen | Sie hängen an der Brust (605f285) |
+| G4 | Schanzgräber: Pfähle durch die Schulterplatten | Die Pfähle hingen an den Armen | Sie hängen an der Brust (605f285, 5fccae1); ein Splitter an der linken Kappe ist weg |
 | G5 | Prielaal: beiger Fleck auf dem Rücken | Füllkörper ganz in Bauchfarbe ragte heraus | Unten Bauch, oben Rücken, unter der Haut (605f285) |
 | G6 | Verfluchter Ritter, Kettenwerfer: violette Kleckse | Farbreste der Vorlage | Umgefärbt (605f285, 3931bd4); alle Gegnerdateien nach demselben Ton durchsucht, sonst nirgends störend |
 | G7 | Nebelhexe: Riss im Rock wirkte wie ein Loch | Heller Unterrock hinter dem Spalt | In der Rockfarbe (605f285) |
@@ -98,7 +98,7 @@ G12 betraf auch frühere Läufe von `nachbessern.mjs`. Ob andere Figuren dadurch
 | `sol_hook` Kettenwerfer | B, G, S, L, W | G6 violette Kleckse auf Ärmel und Wappenrock; G10 wartete endlos hinter Ecken | 3931bd4, cc04bd4, f3f4d3f | Bild, Test |
 | `sol_medic` Feldhelfer | B, G, S, L, W | kein Fund | – | – |
 | `sol_pike` Pikenier | B, G, S, L, W | kein Fund | – | – |
-| `sol_sapper` Schanzgräber | B, G, S, L, W | G4 Pfähle stießen durch die Schulterplatten | 605f285, 3931bd4 | Bild |
+| `sol_sapper` Schanzgräber | B, G, S, L, W | G4 Pfähle stießen durch die Schulterplatten | 605f285, 3931bd4, 5fccae1 | Bild |
 | `sol_shield` Schildknecht | B, G, S, L, W | G1 Schild fuhr beim Bücken durch die Beine | 99ecaaa | Bild |
 | `soul_eater` Seelenfresser | B, G, S, L, W | kein Fund | – | – |
 | `storm_gull` Sturmmöwe | B, G, S, L, W | G10 kreiste endlos hinter Ecken | cc04bd4 | Bild, Test |
@@ -351,6 +351,10 @@ Ansage und Treffer nach dem Stand im Code, Längen in m. „Keine“ heißt: Die
 
 68 Figuren, 230 Fähigkeiten.
 
+## Tests auf dem Endstand
+
+`npx tsc --noEmit` ohne Fehler. Jede Datei einzeln gelaufen: alle KI-, Boss-, Jagd- und Auftragstests samt `sim.speed`, alle `figures.*` und `modelle.*`, `render.motion`, `render.fx*`, `render.stage`, `render.visible`, `render.kosten` und `laden`. Nach der letzten Änderung (Schanzgräber) nur die Dateien wiederholt, die ihn prüfen. Übrige Tests (Oberfläche, Ton, Netz, Karten) liefen hier nicht.
+
 ## Bewusst so belassen
 
 - Sprungangriffe treffen seitlich Stehende in der Mitte der Bahn nicht. Das geht zugunsten des Spielers.
@@ -369,7 +373,7 @@ Ansage und Treffer nach dem Stand im Code, Längen in m. „Keine“ heißt: Die
 
 - **Bosse:** Die Rammläufe über `chargeTick` haben vermutlich auch zu kurze Warnbahnen: `wk_dash`, `wb_ram`, `sg_drive`, `bo_rush`, `bw_slide`, `to_charge`, vielleicht auch Ofenwärter, Netzmeister, Schneewärter und `fg_shadowrush`. Nach der Formel fehlen vorn 0,5 bis 0,8 m (Sprung + 0,6 · Radius + Breite). Messbar mit `tests/ai.flaechen.kit.ts`, nicht nachgemessen.
 - **Bosse:** `al_blind` (Fußrutschen) und `fc_fogstep` (Futter blitzt auf) stehen in `animationen-A6.md` noch offen.
-- **Alle Figuren mit Eintrag in `nachbesserungen.mjs`:** Wegen G12 können Kanten weicher sein als in der Vorlage. Neu umwandeln, nachbessern und Rückseiten rechnen stellt sie wieder her.
+- **Helden, Bewohner, Bosse (G12, auf dem gemeinsamen Stand nachgemessen):** 13 Dateien haben 1.500 bis 3.000 Kantenpunkte verloren, ihre harten Kanten sind rund: `arcanist`, `fleet_captain`, `npc_guest_chainforge`, `npc_guest_lodge`, `npc_guest_shepherd`, `npc_kid`, `npc_lore`, `npc_merchant`, `npc_swantje`, `npc_woodcutter`, `npc_woodcutter1`, `npc_woodcutter2`, `npc_ysolde`. Sie wurden mit der alten Fassung von `nachbessern.mjs` bearbeitet (Beispiel `npc_ysolde`: 9.435 → 6.595 verschiedene Punkte). Abhilfe: Datei aus dem Stand davor holen, die Schritte mit der heutigen Fassung wiederholen, zuletzt `rueckseiten.mjs`.
 - **Wegfindung für Helden und Begleiter:** Im Versunkenen Heiligtum (Auftrag `sanctum_copper`, Startwert 303) zeigt das mittlere Wegnetz aus einer Nische bei 35,5/118,5 durch die Mauer. Das kleine Netz und `detour` kennen den Weg. Gegner und Begleiter lösen sich im Spiel mit `detour`, der Testspieler jetzt mit dem kleinen Netz.
 
 ## Für den Lead
