@@ -64,7 +64,7 @@ export const DRESS: Record<DoorId, (x: RoomCtx) => void> = {
     const m = x.mid(); paint(x, ring(x, 9.4, 0.8), G.tile); paint(x, sdCircle(x.room.x, x.room.z, 3), G.tile); for (const [i, q] of spotsOf('belfry', 'mats', x.room).entries()) lay(m, 'straw_mat', q.x - x.room.x, q.z - x.room.z, i * 0.7, { variant: i });
     const b = at(x, -2.36, 1.9); b.put('bell_frame', 0, 0, 0, { variant: 0, scale: 1.05 }); b.put('crate', 3, -0.4, 0.3); b.put('barrel', -2.9, -0.3); hang(x, 'bell_rope', -1.72, { variant: 0, m: 0.7 }); hang(x, 'bell_rope', -3.0, { variant: 0, m: 0.7 }); hang(x, 'bell_rope', 2.45, { variant: 1, m: 0.7 }); set(x, 'bell_frame', 2.72, 1.6, -0.3, { variant: 1 });
     set(x, 'firewood', -1.36, 1.3, 0, { scale: 0.9 }); set(x, 'table', 2.12, 1.1); lamp(x, -1.95, 1); lamp(x, -1.2, 1); lamp(x, 2.98, 1); sleepers(x, 'belfry', [[-1.02, 1.5, 1]]); set(x, 'barrel', -0.7, 1.1); set(x, 'crate', -0.5, 1, 0.3); set(x, 'rubble', 0.45, 1.1); set(x, 'crate', 0.8, 1, 0.2); set(x, 'rubble', 1.1, 1.1); set(x, 'barrel', 1.42, 1);
-    fill(x, 0.17, [['crate', 0], ['firewood', 0, 0.9], ['barrel', 0], ['rubble', 1], ['bell_rope', 1, 0.8], ['crate', 2]]);
+    fill(x, 0.17, [['crate', 0], ['firewood', 0, 0.9], ['barrel', 0], ['rubble', 1, 0.75], ['bell_rope', 1, 0.8], ['crate', 2]]);
   },
   /** Gekacheltes Becken, vier Podeste, aufgebrochener Ofen, geplatzte Rohre */
   bath(x) {
@@ -94,7 +94,7 @@ export const DRESS: Record<DoorId, (x: RoomCtx) => void> = {
   kiln(x) {
     hold(x, 'kiln', 'bellows', 1.6); paint(x, ring(x, 11.6, 1.4), G.dirt, 0.7); paint(x, sdCircle(x.room.x, x.room.z, 2.4), G.dirt, 0.4);
     set(x, 'charcoal_kiln', -2.36, 2.15, 0, { variant: 0, scale: 1.12 }); const s = at(x, -2.36, 1.1); s.put('firewood', 3.1, 0.2, -0.3); s.put('firewood', -3.1, 0.2, 0.3); set(x, 'charcoal_kiln', 2.5, 2, 0, { variant: 0, scale: 0.98 }); set(x, 'charcoal_kiln', -1.24, 1.3, 0, { variant: 1 }); set(x, 'charcoal_kiln', 2.86, 1.2, 0, { variant: 1, scale: 0.95 });
-    set(x, 'firewood', 2.14, 1); set(x, 'barrel', -2.86, 1); lamp(x, -1.88, 1); lamp(x, -2.95, 1); lamp(x, 2.7, 0.9); sleepers(x, 'kiln', [[-0.98, 1.4, 1], [-0.78, 1.6, 2]]); for (const [a, k] of [[0.42, 'firewood'], [0.72, 'charcoal_kiln'], [1.06, 'firewood'], [1.32, 'crate'], [-0.45, 'log']] as [number, PropKind][]) set(x, k, a, k === 'charcoal_kiln' ? 1.4 : 1, 0, { variant: 1, tall: true, scale: k === 'charcoal_kiln' ? 0.9 : 1 });
+    set(x, 'firewood', 2.14, 1); set(x, 'barrel', -2.86, 1); lamp(x, -1.88, 1); lamp(x, -2.95, 1.3); lamp(x, 2.7, 1.2); sleepers(x, 'kiln', [[-0.98, 1.4, 1], [-0.78, 1.6, 2]]); for (const [a, k] of [[0.42, 'firewood'], [0.72, 'charcoal_kiln'], [1.06, 'firewood'], [1.32, 'crate'], [-0.45, 'log']] as [number, PropKind][]) set(x, k, a, k === 'charcoal_kiln' ? 1.4 : 1, 0, { variant: 1, tall: true, scale: k === 'charcoal_kiln' ? 0.9 : 1 });
     fill(x, 0.17, [['firewood', 0], ['charcoal_kiln', 1, 0.75], ['stump', 0], ['firewood', 1, 1.1], ['barrel', 0]]);
   },
 };

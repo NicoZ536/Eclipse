@@ -116,6 +116,8 @@ Datenmenge und Speicher des Dienstes sind gleich geblieben (31 kB/s je Spieler i
 - **P9 oder Lead:** `e2e/meer.mjs`, `e2e/morgen-zuzweit.mjs` und `e2e/jagd-zuzweit.mjs` (auch `--wueste`) scheitern früh. Am unveränderten Ausgangsstand scheitern sie an derselben Stelle, sind also veraltet. Dieselben Etappen sind über `kapitel-gemeinsam` zu zweit geprüft.
 - **P7:** Liefert der Dienst eine neue Fassung aus, während jemand in der Zuflucht steht, steht seine Leitung auf „offline“, bis er ins Titelbild geht. Ob die Anzeige ihm das deutlich genug sagt, habe ich nicht beurteilt.
 
+- **Prüfzeit:** `tests/handover.test.ts`, „Blutprüfung zwischen zwei Runden …“, braucht allein rund 30 s, schon am Ausgangsstand. Laufen Browser nebenher, reißt er die Grenze von 60 s. Er sucht passende Startwerte und baut dafür viele Karten.
+
 ## 6. Für den Lead
 
 - **Abwägung bei Aussetzern:** Der Server lässt eine Figur jetzt bis 0,75 s auf ihre Eingaben warten, statt sie weiterlaufen zu lassen. Der Spieler selbst merkt nichts mehr, seine Mitspieler sehen ihn dafür kurz stehen und dann aufholen. Verfliegen kann damit nichts, schneller wird niemand.

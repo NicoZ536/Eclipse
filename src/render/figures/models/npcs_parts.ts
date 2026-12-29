@@ -110,8 +110,8 @@ export function feather(s: Sculpt, pts: V3[], w: number, p: Paint, sk: Skin, o: 
   s.tube(pts, (t) => w * 0.12 * (1.1 - t), o.quill ?? { c: '#d8ceb4' }, { skin: sk, seg: 4, steps: 6, noOcc: true });
 }
 /** Hut: gewellte Krempe plus Krone; `wave` verformt die Krempe je Azimut (Höhe, Weite). */
-export function hat(s: Sculpt, p: Paint, o: { r: number; y?: number; brim: (a: number) => [number, number]; crown: Ring[]; rot?: V3; band?: Paint; bandY?: [number, number, number]; edge?: Paint; nu?: number }) {
-  const H = s.rig.body.head, c = s.rig.at('head'); s.at([c[0], c[1] + H * (o.y ?? 0.72), c[2]], o.rot ?? [0, 0, 0], 1, () => {
+export function hat(s: Sculpt, p: Paint, o: { r: number; y?: number; brim: (a: number) => [number, number]; crown: Ring[]; rot?: V3; band?: Paint; bandY?: [number, number, number]; edge?: Paint; nu?: number; /** Größe und Versatz nach hinten (m), wo der fertige Kopf voller ist als der Bauplan */ size?: number; back?: number }) {
+  const H = s.rig.body.head, c = s.rig.at('head'); s.at([c[0], c[1] + H * (o.y ?? 0.72), c[2] - (o.back ?? 0)], o.rot ?? [0, 0, 0], o.size ?? 1, () => {
     const f = (u: number, v: number): V3 => { const a = u * 2 * PI, [r1, h1] = o.brim(a), r0 = o.r, r = lerp(r0 * 0.93, r1, v); return [Math.sin(a) * r * 0.94, h1 * v ** 1.5, Math.cos(a) * r]; };
     s.cloth(f, p, { skin: 'head', nu: o.nu ?? 22, nv: 3, side: -1, thick: 0.014, crease: 60, hatch: 0.15, ...(o.edge ? { hem: o.edge, hemW: 0.12 } : {}), shade: (u, v) => 0.86 + 0.22 * v + 0.06 * Math.sin(u * 40) }); s.loft(o.crown, p, { skin: 'head', seg: 12, caps: 'end', crease: 50, hatch: 1.3 });
     if (o.band) { const [y, h, r] = o.bandY ?? [0.02, 0.018, o.r * 1.02]; s.loft([{ p: [0, y - h, 0], r: [r * 0.94, r] }, { p: [0, y + h, 0], r: [r * 0.92, r * 0.98] }], o.band, { skin: 'head', seg: 12, crease: 30, noOcc: true }); } });

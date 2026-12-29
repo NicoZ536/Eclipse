@@ -50,7 +50,7 @@ const COME = act({ hip: [0, 0, 0], spine: [0.02, 0, 0], chest: [0.02, -0.1, 0], 
 const SPEAK = (t: number) => { const on = (a: number, b: number) => smooth(a, a + 0.12, t) * smooth(b, b - 0.15, t), say = Math.max(on(9, 9.78), on(10.02, 10.9), on(11.15, 13.18), on(13.64, 15.25)); return { lids: blink(t, [6.6, 8.9, 10.98, 13.4], 0.05), smile: 0.34 + 0.24 * smooth(8.6, 9.4, t) * smooth(11.9, 10.9, t) - 0.14 * smooth(10.9, 11.6, t) + 0.12 * smooth(15, 15.6, t), talk: say * (0.18 + 0.5 * Math.abs(Math.sin(t * 9.2) * Math.sin(t * 5.7 + 0.6))), look: [0, -0.35 * smooth(9, 10, t)] as [number, number], tilt: 0.75, brows: 0.35 + 0.2 * smooth(9, 9.6, t) + 0.2 * say * Math.sin(t * 3) }; };
 /** letzter Schritt vor dem Stand: Tempo nach vorn über die Zeit */
 const WALK = line([0, 1.55], [3.9, 1.55], [4.9, 0.5], [5.35, 0]);
-const RING: [number, number, number][] = [[-1.9, -2.9, 0.1], [-0.3, -3.3, 0.5], [1.5, -3.0, 0.3], [2.9, -1.5, 0.7], [-3.1, -1.1, 0.6], [2.6, 1.5, 0.9], [-2.6, 1.7, 1], [-1.8, 3, 1.2], [-1.0, -5, 0], [1.9, -5.3, 0.2]];
+const RING: [number, number, number][] = [[-1.9, -2.9, 0.1], [-0.3, -3.3, 0.5], [1.5, -3.0, 0.3], [2.9, -1.5, 0.7], [-3.1, -1.1, 0.6], [3.5, 1.7, 0.9], [-2.6, 1.7, 1], [-1.8, 3, 1.2], [-1.0, -5, 0], [1.9, -5.3, 0.2]];
 /** am Boden, wie im Spiel; die Zeit läuft im Clip weiter */ const FALLEN = (t: number) => ({ downed: true, anim: { clip: 'downed', t: 5 + t, dur: 0.7, seq: 1 } }) as never;
 const RISE = acting(DOWN, (P, t) => { breathe(P, t, 2.4, 0.55); tremble(P, t, 0.8); })!;
 /** Die Menge dahinter: Ort und Eigenart. Sie rückt nach und weicht vor dem Licht zurück. */

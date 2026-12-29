@@ -45,7 +45,9 @@ export const dropForAll = (w: World, resource: ResourceId, amount: number, x: nu
 export const healOrb = (w: World, x: number, z: number, frac = 0.25) => { for (const p of w.players) w.spawnPickup({ kind: 'health', ownerId: p.id, amount: frac, x: x + w.rng.range(-0.8, 0.8), z: z + w.rng.range(-0.8, 0.8) }); };
 /** Wer die Sonne schon befreit hat, lernt auf freien Reisen nur noch langsam dazu; in Aufträgen gilt deren eigener Satz (`xpRate`). */
 const learnt = (w: World, playerId: number): number => (!STAGES_READY || w.state.spec.quest || !w.actor(playerId)?.setup?.story?.includes('boss_eclipse_heart') ? 1 : GRIT[w.state.spec.regionId] ? LATE_XP.fresh : LATE_XP.old);
-export function giveXp(w: World, playerId: number, xp: number) { const n = Math.round(xp * rewardScale(w) * (w.mem.xpRate ?? 1) * learnt(w, playerId)); w.lootOf(playerId).xp += n; w.emit({ type: 'reward', playerId, xp: n }); }
+/** So viel Erfahrung bekommt dieser Spieler wirklich: dieselbe Zahl für Text und Auszahlung */
+export const xpFor = (w: World, playerId: number, xp: number) => Math.round(xp * rewardScale(w) * (w.mem.xpRate ?? 1) * learnt(w, playerId));
+export function giveXp(w: World, playerId: number, xp: number) { const n = xpFor(w, playerId, xp); w.lootOf(playerId).xp += n; w.emit({ type: 'reward', playerId, xp: n }); }
 /** Inhalt einer Truhe, je Spieler getrennt. Stufe 1 gewöhnlich, 2 kostbar, 3 prächtig, 4 Bosstruhe. */
 export function openChest(w: World, tier: number, x: number, z: number) {
   for (const p of w.players) rollChest(w, p.id, tier, x, z);

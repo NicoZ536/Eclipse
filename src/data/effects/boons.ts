@@ -7,7 +7,7 @@ import { effect } from './build';
 import { announce, bindCharge, chainBolt, charge, countHits, gate, partnerNear, performed, spendCharge } from './procs';
 
 const CLOSE = 8;
-const frozen = (t: Actor) => (t.boss ? 'chill' : 'freeze');
+const frozen = (t: Actor) => (t.boss || t.midboss ? 'chill' : 'freeze');
 
 effect(
   // ---------------------------------------------------------- Allgemein

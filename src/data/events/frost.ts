@@ -4,7 +4,7 @@ import { GROUND } from '../../contracts/ids';
 import type { Interactable } from '../../contracts/sim';
 import { TAU, dist } from '../../core/math';
 import type { World } from '../../sim/World';
-import { compose, dropForAll, giveXp, healOrb, runEffect, spawnChest, startFight, storyAll, waveBudget } from '../../sim/world/api';
+import { compose, dropForAll, giveXp, xpFor, healOrb, runEffect, spawnChest, startFight, storyAll, waveBudget } from '../../sim/world/api';
 import { FAST, WARMTH, addCold, setBowl, warmUp } from '../../sim/world/cold';
 import { roomById } from '../../sim/world/encounters';
 import { flag, int, num } from '../../sim/world/events/keep';
@@ -33,7 +33,7 @@ addEvent({
 // ---------------------------------------------------------------- Im Eis: Das Feuer muss brennen, bis der Mann frei ist
 const MELT = 24;
 interface Thaw { heat?: number; wave?: number; foes?: number[] }
-const thawDeals = ({ w, i }: Ctx): Deal[] => [{ id: 'thaw', label: 'Das Feuer bewachen', tone: 'fire', desc: `Haltet die Schale ${MELT} Sekunden lang am Brennen. Gegner kommen und wollen sie löschen. Geht sie aus, zündet sie wieder an. Dafür: ein Segen, ${scaled(w, 60)} Erfahrung und 1 Trank für jeden.`, block: () => (i.state === 0 ? null : 'das Eis taut schon'), run: () => {
+const thawDeals = ({ w, a, i }: Ctx): Deal[] => [{ id: 'thaw', label: 'Das Feuer bewachen', tone: 'fire', desc: `Haltet die Schale ${MELT} Sekunden lang am Brennen. Gegner kommen und wollen sie löschen. Geht sie aus, zündet sie wieder an. Dafür: ein Segen, ${xpFor(w, a.id, 60)} Erfahrung und 1 Trank für jeden.`, block: () => (i.state === 0 ? null : 'das Eis taut schon'), run: () => {
   i.state = 1; i.prompt = ''; Object.assign(memo<Thaw>(w, i), { heat: 0, wave: 0, foes: [] }); for (const b of own(w, i)) setBowl(w, b, true); for (const p of w.players) w.toast(p.id, 'Lasst das Feuer nicht ausgehen!', 'info');
 } }];
 addEvent({

@@ -150,7 +150,7 @@ function doorGoals() { return [
   g('g_doors_all', 'journey', 'lock', 'Niemand mehr im Eis', 'Befreie die Menschen hinter allen acht vereisten Türen.', 8, DOOR.goals.all, (p) => doors(p)),
   g('g_doors_hard', 'combat', 'boss', 'Harte Wärter', 'Besiege drei Wärter auf Veteran oder höher.', 3, DOOR.goals.hard, (p) => n(p, 'doors_hard')),
   g('g_doors_clean', 'combat', 'shield', 'Alle bleiben stehen', 'Besiege einen Wärter, ohne dass jemand von euch zu Boden geht.', 1, DOOR.goals.unscathed, (p) => n(p, 'doors_clean')),
-  g('g_tricked', 'combat', 'eye', 'Mit eigenen Waffen', 'Bringe Wärter zehnmal dazu, in ihre eigene Falle zu laufen.', 10, DOOR.goals.trick, (p) => n(p, 'tricked')),
+  g('g_tricked', 'combat', 'eye', 'Mit eigenen Waffen', 'Bringe Wärter oder andere Bosse zehnmal dazu, in ihre eigene Falle zu laufen.', 10, DOOR.goals.trick, (p) => n(p, 'tricked')),
   g('g_jorid', 'collection', 'person', 'Eine Zeugin', 'Befreie die Jägerin Jorid aus dem Jägerhaus in den Verlorenen Wäldern.', 1, DOOR.goals.jorid, (p) => (p.story.flags.door_lodge ? 1 : 0)),
   g('g_guests', 'hub', 'person', 'Neue Nachbarn', 'Sprich in der Zuflucht mit vier Menschen, die du aus dem Eis befreit hast.', 4, DOOR.goals.guests, (p) => DOOR_IDS.filter((d) => p.story.flags[`talk_guest_${d}`]).length),
 ]; }

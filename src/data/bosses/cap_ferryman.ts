@@ -32,7 +32,7 @@ export function lay(w: World, a: Actor, dir: number, arm: number, dmg = 0) {
 reg(Abilities,
   heavy('im_pole', 'Stakstange stoßen', 5.8, 0.85, 2.4, { anim: 'thrust', turn: 2.2, recover: 0.6, hits: [{ at: 0.04, shape: { k: 'rect', l: 6.4, w: 1.6 }, damage: 1.05, heavy: true, knockback: 2.4 }] }),
   heavy('im_sweep', 'Vom Floß fegen', 4.4, 0.95, 4.5, { anim: 'sweep', turn: 1.9, recover: 0.8, hits: [{ at: 0.05, shape: { k: 'cone', r: 4.9, arc: 3.2 }, damage: 1, heavy: true, knockback: 3.4 }] }),
-  heavy('im_anchor', 'Anker auswerfen', 13, 1, 5.5, { anim: 'throw', turn: 1.9, recover: 0.6, telegraph: { k: 'rect', l: LEN, w: WIDTH }, hits: [{ at: 0.04, shape: { k: 'rect', l: LEN, w: 2.2 }, damage: 1.05, heavy: true, knockback: 1.4 }],
+  heavy('im_anchor', 'Anker auswerfen', 13, 1, 5.5, { anim: 'throw', turn: 1.9, recover: 0.6, telegraph: { k: 'rect', l: LEN, w: WIDTH }, hits: [{ at: 0.04, shape: { k: 'rect', l: LEN, w: WIDTH }, damage: 1.05, heavy: true, knockback: 1.4 }],
     onActive: ({ w, a, aim }) => { w.emit({ type: 'fx', fx: 'anchor_throw', x: a.x, z: a.z, r: 1, element: 'physical', dir: aim, x2: a.x + Math.sin(aim) * LEN, z2: a.z + Math.cos(aim) * LEN }); lay(w, a, aim, 0.12); if (phaseOf(a) > 1) for (const o of [-0.62, 0.62]) lay(w, a, aim + o, 0.95, 0.8); } }),
   // Der Anker kommt am Seil zurück und bringt mit, wer im Weg steht.
   heavy('im_haul', 'Anker einholen', 12, 0.9, 9, { anim: 'attack2', turn: 0.8, recover: 0.7, hits: [{ at: 0.05, shape: { k: 'rect', l: LEN, w: 2.2 }, damage: 0.7, heavy: true, knockback: -4, fx: 'anchor_haul' }] }),

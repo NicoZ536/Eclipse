@@ -4,7 +4,7 @@ import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { TWO, jar, pant, ramp, seen, shiver, whole } from './wardens_a_kit';
 import { later, shop } from './wardens_craft';
-import { join } from '../anim/strikes';
+import { lay } from '../anim/strikes';
 
 /** Grundhaltung: geduckt, die Stange steht zwischen ihm und dem anderen */
 export const ULF: Omit<Key, 'u'> = { hip: [0, -0.12, 0.02], hipR: [0.08, -0.26, 0.02], spine: [0.24, 0.06, 0], chest: [0.24, 0.08, 0.03], head: [-0.42, 0.1, 0.06], R: [-0.36, -0.34, 0.62], dR: [-0.3, 0.86, -0.42], L: [0.2, -0.36, 0.56], dL: [-0.5, 0.3, 0.8], two: 0, fR: [-0.06, 0, -0.2, 0.15], fL: [0.05, 0, 0.2] };
@@ -139,7 +139,7 @@ export const LODGE_CLIPS: ClipSet = {
     { fix: true, hold: true, blend: 0.08, add: (p, t) => pant(p, t * 0.8, Math.max(0, 1 - t / 2.2), 4) }),
 };
 export const LODGE_MOVES: MoveSet = {
-  ...later(2, { ul_jab: blow(join(JAB, JAB2), { heft: 0.6, swing: 0.13, follow: 0.12, bold: 1.25, dip: 0, ebb: 1.3 }), ul_sweep: blow(SWEEP2, { heft: 0.7, swing: 0.24, follow: 0.2, side: -1.2, ebb: 1.3 }), ul_snare: blow(CAST2, { heft: 0.5, swing: 0.2, follow: 0.16, bold: 1.3 }), ul_traps: blow(TOSS2, { heft: 0.4, swing: 0.17, follow: 0.16, side: 1 }) }),
+  ...later(2, { ul_jab: blow(lay(JAB, JAB2), { heft: 0.6, swing: 0.13, follow: 0.12, bold: 1.25, dip: 0, ebb: 1.3 }), ul_sweep: blow(SWEEP2, { heft: 0.7, swing: 0.24, follow: 0.2, side: -1.2, ebb: 1.3 }), ul_snare: blow(CAST2, { heft: 0.5, swing: 0.2, follow: 0.16, bold: 1.3 }), ul_traps: blow(TOSS2, { heft: 0.4, swing: 0.17, follow: 0.16, side: 1 }) }),
   ul_traps: TO, ul_back: AW,
   // Auftritt (2,6 s): kauert über einer Falle und spannt sie, hört etwas, wittert, springt auf und lässt die Stange einmal kreisen
   intro: scene(2.6, [

@@ -6,6 +6,7 @@ import { also, tries, within, type Add } from './bosses_labour';
 import { arc, seenAt, settle, staged, stuck } from './bosses_stage';
 import type { MoveSet } from '../anim/clips';
 import type { Move } from '../anim/strikes';
+import type { V3 } from '../core/rig';
 import { weighted, type Weight } from '../anim/weight';
 import { C, poseOf, type Key, type Pose } from '../anim/pose';
 import type { ExtraCtx } from '../model';
@@ -21,6 +22,11 @@ const at = stuck({ shoulder: 1.86, side: 0.41, trunk: 0.75, arm: 0.9, leg: 1.07,
 const spike = stuck({ shoulder: 1.86, side: 0.41, trunk: 0.75, arm: 0.9, leg: 1.07, grip: 2.02, ahead: 0.95, aside: -0.05 });
 /** im Tod, einhändig: weiter vorn, damit die Hörner frei bleiben */
 const last = stuck({ shoulder: 1.86, side: 0.41, trunk: 0.75, arm: 0.9, leg: 1.07, grip: 2.02, ahead: 0.95 });
+
+/** Rumpf und Hüfte eilen der Klinge voraus; steckt sie, rechnet die Hand aus der wirklichen Haltung nach, wo ihr Griff steht: Sonst kippte die Klinge im Bild des Stoßes durch den eigenen Leib. `w`: wie fest sie steckt */
+const stick = (grip: typeof at, w: number, p: Pose) => {
+  if (w <= 0) return; const v = (o: number): V3 => [p[o]!, p[o + 1]!, p[o + 2]!], g = grip(v(C.hip), v(C.hipR), v(C.spine), v(C.chest), true); for (let i = 0; i < 3; i++) { p[C.R + i]! += (g.R![i]! - p[C.R + i]!) * w; p[C.dR + i]! += (g.dR![i]! - p[C.dR + i]!) * w; }
+};
 
 const BASE: Record<string, Move> = {
   // Bodennaher Kehrschwung von weit rechts hinten nach links; die Hüfte läuft der Klinge voraus
@@ -62,19 +68,20 @@ const BASE: Record<string, Move> = {
   // Zieht den Mantel um sich, bricht vor – die Klinge fährt quer aus der Scheide des Schattens
   fg_shadowrush: { o: { fullBody: true, blend: 0.1, add: (p, t, u) => strain(p, t, u, 0.016) }, k: [
     { u: 0.5, R: [0.5, -0.5, 0.05], dR: [0.45, -0.15, -0.88], L: [-0.1, -0.2, 0.6], hip: [0, -0.4, -0.12], hipR: [0.3, 0.3, 0], spine: [0.24, 0.19, 0], chest: [0.14, 0.22, 0], head: [-0.35, -0.52, 0], fR: [-0.06, 0, 0.16], fL: [0.06, 0, -0.34, 0.7] },
-    { u: 0.95, R: [0.54, -0.5, -0.04], dR: [0.38, -0.1, -0.92], L: [-0.2, -0.2, 0.55], hip: [0, -0.56, -0.2], hipR: [0.42, 0.39, 0], spine: [0.3, 0.23, 0], chest: [0.16, 0.28, 0], head: [-0.45, -0.66, 0], fR: [-0.06, 0, 0.2], fL: [0.06, 0, -0.4, 0.9] },
-    { u: 1.12, R: [0.3, -0.36, 0.7], dR: [0.95, 0, 0.25], L: [0.3, -0.3, 0.3], hip: [0, -0.4, 0.3], hipR: [0.5, 0.11, 0], spine: [0.24, 0.06, 0], chest: [0.1, 0.06, 0], head: [-0.55, -0.17, 0], fR: [-0.03, 0.05, 0.5, -0.2], fL: [0.03, 0.2, -0.8, 1.2] },
-    { u: 1.3, R: [-0.6, -0.16, 0.66], dR: [-0.8, 0.05, 0.56], L: [0.7, -0.2, -0.4], hip: [0, -0.34, 0.34], hipR: [0.5, -0.17, 0], spine: [0.2, -0.11, 0], chest: [0.08, -0.14, 0], head: [-0.55, 0.28, 0], fR: [-0.03, 0.12, 0.56, -0.3], fL: [0.03, 0.12, -0.86, 1.3] },
-    { u: 1.75, R: [-0.86, -0.1, -0.2], dR: [-0.72, 0.1, -0.68], L: [0.66, -0.3, -0.5], hip: [0, -0.36, 0.3], hipR: [0.5, -0.28, 0], spine: [0.2, -0.17, 0], chest: [0.06, -0.22, 0], head: [-0.5, 0.5, 0], fR: [-0.03, 0, 0.5], fL: [0.03, 0.05, -0.7, 1.1] },
-    { u: 2.15, R: [-0.8, -0.3, -0.3], dR: [-0.64, -0.12, -0.75], L: [0.5, -0.5, 0.3], hip: [0, -0.5, 0.06], hipR: [0.2, -0.28, 0], spine: [0.24, -0.13, 0], chest: [0.12, -0.17, 0], head: [-0.4, 0.44, 0], fR: [-0.1, 0, 0.34], fL: [0.1, 0, -0.42, 0.9] },
-    { u: 2.55, hip: [0, -0.2, 0], hipR: [0.05, -0.22, 0], R: [-0.6, -0.6, -0.1], dR: [-0.55, -0.25, -0.8] }] },
+    { u: 0.95, R: [0.54, -0.5, -0.04], dR: [0.38, -0.1, -0.92], L: [-0.2, -0.2, 0.55], hip: [0, -0.56, -0.2], hipR: [0.42, 0.39, 0], spine: [0.3, 0.23, 0], chest: [0.16, 0.28, 0], head: [-0.45, -0.66, 0], fR: [-0.06, 0, 0.2], fL: [0.06, 0, -0.4, 0.9] }, { u: 1.0, fR: [-0.05, 0.05, 0.28, 0.1], fL: [0.05, 0.06, -0.5, 1] },
+    { u: 1.12, R: [0.3, -0.36, 0.7], dR: [0.95, 0, 0.25], L: [0.3, -0.3, 0.3], hip: [0, -0.4, 0.3], hipR: [0.5, 0.11, 0], spine: [0.24, 0.06, 0], chest: [0.1, 0.06, 0], head: [-0.55, -0.17, 0], fR: [-0.03, 0.14, 0.5, -0.2], fL: [0.03, 0.2, -0.8, 1.2] },
+    { u: 1.3, R: [-0.6, -0.16, 0.66], dR: [-0.8, 0.05, 0.56], L: [0.7, -0.2, -0.4], hip: [0, -0.34, 0.34], hipR: [0.5, -0.17, 0], spine: [0.2, -0.11, 0], chest: [0.08, -0.14, 0], head: [-0.55, 0.28, 0], fR: [-0.03, 0.16, 0.56, -0.3], fL: [0.03, 0.2, -0.86, 1.3] },
+    { u: 1.75, R: [-0.86, -0.1, -0.2], dR: [-0.72, 0.1, -0.68], L: [0.66, -0.3, -0.5], hip: [0, -0.36, 0.3], hipR: [0.5, -0.28, 0], spine: [0.2, -0.17, 0], chest: [0.06, -0.22, 0], head: [-0.5, 0.5, 0], fR: [-0.03, 0.15, 0.5], fL: [0.03, 0.18, -0.7, 1.1] }, { u: 1.98, fR: [-0.06, 0.12, 0.44], fL: [0.06, 0.13, -0.56, 1] }, // kein Fuß berührt den Boden, solange ihn der Schatten trägt
+   
+    { u: 2.12, fR: [-0.1, 0, 0.3], fL: [0.08, 0.1, -0.3, 0.7] }, { u: 2.15, R: [-0.8, -0.3, -0.3], dR: [-0.64, -0.12, -0.75], L: [0.5, -0.5, 0.3], hip: [0, -0.5, 0.06], hipR: [0.2, -0.28, 0], spine: [0.24, -0.13, 0], chest: [0.12, -0.17, 0], head: [-0.4, 0.44, 0] }, { u: 2.32, fL: [0.1, 0.1, 0.05, 0.2] }, { u: 2.5, fL: [0.08, 0, 0.24] }, { u: 2.62, fR: [-0.1, 0, 0.3] },
+    { u: 2.55, hip: [0, -0.2, 0], hipR: [0.05, -0.22, 0], R: [-0.6, -0.6, -0.1], dR: [-0.55, -0.25, -0.8] }, { u: 2.98, fR: [-0.05, 0, -0.18] }] },
   // Zerfällt nach oben: der Leib streckt sich, Arme und Mantel gehen auf
   fg_fade: { o: { fullBody: true, blend: 0.1 }, k: [
     { u: 0.45, hip: [0, -0.3, 0], hipR: [0.2, 0.2, 0], spine: [0.26, 0.1, 0], chest: [0.2, 0.1, 0], head: [0.2, 0, 0], R: [0.1, -0.3, 0.6], dR: [0.3, 0.9, 0.2], L: [-0.1, -0.3, 0.6], fR: [-0.04, 0, -0.1], fL: [0.04, 0, 0.12] },
     { u: 1, hip: [0, 0.1, 0], hipR: [-0.1, 0.9, 0], spine: [-0.1, 0.4, 0], chest: [-0.24, 0.4, 0], head: [-0.2, 0, 0], R: [-0.4, 0.7, 0.2], dR: [-0.1, 0.98, 0], L: [0.4, 0.6, 0.2], fR: [-0.03, 0.1, -0.1, 0.8], fL: [0.03, 0.05, 0.05, 0.8], root: [1.2, 0, 0, 0.3, 0] },
     { u: 2, hip: [0, -0.3, 0], hipR: [0.2, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [0.1, 0, 0], root: [0, 0, 0, 0, 0] }, { u: 2.05, hip: [0, -0.44, 0.04], hipR: [0.24, -0.2, 0], spine: [0.26, 0, 0], chest: [0.2, 0, 0], head: [-0.2, 0, 0], R: [-0.6, -0.6, -0.1], dR: [-0.5, -0.25, -0.8], fR: [-0.1, 0, -0.3, 0.6], fL: [0.1, 0, 0.3] }] },
   // Klinge senkrecht in den Boden, die freie Klaue drückt den Schatten hinterher
-  fg_pools: { o: { blend: 0.14, add: (p, t, u) => { strain(p, t, u, 0.014); if (u > 1 && u < 2.3) { p[C.L]! += Math.sin(t * 38) * 0.014; p[C.L + 1]! += Math.sin(t * 31) * 0.016; } } }, k: [
+  fg_pools: { o: { blend: 0.14, add: (p, t, u) => { strain(p, t, u, 0.014); if (u > 1 && u < 2.3) { p[C.L]! += Math.sin(t * 38) * 0.014; p[C.L + 1]! += Math.sin(t * 31) * 0.016; } stick(spike, arc(u, 0.99, 1.025, 2.25, 2.5), p); } }, k: [
     { u: 0.5, R: [-0.3, 0.42, 0.42], dR: [0.06, -0.95, 0.15], L: [0.6, 0.6, 0.2], dL: [0, 0.8, 0.5], hip: [0, 0.02, -0.06], hipR: [-0.06, -0.12, 0], spine: [-0.12, -0.05, 0], chest: [-0.18, -0.1, 0], head: [0.2, 0.1, 0], fR: [-0.1, 0, -0.14, 0.2], fL: [0.1, 0, 0.18] },
     { u: 0.93, R: [-0.26, 0.6, 0.4], dR: [0.04, -0.98, 0.08], L: [0.6, 0.78, 0.1], dL: [0, 0.9, 0.3], hip: [0, 0.07, -0.08], hipR: [-0.1, -0.14, 0], spine: [-0.18, -0.06, 0], chest: [-0.24, -0.12, 0], head: [0.24, 0.12, 0], fR: [-0.1, 0, -0.14, 0.5], fL: [0.1, 0, 0.18, 0.3] },
     { u: 1.03, ...spike([0, -0.3, 0.1], [0.2, 0, 0], [0.24, 0, 0], [0.18, 0.05, 0]), L: [0.5, 0.2, 0.7], head: [-0.1, 0, 0] },
@@ -82,11 +89,11 @@ const BASE: Record<string, Move> = {
     { u: 2.3, ...spike([0.03, -0.44, 0.08], [0.18, 0.06, 0], [0.22, 0.06, 0.05], [0.16, 0.1, 0.08]), L: [0.44, -0.66, 0.62], dL: [0, -0.8, 0.6], head: [-0.05, -0.2, 0], fR: [-0.12, 0, -0.36, 0.8], fL: [0.16, 0, 0.3] },
     { u: 2.62, R: [-0.3, 0.3, 0.6], dR: [-0.3, -0.86, 0.2], hip: [0, -0.1, -0.04], spine: [-0.08, 0, 0], chest: [-0.16, -0.1, 0] }] },
   // Beidhändiger Stoß im Knien: die Klinge bleibt stecken, der Leib sackt hinterher
-  fg_rings: { o: { blend: 0.16, fullBody: true, add: (p, t, u) => { strain(p, t, u, 0.02); ring(p, u, 1.15, C.hip + 1, -0.05); } }, k: [
+  fg_rings: { o: { blend: 0.16, fullBody: true, add: (p, t, u) => { strain(p, t, u, 0.02); ring(p, u, 1.15, C.hip + 1, -0.05); stick(at, arc(u, 0.985, 1.02, 2.25, 2.5), p); } }, k: [
     { u: 0.35, R: [0.1, -0.2, 0.7], dR: [0, 0.96, 0.2], hip: [0, -0.2, 0], hipR: [0.1, 0, 0], spine: [0.12, 0, 0], chest: [0.08, 0, 0], head: [0.1, 0, 0], fR: [-0.12, 0, -0.12], fL: [0.12, 0, 0.14] },
     { u: 0.56, R: [0.08, 0.3, 0.62], dR: [-0.72, 0.1, 0.68] }, // die Klinge wendet über die Seite, gleichmäßig statt mit einem Ruck
-    { u: 0.78, R: [0.16, 0.74, 0.34], dR: [0, -0.96, -0.1], hip: [0, 0.08, -0.06], hipR: [-0.12, 0, 0], spine: [-0.2, 0, 0], chest: [-0.28, 0, 0], head: [-0.05, 0, 0], fR: [-0.12, 0, -0.12, 0.5], fL: [0.12, 0, 0.14, 0.5], root: [0, 0, 0, 0, 0] },
-    { u: 0.985, R: [0.16, 0.9, 0.26], dR: [0, -1, -0.05], hip: [0, 0.12, -0.06], hipR: [-0.16, 0, 0], spine: [-0.24, 0, 0], chest: [-0.34, 0, 0], head: [0, 0, 0], fR: [-0.12, 0.05, -0.12, 0.8], fL: [0.12, 0.05, 0.14, 0.8], root: [0, 0, 0, 0.16, 0] },
+    { u: 0.78, R: [0.14, 0.62, 0.62], dR: [0, -0.96, -0.1], hip: [0, 0.08, -0.06], hipR: [-0.12, 0, 0], spine: [-0.2, 0, 0], chest: [-0.28, 0, 0], head: [-0.05, 0, 0], fR: [-0.12, 0, -0.12, 0.5], fL: [0.12, 0, 0.14, 0.5], root: [0, 0, 0, 0, 0] },
+    { u: 0.985, R: [0.14, 0.78, 0.56], dR: [0, -1, -0.05], hip: [0, 0.12, -0.06], hipR: [-0.16, 0, 0], spine: [-0.24, 0, 0], chest: [-0.34, 0, 0], head: [0, 0, 0], fR: [-0.12, 0.05, -0.12, 0.8], fL: [0.12, 0.05, 0.14, 0.8], root: [0, 0, 0, 0.16, 0] },
     { u: 1.03, ...at([0, -0.46, 0.06], [0.12, 0, 0], [0.18, 0, 0], [0.14, 0, 0]), head: [-0.05, -0.45, 0.3], fR: [-0.12, 0, -0.44, 0.9], fL: [0.12, 0, 0.3], root: [0, 0, 0, 0, 0] },
     { u: 1.5, ...at([0, -0.64, 0.04], [0.15, 0, 0], [0.26, 0, 0], [0.21, 0, 0]), head: [0.3, -0.45, 0.3], fR: [-0.12, 0.02, -0.52, 1.1], fL: [0.12, 0, 0.36] },
     { u: 2.25, ...at([0, -0.62, 0.04], [0.16, 0, 0], [0.26, 0, 0], [0.2, 0, 0]), head: [0.1, -0.45, 0.3], fR: [-0.12, 0.02, -0.5, 1.05], fL: [0.12, 0, 0.36] },
@@ -101,7 +108,8 @@ const BASE: Record<string, Move> = {
     { u: 2.1, R: [0.6, 0.16, 0.5], dR: [0.9, 0.34, -0.1], hip: [0.04, -0.3, 0.06], hipR: [0.06, 0.5, 0], spine: [0.06, 0.36, 0], chest: [0.04, 0.5, 0], head: [-0.05, -0.85, 0], root: [TURN, 0, 0, 0, 0], fR: [-0.18, 0, -0.26, 0.6], fL: [0.18, 0, 0.28] },
     { u: 2.5, R: [0.4, -0.3, 0.5], dR: [0.8, 0, 0.3], hip: [0, -0.18, 0], root: [TURN, 0, 0, 0, 0] }, { u: 3, root: [TURN, 0, 0, 0, 0] }] },
   // Urteil: über die ganze Dauer hebt er die Klinge gegen die Finsternis, dann rammt er sie in den Boden
-  fg_judgement: { o: { fullBody: true, blend: 0.3, add: (p, t, u) => { if (u < 1) { const k = u * u; const b = 1.5 * Math.sin(t * 2.5), h = Math.max(0, Math.sin(t * 1.05)) ** 3 * arc(u, 0.2, 0.4, 0.86, 0.95); p[C.chest]! += b * 0.05 - 0.1 * h; p[C.hip + 1]! += b * 0.02 + 0.07 * h; p[C.R + 1]! += 0.08 * h; p[C.head]! -= 0.12 * h; p[C.hip]! += Math.sin(t * 0.8) * 0.04; p[C.hipR + 2]! += Math.sin(t * 1.7) * 0.05; p[C.chest + 1]! += Math.sin(t * 1.7 - 0.5) * 0.07; /* stemmt sie Stoß um Stoß höher */ p[C.R]! += Math.sin(t * 47) * 0.022 * k; p[C.R + 2]! += Math.sin(t * 39) * 0.022 * k; p[C.head + 2]! += Math.sin(t * 43) * 0.02 * k; } } }, k: [
+  fg_judgement: { o: { fullBody: true, blend: 0.3, add: (p, t, u) => { if (u < 1) { const k = u * u; const b = 1.5 * Math.sin(t * 2.5), h = Math.max(0, Math.sin(t * 1.05)) ** 3 * arc(u, 0.2, 0.4, 0.86, 0.95); p[C.chest]! += b * 0.05 - 0.1 * h; p[C.hip + 1]! += b * 0.02 + 0.07 * h; p[C.R + 1]! += 0.08 * h; p[C.head]! -= 0.12 * h; p[C.hip]! += Math.sin(t * 0.8) * 0.04; p[C.hipR + 2]! += Math.sin(t * 1.7) * 0.05; p[C.chest + 1]! += Math.sin(t * 1.7 - 0.5) * 0.07; /* stemmt sie Stoß um Stoß höher */ p[C.R]! += Math.sin(t * 47) * 0.022 * k; p[C.R + 2]! += Math.sin(t * 39) * 0.022 * k; p[C.head + 2]! += Math.sin(t * 43) * 0.02 * k; } stick(at, Math.max(arc(u, 0.03, 0.05, 0.12, 0.2), arc(u, 0.99, 1.012, 2.42, 2.6)), p); } }, k: [
+    { u: 0.024, R: [0, 0.1, 0.7] }, // vor der Schulter hinauf, nicht mitten durch sie
     { u: 0.05, ...at([0, -0.64, 0.04], [0.14, 0, 0], [0.27, 0, 0], [0.21, 0, 0]), head: [0.35, -0.45, 0.3], fR: [-0.12, 0.02, -0.52, 1.1], fL: [0.12, 0, 0.36] },
     { u: 0.12, ...at([0, -0.64, 0.04], [0.15, 0, 0], [0.26, 0, 0], [0.21, 0, 0]), head: [0.3, -0.45, 0.3], fR: [-0.12, 0.02, -0.52, 1.1], fL: [0.12, 0, 0.36] },
     { u: 0.3, R: [0.2, -0.1, 0.72], dR: [0, 0.96, 0.24], hip: [0, -0.3, 0], hipR: [0.06, 0, 0], spine: [0.08, 0, 0], chest: [0, 0, 0], head: [0, 0, 0], fR: [-0.14, 0, -0.26, 0.4], fL: [0.14, 0, 0.26] },
@@ -110,7 +118,7 @@ const BASE: Record<string, Move> = {
     { u: 0.985, R: [0.16, 0.9, 0.2], dR: [0, -0.4, -0.9], hip: [0, 0.12, -0.06], root: [0, 0, 0, 0.1, 0] },
     { u: 1.015, ...at([0, -0.5, 0.06], [0.19, 0, 0], [0.23, 0, 0], [0.19, 0, 0]), head: [0, -0.45, 0.3], fR: [-0.14, 0, -0.5, 1], fL: [0.14, 0, 0.36], root: [0, 0, 0, 0, 0] },
     { u: 1.4, ...at([0, -0.64, 0.05], [0.15, 0, 0], [0.26, 0, 0], [0.21, 0, 0]), head: [0.4, -0.45, 0.3], fR: [-0.12, 0.02, -0.54, 1.15], fL: [0.12, 0, 0.36] },
-    { u: 2.5, ...at([0, -0.64, 0.04], [0.16, 0, 0], [0.26, 0, 0], [0.2, 0, 0]), head: [0.2, -0.45, 0.3], fR: [-0.12, 0.02, -0.52, 1.1], fL: [0.12, 0, 0.36] }, ...grab(0.04, 2.6)] },
+    { u: 2.5, ...at([0, -0.64, 0.04], [0.16, 0, 0], [0.26, 0, 0], [0.2, 0, 0]), head: [0.2, -0.45, 0.3], fR: [-0.12, 0.02, -0.52, 1.1], fL: [0.12, 0, 0.36] }, { u: 2.7, R: [0.08, 0.7, 0.6], dR: [-0.3, -0.75, 0.5] }, ...grab(0.04, 2.6)] },
   // Auftritt: kniet auf das Schwert gestützt, hebt den Kopf, reißt die Klinge aus dem Stein, geht in Stellung
   intro: { o: { phased: false, dur: 2.6, fullBody: true, blend: 0.02, add: (p, t, u) => { if (u > 0.4 && u < 0.56) p[C.chest + 1]! += Math.sin(t * 52) * 0.02; } }, k: [
     { u: 0.01, ...at([0, -0.64, 0.04], [0.13, 0, 0], [0.27, 0, 0], [0.22, 0, 0]), head: [0.5, -0.45, 0.3], fR: [-0.12, 0.02, -0.54, 1.15], fL: [0.12, 0, 0.36], two: 1 },
@@ -136,7 +144,7 @@ const BASE: Record<string, Move> = {
   stagger: { o: { phased: false, dur: 3.6, fullBody: true, blend: 0.08, add: (p, t, u) => {
     // kniet über dem Schwert: schwerer Atem, zwei Versuche am Griff, dann gibt das Knie nach
     const w = within(u, 0.14, 0.86, 0.06); if (w <= 0) return; const [up, hit] = tries(t, [[0.95, 0.9], [2.05, 0.95]]), b = Math.sin(t * 4.4);
-    p[C.hip]! += 0.05 * Math.sin(t * 2) * w; p[C.hip + 1]! += (0.3 * up - 0.04 * hit + 0.02 * b) * w; p[C.hipR + 2]! += 0.06 * Math.sin(t * 2 + 0.6) * w; p[C.spine]! -= (0.26 * up - 0.08 * hit) * w; p[C.chest]! += (0.11 * b - 0.24 * up + 0.14 * hit) * w; p[C.chest + 1]! += 0.18 * up * w; p[C.chest + 2]! += 0.035 * up * Math.sin(t * 31) * w; p[C.head]! += (0.1 * Math.sin(t * 4.4 - 0.7) - 0.55 * up + 0.24 * hit) * w; p[C.head + 1]! += 0.18 * Math.sin(t * 1.7) * w;
+    p[C.hip]! += 0.05 * Math.sin(t * 2) * w; p[C.hip + 1]! += (0.3 * up - 0.04 * hit + 0.02 * b) * w; p[C.hipR + 2]! += 0.06 * Math.sin(t * 2 + 0.6) * w; p[C.spine]! -= (0.26 * up - 0.08 * hit) * w; p[C.chest]! += (0.11 * b - 0.24 * up + 0.14 * hit) * w; p[C.chest + 1]! += 0.18 * up * w; p[C.chest + 2]! += 0.035 * up * Math.sin(t * 31) * w; p[C.head]! += (0.1 * Math.sin(t * 4.4 - 0.7) - 0.55 * up + 0.24 * hit) * w; p[C.head + 1]! += 0.35 * up * w; p[C.head + 1]! += 0.18 * Math.sin(t * 1.7) * w;
     p[C.L]! -= 0.3 * up * w; p[C.L + 1]! += 0.44 * up * w; p[C.L + 2]! += 0.3 * up * w; p[C.R + 1]! -= 0.42 * up * w; /* die Klinge bleibt stecken */ p[C.jaw]! += 0.5 * up * w;
   } }, k: [
     { u: 0.035, R: [-0.8, 0.1, -0.1], dR: [-0.7, 0.5, -0.4], L: [0.8, 0.2, 0.2], hip: [0, 0, -0.26], hipR: [-0.24, 0.2, 0], spine: [-0.26, 0.1, 0], chest: [-0.36, 0.16, 0.05], head: [-0.5, 0, 0.1], jaw: 1, fR: [-0.1, 0, -0.46, 0.4], fL: [0.12, 0.05, 0.1, -0.3], root: [0, 0, 0, 0, 0] },
@@ -164,14 +172,14 @@ const HEFT: Record<string, Weight> = {
     [{ u: 0.4, fR: [-0.1, 0, -0.16, 0.2], fL: [0.1, 0.1, 0.1, -0.2] }, { u: 0.95, fL: [0.14, 0, 0.5], fR: [-0.1, 0, -0.44, 0.7], hip: [-0.02, -0.52, 0.14] }, { u: 1.2, fL: [0.14, 0, 0.52], hip: [0.02, -0.2, 0.32] }, { u: 1.6, fL: [0.14, 0, 0.52], fR: [-0.06, 0.1, -0.2, 0.6] }, { u: 2.3, fL: [0.12, 0, 0.44], fR: [-0.08, 0, -0.1, 0.2] }] ] },
   fg_fade: { even: true, mirror: true, alts: [[{ u: 0.45, hip: [0, -0.46, 0], hipR: [0.3, -0.3, 0], spine: [0.36, -0.1, 0], chest: [0.3, -0.2, 0], head: [0.4, 0, 0], R: [-0.3, -0.7, 0.4], dR: [0, -0.98, 0.1], L: [-0.24, -0.1, 0.5] }, { u: 1, hip: [0, -0.5, 0], hipR: [0.2, 0.6, 0], spine: [0.3, 0.3, 0], chest: [0.2, 0.3, 0], head: [0.3, 0, 0], R: [-0.2, -0.3, 0.6], dR: [0.1, -0.98, 0.1], L: [0.5, 0.3, 0.3], root: [0.9, 0, 0, -0.05, 0] }]] }, // versinkt um die eigene Klinge gewunden, statt sich aufzulösen
   fg_judgement: { sustain: true, heft: 1, load: 0.988, hit: 1.015, through: 1.13, swing: 0.13, follow: 0.12, dip: 0, alts: [[{ u: 0.3, L: [0.5, -0.2, 0.6], R: [0.02, -0.2, 0.74], dR: [-0.3, 0.9, 0.2], two: 0.3 }, { u: 0.5, R: [-0.5, 0.4, 0.4], dR: [-0.4, 0.9, 0.1], L: [0.6, 0.3, 0.4], dL: [0.3, 0.9, 0], hip: [0, -0.2, 0], chest: [-0.12, -0.16, 0], two: 0 }, { u: 0.78, R: [-0.14, 0.72, 0.36], dR: [-0.1, 0.99, 0], two: 1 }]] }, // erst einhändig der Finsternis entgegen, dann greift die Linke zu
-  fg_shadowrush: { sustain: true, heft: 0.8, load: 0.95, hit: 1.02, through: 1.35, swing: 0.12, follow: 0.158, dip: 0.08, alts: [[{ u: 0.5, R: [0.3, -0.02, 0.46], dR: [0.62, 0.62, -0.46], L: [-0.3, -0.1, 0.5], hip: [0, -0.3, -0.16], head: [-0.2, -0.45, 0.1] }, { u: 1.3, R: [-0.5, 0.24, 0.72], dR: [-0.7, 0.45, 0.54] }, { u: 1.75, R: [-0.76, 0.5, -0.1], dR: [-0.6, 0.6, -0.5] }]] },
+  fg_shadowrush: { sustain: true, heft: 0.8, load: 0.95, hit: 1.02, through: 1.35, swing: 0.12, follow: 0.158, dip: 0.08, alts: [[{ u: 0.5, R: [0.42, -0.3, 0.3], dR: [0.6, 0.14, -0.78], L: [-0.3, -0.1, 0.5], hip: [0, -0.3, -0.16], head: [-0.2, -0.45, 0.1] }, { u: 1.3, R: [-0.5, 0.24, 0.72], dR: [-0.7, 0.45, 0.54] }, { u: 1.75, R: [-0.76, 0.5, -0.1], dR: [-0.6, 0.6, -0.5] }]] },
   fg_pools: { heft: 0.8, alts: [[{ u: 0.5, R: [-0.36, 0.16, 0.5], L: [0.2, -0.5, 0.6], hip: [0, -0.18, -0.02], chest: [0.02, 0.12, 0] }, { u: 0.93, L: [0.78, 0.5, -0.12], dL: [0.4, 0.9, 0] }, { u: 1.3, L: [0.64, -0.6, 0.44], dL: [0.3, -0.8, 0.5], chest: [0.26, 0.06, 0.04] }, { u: 2.35, L: [0.62, -0.56, 0.46], dL: [0.3, -0.8, 0.5] }]] },
   fg_rings: { heft: 1, swing: 0.1, follow: 0.14, dip: 0.1, alts: [[{ u: 0.35, hip: [0, -0.42, 0], hipR: [0.22, 0, 0], spine: [0.26, 0, 0], chest: [0.2, 0, 0] }, { u: 0.985, root: [0, 0, 0, 0.3, 0], fR: [-0.12, 0.12, -0.16, 0.9], fL: [0.12, 0.1, 0.1, 0.9] }]] }, // springt höher in den Stoß
   fg_crescent: { heft: 0.6, through: 1.75, follow: 0.3, swing: 0.13, alts: [[{ u: 0.4, R: [-0.6, -0.62, -0.2], dR: [-0.7, -0.35, -0.6], hip: [0, -0.34, 0] }, { u: 0.93, R: [-0.8, -0.42, -0.3], dR: [-0.84, -0.22, -0.5], hip: [0, -0.44, 0] }, { u: 2.1, R: [0.56, 0.42, 0.46], dR: [0.8, 0.62, -0.1], hip: [0.04, -0.16, 0.06] }]] },
 };
 /** Schwere Schritte: Der Fuß tritt in den Schlag, statt zu gleiten */
 const FEET = [[-0.05, 0, -0.18], [0.05, 0, 0.2]] as const;
-for (const id of ['fg_cleave', 'fg_backswing', 'fg_wave', 'fg_pools', 'fg_rings']) HEFT[id]!.feet = FEET;
+for (const id of ['fg_cleave', 'fg_backswing', 'fg_wave', 'fg_pools', 'fg_rings', 'fg_shadowrush']) HEFT[id]!.feet = FEET;
 /** Zeigt die Klinge senkrecht nach unten (1), steckt sie: Sackt der Leib, bleibt die Hand am Griff oben */
 const planted = (p: Pose) => { const a = p[C.hipR]! + p[C.spine]! + p[C.chest]!, y = p[C.dR + 1]! * Math.cos(a) - p[C.dR + 2]! * Math.sin(a); return Math.min(1, Math.max(0, (-y - 0.8) / 0.12)); };
 /** Phase 2, der Schatten führt ihn: geduckt, die Linke lässt den Griff los und greift nach der Beute */
@@ -181,7 +189,7 @@ const shadow: Add = (p, t, u) => {
 };
 /** Phase 3, die Schwingen reißen ihn hoch: Er hängt in ihnen wie an Fäden, die Klinge schleppt nach; ist der Schlag vorbei, bricht er ein und wird wieder aufgezogen */
 const broken: Add = (p, t, u) => {
-  const w = arc(u, 0.1, 0.36, 0.7, 0.9), e = arc(u, 1.75, 2.05, 2.2, 2.5), s = Math.sin(t * 7); const stem = 1 - 0.7 * planted(p); p[C.R + 1]! += 0.3 * e * (1 - stem); p[C.hip + 1]! += (0.09 + 0.02 * s) * w - 0.14 * e * stem; p[C.hipR]! += 0.06 * w; p[C.spine]! -= 0.12 * w - 0.12 * e * stem; p[C.chest]! -= 0.2 * w - 0.14 * e * stem; p[C.chest + 2]! += 0.1 * w; p[C.head]! += 0.3 * w + 0.3 * e; p[C.head + 2]! += (0.34 + 0.04 * s) * w - 0.2 * e; p[C.L]! += 0.2 * w; p[C.L + 1]! += 0.3 * w; p[C.L + 2]! -= 0.24 * w; p[C.fR + 3]! += 0.4 * w; p[C.fL + 3]! += 0.4 * w;
+  const w = arc(u, 0.1, 0.36, 0.7, 0.9), e = arc(u, 1.98, 2.18, 2.3, 2.6), s = Math.sin(t * 7); const stem = 1 - 0.85 * planted(p); p[C.R + 1]! += 0.14 * e * (1 - stem); p[C.R + 2]! += 0.1 * e * (1 - stem); p[C.hip + 1]! += (0.09 + 0.02 * s) * w - 0.14 * e * stem; p[C.hipR]! += 0.06 * w; p[C.spine]! -= 0.12 * w - 0.12 * e * stem; p[C.chest]! -= 0.2 * w - 0.14 * e * stem; p[C.chest + 2]! += 0.1 * w; p[C.head]! += 0.3 * w + 0.3 * e * stem; p[C.head + 2]! += (0.34 + 0.04 * s) * w - 0.2 * e * stem; p[C.L]! += 0.2 * w; p[C.L + 1]! += 0.3 * w; p[C.L + 2]! -= 0.24 * w; p[C.fR + 3]! += 0.4 * w; p[C.fL + 3]! += 0.4 * w;
 };
 export const GUARD_MOVES: MoveSet = { ...weighted(BASE, HEFT), ...staged(BASE, HEFT, {
   2: { add: shadow },
@@ -199,8 +207,8 @@ export const GUARD_DEATH: Key[] = [
   { u: 0.1, R: [-0.72, 0.1, 0.05], dR: [-0.7, 0.4, 0.1], L: [0.8, 0.24, 0.1], hip: [0, -0.06, -0.12], hipR: [-0.2, 0.1, 0], spine: [-0.26, 0, 0], chest: [-0.44, 0, 0.05], head: [-0.66, 0, 0.1], jaw: 1, fR: [-0.1, 0, -0.3, 0.4], fL: [0.12, 0, 0.12] },
   { u: 0.18, ...last([0, -0.64, 0.02], [0.1, 0, 0], [0.24, 0, 0], [0.2, 0, 0]), L: [0.4, -0.5, 0.5], head: [0, 0, 0], jaw: 0.6, fR: [-0.14, 0.02, -0.56, 1.2], fL: [0.14, 0.02, -0.5, 1.2] },
   { u: 0.25, ...last([0, -0.64, 0.02], [0.13, 0, 0], [0.27, 0, 0], [0.22, 0, 0]), L: [0.36, -0.9, 0.2], head: [0.1, 0, 0], jaw: 0.4, fR: [-0.14, 0.02, -0.56, 1.2], fL: [0.14, 0.02, -0.5, 1.2] },
-  { u: 0.4, ...last([0, -0.66, 0.06], [0.14, 0, 0.04], [0.3, 0, 0.1], [0.26, 0, 0.12]), L: [0.34, -0.94, 0.16], head: [0.6, 0, 0.2], jaw: 0.2, fR: [-0.14, 0.02, -0.56, 1.2], fL: [0.14, 0.02, -0.5, 1.2] },
-  { u: 0.5, ...last([0, -0.68, 0.07], [0.15, 0, 0.05], [0.32, 0, 0.12], [0.28, 0, 0.14]), L: [0.34, -0.96, 0.14], head: [0.7, 0, 0.24], jaw: 0.2, fR: [-0.14, 0.02, -0.56, 1.2], fL: [0.14, 0.02, -0.5, 1.2] },
+  { u: 0.4, ...last([0, -0.66, 0.06], [0.14, 0, 0.04], [0.3, 0, 0.1], [0.26, 0, 0.12]), L: [0.34, -0.94, 0.16], head: [0.1, 0.5, 0], jaw: 0.2, fR: [-0.14, 0.02, -0.56, 1.2], fL: [0.14, 0.02, -0.5, 1.2] },
+  { u: 0.5, ...last([0, -0.68, 0.07], [0.15, 0, 0.05], [0.32, 0, 0.12], [0.28, 0, 0.14]), L: [0.34, -0.96, 0.14], head: [0.18, 0.5, 0], jaw: 0.2, fR: [-0.14, 0.02, -0.56, 1.2], fL: [0.14, 0.02, -0.5, 1.2] },
   { u: 0.64, ...last([0, -0.64, 0.07], [0.12, 0, 0], [0.16, 0.05, 0.02], [0.06, 0.1, 0]), L: [0.3, -0.12, 0.82], dL: [0, 0.3, 1], head: [-0.4, -0.05, 0.05], jaw: 0.6, fR: [-0.14, 0.02, -0.56, 1.2], fL: [0.14, 0.02, -0.5, 1.2] },
   { u: 0.74, L: [0.26, -0.06, 0.9], dL: [0, 0.4, 1], hip: [0, -0.65, 0.07], spine: [0.17, 0.05, 0], chest: [0.05, 0.1, 0], head: [-0.46, -0.05, 0], jaw: 0.4 },
   { u: 0.86, R: [0.2, -0.3, 0.6], dR: [-0.1, -0.96, 0.25], L: [0.3, -0.84, 0.5], dL: [0, -0.4, 0.9], hip: [0.02, -0.86, 0.12], hipR: [0.42, 0.05, 0.1], spine: [0.56, 0, 0.16], chest: [0.5, 0, 0.18], head: [0.7, 0.05, 0.3], jaw: 0.3 },

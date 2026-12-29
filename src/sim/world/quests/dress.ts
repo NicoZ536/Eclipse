@@ -182,7 +182,6 @@ const VIGNETTES: Record<string, Vignette> = {
   ash_pay: set([G.stone, 2.6], [['table', -2.3, -0.6, 0.4], ['crate', 1.8, -1.1, 0.3], ['crate', 2.5, -0.4, 0.9, 0.9], ['barrel', 0.6, -1.9], ['banner_torn', -1, -2], ['bones', 1.4, 0.9]]),
   ash_glaziers: set([G.ash, 3], [['obsidian', 2.6, -1.2, 0.3, 0.9], ['obsidian', 3.3, -0.2, 1, 0.7], ['crate', -2.4, -1.1, 0.3], ['crate', -3.1, -0.4, 0.8, 0.9], ['lantern', -2, 0.6]]),
   ash_siblings: set([G.dirt, 3], [['fence', -2.8, -1.2, 0.4], ['fence', 2.8, -1.4, -0.4], ['cart', 3.4, 0.2, 1.1, 0.8], ['stump', -2.3, 0.4, 0, 0.7], ['charred_tree', -1.4, -2.6]]),
-  ash_buriers: set([G.dirt, 3], [['gravestone', -2.4, -1, 0.15], ['gravestone', -1.6, -2.1, 0.05], ['gravestone', 2.4, -1.2, -0.12], ['coffin', 3.1, 0, 0.9], ['urn', -2.6, 0.3], ['candles', -1.9, 0.7]]),
   ash_arsenal: set([G.stone, 2.8], [['weapon_rack', -2.2, -0.9, 0.4], ['weapon_rack', 2.2, -0.9, -0.4], ['banner_torn', 0, -1.9], ['skull_pile', -1.4, 0.6, 0, 0.8], ['bones', 1.4, 0.8], ['crate', 1.2, -2.1, 0.3]]),
   ash_vents: (s) => { s.paint(3.4, G.ash, 1.3, 0, -0.2); s.put('lava_vent', -2.6, -0.8, 0, { scale: 0.75, light: false }); s.put('lava_vent', 2.5, -1, 0, { scale: 0.65, light: false }); s.put('charred_tree', 3.6, 0.2); s.put('rock', -2.9, 0.6, 0, { scale: 0.8 }); },
   /** Heizstelle der Schamanen: Urnen im Halbkreis um die Glut */
@@ -235,7 +234,6 @@ const VIGNETTES: Record<string, Vignette> = {
   cit_heralds: set([G.stone, 3], [['banner', -2.3, -1.2, 0.2], ['banner_torn', 2.3, -1.3, -0.2], ['crate', 3, -0.3, 0.5], ['bones', -1.9, 0.7]]),
   /** Fässer, Tisch und Bank für ein Fest, das warten muss */
   cit_band: set([G.stone, 3], [['table', -2.7, -0.9, 0.4], ['barrel', 2.4, -1.1], ['barrel', 3, -0.4, 0.5, 0.9], ['log', -2.7, 0.5, 0.4, 0.7, 0], ['banner', 0, -2.4]]),
-  cit_smiths: set([G.stone, 3], [['weapon_rack', 2.5, -1.2, -0.4], ['table', -2.7, -0.9, 0.4, 0.95], ['crate', 3.1, -0.1, 0.4, 0.9], ['barrel', -2.1, 0.6]]),
   cit_crystals: (s) => { s.paint(3, G.corrupted, 1.3, 0, -0.2); arc(s, 'crystal_violet', 5, 2.2, { scale: 0.55 }); s.put('lantern', -2, 0.6, 0.4, { light: false }); s.put('bones', 1.4, 0.9); },
   /** Giftküche: Tisch, Fässer, Pilze */
   cit_poison: set([G.corrupted, 2.8], [['table', -2.3, -0.6, 0.4], ['barrel', 1.8, -1], ['barrel', 2.4, -0.3, 0, 0.9], ['urn', -1.3, -1.4], ['urn', 1.2, -1.7, 1], ['skull_pile', 1.7, 0.6, 0, 0.7]], ['mushroom_glow', 0.2, -1.6, 0, 1]),

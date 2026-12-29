@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import type { V3 } from '../core/rig';
 import { type Paint, type Sculpt, type Skin } from '../core/sculpt';
-import type { BoneState } from '../anim/biped';
+import { glide, type BoneState } from '../anim/biped';
 import { C } from '../anim/pose';
+import { smoothstep } from '../../../core/math';
 import { B } from '../core/rig';
 import type { ExtraCtx } from '../model';
 import { chainSkin, type CapeShape } from '../parts/gear';
@@ -80,6 +81,8 @@ export function phases(c: ExtraCtx): PhaseBlend {
   const A = c.phase >= 2 ? 1 : 0, B = c.phase >= 3 ? 1 : 0; let s = blends.get(c.S); if (!s) { s = { a: A, b: B, spin: 0 }; blends.set(c.S, s); }
   const k = 1 - Math.exp(-2.4 * c.dt); s.a += (A - s.a) * k; s.b += (B - s.b) * k; s.spin += c.dt; return s;
 }
+/** Weiche Schalter: Wert je Figur und Name, der seinem Ziel nachläuft (Tempo hinauf, hinab in 1/s) */
+export function soft() { const all = new WeakMap<object, Map<string, number>>(); return (c: ExtraCtx, key: string, want: number, up = 7, down = up): number => { let m = all.get(c.S); if (!m) all.set(c.S, (m = new Map())); const w = m.get(key), v = w === undefined ? want : w + (want - w) * (1 - Math.exp(-(want > w ? up : down) * c.dt)); m.set(key, v); return v; }; }
 const ev = new THREE.Vector3(), ee = new THREE.Euler(0, 0, 0, 'YXZ'), eq = new THREE.Quaternion();
 /** Verschiebt, dreht und skaliert einen Zusatzknochen im Rahmen seines Elternknochens. */
 export function pose(S: BoneState, i: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, k = 1) { S.p[i]!.add(ev.set(x, y, z).applyQuaternion(S.q[i]!)); S.q[i]!.multiply(eq.setFromEuler(ee.set(rx, ry, rz))); S.s[i] = k; }
@@ -87,13 +90,16 @@ export function pose(S: BoneState, i: number, x: number, y: number, z: number, r
 export function tuck(S: BoneState, i: number, host: number) { S.p[i]!.copy(S.p[host]!); S.s[i] = 0.001; }
 export const swell = (t: number, f: number, ph = 0) => Math.sin(t * f + ph);
 
-const up = new THREE.Vector3(), rootQ = new THREE.Quaternion(), arm = new THREE.Vector3(), axis = new THREE.Vector3(), lift = new THREE.Quaternion(), pt = new THREE.Vector3();
-/** Schwerer Waffenkopf ruht auf dem Boden statt darin: hebt die Waffe um die Faust, bis keiner der Punkte (Waffenrahmen: +Z Schaft, −Y Schneide) unter y = 0 liegt. Berücksichtigt Sturz und Drehung der ganzen Figur. `press` 0..1 drückt sie umgekehrt bis auf den Boden (Einschlag). */
+const up = new THREE.Vector3(), rootQ = new THREE.Quaternion(), arm = new THREE.Vector3(), axis = new THREE.Vector3(), lift = new THREE.Quaternion(), now = new THREE.Quaternion(), pt = new THREE.Vector3();
+/** So weit hebt `restHead` die Waffe einer Figur gerade; die Hebung läuft nach, statt umzuschlagen */ const rests = new WeakMap<BoneState, { q: THREE.Quaternion; v: THREE.Vector3 }>();
+/** Schwerer Waffenkopf ruht auf dem Boden statt darin: hebt die Waffe um die Faust, bis keiner der Punkte (Waffenrahmen: +Z Schaft, −Y Schneide) unter y = 0 liegt. Berücksichtigt Sturz und Drehung der ganzen Figur. `press` 0..1 drückt sie umgekehrt bis auf den Boden (Einschlag); nur aus Bodennähe, denn über Kopf schlüge die Drehachse um und risse den erhobenen Hammer in einem Bild herum. */
 export function restHead(c: ExtraCtx, pts: readonly V3[], press = 0) {
-  const S = c.S, P = c.P, q = S.q[B.wpnR]!, p = S.p[B.wpnR]!, LL = c.rig.body.legU + c.rig.body.legL, o = C.root, py = P[o + 4]! * LL;
+  const S = c.S, P = c.P, q = now.copy(S.q[B.wpnR]!), p = S.p[B.wpnR]!, LL = c.rig.body.legU + c.rig.body.legL, o = C.root, py = P[o + 4]! * LL;
   rootQ.setFromEuler(ee.set(P[o + 1]!, P[o]!, P[o + 2]!)).invert(); up.set(0, 1, 0).applyQuaternion(rootQ); const high = (v: THREE.Vector3) => up.dot(v) - up.y * py + py + P[o + 3]! * LL;
+  if (press > 0) { let low = 9; for (const a of pts) low = Math.min(low, high(pt.set(...a).applyQuaternion(q).add(p))); press *= 1 - smoothstep((low - 0.35) / 0.65); if (press < 0.001) press = 0; }
   for (let i = 0; i < 3; i++) {
-    let low = press > 0 ? 9 : 0, k = -1; pts.forEach((a, j) => { const y = high(pt.set(...a).applyQuaternion(q).add(p)); if (y < low) { low = y; k = j; } }); if (k < 0) return;
-    arm.set(...pts[k]!).applyQuaternion(q); axis.crossVectors(arm, up); const r = axis.length(); if (r < 0.05) return; S.turnWeapon(lift.setFromAxisAngle(axis.divideScalar(r), Math.max(-0.4, Math.min(0.5, (low > 0 ? press : 1) * (0.004 - low) / r))));
+    let low = press > 0 ? 9 : 0, k = -1; pts.forEach((a, j) => { const y = high(pt.set(...a).applyQuaternion(q).add(p)); if (y < low) { low = y; k = j; } }); if (k < 0) break;
+    arm.set(...pts[k]!).applyQuaternion(q); axis.crossVectors(arm, up); const r = axis.length(); if (r < 0.05) break; q.premultiply(lift.setFromAxisAngle(axis.divideScalar(r), Math.max(-0.4, Math.min(0.5, (low > 0 ? press : 1) * (0.004 - low) / r))));
   }
+  let r = rests.get(S); if (!r) rests.set(S, (r = { q: new THREE.Quaternion(), v: new THREE.Vector3() })); glide(r.q, r.v, q.multiply(lift.copy(S.q[B.wpnR]!).invert()), c.dt, 50); S.turnWeapon(r.q);
 }

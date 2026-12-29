@@ -106,8 +106,10 @@ const ARNULF: Person = { tone: '#a8948a', deep: '#6a5650', warm: '#90605a', iris
       const st = plateOf('#74747f', '#4a4a57'), ed = plateOf('#c4c2c4', '#8e8b94'); s.tube([[-0.62, 0.2, 0.16], [-0.6, 1.2, 0.1]], 0.036, dye('#96683c', '#6a4628', { noise: 0.3 }), { skin: 'footR', seg: 7, steps: 5, noOcc: true });
       box(s, [-0.62, 0.12, 0.16], [0.22, 0.12, 0.15], st, 'footR', { hatch: 1.4 }); for (const g of [1, -1]) { box(s, [-0.62 + g * 0.14, 0.12, 0.16], [0.026, 0.13, 0.166], GOLD, 'footR'); box(s, [-0.62 + g * 0.25, 0.12, 0.16], [0.05, 0.14, 0.18], ed, 'footR', { hatch: 0.3 }); }
   });
+    rig.lidLean = 0.9; // Lidweg folgt der vorspringenden Wange der Modelldatei
     return { key: 'npc_arnulf', geometry: s.finish({ ao: 0.85 }), rig, style: 'focus', height: 1.9, extra: (x) => live(x, { seed: 2.2, smile: 0.25, beam: 0.4, lids: 0.12, brows: 0.2, gaze: 0.7 }), gait: { sway: 1.6, bob: 1.2, swing: 0.2, swingR: 0.2 } };
   }
+  rig.lidLean = 0.9;
   return { key: 'chain_father', geometry: s.finish({ ao: 0.85 }), rig, style: 'great', height: 1.9, bound: 3, dissolve: '#ffb45a', capsules: CAPSULES, tip: [0, 0, 1.0], opts: { grip2: -0.26, reach: 1.05, wide: 0.1, toeOut: 0.3 }, extra: (x) => live(x, { seed: 2.2, smile: -0.2, beam: 0.3, lids: 0.14, brows: -0.2, gaze: 0.6 }), stance: ARNULF_STANCE, clips: ARNULF_CLIPS, moves: ARNULF_MOVES, gait: { sway: 1.6, bob: 1.2, swing: 0.15, swingR: 0.1 } };
 };
 export const CHAIN_MODELS: Record<string, Builder> = { link_crawler: crawler, link_mender: mender, chain_daughter: daughterAs(false), chain_father: fatherAs(false), npc_frauke: daughterAs(true), npc_arnulf: fatherAs(true) };
