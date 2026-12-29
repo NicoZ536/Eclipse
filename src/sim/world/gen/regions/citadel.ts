@@ -11,7 +11,9 @@ import { FREE_1 } from './citadel_free';
 import { FREE_2 } from './citadel_free2';
 import { FREE_3 } from './citadel_free3';
 import { FREE_4 } from './citadel_free4';
+import { CITADEL_POOL } from './citadel_pool';
 import { STORY } from './citadel_story';
+import { cast, crown, isFree, isWhole, lamps, lead, reserve } from './free_kit';
 import { focus, gateway, lowFront, scatter, wall } from './shared';
 import type { RegionGen, RoomModule } from './types';
 
@@ -185,13 +187,17 @@ const DRAWN: Record<string, Drawn> = { ...STORY, ...FREE_1, ...FREE_2, ...FREE_3
 const drawn = new WeakMap<MapCanvas, Drawn>();
 const keyOf = (p: Plan, r: GenRoom) => Object.keys(p.byKey).find((k) => p.byKey[k] === r)!;
 
+/** Orte der freien Expeditionen: Den Umriss legt der gezogene Ort selbst, dazu kommen die Platten des Hauptwegs */
+const CROWNS = [['statue', 1.7], ['crystal_violet', 2.4], ['monolith', 1.5], ['obelisk', 1.2], ['chain_pillar', 1.6], ['pillar', 1.7], ['statue_broken', 1.9], ['gearwork', 1.5], ['bell_frame', 1.4]] as const, opened = new WeakMap<RoomModule, RoomModule>();
+const free = (m: RoomModule): RoomModule => { let o = opened.get(m); if (!o) opened.set(m, (o = { ...m, mark: undefined, shape(x) { reserve(x); m.shape?.(x); if (x.room.slot !== 'secret') lead(x.c, x.plan, x.room, G.tile, G.stone, [G.stone, G.dirt, G.ash, G.moss, G.field], 1.5, 0.2); } })); return o; };
+
 export const citadel: RegionGen = {
-  module: (p, r) => DRAWN[p.layout]?.rooms[keyOf(p, r)],
+  module: (p, r) => { const own = DRAWN[p.layout]; if (own) return own.rooms[keyOf(p, r)]; const m = isWhole(p) ? cast(p, CITADEL_POOL).get(r) : undefined; return m && free(m); },
   glow: ['#ffd58a', '#d24bd8'],
   route: 'straight', base: SOLID.void, ground: G.dirt, gate: 'veil', fights, keys, boss, sides,
   land(c, p) { const o = DRAWN[p.layout]; if (o) { drawn.set(c, o); flood(c, o.look.land); if (o.look.isles) islands(c, p); if (p.boss.slot === 'boss') eyelids(c, p); o.look.scape?.(c, p); return; } islands(c, p); eyelids(c, p); plan(p, c); },
   // Nur der Kern: Umriss und Boden bestimmt der gezogene Baustein.
-  room(c, r, x) { if (!DRAWN[x.plan.layout]) c.carve(sdCircle(r.x, r.z, r.r * 0.82), r, r.r + 1, G.dirt, 0, r.id + 1); },
+  room(c, r, x) { if (!DRAWN[x.plan.layout]) c.carve(sdCircle(r.x, r.z, isWhole(x.plan) && r.slot !== 'boss' ? 4 : r.r * 0.82), r, r.r + 1, G.dirt, 0, r.id + 1); },
   link(c, l) {
     const look = drawn.get(c)?.look; if (look) { const half = l.kind === 'main' ? look.half : Math.min(look.half, 2.4); c.carvePath(l.pts, half, look.way); if (look.trail !== undefined) c.paintPath(l.trail, Math.min(1.1, half * 0.4), look.trail); return; }
     // Hauptbrücken sind gebaut, Seitenwege Felsgrate mit einer Plattenspur, Geheimgänge nur ein Riss, dem man folgt.
@@ -225,14 +231,14 @@ export const citadel: RegionGen = {
       for (let z = 3; z < c.h - 3; z++) for (let x = 3; x < c.w - 3; x++) { const i = z * c.w + x; if (!c.solid[i] && (c.solid[i - 1] || c.solid[i + 1] || c.solid[i - c.w] || c.solid[i + c.w])) c.ground[i] = look.hem; }
       return;
     }
-    const calm = new Set(p.rooms.filter((r) => r === p.boss || r.name === 'Die Gefesselte Sonne' || r.name === 'Sternwarte ohne Himmel').map((r) => r.id + 1)); // Bodensiegel bleiben sauber
+    const calm = new Set(p.rooms.filter((r) => isFree(r) || r === p.boss || r.name === 'Die Gefesselte Sonne' || r.name === 'Sternwarte ohne Himmel').map((r) => r.id + 1)); // Bodensiegel bleiben sauber
     for (const l of p.links) {
       (ledges.get(l) ?? []).forEach((q, i) => { const s = new Stage(c, c.rng, q.x, q.z, q.rot); if (!q.back) s.litter(['rubble', 'rock'], 3, 1.2, 0, -0.3, { scale: 0.7 }); else if (i % 2 === (l.kind === 'main' ? 0 : 1)) { s.put('chain_pillar', 0, -0.4); s.litter(['rubble'], 2, 1.5, 0, 0, FLAT); } else C.druse(s.sub(0, -0.5), 1); });
       // Auf jeder Kanzel stehen zwei Gestalten einander gegenüber, dazwischen führt der Weg hindurch
       const m = pulpits.get(l); if (!m) continue; const n = l.pts.indexOf(m), a = l.pts[n - 1]!, b = l.pts[n + 1]!, s = new Stage(c, c.rng, m.x, m.z, exact.atan2(b.x - a.x, b.z - a.z));
       for (const lz of [0, 0.6, -0.6, 1.2, -1.2]) if (pair(s, 'statue', l.width / 2 + 0.4, lz, Math.PI / 2)) break; s.litter(['rubble'], 3, 4.4, 0, 0, { ...FLAT, scale: 0.55 });
     }
-    focus(c, p, G.dirt, (r) => (r.slot === 'secret' ? { kind: 'statue', size: 0.8, scale: 1.4 } : r.id % 2 ? { kind: 'monolith', size: 1.1, scale: 1.1 } : { kind: 'obelisk', size: 0.7, scale: 1.5 })); lowFront(c);
+    if (isWhole(p)) { lamps(c, p, 'brass_lamp'); crown(c, p, CROWNS); } focus(c, p, G.dirt, (r) => (r.slot === 'secret' ? { kind: 'statue', size: 0.8, scale: 1.4 } : r.id % 2 ? { kind: 'monolith', size: 1.1, scale: 1.1 } : { kind: 'obelisk', size: 0.7, scale: 1.5 })); lowFront(c);
     for (let z = 3; z < c.h - 3; z++) for (let x = 3; x < c.w - 3; x++) {
       const i = z * c.w + x; if (c.solid[i]) continue; const g = c.ground[i]!, own = c.owner[i]!, rim = (d: number) => c.solid[i - d] || c.solid[i + d] || c.solid[i - c.w * d] || c.solid[i + c.w * d], hem = own > 0 && (rim(1) || (rim(2) && c.noise(x, z, 3.4, 44) > 0.5));
       // Bordkante: bröckelnder Saum, damit Schollen sich klar von der Leere lösen

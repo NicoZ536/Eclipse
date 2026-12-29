@@ -11,7 +11,7 @@ import type { Rng } from '../../../../core/rng';
 import { bodiesOf } from '../../../colliders';
 import { GROUND, SOLID, type Pt } from '../canvas';
 import type { GenLink, GenRoom, Plan } from '../plan';
-import { BERTH, ROOM, fairway, jetty } from './index';
+import { BERTH, ROOM, fairway, jetty } from './water';
 
 /** Halbe Breite des Streifens, der geflutet wird; ringsum ist ohnehin Meer */ export const STRIP = 3.4;
 /** Hier liegt das Boot etwas dichter am Steg als auf der großen Seekarte, m */ const MOOR = 3.25;

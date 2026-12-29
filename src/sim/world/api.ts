@@ -51,7 +51,8 @@ export function openChest(w: World, tier: number, x: number, z: number) {
   for (const p of w.players) rollChest(w, p.id, tier, x, z);
   w.emit({ type: 'fx', fx: 'chest_open', x, z, r: 1 + tier * 0.4, element: 'arcane' });
 }
-export function spawnChest(w: World, roomId: number, x: number, z: number, tier: number) { const p = w.freeSpot(x, z, 0.8); return w.addInteractable({ kind: 'chest', x: p.x, z: p.z, rot: 0, radius: 0.8, state: 0, prompt: 'Truhe öffnen', hold: 0.6, roomId, data: { tier } }); }
+/** Steht auf ganzen Zentimetern: So genau überträgt der Umzug (./handover), und die Truhe steht danach auf der Stelle */
+export function spawnChest(w: World, roomId: number, x: number, z: number, tier: number) { const p = w.freeSpot(x, z, 0.8), cm = (v: number) => Math.round(v * 100) / 100; return w.addInteractable({ kind: 'chest', x: cm(p.x), z: cm(p.z), rot: 0, radius: 0.8, state: 0, prompt: 'Truhe öffnen', hold: 0.6, roomId, data: { tier } }); }
 
 // ------------------------------------------------------------ Segen
 /** Zieht `n` verschiedene Segen, die dieser Spieler noch verbessern kann (Rang nach der Wahl in `rank`). */

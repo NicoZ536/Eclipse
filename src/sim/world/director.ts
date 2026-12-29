@@ -219,7 +219,7 @@ function byRooms(w: World) {
 }
 function updateObjective(w: World) {
   if (w.mem.climb) { if (w.state.run.phase === 'active') climbObjective(w); return; }
-  const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w)) return; if (isSea(w) && seaObjective(w)) { byRooms(w); return; } const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = seaOpen(w) || isLeg(w) ? [] : keys.filter((r) => !run.cleared.includes(r.id));
+  const run = w.state.run, t = REGION_TEXT[w.state.spec.regionId]; if (!t || run.phase !== 'active' || doorObjective(w)) return; if (isSea(w) && seaObjective(w)) { byRooms(w); /* auch solange ein Feuer wartet, wissen alle, in welchem Raum die Gruppe steht */ const p = w.players.find((o) => !o.dead), here = p ? w.room(p.x, p.z) : -1; if (here >= 0) w.mem.here = here; return; } const boss = bossRoom(w), keys = w.map.rooms.filter(isKey), open = seaOpen(w) || isLeg(w) ? [] : keys.filter((r) => !run.cleared.includes(r.id));
   const quest = run.quest && run.quest.kind !== 'boss' ? questAim(w) : null;
   const aim = quest ? w.map.rooms.filter((r) => quest.rooms?.includes(r.id)) : w.mem.bossDown || run.bossId ? [] : open.length ? open : boss ? [boss] : [];
   const p = (isGroup(w) ? guide(w, aim) : null) ?? w.players.find((o) => !o.dead) ?? w.map.spawn, here = w.room(p.x, p.z); if (here >= 0) w.mem.here = here; const from = w.mem.here ?? w.map.rooms.find((r) => r.type === 'start')?.id ?? 0;

@@ -9,6 +9,7 @@ import { BACK, GROUND as G, ICED, SOLID, THAWED, sdBox, sdCircle, sdEllipse, typ
 import type { GenLink, GenRoom, Plan } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
 import type { RoomModule } from './types';
+import { flipped, isFlipped } from './free_kit';
 import { coreOf, ground, off, things } from './wasser_kit';
 
 /** Drehung, mit der ein Modell in die Kamera blickt */ export const CAM = BACK + Math.PI;
@@ -30,13 +31,16 @@ export interface Place { rooms: Record<string, OwnRoom>; way: Way; /** Umland, b
 
 const LOOKS = new WeakMap<GenRoom, Look>(), PLACES = new WeakMap<MapCanvas, Place>(), HALVES = new WeakMap<GenLink, number>();
 export const lookOf = (r: GenRoom) => LOOKS.get(r);
+/** Umriss dort, wo der Raum steht; freie Expeditionen bauen ihn auch spiegelverkehrt */
+const sited = (r: GenRoom, s: Shape): Sdf => { const f = s(r); return isFlipped(r) ? flipped(r, f) : f; };
+/** Raum einer freien Expedition: Sein Umriss steht erst fest, wenn der Ort gezogen ist */ export const lookIn = (r: GenRoom, l: Look) => { LOOKS.set(r, l); };
 export const placeAt = (c: MapCanvas) => PLACES.get(c);
 /** Meldet den Abschnitt an: Ab hier kennen alle Schritte des Gebiets seine Umrisse. */
 export function settleIn(c: MapCanvas, p: Plan, place: Place) { PLACES.set(c, place); for (const [k, r] of Object.entries(p.byKey)) { const m = place.rooms[k]; if (m) LOOKS.set(r, m.look); } for (const [k, h] of Object.entries(place.way.halves ?? {})) HALVES.set(linkOf(p, k[0]!, k[2]!), h); place.land(c, p); }
 
 // ---------------------------------------------------------------- Gelände
 export function carveRoom(c: MapCanvas, r: GenRoom, l: Look) {
-  const f = l.form(r), reach = r.r * 1.7 + 8;
+  const f = sited(r, l.form), reach = r.r * 1.7 + 8;
   if (l.rim) { const { fill, w, gaps = 0.25, all } = l.rim; c.each((x, z) => f(x, z) - w, r, reach, 0, (i, x, z, d) => {
     if (!c.solid[i] || d + w < -0.5) return; const b = exact.cos(exact.atan2(x - r.x, z - r.z) - BACK), n = c.noise(x, z, 5, 17);
     if (n < gaps * 0.9 || (!all && b < -0.5 + n * 0.4) || d + (c.noise(x, z, 7, 18) - 0.5) * 1.6 > 0) return; c.fill[i] = fill;
@@ -50,9 +54,9 @@ export function carveWay(c: MapCanvas, l: GenLink, w: Way) {
   c.carvePath(l.pts, half + 0.1, ground, w.rough ?? 0.2); if (main && w.inner !== undefined && out.length > 1) c.paintPath(out, 1.7, w.inner, 0.4);
 }
 /** Belag nur auf eigenen Zellen des Raums */
-export const lay = (x: RoomCtx, s: Shape, ground: number, rough = 0.4, on = true) => { const reach = x.room.r * 1.7 + 4; x.c.each(s(x.room), x.room, reach, rough, (i) => { if (!x.c.solid[i] && (!on || x.c.owner[i] === x.room.id + 1)) x.c.ground[i] = ground; }); };
+export const lay = (x: RoomCtx, s: Shape, ground: number, rough = 0.4, on = true) => { const reach = x.room.r * 1.7 + 4; x.c.each(sited(x.room, s), x.room, reach, rough, (i) => { if (!x.c.solid[i] && (!on || x.c.owner[i] === x.room.id + 1)) x.c.ground[i] = ground; }); };
 /** Loch, Teich oder Fels im Raum; Laufwege bleiben frei */
-export const sinkhole = (x: RoomCtx, s: Shape, fill: number, rough = 0.5, shore?: number) => { const reach = x.room.r * 1.7 + 4, f = s(x.room); if (shore !== undefined) lay(x, () => (a, b) => f(a, b) - 1.3, shore); x.c.block(f, x.room, reach, fill, rough); };
+export const sinkhole = (x: RoomCtx, s: Shape, fill: number, rough = 0.5, shore?: number) => { const reach = x.room.r * 1.7 + 4, f = sited(x.room, s); if (shore !== undefined) lay(x, (o) => { const raw = s(o); return (a, b) => raw(a, b) - 1.3; }, shore); x.c.block(f, x.room, reach, fill, rough); };
 /** Flächen des Umlands */
 export const mass = (c: MapCanvas, f: Sdf, at: Pt, reach: number, fill: number, rough = 0) => c.tint(f, at, reach, fill, rough);
 export const fillAll = (c: MapCanvas, fn: (x: number, z: number, i: number) => number | undefined) => { for (let z = 0; z < c.h; z++) for (let x = 0; x < c.w; x++) { const i = z * c.w + x, f = fn(x, z, i); if (f !== undefined) c.fill[i] = f; } };
@@ -86,7 +90,7 @@ export const view = (x: RoomCtx, list: Bit[], rot = CAM) => bits(x, list.map(([k
 
 // ---------------------------------------------------------------- Einrichtung
 /** [Art, rechts, vorn, Drehung zur Kamera hin, Größe, Sonstiges] */ export type Bit = [PropKind, number, number, number?, number?, PropOpts?];
-export function bits(x: RoomCtx, list: Bit[], rot = CAM) { for (const [k, dx, dz, r = 0, scale = 1, o] of list) x.c.prop(k, x.room.x + dx, x.room.z + dz, { rot: rot + r, scale, ...o }); }
+export function bits(x: RoomCtx, list: Bit[], rot = CAM) { const turn = isFlipped(x.room); for (const [k, a, b, r = 0, scale = 1, o] of list) x.c.prop(k, x.room.x + (turn ? b : a), x.room.z + (turn ? a : b), { rot: rot + (turn ? -r : r), scale, ...o }); }
 /** Dinge im Umland, in Kartenmetern; stehen auch im Wasser */
 export function yonder(c: MapCanvas, list: Bit[], rot = CAM) { for (const [k, x, z, r = 0, scale = 1, o] of list) c.prop(k, x, z, { rot: rot + r, scale, inSolid: true, ...o }); }
 /** Reihe von A nach B, `every` Meter; `kinds` im Wechsel, null = Lücke */
@@ -94,14 +98,14 @@ export function row(c: MapCanvas, a: Pt, b: Pt, every: number, kinds: (PropKind 
   const l = hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.round(l / every)); for (let i = 0; i <= n; i++) { const k = kinds[i % kinds.length]; if (k) c.prop(k, a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n, { rot: o.face ?? CAM, ...o }); }
 }
 /** Dasselbe im Raum, von der Mitte aus */
-export const line = (x: RoomCtx, ax: number, az: number, bx: number, bz: number, every: number, kinds: (PropKind | null)[], o: PropOpts & { face?: number } = {}) => row(x.c, { x: x.room.x + ax, z: x.room.z + az }, { x: x.room.x + bx, z: x.room.z + bz }, every, kinds, o);
+export const line = (x: RoomCtx, ax: number, az: number, bx: number, bz: number, every: number, kinds: (PropKind | null)[], o: PropOpts & { face?: number } = {}) => (isFlipped(x.room) ? row(x.c, { x: x.room.x + az, z: x.room.z + ax }, { x: x.room.x + bz, z: x.room.z + bx }, every, kinds, o) : row(x.c, { x: x.room.x + ax, z: x.room.z + az }, { x: x.room.x + bx, z: x.room.z + bz }, every, kinds, o));
 /** Kranz um die Raummitte; Ausgänge bleiben offen */
 export function wreath(x: RoomCtx, r: number, n: number, kinds: (PropKind | null)[], o: PropOpts & { off?: number; gap?: number; inward?: true } = {}) {
   for (let i = 0; i < n; i++) { const a = (o.off ?? 0) + (i / n) * Math.PI * 2, k = kinds[i % kinds.length]; if (!k || x.exits.some((e) => exact.cos(e - a) > exact.cos(o.gap ?? 0.35))) continue; x.c.prop(k, x.room.x + exact.sin(a) * r, x.room.z + exact.cos(a) * r, { rot: o.inward ? a + Math.PI : CAM, ...o }); }
 }
 /** Rand entlang des eigenen Umrisses: `margin` Meter innen, etwa alle `every` Meter etwas aus `kinds` */
 export function hem(x: RoomCtx, margin: number, every: number, kinds: (PropKind | null)[], o: PropOpts & { keep?: number; back?: true } = {}) {
-  const f = LOOKS.get(x.room)!.form(x.room), { room: r, c, rng } = x; let i = rng.int(0, 5), last: Pt | null = null;
+  const f = sited(x.room, LOOKS.get(x.room)!.form), { room: r, c, rng } = x; let i = rng.int(0, 5), last: Pt | null = null;
   for (let a = 0; a < Math.PI * 2; a += 0.03) { let d = 1; while (d < r.r * 1.8 && f(r.x + exact.sin(a) * (d + 0.4), r.z + exact.cos(a) * (d + 0.4)) < -margin) d += 0.4;
     const p = { x: r.x + exact.sin(a) * d, z: r.z + exact.cos(a) * d }; if (last && dist(p.x, p.z, last.x, last.z) < every) continue; last = p; const k = kinds[i++ % kinds.length], back = exact.cos(a - BACK);
     if (!k || (o.back && back < -0.1) || !rng.chance(o.keep ?? 0.85)) continue; c.prop(k, p.x + rng.range(-0.3, 0.3), p.z + rng.range(-0.3, 0.3), { ...o, rot: o.rot ?? CAM + rng.range(-0.3, 0.3), scale: (o.scale ?? 1) * rng.range(0.9, 1.12) }); }

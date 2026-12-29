@@ -87,24 +87,24 @@ export function arenaBowls(x: RoomCtx) {
   for (let k = 0; k < 4; k++) lightBowl(x.c, around(x.room, rot + (k * TAU) / 4, x.room.r * 0.62), x.room.id, 0, { arena: true });
 }
 /** Schale an einem langen Hauptweg oder vor einem abgelegenen Raum, in einer Bucht neben der Fahrbahn */
-export function wayBowl(c: MapCanvas, l: GenLink) {
+export function wayBowl(c: MapCanvas, l: GenLink, /** auch als Kanzel über dem Abgrund */ ledge = false) {
   const end = (r: GenRoom) => { const q = l.pts.reduce((m, o) => (Math.abs(dist(o.x, o.z, r.x, r.z) - r.r) < Math.abs(dist(m.x, m.z, r.x, r.z) - r.r) ? o : m)); return Math.min(Infinity, ...c.interactables.filter((i) => isBowl(i) && i.roomId === r.id).map((i) => dist(i.x, i.z, q.x, q.z))); };
-  const run = l.pts.filter((q) => !c.owner[c.idx(q.x, q.z)]), far = (r: GenRoom) => r.slot === 'side' && c.interactables.every((i) => !isBowl(i) || dist(i.x, i.z, r.x, r.z) > 29);
+  const run = l.pts.filter((q) => !c.owner[c.idx(q.x, q.z)]), far = (r: GenRoom) => r.slot === 'side' && c.interactables.every((i) => !isBowl(i) || (ledge && i.roomId === r.id) /* die Schalen eines Ereignisses zählen nicht */ || dist(i.x, i.z, r.x, r.z) > (ledge ? 19 : 29));
   if (l.kind === 'secret' || run.length < 5 || (l.kind === 'side' && !far(l.a) && !far(l.b)) || end(l.a) + end(l.b) + run.length * 2 < 40) return;
   const mid = run.length >> 1; let best: Pt | null = null, top = -Infinity;
   for (let k = -5; k <= 5; k++) for (const side of [-1, 1]) for (const wide of [3.3, 3.9]) {
     const i = clamp(mid + k, 2, run.length - 3), q = run[i]!, a = run[i - 1]!, b = run[i + 1]!, h = exact.atan2(b.x - a.x, b.z - a.z), p = around(q, h + (side * Math.PI) / 2, wide), near = Math.min(...l.pts.map((o) => dist(o.x, o.z, p.x, p.z))); if (near < 3 || c.interactables.some((o) => dist(o.x, o.z, p.x, p.z) < 5)) continue;
-    let ok = c.inside(p.x, p.z, 6); c.each(sdCircle(p.x, p.z, 4), p, 5, 0, (j) => { if (c.owner[j] || (c.solid[j] && c.fill[j] === SOLID.void)) ok = false; }); if (!ok) continue;
+    let ok = c.inside(p.x, p.z, 6); c.each(sdCircle(p.x, p.z, 4), p, 5, 0, (j) => { if (c.owner[j] || (!ledge && c.solid[j] && c.fill[j] === SOLID.void)) ok = false; }); if (!ok) continue;
     const s = -Math.abs(k) * 0.3 - (p.x + p.z > q.x + q.z ? 1 : 0); if (s > top) { top = s; best = p; }
   }
   if (!best) return; const { x, z } = best; c.each(sdCircle(x, z, 2.3), best, 4, 0, (i) => { if (c.solid[i]) { c.solid[i] = 0; c.fill[i] = SOLID.none; } c.ground[i] = G.stone; }); lightBowl(c, best, -1);
 }
 /** Zum Schluss: Nichts ragt in eine Schale, nichts Hohes steht zwischen ihr und der Kamera. */
-export function clearBowls(c: MapCanvas) {
+export function clearBowls(c: MapCanvas, /** Luft für das spätere Zurechtrücken */ air = 0) {
   const list = c.interactables.filter(isBowl), kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant');
   c.removeProps((p) => {
     if (p.collide <= 0 || kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3)) return false; const low = p.kind === 'snow_drift' || p.kind === 'rubble' || p.kind === 'firewood' || p.kind === 'urn' || p.kind === 'pillar_broken';
-    return list.some((i) => { if (dist(i.x, i.z, p.x, p.z) > 9) return false; const dx = p.x - i.x, dz = p.z - i.z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071; return (!low && along > -0.3 && along < 4.2 && side < p.collide + 1) || bodiesOf(p).some((b) => bodyDist(b, i.x, i.z) < 1.25); });
+    return list.some((i) => { if (dist(i.x, i.z, p.x, p.z) > 9) return false; const dx = p.x - i.x, dz = p.z - i.z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071; return (!low && along > -0.3 - air && along < 4.2 + air && side < p.collide + 1 + air) || bodiesOf(p).some((b) => bodyDist(b, i.x, i.z) < 1.25); });
   });
 }
 

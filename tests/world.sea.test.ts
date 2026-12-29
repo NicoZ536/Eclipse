@@ -39,6 +39,7 @@ describe('Karte des Nebelmeers', () => {
     }
     expect(names.size).toBeGreaterThanOrEqual(50);
   });
+  it('auf Gesches Platz stehen immer mindestens vier Felsen als Deckung vor ihrem großen Schlag', () => { for (const seed of SEEDS) { const m = generateLevel(spec('mistsea', seed)), r = m.rooms.find((q) => q.tags.includes('mini:fog_ringer'))!; expect(m.props.filter((p) => p.kind === 'sea_stack' && p.collide >= 0.9 && dist(p.x, p.z, r.x, r.z) < r.r).length, `${seed}`).toBeGreaterThanOrEqual(4); } });
   it('gleicher Startwert, gleiche Karte', () => { const a = generateLevel(spec('mistsea', 7)), b = generateLevel(spec('mistsea', 7)); expect(JSON.stringify([a.props, a.rooms, a.sea])).toBe(JSON.stringify([b.props, b.rooms, b.sea])); });
 });
 

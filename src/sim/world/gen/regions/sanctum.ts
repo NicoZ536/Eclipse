@@ -7,7 +7,9 @@ import type { RegionGen, RoomModule } from './types';
 import { focus, landmark, landmass, lowFront, place, scatter } from './shared';
 import * as T from './sanctum_scenes';
 import * as D from './sanctum_scenes2';
-import { carveRoom, carveWay, halfOf, lookOf, placeAt, settleIn, thaw } from './sanctum_own';
+import { cast, crown, isFree, isWhole, lamps, lead, tidy, reserve } from './free_kit';
+import { carveRoom, carveWay, halfOf, lookIn, lookOf, mossy, placeAt, settleIn, thaw, type OwnRoom } from './sanctum_own';
+import { sanctumPool } from './sanctum_free';
 import { sanctumPlaces } from './sanctum_places';
 
 const G = GROUND, FRONT = BACK + Math.PI;
@@ -120,8 +122,11 @@ const arena: RoomModule = {
   },
 };
 const PLACES = sanctumPlaces(arena);
+/** Orte der freien Expeditionen: Der Umriss kommt mit dem gezogenen Ort, darum wird er erst hier aus dem Gelände geschnitten */
+const CROWNS = [['statue', 1.7], ['chain_pillar', 1.6], ['obelisk', 1.2], ['statue_broken', 1.8], ['coral', 2.6], ['crystal_blue', 2.3], ['gearwork', 1.4], ['pillar', 1.7], ['giant_clam', 2]] as const, POOL = sanctumPool(arena), open = new WeakMap<RoomModule, RoomModule>();
+const opened = (m: RoomModule): RoomModule => { let o = open.get(m); if (!o) open.set(m, (o = { ...m, shape(x) { const { look } = m as OwnRoom; lookIn(x.room, look); carveRoom(x.c, x.room, look); reserve(x); m.shape?.(x); lead(x.c, x.plan, x.room, look.floor === G.tile ? G.stone : G.tile, G.stone, look.floor === G.tile ? [G.tile, G.shallow] : [G.stone, G.moss, G.dirt, G.shallow]); } })); return o; };
 export const sanctum: RegionGen = {
-  extra, module: (p, r) => PLACES[p.layout]?.rooms[Object.keys(p.byKey).find((k) => p.byKey[k] === r)!],
+  extra, module: (p, r) => { const own = PLACES[p.layout]; if (own) return own.rooms[Object.keys(p.byKey).find((k) => p.byKey[k] === r)!]; const m = isWhole(p) ? cast(p, POOL).get(r) : undefined; return m && opened(m); },
   glow: ['#ffc070', '#4aa8ff'],
   route: 'straight', base: SOLID.water, ground: G.stone, gate: 'veil', fights, keys,
   land(c, p) {
@@ -132,7 +137,7 @@ export const sanctum: RegionGen = {
     for (const l of p.links) for (let i = 0; i < l.pts.length; i += 2) c.tint(sdCircle(l.pts[i]!.x, l.pts[i]!.z, 7), l.pts[i]!, 9, SOLID.water, 1);
     D.precinct(c); D.drownedCity(c, p);
   },
-  room(c, r, x) { const own = lookOf(r); if (own) return carveRoom(c, r, own); T.enclose(x); c.carve(T.outline(r), r, r.r * 1.2 + 3, G.shallow, r.slot === 'boss' ? 0.7 : 0.9, r.id + 1); },
+  room(c, r, x) { const own = lookOf(r); if (own) return carveRoom(c, r, own); if (isWhole(x.plan) && r.slot !== 'boss') return c.carve(sdCircle(r.x, r.z, 5), r, 7, G.stone, 0.4, r.id + 1); T.enclose(x); c.carve(T.outline(r), r, r.r * 1.2 + 3, G.shallow, r.slot === 'boss' ? 0.7 : 0.9, r.id + 1); },
   link(c, l) {
     const place = placeAt(c); if (place) return carveWay(c, l, place.way);
     const main = l.kind === 'main', out = l.pts.filter((p) => dist(p.x, p.z, l.a.x, l.a.z) > l.a.r - 0.5 && dist(p.x, p.z, l.b.x, l.b.z) > l.b.r - 0.5);
@@ -180,9 +185,9 @@ export const sanctum: RegionGen = {
     }
     // Die Mitte der Räume bleibt ein ruhiger Spiegel, Tang und Moos sammeln sich am Rand
     p.links.forEach((l, i) => { const q = T.plaza(l); if (q) D.PLAZAS[(i + c.rng.int(0, 1)) % D.PLAZAS.length]!(new Stage(c, c.rng, q.x, q.z, q.rot), q.r); });
-    focus(c, p, G.moss, () => ({ kind: 'statue', size: 0.8, scale: 1.5 })); lowFront(c);
+    if (isWhole(p)) { thaw(c); tidy(c); lamps(c, p, 'lantern'); crown(c, p, CROWNS); } else focus(c, p, G.moss, () => ({ kind: 'statue', size: 0.8, scale: 1.5 })); lowFront(c);
     const calm = (x: number, z: number) => p.rooms.some((r) => hypot(x - r.x, z - r.z) < r.r * (r === p.boss ? 0.82 : 0.6));
-    for (let i = 0; i < c.ground.length; i++) if (!c.solid[i] && !c.lane[i] && c.ground[i] === G.stone && c.noise(i % c.w, (i / c.w) | 0, 8, 21) > 0.68 && !calm(i % c.w, (i / c.w) | 0)) c.ground[i] = G.moss;
+    if (p.rooms.some(isFree)) mossy(c, 0.57); else for (let i = 0; i < c.ground.length; i++) if (!c.solid[i] && !c.lane[i] && c.ground[i] === G.stone && c.noise(i % c.w, (i / c.w) | 0, 8, 21) > 0.68 && !calm(i % c.w, (i / c.w) | 0)) c.ground[i] = G.moss;
     scatter(c, 2.6, 0.37, 7, 23, ['reeds'], (g, x, z) => g === G.shallow && !calm(x, z), [0.7, 1.2]); scatter(c, 2.6, 0.42, 6, 24, ['vines', 'reeds', 'fern'], (g, x, z) => g === G.moss && !calm(x, z), [0.7, 1.2]);
     // Leben an den Riffen: Korallen im Wasser vor dem Fels, Schilf an überwucherten Kanten
     for (let z = 5; z < c.h - 5; z += 3) for (let x = 5; x < c.w - 5; x += 3) {
