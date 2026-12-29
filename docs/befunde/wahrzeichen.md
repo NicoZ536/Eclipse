@@ -85,3 +85,17 @@ Summe: 120. Die Vorschaubilder des Generators liegen auf einem Host, den diese U
 **Tests:** In `render.environment.test.ts` zählt der Vertrag jetzt 205 statt 179 Arten. Fünf Bauwerke (`toll_gate`, `dome_ribs`, `tower_door`, `ship_hull`, `great_nail`) stehen in der vorhandenen Liste der Großbauten (6.500 Dreiecke). Die Zahlen der Grenzen sind unverändert.
 
 **Schon vorher rot, nicht von diesem Zweig:** `world.early.test.ts`, Wälder: „expected 814 to be less than or equal to 812“. Derselbe Fehler kommt im Ausgangsstand `34b47dcc`.
+
+Ebenso `world.lightsands.test.ts` (Startwert 538495, „Kamm der verwehten Karren“: ein Windstein statt zwei) und `world.overlap.quests.a.test.ts` (`sands_well`: Stein im Karren, 28 l). Beide scheitern im Ausgangsstand mit derselben Meldung.
+
+## Prüfungen (Stand vor den Generator-Sätzen)
+
+- `tsc` sauber, Bau gelingt. Alle 129 Testdateien `modelle`, `laden`, `render`, `world`, `overlap`, `missions`, `quests`, `core.exact` gelaufen: rot sind nur die drei oben genannten. Was an diesem Zweig lag, ist behoben und einzeln erneut gelaufen.
+- `karten-gleich.mjs`: 878 Karten in Node und Browser gleich, 0 Abweichungen.
+- `nachladen.mjs` mit 10 Mbit und 60 ms: alle elf Gebiete, Zuflucht, Tür und Prolog kommen an, kalt wie warm; Wüste und Aschelande auch, wenn jeder Teil einmal abreißt.
+- Neue Teile gepackt (gzip): `plan_city` 5,4 kB, `plan_waste` 6,8 kB, `plan_home` 7,7 kB. `worldParts` bleibt unter der Grenze von 380 kB, der Requisitenhelfer unter 375 kB (Maß des Tests).
+- Spielansicht 852×393 für jeden Standort, 1600×900 als Stichprobe an sieben Orten. In der Himmelskette sind Zeichenaufrufe (28) nach dem Versetzen des Nagels unverändert.
+
+## Offen
+
+- Die drei bestellten Sätze: ansehen, umrechnen, neben den Bauplan stellen, nur einbauen, was besser ist.
