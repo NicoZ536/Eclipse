@@ -41,11 +41,11 @@ brain('shutter_guard', (c) => {
   orbit(c, 3, 1);
 });
 
-/** So lange traut sich ein Falter nicht zu einem Ziel, das im Licht steht; danach sticht er einmal zu, damit kein Kampf hängen bleibt */ const SHY = 7;
+/** So lange traut sich ein Falter nicht ins Licht oder zu einem Ziel, das dort steht; danach sticht er einmal zu, damit kein Kampf hängen bleibt */ const SHY = 7;
 // Nachtfalter stoßen herab und flattern wieder davon. Aus dem Licht fliegen sie sofort heraus.
 brain('night_moth', (c) => {
-  const { w, a, t, now } = c, m = a.mem, shy = isLit(w, t.x, t.z, t.radius); m.shyT = shy ? (m.shyT ?? 0) + c.dt : 0; const bold = m.shyT >= SHY;
-  if (!bold && isLit(w, a.x, a.z, a.radius)) {
+  const { w, a, t, now } = c, m = a.mem, shy = isLit(w, t.x, t.z, t.radius); m.shyT = shy ? (m.shyT ?? 0) + c.dt : 0; const lit = isLit(w, a.x, a.z, a.radius); if (lit || m.shade) m.hideT = (m.hideT ?? 0) + c.dt; /* Liegt eine helle Bahn zwischen ihm und dem Ziel, flöhe er sonst ohne Ende davor */ const bold = m.shyT >= SHY || m.hideT >= SHY;
+  if (!bold && lit) {
     if (!(now < (m.shadeUntil ?? 0)) || !m.shade) { m.shade = shadeNear(w, a, t); m.shadeUntil = now + 0.6; if (m.shade && !(now < (m.fled ?? 0))) { m.fled = now + 3; w.emit({ type: 'fx', fx: 'moth_flutter', x: a.x, z: a.z, r: 1, element: 'poison' }); } }
     if (m.shade) { if (dist(a.x, a.z, m.shade.x, m.shade.z) > 0.4) { walkTo(w, a, m.shade.x, m.shade.z, 1.2); return; } m.shade = null; }
   } else m.shade = null;
@@ -53,9 +53,9 @@ brain('night_moth', (c) => {
     if (c.gap > 7) { const h = angleTo(a.x, a.z, t.x, t.z), k = 1.4; if (!isLit(w, a.x + Math.sin(h) * k, a.z + Math.cos(h) * k, a.radius)) { approach(c, 0.8); return; } }
     orbit(c, Math.max(3.4, c.gap), 0.7); const i = a.intent, l = hypot(i.mx, i.mz) || 1; if (isLit(w, a.x + (i.mx / l) * 0.9, a.z + (i.mz / l) * 0.9, a.radius)) { i.mx = i.mz = 0; m.orbitSide = -(m.orbitSide ?? 1); } return;
   }
-  if (c.gap > 1.8 && requestSlot(c)) { if (w.rng.chance(0.4) && use(c, 'nm_dust', [0.9, 1.7])) { m.shyT = 0; return; } if (use(c, 'nm_dive', [0.9, 1.7])) { m.shyT = 0; return; } }
+  if (c.gap > 1.8 && requestSlot(c)) { if (w.rng.chance(0.4) && use(c, 'nm_dust', [0.9, 1.7])) { m.shyT = m.hideT = 0; return; } if (use(c, 'nm_dive', [0.9, 1.7])) { m.shyT = m.hideT = 0; return; } }
   if (m.lastCast === 'nm_sting' || m.lastCast === 'nm_dive') { m.lastCast = ''; m.upUntil = now + 1.1; } if (now < (m.upUntil ?? 0)) return orbit(c, 3.6, 1);
-  if (requestSlot(c) && use(c, 'nm_sting', [0.6, 1.3])) { m.shyT = 0; return; }
+  if (requestSlot(c) && use(c, 'nm_sting', [0.6, 1.3])) { m.shyT = m.hideT = 0; return; }
   if (!holdsSlot(c)) return orbit(c, 3.4 + (a.id % 3) * 0.5, 0.9); press(c, 3.4);
 });
 

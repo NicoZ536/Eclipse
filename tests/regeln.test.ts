@@ -38,6 +38,10 @@ describe('Gegner', () => {
       for (const a of w.state.actors) if (a.team === 'foes' && a.radius > 0.85 && !a.dead && a.mem.alert && !seen.has(a.id)) { seen.add(a.id); if (navOf(w).pathLength(a.x, a.z, at.x, at.z, a.radius) === Infinity) shut.push(`${a.defId} ${a.x.toFixed(1)},${a.z.toFixed(1)}`); } } });
     expect(seen.size).toBeGreaterThan(0); expect(shut).toEqual([]);
   }, 60000);
+  it('Nachtfalter flattern nicht ohne Ende vor einer hellen Bahn, die Welle an der Glocke geht zu Ende', () => {
+    const m = MISSIONS.find((x) => x.id === 'morning_bell')!, s = specOf(m, 101), r = playRun({ region: m.site.region, seed: s.seed, cls: 'shade', companion: 'c_healer', level: m.level + 3, quest: s.quest, bot: NORMAL, maxMin: 16 });
+    expect(r.phase).not.toBe('active');
+  }, 60000);
   it('kommen an einer Ecke vorbei, auch wenn der Held dabei umherläuft', () => {
     // Fundstelle: Der Ritter drückte im Hammerwerk ohne Ende gegen einen Amboss, weil jede Bewegung des Helden die Zählung seines Stillstands von vorn begann
     const m = MISSIONS.find((x) => x.id === 'ash_hammer')!, w = new World({ ...spec('ashlands', specOf(m, 101).seed), quest: specOf(m, 101).quest }); w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); w.state.gates.forEach((g) => (g.closed = false)); w.state.actors = w.state.actors.filter((a) => a.team !== 'foes');
