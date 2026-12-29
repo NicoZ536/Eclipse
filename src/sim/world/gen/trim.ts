@@ -93,6 +93,10 @@ function brim(m: LevelMap): LevelMap {
   props.forEach((s, n) => { const p = m.props[n]!; if (!s) return; if (home(p) && !SPANS.test(p.kind) && s.shape.reach * s.scale < (pools ? 2.4 : 1.7) && !(pools && SHORE.test(p.kind)) && !used.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3) && near(s)) late.push({ s, put: (x, z) => to.set(n, { ...p, x, z }) }); else all.add(s); });
   things.forEach((s, n) => { const i = m.interactables[n]!; if (!s) return; if ((i.kind === 'breakable' || i.kind === 'resource' || i.kind === 'lore') && !i.data.event && home(i) && (near(s) || used.some((o) => o !== i && o.kind === 'landing' && jammed(s, thingSpot(o)!)))) late.push({ s, put: (x, z) => moved.set(i, { x, z }) }); else all.add(s); }); if (!late.length) return m;
   for (const { s, put } of late) { const { x, z } = s; let ok = false; for (const r of s.thing ? [...INCHES, 1.7, 2.3, 3] : INCHES) { for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; ok = home(s) && !near(s) && all.free(s, HINT); } if (ok) break; } if (ok) put(s.x, s.z); else { s.x = x; s.z = z; } all.add(s); }
+  /* Kein Stück darf beim Rücken einen Durchgang zustellen: Dann bleibt alles Feste, wo es stand */ if ([...to].some(([n]) => m.props[n]!.collide > 0)) {
+    const seen = walked(m), after = walked(swap(m, to)), shut = [...m.interactables, ...m.rooms].filter((g) => nearby(m, seen, g) && !nearby(m, after, g)); let cut = 0; for (let i = 0; i < seen.length; i++) if (seen[i] && !after[i]) cut++;
+    if (shut.length || cut > 60) for (const n of [...to.keys()]) if (m.props[n]!.collide > 0) to.delete(n);
+  }
   const next = to.size ? swap(m, to) : m; return moved.size ? { ...next, interactables: next.interactables.map((i) => ({ ...i, ...moved.get(i) })) } : next;
 }
 /** Bewuchs darf ineinander wachsen, eingefasste Beete nicht: Ein verstreutes, das in ein anderes ragt, entfällt. Schilf wächst nicht mitten aus Dielen. */
