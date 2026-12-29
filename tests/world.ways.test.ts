@@ -11,7 +11,6 @@ import type { LevelMap, MapRoom } from '../src/contracts/sim';
 import { integrate } from '../src/sim/movement';
 import { generateLevel } from '../src/sim/world/generator';
 import { flood, walkMask } from '../src/sim/world/gen/validate';
-import { bars } from '../src/sim/world/shared';
 
 /** Helden messen 0,45 m; etwas Luft, damit niemand schrammen muss */
 const BODY = 0.5;
