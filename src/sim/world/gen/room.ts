@@ -36,7 +36,7 @@ export function inWall(g: Pick<Ground, 'w' | 'h' | 'solid'>, s: Spot): boolean {
   return hit * (SIZE * s.scale) ** 2 > LEAN;
 }
 /** Bauten und Wahrzeichen, an denen Regeln oder Wege hängen: Sie stehen, wo ihre Szene sie hinstellt */
-export const FIXED = /^(b_|lighthouse$|farmhouse$|buried_colossus$|wind_stone$|giant_ribs$|frozen_fountain$|ship_stern$|bell_tower$|drop_hammer$|plinth$|straw_mat$|hammer_pad$|jetty$|boat$)/;
+export const FIXED = /^(b_|lighthouse$|farmhouse$|buried_colossus$|wind_stone$|giant_ribs$|frozen_fountain$|ship_stern$|bell_tower$|drop_hammer$|plinth$|straw_mat$|hammer_pad$|jetty$|boat$|great_nail$|toll_gate$|dome_ribs$|tower_door$|ship_hull$|stage_arch$)/;
 /** Wahrzeichen, die eine gezeichnete Karte selbst gesetzt hat: Sie bleiben, alles andere weicht ihnen */ export const LANDMARKS = new WeakSet<PropPlacement>();
 /** Fundstücke, an deren genauem Platz nichts hängt */ const LIGHTWEIGHT = new Set<string>(['lore', 'resource']);
 /** Ringe um den alten Platz, der Reihe nach weiter weg: Meist genügt eine Handbreit; nur wo alles voll ist, geht es an eine freie Stelle in der Nähe */

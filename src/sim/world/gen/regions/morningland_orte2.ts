@@ -81,12 +81,12 @@ export const LANTERN: ValeLook = {
       tall: [['arch', 5.2, -6, -0.2, 1, 0], ['statue', 9.8, -4.2, -0.5, 1.5, 1]],
       set: [['candles', 1.6, -5.6, 0, 1.2, 0], ['candles', 7.4, -3.4, 0, 1.2, 1], ['lantern', 7.8, 1.4, 0, 1.1, 0], ['lantern', -7.4, -1.6, 0, 1.1, 0], ['garden_bench', 6.6, 4.6, -2.2, 1, 1], ['urn', -6.4, 3.8, 0, 1.2], ['flower_bed', -8.2, 1.4, Q, 1, 2]],
     }),
-    // Die letzte Kutsche ist längst fort. Die Leute sitzen immer noch da
+    // Die letzte Kutsche fährt heute nicht mehr. Die Leute sitzen immer noch da
     A: platz('Die Haltestelle der Kutschen', {
       umriss: [[0, 0, 12.8, 8.2, 0.05], [2, -4, 8, 5, 0]], rau: 0.6,
       mark: [6.6, -1.6],
       floor: [[G.path, 0, 1, 14, 3, 0.4, 0.05], [G.stone, 3.6, -4.8, 6.4, 2.6, 0.2], [G.dirt, -8, 5, 4, 2, 1, 0, 'rund']],
-      tall: [...([1.2, 5] as const).map((r, i): Piece => ['prop_beam', r, -6.6, 0, 1.3, i % 2]), ['cart', 10.8, -4.6, 0.3, 1.5, 1]],
+      tall: [...([1.2, 5] as const).map((r, i): Piece => ['prop_beam', r, -6.6, 0, 1.3, i % 2]), ['coach', 10, -3.4, 0.15, 1.35, 0]],
       set: [['garden_bench', 0.6, -4.8, 0, 1.1, 2], ['garden_bench', 3.2, -4.8, 0, 1.1, 0], ['garden_bench', 5.8, -4.8, 0, 1.1, 1], ['lantern', 7.8, -5, 0, 1.2, 2], ['barrel', -11.4, 3.6, 0, 1.1, 0], ['log', -8.4, 5.6, 0.2, 0.8, 0], ['banner_torn', 11.6, 1.8, -0.4, 1, 0], ['urn', 10.8, 4.4, 0, 1.1]],
       tuch: [[-3.6, -2.8], [10.4, 3.2], [-8.4, 2.8], [1.4, 6]],
     }),

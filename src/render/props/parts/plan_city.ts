@@ -1,0 +1,2 @@
+import '../landmarksCity';
+export {};

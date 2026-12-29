@@ -220,6 +220,12 @@ export type PropKind =
   | 'cellar_door' | 'prop_beam' | 'bunk' | 'candle_wall' | 'chalk_wall' | 'dug_earth'
   // Das Land im Morgen
   | 'cloth_line' | 'wheat' | 'haystack' | 'apple_tree' | 'flower_bed' | 'farmhouse' | 'sun_gate' | 'garden_bench' | 'loom' | 'long_table' | 'greenhouse_wall' | 'sundial' | 'swing' | 'beehive'
+  // Wahrzeichen: Stadt und Handwerk
+  | 'printing_press' | 'wine_press' | 'kettledrums' | /** erhöhtes Pult mit drei hohen Lehnen */ 'judge_seat' | /** Bühnenportal: 0 mit Vorhang, 6 m · 1 offen, 12 m bei Größe 1,2 */ 'stage_arch' | /** halb herabgelassenes Fallgitter */ 'portcullis' | /** Sänfte */ 'palanquin' | 'gallows'
+  // Wahrzeichen: Aschelande und Wüste
+  | 'coal_tower' | 'salt_hill' | /** 0 stehend · 1 liegend */ 'donkey' | /** Zolltor mit zwei Türmen, 8 m Durchfahrt bei Größe 1,25 */ 'toll_gate' | /** Kuppelgerippe, 14 m bei Größe 1,5 */ 'dome_ribs' | /** Tür des Leuchtturms mit Freitreppe */ 'tower_door' | /** aufgerissener Schiffsrumpf, 14 m bei Größe 1,5 */ 'ship_hull' | /** verhängter Standspiegel */ 'veiled_mirror'
+  // Wahrzeichen: Zuflucht, Land im Morgen, Himmelskette, Unterstadt
+  | 'bread_oven' | /** Stein der Fortgegangenen */ 'memorial_stone' | /** großes Lesepult mit aufgeschlagenem Buch */ 'grand_lectern' | 'scarecrow_post' | 'coach' | /** Holzhund auf Rädern neben Kinderschuhen */ 'toy_dog' | 'hammock' | /** der große Nagel der Himmelskette */ 'great_nail' | /** Lastenkorb am Seil */ 'cargo_basket' | /** offene Bodenklappe */ 'trapdoor'
   // Heimatbasis: Gebäude (scale = 1, variant = Ausbaustufe 0..3)
   /** Altar der vier Wege am Weiher */ | 'path_altar'
   | 'b_smithy' | 'b_archive' | 'b_sanctuary' | 'b_market' | 'b_training' | 'b_portal';

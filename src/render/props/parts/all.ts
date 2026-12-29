@@ -5,3 +5,6 @@ import './plan_doors';
 import './plan_morning';
 import './plan_sea';
 import './plan_under';
+import './plan_city';
+import './plan_waste';
+import './plan_home';

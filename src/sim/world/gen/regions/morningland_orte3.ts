@@ -16,7 +16,7 @@ export const SCARECROW: ValeLook = {
     S: platz('Der leere Pfahl', {
       umriss: [[0, 0, 10, 7.4, 0]], rau: 0.7,
       floor: [[G.dirt, -1, -5.6, 3, 1.8, 0.8, 0, 'rund'], ...stapfen(6, 0, -3.6, 8, 2)],
-      tall: [['banner_torn', -1, -6.6, 0, 1.6, 0], ['haystack', -7.6, -5.4, 0.3, 1.4, 1]],
+      tall: [['scarecrow_post', -1, -7.1, 0, 1.5, 0], ['haystack', -7.6, -5.4, 0.3, 1.4, 1]],
       set: [...korn(2.6, -7, 9.6, -4.8), ...korn(-9.8, 1.4, -6.2, 6.8), ['sacks', -3.4, -6, 0.5, 0.9], ['fence', -8.6, -1.6, 1.3, 1, 2], ['weapon_rack', 7.4, -2.6, -0.5, 0.9, 2]],
     }),
     // Der größte Schober des Tals, und jemand ist mitten hindurchgelaufen
@@ -214,7 +214,7 @@ export const SLEEPLESS: ValeLook = {
     B: platz('Der Platz mit der Hängematte', {
       umriss: [[-0.6, 0, 11.8, 8, 0, 'rund'], [5, -4, 7, 4.4, 0]],
       floor: [[G.moss, 5, -4, 6, 3, 1.2, 0, 'rund'], [G.dirt, -7, 3, 3, 2.4, 1, 0, 'rund'], [G.path, 3, 2, 6, 2, 0.9, 0.2, 'rund']],
-      tall: [['laundry', 5.6, -4, -0.1, 1.15], ['apple_tree', 1, -6.6, 0.2, 1.4, 1], ['apple_tree', 10.4, -6, 1, 1.4, 0]],
+      tall: [['hammock', 5.4, -4.2, -0.08, 1.25], ['apple_tree', 1, -6.6, 0.2, 1.4, 1], ['apple_tree', 10.4, -6, 1, 1.4, 0]],
       set: [['fur_rug', 5.6, -1.8, 0.2, 0.9, 1020], ['urn', 8.6, -2.4, 0, 1], ['campfire', -7.4, 2.4, 0, 0.9, 1], ['log', -8.8, -0.6, 0.6, 0.7, 0], ['log', -6, 4.8, 0.3, 0.7, 1], ['lantern', -8, -3, 0, 1.1, 0], ['stump', -9, 3.8, 0.3, 1, 0]],
       tuch: [[10, 0.4], [-4.4, 0.4], [2.2, 5.4]],
     }),

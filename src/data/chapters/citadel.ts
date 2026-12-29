@@ -283,7 +283,7 @@ export const citadel: ChapterDef = {
       why: 'Für so viele Leute reicht Brannocs Suppe nicht mehr. Die Akolythen haben Mehl, Hefe und einen riesigen Backofen. Backt dort Brot für den Hof!',
       mark: { look: 'flour_sacks', prompt: 'Zutat einpacken', hold: 1.2 },
       keep: {
-        look: 'hearth', fire: true, stock: 'firewood', waves: 4, name: 'Der Backofen', short: 'Ofen', bring: 'Bringt Mehl und Hefe zum Backofen', start: 'Heizt den Backofen an', prompt: 'Ofen anheizen',
+        look: 'bread_oven', fire: true, stock: 'firewood', waves: 4, name: 'Der Backofen', short: 'Ofen', bring: 'Bringt Mehl und Hefe zum Backofen', start: 'Heizt den Backofen an', prompt: 'Ofen anheizen',
         seen: 'Der Ofen brennt, und das erste Brot ist drin! Folgt dem Pfeil, von dort kommen sie!', feed: 'Holz nachlegen', fell: 'Der Ofen ist aus. Heizt ihn wieder an!', again: 'Heizt den Ofen wieder an', retry: 'Ofen wieder anheizen',
         lost: 'Der Ofen ist kalt, und der Teig ist verdorben. Der Auftrag ist gescheitert.', boon: 'Frisches Brot gibt Kraft',
       },

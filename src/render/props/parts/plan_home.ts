@@ -1,0 +1,2 @@
+import '../landmarksHome';
+export {};

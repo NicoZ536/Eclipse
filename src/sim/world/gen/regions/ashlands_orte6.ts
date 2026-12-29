@@ -1,8 +1,17 @@
 /** Handgesetzte Orte der Aschelande, sechster Teil: Irrgarten, Sternwarte, Salzsee, Ziegelei, Karawanserei. Aufbau: orte_kit.ts. */
 import { G, SOLID, arch, band, bend, blob, court, lake, rails, sdBox, sdCircle, square, thaw, type Look, type RoomCtx } from './ashlands_kit';
-import { amWeg, ort, reihe, type Piece } from './orte_kit';
+import { exact } from '../../../../core/exact';
+import type { Plan } from '../plan';
+import type { Stage } from '../stage';
+import { amWeg, offWay, ort, reihe, type Piece } from './orte_kit';
 
 const Q = Math.PI / 2;
+/** Das Kuppelgerippe über der Mitte. Es dreht sich so, dass alle Wege zwischen seinen vier Füßen hindurchführen. */
+const gerippe = (s: Stage, plan: Plan) => {
+  const scale = 1.5, foot = 4.55 * scale; let best = 0, most = -1;
+  for (let i = 0; i < 12; i++) { const rot = (i / 12) * Q; let d = Infinity; for (let k = 0; k < 4; k++) { const a = rot + Math.PI / 4 + k * Q; d = Math.min(d, offWay(plan, s.w(exact.sin(a) * foot, exact.cos(a) * foot))); } if (d > most + 0.05) { most = d; best = rot; } }
+  s.put('dome_ribs', 0, 0, best, { scale, onLane: true, inSolid: true, tall: true });
+};
 /** Verbrannte Hecke im Raster der Karte um den ganzen Platz; Wege und Ziele hält die Karte selbst frei */
 const hecke = (x: RoomCtx, inset: number) => {
   const c = x.c, m = x.room, r = m.r - inset, n = Math.round(r / 0.95), bush = (dx: number, dz: number) => c.prop('thorns', m.x + dx, m.z + dz, { scale: c.rng.range(1.2, 1.4) });
@@ -109,8 +118,9 @@ export const TELESCOPE: Look = {
     E: ort('Unter der offenen Kuppel', {
       floor: [[G.tile, 0, 0, 12, 10.6, 0.1, 0, 'rund'], [G.stone, 0, 0, 8.4, 7.4, 0.1, 0, 'rund'], [G.wood, 0, 0, 6.8, 6, 0.1, 0, 'rund'], [G.stone, 0, 0, 5.6, 4.9, 0.1, 0, 'rund'], [G.tile, 0, 0, 3.2, 2.8, 0.1, 0, 'rund']],
       riss: [[SOLID.void, -8, 8, 4.4, 2.4, 0.35, 0, 'rund'], [SOLID.void, 9.6, 7.4, 4, 2.6, 0.35, 0, 'rund']],
-      tall: [['arch', 0, -6, 0, 1.2, 0], ['arch', 7, -4.6, -0.6, 1.2, 1], ['monolith', -4.4, -6.4, 0.3, 1.2, 0], ['pillar', 12, -0.6, 0, 1.4], ['archive_shelf', 4, -9, -0.2, 1, 1020]],
+      tall: [['pillar', 12, -0.6, 0, 1.4], ['archive_shelf', 4, -9, -0.2, 1, 1020]],
       set: [['drafting_table', 10.4, -3, -0.9, 1.1], ['book_pile', 9, -4.8, 0.4, 1, 1020], ['glass_orbs', -4, -7.4, 0.3, 1, 1], ['sundial', -10.6, 2, 1, 1.4], ['pillar_broken', -11.4, 4.4, 0.3, 1.3, 0], ['pillar_broken', 12.4, 3, 0.3, 1.3, 1], ['candles', 3, -6.6], ['candles', -2.6, -6.4], ['crate', 1.4, 11, 0.3, 1, 3]],
+      more(s, x) { gerippe(s, x.plan); },
     }),
   },
   legs(c, p) {
@@ -166,7 +176,7 @@ export const SALT: Look = {
     D: ort('Zwischen den Salzbergen', {
       mark: [-4.6, 4.4],
       floor: [[G.slab, 0, 0, 8, 6, 1, 0, 'rund'], [G.dirt, -5, 5, 4, 2.8, 1, 0, 'rund']],
-      tall: [['snow_drift', 5.8, -5, 0.3, 4.2, 0], ['snow_drift', 10, -1.4, 1.4, 3.2, 1], ['snow_drift', -7.4, -5.8, 2, 3.4, 2]],
+      tall: [['salt_hill', 4.6, -6.2, 0.1, 1.55], ['salt_hill', 10.4, -2, -0.5, 1.2], ['salt_hill', -6.8, -5.6, 0.4, 1.3]],
       set: [['snow_drift', 8.8, 4.6, 0.5, 2, 3], ['snow_drift', -9.8, 2.4, 1.5, 1.8, 1], ['sacks', 9, 1.6, 0.4], ['weapon_rack', 5.4, 7, 2.8], ['campfire', 2.4, 6.4, 0, 0.9, 1], ['banner_torn', -7.8, -2, 0.7, 1.2]],
     }),
     // Ein Schiff fuhr einst zu weit hinaus und fror im Salz fest. Unter den Platten ist Wasser
@@ -256,7 +266,7 @@ export const CARAVAN: Look = {
     S: ort('Der Karawanenweg', {
       floor: [[G.sand, 2, 1, 8, 5, 1.2, 0, 'rund'], [G.path, -3, -4, 3, 4, 0.8, 0.6]],
       tall: [['dune_tent', 9.4, -3.8, -0.7, 1.1, 0], ['cart', -10, 1.6, 1, 1.1, 0]],
-      set: [['sacks', -7.4, 4.4, 0.4], ['sacks', -6, 5.8, 1.1], ['crate', 3.8, -6.8, 0.2, 1, 3], ['crate', 2.2, -7.4, 0.4, 1, 2], ['campfire', 7, 4.4, 0, 0.9, 1], ['log', 5.2, 6.4, 0.5, 0.8, 0], ['lantern', 6, -5, 0, 1.2, 0], ['haystack', 8.8, 1, -0.6, 0.8]],
+      set: [['sacks', -7.4, 4.4, 0.4], ['sacks', -6, 5.8, 1.1], ['crate', 3.8, -6.8, 0.2, 1, 3], ['crate', 2.2, -7.4, 0.4, 1, 2], ['campfire', 7, 4.4, 0, 0.9, 1], ['log', 5.2, 6.4, 0.5, 0.8, 0], ['lantern', 6, -5, 0, 1.2, 0], ['donkey', -1.4, -7.2, 0.3, 1.1, 0], ['donkey', 7, 1.4, -0.5, 1.05, 0], ['donkey', -3, 7.3, 0.2, 1.05, 1], ['haystack', 9, 3, -0.6, 0.7]],
       more(_s, x) { arch(x, 8.6, 1.5); },
     }),
     // Ballen bis unter die Bögen. Zwischen ihnen lagert Öl für hundert Nächte
@@ -294,7 +304,7 @@ export const CARAVAN: Look = {
       floor: [[G.field, 5, -4, 6.4, 3.4, 0.4], [G.field, -8, 1, 3, 5, 0.6]],
       riss: [[SOLID.void, 8.4, 7, 2.6, 1.8, 0.35, 0, 'rund']],
       tall: [['farmhouse', 5.6, -7.8, -0.1, 0.85, 0]],
-      set: [['fence', 1.4, -4, Q, 0.9, 0], ['fence', 4.4, -3.4, Q, 0.9, 0], ['fence', 7.4, -3.4, Q, 0.9, 0], ['haystack', 3, -4.6, 0.2, 0.7], ['haystack', 10, -2.6, -0.6, 1], ['haystack', 6, -3.8, 0.2, 0.6], ['bath_tub', 9.6, 1.2, -1, 1, 1020], ['sacks', 10, 3, 0.4], ['cart', -9.6, -2, 0.6, 1, 0], ['barrel', -9.4, 1.6, 0, 1.1, 0]],
+      set: [['fence', 1.4, -4, Q, 0.9, 0], ['fence', 4.4, -3.4, Q, 0.9, 0], ['fence', 7.4, -3.4, Q, 0.9, 0], ['donkey', 5.4, -0.9, 0.3, 1.05, 0], ['haystack', 3, -4.6, 0.2, 0.7], ['haystack', 10, -2.6, -0.6, 1], ['haystack', 6, -3.8, 0.2, 0.6], ['bath_tub', 9.6, 1.2, -1, 1, 1020], ['sacks', 10, 3, 0.4], ['cart', -9.6, -2, 0.6, 1, 0], ['barrel', -9.4, 1.6, 0, 1.1, 0]],
     }),
     // Morgen früh geht es hier hinaus. Heute Nacht bleibt das Tor zu
     X: ort('Das Morgentor', {

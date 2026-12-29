@@ -74,7 +74,7 @@ export const STAIRS: Record<string, ChainLook> = {
         form: disc(14.6), ground: G.path, rings: 4,
         floor(d) { d.on(G.stone, disc(10.4), 0.3); d.on(G.ember, minus(disc(7), disc(5.8))); d.on(G.tile, disc(3.4)); d.on(G.wood, box(3.4, 5, -11.4, 1.6)); d.gap(disc(4.4, 4.6, -9.6), SOLID.wall); d.gap(wedge(9.8, 12, 2.05, 0.3)); d.gap(wedge(9.8, 12, 0.9, 0.34)); d.light(1, -4, '#ffc45a', 18, 13); },
         dress(d) {
-          d.put('obelisk', 4.6, -9.6, 0, { ...TALL, scale: 2.4, inSolid: true, onLane: true }); for (const [x, z] of [[-0.6, -7], [8, -4.6]] as const) d.put('brazier', x, z, 0, x > 0 ? DARK : {}); d.set(-4.4, -10.6, 0.3, ['banner', 0, 0], ['chain_pillar', -2.6, 0.6, 0.3, 1.3]);
+          d.put('great_nail', 4.6, -9.6, 0, { ...TALL, scale: 2.4, inSolid: true, onLane: true }); for (const [x, z] of [[-0.6, -7], [8, -4.6]] as const) d.put('brazier', x, z, 0, x > 0 ? DARK : {}); d.set(-4.4, -10.6, 0.3, ['banner', 0, 0], ['chain_pillar', -2.6, 0.6, 0.3, 1.3]);
           d.put('telescope', 12, -0.6, -1.2, { ...TALL, scale: 0.85 }); d.put('book_pile', 11.6, 2.4, -0.6); d.set(-12, 1.6, 1.5, ...bench); d.brim(['lantern', null, 'urn', null], 9, -0.9, 0.9, 1);
         },
       }),

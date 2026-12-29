@@ -40,7 +40,7 @@ export const TRAIL: ValeLook = {
       mark: [6.8, -2.6],
       floor: [[G.moss, 0, -4, 10, 5, 1.2, 0, 'rund'], [G.dirt, 0, -5, 4, 2.4, 0.8, 0, 'rund'], [G.path, 0, 3.4, 7, 2.4, 1, 0, 'rund']],
       tall: [['apple_tree', -1.4, -5.6, 0.2, 1.9, 1]],
-      set: [['garden_bench', -4.4, -4.6, 0.5, 1, 2], ['garden_bench', 2, -4.8, -0.3, 1, 0], ['lantern', 4.2, -6, -0.3, 1.1, 0], ['laundry', -10.4, -4.6, 0.8, 1], ['flower_bed', -11, 2.6, Q, 1, 1], ['rock_large', 11.4, -4.4, 0.3, 0.8, 2], ['bush', -9.6, 5.4], ['log', 10.4, 2.6, 0.5, 0.8, 1]],
+      set: [['garden_bench', -4.4, -4.6, 0.5, 1, 2], ['toy_dog', 0.8, -3.6, 0.1, 1.1, 0], ['garden_bench', 2.8, -5, -0.3, 1, 0], ['lantern', 4.6, -6.2, -0.3, 1.1, 0], ['laundry', -10.4, -4.6, 0.8, 1], ['flower_bed', -11, 2.6, Q, 1, 1], ['rock_large', 11.4, -4.4, 0.3, 0.8, 2], ['bush', -9.6, 5.4], ['log', 10.4, 2.6, 0.5, 0.8, 1]],
       tuch: [[-5.6, -1], [11, 0], [-8.4, 4], [2.4, 6.6]],
     }),
     // Ein Dach auf Pfosten, darunter Tisch und Fass: Hier wurde Pause gemacht, wenn es regnete

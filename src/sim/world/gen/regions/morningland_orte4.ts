@@ -169,7 +169,7 @@ export const NAMES: ValeLook = {
       umriss: [[0, 0, 11, 7, 0, 'rund'], [-5, -3, 6, 4.4, 0]], rau: 0.9,
       floor: [[G.stone, -5, -3, 3.4, 2, 0.5, 0, 'rund'], [G.moss, -7, 2, 4, 3, 1.2, 0, 'rund'], [G.path, 5, 0, 6, 2.6, 0.9, 0, 'rund']],
       tall: [['tree_twisted', -8.6, -5.4, 0.4, 1.25, 1], ['statue', 1.4, -6.8, -0.1, 1.4, 0]],
-      set: [['garden_bench', -5, -3.8, 0.2, 1.5, 0], ['blocks', -2.8, -3, 0.5, 0.55, 0], ['flower_bed', -7.8, -1.8, 0.8, 1, 0], ['flower_bed', -2.4, -5.4, -0.1, 1, 2], ['gravestone', -8.4, 2.4, 0.8, 1.1, 2], ['gravestone', -7.4, 4.6, 0.6, 1.1, 1], ['candles', -6.4, 3, 0, 1, 1], ['rock_large', 8.6, 5, 0.4, 0.7, 2]],
+      set: [['garden_bench', -5, -3.8, 0.2, 1.5, 0], ['toy_dog', -2.4, -2.8, 0.2, 1.15, 0], ['flower_bed', -7.8, -1.8, 0.8, 1, 0], ['flower_bed', -2.4, -5.4, -0.1, 1, 2], ['gravestone', -8.4, 2.4, 0.8, 1.1, 2], ['gravestone', -7.4, 4.6, 0.6, 1.1, 1], ['candles', -6.4, 3, 0, 1, 1], ['rock_large', 8.6, 5, 0.4, 0.7, 2]],
       tuch: [[-3.4, 0.6], [3, -3.6], [-4, 5]],
     }),
     // Neun Steine im Halbkreis haben einen Namen, der große in der Mitte noch nicht

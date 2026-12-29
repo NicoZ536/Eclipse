@@ -67,7 +67,7 @@ export function aroundStones(c: MapCanvas) {
 /** Zum Schluss: Vor Kurbeln und Spiegeln steht nichts Hohes, und niemand bleibt an ihnen hängen. */
 export function clearView(c: MapCanvas) {
   const list = c.interactables.filter((i) => i.kind === 'crank' || i.kind === 'stand_mirror'), kept = c.interactables.filter(FIXED), low = new Set<PropKind>(['rock', 'rubble', 'urn', 'crate', 'barrel', 'pillar_broken', 'log', 'coffin', 'table', 'fence']);
-  c.removeProps((p) => p.collide > 0 && !isStone(p) && p.kind !== 'lighthouse' && !kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3) && list.some((i) => {
+  c.removeProps((p) => p.collide > 0 && !isStone(p) && p.kind !== 'lighthouse' && p.kind !== 'tower_door' && !kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3) && list.some((i) => {
     if (dist(i.x, i.z, p.x, p.z) > 9) return false; const dx = p.x - i.x, dz = p.z - i.z, al = (dx + dz) * 0.7071; return (!low.has(p.kind) && al > -0.3 && al < 4.2 && Math.abs(dx - dz) * 0.7071 < p.collide + 0.9) || bodiesOf(p).some((b) => bodyDist(b, i.x, i.z) < 1.1);
   }));
 }
@@ -102,7 +102,7 @@ export function headland(c: MapCanvas, p: Plan) {
   c.tint(wedge(BACK, 0.62, 0, 9), b, b.r + 10, SOLID.ruin); c.tint(wedge(FRONT, 1.02, 1.6, 15), b, b.r + 18, SOLID.void, 1.2);
 }
 /** Zwischen Arena und Turmtreppe bleibt der Blick frei */
-export function stairway(c: MapCanvas, p: Plan) { const b = p.boss, t = towerOf(p), l = dist(b.x, b.z, t.x, t.z), ux = (t.x - b.x) / l, uz = (t.z - b.z) / l; c.removeProps((q) => { if (q.kind === 'lighthouse' || q.kind === 'brass_lamp') return false; const dx = q.x - b.x, dz = q.z - b.z, along = dx * ux + dz * uz; return along > b.r - 4 && along < l + 1 && Math.abs(dx * uz - dz * ux) < 2.3; }); }
+export function stairway(c: MapCanvas, p: Plan) { const b = p.boss, t = towerOf(p), l = dist(b.x, b.z, t.x, t.z), ux = (t.x - b.x) / l, uz = (t.z - b.z) / l; c.removeProps((q) => { if (q.kind === 'lighthouse' || q.kind === 'tower_door' || q.kind === 'brass_lamp') return false; const dx = q.x - b.x, dz = q.z - b.z, along = dx * ux + dz * uz; return along > b.r - 4 && along < l + 1 && Math.abs(dx * uz - dz * ux) < 2.3; }); }
 /** Buchten neben langen Wegen; `bays` merkt sie sich, `dressBays` stellt sie zum Schluss voll. */
 const bays = new WeakMap<MapCanvas, (Pt & { r: number; rot: number })[]>();
 export function wayBays(c: MapCanvas, p: Plan, most = 8) {
