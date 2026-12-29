@@ -47,6 +47,7 @@ describe('Kapitelende', () => {
   it.each(['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'] as const)('%s: nach dem Boss läuft der Film, dahinter entsteht die Zuflucht', async (region) => {
     const reel = new Reel(), a = app(reel), id = `k_${region}` as FilmId; await boss(a, region); expect(reel.ready).toContain(id); expect(reel.seen).toEqual([]);
     a.returnToHub(); await calm(); expect(reel.seen).toEqual([id]); expect(a.screen).toBe('film'); expect(reel.cast!.hero.classId).toBe('guardian'); expect(reel.cast!.mate).toBeTruthy();
+    if (region === 'sanctum') { /* gleich danach geht Maera zu Joren; erst dieser Film übergibt an die Zuflucht */ expect(reel.how.handover).toBeUndefined(); reel.end(); await calm(); expect(reel.seen).toEqual([id, 's_joren']); }
     await reel.how.next; expect(a.screen).toBe('film'); reel.how.handover!(); expect(a.screen).toBe('game'); expect(a.session.state.run.phase).toBe('hub'); reel.end(); await calm(); expect(a.screen).toBe('game');
   });
   it('übersprungen geht es genauso ans Feuer, und der Film kommt nicht wieder', async () => { const reel = new Reel(), a = app(reel); await boss(a, 'woods'); a.returnToHub(); await calm(); reel.end('skipped'); await calm(); expect(a.screen).toBe('game'); expect(a.session.state.run.phase).toBe('hub'); a.enterHub(); await calm(); expect(reel.seen).toEqual(['k_woods']); });
