@@ -133,6 +133,7 @@ export class RiggedFigure implements Figure {
   /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }
   /** Zusatzknochen ohne eigene Kette, dazu jene, an denen ein solcher hängt */ private stiff: number[];
   /** Der Held ist nah: Gleich kann die Kamera heranfahren. `now`: Sie fährt schon; dann trägt die Figur ihr feinstes Netz, solange das gemeldet wird, auch wenn sie noch klein im Bild steht. So liegt der Wechsel vor der Fahrt und nicht mitten darin. Liefert, ob das Netz steht. */
+  /** Kommt gleich ins Bild (Filmschnitt): rechnet sofort wieder jedes Bild, sonst stünde die Figur nach dem Schnitt bis zu drei Bilder in der alten Haltung */ awake() { if (this.drawn >= 0) this.drawn = this.frame; }
   prepare(now = false): boolean { this.model.finer?.(); if (now) this.closeBy = this.frame; return closeReady(this.model); }
   private closeBy = -9;
   private stage: Stage = 1;

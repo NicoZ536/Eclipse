@@ -60,7 +60,7 @@ export class Puppet {
     if (this.held.length) { const S = this.fig.S, k = this.root.scale.x; for (const h of this.held) { this.fig.boneWorld(h.bone, h.o.position, h.off.x, h.off.y, h.off.z); this.root.getWorldQuaternion(q); h.o.quaternion.copy(q).multiply(S.q[h.bone]!).multiply(h.turn); void k; } }
   }
   /** Szene beginnt neu: Stoff und Haar fallen frisch von der Haltung aus */
-  reset() { this.follow.reset(); this.step = 0; this.cloth?.reset(); }
+  reset() { this.follow.reset(); this.step = 0; this.cloth?.reset(); this.fig.awake(); }
   private get cloth() { return (this.fig as unknown as { chains?: { reset(): void } }).chains; }
   dispose() { this.fig.dispose(); }
 }
