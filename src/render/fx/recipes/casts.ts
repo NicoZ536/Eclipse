@@ -56,8 +56,8 @@ function drawHit(st: Stage, a: Actor, d: AbilityDef, h: HitSpec, i: number, aim:
   } else if (s.k === 'rect') { if (!h.fx) thrust(st, a, aim, s.l + (s.offset ?? 0), Math.max(0.3, s.w * 0.42), col, el, heavy); }
   else {
     const off = s.k === 'circle' ? s.offset ?? 0 : 0, x = ox + Math.sin(aim) * off, z = oz + Math.cos(aim) * off;
-    if (d.anim === 'spin' || d.anim === 'sweep') { // Serien drehen als schmaler Bogen weiter, nur der Einzelschlag schließt den Kreis
-      const series = d.hits!.length > 2; k.slash(a.x, y * 0.9, a.z, aim + i * 2.4, s.r, series ? 3.5 : TAU, col, series ? 0.2 : 0.3, { side: series ? sd : side, tilt: 0.08 * side, width: series ? 0.24 : 0.4, hdr: foe ? 1.6 : 1.8, linger: series ? 0.15 : undefined }); if (i === 0) dust(k, a.x, a.z, s.r * 0.5, 9, 0.6); if (el !== 'physical') trail(st, a, aim, s.r, TAU, side, el); return; }
+    if (d.anim === 'spin' || d.anim === 'sweep') { // Serien drehen als schmaler Bogen weiter, nur der Einzelschlag schließt den Kreis; bei großen Gegnern höchstens 1,2 m hoch, sonst läge der Schwung in der Schrägsicht neben der Warnfläche
+      const series = d.hits!.length > 2; k.slash(a.x, foe ? Math.min(y * 0.9, 1.2) : y * 0.9, a.z, aim + i * 2.4, s.r, series ? 3.5 : TAU, col, series ? 0.2 : 0.3, { side: series ? sd : side, tilt: 0.08 * side, width: series ? 0.24 : 0.4, hdr: foe ? 1.6 : 1.8, linger: series ? 0.15 : undefined }); if (i === 0) dust(k, a.x, a.z, s.r * 0.5, 9, 0.6); if (el !== 'physical') trail(st, a, aim, s.r, TAU, side, el); return; }
     if (h.fx) return; // eigenes fx-Ereignis zeichnet
     if (d.slot === 'ultimate') return nova(st, el, x, z, s.r, 1.2);
     if (d.anim === 'slam' || d.anim === 'leap' || (el === 'physical' && heavy)) { k.slash(a.x, y, a.z, aim, Math.max(1.9, off + 0.7), 2.1, col, 0.22, { side: 1, tilt: 0.85, width: 0.36, hdr: 1.6 }); ground(st, x, z, s.r, el, heavy, a.scale > 1.5); return; }
