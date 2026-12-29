@@ -694,7 +694,7 @@ Alle 38 Bosse und fünf Zwischengegner, also auch die elf Hauptleute: 43 Figuren
 
 | Zeichen | Prüfung |
 |---|---|
-| B | Bilderbogen der letzten Phase auf dem ausgebesserten Stand: jede Fähigkeit kurz vor dem Treffer, beim Treffer und 0,26 s danach. Frühere Phasen sind gemessen, nicht einzeln angesehen |
+| B | Bilderbogen der letzten Phase auf dem Stand vor N10 (danach nur `gl_pole`, `at_hammer_chain`, `gu_chain`, `tw_aim` und `hv_push` erneut angesehen, der Rest neu gemessen): jede Fähigkeit kurz vor dem Treffer, beim Treffer und 0,26 s danach. Frühere Phasen sind gemessen, nicht einzeln angesehen |
 | S | Echtes Spiel mit Oberfläche auf 852x393 und 1600x900: Auftritt, Kampf in erster und späterer Phase, Phasenwechsel, Tod, Belohnung; sechs Bilder je Boss und Größe |
 | W | Messung in jeder Phase und Fassung: Waffe gegen Warnfläche und Warnfläche gegen Treffer in beide Richtungen, auch gegen Begleiter und zu viert |
 | Ü | Messung der Übergänge in Schritten von 1/120 s: Handlung in Handlung, Taumeln beim Ausholen und im Schlag, Phasenwechsel, Losgehen |
