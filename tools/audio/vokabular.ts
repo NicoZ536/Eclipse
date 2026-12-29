@@ -267,8 +267,8 @@ const ui = (): Row[] => Object.entries(UI_SOUND).map(([name, [n]]) => ({ kind: '
 /** Film: Jede Einstellung hat ein Geräusch oder eine Stimme (Musik und Wind allein zählen nicht), jede Erschütterung ihren Schlag */
 function film(): Row[] {
   return Object.values(SCRIPTS).flatMap((s) => s.cuts.flatMap((c) => {
-    const on = (a: number, b: number) => a < c.at + c.dur && b > c.at, heard = [...s.cues.filter((x) => on(x.at, x.at + (x.dur ?? 0.8))).map((x) => x.snd), ...s.beds.filter((x) => !x.snd.startsWith('bed_') && on(x.at, x.to)).map((x) => x.snd), ...s.voice.filter((x) => on(x.at, x.at + x.dur)).map((x) => `Stimme ${x.name}`)];
-    return [{ kind: 'Film', name: `${s.id} ${c.id}`, from: 'Einstellung', heard: [...new Set(heard)] }, ...(c.jolts ?? []).map((j) => ({ kind: 'Film', name: `${s.id} ${c.id}: Ruck bei ${j.t} s`, from: 'Erschütterung', heard: s.cues.filter((x) => x.at > c.at + j.t - 0.6 && x.at < c.at + j.t + 0.35).map((x) => x.snd) }))];
+    const on = (a: number, b: number) => a < c.at + c.dur && b > c.at, heard = [...s.cues.filter((x) => on(x.at, x.at + (x.dur ?? 0.8))).map((x) => x.snd), ...s.beds.filter((x) => !x.snd.startsWith('bed_') && on(x.at, x.to)).map((x) => x.snd)], told = s.voice.some((x) => on(x.at, x.at + x.dur));
+    return [{ kind: 'Film', name: `${s.id} ${c.id}`, from: 'Einstellung', heard: [...new Set(heard)], ...(told && !heard.length ? { quiet: 'hier spricht jemand' } : {}) }, ...(c.jolts ?? []).map((j) => ({ kind: 'Film', name: `${s.id} ${c.id}: Ruck bei ${j.t} s`, from: 'Erschütterung', heard: s.cues.filter((x) => x.at > c.at + j.t - 0.6 && x.at < c.at + j.t + 0.35).map((x) => x.snd) }))];
   }));
 }
 const fold = (rows: Row[]) => { const m = new Map<string, Row>(); for (const r of rows) m.set(r.name, r); return m; };

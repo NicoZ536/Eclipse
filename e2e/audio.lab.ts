@@ -172,7 +172,7 @@ export async function clues(speaker = false) {
 }
 
 /** Eigener Treffer mit allen Schichten durch das Mischpult; Lautheit der lautesten 100 und 400 ms, Mittel über `n` Anschläge */
-export async function strikes(n = 6) {
+export async function strikes(/* sechs streuten um ±0,3 dB */ n = 40) {
   const out: Record<string, { short: number; long: number }> = {}, bank = new Bank(BASE, new OfflineAudioContext(1, 1, SR)), me = { id: 1, defId: 'guardian', kind: 'player', x: 0, z: 0, look: { weapon: 'greatsword' }, stats: {}, stamina: 1 } as any, foe = { id: 2, defId: 'lost', kind: 'enemy' } as any;
   for (const x of ['tx_blade', 'bd_light', 'bd_heavy', 'bd_kill', 'bd_low', 'mt_bone', 'cs_guardian', 'tl_kill', 'en_lost_hurt']) await bank.load(x);
   for (const [name, stop] of [['leicht', 0.05], ['schwer', 0.11], ['tödlich', 0.09]] as const) { const short: number[] = [], long: number[] = [];
