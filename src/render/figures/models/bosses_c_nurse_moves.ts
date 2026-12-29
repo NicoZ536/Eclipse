@@ -8,12 +8,12 @@ import { C, bakeClip, newPose, poseOf, sampleClip, type Clip, type ClipOpt, type
 import type { ExtraCtx } from '../model';
 import type { V3 } from '../core/rig';
 import { gesture } from './bosses_gesture';
+import { shop, type Work } from './wardens_craft';
 
 /** Weltnahe Richtung oder Lage ins Brustsystem, p = Summe der Nickwinkel von Hüfte, Rücken, Brust */
 const W = (p: number, x: number, y: number, z: number): V3 => [x, y * Math.cos(p) + z * Math.sin(p), z * Math.cos(p) - y * Math.sin(p)];
 export const ease = (x: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const sway = (p: Pose, u: number, at: number, c: number, a: number, w = 7, d = 2) => { if (u > at) p[c]! += a * Math.sin((u - at) * w) * Math.exp(-(u - at) * d); };
-const strike = (heft: number, o: ClipOpt = {}): ClipOpt => ({ strike: true, heft, blend: 0.14, ...o });
 
 // ---------------------------------------------------------------- Haltungen
 export const STANCE1: StanceOverride = { hip: [0, -0.02, 0], hipR: [0.04, -0.1, 0], spine: [0.12, 0, 0.02], chest: [0.12, 0.03, 0.02], head: [-0.4, 0.1, 0.05], R: W(0.28, -0.42, -0.6, 0.44), dR: W(0.28, -0.14, 0.87, 0.47), L: W(0.28, -0.27, -0.38, 0.52), dL: [-1, 0, 0.2], fR: [0, 0, -0.06], fL: [0.01, 0, 0.1] };
@@ -59,6 +59,14 @@ const WHISTLE: Key[] = [
   { u: 1.06, R: W(0.0, -0.44, -0.54, 0.4), dR: W(0, -0.1, 1, 0.08), L: W(0, -0.34, 0.26, 0.42), dL: [-0.4, 0.9, 0], hip: [0, 0.03, -0.03], hipR: [-0.04, -0.1, 0], spine: [-0.03, 0, 0], chest: [-0.08, 0.04, 0], head: [-0.56, 0.04, 0] },
   { u: 1.6, R: W(0.0, -0.44, -0.54, 0.4), dR: W(0, -0.1, 1, 0.08), L: W(0, -0.32, 0.26, 0.42), dL: [-0.4, 0.9, 0], hip: [0, 0.03, -0.03], hipR: [-0.04, 0, 0], spine: [-0.03, 0.06, 0], chest: [-0.08, 0.1, 0], head: [-0.54, -0.2, 0] },
   { u: 2.1, L: W(0.16, 0.7, 0.18, 0.56), dL: [0.3, 0.6, 0.6], spine: [0.08, 0.14, 0], chest: [0.06, 0.2, 0], head: [-0.4, 0.1, 0.06] }, { u: 2.5, L: W(0.26, 0.42, -0.3, 0.6), dL: [-0.4, 0.2, 0.8], spine: [0.1, 0.04, 0], chest: [0.1, 0.06, 0] }];
+/** Der leere Schlitten: holt mit der Decke am langen Arm weit hinten aus und zeigt ihm quer durch den Hof die Bahn, als hielte sie noch die Zügel */
+const REINS: Key[] = [
+  { u: 0.42, L: [0.72, -0.1, 0.1], dL: [0.6, 0.2, 0.4], R: W(0.1, -0.5, -0.48, 0.46), dR: W(0.1, -0.12, 1, 0.1), hip: [0.07, -0.06, -0.03], hipR: [0.04, 0.3, -0.04], spine: [0.08, 0.2, -0.04], chest: [0.04, 0.28, -0.06], head: [-0.24, -0.1, 0.1] },
+  { u: 0.86, L: [0.74, 0.3, -0.4], dL: [0.5, 0.7, -0.3], R: W(0.0, -0.46, -0.44, 0.52), dR: W(0.0, -0.06, 1, 0.14), hip: [0.13, -0.1, -0.08], hipR: [0, 0.56, -0.06], spine: [0.02, 0.34, -0.08], chest: [-0.06, 0.5, -0.12], head: [-0.2, -0.1, 0.16] },
+  { u: 1.06, L: [0.2, 0.2, 0.92], dL: [0, 0.3, 1], R: W(0.1, -0.6, -0.42, 0.3), dR: W(0.1, -0.2, 0.97, 0.06), hip: [-0.02, -0.12, 0.08], hipR: [0.08, -0.04, 0], spine: [0.1, -0.06, 0], chest: [0.08, -0.08, 0], head: [-0.36, 0.1, 0] },
+  { u: 1.36, L: [-0.5, 0.06, 0.74], dL: [-0.8, 0.1, 0.5], R: W(0.1, -0.72, -0.36, 0.08), dR: W(0.1, -0.34, 0.94, 0), hip: [-0.12, -0.08, 0.08], hipR: [0.06, -0.46, 0.04], spine: [0.08, -0.32, 0.04], chest: [0.06, -0.46, 0.08], head: [-0.32, 0.7, 0] },
+  { u: 1.9, L: [-0.44, -0.2, 0.68], dL: [-0.7, 0, 0.6], hip: [-0.08, -0.04, 0.05], hipR: [0.04, -0.44, 0.02], spine: [0.06, -0.26, 0.02], chest: [0.04, -0.38, 0.04], head: [-0.3, 0.2, 0.08] },
+  { u: 2.5, L: [0.5, -0.4, 0.5], dL: [0.2, 0, 1], hipR: [0.03, -0.2, 0], spine: [0.04, -0.06, 0], chest: [0, -0.08, 0] }];
 /** Schwenkt die Laterne wie ein Weihrauchfass von hinten unten nach vorn, Glut fliegt */
 const THROW: Key[] = [
   { u: 0.5, R: [-0.66, -0.6, 0.1], dR: [-0.6, -0.5, 0.3], L: W(0.28, 0.12, -0.3, 0.6), hip: [0, -0.05, -0.05], hipR: [0.03, -0.3, 0], spine: [0.12, -0.16, 0], chest: [0.12, -0.24, 0], head: [-0.36, 0.44, 0] },
@@ -74,16 +82,19 @@ const TAP: Key[] = [
 /** Auftritt: über die Decke gebeugt, hebt den Kopf, leuchtet dem Gast ins Gesicht – ist es das Kind? –, nickt freundlich */
 const INTRO: Key[] = [
   { u: 0.01, R: W(0.62, -0.36, -0.62, 0.3), dR: W(0.62, -0.1, 1, 0.08), L: W(0.62, -0.3, -0.36, 0.5), hip: [0, -0.07, 0], hipR: [0.08, 0.1, 0], spine: [0.26, 0.05, 0.02], chest: [0.28, 0.08, 0.02], head: [0.26, 0.2, 0.14] },
-  { u: 0.3, R: W(0.62, -0.36, -0.62, 0.3), dR: W(0.62, -0.1, 1, 0.08), L: W(0.62, -0.28, -0.32, 0.5), hip: [0.02, -0.07, 0], hipR: [0.08, 0.1, 0.02], spine: [0.26, 0.05, -0.02], chest: [0.28, 0.08, -0.02], head: [0.28, 0.24, 0.18] },
+  { u: 0.09, R: W(0.62, -0.36, -0.62, 0.3), dR: W(0.62, -0.16, 1, 0.08), L: W(0.62, -0.3, -0.3, 0.5), hip: [0.09, -0.08, 0], hipR: [0.08, 0.14, 0.05], spine: [0.26, 0.07, 0.06], chest: [0.28, 0.12, 0.08], head: [0.24, 0.24, 0.22] },
+  { u: 0.2, R: W(0.62, -0.36, -0.62, 0.3), dR: W(0.62, -0.02, 1, 0.08), L: W(0.62, -0.28, -0.38, 0.5), hip: [-0.08, -0.08, 0], hipR: [0.08, 0.04, -0.05], spine: [0.26, 0.02, -0.06], chest: [0.28, 0.02, -0.08], head: [0.3, 0.16, -0.02] },
+  { u: 0.31, R: W(0.62, -0.36, -0.62, 0.3), dR: W(0.62, -0.1, 1, 0.08), L: W(0.62, -0.26, -0.26, 0.52), hip: [0.05, -0.09, 0], hipR: [0.08, 0.1, 0.03], spine: [0.28, 0.05, 0.03], chest: [0.3, 0.08, 0.03], head: [0.34, 0.26, 0.2] },
   { u: 0.44, R: W(0.4, -0.38, -0.5, 0.46), dR: W(0.4, -0.12, 0.95, 0.26), L: W(0.4, -0.12, -0.44, 0.48), hip: [0, -0.04, 0], hipR: [0.06, 0, 0], spine: [0.17, 0.02, 0], chest: [0.17, 0.02, 0], head: [-0.36, 0.06, 0] },
   { u: 0.58, R: W(0.32, -0.22, 0.16, 0.86), dR: W(0.32, -0.04, 0.86, 0.5), L: W(0.32, 0.04, -0.4, 0.5), hip: [0, -0.02, 0.09], hipR: [0.08, -0.12, 0], spine: [0.12, -0.03, 0], chest: [0.12, -0.03, 0], head: [-0.42, 0.1, 0.22], fL: [0.02, 0, 0.16] },
-  { u: 0.74, R: W(0.34, -0.2, 0.18, 0.88), dR: W(0.34, 0, 0.86, 0.5), L: W(0.34, 0.04, -0.38, 0.5), hip: [0, -0.02, 0.1], hipR: [0.08, -0.12, 0], spine: [0.13, -0.03, 0], chest: [0.13, -0.03, 0], head: [-0.42, 0.06, -0.2], fL: [0.02, 0, 0.16] },
+  { u: 0.74, R: W(0.34, -0.2, 0.18, 0.88), dR: W(0.34, 0, 0.86, 0.5), L: W(0.34, 0.04, -0.38, 0.5), hip: [0, -0.02, 0.1], hipR: [0.08, -0.12, 0], spine: [0.13, -0.03, 0], chest: [0.13, -0.03, 0], head: [-0.42, 0.06, -0.2], fL: [0.02, 0, 0.16] }, { u: 0.8, head: [-0.44, 0.1, 0.12], R: W(0.34, -0.24, 0.1, 0.84) },
   { u: 0.86, R: W(0.38, -0.34, -0.3, 0.6), dR: W(0.38, -0.1, 0.9, 0.42), hip: [0, -0.06, 0.03], hipR: [0.08, -0.1, 0], spine: [0.15, 0, 0], chest: [0.15, 0, 0], head: [-0.02, 0.08, 0.06] }, { u: 0.94, head: [-0.36, 0.1, 0.05] }];
 /** Phase 2: hält die Haube noch fest, dann reißt der Sturm sie fort und die Amme richtet sich darin auf */
 const TEMPEST: Key[] = [
   { u: 0.1, R: W(0.5, -0.4, -0.4, 0.36), dR: W(0.5, -0.1, 1, 0), L: W(0.5, -0.12, 0.5, 0.42), dL: [-0.3, 0.9, 0.2], hip: [0, -0.1, -0.03], hipR: [0.1, 0.06, 0], spine: [0.2, 0.04, 0.03], chest: [0.22, 0.04, 0.03], head: [0.02, 0.1, 0.1] },
   { u: 0.26, R: W(0.6, -0.36, -0.42, 0.34), dR: W(0.6, -0.1, 1, 0), L: W(0.6, -0.14, 0.5, 0.4), dL: [-0.3, 0.9, 0.2], hip: [0, -0.16, -0.04], hipR: [0.12, 0.12, 0], spine: [0.25, 0.06, 0.05], chest: [0.26, 0.06, 0.05], head: [0.16, 0.1, 0.16] },
   { u: 0.35, R: W(-0.28, -0.66, 0.6, 0.2), dR: W(-0.28, -0.4, 0.95, 0), L: W(-0.28, 0.84, 0.36, 0.08), dL: [0.6, 0.6, 0.2], hip: [0, 0.06, -0.03], hipR: [-0.08, -0.1, 0], spine: [-0.12, 0, 0], chest: [-0.2, 0, 0], head: [-0.34, 0.1, 0.06], jaw: 1 },
+  { u: 0.45, hip: [0.08, 0.02, -0.06], hipR: [-0.06, 0.12, 0.06], spine: [-0.08, 0.08, 0.06], chest: [-0.12, 0.14, 0.08], head: [-0.3, -0.1, 0.12], R: W(-0.2, -0.74, 0.44, 0.24), L: W(-0.2, 0.8, 0.5, -0.1) }, { u: 0.56, hip: [-0.08, 0.08, 0.02], hipR: [-0.1, -0.24, -0.06], spine: [-0.14, -0.1, -0.06], chest: [-0.22, -0.18, -0.08], head: [-0.36, 0.3, -0.06], R: W(-0.32, -0.62, 0.72, 0.16), L: W(-0.32, 0.88, 0.16, 0.3) },
   { u: 0.68, R: W(-0.24, -0.7, 0.56, 0.24), dR: W(-0.24, -0.44, 0.92, 0.05), L: W(-0.24, 0.86, 0.3, 0.14), dL: [0.6, 0.6, 0.2], hip: [0, 0.07, -0.02], hipR: [-0.07, -0.16, 0], spine: [-0.1, -0.03, 0], chest: [-0.17, -0.04, 0], head: [-0.22, 0.16, 0.1], jaw: 1 },
   { u: 0.86, R: W(0, -0.62, -0.1, 0.5), dR: W(0, -0.3, 0.9, 0.3), L: W(0, 0.76, -0.16, 0.3), hip: [0, 0.02, 0.02], hipR: [0.02, -0.16, 0], spine: [0, -0.04, 0], chest: [-0.03, -0.04, 0], head: [-0.24, 0.12, 0.08] }];
 /** Phase 3: schlägt die Laterne auf, damit alles Feuer zum Kind kann, kauert darüber und steht verändert wieder auf */
@@ -111,14 +122,23 @@ const REST: Key[] = [
   { u: 0.72, R: W(0.4, 0.14, -0.44, 0.52), dR: [1, 0, 0.1], L: W(0.4, -0.3, -0.3, 0.5), hip: [0, -0.74, -0.1], hipR: [-0.06, 0.02, 0], spine: [0.22, 0.02, 0.02], chest: [0.24, 0.05, 0.02], head: [0.2, 0.16, 0.12], fR: [0.02, 0.02, -0.42, 1.25], fL: [-0.02, 0.02, -0.38, 1.25] },
   { u: 1, R: W(0.5, 0.16, -0.44, 0.5), dR: [1, 0, 0.1], L: W(0.5, -0.3, -0.3, 0.48), hip: [0, -0.74, -0.1], hipR: [-0.04, 0.02, 0], spine: [0.26, 0.02, 0.03], chest: [0.28, 0.06, 0.03], head: [0.4, 0.2, 0.22], fR: [0.02, 0.02, -0.42, 1.25], fL: [-0.02, 0.02, -0.38, 1.25] }];
 
-const wide = (keys: Key[]): Key[] => keys.map((k) => ({ ...k, u: k.u * 3 })), lullaby = (p: Pose, t: number, u: number) => { const k = ease(u, 0.3, 0.9) * (1 - ease(u, 2.1, 2.8)), a = Math.sin(t * 1.35), b = Math.sin(t * 1.35 - 0.5); p[C.hip]! += 0.055 * a * k; p[C.hipR + 2]! += 0.045 * a * k; p[C.spine + 2]! += 0.05 * b * k; p[C.chest + 2]! += 0.05 * b * k; p[C.head + 2]! += 0.06 * Math.sin(t * 1.35 - 1) * k; p[C.L + 1]! += 0.03 * Math.cos(t * 1.35) * k; };
-const gather = (p: Pose, t: number, u: number) => { if (u < 1) { const k = u * u; p[C.R]! += Math.sin(t * 31) * 0.01 * k; p[C.dR]! += Math.sin(t * 23) * 0.012 * k; } };
-export const CLIPS: ClipSet = {
-  sweep: { k: SWEEP, o: strike(0.7) }, attack1: { k: TAP, o: strike(0.4) }, attack2: { k: SWEEP, o: strike(0.6) }, attack3: { k: SLAM, o: strike(0.8) }, heavy: { k: SLAM, o: strike(0.9) }, slam: { k: SLAM, o: strike(0.9, { add: gather }) },
-  castGround: { k: GROUND, o: strike(0.35, { fullBody: true }) }, castUp: { k: RISE, o: { blend: 0.18, add: gather } }, cast: { k: THROW, o: strike(0.5) }, throw: { k: THROW, o: strike(0.5) }, channel: { k: LULL, o: { blend: 0.35, add: lullaby } }, summon: { k: WHISTLE, o: { blend: 0.2, add: (p, _t, u) => sway(p, u, 2.0, C.L + 1, 0.1, 12, 3) } },
-  roar: { k: wide(INTRO), o: { blend: 0.2, fullBody: true } }, shout: { k: WHISTLE, o: { blend: 0.2 } }, stagger: { k: KNEEL, o: { phased: false, dur: 1.4, fullBody: true, blend: 0.1, add: heavy } }, death: { k: REST, o: { phased: false, dur: 2.7, fix: true, hold: true, fullBody: true, blend: 0.18 } },
+const wide = (keys: Key[]): Key[] => keys.map((k) => ({ ...k, u: k.u * 3 })), /** wiegt sich von Fuß zu Fuß; alle paar Takte beugt sie sich über die Decke, dann sieht sie auf und singt in den Hof */ lullaby = (p: Pose, t: number, u: number) => {
+  const k = ease(u, 0.2, 0.5) * (1 - ease(u, 2.1, 2.8)), a = Math.sin(t * 1.35), b = Math.sin(t * 1.35 - 0.5), d = Math.sin(t * 1.35 - 1), n = Math.sin(t * 0.45 - 0.8), up = n > 0 ? n * n * (3 - 2 * n) : 0, low = n < 0 ? n * n * (3 + 2 * n) : 0;
+  p[C.hip]! += 0.1 * a * k; p[C.hip + 1]! += (0.03 * Math.cos(t * 2.7) - 0.02) * k; p[C.hipR + 1]! += 0.12 * b * k; p[C.hipR + 2]! += 0.07 * a * k; p[C.spine + 2]! += 0.08 * b * k; p[C.chest + 1]! += 0.14 * d * k; p[C.chest + 2]! += 0.08 * d * k; p[C.head + 2]! += 0.12 * Math.sin(t * 1.35 - 1.4) * k; p[C.L + 1]! += (0.06 * Math.cos(t * 1.35) + 0.08 * low) * k; p[C.R + 1]! += 0.05 * b * k; p[C.dR]! += 0.12 * d * k;
+  p[C.spine]! += (0.1 * low - 0.08 * up) * k; p[C.chest]! += (0.12 * low - 0.16 * up) * k; p[C.head]! += (0.2 * low - 0.5 * up) * k; p[C.head + 1]! -= 0.3 * up * k; p[C.jaw]! += up * k * (0.5 + 0.4 * Math.sin(t * 5)); p[C.R + 1]! += 0.22 * up * k;
 };
-export const MOVES: MoveSet = { intro: { k: INTRO, o: { phased: false, dur: 2.6, fullBody: true, blend: 0.05 } }, phase: { k: TEMPEST, o: { phased: false, dur: 3.2, fullBody: true, blend: 0.18 } }, stagger: { k: KNEEL, o: { phased: false, dur: 3.6, fullBody: true, blend: 0.1, add: heavy } } };
+/** Zuletzt wiegt sie die Decke noch, immer langsamer, bis sie still sitzt */
+const hush = (p: Pose, t: number) => { const k = ease(t, 1.7, 2.3) * (1 - 0.7 * ease(t, 3, 5)), a = Math.sin(t * 2.1), b = Math.sin(t * 2.1 - 0.6); p[C.hip]! += 0.03 * a * k; p[C.spine + 2]! += 0.06 * a * k; p[C.chest + 2]! += 0.07 * b * k; p[C.chest + 1]! += 0.05 * b * k; p[C.head + 2]! += 0.06 * Math.sin(t * 2.1 - 1.1) * k; p[C.L + 1]! += 0.03 * Math.cos(t * 2.1) * k; };
+const gather = (p: Pose, t: number, u: number) => { if (u < 1) { const k = u * u; p[C.R]! += Math.sin(t * 31) * 0.01 * k; p[C.dR]! += Math.sin(t * 23) * 0.012 * k; } };
+const A = shop(STANCE1).blow, own = (heft: number, o: Work = {}): Work => ({ raw: true, heft, fullBody: false, blend: 0.16, swing: 0.2, follow: 0.18, dip: 0.22, bold: 1.35, gaze: 0, ...o });
+/** Schwung mit der Laterne: Sie pendelt vor und zurück, ehe die Amme sie herumzieht */
+const SWINGS = A(SWEEP, own(0.7, { side: 1 })), SLAMS = A(SLAM, own(0.9, { add: gather })), THROWS = A(THROW, own(0.5, { side: 0.5 }));
+export const CLIPS: ClipSet = {
+  sweep: SWINGS, attack1: A(TAP, own(0.4)), attack2: SWINGS, attack3: SLAMS, heavy: SLAMS, slam: SLAMS,
+  castGround: A(GROUND, own(0.35, { fullBody: true, swing: 0.18 })), castUp: { k: RISE, o: { blend: 0.18, add: gather } }, cast: THROWS, throw: THROWS, channel: { k: LULL, o: { blend: 0.35, add: lullaby } }, summon: { k: WHISTLE, o: { blend: 0.2, add: (p, _t, u) => sway(p, u, 2.0, C.L + 1, 0.1, 12, 3) } },
+  roar: { k: wide(INTRO), o: { blend: 0.2, fullBody: true } }, shout: { k: WHISTLE, o: { blend: 0.2 } }, stagger: { k: KNEEL, o: { phased: false, dur: 1.4, fullBody: true, blend: 0.1, add: heavy } }, death: { k: REST, o: { phased: false, dur: 2.7, fix: true, hold: true, fullBody: true, blend: 0.18, add: hush } },
+};
+export const MOVES: MoveSet = { intro: { k: INTRO, o: { phased: false, dur: 2.6, fullBody: true, blend: 0.05 } }, phase: { k: TEMPEST, o: { phased: false, dur: 3.2, fullBody: true, blend: 0.18 } }, stagger: { k: KNEEL, o: { phased: false, dur: 3.6, fullBody: true, blend: 0.1, add: heavy } }, ed_sledge: A(REINS, own(0.4, { side: -1 })) };
 
 // ---------------------------------------------------------------- Fassungen der späteren Phasen
 type Table = Record<string, { k: Key[] }>;
@@ -150,6 +170,7 @@ const SECOND: Table = {
     { u: 2.1, L: [0.5, 0, 0.66], hip: [0, 0, 0.05], hipR: [0.03, -0.18, 0], spine: [0.02, -0.08, 0], chest: [0, -0.1, 0], head: [-0.3, 0.2, 0] }] },
   roar: { k: wide(TEMPEST) }, phase: { k: TEMPEST },
 };
+{ const B2 = shop(STANCE2).blow; for (const n of ['sweep', 'slam', 'throw'] as const) SECOND[n] = B2(SECOND[n]!.k, own(1, { bold: 1.25 })); }
 SECOND.cast = SECOND.throw!; SECOND.attack2 = SECOND.sweep!; SECOND.heavy = SECOND.attack3 = SECOND.slam!;
 /** Phase 3: links nur noch die Decke, rechts rohe Hiebe von oben */
 const THIRD: Table = {
@@ -169,8 +190,15 @@ const THIRD: Table = {
   summon: { k: [ // keine Hand frei: stößt den Stab auf und ruft
     { u: 0.86, R: W(0.4, -0.5, 0.0, 0.46), dR: W(0.4, -0.12, 1, 0), hip: [0, -0.04, -0.02], spine: [0.18, 0.04, 0.05], chest: [0.18, 0.04, 0.05], head: [-0.5, 0, 0.16] }, { u: 1.06, R: W(0.5, -0.42, -0.56, 0.42), dR: W(0.5, -0.08, 1, 0.08), hip: [0, -0.13, 0], spine: [0.2, 0.04, 0.05], chest: [0.2, 0.04, 0.05], head: [-0.76, 0, 0.1] },
     { u: 1.8, R: W(0.4, -0.42, -0.56, 0.42), dR: W(0.4, -0.08, 1, 0.08), hip: [0, -0.1, 0], spine: [0.16, 0.04, 0.05], chest: [0.16, 0.04, 0.05], head: [-0.8, -0.3, 0.1] }, { u: 2.3, head: [-0.74, 0.24, 0.12] }] },
+  ed_sledge: { k: [ // keine Hand frei: zieht die Bahn mit der offenen Laterne selbst durch den Schnee
+    { u: 0.42, R: [-0.7, -0.4, 0.2], dR: [-0.6, 0.1, 0.8], hip: [-0.06, -0.12, -0.04], hipR: [0.06, -0.2, 0.05], spine: [0.22, -0.1, 0.04], chest: [0.22, -0.2, 0.06], head: [-0.6, 0.2, 0.2] },
+    { u: 0.86, R: [-0.78, -0.3, -0.1], dR: [-0.85, -0.1, 0.4], hip: [-0.12, -0.18, -0.08], hipR: [0.06, -0.5, 0.08], spine: [0.24, -0.26, 0.06], chest: [0.22, -0.46, 0.1], head: [-0.6, 0.8, 0.2] },
+    { u: 1.06, R: [-0.24, -0.5, 0.82], dR: [-0.1, -0.35, 0.95], hip: [0, -0.2, 0.08], hipR: [0.14, 0.1, 0], spine: [0.3, 0.06, 0.03], chest: [0.3, 0.06, 0.03], head: [-0.76, 0, 0.16] },
+    { u: 1.4, R: [0.34, -0.4, 0.72], dR: [0.7, -0.1, 0.7], hip: [0.1, -0.16, 0.08], hipR: [0.12, 0.5, -0.03], spine: [0.28, 0.3, 0], chest: [0.28, 0.46, -0.03], head: [-0.74, -0.5, 0.1] },
+    { u: 2.1, R: [0, -0.4, 0.7], dR: [0.2, 0.6, 0.7], hip: [0.04, -0.12, 0.03], hipR: [0.1, 0.3, 0], spine: [0.24, 0.12, 0.03], chest: [0.24, 0.18, 0.03], head: [-0.66, -0.1, 0.18] }] },
   roar: { k: wide(RUPTURE) }, phase: { k: RUPTURE },
 };
+{ const B3 = shop(STANCE3).blow; for (const n of ['sweep', 'slam', 'throw'] as const) THIRD[n] = B3(THIRD[n]!.k, own(1, { bold: 1.4 })); }
 THIRD.cast = THIRD.throw!; THIRD.attack2 = THIRD.sweep!; THIRD.heavy = THIRD.attack3 = THIRD.slam!; THIRD.shout = THIRD.summon!;
 
 const S1 = stancePose('staff', 'frost_nurse', STANCE1), HOLD = new Set(['channel', 'death']);
@@ -185,7 +213,7 @@ const moods = new WeakMap<object, Mood>(), T0 = newPose(), TN = newPose(), D = n
 export function mood(c: ExtraCtx): Mood { let m = moods.get(c.S); if (!m) moods.set(c.S, (m = { a: c.phase > 1 ? 1 : 0, b: c.phase > 2 ? 1 : 0, at: -1, key: '', was: newPose(), off: newPose(), tail: 0, low: NaN, slide: 0, fire: 1, wrap: c.phase > 2 ? 1 : 0, lull: 0, gale: 0, hem: new Float64Array(64).fill(NaN), vx: 0, vz: 0, ax: 0, az: 0, px: NaN, pz: NaN })); return m; }
 /** Mischt die Haltung und Bewegung der jetzigen Phase über die Grundfassung; beim Wechsel des Clips klingt der alte Versatz aus. */
 function shift(c: ExtraCtx, m: Mood) {
-  const act = !!c.clip && !!MOVES[c.act] && (c.clip === 'roar' || c.clip === 'stagger'), key = act ? c.act : c.clip, turn = key === 'phase' || key === 'roar', a = turn ? +(c.phase > 1) : m.a, b = turn ? +(c.phase > 2) : m.b, P = c.P;
+  const act = !!c.clip && !!MOVES[c.act] && (c.clip === 'roar' || c.clip === 'stagger' || c.clip === 'summon'), key = act ? c.act : c.clip, turn = key === 'phase' || key === 'roar', a = turn ? +(c.phase > 1) : m.a, b = turn ? +(c.phase > 2) : m.b, P = c.P;
   const pose = (n: number, out: Pose) => { const v = key ? version(n, key, act) : null; if (v) sampleClip(v, Math.min(v.end, c.u), out); else out.set(POSES[n]!); }; D.fill(0);
   if (a > 0.001) { pose(0, T0); for (const [n, w] of [[1, a * (1 - b)], [2, b]] as const) if (w > 0.001) { pose(n, TN); for (let i = 0; i < C.N; i++) D[i]! += (TN[i]! - T0[i]!) * w; } }
   if (key !== m.key) { m.key = key; for (let i = 0; i < C.N; i++) m.off[i] = m.was[i]! - D[i]!; m.tail = 1; } m.tail = Math.max(0, m.tail - c.dt / 0.32); const q = m.tail * m.tail * (3 - 2 * m.tail);
