@@ -47,6 +47,22 @@ describe('Stofflagen der Helden', () => {
       for (let i = 1; i < s.n; i++) { const c = f.S.p[s.def.first + i]!; for (const [hip, knee] of [[B.legL, B.shinL], [B.legR, B.shinR]] as const) { const a = f.S.p[hip]!, b = f.S.p[knee]!, k = Math.min(1, Math.max(0, (a.y - c.y) / (a.y - b.y || 1))); p.lerpVectors(a, b, k); if (Math.abs(p.x - c.x) < 0.12) expect(c.z - p.z, `Glied ${i}`).toBeGreaterThan(0.08); } }
     }, true);
   }, 60_000);
+  it('Stab: Sein hinteres Ende hebt den Umhang, statt ihn länger als einen Augenblick zu durchstoßen', () => {
+    const out = new THREE.Vector3(), axis = new THREE.Vector3(), end = new THREE.Vector3(), l = new THREE.Vector3(), w = new THREE.Vector3(), at = new THREE.Vector3();
+    for (const [id, weapon] of [['soulcaller', 'soulstaff'], ['arcanist', 'staff']] as const) {
+      let run = 0, most = 0, where = '';
+      play(id, { weapon }, (f, act) => {
+        const S = f.S, tail = (f as unknown as { opts: { bulk: { tail: number } } }).opts.bulk.tail, hand = S.p[B.wpnR]!; expect(tail).toBeGreaterThan(0.3); axis.set(0, 0, -1).applyQuaternion(S.q[B.wpnR]!); end.copy(hand).addScaledVector(axis, tail - 0.03);
+        const capes = f.chains.sims.filter((s) => s.def.name.startsWith('cape')); let through = false;
+        for (const c of capes) {
+          out.set(0, 0, -1).applyQuaternion(S.q[(c.def as unknown as { parent: number }).parent]!); if (at.copy(hand).sub(S.p[(c.def as unknown as { parent: number }).parent]!).dot(out) > 0.02) continue; // liegt schon hinter dem Rücken
+          for (let i = 0; i + 1 < c.n; i++) { const a = S.p[c.def.first + i]!; l.copy(S.p[c.def.first + i + 1]!).sub(a); w.copy(end).sub(a); const lo = l.dot(out), wo = w.dot(out), lf = l.clone().addScaledVector(out, -lo), wf = w.clone().addScaledVector(out, -wo), t = wf.dot(lf) / (lf.lengthSq() || 1); if (t < 0 || t > 1) continue; if (wf.addScaledVector(lf, -t).length() < 0.1 && wo - lo * t > 0.02) through = true; }
+        }
+        run = through ? run + 1 : 0; if (run > most) { most = run; where = `${id} ${act}`; }
+      });
+      expect(most, where).toBeLessThanOrEqual(6); // Zehntelsekunde: So schnell schlägt der Stoff nach
+    }
+  }, 90_000);
   it('Wer gefallen ist, bei dem liegen Umhang und Haar auf dem Boden: weder wie ein Brett aufrecht noch darin versunken', () => {
     for (const [id, weapon] of [['guardian', 'sword_shield'], ['arcanist', 'staff'], ['soulcaller', 'soulstaff']] as const) for (const seed of [3, 7, 11]) { // die Fassungen des Sturzes sind gewürfelt
       const random = Math.random; let r = seed; Math.random = () => (r = (r * 16807) % 2147483647) / 2147483647;

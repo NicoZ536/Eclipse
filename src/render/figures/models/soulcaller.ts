@@ -86,7 +86,7 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   boneMask(s, [0, hd[1] + H * 0.4, hd[2] + H * 0.47], 1.45, [-0.26, 0, 0.04], bn, 'head', { eyes: soul, broken: t < 3, ...(t >= 4 ? { veins: soul } : {}) });
   // Rücken: Wirbel und Rippenfächer
   s.keep(() => {
-  spineRidge(s, old, t >= 2 ? 4 : 3, sh - 0.02, -0.17); const fan = FAN[t]!, fo = { bind: t >= 3 ? tr : wrap, ...(t >= 5 ? { ring: soul } : {}), ...(t >= 5 ? { tip: tr } : {}), r: 0.074 + t * 0.002 };
+  spineRidge(s, old, 2 /* tiefer läge der Umhang über ihnen, nur Splitter sähen heraus */, sh - 0.02, -0.195); const fan = FAN[t]!, fo = { bind: t >= 3 ? tr : wrap, ...(t >= 5 ? { ring: soul } : {}), ...(t >= 5 ? { tip: tr } : {}), r: 0.074 + t * 0.002 };
   s.at(root, [-0.4, 0, 0], 1, () => { fanHalf(s, fan.L, 'x_fanL', bn, fo); });
   s.right(() => s.at(root, [-0.4, 0, 0], 1, () => fanHalf(s, fan.R, 'x_fanR', bn, fo)));
   for (let i = 0; i < 3; i++) soulLight(s, 'x_soul' + i, SOULS[i]![1] * (1 + t * 0.03), SOUL, [1, -1, 0.6][i]!);
