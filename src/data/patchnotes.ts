@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 80, date: '2026-12-29', lines: [
+    'Große Fehlersuche: Jede Figur, Karte, Seite und jeder Auftrag wurde einzeln geprüft.',
+    'Waffen und Kleidung sitzen in Bewegung fester, Füße und Hände springen nicht mehr.',
+    'Nichts steht mehr ineinander, und Warnflächen zeigen genau, wo es gefährlich wird.',
+    'Alle Aufträge sind mit jeder Klasse und zu viert durchgespielt und ausgeglichen.',
+    'Klänge und Umgebung sind neu abgemischt, das Spiel braucht weniger Speicher.',
+  ] },
   { nr: 79, date: '2026-12-29', lines: [
     'Neun neue Filme erzählen, wie aus Hütern Feinde wurden und was nach den Kapiteln geschieht.',
     'Kuschel und Gizmo haben ihren eigenen kleinen Film in der Zuflucht.',
@@ -53,12 +60,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Rund 100 weitere Ausrüstungsteile sind neu geformt, vor allem Brustteile, Amulette und Ringe.',
     'Neue Kisten, Fässer, Laternen, Fackeln, Felsen, Tannen und Brückengeländer in der Welt.',
     'Gegner stehen im Kampf sicherer, und ihre Hände greifen Waffen genauer.',
-  ] },
-  { nr: 72, date: '2026-12-28', lines: [
-    'Über 200 Ausrüstungsteile sind neu geformt: Nebenhände, Helme, Schultern, Stiefel, Schmuck.',
-    'Die ersten neuen Objekte stehen in der Welt: Tannen, Säulen, Statuen, Fässer, Grabsteine.',
-    'Gefaltete Arme und Beine springen bei Gegnern und Bossen nicht mehr um.',
-    'Brannoc hält seinen Hammer richtig, und Rollen und Kehrtwenden wirken sauberer.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

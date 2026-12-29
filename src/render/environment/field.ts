@@ -11,7 +11,7 @@ export interface Field {
 const FILL_KIND: Record<number, number> = { [SOLID.void]: GROUND.stone, [SOLID.cliff]: GROUND.moss, [SOLID.forest]: GROUND.moss, [SOLID.water]: GROUND.shallow, [SOLID.lava]: GROUND.stone, [SOLID.ruin]: GROUND.dirt };
 /** Frostkrone: jenseits des Wegs liegt überall Schnee */ const SNOWED: Record<number, number> = { ...FILL_KIND, [SOLID.void]: GROUND.snow, [SOLID.cliff]: GROUND.snow, [SOLID.forest]: GROUND.snow, [SOLID.ruin]: GROUND.snow };
 /** Mindestabstand der Randzellen zur gezeichneten Kante */
-const EDGE = 0.25;
+const EDGE = 0.25; /** Breite des Damms zwischen See und Abgrund */ const DAM = 3;
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Wüste: 0 = Dünen, 1 = Tafelberg. Geländehöhe und Randmodelle lesen dieselbe Karte */
@@ -34,6 +34,8 @@ export function buildField(m: LevelMap): Field {
   }
   // Schmale Füllungsstreifen tief im Abgrund (fern vom Weg) gehören zum Abgrund, sonst durchstoßen sie ihn als Rippe
   if (near.includes(SOLID.void)) { const toVoid = dist((i) => near[i] === SOLID.void).d; for (let i = 0; i < n; i++) if (m.solid[i] && sd[i]! > 5 && toVoid[i]! < 7) near[i] = SOLID.void; }
+  // Ein See endet nie offen am Abgrund, sonst hinge seine Fläche als graues Tuch in die Tiefe: Dazwischen liegt ein Damm aus Geröll
+  if (near.includes(SOLID.void) && near.includes(SOLID.water)) { const toVoid = dist((i) => near[i] === SOLID.void && !!m.solid[i]).d; for (let i = 0; i < n; i++) if (m.solid[i] && near[i] === SOLID.water && toVoid[i]! < DAM) { near[i] = SOLID.ruin; kind[i] = under[SOLID.ruin]!; } }
   const blur = (a: Float32Array) => { const o = new Float32Array(n); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; const k = (dx ? 1 : 2) * (dz ? 1 : 2); s += a[Z * w + X]! * k; c += k; } o[z * w + x] = s / c; } return o; };
   const smooth = blur(blur(sd));
   // Glatt, aber nie auf der falschen Seite: Die gezeichnete Kante bleibt höchstens eine Handbreit neben der Zellkante, an der man anstößt

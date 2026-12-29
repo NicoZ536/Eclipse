@@ -19,11 +19,11 @@ export const SEA_FX: Record<string, Fx> = {
   // Harm und Runa
   hull_wash: ['flood_burst', -3, 0.6, 0.85], hull_break: ['break_barrel', 3, 0.3, 0.7], splinter_hail: ['break_object', 3, 0.3, 0.8], broadside: ['ex_small', 4, 0.3, 0.7], fireflies: ['foe_shield_on', -9, 1.2, 1.6], fog_beam: ['foe_shield_on', -4, 0.4, 1.2], deck_tilt: ['wall_crumble', 2, 1, 0.65], fog_step: ['foe_blink', -2, 0.3, 0.8],
 };
-/** Beim Legen der Fläche */ export const SEA_LAID: Record<string, Laid> = { sea_back: ['do_gurgle', 1, 2, 0.7], sound_lee: ['fg_seal_on', 0.8, -8, 1.2] };
+/** Beim Legen der Fläche */ export const SEA_LAID: Record<string, Laid> = { sea_back: ['do_gurgle', 1, 2, 0.7], sound_lee: ['co_ward', 0.8, -5] };
 /** Beim Einschlag der Fläche */
 export const SEA_HIT: Record<string, Laid> = {
-  anchor_fall: ['at_land', 0.15, 0, 0.9], anchor_drag: ['hit_metal', 0.3, 3, 0.55], boarding_rush: ['ab_hs_charge', 0.4, -3, 1.05], cannon_fall: ['ex_small', 0.08, 2, 0.8], barrel_run: ['ab_hs_charge', 0.3, -2, 0.9],
-  mast_fall: ['wall_crash', 0.2, 1, 0.8], net_row: ['slam', 0.15, -5, 1.2], lure_snap: ['co_trap_snap', 0.2, 0, 0.9], sound_burst: ['fg_ring', 0.15, -4, 1.15], sound_crack: ['fg_slab', 0.18, -1], sound_ring: ['fg_ring', 0.25, -4, 0.95],
+  anchor_fall: ['at_land', 0.15, 0, 0.9], anchor_drag: ['ch_yank', 0.3, 3, 0.9], /* viele Stiefel, keine Hufe */ boarding_rush: ['un_crowd', 0.4, -2, 1.1], cannon_fall: ['ex_small', 0.08, 2, 0.8], barrel_run: ['sea_barrels', 0.3, 0],
+  /* Holz, kein Mauerwerk */ mast_fall: ['sea_hull', 0.2, 9, 0.7], net_row: ['slam', 0.15, -5, 1.2], lure_snap: ['co_trap_snap', 0.2, 0, 0.9], sound_burst: ['fg_ring', 0.15, -4, 1.15], sound_crack: ['fg_slab', 0.18, -1], sound_ring: ['fg_ring', 0.25, -4, 0.95],
 };
 export const SEA_LOOP: Record<string, string> = { whirlpool: 'wk_pull_loop', fog_song: 'wk_pull_loop', sea_lure: 'wk_pull_loop' };
 /** Zeichen der Gefahr je Fähigkeit */
@@ -47,8 +47,8 @@ export const SEA_MATERIAL: Record<string, string> = {
 const heard = (...fx: string[]) => [...new Set(fx.map((f) => ownName(f) ?? SEA_FX[f]?.[0] ?? SEA_HIT[f]?.[0] ?? SEA_LAID[f]?.[0] ?? f))];
 /** Was zu jedem Boss vor dem Kampf bereitliegen soll */
 export const SEA_EXTRA = {
-  net_master: heard('net_row', 'mud_stuck', 'hs_skid', 'mb_chain_hit'), fog_ringer: heard('bell_ring', 'sound_crack', 'sound_lee', 'at_land'), wreck_bosun: heard('hull_wash', 'hull_break', 'splinter_hail', 'mast_fall', 'ab_hs_charge', 'hs_call2', 'at_land'),
-  fleet_captain: heard('broadside', 'deck_tilt', 'fog_step', 'fog_beam', 'boarding_rush', 'fg_seal_on', 'hs_call2'),
+  net_master: heard('net_row', 'mud_stuck', 'hs_skid', 'mb_chain_hit'), fog_ringer: heard('bell_ring', 'sound_crack', 'sound_lee', 'at_land'), wreck_bosun: heard('hull_wash', 'hull_break', 'splinter_hail', 'mast_fall', 'wall_crash', 'ab_hs_charge', 'hs_call2', 'at_land'),
+  fleet_captain: heard('broadside', 'deck_tilt', 'barrel_run', 'fog_step', 'fog_beam', 'boarding_rush', 'hs_call2'),
 };
 /** Eigenheiten einzelner Gegner */
 export const SEA_OWN: Record<string, string[]> = {
