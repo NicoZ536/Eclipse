@@ -4,7 +4,7 @@ import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
 import { bell, jar, pant, ramp, seen, tremble } from './wardens_b_kit';
 import { later, shop, stride } from './wardens_craft';
-import { join } from '../anim/strikes';
+import { lay } from '../anim/strikes';
 
 /** Grundhaltung: gerade wie ein Lineal, der Taktstock erhoben, die Kette am Boden */
 export const SIGRUN: Omit<Key, 'u'> = { hip: [0.02, -0.04, 0], hipR: [0, -0.16, 0.03], spine: [0.0, 0.05, -0.02], chest: [-0.02, 0.07, -0.03], head: [0.02, 0.06, 0], R: [-0.5, -0.66, 0.24], dR: [-0.3, -0.45, 0.84], L: [0.34, -0.5, 0.56], dL: [-0.2, 0.5, 0.84], two: 0, fR: [-0.04, 0, -0.14], fL: [0.05, 0, 0.16] };
@@ -130,7 +130,7 @@ export const FORGE_CLIPS: ClipSet = {
     { fix: true, hold: true, blend: 0.08, add: (p, t) => pant(p, t * 0.6, Math.max(0, 1 - t / 2.8)) }),
 };
 export const FORGE_MOVES: MoveSet = {
-  ...later(2, { sg_lash: blow(join(LASH, LASH2), { heft: 0.6, swing: 0.26, follow: 0.18, side: 0.8, ebb: 1.3 }), sg_whirl: blow(join(WHIRL, WHIRL2), { gaze: 0, heft: 0.6, swing: 0.24, follow: 0.24, ebb: 1.3 }), sg_crack: blow(join(JUMP, JUMP2), { gaze: 0, heft: 1.2, swing: 0.22, follow: 0.18, add: jar(0.09) }), sg_beat: blow(BEAT2, { gaze: 0, heft: 0.6, swing: 0.16, follow: 0.14, side: -0.8 }) }),
+  ...later(2, { sg_lash: blow(lay(LASH, LASH2), { heft: 0.6, swing: 0.26, follow: 0.18, side: 0.8, ebb: 1.3 }), sg_whirl: blow(lay(WHIRL, WHIRL2), { gaze: 0, heft: 0.6, swing: 0.24, follow: 0.24, ebb: 1.3 }), sg_crack: blow(lay(JUMP, JUMP2), { gaze: 0, heft: 1.2, swing: 0.22, follow: 0.18, add: jar(0.09) }), sg_beat: blow(BEAT2, { gaze: 0, heft: 0.6, swing: 0.16, follow: 0.14, side: -0.8 }) }),
   // Auftritt (2,6 s): schlägt mit dem Stock den Takt, holt aus und lässt die Kette einmal knallen
   intro: scene(2.6, [
     { u: 0, hip: [0, -0.04, 0], hipR: [0, 0.3, 0.03], spine: [0.02, 0.1, 0], chest: [0, 0.14, 0], head: [0.12, 0.1, 0], R: [-0.5, -0.66, 0.24], dR: [-0.3, -0.45, 0.84], L: [0.2, -0.3, 0.62], dL: [-0.3, 0.6, 0.7], fR: [-0.06, 0, -0.1], fL: [0.08, 0, 0.12] }, { u: 0.32, hipR: [0, 0.2, 0.03], head: [0.1, 0, 0], L: [0.2, -0.3, 0.62], dL: [-0.3, 0.6, 0.7] },

@@ -2,7 +2,7 @@
 import type { MoveSet } from '../anim/clips';
 import type { V3 } from '../core/rig';
 import { C, type Key } from '../anim/pose';
-import { join, type Move } from '../anim/strikes';
+import { lay, type Move } from '../anim/strikes';
 import { versions, weighted, type Lead, type Weight } from '../anim/weight';
 import { also, type Add } from './bosses_labour';
 
@@ -11,7 +11,7 @@ export function staged(base: Record<string, Move>, by: Record<string, Weight>, s
   const out: MoveSet = {};
   for (const [n, s] of Object.entries(stages)) for (const [id, m] of Object.entries(base)) {
     const k = s.k?.[id], state = m.o?.phased === false || !!s.but?.includes(id); if (!k && (state || !s.add)) continue; const adds = [m.o?.add, state ? undefined : s.add].filter((a): a is Add => !!a);
-    const own: Move = { k: k ? join(m.k, [...k]) : m.k, o: { ...m.o, ...(adds.length ? { add: also(...adds) } : {}) } }, w = { ...by[id], ...(k ? { alts: [] } : {}), ...s.w?.[id] };
+    const own: Move = { k: k ? lay(m.k, k) : m.k, o: { ...m.o, ...(adds.length ? { add: also(...adds) } : {}) } }, w = { ...by[id], ...(k ? { alts: [] } : {}), ...s.w?.[id] };
     out[`${id}@${n}`] = by[id] ? versions(own, w, paws) : own;
   }
   return out;
