@@ -28,6 +28,12 @@ describe('Karten, Nachlese', () => {
     }
     /* Durch enge Gräberreihen bleibt ein einzelner Tritt am Rand */ expect(steps).toBeGreaterThan(500); expect(bad.length / steps, bad.join('\n')).toBeLessThan(0.004);
   }, 120000);
+  it('Fußspuren kreisen nicht um ein Hindernis', () => {
+    const bad: string[] = []; let trails = 0;
+    for (const { name, m } of maps()) for (const i of m.interactables) { const q = i.data.pts as number[] | undefined; if (i.kind !== 'beat' || !q) continue; trails++;
+      for (let a = 0; a + 3 < q.length; a += 2) { let way = 0; for (let b = a + 2; b + 1 < q.length && way < 20; b += 2) { way += Math.hypot(q[b]! - q[b - 2]!, q[b + 1]! - q[b - 1]!); if (way > 10 && Math.hypot(q[b]! - q[a]!, q[b + 1]! - q[a + 1]!) < way * 0.25) { bad.push(`${name}: ${q[a]},${q[a + 1]}`); a = q.length; break; } } } }
+    expect(trails).toBeGreaterThan(20); expect(bad).toEqual([]);
+  }, 120000);
   it('Lagergut, Krüge und Fundstücke stehen auf festem Grund, nicht auf der Kante', () => {
     const bad: string[] = []; let seen = 0;
     for (const { name, m } of maps()) {
