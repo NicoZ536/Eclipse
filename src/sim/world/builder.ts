@@ -21,6 +21,7 @@ import { makeRoom } from './gen/room';
 import { finalize } from './gen/validate';
 import { withCloths } from './early';
 import './gen/outlineData';
+import { firm } from './gen/firm';
 import { trim } from './gen/trim';
 import { setMaker } from './maker';
 import { questText } from '../../data/chapters';
@@ -30,7 +31,7 @@ import '../../data/quests/late';
 import { openView, placeMark, planQuest, questSite } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
-export const generateLevel = (spec: MapSpec): LevelMap => (spec.regionId === 'hub' ? trim(assemble(spec), { keep: (p) => p.collide > 0 && !p.soft, reach: 0.45 }) : trim(assemble(spec)));
+export const generateLevel = (spec: MapSpec): LevelMap => (spec.regionId === 'hub' ? trim(assemble(spec), { keep: (p) => p.collide > 0 && !p.soft, reach: 0.45 }) : firm(trim(assemble(spec))));
 const assemble = (spec: MapSpec): LevelMap => { const map = spec.early ? withCloths(bareLevel(spec)) : bareLevel(spec); if (spec.early) map.early = true; return withDoorOf(spec) ? part('doors')(map, doorOf(spec), { empty: spec.door?.empty, shut: spec.door?.shut ?? (!!spec.quest && spec.quest.kind !== 'door'), goal: spec.quest?.kind === 'door' }) : map; };
 /** Dieselbe Karte ohne vereiste Tür */
 export function bareLevel(spec: MapSpec): LevelMap {

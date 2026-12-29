@@ -44,7 +44,7 @@ export function fit(kind: string, v: number): number[][] {
   return S.map((s) => s.map((q) => Math.round(q * 100) / 100));
 }
 /** Arten ohne festen Radius, die Szenen mit eigenem Platzbedarf aufstellen */
-const OWN: [string, number][] = [['stairs', 1], ['rift', 1.1]];
+const OWN: [string, number][] = [['stairs', 1], ['rift', 1.1], ['woodpile', 0.8], ['sacks', 0.7], ['blocks', 0.7], ['boat', 0.8], ['easel', 0.5], ['feast', 0.8]];
 /** Passt der runde Radius: keine Lücke vor dem Modell und nichts Großes außerhalb? */
 function round(kind: string, v: number, R: number) {
   const g = propGeometry(kind, v, THEMES.hub), top = g.boundingBox!.max.y, f = footprint(g, Math.min(0.3, top * 0.4), 1.7, C); let worst = 0, far = 0;
