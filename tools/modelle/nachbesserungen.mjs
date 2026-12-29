@@ -30,7 +30,7 @@ export const FIXES = {
   // Lehnt er sich beim Wärmestehlen zurück, stößt der Rücken des Unterkleids durch den Umhang: Er trägt dort dessen Farbe, sonst klafft ein dunkler Schlitz
   warmth_thief: [{ from: ['62607e', '494c44', '414e64', '646c86'], to: '7c885a', box: [[-0.24, 0.24], [1.02, 1.46], [-0.4, -0.04]] }],
   // Dasselbe beim Schellenträger: braune Flecken im gelben Überwurf, wenn er sich beugt. Die offene Mitte vorn und die Seiten bleiben braun
-  bell_bearer: [[[-0.19, 0.19], [0.5, 1.36], [-0.3, -0.05]], [[0.085, 0.19], [0.5, 1.3], [0.05, 0.3]], [[-0.19, -0.085], [0.5, 1.3], [0.05, 0.3]]].map((box) => ({ from: '80684e', to: 'c4a55c', box })),
+  bell_bearer: [[[-0.19, 0.19], [0.5, 1.36], [-0.3, -0.05]], [[0.085, 0.19], [0.5, 1.3], [0.05, 0.3]], [[-0.19, -0.085], [0.5, 1.3], [0.05, 0.3]]].flatMap((box) => [{ from: '80684e', to: 'c4a55c', box }, { clear: 172, box }]), // auch ihr eingebackener Schatten fiele dort als Fleck auf
   // Die Pfähle auf dem Rücken hingen an den Armen und stießen beim Zuschlagen durch die Schulterplatten: Sie gehören an die Brust
   sol_sapper: [[0.18, 0.8], [-0.8, -0.18]].flatMap((x) => ['8a6349', '6c6878', 'a37456', '706889'].map((tone) => ({ box: [x, [1.3, 2], [-0.3, 0.1]], tone, to: { chest: 1 } }))),
   // Violette Kleckse der Vorlage im roten Schurz
