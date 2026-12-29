@@ -36,7 +36,7 @@ export const stageOf = (x: RoomCtx, view: Place['view'] = 'bild') => x.mid(view 
 const sdf = (s: Stage, [, r, f, hw, hd, , rot = 0, form]: Patch) => { const p = s.w(r, f); return { p, sd: form ? sdEllipse(p.x, p.z, hw, hd, s.rot + rot) : sdBox(p.x, p.z, hw, hd, s.rot + rot) }; };
 
 /** Abstand eines Punkts zur Mittellinie der Wege, die durch diesen Raum führen */
-function offWay(p: Plan, q: Pt): number { let d = Infinity; for (const l of p.links) for (const o of l.pts) d = Math.min(d, dist(q.x, q.z, o.x, o.z)); return d; }
+export function offWay(p: Plan, q: Pt): number { let d = Infinity; for (const l of p.links) for (const o of l.pts) d = Math.min(d, dist(q.x, q.z, o.x, o.z)); return d; }
 /** Für e2e/fehlt.mjs: was dem Laufweg weichen musste. Im Spiel immer leer. */ export const skipped: { log: { kind: PropKind; x: number; z: number }[] | null } = { log: null };
 /** Setzt ein Ding von Hand: Es darf in die Kampffläche ragen, nie auf den Laufweg */
 export function pin(s: Stage, plan: Plan, [kind, r, f, rot = 0, scale = 1, variant]: Piece, o: { tall?: boolean; inSolid?: boolean; /** Radius um die Raummitte, in dem ein Wahrzeichen stehen darf: Der Weg führt dort außen herum */ core?: number } = {}) {

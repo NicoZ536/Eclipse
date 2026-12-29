@@ -23,12 +23,14 @@ export interface ValeRoom extends RoomModule {
   /** Tücher im Raum; sonst vier an Zielen, drei in Kampfräumen, eines am Rastplatz */ cloths?: number;
   /** Saal, Hof oder Garten: Belag, Schnitt der Ecken, Wand aus Mauer oder Hecke, Läden an den Wänden. `rot` richtet ihn gerade aus */ walls?: { ground: number; cut?: number; hedge?: boolean; panes?: number; rot?: number };
   /** Bauernhäuser am Rand, je mit so vielen Läden */ homes?: number[];
+  /** eigener Umriss (morningland_platz) statt der Raumform */ umriss?(c: MapCanvas, r: GenRoom, floor: number): void;
 }
 export interface ValeLook {
   /** was zwischen den Räumen liegt, solange `land` nichts anderes malt; sonst Hecken */ base?: number; /** Boden, sonst Gras */ floor?: number;
   land?(c: MapCanvas, p: Plan): void; /** Bäche als Linienzug, Hauptwege bekommen dort eine Brücke */ brooks?: [number, number][][]; /** halbe Breite der Bäche */ wide?: number;
   /** Raumform je Zeichen, `_` für alle übrigen; sonst eine runde Wiese */ shape?: Record<string, Shape>;
   /** Bild jedes Wegstücks, Name aus `T.WAYS` in der Reihenfolge der Verbindungen */ ways: string[];
+  /** Dinge am Weg zwischen zwei Räumen, von Hand gesetzt (orte_kit: `amWeg`) */ legs?(c: MapCanvas, p: Plan): void;
   rooms: Record<string, ValeRoom>; /** Raum des Zwischenbosses */ mini?: string; finish?(c: MapCanvas, p: Plan): void;
 }
 /** Was der Kartenbau des Gebiets schon vor den Wegen wissen muss */ export type Prepare = (c: MapCanvas, p: Plan, water: Uint8Array, ways: Map<GenLink, T.Way>) => void;
@@ -66,13 +68,13 @@ export function vale(l: ValeLook, whole: RegionGen, prepare: Prepare): RegionGen
   const floor = l.floor ?? whole.ground, fitted = new Map<string, RoomModule>();
   for (const [k, m] of Object.entries(l.rooms)) fitted.set(k, { ...m, shape: (x) => { open(m, x); } });
   return {
-    ...whole, sections: undefined, base: l.base ?? SOLID.forest, ground: floor, module: (p, r) => fitted.get(signOf(p, r)), ...(l.mini ? { mini: { ...fitted.get(l.mini)!, boss: whole.mini!.boss } } : { mini: undefined }),
+    ...whole, sections: undefined, base: l.base ?? SOLID.forest, ground: floor, module: (p, r) => (r.slot === 'boss' ? /* die Arena mit ihren acht Lichtplätzen gehört auch zur freien Karte */ { ...whole.boss, name: fitted.get(signOf(p, r))?.name ?? whole.boss.name } : fitted.get(signOf(p, r))), ...(l.mini ? { mini: { ...fitted.get(l.mini)!, boss: whole.mini!.boss } } : { mini: undefined }),
     land(c, p) {
       l.land?.(c, p); const ways = new Map<GenLink, T.Way>(); p.links.forEach((k, i) => { const w = T.WAYS.find((o) => o.name === l.ways[i % l.ways.length]); if (w && k.kind !== 'secret') ways.set(k, w); });
       prepare(c, p, stream(c, l.brooks ?? [], l.wide ?? 2), ways); calm(c);
     },
-    room(c, r, x) { const s = r.slot === 'boss' ? undefined : l.shape?.[signOf(x.plan, r)] ?? l.shape?._; if (s) s(c, r, x, floor); else whole.room(c, r, x); },
-    finish(c, p) { l.finish?.(c, p); whole.finish(c, p); loosen(c); untangle(c); },
+    room(c, r, x) { const own = r.slot === 'boss' ? undefined : l.rooms[signOf(x.plan, r)]?.umriss; if (own) return own(c, r, floor); const s = r.slot === 'boss' ? undefined : l.shape?.[signOf(x.plan, r)] ?? l.shape?._; if (s) s(c, r, x, floor); else whole.room(c, r, x); },
+    finish(c, p) { l.legs?.(c, p); l.finish?.(c, p); whole.finish(c, p); loosen(c); untangle(c); },
   };
 }
 export { BACK, SOLID, sdBox, sdCircle, sdEllipse } from '../canvas';
