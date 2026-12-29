@@ -68,7 +68,29 @@ Preis: rund 2 ms mehr Bauzeit je Modell beim Laden (alle 195 zusammen 5,0 → 5,
 - Reicht die gemeinsame Knochentextur nicht (168 Blöcke; gezählt: Zuflucht zu viert 88, dazu bis zu 15 Besucher), bekommt eine Figur eine eigene Textur. Auch die geht jetzt vor dem Bild hinüber statt mitten im Durchgang.
 
 ## 3. Vorher und nachher
-%%TABELLE%%
+Mit `e2e/bildlast.mjs`, je Bild, iPhone auf Mittel:
+
+| | Aufrufe | Dreiecke in Tausend | Werte an die Grafik | Texturwechsel | abweichende Bildpunkte |
+|---|---|---|---|---|---|
+| Zuflucht | 61 → 61 | 151 → 151 | 213 → 200 | gleich | 1, um eine Stufe |
+| Wald, ruhig | 30 → 30 | 95 → 95 | gleich | 80 → 78 | 0 |
+| Gefecht zu viert | 88,7 → 88,6 | 228 → 231 | 564 → 534 | 104 → 102 | 0,22 % |
+| Boss Wald | 76,7 → 75,7 | 231 → 227 | 458 → 432 | 94 → 92 | 0,94 % |
+| Boss Valtheris | 77,5 → 76,6 | 224 → 220 | 441 → 418 | 85 → 83 | 1,64 % |
+| Boss Heiligtum | 71,7 → 70,8 | 178 → 173 | 431 → 403 | 88 → 84 | 1,42 % |
+| Boss Aschelande | 69,7 → 68,9 | 170 → 168 | 431 → 409 | 90 → 88 | 1,17 % |
+| Boss Zitadelle | 71,7 → 70,7 | 205 → 199 | 450 → 425 | 86 → 84 | 0,87 % |
+| Film „Die Laterne“ | 96 → 96 | 170 → 170 | gleich | gleich | 24 Punkte, 3 davon sichtbar |
+
+**Woher die Abweichungen kommen.** Alle Szenen zu viert habe ich vergrößert angesehen: Es ist überall das verschwundene Pünktchenraster aus 2.1 (Boss und eine zweite Figur). Vor dieser einen Änderung wichen Gefecht und Boss Wald um 13 und 22 Punkte ab, reine Rundung an Kanten. Zusätzlich verglichen: iPhone auf Hoch, PC auf Mittel und Hoch (Zuflucht, Gefecht, Boss Wald), dasselbe Bild.
+
+**Falscher Alarm beim Holzschild:** Auf Hoch fehlten in manchen Aufnahmen der Zuflucht die Fotos auf dem Schild. Das Werkzeug nimmt auf, bevor `schild.webp` geladen ist. Wartet man vier Sekunden, sind sie in beiden Ständen da, und es weicht ein Bildpunkt ab.
+
+**Im Gefecht nicht weniger Aufrufe und etwas mehr Dreiecke und Hochladen:** Das Zählfenster ist eine halbe Sekunde lang. Weil die Überblendung frei ist, finden darin jetzt Netzwechsel statt, die vorher hängen blieben. Über 20 s gezählt siehe 2.1.
+
+**Rechenzeit:** Haltung und Stoff, 30 Figuren, abwechselnd je dreimal gemessen: 0,85 bis 0,87 ms vorher, 0,85 bis 0,88 ms jetzt (Mitte), also unverändert; die Summe aller Knochenlagen stimmt auf die letzte Stelle überein. Die Einsparung liegt bei der Grafikkarte und bei Safaris Grafikschicht, beide misst dieser Rechner nicht.
+
+**Prüfungen:** `npx tsc --noEmit` sauber; `figures.*`, `modelle.*`, `render.*`, `film.*`: 145 Dateien, 4132 Tests bestanden. Neu: `figures.reihenfolge.test.ts`, je ein Fall in `render.stage` und `render.frame`. Angepasst ohne neue Grenzen: `figures.build` gibt der nachgebauten Vorlage den Vermerk der alten Dreiecksfolge mit, `figures.griff.kit` liest in dieser Folge.
 
 ## 4. Geprüft und gelassen
 - **Tote Knochen.** Gezählt über 195 Figuren: 9437 Knochen, davon 6118 an einem Netz; 1996 der übrigen gehören zu Ketten ohne Netz. Spitzenreiter: Lichthüter 66 von 118 tote Kettenknochen, Orakel 62 von 136, Frostpflegerin 36 von 129. Gerechnet werden diese Ketten schon heute nicht (`anim/worn.ts`), auch nicht mitgeführt. Es bleiben ihre Matrizen und ihr Platz in der Textur: alle Matrizen zusammen sind 2,7 % der Figurenrechnung, die toten davon rund 5 µs je Bild im ganzen Gefecht, dazu grob ein Drittel von 70 KB Hochladen. Dafür müsste jedes Netz andere Knochennummern tragen als Skelett, Bewegungen, Film und rund dreißig Prüfungen, und ein übersehenes Netz stünde als Klumpen im Bild. Das steht in keinem Verhältnis.
@@ -86,6 +108,8 @@ Preis: rund 2 ms mehr Bauzeit je Modell beim Laden (alle 195 zusammen 5,0 → 5,
 - ANGLE in WebKit, `main` am 29.12. ([DisplayMtl.mm](https://github.com/WebKit/WebKit/blob/main/Source/ThirdParty/ANGLE/src/libANGLE/renderer/metal/DisplayMtl.mm), [TextureMtl.mm](https://github.com/WebKit/WebKit/blob/main/Source/ThirdParty/ANGLE/src/libANGLE/renderer/metal/TextureMtl.mm), gelesen): siehe unten.
 
 ## Für andere Bereiche
+- **Zusammenführen mit L1:** In `figures/core/material.ts` kollidiert die letzte Zeile von `createFigureMaterial`. Beides gehört hinein: `return { material, u, kit, cut(on) { if (on !== cut) { cut = on; setTurn(material, on ? TURN.cut : TURN.whole); material.needsUpdate = true; } } };`
+- **L1, `e2e/bildlast.mjs`:** vor der Aufnahme der Zuflucht auf nachgeladene Bilder warten, sonst fehlt zufällig die Schrift auf dem Holzschild.
 - **Texturen überschreiben, die gerade gezeichnet werden (L1, L3, Verdacht 7 der Apple-Liste):** ANGLE kann dabei auf die Grafikkarte warten (`Texture::replaceRegion` → `waitUntilCompleted`). In WebKits Fassung ist das ausgeschaltet: `alwaysPreferStagedTextureUploads` steht fest auf `true`, jede Übertragung geht über einen Zwischenpuffer. Drei Texturen im Wechsel brauchen wir also nicht. Dafür legt **jeder** Aufruf einen neuen Puffer an: Zahl der Übertragungen senken, nicht ihre Größe. Ob das ausgelieferte Safari genau diesen Stand hat, ist nicht belegt.
 - **Dieselbe Stelle:** Der Zwischenpuffer wird vor den laufenden Durchgang gelegt, solange dieser die Textur noch nicht benutzt hat. Unterbrochen wird der Durchgang nur, wenn sie darin schon vorkam.
 - **L1, Schattenabfrage:** Wer auf Mittel keinen Schatten empfängt, trägt die Abfrage trotzdem im Shader. `#undef USE_SHADOWMAP` am Anfang beider Texte nimmt sie samt Durchreichung heraus, das Bild bleibt gleich.
