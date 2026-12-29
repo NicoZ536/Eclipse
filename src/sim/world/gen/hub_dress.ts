@@ -85,7 +85,7 @@ const ARCHIVE: Row[] = [
 const SANCTUARY: Row[] = [
   [0, 1, 'pillar_broken', 8, -3.2], [2, 3, 'pillar', 8, -3.2], [0, 0, 'pillar_broken', -0.6, 4.9], [1, 3, 'pillar', -0.6, 4.9], [0, 2, 'pillar_broken', 5.6, 4.7], [3, 3, 'pillar', 5.6, 4.7], [0, 1, 'statue_broken', 8.4, 4, 3.1], [2, 3, 'statue', 8.4, 4, 3.1],
   [0, 0, 'rubble', 10, 4], [0, 1, 'fern', 3.2, -4.4], [0, 0, 'fern', 7.6, 3], [0, 0, 'bush', 9.9, 5.2], [0, 1, 'vines', 1.4, 4.4], [0, 1, 'roots', 7.6, 5.6], [0, 0, 'mushroom_glow', -0.6, 5.9],
-  [0, 3, 'candles', 4.1, -1.9], [1, 3, 'candles', 6, 3.3], [1, 3, 'candles', 7.8, 3.9], [3, 3, 'candles', 8.6, 3.4], [1, 3, 'urn', 4.6, 5.3], [2, 3, 'urn', 6.7, 5], [2, 3, 'crystal_blue', 9.4, -4.4, 0, 0.7], [2, 3, 'flower_bed', 6.6, 6.4, 0.2, 0.75, 1], [3, 3, 'flower_bed', 10.4, 3.4, 1.2, 0.7, 1], [1, 3, 'mushroom_glow', 0.4, -7.4], [3, 3, 'mushroom_glow', 11.6, 4], [2, 3, 'lantern', 5.2, -3], [3, 3, 'banner', 9, -2.9, 1.35], [3, 3, 'banner', 1.2, 4.2, 1.35], [3, 3, 'brazier', 7, 3.7],
+  [0, 3, 'candles', 4.1, -1.9], [1, 3, 'candles', 6, 3.3], [1, 3, 'candles', 7.8, 3.9], [3, 3, 'candles', 8.6, 3.4], [1, 3, 'urn', 4.6, 5.3], [2, 3, 'urn', 6.7, 5], [2, 3, 'crystal_blue', 9.4, -4.4, 0, 0.7], [2, 3, 'flower_bed', 6.6, 5.2, 0.2, 0.75, 1], [3, 3, 'flower_bed', 10.4, 3.4, 1.2, 0.7, 1], [1, 3, 'mushroom_glow', 0.4, -7.4], [3, 3, 'mushroom_glow', 11.6, 4], [2, 3, 'lantern', 5.2, -3], [3, 3, 'banner', 9, -2.9, 1.35], [3, 3, 'banner', 1.2, 4.2, 1.35], [3, 3, 'brazier', 7, 3.7],
 ];
 const MARKET: Row[] = [
   // Nordseite der Gasse: Stand und Auslagen; Südseite: Fuhrwerke, niedriger Zaun zur Zeltwiese

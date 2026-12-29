@@ -22,7 +22,7 @@ const LOTS: readonly Lot[] = [
   // Zwischen Schmiede und Gasse: Schutt der Hofmauer, dann die Baustelle der Maurer
   { pos: [12, -11.7], r: 1.2, view: { 0: [['rubble', -0.6, 0.3, 0, 1], ['pillar_broken', 0.5, -0.4, 0.6, 0.7, 3], ['rubble', 0.7, 0.8, 2, 0.8], ['rubble', -0.65, -0.8, 1, 0.8]], 2: [['blocks', -0.2, 0.1, 0.5, 1.15]] } },
   // Am Weiher: Steine, dann die Kerzen der Pilger
-  { pos: [-12.6, 10.4], r: 1.1, view: { 0: [['rock', -0.4, -0.15, 0, 1.05], ['rock', 0.8, 0.6, 1, 0.75]], 3: [['candles', -0.7, 0.4], ['candles', 0.7, 0.5, 1], ['urn', -0.6, -0.5]] } },
+  { pos: [-11.7, 11.9], r: 1.1, view: { 0: [['rock', -0.4, -0.15, 0, 1.05], ['rock', 0.8, 0.6, 1, 0.75]], 3: [['candles', -0.7, 0.4], ['candles', 0.7, 0.5, 1], ['urn', -0.6, -0.5]] } },
   // Vor dem Platz: ein Stumpf, dann Mehl und Brot der Fuhrleute
   { pos: [4, 14.3], r: 0.85, view: { 0: [['stump', 0, 0, 0, 1.45]], 1: [['sacks', 0, 0, 0.6, 1.05]] } },
   // An der Klippenlinde: ein umgestürzter Stamm, dann das Zelt der Familie
@@ -47,7 +47,7 @@ const AFAR: readonly (readonly [0 | Life, PropKind, XZ, number, number?])[] = [[
 const FOLK: readonly (readonly [Life, Life, string, XZ, number?])[] = [
   [1, 5, 'woodcutter_sit', [4.37, -2.22]], [1, 5, 'woodcutter2', [14, 7.4], 0.4], [1, 5, 'woodcutter_trader', [-9.06, 5.88], 1.6],
   [2, 5, 'woodcutter1_sit', [-2, 4.48]], [2, 5, 'woodcutter_mason', [12.9, -11.1], -1.2], [2, 5, 'woodcutter_mason1', [12.17, -0.85], -1.4],
-  [3, 5, 'woodcutter_fisher_sit', [-3.1, 24.5], 0.5], [3, 5, 'woodcutter_painter_sit', [-18, 4.5], 1.5], [3, 5, 'woodcutter_pilgrim', [-12.6, 10.5], -2.2],
+  [3, 5, 'woodcutter_fisher_sit', [-3.1, 24.5], 0.5], [3, 5, 'woodcutter_painter_sit', [-18, 4.5], 1.5], [3, 5, 'woodcutter_pilgrim', [-11.7, 12], -2.2],
   [4, 5, 'woodcutter_smith', [0.6, -21.9], 1.1], [4, 5, 'woodcutter_courier1', [11, -0.38], -1.5],
   [5, 5, 'woodcutter_minstrel_sit', [11.4, 8.3], 0.2], [5, 5, 'woodcutter_minstrel2_sit', [15.5, 7.9], -0.1], [5, 5, 'woodcutter_sit', [11.6, 11.9], Math.PI], [5, 5, 'woodcutter1_sit', [15.8, 11.9], Math.PI],
 ];

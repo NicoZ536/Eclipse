@@ -91,6 +91,7 @@ const SCENES = {
   pauseHub: async (p) => { await play(p, 'hub'); await p.evaluate(() => window.__app.emit('panel', 'pause')); },
   pauseAbandon: async (p) => { await play(p, 'woods'); await p.evaluate(() => window.__app.emit('panel', 'pause')); await p.getByText('Expedition aufgeben').click(); },
   ...Object.fromEntries(['journey', 'controls', 'defence', 'elements', 'status', 'supplies', 'haven', 'return'].map((id) => ['g_' + id, async (p) => { await panel(p, 'guide'); await p.locator(`[data-fk="page-${id}"]`).click(); }])),
+  g_statusEnd: async (p) => { await panel(p, 'guide'); await p.locator('[data-fk="page-status"]').click(); await p.locator('.guide-page section').last().scrollIntoViewIfNeeded(); },
   g_traits: async (p) => { await panel(p, 'guide'); await p.locator('[data-fk="page-supplies"]').click(); await p.locator('.guide-rarity').evaluate((e) => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(300); },
   g_defenceEnd: async (p) => { await panel(p, 'guide'); await p.locator('[data-fk="page-defence"]').click(); await p.locator('.guide-warns').scrollIntoViewIfNeeded(); await p.evaluate(() => document.querySelector('.folio-page').scrollTo(0, 9999)); }, g_suppliesEnd: async (p) => { await panel(p, 'guide'); await p.locator('[data-fk="page-supplies"]').click(); await p.evaluate(() => document.querySelector('.folio-page').scrollTo(0, 9999)); },
   /** Kurzinfo eines Fundes im Ergebnisbild, mit Prägungen */

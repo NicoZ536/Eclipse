@@ -56,7 +56,7 @@ G12 betraf auch frühere Läufe von `nachbessern.mjs`. Ob andere Figuren dadurch
 | `cap_houndmaster` Rurik, der Hundeführer | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, Jagd |
 | `cap_powder` Alma, die Sprengmeisterin | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, Jagd |
 | `cap_quarter` Ottmar, der Quartiermeister | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, Jagd |
-| `cap_shield` Baldur, der Schildherr | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, Jagd |
+| `cap_shield` Baldur, der Schildherr | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, Jagd, F10 Augen |
 | `cap_surgeon` Doktor Veit, der Feldscher | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, Jagd |
 | `cap_twins` Hanno, der Doppelgänger | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, Jagd |
 | `cap_watcher` Selma, die Turmwache | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, Jagd |
@@ -65,23 +65,23 @@ G12 betraf auch frühere Läufe von `nachbessern.mjs`. Ob andere Figuren dadurch
 | `colossus` Koloss | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `creek_eel` Prielaal | B, G, S, L, W | G5 beiger Fleck auf Rücken und Flanke | 605f285 | ✓ N3: Bild |
 | `crown_archer` Zinnenwache | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
-| `cursed_knight` Verfluchter Ritter | B, G, S, L, W | G6 violette Kleckse im Schurz (offen aus figuren-gegner.md) | 605f285, 3931bd4 | ✓ N3: Bild, N2 Augen, N6 Nase |
+| `cursed_knight` Verfluchter Ritter | B, G, S, L, W | G6 violette Kleckse im Schurz (offen aus figuren-gegner.md) | 605f285, 3931bd4 | ✓ N3: Bild, F2 Augen, F6 Nase |
 | `drowned` Ertrunkener | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `dune_walker` Wüstengänger | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
-| `eclipse_acolyte` Eclipse-Akolyth | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, N2 Augen, N4 Robensaum, N6 Maske |
+| `eclipse_acolyte` Eclipse-Akolyth | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, F2 Augen, F4 Robensaum, F6 Maske |
 | `ember_fiend` Glutteufel | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `fog_singer` Nebelsängerin | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `frost_weaver` Frostweberin | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `glacier` Eisriese | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `glass_beetle` Glaskäfer | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `ice_hound` Schlittenhund | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
-| `lamp_moth` Lichtmotte | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, N2 Augen, N5 Augenlicht verdeckt |
+| `lamp_moth` Lichtmotte | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, F2 Augen, F5 Augenlicht verdeckt |
 | `link_crawler` Kettenwurm | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `link_mender` Flickgeselle | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `lost` Verlorener | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `lure_fisher` Irrlichtfischer | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `mirror_bearer` Spiegelträger | B, G, S, L, W | G1 Spiegel fuhr beim Bücken durch die Beine | 99ecaaa | ✓ N3: Bild |
-| `mist_witch` Nebelhexe | B, G, S, L, W | G7 Riss im Rock wirkte wie ein Loch (offen aus figuren-gegner.md) | 605f285, 3931bd4 | ✓ N3: Bild, N4 Rocksaum |
+| `mist_witch` Nebelhexe | B, G, S, L, W | G7 Riss im Rock wirkte wie ein Loch (offen aus figuren-gegner.md) | 605f285, 3931bd4 | ✓ N3: Bild, F4 Rocksaum, F9 Durchblick |
 | `night_moth` Nachtfalter | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `oil_carrier` Ölträger | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `rime_walker` Schneegänger | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
@@ -103,14 +103,14 @@ G12 betraf auch frühere Läufe von `nachbessern.mjs`. Ob andere Figuren dadurch
 | `soul_eater` Seelenfresser | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `storm_gull` Sturmmöwe | B, G, S, L, W | G10 kreiste endlos hinter Ecken | cc04bd4 | ✓ N3: Bild |
 | `thorn_beast` Dornenbestie | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
-| `tide_priest` Gezeitenpriester | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, N4 Robensaum |
+| `tide_priest` Gezeitenpriester | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, F4 Robensaum |
 | `tomb_guard` Gruftwächter | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `tunnel_digger` Stollengräber | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `veil_walker` Tuchgänger | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `wall_listener` Horcherin | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `war_hound` Kriegshund | B, G, S, L, W | kein Fund | – | ✓ N3: Bild |
 | `warmth_thief` Wärmedieb | B, G, S, L, W | G2 dunkler Schlitz im Umhang beim Zurücklehnen | 99ecaaa, 3931bd4 | ✓ N3: Bild |
-| `wreck_sailor` Ertrunkener Matrose | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, N1 linkes Auge, N2 Augen in groben Stufen |
+| `wreck_sailor` Ertrunkener Matrose | B, G, S, L, W | kein Fund | – | ✓ N3: Bild, F1 linkes Auge, F2 Augen in groben Stufen |
 
 ## Fähigkeiten
 
@@ -151,13 +151,13 @@ Ansage und Treffer nach dem Stand im Code, Längen in m. „Keine“ heißt: Die
 | `kn_charge` Losrennen | Bodo, der Kettenknecht | 1,05 | Bahn 12,3×3 | – | B, L, M | G8 Fläche zu kurz (11,6) | 85e34b6 | ✓ N3: Bild, Messung |
 | `kn_stomp` Aufstampfen | Bodo, der Kettenknecht | 1,05 | Kreis 3,2 | 0 | B, L, M | kein Fund | – | ✓ N3: Bild, Messung |
 | `tj_mallet` Schlägelhieb | Tjark, der Trommler | 0,85 | Kegel 3,9 m, 2 | 0,04 / 0,45 | B, L, M | kein Fund | – | ✓ N3: Bild, Messung |
-| `tj_belly` Bauchstoß | Tjark, der Trommler | 0,9 | Bahn 5,7×4,4 | 0,3 | B, L, M | G8 traf seitlich ohne Ansage (6,4×2,6); N3 Treffer war ein Kreis, jetzt so breit wie die Bahn | 85e34b6, 81e08dc3 | ✓ N3: Bild, Messung |
+| `tj_belly` Bauchstoß | Tjark, der Trommler | 0,9 | Bahn 5,7×4,4 | 0,3 | B, L, M | G8 traf seitlich ohne Ansage (6,4×2,6); F3 Treffer war ein Kreis, jetzt so breit wie die Bahn | 85e34b6, 81e08dc3 | ✓ N3: Bild, Messung |
 | `tj_roll` Trommelwirbel | Tjark, der Trommler | 0,8 | keine | – | B, L, M | kein Fund | – | ✓ N3: Bild |
 | `tj_throw` Schlägel werfen | Tjark, der Trommler | 0,9 | Bahn 15,8×1 | – | B, L, M | G8 Fläche zu kurz (13×1,2) | 85e34b6 | ✓ N3: Bild, Messung |
 | `tj_march` Im Gleichschritt | Tjark, der Trommler | 1 | keine | – | B, L, M | kein Fund | – | ✓ N3: Bild |
 | `im_pole` Stakstange stoßen | Imke, die Flößerin | 0,85 | Bahn 6,4×1,6 | 0,04 | B, L, M | kein Fund | – | ✓ N3: Bild, Messung |
 | `im_sweep` Vom Floß fegen | Imke, die Flößerin | 0,95 | Kegel 4,9 m, 3,2 | 0,05 | B, L, M | kein Fund | – | ✓ N3: Bild, Messung |
-| `im_anchor` Anker auswerfen | Imke, die Flößerin | 1 | Bahn 12×2,8 | 0,04 | B, L, M | N3 Treffer 2,2 m bei 2,8 m Fläche; jetzt beide 2,8 m | 81e08dc3 | ✓ N3: Bild, Messung |
+| `im_anchor` Anker auswerfen | Imke, die Flößerin | 1 | Bahn 12×2,8 | 0,04 | B, L, M | F3 Treffer 2,2 m bei 2,8 m Fläche; jetzt beide 2,8 m | 81e08dc3 | ✓ N3: Bild, Messung |
 | `im_haul` Anker einholen | Imke, die Flößerin | 0,9 | Bahn 12×2,2 | 0,05 | B, L, M | kein Fund | – | ✓ N3: Bild, Messung |
 | `im_glide` Leinen los | Imke, die Flößerin | 0,95 | Bahn 16×2,6 | – | B, L, M | G8 Fläche zu kurz (15,2) | 85e34b6 | ✓ N3: Bild, Messung |
 | `im_tide` Bugwelle | Imke, die Flößerin | 1 | keine | – | B, L, M | kein Fund | – | ✓ N3: Bild |
@@ -351,18 +351,18 @@ Ansage und Treffer nach dem Stand im Code, Längen in m. „Keine“ heißt: Die
 
 68 Figuren, 230 Fähigkeiten.
 
-## Tests auf dem Endstand
+## Tests auf dem Endstand der ersten Session
 
 `npx tsc --noEmit` ohne Fehler. Jede Datei einzeln gelaufen: alle KI-, Boss-, Jagd- und Auftragstests samt `sim.speed`, alle `figures.*` und `modelle.*`, `render.motion`, `render.fx*`, `render.stage`, `render.visible`, `render.kosten` und `laden`. Nach der letzten Änderung (Schanzgräber) nur die Dateien wiederholt, die ihn prüfen. Übrige Tests (Oberfläche, Ton, Netz, Karten) liefen hier nicht.
 
 ## Bewusst so belassen
 
-- (überholt, siehe N3) Sprungangriffe trafen in der Mitte der Bahn nicht, obwohl die Fläche dort rot war.
+- (überholt, siehe F3) Sprungangriffe trafen in der Mitte der Bahn nicht, obwohl die Fläche dort rot war.
 - Fächer zeigen nur die Richtung, die Geschosse fliegen sichtbar weiter.
-- (überholt, siehe N3) `im_anchor`: Fläche und Treffer sind jetzt beide 2,8 m breit.
+- (überholt, siehe F3) `im_anchor`: Fläche und Treffer sind jetzt beide 2,8 m breit.
 - Hauptleute verlassen ihren Kampfplatz nicht. In der Wegprüfung „stehen“ sie deshalb.
 - Ölträger: Der schwarze Punkt unter dem Krug ist ein fallender Tropfen.
-- (überholt, siehe N1) Ertrunkener Matrose: Das linke Auge sitzt frei in der Höhle.
+- (überholt, siehe F1) Ertrunkener Matrose: Das linke Auge sitzt frei in der Höhle.
 
 ## Nicht prüfbar
 
@@ -374,7 +374,7 @@ Ansage und Treffer nach dem Stand im Code, Längen in m. „Keine“ heißt: Die
 - **Bosse:** Die Rammläufe über `chargeTick` haben vermutlich auch zu kurze Warnbahnen: `wk_dash`, `wb_ram`, `sg_drive`, `bo_rush`, `bw_slide`, `to_charge`, vielleicht auch Ofenwärter, Netzmeister, Schneewärter und `fg_shadowrush`. Nach der Formel fehlen vorn 0,5 bis 0,8 m (Sprung + 0,6 · Radius + Breite). Messbar mit `tests/ai.flaechen.kit.ts`, nicht nachgemessen.
 - **Bosse:** `al_blind` (Fußrutschen) und `fc_fogstep` (Futter blitzt auf) stehen in `animationen-A6.md` noch offen.
 - **Helden, Bewohner, Bosse (G12, auf dem gemeinsamen Stand nachgemessen):** 13 Dateien haben 1.500 bis 3.000 Kantenpunkte verloren, ihre harten Kanten sind rund: `arcanist`, `fleet_captain`, `npc_guest_chainforge`, `npc_guest_lodge`, `npc_guest_shepherd`, `npc_kid`, `npc_lore`, `npc_merchant`, `npc_swantje`, `npc_woodcutter`, `npc_woodcutter1`, `npc_woodcutter2`, `npc_ysolde`. Sie wurden mit der alten Fassung von `nachbessern.mjs` bearbeitet (Beispiel `npc_ysolde`: 9.435 → 6.595 verschiedene Punkte). Abhilfe: Datei aus dem Stand davor holen, die Schritte mit der heutigen Fassung wiederholen, zuletzt `rueckseiten.mjs`.
-- **Erledigt (N8), Wegfindung für Helden und Begleiter:** Im Versunkenen Heiligtum (Auftrag `sanctum_copper`, Startwert 303) zeigt das mittlere Wegnetz aus einer Nische bei 35,5/118,5 durch die Mauer. Das kleine Netz und `detour` kennen den Weg. Gegner und Begleiter lösen sich im Spiel mit `detour`, der Testspieler jetzt mit dem kleinen Netz.
+- **Erledigt (F8), Wegfindung für Helden und Begleiter:** Im Versunkenen Heiligtum (Auftrag `sanctum_copper`, Startwert 303) zeigt das mittlere Wegnetz aus einer Nische bei 35,5/118,5 durch die Mauer. Das kleine Netz und `detour` kennen den Weg. Gegner und Begleiter lösen sich im Spiel mit `detour`, der Testspieler jetzt mit dem kleinen Netz.
 
 ## Für den Lead
 
@@ -388,33 +388,43 @@ Ansage und Treffer nach dem Stand im Code, Längen in m. „Keine“ heißt: Die
 
 ## Nachprüfung
 
-Zweite Session (N3). Alle 68 Figuren von acht Seiten im Stand und im Lauf, Hände von sechs Seiten, Köpfe aus sechs Winkeln in allen drei Netzstufen; alle 230 Fähigkeiten, Taumeln und Tod je zu sieben Zeitpunkten; Hauptleute zusätzlich in Phase 2, beim Phasenwechsel und im Tod bis 3,6 s; Warnflächen Punkt für Punkt gegen die Treffer gerechnet (rot gezeigt, aber nie getroffen, und umgekehrt); Wege auf 36 Karten, rund 11.000 Stück; JAGDZEILE
+Zweite Session (N3). Alle 68 Figuren von acht Seiten im Stand und im Lauf, Hände von sechs Seiten, Köpfe aus sechs Winkeln in allen drei Netzstufen; alle 230 Fähigkeiten, Taumeln und Tod je zu sieben Zeitpunkten; Hauptleute zusätzlich in Phase 2, beim Phasenwechsel und im Tod bis 3,6 s; Warnflächen Punkt für Punkt gegen die Treffer gerechnet (rot gezeigt, aber nie getroffen, und umgekehrt); Wege auf 36 Karten, rund 11.000 Stück; alle elf Jagden vom Brett bis zum Kettenglied im echten Spiel (Telefonansicht 852 × 393), mit Phase 2, Flucht und Tod.
 
 | Nr. | Was | Ursache | Behoben |
 |---|---|---|---|
-| N1 | Ertrunkener Matrose: linkes Auge am Rand der Höhle | Die Vorlage setzte das Leuchten an den Rand der Höhle | Neu gezeichnet, mittig in der Höhle (749445da) |
-| N2 | Bei 24 Gegnern schrumpften die leuchtenden Augen in der mittleren und fernen Netzstufe, teils bis auf nichts. Das Telefon zeigt fast nur diese beiden Stufen | Das Vergröbern warf die kleinen Augendreiecke weg oder ließ die gröbere Haut davor stehen | Augen aus dem vollen Netz in jede Stufe übernommen, knapp vor der Haut (Werkzeug `marks`, 749445da; beim zerlegten Ritter hinten geschlossen, bcd863f9). Test `modelle.augen.test.ts`, 25 Fehlschläge auf dem alten Stand |
-| N3 | Sprünge trafen in der Mitte ihrer roten Bahn nicht, bei mehr als zwölf Fähigkeiten; `im_anchor` und `tj_belly` trafen schmaler als angesagt | Der Treffer zählte nur am Landeplatz, die Bahn zeigte den ganzen Weg | Wer beim Sprung überlaufen wird, wird getroffen (`passed` in `combat/actions.ts`); Anker 2,8 m, Bauchstoß so breit wie die Bahn (81e08dc3). Test „trifft auf der ganzen gezeigten Bahn“. Übrig sind höchstens fünf Randpunkte je Fähigkeit |
-| N4 | Nebelhexe, Gezeitenpriester, Akolythin: Der Saum der langen Gewänder klappte je nach Startwert um bis zu 137° um | Die Stoffketten endeten 18 bis 54 cm unter dem Boden und knickten beim Aufsetzen | Kettenspitzen auf 5 cm über dem Boden (Werkzeug `hem`, 242cc5b2). Test `figures.saum.test.ts`, drei Fehlschläge auf dem alten Stand |
-| N5 | Lichtmotte: Von nah war ein Auge schwarz | Die Augenhöhle lag doppelt, die Tuschehülle der Kehrseite stand vor dem Leuchten | Kehrseite entfernt (Werkzeug `single`, 9ad26cfa), Test in `modelle.augen.test.ts` |
-| N6 | Bunte Kleckse an der Maske der Akolythin, violetter Fleck auf der Nase des Verfluchten Ritters, heller Splitter in der Brust der Lichtmotte | Farbreste der Vorlage | Umgefärbt (242cc5b2, 9ad26cfa) |
-| N7 | Die Jagdprüfung `e2e/jagd.mjs` brach am Brett und an der ersten Spur ab | Das Brett hat inzwischen eine Vorseite, der Segen erscheint später als die feste Wartezeit | Skript nachgeführt (9ad26cfa); am Spiel lag es nicht |
-| N8 | Wegnetz: Mittelgroße Gegner blieben in engen Taschen stehen oder liefen gegen die Mauerecke, so im Heiligtum bei 35,5/118,5 | Außerhalb ihres Netzes gab es für sie keine Route und keinen geprüften Umweg | Letzter Ausweg über das kleine Netz (`snug` in `ai/nav.ts`, bbde5290). In der Nische hängen bei 0,5 m Halbmesser noch 3 von 204 Startplätzen (vorher 180), bei 0,55 m 7 von 200 (vorher 178). Test in `ai.nav.test.ts` |
+| F1 | Ertrunkener Matrose: linkes Auge am Rand der Höhle | Die Vorlage setzte das Leuchten an den Rand der Höhle | Neu gezeichnet, mittig in der Höhle (749445da) |
+| F2 | Bei 24 Gegnern schrumpften die leuchtenden Augen in der mittleren und fernen Netzstufe, teils bis auf nichts. Das Telefon zeigt fast nur diese beiden Stufen | Das Vergröbern warf die kleinen Augendreiecke weg oder ließ die gröbere Haut davor stehen | Augen aus dem vollen Netz in jede Stufe übernommen, knapp vor der Haut (Werkzeug `marks`, 749445da; beim zerlegten Ritter hinten geschlossen, bcd863f9). Test `modelle.augen.test.ts`, 25 Fehlschläge auf dem alten Stand |
+| F3 | Sprünge trafen in der Mitte ihrer roten Bahn nicht, bei mehr als zwölf Fähigkeiten; `im_anchor` und `tj_belly` trafen schmaler als angesagt | Der Treffer zählte nur am Landeplatz, die Bahn zeigte den ganzen Weg | Wer beim Sprung überlaufen wird, wird getroffen (`passed` in `combat/actions.ts`); Anker 2,8 m, Bauchstoß so breit wie die Bahn (81e08dc3). Test „trifft auf der ganzen gezeigten Bahn“. Übrig sind höchstens fünf Randpunkte je Fähigkeit |
+| F4 | Nebelhexe, Gezeitenpriester, Akolythin: Der Saum der langen Gewänder klappte je nach Startwert um bis zu 137° um | Die Stoffketten endeten 18 bis 54 cm unter dem Boden und knickten beim Aufsetzen | Kettenspitzen auf 5 cm über dem Boden, bei der Hexe 9 cm (Werkzeug `hem`, 242cc5b2). Test `figures.saum.test.ts`, drei Fehlschläge auf dem alten Stand |
+| F5 | Lichtmotte: Von nah war ein Auge schwarz | Die Augenhöhle lag doppelt, die Tuschehülle der Kehrseite stand vor dem Leuchten | Kehrseite entfernt (Werkzeug `single`, 9ad26cfa), Test in `modelle.augen.test.ts` |
+| F6 | Bunte Kleckse an der Maske der Akolythin, violetter Fleck auf der Nase des Verfluchten Ritters, heller Splitter in der Brust der Lichtmotte | Farbreste der Vorlage | Umgefärbt (242cc5b2, 9ad26cfa) |
+| F7 | Die Jagdprüfung `e2e/jagd.mjs` brach am Brett und an der ersten Spur ab | Das Brett hat inzwischen eine Vorseite, der Segen erscheint später als die feste Wartezeit | Skript nachgeführt (9ad26cfa); am Spiel lag es nicht |
+| F8 | Wegnetz: Mittelgroße Gegner blieben in engen Taschen stehen oder liefen gegen die Mauerecke, so im Heiligtum bei 35,5/118,5 | Außerhalb ihres Netzes gab es für sie keine Route und keinen geprüften Umweg | Letzter Ausweg über das kleine Netz (`snug` in `ai/nav.ts`, bbde5290). In der Nische hängen bei 0,5 m Halbmesser noch 3 von 204 Startplätzen (vorher 180), bei 0,55 m 7 von 200 (vorher 178). Test in `ai.nav.test.ts` |
+| F9 | Nebelhexe: Im Fallen sah man je nach Zufall durch den Rock hindurch | `rueckseiten.mjs` rechnete jeden Durchgang mit demselben Zufall und übersah seltene Falten | 48 Durchgänge mit eigenem Startwert (1bbbcc00); danach bei 19 Startwerten keine offene Stelle, vorher bei elf von 19 (über 100 cm²) |
+| F10 | Baldur: Das Weiß der Augen lief über die Wangen, die Pupillen klebten am Rand | Farbkleckse der Vorlage | Haut gesäubert, Augen gezeichnet (1094d252) |
 
 ![Augen des Verfluchten Ritters in der Spielstufe: oben vorher, unten nachher](fehler-gegner-augen.jpg)
+
+### Tests der Nachprüfung
+
+`npx tsc --noEmit` ohne Fehler. Auf dem gemeinsamen Stand (Zielzweig eingemischt) 171 Dateien mit 5.727 Tests: KI, Kampf, Bosse, Jagden, Aufträge, Figuren, Modelle, `render.kosten`, `render.fx`, `laden`. 5.724 grün; die drei roten schlagen auf dem Zielzweig ohne diese Änderungen genauso fehl und stehen unten bei den anderen Bereichen. Keine Grenze verändert, kein Test abgeschaltet.
 
 ### Offen
 
 - Wegnetz: Ab 0,6 m Halbmesser ist die Lücke derselben Nische schlicht zu eng, solche Gegner bleiben darin stehen. Auf heutigen Karten kam der Fall nicht mehr vor. Über alle Karten hängen rund 0,1 % der Wege, so viele wie vorher.
-- Hexe und Gezeitenpriester: Bei einzelnen Startwerten knickt eine Bahn am Saum noch leicht (unter der Testgrenze von 75°), im Bild unauffällig.
+- Gezeitenpriester: Bei einzelnen Startwerten knickt eine Bahn am Saum noch leicht (unter der Testgrenze von 75°), im Bild unauffällig.
 - Prielaal: Seine Augen blieben, wie sie sind. Mehr Dreiecke lässt die Grenze der Datei nicht zu, und sie schrumpfen kaum.
 
 ### Für andere Bereiche (Nachprüfung)
 
-- **Bosse, Bewohner:** Dieselbe Ursache wie N4 steckt in weiteren Figuren mit bodenlangem Stoff: `high_priest` (Spitze 59 cm unter dem Boden), `chain_master`, `light_keeper`, `soulcaller`, `councilman`, `npc_osric`, `house_steward`, `drowned_oracle`, `npc_maera`. Abhilfe: Eintrag `hem` in `nachbesserungen.mjs`, danach `rueckseiten.mjs`.
-- **Bosse, Bewohner:** Ob ihre Augen in den groben Stufen schrumpfen (N2), ist nicht gemessen. Abhilfe wäre `marks`.
+- **Bosse, Bewohner:** Dieselbe Ursache wie F4 steckt in weiteren Figuren mit bodenlangem Stoff: `high_priest` (Spitze 59 cm unter dem Boden), `chain_master`, `light_keeper`, `soulcaller`, `councilman`, `npc_osric`, `house_steward`, `drowned_oracle`, `npc_maera`. Abhilfe: Eintrag `hem` in `nachbesserungen.mjs`, danach `rueckseiten.mjs`.
+- **Bosse, Bewohner:** Ob ihre Augen in den groben Stufen schrumpfen (F2), ist nicht gemessen. Abhilfe wäre `marks`.
+- **Bosse, roter Test auf dem gemeinsamen Stand:** `figures.durchblick.e.test.ts`, `fleet_captain`: 163 cm² offen in Bewegung (Grenze 150). Schon auf dem Zielzweig ohne diese Änderungen so, vermutlich dieselbe Ursache wie F9. Abhilfe: Eintrag in `MORE` in `rueckseiten.mjs`, dann das Werkzeug für ihn neu laufen lassen.
+- **Bosse, roter Test auf dem gemeinsamen Stand:** `figures.seabosses.test.ts`, `fc_fogstep` reicht beim Auslösen nur 1,27 m vor, verlangt sind mehr als 1,5 m. Ebenso auf dem Zielzweig ohne diese Änderungen.
+- **Karten, roter Test auf dem gemeinsamen Stand:** `missions.citadel.test.ts`, `cit_crystals`: Umriss zu 0,6988 gleich, verlangt sind mehr als 0,7. Ebenso auf dem Zielzweig ohne diese Änderungen.
 - **Oberfläche:** Im Kampf mit Hauptleuten liegt „Kein Weg zurück“ über Ansagen („Baldur stellt seinen Schild quer!“). Hinweise laufen in der Warteschlange auch nach dem Sieg weiter: „Imke wirft den Anker und dreht sich um!“ erschien, als sie schon besiegt war. Gesehen im langsamen Prüfbrowser, 852 × 393.
 
 ### Für den Lead (Nachprüfung)
 
-- N3 macht Sprünge etwas gefährlicher: Wer in der roten Bahn stehen bleibt, wird jetzt wirklich getroffen. Fächer und Geschosse zeigen weiter nur die Richtung.
+- Schanzgräber (`sol_sapper`), beide Hinweise erledigt: Der neuere Stand 5fccae12 reicht und ist hier wie auf dem Zielzweig drin. `modelle.spannung` und `figures.durchblick` sind grün; bei 20 Startwerten höchstens 80 cm² offen in Bewegung (Grenze 150). Ein neuer Lauf von `rueckseiten.mjs` ist nicht nötig.
+- F3 macht Sprünge etwas gefährlicher: Wer in der roten Bahn stehen bleibt, wird jetzt wirklich getroffen. Fächer und Geschosse zeigen weiter nur die Richtung.

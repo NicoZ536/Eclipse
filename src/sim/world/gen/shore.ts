@@ -13,13 +13,17 @@ const FLOODED: ReadonlySet<RegionId> = new Set(['sanctum']), SEA: ReadonlySet<Re
 const DRY = /^(flower_bed|wheat|haystack|candles|candle_wall|table|long_table|feast|bunk|child_bed|tent|dune_tent|sail_tent|campfire|torch|lantern|firewood|bookshelf|archive_shelf|book_pile|lectern|easel|drafting_table|garden_bench|cloth_line|laundry|bunting|lamp_line|bath_tub|glass_orbs|loom|sacks|flour_sacks|beehive|farmhouse|smoke_hut|hearth|chimney|bread_oven|wine_press|weapon_rack|pelt_rack|swing|veiled_mirror|memorial_stone)$/;
 /** Darf mitten im Becken stehen, nur nicht auf dessen Kante */ const EITHER = /^(well|statue|statue_giant|obelisk|monolith|cage|blind_mirror|frozen_fountain|altar|gearwork|stairs|boat|figurehead|giant_clam|tower_ruin|lighthouse|house_ruin|gatehouse|chimney|bell_frame|brazier|pillar|rune_stone|rock_large|crystal_blue|crystal_violet)$/;
 /** Luft bis zum Ufer in Metern; deckt das Ding so viel vom Tümpel zu, verschwindet er ganz statt als Rest hervorzuschauen; ebenso kleinere Reste (Felder) */
-const AIR = 1, MOST = 0.3, SMALL = 14, BROAD = 60;
+const AIR = 1, MOST = 0.3, SMALL = 14, BROAD = 60, /** kleinere Pfützen (Felder) sind Reste */ CRUMB = 7;
 
-export function dryFeet(m: LevelMap): LevelMap {
+/** Weicht das Wasser vor einem Beet, kann der Brunnen daneben neu auf der Kante stehen: darum ein zweiter Durchgang */
+export const dryFeet = (m: LevelMap): LevelMap => { const next = drain(m); return next === m ? m : drain(next); };
+function drain(m: LevelMap): LevelMap {
   if (!LAND.has(m.regionId) || m.scene) return m;
   const { w } = m, wet = (i: number) => m.ground[i] === GROUND.shallow && !m.solid[i], pool = new Int32Array(m.ground.length), size: number[] = [0];
   for (let s = 0; s < pool.length; s++) { if (pool[s] || !wet(s)) continue; const id = size.length, part = [s]; pool[s] = id; for (let k = 0; k < part.length; k++) for (const d of [1, -1, w, -w]) { const j = part[k]! + d; if (!pool[j] && wet(j)) { pool[j] = id; part.push(j); } } size.push(part.length); }
   if (size.length < 2) return m;
+  /** Pfützenreste: Wo ein Weg über einen Tümpel gemalt ist, blieben ein, zwei Felder Wasser mitten auf dem Boden stehen */
+  const crumb = size.map((v, id) => id > 0 && v < CRUMB); for (let i = w; i < pool.length - w; i++) if (crumb[pool[i]!] && [1, -1, w, -w].some((d) => m.solid[i + d] && m.fill[i + d] === SOLID.water)) crumb[pool[i]!] = false;
   /** Loses am Rand eines größeren Gewässers: Hier weicht das Ding, sonst risse ein Kerzenstummel einen Kanal auf */
   const adrift = new Set(m.props.filter((p) => !p.hidden && p.collide <= 0 && /^(candles|book_pile|firewood|flour_sacks|glass_orbs)$/.test(p.kind) && size[pool[Math.floor(p.z) * w + Math.floor(p.x)]!]! > BROAD));
   if (adrift.size) { const at = new Set([...adrift].map((p) => `${p.x},${p.z}`)); m = { ...m, props: m.props.filter((p) => !adrift.has(p)), lights: m.lights.filter((l) => !at.has(`${l.x},${l.z}`)) }; }
@@ -35,9 +39,9 @@ export function dryFeet(m: LevelMap): LevelMap {
     if (!stands || (land < feet * 0.12 && (EITHER.test(s.kind) || GOODS.test(s.kind) || s.kind === 'breakable' || s.kind === 'chest' || s.kind === 'quest' || s.kind === 'beat' || flooded))) continue; if ((s.kind === 'boat' || s.kind === 'lore') && [...hit].some((i) => deep.has(pool[i]!))) continue; /* Um tiefe Becken bliebe sonst nur der dunkle Kern ohne Ufer: Dort steht die Tafel eben im Wasser. */ /* Boote liegen halb am Ufer, nur nicht in einer Pfütze */ const share = new Map<number, number>(); for (const i of hit) { dry.add(i); share.set(pool[i]!, (share.get(pool[i]!) ?? 0) + 1); }
     for (const [id, k] of share) if (k > size[id]! * MOST && !deep.has(id)) whole.add(id);
   }
-  if (!dry.size) return m;
+  crumb.forEach((v, id) => { if (v) whole.add(id); }); if (!dry.size && !whole.size) return m;
   // Was danach übrig bleibt: keine Streifen unter drei Feldern Breite und keine Pfützen
-  const touched = new Set([...dry].map((i) => pool[i]!)), left = (i: number) => touched.has(pool[i]!) && !dry.has(i) && !whole.has(pool[i]!), keep = new Uint8Array(pool.length);
+  const touched = new Set([...[...dry].map((i) => pool[i]!), ...whole]), left = (i: number) => touched.has(pool[i]!) && !dry.has(i) && !whole.has(pool[i]!), keep = new Uint8Array(pool.length);
   for (let i = 0; i < pool.length; i++) { if (!left(i)) continue; const sq = [0, 1, 2].flatMap((b) => [0, 1, 2].map((a) => i + a + b * w)); if (sq.every((j) => left(j))) for (const j of sq) keep[j] = 1; }
   const seen = new Uint8Array(pool.length); for (let s = 0; s < pool.length; s++) { if (!keep[s] || seen[s]) continue; const part = [s]; seen[s] = 1; for (let k = 0; k < part.length; k++) for (const d of [1, -1, w, -w]) { const j = part[k]! + d; if (keep[j] && !seen[j]) { seen[j] = 1; part.push(j); } } if (part.length < SMALL) for (const j of part) keep[j] = 0; }
   // Der Belag daneben wächst über das Trockengelegte

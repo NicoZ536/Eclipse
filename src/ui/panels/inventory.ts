@@ -79,11 +79,11 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
   const dispose_ = async (items: ItemInstance[], how: 'salvage' | 'sell') => {
     const at = gridCells().findIndex((e) => e.classList.contains('sel')), free = items.filter((i) => !i.locked), dear = free.filter((i) => isValuable(i) || isBetter(app.profile, hero(), i)), y = yieldOf(free); if (!free.length) return ui.toast('Gesperrte Gegenstände sind geschützt.');
     if (dear.length || free.length > 1 || asksFirst(free[0]!)) {
-      const gain = how === 'salvage' ? costText(y.salvage) : costText({ gold: y.gold }), names = dear.slice(0, 4).map((i) => i.name).join(', ') + (dear.length > 4 ? ` und ${dear.length - 4} weitere` : '');
+      const gain = how === 'salvage' ? nbsp(costText(y.salvage)) : nbsp(costText({ gold: y.gold })), names = dear.slice(0, 4).map((i) => i.name).join(', ') + (dear.length > 4 ? ` und ${dear.length - 4} weitere` : '');
       const ok = await ui.confirm({ title: free.length === 1 ? `${free[0]!.name} ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?` : `${free.length} Gegenstände ${how === 'salvage' ? 'zerlegen' : 'verkaufen'}?`, text: `${free.length > 1 && dear.length ? `Darunter ist etwas Wertvolles: ${names}.\n` : free.length === 1 && isBetter(app.profile, hero(), free[0]!) ? 'Dieser Gegenstand ist stärker als das, was du trägst.\n' : ''}Du erhältst ${nbsp(gain)}.`, yes: how === 'salvage' ? 'Zerlegen' : 'Verkaufen', danger: dear.length > 0 });
       if (!ok || closed) return;
     }
-    const ids = free.map((i) => i.uid), gone = ids.flatMap((u) => cells.get('bag' + u) ?? []), r = perform(how === 'salvage' ? salvage(ids) : sell(ids), `${free.length === 1 ? free[0]!.name : `${free.length} Stücke`} ${how === 'salvage' ? 'zerlegt' : 'verkauft'}: ${nbsp(how === 'salvage' ? costText(y.salvage) : costText({ gold: y.gold }))}`, how === 'sell' ? 'trade' : 'ui_salvage'); if (!r.ok) return;
+    const ids = free.map((i) => i.uid), gone = ids.flatMap((u) => cells.get('bag' + u) ?? []), r = perform(how === 'salvage' ? salvage(ids) : sell(ids), `${free.length === 1 ? free[0]!.name : `${free.length} Stücke`} ${how === 'salvage' ? 'zerlegt' : 'verkauft'}: ${nbsp(how === 'salvage' ? nbsp(costText(y.salvage)) : nbsp(costText({ gold: y.gold })))}`, how === 'sell' ? 'trade' : 'ui_salvage'); if (!r.ok) return;
     dissolve(ui, gone, bagHost.querySelector('.bag-scroll'));
     // Nichts rückt nach: Unter dem Finger läge sonst sofort „Zerlegen“ für das nächste Stück. Tastatur und Gamepad stehen danach auf dessen Zelle.
     multi = null; sel = null; if (focusAt < 0) focusAt = at; draw(); refocus();
