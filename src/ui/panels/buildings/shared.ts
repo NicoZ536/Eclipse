@@ -17,7 +17,7 @@ export const stockList = (p: ProfileSave) => h('ul.bl-stock', knownResources(p).
 /** Vorratsleiste: die Grundstoffe; Schweben oder Antippen nennt alle Namen und Mengen. */
 export function purse(ui: Ui, only?: ResourceId[]): HTMLElement {
   const p = ui.app.profile, list = only ?? ((ui.phone ? ['gold', 'essence'] : ['gold', 'essence', 'shards']) as ResourceId[]);
-  const el = h('button.bl-purse', { type: 'button', 'aria-label': `Vorräte: ${costText(p.resources)}` }, list.map((r) => h('span', { class: 'res-' + r }, icon(r), short(p.resources[r])))); attachTip(ui, el, () => stockList(p)); return el;
+  const el = h('button.bl-purse', { type: 'button', 'aria-label': `Vorräte: ${costText(p.resources)}`, /* auf dem Telefon öffnet der Tipp die Liste */ onclick: () => { if (ui.input.device === 'touch') ui.click(); } }, list.map((r) => h('span', { class: 'res-' + r }, icon(r), short(p.resources[r])))); attachTip(ui, el, () => stockList(p)); return el;
 }
 /** Preis in Worten: Zeichen, Menge, Name. Was nicht reicht, steht in Rot; wie viel fehlt und woher es kommt, sagt `lackText`. */
 export function costLine(ui: Ui, cost: Cost | null): HTMLElement | null {

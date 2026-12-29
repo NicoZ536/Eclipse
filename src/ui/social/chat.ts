@@ -44,8 +44,8 @@ export function chatPanel(ui: Ui, arg = ''): View {
   const channels = (): Child => (['near', 'party', 'friend'] as const).map((id) => { const n = id === 'friend' ? s.unread.friends : s.unread[id]; return h('button.tab', { type: 'button', role: 'tab', 'aria-selected': String(ch === id), 'data-fk': `ch-${id}`, onclick: () => { ui.audio.ui('ui_tab'); go(id); } }, h('span', CHANNEL[id].label), n && ch !== id ? h('b.badge', { 'aria-label': `${n} ungelesen` }, n > 99 ? '99' : n) : null); });
   const drawHead = () => {
     const f = ch === 'friend' && peer ? s.state.friends.find((x) => x.id === peer) : null;
-    redraw(head, f ? [iconBtn(ui, 'back', 'Alle Unterhaltungen', () => go('friend')), h('button.soc-face', { type: 'button', 'data-fk': 'peer', 'aria-label': `${f.name}, Auswahl öffnen`, onclick: () => { ui.click(); ui.open('person', f.id); } }, crest(f, { seen: seenAs(f) }), h('span.soc-who', nameTag(f.name), h('small', whereText(f, Date.now())))), iconBtn(ui, 'close', 'Schließen', () => ui.close())]
-      : [h('nav.tabs', { role: 'tablist', 'aria-label': 'Kanäle' }, channels()), iconBtn(ui, 'close', 'Schließen', () => ui.close())]);
+    redraw(head, f ? [iconBtn(ui, 'back', 'Alle Unterhaltungen', () => go('friend')), h('button.soc-face', { type: 'button', 'data-fk': 'peer', 'aria-label': `${f.name}, Auswahl öffnen`, onclick: () => { ui.click(); ui.open('person', f.id); } }, crest(f, { seen: seenAs(f) }), h('span.soc-who', nameTag(f.name), h('small', whereText(f, Date.now())))), iconBtn(ui, 'close', 'Schließen', () => ui.close(), '', null)]
+      : [h('nav.tabs', { role: 'tablist', 'aria-label': 'Kanäle' }, channels()), iconBtn(ui, 'close', 'Schließen', () => ui.close(), '', null)]);
   };
   /** Zeilen desselben Absenders kurz nacheinander stehen unter einem Namen. */
   const bubbles = (list: readonly ChatLine[]): Child => {

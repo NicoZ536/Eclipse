@@ -32,7 +32,7 @@ export function popup(ui: Ui): { title: string; body: HTMLElement; sync(): void 
   const sync = () => {
     const k = stateKey(ui); if (k === key) return; key = k; const ask = canInstall(), done = installed();
     main.replaceChildren(...(done ? [ready()] : [h('p.inst-lead', r.lead), ...lesson(ui, r)]).filter((x): x is HTMLElement => x instanceof HTMLElement));
-    const ok = btn(ui, 'Alles klar', () => ui.close(), { tone: ask ? 'quiet' : 'primary', fk: 'install-ok' }), go = ask ? installBtn(ui) : null; (go ?? ok).toggleAttribute('data-autofocus', true); row.replaceChildren(...(go ? [ok, go] : [ok]));
+    const ok = btn(ui, 'Alles klar', () => ui.close(), { sound: false, tone: ask ? 'quiet' : 'primary', fk: 'install-ok' }), go = ask ? installBtn(ui) : null; (go ?? ok).toggleAttribute('data-autofocus', true); row.replaceChildren(...(go ? [ok, go] : [ok]));
   };
   sync(); return { title: r.title, sync, body: h('div.inst', main, h('footer.inst-foot', h('label.acc-check', box, h('span.acc-tick', icon('check')), h('span', 'Nicht mehr anzeigen')), row)) };
 }

@@ -3,6 +3,7 @@ import { CAPTAIN_EXTRA } from './hunts';
 import { LIGHT_EXTRA, LIGHT_OWN } from './light';
 import { CHAIN_RULE, SMITH_EXTRA } from './chain';
 import { LEG, smithAt } from '../data/chain';
+import { bossDue, dueSoon } from './lead';
 import { wardenAhead } from '../sim/world/doors/ahead';
 import { MORNING_OWN, STEWARD_EXTRA, WEAVER_EXTRA } from './morning';
 import { UNDER_EXTRA, UNDER_OWN } from './undercity';
@@ -47,7 +48,7 @@ export const RARE = ['legendary', 'item_mythic', 'item_epic', 'item_rare', 'shri
 /** Kampftore je Gebiet, */ const GATES: Record<RegionId, string> = { hub: '', woods: 'thorns', valtheris: 'portcullis', sanctum: 'veil', ashlands: 'fire', citadel: 'veil', frostcrown: 'portcullis', lightsands: 'portcullis', skychain: 'portcullis', mistsea: 'veil', morningland: 'thorns', undercity: 'portcullis' };
 /** … dazu überall: Bossräume schließt der Schleier (gen/validate.ts), Nebenkammern ein Fallgitter (gen/populate.ts). */ const ALL_GATES = ['veil', 'portcullis'];
 /** Was ein Boss außer seinem Paket braucht */
-const EXTRA: Record<BossId, string[]> = { hollow_stag: [], fallen_guardian: ['eclipse_blast'], drowned_oracle: ['flood_burst', 'foe_shield_on'], ash_tyrant: ['meteor_impact', 'zl_roll'], eclipse_heart: ['fg_slab', 'do_wave_loop', 'ab_hs_charge', 'ab_fg_wave', 'boss_drowned_oracle_tide', 'boss_ash_tyrant_hammer', 'fg_seal_on', 'fg_seal_done'], ...UNDER_EXTRA, frost_nurse: ['fg_seal_on', 'fg_seal_done', 'flood_burst', 'ab_hs_charge', 'hs_call2', 'fg_slab', 'at_land', 'at_spark'], snow_warden: ['ab_hs_charge', 'at_land', 'fg_slab'], ...WARDEN_EXTRA, ...CAPTAIN_EXTRA, ...LIGHT_EXTRA, ...SMITH_EXTRA, ...SEA_EXTRA, house_steward: STEWARD_EXTRA, cloth_weaver: WEAVER_EXTRA };
+const EXTRA: Record<BossId, string[]> = { hollow_stag: [], fallen_guardian: ['eclipse_blast'], drowned_oracle: ['flood_burst', 'foe_shield_on'], ash_tyrant: ['meteor_impact', 'zl_roll'], eclipse_heart: ['fg_slab', 'do_wave_loop', 'ab_hs_charge', 'ab_fg_wave', 'boss_drowned_oracle_tide', 'boss_ash_tyrant_hammer', 'fg_seal_on', 'fg_seal_done'], ...UNDER_EXTRA, frost_nurse: ['do_mirror_off', 'fg_seal_on', 'fg_seal_done', 'flood_burst', 'ab_hs_charge', 'hs_call2', 'fg_slab', 'at_land', 'at_spark'], snow_warden: ['ab_hs_charge', 'at_land', 'fg_slab'], ...WARDEN_EXTRA, ...CAPTAIN_EXTRA, ...LIGHT_EXTRA, ...SMITH_EXTRA, ...SEA_EXTRA, house_steward: STEWARD_EXTRA, cloth_weaver: WEAVER_EXTRA };
 /** Begleiter des Bosses, deren Laute bleiben, wenn die Gegner des Gebiets weichen */ const PACK: Partial<Record<BossId, string[]>> = { hollow_stag: ['thorn_beast'], ash_tyrant: ['ember_fiend'], councilman: ['cellar_dweller'], town_crier: ['cellar_dweller'], frost_nurse: ['ice_hound'], light_keeper: ['lamp_moth'], chain_marshal: ['sol_pike', 'sol_medic', 'sol_crossbow', 'sol_shield'], house_steward: ['veil_walker', 'bell_footman'], cloth_weaver: ['veil_walker'] };
 /** Bosse mit Siegelritual: Ab drei Helden schicken sie Störer (sim/ai/bosses/seals.ts). */ const SEALERS: Partial<Record<BossId, RegionId>> = { fallen_guardian: 'valtheris', eclipse_heart: 'citadel' };
 const packOf = (id: BossId, heroes: number): string[] => { const r = SEALERS[id], d = heroes > 2 && r ? disturber(r) : null; return [...(PACK[id] ?? []), ...(d ? [d] : [])]; };
@@ -74,12 +75,23 @@ export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...
 export const packSounds = (pack: string, all = false): string[] => Object.keys(SOUNDS).filter((n) => SOUNDS[n]!.pack === pack && (all || SOUNDS[n]!.load === 'now'));
 export function bossSounds(id: BossId, heroes = 1): string[] {
   const cues = (Enemies.find(id)?.abilities ?? []).flatMap((a) => [...(BOSS_CUES[a] ?? []), ...(BOSS_HOW[a]?.more ?? []).map((m) => m.name)]).filter(Boolean);
-  return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], ...packOf(id, heroes).flatMap(voicesOf), ...stageSounds(id), ARENA[id]])];
+  return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], /* wer rennt, prallt auch gegen Wände */ ...(cues.includes('ab_hs_charge') || cues.includes('hs_skid') ? ['hs_wall', 'hs_skid'] : []), ...packOf(id, heroes).flatMap(voicesOf), ...stageSounds(id), ARENA[id]])];
 }
+/** Ein Wärter liegt so nah an seiner Tür bereit, von weiter weg schon im Vorrat, m */ const WARDEN = 24, WARDEN_STOCK = 70;
+/** Boss, auf den der Lauf hinausläuft */ const due = (g: GameSession): BossId | null => bossDue(g, Regions.find(g.state.spec.regionId)?.boss);
+/** … oder dessen Tür in der Nähe liegt */ const dueOf = (s: Scene): BossId | null => due(s.g) ?? (s.me && s.g.state.interactables ? wardenAhead(s.g, s.me.x, s.me.z, WARDEN_STOCK) : null);
+/** Gegner, die nicht zum Gebiet gehören: Soldaten einer Jagd, Gäste eines Auftrags, Benannte */
+export function strangers(g: GameSession): string[] {
+  const own = Regions.find(g.state.spec.regionId)?.enemies ?? [], out: string[] = []; for (const a of g.state.actors) if (a.kind === 'enemy' && a.team === 'foes' && !a.dead && !a.boss && !a.midboss && !out.includes(a.defId) && !own.some((e) => e.id === a.defId) && Enemies.find(a.defId)?.family !== ('dummy' as never)) out.push(a.defId); return out.sort();
+}
+export const strangerSounds = (g: GameSession): string[] => [...new Set(strangers(g).flatMap((id) => [...voicesOf(id), ...treadsOf(id)]))];
+/** Kurzform für den Schlüssel der Lage: wer kommt und wer nicht zum Gebiet gehört */
+export const waitsFor = (s: Scene): string => `${bossAhead(s) ?? ''}>${dueOf(s) ?? ''}>${strangers(s.g).join('+')}`;
+/** Häufig in den Einlagen der Aufträge, liegt dort undekodiert bereit */ const INSETS = ['wall_crumble', 'rune_on', 'rune_off', 'chain_break', 'mirror_break', 'campfire_rest', 'soul_release', 'chest_t3', 'do_gurgle', 'co_trap_set', 'co_trap_snap'];
 /** Bossklänge kommen mit dem letzten gebrochenen Siegel, damit am Tor schon alles liegt, die eines Wärters vor seiner vereisten Tür. */
 /** Auf der Kette steht der nächste Schmied fest, sobald nur noch ein Glied davor liegt */
 const smithAhead = (g: GameSession): BossId | null => { const h = g.state.run.climb?.height; return h !== undefined && h % LEG >= LEG - 2 ? smithAt(Math.floor(h / LEG)) : null; };
-export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? smithAhead(s.g) ?? (s.me && s.g.state.interactables ? wardenAhead(s.g, s.me.x, s.me.z, 16) : null) ?? (open(s.g) && !s.g.state.run.bossDown ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
+export const bossAhead = (s: Scene): BossId | null => s.boss?.boss?.id ?? smithAhead(s.g) ?? (dueSoon(s.g, s.me) ? due(s.g) : null) ?? (s.me && s.g.state.interactables ? wardenAhead(s.g, s.me.x, s.me.z, WARDEN) : null) ?? (open(s.g) && !s.g.state.run.bossDown ? Regions.find(s.g.state.spec.regionId)?.boss ?? null : null);
 const open = (g: GameSession) => { const keys = g.map?.rooms.filter((r) => r.tags.includes('key')) ?? []; return keys.length > 0 && keys.every((r) => g.state.run.cleared.includes(r.id)); };
 /** Akzente, die mitten in einem Bosskampf kommen können */ const ALWAYS = ['gefallen', 'aufgerichtet', 'aufstieg', 'segen'];
 /** … und im übrigen Lauf */ const RUN = ['geraeumt', 'welle', 'elite', 'hinterhalt'], SEALS = ['siegel', 'letztes_siegel'];
@@ -124,7 +136,7 @@ export function share(names: readonly string[], id: RegionId, boss: boolean): { 
 /** Ladeplan einer Lage: `names` dekodiert, `later` nur im Vorrat, `first` vor allem anderen. In der Basis zuerst ihre eigenen Klänge; sobald das Ziel (`aim`) feststeht und draußen zuerst der erste Kampf. */
 export function planFor(s: Scene, wants: string[][], aim: RegionId | null, speaker: boolean): { names: string[]; later: string[]; first: string[] } {
   const id = s.g.state.spec.regionId, boss = bossAhead(s), rest = scoreSounds(id, boss, !!s.boss?.boss, s.g.state.run.quest?.kind === 'dark'), first = id !== 'hub' ? firstFight(s.me, id, boss, speaker, s.boss ? headsOf(s) : 1) : aim ? firstFight(s.me, aim, null, speaker) : [];
-  /* Was der Auftrag selbst erklingen lässt, kommt oft mitten im Kampf */ const must = new Set(questSounds(s.g.state.run.quest)), { ready, stock: spare } = share(id === 'hub' ? [...START, /* gleich nach der Ankunft */ ...CAT_SOUNDS, ...[...wants].reverse().flat(), ...rest] : urgent([...START, ...wants.flat(), ...rest]), id, !!s.boss?.boss); const stock = spare.filter((n) => !must.has(n)); return { names: [...new Set([...ready, ...spare.filter((n) => must.has(n)), ...first])], later: [...stock, ...(boss ? ELITE : []), ...(boss && !s.boss ? packOf(boss, headsOf(s)).flatMap(voicesOf) : []), ...nextSounds(id, s.g.reach)], first };
+  /* Was der Auftrag selbst erklingen lässt, kommt oft mitten im Kampf */ const must = new Set(questSounds(s.g.state.run.quest)), { ready, stock: spare } = share(id === 'hub' ? [...START, /* gleich nach der Ankunft */ ...CAT_SOUNDS, ...[...wants].reverse().flat(), ...rest] : urgent([...START, ...wants.flat(), ...rest]), id, !!s.boss?.boss); const stock = spare.filter((n) => !must.has(n)); return { names: [...new Set([...ready, ...spare.filter((n) => must.has(n)), ...first])], later: [...stock, ...(boss ? ELITE : []), ...(boss && !s.boss ? packOf(boss, headsOf(s)).flatMap(voicesOf) : []), /* der Boss des Auftrags liegt von Anfang an im Vorrat */ ...(!boss && id !== 'hub' && dueOf(s) ? bossSounds(dueOf(s)!, headsOf(s)) : []), ...(s.g.state.run.quest ? INSETS : []), ...nextSounds(id, s.g.reach)], first };
 }
 
 /** Takt des Nachladens im Kampf in s: je Takt höchstens eine Datei dekodieren */ const BEAT = 0.05; /** … was der Kampf noch nicht braucht, nur so oft */ const TRICKLE = 0.4; /** Abrufe zugleich, solange der erste Kampf noch fehlt */ const RUSH = 10; /** So oft in s wird nach Gescheitertem gesehen */ const AGAIN = 0.5;
