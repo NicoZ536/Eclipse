@@ -17,6 +17,7 @@ import { INK } from '../src/ui/icons/engraving';
 import { nightInk, vignetteSvg } from '../src/ui/panels/buildings/vignettes';
 import { Classes, Enemies, Regions } from '../src/sim/registry';
 import { KEEPER } from '../src/ui/panels/buildings/keepers';
+import { resourceHomes } from '../src/ui/panels/guide';
 import { portraitUrl } from '../src/ui/panels/stations/portrait';
 import { fitStep, fromTo, precious, someOf, toggleRarity } from '../src/ui/panels/buildings/goods';
 import { fellows, travelText } from '../src/ui/panels/buildings/partner';
@@ -96,6 +97,7 @@ describe('Bestiarium', () => {
     p.story.flags[metFlag('high_priest')] = 1; expect(mids(true).filter((b) => b.known).map((b) => b.def.id)).toEqual(['high_priest']); expect(mids(true).some((b) => b.tale!.beaten)).toBe(false);
     p.story.flags[beatenFlag('high_priest')] = 1; expect(mids(true).filter((b) => b.tale!.beaten)).toHaveLength(1); for (const b of mids(true)) expect(existsSync('public/' + b.tale!.image), b.def.id).toBe(true);
   });
+  it('nennt für jeden Rohstoff alle Gebiete, aus denen er kommt', () => { const { p } = hero(); p.story.unlockedRegions = [...EXPEDITION_REGIONS]; const homes = resourceHomes(p); expect(homes.get('voidcore')).toEqual(['Die Zitadelle der Eclipse', 'Die Kette hinauf']); expect([...homes.values()].flat()).toHaveLength(EXPEDITION_REGIONS.length); });
   it('kann ganz voll werden: Wer alles gespielt hat, kennt jedes Wesen', () => {
     const { p } = hero(), f = p.story.flags; p.story.unlockedRegions = [...EXPEDITION_REGIONS]; for (const b of BOSS_IDS) p.story.bosses[b] = 'wanderer';
     for (const id of [...BOSS_IDS, ...MINI_BOSS_IDS]) f[`boss_${id}`] = 1; for (const id of MIDBOSS_IDS) f[metFlag(id)] = 1; for (const id of CAPTAIN_IDS) f[`hunt_${id}`] = 1; for (const d of DOOR_IDS) f[`door_${d}`] = f[`talk_guest_${d}`] = 1;

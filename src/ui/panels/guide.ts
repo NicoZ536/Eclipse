@@ -87,8 +87,8 @@ function statusPage(ui: Ui): Page {
 
 const COMMON_TEXT: Partial<Record<ResourceId, string>> = { gold: 'Gibt es überall. Damit bezahlst du Schmied, Händler und Ausbau.', essence: 'Von Elitegegnern, Bossen und aus Truhen, manchmal auch anderswo. Für Archiv, Heiligtum und Schmiede.', shards: 'Selten, von Bossen, Elitegegnern und aus guten Truhen. Für die höchsten Stufen.' };
 function suppliesPage(ui: Ui): Page {
-  const homes = new Map<ResourceId, string>(knownRegions(ui.app.profile).map((r) => [REGION_RESOURCE[r as keyof typeof REGION_RESOURCE], Regions.find(r)?.name ?? '']));
-  return page('supplies', 'Vorräte', 'Vorräte gehören allen deinen Wanderern gemeinsam.', grid(RESOURCE_IDS.filter((k) => COMMON_TEXT[k] || homes.has(k)).map((k) => entry(k, RESOURCE_NAME[k], COMMON_TEXT[k] ?? `Aus: ${homes.get(k)}. Auch beim Zerlegen seltener Gegenstände. Für Ausbau und hohe Schmiedestufen.`, { cls: 'res-' + k, aside: h('small', ` ${new Intl.NumberFormat('de-DE').format(ui.app.profile.resources[k])} im Lager`) }))),
+  const homes = resourceHomes(ui.app.profile);
+  return page('supplies', 'Vorräte', 'Vorräte gehören allen deinen Wanderern gemeinsam.', grid(RESOURCE_IDS.filter((k) => COMMON_TEXT[k] || homes.has(k)).map((k) => entry(k, RESOURCE_NAME[k], COMMON_TEXT[k] ?? `Aus: ${homes.get(k)!.join(', ')}. Auch beim Zerlegen seltener Gegenstände. Für Ausbau und hohe Schmiedestufen.`, { cls: 'res-' + k, aside: h('small', ` ${new Intl.NumberFormat('de-DE').format(ui.app.profile.resources[k])} im Lager`) }))),
     part('Zeichen der Seltenheit', h('ul.guide-rarity', RARITIES.map((r) => h('li', { style: `--r:${RARITY_COLOR[r]}` }, h('span.cell', rarityMark(r)), h('span', RARITY_NAME[r])))), h('p', 'Das Zeichen sitzt am oberen Rand eines Gegenstands. Ein grüner Pfeil bedeutet, dass er dich stärker oder zäher macht als das, was du trägst. Eine goldene Sonne bedeutet, dass besondere Wirkungen oder Prägungen den Ausschlag geben können. Das musst du selbst abwägen. Funde kannst du schon auf der Expedition anlegen.')),
     part('Prägungen', h('p', 'Ab „Ungewöhnlich“ trägt ein Gegenstand neben seinen Zahlenwerten auch Prägungen. Das sind besondere Eigenschaften, die im Kampf oder unterwegs etwas auslösen. Je seltener der Gegenstand, desto mehr sind es und desto höher ist ihre Stufe, von I bis V. Einige gibt es erst ab „Episch“ oder „Legendär“.'), h('p', 'Ein seltener Fund kann deshalb nützlicher sein als einer mit höheren Zahlen. Gleiche Prägungen auf mehreren Gegenständen zählen zusammen, bis zu einer Obergrenze. In der Schmiede kannst du sie verstärken und ersetzen.')));
 }
@@ -106,6 +106,10 @@ function returnPage(ui: Ui): Page {
 }
 
 /** „Wegweiser“: kurzes, bebildertes Nachschlagewerk. Inhalte stammen aus den Registries, soweit es dort etwas gibt. */
+/** Rohstoff → alle bekannten Gebiete, aus denen er kommt; Leerenkerne haben zwei */
+export function resourceHomes(p: Parameters<typeof knownRegions>[0]): Map<ResourceId, string[]> {
+  const homes = new Map<ResourceId, string[]>(); for (const r of knownRegions(p)) { const k = REGION_RESOURCE[r as keyof typeof REGION_RESOURCE], name = Regions.find(r)?.name; if (name) homes.set(k, [...(homes.get(k) ?? []), name]); } return homes;
+}
 export function guidePanel(ui: Ui, arg?: string): View {
   const turn = (d: PageDef, next?: PageDef): PageDef => (next ? { ...d, make: (u) => { const p = d.make(u); p.el.append(h('footer.guide-turn', btn(ui, `Weiter: ${next.label}`, () => v.el.querySelector<HTMLElement>(`[data-fk="page-${next.id}"]`)?.click(), { cls: 'quiet', fk: 'turn', sound: false }))); return p; } } : d);
   const pages: PageDef[] = [
