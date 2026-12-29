@@ -9,7 +9,7 @@ const hecke = (x: RoomCtx, inset: number) => {
   for (let i = -n; i <= n; i++) { const t = (i / n) * r; for (const k of [-1, 1]) { bush(t, k * r); if (Math.abs(i) < n) bush(k * r, t); } }
 };
 
-/** Im verbrannten Irrgarten. Fünf Rasenplätze zwischen Hecken, geschmückt für einen Geburtstag, der nie gefeiert wurde. Licht: Lampions und Kerzen, sonst Dämmerung. */
+/** Im verbrannten Irrgarten. Fünf Rasenplätze zwischen Hecken, geschmückt für einen Geburtstag, der nie gefeiert wurde. Licht: Laternen und Kerzen, sonst Dämmerung. */
 export const TREASURE: Look = {
   base: SOLID.forest, floor: G.ash, swept: true, route: 'ortho', way: { half: 3.2, ground: G.path, rough: 0.1, trail: G.tile, track: 1.2 },
   land(c, _p, at) { for (const [x, z, w, h] of [[40, 108, 22, 5], [40, 124, 22, 4], [120, 30, 20, 4], [120, 14, 20, 4], [18, 40, 4, 14]] as const) { const q = at(x, z); c.tint(sdBox(q.x, q.z, w, h), q, w + h, SOLID.ruin); } },
@@ -24,10 +24,10 @@ export const TREASURE: Look = {
     }),
     // Unter der Girlande stehen drei gleiche Kisten. Ein Vater hat sich Mühe gegeben
     A: ort('Platz der drei Truhen', {
-      mark: [-4.4, -4.4],
+      mark: [-6, -3.2],
       floor: [[G.moss, 0, 0, 10, 8, 0.3], [G.tile, 0, 0, 3.6, 3.2, 0.1, 0, 'rund'], [G.path, -5, 1, 7, 1.3, 0.2]],
-      tall: [['statue', 1.6, -5.6, 0, 1.7, 1], ['tree_twisted', -9.4, 5.6, 0.9, 0.8, 1]],
-      set: [['bunting', -4, -3, 0.15, 1.3], ['flower_bed', -0.6, -4.4, 0.2, 0.9], ['flower_bed', 3.6, -4.6, -0.3, 0.9], ['urn', 5.4, -6.6, 0, 1.5], ['garden_bench', -6, 6.4, 2.6], ['candles', 1.6, -3.8], ['sundial', -7.8, -1.6, 0.4, 1.3]],
+      tall: [['statue', -0.4, -6.8, 0, 1.7, 1], ['tree_twisted', -9.4, 5.6, 0.9, 0.8, 1]],
+      set: [['bunting', 7.6, 2, -0.5, 1.3], ['flower_bed', -2.4, -5.2, 0.2, 0.9], ['garden_bench', 8.4, 3.4, -0.9], ['urn', 9.6, 5, 0, 1.5], ['garden_bench', -6, 6.4, 2.6], ['candles', -0.4, -4.9], ['sundial', 6.4, 6, 0.4, 1.3]],
       more(_s, x) { hecke(x, 1.2); },
     }),
     // Zwei haben hier das Ende gefunden und sich einfach hingesetzt
@@ -51,7 +51,7 @@ export const TREASURE: Look = {
     C: ort('Die Laube des Gärtners', {
       mark: [-4.8, 5],
       floor: [[G.dirt, -4, -4, 6, 3.6, 0.4], [G.field, 4.6, 5.4, 4.4, 2.6, 0.3], [G.moss, -6, 5, 4, 3, 0.8, 0, 'rund']],
-      tall: [['sail_tent', -9.8, 0, 1, 1.3, 0], ['greenhouse_wall', 5.4, -5.8, -0.2, 1.3, 0], ['greenhouse_wall', 9, -3.6, -0.9, 1.3, 1]],
+      tall: [['sail_tent', -9.8, 0, -0.2, 1.3, 0], ['greenhouse_wall', 5.4, -5.8, -0.2, 1.3, 0], ['greenhouse_wall', 9, -3.6, -0.9, 1.3, 1]],
       set: [['flower_bed', 5.6, -3.4, -0.2, 0.9], ['cart', 9, 5.4, -0.9, 0.9, 0], ['flower_bed', 5.8, 2.6, 0, 0.9], ['flower_bed', 8.4, 2.4, 0, 0.9], ['flower_bed', 3.4, 7.6, 0, 0.9], ['flower_bed', 6.2, 7.4, 0, 0.9], ['weapon_rack', -8.6, 7.4, 2.4, 1, 2], ['sacks', -10, 3.4, 0.4], ['barrel', -9.6, 4.8, 0, 1.1, 0], ['beehive', 8.4, 1.6, -0.8, 1.1]],
       more(_s, x) { hecke(x, 1.2); },
     }),
@@ -145,7 +145,7 @@ export const SALT: Look = {
     }),
     // Becken neben Becken, dazwischen schmale Stege. Das Schöpfrad hat zuletzt der Wind gedreht
     B: ort('Die flachen Becken', {
-      floor: [[G.shallow, -6.4, 3, 2.2, 1.9, 0.1], [G.shallow, -1.4, 6.8, 2.2, 1.7, 0.1], [G.shallow, -6.4, 7.4, 2.2, 1.7, 0.1], [G.shallow, 7.8, 1.4, 2, 2.1, 0.1], [G.slab, 0, 0, 3, 2.8, 0.4, 0, 'rund']],
+      floor: [[G.moss, -5.6, 1.8, 3.4, 2.4, 0.2, 0], [G.shallow, -5.6, 1.8, 2.6, 1.7, 0.1, 0], [G.moss, -5.6, 6.4, 3.4, 2.4, 0.2, 0], [G.shallow, -5.6, 6.4, 2.6, 1.7, 0.1, 0], [G.moss, 0, 6.6, 2.7, 2.4, 0.2, 0], [G.shallow, 0, 6.6, 1.9, 1.7, 0.1, 0], [G.moss, 7.4, 2, 3.0, 3.1, 0.2, 0], [G.shallow, 7.4, 2, 2.2, 2.4, 0.1, 0], [G.slab, 0, 0, 2.6, 2.6, 0.4, 0, 'rund']],
       tall: [['gearwork', -6.4, -4, 0.6, 1.4, 1020]],
       set: [...berg(-9.4, 0, 1.3), ['snow_drift', 9.8, 3.8, 0.4, 1.4, 1], ['snow_drift', 4.2, -8, 0.4, 1.2, 2], ['fish_rack', -3.4, -7, 0.1, 1], ['fence', -9, 5, Q, 1, 0]],
     }),
@@ -157,10 +157,10 @@ export const SALT: Look = {
     }),
     // Es blubbert in jeder Mulde. Über den Rand wächst das Salz wie Eis
     C: ort('Die heißen Quellen', {
-      mark: [5.4, 4.6],
-      floor: [[G.moss, -6, 5, 4, 3, 0.6, 0, 'rund'], [G.shallow, -6, 5, 3, 2.1, 0.3, 0, 'rund'], [G.moss, 6.4, -4.6, 4.4, 2.8, 0.6, 0, 'rund'], [G.shallow, 6.4, -4.4, 3.4, 1.9, 0.3, 0, 'rund'], [G.moss, -1, -5.6, 2.8, 2, 0.5, 0, 'rund'], [G.shallow, -1, -5.4, 1.9, 1.2, 0.3, 0, 'rund'], [G.slab, 0, 0, 4, 3, 0.8, 0, 'rund']],
+      mark: [8.4, 3],
+      floor: [[G.moss, -6.4, 4.8, 5.2, 3.7, 0.6, 0, 'rund'], [G.shallow, -6.4, 4.8, 4.4, 3, 0.3, 0, 'rund'], [G.moss, 6.2, -4, 5.6, 3.4, 0.6, 0, 'rund'], [G.shallow, 6.2, -4, 4.8, 2.7, 0.3, 0, 'rund'], [G.moss, 3.6, 6.6, 3.8, 2.4, 0.6, 0, 'rund'], [G.shallow, 3.6, 6.6, 3, 1.7, 0.3, 0, 'rund'], [G.moss, -6.4, -4, 3.6, 2.5, 0.6, 0, 'rund'], [G.shallow, -6.4, -4, 2.8, 1.8, 0.3, 0, 'rund'], [G.slab, 0, 0, 3.4, 2.4, 0.8, 0, 'rund']],
       tall: [['sea_stack', 10, -5.6, 0.4, 1, 0]],
-      set: [['lava_vent', 9.8, -3, 0, 1, 0], ['lava_vent', -8.6, 7, 0, 0.9, 2], ['snow_drift', 3, -6.4, 0.3, 1.6, 0], ['rock', 4.6, -2.6, 0, 1.3], ['rock', -3.4, 3.8, 0, 1.3], ['snow_drift', -9.4, 5, 0.8, 1.5, 2], ['snow_drift', -3, 7.4, 2, 1.2, 3], ['cage', 9.8, 2.6, -1, 1.1, 1], ['rock', 2.6, 7.6], ['fence', -9.4, 0.4, Q, 1, 0]],
+      set: [['lava_vent', 9.8, -3, 0, 1, 0], ['lava_vent', -8.6, 7, 0, 0.9, 2], ['snow_drift', 3, -6.4, 0.3, 1.6, 0], ['rock', 4.6, -2.6, 0, 1.3], ['rock', -3.4, 3.8, 0, 1.3], ['snow_drift', -9.4, 5, 0.8, 1.5, 2], ['snow_drift', -3, 7.4, 2, 1.2, 3], ['cage', 9.4, 6.6, -1, 1.1, 1], ['fence', -9.4, 0.4, Q, 1, 0]],
     }),
     // Berge, zwischen denen man sich verläuft. Die Wachen schlafen, wo sie standen
     D: ort('Zwischen den Salzbergen', {
@@ -263,7 +263,6 @@ export const CARAVAN: Look = {
     A: ort('Der Hof der Ballen', {
       mark: [-5.4, 3.6],
       floor: [[G.stone, 0, 0, 8, 7, 0.2], [G.wood, -5, -4.8, 5, 2.6, 0.1]],
-      riss: [[SOLID.water, 7.4, 4, 2, 1.6, 0.2]],
       tall: [['sail_tent', -7.4, -5.2, 0.4, 1.7, 0], ['pillar', -2.4, -7.6, 0, 1.4], ['pillar', 10.4, -2.6, 0, 1.4]],
       set: [['crate', -3.6, -5.4, 0.1, 1.3, 1], ['crate', -2, -5.6, -0.1, 1.3, 2], ['crate', -2.8, -4, 0.2, 1.2, 3], ['sacks', -4.8, -3.8, 0.3, 1.2], ['sacks', -9.8, -1.4, 0.8, 1.2], ['sacks', -10, 0.4, 1.4, 1.2], ['barrel', 8.6, -4.6, 0, 1.2, 0], ['barrel', 7.4, -5.6, 0, 1.2, 0], ['barrel', 9, -6, 0, 1.2, 0], ['lantern', 6, -5, 0, 1.2, 0], ['crate', 9.8, 1.2, 0.2, 1.2, 2]],
     }),

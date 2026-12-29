@@ -67,10 +67,10 @@ const ALONE: Record<string, Ort> = {
 const ALL: Record<string, Look> = { ...STORY, ...FREE1, ...FREE2, ...FREE3, ...DOOR_LOOKS, ...MORNING_LOOK };
 const around = blob(1.5, 1.05, 0.98), opened = new WeakMap<RoomModule, RoomModule>();
 /** Ort samt seinem Umriss: Auf der freien Karte schneidet er ihn selbst aus dem Gelände, dazu kommt die helle Spur des Wegs */
-function open(m: Ort, floor: number, shape = around): RoomModule {
+function open(m: Ort, floor: number, shape = around, name = m.name): RoomModule {
   let o = opened.get(m); if (o) return o;
   opened.set(m, (o = {
-    ...m, mark: undefined,
+    ...m, name, mark: undefined,
     shape(x) {
       if (!isFree(x.room)) return m.shape?.(x); const { c, room: r } = x; (m.umriss ? m.umriss(c, r, floor) : shape(c, r, x, floor)); reserve(x); m.shape?.(x);
       if (r.slot !== 'secret') lead(c, x.plan, r, G.path, G.dirt, [G.ash, G.dirt, G.stone, G.moss, G.grass, G.field, G.sand, G.slab], 1.5, 0.8);
@@ -81,7 +81,7 @@ function open(m: Ort, floor: number, shape = around): RoomModule {
 const p = (list: string): Piece[] => list.split(' ').map((s) => {
   const [id, k] = s.split('.') as [string, string?], look = k ? ALL[id] : undefined, m = (k ? look?.rooms[k] : ALONE[id]) as Ort | undefined; if (!m) throw new Error(`Ort fehlt: ${s}`);
   /* Fels in der Innenecke (bend) passt nur zu den Wegen der Auftragskarte */ const shape = s === 'ash_bricks.B' || s === 'ash_telescope.B' ? around : look?.shape?.[k!] ?? look?.shape?._;
-  return { m: open(m, look?.floor ?? G.ash, shape), kin: id, ...(m.hero?.length ? { hero: m.hero } : {}) };
+  return { m: open(m, look?.floor ?? G.ash, shape, /* so heißt auch ein Raum vor der Kettenschmiede */ s === 'frost_stones.A' ? 'Das Lager der warmen Steine' : undefined), kin: id, ...(m.hero?.length ? { hero: m.hero } : {}) };
 });
 const sides: Partial<Record<RoomType, Piece[]>> = {
   treasure: p('ash_vents.K ash_treasure.K ash_salt.K ash_bandages.K doors_toys.K ash_urns.B'), shrine: p('ash_blessing.B ash_urns.D ash_dark.B'),

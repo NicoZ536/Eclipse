@@ -22,9 +22,8 @@ export const HAMMER: Look = {
       core: 3,
       mark: [-5, 4.6],
       floor: [[G.tile, 0, 0, 9, 7, 0.4, 0, 'rund'], [G.ember, 0, 0, 3.6, 3, 0.8, 0, 'rund'], [G.dirt, -6, 5, 4, 3, 0.8, 0, 'rund']],
-      riss: [[SOLID.water, 8.4, 5, 2.2, 1.2, 0.35, 0, 'rund']],
       tall: [['forge_ruin', 0, 0, 0, 0.85, 0], ['chimney', 7.4, -6.4, -0.4, 0.8, 1]],
-      set: [['anvil', 3.4, -4.6, -0.5, 1.4], ['anvil', -0.6, -5.6, 0.1, 1.4], ['anvil', 4, 6.4, -2.4, 1.4], ['anvil', 0, 5.8, 3, 1.4], ['barrel', 2, -6, 0, 1, 0], ['barrel', 5.6, -4, 0, 1, 0], ['bellows', -4.2, 0.6, 1.3, 1, 1020], ['crate', 9.6, 2.6, 0.2, 1, 3], ['crate', 9.8, -2.8, 0.1, 1, 2], ['weapon_rack', 3.4, -9, 0, 1.1, 1], ['barrel', -8.6, 0.6, 0, 1, 3]],
+      set: [['anvil', 3.4, -4.6, -0.5, 1.4], ['anvil', -0.6, -5.6, 0.1, 1.4], ['anvil', 4, 6.4, -2.4, 1.4], ['anvil', 0, 5.8, 3, 1.4], ['barrel', 2, -6, 0, 1, 0], ['barrel', 5.6, -4, 0, 1, 0], ['bellows', -4.2, 0.6, 1.3, 1, 1020], ['crate', 9.8, 0, 0.2, 1, 3], ['crate', 9.8, -2.8, 0.1, 1, 2], ['weapon_rack', 3.4, -9, 0, 1.1, 1], ['barrel', -8.6, 0.6, 0, 1, 3]],
     }),
     // Hier schworen die Lehrlinge. Die Tafeln der sechs Zünfte stehen noch im Kreis um den Gründer
     B: ort('Das Zunftzeichen', {
@@ -33,7 +32,7 @@ export const HAMMER: Look = {
       tall: [['statue', -0.8, -5.4, 0.05, 1.8, 0], ['banner', -4, -5.6, 0.3, 1.3], ['banner', 2.4, -7, -0.1, 1.3]],
       set: [['anvil', -0.8, -3.6, 0, 1.2], ['candles', -2.2, -4.2], ['candles', 0.6, -4.4], ['rune_stone', -6.6, 0.8, 1.3, 1.1], ['rune_stone', -5.4, 4, 2, 1.1], ['rune_stone', -2.4, 6.2, 2.7, 1.1], ['rune_stone', 6.6, 0, -1.4, 1.1], ['rune_stone', 6, 3.4, -2, 1.1], ['brazier', 5.4, -2.2, 0, 1.2]],
     }),
-    // Ein Wasserrad trieb einst alle drei. Sie schlagen noch immer im Takt
+    // Ein Zahnrad treibt alle drei. Sie schlagen noch immer im Takt
     C: ort('Hof der drei Hämmer', {
       mark: [6.6, 3.6],
       floor: [[G.tile, 2.6, -5, 9, 2.2, 0.1], [G.ember, 2, -3.4, 7, 1, 0.8], [G.dirt, -3, 6, 5, 2.4, 0.8, 0, 'rund']],
@@ -190,7 +189,7 @@ export const JESTER: Look = {
   rims: [[SOLID.ruin, ['rubble', 'pillar_broken', 'crate'], 0.2], [SOLID.cliff, ['rock', 'rock_large'], 0.35], [SOLID.void, ['rock'], 0.2]], crumbs: ['rubble', 'bones'], finish: thaw,
 };
 
-/** In den Kellern unter dem Weinberg. Vom jungen Wein geht es über Presse und Aufzug zum besten Jahrgang; zuletzt stehen Fässer da, so groß wie Häuser. Licht: Kerzen auf jedem Fass. */
+/** In den Kellern unter dem Weinberg. Vom jungen Wein geht es über Presse und Aufzug zum besten Jahrgang; zuletzt stehen Fässer da, so groß wie Häuser. Licht: Kerzen vor den Fässern. */
 export const CELLAR: Look = {
   base: SOLID.wall, floor: G.stone, swept: true, route: 'straight', way: { half: 3.4, ground: G.stone, rough: 0.1, trail: G.dirt, track: 1.2 },
   land(c, _p, at) { lake(c, at(14, 100), 12, SOLID.cliff, 2); lake(c, at(150, 14), 14, SOLID.cliff, 2); },
@@ -202,7 +201,7 @@ export const CELLAR: Look = {
       tall: [['cellar_door', 0.6, -6.4, 0, 1.25, 0]],
       set: [['barrel', -3.4, -5, 0, 1.2, 0], ['barrel', -4.8, -4.2, 0, 1.2, 0], ['barrel', -4, -3, 0, 1.1, 0], ['lantern', 4, -4.8, 0, 1.2, 0], ['bush', -7, -2], ['cart', 6.8, -0.8, -1, 1, 0], ['sacks', 7, 2.4, 0.4], ['crate', 5.6, 4.6, 0.3, 1, 2], ['thorns', -7.4, 1.6, 0, 1.2]],
     }),
-    // Vier Fässer im Dienst, zwei undicht. In der Lache wächst etwas
+    // Drei Fässer im Dienst, zwei undicht. In der Lache wächst etwas
     A: ort('Gewölbe der jungen Weine', {
       mark: [-3.4, 5.2],
       floor: [[G.dirt, -4, -3.6, 8, 3.6, 0.6], [G.tile, 4, 3, 6, 5, 0.3], [G.corrupted, -6, -1, 3.4, 1.6, 0.6, 0.3, 'rund'], [G.corrupted, 6, 5, 3, 2, 0.6, 0, 'rund']],

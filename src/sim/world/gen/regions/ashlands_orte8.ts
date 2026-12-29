@@ -32,7 +32,7 @@ export const CHAINFORGE: Look = {
       tall: [['chain_pillar', 4, -5.4, -0.3, 1.5], ['chain_link', 6.8, -3.6, -0.6, 1.6, 1020], ['chain_pillar', 9, -0.4, -1, 1.5], ['chain_link', -5.4, -6, 0.5, 1.6, 1020]],
       set: [['chain_link', 8, 3.4, -0.9, 1.2, 1021], ['chain_link', -6.4, 4.4, 0.8, 1.2, 1021], ['torch', 5.6, -5], ['anvil', -2.6, 6.6, 2.8, 1.3], ['crate', -8, 6, 0.3, 1, 3]],
     }),
-    // Vier Sonnenglieder, noch rot. Man hat sie einfach liegen lassen, als die Türen zufielen
+    // Zwei Sonnenglieder, noch rot. Man hat sie einfach liegen lassen, als die Türen zufielen
     C: ort('Das glühende Lager', {
       mark: [-3.4, -4.6],
       floor: [[G.ember, 0, 0, 8, 5.4, 1.2, 0, 'rund'], [G.tile, -3.4, -5, 4, 2.4, 0.1]],
@@ -46,7 +46,7 @@ export const CHAINFORGE: Look = {
       tall: [['cask', -5, -4.6, 0.6, 1.1, 0], ['cask', -7.6, -0.6, 1.1, 1.1, 0], ['pipes', 5.4, -4.4, -0.5, 1.4, 1020]],
       set: [['barrel', -2.4, -6.4, 0, 1.2, 0], ['barrel', -6.4, 3.4, 0, 1.2, 0], ['barrel', -5, 4.6, 0, 1.2, 0], ['barrel', -6.6, 5, 0, 1.2, 0], ['lantern', 7.4, -1.8, 0, 1.2, 0], ['crate', 2.4, 6.6, 0.3, 1, 3]],
     }),
-    // Drei Fallhämmer in einer Reihe. Sie warten nur darauf, dass jemand das letzte Schloss öffnet
+    // Fallhämmer nebeneinander. Sie warten nur darauf, dass jemand das letzte Schloss öffnet
     E: ort('Der Hammerhof', {
       mark: [0.6, 5.4],
       floor: [[G.tile, 0, 0, 10, 8, 0.1], [G.ember, 0, -3.6, 8, 1.2, 0.6]],
@@ -164,14 +164,14 @@ export const LINKSHARBOUR: Look = {
       tall: [['chimney', -3.6, -6.4, 0.2, 1.3, 0], ['pipes', 9.8, -4.6, -0.6, 1.5, 1020]],
       set: [['obsidian', -4, 5, 0, 1.4], ['blocks', -7, 7.4, 0.3, 1.2], ['blocks', -4.8, 7.8, 0.1, 1.2], ['anvil', 9.6, 0.4, -1.2, 1.4], ['weapon_rack', 10, 2.6, -1.4, 1.1, 1], ['barrel', 9.4, 5, 0, 1.2, 0]],
     }),
-    // Drei Halden hinter Brettern, sauber getrennt: gute Kohle, schlechte Kohle, Karhaz’ Kohle
+    // Zwei Halden, sauber getrennt: gute Kohle hinten, Karhaz’ Kohle an der Seite
     B: ort('Der Kohlenspeicher', {
       floor: [[G.ash, 0, -1, 7, 6, 1, 0, 'rund'], [G.wood, 3, 5, 4, 1.8, 0.1]],
       riss: [[SOLID.lava, -5.6, 5.4, 2.6, 1.8, 0.35, 0, 'rund']],
       tall: [['coal_heap', 1.8, -6.4, 0, 1.25, 0], ['coal_heap', 7, 3.4, -0.9, 1.1, 1], ['prop_beam', -7.4, -1, 1.1, 1.3, 0]],
       set: [['ore_cart', 5, 6, 1.9, 1, 0], ['barrel', -2.4, -6, 0, 1.2, 0], ['lantern', -1.6, -5, 0, 1.2, 0], ['weapon_rack', 1, 7.4, 3, 1, 2]],
     }),
-    // Drei Glieder quer über den Schienen. Der letzte Zug hat dahinter gewartet, bis der Heizer ging
+    // Die letzten Glieder liegen am Gleis. Der letzte Zug hat dahinter gewartet, bis der Heizer ging
     E: ort('Am Hafengleis', {
       mark: [0.8, -4.6],
       floor: [[G.dirt, 0, 0, 11, 3, 0.4, -0.1], [G.wood, 0, -6, 9, 1.8, 0.1]],
@@ -222,12 +222,12 @@ export const TOYS: Look = {
       tall: [['haystack', 5.6, -5.4, -0.4, 1.3], ['banner_torn', 0.6, -5, 0.2, 1.5]],
       set: [['fence', -5.4, -6, 0.3, 1, 0], ['fence', -2.4, -7, 0.1, 1, 1], ['fence', 2.4, -7.2, 0, 1, 0], ['cart', 7.6, -1.8, -0.9, 0.9, 0], ['sacks', 6, 5.4, 0.5], ['wheat', -3.4, -3.4], ['wheat', -1.4, -3], ['stump', 0.6, 6.8, 0, 1.2]],
     }),
-    // Ein Hügel voller Löcher unter einem alten Baum. Nur in einem wohnt jemand aus Holz
+    // Ein Hügel voller Löcher, daneben ein alter Baum. Nur in einem wohnt jemand aus Holz
     C: ort('Der Dachsbau', {
       mark: [-5.6, -3],
       floor: [[G.grass, 0, 0, 9, 8, 1.4, 0, 'rund'], [G.dirt, -2, -5, 6, 2.6, 1, 0, 'rund']],
-      tall: [['tree_twisted', 0.2, -6.6, 0.2, 1.3, 0], ['rock_large', -11, 0, 0.4, 1.3]],
-      set: [['roots', -2.4, -6, 0.4, 1.5], ['roots', 2.4, -6.8, 1.4, 1.4], ['dug_earth', 8.4, -0.4, -1, 1.4], ['dug_earth', 8, 4.4, -1.6, 1.3], ['dug_earth', -3, 7.4, 2.6, 1.3], ['bush', -9, 0.6, 0, 1.3], ['mushroom_glow', 2, -4.4, 0, 1.1], ['log', -8.4, 3.4, 0.9, 0.9, 0]],
+      tall: [['tree_twisted', 9.8, 1.8, -0.6, 1.2, 0], ['rock_large', -0.4, -7.4, 0.4, 1.7]],
+      set: [['roots', -2.4, -6, 0.4, 1.5], ['roots', 2.4, -6.8, 1.4, 1.4], ['dug_earth', 2.4, -4.6, 0.3, 1.3], ['dug_earth', 6.8, 4.4, -1.6, 1.3], ['dug_earth', -3, 7.4, 2.6, 1.3], ['bush', -9, 0.6, 0, 1.3], ['mushroom_glow', 2, -4.4, 0, 1.1], ['log', -8.4, 3.4, 0.9, 0.9, 0]],
     }),
     // Das Schild sagt: Zutritt nur für Köhler unter zehn
     K: ort('Das Baumhaus', {
@@ -235,7 +235,7 @@ export const TOYS: Look = {
       tall: [['stilt_hut', -5.8, -2.6, 0.7, 0.75, 0]],
       set: [['lantern', 1.6, -4, 0, 1.2, 0], ['crate', 4.4, 0.6, 0.3, 1, 3], ['swing', 4.6, -3.4, -0.6, 1], ['bush', 5.4, 2.8], ['bush', -4.6, 4], ['fence', 0.8, 6.4, 0, 0.9, 0]],
     }),
-    // Der Steg ist gerade lang genug für zwei Kinder und eine Ente
+    // Das Boot ist gerade groß genug für zwei Kinder und eine Ente
     D: ort('Der Entenpfuhl', {
       floor: [[G.grass, 0, 0, 7, 6, 1.2, 0, 'rund']],
       riss: [[SOLID.water, 5.6, -0.6, 3.2, 3.6, 0.35, 0, 'rund']],
@@ -255,6 +255,6 @@ export const TOYS: Look = {
     for (const [a, b] of [['S', 'A'], ['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E']] as const) { at(a, b, 0.3, ['fence', 3.2, 0, Q, 1, 0], ['fence', 3.2, 3, Q, 1, 1], ['bush', -3.4, 0.6]); at(a, b, 0.72, ['lantern', -3, 0, 0, 1.1, 0], ['stump', 3.2, 0, 0, 1.1]); }
     at('C', 'K', 0.5, ['mushroom_glow', 2.7, 0, 0, 1], ['bush', -2.9, 0]);
   },
-  rims: [[SOLID.forest, ['bush', 'charred_tree', 'fern'], 0.45], [SOLID.cliff, ['rock'], 0.35], [SOLID.ruin, ['rubble', 'rock'], 0.3], [SOLID.lava, ['obsidian'], 0.3]], crumbs: ['rock'], finish: thaw,
+  rims: [[SOLID.forest, ['bush', 'charred_tree', 'stump'], 0.45], [SOLID.cliff, ['rock'], 0.35], [SOLID.ruin, ['rubble', 'rock'], 0.3], [SOLID.lava, ['obsidian'], 0.3]], crumbs: ['rock'], finish: thaw,
 };
 

@@ -29,6 +29,7 @@ export const BEAST: Look = {
       tall: [['giant_ribs', 1.8, -6.6, Q, 2, 0], ['giant_ribs', -8.6, 3.4, Q, 1.5, 0], ['prop_beam', 9.4, -5.4, -0.3, 1.2, 0]],
       set: [['crate', 11, -3.4, 0.2, 1, 3], ['crate', 8, -3.6, 0.5, 1, 2], ['lantern', 7, -5, 0, 1.2, 0], ['barrel', 11.6, -1.6, 0, 1.1, 3], ['skull_pile', -3, 8.4, 0, 1.2], ['bones', 3.4, 8], ['cart', 10.8, 1.4, -0.7, 1, 1], ['weapon_rack', -12.4, -1, 1.2, 1.1, 2], ['bones', -10, -4, 1]],
     }),
+    // Hier wird es eng. Rechts Wirbel, links Glut
     C: ort('Der Hals', {
       floor: [[G.stone, 0, 0, 5, 4, 1.2, 0, 'rund']],
       riss: [[SOLID.lava, -5.4, 3.6, 1.8, 2.4, 0.35, 0, 'rund']],
