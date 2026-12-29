@@ -49,7 +49,7 @@ export function abilitiesTab(ui: Ui, again: () => void): HeroPage {
   };
   /** Noch nicht Gelerntes erst auf Wunsch */ let ahead = false;
   let cdr = 0, sums: ReadonlyMap<string, number> = new Map();
-  const brief = (e: Entry) => { const d = e.def; return !d ? ELEMENT_NAME[e.element] : d.slot === 'ultimate' ? 'Lädt sich im Kampf auf' : costText(d) || ELEMENT_NAME[e.element]; };
+  const brief = (e: Entry) => { const d = e.def; return !d ? ELEMENT_NAME[e.element] : d.slot === 'ultimate' ? 'Lädt im Kampf auf' : costText(d) || ELEMENT_NAME[e.element]; };
   const costText = (d: AbilityDef) => { const k = castCost(d, cdr, sums); return [d.cooldown ? `${num1(k.cooldown)} s` : '', k.energy ? `${k.energy} Energie` : ''].filter(Boolean).join(' · '); };
   const facts = (d: AbilityDef | undefined): [string, string][] => {
     // Schaden steht in der Beschreibung: Die meisten Fähigkeiten rechnen ihn erst im Kampf, eine Zahl hier wäre lückenhaft.

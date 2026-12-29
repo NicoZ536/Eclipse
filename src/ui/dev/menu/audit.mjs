@@ -31,6 +31,9 @@ export function audit() {
   }
   /** Fläche, die ein Element im Bild wirklich zeigt: von allen beschneidenden Vorfahren begrenzt */
   const clip = (e) => { let l = 0, t = 0, r = W, b = H; for (let q = e; q && q !== document.body; q = q.parentElement) { const s = getComputedStyle(q); if ((s.overflowX === 'visible' && s.overflowY === 'visible') || s.display === 'contents' || s.display === 'inline') continue; const k = q.getBoundingClientRect(); l = Math.max(l, k.left); t = Math.max(t, k.top); r = Math.min(r, k.right); b = Math.min(b, k.bottom); } return { l, t, r, b }; };
+  // Über Rollbereiche hinweg zählt, was davon wirklich zu sehen ist: Was aus seinem Kasten in den Nachbarn läuft, liegt dort über fremdem Text
+  const seen = lines.map(({ e, r }) => { const c = clip(e); return { e, top: Math.max(r.top, c.t), bottom: Math.min(r.bottom, c.b), left: Math.max(r.left, c.l), right: Math.min(r.right, c.r) }; });
+  for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) { const a = seen[i], b = seen[j]; if (roller(a.e) === roller(b.e) || sticks(a.e) || sticks(b.e) || a.e.closest('.toasts') || b.e.closest('.toasts')) continue; if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 6) add(`Texte übereinander (über Kästen hinweg): ${name(a.e)} / ${name(b.e)}`); }
   for (const { e, r } of lines) {
     const c = clip(e), up = roller(e), y = Math.max(c.t - r.top, r.bottom - c.b), x = (r.left + r.right) / 2, m = (r.top + r.bottom) / 2; if ((!up || (up.scrollTop < 2 && c.t - r.top > 0 && r.bottom > c.t + 2)) && y > r.height * 0.3) { // im ungerollten Bereich darf oben nichts fehlen
       add(`Zeile angeschnitten: ${name(e)}`); continue; }

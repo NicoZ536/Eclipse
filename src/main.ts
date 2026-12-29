@@ -18,6 +18,7 @@ import { chaptersByAddress } from './app/kapitel';
 import { theDeck } from './film/deck';
 import { filmsByAddress } from './film/live';
 import { Updater, browserEnv } from './app/update';
+import { startFault } from './app/startFault';
 import { updateSign } from './ui/updateSign';
 
 async function boot() {
@@ -52,4 +53,4 @@ async function boot() {
   if (import.meta.env.DEV || location.search.includes('debug')) Object.assign(window, { __app: app, __deck: () => theDeck.now });
 }
 // Text und „Erneut versuchen“ kommen aus index.html: Dort werden auch Fehler gezeigt, bevor diese Datei überhaupt da ist.
-boot().catch((e) => { console.error(e); (window as { bootFailed?(text: string): void }).bootFailed?.('Das Spiel konnte nicht gestartet werden: ' + (e instanceof Error ? e.message : e)); });
+boot().catch((e) => { console.error(e); (window as { bootFailed?(text: string): void }).bootFailed?.(startFault(e)); });

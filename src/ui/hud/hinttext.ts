@@ -8,7 +8,7 @@ type Say = (k: (a: ActionId) => Child, moveKeys: Child, n: Now) => Child[];
 export interface Now { /** Hand am Joystick */ side: string; /** Beschriftung des Aktionsschilds */ thing: string; hold: boolean; /** Gefährte in Reichweite */ near: boolean; /** Name des Gefallenen, wenn mehrere mitspielen */ who: string; /** Nur Schwert und Schild werfen parierte Geschosse zurück (sim/combat/guard) */ shield: boolean; /** Bedienung wie früher: Auflegen greift sofort an */ classic?: boolean; /** Stillhalten ist Dauerangriff */ repeat?: boolean }
 /** [Maus/Gamepad, Touch]. Auf dem Telefon passen gut 40 Zeichen auf eine Zeile. „Schild“ heißt immer die Blocktaste. */
 export const TEXT: Record<HintId, [Say, string | ((n: Now) => string)]> = {
-  move: [(_k, m) => ['Bewege dich mit ', m], (n) => `Ziehe ${n.side}, um dich zu bewegen`],
+  move: [(_k, m) => ['Bewege dich mit ', m], (n) => `Zieh ${n.side}, um dich zu bewegen`],
   attack: [(k) => [k('attack'), ' greift an. Halte gedrückt, um weiter zuzuschlagen'], (n) => (n.classic ? 'Tippe auf die Waffe, um zuzuschlagen' : 'Zieh die Waffe in eine Richtung und lass los, um anzugreifen. Tippen zielt von selbst')],
   heavy: [(k) => [k('heavy'), ' ist dein schwerer Angriff. Er bricht die Haltung'], (n) => (n.classic ? 'Halte die Waffe für einen schweren Angriff' : n.repeat ? 'Schwerer Angriff: Zieh die Waffe weit hinaus, bis der Ring voll ist, und lass los' : 'Schwerer Angriff: Halte die Waffe, bis der Ring voll ist, und lass los')],
   dodge: [(k) => ['Weiche mit ', k('dodge'), ' aus, bevor die rote Fläche voll ist'], 'Rot am Boden: Tippe auf Ausweichen'],
