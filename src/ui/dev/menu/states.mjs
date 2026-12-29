@@ -111,7 +111,7 @@ export const STATES = {
   // ---- Drehen, je Lage mit Rückweg zum Ausgangsbild
   drehenMenue: async (p) => { await member(p, MORE); await turning(p); }, drehenErst: async (p) => { await p.open(); await guest(p); await wake(p, HERO); await sleep(500); await p.turn('852x393'); await turning(p); },
   drehenEinstellungen: async (p) => { await member(p); await entry(p, 'Einstellungen'); await p.locator('.window').waitFor(); await turning(p); }, drehenRueckfrage: async (p) => { await STATES.wanderer(p); await tap(p, '.btn', 'Löschen'); await sleep(300); await turning(p); },
-  drehenErstellen: async (p) => { await start(p); await entry(p, 'Neues Spiel'); await p.locator('.name-row .field').fill('Morgenrot'); await turning(p); if (await p.locator('.name-row .field').inputValue() !== 'Morgenrot') throw new Error('Name beim Drehen verloren'); },
+  drehenErstellen: async (p) => { await start(p); await entry(p, 'Neues Spiel'); /* solange geladen wird, ist der Bildschirm gesperrt und nimmt nichts an */ await p.waitForFunction(() => { const f = document.querySelector('.name-row .field'); return f && !f.closest('[inert]'); }); await p.locator('.name-row .field').fill('Morgenrot'); if (await p.locator('.name-row .field').inputValue() !== 'Morgenrot') throw new Error('Namensfeld nimmt nichts an'); await turning(p); if (await p.locator('.name-row .field').inputValue() !== 'Morgenrot') throw new Error('Name beim Drehen verloren'); },
   drehenTastatur: async (p) => {
     await start(p); await tap(p, '.acc-door'); await p.locator('.acc-sheet input[name=username]').fill('Nachtfalke'); await p.locator('.acc-sheet input[name=password]').tap(); await keyboard(p); await turning(p);
     /* der Drehhinweis deckt alles zu, das Feld braucht danach einen neuen Tipp */ const at = await app(p, () => document.querySelector('.acc-sheet input[name=username]')?.value); if (at !== 'Nachtfalke') throw new Error(`Eingabe beim Drehen verloren: ${at}`);
@@ -141,7 +141,7 @@ export const STATES = {
   // ---- Störungen über dem Menü
   stoerung: async (p) => {
     await member(p); await app(p, () => { const a = window.__app; a.system.conflict = true; a.emit('system', undefined); }); await p.locator('.sys-veil').waitFor(); await noRing(p, 'Störung');
-    const open = await app(p, () => [...document.querySelectorAll('#ui>.layer:not(.layer-system,.layer-toast),#ui>.touch-layer')].filter((e) => !e.inert).map((e) => e.className)); if (open.length) throw new Error(`unter der Störung noch bedienbar: ${open.join(', ')}`);
+    const open = await app(p, () => [...document.querySelectorAll('#ui>.layer:not(.layer-system,.layer-toast),#ui>.touch-layer')].filter((e) => !e.inert && /* leere und ausgeblendete Ebenen (Ladebild, Drehhinweis) halten nichts zum Tippen bereit */ [...e.children].some((c) => c.offsetWidth > 1 && c.checkVisibility() && getComputedStyle(c).pointerEvents !== 'none')).map((e) => e.className)); if (open.length) throw new Error(`unter der Störung noch bedienbar: ${open.join(', ')}`);
   },
   stoerungGross: async (p) => { await member(p); await app(p, () => { const a = window.__app; a.updateSettings((s) => { s.uiScale = 1.3; }); a.system.conflict = true; a.emit('system', undefined); }); },
   stoerungUeberFrage: async (p) => {
