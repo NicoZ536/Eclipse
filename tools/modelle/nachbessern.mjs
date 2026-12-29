@@ -61,6 +61,43 @@ function rebind(d, { box, tone, loose, to }) {
   return done;
 }
 
+/** Schädel, Ohren und Geweih sind ein Stück: Vor der Linie `firm` (zwei Punkte [z, y], vom Nacken zur Kehle) hängt alles fest am Kopf, dahinter läuft es über `width` Meter in die Anteile des Halses aus.
+ * Tripos Rigging verteilte den Schädel auf Hals und Kopf, dann drehte sich das Geweih gegen das Gesicht. Was kaum am Hals hängt (Rückenlast, Schultern), bleibt. `jaw`: Kieferanteile bleiben, sonst gehören auch sie dem Kopf */
+function firmUp(d, { firm: [[z0, y0], [z1, y1]], width = 0.1, jaw = false }) {
+  if (d.firm) return 0; d.firm = 1; // ein zweiter Lauf zöge den Übergang weiter in den Hals
+  const len = Math.hypot(z1 - z0, y1 - y0), nz = (y0 - y1) / len, ny = (z1 - z0) / len, head = d.bones.indexOf('head'), jawAt = d.bones.indexOf('jaw'), near = new Set(['head', 'jaw', 'neck', 'neck2', 'chest'].map((b) => d.bones.indexOf(b)));
+  const quad = d.bones.includes('neck2'), rise = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; let done = 0;
+  for (let v = 0; v < d.n; v++) {
+    const f = rise(-width, 0, (d.position[v * 3 + 2] - z0) * nz + (d.position[v * 3 + 1] - y0) * ny); if (!f) continue;
+    const share = new Map(); for (let k = 0; k < 4; k++) { const w = d.skinWeight[v * 4 + k]; if (w > 0) share.set(d.skinIndex[v * 4 + k], (share.get(d.skinIndex[v * 4 + k]) ?? 0) + w); }
+    const held = [...share].reduce((sum, [b, w]) => sum + (b === head || b === jawAt || (quad && near.has(b) && d.bones[b] !== 'chest') ? w : 0), 0), g = f * rise(0.2, 0.5, held); if (!g) continue;
+    const kept = jaw ? share.get(jawAt) ?? 0 : 0; for (const [b, w] of share) share.set(b, w * (1 - g)); share.set(head, (share.get(head) ?? 0) + g * (1 - kept)); if (kept) share.set(jawAt, share.get(jawAt) + g * kept);
+    const best = [...share].filter(([, w]) => w > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = best.reduce((t, [, w]) => t + w, 0); let moved = 0; const old = new Map(); for (let k = 0; k < 4; k++) old.set(d.skinIndex[v * 4 + k], (old.get(d.skinIndex[v * 4 + k]) ?? 0) + d.skinWeight[v * 4 + k]);
+    for (const [b, w] of best) moved = Math.max(moved, Math.abs(w / sum - (old.get(b) ?? 0))); if (moved < 0.01) continue;
+    done++; for (let k = 0; k < 4; k++) { d.skinIndex[v * 4 + k] = best[k]?.[0] ?? 0; d.skinWeight[v * 4 + k] = best[k] ? best[k][1] / sum : 0; }
+  }
+  return done;
+}
+
+/** Ein Arm wird das Spiegelbild des anderen (`mirror` = die gute Seite): Stand der Unterarm der Vorlage schief zu den Knochen, hing die Hand zum Teil am Unterarm und griff am Stiel vorbei.
+ * Netz, Anteile, Farben und Schraffur kommen von der guten Seite; alles jenseits der Schulter bleibt. */
+function mirrorArm(d, { mirror: good }) {
+  if (d.mirrored) return 0; d.mirrored = good; const bad = good === 'L' ? 'R' : 'L', arm = (s) => new Set(['arm', 'fore', 'hand'].map((b) => d.bones.indexOf(b + s))), mine = arm(good), gone = arm(bad);
+  const main = Array.from({ length: d.n }, (_, v) => { let k = 0; for (let i = 1; i < 4; i++) if (d.skinWeight[v * 4 + i] > d.skinWeight[v * 4 + k]) k = i; return d.skinIndex[v * 4 + k]; }), all = (T, t, set) => [0, 1, 2].every((k) => set.has(main[T[t + k]]));
+  const swap = d.bones.map((b) => { const m = b.replace(/([LR])$/, (s) => (s === 'L' ? 'R' : 'L')), i = d.bones.indexOf(m); return i < 0 ? d.bones.indexOf(b) : i; }), chart = new Map(), look = new Map(), at = new Map(), twin = new Map(), from = [], flip = (a) => [-a[0], a[1], a[2]];
+  let next = d.place.reduce((m, q) => Math.max(m, q), 0) + 1; const charts = [...d.charts], looks = [...d.looks], place = Array.from(d.place), position = Array.from(d.position), lookOf = Array.from(d.look);
+  const chartOf = (i) => { if (!chart.has(i)) { const c = d.charts[i]; chart.set(i, charts.push({ ...c, o: flip(c.o), x: flip(c.x), y: flip(c.y), z: flip(c.z) }) - 1); } return chart.get(i); };
+  const toneOf = (i) => { if (!look.has(i)) look.set(i, looks.push({ ...d.looks[i], chart: chartOf(d.looks[i].chart) }) - 1); return look.get(i); };
+  const copy = (v) => { if (!twin.has(v)) { const q = d.place[v]; if (!at.has(q)) at.set(q, next++); twin.set(v, place.push(at.get(q)) - 1); position.push(...flip([0, 1, 2].map((k) => d.position[v * 3 + k]))); lookOf.push(toneOf(d.look[v])); from.push(v); } return twin.get(v); };
+  let done = 0; d.lists = d.lists.map((T) => { const out = []; for (let t = 0; t < T.length; t += 3) { if (all(T, t, gone)) { done++; continue; } out.push(T[t], T[t + 1], T[t + 2]); } for (let t = 0; t < T.length; t += 3) if (all(T, t, mine)) out.push(copy(T[t]), copy(T[t + 2]), copy(T[t + 1])); return Uint32Array.from(out); });
+  const grow = (a, n, turn = (x) => x) => { const o = new a.constructor((d.n + from.length) * n); o.set(a); from.forEach((v, i) => { for (let k = 0; k < n; k++) o[(d.n + i) * n + k] = turn(a[v * n + k], k); }); return o; };
+  if (d.hands?.[good]) d.hands = { ...d.hands, [bad]: d.hands[good] };
+  // Auch die Griffmitte der guten Faust gilt gespiegelt
+  const { bones, pos } = d.fit, grip = bones.indexOf('wpn' + good); if (grip >= 0) { let i = bones.indexOf('wpn' + bad); if (i < 0) i = bones.push('wpn' + bad) - 1; flip(pos.slice(grip * 3, grip * 3 + 3)).forEach((x, k) => { pos[i * 3 + k] = x; }); }
+  Object.assign(d, { charts, looks, shade: grow(d.shade, 1), thick: grow(d.thick, 1), normal: grow(d.normal, 3, (x, k) => (k ? x : -x)), skinIndex: grow(d.skinIndex, 4, (b) => swap[b]), skinWeight: grow(d.skinWeight, 4), place: Uint32Array.from(place), position: Float32Array.from(position), look: Uint16Array.from(lookOf), n: d.n + from.length });
+  return done;
+}
+
 /** Futter (`tone`) hängt an denselben Knochen wie der Stoff darüber (Farbe `follow`): Jeder Ort übernimmt die Anteile der nächsten Stelle im Außenstoff, sonst stößt das Futter in der Bewegung hindurch. `gap`: so weit liegt es mindestens unter dem Stoff (m) */
 function lineUp(d, { follow, tone, box, gap = 0 }, round = 0) {
   const P = d.position, is = (v, c) => far(hex(d.looks[d.look[v]].c), c) < 14, T = d.lists[0], outer = [], at = (v) => new Vector3(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
@@ -402,6 +439,8 @@ await withTools(async (load) => {
   }; let loaded;
   /** Je Angabe ein Werkzeug: Das erste, dessen Feld gesetzt ist, gilt; ohne Treffer wird umgefärbt. Neue Werkzeuge hier als eigene Zeile anfügen. */
   const TOOLS = {
+    firm: (d, f) => firmUp(d, f),
+    mirror: (d, f) => mirrorArm(d, f),
     follow: (d, f) => lineUp(d, f),
     slim: (d, f, { dir }) => (dir === 'data' ? slim(d, f) : 0),
     ease: (d, f) => ease(d, f),

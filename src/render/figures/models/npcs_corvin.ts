@@ -1,6 +1,7 @@
 /** Corvin, Händler: schlank, schlagfertig, will immer verdienen. Flaschengrüner Gehrock mit goldenen Tressen, über der linken Schulter ein Halbmantel mit Kragen aus Rabenfedern, ausladender Schlapphut mit Rabenschwinge; im Mantelfutter hängt seine Ware, in der Hand springt eine Münze. */
-import { Vector3 } from 'three';
-import { bipedRig, body, type V3 } from '../core/rig';
+import { Quaternion, Vector3 } from 'three';
+import type { BoneState } from '../anim/biped';
+import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Skin } from '../core/sculpt';
 import { boot, fist, glow, torso } from '../parts/body';
 import { dye, eased, facePoint, fleshOf, hairOf, hairShell, live, moustache, person, plateOf, tress, type Person } from '../parts/character';
@@ -16,7 +17,7 @@ const FACE: Person = { tone: '#ddb08c', deep: '#8f5e48', warm: '#cf7a62', iris: 
 export const corvin: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.19, hipW: 0.098, spine: 0.13, chest: 0.175, neckH: 0.235, neck: 0.1, head: 0.24, armU: 0.29, armL: 0.275, legU: 0.47, legL: 0.46 })), h = rig.body.hipH, c = rig.at('head'), H = rig.body.head, n = rig.at('neck');
   const coat = { name: 'coat', y0: h + 0.06, y1: 0.3, r0: [0.142, 0.118] as [number, number], r1: [0.3, 0.3] as [number, number], n: 7, segs: 3 }, cc = skirtChains(rig, coat), half: MantleShape = { name: 'half', az: [0.75, PI + 0.75], y1: 0.62, cols: 4, segs: 3, flare: 1.32, grow: 0.035, lift: 0.1, up: 0.04, cut: (u) => 0.16 * u - 0.1 * Math.sin(u * PI) }, hc = mantleChains(rig, half);
-  rig.bone('x_coin', 'handR', add(rig.at('handR'), [0.02, 0.05, 0.06])); faceBones(rig);
+  rig.bone('x_coin', 'handR', add(rig.at('handR'), [0.012, -0.1, 0.008])); /* liegt flach in der offenen Hand */ faceBones(rig);
   const s = new Sculpt(rig, eased(detail, 0.92)), form = { chest: 0.96, waist: 0.88, depth: 0.92 }, core = trunk(s, form), green = dye('#417a68', '#2b574b', { noise: 0.2 }), sateen = dye('#c99a44', '#94692a', { noise: 0.14 }), raven = dye('#5a5878', '#8486ac', { noise: 0.18 }), mantle = dye('#5b9079', '#3c6a59', { noise: 0.2 }), night = dye('#4d4a6a', '#343150', { noise: 0.2 }), linen = dye('#f0e5ca', '#c8b78f'), lth = dye('#4a342a', '#33231d', { noise: 0.24 }), tan = dye('#9c6d42', '#6d4a2c', { noise: 0.24 }), trous = dye('#6d6470', '#4c4653'), gold = plateOf('#e0b252', '#a37730'), silver = plateOf('#b9c0c8', '#80868f'), hair = hairOf('#2c232b', '#4f3d44'), glass = glow('#58d6b4', 0.5);
   torso(s, linen, form); s.both(() => { trouser(s, trous, { r: 0.86 }); boot(s, lth, { shaft: 0.8, size: 1.04, cuff: tan, sole: dye('#1e1614'), toe: 0.4 }); s.fine(() => { const a = rig.at('shinL'); s.at([a[0] + 0.083, a[1] - 0.09, -0.01], [0, PI / 2, 0], 1, () => { hoop(s, [0, 0, 0], [0.013, 0.017], 0.0035, gold, 'shinL', { n: 8 }); }); }); });
   // Weste aus Goldsatin mit Rautenstich, Uhrkette
@@ -56,12 +57,15 @@ export const corvin: Builder = (_l, detail) => {
     feather(s, [[0.1, c[1] + H * 0.98, 0.02], [0.2, c[1] + H * 1.36, -0.12], [0.21, c[1] + H * 1.52, -0.33], [0.1, c[1] + H * 1.24, -0.53]], 0.075, dye('#3d3c5a', '#77799c'), 'head', { side: [0.8, 0.4, 0.2], n: 12, quill: gold }); feather(s, [[0.1, c[1] + H * 0.98, 0.0], [0.16, c[1] + H * 1.2, -0.14], [0.15, c[1] + H * 1.22, -0.3]], 0.045, sateen, 'head', { side: [0.8, 0.4, 0.2], n: 7 }); s.gem([0.112, c[1] + H * 0.96, 0.03], 0.02, 0.024, glass, { skin: 'head', noOcc: true });
   });
   s.keep(() => {
-    s.at(rig.at('x_coin'), [0, 0, 0], 1.45, () => { lathe(s, [0, 0, 0], [[0.026, -0.005], [0.031, -0.003], [0.031, 0.003], [0.026, 0.005]], glow('#ffd58a', 0.6), 'x_coin', { seg: 11 }); });
+    s.at(rig.at('x_coin'), [0, 0, PI / 2], 1.45, () => { lathe(s, [0, 0, 0], [[0.026, -0.005], [0.031, -0.003], [0.031, 0.003], [0.026, 0.005]], glow('#ffd58a', 0.6), 'x_coin', { seg: 11 }); });
   });
   const coin = rig.id('x_coin');
+  /** Er wendet die Wurfhand: Unterarm und Handgelenk teilen sich die Drehung, bis die Handfläche oben liegt */
+  const openPalm = (S: BoneState) => { S.q[B.foreR]!.multiply(TURN.setFromAxisAngle(ALONG, OPEN * FORE)); S.q[B.handR]!.multiply(TURN.setFromAxisAngle(ALONG, OPEN)); S.follow(coin); };
   rig.lidLean = 0.75; // Lidweg folgt der vorspringenden Wange der Modelldatei
   return { key: 'npc_corvin', geometry: s.finish({ ao: 0.85 }), rig, style: 'sword', height: 2.0, tip: [0, 0, 0.12], gait: { sway: 1.3, bob: 0.9, swing: 0.7, swingR: 0.2 }, opts: { handR: 'up', handL: 'grip' },
-    extra: (x) => { const u = (x.t % 2.6) / 0.8, y = u < 1 ? 4 * u * (1 - u) * 0.34 : 0; x.S.p[coin]!.y += y; if (u < 1) x.S.q[coin]!.setFromAxisAngle(X_AXIS, u * 25); live(x, { seed: 6.3, smile: 0.5, beam: 0.8, lids: 0.2, brows: 0.2, gaze: 1.2 }); },
+    extra: (x) => { const u = (x.t % 2.6) / 0.8, y = u < 1 ? 4 * u * (1 - u) * 0.34 : 0; openPalm(x.S); x.S.p[coin]!.y += y; if (u < 1) x.S.q[coin]!.multiply(TURN.setFromAxisAngle(X_AXIS, u * 25)); live(x, { seed: 6.3, smile: 0.5, beam: 0.8, lids: 0.2, brows: 0.2, gaze: 1.2 }); },
     ...poised({ hip: [0.045, -0.02, 0], hipR: [0, 0.12, -0.08], spine: [-0.04, -0.05, 0.05], chest: [-0.02, -0.08, 0.06], head: [0.02, -0.1, 0.1], R: [-0.52, -0.28, 0.5], dR: [0, 0, 1], L: [0.2, -0.54, 0.26], dL: [0.3, -0.3, 1], fR: [-0.06, 0, 0.1, 0, 0.1], fL: [0.03, 0, -0.03] }, { R: [-0.8, -0.2, 0.32], hipR: [0.12, 0.12, -0.08], spine: [0.22, -0.1, 0.04], head: [-0.16, 0.06, 0.12] }, 3.2, { R: [-0.86, -0.34, 0.3], spine: [0.28, -0.14, 0.04], head: [0.02, 0.06, 0.16] }) };
 };
-const X_AXIS = new Vector3(1, 0, 0);
+const X_AXIS = new Vector3(1, 0, 0), TURN = new Quaternion(), ALONG = new Vector3(0, 1, 0);
+const OPEN = -2, FORE = 0.45;
