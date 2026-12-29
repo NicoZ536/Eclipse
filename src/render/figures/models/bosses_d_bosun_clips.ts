@@ -2,7 +2,8 @@
 import { C, type Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
 import { heavyClips } from './bosses_b_clips';
-import { HIT, bell, jar, pant, ramp, seen, tremble } from './wardens_b_kit';
+import { bell, jar, pant, ramp, seen, tremble } from './wardens_b_kit';
+import { forge, harder } from './force_kit';
 import { knelt } from './bosses_d_kit';
 
 const TWO = { two: 1 } as const;
@@ -12,8 +13,8 @@ const CHOP: Key[] = [
   { u: 0.86, hip: [-0.1, -0.26, -0.1], hipR: [0.08, -0.76, 0.05], spine: [0.12, -0.46, 0], chest: [0.06, -0.58, 0.1], head: [-0.12, 1.2, 0], R: [-0.56, -0.08, -0.12], dR: [-0.52, 0.2, -0.84], fR: [-0.14, 0, -0.32, 0, -0.5], fL: [0.14, 0.03, 0.2, -0.15] },
   { u: 0.97, R: [-0.56, -0.26, 0.42], dR: [-0.98, 0.0, 0.18], hipR: [0.12, -0.2, 0.02], spine: [0.14, -0.26, 0], chest: [0.12, -0.4, 0.04] },
   { u: 1.06, ...TWO, hip: [0.04, -0.3, 0.14], hipR: [0.18, 0.18, 0], spine: [0.18, 0.06, 0], chest: [0.16, 0.02, 0], head: [-0.36, -0.1, 0], R: [-0.16, -0.36, 0.84], dR: [0.06, -0.12, 0.99], fR: [-0.14, 0, -0.32, 0.45, -0.2], fL: [0.16, 0, 0.4] },
-  { u: 1.36, hip: [0.1, -0.28, 0.14], hipR: [0.14, 0.42, -0.05], spine: [0.12, 0.26, 0], chest: [0.08, 0.32, -0.08], head: [-0.2, -0.65, 0], R: [0.28, -0.28, 0.72], dR: [0.88, -0.02, 0.44], fR: [-0.12, 0, -0.28, 0.75, 0], fL: [0.18, 0, 0.38, 0, 0.3] },
-  { u: 1.75, hip: [0.1, -0.24, 0.12], hipR: [0.12, 0.48, -0.05], spine: [0.1, 0.3, 0], chest: [0.04, 0.38, -0.08], head: [-0.14, -0.75, 0], R: [0.36, -0.22, 0.58], dR: [0.98, 0.1, 0.1], fR: [-0.12, 0, -0.28, 0.75, 0], fL: [0.18, 0, 0.38, 0, 0.3] },
+  { u: 1.36, hip: [0.13, -0.3, 0.2], hipR: [0.16, 0.62, -0.06], spine: [0.14, 0.32, 0], chest: [0.1, 0.4, -0.1], head: [-0.2, -0.65, 0], R: [0.28, -0.28, 0.72], dR: [0.88, -0.02, 0.44], fR: [-0.12, 0, -0.28, 0.75, 0], fL: [0.18, 0, 0.38, 0, 0.3] },
+  { u: 1.8, hip: [0.12, -0.28, 0.2], hipR: [0.2, 0.6, -0.05], spine: [0.2, 0.3, 0], chest: [0.16, 0.36, -0.08], head: [-0.2, -0.8, 0], R: [0.36, -0.4, 0.58], dR: [0.94, -0.3, 0.1], fR: [-0.1, 0, 0.12, 0, 0.1], fL: [0.18, 0, 0.38, 0, 0.3] },
   { u: 2.45, ...TWO, hip: [0.02, -0.15, 0.02], hipR: [0.06, 0.08, 0], spine: [0.14, 0.06, 0], chest: [0.1, 0.06, 0], head: [-0.16, -0.1, 0], R: [-0.2, -0.5, 0.58], dR: [0.45, -0.1, 0.88], fR: [-0.08, 0, -0.2, 0.2], fL: [0.1, 0, 0.26] },
 ];
 // Von oben spalten: auf die Zehen, Beil hinter den Kopf, dann fällt der ganze Leib mit
@@ -48,27 +49,32 @@ const HAIL: Key[] = [
 // Masten fällen: Beil hoch über den Kopf, ein Brüllen hinauf in die Takelage, dann ein Hieb seitlich ins Tau
 const FELL: Key[] = [
   { u: 0.4, two: 0, hip: [0, -0.2, 0], hipR: [0.12, 0, 0], spine: [0.24, 0, 0], chest: [0.2, 0, 0], head: [0.1, 0, 0], R: [-0.44, -0.6, 0.42], dR: [0, 0.2, 0.96], L: [0.3, -0.6, 0.4], fR: [-0.14, 0, -0.12], fL: [0.14, 0, 0.14] },
+  { u: 0.6, hip: [0, -0.02, -0.03], hipR: [-0.06, 0, 0], spine: [-0.1, 0, 0], chest: [-0.16, 0.04, 0], head: [-0.24, 0, 0], R: [-0.5, 0.7, 0.3], dR: [-0.05, 0.99, 0.0], L: [0.7, 0.0, 0.34], dL: [0.5, 0.5, 0.5], jaw: 0.3 }, { u: 0.72, hip: [0, -0.18, 0.02], hipR: [0.06, 0, 0], spine: [0.08, 0, 0], chest: [0.06, 0, 0], head: [-0.24, 0, 0], R: [-0.48, 0.3, 0.42], dR: [-0.05, 0.99, 0.05], L: [0.6, -0.3, 0.4], dL: [0.4, 0.2, 0.8] },
   { u: 0.86, hip: [0, 0.02, -0.04], hipR: [-0.1, 0, 0], spine: [-0.18, 0, 0], chest: [-0.26, 0.06, 0], head: [-0.4, 0, 0], R: [-0.5, 0.86, 0.16], dR: [-0.05, 0.99, -0.1], L: [0.84, 0.3, 0.2], dL: [0.5, 0.7, 0.3], jaw: 0.6 },
   { u: 1.06, two: 0, hip: [0, -0.06, 0.04], hipR: [-0.06, 0, 0], spine: [-0.18, 0, 0], chest: [-0.28, 0.06, 0], head: [-0.5, 0, 0], R: [-0.5, 0.9, 0.12], dR: [-0.05, 0.99, 0.0], L: [0.88, 0.2, 0.24], jaw: 1, fR: [-0.16, 0, -0.14], fL: [0.16, 0, 0.16] },
-  { u: 2.0, two: 0, hip: [0, -0.07, 0.04], hipR: [-0.06, 0, 0], spine: [-0.16, 0, 0], chest: [-0.26, 0.06, 0], head: [-0.46, 0.1, 0], R: [-0.5, 0.86, 0.14], dR: [-0.05, 0.99, 0.0], L: [0.86, 0.14, 0.26], jaw: 0.8, fR: [-0.16, 0, -0.14], fL: [0.16, 0, 0.16] },
-  { u: 2.6, two: 0, hip: [0, -0.18, 0.02], spine: [0.14, 0, 0], chest: [0.1, 0, 0], head: [-0.16, 0, 0], R: [-0.46, -0.5, 0.46], dR: [0.1, -0.2, 0.96] },
+  { u: 1.36, hip: [0, -0.02, 0], hipR: [-0.12, -0.2, 0], spine: [-0.2, -0.1, 0], chest: [-0.3, -0.14, 0], head: [-0.4, 0.2, 0], R: [-0.54, 0.86, -0.06], dR: [-0.3, 0.84, -0.46], L: [0.88, 0.24, 0.2], jaw: 1 },
+  { u: 1.72, hip: [0.06, -0.36, 0.16], hipR: [0.26, 0.34, 0], spine: [0.28, 0.16, 0], chest: [0.22, 0.2, 0], head: [-0.3, -0.4, 0], R: [0.06, -0.5, 0.78], dR: [0.6, -0.5, 0.6], L: [0.66, -0.3, -0.1], jaw: 0.5, fR: [-0.16, 0, -0.26, 0.5], fL: [0.17, 0, 0.36] },
+  { u: 2.05, two: 0, hip: [0.06, -0.3, 0.14], hipR: [0.22, 0.34, 0], spine: [0.26, 0.16, 0], chest: [0.2, 0.2, 0], head: [-0.36, -0.4, 0], R: [0.1, -0.56, 0.7], dR: [0.64, -0.5, 0.56], L: [0.6, -0.4, 0.1], jaw: 0.1, fR: [-0.16, 0, -0.26, 0.4], fL: [0.17, 0, 0.36] },
+  { u: 2.55, two: 0, hip: [0, -0.16, 0.02], hipR: [0.06, 0, 0], spine: [0.14, 0, 0], chest: [0.1, 0, 0], head: [-0.16, 0, 0], R: [-0.4, -0.56, 0.5], dR: [0.14, -0.3, 0.94] },
 ];
 // Alle Mann an Deck: Beil aufgestützt, die Pfeife an die Lippen, zwei lange Pfiffe, dann winkt er heran
 const PIPE: Key[] = [
   { u: 0.4, two: 0, hip: [0, -0.12, 0], hipR: [0.06, 0.1, 0], spine: [0.14, 0, 0], chest: [0.1, 0, 0], head: [0.16, 0, 0], R: [-0.54, -0.6, 0.4], dR: [0, -0.7, 0.7], L: [0.02, -0.3, 0.4], dL: [-0.6, 0.4, 0.4], fR: [-0.12, 0, -0.06], fL: [0.12, 0, 0.1] },
-  { u: 0.8, hip: [0, -0.02, -0.02], hipR: [-0.04, 0.1, 0], spine: [-0.06, 0, 0], chest: [-0.16, 0, 0], head: [-0.24, 0, 0], R: [-0.56, -0.56, 0.38], dR: [0, -0.7, 0.7], L: [-0.1, 0.2, 0.46], dL: [-0.8, 0.5, 0.2] },
-  { u: 1.3, two: 0, hip: [0, -0.02, -0.02], hipR: [-0.04, 0.1, 0], spine: [-0.06, 0, 0], chest: [-0.18, 0, 0], head: [-0.28, 0, 0], L: [-0.1, 0.2, 0.46], dL: [-0.8, 0.5, 0.2] },
-  { u: 1.7, hip: [0, -0.06, 0.04], hipR: [0, 0.2, 0], spine: [0, 0.08, 0], chest: [-0.08, 0.12, 0], head: [-0.2, -0.1, 0], L: [0.56, 0.56, 0.46], dL: [0, 0.9, 0.4], jaw: 0.8 }, { u: 2.0, two: 0, hip: [0, -0.1, 0.06], hipR: [0.06, 0.1, 0], spine: [0.08, 0, 0], chest: [0.04, 0, 0], head: [-0.2, 0, 0], L: [0.34, -0.1, 0.86], dL: [0, 0.1, 1], R: [-0.54, -0.56, 0.4], dR: [0, -0.7, 0.7], fR: [-0.12, 0, -0.06], fL: [0.12, 0, 0.1] },
+  { u: 0.86, hip: [0.02, 0.02, -0.1], hipR: [-0.12, 0.3, -0.05], spine: [-0.14, 0.12, 0], chest: [-0.28, 0.14, -0.08], head: [-0.26, -0.1, 0.06], R: [-0.56, -0.56, 0.38], dR: [0, -0.7, 0.7], L: [-0.1, 0.2, 0.46], dL: [-0.8, 0.5, 0.2] }, { u: 1.06, hip: [0, -0.2, 0.06], hipR: [0.14, 0.02, 0.03], spine: [0.14, 0, 0], chest: [0.12, 0, 0.05], head: [-0.36, 0, -0.04], R: [-0.56, -0.5, 0.42], dR: [0, -0.7, 0.7], L: [-0.1, 0.18, 0.48], dL: [-0.8, 0.5, 0.2] },
+  { u: 1.3, two: 0, hip: [0.02, 0.0, -0.08], hipR: [-0.1, 0.24, -0.04], spine: [-0.12, 0.08, 0], chest: [-0.26, 0.1, -0.06], head: [-0.26, -0.1, 0.05], R: [-0.56, -0.56, 0.38], dR: [0, -0.7, 0.7], L: [-0.1, 0.2, 0.46], dL: [-0.8, 0.5, 0.2] },
+  { u: 1.66, hip: [0.04, -0.04, -0.06], hipR: [-0.06, 0.5, -0.03], spine: [-0.06, 0.24, 0], chest: [-0.18, 0.3, -0.08], head: [-0.16, -0.5, 0], R: [-0.56, -0.54, 0.38], dR: [0, -0.7, 0.7], L: [0.62, 0.8, 0.0], dL: [0, 0.9, 0.4], jaw: 0.8 }, { u: 2.0, two: 0, hip: [-0.02, -0.22, 0.16], hipR: [0.16, -0.16, 0.03], spine: [0.16, -0.1, 0], chest: [0.12, -0.14, 0.06], head: [-0.36, 0.2, 0], L: [0.34, -0.14, 0.9], dL: [0, 0.1, 1], R: [-0.54, -0.56, 0.4], dR: [0, -0.7, 0.7], fR: [-0.12, 0, -0.06], fL: [0.12, 0, 0.1] },
 ];
 const KNEEL: Omit<Key, 'u'> = { hip: [0, -0.56, 0], hipR: [0.2, 0.06, 0], spine: [0.32, 0, 0.03], chest: [0.28, 0, 0.06], head: [0.3, 0, 0.04], R: [-0.36, -0.16, 0.66], dR: [0, -0.62, 0.78], two: 0, L: [0.34, -0.7, 0.5], dL: [0, -0.4, 0.9], fR: [-0.16, 0.02, -0.5, 1.35], fL: [0.18, 0, 0.3] };
 
-const chop = { k: seen(CHOP), o: { ...HIT, heft: 0.8 } }, split = { k: seen(SPLIT), o: { ...HIT, heft: 1, add: jar(0.07) } }, fell = { k: seen(FELL), o: { fullBody: true, blend: 0.18, add: (p: Float32Array, t: number, u: number) => { if (u > 1.04 && u < 2.05) tremble(p, t, 0.9); } } };
+export const BOSUN_STANCE = { hip: [0, -0.09, 0], hipR: [0.03, -0.14, 0.02], spine: [0.1, 0.03, 0], chest: [0.08, 0.06, 0.02], head: [-0.12, 0.06, 0], R: [-0.5, -0.6, 0.4], dR: [0.2, -0.3, 0.94], L: [0.44, -0.72, 0.24], dL: [-0.2, 0, 1], two: 0, fR: [-0.05, 0, -0.12], fL: [0.06, 0, 0.16] } satisfies Omit<Key, 'u'>;
+const { blow, revise } = forge('maul', BOSUN_STANCE), axe = { main: 'both' } as const;
+const chop = blow(CHOP, { ...axe, swing: 0.2, follow: 0.24, heft: 0.9 }), split = blow(SPLIT, { ...axe, swing: 0.17, follow: 0.12, heft: 1, lead: 0.8, add: jar(0.07) }), hail = blow(HAIL, { main: 'R', swing: 0.2, follow: 0.22, gaze: 0.6, heft: 0.8 }), fell = blow(FELL, { main: 'R', swing: 0.2, follow: 0.2, gaze: 0.2, heft: 0.6, settle: 0.2 }), pipe = blow(PIPE, { main: 'L', swing: 0.2, follow: 0.24, heft: 0.1, settle: 0, add: (p, t, u) => { const k = bell(u, 0.75, 0.9, 1.25, 1.4); p[C.chest]! += Math.sin(t * 47) * 0.01 * k; p[C.L + 1]! += Math.sin(t * 40) * 0.008 * k; } });
 export const BOSUN_CLIPS: ClipSet = {
   ...heavyClips({ roarR: [-0.5, 0.88, 0.13], roarD: [-0.05, 0.99, 0], roarL: [0.86, 0.16, 0.25] }), sweep: chop, attack1: chop, attack2: chop, slam: split, heavy: split, attack3: split, castGround: split, roar: fell, shout: fell,
-  throw: { k: seen(HAIL), o: { ...HIT, gaze: 0.6, heft: 0.6 } }, dash: { k: seen(RAM), o: { run: true, blend: 0.16, add: (p, t, u) => { if (u > 1.05 && u < 2) { p[C.chest]! += Math.sin(t * 38) * 0.014; p[C.R + 1]! += Math.sin(t * 19) * 0.03; } } } },
-  summon: { k: seen(PIPE), o: { fullBody: true, blend: 0.18, add: (p, t, u) => { const k = bell(u, 0.75, 0.9, 1.25, 1.4); p[C.chest]! += Math.sin(t * 47) * 0.01 * k; p[C.L + 1]! += Math.sin(t * 40) * 0.008 * k; } } }, ...knelt(KNEEL, { fling: [-0.7, -0.2, 0.3], dFling: [-0.5, 0.2, 0.8] }),
+  throw: hail, dash: { k: seen(RAM), o: { run: true, blend: 0.16, add: (p, t, u) => { if (u > 1.05 && u < 2) { p[C.chest]! += Math.sin(t * 38) * 0.014; p[C.R + 1]! += Math.sin(t * 19) * 0.03; } } } },
+  summon: pipe, ...knelt(KNEEL, { fling: [-0.7, -0.2, 0.3], dFling: [-0.5, 0.2, 0.8] }),
 };
-export const BOSUN_MOVES: MoveSet = {
+const scenes: MoveSet = {
   // Auftritt (2,6 s): hackt noch zweimal auf ein Boot ein, bemerkt die Helden, zieht das Beil heraus und legt es sich über die Schulter
   intro: { o: { phased: false, dur: 2.6, fullBody: true, blend: 0.01, add: (p, t) => { for (const h of [0.3, 1.0]) jar(0.06, 0)(p, t, (t - h) * 1.6); } }, k: seen([
     { u: 0, two: 1, hip: [0, -0.05, -0.04], hipR: [0, -0.2, 0], spine: [-0.02, -0.06, 0], chest: [-0.06, -0.08, 0], head: [0.16, 0.1, 0], R: [-0.14, 0.5, 0.5], dR: [0, 0.7, 0.4], fR: [-0.12, 0, -0.2], fL: [0.12, 0, 0.22] }, { u: 0.11, two: 1, hip: [0, -0.32, 0.08], hipR: [0.26, -0.1, 0], spine: [0.3, 0, 0], chest: [0.24, 0, 0], head: [-0.1, 0.05, 0], R: [-0.1, -0.34, 0.8], dR: [0, -0.5, 0.86] },
@@ -80,6 +86,10 @@ export const BOSUN_MOVES: MoveSet = {
     { u: 0.14, two: 0, hip: [0, -0.32, 0.02], hipR: [0.26, 0, 0], spine: [0.4, 0, 0.03], chest: [0.36, 0, 0.03], head: [0.3, 0, 0], R: [-0.4, -0.4, 0.56], dR: [0, -0.7, 0.7], L: [-0.1, -0.3, 0.44], dL: [-0.8, 0.3, 0.3], fR: [-0.16, 0, -0.16], fL: [0.16, 0, 0.18] }, { u: 0.36, hip: [0, -0.46, 0], hipR: [0.3, 0, 0], spine: [0.5, 0, 0], chest: [0.46, 0, 0], head: [0.5, 0, 0], R: [-0.4, -0.3, 0.56], L: [-0.14, -0.26, 0.42] },
     { u: 0.44, two: 0, hip: [0, 0.02, 0.02], hipR: [-0.12, 0, 0], spine: [-0.26, 0, 0], chest: [-0.4, 0, 0], head: [-0.5, 0, 0], R: [-0.8, 0.1, 0.2], dR: [-0.6, 0.5, 0.5], L: [0.92, 0.16, 0.0], dL: [0.8, 0.4, 0.2], jaw: 1, fR: [-0.18, 0, -0.14], fL: [0.18, 0, 0.16] }, { u: 0.64, hip: [0, -0.02, 0.02], spine: [-0.2, 0, 0], chest: [-0.32, 0, 0], head: [-0.4, 0, 0], R: [-0.78, 0.0, 0.26], L: [0.88, 0.04, 0.08], jaw: 0.7 },
     { u: 0.86, two: 0, hip: [0, -0.16, 0.02], hipR: [0.06, -0.12, 0], spine: [0.16, 0, 0], chest: [0.12, 0, 0], head: [-0.24, 0.05, 0], R: [-0.5, -0.5, 0.42], dR: [0.2, -0.2, 0.95], L: [0.5, -0.6, 0.3], jaw: 0.3 } ]) },
+};
+/** Die Spanten sind ihm aus dem Rücken gebrochen: Er haut jetzt, statt zu zimmern */
+export const BOSUN_MOVES: MoveSet = {
+  intro: revise(scenes.intro!), phase: revise(scenes.phase!), 'wb_chop@2': blow(harder(CHOP, 0.07, 0.12, 0.9), { ...axe, swing: 0.18, follow: 0.28, heft: 1 }), 'wb_split@2': blow(harder(SPLIT, 0.04, 0.08, 1), { ...axe, swing: 0.15, follow: 0.12, heft: 1, lead: 0.8, add: jar(0.1) }), 'wb_hail@2': blow(harder(HAIL, 0.05, 0.1, 1), { main: 'R', swing: 0.18, follow: 0.26, gaze: 0.6, heft: 1 }), 'wb_masts@2': blow(harder(FELL, 0.05, 0.1, 1), { main: 'R', swing: 0.18, follow: 0.18, gaze: 0.2, heft: 0.8, settle: 0.2 }),
 };
 /** Stück Bordwand: [Größe, Weg von der Hand in den Schlag 0..1] */
 export const tossed = (clip: string, u: number): [number, number] => (clip === 'throw' ? [ramp(u, 0.24, 0.32) * (u < 1.07 ? 1 : 0), ramp(u, 0.7, 1.05)] : [0, 0]);

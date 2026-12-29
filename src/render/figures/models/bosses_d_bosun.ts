@@ -17,7 +17,7 @@ import { sway } from './enemies_d_glacier';
 import { kerchief } from './guests_kit';
 import { change, drawTrunk, hanging, ring, rollWeapon, size, trunkOf, type Row } from './wardens_b_kit';
 import { BRASS, GAZE, HIDE, HIDED, IRON, LINEN, ROPE, SEA, SLATE, SLATED, STEEL, STEELD, WOOD, WOODD, WOODW, backOf, barnacle, gaze, lit, raw, rope, shipLamp, tongue } from './bosses_d_kit';
-import { BOSUN_CLIPS, BOSUN_MOVES, tossed } from './bosses_d_bosun_clips';
+import { BOSUN_CLIPS, BOSUN_MOVES, BOSUN_STANCE, tossed } from './bosses_d_bosun_clips';
 
 const APRON = leather('#7d6249', '#5c4736', { raw: true, noise: 0.35 }), HULLP = cloth('#6f9189', '#54736c', { raw: true, noise: 0.45 }), HAIR = cloth('#6b655a', '#4e4a43', { raw: true, noise: 0.2 }), EDGE: Paint = { c: '#d5dcd9', c2: '#aab6b6', raw: true, noise: 0.1, metal: 0.4 }, SPLIT = leather('#d3bf96', '#b39c74', { raw: true, noise: 0.3 });
 const FACE: FaceOpt = { tone: '#bfae94', deep: '#6f6355', warm: '#b3947a', iris: '#d8d3ae', irisGlow: 0.5, nose: [1.2, 1.8, 0.8], brow: HAIR, browW: 2.2, browTilt: 0.7, lids: 0.45, age: 0.7, jaw: 1.9, cheek: 1.3, gaunt: 0.3, stubble: 0.5, smile: -0.5, lit: 1.42 };
@@ -117,7 +117,7 @@ export function wreckBosun(detail: number): FigureModel {
   };
   return {
     key: 'wreck_bosun', geometry: s.finish(), rig, style: 'maul', height: 2.25, size: 1.06, bound: 3.4, tip: [0, -0.4, HEAD], extra, life, clips: BOSUN_CLIPS, moves: BOSUN_MOVES, dissolve: '#ffd89a', wind: 0.9, opts: { grip2: -0.28, wide: 0.1, toeOut: 0.3 },
-    stance: { hip: [0, -0.09, 0], hipR: [0.03, -0.14, 0.02], spine: [0.1, 0.03, 0], chest: [0.08, 0.06, 0.02], head: [-0.12, 0.06, 0], R: [-0.5, -0.6, 0.4], dR: [0.2, -0.3, 0.94], L: [0.44, -0.72, 0.24], dL: [-0.2, 0, 1], two: 0, fR: [-0.05, 0, -0.12], fL: [0.06, 0, 0.16] },
+    stance: BOSUN_STANCE,
     gait: { swing: 0.18, swingR: 0.06, sway: 1.5, bob: 1.4, stride: 0.92, lean: 0.9, lift: 0.95 },
   };
 }

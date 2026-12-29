@@ -16,7 +16,7 @@ import { beard, sleeve, trouser } from './npcs_parts';
 import { sway } from './enemies_d_glacier';
 import { change, drawTrunk, hanging, ring, size, trunkOf, type Row } from './wardens_b_kit';
 import { BRASS, GAZE, HIDE, HIDED, IRON, KELP, KELPD, LINEN, ROPE, ROPED, SLATE, SLATED, STEEL, STEELD, WOOD, WOOL, barnacle, coatTails, cork, gaze, kelp, lead, lit, mesh, netRoll, raw, rope, salt, shipLamp, tongue, type Tails } from './bosses_d_kit';
-import { NET_CLIPS, NET_MOVES, slideOf, swungNet, thrownNet } from './bosses_d_net_clips';
+import { NET_CLIPS, NET_MOVES, NET_STANCE, slideOf, swungNet, thrownNet } from './bosses_d_net_clips';
 
 const HAIR = cloth('#cfd0bb', '#a3a88c', { raw: true, noise: 0.2 }), NET = cloth('#c9ba8b', '#a39468', { raw: true, noise: 0.35 }), PATCH = cloth('#7d9488', '#64786e', raw);
 const FACE: FaceOpt = { tone: '#bcb7a0', deep: '#6b7266', warm: '#b3a48c', iris: '#d8d3ae', irisGlow: 0.5, nose: [1.2, 1.7, 0.6], brow: HAIR, browW: 2.1, browTilt: -0.5, lids: 0.6, age: 1, jaw: 1.5, cheek: 1.3, gaunt: 0.5, smile: -0.7, lit: 1.42 };
@@ -114,7 +114,7 @@ export function netMaster(detail: number): FigureModel {
   };
   return {
     key: 'net_master', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.06, bound: 3.2, tip: [0, 0, TIP], extra, life, clips: NET_CLIPS, moves: NET_MOVES, dissolve: '#ffd89a', wind: 1, opts: { grip2: -0.4, wide: 0.09, toeOut: 0.26 },
-    stance: { hip: [0, -0.09, 0], hipR: [0.05, -0.16, 0.03], spine: [0.13, 0.03, 0.02], chest: [0.1, 0.06, 0.04], head: [-0.16, 0.06, -0.05], R: [-0.5, -0.3, 0.46], dR: [-0.34, 0.92, 0.2], L: [0.3, -0.62, 0.42], dL: [-0.1, 0.1, 1], two: 0, fR: [-0.05, 0, -0.14], fL: [0.06, 0, 0.16] },
+    stance: NET_STANCE,
     gait: { swing: 0.12, swingR: 0.05, sway: 1.6, bob: 1.3, stride: 0.9, lean: 0.9, lift: 0.95 },
   };
 }

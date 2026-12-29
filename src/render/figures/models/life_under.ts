@@ -2,6 +2,7 @@
  * Leben der Unterstadt. Die Leute hier unten sehen nichts mehr: Sie tasten, lauschen, erschrecken und fahren dann auf das Geräusch los. Wenzel ruft, damit ihm jemand zuhört; Osric hält eine Tür zu, vor der er sich fürchtet.
  */
 import { C, type Key } from '../anim/pose';
+import { osricScene } from './bosses_e_moves';
 import { also, type Add } from './bosses_labour';
 import { bell, cast, draw, fallen, flit, heft, inhale, reelAs, scene, stumble, swing, tow, type Life } from './life_kit';
 import { seen } from './wardens_a_kit';
@@ -97,20 +98,10 @@ const OSRIC_DEATH = fallen(3.2, [
   { u: 0.76, two: 0, hip: [0, -0.68, -0.04], hipR: [0.1, 0, 0], spine: [0.22, 0, 0], chest: [0.14, 0, 0], head: [-0.24, 0, 0.05], jaw: 0.15, R: [-0.5, -0.86, 0.26], dR: [-0.6, -0.3, 0.7], L: [0.08, -0.16, 0.84], dL: [0, 0.3, 0.95] },
   { u: 1, two: 0, hip: [0, -0.74, -0.04], hipR: [0.12, 0, 0.02], spine: [0.4, 0, 0.03], chest: [0.38, 0, 0.03], head: [0.5, 0, 0.1], jaw: 0, R: [-0.46, -0.88, 0.26], dR: [-0.6, -0.3, 0.7], L: [0.1, -0.52, 0.72], dL: [0, -0.1, 1], fR: [-0.1, 0.02, -0.42, 1.4], fL: [0.1, 0.02, -0.36, 1.35] },
 ], { add: (p, t) => { const w = bell(t, 1.6, 1.9, 2.5, 2.8); p[C.L + 1]! += 0.022 * Math.sin(t * 31) * w; p[C.L]! += 0.015 * Math.sin(t * 27) * w; } });
-/** Zugesperrt: dreht mit der Linken einen Schlüssel in der Luft um, zweimal, und schlägt den Riegel mit dem Hammerkopf zu */
-const LOCKS: Key[] = seen([
-  { u: 0.24, two: 0, hip: [0, -0.12, 0.06], hipR: [0.1, -0.16, 0], spine: [0.16, 0, 0], chest: [0.12, 0, 0], head: [-0.1, 0.1, 0.1], R: [-0.44, -0.2, 0.2], dR: [-0.2, 0.96, 0.1], L: [0.1, -0.1, 0.8], dL: [0, 0.2, 1], fR: [-0.1, 0, -0.16], fL: [0.1, 0, 0.2] },
-  { u: 0.42, L: [0.02, -0.06, 0.82], dL: [-0.9, 0.2, 0.4] }, { u: 0.54, L: [0.12, -0.12, 0.8], dL: [0.2, 0.2, 1] },
-  { u: 0.86, hip: [0, -0.06, -0.1], hipR: [0, -0.3, 0], spine: [0, -0.14, 0], chest: [-0.06, -0.2, 0], head: [0, 0.5, 0], R: [-0.6, 0.4, 0], dR: [-0.3, 0.8, -0.5], L: [0.16, -0.06, 0.78], dL: [-0.9, 0.2, 0.4] },
-  { u: 1.06, hip: [0, -0.24, 0.12], hipR: [0.2, 0.14, 0], spine: [0.2, 0.08, 0], chest: [0.16, 0.1, 0], head: [-0.3, -0.1, 0], R: [-0.16, -0.26, 0.82], dR: [0.1, -0.2, 0.97], L: [0.36, -0.3, 0.4], dL: [-0.3, 0.2, 0.9], fR: [-0.1, 0, -0.32, 0.5], fL: [0.1, 0, 0.32] },
-  { u: 1.6, hip: [0, -0.22, 0.1], hipR: [0.18, 0.14, 0], spine: [0.2, 0.08, 0], chest: [0.16, 0.1, 0], head: [-0.3, 0.2, 0.1], R: [-0.16, -0.3, 0.78], dR: [0.1, -0.2, 0.97], L: [0.36, -0.34, 0.4], fR: [-0.1, 0, -0.32, 0.5], fL: [0.1, 0, 0.32] },
-]);
 /** Mund und Stab im Takt der Wörter; setzt weich ein und aus */
 const speak: Add = (p, t, u) => { const w = bell(u, 0.7, 0.95, 1.95, 2.2); if (w <= 0) return; p[C.jaw]! += (0.35 + 0.65 * Math.abs(Math.sin(t * 7.3)) * (0.6 + 0.4 * Math.sin(t * 2.1)) - p[C.jaw]!) * w; p[C.head + 1]! += 0.35 * Math.sin(t * 1.4) * w; const b = Math.max(0, Math.sin(t * 4.2)); p[C.R + 1]! += 0.13 * b * b * w; p[C.chest]! += 0.06 * b * w; p[C.hip]! += 0.04 * Math.sin(t * 1.4 - 0.6) * w; p[C.L]! += 0.12 * Math.sin(t * 2.1) * w; p[C.L + 1]! += 0.1 * Math.max(0, Math.sin(t * 2.1 + 1)) * w; };
 /** Der Ruf wirft ihn selbst zurück */
 const shout: Add = (p, t, u) => { const w = bell(u, 0.96, 1.08, 1.12, 1.8), q = bell(u, 1.02, 1.12, 1.7, 2.1); p[C.chest]! += 0.24 * w; p[C.hip + 2]! -= 0.06 * w; p[C.chest + 2]! += 0.02 * Math.sin(t * 41) * q; p[C.head]! += 0.03 * Math.sin(t * 45) * q; };
-/** Lauscht in den Saal: der Kopf wandert, hält an, wandert weiter */
-const hark: Add = (p, t, u) => { const w = bell(u, 0.8, 1.05, 1.95, 2.2), s = Math.sin(t * 1.3); p[C.head + 1]! += 0.45 * Math.tanh(2.2 * s) * w; p[C.head]! += 0.05 * Math.sin(t * 2.9) * w; p[C.chest + 1]! += 0.16 * s * w; p[C.hip]! += 0.03 * s * w; };
 const flat = { strike: true, fullBody: true, blend: 0.18 } as const;
 
 export const UNDER_LIFE: Record<string, Life> = {
@@ -126,7 +117,6 @@ export const UNDER_LIFE: Record<string, Life> = {
   },
   // Osric fürchtet sich: Er holt weit aus und zögert, jeder Schlag erschreckt ihn selbst
   councilman: {
-    usual: 0.9, wind: { slam: heft(1.1), throw: swing(1), summon: inhale(1), os_locks: () => {} },
-    clips: { stagger: stumble(true, 0.12), death: OSRIC_DEATH }, moves: { intro: OSRIC_INTRO, phase: OSRIC_PHASE, os_hush: { o: { add: hark } }, os_locks: { k: LOCKS, o: { ...flat, heft: 0.5 } } }, stagger: reelAs('grope', 0.9), fall: 0.8,
+    tense: 0.7, clips: { stagger: osricScene(stumble(true, 0.12)), death: osricScene(OSRIC_DEATH) }, moves: { intro: osricScene(OSRIC_INTRO), phase: osricScene(OSRIC_PHASE) }, stagger: reelAs('grope', 0.9), fall: 0.8,
   },
 };

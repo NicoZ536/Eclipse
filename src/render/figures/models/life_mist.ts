@@ -13,22 +13,6 @@ const haul = (k: number): Add => (p, _t, u) => { if (u > 1) return; const w = be
 
 /** Krabbe zerrt ihre Schere aus den Planken, in Rucken, bis sie frei ist */
 const pry: Add = (p, t, u) => { const k = Math.max(0, Math.sin(t * 6)) ** 3 * 0.9 * bell(u, 1.5, 1.65, 2.3, 2.5); p[C.hip + 2]! -= 0.18 * k; p[C.hipR]! -= 0.1 * k; p[C.hipR + 1]! += 0.05 * Math.sin(t * 17) * k; };
-/** „Entern!“: zieht die Klinge durch die Luft über das Deck und zeigt mit ihr und dem ganzen Leib, wohin */
-const BOARD: Key[] = seen([
-  { u: 0.4, hip: [0, -0.1, -0.06], hipR: [0, -0.3, 0], spine: [-0.02, -0.16, 0], chest: [-0.06, -0.2, 0], head: [0, 0.5, 0], R: [-0.7, -0.1, 0], dR: [-0.8, 0.2, -0.4], L: [0.4, 0, 0.6], fR: [-0.06, 0, -0.26, 0.1], fL: [0.06, 0, 0.1] },
-  { u: 0.88, hip: [-0.02, 0.02, -0.12], hipR: [-0.08, -0.5, 0], spine: [-0.1, -0.24, 0], chest: [-0.18, -0.34, 0], head: [-0.1, 0.8, 0], jaw: 0.6, R: [-0.4, 0.84, -0.1], dR: [-0.2, 0.9, -0.4], L: [0.5, -0.1, 0.6], fR: [-0.06, 0, -0.28, 0.3], fL: [0.06, 0.12, 0.16, -0.2] },
-  { u: 1.06, hip: [0, -0.22, 0.24], hipR: [0.12, 0.3, 0], spine: [0.1, 0.16, 0], chest: [0.04, 0.24, 0], head: [-0.3, -0.4, 0], jaw: 1, R: [-0.02, 0.1, 0.98], dR: [0, 0.1, 1], L: [0.6, -0.1, -0.5], fR: [-0.06, 0, -0.44, 0.8], fL: [0.06, 0, 0.46] },
-  { u: 1.7, hip: [0, -0.2, 0.24], hipR: [0.1, 0.3, 0], spine: [0.08, 0.16, 0], chest: [0.02, 0.24, 0], head: [-0.3, -0.4, 0], jaw: 0.6, R: [-0.02, 0.14, 0.97], dR: [0, 0.12, 1], L: [0.6, -0.06, -0.5], fR: [-0.06, 0, -0.44, 0.8], fL: [0.06, 0, 0.46] },
-  { u: 2.4, hip: [0, -0.08, 0.02], fR: [-0.05, 0, -0.2, 0.2], fL: [0.05, 0, 0.2] },
-]);
-/** Mannschaft rufen: der Pfiff mit zwei Fingern, der Säbel klopft den Takt auf die Planken, dann ein Wink über die Schulter */
-const PIPE: Key[] = seen([
-  { u: 0.4, hip: [0, -0.08, 0], hipR: [0, 0.2, 0], spine: [0.06, 0.06, 0], chest: [0.06, 0.06, 0], head: [0.1, 0, 0], R: [-0.36, -0.6, 0.4], dR: [0.1, -0.86, 0.5], L: [0.02, 0.1, 0.44], dL: [-0.6, 0.7, 0.2], fR: [-0.05, 0, -0.14], fL: [0.05, 0, 0.18] },
-  { u: 0.88, hip: [0, 0, -0.06], hipR: [-0.06, 0.2, 0], spine: [-0.1, 0.06, 0], chest: [-0.2, 0.06, 0], head: [-0.1, 0, 0], R: [-0.36, -0.44, 0.44], dR: [0.1, -0.86, 0.5], L: [0, 0.16, 0.4], dL: [-0.6, 0.7, 0.2] },
-  { u: 1.06, hip: [0, -0.08, 0.04], hipR: [0.06, 0.2, 0], spine: [0.08, 0.06, 0], chest: [0.06, 0.1, 0], head: [-0.24, 0, 0], R: [-0.36, -0.66, 0.42], dR: [0.1, -0.86, 0.5], L: [0, 0.18, 0.42], dL: [-0.6, 0.7, 0.2] },
-  { u: 1.45, hip: [0.02, -0.04, 0], hipR: [0, 0.5, 0], spine: [0, 0.2, 0], chest: [-0.06, 0.3, 0], head: [-0.1, 0.4, 0], R: [-0.4, -0.6, 0.36], dR: [0.1, -0.86, 0.5], L: [0.7, 0.44, 0], dL: [0.5, 0.8, -0.2] },
-  { u: 1.8, L: [0.5, 0.1, 0.6], dL: [0, 0.4, 0.9], hipR: [0, 0.1, 0], chest: [0, 0.06, 0], head: [-0.1, 0, 0] },
-]);
 
 export const MIST_LIFE: Record<string, Life> = {
   wreck_sailor: { usual: 0.9, wind: { throw: also(swing(1), swell(0.6)) } },
@@ -38,13 +22,10 @@ export const MIST_LIFE: Record<string, Life> = {
   fog_singer: { tense: 0.3, wind: { channel: song, castUp: cast(1, 1.5), cast: cast(0.9, 1) } },
   lure_fisher: { tense: 0.6, wind: { attack1: swing(0.9), throw: also(swing(0.6), draw(0.6)) } },
   creek_eel: { tense: 0.5, wind: { attack1: heft(0.8) } },
-  net_master: { usual: 1, wind: { thrust: also(draw(1.1), swell(0.5)), sweep: also(swing(1.1), tow(0.9, 5)), throw: also(swing(0.9), swell(0.5)), dash: scrape(1.3), roar: heft(1) }, stagger: reelAs('rage', 0.9), fall: 1.2 },
+  net_master: { tense: 0.8, wind: { thrust: swell(0.5), sweep: tow(0.7, 5), throw: swell(0.5), dash: scrape(1.3), roar: tow(0.3, 5) }, stagger: reelAs('rage', 0.9), fall: 1.2 },
   // Glöckner im Nebel: hört mehr, als er sieht
-  fog_ringer: { usual: 0.9, tense: 0, wind: { slam: () => {}, sweep: also(swing(1), tow(0.8, 4.4)), castUp: inhale(1), channel: also(swing(0.7), tow(0.8, 4.4)) }, stagger: reelAs('grope', 0.9), fall: 1 },
-  wreck_bosun: { usual: 1.1, wind: { slam: heft(1.3), dash: scrape(1.3), roar: heft(0.9), summon: inhale(1.2) }, stagger: reelAs('rage', 1.1), fall: 1.4 },
+  fog_ringer: { tense: 0.3, wind: { sweep: tow(0.7, 4.4), channel: tow(0.7, 4.4) }, stagger: reelAs('grope', 0.9), fall: 1 },
+  wreck_bosun: { tense: 0.9, wind: { dash: scrape(1.3), summon: inhale(0.6) }, stagger: reelAs('rage', 1.1), fall: 1.4 },
   // Runa: gerade wie ein Mast, auch wenn alles kippt
-  fleet_captain: {
-    usual: 0.8, tense: 0.6, wind: { thrust: () => {}, roar: also(inhale(0.8), swell(1)), slam: heft(0.9), shout: inhale(1.1), fc_board: () => {}, fc_crew: () => {} },
-    moves: { fc_board: { k: BOARD, o: { strike: true, heft: 0.4, fullBody: true, blend: 0.18 } }, fc_crew: { k: PIPE, o: { strike: true, heft: 0.2, fullBody: true, blend: 0.18 } } }, stagger: reelAs('rise', 0.9), fall: 0.9,
-  },
+  fleet_captain: { tense: 0.5, wind: { roar: swell(1) }, stagger: reelAs('rise', 0.9), fall: 0.9 },
 };

@@ -31,24 +31,6 @@ const BOW = fallen(1.7, [
   { u: 1, two: 0, hip: [0, -0.36, 0], hipR: [0.42, 0, 0], spine: [0.52, 0, 0], chest: [0.42, 0, 0], head: [0.6, 0.2, 0.1], R: [-0.44, -0.16, 0.7], L: [0.2, -0.36, 0.62], fR: [-0.06, 0.14, -0.2, 1.35], fL: [0.06, 0.14, -0.16, 1.3], root: [0.06, 0.76, 0.05, 0, 0] },
 ]);
 
-/** Alle Läden zu: Er weist mit dem Leuchter auf jedes Fenster – rechts, links, vorn –, hebt ihn wie ein Taktgeber und stößt ihn auf. Schluss für heute */
-const CURFEW: Key[] = seen([
-  { u: 0.16, hip: [0, -0.02, 0], hipR: [0, -0.5, 0], spine: [-0.02, -0.2, 0], chest: [-0.06, -0.3, 0], head: [-0.06, -0.2, 0], R: [-0.8, 0.1, 0.4], dR: [-0.4, 0.9, 0.2], L: [0.2, -0.5, 0.3], fR: [-0.05, 0, -0.08], fL: [0.05, 0, 0.1] },
-  { u: 0.3, hipR: [0, -0.56, 0], chest: [-0.06, -0.34, 0], head: [-0.06, -0.3, 0], R: [-0.84, 0.14, 0.4], dR: [-0.44, 0.88, 0.2] },
-  { u: 0.42, hipR: [0, 0.4, 0], spine: [-0.02, 0.2, 0], chest: [-0.06, 0.34, 0], head: [-0.06, 0.4, 0], R: [0.1, 0.12, 0.8], dR: [0.2, 0.96, 0.1], L: [0.3, -0.5, -0.1] },
-  { u: 0.56, hipR: [0, 0.44, 0], chest: [-0.06, 0.38, 0], head: [-0.06, 0.5, 0], R: [0.14, 0.16, 0.8], dR: [0.24, 0.95, 0.1] },
-  { u: 0.68, hip: [0, -0.04, 0], hipR: [0, 0, 0], spine: [0, 0, 0], chest: [-0.02, 0, 0], head: [-0.1, 0, 0], R: [-0.2, 0.1, 0.86], dR: [0, 0.98, 0.2], L: [0.3, -0.5, 0.2] },
-  { u: 0.86, hip: [0, 0.04, -0.06], hipR: [-0.08, 0, 0], spine: [-0.12, 0, 0], chest: [-0.2, 0, 0], head: [-0.2, 0, 0], R: [-0.3, 0.76, 0.4], dR: [0, 1, 0], L: [0.5, 0.1, 0.4], dL: [0.3, 0.8, 0.5], fR: [-0.05, 0, -0.08, 0.4], fL: [0.05, 0, 0.1, 0.4] },
-  { u: 1.06, hip: [0, -0.18, 0.04], hipR: [0.12, 0, 0], spine: [0.12, 0, 0], chest: [0.08, 0, 0], head: [-0.2, 0, 0], jaw: 0.6, R: [-0.3, -0.4, 0.6], dR: [0, 1, 0.05], L: [0.7, -0.2, 0.2], dL: [0.6, -0.6, 0.5], fR: [-0.08, 0, -0.16, 0.2], fL: [0.08, 0, 0.2] },
-  { u: 1.6, hip: [0, -0.14, 0.02], hipR: [0.08, 0, 0], spine: [0.08, 0, 0], chest: [0.06, 0, 0], head: [-0.16, 0, 0], R: [-0.3, -0.4, 0.6], dR: [0, 1, 0.05], L: [0.66, -0.3, 0.2], fR: [-0.08, 0, -0.16, 0.2], fL: [0.08, 0, 0.2] },
-]);
-/** Licht aussperren: breitet die Arme aus wie zwei Vorhanghälften, geht ihnen einen Schritt entgegen und zieht sie vor der Brust zu */
-const DRAPE: Key[] = seen([
-  { u: 0.3, hip: [0, -0.06, -0.02], hipR: [0.06, 0, 0], spine: [0.1, 0, 0], chest: [0.08, 0, 0], head: [0.06, 0, 0], R: [-0.4, -0.3, 0.6], dR: [0, 1, 0.1], L: [0.4, -0.3, 0.6], dL: [0, 0.3, 0.9] },
-  { u: 0.86, hip: [0, 0.03, -0.12], hipR: [-0.1, 0, 0], spine: [-0.14, 0, 0], chest: [-0.26, 0, 0], head: [-0.24, 0, 0], R: [-0.9, 0.36, 0.1], dR: [-0.3, 0.95, 0], L: [0.9, 0.36, 0.1], dL: [0.6, 0.7, 0.2], fR: [-0.06, 0, -0.2, 0.3], fL: [0.06, 0.06, 0.1, -0.1] },
-  { u: 1.06, hip: [0, -0.16, 0.14], hipR: [0.14, 0, 0], spine: [0.2, 0, 0], chest: [0.2, 0, 0], head: [-0.1, 0, 0], R: [-0.02, -0.06, 0.76], dR: [0.1, 0.98, 0.1], L: [0.06, -0.12, 0.74], dL: [-0.9, 0.2, 0.3], fR: [-0.06, 0, -0.32, 0.5], fL: [0.06, 0, 0.32] },
-  { u: 1.6, hip: [0, -0.18, 0.12], hipR: [0.18, 0, 0], spine: [0.26, 0, 0], chest: [0.26, 0, 0], head: [0.1, 0, 0], R: [-0.02, -0.2, 0.66], dR: [0.1, 0.98, 0.1], L: [0.04, -0.26, 0.64], dL: [-0.9, 0.2, 0.3], fR: [-0.06, 0, -0.32, 0.5], fL: [0.06, 0, 0.32] },
-]);
 const flat = { strike: true, fullBody: true, blend: 0.18 } as const;
 
 export const MORNING_LIFE: Record<string, Life> = {
@@ -58,10 +40,7 @@ export const MORNING_LIFE: Record<string, Life> = {
   candle_snuffer: { tense: 0.4, wind: { castGround: poise(1), thrust: aim(0.6), cast: also(poise(0.5), swing(0.5)) } },
   bell_footman: { tense: 0.4, wind: { channel: service, castUp: inhale(1), attack1: heft(0.7) }, clips: { death: BOW } },
   scarecrow: { usual: 1, wind: { slam: heft(1.2), sweep: also(swing(1.2), tow(1.2, 6)), throw: swing(1.1) }, clips: { death: STRAW } },
-  cloth_weaver: { usual: 0.8, wind: { castGround: loom(0.8), throw: loom(0.7), channel: loom(1.2), summon: loom(0.5), roar: inhale(0.9) }, stagger: reelAs('dizzy', 0.7, 0.9), fall: 0.5 },
+  cloth_weaver: { tense: 0.7, wind: { castGround: loom(0.6), channel: loom(1.2) }, stagger: reelAs('dizzy', 0.7, 0.9), fall: 0.5 },
   // Albrecht: Haltung ist alles, was ihm geblieben ist
-  house_steward: {
-    tense: 0.5, usual: 0.7, wind: { slam: heft(0.9), castUp: inhale(0.7), al_curfew: () => {}, al_close: () => {}, roar: inhale(0.9) },
-    moves: { al_curfew: { k: CURFEW, o: { ...flat, heft: 0.5 } }, al_close: { k: DRAPE, o: { ...flat, heft: 0.4 } } }, stagger: reelAs('rise', 0.7, 0.9), fall: 0.6,
-  },
+  house_steward: { tense: 0.5, stagger: reelAs('rise', 0.7, 0.9), fall: 0.6 },
 };

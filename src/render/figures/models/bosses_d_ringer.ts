@@ -18,7 +18,7 @@ import { mantleChains, mantleCloth, sleeve, trunk, wrap, type MantleShape } from
 import { robeSkirt } from './npcs_robe';
 import { change, coil, hanging, ring, rollWeapon, size } from './wardens_b_kit';
 import { BRASS, HIDED, IRON, ROPE, SALT, SLATED, WOOL, gaze, lit, raw, rope, salt } from './bosses_d_kit';
-import { CLAPPER, RINGER_CLIPS, RINGER_MOVES, handBell, pealed } from './bosses_d_ringer_clips';
+import { CLAPPER, RINGER_CLIPS, RINGER_MOVES, RINGER_STANCE, handBell, pealed } from './bosses_d_ringer_clips';
 
 const CLOAK = cloth('#83968c', '#667a72', { raw: true, noise: 0.35 }), DRESS = cloth('#62736c', '#48574f', raw), SHAWL = cloth('#a3a894', '#828874', raw), BRONZE = metal('#8f9d86', '#5d7168', { ...raw, metal: 0.35, noise: 0.4 }), TONE = glow('#c4ece4', 0.95, '#e8f8f2'), PALE = glow('#d9efe6', 1);
 const FACE: Person = { tone: '#cdc4b2', deep: '#7d7a70', warm: '#b9a08c', iris: '#c9d8cc', rim: '#5d6d66', brow: '#e4e2d8', lips: '#9d8a80', lipLow: '#ab988c', scalp: '#cfcdc2', age: 0.18, own: 0.52, throat: 0.95, build: { wide: -0.05, jaw: -0.1, chin: 0.7, nose: [1.7, 1.05, 0.95], ridge: 0.9, cheek: 1.3, gaunt: 1.3, open: 0.86, browW: 1.3, browTilt: -0.2 } };
@@ -101,7 +101,7 @@ export function fogRinger(detail: number): FigureModel {
   };
   return {
     key: 'fog_ringer', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.1, bound: 3.2, tip: [0, 0, CLAPPER + 0.1], extra, life, clips: RINGER_CLIPS, moves: RINGER_MOVES, dissolve: '#d5efe8', wind: 1.4, opts: { grip2: 0.26, wide: 0.02, toeOut: 0.2 },
-    stance: { hip: [0.03, -0.09, 0], hipR: [0.1, -0.12, 0.05], spine: [0.26, 0.04, 0.02], chest: [0.22, 0.06, -0.06], head: [-0.56, 0.06, 0.04], R: [-0.36, -0.68, 0.42], dR: [-0.24, -0.72, 0.66], L: [0.26, -0.44, 0.46], dL: [-0.4, 0.3, 0.8], two: 0, fR: [-0.03, 0, -0.12], fL: [0.03, 0, 0.14] },
+    stance: RINGER_STANCE,
     gait: { swing: 0.12, swingR: 0.04, sway: 1.3, bob: 1, stride: 0.86, lean: 0.9, limp: 0.25 },
   };
 }
