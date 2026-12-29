@@ -33,6 +33,8 @@ const POOR: Partial<Record<PropKind, readonly Poor[]>> = {
   crystal_blue: [['rock', 0, 0, 0, 0.7, 0]], crystal_violet: [['rock', 0, 0, 1, 0.65, 1]], eclipse_shard: [['rock', 0, 0, 0, 0.95, 0]],
   statue: [['statue_broken', 0, 0, 0, 1, 0]], pillar: [['pillar_broken', 0, 0, 0, 0.7, 3]],
 };
+/** Der Doppelstapel ist fast zwei Meter breit: Dort liegt links und rechts etwas */
+const PAIR: readonly Poor[] = [['rubble', 0, 0.05, 0.4, 0.85, 1], ['rubble', 0.85, 0.2, 1.3, 0.75, 2]];
 /** Platzhalter für das, was erst nach dem Sieg über die Eclipse dasteht: gestapeltes Holz der Holzfäller statt der Festtafel, ein Stein statt Jorens Grab */
 const LATE: Partial<Record<PropKind, readonly Poor[]>> = { table: [['firewood', 0.05, 0.15, 0.03, 1.12, 2]], gravestone: [['rock', 0, 0, 0.3, 0.8, 0]], weapon_rack: [['log', 0, 0, 0.08, 0.8, 0]] };
 const DECOR = /^(fern|bush|vines|candles|bones|lantern|torch|banner|banner_torn|urn|mushroom_glow|reeds)$/;
@@ -47,7 +49,7 @@ export function embody(props: readonly PropPlacement[], { bodies, late }: Shared
   for (const [name, b] of gaps) {
     out.push({ ...b, hidden: true });  const s = exact.sin(b.rot) * b.scale, c = exact.cos(b.rot) * b.scale;
     if (kept.some((p) => STAND_IN.test(p.kind) && near(p, b) < 0.45)) continue;
-    for (const [kind, x, z, rot, scale, variant] of (late.has(name) ? LATE[b.kind] : POOR[b.kind]) ?? [[b.kind, 0, 0, 0, 1, b.variant] as Poor]) out.push({ kind, x: b.x + x * c + z * s, z: b.z + z * c - x * s, rot: b.rot + rot, scale: b.scale * scale, variant, collide: b.collide, soft: true });
+    for (const [kind, x, z, rot, scale, variant] of (late.has(name) ? LATE[b.kind] : b.kind === 'crate' && b.variant === 2 ? PAIR : POOR[b.kind]) ?? [[b.kind, 0, 0, 0, 1, b.variant] as Poor]) out.push({ kind, x: b.x + x * c + z * s, z: b.z + z * c - x * s, rot: b.rot + rot, scale: b.scale * scale, variant, collide: b.collide, soft: true });
   }
   return [...out, ...kept.map(soft)];
 }

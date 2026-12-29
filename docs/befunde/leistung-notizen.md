@@ -65,3 +65,8 @@ Steht bei MDN, bei uns zu prüfen:
 
 Aus three.js 19752: Vorab übersetzen hilft nur, wenn der Zustand beim Übersetzen dem beim Zeichnen gleicht (Lichter, Schatten, Ziel). Gemessen wurden dort 49 ms Blockade vorher, unter 2 ms danach, nicht auf Safari.
 - Stofflagen der Helden (`anim/chains.ts`: `lie`, `raise`, `rod`, `seat`): Haar über dem Umhang und Stab unter ihm kosten im Lauf rund 13 µs je Bild bei der Arkanistin, 5 beim Seelenrufer, 3 beim Wächter. Den größten Teil macht `lie`, es läuft zweimal je Bild. Einmal weniger prüfen ließ das Haar im Knien zittern (`figures.clothbody`).
+
+## Kartenbau (29.12., vor Fassung 80)
+- Die Nachlese der Fehlersuche hat den Kartenbau um 40–100 % verlängert (je Karte 0,1–0,2 s im Hintergrundhelfer). Füllläufe, Begehbarkeit, Wege und Tümpel rechnen jetzt ohne Zwischenlisten: 15–20 % schneller, Karten bitgleich (Fingerabdruck über 133 Karten).
+- Offen für die Optimierung: `walkMask` wird je Karte rund zehnmal für dasselbe Gelände gerechnet (Geländeteil je Halbmesser zwischenspeichern), `close` in `outline.ts`, Speicherabfall.
+- Der Spielschritt selbst ist gleich schnell wie in Fassung 79 (Botläufe in vier Gebieten).

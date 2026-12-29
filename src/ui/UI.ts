@@ -53,6 +53,7 @@ import './styles/talk.css';
 import './styles/account.css';
 import './core/shell.css';
 import './social/social.css';
+import './styles/tight.css';
 import './cursor/cursor.css';
 import { installStandin } from './cursor/standin';
 
@@ -278,8 +279,8 @@ class UiShell implements Ui {
     const w = this.root.clientWidth || innerWidth, ht = this.root.clientHeight || viewH(), size = `${w}x${ht}`, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
     if (size !== this.size) { this.size = size; hideTip(); if (scrollX || scrollY) scrollTo(0, 0); } // Kurzinfos hingen an der alten Stelle; nach dem Drehen lässt iOS die Seite mitunter verschoben stehen
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
-    this.phone = phone; this.portrait = portrait; document.documentElement.style.fontSize = `${Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)).toFixed(2)}px`;
-    for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait]] as const) this.root.classList.toggle(c, on);
+    this.phone = phone; this.portrait = portrait; const rem = Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)); document.documentElement.style.fontSize = `${rem.toFixed(2)}px`;
+    for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait], /* sehr große Schrift auf schmalem Telefon, siehe tight.css */ ['tight', phone && !portrait && w < 40 * rem]] as const) this.root.classList.toggle(c, on);
     const held = markFocus(this.root); if (this.turn.show(mustTurn({ phone, portrait }), this.root) && this.guard) { if (this.turn.on) this.below.turn = held; this.syncInput(); if (!this.turn.on) { if (this.input.device !== 'touch') restoreFocus(this.root, this.below.turn); this.below.turn = null; } }
     this.ground(); if (was !== `${phone}${portrait}`) this.refresh();
   }

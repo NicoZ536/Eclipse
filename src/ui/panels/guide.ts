@@ -81,7 +81,7 @@ function elementsPage(): Page {
 /** Zustände, die nur in einem Nebengebiet vorkommen */
 export const STATUS_HOME: Readonly<Record<string, RegionId>> = { cold: 'frostcrown', warm: 'frostcrown', heat: 'lightsands', dazzled: 'lightsands', aboard: 'mistsea', loud: 'undercity', daylit: 'morningland', sunstruck: 'morningland', shaded: 'morningland' };
 function statusPage(ui: Ui): Page {
-  const known = knownRegions(ui.app.profile), all = Statuses.all().filter((s) => !STATUS_HOME[s.id] || known.includes(STATUS_HOME[s.id]!)), list = (good: boolean) => h('div.guide-grid.tight', all.filter((s) => s.good === good).map((s) => entry(s.icon || s.id, s.name, s.desc, { element: s.element, coin: true, aside: s.maxStacks > 1 ? h('small', ` bis ${s.maxStacks}-fach`) : null })));
+  const known = knownRegions(ui.app.profile), all = Statuses.all().filter((s) => !STATUS_HOME[s.id] || known.includes(STATUS_HOME[s.id]!)), list = (good: boolean) => h('div.guide-grid.tight', all.filter((s) => s.good === good).map((s) => entry(s.icon || s.id, s.name, s.desc, { element: s.element, coin: true, aside: s.maxStacks > 1 ? h('small.once', `bis ${s.maxStacks}-fach`) : null })));
   return page('status', 'Zustände', 'Du siehst sie als kleine Zeichen über Gegnern und neben deiner Lebensleiste.', part('Nachteile', list(false)), part('Vorteile', list(true)), part('Gut zu wissen', h('p', firm('Betäuben, Festsetzen, Verstummen und Herausfordern wirken nicht auf Bosse und Zwischengegner. Statt einzufrieren werden sie nur unterkühlt. Vorteile, mit denen du mehr Schaden verursachst, gelten für deine Treffer, nicht für Schaden über Zeit.'))));
 }
 
