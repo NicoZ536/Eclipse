@@ -7,12 +7,13 @@ export type AccentKind = keyof typeof RANK;
 /** Verdrängtes verstummt in s */ export const YIELD = 0.04;
 /** So lange nach dem Anfang einer Bosszeile beginnt nichts */ const LINE = 1.2;
 /** Ein Aufstieg darf warten, bis der Weg frei ist, statt zu entfallen: Er ist die einzige Fanfare und kommt gern zugleich mit einem Siegel. */ const PATIENT = 12;
+/** Liegt ein Akzent noch undekodiert im Vorrat, nimmt er den nächsten Schlag nach dieser Zeit in s, statt neben dem Schlag nachzukommen. */ const FETCH = 0.15;
 /** Taktlänge ohne laufende Musik; Dauer eines Akzents, solange die Datei fehlt */ const BAR = 2, LENGTH = 4;
 
 export interface Accent { kind: AccentKind; name: string; /** Kontextzeit des ersten Tons */ at: number; /** verdrängt den laufenden */ cut: boolean }
 /** Zeit der nächsten Marke frühestens `lead` s von jetzt; null ohne laufendes Raster */
 export type Mark = (unit: Unit, lead: number) => number | null;
-interface Wish { kind: AccentKind; name: string; rank: number; /** sofort oder auf dem nächsten Schlag */ on: 'now' | 'beat'; from: number; /** so lange nach Beginn landet er auf dem Schlag */ one: number; until: number }
+interface Wish { kind: AccentKind; name: string; rank: number; /** sofort oder auf dem nächsten Schlag */ on: 'now' | 'beat'; from: number; /** so lange nach Beginn landet er auf dem Schlag */ one: number; until: number; /** hat schon einmal auf seine Datei gewartet */ fetched?: boolean }
 
 /** Reine Logik: entscheidet, welcher Akzent wann beginnt. Nie klingen zwei zugleich. */
 export class Accents {
@@ -28,9 +29,10 @@ export class Accents {
   /** Klänge, die gleich gebraucht werden */ get names(): string[] { return this.wishes.map((w) => w.name); }
   get waiting() { return this.wishes.length; }
   /** Nächster Einsatz innerhalb von `ahead` s, sonst null. In jedem Bild aufrufen. */
-  take(now: number, ahead = 0, mark?: Mark): Accent | null {
+  take(now: number, ahead = 0, mark?: Mark, ready?: (name: string) => boolean): Accent | null {
     for (let guard = 0; guard < 8 && this.wishes.length; guard++) {
       let w = this.wishes[0]!; for (const x of this.wishes) if (x.rank > w.rank) w = x;
+      if (w.on === 'beat' && !w.fetched && ready && !ready(w.name)) w.from = Math.max(w.from, now + FETCH); w.fetched = true; // einmal: Fehlt die Datei ganz, darf der Ersatz ran
       const r = this.running, from = w.rank < 5 ? Math.max(w.from, this.quiet) : w.from, wait = Math.max(0.02, from - now), at = w.on === 'now' ? Math.max(from, now) : Math.max(from, now, (mark?.('beat', wait + w.one) ?? now + w.one) - w.one);
       const busy = !!r && at < r.end, near = !!r && at - r.start < APART, blocked = !!r && w.rank < 5 && w.rank <= r.rank && (busy || near) || !!r && busy && w.rank <= r.rank;
       if (blocked && w.kind === 'aufstieg') { w.from = Math.max(r!.end, r!.start + APART); if (w.from > w.until) this.remove(w); continue; }

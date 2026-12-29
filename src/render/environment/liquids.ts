@@ -36,7 +36,7 @@ void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(
  /* kleine Becken: weniger Ringe, ruhige Stufen, die Mitte immer tief */ float big=smoothstep(4.5,8.,vSize); float s=max(vSd-.08,0.), q=max(s-.17,0.)+(a-.5)*mix(.5,1.5,big)+(b-.5)*mix(.3,.5,big), qw=fwidth(q)+.01;
  vec3 loc=worldLight(vec3(P.x,0.,P.y),vec3(0.,1.,0.)); float ll=dot(loc,vec3(.33));
  float dp=mix(clamp(vSize*.55,.5,1.75),2.9,big),md=min(.95,dp*.5); /* Flachwasser davor (ground.ts): dort kein Ufersaum */ float shoal=smoothstep(-.1,.4,(texture2D(uEdgeMap,P*uMapInv).g-.5)*8.);
- vec3 col=mix(mix(uShallow,uDeep,.5),uShallow,1.-smoothstep(md-qw,md+qw,q)); col=mix(col,uDeep,smoothstep(dp-qw,dp+qw,q));
+ vec3 col=mix(mix(uShallow,uDeep,.5),uShallow,1.-smoothstep(md-qw,md+qw,q)); col=mix(col,uDeep,smoothstep(dp-qw,dp+qw,q)); /* Mitte eines Teichs: dieselbe Kühlung wie das Flachwasser ringsum (ground.ts), sonst liegt sie als brauner Fleck darin */ col*=mix(vec3(1.),vec3(.78,.96,1.2),smoothstep(-3.6,-1.6,(texture2D(uEdgeMap,P*uMapInv).g-.5)*8.)*(1.-big));
  // Küstenlinien: Abstand wächst seewärts, Strich schwillt an und reißt ab
  float near=1.-smoothstep(mix(.55,2.4,big),mix(1.15,5.6,big),q); float shore=inkLine(pow(max(q,0.)+.05,.7)*3.4-t*.1,(.08+.36*smoothstep(.36,.72,c))*near);
  // Wellenstriche, im Bild annähernd waagerecht (Kamera dreht nie)
@@ -99,7 +99,7 @@ void main(){ vec2 P=vW.xz*(uLayer>.5?1.25:1.); float t=uTime*(uLayer>.5?1.5:1.);
 /** Wassertöne je Region, gedämpft (Umgebung bleibt unter 25 % Sättigung) */
 export const WATER_TONE: Record<RegionId, [deep: string, shallow: string]> = { hub: ['#2f3f6c', '#8190b6'], woods: ['#3a526a', '#879fa8'], valtheris: ['#2f3560', '#7f86ae'], sanctum: ['#345a74', '#86a8b4'], ashlands: ['#544c4e', '#a09488'], citadel: ['#4a4066', '#a094b0'], morningland: ['#5a6a80', '#b4b8a8'], frostcrown: ['#4c607c', '#a2b4c8'], lightsands: ['#2f6470', '#8fb8ac'], skychain: ['#3e4c78', '#93a2c4'], mistsea: ['#2c4650', '#7d9a98'], undercity: ['#3c4a48', '#7f8f80'] };
 const CRUST = '#6a5c5e';
-/** Überstand über den Kartenrand wie beim Gelände */ const PAD = 8;
+/** Überstand über den Kartenrand wie beim Gelände */ const PAD = 20;
 /** Nebelmeer: Das Boot fährt bis an den Kartenrand, dahinter geht die See weiter */ const PAD_SEA = 40;
 /** Abgrund: weiter, weil die tiefe Fläche schräg eingesehen wird */ const PAD_VOID = 32;
 

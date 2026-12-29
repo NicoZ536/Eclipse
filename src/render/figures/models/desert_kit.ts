@@ -24,7 +24,7 @@ export const W = {
 // ---------------------------------------------------------------- Zustände
 export const has = (c: ExtraCtx, id: StatusId) => { const l = c.who?.statuses; if (l) for (const s of l) if (s.id === id) return true; return false; };
 /** Werte je Figur, die ihrem Ziel weich folgen; im ersten Bild stehen sie gleich dort */
-export function soft() { const all = store(() => new Map<string, number>()); return (c: ExtraCtx, key: string, want: number, up = 7, down = up): number => { const m = all(c.S), w = m.get(key); const v = w === undefined ? want : w + (want - w) * (1 - Math.exp(-(want > w ? up : down) * c.dt)); m.set(key, v); return v; }; }
+export { soft } from './bosses_b_parts';
 /** Mischt Hände, Kopf und Rumpf zu einer Haltung hin; k 0..1 */
 export function blendTo(P: Pose, k: number, to: Omit<Key, 'u'>) { if (k < 0.002) return; for (const [n, o] of PARTS) { const v = to[n]; if (v) for (let i = 0; i < v.length; i++) P[o + i] = lerp(P[o + i]!, v[i]!, k); } if (to.two !== undefined) P[C.two] = lerp(P[C.two]!, to.two, k); }
 const PARTS = [['hip', C.hip], ['hipR', C.hipR], ['spine', C.spine], ['chest', C.chest], ['head', C.head], ['R', C.R], ['dR', C.dR], ['L', C.L], ['dL', C.dL], ['fR', C.fR], ['fL', C.fL]] as const;

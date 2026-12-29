@@ -8,7 +8,7 @@ Schalter: `CHAIN_READY` in `src/data/stages.ts` (Etappe 5), bis zur Abnahme aus.
 2. Oben arbeiten zwei Schmiede: Arnulf, der Bruder von Brannocs Urgroßvater, und seine Tochter Frauke.
 3. Karhaz hat ihnen erzählt, dass die Sonne auf das Land fällt, wenn die Kette reißt. Darum flicken sie seit hundert Jahren, und sie halten euch für Leute, die alle umbringen wollen.
 4. Brannocs Urgroßvater hat damals aufgehört („So etwas schmiede ich nie wieder“), die beiden sind geblieben.
-5. Frauke sieht mit eigenen Augen, dass die Sonne ohne sie aufgeht. Arnulf glaubt nur der Familie: Brannoc steigt selbst hinauf und bringt ihm das Zeichen und hundert nie zugestellte Briefe. Danach wächst die Kette nur noch schwach nach.
+5. Frauke sieht, dass die Sonne ohne ihren Hammer aufgeht. Aber Arnulf hämmert noch, darum zweifelt sie weiter. Er glaubt nur der Familie: Brannoc steigt selbst hinauf und bringt ihm das Zeichen und hundert nie zugestellte Briefe. Danach wächst die Kette nur noch schwach nach.
 
 **Warum es danach weitergeht:** Der Nagel am Himmel hält, also wächst jede Nacht etwas nach. Wer hinaufsteigt, löst Glieder, damit der nächste Tag lang wird.
 Arnulf und Frauke stehen auch später noch an ihren Ambossen: Nachts zwingt die Kette sie zur Arbeit, tagsüber sind sie frei. Das sagen sie selbst.

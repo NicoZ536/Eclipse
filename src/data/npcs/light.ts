@@ -26,9 +26,10 @@ const LIGHT: Record<string, More> = {
     ],
   },
   guest_lodge: {
+    stale: { match: /zwölf Hauptleute auf/, until: OPEN },
     talks: [talk('talk_jorid_kasimir', { needs: [LINK, OPEN] }, {
       a: { tone: 'neutral', text: 'Kasimir ist also besiegt. Er hat damals den Befehl gegeben, mich einzusperren. Heute früh habe ich seine Zeichnung verbrannt, das war die letzte.', options: [['Wie geht es dir damit?', 'now']] },
-      now: { tone: 'happy', text: 'Gut! Hundert Jahre lang hatte ich zwölf Gesichter im Kopf. Heute habe ich zum ersten Mal wieder etwas anderes gezeichnet: Flocke, meinen Hund.', options: [['Dürfen wir das Bild sehen?', 'pic'], ['Das freut uns, Jorid.']] },
+      now: { tone: 'happy', text: 'Gut! Hundert Jahre lang hatte ich zwölf Gesichter im Kopf. Heute habe ich zum ersten Mal gezeichnet, ohne an eines davon zu denken: Flocke, meinen Hund.', options: [['Dürfen wir das Bild sehen?', 'pic'], ['Das freut uns, Jorid.']] },
       pic: { tone: 'laugh', text: 'Lieber nicht. Er sieht aus wie ein Schaf mit Zähnen. Aber die Nase ist mir gelungen!', options: [['Nasen kannst du wirklich gut.']] },
     })],
     idle: [
@@ -85,7 +86,7 @@ const LIGHT: Record<string, More> = {
       who: { tone: 'sad', text: 'Reisende. Als die Sonne verschwand, war der Leuchtturm das einzige Licht weit und breit. Alle wollten dorthin, und die meisten sind auf dem Weg verdurstet.', options: [['Haben sie jetzt ihre Ruhe?', 'rest']] },
       rest: { tone: 'happy', text: 'Ja, alle. Ich habe bis zum Morgen mit ihnen gebetet, und es war schön. Falls ich gleich im Stehen einschlafe, lasst mich bitte einfach stehen.', options: [['Schlaf gut, Maera.']] },
     })],
-    idle: [{ ...before, tone: 'neutral', text: 'Aus der Wüste am Leuchtturm kommt keine einzige Seele zu mir. Ich glaube, sie finden im Dunkeln den Weg nicht.' }],
+    idle: [{ ...before, tone: 'neutral', text: 'Aus der Wüste am Leuchtturm findet kaum eine Seele zu mir. Ich glaube, sie sehen im Dunkeln den Weg nicht.' }],
   },
   corvin: {
     talks: [talk('talk_corvin_light', after, {
@@ -112,7 +113,7 @@ export const TARIK: NpcDef = {
   id: 'tarik', name: 'Tarik', role: 'Lampenmacher', bye: 'Bis bald, Tarik.',
   talks: [
     talk('talk_tarik', {}, {
-      a: { tone: 'happy', text: 'Da seid ihr ja! Ich bin Tarik, der Lampenmacher. Ich habe bei einem Schüler von Nesrin gelernt. Sie sagt, hier könnte man mich brauchen.', options: [['Wie geht es Nesrin?', 'nesrin'], ['Was hast du hier vor?', 'work']] },
+      a: { tone: 'happy', text: 'Da seid ihr ja! Falls wir uns noch nicht kennen: Ich bin Tarik, der Lampenmacher. Ich habe bei einem Schüler von Nesrin gelernt. Sie sagt, hier könnte man mich brauchen.', options: [['Wie geht es Nesrin?', 'nesrin'], ['Was hast du hier vor?', 'work']] },
       nesrin: { tone: 'happy', text: 'Gut! Zum ersten Mal seit hundert Jahren hat sie jemanden zum Tee eingeladen, nämlich mich. Nachts zwingt die Kette sie noch zu kämpfen, aber tagsüber lacht sie wieder.', options: [['Und was hast du hier vor?', 'work']] },
       work: { tone: 'neutral', text: 'Ich stelle Lampen an alle Wege rund um euren Hof, damit nachts niemand mehr im Dunkeln nach Hause geht. Und wenn ihr in der Wüste seid, besucht mich in meinem Zelt!', options: [['Willkommen bei uns, Tarik.']] },
     }),

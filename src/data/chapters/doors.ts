@@ -22,7 +22,7 @@ export const doors: ChapterDef = {
           { foe: 'lost', name: 'Der Geldzähler', look: 'gearwork', call: 'Gunnars Geldzähler rennt mit dem zweiten Zahnrad davon! Holt ihn ein.', line: 'Holt euch das Zahnrad zurück', done: 'Ihr habt das Zahnrad. Er hat euch sogar eine Quittung dagelassen.' },
           { call: 'Das letzte Zahnrad liegt unten im Mühlteich. Dreht die Kurbel, dann kommt es hoch!', line: 'Beschützt die Kurbel', done: 'Das Zahnrad ist oben und tropft.' },
         ],
-        why: 'In der zugefrorenen Mühle am Bach brennt Licht. Ihre Tür hängt am Mahlwerk, doch dem fehlen drei Zahnräder. Gunnar hat sie herausreißen lassen.',
+        why: 'In der zugefrorenen Mühle brennt Licht. Die Tür hängt am Mahlwerk. Gunnar, ein Eintreiber von Karhaz, hat dort drei Zahnräder herausgerissen.',
         mark: { look: 'gearwork', prompt: 'Zahnrad mitnehmen', hold: 1 },
         goal: 'Holt die Zahnräder', found: ['Das erste Zahnrad habt ihr. Es ist schwerer, als es aussieht.', 'Zwei Zahnräder. Das dritte liegt am Mühlteich.', 'Alle drei! Das Mühlrad dreht sich wieder, und der Dreschplatz gleich mit. Haltet euch fest!'],
         then: 'Taut die Tür der Mühle auf', won: 'Bertil und Svea sind frei! Sie ziehen zu euch in die Zuflucht, und Bertil fragt schon nach dem Backofen.',

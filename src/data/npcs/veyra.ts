@@ -35,7 +35,7 @@ export const veyra: NpcDef = {
       },
     }),
     talk('talk_veyra_after_oracle', { needs: [B.oracle, 'talk_veyra_after_guardian'] }, {
-      a: { tone: 'surprised', text: 'Drei Splitter, jetzt fehlt nur noch einer! Aber ihr seht erschrocken aus. Was ist passiert?', options: [['Das Orakel sagt, Karhaz lebt noch.', 'alive']] },
+      a: { tone: 'surprised', text: 'Drei Splitter, jetzt fehlt nur noch einer! Ich fürchte, den hat Fürst Karhaz. Hat das Orakel etwas über ihn gesagt?', options: [['Ja. Sie sagt, Karhaz lebt noch.', 'alive']] },
       alive: { tone: 'sad', text: 'Das habe ich befürchtet. Dann hat er den vierten Splitter, und der hält ihn am Leben. So wie mich der Splitter in unserem Feuer.', options: [['Hast du ihn gekannt?', 'known'], ['Dann holen wir uns seinen Splitter.', 'next']] },
       known: { tone: 'sad', text: 'Ich habe ihn einmal gesehen, als Kind. Er trug seine kleine Tochter Linn auf den Schultern und lachte. Im Winter danach ist sie erfroren, und er wollte nie wieder einen Winter erleben.', options: [['Trotzdem müssen wir ihn aufhalten.', 'next']] },
       next: {
@@ -50,12 +50,12 @@ export const veyra: NpcDef = {
       free: { tone: 'neutral', text: 'Nein, ihr müsst die Kette zerschlagen. Sie zwingt die beiden zu kämpfen, obwohl sie das gar nicht wollen. Wenn die Kette reißt, sind sie frei, und die Sonne auch.', options: [['Dann befreien wir sie.', 'next']] },
       next: {
         tone: 'think', text: 'Wählt am Portal „Die Zitadelle der Eclipse“. Und noch etwas: Ich war sieben, als die Sonne verschwand. Einen Sonnenaufgang würde ich gern noch einmal sehen.',
-        alt: [[B.heart, 'Aber das habt ihr ja längst getan! Ich war sieben, als die Sonne verschwand. Morgen früh stelle ich mich ans Tor und sehe zu, wie sie aufgeht.', 'happy'], [wait('citadel'), `Ich öffne euch das Portal zur Zitadelle ab ${from('citadel')}, vorher ist es dort zu gefährlich. Und noch etwas: Ich war sieben, als die Sonne verschwand. Einen Sonnenaufgang würde ich gern noch einmal sehen.`]],
+        alt: [[B.heart, 'Aber das habt ihr ja längst getan! Ich war sieben, als die Sonne verschwand. Und jetzt habe ich sie noch einmal aufgehen sehen.', 'happy'], [wait('citadel'), `Ich öffne euch das Portal zur Zitadelle ab ${from('citadel')}, vorher ist es dort zu gefährlich. Und noch etwas: Ich war sieben, als die Sonne verschwand. Einen Sonnenaufgang würde ich gern noch einmal sehen.`]],
         options: [['Das hast du dir verdient.']],
       },
     }),
     talk('talk_veyra_after_heart', { needs: [B.heart, 'talk_veyra_after_tyrant'] }, {
-      a: { tone: 'happy', text: 'Die Sonne ist aufgegangen! Ich habe hier am Portal gestanden und zugesehen, und natürlich habe ich geweint. Ich danke euch von Herzen.', options: [['War es so schön wie früher?', 'nicer'], ['Ist jetzt alles vorbei?', 'night']] },
+      a: { tone: 'happy', text: 'Die Sonne ist aufgegangen! Ich habe mit allen an der Mauer gestanden und zugesehen, und natürlich habe ich geweint. Ich danke euch von Herzen.', options: [['War es so schön wie früher?', 'nicer'], ['Ist jetzt alles vorbei?', 'night']] },
       nicer: { tone: 'laugh', text: 'Schöner! Als Kind habe ich nie richtig hingesehen. Ich dachte ja, morgen kommt sowieso der nächste.', options: [['Ist jetzt alles vorbei?', 'night']] },
       night: { tone: 'neutral', text: 'Noch nicht ganz. Nachts wächst die Kette wieder zusammen und holt die Bosse zurück. Aber jeder Sieg über sie macht die Tage länger. Sucht euch am Portal aus, wo ihr weiterkämpft.', options: [['Wir machen weiter.']] },
     }),

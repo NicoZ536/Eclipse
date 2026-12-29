@@ -6,7 +6,7 @@ import '../../../render/dev/all';
 import * as THREE from 'three';
 import type { Actor, FigureLook } from '../../../contracts/sim';
 import { IDLE_ACTOR } from '../../../render/figures/figure';
-import { createFigure, createNpcFigure } from '../../../render/figures';
+import { createFigure, createNpcFigure, type Figure } from '../../../render/figures';
 import { installShadowOnly } from '../../../render/core/shadowOnly';
 import { qualityFor } from '../../../render/quality';
 import { engraveUniforms } from '../../../render/style/engraving';
@@ -24,11 +24,16 @@ const q = { ...qualityFor('high'), outline: 'hull' as const };
 export interface Shot { /** Kennung aus den Registern oder `npc_…` */ id: string; /** Drehung zum Betrachter */ yaw: number; /** sichtbarer Anteil der Höhe, vom Scheitel an */ part: number; /** Höhe des fertigen Bilds */ h: number; /** Höhe der Linien im Verhältnis zum fertigen Bild */ line: number }
 export const lists = () => ({ /** Zwischengegner haben eigene Bilder in public/gegner */ enemies: Enemies.all().filter((e) => !e.midboss).map((e) => ({ id: e.id as string, boss: !!e.boss })), mates: Companions.all().map((c) => c.id as string), heroes: Object.keys(HERO).map((k) => 'hero_' + k) });
 
+/** Läuft eine Sekunde an und hält dann erst an, wenn die Lider offen sind: Niemand blinzelt auf seinem Bildnis */
+function openEyed(f: Figure, step: () => void) {
+  const lid = new THREE.Vector3(), jaw = new THREE.Vector3(), gap = () => (f.bone?.('x_lid', lid) && f.bone('x_jaw', jaw) ? lid.distanceTo(jaw) : 0);
+  let open = 0; for (let i = 0; i < 60; i++) { step(); if (i > 15) open = Math.max(open, gap()); } for (let i = 0; i < 240 && gap() < open * 0.985; i++) step();
+}
 function figureOf(id: string) {
-  if (id.startsWith('npc_')) { const f = createNpcFigure(id.slice(4), q); for (let t = 0; t < 1; t += 1 / 60) f.tick?.(1 / 60); return f; }
+  if (id.startsWith('npc_')) { const f = createNpcFigure(id.slice(4), q); openEyed(f, () => f.tick?.(1 / 60)); return f; }
   const own = id.startsWith('hero_') ? HERO[id.slice(5)] : undefined, mate = !!own || id.startsWith('c_'), boss = !!Enemies.find(id)?.boss, look = own ? { weapon: own[0], armorTier: 3, weaponTier: 2, tint: own[1] } : mate ? { weapon: WEAPON[id] ?? 'none', armorTier: 2, weaponTier: 2, tint: '#888' } : null;
   const a = { ...IDLE_ACTOR, kind: mate ? 'player' : 'enemy', team: mate ? 'heroes' : 'foes', defId: own ? id.slice(5) : id, look, hp: 100, stats: { maxHp: 100 }, scale: 1, statuses: [], elite: [], shield: id === 'veil_walker' ? 30 : 0 /* mit Leintuch */, boss: boss ? { id, phase: 1, phases: 3, transition: 0 } : null, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 } } as unknown as Actor;
-  const f = createFigure(a, q); for (let t = 0; t < 1; t += 1 / 60) { a.anim.t += 1 / 60; f.update(a, 1 / 60, null); } return f;
+  const f = createFigure(a, q); openEyed(f, () => { a.anim.t += 1 / 60; f.update(a, 1 / 60, null); }); return f;
 }
 /** Zeilen und Spalten mit Farbe */
 function bounds(c: CanvasRenderingContext2D, w: number, h: number) { const d = c.getImageData(0, 0, w, h).data; let l = w, r = 0, t = h, b = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]! > 40) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; } return { l, r, t, b }; }

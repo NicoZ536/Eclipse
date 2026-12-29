@@ -5,7 +5,7 @@ import { BOSS_FLAG as B, talk } from './types';
 
 /** Tagebuch von Elske Falk, Swantjes Großmutter und Schwester von Corvins Großvater: der Reihe nach, was mit den Schiffen geschah. */
 const PAGES: string[] = [
-  'Es ist jetzt drei Wochen dunkel, und die Toten stehen auf. Mein Bruder will in der Stadt bleiben, ich will aufs Schiff. Wir haben gestritten und uns dann umarmt. Er hat mir sein gutes Messer gegeben. Elske Falk',
+  'Es ist jetzt drei Wochen dunkel, und die Toten stehen auf. Mein Bruder will an der Küste bleiben, ich will aufs Schiff. Wir haben gestritten und uns dann umarmt. Er hat mir sein gutes Messer gegeben. Elske Falk',
   `Wir sind neunzehn Schiffe. Kapitänin Runa führt uns an. ${UNDERCITY_READY ? 'Der Rat von Valtheris hat ihr einen Schlüssel in die Hand gedrückt und nicht gesagt, wofür. Sie hängt ihn sich um den Hals und fragt nicht weiter.' : 'Sie steht Tag und Nacht am Steuer und schläft nur im Stehen. Wenn jemand weint, lässt sie ein Lied anstimmen.'} Elske Falk`,
   'Die Leute hatten Angst, dass wir umkehren müssen. Da ist Runa auf die Reling gestiegen und hat gerufen: „Ich bringe euch nie zurück zu den Toten. Das verspreche ich euch!“ Alle haben gejubelt. Elske Falk',
   'Seit neun Tagen fahren wir durch Nebel. Drei Schiffe sind auf ein Riff gelaufen. Gesche ist mit einer Glocke hinaufgeklettert und läutet jetzt Tag und Nacht, damit die anderen vorbeifinden. Elske Falk',
@@ -35,6 +35,6 @@ export const SEA_TRUTH = talk('sea_truth', { title: 'Auf der „Morgenstern“' 
 export const HOMECOMING = talk('scene_sea_home', { title: 'Am Alten Steg' }, {
   a: { text: 'Zwei Boote legen am Steg an, die ersten von den Inseln. Ein alter Mann steigt aus, kniet sich hin und küsst den Sand. Danach hustet er eine Weile, denn Sand schmeckt nicht besonders gut.', options: [['Ihm aufhelfen.', 'reesa']] },
   reesa: { who: 'Reesa', sound: 'veyra', tone: 'happy', text: 'Willkommen an der Küste! Eure Großeltern habe ich hier abfahren sehen, da war ich sieben und hatte nasse Schuhe. Kommt ans Feuer, es gibt Suppe. Und nein, sie ist nicht aus Hering.', options: [['Swantje, das ist Corvin Falk.', 'falk']] },
-  falk: { who: 'Swantje', sound: 'swantje', tone: 'laugh', text: 'Falk? So heiße ich auch! Dann war dein Großvater der Bruder von meiner Elske! Warum drückst du mir denn jetzt einen Topf in die Hand?', options: [['Das macht er vor Freude.', 'runa']] },
+  falk: { who: 'Swantje', sound: 'swantje', tone: 'laugh', text: 'Ein Falk, wie ich! Dann war dein Großvater der Bruder von meiner Elske! Warum drückst du mir denn jetzt einen Topf in die Hand?', options: [['Das macht er vor Freude.', 'runa']] },
   runa: { text: 'Corvin sagt gar nichts, zum ersten Mal, seit ihr ihn kennt. Weit draußen geht eine Laterne dreimal aus und wieder an. So verabschieden sich Schiffe. Runa hat ihr Wort gehalten.', options: [['Zu den anderen ans Feuer gehen.']] },
 });

@@ -91,7 +91,7 @@ export class Score {
     }
   }
   /** Fälliger Akzent, höchstens einer */
-  take(now: number, mark?: Mark, ahead = AHEAD): Accent | null { const t = this.taken; this.taken = null; return t ?? this.accents.take(now, ahead, mark); }
+  take(now: number, mark?: Mark, ahead = AHEAD, ready?: (name: string) => boolean): Accent | null { const t = this.taken; this.taken = null; return t ?? this.accents.take(now, ahead, mark, ready); }
   /** Name des jetzt fälligen Akzents */ due(now: number): string | null { return this.take(now, undefined, 0)?.name ?? null; }
 
   update(i: ScoreInput): ScoreState { const s = this.next(i); this.last = s.piece; return s; }

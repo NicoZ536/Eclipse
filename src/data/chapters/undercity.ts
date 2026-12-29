@@ -52,7 +52,7 @@ export const undercity: ChapterDef = {
       },
     },
     {
-      level: 32, name: 'Gretas Backkeller', perk: { icon: 'heal', name: 'Gretas Brot', text: 'Stehst du in der Unterstadt still, heilt dich jede Sekunde 1 % deines Lebens.' },
+      level: 32, name: 'Gretas Backkeller', perk: { icon: 'heal', name: 'Gretas Brot', text: 'Stehst du in der Unterstadt still, heilst du jede Sekunde 1 % deines maximalen Lebens.' },
       story: {
         id: 'cellar_oven', kind: 'hold', by: 'maera', name: 'Frisches Brot', what: 'Mehl und Ofen', sites: ['q_cellar_oven'], beats: ['runner', 'rush', 'guard'],
         acts: [

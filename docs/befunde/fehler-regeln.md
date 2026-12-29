@@ -401,13 +401,71 @@ Kein steckender Gegner sind: Brutkerne (sie bewegen sich nie), Störer an der Ku
 
 ## Für den Lead
 
-- **Film `c_close`:** Frauke hält beim Sonnenaufgang die Luft an („Gleich müsste die Sonne fallen“). Im Auftrag `chain_frauke` hat sie den Sonnenaufgang aber schon gesehen und weiß, dass nichts fällt. Die Sätze sind gesprochen, deshalb nicht geändert.
-- **Schattenläufer mit dem Ritter als Begleiter** fällt in den Aschelanden ähnlich oft wie früher der Arkanist, mit der Heilerin nicht (`ash_links` 9 statt 0 von 10). Das gilt für Grundausrüstung: In der ganzen Laufbahn mit dem Ritter und echter Ausrüstung verlor er nur einmal. Vorgabe war, keine andere Klasse zu ändern. Ein Hinweis bei Talla oder eine kleine Anpassung wäre eine Entscheidung wert.
+- **Film `c_close`:** Frauke hält beim Sonnenaufgang die Luft an („Gleich müsste die Sonne fallen“). Im Auftrag `chain_frauke` hat sie den Sonnenaufgang aber schon gesehen und weiß, dass nichts fällt. **Gelöst, siehe Nachprüfung N1.** (Der Film hat keine Sprachaufnahme, nur Untertitel; er blieb trotzdem unverändert.)
+- **Gelöst, siehe Nachprüfung N2.** Schattenläufer mit dem Ritter als Begleiter fällt in den Aschelanden ähnlich oft wie früher der Arkanist, mit der Heilerin nicht (`ash_links` 9 statt 0 von 10). Das gilt für Grundausrüstung: In der ganzen Laufbahn mit dem Ritter und echter Ausrüstung verlor er nur einmal. Vorgabe war, keine andere Klasse zu ändern. Ein Hinweis bei Talla oder eine kleine Anpassung wäre eine Entscheidung wert.
 - **Wer ein Kapitel vor dessen Film beendet hat,** sieht den Film nicht nachträglich (Ausnahme `h_kater`). So ist es gebaut.
-- **Tote Einträge** `ash_buriers` und `cit_smiths` in der Tabelle der Händler sind harmlos und blieben stehen.
+- **Tote Einträge** `ash_buriers` und `cit_smiths` in der Tabelle der Händler sind entfernt (Nachprüfung N5).
 
 - **Mit echter Ausrüstung ist die Geschichte leicht:** In vier ganzen Laufbahnen (588 Aufträge) gab es eine Niederlage. Ob das so gewollt ist, sollte der Lead entscheiden; ich habe nichts daran geändert.
 
 ## Für andere Bereiche
 
 - Der Browser-Roboter `e2e/solo/kit.mjs` bricht mit „Kein begehbarer Weg“ ab, wenn sich ein Raum genau in diesem Moment schließt. Die Karte ist in Ordnung (Nr. 7).
+
+---
+
+# Nachprüfung (Session N9)
+
+Unabhängig nachgemessen mit eigenen Startwerten (201 bis 240 und 301 bis 340, der erste Bericht nahm andere). Jeder Regeltext wurde bis in den Code verfolgt, der ihn ausführt, jeder Spieltext in Spielreihenfolge gelesen.
+
+## A. Spielregeln: neu gefunden und behoben
+
+| Nr. | Gegenstand | Messung | Ursache | behoben in |
+|---|---|---|---|---|
+| N1 | Frauke und der Film `c_close` | gelesen | Sie wusste seit `chain_frauke`, dass die Sonne nicht fällt, und hielt im Film trotzdem die Luft an. Jetzt zweifelt sie wieder: Oben hämmert ihr Vater noch, „vielleicht hält nur er sie fest“. Erst im Film hämmert niemand mehr. Dazu passten auch der Abschluss am Nagel („Es wird hell“ stand vor „Die Nacht ist fast vorbei“) und das Arbeitsbuch nicht. | `chapters/skychain`, `story/chapters/skychain`, `story/chain`, `chainLines`, `regions`; `GESCHICHTE.md`, `KETTE.md` |
+| N2 | Begleiter ohne Heilung (Aldric, Ilvara, Renn) | `ash_links`, Schattenläufer, 40 Läufe: Heilerin 30, Ritter **7**. Auch die anderen: Wächter mit Ilvara 3 von 40, Schattenläufer mit Renn 1 von 16, mit Ilvara 1 von 13 | Bestätigt, liegt aber nicht am Ritter allein. Alle Aufträge rechnen damit, dass allein „der Begleiter heilt“; heilen kann nur Seraphe. Gruppen bekommen deshalb Nachlass und Heilkugeln, Einzelne bekamen nichts. Jetzt schlagen Gegner in Aufträgen 30 % (Aldric) und 45 % (Ilvara, Renn) schwächer zu, vor Level 16 anteilig weniger, und zwischen zwei Wellen liegt wie in Gruppen eine Heilkugel. Zahl und Leben der Gegner bleiben, also auch Dauer, Erfahrung und Beute. | `sim/party.ts` (`untended`), `quests/crew.ts`, `world/director.ts`; Test |
+| | nachher, 16 Läufe | Ritter 13, Renn 12, Ilvara 15 von 16 | | |
+| N3 | Riesen in Nischen (Gruftwächter, Koloss) | `sands_trail` 207, 210, 211: stand bis zu 26 m entfernt still | Nr. 3a des ersten Berichts galt nur für Verteidigungswellen. In allen übrigen Kämpfen erschienen Breite weiter dort, wo nur Kleinere herauskommen, im Test 19 von 90. | `world/encounters.ts` (`wayOut`); Test, schlägt ohne die Änderung an |
+| N4 | `cit_dark` allein | alle drei Risse: Wächter **15 von 36**, Schattenläufer 30, Arkanist 28, Seelenrufer 33 | Der erste Riss, der den Auftrag erfüllt, gelang immer (0 Niederlagen in 176 Läufen). Danach stieg die Gefahr mit der Uhr bis 7, und wer langsam kämpft, traf am letzten Riss immer auf die höchste Stufe. Allein und zu zweit endet sie jetzt bei 5. Wächter danach 17 von 18, Gegenprobe ohne die Änderung auf denselben Startwerten 7 von 18. | `quests/dark.ts`; Test |
+| N5 | Tote Einträge `ash_buriers`, `cit_smiths` | gegen alle 271 Aufträge abgeglichen | Sie standen in zwei Tabellen: Gewerbe der Gefangenen und Zielszenen. Weitere tote gibt es nicht. | `chapters/folk.ts`, `quests/dress.ts`; Test |
+| N6 | `sands_trail`, `cit_treasure` allein | je 40 Läufe und Klasse: 40/40/38/39 und 37/39/36/40 (Wächter, Schattenläufer, Arkanist, Seelenrufer) | gerecht, nichts geändert | – |
+| N7 | Erfahrung in Ereignissen | Wälder nach dem Sieg über das Herz: Text 60, erhalten 3; Frostkrone 66 und 10 | Der Text kannte den Abschlag nicht, der nach dem Herz der Eclipse gilt. Text und Auszahlung rechnen jetzt mit derselben Funktion (24 Angebote). | `world/api.ts` (`xpFor`), `data/events/*`; Test |
+| N8 | Brunnenschacht der Unterstadt | „Ein Viertel aller wartenden Gegner stürzt hinein“: auf 4 Karten kein einziger | Räume füllen sich erst, wenn jemand naht. Wachen, die danach erscheinen, sind jetzt um ein Viertel kleiner, auch nach dem Umzug auf den Server. | `events/under.ts`, `world/director.ts` |
+| N9 | Kasimirs Kette | 35 % versprochen, bis 82 % übertragen | Elementbonus und kritischer Treffer zählten doppelt. | `effects/relics4.ts` |
+| N10 | Das letzte Wort | tötete Zwischengegner unter 22 % Leben sofort | Sie galten nicht als Boss. | `effects/relics.ts`; Test |
+| N10a | Langer Frost | wirkte auf Zwischengegner gar nicht | Sie frieren nicht ein, und Unterkühlung zählte nur bei Bossen. | `effects/boons.ts` |
+| N11 | Seelentausch | heilte auch weit außerhalb der genannten 14 m | Ersatzziel ohne Reichweite | `abilities/soulcaller.ts` |
+| N12 | Atemnot im Auftrag `doors_kiln` | Zustand ohne Wirkung | Die Wirkung stand nur in der Türregel. | `quests/moments/doors.ts` |
+| N13 | Ziel „Volles Licht“ | galt auch ohne Runa als erreicht | Jeder Sieg mit drei Feuern zählte. | `meta/run.ts` |
+| N14 | Anzeige im Kampf | Kurztext 8 s, wirklich 6,7 s; Verstummt sperrte im Bild auch Waffe und Deckung | Talente und die Grenze von 55 % fehlten; gesperrt sind nur Fähigkeiten. | `ui/hud/dial.ts`, `ui/panels/hero/tree.ts` |
+| N15 | Arbeitsplan auf der Kette | nannte mit Arnulfs Fernrohr nicht alle Strecken | eigene Rechnung statt der des Rastplatzes | `events/chain.ts` |
+| N16 | „Der falsche Priester“ | Startwert 301, Wächter: nach 25 Minuten noch im zweiten Kampf | Die zwei Trugbilder hatten 6 % Leben, aber das volle Höchstleben: Eine Heilung hob sie auf 28 %, dann auf 60 %. Zu dritt schützten und heilten sie einander schneller, als der Wächter Schaden macht. Sie haben jetzt auch nur 6 % Höchstleben und helfen niemandem. Gilt für alle elf Jagden mit Trugbildern. | `quests/beats/clues.ts`, `ai/enemies.ts`; Test. Danach 6 von 6 Siegen, 10,5 min |
+
+## B. Regeltexte gegen das Programm
+
+| Gegenstand | Zahl der Texte | Fehler im Text, jetzt berichtigt |
+|---|---|---|
+| Klassen und Waffen | 16 und 12 schwere Angriffe | Verfluchtes Buch (nur der schwere Angriff verflucht), Geleit heilt auch dich |
+| Fähigkeiten, Spezialgegenstände | 40 und 14 | Herausforderung, Geisterwächter, Klagelied, Handspiegel: gelten auch bei Zwischengegnern nicht; Seelenbrunnen, Requiem, Amulett, Rauch, Glocke wirken auf Helden, nicht auf Geister |
+| Talente | 132 | Eid der Raserei (jeder schwere Treffer), Zweites Leben, Verästelung, Doppelte Wache, Schildwelle, Quell des Mutes |
+| Zustände, Synergien | 34 und 15 | Im Dunkeln, Kollaps (der Sog läuft weiter), Blutritus |
+| Segen, Eigenschaften | 32 und 37 | Langer Frost (Zwischengegner) |
+| Legendäre, Sets | 96 und 28 | „schwerer Angriff“ meint die Taste, gezählt wird jeder schwere Treffer (8 Stücke und Königstor); Rauchspiegel 4 s; Bärenfalle 14 s; Blendung bei Bossen halb so lang; Spieluhr und Klöppel bei Zwischengegnern; Königsbrecher nur dein Schaden |
+| Affixe, Elitemerkmale, Heiligtum, Hafen, Jagd, Lasten, Ziele, Gebäude, Etappen | 26, 10, 13, 6, 11, 14, 104, 24, 32 | Rasend, Blutdurstig, Offene Schelle, Mit eigenen Waffen, Gretas Brot, Brannocs Laterne |
+| Ereignisangebote | rund 156 | „laden 8 % schneller“ heißt überall +8 % Abklingzeitverkürzung; Ratsstimme, Räucherfass, Winde: genaue Werte; Zahl der Matrosen nach Gruppengröße |
+| Wegweiser, Schule, Werte, Archiv | alle | Blitz springt von nassen Gegnern weg, nicht auf sie; Angriffstempo gilt auch für schwere Angriffe; Fernkampfketten; gemeinsame Synergien sind stärker, nicht leichter; neuer Absatz, was Bosse und Zwischengegner abwehren |
+
+Arkanist nach den letzten Änderungen: 4 % Heilung je Treffer und 18 Leben je Level stimmen mit dem Text. Schaden über Zeit und Geister heilen nicht, das behauptet auch kein Text.
+
+## C. Geschichte
+
+Einmal von Anfang bis Ende gelesen, samt Filmen, Fundstücken, Ankunftssätzen, Bossworten, Überraschungen und Ereignissen. Rund 75 Stellen berichtigt, die wichtigsten:
+
+- **Weiß etwas zu früh oder zu spät:** Reesa fragte nach Karhaz, den sie im Film davor selbst genannt hatte; sie hatte den Sonnenaufgang noch vor sich, als er schon war; sie fragte, was die Toten wach hält, obwohl sie es gerade gesagt hatte. Ysolde nannte Osric fünf Schritte zu früh. Tarik stellte sich zweimal vor.
+- **Blieb zu lange stehen:** acht Gespräche von Corvin, Talla, Brannoc und der Seele am Weg sowie sieben Alltagszeilen haben jetzt ein Ende. Brannocs Gespräch nach dem Herz hängt nicht mehr an einem früheren.
+- **Freie Aufträge der Zitadelle, die nach dem Sieg liegen blieben,** redeten von der Sonne, die bald zurückkommt (zwölf Stellen). Sie stimmen jetzt vorher und nachher.
+- **Widersprüche:** Sönkes Söhne, Linns Schlitten (leer zurück, nie zurück), Eddas zehn Minuten, Bertas sieben Pfannkuchen, die Handglocke in Gretas Keller, ertrunkene Schüler, die es nie gab, Schwarzer Ritter in der verschlossenen Zitadelle, Sonnenlicht hinter dem Tor vor dem Sieg, Brannocs Berufsjahre, Jorids hundert Jahre Zeichnen im Eis, König statt Fürst Karhaz, zwei Glöckner in Valtheris.
+- **Deutsch:** „Beschützt den Lotse“, „Hier hört uns jeder Schritt“, „erst wiederholen“ (zurückholen), „Ihr seid das, die …“, „heilt dich 1 %“ und weitere.
+- **Kater:** Kuschel und Gizmo geschieht in keinem Text etwas. Der Scherz, sie seien vor Arnulfs Lachen geflohen, ist vorsichtshalber ersetzt.
+- **Filme:** Gesprochene Zeilen unverändert. In `b_citadel` (ohne Stimme) sagten zwei Untertitel, es gehe jetzt erst zur Zitadelle; der Film läuft aber vor dem letzten Kampf.
+
