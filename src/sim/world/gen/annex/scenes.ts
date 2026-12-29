@@ -44,7 +44,7 @@ export const DRESS: Record<DoorId, (x: RoomCtx) => void> = {
   },
   /** Kalter Kamin mit Bärenfell davor, Spannrahmen, Jagdgerät */
   lodge(x) {
-    paint(x, sdCircle(x.room.x, x.room.z + 11, 3.2), G.dirt, 0.8); const h = at(x, -2.36, 0.75); h.put('hearth', 0, 0, 0, { inSolid: true, scale: 1.12 }); lay(h, 'fur_rug', 0, 3.3, 0, { variant: 0, scale: 1.25 }); h.put('firewood', 2.6, 0.1, -0.15, { scale: 0.9 }); h.put('stump', -2.5, 0.4, 0); h.put('barrel', -3.3, -0.1);
+    paint(x, sdCircle(x.room.x, x.room.z + 11, 3.2), G.dirt, 0.8); const h = at(x, -2.36, 0.75); h.put('hearth', 0, 0, 0, { inSolid: true, scale: 1.12 }); lay(h, 'fur_rug', 0, 3.3, 0, { variant: 0, scale: 1.25 }); h.put('firewood', 2.6, 0.1, -0.15, { scale: 0.9 }); h.put('stump', -2.5, 0.7, 0); h.put('barrel', -3.3, -0.1);
     hang(x, 'pelt_rack', -1.75, { variant: 0, m: 0.9 }); hang(x, 'pelt_rack', -1.44, { variant: 2, m: 0.9 }); hang(x, 'weapon_rack', -1.18, { variant: 0, m: 0.9 }); hang(x, 'pelt_rack', -2.98, { variant: 1, m: 0.9 }); hang(x, 'weapon_rack', 2.99, { variant: 1, m: 0.9 });
     const t = at(x, 2.66, 1.4); t.put('table', 0, 0, 0.15); t.put('stump', -1.4, 0.6, 0); t.put('crate', 1.6, -0.4, 0.3); hang(x, 'pelt_rack', 2.3, { variant: 2, m: 0.9 }); set(x, 'firewood', 2.02, 1.1); lamp(x, -2.08, 1.2); lamp(x, -1.3, 1); lamp(x, 2.46, 0.9);
     sleepers(x, 'lodge', [[-0.92, 1.6, 1]]); lay(at(x, -1.02, 2.7), 'fur_rug', 0, 0, 0.6, { variant: 1, scale: 0.85 }); lay(at(x, 2.5, 3.2), 'fur_rug', 0, 0, 0.4, { variant: 1 }); set(x, 'crate', -0.62, 1.1, 0.3); set(x, 'barrel', 0.42, 1); set(x, 'firewood', 0.8, 1.2, 0.1); set(x, 'crate', 1.2, 1, 0.2); set(x, 'barrel', 1.42, 1); set(x, 'stump', 0.62, 1);

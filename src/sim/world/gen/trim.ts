@@ -3,9 +3,11 @@
  * Verändert nur Zierrat, dazu Fundstücke, an die sonst niemand herankäme (`atHand`). Gelände, Wege, Tore, Ziele und Bauten bleiben, wie sie sind, und es wird nicht gewürfelt: Ein gespeicherter Lauf findet dieselbe Karte vor.
  */
 import { exact } from '../../../core/exact';
+import { GROUND, SOLID } from '../../../contracts/ids';
 import type { LevelMap, PropPlacement } from '../../../contracts/sim';
 import { hypot } from '../../../core/math';
 import { bodiesOf, bodyDist } from '../../colliders';
+import { OPENWORK } from './canvas';
 import { loose, rooted } from './mingle';
 import { SIZE, apart, close, jammed, propSpot, slab, thingSpot, type Spot } from './outline';
 import { FIXED, gateSpot, inWall } from './room';
@@ -29,10 +31,10 @@ function walked(m: LevelMap): Uint8Array {
   return seen;
 }
 /** Kommt man bis auf Armlänge (1,75 m) an den Ort heran? */
-const open = (m: LevelMap, seen: Uint8Array, g: { x: number; z: number }) => { for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (hypot(dx, dz) <= 3.5 && seen[(Math.floor(g.z * 2) + dz) * m.w * 2 + Math.floor(g.x * 2) + dx]) return true; return false; };
+const nearby = (m: LevelMap, seen: Uint8Array, g: { x: number; z: number }) => { for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (hypot(dx, dz) <= 3.5 && seen[(Math.floor(g.z * 2) + dz) * m.w * 2 + Math.floor(g.x * 2) + dx]) return true; return false; };
 /** Abbaustellen und Aufzeichnungen, an die niemand herankommt, rücken an die nächste freie Stelle. Hinter einer vereisten Tür ist alles nur durch sie zu erreichen, dort bleibt es. */
 function atHand(m: LevelMap): LevelMap {
-  const shut = new Set(m.rooms.filter((r) => r.tags.includes('annex')).map((r) => r.id)), seen = walked(m), off = m.interactables.filter((i) => (i.kind === 'resource' || i.kind === 'lore') && !i.data.event && !shut.has(i.roomId) && !open(m, seen, i)); if (!off.length) return m;
+  const shut = new Set(m.rooms.filter((r) => r.tags.includes('annex')).map((r) => r.id)), seen = walked(m), off = m.interactables.filter((i) => (i.kind === 'resource' || i.kind === 'lore') && !i.data.event && !shut.has(i.roomId) && !nearby(m, seen, i)); if (!off.length) return m;
   const all = new Around(), to = new Map<LevelMap['interactables'][number], { x: number; z: number }>();
   for (const p of m.props) { const s = p.hidden ? null : propSpot(p, true); if (s) all.add(s); }
   for (const i of m.interactables) { const s = off.includes(i) ? null : thingSpot(i); if (s) all.add(s); }
@@ -47,7 +49,67 @@ function atHand(m: LevelMap): LevelMap {
   }
   return to.size ? { ...m, interactables: m.interactables.map((i) => ({ ...i, ...to.get(i) })) } : m;
 }
-export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(next); };
+export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(poles(brim(foothold(next)))); };
+
+/** An der Kette läuft um jede Plattform ein Geländer. Was auf der Kante steht, drängt es hinaus in die Luft oder reißt eine Lücke: Kleines Gut rückt bis hinter die Schiene. */
+const RAIL = 0.5, CURB = [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]] as const;
+/** Gehört ans Ufer oder wächst dort */ const SHORE = /^(boat|boat_wreck|reeds|kelp|coral|arch|arch_broken|sun_gate|stilt_hut|ship_stern|ship_rib|mooring|sea_stack|driftwood|rock|rubble|bones|shells|vines|fern|bush|roots|fence|wall_ruin|portcullis|tree_.*|crystal_.*)$/;
+function brim(m: LevelMap): LevelMap {
+  const pools = m.regionId === 'sanctum' || m.regionId === 'mistsea'; if (m.regionId !== 'skychain' && !pools) return m; const abyss = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return !!m.solid[i] && m.fill[i] === SOLID.void; };
+  /** Becken haben eine gemauerte Schwelle: Dort steht etwas ganz drinnen oder ganz draußen */ const wet = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return m.solid[i] ? (m.fill[i] === SOLID.water ? 1 : 0) : m.ground[i] === GROUND.shallow ? 1 : 2; };
+  const astride = (s: Spot) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; let seen = 0; for (let i = 0; i < S.bits.length && seen !== 3; i++) if (S.bits[i]! & 1) { const x = s.x + S.xs[i]! * c + S.zs[i]! * n, z = s.z + S.zs[i]! * c - S.xs[i]! * n; for (const [a, b] of CURB) seen |= wet(x + a, z + b); } return seen === 3; };
+  const near = pools ? astride : (s: Spot) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; for (let i = 0; i < S.bits.length; i++) { if (!(S.bits[i]! & 3)) continue; const x = s.x + S.xs[i]! * c + S.zs[i]! * n, z = s.z + S.zs[i]! * c - S.xs[i]! * n; for (const [a, b] of [[0, 0], [RAIL, 0], [-RAIL, 0], [0, RAIL], [0, -RAIL]] as const) if (abyss(x + a, z + b)) return true; } return false; };
+  const home = (p: { x: number; z: number }) => !m.solid[Math.floor(p.z) * m.w + Math.floor(p.x)], props = m.props.map((p) => (p.hidden ? null : propSpot(p, true))), things = m.interactables.map((i) => thingSpot(i)), all = new Around(), late: { s: Spot; put: (x: number, z: number) => void }[] = [];
+  const to = new Map<number, PropPlacement | null>(), moved = new Map<LevelMap['interactables'][number], { x: number; z: number }>(), used = m.interactables.filter((i) => i.kind !== 'breakable');
+  props.forEach((s, n) => { const p = m.props[n]!; if (!s) return; if (home(p) && !SPANS.test(p.kind) && s.shape.reach * s.scale < (pools ? 2.4 : 1.7) && !(pools && SHORE.test(p.kind)) && !used.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3) && near(s)) late.push({ s, put: (x, z) => to.set(n, { ...p, x, z }) }); else all.add(s); });
+  things.forEach((s, n) => { const i = m.interactables[n]!; if (!s) return; if ((i.kind === 'breakable' || i.kind === 'resource' || i.kind === 'lore') && !i.data.event && home(i) && near(s)) late.push({ s, put: (x, z) => moved.set(i, { x, z }) }); else all.add(s); }); if (!late.length) return m;
+  for (const { s, put } of late) { const { x, z } = s; let ok = false; for (const r of INCHES) { for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; ok = home(s) && !near(s) && all.free(s, HINT); } if (ok) break; } if (ok) put(s.x, s.z); else { s.x = x; s.z = z; } all.add(s); }
+  const next = to.size ? swap(m, to) : m; return moved.size ? { ...next, interactables: next.interactables.map((i) => ({ ...i, ...moved.get(i) })) } : next;
+}
+/** Leinen und Wimpel stehen auf zwei dünnen Pfosten. Die Umrisse sind dafür zu grob: Hier darf kein Pfosten in einem Tisch, Bogen oder Bottich stecken, sonst rückt die ganze Leine oder entfällt. */
+const LINE = /^(bunting|laundry|lamp_line|cloth_line)$/;
+function poles(m: LevelMap): LevelMap {
+  const lines = m.props.flatMap((p, n) => (LINE.test(p.kind) && !p.hidden ? [n] : [])); if (!lines.length) return m;
+  const spots = m.props.map((p) => (p.hidden || loose(p.kind) || p.kind === 'fur_rug' || p.kind === 'straw_mat' || p.kind === 'plinth' ? null : propSpot(p, true))), things = m.interactables.flatMap((i) => thingSpot(i) ?? []), to = new Map<number, PropPlacement | null>();
+  const inside = (s: Spot, x: number, z: number) => { const c = exact.cos(s.rot) / (s.scale * SIZE), n = exact.sin(s.rot) / (s.scale * SIZE), dx = x - s.x, dz = z - s.z, u = Math.floor(dx * c - dz * n) - s.shape.x0, v = Math.floor(dx * n + dz * c) - s.shape.z0; return u >= 0 && v >= 0 && u < s.shape.w && v < s.shape.h && (s.shape.grid[v * s.shape.w + u]! & 7) > 0; };
+  const feet = (s: Spot, all = 1) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape, out: { x: number; z: number }[] = []; for (let i = 0; i < S.bits.length; i++) if (S.bits[i]! & all) out.push({ x: s.x + S.xs[i]! * c + S.zs[i]! * n, z: s.z + S.zs[i]! * c - S.xs[i]! * n }); return out; };
+  for (const n of lines) {
+    const p = m.props[n]!, s = spots[n]; if (!s) continue; const far = (o: Spot) => hypot(o.x - p.x, o.z - p.z) > o.shape.reach * o.scale + s.shape.reach * s.scale + 1.5, near = [...spots.flatMap((o, k) => (o && k !== n && to.get(k) !== null && !far(o) ? [o] : [])), ...things.filter((o) => !far(o))], home = m.solid[Math.floor(p.z) * m.w + Math.floor(p.x)];
+    /* über Bottiche, Käfige und Ziele hängt auch die Leine nicht */ const bad = () => feet(s).some((q) => near.some((o) => inside(o, q.x, q.z))) || feet(s, 63).some((q) => near.some((o) => (o.thing || o.kind === 'bath_tub' || o.kind === 'cage') && inside(o, q.x, q.z))); if (!bad()) continue; const { x, z } = s; let ok = false;
+    for (const r of INCHES) { for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; ok = m.solid[Math.floor(s.z) * m.w + Math.floor(s.x)] === home && !bad(); } if (ok) break; }
+    to.set(n, ok ? { ...p, x: s.x, z: s.z } : null);
+  }
+  return to.size ? swap(m, to) : m;
+}
+/** Überspannt Löcher und Kanten mit Absicht oder hängt */ const SPANS = /^(chain_link|bridge_rail|jetty|boat|rail_track|lamp_line|bunting|cloth_line|laundry|nets|rift|great_nail|cargo_basket)$/;
+/** So viel seiner Standfläche darf über dem Abgrund liegen; wer weiter hinausragt, rückt bis hierhin auf festen Grund */ const HANG = 0.25, FIRM = 0.08;
+/** Festes, das zu einem guten Teil über einer Abbruchkante stünde, schwebte im Bild neben der Plattform: Es rückt auf den Grund oder entfällt. */
+function foothold(m: LevelMap): LevelMap {
+  const abyss = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return !!m.solid[i] && m.fill[i] === SOLID.void; }, open = (x: number, z: number) => abyss(x, z) && abyss(x + 0.15, z) && abyss(x - 0.15, z) && abyss(x, z + 0.15) && abyss(x, z - 0.15);
+  const hang = (s: Spot) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; let all = 0, over = 0; for (let i = 0; i < S.bits.length; i++) { if (!(S.bits[i]! & 1)) continue; all++; const a = S.xs[i]!, b = S.zs[i]!; if (open(s.x + a * c + b * n, s.z + b * c - a * n)) over++; } return all ? over / all : 0; };
+  const loosely: number[] = [], spots = m.props.map((p, n) => { const s = p.hidden ? null : propSpot(p, true); if (s && p.collide > 0 && !SPANS.test(p.kind) && hang(s) > (p.kind in OPENWORK ? HANG / 2 : HANG) /* ein Bogen steht nur auf zwei Füßen */ && !m.interactables.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) loosely.push(n); return s; }); if (!loosely.length) return m;
+  const all = new Around(); spots.forEach((s, n) => { if (s && !loosely.includes(n)) all.add(s); }); for (const i of m.interactables) { const s = thingSpot(i); if (s) all.add(s); } for (const g of m.gates) if (g.look !== 'tide') { const s = gateSpot(g); all.add({ ...s, shape: slab(s.shape.w * SIZE + 0.6, s.shape.h * SIZE + 0.6) }); }
+  const to = new Map<number, PropPlacement | null>(), before = walked(m), used = m.interactables.filter((i) => nearby(m, before, i));
+  for (const n of loosely) {
+    const p = m.props[n]!, s = spots[n]!, x = s.x, z = s.z; to.set(n, null);
+    search: for (let r = 0.3; r <= 3.6; r += 0.3) for (let k = 0; k < TURNS; k++) {
+      const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; if (abyss(s.x, s.z) || hang(s) > FIRM || !all.free(s, HINT)) continue;
+      // Kein Weg darf dadurch enger werden: Was an Laufwegen läge, sucht weiter
+      const q = { ...p, x: s.x, z: s.z }, own = bodiesOf(q); if (own.some((b) => bodyDist(b, m.spawn.x, m.spawn.z) < 3 || used.some((i) => bodyDist(b, i.x, i.z) < 1.2)) || !passable(m, to, q, n, before, used)) continue;
+      to.set(n, q); all.add(s); break search;
+    }
+  }
+  return swap(m, to);
+}
+/** Bleibt mit diesem Stück alles erreichbar, was vorher erreichbar war? */
+function passable(m: LevelMap, to: ReadonlyMap<number, PropPlacement | null>, q: PropPlacement, n: number, before: Uint8Array, used: LevelMap['interactables']): boolean {
+  const next = swap(m, new Map([...to, [n, q]])), after = walked(next); let cut = 0; for (let i = 0; i < before.length; i++) if (before[i] && !after[i]) cut++; return cut < 60 && [...used, ...m.rooms].every((g) => !nearby(m, before, g) || nearby(m, after, g));
+}
+/** Tauscht Requisiten nach Platz in der Liste aus, `null` entfällt; ihr Licht geht mit */
+function swap(m: LevelMap, list: ReadonlyMap<number, PropPlacement | null>): LevelMap {
+  const moved = new Map([...list].map(([n, p]) => [`${m.props[n]!.x},${m.props[n]!.z}`, p] as const));
+  return { ...m, props: m.props.flatMap((p, n) => { const q = list.get(n); return q === undefined ? [p] : q ? [q] : []; }), lights: m.lights.flatMap((l) => { const q = moved.get(`${l.x},${l.z}`); return q === undefined ? [l] : q ? [{ ...l, x: q.x, z: q.z }] : []; }) };
+}
 function tidy(m: LevelMap, o: Limits): LevelMap {
   const all = new Around(), things = m.interactables, cell = (x: number, z: number) => Math.floor(z) * m.w + Math.floor(x), rest: { s: Spot; n: number; rank: number }[] = [];
   for (const g of m.gates) if (g.look !== 'tide') { const s = gateSpot(g); all.add({ ...s, shape: slab(s.shape.w * SIZE + 0.6, s.shape.h * SIZE + 0.6) }); }
@@ -68,14 +130,11 @@ function tidy(m: LevelMap, o: Limits): LevelMap {
     all.add(s);
   }
   if (!to.size) return m;
-  const build = (list: ReadonlyMap<number, PropPlacement | null>): LevelMap => {
-    const moved = new Map([...list].map(([n, p]) => [`${m.props[n]!.x},${m.props[n]!.z}`, p] as const)); // Ihr Licht geht mit
-    return { ...m, props: m.props.flatMap((p, n) => { const q = list.get(n); return q === undefined ? [p] : q ? [q] : []; }), lights: m.lights.flatMap((l) => { const q = moved.get(`${l.x},${l.z}`); return q === undefined ? [l] : q ? [{ ...l, x: q.x, z: q.z }] : []; }) };
-  };
+  const build = (list: ReadonlyMap<number, PropPlacement | null>) => swap(m, list);
   const next = build(to); if (!firm) return next;
   // Kein Schritt darf jemandem den Weg nehmen: Im Zweifel bleibt Festes stehen, wo es war
   const goals = [...things, ...m.rooms];
-  const before = walked(m), shut = (after: Uint8Array) => goals.filter((g) => open(m, before, g) && !open(m, after, g)), lost = (after: Uint8Array) => { let cut = 0; for (let i = 0; i < before.length; i++) if (before[i] && !after[i]) cut++; return cut; };
+  const before = walked(m), shut = (after: Uint8Array) => goals.filter((g) => nearby(m, before, g) && !nearby(m, after, g)), lost = (after: Uint8Array) => { let cut = 0; for (let i = 0; i < before.length; i++) if (before[i] && !after[i]) cut++; return cut; };
   const good = (after: Uint8Array) => lost(after) < 400 && !shut(after).length, after = walked(next); if (good(after)) return next;
   // zuerst nur, was den versperrten Zielen nahe steht, sonst alles
   const barred = shut(after), stays = (near: boolean) => build(new Map([...to].filter(([n, p]) => { const was = m.props[n]!; return !p || was.collide <= 0 || (near && !barred.some((g) => hypot(g.x - was.x, g.z - was.z) < 8)); }))), some = barred.length ? stays(true) : null;

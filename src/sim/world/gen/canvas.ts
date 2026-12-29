@@ -207,7 +207,7 @@ export class MapCanvas {
   /** Steht zwischen diesem Punkt und der Kamera (+x,+z) etwas Hohes? */
   hidden(x: number, z: number): boolean { return this.props.some((p) => { if (!(p.kind in LOW) || p.kind in OPENWORK || p.collide <= 0) return false; const dx = p.x - x, dz = p.z - z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071; return along > -0.3 && along < 4 && side < p.collide + 0.9; }); }
   removeProps(filter: (p: PropPlacement) => boolean) {
-    this.props = this.props.filter((p) => !filter(p)); this.buckets.clear(); for (const p of this.props) if (p.collide > 0 && !(p.kind in OPENWORK)) this.index(p);
+    /* Ihr Licht geht mit, sonst schiene es aus dem Nichts */ const gone = new Set<string>(); this.props = this.props.filter((p) => { if (!filter(p)) return true; if (p.kind in LIGHT) gone.add(`${p.x},${p.z}`); return false; }); if (gone.size) this.lights = this.lights.filter((l) => !gone.has(`${l.x},${l.z}`)); this.buckets.clear(); for (const p of this.props) if (p.collide > 0 && !(p.kind in OPENWORK)) this.index(p);
   }
   light(x: number, z: number, color: string, intensity = 14, range = 10, y = 2, flicker = 0.05) { this.lights.push({ x, z, y, color, intensity, range, flicker }); }
 
