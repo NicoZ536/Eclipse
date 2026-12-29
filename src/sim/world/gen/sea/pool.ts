@@ -29,7 +29,7 @@ const ALONE: Record<string, RoomModule> = {
   circle: own(spot('Steinkreis der Lotsen', 'To 0 0 5 5', 'rune_stone -5.4 4 .5 1.5|monolith 0 6.6 0 1.3|rune_stone 5.4 4 -.5 1.5|rune_stone -7 0 .9 1.3|rune_stone 7 0 -.9 1.3|brazier 2.6 6'), blob(1), G.stone),
   chapel: own(spot('Kapelle der Lotsen', 'To 0 0 5 4|So -6 -2 2 2.6', '~arch_broken 0 6.6 0 1.1|bell_frame -5 4 .3 1.1|@altar 3 5|coral -6 -2 0 1.5|lantern 6 1'), blob(1.4), G.stone),
   gulls: own(spot('Nester der Sturmmöwen', 'Do 0 0 6 4|So -7 -3 3 2.4|Vo 7.6 0 2.8 3', 'sea_stack -4.6 6 0 1.6|sea_stack 4 7 0 1.2|bones -2 5|bones 1 5.4 1|driftwood -7 1 .8|rock_large 7 5 0 .9|bones 5 -4'), bowl(SOLID.cliff, 2), G.stone),
-  surf: own(spot('Brandung am Rückgrat', 'So 0 -3 9 3|Bo 7.6 2 2.8 3|Do -4 4 4 2.4', '~ship_stern -3 9 .1 .8|sea_stack 5 7 0 1.4|~coral 7.6 2 0 2|kelp -6 -3|kelp 2 -4|@reef -8 2|shells 4 -2'), blob(2.2), G.stone),
+  surf: own(spot('Brandung am Rückgrat', 'So 0 -3 9 3|Bo 7.6 2 2.8 3|Do -4 4 4 2.4', '~ship_stern -3 8.2 .1 .8|sea_stack 5 7 0 1.4|~coral 7.6 2 0 2|kelp -6 -3|kelp 2 -4|@reef -8 2|shells 4 -2'), blob(2.2), G.stone),
   clams: own(spot('Muschelbank', 'Ho 0 0 9 7|So 7 -3 3.4 3|So -7 3 3 2.4', '@clams -4 6|giant_clam 5.4 5.4 -.3 2|giant_clam -7.6 3 .5 1.5|shells 6 -2 0 1.5|shells -5 -4 0 1.5|coral 8.4 1 0 1.8|kelp -7 1'), blob(1.8), G.stone),
   // Vor Gesches großem Schlag schützen nur Felsen (ai/bosses/fog_ringer): Mindestens vier stehen immer, auch wenn ein Weg einen verdrängt
   bells: own({ ...spot('Gesches Glockenplatz', 'To 0 0 11 9|Pr 0 0 7.6 6.4|Vo -10.4 5 2.6 2.6', ''), dress: (x) => {
@@ -47,7 +47,7 @@ const ALONE: Record<string, RoomModule> = {
   harm: own(spot('Harms Abwrackplatz', 'Do 0 0 11 9|S 9 -4 3 3|Wo 0 7 6 2.4|Bo -9 -2 2.8 3', '~ship_stern -3 10 .1 1.1|crane 7 6.4 -.4 1.2|woodpile -8 5 .4 1.2|woodpile -3 7 .1|ship_rib 10 2 -.4 1.3|ship_rib 9 -.6 -.4 1.1|~ship_rib -9 -1 .4 1.2|anchor -6 -5 .4 1.4|weapon_rack 2.4 7.4|chain_link 6 -5 .5'), blob(1.4), G.sand),
   // Runas Wacht
   fleet: own(spot('Gräber der Flotte', 'Po 0 0 6 5|Vo -8 -1 2.8 3', 'figurehead 0 6.6 0 1.8|gravestone -5.4 5 .3 1.3|gravestone -3 6 .1 1.3|gravestone 3 6 -.1 1.3|gravestone 5.4 5 -.3 1.3|~chain_pillar -8 2.4 0 1.2|candles -1.6 5|candles 1.6 5|banner_torn 7.6 2 -.5 1.3'), blob(1.8), G.dirt),
-  powder: own(spot('Pulverdeck', 'S 0 -7 8 1.4|B 8 1 2.8 3', '~ship_stern -2 9 0 .85|barrel -6 5|barrel -5 6|barrel -7 4|barrel 3 6|barrel 4.2 5.4|cask 6 4.6 -.4 1.2|@arms -8 0|~buoy 8 1|chain_link 5 -3 .5'), square(1, 0.95, 0.3), G.wood),
+  powder: own(spot('Pulverdeck', 'S 0 -7 8 1.4|B 8 1 2.8 3', '~ship_stern -2 8 0 .85|barrel -6 5|barrel -5 6|barrel -7 4|barrel 3 6|barrel 4.2 5.4|cask 6 4.6 -.4 1.2|@arms -8 0|~buoy 8 1|chain_link 5 -3 .5'), square(1, 0.95, 0.3), G.wood),
   charts: own(spot('Runas Kartenraum', 'T 0 0 3 3', 'drafting_table -3 5 .1|archive_shelf 1 6 0 1.1|telescope 4.6 4.4 -.4 1.1|lectern -5.4 2.6 .5|book_pile 5.4 1|lantern -1 5'), square(1, 1, 0.25), G.wood),
   galley: own(spot('Bordküche', 'T 0 5 3 1.6', 'hearth 0 6 0 1.2|table -4 4 .3|barrel 3 5|barrel 4.2 4.4|sacks 5 2.4|bunk -6 0 1.2|lantern 2 6'), square(1, 1, 0.25), G.wood),
   purse: own(spot('Zahlmeisterei', 'D 0 0 2.6 2.6', '~gatehouse 0 8.4 0 .6|cage -4.4 4 .2 1.2|@cargo 3.6 4.6|table -5.6 1 .9|lantern 1 5'), square(1, 1, 0.3), G.wood),

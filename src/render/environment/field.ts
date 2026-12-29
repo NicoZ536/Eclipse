@@ -6,7 +6,7 @@ import { fbm2, noise2, ridge3 } from '../core/noise';
 export interface Field {
   w: number; h: number;
   /** >0 in der Füllung, <0 begehbar, Meter bis zum Rand */ sd: Float32Array; /** Bodenart je Zelle */ kind: Uint8Array; /** Füllung je Zelle, begehbare Zellen erben die nächste */ near: Uint8Array;
-  sdAt(x: number, z: number): number; heightAt(x: number, z: number): number; fillAt(x: number, z: number): number; solidAt(x: number, z: number): boolean;
+  sdAt(x: number, z: number): number; heightAt(x: number, z: number): number; fillAt(x: number, z: number): number; /** Bodenart */ kindAt(x: number, z: number): number; solidAt(x: number, z: number): boolean;
 }
 const FILL_KIND: Record<number, number> = { [SOLID.void]: GROUND.stone, [SOLID.cliff]: GROUND.moss, [SOLID.forest]: GROUND.moss, [SOLID.water]: GROUND.shallow, [SOLID.lava]: GROUND.stone, [SOLID.ruin]: GROUND.dirt };
 /** Frostkrone: jenseits des Wegs liegt überall Schnee */ const SNOWED: Record<number, number> = { ...FILL_KIND, [SOLID.void]: GROUND.snow, [SOLID.cliff]: GROUND.snow, [SOLID.forest]: GROUND.snow, [SOLID.ruin]: GROUND.snow };
@@ -50,14 +50,16 @@ export function buildField(m: LevelMap): Field {
   for (let i = 0; i < n; i++) { if (hc[i]! < 0.4) continue; const x = i % w, z = (i / w) | 0; for (let d = 1; d <= 9; d++) { const X = Math.round(x - d * 0.707), Z = Math.round(z - d * 0.707); if (X < 0 || Z < 0) break; if (!m.solid[Z * w + X]) { hc[i] = Math.min(hc[i]!, 0.25 + Math.max(0, d - 0.6) * 0.95); break; } } }
   const H = blur(hc), at = (a: Float32Array, x: number, z: number) => { x = Math.min(w - 1.001, Math.max(0, x - 0.5)); z = Math.min(h - 1.001, Math.max(0, z - 0.5)); const X = x | 0, Z = z | 0, u = x - X, v = z - Z, i = Z * w + X; return (a[i]! * (1 - u) + a[i + 1]! * u) * (1 - v) + (a[i + w]! * (1 - u) + a[i + w + 1]! * u) * v; };
   const cell = (x: number, z: number) => Math.min(h - 1, Math.max(0, Math.floor(z))) * w + Math.min(w - 1, Math.max(0, Math.floor(x)));
-  return { w, h, sd, kind, near, sdAt: (x, z) => at(sd, x, z), fillAt: (x, z) => near[cell(x, z)]!, solidAt: (x, z) => x < 0 || z < 0 || x >= w || z >= h || !!m.solid[cell(x, z)],
+  return { w, h, sd, kind, near, sdAt: (x, z) => at(sd, x, z), fillAt: (x, z) => near[cell(x, z)]!, kindAt: (x, z) => kind[cell(x, z)]!, solidAt: (x, z) => x < 0 || z < 0 || x >= w || z >= h || !!m.solid[cell(x, z)],
     heightAt(x, z) {
       const s = at(sd, x, z), f = near[cell(x, z)]!, flat = (noise2(x * 0.7, z * 0.7, 3) - 0.5) * 0.07 * ss(-1.9, -1.1, s); if (s < -0.6) return flat;
       const k = ss(-0.5, 0.5, s); let y = at(H, x, z) * k + flat; if (f === SOLID.cliff) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 0.9 * k * ss(1.6, 3.4, s) * (dry ? mesa(x, z) : 1); else if (f === SOLID.void) y += (ridge3(x * 0.55, y * 0.5, z * 0.55, 2, 9) - 0.6) * 1.5 * k * ss(0, 1.2, s); else y += (noise2(x * 1.1, z * 1.1, 8) - 0.5) * 0.25 * k; return y;
     } };
 }
+/** Steht oder schwimmt am Wasserspiegel, auch ohne Körper: Poller und Stege auf ihren Pfählen, Bojen, Netzgestelle */
+const PILED: ReadonlySet<string> = new Set(['mooring', 'jetty', 'buoy', 'net_rack']);
 /** Standhöhe einer Requisite: Gebäude auf Null. Festes versinkt nie an einer Kante, an der man noch dagegenläuft: auf Grund bleibt es oben, in Ufernähe steht der Sockel knapp unter dem Spiegel. */
 export function propY(f: Field, p: PropPlacement): number {
-  if (p.kind.startsWith('b_')) return 0; if (p.kind === 'boat') return -0.3; /* schwimmt: Spiegel bei -0,18 */ const y = f.heightAt(p.x, p.z), firm = (p.collide > 0 || (p.kind === 'chain_link' && p.variant === 1 && f.solidAt(p.x, p.z))) /* liegende Ketten überspannen Löcher und Kanten */ && f.sdAt(p.x, p.z) < 4.6;
+  if (p.kind.startsWith('b_')) return 0; const y = f.heightAt(p.x, p.z); if (p.kind === 'boat' && (f.solidAt(p.x, p.z) || y < -0.12 || f.kindAt(p.x, p.z) === GROUND.shallow)) return -0.3; /* schwimmt: Spiegel bei -0,18; an Land steht der Rumpf auf dem Boden */ const firm = (p.collide > 0 || (p.kind === 'chain_link' && p.variant === 1 && f.solidAt(p.x, p.z))) /* liegende Ketten überspannen Löcher und Kanten */ && f.sdAt(p.x, p.z) < 4.6 || (PILED.has(p.kind) && f.solidAt(p.x, p.z) && f.fillAt(p.x, p.z) === SOLID.water);
   return (firm ? Math.max(f.solidAt(p.x, p.z) ? -0.27 : -0.05, y) : y) - 0.03;
 }
