@@ -74,7 +74,7 @@ Das Werkzeug misst je Handlung eine zufällig gewählte Fassung, einzelne Werte 
 ## Geprüft
 
 - Jede Fassung vergrößert als Bildfolge um den Treffer angesehen, schräg von vorn oder von der Seite. Von hinten, genau von vorn und aus der Spielkamera nur eine Auswahl.
-- Griff und Durchdringung für jede Fassung jeder Handlung beider Helden mit jedem Waffenstück: 1855 Kombinationen, keine Beanstandung (Stand vor dem letzten Feinschliff, danach stichprobenweise).
+- Griff und Durchdringung für jede Fassung jeder Handlung beider Helden mit jedem Waffenstück: 1873 Kombinationen am Endstand, keine Beanstandung. Unterwegs fand diese Prüfung mehrere Fehler, darunter einen Erdspalter, bei dem die linke Hand das Großschwert losließ; sie sind behoben.
 - Im laufenden Spiel (Region Wälder, von Hand getaktet): Schwertschläge, Eidschlag, Eisensturm, Urteilssprung, Schildstoß, Dolche, Zwillingsfang, Klingenwirbel, Vollstreckung, Schattenstoß und Ausweichen. Haltung, Effekt und Treffer fallen zusammen.
 - Zeiten, Reichweiten und Treffer der Simulation sind nicht angefasst.
 
@@ -85,7 +85,6 @@ Das Werkzeug misst je Handlung eine zufällig gewählte Fassung, einzelne Werte 
 - Hammer, Großschwert, Kurzschwert und Schattenklingen sind im laufenden Spiel nicht aufgenommen, nur in der Vorschau. Ebenso Taumeln, Aufstehen und Jubel.
 - „Unerschütterlich“ dauert in der Simulation 0,13 s. Die neue Haltung ist darum nur ein kurzer Ruck.
 - Auf einem Telefon ist nichts angesehen, die Rechenkosten sind nicht gemessen.
-- Beim Erdspalter mit dem Großschwert bleibt beim Abspringen ein Ruck um 110 rad/s im linken Unterarm; im Bild fiel er mir nicht auf.
 
 ## Änderungen an gemeinsamen Dateien
 
