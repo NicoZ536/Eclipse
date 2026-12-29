@@ -68,8 +68,8 @@ Stand der Spalte „Befund“: offen · gut · Fehler (siehe F-Nummer unten) · 
 | V3 | Verlassen, Trennung während des Films | `filme-gemeinsam` | gut | | N8: `filme-gemeinsam`, zu zweit und zu dritt |
 | V4 | Verdeckte Seite: zählt nicht mit, zählt danach wieder | `filme-gemeinsam --weg`; das Verdecken ist nachgestellt (Meldung des Browsers, keine Bilder) | gut | | N8: `filme-gemeinsam --weg`: Ende 40 ms auseinander, unter voller Last 1,3 s |
 | V5 | Hochkant gehaltenes Telefon: steht still, zählt nicht, zählt danach wieder | `filme-gemeinsam --weg`, Fenster wirklich hochkant | gut | | N8: `filme-gemeinsam --weg`: Ende 40 ms auseinander, unter voller Last 1,3 s |
-| V6 | Kapitelende zu dritt mit verschiedenen Ständen | `kapitelende`, drei Fenster | gut | | N8: nicht noch einmal gelaufen |
-| V7 | Alle 20 Filme zu zweit: Beginn, Lauf, Ende, danach Spielwelt | `filme-gemeinsam --alle`, zwei Fenster, alle 21 Filme bis zum Ende, Bilder | gut: Beginn höchstens 0,3 s auseinander, danach steht überall die Spielwelt | | N8: nicht noch einmal gelaufen |
+| V6 | Kapitelende zu dritt mit verschiedenen Ständen | `kapitelende`, drei Fenster | gut | | N8: `kapitelende`, drei Fenster |
+| V7 | Alle 20 Filme zu zweit: Beginn, Lauf, Ende, danach Spielwelt | `filme-gemeinsam --alle`, zwei Fenster, alle 21 Filme bis zum Ende, Bilder | gut: Beginn höchstens 0,3 s auseinander, danach steht überall die Spielwelt | | N8: `filme-gemeinsam --alle`, alle 21: Beginn höchstens 0,1 s, Ende höchstens 0,26 s auseinander |
 | **Leitung und Dienst** | | | | | |
 | L1 | Versatz der eigenen Figur bei 200 ± 50 ms | `netzprobe` zu zweit, Test `net.leitung` | Fehler N1 bis N5, N9 | `src/net/{HostLink,ClientSession,protocol}.ts`, `src/sim/{World,movement}.ts`, `src/sim/combat/{actions,control,kit}.ts`, `server/rooms/RoomWorld.ts` | N8: eigene Messung, Fehler NN3, NN5, NN6; danach `netzprobe` zu zweit und zu viert |
 | L2 | Aussetzer, 250 ± 60 ms mit 2 % | `netzprobe` zu zweit, Test `net.leitung` | Fehler N1, N9 | `src/net/{HostLink,ClientSession,protocol}.ts`, `src/sim/{World,movement}.ts`, `src/sim/combat/{actions,control,kit}.ts`, `server/rooms/RoomWorld.ts` | N8: eigene Messung, Fehler NN3, NN5, NN6; danach `netzprobe` zu zweit und zu viert |
@@ -139,6 +139,7 @@ Zweig `claude/nach-mehrspieler`. Andere Startwerte, Karten und Zeitpunkte als ob
 | NN5 | Eigene Figur, Ende einer Abklingzeit | Gerät und Server setzten verschiedene Fähigkeiten ein, danach 5 bis 7 m Versatz in 30 s. | Abklingzeiten gingen auf Zehntelsekunden gerundet über die Leitung und wurden nach geschätzter Uhr übernommen. | Verglichen wird wie bei Ort und Energie nach derselben Eingabe, auf Hundertstel (`ClientSession.coolDown`). Jetzt 0,1 m. | `net.leitung` |
 | NN6 | Eigene Figur neben Wänden, nach Stößen und Funklöchern über 0,75 s | Zittern gut eine Sekunde lang: 44 Rucke mit zusammen 11,3 m nach einer Sekunde Funkloch, in der die Figur 5 m läuft. | Eine Korrektur verschob den schon vorhergesagten Weg starr, auch in Wände hinein. Jeder Schritt danach war wieder falsch. | Der Weg wird vom berichtigten Ort aus noch einmal gegangen, an denselben Wänden (`ClientSession.replay`). Jetzt eine weiche Korrektur von 1,3 m. | `net.leitung` |
 | NN7 | Eigene Figur, wenn der Dienst kurz nicht nachkommt | Sprung zurück für alle zugleich: 0,7 m nach 0,2 s, 2,9 m nach 0,7 s. Aufgefallen mit vier Fenstern auf überlasteter Maschine. | Über 100 ms Rückstand lässt der Takt verfallen. Die Eingaben dieser Zeit galten als überzählig und verfielen mit. | Der Takt meldet verfallene Schritte, jede Figur darf die ihren nachholen (`Clock.late`, `HostLink.credit`). Jetzt 0. Auslösen kann es nur der Dienst selbst. | `net.leitung` |
+| NN8 | Eigene Figur an Ecken | Aus wenigen Millimetern Abweichung wurde irgendwann ein Sprung, im Versuch 0,07 m. | Der Ort ging auf Zentimeter gerundet hinaus, und Abweichungen unter 3 cm blieben stehen. | Jeder bekommt seinen eigenen Ort ungerundet, das Gerät gleicht auch Millimeter aus (`stampAck`, `EXACT`). Kostet 160 Byte je Sekunde. | `net.leitung` |
 
 ### Gemessen
 
@@ -151,11 +152,19 @@ Zweig `claude/nach-mehrspieler`. Andere Startwerte, Karten und Zeitpunkte als ob
 | alle 45 Schritte | 64 % | 6 % | 60 % | 6 % | 4983 |
 | alle 90 Schritte | | | | | 3295 |
 
-Schneller handelt damit niemand, bei keiner Klasse. Weiter treffen auch nicht: Getroffen wird, wer wirklich dort steht, nur das Heranspringen richtet sich nach dem gesehenen Bild.
+Schneller handelt damit niemand, bei keiner Klasse.
 
-**Eigene Figur, echte Fenster** (`netzprobe`, Laufen und Kampf je 6 s): 50 ± 10, 120 ± 30 und 250 ± 60 ms: keine einzige Korrektur, zu zweit; 120 ± 30 ms auch zu viert keine. 120 ± 30 mit 1 % Aussetzern: keine. 250 ± 60 mit 1 %: zu zweit bis 0,34 m. Zu viert hatte ein Fenster 2,3 und 4,2 m; das war vor NN6, Löcher über 0,75 s kommen dort vor.
+**Reichweite mit altem Bild.** Hier stand zuerst, niemand treffe damit weiter. Das war nicht gemessen und stimmt nicht ganz. Nachgemessen am Server (alle 40 Fähigkeiten, Gegner 3 m entfernt gesehen und dann um 0, 4, 8 und 20 m versetzt, einmal mit neuem, einmal mit altem Bild):
 
-**Prüfstand, 24 Lagen je Kartensatz, 30 s Kampf und Flucht:** alle Klassen 0 bis 0,12 m, bis auf zwei Fälle: 1,8 m an einer Ecke (vor NN6 gemessen) und 2,5 m, als der Server einen Helden befreite, der seit drei Sekunden gegen eine Ecke lief. Das weiß erst der Server.
+- `chain_lightning` und `soul_bind` treffen das gewählte Ziel sofort und prüfen die Reichweite nur am gesehenen Ort. Mit altem Bild trafen sie auch den um 20 m versetzten Gegner, mit neuem nur bis 8 m Versatz. `markprey` wählt sein Ziel genauso, macht aber keinen Schaden und fällt deshalb in dieser Messung nicht auf.
+- `shadowstrike`, `execution` und `dance_of_darkness` treffen mit altem Bild seltener. Alle übrigen, die in der Messung Schaden machten, treffen gleich weit.
+- Ohne Aussage: `starfall`, `eclipse_nova` und `night_of_knives` trafen in diesem Aufbau auch den nicht versetzten Gegner nicht. Fähigkeiten ohne Schaden misst er nicht.
+
+Der Gewinn ist höchstens der Weg, den der Gegner seit dem genannten Bild gelaufen ist, und das Bild darf höchstens 1,5 s alt sein (`SIGHT`). Nicht geändert, siehe „Für den Lead“.
+
+**Eigene Figur, echte Fenster** (`netzprobe` zu viert, Endstand, Laufen und Kampf je 6 s; 50 ± 10, 120 ± 30, 120 ± 30 mit 1 % und 250 ± 60 ms mit 1 % Aussetzern): In 28 von 32 Messungen keine einzige Korrektur. Die übrigen vier (0,8 bis 3,5 m) fallen alle mit einer Rettung zusammen: Wer in einer Nische feststeckt, wird vom Spiel befreit, allein genauso (`sim/world/rescue`). Der Prüfroboter läuft blind im Kreis und gerät oft hinein. Die Probe nennt solche Fälle jetzt (`rettungen`).
+
+**Prüfstand** (24 Lagen auf zwei Karten, 30 s Kampf und Flucht): alle Klassen 0 bis 0,3 m, dazu eine Rettung.
 
 **Was Mitspieler bei schlechter Leitung sehen:** Die Figur steht bis 0,45 s und holt dann mit höchstens dreifachem Tempo auf. Kein Versetzen, keine doppelten Schläge.
 
@@ -172,5 +181,7 @@ Schneller handelt damit niemand, bei keiner Klasse. Weiter treffen auch nicht: G
 
 - **Funkloch über 0,75 s:** Ab dann läuft die Figur auf dem Server aus, danach gibt es eine Korrektur: 1,3 m nach einer Sekunde, 3 bis 4 m nach anderthalb. Kürzere Löcher merkt der Spieler nicht.
 - **Getrennt heißt geschützt:** Wer die Leitung kappt, ist bis zu 180 s unverwundbar. So ist es vorgesehen, ließe sich aber absichtlich nutzen. Unter Freunden halte ich das für richtig und habe nichts geändert.
+- **Kettenblitz und Seelenbindung treffen, was man sah:** Ist der Gegner seitdem weggelaufen, reichen sie um diesen Weg weiter. Wer die Bildangabe fälscht, kann das bis 1,5 s ausreizen. Für ehrliche Spieler mit langsamer Leitung ist es der Sinn der Regel, eine engere Grenze ließe ihre Treffer bei Aussetzern ins Leere gehen. Deshalb nicht geändert.
+- **Tests anderer Bereiche:** Auf dem zusammengeführten Stand scheitern 7 von 11 482, dieselben 7 auch auf `claude/kind-ptolemy-tos089` (4391e7ff) ohne meine Änderungen: `figures.durchblick.e` (fleet_captain, mist_witch), `figures.seabosses` (fc_fogstep), `meta.chapter.under` (Runas Schlüssel), `meta.chapters` und `meta.chapters23` (Text zu `valtheris_rifts` 157 statt 150 Zeichen), `missions.citadel` (cit_crystals). Nicht angefasst.
 - **Nicht prüfbar hier:** echte Telefone, Mobilfunk, Safari und Firefox.
 
