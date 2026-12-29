@@ -28,7 +28,7 @@ export function firm(m: LevelMap): LevelMap {
   /** Punkte der Fußspuren: Der gezeigte Weg bleibt frei */ const steps = things.flatMap((i) => (i.kind === 'beat' && Array.isArray(i.data.pts) ? trail(i.data.pts as number[]) : []));
   /** Am Ufer der See streift sonst das Boot daran entlang */ const quay = (p: PropPlacement) => { if (m.regionId !== 'mistsea') return false; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const i = (Math.floor(p.z) + dz) * m.w + Math.floor(p.x) + dx; if (m.solid[i] && m.fill[i] === SOLID.water) return true; } return false; };
   const fits = (p: PropPlacement) => { const own = bodiesOf(p); return own.length > 0 && !quay(p) && !onTrack(p.x, p.z) && own.every((b) => bodyDist(b, m.spawn.x, m.spawn.z) > START && used.every((i) => bodyDist(b, i.x, i.z) > HAND) && covers.every((i) => bodyDist(b, i.x, i.z) > COVER) && steps.every((q) => bodyDist(b, q.x, q.z) > HERO)); };
-  const road = roads(m), clear = (p: PropPlacement) => bodiesOf(p).every((b) => { const d = b.r + HERO + 0.1, x0 = Math.min(b.x, b.x + b.dx) - d, x1 = Math.max(b.x, b.x + b.dx) + d, z0 = Math.min(b.z, b.z + b.dz) - d, z1 = Math.max(b.z, b.z + b.dz) + d; for (let j = Math.floor(z0 * 2); j <= z1 * 2; j++) for (let i = Math.floor(x0 * 2); i <= x1 * 2; i++) if (road[j * m.w * 2 + i] && bodyDist(b, (i + 0.5) / 2, (j + 0.5) / 2) < HERO + 0.1) return false; return true; });
+  const clear = offRoad(m);
   const next = new Map<number, PropPlacement>(); m.props.forEach((p, n) => { const collide = size(p); if (collide <= 0) return; const q = { ...p, collide }; if (fits(q) && clear(q)) next.set(n, q); }); if (!next.size) return m;
   const build = () => ({ ...m, props: m.props.map((p, n) => next.get(n) ?? p) });
   // Was man vorher erreichte, bleibt erreichbar: Schneidet ein Stück mehr als einen Winkel ab oder versperrt es ein Ding, verliert es seinen Körper wieder
@@ -41,6 +41,13 @@ export function firm(m: LevelMap): LevelMap {
     if (!gone && round > 5) return m;
   }
   return next.size ? build() : m;
+}
+/** Lässt dieses Stück die kürzesten Wege zwischen den Räumen frei? */
+export function offRoad(m: LevelMap): (p: PropPlacement) => boolean {
+  const road = roads(m); return (p) => bodiesOf(p).every((b) => {
+    const d = b.r + HERO + 0.1, x0 = Math.min(b.x, b.x + b.dx) - d, x1 = Math.max(b.x, b.x + b.dx) + d, z0 = Math.min(b.z, b.z + b.dz) - d, z1 = Math.max(b.z, b.z + b.dz) + d;
+    for (let j = Math.floor(z0 * 2); j <= z1 * 2; j++) for (let i = Math.floor(x0 * 2); i <= x1 * 2; i++) if (road[j * m.w * 2 + i] && bodyDist(b, (i + 0.5) / 2, (j + 0.5) / 2) < HERO + 0.1) return false; return true;
+  });
 }
 /** Vor der Tür im Inneren: Der Ort dahinter ist nur durch sie zu betreten */
 const doors = (m: LevelMap) => m.interactables.filter((i) => i.kind === 'ice_door' && i.data.exit).map((i) => ({ x: i.x + exact.sin(i.rot) * 2, z: i.z + exact.cos(i.rot) * 2 }));
