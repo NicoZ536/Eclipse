@@ -373,7 +373,7 @@ Ansage und Treffer nach dem Stand im Code, Längen in m. „Keine“ heißt: Die
 
 - **Bosse:** Die Rammläufe über `chargeTick` haben vermutlich auch zu kurze Warnbahnen: `wk_dash`, `wb_ram`, `sg_drive`, `bo_rush`, `bw_slide`, `to_charge`, vielleicht auch Ofenwärter, Netzmeister, Schneewärter und `fg_shadowrush`. Nach der Formel fehlen vorn 0,5 bis 0,8 m (Sprung + 0,6 · Radius + Breite). Messbar mit `tests/ai.flaechen.kit.ts`, nicht nachgemessen.
 - **Bosse:** `al_blind` (Fußrutschen) und `fc_fogstep` (Futter blitzt auf) stehen in `animationen-A6.md` noch offen.
-- **Alle Figuren mit Eintrag in `nachbesserungen.mjs`:** Wegen G12 können Kanten weicher sein als in der Vorlage. Neu umwandeln, nachbessern und Rückseiten rechnen stellt sie wieder her.
+- **Helden, Bewohner, Bosse (G12, auf dem gemeinsamen Stand nachgemessen):** 13 Dateien haben 1.500 bis 3.000 Kantenpunkte verloren, ihre harten Kanten sind rund: `arcanist`, `fleet_captain`, `npc_guest_chainforge`, `npc_guest_lodge`, `npc_guest_shepherd`, `npc_kid`, `npc_lore`, `npc_merchant`, `npc_swantje`, `npc_woodcutter`, `npc_woodcutter1`, `npc_woodcutter2`, `npc_ysolde`. Sie wurden mit der alten Fassung von `nachbessern.mjs` bearbeitet (Beispiel `npc_ysolde`: 9.435 → 6.595 verschiedene Punkte). Abhilfe: Datei aus dem Stand davor holen, die Schritte mit der heutigen Fassung wiederholen, zuletzt `rueckseiten.mjs`.
 - **Wegfindung für Helden und Begleiter:** Im Versunkenen Heiligtum (Auftrag `sanctum_copper`, Startwert 303) zeigt das mittlere Wegnetz aus einer Nische bei 35,5/118,5 durch die Mauer. Das kleine Netz und `detour` kennen den Weg. Gegner und Begleiter lösen sich im Spiel mit `detour`, der Testspieler jetzt mit dem kleinen Netz.
 
 ## Für den Lead
