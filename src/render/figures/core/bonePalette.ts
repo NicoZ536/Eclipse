@@ -68,9 +68,10 @@ export class FlatSkeleton extends THREE.Skeleton {
     if (at >= 0) { used.fill(1, at, at + need); this.first = at * BLOCK; this.boneMatrices = data.subarray(at * STRIDE, (at + need) * STRIDE); this.boneTexture = shared; this.boneMatrices.fill(0); change(at, need); } // Reste einer früheren Figur dürfen nicht aufblitzen
     else { const m = new Float32Array(n * BONE); this.own = true; this.boneMatrices = m; this.boneTexture = boneTexture(m, n * TEXELS, 1); } // alles belegt: eigene Textur, ebenfalls eine Zeile
   }
-  /** Matrizen haben sich geändert */ touch() { if (this.own) this.fresh = true; else { change(this.first / BLOCK, this.blocks); uploadEarly(upload); } }
+  /** Matrizen haben sich geändert */ touch() { if (this.own) { this.fresh = true; uploadEarly(this.early); } else { change(this.first / BLOCK, this.blocks); uploadEarly(upload); } }
+  /** Auch eine eigene Textur geht vor dem Bild hinüber, nicht mitten im Durchgang */ private early = (gl: THREE.WebGLRenderer) => { if (!this.own || !this.blocks) return; this.update(); gl.initTexture(this.boneTexture!); };
   /** ruft Three.js vor dem Zeichnen auf; meist ist dann schon hochgeladen */ override update() { if (!this.own) mark(true); else if (this.fresh) { this.fresh = false; this.boneTexture!.needsUpdate = true; } }
-  override dispose() { if (this.own) return super.dispose(); if (!this.blocks) return; const at = this.first / BLOCK; used.fill(0, at, at + this.blocks); this.blocks = 0; }
+  override dispose() { if (this.own) { this.blocks = 0; return super.dispose(); } if (!this.blocks) return; const at = this.first / BLOCK; used.fill(0, at, at + this.blocks); this.blocks = 0; }
 }
 
 /** Figurennetz am gemeinsamen Skelett: liegt genau auf seiner Wurzel, teilt deren Weltmatrix und muss darum nie neu gerechnet werden. */

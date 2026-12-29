@@ -30,6 +30,10 @@ describe('gemeinsame Knochentextur', () => {
     expect(new Set(all.filter((s) => !own.includes(s)).flatMap((s) => [Math.floor(s.first / 672), Math.floor((s.first + 127) / 672)])).size).toBe(4);
     for (const s of all) if (!own.includes(s)) expect(Math.floor(s.first / 672), 'nie über den Zeilenrand').toBe(Math.floor((s.first + 127) / 672));
   });
+  it('lädt auch eigene Texturen vor dem Bild hoch, aber keine, deren Figur schon fort ist', () => {
+    const all = Array.from({ length: 40 }, () => new FlatSkeleton(120)), [a, b] = all.filter((s) => s.boneTexture !== all[0]!.boneTexture) as [FlatSkeleton, FlatSkeleton], sent: unknown[] = [], gl = { properties: { get: () => ({ __webglInit: true }) }, initTexture: (t: unknown) => sent.push(t) } as never;
+    flushUploads(gl); sent.length = 0; const v = a.boneTexture!.version; a.touch(); b.touch(); b.dispose(); flushUploads(gl); expect(sent).toEqual([a.boneTexture]); expect(a.boneTexture!.version).toBe(v + 1); a.update(); expect(a.boneTexture!.version, 'nur einmal').toBe(v + 1); for (const s of all) s.dispose();
+  });
   it('lädt nur, was sich geändert hat, in einem Aufruf je Zeile; eine neue Grafikkarte bekommt alles', () => {
     const l = Array.from({ length: 12 }, () => new FlatSkeleton(120)), tex = l[0]!.boneTexture as THREE.DataTexture, sent: { start: number; count: number }[][] = [], state = { __webglInit: false }, gl = { properties: { get: () => state }, initTexture: () => { sent.push(tex.updateRanges.map((r) => ({ ...r }))); tex.clearUpdateRanges(); state.__webglInit = true; } } as never, go = () => { flushUploads(gl); return sent.at(-1)!; };
     l[7]!.touch(); expect(go()).toEqual([]); // erster Kontakt: ganze Textur
