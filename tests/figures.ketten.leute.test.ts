@@ -16,7 +16,7 @@ const NONE: Record<string, string> = {
 };
 /** … und einzelne Ketten bei Figuren, die sonst schwingen */
 const PARTS: Record<string, [chains: RegExp, why: string]> = {
-  arcanist: [/^(robe|fp|sl)/, 'das enge Kleid liegt an den Beinen, Umhang und Haar schwingen'], ash_shaman: [/^cen/, 'Räuchergefäße fehlen der Vorlage'],
+  arcanist: [/^(robe|fp|sl)/, 'das enge Kleid liegt an den Beinen, Umhang und Haar schwingen'], soulcaller: [/^robe/, 'an der Robe messen angelegte Stiefel und Beinlinge ihren Sitz; Umhang und Vorderbahn schwingen'], ash_shaman: [/^cen/, 'Räuchergefäße fehlen der Vorlage'],
   c_guardian: [/^rock/, 'eine Bahn vorn; der Rock hängt rundum an `schoss`'], c_healer: [/^stola/, 'liegt auf dem Kleid und hängt an dessen Bahnen'], c_hunter: [/^cape/, 'Kapuze statt Umhang'],
   crown_archer: [/^(coat|cape)/, 'Rückenpanzer statt Umhang; der Rock hängt rundum an `schoss`'], cursed_knight: [/^cape/, 'Rückenpanzer statt Umhang'], ember_fiend: [/^tail/, 'die Vorlage hat keinen Schweif'], fog_singer: [/^schleier/, 'Zöpfe statt Schleier, sie hängen an `zopfh` und `zopfv`'],
   frost_weaver: [/^tuch/, 'Webrahmen statt Tuch auf dem Rücken'], mist_witch: [/^(ve|slv)/, 'Geweih statt Schleier, enge Ärmel'], mirror_bearer: [/^tuch/, 'gewickelter Turban ohne loses Ende'], npc_brannoc: [/^glied/, 'gehört zur Schürze des Bauplans'], npc_frauke: [/^fessel/, 'sie ist frei'],
@@ -36,7 +36,7 @@ describe('Ketten der gewöhnlichen Figuren', () => {
   });
   it.each(Object.keys(FILM))('%s: Haar oder Gewand der Filmfigur hängt an Ketten', (name) => {
     const d = decodeModel(Uint8Array.from(readFileSync(`src/render/imported/close/${name}.bin`)).buffer), rig = modelOf(name, null).rig, chained = new Set(rig.chains.flatMap((c) => rig.names.slice(c.first, c.first + c.count)));
-    let on = 0; for (let v = 0; v < d.n; v++) { let w = 0; for (let k = 0; k < 4; k++) if (chained.has(d.bones![d.skinIndex[v * 4 + k]!]!)) w += d.skinWeight[v * 4 + k]!; if (w > 0.5) on++; } expect(on / d.n).toBeGreaterThan(0.1);
+    let on = 0; for (let v = 0; v < d.n; v++) { let w = 0; for (let k = 0; k < 4; k++) if (chained.has(d.bones![d.skinIndex[v * 4 + k]!]!)) w += d.skinWeight[v * 4 + k]!; if (w > 0.15) on++; } expect(on / d.n).toBeGreaterThan(0.1);
   });
   it('Spiel- und Nahdatei tragen dieselben Ketten', () => {
     const chains = (dir: string, name: string) => { const path = `src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) return null; const d = decodeModel(Uint8Array.from(readFileSync(path)).buffer), used = new Set<string>(); for (let i = 0; i < d.skinIndex.length; i++) if (d.skinWeight[i]!) used.add(d.bones![d.skinIndex[i]!]!); return [...used].filter((b) => /^(?!x_).*\d$/.test(b)).map((b) => b.replace(/\d$/, '')); };

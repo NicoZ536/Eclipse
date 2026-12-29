@@ -10,6 +10,7 @@
  * `seam` (m): Das Haar ist mit dem Kleid verwachsen. So nah an der Naht läuft die Bewegung aus.
  * `inner` (m): Oberschenkel und Futter, die im Stehen höher als das über dem Saum ganz unter dem Rock liegen, hängen mit an ihm: So stößt kein Knie hindurch. Nur für rundum geschlossene Röcke.
  * `idle`: Ketten des Bauplans, die hier nichts mehr zu tragen haben. Sie entfallen (`fit.idle`).
+ * `even` (m, sonst 0,09): So weit laufen die Gewichte zwischen Saum und Bein ineinander, 0 = gar nicht.
  * `path`: Gelenke von Hand, je Kette eine Liste von Punkten (Haar, Bart, Schweif, deren Lauf nicht senkrecht ist). `axis` [x, z]: Mitte des Rocks.
  */
 const linearToHex = (c) => c.map((x) => Math.round(Math.min(1, Math.max(0, x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)) * 255));
@@ -115,7 +116,19 @@ export function hang(d, wish, rig, name = '') {
     const best = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4).filter(([, w]) => w > 0.02), all = best.reduce((s, [, w]) => s + w, 0); done++;
     for (let j = 0; j < 4; j++) { d.skinIndex[v * 4 + j] = best[j]?.[0] ?? 0; d.skinWeight[v * 4 + j] = best[j] ? best[j][1] / all : 0; }
   }
-  d.eased = [...(d.eased ?? []), mark]; return done;
+  even(d, new Set(at.keys()), f.even ?? 0.09); d.eased = [...(d.eased ?? []), mark]; return done;
+}
+/** Haut zwischen Saum und Bein: Gewichte gehen über `reach` Meter ineinander über, sonst zöge sich dort in jedem Schritt eine Kante lang */
+function even(d, cloth, reach) {
+  if (!reach) return; const P = d.position, key = (v) => [0, 1, 2].map((k) => Math.round(P[v * 3 + k] / 0.0009)).join(), node = new Map(), of = new Int32Array(d.n), spot = [], soft = [], W = [];
+  for (let v = 0; v < d.n; v++) { const k = d.cuts ? `${key(v)}|${d.place[v]}` : key(v); let i = node.get(k); if (i === undefined) { node.set(k, (i = spot.length)); spot.push([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]); soft.push(false); const w = new Map(); for (let j = 0; j < 4; j++) if (d.skinWeight[v * 4 + j]) w.set(d.skinIndex[v * 4 + j], (w.get(d.skinIndex[v * 4 + j]) ?? 0) + d.skinWeight[v * 4 + j]); W.push(w); } of[v] = i; if (cloth.has(d.place[v])) soft[i] = true; }
+  const next = spot.map(() => new Set()), T = d.lists[0]; for (let t = 0; t < T.length; t++) { const a = of[T[t]], b = of[T[t % 3 === 2 ? t - 2 : t + 1]]; if (a !== b) { next[a].add(b); next[b].add(a); } }
+  /** Anteile gegen Nachbarn so verschieden, dass die Kante sich dehnen wird */ const apart = (a, b) => { let n = 0; for (const [k, w] of W[a]) n += Math.abs(w - (W[b].get(k) ?? 0)); for (const [k, w] of W[b]) if (!W[a].has(k)) n += w; return n / 2; };
+  const seam = spot.flatMap((_, i) => (soft[i] && [...next[i]].some((j) => !soft[j] && apart(i, j) > 0.35) ? [i] : [])), pull = new Map();
+  for (const i of seam) for (let queue = [[i, 0]]; queue.length; ) { const [q, far] = queue.pop(), k = 1 - far / reach; if (k <= 0 || (pull.get(q) ?? 0) >= k) continue; pull.set(q, k); for (const j of next[q]) queue.push([j, far + Math.hypot(...spot[q].map((x, a) => x - spot[j][a]))]); }
+  const rounds = T.length > 30000 ? 14 : 5;
+  for (let r = 0; r < rounds; r++) { const now = [...pull].map(([i, k]) => { const w = new Map([...W[i]].map(([b, x]) => [b, x * (1 - 0.6 * k)])), n = next[i].size; for (const j of next[i]) for (const [b, x] of W[j]) w.set(b, (w.get(b) ?? 0) + (x * 0.6 * k) / n); return [i, w]; }); for (const [i, w] of now) W[i] = w; }
+  for (let v = 0; v < d.n; v++) { if (!pull.has(of[v])) continue; const top = [...W[of[v]]].sort((a, b) => b[1] - a[1]).slice(0, 4).filter(([, w]) => w > 0.02), all = top.reduce((n, [, w]) => n + w, 0); for (let j = 0; j < 4; j++) { d.skinIndex[v * 4 + j] = top[j]?.[0] ?? 0; d.skinWeight[v * 4 + j] = top[j] ? top[j][1] / all : 0; } }
 }
 /** Farben des Stoffs einer Datei: Fläche (cm²), Höhe, Knochen (`nachbessern.mjs --stoff`) */
 export function cloths(d) {
