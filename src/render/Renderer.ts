@@ -52,7 +52,7 @@ export class Renderer implements RenderApi {
     // Schatten entstehen in jedem Bild: Mit halber Rate ziehen sie Laufenden sichtbar nach, gespart wären nur 3 bis 10 Aufrufe
     const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false /* gezeichnet wird ins Bildziel der Nachbearbeitung, die Leinwand braucht keine eigene Tiefe */ })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; tuneContext(gl); gl.setOpaqueSort(byTurn as never); installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl); this.scene.matrixAutoUpdate = false; gl.toneMapping = THREE.NeutralToneMapping;
     gl.debug.checkShaderErrors = !!import.meta.env?.DEV; // die Fehlerabfrage wartet auf jede Übersetzung einzeln
-    const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = this.govern(true, this.device); this.meter = new GpuMeter(gl.getContext() as WebGL2RenderingContext, (ms) => this.trace.measured(ms)); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl); this.pacer.thrifty = this.phone !== 'none';
+    const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = this.govern(true, this.device); this.meter = new GpuMeter(gl.getContext() as WebGL2RenderingContext, (ms) => { this.trace.measured(ms); if (!this.backSpec && !this.quiet) this.pacer.drawn(ms, this.fight, this.perf.drawCalls); }); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl);
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.stills.drop(); this.tellLost(true); });
     canvas.addEventListener('webglcontextrestored', () => { tuneContext(gl); installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl); /* der Schattendurchgang ist ein neuer */ this.tex.bake(gl); gl.shadowMap.needsUpdate = true; this.lost = false; this.gov.rest(3); this.sized = this.face = ''; this.resize(); this.tellLost(false); });
@@ -88,7 +88,7 @@ export class Renderer implements RenderApi {
   /** Handys zeichnen sparsamer, solange das System sie bremst; am Rechner sind 30 Bilder eher die Anzeige selbst */
   private govern(auto: boolean, t: Tier) { const g = new Governor(auto, t, this.top); if (this.phone !== 'none') g.cool = 0.875; return g; }
   applySettings(s: SettingsSave) {
-    this.pacer.saving = s.frameRate === '60';
+    this.pacer.saving = s.frameRate === '60'; this.pacer.steady = this.phone !== 'none' && s.frameRate !== 'max';
     if (s.cameraZoom !== this.setZoom) this.rig.zoom = this.setZoom = s.cameraZoom; // von Hand gewählter Zoom bleibt bei anderen Änderungen; cameraYaw alter Spielstände wird ignoriert
     this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion; this.u.uMotion.value = s.reducedMotion ? CALM : 1;
     if (s.quality !== this.choice) { this.choice = s.quality; const t = s.quality === 'auto' ? this.device : s.quality; this.gov = this.govern(s.quality === 'auto', t); this.gov.enter(this.backSpec ? 'menu' : 'world'); this.setTier(t); this.resize(); }
@@ -108,7 +108,7 @@ export class Renderer implements RenderApi {
   setLevel(map: LevelMap | null) { finishSteps(this.raiseLevel(map)); }
   /** Umgebung und Effekte holen, falls sie noch fehlen. Der Titel kommt ohne sie aus. */ *prepare(): Steps { yield* worldSteps(); }
   /** Dasselbe in Schritten, siehe app/loading.ts. Bricht jemand ab, räumt der nächste Aufbau das Halbfertige weg. */
-  *raiseLevel(map: LevelMap | null, s?: GameSession): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } this.lifting++; try { yield* this.levelSteps(map, s); } finally { this.lifting--; } }
+  *raiseLevel(map: LevelMap | null, s?: GameSession): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(!!map && map.regionId !== 'hub'); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } this.lifting++; try { yield* this.levelSteps(map, s); } finally { this.lifting--; } }
   /** Laufende Aufbauten: Läuft davor ein Film, sagt sein Takt gerade nichts über das Gerät. */ private lifting = 0;
   private buildLevel(map: LevelMap | null) { finishSteps(this.levelSteps(map)); }
   /** zählt die Aufbauten: Ein neuer beendet den, der noch zwischen zwei Schritten steht */ private building = 0;
@@ -186,7 +186,7 @@ export class Renderer implements RenderApi {
   load(ms: number) { this.spent = ms; }
   report() {
     const d = deviceInfo(this.gl.getContext()), { q, perf } = this;
-    return this.trace.text([`ROGUE DUO – Leistungsbericht`, `Browser: ${navigator.userAgent}`, `Bildschirm: ${this.w} x ${this.h} Punkte, Dichte ${devicePixelRatio}, ${d.cores} Kerne, ${d.gpu}`, `Stufe: ${perf.tier}${this.gov.auto ? ' (automatisch)' : ''}, Kantenglättung ${this.post?.target.samples ?? 0}, Schatten ${q.shadows ? q.shadowMap : 'aus'}, Bildrate ${this.pacer.saving ? '60' : 'automatisch'}`]);
+    return this.trace.text([`ROGUE DUO – Leistungsbericht`, `Browser: ${navigator.userAgent}`, `Bildschirm: ${this.w} x ${this.h} Punkte, Dichte ${devicePixelRatio}, ${d.cores} Kerne, ${d.gpu}`, `Stufe: ${perf.tier}${this.gov.auto ? ' (automatisch)' : ''}, Kantenglättung ${this.post?.target.samples ?? 0}, Schatten ${q.shadows ? q.shadowMap : 'aus'}, Bildrate ${this.pacer.saving ? '60' : `automatisch${this.pacer.steady && this.pacer.settled ? ', für diese Karte 60' : ''}`}`]);
   }
   probe(extra: () => [string, string][]) { this.trace.extra = extra; return (this.laps = new Laps()); }
   private seen = 0; /** Speicherstand nur einmal je Sekunde: Die Abfrage selbst kostet Chrome bis zu 2 ms */
@@ -195,7 +195,7 @@ export class Renderer implements RenderApi {
     if (ms < 250) p.frameMs = lerp(p.frameMs, ms, 0.05); p.fps = 1000 / p.frameMs; p.held = this.gov.held && !this.backSpec;
     const { memory: m, programs } = this.gl.info;
     if (this.trace.frame(ms, Math.max(this.cpu, this.spent), this.pacer.tick * this.pacer.every, this.laps?.last)) this.trace.close({ stock: [m.geometries, m.textures, programs?.length ?? 0], hz: this.pacer.tick ? 1000 / this.pacer.tick : 0, every: this.pacer.every, scale: this.gov.scale, px: p.pixelRatio, tier: p.tier, held: this.gov.held, calls: r.calls, tris: r.triangles, fight: this.fight, place: this.backSpec ? 'Menü' : this.quiet ? 'Fenster' : 'Welt' });
-    if (drawn && (p.frameMs > 21 || this.laps /* Messblatt: auch im flüssigen Bild, dort zeigt sich die Reserve */)) this.meter.after(performance.now()); if (this.seen++ % 60 === 0) p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
+    if (drawn && (p.frameMs > 21 || this.pacer.asks || this.laps /* Messblatt: auch im flüssigen Bild, dort zeigt sich die Reserve */)) this.meter.after(performance.now()); if (this.seen++ % 60 === 0) p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
   }
   screenToGround(px: number, py: number) { this.ray.setFromCamera(this.ndc.set((px / this.w) * 2 - 1, -(py / this.h) * 2 + 1), this.rig.cam); const o = this.ray.ray, t = -(o.origin.y - 0.9) / o.direction.y; return { x: o.origin.x + o.direction.x * t, z: o.origin.z + o.direction.z * t }; }
   worldToScreen(x: number, y: number, z: number) { const v = this.v.set(x, y, z).project(this.rig.cam); return { x: ((v.x + 1) / 2) * this.w, y: ((1 - v.y) / 2) * this.h, visible: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 }; }

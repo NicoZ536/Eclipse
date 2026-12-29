@@ -10,7 +10,7 @@ const TIER = { low: 'Niedrig', medium: 'Mittel', high: 'Hoch' } as const;
 
 export function graphicsPage(ui: Ui): Page {
   const live = h('p.set-note'), quality = choiceField<QualityChoice>(ui, 'Bildqualität', '„Auto“ passt die Grafik an die Leistung deines Geräts an.', [{ id: 'auto', label: 'Auto' }, { id: 'low', label: 'Niedrig' }, { id: 'medium', label: 'Mittel' }, { id: 'high', label: 'Hoch' }], (s) => s.quality, (s, v) => { s.quality = v; });
-  const rate = choiceField<'auto' | '60'>(ui, 'Bildrate', '„60“ hält das Gerät kühler und schont den Akku.', [{ id: 'auto', label: 'Auto' }, { id: '60', label: '60' }], (s) => s.frameRate ?? 'auto', (s, v) => { s.frameRate = v; });
+  const rate = choiceField<'auto' | '60' | 'max'>(ui, 'Bildrate', '„Auto“ passt sich deinem Gerät an. „60“ hält es kühler und schont den Akku.', [{ id: 'auto', label: 'Auto' }, { id: '60', label: '60' }, { id: 'max', label: 'So hoch wie möglich' }], (s) => s.frameRate ?? 'auto', (s, v) => { s.frameRate = v; });
   const report = ui.render.report ? h('div.set-actions', btn(ui, 'Leistungsbericht kopieren', () => void ui.copy(ui.render.report!(), 'Bericht kopiert. Du kannst ihn jetzt einfügen.'), { icon: 'copy', tone: 'quiet', fk: 'perf-copy' })) : null;
   const picture = group('Bild', [quality, rate, toggleField(ui, 'Bildrate anzeigen', undefined, (s) => s.showFps, (s, v) => { s.showFps = v; }),
     sliderField(ui, 'Kameraabstand', ui.input.touch ? 'Im Spiel auch mit zwei Fingern.' : 'Im Spiel auch mit dem Mausrad.', { min: 0.75, max: 1.35, step: 0.05, show: percent }, (s) => s.cameraZoom, (s, v) => { s.cameraZoom = v; })], undefined, [live, report]);
