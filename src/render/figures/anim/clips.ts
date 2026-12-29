@@ -1,6 +1,7 @@
 /** Haltungen und Clips je Kampfstil. Alle Angaben in Armlängen (Hände) bzw. Beinlängen (Hüfte, Füße); rechts = -X. */
 import type { AnimClip } from '../../../contracts/ids';
 import { bakeClip, poseOf, type Clip, type ClipOpt, type Key, type Pose } from './pose';
+import { heroic } from './heroes';
 import { REPERTOIRE } from './repertoire';
 import { DEATHS, DODGES, HITS, STAGGERS, STAGGERS2, INTERACT_COVERED, STATES, type Side } from './reactions';
 import type { Move } from './strikes';
@@ -48,6 +49,7 @@ export function getClip(style: StyleId, clip: AnimClip, key = '', over?: Base): 
 }
 /** Alle Fassungen eines Clips im jeweiligen Stil, gerichtete nach der Seite; leer, wenn es nur die eine aus `getClip` gibt. `kind` = Ausweichart (Klasse) */
 export function variants(style: StyleId, clip: AnimClip, side: Side, kind: string): readonly Move[] {
+  const own = heroic(kind, style, clip, side); if (own) return own;
   switch (clip) { case 'dodge': return (DODGES[kind] ?? DODGES.other!)[side]; case 'hit': return HITS[side]; case 'stagger': return (STANCE[style].two ? STAGGERS2 : STAGGERS)[side]; case 'death': return DEATHS[side]; }
   if (clip === 'interact' && style === 'shield') return INTERACT_COVERED;
   if (clip === 'downed' && style === 'focus') return DOWNED_LADEN;

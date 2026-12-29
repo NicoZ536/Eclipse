@@ -288,4 +288,4 @@ const SKILLS: MoveSet = {
       rest: { hip: [0, -0.34, 0.06], hipR: [0.16, -0.1, 0], spine: [0.14, 0, 0], chest: [0.02, 0, 0], head: [-0.24, 0, 0], R: [-0.66, -0.46, 0.2], dR: [-0.3, 0.1, 0.9], L: [0.66, -0.46, 0.24], dL: [0.3, 0.1, 0.9] } }),
   ]),
 };
-export const SHADE: MoveSet = { ...DAGGERS, ...SHORTSWORD, ...SCYTHES, ...SKILLS };
+export const SHADE: MoveSet = { ...DAGGERS, ...SHORTSWORD, ...SCYTHES }, SHADE_SKILLS = SKILLS;
