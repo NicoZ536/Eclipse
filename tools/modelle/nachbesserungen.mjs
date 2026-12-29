@@ -314,13 +314,13 @@ const all = (lo, hi, z = [-2, 2], x = [-2, 2]) => [x, [lo, hi], z];
 /** Farben des Mooses und Fells, das am Hirsch herabhängt */ const STAG_COAT = ['61784a', '50643e', '414116', '9ddcb8'], ARMS = ['armL', 'foreL', 'handL', 'armR', 'foreR', 'handR'];
 /** Schurz des Schmieds und sein Bart: als Boss und als Bewohner dasselbe, nur die Tiefe `z` der Datei ist anders */
 const father = (z) => [
-  { hang: ['schurz*'], tones: ['8a6248', '54403c'], box: all(0.26, 0.86, [0.0 + z, 1], [-0.33, 0.31]), hold: 0.14 },
-  { hang: ['latz*'], tones: ['8a6248', '54403c'], box: all(0.26, 0.86, [-1, 0.0 + z], [-0.33, 0.31]), hold: 0.14 },
+  { hang: ['schurz*'], az: [-80, 0, 80], tones: ['8a6248', '54403c'], box: all(0.26, 0.86, [0.0 + z, 1], [-0.33, 0.31]), hold: 0.14 },
+  { hang: ['latz*'], az: [102, 180, -102], tones: ['8a6248', '54403c'], box: all(0.26, 0.86, [-1, 0.0 + z], [-0.33, 0.31]), hold: 0.14 },
   { hang: ['bart'], tones: ['efe8d8'], box: all(0.98, 1.44, [0.08 + z, 1], [-0.16, 0.16]), top: 1.4, hold: 0.16 },
 ];
 const HANGING = {
   archive_warden: [{ hang: ['robe*'], box: all(-0.1, 1.16), shoes: ['33364a'] }],
-  ash_tyrant: [{ hang: ['cape*'], tones: ['8f5e44', '80583e'], box: all(0.48, 1.06, [-1, -0.1]), hold: 0.12 }, { hang: ['bart'], tones: ['e0d2b8', 'bdb09a', 'ecd8b8'], box: all(1.5, 2.06, [0.0, 1], [-0.22, 0.22]), top: 2.02, hold: 0.2, off: [] }],
+  ash_tyrant: [{ hang: ['cape*'], tones: ['8f5e44', '80583e'], box: all(0.48, 1.06, [-1, -0.1]), az: [-115, -160, 160, 115], hold: 0.12, blend: 3, share: 0.75 }, { hang: ['bart'], tones: ['e0d2b8', 'bdb09a', 'ecd8b8'], box: all(1.5, 2.06, [0.0, 1], [-0.22, 0.22]), top: 2.02, hold: 0.2, off: [] }],
   bath_warden: [{ hang: ['rock*'], box: all(0.18, 1.12), not: ['deb192', '7a4c38'], pin: [5, 6, 7, 8, 9, 10].map((i) => 'x_eis' + i) }, { hang: ['tuch'], tones: ['f4e4c0'], box: all(1.1, 1.52, [0.22, 1]) }, { hang: ['tuchb'], tones: ['f4e4c0'], box: all(1.1, 1.52, [-1, 0.08]) }, { hang: ['zopf'], tones: ['c05a3c'], box: all(1.45, 1.72, [-1, 0.06]), off: [], hold: 0.08 }],
   belfry_warden: [{ hang: ['latz'], tones: ['6f9a8c', '86ae9e', '4d7268'], box: all(0.5, 1.08, [0.02, 1], [-0.15, 0.15]) }],
   boat_warden: [{ hang: ['schoss*'], tones: ['d6a43a', 'dcab3c', 'a07434', 'b88a34', 'b08234', 'ecc050'], box: all(0.5, 1.2) }, { hang: ['bart'], tones: ['f8f6f0', 'dcdce4'], box: all(1.5, 1.85, [0.12, 1], [-0.16, 0.16]), hold: 0.12, off: [] }],
