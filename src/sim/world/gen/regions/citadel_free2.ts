@@ -21,15 +21,14 @@ const cave = (name: string, form: DeckSpec['form'], dress: (d: Deck) => void, o:
 const crystals: Drawn = {
   look: { land: SOLID.cliff, half: 3, way: G.dirt, trail: G.corrupted, scape(c, p) { hang(c, p, SOLID.cliff); }, wayside(s, _l, i, side, half) { if (i % 2 === (side > 0 ? 0 : 1)) s.put('crystal_violet', side * (half - 0.5), 0, i, { scale: 0.7, ...(i % 3 ? DARK : {}) }); } },
   rooms: {
-    // Hinter den Spalten in S und E bleibt begehbarer Boden, sonst bräche der Rest als Sims weg
-    S: cave('Felsspalt', oval(11, 10), (d) => { druse(d, -5.4, -4.4, 1.3); d.put('lantern', -1.4, -5.8); d.put('sled', 3, -5.4, 0.4); d.put('crate', 6.4, -2.6, 0.4); }, { floor(d) { glow(d, pill(2.8, 1.7, 0.5, -4, 3.8), -4, 3.8); } }),
+    S: cave('Felsspalt', oval(10.4, 9), (d) => { druse(d, -5.4, -4.4, 1.3); d.put('lantern', -1.4, -5.8); d.put('sled', 3, -5.4, 0.4); d.put('crate', 6.4, -2.6, 0.4); }, { floor(d) { glow(d, pill(2.8, 1.7, 0.5, -4, 4.2), -4, 4.2); } }),
     A: cave('Die singende Druse', join(star(5, 17, 12, 3.1), disc(12.4)), (d) => { druse(d, 0, -8.8, 2.4); druse(d, -7, -6, 1.7); druse(d, 7.4, -5.6, 1.5); d.put('rock_large', -10, 0.6, 0, { scale: 0.9 }); d.put('bones', 5.6, 6); }, { mark: [0, -4], floor(d) { glow(d, pill(2.8, 1.7, -0.6, -6, 4.6), -6, 4.6); } }),
     // Stollen: Holzstützen, Karren, ein Schacht nach unten
     B: cave('Schacht der Kristallgräber', box(11, 8.4, 0, 0, 0, 2), (d) => { for (const x of [-6.6, -1.4, 3.8]) d.put('prop_beam', x, -5.6, 0, TALL); druse(d, 6.6, -4.6, 1, true); d.put('cart', -4, -4, 0.3); d.put('dug_earth', -8, -2.4); d.put('lantern', 1.2, -5.4); }, { floor(d) { d.on(G.wood, box(9, 1.2, 0, -3.6), 0.3); glow(d, box(1.5, 1.5, 6, 3.4), 6, 3.4, true); } }),
     C: cave('Der Spiegelgang', join(box(14, 8.6, 0, 0, 0, 2), disc(11)), (d) => { for (const [x, z, t] of [[-6, -6, 0.2], [0, -7, 0], [6, -6, -0.2]] as const) d.put('blind_mirror', x, z, t, { ...TALL, scale: 1.3 }); druse(d, -10, -3.4, 1.7); druse(d, 10, -3.4, 1.7, true); d.put('blind_mirror', -10.4, 2.4, 1.3, { scale: 1.1 }); d.put('rubble', 9, 3); }, { mark: [0, -3.8], ground: G.tile, floor(d) { glow(d, pill(2.8, 1.7, 0, 6, 5), 6, 5, true); } }),
     // Halb Saal, halb Kristall: Das Gestein hat ihn verschluckt
     D: cave('Der verschluckte Saal', join(box(13.4, 10.4, 0, 0, 0, 2), disc(12.4)), (d) => { d.put('pillar', -8.4, -6.4, 0, { ...TALL, scale: 1.2 }); d.put('arch_broken', -4, -8.4, 0, TALL); druse(d, 3, -8, 2.9); druse(d, 9.4, -5, 2); d.put('pillar_broken', -11, -1.4, 0.4, { scale: 1.1 }); d.put('statue_broken', 10.6, 0.4, -1.2, { scale: 1.1 }); druse(d, -8.8, 4.4, 1.1); }, { mark: [-1, -4], floor(d) { d.on(G.tile, box(8, 7, -4, -2), 0.6); glow(d, pill(3, 1.7, 0.7, 6.4, 5), 6.4, 5); } }),
-    E: cave('Lichtschacht', oval(13.8, 12), (d) => { druse(d, -5.4, -7, 1.9, true); druse(d, 4, -7.6, 1.6, true); d.put('monolith', 8.6, -4.6, -0.5, TALL); d.put('monolith', -9.6, -3.4, 0.5, TALL); d.put('fern', 5, 5); d.put('fern', -8, 3); d.put('fern', 9, 2); }, { ground: G.moss, floor(d) { d.on(G.stone, disc(4), 1.4); glow(d, disc(2.1, -6, 4.4), -6, 4.4, true); d.light(0, -2, '#ffd58a', 24, 14, 5); } }),
+    E: cave('Lichtschacht', oval(13.4, 11.4), (d) => { druse(d, -5.4, -7, 1.9, true); druse(d, 4, -7.6, 1.6, true); d.put('monolith', 8.6, -4.6, -0.5, TALL); d.put('monolith', -9.6, -3.4, 0.5, TALL); d.put('fern', 5, 5); d.put('fern', -8, 3); d.put('fern', 9, 2); }, { ground: G.moss, floor(d) { d.on(G.stone, disc(4), 1.4); glow(d, disc(2.1, -6, 5), -6, 5, true); d.light(0, -2, '#ffd58a', 24, 14, 5); } }),
   },
 };
 

@@ -307,9 +307,9 @@ Diese Reste zählt die Messung noch. Sie sind angesehen und kein Fehler:
 | N9 | Wüste 2626 | Windstein steckte wieder im Fallgitter | Durch das Zusammenführen neu kaputt: Die Rücksicht auf kurze Wege verbot dem Windstein das Ausweichen | `gen/trim.ts`. 0acf234a |
 | N10 | Zuflucht | Steinplatten trieben durch das Boot am Steg (Stände 3/3 bis 3/5); Blumenbeet, Pilgerkerzen, Urne und der Pilger standen im Wasser | Das Boot zählte im Wasser nur als halber Meter; Plätze lagen auf Wasserfeldern | `borders/common.ts`, `gen/hub_life.ts`, `gen/hub_dress.ts`. c45faf03, a23a67ae |
 | N11 | `hunt_shield` 23 | Rohstoff zu 89 % hinter dem Pfosten des Fallgitters | Das Gitter zählte beim Verdecken nur in seiner lichten Breite, ohne die Pfosten | `gen/trim.ts` (`atHand`). c458f26d |
-| N12 | `cit_crystals` | `missions.citadel` rot nach dem Zusammenführen: Umriss zweier Startwerte zu 69,9 % gleich, verlangt sind 70 % | Hinter zwei Spalten lag nur ein schmaler Sims, der seit einer Änderung der ersten Hälfte (5e34d6f5) wegbricht. Vorher lag der Wert bei 70,01 % | `citadel_free2.ts`: Felsspalt und Lichtschacht 0,4 bis 1 m größer, Spalten nach innen gerückt, jetzt 70,5 %. c458f26d |
+| N12 | `morning_beacon` 41 | Das Nest der Falter steckte ganz hinter einer Doppellaterne | Laternen galten nicht als hoch und wichen darum keinem Ziel | `gen/trim.ts` (`reveal`): trifft eine von 2014 Laternen auf 542 Auftragskarten. 606645e2 |
 
-Messbares hält `tests/karten.nachlese.test.ts` (neu, acht Tests) fest; N12 hält `missions.citadel`.
+Messbares hält `tests/karten.nachlese.test.ts` (neu, acht Tests) fest.
 
 ## Die benannten Reste
 
@@ -330,5 +330,6 @@ Kartenbau abwechselnd alt und neu auf 22 freien Karten: 264 und 267 ms gegen 264
 
 ## Bleibt offen
 
+- `ash_glaziers` 41: Eine Falle zwischen den Glasgestellen liegt zu 67 % hinter einem gleichen Gestell (Messung „verdeckt“). Im Bild ist sie am Warnring gut zu erkennen, das bleibt.
 - Freie Frostkrone 102 (Stumpf in Kiefer, 0,36 m²) und 119 (toter Baum in Kiefer, 0,21 m²), beide im gesperrten Waldrand am Hang. Die Bäume stehen auf verschiedenen Höhen, die der Kartenbau nicht kennt. Auf 34 weiteren freien Frostkronen trat es nicht auf.
 @SCHLUSS
