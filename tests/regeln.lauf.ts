@@ -20,7 +20,7 @@ const env = process.env, list = (v?: string) => v?.split(',').filter(Boolean);
 
 /** Beobachtet einen Lauf und sammelt, was ein Spieler als Fehler sähe */
 export function observer() {
-  const still = new Map<number, { x: number; z: number; hp: number; t: number }>(), foes = new Set<string>(), aim = new Map<string, number>(), by: Record<string, number> = {}, lines: string[] = []; let blank = 0, turns: string[] = [], log: { t: number; who: string; id: number; p: number }[] = [];
+  const still = new Map<number, { x: number; z: number; hp: number; t: number }>(), foes = new Set<string>(), aim = new Map<string, number>(), by: Record<string, number> = {}, lines: string[] = []; let blank = 0, gx = 0, gz = 0, turns: string[] = [], log: { t: number; who: string; id: number; p: number }[] = [];
   const watch = (w: World, _me: Actor, events: any[]) => {
     for (const e of events) {
       if (e.type === 'hit' && e.amount > 0) { const a = w.actor(e.dstId); if (a?.kind === 'player') { const s = w.actor(e.srcId); log.push({ t: w.state.time, id: a.id, who: s?.defId ?? `?${e.element}`, p: e.amount / a.stats.maxHp }); if (log.length > 400) log = log.slice(-200); } }
@@ -31,7 +31,7 @@ export function observer() {
     // Pfeil: immer da, solange der Auftrag läuft, und immer zu Fuß erreichbar
     const busy = !!w.nearest(p.x, p.z, 18, (a) => a.team === 'foes' && !!a.mem.alert), g = run.goal; let what = ''; if (!busy && !w.map.sea) { if (!g) what = `kein Pfeil bei „${run.objective}“`; else if (w.state.tick % 300 === 0 && !way(w, p, g, true)) what = `unerreichbar bei „${run.objective}“`; } if (what) aim.set(what, (aim.get(what) ?? 0) + 1);
     // Springt der Pfeil ohne Fortschritt zwischen denselben Stellen hin und her?
-    const at = g && !busy ? `${line}|${Math.round(g.x)},${Math.round(g.z)}` : ''; if (at && at !== turns.at(-1)) { if (turns.length && !turns[0]!.startsWith(`${line}|`)) turns = []; turns.push(at); if (turns.filter((o) => o === at).length === 4) aim.set(`Pfeil springt hin und her bei „${line}“`, 2); }
+    const at = g && !busy ? `${line}|${Math.round(g.x)},${Math.round(g.z)}` : ''; if (at && at !== turns.at(-1) && Math.hypot(g!.x - gx, g!.z - gz) > 8 /* wandernde Schützlinge zählen nicht */) { gx = g!.x; gz = g!.z; if (turns.length && !turns[0]!.startsWith(`${line}|`)) turns = []; turns.push(at); if (turns.filter((o) => o === at).length === 4) aim.set(`Pfeil springt hin und her bei „${line}“`, 2); }
     for (const a of w.state.actors) {
       if (a.team !== 'foes' || a.dead || !a.mem.alert || a.boss || a.stats.moveSpeed <= 0) continue; const s = still.get(a.id), near = w.players.reduce((d, h) => (w.isAlive(h) ? Math.min(d, dist(a.x, a.z, h.x, h.z)) : d), Infinity);
       if (!s || dist(a.x, a.z, s.x, s.z) > 1 || a.hp !== s.hp || a.action || near < 3) { still.set(a.id, { x: a.x, z: a.z, hp: a.hp, t: w.state.time }); continue; }
