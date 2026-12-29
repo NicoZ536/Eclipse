@@ -16,7 +16,7 @@ export const SCARECROW: ValeLook = {
     S: platz('Der leere Pfahl', {
       umriss: [[0, 0, 10, 7.4, 0]], rau: 0.7,
       floor: [[G.dirt, -1, -5.6, 3, 1.8, 0.8, 0, 'rund'], ...stapfen(6, 0, -3.6, 8, 2)],
-      tall: [['scarecrow_post', -1, -7.1, 0, 1.5, 0], ['haystack', -7.6, -5.4, 0.3, 1.4, 1]],
+      tall: [['scarecrow_post', -1.4, -6.2, 0, 1.4, 0], ['haystack', -7.6, -5.4, 0.3, 1.4, 1]],
       set: [...korn(2.6, -7, 9.6, -4.8), ...korn(-9.8, 1.4, -6.2, 6.8), ['sacks', -3.4, -6, 0.5, 0.9], ['fence', -8.6, -1.6, 1.3, 1, 2], ['weapon_rack', 7.4, -2.6, -0.5, 0.9, 2]],
     }),
     // Der größte Schober des Tals, und jemand ist mitten hindurchgelaufen

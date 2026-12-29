@@ -39,14 +39,14 @@ def('salt_hill', 1, (k) => {
   const FACE: Paint = { c: '#dfe9ee', lo: '#93a3b8', vary: 0.14, edge: 0.95, surf: SURF.stone, glow: 0.14, gloss: 0.7 }, top = (x: number, y: number, z: number): V3 => [x + Math.sin(y * 1.1) * 0.12, y * (0.97 + noise3(x * 0.8, 3, z * 0.8, 5) * 0.08), z];
   k.add(lathe([[2.1, -0.12], [1.98, 0.16], [1.56, 0.82], [1.06, 1.62], [0.54, 2.3], [0.2, 2.62], [0.001, 2.7]], 20, 0, false).rough(0.09, 1.1, 3).map(top), SALT); k.add(mound(1.2, 0.9, 0.95, 8).move(-1.35, 0, 0.86), SALT); k.add(mound(0.9, 0.6, 0.8, 5).move(0.5, 0, 1.55), SALT);
   for (const [x, z, s, h, a, t] of [[1.5, 0.5, 0.62, 1.7, 0.3, -0.26], [1.95, -0.16, 0.5, 1.2, 0.9, -0.42], [1.02, 1.12, 0.46, 1.15, 0.1, -0.2], [1.72, 1.02, 0.4, 0.8, 0.6, -0.5], [2.05, 0.6, 0.32, 0.55, 1.2, -0.6], [1.1, -0.1, 0.44, 2.05, 0.5, -0.16], [0.72, 1.6, 0.26, 0.5, 0.9, 0.3]] as const) k.add(box(s, h, s * 0.86, s * 0.12).rotY(a).rotZ(t).move(x, -0.1, z), FACE);
-  k.add(tube([[-0.7, 1.3, 1.0], [-0.96, 2.36, 1.56]], [0.045, 0.045], 5), plank(k)); k.add(box(0.36, 0.08, 0.1, 0.02).rotZ(0.24).move(-0.98, 2.36, 1.58), plank(k)); k.add(plate([[-0.2, -0.3], [0.2, -0.3], [0.2, 0.16], [-0.2, 0.16]], 0.04, 0.01).rotX(0.5).move(-0.66, 1.24, 0.92), wrought(k)); finish(k, 1.25, 0.12);
+  k.add(tube([[-0.7, 1.3, 1.0], [-0.96, 2.36, 1.56]], [0.08, 0.07], 6), plank(k)); k.add(box(0.4, 0.13, 0.14, 0.03).rotZ(0.24).move(-0.98, 2.36, 1.58), plank(k)); k.add(plate([[-0.2, -0.3], [0.2, -0.3], [0.2, 0.16], [-0.2, 0.16]], 0.04, 0.01).rotX(0.5).move(-0.66, 1.24, 0.92), wrought(k)); finish(k, 1.25, 0.12);
 }, true);
 
 /** Kopf und Hals nicken, die Ohren zucken, der Schweif pendelt: `a` wächst mit dem Abstand vom Gelenk */
 const nod = (x0: number, reach: number, a: number, ph: number, d = 0.5): Move => ({ kind: 'hover', a: (x) => a * Math.min(1, Math.max(0, (x - x0) / reach)) ** 1.5, ph, d });
 /** Esel, Kopf nach rechts (+x): 0 stehend mit Decke · 1 liegend, die Beine untergeschlagen */
 def('donkey', 2, (k, v) => {
-  const lie = v === 1, HIDE: Paint = { c: '#9b8b7d', lo: '#594b4c', surf: SURF.leaf, vary: 0.05, edge: 0.15, smooth: true }, PALE: Paint = { ...HIDE, c: '#e0d3bd', lo: '#a08f80' }, MANE: Paint = { ...HIDE, c: '#51434a', lo: '#30262e' }, y = lie ? -0.6 : 0;
+  const lie = v === 1, HIDE: Paint = { c: '#82705f', lo: '#4a3c3c', surf: SURF.leaf, vary: 0.05, edge: 0.15, smooth: true }, PALE: Paint = { ...HIDE, c: '#e0d3bd', lo: '#a08f80' }, MANE: Paint = { ...HIDE, c: '#463840', lo: '#2a2028' }, y = lie ? -0.6 : 0;
   // Rumpf als eine Haut: [x, Mitte, halbe Höhe, halbe Breite]
   const ring = ([x, m, h, w]: readonly number[]): V3[] => Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * TAU; return [x!, m! + y + Math.cos(a) * h!, Math.sin(a) * w! * (Math.cos(a) < 0 ? 1.04 : 0.94)]; });
   const body = [[-0.76, 1.08, 0.03, 0.03], [-0.73, 1.06, 0.2, 0.17], [-0.6, 1.02, 0.3, 0.27], [-0.32, 0.99, 0.33, 0.31], [0.02, 0.96, 0.34, 0.33], [0.32, 0.99, 0.32, 0.29], [0.54, 1.04, 0.27, 0.22], [0.68, 1.08, 0.18, 0.15], [0.72, 1.1, 0.03, 0.03]].map(ring); k.add(loft(body), HIDE); k.add(loft([[-0.5, 0.76, 0.05, 0.2], [0, 0.7, 0.06, 0.26], [0.4, 0.77, 0.05, 0.19]].map(ring), true, true), PALE);

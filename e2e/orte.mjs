@@ -1,6 +1,6 @@
 /**
  * Karten in der echten Spielansicht festhalten: jeder Raum, dazu auf Wunsch der Laufweg als Bilderreihe. Jedes Bild wird gerechnet statt abgewartet, darum ist eine Karte in Sekunden fertig.
- * node e2e/orte.mjs <ordner> woods_fog,prolog [--size 852x393] [--dpr 1] [--rooms 0,2] [--weg 14 (alle 14 m ein Bild vom Start zum Ende)] [--nur-weg] [--at x,z[;x,z] (feste Stellen)] [--uv u,v[;u,v] (nur prolog: Straßenmaße)] [--quality high] [--seed 7] [--neben 3 (Seiten zugleich)] [--zoom 1]
+ * node e2e/orte.mjs <ordner> woods_fog,prolog [--size 852x393] [--dpr 1] [--rooms 0,2 (auch Teile des Namens: Zolltor,Mole)] [--weg 14 (alle 14 m ein Bild vom Start zum Ende)] [--nur-weg] [--at x,z[;x,z] (feste Stellen)] [--uv u,v[;u,v] (nur prolog: Straßenmaße)] [--quality high] [--seed 7] [--neben 3 (Seiten zugleich)] [--zoom 1]
  * Unter den Bildern stehen Zeichenaufrufe und Dreiecke sowie begehbare Stellen, an denen Hohes den Helden verdeckt (--verdeckt).
  */
 import { mkdirSync } from 'node:fs';
@@ -20,7 +20,7 @@ const lane = async () => {
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/environment.html?real&region=${t ? siteOf(t.sites[0]).region : opt('region', 'woods')}&seed=${opt('seed', '7')}&q=${opt('quality', 'high')}${t ? `&quest=${id}` : id === 'prolog' ? '&scene=prolog' : ''}`, { timeout: 120000 });
     await page.waitForFunction(() => window.__dev, null, { timeout: 120000 }); const rooms = await page.evaluate(() => __dev.map.rooms.map(({ id, x, z, name }) => ({ id, x, z, name }))), spots = [], pick = opt('rooms', ''), fixed = [...opt('at', '').split(';').filter(Boolean).map((q) => q.split(',').map(Number)), ...opt('uv', '').split(';').filter(Boolean).map((q) => { const [u, v] = q.split(',').map(Number); return [O - u * D + v * D, O - u * D - v * D]; })];
     if (fixed.length) fixed.forEach(([x, z], i) => spots.push({ x, z, name: `stelle${String(i).padStart(2, '0')}` }));
-    else if (!a.includes('--nur-weg')) for (const r of rooms) if (!pick || pick.split(',').map(Number).includes(r.id)) spots.push({ ...r, name: String(r.id).padStart(2, '0'), text: r.name });
+    else if (!a.includes('--nur-weg')) for (const r of rooms) if (!pick || pick.split(',').some((p) => p === String(r.id) || (/\D/.test(p) && r.name.includes(p)))) spots.push({ ...r, name: String(r.id).padStart(2, '0'), text: r.name });
     if (opt('weg', '') && !fixed.length) (await page.evaluate(async (gap) => {
       const m = __dev.map, { walkMask } = await import('/src/sim/world/gen/validate.ts'), row = m.w * 2, mask = walkMask(m, 0.6, []), s = m.spawn, end = m.rooms.find((r) => r.tags.includes('end')) ?? m.rooms.find((r) => r.type === 'boss') ?? m.rooms.at(-1);
       const start = Math.floor(s.z * 2) * row + Math.floor(s.x * 2), prev = new Int32Array(mask.length).fill(-1), q = [start]; prev[start] = start; let goal = start, best = 1e9;

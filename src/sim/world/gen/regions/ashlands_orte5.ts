@@ -179,7 +179,7 @@ export const JESTER: Look = {
       riss: [[SOLID.void, -10.4, 7.4, 4.4, 2.4, 0.35, 0, 'rund'], [SOLID.void, 10.4, 7.4, 4.4, 2.4, 0.35, 0, 'rund']],
       tall: [['tree_twisted', -9, -6.4, 0.4, 1.1, 1], ['tree_dead', -12, -3.4, 0.8, 1.2, 0], ['tower_ruin', 10, -6.6, -0.4, 0.8, 1]],
       set: [...reihe('candles', 6, -4.6, 6.8, 4.6, 6.8), ['brazier', -8, 4, 0, 1.3], ['brazier', 8, 4, 0, 1.3], ['easel', -7, -3.6, 0.6, 1.4], ['rock_large', -13, 0.4, 0.4, 0.8], ['crate', 13, -1.4, -0.6, 1, 3], ['garden_bench', 12.4, 1.8, -1.4]],
-      more(s) { s.put('stage_arch', 0, -7, 0, { scale: 1.2, variant: 1, onLane: true, inSolid: true, tall: true }); },
+      more(s) { s.put('stage_arch', 0, -6, 0, { scale: 1.2, variant: 1, onLane: true, inSolid: true, tall: true }); },
     }),
   },
   legs(c, p) {

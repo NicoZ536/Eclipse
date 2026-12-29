@@ -43,6 +43,8 @@ const HOME: Row[] = [
   // Küche: neben dem Kessel (kettle) Brennholz und Vorräte; mit dem Ausbau die lange Tafel, an der alle essen, zuletzt gerahmt von Beeten
   [0, 3, 'firewood', -0.5, 14.9, 0.5, 0.75, 2], [2, 3, 'long_table', -2.4, 13.1, 0.35, 0.9, 1], [1, 1, 'candles', -1.4, 12.2], [2, 3, 'flower_bed', -4.2, 14.9, 0.5, 0.75, 0], [3, 3, 'flower_bed', 4.1, 12.7, 0.2, 0.7, 1],
   [3, 3, 'lantern', -0.7, 11.9],
+  // Der Backofen hinter der Tafel, abseits der Kater
+  [1, 3, 'bread_oven', -5.4, 12.2, 0.75, 0.85, 0],
   // Sitzrunde: Beete hinter den Bänken
   [2, 3, 'flower_bed', 12.9, 1, 1.48, 0.8, 2], [3, 3, 'flower_bed', 10.8, 7.3, 0.95, 0.8, 0], [1, 1, 'fern', 12.4, 3.6],
   // Standbild: Steinbank und Blumen der Hinterbliebenen
@@ -145,7 +147,8 @@ function dressNooks(scene: (salt: number, p: XZ, rot?: number) => Stage, l: numb
   const g = scene(11, NOOKS[0]!.pos), t = scene(12, NOOKS[1]!.pos), j = scene(13, NOOKS[2]!.pos);
   // Gräber derer, die nicht zurückkehrten: die Bewohner stellen Kerzen auf, sobald wieder jemand da ist
   for (const [x, z] of [[-2.9, -0.9], [-1.4, -1.4], [1.9, -1.4], [3.4, -1], [-2.6, -2.6], [-0.9, -3.1], [0.8, -3.1], [3, -2.7]] as const) g.put('gravestone', x, z, g.rng.range(-0.15, 0.15));
-  dress(g, l, [[0, 3, 'tree_dead', 5.5, -3.7], [0, 3, 'candles', 1.3, -0.4], [1, 3, 'candles', -1.6, -0.7], [2, 3, 'candles', 2.6, -0.2], [1, 3, 'lantern', -2.2, 0], [3, 3, 'candles', -3, -0.4], [2, 3, 'urn', 1.9, -2.6], [2, 3, 'flower_bed', 0.2, -1.6, 0.05, 0.6, 1], [3, 3, 'flower_bed', -2, -2, -0.1, 0.5, 1], [0, 0, 'fern', -0.4, -2.6], [0, 1, 'fern', 3.6, -2.4]]);
+  g.put('memorial_stone', 0.2, -1.55, 0.04, { variant: 0 }); // der Stein der Fortgegangenen, in der Mitte vor den Gräbern
+  dress(g, l, [[0, 3, 'tree_dead', 5.5, -3.7], [0, 3, 'candles', 1.3, -0.4], [1, 3, 'candles', -1.6, -0.7], [2, 3, 'candles', 2.6, -0.2], [1, 3, 'lantern', -2.2, 0], [3, 3, 'candles', -3, -0.4], [2, 3, 'urn', 1.9, -2.6], [2, 3, 'flower_bed', -0.55, -0.35, 0.05, 0.45, 1], [3, 3, 'flower_bed', -2, -2, -0.1, 0.5, 1], [0, 0, 'fern', -0.4, -2.6], [0, 1, 'fern', 3.6, -2.4]]);
   g.put('fence', -1.6, -4.3, 0.12, { variant: 1 }); g.put('fence', 1.7, -4.5, -0.05, { variant: 1 });
   // Alte Linde ganz außen auf der Klippe: Ihre Krone hängt über dem Abgrund, nicht über dem Weg
   t.paint(3.6, G.moss, 1, 1.8, 0); t.put('tree_giant', LINDEN[0], LINDEN[1], 0, { tall: true, scale: 0.62, variant: 0, inSolid: true }); t.put('roots', 4.4, -2.8, 0.6); t.put('roots', 5.8, -1.7, -0.4);
