@@ -11,7 +11,7 @@ import { qualityFor } from '../src/render/quality';
 
 const v = new THREE.Vector3(), q = new THREE.Quaternion(), DT = 1 / 60;
 describe('Saum bodenlanger Roben', () => {
-  const ROBES: [string, string, string?][] = [['mist_witch', 'robe'], ['tide_priest', 'robe'], ['eclipse_acolyte', 'robe'], ['npc_maera', 'cope'], ['c_healer', 'robe', 'soulstaff'], ['fleet_captain', 'schoss'], ['soulcaller', 'cape', 'soulstaff'], ['soulcaller', 'front', 'soulstaff'], ['arcanist', 'cape', 'staff'], ['guardian', 'cape', 'sword_shield']];
+  const ROBES: [string, string, string?][] = [['mist_witch', 'robe'], ['tide_priest', 'robe'], ['eclipse_acolyte', 'robe'], ['npc_maera', 'cope'], ['c_healer', 'robe', 'soulstaff'], ['fleet_captain', 'schoss'], ['chain_master', 'robe'], ['house_steward', 'vorhang'], ['town_crier', 'mantel'], ['soulcaller', 'cape', 'soulstaff'], ['soulcaller', 'front', 'soulstaff'], ['arcanist', 'cape', 'staff'], ['guardian', 'cape', 'sword_shield']];
   it.each(ROBES)('%s, %s: keine Bahn klappt um, keine Kette endet unter dem Boden', (id, cloth, weapon) => {
     const real = Math.random, folded: string[] = [];
     try {
