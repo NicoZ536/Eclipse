@@ -459,7 +459,7 @@ await withTools(async (load) => {
     fill: (d, f) => fillUp(d, f),
     marks: (d, f) => restore(d, f),
     hem: (d, f) => seatHem(d, f),
-    hang: async (d, f, { name }) => hang(d, f, await rigOf(name)),
+    hang: async (d, f, { name }) => hang(d, f, await rigOf(name), name),
   };
   const fix = async (d, f, at) => { const use = Object.keys(TOOLS).find((k) => f[k]); return use ? TOOLS[use](d, f, at) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, at.drawn); };
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {

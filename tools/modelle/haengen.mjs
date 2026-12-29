@@ -9,6 +9,7 @@
  * `chain`: Fehlt dem Bauplan eine passende Kette, nennt die Angabe sie selbst: { name, parent, count, hair, stiff, … } wie `Rig.chain`. Sie steht dann in der Datei (`fit.chains`).
  * `seam` (m): Das Haar ist mit dem Kleid verwachsen. So nah an der Naht läuft die Bewegung aus.
  * `inner` (m): Oberschenkel und Futter, die im Stehen höher als das über dem Saum ganz unter dem Rock liegen, hängen mit an ihm: So stößt kein Knie hindurch. Nur für rundum geschlossene Röcke.
+ * `idle`: Ketten des Bauplans, die hier nichts mehr zu tragen haben. Sie entfallen (`fit.idle`).
  * `path`: Gelenke von Hand, je Kette eine Liste von Punkten (Haar, Bart, Schweif, deren Lauf nicht senkrecht ist). `axis` [x, z]: Mitte des Rocks.
  */
 const linearToHex = (c) => c.map((x) => Math.round(Math.min(1, Math.max(0, x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)) * 255));
@@ -28,7 +29,9 @@ export function clothOf(d, { tone, but, box, on, off = LIMBS }) {
   return spots;
 }
 
-export function hang(d, wish, rig) {
+/** Gelenke der Spieldatei: Die Nahdatei übernimmt sie, sonst spränge der Stoff beim Wechsel */
+const seats = new Map();
+export function hang(d, wish, rig, name = '') {
   const f = { ...wish, top: wish.top ?? (wish.path ? Infinity : rig.at('legL')[1] + 0.02) };
   const mark = `hang ${[f.hang].flat().join()} ${JSON.stringify(f.box ?? f.tone ?? '')}`; if (d.eased?.includes(mark)) return 0;
   const own = [f.chain ?? []].flat(); for (const { name, parent, count, ...o } of own) if (!rig.has(name + 0)) rig.chain(name, parent, Array.from({ length: count + 1 }, (_, i) => rig.at(parent).map((x, k) => x + (k === 1 ? -0.1 * i : 0) + (k !== 1 ? (o.radial?.[k] ?? 0) * 0.1 : 0))), o);
@@ -57,7 +60,8 @@ export function hang(d, wish, rig) {
     const own = mid.map((p) => from(Math.atan2(p[0] - axis[0], p[2] - axis[1]))).sort((x, y) => x - y), [lo, hi] = [0.08, 0.92].map((k) => own[Math.floor(own.length * k)]), [a, b] = [Math.min(...wide), Math.max(...wide)];
     wide.forEach((x, i) => { azimuth[i] = front + lo + ((hi - lo) * (x - a)) / (b - a || 1); });
   } }
-  const lines = chains.map((c, i) => {
+  const seat = `${name} ${mark}`, seated = seats.get(seat); if (seated) { azimuth.splice(0, azimuth.length, ...seated.azimuth); axis.splice(0, 2, ...seated.axis); }
+  const lines = seated?.lines ?? chains.map((c, i) => {
     if (f.path) return f.path[i]; const n = c.count; let bottom = low; if (level !== 'rope') { const step = (f.top - low) / 40; while (bottom < f.top - step * 8 && !surface(i, bottom + 1e-4)) bottom += step; }
     const line = []; for (let k = 0; k <= n; k++) { const y = f.top + (bottom - f.top) * (k / n); let q = null; for (let j = 0; j < 16 && !q; j++) q = surface(i, y + (j & 1 ? -1 : 1) * (Math.ceil(j / 2) * 0.008 + 1e-4)); line.push(q ? [q[0], y, q[2]] : null); }
     const known = line.find(Boolean); if (!known) throw new Error(`${c.name}: kein Stoff in dieser Richtung`); let was = known; return line.map((q, k) => (was = q ?? [was[0], f.top + (bottom - f.top) * (k / n), was[2]]));
@@ -68,7 +72,7 @@ export function hang(d, wish, rig) {
   }));
   if (own.length) fit.chains = [...(fit.chains ?? []).filter((c) => !own.some((o) => o.name === c.name)), ...own];
   fit.tips = { ...fit.tips }; chains.forEach((c, i) => { fit.tips[c.name] = lines[i][c.count].map(round5); });
-  if (f.legs) fit.legs = f.legs; else if (chains.some((c) => rig.names[c.parent] === 'hips')) {
+  if (f.legs ?? seated?.legs) fit.legs = f.legs ?? seated.legs; else if (chains.some((c) => rig.names[c.parent] === 'hips')) {
     // Beine unter dem Stoff: gemessen an dem, was von ihnen zu sehen ist
     const girth = (parts, least, usual) => { const far = []; for (let v = 0; v < d.n; v++) { if (spots.has(d.place[v])) continue; let k = 0; for (let j = 1; j < 4; j++) if (d.skinWeight[v * 4 + j] > d.skinWeight[v * 4 + k]) k = j; const hit = parts.find(([a]) => a === d.bones[d.skinIndex[v * 4 + k]]); if (!hit || P[v * 3 + 1] > f.top) continue; const [a, b] = hit.map((n) => rig.at(n)), e = b.map((x, i) => x - a[i]), q = a.map((x, i) => P[v * 3 + i] - x), t = clamp(e.reduce((s, x, i) => s + x * q[i], 0) / e.reduce((s, x) => s + x * x, 0)); far.push(Math.hypot(...q.map((x, i) => x - e[i] * t))); } return far.length < 12 ? usual : round5(clamp(far.sort((a, b) => a - b)[Math.floor(far.length * 0.7)], least, 0.13)); };
     fit.legs = [girth([['legL', 'shinL'], ['legR', 'shinR']], 0.07, 0.095), girth([['shinL', 'footL'], ['shinR', 'footR']], 0.05, 0.065), girth([['footL', 'toeL'], ['footR', 'toeR'], ['toeL', 'footL'], ['toeR', 'footR']], 0.045, 0.06)];
@@ -93,6 +97,8 @@ export function hang(d, wish, rig) {
   };
   const share = new Map(); // Anteil je Ort
   for (const [q, p] of at) { const down = level === 'path' ? Math.min(...chains.map((_, i) => { const r = along(i, p), k = Math.min(lines[i].length - 2, Math.floor(r)); return Math.hypot(...lines[i][k + 1].map((x, a) => x - lines[i][k][a])) * r; }).map((x) => -x)) * -1 : f.top - p[1]; share.set(q, most * rise(down / soft)); }
+  seats.set(seat, { lines, azimuth: [...azimuth], axis: [...axis], legs: fit.legs });
+  if (f.idle) fit.idle = [...new Set([...(fit.idle ?? []), ...rig.chains.filter((c) => matching(f.idle)(c.name)).map((c) => c.name)])];
   if (f.seam) { // mit dem Körper verwachsen: Die Naht bleibt, wo sie ist, sonst zöge das Haar das Kleid mit
     const rest = []; for (let v = 0; v < d.n; v++) if (!spots.has(d.place[v])) rest.push([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]);
     for (const [q, p] of at) { let near = Infinity; for (const r of rest) near = Math.min(near, Math.hypot(p[0] - r[0], p[1] - r[1], p[2] - r[2])); share.set(q, share.get(q) * rise(near / f.seam)); }
