@@ -21,7 +21,7 @@ export class Space {
   /** in diesem Bild bereits vergebene Felder */ private taken: Rect[] = []; private n = 0; private px = 0; private py = 0;
   /** Der zuletzt gesetzte Randpfeil fand keinen freien Platz */ cramped = false;
   /** in diesem Bild gesetzte Randpfeile */ private marks: Spot[] = []; private m = 0;
-  /** in diesem Bild fest belegt: hier weicht jede Schrift, auch Namen */ private firm: Rect[] = []; private fn = 0;
+  /** in diesem Bild fest belegt: hier weicht jede Schrift, auch Namen */ private firm: Rect[] = []; private fn = 0; /** was in diesem Bild so belegt ist */ get marked(): readonly Rect[] { return this.firm.slice(0, this.fn); }
   begin() { this.n = this.m = this.fn = 0; }
   /** Zahl der vergebenen Felder; Zurücksetzen gibt später vergebene wieder frei */ get used() { return this.n; } set used(n: number) { this.n = n; }
   hold(x: number, y: number, w: number, h: number) { const r = (this.firm[this.fn] ??= { x0: 0, y0: 0, x1: 0, y1: 0 }); this.fn++; r.x0 = x - w / 2; r.x1 = x + w / 2; r.y0 = y - h; r.y1 = y; }
@@ -169,7 +169,8 @@ export function titleFits(s: Space, lines: readonly Rect[], avoid: readonly Rect
 /** Fester Platz für die Worte eines Bosses, neben dem nichts frei ist: mittig in der ersten freien Zeile unter den Leisten. Darf Körper verdecken, aber weder Anzeigen noch andere Rufe (`held` wie bei `perch`: Mitte unten, Breite, Höhe). */
 export function underBars(s: Space, o: Spot, w: number, h: number, held: readonly Rect[]): boolean {
   const calls = held.map((c) => ({ x0: c.x0 - c.x1 / 2, x1: c.x0 + c.x1 / 2, y0: c.y0 - c.y1, y1: c.y0 }));
-  const x0 = (s.w - w) / 2, y0 = s.safe.t + 4, dy = titleFits(s, [{ x0, x1: x0 + w, y0, y1: y0 + h }], [...calls, ...s.rects.filter((r) => r.text)], s.h * 0.6); if (dy === null) return false; o.x = s.w / 2; o.y = y0 + dy + h; return true;
+  const x0 = (s.w - w) / 2, y0 = s.safe.t + 4, line = [{ x0, x1: x0 + w, y0, y1: y0 + h }], known = [...calls, ...s.rects.filter((r) => r.text)], reach = s.h * 0.6;
+  /* neben Randpfeilen und Ringen, sonst wenigstens auf keiner Leiste */ const dy = titleFits(s, line, [...known, ...s.marked], reach) ?? titleFits(s, line, known, reach); if (dy === null) return false; o.x = s.w / 2; o.y = y0 + dy + h; return true;
 }
 /** Platz für einen Ruf: über dem Kopf, sonst neben der Figur, zuletzt darunter. `last` = bisherige Lage (bleibt möglichst), −1 = keine. */
 export interface Body { x: number; y: number; w: number; h: number }
@@ -216,6 +217,6 @@ export function perch(s: Space, o: Spot, p: Perch, b: Body, w: number, h: number
     const at = { x: ax, y: ay + b.h, w: b.w, h: b.h }; let side = p.side < 0 ? -1 : besideBody(s, o, at, w + 24, h + 16, p.side); if (side >= 0) o.y -= 8; /* mit Luft ringsum, damit sie nicht gleich wieder weichen muss */ else side = besideBody(s, o, at, w, h, p.side);
     if (side >= 0) { p.side = side; p.tx = o.x - ax; p.ty = o.y - ay; p.worn = slip = 0; edge = p.ty; if (p.seen <= 0) { p.x = p.tx; p.y = p.ty; } } else if (hit === 1) p.worn = 0; /* nirgends besser */ else p.side = -1;
   }
-  const k = 1 - Math.exp(-dt * (slip ? 14 : 7)); p.x += (p.tx - p.x) * k; if (slip && (p.y - edge) * slip < 0) p.y = edge; p.y += ((slip ? edge + slip : p.ty) - p.y) * k; p.seen = between(p.seen + (p.side >= 0 && !(hit === 2 && p.worn > 0.35) ? dt : -dt) * 8, 0, 1); put(p.x, p.y);
+  const k = 1 - Math.exp(-dt * (slip ? 14 : 7)); p.x += (p.tx - p.x) * k; if (slip && (p.y - edge) * slip < 0) p.y = edge; p.y += ((slip ? edge + slip : p.ty) - p.y) * k; p.seen = between(p.seen + (p.side >= 0 && !(hit === 2 && p.worn > 0.35) ? dt * 8 : -dt * 12) /* schneller weg als da: Unter einem Ortsnamen soll nichts stehen bleiben */, 0, 1); put(p.x, p.y);
   const m = s.own, over = !!m && Math.abs(o.x - m.x) < (w + m.w) / 2 - 4 && o.y > m.y - m.h + 4 && o.y - h < m.y - 4; p.thin += ((over ? 0.28 : 1) - p.thin) * (1 - Math.exp(-dt * 12)); return p.side >= 0;
 }
