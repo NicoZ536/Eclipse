@@ -129,7 +129,7 @@ class LinnSet extends SetBase {
   private hang(s: number, k: (v: number) => number, live: number, hold: number) {
     this.curtain[s < 0 ? 0 : 1]!.shape((u, v, o) => {
       const w = k(v), f = folds(u, v), y = 2.92 - v * DROP, near = hold * Math.exp(-(((y - GRIP) / 0.3) ** 2)) * smooth(0.62, 1, u), deep = (0.03 + 0.085 * Math.min(1, v * 5)) * (1.25 - w * 0.55) * (1 - 0.8 * near);
-      o.set(WX + s * (WW + 0.32) - s * (u * 1.5 * w + deep * 0.32 * Math.sin(f * 2) + 0.035 * v * u * (1 - near) * Math.sin(v * 7 + live * 1.1)), y + 0.022 * v * Math.cos(f), Z0 + HANG + deep * Math.cos(f) + 0.025 * v * Math.sin(live * 0.9 + u * 4 + s)); });
+      o.set(WX + s * (WW + 0.32) - s * (u * 1.5 * w + deep * 0.14 * Math.sin(f * 2) + 0.035 * v * u * (1 - near) * Math.sin(v * 7 + live * 1.1)), y + 0.022 * v * Math.cos(f), Z0 + HANG + deep * Math.cos(f) + 0.025 * v * Math.sin(live * 0.9 + u * 4 + s)); });
   }
   private palms(c: ExtraCtx, t: number) {
     const n = this.n; if (n === 'ofen') { lay(c, 'R', along(c, 'R', 0.7), 1, [1, 0, 0.2]); lay(c, 'L', [-0.85, -0.45, 0.5]); } else if (n === 'schlitten') { lay(c, 'R', [-1, -0.2, 0.12], smooth(0, 0.7, t) * smooth(4, 3.4, t)); lay(c, 'L', [-0.5, -0.45, 0.7], smooth(3.9, 3.3, t)); const k = smooth(3.4, 4.1, t); carry(c, 'R', [0.5, 0.05, 0.85], k); carry(c, 'L', [-0.5, 0.05, 0.85], k); } else if (n === 'fenster') { const k = smooth(4.5, 3.95, t); carry(c, 'R', [0.5, 0.05, 0.85], k); carry(c, 'L', [-0.5, 0.05, 0.85], k); }
