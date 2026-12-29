@@ -12,7 +12,7 @@ import { PI, lerp, tuck, type Fn } from './bosses_b_parts';
 import { armBand, hoop, sleeve } from './npcs_parts';
 import { icicle, shard } from './enemies_d_glacier';
 import { ICE, change, drawTrunk, hanging, raw, ramp, ring, rollWeapon, size, store, trunkOf, type Row } from './wardens_b_kit';
-import { BATH_CLIPS, BATH_MOVES, bucketTip, bucketFull, ladleFull } from './wardens_b_bath_clips';
+import { WIEBKE, BATH_CLIPS, BATH_MOVES, bucketTip, bucketFull, ladleFull } from './wardens_b_bath_clips';
 
 
 const GOWN = cloth('#4f8087', '#386067', raw), GOWNL = cloth('#8fb5b4', undefined, raw), LINEN = cloth('#d9d2bd', '#bdb49e', { raw: true, noise: 0.12 }), HIDE = leather('#94694a', '#6d4a38', raw), HIDED = leather('#5e4438', '#4a362f', raw), COPPER = metal('#c98a5c', '#99603f', { ...raw, metal: 0.45 }), COPPERD = metal('#8a5a42', '#5f3e33', { ...raw, metal: 0.35 }), WOOD = leather('#b08c62', '#8a6844', { ...raw, noise: 0.35 }), IRON = metal('#78828e', '#58616e', { ...raw, metal: 0.35 });
@@ -127,12 +127,13 @@ export function bathWarden(detail: number): FigureModel {
   // Ruhe: Kelle über der Schulter ist zu bequem, sie hält sie bereit; dazwischen wringt sie die Finger oder klopft Eis von der Schürze
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t; if (c.clip) return; const w = Math.min(1, c.speed * 3), b = Math.sin(t * 1.7) * (c.phase > 1 ? 1.5 : 1); P[C.chest]! += -0.045 * b; P[C.spine]! += 0.015 * b + 0.04 * w; P[C.R + 1]! += 0.02 * b; P[C.head]! += 0.03 * Math.sin(t * 1.7 - 0.8); P[C.hipR + 2]! += 0.03 * Math.sin(t * 0.8) * (1 - w);
+    if (c.phase > 1) { const k = 1 - 0.6 * w, s = Math.sin(t * 1.3), q2 = Math.max(0, Math.sin(t * 0.7)) ** 8; P[C.hip + 1]! -= 0.05 * k; P[C.hip]! += 0.05 * s * k; P[C.hipR + 2]! += 0.06 * s * k; P[C.chest + 2]! -= 0.07 * Math.sin(t * 1.3 - 0.5) * k; P[C.L]! += 0.16 * k; P[C.L + 1]! += (0.1 - 0.06 * s) * k; P[C.R]! -= 0.06 * k; P[C.chest]! += (0.05 + 0.02 * Math.sin(t * 41)) * q2; P[C.head]! += 0.03 * Math.sin(t * 47) * q2; } // balanciert auf dem Eis, die Arme zur Seite, und schlottert
     const g = gesture(c, 5.5, 2.2), q = g.k; if (g.n % 2) { P[C.head + 1]! += 0.5 * q; P[C.head]! += 0.25 * q; P[C.L]! += 0.2 * q; P[C.L + 1]! += (0.34 + 0.05 * Math.sin(g.u * 26)) * q; P[C.chest + 2]! += 0.08 * q; } // schüttelt den Eimer und prüft das Wasser
     else { P[C.R + 1]! += (0.12 + 0.12 * Math.abs(Math.sin(g.u * 10))) * q; P[C.chest]! -= 0.06 * q; P[C.head + 1]! -= 0.4 * q; P[C.hip + 1]! += 0.02 * Math.sin(g.u * 20) * q; } // klopft mit der Kelle den Takt
   };
   return {
     key: 'bath_warden', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.05, bound: 3, tip: [0, 0, TIP + R * 0.8], extra, life, clips: BATH_CLIPS, moves: BATH_MOVES, dissolve: '#bfe6f2', wind: 0.9, opts: { grip2: -0.38, wide: 0.08, toeOut: 0.28 },
-    stance: { hip: [0, -0.06, 0], hipR: [0.02, 0.1, 0.03], spine: [0.05, -0.04, -0.02], chest: [0.04, -0.06, -0.03], head: [-0.04, 0, 0.03], R: [-0.42, -0.5, 0.52], dR: [-0.12, 0.02, 0.98], L: [0.42, -0.72, 0.36], dL: [0, 0.2, 1], two: 0, fR: [-0.04, 0, -0.08], fL: [0.05, 0, 0.14] },
+    stance: WIEBKE,
     gait: { swing: 0.18, swingR: 0.05, sway: 1.5, bob: 1.3, stride: 0.8, lean: 0.8, lift: 0.9 },
   };
 }
