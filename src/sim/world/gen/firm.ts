@@ -16,7 +16,7 @@ import { flood, reached, walkMask } from './walk';
 const OWN: Partial<Record<PropKind, number>> = { woodpile: 0.8, sacks: 0.7, blocks: 0.7, boat: 0.8, easel: 0.35, feast: 0.8, stairs: 1 };
 /** Reicht das Modell bis über die Knie? Flaches überschreitet man */
 const high = (p: PropPlacement) => { const s = shapeOf(p.kind, p.variant); return !!s && p.scale >= 0.6 && s.bits.some((b) => b > 1); };
-const HERO = 0.55, /** so viel Luft bleibt vor allem, was man benutzt */ HAND = 0.35, /** und am Startplatz */ START = 1.6, /** Winkel bis zu dieser Zahl halber Meterfelder */ NOOK = 32;
+const HERO = 0.55, /** so viel Luft bleibt vor allem, was man benutzt */ HAND = 0.35, /** an Tüchern und Läden, wo man im Kampf steht */ COVER = 1.25, /** und am Startplatz */ START = 1.6, /** Winkel bis zu dieser Zahl halber Meterfelder */ NOOK = 32;
 
 /** Wer diese bedient, steht davor und tritt zur Seite */ const WORK = /^(sun_|stand_mirror|crank$)/;
 
@@ -25,10 +25,11 @@ export function firm(m: LevelMap): LevelMap {
   const solid = (p: PropPlacement) => !!m.solid[Math.floor(p.z) * m.w + Math.floor(p.x)], size = (p: PropPlacement) => (p.collide > 0 || p.soft || p.hidden || p.kind === 'rubble' /* Schutt übersteigt man */ || solid(p) || !high(p) || arenas.some((r) => hypot(p.x - r.x, p.z - r.z) < r.r) ? 0 : (OWN[p.kind] ?? (COLLIDERS[p.kind] || p.kind in COLLIDE ? COLLIDE[p.kind] ?? 0 : 0)) * p.scale);
   const things = m.interactables, tracks = things.flatMap((i) => (i.data.track ? [i.data.track as { ax: number; az: number; bx: number; bz: number }] : []));
   /** Was jemand anfasst; Spuren am Boden, Zerbrechliches und Treibgut dürfen neben Säcken liegen */ const used = things.filter((i) => !(i.kind === 'beat' && i.data.pts) && i.kind !== 'breakable' && i.kind !== 'flotsam' && i.kind !== 'boat');
+  /** Vor Tuch und Laden: wo man steht, um sie zu öffnen */ const covers = things.flatMap((i) => (i.kind === 'sun_cloth' ? [i] : i.kind === 'sun_shutter' ? [{ x: i.x + exact.sin(i.rot) * COVER, z: i.z + exact.cos(i.rot) * COVER }] : []));
   const onTrack = (x: number, z: number) => tracks.some((t) => { const dx = t.bx - t.ax, dz = t.bz - t.az, u = Math.min(1, Math.max(0, ((x - t.ax) * dx + (z - t.az) * dz) / (dx * dx + dz * dz || 1))); return hypot(x - t.ax - dx * u, z - t.az - dz * u) < 2.4; });
   /** Punkte der Fußspuren: Der gezeigte Weg bleibt frei */ const steps = things.flatMap((i) => (i.kind === 'beat' && Array.isArray(i.data.pts) ? trail(i.data.pts as number[]) : []));
   /** Am Ufer der See streift sonst das Boot daran entlang */ const quay = (p: PropPlacement) => { if (m.regionId !== 'mistsea') return false; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const i = (Math.floor(p.z) + dz) * m.w + Math.floor(p.x) + dx; if (m.solid[i] && m.fill[i] === SOLID.water) return true; } return false; };
-  const fits = (p: PropPlacement) => { const own = bodiesOf(p); return own.length > 0 && !quay(p) && !onTrack(p.x, p.z) && own.every((b) => bodyDist(b, m.spawn.x, m.spawn.z) > START && used.every((i) => bodyDist(b, i.x, i.z) > (WORK.test(i.kind) ? 2.6 : HAND)) && steps.every((q) => bodyDist(b, q.x, q.z) > HERO)); };
+  const fits = (p: PropPlacement) => { const own = bodiesOf(p); return own.length > 0 && !quay(p) && !onTrack(p.x, p.z) && own.every((b) => bodyDist(b, m.spawn.x, m.spawn.z) > START && used.every((i) => bodyDist(b, i.x, i.z) > (WORK.test(i.kind) ? 2.6 : HAND)) && covers.every((i) => bodyDist(b, i.x, i.z) > COVER) && steps.every((q) => bodyDist(b, q.x, q.z) > HERO)); };
   const road = roads(m), clear = (p: PropPlacement) => bodiesOf(p).every((b) => { const d = b.r + HERO + 0.1, x0 = Math.min(b.x, b.x + b.dx) - d, x1 = Math.max(b.x, b.x + b.dx) + d, z0 = Math.min(b.z, b.z + b.dz) - d, z1 = Math.max(b.z, b.z + b.dz) + d; for (let j = Math.floor(z0 * 2); j <= z1 * 2; j++) for (let i = Math.floor(x0 * 2); i <= x1 * 2; i++) if (road[j * m.w * 2 + i] && bodyDist(b, (i + 0.5) / 2, (j + 0.5) / 2) < HERO + 0.1) return false; return true; });
   const next = new Map<number, PropPlacement>(); m.props.forEach((p, n) => { const collide = size(p); if (collide <= 0) return; const q = { ...p, collide }; if (fits(q) && clear(q)) next.set(n, q); }); if (!next.size) return m;
   const build = () => ({ ...m, props: m.props.map((p, n) => next.get(n) ?? p) });

@@ -38,14 +38,14 @@ const sought = (i: LevelMap['interactables'][number]) => i.kind !== 'breakable' 
 const loot = (i: LevelMap['interactables'][number]) => (i.kind === 'resource' || i.kind === 'lore') && !i.data.event;
 /** Steht Hohes zwischen der Kamera und einem Ziel, tritt seine niedrige Fassung an die Stelle, ohne Platz dafür entfällt es. Bauten bleiben, Wahrzeichen weichen nur dem, was man bedienen muss; Fundstücke rücken in `atHand` selbst beiseite. */
 const worked = (i: LevelMap['interactables'][number]) => i.kind === 'beat' || i.kind === 'quest';
-function reveal(m: LevelMap): LevelMap {
+function reveal(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   const goals = m.interactables.filter(sought), to = new Map<PropPlacement, PropPlacement | null>();
   for (const g of goals) {
     const by: { p: PropPlacement; bits: number }[] = []; let all = 0;
     for (const p of m.props) { if (p.hidden || !(p.kind in LOW) || Math.abs(p.x - g.x) > 9 || Math.abs(p.z - g.z) > 9 || (Math.abs(p.x - g.x) < 0.3 && Math.abs(p.z - g.z) < 0.3)) continue; const q = to.has(p) ? to.get(p) : p, s = q && propSpot(q), bits = s ? veil(g, s) : 0; if (bits) { by.push({ p, bits }); all |= bits; } }
     if (veiled(all) <= LOST) continue;
     for (const { p } of by.sort((a, b) => veiled(b.bits) - veiled(a.bits))) {
-      if (FIXED.test(p.kind) || (LANDMARKS.has(p) && !worked(g)) || goals.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) continue;
+      if (!only(p) || FIXED.test(p.kind) || (LANDMARKS.has(p) && !worked(g)) || goals.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) continue;
       const kind = LOW[p.kind], scale = Math.min(1.1, p.scale), low = kind ? { ...p, kind, scale, collide: p.collide > 0 ? (COLLIDE[kind] ?? 0) * scale : 0 } : null, s = low && propSpot(low);
       to.set(p, s && veiled(veil(g, s)) <= LOST && !m.interactables.some((i) => { const t = thingSpot(i); return !!t && close(s, t) > TOUCH; }) && !m.props.some((o) => { if (o === p || o.hidden || Math.abs(o.x - p.x) > 8 || Math.abs(o.z - p.z) > 8) return false; const t = propSpot(o, true); return !!t && apart(s, t) && close(s, t) > TOUCH; }) ? low : null);
       all = 0; for (const o of by) { const q = to.has(o.p) ? to.get(o.p) : o.p, t = q && propSpot(q); if (t) all |= veil(g, t); } if (veiled(all) <= LOST) break;
@@ -78,19 +78,19 @@ function atHand(m: LevelMap): LevelMap {
   }
   return to.size ? { ...m, ...(body.size ? { props: m.props.map((p) => { const i = body.get(p), at = i && to.get(i); return at ? { ...p, ...at } : p; }) } : {}), interactables: m.interactables.map((i) => ({ ...i, ...to.get(i) })) } : m;
 }
-export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(moored(beds(poles(brim(foothold(reveal(next))))))); };
+export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(moored(beds(poles(brim(foothold(reveal(next, o.only), o.only), o.only), o.only), o.only), o.only)); };
 
 /** An der Kette läuft um jede Plattform ein Geländer. Was auf der Kante steht, drängt es hinaus in die Luft oder reißt eine Lücke: Kleines Gut rückt bis hinter die Schiene. */
 const RAIL = 0.5, CURB = [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]] as const;
 /** Gehört ans Ufer oder wächst dort */ const SHORE = /^(boat|boat_wreck|reeds|kelp|coral|arch|arch_broken|sun_gate|stilt_hut|ship_stern|ship_rib|mooring|sea_stack|driftwood|rock|rubble|bones|shells|vines|fern|bush|roots|fence|wall_ruin|portcullis|tree_.*|crystal_.*)$/;
-function brim(m: LevelMap): LevelMap {
+function brim(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   const pools = m.regionId === 'sanctum' || m.regionId === 'mistsea'; if (m.regionId !== 'skychain' && !pools) return m; const abyss = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return !!m.solid[i] && m.fill[i] === SOLID.void; };
   /** Becken haben eine gemauerte Schwelle: Dort steht etwas ganz drinnen oder ganz draußen */ const wet = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return m.solid[i] ? (m.fill[i] === SOLID.water ? 1 : 0) : m.ground[i] === GROUND.shallow ? 1 : 2; };
   const astride = (s: Spot) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; let seen = 0; for (let i = 0; i < S.bits.length && seen !== 3; i++) if (S.bits[i]! & 1) { const x = s.x + S.xs[i]! * c + S.zs[i]! * n, z = s.z + S.zs[i]! * c - S.xs[i]! * n; for (const [a, b] of CURB) seen |= wet(x + a, z + b); } return seen === 3; };
   const near = pools ? astride : (s: Spot) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; for (let i = 0; i < S.bits.length; i++) { if (!(S.bits[i]! & 3)) continue; const x = s.x + S.xs[i]! * c + S.zs[i]! * n, z = s.z + S.zs[i]! * c - S.xs[i]! * n; for (const [a, b] of [[0, 0], [RAIL, 0], [-RAIL, 0], [0, RAIL], [0, -RAIL]] as const) if (abyss(x + a, z + b)) return true; } return false; };
   const home = (p: { x: number; z: number }) => !m.solid[Math.floor(p.z) * m.w + Math.floor(p.x)], props = m.props.map((p) => (p.hidden ? null : propSpot(p, true))), things = m.interactables.map((i) => thingSpot(i)), all = new Around(), late: { s: Spot; put: (x: number, z: number) => void }[] = [];
   const to = new Map<number, PropPlacement | null>(), moved = new Map<LevelMap['interactables'][number], { x: number; z: number }>(), used = m.interactables.filter((i) => i.kind !== 'breakable');
-  props.forEach((s, n) => { const p = m.props[n]!; if (!s) return; if (home(p) && !SPANS.test(p.kind) && s.shape.reach * s.scale < (pools ? 2.4 : 1.7) && !(pools && SHORE.test(p.kind)) && !used.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3) && near(s)) late.push({ s, put: (x, z) => to.set(n, { ...p, x, z }) }); else all.add(s); });
+  props.forEach((s, n) => { const p = m.props[n]!; if (!s) return; if (only(p) && home(p) && !SPANS.test(p.kind) && s.shape.reach * s.scale < (pools ? 2.4 : 1.7) && !(pools && SHORE.test(p.kind)) && !used.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3) && near(s)) late.push({ s, put: (x, z) => to.set(n, { ...p, x, z }) }); else all.add(s); });
   things.forEach((s, n) => { const i = m.interactables[n]!; if (!s) return; if ((i.kind === 'breakable' || i.kind === 'resource' || i.kind === 'lore') && !i.data.event && home(i) && (near(s) || used.some((o) => o !== i && o.kind === 'landing' && jammed(s, thingSpot(o)!)))) late.push({ s, put: (x, z) => moved.set(i, { x, z }) }); else all.add(s); }); if (!late.length) return m;
   for (const { s, put } of late) { const { x, z } = s; let ok = false; for (const r of s.thing ? [...INCHES, 1.7, 2.3, 3] : INCHES) { for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; ok = home(s) && !near(s) && all.free(s, HINT); } if (ok) break; } if (ok) put(s.x, s.z); else { s.x = x; s.z = z; } all.add(s); }
   /* Kein Stück darf beim Rücken einen Durchgang zustellen: Dann bleibt alles Feste, wo es stand */ if ([...to].some(([n]) => m.props[n]!.collide > 0)) {
@@ -100,19 +100,19 @@ function brim(m: LevelMap): LevelMap {
   const next = to.size ? swap(m, to) : m; return moved.size ? { ...next, interactables: next.interactables.map((i) => ({ ...i, ...moved.get(i) })) } : next;
 }
 /** Bewuchs darf ineinander wachsen, eingefasste Beete nicht: Ein verstreutes, das in ein anderes ragt, entfällt. Schilf wächst nicht mitten aus Dielen. */
-function beds(m: LevelMap): LevelMap {
+function beds(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   const kept: Spot[] = [], gone = new Map<number, null>(), planks = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return !m.solid[i] && m.ground[i] === GROUND.wood; };
-  m.props.forEach((p, n) => { if ((p.kind === 'reeds' || p.kind === 'kelp') && !p.hidden && [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([a, b]) => planks(p.x + a!, p.z + b!))) { gone.set(n, null); return; } const s = p.kind === 'flower_bed' && !p.hidden ? propSpot(p, true) : null; if (!s) return; if (kept.some((o) => close(o, s) > 0.12)) gone.set(n, null); else kept.push(s); });
+  m.props.forEach((p, n) => { if ((p.kind === 'reeds' || p.kind === 'kelp') && !p.hidden && only(p) && [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([a, b]) => planks(p.x + a!, p.z + b!))) { gone.set(n, null); return; } const s = p.kind === 'flower_bed' && !p.hidden ? propSpot(p, true) : null; if (!s) return; if (only(p) && kept.some((o) => close(o, s) > 0.12)) gone.set(n, null); else kept.push(s); });
   return gone.size ? swap(m, gone) : m;
 }
 /** Ein Boot, das im Becken schwimmt, liegt nicht mit dem Rumpf auf dessen Kante: Es rückt ganz ins Wasser, in kleinen Becken ist es ein kleineres. */
 const CURBS = 0.35;
-function moored(m: LevelMap): LevelMap {
+function moored(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   if (m.regionId !== 'sanctum' && m.regionId !== 'mistsea') return m;
   const deep = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return !!m.solid[i] && m.fill[i] === SOLID.water; }, to = new Map<number, PropPlacement>(), others = m.props.flatMap((p) => (p.kind === 'boat' || p.hidden || loose(p.kind) ? [] : propSpot(p, true) ?? []));
   const dry = (s: Spot) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; let on = 0; for (let i = 0; i < S.bits.length; i++) if (S.bits[i]! & 7) { const x = s.x + S.xs[i]! * c + S.zs[i]! * n, z = s.z + S.zs[i]! * c - S.xs[i]! * n; /* samt der gemauerten Einfassung */ if (!deep(x - CURBS, z) || !deep(x + CURBS, z) || !deep(x, z - CURBS) || !deep(x, z + CURBS)) on++; } return on / S.bits.length; };
   m.props.forEach((p, n) => {
-    if (p.kind !== 'boat' || p.hidden || !deep(p.x, p.z)) return; const s = propSpot(p, true); if (!s || dry(s) < 0.02) return; const near = others.filter((o) => hypot(o.x - p.x, o.z - p.z) < 9);
+    if (p.kind !== 'boat' || p.hidden || !only(p) || !deep(p.x, p.z)) return; const s = propSpot(p, true); if (!s || dry(s) < 0.02) return; const near = others.filter((o) => hypot(o.x - p.x, o.z - p.z) < 9);
     for (const k of [1, 0.85, 0.72, 0.6]) for (const r of [0, 0.4, 0.8, 1.2, 1.7, 2.3]) for (let t = 0; t < (r ? TURNS : 1); t++) {
       const a = (t / TURNS) * Math.PI * 2; s.scale = p.scale * k; s.x = p.x + exact.sin(a) * r; s.z = p.z + exact.cos(a) * r; if (s.scale < 0.6 || dry(s) >= 0.02 || near.some((o) => jammed(o, s))) continue;
       to.set(n, { ...p, x: s.x, z: s.z, scale: s.scale, collide: p.collide * k }); return;
@@ -122,8 +122,8 @@ function moored(m: LevelMap): LevelMap {
 }
 /** Leinen und Wimpel stehen auf zwei dünnen Pfosten. Die Umrisse sind dafür zu grob: Hier darf kein Pfosten in einem Tisch, Bogen oder Bottich stecken, sonst rückt die ganze Leine oder entfällt. */
 const LINE = /^(bunting|laundry|lamp_line|cloth_line)$/;
-function poles(m: LevelMap): LevelMap {
-  const lines = m.props.flatMap((p, n) => (LINE.test(p.kind) && !p.hidden ? [n] : [])); if (!lines.length) return m;
+function poles(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
+  const lines = m.props.flatMap((p, n) => (LINE.test(p.kind) && !p.hidden && only(p) ? [n] : [])); if (!lines.length) return m;
   const spots = m.props.map((p) => (p.hidden || loose(p.kind) || p.kind === 'fur_rug' || p.kind === 'straw_mat' || p.kind === 'plinth' ? null : propSpot(p, true))), things = m.interactables.flatMap((i) => thingSpot(i) ?? []), to = new Map<number, PropPlacement | null>();
   const inside = (s: Spot, x: number, z: number) => { const c = exact.cos(s.rot) / (s.scale * SIZE), n = exact.sin(s.rot) / (s.scale * SIZE), dx = x - s.x, dz = z - s.z, u = Math.floor(dx * c - dz * n) - s.shape.x0, v = Math.floor(dx * n + dz * c) - s.shape.z0; return u >= 0 && v >= 0 && u < s.shape.w && v < s.shape.h && (s.shape.grid[v * s.shape.w + u]! & 7) > 0; };
   const feet = (s: Spot, all = 1) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape, out: { x: number; z: number }[] = []; for (let i = 0; i < S.bits.length; i++) if (S.bits[i]! & all) out.push({ x: s.x + S.xs[i]! * c + S.zs[i]! * n, z: s.z + S.zs[i]! * c - S.xs[i]! * n }); return out; };
@@ -138,10 +138,10 @@ function poles(m: LevelMap): LevelMap {
 /** Überspannt Löcher und Kanten mit Absicht oder hängt */ const SPANS = /^(chain_link|bridge_rail|jetty|boat|rail_track|lamp_line|bunting|cloth_line|laundry|nets|rift|great_nail|cargo_basket)$/;
 /** So viel seiner Standfläche darf über dem Abgrund liegen; wer weiter hinausragt, rückt bis hierhin auf festen Grund */ const HANG = 0.25, FIRM = 0.08;
 /** Festes, das zu einem guten Teil über einer Abbruchkante stünde, schwebte im Bild neben der Plattform: Es rückt auf den Grund oder entfällt. */
-function foothold(m: LevelMap): LevelMap {
+function foothold(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   const abyss = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return !!m.solid[i] && m.fill[i] === SOLID.void; }, open = (x: number, z: number) => abyss(x, z) && abyss(x + 0.15, z) && abyss(x - 0.15, z) && abyss(x, z + 0.15) && abyss(x, z - 0.15);
   const hang = (s: Spot) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; let all = 0, over = 0; for (let i = 0; i < S.bits.length; i++) { if (!(S.bits[i]! & 1)) continue; all++; const a = S.xs[i]!, b = S.zs[i]!; if (open(s.x + a * c + b * n, s.z + b * c - a * n)) over++; } return all ? over / all : 0; };
-  const loosely: number[] = [], spots = m.props.map((p, n) => { const s = p.hidden ? null : propSpot(p, true); if (s && p.collide > 0 && !SPANS.test(p.kind) && hang(s) > (p.kind in OPENWORK ? HANG / 2 : HANG) /* ein Bogen steht nur auf zwei Füßen */ && !m.interactables.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) loosely.push(n); return s; }); if (!loosely.length) return m;
+  const loosely: number[] = [], spots = m.props.map((p, n) => { const s = p.hidden ? null : propSpot(p, true); if (s && only(p) && p.collide > 0 && !SPANS.test(p.kind) && hang(s) > (p.kind in OPENWORK ? HANG / 2 : HANG) /* ein Bogen steht nur auf zwei Füßen */ && !m.interactables.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) loosely.push(n); return s; }); if (!loosely.length) return m;
   const all = new Around(); spots.forEach((s, n) => { if (s && !loosely.includes(n)) all.add(s); }); for (const i of m.interactables) { const s = thingSpot(i); if (s) all.add(s); } for (const g of m.gates) if (g.look !== 'tide') { const s = gateSpot(g); all.add({ ...s, shape: slab(s.shape.w * SIZE + 0.6, s.shape.h * SIZE + 0.6) }); }
   const to = new Map<number, PropPlacement | null>(), before = walked(m), used = m.interactables.filter((i) => nearby(m, before, i));
   for (const n of loosely) {

@@ -17,7 +17,8 @@ import { takenOf } from '../room';
 import { finalize, flood, makeWay, reached, walkMask } from '../validate';
 import { PLACES } from './places';
 
-/** Höhe des Streifens und Platz zum Kartenrand */ export const STRIP = 52;
+/** Raummitte ab der Oberkante des Streifens: Hinter den hohen Wänden liegt bis 19 m weit eine dunkle Masse (render/environment/borders/hallModels), sie darf nicht in die Karte darüber ragen */ const MID = 38;
+/** Höhe des Streifens samt Platz zum Kartenrand */ export const STRIP = MID + 26;
 export const annexOf = (map: LevelMap): MapRoom | undefined => map.rooms.find((r) => r.tags.includes('annex'));
 
 /** Hängt an eine fertige Karte eine Tür und den Ort dahinter. Findet sich kein guter Platz für die Tür, bleibt die Karte, wie sie ist. */
@@ -27,7 +28,7 @@ export function withDoor(map: LevelMap, want?: DoorId, o: { /** Alle dort sind s
   const door: Omit<Interactable, 'id' | 'progress'> = { kind: 'ice_door', x: at.x, z: at.z, rot: at.rot, radius: 1.3, state: 0, prompt: 'Vereiste Tür ansehen', hold: 0.8, roomId: at.room.id, data: { door: id } };
   map = { ...map, interactables: [...map.interactables, door] }; makeWay(map, [door]); map.interactables = map.interactables.filter((i) => i !== door);
   if (o.shut) return { ...map, interactables: [...map.interactables, { ...door, data: { door: id, shut: true } }] };
-  const p = PLACES[id], room: GenRoom = { id: map.rooms.length, type: 'secret', slot: 'fight', x: Math.round(map.w / 2), z: STRIP / 2, r: p.r, name: DOORS[id].name, links: [], depth: at.room.depth, tags: ['annex', `door:${id}`], core: 0, lock: false };
+  const p = PLACES[id], room: GenRoom = { id: map.rooms.length, type: 'secret', slot: 'fight', x: Math.round(map.w / 2), z: MID, r: p.r, name: DOORS[id].name, links: [], depth: at.room.depth, tags: ['annex', `door:${id}`], core: 0, lock: false };
   const c = new MapCanvas(map.w, STRIP, rng.fork(1), p.base, p.ground); c.stages = [room];
   // Die Tür liegt vorn im Bild; dorthin zeigt auch der einzige Ausgang des Raums.
   const out: Pt = { x: room.x, z: room.z + p.r - 1.6 }, way = [{ x: room.x, z: room.z }, out], plan: Plan = { w: map.w, h: STRIP, rooms: [room], links: [], start: room, boss: room, layout: id, byKey: {} };
