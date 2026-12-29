@@ -358,6 +358,7 @@
 /* ---- Tablet: Auftrag und Bossleiste zwischen Leben und Karte, der Bossname über den Tasten */
 .touch:not(.phone) .hud-tc{left:calc(var(--left) + 14.4rem);right:calc(var(--right) + 12.3rem);width:auto;transform:none}
 .touch:not(.phone) .intro:not(.at-top) .intro-band{bottom:calc(var(--touch-h,340px) + 1rem)}.touch:not(.phone) .intro.at-top .intro-band{top:var(--say-y,8rem)}
+/* schmal bleibt zwischen Joystick und Tasten kein Platz: Der Hinweis steht darüber */ @media (max-width:1040px){.touch:not(.phone) .hint{bottom:calc(var(--touch-h,340px) + 1rem)}}
 
 .touch:not(.phone) .bb-head{flex-wrap:wrap;text-align:center;white-space:normal;justify-content:center;gap:0 .8rem}
 /* ---- Telefon: Leben | Auftrag/Boss | Tasten, Minimap in einer Zeile */

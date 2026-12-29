@@ -36,7 +36,7 @@ for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
       await page.evaluate(([q, k]) => window.__app.updateSettings((s) => { s.quality = q; if (k) s.uiScale = k; }), [process.env.QUALITY ?? 'low', +(process.env.SCALE ?? 0)]);
       await SCENES[name](page, { width, height, touch: !!touch }); if (process.env.BG) await page.addStyleTag({ content: `#game{opacity:0!important}body{background:url(data:image/png;base64,${readFileSync(process.env.BG).toString('base64')}) center/cover!important}` });
       for (const now of [sz, ...then]) {
-        if (now !== sz) { const [w, h] = SIZES[now]; await page.setViewportSize({ width: w, height: h }); await page.addStyleTag({ content: `:root{${['l', 'r', 't', 'b'].map((k, i) => `--s${k}:${(process.env.SAFE === '0' ? null : SAFE[now])?.[i] ?? 0}px`).join(';')}}` }); await page.waitForTimeout(400); }
+        if (now !== sz) { const [w, h] = SIZES[now]; await page.evaluate(() => { for (const k of ['--sl', '--sr', '--st', '--sb']) document.documentElement.style.removeProperty(k); }); await page.setViewportSize({ width: w, height: h }); await page.addStyleTag({ content: `:root{${['l', 'r', 't', 'b'].map((k, i) => `--s${k}:${(process.env.SAFE === '0' ? null : SAFE[now])?.[i] ?? 0}px`).join(';')}}` }); await page.waitForTimeout(400); }
         await page.waitForTimeout(350);
         const found = await inspect(page, !!process.env.MORE, !!process.env.MORE);
         await page.screenshot({ path: `${dir}/${name}-${now}.png` }); console.log(`${name}-${now} ${((Date.now() - t0) / 1000).toFixed(1)} s`); for (const [what, where] of found) console.log(name, now, `${what}:`, where.join(' ; '));
