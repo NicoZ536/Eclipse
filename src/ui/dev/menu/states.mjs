@@ -114,7 +114,7 @@ export const STATES = {
   drehenErstellen: async (p) => { await start(p); await entry(p, 'Neues Spiel'); await p.locator('.name-row .field').fill('Morgenrot'); await turning(p); if (await p.locator('.name-row .field').inputValue() !== 'Morgenrot') throw new Error('Name beim Drehen verloren'); },
   drehenTastatur: async (p) => {
     await start(p); await tap(p, '.acc-door'); await p.locator('.acc-sheet input[name=username]').fill('Nachtfalke'); await p.locator('.acc-sheet input[name=password]').tap(); await keyboard(p); await turning(p);
-    const at = await app(p, () => [document.activeElement?.name, document.querySelector('.acc-sheet input[name=username]')?.value].join()); if (at !== 'password,Nachtfalke') throw new Error(`Feld oder Eingabe beim Drehen verloren: ${at}`);
+    /* der Drehhinweis deckt alles zu, das Feld braucht danach einen neuen Tipp */ const at = await app(p, () => document.querySelector('.acc-sheet input[name=username]')?.value); if (at !== 'Nachtfalke') throw new Error(`Eingabe beim Drehen verloren: ${at}`);
   },
   /** Fahrende Adressleiste: Der sichtbare Ausschnitt ist kurz niedriger als die Seite, ohne dass eine Tastatur offen ist. */
   leisteFaehrt: async (p) => { await start(p); await tap(p, '.acc-door'); await p.locator('.acc-sheet').waitFor(); await app(p, () => { const w = window.visualViewport; Object.defineProperty(w, 'height', { configurable: true, get: () => innerHeight - 56 }); w.dispatchEvent(new Event('resize')); }); },

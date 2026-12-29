@@ -12,7 +12,7 @@
 .select .screen-head,.create .screen-head{grid-column:1/-1}
 .class-list,.select-list{display:flex;flex-direction:column;gap:.55rem;align-self:center;min-height:0;max-height:100%}
 .class-row,.char-row{display:flex;align-items:center;gap:.8rem;text-align:left;padding:.65rem .8rem .65rem .55rem;background:var(--hatch-paper),#1d1928d9;border:0;border-left:3px double var(--edge);color:var(--mist);transition:background .15s}
-.class-row>span:nth-child(2),.char-row>span:nth-child(2){flex:1;min-width:0}
+.char-row{flex:none}/* lange Namen brechen um: Die Zeile wächst mit */.class-row>span:nth-child(2),.char-row>span:nth-child(2){flex:1;min-width:0}
 .class-row b,.char-row b{display:block;font:500 1.12rem/1.1 var(--display);color:var(--moon)}
 .class-row small,.char-row small{display:block;font-size:max(12px,.88rem);line-height:1.2;margin-top:.1rem}
 .class-row[aria-checked=true],.char-row[aria-pressed=true]{background:var(--hatch-paper),color-mix(in srgb,var(--c) 30%,#1d1928);border-left-color:var(--c)}
