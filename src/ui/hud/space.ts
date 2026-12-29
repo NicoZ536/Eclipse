@@ -199,27 +199,53 @@ export function cling(c: Spot, o: Spot, ax: number, ay: number, k: number) {
 }
 
 /** Platz einer Sprechblase über viele Bilder: `x`, `y` = Abstand zum Kopf, gleitet zu `tx`, `ty`. `side` siehe `besideBody`. */
-export interface Perch extends Spot { side: number; tx: number; ty: number; /** wie sehr der Platz schon stört, ab 1 zieht die Blase um */ worn: number; /** Deckkraft */ seen: number; /** 1 = deckt voll, weniger = der eigene Held steht dahinter und scheint durch */ thin: number }
-export const newPerch = (): Perch => ({ x: NaN, y: 0, side: -1, tx: 0, ty: 0, worn: 0, seen: 0, thin: 1 });
+export interface Perch extends Spot {
+  side: number; tx: number; ty: number; /** wie sehr der Platz schon stört, ab 1 zieht die Blase um */ worn: number; /** Deckkraft */ seen: number; /** 1 = deckt voll, weniger = der eigene Held steht dahinter und scheint durch */ thin: number;
+  /** wo sie im letzten Bild stand, und wo ihre Figur */ px: number; py: number; ax: number; ay: number; /** so lange kommt sie schon nicht an einer Anzeige vorbei */ stuck: number;
+}
+export const newPerch = (): Perch => ({ x: NaN, y: 0, side: -1, tx: 0, ty: 0, worn: 0, seen: 0, thin: 1, px: NaN, py: 0, ax: 0, ay: 0, stuck: 0 });
 const between = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/** Schnellstes Gleiten um eine Anzeige herum, Punkte je Sekunde; was die Figur selbst läuft, kommt dazu */ const GLIDE = 600;
+const near = { x: 0, y: 0 };
+/** Nächster Ort für eine Blase, die weder Anzeigen noch Tasten noch andere Blasen deckt. Der bisherige Ort zählt mit, damit sie nicht zwischen zwei gleich guten wechselt. */
+function clearSpot(s: Space, o: Spot, p: Perch, w: number, h: number, held: readonly Rect[]): boolean {
+  const l = s.pad + s.safe.l + w / 2, r = s.w - s.pad - s.safe.r - w / 2, t = s.pad + h, b = s.h - s.pad, { x, y } = o, old = p.seen > 0 && !Number.isNaN(p.px); let best = Infinity;
+  const xs = [x], ys = [y], add = (x0: number, y0: number, x1: number, y1: number) => { xs.push(x0 - w / 2, x1 + w / 2); ys.push(y0, y1 + h); };
+  if (old) { xs.push(p.px); ys.push(p.py); } for (const q of s.rects) add(q.x0, q.y0, q.x1, q.y1); for (const d of s.discs) add(d.x - d.r, d.y - d.r, d.x + d.r, d.y + d.r); for (const c of held) add(c.x0 - c.x1 / 2, c.y0 - c.y1, c.x0 + c.x1 / 2, c.y0);
+  for (const cx of xs) if (cx >= l && cx <= r) for (const cy of ys) if (cy >= t && cy <= b) {
+    const cost = Math.hypot(cx - x, cy - y) + (old ? 0.85 * Math.hypot(cx - p.px, cy - p.py) : 0); if (cost < best && s.clash(cx, cy, w, h, held) < 2) { best = cost; near.x = cx; near.y = cy; }
+  }
+  return best < Infinity;
+}
 /**
  * Hält eine Sprechblase ruhig an ihrer Figur. Sie sucht sich einmal einen Platz und behält ihn; läuft kurz jemand darunter durch, bleibt sie stehen.
- * Streift sie eine Leiste, rutscht sie ein Stück darunter; reicht das nicht, blendet sie nach einem Augenblick (0,11 s) aus und kommt am neuen Platz wieder. Erst wenn sie länger Leisten, Tasten oder andere Blasen (0,45 s) oder eine Figur (1,2 s) verdeckt, gleitet sie an einen besseren. Früher galt in jedem Bild
- * der gerade beste Platz: Beim Gehen sprang sie dadurch ständig von einer Seite auf die andere. `o` = Ort im Bild, `held` = Blasen dieses Bildes (Mitte unten, Breite, Höhe).
+ * Käme sie auf eine Leiste, eine Taste oder eine andere Blase, gleitet sie an deren Kante entlang, auch wenn die Figur dahinter oder außerhalb des Bildes läuft. Kommt sie dort nicht vorbei, blendet sie aus und am neuen Platz wieder ein: Sie springt nie sichtbar und deckt keine Anzeige.
+ * Erst wenn der Umweg lange groß bleibt (0,45 s) oder sie eine Figur verdeckt (1,2 s, beim eigenen Helden 0,6 s, denn dort scheint sie durch und ist kaum zu lesen), wechselt sie die Seite. `o` = Ort im Bild, `held` = Blasen dieses Bildes (Mitte unten, Breite, Höhe).
  */
 export function perch(s: Space, o: Spot, p: Perch, b: Body, w: number, h: number, dt: number, held: readonly Rect[]): boolean {
   const { safe, pad } = s, l = pad + safe.l, r = s.w - pad - safe.r, ax = between(b.x, l, r), ay = between(b.y - b.h, pad, s.h - pad); // außerhalb des Bildes zählt der Rand
   const put = (dx: number, dy: number) => { o.x = between(ax + dx, l + w / 2, r - w / 2); o.y = between(ay + dy, pad + h, s.h - pad); };
-  let hit: 0 | 1 | 2 = 2, slip = 0, edge = p.ty;
-  if (p.side >= 0) {
-    put(p.tx, p.ty); hit = s.clash(o.x, o.y, w, h, held); // eine Leiste streift sie nur: ein Stück ausweichen, statt die Seite zu wechseln
-    if (hit === 2) { const y = o.y, way = y < s.h / 2 ? 1 : -1; edge = y - ay; /* ab dem Bildrand gerechnet, sonst schluckt er das Rutschen */ for (let d = 2; d <= 34 && hit === 2; d += 2) { hit = s.clash(o.x, y + d * way, w, h, held); if (hit < 2) slip = (d + 2) * way; } }
-    p.worn = hit ? p.worn + dt / (hit === 2 ? 0.45 : slip ? 2.5 : 1.2) : Math.max(0, p.worn - dt * 2);
-  }
+  let hit: 0 | 1 | 2 = 2;
+  if (p.side >= 0) { put(p.tx, p.ty); hit = s.clash(o.x, o.y, w, h, held); const far = hit === 2 && Math.hypot(p.px - o.x, p.py - o.y) > 40; p.worn = hit ? p.worn + dt / (far ? 0.45 : hit === 2 ? 2.5 : p.thin < 0.5 ? 0.6 : 1.2) : Math.max(0, p.worn - dt * 2); }
   if (p.side < 0 || p.worn >= 1) {
     const at = { x: ax, y: ay + b.h, w: b.w, h: b.h }; let side = p.side < 0 ? -1 : besideBody(s, o, at, w + 24, h + 16, p.side); if (side >= 0) o.y -= 8; /* mit Luft ringsum, damit sie nicht gleich wieder weichen muss */ else side = besideBody(s, o, at, w, h, p.side);
-    if (side >= 0) { p.side = side; p.tx = o.x - ax; p.ty = o.y - ay; p.worn = slip = 0; edge = p.ty; if (p.seen <= 0) { p.x = p.tx; p.y = p.ty; } } else if (hit === 1) p.worn = 0; /* nirgends besser */ else p.side = -1;
+    if (side < 0) { put(0, -7); if (clearSpot(s, o, p, w, h, held)) { side = 0; o.x = near.x; o.y = near.y; } } // neben der Figur geht es nicht, etwa unten zwischen Joystick und Tasten: der nächste freie Ort im Bild
+    if (side >= 0) { p.side = side; p.tx = o.x - ax; p.ty = o.y - ay; p.worn = 0; if (p.seen <= 0) { p.x = p.tx; p.y = p.ty; } } else if (hit === 1) p.worn = 0; /* nirgends besser */ else p.side = -1;
   }
-  const k = 1 - Math.exp(-dt * (slip ? 14 : 7)); p.x += (p.tx - p.x) * k; if (slip && (p.y - edge) * slip < 0) p.y = edge; p.y += ((slip ? edge + slip : p.ty) - p.y) * k; p.seen = between(p.seen + (p.side >= 0 && !(hit === 2 && p.worn > 0.25) ? dt * 8 : -dt * 12) /* schneller weg als da: Unter einem Ortsnamen soll nichts stehen bleiben */, 0, 1); put(p.x, p.y);
+  const k = 1 - Math.exp(-dt * 7); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; put(p.x, p.y);
+  const lit = guard(s, o, p, Math.hypot(ax - p.ax, ay - p.ay) + GLIDE * dt, w, h, dt, held) && p.side >= 0; p.ax = ax; p.ay = ay; p.seen = between(p.seen + (lit ? dt * 8 : -dt * 12) /* schneller weg als da: Unter einem Ortsnamen soll nichts stehen bleiben */, 0, 1);
   const m = s.own, over = !!m && Math.abs(o.x - m.x) < (w + m.w) / 2 - 4 && o.y > m.y - m.h + 4 && o.y - h < m.y - 4; p.thin += ((over ? 0.28 : 1) - p.thin) * (1 - Math.exp(-dt * 12)); return p.side >= 0;
+}
+/** Führt die Blase vom letzten Ort zum gewünschten `o`, höchstens `step` weit und nie über eine Anzeige. false = sie soll ausblenden. */
+function guard(s: Space, o: Spot, p: Perch, step: number, w: number, h: number, dt: number, held: readonly Rect[]): boolean {
+  const free = (x: number, y: number) => s.clash(x, y, w, h, held) < 2, go = (x: number, y: number) => { o.x = p.px = x; o.y = p.py = y; }; let ok = free(o.x, o.y); if (!ok && (ok = clearSpot(s, o, p, w, h, held))) { o.x = near.x; o.y = near.y; }
+  if (p.seen <= 0 || Number.isNaN(p.px)) { p.stuck = 0; go(o.x, o.y); return ok; } if (!ok) { go(p.px, p.py); return false; }
+  const dx = o.x - p.px, dy = o.y - p.py, d = Math.hypot(dx, dy), f = d > step ? step / d : 1, x = p.px + dx * f, y = p.py + dy * f;
+  if (!free(p.px, p.py)) { // eine Anzeige oder eine andere Blase kam ihr in die Quere: Platz machen, aber nicht über die nächste Anzeige
+    if (s.clash(x, y, w, h, []) === 2 && s.clash(p.px, p.py, w, h, []) < 2) go(p.px, p.py); else go(x, y); return free(x, y) && p.px === x && p.py === y;
+  }
+  if (free(x, y)) { p.stuck = 0; go(x, y); return true; }
+  const sx = p.px + Math.sign(dx) * Math.min(Math.abs(dx), step), sy = p.py + Math.sign(dy) * Math.min(Math.abs(dy), step), a = Math.abs(dx) > 1 && free(sx, p.py), c = Math.abs(dy) > 1 && free(p.px, sy);
+  if (a && (!c || Math.abs(dx) > Math.abs(dy))) go(sx, p.py); else if (c) go(p.px, sy); else { p.stuck += dt; go(p.px, p.py); }
+  return p.stuck < 0.12;
 }

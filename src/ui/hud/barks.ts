@@ -5,7 +5,7 @@ import { h, setAlpha, setFlag, setPlace, setStyle, setVar } from '../core/dom';
 import { alive, bodyBox, heroColor, type HudFrame, type HudPart } from './frame';
 import { cling, newPerch, perch, underBars, type Perch, type Rect, type Spot } from './space';
 
-interface Caption { el: HTMLElement; id: number; t: number; w: number; h: number; /** ruhiger Platz an der Figur */ at: Perch; /** steht unter den Leisten: Ort im Bild */ bar: Spot | null; docked?: boolean }
+interface Caption { el: HTMLElement; id: number; t: number; w: number; h: number; /** ruhiger Platz an der Figur */ at: Perch; /** steht unter den Leisten: Ort im Bild */ bar: Spot | null; /** Deckkraft dort */ lit: number; docked?: boolean }
 export class Barks implements HudPart {
   readonly el = h('div.barks', { 'aria-live': 'polite' }); private list: Caption[] = []; private o: Spot = { x: 0, y: 0 }; private max: number;
   constructor(ui: Ui) { this.max = ui.phone ? 2 : 4; }
@@ -16,7 +16,7 @@ export class Barks implements HudPart {
   event(e: SimEvent, f: HudFrame) {
     if (e.type !== 'bark' || !e.text || f.busy || f.now < this.muted) return;
     if (f.stage) { this.waiting = [...this.waiting.filter((w) => w.e.actorId !== e.actorId), { e, until: f.now + 9 }].slice(-2); return; } const a = f.byId.get(e.actorId); if (!a) return;
-    let c = this.list.find((x) => x.id === e.actorId) ?? this.list.find((x) => x.t <= 0); if (!c) { if (this.list.length >= this.max) c = this.list.reduce((m, x) => (x.t < m.t ? x : m)); else { c = { el: h('p.bark'), id: 0, t: 0, w: 0, h: 0, at: newPerch(), bar: null }; this.list.push(c); this.el.append(c.el); } }
+    let c = this.list.find((x) => x.id === e.actorId) ?? this.list.find((x) => x.t <= 0); if (!c) { if (this.list.length >= this.max) c = this.list.reduce((m, x) => (x.t < m.t ? x : m)); else { c = { el: h('p.bark'), id: 0, t: 0, w: 0, h: 0, at: newPerch(), bar: null, lit: 0 }; this.list.push(c); this.el.append(c.el); } }
     c.id = e.actorId; c.t = 1.8 + Math.min(5, e.text.length * 0.055); c.el.replaceChildren(h('b', a.name), document.createTextNode(e.text)); const role = a.team === 'foes' ? 'foe' : a.id === f.me.id ? 'own' : 'ally'; for (const k of ['foe', 'own', 'ally']) setFlag(c.el, k, k === role); setFlag(c.el, 'boss', !!(a.boss ?? a.midboss)); if (role === 'ally') setVar(c.el, '--ally', heroColor(f, a.id));
     c.docked = false; setFlag(c.el, 'docked', false); setStyle(c.el, 'display', ''); c.w = c.el.offsetWidth; c.h = c.el.offsetHeight + 7; c.at = newPerch(); c.bar = null;
   }
@@ -32,9 +32,9 @@ export class Barks implements HudPart {
       if (c.t <= 0) continue; c.t -= f.dt; const a = f.byId.get(c.id); if (c.t <= 0 || !a || (a.dead && !a.midboss)) { c.t = 0; setStyle(c.el, 'display', 'none'); continue; }
       const b = body(a), big = !!(a.boss ?? a.midboss); if (a.team === 'foes' && !big) b.h += 24; // über dem Namensschild
       let shown = !c.bar && perch(space, o, c.at, b, c.w, c.h, f.dt, spots), x = o.x, y = o.y, seen = c.at.seen * c.at.thin; const keep = big || (!!f.s.state.run.prolog && a.team !== 'foes');
-      if (!shown && keep) { // Worte eines Bosses gehen nie verloren, die des Gefährten in der ersten Mission auch nicht: Er steht oft außerhalb des Bildes. Einmal unter den Leisten, bleiben sie dort ruhig stehen
+      if (!shown && keep && (c.bar || c.at.seen <= 0)) { // erst am alten Platz ausgeblendet, dann: Worte eines Bosses gehen nie verloren, die des Gefährten in der ersten Mission auch nicht: Er steht oft außerhalb des Bildes. Einmal unter den Leisten, bleiben sie dort ruhig stehen
         this.dock(c, big); // ohne Tafel und Namen, damit Boss und Warnflächen durchscheinen
-        if (underBars(space, o, c.w, c.h, spots)) { shown = true; seen = 1; c.bar ??= { x: NaN, y: 0 }; cling(c.bar, o, 0, 0, Number.isNaN(c.bar.x) ? 1 : 1 - Math.exp(-f.dt * 7)); x = c.bar.x; y = c.bar.y; } else c.bar = null;
+        if (underBars(space, o, c.w, c.h, spots)) { shown = true; if (!c.bar) { c.bar = { x: NaN, y: 0 }; c.lit = 0; } seen = c.lit = Math.min(1, c.lit + f.dt * 8); cling(c.bar, o, 0, 0, Number.isNaN(c.bar.x) ? 1 : 1 - Math.exp(-f.dt * 7)); x = c.bar.x; y = c.bar.y; } else c.bar = null;
       }
       if (shown) { space.claim(x, y, c.w + 6, c.h + 4); spots.push({ x0: x, y0: y, x1: c.w + 6, y1: c.h + 4 }); }
       if (seen > 0) { setPlace(c.el, x, y, ' translate(-50%,-100%)'); setFlag(c.el, 'away', !!c.bar || c.at.side > 0 || Math.abs(x - b.x) > c.w / 2 - 10 || Math.abs(y - (b.y - b.h - 7)) > 16); }

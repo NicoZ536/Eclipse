@@ -140,6 +140,15 @@ describe('HUD: Platzordnung', () => {
         const at = `${w}x${h} bei ${dx}, ${dy}`; expect(p.seen, at).toBe(1); expect(s.clash(o.x, o.y, w, h, []), at).toBe(0); expect(Math.hypot(o.x - b.x, o.y - (b.y - b.h)), at).toBeLessThan(230);
       }
     });
+    it('gleitet an Lebensleiste, Karte und Tasten entlang, statt darüber zu laufen, wenn die Figur am Bildrand oder außerhalb geht', () => {
+      const wide = () => { const s = new Space(); s.w = 852; s.h = 393; s.safe.l = s.safe.r = 59; for (const [x0, y0, x1, y1] of [[62, 4, 235, 51], [62, 54, 180, 76], [700, 4, 790, 92], [498, 4, 690, 48], [270, 4, 490, 32]] as const) s.rects.push({ x0, y0, x1, y1 }); s.discs.push({ x: 140, y: 300, r: 62 }, { x: 725, y: 310, r: 44 }, { x: 640, y: 340, r: 32 }, { x: 600, y: 285, r: 30 }, { x: 640, y: 230, r: 30 }, { x: 700, y: 215, r: 30 }, { x: 575, y: 215, r: 48 }); return s; };
+      const paths: Record<string, (t: number) => [number, number]> = { oben: (t) => [t * 150 - 50, -60], 'oben hinaus': (t) => [150, 300 - t * 80], links: (t) => [-80, t * 70], rechts: (t) => [930, t * 70], unten: (t) => [t * 150 - 50, 470], 'am oberen Rand': (t) => [180 + Math.sin(t * 2) * 90, 60 + Math.sin(t * 3) * 50] };
+      for (const fps of [30, 60]) for (const [name, at] of Object.entries(paths)) for (const [w, h] of [[170, 44], [224, 62]] as const) {
+        const s = wide(), p = newPerch(), o = { x: 0, y: 0 }; let over = 0, dark = 0, jump = 0, ox = NaN, oy = NaN; const n = 6 * fps;
+        for (let i = 0; i < n; i++) { const [x, y] = at(i / fps); s.begin(); perch(s, o, p, { x, y, w: 36, h: 58 }, w, h, 1 / fps, []); if (p.seen > 0.05 && s.clash(o.x, o.y, w, h, []) === 2) over++; if (i > fps / 4 && p.seen < 0.5) dark++; if (p.seen > 0.2 && !Number.isNaN(ox)) jump = Math.max(jump, Math.hypot(o.x - ox, o.y - oy) * fps); [ox, oy] = p.seen > 0.2 ? [o.x, o.y] : [NaN, NaN]; }
+        const what = `${name}, ${w}x${h}, ${fps} Bilder`; expect(over, what).toBe(0); expect(dark / n, what).toBeLessThan(0.1); expect(jump, what).toBeLessThan(1000);
+      }
+    });
     it('verschwindet weich, wenn nirgends Platz ist, und liegt nie auf einer anderen Blase', () => {
       const s = phone(), p = newPerch(), o = { x: 0, y: 0 }, b = { x: 196, y: 360, w: 36, h: 58 }, other = { x0: 196, y0: 295, x1: 170, y1: 44 }; s.begin(); expect(perch(s, o, p, b, 170, 44, 1 / 60, [])).toBe(true); s.begin(); s.claim(other.x0, other.y0, other.x1, other.y1);
       for (let i = 0; i < 100; i++) perch(s, o, p, b, 170, 44, 1 / 60, [other]); expect(s.clash(o.x, o.y, 170, 44, [other])).toBe(0); s.rects.push({ x0: -10, y0: -10, x1: 403, y1: 770 }); for (let i = 0; i < 60; i++) perch(s, o, p, b, 170, 44, 1 / 60, []); expect(p.seen).toBe(0);
