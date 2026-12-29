@@ -116,6 +116,11 @@ function appear(w: World, f: Fight, q: Waiting, heroes: Actor[]) {
     const x = room.x + Math.sin(a) * d, z = room.z + Math.cos(a) * d; if (solidAt(w.map, x, z)) continue;
     const near = Math.min(99, ...heroes.map((h) => dist(h.x, h.z, x, z))), sc = (near < 5 ? -50 + near : 0) + (back ? near : -near * 0.4) + w.rng.range(0, 4); if (sc > bs) { bs = sc; best = { x, z }; }
   }
+  // Rundum Grube oder Mauer: weiter am Kreis entlang suchen, denn die Raummitte ist oft genau da, wo die Helden stehen
+  if (bs === -Infinity) for (const d of [0.72, 0.5, 0.88, 0.3]) for (let k = 0; k < 24; k++) {
+    const a = base + (i / of) * Math.PI * 2 + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12), x = room.x + Math.sin(a) * room.r * d, z = room.z + Math.cos(a) * room.r * d; if (solidAt(w.map, x, z)) continue;
+    const near = Math.min(99, ...heroes.map((h) => dist(h.x, h.z, x, z))), sc = Math.min(near, 5) * 10 - k * 0.1; if (sc > bs) { bs = sc; best = { x, z }; }
+  }
   const a = w.spawnEnemy(s.id, best.x, best.z, { level: w.mem.level as number, elite: s.elite, look: visible ? 'none' : 'emerge', roomId: room.id }); if (!visible || f.active) a.mem.alert = true; f.ids.push(a.id); if (f.onSpawn) { a.mem.place = i; f.onSpawn(w, a, i); } if (q.hp) a.hp = a.stats.maxHp * q.hp; if (q.risen) a.mem.risen = true; if (a.boss) a.mem.den = { x: room.x, z: room.z, r: room.r };
 }
 /** Ein Platz wurde endgültig frei: Kommende Wellen schrumpfen auf das, was die Verbliebenen erwartet hätte. */
