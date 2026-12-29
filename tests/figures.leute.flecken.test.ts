@@ -16,6 +16,12 @@ const hex = (c: readonly number[]) => c.map((x) => Math.round(Math.min(1, Math.m
 type Box = readonly [readonly [number, number], readonly [number, number], readonly [number, number]];
 const mainBone = (d: MeshData, v: number) => { let k = 0; for (let i = 1; i < 4; i++) if (d.skinWeight[v * 4 + i]! > d.skinWeight[v * 4 + k]!) k = i; return d.bones![d.skinIndex[v * 4 + k]!]!; };
 const within = (d: MeshData, v: number, box: Box) => box.every(([lo, hi], k) => d.position[v * 3 + k]! >= lo && d.position[v * 3 + k]! <= hi);
+/** Die Kästen gelten für den Kopf, wie ihn die Vorlage hatte: Wo `straight` ihn gerade gerichtet hat (nachbessern.mjs), dreht das hier zurück */
+const unturned = (d: MeshData): MeshData => {
+  if (!d.straight) return d; const a = (-d.straight * Math.PI) / 180, c = Math.cos(a), n = Math.sin(a), h = d.bones!.indexOf('head') * 3, [ox, oz] = [d.rest![h]!, d.rest![h + 2]!], position = Float32Array.from(d.position);
+  for (let v = 0; v < d.n; v++) if (/^(head|x_|zopf)/.test(mainBone(d, v))) { const x = position[v * 3]! - ox, z = position[v * 3 + 2]! - oz; position[v * 3] = ox + x * c - z * n; position[v * 3 + 2] = oz + x * n + z * c; }
+  return { ...d, position };
+};
 /** Dreiecke der feinsten Stufe im Kasten in einer dieser Farben */
 const spots = (d: MeshData, tones: string[], box: Box) => { const T = d.lists[0]!; let n = 0; for (let t = 0; t < T.length; t += 3) { const v = T[t]!; if (within(d, v, box) && tones.some((c) => far(hex(d.looks[d.look[v]!]!.c), c) < 10)) n++; } return n; };
 
@@ -37,7 +43,7 @@ describe('Farbreste an den Leuten', () => {
     ['npc_brannoc', 'Haut in der Eisenhand', ['dca98f'], [[0.2, 0.45], [0.65, 1.0], [-0.2, 0.2]]], ['npc_guest_boathouse', 'rote Strähne im Bart', ['9c5030', 'a39a90'], [[-0.11, 0.11], [1.54, 1.69], [0.01, 0.2]]], ['npc_woodcutter2', 'bläulicher Fleck auf der Wange', ['d3c3b2'], [[0.05, 0.12], [1.52, 1.6], [0, 0.14]]], ['npc_guest_shepherd', 'braune Splitter am Bartrand', ['6e5138'], [[-0.14, 0.12], [1.46, 1.58], [0.01, 0.21]]],
     ['npc_woodcutter2', 'Ärmelsaum, der beim Umfärben blau blieb', ['6289a4', '2c3c4d'], [[-0.5, 0.5], [0.95, 1.35], [-0.5, 0.5]]],
   ];
-  for (const [id, what, tones, box] of CASES) it(`${id}: ${what}`, () => { for (const dir of ['data', 'close']) if (existsSync(path(dir, id))) expect(spots(read(dir, id), tones, box), dir).toBe(0); });
+  for (const [id, what, tones, box] of CASES) it(`${id}: ${what}`, () => { for (const dir of ['data', 'close']) if (existsSync(path(dir, id))) expect(spots(unturned(read(dir, id)), tones, box), dir).toBe(0); });
   it('Ysolde: kein Ärmelstoff hängt am Bein und ragt aus der Hüfte', () => { for (const dir of ['data', 'close']) { const d = read(dir, 'npc_ysolde'); let n = 0; for (let v = 0; v < d.n; v++) if (/^leg/.test(mainBone(d, v)) && d.position[v * 3 + 1]! > 0.58 && d.position[v * 3 + 1]! < 0.86 && Math.abs(d.position[v * 3 + 2]! + 0.05) < 0.08 && Math.hypot(d.position[v * 3]!, d.position[v * 3 + 2]!) > 0.29) n++; expect(n, dir).toBe(0); } });
   it('Kapitänin Runa: durch den Gehschlitz im Mantel sieht man nicht hindurch', () => {
     const d = read('data', 'fleet_captain'), T = d.lists[0]!, edges = new Set<string>(); for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) edges.add(`${d.place[T[t + k]!]},${d.place[T[t + ((k + 1) % 3)]!]}`);

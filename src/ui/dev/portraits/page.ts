@@ -24,10 +24,11 @@ const q = { ...qualityFor('high'), outline: 'hull' as const };
 export interface Shot { /** Kennung aus den Registern oder `npc_…` */ id: string; /** Drehung zum Betrachter */ yaw: number; /** sichtbarer Anteil der Höhe, vom Scheitel an */ part: number; /** Höhe des fertigen Bilds */ h: number; /** Höhe der Linien im Verhältnis zum fertigen Bild */ line: number }
 export const lists = () => ({ /** Zwischengegner haben eigene Bilder in public/gegner */ enemies: Enemies.all().filter((e) => !e.midboss).map((e) => ({ id: e.id as string, boss: !!e.boss })), mates: Companions.all().map((c) => c.id as string), heroes: Object.keys(HERO).map((k) => 'hero_' + k) });
 
-/** Läuft eine Sekunde an und hält dann erst an, wenn die Lider offen sind: Niemand blinzelt auf seinem Bildnis */
+/** Läuft eine Sekunde an und hält dann erst an, wenn die Lider offen sind und Corvins Münze in der Hand liegt: Niemand blinzelt auf seinem Bildnis */
 function openEyed(f: Figure, step: () => void) {
   const lid = new THREE.Vector3(), jaw = new THREE.Vector3(), gap = () => (f.bone?.('x_lid', lid) && f.bone('x_jaw', jaw) ? lid.distanceTo(jaw) : 0);
-  let open = 0; for (let i = 0; i < 60; i++) { step(); if (i > 15) open = Math.max(open, gap()); } for (let i = 0; i < 240 && gap() < open * 0.985; i++) step();
+  const flying = () => !!f.bone?.('x_coin', lid) && f.bone('handR', jaw) && lid.distanceTo(jaw) > 0.125;
+  let open = 0; for (let i = 0; i < 60; i++) { step(); if (i > 15) open = Math.max(open, gap()); } for (let i = 0; i < 240 && (gap() < open * 0.985 || flying()); i++) step();
 }
 function figureOf(id: string) {
   if (id.startsWith('npc_')) { const f = createNpcFigure(id.slice(4), q); openEyed(f, () => f.tick?.(1 / 60)); return f; }

@@ -690,7 +690,7 @@ Nebenbei am Werkzeug: `effektbogen.mjs` kennt jetzt `--phase` und die Szenen der
 
 ## Nachprüfung (Session N4)
 
-Alle 38 Bosse und fünf Zwischengegner, also auch die elf Hauptleute: 43 Figuren mit 299 Fähigkeiten in jeder Phase, dazu Auftritt, Phasenwechsel, Taumeln, Tod und Belohnung. 14 Funde, alle behoben. Zwei davon (N6, N7) sind Nebenwirkungen von Ausbesserungen. Was die Spalte „nachgeprüft“ bedeutet:
+Alle 38 Bosse und fünf Zwischengegner, also auch die elf Hauptleute: 43 Figuren mit 299 Fähigkeiten in jeder Phase, dazu Auftritt, Phasenwechsel, Taumeln, Tod und Belohnung. 15 Funde, alle behoben. Zwei davon (N6, N7) sind Nebenwirkungen von Ausbesserungen. Was die Spalte „nachgeprüft“ bedeutet:
 
 | Zeichen | Prüfung |
 |---|---|
@@ -720,6 +720,7 @@ Klang ist nur über die Tests geprüft (`audio.boss*`), nicht angehört.
 | N12 | Wächter, Mauerhauptmann, Oberpriester, Kettenschmied, Rußmann, Doktor Veit | Leuchtende Augen schrumpften in den groben Netzstufen, beim Wächter fehlten sie in der fernen ganz | Augen aus dem vollen Netz übernommen (`marks`) | 31d73971d | `modelle.augen` |
 | N13 | Sönke, Gunnar, Imke, Sigrun, Nesrin, Ulf, Wenzel, Kasimir, Wiebke | Augenwinkel standen im Halbprofil bis 32 mm vor der Haut | Gesichter vom ungemalten Stand neu gezeichnet, mit `hug` (Sönke 0,4 und Imke 0,6, mehr schöbe die Iris vor das halb geschlossene Lid); Dreiecke und Netz unverändert | 31d73971d | Nahansicht |
 | N14 | `fg_fade` (Wächter, zweite Phase) | Hörner berührten je nach Zufall die Klinge, bis 6,4 % der Bilder, erlaubt sind 5 % | Kopf dreht sich von der Klinge weg; über 30 Startwerte höchstens 2,1 % | 31d73971d | `figures.hoerner` |
+| N15 | 19 Figuren, davon sieben Bosse: Glockenwärter 14°, Mechthild 10°, Frauke 11°, Rußmann 10°, Ulf 9°, Gunnar 9°, Runa 8°, dazu Bewohner und Gegner (Liste in `nachbesserungen.mjs`, am stärksten Maultier 27°, Onno 19°, Schattenjäger 16°) | Kopf schaute in Ruhelage zu seiner linken Seite: Blick ging am Helden vorbei, beim Nicken kippte das Gesicht | Schon in der Vorlage verdreht. `straight` in `nachbessern.mjs` dreht alles am Kopf samt Mimikknochen und Zöpfen um das Kopfgelenk zurück, am Hals weich; Netz und Dreiecke unverändert. Frauke ist nicht neu umgewandelt. Bildnisse der geänderten Figuren neu | 84e490be2 | `modelle.blickrichtung` |
 
 ### Die bekannten Punkte
 
@@ -761,7 +762,7 @@ Sie fehlen in der Prüfliste oben (Bereich von P3). Jede Zeile gilt für alle Ph
 
 ### Für den Lead
 
-- **Kopf- und Körperrichtung:** Alle 43 Figuren gemessen (Spiegelachse von Kopf, Brust und Becken) und von vorn, halb und von beiden Seiten angesehen. Kein Kopf ist mehr als 10° gedreht, keiner sitzt neben seinem Knochen; der Hirsch war der einzige Fall. Ausschläge an Brust und Becken kommen von einseitigen Taschen und Köchern.
+- **Kopf- und Körperrichtung:** Alle 195 Figuren am Gesicht gemessen (Spiegelachse der Tiefe von vorn), Auffällige von vorn, halb und oben angesehen. 19 gerade gerichtet (N15). Unverändert geblieben: Ratsherr/Osric (Nase sitzt mittig, das Gesicht ist nur ungleichmäßig, die Messung findet keine Achse) und Schattenling (Schnabel zeigt nach vorn, gedreht verlöre er in der mittleren Stufe Augenfläche). Bei Schakal, Koloss, Nebelsängerin, Kriegshund und den übrigen Ausschlägen sind es Haltung oder schiefe Aufbauten.
 - **Säume bei `high_priest`, `light_keeper`, `drowned_oracle`, `councilman`:** Ihre Ketten enden in der Datei zwar unter dem Boden, tragen aber kein Netz und werden nie gerechnet. Dort ist nichts zu beheben.
 - Drei Dinge spürt man im Kampf: Der Hirsch trifft jetzt mit dem Auskeilen (N2), der Schwerthieb des Wächters zeigt und trifft 6,2 statt 5,6 m (N4), und Hannos dritter Stich beginnt weiter vorn (N3).
 - Der Kameratest „niemand zieht …“ lief auf langsamen Rechnern in seine Zeitgrenze, auch ohne meine Änderungen. Er ist nach Bildgröße in vier Tests geteilt, Umfang und Grenze sind gleich.
@@ -771,3 +772,5 @@ Sie fehlen in der Prüfliste oben (Bereich von P3). Jede Zeile gilt für alle Ph
 ### Tests auf dem Endstand der Nachprüfung
 
 `npx tsc --noEmit` ohne Fehler. `ai`, `bosses`, `midboss`, `party`, `combat`: 2846 von 2846. `figures`, `modelle`, `render` (mit `render.kosten*`), `audio`, `laden`: 4530 von 4532; die zwei roten (`figures.blick` bei Sönke und Imke) sind danach behoben, `figures.blick` und alle Tests an Modelldateien sind auf dem Endstand grün. Kein Test abgeschaltet, keine Grenze gelockert. Entfallen ist auf Entscheidung des Leads nur die eigene, neue Prüfung, die das Anheben der Waffe neben der Fläche verlangte.
+
+Nach N15: `figures`, `modelle`, `render`, `laden` 4167 von 4169. Die zwei übrigen (`figures.leute.flecken`, Fraukes Brauen) suchten in einem Kasten des ungedrehten Kopfes; der Test rechnet den Kopf jetzt zurück, Kasten, Farbe und Grenze sind gleich, die alte Datei fällt weiter durch. Danach grün.

@@ -2,6 +2,11 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 73, date: '2026-12-28', lines: [
+    'Rund 100 weitere Ausrüstungsteile sind neu geformt, vor allem Brustteile, Amulette und Ringe.',
+    'Neue Kisten, Fässer, Laternen, Fackeln, Felsen, Tannen und Brückengeländer in der Welt.',
+    'Gegner stehen im Kampf sicherer, und ihre Hände greifen Waffen genauer.',
+  ] },
   { nr: 72, date: '2026-12-28', lines: [
     'Über 200 Ausrüstungsteile sind neu geformt: Nebenhände, Helme, Schultern, Stiefel, Schmuck.',
     'Die ersten neuen Objekte stehen in der Welt: Tannen, Säulen, Statuen, Fässer, Grabsteine.',
