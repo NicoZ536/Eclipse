@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { Quaternion, ShapeUtils, Vector2, Vector3 } from 'three';
+import { Quaternion, ShapeUtils, Triangle, Vector2, Vector3 } from 'three';
 import { FIXES } from './nachbesserungen.mjs';
 import { ROOT, withTools } from './start.mjs';
 
@@ -55,6 +55,24 @@ function rebind(d, { box, tone, loose, to }) {
   if (!loose) for (let v = 0; v < d.n; v++) if (inBox([d.position[v * 3], d.position[v * 3 + 1], d.position[v * 3 + 2]], box) && (!tone || far(hex(d.looks[d.look[v]].c), tone) < 14)) spots.add(d.place[v]);
   for (let v = 0; v < d.n; v++) { if (!spots.has(d.place[v])) continue; for (let k = 0; k < 4; k++) { const id = names[k] ? d.bones.indexOf(names[k]) : 0, w = names[k] ? to[names[k]] : 0; if (Math.abs(d.skinWeight[v * 4 + k] - w) > 0.01 || (w && d.skinIndex[v * 4 + k] !== id)) done++; d.skinIndex[v * 4 + k] = id; d.skinWeight[v * 4 + k] = w; } }
   return done;
+}
+
+/** Futter (`tone`) hängt an denselben Knochen wie der Stoff darüber (Farbe `follow`): Jeder Ort übernimmt die Anteile der nächsten Stelle im Außenstoff, sonst stößt das Futter in der Bewegung hindurch. `gap`: so weit liegt es mindestens unter dem Stoff (m) */
+function lineUp(d, { follow, tone, box, gap = 0 }, round = 0) {
+  const P = d.position, is = (v, c) => far(hex(d.looks[d.look[v]].c), c) < 14, T = d.lists[0], outer = [], at = (v) => new Vector3(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+  for (let t = 0; t < T.length; t += 3) { const v = [T[t], T[t + 1], T[t + 2]]; if (is(v[0], follow) && v.some((i) => inBox([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], box))) outer.push([v, new Triangle(...v.map(at))]); }
+  const shell = new Set(outer.flatMap(([v]) => v.map((i) => d.place[i]))), next = new Map(), p = new Vector3(), q = new Vector3(), share = new Vector3(), side = new Vector3(), moved = new Map(); let done = 0;
+  for (let v = 0; v < d.n; v++) {
+    const id = d.place[v]; if (next.has(id) || shell.has(id) || !is(v, tone) || !inBox([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], box)) continue; p.copy(at(v)); let near = Infinity, best = null;
+    for (const o of outer) { o[1].closestPointToPoint(p, q); const l = q.distanceToSquared(p); if (l < near) { near = l; best = o; o[1].getBarycoord(q, share); } }
+    if (!best) continue; const sum = new Map(); best[1].closestPointToPoint(p, q); best[1].getBarycoord(q, share);
+    if (gap) { best[1].getNormal(side); const deep = -p.clone().sub(q).dot(side); if (deep < gap - 0.004) moved.set(id, p.clone().addScaledVector(side, deep - gap)); }
+    best[0].forEach((i, k) => { for (let j = 0; j < 4; j++) { const w = d.skinWeight[i * 4 + j] * [share.x, share.y, share.z][k]; if (w > 0) sum.set(d.skinIndex[i * 4 + j], (sum.get(d.skinIndex[i * 4 + j]) ?? 0) + w); } });
+    const top = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4), all = top.reduce((n, [, w]) => n + w, 0) || 1; next.set(id, top.map(([b, w]) => [b, w / all]));
+  }
+  for (let v = 0; v < d.n; v++) { const at = moved.get(d.place[v]); if (at) { done++; d.position[v * 3] = at.x; d.position[v * 3 + 1] = at.y; d.position[v * 3 + 2] = at.z; } }
+  for (let v = 0; v < d.n; v++) { const to = next.get(d.place[v]); if (!to) continue; const was = new Map(); for (let k = 0; k < 4; k++) if (d.skinWeight[v * 4 + k] > 0) was.set(d.skinIndex[v * 4 + k], d.skinWeight[v * 4 + k]); if (to.reduce((n, [b, w]) => n + Math.abs(w - (was.get(b) ?? 0)), 0) < 0.04) continue; done++; for (let k = 0; k < 4; k++) { d.skinIndex[v * 4 + k] = to[k]?.[0] ?? 0; d.skinWeight[v * 4 + k] = to[k]?.[1] ?? 0; } }
+  return done && round < 6 ? done + lineUp(d, { follow, tone, box, gap }, round + 1) : done; // Wer weicht, liegt danach manchmal unter einem anderen Stück Stoff
 }
 
 /** Offene Schnittkanten (`fill`, im Kasten `box`): Jeder Rand wird in jeder Netzstufe zu einer Fläche geschlossen, in der Farbe seiner Nachbarn oder in `tone` */
@@ -285,7 +303,7 @@ await withTools(async (load) => {
   }; let loaded;
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
     const path = `src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) continue; const d = read(path), notes = []; let sum = 0;
-    for (const f of FIXES[name] ?? []) { const n = f.slim ? (dir === 'data' ? await slim(d, f) : 0) : f.ease ? ease(d, f) : f.level ? level(d, f) : f.clear ? clearUp(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.cut ? cutOut(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
+    for (const f of FIXES[name] ?? []) { const n = f.follow ? lineUp(d, f) : f.slim ? (dir === 'data' ? await slim(d, f) : 0) : f.ease ? ease(d, f) : f.level ? level(d, f) : f.clear ? clearUp(d, f) : f.flat ? flatten(d, f) : f.draw ? draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null) : f.shorten ? shorten(d, f) : f.drop ? drop(d, f) : f.cut ? cutOut(d, f) : f.fill ? fill(d, f) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, new Set((FIXES[name] ?? []).flatMap((g) => g.draw?.map((s) => s.tone) ?? []))); sum += n; notes.push(n); }
     if (!sum) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
     tidy(d);
     const { n, places, origin, step, place, position, normal, look, shade, thick, hatch, skinIndex, skinWeight, lists, ...head } = d;

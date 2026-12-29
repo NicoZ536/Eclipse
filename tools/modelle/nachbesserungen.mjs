@@ -1,4 +1,4 @@
-/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { cut: true, box } für Reste an einem größeren Stück, { from, to, box, keep, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { clear, box } für eingebackene Schatten, { draw, flush } für Gesichtszüge. Alle Maße in der Grundhaltung (m). */
+/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { cut: true, box } für Reste an einem größeren Stück, { from, to, box, keep, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { clear, box } für eingebackene Schatten, { follow, tone, box } für Futter, das wie der Stoff darüber hängen soll, { draw, flush } für Gesichtszüge. Alle Maße in der Grundhaltung (m). */
 import { brow, eye, eyes, light, lips, mouth, shut, slit, sockets } from './gesicht.mjs';
 import { BOSS_FACES } from './gesichter-bosse.mjs';
 
@@ -23,6 +23,8 @@ const arnulf = (Z) => [
 const up = (lo, hi) => [[-0.6, 0.6], [lo, hi], [-0.6, 0.6]];
 export const FIXES = {
   ...BOSS_FACES,
+  // Das Futter hing mit anderen Anteilen an den Mantelketten als das Segeltuch und stieß beim Ausschreiten als dunkler Fleck hindurch
+  fleet_captain: [...BOSS_FACES.fleet_captain, { follow: 'f4ecd4', tone: 'd6c8a0', gap: 0.05, box: [[-0.8, 0.8], [0.1, 1.0], [-0.8, 0.8]] }],
   // Wo der Kopf aus dem Bauplan kommt, schnitt das Umwandeln Kragen und Schultern waagrecht auf
   npc_guest_chainforge: [{ fill: true, box: up(1.4, 1.7) }],
   npc_swantje: [{ drop: 120, box: up(1.4, 1.5) }, { fill: true, box: up(1.25, 1.5), tone: '5a8278' }],
