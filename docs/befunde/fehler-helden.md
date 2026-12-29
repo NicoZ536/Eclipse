@@ -862,7 +862,7 @@ Session N1, unabhängig vom ersten Durchgang. Vergleichsstände: `9cb81dd` (vor 
 - **Schwung** gegen `9cb81dd`, alle 91 Handlungen: Höchsttempo im Mittel 56,0 → 56,2 m/s, Anteil des Ausholens 41 % → 41 %, Ruck 55,7 → 55,6, auffällig 57 → 57. Einzelne Höchstwerte schwanken, weil Schläge ihre Fassung würfeln (`greatsword_l1` 83 oder 98 m/s, in beiden Ständen).
 - **Zittern** der Waffen, Summe aller Hin-und-her-Ausschläge über 510 Läufe: 3,7 → 3,3 m, Wächter 1,5 → 1,1 m (jeweils ohne und mit N5).
 - **Rechenzeit**, µs je Figur und Bild auf dieser Maschine (`tools/modelle/rechenzeit.mjs`, neu), vor P1 / P1 / jetzt: Arkanistin 50–52 / 69–74 / 64, Seelenrufer 43 / 51–61 / 45–53, Wächter 38–39 / 42–46 / 41–44, Schattenläufer 45 / 46 / 45. Ursache waren die Hindernisse unter Umhang und Haar, die je Glied neu gerechnet wurden; sie werden jetzt einmal je Bild vorgerechnet. Der Umbau selbst liefert auf die letzte Stelle dieselbe Bewegung. Ganz zurück geht es nicht: Der Rest sind Stab, Ferse und Haarlage, also F9, F11, F12 und N2.
-- **Tests** auf dem letzten eigenen Stand (`4b460a1c`): Griff 682, Sitz und Mäntel 72, übrige Figuren, Gegenstände und Bosswaffen 1691, alle grün. `figures.durchblick` samt Beute lief einen Schritt früher grün (nach N7; danach nur Änderungen an `biped.ts` und `arms_guardian.ts`). Danach kam nur noch die letzte Einmischung von `nach-bosse` dazu.
+- **Tests** nach der letzten Einmischung: Griff 682, Sitz und Mäntel 72, übrige Figuren, Gegenstände und Bosswaffen 1648, alle grün; `npx tsc --noEmit` sauber. `figures.durchblick` samt Beute lief zuletzt nach N7 grün, danach kamen nur Änderungen an Haltungen und Bewegungen.
 
 ### Angesehen
 
