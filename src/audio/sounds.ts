@@ -60,6 +60,13 @@ export function tail(b: AudioBuffer): number {
 }
 const ends = new WeakMap<AudioBuffer, number>();
 
+/** Gekürzte Dateien enden mitten im leisen Rest (rund 55 dB unter der Spitze): die letzten ms weich ausblenden, damit in der Stille kein Knacks steht. Schleifen kehren mindestens 50 ms vor dem Dateiende um. */
+const SOFT = 0.012, HUSHED = 2e-4;
+export function soften(b: AudioBuffer) {
+  if (!b.length || !b.getChannelData) return; const n = Math.min(b.length, Math.round(b.sampleRate * SOFT));
+  for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c), from = d.length - n; let top = 0; for (let i = from; i < d.length; i++) top = Math.max(top, Math.abs(d[i]!)); if (top > HUSHED) for (let i = 0; i < n; i++) d[from + i]! *= (n - 1 - i) / n; }
+}
+
 /** Dekodiert mit einer eigenen Abtastrate: 24 statt 48 kHz halbiert den Speicher. Kann der Browser das nicht, gilt die Rate des Kontexts. */
 const decoders = new Map<number, BaseAudioContext | null>();
 function decoder(ctx: BaseAudioContext, rate: number | undefined): BaseAudioContext {
@@ -84,7 +91,7 @@ export class SoundCache {
     const raw = await this.larder.take(url); if (!raw) return null; if (!now && this.held()) { this.larder.put(url, raw); return null; } // der Kampf begann, während das Netz noch lieferte
     if (this.lasting) this.larder.put(url, raw.slice(0));
     try {
-      const b = await decoder(this.ctx, rate).decodeAudioData(raw); this.retry.clear(url); starts.set(b, findOnset(b)); if (b.duration < 3) tail(b); /* jetzt, nicht erst im Kampf */ this.ready.set(url, b); this.bytes += bytesOf(b); this.trim(url); return b;
+      const b = await decoder(this.ctx, rate).decodeAudioData(raw); this.retry.clear(url); soften(b); starts.set(b, findOnset(b)); if (b.duration < 3) tail(b); /* jetzt, nicht erst im Kampf */ this.ready.set(url, b); this.bytes += bytesOf(b); this.trim(url); return b;
     } catch (e) { console.warn('Audio fehlt:', url, e); this.retry.fail(url, true); return null; } // hier liegt der Fehler an der Datei, nicht am Netz
   }
   private drop(url: string, b: AudioBuffer) { this.ready.delete(url); this.bytes -= bytesOf(b); }
