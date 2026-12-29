@@ -39,7 +39,7 @@ export function viewActor(s: GameSession): Actor | undefined {
 /** Geister (Schattenbild, Seelenwächter, Spiegelbilder) zeichnen Tiefe, Körper und Umriss und kämen sonst ungekürzt: zu viert stehen bis zu neun davon im Bild */
 const slimmed = new WeakSet<FigureModel>();
 function* slimGhost(m: FigureModel): Steps { if (slimmed.has(m)) return; const g = yield* thinSteps(m.geometry, { body: 0.055, keep: 0.66, hull: m.height / 14, fine: new Set([m.rig.id('head')]) }); if (!slimmed.has(m)) { slimmed.add(m); m.geometry = g; } } // einmal je Modell
-type Rig = Figure & Partial<Pick<RiggedFigure, 'mesh' | 'model' | 'mat' | 'shadow'>>;
+type Rig = Figure & Partial<Pick<RiggedFigure, 'mesh' | 'model' | 'mat' | 'shadow' | 'lend'>>;
 export function makeFigure(a: Actor, q: QualitySettings): Rig {
   const f: Rig = createFigure(a, q), m = f.model; if (q.tier === 'high' || !m?.ghost || slimmed.has(m)) return f;
   finishSteps(slimGhost(m)); f.dispose(); return createFigure(a, q);
@@ -119,8 +119,9 @@ export class FigureStage {
       const f: Rig | undefined = figs.get(a.id); if (a.kind === 'player' && !a.dead) heroes++; if (!f?.mesh) continue; f.root.visible = !(a.dead && f.mat!.u.uDissolve.value >= 1);
       if (!view || !f.model!.far) continue; const hero = a.kind === 'player', d = a === view || a.boss ? -1 : hypot(a.x - view.x, a.z - view.z) - (hero ? 2 : 0) + (f.coarseAt === frame - 1 ? 0.8 : 0), e = (this.ranked[rank.length] ??= { f, d, hero }); e.f = f; e.d = d; e.hero = hero; rank.push(e);
     }
-    this.party = heroes >= 3; if (!this.party) return; byDistance(rank);
-    for (let i = FINE_PARTY; i < rank.length; i++) { const { f, hero } = rank[i]!, m = f.model!, g = groupMesh.get(m); if (!g) this.wanted.set(m, hero); f.coarseAt = frame; f.mesh!.geometry = g ?? m.far!; }
+    this.party = heroes >= 3; if (!this.party) { for (const e of rank) e.f.lend!(null); return; } byDistance(rank);
+    for (let i = 0; i < Math.min(FINE_PARTY, rank.length); i++) rank[i]!.f.lend!(null);
+    for (let i = FINE_PARTY; i < rank.length; i++) { const { f, hero } = rank[i]!, m = f.model!, g = groupMesh.get(m); if (!g) this.wanted.set(m, hero); f.coarseAt = frame; f.lend!(g ?? m.far!); }
   }
   /**
    * Alle Modelle, die in diesem Gebiet auftauchen können, beim Laden bauen: Gegner, Boss, Beschwörungen, dazu der Schattling, den Rufer und Ereignisse überall holen, und die Soldaten samt den Hauptleuten der Jagd. Ein Modell kostet 50 bis 400 ms am Stück; nach und nach

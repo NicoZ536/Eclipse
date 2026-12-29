@@ -23,7 +23,7 @@ export function orderFaces(ix: Uint16Array | Uint32Array | Int32Array, from: num
     fan = -1; let best = -1;
     for (const v of near) { if (live[v]! <= 0) continue; const age = now - seen[v]!, rank = age + 2 * live[v]! <= HELD ? age : 0; if (rank > best) { best = rank; fan = v; } }
     while (fan < 0 && ends.length) { const v = ends.pop()!; if (live[v]! > 0) fan = v; }
-    while (fan < 0 && next < n) { if (live[next]! > 0) fan = next; else next++; }
+    while (fan < 0 && next < done.length) { if (!done[next]) fan = src[next * 3]!; else next++; } // nach Dreiecken gesucht, nicht nach Punktnummern: So hängt das Ergebnis nur von der Form ab
   }
   return moved;
 }

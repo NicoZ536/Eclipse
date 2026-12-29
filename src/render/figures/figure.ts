@@ -141,11 +141,14 @@ export class RiggedFigure implements Figure {
   /** Netz nach der Größe im Bild; ehe das erste Bild steht, nach dem Abstand */
   private restage(far: number, chief: boolean) {
     const m = this.model, crowded = !chief && lodNear < FAR && far > lodNear - (this.stage === 2 ? 1 : 0), size = sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x); /* Ort in der Welt: Bewohner und Kater hängen an einem eigenen Rahmen, ihre Lage darin ist immer null */
-    const want = this.frame - this.closeBy < 3 && closeReady(m) ? 0 : size && m.limits ? pickStage(this.stage, size, m.limits, crowded, figureView.dense) : crowded || far > FAR - (this.stage === 2 ? 1 : 0) ? 2 : 1, g = want === 2 ? m.far! : want === 0 ? m.close ?? m.solid! : m.geometry, u = this.mat.u; if (want === 0) m.finer?.();
+    const want = this.frame - this.closeBy < 3 && closeReady(m) ? 0 : size && m.limits ? pickStage(this.stage, size, m.limits, crowded, figureView.dense) : crowded || far > FAR - (this.stage === 2 ? 1 : 0) ? 2 : 1, g = this.lent ?? (want === 2 ? m.far! : want === 0 ? m.close ?? m.solid! : m.geometry), u = this.mat.u; if (want === 0) m.finer?.();
     if (g !== this.mesh.geometry && !m.ghost && this.mesh.visible && this.drawn >= 0 && this.frame - this.drawn <= 2 && u.uDissolve.value === 0 && (this.twin || u.uFade.value >= 1)) { // im Bild: weich hinüber, einer nach dem anderen
       if (this.twin || !(this.twin = takeTwin(this, this.mesh.geometry, this.mesh, this.mat.kit, this.skel, this.root))) return;
     } this.stage = want; this.mesh.geometry = g;
   }
+  /** Netz, das die Bühne dieser Figur vorgibt (hintere Reihe zu dritt und zu viert, Besucher der Zuflucht); null = nach der Größe im Bild. Gewechselt wird in `restage`: Setzte die Bühne es selbst, wollte die Figur in jedem Bild zurück und zeichnete dauernd zwei Netze ineinander. */
+  lend(g: THREE.BufferGeometry | null) { this.lent = g; if (g && this.drawn < 0) this.mesh.geometry = g; }
+  private lent: THREE.BufferGeometry | null = null;
   /** trägt beim Netzwechsel noch das alte Netz, siehe core/blend.ts */ private twin: Twin | null = null;
   private mix(dt: number) { const w = this.twin!, u = this.mat.u; if (w.by === this && this.mesh.visible && u.uDissolve.value === 0 && u.uFade.value >= 1 && mixTwin(w, this.mat, dt)) { this.mat.cut(true); return; } this.unmix(); }
   private unmix() { if (this.twin) freeTwin(this.twin, this); this.twin = null; }
