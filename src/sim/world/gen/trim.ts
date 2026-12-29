@@ -24,7 +24,7 @@ export class Around {
   /** größte Berührung */
   worst(s: Spot): number { let w = 0; this.each(s, (_, l) => { for (const o of l ?? []) if (apart(s, o)) w = Math.max(w, close(s, o)); }); return w; }
 }
-interface Limits { /** unverrückbar */ keep?: (p: PropPlacement) => boolean; /** höchstens so weit */ reach?: number; /** nur diese dürfen weichen */ only?: (p: PropPlacement) => boolean }
+interface Limits { /** unverrückbar */ keep?: (p: PropPlacement) => boolean; /** höchstens so weit */ reach?: number; /** nur diese dürfen weichen */ only?: (p: { x: number; z: number }) => boolean; /** schon aufgeräumt und unverändert: weicht nur Neuem und dem, was dafür rückt */ settled?: (q: { kind: string; x: number; z: number }) => boolean }
 /** Wohin man vom Start aus zu Fuß kommt; auf See wird jede Insel von ihrem Anleger aus betreten */
 function walked(m: LevelMap): Uint8Array {
   const mask = walkMask(m, 0.55), seen = flood(mask, m.w, m.spawn.x, m.spawn.z);
@@ -43,11 +43,11 @@ function reveal(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   const goals = m.interactables.filter(sought), to = new Map<PropPlacement, PropPlacement | null>();
   for (const g of goals) {
     const by: { p: PropPlacement; bits: number }[] = []; let all = 0;
-    for (const p of m.props) { if (p.hidden || !(p.kind in LOW) || Math.abs(p.x - g.x) > 9 || Math.abs(p.z - g.z) > 9 || (Math.abs(p.x - g.x) < 0.3 && Math.abs(p.z - g.z) < 0.3)) continue; const q = to.has(p) ? to.get(p) : p, s = q && propSpot(q), bits = s ? veil(g, s) : 0; if (bits) { by.push({ p, bits }); all |= bits; } }
+    for (const p of m.props) { if (p.hidden || !(p.kind in LOW || (p.kind === 'lantern' && worked(g))) || Math.abs(p.x - g.x) > 9 || Math.abs(p.z - g.z) > 9 || (Math.abs(p.x - g.x) < 0.3 && Math.abs(p.z - g.z) < 0.3)) continue; const q = to.has(p) ? to.get(p) : p, s = q && propSpot(q), bits = s ? veil(g, s) : 0; if (bits) { by.push({ p, bits }); all |= bits; } }
     if (veiled(all) <= LOST) continue;
     for (const { p } of by.sort((a, b) => veiled(b.bits) - veiled(a.bits))) {
       if (!only(p) || FIXED.test(p.kind) || (LANDMARKS.has(p) && !worked(g)) || goals.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3)) continue;
-      const kind = LOW[p.kind], scale = Math.min(1.1, p.scale), low = kind ? { ...p, kind, scale, collide: p.collide > 0 ? (COLLIDE[kind] ?? 0) * scale : 0 } : null, s = low && propSpot(low);
+      /* Laternen werden schlank statt niedrig */ const slim = p.kind === 'lantern', kind = slim ? p.kind : LOW[p.kind], scale = Math.min(1.1, p.scale), low = kind ? { ...p, kind, scale, ...(slim ? { variant: 0 } : {}), collide: p.collide > 0 ? (COLLIDE[kind] ?? 0) * scale : 0 } : null, s = low && propSpot(low);
       to.set(p, s && veiled(veil(g, s)) <= LOST && !m.interactables.some((i) => { const t = thingSpot(i); return !!t && close(s, t) > TOUCH; }) && !m.props.some((o) => { if (o === p || o.hidden || Math.abs(o.x - p.x) > 8 || Math.abs(o.z - p.z) > 8) return false; const t = propSpot(o, true); return !!t && apart(s, t) && close(s, t) > TOUCH; }) ? low : null);
       all = 0; for (const o of by) { const q = to.has(o.p) ? to.get(o.p) : o.p, t = q && propSpot(q); if (t) all |= veil(g, t); } if (veiled(all) <= LOST) break;
     }
@@ -58,7 +58,7 @@ function reveal(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
 /** Abbaustellen, Aufzeichnungen und Zerbrechliches, an die niemand herankommt oder die ganz hinter Hohem liegen, rücken an die nächste freie Stelle. Hinter einer vereisten Tür ist alles nur durch sie zu erreichen, dort bleibt es. */
 function atHand(m: LevelMap): LevelMap {
   const shut = new Set(m.rooms.filter((r) => r.tags.includes('annex')).map((r) => r.id)), seen = walked(m), high = m.props.flatMap((p) => { const s = p.hidden || loose(p.kind) ? null : propSpot(p); return s ? [s] : []; }),
-    grids = m.gates.filter((g) => g.look !== 'tide' && g.look !== 'hidden').map((g) => ({ ...gateSpot(g), shape: slab(g.len, 0.6) })),
+    /* samt der Pfosten an beiden Enden */ grids = m.gates.filter((g) => g.look !== 'tide' && g.look !== 'hidden').map((g) => ({ ...gateSpot(g), shape: slab(g.len + 1.9, 0.9) })),
     dim = (g: { x: number; z: number }) => { let bits = 0; for (const l of [high, grids]) for (const s of l) if (Math.abs(s.x - g.x) < 12 && Math.abs(s.z - g.z) < 12) bits |= veil(g, s); return veiled(bits) > LOST; },
     all = new Around(), to = new Map<LevelMap['interactables'][number], { x: number; z: number }>();
   /** Kurbeln, die in einem anderen Ding stecken, und Fallen der Abläufe hinter einem Bau (Bühne, Haus) */
@@ -178,21 +178,23 @@ function inLine(s: Spot, free: (s: Spot) => boolean): boolean {
 function tidy(m: LevelMap, o: Limits): LevelMap {
   const all = new Around(), things = m.interactables, cell = (x: number, z: number) => Math.floor(z) * m.w + Math.floor(x), rest: { s: Spot; n: number; rank: number }[] = [];
   for (const g of m.gates) if (g.look !== 'tide') { const s = gateSpot(g); all.add({ ...s, shape: slab(s.shape.w * SIZE + 0.6, s.shape.h * SIZE + 0.6) }); }
-  for (const i of things) { const s = thingSpot(i); if (s) all.add(s); /* Kurbeln und Hebel der Abläufe brauchen Platz für den Arm */ if (i.kind === 'beat' && (i.data.hand || i.data.arm)) all.add({ kind: 'griff', x: i.x, z: i.z, rot: 0, scale: 1, shape: slab(1.8, 1.8, true), thing: true }); }
+  const news = new Around(), /** Dinge, die seit dem ersten Gang dazukamen */ add = (q: { kind: string; x: number; z: number }, s: Spot) => { all.add(s); if (o.settled && !o.settled(q)) news.add(s); };
+  for (const i of things) { const s = thingSpot(i); if (s) add(i, s); /* Kurbeln und Hebel der Abläufe brauchen Platz für den Arm */ if (i.kind === 'beat' && (i.data.hand || i.data.arm)) all.add({ kind: 'griff', x: i.x, z: i.z, rot: 0, scale: 1, shape: slab(1.8, 1.8, true), thing: true }); }
   for (const f of m.folk ?? []) if (!f.path && !f.model.endsWith('_sit')) all.add(thingSpot({ kind: 'npc', data: {}, x: f.x, z: f.z, rot: f.rot })!);
   const stand = things.filter((i) => i.kind !== 'breakable'), own = (p: PropPlacement) => !loose(p.kind) && stand.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3);
-  m.props.forEach((p, n) => { const s = p.hidden ? null : propSpot(p, true); if (!s) return; if (p.collide <= 0 && m.solid[cell(p.x, p.z)]) s.sag = true; if ((FIXED.test(p.kind) && p.kind !== 'wind_stone') || o.keep?.(p) || (o.only && !o.only(p)) || own(p)) all.add(s); else rest.push({ s, n, rank: loose(p.kind) ? 0 : s.shape.foot * p.scale * p.scale * (p.collide > 0 ? 1 : 0.4) }); });
+  m.props.forEach((p, n) => { const s = p.hidden ? null : propSpot(p, true); if (!s) return; if (p.collide <= 0 && m.solid[cell(p.x, p.z)]) s.sag = true; if ((FIXED.test(p.kind) && p.kind !== 'wind_stone') || o.keep?.(p) || (o.only && !o.only(p)) || own(p)) add(p, s); else rest.push({ s, n, rank: loose(p.kind) ? 0 : s.shape.foot * p.scale * p.scale * (p.collide > 0 ? 1 : 0.4) }); });
   /** Festes darf keiner Arena den Kampfplatz nehmen: Dort weicht es nur nach außen */ const arenas = m.rooms.filter((r) => r.type === 'boss' || r.type === 'elite'), inward = (x: number, z: number, t: { x: number; z: number }) => arenas.some((r) => { const d = hypot(t.x - r.x, t.z - r.z); return d < r.r + 2 && d < hypot(x - r.x, z - r.z) - 0.01; });
   /** Hinter einer vereisten Tür steht eine gemauerte Halle, die der Kartenbau nicht kennt: Dort rückt nichts nach außen in die Wand */ const halls = m.rooms.filter((r) => r.tags.includes('annex')), walled = (x: number, z: number, t: { x: number; z: number }) => halls.some((r) => { const d = hypot(x - r.x, z - r.z); return d < r.r + 4 && hypot(t.x - r.x, t.z - r.z) > d + 0.02; });
   rest.sort((a, b) => b.rank - a.rank || a.n - b.n); const to = new Map<number, PropPlacement | null>(); let firm = false, /** nur wenn wirklich Festes rückt */ ways: ((p: PropPlacement) => boolean) | null = null;
   for (const { s, n } of rest) {
-    const p = m.props[n]!; if (!all.free(s) && RAILS.test(p.kind)) {
+    if (o.settled?.(m.props[n]!) && news.free(s)) { all.add(s); continue; }
+    const p = m.props[n]!, /* Farnwedel ragen feiner aus, als das Raster zeigt */ free = (t: number) => all.free(p.kind === 'fern' ? { ...s, scale: s.scale * 1.25 } : s, t), /* Bewuchs, Fels und Bäume haben ringsum Platz und rücken schon bei weniger */ touch = rooted(p.kind) ? 0.01 : TOUCH; if (!free(touch) && RAILS.test(p.kind)) {
       if (inLine(s, (q) => all.free(q))) to.set(n, { ...p, x: s.x, z: s.z, scale: s.scale }); else if (all.worst(s) > 0.03) { to.set(n, null); continue; }
-    } else if (!all.free(s)) {
+    } else if (!free(touch)) {
       const x = s.x, z = s.z, i = cell(x, z), wild = rooted(p.kind) || !!m.solid[i], air = (ax: number, az: number, t: { x: number; z: number }) => Math.min(9, ...bodiesOf({ ...p, x: ax, z: az }).map((b) => bodyDist(b, t.x, t.z))); let ok = false;
       const room = () => p.collide <= 0 || (p.kind === 'wind_stone' /* steckt sonst im Tor fest; ob alle Wege bleiben, prüft der Schluss */ || (ways ??= offRoad(m))({ ...p, x: s.x, z: s.z })) && !stand.some((t) => { if (Math.abs(t.x - s.x) > 6 || Math.abs(t.z - s.z) > 6) return false; const d = air(s.x, s.z, t); return d < 1.3 && d < air(x, z, t); });
-      for (const r of p.kind === 'wind_stone' ? STRIDES : INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && all.free(s, HINT) && (wild || (!inWall(m, s) && overhang(m, s) < 0.28)) && !walled(x, z, s) && (p.collide <= 0 || !inward(x, z, s)) && room(); } }
-      if (ok) { to.set(n, { ...p, x: s.x, z: s.z }); if (p.collide > 0) firm = true; }
+      for (const r of p.kind === 'wind_stone' ? STRIDES : INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && free(HINT) && (wild || (!inWall(m, s) && overhang(m, s) < 0.28)) && !walled(x, z, s) && (p.collide <= 0 || !inward(x, z, s)) && room(); } }
+      if (ok) { to.set(n, { ...p, x: s.x, z: s.z }); if (p.collide > 0) firm = true; if (o.settled) news.add(s); }
       else { s.x = x; s.z = z; if (!o.keep && p.kind !== 'wind_stone' && all.worst(s) > (loose(p.kind) || p.collide < 0.45 ? 0.03 : 0.07)) { to.set(n, null); continue; } }
     }
     all.add(s);

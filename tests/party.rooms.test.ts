@@ -1,4 +1,5 @@
 /** Räume und Wellen zu dritt und zu viert: Obergrenze, verschlossene Tore, verstreute, getrennte, gefallene und gehende Helden. */
+import { bars } from '../src/sim/world/shared';
 import { describe, expect, it } from 'vitest';
 import { run, setupFor, spec } from './helpers';
 import type { ClassId, RegionId } from '../src/contracts/ids';
@@ -32,14 +33,14 @@ describe('Obergrenze bei verstreuten Helden', () => {
       const info = `${region} ${seed}`, { w, all } = group(n, region, seed, true), k = keyRoom(w), others = crowd(w, k), f = startFight(w, k.id, { kind: 'key', lock: true, waves: [lost(8), lost(8)] }), hurt = alive(w, others[1]!.ids)[0]!; hurt.hp *= 0.5;
       put(all.at(-1)!, k.x, k.z); run(w, 0.1); expect(f.locked, info).toBe(true); expect(alive(w, f.ids), info).toHaveLength(8); expect(livingFoes(w), info).toBeLessThanOrEqual(PARTY[n].maxFoes);
       for (const o of others) { expect(alive(w, o.ids), info).toHaveLength(0); expect(o.waiting, info).toHaveLength(9); }
-      for (let i = 0; i < 40 && !f.done; i++) { slay(w); run(w, 0.1); } expect(f.done, info).toBe(true); expect(w.state.gates.some((g) => g.roomId === k.id && g.closed), info).toBe(false);
+      for (let i = 0; i < 40 && !f.done; i++) { slay(w); run(w, 0.1); } expect(f.done, info).toBe(true); expect(w.state.gates.some((g) => bars(g, k.id) && g.closed), info).toBe(false);
       run(w, 0.1); expect(livingFoes(w), info).toBeGreaterThan(8); expect(alive(w, others.flatMap((o) => o.ids)).filter((a) => a.hp < a.stats.maxHp * 0.6).length + others.flatMap((o) => o.waiting).filter((q) => (q.hp ?? 1) < 0.6).length, info).toBe(1); // wer verletzt zurücktrat, kommt verletzt wieder
       const post = roomById(w, others[0]!.roomId)!; put(all[0]!, post.x, post.z); // jemand geht zur schlafenden Wache
       for (let i = 0; i < 80 && others.some((o) => !o.done); i++) { slay(w); run(w, 0.1); } expect(others.every((o) => o.done), info).toBe(true); expect(livingFoes(w), info).toBe(0);
     }
   });
   it('der Boss kann Helfer rufen, auch wenn draußen noch Räume wach sind; nach ihm geht es dort weiter', () => {
-    for (const region of REGIONS) for (const n of [3, 4]) { const { w, all } = group(n, region, 5, true), r = w.map.rooms.find((q) => q.type === 'boss')!, others = crowd(w, r); delete w.mem.spawned[r.id]; for (const g of w.state.gates) if (g.roomId === r.id) g.closed = false; put(all[0]!, r.x, r.z + 4); for (let i = 0; i < 27 * 60 && !w.state.run.bossId; i++) { for (const h of all) h.hp = h.stats.maxHp; w.step(); } run(w, 0.1); expect(w.state.run.bossId, region).toBeGreaterThan(0); expect(all.every((h) => isInside(w, r.id, h)), region).toBe(true); expect(foeRoom(w), region).toBeGreaterThanOrEqual(12); expect(others.every((o) => !o.done), region).toBe(true); kill(w, w.actor(w.state.run.bossId)!); run(w, 0.2); if (w.state.run.bossDown) expect(alive(w, others.flatMap((o) => o.ids)).length, region).toBeGreaterThan(8); }
+    for (const region of REGIONS) for (const n of [3, 4]) { const { w, all } = group(n, region, 5, true), r = w.map.rooms.find((q) => q.type === 'boss')!, others = crowd(w, r); delete w.mem.spawned[r.id]; for (const g of w.state.gates) if (bars(g, r.id)) g.closed = false; put(all[0]!, r.x, r.z + 4); for (let i = 0; i < 27 * 60 && !w.state.run.bossId; i++) { for (const h of all) h.hp = h.stats.maxHp; w.step(); } run(w, 0.1); expect(w.state.run.bossId, region).toBeGreaterThan(0); expect(all.every((h) => isInside(w, r.id, h)), region).toBe(true); expect(foeRoom(w), region).toBeGreaterThanOrEqual(12); expect(others.every((o) => !o.done), region).toBe(true); kill(w, w.actor(w.state.run.bossId)!); run(w, 0.2); if (w.state.run.bossDown) expect(alive(w, others.flatMap((o) => o.ids)).length, region).toBeGreaterThan(8); }
   });
   it('zu zweit bleiben die Gegner anderer Räume stehen, wo sie sind', () => { const { w, all } = group(2, 'woods', 3, true), k = keyRoom(w), others = crowd(w, k, 2), ids = others.map((o) => [...o.ids]); startFight(w, k.id, { kind: 'key', lock: true, waves: [lost(3)] }); put(all[0]!, k.x, k.z); run(w, 0.1); expect(others.map((o) => o.ids)).toEqual(ids); expect(alive(w, ids.flat())).toHaveLength(18); });
 });
@@ -61,13 +62,13 @@ function turmoil(region: RegionId, seed: number, n: number) {
     if (r.chance(1 / 40)) {
       const p = r.pick(all), k = r.int(0, 9), spare = here.some((q) => q !== p), room = r.pick(w.map.rooms);
       if (k < 2 && spare && w.isAlive(p)) { knockDown(w, p); if (k) p.bleedout = 0.01; } else if (k === 2 && (p.mem.absent || spare)) p.mem.absent = !p.mem.absent; else if (k === 3 && spare && all.length > 1 && r.chance(0.05)) w.playerLeft(p.id, 'c_healer');
-      else if (k > 3 && at === undefined && here.includes(p) && room.type !== 'secret' && !w.state.gates.some((g) => g.closed && g.roomId === room.id)) { const q = w.freeSpot(room.x + r.range(-0.7, 0.7) * room.r, room.z + r.range(-0.7, 0.7) * room.r, 0.5); put(p, q.x, q.z); }
+      else if (k > 3 && at === undefined && here.includes(p) && room.type !== 'secret' && !w.state.gates.some((g) => g.closed && bars(g, room.id))) { const q = w.freeSpot(room.x + r.range(-0.7, 0.7) * room.r, room.z + r.range(-0.7, 0.7) * room.r, 0.5); put(p, q.x, q.z); }
     }
-    if (i % 900 === 0 && at === undefined && here[0]) { const open = w.map.rooms.filter((q) => q.tags.includes('key') && !w.state.run.cleared.includes(q.id)), t = open.length ? r.pick(open) : w.map.rooms.find((q) => q.type === 'boss')!; if (!open.length) expect(w.state.gates.some((g) => g.closed && g.roomId === t.id), `${info}: Bosstor`).toBe(false); put(here[0], t.x, t.z + 2); }
+    if (i % 900 === 0 && at === undefined && here[0]) { const open = w.map.rooms.filter((q) => q.tags.includes('key') && !w.state.run.cleared.includes(q.id)), t = open.length ? r.pick(open) : w.map.rooms.find((q) => q.type === 'boss')!; if (!open.length) expect(w.state.gates.some((g) => g.closed && bars(g, t.id)), `${info}: Bosstor`).toBe(false); put(here[0], t.x, t.z + 2); }
     for (const p of w.players) { if (w.isAlive(p)) { p.hp = p.stats.maxHp; if (p.mem.absent) w.status(p, 'invulnerable', 0.8); } }
     if (r.chance(1 / 45) && here.length) { const foes = w.state.actors.filter((a) => a.team === 'foes' && !a.dead && (at === undefined ? here.some((p) => Math.hypot(p.x - a.x, p.z - a.z) < 25) : isInside(w, at!, a))); if (foes.length) { const f = r.pick(foes); if (f.boss) w.damage(null, f, { amount: f.stats.maxHp * 0.03, flat: true, element: 'physical', secondary: true }); else kill(w, f); } }
     w.step(); w.drain(); const size = w.players.length as PartySize, now = fightsOf(w); if (size > 2) expect(livingFoes(w), `${info} t${w.state.time.toFixed(1)}`).toBeLessThanOrEqual(PARTY[size].maxFoes + SLACK);
-    for (const g of w.state.gates) if (g.closed && g.look !== 'hidden' && !w.mem.keepGate[g.id] && roomById(w, g.roomId!)!.type !== 'boss') expect(now.some((f) => f.locked && f.roomId === g.roomId), `${info}: Tor zu ohne Kampf`).toBe(true);
+    for (const g of w.state.gates) if (g.closed && g.look !== 'hidden' && !w.mem.keepGate[g.id] && w.map.rooms.every((o) => o.type !== 'boss' || !bars(g, o.id))) expect(now.some((f) => f.locked && bars(g, f.roomId)), `${info}: Tor zu ohne Kampf`).toBe(true);
     const inside = now.find((f) => f.locked)?.roomId ?? (w.state.run.bossDown ? undefined : (w.mem.bossLock as number | undefined)); if (inside !== undefined) { shut.set(inside, (shut.get(inside) ?? 0) + 1); expect(shut.get(inside)! / 60, `${info}: Raum ${inside} bleibt zu`).toBeLessThan(120); }
     for (const p of w.players) { const o = inside !== undefined && !p.dead && !isInside(w, inside!, p) ? (outside.get(p.id) ?? 0) + 1 : 0; outside.set(p.id, o); expect(o / 60, `${info}: ${p.defId} ausgesperrt`).toBeLessThan(2.2); expect(Number.isFinite(p.x + p.z + p.hp), info).toBe(true); }
   }

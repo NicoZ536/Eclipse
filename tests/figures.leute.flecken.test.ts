@@ -30,6 +30,8 @@ describe('Harte Kanten', () => {
 
 describe('Farbreste an den Leuten', () => {
   const CASES: [string, string, string[], Box][] = [
+    ['npc_lore', 'helle Splitter um die Brauen', ['dccfb4'], [[-0.1, 0.1], [1.57, 1.65], [0.08, 0.12]]], ['npc_lore', 'orange Flecken am Haubenrand', ['8a5a3b'], [[-0.1, 0.1], [1.6, 1.67], [0.06, 0.08]]], ['npc_woodcutter', 'rote Splitter an der Wange', ['a4493c'], [[-0.075, 0.025], [1.514, 1.63], [0.11, 0.19]]],
+    ['npc_frauke', 'gezackte Brauen der Vorlage', ['994a3f'], [[-0.09, 0.03], [1.722, 1.75], [0.17, 0.2]]], ['chain_daughter', 'gezackte Brauen der Vorlage', ['994a3f'], [[-0.09, 0.03], [1.722, 1.75], [0.17, 0.2]]],
     ['npc_onno', 'Hemdfarbe auf der Hose', ['3f706c'], [[-0.33, -0.24], [0.68, 0.76], [-0.22, -0.12]]], ['npc_arnulf', 'blauer Rest am Gürtel', ['5a5c74'], [[-0.3, -0.24], [0.79, 0.87], [0.12, 0.22]]], ['chain_father', 'blauer Rest am Gürtel', ['5a5c74'], [[-0.3, -0.24], [0.79, 0.87], [0.12, 0.22]]],
     ['npc_merchant', 'gelbgrüne Kleckse am Saum', ['b7ae4e', 'a69c40'], [[-0.6, 0.6], [0, 0.85], [-0.6, 0.6]]], ['npc_guest_chainforge', 'ocker auf den Unterarmen', ['b49a72'], [[-0.6, 0.6], [0.85, 1.3], [-0.3, 0.4]]],
     ['npc_brannoc', 'Haut in der Eisenhand', ['dca98f'], [[0.2, 0.45], [0.65, 1.0], [-0.2, 0.2]]], ['npc_guest_boathouse', 'rote Strähne im Bart', ['9c5030', 'a39a90'], [[-0.11, 0.11], [1.54, 1.69], [0.01, 0.2]]], ['npc_woodcutter2', 'bläulicher Fleck auf der Wange', ['d3c3b2'], [[0.05, 0.12], [1.52, 1.6], [0, 0.14]]], ['npc_guest_shepherd', 'braune Splitter am Bartrand', ['6e5138'], [[-0.14, 0.12], [1.46, 1.58], [0.01, 0.21]]],

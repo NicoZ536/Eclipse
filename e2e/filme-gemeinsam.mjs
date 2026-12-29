@@ -64,6 +64,7 @@ async function turned() {
 }
 async function every(list) {
   const A = await mk('Hanna', 'guardian', PHONE), B = await mk('Ivo', 'arcanist', PC), both = [A, B]; await together(both);
+  /* Der Schlussfilm nach Albrecht kommt mit den Höhepunkten der Aufträge: Im Spiel lädt sie der Lauf davor, hier das angewählte Gebiet */ for (const p of both) await p.evaluate(() => window.__app.aim('woods')); await wait(5000);
   for (const id of list) {
     await Promise.all(both.map((p) => show(p, id))); for (const p of both) await until(p, (f) => window.__deck()?.id === f && window.__deck().rolling && window.__deck().clock.t > 0.3, id); const t = await Promise.all(both.map(clock)); const n = await A.evaluate(() => window.__app.social.films.votes?.n ?? 1), long = await A.evaluate(() => window.__deck().script.dur);
     if (shots) { await wait(4000); await snap(A, `${id}-telefon`); await snap(B, `${id}-pc`); } await Promise.all(both.map(gone)); const off = await apart(both); await wait(700); for (const p of both) { assert.equal(await p.evaluate(() => window.__app.screen), 'game'); assert.equal(await p.evaluate(() => !!document.querySelector('.film-tip.on') || !!window.__deck()), false); } if (shots) await snap(A, `${id}-danach`);

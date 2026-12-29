@@ -1,4 +1,5 @@
 /** Die Mission auf dem Server: Aufbruch, Beitritt bei Ruhe, Trennung, Abrechnung. Die Leitung davor prüfen die social-Tests, beides zusammen server.mission.test.ts. */
+import { bars } from '../src/sim/world/shared';
 import { describe, expect, it } from 'vitest';
 import { serve, settle, type Player } from './expeditions.rig';
 import { LIMITS } from '../src/contracts/net';
@@ -119,7 +120,7 @@ describe('Zwischen Sieg und Portal', () => {
     const s = serve(), l: Player[] = []; for (const [k, c] of cls.entries()) l.push(await s.player(c, k as 0));
     // Mit Kapiteln steht der Boss erst am Ende der Etappen, er ist dann selbst der Auftrag
     if (pace().chapters) for (const p of l) { const q = p.profile; q.story.chapters = { woods: { stage: CHAPTERS.woods!.stages.length, free: 0, have: 0, fails: 0, n: 0, log: [] } }; p.account.envelope = seal(q, 1, 'x', 1); await p.load(); }
-    const g = { l, ...(await s.depart(...l)) }, { w } = g, r = w.map.rooms.find((x) => x.type === 'boss')!; w.state.gates.forEach((x) => { if (x.roomId === r.id) x.closed = false; }); delete w.mem.spawned[r.id];
+    const g = { l, ...(await s.depart(...l)) }, { w } = g, r = w.map.rooms.find((x) => x.type === 'boss')!; w.state.gates.forEach((x) => { if (bars(x, r.id)) x.closed = false; }); delete w.mem.spawned[r.id];
     for (const [k, p] of w.players.entries()) { p.x = p.px = r.x + k - 1; p.z = p.pz = r.z + 5; p.stats.maxHp = p.hp = 1e9; } await s.run(0.5); for (const p of g.l) give(p); for (let k = 0; k < 40 && !w.state.run.bossDown; k++) { const b = w.actor(w.state.run.bossId); if (b) w.damage(null, b, { amount: 1e9, flat: true, element: 'arcane' }); await s.run(0.25); }
     for (const p of g.l) { p.loot.resources = { gold: 300 }; p.loot.items = []; } w.state.pickups = []; expect([w.state.run.bossDown, w.state.run.phase, portal(w)]).toEqual([true, 'active', false]); return { s, ...g, r };
   };
