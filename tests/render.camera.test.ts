@@ -4,6 +4,7 @@ import type { GameSession } from '../src/contracts/app';
 import { BOSS_IDS, MIDBOSS_IDS, MINI_BOSS_IDS } from '../src/contracts/ids';
 import type { Actor } from '../src/contracts/sim';
 import { CameraRig } from '../src/render/camera';
+import { crownOf } from '../src/render/crowns';
 import { world } from './helpers';
 
 const session = (w: ReturnType<typeof world>['w'], id: number) => ({ role: 'solo', state: w.state, map: w.map, localId: id, alpha: 1, update() {}, drain: () => [], command() {}, dispose() {} }) as GameSession;
@@ -16,7 +17,7 @@ describe('Kamera', () => {
   it('zeigt große Bosse samt Kopf unter der Bossleiste, der Held bleibt dabei in der Mitte', () => {
     for (const [dx, dz] of [[-4, -4], [-7, -3], [-3, -7], [3, 3], [5, 5], [6, -6], [-6, 6]] as const) {
       const { w, p } = world({ region: 'valtheris', empty: true }), boss = w.spawnEnemy('fallen_guardian', p.x + dx, p.z + dz, { level: 5, roomId: -1 }); boss.px = boss.x = p.x + dx; boss.pz = boss.z = p.z + dz; p.px = p.x; p.pz = p.z; w.state.run.bossId = boss.id;
-      const r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); settle(r, session(w, p.id)); const head = ndc(r, boss.x, boss.scale * 2.3, boss.z), foot = ndc(r, boss.x, 0, boss.z), info = `${dx},${dz}: Kopf ${head.y.toFixed(2)} Fuß ${foot.y.toFixed(2)}`;
+      const r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); settle(r, session(w, p.id)); const head = ndc(r, boss.x, crownOf(boss), boss.z), foot = ndc(r, boss.x, 0, boss.z), info = `${dx},${dz}: Kopf ${head.y.toFixed(2)} Fuß ${foot.y.toFixed(2)}`;
       expect(head.y, info).toBeLessThan(0.76); expect(foot.y, info).toBeGreaterThan(-0.95); expect(Math.abs(head.x), info).toBeLessThan(0.9); expect(off(r, p), info).toBeLessThan(0.01);
     }
   });
@@ -24,14 +25,14 @@ describe('Kamera', () => {
     for (const [dx, dz] of [[-4, -4], [-6, 0], [0, -6], [4, 4]] as const) {
       const { w, p } = world({ region: 'valtheris', empty: true }), boss = w.spawnEnemy(id, p.x + dx, p.z + dz, { level: 5, roomId: -1 }); boss.px = boss.x = p.x + dx; boss.pz = boss.z = p.z + dz; p.px = p.x; p.pz = p.z; boss.hp = boss.stats.maxHp * 0.9;
       if ((BOSS_IDS as readonly string[]).includes(id)) w.state.run.bossId = boss.id; /* Türwärter und Zwischengegner stehen dort nicht */ const r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); const g = session(w, p.id); for (let i = 0; i < 100; i++) r.update(g, 1 / 25);
-      const head = ndc(r, boss.x, Math.min(7, boss.scale * 2.3), boss.z), foot = ndc(r, boss.x, 0, boss.z), info = `${dx},${dz}: Kopf ${head.y.toFixed(2)} Fuß ${foot.y.toFixed(2)}`; expect(head.y, info).toBeLessThan(0.76); expect(foot.y, info).toBeGreaterThan(-0.95);
+      const head = ndc(r, boss.x, crownOf(boss), boss.z), foot = ndc(r, boss.x, 0, boss.z), info = `${dx},${dz}: Kopf ${head.y.toFixed(2)} Fuß ${foot.y.toFixed(2)}`; expect(head.y, info).toBeLessThan(0.76); expect(foot.y, info).toBeGreaterThan(-0.95);
     }
   });
   it('folgt nach dem Tod dem lebenden Partner', () => {
     const { w, p } = world({ empty: true }), q = w.addPlayer(p.setup!); q.x = q.px = p.x + 12; q.z = q.pz = p.z; p.dead = true; p.px = p.x; p.pz = p.z; const r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); settle(r, session(w, p.id), 5); expect(Math.hypot(r.focus.x - q.x, r.focus.z - q.z)).toBeLessThan(1);
   });
-  it('niemand zieht: Gefährten, Boss und Begleiter lassen den eigenen Helden genau in der Bildmitte, hoch wie quer', () => {
-    for (const [W, H] of [[852, 393], [667, 375], [393, 852], [1280, 720]] as const) for (const boss of [0, 4, 14]) for (const d of [3, 10, 18, 60]) for (let k = 0; k < 4; k++) {
+  it.each([[852, 393], [667, 375], [393, 852], [1280, 720]] as const)('niemand zieht: Gefährten, Boss und Begleiter lassen den eigenen Helden genau in der Bildmitte (%ix%i)', (W, H) => {
+    for (const boss of [0, 4, 14]) for (const d of [3, 10, 18, 60]) for (let k = 0; k < 4; k++) {
       const { w, p } = world({ empty: true, region: 'valtheris' }), an = (k / 4) * Math.PI * 2 + 0.4; p.px = p.x; p.pz = p.z; for (const o of [-0.35, 0, 0.35]) { const q = w.addPlayer(p.setup!); q.x = q.px = p.x + Math.sin(an + o) * d; q.z = q.pz = p.z + Math.cos(an + o) * d; }
       const c = w.addCompanion(p.id, 'c_guardian', 1); c.x = c.px = p.x + 5; c.z = c.pz = p.z; if (boss) { const b = w.spawnEnemy('fallen_guardian', p.x, p.z, { level: 5, roomId: -1 }); b.x = b.px = p.x + Math.sin(an) * boss; b.z = b.pz = p.z + Math.cos(an) * boss; w.state.run.bossId = b.id; }
       const r = new CameraRig(); r.resize(W, H); r.snap(p.x, p.z); const s = session(w, p.id); let far = 0; for (let i = 0; i < 50; i++) { r.update(s, 1 / 25); far = Math.max(far, off(r, p)); } expect(far, `${W}x${H} Boss ${boss} Gefährten ${d} m`).toBeLessThan(0.002);
