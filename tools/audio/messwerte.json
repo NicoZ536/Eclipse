@@ -563,6 +563,7 @@
  "sfx/fg_step_2.mp3": [0.306, -16.7, -2.1, null],
  "sfx/fg_step_3.mp3": [0.33, -16.6, -2.0, null],
  "sfx/fg_step_4.mp3": [0.298, -16.5, -2.1, null],
+ "sfx/fi_whistle_1.mp3": [4.341, -16.3, -11.7, null],
  "sfx/flood_burst_1.mp3": [2.2, -14.0, -3.0, null],
  "sfx/foe_beam_1.mp3": [0.604, -16.1, -6.8, null],
  "sfx/foe_blink_1.mp3": [0.152, -16.7, -1.9, null],

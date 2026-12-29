@@ -13,7 +13,8 @@ export const STAGE_FX: Record<string, Own> = {
   home_bell: ['bell_tower', -8, 1.2], chain_rattle: ['ch_rattle'], chain_yank: ['ch_yank'], link_break: ['ch_free'], bolt_loose: ['ch_bolt'], bolt_tight: ['ch_bolt', -4, 0.9], fix_spark: ['ch_anvil_hi'],
   anvil_strike: ['ch_anvil_lo'], ebb_horn: ['sea_horn_ebb'], flood_horn: ['sea_horn_flood'], bell_ring: ['sea_bell'], house_bell: ['mo_bell'], bell_swing: ['sea_bell', -8, 1.2], bell_toll: ['sea_bell_low'], gull_cry: ['sea_gull'],
   hull_break: ['sea_hull', 0, 0.9], boat_hit: ['sea_hull', 6], boat_lands: ['sea_hull', -7, 1.15], signal_lit: ['sea_fire'], chime_ring: ['un_chime'], dirt_burst: ['un_dig'], door_slam: ['un_door'],
-  cloth_torn: ['mo_tear'], veil_torn: ['mo_tear', 1, 1.1], shutter_open: ['mo_shutter'], shutter_slam: ['mo_shutter', 0, 0.85], keys_thrown: ['hu_keys'],
+  cloth_torn: ['mo_tear'], veil_torn: ['mo_tear', 1, 1.1], shutter_open: ['mo_shutter'], shutter_slam: ['mo_shutter', 0, 0.85], shutter_lowered: ['mo_shutter', -4, 0.7], keys_thrown: ['hu_keys'],
+  /* Handglocke im Geleit: klein, bei jedem dritten Schritt */ hand_bell: ['un_chime', -9, 1.35], /* Dolle und Wasser statt eines Schritts */ boat_push: ['sea_oar', 3, 0.85], /* Planken statt Mauerwerk */ deck_tilt: ['sea_hull', -5, 0.75],
 };
 /** Flächen, die einschlagen (ZONE_SOUND) */
 export const STAGE_ZONE: Record<string, Own> = { bell_toll: ['bell_tower', 2], sound_ring: ['sea_bell', -4], sound_burst: ['sea_bell', -4, 1.15], crowd_run: ['un_crowd'], gavel_fall: ['un_gavel'], lock_snap: ['un_lock'], bell_tone: ['mo_bell'] };

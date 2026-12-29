@@ -22,8 +22,8 @@ export const SCRIPT: Script = {
   ],
   cues: [
     { at: 0.3, snd: 'sea_fire', gain: 0.6 }, { at: 1.6, snd: 'sea_fire', gain: 0.4, rate: 0.9 }, { at: 3, snd: 'sea_fire', gain: 0.3, rate: 0.85 }, { at: at(1, 0.4), snd: 'sea_hull', gain: 0.5 }, { at: at(1, 2.1), snd: 'loot_beam', gain: 0.35, rate: 0.6, dur: 4 },
-    { at: at(2, 0.4), snd: 'wx_gust', gain: 0.5, rate: 0.8 }, { at: at(2, 2.6), snd: 'sea_gull', gain: 0.35 }, { at: at(2, 4.2), snd: 'sea_oar', gain: 0.35 }, { at: at(3, 0.1), snd: 'sea_oar', gain: 0.6 }, { at: at(3, 2.6), snd: 'sea_oar', gain: 0.55, rate: 1.04 },
-    { at: at(4, 0.6), snd: 'sea_oar', gain: 0.22 }, { at: at(4, 2.7), snd: 'mt_cloth', gain: 0.4 }, { at: at(4, 6.2), snd: 'soul_release', gain: 0.5, rate: 0.7 }, { at: at(5, 0.9), snd: 'sea_hull', gain: 0.4, rate: 1.1 }, { at: at(6, 0.8), snd: 'sea_gull', gain: 0.4, rate: 0.95 }, { at: at(6, 3.2), snd: 'sea_bell_low', gain: 0.35 },
+    { at: at(2, 0.4), snd: 'wx_gust', gain: 0.5, rate: 0.8 }, { at: at(2, 2.6), snd: 'sea_gull', gain: 0.35 }, /* Das Blatt taucht alle 2,5 s ein (BEAT im Schauplatz) */ { at: 12.4, snd: 'sea_oar', gain: 0.25 }, { at: 14.9, snd: 'sea_oar', gain: 0.4 }, { at: 17.4, snd: 'sea_oar', gain: 0.65 },
+    { at: 19.9, snd: 'sea_oar', gain: 0.3 }, { at: 22.4, snd: 'sea_oar', gain: 0.18 }, { at: at(4, 2.7), snd: 'mt_cloth', gain: 0.4 }, { at: at(4, 6.2), snd: 'soul_release', gain: 0.5, rate: 0.7 }, { at: at(5, 0.9), snd: 'sea_hull', gain: 0.4, rate: 1.1 }, { at: at(6, 0.8), snd: 'sea_gull', gain: 0.4, rate: 0.95 }, { at: at(6, 3.2), snd: 'sea_bell_low', gain: 0.35 },
   ],
   score: [{ at: 0, to: at(2, 0.4), track: 'sanctum', gain: 0.7, fade: 1.6, out: 1.4 }, { at: at(2, 0.2), to: DUR, track: 'title', gain: 1, fade: 2.4, out: 1.2 }],
   beds: [{ at: 0, to: DUR, snd: 'bed_mistsea', gain: 0.3 }],

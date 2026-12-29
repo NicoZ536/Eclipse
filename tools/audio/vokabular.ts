@@ -46,6 +46,10 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['klingt beim Wirken und beim Auslösen (gu_oath, sh_mark, sh_snare_*, so_army_rise)', ['Fläche:oath_ring', 'Fläche:prey_mark', 'Fläche:shadow_snare', 'Fläche:open_graves']],
   ['der Wurf klingt mit dem Angriff, der Einschlag als Treffer', ['Geschoss:arcane_bolt', 'Geschoss:arcane_lance', 'Geschoss:crystal_charge', 'Geschoss:crystal_prism', 'Geschoss:cursed_page', 'Geschoss:rune_spark', 'Geschoss:shadow_scythe', 'Geschoss:soul_ray', 'Geschoss:soul_spark', 'Geschoss:venom_dagger']],
   ['Schuss eines Begleiters klingt beim Wirken nach Art und Element', ['Geschoss:heavy_arrow', 'Geschoss:lightning_bolt', 'Geschoss:spirit_bolt']],
+  ['klingt über das eigene Ereignis des Zusammenspiels (sy_*)', ['blood_rite', 'charged_bulwark', 'collapse', 'firestorm', 'landslide', 'mist_reaping', 'overload', 'pincer', 'shadowburn', 'shatter', 'soul_harvest', 'soulstorm', 'steam_burst', 'toxic_blast'].map((n) => `Effekt:syn_${n}`)],
+  ['klingt beim Zuschnappen (fx trap_snap)', ['Fläche:trap_shut']],
+  ['wandert als Lichtkreis mit der Laterne; Entzünden und Verlöschen klingen (bowl_lit, cover_closed)', ['Fläche:dawn_lantern']],
+  ['Strömung im offenen Wasser; an Bord klingen Riemen und Wellen (sea.ts, Rowing)', ['Fläche:sea_stream']],
   ['bewusst still (docs/SOUNDDESIGN.md, 2.5)', ['weaken', 'slow', 'taunt', 'invulnerable', 'regen']],
   ['der Treffer, der ihn bringt, trägt das Element; Dauerschaden am Gegner bleibt still (2.1, 2.5)', ['Zustand am Gegner:burn', 'Zustand am Gegner:chill', 'Zustand am Gegner:shock', 'Zustand am Gegner:wet', 'Zustand am Gegner:mark', 'Zustand am Gegner:poison', 'Zustand am Gegner:bleed', 'Zustand am Gegner:silence', 'Zustand am Gegner:vulnerable', 'Zustand am Gegner:soulbind', 'Zustand am Gegner:curse', 'Zustand am Gegner:invisible', 'Zustand am Gegner:fortify', 'Zustand am Gegner:weaken', 'Zustand am Gegner:slow', 'Zustand am Gegner:taunt', 'Zustand am Gegner:invulnerable', 'Zustand am Gegner:regen']],
   ['klingt über sein eigenes Ereignis: salvage; das Boot klingt beim Ablegen und Anlegen', ['Gegenstand der Welt:flotsam', 'Gegenstand der Welt:landing']],
@@ -64,7 +68,7 @@ export const QUIET: Record<string, string> = Object.fromEntries(([
   ['klingt über das Ereignis des Ablaufs: crank_turn, rune_on, wall_crumble, ignition', ['Gegenstand der Welt:beat']],
   ['klingt über sein eigenes Ereignis: chime_ring', ['Gegenstand der Welt:chime']],
   ['danach lädt das nächste Gebiet mit eigenem Klang', ['Gegenstand der Welt:tunnel']],
-  ['bewusst stumm, bis die eigenen Aufnahmen für Kuschel und Gizmo da sind (docs/AUDIO.md)', ['Gegenstand der Welt:cat']],
+  ['Kuschel und Gizmo haben eigene Aufnahmen und klingen über cats.ts und film.ts, nicht als Gegenstand', ['Gegenstand der Welt:cat']],
   ['klingt über sein eigenes Ereignis: bowl_lit und fire_out', ['Gegenstand der Welt:firebowl']],
   ['klingt über sein eigenes Ereignis: cloth_torn, shutter_open, cover_closed', ['Gegenstand der Welt:sun_cloth', 'Gegenstand der Welt:sun_shutter']],
   ['klingt über sein eigenes Ereignis: cover_closed', ['Fläche:shade_cloth']],
@@ -124,12 +128,16 @@ function effects(sim: Sources, draw: Sources): Row[] {
   // Namen, die als letztes Argument an burst(), beam(), blink() gehen: Das Bild kennt sie, die Simulation nennt sie.
   const passed = collect(sim, /(?:burst|reelIn|beam|blink|heroBlink|dashTo|toCenter|leap|strikeAll|landing)\w*\([^\n]*?'([a-z_]{3,})'[^\n']*\)/g); for (const [n, f] of passed) if ([...f].some((o) => !o.includes('/world/gen/')) /* dort heißen auch Raumbausteine landing() */ && drawn.has(n) && quoted.has(n) && !direct.has(n)) direct.set(n, f);
   for (const n of [...direct.keys()]) if (ELEMENTS.has(n) || Statuses.find(n) && !drawn.has(n)) direct.delete(n);
+  /* Namen, die erst im Lauf entstehen */ for (const n of LATE_FX) if (!direct.has(n)) direct.set(n, new Set([...(quoted.get(n) ?? ['src/sim/zur Laufzeit.ts'])])); for (const [n, f] of SHOTS(sim)) direct.set(`impact_${n}`, f); for (const y of Synergies.all()) direct.set(`syn_${y.id}`, new Set(['src/sim/synergies.ts']));
   return [...direct].sort(([a], [b]) => a.localeCompare(b)).map(([name, from]) => {
     const ability = Abilities.find(name), cls = ability?.classId, id = name === 'seal_complete' ? 'fallen_guardian' : /enemies/.test([...from].join()) ? undefined : [...from].join().match(/bosses\/(\w+)/)?.[1], b = id && [...BOSS_IDS, ...MINI_BOSS_IDS].includes(id as never) ? boss(id) : undefined, x = new Bench(player(cls ?? 'guardian'), [b ?? actor(9)]); if (b) x.state.run.bossId = 9;
     if (ability) { x.me.action = { id: name, phase: 'active', t: 0, windup: 0.2, active: 0.2, recover: 0.2 }; x.emit({ type: 'cast', actorId: 1, ability: name, phase: 'active' }); x.frame(); } else for (const k of Object.keys(KIT_OF)) if (KIT_OF[k]!.includes(name)) { x.emit({ type: 'cast', actorId: 1, ability: k, phase: 'active' }); x.frame(); x.clear(); }
-    x.emit({ type: 'fx', fx: name, x: b ? 3 : 0.2, z: 0, r: 2, element: 'arcane', x2: 3.2, z2: 0.2 }); x.emit({ type: 'fx', fx: name, x: b ? 3 : 0.2, z: 0, r: 2, element: 'arcane' }); x.frame(12); return { kind: 'Effekt', name, from: short(from), heard: x.heard };
+    x.emit({ type: 'fx', fx: name, x: b || /* am eigenen Leib klingt stattdessen der Treffer */ name.startsWith('impact_') ? 3 : 0.2, z: 0, r: 2, element: 'arcane', x2: 3.2, z2: 0.2 }); x.emit({ type: 'fx', fx: name, x: b || /* am eigenen Leib klingt stattdessen der Treffer */ name.startsWith('impact_') ? 3 : 0.2, z: 0, r: 2, element: 'arcane' }); x.frame(12); return { kind: 'Effekt', name, from: short(from), heard: x.heard };
   });
 }
+/** Aus einem Mitschnitt aller Simulationstests: Diese Namen stehen in Tabellen oder setzen sich im Lauf zusammen; im Quelltext findet sie das Muster nicht. */
+const LATE_FX = 'banner_back blood_drain break_barrel break_urn dice_lose dice_win flask_empty flood_horn fold_step frost_beam gabion_break gabion_hit grave_grasp heal_beam ice_climb judgement_leap lens_beam link_haul mend_beam mirror_crack mirror_flash mirror_step raise_thread requiem shutter_open snare_burst stakes_break stakes_hit void_implosion ward_beam warmth_drain weld_beam'.split(' ');
+const LATE_ZONES = 'dawn_lantern daylight_beam daylight_pool fallen_light lone_light sea_lure sea_stream shared_light sled_stove trap_shut'.split(' ');
 const ELEMENTS = new Set(['physical', 'fire', 'ice', 'lightning', 'shadow', 'arcane', 'poison', 'spirit', 'weaken']);
 /** Folgeeffekte, denen ein Wirken vorausgeht */
 const KIT_OF: Record<string, string[]> = {
@@ -139,7 +147,7 @@ const KIT_OF: Record<string, string[]> = {
 
 /** Eine Zone läuft einmal ganz durch: Vorwarnung, Einschlag, Dauer, Ende. */
 function zones(sim: Sources): Row[] {
-  const looks = collect(/* die Kapitel und die Strecken der Kette nennen Requisiten, keine Flächen */ Object.fromEntries(Object.entries(sim).filter(([f]) => !/chapters|quests|climb\/links|data\/climb/.test(f))), /look: ?'([a-z_]+)'/g, /look: \w+ \? '([a-z_]+)'/g, /look: \w+ \? '[a-z_]+' : '([a-z_]+)'/g), skip = new Set(['emerge', 'summon', 'portal', 'none', 'hidden', 'trunk', 'thorns', 'portcullis', 'cross', 'veil', 'fire', 'barrel', 'crate', 'urn']), shots = SHOTS(sim), out: Row[] = [];
+  const looks = collect(/* die Kapitel und die Strecken der Kette nennen Requisiten, keine Flächen */ Object.fromEntries(Object.entries(sim).filter(([f]) => !/chapters|quests|climb\/links|data\/climb/.test(f))), /look: ?'([a-z_]+)'/g, /look: \w+ \? '([a-z_]+)'/g, /look: \w+ \? '[a-z_]+' : '([a-z_]+)'/g), skip = new Set(['emerge', 'summon', 'portal', 'none', 'hidden', 'trunk', 'thorns', 'portcullis', 'cross', 'veil', 'fire', 'barrel', 'crate', 'urn']), shots = SHOTS(sim), out: Row[] = []; const any = collect(sim, /'([a-z_]{3,})'/g); for (const n of LATE_ZONES) if (!looks.has(n)) looks.set(n, any.get(n) ?? new Set(['src/sim/zur Laufzeit.ts']));
   for (const [look, from] of [...looks].sort(([a], [b]) => a.localeCompare(b))) {
     if (skip.has(look) || shots.has(look)) continue; const files = [...from].join(), id = look === 'seal' ? 'fallen_guardian' : files.match(/bosses\/(\w+)/)?.[1], b = id && BOSS_IDS.includes(id as never) ? boss(id) : undefined, foes = /enemies|bosses|midbosses|elites|regional|trials/.test(files), x = new Bench(player(), [b ?? actor(9)]); if (b) x.state.run.bossId = 9;
     const z: any = { id: 7, look, x: 2.5, z: 0, rot: 0, t: 0, arm: 1, life: 2, team: foes ? 'foes' : 'heroes', ownerId: foes ? 9 : 1, shape: { k: 'circle', r: 2.5 }, element: 'physical', tags: [], mem: {} };
@@ -256,10 +264,10 @@ function quests(): Row[] {
 }
 /** Oberfläche: jeder Name mit Klang und Folge */
 const ui = (): Row[] => Object.entries(UI_SOUND).map(([name, [n]]) => ({ kind: 'Oberfläche', name, from: '', heard: [n, ...(FORGE[name as keyof typeof FORGE]?.then ?? []).map((t) => t[0])] }));
-/** Film: Jede Einstellung hat Klang, jede Erschütterung ihren Schlag */
+/** Film: Jede Einstellung hat ein Geräusch oder eine Stimme (Musik und Wind allein zählen nicht), jede Erschütterung ihren Schlag */
 function film(): Row[] {
   return Object.values(SCRIPTS).flatMap((s) => s.cuts.flatMap((c) => {
-    const on = (a: number, b: number) => a < c.at + c.dur && b > c.at, heard = [...s.cues.filter((x) => on(x.at, x.at + (x.dur ?? 0.8))).map((x) => x.snd), ...s.beds.filter((x) => on(x.at, x.to)).map((x) => x.snd), ...s.score.filter((x) => on(x.at, x.to)).map((x) => x.track)];
+    const on = (a: number, b: number) => a < c.at + c.dur && b > c.at, heard = [...s.cues.filter((x) => on(x.at, x.at + (x.dur ?? 0.8))).map((x) => x.snd), ...s.beds.filter((x) => !x.snd.startsWith('bed_') && on(x.at, x.to)).map((x) => x.snd), ...s.voice.filter((x) => on(x.at, x.at + x.dur)).map((x) => `Stimme ${x.name}`)];
     return [{ kind: 'Film', name: `${s.id} ${c.id}`, from: 'Einstellung', heard: [...new Set(heard)] }, ...(c.jolts ?? []).map((j) => ({ kind: 'Film', name: `${s.id} ${c.id}: Ruck bei ${j.t} s`, from: 'Erschütterung', heard: s.cues.filter((x) => x.at > c.at + j.t - 0.6 && x.at < c.at + j.t + 0.35).map((x) => x.snd) }))];
   }));
 }

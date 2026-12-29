@@ -702,6 +702,7 @@ bed_frostcrown region:frostcrown stream 48 -20 -20 _ _ _
 bed_lightsands region:lightsands stream 48 -20 -20.6 _ _ _
 bed_skychain region:skychain stream 48 -20 -21.7 _ _ _
 bed_mistsea region:mistsea stream 48 -20 -20.4 _ _ _
+fi_whistle selten demand 32 -8 -16.3 _ _ _
 bed_undercity region:undercity stream 48 -20 -23.9 _ _ _
 bed_morningland region:morningland stream 48 -20 -18.5 _ _ _
 ak_aufgerichtet_c ton:c demand 16 1 -16.1 263 _ _
