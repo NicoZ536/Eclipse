@@ -17,7 +17,7 @@ Gemeinsame Dateien (`weight.ts`, `biped.ts`, `body.ts`, `motion.ts`, `pose.ts`, 
 
 ## Was eine Spitzenbewegung ausmacht
 
-1. **Kraftkette.** Die Hüfte dreht zuerst, dann Brust, Oberarm, Hand, zuletzt die Waffe. Gemessen am Ausgangsstand haben Hüfte, Brust, Hand und Waffe ihr Höchsttempo bei etwa der Hälfte der Handlungen im selben Bild: Der Körper schnappt als Ganzes. Das ist der wichtigste Fund und der größte Gewinn.
+1. **Kraftkette.** Die Hüfte dreht zuerst, dann Brust, Oberarm, Hand, zuletzt die Waffe. Gemessen am Ausgangsstand haben Hüfte, Brust, Hand und Waffe ihr Höchsttempo bei etwa der Hälfte der Handlungen im selben Bild: Der Körper schnappt als Ganzes. Das ist der wichtigste Fund und der größte Gewinn. Ein erster Schritt ist gemacht: `strike()` und `heavy()` lassen die Hüfte jetzt rund 50 bis 90 ms vorausgehen. Bewegungen, die nicht über diese beiden laufen (etwa die des Kettenführers), schnappen noch, ebenso viele Schläge, bei denen nur gebeugt statt gedreht wird. Vierbeiner sind ausgenommen, bei ihnen kostete es Wucht.
 2. **Ausholen mit Absicht.** Gewicht geht sichtbar aufs hintere Bein, der Umriss sagt schon in der ersten Hälfte, welcher Schlag kommt. Das Ausholen kriecht bis zur größten Spannung weiter, statt einzufrieren.
 3. **Wucht.** Kurze, schnelle Beschleunigung, klarer Treffer, danach trägt die Masse den Körper weiter: Schritt, Einsinken, Gegenbewegung der freien Hand. Schwere Waffen ziehen den Träger mit.
 4. **Ausklang.** Nach dem Schlag setzt sich die Figur in zwei, drei abklingenden Bewegungen; Kopf, freie Hand, Stoff und Haar kommen später zur Ruhe als die Hüfte.

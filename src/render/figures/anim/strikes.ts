@@ -34,9 +34,10 @@ export function footwork(lead: 'L' | 'R' | 'none', drive: number, sink: number, 
 export function strike(b: Blow): Move {
   const t = b.twist ?? 0.8, p = b.pitch ?? 0.1, r = b.roll ?? 0, d = b.drive ?? 1, sink = b.sink ?? 0, w = b.whirl ?? 0, hop = b.hop ?? (w ? 0.12 : 0), lead = b.lead ?? (t >= 0 ? 'L' : 'R');
   const via = b.via ?? [mul(mix(b.load[0], b.hit[0], 0.55), 1.12), mix(b.load[1], b.hit[1], 0.45)];
-  const body = (u: number, hip: number, spine: number, chest: number, bend: number, tilt: number): Key => ({ u, hipR: [0.02 + bend * 0.35 * p, hip * t, -tilt * r * 0.2], spine: [0.05 + bend * 0.75 * p, spine * t, -tilt * r * 0.5], chest: [0.03 + bend * 1.1 * p, chest * t, -tilt * r * 0.7], head: [-bend * 0.95 * p, 0, tilt * r * 0.6] });
+  /** Die Hüfte ist kurz vor der Berührung dem übrigen Leib voraus */ const early: Record<number, number> = { 0.86: 0.78, 0.97: 0.89, 1.06: 0.99 };
+  const body = (at: number, hip: number, back: number, chest: number, bend: number, tilt: number): Key[] => [{ u: early[at] ?? at, hipR: [0.02 + bend * 0.35 * p, hip * t, -tilt * r * 0.2] }, { u: at, spine: [0.05 + bend * 0.75 * p, back * t, -tilt * r * 0.5], chest: [0.03 + bend * 1.1 * p, chest * t, -tilt * r * 0.7], head: [-bend * 0.95 * p, 0, tilt * r * 0.6] }];
   const k: Key[] = join([
-    body(0.5, -0.3, -0.16, -0.2, -0.45, -0.6), body(0.86, -0.42, -0.26, -0.44, -0.9, -1), body(0.97, 0.12, -0.12, -0.3, -0.2, -0.4), body(1.06, 0.34, 0.12, 0.1, 0.7, 0.4), body(1.36, 0.42, 0.3, 0.5, 1.25, 1), body(1.62, 0.32, 0.24, 0.38, 0.95, 0.7), body(2, 0.26, 0.2, 0.3, 0.7, 0.5), body(2.4, 0.04, 0.08, 0.12, 0.3, 0.2),
+    ...body(0.5, -0.3, -0.16, -0.2, -0.45, -0.6), ...body(0.86, -0.42, -0.26, -0.44, -0.9, -1), ...body(0.97, 0.12, -0.12, -0.3, -0.2, -0.4), ...body(1.06, 0.34, 0.12, 0.1, 0.7, 0.4), ...body(1.36, 0.42, 0.3, 0.5, 1.25, 1), ...body(1.62, 0.32, 0.24, 0.38, 0.95, 0.7), ...body(2, 0.26, 0.2, 0.3, 0.7, 0.5), ...body(2.4, 0.04, 0.08, 0.12, 0.3, 0.2),
     { u: 0.62, R: b.load[0], dR: b.load[1] }, { u: 0.86, R: mul(b.load[0], 1.05), dR: b.load[1] }, { u: 0.97, R: via[0], dR: via[1] }, { u: 1.06, R: b.hit[0], dR: b.hit[1] }, { u: 1.36, R: mul(b.end[0], 1.03), dR: b.end[1] }, { u: 1.7, R: mul(b.end[0], 0.97), dR: b.end[1] },
     // Die Waffe ist schwer: Sie sinkt erst, dann holt der Arm sie zurück
     { u: 2.15, R: [b.end[0][0] * 0.8, b.end[0][1] * 0.7 - 0.24, b.end[0][2] * 0.8 + 0.16], dR: [b.end[1][0] * 0.8, b.end[1][1] * 0.6 - 0.25, b.end[1][2] * 0.6 + 0.4] },

@@ -17,8 +17,8 @@ export interface Weight {
   /** Zeitkarte lassen, wie sie ist: für alles mit langer oder mehrfacher Wirkung */ even?: boolean; /** weitere Fassungen: Schlüssel, die über das Original gelegt werden, in dessen Zählung */ alts?: readonly Key[][]; /** jede Fassung auch spiegelverkehrt */ mirror?: boolean;
 }
 type Part = keyof Omit<Key, 'u'>;
-/** Vorsprung (+) oder Verzug (−) um die Berührung und danach, in Clipzeit */
-const LEAD: Partial<Record<Part, [number, number]>> = { hip: [0.045, 0.02], hipR: [0.05, 0.02], fR: [0.045, 0], fL: [0.045, 0], root: [0.03, 0], spine: [0.03, 0], chest: [0.015, -0.03], head: [0.03, -0.07], L: [-0.02, -0.09], dL: [-0.02, -0.1] }, LEAD4: typeof LEAD = { ...LEAD, chest: [0.015, 0], head: [-0.01, -0.05], L: [0, 0], dL: [0.045, 0], dR: [0.045, 0] };
+/** Vorsprung (+) oder Verzug (−) um die Berührung und danach, in Clipzeit. Kurz vor dem Ziel rast die Clipzeit: 0,1 sind dort rund 50 ms, so weit muss die Hüfte der Waffe vorausgehen, damit man die Kette sieht. */
+const LEAD: Partial<Record<Part, [number, number]>> = { hip: [0.1, 0.03], hipR: [0.12, 0.03], fR: [0.09, 0], fL: [0.09, 0], root: [0.03, 0], spine: [0.07, 0], chest: [0.03, -0.03], head: [0.03, -0.07], L: [-0.02, -0.09], dL: [-0.02, -0.1] }, /** Vierbeiner stoßen mit dem ganzen Leib: Läuft die Hüfte voraus, fehlt dem Kopf die Wucht */ LEAD4: typeof LEAD = { ...LEAD, hip: [0.045, 0.02], hipR: [0.05, 0.02], fR: [0.045, 0], fL: [0.045, 0], spine: [0.03, 0], chest: [0.015, 0], head: [-0.01, -0.05], L: [0, 0], dL: [0.045, 0], dR: [0.045, 0] };
 const knots = (x: number, a: readonly number[], b: readonly number[]) => { let i = 1; while (i < a.length - 1 && x > a[i]!) i++; return lerp(b[i - 1]!, b[i]!, (x - a[i - 1]!) / Math.max(1e-6, a[i]! - a[i - 1]!)); };
 
 export function heavy(m: Move, w: Weight = {}, paws = false): Move {
