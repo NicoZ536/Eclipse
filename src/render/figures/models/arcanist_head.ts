@@ -60,7 +60,9 @@ export function moonHead(s: Sculpt, hair: Hair, o: { skin: Paint; hair: Paint; e
   s.both(() => lock(s, o.hair, [[0.12 * H, cy + 0.5 * H, z + 0.3 * H], [0.4 * H, cy + 0.34 * H, z + 0.04 * H], [0.46 * H, cy - 0.02 * H, z - 0.16 * H], [0.43 * H, cy - 0.55 * H, z - 0.24 * H]], 0.036, 'head', 7, 0.8));
   s.keep(() => {
   const front = hair.left.cols[0]!, fsk = chainSkin(s.rig, hair.left.names, false, 0.04); lock(s, o.hair, front, 0.027, fsk, 14, 0.5); lock(s, o.hair, front.map((q, i): V3 => [q[0] + 0.012 * Math.sin(i * 0.9 + 0.6), q[1] + 0.012 * i, q[2] + 0.009]), 0.017, fsk, 12, 0.65);
-  if (t >= 1) s.gem(curve(front, 0.8), 0.03, 0.02, o.circlet, { skin: fsk, noOcc: true, seg: 6, waist: 0.5 });
+  // Spange: sitzt fest an einer Stelle der Strähne. Mit `fsk` selbst verteilte sich ihre eigene Länge auf die ganze Kette, und sie zog sich beim Schwingen zum Balken
+  const clasp: Skin = typeof fsk === 'function' ? (x, y, z) => fsk(x, y, z, 0, 0.8) : fsk;
+  if (t >= 1) s.gem(curve(front, 0.8), 0.03, 0.02, o.circlet, { skin: clasp, noOcc: true, seg: 6, waist: 0.5 });
   if (o.bare) return;
   // Stirnreif, ab Stufe 2 mit aufrechter Mondsichel, ab Stufe 4 mit Zinken
   s.plate((u, v) => { const a = lerp(-2.0, 2.0, u), pk = Math.exp(-((a / 0.3) ** 2)); return [Math.sin(a) * 0.43 * H, cy + (lerp(0.35 + 0.05 * pk, 0.26 - 0.06 * pk, v) - 0.03 * Math.cos(a)) * H, z + Math.cos(a) * 0.49 * H]; }, o.circlet, { skin: 'head', nu: 10, nv: 1, trim: 0.12, from: [0, cy, z], thick: 0.007, raise: 0.003, noOcc: true });
