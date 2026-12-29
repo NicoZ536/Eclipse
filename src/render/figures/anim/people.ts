@@ -4,6 +4,7 @@
  */
 import type { V3 } from '../core/rig';
 import { ARMS } from './arms';
+import { ARCANIST_CASTS, ARCANIST_FLOAT } from './casts_arcanist';
 import type { MoveSet } from './clips';
 import { g, stay } from './gestures';
 import type { Stir } from './stir';
@@ -94,7 +95,7 @@ export const PEOPLE: Record<string, Stir> = {
 const up: [V3, V3, V3] = [[0, 1, 0.1], [0, 1, 0.05], [0, 1, 0.05]];
 /** je Aktion eigene Fassungen; was fehlt, kommt aus dem Repertoire des Stils */
 export const SIGNATURE: Record<string, MoveSet> = {
-  ...ARMS,
+  ...ARMS, arcanist: { ...ARMS.arcanist, ...ARCANIST_CASTS },
   c_guardian: {
     cg_challenge: family([ // Klinge gegen den Schild, dann reißt er beide auf und brüllt
       spell({ R: [[-0.02, -0.3, 0.66], [-0.82, 0.12, 0.26], [-0.8, -0.02, 0.3]], dR: [[0.8, 0.5, 0.3], [-0.6, 0.76, 0.2], [-0.6, 0.6, 0.4]], L: [[0, -0.36, 0.66], [0.8, 0, 0.3], [0.76, -0.12, 0.34]], dL: [[0.2, 0.3, 0.9], [0.9, 0.3, 0.3], [0.9, 0.3, 0.3]], pitch: -0.26, lift: 0.4, drive: 0.9, jaw: 1 }),
@@ -129,3 +130,11 @@ export const SIGNATURE: Record<string, MoveSet> = {
     ]),
   },
 };
+/** Zaubern Helden mit etwas Schwebendem in der Linken, führt die andere Hand */
+const FLOATING: Record<string, MoveSet> = { 'arcanist|runefocus': ARCANIST_FLOAT, 'arcanist|crystal': ARCANIST_FLOAT };
+const sets = new Map<string, MoveSet | undefined>();
+/** Eigene Bewegungen einer Figur nach ihrem Schlüssel (`klasse|waffe|…`), nur die ihrer Waffe */
+export function signatureOf(key: string): MoveSet | undefined {
+  const [name, weapon] = key.split('|') as [string, string | undefined], k = weapon ? `${name}|${weapon}` : name; if (sets.has(k)) return sets.get(k);
+  const all = SIGNATURE[name], set = all && weapon ? { ...Object.fromEntries(Object.entries(all).filter(([id]) => !/_(l\d|h)$/.test(id) || id.startsWith(weapon + '_'))), ...FLOATING[k] } : all; sets.set(k, set); return set;
+}

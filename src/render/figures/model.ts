@@ -25,7 +25,7 @@ export interface FigureModel {
   /** Lebenszeichen über der fertigen Pose, vor dem Auflösen der Gelenke (Atem, Gewicht, Haltung ohne Clip) */ life?: (c: ExtraCtx) => void;
   /** liest einen Zustand aus der Sitzung, der in Pose oder Zusatzknochen sichtbar wird */ sense?: (a: Actor, s: GameSession) => number;
   /** Sichtbarkeit 0..1 während einer Aktion, z. B. beim Schattenschritt; `u` ist die Clipzeit */ veil?: (act: string, u: number) => number;
-  /** Waffenspitze im Knochen wpnR (bzw. head bei Tieren) */ tip?: V3;
+  /** Waffenspitze im Knochen wpnR (bzw. head bei Tieren) */ tip?: V3; /** Knochen eines schwebenden Geräts (Scheibe, Kristall): Zauber sammeln sich an ihm und gehen von ihm aus */ core?: number;
   /** Standhöhe und Hüllradius bei Maßstab 1 */ height: number; bound?: number; /** zusätzlicher Maßstab der Darstellung (Helden ca. 2 m) */ size?: number;
   /** durchscheinend, aus leuchtenden Linien gezeichnet */ ghost?: boolean; /** Linienfarbe der Geister */ spirit?: string; /** dauerhaft farbiger Umriss */ rim?: string; /** Farbe beim Auflösen */ dissolve?: string;
   /** Umhangfarbe, falls die Figur keine eigene mitbringt */ tint?: string;
