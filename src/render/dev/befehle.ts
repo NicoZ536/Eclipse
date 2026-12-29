@@ -37,7 +37,7 @@ function build(map: LevelMap, tier: Tier) {
 }
 export function countMap(name: string, spec: MapSpec, tier: Tier = 'medium', aspect = 852 / 393): MapCost {
   runs.on = true; const map = generateLevel(spec), t0 = performance.now(), { env, scene, sun } = build(map, tier), out: MapCost = { name, spots: 0, image: none(), shadow: none(), maxCmds: 0, maxTris: 0, mb: 0, parts: {}, buildMs: Math.round(performance.now() - t0), cpuMs: 0 };
-  const s = { alpha: 1, state: { tick: 1, time: 1, gates: map.gates, beam: null, interactables: map.interactables, actors: [], zones: [], mood: { danger: 0, eclipse: 0, arena: 0 }, run: {}, spec: {} } } as unknown as GameSession, fr = new THREE.Frustum(), PV = new THREE.Matrix4(), known = new Set<ArrayBufferLike>();
+  const s = { alpha: 1, state: { tick: 1, time: 1, gates: map.gates, beam: null, interactables: map.interactables.map((i, n) => ({ ...i, id: n + 1, progress: 0 })), actors: [], zones: [], mood: { danger: 0, eclipse: 0, arena: 0 }, run: {}, spec: {} } } as unknown as GameSession, fr = new THREE.Frustum(), PV = new THREE.Matrix4(), known = new Set<ArrayBufferLike>();
   for (const room of map.rooms) {
     const cam = look(room.x, room.z, aspect), f = new THREE.Vector3(room.x, 0, room.z); for (let i = 0; i < 3; i++) env.update(0.016, f, s, cam); scene.updateMatrixWorld(); sun.shadow.updateMatrices(sun); let cmds = 0, tris = 0;
     const pass = (shadow: boolean) => {
