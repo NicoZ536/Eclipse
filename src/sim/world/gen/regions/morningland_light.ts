@@ -29,8 +29,6 @@ export function yard(x: RoomCtx, ground: number, o: { cut?: number; rot?: number
   walled.add(r); c.carve(box, r, reach, ground, o.rough ?? 0, r.id + 1); const out = beyond(x, box, 4);
   c.block(out, r, reach, fill); c.tint((px, pz) => Math.max(out(px, pz), box(px, pz) - 3.4), r, reach, fill); return { rot, half, fill };
 }
-/** Ackerfläche mit geraden Kanten, quer über den Raum */
-export function acre(x: RoomCtx, rot: number, hw = 0.96, hd = 0.8) { const r = x.room; x.c.paint(sdBox(r.x, r.z, r.r * hw, r.r * hd, rot, 2), r, r.r * 1.5, G.field, 0.5); }
 
 // ------------------------------------------------------------ Plätze im Raum
 /** Hängt `n` Tücher auf: neben den Laufwegen, weit auseinander, damit zusammen möglichst viel hell wird. */
@@ -67,18 +65,6 @@ export function panes(x: RoomCtx, y: Yard, n: number) {
   }
   if (set < n) cloths(x, n - set);
 }
-/** Bauernhäuser mit geschlossenen Läden in der Vorderwand. `each` = Läden je Haus; was nicht passt, wird ein Tuch. */
-export function homes(x: RoomCtx, each: number[], yardScene?: (s: Stage) => void) {
-  for (const n of each) {
-    let q: PropPlacement | null = null; const a = x.take((v) => { if (!behind(v)) return false; const s = x.at(v, x.room.r - 2.2); q = house(s, { scale: 0.95 }) ?? house(s, { scale: 0.8 }); return !!q; });
-    const h = q as PropPlacement | null; if (a === undefined || !h) { cloths(x, n); continue; }
-    const s = new Stage(x.c, x.rng, h.x, h.z, h.rot, x.room.id), z = 2.5 * h.scale + 0.3; let set = 0;
-    for (const lx of n === 1 ? [1.75, -1.75] : [-1.75, 1.75]) { if (set >= n) break; const p = s.w(lx * h.scale, z); if (!free(x.c, p, s.rot)) continue; pane(x.c, p, x.room.id, s.rot); set++; }
-    if (set < n) cloths(x, n - set); yardScene?.(s);
-  }
-}
-/** Webhaus: genau vier Tücher im Kreuz, keines vor einem Zugang */
-export function fourCloths(x: RoomCtx) { let rot = 0, most = -1; for (let i = 0; i < 60; i++) { const t = (i / 60) * (TAU / 4), gap = Math.min(...x.exits.flatMap((e) => [0, 1, 2, 3].map((k) => apart(e, t + (k * TAU) / 4)))); if (gap > most + 0.001) { most = gap; rot = t; } } for (let k = 0; k < 4; k++) { const a = rot + (k * TAU) / 4; hang(x.c, around(x.room, a, x.room.r * 0.58), x.room.id, a + Math.PI); } }
 /** Wintergarten: vier Fenster im Kreuz am Rand, vier Tücher dazwischen, so gedreht, dass kein Zugang an einem Fenster liegt. */
 export function arenaLight(x: RoomCtx): number {
   let rot = 0, most = -1; for (let i = 0; i < 90; i++) { const t = (i / 90) * (TAU / 4), gap = Math.min(...x.exits.map((e) => Math.min(...[0, 1, 2, 3].flatMap((k) => [apart(e, t + (k * TAU) / 4), apart(e, t + ((k + 0.5) * TAU) / 4) * 1.5 + 0.1])))); if (gap > most + 0.001) { most = gap; rot = t; } }

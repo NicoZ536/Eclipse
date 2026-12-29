@@ -8,6 +8,7 @@ import { eventDef } from '../src/sim/world/events/registry';
 import { generateLevel } from '../src/sim/world/generator';
 import { LAYOUTS } from '../src/sim/world/gen/layouts';
 import { morningland } from '../src/sim/world/gen/regions/morningland';
+import { MORNING_POOL } from '../src/sim/world/gen/regions/morningland_pool';
 import { WAYS } from '../src/sim/world/gen/regions/morningland_scenes2';
 import { flood, reached, walkMask } from '../src/sim/world/gen/validate';
 
@@ -26,8 +27,8 @@ const freeIn = (m: LevelMap, at: { x: number; z: number }, R: number, r: number)
 
 describe('Land im Morgen: Karte', () => {
   it('bietet genug handgebaute Räume und Wege mit eigenen Namen', () => {
-    const sides = Object.values(morningland.sides).flat(), all = [...morningland.fights, ...morningland.keys, ...sides, morningland.start, morningland.camp, morningland.secret, morningland.boss, morningland.mini!];
-    expect(morningland.fights.length).toBe(30); expect(morningland.keys.length).toBe(6); expect(sides.length).toBe(23); expect(new Set(all.map((r) => r.name)).size).toBe(all.length); expect(all.length).toBe(64); expect(new Set(WAYS.map((w) => w.name)).size).toBe(16); expect(LAYOUTS.morningland.map((l) => l.name)).toEqual(['Bachtal', 'Obsthang', /* nur für Aufträge */ 'Talgrund']);
+    const sides = Object.values(morningland.sides).flat(), all = [...morningland.fights, ...morningland.keys, ...sides, ...[...MORNING_POOL.start, ...MORNING_POOL.camp, ...MORNING_POOL.secret].map((q) => q.m), morningland.boss, morningland.mini!];
+    expect(morningland.fights.length).toBeGreaterThanOrEqual(59); expect(morningland.keys.length).toBeGreaterThanOrEqual(13); expect(sides.length).toBeGreaterThanOrEqual(26); expect(MORNING_POOL.start.length).toBeGreaterThanOrEqual(10); expect(MORNING_POOL.camp.length).toBeGreaterThanOrEqual(4); expect(new Set(all.map((r) => r.name)).size).toBe(all.length); expect(all.length).toBeGreaterThanOrEqual(115); expect(new Set(WAYS.map((w) => w.name)).size).toBe(16); expect(LAYOUTS.morningland.map((l) => l.name)).toEqual(['Bachtal', 'Obsthang', /* nur für Aufträge */ 'Talgrund']);
     const seen = new Set(maps.flatMap((m) => m.rooms.map((r) => r.name))); expect(all.filter((r) => !seen.has(r.name)).map((r) => r.name)).toEqual([]);
   });
   it('ist deterministisch', () => { for (const s of [1, 5, 77]) expect(pack(generateLevel(spec(s)))).toBe(pack(generateLevel(spec(s)))); });

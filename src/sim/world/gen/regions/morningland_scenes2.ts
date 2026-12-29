@@ -15,42 +15,16 @@ const G = GROUND, DARK = { light: false } as const, FLAT = { variant: 0 } as con
 const near = (x: RoomCtx, a: number, gap: number) => x.exits.some((e) => Math.abs(wrapAngle(e - a)) < gap);
 
 // ------------------------------------------------------------ Kapelle
-/** Altar der Kapelle: Kerzen, Blumen, und ein Tuch liegt schon zusammengefaltet */
-export const altar = (s: Stage) => { slab(s, 3.6, 2.8, G.tile, -1.4); landmark(s, 'altar', -1.8, 0.9, { scale: 1.2, ground: G.tile }); for (const k of [-1, 1]) { s.put('candles', k * 1.7, -1.6); s.put('flower_bed', k * 2.9, -1.4, Math.PI / 2, { scale: 0.6 }); s.put('banner', k * 2.5, -3.1); } s.put('statue', 0, -3.4, 0, { inSolid: true, scale: 1.2 }); };
-/** Bankreihen vor dem Altar */
-export const pews = (s: Stage) => { slab(s, 3.6, 2.6, G.tile, -1.2); for (const z of [-2.6, -1.2, 0.2]) for (const k of [-1, 1]) s.put('garden_bench', k * 1.4, z, Math.PI); s.put('candles', 3, -2.6, 0, DARK); };
-/** Wo man Abschied nimmt: ein leerer Sarg voller Blumen */
-export const farewell = (s: Stage) => { slab(s, 3.2, 2.2, G.stone, -1.2); s.put('coffin', 0, -1.6, Math.PI / 2); s.put('flower_bed', 0, -0.4, 0, { scale: 0.6 }); s.put('candles', -1.7, -1.6); s.put('candles', 1.7, -1.6, 0, DARK); s.put('garden_bench', 3, -0.6, -0.8); s.put('urn', -2.8, -0.7); };
 
 // ------------------------------------------------------------ Webhaus und Färberei
-/** Webstuhl, an dem noch ein halbes Tuch hängt, daneben Garnkisten und der Hocker */
-export const weaving = (s: Stage) => { s.put('loom', -1.4, -1, 0.05); s.put('loom', 1.5, -1.1, -0.05); s.put('crate', 0, -0.7, 0.3, { scale: 0.7 }); s.put('urn', 3, -0.4); s.put('crate', -3.2, -0.6, 0.5, { scale: 0.75 }); };
-/** Fertige Tücher, sauber aufgehängt. Mechthild hat auf jedes einen Namen gestickt. */
-export const finished = (s: Stage) => { s.put('cloth_line', -1.7, -0.9); s.put('cloth_line', 1.7, -0.9); s.put('crate', 0, -0.4, 0.2, { scale: 0.7 }); s.put('candles', 3.4, -0.4); };
-/** Färbebottiche: Weiß, Grau und Taubenblau, dahinter trocknen die Bahnen */
-export const vats = (s: Stage) => { slab(s, 3.8, 2.6, G.stone, -1.4); s.put('cloth_line', -1.7, -3); s.put('cloth_line', 1.7, -3); for (const i of [-1, 0, 1]) s.put('barrel', i * 1.6, -1.5, 0, { scale: 1.3 }); s.put('table', 3.4, -0.7, -0.4, { scale: 0.85 }); s.put('crate', -3.4, -0.7, 0.3); };
 
 // ------------------------------------------------------------ Haus
-/** Gesindeküche: Der Herd ist warm, das Frühstück für Linn steht bereit, seit hundert Jahren jeden Morgen neu */
-export const kitchen = (s: Stage) => { slab(s, 4, 2.8, G.tile, -1.4); landmark(s, 'forge_ruin', -2.6, 2.4, { ground: G.tile }); s.put('table', -2.8, 0.2, 0.2); s.put('barrel', 3.5, -1.8); s.put('urn', 2.8, -0.7); s.put('flour_sacks', -3.8, -1.6, 0.1, { variant: 1, scale: 0.9 }); };
-/** Anrichte: gestapeltes Geschirr, Tischtücher, ein Zettel mit Albrechts Anweisungen */
-export const pantry = (s: Stage) => { slab(s, 3.8, 2.4, G.tile, -1.4); s.put('bookshelf', -1.7, -2.9, 0, { scale: 0.95 }); s.put('bookshelf', 0.4, -2.9, 0, { scale: 0.95 }); s.put('crate', 2.4, -2.7, 0.1); s.put('barrel', 3.5, -2.2); s.put('table', -0.8, -0.9, 0.05); s.put('urn', 2.2, -1.2); };
-/** Dienertisch: Hier haben zwölf Leute gegessen, jeder Platz trägt ein Namensschild */
-export const staffTable = (s: Stage) => { s.put('long_table', 0, -1.2); for (const k of [-1, 1]) { s.put('garden_bench', k * 0.95, -2.4, 0, { scale: 0.9 }); s.put('garden_bench', k * 0.95, 0, Math.PI, { scale: 0.9 }); } s.put('candles', 2.4, -1.3); s.put('urn', -2.4, -1.4); };
 /** Wäschekammer: Leintücher bis unter die Decke */
 export const linen = (s: Stage) => { slab(s, 3.4, 2.2, G.wood, -1.3); for (const i of [-1, 0, 1]) s.put('bookshelf', i * 2, -2.8, 0, { scale: 0.9 }); s.put('crate', -2.3, -1, 0.1); s.put('crate', -1.2, -1.2, 0.4, { scale: 0.85 }); s.put('cloth_line', 1.6, -0.8, 0.2, { scale: 0.8 }); };
-/** Kutschhof: Albrecht hat hier die Wagen einteilen lassen. Der Platz für den Schlitten ist leer. */
-export const coaches = (s: Stage) => { slab(s, 4.2, 2.8, G.stone, -1.4); s.put('cart', -2.6, -2, 0.1); s.put('fence', 0.6, -3.3); s.put('banner', 2.6, -3.1); s.put('lantern', 2.6, -1.8); s.put('barrel', 3.8, -1.4); s.put('log', 0.7, -1.2, Math.PI / 2, { ...FLAT, scale: 0.7 }); s.put('crate', -3.9, -0.4, 0.4); };
 
 // ------------------------------------------------------------ Garten
 /** Rosenbogen über der Bank, Linns Lieblingsplatz am Nachmittag */
 export const bower = (s: Stage) => { s.paint(3, G.stone, 0.6, 0, -0.9); s.put('sun_gate', 0, -2, 0, { inSolid: true, scale: 1.05 }); s.put('garden_bench', 0, -2.6); s.put('flower_bed', -2.9, -1.2, 0.3); s.put('flower_bed', 2.9, -1.2, -0.3); s.put('urn', -1.7, 0); s.put('urn', 1.7, 0); };
-/** Beetrondell mit einem Standbild: Karhaz trägt seine kleine Tochter auf den Schultern */
-export const monument = (s: Stage) => { s.paint(3.4, G.path, 0.5, 0, -1.4); landmark(s, 'statue', -1.8, 0.8, { scale: 1.4, ground: G.stone }); for (const [x, z, a] of [[-2.7, -1.8, Math.PI / 2], [2.7, -1.8, Math.PI / 2], [-1.6, 0, 0], [1.6, 0, 0]] as const) s.put('flower_bed', x, z, a, { scale: 0.85 }); };
-/** Glaswand mit Töpfen: Hier zieht der Gärtner Zitronenbäume vor */
-export const glasshouse = (s: Stage) => { slab(s, 4.4, 2.6, G.tile, -1.5); for (const i of [-1, 0, 1]) s.put('greenhouse_wall', i * 3, -3.3, 0, { inSolid: true }); for (const i of [-1, 1]) s.put('greenhouse_wall', i * 4.4, -1.9, Math.PI / 2, { inSolid: true }); s.put('table', -2, -2.2, 0.05, { scale: 0.9 }); s.put('apple_tree', 2.4, -2.1, 0, { scale: 0.7 }); s.put('urn', -0.2, -2.3); s.put('urn', 0.7, -2.3); s.put('flower_bed', 0, -0.8); };
-/** Musikplatz: Pfeiler im Halbkreis, Bänke für die Zuhörer */
-export const bandstand = (s: Stage) => { s.paint(3.6, G.tile, 0.4, 0, -1.2); s.ring('pillar', 5, 3.4, { from: Math.PI * 0.62, to: Math.PI * 1.38, scale: 0.9 }); s.put('table', 0, -1.8, 0, { scale: 0.8 }); s.put('garden_bench', -1.6, 0.4, Math.PI - 0.2); s.put('garden_bench', 1.6, 0.4, Math.PI + 0.2); s.put('lantern', 2.8, -0.4); };
 /** Torbogen genau über einem Weg, kurz hinter dem Raumrand und quer zur Fahrbahn. Vorn im Bild entfällt er. */
 export function arch(x: RoomCtx, l: GenLink, scale: number, out = 1.2): Stage | null {
   const r = x.room, pts = l.a === r ? l.pts : [...l.pts].reverse(), i = pts.findIndex((q) => dist(q.x, q.z, r.x, r.z) > r.r + out); if (i < 1 || i + 1 >= pts.length) return null;
@@ -80,8 +54,10 @@ export function hallFloor(x: RoomCtx, rot: number) {
 /** Glaswände rundum, dahinter das Sommerhaus. Vorn im Bild stehen nur Beete, damit man alles sieht. */
 export function hallDress(x: RoomCtx) {
   const { c, room } = x, r = room.r, lights = c.interactables.filter((i) => isCover(i) && i.roomId === room.id), rot = exact.atan2(lights[0]!.x - room.x, lights[0]!.z - room.z), n = 36;
-  for (let i = 0; i < n; i++) { const a = rot + (i / n) * TAU; const window = i % 9 === 0; if (near(x, a, window ? 0.1 : 0.25)) continue; x.at(a, r + 0.25).put('greenhouse_wall', 0, 0, 0, { inSolid: true, ...(window ? { tall: true, onLane: true } : {}) }); }
+  for (let i = 0; i < n; i++) { const a = rot + (i / n) * TAU; const window = i % 9 === 0; if (near(x, a, window ? 0.1 : 0.25)) continue; const f = x.at(a, r + 0.6); if (!window && (f.x - room.x + f.z - room.z) * Math.SQRT1_2 > r * 0.35) { f.put('bridge_rail', 0, 0, 0, { inSolid: true, variant: i % 3 ? 0 : 1 }); continue; } x.at(a, r + 0.25).put('greenhouse_wall', 0, 0, 0, { inSolid: true, ...(window ? { tall: true, onLane: true } : {}) }); }
   for (const l of x.plan.links) if (l.a === room || l.b === room) arch(x, l, 1.4, 1.8);
+  // Im Spiegelbecken vor der Brüstung stehen die Bewohner des Hauses in Stein, dahinter Seerosen aus Schilf
+  for (const k of [-0.95, -0.5, 0.05, 0.5, 0.95]) { const a = BACK + Math.PI + k; if (!near(x, a, 0.3)) x.at(a, r + 4.4).put('statue', 0, 0, 0, { inSolid: true, tall: true, scale: 1.2, variant: k < 0 ? 0 : 2 }); for (const o of [-0.16, 0.14]) if (!near(x, a + o, 0.25)) x.at(a + o, r + 5.4).put('reeds', 0, 0, 0, { inSolid: true }); }
   // Das Haus schließt hinten an den Wintergarten an
   for (const k of [-0.5, 0, 0.5]) { const a = BACK + k; if (!near(x, a, 0.42)) x.at(a, r + 5.2).put('farmhouse', 0, 0, 0, { inSolid: true, scale: k ? 1.05 : 1.25 }); }
   const open = (a: number, g: number) => !near(x, a, 0.34) && lights.every((i) => Math.abs(wrapAngle(exact.atan2(i.x - room.x, i.z - room.z) - a)) > (i.kind === 'sun_shutter' ? g : 0.1));
