@@ -48,7 +48,7 @@ Bereich: Aschelande, Frostkrone, Zitadelle, Lichtsande (Wüste), Land im Morgen,
 | Feuerholz und Glockenstuhl mit weißen Kuppen | Bild, Land im Morgen | bestätigt: Schnee im grünen Land | Q12 | Bild | ☑ Bild |
 | Festtafel, Fassung 0, ohne Kerzen | Bild | Die Tafel hat Kerzen und Flammen (Bewegungsliste `cloth flame`). | schon früher | Liste | ☑ Bild, Zuflucht und Morgenland |
 | Runenplatten in der Unterstadt, Hängestellen im Wald | – | nicht dieser Bereich | – | an P5 | nicht dieser Bereich |
-| `cit_treasure`, `cit_dark`, `sands_trail`: Roboter verliert oder braucht lange | – | Kampfregeln, keine Kartenfrage | – | an P9 | ☑ nachgespielt, siehe N11 |
+| `cit_treasure`, `cit_dark`, `sands_trail`: Roboter verliert oder braucht lange | – | Kampfregeln, keine Kartenfrage | – | an P9 | ☑ nachgespielt, siehe „Die benannten Reste“ |
 
 
 ### Aschelande: Aufträge
@@ -314,7 +314,9 @@ Messbares hält `tests/karten.nachlese.test.ts` (neu, acht Tests) fest.
 - **Kiste am Kiefernzweig (Frostkrone 25):** bleibt. Der Zweig liegt 4 cm auf der Oberkante der Kiste und sieht aus wie ein herabhängender Ast. Ein Umriss, der den Fall erfasst, hätte rund jede zehnte Kiste des Spiels verrückt.
 - **Runenplatte (Aschelande 404):** behoben, N8. Auf derselben Karte steht noch eine Truhe zu 67 % hinter einer Laterne (Messung „verdeckt“). Das bleibt: Im Bild ist sie am Leuchtring und links und rechts des Pfostens zu erkennen, und wer herantritt, für den blendet das Sichtfenster die Laterne aus.
 - **Vier offene Räume der Frostkrone:** behoben, N1.
-- **`cit_dark`, `cit_treasure`, `sands_trail`:** Nachgespielt mit dem Roboter, allein, vier Klassen, Startwerte 101 bis 105 (`sands_trail` zusätzlich 106 bis 115). `cit_treasure` 20 von 20 gewonnen. `cit_dark` 15 von 20, davon Wächter 2 von 5, die übrigen Klassen 13 von 15. `sands_trail` 56 von 60. Auf jeder Karte, auf der eine Klasse fällt, gewinnen andere, und die Niederlagen verteilen sich auf verschiedene Räume. Ich halte deshalb die Karte nicht für die Ursache. Auffällig bleibt der Wächter in `cit_dark` (N11, siehe „Für andere Bereiche“). Die Stichprobe ist klein.
+- **`cit_dark`, `cit_treasure`, `sands_trail`:** Nachgespielt mit dem Roboter, allein, vier Klassen.
+  - `cit_treasure` 20 von 20 (Startwerte 101 bis 105), `sands_trail` 56 von 60 (101 bis 115): keine Karte schuld. Zu `sands_trail` fand die Nachprüfung der Regeln eine eigene Ursache, Riesen in Nischen (`fehler-regeln.md`, N3).
+  - `cit_dark` war kein Zufall: 93 von 120 (101 bis 130), Wächter 19 von 30. Die Niederlagen ballten sich in den letzten zwei Kämpfen, Kreuzgang Nord und Oratorium. Gegenprobe mit denselben Räumen ganz ohne Löcher und Einbauten: 82 von 95. Das ist etwas besser, aber auch leer wurde weiter verloren; an der Einrichtung lag es höchstens zum kleinen Teil. Die Ursache fand die Nachprüfung der Regeln: Die Gefahr stieg mit der Uhr und traf langsame Klassen am letzten Riss (`fehler-regeln.md`, N4, dort behoben). @DARK
 
 ## Leistung
 
@@ -322,7 +324,6 @@ Kartenbau abwechselnd alt und neu auf 22 freien Karten: 264 und 267 ms gegen 264
 
 ## Für andere Bereiche
 
-- **N11, Regeln:** `cit_dark` allein als Wächter: 3 von 5 verloren. Der Kreuzgang Nord dauert dort 200 bis 290 s, bei den anderen Klassen 60 bis 185 s.
 - **Karten, erste Hälfte:** N1 bis N5 und N8 stecken im gemeinsamen Kartenbau und wirken auch dort. Im Bild geprüft sind davon hier nur die Jagden in Wald, Valtheris und Heiligtum.
 
 ## Bleibt offen
