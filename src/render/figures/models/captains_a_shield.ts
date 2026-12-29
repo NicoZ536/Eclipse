@@ -38,7 +38,7 @@ function gate(s: Sculpt, k: string, bits: string[]) {
 export function shieldLord(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.41, legL: 0.39, ankle: 0.12, foot: 0.22, hipW: 0.19, spine: 0.22, chest: 0.28, shW: 0.4, shH: 0.22, neckH: 0.24, neck: 0.06, armU: 0.4, armL: 0.38, head: 0.3 })); rig.pos[3 * 3 + 2] = 0.05; rig.pos[4 * 3 + 2] = 0.1;
   const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, Y = (t: number) => H + (sh - H) * t, mid: V3 = [0, Y(0.5), 0], sk: Skin = ['chest', 'spine', 'hips'];
-  const kilt = { y0: Y(0.08), y1: 0.34, r0: [0.32, 0.27] as [number, number], r1: [0.44, 0.42] as [number, number], n: 8, segs: 2, name: 'schurz' }, kn = skirtChains(rig, { ...kilt, stiff: 0.09, gravity: 8, drag: 4, pad: 0.05 });
+  const kilt = { y0: Y(0.08), y1: 0.34, r0: [0.32, 0.27] as [number, number], r1: [0.44, 0.42] as [number, number], n: 8, segs: 2, name: 'schurz' }, kn = skirtChains(rig, { ...kilt, stiff: 0.09, gravity: 8, drag: 4, pad: 0.09 });
   const WL = rig.at('wpnL'), WR = rig.at('wpnR'), tor = rig.bone('x_tor', 'wpnL', WL), bits = [rig.bone('x_brett0', 'x_tor', [WL[0] + GW * 0.8, WL[1] + 0.5, WL[2]]), rig.bone('x_brett1', 'x_tor', [WL[0] - GW * 0.8, WL[1] - 0.75, WL[2]])], plate = rig.bone('x_platte', 'shL', rig.at('armL')), held = rig.bone('x_wurfbrett', 'wpnR', WR);
   const s = new Sculpt(rig, detail);
 

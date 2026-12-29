@@ -45,7 +45,7 @@ const CLIPS = { death: death(2.8, [ // das Licht der Schale erlischt, er legt si
 
 export function highPriest(detail: number): FigureModel {
   const rig = bipedRig(body({ shW: 0.215, hipW: 0.1, head: 0.25, neckH: 0.25, legU: 0.5, legL: 0.48, spine: 0.15, chest: 0.19 })), hip = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head');
-  const R = { y0: hip + 0.08, y1: 0.02, r0: [0.15, 0.125] as [number, number], r1: [0.42, 0.44] as [number, number], n: 9, segs: 3 }, rn = skirtChains(rig, { ...R, stiff: 0.06 });
+  const R = { y0: hip + 0.08, y1: 0.02, r0: [0.15, 0.125] as [number, number], r1: [0.42, 0.44] as [number, number], n: 9, segs: 3 }, rn = skirtChains(rig, { ...R, stiff: 0.1, pad: 0.13 });
   const g = rig.at('wpnR'), top: V3 = [g[0] - 0.24, g[1], g[2] + 1.18], bowl = rig.bone('x_schale', 'wpnR', top), water = rig.bone('x_wasser', 'x_schale', [top[0], top[1], top[2] + 0.2]), s = new Sculpt(rig, detail);
   torso(s, SEA, { waist: 0.94 });
   s.both((sd) => { arm(s, DEEP, { r: 1.04, to: 0.7 }); sleeve(s, LIME, { r0: 0.08, r1: 0.19, drop: 0.38, len: 0.27, nu: 14, nv: 5, hem: VERD, wear: 0.15 }); hand(s, FLESH, { k: 1.2, fat: 1, open: sd > 0 }); });

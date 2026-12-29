@@ -9,7 +9,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { Quaternion, ShapeUtils, Triangle, Vector2, Vector3 } from 'three';
-import { hang } from './behang.mjs';
+import { hang, lining } from './behang.mjs';
 import { FIXES } from './nachbesserungen.mjs';
 import { ROOT, withTools } from './start.mjs';
 
@@ -458,6 +458,7 @@ await withTools(async (load) => {
     fill: (d, f) => fillUp(d, f),
     marks: (d, f) => restore(d, f),
     hem: (d, f) => seatHem(d, f),
+    under: (d, f) => lining(d, f, { inBox, holds }),
     hang: async (d, f, { name }) => { if (!joints.has(name)) joints.set(name, new Map()); return hang(d, f, await rigOf(name), joints.get(name), { hex, far, inBox, holds }); },
   };
   const fix = async (d, f, at) => { const use = Object.keys(TOOLS).find((k) => f[k]); return use ? TOOLS[use](d, f, at) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, at.drawn); };
