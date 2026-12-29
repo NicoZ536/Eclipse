@@ -122,7 +122,7 @@ describe('Schmiede, Händler, Training', () => {
     expect(at(seat('ich', 'guardian', 0), { ...seat('Neu', 'shade', 1), hero: null })[0]).toMatchObject({ classId: null, level: 0 });
   });
   it('lehrt nur, was die Simulation hält', () => {
-    const s = structuredClone(hero().p.settings); s.touch.attackHold = 'repeat'; s.touch.attackAim = 'classic'; const by = (id: string, others = 0) => lessons('guardian', 'hammer', 'touch', s, others).find((l) => l.id === id)!; expect(by('heavy').how).toBe('Vom Angriff wegstreichen'); expect(by('parry').text).not.toMatch(/Rote Flächen/); expect(by('dodge').text).toMatch(/halb so lang/);
+    const s = structuredClone(hero().p.settings); s.touch.attackHold = 'repeat'; s.touch.attackAim = 'classic'; const by = (id: string, others = 0) => lessons('guardian', 'hammer', 'touch', s, others).find((l) => l.id === id)!; expect(by('heavy').how).toBe('Vom Angriff wegwischen'); expect(by('parry').text).not.toMatch(/Rote Flächen/); expect(by('dodge').text).toMatch(/halb so lang/);
     s.touch.attackAim = undefined; expect(by('heavy').how).toBe('Angriff weit hinausziehen und laden'); s.touch.attackHold = 'heavy'; expect(by('heavy').how).toBe('Angriff halten und loslassen'); expect(by('chain').how).toBe('Angriff ziehen oder tippen');
     expect(by('syn').how).toBe('Zu zweit'); expect(by('syn', 2).how).toBe('Gemeinsam');
   });

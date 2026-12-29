@@ -40,7 +40,7 @@ describe('Stoß in die Bahn', () => {
   });
 });
 
-/** Rundumschläge: Was die Figur schwingt, bleibt beim Treffer im Warnkreis; ein halber Meter ist die Breite des Getroffenen */
+/** Rundumschläge: Was die Figur schwingt, bleibt beim Treffer im Warnkreis; der halbe Leib des Getroffenen (0,45 m) und eine Klingenbreite sind frei */
 const ROUND = LORDS.flatMap((id) => Enemies.get(id).abilities.filter((x) => { const d = Abilities.get(x); return Enemies.get(id).id !== 'hollow_stag' && d.aim === 'self' && d.hits?.[0]?.shape.k === 'circle' && x !== 'ka_stomp'/* der Fuß trifft, die Kette liegt nur am Boden */; }).map((x) => [id, x] as const));
 describe('Rundumschlag im Warnkreis', () => {
   it.each(ROUND)('%s: %s', (id, act) => {
@@ -51,7 +51,7 @@ describe('Rundumschlag im Warnkreis', () => {
       const step = () => { f.gestAt = f.stirAt = 1e9; f.update(a, DT, null); }; for (let i = 0; i < 60; i++) step();
       a.action = { id: act, phase: 'windup', t: 0, windup: d.windup, active: d.active, recover: d.recover, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } as unknown as Actor['action']; a.anim = { clip: d.anim, t: 0, dur: d.windup + d.active + d.recover, seq: 2 };
       let far = 0; for (let t = DT; t < at + 0.045; t += DT) { a.anim.t = a.action!.t = t; a.action!.phase = t < d.windup ? 'windup' : 'active'; step(); if (t < at - 0.045) continue; if (links.length) for (const i of links) far = Math.max(far, Math.hypot(f.S.p[i].x, f.S.p[i].z) * f.root.scale.x); else { f.root.updateMatrixWorld(true); f.socket('weaponTip', tip); far = Math.max(far, Math.hypot(tip.x, tip.z)); } }
-      f.dispose(); expect(far, `Phase ${phase}, Fassung ${nr}`).toBeLessThan(r + 0.6);
+      f.dispose(); expect(far, `Phase ${phase}, Fassung ${nr}`).toBeLessThan(r + 0.65);
     }
   });
 });

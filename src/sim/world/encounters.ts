@@ -9,6 +9,7 @@ import { navOf } from '../ai/nav';
 import { solidAt } from '../movement';
 import { isInside, moveTo, spotInside } from './rescue';
 import { isStill } from './noise';
+import { hold } from './shared';
 import { hushed } from './together';
 import { EliteMods, Enemies, Regions } from '../registry';
 import { questScale } from '../../data/pace';
@@ -157,7 +158,7 @@ function callIn(w: World, r: MapRoom, a: Actor) {
 const living = (w: World, f: Fight): Actor[] => f.ids.map((id) => w.actor(id)).filter((a): a is Actor => !!a && !a.dead);
 
 export function setRoomGates(w: World, roomId: number, closed: boolean) {
-  for (const g of w.state.gates) if (g.roomId === roomId && g.look !== 'hidden' && !w.mem.keepGate?.[g.id] && g.closed !== closed) { g.closed = closed; w.emit({ type: 'gate', gateId: g.id, closed }); }
+  for (const g of w.state.gates) if (g.look !== 'hidden' && ((g.roomId === roomId && !w.mem.keepGate?.[g.id]) || (g.also !== undefined && g.also === roomId))) hold(w, g, roomId, closed);
 }
 /** Schließt den Raum und holt Nachzügler herein: niemand kämpft vor verschlossenem Tor. */
 export function lockRoom(w: World, roomId: number) {

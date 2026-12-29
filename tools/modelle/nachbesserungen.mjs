@@ -8,7 +8,7 @@ const up = (lo, hi) => [[-0.6, 0.6], [lo, hi], [-0.6, 0.6]];
 const OSRIC = [
   ...[[-0.093, -0.028], [0.021, 0.076]].map((x) => ({ from: ['f7f1eb', '2a2024', 'a8967c', 'bd8d79', '86765f'], to: 'd2c9b3', box: [x, [1.757, 1.838], [0.15, 0.225]], dots: true })),
   { clear: 168, box: [[-0.105, 0.09], [1.755, 1.835], [0.16, 0.222]] },
-  { draw: [...eyes(-0.007, 1.8005, 0.0555, { w: 0.0235, h: 0.0145, slant: -0.17, peak: -0.06, round: 2.3, droop: 0.1, bag: 0.6, big: 0.82, iris: '8a9a94', lash: '4a3a36', white: 'f3ece0', skin: 'c0b09a' }, { left: { w: 0.0205 } }), ...lips(-0.004, 1.6605, { w: 0.034, smile: -0.004, up: 0.003, low: 0.006, bow: 0.3, lip: '9a6a60', lipLow: 'b08272', rim: '4d302e' })] },
+  { draw: [...eyes(-0.007, 1.8005, 0.0555, { w: 0.0235, h: 0.0145, slant: -0.17, peak: -0.06, round: 2.3, droop: 0.1, bag: 0.6, big: 0.82, cover: 1.24, seal: 0.22, iris: '8a9a94', lash: '4a3a36', white: 'f3ece0', skin: 'c0b09a' }, { left: { w: 0.0205 } }), ...lips(-0.004, 1.6605, { w: 0.034, smile: -0.004, up: 0.003, low: 0.006, bow: 0.3, lip: '9a6a60', lipLow: 'b08272', rim: '4d302e' })] },
 ];
 /** Frauke, junge Schmiedin, fest und wach: Mandelaugen in Bernstein mit Wimpern, geschwungener Mund mit Amorbogen */
 const FRAUKE = [
@@ -260,7 +260,7 @@ const GLOW = {
 };
 for (const [name, [marks, box, most]] of Object.entries(GLOW)) FIXES[name] = [...(FIXES[name] ?? []), { marks, box, most }];
 // Saum der bodenlangen Roben: Die Kettenspitzen lagen 18 bis 54 cm unter dem Boden, der Rock klappte im Stand zufällig um
-for (const [name, hem, floor] of [['mist_witch', ['robe']], ['tide_priest', ['robe', 'cape']], ['eclipse_acolyte', ['robe']], ['soulcaller', ['cape', 'robe', 'front']], ['arcanist', ['cape', 'robe', 'fp'], 0.02 /* höher kürzte es den Umhang, und im Sprung flöge er durchs Haar */], ['c_healer', ['robe']]]) FIXES[name] = [...(FIXES[name] ?? []), { hem, floor }];
+for (const [name, hem, floor] of [['mist_witch', ['robe'], 0.09], ['tide_priest', ['robe', 'cape']], ['eclipse_acolyte', ['robe']], ['soulcaller', ['cape', 'robe', 'front']], ['arcanist', ['cape', 'robe', 'fp'], 0.02 /* höher kürzte es den Umhang, und im Sprung flöge er durchs Haar */], ['c_healer', ['robe']]]) FIXES[name] = [...(FIXES[name] ?? []), { hem, ...(floor && { floor }) }];
 // Farbreste der Vorlage: Kleckse von Kopfputz und Goldrand auf der linken Hälfte der Maske, Licht auf der Nase des Helms, ein heller Splitter im Brustpelz
 FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'd0a052', 'a99abf', 'cfc2dc', '8d7aa8'], to: 'fff8ec', box: [[-0.16, 0.17], [1.6, 1.9], [-0.18, 0.05]] });
 FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'a99abf', 'cfc2dc', 'eec8db'], to: 'fff8ec', box: [[0.07, 0.17], [1.84, 1.96], [-0.165, 0.05]] });

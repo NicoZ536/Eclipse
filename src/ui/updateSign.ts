@@ -17,7 +17,7 @@ export function updateSign(root: HTMLElement, app: AppApi, /** Klang des Schlie�
   const hide = () => { left = 0; el.classList.remove('on'); root.classList.remove('renewing'); };
   const show = () => {
     const load = state === 'loading'; if (!signShown(state, app.screen)) return hide(); el.classList.toggle('load', load); close.hidden = load; ring.hidden = !load;
-    title.textContent = load ? 'Update lädt' : 'Update verfügbar'; text.textContent = load ? 'Neustart folgt.' : app.social.outdated ? 'Geht ins Hauptmenü, dort lädt es sich. Bis dahin spielt ihr allein.' : 'Es wird im Hauptmenü geladen.'; left = STAY; el.classList.add('on'); root.classList.toggle('renewing', load);
+    title.textContent = load ? 'Update lädt' : 'Update verfügbar'; text.textContent = load ? 'Neustart folgt.' : app.social.outdated ? 'Geh zum Titel zurück, dort lädt es von selbst. Bis dahin spielst du allein.' : 'Es lädt, sobald du zum Titel zurückgehst.'; left = STAY; el.classList.add('on'); root.classList.toggle('renewing', load);
   };
   app.on('screen', show); app.on('session', (s) => { if (s?.state.run.phase === 'hub') show(); });
   let old = false; app.social.on('change', () => { const was = old; if ((old = !!app.social.outdated) && !was) show(); }); // die Leitung bricht erst nach dem Fund ab: noch einmal sagen, jetzt mit den Folgen

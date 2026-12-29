@@ -15,7 +15,7 @@ import { offRoad } from './firm';
 import { flood, overhang, reached, walkMask } from './validate';
 
 const BUCKET = 4, /** ab hier (m²) gilt es als Berührung */ TOUCH = 0.015, /** und so wenig bleibt, wenn schon gerückt wird: Auf einer Böschung reicht ein Hauch, damit sich die Modelle doch treffen */ HINT = 0.004, /** Schritte in Metern */ INCHES = [0.12, 0.25, 0.4, 0.6, 0.85, 1.2, 1.6, 2.1], /** Windsteine dürfen weiter: An ihrem Schatten hängt eine Regel, sie entfallen nie */ STRIDES = [...INCHES, 2.7, 3.4, 4.2], TURNS = 16;
-class Around {
+export class Around {
   private cells = new Map<number, Spot[]>();
   private each(s: Spot, fn: (k: number, l?: Spot[]) => void) { const r = s.shape.reach * s.scale + SIZE; for (let x = Math.floor((s.x - r) / BUCKET); x <= Math.floor((s.x + r) / BUCKET); x++) for (let z = Math.floor((s.z - r) / BUCKET); z <= Math.floor((s.z + r) / BUCKET); z++) { const k = (x + 64) * 4096 + z + 64; fn(k, this.cells.get(k)); } }
   add(s: Spot) { this.each(s, (k, l) => { if (l) l.push(s); else this.cells.set(k, [s]); }); }

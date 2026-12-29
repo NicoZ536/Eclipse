@@ -2,7 +2,7 @@
  * Das Land im Morgen mit zwei echten Browsern über den Spieldienst. Astra (Handy quer) steht vor Albrecht, Boreas (Handy hoch) hat ihn schon besiegt.
  * 1. Jeder sieht in der gemeinsamen Zuflucht seinen eigenen Stand: Reesa bittet Astra, Wendel wohnt nur bei Boreas. 2. Astra bricht allein auf, mit Auftrag vom Jagdbrett, macht zwei Plätze hell und öffnet ein Gartentor; Boreas kommt mitten hinein.
  * 3. Boreas verliert die Verbindung und kehrt zurück. 4. Beide spielen zu Ende (Laufbot im Dienst): Mechthild, Albrecht, Heimkehr, Wendel zieht auch bei Astra ein. 5. Ein altes Gebiet am frühen Morgen, der Gast ist erst in Kapitel 2. 6. Derselbe Gast besiegt Albrecht mit und erfährt trotzdem nichts vom Ende.
- * node e2e/morgen-zuzweit.mjs [--shots ordner] [--fertig]
+ * node e2e/morgen-zuzweit.mjs [--gast: nur 5 und 6] [--shots ordner] [--fertig]
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -19,7 +19,8 @@ const veteran = (cls, seed, won) => {
   const { p, c } = passage({ cls, seed }), f = p.story.flags; f.prolog_done = f.door_lodge = f.talk_guest_lodge = 1; for (const b of BOSS) { p.story.bosses[b] = 'wanderer'; f[`boss_${b}`] = 1; } for (const r of ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']) f[`chapter_${r}`] = 1; if (won) { p.story.bosses.house_steward = 'wanderer'; f.boss_house_steward = f.boss_cloth_weaver = 1; }
   for (const n of FOLK) for (const t of npcById(n).talks) if (won || !/morning|early|_lantern$/.test(t.id)) f[t.id] = 1; c.level = Math.max(c.level, 28); updateUnlocks(p, c.level); return JSON.parse(JSON.stringify(p));
 };
-const heroes = [veteran('guardian', 1, false), veteran('arcanist', 2, true)];
+/** nur die Teile 5 und 6: Astra hat Albrecht dann schon besiegt */ const guest = args.includes('--gast');
+const heroes = [veteran('guardian', 1, guest), veteran('arcanist', 2, true)];
 await buildAll(args.includes('--fertig')); const base = '/Eclipse/', g = await game(base, { E2E_KAPITEL: '1' }); await g.start(); const { act } = g, browser = await launch(), d = devices(browser, g, base, shots), { errors } = d; let shot = 0, code = 0;
 const snap = async (p, name) => { if (!shots) return; const all = (on) => p.evaluate((x) => { window.__alle = x; }, on); await all(true); await wait(1500); await p.screenshot({ path: `${shots}/${String(++shot).padStart(2, '0')}-${name}.png`, timeout: 120_000 }).catch(() => {}); await all(false); };
 /** Setzt einen fertigen Spielstand ein, der Name des Kontos bleibt */
@@ -41,6 +42,7 @@ try {
   // ---- Zuflucht: jeder mit seinem Stand
   const A = await mk('Astra', 'guardian', { width: 852, height: 393, touch: true }, heroes[0]), B = await mk('Boreas', 'arcanist', { width: 852, height: 393, touch: true }, heroes[1]); await hub(A); await hub(B); await home(A); await home(B);
   const mit = new URL(await A.evaluate(() => window.__app.social.inviteLink())).searchParams.get('mit'); await B.evaluate((c) => window.__app.social.useLink(c), mit); for (const p of [A, B]) await until(p, () => window.__app.social.party?.members.length === 2); await wait(2500);
+  if (!guest) {
   const a0 = await stand(A), b0 = await stand(B); console.log('  Astra', JSON.stringify(a0), '\n  Boreas', JSON.stringify(b0)); assert.deepEqual([a0.open, a0.albrecht, a0.wendel], [true, null, false]); assert.deepEqual([b0.open, b0.albrecht, b0.wendel], [true, 'wanderer', true]); await snap(A, 'zuflucht-quer'); await snap(B, 'zuflucht-hoch');
   await speak(A, 'veyra'); await flag(A, 'talk_veyra_morningway'); assert.ok(!(await log(B)).some((l) => /^\[talk\] Reesa/.test(l))); ok('Jeder sieht seinen Stand; Reesa bittet nur Astra, Wendel wohnt nur bei Boreas');
 
@@ -76,6 +78,7 @@ try {
   await act({ do: 'auto' }); const seen = new Set(); await watchBoth(A, B, async () => (await screen(A)) === 'result', seen); for (const p of [A, B]) await over(p); console.log('  gesehen', [...seen].join(' ')); for (const b of ['cloth_weaver', 'house_steward']) for (const n of ['quer', 'hoch']) assert.ok([...seen].some((x) => x.startsWith(b) && x.endsWith(n)), `${b} ${n}`);
   const [sa, sb] = [await sum(A), await sum(B)]; console.log('  ', JSON.stringify(sa), '\n  ', JSON.stringify(sb)); assert.deepEqual([sa.victory, sb.victory], [true, true]); assert.ok(sa.unlocked.some((x) => /Erster Sieg/.test(x))); assert.ok(!sb.unlocked.some((x) => /Erster Sieg/.test(x))); await snap(A, 'ergebnis-quer'); await snap(B, 'ergebnis-hoch'); for (const p of [A, B]) assert.ok(!(await log(p)).some((l) => /Splitter!|den Splitter/.test(l)), 'kein Splitter im Tal');
   for (const p of [A, B]) await p.evaluate(() => window.__app.returnToHub()); for (const p of [A, B]) await home(p); await wait(3000); const a2 = await stand(A); assert.deepEqual([a2.albrecht, a2.wendel], ['wanderer', true]); await snap(A, 'wendel-quer'); await speak(A, 'veyra'); await flag(A, 'talk_veyra_morning'); await speak(A, 'guest_shepherd'); await flag(A, 'talk_guest_shepherd'); ok('Sieg bei beiden, „Erster Sieg“ nur bei Astra; danach wohnt Wendel auch bei ihr');
+  }
 
   // ---- Früher Morgen, der Gast ist erst in Kapitel 2
   await B.evaluate(() => { const a = window.__app, st = a.profile.story; st.bosses = { hollow_stag: 'wanderer' }; st.unlockedRegions = ['woods', 'valtheris']; st.flags = Object.fromEntries(Object.entries(st.flags).filter(([k]) => /prolog|woods|hollow/.test(k))); a.touch(); a.save(); a.enterHub(); }); await home(B); await home(A); await wait(2000); const b2 = await stand(B); assert.deepEqual([b2.dawn, b2.open, b2.albrecht, b2.wendel], [false, false, null, false]);
@@ -84,8 +87,8 @@ try {
   await act({ do: 'calm' }); await act({ do: 'end', victory: true }); for (const p of [A, B]) await over(p); for (const p of [A, B]) await p.evaluate(() => window.__app.returnToHub()); for (const p of [A, B]) await home(p); ok('Am frühen Morgen in den Wald, der Gast aus Kapitel 2 sieht dieselbe Karte und Aufgabe');
 
   // ---- Derselbe Gast besiegt Albrecht mit
-  await together('morningland', 'free'); await act({ do: 'edda' }); await act({ do: 'auto' }); await watchBoth(A, B, async () => (await screen(A)) === 'result', new Set()); for (const p of [A, B]) await over(p); for (const p of [A, B]) await p.evaluate(() => window.__app.returnToHub()); for (const p of [A, B]) await home(p); await wait(3000); const b3 = await stand(B); console.log('  Gast', JSON.stringify(b3)); assert.deepEqual([b3.dawn, b3.open, b3.albrecht, b3.wendel], [false, false, 'wanderer', false]);
-  const n = (await log(B)).length; await speak(B, 'veyra'); await wait(8000); const said = (await log(B)).slice(n); console.log('  Reesa zum Gast:', said.join(' | ').slice(0, 400)); assert.ok(!said.some((l) => /Albrecht|Land im Morgen/.test(l))); await snap(B, 'gast-hoch'); ok('Der Gast hat Albrecht besiegt, bei ihm bleibt es aber Nacht, und niemand verrät ihm das Ende');
+  await together('morningland', 'free'); await act({ do: 'edda' }); await act({ do: 'auto' }); await watchBoth(A, B, async () => (await screen(A)) === 'result', new Set()); for (const p of [A, B]) await over(p); for (const p of [A, B]) await p.evaluate(() => window.__app.returnToHub()); for (const p of [A, B]) await home(p); await wait(3000); const b3 = await stand(B); console.log('  Gast', JSON.stringify(b3)); assert.deepEqual([b3.dawn, b3.open, b3.albrecht, b3.wendel], [false, false, null, false] /* Als Gast zählt der Sieg nicht als eigener: Sein Kapitel liegt noch vor ihm (visiting in src/meta/run.ts) */);
+  const n = (await log(B)).length; await speak(B, 'veyra'); await wait(8000); const said = (await log(B)).slice(n); console.log('  Reesa zum Gast:', said.join(' | ').slice(0, 400)); assert.ok(!said.some((l) => /Albrecht|Land im Morgen/.test(l))); await snap(B, 'gast-hoch'); ok('Der Gast hat Albrecht mit besiegt, sein eigener Kampf steht aber noch aus: Bei ihm bleibt es Nacht, und niemand verrät ihm das Ende');
   assert.deepEqual(errors, []); assert.deepEqual(d.outside, []); ok('Keine Fehler');
 } catch (e) { code = 1; console.error('✗ nach:', s.last, '\n', e); if (errors.length) console.error('Seitenfehler', errors); await d.report().catch(() => {}); if (shots) for (const [n, p] of d.pages) await p.screenshot({ path: `${shots}/fehler-${n}.png`, timeout: 8000 }).catch(() => {}); for (const [n, p] of d.pages) console.error(n, (await p.evaluate(() => window.__log?.slice(-25)).catch(() => [])) ?? ''); } finally { await browser.close().catch(() => {}); await g.close(); await vite.close(); }
 process.exit(code);

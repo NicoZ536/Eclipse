@@ -8,7 +8,8 @@ import { loose } from '../src/sim/world/gen/mingle';
 import { SIZE, propSpot, thingSpot, type Spot } from '../src/sim/world/gen/outline';
 import { generateLevel } from '../src/sim/world/generator';
 import { probe } from './karten.kit';
-import { questCases, regionCases } from './overlap.maps';
+import { thingsOf } from './overlap.kit';
+import { hubCases, questCases, regionCases } from './overlap.maps';
 
 const MINE: RegionId[] = ['ashlands', 'frostcrown', 'citadel', 'lightsands', 'morningland', 'skychain'];
 /** Jeder dritte Auftrag des Bereichs und je Gebiet zwei freie Karten */
@@ -54,6 +55,14 @@ describe('Karten, Nachlese', () => {
   it('einzelne Fundstellen bleiben frei: Windstein am Fallgitter, Runenplatte am Obsidian, Siegel hinter dem Obelisken', () => {
     const bad = (seeds: number[], r: RegionId, check: string) => regionCases(seeds, [r]).flatMap((c) => probe(c, [check]).map((f) => `${c.name}: ${f.text}`));
     expect(bad([2626, 11790, 17423], 'lightsands', 'steckt')).toEqual([]); expect(bad([404], 'ashlands', 'steckt')).toEqual([]); expect(bad([9], 'lightsands', 'verdeckt')).toEqual([]);
+  }, 120000);
+  it('Zuflucht: Hausrat und Leute stehen an Land, Trümmer treiben nicht durch die Boote', () => {
+    for (const c of hubCases()) {
+      const m = generateLevel(c.spec), { things, field } = thingsOf(m), deep = (x: number, z: number) => field.heightAt(x, z) < -0.18;
+      for (const p of m.props) if (!p.hidden && /^(flower_bed|candles|urn|table|long_table|feast|garden_bench|brazier|lantern|campfire)$/.test(p.kind)) expect(deep(p.x, p.z), `${c.name} ${p.kind} ${p.x.toFixed(1)},${p.z.toFixed(1)}`).toBe(false);
+      for (const f of m.folk ?? []) expect(deep(f.x, f.z), `${c.name} ${f.model}`).toBe(false);
+      for (const b of things.filter((t) => t.kind === 'boat')) for (const t of things) if (t.kind === 'bs_sunken') expect(Math.hypot(t.x - b.x, t.z - b.z), c.name).toBeGreaterThan(2.2);
+    }
   }, 120000);
   it('kein See grenzt gezeichnet an den Abgrund', () => {
     const m = generateLevel(questCases(23).find((c) => c.name.startsWith('cit_poison'))!.spec), f = buildField(m); let lake = 0;

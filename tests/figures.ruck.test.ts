@@ -11,12 +11,13 @@ import { type BoneState } from '../src/render/figures/anim/biped';
 import { B } from '../src/render/figures/core/rig';
 import { IDLE_ACTOR } from '../src/render/figures/figure';
 import { qualityFor } from '../src/render/quality';
-import { BOSS_IDS, CAPTAIN_IDS, MIDBOSS_IDS, MINI_BOSS_IDS, type EnemyId } from '../src/contracts/ids';
+import { BOSS_IDS, MIDBOSS_IDS, MINI_BOSS_IDS, type EnemyId } from '../src/contracts/ids';
 import type { Actor } from '../src/contracts/sim';
 
 /** Nichts darf in einem einzigen Bild umspringen, was davor und danach fast stillsteht: Hände, Waffen und Unterarme aller Bosse, jede Fähigkeit, Phase und Fassung bei 60 Bildern je Sekunde. */
 const LIMBS = [B.handR, B.wpnR, B.foreR, B.handL, B.wpnL, B.foreL], NAMES = ['Hand R', 'Waffe R', 'Unterarm R', 'Hand L', 'Waffe L', 'Unterarm L'], DT = 1 / 60;
 /** größter Einzelsprung: Weg (m, Figurenmaß) und Drehung (rad) */ const STEP = 0.4, TURN = 1.1, /** größtes Tempo, mit dem eine Waffe dem Leib ausweicht (rad/s) */ DODGE = 52;
+/** Hier schnellt die linke Hand mit Absicht von der Sehne */ const SNAPS = new Set(['tw_aim', 'tw_snap']);
 interface Inner { S: BoneState; time: number; gestAt: number; stirAt: number; stance: Float32Array; quad: boolean; pick: (kind: string, list: readonly Move[]) => Clip }
 interface Trail { p: THREE.Vector3; q: THREE.Quaternion; step: number[]; turn: number[] }
 
@@ -33,7 +34,7 @@ function jumps(id: EnemyId): string[] {
       still(); dodge = Math.max(dodge, S.swayR.length() || 0, S.swayL.length() || 0);
       trail.forEach((w, i) => {
         const b = LIMBS[i]!; w.step = [w.step[1]!, w.step[2]!, w.p.distanceTo(S.p[b]!)]; w.turn = [w.turn[1]!, w.turn[2]!, w.q.angleTo(S.q[b]!)]; w.p.copy(S.p[b]!); w.q.copy(S.q[b]!); if (n < 3) return;
-        const lone = (l: number[], most: number) => l[1]! > most && l[1]! > 2.2 * Math.max(l[0]!, l[2]!); if (!lone(w.step, STEP) && !lone(w.turn, TURN)) return;
+        const lone = (l: number[], most: number) => l[1]! > most && l[1]! > 2.2 * Math.max(l[0]!, l[2]!); if (!lone(w.step, STEP) && !lone(w.turn, TURN)) return; if (SNAPS.has(act) && i > 2) return;
         out.push(`${id} ${act} Phase ${phase} Fassung ${nr}: ${NAMES[i]} bei ${Math.round((t - DT - d.windup) * 1000)} ms um ${w.step[1]!.toFixed(2)} m und ${w.turn[1]!.toFixed(2)} rad`);
       });
     }
@@ -43,5 +44,5 @@ function jumps(id: EnemyId): string[] {
 }
 
 describe('Bosse: Hände und Waffen springen nie um', () => {
-  for (const id of [...BOSS_IDS, ...MIDBOSS_IDS, ...MINI_BOSS_IDS.filter((x) => !(CAPTAIN_IDS as readonly string[]).includes(x))] as EnemyId[]) it(id, () => { expect(jumps(id)).toEqual([]); }, 30000);
+  for (const id of [...BOSS_IDS, ...MIDBOSS_IDS, ...MINI_BOSS_IDS] as EnemyId[]) it(id, () => { expect(jumps(id)).toEqual([]); }, 30000);
 });

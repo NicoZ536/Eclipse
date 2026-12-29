@@ -16,7 +16,7 @@ type Mine = SocialClientMsg['t'];
 interface Guess { re: Mine; until: number; apply(s: SocialState): void }
 
 const MUTED = 'rogue-duo-eclipse-stumm', /** Zeilen je Unterhaltung */ KEEP = SOCIAL.dmKeep * 2, /** so lange (ms) gilt eine Vorwegnahme ohne Antwort */ TRUST = 8000, /** so lange nach ihrer Frist bleibt eine Einladung stehen, falls die Uhren abweichen */ GRACE = 1500;
-export const NO_LINE = 'Gerade fehlt die Verbindung zum Server. Einen Moment bitte.', OLD_PAGE = 'Es gibt eine neue Fassung. Geht ins Hauptmenü, dort lädt sie sich von selbst.';
+export const NO_LINE = 'Gerade fehlt die Verbindung zum Server. Einen Moment bitte.', OLD_PAGE = 'Es gibt ein Update. Geh zum Titel zurück, dort lädt es von selbst.';
 const nobody = (): SocialState => ({ friends: [], incoming: [], outgoing: [], blocked: [] });
 const without = <T extends { id: string }>(l: readonly T[], id: string) => l.filter((x) => x.id !== id);
 
